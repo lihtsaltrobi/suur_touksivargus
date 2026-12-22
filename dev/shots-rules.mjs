@@ -4,14 +4,15 @@ import {orbit,parseAt} from './debug-rules.js'
 
 export const seasons=['winter','spring','summer','autumn']
 export const weathers=['clear','rain','snow']
-const flags={spots:1,out:1,after:1,before:1,time:1,season:1,weather:1,size:1,name:1,crop:1,add:1,at:1,cam:1,link:1,notes:1,shows:1,town:1,rows:1,max:1}
+export const renderers=['webgl','webgpu']
+const flags={spots:1,out:1,after:1,before:1,time:1,season:1,weather:1,size:1,name:1,crop:1,add:1,at:1,cam:1,link:1,notes:1,shows:1,town:1,rows:1,max:1,renderer:1}
 const switches={list:1,hud:1,'no-freeze':1,swiftshader:1,check:1,help:1,keep:1}
 const num=s=>{const n=Number(s);if(!Number.isFinite(n))throw Error('not a number: '+s);return n}
 const nums=(s,n,what)=>{const v=String(s).split(',').map(x=>x.trim()).filter(x=>x!=='').map(num);if(n&&!n.includes(v.length))throw Error(what+': '+n.join(' or ')+' numbers, comma-separated');return v}
 
 // argv (without node and the script) to options. Unknown flags and bad values throw, so a typo is not ignored.
 export function parseArgs(argv){
-  const o={spots:[],out:'.debug/shots',time:'13:00',season:'summer',weather:'clear',size:[960,600],name:'',crop:null,rows:6,max:1800}
+  const o={spots:[],out:'.debug/shots',time:'13:00',season:'summer',weather:'clear',size:[960,600],name:'',crop:null,rows:6,max:1800,renderer:'webgl'}
   for(let i=0;i<argv.length;i++){
     const a=argv[i]
     if(!a.startsWith('--'))throw Error('unexpected argument '+a+' (flags start with --)')
@@ -26,6 +27,8 @@ export function parseArgs(argv){
   if(!/^\d{1,2}:\d{2}$/.test(o.time)||+o.time.split(':')[0]>23||+o.time.split(':')[1]>59)throw Error('--time HH:MM')
   if(!seasons.includes(o.season))throw Error('--season '+seasons.join('|'))
   if(!weathers.includes(o.weather))throw Error('--weather '+weathers.join('|'))
+  if(!renderers.includes(o.renderer))throw Error('--renderer '+renderers.join('|'))
+  if(o.renderer==='webgpu'&&o.swiftshader)throw Error('--renderer webgpu needs the graphics card, not --swiftshader')
   if(o.weather==='snow'&&o.season!=='winter')throw Error('snow falls only in winter (--season winter)')
   if(typeof o.size==='string'){const m=/^(\d{3,4})x(\d{3,4})$/.exec(o.size);if(!m)throw Error('--size WxH, e.g. 960x600');o.size=[+m[1],+m[2]]}
   if(typeof o.crop==='string')o.crop=cropOf(o.crop)

@@ -35,6 +35,12 @@ test('spot checks catch duplicates, bad poses and unknown fields',()=>{
   assert.match(checkSpots({spots:[{name:'c',cam:[0,0,0,0,0],ground:3,shows:'x'}]}).join(),/ground/)
   assert.deepEqual(checkSpots({}),['no "spots" list'])
 })
+test('B1674: WebGL unless WebGPU is asked for, and that only on the graphics card',()=>{
+  assert.equal(parseArgs(['--spots','a','--after','u']).renderer,'webgl')
+  assert.equal(parseArgs(['--spots','a','--after','u','--renderer','webgpu']).renderer,'webgpu')
+  assert.throws(()=>parseArgs(['--spots','a','--after','u','--renderer','vulkan']),/webgl\|webgpu/)
+  assert.throws(()=>parseArgs(['--spots','a','--after','u','--renderer','webgpu','--swiftshader']),/graphics card/)
+})
 test('arguments: defaults, values, and mistakes that throw',()=>{
   const o=parseArgs(['--spots','a,b','--after','http://127.0.0.1:8252','--before','baseline','--size','1280x720','--name','b1234','--crop','.25,.25,.5,.5'])
   assert.deepEqual(o.spots,['a','b']);assert.equal(o.before,'baseline');assert.deepEqual(o.size,[1280,720])

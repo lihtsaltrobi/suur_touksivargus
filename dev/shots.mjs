@@ -4,7 +4,7 @@
 // (dev/debug.js freeze) at one clock time and season, so before and after show the same moment.
 //   node dev/shots.mjs --spots parnu-zebra,panel-block --after http://127.0.0.1:8252 [--before baseline|URL]
 //        [--time 13:00] [--season summer] [--weather clear] [--size 960x600] [--name b1234] [--out .debug/shots]
-//        [--crop x,y,w,h] [--rows 6] [--hud] [--no-freeze] [--swiftshader]
+//        [--crop x,y,w,h] [--rows 6] [--hud] [--no-freeze] [--swiftshader] [--renderer webgpu]
 //   node dev/shots.mjs --at x,z[,dist,heading,pitch] --after URL      an unnamed spot, to find a view
 //   node dev/shots.mjs --list
 //   node dev/shots.mjs --add name (--at x,z,dist,heading,pitch | --cam x,y,z,yaw,pitch | --link 'URL?at=…')
@@ -22,6 +22,8 @@ const t0=Date.now(),secs=()=>((Date.now()-t0)/1000).toFixed(1)+'s'
 const log=(...a)=>console.log(`[shots ${secs()}]`,...a)
 
 export const gpuArgs=['--mute-audio','--use-angle=d3d11','--enable-gpu','--ignore-gpu-blocklist']
+// B1674: WebGPU in Playwright's Chromium (docs/webgpu-migration.md): its bundled browser lacks dxil.dll, so FXC compiles.
+export const webgpuArgs=['--enable-unsafe-webgpu','--disable-dawn-features=use_dxc']
 export const softArgs=['--mute-audio','--enable-unsafe-swiftshader','--use-angle=swiftshader']
 const common=['--disable-background-timer-throttling','--disable-renderer-backgrounding','--disable-backgrounding-occluded-windows']
 
@@ -40,10 +42,10 @@ const probe=async browser=>{
   catch{return null}finally{await page.close()}
 }
 // The real graphics card when there is one, SwiftShader otherwise. Returns {browser,renderer,gpu}.
-export async function launch({soft=false}={}){
+export async function launch({soft=false,webgpu=false}={}){
   const {chromium}=await playwright()
   if(!soft){
-    const browser=await chromium.launch({headless:true,args:[...gpuArgs,...common]})
+    const browser=await chromium.launch({headless:true,args:[...gpuArgs,...webgpu?webgpuArgs:[],...common]})
     const renderer=await probe(browser)
     if(renderer&&!/swiftshader|llvmpipe|software/i.test(renderer)){log('renderer (GPU):',renderer);return {browser,renderer,gpu:true}}
     log('no GPU context ('+(renderer||'none')+'), falling back to SwiftShader');await browser.close()
@@ -59,9 +61,12 @@ const frame=page=>page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>req
 // Joins a DEBUG server and freezes it. Returns the page.
 async function open(browser,url,o,label){
   const page=await browser.newPage({viewport:{width:o.size[0],height:o.size[1]}})
-  const errors=[]
+  const errors=[],logs=new Map()
+  page.setDefaultTimeout(120000) // a busy machine, or WebGPU's first pipelines, take their time
+  // The console's warnings and errors, each line once with its count (what WebGPU refuses is only said there).
+  page.on('console',m=>{if(m.type()==='error'||m.type()==='warning'){const t=m.text().slice(0,1500);logs.set(t,(logs.get(t)||0)+1)}})
   page.on('pageerror',e=>{if(errors.push(e.message)<=3)log(label,'page error:',e.message.slice(0,200))})
-  await page.addInitScript(([season,clock,weather])=>{try{localStorage.setItem('season',season);localStorage.setItem('debug-clock',clock);localStorage.setItem('debug-weather',weather);localStorage.setItem('debug-open','0')}catch{}},[o.season,o.time,o.weather])
+  await page.addInitScript(([season,clock,weather,renderer])=>{try{localStorage.setItem('renderer',renderer);localStorage.setItem('season',season);localStorage.setItem('debug-clock',clock);localStorage.setItem('debug-weather',weather);localStorage.setItem('debug-open','0')}catch{}},[o.season,o.time,o.weather,o.renderer])
   // Joining now and then stalls on a fresh page; one reload and a second try.
   for(let tries=2;;){
     await page.goto(url.replace(/\/$/,'')+'/?test')
@@ -69,7 +74,7 @@ async function open(browser,url,o,label){
     // The jacket colours went into the appearance editor; an older join form still has them.
     const jacket=page.locator('#join fieldset label').nth(0);if(await jacket.isVisible())await jacket.click()
     await page.locator('#join button[type=submit]').click()
-    const ok=await page.waitForFunction(()=>window.test?.w?.net?.online&&window.debug?.ready,null,{timeout:45000}).then(()=>true,()=>false)
+    const ok=await page.waitForFunction(()=>window.test?.w?.net?.online&&window.debug?.ready,null,{timeout:o.renderer==='webgpu'?240000:120000}).then(()=>true,()=>false)
     if(ok)break
     if(--tries<=0)throw Error(label+': no window.debug after joining '+url+' — is it a DEBUG=1 server?')
     log(label,'join stalled, reloading')
@@ -88,13 +93,14 @@ async function open(browser,url,o,label){
       document.head.append(st)
     }
     window.__shot={info:null}
-    test.sample=(now,cpu,gpu,i)=>{window.__shot.info={calls:i.calls,triangles:i.triangles,points:i.points,lines:i.lines}}
+    test.sample=(now,cpu,gpu,i)=>{window.__shot.info={calls:i.drawCalls??i.calls,triangles:i.triangles,points:i.points,lines:i.lines}}
+    if(test.renderer.isWebGPURenderer){out.renderer='WebGPU '+(test.renderer.backend?.device?.adapterInfo?.description||'');return out}
     const g=test.renderer.getContext(),d=g.getExtension('WEBGL_debug_renderer_info')
     out.renderer=d?g.getParameter(d.UNMASKED_RENDERER_WEBGL):g.getParameter(g.RENDERER)
     return out
   },{freeze:!o['no-freeze'],clock:o.time,weather:o.weather,hud:!!o.hud})
   log(label,'joined',url,info.freeze?'frozen at '+o.time:'NOT frozen'+(o['no-freeze']?'':' (this server\'s dev/debug.js has no freeze yet)'))
-  return {page,errors,info,frozen:!!info.freeze}
+  return {page,errors,logs,info,frozen:!!info.freeze}
 }
 
 // Until the tiles round the camera are built from all their data with no rebuild waiting (debug.ready), no loading
@@ -152,7 +158,7 @@ async function shoot(side,spots,o,tag,dir){
       clock=null
     }
     await frame(page)
-    const stats=await page.evaluate(()=>({...window.__shot.info,quality:test.quality.state.level,frozen:debug.frozen,tiles:test.town.tiles.size}))
+    const stats=await page.evaluate(()=>({...window.__shot.info,programs:test.renderer.info.programs?.length??null,quality:test.quality.state.level,frozen:debug.frozen,tiles:test.town.tiles.size}))
     const png=join(dir,fileName(tag,spot.name,side.name))
     await page.screenshot({path:png})
     const crop=cropPixels(spot.crop||o.crop,o.size)
@@ -234,7 +240,7 @@ async function main(){
   }
   const tag=o.name||new Date().toISOString().slice(0,16).replace(/[-:T]/g,''),dir=resolve(o.out)
   mkdirSync(dir,{recursive:true})
-  const {browser,renderer,gpu}=await launch({soft:!!o.swiftshader})
+  const {browser,renderer,gpu}=await launch({soft:!!o.swiftshader,webgpu:o.renderer==='webgpu'})
   try{
     const sides=[before&&{name:'before',url:before},o.after&&{name:'after',url:o.after}].filter(Boolean)
     // Both servers at once, each in its own page.
@@ -254,7 +260,7 @@ async function main(){
     const head=`${tag} · ${o.time} ${o.season} ${o.weather} · ${sides.map(s=>s.name+(s.frozen?' frozen':' NOT frozen')).join(', ')} · ${gpu?'GPU':'SwiftShader'} · ${sides.map(s=>s.name+' '+s.url).join(' | ')}${baseSha?' ('+baseSha.slice(0,8)+')':''}`
     const grids=await sheets(browser,rows,sides.map(s=>s.name),o,tag,dir,head)
     const report={tag,time:o.time,season:o.season,weather:o.weather,frozen:Object.fromEntries(sides.map(s=>[s.name,s.frozen])),size:o.size,renderer,gpu,
-      servers:Object.fromEntries(sides.map(s=>[s.name,{url:s.url,renderer:s.info?.renderer,errors:s.errors}])),baselineSha:baseSha,
+      servers:Object.fromEntries(sides.map(s=>[s.name,{url:s.url,renderer:s.info?.renderer,errors:s.errors,console:[...s.logs||[]].map(([text,times])=>({times,text}))}])),baselineSha:baseSha,
       spots:spots.map(s=>({name:s.name,shows:s.shows,look:s.look,cam:s.cam})),shots:results.flat(),grids,seconds:+((Date.now()-t0)/1000).toFixed(1)}
     // A spot added with --check keeps the ground height it was shot at, so its pose is final from then on.
     if(o.add!=null&&spots[0].look){
