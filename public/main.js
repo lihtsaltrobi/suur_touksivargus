@@ -11,7 +11,7 @@ import {bindNet as bindGear} from './gear.js'
 import {acting} from './acts.js'
 import {join,blank} from './join.js'
 import {connect} from './net.js'
-import {entrances} from './places.js'
+import {entrances,makeDoors} from './places.js'
 import {areaBanner} from './areas.js'
 import {airlift} from './airlift.js'
 import {pops} from './pop.js'
@@ -202,6 +202,7 @@ runSetup()
 // The engine's own frame steps. Features register theirs with onFrame/onUi
 // (game.js) in their own module; the numbers give the order of the frame.
 onFrame(100,()=>{if(!w.game)town.update(p.x,p.z,viewNow()/1000,[p,...w.others,...G.officers.map(o=>o.position),...cab.solid],honk)}) // B1187: town cars' horns frighten animals too
+onFrame(102,()=>{if(!w.game)makeDoors(town)}) // B1737: after the tiles' builder, whose budget it shares
 onFrame(175,()=>{help.tick(net.now())})
 onFrame(230,()=>{wreck.update(G.elapsed);acts.update(G.elapsed);G.action=null})
 let fare

@@ -61,9 +61,9 @@ function rgb(css){
   }
   return linear.get(css)
 }
-// The spot of a sign: key names what it shows, w × h its pixels; paint(ctx, w, h, mono) draws it with the origin at its
-// top left corner, all of it in its colours, or with mono only its ink in white (and what is cut out of the ink in
-// black). back and ink: its two colours (CSS); solid: no see-through border (a board's edge runs into it).
+// The spot of a sign: key names what it shows, w × h its pixels; paint(ctx, w, h, back, ink) draws all of it, its board
+// and what is cut out of the ink in the one colour, its ink in the other, with the origin at its top left corner.
+// back and ink: its two colours (CSS); solid: no see-through border (a board's edge runs into it).
 // Returns {page, x, y, w, h, uv, refs}; give it back with drop().
 export function spot(key,w,h,paint,{back,ink,solid=false}){
   let s=spots.get(key)
@@ -71,14 +71,13 @@ export function spot(key,w,h,paint,{back,ink,solid=false}){
   let page=null,r=null
   for(const p of pages){r=place(p.pack,w,h);if(r){page=p;break}}
   if(!r){page=newPage();r=place(page.pack,w,h)}
-  // Where the sign is at all: the alpha of the sign in its colours. Where it shows its ink: the white of the ink alone.
-  let g=draft(w,h);paint(g,w,h,false)
-  const there=g.getImageData(0,0,w,h).data
-  g=draft(w,h);g.fillStyle='#000';g.fillRect(0,0,w,h);g.fillStyle='#fff';g.strokeStyle='#fff';paint(g,w,h,true)
-  const inked=g.getImageData(0,0,w,h).data
+  // Drawn once in white on black, or on nothing where its board is see-through: where the sign is at all is the alpha,
+  // where it shows its ink the white. B1737: it was drawn and read back twice, most of what a new sign cost.
+  const g=draft(w,h);paint(g,w,h,rgb(back)?'#000':'rgba(0,0,0,0)','#fff')
+  const drawn=g.getImageData(0,0,w,h).data
   const {data}=page,W=PAGE.w,x0=r.x-GAP,y0=r.y-GAP
   for(let j=0;j<h+2*GAP;j++)data.fill(0,((y0+j)*W+x0)*2,((y0+j)*W+x0+r.W)*2)
-  for(let j=0;j<h;j++)for(let i=0,o=((r.y+j)*W+r.x)*2,k=j*w*4;i<w;i++,o+=2,k+=4){data[o]=inked[k];data[o+1]=there[k+3]}
+  for(let j=0;j<h;j++)for(let i=0,o=((r.y+j)*W+r.x)*2,k=j*w*4;i<w;i++,o+=2,k+=4){data[o]=drawn[k];data[o+1]=drawn[k+3]}
   if(solid){
     // The board's edge pixels run on into its border, so its far mipmaps keep its edge.
     for(let j=-GAP;j<h+GAP;j++){
