@@ -3,14 +3,14 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import * as T from '../public/vendor/three.module.min.js'
-import {band,near,tiers,cascadesFor,plan,texel,axes,snap,centre,depth,biases,due,caster,off,smooth,edge,weights,pars,patchPars,patchLights,nearList,moved,regather,ball,split,fullScene} from '../public/shadow-rules.js'
+import {band,near,cheap,cheapFade,cheapLeast,tiers,cascadesFor,plan,texel,axes,snap,centre,depth,biases,due,caster,off,smooth,edge,weights,pars,patchPars,patchLights,nearList,moved,regather,ball,split,fullScene} from '../public/shadow-rules.js'
 import {shadow} from '../public/light-rules.js'
 
 const read=f=>readFileSync(new URL('../'+f,import.meta.url),'utf8')
 const close=(a,b,e=1e-9)=>Math.abs(a-b)<=e
 
-test('three maps on the full tier, two on the next, the near one alone below; the near one as sharp as before',()=>{
-  assert.deepEqual([0,1,2,3,4].map(t=>cascadesFor(t).length),[3,2,1,1,1])
+test('three maps on the full tier, two on every other; the near one as sharp as before',()=>{
+  assert.deepEqual([0,1,2,3,4].map(t=>cascadesFor(t).length),[3,2,2,2,2])
   for(const t of [0,1,2,4])assert.equal(cascadesFor(t)[0],near)
   assert.equal(near.size,shadow.size);assert.equal(near.reach,shadow.reach);assert.equal(near.radius,shadow.radius)
   const fog=365 // main.js scene.fog far
@@ -33,10 +33,11 @@ test('a later, lower tier keeps the near and the farthest maps; a higher one kee
   const full=cascadesFor(0),[n,m,f]=full
   assert.deepEqual(plan(full,0),[n,m,f])
   assert.deepEqual(plan(full,1),[n,null,f])
-  assert.deepEqual(plan(full,3),[n,null,null])
+  assert.deepEqual(plan(full,3),[n,null,{...f,...cheap}])
   const two=cascadesFor(1)
   assert.deepEqual(plan(two,0),two)
-  assert.deepEqual(plan(two,2),[two[0],null])
+  assert.deepEqual(plan(two,2),[two[0],{...two[1],...cheap}])
+  assert.equal(cascadesFor(4),two) // begun on a low tier the game has the maps of tier 1: a change of tier compiles nothing
   assert.deepEqual(plan([near],0),[near])
 })
 
@@ -105,6 +106,33 @@ test('far maps are drawn on their turn when something changed, at once after a j
   assert.ok(!due(f,13,last,{at:{x:1,y:0,z:0},way}),'a step does')
 })
 
+// B1805: house shadows stood on the road only 33 m ahead from tier 2 down.
+test('the cheap far map: drawn after a stride, a new tile or a turn of the sun, and it holds its whole fade until then',()=>{
+  for(const built of [cascadesFor(0),cascadesFor(2)]){
+    const c=plan(built,2).at(-1),way={x:0,y:.8,z:.6},last={at:{x:0,y:0,z:0},way,frame:10,mark:5}
+    const moved=(d,n=14,mark=5,w=way)=>due(c,n,last,{at:{x:d,y:0,z:0},way:w,mark})
+    assert.ok(!moved(c.stride-.1)&&moved(c.stride)&&!moved(c.stride,15),'on its turn, after a stride')
+    assert.ok(moved(c.stride*2,15),'a jump does not wait')
+    assert.ok(moved(0,14,6),'a tile built')
+    assert.ok(!moved(0,14,5,{x:0,y:.8-.002,z:Math.sqrt(1-(.8-.002)**2)})&&moved(0,14,5,{x:0,y:.8-.005,z:Math.sqrt(1-(.8-.005)**2)}))
+    assert.ok(!moved(0,606)&&moved(0,610),'and now and then')
+    // At 25 m/s about once a second, under two.
+    assert.ok(25/c.stride<2)
+    assert.equal(c.radius,0);assert.ok(c.still);assert.equal(c.least,cheapLeast)
+    // Shadows at least 150 m ahead, gone before the square ends, whichever way the square lies, a stride (and the
+    // metres driven until its turn) late, over the 50 degrees either side of the view.
+    assert.ok(cheapFade[0]>=150&&cheapFade[1]-cheapFade[0]>=40)
+    for(let a=0;a<=50;a+=5){
+      const x=Math.sin(a*Math.PI/180)*cheapFade[1],z=Math.cos(a*Math.PI/180)*cheapFade[1]-c.ahead
+      for(let t=0;t<Math.PI;t+=.1)assert.ok(Math.max(Math.abs(x*Math.cos(t)+z*Math.sin(t)),Math.abs(z*Math.cos(t)-x*Math.sin(t)))<=c.reach-1,'square turned '+t)
+    }
+    assert.ok(cheapFade[1]+c.stride+2<=c.ahead+c.reach,'a stride late, straight ahead')
+  }
+  // One sample and the fade by distance, only for a map with radius 0; the near map never asks.
+  assert.equal(pars.split('csmS.shadowRadius == 0.0').length,4)
+  assert.ok(pars.includes(`1.0 - smoothstep( ${cheapFade.map(v=>v.toFixed(1)).join(', ')}, far )`))
+})
+
 test('far maps take houses, buses and trees, not the instanced props, facade details or people',()=>{
   const least=cascadesFor(0)[2].least
   assert.ok(caster({instanced:false,radius:60},least),'a tile\'s houses')
@@ -136,7 +164,7 @@ test('the maps blend over their last band and the last fades out: no step anywhe
 test('the shader: three.js\'s loop takes csmShadow for the sun and passes over the black cascades',()=>{
   const lights=T.ShaderChunk.lights_fragment_begin,patched=patchLights(lights)
   assert.equal(patchLights(patched),patched,'once')
-  assert.equal(patched.split('csmShadow()').length,2)
+  assert.equal(patched.split('csmShadow( length( geometryPosition ) )').length,2)
   assert.ok(!patched.includes('getShadow( directionalShadowMap[ i ]'))
   // three.js unrolls the loop up to the first } followed by its end pragma: the guard stays inside it.
   const unroll=/#pragma unroll_loop_start\s+for\s*\(\s*int\s+i\s*=\s*(\d+)\s*;\s*i\s*<\s*NUM_DIR_LIGHTS\s*;\s*i\s*\+\+\s*\)\s*{([\s\S]+?)}\s+#pragma unroll_loop_end/
@@ -226,6 +254,9 @@ test('fallback: the whole scene with localStorage nearShadow=scene or ?nearshado
 })
 test('wired: csm.js draws the sun from the list unless the fallback is on, other lights by the whole scene',()=>{
   const csm=read('public/csm.js'),cast=read('public/nearcast.js')
+  // B1805: the cheap map's casters come with the near map's walk; a tile built has both gathered anew.
+  assert.match(csm,/part\.spec\.still&&!whole\?casters\.far:found/)
+  assert.match(csm,/if\(mark!==marked\)\{marked=mark;nearOf\?\.forget\(\)\}/)
   assert.match(csm,/draw\.call\(this,\[sun\],casters\.list\(sun,frame\),camera\)/)
   assert.match(csm,/if\(whole\|\|idle\|\|!nearList\.includes\(sun\)\)draw\.call\(this,nearList,root,camera\)/)
   assert.match(csm,/if\(others\.length\)draw\.call\(this,others,root,camera\)/)

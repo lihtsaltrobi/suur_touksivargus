@@ -10,8 +10,10 @@
 //   its origin. The groups that hold such things are looked into every frame, so a walker or a car added to them
 //   is there at once. An actor unseen.js has put away for the frame (its limbs taken off) draws nothing and is left out.
 // Each entry is checked as still shown each frame (a hidden parent hides it, as in three.js's walk).
+// B1805: the same walk lists what stands still and may cast into the far map (far: {o, radius}, shown or not), so the
+// cheap far map of the lower tiers needs no walk of its own (2.4 ms at each drawing).
 import {T} from './art.js'
-import {nearList as rule,regather,ball,split} from './shadow-rules.js'
+import {nearList as rule,regather,ball,split,caster,cheapLeast} from './shadow-rules.js'
 
 const draws=o=>o.isMesh||o.isLine||o.isPoints
 const crowd=o=>!!(o.isInstancedMesh||o.isBatchedMesh)
@@ -50,8 +52,15 @@ function hits(o){
   return true
 }
 
+// A thing's radius in metres as the far maps judge it: its geometry's ball, scaled.
+export function radiusOf(o){
+  const g=o.geometry
+  if(!g.boundingSphere)g.computeBoundingSphere()
+  return (g.boundingSphere?.radius||0)*o.matrixWorld.getMaxScaleOnAxis()
+}
+
 export function nearCasters(scene){
-  const still=[],watched=[],holders=[],seen=new WeakMap(),measured=new WeakMap(),shape=new WeakMap(),holding=new Map()
+  const far=[],still=[],watched=[],holders=[],seen=new WeakMap(),measured=new WeakMap(),shape=new WeakMap(),holding=new Map()
   const stand={visible:true,layers:new T.Layers(),children:[],traverse:f=>scene.traverse(f)}
   // watched/still/shown: instances watched, still things listed, of them shown; holders, movers (looked at this frame),
   // always (handed over without a ball); listed: what three.js walks; gathers, gathered (things looked at), gatherMs.
@@ -109,7 +118,7 @@ export function nearCasters(scene){
   // Every still thing that may reach into the larger box, and the groups that hold moving things.
   function gather(frustum){
     const t=performance.now()
-    still.length=holders.length=watched.length=0;holding.clear()
+    still.length=holders.length=watched.length=far.length=0;holding.clear()
     grow(frustum,rule.margin)
     let n=0
     const walk=o=>{
@@ -119,6 +128,11 @@ export function nearCasters(scene){
       for(let i=0;i<list.length;i++){
         const c=list[i]
         if(c.matrixAutoUpdate){held=true;continue}
+        if(c.isMesh){
+          const flag=c.userData.farShadow,instanced=!!c.isInstancedMesh
+          if(flag===true)far.push({o:c,radius:Infinity})
+          else if(c.castShadow&&flag!==false&&!instanced){const radius=radiusOf(c);if(caster({flag,instanced,radius},cheapLeast))far.push({o:c,radius})}
+        }
         if(c.isMesh||c.isLine||c.isPoints){
           if(!c.frustumCulled){still.push(c);continue}
           if(crowd(c)){if(hits(c))still.push(c);else watch(c);continue}
@@ -181,5 +195,5 @@ export function nearCasters(scene){
     return stand
   }
   // stand: the stand-in (the probes compare what three.js draws from it with the whole scene); forget(): gather anew.
-  return {list,stats,stand,forget(){last=null}}
+  return {list,stats,stand,far,forget(){last=null}}
 }
