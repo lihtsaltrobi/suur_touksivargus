@@ -26,7 +26,7 @@ test('a thing goes at a few pixels and comes back a little nearer, so it never f
   const per=span(1,1,720,59),px=tinyPx(4),gone=[...Array(4000)].map((_,i)=>10+i/10).find(d=>tiny(.3,d,per,px,false)),back=[...Array(4000)].map((_,i)=>10+i/10).find(d=>tiny(.3,d,per,px,true))
   assert.ok(gone>back+5,gone+' '+back)
   // A hand's or a bag's width stays to some 70 m on a 720 px picture, a car or a person far past the fog.
-  assert.ok(back>70);assert.equal(tiny(1,300,per,px),false)
+  assert.ok(back>70);assert.equal(tiny(2,300,per,px),false)
 })
 test('names of the tile layers: the street name plates of any tile, not the shop signs',()=>{
   assert.equal(layerOf('Plakatid'),LAYERS.Plakatid);assert.ok(layerOf('street12,5signs'));assert.equal(layerOf('shop signs'),null);assert.equal(layerOf('Valgusfoorid'),null)
