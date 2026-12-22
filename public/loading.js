@@ -5,8 +5,8 @@
 // awaited (B1523), so a hanging Overpass or Maa-amet request no longer keeps the player at the screen.
 // Under ?test only joining shows it, unless a page opts in with sessionStorage 'loading-test' (check.mjs warps a lot).
 import {onSetup,onFrame,onUi,onKey,testApi,G,p,w,town} from './game.js'
-import {cityReady,progress,start,step,shown,caption,jumped,relaxed,compileWait} from './loading-rules.js'
-import {ahead} from './precompile.js'
+import {cityReady,progress,start,step,shown,caption,jumped,relaxed,pictureWait} from './loading-rules.js'
+import {ahead,current} from './precompile.js'
 
 let el=null,state=null,last=null
 const log=[]
@@ -29,6 +29,8 @@ function begin(reason){
 function end(){
   const ms=Math.round(performance.now()-state.since)
   if(state.visible)log.push({reason:state.reason,ms,ready:state.ready?Math.round(state.ready-state.since):null,timedOut:!state.ready})
+  // B1686: the programs of the states the game switches to while playing, made from here on. Once a page.
+  if(state.reason==='join')made??=ahead()
   state=null;town.rush(false)
   if(el)el.hidden=true
 }
@@ -48,22 +50,27 @@ onFrame(101,()=>{
   if(!state)return
   // B1523: past soft only the map tile and the ground are awaited; slow outside services fill in during play.
   const now=performance.now(),ok=cityReady(town.tiles.values(),relaxed(state,now))
+  // B1837: the programs of the first picture, made as the tiles come in; the picture is held back for them.
+  if(state.reason==='join'){
+    pictured??=current()
+    const n=[...town.tiles.values()].filter(t=>t.built).length
+    if(n!==seen){seen=n;pictured.add()}
+    if(ok&&!drawable){
+      okAt||=now
+      if(now-okAt<pictureWait&&!pictured.ready()){show();G.stop=Math.max(G.stop||0,performance.now());return}
+      drawable=true
+    }
+  }
   // Ready on the first look: no screen at all.
-  if(!state.visible&&ok&&compiled(now))return end()
-  if(!step(state,ok,now)&&compiled(now))return end()
-  if(!state.visible){state.visible=true;screen().hidden=false;draw()}
+  if(!state.visible&&ok)return end()
+  if(!step(state,ok,now))return end()
+  show()
   // The screen covers the view: skip drawing it (main.js, like a hit-stop) until all is built, then draw the
   // last moments underneath so textures and shadows are up before it lifts.
   if(!state.ready)G.stop=Math.max(G.stop||0,performance.now())
 })
-// B1686: when the city round a newcomer is in, the programs of the states the game switches to while playing are made
-// (precompile.js), with the screen up until the driver has built them, at most compileWait ms more. Once a page.
-let made=null,madeAt=0
-function compiled(now){
-  if(state.reason!=='join')return true
-  if(!made){made=ahead();madeAt=now}
-  return made()||now-madeAt>=compileWait
-}
+const show=()=>{if(!state.visible){state.visible=true;screen().hidden=false;draw()}}
+let made=null,pictured=null,seen=0,okAt=0,drawable=false
 onUi(5,()=>{if(state?.visible)draw()})
 // Keys wait too, so nothing starts behind the screen; F2 (bugs.js, 5) still reports a bug.
 onKey(6,()=>loading())

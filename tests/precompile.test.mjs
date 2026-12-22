@@ -3,9 +3,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {built,settled,pending,tiers,others,combos,kindOf} from '../public/precompile-rules.js'
+import {built,settled,pending,tiers,others,combos,kindOf,relit} from '../public/precompile-rules.js'
 import {shaderChecks} from '../public/renderer-rules.js'
-import {compileWait,soft,limit} from '../public/loading-rules.js'
+import {pictureWait,soft,limit} from '../public/loading-rules.js'
 import {tierOf} from '../public/skylight-rules.js'
 import {inside,solid} from '../public/shapes.js'
 import {within} from '../public/roadway.js'
@@ -47,9 +47,18 @@ test('every combination of the variants, single ones first, the state in use lef
   for(let i=1;i<three.length;i++)assert.ok(three[i].length>=three[i-1].length)
 })
 
-test('the screen waits only a moment for them, after the city', ()=>{
-  assert.ok(compileWait>0&&compileWait<=2000,'the programs go on being built in the background after it')
-  assert.ok(compileWait<soft&&compileWait<limit)
+test('B1837 the first picture waits for its own programs, but never for ever', ()=>{
+  assert.ok(pictureWait>soft&&pictureWait<=limit)
+})
+
+test('B1837 only what the lights shine on gets another program with them', ()=>{
+  assert.equal(relit({isMeshStandardMaterial:true}),true)
+  assert.equal(relit({isMeshLambertMaterial:true}),true)
+  assert.equal(relit({isMeshBasicMaterial:true}),false)
+  assert.equal(relit({isShaderMaterial:true,lights:false}),false)
+  assert.equal(relit({isShaderMaterial:true,lights:true}),true)
+  assert.equal(relit([{isMeshBasicMaterial:true},{isMeshPhongMaterial:true}]),true)
+  assert.equal(relit(undefined),false)
 })
 
 test("three.js's shader checks: off for players, on in tests and on a DEBUG server, the stored choice wins", ()=>{
@@ -67,7 +76,8 @@ test('main.js sets the checks on the renderer it made, debug-gate.js on a DEBUG 
   assert.match(main,/renderer\.debug\.checkShaderErrors=shaderChecks\(location\.search/)
   assert.match(gate,/checkShaderErrors=shaderChecks\(location\.search,.*,true\)/)
   const loading=readFileSync(new URL('../public/loading.js',import.meta.url),'utf8'),sky=readFileSync(new URL('../public/skylight.js',import.meta.url),'utf8')
-  assert.match(loading,/made=ahead\(\)/,'the loading screen starts them')
+  assert.match(loading,/if\(state\.reason==='join'\)made\?\?=ahead\(\)\n?\r?\n?\s*state=null/,'made from when the loading screen lifts')
+  assert.match(loading,/pictured\.add\(\)/,'the first picture\'s own are made while the tiles come in')
   assert.match(sky,/variant\('skylight'/)
   assert.match(sky,/compileAs\(\(\)=>lightAs\(want\)\)/,'a switch in play waits for its programs')
 })

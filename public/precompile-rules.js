@@ -12,6 +12,10 @@ export const tiers=['ibl','hemi']
 export const others=tier=>tiers.filter(t=>t!==tier)
 // B1837: what of a mesh, besides its material, decides the program it is drawn with (three.js getParameters).
 export const kindOf=o=>[o.isInstancedMesh,o.instanceColor,o.isSkinnedMesh,o.receiveShadow,o.geometry?.morphAttributes?.position].map(v=>v?1:0).join('')
+// B1837: whether a change of the lights gives a material (or one of a list) another program: three.js asks for a new one
+// only for these (materialNeedsLights). An unlit one compiled in another light would keep that program when the light is
+// put back, and the next frame that draws it would wait for it.
+export const relit=m=>Array.isArray(m)?m.some(relit):!!m&&!!(m.isMeshLambertMaterial||m.isMeshToonMaterial||m.isMeshPhongMaterial||m.isMeshStandardMaterial||m.isShadowMaterial||m.isShaderMaterial&&m.lights===true)
 // B1686: the combinations of n variants to compile ahead, as lists of their indices: each alone first (the likelier
 // switch), then the pairs and so on, up to all of them together. The empty one is the state in use.
 export function combos(n){

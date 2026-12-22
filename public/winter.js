@@ -28,10 +28,11 @@ const painted=`#ifdef USE_MAP
 // 1 in winter: snow on grass and roofs, slush on the roads. Autumn turns the grass yellow-brown.
 export const cover={snow:{value:now.season==='winter'?1:0},autumn:{value:now.season==='autumn'?1:0}}
 const active=()=>now.season==='winter'||now.season==='autumn'
-const noise=`float slushNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
-  float a=fract(sin(dot(i,vec2(127.1,311.7)))*43758.5),b=fract(sin(dot(i+vec2(1,0),vec2(127.1,311.7)))*43758.5);
-  float c=fract(sin(dot(i+vec2(0,1),vec2(127.1,311.7)))*43758.5),d=fract(sin(dot(i+vec2(1,1),vec2(127.1,311.7)))*43758.5);
-  return mix(mix(a,b,f.x),mix(c,d,f.x),f.y);}
+// B1837: the noise's four corners in one vector: the road's program calls it some 70 times, each written out in full by
+// the driver's compiler.
+const noise=`float slushNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);const vec2 k=vec2(127.1,311.7);
+  vec4 h=fract(sin(vec4(dot(i,k),dot(i+vec2(1,0),k),dot(i+vec2(0,1),k),dot(i+vec2(1,1),k)))*43758.5);
+  h.xy=mix(h.xy,h.zw,f.y);return mix(h.x,h.y,f.x);}
 const vec3 snowWhite=vec3(.80,.84,.90);`
 // Each kind keeps one function, so every tile's ground shares one compiled program.
 const patches={
@@ -519,24 +520,49 @@ const patches={
   }
 }
 function head(s,vertexHead,vertexBody,fragmentHead=vertexHead.replace(/attribute[^;]*;/,'')){
-  Object.assign(s.uniforms,{uSnow:cover.snow,uAutumn:cover.autumn})
   s.vertexShader=vertexHead+'\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n'+vertexBody)
-  s.fragmentShader='uniform float uSnow;uniform float uAutumn;\n'+noise+fragmentHead+'\n'+s.fragmentShader
+  s.fragmentShader=seasonGLSL(cover.snow.value,cover.autumn.value)+noise+fragmentHead+'\n'+s.fragmentShader
 }
 // Pavers and asphalt are visible year round, and so is the grass of the ground (B1573). Other surfaces only need
 // seasonal shaders.
+// B1837: the season is written into the program as constants, so the compiler leaves out what does not show: with the snow
+// and the autumn in it the road's took the driver 9 to 17 s on an AMD 780M, by itself longer than all the others, and the
+// first picture waited for it; without them 2.5 s. A change of season in play has the seasonal materials made again.
+export const seasonGLSL=(snow,autumn)=>`const float uSnow=${F(snow)};const float uAutumn=${F(autumn)};\n`
+const seasonal=[],bases=new WeakMap()
+// Gives every seasonal material its key and its program for the season now: those snowy() has seen and their copies in
+// the scene (marked by the b891 in their key; what has wrapped the key since is kept in front).
+function reseason(root){
+  const all=new Set()
+  for(let i=seasonal.length;i--;){const m=seasonal[i].deref();if(m)all.add(m);else seasonal.splice(i,1)}
+  root?.traverse(o=>{for(const m of Array.isArray(o.material)?o.material:[o.material])if(m)all.add(m)})
+  for(const m of all){
+    const key=bases.get(m)??m.customProgramCacheKey()
+    if(!key.includes('b891'))continue
+    bases.set(m,key);const own=key+'|'+now.season
+    m.customProgramCacheKey=()=>own;m.needsUpdate=true
+  }
+}
+function patch(material,kind,wrapped=false){
+  // What was put on a waiting material since (the lit windows, the wet) stays on it, after the season's.
+  const later=wrapped&&material.onBeforeCompile,key='b891'+kind+now.season+(wrapped?material.customProgramCacheKey():'')
+  material.onBeforeCompile=later?(s,r)=>{patches[kind](s,r);later.call(material,s,r)}:patches[kind]
+  material.customProgramCacheKey=()=>key
+  seasonal.push(new WeakRef(material))
+}
 // B1727: the season can change in play (weather stations); the materials left plain wait in `plain` and get their
 // patch (one compile each) when winter or autumn comes (wintry()).
 const plain=[]
 export function snowy(material,kind){
   if(!active()&&kind!=='road'&&kind!=='ground'){plain.push([material,kind]);return material}
-  material.onBeforeCompile=patches[kind];material.customProgramCacheKey=()=>'b891'+kind
+  patch(material,kind)
   return material
 }
-export function wintry(){
+export function wintry(root){
   cover.snow.value=now.season==='winter'?1:0;cover.autumn.value=now.season==='autumn'?1:0
+  reseason(root)
   if(!active())return
-  for(const [material,kind] of plain.splice(0)){material.onBeforeCompile=patches[kind];material.customProgramCacheKey=()=>'b891'+kind;material.needsUpdate=true}
+  for(const [material,kind] of plain.splice(0)){patch(material,kind,true);material.needsUpdate=true}
 }
 
 // Dirty cars: a shared haze box per level, sized to each car type once.

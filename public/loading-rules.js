@@ -16,9 +16,9 @@ export const hold=400
 // houses and photos) and may hang for half a minute: it is waited for only this long, then it arrives in play.
 export const core=['tile','terrain','oldtown']
 export const soft=6000
-// B1686: the longest the screen stays up after that for the programs made ahead (precompile.js). They take seconds
-// (67 programs 7 s on an AMD 780M) and nothing shown needs them, so they go on being built in the background past it.
-export const compileWait=1000
+// B1837: the longest the first picture is held back for its own programs (precompile.js current): drawn before they are
+// built, the page would stand still for them just as long.
+export const pictureWait=15000
 // Jumps longer than this in one frame are a teleport, not walking or driving (a plane covers under 10 m a frame).
 export const jump=150
 

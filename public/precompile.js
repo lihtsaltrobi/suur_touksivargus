@@ -5,11 +5,11 @@
 // Each such state registers a variant: apply() puts the scene in that state and returns the undo. compileAs() has
 // three.js make every material's program for it (renderer.compile walks the scene, invisible parts too) and puts the
 // scene back; the driver then builds the programs in the background (KHR_parallel_shader_compile), and three.js keeps
-// them by key, so the switch later finds them made. ahead() does all the variants while the loading screen is up
-// (loading.js); a switch during play also waits for its programs before it happens (skylight.js).
+// them by key, so the switch later finds them made. ahead() does all the variants once the loading screen has
+// lifted (loading.js); a switch during play also waits for its programs before it happens (skylight.js).
 import {renderer,scene,camera,testApi} from './game.js'
 import {isWebGPU} from './renderer-rules.js'
-import {pending,settled,combos,kindOf} from './precompile-rules.js'
+import {pending,settled,built,combos,kindOf,relit} from './precompile-rules.js'
 
 const variants=[]
 export const stats={variants:0,programs:0,ms:0,readyMs:0,runs:[]}
@@ -34,7 +34,8 @@ export function compileAs(apply,late=8000){
   const undo=apply()
   if(!undo)return ()=>true
   try{
-    for(const m of renderer.compile(scene,camera)){
+    const only={traverse:fn=>scene.traverse(o=>{if(relit(o.material))fn(o)}),traverseVisible(){}}
+    for(const m of renderer.compile(only,camera,scene)){
       const q=renderer.properties.get(m).currentProgram
       if(q)programs.add(q)
     }
@@ -79,36 +80,70 @@ export function drawable(pairs,late=20000){
   }
   return waits.size?()=>!pending([...waits]):null
 }
-// Every variant and every combination of them (precompile-rules.js combos), once, at the loading screen. Returns
-// ready(); the count and the time go to the console.
+// B1837: the programs of what the scene holds now, made behind the loading screen while the tiles are still being built.
+// The first drawn frame used to ask for all of them at once, after the variants had filled the driver's queue: with an
+// empty shader cache it stood still for up to 10 s. add() makes those of what has come since; ready() is true once the
+// driver has built every program made so far.
+export function current(){
+  if(isWebGPU(renderer))return {add(){},ready:()=>true}
+  let from=0
+  return {
+    add(){const n=renderer.info.programs.length;renderer.compile(scene,camera);if(renderer.info.programs.length>n)from=performance.now()+quiet},
+    ready:()=>performance.now()>=from&&renderer.info.programs.every(built),
+  }
+}
+// Every variant and every combination of them (precompile-rules.js combos), once, after the loading screen has lifted.
+// Returns ready(); the count and the time go to the console.
+// B1837: a few programs at a time, the next only when the driver has built those: all at once (about 200) they filled
+// its queue for seconds, and whatever the picture itself needed meanwhile waited at the end of it with the frame.
+const batch=6,mostSteps=80
 export function ahead(){
   if(isWebGPU(renderer)||!variants.length)return ()=>true
   const t0=performance.now(),before=renderer.info.programs.length
   const together=variants.filter(v=>!v.alone)
-  const sets=[...combos(together.length).map(set=>set.map(i=>together[i])),...variants.filter(v=>v.alone).map(v=>[v])]
-  const names=sets.map(vs=>vs.map(v=>v.name).join('+')),waits=[]
+  // Those of the light in use first: they are the likeliest to be wanted soon.
+  const sets=[...variants.filter(v=>v.alone).map(v=>[v]),...combos(together.length).map(set=>set.map(i=>together[i]))]
+  const names=sets.map(vs=>vs.map(v=>v.name).join('+'))
   stats.variants=sets.length
-  let done=false,ms=0
-  // One state per call, so no frame of the loading screen stands still for all of them at once.
+  let done=false,ms=0,longest=0,at=0,steps=0,from=0,seen=new Set()
   const ready=()=>{
     if(done)return true
-    if(waits.length<sets.length){
-      const vs=sets[waits.length],t=performance.now()
-      waits.push(compileAs(()=>all(vs.map(v=>v.apply))))
-      ms+=performance.now()-t
+    if(performance.now()<from||!renderer.info.programs.every(built))return false
+    if(at<sets.length){
+      const t=performance.now(),undo=all(sets[at].map(v=>v.apply)),alone=sets[at][0].alone
+      let left=false
+      if(undo)try{left=some(seen,batch,alone)}finally{undo()}
+      if(!left||++steps>=mostSteps){at++;steps=0;seen=new Set()}
+      const took=performance.now()-t;ms+=took;longest=Math.max(longest,took);from=performance.now()+quiet
       return false
     }
-    if(pending(waits))return false
     done=true;stats.readyMs=Math.round(performance.now()-t0)
-    const run={variants:names,programs:renderer.info.programs.length-before,compileMs:Math.round(ms),readyMs:stats.readyMs}
-    stats.runs.push(run)
-    console.info(`B1686 precompiled ${run.programs} programs for ${names.length} states (${names.join(', ')}) in ${run.compileMs} ms, built after ${run.readyMs} ms`)
+    const run={variants:names,programs:renderer.info.programs.length-before,compileMs:Math.round(ms),longestMs:Math.round(longest),readyMs:stats.readyMs}
+    stats.programs+=run.programs;stats.ms+=ms;stats.runs.push(run)
+    console.info(`B1686 precompiled ${run.programs} programs for ${names.length} states (${names.join(', ')}) in ${run.compileMs} ms, at most ${run.longestMs} ms at once, built after ${run.readyMs} ms`)
     return true
   }
-  ready()
-  // Asked a few times a second after the screen has lifted, until all are made and built, for the log.
-  const poll=()=>{if(!ready())setTimeout(poll,250)}
-  setTimeout(poll,250)
+  const poll=()=>{if(!ready())setTimeout(poll,100)}
+  setTimeout(poll,1000)
   return ready
+}
+// Has the programs made of the scene's meshes not in seen yet, one of each kind, until about most new ones have come.
+// Returns whether some are left. any: the unlit ones too (the fades' copies are materials of their own).
+function some(seen,most,any){
+  const todo=[]
+  scene.traverse(o=>{
+    if(!o.material||!(o.isMesh||o.isPoints||o.isLine||o.isSprite))return
+    if(!any&&!relit(o.material))return
+    const g=o.geometry,kind=kindOf(o)+(g?Object.keys(g.attributes).join():'')
+    for(const m of Array.isArray(o.material)?o.material:[o.material]){const key=m.uuid+kind;if(!seen.has(key)){todo.push([o,key]);break}}
+  })
+  const n=renderer.info.programs.length
+  let i=0
+  while(i<todo.length&&renderer.info.programs.length-n<most){
+    const part=todo.slice(i,i+=16)
+    renderer.compile({traverse:fn=>{for(const [o] of part)fn(o)},traverseVisible(){}},camera,scene)
+    for(const [,key] of part)seen.add(key)
+  }
+  return i<todo.length
 }
 testApi({precompile:{stats,ahead,get variants(){return variants.map(v=>v.name)}}})

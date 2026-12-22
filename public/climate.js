@@ -15,14 +15,14 @@ import {freeze,lift} from './freeze.js'
 import {toast} from './hud.js'
 import {releaseMouse} from './input.js'
 import {euro} from './bank-rules.js'
-import {onSetup,onFrame,onPrompt,ask,testApi,p,w,net,town,outside,distance,floor} from './game.js'
+import {onSetup,onFrame,onPrompt,ask,testApi,p,w,net,town,scene,outside,distance,floor} from './game.js'
 
 let climate=null,here=null,said='',masts=null,changes=0
 const seen=400 // a mast is drawn within this of the player
 
 // The season's look everywhere it was fixed when the page loaded; the built tiles are built again in it.
 onSeason(s=>{
-  wintry()
+  wintry(scene)
   grimeSnow.value=s==='winter'?1:0
   const g=gates(s)
   wet.dark.value.set(...GROUPS.map(k=>g.dark[k]));wet.gloss.value.set(...GROUPS.map(k=>g.gloss[k]))
