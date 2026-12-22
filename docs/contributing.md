@@ -20,7 +20,7 @@ Players keep playing through a release. A deploy starts the new server before th
 - Steps only add tables, columns and indexes. The previous release must still run on the changed file. Remove an old column or table a release later, once no running code reads it.
 - A step runs in its own transaction with its ledger row. If it fails, nothing changes and the server does not start. Do not begin or commit transactions inside a step.
 - A step that adds a column checks for the column first (`hasColumn`), as events.mjs does for `owner`.
-- Test the step on a file shaped like the old schema with rows in it (see tests/migrate.test.mjs). The elevation and LoD2 caches are not migrated. Rename the cache table (`terrain_v1`, `lod2_v2`) to refill it.
+- Test the step on a file shaped like the old schema with rows in it (see tests/migrate.test.mjs). The elevation and LoD2 caches are not migrated. Rename the cache table (`terrain_v1`, `lod2_v3`) to refill it.
 
 **Protocol (B1621).** `PROTOCOL` in [public/protocol.js](../public/protocol.js) is shared by the server and the page. Bump it when a message's meaning changes so the other side's older code would misread it, for example a field that is renamed, reused or given another unit or rule. A new field or message that older code ignores needs no bump.
 

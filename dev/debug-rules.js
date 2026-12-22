@@ -104,10 +104,11 @@ export function clockMinutes(text){
 export function verdicts(sources,blocks,x,z){
   const order=['tile','live','houses'],out=[]
   for(const from of order)for(const b of sources[from]||[]){
+    if(b.beyond)continue // B1791: a house of the next tile, only there to cover the map's copy of it
     if(!within(b.line,x,z))continue
     const k=sources[from].indexOf(b)
     if(blocks.includes(b)){out.push({from,k,b,state:'used'});continue}
-    const by=order.slice(order.indexOf(from)+1).find(o=>(sources[o]||[]).some(t=>blocks.includes(t)&&overlaps(t.line,b.line)))
+    const by=order.slice(order.indexOf(from)+1).find(o=>(sources[o]||[]).some(t=>(t.beyond||blocks.includes(t))&&overlaps(t.line,b.line)))
     out.push({from,k,b,state:by?'covered':'left',by:by||null})
   }
   return out

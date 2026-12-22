@@ -265,6 +265,19 @@ function hull(pts){
   return [...ring,ring[0]]
 }
 
+// B1791: a house goes to one tile, that of its outline's first corner, but the bundled and the live map start the same
+// house at another corner, so one across a seam stood twice, once from each source: two walls in one plane with their
+// windows out of step, flickering through each other. So every other tile the house reaches into (SEAM metres to
+// spare, as the maps differ by a little) gets its outline too, marked beyond: it is never drawn (h 0) but takes the
+// place of the map's own copy there (city.js mergeBlocks).
+const SEAM=3
+export function reaches(line,own){
+  const xs=line.map(p=>p[0]),zs=line.map(p=>p[1]),at=v=>Math.round(v/300),out=[]
+  for(let i=at(Math.min(...xs)-SEAM);i<=at(Math.max(...xs)+SEAM);i++)
+    for(let j=at(Math.min(...zs)-SEAM);j<=at(Math.max(...zs)+SEAM);j++)if(`${i},${j}`!==own)out.push(`${i},${j}`)
+  return out
+}
+
 // Stream CityGML members instead of decoding a municipal archive into one DOM.
 export async function indexBuildings(input,E,N){
   const tiles=new Map(),counts=new Map()
@@ -299,6 +312,10 @@ export async function indexBuildings(input,E,N){
         const at=b.step?key:own(b)
         if(!tiles.has(at))tiles.set(at,[])
         tiles.get(at).push(b)
+        for(const other of reaches(b.line,at)){
+          if(!tiles.has(other))tiles.set(other,[])
+          tiles.get(other).push({line:b.line,h:0,beyond:true})
+        }
       }
     }
   }

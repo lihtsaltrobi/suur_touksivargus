@@ -2,6 +2,7 @@
 // Ruumiamet publishes them as one CityGML zip per municipality; the first tile asked for in one fetches its zip
 // (Tartu linn 12 MB), indexes it in a worker thread so the game loop keeps running (about 10 s for Tartu), and keeps
 // every tile of it in the disk cache beside the elevation grids. Later tiles, and later server starts, read one row.
+// B1791: v3 of the tables, with the houses that reach in from the tiles around (land.mjs reaches()).
 import {readFileSync} from 'node:fs'
 import {Worker} from 'node:worker_threads'
 import {DatabaseSync} from 'node:sqlite'
@@ -38,12 +39,12 @@ export function useLod2Cache(path=':memory:'){
     db?.close()
     db=new DatabaseSync(path)
     db.exec(`PRAGMA busy_timeout=200;
-      CREATE TABLE IF NOT EXISTS lod2_v2(tile TEXT PRIMARY KEY, blocks TEXT NOT NULL);
-      CREATE TABLE IF NOT EXISTS lod2_areas_v2(zip TEXT PRIMARY KEY, at TEXT NOT NULL)`)
-    read=db.prepare('SELECT blocks FROM lod2_v2 WHERE tile=?')
-    write=db.prepare('INSERT OR REPLACE INTO lod2_v2(tile,blocks) VALUES(?,?)')
-    mark=db.prepare('INSERT OR REPLACE INTO lod2_areas_v2(zip,at) VALUES(?,?)')
-    isDone=db.prepare('SELECT at FROM lod2_areas_v2 WHERE zip=?')
+      CREATE TABLE IF NOT EXISTS lod2_v3(tile TEXT PRIMARY KEY, blocks TEXT NOT NULL);
+      CREATE TABLE IF NOT EXISTS lod2_areas_v3(zip TEXT PRIMARY KEY, at TEXT NOT NULL)`)
+    read=db.prepare('SELECT blocks FROM lod2_v3 WHERE tile=?')
+    write=db.prepare('INSERT OR REPLACE INTO lod2_v3(tile,blocks) VALUES(?,?)')
+    mark=db.prepare('INSERT OR REPLACE INTO lod2_areas_v3(zip,at) VALUES(?,?)')
+    isDone=db.prepare('SELECT at FROM lod2_areas_v3 WHERE zip=?')
   }catch{db=null;console.warn('LoD2 disk cache unavailable')}
 }
 export function closeLod2Cache(){try{db?.close()}catch{};db=null}

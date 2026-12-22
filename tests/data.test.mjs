@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Readable} from 'node:stream'
 import {data,E,N,project,inverse} from '../server/geo.mjs'
-import {indexBuildings,decode} from '../server/land.mjs'
+import {indexBuildings,decode,reaches} from '../server/land.mjs'
 import {within} from '../public/roadway.js'
 import {readFileSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
@@ -80,7 +80,7 @@ test('LoD2 landmarks stand in height steps: Estonia, Lennusadam, Viru, Kultuurik
   const doc=gunzipSync(readFileSync(new URL('./fixtures/lod2-landmarks.gml.gz',import.meta.url))).toString()
   const area=l=>l.reduce((s,p,k)=>k?s+l[k-1][0]*p[1]-p[0]*l[k-1][1]:0,0)/2
   const houses=[]
-  for(const m of doc.split('</core:cityObjectMember>').slice(0,-1))houses.push([...(await indexBuildings(Readable.from([m+'</core:cityObjectMember>']),E,N)).values()].flat())
+  for(const m of doc.split('</core:cityObjectMember>').slice(0,-1))houses.push([...(await indexBuildings(Readable.from([m+'</core:cityObjectMember>']),E,N)).values()].flat().filter(b=>!b.beyond))
   const [estonia,lennusadam,hotel,viru,katel,t1,oleviste,tv]=houses
   const levels=bs=>[...new Set(bs.filter(b=>b.step).map(b=>b.h))].sort((p,q)=>p-q)
   const towers=bs=>bs.filter(b=>!b.step).map(b=>b.h)
@@ -130,4 +130,13 @@ test('WCS elevation, street names and WMS image forwarding with local fixtures',
   assert.equal(live.ways[0].name,'Test path')
   assert.equal(live.grid.length,289)
   assert.equal((await data('photo',0,0)).length,4)
+})
+test('a house across a tile seam is known in both tiles and drawn by one (B1791)',async()=>{
+  const face=(x0,x1)=>'<gml:posList>'+[[x0,0],[x1,0],[x1,9],[x0,9],[x0,0]].map(([x,z])=>[N-z,E+x,5].join(' ')).join(' ')+'</gml:posList>'
+  const tiles=await indexBuildings(Readable.from(['<core:cityObjectMember><bldg:measuredHeight uom="m">27</bldg:measuredHeight>'+face(120,190)+'</core:cityObjectMember>']),E,N)
+  assert.deepEqual([...tiles.keys()].sort(),['0,0','1,0'])
+  assert.equal(tiles.get('0,0').length,1);assert.equal(tiles.get('0,0')[0].h,27)
+  assert.deepEqual(tiles.get('1,0'),[{line:tiles.get('0,0')[0].line,h:0,beyond:true}])
+  assert.deepEqual(reaches([[10,10],[20,10],[20,20],[10,10]],'0,0'),[])
+  assert.deepEqual(reaches([[140,10],[148,10],[148,20],[140,10]],'0,0'),['1,0'],'the maps differ by a little: 3 m to spare')
 })

@@ -218,6 +218,7 @@ import './foot-plant.js' // B1098
 import './hand-place.js' // B1158
 import './stroll.js' // B1093
 import './camera-blend.js' // B1125
+import './near-plane.js' // B1748, B1791
 import './see-through.js' // B1122
 import './finns.js' // B1513
 import './enn.js' // B1590

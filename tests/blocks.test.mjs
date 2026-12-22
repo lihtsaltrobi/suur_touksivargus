@@ -28,3 +28,17 @@ test('without bundled buildings the new source is used as is',()=>{
   const live=[square(0,0)]
   assert.equal(mergeBlocks(undefined,live),live)
 })
+
+// B1791: a tower across a tile seam: the map's copy starts at a corner in this tile, the LoD2 one in the next.
+test('a house of the next tile that reaches in takes the place of the map\'s copy and is not drawn here',()=>{
+  const mine=square(31,1,8,20),beyond={...square(1,1,9,0),beyond:true}
+  assert.deepEqual(mergeBlocks(bundled,[mine,beyond]),[mine,bundled[2]])
+  assert.deepEqual(mergeBlocks(undefined,[mine,beyond]),[mine])
+})
+test('an L-shaped house, whose middle is outside its walls, stands once (B1791)',()=>{
+  const L=(d,h)=>({line:[[0+d,0],[40+d,0],[40+d,8],[8+d,8],[8+d,40],[0+d,40],[0+d,0]],h}),yard=square(24,24,10)
+  assert.deepEqual(mergeBlocks([L(0,16),yard],[L(.3,15.9)]),[L(.3,15.9),yard],'and what stands in its corner stays')
+  // A neighbour wall to wall with it is another house.
+  const beside=square(40.2,0,8)
+  assert.deepEqual(mergeBlocks([beside],[L(.3,15.9)]),[L(.3,15.9),beside])
+})

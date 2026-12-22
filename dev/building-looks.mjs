@@ -28,7 +28,7 @@ const after=await load(here),before=args.before&&await load(resolve(args.before)
 const lod2=args.lod2?await indexZip(readFileSync(args.lod2),E,N):new Map()
 let cached=()=>null
 if(args.lod2db){
-  const db=new DatabaseSync(args.lod2db,{readOnly:true}),table=['lod2_v2','lod2_v1'].find(n=>db.prepare('SELECT 1 FROM sqlite_master WHERE name=?').get(n))
+  const db=new DatabaseSync(args.lod2db,{readOnly:true}),table=['lod2_v3','lod2_v2','lod2_v1'].find(n=>db.prepare('SELECT 1 FROM sqlite_master WHERE name=?').get(n))
   const rows=table?new Map(db.prepare('SELECT tile, blocks FROM '+table).all().map(r=>[r.tile.split('|').at(-1),r.blocks])):new Map()
   cached=key=>rows.has(key)?JSON.parse(rows.get(key)):null
 }

@@ -4,15 +4,20 @@
 // mesh's rank, road-layers.js, or a material's polygon offset), or a pull against the heights (the lower one pulled
 // in front). Grouped by the two surfaces (mesh, rank, colour), with a count, the closest gap and an example place.
 // Left out: pairs of one colour and one look (but not two carriageways' lanes, B1768), and of two blended overlays that write no depth (contact shadows, stickers). Instanced meshes are not read. One headless GPU browser, closed at the end.
-// node dev/zfight.mjs --server http://127.0.0.1:8340 [--spots name=x,z;name=x,z] [--gap .03] [--json out.json]
+// B1791: --walls looks at the house walls instead (zfight-walls.mjs): upright faces in one plane (default gap 8 cm) that
+// look different and can be seen, as square metres and an example place for each pair of houses.
+// node dev/zfight.mjs [--walls] --server http://127.0.0.1:8340 [--spots name=x,z;name=x,z] [--gap .03] [--json out.json]
 import {writeFileSync} from 'node:fs'
 import {launch} from './shots.mjs'
+import {scanWalls} from './zfight-walls.mjs'
 
 const argv=process.argv.slice(2),opt=(k,d)=>{const i=argv.indexOf('--'+k);return i<0?d:argv[i+1]}
-const server=opt('server','http://127.0.0.1:8340'),gap=+opt('gap',.03),json=opt('json',null)
-const spots=(opt('spots',null)||[
+const server=opt('server','http://127.0.0.1:8340'),walls=argv.includes('--walls'),gap=+opt('gap',walls?.08:.03),json=opt('json',null)
+const spots=(opt('spots',null)||(walls?[
+  'lasnamae=2773,1089','lasnamae-2=5200,500','lasnamae-3=5433,100','mustamae=-2895,3782','mustamae-2=-2128,4309','oismae=-5096,2890','kesklinn=1101,486','annelinn=119525,114929',
+]:[
   'vabaduse=586,547','viru=1093,207','raekoja=632,135','kalamaja=-82,-838','lasnamae-prisma=7200,0','ulemiste=3665,1737',
-].join(';')).split(';').map(s=>{const [name,at]=s.split('=');const [x,z]=at.split(',').map(Number);return {name,x,z}})
+]).join(';')).split(';').map(s=>{const [name,at]=s.split('=');const [x,z]=at.split(',').map(Number);return {name,x,z}})
 
 // In the page: every near-flat triangle of the tiles within 160 m of (x,z)'s tile, then the unordered pairs.
 function scan([x,z,gap]){
@@ -122,8 +127,13 @@ try{
     await page.evaluate(([x,z])=>debug.lookAt(x,z,80,0,60),[s.x,s.z])
     const ok=await page.waitForFunction(([x,z])=>{const t=test.town.current(x,z);return !!t?.built&&debug.ready()},[s.x,s.z],{timeout:120000,polling:500}).then(()=>true,()=>false)
     await page.waitForTimeout(1500)
-    const r=await page.evaluate(scan,[s.x,s.z,gap])
+    const r=await page.evaluate(walls?scanWalls:scan,[s.x,s.z,gap])
     result[s.name]=r
+    if(walls){
+      console.log(`\n== ${s.name} (${s.x},${s.z}) ${ok?'':'NOT READY '}tiles ${r.tiles} houses ${r.houses} upright tris ${r.tris}: ${r.pairs.reduce((a,p)=>a+p.area,0)} m² of fighting walls in ${r.pairs.length} places`)
+      for(const p of r.pairs.slice(0,+opt('top',14)))console.log(String(p.area).padStart(6),'m² min',p.min,' at',p.at.join(','),' strips',p.strips.join(' '))
+      continue
+    }
     const total=r.pairs.reduce((a,p)=>a+p.n,0)
     console.log(`\n== ${s.name} (${s.x},${s.z}) ${ok?'':'NOT READY '}tiles ${r.tiles} meshes ${r.meshes} flat tris ${r.tris}: ${total} fighting pairs in ${r.pairs.length} kinds`)
     for(const p of r.pairs.slice(0,+opt('top',14)))console.log(String(p.n).padStart(6),' min',p.min,' at',p.at.join(','),' bias',p.bias.join('/'),' ',p.what)

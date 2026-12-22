@@ -1,0 +1,24 @@
+// B1748, B1791: the camera's near plane follows where the camera is (near-plane-rules.js), which makes the depth buffer
+// four times finer on the street. Whatever reads the depth (ao.js, volfog.js, taa.js, occlusion.js) takes camera.near or
+// the projection of the same frame. After every module has placed the camera (camera-blend.js 595), before the drawing.
+import {G,onFrame,testApi,p,w,camera,copter} from './game.js'
+import {inside} from './shapes.js'
+import {firstPerson} from './first-person.js'
+import {active} from './cutscene.js'
+import {NEAR,nearFor} from './near-plane-rules.js'
+
+const state={since:0},look={inside:true,body:0,blocked:false}
+function against(list,c){
+  if(list)for(let i=0;i<list.length;i++){const b=list[i];if(b.h>c.y-NEAR.room&&!(b.base>c.y+NEAR.room)&&inside(b,c.x,c.z,NEAR.room))return true}
+  return false
+}
+onFrame(596,()=>{
+  if(G.bino)return // the binoculars have their own (boats.js)
+  const c=camera.position
+  look.inside=!!w.game||p.room!=='city'||!!G.cabin||!!G.indoor||firstPerson()||copter.flying||active()
+  look.body=Math.hypot(c.x-p.x,c.y-p.y-1.2,c.z-p.z)
+  look.blocked=!look.inside&&look.body>=NEAR.body&&(against(G.solids,c)||against(G.footCars,c))
+  const near=nearFor(state,look,performance.now()/1000)
+  if(camera.near!==near){camera.near=near;camera.updateProjectionMatrix()}
+})
+testApi({nearPlane:{get near(){return camera.near},get look(){return {...look}}}})

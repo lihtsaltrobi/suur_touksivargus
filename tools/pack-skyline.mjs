@@ -42,7 +42,7 @@ if(houses){
           const r=await fetch(houses.replace(/\/$/,'')+'/houses/'+t.i+'/'+t.j,{signal:AbortSignal.timeout(240000)})
           if(r.status===404)break
           if(!r.ok)throw Error('HTTP '+r.status)
-          const list=await r.json()
+          const list=(await r.json()).filter(b=>!b.beyond) // B1791: drawn by the next tile
           if(Array.isArray(list)&&list.length){t.lod2=list;got++}
           break
         }catch(e){if(tries===1){failed++;console.warn(t.i,t.j,e.message)}}

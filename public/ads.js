@@ -27,7 +27,9 @@ function shared(){
   const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
   // Painted at once with whatever font there is, again when the bundled one is ready.
   document.fonts?.ready.then(()=>{paintAtlas(canvas);map.needsUpdate=true})
-  material=new T.MeshStandardMaterial({map,roughness:.78})
+  // B1748: the pictures lie a centimetre before their frames, less than a step of the depth buffer from some 90 m on:
+  // pulled a few steps forward (as the shop signs are) they stay in front at any distance, and lie flat close by.
+  material=new T.MeshStandardMaterial({map,roughness:.78,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-4})
   material.onBeforeCompile=s=>{
     s.uniforms.litLevel=litLevel;s.uniforms.adClock=adClock
     s.vertexShader=s.vertexShader.replace('#include <common>',`#include <common>

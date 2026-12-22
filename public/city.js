@@ -231,16 +231,28 @@ function bounds(line){
 }
 function centre({minX,maxX,minZ,maxZ}){return [(minX+maxX)/2,(minZ+maxZ)/2]}
 const middle=line=>[0,1].map(i=>(Math.min(...line.map(p=>p[i]))+Math.max(...line.map(p=>p[i])))/2)
+// B1791: whether half of a house's floor lies under others. The middle of an L, a U or a stepped row is outside its own
+// walls, so by the middles alone such a house stood twice, its walls flickering through each other.
+function mostlyIn(own,others,n=9){
+  let all=0,under=0
+  for(let i=0;i<n;i++)for(let j=0;j<n;j++){
+    const x=own.minX+(own.maxX-own.minX)*(i+.5)/n,z=own.minZ+(own.maxZ-own.minZ)*(j+.5)/n
+    if(!inside(own,x,z,0))continue
+    all++
+    for(let k=0;k<others.length;k++)if(inside(others[k],x,z,0)){under++;break}
+  }
+  return all>0&&under>=all/2
+}
 export function mergeBlocks(base,top){
   if(!top)return base
-  if(!base)return top
+  if(!base)return top.some(b=>b.beyond)?top.filter(b=>!b.beyond):top
   const boxes=top.map(b=>bounds(b.line))
   const covered=b=>{
-    const own=bounds(b.line)
-    return boxes.some(o=>o.minX<own.maxX&&o.maxX>own.minX&&o.minZ<own.maxZ&&o.maxZ>own.minZ&&
-      (inside(o,...centre(own),0)||inside(own,...centre(o),0)))
+    const own=bounds(b.line),near=boxes.filter(o=>o.minX<own.maxX&&o.maxX>own.minX&&o.minZ<own.maxZ&&o.maxZ>own.minZ)
+    return near.some(o=>inside(o,...centre(own),0)||inside(own,...centre(o),0))||near.length>0&&mostlyIn(own,near)
   }
-  return [...top,...base.filter(b=>!covered(b))]
+  // B1791: a house of the next tile that reaches into this one (server/land.mjs reaches()) covers, but is drawn there.
+  return [...top.filter(b=>!b.beyond),...base.filter(b=>!covered(b))]
 }
 // Cars may outlive their home tile. Transfer the running clock, actor
 // and collision entry together, then retire them once safely out of view.
