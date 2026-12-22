@@ -17,12 +17,12 @@ test('a suspended tab must earn the full calm interval again before raising reso
     assert.equal(s.level,0)
   }
 })
-test('changing to a low density display skips redundant levels at the resolution floor',()=>{
+test('changing to a low density display keeps the tier, and its pixels skip the steps that draw no fewer',()=>{
   const s=fresh(last(2))
   assert.ok(s.level>last(1))
   assert.equal(fit(s,1),.62)
-  assert.equal(s.level,last(1))
-  play(s,()=>10,20,1)
+  assert.equal(s.level,last(2));assert.equal(s.soft,last(1))
+  play(s,()=>10,50,1)
   assert.ok(fit(s,1)>.62)
   for(const saved of [1.5,-1,NaN,Infinity])assert.ok(Number.isFinite(fit(fresh(saved),1)))
 })
@@ -155,4 +155,19 @@ test('B1837 too slow whatever is done: sharp and soft are not swapped again and 
 test('B1837 the pixels are never softer than the tier asks, and a saved visit keeps both', ()=>{
   assert.equal(fresh(1,3).soft,1);assert.equal(fresh(3,1).soft,1);assert.equal(fresh(2).soft,2)
   const s=fresh(3,0);assert.equal(fit(s,1.5),1.5);assert.equal(s.level,3)
+})
+// B1837: tiers 3 and 4 also draw fewer things and work less, so a slow machine reaches them on every screen. The tier
+// used to stop where the pixels do: at 2 on a 2806×1670 page, at 3 on a 1920×1080 one.
+test('B1837 a slow machine gets to the lowest tier on every screen', ()=>{
+  const {capped,leastFor,lowest,small}=rules
+  for(const [w,h,dpr] of [[1920,1031,1],[2806,1670,2],[3600,1640,1],[1536,791,1.25],[360,689,3]]){
+    const device=capped(dpr,w,h),floor=leastFor(w,h),s=fresh();let now=0
+    for(const end=60000;now<end;){now+=33;judge(s,33,now,device,floor)}
+    assert.equal(s.level,lowest,w+'x'+h);fit(s,device,floor);assert.ok(s.soft<=last(device,floor))
+  }
+  // Only a very large page goes below the agreed ratio, and never to fewer than `small` pixels.
+  for(const [w,h] of [[1920,1080],[2560,1271],[1280,720]])assert.equal(leastFor(w,h),.62)
+  const device=capped(2,2806,1670),r=ratio(4,device,leastFor(2806,1670))
+  assert.ok(r<.55&&Math.abs(drawn(2806,1670,r)-small)<4000,''+r)
+  assert.equal(ratio(0,device,leastFor(2806,1670)),device)
 })

@@ -2,7 +2,7 @@
 // sharp, only the 3D picture gets softer. The sharpness found is remembered, so the next visit starts smoothly.
 // B1582: and never more pixels than the budget, which drops each time the browser takes the graphics away.
 // Rules: quality-rules.js. main.js asks pixels() whenever it sizes the picture.
-import {fit,fresh,judge,interrupt,telling,capped,shrink,remember,recall,ratio,presets,presetNames,readPreset,tierOf,pixelTier} from './quality-rules.js'
+import {fit,fresh,judge,interrupt,telling,capped,shrink,remember,recall,ratio,presets,presetNames,readPreset,tierOf,pixelTier,leastFor} from './quality-rules.js'
 import {G,w,onFrame,onSetup,testApi} from './game.js'
 
 const key='sharpness',drawn='sharpnessDrawn',gpu='gpuBudget',test=location.search==='?test'
@@ -11,11 +11,11 @@ const read=k=>{try{return test?null:localStorage.getItem(k)}catch{return null}}
 const state=fresh(+read(key)||0,+(read(drawn)??read(key))||0)
 // Read in a test too: a test that takes the graphics away checks that the next load starts lower.
 let area=(()=>{try{return recall(localStorage.getItem(gpu),Date.now())}catch{return recall(null,0)}})()
-const device=()=>capped(devicePixelRatio,innerWidth,innerHeight,area)
+const device=()=>capped(devicePixelRatio,innerWidth,innerHeight,area),floor=()=>leastFor(innerWidth,innerHeight)
 // B1669: the player's graphics setting (quality-rules.js presets), kept; 'auto' finds the tier as before.
 let choice=(()=>{try{return readPreset(localStorage.getItem('graphics'))}catch{return 'auto'}})()
 export const level=()=>tierOf(choice,state.level)
-export const pixels=()=>presets[choice]==null?fit(state,device()):ratio(pixelTier(choice,state.level,device()),device())
+export const pixels=()=>presets[choice]==null?fit(state,device(),floor()):ratio(pixelTier(choice,state.level,device(),floor()),device(),floor())
 export function choose(c){
   choice=readPreset(c)
   try{localStorage.setItem('graphics',choice)}catch{}
@@ -41,7 +41,7 @@ onFrame(1,()=>{
   // separate room (B1687): the tier stays the city's, and the time in there does not count as calm.
   const room=!!w?.game
   if(room)interrupt(state)
-  if(!telling({fixed:presets[choice]!=null,since:now-begun,hidden:document.hidden,room})||!judge(state,ms,now,device()))return
+  if(!telling({fixed:presets[choice]!=null,since:now-begun,hidden:document.hidden,room})||!judge(state,ms,now,device(),floor()))return
   window.onresize?.()
   try{if(!test){localStorage.setItem(key,state.level);localStorage.setItem(drawn,state.soft)}}catch{}
 })

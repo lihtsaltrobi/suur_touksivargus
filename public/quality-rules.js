@@ -3,9 +3,17 @@
 export const steps=[1,.84,.7,.58,.48]
 export const most=1.6,least=.62
 // Pixels drawn for each pixel of the page. device: the screen's own ratio (1.5 on many laptops).
-export const ratio=(level,device=1)=>{const full=Math.min(most,device||1);return Math.max(Math.min(full,least),full*steps[level])}
-// A step further that draws no fewer pixels is no step.
-export const last=device=>{let n=0;while(n<steps.length-1&&ratio(n+1,device)<ratio(n,device)-.01)n++;return n}
+// floor: the fewest (leastFor).
+export const ratio=(level,device=1,floor=least)=>{const full=Math.min(most,device||1);return Math.max(Math.min(full,floor),full*steps[level])}
+// The last step that still draws fewer pixels than the one before it.
+export const last=(device,floor=least)=>{let n=0;while(n<steps.length-1&&ratio(n+1,device,floor)<ratio(n,device,floor)-.01)n++;return n}
+// B1837: the tier goes on down to the lowest all the same, since each one also draws fewer things and does less work. It
+// used to stop with the pixels: at 2 on a very large screen, at 3 on an ordinary one, however slow the game was.
+export const lowest=steps.length-1
+// A very large page (over 3.4 million pixels) may go below `least`, to small pixels in all: 2806×1670 kept 1.8 million at
+// its last step and ran at 30 frames a second with the processor idle.
+export const small=1.3e6
+export const leastFor=(w,h)=>Math.min(least,Math.sqrt(small/Math.max(1,w*h)))
 // B1582: the drawing buffer holds at most so many pixels, whatever the screen size and ratio. A 3600×1640 window
 // drew 5.9 MP (15 MP at ratio 1.6), 4× multisampled, until the integrated graphics ran out of memory and the browser
 // took the 3D away. Above the budget the canvas is stretched by CSS, as on a slow card. Each time the browser takes the
@@ -34,7 +42,7 @@ export const presetNames={auto:'Automaatne',low:'Madal',medium:'Keskmine',high:'
 export const readPreset=text=>Object.hasOwn(presets,text)?text:'auto'
 // The tier the features use, and the one the pixels are drawn at (as low as this screen allows).
 export const tierOf=(choice,auto)=>presets[choice]??auto
-export const pixelTier=(choice,auto,device)=>presets[choice]==null?auto:Math.min(presets[choice],last(device))
+export const pixelTier=(choice,auto,device,floor=least)=>presets[choice]==null?auto:Math.min(presets[choice],last(device,floor))
 // B1722: a change is followed by settle ms whose frames do not count (the new size and effects cost a frame or two);
 // the first try at more sharpness comes after wait ms of calm, and a try the game falls back from within relapse ms
 // doubles the wait, up to most of it. A sharper picture and back every ten seconds made the game jerk.
@@ -62,21 +70,21 @@ export function interrupt(s){
 // city was drawn at it, with its effects and recompiled materials, until the judge had stepped back down (seconds of
 // half-second frames). A room's time does not count as calm either (interrupt).
 export const telling=({fixed=false,since=Infinity,hidden=false,room=false}={})=>!fixed&&since>=5000&&!hidden&&!room
-export function fit(s,device){
-  s.level=Math.max(0,Math.min(last(device),Math.trunc(s.level)||0))
-  s.soft=Math.max(0,Math.min(s.level,Math.trunc(s.soft)||0))
-  return ratio(s.soft,device)
+export function fit(s,device,floor=least){
+  s.level=Math.max(0,Math.min(lowest,Math.trunc(s.level)||0))
+  s.soft=Math.max(0,Math.min(s.level,last(device,floor),Math.trunc(s.soft)||0))
+  return ratio(s.soft,device,floor)
 }
 // One frame took ms. Returns true when the sharpness should change now. The middle frame of a short run counts,
 // so a hitch while the city loads does not. Going sharper is tried only after a calm while, and a try that
 // makes the game slow again doubles the wait before the next one.
-export function judge(s,ms,now,device=1){
+export function judge(s,ms,now,device=1,floor=least){
   if(!(ms>0)||ms>400){interrupt(s);return false}
   if(now-(s.changed??-Infinity)<settle){s.times.length=0;return false}
   s.times.push(ms)
   if(s.times.length<frames)return false
   const middle=s.times.sort((a,b)=>a-b)[frames>>1];s.times.length=0
-  const change=soft=>{s.soft=soft;s.recent.length=0;s.changed=now;return true}
+  const softest=last(device,floor),change=soft=>{s.soft=Math.min(soft,softest);s.recent.length=0;s.changed=now;return true}
   if(s.trial){
     const {was,from,seen}=s.trial;seen.push(middle)
     if(seen.length<proof)return false
@@ -85,16 +93,16 @@ export function judge(s,ms,now,device=1){
     else{s.pause=Math.min(longest,s.pause*2);s.aim=s.aim+1<from?s.aim+1:0;return change(from)}
   }
   s.recent.push(middle);if(s.recent.length>proof)s.recent.shift()
-  if(middle>quick&&s.soft>s.aim&&s.recent.length===proof&&now-s.changed>=s.pause&&(middle<=slow||s.level>=last(device))){
+  if(middle>quick&&s.soft>s.aim&&s.recent.length===proof&&now-s.changed>=s.pause&&(middle<=slow||s.level>=lowest)){
     s.trial={was:middleOf(s.recent),from:s.soft,seen:[]};s.calm=0;s.slowRuns=0
     return change(s.aim)
   }
   if(middle>slow){
     s.calm=0
-    if(s.level>=last(device)){
+    if(s.level>=lowest){
       s.slowRuns=0
       // Much slower on the lowest tier than when the sharp pixels were found free: perhaps the card is the limit here.
-      if(s.soft>=s.level||now-s.changed<s.pause||middle<=(s.proven||0)*1.3)return false
+      if(s.soft>=Math.min(s.level,softest)||now-s.changed<s.pause||middle<=(s.proven||0)*1.3)return false
       s.pause=Math.min(longest,s.pause*2);return change(s.level)
     }
     // B1722: a little slow (up to 30 ms) has to last three runs in a row (about 2 s) before a step down: a busy street for a
@@ -104,7 +112,7 @@ export function judge(s,ms,now,device=1){
     s.slowRuns=0
     if(s.after&&now-s.after<relapse)s.wait=Math.min(longest,(s.wait||15000)*2)
     // Far too slow: two steps at once.
-    s.level=Math.min(last(device),s.level+(middle>38?2:1));s.after=0;return change(s.level)
+    s.level=Math.min(lowest,s.level+(middle>38?2:1));s.after=0;return change(s.level)
   }
   s.slowRuns=0
   if(middle>quick||!s.level){s.calm=0;return false}
