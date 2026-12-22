@@ -121,6 +121,7 @@ test('the nearest tile first, one without its doors by the player before all; th
   assert.deepEqual(order([next,ahead,standing,near]),[near,ahead,standing,next])
   assert.ok(bare(near,0,0)&&!bare(standing,0,0)&&!bare(ahead,0,0))
   assert.equal(doorTime({building:true}),SHARE);assert.equal(doorTime({building:false}),3);assert.equal(doorTime({near:true,building:true}),8)
-  assert.equal(doorTime({building:true,gap:100}),5);assert.equal(doorTime({building:true,gap:9999}),6)
+  assert.equal(doorTime({building:true,gap:33}),SHARE);assert.equal(doorTime({building:true,gap:9999}),30);assert.equal(doorTime({near:true,gap:9999}),60)
+  assert.ok(doorTime({building:true,gap:200})>20&&doorTime({near:true,gap:200})===50)
   assert.ok(samePlan([],[])&&!samePlan([],undefined))
 })

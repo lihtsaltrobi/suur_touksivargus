@@ -24,10 +24,10 @@ export const bare=(t,x,z)=>!t.doors&&Math.abs(t.x-x)<150+BARE&&Math.abs(t.z-z)<1
 export const turn=(t,x,z)=>(t.x-x)**2+(t.z-z)**2-(bare(t,x,z)?1e9:t.doors?0:1e6)
 // The ms of a frame for the doors, at least one step of the work anyway. The builder of the tiles (tile-build-rules.js
 // allowance) and they share one budget of 3 ms: with both at work a third is the doors'. A door the player could be
-// standing at is there within a few frames. gap: the ms since the last frame: in a slow one a twentieth of it, or a
-// slow computer would drive past places that have no doors yet.
+// standing at is there within a few frames. gap: the ms since the last frame: a computer that makes few frames gives
+// more in each, or it would drive past places that have no doors yet (at five frames a second a tile took 12 s).
 export const SHARE=1
-export const doorTime=({near,building,gap=0})=>near?8:Math.min(6,Math.max(building?SHARE:3,gap*.05))
+export const doorTime=({near,building,gap=0})=>near?Math.max(8,Math.min(60,gap*.25)):Math.max(building?SHARE:3,Math.min(30,(gap-33)*.15))
 // Whether a tile's doors, worked out again, are those that stand: as many, each at its place with the same places in it.
 const alike=(p,q)=>p===q||p.id===q.id&&p.name===q.name&&p.kind===q.kind&&p.type===q.type&&String(p.sign)===String(q.sign)
 export const sameDoor=(a,b)=>a.x===b.x&&a.y===b.y&&a.z===b.z&&a.a===b.a&&!a.info===!b.info&&
