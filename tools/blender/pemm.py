@@ -1,7 +1,7 @@
 # B1884: the big rear-driven saloon ('Pemm', the made-up "Pemm 530 Uhke"), made in Blender from code, in the shape of the
 # best-known sporting saloons of about 2003-2015: a long bonnet over a short front overhang, a low roof set far back, a side
-# window that bends forwards again at its rear foot, two round lamps behind one glass, two upright intakes side by side in the
-# nose (straight-cut boxes that lack a corner, a figure of their own), lamps in an L behind, a tailpipe on each side, wheels of twin spokes.
+# window that bends forwards again at its rear foot, two round lamps behind one glass, one wide low intake with
+# level bars between them, lamps in an L behind, a tailpipe on each side, wheels of twin spokes.
 # No maker's name, badge or lettering and not the maker's grille.
 #
 #   "C:/Program Files/Blender Foundation/Blender 4.3/blender.exe" -b --factory-startup --python-exit-code 1 --python tools/blender/pemm.py -- \
@@ -77,17 +77,17 @@ def front(s, surf, g):
             patch(surf, g, 'chrome', (x * m, y, z), u, (0, 0, 1), w + .018, w + .018, d, .010, 2.0, 7, 2, .3)
             patch(surf, g, 'head', (x * m, y, z), u, (0, 0, 1), w, w, d, .015, 2.0, 7, 2, .3)
     band(surf, g, 'amber', around(surf, LAMP, [(54, .690, .778), (62, .728, .792), (68, .764, .800)]), .010, 1, True)
-    # the two upright intakes: straight-cut boxes with the outer foot cut off, a bright frame, upright bars
-    band(surf, g, 'chrome', flat(1, [(.016, .578, .796), (.158, .578, .796), (.258, .672, .790)]), .008, 1, True)
-    band(surf, g, 'black', flat(1, [(.030, .592, .782), (.152, .592, .782), (.240, .676, .776)]), .014, 1, True)
-    for x, lo in ((.066, .594), (.104, .594), (.142, .594), (.180, .624)): band(surf, g, 'seam', flat(1, [(x - .005, lo, .780), (x + .005, lo, .779)]), .018, 1, True)
+    # one wide low intake from lamp to lamp, a bright frame, three level bars
+    band(surf, g, 'chrome', flat(1, mirrored([(0, .612, .782), (.265, .612, .782), (.345, .690, .776)])), .008, 1, True)
+    band(surf, g, 'black', flat(1, mirrored([(0, .626, .768), (.255, .626, .768), (.325, .694, .764)])), .014, 1, True)
+    for z, x in ((.660, .275), (.696, .310), (.732, .310)): band(surf, g, 'seam', flat(1, mirrored([(0, z - .005, z + .005), (x, z - .005, z + .005)])), .018, 1, True)
     # the bumper: the plate, a wide low intake with round fog lamps at its ends
     band(surf, g, 'white', flat(1, mirrored([(0, .440, .545), (.255, .440, .545)])), .012)
     band(surf, g, 'black', flat(1, mirrored([(0, .250, .395), (.34, .250, .395), (.44, .270, .370)])), .005)
     band(surf, g, 'hub', flat(1, [(-.38, .318, .330), (.38, .318, .330)]), .009)
     band(surf, g, 'black', around(surf, LAMP, [(25, .285, .400), (36, .270, .415), (48, .290, .405), (58, .335, .380)]), .005, 1, True)
     band(surf, g, 'head', around(surf, LAMP, [(33, .325, .362), (38, .310, .378), (43, .325, .362)]), .010, 1, True)
-    # the bonnet: its gaps run from the intakes back to the pillars, two creases between; the dark cowl
+    # the bonnet: its gaps run from the lamps back to the pillars, two creases between; the dark cowl
     line(surf, g, [(.42, 2.150, 3), (.56, 2.02, 3), (.690, 1.70, 3), (.735, 1.30, 3), (.768, .82, 3)], DOWN)
     for m in (1, -1): line(surf, g, [(.235 * m, 2.10, 3), (.33 * m, 1.65, 3), (.44 * m, .95, 3)], DOWN, .008, 'seam', .002, False)
     f = lambda x, u: s.place(x, u, 1, True)[1]
@@ -148,7 +148,7 @@ def far(surf, lod):
         for (a, b, p, q), (c, d, r, t) in (((.330, y, .816, .888), (.610, y, .810, .900)), ((.610, y, lo, .900), (.806, y, lo, hi)), ((.806, y, lo, hi), (.922, y + .235, lo + .05, hi))):
             g.face([g.add(v) for v in ((a * m, b, p), (c * m, d, r), (c * m, d, t), (a * m, b, q))], 'tail', out=((c - a) * m * (d != b), -1, 0))
     if lod == 1:
-        for m in (1, -1): band(surf, g, 'black', flat(1, [(.020, .585, .790), (.245, .640, .784)] if m > 0 else [(-.245, .640, .784), (-.020, .585, .790)]), .012)
+        band(surf, g, 'black', flat(1, mirrored([(0, .622, .776), (.30, .640, .772)])), .012)
         band(surf, g, 'black', flat(1, [(-.44, .26, .39), (.44, .26, .39)]), .010); band(surf, g, 'white', flat(-1, [(-.255, .704, .806), (.255, .704, .806)]), .010)
     kit.floor(g, .82, n.NOSE - .2, n.TAIL + .2); return g
 

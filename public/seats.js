@@ -35,7 +35,7 @@ export const layouts={
   Saloon:{seats:[[.42,-.05],[-.42,.85],[.42,.85]],y:-.18,scale:.8,side:1.48,back:2.75},
   Pemm:{seats:[[.42,0],[-.42,.85],[.42,.85]],y:-.18,scale:.8,side:1.5,back:2.85}, // B1884
   Laada:{seats:[[.37,-.02],[-.37,.72],[.37,.72]],y:-.13,scale:.78,side:1.4,back:2.55},
-  Aiksamm:{seats:[[.33,.12]],y:-.05,scale:.78,side:1.35,back:2},
+  Aiksamm:{seats:[[.33,.12]],y:-.1,scale:.78,side:1.35,back:2},
   Sport:{seats:[[.42,.25]],y:-.32,scale:.75,side:1.5,back:2.75}, // B1619: the cabin sits further back
   Coupe:{seats:[[.36,.14]],y:-.27,scale:.75,side:1.5,back:2.75},
   Crossover:{seats:[[.44,-.05],[-.44,.85],[.44,.85]],y:-.04,scale:.83,side:1.55,back:2.95}
