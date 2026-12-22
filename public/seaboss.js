@@ -174,11 +174,12 @@ function hud(){
   pin(meetPin,running());pin(bossPin,running())
   if(!show)return
   const at=bossAt(s.start,net.now());bossPin.x=at.x;bossPin.z=at.z
+  bar.classList.toggle('far',!s.result&&(p.room!=='city'||distance(at)>boss.near)) // B1749
   bossPin.label=boss.short+' · '+s.hp+'/'+s.max
   const left=Math.max(0,Math.ceil((s.end-net.now())/1000))
   bar.querySelector('i').style.width=(100*s.hp/s.max)+'%'
   bar.querySelector('b').textContent='☠ '+boss.name
-  bar.querySelector('small').textContent=s.result?results[s.result]:'Põgeneb veel '+Math.floor(left/60)+':'+String(left%60).padStart(2,'0')+' · püüa paadiga: tulista või raami · kogunemine '+meet.name
+  bar.querySelector('small').textContent=s.result?results[s.result]:(bar.classList.contains('far')?'☠ '+boss.short+' · ':'Põgeneb veel ')+Math.floor(left/60)+':'+String(left%60).padStart(2,'0')+(bar.classList.contains('far')?' · '+meet.name:' · püüa paadiga: tulista või raami · kogunemine '+meet.name)
 }
 onSetup(()=>{
   bar=document.createElement('div');bar.id='seaBoss';bar.hidden=true;bar.lang='et'

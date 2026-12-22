@@ -107,12 +107,14 @@ function hud(){
   bar.hidden=!show
   pin(running())
   if(!show)return
+  // B1749: far from the fight only a small line over the small map; the wide bar is for those who are there.
+  bar.classList.toggle('far',!s.result&&(p.room!=='city'||distance(den)>mob.near))
   const left=Math.max(0,Math.ceil((s.end-net.now())/1000)),top=s.phase==='boss'
   const hp=top?s.boss.hp:s.lads.reduce((a,h)=>a+Math.max(0,h),0),max=top?s.boss.max:mob.hp*lads.length
   denPin.label=top?mob.boss.name+' · '+s.boss.hp+'/'+s.boss.max:mob.name+' · püsti '+standing(s)+'/'+lads.length
   bar.querySelector('i').style.width=(100*hp/max)+'%'
   bar.querySelector('b').textContent=top?'☠ '+mob.boss.name:'🎭 '+mob.name+' · püsti '+standing(s)+'/'+lads.length
-  bar.querySelector('small').textContent=s.result?results[s.result]:'Lahkub veel '+Math.floor(left/60)+':'+String(left%60).padStart(2,'0')+' · kõik kokku: '+den.name
+  bar.querySelector('small').textContent=s.result?results[s.result]:(bar.classList.contains('far')?'🎭 '+(top?mob.boss.name:mob.name)+' · ':'Lahkub veel ')+Math.floor(left/60)+':'+String(left%60).padStart(2,'0')+(bar.classList.contains('far')?' · '+den.name:' · kõik kokku: '+den.name)
 }
 onSetup(()=>{
   bar=document.createElement('div');bar.id='mobBar';bar.hidden=true;bar.lang='et'

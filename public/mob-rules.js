@@ -2,7 +2,7 @@
 // Kopli tühermaa, and when they are all down their boss Don Kilu comes out himself: a shared enemy for everyone
 // online, harder than the shady types of B868 (karl.s #19477), one final fight for all and the reward shared (poll
 // #19449). Pure rules shared by the server, the game and the tests: schedule, places, hits, attacks, the split.
-export const mob={name:'Sukkmaskide jõuk',len:12*60000,every:2*3600000,at:0,show:60000,pool:800,
+export const mob={name:'Sukkmaskide jõuk',len:12*60000,every:2*3600000,at:0,show:60000,pool:800,near:120, // near: metres within which the bar is wide (B1749)
   // HP of each lad; the boss gets more for every fighter who came, up to most.
   hp:100,boss:{name:'Don Kilu',hp:500,each:150,most:1600},
   // What a hit does, judged here from its kind: a blow, a shot, a car or a blast. gap: per player and kind (ms);

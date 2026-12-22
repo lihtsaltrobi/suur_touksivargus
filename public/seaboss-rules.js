@@ -4,7 +4,7 @@
 import {landings} from './boat-rules.js'
 
 export const boss={name:'Merekarvane Kapten Kõuts',short:'Kapten Kõuts',hp:3000,len:8*60000,every:2*3600000,at:30*60000,
-  show:60000,pool:900,
+  show:60000,pool:900,near:500, // near: metres within which the bar is wide (B1749)
   gun:{dmg:6,gap:150,range:140},ram:{dmg:120,gap:2500,range:14,speed:6},
   // Slow water-cannon balls: visible for the whole flight, so a sailor can steer away.
   shot:{gap:3500,range:170,flight:2600,radius:7,dmg:18,max:3}}

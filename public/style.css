@@ -418,7 +418,10 @@ html,body{touch-action:manipulation;overscroll-behavior:none;-webkit-user-select
 /* An event's bar (mob.js, seaboss.js) is a chip too; a tap shows its bar and line. On a computer it sits under the objective. */
 .touch #tasks>:is(#mobBar,#seaBoss){position:static!important;transform:none!important;width:auto!important;max-width:42vw;padding:6px 12px!important;pointer-events:auto!important;background:#152032a6!important;font:700 12px/20px DM,Arial!important;text-align:left!important}
 .touch #tasks>.open:is(#mobBar,#seaBoss){max-width:100%}.touch #tasks>:is(#mobBar,#seaBoss):not(.open)>:is(div,small){display:none}
-body:not(.touch) :is(#mobBar,#seaBoss){top:calc(5% + 136px)!important}
+body:not(.touch) :is(#mobBar,#seaBoss):not(.far){top:calc(5% + 136px)!important}
+/* B1749: while the event is far off, one small line over the small map, out of the way of the game. */
+body:not(.touch) :is(#mobBar,#seaBoss).far{top:auto!important;transform:none!important;left:var(--pad)!important;bottom:calc(var(--pad) + 10px + clamp(145px,15vw,218px) + 12px);width:auto!important;padding:3px 9px!important;border-radius:12px!important;background:#152032a6!important;font:600 11px/16px DM,Arial!important;text-align:left!important}
+body:not(.touch) :is(#mobBar,#seaBoss).far>:is(div,b){display:none}
 /* The chips beside the minimap: the objective once read, and the city's other lines. A tap opens one. */
 .touch #tasks{position:fixed;z-index:2;display:flex;flex-wrap:wrap;gap:6px;top:168px;left:max(10px,env(safe-area-inset-left));max-width:calc(100vw - 20px)}
 .touch:has(#pad .exit) #tasks{padding-left:74px}
