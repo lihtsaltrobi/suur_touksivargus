@@ -126,6 +126,10 @@ const pose=(q,on)=>at.compose(place.set(q.x,q.y,q.z),turn.setFromEuler(lean.set(
 // Shows or hides one standing car; B1647: v, its share of the pixels (fade-art.js).
 export function show(q,on=true,v=0){
   q.mesh.setMatrixAt(q.i,pose(q,on));q.mesh.instanceMatrix.needsUpdate=true
+  share(q,v)
+}
+// B1773: only the share, while a cross-fade runs.
+export function share(q,v){
   const fade=q.mesh.geometry.attributes.standFade
   if(fade&&fade.getX(q.i)!==v){fade.setX(q.i,v);fade.needsUpdate=true}
 }
@@ -138,12 +142,16 @@ export function closeUps(g,most=200,build=shape,name='Pargitud autod lähedal'){
     mesh.count=0;mesh.frustumCulled=false;mesh.castShadow=mesh.receiveShadow=true;mesh.setColorAt(0,c.set(0));g.add(mesh)
     fadeAttribute(mesh,most);mesh.customDepthMaterial=fadeDepth()
     return [type,mesh]
-  }))
-  return {meshes,fill(list,share=()=>0){
-    const over=[];for(const mesh of meshes.values())mesh.count=0
+  })),places=new Map()
+  // B1773: share(q,v) sets one car's share between two fills.
+  return {meshes,share(q,v){
+    const i=places.get(q);if(i===undefined)return
+    const fade=meshes.get(q.type).geometry.attributes.standFade;fade.setX(i,v);fade.needsUpdate=true
+  },fill(list,share=()=>0){
+    places.clear();const over=[];for(const mesh of meshes.values())mesh.count=0
     for(const q of list){
       const mesh=meshes.get(q.type);if(mesh.count===most){over.push(q);continue}
-      mesh.geometry.attributes.standFade.setX(mesh.count,share(q))
+      places.set(q,mesh.count);mesh.geometry.attributes.standFade.setX(mesh.count,share(q))
       mesh.setMatrixAt(mesh.count,pose(q,true));mesh.setColorAt(mesh.count++,c.set(q.color))
     }
     for(const mesh of meshes.values()){mesh.visible=mesh.count>0;mesh.instanceMatrix.needsUpdate=mesh.instanceColor.needsUpdate=mesh.geometry.attributes.standFade.needsUpdate=true}

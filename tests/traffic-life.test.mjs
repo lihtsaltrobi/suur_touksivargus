@@ -73,7 +73,7 @@ test('a tile shares its rush hour cars out along all its main and arterial roads
   assert.match(src('road-art.js'),/Math\.min\(allot\(owed,rushFor\(G\.quality\),piece,cls,weighed\)/)
 })
 
-test('far cars: stand-ins past the tier distance, cross-fading over a band, only for ordinary cars',()=>{
+test('far cars: stand-ins past the tier distance, cross-fading for a moment, only for ordinary cars',()=>{
   for(let i=1;i<far.length;i++)assert.ok(far[i]<far[i-1])
   const d=farFor(0)
   assert.equal(simple(d+slack+1,false,0),true);assert.equal(simple(d+slack-1,false,0),false)
@@ -83,8 +83,8 @@ test('far cars: stand-ins past the tier distance, cross-fading over a band, only
   assert.ok(stands({type:'Car',police:true})&&stands({type:'Car',mupo:true}))
   for(const c of [{type:'Car',police:true,pursuit:true},{type:'Car',mupo:true,crash:{}},{type:'Car',taxi:true},{type:'Dozer'},{type:'Car',crash:{}},{type:'Car',pursuit:true},{type:'Car',stolen:true}])
     assert.equal(stands(c),false,JSON.stringify(c))
-  // B1647: the car alone well inside the switch, the stand-in alone well past it, both in between.
-  assert.equal(share(d-15,0),0);assert.equal(share(d+15,0),1);assert.ok(share(d,0)>0&&share(d,0)<1)
+  // B1773: the car alone inside the switch, the stand-in alone past it, both only just after it has passed it.
+  const q={};assert.equal(share(q,d-15,0,true,0),0);const f=share(q,d+15,9,false,0);assert.ok(f>0&&f<1);assert.equal(share(q,d+15,10,false,0),1);assert.equal(share(q,d,11,false,0),1)
   // Wired into the picture: unseen.js puts each such car in the stand-ins and leaves out its own model.
   assert.match(src('unseen.js'),/for\(const c of t\.cars\)\{.*distantCar\(c\)\}/)
 })

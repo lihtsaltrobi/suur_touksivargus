@@ -27,6 +27,7 @@ const view=new T.Frustum(),light=new T.Frustum(),m=new T.Matrix4(),ball=new T.Sp
 const person=[2.4,1],car=[5,1.2],animal=[1.6,.4]
 const hidden=[],kids=[],simple=[],misty=[],quarters=[],joined=[],fading=[],undo=[]
 const walls=blockers(),lorry=[6,1.7],trailer=[16,2]
+let pictures=0,clock=0 // B1773: the pictures drawn so far, and the real time of this one (s)
 let counted=0,occluded=0,sun=null,figures=null,umbrellas=null,cars=null
 function look(actor,room,far){
   const r=room[0],h=room[1],{x,y,z}=actor.position;ball.center.set(x,y+h,z);ball.radius=r
@@ -87,10 +88,13 @@ function distant(rec){
   if(swapIn(a,walkerShare(off(a.position),G.quality,tall,camera.fov),a,figures))umbrellas.add(rec)
 }
 // B1543: a traffic car seen far off is one stand-in among all the others (far-cars.js); its own model is not drawn.
+// B1773: u.swap keeps how far the swap is; seen: the picture it was last looked at in.
 function distantCar(car){
   const a=car.actor,u=a.userData
   if(u.unseen||!a.visible||!stands(car)){u.far=false;return}
-  swapIn(a,carShare(off(a.position),G.quality,tall,camera.fov),car,cars)
+  const s=u.swap??={on:false,at:0,seen:-1},fresh=s.seen!==pictures-1
+  s.seen=pictures
+  swapIn(a,carShare(s,off(a.position),clock,fresh,G.quality,tall,camera.fov),car,cars)
 }
 // B1704: an animal seen from afar is drawn in one piece (animals.js wholeOf) instead of its six to ten. One that rests
 // sits or lies in a pose of its own and keeps its pieces.
@@ -237,7 +241,7 @@ export function show(render,low=false){
     // B1640: the far stand-ins come where they are small in this picture (lod-rules.js).
     // The trees' in 5 m steps, so a view widening with speed does not re-sort every wood each frame.
     tall=renderer.domElement.height;woodsNear=Math.round(range('tree',G.quality,tall,camera.fov)/5)*5
-    crowd.far=0
+    crowd.far=0;pictures++;clock=performance.now()/1000
     walls.prepare(town.tiles,camera,way)
     const far=scene.fog.far,petRange=range('animal',G.quality,tall,camera.fov)
     for(const t of town.tiles.values()){

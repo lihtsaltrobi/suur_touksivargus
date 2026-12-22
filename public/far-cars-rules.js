@@ -1,8 +1,8 @@
 // B1543: the far traffic cars in a few draws. Far enough off a car's own model (its wheels, mirrors, badges and dents)
 // is a few dozen pixels wide, so unseen.js leaves it out of the picture and puts a stand-in in its place in far-cars.js.
 // B1647: the stand-in is the car's own model thinned out (car-lite.js), and the two cross-fade over a band round the
-// switch (lod-rules.js fade) instead of swapping in one frame. Pure, for far-cars.js, unseen.js and the tests.
-import {SPECS,range,simpler,fade} from './lod-rules.js'
+// switch instead of swapping in one frame. B1773: over a quarter of a second, so none stays half drawn. Pure, for far-cars.js, unseen.js and the tests.
+import {SPECS,range,simpler,standInShare} from './lod-rules.js'
 import {isBolt,bodyOf} from './bolt-rules.js'
 import {officialBody} from './patrol-rules.js'
 import {firm} from './trucks-rules.js'
@@ -23,5 +23,6 @@ export const standIn=car=>car.taxi&&bodyOf(car.color)||official(car)||(car.type=
 export const far=SPECS.car.floor,slack=4
 export const farFor=(level,height,fov)=>range('car',level,height,fov)
 export const simple=(d,was,level,height,fov)=>simpler(d,was,farFor(level,height,fov),SPECS.car.slack,slack)
-// B1647: the stand-in's share of the car's pixels d m off (0 the car alone, 1 the stand-in alone), in steps.
-export const share=(d,level,height,fov)=>fade('car',d,level,height,fov)
+// B1647: the stand-in's share of the car's pixels d m off (0 the car alone, 1 the stand-in alone), in steps. B1773: s keeps
+// where this car's swap is (lod-rules.js standInShare), now in seconds; fresh: it was not in the picture before.
+export const share=(s,d,now,fresh,level,height,fov)=>standInShare(s,simple(d,!fresh&&!!s.on,level,height,fov),now,fresh)

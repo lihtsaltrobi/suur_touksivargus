@@ -1,10 +1,11 @@
 // B1640: the simple shapes come where they are small in the picture, never right by the player.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {span,reach,range,simpler,SPECS,blend,stepped,fade,STEPS} from '../public/lod-rules.js'
+import {span,reach,range,simpler,SPECS,blend,stepped,fade,STEPS,SWAP} from '../public/lod-rules.js'
 import * as cars from '../public/far-cars-rules.js'
+import {share as carShare} from '../public/far-cars-rules.js'
 import * as walkers from '../public/throng-rules.js'
-import {swap,real,near,leave,layers} from '../public/parked-rules.js'
+import {swap,real,near,leave,shapes,shapeShare,fades} from '../public/parked-rules.js'
 import {T,dispose} from '../public/art.js'
 import {grove} from '../public/grove.js'
 
@@ -136,7 +137,7 @@ test('B1647: a model and its stand-in cross-fade over a band round the switch, a
   assert.equal(stepped(0),0);assert.equal(stepped(1),1)
   // Inside the band neither alone, whatever the rounding; one material a step.
   assert.equal(stepped(1e-4),1/STEPS);assert.equal(stepped(1-1e-4),(STEPS-1)/STEPS)
-  for(const kind of ['car','walker','whole','parked']){
+  for(const kind of ['walker']){
     const band=SPECS[kind].band
     assert.ok(band>0,kind+' has a band')
     for(const [level,height] of [[0,0],[0,1080],[2,720],[4,600]]){
@@ -147,27 +148,34 @@ test('B1647: a model and its stand-in cross-fade over a band round the switch, a
       for(let d=at-band;d<=at+band;d+=.1){const f=fade(kind,d,level,height,59);assert.ok(f>=was&&f-was<=1/STEPS+1e-9,kind+' '+d);was=f}
     }
   }
-  // The far shapes still come no nearer than B1640's: the band's far end lies beyond the old switch.
-  for(let level=0;level<5;level++)assert.ok(range('car',level)+SPECS.car.band/2>=SPECS.car.floor[level])
 })
 
-test('B1647: a standing car is drawn whole in exactly one shape, or shared between two over a band, never in none',()=>{
+test('B1773: a standing car is drawn whole in exactly one shape, or for a quarter of a second shared between two',()=>{
   // Of the pixels: a share v > 0 keeps 1 - v (going), v < 0 takes -v (coming), 0 all of them.
   const cover=v=>v===undefined?0:v>0?1-v:v<0?-v:1
-  for(const [height,level] of [[1080,0],[600,0],[600,4]]){
-    const upTo=range('parked',level,height,59),wholeTo=range('whole',level,height,59)
-    let was=null
-    for(let d=0;d<upTo+40;d+=.25){
-      const L=layers(d,upTo,wholeTo),drawn=Object.keys(L)
-      assert.ok(drawn.length>=1&&drawn.length<=2,JSON.stringify([d,L]))
-      assert.ok(Math.abs(drawn.reduce((s,k)=>s+cover(L[k]),0)-1)<1e-9,'all of the car, once: '+JSON.stringify([d,L]))
-      if(drawn.length===2)assert.ok(L[drawn[0]]===-L[drawn[1]]&&L[drawn[0]]>0,'the going one first, the coming one the same share')
-      was=L
+  for(const [is,was] of [['whole',null],['near',null],['far',null],['near','whole'],['whole','near'],['far','near'],['near','far']]){
+    let last=0
+    for(let t=0;t<.5;t+=.01){
+      const drawn=shapes.map(s=>shapeShare(s,is,was,t)),n=drawn.filter(v=>v!==undefined).length
+      assert.ok(Math.abs(drawn.reduce((a,v)=>a+cover(v),0)-1)<1e-9,'all of the car, once: '+[is,was,t,drawn])
+      assert.equal(n,was&&t<SWAP?2:1,[is,was,t]+'')
+      const now=cover(shapeShare(is,is,was,t));assert.ok(now>=last);last=now
     }
-    assert.deepEqual(layers(1,upTo,wholeTo),{whole:0});assert.deepEqual(layers((wholeTo+upTo)/2,upTo,wholeTo),{near:0})
-    assert.deepEqual(layers(upTo+SPECS.parked.band,upTo,wholeTo),{far:0})
-    assert.ok(layers(wholeTo,upTo,wholeTo).whole>0&&layers(upTo,upTo,wholeTo).near>0)
+    assert.equal(shapeShare(is,is,was,SWAP),0)
   }
-  // Without the whole body (no picture): the close shape, then the far one.
-  assert.deepEqual(layers(10),{near:0});assert.deepEqual(layers(200),{far:0})
+  // It fades between shapes only, and not when the camera has jumped.
+  assert.ok(fades('near','far',2)&&!fades('near','near',2)&&!fades('real','whole',2)&&!fades(undefined,'near',2)&&!fades('near','far',1e9))
+})
+
+test('B1773: a traffic car changes by time once past the switch, does not go back and forth, and never stays half drawn',()=>{
+  const at=range('car',0,600,59),s={}
+  assert.equal(carShare(s,at-1,0,true,0,600,59),0)
+  // Standing anywhere round the switch it is whole again within a quarter of a second.
+  for(const d of [at-9,at,at+3.9,at+4.1,at+9,at,at-3.9,at-9]){carShare(s,d,1,false,0,600,59);const f=carShare(s,d,1+SWAP,false,0,600,59);assert.ok(f===0||f===1,d+' '+f)}
+  const q={};carShare(q,at-9,0,true,0,600,59)
+  assert.ok(carShare(q,at+9,1,false,0,600,59)<.1);const half=carShare(q,at+9,1+SWAP/2,false,0,600,59);assert.ok(half>.4&&half<.6)
+  // Turned round half way it goes back from there, without a jump.
+  assert.ok(Math.abs(carShare(q,at-9,1+SWAP/2,false,0,600,59)-half)<=1/STEPS+1e-9)
+  // One that comes into the picture is there at once.
+  assert.equal(carShare({},at+30,5,true,0,600,59),1);assert.equal(carShare({on:true,at:4.9},at-30,5,true,0,600,59),0)
 })
