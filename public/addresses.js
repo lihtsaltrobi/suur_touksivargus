@@ -1,6 +1,7 @@
 import {T,cyl} from './art.js'
 import {post} from './props-rules.js'
 import {thing,stand} from './thing-rules.js'
+import {late} from './build-steps.js'
 
 export function mapNames(c,tiles,X,Y,large){
   const {width:w,height:h}=c.canvas,used=new Set(),boxes=[],choices=[]
@@ -65,10 +66,11 @@ export function safePost(t,x,z,inside,distance){
   return curb
 }
 
-export function streetSigns(t,inside,distance){
+export function* streetSigns(t,inside,distance){
   const signs=[],posts=[]
   t.posts=posts
   next:for(const [a,b,text,angle] of t.names){
+    if(late())yield
     if(signs.length>=24||posts.some(([x,z])=>Math.hypot(a-x,b-z)<39))continue
     const nx=Math.sin(angle),nz=Math.cos(angle)
     for(const offset of [5,4,6,7,8,9])for(const side of [1,-1]){
@@ -85,7 +87,8 @@ export function streetSigns(t,inside,distance){
   const canvas=document.createElement('canvas'),c=canvas.getContext('2d')
   canvas.width=1024;canvas.height=48*Math.ceil(signs.length/4)
   const xyz=[],uv=[],indices=[]
-  signs.forEach(({x,y,z,nx,nz,w,h,text,post,thing:q,street,corner},i)=>{
+  for(const [i,{x,y,z,nx,nz,w,h,text,post,thing:q,street,corner}] of signs.entries()){
+    if(late())yield
     if(q)q.plate={from:xyz.length/3,count:8}
     const a=i%4*256,b=Math.floor(i/4)*48
     c.fillStyle=post||corner?'#185190':'#142944';c.fillRect(a,b,256,48)
@@ -108,7 +111,7 @@ export function streetSigns(t,inside,distance){
       }
       indices.push(n,n+1,n+2,n+2,n+1,n+3)
     }
-  })
+  }
   const geo=new T.BufferGeometry(),map=new T.CanvasTexture(canvas)
   map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
   geo.setIndex(indices);geo.setAttribute('position',new T.Float32BufferAttribute(xyz,3))

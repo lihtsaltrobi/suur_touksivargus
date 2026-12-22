@@ -17,6 +17,7 @@ import {bushLooks} from './repeat-rules.js'
 import {places as kerbPlaces,kerbCars} from './kerb-parking-rules.js'
 import {rings} from './parking.js'
 import {edges} from './road-joins.js'
+import {late} from './build-steps.js'
 
 const middle=r=>[r.reduce((s,p)=>s+p[0],0)/r.length,r.reduce((s,p)=>s+p[1],0)/r.length]
 const granite=0xa8a7a2,mulch=0x4f4132,leaves=0x3b7031
@@ -28,6 +29,7 @@ export function* carParks(t){
   // A feature with a yard of its own there has laid its ground already.
   const rings=outlines(t.parking,t.x,t.z).filter(ring=>!built(...middle(ring))),ways=[...t.ways,...t.reach||[]]
   for(const ring of rings)t.lots.push({ring})
+  yield
   const {rows,strips}=islands(rowsOf(t.parking,t.x,t.z)),list=[],clear=[]
   for(const r of rows){
     yield
@@ -53,12 +55,16 @@ export function* carParks(t){
   for(const s of strips){yield;const blocks=island(t,s,open);if(blocks.length)t.lots.push({blocks})}
   for(const ring of rings){
     yield
-    const blocks=rims(ring,ways,rings.filter(o=>o!==ring)).filter(k=>open(k.x,k.z,0)).map(k=>[k.x,k.z,terrain(t,k.x,k.z)-.04,.14,.2,k.len+.02,k.a,granite,.8])
+    const blocks=[]
+    for(const k of rims(ring,ways,rings.filter(o=>o!==ring))){
+      if(late())yield
+      if(open(k.x,k.z,0))blocks.push([k.x,k.z,terrain(t,k.x,k.z)-.04,.14,.2,k.len+.02,k.a,granite,.8])
+    }
     if(blocks.length)t.lots.push({blocks})
   }
   yield
   // B964: and cars along the kerbs of the town's side streets, in the body styles the tile draws already.
-  list.push(...kerbside(t,built,new Set(list.map(q=>q.type)),clear))
+  list.push(...yield* kerbside(t,built,new Set(list.map(q=>q.type)),clear))
   t.keep.push(...clear)
   yield
   park(t,standing(t.g,settle(t,list),(x,z)=>t.height(x,z)))
@@ -67,17 +73,19 @@ export function* carParks(t){
 const plain=['Car','Estate']
 // B964: the tile's cars at the kerb (kerb-parking-rules.js): along streets with houses close by, clear of the houses,
 // the features' ground and the cars already there; each keeps the verges' trees and lamps off its place (clear).
-function kerbside(t,built,present,clear){
+function* kerbside(t,built,present,clear){
   const others=[...t.ways,...t.reach||[]],loops=rings(t.ways),box=[t.x-150,t.z-150,t.x+150,t.z+150]
   const houses=t.solids.filter(b=>b.line)
   const front=(x,z,nx,nz)=>houses.some(b=>inside(b,x+nx*9,z+nz*9,9))
   const free=(x,z)=>!built(x,z)&&!covered(x,z,2)&&!waterbed(t,x,z)&&!t.solids.some(b=>inside(b,x,z,1.2))&&!t.rides.some(v=>Math.hypot(v.x-x,v.z-z)<5)
   // B1618: a car half on the pavement only where the street has one on that side (road-joins.js edges).
   const pavement=(way,s,side)=>(edges(way,s)&(side>0?4:8))!==0
-  const spots=t.ways.flatMap(way=>kerbPlaces(way,box,{others,loops,crossings:t.crossings||[],stops:t.stops||[],trams:t.trams||[],front,free,pavement}))
+  const spots=[],about={others,loops,crossings:t.crossings||[],stops:t.stops||[],trams:t.trams||[],front,free,pavement}
+  for(const way of t.ways){if(late())yield;spots.push(...kerbPlaces(way,box,about))}
   const cars=kerbCars(spots,present.size?[...present]:plain)
   cars.forEach((car,i)=>{const q=spots[i];if(q.half)Object.assign(car,{half:true,nx:q.nx,nz:q.nz})})
   for(const car of cars){
+    if(late())yield
     // B1618: one side up on the kerb: halfway between the heights under its two sides (standing() rolls it).
     car.y=(car.half?(t.height(car.x+car.nx*.8,car.z+car.nz*.8)+t.height(car.x-car.nx*.8,car.z-car.nz*.8))/2:t.height(car.x,car.z))+.09
     for(const f of [-1.3,1.3])clear.push([car.x-Math.sin(car.a)*f,car.z-Math.cos(car.a)*f,1.1])

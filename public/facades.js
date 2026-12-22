@@ -1,5 +1,7 @@
 import {edge as wallEdge,registerWalls} from './occlusion.js'
 import {T} from './art.js'
+import {vertexNormals} from './vertex-normals.js'
+import {late,finish} from './build-steps.js'
 import {snowy} from './winter.js'
 import {maskFor,glowing} from './lit-windows.js'
 import {own,facadeRows} from './night-rules.js'
@@ -503,7 +505,9 @@ export function facades(kits=null){
     // same house (edges count on from the outline through the holes); look is the house's line, height and
     // address, so all its steps share one style.
     // B1444: house is its housing type (housing.js), or null for the general look.
-    add(line,y,h,address,holes=[],cover,look,house){
+    // B1734: adding() is the same with pauses in a big house, for the tile build.
+    add(...house){return finish(this.adding(...house))},
+    *adding(line,y,h,address,holes=[],cover,look,house){
       const general=!house&&architecture(look?.line||line,look?.h||h,look?look.address:address)
       seed=seedOf(...(look?.line||line)[0])
       const {style,shop,roof:color,pitched,church}=general||{style:house.wall,shop:false,roof:house.roofStrip,church:false,pitched:house.roof!=='flat'||!!house.eaves}
@@ -568,9 +572,11 @@ export function facades(kits=null){
         if(single&&h>=2.6)skipOf=houseDetails(kits,{house,kit,outer:plain,side,line:closed,y,rise,floors,roof,parapet,
           tint,free,flat:!slope&&!hip,score:house?.front||(s=>near((s.a.x+s.b.x)/2+s.nx*4,(s.a.y+s.b.y)/2+s.nz*4))})
       }
+      if(late())yield
       for(const points of [outer,...yards]){
        const turn=(T.ShapeUtils.isClockWise(points)?-1:1)*(points===outer?1:-1)
        for(let i=0;i<points.length;i++){
+        if(late())yield
         const a=[points[i].x,points[i].y],b=[points[(i+1)%points.length].x,points[(i+1)%points.length].y]
         const width=points[i].distanceTo(points[(i+1)%points.length]),next=hidden.get(edge++)
         // Against a higher step the wall is inside it; against a lower one only the floors above it show.
@@ -607,6 +613,7 @@ export function facades(kits=null){
       // roof (utilities.js), while the tile's kits have room left for them.
       if(kit&&h>=2.6&&!(kits.count>=MOST*.92)){
         const util={look:house?{type:house.type}:{style,shop},tag:(look?look.address:address)?.[4]}
+        if(late())yield
         kits.house(y,grime,seed)
         if(single){
           const ridge=slope?[slope.triangles[1][2].x-slope.triangles[0][2].x,slope.triangles[1][2].y-slope.triangles[0][2].y]:null
@@ -617,6 +624,7 @@ export function facades(kits=null){
           houseStories(kits,hu,walled=houseUtilities(kits,hu)) // B1280: the walls kept, for the shop signs
         }
         // A roof round courtyards too (its things kept off them), and each flat step of a LoD2 house its own.
+        if(late())yield
         if(!slope&&!hip&&h>=6){
           const inner=back&&back.slice(0,String(back[0])===String(back.at(-1))?-1:undefined),open=holes.map(r=>String(r[0])===String(r.at(-1))?r:[...r,r[0]])
           roofUtilities(kits,{...util,plain:inner||plain,inside:(l,x,z)=>within(l,x,z)&&!open.some(r=>within(r,x,z)),roof:back?top:roof,vents:!back&&!!kit.vents&&single,
@@ -650,7 +658,9 @@ export function facades(kits=null){
       if(house&&single)extras(house,outer,line,y,roof,floors,rise,side,tint)
       return roofAt
     },
-    finish(root){
+    finish(root){finish(this.meshes(root))},
+    // B1734: as steps of the tile's build.
+    *meshes(root){
       if(!xyz.length)return
       const geo=new T.BufferGeometry()
       geo.setIndex(indices);geo.setAttribute('position',new T.Float32BufferAttribute(xyz,3))
@@ -658,7 +668,7 @@ export function facades(kits=null){
       geo.setAttribute('room',new T.Float32BufferAttribute(rooms,1))
       geo.setAttribute('grime',new T.Float32BufferAttribute(dirt,2));geo.setAttribute('variety',new T.Float32BufferAttribute(seeds,1))
       geo.setAttribute('wearAt',new T.Float32BufferAttribute(wears,2)) // B1234
-      geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.computeVertexNormals()
+      geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));yield* vertexNormals(geo);yield
       // B1238: each house its own; B1234, B1235: streaks, moss, chalky paint and worn corners by its kind.
       const m=new T.Mesh(geo,material??=worn(varied(wetted(grimy(streetAtlas()),'building'),'building'),'wall',STRIPS))
       m.castShadow=m.receiveShadow=m.userData.tileGeometry=true;root.add(m)

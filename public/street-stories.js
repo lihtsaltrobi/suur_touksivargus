@@ -17,13 +17,14 @@ import {slab as propSlab,post as propPost} from './props-rules.js'
 import {seedOf} from './material-variety-rules.js'
 import {frameOf,spaced,alongOf,BOLLARD} from './street-bins-rules.js'
 import {busyOf} from './street-utilities.js'
+import {late} from './build-steps.js'
 import {sidesOf,fronts} from './facade-details.js'
 import {MOST} from './facade-kits-rules.js'
 import {STORY,PAINTS,STREET,BLOCKS,GARDENS,leanOf,yardPlan,rackPlan,rackAt,rackRoom,keepsClear,lostThing,pickOf,hash} from './story-props-rules.js'
 import {frame,at,moved,yaw,rack,cart,sofa,cupboard,wasteBin,bottleBag,washingLine,sandpit,snowman,leafPile,lost} from './story-props.js'
 
 const inRing=(ring,x,z)=>{let c=false;for(let i=0,j=ring.length-1;i<ring.length;j=i++){const [a,b]=ring[i],[u,v]=ring[j];if(b>z!==v>z&&x<(u-a)*(z-b)/(v-b)+a)c=!c}return c}
-export function streetStories(t,inside,distance,season=now.season){
+export function* streetStories(t,inside,distance,season=now.season){
   const kits=t.kits,count={yards:0,racks:0,carts:0,gloves:0,bags:0,piles:0},list=[]
   if(!kits||kits.count>=MOST*.95)return count
   const own=(x,z)=>Math.round(x/300)*300===t.x&&Math.round(z/300)*300===t.z
@@ -41,6 +42,7 @@ export function streetStories(t,inside,distance,season=now.season){
   // --- the yards behind the blocks of flats and the wooden houses' gardens
   const streets=ways.filter(w=>w.width>=6),near=(x,z)=>Math.min(60,...streets.map(w=>distance(w.line,x,z,60)-w.width/2))
   for(const b of t.solids){
+    if(late())yield
     if(full()||count.yards>=STREET.most.yards)break
     if(!b.line||!(BLOCKS.has(b.kind)||GARDENS.has(b.kind)))continue
     const plain=b.line.slice(0,String(b.line[0])===String(b.line.at(-1))?-1:undefined)
@@ -54,6 +56,7 @@ export function streetStories(t,inside,distance,season=now.season){
     const plan=yardPlan({type:b.kind,season,len:back.len,lean:leanOf(place,'yard'),junk:leanOf(place,'junk'),seed:Math.floor(hash(m0[0],m0[1],140)*1e4)})
     let any=false
     for(const item of plan){
+      if(late())yield
       const r={waste:3.4,laundry:STORY.line.span/2+.4,sandpit:1.9,snowman:.6,pile:1.1}[item.what]
       const spots=sides.flatMap(w=>item.slots.map(([a,o])=>({w,a,o})))
       for(const {w:wall,a,o} of spots){
@@ -98,6 +101,7 @@ export function streetStories(t,inside,distance,season=now.season){
   }
   const racks=[]
   for(const q of sites){
+    if(late())yield
     const place=tags(q.x,q.z),p=q.p*leanOf(place,'rack')
     if(hash(q.x,q.z,143+q.salt)>=p||!(place.includes('tallinn')||place.includes('tartu')||place.includes('town')))continue
     const f=frameOf(pavementWays,q.x,q.z,24)
@@ -110,6 +114,7 @@ export function streetStories(t,inside,distance,season=now.season){
       if(ok){racks.push({...r,hoops,seed:Math.floor(hash(r.x,r.z,145)*1e4),junk:leanOf(place,'junk')});break}
     }
   }
+  yield
   for(const r of spaced(racks,40).slice(0,STREET.most.racks)){
     if(full())break
     const y=t.height(r.x,r.z),a=Math.atan2(r.nx,r.nz)
@@ -121,6 +126,7 @@ export function streetStories(t,inside,distance,season=now.season){
   }
   // --- a cart left on the pavement a little way from a shop
   for(const p of t.places||[]){
+    if(late())yield
     if(full()||count.carts>=STREET.most.carts)break
     if(!Number.isFinite(p.x)||!own(p.x,p.z))continue
     const place=tags(p.x,p.z)

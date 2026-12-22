@@ -134,10 +134,10 @@ function memorial(t){
   t.props.push(post(x,z,1.1,t.height(x,z)+3))
 }
 // Each house is built by the tile holding its middle, the square by the tile holding its own.
-export function jogeva(t){
+export function* jogeva(t){
   if(Math.abs(t.x-97100)>600||Math.abs(t.z-74750)>600)return
   const mine=p=>{const [x,z]=owner(p);return x===t.x&&z===t.z}
-  for(const h of houses)if(mine(h.middle))house(t,h)
+  for(const h of houses)if(mine(h.middle)){house(t,h);yield}
   if(mine(squareMiddle))furniture(t)
   if(mine([alver.x,alver.z]))memorial(t)
 }

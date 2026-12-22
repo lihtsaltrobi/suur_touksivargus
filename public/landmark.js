@@ -171,8 +171,9 @@ function parked(t,e){
 }
 // The landmarks a tile's data carries (server/geo.mjs); each building is built by the tile holding its middle.
 export function marks(tile){return tile?.landmarks?parse(tile.landmarks):[]}
-export function landmarks(t){
+export function* landmarks(t){
   for(const e of t.marks||[]){
+    yield
     const [ox,oz]=owner(e.middle)
     if(ox===t.x&&oz===t.z)(e.church?church:e.house?townhouse:building)(t,e) // B1456: a church has its own model, B1458: a street house too
     if(ox===t.x&&oz===t.z&&e.fountain)kissFountain(t,e) // B1607

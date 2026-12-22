@@ -409,6 +409,6 @@ function telliskivi(t){
   sign(g,'LOOMELINNAK',0,3.9,.17,4.6,.55,'#e94f37','#ffffff')
 }
 
-export function balta(t){
-  station(t);pavilion(t);tracks(t);market(t);tramStop(t);telliskivi(t)
+export function* balta(t){
+  for(const part of [station,pavilion,tracks,market,tramStop,telliskivi]){part(t);yield}
 }

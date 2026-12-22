@@ -10,11 +10,12 @@ import {furnitureLook} from './repeat-rules.js'
 import {kerbs} from './streets.js'
 import {edges} from './road-joins.js'
 import {labelsAt} from './areas.js'
+import {late} from './build-steps.js'
 import {waterbed} from './sea.js'
 import {BINS,BOLLARD,frameOf,binAt,bollardStreet,crossingBollards,spaced,alongOf,hash} from './street-bins-rules.js'
 
 const steel=0x2b2f33,band=0xe8e6df
-export function streetBins(t,inside){
+export function* streetBins(t,inside){
   const own=(x,z)=>Math.round(x/300)*300===t.x&&Math.round(z/300)*300===t.z
   const shared=kerbs(t),ways=(t.ways||[]).filter(w=>w.width>=6&&!w.bridge&&!w.tunnel)
   const crossings=shared.zebras
@@ -38,16 +39,19 @@ export function streetBins(t,inside){
   }
   // By a bus stop's pole, half the benches and shops, a share of the crossings.
   for(const q of things){
+    if(late())yield
     if(q.kind!=='stop'&&q.kind!=='bench')continue
     if(q.kind==='bench'&&hash(q.x,q.z,3)>=BINS.share.bench)continue
     const f=frameOf(ways,q.x,q.z,12)
     if(f)tryBin(f,0,q.kind==='stop'?BINS.stop:BINS.bench)
   }
   for(const p of t.places||[]){
+    if(late())yield
     if(!Number.isFinite(p.x)||!own(p.x,p.z)||hash(p.x,p.z,5)>=BINS.share.shop)continue
     tryBin(frameOf(ways,p.x,p.z,22),0,BINS.shop)
   }
   for(const c of crossings){
+    if(late())yield
     if(!own(...c.p)||hash(c.p[0],c.p[1],7)>=BINS.share.crossing)continue
     const s=hash(c.p[0],c.p[1],8)<.5?1:-1,o=c.way.width/2+1,x=c.p[0]+c.dir[1]*o*s,z=c.p[1]-c.dir[0]*o*s
     const f=frameOf([c.way],x,z,c.way.width)
@@ -59,12 +63,14 @@ export function streetBins(t,inside){
     return labels.get(way)
   }
   for(const c of crossings){
+    if(late())yield
     if(!own(...c.p)||c.way.width<6||c.way.bridge||!townOf(c.way))continue
     const bits=edges(c.way,(c.near+c.far)/2),sides=[[-1,4],[1,8]].filter(([,b])=>bits&b).map(([s])=>s)
     for(const q of crossingBollards(c,sides,c.way.width))if(own(q.x,q.z)&&!shared.under(q.x,q.z,null,-.2)&&!busy(q.x,q.z,.15))bollards.push(q)
   }
   // And along the kerb by a square (the measured Vabaduse väljak, B1481).
   for(const ring of t.plaza?.paving||[])for(const w of ways){
+    if(late())yield
     for(let i=1;i<w.line.length;i++){
       const [ax,az]=w.line[i-1],[bx,bz]=w.line[i],len=Math.hypot(bx-ax,bz-az),dx=(bx-ax)/len,dz=(bz-az)/len
       for(let d=BOLLARD.square/2;d<len;d+=BOLLARD.square)for(const s of [-1,1]){
@@ -75,11 +81,13 @@ export function streetBins(t,inside){
   }
   const prior=things.filter(q=>q.kind==='bin')
   for(const q of spaced(bins.filter(q=>!prior.some(p=>Math.hypot(p.x-q.x,p.z-q.z)<BINS.near)),BINS.apart)){
+    if(late())yield
     const y=t.height(q.x,q.z),{look,turn}=furnitureLook(2,q.x,q.z),g=group(t.g,q.x,y,q.z,q.a+turn)
     furnish(g,2,look)
     stand(t,thing('bin',q.x,y,q.z),[g],post(q.x,q.z,.3,y+1))
   }
   for(const q of spaced(bollards,.9)){
+    if(late())yield
     const y=t.height(q.x,q.z),g=group(t.g,q.x,y,q.z,0)
     cyl(g,steel,0,BOLLARD.h/2,0,.13,BOLLARD.h,.13)
     cyl(g,band,0,BOLLARD.h-.13,0,.135,.07,.135)

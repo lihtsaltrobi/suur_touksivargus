@@ -1,6 +1,7 @@
 // B1532: where a bridge may stand on the ground. A pier, an abutment or a ramp wall never stands on a lane
 // of a road, a track or a measured carriageway passing under the bridge, only beside it or on the median.
 import {carrier,deckLevel,nearest} from './grades.js'
+import {late,finish} from './build-steps.js'
 
 // Distance from x,z to a polyline.
 export function apart(line,x,z){
@@ -57,7 +58,9 @@ export function blocks(roads,x,z,ux,uz,w,r,y){
 // it. A pier is due every `every` metres and moves on to the next piece off the lanes under it, decided in plan
 // alone so the tiles a line crosses agree. Over a lane the deck stays open with a slab thin enough to leave
 // `clear`, never a wall.
-export function deckPieces(t,g,ground,keep=()=>true,{piece=4,slab=1.2,clear=4.5,every=32}={}){
+// B1734: deckSteps() is the same with pauses, for the tile build.
+export const deckPieces=(...a)=>finish(deckSteps(...a))
+export function* deckSteps(t,g,ground,keep=()=>true,{piece=4,slab=1.2,clear=4.5,every=32}={}){
   const roads=roadsUnder(t,g),out=[]
   for(let i=1;i<g.line.length;i++){
     const [ax,az,ah,as]=g.line[i-1],[bx,bz,bh,bs]=g.line[i],len=bs-as
@@ -65,12 +68,14 @@ export function deckPieces(t,g,ground,keep=()=>true,{piece=4,slab=1.2,clear=4.5,
     const ux=(bx-ax)/len,uz=(bz-az)/len
     let due=false
     for(let d=piece/2;d<len;d+=piece){
-      const x=ax+ux*d,z=az+uz*d,s=as+d,y=ah+(bh-ah)*d/len
+      if(late())yield
+      const x=ax+ux*d,z=az+uz*d,s=as+d,y=ah+(bh-ah)*d/len,mine=keep(x,z)
       if(Math.floor(s/every)!==Math.floor((s-piece)/every))due=true
+      if(!mine&&!due)continue // another tile's, and no pier to find a place for
       const long=Math.min(piece,len-d+piece/2)+.3,over=blocks(roads,x,z,ux,uz,g.width-1.6,long/2,y)
       const pier=due&&!over&&!blocks(roads,x,z,ux,uz,2.2,.7,y)
       if(pier)due=false
-      if(!keep(x,z))continue
+      if(!mine)continue
       const base=ground(x,z),at=e=>deckLevel(g,x+ux*e,z+uz*e,base,Infinity),top=at(0)-.2,gap=top-base
       if(gap<.2)continue
       const p={x,z,a:Math.atan2(ux,uz),top,gap,long,tilt:(at(1)-at(-1))/2,slab,wall:false,pier:false}

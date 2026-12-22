@@ -181,7 +181,8 @@ export function stopLines(nodes,own=()=>true){
     return {s,x:s.near[0]+(s.far[0]-s.near[0])*f,z:s.near[1]+(s.far[1]-s.near[1])*f,hx:(s.near[0]-s.far[0])/len,hz:(s.near[1]-s.far[1])/len}
   }
   for(const [k,edges] of nodes){
-    if(typeof k!=='string')continue
+    // B1734: most nodes are bends of one street, never lit: signalled() asks for three arms.
+    if(typeof k!=='string'||cars(edges).length<3)continue
     const [x,z]=k.split(',').map(Number)
     if(!own(x,z))continue
     const arms=[]

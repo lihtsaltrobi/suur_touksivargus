@@ -4,7 +4,7 @@ import {bankSections,bankMesh,BANK} from './snow-bank-rules.js'
 import {varied} from './material-variety.js'
 import {worn} from './wear.js'
 import {wetted} from './wet.js'
-import {junctions,around} from './junctions.js'
+import {junctionSteps,around} from './junctions.js'
 import {surface,shape,graded,carrier,abutment,deckLevel,decks,nearest,walks,deckAlong} from './grades.js'
 import {look,pattern} from './road-surface.js'
 import {kinds as cyclePaths,lanes,lane as cycleLane,laneAt,lineAt,fits,marks,bicycle,red,grey,white} from './cycle-ways-rules.js'
@@ -21,6 +21,8 @@ import {field as kerbField,walkWidth,KERB,frontage,wallAhead} from './kerb-rules
 import {prewar,tallinnWood} from './housing-rules.js'
 import {oldTownAt,cobbled,pavementKind,footwayKind,pavementCode,bikeWidth,COBBLES,PAVING} from './ground-detail-rules.js'
 import {slab} from './props-rules.js'
+import {late,finish} from './build-steps.js'
+import {vertexNormals} from './vertex-normals.js'
 
 const step=300/16,coarse=step
 export const datum=14.8 // Toompuiestee DTM at the office, in metres above sea level.
@@ -146,18 +148,28 @@ const tileStreets=new WeakMap(),none=[]
 export function kerbs(t){
   const ways=t.ways||none,known=tileStreets.get(ways)
   if(known&&known.reach===t.reach&&known.mapped===t.crossings&&known.grades===t.grades&&known.areas===t.areas)return known
-  return madeKerbs(t,ways)
+  return finish(madeKerbs(t,ways))
 }
-function madeKerbs(t,ways){
+// B1734: the same a step at a time, before a build hands the tile its new streets (city.js): whoever asks for a height
+// on it from then on finds them ready.
+export function* prepareKerbs(t){yield* madeKerbs(t,t.ways)}
+function* madeKerbs(t,ways){
   const all=[...ways,...t.reach||[]],under=asphalt(all)
-  const list=junctions(ways,(x,z)=>Math.max(Math.abs(x-t.x),Math.abs(z-t.z))<170)
-  const zebras=crossingsOf(zebraPlan(list,under),mapped(t.crossings||[],all,under),list).map(z=>({...z,...pointAt(z.way.line,(z.near+z.far)/2)}))
+  if(late())yield
+  const list=yield* junctionSteps(ways,(x,z)=>Math.max(Math.abs(x-t.x),Math.abs(z-t.z))<170)
+  if(late())yield
+  const derived=zebraPlan(list,under)
+  if(late())yield
+  const placed=mapped(t.crossings||[],all,under)
+  if(late())yield
+  const zebras=crossingsOf(derived,placed,list).map(z=>({...z,...pointAt(z.way.line,(z.near+z.far)/2)}))
   const widths=new WeakMap()
   const width=w=>{
     if(!widths.has(w)){const m=w.line?.[w.line.length>>1];widths.set(w,walkWidth(w,m&&t.areas?.length?labelsAt(t.areas,m[0],m[1]):[]))}
     return widths.get(w)
   }
   const deckWays=t.grid&&t.grades?.length?t.grades:null
+  if(late())yield
   const raise=kerbField({ways:all,edges:edgesAt,width,level:w=>!!deckWays&&!!carrier(deckWays,w),
     crossings:zebras.filter(z=>z.way.width>=6&&look(z.way).paved).map(z=>({x:z.p[0],z:z.p[1],dx:z.dir[0],dz:z.dir[1],half:Math.abs(z.far-z.near)/2+DROP.margin,reach:z.way.width/2+width(z.way)+.5}))})
   const made={reach:t.reach,mapped:t.crossings,grades:t.grades,areas:t.areas,under,junctions:list,zebras,raise,width}
@@ -232,23 +244,24 @@ function clip(poly,distance){
 // B1461: keep the convex pieces of a road outside a higher-priority
 // road. Separate draw order or millimetres of height alone cannot keep
 // two overlapping surfaces stable at a shallow viewing angle.
-function subtract(poly,mask){
-  const outside=[]
+// B1734: into `outside`, the caller's list, measuring each corner once: laying a street asks it for every pair of pieces.
+function subtract(poly,mask,outside){
+  const first=outside.length
   let rest=poly,a=mask.poly.at(-1)
   for(const b of mask.poly){
     const dx=b[0]-a[0],dz=b[1]-a[1]
     if(dx===0&&dz===0)continue
-    const side=p=>mask.sign*(dx*(p[1]-a[1])-dz*(p[0]-a[0]))
-    if(rest.every(p=>side(p)<=1e-8))return [poly]
-    if(rest.some(p=>side(p)<-1e-8)){
-      const piece=clip(rest,p=>-side(p))
+    let least=Infinity,most=-Infinity
+    for(let i=0;i<rest.length;i++){const p=rest[i],d=mask.sign*(dx*(p[1]-a[1])-dz*(p[0]-a[0]));if(d<least)least=d;if(d>most)most=d}
+    if(most<=1e-8){outside.length=first;outside.push(poly);return}
+    if(least<-1e-8){
+      const from=a,side=p=>mask.sign*(dx*(p[1]-from[1])-dz*(p[0]-from[0])),piece=clip(rest,p=>-side(p))
       if(piece.length>2)outside.push(piece)
       rest=clip(rest,side)
-      if(rest.length<3)return [poly]
+      if(rest.length<3){outside.length=first;outside.push(poly);return}
     }
     a=b
   }
-  return outside
 }
 function winding(poly){
   const [x,z]=poly[0]
@@ -360,28 +373,30 @@ export function pavement(t,{snow=seasonCover.snow.value>0}={}){
   // B981: two carriageways in a fork (overlap-rules.js) are one surface: the one with the higher priority keeps its
   // asphalt where both lie, the other is cut away there, though their colour is the same.
   const merged=(p,q)=>!!p.road&&!!q.road&&p.road!==q.road&&!!partnersOf(p.road)?.has(q.road)
-  function lay(cell){
+  function* lay(cell){
     // B1729: of two footways or pavements in one layer, the one with the lower code is laid first and kept whole: a
     // named pedestrian street's pavers (pavementCode, below 0) over an unnamed asphalt footway (0) that joins it.
     cell.sort((a,b)=>b.h-a.h||a.kind-b.kind||b.prio-a.prio||(a.carriage||b.carriage?0:a.code-b.code))
     for(let i=0;i<cell.length;i++){
+      if(late())yield
       const p=cell[i]
       let parts=[p.poly]
       for(let j=0;j<i&&parts.length;j++){
         const q=cell[j]
+        if(p.left>=q.right||p.right<=q.left||p.top>=q.bottom||p.bottom<=q.top)continue
         // B1729: one colour at one height is one surface only where both are carriageway asphalt (crossing in a junction,
         // B957) or both look alike. A named footway's herringbone pavers and an unnamed footway's asphalt share the path
         // colour and the lift: they were never cut, lay in one plane and fought at any distance (the asphalt patch on a
         // square's pavers, its overlap speckled); so were two streets' pavements laid in their own frames at a corner.
         // Pieces of one colour at different heights stay uncut: the step between them would open on the ground.
         const one=p.color===q.color&&(p.h!==q.h||p.carriage&&q.carriage||p.kind===q.kind&&p.code===q.code)
-        if(one&&!merged(p,q)||p.left>=q.right||p.right<=q.left||p.top>=q.bottom||p.bottom<=q.top)continue
+        if(one&&!merged(p,q))continue
         // A bridge and the street under it must both survive.
         const x=(Math.max(p.left,q.left)+Math.min(p.right,q.right))/2
         const z=(Math.max(p.top,q.top)+Math.min(p.bottom,q.bottom))/2
         if(Math.abs(p.ground(x,z)-q.ground(x,z))>.1)continue
         const next=[]
-        for(const piece of parts)next.push(...subtract(piece,q))
+        for(const piece of parts)subtract(piece,q,next)
         parts=next
       }
       for(const tri of parts)emit(tri,p.h,p.paint,p.ground,p.cover,p.touch,p.kind,p.code,p.lifted)
@@ -913,9 +928,11 @@ export function pavement(t,{snow=seasonCover.snow.value>0}={}){
       }
     },
     // B1539: the zebra crossings and their stop lines, all of them round the tile; each tile lays its own part.
-    crossings(){
+    crossings(){finish(this.crossingSteps())},
+    *crossingSteps(){
       zebrasOf(null)
       for(const list of crossed.values())for(const z of list){
+        if(late())yield
         const ground=on(z.way)
         if(z.paint)for(const poly of stripes(z))area(poly,layer.symbol,paint,ground,marking)
         for(const {sign,at} of z.stops){const stop=stopLine({...z,sign,stop:at});if(stop)area(stop,layer.symbol,paint,ground,marking)}
@@ -998,7 +1015,7 @@ export function pavement(t,{snow=seasonCover.snow.value>0}={}){
         if(up)for(const p of wedge)wall(p[0],p[3],kerbside.along(...p[0]),kerbside.along(...p[3]),ground)
       }
     },
-    finish(){for(const _ of this.build()){}},
+    finish(){finish(this.build())},
     *build(){
       // B1729: a coarse cell with pieces cut on both grids is laid as one group, so they are cut against each other:
       // a car park's asphalt, cut finer for a measured crossing near its middle, and a footway across it on the coarse
@@ -1010,23 +1027,22 @@ export function pavement(t,{snow=seasonCover.snow.value>0}={}){
         layers.set('mixed'+cell,all)
       }
       grids.clear()
-      let n=0
-      for(const cell of layers.values()){
-        lay(cell)
-        if(++n%32===0)yield
-      }
+      for(const cell of layers.values())yield* lay(cell)
       layers.clear()
       if(!faces.length)return
+      yield // B1734: the arrays, then the normals
       const geo=new T.BufferGeometry()
       geo.setAttribute('position',new T.Float32BufferAttribute(points,3))
       geo.setAttribute('color',new T.Float32BufferAttribute(colors,3))
       geo.setAttribute('slush',new T.Float32BufferAttribute(slush,1))
+      yield
       geo.setAttribute('meet',new T.Float32BufferAttribute(meet,4))
       geo.setAttribute('reach',new T.Float32BufferAttribute(reach,2))
       geo.setAttribute('paving',new T.Float32BufferAttribute(kinds,1))
       geo.setAttribute('along',new T.Float32BufferAttribute(runs,1))
       geo.setAttribute('rank',new T.Float32BufferAttribute(ranks,1)) // B1610: road-layers.js
-      geo.setIndex(faces);geo.computeVertexNormals()
+      yield
+      geo.setIndex(faces);yield* vertexNormals(geo)
       const m=new T.Mesh(geo,roadPaint)
       m.renderOrder=.5 // B1385: after the houses in front of it, before the ground under it
       m.receiveShadow=m.userData.tileGeometry=true;t.g.add(m)

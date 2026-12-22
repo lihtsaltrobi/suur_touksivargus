@@ -1,7 +1,9 @@
 import {T} from './art.js'
 import {terrain,deck,overWater} from './streets.js'
-import {crosses,cover,cuts,rise,clearance,shoulder} from './water-rules.js'
+import {crosses,coverSteps,cuts,rise,clearance,shoulder} from './water-rules.js'
 import {carrier} from './grades.js'
+import {late,finish} from './build-steps.js'
+import {vertexNormals} from './vertex-normals.js'
 import {now} from './season.js'
 import {onJetty} from './fish-rules.js'
 import {waveMap} from './waves.js'
@@ -228,29 +230,35 @@ let ice
 const iceMaterial=()=>ice||=new T.MeshStandardMaterial({color:0xd3ebf5,roughness:.28,flatShading:true,side:T.DoubleSide})
 // Ponds use the bay's surface. Inland water (B860) is flat [x,z,...] rings, the outline first and any islands after
 // it, even-odd over all rings (water-rules.js), so islands and clipped seams stay dry.
-export function ponds(t){
+// B1734: pondSteps() is the same with pauses, for the tile build.
+export const ponds=t=>finish(pondSteps(t))
+export function* pondSteps(t){
   const solid=t.ponds?.filter(frozen)||[],open=t.ponds?.filter(p=>!solid.includes(p))||[]
-  surface(t,open,rise,pondMaterial,'Tiigid')
+  yield* surface(t,open,rise,pondMaterial,'Tiigid')
   // Ice lies just over the ground that people walk on.
-  if(solid.length)surface(t,solid,.07,iceMaterial(),'Jää').receiveShadow=true
+  if(solid.length){const ice=yield* surface(t,solid,.07,iceMaterial(),'Jää');if(ice)ice.receiveShadow=true}
 }
 // B1500: the water of the tile's own square, out of the roads over it, on the ground mesh's own grid (water-rules.js
 // cover): the old ear-cut triangles split at their middles left cracks and slivers, and the seams overlapped.
-function surface(t,polys,height,material,name){
+function* surface(t,polys,height,material,name){
   if(!polys.length)return
   const box=[t.x-150,t.z-150,t.x+150,t.z+150],cell=t.grades?.length?300/96:300/48
   const skip=w=>!!(t.grades?.length&&carrier(t.grades,w))
   const cut=[...cuts([...t.ways||[],...t.reach||[]],box,skip),...bridgeCuts(t)]
+  yield
   const nodes=new Map(),node=(i,j)=>{const k=i*1e6+j;let h=nodes.get(k);if(h===undefined)nodes.set(k,h=terrain(t,i*cell,j*cell)+height);return h}
   const points=[]
-  for(const poly of polys)for(const [a,b,c,col,row,upper] of cover(poly,box,cut,cell))for(const [x,z] of [a,b,c]){
-    // Linear in the ground mesh's triangle, so pieces meet without a step and a crack between them.
-    const u=x/cell-col,v=z/cell-row
-    points.push(x,upper?node(col+1,row+1)*(u+v-1)+node(col+1,row)*(1-v)+node(col,row+1)*(1-u):node(col,row)*(1-u-v)+node(col+1,row)*u+node(col,row+1)*v,z)
+  for(const poly of polys)for(const [a,b,c,col,row,upper] of yield* coverSteps(poly,box,cut,cell)){
+    if(late())yield
+    for(const [x,z] of [a,b,c]){
+      // Linear in the ground mesh's triangle, so pieces meet without a step and a crack between them.
+      const u=x/cell-col,v=z/cell-row
+      points.push(x,upper?node(col+1,row+1)*(u+v-1)+node(col+1,row)*(1-v)+node(col,row+1)*(1-u):node(col,row)*(1-u-v)+node(col+1,row)*u+node(col,row+1)*v,z)
+    }
   }
   if(!points.length)return
   const geo=new T.BufferGeometry()
-  geo.setAttribute('position',new T.Float32BufferAttribute(points,3));geo.computeVertexNormals()
+  geo.setAttribute('position',new T.Float32BufferAttribute(points,3));yield* vertexNormals(geo)
   const mesh=new T.Mesh(geo,material)
   mesh.name=name;mesh.userData.tileGeometry=true;t.g.add(mesh);return mesh
 }

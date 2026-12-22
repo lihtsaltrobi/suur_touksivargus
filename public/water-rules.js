@@ -2,6 +2,8 @@
 // rings, the cover of a pond cut to its tile and out of the roads over it, the cuts themselves, and how far an
 // OSM bridge over water rises in its middle so the water passes under its deck.
 
+import {late,finish} from './build-steps.js'
+
 // Even-odd over one flat [x,z,x,z,...] ring (B860): a pond is its outline and islands together.
 export function crosses(r,x,z){
   let odd=false
@@ -22,7 +24,10 @@ export const rise=.23,clearance=.65,maxLift=2.5
 // itself across every piece, and cells wholly under water are two whole triangles. The box lies on the grid.
 // A scan in bands: every grid line and every vertex starts a band, and two edges crossing split one, so between
 // two edges of a band the water is a trapezoid; each is cut along the columns and the cell's diagonal.
-export function cover(rings,box,cuts=[],cell=6.25){
+// B1734: coverSteps() is the same with pauses between the bands, for the tile build (sea.js): a lake with a long
+// shore takes tens of milliseconds.
+export const cover=(rings,box,cuts,cell)=>finish(coverSteps(rings,box,cuts,cell))
+export function* coverSteps(rings,box,cuts=[],cell=6.25){
   const [x0,z0,x1,z1]=box,edges=[]
   const add=(ax,az,bx,bz,cut)=>{
     if(az===bz)return
@@ -49,7 +54,8 @@ export function cover(rings,box,cuts=[],cell=6.25){
     if(!live.some(e=>!e.cut))continue
     const stops=[...new Set([za,zb,...live.flatMap(e=>[e.az,e.bz]).filter(z=>z>za&&z<zb)])].sort((a,b)=>a-b)
     const bands=[]
-    for(let k=1;k<stops.length;k++)split(live,stops[k-1],stops[k],bands,at,0)
+    for(let k=1;k<stops.length;k++){if(late())yield;split(live,stops[k-1],stops[k],bands,at,0)}
+    if(late())yield
     // Per column: its pieces, and how deep the bands cover it wall to wall.
     const c0=Math.floor(x0/cell),c1=Math.ceil(x1/cell),cols=new Map()
     for(const [a,b,spans] of bands)for(const [l,r] of spans){
@@ -65,6 +71,7 @@ export function cover(rings,box,cuts=[],cell=6.25){
       }
     }
     for(const [col,{depth,polys}] of cols){
+      if(late())yield
       const u0=col*cell,u1=u0+cell
       // Under water from wall to wall and edge to edge: the whole cell, as the ground mesh has it.
       if(depth>=cell-1e-9&&u0>=x0&&u1<=x1){out.push([[u0,za],[u1,za],[u0,zb],col,row,false],[[u1,za],[u1,zb],[u0,zb],col,row,true]);continue}

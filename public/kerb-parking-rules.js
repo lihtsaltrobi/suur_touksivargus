@@ -44,6 +44,13 @@ function pointAt(line,s){
 }
 const lengthOf=line=>line.reduce((t,p,i)=>i?t+Math.hypot(p[0]-line[i-1][0],p[1]-line[i-1][1]):0,0)
 const segDist=(x,z,a,b,c,d)=>{const ex=c-a,ez=d-b,f=Math.max(0,Math.min(1,((x-a)*ex+(z-b)*ez)/(ex*ex+ez*ez||1)));return Math.hypot(x-a-ex*f,z-b-ez*f)}
+// B1734: the box round a line, kept: every street asks which of the tile's other ways come near it.
+const boxes=new WeakMap()
+const boxOf=line=>{
+  let b=boxes.get(line)
+  if(!b){b=[Infinity,Infinity,-Infinity,-Infinity];for(const [x,z] of line){b[0]=Math.min(b[0],x);b[1]=Math.min(b[1],z);b[2]=Math.max(b[2],x);b[3]=Math.max(b[3],z)}boxes.set(line,b)}
+  return b
+}
 // Whether another way comes onto this one's carriageway along a stretch of it (points [x,z]): a street or a drive
 // joining it, a path crossing it. A footway or a service road mapped alongside, which never touches the
 // carriageway, or the same street going on past a node (running along it) is none.
@@ -68,7 +75,11 @@ function crossed(others,way,points,dx,dz){
 // (half: true), where it has one.
 export function places(way,box,o={}){
   const half=!bay(way)&&halfStreet(way),at=half?way.width/2+HALF.onto:bay(way);if(!at)return []
-  const out=[],line=way.line,total=lengthOf(line),{others=[],loops=[],crossings=[],stops=[],trams=[]}=o
+  const out=[],line=way.line,total=lengthOf(line),{loops=[],crossings=[],stops=[],trams=[]}=o
+  // B1734: only the ways whose box reaches the points crossed() asks about, once for the whole street.
+  const street=w=>w.width>=4&&(w.name||w.width>=6),mine=boxOf(line)
+  const others=(o.others||[]).filter(w=>{const b=boxOf(w.line),r=K.junction+4+way.width/2+w.width/2;return b[0]<=mine[2]+r&&b[2]>=mine[0]-r&&b[1]<=mine[3]+r&&b[3]>=mine[1]-r})
+  const streets=others.filter(street),paths=others.filter(w=>!street(w))
   for(let s=Math.ceil(K.end/K.pitch)*K.pitch;s<=total-K.end;s+=K.pitch){
     // The car's length as a chord of the line, which must run nearly straight under it.
     const p=pointAt(line,s-2.25),q=pointAt(line,s+2.25),m=pointAt(line,s),len=Math.hypot(q[0]-p[0],q[1]-p[1])
@@ -84,8 +95,7 @@ export function places(way,box,o={}){
     const reach=[]
     for(let k=-K.junction-2.25;k<=K.junction+2.25;k+=1.5)reach.push([cx+dx*k,cz+dz*k])
     const own=reach.filter((_,i)=>Math.abs(-K.junction-2.25+i*1.5)<=3)
-    const street=w=>w.width>=4&&(w.name||w.width>=6)
-    if(crossed(others.filter(street),way,reach,dx,dz)||crossed(others.filter(w=>!street(w)),way,own,dx,dz))continue
+    if(crossed(streets,way,reach,dx,dz)||crossed(paths,way,own,dx,dz))continue
     for(const side of [1,-1]){
       if(half&&(side!==halfSide(way,p,q)||o.pavement&&!o.pavement(way,s,side)))continue
       // Right of the heading is (-dz, dx) (traffic.js turnOf).

@@ -2,24 +2,29 @@
 // of each road fought through the other's. A junction is a point where three or more carriageway
 // arms meet; r is how far from it the strips overlap, so the winter look can fade to plain slush there,
 // and ways the carriageways that meet in it.
+import {late,finish} from './build-steps.js'
 const cell=12
 // ways: [{line:[[x,z]...],width}], only carriageways (width > 3) count. within(x,z) limits the search.
-export function junctions(ways,within=()=>true){
+// B1734: junctionSteps() is the same with pauses, for the tile build (streets.js kerbs).
+export const junctions=(ways,within)=>finish(junctionSteps(ways,within))
+export function* junctionSteps(ways,within=()=>true){
   const roads=ways.filter(w=>w.width>3&&w.line.length>1),grid=new Map()
   const put=(key,v)=>{if(!grid.has(key))grid.set(key,[]);grid.get(key).push(v)}
   roads.forEach((w,n)=>{
     for(let k=1;k<w.line.length;k++){
-      const [x,z]=w.line[k-1],[u,v]=w.line[k],seen=new Set()
+      const [x,z]=w.line[k-1],[u,v]=w.line[k]
       for(let i=Math.floor(Math.min(x,u)/cell-.1);i<=Math.floor(Math.max(x,u)/cell+.1);i++)
         for(let j=Math.floor(Math.min(z,v)/cell-.1);j<=Math.floor(Math.max(z,v)/cell+.1);j++)
-          if(!seen.has(i+','+j)){seen.add(i+','+j);put(i+','+j,[n,k])}
+          put(i*65536+j,[n,k])
     }
   })
   const out=[],done=new Set()
   for(const w of roads)for(const [px,pz] of w.line){
-    const key=Math.round(px)+','+Math.round(pz)
-    if(done.has(key)||!within(px,pz))continue
+    if(!within(px,pz))continue
+    const key=Math.round(px)*1e7+Math.round(pz)
+    if(done.has(key))continue
     done.add(key)
+    if(late())yield
     const arms=[],meet=new Set(),add=(dx,dz,width)=>{
       const len=Math.hypot(dx,dz)
       if(len<.05)return
@@ -29,7 +34,7 @@ export function junctions(ways,within=()=>true){
       if(same)same.width=Math.max(same.width,width);else arms.push({dx,dz,width})
     }
     const byWay=new Map()
-    for(const [n,k] of grid.get(Math.floor(px/cell)+','+Math.floor(pz/cell))||[]){if(!byWay.has(n))byWay.set(n,new Set());byWay.get(n).add(k)}
+    for(const [n,k] of grid.get(Math.floor(px/cell)*65536+Math.floor(pz/cell))||[]){if(!byWay.has(n))byWay.set(n,new Set());byWay.get(n).add(k)}
     for(const [n,ks] of byWay){
       const {line,width}=roads[n]
       // The arms of one way at the point: towards both neighbours of a vertex, or both ways along a segment.

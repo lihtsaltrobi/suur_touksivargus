@@ -12,6 +12,7 @@ import {seedOf} from './material-variety-rules.js'
 import {spaced} from './street-bins-rules.js'
 import {places as placesOf} from './car-parks-rules.js'
 import {sidesOf,fronts} from './facade-details.js'
+import {late} from './build-steps.js'
 import {CABINET,SUBSTATION,SERVED,PAINTS,alongLine,cabinetAt,roomFor,yardSpots,hash,farOf} from './utility-rules.js'
 
 const inBox=(b,x,z,r)=>{const u=x-b.x,v=z-b.z,c=b.c??1,s=b.s??0;return Math.abs(u*c-v*s)<(b.w||0)/2+r&&Math.abs(u*s+v*c)<(b.d||0)/2+r}
@@ -28,7 +29,7 @@ export function busyOf(t,inside){
     trunks.some(q=>Math.hypot(q[0]-x,q[1]-z)<r+.9)||[[0,0],[r,r],[r,-r],[-r,r],[-r,-r]].some(([u,v])=>lots.some(l=>inRing(l,x+u,z+v)))||(t.standing||[]).some(c=>Math.hypot(c.x-x,c.z-z)<r+2.5)||
     bays.some(q=>Math.abs(q.x-x)<r+4&&Math.abs(q.z-z)<r+4&&Math.hypot(q.x-x,q.z-z)<r+3)
 }
-export function streetUtilities(t,inside,distance){
+export function* streetUtilities(t,inside,distance){
   const kits=t.kits
   if(!kits)return {cabinets:0,substations:0}
   const own=(x,z)=>Math.round(x/300)*300===t.x&&Math.round(z/300)*300===t.z
@@ -38,6 +39,7 @@ export function streetUtilities(t,inside,distance){
   const ways=(t.ways||[]).filter(w=>w.width>=6&&!w.bridge&&!w.tunnel&&w.passage!==true),crossings=shared.zebras||[]
   const found=[]
   for(const way of ways){
+    if(late())yield
     const W=shared.width(way)
     if(!roomFor(W))continue
     const spots=alongLine(way.line,CABINET.step,hash(way.line[0][0],way.line[0][1],62)*CABINET.step)
@@ -66,6 +68,7 @@ export function streetUtilities(t,inside,distance){
   const S=SUBSTATION,reach=Math.hypot(S.w,S.d)/2,yards=[]
   for(const b of t.solids){
     if(!b.line||!SERVED.has(b.kind)||hash(b.minX,b.minZ,65)>=S.share)continue
+    if(late())yield
     const plain=b.line.slice(0,String(b.line[0])===String(b.line.at(-1))?-1:undefined)
     if(plain.length<3)continue
     const area=plain.reduce((s,p,k)=>s+plain[(k+plain.length-1)%plain.length][0]*p[1]-p[0]*plain[(k+plain.length-1)%plain.length][1],0)

@@ -9,6 +9,7 @@
 //   them), so a player's paint always covers an old tag. A scrap on a lamp post goes when a car knocks the post
 //   over (things.js plates).
 import {T} from './art.js'
+import {late} from './build-steps.js'
 import {onFrame,camera} from './game.js'
 import {labelsAt} from './areas.js'
 import {lift,decal} from './road-layers.js'
@@ -16,7 +17,7 @@ import {now as today} from './season.js'
 import {waterbed} from './sea.js'
 import {kerbs,terrain} from './streets.js'
 import {underDeck,bridges} from './grades.js'
-import {deckPieces,abutmentShift} from './piers.js'
+import {deckSteps,abutmentShift} from './piers.js'
 import {piers as piersOf} from './posters-rules.js'
 import {places as placesOf} from './car-parks-rules.js'
 import {tagsOf,groundSpots,wallSpots,postSpots,wallsOf,wallKind,windowed,SILL,planOf,uvOf,groundQuad,wallQuad,postQuads,FADE,MOST} from './decal-rules.js'
@@ -91,10 +92,11 @@ const colorOf=s=>[...s.tint,s.alpha]
 
 // The tile's walls that may carry tags: its houses by their look and plan, the blank ends of blocks, the retaining
 // walls and piers of viaducts and the abutments of railway bridges.
-function walls(t,inside,own){
+function* walls(t,inside,own){
   const out=[],houses=t.solids.filter(b=>b.line)
   const into=(b)=>(x,z)=>houses.some(o=>inside(o,x,z,0))
   for(const b of houses){
+    if(late())yield
     const look=b.face
     if(!look||b.old)continue
     const height=b.h-look.y,kind=wallKind(look,height,planOf(b.line))
@@ -108,7 +110,7 @@ function walls(t,inside,own){
     }
   }
   const ground=(x,z)=>terrain(t,x,z),piers=[]
-  for(const g of (t.grades||[]).filter(g=>g.kind==='deck'))for(const p of deckPieces(t,g,ground,own)){
+  for(const g of (t.grades||[]).filter(g=>g.kind==='deck'))for(const p of yield* deckSteps(t,g,ground,own)){
     const ax=Math.sin(p.a),az=Math.cos(p.a),cx=Math.cos(p.a),cz=-Math.sin(p.a),base=p.top-p.gap
     if(p.wall){
       // The ramp's retaining wall: both its long sides.
@@ -167,7 +169,7 @@ export function* decals(t,distance,inside){
   }
   yield
   // --- the walls
-  const list=walls(t,inside,own)
+  const list=yield* walls(t,inside,own)
   yield
   const posters=(t.posters||[]).filter(s=>s.type==='wall'),plates=t.plates||[],shops=(t.places||[]).filter(q=>Number.isFinite(q.x))
   // B1279: and off the pipes, gas pipes and cabinets on the walls (utilities.js, recorded in the tile's kits).
@@ -176,6 +178,7 @@ export function* decals(t,distance,inside){
     !fixed.some(q=>Math.abs(q.x-x)<8&&Math.abs(q.z-z)<8&&Math.hypot(q.x-x,q.z-z)<(w+q.w)/2+.2&&(y==null||y-h/2<q.y1+.1&&y+h/2>q.y0-.1))
   const homeKeep=(x,z,w,y,h)=>keep(x,z,w,y,h)&&!shops.some(q=>Math.hypot(q.x-x,q.z-z)<5)
   const tags1=wallSpots(list.filter(w=>!w.windows),world,{keep})
+  yield
   const tags2=wallSpots(list.filter(w=>w.windows),world,{keep:homeKeep})
   const tagSpots=[...tags1,...tags2].slice(0,MOST.wall)
   yield
@@ -194,8 +197,9 @@ export function* decals(t,distance,inside){
   // a house, on a feature's ground or by water, and the cars at the kerb stand on the street).
   const rings=(t.lots||[]).filter(l=>l.ring).map(l=>l.ring),standing=t.standing||[]
   const inRing=(ring,x,z)=>{let c=false;for(let i=0,j=ring.length-1;i<ring.length;j=i++){const [a,b]=ring[i],[u,v]=ring[j];if(b>z!==v>z&&x<(u-a)*(z-b)/(v-b)+a)c=!c}return c}
-  for(const l of t.lots||[])if(l.row)for(const q of placesOf(l.row))if(own(q.x,q.z)&&(rings.some(r=>inRing(r,q.x,q.z))||standing.some(c=>Math.hypot(c.x-q.x,c.z-q.z)<1.5)))src.bays.push(q)
+  for(const l of t.lots||[])if(l.row)for(const q of placesOf(l.row)){if(late())yield;if(own(q.x,q.z)&&(rings.some(r=>inRing(r,q.x,q.z))||standing.some(c=>Math.hypot(c.x-q.x,c.z-q.z)<1.5)))src.bays.push(q)}
   for(const w of list){
+    if(late())yield
     const len=Math.hypot(w.x1-w.x0,w.z1-w.z0),dx=(w.x1-w.x0)/len,dz=(w.z1-w.z0)/len
     // Only where a lane or a drive passes in front: the ground round a box in the grass stays clean.
     const lane=(x,z)=>t.ways.some(v=>distance(v.line,x,z,v.width/2+5)<v.width/2+5)
@@ -205,6 +209,7 @@ export function* decals(t,distance,inside){
   // A yard: 6 m out from the middle of a long wall of a block of flats that does not face a street.
   for(const b of houses){
     if(!apartments.has(b.kind)||!b.face)continue
+    if(late())yield
     for(const w of wallsOf(b.line,{base:0,top:1,kind:'yard',inside:(x,z)=>houses.some(o=>inside(o,x,z,0))})){
       const len=Math.hypot(w.x1-w.x0,w.z1-w.z0)
       if(len<18)continue

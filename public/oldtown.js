@@ -2,6 +2,8 @@
 // in limestone and the church spires. city.js calls draw() instead of facades.js for every packed house.
 import {moving} from './freeze.js'
 import {T} from './art.js'
+import {vertexNormals} from './vertex-normals.js'
+import {late,finish} from './build-steps.js'
 import {snowy} from './winter.js'
 import {within} from './roadway.js'
 import {maskFor,glowing} from './lit-windows.js'
@@ -163,12 +165,14 @@ export function oldTown(kits=null){
       }
     },
     // Returns the roof's height under a pair of feet, as facades.js does.
-    draw(house){
+    draw(house){return finish(this.drawing(house))},
+    *drawing(house){
       const {x:ox,z:oz,kind}=house,y0=house.ground,paint=tone(frontTone(house))
       foot=y0;grime=kind===kinds.fort?OLD_TOWN.fort:OLD_TOWN.house;seed=seedOf(ox,oz)
       wearKind=kindIndex(kind===kinds.fort?OLD_TOWN_KIND.fort:OLD_TOWN_KIND.house);wc=wearCode(wearKind);wearTop=y0
       for(let i=5;i<house.walls.length;i+=7)wearTop=Math.max(wearTop,y0+house.walls[i]/10)
       for(let i=0;i<house.walls.length;i+=7){
+        if(late())yield
         const [ax,az,bx,bz,low,high,blind]=house.walls.slice(i,i+7).map((v,k)=>k<6?v/10:v)
         const a=[ox+ax,oz+az],b=[ox+bx,oz+bz],width=Math.hypot(ax-bx,az-bz)
         if(low<.5)quad(a,b,y0-4,y0+low,kind===kinds.fort?row.stone:row.plain,1,paint,true)
@@ -189,6 +193,7 @@ export function oldTown(kits=null){
       }
       const p=[0,1,2].map(()=>new T.Vector3()),e=new T.Vector3(),n=new T.Vector3(),s=new T.Vector3()
       for(let i=0;i<house.roofs.length;i+=10){
+        if(late())yield
         const cover=house.roofs[i],part=parts[cover===covers.tiles?1:2]
         p.forEach((q,k)=>q.fromArray(house.roofs,i+1+k*3).multiplyScalar(.1))
         n.subVectors(p[1],p[0]).cross(e.subVectors(p[2],p[0])).normalize();if(n.y<0)n.negate()
@@ -203,10 +208,13 @@ export function oldTown(kits=null){
       const height=roofHeight(house)
       return (x,z)=>{const h=height(x,z);return h===undefined?undefined:h+y0}
     },
-    finish(root){
+    finish(root){finish(this.meshes(root))},
+    // B1734: as steps of the tile's build, each mesh in the scene once it is whole.
+    *meshes(root){
       for(const v of vanes)toomasVane(root,...v)
-      parts.forEach((part,k)=>{
-        if(!part.index.length)return
+      for(const [k,part] of parts.entries()){
+        if(!part.index.length)continue
+        yield
         const geo=new T.BufferGeometry();geo.setIndex(part.index)
         geo.setAttribute('position',new T.Float32BufferAttribute(part.xyz,3))
         geo.setAttribute('color',new T.Float32BufferAttribute(part.tone,3))
@@ -214,9 +222,9 @@ export function oldTown(kits=null){
         if(!k)geo.setAttribute('grime',new T.Float32BufferAttribute(part.dirt,2))
         if(!k)geo.setAttribute('wearAt',new T.Float32BufferAttribute(part.wear,2)) // B1234
         geo.setAttribute('variety',new T.Float32BufferAttribute(part.seed,1))
-        geo.setAttribute('uv',new T.Float32BufferAttribute(part.uv,2));geo.computeVertexNormals()
+        geo.setAttribute('uv',new T.Float32BufferAttribute(part.uv,2));yield* vertexNormals(geo)
         const m=new T.Mesh(geo,build()[k]);m.castShadow=m.receiveShadow=m.userData.tileGeometry=true;root.add(m)
-      })
+      }
     }
   }
 }

@@ -15,7 +15,7 @@ import {ads,adAt,squareOf,tagsOf,hash,FRAMES} from './ads-rules.js'
 import {cellUv,tallUv,paintAtlas,cols,cw,ch,side,high,pad} from './ads-art.js'
 import {post,slab,toWorld} from './props-rules.js'
 import {thing,stand} from './thing-rules.js'
-import {sites as adSites,kinds} from './ad-sites-rules.js'
+import {siteSteps,kinds} from './ad-sites-rules.js'
 import {quadsOf,heat,density,shelterShare,panel,formats as posterFormats} from './posters-rules.js'
 
 export const adClock={value:0}
@@ -158,7 +158,8 @@ export function* adBoards(t,clearVerge,distance,inside){
   if(inside){
     yield
     const places=new Map(),tagsAt=(x,z)=>{const k=squareOf(x,z).join();if(!places.has(k))places.set(k,tagsOf(labelsAt(t.areas||[],x,z)));return places.get(k)}
-    const where=tagsAt(t.x,t.z),more=adSites(t,{clearVerge,distance,inside,tagsAt,share:shelterShare(heat(Date.now()),density(where))})
+    const where=tagsAt(t.x,t.z),more=yield* siteSteps(t,{clearVerge,distance,inside,tagsAt,share:shelterShare(heat(Date.now()),density(where))})
+    yield
     for(const s of more)build(t,g,s)
     t.ads=[...boards,...more]
   }

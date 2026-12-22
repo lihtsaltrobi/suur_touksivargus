@@ -1,14 +1,15 @@
 import {camera,scene,G} from './game.js'
 import {previewTiles,leadPoint,velocity} from './tile-ahead.js'
 import {streamTile} from './tile-stream.js'
-import {bay,ponds,tide,inWater,knownShore,seaOf,adoptShore} from './sea.js'
+import {bay,pondSteps,tide,inWater,knownShore,seaOf,adoptShore} from './sea.js'
 import {smoothWays} from './smooth-rules.js'
 import {pushApart,besides} from './road-joins.js'
 import {trafficObstacles} from './spacing.js'
 import {throngs} from './throng.js'
 import {jams} from './jams.js'
 import {nearby,stops,platform} from './rail.js'
-import {terrain,footing,datum,railHeight,tramHeight} from './streets.js'
+import {terrain,footing,datum,railHeight,tramHeight,prepareKerbs} from './streets.js'
+import {begin} from './build-steps.js'
 import {prepare,underDeck} from './grades.js'
 import {railBridges} from './rail-bridge.js'
 import {splitSkybridge} from './skybridge-rules.js'
@@ -144,7 +145,7 @@ function churchOf(tile,line){
   const xs=line.map(p=>p[0]),zs=line.map(p=>p[1]),x=(Math.min(...xs)+Math.max(...xs))/2,z=(Math.min(...zs)+Math.max(...zs))/2
   return tile.churches.find(({b})=>inside(b,x,z,0))?.a
 }
-function footprint(tile,b,streets,step){
+function* footprint(tile,b,streets,step){
   let {line,h,holes,old,cover}=b
   if(!stands(tile,{line,h,holes},streets))return
   let [x,z]=line[0]
@@ -164,7 +165,8 @@ function footprint(tile,b,streets,step){
   // B1444: its housing type (housing.js): a Soviet block, a Tallinna maja, a wooden house, a functionalist or a new one.
   const house=old?null:tile.house(b,own,step?.look)
   building.kind=house?.type||'' // B1618: what fills the strip between its wall and the pavement (kerb-rules.js)
-  building.roofAt=old?old.roofAt??=tile.old.draw(old):tile.faces.add(line,y,h,own,holes,step?.whole&&cover,step?.look,house)
+  if(old&&!old.roofAt)old.roofAt=yield* tile.old.drawing(old)
+  building.roofAt=old?old.roofAt:yield* tile.faces.adding(line,y,h,own,holes,step?.whole&&cover,step?.look,house)
   // B1480: the wall's look, so posters.js finds the piers between the ground-floor windows (a typed house's own wall).
   if(!old)building.face=house?{y,style:house.wall,shop:false,church:false}:{y,...architecture(step?.look?.line||line,step?.look?.h||h,step?.look?step.look.address:own)}
   // B1617: its blank ends (gable-rules.js), where ad-sites-rules.js may paint a big advert.
@@ -190,12 +192,14 @@ function standsIn(t){
   return (x,z)=>(boxes??=(t.blocks||[]).map(b=>bounds(b.line))).some(b=>x>b.minX&&x<b.maxX&&z>b.minZ&&z<b.maxZ&&inside(b,x,z,0))
 }
 // Each minigame marker is drawn by the tile it stands in, with any scenery its plugin adds there.
-function markers(t,plugins){
+function* markers(t,plugins){
   for(const game of plugins){
     const m=game.manifest,{x,z}=spot(m.at)
     if(m.door||!owns(t.x,t.z,x,z))continue
+    yield
     t.keep.push([x,z,2.5])
     game.scenery?.(t)
+    yield
     const g=group(t.g,x,t.height(x,z),z)
     cyl(g,m.color,0,.12,0,2.1,.08,2.1)
     cyl(g,ink,0,.17,0,1.76,.05,1.76)
@@ -449,12 +453,19 @@ export function city(root,plugins,warm=()=>()=>true){
     yield
     // B1417: forks pushed apart and carriageways side by side found (road-joins.js), each in a frame of its own.
     // Kept as unjoined until done, so a dropped build still joins them when it starts again.
-    if(t.unjoined?.joined){Object.assign(t,t.unjoined.joined);delete t.unjoined}
+    // B1734: their junctions and kerbs are worked out before the tile gets them: a car or a walker on it asks for a
+    // height every frame, and would have them made at once.
+    if(t.unjoined?.joined){
+      const {joined}=t.unjoined;yield* prepareKerbs(Object.assign(Object.create(t),joined))
+      Object.assign(t,joined);delete t.unjoined;yield
+    }
     if(t.unjoined){
       const {ways,n,beyond}=t.unjoined,j=pushApart(ways)
       yield
       const medians=besides(j.ways)
-      t.ways=j.ways.slice(0,n);t.reach=j.ways.slice(n);t.beyond=beyond;t.forks=j.forks;t.medians=medians
+      const joined={ways:j.ways.slice(0,n),reach:j.ways.slice(n),beyond,forks:j.forks,medians}
+      yield* prepareKerbs(Object.assign(Object.create(t),joined))
+      Object.assign(t,joined)
       delete t.unjoined;yield
     }
     const parts=facadeKits() // B960: the walls' 3D parts, near the camera
@@ -490,48 +501,54 @@ export function city(root,plugins,warm=()=>()=>true){
     t.plates=[]
     const fitted=model.attach(t,G.quality) // B1534: only the visible bridge details change
     if(!t.painting?.sea)bay(t) // B1728: else once its shore comes with the ground's paint (painted())
-    ponds(t);waterBridges(t,fitted) // B1500: a deck and railings for a bridge over water
+    yield* pondSteps(t);waterBridges(t,fitted) // B1500: a deck and railings for a bridge over water
+    yield
     platform(t,solid)
     yield
     if(!t.x&&!t.z)office(t,plugins)
     yield
-    markers(t,plugins)
+    yield* markers(t,plugins)
     yield
     hermann(t)
     monument(t,solid);victory(t,solid);locomotive(t,solid) // B1451
     yield* market(t,solid)
     arch(t);grocery(t,solid);portals(t,solid);songArch(t,solid);pier(t,solid)
     yield
-    balta(t)
-    yield
-    jogeva(t) // B1431
+    yield* balta(t)
+    yield* jogeva(t) // B1431
     tartuJaam(t) // B1612
     erm(t) // B1613
-    landmarks(t) // B1414
+    yield* landmarks(t) // B1414
+    yield
     serviceBuildings(t,solid)
+    yield
     pistes(t,solid)
     for(const f of floors)f(t)
+    yield
     railBridges(t,solid)
     skybridge(t)
-    roadDecks(t,fitted)
+    yield
+    yield* roadDecks(t,fitted)
+    yield
     const surfaceStreets=t.ways.filter(w=>w.passage===false)
     const stepped=steps(t,t.blocks||[],surfaceStreets)
+    yield
     t.house=housingTypes(t,(x,z)=>Math.min(60,...surfaceStreets.map(w=>distance(w.line,x,z,60)-w.width/2)))
     t.faces.grounds((x,z)=>terrain(t,x,z)) // B1284: the plinth's foot and the grime's follow the ground
     t.faces.streets(cachedNear((x,z)=>Math.min(60,...surfaceStreets.map(w=>distance(w.line,x,z,60)-w.width/2)))) // B1243: grime by the road
-    for(const b of t.blocks||[]){yield;footprint(t,b,surfaceStreets,stepped.get(b))}
+    for(const b of t.blocks||[]){yield;yield* footprint(t,b,surfaceStreets,stepped.get(b))}
     patkuli(t) // B1467, B1468: after the houses, for the passage through one
     plaza(t) // B1481
     yield
-    storefronts(t,solid,inside) // B909, after the footprints it may hang a front on
+    yield* storefronts(t,solid,inside) // B909, after the footprints it may hang a front on
     // Each station is drawn by the tile that holds its centre, unless a tall building stands there.
     for(const f of t.fuel)if(Math.round(f[0]/300)*300===t.x&&Math.round(f[1]/300)*300===t.z&&!t.solids.some(b=>inside(b,f[0],f[1],2)))fuelStation(t,f,solid,burned,clock)
     yield
     yield* carParks(t) // B959, B1443
     yield
     yield* roads(t,heightAt,stolen,fallen,walls,watched)
-    t.faces.finish(t.g);yield
-    t.old.finish(t.g);delete t.faces;delete t.old;yield
+    yield* t.faces.meshes(t.g);yield
+    yield* t.old.meshes(t.g);delete t.faces;delete t.old;yield
     t.kits.signs.finish(t.g,t.keep);yield;yield* t.kits.meshes(t.g,t.keep);delete t.kits;yield
     batch(t.g,100,(x,z)=>terrain(t,x,z));yield // B1243: the things' grime is measured from the ground
     while(!painted(t))yield 'wait' // B1728: the sea comes in here, before the tile is frozen
@@ -563,6 +580,7 @@ export function city(root,plugins,warm=()=>()=>true){
     const start=performance.now(),budget=slack??(!building.t.built&&standing(building.t,x,z,40)?Infinity:rushing?40:all.filter(t=>t.built).length<4?30:3)
     try{
       for(let step=0;;step++){
+        begin()
         const {done:over,value}=building.work.next()
         if(over){building.t.buildMs=building.ms+performance.now()-start;building=null;return}
         // B1356: an urgent tile may finish geometry in one frame, but GPU

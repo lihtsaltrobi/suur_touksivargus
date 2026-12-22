@@ -8,6 +8,7 @@
 import {pick,cycleOf,hash} from './ads-rules.js'
 import {piers,shelterSpots,posterIn} from './posters-rules.js'
 import {toWorld} from './props-rules.js'
+import {late,finish} from './build-steps.js'
 
 // Sizes in metres. w, h: the picture; y: its bottom above the ground (a gable's over the house's foot); glow: how
 // much it shines by day and at night (ads.js); most: how many a tile; apart: metres from the next one of its kind.
@@ -56,7 +57,9 @@ function* along(t,step){
 // solids, things, posts, rails, signals, crossWalks, ads: the boards); clearVerge(t,x,z) (clearings.js),
 // distance(line,x,z,r) (shapes.js), inside(b,x,z,r) (city.js), tagsAt(x,z): the place's tags (ads-rules.js tagsOf);
 // share: of the shelters, those with an election poster (posters-rules.js shelterShare).
-export function sites(t,{clearVerge,distance,inside,tagsAt,share=1}){
+// B1734: siteSteps() is the same with pauses, for the tile build (ads.js).
+export const sites=(t,o)=>finish(siteSteps(t,o))
+export function* siteSteps(t,{clearVerge,distance,inside,tagsAt,share=1}){
   const out=[],streets=[...t.ways,...t.reach||[]],boards=t.ads||[]
   const own=(x,z)=>Math.max(Math.abs(x-t.x),Math.abs(z-t.z))<148
   // 2 m past the kerb of every carriageway, of this tile and the next.
@@ -87,6 +90,7 @@ export function sites(t,{clearVerge,distance,inside,tagsAt,share=1}){
   }
   lights.sort((a,b)=>a.order-b.order)
   for(const p of lights){
+    if(late())yield
     if(out.filter(s=>s.kind==='light').length>=L.most)break
     if(p.order>=1&&hash(Math.round(p.x),Math.round(p.z)+11)>.3)continue
     const first=hash(Math.round(p.x)+5,Math.round(p.z))<.5?1:-1
@@ -110,6 +114,7 @@ export function sites(t,{clearVerge,distance,inside,tagsAt,share=1}){
   // Advertising columns in the centres.
   const C=kinds.column
   for(const p of along(t,14)){
+    if(late())yield
     if(out.filter(s=>s.kind==='column').length>=C.most)break
     if(hash(Math.round(p.x)+21,Math.round(p.z)-4)>.35)continue
     const side=hash(Math.round(p.x)-2,Math.round(p.z)+9)<.5?1:-1,off=kerb(p.width)+C.gap,x=p.x+p.dz*side*off,z=p.z-p.dx*side*off
@@ -157,6 +162,7 @@ export function sites(t,{clearVerge,distance,inside,tagsAt,share=1}){
   const G=kinds.gable,ways=t.ways.filter(w=>w.width>=4&&!w.bridge&&!w.passage)
   const ends=[]
   for(const b of t.solids)for(const e of b.face?.blank||[]){
+    if(late())yield
     const [x0,z0]=e.a,[x1,z1]=e.b,width=Math.hypot(x1-x0,z1-z0),dx=(x1-x0)/width,dz=(z1-z0)/width,mx=(x0+x1)/2,mz=(z0+z1)/2
     let nx=dz,nz=-dx
     if(inside(b,mx+nx*.6,mz+nz*.6,0)){nx=-nx;nz=-nz}
@@ -185,6 +191,7 @@ export function sites(t,{clearVerge,distance,inside,tagsAt,share=1}){
   const B=kinds.blade,plates=t.plates||[]
   const fronts=[]
   for(const b of t.solids){
+    if(late())yield
     const look=b.face
     if(!look?.shop||!b.line||b.h-look.y<B.storey+B.lift+B.h)continue
     const line=b.line,n=line.length-(line[0][0]===line.at(-1)[0]&&line[0][1]===line.at(-1)[1]?1:0)

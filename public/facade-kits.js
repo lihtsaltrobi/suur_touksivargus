@@ -5,6 +5,7 @@
 // wall; towards the range they flatten into it and beyond it they are not drawn (unseen.js leaves out whole squares).
 // The material keeps the shared shader patches: snow on what faces up (winter.js), the grime band at the foot
 // (grime.js), doorways cut for rooms (lit-windows.js cuts) and the lit-box kinds after dark (lit-rules.js).
+import {late} from './build-steps.js'
 import {T,litLevel} from './art.js'
 import {snowy} from './winter.js'
 import {grimy} from './grime.js'
@@ -212,6 +213,7 @@ export function kits(){
         const list=lists[kind]
         const rows=[]
         for(let i=0;i<list.length;i+=STRIDE){
+          if(late())yield
           if(list[i+24]&&keep.some(([x,z,r=0])=>Math.hypot(list[i+12]-x,list[i+14]-z)<r+1.2))continue
           rows.push(i)
         }
@@ -220,11 +222,12 @@ export function kits(){
         for(const name of ['position','normal','kitOfs','wearShape'])if(base.getAttribute(name))geo.setAttribute(name,base.getAttribute(name).clone())
         geo.setIndex(base.getIndex().clone());geo.boundingBox=base.boundingBox.clone()
         const matrix=new Float32Array(n*16),colour=new Float32Array(n*3),scale=new Float32Array(n*3),dirt=new Float32Array(n*2),seeds=new Float32Array(n),far=new Float32Array(n)
-        rows.forEach((i,j)=>{
+        for(const [j,i] of rows.entries()){
+          if(late())yield
           for(let k=0;k<16;k++)matrix[j*16+k]=list[i+k]
           for(let k=0;k<3;k++){colour[j*3+k]=list[i+16+k];scale[j*3+k]=list[i+19+k]}
           dirt[j*2]=list[i+22];dirt[j*2+1]=list[i+23];seeds[j]=list[i+25];far[j]=list[i+26]
-        })
+        }
         geo.setAttribute('kitScale',new T.InstancedBufferAttribute(scale,3))
         geo.setAttribute('grime',new T.InstancedBufferAttribute(dirt,2));geo.setAttribute('variety',new T.InstancedBufferAttribute(seeds,1))
         geo.setAttribute('kitFar',new T.InstancedBufferAttribute(far,1))

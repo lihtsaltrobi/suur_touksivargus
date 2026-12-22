@@ -18,6 +18,7 @@ import {edges,fills,onIsland,inMedian} from './road-joins.js'
 import {nearbyTraffic,nearbyPeople,clearance,sidestep,patience,detour,ahead} from './spacing.js'
 import {nearby} from './rail.js'
 import {terrain,pavement} from './streets.js'
+import {late} from './build-steps.js'
 import {mud} from './winter.js'
 import {now as today} from './season.js'
 import {network,edgeBetween,walk as route,drive,laneMarks,walkerPath,sampler,bodywork,country} from './traffic.js'
@@ -132,8 +133,8 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
   for(const {ring,row,blocks} of t.lots||[]){yield;if(ring)surface.lot(ring);else if(row)surface.bays(linesOf(row),row.nose);else for(const b of blocks)surface.block(...b)}
   yield
   const trims=yield* bends(t,surface)
-  for(const f of t.forks||[])if(Math.max(Math.abs(f.at[0]-t.x),Math.abs(f.at[1]-t.z))<165)surface.fork(f)
-  surface.crossings() // B1539: zebra crossings and stop lines at the junctions
+  for(const f of t.forks||[])if(Math.max(Math.abs(f.at[0]-t.x),Math.abs(f.at[1]-t.z))<165){if(late())yield;surface.fork(f)}
+  yield* surface.crossingSteps() // B1539: zebra crossings and stop lines at the junctions
   // Stand-in houses until the tile's buildings load, on its address points and free land (B951).
   if(!t.blocks){
     const own=(x,z)=>Math.round(x/300)*300===t.x&&Math.round(z/300)*300===t.z
@@ -513,22 +514,30 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
   yield
   yield* surface.build()
   yield
-  streetSigns(t,inside,distance)
+  yield* streetSigns(t,inside,distance)
+  yield
   // B977: the traffic signs, clear of the street name posts and bus stops; the lamps and adverts below keep clear of them.
-  roadSignArt(t,signPoles(t,junction.signs,crossings.signs,streets,surface.under,inside),(x,z)=>terrain(t,x,z))
+  const poles=signPoles(t,junction.signs,crossings.signs,streets,surface.under,inside)
+  yield
+  roadSignArt(t,poles,(x,z)=>terrain(t,x,z))
+  yield
   yield* growVerge(t,sites,inside,distance,clearVerge)
   yield* roadLamps(t,inside,distance) // B1539: after the verges' furniture, which keeps its spots
   yield
-  platforms(t,distance)
+  yield* platforms(t,distance)
+  yield
   yield* adBoards(t,clearVerge,distance,inside) // B1457, clear of the furniture and shelters above; B1617 the other sites
   yield* posters(t,distance,inside) // B1480: election posters on its lamp posts, shelters and walls
   yield
   // B1618: more bins and bollards, last, clear of all the rest; then a contact pad under everything that stands there,
   // the traffic lights' poles and the crossings' sign posts too.
-  streetBins(t,inside)
-  streetUtilities(t,inside,distance) // B1279: distribution cabinets and yard transformer houses, padded below too
-  streetStories(t,inside,distance) // B1283: yards, bike racks, a cart, gloves on posts, bottle bags, leaf piles
-  contactPads(t,[...t.signals.flatMap(s=>s.arms.filter(a=>a.pole).map(a=>[a.pole.x,a.pole.z,.12])),...crossings.signs.map(q=>[q.x,q.z,.06])].filter(([x,z])=>ownTile(x,z)))
+  yield* streetBins(t,inside)
+  yield // B1734: each of these a step
+  yield* streetUtilities(t,inside,distance) // B1279: distribution cabinets and yard transformer houses, padded below too
+  yield
+  yield* streetStories(t,inside,distance) // B1283: yards, bike racks, a cart, gloves on posts, bottle bags, leaf piles
+  yield
+  yield* contactPads(t,[...t.signals.flatMap(s=>s.arms.filter(a=>a.pole).map(a=>[a.pole.x,a.pole.z,.12])),...crossings.signs.map(q=>[q.x,q.z,.06])].filter(([x,z])=>ownTile(x,z)))
   yield
   yield* decals(t,distance,inside) // B1240: oil, gum, chalk and paint on the ground, tags on walls, scraps on lamp posts
   yield* litter(t) // B1267: fallen leaves under the trees, in the gutters and along the pavement's edge

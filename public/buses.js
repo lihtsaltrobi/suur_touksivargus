@@ -13,6 +13,7 @@ import {signPixels} from './sign-atlas-rules.js'
 import {visit} from './flags-rules.js'
 import {dress,wave} from './flags-art.js'
 import {shelterFeet,FOOT} from './contact-rules.js'
+import {late} from './build-steps.js'
 
 // Bus, trolleybus and tram models face -z with the body centred on the origin.
 // Each kind: body colour, section length, sections, lane offset (top speeds are in transit.js).
@@ -274,9 +275,10 @@ function board(g,text,x,y,z,w,h,bg,fg){
 const badge={8:['KAUGLIIN','#3a2563'],1:['BUSS','#1f9e89'],2:['TROLL','#2d6fc8'],4:['TRAMM','#d8432b'],3:['BUSS · TROLL','#2a7fa8'],5:['BUSS · TRAMM','#a8582b']}
 // Stops of a tile: a pole with the mode plate and stop name, and a glass shelter where OSM maps one.
 // Each turns its sign to the nearest street and steps off the carriageway onto the pavement.
-export function platforms(t,distance){
+export function* platforms(t,distance){
   t.platforms=[]
   for(const [sx,sz,name,mode,shelter] of t.stops){
+    if(late())yield
     // B1454: a stop mapped inside a landmark (Taksopark in Kristiine keskus) looks up to 70 m for a street
     // whose pavement, on either side, is clear of the mall and its car parks.
     const walled=!!t.marks?.length&&onLandmark(t.marks,sx,sz),near=[]
