@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {project} from '../public/projection.js'
-import {inCentre,order,flags,flagOf,fight,places,gap} from '../public/motorcade-rules.js'
+import {inCentre,order,flags,flagOf,fight,places,gap,due} from '../public/motorcade-rules.js'
 
 test('motorcades drive in the centre of Tallinn only',()=>{
   assert.ok(inCentre(...project([24.7453,59.4372])))
@@ -21,4 +21,8 @@ test('every guest has a flag in two or three colours',()=>{
 test('the guards are beaten more often by an armed player, and a lost fight hurts more',()=>{
   assert.equal(fight(.4).won,false);assert.equal(fight(.4,true).won,true)
   assert.ok(fight(.9).health>fight(.1).health)
+})
+
+test('B1754: one motorcade a visit, at most one in 45 minutes',()=>{
+  assert.ok(due({day:3},null));assert.ok(!due({day:3},3));assert.ok(due({day:4},3));assert.ok(!due(null,3))
 })

@@ -4,7 +4,7 @@
 // fight opens the SUV for you (a stolen car like any other). Local to each browser; peaceful mode is left alone.
 import {T,group,box,vehicle,figure,sign,dispose} from './art.js'
 import {patrolCar} from './patrol.js'
-import {inCentre,every,speed,gap,stopAt,reach,order,black,flagOf,fight,places} from './motorcade-rules.js'
+import {inCentre,first,retry,due,speed,gap,stopAt,reach,order,black,flagOf,fight,places} from './motorcade-rules.js'
 import {visit,pinned,guests} from './flags-rules.js'
 import {flagMaterial} from './flags-art.js'
 import {nearest,along} from './canvass-rules.js'
@@ -16,7 +16,7 @@ import * as sound from './sound.js'
 import {G,onFrame,onPrompt,testApi,ask,p,w,ui,net,town,outside,floor,down} from './game.js'
 import {releaseMouse} from './input.js'
 
-let line=null,nextAt=0,last=''
+let line=null,nextAt=0,seen=null,last=''
 const pennant=new T.PlaneGeometry(.42,.28)
 // A black SUV with a small pole and the flag on each front wing.
 function suv(g,flag){
@@ -94,13 +94,14 @@ onFrame(325,()=>{
   const now=net.now()
   if(!line){
     if(!inCentre(p.x,p.z))return
-    if(!nextAt)nextAt=now+every*400
+    if(!nextAt)nextAt=now+first*1000
     if(now<nextAt)return
-    const guest=visit(now,net.epoch)?.guest // B1535: motorcades drive only while a guest is in town
-    if(!guest){nextAt=now+every*100;return}
-    line=build(guest)
-    nextAt=now+every*1000*(line?1:.1)
+    const v=visit(now,net.epoch) // B1535: motorcades drive only while a guest is in town
+    nextAt=now+retry*1000
+    if(!due(v,seen))return
+    line=build(v.guest)
     if(!line)return
+    seen=v.day
     toast('🚓 Välisvisiit · '+line.flag[0]+' külaline sõidab läbi linna')
   }
   const c=line;c.g.visible=true

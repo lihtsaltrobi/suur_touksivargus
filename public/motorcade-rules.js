@@ -4,7 +4,10 @@
 import {project} from './projection.js'
 
 export const square=project([24.7453,59.4372]) // Raekoja plats
-export const centre=3000,every=180,speed=11,gap=9,stopAt=7,reach=3
+export const centre=3000,first=240,retry=20,speed=11,gap=9,stopAt=7,reach=3
+// B1754: once a visit, i.e. at most once a city day of 45 minutes, not every three minutes: seen is the day of the last
+// one. The first one waits first seconds after the player comes to the centre; without a road it tries again in retry.
+export const due=(visit,seen)=>!!visit&&visit.day!==seen
 export const inCentre=(x,z)=>Math.hypot(x-square[0],z-square[1])<centre
 export const order=['police','suv','suv','police']
 export const black=0x15161a
