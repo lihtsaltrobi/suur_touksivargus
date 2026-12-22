@@ -80,10 +80,10 @@ function dentSide(o,type,side,n){
     for(let i=0;i<n;i++){const t=.5+i*.8,m=box(bent,i%2?0x534b55:0x39303e,(i%2?-x:x)+(i-1)*.025,r+(r+by)*Math.sin(t),-(r+by)*Math.cos(t),wide,.02,r*.6);m.rotation.set(t-1.2,0,.35-.3*i)}
     return
   }
-  // B1819: the ordinary car is a little smaller than its hull.
-  const small=type==='Car'&&blender.Car,[w,l]=small?[1.8,4.26]:hulls[type]?.size||sizes[type]||officialSizes[type]||[1.95,4.5],x=w/2-.556,z=l/2-.56
+  // B1819: the ordinary car is a little smaller than its hull; the coupe's bonnet lies lower than the others'.
+  const small=type==='Car'&&blender.Car||type==='Coupe'&&blender.Coupe,[w,l]=small?(type==='Car'?[1.8,4.26]:[1.78,4.31]):hulls[type]?.size||sizes[type]||officialSizes[type]||[1.95,4.5],x=w/2-.556,z=l/2-.56
   const [u,v,turn]=[[0,small||type==='Van'&&blender.Van||l>6?-z:-1.69,0],[0,z,Math.PI],[-x,0,Math.PI/2],[x,0,-Math.PI/2]][side]
-  const crushed=group(o,u,0,v);crushed.rotation.y=turn
+  const crushed=group(o,u,type==='Coupe'&&small&&!side?-.13:0,v);crushed.rotation.y=turn
   for(let i=0;i<n;i++){
     const dent=orb(crushed,0x39303e,(i-1)*.52,.864,-.386,.667,.266,.534)
     dent.rotation.z=.31*i

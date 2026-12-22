@@ -34,8 +34,8 @@ export const layouts={
   Wagon:{seats:[[.42,-.05],[-.42,.85],[.42,.85]],y:-.18,scale:.8,side:1.5,back:2.85},
   Saloon:{seats:[[.42,-.05],[-.42,.85],[.42,.85]],y:-.18,scale:.8,side:1.48,back:2.75},
   Sport:{seats:[[.42,.25]],y:-.32,scale:.75,side:1.5,back:2.75}, // B1619: the cabin sits further back
-  Coupe:{seats:[[.4,.02]],y:-.3,scale:.75,side:1.5,back:2.75},
-  Crossover:{seats:[[.44,-.05],[-.44,.85],[.44,.85]],y:.02,scale:.83,side:1.55,back:2.95}
+  Coupe:{seats:[[.4,.02]],y:-.24,scale:.75,side:1.5,back:2.75},
+  Crossover:{seats:[[.44,-.05],[-.44,.85],[.44,.85]],y:0,scale:.83,side:1.55,back:2.95}
 }
 export const capacity=type=>typeof type==='string'&&Object.hasOwn(layouts,type)?layouts[type].seats.length:0 // B1363: the type may come from the wire
 // Nobody boards a vehicle that moves faster than a walk, in metres per second.

@@ -1,7 +1,10 @@
 // B1459: the made-up make Põrsas: a rear-engined coupé (119) with round lamps on its wings, a sloping back and a red
 // light strip across the tail, and a tall car with the same face (Tšilli). No real badge or name.
+// B1819: both are now made in Blender (tools/blender/coupe.py, crossover.py): a small two-door car of three boxes and a
+// compact crossover. These stand in, on the same wheels, when a file could not be loaded (sport-model.js).
 import {T,ink,white,box,orb,cyl,form,group} from './prims-art.js'
-import {bodies,wheels,wipers} from './vehicles-art.js'
+import {bodies,wheels,wipers,blenderBody} from './vehicles-art.js'
+import {blender} from './sport-model.js'
 const glass=0x1f3346,silver=0xc9d3da,red=0xff2a34
 // Round lamp at the front end of a wing, looking a little up, with the four small lights in it. The wing's end holds it.
 function eye(o,color,x,y,z,size,tilt){
@@ -12,6 +15,8 @@ function eye(o,color,x,y,z,size,tilt){
   for(const u of [-1,1])for(const v of [-1,1])box(g,0x9fb4c4,u*size*.2,v*size*.22,-.018,size*.2,size*.2,.012)
 }
 bodies.Coupe=(o,color)=>{
+  if(blender.Coupe)return blenderBody(o,'Coupe',color,[[.92,1.15,0,-.79],[1.3,0,0,-.12]])
+  wheels(o,.755,1.28,.62,5);o=group(o);o.scale.x=.92
   form(o,color,[[.15,1.7,4.2],[.3,1.86,4.46],[.52,1.9,4.44],[.68,1.82,4.2]],-12)
   // Bonnet low between the wings, waist rising to the tail.
   form(o,color,[[.64,1.5,1.5,-1.28],[.78,1.28,1.1,-1.1]],-12)
@@ -39,9 +44,11 @@ bodies.Coupe=(o,color)=>{
     box(o,ink,d*.66,.66,2.2,.28,.07,.04);box(o,red,d*.68,.7,2.2,.3,.08,.05)
     cyl(o,silver,d*.34,.27,2.25,.15,.08,.1).rotation.x=1.57;cyl(o,ink,d*.34,.27,2.26,.1,.08,.06).rotation.x=1.57
   }
-  wheels(o,.89,1.23,.68,5);wipers(o,[.8,1.6,2.35,.33],[1.03,1.43,1.72,.22])
+  wipers(o,[.8,1.6,2.35,.33],[1.03,1.43,1.72,.22])
 }
 bodies.Crossover=(o,color)=>{
+  if(blender.Crossover)return blenderBody(o,'Crossover',color,[[1.08,1.35,0,-.97],[1.57,0,0,-.18]])
+  wheels(o,.81,1.38,.7,5);o=group(o);o.scale.x=.94
   form(o,color,[[.36,1.84,4.5],[.52,1.98,4.76],[.86,2,4.72],[1.02,1.9,4.5]],-12)
   form(o,color,[[.98,1.5,1.35,-1.48],[1.1,1.3,1.05,-1.36]],-12)
   form(o,glass,[[.99,1.84,3.4,.42],[1.36,1.66,2.75,.38],[1.6,1.46,2,.24]],-12)
@@ -63,5 +70,5 @@ bodies.Crossover=(o,color)=>{
     box(o,red,d*.78,1,2.32,.28,.1,.05)
     for(const k of [0,1])cyl(o,silver,d*(.5+k*.16),.44,2.4,.13,.08,.1).rotation.x=1.57
   }
-  wheels(o,.93,1.44,.8,5);wipers(o,[.99,1.84,3.4,.42],[1.36,1.66,2.75,.38])
+  wipers(o,[.99,1.84,3.4,.42],[1.36,1.66,2.75,.38])
 }

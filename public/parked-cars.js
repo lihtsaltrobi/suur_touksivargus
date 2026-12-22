@@ -23,7 +23,7 @@ const bodies={
     form(o,glass,[[.89,1.66,2.98,.13],[1.4,1.38,1.74,.2]],n);form(o,paint,[[1.38,1.41,1.81,.21],[1.46,1.33,1.69,.2]],n)
   },
   Estate(o,n){
-    o=group(o);o.scale.x=.97 // B1819: this and the SUV only without their Blender files, on the wheels of those
+    o=group(o);o.scale.x=.97 // B1819: this, the SUV, the Coupe and the Crossover only without their Blender files, on the wheels of those
     form(o,paint,[[.24,1.79,4.5],[.4,1.9,4.7],[.76,1.9,4.62],[.92,1.8,4.4]],n)
     form(o,glass,[[.9,1.77,3.45,.44],[1.4,1.5,2.75,.6]],n);form(o,paint,[[1.37,1.53,2.82,.6],[1.46,1.42,2.65,.6]],n)
   },
@@ -39,6 +39,7 @@ const bodies={
     box(o,ink,0,1.036,1.98,1.89,.06,.33);for(const d of [-1,1])box(o,ink,d*.68,.87,1.98,.062,.36,.19)
   },
   Coupe(o,n){
+    o=group(o);o.scale.x=.92
     form(o,paint,[[.15,1.7,4.2],[.3,1.86,4.46],[.52,1.9,4.44],[.68,1.82,4.2],[.82,1.6,2.85,.48]],n)
     form(o,glass,[[.8,1.6,2.35,.33],[1.03,1.43,1.72,.22],[1.22,1.2,1.12,.16]],n);form(o,paint,[[1.19,1.23,1.16,.17],[1.285,1.02,.74,.15]],n)
     form(o,paint,[[.7,1.56,1.5,1.42],[1.04,1.24,.7,.92],[1.2,1.1,.3,.62]],n)
@@ -46,6 +47,7 @@ const bodies={
     box(o,tail,0,.69,2.2,1.6,.07,.05)
   },
   Crossover(o,n){
+    o=group(o);o.scale.x=.94
     form(o,paint,[[.36,1.84,4.5],[.52,1.98,4.76],[.86,2,4.72],[1.02,1.9,4.5]],n)
     form(o,glass,[[1,1.84,3.4,.42],[1.36,1.66,2.75,.38],[1.6,1.46,2,.24]],n);form(o,paint,[[1.57,1.5,2.1,.26],[1.69,1.34,1.7,.22]],n)
     box(o,tail,0,.985,2.32,1.68,.07,.05)

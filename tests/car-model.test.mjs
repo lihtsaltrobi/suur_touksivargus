@@ -124,7 +124,30 @@ test('estate.glb and suv.glb hold a body, a wheel and two plainer bodies each, i
   }
   assert.ok(hulls.SUV.high-hulls.Estate.high>.3&&boxOf(blender.SUV.get('paint')).min.y-boxOf(blender.Estate.get('paint')).min.y>.1,'the SUV stands taller and higher off the road')
 })
-const every=[...Object.keys(family),...Object.keys(tall)]
+// B1819: the compact crossover and the two-door coupe (tools/blender/crossover.py, coupe.py).
+const small={Crossover:4.59,Coupe:4.305}
+test('crossover.glb and coupe.glb hold a body, a wheel and two plainer bodies each, inside their collision size',()=>{
+  for(const [type,long] of Object.entries(small)){
+    assert.ok(statSync(new URL('../public/models/'+type.toLowerCase()+'.glb',import.meta.url)).size<125e3,type)
+    const parts=blender[type];assert.ok(parts,type)
+    for(const name of ['paint','glass','head','tail','black','chrome','white','amber','wheel_tyre','wheel_rim','lod1_paint','lod1_glass','lod1_head','lod1_tail','lod2_paint','lod2_glass','lod2_head','lod2_tail'])assert.ok(parts.has(name),type+' '+name)
+    for(const name of parts.keys())assert.ok(name.replace(/^(wheel|lod1|lod2)_/,'') in looks,name)
+    const {min,max}=boxOf(parts.get('paint')),flank=boxOf(parts.get('well')).max.x*2,[w,l]=hulls[type].size
+    assert.ok(Math.abs(max.z-min.z-long)<.05,type+' '+(max.z-min.z));assert.ok(flank<=w&&flank>w-.12,type+' '+flank)
+    assert.ok(max.z<=l/2&&min.z>=-l/2&&l<long+.12,type+' '+[min.z,max.z]);assert.ok(max.x<w/2+.14,'only the mirrors stand out')
+    assert.ok(Math.abs(max.y-hulls[type].high)<.03,type+' '+max.y)
+    const [track,front,rear,size,roof]=wheelSpots[type],tyre=boxOf(parts.get('wheel_tyre'))
+    assert.ok(Math.abs(tyre.max.y-size/2)<.007);assert.ok(track+tyre.max.x<flank/2+.01);assert.ok(-front===rear);assert.ok(roof>=max.y)
+    const head=boxOf(parts.get('head')),tail=boxOf(parts.get('tail')),{front:f,rear:r}=spots[type]
+    assert.ok(f[0]<head.max.x&&f[1]>head.min.y&&f[1]<head.max.y&&f[2]>=head.min.z-.04&&f[2]<head.min.z+.15,type+' '+f+' '+head.min.z)
+    assert.ok(r[0]<tail.max.x&&r[1]>tail.min.y&&r[1]<tail.max.y&&Math.abs(r[2]-tail.max.z)<.08,type+' '+r+' '+tail.max.z)
+  }
+  // Told apart from the others: the crossover is lower and shorter than the SUV, the coupe low with a boot of its own.
+  assert.ok(hulls.SUV.high-hulls.Crossover.high>.08&&hulls.SUV.size[1]-hulls.Crossover.size[1]>.12)
+  assert.ok(boxOf(blender.Coupe.get('glass')).max.z<1.6&&hulls.Coupe.high<hulls.Saloon.high)
+})
+Object.assign(heights,{Crossover:1.655,Coupe:1.345})
+const every=[...Object.keys(family),...Object.keys(tall),...Object.keys(small)]
 test('each is one baked mesh with four wheels and two wipers; the plainer bodies are light and keep the outline',()=>{
   for(const type of every){
     const list=meshesOf(vehicle(new T.Group(),type,0x1f5fd6));assert.equal(list.length,1);assert.equal(list[0].material,painted)
@@ -142,7 +165,7 @@ test('each is one baked mesh with four wheels and two wipers; the plainer bodies
 test('one stands on the roof, the bonnet, the glass and the boot of each where the model has them',()=>{
   for(const type of every){
     const b=solid(0,0,0,type,0),shown=new T.Mesh(meshesOf(vehicle(new T.Group(),type,0x2f9e5b))[0].geometry,new T.MeshBasicMaterial({side:T.DoubleSide}))
-    for(let z=-2.05;z<=2.2;z+=.15){
+    for(let z=type==='Coupe'?-1.95:-2.05;z<=(type==='Coupe'?2.1:2.2);z+=.15){ // the coupe is the shortest
       const hit=new T.Raycaster(new T.Vector3(.2,3,z),new T.Vector3(0,-1,0)).intersectObject(shown)[0].point.y,by=top(b,.2,z)-hit
       assert.ok(Math.abs(by)<.17,type+' '+z.toFixed(2)+' '+by.toFixed(3))
     }

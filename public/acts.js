@@ -55,8 +55,8 @@ const doors={
   Car:{half:.89,hinge:-.74,length:1.1,sill:.27,waist:.935,top:1.355,inset:.19}, // B1819: car.glb
   Hatch:{half:.875,hinge:-.7,length:1.1,sill:.27,waist:.945,top:1.36,inset:.2}, // B1616: the ride-hailing hatch and estate
   Sport:{half:.93,hinge:-.56,length:1.29,sill:.26,waist:.82,top:1.17,inset:.29}, // B1619: the Blender coupe
-  Coupe:{half:.95,hinge:-.6,length:1.12,sill:.24,waist:.82,top:1.16,inset:.24},
-  Crossover:{half:1,hinge:-.74,length:1.1,sill:.5,waist:1,top:1.56,inset:.16},
+  Coupe:{half:.868,hinge:-.6,length:1.26,sill:.262,waist:.88,top:1.265,inset:.2}, // B1819: coupe.glb, one long door a side
+  Crossover:{half:.925,hinge:-.74,length:1.14,sill:.4,waist:1.04,top:1.56,inset:.22}, // B1819: crossover.glb
   SUV:{half:.955,hinge:-.79,length:1.15,sill:.4,waist:1.09,top:1.65,inset:.21}, // B1819: suv.glb
   Estate:{half:.91,hinge:-.7,length:1.12,sill:.27,waist:.93,top:1.34,inset:.22}, // B1819: estate.glb
   Saloon:{half:.91,hinge:-.66,length:1.1,sill:.27,waist:.925,top:1.32,inset:.19}, // B1819: saloon.glb, the same doors on its estate
