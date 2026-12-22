@@ -25,6 +25,8 @@
     {"name":"farm","town":"Kiili","look":[6650,13990,80,0,30],"ground":35.75,"shows":"Lapitalu farm and fields"},
     {"name":"parnu-town","town":"Pärnu","look":[-12610,117480,60,0,25],"ground":-10,"shows":"Pärnu centre by Rüütli street: church, car park, zebras"},
     {"name":"tartu-town","town":"Tartu","look":[117570,114874,110,270,25],"ground":22.99,"shows":"Tartu town hall square"},
+    {"name":"rannavarav-gap","town":"Tallinn","look":[871,-585.6,30,230,30],"shows":"B1764 Põhja pst before Suur Rannavärav: two connected carriageways and what lies between their ends"},
+    {"name":"rannavarav-gap-top","town":"Tallinn","look":[871,-585.6,55,0,75],"shows":"B1764 the same from above"},
     {"name":"laagna-fork-top","look":[2975,650,45,0,75],"shows":"Laagna tee slip road leaving the main carriageway at a sharp angle (B981), from above"},
     {"name":"laagna-fork-drive","look":[2975,650,25,61,10],"shows":"Laagna tee slip road fork (B981), a driver's view"},
     {"name":"haabersti-fork-top","look":[-5035,1832,45,0,75],"shows":"Paldiski mnt and its slip road by Haabersti overlapping for 50 m (B981), from above"},

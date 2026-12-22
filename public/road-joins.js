@@ -127,6 +127,8 @@ const smooth=t=>t<=0?0:t>=1?1:t*t*(3-2*t)
 // The branch moved sideways, away from its twin, by `share` of what the two lack of `gap` between
 // their centre lines. It eases in over the first `entry` metres and out before a node another way
 // shares (`stop`, metres along). Original vertices past the push stay as they are.
+// B1764: and always its last one: a push that ended just before it dropped it, or left it aside of the node,
+// so the next carriageway began a few metres off with grass between.
 export function push(path,other,gap,entry,stop=Infinity,share=.5){
   const total=lengthOf(path),out=[path[0]],near=cut(other,200)
   let s=0,last=0
@@ -139,7 +141,8 @@ export function push(path,other,gap,entry,stop=Infinity,share=.5){
     out.push([p[0]+nx*f,p[1]+nz*f]);last=d
   }
   for(let k=1;k<path.length;k++){s+=Math.hypot(path[k][0]-path[k-1][0],path[k][1]-path[k-1][1]);if(s>last+.5)out.push(path[k])}
-  if(out.length<2)out.push(path.at(-1))
+  const end=path.at(-1),q=out.at(-1)
+  if(q!==end){if(out.length>1&&Math.hypot(q[0]-end[0],q[1]-end[1])<.5)out.pop();out.push(end)}
   return out
 }
 // Bits of a piece of carriageway's edges the renderer draws, (side -1 is the right of the line,
@@ -276,6 +279,8 @@ export function pushApart(ways){
     for(const x of movable){
       let d=0,stop=Infinity
       for(let k=1;k<x.path.length-1;k++){d+=Math.hypot(x.path[k][0]-x.path[k-1][0],x.path[k][1]-x.path[k-1][1]);if(fixed.has(key(x.path[k]))){stop=d;break}}
+      // B1764: a node at the branch's far end is shared as well: the push eases out before it.
+      if(stop===Infinity&&fixed.has(key(x.path.at(-1))))stop=lengthOf(x.path)
       stops.push(stop)
     }
     if(stops.some(s=>s<entry+4)||[a,b].some(x=>lengthOf(x.path)<entry+4))continue

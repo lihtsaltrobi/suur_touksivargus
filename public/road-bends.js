@@ -20,18 +20,20 @@ export function* bends(t,surface){
       const out=line.length>1&&away(line[a],line[b])
       // A fork's node is drawn by its entry patch.
       if(!out||!here(line[a])||forked.has(line[a].map(v=>v.toFixed(1)).join(',')))continue
-      const key=line[a].map(v=>v.toFixed(1))+','+width
+      const key=line[a].map(v=>v.toFixed(1)).join(',')
       if(!ends.has(key))ends.set(key,[])
-      ends.get(key).push({out,way,start:a===0})
+      ends.get(key).push({out,way,width,start:a===0})
     }
   }
   // Pair the ends at a node that run on most nearly straight. A way that
   // ends there without a partner joins another road, and its lane markings
   // stop at that road's edge.
+  // B1764: of any widths: where a street changed its width at the node, the outer wedge of the bend stayed open and
+  // both ends' lines were cut off as at a side street.
   const trims=new Map()
   for(const [key,list] of ends){
     yield
-    const [x,z,width]=key.split(',').map(Number)
+    const [x,z]=key.split(',').map(Number)
     const open=[...list]
     for(;;){
       let best=null,straight=-.05
@@ -41,7 +43,8 @@ export function* bends(t,surface){
       }
       if(!best)break
       const [a,b]=[open[best[0]],open[best[1]]]
-      surface.bend([x,z],a.out.map(v=>-v),b.out,width,a.way.bridge?a.way:b.way)
+      const width=Math.min(a.width,b.width),slim=a.width<b.width?a.way:b.way
+      surface.bend([x,z],a.out.map(v=>-v),b.out,width,a.way.bridge?a.way:slim)
       open.splice(best[1],1);open.splice(best[0],1)
     }
     for(const {way,start} of open){

@@ -118,14 +118,14 @@ export function field({ways=[],edges=()=>31,width=w=>walkWidth(w),level=()=>fals
       if(a.k+1===b.k)joint(a,b)
     }
   }
-  // And where a way carries on as the next of the same width (road-bends.js pairs them the same way).
+  // And where a way carries on as the next, of any width (B1764; road-bends.js pairs them the same way).
   const ends=new Map()
   for(const rec of records.values()){
     const first=rec.segs[0],last=rec.segs.at(-1)
     if(!first||first.k!==1)continue
     for(const [seg,start] of [[first,true],[last,false]]){
       if(!start&&last.k!==rec.w.line.length-1)continue
-      const into=start?reverse(seg):seg,key=(into.ax+into.dx*into.len).toFixed(1)+','+(into.az+into.dz*into.len).toFixed(1)+','+rec.w.width
+      const into=start?reverse(seg):seg,key=(into.ax+into.dx*into.len).toFixed(1)+','+(into.az+into.dz*into.len).toFixed(1)
       if(!ends.has(key))ends.set(key,[])
       ends.get(key).push(into)
     }
@@ -197,7 +197,7 @@ export function field({ways=[],edges=()=>31,width=w=>walkWidth(w),level=()=>fals
       const [a,b]=item.joint
       frame(a,x,z);const fa=at[0],la=Math.abs(at[1])
       frame(b,x,z)
-      return fa+half>a.len&&at[0]-half<0&&Math.max(la,Math.abs(at[1]))-a.rec.half-half<=a.rec.far
+      return fa+half>a.len&&at[0]-half<0&&Math.max(la,Math.abs(at[1]))-Math.min(a.rec.half,b.rec.half)-half<=a.rec.far
     }
     const c=item.crossing,ux=x-c.x,uz=z-c.z
     return Math.abs(ux*c.dx+uz*c.dz)-half<c.half+KERB.cross&&Math.abs(ux*c.dz-uz*c.dx)-half<=c.reach
@@ -231,7 +231,7 @@ export function field({ways=[],edges=()=>31,width=w=>walkWidth(w),level=()=>fals
         // Past the end of the one and before the start of the next, on the outer side of the turn.
         const turn=a.dx*b.dz-a.dz*b.dx
         if(fa>a.len&&fb<0&&Math.abs(turn)>1e-3&&Math.sign(la)===Math.sign(turn)&&Math.sign(lb)===Math.sign(turn))
-          {const e=Math.max(Math.abs(la),Math.abs(lb))-a.rec.half;if(e<-KERB.inside&&!a.rec.flat)return 0;offer(a.rec,e,a,a.len,la,true)}
+          {const e=Math.max(Math.abs(la),Math.abs(lb))-Math.min(a.rec.half,b.rec.half);if(e<-KERB.inside&&!a.rec.flat)return 0;offer(a.rec,e,a,a.len,la,true)}
       }else{
         const c=item.crossing,ux=x-c.x,uz=z-c.z,along=Math.abs(ux*c.dx+uz*c.dz),across=Math.abs(ux*c.dz-uz*c.dx)
         if(across<=c.reach)crossing=Math.min(crossing,smooth(c.half,c.half+KERB.cross,along))
