@@ -21,6 +21,7 @@ import {revive as varbola} from './varbola-court-rules.js'
 import {revive as vosu} from './vosu-rules.js'
 import {revive as work} from './work-rules.js'
 import {revive as book,saved} from './stats-rules.js'
+import {revive as jobBook} from './job-registry.js'
 import {revive as pantry} from './bake-rules.js'
 import {validPet} from './pet-rules.js'
 import {kits} from './appearance.js'
@@ -51,6 +52,7 @@ export const progressKeys={
   varbola:entry(v=>varbola(v)),
   vosu:entry(v=>vosu(v)),
   tood:entry(v=>work(v)),
+  tooraamat:entry(v=>jobBook(v)),
   tulemused:entry(v=>saved(book(v))),
   sahver:entry(v=>pantry(v)),
   pets:entry((v,now)=>v===null?null:validPet(v,new Date(now))||undefined),

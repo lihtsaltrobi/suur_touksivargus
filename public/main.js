@@ -160,7 +160,7 @@ share({ui,help,jobs})
 // A stolen Takso can take fares (fares.js). p.cab draws it as a taxi for everyone: B1616 a ride-hailing car or the green
 // Takso by its paint (bolt-rules.js).
 const fares=w.fares=taxiJob({p,stats,town,root:outside,toast,street:town.street,
-  driving:()=>!w.game&&p.ride==='Car'&&!!p.cab&&!cab.riding&&!p.seat})
+  driving:()=>!w.game&&p.ride==='Car'&&!!p.cab&&!cab.riding&&!p.seat,rides:()=>G.rides})
 share({fares})
 const phoneApp=phone(w)
 const seats=passengers({p,net,actors,toast,name:w.name,others:()=>w.others,players:()=>net.players,

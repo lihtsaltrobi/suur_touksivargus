@@ -326,6 +326,8 @@ This browser keeps a random flat key in local storage and sends it only to the g
 
 Graffiti is public. Each inscription stays up for seven game days (56 minutes, even when nobody is online). Up to 256 marks can coexist. Each is limited to 32 characters and the spray recharges in ten seconds. Locally, the server stores marks in memory by default. To keep them across restarts, set GRAFFITI_DB to a writable SQLite file outside the public directory.
 
+The phone's **Tööotsad** app (B1881) lists paid work near by, nearest first, with its distance, pay and what it needs, the main mission, and the side missions you have already found. **Juhata mind** puts the way on the map and the next step on the screen until the work is paid or you press ✕. A new player is offered one simple job near by, once. How to add a job: [docs/jobs.md](docs/jobs.md).
+
 ## Touch controls
 
 Phones and tablets get on-screen controls instead of the key bar. They appear on a touch-first device or after the first touch, never on a desktop with a mouse. The left thumb holds a stick that appears where it lands: a light push walks slowly, a full push walks and the rim sprints. In a vehicle up is throttle, down brakes and reverses, and left and right steer, as with W, S, A and D. Another finger drags anywhere on the right side to look, while the stick is held. Tapping the view does not shoot.

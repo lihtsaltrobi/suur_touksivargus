@@ -5,6 +5,7 @@ import {deed} from './game.js'
 import {courierJob,perkLine} from './work-rules.js'
 import {courierBlocked} from './employ.js'
 import {earn} from './earn.js'
+import {track} from './job-registry.js'
 
 const office={x:6/Math.SQRT2,z:14/Math.SQRT2,label:'Industry62'}
 const [tallinn,tartu]=stops
@@ -24,7 +25,8 @@ export function courier(w){
   parcel(marker)
   sign(marker,'J · PAKK',0,3.8,0,2.1,.53,'#39243e','#ffe468',true)
   const clear=()=>{job=null;deadline=0;w.destination=null;marker.visible=false}
-  return {
+  // B1881: the phone's Tööotsad takes the order itself, so the first step is the way to the parcel.
+  const api={
     get action(){
       if(!job)return null
       if(w.distance(w.destination)>4||Math.abs(w.p.y-w.ground(w.destination))>3)return false
@@ -61,4 +63,11 @@ export function courier(w){
       return 'J · '+(deadline?'Anna üle':'Võta pakk')+' · '+goal.label+' · '+(d<1000?d+' m':(d/1000).toFixed(1)+' km')+' · €'+job.pay+timer+perkLine('courier')
     }
   }
+  track('courier',{
+    at:()=>job?w.destination:routeFor(n).from,
+    start(){if(!job)api.press();return !!job},
+    stop(){if(job)api.cancel()},
+    step:()=>job&&(deadline?{i:1,at:job.to,text:'Vii pakk enne aja lõppu kohale: '+job.to.label}:{i:0,at:job.from,text:'Mine järele ja võta pakk: '+job.from.label})
+  })
+  return api
 }

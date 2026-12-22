@@ -8,6 +8,7 @@ import {cutscenes,characters,chapters,anchors,title,tidy,see,due,current,finishe
 import {play,active,situation} from './cutscene.js'
 import {canPlay} from './cutscene-rules.js'
 import {toast} from './hud.js'
+import {track} from './job-registry.js'
 import * as sound from './sound.js'
 import {onSetup,onUi,testApi,p,w,net,phoneApp,distance,floor} from './game.js'
 
@@ -64,6 +65,11 @@ onUi(395,()=>{
   if(id&&canPlay(s))start(id)
 })
 
+// B1881: the chapters are the steps of the main mission in the phone's Tööotsad.
+track('story',{
+  note:()=>finished(mine)?'läbi':started(mine)?'':'algab varsti',
+  step(){const c=current(mine);return c&&{i:mine.step,of:chapters.length,text:c.goal.replace(/\.$/,''),at:{x:anchors[c.start.split('-')[0]].x,z:anchors[c.start.split('-')[0]].z,label:c.title}}}
+})
 // ---- The phone.
 const open=()=>phoneApp?.open&&phoneApp.app==='story'
 function phoneDraw(){

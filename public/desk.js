@@ -1,5 +1,6 @@
 import {spot} from './venues.js'
 import {deed} from './game.js'
+import {earned} from './earn.js'
 import {upstairs} from './office-rules.js'
 import {tickets,check,passed,known,desks,levels,ai,flat} from './desk-rules.js'
 
@@ -114,7 +115,7 @@ export function desk({w,toast,ui,sound,release,net,gate=(ui,toast,go)=>go(),play
     for(const x of r.results||[])el('li',(x.ok?'✓ ':'✗ ')+x.text,list,x.ok?'ok':'bad').style.whiteSpace='pre-line'
     let said
     if(r.ok){
-      deed('desk');sound.ping()
+      deed('desk');sound.ping();if(r.paid)earned(r.paid,'desk') // B1881
       said=t.id+' valmis · '+(r.paid?'+'+euro(r.paid):'tasu jäi teenistuse limiidi taha')
       if(r.up!=null)said+=' · Uus tase: '+levels[r.up].name+'! Pilet maksab nüüd '+euro(levels[r.up].pay)
     }else{sound.blip();said=t.id+' ei läbinud kontrolli · tasu pole · paus 20 s'}

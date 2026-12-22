@@ -74,6 +74,7 @@ import './foodapp.js' // B1615: ordering food on the phone
 import './simulation.js'
 import './hiphop.js'
 import './work.js'
+import './job-book.js' // B1881: Tööotsad, the paid jobs and missions with guidance
 import './club-girls.js' // B1576
 import './concerts-play.js'
 import './office.js' // B910

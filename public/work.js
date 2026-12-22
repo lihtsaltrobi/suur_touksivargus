@@ -15,6 +15,7 @@ import {el as make,mount,button,actions,card,facts,note,chip,row} from './phone-
 import {G,onSetup,onFrame,onUi,onKey,onPrompt,ask,testApi,p,w,stats,town,outside,phoneApp,distance,floor} from './game.js'
 import * as named from './name-store.js'
 import {earn} from './earn.js'
+import {track} from './job-registry.js'
 
 const store='tood',office={x:6/Math.SQRT2,z:14/Math.SQRT2}
 let state=fresh(),owner,run=null,props=[],el=null,sig=''
@@ -44,6 +45,12 @@ function guide(id){
   if(!q)return toast(byId[id].how)
   w.destination={x:q.x,z:q.z,label:byId[id].where};toast('Kaardil: '+byId[id].where+' · '+byId[id].how)
 }
+
+// B1881: the steps of the two posts' work for the phone's Tööotsad. A running round shows its own way.
+for(const id in posts)track(id,{
+  note:()=>{load();const s=run?.id===id?0:wait(state,id,Date.now());return s?'järgmine ring '+waitText(s)+' pärast':''},
+  step:()=>run?.id===id?{i:2,at:null}:distance(posts[id])<3?{i:1,at:null}:{i:0,at:{x:posts[id].x,z:posts[id].z,label:byId[id].where}}
+})
 
 // The phone screen: one card per job.
 function draw(force){

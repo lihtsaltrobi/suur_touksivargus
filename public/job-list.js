@@ -1,0 +1,101 @@
+// B1881: every paid job, paid game and mission of the game, for the phone's Tööotsad (job-registry.js says what each field
+// means, docs/jobs.md how to add one). Places and pay come from the job's own rules, never typed in again here. The order
+// means nothing: the book sorts by distance.
+import {register,range} from './job-registry.js'
+import {byId,posts,payText} from './work-rules.js'
+import {desks,levels} from './desk-rules.js'
+import {spot} from './venues.js'
+import {errands,fruitDay,fridge} from './errand-rules.js'
+import {upstairs} from './office-rules.js'
+import {stand,table} from './fish-rules.js'
+import {kinds as chores} from './chores-rules.js'
+import {middle as farm,site} from './farm-rules.js'
+import {produce} from './farm-trade-rules.js'
+import {prizes} from './earn-rules.js'
+import {prize as diamond} from './plugins/diamond/rules.js'
+import {prize as horse} from './plugins/horse/rules.js'
+import {run as tunnel} from './plugins/tunnel/rules.js'
+import {pay as song} from './plugins/laulupidu/rules.js'
+import {sort} from './plugins/varvitehas/rules.js'
+import {plan as lembitu} from './plugins/lembitu/rules.js'
+import {pay as curling} from './plugins/jaakeegel/rules.js'
+import {spot as thief,reward} from './thief-rules.js'
+import {yard,pay as daam} from './daam-rules.js'
+import {door as tower,dayCap} from './sniper-rules.js'
+import {spot as jasper,list as wanted} from './jasper-rules.js'
+import {spot as kapajev,parts} from './kapajev-rules.js'
+import {colleague,pay as cider} from './cider-rules.js'
+import {view as seaView,pay as camp} from './kutse-rules.js'
+import {market as hidden} from './smuggle-rules.js'
+import {talkSpot as court,pay as lads} from './varbola-court-rules.js'
+import {world as vosu,pay as band} from './vosu-rules.js'
+import {title as story} from './story-rules.js'
+
+const span=(list,unit='')=>range(Math.min(...list),Math.max(...list))+unit
+export const office={x:0,z:0,label:'Industry62'}
+const upstairsAt=(q,r=2)=>p=>upstairs(p.y)&&Math.hypot(p.x-q.x,p.z-q.z)<r
+
+// ---- Jobs. The first seven are followed step by step by their own modules (track()).
+register({id:'courier',kind:'job',simple:true,title:byId.courier.title,line:'Vii pakk kohale enne, kui aeg läbi saab.',at:office,pay:()=>payText('courier'),earns:['parcel'],
+  steps:['Mine kontori juurde ja võta pakk','Vii pakk enne aja lõppu kohale']})
+register({id:'taxi',kind:'job',title:byId.taxi.title,line:'Korja tänavalt sõitjaid ja vii nad kohale.',needs:'taksot liiklusest',at:()=>null,pay:()=>payText('taxi'),earns:['taxi'],
+  steps:['Peata tänaval takso ja istu rooli','Alusta taksotööd','Sõida ringi, kuni keegi viipab','Peata viipaja kõrval','Vii sõitja kohale']})
+register({id:'windows',kind:'job',simple:true,title:byId.windows.title,line:'Pese turuhoone vitriinid puhtaks.',at:{...posts.windows,label:'Balti Jaama Turg'},pay:()=>payText('windows'),earns:['work'],
+  steps:['Mine turu sisehoovi töösildi juurde','Alusta tööd sildi juures','Seisa iga vitriini ees, kuni see on puhas']})
+register({id:'leaflets',kind:'job',simple:true,title:byId.leaflets.title,line:'Jaga flaierid postkastidesse enne aja lõppu.',at:{...posts.leaflets,label:'Kalamaja park'},pay:()=>payText('leaflets'),earns:['work'],
+  steps:['Mine Kalamaja parki töösildi juurde','Alusta tööd sildi juures','Käi kõik postkastid läbi']})
+register({id:'errand',kind:'job',title:'Poeskäik kontorile',line:'Osta kontorile toitu, kontor maksab kauba kinni.',needs:'raha kauba ostuks',
+  at:{...spot([fridge.u+1.2,fridge.v]),label:'Industry62'},pay:()=>span([...errands,fruitDay].map(e=>e.pay)),earns:['errand'],
+  steps:['Mine Industry62 majja','Mine trepikojast 3. korrusele ja võta külmkapilt nimekiri','Korja Toidupoest nimekirja kaubad','Maksa kassas','Vii kaubad 3. korrusele külmkapi juurde']})
+register({id:'desk',kind:'job',title:'Programmeerija',line:'Lahenda kontoris arvuti taga tööpileteid.',at:{...spot(desks[0]),label:'Industry62'},pay:()=>span(levels.map(l=>l.pay),' pilet'),earns:['desk'],
+  steps:['Mine Industry62 majja','Mine trepikojast 3. korrusele arvuti taha','Võta tööpilet ja lahenda see']})
+register({id:'fishing',kind:'job',simple:true,title:'Kalapüük',line:'Püüa Šnelli tiigi sillalt kala.',at:{x:stand.x,z:stand.z,label:'Šnelli tiik'},
+  pay:()=>span(table('summer').flatMap(f=>f.kg?f.kg.map(k=>Math.max(1,Math.round(k))):[f.pay]),' kala'),earns:['fishing'],
+  steps:['Mine Šnelli tiigi paadisilla otsa','Viska õng vette','Oota, kuni kork vajub','Tõmba kohe!']})
+register({id:'chores',kind:'job',simple:true,title:'Abitöö külas',line:'Aita kohalikku mõne väikse asjaga.',at:()=>null,pay:()=>span(Object.values(chores).map(k=>k.pay)),earns:['chores'],
+  steps:['Mine hüüumärgiga postini','Räägi abivajajaga','Tee töö ära','Mine tagasi abivajaja juurde']})
+register({id:'farm',kind:'job',title:'Põllumees',line:'Kasvata Lapitalus köögivilju ja müü need turul.',needs:'aega, kuni saak valmib',at:{...farm,label:site.name},near:20,
+  pay:()=>span(Object.values(produce).map(q=>Math.round(q.base)),' tk'),earns:['farm'],steps:['Sõida '+site.place+'a Lapitallu','Võta vaba põllulapp']})
+
+// ---- Paid games with their own marker on the map: the book leads to the marker.
+const game=(id,title,line,pay,o={})=>register({id,kind:'game',plugin:id,title,line,pay,earns:[id],near:6,steps:['Mine mängu märgini','Astu märgi juures sisse'],...o})
+game('diamond','Teemandirööv','Üks valgustab, teine korjab teemandid.',()=>range(diamond),{needs:'kaaslast'})
+game('race','Ringrada','Sõida ringrajal võidu.',()=>range(prizes.race.at(-1),prizes.race[0]))
+game('arena','Depot 62','Meeskonnad depoohoovis.',()=>range(prizes.arena)+' voor')
+game('duel','Kahevõitlus','Üks ühe vastu.',()=>range(prizes.duel),{needs:'vastast'})
+game('blocks','Klotsisõda','Ehita, kaitse ja ründa.',()=>range(prizes.blocks.point,prizes.blocks.match))
+game('ctf','Lipuvargus','Too vastase lipp koju.',()=>range(prizes.ctf.capture,prizes.ctf.round))
+game('horse','Viis miinust','Korda vastase viset.',()=>range(horse)+' vise')
+game('tunnel','Tunnelijooks','Jookse läbi rahvast täis tunneli.',()=>range(tunnel.pay,tunnel.clean))
+game('laulupidu','Laulupidu','Laula või tantsi kaasa.',()=>range(song(20),song(100)))
+game('varvitehas','Värvitehas','Sorteeri Sillamäel värvipurke.',()=>'kuni '+range(sort.cap))
+game('lembitu','Lehola linnus','Kaitse muistset linnust.',()=>range(lembitu.prize))
+game('jaakeegel','Jääkeegel','Lükka kivi pesa keskele.',()=>{
+  const won=other=>curling({over:1,score:[1,0],teams:[['a'],other]},'a')
+  return range(won([]),won(['b']))
+})
+
+// ---- The main mission. story.js follows it: a step is a chapter.
+register({id:'story',kind:'main',title:story,line:'Rämpsu-Raivo otsib oma kadunud tõuksi.',steps:['Lugu ootab']})
+
+// ---- Side missions: in the book only once the player has been there. No title or place of one shows before that.
+register({id:'thief',kind:'side',title:'Poevaras',line:'Püüa poevaras kinni ja vii politseisse.',at:{...thief,label:'Pelgu Poeke'},near:18,pay:()=>range(reward),earns:['thief'],hint:'Pelgulinnas kaob poest kaupa.',
+  steps:['Mine Pelgulinna poe juurde','Püüa varas kinni ja vii politseijaoskonda']})
+register({id:'daam',kind:'side',title:'Valge daam',line:'Püüa lossihoovis valge daam kinni.',at:{...yard,label:'Haapsalu lossihoov'},near:45,pay:()=>range(daam),earns:['daam'],hint:'Haapsalus nähakse öösiti midagi valget.',
+  steps:['Mine Haapsalu lossihoovi','Oota, kuni ta madalale laskub, ja püüa kinni']})
+register({id:'sniper',kind:'side',title:'Õhupallid tornist',line:'Lase Pika Hermanni tipust õhupalle.',at:{...tower,label:'Pikk Hermann'},near:6,pay:()=>'kuni '+range(dayCap)+' päevas',earns:['sniper'],
+  steps:['Mine Pika Hermanni jalamile','Mine trepist üles ja võta relv riiulilt']})
+register({id:'jasper',kind:'side',title:'Jasperi nimekiri',line:'Too Jasperile autosid, mida ta otsib.',needs:'autot tema nimekirjast',at:{...jasper,label:'Jasperi töökoda'},near:18,pay:()=>span(wanted.map(q=>q.pay),' auto'),earns:['jasper'],
+  steps:['Vii auto Jasperi töökotta','Pargi auto töökotta ja räägi Jasperiga']})
+register({id:'kapajev',kind:'side',title:'Kapajevi garaaž',line:'Võta Kapajeviga auto juppideks.',needs:'autot',at:{...kapajev,label:'Kapajevi garaaž'},near:18,pay:()=>span(Object.values(parts).map(q=>q.pay),' jupp'),earns:['kapajev'],
+  hint:'Tartu garaažides räägitakse ühest osavast mehest.',steps:['Vii auto Tartusse Hiinalinna garaaži','Pargi auto boksi ja aita see lahti võtta']})
+register({id:'cider',kind:'side',title:'Omatehtud siider',line:'Tee kolleeg Kadrile siidrit.',at:{...spot([colleague.u,colleague.v]),label:'Industry62'},there:upstairsAt(spot([colleague.u,colleague.v]),3),pay:()=>range(cider),earns:['cider'],
+  steps:['Mine Industry62 majja','Räägi 3. korrusel kolleeg Kadriga']})
+register({id:'kutse',kind:'side',title:'Ootamatu kutse',line:'Käi ära metsalaagris.',needs:'kirja telefoni Postis',at:{x:seaView.x,z:seaView.z,label:seaView.name},near:14,pay:()=>range(camp),earns:['kutse'],
+  steps:['Mine Patarei merevaate juurde','Vaata terrassi postkasti']})
+register({id:'smuggle',kind:'side',title:'Tamsalu garaaž',line:'Osta kaup ja vii see rongiga teise linna.',needs:'raha kauba ostuks',at:{...hidden,label:'Tamsalu'},near:8,pay:'oleneb kaubast',earns:['smuggle'],
+  steps:['Sõida Tamsallu garaaži juurde','Vali kaup ja sihtlinn']})
+register({id:'varbola',kind:'side',title:'Varbola plats',line:'Kaarel ja Andrus kooli platsi pingil.',at:{...court,label:'Varbola'},near:18,pay:()=>range(Math.min(...Object.values(lads)),Math.max(...Object.values(lads))),earns:['varbola'],
+  hint:'Varbolas otsib keegi abi.',steps:['Mine Varbola kooli platsile','Räägi pingil istujatega']})
+register({id:'vosu',kind:'side',title:'Bänd Võsul',line:'Kutsu Liis korvpalliplatsile.',at:{...vosu(-6,-2),label:'Võsu suvila'},near:22,pay:()=>range(band),earns:['vosu'],
+  hint:'Võsul kostab ühest suvilast muusikat.',steps:['Mine Võsule bändi suvila juurde','Kutsu Liis vaheajal mängima']})

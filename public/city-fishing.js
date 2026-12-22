@@ -9,6 +9,7 @@ import * as sound from './sound.js'
 import {jetty,stand,float,cast,biting,pull,weight,known} from './fish-rules.js'
 import {score} from './scores.js'
 import {earn} from './earn.js'
+import {track} from './job-registry.js'
 
 const time=()=>net.now()/1000,rods=new Map(),catches=new Map()
 let s=null,rest=0
@@ -97,4 +98,6 @@ onEvent(331,(e,by)=>{
   if(f.got)showCatch(by,w.others.find(q=>q.id===by),f.got,f.kg)
   const c=known(f.got);if(c&&c.kg&&f.kg>=1&&f.kg<=c.kg[1]&&distance(stand)<80)toast(w.name(by)+' püüdis '+c.whom+' · '+weight(f.kg))
 })
+// B1881: the steps for the phone's Tööotsad.
+track('fishing',{step:()=>s?{i:biting(s,time())?3:2,at:null}:distance(stand)<=1.9?{i:1,at:null}:{i:0,at:{x:stand.x,z:stand.z,label:'Šnelli tiik'}}})
 testApi({fishing:{get state(){return s},rods}})

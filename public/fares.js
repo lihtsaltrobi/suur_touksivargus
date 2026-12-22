@@ -7,6 +7,7 @@ import {group,orb,cyl,sign,figure,dispose} from './art.js'
 import {deed} from './game.js'
 import {payFor,perkLine} from './work-rules.js'
 import {earn} from './earn.js'
+import {track,nearest} from './job-registry.js'
 
 export const reach=4,crawl=1.6,arrive=12
 // Boarding needs the taxi nearly stopped right beside the walker.
@@ -40,7 +41,7 @@ export function destination(nodes,x,z,r=Math.random,near=300,far=1500){
   return best
 }
 
-export function fares({p,stats,town,root,toast,driving,street}){
+export function fares({p,stats,town,root,toast,driving,street,rides=()=>[]}){
   let phase='',who=null,spot=null,goal=null,metres=0,clock=0,started=0,wear=0,crashes=0,scan=0,waited=0,leaving=[]
   const marker=group(root),flag=group(root)
   marker.visible=flag.visible=false
@@ -88,7 +89,7 @@ export function fares({p,stats,town,root,toast,driving,street}){
     }
     release(true);goal=null;flag.visible=false;phase='look';scan=clock+2
   }
-  return {
+  const api={
     get phase(){return phase},
     // The map pin: the hailing walker, then the destination.
     get pin(){return phase==='ride'?goal:phase==='hail'?spot:null},
@@ -137,4 +138,13 @@ export function fares({p,stats,town,root,toast,driving,street}){
       return phase==='ride'?'Taxi · '+goal.label+' · '+(d<1000?Math.round(d)+' m':(d/1000).toFixed(1)+' km')+' · '+(left>0?left+' s for a bonus':Math.round(clock-started)+' s')+' · €'+payFor('taxi',fare(metres))+perkLine('taxi'):''
     }
   }
+  // B1881: the steps for the phone's Tööotsad. Behind the wheel the work begins by itself, once for each time one gets in.
+  const cabs=()=>[...[...town.tiles.values()].flatMap(t=>t.cars||[]).filter(c=>c.taxi&&!c.stolen).map(c=>c.actor.position),...rides().filter(v=>v.taxi)]
+  let begun=false
+  track('taxi',{
+    at:q=>{const o=nearest(cabs(),q);return o&&{x:o.x,z:o.z,label:'Takso'}},
+    tick(){if(!driving())begun=false;else if(!phase&&!begun){begun=true;api.press()}},
+    step:()=>!driving()?{i:0,at:nearest(cabs(),p),move:true}:phase==='ride'?{i:4,at:goal,text:'Vii sõitja kohale: '+goal.label}:phase==='hail'?{i:3,at:null}:{i:phase?2:1,at:null}
+  })
+  return api
 }

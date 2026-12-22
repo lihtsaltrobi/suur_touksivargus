@@ -10,6 +10,7 @@ import {ping,blip} from './sound.js'
 import {toast,mapMarks} from './hud.js'
 import {G,w,p,stats,town,outside,onFrame,onKey,onPrompt,ask,testApi,distance} from './game.js'
 import {earn} from './earn.js'
+import {track} from './job-registry.js'
 
 const near=220
 let run=null,props=[],ui=0
@@ -107,6 +108,19 @@ onFrame(247,dt=>{
     if(!posts.has(t.id))posts.set(t.id,post(t))
   }
   for(const [id,g] of posts)if(!seen.has(id)){dispose(g);posts.delete(id)}
+})
+// B1881: the steps for the phone's Tööotsad. The post picked stays the goal while its task is open.
+let picked=null
+const nearestTask=q=>{let best=null,d=Infinity;for(const t of all())if(open(t)){const e=Math.hypot(t.x-q.x,t.z-q.z);if(e<d){d=e;best=t}}return best}
+const spotOf=t=>t&&{x:t.x,z:t.z,label:kinds[t.kind].title}
+track('chores',{
+  at:q=>spotOf(nearestTask(q)),
+  start(){picked=run?.task||nearestTask(p);return !!picked},
+  step(){
+    if(run)return {i:run.phase==='back'?3:2,at:null,text:run.phase==='back'?'Mine tagasi: '+run.k.who:run.k.title}
+    if(!picked||!open(picked))picked=nearestTask(p)
+    return picked&&{i:distance(picked)<8?1:0,at:spotOf(picked),text:distance(picked)<8?'Räägi: '+kinds[picked.kind].who:''}
+  }
 })
 onFrame(304,()=>{if(run&&!w.game&&!G.objective)G.objective=status(run,p)})
 testApi({chores:{

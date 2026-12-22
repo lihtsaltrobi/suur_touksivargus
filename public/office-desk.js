@@ -2,7 +2,7 @@
 import {desk} from './desk.js'
 import * as sound from './sound.js'
 import {toast} from './hud.js'
-import {w,ui,net,onSetup,onPrompt,onKey,testApi} from './game.js'
+import {p,distance,w,ui,net,onSetup,onPrompt,onKey,testApi} from './game.js'
 import {releaseMouse} from './input.js'
 import {gate} from './employ.js'
 import {arcade} from './fps.js'
@@ -10,6 +10,11 @@ import {title} from './fps-rules.js'
 import {skoorike} from './skoorike.js'
 import {site} from './skoorike-rules.js'
 import {score} from './scores.js'
+import {track} from './job-registry.js'
+import {office} from './job-list.js'
+import {upstairs} from './office-rules.js'
+import {desks} from './desk-rules.js'
+import {spot} from './venues.js'
 
 let work,retro,rating
 onSetup(()=>{
@@ -19,6 +24,8 @@ onSetup(()=>{
   net.onDesk=work.receive // B1566: answers from the server and Koodiabi 3000's news
   testApi({work,retro,skoorike:rating})
 })
+// B1881: the steps for the phone's Tööotsad.
+track('desk',{step:()=>distance(office)>=25?{i:0,at:office}:upstairs(p.y)&&desks.some(q=>distance(spot(q))<2)?{i:2,at:null}:{i:1,at:null}})
 // B1492: while Raudkoridor is on the screen it takes every key, before the bug report (5) and the phone (10),
 // so WASD and the city's letters stay out of the city.
 onKey(3,e=>retro?.key(e))
