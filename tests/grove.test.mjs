@@ -34,31 +34,32 @@ test('B1345: distant woods switch as a group, respect zoom and release both shap
     const g=new T.Group()
     grove(g,[[1,0,kind],[125,0,kind]],()=>0,()=>{})
     const [mesh]=g.children,full=mesh.geometry
-    const move=(x,zoom=false)=>mesh.userData.treeRange({x,z:0},false,zoom)
+    let now=0
+    const move=(x,zoom=false,after=1)=>mesh.userData.treeRange({x,z:0},false,zoom,105,now+=after)
     move(1)
     assert.equal(mesh.geometry,full)
-    move(230)
+    move(215);move(233,false,.1);move(233,false,.3)
     const pair=mesh.geometry
     assert.notEqual(pair,full)
     const fade=pair.attributes.treeFade
-    assert.equal(fade.array[0],64)
-    assert.equal(fade.array.at(-1),-64)
+    assert.ok(fade.array[0]>40&&fade.array[0]<90)
+    assert.equal(fade.array.at(-1),-fade.array[0])
     move(250)
     const simple=mesh.geometry
     assert.ok(simple.attributes.position.count<full.attributes.position.count)
     assert.equal(simple.attributes.position.count,simple.attributes.color.count)
     assert.equal(mesh.count,2)
-    move(230)
+    move(227,false,.1)
     assert.equal(mesh.geometry,pair)
     assert.equal(pair.attributes.position.count,full.attributes.position.count+simple.attributes.position.count)
-    move(230,true)
+    move(227,true)
     assert.equal(mesh.geometry,full)
     move(250)
     assert.equal(mesh.geometry,simple)
     move(215)
     assert.equal(mesh.geometry,full)
     if(kind==='spruce')move(300)
-    if(kind==='birch')move(228)
+    if(kind==='birch')move(233,false,.1)
     let freed=0
     full.addEventListener('dispose',()=>freed++)
     pair.addEventListener('dispose',()=>freed++)
@@ -68,16 +69,17 @@ test('B1345: distant woods switch as a group, respect zoom and release both shap
   }
 })
 
-test('B1346: complementary coverage increases gradually without rewriting the instance transforms',()=>{
+test('B1346: complementary coverage increases gradually by time without rewriting the instance transforms',()=>{
   const g=new T.Group()
   grove(g,[[1,0,'spruce']],()=>0,()=>{})
   const [mesh]=g.children,full=mesh.geometry,version=mesh.instanceMatrix.version
   let last=0
-  for(let distance=96;distance<115;distance++){
-    mesh.userData.treeRange({x:distance+1,z:0},false)
+  mesh.userData.treeRange({x:101,z:0},false,false,105,0)
+  for(let now=.05;now<.6;now+=.05){
+    mesh.userData.treeRange({x:110,z:0},false,false,105,now)
     const {treeFade:fade,position}=mesh.geometry.attributes
     const share=fade.array[0]
-    assert.ok(share>last&&share-last<=7)
+    assert.ok(share>=last&&share-last<=16)
     assert.equal(fade.count,position.count)
     assert.ok(fade.array.every((value,i)=>value===(i<full.attributes.position.count?share:-share)))
     assert.equal(mesh.castShadow,false)

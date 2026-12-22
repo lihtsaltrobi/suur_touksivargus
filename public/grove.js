@@ -4,7 +4,7 @@ import {gust} from './wind-rules.js'
 import {apart,tints,treeLook,treeReach} from './repeat-rules.js'
 import {form,look as seasonLook,crownColour,SPRING,SNOW,CROWN} from './tree-rules.js'
 import {now} from './season.js'
-import {SPECS} from './lod-rules.js'
+import {SPECS,TREE_SWAP,simpler,standInShare} from './lod-rules.js'
 import {noise,turning} from './fade-art.js'
 
 // B1277: the parts of a tree are wood (trunk, branches, berries) or crown. Only a crown takes the tree's tint and its
@@ -259,8 +259,8 @@ function swap(attribute,i,j){
     array[a]=array[b];array[b]=v
   }
 }
-// B1346: in the transition band only, draw both silhouettes in one
-// instanced call. Only one signed byte per vertex changes with distance.
+// B1346: while they change only, draw both silhouettes in one
+// instanced call. Only one signed byte per vertex changes over it.
 function paired(full,simple){
   const g=new T.BufferGeometry()
   for(const name of ['position','normal','color','treeCrown']){
@@ -279,20 +279,24 @@ function treeRange(mesh,season){
   mesh.addEventListener('dispose',()=>{
     for(const shape of [full,simple,pair])if(shape&&shape!==mesh.geometry)shape.dispose()
   })
-  let near=total,lastX=Infinity,lastZ=Infinity,lastRadius,lastFull
+  let near=total,lastX=Infinity,lastZ=Infinity,lastRadius,lastFull,closest=Infinity,looked=-Infinity
+  const turn={}
   // B1215: the far cascades (csm.js) take every tree of the group.
   mesh.onBeforeShadow=(r,o,c,light)=>{mesh.count=light?.userData.cascade?total:near}
   mesh.onAfterShadow=()=>{mesh.count=total}
-  // B1640: whole up to `upTo` m (lod-rules.js: where a tree is still big in the picture, 95 m at least), then the
-  // silhouettes cross-fade in over `band` m.
-  mesh.userData.treeRange=({x,z},low,zoom=false,upTo=SPECS.tree.floor[0])=>{
-    const radius=mesh.name==='bush'?(low?10:22):(low?30:48),band=SPECS.tree.band
-    const spacing=mesh.geometry===pair ? .25 : 2
-    if(zoom===lastZoom&&radius===lastRadius&&upTo===lastFull&&(x-lastX)**2+(z-lastZ)**2<spacing*spacing)return
+  // B1640: whole up to `upTo` m (lod-rules.js: where a tree is still big in the picture, 105 m at least), then the
+  // silhouettes. B1838: the two cross-fade over TREE_SWAP seconds and are done, also when the camera stops half way.
+  // now: seconds; without it, or when the camera jumped or did not look here a while, they swap at once.
+  mesh.userData.treeRange=({x,z},low,zoom=false,upTo=SPECS.tree.floor[0],now=null)=>{
+    const radius=mesh.name==='bush'?(low?10:22):(low?30:48),moved=(x-lastX)**2+(z-lastZ)**2
+    const fresh=now===null||!(moved<900)||now-looked>.5
+    looked=now??-Infinity
+    if(zoom===lastZoom&&radius===lastRadius&&upTo===lastFull&&moved<4){if(mesh.geometry===pair)dress(zoom,upTo,now,fresh);return}
     lastX=x;lastZ=z;lastRadius=radius;lastZoom=zoom;lastFull=upTo
     const a=mesh.instanceMatrix.array
     near=0
-    let changed=false,closest=Infinity
+    let changed=false
+    closest=Infinity
     for(let i=0;i<total;i++){
       const dx=a[i*16+12]-x,dz=a[i*16+14]-z
       const d2=dx*dx+dz*dz
@@ -304,20 +308,28 @@ function treeRange(mesh,season){
       }
       near++
     }
+    dress(zoom,upTo,now,fresh)
+    mesh.castShadow=near>0
+    if(changed)mesh.instanceMatrix.needsUpdate=mesh.instanceColor.needsUpdate=true
+  }
+  // The shape the group is drawn in now.
+  function dress(zoom,upTo,now,fresh){
+    const far=!zoom&&simpler(Math.sqrt(closest),!fresh&&!!turn.on,upTo,SPECS.tree.slack)
+    const f=standInShare(turn,far,now??0,fresh||zoom,TREE_SWAP)
     mesh.material=paint
-    if(zoom||closest<=upTo*upTo)mesh.geometry=full
+    if(f===0)mesh.geometry=full
     else{
       if(!simple){
         const key=mesh.name+'|'+season+'-far'
         if(!shapes.has(key))shapes.set(key,treeGeometry(mesh.name,true,season))
         simple=shapes.get(key).clone()
       }
-      if(closest>=(upTo+band)**2)mesh.geometry=simple
+      if(f===1)mesh.geometry=simple
       else{
         pair??=paired(full,simple)
         fadePaint??=swaying(new T.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:1}),true)
         const fade=pair.attributes.treeFade
-        const share=Math.max(1,Math.min(126,Math.round((Math.sqrt(closest)-upTo)*127/band)))
+        const share=Math.round(f*127)
         if(fade.array[0]!==share){
           const n=full.attributes.position.count
           fade.array.fill(share,0,n);fade.array.fill(-share,n)
@@ -327,8 +339,6 @@ function treeRange(mesh,season){
       }
     }
     mesh.userData.distant=mesh.geometry===simple // B1708: these go into one mesh for all the tiles (tile-join.js)
-    mesh.castShadow=near>0
-    if(changed)mesh.instanceMatrix.needsUpdate=mesh.instanceColor.needsUpdate=true
   }
 }
 

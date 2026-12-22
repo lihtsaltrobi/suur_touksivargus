@@ -1,7 +1,7 @@
 // B1640: the simple shapes come where they are small in the picture, never right by the player.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {span,reach,range,simpler,SPECS,blend,stepped,fade,STEPS,SWAP} from '../public/lod-rules.js'
+import {span,reach,range,simpler,SPECS,stepped,STEPS,SWAP,TREE_SWAP} from '../public/lod-rules.js'
 import * as cars from '../public/far-cars-rules.js'
 import {share as carShare} from '../public/far-cars-rules.js'
 import * as walkers from '../public/throng-rules.js'
@@ -87,18 +87,24 @@ test('a standing car gets its close shape by the camera and becomes real by the 
   assert.equal(swap('far',near[0]-1,false),'near');assert.equal(swap('near',near[1]-1,false),'near');assert.equal(swap('near',near[1]+1,false),'far')
 })
 
-test('trees stay whole up to the distance they are given, then cross-fade over the band',()=>{
+test('B1838: trees stay whole up to the distance they are given, then change by time and are done where the camera stands',()=>{
   const g=new T.Group()
   grove(g,[[0,0,'broadleaf']],()=>0,()=>{})
-  const [mesh]=g.children,full=mesh.geometry,band=SPECS.tree.band
+  const [mesh]=g.children,full=mesh.geometry
   mesh.userData.treeRange({x:110,z:0},false,false,120)
   assert.equal(mesh.geometry,full,'110 m with 120 m given: whole')
   mesh.userData.treeRange({x:110,z:0},false,false)
-  assert.notEqual(mesh.geometry,full,'without it, the old 95 m: fading')
-  mesh.userData.treeRange({x:130,z:0},false,false,120)
-  assert.ok(mesh.geometry.attributes.treeFade,'in the band: both shapes')
-  mesh.userData.treeRange({x:120+band+1,z:0},false,false,120)
-  assert.ok(!mesh.geometry.attributes.treeFade&&mesh.geometry!==full,'past the band: the silhouette')
+  assert.notEqual(mesh.geometry,full,'without it, 105 m: the silhouette')
+  const look=(x,now,zoom=false)=>{mesh.userData.treeRange({x,z:0},false,zoom,120,now);return mesh.geometry===full?'full':mesh.geometry.attributes.treeFade?mesh.geometry.attributes.treeFade.array[0]:'simple'}
+  assert.equal(look(119,10),'full');assert.equal(look(121.5,10.1),'full','a little slack')
+  // Past the switch both, the silhouette's share growing, though the camera stands still; then the silhouette alone.
+  let was=0,both=0
+  for(let t=10.2;t<10.2+TREE_SWAP-1e-6;t+=.02){const f=look(124,t);assert.ok(f>=was&&f>0&&f<127,t+': '+f);was=f;both++}
+  assert.ok(both>20&&was>100);assert.equal(look(124,10.21+TREE_SWAP),'simple');assert.equal(look(121,10.9),'simple')
+  // Turned round half way it goes back from where it is.
+  const back=look(116,11);assert.ok(back>100&&back<127);assert.ok(look(116,11.3)<back);assert.equal(look(116,11.7),'full')
+  // A jump, a zoom or a long look elsewhere: at once.
+  assert.equal(look(300,11.8),'simple');assert.equal(look(300,11.9,true),'full');assert.equal(look(300,20),'simple')
   dispose(g)
 })
 
@@ -131,22 +137,23 @@ test('a standing car: whole body close by, close shape further, plain beyond, re
   for(let level=0;level<5;level++)assert.ok(range('whole',level,300,80)>=20)
 })
 
-test('B1647: a model and its stand-in cross-fade over a band round the switch, a step of distance a step of share',()=>{
-  assert.equal(blend(50,100,20),0);assert.equal(blend(89.9,100,20),0);assert.equal(blend(100,100,20),.5);assert.equal(blend(110,100,20),1)
-  assert.equal(blend(99,100,0),0);assert.equal(blend(101,100,0),1)
+test('B1647: over a cross-fade neither model is alone, one material a step',()=>{
   assert.equal(stepped(0),0);assert.equal(stepped(1),1)
-  // Inside the band neither alone, whatever the rounding; one material a step.
   assert.equal(stepped(1e-4),1/STEPS);assert.equal(stepped(1-1e-4),(STEPS-1)/STEPS)
-  for(const kind of ['walker']){
-    const band=SPECS[kind].band
-    assert.ok(band>0,kind+' has a band')
-    for(const [level,height] of [[0,0],[0,1080],[2,720],[4,600]]){
-      const at=range(kind,level,height,59)
-      assert.equal(fade(kind,at-band/2-.01,level,height,59),0);assert.equal(fade(kind,at+band/2+.01,level,height,59),1)
-      // Never back and never a jump: moving out 10 cm at a time the share grows by one step at most.
-      let was=0
-      for(let d=at-band;d<=at+band;d+=.1){const f=fade(kind,d,level,height,59);assert.ok(f>=was&&f-was<=1/STEPS+1e-9,kind+' '+d);was=f}
+  // B1838: no kind fades over a band of distance any more: whoever stands anywhere is whole after SWAP seconds.
+  for(const kind in SPECS)assert.equal(SPECS[kind].band,undefined,kind)
+  for(const [level,height] of [[0,0],[0,1080],[2,720],[4,600]]){
+    const at=walkers.farFor(level,height,59)
+    for(let d=at-12;d<=at+12;d+=.5){
+      const s={on:d<at};walkers.share(s,d,0,true,level,height,59)
+      for(let t=0;t<SWAP;t+=.05)walkers.share(s,d,t,false,level,height,59)
+      const f=walkers.share(s,d,SWAP+.05,false,level,height,59)
+      assert.ok(f===0||f===1,d+' m: '+f);assert.equal(f===1,!!s.on)
     }
+    // Walking out over the switch it fades, a step at a time.
+    const s={};assert.equal(walkers.share(s,at-10,0,true,level,height,59),0)
+    const half=walkers.share(s,at+10,1,false,level,height,59);assert.ok(half>0&&half<=2/STEPS)
+    assert.equal(walkers.share(s,at+10,1+SWAP,false,level,height,59),1)
   }
 })
 

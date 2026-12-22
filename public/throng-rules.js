@@ -9,7 +9,7 @@ import {inOldTown} from './oldtown-rules.js'
 import {places as named} from './hitch-rules.js'
 import {stops as stations} from './rail-stops.js'
 import {project} from './projection.js'
-import {SPECS,range,simpler,fade} from './lod-rules.js'
+import {SPECS,range,simpler,standInShare} from './lod-rules.js'
 
 const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v))
 // A curve over the day: [hour, value] points, linear between them, round the clock.
@@ -157,6 +157,6 @@ export function gate(ratios,most){
 export const far=SPECS.walker.floor,slack=3
 export const farFor=(level,height,fov)=>range('walker',level,height,fov)
 export const simple=(d,was,level,height,fov)=>simpler(d,was,farFor(level,height,fov),SPECS.walker.slack,slack)
-// B1647: the plain figure's share of the walker's pixels d m off (0 the walker alone, 1 the figure alone), in steps: the
-// two cross-fade over a band round the switch (fade-art.js).
-export const share=(d,level,height,fov)=>fade('walker',d,level,height,fov)
+// B1647: the plain figure's share of the walker's pixels d m off (0 the walker alone, 1 the figure alone), in steps
+// (fade-art.js). B1838: by time, as the cars' (far-cars-rules.js share), so nobody who stands still stays half drawn.
+export const share=(s,d,now,fresh,level,height,fov)=>standInShare(s,simple(d,!fresh&&!!s.on,level,height,fov),now,fresh)

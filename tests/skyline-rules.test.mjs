@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
 import {keep,boxOf,pieces,stack,within,tone,RED_ROOF,palette,townSpires,landmarks,churchSpire,encode,decode,pick,budget,tileKey,tileOf,
-  COLOUR,PITCHED,OLD,BLIND,ROOF,roofOf,townBlock,standing,haze,zone,share,unsmooth,squeeze,thick,HAZE,SQUEEZE,windowDensity,glsl,DATUM,regions,inRegion,LONGEST,TALLEST,REPICK,NEAREST,hole,groundIndex,COVER,coverOf,GROUND_STEP} from '../public/skyline-rules.js'
+  COLOUR,PITCHED,OLD,BLIND,ROOF,roofOf,townBlock,standing,haze,zone,share,turn,viewOf,over,TURN,JUMP,TAKES,unsmooth,squeeze,thick,HAZE,SQUEEZE,windowDensity,glsl,DATUM,regions,inRegion,LONGEST,TALLEST,REPICK,NEAREST,hole,groundIndex,COVER,coverOf,GROUND_STEP} from '../public/skyline-rules.js'
 import {inOldTown} from '../public/oldtown-rules.js'
 
 const near=(a,b,e=1e-6)=>Math.abs(a-b)<=e
@@ -267,6 +267,25 @@ test('zone: the boxes take over between their own haze and a real house nearly l
     assert.ok(near(street(from,n,f),thick(f),1e-6))
     assert.equal(share(from,[from,to]),0);assert.equal(share(to,[from,to]),1)
   }
+})
+test('B1838: a box takes over as a whole and by time, so none stays half drawn where the camera stands',()=>{
+  const z=zone(300,365),at=z[0]+(z[1]-z[0])*TAKES,way=[0,0,-1],box=[0,20,-at],s={}
+  // The share of a box's pixels, as the shader has it (skyTaken).
+  const look=(eye,now)=>{const t=turn(s,viewOf(eye,way,z),eye,now);return +over(box,s.from)*(1-t)+ +over(box,s.to)*t}
+  assert.ok(at>z[0]&&at<z[1])
+  assert.equal(look([0,2,-3],0),0,'first look: at once');assert.equal(look([0,2,-3],5),0)
+  // Driving back at 14 m/s over the place: gone from none to all within two turns, never back.
+  let was=0,z0=-3,between=0,t=5
+  for(;t<6.5;t+=1/60){z0+=14/60;const f=look([0,2,z0],t);assert.ok(f>=was-1e-9,t+': '+f);if(f>0&&f<1)between++;was=f}
+  assert.equal(was,1);assert.ok(between>5&&between<=TURN*60+1,between+'')
+  // Wherever the camera stops, after two turns each box is whole or not there.
+  for(let stop=-2;stop<=2;stop+=.05){
+    for(let k=0;k<4;k++)look([0,2,stop],t+=TURN*.7)
+    const f=look([0,2,stop],t);assert.ok(f===0||f===1,stop+': '+f);assert.equal(f===1,over(box,viewOf([0,2,stop],way,z)))
+  }
+  // A jump of the camera: at once.
+  look([0,2,-JUMP*2],t+=.01);assert.equal(look([0,2,-JUMP*2],t),0)
+  for(const [n,f] of fogs){const [a,b]=zone(n,f),d=a+(b-a)*TAKES;if(b-a>15)assert.ok(d-squeeze(d,n,f)>3,'already before its own house')}
 })
 test('squeeze: before the real house and all the fog has eaten, still in order, inside the camera\'s 1100 m',()=>{
   for(const [n,f] of fogs){

@@ -79,22 +79,27 @@ function swapIn(a,f,o,stand){
   u.far=true;hidden.push(a);kids.push(a.children)
   return true
 }
+// B1773: how far the swap of an actor's two models is (lod-rules.js standInShare); seen: the picture it was last looked at in.
+function swapOf(u){
+  const s=u.swap??={on:false,at:0,seen:-1}
+  s.fresh=s.seen!==pictures-1;s.seen=pictures
+  return s
+}
 const off=q=>{const x=q.x-camera.position.x,y=q.y-camera.position.y,z=q.z-camera.position.z;return Math.sqrt(x*x+y*y+z*z)}
 // B1475: a street walker seen far off is drawn as a plain figure among all the others (throng-art.js) and its own
 // limbs are neither posed nor drawn. Not one on wheels, in uniform or in a conversation (talk.js).
 function distant(rec){
   const a=rec.actor,u=a.userData
   if(u.unseen||!a.visible||rec.mount||rec.officer||rec.talking){u.far=false;return}
-  if(swapIn(a,walkerShare(off(a.position),G.quality,tall,camera.fov),a,figures))umbrellas.add(rec)
+  const s=swapOf(u)
+  if(swapIn(a,walkerShare(s,off(a.position),clock,s.fresh,G.quality,tall,camera.fov),a,figures))umbrellas.add(rec)
 }
 // B1543: a traffic car seen far off is one stand-in among all the others (far-cars.js); its own model is not drawn.
-// B1773: u.swap keeps how far the swap is; seen: the picture it was last looked at in.
 function distantCar(car){
   const a=car.actor,u=a.userData
   if(u.unseen||!a.visible||!stands(car)){u.far=false;return}
-  const s=u.swap??={on:false,at:0,seen:-1},fresh=s.seen!==pictures-1
-  s.seen=pictures
-  swapIn(a,carShare(s,off(a.position),clock,fresh,G.quality,tall,camera.fov),car,cars)
+  const s=swapOf(u)
+  swapIn(a,carShare(s,off(a.position),clock,s.fresh,G.quality,tall,camera.fov),car,cars)
 }
 // B1704: an animal seen from afar is drawn in one piece (animals.js wholeOf) instead of its six to ten. One that rests
 // sits or lies in a pose of its own and keeps its pieces.
@@ -108,7 +113,7 @@ function distantPet(a,at){
 // The standing things of a tile come in squares (art.js batch(), grove.js). What lies wholly in the thick of the fog
 // has the colour of the fog anyway. Houses and roads stay: they can stand out against the sky.
 // B960: the walls' 3D parts (facade-kits.js) only within their range of the camera.
-let kitRange=Infinity,tall=0,woodsNear=95
+let kitRange=Infinity,tall=0,woodsNear=105
 // B1708: the standing cars and the far trees of all the tiles, a draw a shape.
 const join=tileJoin()
 function fogged(t,far,low){
@@ -119,7 +124,7 @@ function fogged(t,far,low){
     const {center,radius}=o.boundingSphere,{x,y,z}=center
     if(o.userData.facadeKit&&off(center)-radius>kitRange){o.visible=false;misty.push(o);continue}
     if((x-camera.position.x)*way.x+(y-camera.position.y)*way.y+(z-camera.position.z)*way.z-radius>far){o.visible=false;misty.push(o)}
-    else o.userData.treeRange?.(sun.target.position,low,camera.fov<55,woodsNear)
+    else o.userData.treeRange?.(sun.target.position,low,camera.fov<55,woodsNear,clock)
     const {join:shape,treeRange,distant}=o.userData
     if(shape&&(!treeRange||distant))join.offer(treeRange?'trees':'cars',shape,o)
   }

@@ -310,7 +310,7 @@ export function standing({boxes},list,x,z,level,put){
 // city was gateways and frames. Now a box takes the street fog only up to its own haze for the weather (`base` on a
 // clear day, `wet` in a storm, when the fog's end comes in from 365 m to 160 m, weather.js), keeps that and thickens slowly
 // from there. zone(): from where the two meet the boxes take over from the real houses, which go on into the
-// fog, and by its second distance they have: their share of the pixels grows between the two (share()), and nothing
+// fog, and by its second distance they have: they take over between the two (turn(), the ground share()), and nothing
 // past it is left to stand in front of them (squeeze()).
 // The spires and towers (the points) keep more colour (`spire` less haze), so the landmarks still read. The far ground
 // (fields, built-up land, sea) is a quiet plane under the boxes: a little hazier than they are (`land` more), all fog
@@ -331,7 +331,24 @@ export function zone(fogNear,fogFar){
   const b=thick(fogFar),at=f=>fogNear+(fogFar-fogNear)*unsmooth(f)
   return [at(b),Math.max(at(b)+1,at(1-(1-b)*(1-HAZE.taken)))]
 }
-// The share of the pixels a box in the built tiles has at depth d.
+// B1838: a whole box takes over at once, by the depth of its middle, `TAKES` of the way into the zone: there its haze and
+// the house's fog are still close to each other. It used to come in pixel by pixel over the zone, so a tower block that far
+// off stood in dots for as long as one looked at it. Now it fades in over TURN seconds: turn() keeps two views of the
+// camera, the last one all boxes were done with and the one they are changing to; the shader (skyTaken) has each box on or
+// off for both and mixes them by time. It costs the processor nothing a box, and once the camera stands no box is between.
+export const TAKES=.25,TURN=.5,JUMP=40
+// view: [x, y, z of the way the camera looks, how far along it a box's middle takes over]. A box at c is over when
+// c · way > that. eye: the camera. s: {from, to, at, eye}, to begin with {}. Returns the share of the way from `from` to `to`.
+export const viewOf=(eye,way,[from,to])=>[...way,eye[0]*way[0]+eye[1]*way[1]+eye[2]*way[2]+from+(to-from)*TAKES]
+export const over=(c,view)=>c[0]*view[0]+c[1]*view[1]+c[2]*view[2]>view[3]
+export function turn(s,view,eye,now){
+  const jumped=!s.to||Math.hypot(eye[0]-s.eye[0],eye[1]-s.eye[1],eye[2]-s.eye[2])>JUMP
+  if(jumped)Object.assign(s,{from:view,to:view,at:now})
+  else if(now-s.at>=TURN){s.from=s.to;s.to=view;s.at=now}
+  s.eye=eye
+  return Math.min(1,(now-s.at)/TURN)
+}
+// The share of the pixels the far ground in the built tiles has at depth d.
 export const share=(d,[from,to])=>smooth(from,to,d)
 // kind: 'boxes', 'points' (the spires, a clearer base) or 'ground' (the far land and sea, drawn out to `ground`
 // metres round the camera, budget()).
@@ -364,6 +381,8 @@ export const windowDensity=({home=0,office=0}={})=>clamp(home*.6+office*.35,0,.5
 const f=v=>(+v).toFixed(4)
 export const glsl=`
 uniform vec2 skyZone; // zone()
+uniform vec4 skyFrom,skyTo;uniform float skyTurn; // turn()
+float skyTaken(vec3 c){return mix(step(skyFrom.w,dot(c,skyFrom.xyz)),step(skyTo.w,dot(c,skyTo.xyz)),skyTurn);}
 float skyHaze(float d,float fogNear,float fogFar,float more,float ground){ // more: of what the haze leaves; ground: the far ground's reach, or 0
   float b=${f(HAZE.base)}+${f(HAZE.wet-HAZE.base)}*(1.-smoothstep(${f(HAZE.stormFar)},${f(HAZE.clearFar)},fogFar));
   b=clamp(b+more*(1.-b),0.,1.);
