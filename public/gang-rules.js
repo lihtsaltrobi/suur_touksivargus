@@ -3,6 +3,8 @@
 // their fists. You may walk on, back a side or try to make peace; driving past in a Kombi-Kalle (the game's
 // estate, parody-names.js) starts a fresh row about the car. Pure rules for gangs.js and the tests.
 import {cars} from './parody-names.js'
+import {moves} from './fists.js'
+import {headingTo} from './facing.js'
 
 // Põlva and Võru counties and round them: south of about 58.25° N and east of 26.4° E (projection.js).
 export const inSoutheast=(x,z)=>x>99000&&z>130000&&z<215000
@@ -33,3 +35,59 @@ export function outcome(id,roll=0){
   if(!side)return {money:0,health:0,text:'',winner:''}
   return {money:15,health:10,text:side.name+' võitsid! Nad annavad tänuks €15. '+other.name+' jõudsid enne põgenemist ühe korra sulle virutada.',winner:id}
 }
+
+// ---- B1829: the fight itself. Before, both sides only swung in place 3 m apart with their backs to each other. Now they
+// shout a while, until you are near or patience runs out, then each goes for the nearest foe still up, strikes with the
+// game's own punches and kicks (fists.js), staggers back when hit and lies down when he has had enough. The side with
+// nobody up has lost. Places are in the clash's own frame: Põlva at -x, Võru at +x, the road along z. No blood.
+export const fight={near:16,patience:10,pace:2.4,at:1.2,apart:1.05,hp:62,kick:.25,hit:.74,block:.3,rest:[.35,.8],flee:3.4,up:1.5}
+export const lineup=()=>['polva','voru'].flatMap(side=>Array.from({length:size},(_,i)=>{
+  const way=side==='polva'?-1:1
+  return {side,i,x:way*(1.5+(i%2)*.5),z:(i-1)*1.45,a:way*Math.PI/2,hp:fight.hp,wait:.2+i*.25,act:null,due:0,foe:null,down:-1,n:i}
+}))
+export const up=q=>q.down<0
+// One step of dt seconds at t (seconds); rand 0..1. hold: you are being asked, so nobody goes down meanwhile. Moves the
+// lads and returns what happened: [{kind:'hit'|'block'|'down',who,by}].
+export function brawl(lads,t,dt,rand=Math.random,hold=false){
+  const out=[]
+  for(const q of lads){
+    if(!up(q))continue
+    if(q.act&&t-q.act.at>(q.act.k==='stagger'?.6:q.act.k==='block'?.35:moves[q.act.k].show/1000))q.act=null
+    let foe=null,d=Infinity
+    for(const o of lads)if(o.side!==q.side&&up(o)){const e=Math.hypot(o.x-q.x,o.z-q.z)-(o===q.foe?.4:0);if(e<d){d=e;foe=o}}
+    q.foe=foe
+    if(!foe){q.due=0;q.act=null;continue}
+    q.a=headingTo(q,foe);d=Math.hypot(foe.x-q.x,foe.z-q.z)
+    if(q.act?.k==='stagger')continue
+    if(q.due&&t>=q.due){
+      q.due=0
+      // The foe may have stepped back or gone down since.
+      if(q.act&&d<moves[q.act.k].range&&rand()<fight.hit){
+        if(!foe.act&&rand()<fight.block){foe.act={k:'block',at:t};out.push({kind:'block',who:foe,by:q})}
+        else{
+          foe.hp-=moves[q.act.k].damage
+          if(hold)foe.hp=Math.max(1,foe.hp)
+          foe.due=0
+          // A step back, straight away from the one who struck.
+          foe.x+=(foe.x-q.x)/(d||1)*.18;foe.z+=(foe.z-q.z)/(d||1)*.18
+          if(foe.hp>0){foe.act={k:'stagger',at:t};out.push({kind:'hit',who:foe,by:q})}
+          else{foe.act=null;foe.down=t;foe.a=headingTo(q,foe);out.push({kind:'down',who:foe,by:q})}
+        }
+      }
+    }
+    if(d>fight.at){if(!q.act){const s=Math.min(d-fight.at+.02,fight.pace*dt)/d;q.x+=(foe.x-q.x)*s;q.z+=(foe.z-q.z)*s}}
+    else if(!q.act&&up(foe)&&(q.wait-=dt)<=0){
+      const k=rand()<fight.kick?'kick':'punch'
+      q.n++;q.act={k,t:q.n,at:t};q.due=t+moves[k].windup/1000
+      q.wait=moves[k].cooldown/1000+fight.rest[0]+rand()*fight.rest[1]
+    }
+  }
+  // Nobody stands in another, mate or foe.
+  for(const q of lads)for(const o of lads)if(q!==o&&up(q)&&up(o)){
+    const dx=q.x-o.x,dz=q.z-o.z,d=Math.hypot(dx,dz),least=q.side===o.side?fight.apart:.8
+    if(d<least){const s=(least-d)*Math.min(1,dt*6);q.x+=(d?dx/d:0)*s;q.z+=(d?dz/d:q.i-o.i)*s}
+  }
+  return out
+}
+// The side with somebody up while the other lies: it has won. '' while both have one up.
+export const won=lads=>{const on=side=>lads.some(q=>q.side===side&&up(q));return on('polva')?on('voru')?'':'polva':'voru'}
