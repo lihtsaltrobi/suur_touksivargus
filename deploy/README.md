@@ -20,6 +20,21 @@ The Swarm service is named touks. The timer is touks.timer. Inspect systemctl st
 
 The deploy user has a touks directory with a bare repo named repo (origin points to the public game repository), build/Dockerfile and release.sh. The initial service has one replica on touks_edge with a touks:<commit> image, REVISION set to the commit, read-only root, all capabilities dropped, and CPU, memory and PID limits. Caddy is attached to the same network. Only the game service updates during ordinary releases.
 
+## Media files
+
+Songs that may not be in the public repository are served from `/var/lib/touks/media` on the `touks_graffiti` volume (B1522, `server/media.mjs`; `MEDIA_DIR` overrides it). They survive releases. Only the names listed in `server/media.mjs` are served, as `/media/<name>`, up to 12 MB each; without the file the game stays quiet there. Anyone who can open the game can also download them, so check the right to use a song first. The nightly backup does not copy them: keep the originals.
+
+Put one there as the deploy user (no restart needed; browsers ask again on the next page load):
+
+```sh
+name=court.mp3   # or ski.mp3
+container=$(docker ps -q --filter label=com.docker.swarm.service.name=touks --filter health=healthy | head -n1)
+docker exec -i "$container" sh -c "mkdir -p /var/lib/touks/media && cat > /var/lib/touks/media/$name.part && mv /var/lib/touks/media/$name.part /var/lib/touks/media/$name" < "$name"
+curl -sI "https://touks.tammeristi.ee/media/$name" | head -n 1
+```
+
+Remove one with `docker exec "$container" rm "/var/lib/touks/media/$name"`.
+
 ## Backups
 
 `graffiti.sqlite` holds everything players leave behind except flats: graffiti, the photo wall, phone messages, events, builds, elections, math results, identities and pace reports. `apartments.sqlite` holds the flats. Both are copied every night. `elevation.sqlite` is a cache that refills itself and is not copied.

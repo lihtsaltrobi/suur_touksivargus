@@ -10,6 +10,7 @@ import {PROTOCOL,admits,asked} from './public/protocol.js' // B1621
 import {data,bundled,venues,transit,country,useElevationCache,closeCaches,nearLine,streetSearch,shopSource} from './server/geo.mjs'
 import {search as addressSearch} from './public/address-search.js'
 import {elevationPath} from './server/elevation.mjs'
+import {mediaPath,mediaFile} from './server/media.mjs' // B1522
 import {project} from './public/projection.js'
 import {graffiti} from './server/graffiti.mjs'
 import {apartments} from './server/apartment.mjs'
@@ -217,6 +218,12 @@ const server=http.createServer(async(req,res)=>{
     if(path==='/news'){res.setHeader('Content-Type','application/json; charset=utf-8');res.setHeader('Cache-Control','no-store');return res.end(JSON.stringify({paper,items:desk.list()}))} // B1520
     if(path==='/pace'){res.setHeader('Content-Type','application/json');return res.end(JSON.stringify(paces.list()))}
     if(path==='/bugs'){res.setHeader('Content-Type','application/json; charset=utf-8');return res.end(JSON.stringify(bugs.list()))} // B1455
+    // B1522: songs that are not in git, from the server's own disk; asked for again after an hour (a file may be put there later).
+    if(path.startsWith('/media/')){
+      const file=await mediaFile(mediaPath(process.env),path.slice(7))
+      if(!file)throw status(404)
+      return res.writeHead(200,{'Content-Type':file.type,'Content-Length':file.bytes.length,'Cache-Control':'public,max-age=3600'}).end(file.bytes)
+    }
     if(path==='/plugins')return res.end(JSON.stringify(plugins))
     // B1509: how many players stand round each start place of the welcome screen, never where exactly.
     if(path==='/here'){res.setHeader('Content-Type','application/json');res.setHeader('Cache-Control','no-store');return res.end(JSON.stringify(crowds(peers.values())))}

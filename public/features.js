@@ -194,6 +194,7 @@ import './cruise.js' // B1694
 import './signals-play.js' // B1190
 import './rink.js' // B1474
 import './varbola-court.js' // B1486, B1487
+import './court-music.js' // B1522: a quiet song by the court (media/court.mp3)
 import './start.js' // B1482
 import './loading.js' // B1493
 import './kaarealune.js' // B1488
