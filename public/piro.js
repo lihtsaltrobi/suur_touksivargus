@@ -5,7 +5,8 @@
 // server clock, so every browser sees the same). E: a word with the nearest and a beer bummed off them (a bottle in
 // the hand, F sips it for a short sprint boost). Shots, blows, cars and blasts knock them down (local-npcs.js).
 // The bubbles are voiced when the clip exists, silent otherwise. Local to each browser.
-import {group,box,cyl,orb,sign,figure,dispose} from './art.js'
+import {headingTo} from './facing.js'
+import {group,box,cyl,orb,sign,figure,dispose,hinge} from './art.js'
 import {clearings} from './clearings.js'
 import {locals} from './local-npcs.js'
 import {give as hand} from './snack.js'
@@ -79,8 +80,8 @@ function pose(c,st,t){
     arms.forEach((a,k)=>{a.rotation.z=(k?1:-1)*1.1;forearms[k].rotation.x=.3})
     return
   }else if(st.pose==='sick'){
-    b.rotation.x=1.05;c.body.position.y=-.12
-    legs.forEach(l=>{l.rotation.x=-.25});shins.forEach(s=>{s.rotation.x=.35})
+    b.rotation.x=-1.05;hinge(b);c.body.position.y=-.05 // B1830: bent forward, knees too
+    legs.forEach(l=>{l.rotation.x=.25});shins.forEach(s=>{s.rotation.x=-.35})
     arms.forEach((a,k)=>{a.rotation.set(.9,0,(k?1:-1)*.2);forearms[k].rotation.x=.4})
     return
   }else if(st.pose==='down'||c.local.down){
@@ -94,7 +95,7 @@ function pose(c,st,t){
 function knock(c,from){
   if(c.local.down)return
   c.local.down=true;c.fell=net.now()
-  c.from=from?Math.atan2(c.g.position.x-from.x,c.g.position.z-from.z):c.g.rotation.y
+  c.from=from?headingTo(c.g.position,from):c.g.rotation.y
   hush(c);sound.thud(2)
   const near=crew.filter(o=>o!==c&&o.g.visible&&!o.local.down).sort((a,b)=>distance(a.g.position,c.g.position)-distance(b.g.position,c.g.position))[0]
   if(near)talkOver(near,lineFor(lines.hurt,c.i,near.s.voice),2.15)

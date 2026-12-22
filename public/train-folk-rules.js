@@ -1,6 +1,7 @@
 // B1637: passengers at Balti jaam. When a train comes to a stand, people step out of its doors onto the platform and
 // walk off to the head concourse; before it leaves, others come from the concourse and get in. Pure rules: who walks
 // where follows from the server clock and the timetable alone (trains-rules.js), so every player sees the same people.
+import {headingOf} from './facing.js'
 import {trains,cars,dwell} from './trains-rules.js'
 import {frames,world,local,platforms,between} from './balta.js'
 
@@ -69,7 +70,7 @@ export function passengers(time){
           if(s<0||s>route.length)continue
           const q=at(route,way?route.length-s:s),[x,z]=world(f,q.u,q.v)
           const [dx,dz]=world({x:0,z:0,a:f.a},way?-q.du:q.du,way?-q.dv:q.dv)
-          out.push({id:`${train.id}:${d.car}:${d.door}:${way}:${k}`,seed,x,z,a:Math.atan2(dx,dz)+Math.PI,way:way?'on':'off'})
+          out.push({id:`${train.id}:${d.car}:${d.door}:${way}:${k}`,seed,x,z,a:headingOf(dx,dz),way:way?'on':'off'})
         }
       }
     }

@@ -2,6 +2,7 @@
 // Kopli tühermaa, and when they are all down their boss Don Kilu comes out himself: a shared enemy for everyone
 // online, harder than the shady types of B868 (karl.s #19477), one final fight for all and the reward shared (poll
 // #19449). Pure rules shared by the server, the game and the tests: schedule, places, hits, attacks, the split.
+import {headingOf} from './facing.js'
 export const mob={name:'Sukkmaskide jõuk',len:12*60000,every:2*3600000,at:0,show:60000,pool:800,near:120, // near: metres within which the bar is wide (B1749)
   // HP of each lad; the boss gets more for every fighter who came, up to most.
   hp:100,boss:{name:'Don Kilu',hp:500,each:150,most:1600},
@@ -19,13 +20,15 @@ export const den={x:-2975,z:-2540,name:'Kopli tühermaa',r:8}
 export const nextStart=now=>Math.ceil((now-mob.at)/mob.every)*mob.every+mob.at
 export const runningSince=now=>{const s=nextStart(now)-mob.every;return now-s<mob.len?s:null}
 
-// Where a lad (0..5) or the boss (i=6) is at now: the lads pace about a ring round the den facing out, the boss
-// walks a small circle in the middle. a: heading, the figure facing local -z.
+// Where a lad (0..5) or the boss (i=6) is at now: the lads pace about a ring round the den, the boss
+// walks a small circle in the middle. a: the figure's rotation (facing.js).
 export function at(start,i,now){
   const t=Math.max(0,now-start)/1000
-  if(i>=lads.length){const u=t*.15;return {x:den.x+Math.cos(u)*2.5,z:den.z+Math.sin(u)*2.5,a:Math.atan2(Math.sin(u),-Math.cos(u))}}
+  if(i>=lads.length){const u=t*.15;return {x:den.x+Math.cos(u)*2.5,z:den.z+Math.sin(u)*2.5,a:headingOf(-Math.sin(u),Math.cos(u))}}
   const u=i*2*Math.PI/lads.length+.5*Math.sin(t*.25+i*1.3),r=den.r+2*Math.sin(t*.4+i)
-  return {x:den.x+Math.cos(u)*r,z:den.z+Math.sin(u)*r,a:Math.atan2(-Math.cos(u),-Math.sin(u))}
+  // B1830: he looks along the way he paces (the derivative of the line above); facing out he went backwards half the time.
+  const du=.125*Math.cos(t*.25+i*1.3),dr=.8*Math.cos(t*.4+i)
+  return {x:den.x+Math.cos(u)*r,z:den.z+Math.sin(u)*r,a:headingOf(dr*Math.cos(u)-r*du*Math.sin(u),dr*Math.sin(u)+r*du*Math.cos(u))}
 }
 
 export const who=name=>String(name||'').trim().toLowerCase()

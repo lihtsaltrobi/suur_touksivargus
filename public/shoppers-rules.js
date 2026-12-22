@@ -2,6 +2,7 @@
 // Beside a door one or two look in at the window in the shopping hours, and at a café or restaurant a few queue at the
 // door at lunch and dinner time, more of them where and when the street is busy (throng-rules.js). Each door decides
 // from a hash of where it is, so every player sees the same. Pure, for shoppers.js and the tests.
+import {headingOf} from './facing.js'
 import {density,hours} from './throng-rules.js'
 import {nightGroup} from './daypart-rules.js'
 
@@ -37,7 +38,7 @@ export function people(door,at,busy,blocked){
   for(let k=0;k<ring;k++){
     const cx=door.x+nx*2.3+tx*(h&1?1.6:-1.6),cz=door.z+nz*2.3+tz*(h&1?1.6:-1.6),b=k/ring*2*Math.PI+(h>>>3)%7,x=cx+Math.sin(b)*.62,z=cz+Math.cos(b)*.62
     if(!fits(x,z))continue
-    out.push({x,z,a:Math.atan2(x-cx,z-cz),kind:'group',seed:h+31+k})
+    out.push({x,z,a:headingOf(cx-x,cz-z),kind:'group',seed:h+31+k})
   }
   if(frac(Math.imul(h,0x9e3779b1))<share.window*n*hours.mall(m)){
     // At the window on one side of the door, half a metre from the wall, looking at it; now and then a pair.

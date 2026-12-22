@@ -5,6 +5,7 @@
 // through) and the cast's answer stay in this browser. At most three are drawn, the nearest; one is only started
 // while its people are still walking in from afar or out of the player's sight, and they walk and drive off at the end.
 // The frame step allocates nothing: the schedule is looked at once a second, the figures are built when one begins.
+import {headingOf} from './facing.js'
 import {group,box,cyl,orb,spire,sign,vehicle,pedestrian,figure,dispose} from './art.js'
 import {animal} from './animals.js'
 import {blender} from './sport-model.js'
@@ -145,7 +146,7 @@ function step(v,t,secs,dt){
     if(v.caught>=0&&on&&role.kind==='dog'){const q=v.objs[1].position;x=q.x+.9;z=q.z+.4}
     const y=floor(x,z)+(role.with==='kolija'?.95:role.kind==='inside'?.55:0)
     o.position.set(x,y,z)
-    o.rotation.y=(upset&&!role.kind&&!pose.moving?Math.atan2(p.x-x,p.z-z):pose.a)+Math.PI
+    o.rotation.y=upset&&!role.kind&&!pose.moving?headingOf(p.x-x,p.z-z):pose.a+Math.PI
     if(role.kind==='prop'){
       if(role.puddle)o.scale.set(pose.size||.001,1,pose.size||.001)
       else if(role.spray)o.scale.set(1,.6+.4*Math.abs(Math.sin(secs*9)),1)

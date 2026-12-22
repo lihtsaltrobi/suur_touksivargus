@@ -3,6 +3,7 @@
 // over calling a line. E talks (leaflet, sign up, no thanks). Slipping past five of them on foot
 // without being caught is the "Libe nagu angerjas" side task, paid once a Tallinn day.
 // Canvassers are local, like street conversations; the bus timeline is the same for everyone.
+import {headingTo} from './facing.js'
 import {box,cyl,spire,group,sign,figure,dispose,ink} from './art.js'
 import {stand} from './bystanders.js' // B1528
 import {busAt,fundAt,crawl,squares,spots,nearest,along,slogans,calls,canvasser,step,talked,fresh,revive,tally,counter,keep,dayOf,goal,prize} from './canvass-rules.js'
@@ -168,8 +169,8 @@ onFrame(320,dt=>{
     if(ev==='notice')say(c,calls[c.kind][(c.look+Math.floor(now/9000))%4])
     else if(ev)handle(ev,c)
     const moving=c.mode!=='idle'&&Math.hypot(c.x-c.g.position.x,c.z-c.g.position.z)>.001
-    if(c.mode==='chase')c.g.rotation.y=Math.atan2(c.x-p.x,c.z-p.z) // a figure's face is at its −z
-    else if(moving)c.g.rotation.y=Math.atan2(c.g.position.x-c.x,c.g.position.z-c.z)
+    if(c.mode==='chase')c.g.rotation.y=headingTo(c,p)
+    else if(moving)c.g.rotation.y=headingTo(c.g.position,c)
     c.g.position.set(c.x,floor(c.x,c.z),c.z);c.g.visible=true
     c.phase=moving?c.phase+dt*9:0
     const legs=c.actor.userData.joints?.legs

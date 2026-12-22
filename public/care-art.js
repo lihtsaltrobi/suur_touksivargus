@@ -1,3 +1,4 @@
+import {headingOf} from './facing.js'
 import {pedestrian,group,orb,box,cyl,batch} from './art.js'
 import {stepNpc} from './npc-motion.js'
 
@@ -37,7 +38,7 @@ export function resident(root,{kind,who}){
 
 // The outer group's position is in world metres. The face points along local -Z.
 export function poseResident(fig,time,dx,dz){
-  if(Math.hypot(dx,dz)>1e-4)fig.rotation.y=Math.atan2(-dx,-dz)
+  if(Math.hypot(dx,dz)>1e-4)fig.rotation.y=headingOf(dx,dz)
   fig.userData.joints=fig.body.userData.joints
   stepNpc(fig,time)
   fig.body.userData.eyes.blink(time)

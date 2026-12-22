@@ -1,6 +1,7 @@
 // B1334: pairs of people who stand on a pavement and talk. Where they stand comes from the streets of a tile, by a
 // hash of the spot, so every player sees the same pairs; who speaks when comes from the clock. Pure, for chats.js
 // and the tests. The voices are those of the tourists (tourists-rules.js phrase, babble.js), in Estonian or Russian.
+import {headingOf} from './facing.js'
 import {random} from './tourists-rules.js'
 import {look} from './road-surface.js'
 import {visitor} from './valka-rules.js'
@@ -59,9 +60,9 @@ export function spots(t,edges,season,walking=null){
 // B1475: whether the pair at spot s is out at `at` (throng-rules.js density: minutes, season, rain, snow, day).
 export const out=(s,at)=>s.need==null||s.need<Math.min(more,density(s.busy,at))
 // The two people of a pair, half a metre either side of the middle along the pavement, facing each other. A figure
-// faces -z (person-art.js), so one facing (fx,fz) turns by atan2(fx,fz)+π.
+// faces -z (person-art.js), so facing.js headingOf turns it.
 export function members(s){
-  return [-1,1].map(k=>({x:s.x+k*.5*s.dx,z:s.z+k*.5*s.dz,a:Math.atan2(-k*s.dx,-k*s.dz)+Math.PI}))
+  return [-1,1].map(k=>({x:s.x+k*.5*s.dx,z:s.z+k*.5*s.dz,a:headingOf(-k*s.dx,-k*s.dz)}))
 }
 // Who speaks: time runs in spans of 4 s; in each one of the two talks from .3 s to 3.6 s, the other may answer
 // with a short "mhm". The same for the gestures and the voice, and for every player.
@@ -88,7 +89,7 @@ export const cries=['Appi!','Politsei! Appi!','Ei-ei-ei!','Mis sa teed?!','Appi,
 export function flee(m,s,from,since){
   const way=from?Math.sign((m.x-from.x)*s.dx+(m.z-from.z)*s.dz)||1:1,vx=way*s.dx,vz=way*s.dz
   const d=runSpeed*Math.max(0,Math.min(since,runFor))
-  return {x:m.x+vx*d,z:m.z+vz*d,a:Math.atan2(-vx,-vz),gone:since>=runFor}
+  return {x:m.x+vx*d,z:m.z+vz*d,a:headingOf(vx,vz),gone:since>=runFor}
 }
 // Whether the pair may come back: long enough after the hit, and the player is 50 m off or looks away
 // (ahead: the cosine between the camera's look and the way to the spot).

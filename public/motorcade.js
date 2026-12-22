@@ -2,6 +2,7 @@
 // police car, two black SUVs flying the guest's flags, police car, along one road at 11 m/s and gone at its end.
 // On foot within 7 m of an SUV it stops and two guards in black step out; E offers the fight, and only a won
 // fight opens the SUV for you (a stolen car like any other). Local to each browser; peaceful mode is left alone.
+import {faceToward} from './facing.js'
 import {T,group,box,vehicle,figure,sign,dispose} from './art.js'
 import {patrolCar} from './patrol.js'
 import {inCentre,first,retry,due,speed,gap,stopAt,reach,order,black,flagOf,fight,places} from './motorcade-rules.js'
@@ -54,7 +55,7 @@ function guards(c){
     const o=group(c.g,x,floor(x,z),z)
     figure(o,1,{model:0,hair:1,hairColor:0,skin:side>0?0:2,gear:0,fit:[5,2,1,2,1,2],bag:0,jewel:0})
     box(o,0x050505,0,1.62,-.17,.3,.06,.04) // dark glasses
-    o.rotation.y=Math.atan2(x-p.x,z-p.z);out.push(o)
+    faceToward(o,p.x,p.z);out.push(o)
   }
   sign(out[0],'Tagasi! Turvatsoon.',0,2.5,0,2.6,.34,'#ffffff','#172537',true)
   return out

@@ -4,8 +4,9 @@
 // shows it (flat wheels, more wear) and is gone for everybody once the engine is out. Now and then a patrol car comes
 // along the road past the door: whoever keeps working while it looks in has the police on them (offend: car theft).
 // Kapajev, the parts and the patrol are local to each browser.
+import {headingTo} from './facing.js'
 import './kapajev-art.js'
-import {group,box,cyl,sign,figure,dispose} from './art.js'
+import {group,box,cyl,sign,figure,dispose,hinge} from './art.js'
 import {patrolCar} from './patrol.js'
 import {frame,world,box as B,shelf,spot,door,middle,kapajev,reach,look,takes,inside,parts,price,total,plan,fresh,current,done,
   begin,stop,progress,finish,shape,same,hot,patrolAt,starts,suspicious,pathMs} from './kapajev-rules.js'
@@ -112,10 +113,10 @@ function place(t){
   const q=world(kapajev.u,kapajev.v),k=busy()
   man.position.set(q.x,floor(q.x,q.z)+.08,q.z)
   const target=k&&car?car:distance(spot)<8?p:null
-  man.rotation.y=target?Math.atan2(q.x-target.x,q.z-target.z):ahead
+  man.rotation.y=target?headingTo(q,target):ahead
   body.userData.animate(t,false)
   const {body:b,arms,forearms}=body.userData.joints
-  b.rotation.x=k?.35+.08*Math.sin(t*6):0
+  b.rotation.x=k?-.35-.08*Math.sin(t*6):0;if(k)hinge(b) // B1830: over the car, not back from it
   arms.forEach((a,i)=>{a.rotation.x=k?1+.3*Math.sin(t*8+i*2):.1;forearms[i].rotation.x=k?.6:.2})
 }
 onFrame(208.3,()=>{

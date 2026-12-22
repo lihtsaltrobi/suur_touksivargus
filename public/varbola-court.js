@@ -4,6 +4,7 @@
 // verge of the school road; whoever takes one is shot at with pistols until 120 m away or both cars are back (30 s
 // after being left), and the lads will not talk for a few minutes. Local like the other street people; rules in
 // varbola-court-rules.js, the court in varbola-court-art.js.
+import {headingTo} from './facing.js'
 import './varbola-court-art.js'
 import {group,sign,figure,dispose} from './art.js'
 import {holdGun,raiseArms} from './guns.js'
@@ -65,7 +66,7 @@ function place(q,t,dt){
   const to=q.to||q.at,dx=to.x-q.at.x,dz=to.z-q.at.z,d=Math.hypot(dx,dz),moving=d>.15
   if(moving){const s=Math.min(d,dt*(q.mode==='angry'?3:1.7));q.at.x+=dx/d*s;q.at.z+=dz/d*s}
   const look=moving?{x:q.at.x-dx,z:q.at.z-dz}:q.face||p
-  g.position.set(q.at.x,floor(q.at.x,q.at.z)+.08,q.at.z);g.rotation.y=Math.atan2(q.at.x-look.x,q.at.z-look.z)
+  g.position.set(q.at.x,floor(q.at.x,q.at.z)+.08,q.at.z);g.rotation.y=headingTo(q.at,look)
   body.position.y=0;body.userData.animate(t,moving)
   arm(q,q.mode==='angry'&&!moving)
   if(q.mode==='angry'&&!moving)raiseArms(body,false)

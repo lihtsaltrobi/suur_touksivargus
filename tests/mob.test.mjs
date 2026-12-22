@@ -14,9 +14,8 @@ test('B880 schedule: every two hours at :00, half an hour apart from the sea bos
   assert.equal(runningSince(day+11*60000),day);assert.equal(runningSince(day+13*60000),null)
 })
 
-test('B880 the lads pace round the den facing out, the boss in the middle, the same on every screen',()=>{
-  for(let i=0;i<B;i++){const q=at(day,i,day+77777),d=Math.hypot(q.x-den.x,q.z-den.z);assert.ok(d>5&&d<11)
-    assert.ok((-Math.sin(q.a))*(q.x-den.x)+(-Math.cos(q.a))*(q.z-den.z)>0,'facing out')}
+test('B880 the lads pace round the den, the boss in the middle, the same on every screen',()=>{
+  for(let i=0;i<B;i++){const q=at(day,i,day+77777),d=Math.hypot(q.x-den.x,q.z-den.z);assert.ok(d>5&&d<11)} // B1830: they look along their way (facing.test.mjs)
   const b=at(day,B,day+5000);assert.ok(Math.hypot(b.x-den.x,b.z-den.z)<3);assert.deepEqual(at(day,3,day+999),at(day,3,day+999))
 })
 

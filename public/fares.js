@@ -1,6 +1,7 @@
 // Taxi job: in a stolen green Takso, L starts taking fares. A walker hails
 // from the pavement, gets in when the taxi stops beside them and pays at a
 // street point 300–1500 m away. The rules are pure so node tests can check them.
+import {headingTo} from './facing.js'
 import {fare,graph,plan} from './taxi.js'
 import {group,orb,cyl,sign,figure,dispose} from './art.js'
 import {deed} from './game.js'
@@ -117,7 +118,7 @@ export function fares({p,stats,town,root,toast,driving,street}){
         // The walker waits on the spot and waves, facing the taxi.
         const a=who.actor
         if(!a.visible||!walkers().includes(who)){release(false);phase='look';return ''}
-        a.position.set(spot.x,spot.y,spot.z);a.rotation.y=Math.atan2(spot.x-p.x,spot.z-p.z)
+        a.position.set(spot.x,spot.y,spot.z);a.rotation.y=headingTo(spot,p)
         a.userData.animate?.(clock,false,false,false)
         marker.visible=true;marker.position.set(spot.x,spot.y+Math.sin(clock*4)*.12,spot.z)
         waited+=dt

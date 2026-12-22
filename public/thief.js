@@ -3,6 +3,7 @@
 // gone until the next one comes. E close to him tries a grab, three fist blows make him give up; then walk him to
 // a police station and E hands him over. The server checks both from its own copy of your position and pays the
 // reward into the purse itself. His track plays from a boombox at the door when the owner's file is in place.
+import {headingTo,faceToward} from './facing.js'
 import {T,group,box,orb,cyl,sign,figure,dispose} from './art.js'
 import {thief as who,shop,door,out,along,spot,pace,reach,blows,grab,slip,tune,tuneLevel,lines} from './thief-rules.js'
 import {pan,behind} from './tourists-rules.js'
@@ -72,7 +73,7 @@ function offer(){
 }
 function hit(kind,from){
   if(!view||view.phase!=='stealing'||net.now()<pending)return
-  if(from&&me)me.g.rotation.y=Math.atan2(me.g.position.x-from.x,me.g.position.z-from.z) // people face local -z
+  if(from&&me)faceToward(me.g,from.x,from.z)
   hits=kind==='blow'?hits+1:blows
   sound.thud(3)
   if(hits<blows){say(['Ai! Mu lutt!','Ära löö, ma räpin!'][hits%2]);last='Löök · '+hits+'/'+blows;toast(who.name+' · '+last);return}
@@ -114,7 +115,7 @@ onFrame(343,dt=>{
   if(view?.phase==='stealing'){
     const q=pace(t()),moved=Math.hypot(q.x-c.x,q.z-c.z)
     c.x=q.x;c.z=q.z
-    if(Math.hypot(p.x-c.x,p.z-c.z)<6&&!q.walking)c.g.rotation.y=Math.atan2(c.x-p.x,c.z-p.z)
+    if(Math.hypot(p.x-c.x,p.z-c.z)<6&&!q.walking)c.g.rotation.y=headingTo(c,p)
     else c.g.rotation.y=q.a
     c.phase=moved>.001?c.phase+dt*8:0
     c.local.down=false;c.g.visible=true
@@ -130,7 +131,7 @@ onFrame(343,dt=>{
     c.g.rotation.y=lead.a
     c.phase=moved>.05?c.phase+dt*8:0
     c.local.down=true;c.g.visible=true
-    if(arms)arms.forEach((a,i)=>{a.rotation.x=.5;a.rotation.z=(i?-1:1)*.25})
+    if(arms)arms.forEach((a,i)=>{a.rotation.x=-.5;a.rotation.z=(i?-1:1)*.25})
   }else{c.g.visible=false;c.local.down=true}
   c.g.position.set(c.x,floor(c.x,c.z),c.z)
   if(legs)legs.forEach((l,i)=>{l.rotation.x=Math.sin(c.phase+i*Math.PI)*.5})

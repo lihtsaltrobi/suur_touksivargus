@@ -1,3 +1,4 @@
+import {headingTo,faceToward} from './facing.js'
 import {stepNpc} from './npc-motion.js'
 import {shielded} from './takecover-rules.js' // B1170: cover stops a shot from its far side
 // The police in the city: wanted level, officers, squad vans, chases and arrest.
@@ -152,7 +153,7 @@ export function hitOfficer(hit,mine,knock,power=1,part=null,from=null){
     if(knock==null&&part){
       hit.userData.flinch={at:G.elapsed,part,side:++flinchSerial%2?1:-1,key:flinchSerial}
       if(from&&part!=='leg'){
-        const end=slide({x:hit.position.x,y:hit.position.y,z:hit.position.z},Math.atan2(hit.position.x-from.x,hit.position.z-from.z),.3,G.walls)
+        const end=slide({x:hit.position.x,y:hit.position.y,z:hit.position.z},awayFrom(from,hit.position),.3,G.walls)
         hit.position.x=end.x;hit.position.z=end.z
       }
     }
@@ -192,7 +193,7 @@ export function retire(){
 }
 export function walkHome(dt){
   leaving=leaving.filter(({o,speed,walk,home})=>{
-    const q=o.position,left=Math.hypot(home.x-q.x,home.z-q.z),a=Math.atan2(q.x-home.x,q.z-home.z)
+    const q=o.position,left=Math.hypot(home.x-q.x,home.z-q.z),a=headingTo(q,home)
     const knock=o.userData.knock
     if(knock&&G.elapsed-knock.at<1.6){o.rotation.y=knock.angle;knock.pose(o,G.elapsed-knock.at);return true}
     o.userData.knock=null
@@ -357,10 +358,10 @@ export function police(dt){
     }
     // B1666: an officer holding the pinned player stays over them, facing them.
     if(cuffs.holding()&&distance(o.position)<2.2){
-      o.rotation.y=Math.atan2(o.position.x-p.x,o.position.z-p.z);n++;holding++;reach=true;continue
+      faceToward(o,p.x,p.z);n++;holding++;reach=true;continue
     }
     // B1195: to the player while in sight, else to search round where they saw it last.
-    const q=o.position,to=target(n++),a=Math.atan2(q.x-to.x,q.z-to.z)
+    const q=o.position,to=target(n++),a=headingTo(q,to)
     o.rotation.y=a
     // B1048: armed, an officer who sees the player stops at the stand-off distance and fires.
     const d=distance(q),seen=to===p&&!down()&&Math.abs(p.y-q.y)<3&&lineOfSight(q,p,G.walls)
@@ -385,7 +386,7 @@ function shoved(){
   freedAt=G.elapsed
   for(const o of G.officers){
     if(distance(o.position)>2.4||o.userData.knock)continue
-    const angle=Math.atan2(o.position.x-p.x,o.position.z-p.z)
+    const angle=awayFrom(p,o.position) // B1830: slide() goes where a figure turned so looks; it was towards the player
     const end=slide({x:o.position.x,y:o.position.y,z:o.position.z},angle,2.4,G.walls)
     o.position.x=end.x;o.position.z=end.z
     o.userData.knock={at:G.elapsed,angle,pose:tumble()}

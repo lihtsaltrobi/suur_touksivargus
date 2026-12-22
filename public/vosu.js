@@ -5,6 +5,7 @@
 // (voiced when the clip exists, a bubble only otherwise). E by the yard: challenge Liis at "viis miinust" on the rules
 // and keys of the Varbola court (horse-court.js). A win pays once a city day and puts your name in their song; a loss
 // and they laugh and offer a rematch. Local to each browser; the song and the breaks run on the server clock.
+import {headingTo} from './facing.js'
 import './vosu-art.js'
 import {lamps} from './vosu-art.js'
 import {group,box,orb,sign,figure,dispose} from './art.js'
@@ -80,7 +81,7 @@ function place(q,t,dt,ph,fl,beatT){
   if(q.mode==='play')q.via=null
   if(q.where==='in'){
     const s=inside[m.id],at=world(s.u,s.v),look=world(s.u,s.v-5)
-    q.at={...at};g.rotation.y=Math.atan2(at.x-look.x,at.z-look.z)
+    q.at={...at};g.rotation.y=headingTo(at,look)
     if(q.inst)q.inst.visible=true
     body.userData.animate(t,false);body.position.y=0
     if(s.pose==='drums'){
@@ -107,7 +108,7 @@ function place(q,t,dt,ph,fl,beatT){
   if(moving){const s=Math.min(d,dt*(1.55+.1*members.indexOf(m)));q.at.x+=dx/d*s;q.at.z+=dz/d*s}
   else if(!passed&&q.to&&where==='in'&&q.to.x===door.x&&q.to.z===door.z){q.where='in';q.to=null;return}
   const lookAt=moving?{x:q.at.x-dx,z:q.at.z-dz}:q.face||(m.id==='kriss'||m.id==='siim'?rim:p)
-  g.position.set(q.at.x,floor(q.at.x,q.at.z)+.08,q.at.z);g.rotation.y=Math.atan2(q.at.x-lookAt.x,q.at.z-lookAt.z)
+  g.position.set(q.at.x,floor(q.at.x,q.at.z)+.08,q.at.z);g.rotation.y=headingTo(q.at,lookAt)
   body.position.y=0;body.userData.animate(t,moving)
   // At the table a bottle goes up now and then.
   if(!moving&&q.mode!=='play'&&(m.id==='liis'||m.id==='marko')){

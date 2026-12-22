@@ -1,5 +1,6 @@
 // B905: a hitchhiker on Tartu maantee. The pure rules, so node tests and the
 // server (which checks the broadcast hitch field) can use them without Three.js.
+import {headingOf} from './facing.js'
 import {project} from './projection.js'
 import {capacity,seatOf} from './seats.js'
 
@@ -39,7 +40,7 @@ export function roadside(ways,x,z,r=Math.random,near=40,far=160){
       const nx=-(bz-az)/len,nz=(bx-ax)/len,off=w.width/2+1.4
       for(let s=4;s<len;s+=12){
         const px=ax+(bx-ax)*s/len+nx*off,pz=az+(bz-az)*s/len+nz*off,d=Math.hypot(px-x,pz-z)
-        if(d>=near&&d<=far)fits.push({x:px,z:pz,a:Math.atan2(nx,nz)})
+        if(d>=near&&d<=far)fits.push({x:px,z:pz,a:headingOf(-nx,-nz)})
       }
     }
   }

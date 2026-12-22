@@ -1,5 +1,6 @@
 // B986: Toompuiestee 35 and its frontage, built into tile 0,0 by city.js. The frame is turned by angle;
 // local(u,v) gives a world point in it (u to the street, v along it).
+import {headingOf} from './facing.js'
 import {spot} from './venues.js'
 import {pigeon,flee,perch} from './animals.js'
 import {group,box,cyl,orb,octavia,tree,sign,ink,white,yellow,figure} from './art.js'
@@ -165,7 +166,7 @@ export function office(tile,plugins){
       const at=perch(bird.state,time)
       const peck=at.flying?0:Math.abs(Math.sin(time*6+bird.bob))*.02
       bird.o.position.set(at.x,tile.height(at.x,at.z)+at.y+peck,at.z)
-      if(at.flying)bird.o.rotation.y=Math.atan2(bird.state.x-bird.state.from[0],bird.state.z-bird.state.from[1])+Math.PI
+      if(at.flying)bird.o.rotation.y=headingOf(bird.state.x-bird.state.from[0],bird.state.z-bird.state.from[1])
     }
   })
 }

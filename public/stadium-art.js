@@ -3,6 +3,7 @@
 // its LED wall and side screens, towers, the light truss, speaker hangs, moving heads and sky beams; flame jets and
 // smoke; the band of four (person-art.js pieces); two stewards at the gate; and the crowd as instanced figures.
 // stadium.js moves what moves. The stands replace the generic house the grandstand was drawn as (city.js).
+import {headingOf} from './facing.js'
 import {T,group,box,cyl,orb,sign,batch,pedestrian,ink} from './art.js'
 import {floors,grounds,solid} from './city.js'
 import {wardrobe} from './crowd.js'
@@ -202,7 +203,7 @@ floors.push(t=>{
     const w=stadium.world(q.u,q.v)
     points[i*4]=q.u;points[i*4+1]=q.stand?q.y:t.height(w.x,w.z)-base;points[i*4+2]=q.v
     // Faces the stage from the pitch, the pitch from a stand.
-    points[i*4+3]=q.stand?(q.stand==='west'?-Math.PI/2:q.stand==='east'?Math.PI/2:Math.PI):Math.atan2(q.u*.3,q.v-52)
+    points[i*4+3]=q.stand?(q.stand==='west'?-Math.PI/2:q.stand==='east'?Math.PI/2:Math.PI):headingOf(-q.u*.3,52-q.v)
     crowdParts.body.setColorAt(i,c.setHex(shirts[(q.seed*7+3)%shirts.length]))
     crowdParts.arms.setColorAt(i,c.setHex(shirts[(q.seed*7+3)%shirts.length]))
     crowdParts.head.setColorAt(i,c.setHex(skins[(q.seed*5)%skins.length]))

@@ -5,6 +5,7 @@
 // Kapajev in Tartu (kapajev.js), who takes any car apart. Three cars are rare: each is parked in its own town only in
 // its hours of the city clock, and this module puts it there. His lines are bubbles over his head, voiced when the
 // clip exists (voice.js), silent otherwise.
+import {headingTo} from './facing.js'
 import './jasper-art.js'
 import {T,group,sign,figure,dispose} from './art.js'
 import {name,frame,world,shop,bay,board,jasper,spot,door,apron,middle,reach,store,look,inBay,into,owns,rare,rareId,hours,parked,list,bonus,
@@ -132,7 +133,7 @@ function rares(){
 // ---- Jasper: by the bay, facing the player or the car, now and then a word.
 function place(t){
   const q=world(jasper.u,jasper.v),target=distance(spot)<12?p:car
-  man.rotation.y=target?Math.atan2(q.x-target.x,q.z-target.z)-frame.a:0
+  man.rotation.y=target?headingTo(q,target)-frame.a:0
   body.userData.animate(t,false)
   const {arms,forearms}=body.userData.joints
   arms.forEach((a,i)=>{a.rotation.x=i?.25+.1*Math.sin(t*1.3):.1;forearms[i].rotation.x=.35})

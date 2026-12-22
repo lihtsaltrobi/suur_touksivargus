@@ -2,6 +2,7 @@
 // At a stop the doors open, a few people step out and walk off along the pavement, and those who waited at the pole
 // get in. Each stop of each departure has its own people, picked from the line, the departure and the stop, and every
 // move follows from the shared clock, so all players see the same people. Pure rules; transit-folk.js draws them.
+import {headingOf} from './facing.js'
 import {point,timetable,start,wait,DOORS,laneSide} from './transit.js'
 import {trainSets,car,isTrain} from './trainride-rules.js'
 import {toWorld,lower,raise,berth,lines as ferryLines} from './ferry-rules.js'
@@ -28,7 +29,7 @@ function at(pts,s){
 // A walker on pts: s metres along (clamped), facing the way it goes (back=true: walking the path backwards).
 function walker(id,seed,way,pts,s,back){
   const L=lineOf(pts),q=at(pts,back?L-s:s),dx=back?-q.dx:q.dx,dz=back?-q.dz:q.dz
-  return {id,seed,way,x:q.x,z:q.z,a:Math.atan2(dx,dz)+Math.PI,...(q.deck!=null?{deck:q.deck}:{})}
+  return {id,seed,way,x:q.x,z:q.z,a:headingOf(dx,dz),...(q.deck!=null?{deck:q.deck}:{})}
 }
 const still=(id,seed,way,[x,z],a)=>({id,seed,way,x,z,a,still:true})
 
@@ -96,7 +97,7 @@ export function atStop(r,k,i,now,pole=null){
     const s=(since-go)*speed
     if(since<-early*(.35+.65*r2))continue // they turn up one by one
     if(s>L)continue
-    const face=Math.atan2(door.x-spot[0],door.z-spot[1])+Math.PI
+    const face=headingOf(door.x-spot[0],door.z-spot[1])
     out.push(s<=0?still(`${r.index}:${k}:${i}:on:${n}`,seed,'on',spot,face):walker(`${r.index}:${k}:${i}:on:${n}`,seed,'on',pts,s,false))
   }
   return out

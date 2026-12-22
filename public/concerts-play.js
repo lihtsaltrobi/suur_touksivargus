@@ -1,6 +1,7 @@
 // B893: Helmi Neoon plays the Rapla night club every hour at :45, and Rasmus Rändpill turns up with his
 // guitar at a station square a few times an hour. Both run on the server clock, so everyone sees and
 // hears the same; both play through the stage bus (V, the music volume in H, N hushed).
+import {headingTo} from './facing.js'
 import {T,box,cyl,orb,group,sign,pedestrian,ink,dispose} from './art.js'
 import {G,w,p,net,scene,town,stats,onFrame,onPrompt,testApi,ask,distance} from './game.js'
 import {toast} from './hud.js'
@@ -110,7 +111,7 @@ onFrame(338,()=>{
   if(figure){
     const b=r.into*roamerBeats(),j=figure.j
     figure.g.position.y=town.height(r.x,r.z)
-    figure.f.rotation.y=Math.atan2(-(p.x-r.x),-(p.z-r.z))
+    figure.f.rotation.y=headingTo(r,p)
     j.body.rotation.z=.04*Math.sin(b*Math.PI*2/3)
     j.arms[1].rotation.set(.9+.25*Math.abs(Math.sin(b*Math.PI)),0,-.3);j.arms[0].rotation.set(1.1,0,.5)
   }

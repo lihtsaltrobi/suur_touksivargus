@@ -1,5 +1,6 @@
 // B1557: shoppers in a Christmas panic. In December (Tallinn time) a few people run round outside the shops and
 // the Christmas market muttering about presents. Pure rules for xmas-panic.js and the tests.
+import {headingOf} from './facing.js'
 export const month=(date=new Date())=>+new Intl.DateTimeFormat('en',{timeZone:'Europe/Tallinn',month:'numeric'}).format(date)
 // B1701: asked every frame; the calendar is slow to ask (a new Intl formatter each time), so once a minute is enough.
 let askedAt=NaN,answer=false
@@ -18,11 +19,10 @@ export const lineOf=(seed,t)=>lines[Math.abs((seed|0)*7+t)%lines.length]
 export function loop(place,k,t){
   if(place.a==null){
     const r=6.5+k*1.6,w=speed/r*(k%2?1:-1),a=t*w+k*2.1
-    // B1577: a figure faces its -z (person-art.js), so the yaw puts -z along the way it runs.
-    return {x:place.x+Math.sin(a)*r,z:place.z+Math.cos(a)*r,a:Math.atan2(-w*Math.cos(a),w*Math.sin(a))}
+    return {x:place.x+Math.sin(a)*r,z:place.z+Math.cos(a)*r,a:headingOf(w*Math.cos(a),-w*Math.sin(a))}
   }
   const span=6,u=(t*speed/span*(1+k*.13)+k*.37)%2,f=u<1?u:2-u,s=(f-.5)*span,dir=u<1?1:-1
-  return {x:place.x+Math.cos(place.a)*s,z:place.z-Math.sin(place.a)*s,a:Math.atan2(-dir*Math.cos(place.a),dir*Math.sin(place.a))}
+  return {x:place.x+Math.cos(place.a)*s,z:place.z-Math.sin(place.a)*s,a:headingOf(dir*Math.cos(place.a),-dir*Math.sin(place.a))}
 }
 // B1577: how long a runner who was shot, struck or run over stays down before another takes the place.
 export const downFor=30000

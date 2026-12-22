@@ -2,6 +2,7 @@
 // table with a laptop, talking in turn about prompting the game and whether they are in one. Only built while
 // the player is on the 3rd floor of Toompuiestee 35; E talks to them. Local to each browser, the talk by the
 // shared clock.
+import {faceToward} from './facing.js'
 import {group,box,sign,figure,dispose} from './art.js'
 import {spot,people,lineAt,every,replies} from './simulation-rules.js'
 import {local} from './city.js'
@@ -19,7 +20,7 @@ function build(){
   sign(g,'SUUR TÕUKSIVARGUS > prompt_',0,1.31,-.135,.38,.12,'#0d1b2a','#59f7ac')
   const who=people.map((o,i)=>{
     const a=i*Math.PI/2+Math.PI/4,q=group(g,Math.sin(a)*.95,0,Math.cos(a)*.95)
-    q.rotation.y=Math.atan2(Math.sin(a),Math.cos(a)) // a figure looks along -z: face the table
+    faceToward(q,0,0) // the table
     figure(q,o.look,{model:o.model,hair:o.hair,skin:o.skin,gear:0,fit:[i+2,i*3%12,1,i*5%12,1,2],bag:0,jewel:0})
     sign(q,o.name,0,1.95,0,.9,.24,'#152033','#ffffff',true)
     return q

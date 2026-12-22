@@ -2,6 +2,7 @@
 // time stands on a pavement near you, notices you within 8 m and walks over calling a line; E or being caught
 // opens the talk with three answers. Running past (sprint, scooter, car) loses them. Local like the canvassers:
 // others do not see yours. Never in peaceful mode (p.chill), in a room or while riding.
+import {headingTo} from './facing.js'
 import {stepNpc} from './npc-motion.js'
 import {box,group,sign,figure,dispose} from './art.js'
 import {rate,every,kindOf,names,calls,answers,outcome,step} from './shady-rules.js'
@@ -58,7 +59,7 @@ function fell(c,from){
   if(c.down)return
   c.down=c.local.down=true;c.talked=true;c.leaving=net.now()+20000
   if(c.bubble){dispose(c.bubble);c.bubble=null}
-  if(from)c.g.rotation.y=Math.atan2(c.x-from.x,c.z-from.z)
+  if(from)c.g.rotation.y=headingTo(c,from)
   c.actor.rotation.x=-Math.PI/2;c.actor.position.y=.2;c.tag.visible=false
   sound.thud(3)
 }
@@ -110,8 +111,8 @@ onFrame(321,dt=>{
   // Walking off after the talk: away from you along the pavement.
   if(c.leaving){const dx=c.x-p.x,dz=c.z-p.z,d=Math.hypot(dx,dz)||1;c.x+=dx/d*1.4*dt;c.z+=dz/d*1.4*dt}
   const moved=Math.hypot(c.x-c.g.position.x,c.z-c.g.position.z)
-  if(c.mode==='chase'||!moved&&!c.leaving)c.g.rotation.y=Math.atan2(c.x-p.x,c.z-p.z) // a figure's face is at its −z
-  else if(moved>.001)c.g.rotation.y=Math.atan2(c.g.position.x-c.x,c.g.position.z-c.z)
+  if(c.mode==='chase'||!moved&&!c.leaving)c.g.rotation.y=headingTo(c,p)
+  else if(moved>.001)c.g.rotation.y=headingTo(c.g.position,c)
   c.g.position.set(c.x,floor(c.x,c.z),c.z);c.g.visible=true
   // B1551: the walkers' own gait (npc-motion.js) from where the figure stands, so the feet keep pace.
   stepNpc({position:c.g.position,userData:c.actor.userData},performance.now()/1000)

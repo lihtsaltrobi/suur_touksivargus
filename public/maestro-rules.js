@@ -3,6 +3,7 @@
 // young Arvo Pärt rode round the square's loudspeaker to hear the music) with a boombox on his rack playing
 // classical music, loud. Pure rules: where the ruupor is, where he is on the shared clock, when he is out, what he
 // plays and how loud it is. The scores are written here from the public-domain compositions; no recording is used.
+import {headingOf} from './facing.js'
 import {project} from './projection.js'
 import {tune,due as notesOf} from './tunes.js'
 import {fall} from './distance-rules.js'
@@ -29,7 +30,7 @@ export const reach={build:200,drop:230,hear:80,quiet:90,talk:4.5}
 export function along(s){
   const t=s/radius,x=ruupor.x+Math.sin(t)*radius,z=ruupor.z+Math.cos(t)*radius
   const dx=Math.cos(t),dz=-Math.sin(t)
-  return {x,z,a:Math.atan2(dx,dz)+Math.PI,laps:Math.floor(s/(2*Math.PI*radius))}
+  return {x,z,a:headingOf(dx,dz),laps:Math.floor(s/(2*Math.PI*radius))}
 }
 // On the clock everybody shares (seconds): the same spot for every player. lag: metres this browser held him back
 // (a talk, a fall), which he makes up by riding a little faster afterwards (catchUp).

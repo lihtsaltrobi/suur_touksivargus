@@ -2,6 +2,7 @@
 // and pitch are in chats-rules.js, the voice is the tourists' (babble.js). Pairs are built near the player and heard
 // close by, at most three at once; the talk follows the sound switch (sound.audio() is null while muted), stops in
 // the rooms and sounds dull from inside a closed vehicle.
+import {headingTo} from './facing.js'
 import {T,group,pedestrian,dispose} from './art.js'
 import {stand} from './bystanders.js' // B1528
 import {wardrobe} from './crowd.js'
@@ -76,7 +77,7 @@ function struck(pair,k,from){
   const q=pair.people[k]
   if(q.local.down)return
   q.local.down=true
-  const {actor}=q,a=from?Math.atan2(actor.position.x-from.x,actor.position.z-from.z):actor.rotation.y
+  const {actor}=q,a=from?headingTo(actor.position,from):actor.rotation.y
   if(actor.userData.joints)poseNpc(actor.userData.joints,0,0,0)
   actor.rotation.set(0,a,0);actor.rotateX(Math.PI/2);actor.position.y=floor(actor.position.x,actor.position.z)+.15
   sound.thud(3)

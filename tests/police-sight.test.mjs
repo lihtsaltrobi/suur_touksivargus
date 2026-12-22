@@ -35,7 +35,7 @@ test('B1195 the line under the stars says whether the police see the player', ()
 
 test('B1195 police-play.js runs the wanted seconds down by the sight and sends the officers to its target', () => {
   const r=read('police-play.js')
-  for(const s of ['w.wanted=Math.max(0,w.wanted-dt*look(watchers))','const q=o.position,to=target(n++),a=Math.atan2(q.x-to.x,q.z-to.z)','to===p?distance(q):Math.hypot(q.x-to.x,q.z-to.z)',"import {look,target} from './police-sight.js'"])assert.ok(r.includes(s),s)
+  for(const s of ['w.wanted=Math.max(0,w.wanted-dt*look(watchers))','const q=o.position,to=target(n++),a=headingTo(q,to)','to===p?distance(q):Math.hypot(q.x-to.x,q.z-to.z)',"import {look,target} from './police-sight.js'"])assert.ok(r.includes(s),s)
   assert.ok(read('map-view.js').includes('for(const a of mapAreas){c.beginPath();c.arc(X(a.x,a.z),Y(a.x,a.z),a.r*scale'))
   assert.ok(read('hud.js').includes("label('reason',pursuit(w.wanted,w.crime,w.sight))"))
   assert.ok(read('police-sight.js').includes('st.seen=witnessed({x:p.x,y:p.y+1.2,z:p.z},watchers(),G.walls,range)'))

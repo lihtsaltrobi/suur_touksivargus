@@ -4,6 +4,7 @@
 // others pull hand trolleys stacked with crates to the ferry terminals, leaning forward, now and then losing the top
 // crate; E beside one helps him on his way for a toast and a few euros. Only what is within 150 m of the player is
 // built; the figures are the street's baked walkers (pedestrian, single mesh), the props a few shared shapes.
+import {headingOf,faceToward} from './facing.js'
 import {group,box,cyl,orb,sign,dispose,pedestrian,hinge} from './art.js'
 import {stand} from './bystanders.js'
 import {wardrobe} from './crowd.js'
@@ -163,7 +164,7 @@ const onStack={x:0,y:.5,z:.65},ground={x:.75,y:.15,z:1.4},arms={x:0,y:1.05,z:-.4
 const mix=(a,b,f)=>({x:a.x+(b.x-a.x)*f,y:a.y+(b.y-a.y)*f,z:a.z+(b.z-a.z)*f})
 function posePuller(c,q,t,key){
   const {o}=c
-  o.position.set(q.x,floor(q.x,q.z),q.z);o.rotation.y=Math.atan2(q.dx,q.dz)+Math.PI
+  o.position.set(q.x,floor(q.x,q.z),q.z);o.rotation.y=headingOf(q.dx,q.dz)
   stepNpc(o,t,key)
   const j=o.userData.joints,f=fallen(q.drop)
   // Pulling: leaning into it, the right hand back on the handle; bending down for a fallen crate.
@@ -274,7 +275,7 @@ placeExtras.push((world,place)=>{
   const spots=[{x:-3.2,z:-1.6},{x:-3.4,z:2.6},{x:-.9,z:-.5}]
   const fans=Array.from({length:listeners(G.minutes??720)},(_,k)=>{
     const s=spots[k],o=finn(g,3000+k*53+Math.floor(t0/600)%7)
-    o.position.set(s.x,0,s.z);o.rotation.y=Math.atan2(s.x+5.4,s.z)
+    o.position.set(s.x,0,s.z);faceToward(o,-5.4,0)
     return {o,said:'',bubble:null,k}
   })
   const me={o:singer,said:'',bubble:null},screen={said:'',bubble:null}

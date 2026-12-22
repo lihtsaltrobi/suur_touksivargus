@@ -4,6 +4,7 @@
 // guy, turns up beside them for a line or two and stays a while. The dialog speaks the lines (hud.js ui.choose → voice.js:
 // the clip if there is one, silent otherwise). Built with the room's root, so it goes with the room. The map clubs get
 // it through places.js extras, Triinu baar (plugins/bar) through w.clubGirls, as minigames reach w.hire.
+import {headingTo,faceToward} from './facing.js'
 import {group,cyl,pedestrian} from './art.js'
 import {wardrobe} from './crowd.js'
 import {extras as placeExtras} from './places.js'
@@ -36,7 +37,7 @@ function pose(room,t){
     const o=q.o,j=o.userData.joints
     o.userData.animate?.(t,false)
     // Turned to the middle, the one who answers to the player; a slow sway, the glass up now and then.
-    const to=room.talking===k?Math.atan2(q.x-me.x,q.z-me.z):q.a
+    const to=room.talking===k?headingTo(q,me):q.a
     o.rotation.y=to+.08*Math.sin(t*.7+k*2)
     j.body.rotation.z=.04*Math.sin(t*1.1+k)
     j.arms[1].rotation.set(.75+(Math.sin(t*.4+k*1.9)>.85?.8:0),0,.12);j.forearms[1].rotation.set(1.1,0,0)
@@ -48,7 +49,7 @@ function pose(room,t){
     b.userData.animate?.(t,false)
     // Arms folded, looking at the player.
     const j=b.userData.joints
-    b.rotation.y=Math.atan2(b.position.x-me.x,b.position.z-me.z)
+    faceToward(b,me.x,me.z)
     for(let i=0;i<2;i++){j.arms[i].rotation.set(1.05,0,(i?-1:1)*.55);j.forearms[i].rotation.set(1.2,0,(i?1:-1)*.6)}
   }
 }

@@ -1,5 +1,6 @@
 // B855: the player's own cat or dog. Pure rules for pets.js, the server and tests:
 // the breed table, name and birth date checks, the synced field and the follow step.
+import {headingOf,headingTo} from './facing.js'
 
 // Each breed tweaks the city animal (animals.js): coat, a lighter or darker patch,
 // size, length, ears and tail.
@@ -83,7 +84,7 @@ export function follow(pet,owner,dt,blocked=()=>false,goal=heel(owner)){
   if(!blocked(x,z+sz))z+=sz
   const moved=Math.hypot(x-pet.x,z-pet.z)
   // Facing -z like the people: heading a means looking along (-sin a, -cos a).
-  return {x,z,a:moved>1e-4?Math.atan2(-(x-pet.x),-(z-pet.z)):pet.a,moving:moved>1e-4,sit:false,jump:false,stuck:moved<step*.2}
+  return {x,z,a:moved>1e-4?headingOf(x-pet.x,z-pet.z):pet.a,moving:moved>1e-4,sit:false,jump:false,stuck:moved<step*.2}
 }
 
 // B856: the pet's personality. The face and pose are drawn from this table by pets.js:
@@ -122,4 +123,4 @@ export function encounter(m,pet,owner,strangers,t=0,last=-1e9){
   return {...idle,act:'growl',face:s,bark:t-last>=barkGap}
 }
 // Heading that looks from a towards b (facing -z, like follow()).
-export const facing=(a,b)=>Math.atan2(-(b.x-a.x),-(b.z-a.z))
+export const facing=headingTo

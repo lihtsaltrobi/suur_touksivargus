@@ -3,6 +3,7 @@
 // channel are invented: no real journalist, programme or broadcaster. Pure rules for tv.js, server/tv.mjs and the
 // tests: where the crew stands, when the reporter notices you, the shot of the camera, the interview and the
 // server's check before Tõuksi Tõde may write about it.
+import {headingOf} from './facing.js'
 
 export const show={name:'Mullijaht',channel:'Kanal Kraan',air:'täna kell 21'}
 export const crew={
@@ -42,7 +43,7 @@ export function routeAt(points,s){
   return null
 }
 // a turns a figure to look from (x,z) at (tx,tz): people face local -z (art.js), so the sign is from minus to.
-export const facing=(x,z,tx,tz)=>Math.atan2(x-tx,z-tz)
+export const facing=(x,z,tx,tz)=>headingOf(tx-x,tz-z)
 
 // Distances in metres, speeds in m/s, times in milliseconds.
 export const reach={build:150,drop:170,walker:9,mic:1.3,notice:8,approach:1.8,prompt:4,flee:12,tether:7,server:10,shot:3}

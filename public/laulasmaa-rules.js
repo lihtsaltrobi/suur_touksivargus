@@ -3,6 +3,7 @@
 // (dodekafoonia, kontrapunkt, ostinato…), and at E asks what a word means, with one to three answers. Shot, struck or
 // run over he falls off onto the sand and goes on mumbling. Pure rules, so node tests can import them; laulasmaa.js
 // builds the pine and seats him. His lines are voiced (tools/voice-lines.mjs lists `voiced` with the man's voice).
+import {headingOf} from './facing.js'
 import {project} from './projection.js'
 
 // Laulasmaa rand, OpenStreetMap way 478827360 (natural=beach, © OpenStreetMap contributors, ODbL 1.0, 2026-12-18):
@@ -27,7 +28,7 @@ export const crown=[[-2.2,6.4,4.1,3,1,2.6],[-1.4,5.5,3.6,2.2,.8,2],[-2.9,5.9,4.8
 // He sits on the flat stretch facing the sea, legs hanging over the sand.
 export const perch={u:.48,v:1.5,h:1.18+.18}
 export const seat=world(perch.u,perch.v)
-export const face=Math.atan2(-U[0],-U[1]) // a figure faces its -z: this turns it out to sea
+export const face=headingOf(U[0],U[1]) // out to sea
 export const talkSpot=world(perch.u+1.7,perch.v)
 // He lands on the sand in front of the limb, a little along the beach, so he is not under whoever stands at talkSpot,
 // and lies along the beach, head to the south (-v), away from the talk spot.

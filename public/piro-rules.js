@@ -4,6 +4,7 @@
 // sometimes a police patrol walks by and they scatter for a while. All made-up people. Pure rules, so node tests can
 // import them; piro.js draws the square and the students. Their lines are voiced (tools/voice-lines.mjs lists `voiced`
 // with each speaker's voice, m or w).
+import {headingOf} from './facing.js'
 import {project} from './projection.js'
 import {dayMs,cityEpoch,cityMinutes} from './clock.js'
 
@@ -28,7 +29,7 @@ const L=Math.hypot(mid[0]-bx,mid[1]-bz),U=[(mid[0]-bx)/L,(mid[1]-bz)/L],V=[-U[1]
 export const along={x:U[0],z:U[1]}
 export const world=(u,v)=>({x:+(bx+u*U[0]+v*V[0]).toFixed(2),z:+(bz+u*U[1]+v*V[1]).toFixed(2)})
 // A figure faces its -z: the yaw that turns it towards (dx, dz).
-export const yaw=(dx,dz)=>Math.atan2(-dx,-dz)
+export const yaw=headingOf
 export const front=yaw(U[0],U[1])
 
 // The bust stands on a pedestal over three granite steps, each .35 high; [half width, top].

@@ -6,6 +6,7 @@
 // few open benches. All of it from the shared clock and the ids, so two players see the same street.
 // Cheap: one umbrella geometry per colour and state, shared by all; props only within `near` metres; no per-frame
 // allocation per walker.
+import {headingTo} from './facing.js'
 import {T,group,pedestrian,dispose,box,cyl,spire,orb,bakedGeometry,painted} from './art.js'
 import {wardrobe} from './crowd.js'
 import {stepNpc,poseNpc} from './npc-motion.js'
@@ -174,7 +175,7 @@ function seatFolk(b,kind,key){
 function struck(q,from){
   if(q.local.down)return
   q.local.down=true
-  const {actor}=q,a=from?Math.atan2(actor.position.x-from.x,actor.position.z-from.z):actor.rotation.y
+  const {actor}=q,a=from?headingTo(actor.position,from):actor.rotation.y
   if(actor.userData.joints)poseNpc(actor.userData.joints,0,0,0)
   const x=actor.position.x+Math.sin(a)*.6,z=actor.position.z+Math.cos(a)*.6
   actor.rotation.set(0,a,0);actor.rotateX(Math.PI/2);actor.position.set(x,floor(x,z)+.15,z)

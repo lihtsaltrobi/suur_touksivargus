@@ -22,7 +22,7 @@ let root=null,people=[],said=0,line=0,bubble=null
 function build(){
   root=group(outside,0,0,0);root.name='Maapoe järjekord'
   people=queue.map((q,j)=>{
-    const o=figure(root,...looks[j]);o.position.set(q.x,floor(q.x,q.z),q.z);o.rotation.y=front.a
+    const o=figure(root,...looks[j]);o.position.set(q.x,floor(q.x,q.z),q.z);o.rotation.y=front.a+Math.PI // B1830: to the door; front.a is the way from the road seen along +z
     return o
   })
   orb(people[0].userData.joints.forearms[1],0xe0b84a,0,-.42,-.05,.05,.015,.05) // the coin

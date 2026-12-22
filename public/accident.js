@@ -5,6 +5,7 @@
 // lets its driver out, slows and queues the traffic behind it (spacing.js sees it as a hard obstacle, detour drives
 // round it) and stops the passers-by around it to look. Cleared, the driver gets back in, the car drives off slowly
 // along the street and returns to the traffic once nobody sees it.
+import {headingOf,faceToward} from './facing.js'
 import {T,figure,sign,dispose,orb,box,hinge} from './art.js'
 import {wardrobe} from './crowd.js'
 import {stepNpc} from './npc-motion.js'
@@ -184,7 +185,7 @@ function driver(rec,t,dt,s){
   const dx=goal.x-d.position.x,dz=goal.z-d.position.z,gap=Math.hypot(dx,dz),move=Math.min(gap,1.5*dt)
   if(gap>.05){
     d.position.x+=dx/gap*move;d.position.z+=dz/gap*move
-    d.rotation.y=Math.atan2(dx,dz)
+    d.rotation.y=headingOf(dx,dz) // B1830: was his back
   }
   d.position.y=town.height(d.position.x,d.position.z)+.08
   stepNpc(d,t)
@@ -193,7 +194,7 @@ function driver(rec,t,dt,s){
   // Standing: facing the damage, the player who did it, or the car.
   const caused=rec.by===net.id?p:w.others.find(o=>o.id===rec.by),near=!!caused&&Math.hypot(caused.x-d.position.x,caused.z-d.position.z)<25
   const look=step==='shout'&&near?caused:rec
-  d.rotation.y=Math.atan2(look.x-d.position.x,look.z-d.position.z)
+  faceToward(d,look.x,look.z)
   const {body,arms,forearms}=d.userData.joints
   if(step==='look'){body.rotation.x=-.42;hinge(body)}
   else if(step==='shout'){for(let i=0;i<2;i++){arms[i].rotation.set(.85+.35*Math.sin(t*7+i*2),0,(i?1:-1)*.28);forearms[i].rotation.set(.75,0,0)}}

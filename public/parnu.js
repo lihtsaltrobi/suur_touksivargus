@@ -75,7 +75,7 @@ function sunbather(q){
   }else if(q.kind==='sit'){
     // Sitting on the towel, legs out, leaning back on the hands.
     o.position.set(0,-.76,.3)
-    j.body.rotation.x=-.25;hinge(j.body)
+    j.body.rotation.x=.25;hinge(j.body) // B1830: + leans back
     for(let i=0;i<2;i++){j.legs[i].rotation.set(1.45,0,(i?1:-1)*.08);j.shins[i].rotation.x=-.1;j.arms[i].rotation.set(-.55,0,(i?1:-1)*.25)}
   }else{
     // Standing by the towel with an ice cream.

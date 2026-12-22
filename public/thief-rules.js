@@ -4,6 +4,7 @@
 // © OpenStreetMap contributors, ODbL 1.0, 2026-12-18). Catch him (E when close, or beat him with fists), walk him
 // to a police station and hand him over: the server pays the reward once, and after 10–15 minutes the next one
 // is at the shop. Pure rules for thief.js, server/thief.mjs and the tests.
+import {headingOf} from './facing.js'
 import {project} from './projection.js'
 
 export const thief={name:'MC Mähe',title:'poevaras'}
@@ -26,7 +27,7 @@ export function pace(t){
   const k=(t%16+16)%16,u=k<4?0:k<8?(k-4)/4*2.2:k<12?2.2:(16-k)/4*2.2,w=k<4?.6:1-.1*Math.sin(k)
   const x=door.x+out.x*(1+1.4*w)+along.x*(u-1.1),z=door.z+out.z*(1+1.4*w)+along.z*(u-1.1)
   // a turns a figure the way people face (local -z): along the front while walking, otherwise to the street.
-  return {x,z,walking:k>=4&&k<8||k>=12,a:k>=4&&k<8?Math.atan2(-along.x,-along.z):k>=12?Math.atan2(along.x,along.z):door.a+Math.PI}
+  return {x,z,walking:k>=4&&k<8||k>=12,a:k>=4&&k<8?headingOf(along.x,along.z):k>=12?headingOf(-along.x,-along.z):headingOf(out.x,out.z)}
 }
 
 // The rules. Distances in metres, times in milliseconds.

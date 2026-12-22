@@ -2,6 +2,7 @@
 // apples from the Toompark garden (B864) go into a jug in the flat's kitchen (B862 pantry
 // panel), it ferments in game time, gets bottled and handed over at the office. The step
 // shows on the HUD objective line, the kitchen shelf and as a map pin. Kept per player name.
+import {headingTo} from './facing.js'
 import {group,cyl,orb,sign,figure,T} from './art.js'
 import {seated,typing} from './desk-pose.js'
 import {apples,pay,colleague,fresh,revive,stepOf,text,where,left,progress,begin,ferment,bottle,handOver,quit} from './cider-rules.js'
@@ -31,7 +32,7 @@ const desk=local(colleague.u,colleague.v),flat=local(-5.3,7) // the KORTER door 
 const spots={garden,flat,office:desk}
 
 // Kadri sits at her desk by the fridge and works at the computer (B1056): the chair, keyboard and mug are in office-art.js.
-const screen=local(colleague.u,colleague.v+1),ahead=Math.atan2(desk.x-screen.x,desk.z-screen.z)
+const screen=local(colleague.u,colleague.v+1),ahead=headingTo(desk,screen)
 function build(){
   const g=group(outside,desk.x,level,desk.z,ahead)
   g.name='Kadri'
@@ -124,7 +125,7 @@ onFrame(488,()=>{
   npc??=build()
   npc.visible=distance(desk)<120
   // She types, pauses to read the screen, and looks round at whoever comes to talk.
-  if(npc.visible)typing(npc.userData.worker,G.elapsed,upstairs(p.y)&&distance(desk)<1.7?Math.atan2(desk.x-p.x,desk.z-p.z)-ahead:null)
+  if(npc.visible)typing(npc.userData.worker,G.elapsed,upstairs(p.y)&&distance(desk)<1.7?headingTo(desk,p)-ahead:null)
 })
 // Before the shopping errand (217) by the same fridge.
 onPrompt(214,()=>{

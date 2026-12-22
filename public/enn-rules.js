@@ -4,6 +4,7 @@
 // His walk comes from the shared clock alone, so every player sees him at the same spot and the server can check
 // that whoever hands him bottles really stands next to him. No real person; the lines are friendly, he has dignity
 // (an environmental activist, in his own words). Pure, for enn.js, server/msg/enn.mjs, stats.js and the tests.
+import {headingOf} from './facing.js'
 import {cityMinutes} from './clock.js'
 import {hash} from './chats-rules.js'
 import {houseOf,benches} from './jogeva-rules.js'
@@ -66,10 +67,10 @@ export function where(now,epoch){
   if(p.at){
     // Standing at a stop he faces the thing he came for: the machine, the bin, the station door.
     const look={machine:[machine.x,machine.z],bin:[benches[2][0],benches[2][1]],station:[97273.9,74751.6]}[p.what]
-    return {x:p.at.x,z:p.at.z,a:Math.atan2(p.at.x-look[0],p.at.z-look[1]),walking:false,what:p.what}
+    return {x:p.at.x,z:p.at.z,a:headingOf(look[0]-p.at.x,look[1]-p.at.z),walking:false,what:p.what}
   }
   const f=(t-p.t0)/(p.t1-p.t0),dx=p.to.x-p.from.x,dz=p.to.z-p.from.z
-  return {x:p.from.x+dx*f,z:p.from.z+dz*f,a:Math.atan2(-dx,-dz),walking:true,what:''}
+  return {x:p.from.x+dx*f,z:p.from.z+dz*f,a:headingOf(dx,dz),walking:true,what:''}
 }
 
 // ---- Empties. The game has no bag of things, so the empties are a number kept per player name in this browser

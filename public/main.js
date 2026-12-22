@@ -1,3 +1,4 @@
+import {headingTo} from './facing.js'
 import {actionHint} from './actions.js'
 import {T,box,group} from './art.js'
 import {loadPlugins} from './plugins.js'
@@ -233,7 +234,7 @@ onUi(100,()=>{
   drawTags(p,G.cityWalls||G.walls);damageMarks.trim(G.elapsed,G.cityWalls||G.walls)
   G.venueDoor=entrances(town,p,inside)
   G.leader=mayor(town,p,inside,lineDistance)
-  if(G.leader&&distance(G.leader)<9)G.leader.actor.rotation.y=Math.atan2(G.leader.x-p.x,G.leader.z-p.z)
+  if(G.leader&&distance(G.leader)<9)G.leader.actor.rotation.y=headingTo(G.leader,p)
 })
 const showArea=areaBanner(feelOf,announce) // B941: the town's line of character
 onUi(190,()=>showArea(w.game?null:town.current(p.x,p.z),p,G.elapsed))

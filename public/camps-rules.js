@@ -5,6 +5,7 @@
 // they half see fills a meter over their head (? then !), and a full one sounds the alarm: the gate shuts and they
 // shoot. Pure rules, so node tests can import them; camps-art.js builds the fence and the tank, camps.js and tank.js
 // play it. No real unit, insignia, flag or symbol anywhere.
+import {headingOf} from './facing.js'
 import {army} from './parody-names.js'
 import {night} from './ambience-rules.js'
 import {hangars} from './plane-rules.js'
@@ -118,7 +119,7 @@ export function along(line,s,back=false){
     const [x0,z0]=line[i-1],[x1,z1]=line[i],l=Math.hypot(x1-x0,z1-z0)
     if(s<=l||i===line.length-1){
       const f=l?clamp(s/l,0,1):0,dx=(x1-x0)*(back?-1:1),dz=(z1-z0)*(back?-1:1)
-      return {x:x0+(x1-x0)*f,z:z0+(z1-z0)*f,a:Math.atan2(-dx,-dz)}
+      return {x:x0+(x1-x0)*f,z:z0+(z1-z0)*f,a:headingOf(dx,dz)}
     }
     s-=l
   }

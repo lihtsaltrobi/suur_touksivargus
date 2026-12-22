@@ -30,5 +30,4 @@ export function pointAt(line,d){
   const [x,z]=line[0];return {x,z,dx:0,dz:1}
 }
 export const length=line=>{let s=0;for(let i=1;i<line.length;i++)s+=Math.hypot(line[i][0]-line[i-1][0],line[i][1]-line[i-1][1]);return s}
-// A figure's face is at its −z (person-art.js): the rotation that turns it to head along (dx,dz).
-export const facing=(dx,dz)=>Math.atan2(-dx,-dz)
+export {headingOf as facing} from './facing.js' // B1830

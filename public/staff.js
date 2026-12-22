@@ -4,6 +4,7 @@
 // Customers browse the shelves, queue at the till or sit with a cup or a bun. At Mine Hotell Snelli Maie, the tired
 // receptionist, answers the player and the Finnish tourists in the lobby. Everyone is built when the room is entered
 // and goes with its root on the way out; the figures share their baked shapes (pedestrian, single mesh).
+import {headingTo} from './facing.js'
 import {group,box,cyl,sign,dispose,pedestrian} from './art.js'
 import {looks} from './food-art.js'
 import {wardrobe} from './crowd.js'
@@ -44,7 +45,7 @@ function screen(g,{x,z,a},top){
   const fx=-Math.sin(a),fz=-Math.cos(a),s=group(g,x+fx*.62,top,z+fz*.62,a)
   box(s,0x23262d,0,.03,0,.26,.04,.18);box(s,0x23262d,0,.2,.04,.5,.32,.03);box(s,0x7fd8e8,0,.2,.024,.44,.26,.01)
 }
-const facing=(from,to)=>Math.atan2(from.x-to.x,from.z-to.z)
+const facing=headingTo
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a))
 
 // ---- Posing, every frame, without new objects.

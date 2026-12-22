@@ -2,6 +2,7 @@
 // walker's id and the weather of the shared clock (weather.js forecast), so two players see the same umbrellas, the
 // same empty street in a downpour and the same refilling once it clears. Pure, for weather-npc.js, road-art.js,
 // npc-motion.js, chats.js and the tests.
+import {headingOf} from './facing.js'
 import {forecast,weatherPeriod} from './weather.js'
 import {strength as windOf} from './wind-rules.js'
 import {strength as mistOf} from './mist-rules.js'
@@ -139,8 +140,8 @@ export function offView(view,x,z){
 export function sledgeLoop(x,z,seed,t,into={}){
   const w=.22*(1+frac(seed,'run')),r=3.5,phase=t*w+frac(seed,'phase')*6.283
   into.x=x+r*Math.cos(phase);into.z=z+r*Math.sin(phase)
-  // Moving along +phase: velocity (-sin, cos); a figure facing -z turns by atan2(-vx,-vz).
-  into.a=Math.atan2(Math.sin(phase),-Math.cos(phase))
+  // Moving along +phase: velocity (-sin, cos).
+  into.a=headingOf(-Math.sin(phase),Math.cos(phase))
   into.speed=w*r
   return into
 }

@@ -7,6 +7,7 @@
 //   the door; taxis wait by the busy bars of the Old Town and Telliskivi at night and delivery vans unload at the
 //   shops at dawn (the traffic goes round them, town.movers).
 // Everything from the shared city clock and fixed hashes, so all players see the same.
+import {headingOf} from './facing.js'
 import {group,box,cyl,bake,vehicle,pedestrian,dispose,T,ink} from './art.js'
 import {cab} from './taxi.js'
 import {taxiPaint} from './bolt-rules.js'
@@ -225,7 +226,7 @@ function park(door,t,kind,count){
     const bx=at.x+at.fx*3.4,bz=at.z+at.fz*3.4,y=town.height(bx,bz)
     for(let i=0;i<2;i++)box(g,0x9b7b4f,bx+i*.55*at.fz,y+.25,bz-i*.55*at.fx,.5,.5,.5)
     const man=stand(pedestrian(g,1,wardrobe(Math.abs(Math.round(door.x*13+door.z))%9973),true)),mx=(bx+door.x)/2,mz=(bz+door.z)/2
-    man.position.set(mx,town.height(mx,mz),mz);man.rotation.y=Math.atan2(-(door.x-bx),-(door.z-bz))
+    man.position.set(mx,town.height(mx,mz),mz);man.rotation.y=headingOf(door.x-bx,door.z-bz)
     poseNpc(man.userData.joints,0,0,0);box(man,0x9b7b4f,0,1.05,-.38,.48,.4,.4)
   }
   return {g,kind,cars}

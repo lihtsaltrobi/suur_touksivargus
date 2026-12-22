@@ -1,6 +1,7 @@
 // B1553: Tallinna Reaalkool on Estonia pst. Three made-up alumni stand on the pavement in front of it in the
 // school cap (karl.s #20996: black, two gold bands, a gold star on top, a black patent peak) and take turns to
 // mention that they finished the Reaalkool, by the way. E talks to them. Local to each browser.
+import {faceToward} from './facing.js'
 import {T,group,box,cyl,sign,figure,dispose} from './art.js'
 import {nearest,along} from './canvass-rules.js'
 import {toast} from './hud.js'
@@ -36,7 +37,7 @@ function build(){
   const people=[0,1,2].map(i=>{
     const a=i*Math.PI*2/3,x=Math.sin(a)*.9,z=Math.cos(a)*.9,q=group(g,x,0,z)
     figure(q,(i*3+1)%4,{model:i%2,hair:i*3%8,hairColor:i*4%10,skin:i%4,gear:0,fit:[5,2,1,2,1,2],bag:0,jewel:0})
-    cap(q);q.rotation.y=Math.atan2(-x,-z);return q
+    cap(q);faceToward(q,0,0);return q
   })
   sign(g,'Reaali vilistlased',0,2.5,0,2.2,.28,'#14161a','#d8b13a',true)
   return {g,people,x:cx,z:cz}

@@ -2,6 +2,7 @@
 // little menacing; he never hits anyone. When a loan from the phone's Pank is overdue (bank-rules.js lending, the
 // server's account record), he turns up near the debtor and walks after them; reaching them, he asks the server for a
 // visit (server/money.mjs dun), which decides what he takes. Pure rules, so node tests import them.
+import {headingOf} from './facing.js'
 export const collector={name:'Inkasso-Ilmar',firm:'Võlakotkas OÜ'}
 export const lines={
   hello:'Tere, ma olen Ilmar Võlakotkast. Meil on väike jutt.',
@@ -27,8 +28,8 @@ export function chase(me,to,dt,speed,stop=0){
   if(d>stop&&d>1e-6){
     const k=Math.min(d-stop,speed*dt)/d
     me.x+=dx*k;me.z+=dz*k
-    me.a=Math.atan2(-dx,-dz)
-  }else if(d>1e-6)me.a=Math.atan2(-dx,-dz)
+    me.a=headingOf(dx,dz)
+  }else if(d>1e-6)me.a=headingOf(dx,dz)
   return Math.hypot(to.x-me.x,to.z-me.z)
 }
 // Where he turns up: `metres` behind the player's facing (p.a is the way the player looks, a figure faces -z).

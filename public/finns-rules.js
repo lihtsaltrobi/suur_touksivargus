@@ -4,6 +4,7 @@
 // the ferry terminals. Everything comes from the shared clock and fixed routes, so every player sees the same
 // people at the same place. The names, brands and lines are made up (parody-names.js); the songs are no real songs.
 // Pure, for finns.js and the tests.
+import {headingTo} from './facing.js'
 import {hash} from './chats-rules.js'
 import {ferries,dwells,period} from './ships-rules.js'
 import {cityMinutes} from './clock.js'
@@ -35,7 +36,7 @@ export function crowdSize(minutes){
 export const listeners=minutes=>Math.max(1,crowdSize(minutes)-3)
 // Who does what outside, by place in the group: the lead singer, the one on the kerb, the one hugging the pole,
 // then the swaying chorus. x, z, a (a figure looks along -sin a, -cos a, as in staff-rules.js).
-const facing=(from,to)=>Math.atan2(from.x-to.x,from.z-to.z)
+const facing=headingTo
 export function member(k){
   const centre=spot(4.6,.2)
   if(k===0){const p=spot(4.4,-.9);return {role:'sing',...p,a:facing(p,spot(4.9,1.2))}}

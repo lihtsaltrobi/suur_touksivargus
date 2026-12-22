@@ -9,6 +9,7 @@
 // A shot: {cut:{pos,look}} holds still; {move:{from:{pos,look},to:{pos,look}}, ease} dollies or pans; {orbit:{center,
 // r, y, from, to}, look?, ease} circles round a point (degrees, 0 in front of the anchor, 90 on its right side). Each
 // shot's dur is its share of the scene: the shots are stretched or squeezed to last as long as the lines do.
+import {headingTo} from './facing.js'
 
 // Easing: t in 0…1.
 export const eases={
@@ -33,9 +34,9 @@ export function toLocal(anchor,{x,y=0,z}){
   return [dx*c-dz*n,y-(anchor.y||0),-dx*n-dz*c]
 }
 // The heading a figure (which faces its −z) turns to so it looks from `from` to `to`, both world points.
-export const facing=(from,to)=>Math.atan2(from.x-to.x,from.z-to.z)
+export const facing=headingTo
 // The heading whose forward runs from `from` towards `to`.
-export const heading=(from,to)=>Math.atan2(-(to.x-from.x),-(to.z-from.z))
+export const heading=headingTo
 
 // ---- Lines: each shown long enough to read, one after the other.
 export const lead=.7,gap=.25,tail=1.1

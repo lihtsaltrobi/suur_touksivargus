@@ -2,6 +2,7 @@
 // from the phone contacts (online now or talked with before); the server stores it (server/gifts.mjs) and you
 // pay when it says so. The receiver's courier walks over with the parcel, at once in the game or after their
 // next join, and hands it over: only then does the server open it, once, and the money or the treat is theirs.
+import {headingOf} from './facing.js'
 import {stepNpc} from './npc-motion.js'
 import {box,group,sign,figure,dispose} from './art.js'
 import {gifts,courier,note} from './gift-rules.js'
@@ -57,7 +58,7 @@ function build(gift){
   const a=(gift.n*2.399)%(Math.PI*2),x=p.x+Math.sin(a)*courier.from,z=p.z+Math.cos(a)*courier.from
   const g=group(outside,x,floor(x,z),z);g.name='Kuller'
   const actor=figure(g,gift.n%4,{model:gift.n%2,hair:gift.n%8,hairColor:gift.n%10,skin:gift.n%4,gear:2,fit:[6,6,1,2,0,2],bag:0,jewel:0})
-  box(g,0xc8102e,0,1.02,.36,.42,.32,.32);box(g,0xf2c14e,0,1.02,.36,.44,.06,.34);box(g,0xf2c14e,0,1.02,.36,.06,.34,.34)
+  box(g,0xc8102e,0,1.02,-.4,.42,.32,.32);box(g,0xf2c14e,0,1.02,-.4,.44,.06,.34);box(g,0xf2c14e,0,1.02,-.4,.06,.34,.34)
   sign(g,'🎁 Kuller · '+(gift.from||'kink'),0,2.15,0,2.2,.28,'#c8102e','#ffffff',true)
   return {g,actor,gift,x,z,phase:0,asked:false,away:0}
 }
@@ -78,9 +79,10 @@ onFrame(323,()=>{
   else if(d>courier.reach){const k=Math.min(d-courier.reach+.1,courier.pace*(d>12?1.6:1)*dt)/d;man.x+=dx*k;man.z+=dz*k}
   else if(!man.asked){man.asked=true;net.send({giftOpen:man.gift.n});sign(man.g,'Häid pühi!',0,2.6,0,1.8,.34,'#ffffff','#172537',true)}
   const moved=Math.hypot(man.x-man.g.position.x,man.z-man.g.position.z)
-  man.g.rotation.y=man.away?Math.atan2(-dx,-dz):Math.atan2(dx,dz)
+  man.g.rotation.y=man.away?headingOf(-dx,-dz):headingOf(dx,dz) // B1830: he came backwards, the parcel behind him
   man.g.position.set(man.x,floor(man.x,man.z),man.z);man.g.visible=true
   // B1551: the walkers' own gait (npc-motion.js) from where the figure stands, so the feet keep pace.
   stepNpc({position:man.g.position,userData:man.actor.userData},performance.now()/1000)
+  const {arms,forearms}=man.actor.userData.joints;arms.forEach((a,i)=>{a.rotation.set(.62,0,(i?-1:1)*.06);forearms[i].rotation.set(.75,0,0)}) // both hands on the parcel
 })
 testApi({gifts:{counter,send,get queue(){return queue.map(q=>({...q}))},get courier(){return man&&{x:man.x,z:man.z,n:man.gift.n,asked:man.asked}},line:()=>last}})

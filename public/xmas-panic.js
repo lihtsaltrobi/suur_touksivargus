@@ -1,5 +1,6 @@
 // B1557: shoppers in a Christmas panic round the shops and the Christmas market in December (xmas-panic-rules.js).
 // Each runs a loop at its own radius with a bag or two, muttering about presents in turn. Local to each browser.
+import {headingTo} from './facing.js'
 import {group,box,sign,figure,dispose} from './art.js'
 import {season,near,perPlace,most,lineOf,loop,downFor} from './xmas-panic-rules.js'
 import {locals} from './local-npcs.js'
@@ -28,7 +29,7 @@ const downAt=new Map() // key -> when that runner fell
 function fall(c,from){
   if(c.local.down)return
   c.local.down=true;downAt.set(c.key,net.now())
-  const a=from?Math.atan2(c.g.position.x-from.x,c.g.position.z-from.z):c.g.rotation.y
+  const a=from?headingTo(c.g.position,from):c.g.rotation.y
   c.g.rotation.set(0,a,0);c.g.rotateX(Math.PI/2) // flat on the back, feet towards the hit
   c.bags.forEach((b,i)=>{b.position.set((i?1:-1)*.9,.1,-.8-i*.5);b.rotation.set(.4,i,1.2)})
   if(c.bubble){dispose(c.bubble);c.bubble=null}

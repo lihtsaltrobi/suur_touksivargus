@@ -6,6 +6,7 @@
 // in the fence, the dark, cover, the supply truck (hide in its back while its driver smokes, or take it: the camp's
 // own olive truck is waved through), and once inside, the tank or the jet. Shooting or running a guard down sounds the
 // alarm too; a fallen guard gets up after a while. All of it is local to each browser, like the street people.
+import {headingTo} from './facing.js'
 import {T,group,box,cyl,sign,figure,vehicle,dispose} from './art.js'
 import './camps-art.js'
 import {holdGun,raiseArms} from './guns.js'
@@ -125,7 +126,7 @@ function place(q,dt,alarmed){
     const d=Math.hypot(want.x-at.x,want.z-at.z)
     if(d>.05){const s=Math.min(d,(d>2?2.4:1.6)*dt);at.x+=(want.x-at.x)/d*s;at.z+=(want.z-at.z)/d*s}
   }
-  at.a=tgt?Math.atan2(at.x-p.x,at.z-p.z):Math.hypot(want.x-at.x,want.z-at.z)>.3?Math.atan2(at.x-want.x,at.z-want.z):want.a
+  at.a=tgt?headingTo(at,p):Math.hypot(want.x-at.x,want.z-at.z)>.3?headingTo(at,want):want.a
 }
 function step(q,dt,alarmed){
   const o=q.o

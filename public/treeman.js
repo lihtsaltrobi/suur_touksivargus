@@ -25,10 +25,10 @@ function build(){
   car.position.set(0,0,3.1);car.rotation.set(-.08,Math.PI,.05)
   // Up in the crown, hugging the trunk.
   const man=figure(g,1)
-  man.position.set(.38,3.15,0);man.rotation.y=-Math.PI/2
+  man.position.set(.38,3.15,0);man.rotation.y=Math.PI/2 // B1830: his face to the trunk, not his back
   const {arms,forearms}=man.userData.joints||{}
-  if(arms){arms[0].rotation.set(-1.3,0,-.3);arms[1].rotation.set(-1.3,0,.3)}
-  if(forearms){forearms[0].rotation.set(-.4,0,0);forearms[1].rotation.set(-.4,0,0)}
+  if(arms){arms[0].rotation.set(1.3,0,-.3);arms[1].rotation.set(1.3,0,.3)}
+  if(forearms){forearms[0].rotation.set(.4,0,0);forearms[1].rotation.set(.4,0,0)}
   sign(g,NAME+' · ei tule alla',0,7.6,0,3.6,.5,'#3a1c0c','#ffd9a8',true)
   // B1484: the wreck is solid to walk into.
   const at=toWorld(site.x,site.z,site.a,0,3.1),{size:[cw,cl],high}=hulls.Car

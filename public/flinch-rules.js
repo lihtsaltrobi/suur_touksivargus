@@ -1,5 +1,6 @@
 // B1046: how a person who is shot but stays up reacts, by where the bullet landed.
 // Pure numbers so every client draws the same flinch from the same few values.
+import {headingTo} from './facing.js'
 
 // Where a bullet landed, from its height above the feet.
 export const hitPart=height=>height>=1.5?'head':height<.85?'leg':'body'
@@ -43,4 +44,4 @@ export function apply(actor,o){
 // A limping officer keeps up at this share of their pace.
 export const pace=(part,t)=>part==='leg'&&t<LIMP?.45+.55*t/LIMP:part&&t<.35?.2:1
 // The yaw of a body that falls away from the shooter: people face local -Z.
-export const awayFrom=(from,at)=>Math.atan2(-(at.x-from.x),-(at.z-from.z))
+export const awayFrom=headingTo

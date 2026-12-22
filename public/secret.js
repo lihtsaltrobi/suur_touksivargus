@@ -27,7 +27,7 @@ const say=(text,answers=[['Head aega',()=>{}]])=>{releaseMouse();last=text;retur
 function buildStall(){
   const g=group(outside,villem.x,floor(villem.x,villem.z),villem.z,villem.a)
   g.name='Vana Villem'
-  figure(g,2,{hair:1,hairColor:3,skin:0,gear:3})
+  figure(g,2,{hair:1,hairColor:3,skin:0,gear:3}).rotation.y=Math.PI // B1830: his customers and the sign are on the stall's +z side
   sign(g,'VANA VILLEM · ÕUNAD',0,3.2,1.2,2.6,.4,'#3d2a17','#ffe9b0')
   return g
 }
