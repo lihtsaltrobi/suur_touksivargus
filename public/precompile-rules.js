@@ -3,6 +3,18 @@
 // extension) or when it has been released meanwhile (three.js clears .program on destroy). Past until, waiting stops.
 export const built=q=>!q?.program||q.isReady()
 export const settled=(programs,now,until)=>now>=until||programs.every(built)
+// B1732: three.js asks for a program's uniforms and attributes when it first draws with it, each a round trip to the
+// graphics process: twenty programs met at once in a frame cost 20 ms each on a busy machine. Asked here instead, a few
+// a call: at most ms of them, then false until none is left. Empties the list.
+export function meet(programs,ms=4,clock=()=>performance.now()){
+  const until=clock()+ms
+  while(programs.length){
+    if(clock()>=until)return false
+    const q=programs.pop()
+    if(q?.program)q.getUniforms()
+  }
+  return true
+}
 // Whether any of the waits (functions returning true once ready) is still waiting; asks each until one says no.
 export const pending=waits=>!waits.every(ready=>ready())
 // B1686: the skylight tiers (skylight-rules.js tierOf) the game can switch to while playing, other than the one in

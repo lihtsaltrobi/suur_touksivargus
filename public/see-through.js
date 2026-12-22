@@ -7,6 +7,7 @@ import {T} from './art.js'
 import {G,onFrame,p,camera,copter,scene,town,testApi} from './game.js'
 import {enclosed} from './physics.js'
 import {bulk} from './trucks-rules.js'
+import {warm} from './unseen.js'
 import {aims,looks,blocks,touches,sizeOf,step,opacity,wanted,due,margin,cap,partReach} from './see-through-rules.js'
 
 const rc=new T.Raycaster(),hits=[],probe=new T.Mesh(),m=new T.Matrix4(),world=new T.Matrix4(),box=new T.Box3(),ball=new T.Sphere(),inv=new T.Matrix4()
@@ -28,6 +29,19 @@ function copyOf(mat){
   c.transparent=true;c.userData.seeThrough=mat;c.userData.base=mat.opacity
   return c
 }
+// B1732: whether the copy's program is built for this mesh, which wears it now. It is made in the background the first
+// time and the thing fades a moment later: drawn at once it held a frame for up to a second and more.
+const made=new WeakMap()
+function drawable(c,o){
+  const kind=(o.isInstancedMesh?'i':'')+(o.instanceColor?'c':'')
+  let kinds=made.get(c)
+  if(!kinds)made.set(c,kinds=new Map())
+  let ready=kinds.get(kind)
+  if(!ready)kinds.set(kind,ready=warm(o))
+  if(ready!==yes&&!ready())return false
+  kinds.set(kind,yes);return true
+}
+const yes=()=>true
 function giveBack(c){
   const mat=c.userData.seeThrough
   if(!spare.has(mat))spare.set(mat,[])
@@ -156,8 +170,10 @@ function fadeUnit(o){
     if(had){had.missed=0;had.seenAt=clock;n++;continue}
     const e=free(),c=e&&copyOf(q.material)
     if(!c)break
-    Object.assign(e,{on:true,inst:false,src:q,i:0,unit:o,orig:q.material,mat:c,ghost:null,k:0,seenAt:clock,missed:0})
+    const orig=q.material
     c.opacity=c.userData.base;q.material=c;n++
+    if(!drawable(c,q)){q.material=orig;giveBack(c);continue}
+    Object.assign(e,{on:true,inst:false,src:q,i:0,unit:o,orig,mat:c,ghost:null,k:0,seenAt:clock,missed:0})
   }
   stack.length=0
 }
@@ -188,6 +204,7 @@ function fadeInstance(mesh,i,local){
   if(mesh.instanceColor){mesh.getColorAt(i,color);g.instanceColor=g.userData.color;g.setColorAt(0,color);g.instanceColor.needsUpdate=true}
   else g.instanceColor=null
   g.castShadow=mesh.castShadow;g.receiveShadow=mesh.receiveShadow;g.customDepthMaterial=mesh.customDepthMaterial;g.visible=true
+  if(!drawable(c,g)){g.userData.busy=g.visible=false;g.material=probe.material;giveBack(c);return}
   Object.assign(e,{on:true,inst:true,src:mesh,i,unit:null,orig:mesh.material,mat:c,ghost:g,k:0,seenAt:clock,missed:0})
   e.local.copy(local);c.opacity=c.userData.base
   hide(mesh,i,local);e.ver=mesh.instanceMatrix.version

@@ -31,15 +31,19 @@ function newPage(){
   const data=new Uint8Array(PAGE.w*PAGE.h*2),tex=new T.DataTexture(data,PAGE.w,PAGE.h,T.RGFormat,T.UnsignedByteType)
   tex.generateMipmaps=true;tex.minFilter=T.LinearMipmapLinearFilter;tex.magFilter=T.LinearFilter;tex.anisotropy=4;tex.needsUpdate=true
   tex.name='sign atlas'
-  const page={data,tex,pack:packer(),at:-1e9,timer:0,mats:{clear:pageMaterial(tex,true),solid:pageMaterial(tex,false)}}
+  const page={data,tex,pack:packer(),at:-1e9,timer:0,changed:[],mats:{clear:pageMaterial(tex,true),solid:pageMaterial(tex,false)}}
   pages.push(page);return page
 }
-// The page's pixels go to the graphics card at most five times a second: a tile adds its signs over many frames and
-// each upload sends the whole page.
-function touch(page){
+// The page's pixels go to the graphics card at most five times a second: a tile adds its signs over many frames.
+// B1732: only the changed parts [x,y,w,h] of a page that is there already (send, set by first-draw.js; false when it
+// cannot), not its 4 MB each time.
+let send=()=>false
+export const onParts=f=>{send=f}
+function touch(page,part){
+  page.changed.push(part)
   if(page.timer)return
   const wait=page.at+200-performance.now()
-  const go=()=>{page.timer=0;page.at=performance.now();page.tex.needsUpdate=true}
+  const go=()=>{page.timer=0;page.at=performance.now();if(!send(page.tex,page.changed))page.tex.needsUpdate=true;page.changed=[]}
   if(wait<=0)go();else page.timer=setTimeout(go,wait)
 }
 // One canvas to draw a sign on before its masks are read off it.
@@ -90,7 +94,7 @@ export function spot(key,w,h,paint,{back,ink,solid=false}){
       }
     }
   }
-  touch(page)
+  touch(page,[x0,y0,r.W,h+2*GAP])
   // Half a pixel in from the edge, so the sign's own edge pixels are not mixed with the border. The data's first row is
   // the bottom of the texture (v = 0), so the sign's top is its smaller v.
   const U=PAGE.w,V=PAGE.h

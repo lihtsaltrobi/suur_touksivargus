@@ -3,7 +3,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {built,settled,pending,tiers,others,combos} from '../public/precompile-rules.js'
+import {built,settled,pending,meet,tiers,others,combos} from '../public/precompile-rules.js'
 import {shaderChecks} from '../public/renderer-rules.js'
 import {compileWait,soft,limit} from '../public/loading-rules.js'
 import {tierOf} from '../public/skylight-rules.js'
@@ -28,6 +28,16 @@ test('the wait ends when all are built or at its time limit', ()=>{
   assert.equal(pending([()=>true,()=>false]),true)
   assert.equal(pending([()=>true,()=>true]),false)
   assert.equal(pending([]),false)
+})
+
+test('programs are asked for what their first draw needs a few a call, released ones not', ()=>{
+  let now=0,asked=0
+  const slow=()=>({program:{},getUniforms(){asked++;now+=3}}),list=[slow(),{program:undefined,getUniforms(){throw Error('released')}},slow(),slow()]
+  assert.equal(meet(list,4,()=>now),false)
+  assert.equal(asked,2)
+  assert.equal(meet(list,4,()=>now),true)
+  assert.equal(asked,3);assert.equal(list.length,0)
+  assert.equal(meet([],4,()=>now),true)
 })
 
 test('the other skylight tier is made ahead, whichever the game starts on', ()=>{

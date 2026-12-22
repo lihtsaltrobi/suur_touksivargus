@@ -9,7 +9,7 @@
 // (loading.js); a switch during play also waits for its programs before it happens (skylight.js).
 import {renderer,scene,camera,testApi} from './game.js'
 import {isWebGPU} from './renderer-rules.js'
-import {pending,settled,combos} from './precompile-rules.js'
+import {pending,settled,combos,meet} from './precompile-rules.js'
 
 const variants=[]
 export const stats={variants:0,programs:0,ms:0,readyMs:0,runs:[]}
@@ -41,7 +41,7 @@ export function compileAs(apply,late=8000){
   }finally{undo()}
   stats.programs+=Math.max(0,renderer.info.programs.length-before);stats.ms+=performance.now()-t0
   const until=performance.now()+late,from=performance.now()+quiet,list=[...programs]
-  return ()=>{const now=performance.now();return now>=from&&settled(list,now,until)}
+  return ()=>{const now=performance.now();return now>=until||now>=from&&settled(list,now,until)&&meet(list)}
 }
 // B1686: how long after making programs nothing asks the driver whether they are built. Each ask is a round trip to
 // the browser's graphics process, which first translates the new shaders queued before it: asked at once, the frame

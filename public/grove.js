@@ -315,7 +315,7 @@ function treeRange(mesh,season){
       if(closest>=(upTo+band)**2)mesh.geometry=simple
       else{
         pair??=paired(full,simple)
-        fadePaint??=swaying(new T.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:1}),true)
+        fadePaint??=fading()
         const fade=pair.attributes.treeFade
         const share=Math.max(1,Math.min(126,Math.round((Math.sqrt(closest)-upTo)*127/band)))
         if(fade.array[0]!==share){
@@ -339,6 +339,14 @@ let paint,shade,fadePaint
 export function species(x,z,chosen){
   const seed=Math.abs(Math.round(x)*31+Math.round(z)*17)%11
   return chosen||(seed===1||seed===2?'spruce':seed===3||seed===6?'birch':'broadleaf')
+}
+const fading=()=>swaying(new T.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:1}),true)
+// B1732: something of the trees' cross-fade to stand unseen in the scene from the start, so its program is made with
+// the rest at the loading screen, for the other lights too (precompile.js). The first tree to change used to wait for it.
+export function fadeSample(){
+  const geo=new T.BufferGeometry(),o=new T.InstancedMesh(geo,fadePaint??=fading(),1)
+  geo.setAttribute('position',new T.BufferAttribute(new Float32Array(9),3));geo.setAttribute('color',new T.BufferAttribute(new Float32Array(9),3))
+  o.setColorAt(0,new T.Color());o.receiveShadow=true;o.visible=false;o.name='tree fade';return o
 }
 // The quarter of a 300 m tile a tree stands in (edges at ±150): each kind has one wood a quarter.
 export const quarter=(x,z)=>Math.floor((x+150)/150)+','+Math.floor((z+150)/150)

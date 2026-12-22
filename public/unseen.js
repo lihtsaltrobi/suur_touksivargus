@@ -3,6 +3,7 @@
 // An actor stays in if it, or its shadow, could show up in the picture.
 import {blockers} from './occlusion.js'
 import {T} from './art.js'
+import {fadeSample} from './grove.js'
 import {tileJoin} from './tile-join.js'
 import {hold} from './freeze.js'
 import {cullEffects} from './effect-view.js'
@@ -18,8 +19,11 @@ import {kitView} from './facade-kits.js'
 import {range,simpler} from './lod-rules.js'
 import {isWebGPU} from './renderer-rules.js'
 import {variant,quiet} from './precompile.js'
+import {meet} from './precompile-rules.js'
 import {people} from './person-art.js'
 import {wholeOf} from './animals.js'
+import {withFirst,rehearsed,soon,drawn} from './first-draw.js'
+import {AHEAD} from './first-draw-rules.js'
 
 const view=new T.Frustum(),light=new T.Frustum(),m=new T.Matrix4(),ball=new T.Sphere(),way=new T.Vector3(),none=[]
 // Room around an actor: how far its parts reach from the middle, and how high that is above its feet.
@@ -80,10 +84,20 @@ function swapIn(a,f,o,stand){
 const off=q=>{const x=q.x-camera.position.x,y=q.y-camera.position.y,z=q.z-camera.position.z;return Math.sqrt(x*x+y*y+z*z)}
 // B1475: a street walker seen far off is drawn as a plain figure among all the others (throng-art.js) and its own
 // limbs are neither posed nor drawn. Not one on wheels, in uniform or in a conversation (talk.js).
+// B1732: its own model is sent to the graphics card ahead, a few a frame (first-draw.js), and the plain figure stands in
+// until it is there; behind the loading screen (town.rushing) it is simply drawn.
 function distant(rec){
-  const a=rec.actor,u=a.userData
-  if(u.unseen||!a.visible||rec.mount||rec.officer||rec.talking){u.far=false;return}
-  if(swapIn(a,walkerShare(off(a.position),G.quality,tall,camera.fov),a,figures))umbrellas.add(rec)
+  const a=rec.actor,u=a.userData,alone=rec.mount||rec.officer||rec.talking
+  let cold=false
+  if(a.visible){
+    const d=off(a.position),skin=d<AHEAD?rec.skin??=a.children.find(o=>o.userData.walker):null
+    if(skin&&!rehearsed(skin)){
+      if(!u.unseen&&(alone||town.rushing))drawn(skin)
+      else{soon(skin,!u.unseen);cold=true}
+    }
+  }
+  if(u.unseen||!a.visible||alone){u.far=false;return}
+  if(swapIn(a,cold?1:walkerShare(off(a.position),G.quality,tall,camera.fov),a,figures))umbrellas.add(rec)
 }
 // B1543: a traffic car seen far off is one stand-in among all the others (far-cars.js); its own model is not drawn.
 function distantCar(car){
@@ -122,17 +136,27 @@ function fogged(t,far,low){
 // The first time a new kind of surface is drawn, the graphics driver has to translate its program, and the whole
 // game used to wait for that up to a third of a second. Now it does so in the background: whatever joins the scene
 // is left out of the picture until it is ready, usually a few frames.
+// B1732: how long at most: it was 2 s, and a driver busy longer than that then stopped the whole game for the rest.
+const patience=12000
 export function warm(...groups){
   // B1673: under WebGPU nothing waits yet. r182's compileAsync() races the frame's own render of the same object (a
   // pipeline still being made is drawn as undefined, the frame throws), so row 4 of docs/webgpu-migration.md decides.
   if(isWebGPU(renderer))return ()=>true
-  const materials=groups.flatMap(g=>[...renderer.compile(g,camera,scene)]),late=performance.now()+2000
+  const made=()=>renderer.info?.programs?.length||0,before=made(),materials=groups.flatMap(g=>[...renderer.compile(g,camera,scene)]),late=performance.now()+patience
+  // B1732: a program just made is not asked for at once (precompile.js quiet): the first ask waited until the graphics
+  // process had translated it, up to seconds.
+  const from=made()>before?performance.now()+quiet:0,one=[]
   return ()=>{
+    const now=performance.now()
+    if(now<from)return false
     while(materials.length){
       const program=renderer.properties.get(materials.at(-1)).currentProgram
       // A discarded tile may have released the underlying WebGL program.
       // Three clears .program on destroy, but isReady still closes over it.
-      if(program?.program&&performance.now()<late&&!program.isReady())return false
+      if(program?.program&&performance.now()<late){
+        if(performance.now()-now>4||!program.isReady())return false
+        one[0]=program;meet(one) // what its first draw would ask the driver for
+      }
       materials.pop()
     }
     return true
@@ -168,6 +192,11 @@ onSetup(()=>{
   join.group.userData.building=true;hold(join.group);town.root.add(join.group)
   scene.addEventListener('childadded',add);outside=town.root;outside.addEventListener('childadded',add)
   w.events.addEventListener('exit',()=>{back=true})
+  // B1732: the stand-ins from the start, so the programs of the states made at the loading screen (precompile.js) are
+  // theirs too, and each drawn once before it is needed.
+  figures=standIns();umbrellas=farUmbrellas();cars=carStandIns()
+  scene.add(fadeSample())
+  for(const {mesh} of [figures,umbrellas,cars]){scene.add(mesh);mesh.traverse(o=>{if(o.isMesh)soon(o)})}
 })
 function prepare(){
   // Also what exists from the start but is seen much later, such as the flag on Pikk Hermann.
@@ -183,27 +212,34 @@ const unready=[] // B1686: the same list each frame
 // B1686: the cross-fade copies (fade-art.js faded) whose program the driver has not built yet. The first fade of each
 // kind of material compiled its program in the frame (half a second seen); now the new copies of a frame are compiled
 // together in the background, and an actor with a copy not ready is drawn whole until it is, a few frames.
-const built=new WeakSet(),building=new WeakMap(),starts=[],newCopies=[]
-const batch={traverse:fn=>{for(const o of newCopies)fn(o)},traverseVisible(){}}
+// B1732: by the kind of mesh too: a walker (skinned) and a car may wear the same copy, with a program each.
+let built,building,lit=0
+const kindOf=o=>o.isSkinnedMesh?1:o.isInstancedMesh?2:0
+const starts=[],newCopies=[]
+// Each one's program is read as soon as it is made: the next kind of mesh in the same copy replaces it there.
+const newPrograms=[],batch={traverse:fn=>{for(const o of newCopies){fn(o);newPrograms.push(renderer.properties.get(o.material).currentProgram)}},traverseVisible(){}}
 function fadeReady(){
   if(isWebGPU(renderer))return
+  // B1732: other lights (skylight.js its tier, lamps.js without its beam) want other programs: nothing is ready again.
+  const now=(scene.children.some(o=>o.isSpotLight)?1:2)+(scene.environment?4:0)
+  if(now!==lit){lit=now;built=[0,1,2].map(()=>new WeakSet());building=built.map(()=>new WeakMap())}
   for(let i=0;i<undo.length;i+=2){
-    const copy=undo[i].material
-    if(copy!==undo[i+1]&&!built.has(copy)&&!building.has(copy)){building.set(copy,null);newCopies.push(undo[i])}
+    const copy=undo[i].material,k=kindOf(undo[i])
+    if(copy!==undo[i+1]&&!built[k].has(copy)&&!building[k].has(copy)){building[k].set(copy,null);newCopies.push(undo[i])}
   }
   if(newCopies.length){
     renderer.compile(batch,camera,scene)
     const from=performance.now()+quiet,late=from+2000
-    for(const o of newCopies){const q=renderer.properties.get(o.material).currentProgram;building.set(o.material,()=>{const now=performance.now();return now>=from&&(!q?.program||now>=late||q.isReady())})}
+    for(const o of newCopies){const q=newPrograms.shift();building[kindOf(o)].set(o.material,()=>{const now=performance.now();return now>=from&&(!q?.program||now>=late||q.isReady())})}
     newCopies.length=0
   }
   for(let a=0;a<fading.length>>1;a++){
     const from=starts[a],to=a+1<fading.length>>1?starts[a+1]:undo.length
     let ok=true
     for(let i=from;i<to;i+=2){
-      const copy=undo[i].material
-      if(copy===undo[i+1]||built.has(copy))continue
-      if(building.get(copy)()){built.add(copy);building.delete(copy)}else ok=false
+      const copy=undo[i].material,k=kindOf(undo[i])
+      if(copy===undo[i+1]||built[k].has(copy))continue
+      if(building[k].get(copy)()){built[k].add(copy);building[k].delete(copy)}else ok=false
     }
     if(!ok)for(let i=from;i<to;i+=2)undo[i].material=undo[i+1]
   }
@@ -220,7 +256,6 @@ variant('fades',()=>{
 // Draws the picture without the hidden actors' limbs, which are back in place right after it.
 export function show(render,low=false){
   hidden.length=kids.length=simple.length=misty.length=quarters.length=joined.length=fading.length=counted=occluded=left=0
-  if(!figures){figures=standIns();scene.add(figures.mesh);umbrellas=farUmbrellas();scene.add(umbrellas.mesh);cars=carStandIns();scene.add(cars.mesh)}
   figures.clear();umbrellas.clear();cars.clear()
   if(!w.game){
     camera.updateMatrixWorld()
@@ -253,7 +288,7 @@ export function show(render,low=false){
   for(let i=0;i<fading.length;i+=2){starts[i>>1]=undo.length;fadeActor(fading[i],fading[i+1],undo)}
   if(fading.length)fadeReady()
   for(const {o} of unready)o.visible=false
-  try{render()}finally{
+  try{withFirst(render,view)}finally{
     restore(undo)
     for(let i=0;i<hidden.length;i++)hidden[i].children=kids[i]
     for(let i=0;i<simple.length;i+=3)simple[i].children=simple[i+1]

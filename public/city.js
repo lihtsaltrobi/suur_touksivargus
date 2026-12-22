@@ -279,8 +279,9 @@ export function passingCars(root,watched){
   }
 }
 
-// warm(...groups) prepares what is needed to draw them and returns a function that says whether it is ready.
-export function city(root,plugins,warm=()=>()=>true){
+// warm(...groups) prepares what is needed to draw them and returns a function that says whether it is ready; so does
+// B1732: rehearse(...groups), which sends their buffers and textures to the graphics card a few a frame (first-draw.js).
+export function city(root,plugins,warm=()=>()=>true,rehearse=()=>()=>true){
   const tiles=new Map(),obstacles=[],carPool=[]
   const view=new T.Frustum(),matrix=new T.Matrix4(),ball=new T.Sphere()
   let playerX,playerZ
@@ -567,7 +568,12 @@ export function city(root,plugins,warm=()=>()=>true){
     batch(t.g,100,(x,z)=>terrain(t,x,z));yield // B1243: the things' grime is measured from the ground
     while(!painted(t))yield 'wait' // B1728: the sea comes in here, before the tile is frozen
     freeze(t.g) // B1703: what is built does not move; its matrices are made once (freeze.js)
-    const ready=warm(t.g,t.dynamic);while(!ready())yield 'wait'
+    // B1732: from here on it only waits, so the next tile is built meanwhile (land below).
+    // Not long where the player already stands or comes in a moment and there is nothing yet, nor behind the loading
+    // screen, where nobody sees a frame stand still and nothing is sent ahead.
+    const urgent=()=>!tile0.built&&standing(tile0,playerX,playerZ,40),since=performance.now()
+    const ready=warm(t.g,t.dynamic);while(!ready()&&!((rushing||urgent())&&performance.now()-since>2000))yield 'land'
+    const sent=rehearse(t.g,t.dynamic);while(!rushing&&!urgent()&&!sent())yield 'land'
     // The change happens between two frames. What was built asks the tile itself from here on.
     passing.move(tile0,t,true)
     if(tile0.g){dispose(tile0.g);dispose(tile0.dynamic)}
@@ -579,13 +585,24 @@ export function city(root,plugins,warm=()=>()=>true){
   // The tile under construction. Work on it goes on for a few milliseconds a frame. Only a tile the player could
   // step into before it is there, and the first ones of a game, are not allowed to take long.
   let building=null
-  function drop(){
-    if(building?.next)for(const g of [building.next.g,building.next.dynamic])g&&dispose(g)
-    building=null
+  const scrap=job=>{if(job?.next)for(const g of [job.next.g,job.next.dynamic])g&&dispose(g)}
+  function drop(){scrap(building);building=null}
+  // B1732: the tiles that are built and wait for their programs, buffers and textures; one a frame takes its place. New
+  // data meanwhile waits in t.pending and the tile is built again once it stands; one left behind goes.
+  const landing=[]
+  function land(){
+    for(let i=0;i<landing.length;i++){
+      const job=landing[i]
+      let over=![...tiles.values()].includes(job.t)
+      if(over)scrap(job)
+      else try{over=job.work.next().done;if(over)job.t.buildMs=job.ms}catch(e){console.warn('tile',e);scrap(job);over=true}
+      if(over){landing.splice(i,1);return}
+    }
   }
   let idle,rushing=false,settled=false,vx=0,vz=0
   function construct(x,z,slack){
-    const all=[...tiles.values()],{next,drop:giveUp}=choose(all,building?.t,x,z,x+vx*AHEAD,z+vz*AHEAD)
+    if(slack===undefined)land()
+    const all=[...tiles.values()],{next,drop:giveUp}=choose(all.filter(t=>!landing.some(job=>job.t===t)),building?.t,x,z,x+vx*AHEAD,z+vz*AHEAD)
     if(giveUp){const {t}=building;drop();t.dirty=true}
     if(!building&&next)building={t:next,work:null,ms:0}
     if(!building)return
@@ -601,6 +618,7 @@ export function city(root,plugins,warm=()=>()=>true){
         if(over){building.t.buildMs=building.ms+performance.now()-start;building=null;return}
         // B1356: an urgent tile may finish geometry in one frame, but GPU
         // compilation needs the browser back. Never spin on an unready program.
+        if(value==='land'){building.ms+=performance.now()-start;landing.push(building);building=null;return}
         building.waiting=value==='wait'
         if(building.waiting||performance.now()-start>budget)break
       }
@@ -636,7 +654,7 @@ export function city(root,plugins,warm=()=>()=>true){
   const tramAt=(x,z,y)=>{const t=current(x,z);return t?tramHeight(t,x,z,y)||0:0}
   const transit=fleet(root,heightAt,wires,railAt,tramAt)
   const movers=[]
-  return {root,tiles,current,transit,movers,seen:watched,rush(on){rushing=!!on},water:(x,z)=>inWater(current(x,z),x,z),height:(x,z,y)=>current(x,z)?.height(x,z,y)||0,
+  return {root,tiles,current,transit,movers,seen:watched,rush(on){rushing=!!on},get rushing(){return rushing},water:(x,z)=>inWater(current(x,z),x,z),height:(x,z,y)=>current(x,z)?.height(x,z,y)||0,
     steal(id){
       stolen.add(id)
       for(const t of tiles.values())for(const car of t.cars)if(car.id===id&&!car.stolen){car.stolen=true;dispose(car.actor)}
