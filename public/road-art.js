@@ -67,6 +67,7 @@ import {litter} from './litter.js'
 import {live as outside,keen} from './weather-npc-rules.js'
 import {HEAR} from './accident-rules.js'
 import {lightArt} from './jams-art.js'
+import {settle} from './signal-places-rules.js'
 import {plan as crossingPlan,switchAt,viaCrossings} from './crossings-rules.js'
 import {signArt} from './crossing-signs.js'
 import {junctionSigns} from './signs-rules.js'
@@ -111,6 +112,7 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
   // stop points of the zebras where traffic gives way to walkers (signals.js); the signs; the crossings walkers use.
   const crossings=crossingPlan(surface.zebras(),lit,ownTile,surface.under)
   t.signals.push(...crossings.lights)
+  settle([...lit,...crossings.lights],surface.under,crossings.walks) // B1767: the poles on free ground, one for each way in
   for(const s of t.signals)for(const arm of s.arms)for(const q of arm.points)q.y=terrain(t,q.x,q.z)+.08
   lightArt(t.g,t.signals,(x,z)=>terrain(t,x,z)) // and the poles with their lamps
   t.yields=crossings.yields

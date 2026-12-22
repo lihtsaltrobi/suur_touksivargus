@@ -124,7 +124,7 @@ export function lightsOf(c,offset=offsetAt(c.x,c.z)){
     const q=pointAt(way.line,at).p,hx=-dx*sign,hz=-dz*sign,points=[],leg=legOf(way,sign)
     for(let n=lanesOf(leg),j=0;j<n;j++){const side=laneOffset(leg,j);points.push({x:q[0]-hz*side,z:q[1]+hx*side,y:0,stop:GO.red})}
     const sides=points.map(o=>(o.x-q[0])*-hz+(o.z-q[1])*hx),kerb=w/2+.7
-    arms.push({phase:0,points,line:{x:q[0],z:q[1],hx,hz,lo:Math.min(...sides)-1.8,hi:Math.max(...sides)+1.8},pole:{x:q[0]-hz*kerb,z:q[1]+hx*kerb,a:Math.atan2(-hx,-hz)}})
+    arms.push({phase:0,points,line:{x:q[0],z:q[1],hx,hz,lo:Math.min(...sides)-1.8,hi:Math.max(...sides)+1.8},pole:{x:q[0]-hz*kerb,z:q[1]+hx*kerb,a:Math.atan2(-hx,-hz),width:w,over:!!c.way.bridge}})
   }
   const walks=[1,-1].map(side=>{const [ox,oz]=across(dir,side*(w/2+.9));return {phase:0,x:p[0]+ox,z:p[1]+oz,a:Math.atan2(dz*side,-dx*side)}})
   const len=half+1.5,cls=roadClass(way)

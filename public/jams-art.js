@@ -38,7 +38,7 @@ function planted(list){
 // Builds the tile's lights into g; ground(x, z) the height there. Each arm and each walk head gets .lamps {mesh, at}
 // for shows() and showWalk().
 export function lightArt(g,signals,ground){
-  const arms=signals.flatMap(s=>s.arms.filter(a=>a.pole)),walks=signals.flatMap(s=>s.walks||[]) // B1190: walks
+  const arms=signals.flatMap(s=>s.arms.filter(a=>a.pole&&!a.off)),walks=signals.flatMap(s=>s.walks||[]) // B1190: walks
   if(!arms.length&&!walks.length)return null
   const lamps=new T.InstancedMesh(lampGeo,glow,arms.length*3+walks.length*2),poles=[];let at=0
   // One light at its place: lamps w × h × d metres on the face of the head (local +z), the top one at `top`, `step` apart.
