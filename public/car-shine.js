@@ -3,7 +3,7 @@
 // bakedGeometry) and shine() teaches a material to read it: dark glossy glass with a streak of the sky, lamps that
 // glow by their own colour from dusk on (lamps.js sets the level every frame) and paint with a little gloss.
 import * as T from './vendor/three.module.min.js'
-import {kindOf,lensGlow,skyIn,FIGURE,LENS,OFF} from './car-shine-rules.js'
+import {kindOf,lensGlow,skyIn,FIGURE,LENS,OFF,METAL,bare} from './car-shine-rules.js'
 import {deep} from './light-rules.js'
 import {ENV_CLASS} from './skylight-rules.js'
 import {cityShader,PANE} from './mirror-rules.js'
@@ -39,6 +39,14 @@ const plain='vShine=floor(color.r*.5);vColor.r-=2.*vShine;'
 const ownLamps=`floor(modelMatrix[0][3]*${1/UNIT}.+.5)`
 // B1772: a lamp's place in its lens (lensCorners) in vLens.xy, its state in vLens.z.
 const lensVertex=state=>`vLens=vec3(0.);if(vShine>1.5&&vShine<3.5){vec2 lensStep=floor(color.gb*.5);vColor.gb=color.gb-2.*lensStep;vLens=vec3(lensStep/${LENS}.-1.,${state});}`
+// B1228: is: the shader's words for where a surface is bare metal. Also the street things' (street-model.js).
+export const bareMetal=is=>`float bareM=${is};
+#ifdef USE_ENVMAP
+metalnessFactor=mix(metalnessFactor,${bare.metal},bareM);
+#else
+metalnessFactor=mix(metalnessFactor,${bare.plain},bareM);
+#endif
+roughnessFactor=mix(roughnessFactor,${bare.rough},bareM);`
 const fragment=`
 float carLit=1.-step(.5,abs(vShine-6.)),carRoom=1.-step(.5,abs(vShine-5.)),carGlass=max(carLit,1.-step(.5,abs(vShine-1.))),carPaint=1.-step(.5,abs(vShine-4.));
 float skyEnvPaint=1.-${(1-ENV_CLASS.paint).toFixed(3)}*carPaint;` // B1208: the paint mirrors less of the sky (skylight-rules.js)
@@ -88,6 +96,7 @@ export function shine(material,decode=plain,key='b1537',light=carLight,broken=nu
     s.fragmentShader='#define SKY_ENV_PAINT\n'+cityShader+s.fragmentShader.replace('#include <common>','#include <common>\nvarying float vShine;varying vec3 vSpot,vLens;uniform vec3 carSky;uniform vec4 carFigure,carLamps;'+head)
       .replace('#include <color_fragment>',`#include <color_fragment>${fragment}${lensFragment}${broken?brokenFragment:''}\ndiffuseColor.rgb*=1.-.5*carGlass;`)
       .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(mix(roughnessFactor,.22-.1*carLit,max(carGlass,lensOn)),.5,carPaint);'+(broken?'roughnessFactor=mix(roughnessFactor,1.,paneGone);':''))
+      .replace('#include <metalnessmap_fragment>','#include <metalnessmap_fragment>\n'+bareMetal(`1.-step(.5,abs(vShine-${METAL}.))`))
       // B1814: the windows mirror the houses and the sky round them, more than plain glass would, as they are dark inside.
       .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
 #ifdef USE_ENVMAP

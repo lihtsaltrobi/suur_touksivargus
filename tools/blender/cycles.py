@@ -26,7 +26,7 @@ from sportcar import Geo, tri_count
 from lorry import block, pair, rod, slab
 from machines import hull, rings, LOOKS
 
-LOOKS = dict(LOOKS, wood=0xe0b27a, grip=0x202838, sign=0xfff9e9)
+LOOKS = dict(LOOKS, wood=0xe0b27a, grip=0x202838, sign=0xfff9e9, bolt=0xb4bcc4)   # bolt: bare metal (B1228), sport-model.js
 # ------------------------------------------------------------------------------------------------------ small pieces
 def oval(n): return [(math.cos(2 * math.pi * (i + .5) / n), math.sin(2 * math.pi * (i + .5) / n)) for i in range(n)]
 SIDES = [(1, .84), (.70, 1), (-.70, 1), (-1, .84), (-1, -.84), (-.70, -1), (.70, -1), (1, -.84)]  # and one broad enough for a word
@@ -94,7 +94,10 @@ def scooter():
         pane(g, 'amber', [(m * .1074, -.375, .190), (m * .1074, -.325, .190), (m * .1074, -.325, .214), (m * .1074, -.375, .214)], (m, 0, 0))
         # the arm to the rear axle, its nut
         hull(g, [[(m * .046, y, z - h), (m * .064, y, z - h), (m * .064, y, z + h), (m * .046, y, z + h)] for y, z, h in ((-.40, .178, .034), (-.50, .164, .028), (ry - .012, r, .024), (ry - .034, r, .012))], 'black')
-        rod(g, 'seam', (m * .062, ry, r), (m * .074, ry, r), .017, .013, 6)
+        rod(g, 'bolt', (m * .062, ry, r), (m * .074, ry, r), .017, .013, 6)
+        # two screws in the deck's flank, and its lower edge worn bare at the back, where it meets the kerb
+        for y in (-.24, .245): rod(g, 'bolt', (m * .1058, y, .176), (m * .1095, y, .176), .0075, .006, 6)
+        pane(g, 'bolt', [(m * .1076, -.352, .1665), (m * .1076, -.268, .1665), (m * .1076, -.283, .1745), (m * .1076, -.312, .1712), (m * .1076, -.340, .1782)], (m, 0, 0))
     pair(flank)
     # the rear mudguard, the tail lamp over it, the plate under it
     fender(g, 'black', ry, r, .172, .088, 42, 164, 7)
@@ -107,7 +110,8 @@ def scooter():
     # --- what turns with the bar: the fork with its mudguard, the stem, the bar
     def leg(m):
         hull(t, [[(m * a, c - d, z), (m * b, c - d, z), (m * b, c + d, z), (m * a, c + d, z)] for z, c, d, a, b in ((.350, on(s, .35).y, .030, .030, .052), (.300, on(s, .30).y, .030, .050, .070), (r + .02, fy, .024, .050, .068), (r - .022, fy, .014, .050, .064))], 'black')
-        rod(t, 'seam', (m * .066, fy, r), (m * .078, fy, r), .017, .013, 6)
+        rod(t, 'bolt', (m * .066, fy, r), (m * .078, fy, r), .017, .013, 6)
+        rod(t, 'bolt', (m * .042, on(s, .495).y, .495), (m * .049, on(s, .495).y, .495), .011, .009, 6)   # the pin of the folding joint
         pane(t, 'amber', [(m * .0705, on(s, .27).y - .012, .235), (m * .0705, on(s, .27).y + .012, .235), (m * .0712, on(s, .29).y + .012, .285), (m * .0712, on(s, .29).y - .012, .285)], (m, 0, 0))
     pair(leg); block(t, 'black', 0, on(s, .342).y, .342, .104, .062, .022)
     fender(t, 'black', fy, r, .170, .086, 14, 128, 7)
@@ -135,13 +139,13 @@ def scooter():
         sweep(t, 'black', [(m * .200, .450, 1.400), (m * .206, .450, 1.400), (m * .222, .450, 1.400), (m * .232, .450, 1.400), (m * .352, .450, 1.400), (m * .362, .450, 1.400)], [.020, .029, .029, .021, .0215, .025], 8)
         rod(t, 'amber', (m * .361, .450, 1.400), (m * .372, .450, 1.400), .019, .013, 8)
         block(t, 'black', m * .176, .456, 1.396, .036, .044, .044)
-        sweep(t, 'seam', [(m * .172, .474, 1.394), (m * .200, .507, 1.390), (m * .285, .514, 1.386), (m * .335, .509, 1.386)], [(.010, .006), (.010, .006), (.010, .006), (.007, .005)], 4)
+        sweep(t, 'bolt', [(m * .172, .474, 1.394), (m * .200, .507, 1.390), (m * .285, .514, 1.386), (m * .335, .509, 1.386)], [(.010, .006), (.010, .006), (.010, .006), (.007, .005)], 4)
         sweep(t, 'black', [(m * .165, .478, 1.392), (m * .118, .528, 1.318), (m * .050, .518, 1.230), (m * .028, on(s, 1.14).y + .036, 1.140)], .0055, 3)
     pair(grip)
-    rod(t, 'seam', (-.136, .452, 1.402), (-.136, .452, 1.424), .020, .013, 8)                       # the bell
+    rod(t, 'bolt', (-.136, .452, 1.402), (-.136, .452, 1.424), .020, .013, 8)                       # the bell
     hull(t, [[(x, .425, 1.402), (x, .440, 1.402), (x, .440, 1.414), (x, .425, 1.414)] for x in (.176, .212)], 'red')   # the thumb's throttle
     # --- the stand: two legs under the middle of the deck
-    def prop(m): sweep(st, 'seam', [(m * .050, .075, .112), (m * .078, .062, .060), (m * .108, .040, .008), (m * .132, .040, .004)], .0085, 5)
+    def prop(m): sweep(st, 'bolt', [(m * .050, .075, .112), (m * .078, .062, .060), (m * .108, .040, .008), (m * .132, .040, .004)], .0085, 5)
     pair(prop); block(st, 'black', 0, .075, .100, .14, .045, .022)
     return g, t, st
 
@@ -168,9 +172,9 @@ def slim():
     sweep(t, 'black', [(-.15, .372, 1.156), (.15, .372, 1.156)], .013, 6)
     def grip(m):
         sweep(t, 'black', [(m * .150, .372, 1.156), (m * .156, .372, 1.156), (m * .262, .372, 1.156), (m * .270, .372, 1.156)], [.022, .017, .0175, .021], 8)
-        if m < 0: sweep(t, 'seam', [(m * .125, .384, 1.154), (m * .155, .418, 1.150), (m * .240, .420, 1.148)], .006, 4)
+        if m < 0: sweep(t, 'bolt', [(m * .125, .384, 1.154), (m * .155, .418, 1.150), (m * .240, .420, 1.148)], .006, 4)
     pair(grip); sweep(t, 'black', [(-.12, .392, 1.150), (-.05, .428, 1.03), (-.018, on(s, .90).y + .022, .90)], .005, 3)
-    sweep(st, 'seam', [(-.045, .06, .085), (-.085, .03, .040), (-.110, -.01, .004)], .007, 5)
+    sweep(st, 'bolt', [(-.045, .06, .085), (-.085, .03, .040), (-.110, -.01, .004)], .007, 5)
     return g, t, st
 
 def small_wheel():

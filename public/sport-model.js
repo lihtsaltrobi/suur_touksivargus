@@ -15,7 +15,7 @@
 // When a file cannot be had, the hand-built model stands in (blender.<body> is null).
 import * as T from './vendor/three.module.min.js'
 import {GLTFLoader} from './vendor/GLTFLoader.js'
-import {PLAIN,GLASS,HEAD,TAIL,PAINT} from './car-shine-rules.js'
+import {PLAIN,GLASS,HEAD,TAIL,PAINT,METAL} from './car-shine-rules.js'
 
 const files={'car.glb':['Car'],'saloon.glb':['Saloon'],'wagon.glb':['Wagon'],'estate.glb':['Estate'],'suv.glb':['SUV'],'crossover.glb':['Crossover'],'coupe.glb':['Coupe'],'sportcar.glb':['Sport'],'hatch.glb':['Hatch','Touring'],'van.glb':['Van'],'patrol.glb':['Patrol'],'lorry.glb':['Lorry'],'machines.glb':['Machine'],'cycles.glb':['Cycle']}
 // B1884: more cars of the traffic (tools/blender/pemm.py, laada.py, aiksamm.py, aukude.py, toidujota.py, tosla.py, hiiluks.py, fantoom.py). The start does not wait for these: see whenIn below.
@@ -48,7 +48,7 @@ export async function load(file,names=files[file]||lateFiles[file]){
 export const seconds={0x5a1626:0xf0e4c8}
 export const looks={
   paint:[null,null],glass:[0x214065,GLASS],head:[0xfff9e9,HEAD],tail:[0xff3638,TAIL],black:[0x202838,PLAIN],
-  chrome:[0xdce9f6,PLAIN],white:[0xfff9e9,PLAIN],amber:[0xffad29,PLAIN],well:[0x16171a,PLAIN],
+  chrome:[0xdce9f6,METAL],bolt:[0xb4bcc4,METAL],white:[0xfff9e9,PLAIN],amber:[0xffad29,PLAIN],well:[0x16171a,PLAIN],
   red:[0xd5262b,PLAIN],blue:[0x1a5fb4,PLAIN],neon:[0xdcf01e,PLAIN],beacon:[0x3d8bff,PLAIN],seam:[0x8b939d,PLAIN],navy:[0x1c2850,PLAIN],sky:[0x4ea4e0,PLAIN], // B1820: the van's, the police's
   bark:[0x6d4a30,PLAIN],bark2:[0x8a6444,PLAIN],wood:[0xe0b27a,PLAIN],maize:[0xe8c33a,PLAIN], // the logs, the rims of the tractor
   sign:[0xfff9e9,PLAIN,1.8], // B1822: a word that stays white in the shade (its red below 2: car-shine.js keeps the kind above that)

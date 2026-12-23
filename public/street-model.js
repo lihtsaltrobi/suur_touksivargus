@@ -11,6 +11,7 @@ import {grimy} from './grime.js'
 import {varied} from './material-variety.js'
 import {seedOf} from './material-variety-rules.js'
 import {THINGS} from './grime-rules.js'
+import {bareMetal} from './car-shine.js'
 
 // The colour of each area of the models; a builder may give its own (place() colours): the paints of the benches and bins.
 export const looks={
@@ -18,7 +19,7 @@ export const looks={
   shell:0x414d55,rib:0x515e67,lid:0x414d55,toe:0x252e35,hole:0x10171b,ash:0xbfc7ca,slat:0xd48b49,
   roof:0x303d46,teal:0x00a98a,glass:0xa9d4e4,timber:0xd48b49,paper:0xfff9ec,print:0x7f919f,blue:0x216ba5,field:0xf8faf9,
   black:0x191d22,white:0xf4f6f5,button:0xffca10,pole:0x929ea8,case:0x838f89,cover:0x929e98,dark:0x39434a,vent:0x202629,warn:0xf2c230,
-  neck:0x263038,drum:0xf5f0e7,face:0xfff9f0,foot:0x303a42
+  bolt:0xb4bcc4,neck:0x263038,drum:0xf5f0e7,face:0xfff9f0,foot:0x303a42
 }
 export const FOLD=6000 // corners of a shape left over in a tile, at most, that go into the same mesh
 const GLOW=1.05 // how much the lit panes shine at night (litLevel), next to a petrol station's signs (lit-rules.js gain)
@@ -64,11 +65,12 @@ export const shaft={lamp:y=>.078-.042*Math.max(0,Math.min(1,(y-.135)/4.805)),par
 // Tests and pictures of today's things: runs fn as if the file could not be had.
 export function without(fn){const had=models;models=null;try{return fn()}finally{models=had}}
 
-// Dark steels would lose their hue in 8 bits of linear light, so the corners carry the root of the colour. Alpha 0: it glows.
+// Dark steels would lose their hue in 8 bits of linear light, so the corners carry the root of the colour. Alpha 0: it glows,
+// half: bare metal (B1228).
 const colour=new T.Color(),known=new Map()
-function bytes(hex,glow){
-  const key=hex*2+(glow?1:0)
-  if(!known.has(key)){colour.setHex(hex);known.set(key,[colour.r,colour.g,colour.b].map(v=>Math.round(Math.sqrt(v)*255)).concat(glow?0:255))}
+function bytes(hex,alpha=255){
+  const key=hex*256+alpha
+  if(!known.has(key)){colour.setHex(hex);known.set(key,[colour.r,colour.g,colour.b].map(v=>Math.round(Math.sqrt(v)*255)).concat(alpha))}
   return known.get(key)
 }
 export const paint=varied(grimy(new T.MeshStandardMaterial({vertexColors:true,flatShading:true})),'thing');paint.name='street'
@@ -79,7 +81,8 @@ export const paint=varied(grimy(new T.MeshStandardMaterial({vertexColors:true,fl
     s.uniforms.litLevel=litLevel
     s.vertexShader=s.vertexShader.replace('#include <color_vertex>','#include <color_vertex>\nvColor=vec4(vColor.rgb*vColor.rgb,vColor.a);')
     s.fragmentShader='uniform float litLevel;\n'+s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.a=opacity;')
-      .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>\ntotalEmissiveRadiance+=litLevel*${GLOW.toFixed(2)}*(1.-vColor.a)*vColor.rgb;`)
+      .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>\ntotalEmissiveRadiance+=litLevel*${GLOW.toFixed(2)}*step(vColor.a,.25)*vColor.rgb;`)
+      .replace('#include <metalnessmap_fragment>','#include <metalnessmap_fragment>\n'+bareMetal('step(.25,vColor.a)*step(vColor.a,.75)'))
   }
   paint.customProgramCacheKey=()=>'b1825'+key
 }
@@ -121,8 +124,8 @@ function merge(items,ox,oy,oz){
       way[at*4]=Math.round(w.x*127);way[at*4+1]=Math.round(w.y*127);way[at*4+2]=Math.round(w.z*127)
       dirt[at*2]=q.ground;dirt[at*2+1]=q.grime;seeds[at]=q.seed
     }
-    if(m)for(const {name,from:f,count} of m.area){const c=bytes(q.colours?.[name]??looks[name],name==='glow');for(let i=f;i<f+count;i++)tint.set(c,(from+i)*4)}
-    else{const c=bytes(q.colour,false);for(let i=0;i<n;i++)tint.set(c,(from+i)*4)}
+    if(m)for(const {name,from:f,count} of m.area){const c=bytes(q.colours?.[name]??looks[name],name==='glow'?0:name==='bolt'?128:255);for(let i=f;i<f+count;i++)tint.set(c,(from+i)*4)}
+    else{const c=bytes(q.colour);for(let i=0;i<n;i++)tint.set(c,(from+i)*4)}
     // The faces: what casts first in the shape, the rest behind it.
     const list=m?m.index:g.index?.array,k=m?list.length:list?.length??n,solid=m?m.castFaces:q.casts?k:0,a=next,b=last
     for(let i=0;i<k;i++)index[i<solid?next++:last++]=from+(list?list[i]:i)

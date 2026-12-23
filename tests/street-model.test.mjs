@@ -22,7 +22,7 @@ const street=g=>g.children.filter(o=>o.name==='Tänavamööbel')
 
 test('every thing keeps to its triangles, and the file is small',()=>{
   assert.ok(modelled())
-  const most={lamp:220,parklamp:160,bench:260,binround:180,bintimber:180,bollard:60,shelter:420,stop:120,signal:260,walk:160,signpole:48,cabinet:72,pillar:180,board:140,adbig:140,adsmall:140}
+  const most={lamp:220,parklamp:160,bench:260,binround:180,bintimber:180,bollard:60,shelter:420,stop:120,signal:260,walk:160,signpole:48,cabinet:150,pillar:180,board:140,adbig:140,adsmall:140}
   assert.deepEqual(names().sort(),Object.keys(most).sort())
   for(const [name,n] of Object.entries(most))assert.ok(model(name).index.length/3<=n,name+' '+model(name).index.length/3)
   assert.ok(statSync(new URL('../public/models/street.glb',import.meta.url)).size<120*1024)
@@ -47,6 +47,17 @@ test('each stands on the ground and keeps its outer measures, its light and its 
   near(size('cabinet').max.y,CABINET.plinth+CABINET.grey.h+.015);near(at('cabinet','case').max.x*2,CABINET.grey.w,.01)
   assert.ok(at('pillar','drum').max.x<=.6201,'the posters hang 1.2 cm off the drum')
   for(const [u,v] of benchFeet){const m=model('bench');assert.ok(m.feet.some(i=>Math.hypot(m.pos[i*3]-u,m.pos[i*3+2]-v)<.06),'a leg at '+[u,v])}
+})
+test('B1233 a cabinet has its upright edges cut off and keeps its outer size; B1228 bolts are bare metal, half alpha',()=>{
+  const m=model('cabinet'),box=q=>{const b=new T.Box3(),v=new T.Vector3();for(let i=q.from;i<q.from+q.count;i++)b.expandByPoint(v.fromArray(m.pos,i*3));return b}
+  const body=m.area.find(q=>q.name==='case'),b=box(body);near(b.max.x,.525,1e-3);near(b.max.z,.19,1e-3)
+  for(let i=body.from;i<body.from+body.count;i++)assert.ok(Math.abs(m.pos[i*3])<.51||Math.abs(m.pos[i*3+2])<.18,'no sharp corner')
+  let slant=0;const p=k=>new T.Vector3().fromArray(m.pos,m.index[k]*3);for(let k=0;k<m.index.length;k+=3){const u=p(k),n=p(k+1).sub(u).cross(p(k+2).sub(u)).normalize();if(m.index[k]>=body.from&&m.index[k]<body.from+body.count&&Math.abs(Math.abs(n.x)-Math.abs(n.z))<.02)slant++}
+  assert.equal(slant,8,'two faces an edge')
+  for(const name of ['lamp','bench','bollard','cabinet'])assert.ok(model(name).area.some(q=>q.name==='bolt'),name)
+  const g=new T.Group();place(g,'cabinet');const c=g.children[0].geometry.attributes.color,at=new Set();for(let i=0;i<c.count;i++)at.add(c.array[i*4+3]);assert.deepEqual([...at].sort(),[128,255])
+  assert.ok(c.normalized)
+  const s={uniforms:{},vertexShader:T.ShaderLib.physical.vertexShader,fragmentShader:T.ShaderLib.physical.fragmentShader};paint.onBeforeCompile(s);assert.match(s.fragmentShader,/bareM=step\(\.25,vColor\.a\)\*step\(vColor\.a,\.75\)/)
 })
 test('a tile\'s things are one mesh, and each knows its own corners and faces there',()=>{
   const g=new T.Group(),t={things:[],props:[]},list=[]

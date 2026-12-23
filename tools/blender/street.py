@@ -7,7 +7,8 @@
 #       --out public/models/street.glb [--renders DIR] [--only lamp,bench] [--views front34]
 #
 # In the file a mesh is <thing>_<area>; public/street-model.js has the colour of each area, or the builder gives it (the
-# paints of the benches and bins, repeat-rules.js). `glow` shines after dark, `glass` casts no shadow. A corner at the height
+# paints of the benches and bins, repeat-rules.js). `glow` shines after dark, `glass` casts no shadow, `bolt` is bare metal
+# (B1228: bolt heads and where the paint is worn off). A corner at the height
 # 0 is a foot: on a slope the game draws it down to the ground, so give every leg its corners there and no bottom.
 #
 # The numbers here are in the GAME's frame, as the builders have them: x to the right, y up, z towards the viewer, metres,
@@ -29,7 +30,7 @@ LOOKS = dict(steel=0x35424b, lip=0x202a31, socket=0x273138, glow=0xfff1c9, band=
              frame=0x35424b, shell=0x414d55, rib=0x515e67, lid=0x414d55, toe=0x252e35, hole=0x10171b, ash=0xbfc7ca, slat=0xd48b49, roof=0x303d46,
              teal=0x00a98a, glass=0x9bd3e3, timber=0xd48b49, paper=0xfff9ec, print=0x7f919f, blue=0x216ba5, field=0xf8faf9, black=0x191d22,
              white=0xf4f6f5, button=0xffca10, pole=0x929ea8, case=0x838f89, cover=0x929e98, dark=0x39434a, vent=0x202629, warn=0xf2c230,
-             neck=0x263038, drum=0xf5f0e7, face=0xfff9f0)
+             bolt=0xb4bcc4, neck=0x263038, drum=0xf5f0e7, face=0xfff9f0)
 P = lambda x, y, z: (x, -z, y)
 
 class Shape(kit.Geo):
@@ -74,6 +75,12 @@ class Shape(kit.Geo):
         self.poly(mat, pts, out=out)     # the other side 4 mm behind: two faces on the same corners would be welded into one
         self.poly(mat, [tuple(p[k] - .004 * out[k] for k in range(3)) for p in pts], out=tuple(-v for v in out))
 
+def heads(g, spots, y, r=.013, h=.012):
+    """B1228: square bolt heads standing on the height y at the spots (x, z)."""
+    for x, z in spots: g.box('bolt', x, y + h / 2, z, 2 * r, h, 2 * r, skip='b')
+def bevelled(w, d, c, y, x=0, z=0):
+    """B1233: the outline of a box w x d with its upright edges cut off by c, at the height y."""
+    w, d = w / 2, d / 2; return [(x + a, y, z + b) for a, b in ((-w + c, d), (w - c, d), (w, d - c), (w, -d + c), (w - c, -d), (-w + c, -d), (-w, -d + c), (-w, d - c))]
 def octagon(w, h, c, y, z):
     """The outline of a plate w x h with cut corners, middle at height y, in the plane z."""
     a, b = w / 2, h / 2
@@ -82,6 +89,7 @@ def octagon(w, h, c, y, z):
 def lamp():
     """5.36 m, the mast tapering in one line, one soft bend, a flat head with the lit pane under it."""
     g = Shape(); g.lathe([(0, .115, 'steel'), (.105, .115, 'steel'), (.135, .078, 'steel'), (4.94, .036, None)], 8)
+    heads(g, [(.092 * math.sin(a), .092 * math.cos(a)) for a in (.4, 2.5, 4.6)], .118, h=.016)
     line = [(0, 4.94, .036), (.036, 5.10, .036), (.135, 5.24, .036), (.295, 5.33, .036), (.475, 5.364, .036), (.625, 5.32, .035), (.755, 5.255, .034)]
     rows = []
     for k, (z, y, r) in enumerate(line):
@@ -102,13 +110,20 @@ def parklamp():
     g.lathe([(3.83, .185, 'steel'), (3.8301, .365, 'steel'), (3.858, .365, 'steel'), (3.935, .08, None)], 8, top='steel'); return g
 
 def bollard():
-    g = Shape(); g.lathe([(0, .065, 'steel'), (.72, .065, 'band'), (.78, .065, 'steel'), (.87, .065, 'steel'), (.90, .045, None)], 6, top='steel'); return g
+    g = Shape(); g.lathe([(0, .065, 'steel'), (.72, .065, 'band'), (.78, .065, 'steel'), (.87, .065, 'steel'), (.90, .045, None)], 6, top='steel')
+    # worn bare where bumpers and bicycles lean on it
+    for turn, y, h in ((0, .43, .05), (3, .52, .035)):
+        t, q = math.pi * turn / 3, .0585; c, s = math.cos(t), math.sin(t)
+        g.poly('bolt', [(a * c + q * s, y + b, -a * s + q * c) for a, b in ((-.022, -h * .6), (.006, -h), (.026, -h * .2), (.018, h * .8), (-.012, h))], out=(s, 0, c))
+    return g
 
 SEAT = .555   # the top of the seat (verges.js seat())
 def bench():
     """Along z, 1.82 m: four boards to sit on, three to lean on, and a cast frame with an arm at each end."""
     g = Shape()
     for x in (-.205, -.095, .015, .125): g.box('seat', x, SEAT - .02, 0, .10, .04, 1.70)
+    for x in (-.205, -.095, .015, .125):
+        for m in (-1, 1): g.poly('bolt', [(x + a * .011, SEAT + .003, m * .80 + b * .011) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))], out=(0, 1, 0))
     for x, y, mat in ((.170, .70, 'back'), (.195, .83, 'back'), (.220, .955, 'top')):
         t, s, h = .0175, .0115, .0575                                # leaning back as the frame does
         g.bar(mat, [(x - s - t, y - h), (x - s + t, y - h), (x + s + t, y + h), (x + s - t, y + h)], -.85, .85, (1, 1))
@@ -199,14 +214,20 @@ def signpole():
 def cabinet():
     """1.05 x .38 x 1.33 m over the lid (utility-rules.js CABINET.grey), stretched to the other sizes. The doors look towards +z."""
     g = Shape(); w, d, f = 1.05, .38, .19
-    g.box('dark', 0, .05, 0, w - .03, .1, d - .03, skip='tb'); g.box('case', 0, .68, 0, w, 1.18, d, skip='t')
-    a, b = [(s * (w / 2 + .03), 1.26, t * (f + .03)) for s, t in ((-1, -1), (1, -1), (1, 1), (-1, 1))], [(s * (w / 2 + .03), 1.31, t * (f + .03)) for s, t in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
-    c = [(s * (w / 2 - .0), 1.345, t * f) for s, t in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+    g.box('dark', 0, .05, 0, w - .03, .1, d - .03, skip='tb'); 
+    # B1233: the upright edges cut off, a lighter line where the light meets them; the lid's too. B1228: their feet scuffed.
+    foot, scuff, top = (bevelled(w, d, .016, y) for y in (.09, .21, 1.27)); mid = (0, .7, 0)
+    for i in range(8):
+        j = (i + 1) % 8
+        if i in (1, 7): g.poly('bolt', [foot[i], foot[j], scuff[j], (scuff[i][0], .26, scuff[i][2])], away=(0, .15, 0)); g.poly('case', [(scuff[i][0], .26, scuff[i][2]), scuff[j], top[j], top[i]], away=mid)
+        else: g.poly('case', [foot[i], foot[j], top[j], top[i]], away=mid)
+    a, b, c = bevelled(w + .06, d + .06, .022, 1.26), bevelled(w + .06, d + .06, .022, 1.312), bevelled(w + .02, d + .02, .016, 1.345)
     g.strip('cover', a, b, (0, 1.28, 0)); g.strip('cover', b, c, (0, 1.2, 0)); g.poly('cover', c, out=(0, 1, 0))
     flat = lambda mat, x, y, w, h, z: g.poly(mat, [(x + s * w / 2, y + t * h / 2, z) for s, t in ((-1, -1), (1, -1), (1, 1), (-1, 1))], out=(0, 0, 1))
     flat('vent', 0, .68, .014, 1.10, f + .008)
     for s in (-1, 1):
-        g.box('dark', s * .075, .72, f + .012, .035, .11, .024, skip='k')
+        g.box('dark', s * .075, .72, f + .012, .035, .11, .024, skip='k'); flat('bolt', s * .075, .685, .016, .03, f + .0255)
+        for y in (.36, 1.02): g.box('bolt', s * .487, y, f + .006, .02, .085, .012, skip='k')
         for y in (.27, .32, .37): flat('vent', s * .27, y, .22, .02, f + .008)
     flat('warn', -.27, .98, .15, .15, f + .008); return g
 
