@@ -22,7 +22,7 @@ Rob asked for one shared way of listening to the chat and taking work. This is h
 1. Rebase on `origin/main`, run `npm test`, load the page and do the row's own check (about a minute).
 2. Look at the before/after pictures ([screenshots](screenshots.md)).
 3. Push and wait until the public `/healthz` shows a commit that contains yours.
-4. Mark the row done with one line of evidence. Reply once in the request's thread: what changed, a picture, and what is still not done. Put what is left on a new row.
+4. Put the result pictures (before and after) on the board row itself (`backlog_attach`), so that people can look at them there. Mark the row done with one line of evidence. Reply once in the request's thread: what changed, a picture, and what is still not done. Put what is left on a new row.
 5. Remove the worktree and the branch, and stop your own servers and browsers.
 
 ## Not stopping by accident
