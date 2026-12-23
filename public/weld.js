@@ -44,16 +44,20 @@ export function join(list,coloured=true){
   if(list[0]?.bone!=null)boned(geo,list)
   geo.computeBoundingSphere();return geo
 }
-// Each corner belongs to one limb, in that limb's own space. userData.limbs: each limb's part of the index and its box,
-// {bone, from, count, box}.
+// Each corner belongs to one limb, in that limb's own space. B1823: hold(corner) names the limb of each corner of a piece
+// that hangs on several (a skirt whose waist stays with the body; at rest those limbs share one space).
+// userData.limbs: each limb's part of the index and its box, {bone, from, count, box}.
 function boned(geo,list){
   const {position}=geo.attributes,bones=new Uint8Array(position.count*4),weights=new Uint8Array(position.count*4),limbs=[],v=new T.Vector3()
   let n=0,from=0
-  for(const {m,bone} of list){
+  for(const {m,bone,hold} of list){
     const corners=m.geometry.attributes.position.count,count=m.geometry.index?.count??corners
     if(limbs.at(-1)?.bone!==bone)limbs.push({bone,from,count:0,box:new T.Box3()})
     const limb=limbs.at(-1);limb.count+=count;from+=count
-    for(const end=n+corners;n<end;n++){bones[4*n]=bone;weights[4*n]=1;limb.box.expandByPoint(v.fromBufferAttribute(position,n))}
+    for(const end=n+corners;n<end;n++){
+      limb.box.expandByPoint(v.fromBufferAttribute(position,n))
+      bones[4*n]=hold?hold(v):bone;weights[4*n]=1
+    }
   }
   geo.setAttribute('skinIndex',new T.BufferAttribute(bones,4));geo.setAttribute('skinWeight',new T.BufferAttribute(weights,4))
   geo.userData.limbs=limbs
@@ -112,7 +116,7 @@ function pieces(limb,loose){
 export function weld(name,root,limbs,loose,outline,y=0,own=[]){
   let made=kept.get(name)
   if(!made){
-    const list=limbs.flatMap((limb,bone)=>pieces(limb,loose).map(q=>({...q,bone})))
+    const list=limbs.flatMap((limb,bone)=>pieces(limb,loose).map(q=>({...q,bone,hold:q.m.userData.hold&&(v=>limbs.indexOf(q.m.userData.hold(v)))})))
     // B1823: a piece made in Blender brings its own outline (userData.edge), or null for none.
     const rim=outline?list.filter(({m})=>m.userData.edge!==undefined?m.userData.edge:m.scale.y>.12):[]
     own.forEach((m,i)=>list.push({m,matrix:same,bone:limbs.length+i}))

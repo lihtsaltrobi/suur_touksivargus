@@ -18,6 +18,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import carkit as kit
 from people_kit import *
 import people_hair, people_wear as wear
+from hand import pack
 
 # --------------------------------------------------------------------------------------------------------------------- head
 # Each row from the front middle round his left side: the middle, beside the nose, the outer corner of the eye, the edge from the
@@ -44,7 +45,7 @@ def head():
         u = [(x * .98, y, z - .003) for x, y, z in (S[4], (t[3][0], 1.574, t[3][2]), t[2], B[3])]
         for q in ((u[0], u[1], u[2]), (u[0], u[2], u[3])): poly(g, 'skind', q, out=(0, 0, -1))     # seen from behind
     b = SKULL[-1][4:]; poly(g, 'skind', b + [(-x, y, z) for x, y, z in reversed(b[:-1])], out=(0, -1, 0))
-    sweep(g, [both([(x, y, z) for x, z in NECK]) for y in (1.575, 1.40)], 'skin')
+    sweep(g, [both([(x, y, z) for x, z in NECK]) for y in (1.575, 1.425)] + [both([(x * 1.22, 1.360, z * 1.22) for x, z in NECK])], 'skin')     # wide below, inside every neckline
     # The nose: a wedge with a narrow ridge and a darker triangle underneath.
     b, t, w, v = (.0062, 1.674, .1835), (.0068, 1.625, .2335), (.0240, 1.6205, .183), (0, 1.599, .194)
     n = lambda p: (-p[0], p[1], p[2]); o = (0, 1.63, .17)
@@ -109,7 +110,9 @@ def main():
     for g in pieces.values(): g.verts = [turn(v) for v in g.verts]
     made = kit.objects_by_material({k + '_': g for k, g in pieces.items()})
     for k, v in at.items(): e = bpy.data.objects.new('at_' + k, None); e.location = turn(v); bpy.context.scene.collection.objects.link(e); made.append(e)
-    kit.export(made, os.path.abspath(o['out']))
+    for ob in made:
+        if ob.data: ob.data.materials.clear()     # the colours are the game's
+    kit.export(made, os.path.abspath(o['out'])); pack(os.path.abspath(o['out']), 1 / 8192)     # it stands 2.05 high
     print('B1823 STATS', json.dumps({**{k: tri_count(g) for k, g in pieces.items()}, 'triangles': sum(tri_count(g) for g in pieces.values()), 'meshes': len(made), 'bytes': os.path.getsize(o['out'])}))
 
 if __name__ == '__main__': main()

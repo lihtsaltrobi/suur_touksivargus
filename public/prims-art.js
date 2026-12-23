@@ -302,7 +302,7 @@ export function formShape(rings,n=8,side=0){
 // B1537: a part marked by car-shine.js lenses() keeps its kind in the red of its colour, which painted reads back.
 export const models=new Map(),painted=shine(new T.MeshStandardMaterial({vertexColors:true,flatShading:true}))
 export function bakedGeometry(parts){
-  const coords=[],colors=[],v=new T.Vector3(),pieces=[],ends=[]
+  const coords=[],colors=[],v=new T.Vector3(),pieces=[],ends=[],held=[]
   let lamps=false
   for(const o of parts){
     o.updateMatrixWorld()
@@ -311,11 +311,12 @@ export function bakedGeometry(parts){
       if(!m.isMesh)return
       const {index,attributes:{position}}=m.geometry,mat=inv.clone().multiply(m.matrixWorld)
       // B1381: a group with userData.part may move on its own close by (parts.js), so remember its vertices.
-      const held=m.parent.userData.part,count=(index||position).count,kind=m.userData.shine||0
-      if(held&&pieces.at(-1)?.group===m.parent)pieces.at(-1).count+=count
-      else if(held)pieces.push({...held,group:m.parent,matrix:inv.clone().multiply(m.parent.matrixWorld),from:coords.length/3,count})
+      const own=m.parent.userData.part,count=(index||position).count,kind=m.userData.shine||0
+      if(own&&pieces.at(-1)?.group===m.parent)pieces.at(-1).count+=count
+      else if(own)pieces.push({...own,group:m.parent,matrix:inv.clone().multiply(m.parent.matrixWorld),from:coords.length/3,count})
       for(let i=0;i<(index||position).count;i++){
         v.fromBufferAttribute(position,index?index.getX(i):i).applyMatrix4(mat)
+        if(m.userData.hold)held.push([coords.length/3,parts.indexOf(m.userData.hold(v))]) // B1823, as in weld.js
         coords.push(v.x,v.y,v.z);m.material.color.toArray(colors,colors.length)
         if(kind)colors[colors.length-3]+=2*kind
       }
@@ -333,6 +334,7 @@ export function bakedGeometry(parts){
     const index=new Uint8Array(4*ends.at(-1)),weight=new Uint8Array(index.length)
     let k=0
     ends.forEach((end,i)=>{for(;k<end;k++){index[4*k]=i;weight[4*k]=1}})
+    for(const [k,i] of held)index[4*k]=i
     geo.setAttribute('skinIndex',new T.BufferAttribute(index,4))
     geo.setAttribute('skinWeight',new T.BufferAttribute(weight,4))
   }

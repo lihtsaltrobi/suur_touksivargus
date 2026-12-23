@@ -28,7 +28,7 @@ export function pedestrian(g,look,profile={},single=false,ankles=false){
   legs.forEach((leg,i)=>leg.remove(shins[i]))
   arms.forEach((arm,i)=>arm.remove(forearms[i]))
   feet.forEach((foot,i)=>shins[i].remove(foot))
-  const parts=[body,...arms,...legs,...shins,...forearms,...flaps,...feet],key='walker'+look+JSON.stringify(profile)+(ankles?'ankles':'')
+  const parts=[body,...arms,...legs,...shins,...forearms,...flaps,...feet,...actor.children.filter(q=>q.userData.cloth)],key='walker'+look+JSON.stringify(profile)+(ankles?'ankles':'')
   if(single){
     // B1351: one draw for a street walker. Keep the existing joint hierarchy
     // and blinking eyelids. Only the geometry is shared between walkers.
@@ -126,6 +126,43 @@ function dressSkirt(actor,[left,right],shins,color){
     T.Group.prototype.updateMatrix.call(this)
   }
 }
+// B1823: the skirts of the new figure and its long coat below the belt. The waist stays with the body; of the cloth below it
+// the front goes with the leg that is ahead and the back with the one behind, so both legs are always inside. A long
+// skirt's hem follows the feet in the same way. All of these limbs share the body's space at rest, so that one surface
+// can hang on several of them (weld.js, userData.hold).
+// For each: where the cloth leaves the body, where the hem begins, its half width and how far below the hips that is.
+const drapes={3:{waist:.90,wide:.27,deep:.20},4:{waist:.90,hem:.42,wide:.285,deep:.415},8:{waist:.90,wide:.30,deep:.41},9:{waist:.90,wide:.28,deep:.45}}
+const shift=new T.Matrix4(),hip=new T.Vector3(),tilt=new T.Quaternion(),size=new T.Vector3(),pitches=[0,0],feetAt=[0,0],across=new T.Vector3(1,0,0)
+// own: for one leg only (half a coat), else for both.
+// together: half a coat over a long skirt opens no further than the skirt does.
+function drape(actor,body,legs,shins,kind,own,together=own==null){
+  const {waist,hem,wide,deep}=drapes[kind]
+  const limb=(front,low)=>{
+    const g=group(actor),most=front?Math.max:Math.min;g.name='drape';g.userData.cloth=true
+    g.updateMatrix=function(){
+      let out=0
+      legs.forEach((leg,i)=>{
+        down.set(0,-1,0).applyQuaternion(leg.quaternion);pitches[i]=Math.atan2(-down.z,-down.y)
+        if(own==null||own===i)out=Math.max(out,Math.abs(leg.position.x+down.x*deep))
+        if(low){const p=pitches[i];feetAt[i]=.415*Math.sin(p)+.42*Math.sin(p+shins[i].rotation.x)}
+      })
+      const seat=smooth((Math.min(...pitches)-.7)/.6),p=together?most(...pitches):pitches[own]
+      const pitch=together||(p>0)===front?p:p*(.35+.65*smooth((Math.abs(p)-.7)/.6))
+      const fold=front?0:smooth((-Math.min(shins[own??0].rotation.x,shins[own??1].rotation.x)-.8)/1.2)
+      hip.lerpVectors(legs[0].position,legs[1].position,.5)
+      size.set(Math.max(1,(out+.105)/wide),low?1:1-.12*seat-(hem?0:.3*fold),1-.08*seat)
+      if(low){
+        hip.y-=.415*Math.cos(pitch);hip.z-=.415*Math.sin(pitch)
+        tilt.setFromAxisAngle(across,Math.asin(Math.max(-1,Math.min(1,(most(...feetAt)-.415*Math.sin(pitch))/.42))))
+        shift.makeTranslation(0,.415-hipHeight,0)
+      }else{tilt.setFromAxisAngle(across,pitch);shift.makeTranslation(0,-hipHeight,0)}
+      this.matrix.compose(hip,tilt,size).multiply(shift);this.matrixWorldNeedsUpdate=true
+    }
+    return g
+  }
+  const upper=[limb(true),limb(false)],lower=hem&&[limb(true,true),limb(false,true)]
+  return {at:upper[0],hold:({y,z})=>y>=waist?body:(hem&&y<hem?lower:upper)[z<0?0:1]}
+}
 // B1507: the long coat below the waist is two halves, one over each leg, hinged at the hips inside the body. Each
 // swings part of the way with its own thigh (all the way once the thigh comes up to sitting) and grows deeper as the
 // leg moves inside it, so the coat parts in front and behind over a stride instead of the legs going through it.
@@ -151,6 +188,14 @@ function coatFlaps(body,legs,shins,color,[y0,w0,d0]){
 // B1765: ankles: the shoes hang on joints of their own (joints.feet), for one who rides a kick scooter; on foot the shoe is
 // one with the shin.
 const ankleAt=.4
+// How the build of a body widens what is worn on its trunk; undefined for the build the pieces are made in.
+function wideOf(bulk,{girth,shape}){
+  if(bulk===1&&girth===1&&!shape)return
+  return {key:[bulk,girth,shape].join(),fn(v){
+    const keep=Math.min(1,Math.max(0,(v.y-1.40)/.06))*Math.min(1,Math.max(0,(.2-Math.hypot(v.x,v.z))/.08)),[a,b]=shapeAt(shape,v.y),up=Math.min(1,Math.max(0,(v.y-1.05)/.2))
+    v.x*=1+((1+(bulk-1)*up)*girth*a-1)*(1-keep);v.z*=1+((1+(bulk-1)*.7*up)*girth**1.1*b-1)*(1-keep)
+  }}
+}
 export function person(g,look=0,profile={},ankles=false){
   const woman=profile.model===1,style=profile.hair??0,gear=profile.gear??look
   // B863: gym clothes replace the outfit, and workouts fill out the arms and chest.
@@ -171,7 +216,9 @@ export function person(g,look=0,profile={},ankles=false){
   const thigh=suit?topColor:skirt?skin:low,calf=suit?topColor:skirt||shorts?skin:low
   // B1823: the figure made in Blender, for the clothes and the hair it covers: then the pieces below are its own.
   const folk=folkFor({woman,style,gear,top,bottom,feet,scarf:profile.scarf}),wool=profile.scarf===2?finnBlue:carmine
-  const tones={skin,hair,coat:topColor,low,shoe,hat:gear===5?0xa13d3f:gear===6?0xe2aa57:coat,band:coat,scarf:wool,scarfw:white}
+  const tones={skin,hair,coat:topColor,low,shoe,hat:gear===5?0xa13d3f:gear===6?0xe2aa57:coat,band:coat,scarf:wool,scarfw:white,stripe:[yellow,0xf2c14e].includes(topColor)?0x333556:0xffcb32,sock:sockColors[profile.socks]?.[0],
+    // Under a skirt the top of a leg, under a long one all of it to below the knee, is as the skirt.
+    under:dress||top===9?topColor:low,upper:bottom===4&&!dress?low:skin}
   const legs=[],arms=[],forearms=[],shins=[],flaps=[],shoes=[],body=group(o)
   for(const d of [-1,1]){
     const leg=group(o,d*.116,.91,0),side=d<0?0:1;legs.push(leg)
@@ -188,7 +235,8 @@ export function person(g,look=0,profile={},ankles=false){
     else form(shin,calf,[[-.365,.143,.155],[-.31,.214,.21,.012],[-.24,.194,.214],[-.1,.234,.237,.018],[.042,.193,.18]])
     // B1410: knee socks over a bare calf, a little wider than it, with two stripes at the top.
     const sock=sockColors[profile.socks]
-    if(sock&&calf===skin&&!dress){
+    if(sock&&folk){if(folk.wear.shin==='shin3'&&!dress)hang(shin,folk,'sock',{...tones,stripe:sock[1]},side)}
+    else if(sock&&calf===skin&&!dress){
       form(shin,sock[0],[[-.37,.155,.167],[-.31,.226,.222,.012],[-.24,.206,.226],[-.1,.246,.249,.018],[-.05,.24,.236,.018]])
       for(const y of [-.075,-.125])cyl(shin,sock[1],0,y,.017,.252,.026,.254)
     }
@@ -196,9 +244,9 @@ export function person(g,look=0,profile={},ankles=false){
     // Shoes: 0 trainers, 1 shoes, 2 boots, 3 heels, 4 sandals (a bare foot on a sole, with straps).
     const foot=ankles?group(shin,0,-ankleAt,0):shin
     if(ankles)shoes.push(foot)
-    if(feet===3)heels(foot,shoe,skin)
+    if(folk)hang(foot,folk,'shoe',tones,side)
+    else if(feet===3)heels(foot,shoe,skin)
     else if(feet===4)sandals(foot,shoe,skin)
-    else if(folk)hang(foot,folk,'shoe',tones,side)
     else{
       form(foot,shoe,[[-.46,.204,.36,-.055],[-.408,.21,.362,-.06],[-.383,.185,.27,-.036],[-.333,.16,.185]])
       form(foot,feet?shoe:white,[[-.49,.201,.36,-.058],[-.451,.217,.38,-.058]])
@@ -238,12 +286,14 @@ export function person(g,look=0,profile={},ankles=false){
     // B1074, B1078: the weight widens the torso (deeper than wide, as a belly does), the shape moves it.
     .map(([y,w,d])=>{const [a,b]=shapeAt(frame.shape,y);return [y,w*frame.girth*a,d*frame.girth**1.1*b]})
   if(folk){
-    // The muscles, the weight and the shape widen the hoodie as they do the torso above; the neck and what lies round it stay.
-    const key=bulk===1&&frame.girth===1&&!frame.shape?'':[bulk,frame.girth,frame.shape].join()
-    hang(body,folk,'torso',tones,0,{key,fn(v){
-      const keep=Math.min(1,Math.max(0,(v.y-1.40)/.06))*Math.min(1,Math.max(0,(.2-Math.hypot(v.x,v.z))/.08)),[a,b]=shapeAt(frame.shape,v.y),up=Math.min(1,Math.max(0,(v.y-1.05)/.2))
-      v.x*=1+((1+(bulk-1)*up)*frame.girth*a-1)*(1-keep);v.z*=1+((1+(bulk-1)*.7*up)*frame.girth**1.1*b-1)*(1-keep)
-    }})
+    // The muscles, the weight and the shape widen the clothes as they do the torso above; the neck and what lies round it stay.
+    const wide=wideOf(bulk,frame);hang(body,folk,'torso',tones,0,wide)
+    if(folk.wear.waist)hang(body,folk,'waist',tones,0,wide)
+    // Cloth over the legs is never narrower than the legs, which keep their width on a thin body.
+    const over=wide&&{key:'over'+wide.key,fn(v){const {x,z}=v;wide.fn(v);if(v.y<.9){v.x=Math.max(Math.abs(x),Math.abs(v.x))*Math.sign(x);v.z=Math.max(Math.abs(z),Math.abs(v.z))*Math.sign(z)}}}
+    const cloth=(slot,kind,own,bend=over)=>{const {at,hold}=drape(o,body,legs,shins,kind,own,own==null||!!folk.wear.skirt);for(const m of hang(at,folk,slot,tones,own??0,bend))m.userData.hold=hold}
+    if(folk.wear.flap)for(const i of [0,1])for(const slot of i?['flap']:['flap','tail'])cloth(slot,9,i)
+    if(folk.wear.skirt)cloth('skirt',dress?8:bottom,undefined,top===9?{key:'under'+(wide?.key||''),fn(v){over?.fn(v);const k=v.y<.9?.86:.92;v.x*=k;v.z*=k}}:over)
   }else if(dress){
     form(body,topColor,[[.759,.58,.382],[.826,.637,.426],...torso.slice(1)],10)
     dressSkirt(o,legs,shins,topColor)
@@ -259,8 +309,10 @@ export function person(g,look=0,profile={},ankles=false){
   }else form(body,topColor,torso,10)
   // Short tops show the trousers' waistband (the cropped top needs it to close the gap).
   const [y0,w0,d0]=torso[0]
-  if(!skirt&&!suit&&top>0&&top<7&&!dress)form(body,low,[[y0-.01,w0*1.03,d0*1.03],[top===2?.93:.88,w0*1.03,d0*1.03]],10)
-  if(top===4)for(const d of [-1,1]){
+  if(folk);
+  else if(!skirt&&!suit&&top>0&&top<7&&!dress)form(body,low,[[y0-.01,w0*1.03,d0*1.03],[top===2?.93:.88,w0*1.03,d0*1.03]],10)
+  if(folk);
+  else if(top===4)for(const d of [-1,1]){
     box(body,topColor,d*.085,1.535,-.165,.11,.05,.035).rotation.z=d*.6
     orb(body,ink,0,1.05+d*.12+.12,-.19,.025,.025,.02)
   }else if(top===5){
@@ -274,14 +326,16 @@ export function person(g,look=0,profile={},ankles=false){
     cyl(body,dark(topColor),0,1.52,0,.34,.07,.32)
   }else if(top===7)form(body,white,[1.27,1.33].map(y=>[y,(woman?.56:.57)*bulk,woman?.39:.38]),10)
   // Skirts: short and pleated, or down to the ankles. The dress already covers a short one.
-  if(bottom===3&&!dress){
+  if(folk);
+  else if(bottom===3&&!dress){
     form(body,low,[[.62,.72,.58],[.76,.64,.5],[.96,.6,.43]],10)
     for(let i=0;i<7;i++){
       const a=i*.5-1.5,pleat=box(body,dark(low),.33*Math.sin(a),.69,-.28*Math.cos(a),.02,.15,.02)
       pleat.rotation.y=a
     }
   }else if(bottom===4&&!dress)form(body,low,[[.1,.84,.7],[.4,.76,.62],[.7,.66,.5],[.96,.6,.43]],10)
-  if(dress)form(body,0x2b2433,[[.97,.643,.45],[1.032,.609,.425]],10)
+  if(folk);
+  else if(dress)form(body,0x2b2433,[[.97,.643,.45],[1.032,.609,.425]],10)
   // B1497: the long coat's belt is a thin band just outside the coat at the waist. It used to be a box whose
   // corners stood out of the round coat and through the arms.
   else if(top===9)form(body,0x2b2433,[.978,1.022].map(y=>{
@@ -289,8 +343,8 @@ export function person(g,look=0,profile={},ankles=false){
     return [y,(w0+(w1-w0)*k)*1.03,(d0+(d1-d0)*k)*1.03]
   }),10)
   else if(top>8)box(body,suit?trim:0x2b2433,0,1,0,woman?.6:.58,.06,woman?.42:.4)
-  if(suit)for(const y of [1.12,1.27,1.42])orb(body,ink,0,y,-.19,.03,.03,.02)
-  if(folk)headOf(body,folk,tones,{style,gear,jewel,hood:hoodie})
+  if(suit&&!folk)for(const y of [1.12,1.27,1.42])orb(body,ink,0,y,-.19,.03,.03,.02)
+  if(folk)headOf(body,folk,tones,{style,gear,jewel,hood:hoodie,wide:wideOf(bulk,frame)})
   else{
     cyl(body,skin,0,1.58,0,.2,.19,.19)
     form(body,skin,[[1.589,.173,.205,-.038],[1.664,.308,.304,-.022],[1.806,.354,.35],[1.908,.28,.28]],10)
@@ -447,8 +501,8 @@ export function person(g,look=0,profile={},ankles=false){
   for(const l of legs)l.position.x*=frame.girth**.5*(frame.shape===1?1.05:1)
   const join=outline=>{
     // B1739: one mesh and one outline, turned by the joints (B1385 had one of each for a limb); the lids are their own.
-    const skirt=o.getObjectByName('dress-skirt'),loose=new Set([...arms,...forearms,...shins,...shoes,...pupils,lids,...flaps])
-    weld((folk?'folk ':'')+(outline?'':'plain ')+(ankles?'ankles ':'')+JSON.stringify([look,profile]),o,[body,...arms,...forearms,...legs,...shins,...shoes,...flaps,...skirt?[skirt]:[]],loose,outline,hipHeight,pupils)
+    const skirts=o.children.filter(q=>q.userData.cloth||q.name==='dress-skirt'),loose=new Set([...arms,...forearms,...shins,...shoes,...pupils,lids,...flaps])
+    weld((folk?'folk ':'')+(outline?'':'plain ')+(ankles?'ankles ':'')+JSON.stringify([look,profile]),o,[body,...arms,...forearms,...legs,...shins,...shoes,...flaps,...skirts],loose,outline,hipHeight,pupils)
   }
   o.userData.outline=()=>join(outline);o.userData.join=()=>join()
   o.userData.joints={body,legs,shins,arms,forearms,flaps,...ankles&&{feet:shoes}}
