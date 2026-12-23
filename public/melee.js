@@ -206,8 +206,9 @@ testApi({parry:{list:parries,get reel(){return reel},spec:parry}})
 testApi({feint:{get count(){return feints},get pending(){return pending},evade}})
 testApi({chain:{get queued(){return queued},get chained(){return chained},get last(){return lastStrike}}})
 onKey(160,e=>{
-  if((e.code==='KeyB'||e.code==='Digit0')&&!w.game){
-    w.fists=e.code==='Digit0'||!w.fists;G.aimHeld=G.fireHeld=false
+  // B1910: 0 swaps fists and the gun (B is the binoculars now, binocular in boats.js).
+  if(e.code==='Digit0'&&!w.game){
+    w.fists=!w.fists||!stats.owned.length;G.aimHeld=G.fireHeld=false
     toast(w.fists?'Fists · click punch · right click or K kick · hold Z guard · 9 Tuulerattalöök · click right after a parry: Nokauthaak':gun().name)
   }
 })

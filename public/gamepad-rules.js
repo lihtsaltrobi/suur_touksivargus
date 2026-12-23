@@ -24,7 +24,7 @@ export function keyOf(i,{modal=false,grab=false,driving=false,cruise=false,ski=f
     case B.l3:return 'ShiftLeft'
     case B.r1:return 'Quote' // B1170: cover (takecover.js), as R1 is in GTA; L1 changes the weapon
     case B.r3:return 'Semicolon' // B1164: lock-on (lockon.js), as R3 is in most games; sound stays in the ☰ menu (V)
-    case B.up:return 'KeyB'
+    case B.up:return 'Digit0' // B1910: fists and the gun (B is the binoculars now)
     case B.down:return 'KeyR'
     case B.left:return 'KeyQ'
     case B.right:return 'KeyZ'

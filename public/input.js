@@ -152,12 +152,12 @@ export function aim(on){
 }
 export function nextWeapon(step){if(copter.flying)return;G.selected=cycle(stats,G.selected,step);w.fists=false}
 // B1574: the touch weapon chip: the next weapon, after the last one fists, then the first weapon again.
-// B (melee.js) swaps fists and the gun, with its toast.
+// 0 (melee.js) swaps fists and the gun, with its toast (B1910; it was B).
 export function weaponStep(){
   if(copter.flying)return
   const {owned}=stats,last=owned.indexOf(G.selected)===owned.length-1
   if(w.fists&&owned.length&&G.selected!==owned[0])G.selected=owned[0]
-  if(w.fists||last||!owned.length){runKey(new KeyboardEvent('keydown',{code:'KeyB'}));G.keys.delete('KeyB')}
+  if(w.fists||last||!owned.length){runKey(new KeyboardEvent('keydown',{code:'Digit0'}));G.keys.delete('Digit0')}
   else nextWeapon(1)
 }
 let nextWheel=0

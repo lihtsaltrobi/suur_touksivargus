@@ -475,7 +475,7 @@ onKey(26,e=>{
   if(e.code==='KeyR'&&!e.repeat)hoist() // B1657
   return true
 })
-onKey(57,e=>{if(e.code==='Digit8'&&!w.game&&p.room==='city'){binocular(!G.bino);return true}})
+onKey(57,e=>{if((e.code==='Digit8'||e.code==='KeyB')&&!w.game&&p.room==='city'){binocular(!G.bino);return true}}) // B1910: B on land too
 onPrompt(3,()=>G.bino?ask('E','Lõpeta kiikriga vaatamine',()=>binocular(false)):false)
 onPrompt(6,()=>{
   if(!b)return

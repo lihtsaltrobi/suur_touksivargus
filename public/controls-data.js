@@ -56,7 +56,7 @@ export const bindings=[
   {keys:['Parem nupp'],group:V,where:'jalgsi',text:'Hoia, et sihtida: kaamera tuleb lähemale ja lask läheb täpselt risti. Rusikatega jalahoop.'},
   {keys:['Ratas'],group:V,where:'linnas',text:'Sihtides või Shiftiga vaheta relva.'},
   {keys:digits(1,4),short:['püstol','automaat','haavel','snaiper'],group:V,where:'linnas',text:'Püstol, automaat, haavlipüss või snaiperipüss. Osta relvapoest Ringraja ja haigla vahel.'},
-  {keys:['Digit0','KeyB'],short:['rusikad','rusikad'],group:V,where:'linnas',text:'0 võtab rusikad, B vahetab rusikate ja relva vahel.'},
+  {keys:['Digit0'],short:'rusikad',group:V,where:'linnas',text:'0 vahetab rusikate ja relva vahel.'},
   {keys:['KeyK'],short:'jalahoop',group:V,where:'rusikatega',text:'Jalahoop.'},
   {keys:['Semicolon'],short:'lukusta',group:V,where:'jalgsi',text:'Lukustu sihtmärgile risti lähedal (puldil R3): raam näitab, kelle peal, ja vaade jälgib teda. Hiire või pulgaga kiire tõmme vahetab sihtmärgi, uus vajutus laseb lahti. Kaugus, sein vahel või kadunud sihtmärk lõpetab luku. Tugevus juhtimise seadetes: väljas, pehme või kõva.'}, // B1164
   {keys:['Quote'],short:'varju',group:V,where:'jalgsi',text:'Varju katte taha (puldil R1): sein, pargitud auto, prügikast, kast või madal aed kuni 1,5 m kaugusel. Madala taga kükitad, kõrge vastu seisad. A ja D liiguvad mööda katet ja peatuvad servas. Sihtimine tõuseb üle katte või astub nurga tagant välja, lahti laskmine viib tagasi. Uus vajutus, jooks, hüpe või eemale liikumine lõpetab. Kate peatab teiselt poolt tulevad kuulid.'}, // B1170
@@ -96,7 +96,7 @@ export const bindings=[
   {keys:['KeyJ'],short:'kuller',group:M,where:'linnas',text:'Võta kulleritöö, korja ja vii kohale kollase rombi juures.'},
   {keys:['KeyY'],short:'õhuabi',group:M,where:'kui raadio on käes',text:'Kutsu päästekopter.'},
   {keys:['KeyU'],group:M,where:'abistamisülesandel',text:'Loobu ülesandest.'},
-  {keys:['Digit8'],short:'kiikar',group:M,where:'linnas ja paadis',text:'Kiikar. Paadis ka B.'},
+  {keys:['KeyB','Digit8'],short:['kiikar','kiikar'],group:M,where:'linnas ja paadis',text:'Kiikar: B või 8 avab ja sulgeb.'},
   {keys:['KeyB','KeyR','Delete','KeyZ','KeyQ','KeyE','Escape'],short:[null,null,'kustuta'],group:M,where:'Korter',text:'B kujundusvaade: klõps paneb, lohistus liigutab, R pöörab, Del kustutab, Z võtab tagasi, Q ja E pööravad vaadet, Esc või B tagasi kõndima.'},
   {keys:['KeyF','KeyE'],group:M,where:'Klotsisõda',text:'F haarab või laseb klotsi lahti, E lükkab.'},
   {keys:['KeyF','KeyE','KeyT','KeyQ'],group:M,where:'Pokker',text:'F kontrolli või maksa, E tõsta (või istu lauda), T muuda tõstu suurust, Q loobu.'},

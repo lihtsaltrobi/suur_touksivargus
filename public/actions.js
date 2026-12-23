@@ -106,7 +106,7 @@ function open(rows){
   box.firstChild.focus()
 }
 // B1650: a phone shows no weapon button in a car or a seat with bare hands; the gun is drawn from this list.
-const gunRow=()=>(p.ride||p.seat)&&w.fists&&!w.game&&!down()&&stats.owned.length?[{code:'KeyB',label:'Võta relv kätte'}]:[]
+const gunRow=()=>(p.ride||p.seat)&&w.fists&&!w.game&&!down()&&stats.owned.length?[{code:'Digit0',label:'Võta relv kätte'}]:[]
 // B1574: ☰ → Tegevused lists what can be done here, a single choice too, and never runs it unasked.
 export function showActions(){
   const rows=[...current(),...gunRow()]

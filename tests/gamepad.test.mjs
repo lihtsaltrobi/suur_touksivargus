@@ -54,6 +54,6 @@ test('B1614: in a menu the d-pad, cross and square are gamepad.js\'s own (gamepa
   assert.equal(keyOf(B.down,{modal:true}),null)
   assert.equal(keyOf(B.cross,{modal:true}),null)
   assert.equal(keyOf(B.square,{modal:true}),null)
-  assert.equal(keyOf(B.up),'KeyB')
+  assert.equal(keyOf(B.up),'Digit0')
   assert.equal(keyOf(B.cross),'Space')
 })
