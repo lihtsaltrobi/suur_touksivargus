@@ -7,6 +7,7 @@
 import {onSetup,onFrame,onUi,onKey,testApi,G,p,w,town} from './game.js'
 import {cityReady,progress,start,step,shown,caption,jumped,relaxed,pictureWait} from './loading-rules.js'
 import {ahead,current} from './precompile.js'
+import {patience} from './patient-rules.js'
 
 let el=null,state=null,last=null
 const log=[]
@@ -26,14 +27,14 @@ function screen(){
 }
 function begin(reason){
   state={...start(performance.now()),reason,visible:false}
-  town.rush(true)
+  town.rush(true);patience.on=false
 }
 function end(){
   const ms=Math.round(performance.now()-state.since)
   if(state.visible)log.push({reason:state.reason,ms,ready:state.ready?Math.round(state.ready-state.since):null,timedOut:!state.ready})
   // B1686: the programs of the states the game switches to while playing, made from here on. Once a page.
   if(state.reason==='join')made??=ahead()
-  state=null;town.rush(false)
+  state=null;town.rush(false);patience.on=true
   if(el)el.hidden=true
 }
 function draw(){

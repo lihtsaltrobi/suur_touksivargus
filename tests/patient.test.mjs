@@ -1,0 +1,52 @@
+// B1837: nothing waits for a shader program that the driver is still building (public/patient.js, patient-rules.js).
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+import {gate,quiet,apart,late,shadeKind,patience} from '../public/patient-rules.js'
+import {freezes,clean} from '../public/pace-rules.js'
+
+const never=()=>{throw new Error('asked the driver')},src=f=>readFileSync(new URL('../public/'+f,import.meta.url),'utf8')
+
+test('a new program is not even asked about for a moment',()=>{
+  assert.equal(gate().may(1000,1000,never,1,1000+quiet-1),false)
+})
+test('all waiting programs are asked about in one frame, then not for a while',()=>{
+  const g=gate();let asked=0
+  const no=()=>{asked++;return false},t=quiet
+  assert.equal(g.may(0,0,no,1,t),false)
+  assert.equal(g.may(0,0,()=>true,1,t+5),true)
+  assert.equal(asked,1)
+  assert.equal(g.may(0,0,never,2,t+16),false)
+  assert.equal(g.may(0,0,()=>true,3,t+apart),true)
+})
+test('a program that never says it is ready is drawn with in the end, counted from when it was first wanted',()=>{
+  const no=()=>false
+  assert.equal(gate().may(0,5000,no,1,late+4999),false)
+  assert.equal(gate().may(0,5000,no,1,late+5000),true)
+})
+test('things whose shadow needs another program are of different kinds',()=>{
+  const g=(size=3,morphs=0,tangent)=>({attributes:{color:{itemSize:size},tangent},morphAttributes:morphs?{position:Array(morphs)}:{}})
+  const all=[[{},g()],[{isInstancedMesh:true},g()],[{isInstancedMesh:true,instanceColor:{}},g()],[{isSkinnedMesh:true},g()],[{isBatchedMesh:true},g()],[{},g(4)],[{},g(3,1)],[{},g(3,2)],[{},g(3,0,{})]]
+  assert.equal(new Set(all.map(a=>shadeKind(...a))).size,all.length)
+  assert.equal(shadeKind({},{attributes:{},morphAttributes:{}}),shadeKind({},g()))
+})
+test('it is on in play and wired to the renderer, the kept shadow maps and the loading screen',()=>{
+  assert.equal(patience.on,true)
+  assert.match(src('view.js'),/cascades\(scene,sun,renderer\)\s+patient\(renderer,scene,redraw\)/)
+  assert.match(src('loading.js'),/town\.rush\(true\);patience\.on=false/)
+  assert.match(src('loading.js'),/town\.rush\(false\);patience\.on=true/)
+})
+test('the vendored three.js asks for the uniforms before it has touched the graphics card\'s state',()=>{
+  const three=src('vendor/three.module.min.js'),at=three.search(/this\.renderBufferDirect=function/)
+  assert.ok(at>0)
+  const ask=three.indexOf('.getUniforms()'),use=three.indexOf('.useProgram(',ask)
+  assert.ok(ask>0&&use>ask)
+})
+test('frames the game itself worked on for over a second reach the pace report',()=>{
+  const f=freezes()
+  f.add(20,0);f.add(1500,7);f.add(3000,12);f.add(900,-3)
+  assert.deepEqual(f.take(),{froze:2,lag:3000,made:12})
+  assert.deepEqual(f.take(),{froze:0,lag:0,made:0})
+  assert.match(src('pace-rules.js'),/froze:\[0,600\],lag:\[0,60000\],made:\[0,1000\]/)
+  assert.equal(typeof clean,'function')
+})

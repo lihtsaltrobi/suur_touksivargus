@@ -132,6 +132,8 @@ function anchor(sun,keep,have){
   at.copy(held.at);sun.position.copy(held.from)
   sun.updateMatrixWorld();sun.target.updateMatrixWorld()
 }
+// B1837: a shadow left out while its program was being built (patient.js): the maps that are kept are drawn anew.
+export function redraw(){held.last=null;for(const p of parts)p.last=null}
 // Each cascade in use set ahead of this camera along the sun's way; those whose turn it is go on the list to draw.
 let using=null,usedTier=null,marked=0
 function place(sun,camera,list){
