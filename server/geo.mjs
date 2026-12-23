@@ -30,6 +30,7 @@ import {banks,atmName} from '../public/bank-rules.js'
 import {withAccess,accessLots,linked} from './ski-access.mjs'
 import {withoutStations} from './ski-stations.mjs'
 import {storeys,corners} from '../public/storeys.js'
+import {kaarsildFix,parted} from './kaarsild.mjs'
 import {surfaceClass} from '../public/road-surface.js'
 import {decode} from './rural-tiles.mjs'
 import {parse as parseLandmarks,near as landmarksNear,replaces as landmarkReplaces} from '../public/landmark-rules.js'
@@ -170,7 +171,7 @@ export function gradeTiles(fixes,size=300,margin=30){
 export const bridgeDecks=JSON.parse(readFileSync(new URL('./bridge-decks.json',import.meta.url))).fixes
 // B1927: and the banks of the road bridges the elevation model lays under their water (tools/bridge-banks.mjs).
 const bridgeBanks=JSON.parse(readFileSync(new URL('./bridge-banks.json',import.meta.url))).fixes
-const grades=gradeTiles([...JSON.parse(readFileSync(new URL('./grades.json',import.meta.url))).fixes,...bridgeDecks,...bridgeBanks])
+const grades=gradeTiles([...JSON.parse(readFileSync(new URL('./grades.json',import.meta.url))).fixes,...bridgeDecks.map(kaarsildFix),...bridgeBanks])
 const tracks=new Map(),rails=JSON.parse(gunzipSync(readFileSync(new URL('./rails.json.gz',import.meta.url))))
 // A tagged way is {line,bridge,tunnel,layer,under}. Rail tunnels stay out of the game, as before B1415.
 for(const way of rails)if(way.tunnel!=='yes')bucket(tracks,(way.line||way).map(project))
@@ -334,6 +335,7 @@ async function cityTile([offset,size],file=cities,i,j){
     const marks=under[i+','+j]
     if(marks)for(const w of out.ways||[]){const code=marks[w.line[0]+';'+w.line.at(-1)];if(code)w[code===2?'off':'under']=true}
   }
+  out.ways=parted(out.ways) // B1782: Kaarsild's two walkways
   if(i!==undefined)out.ways=withAccess(i,j,out.ways) // B1889: the access roads of the ski slopes
   if(i!==undefined)out.blocks=withoutStations(i,j,out.blocks) // B1888: the map's lift houses, where the game's stations stand
   return out

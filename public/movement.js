@@ -347,7 +347,10 @@ function advance(dt,ahead,across,speed,jump,walls,cars,water,v){
   if(G.grounded){
     if(p.jump&&!p.landed)p.landed=net.clock()
     const dropped=G.letGo!=null&&safeDrop(G.letGo-y);G.letGo=null // B1104: a let-go from hanging lands softly
-    if(G.vy< -12&&!water&&!w.game&&!p.ride&&!p.carry&&!dropped){
+    // B1782: a long fall comes down so fast that no step may see the feet between the air and the water: whoever lands in it,
+    // and not on a deck over it, has not hit the ground.
+    const wet=G.vy< -12&&(water||!w.game&&town.water(p.x,p.z)&&y<=floor(p.x,p.z,-1e6)+.1)
+    if(G.vy< -12&&!wet&&!w.game&&!p.ride&&!p.carry&&!dropped){
       p.fall=net.now()
       // B1009: a hard landing costs health; snow on open ground (not a roof) softens it.
       const ground=now.season==='winter'&&y<=floor(p.x,p.z,p.y)+.1?'snow':'hard'

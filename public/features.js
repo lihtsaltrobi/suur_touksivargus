@@ -65,6 +65,7 @@ import './math.js'
 import './canvass.js'
 import './shady.js'
 import './mupo-fines.js'
+import './kaarsild.js' // B1782: the walk over the arch of Tartu's footbridge
 import './gangs.js'
 import './motorcade.js'
 import './escape.js'

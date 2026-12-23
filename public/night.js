@@ -182,6 +182,7 @@ function street(minutes){
       size.set(-ex,1,-ez).normalize();turn.setFromUnitVectors(at.set(0,0,1),size)
       lay={m:new T.Matrix4().compose(at.set(x,floor(x,z)+.14,z),turn,size.set(poolSize(dark,l[3]),poolSize(dark,l[3]),1)),share:alone(list.filter(o=>o.l!==l&&Math.abs(o.l[1]-y)<4).map(o=>Math.hypot(o.l[0]-x,o.l[2]-z)).filter(d=>d<crowd(l[3])),crowd(l[3])),until:G.elapsed+4+own(z,x)*3};laid.set(l,lay)
     }
+    if(l[5])continue // B1782: over a bridge's narrow deck a pool would hang in shreds; the lamp still lights what is round it
     const mine=x===under.at.x&&z===under.at.z&&!simple()&&!under.looped?1-.45*under.level:1
     const m=sheen.stretch>1.01?drawn(lay.m,cam,sheen):lay.m
     lie(grounds,lit,m,.14) // B1641: on the ground corner by corner (lamps.js)

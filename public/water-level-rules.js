@@ -83,7 +83,7 @@ export const narrow=w=>w<7?(7-w)*.32:0
 // heights, NaN where the ground is as it was, wet: Uint8Array of 97², 1 + the body whose water covers the point, or 0}.
 export function carve({X,Z,grid,bodies,roads=[],houses=[],sea=[]}){
   const n=side*side,x0=X-150,z0=Z-150,bed=new Float64Array(n).fill(NaN),wet=new Uint8Array(n)
-  const list=bodies.map((b,k)=>({...b,k,d:distances(b,x0,z0)})).filter(b=>b.d)
+  const joined=seams(bodies),list=bodies.map((b,k)=>({...b,k,d:distances(joined[k]?{...b,cuts:joined[k]}:b,x0,z0)})).filter(b=>b.d)
   if(!list.length)return {bed,wet}
   const road=new Float32Array(n).fill(1e3),keep=new Float32Array(n).fill(1e3)
   for(const [line,half] of roads)for(let k=1;k<line.length;k++)near(road,x0,z0,...line[k-1],...line[k],half,half+26)
@@ -113,6 +113,18 @@ export function carve({X,Z,grid,bodies,roads=[],houses=[],sea=[]}){
   return {bed,wet}
 }
 const diagonal=fine*Math.SQRT2+.01
+// B1782: the map draws a wide river in pieces: an edge that two pieces of the same level share runs across the water and is
+// no shore either (a bank stood along it, right under Tartu's Kaarsild). For each body its cuts with these, or undefined.
+export function seams(bodies){
+  const key=(...p)=>p.map(v=>v.toFixed(1)).join(),same=(a,b)=>typeof a==='number'||typeof b==='number'?a===b:!!a&&!!b,edges=new Map()
+  const each=(b,fn)=>b.rings?.forEach((r,n)=>{for(let i=0,j=r.length-2;i<r.length;j=i,i+=2){const p=key(r[j],r[j+1]),q=key(r[i],r[i+1]);if(p!==q)fn(p<q?p+' '+q:q+' '+p,n,i/2)}})
+  bodies.forEach((b,k)=>each(b,e=>edges.has(e)?edges.get(e).add(k):edges.set(e,new Set([k]))))
+  return bodies.map((b,k)=>{
+    let cuts
+    each(b,(e,n,i)=>{if([...edges.get(e)].some(o=>o!==k&&same(b.level,bodies[o].level)))(cuts??=b.rings.map((r,m)=>b.cuts?.[m]?.slice()||Array(r.length/2).fill(0)))[n][i]=1})
+    return cuts
+  })
+}
 // Metres from a body's edge at each fine point, under 0 in it; null when it reaches no point.
 function distances(b,x0,z0){
   const d=new Float32Array(side*side).fill(reach)

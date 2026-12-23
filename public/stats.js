@@ -29,10 +29,11 @@ export function note(kind,o){
   // B878 tie-in: the same attacker's third knockout gives the longer protection.
   if(r.repeat&&kind==='down'){cover.repeated=true;toast(o.name+' ründab korduvalt · pikem kaitse '+rules.repeat/1000+' s')}
   if(r.repeat&&kind==='floored')toast('Korduv rünnak · '+signed(fame.penalty)+' mainet')
+  if(r.first)toast(r.first+' · '+signed(r.d)+' mainet') // B1782
   if(panelOpen())draw()
   return r
 }
-const labels={npc:'Jalakäijad pikali',police:'Politseinikud pikali',given:'Mängijad pikali',taken:'Sind lõid pikali',crashes:'Avariid',wrecks:'Lõhutud sõidukid',arrests:'Vahistamised',jobs:'Tehtud tööd',careful:'Viisakad sõidud',taara:'Taara Pudeli-Ennule',kevadtuled:'Kevadtuled Stroomi rannas'}
+const labels={npc:'Jalakäijad pikali',police:'Politseinikud pikali',given:'Mängijad pikali',taken:'Sind lõid pikali',crashes:'Avariid',wrecks:'Lõhutud sõidukid',arrests:'Vahistamised',jobs:'Tehtud tööd',careful:'Viisakad sõidud',taara:'Taara Pudeli-Ennule',kevadtuled:'Kevadtuled Stroomi rannas',kaarsild:'Üle Kaarsilla kaare'}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
 const panel=()=>document.getElementById('panel')
 const panelOpen=()=>panel()?.open&&panel().querySelector('#tulemused')

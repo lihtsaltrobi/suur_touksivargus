@@ -8,7 +8,7 @@ import {THINGS} from './grime-rules.js'
 import {seedOf} from './material-variety-rules.js'
 import {railed} from './deck-ribbon.js'
 
-export const TONES={concrete:0x9c9a92,edge:0x8b8982,soffit:0x86847d,pier:0x918f87,slope:0x8f8c80,steel:0x6f7378,wood:0x8a6a48,plank:0x9b7b55,yellow:0xf2b01e,dark:0x24302c}
+export const TONES={concrete:0x9c9a92,edge:0x8b8982,soffit:0x86847d,pier:0x918f87,slope:0x8f8c80,steel:0x6f7378,wood:0x8a6a48,plank:0x9b7b55,yellow:0xf2b01e,dark:0x24302c,white:0xd3d5d5}
 const tone=Object.fromEntries(Object.entries(TONES).map(([k,c])=>[k,new T.Color(c).toArray()]))
 let paint
 const material=()=>paint??=varied(grimy(new T.MeshStandardMaterial({vertexColors:true,roughness:.95})),'thing')
@@ -47,7 +47,9 @@ export function strips(t,ground){
   // The section's edge on side k at a station: its metres from the line, and the top of the slab there.
   const edge=(p,k)=>p.sides[k].e
   return {
-    box,
+    box,quad,
+    low(y){low=y}, // B1782: the ground's height under what comes next
+    thin(on){fine=on}, // and whether that is a thin thing, which casts no shadow
     // The beam from a to b: d0, d1 its depth at each end; a wall down to the ground instead (wall), a face across it at
     // each end that stands free (caps). square: a box girder, its sides straight down (B1890).
     beam(a,b,{d0,d1,wall=false,caps=[false,false],tint='concrete',lip=.45,low:foot0=null,square=false}){

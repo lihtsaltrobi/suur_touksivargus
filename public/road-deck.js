@@ -9,6 +9,7 @@ import {strips} from './bridge-strip.js'
 import {terrain} from './streets.js'
 import {late} from './build-steps.js'
 import {struts,lettering} from './bridge-style.js'
+import {kaarsild} from './kaarsild-art.js' // B1782
 
 export function* roadDecks(t,fitted){
   const decks=drawnDecks(t).filter(g=>!g.steps) // B1901: a stair (patkuli.js)
@@ -20,6 +21,7 @@ export function* roadDecks(t,fitted){
     return p.gap>.4?{a0:p.a0,b0:p.b0}:{a0:cut(p.a0),b0:cut(p.b0)}
   }
   for(const g of decks){
+    if(g.arch){kaarsild(t,mesh,ground);continue}
     const {pieces,roads}=yield* deckPlan(t,g),foot=g.width<5,style=g.style
     // How deep the beam is at a station: the shallower of the two pieces that meet there.
     const depth=(p,q)=>q&&!q.wall?Math.min(p.slab,q.slab):p.slab

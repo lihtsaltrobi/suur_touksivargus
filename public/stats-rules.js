@@ -2,6 +2,7 @@
 // A book is what one player name has done: counts this session and in all,
 // knockouts given and taken per opponent, the reputation score and its log.
 import {crimes} from './chase.js'
+import {words} from './kaarsild-rules.js'
 
 export const fame={low:-100,high:100,log:5,window:5*60000,repeat:3,merge:10000,penalty:-10}
 // The label for a score, highest first: [lowest score, name, colour].
@@ -23,13 +24,14 @@ export const deeds={
   errand:{count:'jobs',rep:3,why:'poeskäik kontorile'},
   careful:{count:'careful',rep:2,why:'viisakas tõuksisõit'},
   kevadtuli:{count:'kevadtuled',rep:3,why:'aitasid kevadtuld teha'}, // B883: once the server has settled the fire
+  kaarsild:{count:'kaarsild',once:true,rep:3,why:'käisid üle Kaarsilla kaare',first:words.first}, // B1782: the reputation and the word only the first time
   taara:{count:'taara',rep:10,why:'andsid Pudeli-Ennule taarat'}, // B1590: only once the server has counted it
 }
 const crimeRep={[crimes.shooting]:[-2,'tulistasid linnas'],[crimes.pedestrian]:[-4,'sõitsid inimesele otsa'],[crimes.theft]:[-3,'varastasid sõiduki'],
   [crimes.explosion]:[-4,'plahvatus'],[crimes.arson]:[-5,'süütamine'],[crimes.assault]:[-1,'ründasid'],[crimes.shoplifting]:[-3,'poevargus'],[crimes.speeding]:[-1,'kihutasid'],
   [crimes.cropTheft]:[-3,'varastasid naabri peenralt'], // B1565: Lapitalu's potato thief
   [crimes.burglary]:[-3,'murdsid korterisse']} // B871: an NPC flat's lock picked
-export const counted=['npc','police','given','taken','crashes','wrecks','arrests','jobs','careful','taara','kevadtuled']
+export const counted=['npc','police','given','taken','crashes','wrecks','arrests','jobs','careful','taara','kevadtuled','kaarsild']
 export const fresh=()=>({score:0,log:[],all:{},session:{},beat:{},lost:{},times:{}})
 const clamp=n=>Math.max(fame.low,Math.min(fame.high,Math.round(n)))
 // A saved book, checked field by field; the session part starts again.
@@ -70,6 +72,7 @@ export function record(b,kind,o={},now=Date.now()){
   if(!deed)return {d:0}
   const k=deed.count
   b.session[k]=(b.session[k]||0)+1;b.all[k]=(b.all[k]||0)+1
+  if(deed.once)return b.all[k]>1?{d:0,why:''}:(change(b,deed.rep||0,deed.why,now),{d:deed.rep||0,why:deed.why,first:deed.first})
   const name=typeof o.name==='string'?o.name.slice(0,16):''
   let repeat=false
   if(name&&(kind==='floored'||kind==='down')){
