@@ -108,7 +108,7 @@ test('a room fits a house as large, or houses standing together, and not a small
 
 test('on the map: a room that fits stands under the houses behind its own door on the street side',async()=>{
   let doors=0,fit=0
-  const t0=Date.now()
+  const cpu=process.cpuUsage()
   for(const [i,j] of [[1,1],[1,2],[2,1],[2,2],[2,3],[3,2]]){
     const {places}=await data('tile',i,j),blocks=[]
     for(let u=-1;u<=1;u++)for(let v=-1;v<=1;v++)for(const b of (await data('tile',i+u,j+v))?.blocks||[]){
@@ -141,7 +141,8 @@ test('on the map: a room that fits stands under the houses behind its own door o
   assert.ok(doors>40,'doors '+doors)
   // Here 16 of 78 doors; over central Tallinn (tiles -6..6) 133 of 343 get their room in the house.
   assert.ok(fit/doors>.15,'fit '+fit+'/'+doors)
-  assert.ok(Date.now()-t0<20000)
+  // CPU time, not the clock: beside other work on the machine the clock ran past 20 s though nothing had got slower.
+  const {user}=process.cpuUsage(cpu);assert.ok(user<4e7,(user/1e6).toFixed(1)+' s of CPU')
 })
 
 // Walks from (x,z) heading the world way (dx,dz) as movement.js does (axis by axis, a step undone when it ends within
