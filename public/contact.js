@@ -95,6 +95,13 @@ function shapeOf(type,length){
   }
   return shapes.get(key)
 }
+// B1265: whether water lies near the camera: it mirrors what is by it in dry weather too.
+function byWater(){
+  if(!town)return false
+  const {x,z}=camera.position
+  for(const t of town.tiles.values())if((t.sea?.length||t.ponds?.length)&&Math.abs(t.x-x)<190&&Math.abs(t.z-z)<190)return true
+  return false
+}
 let n=0,lampy=false,range=70,most=MOST
 function put(x,y,z,q,kind,hw,hl,dark,wh){
   if(n>=most)return
@@ -140,7 +147,7 @@ function update(){
   state.light=light;state.tier=tier
   range=tier.range;most=Math.min(MOST,tier.most);lampy=light.lamp>.01
   if(lampy&&(gathered<0||G.elapsed-gathered>2)){gather();gathered=G.elapsed}
-  mirror.begin(camera,on&&wet.state.value.x>.02,level(),windowsLit(minutes).home,day) // B1249: the wet ground mirrors what is gone through here
+  mirror.begin(camera,on&&(wet.state.value.x>.02||byWater()),level(),windowsLit(minutes).home,day) // B1249: the wet ground mirrors what is gone through here
   if(on&&town){
     // The players first: their own figure is the one looked at most.
     for(const q of [p,...(w.others||[])]){

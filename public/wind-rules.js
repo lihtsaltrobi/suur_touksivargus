@@ -61,6 +61,9 @@ export const slant=(power,fall)=>Math.min(1.1,.55*METRES*Math.max(0,power)/fall)
 // GLSL. windWay: xy the way it blows to; windGusts: the three phases (air), one object for every material (wind.js puts
 // it into three.js's own shaders). windGust as gustAt above.
 const F=v=>{const s=String(+(+v).toFixed(6));return /[.e]/.test(s)?s:s+'.'}
+// The shaders' uniforms, written once a frame by wind.js. Plain objects: three.js hands them on as they are when it
+// copies a material's uniforms, so one write reaches every shader that reads them.
+export const windUniforms={windWay:{value:{x:air.x,y:air.z,z:0,w:0}},windGusts:{value:{x:0,y:0,z:0,w:0}}}
 export const gustGlsl=`uniform vec4 windWay,windGusts;
 float windGust(vec2 at,float late){
   float s=sin(dot(at,vec2(${F(K[2][0])},${F(K[2][1])}))-windGusts.z+${F(RATE[2])}*late);

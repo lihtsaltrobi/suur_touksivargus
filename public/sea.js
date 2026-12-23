@@ -8,6 +8,10 @@ import {vertexNormals} from './vertex-normals.js'
 import {now} from './season.js'
 import {onJetty} from './fish-rules.js'
 import {waveMap} from './waves.js'
+import {gustGlsl,windUniforms} from './wind-rules.js'
+import {street} from './street-mirror.js'
+import {shader as streetShader} from './street-mirror-rules.js'
+import {shader as lookShader,AIR,BED,TAKES,DEPTH,SWAY,WIND,POND,encodeDepth} from './water-look-rules.js'
 import {SHORE,shoreField,shoreAt,softField,strips,encode} from './shore-rules.js'
 
 // B1728: the smooth shore (shore-rules.js), worked out once for a tile's sea and shared by every copy of the tile
@@ -86,11 +90,12 @@ export const waterLight={value:new T.Vector4()},waterState={value:new T.Vector4(
 // B1728: a tile's shore (shore-rules.js) as a two-channel map: the signed distance and how natural the shore is
 // (a beach 1, a harbour's quay 0).
 // Off the bay (ponds, the open sea by the ferry and Aegna) shoreBox.w is 0 and the water is deep everywhere.
+// B1265: a tile's lakes and rivers of known level have their depth there instead (shoreBox.w 2, depthOf below).
 const deep=new T.DataTexture(new Uint8Array([0,255]),1,1,T.RGFormat);deep.needsUpdate=true
 // A whole number of turns per tide cycle (4096 s), so nothing jumps when the clock wraps.
 const turn=k=>(2*Math.PI*k/4096).toFixed(6),F=v=>Number.isInteger(v)?v+'.':String(v)
 const water=calm=>new T.ShaderMaterial({
-  uniforms:{time:tide,waves,waterLight,waterState,waterLamp,shore:{value:deep},shoreBox:{value:new T.Vector4(0,0,0,0)},...T.UniformsUtils.clone(T.UniformsLib.fog)},fog:true,side:T.DoubleSide,
+  uniforms:{time:tide,waves,waterLight,waterState,waterLamp,shore:{value:deep},shoreBox:{value:new T.Vector4(0,0,0,0)},...windUniforms,...street,...T.UniformsUtils.clone(T.UniformsLib.fog)},fog:true,side:T.DoubleSide,
   vertexShader:`
     #include <fog_pars_vertex>
     varying vec3 world;
@@ -106,6 +111,9 @@ const water=calm=>new T.ShaderMaterial({
     uniform float time;
     uniform sampler2D waves,shore;
     uniform vec4 waterLight,waterState,waterLamp,shoreBox;
+    ${gustGlsl}
+    ${streetShader}
+    ${lookShader}
     // xy: slope, z: crest height. Rotate the slopes back from the patch's wind direction.
     // Travel a whole number of repeats per tide cycle (4096 seconds), shorter waves moving slower.
     vec3 wave(vec2 p,vec2 wind,float scale,vec2 travel){
@@ -116,29 +124,33 @@ const water=calm=>new T.ShaderMaterial({
     void main(){
       // B1728: the shore: past its line the ground shows (the mesh reaches a little over it), towards it the water
       // shallows. A harbour's quays (shore-rules.js HARBOURS) keep deep water to the wall.
-      float sd=-${F(SHORE.water)},soft=1.;
-      if(shoreBox.w>.5){vec2 sh=texture2D(shore,(world.xz-shoreBox.xy)*shoreBox.z).rg;sd=sh.r*${F(SHORE.water+SHORE.land)}-${F(SHORE.water)};soft=sh.g;}
+      float sd=-${F(SHORE.water)},soft=1.,bed=${F(BED.quay)};
+      if(shoreBox.w>1.5)bed=texture2D(shore,(world.xz-shoreBox.xy)*shoreBox.z).r*${F(DEPTH.full)};
+      else if(shoreBox.w>.5){vec2 sh=texture2D(shore,(world.xz-shoreBox.xy)*shoreBox.z).rg;sd=sh.r*${F(SHORE.water+SHORE.land)}-${F(SHORE.water)};soft=sh.g;bed=waterBed(-sd,soft);}
       if(sd>0.)discard;
       float depth=-sd,shallow=(1.-smoothstep(0.,13.,depth))*(.25+.75*soft);
+      if(shoreBox.w>1.5)shallow=(1.-smoothstep(0.,1.6,bed))*.6;
       vec3 eye=normalize(cameraPosition-world);
       float day=waterState.x,wet=waterState.y,tier=waterState.z;
       // B1728: seen from far the 33 m patch must not repeat: a slow field kilometres across warps the waves and
       // varies the wind over the bay, rougher and darker in a gust, smooth and sky-bright in a calm.
       float g1=texture2D(waves,mat2(.8,-.6,.6,.8)*world.xz/1733.-vec2(1.,0.)*(time/4096.)).z-.5;
       float g2=tier<2.5?texture2D(waves,mat2(-.28,.96,-.96,-.28)*world.xz/619.-vec2(-1.,2.)*(time/4096.)).z-.5:0.;
-      float gust=clamp(.5+2.4*(g1+.6*g2),0.,1.);
+      // B1258: and the wind's own gusts run over it (wind.js), and its strength makes the waves.
+      float blown=${F(WIND.still)}+${F(+(1-WIND.still).toFixed(3))}*min(${F(WIND.full)},windWay.z/.6);
+      float gust=clamp(.15+1.6*(g1+.6*g2)+.7*windGust(world.xz,0.),0.,1.);
       vec2 p=world.xz+vec2(g1,g2)*9.;
-      vec3 w=wave(p,vec2(.8,.6),1./33.,vec2(281.,21.));
-      w+=wave(p,vec2(.96,-.28),1./12.7,vec2(407.,-39.))*.83;
+      vec3 w=wave(p,vec2(.8,.6),1./33.,vec2(281.,21.))*waterAlong(vec2(.8,.6),windWay.xy);
+      w+=wave(p,vec2(.96,-.28),1./12.7,vec2(407.,-39.))*.83*waterAlong(vec2(.96,-.28),windWay.xy);
       if(tier<2.5){
-        w+=wave(p,vec2(.28,.96),1./5.1,vec2(677.,61.))*.6;
+        w+=wave(p,vec2(.28,.96),1./5.1,vec2(677.,61.))*.6*waterAlong(vec2(.28,.96),windWay.xy);
         if(tier<1.5){
-          w+=wave(p,vec2(.6,-.8),1./2.17,vec2(1053.,-97.))*.43;
-          w+=wave(p,vec2(1.,0.),1./.81,vec2(1781.,138.))*.29;
+          w+=wave(p,vec2(.6,-.8),1./2.17,vec2(1053.,-97.))*.43*waterAlong(vec2(.6,-.8),windWay.xy);
+          w+=wave(p,vec2(1.,0.),1./.81,vec2(1781.,138.))*.29*waterAlong(vec2(1.,0.),windWay.xy);
         }
       }
       float far=smoothstep(250.,1600.,length(cameraPosition-world));
-      vec2 slope=w.xy*(${calm?'.19':'.73'}+wet*.13)*mix(.45,1.4,gust)*(1.-.5*shallow)*(1.-.4*far);
+      vec2 slope=w.xy*(${calm?'.19':'.73'}+wet*.13)*blown*mix(.45,1.4,gust)*(1.-.5*shallow)*(1.-.4*far);
       vec3 normal=normalize(vec3(slope.x,1.,slope.y));
       vec3 reflected=reflect(-eye,normal);
       // Schlick for air/water. Below-horizon rays see another wave face.
@@ -148,11 +160,27 @@ const water=calm=>new T.ShaderMaterial({
       #ifdef USE_FOG
         sky=tier<2.5?aerialSkyLinear(reflected):mix(aerialHorizon,aerialMid,clamp(reflected.y*4.,0.,1.));
       #endif
+      // B1265: the houses, boats, posts and cars in it, torn by the waves; a rough sea keeps only their colour.
+      float rough=${F(SWAY.least)}+${F(SWAY.blur)}*length(slope);
+      if(cityOn>0.&&far<.5){
+        vec4 seen=streetMirror(world,normalize(vec3(reflected.x,abs(reflected.y)+.002,reflected.z)),rough);
+        sky=sky*(1.-seen.a)+seen.rgb;
+      }
       float crest=clamp(.4+w.z,0.,1.);
       vec3 body=mix(vec3(.005,.035,.057),vec3(.015,.117,.13),crest*crest)*mix(1.3,.8,gust);
       // B1728: over sand the shallows turn a light green.
       body=mix(body,vec3(.07,.16,.13),shallow*.8);
-      body*=.025+day*(.98-.43*wet);
+      float lit=.025+day*(.98-.43*wet);
+      body*=lit;
+      // The bed, where the eye's ray, bent at the surface, comes to it, through as much water as lies between.
+      if(bed<${F(BED.show)}&&tier<2.5){
+        vec3 down=refract(-eye,normal,${AIR.toFixed(4)});
+        float path=bed/max(-down.y,.2);
+        vec3 ground=waterFloor(waves,world.xz+down.xz*path,bed,time,waterLight.w,step(tier,1.5)*(1.-smoothstep(20.,60.,length(cameraPosition-world))))*lit${calm?`*vec3(${POND.mud.map(F).join(',')})`:''};
+        // The foot of a post or a boat's hull under the water, bent the same way.
+        if(boxes>.5){vec4 foot=streetFoot(world,down,path);ground=mix(ground,foot.rgb*lit,foot.a);}
+        body=mix(body,ground,exp(-vec3(${TAKES.map(k=>F(+(k*(calm?POND.murk:1)).toFixed(3))).join(',')})*(bed+path)*.5)*(1.-smoothstep(${F(BED.show*.6)},${F(BED.show)},bed)));
+      }
       vec3 color=mix(body,sky,fresnel*(.32+.52*smoothstep(-.18,.08,reflected.y)));
       // A broken path of light on facets facing the sun (moon after dusk).
       float glint=max(0.,dot(reflected,waterLight.xyz));
@@ -199,6 +227,22 @@ function seaFor(field,soft){
   // Texel middles on the tile's points: u = (x − x0 + step/2) / (size · step).
   m.uniforms.shore={value:map}
   m.uniforms.shoreBox={value:new T.Vector4(field.x0-field.step/2,field.z0-field.step/2,1/(N*field.step),1)}
+  m.addEventListener('dispose',()=>map.dispose())
+  return m
+}
+// B1265: the lakes, ponds and rivers of a tile whose level is known: how deep they are, a texel every 3.125 m as the
+// ground's own mesh, made once with the tile.
+function* pondFor(t){
+  const N=DEPTH.size,step=300/(N-1),data=new Uint8Array(N*N)
+  for(let j=0;j<N;j++){
+    if(late())yield
+    for(let i=0;i<N;i++){const x=t.x-150+i*step,z=t.z-150+j*step,level=waterLevel(t,x,z);if(level!==null)data[j*N+i]=encodeDepth(level-terrain(t,x,z))}
+  }
+  const map=new T.DataTexture(data,N,N,T.RedFormat)
+  map.unpackAlignment=1;map.magFilter=map.minFilter=T.LinearFilter;map.generateMipmaps=false;map.needsUpdate=true
+  const m=new T.ShaderMaterial({vertexShader:pondMaterial.vertexShader,fragmentShader:pondMaterial.fragmentShader,fog:true,side:T.DoubleSide})
+  m.uniforms=Object.create(pondMaterial.uniforms)
+  m.uniforms.shore={value:map};m.uniforms.shoreBox={value:new T.Vector4(t.x-150-step/2,t.z-150-step/2,1/(N*step),2)}
   m.addEventListener('dispose',()=>map.dispose())
   return m
 }
@@ -277,7 +321,7 @@ function* levelWater(t){
       for(const [x,z] of [p,q,r])points.push(x,levelAt(level,t.x,t.z,x,z)-datum,z)
     }
   }
-  yield* waterMesh(t,open,pondMaterial,'Tiigid')
+  if(open.length){const mesh=yield* waterMesh(t,open,yield* pondFor(t),'Tiigid');mesh.userData.own=true}
   const ice=yield* waterMesh(t,solid,iceMaterial(),'Jää');if(ice)ice.receiveShadow=true
 }
 // B1500: the water of the tile's own square, out of the roads over it, on the ground mesh's own grid (water-rules.js

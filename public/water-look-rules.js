@@ -1,0 +1,50 @@
+// B1265: water with a bottom and a picture in it. At a natural shore the bed shows through the shallows and goes under
+// in the water's own colour with the depth; the eye's ray is bent at the surface, so the bed and the foot of a post in
+// the water stand nearer the waterline than they are, and sway with the waves, while the post over the water stays
+// straight. The surface mirrors the houses of the panorama (mirror-rules.js) and the boats, posts and cars close by
+// (street-mirror-rules.js), torn by the waves: the calmer the water the clearer. One shader for the sea and the ponds
+// (sea.js), no second pass. Pure: the same numbers in the shader and in JS for the tests.
+export const AIR=1/1.333
+// The bed at a natural shore: `foot` metres at the line, falling `fall` a metre and faster further out (`curve`); under
+// a quay it lies `quay` metres deep, where nothing of it is seen. show: deeper than this the bed is not worked out.
+export const BED={foot:.03,fall:.075,curve:.0045,quay:6,show:4}
+// What a metre of the water takes of the light of each colour: a yellowish green is left, as in the Baltic and in a pond.
+export const TAKES=[.95,.6,.95]
+// A pond is murkier than the bay (times as much is taken) and has mud for sand (its bed's colour times this).
+export const POND={murk:2.6,mud:[.42,.42,.34]}
+// A lake's or river's own depth map (sea.js depthOf): a point every 3.125 m, as its ground's mesh, full scale `full` metres.
+export const DEPTH={size:97,full:5}
+// How much a wave's slope sways the picture of the houses and boats, and how much more it blurs it.
+export const SWAY={blur:.22,least:.02}
+// How far the waves follow the wind (wind-rules.js): a layer running with it `along`, one across it `across`; a flat
+// calm keeps `still` of their height, a gust runs over them as a darker, rougher patch.
+export const WIND={along:1.15,across:.55,still:.42,full:1.5}
+
+const F=v=>Number.isInteger(v)?v+'.':String(v),clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v))
+// The bed's depth (m) d metres out from the shore line; soft 1 a beach, 0 a quay.
+export const bedAt=(d,soft=1)=>BED.quay+(Math.min(BED.quay,BED.foot+BED.fall*d+BED.curve*d*d)-BED.quay)*clamp(soft)
+// The slope (rise per metre along) of the eye's ray under the surface: down is how steeply it came (sine of its angle).
+export function under(down){const across=Math.sqrt(1-down*down)*AIR;return {across,down:Math.sqrt(1-across*across)}}
+// The share of each colour of the bed that comes back through depth h seen at that angle.
+export const through=(h,down=1)=>{const u=under(down);return TAKES.map(k=>Math.exp(-k*(h+h/u.down)*.5))}
+// How far (m) from where a straight look would meet it a point h deep is seen: always nearer the eye's side.
+export const shift=(h,down)=>h*Math.sqrt(1-down*down)/down-h*under(down).across/under(down).down
+// How high the waves are for the wind's power (0 calm .. 2 storm).
+export const height=power=>WIND.still+(1-WIND.still)*Math.min(WIND.full,Math.max(0,power)/.6)
+export const encodeDepth=m=>Math.round(255*clamp(m/DEPTH.full))
+
+export const shader=`
+float waterBed(float d,float soft){return mix(${F(BED.quay)},min(${F(BED.quay)},${F(BED.foot)}+d*(${F(BED.fall)}+${F(BED.curve)}*d)),soft);}
+// The bed itself at q (world metres): sand in ripples, darker weed and stones, and by day the sun's bright net on it.
+vec3 waterFloor(sampler2D waves,vec2 q,float h,float t,float sun,float fine){
+  float broad=texture2D(waves,q/61.).z,stones=texture2D(waves,mat2(.8,-.6,.6,.8)*q/9.).z,grain=texture2D(waves,q/2.1).z;
+  vec3 c=mix(vec3(.36,.29,.17),vec3(.47,.4,.26),smoothstep(.35,.7,broad))*(.82+.36*grain);
+  c=mix(c,vec3(.11,.12,.075),smoothstep(.56,.74,stones)*.75);
+  if(fine>.5&&sun>.01){
+    float a=texture2D(waves,q/3.1+vec2(.021,.013)*t).z,b=texture2D(waves,mat2(.6,.8,-.8,.6)*q/2.6-vec2(.017,.024)*t).z;
+    c*=1.+min(sun,1.)*.9*pow(max(0.,1.-abs(a-b)*6.),3.)*smoothstep(0.,.35,h)*exp(-h*.5);
+  }
+  return c;
+}
+float waterAlong(vec2 dir,vec2 way){return mix(${F(WIND.across)},${F(WIND.along)},clamp(dot(dir,way),0.,1.));}
+`

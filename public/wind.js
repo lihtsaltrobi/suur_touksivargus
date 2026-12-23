@@ -7,13 +7,11 @@ import {forecast} from './weather.js'
 import {now} from './season.js'
 import {citySeconds} from './clock.js'
 import {wind} from './grove.js'
-import {strength,air,setAir} from './wind-rules.js'
+import {strength,air,setAir,windUniforms} from './wind-rules.js'
 import {G,onFrame,testApi,net} from './game.js'
 
-// Plain objects: three.js hands them on as they are when it copies a material's uniforms, so one write reaches every
-// shader that reads them (grove.js's trees through wind-rules.js gust, sea.js's water).
-const way={value:{x:air.x,y:air.z,z:0,w:0}},gusts={value:{x:0,y:0,z:0,w:0}}
-export const windUniforms={windWay:way,windGusts:gusts}
+// Every shader may read them (grove.js's trees do through wind-rules.js gust; sea.js's water takes them itself).
+const {windWay:way,windGusts:gusts}=windUniforms
 for(const s of Object.values(T.ShaderLib))if(s.uniforms)Object.assign(s.uniforms,windUniforms)
 
 const still=matchMedia('(prefers-reduced-motion:reduce)')

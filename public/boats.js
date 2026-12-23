@@ -15,6 +15,7 @@ import {boats,craft,stepBoat,landings,landingNear,openSea,onIsland,island,aegna,
 import {windOf,stepSail,rigged,packSail,unpackSail,heelOf,offBow,windWords,rig} from './sail-rules.js'
 import {jettyFloor} from './ships.js'
 import {citySeconds} from './clock.js'
+import {sources,thing} from './street-mirror.js'
 import {datum} from './streets.js'
 import {has,put,ready} from './vessel-model.js'
 import {G,onFrame,onKey,onPrompt,onSetup,onUi,ask,testApi,p,w,net,town,outside,scene,camera,canvas,ui,pad,distance,floor} from './game.js'
@@ -432,6 +433,19 @@ function draw(){
     if(o.gun)o.gun.visible=false
   }
 }
+// B1265: for the water's mirror picture (street-mirror.js): the hulls that are drawn, and the quay's deck and posts.
+const hullColour={kala:0x2f6f9f,jaht:0xf1efe6,purje:0xe9e4d4}
+const afloatAt=(type,x,y,z,a)=>thing(x,y-.2,z,type==='kala'?1.5:1,a,boats[type].beam*.45,boats[type].length*.45,hullColour[type])
+sources.push(eye=>{
+  for(const q of [p,...w.others])if(q.boat&&actors.get(q===p?'me':q.id)?.boat)afloatAt(q.boat,q.x,q.y,q.z,q.a)
+  if(marina?.visible&&Math.hypot(eye.x-quay.pier.x,eye.z-quay.pier.z)<110){
+    const P=quay.pier,y=ground(P.x,P.z)
+    for(const m of quay.moored)if(b?.from!==m)afloatAt(m.type,m.x,y+ride,m.z,m.a)
+    thing(P.x,y+P.top-.14,P.z,.14,0,P.w/2,P.l/2,wood,true)
+    for(let v=-P.l/2+2;v<=P.l/2-2;v+=6)for(const s of [-1,1])thing(P.x+s*(P.w/2-.2),y-1.6,P.z+v,P.top+1.6,0,.13,.13,0x5b4636)
+  }
+  for(const [r,o] of moored)if(o.visible)afloatAt(r.type,o.position.x,o.position.y,o.position.z,r.boat.a)
+})
 function view(){
   if(!b||G.bino)return
   const yaw=b.a+G.vehicleLook,d=b.type==='kala'?11:15,dx=Math.sin(yaw),dz=Math.cos(yaw)

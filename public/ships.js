@@ -12,6 +12,7 @@ import {clearFar} from './weather.js'
 import {binoculars} from './boat-rules.js'
 import {mapMarks} from './hud.js'
 import * as sound from './sound.js'
+import {sources,thing} from './street-mirror.js'
 import {G,p,w,net,town,outside,camera,distance,onFrame,onSetup,onUi,testApi} from './game.js'
 
 const glow=new T.MeshBasicMaterial({color:0xffdf9e}),drawn=new Map(),deck=.95
@@ -128,6 +129,13 @@ function harbours(){
     if(distance(q)<q.r+30)for(const b of q.walls)if(distance(b)<Math.max(b.w,b.d)/2+25)G.walls.push(b)
   }
 }
+// B1265: the jetties' decks and the yachts at them, for the water's mirror picture.
+sources.push(eye=>{
+  for(const q of quays)if(q.g?.visible&&Math.hypot(eye.x-q.x,eye.z-q.z)<q.r+50)for(const b of q.walls){
+    if(b.roofAt)thing(b.x,b.h-.6,b.z,.6,b.a,b.w/2,b.d/2,0x8f7a5c,true)
+    else thing(b.x,b.h-1.1,b.z,1.1,b.a,b.w/2,b.d/2,0xe8e8e2)
+  }
+})
 // B1657: the deck height of a built yacht-harbour jetty at x,z (boats.js steps a sailor off onto it), else null.
 export function jettyFloor(x,z){
   for(const q of quays)for(const b of q.walls||[]){

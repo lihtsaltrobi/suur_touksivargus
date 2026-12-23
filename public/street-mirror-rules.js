@@ -33,7 +33,7 @@ export const windows=share=>LAMP*clamp(share/.4)
 const smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t)}
 
 // The boxes worth showing, kept in one array of numbers: x, y (the foot), z, height, cos and sin of the turn, half
-// width, half length, r, g, b, kind (1 a vehicle, -1 a person), distance.
+// width, half length (below 0: a deck that hangs over the water, B1265), r, g, b, kind (1 a vehicle, -1 a person or thing), distance.
 export const SIZE=13
 export function shelf(most=BOXES){
   const data=new Float32Array((most+1)*SIZE),s={n:0,data}
@@ -111,12 +111,14 @@ vec4 streetBoxes(vec3 at,vec3 d,float rough){
     if(abs(v.x)<1e-4)v.x=1e-4;
     if(abs(v.y)<1e-4)v.y=1e-4;
     float soft=${F(BLUR.edge)}+${F(BLUR.across)}*rough*length(o.xz);
-    vec2 e=B.zw+soft,t0=(-e-p)/v,t1=(e-p)/v,lo=min(t0,t1),hi=max(t0,t1);
+    vec2 e=vec2(B.z,abs(B.w))+soft,t0=(-e-p)/v,t1=(e-p)/v,lo=min(t0,t1),hi=max(t0,t1);
     float tn=max(max(lo.x,lo.y),0.),tf=min(hi.x,hi.y);
     if(tf>tn){
       float high=o.y+d.y*tn,up=${F(BLUR.edge)}+${F(BLUR.up)}*rough*tn;
       float k=smoothstep(0.,3.*soft,tf-tn)*(1.-smoothstep(A.w-up,A.w+up,high))*abs(C.w);
       vec3 c=C.rgb;
+      // A deck over the water: its edge where the ray comes in at its height, else its dark underside.
+      if(B.w<0.){k*=smoothstep(-up,up,o.y+d.y*tf);c*=mix(.2,1.,smoothstep(-up,up,high));}
       if(C.w>0.){
         float r=high/A.w,q=up/A.w;
         float band=smoothstep(${F(LOOK.band[0])}-q,${F(LOOK.band[0])}+q,r)*(1.-smoothstep(${F(LOOK.band[1])}-q,${F(LOOK.band[1])}+q,r));
@@ -126,6 +128,21 @@ vec4 streetBoxes(vec3 at,vec3 d,float rough){
     }
   }
   return got;
+}
+// B1265: what of the boxes stands in the water within far metres along d, the eye's ray under the surface.
+vec4 streetFoot(vec3 at,vec3 d,float far){
+  for(int i=0;i<${BOXES};i++){
+    if(float(i)>=boxes)break;
+    vec4 A=boxAt[i],B=boxTurn[i];
+    vec3 o=at-A.xyz;
+    vec2 p=vec2(B.x*o.x-B.y*o.z,B.y*o.x+B.x*o.z),v=vec2(B.x*d.x-B.y*d.z,B.y*d.x+B.x*d.z);
+    if(abs(v.x)<1e-4)v.x=1e-4;
+    if(abs(v.y)<1e-4)v.y=1e-4;
+    vec2 e=vec2(B.z,abs(B.w)),t0=(-e-p)/v,t1=(e-p)/v,lo=min(t0,t1),hi=max(t0,t1);
+    float tn=max(max(lo.x,lo.y),0.);
+    if(B.w>0.&&min(hi.x,hi.y)>tn&&tn<far&&o.y+d.y*tn<A.w)return vec4(boxLook[i].rgb*.7,1.);
+  }
+  return vec4(0.);
 }
 vec4 streetMirror(vec3 at,vec3 d,float rough){
   if(cityOn<=0.)return vec4(0.);
