@@ -156,7 +156,7 @@ function step(q,dt,alarmed){
   if(q.m>=1&&q.seen>0)raiseAlarm(lines.alarm)
   // The look: arms up and the meter's mark when alert; the cone grows red as the meter fills.
   if(alarmed||q.m>=.25)raiseArms(o,true)
-  else if(o.userData.joints){const {arms}=o.userData.joints;arms[1].rotation.set(.9,0,-.1);arms[0].rotation.set(.8,0,.4)}
+  else if(o.userData.joints){const {arms,forearms,body}=o.userData.joints;arms[1].rotation.set(.9,0,-.1);arms[0].rotation.set(.8,0,.4);forearms[1].rotation.set(0,0,0);body.rotation.y=0} // raiseArms turns those too
   const shown=mark(alarmed?1:q.m)
   q.ask.visible=shown==='?';q.bang.visible=shown==='!'
   const r=reach({light:daylight(G.minutes),lit:distance(q.at,gate.g)<eye.lit})*(alarmed?1.3:1)
