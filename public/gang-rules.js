@@ -22,7 +22,7 @@ export const reasons=[
 export const reasonOf=seed=>reasons[Math.abs(seed|0)%reasons.length]
 export const estate=cars.Estate
 // A new row when you drive past in the estate.
-export const carRow=['„'+estate+'? See on ju meie auto!“','„Ei ole, meie oma! Võrus sõidavad kõik '+estate+'ga!“']
+export const carRow=['„'+estate+'? See on ju meie auto!“','„Ei ole, meie oma! Võrus sõidavad kõik '+estate+'-ga!“']
 export const answers=[['Aita põlvakaid','polva'],['Aita võrukaid','voru'],['Proovi neid lepitada','peace'],['Mine mööda','walk']]
 // The outcome of your answer: money got, health lost, the line, who won. roll is 0..1, chance how easily they make peace.
 export function outcome(id,roll=0,chance=.5){
