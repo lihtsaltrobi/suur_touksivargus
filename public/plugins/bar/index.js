@@ -9,6 +9,7 @@ import {door,normal,marker,yard,bpm,beatAt,price,drinks,wobble,moves,dance,beat}
 // Triinu baar (B846): a roadside bar in Rimmi küla, Antsla vald (B1601), where the party never stops.
 export const manifest={name:'Triinu baar',at:along(marker.x,marker.z),icon:'♫',color:0xff4fd8,peaceful:true,city:'Rimmi'}
 const neonPink=0xff4fd8,neonCyan=0x3ff6ff,palette=[0xff2fb4,0x2fd9ff,0xffe23f,0x7a3dff,0x37ff8b,0xff6a2f]
+const tint=new T.Color()
 let w,want,last,pending,wobbleAt,tiles,ball,specks,beams,crowd,staff,timer,girls
 // Unlit meshes with their own geometry, so dispose() frees them with the room or the tile.
 function glow(g,c,x,y,z,sx,sy,sz,opacity=1){
@@ -155,10 +156,10 @@ function room(){
   // B848: the south end of the counter serves the legendary dish, one plate on show.
   neonSign(w.root,'SEAPRAAD €'+dish.price,-8.95,3.2,-2.4,2.2,.42,'#ffa64a').rotation.y=Math.PI/2
   // Dance floor tiles light up in turn with the beat.
-  tiles=[]
-  for(let i=0;i<6;i++)for(let j=0;j<5;j++){
-    const m=glow(w.root,palette[0],-1.5+i*1.4,.012,-5.8+j*1.4,1.34,.02,1.34);m.i=i;m.j=j;tiles.push(m)
-  }
+  // B1837: one draw for the thirty, each with its own colour.
+  tiles=new T.InstancedMesh(new T.BoxGeometry(1.34,.02,1.34),new T.MeshBasicMaterial({fog:false}),30);tiles.userData.own=true
+  for(let i=0;i<6;i++)for(let j=0;j<5;j++)tiles.setMatrixAt(i*5+j,new T.Matrix4().makeTranslation(-1.5+i*1.4,.012,-5.8+j*1.4))
+  w.root.add(tiles)
   // The mirror ball, light specks it throws around the room, and four swinging beams.
   const mirror=new T.Mesh(new T.SphereGeometry(.55,14,10),new T.MeshStandardMaterial({color:0xe9eef5,metalness:.9,roughness:.25,flatShading:true,emissive:0x333344}))
   mirror.userData.own=true;mirror.position.set(2,3.9,-3);w.root.add(mirror);ball=mirror
@@ -255,10 +256,9 @@ export function tick(){
   if(want&&w.p.moving)want=0
   const key='dance:'+w.net.id
   if(!pending&&(w.state[key]||0)!==want){pending=true;w.change({[key]:want},()=>{pending=false},()=>{pending=false})}
-  for(const m of tiles){
-    const c=palette[(m.i*2+m.j*3+step)%palette.length]
-    m.material.color.setHex(c).multiplyScalar((m.i+m.j+step)%3?pulse*.55:pulse)
-  }
+  for(let i=0;i<6;i++)for(let j=0;j<5;j++)
+    tiles.setColorAt(i*5+j,tint.setHex(palette[(i*2+j*3+step)%palette.length]).multiplyScalar((i+j+step)%3?pulse*.55:pulse))
+  tiles.instanceColor.needsUpdate=true
   ball.rotation.y=t*.8;specks.rotation.y=t*.8
   beams.forEach((p,i)=>{
     p.rotation.x=.55*Math.sin(t*1.1+i*1.7);p.rotation.z=.55*Math.cos(t*.9+i*2.3)

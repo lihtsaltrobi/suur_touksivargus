@@ -19,7 +19,7 @@ export const figureSamples=()=>samples(outline) // B1739
 // B1385: anybody who is neither a player nor a walker: officers, sellers, passengers. person() alone stays in some
 // sixty pieces, each an order of its own to the graphics card, twice with its shadow. Here it is one (B1739).
 export function figure(g,look,profile,ankles){const o=person(g,look,profile,ankles,faceOf(look,profile));o.userData.join();people.add(new WeakRef(o));return o}
-export function pedestrian(g,look,profile={},single=false,ankles=false){
+export function pedestrian(g,look,profile={},single=true,ankles=false){
   // Merge each rigid body part separately. Keep the joints for walking and falls.
   const actor=person(g,look,profile,ankles,faceOf(look,profile))
   people.add(new WeakRef(actor))

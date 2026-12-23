@@ -6,7 +6,7 @@ import {poseNpc} from '../public/npc-motion.js'
 
 test('B1351 one street mesh follows all nine moving parts and leaves the eyelids free',()=>{
   const root=new T.Group(),look=wardrobe(15)
-  const old=pedestrian(root,1,look),actor=pedestrian(root,1,look,true)
+  const old=pedestrian(root,1,look,false),actor=pedestrian(root,1,look,true)
   const mesh=actor.children.find(o=>o.isSkinnedMesh)
   assert.ok(mesh.castShadow&&mesh.receiveShadow)
   const {body,arms,legs,shins,forearms,flaps}=old.userData.joints
