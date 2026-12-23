@@ -47,6 +47,7 @@ import {rareName} from './jasper-rules.js' // B1571: Jasper's rare cars go by th
 import {alight} from './busride.js'
 import {walk,doorOut} from './buswalk.js'
 import {onDismount,getOut} from './dismount.js'
+import {exitSpot} from './exit-rules.js'
 import {charged,drain,power,label,LOW} from './battery-rules.js'
 import {body} from './car-bodies.js'
 import {riderHurt} from './crash-rules.js'
@@ -191,7 +192,7 @@ export const entryOf=()=>({type:p.ride,id:G.rideId,x:p.x,z:p.z,a:p.a,wear:p.wear
 // The player no longer drives it.
 export function unseat(){
   sinking=false;trip=null
-  p.ride='';G.rideId='';p.turbo=p.cab=p.patrol=false;p.mupo=undefined;p.speed=p.wear=p.dirt=p.tyres=p.steer=p.lean=p.drift=p.side=p.yaw=p.skid=p.rpm=G.vehicleLook=0;delete p.gear;delete p.move;delete p.color;delete p.charge;delete p.power;delete p.crush;delete p.glass;delete p.lamps
+  p.ride='';G.rideId='';p.turbo=p.cab=p.patrol=false;p.mupo=undefined;p.speed=p.wear=p.dirt=p.tyres=p.steer=p.lean=p.drift=p.side=p.yaw=p.skid=p.rpm=p.ax=p.shift=p.wobble=p.shimmy=G.vehicleLook=0;delete p.gear;delete p.move;delete p.color;delete p.charge;delete p.power;delete p.crush;delete p.glass;delete p.lamps
 }
 export function dismount(crash=false,water=false){
   if(cab.riding)return cab.leave()
@@ -209,11 +210,9 @@ export function dismount(crash=false,water=false){
     if(thanks)toast('Aitäh, et jätsid tee vabaks! · Markus Villig (mängus)')
     unseat()
     if(water){toast('Sõiduk uppus · uju kaldale');return}
-    // The driver's door is on the left.
-    for(const dir of enclosed(v.type)?[-1,1]:[1,-1]){
-      const x=p.x+Math.cos(p.a)*beside(v.type)*dir,z=p.z-Math.sin(p.a)*beside(v.type)*dir
-      if(!G.walls.some(b=>inside(b,x,z)&&b.h>p.y+.3)){p.x=x;p.z=z;break}
-    }
+    // The driver's door is on the left. B1152: with a wall on both sides one climbs out behind or in front.
+    const spot=exitSpot(p,beside(v.type),(hulls[v.type]?.size[1]||1.6)/2+.6,(x,z)=>!G.walls.some(b=>inside(b,x,z)&&b.h>p.y+.3),enclosed(v.type)?-1:1)
+    if(spot){p.x=spot.x;p.z=spot.z}
     if(crash)G.push=fling(p,p.fall=net.now(),G.walls.concat(G.props))||G.push
   }
   net.change({['ride:'+G.rideId]:v},leave,()=>{sinking=false;toast('Praegu ei saa väljuda · proovi uuesti')})

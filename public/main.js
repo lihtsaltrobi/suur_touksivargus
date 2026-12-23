@@ -197,7 +197,7 @@ net.onResume=r=>{
 // still waiting for the ambulance.
 share({cover:covers({p,net,toast,w,resumed:skipped})})
 makeArms()
-share({acts:acting(outside)})
+share({acts:acting(outside,(x,z,y)=>!G.walls.some(b=>inside(b,x,z)&&b.h>y+.3))})
 w.eat=eat
 // Street conversations hold a pedestrian locally, like reactions do after a hit.
 share({talk:talker({w,town,camera,reactions,ui,markers:plugins.map(g=>({name:g.manifest.name,...local(...g.manifest.at)}))})})

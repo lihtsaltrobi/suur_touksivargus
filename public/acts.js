@@ -10,6 +10,7 @@ import {cabBody} from './cab-body.js'
 import {leafDecal} from './hatch-art.js'
 import {dentLeaf} from './dents.js'
 import {crushShown} from './crush-rules.js'
+import {doorSide} from './exit-rules.js'
 
 // Short acted scenes: getting in and out, throwing a driver out, lifting a
 // crate, spraying, climbing and stepping into a marker. Every client works most
@@ -117,7 +118,8 @@ function bend(o,lean){
   body.rotation.x=lean;body.position.z=-.91*Math.sin(lean);body.position.y+=.91*(1-Math.cos(lean))
 }
 
-export function acting(world){
+// free(x,z,y): nothing stands there (B1152: one gets in by a door that has room).
+export function acting(world,free=()=>true){
   const extras=[],thefts=new Map()
   const extra=(o,at,until,run)=>extras.push({o,at,until,run})
   // The driver lands beside the car and stays down for a moment.
@@ -152,7 +154,7 @@ export function acting(world){
     finish(o)
     const act=o.act={kind,at:now,rest:o.body?.position.clone()}
     if(kind==='enter'||kind==='steal'){
-      const from=toLocal(q,before),side=from.x>0?1:-1
+      const from=toLocal(q,before),side=doorSide(from.x,side=>{const at=toWorld(q,{x:side*1.5,z:seatOf(q.ride)});return free(at.x,at.z,q.y)})
       Object.assign(act,{from,side,seat:seatOf(q.ride),props:group(o),heading:Number.isFinite(before.a)?before.a-q.a:undefined})
       act.door=door(act.props,q.ride,paintOf(q),side,coachOf(q),crushShown(q.crush,q.wear))
       act.figure=person(act.props,q.look,q.profile);act.figure.userData.outline()
