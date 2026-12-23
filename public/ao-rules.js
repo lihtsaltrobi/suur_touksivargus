@@ -85,6 +85,19 @@ export function shielded(colour,s){
 // The factor the colour is multiplied by: the occlusion, darkening only the sky's share, less where a light is seen.
 export const applied=(colour,ao,s,sky=1)=>1-(1-clamp(ao))*clamp(sky)*(1-shielded(colour,s))
 
+// B1769: depth in the shade. Everything the sun does not reach got one and the same light, so a shaded house or street
+// was one flat patch. Real shade is lit by the sunlit ground and walls it looks out on: bright at a shadow's edge, on
+// the upper floors and across from a wall in the sun, dark and cool at the foot of a house in a narrow street. For each
+// half-size pixel `taps` points in the open before its surface, `near` to `wide` metres off, are looked up in the sun's
+// farthest shadow map (houses and trees, out to 200 m); the share of them in the sun is how open the shade is. The
+// sky's share of the light there is multiplied by deep (none in the sun) to open (all of them): on average as bright
+// as before (docs/art-direction.md: the shade is not made darker as a whole). Fades out between the fade distances,
+// and with the sun: none by night or under a full cloud.
+export const DEPTH={deep:.4,open:1.6,taps:8,near:3,wide:26,fade:[140,190],cool:.35}
+export const opened=(share,strength=1,d=DEPTH)=>1+(d.deep+(d.open-d.deep)*clamp(share)-1)*clamp(strength)
+// sun, sky: their light on a level place in the open (luminance × intensity).
+export const sunny=(sun,sky)=>sky>0?smooth(.25,1.1,sun/sky):0
+
 // The blur keeps a neighbour as near in depth as this share of the pixel's own depth (and a few centimetres), so a
 // car's dark arch does not bleed onto the wall behind it and the edges do not ring.
 export const edge={share:.04,metres:.05}

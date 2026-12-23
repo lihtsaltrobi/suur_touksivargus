@@ -62,7 +62,7 @@ const join=pass(`uniform sampler2D src,glow;uniform float strength;varying vec2 
 ${lin}${enc}${aoGlsl}${volGlsl}void main(){vec3 s=texture2D(src,vUv).rgb;
 if(aoOn>.5&&aoView>.5){gl_FragColor=vec4(vec3(aoRaw(vUv)),1.);return;}
 if(volOn>1.5){gl_FragColor=vec4(enc(clamp(.5+4.*volAt(vUv),0.,1.)),1.);return;}
-vec3 c=lin(s)*(aoOn>.5?aoAt(vUv,s):1.)+strength*texture2D(glow,vUv).rgb+volAt(vUv);gl_FragColor=vec4(enc(min(c,vec3(1.))),1.);}`,
+vec3 c=lin(s)*(aoOn>.5?aoAt(vUv,s):vec3(1.))+strength*texture2D(glow,vUv).rgb+volAt(vUv);gl_FragColor=vec4(enc(min(c,vec3(1.))),1.);}`,
 {src:{value:null},glow:{value:null},strength:{value:0},...aoUniforms,...fogLight.uniforms})
 const tri=new T.BufferGeometry()
 tri.setAttribute('position',new T.Float32BufferAttribute([-1,-1,0,3,-1,0,-1,3,0],3))

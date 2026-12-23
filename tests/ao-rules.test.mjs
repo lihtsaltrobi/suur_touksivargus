@@ -4,7 +4,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {modes,labels,storeKey,LOW,known,defaultFor,active,looks,look,far,fade,falloff,weight,pixels,most,least,half,
-  shade,shield,shielded,applied,glow,edge,near,share,lum,bias,low} from '../public/ao-rules.js'
+  shade,shield,shielded,applied,glow,edge,near,share,lum,bias,low,DEPTH,opened,sunny} from '../public/ao-rules.js'
 import {LOW as contactLow} from '../public/contact-rules.js'
 import {LOW as bloomLow,storeKey as bloomKey} from '../public/bloom-rules.js'
 
@@ -149,4 +149,21 @@ test('ao.js: row in the Controls panel, the rules wired into its shaders and blo
   assert.match(bloom,/occlude\(city/)
   // Both off: straight to the screen as before.
   assert.match(bloom,/mode==='off'&&ao==='off'&&!aa&&!fog\)\{[^}]*plain\(renderer,scene,camera\)/)
+})
+
+test('B1769: shade is darker deep in it, brighter by the sun, about as bright on the whole',()=>{
+  const near=(a,b,e=1e-9)=>assert.ok(Math.abs(a-b)<e)
+  near(opened(0),DEPTH.deep);near(opened(1),DEPTH.open)
+  for(let i=0;i<10;i++)assert.ok(opened((i+1)/10)>opened(i/10))
+  assert.ok(Math.abs(opened(.5)-1)<.05)
+  assert.ok(Math.abs(opened(0,.5)-(1+opened(0))/2)<1e-9);assert.equal(opened(0,0),1);assert.equal(opened(1,0),1)
+})
+test('B1769: the depth goes with the sun: all of it on a clear day, none by night, some when the sun is weak',()=>{
+  assert.equal(sunny(3.5,.65),1);assert.equal(sunny(0,.2),0);assert.equal(sunny(1,0),0)
+  assert.ok(sunny(.078,.226)<.1);const weak=sunny(.4,.65);assert.ok(weak>0&&weak<1)
+})
+test('B1769: it reads the farthest shadow map, leaves sunlit places alone and never draws without a map bound',()=>{
+  const ao=src('ao.js');assert.match(src('csm.js'),/export const farthest=/)
+  assert.match(ao,/mix\(openShade\(at,n,turn,dist\),1\.,sunLit\)/)
+  assert.match(ao,/u\.farShadow\.value=open\?wideMap:empty/);assert.match(ao,/u\.sunShadow\.value=shadowed\?map:empty/)
 })

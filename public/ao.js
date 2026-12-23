@@ -17,10 +17,11 @@
 //     near they are in depth, and multiplies the picture by it, less where a light the pass cannot see shows
 //     (ao-rules.js shield: a channel near full, or at night much brighter than a wall lit by the night sky).
 // Needs float colour targets (EXT_color_buffer_float, as on all WebGL2 desktops); without them it stays off.
-import {modes,labels,known,active,storeKey,look,far,falloff,most,least,half,shield,glow,edge,bias,low,lum} from './ao-rules.js'
+import {modes,labels,known,active,storeKey,look,far,falloff,most,least,half,shield,glow,edge,bias,low,lum,DEPTH,sunny} from './ao-rules.js'
 import {T} from './art.js'
 import {level} from './quality.js'
 import {lightNow} from './view.js'
+import {farthest} from './csm.js'
 import {onSetup,testApi,renderer,scene,camera,canvas,w} from './game.js'
 
 let choice=null
@@ -43,15 +44,35 @@ const horizons=(slices,steps)=>`#define SLICES ${slices}
 uniform sampler2D depthMap;uniform vec4 proj;uniform vec2 full,size;
 uniform float radius,fmul,fadd,intensity,power,fadeFrom,fadeTo,mostPx,leastPx,raw;
 uniform mat4 camWorld,shadowMatrix;uniform sampler2DShadow sunShadow;uniform vec3 sunWay,light;uniform float shadowOn,shadowBias;
+uniform mat4 farMatrix;uniform sampler2DShadow farShadow;uniform float farOn,farBias;
 ${depthGlsl}
+// Whether the sun reaches a point by its farthest map; outside it, yes.
+float farLit(vec3 at){
+  vec4 c=farMatrix*vec4(at,1.);c.xyz/=c.w;c.z+=farBias;
+  return all(greaterThanEqual(c.xy,vec2(0.)))&&all(lessThanEqual(c.xy,vec2(1.)))&&c.z<=1.?textureLod(farShadow,c.xyz,0.):1.;
+}
+// B1769: how open the shade is at a point with the normal n (ao-rules.js DEPTH), farOn: how strongly.
+float openShade(vec3 at,vec3 n,float turn,float dist){
+  float k=farOn*(1.-smoothstep(${DEPTH.fade.map(v=>v.toFixed(1)).join(',')},dist));
+  if(k<=0.)return 1.;
+  vec3 t=normalize(abs(n.y)<.9?cross(n,vec3(0.,1.,0.)):cross(n,vec3(1.,0.,0.))),b=cross(n,t);
+  float sum=0.;
+  for(int i=0;i<${DEPTH.taps};i++){
+    float f=(float(i)+turn)/${DEPTH.taps.toFixed(1)},a=(float(i)+turn)*2.399963+turn*6.2831853,r=mix(${DEPTH.near.toFixed(1)},${DEPTH.wide.toFixed(1)},f);
+    sum+=farLit(at+(n*.55+(t*cos(a)+b*sin(a))*.83)*r);
+  }
+  return mix(1.,mix(${DEPTH.deep.toFixed(3)},${DEPTH.open.toFixed(3)},sum/${DEPTH.taps.toFixed(1)}),k);
+}
 // The sky's share of the diffuse light here (ao-rules.js share): light = sky, ground, sun (luminance × intensity).
-float skyShare(vec3 P,vec3 N){
-  vec3 n=normalize(mat3(camWorld)*N),at=(camWorld*vec4(P,1.)).xyz;
-  float lit=1.;
+float sunLit=1.;
+float skyShare(vec3 at,vec3 n){
+  float lit=1.;bool held=false;
   if(shadowOn>.5){
     vec4 c=shadowMatrix*vec4(at+n*.08,1.);c.xyz/=c.w;c.z+=shadowBias;
-    if(all(greaterThanEqual(c.xy,vec2(0.)))&&all(lessThanEqual(c.xy,vec2(1.)))&&c.z<=1.)lit=texture(sunShadow,c.xyz);
+    if(all(greaterThanEqual(c.xy,vec2(0.)))&&all(lessThanEqual(c.xy,vec2(1.)))&&c.z<=1.){lit=textureLod(sunShadow,c.xyz,0.);held=true;}
   }
+  if(!held&&farOn>0.)lit=farLit(at+n*.3);
+  sunLit=lit*smoothstep(0.,.15,dot(n,sunWay));
   float a=max(0.,mix(light.y,light.x,.5+.5*n.y)),d=light.z*max(dot(n,sunWay),0.)*lit;
   return a+d>0.?a/(a+d):1.;
 }
@@ -67,7 +88,8 @@ void main(){
   vec3 P=place(h);float dist=-P.z;
   float fade=1.-smoothstep(fadeFrom,fadeTo,dist);
   float rpx=radius*proj.y*size.y*.5/dist;
-  if(fade<=0.||rpx<leastPx){gl_FragColor=vec4(1.,dist,0.,1.);return;}
+  bool corners=fade>0.&&rpx>=leastPx;
+  if(!corners&&(farOn<=0.||dist>=${DEPTH.fade[1].toFixed(1)})){gl_FragColor=vec4(1.,dist,0.,1.);return;}
   rpx=min(rpx,mostPx);
   vec3 l=place(h-vec2(1.,0.)),r=place(h+vec2(1.,0.)),b=place(h-vec2(0.,1.)),t=place(h+vec2(0.,1.));
   // The nearer neighbour on each axis (one off the picture never counts), so the normal does not leap across an edge.
@@ -78,7 +100,7 @@ void main(){
   ivec2 px=ivec2(gl_FragCoord.xy);
   float turn=bayer(px),jitter=bayer(px.yx+ivec2(1,2));
   float minS=1.3/rpx,vis=0.;
-  for(int s=0;s<SLICES;s++){
+  if(corners)for(int s=0;s<SLICES;s++){
     float phi=(float(s)+turn)*3.14159265/float(SLICES);
     vec2 omega=vec2(cos(phi),sin(phi));
     vec3 dir=vec3(omega,0.),ortho=dir-dot(dir,V)*V,axis=normalize(cross(ortho,V)),pn=N-axis*dot(N,axis);
@@ -104,8 +126,12 @@ void main(){
     vis+=pl*((cn+2.*h0*sn-cos(2.*h0-n))+(cn+2.*h1*sn-cos(2.*h1-n)))*.25;
   }
   vis=clamp(vis/float(SLICES),0.,1.);
-  float dark=clamp(intensity*fade,0.,1.)*(1.-pow(vis,power));
-  gl_FragColor=vec4(1.-dark*(raw>.5?1.:skyShare(P,N)),dist,0.,1.);
+  float dark=corners?clamp(intensity*fade,0.,1.)*(1.-pow(vis,power)):0.;
+  vec3 at=(camWorld*vec4(P,1.)).xyz,n=normalize(mat3(camWorld)*N);
+  float sky=skyShare(at,n);
+  // Only the shade: what the sun reaches keeps its light.
+  float kept=(1.-dark)*mix(openShade(at,n,turn,dist),1.,sunLit);
+  gl_FragColor=vec4(raw>1.5?sky:raw>.5?kept/${DEPTH.open.toFixed(3)}:mix(1.,kept,sky),dist,0.,1.);
 }`
 // 3: the blur, 4×4 (the pattern's size), only over neighbours on about the same surface: their depth is compared with
 // the depth the pixel's own slope predicts there, so a road seen at a grazing angle far off is still blurred evenly.
@@ -132,8 +158,11 @@ const program=mode=>programs[mode]||=(()=>{
   return pass(horizons(l.slices,l.steps),{...shared,proj:{value:new T.Vector4()},full:{value:new T.Vector2()},size:{value:new T.Vector2()},
     radius:{value:1},fmul:{value:0},fadd:{value:0},intensity:{value:1},power:{value:1},fadeFrom:{value:far.from},fadeTo:{value:far.to},
     mostPx:{value:most},leastPx:{value:least},raw:{value:0},camWorld:{value:camera.matrixWorld},shadowMatrix:{value:new T.Matrix4()},
-    sunShadow:{value:null},sunWay:{value:new T.Vector3(0,1,0)},light:{value:new T.Vector3(1,1,0)},shadowOn:{value:0},shadowBias:{value:0}})
+    sunShadow:{value:null},sunWay:{value:new T.Vector3(0,1,0)},light:{value:new T.Vector3(1,1,0)},shadowOn:{value:0},shadowBias:{value:0},
+    farMatrix:{value:new T.Matrix4()},farShadow:{value:null},farOn:{value:0},farBias:{value:0}})
 })()
+// A shadow sampler with no map bound fails the whole draw, and the last picture's shading would stay: this stands in.
+const empty=new T.DepthTexture(1,1);empty.compareFunction=T.LessEqualCompare;empty.needsUpdate=true
 const blur=pass(blurShader,{aoMap:{value:null},edge:{value:new T.Vector2(edge.share,edge.metres)}})
 
 // 4: for bloom.js's last pass: aoAt(uv, screen colour) is the factor the linear colour is multiplied by.
@@ -154,10 +183,12 @@ float aoRaw(vec2 uv){
   }
   return sum/max(wsum,1e-6);
 }
-float aoAt(vec2 uv,vec3 c){
+vec3 aoAt(vec2 uv,vec3 c){
   float y=dot(c,vec3(.2126,.7152,.0722)),hi=max(c.r,max(c.g,c.b));
   float keep=max(aoShield.z*smoothstep(aoShield.x,aoShield.y,y),smoothstep(${glow[0]},${glow[1]},hi));
-  return 1.-(1.-aoRaw(uv))*(1.-keep);
+  float k=1.-(1.-aoRaw(uv))*(1.-keep);
+  // B1769: dark shade a little cooler, open shade a little warmer.
+  return vec3(k,mix(k,1.,${(DEPTH.cool/3).toFixed(3)}),mix(k,1.,${DEPTH.cool.toFixed(3)}));
 }
 `
 
@@ -170,7 +201,7 @@ let raw=null,soft=null
 const target=(w,h)=>new T.WebGLRenderTarget(w,h,{type:T.HalfFloatType,format:T.RGFormat,depthBuffer:false,minFilter:T.NearestFilter,magFilter:T.NearestFilter,generateMipmaps:false})
 function release(){raw?.dispose();soft?.dispose();raw=soft=null}
 function run(material,to){quad.material=material;renderer.setRenderTarget(to);renderer.render(flat,lens)}
-const state={mode:'off',view:false}
+const state={mode:'off',view:false,depth:true}
 // The city's sky (hemisphere) light and the sun (view.js lights()), found once among the scene's own children.
 let sky=null,sun=null
 function lights(){
@@ -191,15 +222,21 @@ export function occlude(city,width,height){
   shared.depthMap.value=city.depthTexture;shared.clip.value.set(camera.near,camera.far)
   u.proj.value.set(e[0],e[5],e[8],e[9]);u.full.value.set(width,height);u.size.value.set(hw,hh)
   u.radius.value=l.radius;u.fmul.value=f.mul;u.fadd.value=f.add;u.intensity.value=l.intensity;u.power.value=l.power
-  u.raw.value=state.view?1:0
+  u.raw.value=+state.view
   lights()
   const k=sky?sky.intensity:1,sunOn=!!sun&&sun.visible&&sun.intensity>0
   u.light.value.set(sky?lum(sky.color.toArray())*k:1,sky?lum(sky.groundColor.toArray())*k:1,sunOn?lum(sun.color.toArray())*sun.intensity:0)
   if(sunOn)u.sunWay.value.subVectors(sun.position,sun.target.position).normalize()
   // The shadow map as the city was just drawn with it; a depth texture compared on sampling (PCF), else none.
   const map=sunOn&&sun.castShadow&&renderer.shadowMap.enabled?sun.shadow.map?.depthTexture:null,shadowed=!!map&&map.compareFunction!=null
-  u.shadowOn.value=shadowed?1:0;u.sunShadow.value=shadowed?map:null
+  u.shadowOn.value=shadowed?1:0
+  u.sunShadow.value=shadowed?map:empty
   if(shadowed){u.shadowMatrix.value.copy(sun.shadow.matrix);u.shadowBias.value=sun.shadow.bias}
+  // B1769: the farthest map, for how open the shade is.
+  const wide=sunOn&&state.depth&&renderer.shadowMap.enabled?farthest():null,wideMap=wide?.shadow.map.depthTexture,open=wideMap?.compareFunction!=null&&!lightNow.room&&!w?.game
+  u.farOn.value=open?sunny(u.light.value.z*u.sunWay.value.y,u.light.value.x):0
+  u.farShadow.value=open?wideMap:empty
+  if(open){u.farMatrix.value.copy(wide.shadow.matrix);u.farBias.value=wide.shadow.bias}
   const s=shield(lightNow.day,lightNow.room||!!w?.game)
   uniforms.aoShield.value.set(s.from,s.to,s.most);uniforms.aoSize.value.set(hw,hh)
   run(m,raw)
@@ -223,6 +260,6 @@ onSetup(()=>{
   }))
 })
 // view: the occlusion alone, grey, for checking it (the debug view).
-testApi({ao:{get mode(){return aoMode()},get choice(){return choice},choose,state,
-  get view(){return state.view},set view(v){state.view=!!v},
+testApi({ao:{get uniforms(){return program(aoMode()==='off'?'moderate':aoMode()).uniforms},get mode(){return aoMode()},get choice(){return choice},choose,state,
+  get view(){return state.view},set view(v){state.view=v},
   get targets(){return raw?[[raw.width,raw.height]]:[]}}})
