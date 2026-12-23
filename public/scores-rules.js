@@ -1,13 +1,14 @@
 // B966: the shared leaderboards of the minigames. Each game sends its result with one line (scores.js score()); the
 // server keeps the best of every identity (not name: two players of the same name are two rows, B917) and gives the
 // top ten and your own best. Results are the browser's word, so each game has bounds that stop only absurd values.
-// low: a smaller value is better (times). unit: s seconds with a tenth, ms a time in milliseconds, p points, kg.
+// low: a smaller value is better (times). unit: s seconds with a tenth, ms a time in milliseconds, p points, n a plain number, kg.
 export const games={
   tehvandi:{name:'Tehvandi suusahüpe',unit:'p',min:0,max:400,plugin:'tehvandi'},
   'race-ovaal':{name:'Võidusõit · Ovaal (ring)',unit:'ms',low:true,min:3000,max:6e5,plugin:'race'},
   'race-sadam':{name:'Võidusõit · Sadama ring (ring)',unit:'ms',low:true,min:3000,max:6e5,plugin:'race'},
   'race-kopli':{name:'Võidusõit · Kopli kiirrada (ring)',unit:'ms',low:true,min:3000,max:6e5,plugin:'race'},
   tunnel:{name:'Tunnel · põiklemine',unit:'s',low:true,min:2,max:3600,plugin:'tunnel'},
+  arena:{name:'Depot 62 · võite järjest',unit:'n',min:1,max:500,plugin:'arena'},
   skate:{name:'Rulahoov · parim trikk',unit:'p',min:1,max:20000,plugin:'skate'},
   varvitehas:{name:'Värvitehas · vahetus',unit:'p',min:1,max:5000,plugin:'varvitehas'},
   raudkoridor:{name:'Raudkoridor',unit:'p',min:1,max:1e6},
@@ -26,6 +27,7 @@ export function shown(game,v){
   if(u==='ms'){const t=Math.round(v/100),m=Math.floor(t/600),s=(t%600)/10;return m+':'+comma(s.toFixed(1).padStart(4,'0'))}
   if(u==='s')return comma((Math.round(v*10)/10).toFixed(1))+' s'
   if(u==='kg')return comma((Math.round(v*100)/100).toFixed(2))+' kg'
+  if(u==='n')return String(Math.round(v))
   return Math.round(v)+' p'
 }
 // The games shown at a plugin's door.
