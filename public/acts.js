@@ -76,7 +76,7 @@ Object.assign(doors,{
   Pemm:{half:.887,hinge:-.765,length:.994,sill:.302,waist:.96,top:1.36,inset:.27},
   Laada:{half:.79,hinge:-.675,length:.888,sill:.386,waist:.965,top:1.365,inset:.16},
   Aiksamm:{half:.722,hinge:-.6,length:1.16,sill:.3,waist:.915,top:1.4,inset:.12},
-  Aukude:{half:.907,hinge:-.64,length:1.1,sill:.265,waist:.915,top:1.29,inset:.23},
+  Aukude:{half:.895,hinge:-.895,length:1.1,sill:.265,waist:.96,top:1.345,inset:.31},
   Toidujota:{half:.912,hinge:-.76,length:1.12,sill:.4,waist:1.03,top:1.55,inset:.2},
   Tosla:{half:.885,hinge:-.866,length:1.131,sill:.288,waist:.945,top:1.335,inset:.25},
   Hiiluks:{half:.912,hinge:-1,length:1.02,sill:.47,waist:1.09,top:1.655,inset:.18}, // hiiluks.glb, fantoom.glb

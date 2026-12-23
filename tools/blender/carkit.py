@@ -297,8 +297,9 @@ def outline(pts):
             if min(a, c) < x < max(a, c): zs.append(b + (d - b) * (x - a) / (c - a))
         res.append((x, min(zs), max(zs)))
     return res
-def rim(surf, g, way, pts, wide, high, mat, foot=.002):
-    """A bright frame round the outline pts (x, z) on the face of an end, standing high out of it, wide broad, on both sides."""
+def rim(surf, g, way, pts, wide, high, mat, foot=.002, sides=(1, -1)):
+    """A bright frame round the outline pts (x, z) on the face of an end, standing high out of it, wide broad, on both sides
+    (sides=(1,): one frame, its outline crosses the middle)."""
     n = len(pts); cx, cz = sum(p[0] for p in pts) / n, sum(p[1] for p in pts) / n; rows = []
     for i, (x, z) in enumerate(pts):
         a, b = pts[i - 1], pts[(i + 1) % n]; t = Vector((b[0] - a[0], b[1] - a[1])).normalized(); o = Vector((-t.y, t.x))
@@ -306,7 +307,7 @@ def rim(surf, g, way, pts, wide, high, mat, foot=.002):
         y = lambda k: surf.hit((x + o.x * k, way * 3.7, z + o.y * k), (0, -way, 0))[0].y
         q, r = y(0), y(wide); top = max(q * way, r * way) * way + way * high
         rows.append(((x, q + way * foot, z), (x + o.x * wide * .25, top, z + o.y * wide * .25), (x + o.x * wide, top, z + o.y * wide), (x + o.x * wide, r + way * foot, z + o.y * wide)))
-    for m in (1, -1):
+    for m in sides:
         idx = [[g.add((x * m, y, z)) for x, y, z in r] for r in rows]
         for i in range(n):
             j = (i + 1) % n; mid = Vector(((rows[i][0][0] + rows[j][3][0]) / 2 * m, rows[i][0][1] - way * .02, (rows[i][0][2] + rows[j][3][2]) / 2))
@@ -329,6 +330,20 @@ def corner(surf, g, way, cols, mat, least=.012, most=.09):
     while lift < most and buried(): lift += .006
     rows = [[p + o * lift for p in r] for r in at]
     for (a, b), (c, d) in zip(rows, rows[1:]): pane(g, [a, c, d, b], mat, (.6, way, .2))
+def slats(surf, g, way, bars, mat, high=.004, off=.012, n=4):
+    """Level bars across a grille, each a strip that follows the bulge of the face: bars: (half its length, height of its middle)."""
+    for w, z in bars:
+        rows = []
+        for i in range(n + 1):
+            x = w * (2 * i / n - 1); q = surf.hit((x, way * 3.7, z), (0, -way, 0))[0]
+            rows.append([g.add((x, q.y + way * off, z + e)) for e in (-high, high)])
+        for a, b in zip(rows, rows[1:]): g.face((a[0], b[0], b[1], a[1]), mat, out=(0, way, 0))
+def pipe(surf_y, g, x, z, r, way=-1, out=.03, deep=.16, seg=10, flat=1.0, ring=.010):
+    """A tailpipe: a bright tube standing out of the face at surf_y, dark inside; flat: its height by its width."""
+    c = Vector((x, surf_y + way * out, z)); u, v = Vector((1, 0, 0)), Vector((0, 0, flat)); a = disc_ring(g, c, u, v, r, seg); b = disc_ring(g, c - Vector((0, way * deep, 0)), u, v, r, seg)
+    g.face(a, 'chrome', out=(0, way, 0))
+    for i in range(seg): g.face((a[i], a[(i + 1) % seg], b[(i + 1) % seg], b[i]), 'chrome', away=c - Vector((0, way * deep / 2, 0)))
+    g.face(disc_ring(g, c + Vector((0, way * .004, 0)), u, v, r - ring, seg), 'black', out=(0, way, 0))
 def pane(g, pts, mat, out, surf=None, gap=.010):
     """A flat piece of a plainer body on both sides: its corners (x, y, z) on the right. surf: moved along out until all of it
     lies gap off that surface."""

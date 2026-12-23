@@ -18,7 +18,7 @@ const shapes={
   Pemm:[1.0,-.83,-.12,1.08,1.8], // B1884: pemm.glb, laada.glb, aiksamm.glb
   Laada:[.95,-.8,-.4,1.02,1.42],
   Aiksamm:[.86,-1.02,-.14,1.38,1.42],
-  Aukude:[.97,-.84,.02,1.75,2.4], // aukude.glb, toidujota.glb, tosla.glb
+  Aukude:[1,-1,-.3,1.82,2.24], // aukude.glb, toidujota.glb, tosla.glb
   Toidujota:[1.08,-.96,-.2,2,2.24],
   Tosla:[.94,-1.1,-.3,.95,2.2],
   Hiiluks:[1.17,-1.12,-.36,.74,.83,{x:.73,from:.885,to:2.4,floor:.88}], // hiiluks.glb: one stands in its open bed

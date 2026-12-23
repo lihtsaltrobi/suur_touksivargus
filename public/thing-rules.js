@@ -48,7 +48,7 @@ export const hulls={
   Pemm:{name:'Memm',holds:36,made:'body',size:[1.86,4.9],high:1.445}, // B1884
   Laada:{name:'Higuli',holds:25,made:'body',size:[1.65,4.36],high:1.445},
   Aiksamm:{name:'Aiakäru',holds:12,made:'body',size:[1.5,2.92],high:1.51},
-  Aukude:{name:'Õudi',holds:38,made:'body',size:[1.86,4.76],high:1.42},
+  Aukude:{name:'Õudi',holds:38,made:'body',size:[1.86,4.88],high:1.42},
   Toidujota:{name:'Raev',holds:44,made:'body',size:[1.88,4.56],high:1.68},
   Tosla:{name:'Tossuta',holds:37,made:'body',size:[1.86,4.72],high:1.415},
   Hiiluks:{name:'Hiirelõks',holds:70,made:'body',size:[1.9,4.98],high:1.8},

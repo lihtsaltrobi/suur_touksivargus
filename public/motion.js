@@ -38,7 +38,7 @@ export const vehicles={
   Aiksamm:{speed:12.5,r:.74,length:.7,wheelbase:1.86,lock:38,mass:480,power:7.5,cg:.55,front:.6,grip:.82,drive:'front',gears:4,brake:7.6,label:'Sõida Aiakäruga'},
   // B1884, round 2: the long all-wheel-driven estate (220 km/h, holds its line), the hybrid crossover (173 km/h, calm) and the
   // electric saloon (223 km/h): one gear, and full pull from rest. motor: the speed (m/s) up to which its motor pulls evenly.
-  Aukude:{speed:61,r:.95,length:1.44,wheelbase:2.84,lock:35,mass:1780,power:206,cg:.5,front:.55,grip:1.1,drive:'all',gears:6,brake:12,offRoad:.6,label:'Sõida Õudiga'},
+  Aukude:{speed:61,r:.95,length:1.44,wheelbase:2.8,lock:35,mass:1780,power:206,cg:.5,front:.55,grip:1.1,drive:'all',gears:6,brake:12,offRoad:.6,label:'Sõida Õudiga'},
   Toidujota:{speed:48,r:.98,length:1.34,wheelbase:2.72,lock:35,mass:1700,power:135,cg:.68,front:.57,grip:.97,drive:'all',gears:6,brake:10.2,offRoad:.75,label:'Sõida Raevuga'},
   Tosla:{speed:62,r:.95,length:1.4,wheelbase:2.84,lock:35,mass:1830,power:235,motor:19.5,cg:.4,front:.48,grip:1.1,drive:'all',gears:1,brake:12,label:'Sõida Tossutaga'},
   // B1884, round 3: the pickup (158 km/h, slow off the line, hardly minds grass or a slope) and the great limousine (250 km/h:
