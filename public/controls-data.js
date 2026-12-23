@@ -128,6 +128,7 @@ export const bindings=[
   {keys:['KeyE'],spot:true,where:'jõululaat Raekoja platsil',text:'Glögi ja toit (20. nov – 7. jaan).'},
   {keys:['KeyE'],spot:true,where:'Ehitusplats Raplas',text:'Krunt €50, puud ja maja ehitus.'},
   {keys:['KeyE'],spot:true,where:'Rasmus Rändpill',text:'Jootraha €1–5.'},
+  {keys:['KeyE'],spot:true,where:'langenud mängija kott',text:'Kes hukkub, sellest jääb 4 minutiks kott: osa rahast ja padrunitest. Jõua oma koti juurde esimesena.'},
   {keys:['KeyE'],spot:true,where:'romu kõrval',text:'Remont €15.'},
   {keys:['KeyE'],spot:true,where:'„?” inimene tänaval',text:'Abistamisülesanne.'}
 ]

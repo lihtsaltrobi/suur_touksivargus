@@ -178,6 +178,16 @@ export function gearKeeper(store,{diffLog=throttle(60000)}={}){
       c.gear.most=next;keep(p.uid,next,true)
       return next
     },
+    // B1917: the bag of a dead player (server/bags.mjs) takes from an identity's gear or puts back into it: fn(record) is
+    // the new one. c: a connection of it, or null (offline: the kept row changes). Returns the new record, or null.
+    of:(c,uid,now)=>c?.gear?.most||haveOf(uid,now)||c?.gear?.base||null,
+    alter(c,uid,fn,now){
+      const base=me.of(c,uid,now),g=base&&cleanGear(fn(base))
+      if(!g)return null
+      if(c?.gear)c.gear.most=g
+      if(live.has(uid))keep(uid,g,true);else store.save([{uid,have:g}],now)
+      return g
+    },
     select(c,i){if(Number.isInteger(i)&&i>=0&&i<GUNS)(c.gear??={base:null,most:null,sel:0}).sel=i},
     // Writes the changed records (the 30 s round, shutdown). Returns how many.
     save(now){

@@ -6,6 +6,7 @@ import {validKey,hashKey,flatId} from '../apartment.mjs'
 import {flatPrice} from '../../public/plugins/home/layout.js'
 import {gifts,validGift} from '../../public/gift-rules.js'
 import {tell} from './money.mjs'
+import {hello as bagsHello} from './bags.mjs'
 import {PROTOCOL} from '../../public/protocol.js'
 
 export const social={
@@ -57,6 +58,7 @@ export const social={
     // B1633: a page that takes the server's minigame prizes says games:1; it is told which games' mode is on (server/minigames.mjs).
     const played=w.games?.guard(()=>w.games.hello(p,m.games===1))
     if(played)w.send(s,{games:played})
+    bagsHello(m,{s,p,w}) // B1917: a page that knows the bags of dead players says bag:1
   },
   // B983: the phone's identity and stored conversations (server/messages.mjs). The hello's token
   // proves the identity; p.pid is its public id, which others use to message it. Text is never logged.

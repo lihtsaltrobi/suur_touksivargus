@@ -97,6 +97,8 @@ import {story as storyField} from './server/msg/story.mjs'
 import {farm as farmField,farmTick} from './server/msg/farm.mjs'
 import {voicechat} from './server/msg/voicechat.mjs' // B1518
 import {cars} from './server/msg/cars.mjs' // B1921
+import {bagKeeper,recover as bagRecover} from './server/bags.mjs' // B1917
+import {bagField,bagsTick,bagsClose} from './server/msg/bags.mjs'
 import {people,crowd,peopleTick} from './server/msg/people.mjs' // B1922
 import {friends as friendsField} from './server/msg/friends.mjs' // B1503
 import {farmStore} from './server/farm.mjs'
@@ -520,12 +522,18 @@ function room(key){
 // B989: the field handlers by domain (server/msg). One packet's fields run in this fixed order,
 // whatever order they arrive in; a handler returning true ends the packet, and '|' ends it for a visit.
 const w={peers,send,all,inRoom,some:broadcast,room,sendTags,venues,plugins,contest,awayAfter,testClock,loot,leaps,paint,wealth,memorial,board,sea,gang,insured,scores,elect,electNow,
-  setShift:v=>{shift=v},showElection,builds,wall,showWall,robs,texts,gifts,flats,ids,paces,bugs,money,keeper,progress,gear,thieves,ladies,fires,sleigh,studio,reps,news,alarm,bourse,work,garage,farm:plots,story:tales,trade,homes,locks,pals,shots,health,wanted,arrests,rides,poker,laps,games,climate:skies,folk:crowd()}
+  setShift:v=>{shift=v},showElection,builds,wall,showWall,robs,texts,gifts,flats,ids,paces,bugs,money,keeper,progress,gear,thieves,ladies,fires,sleigh,studio,reps,news,alarm,bourse,work,garage,farm:plots,story:tales,trade,homes,locks,pals,shots,health,wanted,arrests,rides,poker,laps,games,climate:skies,folk:crowd(),
+  bags:process.env.BAGS==='off'?null:bagKeeper({money,gear}),connOf:p=>conns.get(p)}
 setInterval(()=>peopleTick(w,Date.now()),1000).unref() // B1922
-const fields={...presence,...world,...contests,...hits,...social,...pace,...bug,...purse,...thief,...mobField,...insureField,...scoresField,...daam,...kevadtuli,...santa,...tv,...taara,...invest,...deskField,...jasper,...estateField,...doorField,...sniper,...farmField,...voicechat,...cars,...people,...storyField,...friendsField,...progressField,...gearField,...healthField,...wantedField,...arrestField,...ridesField,...pokerField,...gamesField,...climateField}
+// B1917: a dead player's bag lies in the city for a few minutes (server/bags.mjs). BAGS=off: nobody leaves one. Cash that a
+// stopped server still held for its owners goes back at start and every five minutes, whatever BAGS says.
+setInterval(()=>bagsTick(w,Date.now()),1000).unref()
+function bagsBack(){try{for(const b of bagRecover(money,Date.now()))tellPurse(w,b.who,b.state)}catch(e){quiet.hit('error','bag-recover',fault(e),'bag-recover')}}
+setTimeout(bagsBack,0);setInterval(bagsBack,300000).unref()
+const fields={...presence,...world,...contests,...hits,...social,...pace,...bug,...purse,...thief,...mobField,...insureField,...scoresField,...daam,...kevadtuli,...santa,...tv,...taara,...invest,...deskField,...jasper,...estateField,...doorField,...sniper,...farmField,...voicechat,...cars,...people,...storyField,...friendsField,...progressField,...gearField,...healthField,...wantedField,...arrestField,...ridesField,...pokerField,...gamesField,...climateField,...bagField}
 // B1629: arrest before gear, money and crime, so a page's arrest is checked against the record, purse and chase from
 // before its own changes in the same packet.
-const fieldOrder=['ping','who','toggleChill','pos','air','arrest','gear','pickup','money','crime','wealth','fallen','candle','math','gather','seaboss','mob','insure','scores','election','friends','build','like','pop','rob','thief','daam','kevadtuli','santa','tv','taara','invest','desk','jasper','estate','door','sniper','farm','voice','cars','people','story','progress','bug','rides','poker','games','climate','|',
+const fieldOrder=['ping','who','toggleChill','pos','air','arrest','gear','pickup','bag','money','crime','wealth','fallen','candle','math','gather','seaboss','mob','insure','scores','election','friends','build','like','pop','rob','thief','daam','kevadtuli','santa','tv','taara','invest','desk','jasper','estate','door','sniper','farm','voice','cars','people','story','progress','bug','rides','poker','games','climate','|',
   'spray','contact','strike','change','phone','dm','gift','giftOpen','chat','apartment','event','ward','shots','health','pace']
 // B1365: a test server can make a handler throw, to check the error path and its log line.
 if(testClock){fields.fail=()=>{throw Error('forced by test')};fieldOrder.unshift('fail')}
@@ -635,6 +643,7 @@ function shutdown(signal){
   closing=true
   log('notice','stop',{signal,players:peers.size})
   keepPlayer(()=>keeper.save(peers.values(),Date.now())) // B1620: everyone's spot before the sockets go
+  bagsClose(w,Date.now()) // B1917: what lies in bags back to its owners, before the gear is saved
   if(gear){keepGear(()=>gear.save(Date.now()));gear.summary()} // B1623: and their gear
   if(shots){shots.summary();leaps.summary()} // B1626: the shot and jump counters
   health?.summary() // B1627: the health counters

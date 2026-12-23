@@ -31,6 +31,7 @@ import {towOf} from '../../public/farm-machines-rules.js'
 import {spotOf} from '../players.mjs'
 import {missed} from '../../public/interp.js'
 import {validBail,rollOf,left} from '../../public/rollaway-rules.js'
+import {fell} from './bags.mjs'
 import {moved as movedHome} from './homelock.mjs'
 
 // B1389: the rooms behind shop doors (shops.js visit), so others see who is inside and how they are dressed.
@@ -73,6 +74,7 @@ export const presence={
     const t=Number.isFinite(m.pos.t)&&Math.abs(now-m.pos.t)<30000?m.pos.t:undefined
     const kept=unsent.has(p)&&p.room===r&&t!==undefined?missed(p.was,p,{t,x,y,z,a}):undefined
     const profile=m.pos.profile
+    const lay=p.dead
     p.profile=profile?appearance(profile):undefined
     Object.assign(p,{room:r,x,y,z,a,look:look&3,ride:go,
       health:Number.isFinite(m.pos.health)?Math.max(0,Math.min(100,Math.round(m.pos.health))):100,
@@ -141,6 +143,7 @@ export const presence={
     // server's number (a lower report is taken, a higher one only as an allowed heal) and its death.
     const held=w.health?.guard(()=>w.health.report(p,p.health,p.dead,now))
     if(held){p.health=held.hp;if(held.dead)p.dead=held.dead}
+    if(p.dead&&!lay)fell(p,{s,c,w,now}) // B1917: a death just now leaves a bag
     // B1628: the page's wanted level against the server's (server/wanted.mjs), and the stars everyone sees: the server's
     // with WANTED_SERVER=on, else what the page says. Only in the city; none with WANTED_SERVER=off.
     if(w.wanted){

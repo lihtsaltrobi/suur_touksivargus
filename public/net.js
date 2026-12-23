@@ -188,6 +188,7 @@ export function connect(player,event,onContact,notice){
     if(m.special)net.onSpecial?.(m.special) // B881: this player's special meter
     if(m.knock)net.onKnock?.(m.knock) // B869: a refused Nokauthaak
     if(m.rob)net.onRob?.(m.rob) // B870: a robbery asked of, refused to or settled for this player
+    if(m.bag)net.onBag?net.onBag(m.bag):(net.bagsEarly??=[]).push(m.bag) // B1917: the bags of dead players (bags.js)
     if(m.event&&m.key===player.room&&m.by!==net.id)event(m.event,m.by)
   }
   // B1621: the tab runs older code than the server: stop talking and let updates.js save the spot and reload (with its guard).
@@ -197,7 +198,7 @@ export function connect(player,event,onContact,notice){
     dispatchEvent(new CustomEvent('touks-outdated',{detail:{to,notice}}))
   }
   // B1368: votes, plots, events and the Prangli house belong to this token's identity, not the name.
-  function sayWho(){let token=null;try{token=localStorage.getItem('playerToken')}catch{};net.send({who:token,playerRows:1,hurt:1,wanted:1,arrest:1,poker:1,games:1})}
+  function sayWho(){let token=null;try{token=localStorage.getItem('playerToken')}catch{};net.send({bag:1,who:token,playerRows:1,hurt:1,wanted:1,arrest:1,poker:1,games:1})}
   const ping=()=>net.send({ping:Date.now()})
   open();setInterval(()=>net.update(net.stamp),60);setInterval(ping,2000);setTimeout(ping,300);return net
 }

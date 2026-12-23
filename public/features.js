@@ -34,6 +34,7 @@ import './hitch.js'
 import './treeman.js'
 import './office-errand.js'
 import './pickups.js'
+import './bags.js' // B1917: a dead player's bag
 import './office-desk.js'
 import './bosscar.js'
 import './heli.js'

@@ -11,6 +11,7 @@ import {toast,knockout,feed,hurt,ko} from './hud.js'
 import {G,onFrame,onEvent,onSetup,p,stats,w,net,town,outside,seats,distance,floor,cover,deed} from './game.js'
 import {dismount} from './dismount.js'
 import {purse} from './purse.js'
+import {gear} from './gear.js'
 import {place} from './resume.js'
 import {wakeNote} from './knockout-rules.js' // B1697: the fee from the starting sum up, nothing below it
 import {took} from './hitfx.js'
@@ -46,6 +47,7 @@ function die(by,source,head,tell){
   // B940: in the city the player lies dead (0 health, p.dead in the snapshot) where they fell
   // until the ambulance takes them; they never stand up there. A reload meanwhile respawns (resume.js).
   p.dead=p.fall=net.now();w.wanted=0;w.crime='';G.vy=0
+  gear.report() // B1917: the server counts what goes into the bag from the gear as it is now
   net.update();say()
   callAmbulance()
 }
