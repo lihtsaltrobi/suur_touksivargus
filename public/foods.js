@@ -5,12 +5,15 @@ import {goods} from './market-rules.js'
 import {dish} from './dish.js'
 import {bottles,boost as beerBoost} from './piro-rules.js'
 import {dishOf} from './delivery-rules.js'
+import {roasts} from './kevadtuli-rules.js'
 export const edible=i=>!!(i?.heal||i?.boost)
 const b2=b=>/^\d+$/.test(b??'')?+b:-1
 export function foodOf(key){
   const [a,b]=String(key).split(':')
   if(a==='praad'&&b===undefined)return {name:dish.name,heal:dish.heal,look:'plate'}
   if(a==='buss'&&b==='kohv')return {name:'Bussikohv',heal:0,boost:20,look:'cup',drink:true}
+  // B883: a sausage roasted on a stick at the spring bonfire.
+  if(a==='vorst'){const v=Object.hasOwn(roasts,b??'')?roasts[b]:null;return v?{name:v.name,heal:v.heal,look:'vorst',i:Object.keys(roasts).indexOf(b)}:null}
   // B1580: a bottle bummed off a student on Pirogovi plats, by its made-up label.
   // B1615: a dish a courier brought (delivery-rules.js).
   if(a==='kuller'){const d=dishOf(key);return d?{name:d.name,heal:d.heal||0,boost:d.boost||0,look:d.look,drink:!d.heal||['cup','soda','glass'].includes(d.look)}:null}

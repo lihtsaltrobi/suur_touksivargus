@@ -22,13 +22,14 @@ export const deeds={
   desk:{count:'jobs',rep:2,why:'programmeerimistöö'},
   errand:{count:'jobs',rep:3,why:'poeskäik kontorile'},
   careful:{count:'careful',rep:2,why:'viisakas tõuksisõit'},
+  kevadtuli:{count:'kevadtuled',rep:3,why:'aitasid kevadtuld teha'}, // B883: once the server has settled the fire
   taara:{count:'taara',rep:10,why:'andsid Pudeli-Ennule taarat'}, // B1590: only once the server has counted it
 }
 const crimeRep={[crimes.shooting]:[-2,'tulistasid linnas'],[crimes.pedestrian]:[-4,'sõitsid inimesele otsa'],[crimes.theft]:[-3,'varastasid sõiduki'],
   [crimes.explosion]:[-4,'plahvatus'],[crimes.arson]:[-5,'süütamine'],[crimes.assault]:[-1,'ründasid'],[crimes.shoplifting]:[-3,'poevargus'],[crimes.speeding]:[-1,'kihutasid'],
   [crimes.cropTheft]:[-3,'varastasid naabri peenralt'], // B1565: Lapitalu's potato thief
   [crimes.burglary]:[-3,'murdsid korterisse']} // B871: an NPC flat's lock picked
-export const counted=['npc','police','given','taken','crashes','wrecks','arrests','jobs','careful','taara']
+export const counted=['npc','police','given','taken','crashes','wrecks','arrests','jobs','careful','taara','kevadtuled']
 export const fresh=()=>({score:0,log:[],all:{},session:{},beat:{},lost:{},times:{}})
 const clamp=n=>Math.max(fame.low,Math.min(fame.high,Math.round(n)))
 // A saved book, checked field by field; the session part starts again.

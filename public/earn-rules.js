@@ -24,6 +24,7 @@ export const caps={
   horse:{each:5,hour:400},
   jaakeegel:{each:15,hour:300},
   kapajev:{each:150,hour:1500},  // one car part
+  kevadtuli:{each:25,hour:50},   // B883: once for each fire, three a day (server/kevadtuli.mjs)
   kutse:{each:35,hour:200},
   laulupidu:{each:30,hour:100},
   lembitu:{each:30,hour:600},

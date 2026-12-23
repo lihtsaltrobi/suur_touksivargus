@@ -32,7 +32,7 @@ export function note(kind,o){
   if(panelOpen())draw()
   return r
 }
-const labels={npc:'Jalakäijad pikali',police:'Politseinikud pikali',given:'Mängijad pikali',taken:'Sind lõid pikali',crashes:'Avariid',wrecks:'Lõhutud sõidukid',arrests:'Vahistamised',jobs:'Tehtud tööd',careful:'Viisakad sõidud',taara:'Taara Pudeli-Ennule'}
+const labels={npc:'Jalakäijad pikali',police:'Politseinikud pikali',given:'Mängijad pikali',taken:'Sind lõid pikali',crashes:'Avariid',wrecks:'Lõhutud sõidukid',arrests:'Vahistamised',jobs:'Tehtud tööd',careful:'Viisakad sõidud',taara:'Taara Pudeli-Ennule',kevadtuled:'Kevadtuled Stroomi rannas'}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
 const panel=()=>document.getElementById('panel')
 const panelOpen=()=>panel()?.open&&panel().querySelector('#tulemused')

@@ -96,6 +96,13 @@ const plain={
     box(g,0x2b2b2b,0,-.04,0,.32,.02,.14)
     for(let i=0;i<few(6,f);i++){const x=-.125+(i%3)*.125,z=i<3?-.035:.035;cyl(g,0x1f3d2a,x,0,z,.07,.06,.07);cyl(g,0xf7f3ea,x,.032,z,.055,.01,.055);orb(g,0xf08a5d,x,.04,z,.025,.015,.025)}
   },
+  // B883: a sausage on a stick, by how long it was over the fire (kevadtuli-rules.js roasts, in their order).
+  vorst(g,f,i=1){
+    const skin=[0xd98a72,0xb5532c,0x7a3318,0x2b2320][i]??0xb5532c
+    cyl(g,0x8a6a45,0,-.02,0,.018,.44,.018);cyl(g,skin,0,.2-.09*(1-f),0,.07,.19*f,.07)
+    orb(g,skin,0,.2-.09*(1-f)+.095*f,0,.07,.06,.07);orb(g,f<1?0xf0c7a6:skin,0,.2-.09*(1-f)-.095*f,0,.07,.06,.07)
+    if(i===1||i===2)for(const y of [-.04,.03])box(g,0x6b2c14,0,.2-.09*(1-f)+y*f,-.034,.05,.012,.01)
+  },
   // Built-in shapes of other modules: the market's goods and the legendary plate.
   market(g,f,i){const h=hold(g,i);h.position.set(0,0,0);if(i)h.scale.setScalar(.55+.45*f)},
   plate(g,f){const p=plate(g,.42),n=2+Math.ceil((p.children.length-2)*f);p.children.forEach((c,i)=>{c.visible=i<n})},

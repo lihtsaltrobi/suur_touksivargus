@@ -4,6 +4,7 @@
 // several places at once; the list keeps them apart by id, not by who.
 import {club,artist,concert,nextConcert} from './concerts.js'
 import {stage as elva,acts,show as elvaShow,nextShow as elvaNext} from './plugins/hiphop/rules.js'
+import {name as fireName,place as firePlace,site as fireSite,at as fireAt,upcoming as fireNext} from './kevadtuli-rules.js' // B883
 import {name as stadiumName,band,middle as stadiumMiddle,evening,concertOn,nextShow as stadiumNext,price} from './stadium-rules.js'
 
 export const regulars=[
@@ -13,6 +14,8 @@ export const regulars=[
     on:ms=>!!concert(ms/1000)?.live,open:ms=>!!concert(ms/1000),next:ms=>nextConcert(ms/1000)*1000},
   {id:'elva',who:acts.map(a=>a.name).join(', '),where:'Elva hiphopifestival',icon:'♬',x:elva.x,z:elva.z,when:'iga tund :15',
     on:ms=>!!elvaShow(ms/1000)?.live,open:ms=>!!elvaShow(ms/1000),next:ms=>elvaNext(ms/1000)*1000},
+  {id:'kevadtuli',who:fireName+' · lõke, ringtants ja vorst',where:firePlace,icon:'🔥',x:fireSite.x,z:fireSite.z,when:'iga tund :26 · too puid',
+    on:ms=>fireAt(ms).phase!=='rest',open:ms=>fireAt(ms).phase!=='rest',next:ms=>fireNext(ms)},
 ]
 // What plays at ms, for a list of "now on".
 export const playing=ms=>regulars.filter(r=>r.on(ms))
