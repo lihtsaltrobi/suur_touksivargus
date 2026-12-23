@@ -45,6 +45,8 @@ class Face{
     this.now=[...moods.calm];this.mood=null;this.until=0;this.base=null;this.asked=-1;this.saying=0;this.said=0;this.on=false
     this.joints=null;this.skeleton=null;this.first=0
   }
+  // What each of its joints hangs on (weld.js).
+  get limbs(){return this.marks.map(()=>this.head)}
   // The skin's skeleton and where in it the joints of the face begin: until then, and while calm, all of them are the head.
   wear(skeleton,first){this.skeleton=skeleton;this.first=first}
   show(on){

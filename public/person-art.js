@@ -2,8 +2,9 @@
 import {dyes,hats,jewelFor,kits,brawn,fitOf,shades,frameOf,baseScale,shapeAt,limbsOf} from './appearance.js'
 import {closed} from './eyes-rules.js'
 import {pose as breathing,calm} from './breath-rules.js'
-import {weld,samples,Limbs} from './weld.js'
+import {weld,wearing,samples,Limbs} from './weld.js'
 import {faceOn,eyesIn} from './face-art.js'
+import {Strands,looseHead,looseBag,looseJacket} from './loose-art.js'
 import {still as unmoved,lift,freeOf} from './loose-rules.js'
 import {ears as earColors,earInside,socks as sockColors} from './devs-rules.js'
 import {carmine} from './valka-rules.js'
@@ -34,13 +35,16 @@ export function pedestrian(g,look,profile={},single=true,ankles=false){
   const parts=[body,...own,...arms,...legs,...shins,...forearms,...flaps,...feet,...actor.children.filter(q=>q.userData.cloth)],key='walker'+look+JSON.stringify(profile)+(ankles?'ankles':'')
   if(single){
     // B1293: the marks of the face, whose joints are the head's while it is calm.
-    const first=parts.length;if(face){eyesIn(face);parts.push(...face.marks)}
+    // B1290: and of what hangs loose, whose joints are at rest those of the limb it hangs on.
+    if(face)eyesIn(face)
+    const extras=[face,actor.userData.loose?.strands].filter(e=>e?.marks.length),bones=[...parts,...extras.flatMap(e=>e.limbs)],first=parts.length
+    parts.push(...extras.flatMap(e=>e.marks))
     // B1351: one draw for a street walker. Keep the existing joint hierarchy
     // and blinking eyelids. Only the geometry is shared between walkers.
     const geo=wear(key,()=>bakedGeometry(parts))
     for(const part of parts)part.clear()
     const mesh=still(new T.SkinnedMesh(geo,painted))
-    const joints=new Limbs(parts.map((q,i)=>i<first?q:head));if(face){joints.face=face;face.wear(joints,first)}
+    const joints=new Limbs(bones);wearing(joints,first,extras)
     mesh.bind(joints,new T.Matrix4())
     mesh.castShadow=mesh.receiveShadow=mesh.userData.walker=true
     // A conservative bound about the hips covers every stride and a fall.
@@ -163,7 +167,7 @@ function drape(actor,body,legs,shins,kind,own,spring,together=own==null){
       size.set(Math.max(1,(out+.105)/wide),low?1:1-.12*seat-(hem?0:.3*fold),1-.08*seat)
       if(low){
         below.set(0,-.415*Math.cos(pitch+swung),-.415*Math.sin(pitch+swung))
-        tilt.setFromAxisAngle(across,Math.asin(Math.max(-1,Math.min(1,(most(...feetAt)-.415*Math.sin(pitch))/.42)))+1.2*swung)
+        tilt.setFromAxisAngle(across,Math.asin(Math.max(-1,Math.min(1,(most(...feetAt)-.415*Math.sin(pitch))/.42)))+.6*swung)
         shift.makeTranslation(0,.415-hipHeight,0)
       }else{tilt.setFromAxisAngle(across,pitch+swung);shift.makeTranslation(0,-hipHeight,0)}
       if(free){sway.setFromEuler(swayed.set(0,spring.t*free,spring.r*free));tilt.premultiply(sway);if(low)below.applyQuaternion(sway)}
@@ -240,7 +244,7 @@ export function person(g,look=0,profile={},ankles=false,face=0){
     // Under a skirt the top of a leg, under a long one all of it to below the knee, is as the skirt.
     under:dress||top===9?topColor:low,upper:bottom===4&&!dress?low:skin}
   const legs=[],arms=[],forearms=[],shins=[],flaps=[],shoes=[],body=group(o)
-  const loose={cloth:null} // B1289: the springs of what hangs on this figure (loose.js), those it has
+  const strands=new Strands(),loose={cloth:null,strands} // B1289: the springs of what hangs on this figure (loose.js), those it has
   for(const d of [-1,1]){
     const leg=group(o,d*.116,.91,0),side=d<0?0:1;legs.push(leg)
     if(folk)hang(leg,folk,'thigh',tones,side)
@@ -308,7 +312,8 @@ export function person(g,look=0,profile={},ankles=false,face=0){
     .map(([y,w,d])=>{const [a,b]=shapeAt(frame.shape,y);return [y,w*frame.girth*a,d*frame.girth**1.1*b]})
   if(folk){
     // The muscles, the weight and the shape widen the clothes as they do the torso above; the neck and what lies round it stay.
-    const wide=chain(folk.body,wideOf(bulk,frame));hang(body,folk,'torso',tones,0,wide)
+    const wide=chain(folk.body,wideOf(bulk,frame));const trunk=hang(body,folk,'torso',tones,0,wide)
+    if(top===5)looseJacket(strands,body,trunk)
     if(folk.wear.waist)hang(body,folk,'waist',tones,0,wide)
     // Cloth over the legs is never narrower than the legs, which keep their width on a thin body.
     const over=wide&&{key:'over'+wide.key,fn(v){const {x,z}=v;wide.fn(v);if(v.y<.9){v.x=Math.max(Math.abs(x),Math.abs(v.x))*Math.sign(x);v.z=Math.max(Math.abs(z),Math.abs(v.z))*Math.sign(z)}}}
@@ -368,7 +373,8 @@ export function person(g,look=0,profile={},ankles=false,face=0){
   if(suit&&!folk)for(const y of [1.12,1.27,1.42])orb(body,ink,0,y,-.19,.03,.03,.02)
   // B1109: the head of the new figure is a joint of its own (head-turn-rules.js); the neck stays with the body.
   const head=folk?group(body):null,onHead=head||body
-  const features=folk&&headOf(head,body,folk,tones,{style,gear,jewel,hood:hoodie,wide:chain(folk.body,wideOf(bulk,frame))})
+  const hung=folk&&headOf(head,body,folk,tones,{style,gear,jewel,hood:hoodie,wide:chain(folk.body,wideOf(bulk,frame))})
+  if(folk)looseHead(strands,{head,body,hung,style,woman})
   if(!folk){
     cyl(body,skin,0,1.58,0,.2,.19,.19)
     form(body,skin,[[1.589,.173,.205,-.038],[1.664,.308,.304,-.022],[1.806,.354,.35],[1.908,.28,.28]],10)
@@ -502,6 +508,7 @@ export function person(g,look=0,profile={},ankles=false,face=0){
     form(bag,trim,[[-.097,.31,.095],[-.06,.388,.149],[.078,.387,.154],[.116,.319,.113]])
     box(bag,0x5c4a4b,0,.039,.076,.304,.015,.013)
     box(bag,white,.082,-.029,.076,.073,.034,.014)
+    if(folk)looseBag(strands,0,body,bag.children)
   }else if(bagType===1){
     // A small handbag hanging from the right hand.
     const purse=group(forearms[1],.02,-.43,-.08)
@@ -509,12 +516,14 @@ export function person(g,look=0,profile={},ankles=false,face=0){
     box(purse,0x6a2230,0,-.03,0,.115,.05,.275)
     box(purse,yellow,-.06,-.04,0,.012,.03,.05)
     for(const z of [-.08,.08])box(purse,0x6a2230,0,.05,z,.02,.14,.02)
+    if(folk)looseBag(strands,1,forearms[1],purse.children)
   }else if(bagType===2){
     // A tote over the left shoulder, hanging at the hip.
     const tote=folk?group(arms[0],-.15,-.49,.02):group(arms[0],-.17,-.42,.02)
     form(tote,0xc98a4e,[[-.17,.1,.36],[.15,.09,.4]])
     box(tote,0x5a3a2a,-.05,.06,0,.004,.05,.4)
     for(const z of [-.1,.1])box(tote,0x5a3a2a,.06,.3,z,.03,.32,.04).rotation.z=-.35
+    if(folk)looseBag(strands,2,arms[0],tote.children)
   }
   // B1074, B1078: the weight and the shape thicken the limbs about the bone; parts off the middle move out with them.
   const thick=limbsOf(frame)
@@ -526,14 +535,17 @@ export function person(g,look=0,profile={},ankles=false,face=0){
   const join=outline=>{
     // B1739: one mesh and one outline, turned by the joints (B1385 had one of each for a limb); the lids are their own.
     const skirts=o.children.filter(q=>q.userData.cloth||q.name==='dress-skirt'),loose=new Set([...arms,...forearms,...shins,...shoes,...pupils,lids,...flaps,head])
-    weld((folk?'folk '+(face||'')+' ':'')+(outline?'':'plain ')+(ankles?'ankles ':'')+JSON.stringify([look,profile]),o,[body,...head?[head]:[],...arms,...forearms,...legs,...shins,...shoes,...flaps,...skirts],loose,outline,hipHeight,pupils,o.userData.face)
+    weld((folk?'folk '+(face||'')+' ':'')+(outline?'':'plain ')+(ankles?'ankles ':'')+JSON.stringify([look,profile]),o,[body,...head?[head]:[],...arms,...forearms,...legs,...shins,...shoes,...flaps,...skirts],loose,outline,hipHeight,pupils,[o.userData.face,strands].filter(e=>e?.marks.length))
   }
-  if(loose.cloth){o.userData.loose=loose;loosely.add(new WeakRef(o))}
+  // One spring for the cloth, whether it hangs on the legs' joints or its own.
+  if(loose.cloth)strands.springs.cloth=loose.cloth
+  Object.assign(loose,strands.springs)
+  if(strands.marks.length||loose.cloth){o.userData.loose=loose;loosely.add(new WeakRef(o))}
   o.userData.outline=()=>join(outline);o.userData.join=()=>join()
   o.userData.joints={body,legs,shins,arms,forearms,flaps,...head&&{head},...ankles&&{feet:shoes}}
   // B1475: hair, skin, top and bottom, for the plain figure a far walker is drawn as (throng-art.js).
   o.userData.palette=[hair,skin,topColor,dress||top===9?topColor:skirt?low:thigh]
-  if(folk)o.userData.face=faceOn(head,features,folk.at.eye,pupils,lids) // B1293: the brows and the mouth move with a mood
+  if(folk)o.userData.face=faceOn(head,hung.face,folk.at.eye,pupils,lids) // B1293: the brows and the mouth move with a mood
   const seed=Math.random()*97
   o.userData.eyes={lids,seed,
     // asleep keeps them shut: a knockout, or a player who is away.

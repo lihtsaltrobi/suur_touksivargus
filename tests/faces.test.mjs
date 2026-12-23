@@ -44,7 +44,7 @@ test('a mood moves the joints of the face alone, in the same one mesh, and leave
     for(const mood of ['happy','fear','angry','hurt','stern']){
       F.feel(o,mood,1);F.say(o,.5);steps(10);assert.ok(F.moving())
       const now=joints(o);let moved=0
-      now.forEach((v,i)=>{assert.ok(Number.isFinite(v));if(Math.abs(v-calm[i])>1e-6){const b=i>>4;moved++;assert.ok(b>=f.first&&(b<f.first+f.marks.length||f.pupils&&b<f.first+f.marks.length+4),'joint '+b)}})
+      now.forEach((v,i)=>{assert.ok(Number.isFinite(v));if(Math.abs(v-calm[i])>1e-6){const b=i>>4;moved++;assert.ok(b>=f.first&&(b<f.first+f.marks.length||f.pupils&&b>=bones.length-4),'joint '+b)}})
       assert.ok(moved>10,mood);steps(60);assert.equal(F.moving(),0,'it ends');assert.deepEqual(joints(o),calm)
     }
     // Asked for frame by frame, it lasts as long as it is asked for.

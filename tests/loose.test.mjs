@@ -60,7 +60,9 @@ test('a skirt and a coat hang as they did while still; swinging, the waist keeps
     const at=(g,y,z)=>new T.Vector3(.1,y,z).applyMatrix4(g.matrix),all=()=>limbs.map(g=>{g.updateMatrix();return [at(g,.9,0),at(g,.5,0)]})
     const calm=all();cloth.p=.4;cloth.r=.15;cloth.t=.2;const now=all()
     now.forEach(([waist,low],i)=>{
-      assert.ok(waist.distanceTo(calm[i][0])<.03,'the waist '+waist.distanceTo(calm[i][0]))
+      // The first two limbs hang from the waist, a long skirt's other two from the hem of those, by the knee.
+      const knee=fit[2]===4&&i>1;if(!knee)assert.ok(waist.distanceTo(calm[i][0])<.03,'the waist '+waist.distanceTo(calm[i][0]))
+      else{const gap=at(limbs[i],.42,0).distanceTo(at(limbs[i-2],.42,0));assert.ok(gap<.02,'the seam by the knee '+gap)}
       if(i<2)assert.ok(Math.abs(low.distanceTo(waist)-calm[i][1].distanceTo(calm[i][0]))<.05,'as long as it was')
     })
     assert.ok(now[0][1].z<calm[0][1].z-.08,'the front swings on');assert.ok(now[1][1].z>calm[1][1].z-.05,'the back stays behind the legs')
@@ -69,4 +71,24 @@ test('a skirt and a coat hang as they did while still; swinging, the waist keeps
   }
   assert.equal(dressed({}).userData.loose?.cloth??null,null)
   assert.ok(dressed({model:1,fit:[8,3,0,0,3,6]},(g,l,p)=>pedestrian(g,l,p,true)).userData.loose.cloth)
+})
+test('a ponytail, long hair, braids, earrings, a bag, a scarf and a jacket turn about where they are fastened, in the same one mesh',()=>{
+  const cases=[[{model:1,hair:2},'high tail'],[{hair:2},'tail'],[{hair:4},'long hair'],[{model:1,hair:6},'braid 1'],[{model:1,jewel:1},'earring 1'],[{bag:0},'satchel'],[{bag:1},'purse'],[{bag:2},'tote'],[{scarf:1},'scarf'],[{fit:[5,0,0,0,1,1]},'jacket front']]
+  for(const [p,name] of cases)for(const build of [(g,l,q)=>pedestrian(g,l,q,true),(g,l,q)=>{const o=person(g,l,q);o.userData.outline();return o}]){
+    const o=dressed({jewel:0,...p},build),{strands}=o.userData.loose,skins=o.children.filter(m=>m.isSkinnedMesh),{skeleton,geometry}=skins[0],i=strands.marks.findIndex(m=>m.name==='loose '+name)
+    assert.ok(i>=0,name);assert.ok(skins.length<=2)
+    const bone=strands.first+i,{skinIndex,position}=geometry.attributes,corners=[];for(let k=0;k<skinIndex.count;k++)if(skinIndex.getX(k)===bone)corners.push(k)
+    assert.ok(corners.length>5,name+' has corners: '+corners.length);assert.ok(corners.length<position.count*.35,name+' is a part: '+corners.length+' of '+position.count)
+    assert.equal(skeleton.bones[bone],strands.limbs[i],'at rest it hangs on its limb')
+    const where=()=>{o.updateMatrixWorld(true);skeleton.update();const m=new T.Matrix4().fromArray(skeleton.boneMatrices,bone*16);return corners.map(k=>new T.Vector3().fromBufferAttribute(position,k).applyMatrix4(m))}
+    const calm=where();strands.show(true);const still=where();still.forEach((v,k)=>assert.ok(v.distanceTo(calm[k])<1e-6))
+    Object.assign(strands.springs[strands.list[i].spring],{p:.3,r:.2,t:.1});const on=where();Object.assign(strands.springs[strands.list[i].spring],{p:-.3});const off=where()
+    assert.ok(Math.max(...on.map((v,k)=>v.distanceTo(off[k])))>.02,name+' swings')
+    // The length: no two corners come nearer or further, and the fastening stays.
+    for(let k=1;k<corners.length;k++)assert.ok(Math.abs(on[k].distanceTo(on[0])-calm[k].distanceTo(calm[0]))<.05*calm[k].distanceTo(calm[0])+1e-3,name+' keeps its size') // a figure is scaled a little more to one side
+    // Somewhere else at once: it is there with its owner (a player's joints are against the mesh, a walker's against the world).
+    o.position.set(500,3,-200);const by=skeleton.mesh?new T.Vector3():new T.Vector3(500,3,-200);where().forEach((v,k)=>assert.ok(v.distanceTo(off[k].add(by))<1e-2))
+    strands.show(false);assert.equal(skeleton.bones[bone],strands.limbs[i])
+  }
+  assert.ok(!dressed({jewel:0}).userData.loose,'nothing loose, nothing kept')
 })
