@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {parse,entry,replaces} from '../public/landmark-rules.js'
-import {hipped,inset} from '../public/townhouse-rules.js'
+import {hipped,inset,gableTop,piers} from '../public/townhouse-rules.js'
 import {within} from '../public/roadway.js'
 import {start} from '../public/run-rules.js'
 import {loco} from '../public/loco.js'
@@ -88,4 +88,35 @@ test('B1458: a hipped roof moves in to a ridge, drops a notch, and a broken plan
   const [b]=ok.house.blocks
   assert.ok(Math.abs(b.storey-(12-.5-3.4)/3)<1e-9);assert.equal(b.walls.size,1)
   assert.equal(ok.house.doors[0].nz,1)
+})
+
+test('B1779: Marsi 6 is a white two-storey house with a tall arched middle; the Tondi barracks are brick, two storeys, no shops',()=>{
+  const list=parse(json),marsi=list.find(e=>e.id==='osm:way/26888599')
+  const [body,middle]=marsi.house.blocks
+  assert.equal(body.floors,2);assert.equal(middle.floors,2)
+  assert.ok(middle.arch&&middle.h>body.h&&!body.arch&&body.eyes)
+  assert.equal(marsi.house.gables.length,2);assert.equal(marsi.house.doors.length,2)
+  // The doors and the gables are on the middle's long sides, one on each.
+  for(const k of ['gables','doors']){const [a,b]=marsi.house[k];assert.ok(a.block===1&&b.block===1&&a.nx*b.nx+a.nz*b.nz<-.99,k)}
+  for(const id of ['26888859','116396680','26888575','116396684']){
+    const e=list.find(e=>e.id==='osm:way/'+id)
+    for(const b of e.house.blocks){assert.equal(b.material,'brick',id);assert.equal(b.floors,2,id);assert.ok(!b.shop,id)}
+  }
+})
+
+test('B1779: a bent house takes the place of the blocks whose middle lies in its yard, not of the houses beside it',()=>{
+  const list=parse(json),e=list.find(e=>e.id==='osm:way/26888859')
+  // Its LoD2 part: the eastern wing and the one behind it, an L.
+  const wing=[[-575.2,3533.6],[-649.5,3593.9],[-652.2,3598.7],[-623.4,3634.1],[-637.9,3645.9],[-673.2,3601.2],[-660.6,3590.9],[-669.2,3580.3],[-588.6,3517],[-575.2,3533.6]]
+  assert.ok(!within(e.outline,...mid(wing)),'its middle is in the yard')
+  assert.ok(replaces([e],wing))
+  const [x,z]=mid(wing)
+  assert.ok(!replaces([e],sq(x+25,z+15,6)))
+})
+
+test('B1779: gable tops and piers',()=>{
+  assert.deepEqual(gableTop('pitch',10,2),[[-5,0],[0,2],[5,0]])
+  const arc=gableTop('arc',10,2)
+  assert.deepEqual([arc[0],arc[4],arc.at(-1)],[[-5,0],[0,2],[5,0]])
+  assert.deepEqual(piers(1,11,5,2),[1,5,9,11]);assert.deepEqual(piers(1,11,5,0),[]);assert.deepEqual(piers(1,11,0,1),[])
 })

@@ -10,9 +10,23 @@ export const roofs=['flat','hipped']
 const area=l=>l.reduce((s,p,k)=>k?s+l[k-1][0]*p[1]-p[0]*l[k-1][1]:0,0)/2
 // What a block or the house may set; a block takes the house's value for anything it leaves out.
 const keys=['floors','plinth','ground','attic','atticColour','shop','awning','material','window','bay','margin','frame','surround',
-  'wall','groundWall','trim','plinthColour','roofColour','roof','rise','dormers','cornice']
+  'wall','groundWall','trim','plinthColour','roofColour','roof','rise','dormers','cornice',
+  // B1779: arch: the upper floors' windows have round heads; upper: their own [width, height]; pilaster: a flat pier up the wall
+  // every so many bays, in pilasterColour; eyes: the dormers are low round ones instead of boxes.
+  'arch','upper','pilaster','pilasterColour','eyes']
 const defaults={floors:3,plinth:.6,attic:0,shop:false,material:'plaster',window:[1.3,1.6],bay:3,margin:0,frame:'#f2efe8',surround:false,
-  roof:'flat',rise:0,dormers:0,cornice:true}
+  roof:'flat',rise:0,dormers:0,cornice:true,arch:false,pilaster:0,eyes:false}
+// B1779: the shapes of a gable: a triangle or a shallow arc.
+export const gableShapes=['pitch','arc']
+// The top edge of a gable w wide and rise high as [along, up] points from its left end to its right one.
+export const gableTop=(shape,w,rise,n=8)=>shape==='arc'?[...Array(n+1)].map((_,k)=>{const s=k/n*2-1;return [s*w/2,rise*(1-s*s)]}):[[-w/2,0],[0,rise],[w/2,0]]
+// Where the piers of a wall stand, as metres along it: at both ends of its windows and every `every` bays between them.
+export function piers(s0,s1,bays,every){
+  if(!(every>0)||!bays)return []
+  const step=(s1-s0)/bays,out=[]
+  for(let k=0;k<bays;k+=every)out.push(s0+k*step)
+  return [...out,s1]
+}
 
 // The ring moved inwards by d (closed, same winding), or null when an edge would turn over or two edges cross.
 export function inset(line,d){
@@ -146,7 +160,9 @@ export function house(id,e,outline,{ring,point,snap,fail}){
     if(!Array.isArray(b.window)||b.window.length!==2||!b.window.every(v=>num(v)&&v>0&&v<6))fail(id,what+'window needs [width, height] in metres')
     if(!num(b.bay)||b.bay<1||b.bay>12)fail(id,what+'bay must be 1-12 m')
     if(b.window[0]>b.bay)fail(id,what+'a window is wider than its bay')
-    for(const key of ['wall','groundWall','trim','plinthColour','roofColour','frame','atticColour','awning'])if(b[key]!==undefined&&!colour.test(b[key]))fail(id,what+key+' is no #rrggbb colour')
+    if(b.upper!==undefined&&!(Array.isArray(b.upper)&&b.upper.length===2&&b.upper.every(v=>num(v)&&v>0&&v<6)&&b.upper[0]<=b.bay))fail(id,what+'upper needs [width, height] in metres, no wider than a bay')
+    if(!Number.isInteger(b.pilaster)||b.pilaster<0||b.pilaster>12)fail(id,what+'pilaster must be every 0-12 bays')
+    for(const key of ['wall','groundWall','trim','plinthColour','roofColour','frame','atticColour','awning','pilasterColour'])if(b[key]!==undefined&&!colour.test(b[key]))fail(id,what+key+' is no #rrggbb colour')
     Object.assign(b,storeys(id,b,fail))
     b.shop=!!b.shop;b.surround=!!b.surround;b.cornice=b.cornice!==false
     b.atticColour??=b.roofColour
@@ -174,6 +190,13 @@ export function house(id,e,outline,{ring,point,snap,fail}){
     if(w<.6||w>8||dh<1.8||dh>6)fail(id,'door '+k+' is '+w+' x '+dh+' m')
     return {...s,w:Math.min(w,s.len-.4),h:dh,canopy:!!d.canopy,colour:d.colour||'#4b3a2e',gate:!!d.gate}
   })
+  // B1779: gables standing on the eaves of a wall, their middle the wall point nearest at.
+  const gables=(h.gables||[]).map((q,k)=>{
+    const s=near(point(id,q.at,'gable '+k),'gable '+k),w=num(q.w)?q.w:s.len,rise=num(q.rise)?q.rise:w*.15,shape=q.shape||'pitch'
+    if(!gableShapes.includes(shape))fail(id,'gable '+k+' shape must be one of '+gableShapes.join(', '))
+    if(!(w>=2&&w<=s.len+.5&&rise>=.3&&rise<=8))fail(id,'gable '+k+' is '+w+' x '+rise+' m on a '+s.len.toFixed(1)+' m wall')
+    return {...s,w,rise,shape}
+  })
   // B1607: a clock tower standing out of the roof (Tartu raekoda): its middle inside the house, the side, the shaft's
   // top with the clock faces under it and the helm's tip, all over the ground.
   let tower=null
@@ -199,7 +222,7 @@ export function house(id,e,outline,{ring,point,snap,fail}){
     if(p.colour!==undefined&&!colour.test(p.colour))fail(id,'portico colour is no #rrggbb colour')
     portico={...s,w,depth,columns,h:b.h,rise:num(p.rise)?p.rise:Math.min(w*.18,4),colour:p.colour||b.trim}
   }
-  return {blocks,doors,tower,portico}
+  return {blocks,doors,tower,portico,gables}
 }
 // B1607: the columns of a portico as [x,z] in front of its wall, evenly from one end to the other.
 export function columnsOf(p){

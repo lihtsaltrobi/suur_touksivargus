@@ -140,10 +140,12 @@ export function near(json,list,x,z,margin=30){
   }
   return Object.keys(out).length?out:null
 }
-// A mapped block gives way when its middle is inside a landmark: the OSM way, a LoD2 step or a live house.
+// A mapped block gives way when its middle is inside a landmark: the OSM way, a LoD2 step or a live house. B1779: or when
+// nearly all its corners are, for a bent house whose middle is in its yard.
 export function replaces(list,line){
   const [x,z]=middle(line)
-  return list.some(e=>x>=e.box.minX-2&&x<=e.box.maxX+2&&z>=e.box.minZ-2&&z<=e.box.maxZ+2&&(within(e.outline,x,z)||distance(e.outline,x,z)<2))
+  const on=(e,x,z)=>within(e.outline,x,z)||distance(e.outline,x,z)<2
+  return list.some(e=>x>=e.box.minX-2&&x<=e.box.maxX+2&&z>=e.box.minZ-2&&z<=e.box.maxZ+2&&(on(e,x,z)||line.filter(p=>on(e,...p)).length>=line.length*.9))
 }
 // Ground a landmark takes: its footprint and its car parks on the ground keep trees, benches and stand-in houses off.
 export function covers(list,x,z){

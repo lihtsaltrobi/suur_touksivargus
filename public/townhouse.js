@@ -8,7 +8,7 @@ import {snowy} from './winter.js'
 import {maskFor,glowing} from './lit-windows.js'
 import {own,HOME,SHOP} from './night-rules.js'
 import {distance} from './landmark-rules.js'
-import {roofRise,inset,columnsOf} from './townhouse-rules.js'
+import {roofRise,inset,columnsOf,gableTop,piers} from './townhouse-rules.js'
 import {frontage} from './addresses.js'
 import {within} from './roadway.js'
 import {grimy} from './grime.js'
@@ -47,6 +47,13 @@ function surface(g,material,c,w,h,rand){
 function pane(g,light,x,y,w,h,look,lit){
   const rect=(col,a,b,c,d)=>{g.fillStyle=col;g.fillRect(a,b,c,d)},f=.09*px
   if(look.surround){rect(shade(look.trim,.02),x-.2*px,y-.2*px,w+.4*px,h+.3*px);rect(shade(look.trim,-.06),x-.32*px,y-.42*px,w+.64*px,.18*px)}
+  // B1779: a round head: only what lies under its arc is painted, in the frame's, the glass's and the light's canvas alike.
+  const arched=(c,r,a,b,wd,ht)=>{c.beginPath();c.moveTo(a,b+ht);c.lineTo(a,b+r);c.arc(a+r,b+r,r,Math.PI,0);c.lineTo(a+wd,b+ht);c.closePath()}
+  if(look.round){
+    g.fillStyle=shade(look.trim,look.surround?.02:-.03);arched(g,w/2+.28*px,x-.28*px,y-.28*px,w+.56*px,h+.28*px);g.fill()
+    g.save();arched(g,w/2+f,x-f,y-f,w+2*f,h+2*f);g.clip()
+    light.g.save();arched(light.g,w/2,x,y,w,h);light.g.clip()
+  }
   rect(look.frame,x-f,y-f,w+2*f,h+2*f)
   const grad=g.createLinearGradient(x,y,x+w*.4,y+h)
   if(lit){grad.addColorStop(0,'#f1c27a');grad.addColorStop(1,'#9c6a3e')}else{grad.addColorStop(0,'#6f8aa3');grad.addColorStop(.45,'#2e3f50');grad.addColorStop(1,'#3b5164')}
@@ -55,10 +62,11 @@ function pane(g,light,x,y,w,h,look,lit){
   for(const b of bars)rect(look.frame,...b)
   rect(shade(look.trim,.04),x-f-2,y+h+f,w+2*f+4,.1*px)
   light.pane(x,y,w,h,bars)
+  if(look.round){g.restore();light.g.restore();rect(shade(look.trim,.04),x-f-2,y+h+f,w+2*f+4,.1*px)}
 }
 // A wall texture four bays wide and one storey high: kind 'window', 'plain', 'shop' or 'attic'.
 function wallMaterial(look,kind,height){
-  const key=[kind,look.material,look.wall,look.frame,look.trim,look.window,look.bay,height.toFixed(2),look.surround].join('|')
+  const key=[kind,look.material,look.wall,look.frame,look.trim,look.window,look.bay,height.toFixed(2),look.surround,look.round].join('|')
   return once(key,()=>{
     const c=document.createElement('canvas'),bay=look.bay*px;c.width=Math.round(bay*4);c.height=Math.max(8,Math.round(height*px))
     const g=c.getContext('2d'),light=maskFor(c),rand=seeded(key),w=c.width,h=c.height
@@ -152,17 +160,25 @@ export function townhouse(t,e){
       for(const [y0,y1,kind] of levels){
         const r=1+Math.floor(own(a[0]+c[0]+y0*.37,a[1]+c[1])*900)
         const plainLook=kind==='attic'?{...look,wall:b.atticColour,material:'plaster'}:kind==='ground'&&b.groundWall?{...look,wall:b.groundWall,material:look.material==='ribbon'?'plaster':look.material}:look
-        const plain=wallMaterial(plainLook,'plain',y1-y0)
+        const plain=wallMaterial(plainLook,'plain',y1-y0),upper=kind==='window'&&(b.arch||b.upper)?{...plainLook,window:b.upper||b.window,round:!!b.arch}:plainLook
         if(s0>0)strip(plain,a,c,0,s0,y0,y1,0,s0/look.bay/4)
         if(s1<len||!bays)strip(plain,a,c,bays?s1:0,len,y0,y1,0,(len-(bays?s1:0))/look.bay/4)
         if(!bays)continue
         const k=kind==='ground'?(shop?'shop':'window'):kind
-        strip(wallMaterial(plainLook,k,y1-y0),a,c,s0,s1,y0,y1,0,bays/4,r)
+        strip(wallMaterial(k==='shop'?plainLook:upper,k,y1-y0),a,c,s0,s1,y0,y1,0,bays/4,r)
         // An awning over each shop window.
         if(kind==='ground'&&shop&&b.awning)for(let q=0;q<bays;q++){
           const s=s0+(q+.5)*(s1-s0)/bays,x=a[0]+(c[0]-a[0])/len*s+nx*.7,z=a[1]+(c[1]-a[1])/len*s+nz*.7
           box(g,b.awning,x-mx,y1-.35,z-mz,Math.min(look.bay*.85,(s1-s0)/bays-.3),.5,1.3).rotation.y=Math.atan2(nx,nz)
         }
+      }
+      // B1779: the piers between the bays: a front and two sides, from the ground to the eaves.
+      for(const s of piers(s0,s1,bays,b.pilaster)){
+        const w=.55,p0=Math.max(0,Math.min(len-w,s-w/2)),m=flat(b.pilasterColour||b.trim),out=.2
+        // Over a door the pier starts above it.
+        const door=e.house.doors.find(d=>e.house.blocks[d.block]===b&&d.edge===i-1&&Math.abs((d.x-a[0])*(c[0]-a[0])/len+(d.z-a[1])*(c[1]-a[1])/len-s)<d.w/2+w),y0=door?door.h+.3:b.plinth
+        strip(m,a,c,p0,p0+w,y0,H-.3,0,0,0,out,[nx,nz])
+        for(const e of [p0,p0+w]){const q=[a[0]+(c[0]-a[0])/len*e,a[1]+(c[1]-a[1])/len*e];strip(m,q,[q[0]+nx*out,q[1]+nz*out],0,out,y0,H-.3,0,0)}
       }
       // Plinth (and the ground below a slope), cornice under the eaves.
       strip(flat(b.plinthColour),a,c,0,len,-.8,Math.max(.12,b.plinth),0,0,0,.02,[nx,nz])
@@ -198,6 +214,15 @@ export function townhouse(t,e){
         const n=Math.floor((len-3)/b.dormers),tx=(c[0]-a[0])/len,tz=(c[1]-a[1])/len,nx=tz*ys,nz=-tx*ys,turn=Math.atan2(-nx,-nz)
         for(let q=0;q<n;q++){
           const s=(len-(n-1)*b.dormers)/2+q*b.dormers,x=a[0]+tx*s+nx*1.1,z=a[1]+tz*s+nz*1.1,y=H+1.1*b.hip.k
+          // B1779: none where a higher block of the house stands before the slope.
+          if(e.house.blocks.some(o=>o!==b&&o.h>b.h&&(within(o.line,x,z)||distance(o.line,x,z)<1)))continue
+          if(b.eyes){
+            // B1779: a low round dormer: the half disc of its window, a frame round it and the tin running back into the slope.
+            const at=(u,v,o)=>L([x+tx*u-nx*o,z+tz*u-nz*o],y+v),arc=(R,o)=>[...Array(9)].map((_,k)=>at(-Math.cos(k/8*Math.PI)*R,Math.sin(k/8*Math.PI)*R,o))
+            const cover=arc(.85,.75),back=arc(.85,-1.4),rim=arc(.85,.7),glass=arc(.62,.73),tin=take(flat(b.roofColour,'roof')),frame=take(flat(b.trim)),dark=take(flat('#2c3a47'))
+            for(let k=0;k<8;k++){tin.quad(cover[k],cover[k+1],back[k+1],back[k],[0,0],[1,0],[1,1],[0,1]);frame.tri(rim[k],rim[k+1],at(0,-.02,.7));dark.tri(glass[k],glass[k+1],at(0,.02,.73))}
+            continue
+          }
           box(g,b.roofColour,x-mx,y+.5,z-mz,1.6,1.5,1.4).rotation.y=turn
           box(g,b.frame,x-nx*.71-mx,y+.45,z-nz*.71-mz,1.05,1,.04).rotation.y=turn
           box(g,0x2c3a47,x-nx*.73-mx,y+.45,z-nz*.73-mz,.85,.8,.04).rotation.y=turn
@@ -217,6 +242,21 @@ export function townhouse(t,e){
     if(!d.gate&&d.w>1.1)at(.16,d.h/2,.06,d.h-.1,.04,b.trim)
     if(b.plinth>.35&&!d.gate)at(.45,.08,d.w+.8,.16,.9,b.plinthColour)
     if(d.canopy)at(.65,d.h+.35,d.w+.9,.14,1.3,'#3b3e40')
+  }
+  // B1779: gables: the wall going on above the eaves under a sloped or curved top, half a metre thick, with a trim along it.
+  for(const q of e.house.gables){
+    const b=e.house.blocks[q.block],y0=b.h+(b.hip?0:.55),top=gableTop(q.shape,q.w,q.rise),at=(s,o,y)=>L([q.x+q.tx*s+q.nx*o,q.z+q.tz*s+q.nz*o],y)
+    const face=take(wallMaterial({...b,round:false},'plain',Math.max(1,q.rise))),cap=take(flat(b.trim)),scale=b.bay*4,t=y=>(y-y0)/Math.max(1,q.rise)
+    // Under a sloped roof its face stands just before the eave and starts below it, so the wall runs on up.
+    const front=b.hip?.45:.03,foot=b.hip?y0-.4:y0
+    for(let k=1;k<top.length;k++){
+      const [s,u]=top[k-1],[v,w]=top[k]
+      for(const o of [front,-.5])face.quad(at(s,o,foot),at(v,o,foot),at(v,o,y0+w),at(s,o,y0+u),[s/scale,0],[v/scale,0],[v/scale,t(y0+w)],[s/scale,t(y0+u)])
+      cap.quad(at(s,front+.12,y0+u+.05),at(v,front+.12,y0+w+.05),at(v,-.6,y0+w+.05),at(s,-.6,y0+u+.05),[0,0],[1,0],[1,1],[0,1])
+      // Before a pitched roof the gable has a roof of its own, running back until it meets the slope.
+      if(b.hip&&q.shape==='pitch'){const r=take(flat(b.roofColour,'roof')),back=q.rise/b.hip.k,up=k===1;r.tri(at(up?s:v,-.4,y0+.02),at(0,-.4,y0+q.rise),at(0,-Math.min(back,b.hip.d+.5),y0+q.rise))}
+      cap.quad(at(s,front+.12,y0+u-.25),at(v,front+.12,y0+w-.25),at(v,front+.12,y0+w+.05),at(s,front+.12,y0+u+.05),[0,0],[1,0],[1,1],[0,1])
+    }
   }
   // B1607: a clock tower out of the roof: the shaft in the wall colour, a cornice, a clock face on each side and an
   // eight-sided helm with a ball on top.
