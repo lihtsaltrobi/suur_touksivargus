@@ -493,13 +493,13 @@ def slab(g, rows, mat):
         for k in range(4): g.face((i0[k], i0[(k + 1) % 4], i1[(k + 1) % 4], i1[k]), mat, away=c)
     g.face(idx[0], mat, away=mid(list(rows[0]), list(rows[1]))); g.face(idx[-1], mat, away=mid(list(rows[-1]), list(rows[-2])))
 
-def spoiler(s, g, long, drop, half=.49):
+def spoiler(s, g, long, drop, half=.49, mat='paint'):
     """The spoiler over the rear window with the high brake lamp in its edge."""
     u = s.tail; rows = []
     for t in (-1, -.8, -.4, 0, .4, .8, 1):
         x = t * half; k = abs(t); z = s.c['ZT'](u) - .030 * t * t; y = s.place(x, u, z, True)[1]; l = long * (1 - .35 * k ** 4)
         rows.append([(x, y + .10, z + .010), (x, y - l, z - drop), (x, y - l, z - drop - .022), (x, y + .05, z - .05)])
-    slab(g, rows, 'paint')
+    slab(g, rows, mat)
     y = min(r[1][1] for r in rows) - .003; z = s.c['ZT'](u) - drop - .011
     v = [g.add(q) for q in ((-.14, y, z - .007), (.14, y, z - .007), (.14, y, z + .007), (-.14, y, z + .007))]; g.face(v, 'tail', out=(0, -1, 0))
 def aerial(surf, g, y):
@@ -507,7 +507,7 @@ def aerial(surf, g, y):
     slab(g, [[(-.02, y + .07, z), (.02, y + .07, z), (.004, y + .06, z + .008), (-.004, y + .06, z + .008)],
              [(-.016, y - .05, z - .01), (.016, y - .05, z - .01), (.004, y - .05, z + .055), (-.004, y - .05, z + .055)]], 'black')
 
-def mirrors(g, x0=.835, y=.61, z=.985, a=.062, b=.066, foot=((.79, .67, .925), (.90, .64, .935))):
+def mirrors(g, x0=.835, y=.61, z=.985, a=.062, b=.066, foot=((.79, .67, .925), (.90, .64, .935)), mat='paint'):
     """Door mirrors: a dark foot on the corner of the door and a rounded housing in the paint, x0 its inner end; foot:
     the front low corner of the foot's two ends."""
     for m in (1, -1):
@@ -520,8 +520,8 @@ def mirrors(g, x0=.835, y=.61, z=.985, a=.062, b=.066, foot=((.79, .67, .925), (
                 ring.append(g.add((m * x, c[0] + ra * q[0], c[1] + rb * q[1])))
             rings.append((ring, Vector((m * x, c[0], c[1]))))
         for (p, cp), (q, cq) in zip(rings, rings[1:]):
-            for i in range(8): g.face((p[i], p[(i + 1) % 8], q[(i + 1) % 8], q[i]), 'paint', away=(cp + cq) / 2)
-        g.face(rings[0][0], 'paint', out=(-m, 0, 0)); g.face(rings[-1][0], 'paint', out=(m, 0, 0))
+            for i in range(8): g.face((p[i], p[(i + 1) % 8], q[(i + 1) % 8], q[i]), mat, away=(cp + cq) / 2)
+        g.face(rings[0][0], mat, out=(-m, 0, 0)); g.face(rings[-1][0], mat, out=(m, 0, 0))
         slab(g, [[(m * fx, fy, fz), (m * fx, fy - .10 + e, fz), (m * fx, fy - .09 + e, fz + .03), (m * fx, fy - .01, fz + .03)] for (fx, fy, fz), e in zip(foot, (0, .02))], 'black')
 
 def eye(surf, g, x, z, w, h, tilt, turn=5, ring='chrome', out=.012, seg=14, far=False):

@@ -14,7 +14,7 @@ export const spots={
   Laada:{front:[.49,.71,-1.9],rear:[.55,.75,2.17]},
   Aiksamm:{front:[.58,.72,-1.3],rear:[.65,.84,1.45]},
   Aukude:{front:[.66,.7,-2.24],rear:[.7,.84,2.37]}, // aukude.glb, toidujota.glb, tosla.glb
-  Toidujota:{front:[.68,.87,-2.16],rear:[.76,.99,2.24]},
+  Toidujota:{front:[.68,1,-2.17],rear:[.74,1.16,2.25]},
   Tosla:{front:[.64,.76,-2.05],rear:[.74,.88,2.26]},
   Hiiluks:{front:[.74,.95,-2.43],rear:[.79,.94,2.52]},Fantoom:{front:[.76,.83,-2.51],rear:[.76,.76,2.6]}, // hiiluks.glb, fantoom.glb
   Van:{front:[.72,.86,-2.32],rear:[.92,1.2,2.33]},

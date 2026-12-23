@@ -1,173 +1,184 @@
-# B1884: the angular family crossover ('Toidujota', the made-up "Toidujota Rada 4"), made in Blender from code, in the shape of
-# the best-known hybrid crossover from 2019 on: a high flat bonnet and a blunt nose, squared dark wheel arches with their corners
-# cut off, slim lamps joined by a dark strip, one eight-cornered dark opening under it, a broad painted pillar that leans
-# forwards behind the rear doors and a dark corner over it, so that the roof seems to float. No maker's name, badge or lettering.
+# B1884, B1904: the angular all-wheel hybrid ('Toidujota', the made-up "Toidujota Raev"), made in Blender from code, after a sheet of side,
+# front and rear views of the best-selling town off-roader of 2019-2025: a dark roof that floats over a painted wedge behind the
+# last side window, a broad dark trapezoid in the nose over a dark bumper, lamps pinched to a point inwards that rise outwards,
+# arches with a flat top and cut corners in thick dark edges, dark sills, pointed dark rear lamps with a red bracket.
+# No maker's name, badge or lettering anywhere.
 #
 #   "C:/Program Files/Blender Foundation/Blender 4.3/blender.exe" -b --factory-startup --python-exit-code 1 --python tools/blender/toidujota.py -- \
 #       --out public/models/toidujota.glb [--renders .debug/r] [--lod 1] [--views side,front]
 #
-# The real one: 4.60 m long, 1.855 wide, 1.685 high, wheelbase 2.69. Here 4.55, 1.86, 1.68 and 2.72.
+# As the real one: 4.60 m long, 1.86 wide, 1.69 high, wheelbase 2.70.
 # The tools are carkit.py's; here are the numbers and what only this car has.
 # Frame: Blender x to the right, +y forwards, z up, metres, origin on the ground between the axles.
-import bpy, sys, os
+import bpy, math, sys, os
 from mathutils import Vector
 sys.dont_write_bytecode = True   # no __pycache__ in the repository
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import carkit as kit
-from carkit import Geo, Body, Shape, pchip, band, line, around, flat, mirrored, shrink, to_object, from_object, remove
-from saloon import plain, side, lamp
+from carkit import Geo, Body, Shape, pchip, band, line, flat, mirrored, wrap, outline, pane, to_object, from_object, remove
+from saloon import plain, side
 
 # ----------------------------------------------------------------------------------------------------------- numbers
 N = kit.Numbers(
-    NOSE=2.20, TAIL=-2.25,                                  # with the BULGE of both ends 4.55 m long
-    TRACK=.815, AXLE=1.36, TYRE_R=.36, ARCH_R={'front': .404, 'rear': .404},   # public/tyres.js wheelSpots.Toidujota
-    COWL=.92, WS_TOP=.22, DLO_FRONT=.92, DLO_REAR=-1.52,
+    NOSE=2.24, TAIL=-2.25,                                  # with the BULGE of both ends 4.58 m long
+    TRACK=.815, AXLE=1.35, TYRE_R=.37, ARCH_R={'front': .425, 'rear': .425},   # public/tyres.js wheelSpots.Toidujota
+    COWL=.82, WS_TOP=.22, DLO_FRONT=.82, DLO_REAR=-1.62,
     T={
-        'ZB': [(2.20, .33), (1.95, .275), (1.36, .250), (0, .250), (-1.36, .265), (-2.25, .37)],
-        'W': [(2.20, .900), (1.9, .918), (1.36, .928), (1.0, .916), (.5, .908), (-.5, .908), (-1.0, .918), (-1.36, .930), (-1.8, .922), (-2.25, .896)],
-        'WS': [(2.20, .830), (1.9, .852), (1.36, .858), (.92, .846), (0, .832), (-1.0, .834), (-1.36, .842), (-1.8, .832), (-2.25, .806)],
-        # a level belt that kicks up towards the pillar
-        'ZS': [(2.20, .890), (2.05, .930), (1.9, .955), (1.36, .998), (.92, 1.020), (.3, 1.030), (0, 1.036), (-.5, 1.048), (-1.0, 1.066), (-1.36, 1.092), (-1.7, 1.112), (-2.25, 1.118)],
-        'XE': [(2.20, .785), (1.9, .808), (1.36, .818), (1.1, .822), (.92, .832), (.22, .702), (-.2, .684), (-.7, .680), (-1.6, .670), (-2.25, .652)],
-        'ZE': [(2.20, .930), (2.05, .972), (1.9, .998), (1.36, 1.038), (1.1, 1.049), (.92, 1.053), (.22, 1.500), (.05, 1.540), (-.25, 1.562), (-1.0, 1.560), (-1.7, 1.538), (-2.25, 1.505)],
-        'XC': [(2.20, .630), (1.9, .675), (1.36, .700), (1.1, .730), (.92, .765), (.22, .650), (-.2, .632), (-.7, .628), (-1.6, .618), (-2.25, .600)],
-        'ZC': [(2.20, .962), (2.05, 1.006), (1.9, 1.033), (1.36, 1.068), (1.1, 1.081), (.92, 1.085), (.22, 1.580), (.05, 1.618), (-.25, 1.640), (-1.0, 1.638), (-1.7, 1.614), (-2.25, 1.580)],
-        'ZT': [(2.20, .974), (2.05, 1.020), (1.9, 1.048), (1.36, 1.088), (1.1, 1.104), (.92, 1.111), (.22, 1.614), (.05, 1.654), (-.25, 1.678), (-1.0, 1.677), (-1.7, 1.652), (-2.25, 1.617)],
+        'ZB': [(2.24, .290), (1.95, .255), (1.35, .245), (0, .250), (-1.35, .265), (-1.9, .305), (-2.25, .345)],
+        'W': [(2.24, .885), (1.9, .905), (1.35, .915), (1.0, .908), (.4, .902), (-.5, .902), (-1.0, .908), (-1.35, .916), (-1.8, .912), (-2.25, .893)],
+        'WS': [(2.24, .800), (1.9, .845), (1.35, .858), (1.0, .830), (.82, .800), (.3, .786), (0, .778), (-.5, .770), (-1.0, .764), (-1.46, .758), (-1.62, .728), (-1.85, .752), (-2.25, .748)],
+        # the foot of the side glass kicks up at its end to meet the falling top in a point
+        'ZS': [(2.24, .900), (2.05, .945), (1.9, .980), (1.65, 1.022), (1.35, 1.072), (1.0, 1.136), (.82, 1.172), (.6, 1.160), (.3, 1.162), (0, 1.174), (-.5, 1.194), (-1.0, 1.213), (-1.46, 1.230), (-1.62, 1.285), (-1.85, 1.222), (-2.25, 1.205)],
+        'XE': [(2.24, .740), (1.9, .800), (1.35, .822), (1.0, .794), (.82, .776), (.22, .640), (0, .606), (-.3, .592), (-.7, .588), (-1.1, .592), (-1.22, .616), (-1.40, .660), (-1.62, .708), (-1.85, .672), (-2.25, .640)],
+        'ZE': [(2.24, .975), (2.05, 1.030), (1.9, 1.062), (1.65, 1.100), (1.35, 1.136), (1.0, 1.172), (.82, 1.186), (.22, 1.510), (.1, 1.552), (0, 1.572), (-.2, 1.588), (-.6, 1.597), (-1.1, 1.592), (-1.22, 1.564), (-1.40, 1.470), (-1.62, 1.350), (-1.85, 1.450), (-2.25, 1.515)],
+        'XC': [(2.24, .600), (1.9, .660), (1.35, .690), (1.0, .710), (.82, .716), (.22, .560), (-.3, .540), (-1.0, .538), (-1.6, .540), (-2.25, .550)],
+        'ZC': [(2.24, .992), (2.05, 1.058), (1.9, 1.092), (1.65, 1.132), (1.35, 1.160), (1.0, 1.186), (.82, 1.194), (.22, 1.552), (.05, 1.588), (-.2, 1.612), (-.6, 1.622), (-1.0, 1.620), (-1.4, 1.606), (-1.8, 1.582), (-2.25, 1.555)],
+        'ZT': [(2.24, 1.000), (2.12, 1.058), (2.0, 1.106), (1.85, 1.138), (1.6, 1.166), (1.35, 1.186), (1.0, 1.203), (.82, 1.208), (.22, 1.588), (.05, 1.626), (-.2, 1.650), (-.6, 1.658), (-1.0, 1.655), (-1.4, 1.642), (-1.8, 1.614), (-2.25, 1.586)],
     },
-    FLANK=((.034, 0), (.008, .22), (.026, .48), (.024, .66), (0, .84)),       # hollow doors under a broad edge
-    PLAN_NOSE=pchip([(0, .83), (.02, .875), (.06, .91), (.13, .942), (.25, .968), (.45, .99), (.7, 1)]),
-    PLAN_TAIL=pchip([(0, .90), (.02, .932), (.06, .958), (.14, .980), (.3, .996), (.5, 1)]),
-    BULGE={'nose': .060, 'tail': .035},
-    NOSE_AT=pchip([(.30, .075), (.42, .018), (.52, 0), (.80, 0), (.88, .010), (.93, .030), (.985, .085)]),
-    TAIL_AT=pchip([(.34, .08), (.44, .020), (.54, 0), (.70, 0), (.75, .016), (.84, .048), (1.02, .052), (1.12, .075), (1.50, .235), (1.62, .300)]),
-    LEAN_FROM={'nose': 1.55, 'tail': .95})
-DOOR, REAR_END, SILL = (.76, -.36), -1.18, .40              # front door (public/acts.js doors), the rear door's end
+    FLANK=((.030, 0), (0, .20), (.026, .48), (.004, .74), (.018, .905)),       # doors hollowed between two edges
+    PLAN_NOSE=pchip([(0, .84), (.02, .88), (.06, .915), (.13, .945), (.25, .970), (.45, .99), (.7, 1)]),
+    PLAN_TAIL=pchip([(0, .905), (.02, .935), (.06, .960), (.14, .982), (.3, .996), (.5, 1)]),
+    BULGE={'nose': .055, 'tail': .030},
+    NOSE_AT=pchip([(.26, .10), (.32, .030), (.38, 0), (.47, .012), (.56, .008), (.63, 0), (.67, .014), (.93, .022), (.98, .048), (1.02, .085)]),
+    TAIL_AT=pchip([(.32, .085), (.38, .045), (.46, .012), (.55, 0), (.68, 0), (.78, .022), (.90, .046), (1.05, .038), (1.18, .042), (1.215, .085), (1.50, .395), (1.60, .490)]),
+    LEAN_FROM={'nose': 1.55, 'tail': 1.0})
+DOOR, REAR_END = (.845, -.205), -1.250                      # front door (public/acts.js doors), the rear door's end
 
 # --------------------------------------------------------------------------------------------------------- the pieces
-SIDE, DOWN, BACK = (-1, 0, 0), (0, 0, -1), (0, 1, 0)
-LAMP, REARLAMP = (.36, 1.50, 1, 40), (.36, -1.36, -1, 50)
-HEADLAMP = [(9, .822, .892), (24, .812, .912), (42, .818, .936), (57, .846, .954), (70, .902, .964)]
-TAILLAMP = [(16, .930, 1.040), (30, .918, 1.050), (46, .922, 1.054), (60, .946, 1.054), (74, .996, 1.050)]
-STEP = .26
-def ends(n): return [n.COWL, n.WS_TOP, n.DLO_REAR, n.AXLE, -n.AXLE]
+SIDE, DOWN, BACK, BACK_ON = (-1, 0, 0), (0, 0, -1), (0, 1, 0), (0, -1, 0)
+HEADLAMP = [('x', .425, .990, 1.002), ('x', .50, .945, 1.020), ('x', .58, .892, 1.040), ('x', .70, .910, 1.058), ('u', 2.02, .926, 1.064), ('u', 1.87, .972, 1.077), ('u', 1.74, 1.030, 1.087), ('u', 1.64, 1.084, 1.094)]
+GRILLE = [(0, .665), (.525, .665), (.542, .700), (.542, .765), (.405, .925), (.365, .945), (0, .945)]
+TAILLAMP = [('x', .350, 1.176, 1.190), ('x', .49, 1.074, 1.200), ('x', .70, 1.066, 1.206), ('u', -2.17, 1.064, 1.210), ('u', -1.96, 1.060, 1.210), ('u', -1.79, 1.056, 1.068)]
+RED = [('x', .385, 1.158, 1.188), ('x', .52, 1.150, 1.192), ('x', .735, 1.146, 1.196), ('u', -2.21, 1.078, 1.198), ('u', -2.11, 1.080, 1.200), ('u', -2.04, 1.118, 1.198), ('u', -1.95, 1.122, 1.140)]
+STEP = .27
+def ends(n): return [n.COWL, n.WS_TOP, n.DLO_REAR, n.AXLE, -n.AXLE, -1.22, -1.46, -1.85]
 def stops(n): return kit.stations(n.NOSE, n.TAIL, STEP, ends(n), (0, .02, .06, .13, .25))
+def dark_roof(g, far=False):
+    """The roof, the pillars of the windscreen and what frames the side glass on top are dark, down to the painted wedge behind."""
+    def over(P): return all(v.z > 1.183 for v in P) and all(v.y < .97 for v in P) and all(v.y > -1.30 for v in P) or all(v.z > 1.50 for v in P) or far and sum(v.z for v in P) / len(P) > 1.5
+    g.faces = [(f, 'black' if m == 'paint' and over([g.verts[i] for i in f]) else m) for f, m in g.faces]; return g
 
 def details(s, surf):
     g, n = Geo(), s.n
     front(s, surf, g); flank(s, surf, g); rear(s, surf, g); rails(surf, g)
-    kit.mirrors(g, .868, .68, 1.095, .068, .080, ((.815, .76, 1.020), (.935, .73, 1.030)))
-    kit.spoiler(s, g, .13, .016, .52); kit.aerial(surf, g, -1.45)
+    kit.mirrors(g, .800, .555, 1.255, .080, .076, ((.775, .660, 1.150), (.870, .600, 1.185)), 'black')
+    kit.spoiler(s, g, .115, .030, .53, 'black'); kit.aerial(surf, g, -1.42)
     return g
 
 def front(s, surf, g):
     n = s.n
-    # slim lamps, a dark strip between them, two lenses, a day lamp along the foot, the indicator
-    band(surf, g, 'black', around(surf, LAMP, HEADLAMP), .004, 1, True)
-    band(surf, g, 'black', flat(1, mirrored([(0, .845, .888), (.42, .830, .894), (.56, .820, .894)])), .004)
-    band(surf, g, 'hub', around(surf, LAMP, shrink(HEADLAMP, .010)), .007, 1, True)
-    for a, b in ((14, 26), (30, 44)): band(surf, g, 'head', around(surf, LAMP, [(a, .840, .892), (b, .844, .906)]), .013, 1, True)
-    band(surf, g, 'head', around(surf, LAMP, [(12, .823, .834), (42, .823, .835), (56, .852, .864)]), .014, 1, True)
-    band(surf, g, 'amber', around(surf, LAMP, [(49, .866, .932), (62, .892, .950)]), .012, 1, True)
-    # the eight-cornered opening: a thick dark edge, level bars, the plate low in it
-    O = [(0, .470, .790), (.300, .470, .790), (.430, .555, .725)]
-    band(surf, g, 'black', flat(1, mirrored(O)), .016)
-    for z in (.592, .634, .676, .718, .756):
-        x = .400 if z < .72 else .335
-        band(surf, g, 'hub', flat(1, [(-x, z, z + .012), (x, z, z + .012)]), .021)
-    band(surf, g, 'white', flat(1, mirrored([(0, .484, .582), (.250, .484, .582)])), .026)
-    # upright dark corners with a fog lamp, the dark foot with a bright guard under it
-    band(surf, g, 'black', around(surf, LAMP, [(23, .470, .560), (33, .462, .720), (46, .466, .744), (56, .500, .700)]), .006, 1, True)
-    band(surf, g, 'head', around(surf, LAMP, [(34, .500, .552), (44, .502, .554)]), .012, 1, True)
-    band(surf, g, 'black', flat(1, mirrored([(0, .340, .430), (.45, .340, .430), (.66, .355, .430)])), .006)
-    band(surf, g, 'black', around(surf, LAMP, [(24, .355, .430), (40, .355, .430), (62, .360, .430)]), .006, 1, True)
-    band(surf, g, 'chrome', flat(1, mirrored([(0, .345, .392), (.30, .345, .392), (.36, .345, .372)])), .013)
-    # the bonnet: gaps, two broad edges; the cowl
-    line(surf, g, [(.53, 2.12, 3), (.655, 2.00, 3), (.735, 1.70, 3), (.765, 1.36, 3), (.790, 1.00, 3)], DOWN)
-    line(surf, g, [(.42, 2.08, 3), (.50, 1.70, 3), (.57, 1.10, 3)], DOWN, .014, 'seam', .002)
+    # pinched lamps: dark glass, a bright bar under the upper edge that bends down at its inner end, two small lenses, a thin line along the foot
+    band(surf, g, 'black', wrap(surf, 1, 40, HEADLAMP), .005, 1, True)
+    band(surf, g, 'head', wrap(surf, 1, 40, [(k, a, hi - w - .012, hi - .012) for (k, a, lo, hi), w in zip(HEADLAMP[1:-1], (.026, .036, .038, .036, .030, .016))]), .013, 1, True)
+    band(surf, g, 'white', wrap(surf, 1, 40, [('x', .590, .906, .920), ('x', .70, .922, .936), ('u', 2.02, .940, .954), ('u', 1.90, .974, .986)]), .012, 1, True)
+    for a, b in ((.595, .640), (.690, .735)): band(surf, g, 'head', wrap(surf, 1, 40, [('x', a, .936, .984), ('x', b, .944, .994)]), .012, 1, True)
+    band(surf, g, 'amber', wrap(surf, 1, 40, [('u', 1.95, .992, 1.018), ('u', 1.86, 1.008, 1.030)]), .012, 1, True)
+    # the broad dark opening with level bars, the dark bumper with a second opening, the plate, a grey guard under it
+    band(surf, g, 'black', flat(1, mirrored(outline(GRILLE))), .006)
+    kit.slats(surf, g, 1, [(w, z) for w, z in ((.508, .710), (.508, .760), (.468, .810), (.428, .860), (.385, .908))], 'hub', .008, .014)
+    band(surf, g, 'black', flat(1, mirrored([(0, .275, .616), (.455, .275, .616), (.745, .290, .402)])), .012)
+    band(surf, g, 'black', wrap(surf, 1, 40, [('x', .740, .290, .404), ('u', 2.10, .284, .408), ('u', 1.79, .270, .404)]), .012, 1, True)
+    kit.slats(surf, g, 1, [(.462, .402), (.435, .438)], 'hub', .006, .018)
+    line(surf, g, [(-.52, 3.7, .366), (-.445, 3.7, .474), (.445, 3.7, .474), (.52, 3.7, .366)], BACK_ON, .010, 'hub', .018, False)
+    band(surf, g, 'white', flat(1, [(-.255, .496, .594), (0, .496, .594), (.255, .496, .594)]), .022)
+    band(surf, g, 'seam', flat(1, mirrored([(0, .318, .352), (.60, .318, .352), (.665, .290, .306)])), .018)
+    # an upright dark slot at each corner under a fold
+    band(surf, g, 'black', wrap(surf, 1, 40, [('x', .760, .648, .704), ('x', .778, .612, .790), ('x', .822, .548, .790), ('x', .850, .524, .640)]), .006, 1, True)
+    line(surf, g, [(.575, 3.7, .860), (.70, 3.7, .872), (.845, 3.7, .890)], BACK_ON, .008, 'seam', .002)
+    # the bonnet: its gap runs over the lamps and up to the pillar, two broad folds; the cowl
+    line(surf, g, [(.42, 3.7, 1.012), (.0, 3.7, 1.014)], BACK_ON, .010)
+    line(surf, g, side([(1.66, 1.092), (1.40, 1.106), (1.20, 1.126), (1.06, 1.180)]), SIDE, .010)
+    line(surf, g, [(.40, 2.12, 3), (.455, 1.95, 3), (.52, 1.05, 3)], DOWN, .010, 'seam', .002)
     f = lambda x, u: s.place(x, u, 1, True)[1]
-    band(surf, g, 'black', [((x, f(x, n.COWL + .075), 0), (x, f(x, n.COWL), 0), DOWN) for x in (-.73, -.5, -.25, 0, .25, .5, .73)], .004)
+    band(surf, g, 'black', [((x, f(x, n.COWL + .060), 0), (x, f(x, n.COWL), 0), DOWN) for x in (-.70, -.5, -.25, 0, .25, .5, .70)], .004)
 
 def flank(s, surf, g):
-    n, (F, B), E, a = s.n, DOOR, REAR_END, s.n.AXLE - s.n.ARCH_R['front']; belt = lambda u: s.c['ZS'](u)
-    line(surf, g, side([(F, belt(F) - .006), (F, .66), (F - .02, .47), (F - .07, SILL), (B + .05, SILL), (B, SILL + .07), (B, .75), (B, belt(B) - .006)]), SIDE)
-    line(surf, g, side([(B - .01, SILL), (-.84, SILL), (-.86, .72), (-.98, .86), (E + .03, .90), (E, .98), (E, belt(E) - .006)]), SIDE)
-    # the arches: dark, square, their corners cut off
-    for y in (n.AXLE, -n.AXLE):
-        band(surf, g, 'black', [((3, y + e, .30), (3, y + e, hi), SIDE) for e, hi in ((-.500, .62), (-.330, .838), (.330, .838), (.500, .62))], .014, 1, True)
-    line(surf, g, side([(a - .04, .335), (0, .335), (-a + .04, .338)]), SIDE, .130, lift=.012)
-    for y in (B + .15, E + .17):
-        band(surf, g, 'black', [((3, y + e, .915 - h), (3, y + e, .915 + h), SIDE) for e, h in ((-.095, .010), (-.075, .022), (.075, .022), (.095, .010))], .004, 1, True)
-        band(surf, g, 'paint', [((3, y + e, .909), (3, y + e, .929), SIDE) for e in (-.10, .10)], .022, 1, True)
-    # the side glass: its dark edge, the corner behind the mirror, the pillars; behind it the painted pillar leans forwards
-    # and the corner of the roof over it is dark
-    kit.window_edge(s, g, stops(n), .016, .006)
-    line(surf, g, side([(F - .03, belt(F)), (F - .03, belt(F) + .095)]), SIDE, .035, lift=.004)
-    line(surf, g, side([(B - .03, belt(B)), (B - .03, 1.3), (B - .03, 1.55)]), SIDE, .10, lift=.004)
-    line(surf, g, side([(E, belt(E)), (E, 1.3), (E, 1.55)]), SIDE, .06, lift=.004)
-    band(surf, g, 'paint', [((3, -1.24, belt(-1.24) - .004), (3, -1.24, belt(-1.24) + .004), SIDE), ((3, -1.54, belt(-1.54) - .004), (3, -1.54, 1.420), SIDE)], .009, 1, True)
-    band(surf, g, 'black', [((3, -1.50, 1.515), (3, -1.50, 1.550), SIDE), ((3, -1.62, 1.415), (3, -1.62, 1.548), SIDE), ((3, -1.80, 1.260), (3, -1.80, 1.538), SIDE), ((3, -1.94, 1.150), (3, -1.94, 1.530), SIDE), ((3, -2.16, 1.150), (3, -2.16, 1.520), SIDE)], .006, 1, True)
-    line(surf, g, side([(-1.68, .90), (-1.69, .89), (-1.82, .89), (-1.83, .90), (-1.83, 1.01), (-1.82, 1.02), (-1.69, 1.02), (-1.68, 1.01), (-1.68, .91)]), SIDE, .008, both=False)
+    n, (F, B), E = s.n, DOOR, REAR_END; belt = lambda u: s.c['ZS'](u)
+    line(surf, g, side([(F - .030, belt(F) - .008), (F, 1.02), (F, .70), (F - .025, .400), (F - .040, .30)]), SIDE)
+    line(surf, g, side([(B - .040, belt(B) - .006), (B - .020, 1.05), (B, .90), (B + .005, .50), (B - .005, .30)]), SIDE)
+    line(surf, g, side([(-1.235, belt(-1.23) - .006), (-1.262, 1.150), (-1.262, 1.080), (-1.225, .915)]), SIDE)
+    line(surf, g, side([(1.735, 1.026), (1.62, .920)]), SIDE, .009); line(surf, g, side([(-1.800, 1.052), (-1.660, .930)]), SIDE, .009)
+    # the arches: thick dark edges with a flat top and cut corners; dark sills that step up between them
+    for y, P in ((n.AXLE, ((-.475, .52, .585), (-.235, .30, .930), (.275, .30, .908), (.500, .50, .556))), (-n.AXLE, ((-.485, .54, .610), (-.295, .30, .925), (.145, .30, .915), (.285, .30, .885), (.480, .50, .560)))):
+        band(surf, g, 'black', [((3, y + e, lo), (3, y + e, hi), SIDE) for e, lo, hi in P], .014, 1, True)
+    band(surf, g, 'black', [((3, y, .262), (3, y, hi), SIDE) for y, hi in ((.96, .400), (.78, .400), (.60, .462), (-.57, .488), (-.75, .425), (-.95, .415))], .012, 1, True)
+    # the fold that climbs over the doors to the rear arch
+    line(surf, g, side([(.80, .560), (.20, .640), (-.42, .712), (-.80, .565)]), SIDE, .010, 'seam', .002)
+    for y, z in ((-.060, 1.002), (-1.050, 1.068)):
+        band(surf, g, 'hub', [((3, y + e, z - h), (3, y + e, z + h), SIDE) for e, h in ((-.055, .020), (-.035, .046), (.035, .046), (.055, .020))], .003, 1, True)
+        band(surf, g, 'paint', [((3, y + e, z - .013 - e * .08), (3, y + e, z + .013 - e * .08), SIDE) for e in (-.128, .128)], .024, 1, True)
+    # the side glass: a dark edge, a bright line along the top, the dark pillars, the corner behind the mirror
+    kit.window_edge(s, g, stops(n), .020, .006, top=False); kit.window_edge(s, g, [u for u in stops(n) if u > -1.2], .013, .008, 'chrome', foot=False); kit.window_edge(s, g, [u for u in stops(n) if u < -1.1], .020, .006, foot=False)
+    line(surf, g, side([(.520, belt(.52) + .004), (.510, 1.290)]), SIDE, .030, lift=.004)
+    line(surf, g, side([(-.265, belt(-.27) + .010), (-.300, 1.580)]), SIDE, .115, lift=.004)
+    line(surf, g, side([(-1.215, belt(-1.2) + .010), (-1.085, 1.580)]), SIDE, .085, lift=.004)
+    line(surf, g, side([(-.840, belt(-.84) + .010), (-.880, 1.584)]), SIDE, .026, lift=.004)
+    # the dark corner of the roof runs down along the rear window; under it the painted wedge
+    surf.skip = ('glass',)
+    band(surf, g, 'black', [((3, y, lo), (3, y, hi), SIDE) for y, lo, hi in ((-1.20, 1.575, 1.70), (-1.38, 1.484, 1.70), (-1.72, 1.490, 1.70), (-1.90, 1.385, 1.70), (-2.15, 1.236, 1.36))], .012, 1, True)
+    surf.skip = ()
+    line(surf, g, side([(-1.46, 1.02), (-1.45, 1.145), (-1.655, 1.155), (-1.665, 1.015), (-1.46, 1.012)]), SIDE, .008, both=False)
 
 def rear(s, surf, g):
-    # slim lamps round the corners, a dark blade between them over the plate
-    edge = [(d + (-1.5 if i == 0 else 1.5 if i == 4 else 0), lo - .011, hi + .011) for i, (d, lo, hi) in enumerate(TAILLAMP)]
-    band(surf, g, 'black', around(surf, REARLAMP, edge), .003, 1, True)
-    band(surf, g, 'tail', around(surf, REARLAMP, TAILLAMP), .009, 1, True)
-    band(surf, g, 'black', flat(-1, mirrored([(0, .960, 1.030), (.50, .960, 1.030), (.665, .925, 1.040)])), .003)
-    band(surf, g, 'tail', flat(-1, [(.46, .975, 1.018), (.655, .942, 1.028)]), .009, 1, True)
-    band(surf, g, 'chrome', flat(-1, [(-.36, .986, 1.004), (.36, .986, 1.004)]), .010)
-    band(surf, g, 'white', around(surf, REARLAMP, [(20, .948, .978), (36, .944, .976)]), .014, 1, True)
-    band(surf, g, 'amber', around(surf, REARLAMP, [(39, .944, .976), (54, .954, .980)]), .014, 1, True)
-    # the gate: its gap, the plate in a hollow, the wiper
-    line(surf, g, [(.630, -3.7, 1.110), (.672, -3.7, 1.04), (.672, -3.7, .76), (.63, -3.7, .700), (0, -3.7, .700)], BACK)
-    band(surf, g, 'black', flat(-1, mirrored([(0, .780, .930), (.290, .780, .930), (.325, .800, .910)])), .004)
-    band(surf, g, 'white', flat(-1, mirrored([(0, .800, .904), (.255, .800, .904)])), .010)
-    line(surf, g, [(0, -3.7, 1.160), (.18, -3.7, 1.172), (.40, -3.7, 1.210)], BACK, .018, lift=.012, both=False)
-    # the dark bumper with reflectors, the bright guard, two outlets
-    band(surf, g, 'black', flat(-1, mirrored([(0, .385, .560), (.56, .385, .560), (.70, .395, .600)])), .006)
-    band(surf, g, 'black', around(surf, REARLAMP, [(17, .395, .600), (36, .395, .604), (56, .400, .600)]), .006, 1, True)
-    band(surf, g, 'tail', around(surf, REARLAMP, [(20, .545, .572), (34, .545, .572)]), .012, 1, True)
-    band(surf, g, 'chrome', flat(-1, mirrored([(0, .392, .440), (.34, .392, .440), (.40, .392, .415)])), .013)
-    band(surf, g, 'chrome', flat(-1, [(.47, .398, .452), (.59, .398, .452)]), .013, 1, True); band(surf, g, 'tyre', flat(-1, [(.482, .408, .442), (.578, .408, .442)]), .017, 1, True)
+    n = s.n
+    # pointed dark lamps with a red bracket: a bar on top that turns down round the corner; a clear field under it
+    band(surf, g, 'black', wrap(surf, -1, 42, TAILLAMP), .004, 1, True); band(surf, g, 'tail', wrap(surf, -1, 42, RED), .012, 1, True)
+    band(surf, g, 'white', wrap(surf, -1, 42, [('x', .455, 1.108, 1.138), ('x', .530, 1.086, 1.134), ('x', .640, 1.082, 1.132)]), .012, 1, True)
+    line(surf, g, [(.700, -3.7, 1.214), (.672, -3.7, 1.33), (.612, -3.7, 1.490)], BACK, .050, lift=.004)
+    # the gate: its gap, an edge between the lamps, the plate in a hollow, the wiper
+    line(surf, g, [(.665, -3.7, 1.205), (.668, -3.7, .80), (.655, -3.7, .70), (.61, -3.7, .640), (0, -3.7, .636)], BACK, .010, lift=.016)
+    line(surf, g, [(-.47, -3.7, 1.070), (.47, -3.7, 1.070)], BACK, .012, both=False)
+    line(surf, g, [(.285, -3.7, 1.058), (.465, -3.7, .870), (.430, -3.7, .800)], BACK, .010, 'seam', .002)
+    band(surf, g, 'white', flat(-1, mirrored([(0, .905, 1.005), (.255, .905, 1.005)])), .010)
+    line(surf, g, [(-.03, -3.7, 1.245), (.20, -3.7, 1.250), (.42, -3.7, 1.262)], BACK, .024, lift=.012, both=False)
+    # the dark bumper climbs to the corners; reflectors, a grey edge, the pipes
+    band(surf, g, 'black', flat(-1, mirrored([(0, .372, .757), (.695, .372, .757), (.790, .362, .640)])), .008)
+    band(surf, g, 'black', wrap(surf, -1, 42, [('x', .785, .362, .650), ('u', -2.17, .350, .650), ('u', -2.06, .330, .540), ('u', -1.79, .300, .462)]), .008, 1, True)
+    line(surf, g, [(-.735, -3.7, .392), (-.645, -3.7, .548), (.645, -3.7, .548), (.735, -3.7, .392)], BACK, .014, 'hub', .014, False)
+    band(surf, g, 'tail', flat(-1, [(.375, .584, .604), (.400, .572, .604), (.635, .574, .604)]), .018, 1, True)
+    for x in (-.580, .580): kit.pipe(surf.hit((x, -3.7, .362), BACK)[0].y + .02, g, x, .322, .050, deep=.05)
 
-RAILS = ((.06, 0), (-.03, .036), (-.6, .046), (-1.2, .046), (-1.72, .036), (-1.82, 0))
+RAILS = ((.18, 0), (.0, .026), (-.5, .034), (-1.05, .034), (-1.42, .024), (-1.58, 0))
 def rails(surf, g):
     for m in (1, -1):
         rows = []
         for y, h in RAILS:
-            x = m * .600; z = surf.hit((x, y, 3), DOWN)[0].z + h
-            rows.append([(x - .019, y, z - .008), (x + .019, y, z - .008), (x + .015, y, z + .020), (x - .015, y, z + .020)])
+            x = m * .490; z = surf.hit((x, y, 3), DOWN)[0].z + h
+            rows.append([(x - .020, y, z - .012), (x + .020, y, z - .012), (x + .014, y, z + .014), (x - .014, y, z + .014)])
         kit.slab(g, rows, 'black')
 
-def far(surf, lod):
-    g, n = Geo(), N
-    def pane(q, mat, out): g.face([g.add(v) for v in q], mat, out=out)
-    lamp(surf, g, 'head', LAMP, [(10, .820, .890), (34, .816, .924), (48, .826, .944), (70, .902, .964)])
-    band(surf, g, 'black', flat(1, mirrored([(0, .475, .785), (.30, .475, .785), (.42, .555, .725)] if lod == 1 else [(0, .49, .77), (.39, .49, .77)])), .014)
-    y = n.TAIL + .020
-    for m in (1, -1):
-        for (a, b, p, q), (c, d, r, t) in (((.46, y, .960, 1.030), (.82, y, .918, 1.050)), ((.82, y, .918, 1.050), (.934, y + .27, .975, 1.052))):
-            pane(((a * m, b, p), (c * m, d, r), (c * m, d, t), (a * m, b, q)), 'tail', ((c - a) * m * (d != b), -1, 0))
-        # the dark sill and square arches, the dark corner of the roof
-        x, a = m * .944, n.AXLE - n.ARCH_R['front']; pane(((x, a, .26), (x, -a, .26), (x, -a, .40), (x, a, .40)), 'black', (m, 0, 0))
-        if lod == 1:
-            for w in (n.AXLE, -n.AXLE):
-                P = [(w + e, z) for e, z in ((-.50, .62), (-.33, .838), (.33, .838), (.50, .62))]; I = [(w + e, z) for e, z in ((-.41, .44), (-.25, .70), (.25, .70), (.41, .44))]
-                for i in range(3): pane([(x, yy, z) for yy, z in (P[i], P[i + 1], I[i + 1], I[i])], 'black', (m, 0, 0))
-    y = n.NOSE + .012; pane(((-.66, y, .35), (.66, y, .35), (.66, y, .43), (-.66, y, .43)), 'black', (0, 1, 0))
-    y = n.TAIL - .024; pane(((-.72, y, .39), (.72, y, .39), (.72, y, .57), (-.72, y, .57)), 'black', (0, -1, 0))
-    if lod == 1: band(surf, g, 'white', flat(-1, [(-.255, .800, .904), (.255, .800, .904)]), .010)
+def far(s, surf, lod):
+    g, n = Geo(), N; f, r = surf.hit((.2, 3, .60), BACK_ON)[0].y, surf.hit((.2, -3, .55), BACK)[0].y
+    xn, xt = (s.place(s.profile(u)[7][0], u, .8)[0] - .012 for u in (n.NOSE, n.TAIL))
+    kit.corner(surf, g, 1, [('x', .44, .982, 1.000), ('x', .60, .896, 1.030), ('u', n.NOSE - .16, .916, 1.046), ('u', 1.72, 1.020, 1.080)] if lod == 1 else [('x', .46, .955, 1.000), ('x', .66, .900, 1.030), ('u', 1.80, .980, 1.060)], 'head')
+    # the broad dark trapezoid, the dark bumper below it, the pointed red lamps
+    pane(g, [(0, f, .668), (.538, f, .668), (.538, f, .765), (.385, f, .942), (0, f, .942)] if lod == 1 else [(0, f, .668), (.545, f, .668), (.400, f, .942), (0, f, .942)], 'black', (0, 1, 0), surf)
+    pane(g, [(0, f, .280), (.690, f, .280), (.690, f, .430), (.455, f, .610), (0, f, .610)] if lod == 1 else [(0, f, .280), (.70, f, .280), (.455, f, .610), (0, f, .610)], 'black', (0, 1, 0), surf)
+    pane(g, [(0, r, .370), (.78, r, .370), (.70, r, .750), (0, r, .750)], 'black', (0, -1, 0), surf)
+    kit.corner(surf, g, -1, [('x', .37, 1.150, 1.190), ('x', xt, 1.075, 1.198), ('u', n.TAIL + .14, 1.075, 1.202), ('u', -1.96, 1.100, 1.150)][:5 - lod], 'tail')
+    x, a = .938, n.AXLE - n.ARCH_R['front']
+    if lod == 1:
+        pane(g, [(x, a, .26), (x, -a, .26), (x, -a, .46), (x, a, .46)], 'black', (1, 0, 0))
+        for w in (n.AXLE, -n.AXLE):
+            P = [(w + e, z) for e, z in ((-.48, .57), (-.27, .922), (.27, .915), (.49, .56))]; I = [(w + e, z) for e, z in ((-.40, .42), (-.24, .74), (.24, .74), (.40, .42))]
+            for i in range(3): pane(g, [(x, yy, z) for yy, z in (P[i], P[i + 1], I[i + 1], I[i])], 'black', (1, 0, 0))
+        q = surf.hit((.1, -3, .95), BACK)[0].y; pane(g, [(0, q, .905), (.255, q, .905), (.255, q, 1.005), (0, q, 1.005)], 'white', (0, -1, 0), surf)
+    else: pane(g, [(x, a, .26), (x, -a, .26), (x, -a, .46), (x, a, .46)], 'black', (1, 0, 0))
     kit.floor(g, .82, n.NOSE - .2, n.TAIL + .2, .27); return g
 
 # ------------------------------------------------------------------------------------------------------------- build
+def spokes(n):
+    """Dark grey wheels of ten spokes in pairs with a small bright cap."""
+    w = kit.wheel(n.TYRE_R, .272, (.26, .20), (.018, .024), .32); cap = {i for f, m in w.faces if m == 'rim' for i in f if w.verts[i].yz.length < .05}
+    w.faces = [(f, 'seam' if m == 'rim' and not all(i in cap for i in f) else m) for f, m in w.faces]; return w
 def build():
     n = N; s = Shape(n)
-    full = kit.cut(kit.loft(n, s, STEP, keys=ends(n)), n, 22); full.extend(details(s, Body(full)))
-    q = kit.Numbers(**{**vars(n), 'BULGE': {'nose': .02, 'tail': .008}}); keys = [n.COWL, n.WS_TOP, n.DLO_REAR]
-    l1 = plain(kit.cut(kit.loft(q, s, 1.4, pick=[0, 2, 5, 7, 8, 9, 11], tips=(0, .09), keys=keys), n, 6)); l1.extend(far(Body(l1), 1))
-    o = to_object(kit.loft(q, s, 4, pick=[0, 2, 5, 7, 8, 11], tips=(0, .10), keys=keys), 'l2', closed=True); l2 = plain(from_object(o)); remove(o)
-    l2.extend(far(Body(l2), 2))
-    return {'': full, 'lod1_': l1, 'lod2_': l2, 'wheel_': kit.wheel(n.TYRE_R, .250, None, (.030, .058), .31)}
+    full = dark_roof(kit.cut(kit.loft(n, s, STEP, keys=ends(n)), n, 22)); full.extend(details(s, Body(full)))
+    q = kit.Numbers(**{**vars(n), 'BULGE': {'nose': .04, 'tail': .012}}); keys = [n.COWL, n.WS_TOP, -1.22, n.DLO_REAR]
+    l1 = dark_roof(plain(kit.cut(kit.loft(q, s, 4, pick=[0, 2, 5, 7, 8, 9, 11], tips=(0, .09), keys=keys), n, 6)), True);  l1.extend(far(s, Body(l1), 1))
+    o = to_object(kit.loft(q, s, 4, pick=[0, 2, 5, 7, 8, 11], tips=(0, .10), keys=keys), 'l2', closed=True); l2 = dark_roof(plain(from_object(o)), True); remove(o)
+    l2.extend(far(s, Body(l2), 2))
+    return {'': full, 'lod1_': l1, 'lod2_': l2, 'wheel_': spokes(n)}
 
 def main():
     o = kit.options()
