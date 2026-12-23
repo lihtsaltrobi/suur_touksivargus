@@ -43,7 +43,8 @@ const c={},q={x:0,z:0,a:0},now=()=>held??net.now()+(view?.shift||0)+skew
 let view=null,you=null,skew=0,held=null,asked=0,looked='',show=null,fest=null,marked=false,told=0,phase='',phaseId=0,secs=0,clock=0
 let since=0,turned=0,leaving=0,roast=0,held0=0,bus=null,heard=0,text='',notedId=0,notedPhase='',board=null,drift=0,last=''
 const loads=new Map(),mark={id:'kevadtuli',x:K.site.x,z:K.site.z,color:0xff8b1f,icon:'🔥',label:K.name}
-const free=()=>p.room==='city'&&!w.game&&!p.ride&&!p.seat&&!p.carry&&!p.swimming&&!ui.modal&&!down()&&!G.boat&&!G.heli
+// Not whether a list is open: the action list (actions.js) runs its choice only while the choice is still offered.
+const free=()=>p.room==='city'&&!w.game&&!p.ride&&!p.seat&&!p.carry&&!p.swimming&&!down()&&!G.boat&&!G.heli
 const mine=()=>view?view.ring.indexOf(net.id):-1
 const wood=()=>view&&view.id===c.id?view.wood:0
 function send(o){
@@ -277,8 +278,8 @@ onFrame(476,()=>{
 // ---- E.
 function read(){
   releaseMouse()
-  const next=c.phase==='rest'?K.wall(K.nextStart(now())):K.wall((c.id+K.from.burn)*1000)
-  ui.choose(K.name,(c.phase==='rest'?'Järgmine kogunemine kell '+next+'. ':'Lõke süüdatakse kell '+next+'. ')+'Kes tahab kevadet, toob puid: sületäis riidast või alused rauapoest. Mida kõrgem riit, seda suurem tuli.'+
+  const next=c.phase==='gather'||c.phase==='light'?'Lõke süüdatakse kell '+K.wall((c.id+K.from.burn)*1000):(c.phase==='burn'?'Lõke juba põleb, tule ringi! ':'')+'Järgmine kogunemine on kell '+K.wall(K.upcoming(now()))
+  ui.choose(K.name,next+'. '+'Kes tahab kevadet, toob puid: sületäis riidast või alused rauapoest. Mida kõrgem riit, seda suurem tuli.'+
     (you?.fires?' Sina oled aidanud '+you.fires+' korda ja toonud '+you.wood+' puud.':''),
     [['Näita teed rauapoodi · '+shop.name,()=>{w.destination={x:shop.x,z:shop.z};toast('Tee: '+shop.name)}],['Sulge',()=>{}]])
 }
