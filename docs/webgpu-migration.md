@@ -105,7 +105,7 @@ They reach only WebGL programs by themselves. For each the way into node materia
 | `aerial.js`, `mist.js`, `volfog.js` (its fog part) | haze, low mist and mist patches in the fog chunks | **works**: the patched fog chunks are translated once and end every material |
 | `main.js`, `tone.js` (`tone-rules.js`) | the roll-off and the other curves | **works**: the bridge takes the curve in use out of the chunk. Another choice in the Controls panel builds the programs anew, as in WebGL. Neutral, the stand-in of B1673, had made every shaded place nearly black |
 | `cloudshade.js` | cloud shadows on the sun's light | **works**: a light node of our own (`Sun`) multiplies the sun by the same map |
-| `back-light.js` (`back-light-rules.js`) | the lit edge and the glow of thin things against the sun | left: its light chunk is not taken over, so the materials look as they did without it; a light node beside `Sun` could add it |
+| `back-light-rules.js` | the lit edge and the glow of thin things against the sun (its hooks: `back-light.js`) | left: its light chunk is not taken over, so the materials look as they did without it; a light node beside `Sun` could add it |
 | `csm.js` | the further shadow cascades | left: three.js's `CSMShadowNode` on `light.shadow.shadowNode`, or the same three maps in one shadow node; the wrapped `shadowMap.render` does nothing under WebGPU |
 | `skylight.js` | the environment map | left, needs row 4's `PMREMGenerator` |
 
