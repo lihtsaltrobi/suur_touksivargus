@@ -32,6 +32,7 @@ import './city-events.js'
 import './market-live.js' // B1688
 import './city-run.js'
 import './hitch.js'
+import './codriver.js' // B1953
 import './treeman.js'
 import './office-errand.js'
 import './pickups.js'

@@ -47,8 +47,9 @@ export function roadside(ways,x,z,r=Math.random,near=40,far=160){
   return fits.length?fits[Math.floor(r()*fits.length)%fits.length]:null
 }
 // The lowest seat no player in the driver's vehicle sits in, or 0 when it is full.
-export function freeSeat(players,driver,type){
-  const taken=players.filter(q=>seatOf(q)?.with===driver).map(q=>seatOf(q).at)
+// nav: the co-driver sits in the first one (B1953).
+export function freeSeat(players,driver,type,nav=false){
+  const taken=players.filter(q=>seatOf(q)?.with===driver).map(q=>seatOf(q).at);if(nav)taken.push(1)
   for(let n=1;n<=capacity(type);n++)if(!taken.includes(n))return n
   return 0
 }

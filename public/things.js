@@ -21,6 +21,8 @@ const broken=[],bodies=[],shards=[],seen=new WeakMap()
 // B1200: breakables.js listens here for what the player breaks himself (the police). held: the body in his hands.
 export const on={broke:null}
 let held=null
+// B1953: the last thing a vehicle of this player's drove into, for the co-driver: n counts the blows.
+export const rammed={n:0,kind:''}
 
 // The ranges of shared meshes a thing takes with it: its own plate (a sign's face, an election poster) and in q.plates
 // B1240's decals on it (scraps and stickers on a lamp post) and B1704's boards of a bus stop (prims-art.js mergeSigns).
@@ -207,6 +209,7 @@ function smash({k,x,z,a,v,h,until},old=false){
 const own=()=>p
 // by: the vehicle, the player's or one rolling on without a driver (B1809).
 export function knock(q,speed,angle,dt,by){
+  if(!by){rammed.n++;rammed.kind=q.kind}
   const p=by||own(),type=p.ride,car=enclosed(type),o=impact(weight(type),speed,q.kind,undefined,whole(q))
   // B1200: a loose thing that is knocked away goes like one that breaks.
   hurt(q,o.gives!=='stops'?Infinity:crashBlow(q.kind,o.spent)+(car?lean(vehicles[type].power)*dt:0))

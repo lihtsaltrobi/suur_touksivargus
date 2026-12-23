@@ -31,6 +31,7 @@ import {market as hidden} from './smuggle-rules.js'
 import {talkSpot as court,pay as lads} from './varbola-court-rules.js'
 import {world as vosu,pay as band} from './vosu-rules.js'
 import {title as story} from './story-rules.js'
+import {runs as drives,pays as marks} from './codriver-rules.js'
 
 const span=(list,unit='')=>range(Math.min(...list),Math.max(...list))+unit
 export const office={x:0,z:0,label:'Industry62'}
@@ -55,6 +56,8 @@ register({id:'fishing',kind:'job',simple:true,title:'Kalapüük',line:'Püüa Š
   steps:['Mine Šnelli tiigi paadisilla otsa','Viska õng vette','Oota, kuni kork vajub','Tõmba kohe!']})
 register({id:'chores',kind:'job',simple:true,title:'Abitöö külas',line:'Aita kohalikku mõne väikse asjaga.',at:()=>null,pay:()=>span(Object.values(chores).map(k=>k.pay)),earns:['chores'],
   steps:['Mine hüüumärgiga postini','Räägi abivajajaga','Tee töö ära','Mine tagasi abivajaja juurde']})
+register({id:'codriver',kind:'job',title:'Sõida kaardilugejaga',line:'Vii närviline Kaardi-Heldur tervelt kohale.',needs:'autot',at:drives.map(q=>q.from),near:30,
+  pay:()=>span(marks.filter(n=>n)),earns:['codriver'],steps:['Kutsu telefonist Kaardi-Heldur autosse ja sõida stardi juurde','Peatu ja alusta sõitu, siis kuula teda']})
 register({id:'farm',kind:'job',title:'Põllumees',line:'Kasvata Lapitalus köögivilju ja müü need turul.',needs:'aega, kuni saak valmib',at:{...farm,label:site.name},near:20,
   pay:()=>span(Object.values(produce).map(q=>Math.round(q.base)),' tk'),earns:['farm'],steps:['Sõida '+site.place+'a Lapitallu','Võta vaba põllulapp']})
 

@@ -17,7 +17,7 @@ let phase='',spot=null,goal=null,look=0,type='',metres=0,next=every,standing=nul
 const seated=new Map()
 const ways=()=>[...town.tiles.values()].flatMap(t=>t.ways)
 const vehicle=()=>!w.game&&!p.seat&&capacity(p.ride)>0
-const free=()=>freeSeat(w.others,net.id,p.ride)
+const free=()=>freeSeat(w.others,net.id,p.ride,!!p.nav)
 
 function clear(){
   if(standing)dispose(standing)

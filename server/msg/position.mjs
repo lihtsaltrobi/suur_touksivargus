@@ -16,6 +16,7 @@ import {seatOf} from '../../public/seats.js'
 import {validKey} from '../../public/seatkeep-rules.js'
 import {shops} from '../../public/shop-rules.js'
 import {hitchOf} from '../../public/hitch-rules.js'
+import {navOf} from '../../public/codriver-rules.js'
 import {skiing} from '../../public/ski.js'
 import {validSki} from '../../public/ski-tricks-rules.js'
 import {validCover} from '../../public/cover-rules.js'
@@ -102,6 +103,7 @@ export const presence={
       rideKey:ride||m.pos.roll?validKey(m.pos.rideKey):undefined, // B1604, B1809 (jumped out, the car rolls on with them): passengers find this driver again by it after a reconnect
       // B905: the hitchhiker the driver picked up, drawn in that seat for everyone.
       hitch:ride?hitchOf({ride,hitch:m.pos.hitch}):undefined,
+      nav:ride?navOf({ride,nav:m.pos.nav}):undefined, // B1953: the co-driver in the front seat, his mood and his words
       tow:towOf(ride,m.pos.tow), // B1563: the implement a tractor pulls, drawn behind it for everyone
       drone:p.chill?undefined:droneOf(m.pos),
       // B933: a helicopter pilot's rotor and tilt, only on foot in the city.

@@ -10,6 +10,8 @@ import {toast} from './hud.js'
 import {countryData} from './trip.js'
 import {builtUp,carriageways,onCarriageway,limitAt,speeding,ticket,mappedNear} from './speeding-rules.js'
 
+// B1953: the limit where the player drives (km/h), null while none is known.
+export const limitNow=()=>limit
 let grid=null,asked=false,limit=null,next=0,last=-Infinity,sign
 // Motor vehicles only: bicycles, boards and scooters have no limit to break.
 const motor=()=>p.room==='city'&&!w.game&&vehicles[p.ride]?.speed>20

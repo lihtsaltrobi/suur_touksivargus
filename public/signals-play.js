@@ -18,6 +18,11 @@ let prev=null,last=-Infinity
 const extra=[]
 // The last red light crossed by the player, and the last ticket, for the check.
 export const red={crossed:null,ticket:null,count:0}
+// B1953: what the lights of an arm show now ('red', 'amber', 'green'), '' at night while they flash.
+export function shown(s,arm){
+  const st=stateAt(s,net.now()/1000,arm.phase,minutesAt,weekendDay(weekday(net.now(),net.epoch)))
+  return s.plan?.mode==='flash'?'':st.state
+}
 const motor=()=>p.room==='city'&&!w.game&&vehicles[p.ride]?.speed>20
 export function look(a,b,time){
   const weekend=weekendDay(weekday(net.now(),net.epoch))

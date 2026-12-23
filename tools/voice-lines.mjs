@@ -15,6 +15,7 @@ import {voiced as daam} from '../public/daam-rules.js'
 import {voiced as vosu} from '../public/vosu-rules.js'
 import {voiced as jasper} from '../public/jasper-rules.js'
 import {voiced as inkasso} from '../public/inkasso-rules.js'
+import {voiced as codriver} from '../public/codriver-lines.js'
 import {voiced as story} from '../public/story-rules.js'
 
 const root=join(dirname(fileURLToPath(import.meta.url)),'..')
@@ -115,6 +116,8 @@ export function collect(dir=join(root,'public')){
   for(const text of jasper){const id=voiceId(text);if(!seen.has(id))seen.set(id,{id,text:voiceText(text),speaker:'jasper',voice:'m',file:'public/jasper-rules.js'})}
   // B1596: Inkasso-Ilmar of Võlakotkas OÜ, a man's voice for every line.
   for(const text of inkasso){const id=voiceId(text);if(!seen.has(id))seen.set(id,{id,text:voiceText(text),speaker:'inkasso',voice:'m',file:'public/inkasso-rules.js'})}
+  // B1953: Kaardi-Heldur in the passenger seat, an older man's voice; mood 0 calm to 2 shouting, 3 sulking, for the reader.
+  for(const {text,mood} of codriver){const id=voiceId(text);if(!seen.has(id))seen.set(id,{id,text:voiceText(text),speaker:'codriver',voice:'m2',mood,file:'public/codriver-lines.js'})}
   // B1585: the story's cutscenes (story-rules.js), each line in its speaker's voice.
   for(const {who,voice,text} of story){const id=voiceId(text);if(!seen.has(id))seen.set(id,{id,text:voiceText(text),speaker:'story:'+who,voice,file:'public/story-rules.js'})}
   for(const [k,t] of talks.entries())for(const [g,text] of t.lines){const id=voiceId(text);if(!seen.has(id))seen.set(id,{id,text:voiceText(text),speaker:'chats:'+g,voice:g,file:'public/chats-talk.js:talk'+k})}

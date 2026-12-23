@@ -76,6 +76,8 @@ export function choose(players,me,driver,type,current=0){
   const h=players.find(q=>q.id===driver)?.hitch?.at
   if(Number.isSafeInteger(h))claims.push([0,h])
   if(current>=1&&current<=capacity(type)&&!claims.some(([id,at])=>at===current&&id<me))return current
+  // B1953: the driver's co-driver keeps the front seat while another is free, and leaves it to a player who has no other.
+  if(players.find(q=>q.id===driver)?.nav)for(let n=2;n<=capacity(type);n++)if(!claims.some(([,at])=>at===n))return n
   for(let n=1;n<=capacity(type);n++)if(!claims.some(([,at])=>at===n))return n
   return 0
 }

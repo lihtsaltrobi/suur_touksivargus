@@ -11,6 +11,7 @@ export const caps={
   care:{each:25,hour:250},
   chores:{each:20,hour:300},
   cider:{each:45,hour:300},
+  codriver:{each:20,hour:120},   // B1953: a run with the co-driver, by its mark (codriver-rules.js pays)
   ctf:{each:40,hour:600},        // +10 a capture, +40 a round
   diamond:{each:45,hour:600},
   duel:{each:30,hour:600},

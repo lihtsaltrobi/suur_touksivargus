@@ -23,6 +23,7 @@ const exceptions={
   'cutscene.js':[1,'only in a cut scene, while nobody plays'],
   'diners.js':[1,room],
   'hair.js':[1,'the picture in the hairdresser\'s mirror'],
+  'codriver-art.js':[1,'the co-driver, handed to folk() by codriver.js where he stands in the street'],
   'hitch.js':[1,'the hitchhiker in the seat of the moving car'],
   'join.js':[1,'the figure on the start screen'],
   'kaarealune.js':[1,'Geiro is a boy: nobody hits a minor'],

@@ -29,6 +29,7 @@ A shot, a blow, a vehicle or a blast then puts them on the ground, they get up a
 | The couple on Tartu's Kaarsild: Joosep and Hanna (B1784) | yes | yes, shyly | the other one stays and asks after them |
 | Players in a room, staff, diners, club, bus station hall, minigames | no (room rules) | their own | |
 | The stadium crowd | no: one instanced mesh, up in the stands | no | |
+| Kaardi-Heldur with his map: at his two places, by the road when he comes back, walking off (B1953) | yes | his own lines in `codriver.js` | in the car's seat he is no target |
 | Ice cream seller in Pärnu | no: closed in behind a dark window | the kiosk | |
 | Conductor and passengers in the player's train | no: weapons do not work aboard | their own | |
 

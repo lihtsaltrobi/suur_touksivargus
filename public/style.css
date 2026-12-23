@@ -804,3 +804,24 @@ body.cinema :is(#cross,#scope){visibility:hidden}
 #pickMark{--c:#fff;opacity:.85}
 .touch #gear span,.touch #gear:not(:has(b)){display:none}
 @media(orientation:portrait){.touch.pk-on #notes{top:40%}}
+/* B1953: Kaardi-Heldur's words at the lower right, off the road, the speedometer and the map; on a phone in #notes. */
+#codriver{position:absolute;z-index:1;right:var(--pad);bottom:calc(var(--pad) + 64px);display:flex;align-items:center;gap:10px;width:max-content;max-width:min(330px,32vw);padding:9px 10px 10px 12px;border-radius:18px 18px 4px 18px;background:#fff8e8;color:#1d2a3a;border:3px solid var(--ink);box-shadow:0 4px 12px #10253650;pointer-events:none;font-family:DM,Arial,sans-serif}
+#codriver i{font-style:normal;font-size:26px;line-height:1}
+#codriver b{display:block;font-size:11px;font-weight:900;color:#6a5a35}
+#codriver p{margin:1px 0 0;font-size:16px;font-weight:800;line-height:1.25;text-wrap:balance}
+#codriver button{flex:none;align-self:flex-start;width:30px;height:30px;margin:0;padding:0;border:0;border-radius:50%;background:#1d2a3a14;font-size:14px;pointer-events:auto;cursor:pointer}
+#codriver[data-mood="2"]{background:#ffd9d0;border-color:#a32318}#codriver[data-mood="2"] p{text-transform:uppercase}
+#codriver[data-mood="3"],#codriver[data-mood="4"]{background:#dfe4ea}
+#codriver.pop{animation:codriver .16s ease-out}#codriver[data-mood="2"].pop{animation:codriver-shout .3s ease-out}
+@keyframes codriver{from{transform:scale(.86);opacity:.4}}
+@keyframes codriver-shout{from{transform:scale(1.14)}25%{transform:translateX(-6px)}55%{transform:translateX(5px)}}
+.touch #notes>#codriver{position:static;max-width:min(100%,360px);padding:6px 6px 7px 10px;box-shadow:none}
+.touch #codriver p{font-size:14px}.touch #codriver button{width:40px;height:40px;align-self:center}
+body.cutscene #codriver{visibility:hidden}
+@media(prefers-reduced-motion:reduce){#codriver.pop,#codriver[data-mood="2"].pop{animation:none}}
+#codriverResult{display:grid;justify-items:center;gap:6px;text-align:center}
+#codriverResult .mark{display:grid;place-items:center;width:84px;height:84px;border-radius:50%;border:5px solid #c4372b;color:#c4372b;font:1000 54px/1 DM,Arial;transform:rotate(-7deg)}
+#codriverResult .g4,#codriverResult .g5{border-color:#2f8a4e;color:#2f8a4e}
+#codriverResult .about{font-size:14px}#codriverResult q{font-size:18px;font-weight:800;font-style:italic}
+#codriverResult h3{margin:8px 0 0;font-size:16px}#codriverResult ul{margin:0;padding:0;list-style:none;font-size:15px;line-height:1.55}
+#codriverResult small{font-size:14px;font-weight:800}

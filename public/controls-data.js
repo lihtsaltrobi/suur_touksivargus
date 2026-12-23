@@ -33,6 +33,7 @@ export const bindings=[
   {keys:['KeyW','KeyS','KeyA','KeyD'],group:S,where:'sõidukis',text:'W gaas, S pidur ja tagurpidi (W ja S koos pidurdavad), A ja D rool. Hiir vaatab ringi. Märg tee, muru, lumi ja jää pikendavad pidurdusteed.'},
   {keys:['Space'],group:S,where:'sõidukis',text:'Käsipidur: tagarattad lukku, autoga triiv.'},
   {keys:['KeyC','BracketRight','BracketLeft','NumpadAdd','NumpadSubtract'],short:[null,'+5','−5','+5','−5'],group:S,where:'autos ja mootorsõidukis',text:'Püsikiirushoidja: C hoiab praegust kiirust (vähemalt 10 km/h) ja lülitab välja, ] või Num+ lisab 5 km/h, [ või Num− võtab 5 km/h maha. Spidomeetril ⟳ ja seatud kiirus. W kiirendab ajutiselt, lahti lastes tuleb auto seatud kiirusele tagasi. Pidur (S või Space), kokkupõrge, liiga järsk kurv või libisemine ja väljumine lülitavad välja. Puldil L1, seatud kiirust muudavad D-pad üles ja alla.'}, // B1694
+  {keys:['KeyK'],group:S,where:'autos, Heldur kõrval',text:'Kaardi-Heldur vait või jälle rääkima; valik jääb meelde. Teda saab kutsuda ja ära saata telefonist (Kaardilugeja).'}, // B1953
   {keys:['KeyU'],short:'turbo',group:S,where:'Turbo 62 boksis',text:'Osta autole 35% kiirem kiirendus €75 eest.'},
   {keys:['KeyL'],short:'takso',group:S,where:'varastatud Taksos',text:'Alusta või lõpeta taksotööd: peata lehvitava jalakäija juures ja vii ta kollase nööpnõela juurde.'},
   {keys:['KeyE'],group:S,where:'peatuses',text:'Mine bussi, trolli või trammi peale ja vali, kus maha minna. Sõidu ajal avab E peatuste, kiirkerimise ja väljumise valikud.'},

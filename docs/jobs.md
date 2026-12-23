@@ -31,6 +31,7 @@ In the order of `job-list.js`. "Steps" means each step is followed; "place" mean
 | Programmeerija | Industry62, 3rd floor | `desk-rules.js` | | steps |
 | Kalapüük | Šnelli tiik | `fish-rules.js` | | steps |
 | Abitöö külas | posts with "!" outside Tallinn, in the loaded tiles | `chores-rules.js` | | steps |
+| Sõida kaardilugejaga | the starts of the four roads | `codriver-rules.js` | a car | place |
 | Põllumees | Lapitalu | `farm-trade-rules.js` | time | place |
 | Paid games: Teemandirööv, Ringrada, Depot 62, Kahevõitlus, Klotsisõda, Lipuvargus, Viis miinust, Tunnelijooks, Laulupidu, Värvitehas, Lehola linnus, Jääkeegel | their markers | `earn-rules.js` prizes, `plugins/*/rules.js` | some a partner, Jääkeegel winter | place |
 | Main mission Kuldne Tõuks | its chapters' places | | | a step for each chapter (`story.js`) |

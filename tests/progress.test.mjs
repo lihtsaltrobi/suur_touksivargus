@@ -15,7 +15,7 @@ const A='aaaaaaaaaaaa',B='bbbbbbbbbbbb',day=864e5
 const job=jobs[0].id
 
 test('the whitelist: every key has a rule, junk is cleaned or refused, a value over the cap is refused',()=>{
-  assert.equal(Object.keys(progressKeys).length,28)
+  assert.equal(Object.keys(progressKeys).length,29)
   assert.equal(cleanText('playerToken','x'),undefined)
   assert.equal(cleanText('__proto__',{}),undefined)
   assert.equal(cleanText('tood',undefined),undefined)
