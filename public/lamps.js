@@ -142,7 +142,7 @@ export function driven(){
   }
   for(const [id,{o,r}] of G.rolled)if(spots[r.type])engine('roll:'+id,r.type,o,o.position,kindOf(r.type,r.police||r.mupo,r.taxi,r.color),r.v,r.wear||0,r.lamps||0) // B1809
   for(const v of town.transit.live)
-    engine(v.id,v.kind===4?'':'Bus',v.parts[0],v.parts[0].position,v.kind===4?'tram':v.k.build?'coach':'bus',v.speed,0,undefined,undefined,undefined,v.parts.at(-1),v.k.build?v.k.length/2:0)
+    engine(v.id,v.kind===4?'':'Bus',v.parts[0],v.parts[0].position,v.k.lamps||(v.kind===4?'tram':v.k.build?'coach':'bus'),v.speed,0,undefined,undefined,undefined,v.parts.at(-1),v.k.lamps?0:v.k.build?v.k.length/2:0)
   // What is gone may go: the records left over hold on to nothing.
   for(let i=running.length;i<engines.length&&engines[i].o;i++)engines[i].o=engines[i].pos=engines[i].back=null
   return running
@@ -187,14 +187,14 @@ onFrame(505,dt=>{
   if(beam)beam.intensity=0
   if(!w.game&&p.room==='city'){
     const list=[]
-    for(const v of driven()){noteLamps(v.o,lampState(true,false));v.d=v.pos.distanceTo(camera.position);if(v.d<far){if(v.me)v.d=0;list.push(v)}}
+    for(const v of driven()){noteLamps(v.o,lampState(true,false));if(v.back)noteLamps(v.back,lampState(true,false));v.d=v.pos.distanceTo(camera.position);if(v.d<far){if(v.me)v.d=0;list.push(v)}}
     list.sort((a,b)=>a.d-b.d);list.length=Math.min(list.length,shown);listed=list.length
     const seen=new Map(),head=headGlow(night,deep(1-night),nose) // B1716
     for(const v of list){
       const d=v.d,s=states.get(v.id)||fresh();seen.set(v.id,s);road=v.pos.y
       if(spots[v.kind].dark)continue
       bent=dentsOf(v.o)
-      const on=brake(s,v.speed,dt),g=glow(night,on,v.wear);if(on)noteLamps(v.o,lampState(true,true))
+      const on=brake(s,v.speed,dt),g=glow(night,on,v.wear);if(on){noteLamps(v.o,lampState(true,true));if(v.back)noteLamps(v.back,lampState(true,true))} // B1821: the tail lamps are those of the last section
       const {front:f,rear:r}=spots[v.kind],h=v.half||0
       v.o.updateWorldMatrix(true,false);if(v.back&&v.back!==v.o)v.back.updateWorldMatrix(true,false)
       // B1149: a broken lamp (glass-rules.js, bit 0 front left .. 3 rear right; +x is right) has no halo, and the

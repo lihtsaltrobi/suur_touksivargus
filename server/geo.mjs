@@ -220,8 +220,8 @@ for(const stop of network.stops){
   if(!platforms.has(key))platforms.set(key,[])
   platforms.get(key).push(stop)
 }
-// B1362: each line's mode by its index, for the cabin a standing rider is clamped to.
-export const transitModes=network.routes.map(r=>r[0])
+// B1362: each line by its index, for the cabin a standing rider is clamped to (state.mjs standOf).
+export const transitLines=network.routes.map((r,index)=>({mode:r[0],ref:r[1],index}))
 // B1369: whether (x,z) lies within reach of line i, where its rider may step off; unpacked on first use.
 const lineCache=new Map()
 export function nearLine(i,x,z,reach){

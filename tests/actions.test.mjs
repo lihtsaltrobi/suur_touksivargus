@@ -18,11 +18,11 @@ test('taxi and workshop preserve an explicit exit and never silently buy a turbo
   assert.match(rows[2].label,/Lõpeta/)
 })
 test('bus and coach offer only the actions available in the current seat',()=>{
-  const bus={kind:1,next:1,r:{stops:[0,1],names:['A','B']},dest:1,wait:2}
+  const bus={kind:1,body:1,next:1,r:{stops:[0,1],names:['A','B']},dest:1,wait:2}
   assert.deepEqual(codes({bus,action}),['KeyK','KeyT','KeyG','local'])
   assert.equal(choices({bus,action})[0].label,'Kiirkeri · B')
   assert.equal(choices({bus,action}).at(-1).label,'Välju siin')
-  bus.kind=8;bus.wait=0;bus.off=true
+  bus.kind=bus.body=8;bus.wait=0;bus.off=true
   assert.ok(codes({bus,action}).includes('KeyC'))
   assert.equal(choices({bus,action}).at(-1).label,'Jää peale')
   assert.deepEqual(codes({bus,standing:true,action:{label:'Istu'}}),['local'])

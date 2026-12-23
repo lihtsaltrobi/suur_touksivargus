@@ -16,7 +16,7 @@ export function choices({action:a,bus,standing,ride,taxi,fare,snack,parcel,air,p
       add('KeyK',bus.dest==null?'Kiirkeri peatusse…':'Kiirkeri · '+(bus.r.names?.[bus.dest]||'sihtpeatus'))
       add('KeyT','Vali sihtpeatus')
     }
-    if(cabin(bus.kind))add('KeyG',standing?'Istu':'Tõuse püsti')
+    if(cabin(bus.body))add('KeyG',standing?'Istu':'Tõuse püsti')
     if(bus.kind===8&&!standing)add('KeyC','Vaheta vaadet')
     if(a)add('local',bus.wait>0?'Välju siin':bus.off?'Jää peale':'Välju järgmises peatuses')
     return rows

@@ -2,7 +2,7 @@
 // see their backs and the ceiling. bus-cabin.js draws it for the vehicle you ride. A part is in the frame of its
 // section's group (buses.js coach(): faces -z, y over the road): m the material (hard, cloth, glow, glass, screen),
 // s the shape (box, soft box with round edges r, tube, ring), size w h d, turned by ry then tilted by rx, colour c.
-import {gap} from './buswalk-rules.js'
+import {gap,doorsIn} from './buswalk-rules.js'
 
 export const W=1.2
 const yellow=0xf2c230,rubber=0x3a3f47,wall=0xd9dcdf,roof=0xeceeee,plastic=0x5d6572,floorPaint=0x3f7f6e,skin=0xe8c39e
@@ -23,15 +23,26 @@ export function seat(F,s,z0=0){
     put('hard','box',0x2b2f36,0,F+.01,0,.28,.02,.26)
   ]
 }
-// Doors (on the right) and the window posts follow the outside's window grid (buses.js: 9 bays, a tram 7).
-export const bays=c=>{
-  const n=c.L<11?7:9,pitch=c.L*.865/n
+// Doors (on the right) and the window posts of section i follow the outside's window grid (buses.js: 9 bays).
+// B1821: with doors at places of their own the stretches between them are parted into windows of some 1.3 m.
+export const bays=(c,i=0)=>{
+  if(c.doorsBy){
+    const w=c.wide||1.15,out=[],end=c.L*.4325
+    let from=-end
+    for(const d of [...doorsIn(c,i),null]){
+      const to=d==null?end:d-w/2,n=Math.max(0,Math.round((to-from)/1.3))
+      for(let k=0;k<n;k++)out.push({z:from+(k+.5)*(to-from)/n,w:(to-from)/n,door:false})
+      if(d!=null){out.push({z:d,w,door:true});from=d+w/2}
+    }
+    return out
+  }
+  const n=9,pitch=c.L*.865/n
   return [...Array(n)].map((_,i)=>({z:(i+.5-n/2)*pitch,w:pitch,door:[0,(n-1)/2,n-1].includes(i)}))
 }
 // Everything in section i of cabin c.
 export function interior(c,i=0){
   const F=c.floor,C=c.ceil,L=c.L,z0=i*(c.L+gap),out=[],add=(...a)=>out.push(part(...a))
-  const first=!i,last=i===c.n-1,tram=c.n>1,front=-L/2+(first?.06:.02),back=L/2-(last?.06:.02),mid=(front+back)/2,len=back-front
+  const first=!i,last=i===c.n-1,tram=c.cab.x===0,front=-L/2+(first?.06:.02),back=last&&c.rearAt||L/2-(last?.06:.02),mid=(front+back)/2,len=back-front
   // Floor, ceiling and the coves between ceiling and walls.
   add('hard','box',floorPaint,0,F-.02,mid,2*W,.04,len,{k:'floor'})
   add('hard','box',roof,0,C+.02,mid,2*W-.5,.04,len,{k:'ceiling'})
@@ -45,7 +56,7 @@ export function interior(c,i=0){
     for(let z=from+.3;z<back-.3;z+=1.4)add('hard','tube',yellow,d*.45,(rail+C)/2,z,.03,C-rail,.03)
   }
   // The walls bay by bay: a panel below the window, the sill, glass you see out of, a post between bays; doors on the right.
-  for(const b of bays(c))for(const d of [-1,1]){
+  for(const b of bays(c,i))for(const d of [-1,1]){
     if(d>0&&b.door){
       const w=b.w-.08
       add('hard','box',0x2a2e35,d*(W-.12),F-.015,b.z,.24,.03,w)
@@ -66,7 +77,7 @@ export function interior(c,i=0){
     pane(b.z-b.w/2,b.z+b.w/2,d)
   }
   // The ends of the side walls before the first bay and after the last.
-  const all=bays(c)
+  const all=bays(c,i)
   for(const d of [-1,1]){pane(front,all[0].z-all[0].w/2,d);pane(all.at(-1).z+all.at(-1).w/2,back,d)}
   function pane(z,e,d){
     z=Math.max(front,z);e=Math.min(back,e)

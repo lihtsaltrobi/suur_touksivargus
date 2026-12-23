@@ -2,16 +2,19 @@
 // import it. A cabin is in the vehicle's own frame (it faces -z): x to the right, where the doors
 // are, z back from the centre of the first section; a tram's later sections go on at z+(L+gap).
 import {trainCabin} from './trainride-rules.js'
-export const gap=.4
+import {gap,shapes} from './transit-kinds-rules.js'
+export {gap}
+// B1821: the doors of section s, metres from its middle.
+export const doorsIn=(c,s)=>c.doorsBy?.[s]||c.doors
 // Single seats facing the front along both walls, cut away opposite the doors on the right.
 function seats(c){
   const out=[],w=(c.half-c.aisle)/2
   for(let s=0;s<c.n;s++){
-    const at=s*(c.L+gap)
+    const at=s*(c.L+gap),last=s===c.n-1
     for(let z=c.rows[0];z<=c.rows[1]+1e-6;z+=c.pitch)for(const side of [-1,1]){
-      if(side>0&&(c.doors.some(d=>Math.abs(d-z)<.8)||c.bar&&Math.abs(c.bar.z-z)<c.bar.hz))continue
+      if(side>0&&(doorsIn(c,s).some(d=>Math.abs(d-z)<.8)||c.bar&&Math.abs(c.bar.z-z)<c.bar.hz))continue
       // B1478: a city bus has seats along the left wall at the back, facing the aisle (a: the way a seat faces).
-      if(side<0&&c.side!=null&&z>=c.side-1e-6)continue
+      if(side<0&&c.side!=null&&last&&z>=c.side-1e-6||last&&c.bench&&z>c.bench-.7)continue
       for(const k of [0,1])out.push({x:side*(c.aisle+w*(k+.5)),z:at+z,hx:w/2,hz:.24,a:0})
     }
     if(c.side!=null&&s===c.n-1)for(let z=c.side+.03;z<c.bench-.7;z+=.48)out.push({x:-c.half+.27,z:at+z,hx:.27,hz:.23,a:-Math.PI/2})
@@ -32,10 +35,14 @@ function make(o){
 }
 const bus={L:12,n:1,floor:.35,ceil:2.75,half:1.18,aisle:.42,doors:[-4.61,0,4.61],rows:[-3.4,4.3],pitch:.85,bench:5.5,side:3,
   front:-5.6,back:5.75,cab:{x:-.6,z:-5.2,hx:.62,hz:.95}}
+const body=k=>({L:shapes[k].length,n:shapes[k].sections,doorsBy:shapes[k].doors,doors:shapes[k].doors[0]})
 export const cabins={
   1:make(bus),2:make(bus),
-  4:make({L:9.6,n:3,floor:.35,ceil:2.75,half:1.18,aisle:.42,doors:[-3.56,0,3.56],rows:[-2.45,2.65],pitch:.85,bench:4.25,
-    front:-3.5,back:2*10+4.2,cab:{x:0,z:-4.4,hx:1.2,hz:.6}}),
+  // B1821: the 18 m bus with a joint; the new tram, whose nose leaves the saloon shorter (rearAt: where its back wall
+  // stands in the last section); the old tram of two sections.
+  long:make({...bus,...body('long'),rows:[-1.9,3.6],bench:3.9,side:1.5,front:-4,back:9.2+4.15,cab:{x:-.6,z:-3.6,hx:.62,hz:.95}}),
+  4:make({...bus,...body(4),rows:[-1.4,3.5],bench:3.4,side:null,rearAt:3.7,rear:20+3.5,wide:1.3,front:-2.95,back:20+3.1,cab:{x:0,z:-4,hx:1.2,hz:.8}}),
+  old:make({...bus,...body('old'),rows:[-1.5,3.5],bench:3.85,side:null,wide:1.24,front:-3.15,back:9.3+3.95,cab:{x:0,z:-4,hx:1.2,hz:.55}}),
   // The coaches (coach-cabin.js): seats two by two from z -4.5 every .86 m, the floor over the hold. B1408: bar is the
   // counter with the free coffee machine, half way along on the right. ceil, shelf and rear keep the camera at eye
   // height, below the lockers over the seats (shelf over the floor) and off the back wall.
@@ -44,7 +51,8 @@ export const cabins={
   // B1438: the Vikerrong trains, bays of seats in every car (trainride-rules.js).
   16:trainCabin(16),32:trainCabin(32)
 }
-export const cabin=mode=>cabins[mode]||null
+// By the body (transit-kinds-rules.js bodyOf), which for most is the line's mode.
+export const cabin=body=>cabins[body]||null
 const inside=(c,x,z,r)=>Math.abs(x)<=c.half-r+1e-9&&z>=c.front-1e-9&&z<=c.back+1e-9
 const blocked=(c,x,z,r)=>c.blocks.some(b=>Math.abs(x-b.x)<b.hx+r-1e-9&&Math.abs(z-b.z)<b.hz+r-1e-9)
 // The nearest place to (x,z) where someone of radius r stands: in the cabin, out of seats and the cab.
@@ -94,7 +102,7 @@ export function freeSeat(c,x,z,taken=[],reach=1){
 export function doorway(c,z){
   let best=null
   if(c.doorsAt){for(const u of c.doorsAt)if(!best||Math.abs(u-z)<Math.abs(best.z-z))best={x:c.half+1.1,z:u};return best}
-  for(let s=0;s<c.n;s++)for(const d of c.doors){const u=s*(c.L+gap)+d;if(!best||Math.abs(u-z)<Math.abs(best.z-z))best={x:c.half+1.1,z:u}}
+  for(let s=0;s<c.n;s++)for(const d of doorsIn(c,s)){const u=s*(c.L+gap)+d;if(!best||Math.abs(u-z)<Math.abs(best.z-z))best={x:c.half+1.1,z:u}}
   return best
 }
 // The camera behind the eye at (x,z) looking yaw a, pulled in so it stays within the cabin walls;

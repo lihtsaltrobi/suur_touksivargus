@@ -3,17 +3,24 @@
 // doors of that kind first open and shared by all.
 import * as T from './vendor/three.module.min.js'
 import {cut} from './doorway-rules.js'
+import {ROOM} from './car-shine-rules.js'
+import {split} from './pieces.js'
 
 const cube=new T.BoxGeometry().toNonIndexed(),tube=new T.CylinderGeometry(.5,.5,1,6).toNonIndexed(),made=new Map()
 const P=new T.Vector3(),K=new T.Color(),turn=new T.Matrix3(),m=new T.Matrix4(),q=new T.Quaternion(),e=new T.Euler()
 // The saloon is in the body's own shadow, so its colours are laid on brighter, tops more than undersides; the red also
-// carries the lamps' kind (car-shine.js, 3: glows by its own colour from dusk on), so the saloon is lit at night.
-const LAMP=3
+// carries its kind (car-shine-rules.js ROOM: glows by its own colour from dusk on), so the saloon is lit at night. B1821:
+// it had the tail lamps' kind, which since B1772 darkens what is not a lens.
 export const shade=(ny,y,floor,ceil)=>.8+.3*Math.max(0,ny)-.15*Math.max(0,-ny)+.2*Math.max(0,Math.min(1,(y-floor)/(ceil-floor)))
 export function opened(key,shut,plan){
   if(made.has(key))return made.get(key)
-  const flat=shut.index?shut.toNonIndexed():shut,{holes,parts,panes,floor,ceil,axis=0}=plan()
-  const {at,tint}=cut(flat.attributes.position.array,flat.attributes.color.array,holes,panes,axis)
+  const flat=shut.index?shut.toNonIndexed():shut,{holes,parts,panes,floor,ceil,axis=0,spare}=plan(),whole=flat.attributes.position.array,colour=flat.attributes.color.array
+  // B1821: the wheels go along whole and first, so that near by they are still told apart from the body (parts.js).
+  const own=shut.userData.pieces||[],at=[],tint=[],rest=[[],[]],pieces=[];let done=0
+  const body=to=>{for(let i=done*3;i<to*3;i++){rest[0].push(whole[i]);rest[1].push(colour[i])}done=to}
+  for(const q of own){body(q.from);pieces.push({...q,from:at.length/3});for(let i=q.from*3;i<(q.from+q.count)*3;i++){at.push(whole[i]);tint.push(colour[i])}done=q.from+q.count}
+  body(whole.length/3)
+  const left=cut(rest[0],rest[1],holes,panes,axis,spare);for(const v of left.at)at.push(v);for(const v of left.tint)tint.push(v)
   for(const o of parts){
     const {position,normal}=(o.s==='tube'?tube:cube).attributes
     m.compose(P.set(o.x,o.y,o.z),q.setFromEuler(e.set(o.rx||0,o.ry||0,o.rz||0,'YXZ')),new T.Vector3(o.w,o.h,o.d));turn.getNormalMatrix(m);K.set(o.c)
@@ -22,16 +29,35 @@ export function opened(key,shut,plan){
       for(let j=i;j<i+3;j++){
         P.fromBufferAttribute(position,j).applyMatrix4(m);at.push(P.x,P.y,P.z)
         const k=o.glow?1.6:o.inside?shade(ny,P.y,floor,ceil)*(Math.max(K.r,K.g,K.b)>.55?.68:1):1 // pale walls would burn out under the lamps
-        tint.push(Math.min(1.9,K.r*k)+(o.inside?2*LAMP:0),K.g*k,K.b*k)
+        tint.push(Math.min(1.9,K.r*k)+(o.inside?2*ROOM:0),K.g*k,K.b*k)
       }
     }
   }
   const geo=new T.BufferGeometry()
   geo.setAttribute('position',new T.Float32BufferAttribute(at,3));geo.setAttribute('color',new T.Float32BufferAttribute(tint,3))
+  if(pieces.length)geo.userData.pieces=pieces
+  if(shut.userData.lamps)geo.userData.lamps=true
   geo.computeVertexNormals();geo.computeBoundingSphere();made.set(key,geo);return geo
 }
+// B1821: another shape for a mesh that parts.js may have parted into its body and its wheels near by: then only the body
+// changes. Before, the vehicle got a second set of wheels, which stood still, whenever its doors opened beside one.
+export function reshape(mesh,geo){
+  if(!mesh.userData.whole){mesh.geometry=geo;return}
+  mesh.userData.whole=geo;mesh.geometry=geo.userData.pieces?split(geo,mesh.userData.dry).rest:geo
+}
 // The mesh takes the open shape or its own again. One mesh all the time: whoever hides it (buswalk.js) hides both.
-export function doorsOn(mesh,key,plan){
-  const shut=mesh.geometry
-  return open=>{mesh.geometry=open?opened(key,shut,plan):shut}
+// far: the plainer shapes for afar (transit-model.js); .distance(d) picks one, with some way between coming and going.
+export const steps=[75,170],shutFrom=130
+export function doorsOn(mesh,key,plan,far=[]){
+  const shut=mesh.geometry;let open=false,lod=0,wide=true
+  const show=()=>reshape(mesh,open&&wide?opened(key,shut,plan):far[lod-1]||shut)
+  const doors=on=>{if(on!==open){open=on;show()}}
+  doors.distance=d=>{
+    const was=lod,see=wide
+    while(lod<far.length&&d>steps[lod]*1.06)lod++
+    while(lod>0&&d<steps[lod-1])lod--
+    wide=!far.length||d<shutFrom*(see?1.06:1)
+    if(was!==lod||see!==wide)show()
+  }
+  return doors
 }

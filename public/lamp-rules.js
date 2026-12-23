@@ -37,8 +37,8 @@ export const spots={
   Bolt:{front:[0,1.373,-.58],rear:[0,.3,.76]},
   Kick:{front:[0,1.075,-.49],rear:[0,.2,.58]}, // B1822: a courier's own
   // Buses, trams and the coach, whose ends are separate sections.
-  bus:{front:[.855,.887,-6.09],rear:[.952,.97,6.07]},
-  tram:{front:[.855,.887,-4.89],rear:[.952,.97,4.87]},
+  bus:{front:[.82,.79,-6.02],rear:[1.035,.79,6.04]},long:{front:[.82,.79,-4.42],rear:[1.035,.79,4.44]},
+  tram:{front:[.72,.82,-4.74],rear:[.72,.82,4.74]},old:{front:[.56,.78,-4.49],rear:[.6,.73,4.49]},
   coach:{front:[.9,.95,-.1],rear:[1.05,1.3,.08]},
 }
 const clamp=v=>Math.max(0,Math.min(1,v))

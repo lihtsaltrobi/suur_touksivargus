@@ -3,6 +3,7 @@
 // inside seen through the opening is laid in (doorway.js makes one mesh of both). Pure, so a node test looks through.
 import {bays,interior,W} from './bus-cabin-rules.js'
 import {cabins} from './buswalk-rules.js'
+import {shapes} from './transit-kinds-rules.js'
 
 // One polygon cut by a plane: the points on the side where sign*(p[axis]-at) is positive (or zero).
 function half(poly,axis,at,sign){
@@ -14,15 +15,20 @@ function half(poly,axis,at,sign){
   }
   return out
 }
-// at: 9 numbers a triangle, tint: the same (one colour a triangle). boxes: {low:[x,y,z], high}, what is inside them goes.
+// at: 9 numbers a triangle, tint: the same (one colour a triangle; a whole one keeps those of its corners, which a lamp needs). boxes: {low:[x,y,z], high}, what is inside them goes.
 // panes: the side walls' faces that look inwards go too (between low and high from the middle, above y), so from the
 // doorway one looks out through the windows opposite. axis: the one across the vehicle, 0 or 2.
-export function cut(at,tint,boxes,panes=null,axis=0){
+// spare: a colour (three numbers) whose faces stay whole (B1821: the wheel wells).
+export function cut(at,tint,boxes,panes=null,axis=0,spare=null){
   const kept=[],colour=[]
   const put=(poly,t)=>{for(let i=2;i<poly.length;i++)for(const p of [poly[0],poly[i-1],poly[i]]){kept.push(...p);colour.push(tint[t],tint[t+1],tint[t+2])}}
   for(let t=0;t<at.length;t+=9){
     const tri=[0,3,6].map(i=>[at[t+i],at[t+i+1],at[t+i+2]])
     if(panes&&inward(tri,panes,axis))continue
+    if(spare?.every((v,k)=>Math.abs(tint[t+k]-v)<1e-4)||boxes.every(({low,high})=>[0,1,2].some(k=>tri.every(p=>p[k]<=low[k])||tri.every(p=>p[k]>=high[k])))){
+      for(let k=0;k<9;k++){kept.push(at[t+k]);colour.push(tint[t+k])}
+      continue
+    }
     let pieces=[tri]
     for(const {low,high} of boxes){
       const next=[]
@@ -53,10 +59,14 @@ const ink=0x202838,yellow=0xffcb32,pane=0x305477
 
 // A city bus, trolleybus (12 m) or a tram's section i: the openings on its right (the outside's window grid) and the
 // saloon, cut out of the body; the saloon's own parts (bus-cabin-rules.js) without glass and shut doors, and the two
-// leaves of each door swung out and aside along the body.
-export function busDoors(kind,i){
-  const c=cabins[kind],holes=[],parts=[],n=c.L<11?7:9,pitch=c.L*.865/n,wide=pitch*.92,top=2.42
-  const doors=bays(c).filter(b=>b.door)
+// leaves of each door swung out and aside along the body. B1821: body as in transit-kinds-rules.js. made: it is the one from
+// Blender (bus.py, tram.py): a single skin with nothing in it, so only the doorways are cut, and its ends are not those
+// of the hand-built one: ends has how far before them the saloon's side walls stop and where it ends altogether.
+const ends={front:[.8,.74],rear:[.36,.3],joint:[.3,.28],nose:[1.65,1.6],oldnose:[1.5,1.45]}
+const wells=[0x16,0x17,0x1a].map(v=>((v/255+.055)/1.055)**2.4) // the wheel wells' colour, linear as in the baked model
+const endOf=(kind,i,n,rear)=>ends[(rear?i<n-1:i>0)?'joint':kind===4?'nose':kind==='old'?'oldnose':rear?'rear':'front']
+export function busDoors(kind,i,made=false){
+  const c=cabins[kind],holes=[],parts=[],doors=bays(c,i).filter(b=>b.door),pitch=doors[0].w,wide=pitch*.92,top=2.42
   for(const {z} of doors){
     holes.push({low:[1.1,.4,z-wide/2],high:[1.6,top,z+wide/2]})
     for(const s of [-1,1]){
@@ -68,17 +78,16 @@ export function busDoors(kind,i){
     parts.push(part('box',ink,1.245,top+.02,z,.15,.05,wide+.1),part('box',0x8f9a8a,1.23,.38,z,.16,.05,wide))
   }
   // The body's corners are cut off from `end` on: there the saloon is narrower, its walls and long pieces end before it.
-  const end=c.L/2*.87-.02,tip=c.L/2-.2,cab=c.n>1&&!i?c.cab.z+c.cab.hz:null
-  holes.push({low:[-1.2,.44,-end],high:[1.2,2.8,end]},{low:[-1.14,.33,-end],high:[1.14,.44,end]},{low:[-1.05,.33,-tip],high:[1.05,2.62,-end]},{low:[-1.05,.33,end],high:[1.05,2.62,tip]})
-  for(const s of [-1,1])for(const [y,p] of [[c.floor-.02,0x3f7f6e],[2.6,0xeceeee]])parts.push(part('box',p,0,y,s*(end+tip)/2,2.1,.04,tip-end,{inside:true}))
+  const old=[c.L/2*.87-.02,c.L/2-.2],[endF,tipF]=made?endOf(kind,i,c.n).map(v=>c.L/2-v):old,[end,tip]=made?endOf(kind,i,c.n,true).map(v=>c.L/2-v):old,cab=c.cab.x===0&&!i?c.cab.z+c.cab.hz:null
+  if(!made)holes.push({low:[-1.2,.44,-end],high:[1.2,2.8,end]},{low:[-1.14,.33,-end],high:[1.14,.44,end]},{low:[-1.05,.33,-tip],high:[1.05,2.62,-end]},{low:[-1.05,.33,end],high:[1.05,2.62,tip]})
+  for(const s of [-1,1])for(const [y,p] of [[c.floor-.02,0x3f7f6e],[2.6,0xeceeee]]){const [e,t]=s<0?[endF,tipF]:[end,tip];parts.push(part('box',p,0,y,s*(e+t)/2,2.1,.04,t-e,{inside:true}))}
   for(const q of interior(c,i)){
     if(!['hard','cloth','glow'].includes(q.m)||q.s==='ring')continue
     // The shut leaves' middle rubber and yellow edge, as the rider sees them from within.
     if(q.x>W&&q.h>1.5&&doors.some(b=>Math.abs(q.z-b.z)<wide/2-.1))continue
-    const broad=Math.abs(q.x)+q.w/2>1.06,lo=broad?Math.max(-end,q.z-q.d/2):q.z-q.d/2,hi=broad?Math.min(end,q.z+q.d/2):q.z+q.d/2
-    if(hi-lo<.004||Math.abs(q.z)>tip||cab!==null&&q.z<cab-.11&&Math.abs(q.x)<.6)continue
-    // A tram's cab wall stands in the front doorway of the rider's plan: from outside it is behind it.
-    const z=(lo+hi)/2-(cab!==null&&Math.abs(q.z-cab)<.11?.36:0)
+    const broad=Math.abs(q.x)+q.w/2>1.06,lying=q.s==='tube'&&!!q.rx,long=lying?q.h:q.d,lo=Math.max(broad?-endF:-tipF,q.z-long/2),hi=Math.min(broad?end:tip,q.z+long/2)
+    if(hi-lo<.004||q.z<-tipF||q.z>tip||cab!==null&&q.z<cab-.11&&Math.abs(q.x)<.6)continue
+    const z=(lo+hi)/2
     // Below the knee the outer skin leans in: the floor stops short of it and the walls begin above it.
     let {x,y,w,h}=q
     if(broad&&y-h/2<.46){
@@ -86,9 +95,21 @@ export function busDoors(kind,i){
       else{const l=Math.max(-1.13,x-w/2),r=Math.min(1.13,x+w/2);x=(l+r)/2;w=r-l}
     }
     if(w<=0)continue
-    parts.push({...q,x,y,w,h,z,d:hi-lo,s:q.s==='tube'?'tube':'box',c:q.m==='cloth'?0x2b4478:q.c,inside:true,glow:q.m==='glow'})
+    parts.push({...q,x,y,w,h:lying?hi-lo:h,z,d:lying?q.d:hi-lo,s:q.s==='tube'?'tube':'box',c:q.m==='cloth'?0x2b4478:q.c,inside:true,glow:q.m==='glow'})
   }
-  return {holes,parts,panes:{low:1.2,high:1.4,y:.5},floor:c.floor,ceil:c.ceil}
+  // B1821: over a wheel the saloon has its housing: the wall there would show through the arch from outside.
+  for(const [a] of made&&shapes[kind].axles?.[i]||[]){
+    const r=.6,top=1.08
+    for(const q of [...parts]){
+      if(!q.inside||Math.abs(q.x)+q.w/2<.82||q.y-q.h/2>top||q.z+q.d/2<a-r||q.z-q.d/2>a+r)continue
+      parts.splice(parts.indexOf(q),1)
+      const add=(z0,z1,y0=q.y-q.h/2)=>{const h=q.y+q.h/2-y0;if(z1-z0>.01&&h>.01)parts.push({...q,z:(z0+z1)/2,d:z1-z0,y:y0+h/2,h})}
+      if(Math.abs(q.x)-q.w/2<.7&&q.w>1){parts.push({...q,w:1.56,x:0});for(const s of [-1,1])for(const [u,v] of [[q.z-q.d/2,a-r],[a+r,q.z+q.d/2]])if(v-u>.01)parts.push({...q,x:s*.93,w:.3,z:(u+v)/2,d:v-u});continue}
+      add(q.z-q.d/2,a-r);add(Math.max(a-r,q.z-q.d/2),Math.min(a+r,q.z+q.d/2),Math.max(top,q.y-q.h/2));add(a+r,q.z+q.d/2)
+    }
+    for(const s of [-1,1])parts.push(part('box',0x5d6572,s*.77,.71,a,.02,.74,2*r,{inside:true}),part('box',0x5d6572,s*.97,1.09,a,.42,.02,2*r,{inside:true}))
+  }
+  return {holes,parts,panes:made?null:{low:1.2,high:1.4,y:.5},spare:made?wells:null,floor:c.floor,ceil:c.ceil}
 }
 // The intercity coach: one door at the front right with steps up to the floor over the hold, seats two and two, lockers.
 export const coachDoor={z:-5.55,w:.96,low:.5,high:2.95}

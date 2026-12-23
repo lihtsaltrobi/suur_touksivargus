@@ -47,7 +47,7 @@ test('a free seat within reach; one where another stands is taken',()=>{
 })
 test('you step out by the nearest door on the right and the camera stays inside',()=>{
   assert.deepEqual(doorway(bus,.3),{x:bus.half+1.1,z:0})
-  near(doorway(tram,20.2).z,20)
+  near(doorway(tram,20.2).z,20+2.45);near(doorway(cabin('long'),9).z,9.2-2.3)
   for(const c of [bus,tram,coach])for(const a of [0,1,Math.PI,-2]){
     const e=eye(c,{x:0,z:c.back,a},.6)
     assert.ok(Math.abs(e.x)<c.walls.x&&e.z<=c.walls.back+1e-9&&e.z>=c.walls.front-1e-9&&e.y+c.floor<=c.ceil,JSON.stringify(e))
@@ -58,9 +58,11 @@ test('the server clamps a standing spot to that kind of cabin',()=>{
   assert.equal(validStand({x:'a',z:0},1),undefined)
   const s=validStand({x:50,z:-50,a:7},1)
   assert.ok(free(bus,s.x,s.z)&&Math.abs(s.a-(7-2*Math.PI))<1e-3)
-  assert.deepEqual(standOf('3:100',{x:0,z:1,a:0},[2,1,4,8]),{x:0,z:1,a:0})
-  assert.equal(standOf(undefined,{x:0,z:1},[1]),undefined)
-  assert.ok(standOf('2:5',{x:0,z:99},[1,1,4]).z>9)
+  assert.deepEqual(standOf('3:100',{x:0,z:1,a:0},[2,1,4,1].map((mode,index)=>({mode,index,ref:'5'}))),{x:0,z:1,a:0})
+  assert.equal(standOf(undefined,{x:0,z:1},[{mode:1}]),undefined)
+  // B1821: the tram of three sections is longer than the old one of two, which every other departure is.
+  const lines=[1,1,4].map((mode,index)=>({mode,index,ref:index?'67':'5'})),z=id=>standOf(id,{x:0,z:99},lines).z
+  assert.ok(z('2:4')>20&&z('2:5')<14&&z('2:5')>12);assert.ok(z('0:4')<6&&z('1:4')>12,'and the long bus than the short')
 })
 // B1408: the counter with the coffee machine half way along the coach.
 test('in a coach the counter takes the place of two rows on the right and you can walk past and up to it',()=>{

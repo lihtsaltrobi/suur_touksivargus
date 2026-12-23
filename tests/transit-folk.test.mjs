@@ -3,7 +3,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {fileURLToPath} from 'node:url'
-import {atStop,stopsOf,doorsAt,atBerth,bodies,early} from '../public/transit-folk-rules.js'
+import {atStop,stopsOf,doorsAt,atBerth,early} from '../public/transit-folk-rules.js'
+import {shapeOf} from '../public/transit-kinds-rules.js'
 import {route,timetable,start,wait,DOORS} from '../public/transit.js'
 import {fleet,lines,toLocal} from '../public/ferry-rules.js'
 
@@ -12,8 +13,8 @@ const line=(mode,o={})=>Object.assign(route([mode,'5','Test',[0,0,600,0],[20,170
 
 test('doors are on the right of travel, on the kerb side', () => {
   for(const mode of [1,2,4,8]){
-    const r=line(mode),ds=doorsAt(r,2),b=bodies[mode]
-    assert.equal(ds.length,b.doors.length*b.sections,'mode '+mode)
+    const r=line(mode),ds=doorsAt(r,2),b=shapeOf(r)
+    assert.equal(ds.length,b.doors.flat().length,'mode '+mode)
     // Travel is +x, so the right is +z.
     for(const d of ds){assert.ok(d.z>b.side+1,'door at z '+d.z);assert.ok(d.oz>d.z)}
   }

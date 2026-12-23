@@ -3,17 +3,19 @@
 // offline (tools/plan-transit.mjs), each line's minute and a hold at stops: extra seconds a vehicle
 // waits so that it never meets another. Every line sends a vehicle each headway, so the whole network
 // repeats every headway seconds and one hold per stop serves every departure. The holds go out with the routes, so every browser agrees.
+import {shapes,isLong,bulk as long} from '../public/transit-kinds-rules.js'
 import {point,timetable,reachAt,wait,start,headway,dwell} from '../public/transit.js'
 
 // The holds as the line's own waits at its stops (B1039 per-line timing).
 const set=r=>{r.waits=r.hold.map(h=>dwell+h);r.plan=null}
-// Body length, sections and lane offset as buses.js draws them; other modes look like a bus.
-const bodies={1:[12,1,1.75],2:[12,1,1.75],4:[9.6,3,0]}
+// Body length, sections and lane offset as buses.js draws them (transit-kinds-rules.js; a tram as the longer of its two);
+// other modes look like a bus.
+const bodyFor=r=>shapes[isLong(r)?'long':r.mode]||shapes[1]
 // step: metres between lane points; touch: lane points closer than this put two bodies side by side
 // (2.5 m wide each, 60 cm to spare for bodies cutting a curve); most: the longest hold; pad: seconds kept clear on each side.
 const step=2,touch=3.1,most=240,pad=.6
 // Metres of route a whole vehicle covers behind its front.
-export const bulk=r=>{const [L,n]=bodies[r.mode]||bodies[1];return n*L+(n-1)*.4}
+export const bulk=r=>long(bodyFor(r))
 // Two boxes {x,z,a,hl,hw} (yaw a facing -z at zero) overlap unless an axis of either separates them.
 export function overlap(a,b){
   const ax=[Math.cos(a.a),-Math.sin(a.a)],az=[-Math.sin(a.a),-Math.cos(a.a)],bx=[Math.cos(b.a),-Math.sin(b.a)],bz=[-Math.sin(b.a),-Math.cos(b.a)]
@@ -29,7 +31,7 @@ export function overlap(a,b){
 // other routes' lanes within touch of it, as [other, from, to] in metres along each route.
 export function zones(routes){
   const cell=4,grid=new Map(),pts=routes.map((r,ri)=>{
-    const side=(bodies[r.mode]||bodies[1])[2],out=[]
+    const {side}=bodyFor(r),out=[]
     for(let j=0;j*step<=r.length;j++){
       const q=point(r,j*step,side),key=Math.floor(q.x/cell)*65536+Math.floor(q.z/cell)
       out.push(q.x,q.z)

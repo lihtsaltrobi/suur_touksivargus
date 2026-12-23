@@ -19,7 +19,7 @@ const body=o=>{let mesh=null;o.traverse(m=>{if(!mesh&&m.isMesh&&(m.userData.whol
 function open(s,wet){
   const mesh=body(s.o);s.mesh=mesh;s.wet=wet;s.bent=s.o.userData.bent
   if(!mesh)return
-  const cut=split(mesh.geometry,!wet);mesh.userData.whole=mesh.geometry;mesh.geometry=cut.rest
+  const cut=split(mesh.geometry,!wet);mesh.userData.whole=mesh.geometry;mesh.userData.dry=!wet;mesh.geometry=cut.rest
   s.hold=new T.Group();s.pieces=cut.pieces.map(piece=>{
     const m=new T.Mesh(piece.geometry,mesh.material)
     piece.matrix.decompose(m.position,m.quaternion,m.scale);m.castShadow=m.receiveShadow=true;s.hold.add(m)

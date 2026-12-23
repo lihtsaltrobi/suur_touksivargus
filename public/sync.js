@@ -161,7 +161,7 @@ export function syncActors(dt){
     else o.position.lerp(new T.Vector3(q.x,q.y,q.z),q===p||distance(q,o.position)>50?1:toward(chaseRate,dt)) // B1052
     // B979: a bus rider stands in the same timetabled vehicle here, however late their snapshot is.
     const bus=q!==p&&q.bus&&q.room==='city'&&!q.ride&&!w.game&&town.transit.ride(q.bus)
-    const up=bus&&q.stand&&cabin(bus.kind) // B1362: standing in the aisle
+    const up=bus&&q.stand&&cabin(bus.body) // B1362: standing in the aisle
     if(up){const s=toWorld(up,bus.boxes,q.stand.x,q.stand.z);o.position.set(s.x,s.y+(q.stand.sit?.3:0),s.z);o.rotation.y=s.a+(q.stand.a||0)}
     else if(bus){const s=((+q.id||0)%5-2)*1.4;o.position.set(bus.x-Math.sin(bus.a)*s,bus.y+(bus.k.floor??.35),bus.z-Math.cos(bus.a)*s);o.rotation.y=bus.a}
     // The name tag would sit in the roof, so it floats above the vehicle while they ride (higher over a coach).

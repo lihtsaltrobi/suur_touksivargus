@@ -13,10 +13,13 @@ function look(geo,y,along,side=1,axis='x'){
   const from=axis==='x'?new T.Vector3(4*side,y,along):new T.Vector3(along,y,4*side),to=axis==='x'?new T.Vector3(-side,0,0):new T.Vector3(0,0,-side)
   ray.set(from,to);const hit=ray.intersectObject(new T.Mesh(geo,mat))[0];return hit?4-hit.distance:-9
 }
-test('through the open doors of a bus, trolleybus and tram one sees in, and shut they are shut',()=>{
-  for(const [kind,first,last,i] of [[1,1,1,0],[2,1,1,0],[4,1,0,0],[4,0,0,1],[4,0,1,2]]){
-    const g=coach(new T.Group(),kind,'1','Kopli',!!first,!!last),mesh=g.children[0].children[0],shut=mesh.geometry,n=()=>{let k=0;g.traverse(o=>{if(o.isMesh)k++});return k},draws=n()
-    const doors=busDoors(kind,i).holes.slice(0,3).map(h=>(h.low[2]+h.high[2])/2);assert.equal(doors.length,3)
+const {models}=await import('../public/transit-model.js'),{shapes}=await import('../public/transit-kinds-rules.js')
+const sections=[1,2,'long',4,'old'].flatMap(kind=>shapes[kind].doors.map((_,i)=>[kind,i,i===0,i===shapes[kind].sections-1]))
+for(const made of [true,false])test('through the open doors of a bus, trolleybus and tram one sees in, and shut they are shut: '+(made?'from Blender':'the hand-built one'),()=>{
+  if(!made)for(const f of ['bus','tram'])models.drop(f)
+  for(const [kind,i,first,last] of sections){
+    const g=coach(new T.Group(),kind,'1','Kopli',first,last,i),mesh=g.children[0].children[0],shut=mesh.geometry,n=()=>{let k=0;g.traverse(o=>{if(o.isMesh)k++});return k},draws=n()
+    const doors=shapes[kind].doors[i],side=doors.at(-1)-1.4
     for(const z of doors)assert.ok(look(shut,1.6,z+.2)>1.2,'shut')
     g.userData.doors(true);assert.notEqual(mesh.geometry,shut);assert.equal(n(),draws,'no draw more')
     for(const z of doors){
@@ -25,8 +28,8 @@ test('through the open doors of a bus, trolleybus and tram one sees in, and shut
       assert.ok(free.filter(x=>x<1.05).length>=9,kind+' '+z+': '+free.map(v=>v.toFixed(2)))
       ray.set(new T.Vector3(.8,1.2,z+.2),new T.Vector3(0,-1,0));assert.ok(Math.abs(1.2-ray.intersectObject(new T.Mesh(mesh.geometry,mat))[0].distance-.35)<.04)
     }
-    assert.ok(look(mesh.geometry,1.1,doors[1]+1.3)>1.2,'the side between the doors is whole')
-    for(let y=.29;y<2.4;y+=.04)assert.ok(Math.abs(look(mesh.geometry,y,doors[1]+1.65)-look(shut,y,doors[1]+1.65))<.01,'the skin beside the doors stays: '+y)
+    assert.ok(look(mesh.geometry,1.1,side)>1.2,'the side between the doors is whole')
+    for(let y=.29;y<2.4;y+=.04)assert.ok(Math.abs(look(mesh.geometry,y,side)-look(shut,y,side))<.01,'the skin beside the doors stays: '+y)
     const size=mesh.geometry.attributes.position.count/3;assert.ok(size<14000,size+' triangles')
     g.userData.doors(false);assert.equal(mesh.geometry,shut)
   }

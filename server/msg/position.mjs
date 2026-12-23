@@ -11,7 +11,7 @@ import {validCrush} from '../../public/crush-rules.js'
 import {validGlass,validLamps} from '../../public/glass-rules.js'
 import {validAct} from '../../public/fists.js'
 import {validColor,playerName,validRep,petOf,droneOf,validBus,standOf} from '../state.mjs'
-import {transitModes} from '../geo.mjs'
+import {transitLines} from '../geo.mjs'
 import {seatOf} from '../../public/seats.js'
 import {validKey} from '../../public/seatkeep-rules.js'
 import {shops} from '../../public/shop-rules.js'
@@ -132,7 +132,7 @@ export const presence={
     if(r!=='city'&&rolled)park(w,p)
     p.roll=r==='city'&&m.pos.roll?rollOf(m.pos.roll,p,w.room('city').values['ride:'+m.pos.roll.id],rolled,(now-rolledAt)/1000):undefined
     if(p.roll!==rolled)c.rolledAt=now
-    p.stand=standOf(p.bus,m.pos.stand,transitModes) // B1362: standing inside it, clamped to the cabin
+    p.stand=standOf(p.bus,m.pos.stand,transitLines) // B1362: standing inside it, clamped to the cabin
     unsent.add(p)
     // B1631: the race's gates and lap time on the server's clock (server/laps.mjs), from the positions let through above.
     if(w.laps&&(r==='race'||was==='race'))w.laps.guard(()=>w.laps.pos(p,w.room('race').values,now))

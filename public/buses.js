@@ -1,8 +1,12 @@
 import {T,box,cyl,group,sign,bake,form,dispose,wheel,ink,white} from './art.js'
 import {lines,point,pose,nearest,trip,start,running,vehicleId,parseId,laneSide,doorsOpen,fleetFor} from './transit.js'
-import {G} from './game.js'
+import {G,camera} from './game.js'
 import {post,slab,toWorld} from './props-rules.js'
 import {seat} from './bench-rules.js'
+import {gap,shapes,bodyOf} from './transit-kinds-rules.js'
+import {bays} from './bus-cabin-rules.js'
+import {cabins} from './buswalk-rules.js'
+import {models,built,paints} from './transit-model.js'
 import {thing,stand,keep} from './thing-rules.js'
 import {reach,claim,claimBoxes} from './transit-yield.js'
 import {kind as intercity} from './coach-art.js'
@@ -19,17 +23,29 @@ import {doorsOn} from './doorway.js'
 import {busDoors} from './doorway-rules.js'
 
 // Bus, trolleybus and tram models face -z with the body centred on the origin.
-// Each kind: body colour, section length, sections, lane offset (top speeds are in transit.js).
+// Each body (transit-kinds-rules.js bodyOf: B1821, the long bus and the old tram are bodies of their own): its colour, the
+// section length, sections, lane offset (top speeds are in transit.js). top: the roof one stands on (rides.js), lamps: its lamps (lamp-rules.js spots), flag: how
+// far behind the front the flags of a state visit stand.
 const kinds={
-  1:{name:'Buss',title:'bus',color:0x1f9e89,trim:0xf3efe2,length:12,sections:1,side:1.75},
-  2:{name:'Troll',title:'trolleybus',color:0x2d6fc8,trim:0xf3efe2,length:12,sections:1,side:1.75},
-  4:{name:'Tramm',title:'tram',color:0xd8432b,trim:0xf6d64a,length:9.6,sections:3,side:0},
+  1:{name:'Buss',lamps:'bus',title:'bus',...paints[1],...shapes[1],top:3,flag:.9},
+  2:{name:'Troll',lamps:'bus',title:'trolleybus',...paints[2],...shapes[2],top:3,flag:.9},
+  long:{name:'Buss',lamps:'long',title:'bus',...paints[1],...shapes.long,top:3,flag:.9},
+  4:{name:'Tramm',lamps:'tram',title:'tram',...paints[4],...shapes[4],top:3.1,flag:1.7},
+  old:{name:'Tramm',lamps:'old',title:'tram',...paints[4],...shapes.old,top:3.1,flag:1.2},
   8:intercity,...trainKinds
 }
 const flown={1:true,2:true,4:true} // B1535: the city's own buses, trolleybuses and trams
-export function coach(root,kind,ref,to,first,last){
-  const k=kinds[kind],L=k.length,g=group(root),body=group(g)
-  const h=L/2,tram=kind===4,glass=0x305477,rim=0xabbccc
+// B1821: made in Blender (tools/blender/bus.py, tram.py); what follows it here is the hand-built one, which stands in until
+// the file is there. i: which section, first and last: whether it has the front and the rear.
+export function coach(root,kind,ref,to,first,last,i=first?0:last?kinds[kind].sections-1:1){
+  const k=kinds[kind],L=k.length,g=group(root),made=built(g,kind,i)
+  if(made){
+    g.userData.doors=doorsOn(made.mesh,'transit-doors-'+kind+'-'+i,()=>busDoors(kind,i,true),made.far)
+    if(first)display(g,kind,ref,to)
+    return g
+  }
+  const body=group(g)
+  const h=L/2,tram=k.title==='tram',glass=0x305477,rim=0xabbccc
   form(body,k.color,[[.28,2.29,L-.28],[.48,2.5,L],[1.41,2.5,L]],-8)
   form(body,ink,[[1.39,2.5,L],[2.67,2.5,L-.15],[2.84,2.39,L-.34]],-8)
   form(body,white,[[2.8,2.46,L-.24],[2.985,2.33,L-.45]],-8)
@@ -39,10 +55,8 @@ export function coach(root,kind,ref,to,first,last){
     box(body,white,d*1.25,1.087,0,.03,.591,L*.867)
     box(body,k.trim,d*1.249,2.714,0,.025,.107,L*.864)
     box(body,k.color,d*1.265,.906,0,.021,.083,L*.852)
-    const n=tram?7:9,pitch=L*.865/n
-    for(let i=0;i<n;i++){
-      const z=(i+.5-n/2)*pitch
-      if(d===1&&[0,(n-1)/2,n-1].includes(i)){
+    for(const {z,w:pitch,door} of bays(cabins[kind],i)){
+      if(d===1&&door){
         box(body,ink,1.278,1.429,z,.081,2.265,pitch)
         for(const leaf of [-1,1]){
           box(body,glass,1.326,1.506,z+leaf*pitch*.25,.023,1.911,pitch*.409)
@@ -103,7 +117,7 @@ export function coach(root,kind,ref,to,first,last){
       for(let i=0;i<6;i++)box(body,ink,d*1.197,3.095,2.35+i*.305,.018,.213,.143)
     }
   }
-  if(kind===4&&!first&&!last){
+  if(kind===4&&!first&&!last||kind==='old'&&first){
     box(body,0x5d6873,0,3.08,0,1.4,.12,2)
     const arm=box(body,0x39424b,0,3.55,.2,.08,1,.08);arm.rotation.x=.55
     box(body,0x39424b,0,4,-.1,1.5,.06,.12)
@@ -111,12 +125,19 @@ export function coach(root,kind,ref,to,first,last){
   bake(body,'coach-'+kind+'-'+first+'-'+last)
   // B1543: the doors open at a stop (fleet place(), transit.js doorsOpen). B1815: the body itself is open there then and
   // the saloon is seen through it (doorway.js), in the same one mesh.
-  g.userData.doors=doorsOn(body.children[0],'coach-doors-'+kind+'-'+first+'-'+last,()=>busDoors(kind,first?0:last?k.sections-1:1))
+  g.userData.doors=doorsOn(body.children[0],'coach-doors-'+kind+'-'+first+'-'+last,()=>busDoors(kind,i))
   if(first){
     const front=sign(g,ref+'  '+to,0,2.6,-L/2-.06,2.1,.34,'#151b22','#ffb21e');front.rotation.y=Math.PI
     sign(g,ref,1.292,2.596,-L/2+2.6,.7,.34,'#151b22','#ffb21e').rotation.y=Math.PI/2
   }
   return g
+}
+// The line's number and its end over the windscreen, the number by the front door too. Where: [y, z before the middle, how wide].
+const boards={1:[2.61,-5.865],2:[2.61,-5.865],long:[2.61,-4.265],4:[2.62,-4.075,1.5],old:[2.70,-4.155,1.42]}
+function display(g,kind,ref,to){
+  const [y,z,w=1.96]=boards[kind],x=kinds[kind].wide||1.285
+  sign(g,ref+'  '+to,0,y,z,w,.32,'#151b22','#ffb21e').rotation.y=Math.PI
+  sign(g,ref,x,2.60,kind==='old'?-1.2:kind===4?-1.05:-kinds[kind].length/2+2.6,.7,.3,'#151b22','#ffb21e').rotation.y=Math.PI/2
 }
 // Two trolley poles from the roof back up to the wire, or lowered to the roof without one.
 function poles(g){
@@ -143,9 +164,9 @@ export function fleet(root,heightAt,wires,railAt=heightAt,tramAt=heightAt){
   fetch('/transit').then(r=>r.json()).then(d=>{net.stops=d.stops;net.routes=lines(d.routes);for(const i in d.busLanes||{})if(net.routes[i])net.routes[i].lanes=d.busLanes[i]}).catch(()=>{})
   let near=[],seen=null,nextLook=0,now=0,guest=null,nextVisit=0
   function make(r,dep){
-    const k=r.company?{...kinds[r.mode],name:r.company}:kinds[r.mode],g=group(root),parts=[] // B1404: the operator's name on the ticket
-    for(let i=0;i<k.sections;i++)parts.push(k.build?k.build(g,r.ref,r.to,i):coach(g,r.mode,r.ref,r.to,i===0,i===k.sections-1))
-    const v={id:vehicleId(r,dep),dep,kind:r.mode,r,k,g,parts,d:0,speed:0,wait:0,next:0,x:0,z:0,a:0,y:0,pieces:[]}
+    const body=bodyOf(r,dep),k=r.company?{...kinds[body],name:r.company}:kinds[body],g=group(root),parts=[] // B1404: the operator's name on the ticket
+    for(let i=0;i<k.sections;i++)parts.push(k.build?k.build(g,r.ref,r.to,i):coach(g,body,r.ref,r.to,i===0,i===k.sections-1))
+    const v={id:vehicleId(r,dep),dep,kind:r.mode,body,made:models.count,r,k,g,parts,d:0,speed:0,wait:0,next:0,x:0,z:0,a:0,y:0,pieces:[]}
     if(r.mode===2)v.poles=poles(parts[0])
     live.push(v)
     return v
@@ -156,6 +177,14 @@ export function fleet(root,heightAt,wires,railAt=heightAt,tramAt=heightAt){
     if(!s)return false
     Object.assign(v,s);place(v)
     return true
+  }
+  // B1821: what was built before the file of its model came is built again, but for one somebody here rides in.
+  function renew(i){
+    const v=live[i]
+    if(v.made===models.count||v===G.passenger)return
+    if(!models.fresh(v.body,v.made)){v.made=models.count;return}
+    const {rider,wanted}=v;dispose(v.g);live.splice(i,1)
+    const q=make(v.r,v.dep);live.pop();live.splice(i,0,q);Object.assign(q,{rider,wanted,x:v.x,z:v.z});sync(q)
   }
   // Which departures to build: the nearest within 380 m, re-chosen once a second.
   function look(px,pz){
@@ -181,7 +210,7 @@ export function fleet(root,heightAt,wires,railAt=heightAt,tramAt=heightAt){
     v.pieces.length=0;v.boxes=[];const placed=v.placed,lane=k.rail?0:laneSide(r,v.d,k.side),along=k.length>10?long3:short2;v.placed=true
     for(let i=0;i<k.sections;i++){
       // A train car stands on its two bogies, a road vehicle on axles 7 m apart.
-      const front=v.d-i*(k.length+.4),c=k.rail?pose(r,front-k.length*.16,k.length*.68):pose(r,front-k.length/2+3.5,7,lane),o=v.parts[i]
+      const front=v.d-i*(k.length+gap),c=k.rail?pose(r,front-k.length*.16,k.length*.68):pose(r,front-k.length/2+3.5,7,lane),o=v.parts[i]
       const y=k.rail?railAt(c.x,c.z)+.04:(r.mode===4?tramAt:heightAt)(c.x,c.z,placed?o.position.y-.02:undefined)
       o.position.set(c.x,y+.02,c.z);o.rotation.y=c.a
       if(!i){v.x=c.x;v.z=c.z;v.a=c.a;v.y=y}
@@ -234,7 +263,9 @@ export function fleet(root,heightAt,wires,railAt=heightAt,tramAt=heightAt){
       if(net.routes.length&&(now>=nextLook||now<nextLook-5)){nextLook=now+1;look(px,pz)}
       for(let i=live.length-1;i>=0;i--){
         const v=live[i]
-        if(!sync(v)){dispose(v.g);live.splice(i,1)}
+        if(!sync(v)){dispose(v.g);live.splice(i,1);continue}
+        for(const o of v.parts)(o.userData.doors||o.userData.train?.doors)?.distance?.(o.position.distanceTo(camera.position))
+        renew(i)
       }
       // B1535: during a state visit (shared clock, flags-rules.js) city buses, trolleybuses and trams fly the
       // guest's and Estonia's flags on the front roof corners; they come down when the guest leaves.
@@ -243,7 +274,7 @@ export function fleet(root,heightAt,wires,railAt=heightAt,tramAt=heightAt){
         if(!flown[v.kind])continue
         if((v.flags?.guest||null)!==guest){
           if(v.flags)dispose(v.flags.g)
-          v.flags=guest?dress(v.parts[0],guest,v.k.length):null
+          v.flags=guest?dress(v.parts[0],guest,v.k.length,v.k.flag):null
         }
         if(v.flags)wave(v.flags,now,v.speed,Math.abs(v.x-px)+Math.abs(v.z-pz)<200)
       }
@@ -343,3 +374,6 @@ export function* platforms(t,distance){
     t.platforms.push({x,z,a,y,name,mode,pole})
   }
 }
+
+// For the pictures beside one another (docs/blender-models.md): a body by its name in transit-kinds-rules.js.
+export const studio=n=>{const body={bus:1,trolley:2,long:'long',tram:4,old:'old'}[n],k=kinds[body];return k&&{length:k.length,sections:k.sections,make:(g,ref,to,i)=>coach(g,body,ref,to,i===0,i===k.sections-1)}}

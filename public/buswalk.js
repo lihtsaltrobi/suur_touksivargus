@@ -23,7 +23,7 @@ let held=null
 export const hold=at=>{held=at}
 // B1478: the bus or tram seat you sat down in from the aisle (E Istu), in the cabin frame; you look out from it.
 export const sitting=()=>chair
-const local=()=>{const c=G.passenger&&!w.game&&cabin(G.passenger.kind);return c||null}
+const local=()=>{const c=G.passenger&&!w.game&&cabin(G.passenger.body);return c||null}
 // Others standing in the same vehicle, in its frame, so their seat does not count as free.
 const others=v=>net.players.filter(q=>q.id!==net.id&&q.bus===v.id&&q.stand).map(q=>q.stand)
 // B1478: the inside of a city bus, trolleybus or tram (bus-cabin.js), built only for the one you stand or sit in;
@@ -153,7 +153,7 @@ testApi({buswalk:{
   up,sit,face(a){G.vehicleLook=a;if(stand)stand.a=a},
   cabin:mode=>cabin(mode),
   // The world point at the middle of a vehicle's rear (the last section's back wall), for checks.
-  rear(v){const c=cabin(v.kind);return toWorld(c,v.boxes,0,c.end)},
+  rear(v){const c=cabin(v.body);return toWorld(c,v.boxes,0,c.end)},
   seat:()=>!!stand&&!!freeSeat(local(),stand.x,stand.z,others(stand.v)),
   furnished:()=>room?.v.id||''
 }})

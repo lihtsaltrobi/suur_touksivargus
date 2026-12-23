@@ -5,19 +5,12 @@
 import {headingOf} from './facing.js'
 import {point,timetable,start,wait,DOORS,laneSide} from './transit.js'
 import {trainSets,car,isTrain,opens} from './trainride-rules.js'
+import {shapes,bodyOf} from './transit-kinds-rules.js'
 import {toWorld,lower,raise,berth,lines as ferryLines} from './ferry-rules.js'
 
 export const pace=1.3,early=45 // m/s on foot; seconds before the vehicle comes that the first ones wait at the stop
 const hash=n=>{n=Math.imul(n^n>>>16,0x45d9f3b);n=Math.imul(n^n>>>16,0x45d9f3b);return ((n^n>>>16)>>>0)/4294967296}
 const mix=(...a)=>{let h=2166136261;for(const x of a)h=Math.imul(h^(x|0),16777619);return h>>>0}
-// Road kinds: section length, sections, lane offset and door places along a section (metres from its middle, to the
-// front positive). Buses and trolleybuses have three doors, a tram section three too, the coach one at the front.
-export const bodies={
-  1:{length:12,sections:1,side:1.75,doors:[4.61,0,-4.61]},
-  2:{length:12,sections:1,side:1.75,doors:[4.61,0,-4.61]},
-  4:{length:9.6,sections:3,side:0,doors:[3.56,0,-3.56]},
-  8:{length:13.6,sections:1,side:1.75,doors:[5.6]}
-}
 const lineOf=a=>{let l=0;for(let i=1;i<a.length;i++)l+=Math.hypot(a[i][0]-a[i-1][0],a[i][1]-a[i-1][1]);return l}
 function at(pts,s){
   for(let i=1;i<pts.length;i++){
@@ -37,12 +30,14 @@ const still=(id,seed,way,[x,z],a)=>({id,seed,way,x,z,a,still:true})
 // platform]. pole: the stop's pole {x, z} if one is drawn near, so people go to it and come from it.
 // B1730: worked out once for a stop of a line and shared, so nobody writes into it.
 const doorsOf=new WeakMap()
-export function doorsAt(r,i){
+// B1821: k: the departure, as a line may have vehicles of two bodies (transit-kinds-rules.js bodyOf).
+export function doorsAt(r,i,k=0){
+  const body=bodyOf(r,k)
   let kept=doorsOf.get(r)
-  if(!kept||kept.lanes!==r.lanes)doorsOf.set(r,kept={lanes:r.lanes,at:[]})
-  return kept.at[i]??=doorsMade(r,i)
+  if(!kept||kept.lanes!==r.lanes)doorsOf.set(r,kept={lanes:r.lanes,at:{}})
+  return (kept.at[body]??=[])[i]??=doorsMade(r,i,body)
 }
-function doorsMade(r,i){
+function doorsMade(r,i,body){
   const d=r.stops[i]
   if(isTrain(r.mode)){
     const set=trainSets[r.mode],side=r.sides?.[i]??1,list=[]
@@ -52,10 +47,10 @@ function doorsMade(r,i){
     }
     return list
   }
-  const b=bodies[r.mode]||bodies[1],lane=laneSide(r,d,b.side),list=[]
+  const b=shapes[body]||shapes[1],lane=laneSide(r,d,b.side),list=[]
   for(let c=0;c<b.sections;c++){
     const mid=d-b.length/2-c*(b.length+.4)
-    for(const z of b.doors){const q=point(r,mid+z,lane+1.3),o=point(r,mid+z,lane+2.6);list.push({x:q.x,z:q.z,ox:o.x,oz:o.z,dx:q.dx,dz:q.dz,side:1})}
+    for(const z of b.doors[c]){const q=point(r,mid-z,lane+1.3),o=point(r,mid-z,lane+2.6);list.push({x:q.x,z:q.z,ox:o.x,oz:o.z,dx:q.dx,dz:q.dz,side:1})}
   }
   return list
 }
@@ -65,7 +60,7 @@ export function atStop(r,k,i,now,pole=null){
   if(!(i>=0&&i<r.stops.length))return []
   const came=start(r,k)+arrive[i],stay=wait(r,i),since=now-came
   if(since<-early||since>stay+40)return []
-  const doors=doorsAt(r,i),out=[],train=isTrain(r.mode)
+  const doors=doorsAt(r,i,k),out=[],train=isTrain(r.mode)
   if(!doors.length)return out
   // The first and the last stop: everyone gets off at the end, nobody at the start.
   const first=i===0,last=i===r.stops.length-1,base=mix(r.index??0,k,i)

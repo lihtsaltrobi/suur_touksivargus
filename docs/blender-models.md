@@ -118,3 +118,31 @@ One mesh and one draw a car, no texture and no material of its own: a new materi
 ```
 
 A part is named `<Model>_<look>`; the looks (a colour, whether it takes the hut's paint or lamplight) are in `looks` in `market-art.js`. Lamps are not modelled: the script writes only their points (`bulbs`), which the game draws as one mesh of small squares. The game's front is -z here too.
+
+## Buses, trams, coaches and trains
+
+A long vehicle is not lofted along its length like a car (B1821). `tools/blender/transitkit.py` takes its outline in plan at some heights (`Level`: half width, how far the front and the rear lie back, the radius of the corners, a nose that narrows) and joins them, so a flank is one flat strip however long. What lies on a flank is a polygon laid on it (`Flank`: `rect`, `poly`, `strip` round the wheel arches), what lies on a curved end is cut out of the body itself (`Ends`: `end`, `side`, `disc`). One script and one file a kind, each made in a second or two:
+
+```sh
+~/bin/blender -b --factory-startup --python-exit-code 1 --python tools/blender/bus.py -- --out public/models/bus.glb
+```
+
+| Script | In the file |
+| --- | --- |
+| `bus.py` | `Bus`, what stands on its roof (`Bus_gas`, `Bus_troll` for the trolleybus), `Long0` and `Long1` (the halves of the 18 m bus), `wheel` |
+| `tram.py` | `New0`-`New2` (the low tram), `Old0`, `Old1` (the old one of two sections) |
+
+* **`public/transit-kinds-rules.js`** says which body a departure has (`bodyOf`) and where its doors and axles are. The cabin one walks in, the windows, the people at the stop, the server's clamp and the timetable's plan all read it from there: change a door there **and** in the script. A longer body needs `node tools/plan-transit.mjs` (three minutes) again.
+* **`public/transit-model.js`** loads the files after the start, colours and bakes a section, and gives `doorway.js` its two plainer shapes. `buses.js` builds the vehicles near again once their file is there; without it the hand-built ones drive.
+* **One mesh a section**, so the draws are those of before. By distance the same mesh takes the plainer shape (`doorsOn(…).distance`, beyond 75 and 170 m), at a stop the one with open doors.
+* **The body is a single skin.** `doorway-rules.js` cuts the doorways out of it and puts the saloon in; near a slanted nose the saloon must end before the skin does (`ends`).
+* **Names**: `glass` is a window with the lit saloon behind it at night, `screen` the driver's, which stays dark. `trim` is the second colour. The rest as in the table `looks`.
+* **Budget**: a section under 7000 triangles near with its wheels, `lod1` under 1200, `lod2` under 500, a file under 300 kB.
+
+| | Draws before → now | Triangles before → now | Doors open | `lod1`, `lod2` |
+| --- | --- | --- | --- | --- |
+| Bus | 3 → 3 | 2268 → 3211 | 9020 → 9680 | 964, 336 |
+| Trolleybus | 3 → 3 | 2448 → 3459 | 9200 → 9930 | 1014, 398 |
+| Long bus | new, 4 | 4620 | 13 100 | 1508, 626 |
+| New tram | 5 → 5 | 4768 → 3244 | 19 045 → 14 500 | 1718, 1218 |
+| Old tram | new, 4 | 2844 | 9970 | 1408, 796 |

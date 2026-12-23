@@ -439,7 +439,7 @@ export function vehicleSolids(){
     if(stolen||Math.abs(actor.position.x-p.x)>16)continue
     if(distance(actor.position)<16)add(actor.position.x,actor.position.y,actor.position.z,shapeType(type,taxi,color),actor.rotation.y,undefined,actor)
   }
-  for(const v of town.transit.live)for(let i=0;i<v.pieces.length;i++){const piece=v.pieces[i];if(distance(piece)<16)add(piece.x,piece.y,piece.z,'Van',piece.a,3,v,i)}
+  for(const v of town.transit.live)for(let i=0;i<v.pieces.length;i++){const piece=v.pieces[i];if(distance(piece)<16)add(piece.x,piece.y,piece.z,'Van',piece.a,v.k.top??3,v,i)}
   for(const {id,box:b,pieces:[q]} of G.trailers)if(distance(b)<20)boxes.push({...solid(b.x,b.z,b.w,b.d,(q?.y??floor(b.x,b.z))+3,b.a),base:q?.y??floor(b.x,b.z),stand:true,ref:'trailer:'+id,slot:0}) // B1396
   // B1484: the taxi coming for the player or waiting for him.
   const taxi=cab.car
