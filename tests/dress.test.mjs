@@ -5,7 +5,9 @@ import {jumpPose} from '../public/jump.js'
 import {typing} from '../public/desk-pose.js'
 import {tumble} from '../public/physics.js'
 
-for(const make of [person,pedestrian])test('B1073: the dress follows the hips and covers both thighs on '+make.name,()=>{
+// In pieces, to tell a leg from the cloth; walker-draw.test.mjs has the joined figure equal to them.
+const pieces=Object.defineProperty((g,look,profile)=>pedestrian(g,look,profile,false),'name',{value:'pedestrian'})
+for(const make of [person,pieces])test('B1073: the dress follows the hips and covers both thighs on '+make.name,()=>{
   const actor=make(new T.Group(),1,{model:1,fit:[8,6,0,8,1,2]})
   const skirt=actor.getObjectByName('dress-skirt'),{legs}=actor.userData.joints
   const p=new T.Vector3(),red=new T.Color(0xd13637)

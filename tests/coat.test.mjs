@@ -39,7 +39,9 @@ function outside(actor,{shins:withShins=true,seated=false}={}){
   return most
 }
 const coats=[0,1].map(model=>({model,fit:[9,7,0,1,1,10]}))
-for(const make of [person,pedestrian])for(const profile of coats)
+// In pieces, to tell a leg from the cloth; walker-draw.test.mjs has the joined figure equal to them.
+const pieces=Object.defineProperty((g,look,profile)=>pedestrian(g,look,profile,false),'name',{value:'pedestrian'})
+for(const make of [person,pieces])for(const profile of coats)
   test(`B1507: legs stay inside the long coat walking, running, jumping and sitting (${make.name}, ${profile.model?'woman':'man'})`,()=>{
     const actor=make(new T.Group(),0,profile),j=actor.userData.joints
     assert.equal(j.flaps.length,2)
