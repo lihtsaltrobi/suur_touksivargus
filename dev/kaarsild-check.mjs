@@ -1,7 +1,8 @@
 // B1782: the walk over Tartu's Kaarsild with real keys: over the deck, into the railing, over it into the river and out
 // again, up on the arch and over it, the police's word and fine, off the arch, on a bicycle and a scooter, and what a second
-// player sees. Needs a DEBUG=1 server.
-//   node dev/kaarsild-check.mjs --url http://127.0.0.1:8252 [--shots dir] [--only deck,rail,river,arch,police,ride,two,touch]
+// player sees. B1784 (pair): the two students by the railing: a word with them, their look up at who walks the arch, a
+// blow, and the same on a second page. Needs a DEBUG=1 server.
+//   node dev/kaarsild-check.mjs --url http://127.0.0.1:8252 [--shots dir] [--only deck,rail,river,arch,police,ride,two,touch,pair]
 import {parseArgs} from 'node:util'
 import {mkdirSync} from 'node:fs'
 import {launch,open} from './shots.mjs'
@@ -102,6 +103,26 @@ try{
     const seen=()=>b.evaluate(()=>{const id=[...g.net.players].find(q=>q.name==='Mari')?.id,o=test.actors.get(id);return o&&{y:o.position.y,...K.local(o.position.x,o.position.z)}})
     let s=await seen();say(s&&Math.abs(H(s.y)-topAt(s.s))<.3,'the other sees them on the arch: '+JSON.stringify(s)+' top '+(topAt(s?.s??0)-datum).toFixed(2));await put(b,-9,5,0);await b.evaluate(()=>{g.G.pitch=-.12});await sleep(700);await picture(b,'seen-on-arch');await put(b,18,2,0)
     await put(a,26,2,0);await sleep(2000);s=await seen();say(s&&Math.abs(H(s.y)-deckAt(s.s))<.3,'and on the deck: '+JSON.stringify(s));await picture(b,'seen-on-deck');await b.context().close()
+  }
+  if(does('pair')){
+    const b=await join('Jaan'),list=q=>q.evaluate(()=>test.kaarsildPair.list),said=q=>q.evaluate(()=>test.folk.people.filter(e=>/^(Joosep|Hanna)$/.test(e.name)&&e.said).length)
+    await put(b,24,2,0);await put(a,27.4,2.6,0);await until(a,()=>test.kaarsildPair.list.length===2,15000);await until(b,()=>test.kaarsildPair.list.length===2,15000);await sleep(1500)
+    const [x,y]=[await list(a),await list(b)],off=Math.max(...x.map((q,k)=>Math.hypot(q.x-y[k]?.x,q.y-y[k]?.y,q.z-y[k]?.z)))
+    say(x.length===2&&y.length===2&&off<.02,'two of them, at the same place on both pages: '+off.toFixed(4)+' m apart');await picture(a,'pair')
+    let same=0,words=0,apart=0;for(let k=0;k<60;k++){const [p,q]=await Promise.all([list(a),list(b)]);p.forEach((o,i)=>{if(o.text||q[i].text){words++;if(o.text===q[i].text)same++;else apart++}});await sleep(1000)}
+    say(words>5&&apart<=3,'they say the same on both pages: '+same+' of '+words+' looks in a minute')
+    await a.evaluate(()=>{const [o]=test.kaarsildPair.list;g.p.a=Math.atan2(g.p.x-o.x,g.p.z-o.z)});await sleep(500)
+    console.log('     prompt:',await a.evaluate(()=>document.body.innerText.match(/R\u00e4\u00e4gi/)?.[0]));await a.keyboard.press('KeyE',{delay:60});await sleep(700)
+    say(await said(a)===1,'E gets a shy word');await picture(a,'pair-greeted');await sleep(4500)
+    await put(a,20,0,0,topAt(20)-datum);await down(a,'KeyW');const seen=await until(b,()=>test.kaarsildPair.climber,8000),word=await until(b,()=>test.kaarsildPair.list.some(o=>o.text),9000);await sleep(300)
+    const up1=await list(b);say(seen&&word&&up1.every(o=>o.look.pitch>.15),'they look up at who walks over the arch: '+JSON.stringify(up1.map(o=>[o.text,+o.look.yaw.toFixed(2),+o.look.pitch.toFixed(2)])));await picture(b,'pair-look-up');await up(a,'KeyW')
+    await put(a,27.4,2.4,0);await a.evaluate(()=>test.folk.hit('Joosep','blow'));await sleep(2000)
+    const [p,q]=[await list(a),await list(b)];say(p[0].down&&q[0].down&&!p[1].down&&!q[1].down,'a blow puts him down on both pages, and her not');await picture(b,'pair-down')
+    const lies=await b.evaluate(()=>K.local(test.kaarsildPair.list[0].x,test.kaarsildPair.list[0].z));say(Math.abs(lies.v)<3,'he lies on the walkway, '+lies.v.toFixed(2)+' m from the middle')
+    say(await until(b,()=>!test.kaarsildPair.list[0].down,35000)&&await until(a,()=>!test.kaarsildPair.list[0].down,5000),'and is up again');await sleep(1500);await picture(b,'pair-again')
+    // Nobody of the street walks through them.
+    const least=await b.evaluate(async()=>{let d=9;for(let k=0;k<200;k++){for(const t of g.town.tiles.values())for(const o of t.walkers||[]){const q=o.actor?.position;if(q&&o.actor.visible)for(const l of test.kaarsildPair.list)d=Math.min(d,Math.hypot(q.x-l.x,q.z-l.z))}await new Promise(r=>setTimeout(r,100))}return d})
+    say(least>.6,'the nearest passer-by in 20 s: '+least.toFixed(1)+' m');await b.context().close()
   }
   if(does('touch')){
     // On a phone: the finger on the stick, the other on the jump button.

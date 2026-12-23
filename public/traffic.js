@@ -209,9 +209,9 @@ export function laneMarks(way){
 // pavement. On a path it may also use the middle.
 // B1618: on a pavement with cars half up on it (a leg's park, half-parking-rules.js), further out, past their sides.
 // B1778: beside a carriageway (5 m and wider) never in the road itself, however little room its sides have.
-// B1890: on a footbridge between its railings: beside its path there is only air.
+// B1890: on a footbridge between its railings: beside its path there is only air. B1784: aside: at most so far from its line.
 function lanesFor({width,park,way},extra,last){
-  if(way?.bridge&&width<5){const s=Math.max(.3,width/2-.55);return last>0?[s,-s,0]:[-s,s,0]}
+  if(way?.bridge&&width<5){const s=way.aside??Math.max(.3,width/2-.55);return last>0?[s,-s,0]:[-s,s,0]}
   const far=width/2+.65+extra,list=width<4?[far,far*.6,0]:width<5?[far,far+.9,width/2+.15,width/2-.5]:[far,far+.9,width/2+.15]
   if(way?.flare&&width>=5)list.push(far+Math.max(...way.flare.map(f=>Math.max(f.r,f.l)))) // B1746: past where the street widens
   const out=(s,k)=>k>0&&width>=4&&s>=far?s+HALF.walk:s

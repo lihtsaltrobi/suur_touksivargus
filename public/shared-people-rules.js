@@ -9,9 +9,10 @@ import {dayMs,cityEpoch} from './clock.js'
 import {dice} from './gang-rules.js'
 import {speed,gap,centre,square} from './motorcade-rules.js'
 import {spot as garage} from './kapajev-rules.js'
+import {spot as bridge} from './kaarsild-pair-rules.js'
 export {dice}
 
-// By the first letter of a key: c care, s shady, g gang fight, m motorcade, k Kapajev. cell: metres of the square one
+// By the first letter of a key: c care, s shady, g gang fight, m motorcade, k Kapajev, l the two on Kaarsild (B1784). cell: metres of the square one
 // person belongs to, always inside one 300 m tile, so whoever has the tile has the person; slot: ms one stays; reach:
 // how far off a player may be who takes them, and far: whoever does something to them (a shot carries).
 export const kinds={
@@ -20,7 +21,10 @@ export const kinds={
   g:{cell:150,slot:180e3,reach:30,far:260,events:{s:0,c:0,p:0,h:3,b:1,e:0}},
   m:{cell:300,slot:dayMs,reach:40,far:500,events:{s:0,x:0,g:0,h:3,a:0,f:0,t:0}},
   k:{cell:300,slot:0,reach:25,far:260,events:{h:2,p:0}},
+  l:{cell:300,slot:0,reach:0,far:260,events:{h:2}},
 }
+// Those who are always the same, each at one place: their keys, and where. Nobody takes the two on the bridge anywhere.
+const fixed={k:{keys:['k:0,0:0'],at:garage},l:{keys:['l:0,0:0','l:0,0:1'],at:bridge}}
 // Told to those within TELL m; a page asks again after ASK m. HOLD: ms without a word until somebody is free again;
 // LEFT: the same after their helper has gone (the same identity may come back to them in that time); BEAT: the helper's word.
 export const TELL=700,ASK=200,HOLD=30e3,LEFT=8e3,BEAT=3e3,MOST=400,LIST=40
@@ -28,7 +32,7 @@ const BURST=16,RATE=5
 
 export const keyOf=(kind,cx,cz,n)=>kind+':'+cx+','+cz+':'+n
 export function parse(k){
-  const m=typeof k==='string'&&k.length<40&&/^([csgmk]):(-?\d{1,5}),(-?\d{1,5}):(\d{1,9})$/.exec(k)
+  const m=typeof k==='string'&&k.length<40&&/^([csgmkl]):(-?\d{1,5}),(-?\d{1,5}):(\d{1,9})$/.exec(k)
   return m?{kind:m[1],cx:+m[2],cz:+m[3],n:+m[4]}:null
 }
 export const cellAt=(kind,x,z)=>{const s=kinds[kind].cell;return [Math.floor((x+150)/s),Math.floor((z+150)/s)]}
@@ -42,12 +46,12 @@ export const rolls=(seed,n=20)=>()=>dice(seed,n++)
 // The people of a kind change cell by cell, not all at one moment.
 const shift=(kind,cx,cz)=>seedOf(kind+cx+','+cz)%kinds[kind].slot
 export function slotAt(kind,cx,cz,now){
-  if(kind==='k')return 0
+  if(fixed[kind])return 0
   if(kind==='m')return Math.max(0,cityDay(now))
   return Math.floor((now+shift(kind,cx,cz))/kinds[kind].slot)
 }
 export function endOf(kind,cx,cz,n){
-  if(kind==='k')return Infinity
+  if(fixed[kind])return Infinity
   if(kind==='m')return cityEpoch+(n+.5)*dayMs
   return (n+1)*kinds[kind].slot-shift(kind,cx,cz)
 }
@@ -76,7 +80,7 @@ export function clean(m){
   if(m.o==='near')return {o:'near'}
   const key=parse(m.k)
   if(!key||!['t','u','f','d','e'].includes(m.o)||!num(m.x,1e6)||!num(m.z,1e6))return null
-  if(key.kind==='k'&&m.k!=='k:0,0:0')return null
+  if(fixed[key.kind]&&!fixed[key.kind].keys.includes(m.k)||key.kind==='l'&&m.o!=='e')return null
   const op={k:m.k,o:m.o,x:Math.round(m.x*100)/100,z:Math.round(m.z*100)/100}
   if(m.m!==undefined){if(!whole(m.m,0,255))return null;op.m=m.m}
   if(m.g!==undefined){
@@ -105,10 +109,11 @@ export function book(){
     // Somebody not noted yet: only one who is there now, and in their own square.
     // The slot before counts for somebody already being helped when this server started.
     const slot=d=>slotAt(key.kind,key.cx,key.cz,now+d)
-    if(key.kind!=='k'&&slot(0)!==key.n&&slot(5e3)!==key.n&&!(op.o==='t'&&slot(0)===key.n+1))return null
+    if(!fixed[key.kind]&&slot(0)!==key.n&&slot(5e3)!==key.n&&!(op.o==='t'&&slot(0)===key.n+1))return null
     const c=middle(key.kind,key.cx,key.cz),room=key.kind==='m'?600:kinds[key.kind].cell
     if(key.kind==='m'&&Math.hypot(c.x-square[0],c.z-square[1])>centre+300)return null
-    if(key.kind==='k'?Math.hypot(op.x-garage.x,op.z-garage.z)>30:Math.abs(op.x-c.x)>room||Math.abs(op.z-c.z)>room)return null
+    const own=fixed[key.kind]?.at
+    if(own?Math.hypot(op.x-own.x,op.z-own.z)>(key.kind==='l'?45:30):Math.abs(op.x-c.x)>room||Math.abs(op.z-c.z)>room)return null
     if(notes.size>=MOST)return null
     return {k:op.k,by:0,at:now,x:op.x,z:op.z,m:0,ev:[],beat:now}
   }
@@ -197,7 +202,7 @@ export function book(){
           if(r.left&&now-r.left>=LEFT||now-r.beat>HOLD){free(r,now);out.push(wire(r))}
         }
         const {kind,cx,cz,n}=parse(r.k),last=Math.max(r.at,r.gone||0,r.beat,...r.ev.map(e=>e[1]))
-        if((!r.by||r.gone)&&now-last>(kind==='k'?600e3:150e3)&&(kind==='k'||now>endOf(kind,cx,cz,n)+5e3))notes.delete(r.k)
+        if((!r.by||r.gone)&&now-last>(kind==='k'?600e3:150e3)&&(fixed[kind]||now>endOf(kind,cx,cz,n)+5e3))notes.delete(r.k)
       }
       return out
     }

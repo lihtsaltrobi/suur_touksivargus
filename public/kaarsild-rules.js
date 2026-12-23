@@ -43,14 +43,14 @@ export const hangerSpots=Array.from({length:hangers.count},(_,k)=>hangerAt(k))
 // ---- For the server: the deck as a measured line (grades.js) and the paths over it.
 export const deckLine=()=>Array.from({length:15},(_,k)=>{const s=long*k/14,q=world(s,0);return [q.x,q.z,Math.round(deckAt(s)*1000)/1000]})
 const same=(p,q)=>Math.hypot(p[0]-q[0],p[1]-q[1])<.4,point=(s,v)=>{const q=world(s,v);return [q.x,q.z].map(n=>Math.round(n*10)/10)}
-const sides=[-middle,middle],fork=4.9 // how far before the bridge its path parts in two
+const sides=[-middle,middle],aside=.35,fork=4.9 // aside: how far from their line people walk on the side where the two in love stand (B1784); how far before the bridge its path parts in two
 // The map has one path over the middle, where the arch stands: here it parts in two before the bridge and each half has its
 // own walkway. ways: a tile's. Anything else comes back as it was.
 export function parted(ways){
   if(!ways?.some(w=>w.line?.some(p=>same(p,from)||same(p,to))))return ways
   return ways.flatMap(w=>{
     const a=w.line[0],b=w.line.at(-1)
-    if(w.bridge&&(same(a,from)&&same(b,to)||same(a,to)&&same(b,from)))return sides.map(v=>({...w,width:3,line:[point(0,v),point(long,v)]}))
+    if(w.bridge&&(same(a,from)&&same(b,to)||same(a,to)&&same(b,from)))return sides.map(v=>({...w,width:3,...v>0&&{aside},line:[point(0,v),point(long,v)]}))
     for(const [end,s] of [[from,0],[to,long]]){
       const first=same(a,end),last=same(b,end)
       if(w.bridge||!first&&!last)continue

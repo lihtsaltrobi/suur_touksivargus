@@ -67,6 +67,7 @@ import './canvass.js'
 import './shady.js'
 import './mupo-fines.js'
 import './kaarsild.js' // B1782: the walk over the arch of Tartu's footbridge
+import './kaarsild-pair.js' // B1784: the two students in love on it
 import './gangs.js'
 import './motorcade.js'
 import './escape.js'
