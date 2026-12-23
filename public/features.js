@@ -230,6 +230,7 @@ import './near-plane.js' // B1748, B1791
 import './see-through.js' // B1122
 import './finns.js' // B1513
 import './enn.js' // B1590
+import './residents.js' // B1177
 import './laulasmaa.js' // B1588
 import './anne-beach.js' // B1785
 import './menu.js' // B1574

@@ -26,7 +26,7 @@ export const people=[
     wk:day('0:00 home | 6:30 silt board | 8:20 work | 10:10 silt greet | 10:50 work | 12:20 pink coffee | 13:50 work | 18:00 silt board | 18:40 home'),
     sat:day('0:00 home | 7:45 silt board | 9:30 work | 11:30 silt greet | 12:10 work | 17:00 silt board | 17:40 pink rest | 20:00 home'),
     lines:{hommik:'Silt välja, kohv peale, naeratus ette. Selles järjekorras.',paev:'Kohv on kange ja saiad on pehmed. Eile oli vastupidi.',louna:'Mina söön siis, kui teised on söönud. Ehk siis nüüd!',ohtu:'Silt sisse, jalad seinale.',vaba:'Nädalavahetusel magab linn kauem. Mina ka, tervelt veerand tundi.'}},
-  {id:'leida',name:'Leida',what:'lillemüüja',v:1.3,bed:'22:30',look:{model:1,hair:3,hairColor:6,skin:1,gear:0,fit:[7,9,4,8,1,10],bag:3,jewel:2},
+  {id:'leida',name:'Leida',what:'lillemüüja',v:1.3,bed:'22:30',look:{model:1,hair:3,hairColor:6,skin:0,gear:0,fit:[7,9,4,8,1,10],bag:3,jewel:2},
     wk:day('0:00 home | 6:00 lett sell | 11:40 kohvik | 13:00 lett sell | 16:30 raamatukogu | 19:15 home'),
     sat:day('0:00 home | 7:30 lett sell | 12:10 kohvik | 13:20 lett sell | 15:30 home'),sun:day('0:00 home | 10:00 raamatukogu | 13:00 home'),
     lines:{hommik:'Värsked lilled! Nemad ärkasid veel enne mind.',paev:'Kas kingituseks või vabanduseks? Vabanduseks võta suurem kimp.',louna:'Lähen supile. Lilled valvavad end ise.',ohtu:'Krimka on pooleli ja mina juba tean, kes süüdi on.',vaba:'Nädalavahetusel ostetakse lilli rohkem. Reede õhtul juhtub asju.'}},
@@ -38,7 +38,7 @@ export const people=[
     wk:day('0:00 home | 6:50 kool | 11:30 ukse phone | 12:30 kool | 14:00 peatus wait | 16:00 ring | 19:10 home'),
     sat:day('0:00 home | 11:00 ring | 14:00 peatus wait | 17:00 home'),
     lines:{hommik:'Ma ei hiline. Kell lihtsalt kiirustab.',paev:'Matemaatika oli. Jäin ellu.',louna:'Sööklas oli jälle makaron. Jess!',ohtu:'Tegime robootikaringis roboti, kes ei taha koristada. Nagu mina.',vaba:'Täna ei ole kooli! Ma kontrollisin kaks korda.'}},
-  {id:'riina',name:'Riina',what:'pagar',v:1.4,bed:'21:10',look:{model:1,hair:2,hairColor:3,skin:1,gear:0,fit:[1,4,1,4,0,4],bag:3,jewel:0},
+  {id:'riina',name:'Riina',what:'pagar',v:1.4,bed:'21:10',look:{model:1,hair:2,hairColor:3,skin:2,gear:0,fit:[1,4,1,4,0,4],bag:3,jewel:0},
     wk:day('0:00 home | 4:00 work | 7:00 uks cool | 7:40 work | 9:30 uks cool | 10:00 work | 11:20 pink coffee | 13:10 work | 15:30 home | 17:30 pink read | 19:40 home'),
     sat:day('0:00 home | 5:00 work | 8:30 uks cool | 9:10 work | 12:00 pink coffee | 14:00 home'),sun:day('0:00 home | 12:00 pink read | 15:00 home'),
     lines:{hommik:'Mina olen üleval kella neljast. Sai ei oota.',paev:'Tulin välja jahtuma. Ahi on kuumem kui kõige kuumem jutt.',louna:'Pagar sööb lõunaks võileiba. Teiste tehtud leivast, kujutad ette!',ohtu:'Kell üheksa on minu kesköö. Head ööd varsti!',vaba:'Nädalavahetusel küpsetan vähem ja söön rohkem.'}},
@@ -142,8 +142,8 @@ const hello={hommik:'Ilusat hommikut! Kuhu sa nii vara lähed?',paev:'Ilus päev
 // ---- Off the plan, on this page only. s: {mode, way, d or place, …}; null: on the plan.
 //   run:  away from (fx, fz) along a way of their own, as the passers-by run (startle-rules.js)
 //   wait: on the spot until `until` (getting their breath, talking, lying on the ground)
-//   back: on foot to where the plan has them now, faster than they walk; there the plan takes over
-export const catchUp=2.5,breath=3.5,talkFor=5.5
+//   back: on foot to where the plan has them now, faster than they walk (at a trot when it is far); there the plan takes over
+export const catchUp=[2.4,3.4],breath=3.5,talkFor=5.5
 const other=(w,k)=>w.from===k?w.to:w.from
 // The ways on from where one stands: [way, metre, direction].
 function exits(m,s){
@@ -190,10 +190,9 @@ export function step(r,s,q,now,dt,unseen=()=>false){
   if(!s)return null
   if(s.mode==='run'){
     const t=now-s.t0,v=t<runFor?runSpeed:Math.max(r.v,runSpeed*(1-(t-runFor)/ease))
-    s.d=Math.max(0,Math.min(s.way.length,s.d+s.dir*v*dt))
-    // The end of a way: a door is no place to stop in, so they stay before it.
-    const e=mapOf(r.id).places[s.dir>0?s.way.to:s.way.from],stop=e.kind==='door'?porch:0
-    if(s.dir>0&&s.d>s.way.length-stop)s.d=Math.max(s.way.length-stop,0);else if(s.dir<0&&s.d<stop)s.d=stop
+    // The end of a way: a door is no place to stop in, so they stay before it (or where they were on its step already).
+    const e=mapOf(r.id).places[s.dir>0?s.way.to:s.way.from],stop=e.kind==='door'?porch:0,L=s.way.length
+    s.d=s.dir>0?Math.min(Math.max(s.d,L-stop),s.d+v*dt):Math.max(Math.min(s.d,stop),s.d-v*dt)
     if(now>=s.until){s.mode='wait';s.until=now+breath;s.why='breath'}
     return s
   }
@@ -201,7 +200,7 @@ export function step(r,s,q,now,dt,unseen=()=>false){
   const o=routeTo(r,s,q);s.left=o.length
   if(o.length<.35)return null
   if(o.length>12&&unseen(q.x,q.z)){const u=spotOf(r,s,probe);if(unseen(u.x,u.z))return null}
-  let go=Math.min(o.length,catchUp*dt)
+  const go=Math.min(o.length,catchUp[+(o.length>25)]*dt)
   if(s.way!==o.way){s.d=o.dir>0?0:o.way.length;s.way=o.way;s.place=null}
   s.dir=o.dir
   const room=Math.abs(o.end-s.d)

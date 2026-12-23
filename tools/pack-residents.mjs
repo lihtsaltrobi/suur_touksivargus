@@ -2,7 +2,7 @@
 // map, so that the page only looks them up: public/resident-ways.js. Every way is found on a half-metre grid from door to
 // door: along pavements and footpaths, over a street at a crossing or straight over a quiet one, clear of houses and trees.
 //   node tools/pack-residents.mjs [name …]     (OFFLINE=1 is set here; names: only print those, write nothing)
-import {writeFileSync} from 'node:fs'
+import {readFileSync,writeFileSync} from 'node:fs'
 process.env.OFFLINE='1'
 const {data}=await import('../server/geo.mjs')
 const {frontageFor}=await import('../public/places.js')
@@ -27,7 +27,11 @@ const anchors={
   aino:{home:['door',117250,114700],kool:['door',117393,114850],pink:['bench',117372,114900],kohvik:['door',117331,114923],kino:['door',117357,114793]},
   volli:{home:['door',117568,114600],lett:['stall',117500,114738],kohvik:['door',117568,114684],male:['bench',117565,114880]},
 }
+// What the page builds that the bundled map does not know (the city model's outlines, cars parked half on the pavement,
+// posts), where a way once ran into it: outlines, 1 before those of houses, gathered by looking at every way in the built town (B1177).
+const avoid=JSON.parse(readFileSync(new URL('./residents-avoid.json',import.meta.url))).map(([house,...line])=>({...boxed(line),house}))
 const step=.5,clear=.55,round=v=>Math.round(v*10)/10
+function boxed(line){const X=line.map(p=>p[0]),Z=line.map(p=>p[1]);return {line,h:9,minX:Math.min(...X),maxX:Math.max(...X),minZ:Math.min(...Z),maxZ:Math.max(...Z)}}
 const segments=line=>line.slice(1).map((q,i)=>[line[i],q])
 
 async function land(points){
@@ -35,7 +39,7 @@ async function land(points){
   const W=Math.ceil((x1-x0)/step),H=Math.ceil((z1-z0)/step),cost=new Float32Array(W*H).fill(2.4),kind=new Uint8Array(W*H),houses=[],ways=[],crossings=[],trees=[],ponds=[],rails=[]
   for(let i=Math.round(x0/300);i<=Math.round(x1/300);i++)for(let j=Math.round(z0/300);j<=Math.round(z1/300);j++){
     const raw=await data('tile',i,j),t={...raw,...joinStreets([...raw.ways,...raw.reach],raw.ways.length,raw.beyond,[i*300,j*300]),x:i*300,z:j*300}
-    for(const b of raw.blocks||[]){if(!(b.line?.length>2))continue;const X=b.line.map(p=>p[0]),Z=b.line.map(p=>p[1]);houses.push({...b,minX:Math.min(...X),maxX:Math.max(...X),minZ:Math.min(...Z),maxZ:Math.max(...Z)})}
+    for(const b of raw.blocks||[])if(b.line?.length>2)houses.push({...b,...boxed(b.line)})
     ways.push(...t.ways);crossings.push(...kerbs(t).zebras.map(walkOf))
     for(const d of raw.details||[])if(d[0]==='tree')trees.push(d)
     ponds.push(...raw.ponds||[]);rails.push(...raw.rails||[])
@@ -57,13 +61,14 @@ async function land(points){
   for(const w of crossings)near([[w.x-w.dz*(w.hw+1),w.z+w.dx*(w.hw+1)],[w.x+w.dz*(w.hw+1),w.z-w.dx*(w.hw+1)]],Math.max(1,w.half-.3),k=>{if(kind[k])cost[k]=1.3})
   for(const r of rails)for(const s of segments(r))near(s,2.2,k=>{cost[k]=Math.max(cost[k],60)})
   for(const d of trees)near([[d[1],d[2]],[d[1],d[2]]],.7,k=>{cost[k]+=12})
-  for(const b of houses){
+  const walls=[...houses,...avoid.filter(b=>b.maxX>x0&&b.minX<x1&&b.maxZ>z0&&b.minZ<z1)]
+  for(const b of walls){
     const i0=Math.max(0,Math.floor((b.minX-1.2-x0)/step)),i1=Math.min(W-1,Math.ceil((b.maxX+1.2-x0)/step)),j0=Math.max(0,Math.floor((b.minZ-1.2-z0)/step)),j1=Math.min(H-1,Math.ceil((b.maxZ+1.2-z0)/step))
     for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){const x=x0+i*step,z=z0+j*step,k=j*W+i;if(cost[k]===Infinity)continue;if(inside(b,x,z,clear))cost[k]=Infinity;else if(inside(b,x,z,1.1))cost[k]+=.7}
   }
   const cell=(x,z)=>Math.round((z-z0)/step)*W+Math.round((x-x0)/step)
-  const free=(x,z,r=clear)=>!houses.some(b=>x>b.minX-r&&x<b.maxX+r&&z>b.minZ-r&&z<b.maxZ+r&&inside(b,x,z,r))
-  return {x0,z0,W,H,cost,kind,houses,ways,trees,cell,free,road}
+  const free=(x,z,r=clear)=>!walls.some(b=>x>b.minX-r&&x<b.maxX+r&&z>b.minZ-r&&z<b.maxZ+r&&inside(b,x,z,r))
+  return {x0,z0,W,H,cost,kind,fronts:walls.filter(b=>b.house!==0),ways,trees,cell,free,road}
 }
 // The cheapest way over the grid, eight neighbours, then pulled straight wherever that costs no more.
 function find(g,a,b){
@@ -96,8 +101,9 @@ function find(g,a,b){
   }
   return {line:out,cost:dist[to]}
 }
-// The free ground nearest a point, off the streets, with `room` metres either way along the street; and the way to face.
-function stand(g,x,z,room){
+// The free ground nearest a point, `off` metres from the streets at least (a stall and a bench leave the pavement to the
+// walkers), with `room` metres either way along the street; and the way to face.
+function stand(g,x,z,room,off){
   let best=null
   for(let r=0;r<14;r+=.5)for(let i=0;i<(r?24:1);i++){
     const u=x+Math.cos(i*Math.PI/12)*r,v=z+Math.sin(i*Math.PI/12)*r;let at=Infinity,n=null
@@ -105,7 +111,7 @@ function stand(g,x,z,room){
       const dx=b[0]-a[0],dz=b[1]-a[1],f=Math.max(0,Math.min(1,((u-a[0])*dx+(v-a[1])*dz)/(dx*dx+dz*dz||1))),X=a[0]+dx*f,Z=a[1]+dz*f,d=Math.hypot(X-u,Z-v)-w.width/2
       if(d<at){at=d;const L=Math.hypot(X-u,Z-v)||1;n=[(X-u)/L,(Z-v)/L]}
     }
-    if(!n||at<1)continue
+    if(!n||at<off)continue
     const ok=[-room,-room/2,0,room/2,room].every(s=>[0,-.8,.6].every(o=>{const X=u-n[1]*s+n[0]*o,Z=v+n[0]*s+n[1]*o;return g.free(X,Z,.4)&&!g.kind[g.cell(X,Z)]&&!g.trees.some(t=>Math.hypot(t[1]-X,t[2]-Z)<.9)}))
     if(ok){best={x:round(u),z:round(v),n};break}
     if(best)break
@@ -118,7 +124,7 @@ for(const [name,list] of Object.entries(anchors)){
   const g=await land(Object.values(list).filter(p=>p[0]!=='side').map(p=>[p[1],p[2]])),places={},ends={}
   for(const [key,[kind,x,z]] of Object.entries(list)){
     if(kind==='door'){
-      const d=frontageFor({x,z},g.houses,inside);if(!d)throw Error(name+' '+key+': no front')
+      const d=frontageFor({x,z},g.fronts,inside);if(!d)throw Error(name+' '+key+': no front')
       const nx=Math.sin(d.a),nz=Math.cos(d.a)
       places[key]=['door',round(d.x),round(d.z),d.a];ends[key]={at:[d.x,d.z],tip:[d.x-nx*1.8,d.z-nz*1.8]} // the last step goes in through the door
     }else if(kind==='side'){
@@ -126,7 +132,7 @@ for(const [name,list] of Object.entries(anchors)){
       if(!s)throw Error(name+' '+key+': no room beside the door')
       places[key]=['spot',...s.map(round),a];ends[key]={at:s}
     }else{
-      const q=stand(g,x,z,kind==='spot'?3:1.4);if(!q)throw Error(name+' '+key+': no room')
+      const q=stand(g,x,z,kind==='spot'?3:1.4,{spot:1,bench:2.2,stall:3}[kind]);if(!q)throw Error(name+' '+key+': no room')
       places[key]=[kind,q.x,q.z,Math.atan2(q.n[0],q.n[1])];ends[key]={at:[q.x,q.z]}
     }
   }

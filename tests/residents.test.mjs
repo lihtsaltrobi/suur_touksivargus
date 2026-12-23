@@ -69,17 +69,17 @@ function live(r,from,to,scare,unseen){
     if(m>=scare[0]&&m<scare[1]&&now>=shot&&!(q.inside&&!s)){s=startle(r,s||q,o.x+3,o.z+2,now);shot=now+6}
     s=step(r,s,q,now,real,unseen)
     const at=s?spotOf(r,s):{...q}
-    if(was&&!unseen&&!(q.inside&&!s))assert.ok(gap(at,was)<=runSpeed*real+.36,(m/60).toFixed(2)+': '+gap(at,was))
+    if(was&&!unseen&&(s||!q.inside))assert.ok(gap(at,was)<=runSpeed*real+.36,(m/60).toFixed(2)+': '+gap(at,was))
     if(!s&&!q.walking&&m>scare[1]&&stops.at(-1)!==q.place)stops.push(q.place)
-    was={x:at.x,z:at.z}
+    was=q.inside&&!s?null:{x:at.x,z:at.z}
   }
   return {s,stops}
 }
 test('a danger from 08:10 to 12:20 leads to lunch, not to the work missed',()=>{
   for(const id of ['endel','leida','aino','hilja','volli']){
-    const r=byId(id),lunch=where(r,mins('12:55'),2).place
+    const r=byId(id),lunch=where(r,mins('12:55'),2).place,end=planOf(r,2).find(s=>s.t>mins('12:55')).t
     for(const unseen of [undefined,()=>true]){
-      const {s,stops}=live(r,mins('8:00'),mins('13:00'),[mins('8:10'),mins('12:20')],unseen)
+      const {s,stops}=live(r,mins('8:00'),end,[mins('8:10'),mins('12:20')],unseen)
       assert.equal(s,null,id);assert.equal(stops[0],lunch,id+': '+stops)
     }
   }
