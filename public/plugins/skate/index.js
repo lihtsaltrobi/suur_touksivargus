@@ -1,5 +1,5 @@
 import {T,box,cyl,group,tree,sign,ink,white,yellow,batch,dispose} from '../../art.js'
-import {rider,ride,jump,trick,tricks,slope,floor} from './run.js'
+import {rider,ride,jump,trick,tricks,turns,slope,floor,tally,land,rest,times,goal} from './run.js'
 import {along,spot} from '../../venues.js'
 import {aside} from '../../city.js'
 import {toward,rateOf} from '../../frame-rules.js'
@@ -7,7 +7,7 @@ import {toward,rateOf} from '../../frame-rules.js'
 const aqua=0x22dbd4,coral=0xff6067
 // The skatepark off Rannamäe tee by Kalaranna.
 export const manifest={name:'Rulahoov',at:along(689,-503),icon:'▲',color:aqua,peaceful:true}
-let w,s,round,boards
+let w,s,round,boards,run
 
 function park(g){
   box(g,0x8293ad,0,-.2,0,30,.4,44)
@@ -76,14 +76,14 @@ function draw(q,id,dt,exact=false){
   board.rotation.set(0,0,0);board.position.y=0
   if(queue.length){
     const move=queue[0],t=Math.min(1,(move.age+=dt)/.32)
-    board.rotation[move.key==='KeyQ'?'z':'y']=2*Math.PI*t
+    for(const [axis,d] of Object.entries(turns[move.key]))board.rotation[axis]=2*Math.PI*t*d
     board.position.y=-.28*Math.sin(Math.PI*t)
     if(t===1)queue.shift()
   }
 }
 
 export function enter(world){
-  w=world;boards=new Map();round=w.state.round||0
+  w=world;boards=new Map();run=tally();round=w.state.round||0
   s=rider((w.members.indexOf(w.net.id)%5-2)*2)
   w.warp(s.x,s.z);w.p.y=s.y
   park(w.root)
@@ -103,10 +103,10 @@ export function key(k){
 function award(points,current,attempt=0){
   if(!w||!w.net.online||current!==(w.state.round||0))return
   const scores=Object.fromEntries(w.members.map(id=>[id,Number(w.state.scores?.[id])||0]))
-  const win=(scores[w.net.id]+=points)>=2000
+  const win=(scores[w.net.id]+=points)>=goal
   const patch=win?{scores:{},winner:w.net.id,round:current+1}:{scores}
-  const run=s
-  w.change(patch,null,()=>{if(run===s&&attempt<5)award(points,current,attempt+1)})
+  const me=s
+  w.change(patch,null,()=>{if(me===s&&attempt<5)award(points,current,attempt+1)})
 }
 
 export function tick(dt){
@@ -116,12 +116,14 @@ export function tick(dt){
   const result=ride(s,dt,p.a,held('W')-held('S'))
   Object.assign(p,{x:s.x,y:s.y,z:s.z,moving:false})
   if(result){
-    if(result.points){award(result.points,round);w.score?.('skate',result.points)} // B966: the best trick on the shared board
-    w.toast(result.label+(result.points?' · +'+result.points:' · Combo lost'))
-  }
+    const {points,again,moving}=land(run,result)
+    if(points){award(points,round);w.score?.('skate',points)} // B966: the best trick on the shared board
+    w.toast(result.label+(points?' · +'+points+(again?' · sama trikk, vähem punkte':!moving?' · hooga saad neli korda rohkem':run.streak>1?' · jada ×'+String(times(run.streak)).replace('.',','):''):' · jada katkes'))
+  }else if(rest(run,s,dt))w.toast('Seisid liiga kaua · jada katkes')
   if(round!==(w.state.round||0)){
     round=w.state.round||0
-    w.toast(w.name(w.state.winner)+' wins! · New round')
+    run=tally()
+    w.toast((w.state.winner===w.net.id?'Võitsid':w.name(w.state.winner)+' võitis')+' vooru · uus voor')
   }
   const members=w.members
   for(const [id,b] of boards)if(!members.includes(id)){dispose(b.o);boards.delete(id)}
@@ -131,9 +133,9 @@ export function tick(dt){
   const top=leaders.filter(id=>id!==w.net.id).slice(0,2)
   const scores=[w.net.id,...top].map(id=>w.name(id)+' '+(w.state.scores?.[id]||0)).join('  ·  ')
   const moves=s.flight?.moves.map(k=>tricks[k]).join(' + ')
-  return scores+' / 2000 · '+(moves||'WASD ride · Space jump · Q / F tricks')+' · X leave'
+  return scores+' / '+goal+(run.streak>1?' · jada ×'+String(times(run.streak)).replace('.',','):'')+' · '+(moves||'W hoog · Space hüpe · õhus Q, E, F ja R')+' · X lahku'
 }
-export function exit(){w=s=boards=null}
+export function exit(){w=s=boards=run=null}
 
 // B925: a little kicker ramp with a board on it beside the marker.
 export function scenery(t){

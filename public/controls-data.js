@@ -102,7 +102,7 @@ export const bindings=[
   {keys:['KeyF','KeyE','KeyT','KeyQ'],group:M,where:'Pokker',text:'F kontrolli või maksa, E tõsta (või istu lauda), T muuda tõstu suurust, Q loobu.'},
   {keys:['KeyF','KeyQ','KeyA','KeyD'],group:M,where:'Jääkeegel',text:'Hoia F ja lase lahti viskeks, Q keerutus, A ja D siht.'},
   {keys:['KeyF'],group:M,where:'Viis miinust',text:'Hoia F, et jõudu koguda, lase lahti.'},
-  {keys:['Space','KeyQ','KeyF','KeyA','KeyD'],group:M,where:'Rulahoov',text:'Space hüppab, õhus Q kickflip ja F 360 shove-it, A ja D pööravad.'},
+  {keys:['Space','KeyQ','KeyE','KeyF','KeyR','KeyA','KeyD'],group:M,where:'Rulahoov',text:'Space hüppab, õhus Q kickflip, E heelflip, F 360 shove-it ja R 360 flip, A ja D pööravad.'},
   {keys:['KeyF'],group:M,where:'Tehvandi K90',text:'F hoovõtt ja äratõuge.'},
   {keys:[...digits(1,4),'KeyF','KeyT'],group:M,where:'Jõusaal',text:'1–4 valib harjutuse, hoia F tõstmiseks, T jätab trenniriided linnas selga.'},
   {keys:[...digits(1,8),'KeyF'],group:M,where:'Prooviruum',text:'1–8 mängi noote, F lahku pillist.'},

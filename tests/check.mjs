@@ -245,7 +245,7 @@ for(const id of ['arena','home','boutique','horse','blocks','skate','poker','ctf
     await a.keyboard.press('Space')
     await a.keyboard.press('q')
     await a.keyboard.press('f')
-    await b.waitForFunction(()=>test.w.state.scores?.[test.w.others[0]?.id]===500)
+    await b.waitForFunction(()=>test.w.state.scores?.[test.w.others[0]?.id]===125)
   }else if(id==='blocks'){
     // A grabs the block ahead of the blue spawn, B sees the claim, then the shove slides it on both clients.
     await a.waitForFunction(()=>Object.keys(test.w.state.teams||{}).length===2&&test.w.state.teams[test.w.net.id]===0)

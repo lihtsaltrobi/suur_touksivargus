@@ -1,4 +1,6 @@
-export const tricks={KeyQ:'Kickflip',KeyF:'360 shove-it'}
+export const tricks={KeyQ:'Kickflip',KeyF:'360 shove-it',KeyE:'Heelflip',KeyR:'360 flip'}
+// B968: how the board turns in each: round its length (z), flat round itself (y), or both.
+export const turns={KeyQ:{z:1},KeyF:{y:1},KeyE:{z:-1},KeyR:{y:1,z:1}}
 export const slope=.31
 export const floor=z=>.16+Math.max(0,4-Math.abs(z))*slope
 export const rider=x=>({x,y:floor(14),z:14,speed:0,vy:0,flight:null})
@@ -7,7 +9,7 @@ const clamp=(v,n)=>Math.max(-n,Math.min(n,v))
 export function jump(s,ramp=false){
   if(s.flight)return
   s.vy=ramp?9:7.6
-  s.flight={ramp,age:0,moves:[],until:0}
+  s.flight={ramp,age:0,moves:[],until:0,speed:Math.abs(s.speed)}
 }
 export function trick(f,key){
   if(!f||!Object.hasOwn(tricks,key)||f.moves.includes(key))return false
@@ -40,7 +42,30 @@ export function ride(s,dt,yaw,throttle){
   s.vy-=18*dt
   if(s.y>floor(s.z))return
   s.y=floor(s.z);s.vy=0;s.flight=null
-  if(f.bail||f.age<f.until){s.speed*=.3;return {points:0,label:'Bail'}}
+  if(f.bail||f.age<f.until){s.speed*=.3;return {points:0,label:'Kukkusid'}}
   const base=(f.ramp?100:50)+f.moves.length*100
-  return {points:base*Math.max(1,f.moves.length),label:[f.ramp?'Ramp':'Ollie',...f.moves.map(k=>tricks[k])].join(' + ')}
+  return {points:base*Math.max(1,f.moves.length),label:[f.ramp?'Ramp':'Ollie',...f.moves.map(k=>tricks[k])].join(' + '),moves:f.moves,speed:f.speed}
+}
+
+// B968: what a landing is worth in the round. The same trick again brings half each time until another one is landed on
+// the move; different tricks in a row make a streak that adds a quarter each, up to double. A trick from a standstill
+// brings a quarter and restores nothing. A fall, a repeat or standing still for `pause` seconds ends the streak.
+export const goal=5000,rolling=3,pause=2.5
+export const tally=()=>({seen:{},last:'',streak:0,still:0})
+export const times=streak=>1+.25*Math.min(4,Math.max(0,streak-1))
+export function land(t,{points,moves=[],speed=0}){
+  if(!points){t.streak=0;return {points:0}}
+  const trick=[...moves].sort().join(),again=t.seen[trick]||0,moving=speed>=rolling
+  if(moving)t.seen={[trick]:again}
+  t.seen[trick]=again+1
+  if(!moving||again)t.streak=0
+  else if(trick)t.streak++
+  t.last=trick
+  return {points:Math.round(points*.5**again*(moving?1:.25)*times(t.streak)),again,moving}
+}
+// True once when standing still has just ended a streak.
+export function rest(t,s,dt){
+  t.still=s.flight||Math.abs(s.speed)>1?0:t.still+dt
+  if(t.still<pause||!t.streak)return false
+  t.streak=0;return true
 }

@@ -7,7 +7,7 @@
 // 'Shift' is the left Shift (the helicopter and plane read ShiftLeft).
 export const keyCode=k=>/^\d$/.test(k)?'Digit'+k:k==='Shift'?'ShiftLeft':k.length===1?'Key'+k:k
 // Extra keys a room needs on a phone. Poker brings its own buttons.
-export const roomKeys={blocks:['F','E'],horse:['E','F'],skate:['Q','F'],home:['E'],boutique:['E'],poker:[],jaakeegel:['F','Q'],touksiliit:['E','G']}
+export const roomKeys={blocks:['F','E'],horse:['E','F'],skate:['Q','F','E','R'],home:['E'],boutique:['E'],poker:[],jaakeegel:['F','Q'],touksiliit:['E','G']}
 
 // B1639: the driving stick only steers: how far the thumb is to the side, past a small dead zone, from -1 to 1.
 // Gas and brake (reverse) come only from the Gaas and Pidur buttons, so the two thumbs never fight.
