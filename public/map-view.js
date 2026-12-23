@@ -13,6 +13,7 @@ import {camera,testApi} from './game.js'
 import {short,bearing,beside,fit,rim,viewHeading,projection} from './minimap.js'
 import {straight,distanceText as metres,farText} from './distance-rules.js'
 import {scaled,fromCentre,panStep,wheelShift,legendRow,northBadge} from './map-rules.js'
+import {autoZoom,scaleFor,photoScale,picture,nextScale,due,spare as spareMetres,roadBlocks} from './minimap-zoom-rules.js'
 const $=id=>document.getElementById(id)
 const panel=$('panel'),atlas=$('atlas')
 const color=c=>'#'+c.toString(16).padStart(6,'0')
@@ -27,8 +28,8 @@ export function mapView(w,city,plugins,toast){
   const {p,net}=w
   let zoom=4,dx=0,dz=0,note=''
   const center=()=>p.room==='city'?p:w.back
-  // Aerial photos, kept apart for the big map and the small one.
-  const photos=new Map(),small=new Map()
+  // Aerial photos of the big map.
+  const photos=new Map()
   function background(c,x,z,width,height,photos){
     const keep=new Set()
     for(let i=Math.round((x-width/2)/1500);i<=Math.round((x+width/2)/1500);i++){
@@ -131,11 +132,22 @@ export function mapView(w,city,plugins,toast){
     if(!b){const xs=line.map(q=>q[0]),zs=line.map(q=>q[1]);boxes.set(line,b=[Math.min(...xs),Math.max(...xs),Math.min(...zs),Math.max(...zs)])}
     return x>b[0]-r&&x<b[1]+r&&z>b[2]-r&&z<b[3]+r
   }
+  const paths=new WeakMap()
+  function streetPaths(t){
+    const old=paths.get(t)
+    if(old?.ways===t.ways&&old.count===t.ways.length)return old.list
+    const by=new Map()
+    for(const {width,line} of t.ways){
+      const w=Math.round(width*2)/2;let path=by.get(w);if(!path)by.set(w,path=new Path2D())
+      line.forEach(([a,b],i)=>i?path.lineTo(a,b):path.moveTo(a,b))
+    }
+    const list=[...by].sort((a,b)=>a[0]-b[0]);paths.set(t,{ways:t.ways,count:t.ways.length,list});return list
+  }
   const near9=(x,z,r)=>[...city.tiles.values()].filter(t=>Math.abs(t.x-x)<210+r&&Math.abs(t.z-z)<210+r)
   // Streets, houses, water, rails and pistes around x,z in world coordinates (c is already in metres).
   // B1735: top, bottom: the z of a band when only that is painted. Houses and streets outside it, or outside the
   // picture, are left out: a small map's picture went through all the houses of up to nine tiles for each band.
-  function world(c,x,z,showsTo,scale,shown,top=z-showsTo,bottom=z+showsTo){
+  function world(c,x,z,showsTo,scale,shown,top=z-showsTo,bottom=z+showsTo,batched=false){
     const r=showsTo+2,out=(x0,x1,z0,z1)=>x1<x-r||x0>x+r||z1<top-2||z0>bottom+2
     for(const t of shown){
       if(t.img){
@@ -163,7 +175,14 @@ export function mapView(w,city,plugins,toast){
       for(const r of poly){c.moveTo(r[0],r[1]);for(let i=2;i<r.length;i+=2)c.lineTo(r[i],r[i+1]);c.closePath()}
       c.fill('evenodd')
     }
-    for(const t of shown)for(const way of t.ways){
+    // B1882: the minimap's pictures take each tile's streets as one path for each width, edges below all surfaces:
+    // a wide picture has nine tiles of them, and one stroke for each street was most of its time.
+    if(batched){
+      const near1=shown.filter(t=>!out(t.x-170,t.x+170,t.z-170,t.z+170)).map(t=>[t,streetPaths(t)])
+      for(const [t,list] of near1){c.strokeStyle=t.img?'#fff7':'#435766';for(const [width,path] of list){c.lineWidth=width+2;c.stroke(path)}}
+      c.strokeStyle='#c8c8bc'
+      for(const [t,list] of near1)if(!t.img)for(const [width,path] of list){c.lineWidth=width;c.stroke(path)}
+    }else for(const t of shown)for(const way of t.ways){
       if(!within(way.line,x,z,showsTo+way.width))continue
       const b=boxes.get(way.line)
       if(b[3]<top-way.width-2||b[2]>bottom+way.width+2)continue
@@ -192,47 +211,150 @@ export function mapView(w,city,plugins,toast){
       c.lineCap='butt'
     }
   }
-  // B1709: the static layer of the minimap, kept in a canvas MARGIN metres wider than the map on each side.
-  const MARGIN=45,cache={canvas:null,x:0,z:0,r:0,scale:0,key:'',at:0,draws:0}
-  const tileKey=shown=>shown.map(t=>t.x+','+t.z+','+(t.img?1:0)+','+t.ways.length+','+t.solids.length+','+t.ponds.length).join(';')
-  testApi({minimapCache:cache,minimapDraw:()=>draw($('mini'),false)})
+  // B1882: how far the minimap reaches: by speed and height from the step the player chose (minimap-zoom-rules.js).
+  const auto=autoZoom()
+  function reachNow(at){
+    const city1=p.room==='city'&&!w.game,foot=!p.ride&&!p.seat&&!p.heli
+    const high=city1&&(p.heli||!foot)?p.y-city.height(at.x,at.z,p.y):0
+    return scaleFor(w.trip?.scale||2.55,auto.at(at.x,at.z,performance.now()/1000,{height:high,foot}))
+  }
+  const goalScale=()=>scaleFor(w.trip?.scale||2.55,auto.aim)
+  // Aerial photos of the small map, 1.5 km each, drawn only once decoded: asked for with the picture that needs them,
+  // which is much wider than the map, so they are there in time.
+  const small=new Map()
+  function* atlasOf(x,z,r){
+    for(let i=Math.round((x-r)/1500);i<=Math.round((x+r)/1500);i++)for(let j=Math.round((z-r)/1500);j<=Math.round((z+r)/1500);j++)yield [i,j]
+  }
+  function askPhotos(x,z,r){
+    for(const [i,j] of atlasOf(x,z,r)){
+      const key=i+','+j
+      if(small.has(key))continue
+      const img=new Image(),q={img,i,j,state:'asked'};small.set(key,q)
+      img.src='/atlas/'+key.replace(',','/');img.decode().then(()=>{q.state='in'},()=>{q.state='failed';q.until=performance.now()+60000})
+    }
+    // Those left behind go; one that failed is asked for again after a minute.
+    for(const [key,q] of small)if(Math.abs(q.i*1500-x)>r+2250||Math.abs(q.j*1500-z)>r+2250||q.until<performance.now())small.delete(key)
+  }
+  // The streets on the photo: /roads (trip.js plans with the same), 2.1 km a piece, as one path for each width.
+  const blocks=new Map()
+  function askRoads(x,z,r){
+    for(const [i,j] of roadBlocks(x,z,r)){
+      const key=i+','+j
+      if(blocks.has(key))continue
+      const q={i,j,state:'asked'};blocks.set(key,q)
+      fetch('/roads/'+i+'/'+j).then(res=>res.ok?res.json():Promise.reject(Error('status '+res.status))).then(list=>{
+        q.paths=[new Path2D(),new Path2D(),new Path2D()];q.empty=!list.length
+        for(const [width,,...f] of list){const t=q.paths[width<7?0:width<11?1:2];t.moveTo(f[0],f[1]);for(let k=2;k<f.length;k+=2)t.lineTo(f[k],f[k+1])}
+        q.state='in'
+      }).catch(()=>{q.state='failed';q.until=performance.now()+60000})
+    }
+    for(const [key,q] of blocks)if(Math.abs(q.i*300-x)>r+3150||Math.abs(q.j*300-z)>r+3150||q.until<performance.now())blocks.delete(key)
+  }
+  const isPhoto=scale=>scale<photoScale
+  // What a picture shows within r metres of x,z: each tile, photo and piece of streets with its state.
+  function contents(x,z,r,scale){
+    const out=new Map()
+    if(!isPhoto(scale))for(const t of near9(x,z,r))out.set(t.x+','+t.z,(t.img?1:0)+','+t.ways.length+','+t.solids.length+','+t.ponds.length)
+    if(scale<2)for(const [i,j] of atlasOf(x,z,r))out.set('photo'+i+','+j,small.get(i+','+j)?.state)
+    if(isPhoto(scale)){for(const [i,j] of roadBlocks(x,z,r))out.set('roads'+i+','+j,blocks.get(i+','+j)?.state);out.set('country',!!w.trip?.data)}
+    return out
+  }
+  // Whether what the map shows now, or soon, has changed since the picture was drawn. Something new farther out waits.
+  function stale(x,z,scale){
+    for(const [k,v] of contents(x,z,picture.radius/scale+30,cache.scale))if(cache.key.get(k)!==v)return true
+    return false
+  }
+  function photoMap(o,x,z,r,scale){
+    let any=false
+    for(const [i,j] of atlasOf(x,z,r)){const q=small.get(i+','+j);if(q?.state==='in'){any=true;o.drawImage(q.img,i*1500-750,j*1500-750,1500,1500)}}
+    if(!any)return false // no photo service: the plain map
+    o.lineCap=o.lineJoin='round';o.strokeStyle='#ffffffb0'
+    for(const [i,j] of roadBlocks(x,z,r)){
+      const q=blocks.get(i+','+j)
+      if(q?.state!=='in')continue
+      const px=1/scale
+      if(q.empty){
+        o.save();o.beginPath();o.rect(i*300-1050,j*300-1050,2100,2100);o.clip();w.trip?.roads(o,x,z,r,2.5*px);o.restore();continue
+      }
+      if(scale>.3){o.lineWidth=Math.max(4,1.6*px);o.stroke(q.paths[0])}
+      o.lineWidth=Math.max(7,2.2*px);o.stroke(q.paths[1]);o.lineWidth=Math.max(11,3.4*px);o.stroke(q.paths[2])
+    }
+    o.lineCap='butt';return true
+  }
+  // Past the built tiles the photo fills in, so the wider map has no empty edges.
+  function filled(o,x,z,r,around){
+    const built=new Set(around.filter(t=>t.ways.length||t.solids.length).map(t=>t.x+','+t.z))
+    o.save();o.beginPath()
+    for(let i=Math.round((x-r)/300);i<=Math.round((x+r)/300);i++)for(let j=Math.round((z-r)/300);j<=Math.round((z+r)/300);j++)if(!built.has(i*300+','+j*300))o.rect(i*300-150,j*300-150,300,300)
+    o.clip()
+    for(const [i,j] of atlasOf(x,z,r)){const q=small.get(i+','+j);if(q?.state==='in')o.drawImage(q.img,i*1500-750,j*1500-750,1500,1500)}
+    o.restore()
+  }
+  // B1709: the ground of the minimap is a kept picture, wider than the map. B1882: it has a scale of its own, near the
+  // zoom of the moment, and is drawn larger or smaller while the zoom drifts; so a picture serves a range of zooms.
+  const cache={canvas:null,x:0,z:0,r:0,scale:0,key:new Map(),at:0,draws:0}
+  testApi({minimapCache:cache,minimapDraw:()=>draw($('mini'),false),minimapZoom:auto})
   // B1731: where the browser paints a canvas on the processor, a whole picture takes 6 to 18 ms. So the next one is
   // made in good time, a band a frame, and shown once it is complete; the old one serves until then. One begun is
-  // always finished, and what changed meanwhile starts another. Only a jump out of the picture (or a new zoom) draws
-  // it all at once.
-  const BANDS=6,START=22
-  let spare=null,next=null // the canvas not shown, the picture being made on it
+  // always finished, and what changed meanwhile starts another. Only a jump out of the picture (or a new step chosen by
+  // hand) draws it all at once.
+  const BANDS=6,SIZE=2*picture.half
+  let spare=null,next=null,fade=0,looked=0 // the canvas not shown, the picture being made on it, draws left of a change of kind, the last look for news
+  const canvasOf=()=>typeof OffscreenCanvas=='function'?new OffscreenCanvas(SIZE,SIZE):Object.assign(document.createElement('canvas'),{width:SIZE,height:SIZE})
   const flush=Object.assign(document.createElement('canvas'),{width:1,height:1}).getContext('2d')
-  function begin(x,z,r,scale){
-    const around=near9(x,z,r),S=Math.ceil(2*r*scale)
-    if(!spare||spare.width!==S)spare=typeof OffscreenCanvas=='function'?new OffscreenCanvas(S,S):Object.assign(document.createElement('canvas'),{width:S,height:S})
-    next={x,z,r,scale,key:tileKey(around),around,band:0}
+  function begin(x,z,scale){
+    const r=picture.half/scale,around=isPhoto(scale)?[]:near9(x,z,r)
+    if(scale<2)askPhotos(x,z,r)
+    if(isPhoto(scale))askRoads(x,z,r)
+    next={x,z,r,scale,around,key:contents(x,z,r,scale),asked:performance.now(),band:0}
+  }
+  // A picture waits a moment for its photos and streets while the old one still serves.
+  function waits(){
+    if(next.band||performance.now()-next.asked>1500)return false
+    next.key=contents(next.x,next.z,next.r,next.scale)
+    return [...next.key.values()].includes('asked')
   }
   // Paints the next `count` of the bands; the last one brings the picture in.
   function paint(count){
-    const {x,z,r,scale,key,around}=next,S=spare.width,o=spare.getContext('2d')
+    spare??=canvasOf()
+    const {x,z,r,scale,key,around}=next,S=SIZE,o=spare.getContext('2d')
     const from=Math.round(S*next.band/BANDS);next.band+=count
     const to=Math.round(S*next.band/BANDS)
-    o.save();o.setTransform(1,0,0,1,0,0);o.beginPath();o.rect(0,from,S,to-from);o.clip();o.clearRect(0,from,S,to-from)
+    o.save();o.setTransform(1,0,0,1,0,0);o.beginPath();o.rect(0,from,S,to-from);o.clip()
+    o.fillStyle='#729a76';o.fillRect(0,from,S,to-from)
     o.setTransform(scale,0,0,scale,-(x-r)*scale,-(z-r)*scale)
-    world(o,x,z,r,scale,around,z-r+from/scale,z-r+to/scale);o.restore()
+    if(!isPhoto(scale)||!photoMap(o,x,z,r,scale)){
+      if(scale<2)filled(o,x,z,r,around)
+      world(o,x,z,r,scale,isPhoto(scale)?near9(x,z,r):around,z-r+from/scale,z-r+to/scale,true)
+    }
+    o.restore()
     // The browser puts painting off until the canvas is used, so each band is used at once.
     flush.drawImage(spare,0,0,1,1,0,0,1,1)
     if(next.band<BANDS)return
-    const old=cache.canvas
-    Object.assign(cache,{canvas:spare,x,z,r,scale,key,at:performance.now()});cache.draws++;spare=old;next=null
+    const old=cache.canvas&&{canvas:cache.canvas,x:cache.x,z:cache.z,r:cache.r}
+    // From streets to photo and back the new picture comes in over the old one in half a second.
+    fade=old&&count<BANDS&&isPhoto(cache.scale)!==isPhoto(scale)?6:0;cache.old=old
+    Object.assign(cache,{canvas:spare,x,z,r,scale,key,at:performance.now()});cache.draws++;spare=old?.canvas;next=null
   }
-  function cachedWorld(c,x,z,showsTo,scale){
-    const r=showsTo+MARGIN,u=x-cache.x,v=z-cache.z,off=Math.max(Math.abs(u),Math.abs(v))
-    if(!cache.canvas||cache.scale!==scale||off>MARGIN-5||r>cache.r+.01){begin(x,z,r,scale);paint(BANDS)}
-    else if(next)paint(1)
-    else if(off>START)begin(x+u*.6,z+v*.6,r,scale) // a way ahead of the player, so it serves longer
-    else if(cache.key!==tileKey(near9(cache.x,cache.z,cache.r))||performance.now()-cache.at>30000)begin(x,z,r,scale)
-    c.drawImage(cache.canvas,cache.x-cache.r,cache.z-cache.r,2*cache.r,2*cache.r)
+  function ground(c,x,z,scale){
+    const goal=goalScale(),u=x-cache.x,v=z-cache.z,off=Math.max(Math.abs(u),Math.abs(v))
+    const need=cache.canvas?due(cache.scale,scale,goal,off,auto.steady):'now'
+    if(need==='now'){begin(x,z,auto.steady?scale:nextScale(scale,goal));paint(BANDS)}
+    else if(next){if(!waits())paint(1)}
+    else if(fade);
+    else if(need)begin(x+u*.6,z+v*.6,auto.steady?scale:nextScale(scale,goal)) // a way ahead of the player, so it serves longer
+    else if(performance.now()-looked>400){
+      looked=performance.now()
+      // Many tiles come in on a drive: their pictures at least a second and a half apart.
+      if(looked-cache.at>(cache.scale<2?1500:0)&&stale(x,z,scale)||looked-cache.at>30000)begin(x+u*.3,z+v*.3,auto.steady?scale:nextScale(scale,goal))
+    }
+    const put=q=>c.drawImage(q.canvas,q.x-q.r,q.z-q.r,2*q.r,2*q.r)
+    put(cache)
+    if(fade){c.globalAlpha=--fade/6;put(cache.old);c.globalAlpha=1}
   }
   function draw(canvas,large){
-    const c=canvas.getContext('2d'),W=canvas.width,H=canvas.height,scale=large?zoom:w.trip?.scale||2.55
-    const base=center(),x=base.x+(large?dx:0),z=base.z+(large?dz:0)
+    const c=canvas.getContext('2d'),W=canvas.width,H=canvas.height,base=center(),scale=large?zoom:reachNow(base)
+    const x=base.x+(large?dx:0),z=base.z+(large?dz:0)
     const angle=large?0:heading(base)
     const {X,Y}=projection(x,z,scale,W,H,angle)
     if(!large){
@@ -248,12 +370,11 @@ export function mapView(w,city,plugins,toast){
     }
     c.fillStyle='#729a76';c.fillRect(0,0,W,H)
     c.save();c.translate(W/2,H/2);c.rotate(angle);c.scale(scale,scale);c.translate(-x,-z)
-    if(large?scale<1.6||Math.abs(dx)>200||Math.abs(dz)>200:scale<.7)background(c,x,z,W/scale,H/scale,large?photos:small)
+    if(large&&(scale<1.6||Math.abs(dx)>200||Math.abs(dz)>200))background(c,x,z,W/scale,H/scale,photos)
     // B1385: only what reaches into this map. The minimap shows about 90 m of the nine tiles of 300 m.
     const showsTo=Math.hypot(W,H)/2/scale+10,shown=near9(x,z,showsTo)
-    // B1709: the minimap draws the streets, houses and water from a cached north-up picture of a wider
-    // square, redrawn only when the player nears its edge, the zoom changes or a tile changes.
-    if(!large&&scale>=.7)cachedWorld(c,x,z,showsTo,scale);else world(c,x,z,showsTo,scale,shown)
+    // B1709: the minimap draws the streets, houses and water from a kept north-up picture of a wider square.
+    if(large)world(c,x,z,showsTo,scale,shown);else ground(c,x,z,scale)
     const route=w.taxi?.route
     if(route){
       c.beginPath();for(const [a,b] of route)c.lineTo(a,b)
@@ -335,7 +456,7 @@ export function mapView(w,city,plugins,toast){
     for(const [name,cx,cy] of named){c.strokeText(name,cx+size+5,cy+5);c.fillText(name,cx+size+5,cy+5)}
     for(const t of shown)for(const school of t.schools)dot(school.x,school.z,'#8bdcfb',large?'Kool':'',large?7:9)
     for(const t of shown)for(const d of t.doors||[]){
-      if(large||Math.hypot(d.x-x,d.z-z)<70)dot(d.x,d.z,'#55e1bd',large&&zoom>=5?d.places[0].name:'',large?5:6)
+      if(large||scale>=1.2&&Math.hypot(d.x-x,d.z-z)<70)dot(d.x,d.z,'#55e1bd',large&&zoom>=5?d.places[0].name:'',large?5:6)
     }
     w.trip?.badges(c,X,Y,large,x,z)
     for(const a of mapAreas){c.beginPath();c.arc(X(a.x,a.z),Y(a.x,a.z),a.r*scale,0,Math.PI*2);c.fillStyle=a.fill;c.fill();c.strokeStyle=a.color;c.lineWidth=2;c.stroke()}

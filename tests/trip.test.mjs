@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
-import {network,access,roadRoute,wayTo,walks,joined,follow,find,stepped,steps} from '../public/trip-rules.js'
+import {network,access,roadRoute,wayTo,walks,joined,follow,find,stepped,steps,stepScale} from '../public/trip-rules.js'
 import {distanceText} from '../public/distance-rules.js'
 import {graph} from '../public/taxi.js'
 
@@ -42,7 +42,7 @@ test('search finds towns without Estonian letters and puts the best match first'
   const list=data.towns.map(([name])=>({name}))
   assert.equal(find(list,'pold')[0],undefined);assert.equal(find(list,'polts')[0].name,'Põltsamaa');assert.equal(find([{name:'Rakvere jaam'},{name:'Rakvere'}],'rakv')[0].name,'Rakvere');assert.equal(find(list,'Tar')[0].name,'Tartu');assert.equal(find(list,'nuia')[0].name,'Karksi-Nuia');assert.deepEqual(find(list,'  '),[])
   assert.equal(distanceText(186400),'186 km');assert.equal(distanceText(5240),'5,2 km');assert.equal(distanceText(512),'510 m')
-  assert.equal(stepped(0,-1),0);assert.equal(stepped(steps.length-1,1),steps.length-1)
+  assert.equal(stepped(0,-1),-1);assert.equal(stepped(-2,-1),-2);assert.equal(stepScale(0),2.55);assert.ok(stepScale(-2)>stepScale(-1)&&stepScale(-1)>stepScale(0));assert.equal(stepped(steps.length-1,1),steps.length-1)
 })
 
 test('B1016: on foot the way is the shortest one, over footpaths and against one-way streets',()=>{

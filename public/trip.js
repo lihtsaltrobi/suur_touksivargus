@@ -1,6 +1,6 @@
 // B904: pick a destination anywhere in Estonia and follow the way there on both maps.
 // The search is in trip-rules.js, the known places in spots.js, the hooks in city-trip.js.
-import {network,wayTo,walks,joined,follow,find,goalText,steps,stepped,unpack} from './trip-rules.js'
+import {network,wayTo,walks,joined,follow,find,goalText,stepScale,stepped,unpack} from './trip-rules.js'
 import {straight,farText} from './distance-rules.js'
 import {kinds,spots} from './spots.js'
 import {graph} from './taxi.js'
@@ -154,6 +154,17 @@ export function trips({w,town,plugins,toast,center}){
     }
     c.restore();return sheet
   }
+  // B1882: the country's roads within r metres of x,z on a small map far out, where no streets are bundled.
+  function roads(c,x,z,r,least){
+    if(!net)return load()
+    const by=line=>{let a=1e9,b=-1e9,d=1e9,e=-1e9;for(const [u,v] of line){a=Math.min(a,u);b=Math.max(b,u);d=Math.min(d,v);e=Math.max(e,v)}return [a,b,d,e]}
+    c.beginPath()
+    for(const o of net.edges)if(o.c<4){
+      const [a,b,d,e]=o.box??=by(o.line)
+      if(a<x+r&&b>x-r&&d<z+r&&e>z-r)o.line.forEach(([u,v],i)=>i?c.lineTo(u,v):c.moveTo(u,v))
+    }
+    c.lineWidth=Math.max(least,10);c.stroke()
+  }
   function country(c,{X,Z,x,z,scale,W,H}){
     load();c.drawImage(ground(W,H,x,z,scale),0,0)
     c.save();c.translate(W/2-x*scale,H/2-z*scale);c.scale(scale,scale);line(c,scale,true);c.restore()
@@ -248,12 +259,12 @@ export function trips({w,town,plugins,toast,center}){
 
   const api={
     get goal(){return goal},get route(){return track},get pin(){return goal},get partial(){return partial},get data(){return data},
-    get scale(){return steps[step]},
+    get scale(){return stepScale(step)},
     zoom(d){
       const next=stepped(step,d);if(next===step)return
       step=next;try{localStorage.setItem('minimap',step)}catch{}
     },
-    load,choose,clear,tap,line,badges,country,way,loaded,
+    load,choose,clear,tap,line,badges,country,roads,way,loaded,
     // B948: an ordered taxi's ride is the line on the map, followed from where the taxi is.
     show(points){const q=center();track=follow(points);planned={x:q.x,z:q.z,foot:walking()};lost=0;ferry=partial=false},
     status:()=>goal?'Sihtkoht · '+summary():'',

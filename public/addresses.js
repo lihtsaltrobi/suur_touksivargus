@@ -5,6 +5,8 @@ import {late} from './build-steps.js'
 import {underDeck} from './grades.js'
 import {walkWidth} from './kerb-rules.js'
 
+// The small map's label widths: measuring them was most of the time its names took.
+const widths=new Map()
 export function mapNames(c,tiles,X,Y,large){
   const {width:w,height:h}=c.canvas,used=new Set(),boxes=[],choices=[]
   function offer(a,b,name){
@@ -20,7 +22,12 @@ export function mapNames(c,tiles,X,Y,large){
   c.lineWidth=large?4:6;c.lineJoin='round';c.strokeStyle='#1a2a3a';c.fillStyle='#fffbeb'
   for(const {x,y,name} of choices.sort((a,b)=>a.r-b.r)){
     if(used.has(name))continue
-    const half=c.measureText(name).width/2+6
+    let wide=large?undefined:widths.get(name)
+    if(wide===undefined){
+      wide=c.measureText(name).width
+      if(!large&&globalThis.document?.fonts?.status==='loaded'){if(widths.size>2000)widths.clear();widths.set(name,wide)}
+    }
+    const half=wide/2+6
     if(x<half||x>w-half)continue
     if(!large&&Math.hypot(Math.abs(x-w/2)+half,y-h/2)>w/2-17)continue
     if(Math.abs(x-w/2)<half+24&&Math.abs(y-h/2)<(large?28:43))continue

@@ -187,6 +187,8 @@ export function goalText(name,from,goal,way,ferry){
   const near=farText(from,goal),along=way==null?near:distanceText(way)
   return name+' · '+near+(along!==near?' · teed mööda '+along:'')+(ferry?' · praamiga':'')
 }
-// Minimap scales in pixels a metre, from close to far.
-export const steps=[2.55,1.4,.75,.4,.2]
-export const stepped=(i,d)=>Math.max(0,Math.min(steps.length-1,i+d))
+// Minimap scales in pixels a metre, from close to far. B1882: the speed opens the map from the chosen step, so there are
+// two closer ones too (steps -1 and -2) for who wants to see less of it at speed.
+export const steps=[2.55,1.4,.75,.4,.2],closer=[3.6,5.1]
+export const stepped=(i,d)=>Math.max(-closer.length,Math.min(steps.length-1,i+d))
+export const stepScale=i=>i<0?closer[-i-1]:steps[i]
