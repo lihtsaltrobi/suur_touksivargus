@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {route,point,pose,nearest,advance,nextStop,unpack,trip,timetable,lines,start,running,arrivals,departuresAt,vehicleId,parseId,headway,dwell,layover,stopAt,board} from '../public/transit.js'
+import {route,point,pose,nearest,advance,nextStop,unpack,trip,timetable,lines,start,running,arrivals,departuresAt,vehicleId,parseId,headway,dwell,layover,stopAt,board,passes} from '../public/transit.js'
 import {validBus} from '../server/state.mjs'
 import {data,transit} from '../server/geo.mjs'
 import {gunzipSync} from 'node:zlib'
@@ -193,4 +193,15 @@ test('most bundled stops in Tallinn and Tartu get a board with real lines',()=>{
   const net=JSON.parse(gunzipSync(transit)),all=lines(net.routes)
   const served=net.stops.filter(([x,z])=>board(all,x,z,0,1).length)
   assert.ok(served.length>net.stops.length*.5,served.length+'/'+net.stops.length)
+})
+
+test('B1837: passes() finds the same routes as the nearest point does, line by line',()=>{
+  let seed=7;const R=()=>(seed=seed*16807%2147483647)/2147483647
+  for(let n=0;n<60;n++){
+    let x=R()*4000,z=R()*4000,a=R()*6;const line=[[x,z]]
+    for(let i=0;i<5+n*2;i++){a+=R()-.5;x+=Math.cos(a)*40;z+=Math.sin(a)*40;line.push([x,z])}
+    const lengths=[0];for(let i=1;i<line.length;i++)lengths.push(lengths[i-1]+Math.hypot(line[i][0]-line[i-1][0],line[i][1]-line[i-1][1]))
+    const r={line,lengths,length:lengths.at(-1)}
+    for(let k=0;k<20;k++){const u=R()*5000-500,v=R()*5000-500;assert.equal(passes(r,u,v,520),nearest(r,u,v).off<520)}
+  }
 })

@@ -1,5 +1,5 @@
 import {T,box,cyl,group,sign,bake,form,dispose,wheel,ink,white} from './art.js'
-import {lines,point,pose,nearest,trip,start,running,vehicleId,parseId,laneSide,doorsOpen,fleetFor} from './transit.js'
+import {lines,point,pose,trip,start,running,vehicleId,parseId,laneSide,doorsOpen,fleetFor,passes} from './transit.js'
 import {G,camera} from './game.js'
 import {post,slab,toWorld} from './props-rules.js'
 import {seat} from './bench-rules.js'
@@ -188,7 +188,7 @@ export function fleet(root,heightAt,wires,railAt=heightAt,tramAt=heightAt){
   }
   // Which departures to build: the nearest within 380 m, re-chosen once a second.
   function look(px,pz){
-    if(!seen||Math.hypot(px-seen.x,pz-seen.z)>60){seen={x:px,z:pz};near=net.routes.filter(r=>nearest(r,px,pz).off<520)}
+    if(!seen||Math.hypot(px-seen.x,pz-seen.z)>60){seen={x:px,z:pz};near=net.routes.filter(r=>passes(r,px,pz,520))}
     const found=[]
     for(const r of near)for(const dep of running(r,now)){
       const s=trip(r,now-start(r,dep)),q=s&&point(r,s.d),g=q&&Math.hypot(q.x-px,q.z-pz)

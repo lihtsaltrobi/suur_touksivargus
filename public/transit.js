@@ -53,6 +53,30 @@ export function nearest(r,x,z){
   }
   return {d:at,off:Math.sqrt(best)}
 }
+// B1837: whether the route comes within m metres of x,z. The boxes of its line, one for each RUN pieces, are made at the
+// first question; only the pieces in a box within reach are measured. All of Estonia's lines were measured whole for
+// every 60 m the player went, in one frame.
+const RUN=32,boxes=new WeakMap()
+function boxesOf(line){
+  let l=boxes.get(line)
+  if(l)return l
+  boxes.set(line,l=new Float64Array(Math.ceil((line.length-1)/RUN)*4))
+  for(let k=0;k<l.length;k+=4){
+    let a=Infinity,b=-Infinity,c=Infinity,d=-Infinity
+    for(let i=k/4*RUN,e=Math.min(line.length-1,i+RUN);i<=e;i++){const [x,z]=line[i];a=Math.min(a,x);b=Math.max(b,x);c=Math.min(c,z);d=Math.max(d,z)}
+    l[k]=a;l[k+1]=b;l[k+2]=c;l[k+3]=d
+  }
+  return l
+}
+export function passes(r,x,z,m){
+  const {line}=r,l=boxesOf(line)
+  for(let k=0;k<l.length;k+=4)if(x>l[k]-m&&x<l[k+1]+m&&z>l[k+2]-m&&z<l[k+3]+m)
+    for(let i=k/4*RUN+1,e=Math.min(line.length-1,i+RUN-1);i<=e;i++){
+      const p=line[i-1],q=line[i],a=p[0],b=p[1],dx=q[0]-a,dz=q[1]-b,f=Math.max(0,Math.min(1,((x-a)*dx+(z-b)*dz)/(dx*dx+dz*dz||1))),u=x-a-dx*f,v=z-b-dz*f
+      if(u*u+v*v<m*m)return true
+    }
+  return false
+}
 // One step of a vehicle: it pulls away, brakes for the next stop, waits there for dwell seconds and
 // keeps gap metres to whatever is ahead. v is {d,speed,wait,next}; returns 'stop' on arrival.
 export function advance(v,r,dt,gap=Infinity,top=8,dwell=7){
