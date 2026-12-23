@@ -64,7 +64,7 @@ function guards(c){
     const x=q.x+Math.cos(a)*side*1.7,z=q.z-Math.sin(a)*side*1.7
     // B1920: not userData.figure: dispose() takes that for the mark of a skinned mesh.
     const o=group(c.g,x,floor(x,z),z),body=o.userData.model=figure(o,1,{model:0,hair:1,hairColor:0,skin:side>0?0:2,gear:0,fit:[5,2,1,2,1,2],bag:0,jewel:0})
-    box(body.userData.joints.body,0x050505,0,1.62,-.17,.3,.06,.04) // dark glasses, on the head
+    box(body.userData.joints.head||body.userData.joints.body,0x050505,0,1.62,-.17,.3,.06,.04) // dark glasses, on the head
     // B1920: shot, struck or run over they go down and stay there; the other one shoots back.
     folk(o,{name:'Turvamees',model:body,back:Infinity,lines:['Tagasi! Turvatsoon.','Astuge eemale, palun.'],hit:hitBy(c.k,o,o,[side<0?0:1])})
     faceToward(o,p.x,p.z);out.push(o)

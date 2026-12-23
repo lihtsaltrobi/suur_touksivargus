@@ -5,6 +5,7 @@
 // receptionist, answers the player and the Finnish tourists in the lobby. Everyone is built when the room is entered
 // and goes with its root on the way out; the figures share their baked shapes (pedestrian, single mesh).
 import {headingTo} from './facing.js'
+import {setHead} from './head-turn-rules.js'
 import {group,box,cyl,sign,dispose,pedestrian} from './art.js'
 import {serve} from './food-art.js'
 import {wardrobe} from './crowd.js'
@@ -86,12 +87,17 @@ function work(m,t,me){
   if(m.sit)seated(j)
   const d=Math.hypot(me.x-o.position.x,me.z-o.position.z)
   if(m.stare){stare(m,t,me);return}
-  if(d<3.4)j.body.rotation.y=Math.max(-.7,Math.min(.7,wrap(facing(o.position,me)-o.rotation.y)))
+  face(j,d<3.4?Math.max(-.7,Math.min(.7,wrap(facing(o.position,me)-o.rotation.y))):null)
+}
+// B1109: towards the customer mostly with the head, the shoulders a little (null: nobody there, the pose keeps the shoulders).
+function face(j,yaw){
+  if(j.head)setHead(j.head,(yaw||0)*.65,0)
+  if(yaw!=null)j.body.rotation.y=yaw*(j.head?.35:1)
 }
 // B1788: the blank stare: square on to the player, hands still, no blink; then the sigh, the phone or the shrug.
 function stare(m,t,me){
   const o=m.o,j=o.userData.joints,s=m.stare,k=Math.max(0,Math.min(1,1-(s.until-t)/deadpan.stare))
-  o.userData.eyes.lids.visible=false
+  o.userData.eyes.lids.visible=false;if(j.head)setHead(j.head,0,0)
   j.body.rotation.set(0,Math.max(-1,Math.min(1,wrap(facing(o.position,me)-o.rotation.y))),0)
   for(let i=0;i<2;i++){j.arms[i].rotation.set(.08,0,(i?1:-1)*.1);j.forearms[i].rotation.set(.2,0,0)}
   const late=Math.max(0,(k-.55)/.45),u=Math.sin(late*Math.PI)

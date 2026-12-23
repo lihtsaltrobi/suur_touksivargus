@@ -69,7 +69,7 @@ test('his joints, eyes and colours are those of the hand-built figure',()=>{
   assert.deepEqual(a.userData.palette,b.userData.palette)
   const box=new T.Box3().setFromObject(a),was=new T.Box3().setFromObject(b)
   assert.ok(Math.abs(box.min.y-was.min.y)<.03&&Math.abs(box.max.y-1.79)<.02,'stands on the ground, 1.79 m to the top of the hair: '+box.max.y)
-  const {eyes}=a.userData,iris=a.userData.joints.body.children.filter(m=>m.isMesh&&!m.matrixAutoUpdate&&m!==eyes.lids)
+  const {eyes}=a.userData,iris=a.userData.joints.head.children.filter(m=>m.isMesh&&!m.matrixAutoUpdate&&m!==eyes.lids)
   assert.equal(iris.length,4,'two irises and two pupils')
   const x=iris.map(m=>m.position.x);eyes.look(1,0)
   iris.forEach((m,i)=>assert.ok(m.position.x>x[i]&&m.matrix.elements[12]===m.position.x,'both look the same way'))

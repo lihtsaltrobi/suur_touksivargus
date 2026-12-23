@@ -1,4 +1,5 @@
 import {headingTo} from './facing.js'
+import {stance} from './head-turn-rules.js'
 import {stepNpc} from './npc-motion.js'
 import {speak} from './voice-rules.js'
 // Street conversations with pedestrians. The rules at the top are pure so node tests can
@@ -215,7 +216,7 @@ export function talker({w,town,camera,reactions,markers=[],ui}){
         const t=now-h.lag,q=o.route(t),a=o.actor
         a.position.set(q.x,town.height(q.x,q.z)+.08,q.z)
         h.at={x:q.x,y:a.position.y,z:q.z}
-        h.angle=turn(h.angle,walking?q.heading+Math.PI:headingTo(q,h.face||p),dt*7)
+        h.angle=turn(h.angle,walking?q.heading+Math.PI:h.stance=stance(h.stance,headingTo(q,h.face||p)),dt*7)
         a.rotation.y=h.angle
         stepNpc(a,now,o.offset)
       }

@@ -55,7 +55,7 @@ export function cupIn(o){
 const box3=new T.Vector3()
 // A person baked in the pose the joints have now: {geo, cup: where the cup is, in the person's frame}.
 function posed(look,profile,pose){
-  const root=new T.Group(),o=person(root,look,profile);o.userData.joints.body.remove(o.userData.eyes.lids)
+  const root=new T.Group(),o=person(root,look,profile);o.userData.eyes.lids.removeFromParent()
   const cup=pose(o);root.updateMatrixWorld(true)
   const at=cup?cup.getWorldPosition(box3).toArray():null,geo=bakedGeometry([root])
   return {geo,at}

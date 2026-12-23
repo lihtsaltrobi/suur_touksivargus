@@ -59,7 +59,7 @@ function build(k,seed,q,kind=kindOf(seed>>>3)){
   const name=names[(seed>>>5)%names.length]
   const g=group(outside,q.x,floor(q.x,q.z),q.z,headingOf(Math.sin(q.a),Math.cos(q.a)));g.name='Kahtlane tüüp'
   const actor=figure(g,seed%4,{model:0,hair:seed%8,hairColor:(seed>>>2)%10,skin:seed%4,gear:1,fit:[0,2,1,5,0,2],bag:0,jewel:0})
-  box(actor.userData.joints.body,0x1d1f24,0,1.62,-.08,.42,.34,.3) // the hood, on the body so it falls with him
+  box(actor.userData.joints.head||actor.userData.joints.body,0x1d1f24,0,1.62,-.08,.42,.34,.3) // the hood, on the body so it falls with him
   const tag=sign(g,name,0,2.15,0,1.2,.28,'#3a3d44','#f2f2f2',true)
   // B1504: shots, blows and cars hit him like a passer-by; he goes down and stays down.
   folk(g,{name,model:actor,talk:false,back:Infinity,hit:hitBy(k,g)})

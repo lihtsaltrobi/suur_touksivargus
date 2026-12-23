@@ -76,7 +76,7 @@ function build(root){
     const j=actor.userData.joints;cyl(j.body,ink,.16,1.46,.3,.07,.22,.07);orb(j.body,0x555560,.16,1.6,.3,.11,.11,.11)
     f.visible=false;return j
   }))
-  const dj=group(g,0,deck.high,-1.9,Math.PI),djActor=pedestrian(dj,3,wardrobe(41));orb(djActor.userData.joints.body,0x111111,0,1.78,0,.5,.18,.3)
+  const dj=group(g,0,deck.high,-1.9,Math.PI),djActor=pedestrian(dj,3,wardrobe(41));orb(djActor.userData.joints.head||djActor.userData.joints.body,0x111111,0,1.78,0,.5,.18,.3)
   const fans=[[-4,6],[-2.2,7.5],[-.4,6.2],[1.6,7],[3.6,6.1],[5,8.4],[-5.2,9.2],[2.6,9.6]].map(([x,z],i)=>{
     const f=group(g,x,0,z,Math.atan2(x,z)*.3);return {j:pedestrian(f,(i*3)%4,wardrobe(60+i*7)).userData.joints,seed:i}
   })

@@ -182,7 +182,7 @@ function person(x,z,a,seed){
 function people(){
   staff={bar:person(-7.9,1,-Math.PI/2,5),dj:person(2,-8.9,Math.PI,8)}
   staff.dj.g.position.y=.3
-  orb(staff.dj.joints.body,0x111111,0,1.78,0,.5,.18,.3)
+  orb(staff.dj.joints.head||staff.dj.joints.body,0x111111,0,1.78,0,.5,.18,.3)
   crowd=[]
   const spots=[[-1,-6],[.6,-6.4],[3,-6.2],[5,-5.8],[-1.2,-3.6],[5.6,-3.2],[-.4,-1.4],[1.2,-.8],[4.2,-1],[6.2,-1.6],[3.4,-4],[.4,-4.4]]
   spots.forEach(([x,z],i)=>crowd.push(person(x,z,Math.atan2(x-2,z+3)+((i*1.3)%1-.5),11+i*7)))
