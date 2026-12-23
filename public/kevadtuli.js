@@ -36,8 +36,8 @@ const polka=tune(126,[
   ['drums',.05,'kick:1 hat:1 kick:1 hat:1 | '.repeat(7)+'kick:1 hat:1 kick:1 kick:1'],
 ])
 const shop={x:-2509.5,z:-1179.3,name:'Kadaka Naelakamber'} // the hardware shop nearest to the beach
-const c={},q={x:0,z:0,a:0},now=()=>net.now()+(view?.shift||0)+skew
-let view=null,you=null,skew=0,asked=0,looked='',show=null,fest=null,marked=false,told=0,phase='',phaseId=0,secs=0,clock=0
+const c={},q={x:0,z:0,a:0},now=()=>held??net.now()+(view?.shift||0)+skew
+let view=null,you=null,skew=0,held=null,asked=0,looked='',show=null,fest=null,marked=false,told=0,phase='',phaseId=0,secs=0,clock=0
 let since=0,turned=0,leaving=0,roast=0,bus=null,heard=0,text='',board=null,drift=0,last=''
 const loads=new Map(),mark={id:'kevadtuli',x:K.site.x,z:K.site.z,color:0xff8b1f,icon:'🔥',label:K.name}
 const free=()=>p.room==='city'&&!w.game&&!p.ride&&!p.seat&&!p.carry&&!p.swimming&&!ui.modal&&!down()&&!G.boat&&!G.heli
@@ -142,14 +142,14 @@ let sat='',puffed=0
 function things(dt,metres){
   const t=c.t,size=K.sizeOf(wood(),t),by=view?.id===c.id&&view.by
   // The stack grows log by log, not in jumps of a load.
-  drift+=(size-drift)*Math.min(1,dt*1.5)
+  drift+=(size-drift)*(held==null?Math.min(1,dt*1.5):1)
   const power=K.strength(t,by),left=K.standing(t),dark=t<K.from.burn?0:Math.min(1,(t-K.from.burn)/160)
   pose(fest,drift,left,dark)
   fest.things.forEach((o,k)=>{const s=K.up(k,t);o.visible=s>.01;if(o.visible)o.scale.set(k===7?1:s,s,k===7?1:s)})
   if(pit.solid)pit.solid.h=pit.y+Math.max(.3,left*3*drift)
   const ready=[0,1,2,3].filter(k=>K.up(k,t)>.98).join()
   if(ready!==sat){sat=ready;setBenches('kevadtuli',ready?ready.split(',').map(k=>{const b=K.benches[k];return seat(b.x,b.z,b.a,0,0,floor(b.x,b.z)+.49,2.4,0,{r:1.1,view:'kevadtule ääres'})}):[])}
-  burn(power,drift,K.heat(t),1-daylightAt(G.minutes),secs,camera)
+  burn(power,drift,K.heat(t),Math.min(1,1.5*(1-daylightAt(G.minutes))),secs,camera)
   if(power>.05||t>K.from.embers&&t<K.total-30){
     puffed+=dt*share(Math.min(70,metres*.6),simple())*(power>.05?3.2*power:.8)
     while(puffed>=1){puffed--;puff(t>K.from.burn+8?'fume':'steam',K.site.x,pit.y+1+3.4*power*drift,K.site.z,0,0,1+1.1*power*drift)}
@@ -281,8 +281,9 @@ onPrompt(157.7,()=>{
 testApi({kevadtuli:{K,send:o=>{asked=0;send(o)},get view(){return view},get you(){return you},get last(){return last},get phase(){return {...c}},
   get objects(){return fest?{people:fest.people.map(g=>({role:g.role.role,x:g.o.position.x,z:g.o.position.z,shown:g.o.visible})),things:fest.things.filter(o=>o.visible).length}:null},
   get roast(){return roast},get loads(){return [...loads.values()].map(l=>({kind:l.kind,shown:l.g.visible,x:l.g.position.x,y:l.g.position.y,z:l.g.position.z}))},
-  // Moves this page's festival clock so that t seconds of the running one have passed, for pictures; null: back.
-  set(t){skew=0;if(t!=null)skew=((view?.id??K.at(now()).id)+t)*1000-now();return K.at(now())},
+  // Moves this page's festival clock so that t seconds of the running one have passed, for pictures (still: it stands
+  // there); null: back.
+  set(t,still){skew=0;held=null;if(t!=null)skew=((view?.id??K.at(now()).id)+t)*1000-now();if(still)held=now();return K.at(now())},
   // This page's own copy of the shared state, for pictures.
   show:o=>receive({...view,id:K.at(now()).id,...o}),
   board:()=>text}})

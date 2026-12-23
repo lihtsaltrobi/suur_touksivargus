@@ -82,12 +82,13 @@ function shop(g){
   cyl(g,0xe8c04a,.75,1.18,.2,.2,.24,.2);cyl(g,0xadc2cf,2,.2,.4,.42,.4,.42);cyl(g,0x5f86a8,2,.39,.4,.36,.03,.36)
 }
 function logs(g){
-  for(let r=0;r<4;r++)for(let k=0;k<6-r;k++){
-    const x=(k-(5-r)/2)*.38,y=.22+r*.33
-    cyl(g,(k+r)%2?0x7a5236:0x8a5e3c,x,y,0,.36,1.5,.36).rotation.x=Math.PI/2
-    for(const s of [-1,1])cyl(g,cut,x,y,s*.755,.31,.02,.31).rotation.x=Math.PI/2
+  // Split firewood, as thick as what an armful holds, stacked between two posts.
+  for(let r=0;r<6;r++)for(let k=0;k<11-r%2;k++){
+    const x=(k-(10-r%2)/2)*.23,y=.13+r*.195,z=.03*Math.sin(k*5+r*3)
+    cyl(g,[0x7a5236,0x8a5e3c,bark][(k+r*2)%3],x,y,z,.225,1.05,.225).rotation.x=Math.PI/2
+    cyl(g,(k+r)%3?cut:0xc79c68,x,y,z+.53,.19,.02,.19).rotation.x=Math.PI/2
   }
-  for(const s of [-1,1])cyl(g,bark,s*1.35,.6,0,.12,1.3,.12)
+  for(const s of [-1,1])cyl(g,bark,s*1.36,.75,0,.12,1.5,.12)
 }
 // Everything of the festival, in one group round the fire. height(x,z): the ground.
 export function build(outside,height){
@@ -119,7 +120,7 @@ export function pose(c,n,left,dark){
 
 // ---- The fire: cones in three circles, the outer ones dark orange and low, the middle ones yellow and high; sparks
 // that climb out of it; and the coals. One mesh, made at the start and empty until a fire burns.
-const tongues=26,sparkles=22,coals=16,all=tongues+sparkles+coals
+const tongues=36,sparkles=22,coals=16,all=tongues+sparkles+coals
 let mesh=null,pool=null,halo=null
 const m4=new T.Matrix4(),v=new T.Vector3(),q4=new T.Quaternion(),e=new T.Euler(),s3=new T.Vector3(),paint=new T.Color()
 const hot=[0xff5a17,0xff8b1f,0xffc93d].map(c=>new T.Color(c)),ember=new T.Color(0xff4a12),sparkle=new T.Color(0xffd27a)
@@ -142,11 +143,11 @@ export function burn(power,size,glow,night,t,camera){
     m4.compose(v.set(site.x+x,pit.y+y,site.z+z),q4.setFromEuler(e.set(rx,0,rz)),s3.set(w,h,w))
     mesh.setMatrixAt(n,m4);mesh.setColorAt(n++,paint.copy(c).multiplyScalar(k))
   }
-  const high=(1.1+3.9*size)*(.18+.82*power),wide=.45+.55*size
+  const high=(1.4+5.2*size)*(.18+.82*power),wide=.55+.65*size
   if(power>.01)for(let i=0;i<tongues;i++){
-    const ring=i<12?0:i<20?1:2,a=i*2.399+.15*Math.sin(t*1.3+i),r=[1.2,.72,.25][ring]*wide*(.35+.65*Math.min(1,power*1.5))
-    const beat=.72+.2*Math.sin(t*(7+luck(i)*5)+i*1.7)+.12*Math.sin(t*(15+luck(i+40)*6)+i),h=high*[.5,.78,1][ring]*(.75+.5*luck(i+9))*beat
-    const w=[.85,.8,.7][ring]*wide*(.5+.5*power),x=Math.cos(a)*r,z=Math.sin(a)*r,lean=.16+.1*Math.sin(t*3+i)
+    const ring=i<19?0:i<30?1:2,a=i*2.399+.15*Math.sin(t*1.3+i),r=[1.2,.72,.25][ring]*wide*(.35+.65*Math.min(1,power*1.5))
+    const beat=.72+.2*Math.sin(t*(7+luck(i)*5)+i*1.7)+.12*Math.sin(t*(15+luck(i+40)*6)+i),h=high*[.42,.74,1][ring]*(.6+.7*luck(i+9))*beat
+    const w=[.62,.66,.62][ring]*wide*(.5+.5*power),x=Math.cos(a)*r,z=Math.sin(a)*r,lean=.16+.1*Math.sin(t*3+i)
     put(x*(1-lean*.4),.15+h/2,z*(1-lean*.4),w,h,-Math.sin(a)*lean,Math.cos(a)*lean,hot[ring],1.05+.25*ring)
   }
   if(power>.3)for(let i=0;i<sparkles;i++){
@@ -163,10 +164,10 @@ export function burn(power,size,glow,night,t,camera){
   const flick=.93+.05*Math.sin(t*9)+.04*Math.sin(t*14.3),light=Math.max(power*(.55+.45*size),glow*.18)*flick
   const wideAt=16+18*size*Math.max(.3,power)
   m4.compose(v.set(site.x,pit.y+.12,site.z),q4.setFromEuler(e.set(-Math.PI/2,0,0)),s3.set(wideAt,wideAt,1))
-  lie(pool,0,m4,.12);pool.setMatrixAt(0,m4);pool.setColorAt(0,paint.set(0xff8a3a).multiplyScalar(light*(.12+2.6*night)));pool.count=1
+  lie(pool,0,m4,.12);pool.setMatrixAt(0,m4);pool.setColorAt(0,paint.set(0xff8a3a).multiplyScalar(light*(.15+3.4*night)));pool.count=1
   const s=(4+7*size)*(.4+.6*power)
   m4.compose(v.set(site.x,pit.y+high*.42,site.z),camera.quaternion,s3.set(s,s,s))
-  halo.setMatrixAt(0,m4);halo.setColorAt(0,paint.set(0xff7a28).multiplyScalar(light*(.06+.34*night)));halo.count=1
+  halo.setMatrixAt(0,m4);halo.setColorAt(0,paint.set(0xff7a28).multiplyScalar(light*(.08+.5*night)));halo.count=1
   for(const o of [pool,halo]){o.visible=true;o.instanceMatrix.needsUpdate=o.instanceColor.needsUpdate=true}
   for(const a of pool.userData.lies)a.needsUpdate=true
 }
