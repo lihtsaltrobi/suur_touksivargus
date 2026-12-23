@@ -8,14 +8,19 @@ import {box,orb,group,bake,bakedGeometry,models,painted} from './art.js'
 import {still} from './still.js'
 
 let shapes=null
-async function load(){
-  const url=new URL('./models/animals.glb',import.meta.url);let data
+// The scene of a file in models/, its places worked out; wildlife-model.js reads its own with it.
+export async function parsed(file){
+  const url=new URL('./models/'+file,import.meta.url);let data
   // The node tests read the file itself.
   if(url.protocol==='file:'){const {readFile}=await import('node:fs/promises'),b=await readFile(url);data=b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength)}
   else{const r=await fetch(url,{signal:AbortSignal.timeout(20000)});if(!r.ok)throw Error('http '+r.status);data=await r.arrayBuffer()}
-  const {scene}=await new GLTFLoader().parseAsync(data,''),found=new Map()
-  const of=name=>{if(!found.has(name))found.set(name,{pieces:new Map(),at:{}});return found.get(name)}
+  const {scene}=await new GLTFLoader().parseAsync(data,'')
   scene.updateMatrixWorld(true)
+  return scene
+}
+async function load(){
+  const scene=await parsed('animals.glb'),found=new Map()
+  const of=name=>{if(!found.has(name))found.set(name,{pieces:new Map(),at:{}});return found.get(name)}
   scene.traverse(o=>{
     const name=o.name.split('_')
     if(name[0]==='at'){of(name[1]).at[name[2]]=o;return}

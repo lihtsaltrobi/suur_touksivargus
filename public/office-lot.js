@@ -166,6 +166,7 @@ export function office(tile,plugins){
       const at=perch(bird.state,time)
       const peck=at.flying?0:Math.abs(Math.sin(time*6+bird.bob))*.02
       bird.o.position.set(at.x,tile.height(at.x,at.z)+at.y+peck,at.z)
+      bird.o.userData.fly?.(at.flying,time)
       if(at.flying)bird.o.rotation.y=headingOf(bird.state.x-bird.state.from[0],bird.state.z-bird.state.from[1])
     }
   })

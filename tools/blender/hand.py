@@ -436,22 +436,24 @@ MADE = dict(pistol=pistol, automatic=automatic, shotgun=shotgun, sniper=sniper, 
 UNIT = 1 / 16384
 def pack(path):
     """The file written again with its corners in steps of .06 mm (KHR_mesh_quantization, one node scales them all back) and
-    one view for all corners and one for all faces: 144 small meshes were half names and numbers of the file."""
+    one view for all corners and one for all faces: 144 small meshes were half names and numbers of the file. A node without a
+    mesh (a joint of wildlife.py) stays as it is."""
     import struct
     b = open(path, 'rb').read(); n = struct.unpack_from('<I', b, 12)[0]; j = json.loads(b[20:20 + n]); data = b[28 + n:]
     def read(a):
         a = j['accessors'][a]; v = j['bufferViews'][a['bufferView']]; k, f = (3, 'f') if a['type'] == 'VEC3' else (1, {5123: 'H', 5125: 'I', 5121: 'B'}[a['componentType']])
         return struct.unpack_from('<%d%s' % (a['count'] * k, f), data, v.get('byteOffset', 0) + a.get('byteOffset', 0))
-    pos, idx, acc, meshes, nodes = b'', b'', [], [], []
+    pos, idx, acc, meshes, nodes = b'', b'', [], [], []; joints = [v for v in j['nodes'] if 'mesh' not in v]
     for node in j['nodes']:
+        if 'mesh' not in node: continue
         assert not set(node) - {'mesh', 'name'}, node
         q = j['meshes'][node['mesh']]['primitives'][0]; p = [round(v / UNIT) for v in read(q['attributes']['POSITION'])]; f = read(q['indices']); c = [p[i:i + 3] for i in range(0, len(p), 3)]
         acc.append(dict(bufferView=0, byteOffset=len(pos), componentType=5122, count=len(c), type='VEC3', min=[min(v[k] for v in c) for k in range(3)], max=[max(v[k] for v in c) for k in range(3)]))
         acc.append(dict(bufferView=1, byteOffset=len(idx), componentType=5123, count=len(f), type='SCALAR'))
         pos += b''.join(struct.pack('<4h', *v, 0) for v in c); idx += struct.pack('<%dH' % len(f), *f)
         nodes.append(dict(mesh=len(meshes), name=node['name'])); meshes.append(dict(primitives=[dict(attributes=dict(POSITION=len(acc) - 2), indices=len(acc) - 1)]))
-    idx += b'\0' * (-len(idx) % 4); nodes.append(dict(children=list(range(len(nodes))), scale=[UNIT] * 3)); ext = ['KHR_mesh_quantization']
-    out = dict(asset=dict(version='2.0'), extensionsUsed=ext, extensionsRequired=ext, scene=0, scenes=[dict(nodes=[len(nodes) - 1])], nodes=nodes, meshes=meshes, accessors=acc,
+    idx += b'\0' * (-len(idx) % 4); nodes.append(dict(children=list(range(len(nodes))), scale=[UNIT] * 3)); top = len(nodes) - 1; nodes += joints; ext = ['KHR_mesh_quantization']
+    out = dict(asset=dict(version='2.0'), extensionsUsed=ext, extensionsRequired=ext, scene=0, scenes=[dict(nodes=list(range(top, len(nodes))))], nodes=nodes, meshes=meshes, accessors=acc,
                bufferViews=[dict(buffer=0, byteLength=len(pos), byteStride=8, target=34962), dict(buffer=0, byteOffset=len(pos), byteLength=len(idx), target=34963)], buffers=[dict(byteLength=len(pos + idx))])
     t = json.dumps(out, separators=(',', ':')).encode(); t += b' ' * (-len(t) % 4); w = pos + idx
     open(path, 'wb').write(struct.pack('<4sII', b'glTF', 2, 28 + len(t) + len(w)) + struct.pack('<I4s', len(t), b'JSON') + t + struct.pack('<I4s', len(w), b'BIN\0') + w)

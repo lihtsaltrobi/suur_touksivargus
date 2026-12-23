@@ -1,6 +1,7 @@
 import {T,box,orb,cyl,group,spire,bake,batch,models,painted} from './art.js'
 import {still} from './still.js'
 import {pet,modelled} from './animal-model.js'
+import {wildlife,wild,caught,bird} from './wildlife-model.js'
 
 // Cats, dogs, hares and squirrels walk the pavements; pigeons peck on the plaza and
 // take off when a player comes close.
@@ -8,7 +9,7 @@ import {pet,modelled} from './animal-model.js'
 export const kinds={
   cat:{speed:1,body:[.5,.22,.2],legs:.2,head:.17,colours:[0x2b2b30,0xd98c3a,0xf0ece3],tail:[.02,.42],ears:true},
   dog:{speed:1.6,body:[.72,.34,.28],legs:.3,head:.24,colours:[0x8a5a2b,0x3a3a3a,0xe8d9b5],tail:[.03,.34],ears:true},
-  hare:{speed:2.2,body:[.42,.26,.2],legs:.18,head:.16,colours:[0x9c8468,0xb8a890],tail:[.08,.08],ears:'long'},
+  hare:{speed:2.2,body:[.42,.26,.2],legs:.18,head:.16,colours:[0xab7a48,0xb09a7c],tail:[.08,.08],ears:'long'},
   squirrel:{speed:1.3,body:[.3,.16,.13],legs:.12,head:.12,colours:[0xb5482a,0x6f4a3a],tail:[.12,.36],ears:true}
 }
 const order=Object.keys(kinds)
@@ -161,6 +162,12 @@ export function animal(g,kind,seed=0,breed,mood){
     return o
   }
   const k=kinds[kind],hare=kind==='hare',fur=k.colours[Math.abs(seed)%k.colours.length]
+  if(wildlife()){
+    const o=wild(g,kind,fur)
+    o.userData.animate(0);joined(o,kind+'-'+fur+'-whole')
+    return o
+  }
+  // B1824: only where the models of wildlife-model.js could not be had, like the fish and the pigeon of balls below.
   const o=group(g),body=group(o),tail=group(o,0,.142,.135),ears=[],legs=[]
   const cream=0xffe6c6,dark=0x291e29,shade=hare?0x685141:0x81321f
   const finish=(part,label)=>still(bake(part,kind+'-'+fur+'-'+label).children[0])
@@ -237,9 +244,17 @@ const catches=new Map([
 export function catchFish(parent,name,kg){
   const palette=catches.get(name)
   if(!palette||!Number.isFinite(kg)||kg<=0)return null
-  const [back,fin,h]=palette,cream=0xffefcf,ink=0x1b2537
   const o=group(parent),body=group(o),tail=group(o,0,0,.179)
-  const pike=name==='haug'
+  if(wildlife())caught(body,tail,name)
+  else fishOfBalls(body,tail,name,palette)
+  bake(body,'pond-body-'+name)
+  bake(tail,'pond-tail-'+name)
+  o.scale.setScalar(Math.min(1.9,.61+.45*Math.cbrt(kg)))
+  o.userData.animate=t=>{tail.rotation.y=.56*Math.sin(t*21);o.rotation.z=.14*Math.sin(t*12)}
+  return o
+}
+function fishOfBalls(body,tail,name,[back,fin,h]){
+  const cream=0xffefcf,ink=0x1b2537,pike=name==='haug'
   orb(body,back,0,0,0,.121,h,.432)
   orb(body,cream,0,-h*.244,0,.105,h*.453,.381)
   orb(body,back,0,.002,-.14,.122,h*.77,pike?.311:.196)
@@ -252,14 +267,10 @@ export function catchFish(parent,name,kg){
     orb(tail,fin,0,d*.028,.052,.022,.064,.119).rotation.x=-d*.58
   }
   spire(body,fin,0,h*.46,pike?.104:.022,.023,h*.62,.148).rotation.x=.42
-  bake(body,'pond-body-'+name)
-  bake(tail,'pond-tail-'+name)
-  o.scale.setScalar(Math.min(1.9,.61+.45*Math.cbrt(kg)))
-  o.userData.animate=t=>{tail.rotation.y=.56*Math.sin(t*21);o.rotation.z=.14*Math.sin(t*12)}
-  return o
 }
 
 export function pigeon(g){
+  if(wildlife())return bird(g)
   const o=group(g)
   orb(o,0x9599ae,0,.132,0,.158,.17,.266)
   orb(o,0x287a7e,0,.18,-.087,.135,.152,.135)

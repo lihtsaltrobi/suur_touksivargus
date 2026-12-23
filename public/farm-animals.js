@@ -4,6 +4,7 @@
 // the next step: milk, shear and collect eggs, feed, and in the evening drive them in. Milk and eggs go to the pantry
 // (sahver), wool to the stores (varud). Everyone sees everyone's animals.
 import {T,group,box,orb,cyl,spire,sign,bake,dispose} from './art.js'
+import {wildlife,beast} from './wildlife-model.js'
 import {kinds,paddock,barn,stall,stallSpot,troughAt,troughSpot,troughNear,stallAt,near,count,hungry,inBarn,next,label,
   herdText,gotText,evening,clockOf,dayOf} from './farm-animals-rules.js'
 import {sets,world,local,middle} from './farm-rules.js'
@@ -27,9 +28,10 @@ let root=null,lastGoods=null,flock=new Map(),settled=0
 const herdOf=i=>farm.view?.sets?.[i]?.animals||[]
 
 // ---- The animals, low-poly and baked to one mesh each (one per kind and tag colour), facing +z.
-function model(k,i){
+export function model(k,i){
   const g=new T.Group(),tag=tags[i%tags.length]
-  if(k==='lehm'){
+  if(wildlife())beast(g,k,tag)
+  else if(k==='lehm'){
     box(g,0xf4f1ea,0,1,0,.7,.7,1.5)
     box(g,0x2b2724,.2,1.12,.25,.32,.5,.5);box(g,0x2b2724,-.2,.95,-.35,.32,.45,.42)
     box(g,0xf4f1ea,0,1.25,.92,.42,.42,.45);box(g,0xe8a9a2,0,1.12,1.16,.34,.24,.1)
@@ -103,7 +105,7 @@ function market(g){
   const c=box(o,0xc94c3a,0,2.45,0,stall.d+.6,.08,stall.w+.4);c.rotation.z=-.12
   sign(o,'Loomaturg',.75,1.9,0,2,.4,'#6e2019','#fff6e0').rotation.y=Math.PI/2
   sign(o,'Lehm €'+kinds.lehm.price+' · Lammas €'+kinds.lammas.price+' · Kana €'+kinds.kana.price,.75,1.45,0,2.4,.26,'#f4ead4','#3f3020').rotation.y=Math.PI/2
-  box(o,hay,-.2,1.05,.7,.8,.1,.6);orb(o,0xb56a2e,-.2,1.25,.7,.25,.25,.3) // a hen on the counter
+  box(o,hay,-.2,1.05,.7,.8,.1,.6);const hen=model('kana',0);hen.position.set(-.2,.95,.7);hen.rotation.y=Math.PI/2;hen.scale.setScalar(.8);o.add(hen) // a hen on the counter, its legs in the hay
 }
 function build(base){
   const g=group(base,0,0,0);g.name='Loomad'
