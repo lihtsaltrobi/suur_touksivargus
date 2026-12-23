@@ -6,7 +6,7 @@ import {graphOf} from '../public/couriers-rules.js'
 import {units,enter,offRoad,homeward,missed,unseen,tripOf,paced,placeOf,phaseOf,pack,unpack,mine,finish,shorter,lengthOf,VIEW,NEAR,TURN,work} from '../public/callout-rules.js'
 import {homeOf} from '../public/depot-rules.js'
 
-const read=f=>readFileSync(new URL('../public/'+f,import.meta.url),'utf8')
+const read=f=>readFileSync(new URL('../public/'+f,import.meta.url),'utf8').replaceAll('\r\n','\n')
 const wall=(x0,z0,x1,z1,h=12)=>({line:[[x0,z0],[x1,z0],[x1,z1],[x0,z1],[x0,z0]],h,minX:x0,maxX:x1,minZ:z0,maxZ:z1})
 const looks=(x,z,a,more)=>({x,y:0,z,a,...more}) // a 0 looks along -z
 // A cross of two streets, with a block in each quarter.
