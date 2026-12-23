@@ -13,7 +13,7 @@ export const shades={
   skin:['skin',1],skind:['skin',[.84,.7,.57]],skine:['skin',[.9,.7,.53]],mouth:['skin',[.22,.11,.09]],
   hair:['hair',1],hairm:['hair',.74],hairs:['hair',.54],hairu:['hair',.38],hairb:['hair',.42],
   coat:['coat',1],coatd:['coat',.74],low:['low',1],lowl:['low',1.22],lowh:['low',1.4],lowd:['low',.7],shoe:['shoe',1],shoed:['shoe',.72],
-  white:[0xfffaf4,1],whited:[0xe9e4e0,1],eye:[0xffffff,1],lid:[0x221c1e,1],iris:[0x232952,1],pupil:[0x12142a,1]
+  white:[0xfffaf4,1],whited:[0xe9e4e0,1],lid:[0x221c1e,1],iris:[0x232952,1],pupil:[0x12142a,1]
 }
 const sided=['arm','fore','hand','thigh','shin','shoe','iris','pupil'],drawn=['face','lids','iris','pupil']
 const colour=new T.Color(),part=new T.Color()
@@ -102,9 +102,9 @@ function bentOf(geo,name,{key,fn}){
   }
   return bent.get(key)
 }
-// Where an iris stands (side 0: his left eye) for a look x to the side and y up, -1 to 1: it slides along the eye, which lies
-// turned a little outwards.
+// Where an iris stands (side 0: his left eye) for a look x to the side and y up, -1 to 1: it slides over the face there,
+// which is turned a little outwards.
 export function gaze({at:{eye,look}},side,x,y,m){
   const d=side?-1:1,out=(look.z-eye.z)/(look.x-eye.x)
-  m.position.set(d*eye.x+x*.0075,eye.y+y*.005,eye.z+d*x*.0075*out)
+  m.position.set(d*eye.x+x*.0055,eye.y+y*.003,eye.z+d*x*.0055*out)
 }

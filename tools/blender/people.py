@@ -143,9 +143,11 @@ def ear(g):
             poly(g, 'skine', (H[i], H[j], D[j], D[i]), out=Vector((m * .3, 1.652 - (H[i][1] + H[j][1]) / 2, -.03 - (H[i][2] + H[j][2]) / 2)))
         poly(g, 'skine', D, out=(m, 0, .3))
 
-# The eye on the right of the sheet; the other is its mirror image, the brows and the grin are not.
-EYE = [(.0430, 1.6985), (.0750, 1.7085), (.1070, 1.7075), (.1062, 1.6780), (.0990, 1.6570), (.0850, 1.6480), (.0660, 1.6480), (.0510, 1.6570), (.0440, 1.6760)]
-LOOK = (.0705, 1.6765)
+# His eye on the right of a front view; the other is its mirror image. rob chose them (B1823): two plain dark ovals, no whites and no
+# lid over them, under calm brows.
+EYE = [(.0560, 1.6740), (.0670, 1.6800), (.0780, 1.6740), (.0670, 1.6680)]   # the skin it lies on
+LOOK, IRIS, PUPIL = (.0670, 1.6740), (.0112, .0178), (.0050, .0080)
+LID = (.0195, .0250)                    # covers it wherever it looks (gaze() in public/person-model.js)
 def oval(w, h, n=10, top=1.0):
     """An upright oval, its top cut flat where the lid lies over it."""
     full = lambda t: math.copysign(abs(t) ** .8, t)     # a little fuller than an ellipse
@@ -156,37 +158,19 @@ def face(skin):
     a, b = (.043, out(.043, 1.677)), (.107, out(.107, 1.677)); slope = (b[1] - a[1]) / (b[0] - a[0])     # the eye lies flat, turned a little outwards
     flat = lambda x, y: a[1] + (abs(x) - a[0]) * slope
     n = Vector((-slope, 0, 1)).normalized(); lift = max(out(x, y) - flat(x, y) for x, y in EYE) + .0022
-    for m in (1, -1):
-        eye = [(m * x, y, flat(x, y) + lift) for x, y in EYE]; poly(g, 'eye', eye, out=(0, 0, 1))
-        # The upper lid: a dark bar standing out over the iris.
-        bar = [(.0400, 1.6930), (.0560, 1.7010), (.0755, 1.7045), (.1095, 1.7040)]; th = [.0060, .0070, .0072, .0062]; P = lambda x, y, d: (m * x, y, flat(x, y) + lift + d)
-        for i in range(3):
-            (x0, y0), (x1, y1) = bar[i:i + 2]; t0, t1 = th[i:i + 2]; c = Vector(P((x0 + x1) / 2, (y0 + y1) / 2, 0))
-            for q in ((P(x0, y0, .009), P(x1, y1, .009), P(x1, y1 + t1, .008), P(x0, y0 + t0, .008)), (P(x0, y0, .009), P(x1, y1, .009), P(x1, y1, -.004), P(x0, y0, -.004)),
-                      (P(x0, y0 + t0, .008), P(x1, y1 + t1, .008), P(x1, y1 + t1, -.004), P(x0, y0 + t0, -.004))): poly(g, 'lid', q, away=c + Vector((0, .003, -.004)))
-    band(g, 'hairb', [(.0240, 1.7290), (.0650, 1.7480), (.1090, 1.7660), (.1265, 1.7390)], [(.0330, 1.7040), (.0700, 1.7210), (.1095, 1.7350), (.1240, 1.7355)], out, .009)
-    band(g, 'hairb', [(-.0300, 1.7260), (-.0700, 1.7415), (-.1090, 1.7575), (-.1290, 1.7330)], [(-.0330, 1.7030), (-.0700, 1.7150), (-.1095, 1.7275), (-.1265, 1.7300)], out, .009)
+    for m in (1, -1): band(g, 'hairb', [(m * .0300, 1.7110), (m * .0620, 1.7215), (m * .0960, 1.7205), (m * .1130, 1.7090)], [(m * .0310, 1.6975), (m * .0630, 1.7075), (m * .0950, 1.7090), (m * .1120, 1.7050)], out, .008)
     ribbon(g, 'mouth', [(-.0350, 1.5690), (0, 1.5695), (.0230, 1.5735), (.0460, 1.5810), (.0610, 1.5920), (.0685, 1.6020)], [.0050, .0074, .0080, .0080, .0078, .0060], out, .0032)
-    # The lids of a blink cover the whole eye and carry the lashes at their foot.
-    lids = Geo(); cx, cy = .0755, 1.6775
-    # Its rim: round the eye and round the dark bar over it, the outermost points of both.
-    rim = sorted([(cx + (x - cx) * 1.13, cy + (y - cy) * 1.10) for x, y in EYE] + [(.0375, 1.6890), (.0375, 1.7010), (.0550, 1.7110), (.0755, 1.7145), (.1120, 1.7130), (.1120, 1.7000)])
-    def chain(pts):
-        q = []
-        for x, y in pts:
-            while len(q) > 1 and (q[-1][0] - q[-2][0]) * (y - q[-2][1]) <= (q[-1][1] - q[-2][1]) * (x - q[-2][0]): q.pop()
-            q.append((x, y))
-        return q[:-1]
-    rim = chain(rim) + chain(rim[::-1])
+    # The lids of a blink cover the whole eye, with the lashes across them.
+    lids = Geo(); rim = [(LOOK[0] + x, LOOK[1] + y) for x, y in oval(*LID, 8)]
     for m in (1, -1):
-        big = [(m * x, y, flat(x, y) + lift + .0105) for x, y in rim]
+        big = [(m * x, y, flat(x, y) + lift + .0062) for x, y in rim]
         poly(lids, 'skin', big, out=(0, 0, 1)); c = mid(big) - Vector((0, 0, .02))
         for i in range(len(big)): j = (i + 1) % len(big); p, q = big[i], big[j]; poly(lids, 'skin', (p, q, (q[0], q[1], q[2] - .014), (p[0], p[1], p[2] - .014)), away=c)
-        lash = [(.0440, 1.6640), (.0600, 1.6560), (.0900, 1.6555), (.1060, 1.6630)]
-        for (x0, y0), (x1, y1) in zip(lash, lash[1:]): poly(lids, 'lid', [(m * x, y, flat(x, y) + lift + .0125) for x, y in ((x0, y0 - .003), (x1, y1 - .003), (x1, y1 + .003), (x0, y0 + .003))], out=(0, 0, 1))
+        lash = [(.0505, 1.6715), (.0600, 1.6665), (.0740, 1.6665), (.0835, 1.6715)]
+        for (x0, y0), (x1, y1) in zip(lash, lash[1:]): poly(lids, 'lid', [(m * x, y, flat(x, y) + lift + .0080) for x, y in ((x0, y0 - .003), (x1, y1 - .003), (x1, y1 + .003), (x0, y0 + .003))], out=(0, 0, 1))
     disc = lambda pts, d: [(x, y, x * slope + d) for x, y in pts]
     iris, pupil = Geo(), Geo()
-    poly(iris, 'iris', disc(oval(.0182, .0285, 12), .0022), out=(0, 0, 1)); poly(pupil, 'pupil', disc([(x, y + .0055) for x, y in oval(.0092, .0185, 8)], .0042), out=(0, 0, 1))
+    poly(iris, 'iris', disc(oval(*IRIS, 12), .0022), out=(0, 0, 1)); poly(pupil, 'pupil', disc(oval(*PUPIL, 8), .0042), out=(0, 0, 1))
     at = Vector((LOOK[0], LOOK[1], flat(*LOOK) + lift))
     return g, lids, iris, pupil, {'eye': at, 'look': at + Vector((.01, 0, .01 * slope))}
 
