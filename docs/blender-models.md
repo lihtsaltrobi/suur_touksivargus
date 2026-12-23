@@ -92,6 +92,10 @@ One mesh and one draw a car, no texture and no material of its own: a new materi
 
     "$BLENDER" -b --factory-startup --python-exit-code 1 --python tools/blender/people.py -- --out public/models/people.glb
 
+`tools/blender/trees.py` makes the ten kinds of tree of `tree-rules.js` (B1825) into `public/models/trees.glb` (126 kB, under 150 kB): `<Kind>_crown`, `_wood` and a rowan's `_berries`, the bare winter form `<Kind>_bare_*`, and both far off, `<Kind>_far_*`, `<Kind>_bare_far_*`. Each kind is a row of numbers in `TREES`: the trunk's rings, the limbs, the clumps of the crown (the convex hull of a few corners each; faces hidden in another clump are dropped). A crown's colour is no hue but a tone (red, half of it) and how much snow lies there (green); `public/grove.js` puts the palette, spring, autumn and snow on it. Near at most 240 triangles (oak and birch 280, bush 90), far 28 (bare 46, spruce and bush 20): `tests/tree-model.test.mjs`. Keep the height of a kind, which `grove.js` stretches, and let near and far have the same outline and mean colour, or the swap shows. Without the file `grove.js` builds the plain trees of before.
+
+    "$BLENDER" -b --factory-startup --python-exit-code 1 --python tools/blender/trees.py -- --out public/models/trees.glb
+
 ## Checklist
 
 1. The old and the new side by side in all six views, and beside the other cars of its class: is it recognised by its outline alone? No maker's name or badge.

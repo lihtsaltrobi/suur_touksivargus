@@ -2,10 +2,11 @@
 import {T} from './art.js'
 import {gust} from './wind-rules.js'
 import {apart,tints,treeLook,treeReach} from './repeat-rules.js'
-import {form,look as seasonLook,crownColour,SPRING,SNOW,CROWN} from './tree-rules.js'
+import {form,look as seasonLook,crownColour,evergreen,SPRING,SNOW,CROWN} from './tree-rules.js'
 import {now} from './season.js'
 import {SPECS,TREE_SWAP,simpler,standInShare} from './lod-rules.js'
 import {noise,turning} from './fade-art.js'
+import {treeParts} from './tree-model.js'
 
 // B1277: the parts of a tree are wood (trunk, branches, berries) or crown. Only a crown takes the tree's tint and its
 // autumn colour (treeCrown 1); the wood keeps its bark. Its shading: 'cone' a conifer's tiers, dark inside; 'round' a
@@ -17,7 +18,51 @@ import {noise,turning} from './fade-art.js'
 const lum=c=>.3*c.r+.59*c.g+.11*c.b
 const LIGHT={round:lum(new T.Color(0x52a035)),cone:lum(new T.Color(0x207447))}
 const low=new T.Color(CROWN.low),top=new T.Color(CROWN.top),conifer=new T.Color(CROWN.spruce)
-function treeGeometry(kind,distant=false,season='summer'){
+// B1825: the shapes come from Blender (tools/blender/trees.py); the file has the bark's colours and the crown's tones, the
+// crown's hue stays the palette's here. Near and far take the same two heights for the low and the top tone, so nothing
+// changes colour in the swap.
+const treeGeometry=(kind,distant,season)=>modelled(kind,distant,season)||handBuilt(kind,distant,season)
+function modelled(kind,distant=false,season='summer'){
+  const {turned,fresh,snow}=seasonLook(kind,season),green=evergreen(kind),bare=season==='winter'&&!green
+  const parts=treeParts(kind,bare,distant),near=treeParts(kind,bare)
+  if(!parts||!near)return null
+  const points=[],colors=[],crowns=[],lies=[],c=new T.Color(),spring=new T.Color(SPRING.colour),white=new T.Color(SNOW)
+  let lo=Infinity,hi=-Infinity
+  if(near.crown)for(let i=1;i<near.crown.at.length;i+=3){lo=Math.min(lo,near.crown.at[i]);hi=Math.max(hi,near.crown.at[i])}
+  for(const [part,{at,tone}] of Object.entries(parts)){
+    if(part==='berries'&&season==='spring')continue
+    const leafy=part==='crown'
+    for(let i=0;i<at.length;i+=3){
+      points.push(at[i],at[i+1],at[i+2])
+      if(!leafy)c.fromArray(tone,i)
+      else{
+        const t=Math.min(CROWN.most,Math.max(green?.4:CROWN.least,tone[i]*2))
+        if(green)c.copy(conifer);else c.copy(low).lerp(top,T.MathUtils.smoothstep(at[i+1],lo+(hi-lo)*.05,hi))
+        c.multiplyScalar(t)
+        if(turned)c.setScalar(Math.min(1.25,.92*lum(c)/LIGHT.round)) // the tree's autumn colour (its instance colour) does the hue
+        else if(fresh)c.lerp(spring.setHex(SPRING.colour).multiplyScalar(t),kind==='birch'?SPRING.birch:SPRING.share)
+      }
+      c.toArray(colors,colors.length)
+      crowns.push(leafy?1:0);lies.push(tone[i+1])
+    }
+  }
+  const geo=new T.BufferGeometry()
+  geo.setAttribute('position',new T.Float32BufferAttribute(points,3))
+  geo.computeVertexNormals()
+  // Snow on what faces up: on bare wood and on a conifer's boughs, there where the model says it lies (green of a crown's colour).
+  if(snow){
+    const normal=geo.attributes.normal
+    for(let i=0;i<crowns.length;i++)if(!green||crowns[i]){
+      const up=green?T.MathUtils.smoothstep(normal.getY(i),.2,.6)*lies[i]*.85:T.MathUtils.smoothstep(normal.getY(i),.3,.68)*(distant?.3:snow)
+      if(up>0)c.fromArray(colors,i*3).lerp(white,up).toArray(colors,i*3)
+    }
+  }
+  geo.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+  geo.setAttribute('treeCrown',new T.Float32BufferAttribute(crowns,1))
+  return geo
+}
+// The shapes of before B1825, where the file could not be had.
+function handBuilt(kind,distant=false,season='summer'){
   const points=[],colors=[],crowns=[],snowy=[]
   const {bare,turned,fresh,snow}=seasonLook(kind,season)
   const neutral=new T.Color(),spring=new T.Color(SPRING.colour)
