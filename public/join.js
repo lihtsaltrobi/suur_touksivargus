@@ -5,6 +5,8 @@ import {local} from './city.js'
 import {startPicker} from './start-map.js'
 import {wearing,keepLook} from './season-wear.js'
 import {joinTabs} from './join-tabs.js'
+import {classic,visitor} from './join-booth-rules.js'
+import {openBooth} from './join-booth.js'
 import {plain} from './plain.js' // B1707: the preview keeps its smoothed edges
 
 // B1620: true when this browser had no look of its own and the player joined with the screen's defaults untouched:
@@ -36,13 +38,15 @@ export async function join({p,scene,town,renderer,camera,sun,skip}){
     p.name=saved;p.profile={...hair(),...Object.fromEntries(fields.map(f=>[f.name,f.selectedIndex])),fit:fit(),...gymLook(saved)}
     form.remove();document.body.classList.remove('joining');return true
   }
-  joinTabs(form) // B1649: the look on tabs, one group at a time
+  // B1916: a returning player only goes on, a new one gets the photo booth (join-booth.js); the tools' ?test keeps the form.
+  const kind=classic(location.search)?'form':visitor(saved)
+  if(kind==='form')joinTabs(form) // B1649: the look on tabs, one group at a time
   const start=startPicker(form) // B1482: where to start
   const stage=group(scene)
   const bolt=vehicle(stage,'Bolt')
   const park=local(11.62,6.12)
   bolt.position.set(park.x,.09,park.z);bolt.rotation.y=-1.24
-  let actor,frame,turn=0
+  let actor,frame,booth,turn=0
   const canvas=renderer.domElement,previewEvents=new AbortController()
   canvas.addEventListener('pointerdown',e=>{
     if(e.isPrimary&&e.button===0)canvas.setPointerCapture(e.pointerId)
@@ -71,23 +75,28 @@ export async function join({p,scene,town,renderer,camera,sun,skip}){
   sun.position.set(p.x+5,35,p.z+55)
   sun.target.position.copy(actor.position)
   const preview=now=>{
-    const portrait=innerWidth<700&&innerHeight>innerWidth
-    const d=portrait?6:2.79,a=p.a
-    const dx=Math.sin(a),dz=Math.cos(a)
-    camera.position.set(p.x+d*dx,1.31,p.z+d*dz)
-    camera.rotation.set(-.065,a,0,'YXZ')
-    camera.setViewOffset(innerWidth,innerHeight,portrait?0:-innerWidth*.177,portrait?innerHeight*.27:0,innerWidth,innerHeight)
-    actor.rotation.y=a+Math.PI-.29+turn+.055*Math.sin(now*.001)
     actor.userData.animate(now*.001,false,false,false)
+    if(booth)booth.frame(now)
+    else{
+      const portrait=innerWidth<700&&innerHeight>innerWidth
+      const d=portrait?6:2.79,a=p.a
+      const dx=Math.sin(a),dz=Math.cos(a)
+      camera.position.set(p.x+d*dx,1.31,p.z+d*dz)
+      camera.rotation.set(-.065,a,0,'YXZ')
+      camera.setViewOffset(innerWidth,innerHeight,portrait?0:-innerWidth*.177,portrait?innerHeight*.27:0,innerWidth,innerHeight)
+      actor.rotation.y=a+Math.PI-.29+turn+.055*Math.sin(now*.001)
+    }
     town.update(p.x,p.z,now/1000)
     const labels=town.tiles.get('0,0')?.g?.getObjectsByProperty('isSprite',true).filter(o=>o.userData.marker)||[]
     for(const label of labels)label.visible=false
     plain(renderer,scene,camera)
+    booth?.drawn()
     for(const label of labels)label.visible=true
     frame=requestAnimationFrame(preview)
   }
   frame=requestAnimationFrame(preview)
   form.hidden=false
+  if(kind!=='form')booth=openBooth({form,p,stage,camera,renderer,kind,ride:bolt,actor:()=>actor})
   input.oninput=()=>input.setCustomValidity('')
   await new Promise(resolve=>{
     form.onsubmit=e=>{
@@ -109,7 +118,7 @@ export async function join({p,scene,town,renderer,camera,sun,skip}){
       resolve()
     }
   })
-  previewEvents.abort()
+  previewEvents.abort();booth?.close()
   cancelAnimationFrame(frame)
   dispose(stage);camera.clearViewOffset()
   start.apply(p)

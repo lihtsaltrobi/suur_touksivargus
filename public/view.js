@@ -102,6 +102,9 @@ void main() {
 	gl_FragColor.rgb += ( fract( sin( dot( gl_FragCoord.xy, vec2( 12.9898, 78.233 ) ) ) * 43758.5453 ) - 0.5 ) / 255.0; // no bands
 }`}))
   dome.renderOrder=2;scene.add(dome)
+  // B1916: a clear day until the first frame of play, for the welcome screen.
+  const clear=skyAt(),u=skyUniforms
+  for(const [k,c] of [[u.skyZenith,clear.zenith],[u.skyMid,clear.mid],[u.skyHorizon,clear.horizon],[u.skyGlow,clear.glow]])k.value.setHex(c)
   // Clouds stand still over the whole playable area and drift with the wind,
   // so moving players pass under them instead of carrying them along.
   const clouds=group(scene)

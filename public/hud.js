@@ -20,7 +20,7 @@ import * as music from './music.js'
 import {mapView} from './map-view.js'
 import {purse} from './purse.js'
 import {speak} from './voice-rules.js'
-import {shapes,bodyOf} from './appearance.js'
+import {body,bodyOf,bodyDefaults} from './appearance.js'
 import {notices,pages,goals,hints,urgent,chip,forTouch,human,secondsFor,OPEN} from './hud-rules.js'
 import {roomKeys} from './touch-rules.js'
 import {G,w as world} from './game.js'
@@ -311,15 +311,25 @@ export function hud(w,city,plugins){
       show('Juuksur '+salon.name,`<form id="salon" lang="et">
         <canvas width="700" height="400" aria-label="Eest ja tagant"></canvas>
         <div class="appearance"><label>Soeng<select name="hair"></select></label>
+        <label>Tegelane<select name="model"><option>Mees</option><option>Naine</option></select></label>
+        <label>Nahatoon<select name="skin"><option>Hele</option><option>Pruun</option><option>Kuldne</option><option>Vaskne</option></select></label>
+        <label>Pikkus<select name="tall"></select></label>
+        <label>Kaal<select name="mass"></select></label>
         <label>Kehakuju<select name="shape"></select></label>
         <div class="dyes" role="radiogroup" aria-label="Juuksevärv"><span>Juuksevärv</span></div></div>
         <button>Salvesta · €${salon.fee}</button></form>`)
-      const form=$('salon'),hair=hairFields(form,p.profile),shape=form.elements.shape
-      for(const name of shapes)shape.add(new Option(name))
-      shape.selectedIndex=bodyOf(p.profile).shape
-      const look=()=>({...hair(),shape:shape.selectedIndex}),was={...p.profile,shape:bodyOf(p.profile).shape}
+      // B1916: and the rest of the body, which only the welcome screen could change before.
+      const form=$('salon'),hair=hairFields(form,p.profile),of=()=>({model:p.profile.model??0,skin:p.profile.skin??p.look,...bodyOf(p.profile)}),was={...p.profile,...of()}
+      for(const k in body)for(const name of body[k])form.elements[k].add(new Option(name))
+      for(const [k,v] of Object.entries(of()))form.elements[k].selectedIndex=v
+      const look=()=>({...hair(),...Object.fromEntries(Object.keys(of()).map(k=>[k,form.elements[k].selectedIndex]))})
       form.onkeydown=e=>e.stopPropagation()
-      form.onchange=()=>{preview=renderer=>mirror(form.querySelector('canvas'),p.look,{...p.profile,...look()},renderer)}
+      // The mirror shows the head, and the whole of you while it is the body that changes.
+      form.onchange=e=>{
+        const k=e?.target.name,m=form.elements.model
+        if(k==='model')for(const n of ['tall','mass'])if(form.elements[n].selectedIndex===bodyDefaults[1-m.selectedIndex][n])form.elements[n].selectedIndex=bodyDefaults[m.selectedIndex][n]
+        preview=renderer=>mirror(form.querySelector('canvas'),p.look,{...p.profile,...look()},renderer,k==='model'||k in body)
+      }
       form.onsubmit=e=>{
         e.preventDefault()
         const style=look()

@@ -63,7 +63,10 @@ export function patient(renderer,scene,shadows=()=>{}){
     if(shade)material=shader(material,object,geometry)
     if(!patience.on)return draw.call(this,camera,root,geometry,material,object,group)
     if(!shade&&(root!==scene||shown.has(object)))return draw.call(this,camera,root,geometry,material,object,group)
-    if(frame!==G.elapsed){frame=G.elapsed;fresh=0;if(again){again=false;shadows()}}
+    // B1916: the game's clock stands still on the welcome screen, where three.js's own count of frames tells them apart:
+    // with one "frame" for the whole of it, whatever came fourth never appeared there.
+    const at=G.elapsed||renderer.info.render.frame
+    if(frame!==at){frame=at;fresh=0;if(again){again=false;shadows()}}
     if(fresh>=most&&!renderer.properties.get(material).currentProgram){if(shade)again=true;stats.held++;return}
     asking=true
     try{draw.call(this,camera,root,geometry,material,object,group);if(!shade)shown.add(object)}
