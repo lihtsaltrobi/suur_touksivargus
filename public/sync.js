@@ -22,7 +22,7 @@ import {seatOf,sit} from './seats.js'
 import {gone} from './glass-rules.js'
 import {shards} from './glass-shards.js'
 import {skiing} from './ski.js'
-import {G,onFrame,onSetup,testApi,p,w,net,town,scene,slope,acts,copter,distance,cover,floor} from './game.js'
+import {G,onFrame,onSetup,testApi,p,w,net,town,scene,slope,acts,copter,distance,cover,floor,camera} from './game.js'
 import {roadPitch} from './motion.js'
 import {roadRoll,settle as tiltTo} from './ground-contact-rules.js'
 import {banking,follow,riderLean} from './cycle-lean-rules.js'
@@ -258,9 +258,10 @@ export function syncActors(dt){
       o.gun.visible=!!q.aim||q.weapon>0
       if(q.aim&&!o.pose)raiseArms(o.body,q.weapon>0)
     }
-    // B1765: on a kick scooter with both soles on the deck (scooter-pose.js).
+    // B1765: on a kick scooter by how it moves here (scooter-pose.js); standing it leans a little towards the foot on the ground.
     if(o.act&&scooter(q.ride))o.body.position.copy(o.act.rest) // the hop onto it (acts.js) starts from where one stands
-    if(o.body&&!o.pose&&scooter(q.ride))o.bike.rotation.z=rider(o.body,o,o.bike,q.ride,o.lean,dt,{two:carrying.has(q===p?net.id:q.id),bars:!q.carry,sway:o.hitReact})
+    if(o.body&&!o.pose&&scooter(q.ride))o.bike.rotation.z=rider(o.body,o,o.bike,q.ride,o.lean,dt,{two:carrying.has(q===p?net.id:q.id),bars:!q.carry,sway:o.hitReact,
+      air:q===p?G.grounded===false&&G.air>.04:o.position.distanceTo(camera.position)<40&&o.position.y-floor(o.position.x,o.position.z,o.position.y+.3)>.14})
     copter.hold(o,q);cover.draw(o,q)
     serveHand(o,q)
     acts.play(o,q,G.elapsed)

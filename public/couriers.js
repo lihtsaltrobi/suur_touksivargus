@@ -169,7 +169,8 @@ export function show(s,x,z,heading,speed,time,cx=camera.position.x,cz=camera.pos
   s.name.visible=d<LABEL
   if(s.type==='Bike'&&d<POSE)roll(s.actor,s.actor,'Bike',speed,time)
   // B1765: the one on a kick scooter stands on it as a player does (scooter-pose.js).
-  if(s.type==='Kick')s.g.rotation.z=rider(s.actor,s.g,s.ride,'Kick',0,0)
+  if(s.type==='Kick')s.g.rotation.z=rider(s.actor,s.g,s.ride,'Kick',0,G.elapsed-(s.drawn??G.elapsed),{off:.04})
+  s.drawn=G.elapsed
   const o=s.obstacle;o.x=x;o.y=s.y;o.z=z;o.a=heading+Math.PI
   movers.push(o)
 }

@@ -2,12 +2,13 @@
 // them (sync.js, seats.js) and the couriers of the street (couriers.js). Every screen works it out from how the scooter
 // is drawn there; nothing is sent.
 import {T} from './art.js'
-import {fresh,solve,joints} from './scooter-pose-rules.js'
+import {fresh,step,solve,joints} from './scooter-pose-rules.js'
 import {lay} from './hand-place-rules.js'
 import {setBehind} from './seats.js'
-import {G,testApi} from './game.js'
+import {G,camera,floor,testApi} from './game.js'
 
-const kept=new WeakMap(),how={},hands=[new T.Vector3(),new T.Vector3()]
+export const near=40 // metres from the camera within which a rider moves; further off they stand still on the deck
+const kept=new WeakMap(),move={type:'',x:0,y:0,z:0,a:0,pitch:0,lean:0,roll:0},how={},hands=[new T.Vector3(),new T.Vector3()]
 // What a figure's own pose needs, once for each figure.
 function state(body){
   let k=kept.get(body)
@@ -28,11 +29,18 @@ function put(body,out,arms=true){
 }
 // body: the figure, standing at body.position in the scooter's frame; o: what stands in the world with the place, the
 // heading and the pitch; frame: what rolls with the lean (o or a group in it). Returns the roll it is drawn with.
-export function rider(body,o,frame,type,lean,dt,{two=false,bars=true,sway=null}={}){
+export function rider(body,o,frame,type,lean,dt,{air=false,two=false,bars=true,sway=null,off=0}={}){
   const k=state(body),{rig,s,out}=k
   rig.x=body.position.x;rig.y=body.position.y;rig.z=body.position.z
-  how.two=two;how.bars=bars;how.pillion=false;how.sway=sway;how.steer=frame.userData.steered||0;how.far=true
-  solve(s,type,rig,0,out,how);put(body,out);return lean
+  how.two=two;how.bars=bars;how.pillion=false;how.sway=sway;how.steer=frame.userData.steered||0;how.far=o.position.distanceTo(camera.position)>near
+  if(how.far){
+    if(k.far!==type+two){solve(s,type,rig,0,out,how);k.far=type+two;s.x=NaN;s.away=true}
+    put(body,out);return lean
+  }
+  k.far=null
+  move.type=type;move.x=o.position.x;move.y=o.position.y;move.z=o.position.z;move.a=o.rotation.y;move.pitch=o.rotation.x;move.lean=lean
+  step(s,move,dt,{air,two,size:rig.sz,ground:off?(x,z,y)=>floor(x,z,y)+off:floor})
+  solve(s,type,rig,move.roll,out,how);put(body,out);return move.roll
 }
 // The one behind: with the rider's knees and lean, the hands on the rider's sides.
 const side=new T.Vector3()
@@ -40,7 +48,7 @@ export function pillion(body,driver,type,at){
   const k=state(body),{rig,out}=k,d=driver&&kept.get(driver)
   rig.sx=body.scale.x;rig.sy=body.scale.y;rig.sz=body.scale.z
   rig.x=body.position.x+at[0];rig.y=body.position.y;rig.z=body.position.z+at[1]
-  how.two=true;how.pillion=true;how.bars=false;how.sway=null;how.steer=0;how.far=true
+  how.two=true;how.pillion=true;how.bars=false;how.sway=null;how.steer=0;how.far=!d||d.far!==null
   solve(d?.s||k.s,type,rig,0,out,how)
   const j=body.userData.joints,torso=driver?.userData.joints?.body;put(body,out,false)
   if(!torso)return
@@ -50,4 +58,4 @@ export function pillion(body,driver,type,at){
   }
 }
 setBehind(pillion)
-testApi({scooterPose:{of(id='me'){return !!kept.get(G.actors.get(id)?.body)}}})
+testApi({scooterPose:{of(id='me'){const k=kept.get(G.actors.get(id)?.body);return k&&{phase:k.s.foot.phase,to:k.s.foot.to,v:k.s.v,acc:k.s.acc,u:k.s.u,roll:k.s.prop,kicks:k.s.kicks}}}})
