@@ -19,6 +19,7 @@ import {toneMode} from './tone.js'
 import {skyAt,cloudsAt,sunInSky,skyShader} from './sky-rules.js'
 import {skylit} from './skylight.js'
 import * as sound from './sound.js'
+import {isWebGPU} from './renderer-rules.js'
 import {G,onFrame,testApi,p,w,net,scene,camera,copter,floor,roof,renderer} from './game.js'
 import {aiming,steady,gun,strayNow,coneNow,sightFov} from './weapons-play.js'
 import {aboard,looking} from './input.js'
@@ -43,7 +44,7 @@ const skyUniforms={skyZenith:{value:new T.Color()},skyMid:{value:new T.Color()},
 const cloudUniforms={cloudTop:{value:new T.Color()},cloudSide:{value:new T.Color()},cloudUnder:{value:new T.Color()},cloudRim:{value:new T.Color()}}
 export const skyNow={zenith:skyUniforms.skyZenith.value}
 // B1309: this frame's daylight (1 noon, 0 night, a room's own light mixed in) and whether it is a room, for bloom.js.
-export const lightNow={day:1,room:false}
+export const lightNow={day:1,sky:1,room:false}
 const cloudMaterial=new T.MeshBasicMaterial({fog:false,toneMapped:false})
 cloudMaterial.onBeforeCompile=s=>{
   Object.assign(s.uniforms,skyUniforms,cloudUniforms)
@@ -149,15 +150,17 @@ export function drawCross(){
   cross.style.setProperty('--ring',size+'px');cross.classList.toggle('spread',size>0)
 }
 export function view(minutes,dt){
-  // B1529: a room inside its house in the city keeps the light of the separate rooms, eased in through its door.
-  const lit=G.indoor&&!w.game?G.indoor.lit:0,outdoors=w.game?1:daylightAt(minutes)
-  const day=outdoors+(1-outdoors)*lit
+  // B1222: a room inside its house has a light of its own (near-light.js), so the street keeps its hour. The halls without
+  // one (erm-hall.js, tartu-jaam-hall.js: they have no frame f) still get noon's light, eased in through the door.
+  // seen: how light it is round the player, for the exposure and what goes by it.
+  const within=G.indoor&&!w.game?G.indoor.lit:0,lit=G.indoor?.f&&!isWebGPU(renderer)?0:within,outdoors=w.game?1:daylightAt(minutes)
+  const day=outdoors+(1-outdoors)*lit,seen=outdoors+(1-outdoors)*within
   const twilight=4*day*(1-day)
   // B1573: in the city a stronger, golden-afternoon sun as the key and a weaker sky as the fill (light-rules.js);
   // the rooms keep the light and exposure they were made for.
   const room=!!w.game
-  lightNow.day=day;lightNow.room=room
-  renderer.toneMappingExposure=exposureFor(toneMode(),day,room) // B1303, B1304: for the chosen curve (tone.js)
+  lightNow.day=seen;lightNow.sky=day;lightNow.room=room
+  renderer.toneMappingExposure=exposureFor(toneMode(),seen,room) // B1303, B1304: for the chosen curve (tone.js)
   sun.intensity=sunPower(day)*(room?1:key(day)*moonlight(day))
   sun.color.set(room?0xffdfb1:sunColor(minutes,day)).lerp(twilightSun,twilight)
   const eye=copter.at||p

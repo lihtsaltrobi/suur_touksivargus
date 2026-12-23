@@ -5,7 +5,7 @@ import {gather} from './hand-model.js'
 import {brandSign} from './brand-sign.js'
 import {museum} from './raeapteek-rules.js'
 import {serves as ermServes} from './erm-rules.js'
-import {typeOf} from './shop-room-rules.js'
+import {typeOf,sizes} from './shop-room-rules.js'
 import {shopRoom} from './shop-room-art.js'
 import {cells} from './near-cells.js'
 import {rehang} from './door-parts.js'
@@ -223,6 +223,7 @@ export function furnish(w,place,menu,{open=false,h=7,size}={}){
     }
   }
   box(g,color,0,h-.09,0,14,.2,15)
+  for(let z=-5.8;z<6.8;z+=3)for(const x of [-3.4,3.4])box(g,0xfffbe8,x,h-.21,z,1.6,.05,.3) // B1222: its lamps, where near-light-rules.js has them
   if(!open)box(g,trim,0,1.4,7.21,2.24,2.8,.17)
   sign(g,open?'TÄNAVALE':'TÄNAVALE · X',0,3.25,7.06,3,.54,'#12565a').rotation.y=Math.PI
   brandSign(g,place,0,Math.min(3.8,h-.7),-7.12,place.sign?6:8,place.sign?1.15:.95,'#14283b','#ffe6ab')
@@ -286,7 +287,8 @@ export const extras=[]
 export function visit(place){
   const menu=menuFor(place)
   let animate,world,more=[]
-  return {id:'place-'+place.id,manifest:{name:place.name,peaceful:true},canDress:()=>!!typeOf(place)?.dress,
+  return {id:'place-'+place.id,shell:{place,size:typeOf(place)&&(typeOf(place).sizes||sizes)[0]},manifest:{name:place.name,peaceful:true}, // B1222: shell for near-light.js
+   canDress:()=>!!typeOf(place)?.dress,
     enter(w){world=w;w.warp((w.net.id%5-2)*.7,5.5);animate=furnish(w,place,menu);more=extras.map(f=>f(w,place)).filter(Boolean)},
     tick(){
       const now=world.now()/1000

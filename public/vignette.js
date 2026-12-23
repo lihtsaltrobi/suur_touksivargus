@@ -8,7 +8,7 @@ const layer=typeof document!=='undefined'?document.getElementById('vignette'):nu
 const v={now:NaN,shown:NaN}
 onFrame(520,dt=>{
   if(!layer)return
-  const want=strength({day:p.room==='city'?daylightAt(G.minutes):1,speed:p.speed,ride:!!p.ride})
+  const want=strength({day:p.room==='city'&&G.indoor?.where!=='room'?daylightAt(G.minutes):1,speed:p.speed,ride:!!p.ride})
   v.now=Number.isFinite(v.now)?v.now+(want-v.now)*(1-Math.exp(-Math.max(0,dt))):want
   if(!(Math.abs(v.now-v.shown)<.004)){v.shown=v.now;layer.style.setProperty('--vignette',v.now.toFixed(3))}
 })

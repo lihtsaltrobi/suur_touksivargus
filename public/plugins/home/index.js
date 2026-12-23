@@ -243,6 +243,8 @@ function build(){
   if(f==='tile')for(const [n,len,across] of [[W,D,1],[D,W,0]])for(let i=-n/2+.5;i<n/2;i+=.5)box(shell,line,across?i:0,.002,across?0:i,across?.02:len,.004,across?len:.02)
   if(f==='concrete')for(let x=-W/2+2;x<W/2;x+=2)box(shell,line,x,.002,0,.03,.004,D)
   const plan=rm.plan
+  // B1222: lamplight (near-light.js) instead of the noon sun over the open top; a terrace has the sky.
+  w.shell=design||plan?.terrace?null:{place:{kind:'kodu'},h:H+.4,size:{half:W/2+.4,back:-D/2-.4}}
   for(const [x,z,width,depth,inner] of [[0,-D/2-.1,W+.4,.2,[0,1]],[0,D/2+.1,W+.4,.2,[0,-1]],[-W/2-.1,0,.2,D,[1,0]],[W/2+.1,0,.2,D,[-1,0]]]){
     // B1559: a terrace's outer wall is a railing with the sky above it.
     if(plan?.terrace&&inner[1]===1&&!design){

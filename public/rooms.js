@@ -40,7 +40,7 @@ const visit=visits(exit)
 export function enter(game){
   if(p.ride||p.seat||p.carry)return toast('Dismount or place your crate first')
   w.back={x:p.x,y:p.y,z:p.z,a:p.a}
-  w.game=game;w.leave=visit.open();outside.visible=false;w.root=group(scene);w.solids=[];p.room=game.id
+  w.shell=null;w.game=game;w.leave=visit.open();outside.visible=false;w.root=group(scene);w.solids=[];p.room=game.id
   net.update();game.enter(w);net.update();w.events.dispatchEvent(new Event('enter'))
 }
 export function exit(){

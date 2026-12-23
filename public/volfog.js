@@ -45,7 +45,7 @@ let count=0,sun=null
 onFrame(612,dt=>{
   const tier=volfog.tier=G.quality??level(),plan=planFor(tier)
   const indoors=!volfog.on||!!w?.game||p?.room!=='city'||lightNow.room||!able()
-  const want=volfog.want=amountsAt({mist:mist.strength,rain:today.rain,snow:today.snow,cloud:today.cloud,day:lightNow.day,indoors,tier})
+  const want=volfog.want=amountsAt({mist:mist.strength,rain:today.rain,snow:today.snow,cloud:today.cloud,day:lightNow.sky,indoors,tier})
   const n=volfog.now
   // Off at once when the city is left, eased in and with the weather otherwise.
   for(const k of ['halos','rays','density','patches'])n[k]=indoors||!plan?0:ease(n[k],want[k],dt,1.5)

@@ -33,7 +33,7 @@ onFrame(598,()=>{
   if(!scene?.fog||!camera)return
   if(w.game){aerial.tone.x=0;aerial.air.x=0;aerial.now=null;return}
   // The sky as the dome has it this frame (view.js: the daylight with a room's own light, the weather).
-  const day=lightNow.day,s=skyAt({day,cloud:today.cloud,flash:today.flash}),u=uniforms
+  const day=lightNow.sky,s=skyAt({day,cloud:today.cloud,flash:today.flash}),u=uniforms
   put(u.aerialZenith,s.zenith);put(u.aerialMid,s.mid);put(u.aerialHorizon,s.horizon);put(u.aerialGlow,s.glow)
   const way=sunWay(G.minutes),sun=sunInSky(way,day);Object.assign(u.aerialSun.value,{x:sun.x,y:sun.y,z:sun.z,w:s.glowStrength})
   // The moon follows the key light after the disc sinks below the horizon. Clouds hide both.

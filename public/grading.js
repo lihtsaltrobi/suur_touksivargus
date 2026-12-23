@@ -12,7 +12,7 @@ const layer=typeof document!=='undefined'?document.getElementById('grade'):null
 const v={want:null,now:null,filter:'',tint:''}
 onFrame(523,dt=>{
   if(!canvas)return
-  v.want=grade({day:w.game?1:daylightAt(G.minutes),health:stats?.health??100,inside:!!p.room&&p.room!=='city'})
+  v.want=grade({day:w.game?1:daylightAt(G.minutes),health:stats?.health??100,inside:!!p.room&&p.room!=='city'||G.indoor?.where==='room'})
   v.now=ease(v.now,v.want,dt)
   const f=[sharpening.filter,bright(exposed.shown),filter(v.now)].concat(G.slowLook||[]).filter(Boolean).join(' ') // B1317: sharpened first; B1171: slowmo.js last
   if(f!==v.filter){v.filter=f;canvas.style.filter=f}

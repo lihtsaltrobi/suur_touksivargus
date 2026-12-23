@@ -22,6 +22,7 @@ import {T} from './art.js'
 import {level} from './quality.js'
 import {lightNow} from './view.js'
 import {farthest} from './csm.js'
+import {nearLights,roomBox} from './near-light.js'
 import {onSetup,testApi,renderer,scene,camera,canvas,w} from './game.js'
 
 let choice=null
@@ -46,6 +47,7 @@ uniform float radius,fmul,fadd,intensity,power,fadeFrom,fadeTo,mostPx,leastPx,ra
 uniform mat4 camWorld,shadowMatrix;uniform sampler2DShadow sunShadow;uniform vec3 sunWay,light;uniform float shadowOn,shadowBias;
 uniform mat4 farMatrix;uniform sampler2DShadow farShadow;uniform float farOn,farBias;
 ${depthGlsl}
+${roomBox}
 // Whether the sun reaches a point by its farthest map; outside it, yes.
 float farLit(vec3 at){
   vec4 c=farMatrix*vec4(at,1.);c.xyz/=c.w;c.z+=farBias;
@@ -128,9 +130,9 @@ void main(){
   vis=clamp(vis/float(SLICES),0.,1.);
   float dark=corners?clamp(intensity*fade,0.,1.)*(1.-pow(vis,power)):0.;
   vec3 at=(camWorld*vec4(P,1.)).xyz,n=normalize(mat3(camWorld)*N);
-  float sky=skyShare(at,n);
+  float box=roomAt(at),sky=mix(skyShare(at,n),1.,box); // B1222: a room's light is all its own
   // Only the shade: what the sun reaches keeps its light.
-  float kept=(1.-dark)*mix(openShade(at,n,turn,dist),1.,sunLit);
+  float kept=(1.-dark)*mix(openShade(at,n,turn,dist),1.,max(sunLit,box));
   gl_FragColor=vec4(raw>1.5?sky:raw>.5?kept/${DEPTH.open.toFixed(3)}:mix(1.,kept,sky),dist,0.,1.);
 }`
 // 3: the blur, 4×4 (the pattern's size), only over neighbours on about the same surface: their depth is compared with
@@ -159,7 +161,7 @@ const program=mode=>programs[mode]||=(()=>{
     radius:{value:1},fmul:{value:0},fadd:{value:0},intensity:{value:1},power:{value:1},fadeFrom:{value:far.from},fadeTo:{value:far.to},
     mostPx:{value:most},leastPx:{value:least},raw:{value:0},camWorld:{value:camera.matrixWorld},shadowMatrix:{value:new T.Matrix4()},
     sunShadow:{value:null},sunWay:{value:new T.Vector3(0,1,0)},light:{value:new T.Vector3(1,1,0)},shadowOn:{value:0},shadowBias:{value:0},
-    farMatrix:{value:new T.Matrix4()},farShadow:{value:null},farOn:{value:0},farBias:{value:0}})
+    farMatrix:{value:new T.Matrix4()},farShadow:{value:null},farOn:{value:0},farBias:{value:0},nearLights})
 })()
 // A shadow sampler with no map bound fails the whole draw, and the last picture's shading would stay: this stands in.
 const empty=new T.DepthTexture(1,1);empty.compareFunction=T.LessEqualCompare;empty.needsUpdate=true
