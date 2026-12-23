@@ -2,12 +2,15 @@
 // phone rises beside the city, and the page, untouched, lies on its glass by a CSS matrix, so every app, key and field works
 // as on the plain phone. On a small window, with touch buttons, on WebGPU or without the model the plain view stays
 // (phone-view-rules.js layout).
-import {layout,aside,cornerMatrix,css,finer,rest,step,below,fresh,sway,walkKeys,wide} from './phone-view-rules.js'
+import {layout,aside,cornerMatrix,css,finer,rest,step,below,fresh,sway,walkKeys,wide,eyesUp} from './phone-view-rules.js'
 import * as hand from './phone-hand.js'
 import {isWebGPU} from './renderer-rules.js'
 import {loading} from './loading.js'
 import {lightNow} from './view.js'
-import {G,onFrame,onDrawn,onSetup,testApi,phoneApp,renderer,camera,touch,copter,cab,p,w} from './game.js'
+import {throughEyes} from './first-person.js'
+import {active as film} from './cutscene.js'
+import {aboard} from './input.js'
+import {G,onFrame,onDrawn,onSetup,testApi,phoneApp,renderer,camera,touch,copter,cab,down as fallen,p,w} from './game.js'
 
 const box=document.getElementById('phone'),root=document.documentElement,still=matchMedia('(prefers-reduced-motion:reduce)')
 let at=null,fine=1,coarse=false,off=false,up=false,t=0,last='',pressed=-1e9,down=false,timing=null
@@ -61,6 +64,9 @@ const clear=()=>document.body.classList.remove('phone-in-hand')
 function hide(){up=false;down=false;if(!at)clear()}
 const heading=()=>{const e=camera.matrixWorld.elements;return [Math.atan2(e[8],e[10]),Math.asin(Math.max(-1,Math.min(1,e[9])))]}
 let was=null
+// B1958: through one's own eyes while the phone is in the hand; before the camera is placed (view.js 500).
+onFrame(499,()=>throughEyes(eyesUp({open:box.open,tilted:up&&!!at,app:phoneApp.app,down:fallen()||!!G.rescue,caught:!!G.pinned,hanging:!!(p.climb||p.hang),
+  film:film(),aboard:aboard(),craft:!!(G.heli||G.boat||G.cabin),drone:copter.flying,bino:!!G.bino})))
 onFrame(597,dt=>{ // after the camera has its last word
   if(!up&&!t){was=null;return}
   if(up&&ride!==driving()){ride=driving();place()}
@@ -89,7 +95,9 @@ onSetup(()=>{
   box.addEventListener('pointermove',press);box.addEventListener('wheel',press,{passive:true})
   box.addEventListener('focusin',()=>{if(typing())G.keys.clear()}) // the walk ends where the writing begins
   addEventListener('resize',()=>{if(box.open)place()})
-  // The file, the shape and the two small shaders are there before the phone is first wanted.
+  // The file, the shape and the two small shaders are there before the phone is first wanted. B1958: the file (26 kB) is
+  // asked for before the city's: behind them it came a minute late from a server just started. Not where fingers point.
+  if(!matchMedia('(pointer:coarse)').matches)hand.load()
   const early=()=>{
     if(loading()||document.hidden)return setTimeout(early,1000)
     hand.load().then(list=>{

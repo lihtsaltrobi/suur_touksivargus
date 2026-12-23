@@ -3,7 +3,11 @@
 // Pure rules for first-person.js and view.js.
 export const eyes=1.6
 // Where the camera sits in a vehicle: ahead of its middle and above the road, in metres.
+// B1958: those whose windscreen stands further forward than a car's, or the camera would be inside the cab; and the electric
+// scooter, on which one stands: a hand's breadth lower the fist on the bar fills the corner of the picture.
+const cabs={Bolt:{ahead:.25,up:1.78},Van:{ahead:1.9,up:1.62},SUV:{ahead:.95,up:1.5},Hiiluks:{ahead:1.1,up:1.6},Truck:{ahead:4,up:2.75}}
 export function bonnet(type,enclosed,bulk=0){
+  if(Object.hasOwn(cabs,type))return {...cabs[type]}
   if(!enclosed)return {ahead:.25,up:1.55}
   return {ahead:.8+bulk*.25,up:1.38+bulk*.35}
 }

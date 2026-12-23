@@ -58,6 +58,13 @@ export function sway(s,{turn=[0,0],pace=0,busy=false,still=false},dt){
   return s
 }
 
+// B1958 (Rob): with the phone in the hand one looks through the character's eyes (first-person.js throughEyes). Worked out
+// anew every frame from how things stand, so that nothing can leave the view behind. Not where the game has no such view
+// (a passenger, a seat, a boat, an aircraft, binoculars, the drone), not for the camera app, which pictures the player's
+// own view, nor while down, caught, hanging on a wall or in a film.
+export const eyesUp=({open=false,tilted=false,app='home',down=false,caught=false,hanging=false,film=false,aboard=false,craft=false,drone=false,bino=false})=>
+  open&&tilted&&app!=='camera'&&!down&&!caught&&!hanging&&!film&&!aboard&&!craft&&!drone&&!bino
+
 // The keys that still walk with the phone up: it is held in one hand and only the letters of a text field are taken.
 export const walkKeys=new Set(['KeyW','KeyA','KeyS','KeyD','ArrowLeft','ArrowRight'])
 
