@@ -64,8 +64,6 @@ def both(half):
     """Points from the front middle round his left side to the back middle, and back up the other side."""
     return half + [(-x, y, z) for x, y, z in reversed(half) if abs(x) > 1e-6]
 def flip(pts): return [(-x, y, z) for x, y, z in pts]
-def mirrored(g):
-    out = Geo(); out.verts = [Vector((-v.x, v.y, v.z)) for v in g.verts]; out.faces = [(tuple(reversed(f)), m) for f, m in g.faces]; return out
 def ground(g):
     """The height z of a surface seen from the front, at x, y."""
     tris = [(f[0], f[i], f[i + 1]) for f, _ in g.faces for i in range(1, len(f) - 1)]
@@ -171,8 +169,17 @@ def face(skin):
     ribbon(g, 'mouth', [(-.0350, 1.5690), (0, 1.5695), (.0230, 1.5735), (.0460, 1.5810), (.0610, 1.5920), (.0685, 1.6020)], [.0050, .0074, .0080, .0080, .0078, .0060], out, .0032)
     # The lids of a blink cover the whole eye and carry the lashes at their foot.
     lids = Geo(); cx, cy = .0755, 1.6775
+    # Its rim: round the eye and round the dark bar over it, the outermost points of both.
+    rim = sorted([(cx + (x - cx) * 1.13, cy + (y - cy) * 1.10) for x, y in EYE] + [(.0375, 1.6890), (.0375, 1.7010), (.0550, 1.7110), (.0755, 1.7145), (.1120, 1.7130), (.1120, 1.7000)])
+    def chain(pts):
+        q = []
+        for x, y in pts:
+            while len(q) > 1 and (q[-1][0] - q[-2][0]) * (y - q[-2][1]) <= (q[-1][1] - q[-2][1]) * (x - q[-2][0]): q.pop()
+            q.append((x, y))
+        return q[:-1]
+    rim = chain(rim) + chain(rim[::-1])
     for m in (1, -1):
-        big = [(m * (cx + (x - cx) * 1.13), cy + (y - cy) * (1.27 if y > cy else 1.10), flat(x, y) + lift + .0105) for x, y in EYE]
+        big = [(m * x, y, flat(x, y) + lift + .0105) for x, y in rim]
         poly(lids, 'skin', big, out=(0, 0, 1)); c = mid(big) - Vector((0, 0, .02))
         for i in range(len(big)): j = (i + 1) % len(big); p, q = big[i], big[j]; poly(lids, 'skin', (p, q, (q[0], q[1], q[2] - .014), (p[0], p[1], p[2] - .014)), away=c)
         lash = [(.0440, 1.6640), (.0600, 1.6560), (.0900, 1.6555), (.1060, 1.6630)]
@@ -217,7 +224,6 @@ def crown(g):
     left = [(-.190, 1.9580, .198), (-.138, 1.9280, .198), (-.022, 1.9330, .152), (.050, 1.9240, .092), (.104, 1.9080, .010), (.106, 1.9180, -.070), (.058, 1.9480, -.098)]
     right = [(-.190, 1.9580, .198), (-.196, 1.9240, .140), (-.166, 1.9220, .040), (-.118, 1.9280, -.060), (-.030, 1.9260, -.128), (.058, 1.9480, -.098)]
     c = Vector((-.03, 1.90, .02))
-    for q in ((0, 1, 1), (1, 1, 2), (1, 2, 2), (2, 2, 3), (2, 3, 4), (2, 4, 3), (3, 4, 5), (3, 5, 4)): pass
     tri = lambda *p: poly(g, 'hair', p, away=c)
     R, L, K = ridge, left, right
     tri(R[0], R[1], L[1]); tri(R[1], L[1], L[2]); tri(R[1], R[2], L[2]); tri(R[2], L[2], L[3]); tri(R[2], L[3], L[4]); tri(R[2], R[3], L[4]); tri(R[3], L[4], L[5]); tri(R[3], R[4], L[5])
@@ -378,7 +384,7 @@ def shoe():
         for s, h in ((-.0085, -.004), (-.0085, .0075), (.0085, .0075), (.0085, -.004)): v = m + d * s + up * h; q.append((v.y, v.z))
         # Each bar runs over the edge and a little down both sides.
         sweep(g, [[at(x, y - e, z) for y, z in q] for x, e in ((-w - .013, .021), (-w, 0), (w, 0), (w + .013, .021))], 'white', ('white', 'white'))
-    sweep(g, [[at(x, y, z) for x in ((-.027, .027) if 1 else ())] + [at(x, y1, z1) for x in (.027, -.027)] for y, z, y1, z1 in ((.126, -.112, .122, -.128), (.160, -.118, .156, -.137), (.180, -.124, .184, -.136))], 'shoe', (None, 'shoe'))
+    sweep(g, [[at(x, y, z) for x in (-.027, .027)] + [at(x, y1, z1) for x in (.027, -.027)] for y, z, y1, z1 in ((.126, -.112, .122, -.128), (.160, -.118, .156, -.137), (.180, -.124, .184, -.136))], 'shoe', (None, 'shoe'))
     return hang(g, KNEE, LEG)
 
 # ----------------------------------------------------------------------------------------------------------------- the file

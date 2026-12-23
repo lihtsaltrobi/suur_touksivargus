@@ -88,6 +88,10 @@ One mesh and one draw a car, no texture and no material of its own: a new materi
 
     "$BLENDER" -b --factory-startup --python-exit-code 1 --python tools/blender/animals.py -- --out public/models/animals.glb --renders .debug/r --views side,front34
 
+`tools/blender/people.py` makes a person (B1823) into `public/models/people.glb`: a trial of one figure, the man with short hair in the hoodie, cargo trousers and trainers (2412 triangles, 51 kB, under 3000 and 90 kB). `public/person-model.js` loads it only with `?newfolk` in the address or `newfolk` = `1` in localStorage. A mesh is named `<piece>_<colour>`, with the colours in the table `shades`, and lies about the joint of `person()` it hangs on, so the walk, the ride and the weapons are the same as before. Arms, legs, hands, shoes and eyes are made once, for his left, and mirrored. The numbers were read off the reference sheet: x to his left, y up, z to the nose, in metres of the figure.
+
+    "$BLENDER" -b --factory-startup --python-exit-code 1 --python tools/blender/people.py -- --out public/models/people.glb
+
 ## Checklist
 
 1. The old and the new side by side in all six views, and beside the other cars of its class: is it recognised by its outline alone? No maker's name or badge.

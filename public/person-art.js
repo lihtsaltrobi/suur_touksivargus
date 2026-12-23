@@ -453,7 +453,7 @@ export function person(g,look=0,profile={}){
   const join=outline=>{
     // B1739: one mesh and one outline, turned by the joints (B1385 had one of each for a limb); the lids are their own.
     const skirt=o.getObjectByName('dress-skirt'),loose=new Set([...arms,...forearms,...shins,...pupils,lids,...flaps])
-    weld((outline?'':'plain ')+JSON.stringify([look,profile]),o,[body,...arms,...forearms,...legs,...shins,...flaps,...skirt?[skirt]:[]],loose,outline,hipHeight,pupils)
+    weld((folk?'folk ':'')+(outline?'':'plain ')+JSON.stringify([look,profile]),o,[body,...arms,...forearms,...legs,...shins,...flaps,...skirt?[skirt]:[]],loose,outline,hipHeight,pupils)
   }
   o.userData.outline=()=>join(outline);o.userData.join=()=>join()
   o.userData.joints={body,legs,shins,arms,forearms,flaps}
