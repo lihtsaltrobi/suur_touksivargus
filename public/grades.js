@@ -100,10 +100,11 @@ export function shape(grades,x,z,base){
   // B1777: and along a deck a car wide where the model or an embankment beside it stands over it: the grass lay on the
   // branch of a fork that comes down to the ground. A deck in the air is far over the ground and cuts nothing;
   // a default deck's ramps are made to its height.
-  for(const g of grades)if(g.kind==='deck'&&g.width>=5&&!g.default){
+  // B1901: and along a path's own cutting (cut, server/foot-ramps.mjs), to its very height.
+  for(const g of grades)if(g.kind==='deck'&&(g.cut||g.width>=5&&!g.default)){
     if(far(g,x,z,g.half+ledge+fall))continue
-    const p=level(g,x,z,base,g.half+ledge+fall)
-    if(p&&p.h<y+sink)y=Math.min(y,p.h-sink*p.w+Math.max(0,p.d-g.half-ledge)*slope)
+    const p=level(g,x,z,base,g.half+ledge+fall),low=g.cut?.03:sink
+    if(p&&p.h<y+low)y=Math.min(y,p.h-low*p.w+Math.max(0,p.d-g.half-ledge)*slope)
   }
   return y
 }

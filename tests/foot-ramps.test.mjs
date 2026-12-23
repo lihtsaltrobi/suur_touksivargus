@@ -1,8 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {bridgeLevels,besideDeck,crossed} from '../server/bridge-levels.mjs'
-import {descend,wayDown,rampLine,gentle} from '../server/foot-ramps.mjs'
-import {prepare,abutment,deckAlong} from '../public/grades.js'
+import {descend,wayDown,rampLine,gentle,evened,evens,onBank} from '../server/foot-ramps.mjs'
+import {prepare,abutment,deckAlong,shape,nearest} from '../public/grades.js'
 import {datum,deck,footing,terrain} from '../public/streets.js'
 import {bridgeLift,liftAt,rise,clearOf} from '../public/water-rules.js'
 
@@ -76,4 +76,36 @@ test('B1892: a short footbridge over a ditch has a hump one walks over; a road b
   const steep=(length,foot)=>{const l=bridgeLift([[0,0],[length,0]],()=>0,()=>0,()=>true,foot);let m=0;for(let s=.1;s<=length;s+=.1)m=Math.max(m,Math.abs(liftAt(l,s)-liftAt(l,s-.1))/.1);return {m,l}}
   for(const n of [2,3,5,8,30])assert.ok(steep(n,true).m<=.37,n+' m: '+steep(n,true).m)
   assert.ok(steep(3,false).m>.8);approx(steep(30,true).l.lift,rise+clearOf(true),1e-9)
+})
+// A tile whose ground is 20 m, with paths over it.
+const flat={ways:ways=>p=>ways.filter(w=>w.line.some(q=>Math.hypot(q[0]-p[0],q[1]-p[1])<.1)),base:()=>20}
+const steepest=line=>Math.max(...line.slice(1).map((b,k)=>Math.abs(b[2]-line[k][2])/Math.hypot(b[0]-line[k][0],b[1]-line[k][1])))
+test('B1901: a path that leaves the edge of a road deck is let down to the ground, no steeper than it must',async()=>{
+  const way=path([[500,0],[530,0]]),env={ways:flat.ways([way]),base:()=>20,own:(w,[x])=>x<=510?20.6:null}
+  const [r,...more]=await evened([500,0],20.6,env)
+  assert.equal(more.length,0);assert.ok(!r.cut)
+  approx(r.line[0][2],20.6);approx(r.line.at(-1)[2],20,.06);assert.ok(steepest(r.line)<=evens[0]+.001)
+  // With 2 m of path before a street it is steeper, but still down before the street.
+  const short=path([[500,0],[512,0]]),street=road([[512,-50],[512,50]]),[s]=await evened([500,0],20.6,{...env,ways:flat.ways([short,street])})
+  approx(s.line.at(-1)[2],20,.06);assert.ok(steepest(s.line)<=evens.at(-1)+.001)
+  // What one walks over without a step stays as it is.
+  assert.deepEqual(await evened([500,0],20.05,{ways:flat.ways([way]),base:()=>20}),[])
+})
+test('B1901: a wall across a path is filled up on its low side, not cut',async()=>{
+  const way=path([[500,0],[530,0]]),base=x=>x<510?22:20,out=await evened([500,0],22,{ways:flat.ways([way]),base})
+  assert.ok(out.length===1&&!out[0].cut)
+  for(const [x,,h] of out[0].line)assert.ok(h>=base(x)-.05)
+  assert.ok(steepest(out[0].line)<=evens.at(-1)+.001)
+})
+test('B1901: only a path that starts on a deck under the ground is cut into it',async()=>{
+  const way=path([[500,0],[530,0]]),out=await evened([500,0],20,{ways:flat.ways([way]),base:x=>x<510?21:20,own:(w,[x])=>x<=503?20:null})
+  assert.ok(out.length===1&&out[0].cut)
+  const g=rampLine(out[0],'r'),lines=prepare([g],0)
+  assert.ok(g.cut&&shape(lines,506,0,21)<=nearest(lines[0].line,506,0).h) // the ground is cut down to it
+  assert.equal(shape(prepare([{...g,cut:false}],0),506,0,21),21)
+})
+test('B1901: the end of a footbridge on a steep bank stands as high as its path comes to it',async()=>{
+  const way=path([[500,0],[530,0]]),env=base=>({ways:flat.ways([way]),base})
+  approx(await onBank([500,0],20,env(x=>x<502?20:22)),21.5)
+  assert.equal(await onBank([500,0],20,env(()=>20)),20)
 })

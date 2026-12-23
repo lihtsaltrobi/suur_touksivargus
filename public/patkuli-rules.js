@@ -12,6 +12,17 @@ export function treads(n,length,h0,h1){
   const rise=(h1-h0)/n,depth=length/n
   return Array.from({length:n},(_,k)=>({s:(k+.5)*depth,depth,top:h0+rise*(rise>0?k+1:k),rise:Math.abs(rise)}))
 }
+// B1901: the same for a line of several pieces: the steps shared out over those that climb by how high they do, a slab
+// (flat) on a level one, and `mid` on the step half way down a flight.
+export function flights(line,steps){
+  const climbs=line.slice(1).map((b,k)=>b[2]-line[k][2]),all=climbs.reduce((n,c)=>n+Math.abs(c),0)
+  return climbs.flatMap((c,k)=>{
+    const from=line[k][3],long=line[k+1][3]-from
+    if(Math.abs(c)<.05)return long>.05?[{s:from+long/2,depth:long,top:line[k][2],rise:0,flat:true}]:[]
+    const n=Math.max(1,Math.round(steps*Math.abs(c)/all))
+    return treads(n,long,line[k][2],line[k+1][2]).map((q,i)=>({...q,s:q.s+from,mid:n>12&&i===n>>1}))
+  })
+}
 // Where a line crosses the outline of a house: [{x,z,dx,dz}] with the wall's direction.
 export function crossings(line,ring){
   const out=[]

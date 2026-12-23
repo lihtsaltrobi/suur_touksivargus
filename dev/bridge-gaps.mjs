@@ -208,7 +208,7 @@ async function footbridges(){
             was=y
           }
         }
-        const on=h.t.ways.filter(q=>!q.bridge&&q.line.some(v=>v[0]===p[0]&&v[1]===p[1])).map(q=>deck(h.t,...p,q)).find(v=>v!=null),g=on??terrain(h.t,...p)
+        const on=h.t.ways.filter(q=>!q.bridge&&q.line.some(v=>v[0]===p[0]&&v[1]===p[1])).map(q=>deck(h.t,...p,q)).find(v=>v!=null),g=on??road(h.t,...p)??terrain(h.t,...p)
         if(Math.abs(g-h.y)>.2)steps.push(['end',Math.abs(g-h.y),...p])
       }
       if(low<=1.5)o.flat++

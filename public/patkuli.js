@@ -3,7 +3,7 @@
 // passage under the house from the platform on to Rahukohtu is open, an arched gateway at each wall.
 import {box} from './art.js'
 import {terrain} from './streets.js'
-import {along,treads,crossings,reach} from './patkuli-rules.js'
+import {along,treads,flights,crossings,reach} from './patkuli-rules.js'
 
 const stone=0xa9a294,edge=0x8e877a,iron=0x2d3034,dark=0x15171a,plaster=0xd9d0bd,sett=0x7d7870
 export function patkuli(t){
@@ -11,10 +11,15 @@ export function patkuli(t){
   for(const gate of t.gates||[])for(const b of t.solids)if(b.gaps?.some(q=>q.gate===gate))passage(t,gate,b)
 }
 function flight(t,g){
-  const {line,length,steps}=g,wide=g.width-.3,list=treads(steps,length,line[0][2],line.at(-1)[2])
-  for(const q of list){
+  // B1901: a deck with steps is a stair that stands free: no pier under every tread but a leg under its landings, and
+  // each tile it lies in draws its own part.
+  const {line,length,steps}=g,wide=g.width-.3,free=g.kind==='deck',here=p=>!free||Math.round(p.x/300)*300===t.x&&Math.round(p.z/300)*300===t.z
+  for(const q of free?flights(line,steps):treads(steps,length,line[0][2],line.at(-1)[2])){
     // Down to the ground under it: where a switchback climbs over its own landing, a stone pier holds it up.
-    const p=along(line,q.s),deep=Math.max(q.rise+.45,q.top-terrain(t,p.x,p.z)+.3)
+    const p=along(line,q.s)
+    if(!here(p))continue
+    const deep=free?q.rise+.45:Math.max(q.rise+.45,q.top-terrain(t,p.x,p.z)+.3)
+    if(free&&(q.flat&&q.depth>1.5||q.mid)){const low=terrain(t,p.x,p.z)-.3,high=q.top-deep+.05;if(high-low>1)box(t.g,stone,p.x,(low+high)/2,p.z,.4,high-low,wide*.6).rotation.y=-Math.atan2(p.dz,p.dx)}
     box(t.g,stone,p.x,q.top-deep/2,p.z,q.depth+.02,deep,wide).rotation.y=-Math.atan2(p.dz,p.dx)
     box(t.g,edge,p.x+p.dx*(q.depth/2-.04),q.top+.005,p.z+p.dz*(q.depth/2-.04),.08,.012,wide).rotation.y=-Math.atan2(p.dz,p.dx)
   }
@@ -25,8 +30,8 @@ function flight(t,g){
     let last=null
     for(let i=0;i<=posts;i++){
       const p=along(line,length*i/posts),x=p.x-p.dz*side*wide/2,z=p.z+p.dx*side*wide/2,y=p.h+.9
-      box(t.g,iron,x,y-.45,z,.05,.95,.05)
-      if(last){const l=Math.hypot(x-last.x,z-last.z),rise=y-last.y;box(t.g,iron,(x+last.x)/2,(y+last.y)/2,(z+last.z)/2,Math.hypot(l,rise)+.04,.05,.05).rotation.set(0,-Math.atan2(z-last.z,x-last.x),Math.atan2(rise,l))}
+      if(here({x,z}))box(t.g,iron,x,y-.45,z,.05,.95,.05)
+      if(last&&here({x,z})){const l=Math.hypot(x-last.x,z-last.z),rise=y-last.y;box(t.g,iron,(x+last.x)/2,(y+last.y)/2,(z+last.z)/2,Math.hypot(l,rise)+.04,.05,.05).rotation.set(0,-Math.atan2(z-last.z,x-last.x),Math.atan2(rise,l))}
       last={x,y,z}
     }
   }

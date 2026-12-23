@@ -191,12 +191,13 @@ const smoothed=smoothTiles(JSON.parse(gunzipSync(readFileSync(new URL('./road-sm
 const linesAt=async(i,j)=>[...await gradedAt(i,j),...smoothed.get(i+','+j)||[],...(await platformsAt(i,j)).yards]
 // B1890: the heights of the bridges one tile alone gets wrong (server/bridge-levels.mjs).
 const levelOf=bridgeLevels({ways:archiveWays,grid:(i,j)=>data('terrain',i,j).catch(()=>null),grades:linesAt,water:pondsAt,surface:surfaceAt})
-// B1743: the water's surface in a tile as (x,z) → metres above sea or null; null when its levels take too long.
+// B1743: the water's surface in a tile as (x,z) → metres above sea or null, B1901 with the ground round it (bed); null
+// where no water with a level is, undefined when that takes too long.
 async function surfaceAt(i,j){
   const v=await soon(data('water',i,j),1500)
-  if(!v?.wet)return null
-  const {wet}=unpackLie(v)
-  return (x,z)=>{const b=bodyAt(wet,i*300,j*300,x,z);return b<0?null:levelAt(v.levels[b],i*300,j*300,x,z)}
+  if(!v?.wet)return process.env.OFFLINE||v&&!v.late?null:undefined
+  const {wet,bed}=unpackLie(v)
+  return Object.assign((x,z)=>{const b=bodyAt(wet,i*300,j*300,x,z);return b<0?null:levelAt(v.levels[b],i*300,j*300,x,z)},{bed})
 }
 // Bus, trolleybus and tram routes go to the client whole. Tram tracks and stops go out with their tiles.
 const unpack=flat=>{const line=[];let x=0,z=0;for(let i=0;i<flat.length;i+=2)line.push([x+=flat[i],z+=flat[i+1]]);return line}

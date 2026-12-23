@@ -11,7 +11,7 @@ import {late} from './build-steps.js'
 import {struts,lettering} from './bridge-style.js'
 
 export function* roadDecks(t,fitted){
-  const decks=(t.grades||[]).filter(g=>g.kind==='deck')
+  const decks=(t.grades||[]).filter(g=>g.kind==='deck'&&!g.steps) // B1901: a stair (patkuli.js)
   if(!decks.length)return
   const ground=(x,z)=>terrain(t,x,z),mesh=strips(t,ground)
   // On the ground (no railing) a piece is as narrow as its narrower end: a pavement that begins there lies on the grass.
