@@ -50,3 +50,10 @@ test('an island that runs to a point ends round, its kerb flush there, and nothi
 test('the same tile gives the same islands each time (the grids are used again)',()=>{
   const once=()=>streetEdges(pair(0,8),[],[0,0]).islands,a=once();streetEdges(pair(1.4),[],[0,0]);assert.deepEqual(once(),a)
 })
+test('along a median the kerb stays flat at a bend, and an ordinary bend keeps its lift',()=>{
+  const line=[[0,60],[0,0],[-20,-50]],out=[4.2*Math.cos(.19),-4.2*Math.sin(.19)]
+  const alone=[street(line,7)];streetEdges(alone,[],[0,0])
+  assert.ok(field({ways:alone,edges,width:()=>2})(...out)>.1)
+  const ways=[street(line,7),street(line.map(([x,z])=>[x+14,z]),7)];streetEdges(ways,[],[0,0])
+  assert.equal(field({ways,edges,width:()=>2})(...out),0)
+})
