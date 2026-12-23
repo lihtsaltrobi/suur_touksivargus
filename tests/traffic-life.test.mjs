@@ -42,9 +42,9 @@ test('tier caps: the better tiers a little more, never fewer on a better one, th
   assert.equal(fleetFor(2),8)
 })
 
-test('a main road keeps its cars and its walker past a busy tile, within roomFor',()=>{
+test('a main road keeps its cars and its walker past a busy tile, within roomFor, the same on every tier (B1921)',()=>{
   const s=src('road-art.js')
-  assert.match(s,/roomy=!open&&here&&!parnu&&width>=5&&cls!=='street'&&t\.traffic\.length<tileBusy\(\.\.\.mid,today\.season\)\+roomFor\(G\.quality\)/)
+  assert.match(s,/roomy=!open&&here&&!parnu&&width>=5&&cls!=='street'&&begun\(\)<tileBusy\(\.\.\.mid,today\.season\)\+roomFor\(0\)/)
   assert.match(s,/open\|\|roomy\?carsOn\(way\.noise,index\)/)
   assert.match(s,/open\|\|roomy\?needs\.slice\(0,1\)/)
   // A main road cut into 1–2 m pieces still starts its traffic every STRETCH m (it had none on such a curve).
@@ -70,7 +70,7 @@ test('a tile shares its rush hour cars out along all its main and arterial roads
   // The same for every player of the same tier, whatever else happens: a pure share of the tile's own roads.
   const a={},b={};assert.deepEqual([1,2,3].map(()=>allot(a,40,30,'main',3000)),[1,2,3].map(()=>allot(b,40,30,'main',3000)))
   assert.equal(allot({},40,30,'street',3000),0);assert.equal(allot({},0,30,'main',3000),0);assert.equal(allot({},40,30,'main',0),0)
-  assert.match(src('road-art.js'),/Math\.min\(allot\(owed,rushFor\(G\.quality\),piece,cls,weighed\)/)
+  assert.match(src('road-art.js'),/Math\.min\(allot\(owed,rushFor\(0\),piece,cls,weighed\)/)
 })
 
 test('far cars: stand-ins past the tier distance, cross-fading for a moment, only for ordinary cars',()=>{

@@ -74,6 +74,8 @@ export function allot(state,budget,metres,cls,total){
   return n
 }
 // At most so many rush hour cars a tile, and so many cars out of all the loaded tiles, by the quality tier (0 the best).
+// B1921: every tier builds the best tier's rush cars and room, so the cars are the same for everybody; only the cap goes by
+// the tier, and only past ALIKE metres.
 // The rush hour cars are spent where the player is: only those whose stretch lies within NEAR m of the player come out
 // (they go again past FAR), so the queues are where someone sees them and the far tiles keep their ordinary traffic.
 const tier=(list,level)=>list[Math.max(0,Math.min(list.length-1,level|0))]
@@ -83,6 +85,8 @@ export const extras=[42,34,26,16,10],caps=[170,140,110,84,60],room=[14,10,7,4,0]
 export const NEAR=250,FAR=300
 // B1543: metres of a main or arterial road between the stretches that start cars where it is cut into short pieces.
 export const STRETCH=30
+// B1921: within so many metres of the player which cars are out goes by the hour alone, on every tier alike.
+export const ALIKE=170
 export const close=(d,on)=>d<(on?FAR:NEAR)
 export const extraFor=level=>tier(extras,level),capFor=level=>tier(caps,level),roomFor=level=>tier(room,level)
 // The share of their need cars may have to be out, so that no more than `most` are (as throng-rules.js gate).

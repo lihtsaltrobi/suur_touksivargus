@@ -6,6 +6,7 @@ import {weapons} from '../../public/weapons.js'
 import {tell} from './money.mjs'
 import {blastHurt} from '../../public/health-rules.js'
 
+const CHASE=1000 // B1921: metres round a chased player within which others are told where its police are
 export const hits={
   rob(m,{s,p,now,c,w}){
     if(m.rob&&typeof m.rob==='object'){
@@ -144,7 +145,9 @@ export const hits={
       p.counter={on:attacker.id,until:now+knock.window} // B869: the Nokauthaak chance
     }
     if(m.event && raw.length<2048 && bounded(m.event) && typeof m.event==="object" && validShots(m.event) && allowGrenade(c.thrown,m.event,p,now)){
-      w.inRoom(p.room,{event:m.event,by:id,key:p.room},false)
+      // B1921: a chase's cars and officers, ten times a second, only to those who may see them.
+      if(p.room==='city'&&Array.isArray(m.event.police))w.some([...w.peers].filter(([,q])=>q.room==='city'&&(q.seat?.with===id||Math.hypot(q.x-p.x,q.z-p.z)<CHASE)).map(([s])=>s),{event:m.event,by:id,key:'city'})
+      else w.inRoom(p.room,{event:m.event,by:id,key:p.room},false)
       // B1633: a hit in a minigame room, which a duel's knock by the opponent and a knockout's point follow (server/minigames.mjs).
       if(w.games&&p.room!=='city'&&m.event.hit!=null)w.games.guard(()=>w.games.hit(p,m.event.hit,now))
       // B1627 (doc step 8): the damage of what went out, worked out by the server (server/health.mjs).

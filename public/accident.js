@@ -24,11 +24,14 @@ import {takeUp} from './police-play.js'
 import {accident,clearTime,clearing,stage,blink,smoke as smokeOf,dents,calls,report,passSpeed,relative,queued,past,hornGap,
   onlooker,line,follow,offset,leaveSpeed,OUT,CALL,MOST} from './accident-rules.js'
 import {G,p,w,net,town,talk,deed,onFrame,onUi,testApi} from './game.js'
+import {seatLag} from './view-clock.js'
 
 const wrecks=new Map(),lookers=new Map(),flagged=new Set(),done=new Set()
 const lampMat=new T.MeshBasicMaterial({color:0xffa21a}),lampGeo=new T.BoxGeometry(.24,.12,.08)
 let seen=-1,scan=0,tidied=0
 const now=()=>net.now()
+// B1921: a passenger sees the town a moment late, with the driver's car (view-clock.js): an accident happens then too.
+const shownNow=()=>now()-(p.seat?seatLag():0),coming=new Map()
 const cars=function*(){for(const t of town.tiles.values())for(const car of t.cars)yield car}
 const seedOf=id=>Number(String(id).split(',')[2])||0
 const city=()=>!w.game&&p.room==='city'
@@ -165,6 +168,7 @@ onUi(140,()=>{
     if(!key.startsWith('crash:')||!o)continue
     // One left behind by a player who has gone: whoever sees it first takes it out of the room.
     if(t>o.until+5000&&!wrecks.has(o.id)){if(t>tidied){tidied=t+3000;net.change({[key]:null},null,()=>{})}continue}
+    if(p.seat&&o.by!==net.id&&Math.max(o.at,o.shoved||0)>shownNow()){coming.set(o.id,o);continue} // B1921: not on this screen yet
     const rec=wrecks.get(o.id)||(t<o.until&&!done.has(o.id+'@'+o.at)&&add(o,o.by===net.id))
     if(!rec)continue
     rec.shared=true
@@ -257,7 +261,7 @@ function drive(rec,dt){
 }
 
 function slid(rec,car){
-  const T=Math.max(.05,rec.slide||0),f=Math.min(1,Math.max(0,(now()-(rec.shoved||rec.at))/1000/T)),e=1-(1-f)**2
+  const T=Math.max(.05,rec.slide||0),f=Math.min(1,Math.max(0,(shownNow()-(rec.shoved||rec.at))/1000/T)),e=1-(1-f)**2
   const [X,Z,A]=rec.from,q=car.actor.position
   q.x=X+(rec.x-X)*e;q.z=Z+(rec.z-Z)*e;q.y=town.height(q.x,q.z,q.y)+.08;car.actor.rotation.y=A+(rec.a-A)*e
   // How fast it still goes, for a second hit (physics.js drive()).
@@ -268,6 +272,11 @@ let last=0
 onFrame(105,()=>{
   // The step by the shared clock, as the traffic moves, not by the frame's (capped) step.
   const t=now()/1000,dt=Math.max(0,Math.min(.6,t-last||0));last=t
+  for(const [id,o] of coming)if(Math.max(o.at,o.shoved||0)<=shownNow()){
+    coming.delete(id);const rec=wrecks.get(id)
+    if(!rec&&!done.has(id+'@'+o.at))add(o,false)
+    else if(rec&&o.shoved&&o.shoved!==rec.shoved)Object.assign(rec,{from:o.from,x:o.x,z:o.z,a:o.a,slide:o.slide,shoved:o.shoved})
+  }
   if(!wrecks.size&&!lookers.size)return
   if(!city())return
   for(const rec of [...wrecks.values()]){

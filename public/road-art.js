@@ -83,7 +83,8 @@ import {driver,phone,wander} from './drivers-rules.js'
 import {toward,linearRate} from './frame-rules.js'
 // B1636: a car's steering eases at the rate of the old min(1,dt*5) at 60 Hz, alike at any frame rate.
 const steering=linearRate(5)
-import {laneIndex,steer,settle,mayGoRound,mover,moving} from './overtake.js'
+import {laneIndex,steer,settle,mayGoRound,mover,moving,blinkAs} from './overtake.js'
+import {between,phaseAt,approach,close as closeIn,HID,LEFT,RIGHT} from './shared-cars-rules.js' // B1921
 
 const paint=[0xf1bd73,0xffe6b9,0xed9276,0xabcfbe,0xffdba0,0xacc7d6]
 function house(tile,x,z,a,w,d,h,seed){
@@ -118,7 +119,8 @@ function stationStreet(t,streets){
 }
 export function* roads(t,heightAt,stolen,fallen,walls,watched){
   const surface=pavement(t),sites=[],streets=network([...t.ways,...t.reach||[],...t.beyond||[]],t.bans||[]),loops=rings(t.ways)
-  let index=0
+  let index=0,crowdHere=0,left=0
+  const begun=()=>t.traffic.length+left // B1921: walkers left out on a slower tier count as well
   const mupoNext=patrols(t.x,t.z) // B1463
   yield // B1730: the network, the lights and the signs are each a step: together they took up to 17 ms
   // B1192: the lights of the tile's busy junctions, their stop lines on the ground (jams.js puts them up at red).
@@ -223,21 +225,21 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
       run+=len
       const due=len>18||cls!=='street'&&width>=5&&run>=STRETCH,piece=run
       if(due)run=0
-      const mid=point(len/2),here=due&&own(mid),open=here&&t.traffic.length<tileBusy(...mid,today.season),parnu=here&&inParnu(...mid)
+      const mid=point(len/2),here=due&&own(mid),open=here&&begun()<tileBusy(...mid,today.season),parnu=here&&inParnu(...mid)
       const busy=here&&!parnu&&busyAt(...mid,{places:t.places,stops:t.stops}),needs=busy?walkersFor(index,peak(busy,today.season)):[]
       // B1192: a main or arterial road starts its rush hour cars as well, out only while its density is high enough.
       // B1543: its share of the tile's (allot), so that every main road of the tile gets some.
-      const rushing=here&&!parnu&&width>=5?Math.min(allot(owed,rushFor(G.quality),piece,cls,weighed),Math.max(0,rushFor(G.quality)-(t.jams||0))):0
+      const rushing=here&&!parnu&&width>=5?Math.min(allot(owed,rushFor(0),piece,cls,weighed),Math.max(0,rushFor(0)-(t.jams||0))):0
       t.jams=(t.jams||0)+rushing
       // B1543: a main or arterial road keeps its ordinary cars and its walker past the tile's busy count (which the side
       // streets listed before it may have used up), a few more by the tier (jams-rules.js roomFor).
-      const roomy=!open&&here&&!parnu&&width>=5&&cls!=='street'&&t.traffic.length<tileBusy(...mid,today.season)+roomFor(G.quality)
+      const roomy=!open&&here&&!parnu&&width>=5&&cls!=='street'&&begun()<tileBusy(...mid,today.season)+roomFor(0)
       if(open||roomy||needs.length>1||rushing){
         // B1445: a busy street (the road traffic noise along it, busy-rules.js) starts more cars, a quiet one fewer.
         // B1594: one walker a stretch, but in Pärnu more in summer (most on the long stretches by the beach) and fewer in winter.
         // B1475: elsewhere one, and up to two more where and when it is busy (throng-rules.js), each with its need: it
         // walks while the density there now is above it (throng.js). The new ones, a tile at most extraFor(tier).
-        const extras=Math.max(0,extraFor(G.quality)-(t.throng||0)),people=parnu?Array(open?crowdOn(...mid,len,today.season,index):0).fill(null):[...open||roomy?needs.slice(0,1):[],...needs.slice(1,1+extras)]
+        const extras=Math.max(0,extraFor(0)-(t.throng||0)),people=parnu?Array(open?crowdOn(...mid,len,today.season,index):0).fill(null):[...open||roomy?needs.slice(0,1):[],...needs.slice(1,1+extras)]
         t.throng=(t.throng||0)+people.filter(n=>n>=1).length
         let walked=0,company=null // B1183: the group the stretch's next walker may join
         // B1192: each car with its k (jams-rules.js need): 0 the stretch's ordinary ones, 1 and 2 its rush hour ones.
@@ -248,6 +250,8 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
           const seed=index,police=!walk&&seed%8===5,step=gait(seed),id=[t.x,t.z,seed].join(',')
           // B1463: now and then a MUPO patrol car instead of a plain one, or an officer on foot.
           const mupo=!walk&&mupoNext.car(seed,police),officer=walk&&mupoNext.foot(seed)
+          // B1921: past this tier's own number one of the crowd is only counted, so whoever comes after is the same on every tier.
+          if(walk&&need>=1&&++crowdHere>extraFor(G.quality)&&!officer){index++;left++;continue}
           // B1410: about the IT offices every other walker is a front-end developer in cat ears and knee socks.
           const coder=walk&&!officer&&isDev(seed,...point(len/2))
           // B1519: in Valga some come over from Valka, more of them nearer the border: Latvian, their own stride, a scarf on some.
@@ -322,6 +326,14 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
           const plan=()=>{planned=walls.version;const wall=wallAt=walls.along(legs);blockedAt=walking.guard(legs,wall,t.crossWalks);const way=walking.plan(legs,{wall,crossings:t.crossWalks,seed:crossSeed,onRoad:surface.under});path=way&&sampler(way,speed)}
           if(walk)actor.visible=false
           let skipped=0
+          // B1921: for shared-cars.js: where the car is on its own route, in seconds along it, how far beside its lane, and
+          // how fast; now(t) what this page's own simulation has, spot(t) the place of one that is off the road.
+          const clockAt=time=>time-held+offset/speed
+          if(!walk)car.way={seconds:path.seconds,pace:speed,at:path.peek,spot:time=>path.peek(clockAt(time)),
+            now(time){
+              const off=car.on===false||last===null||up===undefined||up===-Infinity,v=off?0:car.speed,u=off?clockAt(time):path.phase+Math.max(0,time-last)*v/speed
+              return {t:time,u:((u%path.seconds)+path.seconds)%path.seconds,v,l:aside+(car.mv.shift||0),f:(off?HID:0)|(car.mv.sig<0?LEFT:car.mv.sig>0?RIGHT:0)}
+            }}
           const tick=(time,px,pz,obstacles,horn,boxes,players)=>{
             if(car.pursuit||car.stolen)return
             // B1193: a car in an accident stands where accident.js puts it, and comes back into the traffic out of view.
@@ -330,7 +342,7 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
             // B1192: off the road at this hour (jams.js): off the map while its route's clock runs on; it comes back
             // only where its route has it out of sight.
             if(!walk&&car.on===false){if(!car.off){car.off=true;car.speed=0;car.queued=false;settle(car);actor.position.set(5e5,-60,0)}last=null;return}
-            if(car.off){car.off=false;car.entering=true}
+            if(car.off){car.off=false;car.entering=!car.led?.show}
             // A shot walker lies as a body for a while and is hidden here meanwhile.
             if(walk&&fallen.has(id)){
               if(time<fallen.get(id)){actor.visible=false;return}
@@ -356,7 +368,37 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
               if(inWay(ax,az,-Math.sin(r),-Math.cos(r),px,pz)){held+=time-last-restLeft;restLeft=0} // B1184: not for one it passes beside
             }
             if(walk&&rec.kerb&&!rec.talking&&last!==null){held+=time-last-restLeft;restLeft=0} // B1190: at the kerb for the green walker (signals.js)
-            if(!walk&&last!==null){
+            // B1921: another page leads this car (shared-cars.js): it goes along its route by that page's word, no waiting of its
+            // own. A copy that is far from there gets there where it is not seen, or at once beside the driver who leads it.
+            const led=walk?null:car.led,row=led?.row
+            let follows=false
+            if(row&&!(row.f&HID)){
+              dt=last===null?0:Math.max(0,time-last)
+              const was=last===null?clockAt(time):path.phase,want=phaseAt(row,time,path.seconds,speed),step=row.v*dt,off=between(was,want,path.seconds)*speed-step
+              let how=led.on?Math.abs(off)>30?'jump':'ease':last===null?'jump':null
+              if(!how){
+                const to=Math.abs(off)>3&&path.peek(want),here=actor.position,far=q=>Math.hypot(q.x-px,q.z-pz)
+                how=approach(off,{aboard:led.aboard,since:time-led.since,unseen:!!to&&!watched(here)&&!watched(to),near:to&&px!==undefined?Math.min(far(here),far(to)):0})
+              }
+              if(how!=='wait'){
+                if(!led.on){led.on=true;aside+=car.mv.shift||0;settle(car)}
+                if(led.aboard)car.entering=false
+                const go=how==='jump'?off+step:step+closeIn(off,row.v,dt),was0=aside
+                held=time+offset/speed-was-go/speed
+                aside=how==='jump'?row.l:aside+Math.max(-2.5*dt,Math.min(2.5*dt,row.l-aside))
+                const drift=aside-was0
+                turn+=((dt&&how==='ease'&&Math.abs(drift)>1e-4?Math.max(-.4,Math.min(.4,drift/dt/Math.max(row.v,3)*(row.v>.1?1:0))):0)-turn)*toward(steering,dt)
+                car.speed=row.v;car.queued=row.v<.3;car.halt=false;car.stuckFor=0;honkAt=0
+                blinkAs(car,row.f&LEFT?-1:row.f&RIGHT?1:0,time)
+                follows=true
+              }
+            }else if(car.follows){
+              // Its own page's again from where it is: beside its lane it goes back into it by the rules of a lane change.
+              blinkAs(car,0,time)
+              if(Math.abs(aside)>1.6){Object.assign(car.mv,{shift:aside,from:aside,to:aside,kind:'lane',was:'lane',checked:true,settled:time});aside=0}
+            }
+            car.follows=follows
+            if(!walk&&last!==null&&!follows){
               dt=Math.max(0,time-last)
               const near=nearbyTraffic(obstacles,actor.position,lane||actor.position,neighbors)
               const yaw=lane?.a??actor.rotation.y,gap=clearance(actor.position,yaw,heavy(type)?hulls[type].size[1]/2+.1:type==='Van',near,calm.pushing(time),mood.amber)
@@ -422,7 +464,7 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
             // B1183: one held back by something of its own catches up with its leader's clock.
             if(rec.mate&&!fright&&!rec.talking&&held===heldWas&&prev!==null)held=companyPull(held,rec.mate.lag(),Math.min(.1,Math.max(0,time-prev)))
             const clock=time-held-restedFor(time,habit)+hurry*outside.shift
-            let {x:X,z:Z,heading,gone,stopped}=path.at(clock+offset/speed,walk||car.entering?undefined:watched)
+            let {x:X,z:Z,heading,gone,stopped}=path.at(clock+offset/speed,walk||car.entering||follows?undefined:watched)
             // B1184: round one standing or coming in its way, where there is room (give-way-rules.js).
             if(walk&&!gone&&!rec.talking){
               if(time>=stepAt){

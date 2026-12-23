@@ -152,6 +152,7 @@ export function connect(player,event,onContact,notice){
     if(m.story){net.story=m.story;net.onStory?.(m.story)} // B1585: the story „Kuldne Tõuks“ (story.js)
     if(m.sniper)net.onSniper?.(m.sniper) // B1511: the pay for a balloon popped from Pikk Hermann
     if(m.farm)net.onFarm?.(m.farm) // B1561: Lapitalu's plot sets
+    if(m.cars)net.onCars?.(m.cars) // B1921: the traffic near by as its leader's page runs it (shared-cars.js)
     if(m.voice)net.onVoice?.(m.voice) // B1518: voice chat signalling (voicechat.js)
     if(m.tv)net.onTv?.(m.tv) // B1514: whether the interview with the TV crew airs
     if(m.taara){net.taara=m.taara;net.onTaara?.(m.taara)} // B1590: street rep from Pudeli-Enn (enn.js, stats.js)

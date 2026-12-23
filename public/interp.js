@@ -6,6 +6,8 @@
 // remote.on=false goes back to chasing the newest packet, for before/after comparisons.
 import {sharp} from './turn-about-rules.js'
 export const remote={on:true}
+// Each other player's track by id (sync.js keeps them); here so police-play.js can read them without importing sync.js.
+export const tracks=new Map()
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a))
 // B1090: a turn about between two snapshots is a flick of the view, not a spin through the angles between: it comes
 // halfway, and sync.js draws it as it draws the player's own (turn-about-rules.js, B1096).

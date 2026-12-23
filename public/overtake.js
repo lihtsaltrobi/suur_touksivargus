@@ -85,6 +85,13 @@ function lampsOf(car){
   car.actor.userData.blinkers=b
   return b
 }
+// B1921: a car another page leads blinks as told: sig -1 left, 1 right, 0 off.
+export function blinkAs(car,sig,time){
+  const b=car.actor.userData.blinkers
+  if(!sig){if(b?.on){b.on=false;b.left.visible=b.right.visible=false}return}
+  const k=lampsOf(car),lit=blink(time);k.on=true
+  k.left.visible=lit&&sig<0;k.right.visible=lit&&sig>0
+}
 function lamps(car,time){
   const m=car.mv,b=car.actor.userData.blinkers
   if(!m.sig){if(b?.on){b.on=false;b.left.visible=b.right.visible=false}return}

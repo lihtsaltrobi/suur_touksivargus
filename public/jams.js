@@ -4,7 +4,7 @@
 // within the quality tier's cap. A car comes back only where its route has it out of sight (car.entering) and goes away
 // only out of sight, so nobody pops up or vanishes in front of anyone. city.js calls jams() every frame before the
 // traffic moves; `jam` counts for the tests.
-import {density,gate,capFor,close} from './jams-rules.js'
+import {density,gate,capFor,close,ALIKE} from './jams-rules.js'
 import {lights,signal,stateAt} from './signals.js'
 import {walkOf,cycleOf,onRoad} from './signals-rules.js'
 import {cityMinutes} from './clock.js'
@@ -59,10 +59,11 @@ export function jams(tiles,time,px,pz,obstacles,watched,boxes){
   let out=0
   for(const t of tiles.values())for(const car of t.cars){
     if(car.need==null){out++;continue}
-    const want=car.ratio<scale
+    // B1921: the tier's cap only thins out the cars further off; those close by are the same for everybody.
+    const q=car.on===false?car.home:car.actor.position,want=car.ratio<(scale<1&&q&&Math.hypot(q.x-px,q.z-pz)<ALIKE?1:scale)
     if(car.on===undefined)car.on=want
     // Held by the game (stolen, chased, in an accident): left as it is.
-    else if(want!==car.on&&!car.stolen&&!car.pursuit&&!car.crash){
+    else if(want!==car.on&&!car.stolen&&!car.pursuit&&!car.crash&&!car.led){ // B1921: led: another page decides
       // Coming out: at once, but it shows only where its route is out of sight (road-art.js). Going: out of sight.
       if(want||force||!watched(car.actor.position))car.on=want
     }

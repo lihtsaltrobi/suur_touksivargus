@@ -19,7 +19,7 @@ import {mover} from './overtake-rules.js'
 import {officerDown} from './officers.js'
 import {dismount} from './dismount.js'
 import {damage,placeBody} from './wounds.js'
-import {track,remote} from './interp.js'
+import {track,remote,tracks} from './interp.js'
 import {pose,apply,pace,awayFrom,LIMP} from './flinch-rules.js'
 import {look,target} from './police-sight.js'
 import {holdGun} from './guns.js'
@@ -68,10 +68,11 @@ const me=()=>({x:p.x,z:p.z,a:p.a,speed:p.ride?p.speed||0:0})
 const follow=(o,u,t)=>{
   if(!Number.isFinite(t))return
   if(o.userData.track&&o.userData.unit!==u.id)o.userData.track=null
-  o.userData.unit=u.id;(o.userData.track??=track({behind:150})).push({...u,t})
+  o.userData.unit=u.id;(o.userData.track??=track({behind:200})).push({...u,t})
 }
-const place=(o,u,f,dt)=>{
-  const at=remote.on&&o.userData.track?.step(net.clock()-o.userData.track.behind,dt)
+// B1921: at the moment the chased player is drawn at, so both are where they were on that player's own screen.
+const place=(o,u,f,dt,by)=>{
+  const k=tracks.get(by),at=remote.on&&o.userData.track?.step(k?.time>0?k.time:net.clock()-o.userData.track.behind,dt)
   if(at){o.position.set(at.x,at.y,at.z);o.rotation.y=at.a}
   else{o.position.lerp(new T.Vector3(u.x,u.y,u.z),f);o.rotation.y=u.a}
 }
@@ -106,6 +107,9 @@ export function showChase(by,units,cars,t){
       const o=twin?twin.actor:u.k==='squad'?squadCar(String(u.label).slice(0,20)):patrolCar(outside,0,0,u.type==='Van'?'Van':'Car')
       if(twin)twin.pursuit=true
       else{o.userData.hull=u.type==='Car'?'Car':'Van';o.position.set(u.x,u.y,u.z);o.rotation.y=u.a}
+      // B1921: from where it stands here now, a moment before the chase's own first word on it, so it does not jump there.
+      const k=tracks.get(by),{x,y,z}=o.position
+      if(twin&&k?.time>0&&k.time<t){o.userData.unit=u.id;(o.userData.track=track({behind:200})).push({t:k.time,x,y,z,a:o.rotation.y})}
       mirror.cars.set(u.id,m={o,twin})
     }
     if(m.twin)m.twin.homing=!u.lit
@@ -148,24 +152,24 @@ export function tidyChases(dt){
     const f=1-Math.exp(-8*dt)
     for(const o of mirror.officers){
       const u=o.userData.target
-      place(o,u,f,dt)
+      place(o,u,f,dt,by)
       if(u.down!=null){
         // B1810: the same fall as on the page whose chase it is, each knock its own.
         const how=Array.isArray(u.fall)&&u.fall.every(Number.isFinite)?u.fall:[0,0],f=o.userData.fall
         if(f?.seed===how[0])f.pose(o,f.age=Math.max(u.down,f.age+dt));else o.userData.fall={seed:how[0],age:u.down,pose:knockPose(o,how,stance(o))}
       }else{o.userData.fall=null;stepNpc(o,G.elapsed);flinching(o)}
     }
-    for(const {o,u} of mirror.cars.values()){place(o,u,f,dt);if(u.lit)flash(o,u.type==='Car'?'Car':'Van',G.elapsed)}
+    for(const {o,u} of mirror.cars.values()){place(o,u,f,dt,by);if(u.lit)flash(o,u.type==='Car'?'Car':'Van',G.elapsed)}
   }
 }
 let chaseReport=0,chaseSent=false
 const placeOf=b=>b?[b.x,b.z]:undefined // the place in the yard it left empty
 const cm=v=>Math.round(v*100)/100,where=({position:q,rotation:r})=>({x:cm(q.x),y:cm(q.y),z:cm(q.z),a:cm(r.y)})
-// The chased client tells the room where its officers and van are, five times
+// The chased client tells those near by where its officers and van are, ten times (B1921)
 // a second, and once more when they are gone so the mirrors clear at once.
 export function reportChase(){
   if(G.elapsed<chaseReport||!net.online)return
-  chaseReport=G.elapsed+.2
+  chaseReport=G.elapsed+.1
   const units=[...G.officers,...leaving.filter(l=>l.walk).map(l=>l.o)].map(o=>({...where(o),label:o.userData.label,armour:o.userData.lives>3,id:o.userData.id,down:o.userData.knock?G.elapsed-o.userData.knock.at:undefined,fall:o.userData.knock?.fall,
     hit:o.userData.flinch?[o.userData.flinch.part,G.elapsed-o.userData.flinch.at,o.userData.flinch.side,o.userData.flinch.key]:undefined}))
   const cars=[]

@@ -40,7 +40,8 @@ import {breathe} from './breath-rules.js'
 import {sway} from './sway-rules.js'
 import {settle,rest} from './hit-react-rules.js'
 import {match,unmatch} from './motion-match.js'
-import {track,remote} from './interp.js'
+import {track,remote,tracks} from './interp.js'
+import {setBehind} from './view-clock.js' // B1921
 import {turn as turnAbout} from './turn-about-rules.js'
 import {rank} from './stats-rules.js'
 import {drawWing} from './glider.js'
@@ -49,7 +50,7 @@ import {toward,rateOf} from './frame-rules.js'
 const {actors}=G
 // B916: each other player's snapshot track, drawn behind the synced clock. B1634: by as much as that player's
 // snapshots need to arrive (interp.js buffer, 100-300 ms), with the ones the server's beat skipped (q.was) put in.
-export const tracks=new Map()
+export {tracks}
 let frame=0
 // Where to draw another player this frame, or null to fall back to the newest packet.
 function smoothed(q){
@@ -70,6 +71,7 @@ onFrame(290,dt=>{
   for(const q of w.others)poses.set(q.id,smoothed(q))
 })
 export const drawn=id=>poses.get(id)||null
+setBehind(()=>p.seat?.with&&!p.seat.roll&&remote.on&&tracks.get(p.seat.with)?.behind||0) // B1921
 onSetup(()=>{w.drawn=drawn})
 onSetup(()=>{scene.add(figureSamples())}) // B1739
 // B1634: the others' buffers for tests and tuning: each delay (ms) and the share of frames drawn past the newest snapshot.

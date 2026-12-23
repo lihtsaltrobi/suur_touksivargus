@@ -181,7 +181,8 @@ export function drive(nodes,first,from,seed,fit,maxLength,speed){
   const trip=path(way,false)
   const seconds=trip.seconds+6,start=trip.at(0),end=trip.at(trip.seconds-1e-6)
   let previous,phase
-  return {seconds,at(time,watched){
+  // B1921: phase: where on the trip it is; peek: where it would be at a time, without going there.
+  return {seconds,get phase(){return phase},peek(time){const u=((time%seconds)+seconds)%seconds;return u<trip.seconds?trip.at(u):{...start,gone:true}},at(time,watched){
     if(!watched||previous===undefined||time<previous)phase=((time%seconds)+seconds)%seconds
     else{
       // Stop at the open end until the player looks away. The start can
@@ -293,12 +294,14 @@ export function sampler(points,speed){
     edges.push({a,len,dx,dz,secs,at:total,heading:Math.atan2(dx,dz)});total+=secs
   }
   const count=edges.length,blend=2.2
-  let i=0
-  return {seconds:total,at(time){
+  let i=0,phase=0
+  // B1921: phase: where on the path, in seconds, it was last asked about.
+  const path={seconds:total,get phase(){return phase},peek(time){const was=phase,q=path.at(time);phase=was;return q},at(time){
     // B1735: one remainder, not two: with the clock's large numbers each takes longer than the rest of this.
     let t=time%total
     if(t<0)t+=total
     if(!(t<total))t=0
+    phase=t
     // Most frames stay on the same edge. Seek by time after a wrap or a jump.
     if(t<edges[i].at||i+1<count&&t>=edges[i+1].at){
       let lo=0,hi=count
@@ -321,4 +324,5 @@ export function sampler(points,speed){
     }
     return {x:e.a[0]+e.dx*d,z:e.a[1]+e.dz*d,heading}
   }}
+  return path
 }

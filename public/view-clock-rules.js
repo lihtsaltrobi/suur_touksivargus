@@ -11,3 +11,6 @@ export function follow(lag,real,slow=1){
   const rate=Math.min(most,Math.max(least,lag*gain))
   return Math.max(0,lag-real*rate)
 }
+// B1921: the part of the lag a passenger's seat adds (s) on its way to what it should be: a fifth of real time at most, so
+// getting in or out never makes the town jump.
+export const beside=(now,want,real)=>now+Math.max(-real*.2,Math.min(real*.2,want-now))
