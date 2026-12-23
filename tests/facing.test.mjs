@@ -41,7 +41,7 @@ const other={
   'kaarealune-rules.js':[1,'the house'],'kapajev-rules.js':[1,'the garage'],'vosu-rules.js':[1,'the house'],
   'laulasmaa-rules.js':[1,'the group he lies in'],
   'parnu.js':[1,'the kiosk'],'parnu-rules.js':[1,'the towels'],
-  'person-art.js':[1,'the pitch of a dress'],
+  'person-art.js':[2,'the pitch of a dress and of each leg under a skirt or coat'],
   'police-play.js':[1,'the player let out'],
   'road-art.js':[1,'a piece of road'],
   'stadium-art.js':[1,'the netting round the pitch'],
