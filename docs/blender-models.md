@@ -58,10 +58,10 @@ A saloon's rear window lies on its back, not in the face of its tail: give `REAR
 
 | | Triangles | Example |
 | --- | --- | --- |
-| Whole car with its wheels and wipers | under 7000 | Pemm 6861, Laada 4397, Aiksamm 3318, Aukude 6557, Toidujota 6391, Tosla 6263, Hiiluks 6391, Fantoom 6410, SUV 6888, Hatch 6799, Estate 6768, Saloon 6612, Sport 6578, Car 6186, Coupe 6957, Crossover 6499 |
-| `lod1` (without wheels) | under 520 | Hatch 506, Sport 444, Coupe 420, Hiiluks 410, Fantoom 380, Estate 345, Car 333 |
-| `lod2` (without wheels) | 170 at most | SUV 170, Hiiluks 168, Sport 166, Car 162, Hatch 140 |
-| File | under 125 kB a body | car.glb 99 kB, hatch.glb 206 kB, saloon.glb 200 kB for two, suv.glb 113 kB |
+| Whole car with its wheels and wipers | under 7000 | Pemm 6861, Laada 4397, Aiksamm 3318, Aukude 6557, Toidujota 6391, Tosla 6263, Hiiluks 6391, Fantoom 6410, SUV 6888, Hatch 6799, Estate 6768, Saloon 6612, Sport 6578, Car 6762, Coupe 6957, Crossover 6499 |
+| `lod1` (without wheels) | under 520 | Hatch 506, Sport 444, Coupe 420, Hiiluks 410, Fantoom 380, Estate 345, Car 358 |
+| `lod2` (without wheels) | 170 at most | SUV 170, Car 170, Hiiluks 168, Sport 166, Hatch 140 |
+| File | under 125 kB a body | car.glb 111 kB, hatch.glb 206 kB, saloon.glb 200 kB for two, suv.glb 113 kB |
 
 One mesh and one draw a car, no texture and no material of its own: a new material is a new shader program. Lettering is the only second mesh (`hatch-art.js`).
 

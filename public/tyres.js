@@ -4,7 +4,7 @@
 // buses.js draw them: half track, front and rear axle z, tyre diameter, and the
 // body's roof height, which shields the tyres on the far side.
 export const wheelSpots={
-  Car:[.775,-1.32,1.32,.65,1.45],Sport:[.845,-1.34,1.34,.69,1.17],SUV:[.835,-1.43,1.43,.74,1.8],
+  Car:[.775,-1.29,1.29,.66,1.5],Sport:[.845,-1.34,1.34,.69,1.17],SUV:[.835,-1.43,1.43,.74,1.8],
   Coupe:[.765,-1.18,1.18,.63,1.35],Crossover:[.825,-1.38,1.38,.74,1.63],
   Estate:[.79,-1.39,1.39,.65,1.48],Wagon:[.8,-1.4,1.4,.66,1.43],Saloon:[.8,-1.4,1.4,.66,1.42],Van:[.88,-1.52,1.52,.76,2],
   Pemm:[.795,-1.42,1.42,.67,1.46],Laada:[.69,-1.21,1.21,.61,1.46],Aiksamm:[.64,-.93,.93,.52,1.52], // B1884

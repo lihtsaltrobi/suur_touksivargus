@@ -38,7 +38,7 @@ export const hulls={
   Skate:{name:'Rula',holds:3,made:'body',size:[.25,.85],high:.2},
   Solo:{name:'Ühe rattaga laud',holds:5,made:'body',size:[.28,.9],high:.35},
   Moto:{name:'Mootorratas',holds:13,made:'body',size:[.8,2.1],high:1.1},
-  Car:{name:'Auto',holds:30,made:'body',size:[1.95,4.5],high:1.45},
+  Car:{name:'Auto',holds:30,made:'body',size:[1.95,4.48],high:1.49},
   Sport:{name:'Orkaan',holds:27,made:'body',size:[1.98,4.5],high:1.17},
   Coupe:{name:'Põrsas',holds:29,made:'body',size:[1.78,4.38],high:1.32},
   Crossover:{name:'Põrsa maastur',holds:60,made:'body',size:[1.9,4.66],high:1.6},

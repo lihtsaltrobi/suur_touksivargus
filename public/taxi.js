@@ -214,7 +214,7 @@ function roofSign(){
 // A green car with a TAKSO roof light, facing -z like every vehicle. B1616: in a ride-hailing paint (bolt-rules.js)
 // the hatch or estate with the brand on its doors instead. B1819: on the family saloon's body (cab-body.js), its roof
 // light lower and further back, its checks further out: by body [how far the light is moved up and back, middle and width of the checks' ground].
-const trims={Car:[0,0,.894,.025],Saloon:[-.047,.25,.9,.04]}
+const trims={Car:[.04,0,.884,.025],Saloon:[-.047,.25,.9,.04]}
 export function cab(g,wear=0,tyres=0,crush,color=green){
   if(isBolt(true,color))return hailCar(g,color,wear,tyres,crush)
   const body=classicBody()||'Car',[up,back,side,deep]=trims[body],skin=side+deep/2

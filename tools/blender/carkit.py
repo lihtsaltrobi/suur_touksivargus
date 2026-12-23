@@ -11,6 +11,7 @@
 #   FLANK             the flank between the sill and the belt line, where a crease goes (left out: the hatch's)
 #   PLAN_NOSE, PLAN_TAIL   how much narrower a section is by its distance from the end; BULGE {'nose', 'tail'}
 #   NOSE_AT, TAIL_AT  the profile of the ends: how far behind the foremost (ahead of the rearmost) point at a height
+#   DARK_FOOT         the lowest edge is dark plastic, not paint: True all round, (front, rear) only ahead of and behind these (left out: paint)
 #   LEAN_FROM {'nose', 'tail'}   from where on a section leans with that profile
 #   REAR_GLASS        (top, foot) of a rear window that lies on the back of a saloon, ahead of its boot; the face of the
 #                     tail is then all paint (left out: the window is in the face of the tail)
@@ -288,6 +289,23 @@ def wrap(surf, way, slant, cols):
             p.append((q.x, q.y, z))
         res.append((p[0], p[1], d))
     return res
+def around_end(surf, g, mat, way, slant, cols, lift=.005):
+    """A dark foot, an intake or a strip across an end and round both its corners: the columns of wrap(), the first two of them from
+    straight on: ('x', 0, low, high) in the middle (B1904)."""
+    a, b = cols[0], cols[1]; e = b[1] + .012
+    band(surf, g, mat, flat(way, mirrored([(0, *a[2:]), (e, *b[2:])])), lift); band(surf, g, mat, wrap(surf, way, slant, [('x', max(0, b[1] - .12), *b[2:]), *cols[1:]]), lift, 1, True)
+def round_light(surf, g, way, x, z, w, turn, ring=.015, mats=('chrome', 'head'), lift=.011, seg=8, h=None):
+    """A round light w across under the glass of a lamp, or on a tail (way -1), on both sides: a ring and the lens in it, turned
+    outwards turn degrees (B1904)."""
+    t = math.radians(turn)
+    for m in (1, -1):
+        d = (-math.sin(t) * m, -way * math.cos(t), -.12); u = (math.cos(t), -way * math.sin(t) * m, 0); y = surf.hit((x * m, 3 * way, z), (0, -way, 0))[0].y
+        for mat, e, l in zip(mats, (0, ring * 2), (0, .005)): patch(surf, g, mat, (x * m, y, z), u, (0, 0, 1), w - e, (h or w) - e, d, lift + l, 2.0, seg, 2, .3)
+def handle(surf, g, y, z, mat='paint', deep=.020, long=.10):
+    """A door handle over a dark round hollow (B1904)."""
+    side = (-1, 0, 0)
+    band(surf, g, 'black', [((3, y + e, z - h), (3, y + e, z + h), side) for e, h in ((-.065, .014), (-.035, .032), (.035, .032), (.065, .014))], .004, 1, True)
+    band(surf, g, mat, [((3, y + e, z - .011), (3, y + e, z + .011), side) for e in (-long, long)], deep, 1, True)
 def outline(pts):
     """Columns (x, low, high) of a closed convex outline of points (x, z)."""
     res = []
@@ -377,8 +395,11 @@ class Body(Surface):
     def __init__(self, g):
         super().__init__(g); self.o = to_object(g, 'surface', closed=False); self.skip = (); self.o.hide_render = True
 
+def dark_foot(n, u):
+    f = getattr(n, 'DARK_FOOT', False); return f if isinstance(f, bool) else not f[1] < u < f[0]
+
 def material_of(n, s, seg, u):
-    if seg == 0: return 'black'
+    if seg == 0 or seg == 1 and dark_foot(n, u): return 'black'
     if seg == 7: return 'glass' if s.dlo_rear < u < n.DLO_FRONT else 'paint'
     if seg >= 9:
         top, foot = getattr(n, 'REAR_GLASS', None) or (0, 0)
@@ -445,10 +466,10 @@ def face_grid(num, s, g, u, ring, segs, k, pts, end):
     glassy = cols[1][0] if len(cols) > 2 else .9
     for (i, a), (i1, b) in zip(lines, lines[1:]):
         seg = segs[i]
-        if len(a) != len(b): stitch(g, a, b, 'paint', out); continue
+        if len(a) != len(b): stitch(g, a, b, 'black' if seg == 1 and dark_foot(num, u) else 'paint', out); continue
         for j in range(len(a) - 1):
             mid = abs(1 - (a[j][1] + a[j + 1][1]))
-            mat = 'glass' if end == 'tail' and seg == 7 and mid < glassy and not getattr(num, 'REAR_GLASS', None) else 'paint'
+            mat = 'black' if seg == 1 and dark_foot(num, u) else 'glass' if end == 'tail' and seg == 7 and mid < glassy and not getattr(num, 'REAR_GLASS', None) else 'paint'
             g.face((a[j][0], a[j + 1][0], b[j + 1][0], b[j][0]), mat, out=out)
 
 # ------------------------------------------------------------------------------------------------------ pieces of a car

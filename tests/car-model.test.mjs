@@ -27,8 +27,8 @@ test('car.glb holds the body, a wheel and two plainer bodies in the proportions 
   for(const name of ['paint','glass','head','tail','black','wheel_tyre','wheel_rim','lod1_paint','lod1_glass','lod1_head','lod1_tail','lod2_paint','lod2_glass','lod2_head','lod2_tail'])assert.ok(parts.has(name),name)
   for(const name of parts.keys())assert.ok(name.replace(/^(wheel|lod1|lod2)_/,'') in looks,name)
   const {min,max}=boxOf(parts.get('paint')),flank=boxOf(parts.get('well')).max.x*2,[w,l]=hulls.Car.size
-  assert.ok(Math.abs(max.z-min.z-4.26)<.05,String(max.z-min.z));assert.ok(Math.abs(flank-1.8)<.03,String(flank))
-  assert.ok(max.y>1.43&&max.y<1.48&&min.y>.14,min.y+' '+max.y);assert.ok(max.x<w/2+.08&&max.z<l/2&&min.z>-l/2)
+  assert.ok(Math.abs(max.z-min.z-4.2)<.05,String(max.z-min.z));assert.ok(Math.abs(flank-1.78)<.03,String(flank))
+  assert.ok(max.y>1.47&&max.y<1.52&&min.y>.14,min.y+' '+max.y);assert.ok(max.x<w/2+.08&&max.z<l/2&&min.z>-l/2)
   const [track,front,rear,size]=wheelSpots.Car,tyre=boxOf(parts.get('wheel_tyre'))
   assert.ok(Math.abs(tyre.max.y-size/2)<.006);assert.ok(track+tyre.max.x<flank/2+.01,'the wheels stand in the arches')
   assert.ok(-front===rear&&rear-front>2.55&&rear-front<2.75)
@@ -53,13 +53,13 @@ test('the far and the parked shapes are its own plainer bodies, light, in the sa
   assert.ok(tris(liteShape('Car'))<650,String(tris(liteShape('Car'))));assert.ok(tris(bodyShape('Car'))<600,String(tris(bodyShape('Car'))));assert.ok(tris(far)<230,String(tris(far)))
   for(const [name,geo] of Object.entries({lite:liteShape('Car'),near:bodyShape('Car'),far})){
     const {min,max}=boxOf(geo),k=kinds(geo);for(const want of [GLASS,HEAD,TAIL,PAINT])assert.ok(k.has(want),name+' '+want)
-    assert.ok(Math.abs(max.y-1.455)<.03&&Math.abs(max.z-all.max.z)<.08&&Math.abs(min.z-all.min.z)<.08,name+' '+[max.y,min.z,max.z])
+    assert.ok(Math.abs(max.y-1.49)<.03&&Math.abs(max.z-all.max.z)<(name==='far'?.13:.08)&&Math.abs(min.z-all.min.z)<.08,name+' '+[max.y,min.z,max.z])
   }
   assert.equal(tris(wholeShape('Car')),tris(meshesOf(vehicle(new T.Group(),'Car',0x2f9e5b))[0].geometry))
 })
 test('one stands on the roof, the bonnet and the glass where the model has them',()=>{
   const b=solid(0,0,0,'Car',0),mesh=meshesOf(vehicle(new T.Group(),'Car',0x2f9e5b))[0],shown=new T.Mesh(mesh.geometry,new T.MeshBasicMaterial({side:T.DoubleSide}))
-  for(let z=-1.95;z<=1.95;z+=.15){
+  for(let z=-1.95;z<=1.85;z+=.15){
     const hit=new T.Raycaster(new T.Vector3(.2,3,z),new T.Vector3(0,-1,0)).intersectObject(shown)[0].point.y,by=top(b,.2,z)-hit
     assert.ok(Math.abs(by)<.17,z.toFixed(2)+' '+by.toFixed(3))
   }

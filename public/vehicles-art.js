@@ -467,7 +467,7 @@ function model(g,type,color,kind=type){
   }else{
     const key='car'+color
     if(!raw&&models.has(key))return bake(o,key)
-    if(blender.Car)blenderBody(o,'Car',color,[[1.0,1.1,0,-1.03],[1.41,0,0,-.2]])
+    if(blender.Car)blenderBody(o,'Car',color,[[1.04,1.1,0,-1.0],[1.4,0,0,-.37]])
     else{const g=group(o);g.scale.x=.92;plainCar(g,color)} // as narrow as the one from Blender
     return baked(o,key,kind,color)
   }

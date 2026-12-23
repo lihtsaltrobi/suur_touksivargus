@@ -1,7 +1,7 @@
 // B1225: the lamps of everything that drives. Pure rules and places for lamps.js, so node tests check them.
 // front and rear: [x, y, z] of the lamp on the right side of a body that faces -z; x 0 is a single lamp.
 export const spots={
-  Car:{front:[.62,.71,-2.12],rear:[.7,.87,2.05]}, // B1819: car.glb
+  Car:{front:[.6,.745,-2.1],rear:[.6,.9,1.9]}, // B1819: car.glb
   Hatch:{front:[.62,.74,-2.1],rear:[.72,.9,2.06]},Touring:{front:[.62,.74,-2.1],rear:[.72,.91,2.32]}, // B1616: hatch.glb
   Sport:{front:[.67,.625,-1.93],rear:[.7,.7,2.28]}, // B1884: sportcar.glb, the lying Ys
   Coupe:{front:[.6,.668,-2.03],rear:[.64,.65,2.15]}, // B1883: coupe.glb, the round lamps in the wings, the ends of the red band
