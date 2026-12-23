@@ -1,6 +1,7 @@
 // B1223, B1224, B1269: the city at night. Street lamps come on one after another at dusk and lay a pool of
 // light on the pavement, windows go on and off one by one (lit-windows.js) and the sky glows over the towns.
-// Lamps are two instanced meshes; the only real light is the one in lamps.js, lent to the nearest lamp.
+// Lamps are two instanced meshes. B1210: those nearest the camera, with the lit signs and adverts, light what stands
+// round them (near-light.js); where that is off, the one real light, in lamps.js, is lent to the nearest lamp.
 // B1542: the petrol stations light up with them: their lit boxes glow (prims-art.js lit) and their forecourts and
 // shop fronts get a pool of light from the same mesh as the lamps'.
 import {T,litLevel} from './art.js'
@@ -19,7 +20,9 @@ import {adClock} from './ads.js'
 import {wet} from './wet.js'
 import {pool} from './wet-rules.js'
 import {glint} from './wet-reflect.js'
-import {slotOf} from './ads-rules.js'
+import {slotOf,screenAd,ads,tall} from './ads-rules.js'
+import {LAMP,SIGNS,shineOf} from './near-light-rules.js'
+import {offer,lampsStart,lampsDone} from './near-light.js'
 import {signClock} from './shop-signs.js'
 import {weekday} from './piro-rules.js'
 import {G,onFrame,onSetup,testApi,p,w,net,town,scene,camera,floor} from './game.js'
@@ -32,7 +35,9 @@ const towns=[['Tallinn',24.75,59.43,9000,1],['Maardu',25.02,59.47,3000,.3],['Tar
 const warm=new T.Color(0xffc37a),sodium=new T.Color(0xffb45e),cool=new T.Color(0xfff0d6),flat=new T.Euler(0,0,0,'YXZ'),paint=new T.Color(),m4=new T.Matrix4(),at=new T.Vector3(),size=new T.Vector3(),turn=new T.Quaternion()
 const glowColor=new T.Color(0xffb766),pools=160,bulbs=160,far=230
 const laid=new WeakMap()
-const under={at:new T.Vector3(),level:0}
+// B1210: looped: that lamp is among those that light everything round them (near-light.js), so it borrows nothing;
+// canopy: it is a petrol station's roof and no lamp.
+const under={at:new T.Vector3(),level:0,looped:false,canopy:false}
 // B1256: the lit lamps nearest the camera this frame, {x, y, z of the head, level, d metres}, for volfog.js.
 export const nearLamps=[]
 const glows=Array.from({length:24},()=>({x:0,y:0,z:0,level:0,d:0}))
@@ -60,6 +65,55 @@ const signsOf=new WeakMap(),shining=[]
 function takeRise(a,j){for(let k=0;k<4;k++)this[j*4+k]=a.array[lit*4+k]}
 function putRise(a,j){for(let k=0;k<4;k++)a.array[lit*4+k]=this[j*4+k]}
 let shineAt=0
+const hue=c=>shineOf(paint.set(c).toArray())
+// B1221: a tile's adverts with a light inside (ads.js, ad-sites-rules.js), found once: their place, colours (a screen's
+// four, one after another) and the thing they stand on, which a car may knock over. The high ones lay no pool,
+// so the ground takes their light in full (foot far below); a box at the kerb would burn it out.
+const boardsOf=new WeakMap()
+const colourOf=id=>hue(ads[id].colors[0])
+function boards(t){
+  let list=boardsOf.get(t.ads)
+  if(!list)boardsOf.set(t.ads,list=t.ads.flatMap(s=>{
+    const kind=s.f?.over?'big':s.kind,K=SIGNS[kind]
+    if(!K||!(kind==='big'||kind==='screen'||kind==='light'||kind==='shelter'))return []
+    const y0=s.y0??s.y??floor(s.x,s.z)
+    return [{x:s.x,y:kind==='big'?s.y+s.f.y:kind==='screen'?y0+s.y+s.h/2:y0+1.5,z:s.z,foot:kind==='light'||kind==='shelter'?y0:-1e3,K,thing:s.thing,s:kind==='screen'?s:null,
+      shine:kind==='screen'?s.cycle.map(colourOf):s.tallId!=null?hue(tall[s.tallId].colors[0]):colourOf(s.id)}]
+  }))
+  return list
+}
+function put(d,x,y,z,foot,[r,g,b],power,reach,hood){
+  const q=offer(d);if(!q)return
+  q.x=x;q.y=y;q.z=z;q.foot=foot;q.r=r*power;q.g=g*power;q.b=b*power;q.reach=reach;q.hood=hood
+}
+// B1210: the lamps first (lit and laid by street(), nearest first), then the signs and the adverts.
+function shineAround(minutes,cam){
+  if(!lampsStart(close.length>0||litLevel.value>0)){lampsDone();return false}
+  let n=0
+  for(let i=0;i<close.length&&n<12;i++){
+    const {l,d}=close[i],level=lampLevel(minutes,own(l[0],l[2]))
+    if(level<=0)continue
+    const lay=laid.get(l)
+    if(!lay)continue
+    n++;put(d,l[0],l[1],l[2],lay.m.elements[13]-.14,LAMP.colour,level*LAMP.power*(l[3]?LAMP.wide:1),LAMP.reach,true)
+  }
+  const k=litLevel.value,signs=k*Math.min(1,dark*4) // the signs come in with the dark, as their pools do
+  if(k>0){
+    for(const s of shining){
+      const x=s.at.x-cam.x,z=s.at.z-cam.z
+      put(Math.sqrt(x*x+z*z)*SIGNS.rank,s.at.x,s.at.y,s.at.z,s.foot,s.shine,s.power*signs,s.reach,false)
+    }
+    for(const t of town.tiles.values()){
+      if(!t.built||!t.ads?.length||Math.abs(t.x-cam.x)>150+LAMP.far||Math.abs(t.z-cam.z)>150+LAMP.far)continue
+      for(const b of boards(t)){
+        const x=b.x-cam.x,z=b.z-cam.z,d=Math.sqrt(x*x+z*z)*SIGNS.rank
+        if(d>=LAMP.far||b.thing?.was)continue
+        put(d,b.x,b.y,b.z,b.foot,b.s?b.shine[(adClock.value+b.s.phase)%b.shine.length]:b.shine,b.K.power*k,b.K.reach,false)
+      }
+    }
+  }
+  lampsDone();return true
+}
 function shopFronts(cam){
   const now=performance.now()
   if(now>=shineAt){
@@ -71,7 +125,8 @@ function shopFronts(cam){
         const list=t.g.getObjectByName('shop signs')?.userData.signs||[]
         own=list.filter(s=>s.glow!=='none'&&!s.roof).map(s=>{
           const x=s.x+s.nx*FRONT.at,z=s.z+s.nz*FRONT.at,y=floor(x,z)
-          return {x,z,d:0,rise:null,m:new T.Matrix4().compose(new T.Vector3(x,y+.15,z),new T.Quaternion().setFromEuler(new T.Euler(-Math.PI/2,Math.atan2(s.nx,s.nz),0,'YXZ')),new T.Vector3(FRONT.long,FRONT.out*2,1))}
+          const K=SIGNS[s.glow]
+          return {x,z,d:0,at:{x:s.x+s.nx*SIGNS.out,y:s.y-.3,z:s.z+s.nz*SIGNS.out},foot:y,shine:hue(s.colour),power:K.power,reach:K.reach,rise:null,m:new T.Matrix4().compose(new T.Vector3(x,y+.15,z),new T.Quaternion().setFromEuler(new T.Euler(-Math.PI/2,Math.atan2(s.nx,s.nz),0,'YXZ')),new T.Vector3(FRONT.long,FRONT.out*2,1))}
         })
         signsOf.set(t.g,own)
       }
@@ -90,7 +145,7 @@ function shopFronts(cam){
 const clear=(s,cam)=>Math.max(0,Math.min(1,(FRONT.far-Math.hypot(s.x-cam.x,s.z-cam.z))/30))*(1-.6*cover.snow.value)
 function street(minutes){
   dark=deep(daylightAt(minutes))
-  count=lit=0;under.level=0;nearLamps.length=0
+  count=lit=0;under.level=0;under.canopy=false;nearLamps.length=0
   const list=close,cam=camera.position
   list.length=0
   if(!lampsOut(minutes))for(const t of town.tiles.values())if(t.lamps&&Math.abs(t.x-p.x)<150+far&&Math.abs(t.z-p.z)<150+far)for(let i=0;i<t.lamps.length;i++){
@@ -127,13 +182,14 @@ function street(minutes){
       size.set(-ex,1,-ez).normalize();turn.setFromUnitVectors(at.set(0,0,1),size)
       lay={m:new T.Matrix4().compose(at.set(x,floor(x,z)+.14,z),turn,size.set(poolSize(dark,l[3]),poolSize(dark,l[3]),1)),share:alone(list.filter(o=>o.l!==l&&Math.abs(o.l[1]-y)<4).map(o=>Math.hypot(o.l[0]-x,o.l[2]-z)).filter(d=>d<crowd(l[3])),crowd(l[3])),until:G.elapsed+4+own(z,x)*3};laid.set(l,lay)
     }
-    const mine=x===under.at.x&&z===under.at.z&&!simple()?1-.45*under.level:1
+    const mine=x===under.at.x&&z===under.at.z&&!simple()&&!under.looped?1-.45*under.level:1
     const m=sheen.stretch>1.01?drawn(lay.m,cam,sheen):lay.m
     lie(grounds,lit,m,.14) // B1641: on the ground corner by corner (lamps.js)
     grounds.setMatrixAt(lit,m);grounds.setColorAt(lit++,paint.copy(warm).lerp(sodium,dark).multiplyScalar(level*Math.min(1,(150-d)/40)*glowing*mine*sheen.boost*(1-(1-firstOf(lay.share))*dark)))
     twin(m,paint,lay.share)
   }
-  if(dark>.02&&!simple())shopFronts(cam)
+  if(dark>.02&&!simple())shopFronts(cam);else shining.length=0
+  under.looped=shineAround(minutes,cam)&&!under.canopy
 }
 // The pool laid by m, stretched along the line from it to the camera and moved towards it (wet-rules.js pool).
 const stretched=new T.Matrix4(),moved=new T.Matrix4()
@@ -154,7 +210,7 @@ function forecourts(level,cam,most){
     if(d>200||lit>=most)continue
     if(f.roof&&!under.level){
       const c=Math.cos(f.a),s=Math.sin(f.a),dx=p.x-f.x,dz=p.z-f.z
-      if(underRoof(dx*c-dz*s,dx*s+dz*c,...f.roof)){under.at.set(f.x,f.y+4.8,f.z);under.level=level}
+      if(underRoof(dx*c-dz*s,dx*s+dz*c,...f.roof)){under.at.set(f.x,f.y+4.8,f.z);under.level=level;under.canopy=true}
     }
     flat.set(-Math.PI/2,f.a,0)
     m4.compose(at.set(f.x,f.y+.16,f.z),turn.setFromEuler(flat),size.set(f.l,f.w,1))
@@ -185,7 +241,7 @@ onFrame(504,()=>{
   litLevel.value=city?litAt(G.minutes):0
   adClock.value=slotOf(citySeconds(net.now(),net.epoch)) // B1617: the screens' advert of the moment
   if(city)signClock(G.minutes,weekday(net.now(),net.epoch)) // B1280: the shops' AVATUD and SULETUD stickers
-  if(city)street(G.minutes);else{count=lit=0;under.level=0;nearLamps.length=0}
+  if(city)street(G.minutes);else{count=lit=0;under.level=0;nearLamps.length=0;lampsStart(false);lampsDone()}
   heads.count=count;grounds.count=lit
   for(const mesh of [heads,grounds]){mesh.visible=mesh.count>0;mesh.instanceMatrix.needsUpdate=true;mesh.instanceColor.needsUpdate=true;for(const a of mesh.userData.lies)a.needsUpdate=true}
   sky.visible=night>.02

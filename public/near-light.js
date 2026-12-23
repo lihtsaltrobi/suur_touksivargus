@@ -1,18 +1,19 @@
 // B1222 + B1203: hands the rooms near the player to the shader (near-light-rules.js has the rules and the shader's
 // part): those built inside their houses whose door is open or who hold the player, and a place's separate room.
+// B1210, B1221, B1226: and the street lamps, lit signs and adverts nearest the camera, which night.js offers each frame.
 import {T} from './art.js'
-import {ROOMS,PER_ROOM,lightRoom,pack,openness,roomGlsl,boxGlsl,patchChunks} from './near-light-rules.js'
+import {ROOMS,PER_ROOM,LAMPS,lightRoom,pack,openness,roomGlsl,boxGlsl,patchChunks,nearest,lampsFor,shareAt,packLamp} from './near-light-rules.js'
 import {rooms} from './interiors.js'
 import {openNow} from './daypart.js'
 import {isWebGPU} from './renderer-rules.js'
 import {G,onFrame,testApi,w,renderer} from './game.js'
 
-// [0]: -, the number of rooms, -, -; then the rooms. One array for every material: three.js keeps a typed array as it
+// [0]: the number of lamps, that of rooms, -, -; then the rooms, then the lamps. One array for every material: three.js keeps a typed array as it
 // is when it copies the uniforms of a material, so one write here reaches them all.
-const FIRST=1,list=new Float32Array((FIRST+ROOMS*PER_ROOM)*4),head=`uniform vec4 nearLights[${list.length/4}];\n`
+const FIRST=1,LIT=FIRST+ROOMS*PER_ROOM,list=new Float32Array((LIT+LAMPS*2)*4),head=`uniform vec4 nearLights[${list.length/4}];\n`
 export const nearLights={value:list},roomBox=head+boxGlsl(FIRST) // for ao.js
 const C=T.ShaderChunk
-Object.assign(C,patchChunks(C,head+roomGlsl(FIRST)))
+Object.assign(C,patchChunks(C,head+roomGlsl(FIRST),LIT))
 for(const s of Object.values(T.ShaderLib))if(s.uniforms?.directionalLights)s.uniforms.nearLights=nearLights
 T.UniformsLib.lights.nearLights=nearLights
 
@@ -40,4 +41,17 @@ onFrame(503,()=>{
   }
   list[1]=isWebGPU(renderer)?0:count
 })
-testApi({nearLight:{list,get rooms(){return list[1]},of:()=>G.indoor?.f?own(G.indoor):apart}})
+// night.js: start() with the frame's first lamp (whether there are any this frame: the tier, no minigame, WebGL), then
+// near.offer(distance) for each light, then lampsDone().
+const near=nearest()
+export const offer=near.offer
+export function lampsStart(on){
+  const most=on&&!isWebGPU(renderer)?lampsFor(G.quality):0
+  near.start(most);return most>0
+}
+export function lampsDone(){
+  const n=near.count,cut=near.cut
+  for(let i=0;i<n;i++)packLamp(list,LIT+2*i,near.list[i],shareAt(near.list[i].d,cut))
+  list[0]=n
+}
+testApi({nearLight:{list,get lamps(){return list[0]},near,get rooms(){return list[1]},of:()=>G.indoor?.f?own(G.indoor):apart}})

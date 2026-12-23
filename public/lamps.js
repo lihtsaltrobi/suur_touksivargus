@@ -237,7 +237,7 @@ onFrame(505,dt=>{
     states=seen
     // B1223: without a vehicle of one's own the same light hangs under the nearest street lamp.
     const u=G.streetLight
-    if(beam&&!tired&&!beam.intensity&&u?.level>0){
+    if(beam&&!tired&&!beam.intensity&&u?.level>0&&!u.looped){ // B1210: with near-light.js at work, under a canopy only
       beam.position.copy(u.at);beam.target.position.set(u.at.x,u.at.y-5,u.at.z);beam.target.updateMatrixWorld()
       beam.angle=1.02;beam.distance=16;beam.decay=.4;beam.intensity=u.level*1.3
     }

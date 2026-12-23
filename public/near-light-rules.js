@@ -164,15 +164,108 @@ export const boxGlsl=first=>`float roomAt(vec3 at){
 	return 0.;
 }
 `
-// three.js's light chunks with the rooms' light in them. Each place must be there: a newer three.js says so at once.
-export function patchChunks(c,glsl){
+// ---- B1210, B1221, B1226: the street lamps and lit signs near the camera, as lights on walls, people, cars and trees.
+//
+// A lamp laid a pool on the ground (night.js) and left everything beside it dark. The nearest few now shine on all
+// that stands in their reach, by the inverse square of the distance, in the shared shader: no light of three.js (a new
+// one would build every program again) and no draw call. The ground keeps its pools and takes only a share here. Through the
+// material's own answer to a light comes the glint on car paint and glass.
+export const LAMPS=8
+export const LAMP={
+  // How many by the quality tier (quality.js); none from tier 3 down.
+  most:[8,8,5],
+  // Nothing further from the camera than this; a light's share fades in over this part of the way to the first one left
+  // out, so that one coming into the list or leaving it does so at nothing and none pops.
+  far:75,fade:.45,
+  // A street lamp: its light one metre off (as three.js counts it), over a wide street, metres it reaches and its colour
+  // (linear): sodium, but paler than the pool, so a wall keeps its own colour.
+  power:34,wide:1.35,reach:19,colour:[1,.66,.36],
+  // Close to a lamp the square is softened (m²), so its post does not burn out.
+  soft:.7,
+  // The hood: full below the lamp, nothing left steeply above it (the sine of the way up to the lamp).
+  hood:[-.75,.1],
+  // The ground: a face looking up (its normal's y) this near (m) over the lamp's foot, and so much more a metre away.
+  // It has the pool already, so it takes only this share: enough for the kerbs and a dull patch on dry asphalt.
+  flat:[.55,.8],rise:[.12,.5],slope:.05,ground:.2,
+}
+// Signs and adverts: their light a metre off, metres they reach, metres out from the wall. Dimmer than lamps, and they
+// give way to them (near-light.js offer: rank makes them count as further off).
+export const SIGNS={letters:{power:3.2,reach:8},box:{power:4.5,reach:9},neon:{power:5,reach:9},light:{power:4,reach:7},shelter:{power:3,reach:6},
+  screen:{power:20,reach:19},big:{power:7,reach:12},out:.8,rank:1.35,pale:.18}
+export const lampsFor=tier=>LAMP.most[Math.max(0,Math.trunc(tier)||0)]||0
+// The colour (linear) of what a sign shines with: its hue at full, a little paler, so a dark blue board gives blue light.
+export function shineOf(c){
+  const top=Math.max(...c)
+  return top<.02?[1,1,1]:c.map(v=>+(v/top*(1-SIGNS.pale)+SIGNS.pale).toFixed(4))
+}
+// The nearest `most` of the lights offered, kept sorted in a list whose records are used again: offer(d) gives the record
+// to fill, or null when it is too far. cut: the distance at which a light counts nothing.
+export function nearest(){
+  const list=Array.from({length:LAMPS+1},()=>({d:0,x:0,y:0,z:0,r:0,g:0,b:0,reach:0,foot:0,hood:true}))
+  let n=0,most=LAMPS
+  return {list,
+    start(m){n=0;most=Math.min(m,LAMPS)},
+    offer(d){
+      if(!most||d>=LAMP.far||n>most&&d>=list[most].d)return null
+      // One more than wanted is kept: the first left out says where the others fade.
+      let i=n<=most?n++:most
+      const q=list[i]
+      while(i>0&&list[i-1].d>d){list[i]=list[i-1];i--}
+      list[i]=q;q.d=d
+      return q
+    },
+    get count(){return Math.min(n,most)},
+    get cut(){return n>most?list[most].d:LAMP.far},
+  }
+}
+export const shareAt=(d,cut)=>1-smooth(cut*(1-LAMP.fade),cut,d)
+// The numbers of light q at the i-th vec4: place and reach (below zero: no hood), colour × power × share, its foot.
+export function packLamp(out,i,q,share){
+  const o=i*4
+  out[o]=q.x;out[o+1]=q.y;out[o+2]=q.z;out[o+3]=q.hood?q.reach:-q.reach
+  out[o+4]=q.r*share;out[o+5]=q.g*share;out[o+6]=q.b*share;out[o+7]=q.foot
+}
+// The light (irradiance over the light's colour × power) of q on a face at `at` looking along n.
+export function lampOn(q,at,n){
+  const v={x:q.x-at.x,y:q.y-at.y,z:q.z-at.z},r=v.x*v.x+v.y*v.y+v.z*v.z,d=Math.sqrt(r)
+  if(d>=q.reach||!d)return 0
+  const k=(n.x*v.x+n.y*v.y+n.z*v.z)/d,w=1-(r/(q.reach*q.reach))**2,[a,b]=LAMP.flat
+  if(k<=0)return 0
+  const ground=1-smooth(a,b,n.y)*(1-smooth(...LAMP.rise,at.y-q.foot-LAMP.slope*d))*(1-LAMP.ground)
+  return k*w*w/(r+LAMP.soft)*(q.hood?smooth(...LAMP.hood,v.y/d):1)*ground
+}
+const lampGlsl=first=>`#if defined( RE_Direct )
+if ( nearLights[ 0 ].x > 0.0 && roomIn < 1.0 ) {
+	float nearFlat = smoothstep( ${F(LAMP.flat[0])}, ${F(LAMP.flat[1])}, nearNormal.y );
+	for ( int i = 0; i < ${LAMPS}; i ++ ) {
+		if ( float( i ) >= nearLights[ 0 ].x ) break;
+		vec4 a = nearLights[ ${first} + i * 2 ];
+		vec3 v = a.xyz - cameraPosition - nearAt;
+		float r = dot( v, v ), w = 1.0 - r * r / ( a.w * a.w * a.w * a.w );
+		if ( w <= 0.0 || dot( v, nearNormal ) <= 0.0 ) continue;
+		vec4 b = nearLights[ ${first+1} + i * 2 ];
+		float d = sqrt( r );
+		v /= d;
+		w *= w / ( r + ${F(LAMP.soft)} ) * ( 1.0 - roomIn );
+		if ( a.w > 0.0 ) w *= smoothstep( ${F(LAMP.hood[0])}, ${F(LAMP.hood[1])}, v.y );
+		w *= 1.0 - ${F(1-LAMP.ground)} * nearFlat * ( 1.0 - smoothstep( ${F(LAMP.rise[0])}, ${F(LAMP.rise[1])}, cameraPosition.y + nearAt.y - b.w - ${F(LAMP.slope)} * d ) );
+		directLight.color = b.rgb * w;
+		directLight.direction = ( viewMatrix * vec4( v, 0.0 ) ).xyz;
+		directLight.visible = true;
+		RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );
+	}
+}
+#endif
+`
+// three.js's light chunks with the rooms' and the lamps' light in them. lamps: where the lamps begin in the list. Each place must be there: a newer three.js says so at once.
+export function patchChunks(c,glsl,lamps){
   const put=(s,from,to)=>{if(!s.includes(from))throw new Error('near-light: three.js shader chunks changed: '+from);return s.replace(from,to)}
   const at='IncidentLight directLight;',sun='getDirectionalLightInfo( directionalLight, directLight );',spec='#if defined( RE_IndirectSpecular )\n\tvec3 radiance'
   let begin=put(c.lights_fragment_begin,at,at+`
 vec3 nearAt = ( vec4( geometryPosition, 0.0 ) * viewMatrix ).xyz, nearNormal = ( vec4( geometryNormal, 0.0 ) * viewMatrix ).xyz;
 if ( nearLights[ 0 ].y > 0.0 ) nearRooms( nearAt, nearNormal );`)
   begin=put(begin,sun,sun+'\n\t\tdirectLight.color *= 1.0 - roomIn;')
-  begin=put(begin,spec,`#if defined( RE_IndirectDiffuse )
+  begin=put(begin,spec,lampGlsl(lamps)+`#if defined( RE_IndirectDiffuse )
 	irradiance = irradiance * mix( 1.0, roomDay, roomIn ) + roomLamps;
 #endif
 `+spec)

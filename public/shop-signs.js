@@ -102,7 +102,8 @@ const cross3=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]
 export function signQuads(){
   const pos=[],nor=[],uv=[],col=[],info=[],at=[],index=[]
   let n=0
-  // What each sign is, for the debug inspector and the screenshots: {x, y, z, nx, nz, kind, text, glow, roof, awning}.
+  // What each sign is, for night.js, the debug inspector and the screenshots: {x, y, z, nx, nz, kind, text, glow, colour
+  // (what it shines with), roof, awning}.
   const list=[]
   return {
     get count(){return n},
@@ -213,7 +214,7 @@ export function shopSigns(kits,h,u){
       if(sign.glow==='neon')kits.slab(x,y+b.y+b.h/2,z,n,b.w+.06,b.h+.06,.03,'#2a2e35',{out:out-.005,low:true})
       S?.quad([x+s.nx*(out+D+.012),y+b.y+b.h/2,z+s.nz*(out+D+.012)],N,b.text.w,b.text.h,sign.text,sign.ink,{glow:gain,fade:sign.roof?'roof':'fascia',kind})
       count++
-      S?.list.push({x:+x.toFixed(2),y:+(y+b.y+b.h/2).toFixed(2),z:+z.toFixed(2),nx:s.nx,nz:s.nz,kind:sign.kind,text:sign.text,glow:sign.glow,roof:!!sign.roof,awning:!!b.awning,blade:!!sign.blade,cross:sign.cross?(sign.blade?'blade':sign.flat?'flat':'none'):'',stickers:sign.stickers.length})
+      S?.list.push({x:+x.toFixed(2),y:+(y+b.y+b.h/2).toFixed(2),z:+z.toFixed(2),nx:s.nx,nz:s.nz,kind:sign.kind,text:sign.text,glow:sign.glow,colour:sign.glow==='box'?sign.paint:sign.ink,roof:!!sign.roof,awning:!!b.awning,blade:!!sign.blade,cross:sign.cross?(sign.blade?'blade':sign.flat?'flat':'none'):'',stickers:sign.stickers.length})
       // A pharmacy's cross flat beside its board (on the wall, or standing on the awning with it).
       if(sign.flat){
         const C=SIGN.cross,[qx,qz]=at2(s,sign.flat.u),bar=C.flat*.32,on=sign.flat.awning
@@ -265,7 +266,7 @@ export function boxSign(kits,{a,b,n,y,room,trade='toit',free}){
   if(!kits.slab(x,y+.1+h/2,z,n,len,h,D,paint,{lit:LIT,first:true}))return null
   const ratio=S?S.ratio(text):.62*[...text].length+.25,th=Math.min(h*.7,(len-.6)/ratio)
   S?.quad([x+n[0]*(D+.015),y+.1+h/2,z+n[1]*(D+.015)],[n[0],0,n[1]],th*ratio,th,text,ink,{glow:GLOW.box.gain,fade:'roof',kind:kindIndex(trade)})
-  S?.list.push({x:+x.toFixed(2),y:+(y+.1+h/2).toFixed(2),z:+z.toFixed(2),nx:n[0],nz:n[1],kind:trade,text,glow:'box',roof:false,awning:false,blade:false,cross:false})
+  S?.list.push({x:+x.toFixed(2),y:+(y+.1+h/2).toFixed(2),z:+z.toFixed(2),nx:n[0],nz:n[1],kind:trade,text,glow:'box',colour:paint,roof:false,awning:false,blade:false,cross:false})
   return text
 }
 // The height of a shop house's corner plate over its foot: in the fascia band over the awning.
