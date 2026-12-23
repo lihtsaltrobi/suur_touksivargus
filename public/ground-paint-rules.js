@@ -6,6 +6,7 @@
 // localStorage.groundPhoto = '1' brings the photo back, for an A/B.
 import {CELL,SIDE,LAWN,WOODLAND,DRY,ground as coverColor} from './landcover-rules.js'
 import {shoreAt,softAt} from './shore-rules.js'
+import {STONE,greens,stoneField,alphaOf,codeOf} from './stone-ground-rules.js'
 
 // size: texels a side, the first and last on the tile's edges, so two tiles agree on their seam (2.34 m apart);
 // soft: half the share of a cell over which two covers blend (.32: some 6 m); warp: how far (metres) and over what
@@ -67,8 +68,10 @@ export function coverAt(grid,x0,z0,x,z,out=[0,0,0],cells=classes(grid)){
 // The map: RGBA, row j at z0 + j·step, texel i at x0 + i·step. RGB the cover's colour, A the distance (metres) out from
 // the nearest road's edge, (d + inside) / (reach + inside). roads: [{line:[[x,z],...], half}] with half the metres from
 // the middle line to the carriageway's edge. shore: the tile's sea shore (shore-rules.js shoreField), for the sand.
-export function groundPaint(grid,x0,z0,roads=[],shore=null){
-  const N=PAINT.size,data=new Uint8Array(N*N*4),far=PAINT.reach,span=PAINT.reach+PAINT.inside
+// B1276: stone: a tile of an old town: its outline and houses (stone-ground-rules.js stoneField); its map is finer
+// and says in the alpha where the ground is stone as well, and in the colour of the stone how far a wall is.
+export function groundPaint(grid,x0,z0,roads=[],shore=null,stone=null){
+  const N=stone?STONE.size:PAINT.size,step=300/(N-1),data=new Uint8Array(N*N*4),far=PAINT.reach,span=PAINT.reach+PAINT.inside
   const gap=new Float32Array(N*N).fill(far),c=[0,0,0],cells=classes(grid)
   for(const {line,half} of roads)for(let k=1;k<line.length;k++){
     const [ax,az]=line[k-1],[bx,bz]=line[k],dx=bx-ax,dz=bz-az,len2=dx*dx+dz*dz||1e-9,r=half+far
@@ -83,14 +86,31 @@ export function groundPaint(grid,x0,z0,roads=[],shore=null){
       }
     }
   }
+  let paved=null
+  if(stone){
+    const known=typeof grid==='string',green=known?greens(cells,x0,z0,stone.houses):null
+    paved=stoneField(stone,x0,z0,(x,z)=>shareAt(green,x0,z0,x,z),known,N)
+  }
   for(let j=0;j<N;j++)for(let i=0;i<N;i++){
     const n=j*N+i
+    if(paved){
+      data[n*4+3]=Math.round(255*alphaOf(gap[n],paved.deep[n]))
+      // The stone's own texels past the first at its edge, whose colour a lawn's edge still mixes in.
+      if(paved.deep[n]>1.7){data.set(codeOf(paved.wall[n],paved.way[n]),n*4);continue}
+    }
     coverAt(grid,x0,z0,x0+i*step,z0+j*step,c,cells)
     if(shore)sand(shore,x0+i*step,z0+j*step,c)
     data[n*4]=Math.round(c[0]);data[n*4+1]=Math.round(c[1]);data[n*4+2]=Math.round(c[2])
-    data[n*4+3]=Math.round(255*Math.max(0,Math.min(1,(gap[n]+PAINT.inside)/span)))
+    if(!paved)data[n*4+3]=Math.round(255*Math.max(0,Math.min(1,(gap[n]+PAINT.inside)/span)))
   }
   return {size:N,data}
+}
+// B1276: the share (0..1) of the marked cells at world x,z, blended and waved like the colours of coverAt().
+function shareAt(marks,x0,z0,x,z){
+  const {amp,scale}=PAINT.warp,wx=x+amp*(2*noise(x/scale,z/scale)-1),wz=z+amp*(2*noise(x/scale+31.7,z/scale+17.3)-1)
+  const fx=Math.max(0,Math.min(SIDE-1,(wx-x0)/CELL-.5)),fz=Math.max(0,Math.min(SIDE-1,(wz-z0)/CELL-.5))
+  const c=Math.min(SIDE-2,Math.floor(fx)),r=Math.min(SIDE-2,Math.floor(fz)),u=smooth(.5-PAINT.soft,.5+PAINT.soft,fx-c),v=smooth(.5-PAINT.soft,.5+PAINT.soft,fz-r),n=r*SIDE+c
+  return (marks[n]*(1-u)+marks[n+1]*u)*(1-v)+(marks[n+SIDE]*(1-u)+marks[n+SIDE+1]*u)*v
 }
 // B1728: the sand along the sea's shore laid over the colour c at x,z, as far as the shore is natural (shore-rules.js).
 const sandDry=rgb(PAINT.shore.color),sandWet=rgb(PAINT.shore.wet)

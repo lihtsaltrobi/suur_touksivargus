@@ -11,9 +11,10 @@ import {shoreField,softField} from './shore-rules.js'
 // shore for the sand along it: shore, the field already worked out (shore-rules.js shoreField), or sea, the strips
 // to work it out from ({rects,near}, sea.js seaOf), and then the field and its softness come back with the paint, so
 // the sand and the water go by one shore and neither is worked out on the page's thread.
-export function groundJob({cover,x0,z0,roads,heights,side,shore=null,sea=null}){
+// B1276: stone: an old town's outline and houses, for its stone ground (stone-ground-rules.js).
+export function groundJob({cover,x0,z0,roads,heights,side,shore=null,sea=null,stone=null}){
   const made=!shore&&sea?shoreField(sea.rects,x0,z0,{near:sea.near}):null
-  const {size,data}=groundPaint(cover,x0,z0,roads,shore||made)
+  const {size,data}=groundPaint(cover,x0,z0,roads,shore||made,stone)
   return {size,data,normals:heights?gridNormals(heights,side,300/side):null,shore:made,soft:made&&softField(made)}
 }
 // What BufferGeometry.computeVertexNormals() gives for that grid: each corner sums the cross products of the

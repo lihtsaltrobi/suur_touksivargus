@@ -75,6 +75,7 @@ export function bikeWidth(W){
 // map is detailed (Tallinn) or the district reaches into newer streets (Rakvere) only the ones it says are setts or
 // paving stones. Tallinn: the walled town and Toompea (oldtown-rules.js); Pärnu: the old town inside Ringi and
 // Vallikäär, from its streets in the archive; Narva's old town was rebuilt in Soviet times with asphalt.
+// stone: B1276: the ground between its houses is stone too (stone-ground-rules.js).
 export const PARNU=[[-12760,117110],[-12120,117110],[-12120,117700],[-12760,117700]]
 const inRing=(ring,x,z)=>{
   let hit=false
@@ -85,10 +86,10 @@ const inRing=(ring,x,z)=>{
   return hit
 }
 export const OLD_TOWNS=[
-  {name:'Tallinn',at:(x,z)=>inOldTown(x,z)||onToompea(x,z),lanes:false},
-  {name:'Tartu',town:'Tartu',quarter:'Vanalinna asum',lanes:true},
-  {name:'Viljandi',town:'Viljandi',district:'Vanalinna linnaosa',lanes:true},
-  {name:'Pärnu',at:(x,z)=>inRing(PARNU,x,z),lanes:true},
+  {name:'Tallinn',at:(x,z)=>inOldTown(x,z)||onToompea(x,z),lanes:false,stone:true},
+  {name:'Tartu',town:'Tartu',quarter:'Vanalinna asum',lanes:true,stone:true},
+  {name:'Viljandi',town:'Viljandi',district:'Vanalinna linnaosa',lanes:true,stone:true},
+  {name:'Pärnu',at:(x,z)=>inRing(PARNU,x,z),lanes:true,stone:true},
   {name:'Rakvere',town:'Rakvere',district:'Vanalinna linnaosa',lanes:false},
 ]
 // The old town at x,z with these labels, or null.

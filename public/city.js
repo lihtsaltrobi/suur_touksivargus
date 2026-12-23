@@ -26,6 +26,8 @@ import {varied} from './material-variety.js'
 import {filtering} from './ground-detail.js'
 import {classAt,ground as coverColor} from './landcover-rules.js'
 import {groundLook,PAINT} from './ground-paint-rules.js'
+import {STONE,townEdges} from './stone-ground-rules.js'
+import {wetted} from './wet.js'
 import {ground as groundWork} from './tile-pool.js'
 import {now as today} from './season.js'
 import {frontage} from './addresses.js'
@@ -411,11 +413,15 @@ export function city(root,plugins,warm=()=>()=>true){
     if(!geo||t.ground.map)return
     const x0=t.x-150,z0=t.z-150
     const roads=[...t.ways||[],...t.reach||[]].filter(w=>w.width>=4&&w.line?.length>1&&!w.bridge&&!w.tunnel&&!w.passage).map(w=>({line:w.line,half:w.width/2}))
-    const pos=geo.attributes.position,uv=geo.attributes.uv,side=Math.sqrt(pos.count)-1,size=PAINT.size,step=300/(size-1)
+    const pos=geo.attributes.position,uv=geo.attributes.uv,side=Math.sqrt(pos.count)-1
+    // B1276: an old town's ground is stone between its houses (stone-ground-rules.js).
+    const town=townEdges(t.areas,x0,z0),stone=town.length?{town,houses:(t.blocks||[]).filter(b=>b.line?.length>3&&!b.base).map(b=>[b.line,...b.holes||[]])}:null
+    const size=stone?STONE.size:PAINT.size,step=300/(size-1)
     const heights=side>16?Float32Array.from({length:pos.count},(_,i)=>pos.getY(i)):null
     // B1728: the sea's shore for the sand, worked out in the same job unless an earlier build has it.
     const shore=knownShore(t)?.field||null,sea=shore?null:seaOf(t)
-    t.painting=groundWork({cover:t.cover,x0,z0,roads,heights,side,shore,sea});t.painting.sea=!!sea
+    t.painting=groundWork({cover:t.cover,x0,z0,roads,heights,side,shore,sea,stone});t.painting.sea=!!sea;t.painting.stone=!!stone
+    t.stone=null;t.ground.userData.stone=!!stone
     const map=new T.DataTexture(null,size,size,T.RGBAFormat)
     map.colorSpace=T.SRGBColorSpace;map.magFilter=T.LinearFilter;map.minFilter=T.LinearMipmapLinearFilter;map.generateMipmaps=true
     map.anisotropy=filtering(G.quality)
@@ -430,8 +436,9 @@ export function city(root,plugins,warm=()=>()=>true){
     const work=t.painting
     if(!work)return true
     if(!work.done&&performance.now()<work.late)return false
-    const {data,normals,shore,soft}=work.take(),{map}=t.ground,geo=t.groundMesh.geometry
+    const {size,data,normals,shore,soft}=work.take(),{map}=t.ground,geo=t.groundMesh.geometry
     map.image.data=data;map.needsUpdate=true
+    if(work.stone)t.stone={x0:t.x-150,z0:t.z-150,size,data} // B1276: what the game asks (surface.js stony)
     if(normals)geo.setAttribute('normal',new T.BufferAttribute(normals,3))
     t.painting=null
     // B1728: the shore came with the paint: the water goes in now, before the tile is shown (worked out here if a
@@ -560,7 +567,7 @@ export function city(root,plugins,warm=()=>()=>true){
     // The ground follows the elevation model and measured crossings; bridge decks only lift what stands on them.
     for(let i=0;i<pos.count;i++)pos.setY(i,terrain(t,t.x+pos.getX(i),t.z+pos.getZ(i)))
     if(cells===16||groundLook.photo)plane.computeVertexNormals() // B1672: a fine ground's come with its paint
-    const ground=new T.Mesh(plane,varied(snowy(new T.MeshStandardMaterial({color:0x94bb66}),'ground'),'ground')) // B1236: dry and lush patches
+    const ground=new T.Mesh(plane,varied(wetted(snowy(new T.MeshStandardMaterial({color:0x94bb66}),'ground'),'ground'),'ground')) // B1236: dry and lush patches
     ground.receiveShadow=true;ground.position.set(t.x,0,t.z);ground.userData.own=true;t.g.add(ground)
     ground.renderOrder=1 // B1385: after the houses in front of it, so hidden ground costs nothing
     t.ground=ground.material;t.groundMesh=ground
@@ -628,6 +635,7 @@ export function city(root,plugins,warm=()=>()=>true){
     yield* carParks(t) // B959, B1443
     yield
     if(t.yards){yards(t);yield} // B1774
+    while(t.painting?.stone&&!painted(t))yield 'wait' // B1276: what grows by the streets keeps off the stone
     yield* roads(t,heightAt,stolen,fallen,walls,watched)
     yield* t.faces.meshes(t.g);yield
     yield* t.old.meshes(t.g);delete t.faces;delete t.old;yield

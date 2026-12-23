@@ -115,7 +115,7 @@ test('B1237 varied() goes on top of the material\'s own patches, before the wet,
 
 test('B1236, B1237, B1238 the shared ground, street, house and street-thing materials are varied, no new ones',()=>{
   const src=f=>readFileSync(new URL('../public/'+f,import.meta.url),'utf8')
-  assert.match(src('city.js'),/varied\(snowy\(new T\.MeshStandardMaterial\(\{color:0x94bb66\}\),'ground'\),'ground'\)/)
+  assert.match(src('city.js'),/varied\(wetted\(snowy\(new T\.MeshStandardMaterial\(\{color:0x94bb66\}\),'ground'\),'ground'\),'ground'\)/)
   assert.match(src('streets.js'),/varied\(roadPaint,'road'\)/)
   assert.match(src('facades.js'),/varied\(wetted\(grimy\(streetAtlas\(\)\),'building'\),'building'\)/)
   assert.match(src('facades.js'),/setAttribute\('variety'/)

@@ -116,6 +116,7 @@ export function fragment(kind){
   if(kind==='ground'){
     lines.push('float varVeg=smoothstep(0.,.03,diffuseColor.g-max(diffuseColor.r*.82,diffuseColor.b*2.2));')
     hueWeight='varVeg'
+    weight='(1.-gStone)' // B1276: an old town's stone (winter.js) keeps the tone of the cobbled streets in it
   }
   if(m){
     lines.push(`float varW=${weight},varM=varMacro(vVarAt.xz,${v2(m.scale)})-.5;`)

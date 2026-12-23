@@ -5,6 +5,7 @@ import {ground} from './sound.js'
 import {under,prints,leaves} from './surface-rules.js'
 import {surfaceAt as madeOf} from './road-surface.js'
 import {onYard} from './fuel-yard-rules.js'
+import {stoneAt} from './stone-ground-rules.js'
 import {icy} from './sea.js'
 import {texture} from './lamps.js'
 import {now} from './season.js'
@@ -16,10 +17,12 @@ let mesh=null,born=null,next=0,laid=0
 const tileAt=(x,z)=>{for(const t of town.tiles.values())if(Math.abs(t.x-x)<=150&&Math.abs(t.z-z)<=150)return t}
 // B1411: the road class under (x,z) (road-surface.js): a street with its pavements, or a path no wider than it
 // is; null off them. The office plaza is asphalt, a petrol station's yard too (B1774).
+// B1276: and the stone ground between the houses of an old town, cobbles like its streets.
+export const stony=(x,z)=>stoneAt(tileAt(x,z)?.stone,x,z)
 export function paving(x,z){
   if(Math.hypot(x,z)<36)return 'asphalt'
   const t=tileAt(x,z)
-  return onYard(t?.yards,x,z)?'asphalt':madeOf(t?.ways,x,z)
+  return onYard(t?.yards,x,z)?'asphalt':madeOf(t?.ways,x,z)??(stoneAt(t?.stone,x,z)?'sett':null)
 }
 export function surfaceAt(x,y,z){
   if(w.game||p.room!=='city')return under({city:false})

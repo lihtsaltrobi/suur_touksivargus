@@ -41,6 +41,8 @@ const GROUP={
     else wetGroup=vec4(0,1,0,0);
     // B1668: under winter's snow only what winter.js calls wet (snowWet: the wheel tracks, the trodden lanes) shines.
     wetMask*=mix(1.,snowWet,uSnow);`,
+  // B1276: the tiles' ground is wet where it is an old town's stone (winter.js gStone), like the cobbled streets in it.
+  ground:`wetGroup=vec4(0,gStone,0,0);`,
   // Walls and roofs (facades.js, oldtown.js, townhouse.js, facade-kits.js): what faces the sky is a roof; an upright
   // face is wet only in the splash zone over its foot, which grime.js's attribute gives (none known: dry).
   building:`
@@ -66,8 +68,11 @@ const MIRROR={
           wetWall=1.-smoothstep(.8,1.2,wetE/max(wetL,.001)*wetRun/${n(STREET.eaves)});
         }else wetWall=1.-smoothstep(.12,.35,wetE);`
   },
+  ground:{before:'',wall:'wetWall=1.-smoothstep(.12,.35,wetE);'},
   building:{before:'',wall:'wetWall=1.-smoothstep(.1,.3,wetE);'}
 }
+// Where nothing gets wet nothing is worked out: the lawns.
+const WHERE={ground:'&&gStone>.001'}
 // On top of what the material's shader already does (snow, grime, lit windows), like arrival-fade.js.
 export function wetted(material,kind){
   const before=material.onBeforeCompile,key=material.customProgramCacheKey()
@@ -86,7 +91,7 @@ export function wetted(material,kind){
     s.fragmentShader='#define SKY_ENV_WET\nuniform vec2 uWet;uniform vec3 uWetSky,uWetZenith;uniform float uWetBuilt,uWetMirror,uWetEnv,uWetCalm;uniform vec4 uWetDark;uniform vec4 uWetGloss;varying vec3 vWetAt;varying float vWetUp;varying vec2 vWetFoot;\n'+glsl+'\n'+s.fragmentShader
       .replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
       float wetSheen=0.,skyEnvWet=1.,skyEnvCalm=0.;
-      if(uWet.x>.001){
+      if(uWet.x>.001${WHERE[kind]||''}){
         vec4 wetGroup=vec4(0.);float wetGutter=0.,wetMask=1.,wetShine=1.;
         ${GROUP[kind]}
         float wetSun=0.;

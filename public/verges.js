@@ -15,6 +15,7 @@ import {strewn} from './breakables-rules.js'
 import {benchLooks,binLooks,bushLooks,furnitureLook,furnitureReach,nudge,apart} from './repeat-rules.js'
 import {levelOn,benchFeet,FOOT} from './contact-rules.js'
 import {place,shaft,modelled} from './street-model.js' // B1825
+import {stoneAt,pit} from './stone-ground-rules.js'
 
 // An even share of a list, so a full tile thins out instead of leaving its last areas bare.
 export const thin=(list,cap)=>list.length<=cap?list:Array.from({length:cap},(_,i)=>list[Math.floor(i*list.length/cap)])
@@ -231,7 +232,7 @@ export function* growVerge(t,sites,inside,distance,clearVerge){
     const cover=coverAt(x,z)
     if(kind==='tree'&&cover===PARK&&!spot.street&&!ours&&isFill(X,Z)&&!parkShare(X,Z))continue // a park's clearing
     cells.add(cell)
-    if(kind==='shrub'){plants.shrub.push([x,z]);continue}
+    if(kind==='shrub'){if(!stoneAt(t.stone,x,z))plants.shrub.push([x,z]);continue} // B1276: nothing grows through the stone
     const base=species(x,z),osm=KINDS.includes(tag)||tag==='needle'||tag==='broad'?tag:null
     const setting=settingOf({cover,street:spot.street,shore:!spot.street&&shore(x,z)})
     const k=ours?base:choose(base,{setting,place:placeAt(x,z),osm,x,z,row:spot.street?rowSeed(road.w.line):0})
@@ -247,7 +248,7 @@ export function* growVerge(t,sites,inside,distance,clearVerge){
     if((grown.length+under.length)%32===0)yield
     if(layer?cells.has(Math.floor(x/3)+','+Math.floor(z/3)):
       mapped.has(a+','+b)||mapped.has(a+1+','+b)||mapped.has(a+','+(b+1))||mapped.has(a-1+','+b)||mapped.has(a+','+(b-1)))continue
-    if(Math.hypot(x,z)<29||used.some(([u,v])=>Math.hypot(x-u,z-v)<2.5))continue
+    if(Math.hypot(x,z)<29||stoneAt(t.stone,x,z)||used.some(([u,v])=>Math.hypot(x-u,z-v)<2.5))continue // B1276
     if(t.keep?.some(([u,v,r])=>Math.hypot(x-u,z-v)<r)||waterbed(t,x,z))continue
     const bush=kind==='bush',c=bush?CLEAR.bush:CLEAR.grown,cover=coverAt(x,z)
     const pave=w=>(walkOf.get(w)??0)+(bush?.5:cover===FOREST?1.5:CLEAR.grown.street)
@@ -264,6 +265,8 @@ export function* growVerge(t,sites,inside,distance,clearVerge){
   // grows in that quarter of the tile, so they add no wood of their own to draw.
   const grows=new Set(trees.map(([x,z,k])=>species(x,z,k)+','+quarter(x,z)))
   for(const [x,z] of t.lotTrees||[]){const k=LOT.find(k=>grows.has(k+','+quarter(x,z)));if(k)trees.push([x,z,k])}
+  // B1276: a tree in an old town's stone stands in a round of soil, in the ground's own map (city.js uploads it later).
+  for(const [x,z] of trees)if(stoneAt(t.stone,x,z))pit(t.stone,x,z)
   grove(t.g,trees,ground,(x,z,top)=>t.props?.push(post(x,z,.3,top)))
   const shades=apart(bushes,bushLooks.length,8,41),season=now.season // B1287
   bushes.forEach(([x,z],i)=>{

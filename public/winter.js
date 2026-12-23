@@ -11,6 +11,7 @@ import {detail} from './ground-detail.js'
 import {DETAIL,PAVING,PAVEMENT,SPLIT,COBBLES,KERB_LOOK,SNOW,pulseGLSL,laidGLSL} from './ground-detail-rules.js'
 import {LAWN} from './landcover-rules.js'
 import {PAINT,groundLook} from './ground-paint-rules.js'
+import {STONE,CODE} from './stone-ground-rules.js'
 // A number as a GLSL float.
 const F=v=>Number.isInteger(v)?v+'.':String(v)
 // B1712: the lawn's linear colour over its lightness, the hue fresh grass takes.
@@ -19,11 +20,50 @@ const lawn=(c=>{const l=c.r*.3+c.g*.59+c.b*.11;return [c.r,c.g,c.b].map(v=>+(v/l
 const verge=(c=>[c.r,c.g,c.b].map(v=>+v.toFixed(4)))(new T.Color(PAINT.verge.color))
 // B1714: the painted ground (ground-paint-rules.js): the verge's hard edge from the road distance in the map's alpha, a
 // pixel wide however near or far; all of it grass, so no paving to tread the snow on (that lies on the road's meshes).
+// B1276: on a tile of an old town (uStone) the alpha's upper half is the stone's edge: gDeep metres into the stone, gStone
+// its share of the pixel, gCode what its colour says of the nearest wall (stone-ground-rules.js).
 const painted=`#ifdef USE_MAP
-      float gGap=diffuseColor.a*${F(PAINT.reach+PAINT.inside)}-${F(PAINT.inside)},gAa=max(fwidth(gGap)*.7,.02);
+      gDeep=uStone>.5?(diffuseColor.a-.75)*${F(4*STONE.reach)}:-${F(STONE.reach)};float gRim=max(fwidth(gDeep)*.7,.02);
+      gStone=smoothstep(-gRim,gRim,gDeep);gCode=diffuseColor.rgb;
+      float gGap=uStone>.5?diffuseColor.a*${F(2*(STONE.verge+1))}-1.:diffuseColor.a*${F(PAINT.reach+PAINT.inside)}-${F(PAINT.inside)},gAa=max(fwidth(gGap)*.7,.02);
       diffuseColor.rgb=mix(diffuseColor.rgb,vec3(${verge.map(F).join(',')}),1.-smoothstep(${F(PAINT.verge.width)}-gAa,${F(PAINT.verge.width)}+gAa,gGap));
       diffuseColor.a=1.;
       #endif`
+
+// Smooth noise from grain(), whose cells come round every 1024: slushNoise's go even some 100 km from the world's origin
+// (Tartu), where its sines run out of digits.
+const stoneNoise=`float stoneNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+        return mix(mix(grain(i+.5),grain(i+vec2(1.5,.5)),f.x),mix(grain(i+vec2(.5,1.5)),grain(i+1.5),f.x),f.y);}`
+// B1276: the stone ground of an old town, over the grass where gStone says so: the streets' own cobbles on the world's
+// axes; along a wall two courses of flags, laid by that wall (its distance and the way it runs from gCode, only where the
+// whole texel is stone); a granite edging at a lawn. In winter trodden snow, thin enough that the stones show, whiter by
+// the walls; no hard patches (they read as camouflage, B1668).
+const {flags,edge,wall}=STONE,packed=SNOW.walk.packed
+const stoned=`
+      vec2 gTilt=vec2(0.),gFw=fwidth(vSnowAt.xz);float gPix=max(gFw.x,gFw.y);
+      float gWall=gCode.r*${F(+((wall.to-wall.from)/CODE.wall).toFixed(3))}+${F(wall.from)},gTurn=gCode.g*${F(+(Math.PI/CODE.turn).toFixed(4))};
+      vec2 gLaid=vec2(dot(vDetailAt,vec2(cos(gTurn),sin(gTurn)))/${F(flags.long)},gWall/${F(flags.deep)}),gLaidW=fwidth(gLaid);
+      // Where two walls' flags would meet (the way runs from one's to the other's) lie cobbles.
+      float gOne=1.-smoothstep(.15,.5,fwidth(gTurn)/max(gPix,1e-4));
+      if(gStone>.001){
+        vec2 xz=vSnowAt.xz;float n=slushNoise(xz*.8),gap;
+        vec3 stone=cobbles(xz/${F(PAVING.cobbles.size)},gPix/${F(PAVING.cobbles.size)},gTilt,gap)*(.92+.16*n);
+        float inner=smoothstep(${F(STONE.reach-.6)},${F(STONE.reach-.1)},gDeep),band=inner*gOne*smoothstep(-.4,-.2,gWall)*(1.-smoothstep(${F(flags.band)}-gPix*.5,${F(flags.band)}+gPix*.5,gWall));
+        float row=floor(gLaid.y),run=gLaid.x+.5*row,near=1.-smoothstep(.2,.7,max(gLaidW.x,gLaidW.y));
+        float seam=max(pulse(run,gLaidW.x,${F(+(flags.joint/flags.long).toFixed(4))}),pulse(gLaid.y,gLaidW.y,${F(+(flags.joint/flags.deep).toFixed(4))}));
+        vec3 flag=vec3(${flags.color.map(F).join(',')})*(1.+near*(.3*grain(vec2(floor(run),row+7.)+.5)-.15))*(.93+.14*stoneNoise(xz*3.1))*(1.-.7*seam);
+        stone=mix(stone,flag,band);gTilt*=1.-band;
+        stone*=1.-.22*inner*(1.-smoothstep(0.,.35,gWall));
+        float rim=1.-smoothstep(${F(edge.width)}-gPix*.5,${F(edge.width)}+gPix*.5,gDeep);
+        stone=mix(stone,vec3(${edge.color.map(F).join(',')})*(.94+.12*n),rim);gTilt*=1.-rim;
+        if(uSnow>.5){
+          float lump=stoneNoise(xz*2.7)*.55+stoneNoise(xz*7.9+3.)*.45,lies=smoothstep(.15,.85,stoneNoise(xz*.21+5.)*.45+stoneNoise(xz*.83)*.3+lump*.25);
+          lies=max(lies,inner*(1.-smoothstep(.1,.9,gWall+.5*(lump-.5))));
+          vec3 worn=mix(stone,vec3(.135,.15,.19)+.05*n*n,.7);
+          stone=mix(worn,vec3(${packed.map(F).join(',')})*(.86+.22*lump),.5+.42*lies);gTilt*=.6*(1.-.7*lies);
+        }
+        diffuseColor.rgb=mix(diffuseColor.rgb,stone,gStone);
+      }`
 
 // 1 in winter: snow on grass and roofs, slush on the roads. Autumn turns the grass yellow-brown.
 export const cover={snow:{value:now.season==='winter'?1:0},autumn:{value:now.season==='autumn'?1:0}}
@@ -34,6 +74,28 @@ const noise=`float slushNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f)
   vec4 h=fract(sin(vec4(dot(i,k),dot(i+vec2(1,0),k),dot(i+vec2(0,1),k),dot(i+vec2(1,1),k)))*43758.5);
   h.xy=mix(h.xy,h.zw,f.y);return mix(h.x,h.y,f.x);}
 const vec3 snowWhite=vec3(.80,.84,.90);`
+const grainGLSL='float grain(vec2 p){return fract(sin(dot(mod(floor(p),1024.),vec2(127.1,311.7)))*43758.5);}'
+// The cobbles of the streets and, B1276, of the ground between the houses of an old town.
+const cobbleGLSL=`// B1646: cobbles, p in stones: rounded stones on a jittered grid (seed of the stone, its distance to the joint in
+      // stones, the offset from its middle).
+      vec4 cobble(vec2 p){vec2 ip=floor(p),fp=fract(p),r1=vec2(0.),c1=vec2(0.);float d1=9.,d2=9.;
+        for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++){vec2 o=vec2(float(i),float(j)),c=ip+o;
+          vec2 r=o+.5+.4*(vec2(grain(c+.5),grain(c+vec2(51.5,29.5)))-.5)-fp;float d=dot(r,r);
+          if(d<d1){d2=d1;d1=d;r1=r;c1=c;}else if(d<d2)d2=d;}
+        return vec4(grain(c1+vec2(7.5,3.5)),.5*(sqrt(d2)-sqrt(d1)),-r1);}
+      // A cobbled surface at p (stones), a the stones a pixel spans: its colour, how its domed stones tilt the light
+      // (along p's axes) and the share of joint; far off the stones' mean with their joints.
+      vec3 cobbles(vec2 p,float a,out vec2 tilt,out float gap){
+        vec3 grey=vec3(${PAVING.cobbles.grey.map(F).join(',')}),brown=vec3(${PAVING.cobbles.brown.map(F).join(',')}),gaps=vec3(${PAVING.cobbles.gaps.map(F).join(',')});
+        float near=1.-smoothstep(.12,.4,a),share=${F(Math.min(.5,PAVING.cobbles.gap*1.9))};
+        vec3 far=mix(mix(grey,brown,.4),gaps,share);tilt=vec2(0.);gap=share;
+        if(near<.001)return far;
+        vec4 c=cobble(p);float h=c.x,h2=fract(h*7.13+.21),g=${F(PAVING.cobbles.gap/2)},aa=max(a,.002);
+        gap=1.-smoothstep(g-aa,g+aa,c.y);
+        float rim=.72+.28*smoothstep(0.,.16,c.y-g);
+        vec3 stone=mix(grey,brown,h2*h2)*(1.+${F(PAVING.cobbles.tone)}*(h-.5))*rim*(1.-.25*dot(c.zw,c.zw));
+        tilt=c.zw*2.*${F(PAVING.cobbles.dome)}*near*(1.-gap);
+        return mix(far,mix(stone,gaps,gap),near);}`
 // Each kind keeps one function, so every tile's ground shares one compiled program.
 const patches={
   // The ground (painted from the land cover, B1714, or the aerial photo) under a snow cover that keeps a hint of its
@@ -42,10 +104,13 @@ const patches={
     // B1644: the detail map's place, from the tile's own corner (DETAIL.period divides a tile), so it stays precise
     // far from the world's origin. B1775: laid in patches, each turned its own way (ground-detail-rules.js laidGLSL).
     head(s,'varying vec3 vSnowAt;varying vec2 vDetailAt;',`vSnowAt=(modelMatrix*vec4(transformed,1.)).xyz;vDetailAt=transformed.xz+mod(modelMatrix[3].xz,${F(DETAIL.period)});`,
-      'varying vec3 vSnowAt;varying vec2 vDetailAt;uniform sampler2D uDetail;'+laidGLSL)
+      'varying vec3 vSnowAt;varying vec2 vDetailAt;uniform sampler2D uDetail;uniform float uStone;'+laidGLSL+grainGLSL+cobbleGLSL+pulseGLSL+stoneNoise)
     s.uniforms.uDetail=detail
+    // B1276: 1 on a tile whose map has stone in it (city.js paintCover), a value of each material's own.
+    s.uniforms.uStone={value:this?.userData?.stone?1:0}
     const photo=groundLook.photo
     s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+      float gStone=0.,gDeep=-${F(STONE.reach)};vec3 gCode=vec3(0.);
       ${photo?'':painted}
       // B1644: grey (low saturation) in the photo: paving, a path or a yard, where people tread the snow down.
       float gSat=max(diffuseColor.r,max(diffuseColor.g,diffuseColor.b))-min(diffuseColor.r,min(diffuseColor.g,diffuseColor.b));
@@ -71,10 +136,10 @@ const patches={
       float lum=dot(diffuseColor.rgb,vec3(.3,.59,.11));
       vec3 snowLies=snowWhite*(.86+.3*lum+.06*slushNoise(vSnowAt.xz*.35))*(1.+2.*${F(DETAIL.snow)}*gd.g);
       snowLies*=1.-${F(DETAIL.trodden)}*trod*(.7+.6*slushNoise(vSnowAt.xz*.6+3.));
-      diffuseColor.rgb=mix(diffuseColor.rgb,snowLies,uSnow*.86);`)
+      diffuseColor.rgb=mix(diffuseColor.rgb,snowLies,uSnow*.86);${photo?'vec2 gTilt=vec2(0.);':stoned}`)
     // B1644: the slopes of the snow's ripples and lumps turn the light, so the snow has relief.
     s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
-      vec2 gSlope=gd.ba*${F(DETAIL.bump)}*uSnow;
+      vec2 gSlope=mix(gd.ba*${F(DETAIL.bump)}*uSnow,gTilt,gStone);
       normal=normalize(normal-(viewMatrix*vec4(gSlope.x,0.,gSlope.y,0.)).xyz);`)
   },
   // Carriageways go grey-brown slush with darker wheel tracks and snow banks at the kerb,
@@ -94,7 +159,7 @@ const patches={
       vec2 acrossOf(vec2 q,float s){vec2 px=dFdx(q),py=dFdy(q);float det=px.x*py.y-px.y*py.x,sx=dFdx(s),sy=dFdy(s);
         return abs(det)<1e-12?vec2(0.):vec2(py.y*sx-px.y*sy,px.x*sy-py.x*sx)/det;}
       // A random value per cell of a fine grid; kept to small numbers so sin stays random on every GPU.
-      float grain(vec2 p){return fract(sin(dot(mod(floor(p),1024.),vec2(127.1,311.7)))*43758.5);}
+      ${grainGLSL}
       // B1668: round grains of sand and grit, one at most a cell (p in cells) and that with the chance given.
       float specks(vec2 p,float chance){vec2 c=floor(p),o=vec2(grain(c+.5),grain(c+vec2(41.5,17.5)))*.5+.25;
         float r=.18+.2*grain(c+vec2(9.5,3.5));return step(grain(c+vec2(23.5,61.5)),chance)*(1.-smoothstep(r*.55,r,length(fract(p)-o)));}
@@ -114,26 +179,7 @@ const patches={
       ${pulseGLSL}
       // A stone's rounded edges, e cells wide, as a tilt towards its joints (-1..1 each axis), gone once under a pixel.
       vec2 bevel(vec2 p,vec2 e,vec2 a){vec2 q=p-.5;return sign(q)*smoothstep(.5-e,vec2(.5),abs(q))*(1.-smoothstep(e,3.*e,a));}
-      // B1646: cobbles, p in stones: rounded stones on a jittered grid (seed of the stone, its distance to the joint in
-      // stones, the offset from its middle).
-      vec4 cobble(vec2 p){vec2 ip=floor(p),fp=fract(p),r1=vec2(0.),c1=vec2(0.);float d1=9.,d2=9.;
-        for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++){vec2 o=vec2(float(i),float(j)),c=ip+o;
-          vec2 r=o+.5+.4*(vec2(grain(c+.5),grain(c+vec2(51.5,29.5)))-.5)-fp;float d=dot(r,r);
-          if(d<d1){d2=d1;d1=d;r1=r;c1=c;}else if(d<d2)d2=d;}
-        return vec4(grain(c1+vec2(7.5,3.5)),.5*(sqrt(d2)-sqrt(d1)),-r1);}
-      // A cobbled surface at p (stones), a the stones a pixel spans: its colour, how its domed stones tilt the light
-      // (along p's axes) and the share of joint; far off the stones' mean with their joints.
-      vec3 cobbles(vec2 p,float a,out vec2 tilt,out float gap){
-        vec3 grey=vec3(${PAVING.cobbles.grey.map(F).join(',')}),brown=vec3(${PAVING.cobbles.brown.map(F).join(',')}),gaps=vec3(${PAVING.cobbles.gaps.map(F).join(',')});
-        float near=1.-smoothstep(.12,.4,a),share=${F(Math.min(.5,PAVING.cobbles.gap*1.9))};
-        vec3 far=mix(mix(grey,brown,.4),gaps,share);tilt=vec2(0.);gap=share;
-        if(near<.001)return far;
-        vec4 c=cobble(p);float h=c.x,h2=fract(h*7.13+.21),g=${F(PAVING.cobbles.gap/2)},aa=max(a,.002);
-        gap=1.-smoothstep(g-aa,g+aa,c.y);
-        float rim=.72+.28*smoothstep(0.,.16,c.y-g);
-        vec3 stone=mix(grey,brown,h2*h2)*(1.+${F(PAVING.cobbles.tone)}*(h-.5))*rim*(1.-.25*dot(c.zw,c.zw));
-        tilt=c.zw*2.*${F(PAVING.cobbles.dome)}*near*(1.-gap);
-        return mix(far,mix(stone,gaps,gap),near);}
+      ${cobbleGLSL}
       // B1646: a pavement's asphalt: its tone at xz (world) and st (metres along the kerb, from the carriageway), by
       // its wear: grey with pale and dark stones close up, cracks, lots dug up and relaid darker with sealed edges (lots:
       // 1 in the street's frame, 0 on a footway).

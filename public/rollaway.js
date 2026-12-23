@@ -27,6 +27,7 @@ import {fuelBlast} from './weapons-play.js'
 import {track,alongside} from './interp.js'
 import {tracks} from './sync.js'
 import {entryOf,unseat,bodyOf,around,standingRides,reporting,struck,battered,bump,shove,vehicleSolids,holdAt} from './rides.js'
+import {stony} from './surface.js'
 import {jumps,jumpHurt,slideOf,going,slideWay,lieSide,door,slideTo,pack} from './rollaway-rules.js'
 
 // How long a car rolls at most before its brakes are on (a long way downhill), and how long it has to stand.
@@ -110,7 +111,7 @@ function roll(dt){
   // A lost connection or a room: the server has set it down where it was last (server/msg/position.mjs park).
   if(!net.online||net.id!==c.by||w.game||p.room!=='city'){car=null;delete p.roll;return}
   if(c.parked)return
-  const height=(x,z)=>floor(x,z,c.y),road=town.onRoad(c.x,c.z),{traffic,walkers}=around(c,p.chill)
+  const height=(x,z)=>floor(x,z,c.y),road=town.onRoad(c.x,c.z)||stony(c.x,c.z),{traffic,walkers}=around(c,p.chill)
   const grade=height(c.x-Math.sin(c.a),c.z-Math.cos(c.a))-height(c.x,c.z)
   const walls=nearby(G.solids,c.x,c.z,12).filter(b=>!b.base||c.y+1.9>b.base).concat(G.props||[])
   const loud=Math.max(0,1-distance(c)/90)

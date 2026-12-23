@@ -36,7 +36,7 @@ import {knock} from './things.js'
 import {WRECKED} from './hud-rules.js'
 import {hulls,firm} from './thing-rules.js'
 import {wetness,hold,underfoot} from './grip-rules.js'
-import {paving,surfaceAt} from './surface.js'
+import {paving,stony,surfaceAt} from './surface.js'
 import {grip,rumble} from './road-surface.js'
 import {now as today} from './season.js'
 import {dropPatrol,allOfficers,hitOfficer,retire,releasePatrol,offend,robPatrol,vans} from './police-play.js'
@@ -383,7 +383,7 @@ export function ride(dt,forward,steer,brake){
   sound.pedal(forward) // B1327: the engine's load
   const {traffic,walkers}=around(p,p.chill)
   const grade=floor(p.x-Math.sin(p.a),p.z-Math.cos(p.a))-floor(p.x,p.z)
-  const oldX=p.x,oldZ=p.z,car=enclosed(p.ride),road=w.game||town.onRoad(p.x,p.z)
+  const oldX=p.x,oldZ=p.z,car=enclosed(p.ride),road=w.game||town.onRoad(p.x,p.z)||stony(p.x,p.z) // B1276: an old town's stone yard is no lawn
   // B1411: cobbles and gravel hold less than asphalt, and shake the view a little.
   const made=road&&!w.game?paving(p.x,p.z):null
   const impact=drive(p,forward,dt,G.props.length?G.walls.concat(G.props):G.walls,standingRides().concat(traffic),{ // B936: props count as walls
