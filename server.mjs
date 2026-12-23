@@ -111,6 +111,8 @@ import {fireKeeper} from './server/kevadtuli.mjs' // B883
 import {kevadtuli,kevadtuliTick} from './server/msg/kevadtuli.mjs' // B883
 import {santaKeeper,modeOf as santaMode} from './server/santa.mjs' // B1937
 import {santa,santaTick} from './server/msg/santa.mjs' // B1937
+import {courierKeeper,streets,rainAt,step as courierStep} from './server/courier.mjs' // B1945
+import {courier,courierTick} from './server/msg/courier.mjs' // B1945
 import {tv} from './server/msg/tv.mjs'
 import {taara} from './server/msg/enn.mjs'
 import {repStore} from './server/rep.mjs'
@@ -423,6 +425,13 @@ const thieves=thiefRun({stations})
 const ladies=daamRun() // B1598: Valge daam in the Haapsalu castle yard
 setInterval(()=>kevadtuliTick(w,Date.now()),500).unref()
 setInterval(()=>santaTick(w,Date.now()),500).unref() // B1937
+// B1945: the courier job: its clock, the parcel and the pay, over the streets of the map's walking planner.
+const parcels=courierKeeper({
+  around:streets({load:async(i,j)=>JSON.parse(gunzipSync(await data('walks',i,j))),names:async(i,j)=>(await data('tile',i,j))?.labels||[]}),
+  pay:(uid,n,now)=>money.earn(uid,n,now,'parcel'),
+  tier:uid=>{const t=progress?.view(uid,Date.now())?.v?.tood?.tiers?.courier;return t===1||t===2?t:0},
+  rain:now=>rainAt(now,skies.view(now)),open:!!debug||testClock})
+setInterval(()=>courierTick(w,Date.now()),courierStep).unref()
 setInterval(()=>ladies.prune(Date.now()),3600000).unref()
 const studio=tvStudio() // B1514: the Mullijaht interview airs once in 30 min per identity
 setInterval(()=>{
@@ -531,7 +540,7 @@ function room(key){
 // B989: the field handlers by domain (server/msg). One packet's fields run in this fixed order,
 // whatever order they arrive in; a handler returning true ends the packet, and '|' ends it for a visit.
 const w={peers,send,all,inRoom,some:broadcast,room,sendTags,venues,plugins,contest,awayAfter,testClock,loot,leaps,paint,wealth,memorial,board,sea,gang,insured,scores,elect,electNow,
-  setShift:v=>{shift=v},showElection,builds,wall,showWall,robs,texts,gifts,flats,ids,paces,bugs,money,keeper,progress,gear,thieves,ladies,fires,sleigh,studio,reps,news,alarm,bourse,work,garage,farm:plots,story:tales,trade,homes,locks,pals,shots,health,wanted,arrests,rides,poker,laps,games,climate:skies,folk:crowd(),
+  setShift:v=>{shift=v},showElection,builds,wall,showWall,robs,texts,gifts,flats,ids,paces,bugs,money,keeper,progress,gear,thieves,ladies,fires,sleigh,parcels,studio,reps,news,alarm,bourse,work,garage,farm:plots,story:tales,trade,homes,locks,pals,shots,health,wanted,arrests,rides,poker,laps,games,climate:skies,folk:crowd(),
   bags:process.env.BAGS==='off'?null:bagKeeper({money,gear}),connOf:p=>conns.get(p)}
 setInterval(()=>peopleTick(w,Date.now()),1000).unref() // B1922
 // B1917: a dead player's bag lies in the city for a few minutes (server/bags.mjs). BAGS=off: nobody leaves one. Cash that a
@@ -539,10 +548,10 @@ setInterval(()=>peopleTick(w,Date.now()),1000).unref() // B1922
 setInterval(()=>bagsTick(w,Date.now()),1000).unref()
 function bagsBack(){try{for(const b of bagRecover(money,Date.now()))tellPurse(w,b.who,b.state)}catch(e){quiet.hit('error','bag-recover',fault(e),'bag-recover')}}
 setTimeout(bagsBack,0);setInterval(bagsBack,300000).unref()
-const fields={...presence,...world,...contests,...hits,...social,...pace,...bug,...purse,...thief,...mobField,...insureField,...scoresField,...daam,...kevadtuli,...santa,...tv,...taara,...invest,...deskField,...jasper,...estateField,...doorField,...sniper,...farmField,...voicechat,...cars,...people,...storyField,...friendsField,...progressField,...gearField,...healthField,...wantedField,...arrestField,...ridesField,...pokerField,...gamesField,...climateField,...bagField}
+const fields={...presence,...world,...contests,...hits,...social,...pace,...bug,...purse,...thief,...mobField,...insureField,...scoresField,...daam,...kevadtuli,...santa,...courier,...tv,...taara,...invest,...deskField,...jasper,...estateField,...doorField,...sniper,...farmField,...voicechat,...cars,...people,...storyField,...friendsField,...progressField,...gearField,...healthField,...wantedField,...arrestField,...ridesField,...pokerField,...gamesField,...climateField,...bagField}
 // B1629: arrest before gear, money and crime, so a page's arrest is checked against the record, purse and chase from
 // before its own changes in the same packet.
-const fieldOrder=['ping','who','toggleChill','pos','air','arrest','gear','pickup','bag','money','crime','wealth','fallen','candle','math','gather','seaboss','mob','insure','scores','election','friends','build','like','pop','rob','thief','daam','kevadtuli','santa','tv','taara','invest','desk','jasper','estate','door','sniper','farm','voice','cars','people','story','progress','bug','rides','poker','games','climate','|',
+const fieldOrder=['ping','who','toggleChill','pos','air','arrest','gear','pickup','bag','money','crime','wealth','fallen','candle','math','gather','seaboss','mob','insure','scores','election','friends','build','like','pop','rob','thief','daam','kevadtuli','santa','courier','tv','taara','invest','desk','jasper','estate','door','sniper','farm','voice','cars','people','story','progress','bug','rides','poker','games','climate','|',
   'spray','contact','strike','change','phone','dm','gift','giftOpen','chat','apartment','event','ward','shots','health','pace']
 // B1365: a test server can make a handler throw, to check the error path and its log line.
 if(testClock){fields.fail=()=>{throw Error('forced by test')};fieldOrder.unshift('fail')}

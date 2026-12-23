@@ -9,7 +9,7 @@ const at=(name,lon,lat)=>{const [x,z]=project([lon,lat]);return {name,x,z}}
 // Each tier holds the full effect at that tier (not a step): secs = more time, mult = pay share,
 // tip = euros on top, wipe = seconds per shop window, slots = extra mailboxes per round.
 export const jobs=[
-  {id:'courier',title:'Kuller',where:'Industry62 kontor',how:'J · võta pakk ja vii kohale enne aja lõppu',pay:[45,110],cool:0,
+  {id:'courier',title:'Kuller',where:'Industry62 kontor',how:'J · võta pakk ja vii kohale enne aja lõppu · iga säästetud sekund lisab tasu',pay:[45,110],cool:0,
     ups:[{name:'Suurem kott',cost:80,secs:30,mult:.15},{name:'Termokott',cost:180,secs:60,mult:.3}]},
   {id:'taxi',title:'Taksojuht',where:'Takso liikluses',how:'Võta takso, L · korja tänavalt sõitjaid',pay:[6,27],cool:0,
     ups:[{name:'Navigaator',cost:90,mult:.2},{name:'Nahkistmed',cost:200,mult:.4}]},
@@ -72,12 +72,6 @@ export const wait=(s,id,now)=>Math.max(0,Math.ceil(((s.until[id]||0)-now)/1000))
 export const rested=(s,id,now)=>!wait(s,id,now)
 export const done=(s,id,now)=>({...s,until:{...s.until,[id]:now+byId[id].cool*1000}})
 export const waitText=sec=>sec>=60?Math.floor(sec/60)+' min '+String(sec%60).padStart(2,'0')+' s':sec+' s'
-
-// Courier routes (jobs.js) with the bag: more seconds and more pay.
-export function courierJob(job,tier=tierOf('courier')){
-  const e=effect('courier',tier)
-  return {...job,seconds:job.seconds+e.extra,pay:payFor('courier',job.pay,tier)}
-}
 
 // The two new jobs: points to work through. windows: stand still at each window for e.wipe
 // seconds; leaflets: touch each mailbox before the clock runs out.

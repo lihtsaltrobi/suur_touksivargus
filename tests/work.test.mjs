@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {jobs,byId,tiers,effect,payFor,payText,perkLine,fresh,revive,buy,next,wait,rested,done,courierJob,begin,step,count,status,ring} from '../public/work-rules.js'
-import {routeFor} from '../public/jobs.js'
+import {jobs,byId,tiers,effect,payFor,payText,perkLine,fresh,revive,buy,next,wait,rested,done,begin,step,count,status,ring} from '../public/work-rules.js'
+import {routeFor,offer} from '../public/courier-rules.js'
 import {reward} from '../public/care-rules.js'
 import {hall,front,jobPost,shopWindows} from '../public/market-front.js'
 
@@ -67,10 +67,9 @@ test('cooldown after a round, per job',()=>{
   assert.equal(rested(s,'leaflets',1000),true)
 })
 test('courier bag adds time and pay; taxi and care read the live tiers',()=>{
-  const base=routeFor(0)
-  assert.deepEqual(courierJob(base,0),base)
-  const j=courierJob(base,2)
-  assert.equal(j.seconds,base.seconds+60);assert.equal(j.pay,Math.round(base.pay*1.3))
+  const base=offer(routeFor(0),311,0),j=offer(routeFor(0),311,2)
+  assert.equal(base.extra,0);assert.equal(base.pay,routeFor(0).pay)
+  assert.equal(j.seconds,base.seconds);assert.equal(j.extra,60);assert.equal(j.pay,Math.round(base.pay*1.3))
   const t={need:{pay:6},goal:null}
   assert.equal(reward(t),6)
   tiers.care=2

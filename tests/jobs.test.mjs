@@ -7,7 +7,7 @@ import {validState} from '../server/state.mjs'
 test('jobs form a repeatable route via Balti jaam and Tartu',()=>{
   for(let i=0;i<3;i++){
     const job=routeFor(i)
-    assert.ok(job.seconds>0&&job.pay>0)
+    assert.ok(job.pay>0)
     assert.deepEqual(job.to,routeFor(i+1).from)
     assert.notDeepEqual(job.from,job.to)
   }

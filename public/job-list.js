@@ -38,7 +38,7 @@ export const office={x:0,z:0,label:'Industry62'}
 const upstairsAt=(q,r=2)=>p=>upstairs(p.y)&&Math.hypot(p.x-q.x,p.z-q.z)<r
 
 // ---- Jobs. The first seven are followed step by step by their own modules (track()).
-register({id:'courier',kind:'job',simple:true,title:byId.courier.title,line:'Vii pakk kohale enne, kui aeg läbi saab.',at:office,pay:()=>payText('courier'),earns:['parcel'],
+register({id:'courier',kind:'job',simple:true,title:byId.courier.title,line:'Vii pakk kohale. Mida kiiremini ja tervemana, seda parem tasu.',at:office,pay:()=>payText('courier'),earns:['parcel'],
   steps:['Mine kontori juurde ja võta pakk','Vii pakk enne aja lõppu kohale']})
 register({id:'taxi',kind:'job',title:byId.taxi.title,line:'Korja tänavalt sõitjaid ja vii nad kohale.',needs:'taksot liiklusest',at:()=>null,pay:()=>payText('taxi'),earns:['taxi'],
   steps:['Peata tänaval takso ja istu rooli','Alusta taksotööd','Sõida ringi, kuni keegi viipab','Peata viipaja kõrval','Vii sõitja kohale']})

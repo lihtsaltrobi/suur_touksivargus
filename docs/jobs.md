@@ -23,7 +23,7 @@ In the order of `job-list.js`. "Steps" means each step is followed; "place" mean
 
 | Work | Where | Pay from | Needs | Guidance |
 | --- | --- | --- | --- | --- |
-| Kuller | Industry62, Balti jaam, Tartu in turn | `work-rules.js` | | steps |
+| Kuller | Industry62, Balti jaam, Tartu in turn | `courier-rules.js`, `work-rules.js` (the bag) | | steps |
 | Taksojuht | the nearest taxi in the traffic | `work-rules.js`, `fares.js` | a taxi | steps |
 | Aknapesija | Balti Jaama Turg | `work-rules.js` | rest between rounds | steps |
 | Flaierijagaja | Kalamaja park | `work-rules.js` | rest between rounds | steps |
@@ -38,3 +38,14 @@ In the order of `job-list.js`. "Steps" means each step is followed; "place" mean
 | Side missions: Poevaras, Valge daam, Õhupallid tornist, Jasperi nimekiri, Kapajevi garaaž, Omatehtud siider, Ootamatu kutse, Tamsalu garaaž, Varbola plats, Bänd Võsul | found by going there | each one's `*-rules.js` | | place; each has its own guidance after that |
 
 Left out on purpose, with the reason in `exempt`: chance meetings and events (`care`, `event`, `gang`, `hitch`, `finns`, `canvass`, `seaboss`), crimes (`burglary`, `rob`), finds and presents (`pickup`, `police`, `gift`), the poker table, and what has an app of its own (insurance, dividends, friends).
+
+## The courier job (B1945)
+
+The page asks, the server decides. `{courier: {look | take | pick | second | give | drop: true}}` goes to `server/msg/courier.mjs`; every answer carries the whole run (`courierKeeper().view`), so a page that reconnects goes on where it was. A run belongs to an identity; a server restart forgets it. No sum, time or place in a packet counts.
+
+* **Time.** `timeFor()` in `public/courier-rules.js`: the metres of the walk (the planner of `trip.js`, run on the server over `/walks`, with the bits to and from the nearest path) at `pace`, a few seconds for handing over, and on the two trips with a train a fixed allowance for the ticket and the ride. `pace` lies between walking and a sprint: keep it there. The bag's extra seconds are only time, they earn nothing.
+* **Pay.** `worth()`: the route's pay with the bag's share, the bonus that shrinks evenly to nothing over the trip, times the parcel's state, plus what was added on the way. Never under `least` of it, never over the `parcel` cap of `earn-rules.js`. The page shows the same function's result.
+* **The parcel.** `harm` says what each mishap costs. The server judges four times a second from its own copy of the player: `fall`, `health`, `speed` and `wear` of the ride, `y` before a landing, `swimming`, `umbrella`. One blow counts once.
+* **On the way.** `events` in `courier-rules.js`; the server chooses at the pick-up among those `possible()` on this trip, never the last one again. Places come from corners of the planner's paths, so they can be reached. The dog follows the way the player went, so it does not run through houses, and only its courier sees it. To add one: an entry in `events`, its sentence in `news`, when it begins in `due()` and what it does in `begin()`.
+* **Old pages.** A page from before B1945 never sends `courier` and pays itself through `money` as it did. Both share the caps of `parcel`.
+* **Checks.** `tests/courier.test.mjs`; `node dev/courier-check.mjs http://127.0.0.1:PORT [folder] [fast,fragile,dog,extra,move,rain,train,phone,two]` against a `DEBUG=1` server, where the page may ask for a certain trip (`{courier: {test: {event, fragile, turn}}}`).

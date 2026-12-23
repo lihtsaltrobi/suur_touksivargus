@@ -103,14 +103,29 @@ export function mailbox(g){
   box(o,0xe44932,.236,1.362,.058,.032,.091,.146)
   bake(o,'leaflet-mailbox')
 }
-export function parcel(g){
-  const o=group(g,0,2.95,0,.36)
-  box(o,0xe6a953,0,0,0,.692,.52,.52)
-  box(o,rim,0,0,0,.122,.529,.534)
-  box(o,rim,0,0,0,.704,.531,.079)
-  for(const d of [-1,1]){
-    box(o,white,.189,.045,d*.265,.204,.155,.014)
-    for(let i=0;i<4;i++)box(o,ink,.129+i*.037,.045,d*.275,.012,.097,.01)
+// B1945: look 0 whole, 1 dented, 2 in pieces (courier-rules.js stage); fragile: red bands and a glass on its side.
+export function parcel(g,look=0,fragile=false){
+  const o=group(g,0,2.95,0,.36),card=[0xe6a953,0xc98f45,0xa8743a][look],tape=fragile?0xd8322c:rim
+  if(look<2)box(o,card,0,0,0,.692,.52,.52)
+  else{
+    // Burst open: the lower half, two flaps hanging and what was inside sticking out.
+    box(o,card,0,-.1,0,.7,.32,.54);box(o,ink,0,.065,0,.6,.02,.44)
+    box(o,card,-.4,.13,0,.26,.02,.5).rotation.z=.9;box(o,card,.42,.08,.03,.26,.02,.5).rotation.z=-.5
+    for(const [x,z,a] of [[-.14,.05,.5],[.1,-.1,-.4],[.2,.12,.8]])box(o,white,x,.13,z,.16,.2,.03).rotation.set(a,a*2,a)
   }
-  bake(o,'courier-parcel')
+  if(look===1){
+    // A corner pushed in, a bulge and the tape come loose.
+    box(o,0x8f6430,.27,.2,.2,.2,.18,.18).rotation.set(.5,.4,.3);box(o,0xb37c3b,-.3,-.12,.08,.2,.3,.44).rotation.z=.2
+    box(o,tape,-.05,.32,0,.122,.02,.5).rotation.z=.35
+  }
+  if(look<2){box(o,tape,0,0,0,.122,.529,.534);if(!look)box(o,tape,0,0,0,.704,.531,.079)}
+  else box(o,tape,0,-.1,0,.122,.33,.55)
+  for(const d of [-1,1]){
+    const y=look===2?-.1:.045
+    box(o,white,.189,y,d*.265,.204,.155,.014)
+    if(fragile){box(o,tape,.189,y+.035,d*.275,.09,.06,.01);box(o,tape,.189,y-.015,d*.275,.018,.06,.01);box(o,tape,.189,y-.05,d*.275,.07,.014,.01)}
+    else for(let i=0;i<4;i++)box(o,ink,.129+i*.037,y,d*.275,.012,.097,.01)
+  }
+  bake(o,'courier-parcel'+(look||'')+(fragile?'-fragile':''))
+  return o
 }
