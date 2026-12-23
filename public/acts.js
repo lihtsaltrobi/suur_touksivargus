@@ -73,7 +73,7 @@ export const doors={
 }
 // B1884: pemm.glb, laada.glb, aiksamm.glb (one long door a side), aukude.glb, toidujota.glb, tosla.glb
 Object.assign(doors,{
-  Pemm:{half:.895,hinge:-.58,length:1.08,sill:.265,waist:.905,top:1.325,inset:.2},
+  Pemm:{half:.887,hinge:-.765,length:.994,sill:.302,waist:.96,top:1.36,inset:.27},
   Laada:{half:.81,hinge:-.52,length:.92,sill:.27,waist:.87,top:1.36,inset:.17},
   Aiksamm:{half:.722,hinge:-.6,length:1.16,sill:.3,waist:.915,top:1.4,inset:.12},
   Aukude:{half:.907,hinge:-.64,length:1.1,sill:.265,waist:.915,top:1.29,inset:.23},

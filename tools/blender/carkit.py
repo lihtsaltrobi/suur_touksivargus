@@ -273,6 +273,69 @@ def flat(way, cols): return [((x, way * 3.7, lo), (x, way * 3.7, hi), (0, -way, 
 def mirrored(cols): return [(-x, lo, hi) for x, lo, hi in reversed(cols) if x > 0] + list(cols)
 def shrink(cols, e, a=1.5): return [(d + (a if i == 0 else -a if i == len(cols) - 1 else 0), lo + e, hi - e) for i, (d, lo, hi) in enumerate(cols)]
 
+def wrap(surf, way, slant, cols):
+    """Columns of a lamp that runs round a corner, by where they are seen from: ('x', x, low, high) from straight ahead (way 1)
+    or behind (-1), ('u', u, low, high) from the side; all cut along one direction, slant degrees from straight on (B1904)."""
+    e = math.radians(slant); d = (-math.sin(e), -way * math.cos(e), 0); res = []
+    for kind, at, lo, hi in cols:
+        p = []
+        for z in (lo, hi):
+            q, r = None, z
+            while q is None:
+                q = surf.hit((at, way * 3.7, r), (0, -way, 0))[0] if kind == 'x' else surf.hit((3, at, r), (-1, 0, 0))[0]
+                r -= .004
+                if r < 0: raise ValueError('wrap: no body at %s %s' % (kind, at))
+            p.append((q.x, q.y, z))
+        res.append((p[0], p[1], d))
+    return res
+def outline(pts):
+    """Columns (x, low, high) of a closed convex outline of points (x, z)."""
+    res = []
+    for x in sorted({p[0] for p in pts}):
+        zs = [p[1] for p in pts if p[0] == x]
+        for (a, b), (c, d) in zip(pts, pts[1:] + pts[:1]):
+            if min(a, c) < x < max(a, c): zs.append(b + (d - b) * (x - a) / (c - a))
+        res.append((x, min(zs), max(zs)))
+    return res
+def rim(surf, g, way, pts, wide, high, mat, foot=.002):
+    """A bright frame round the outline pts (x, z) on the face of an end, standing high out of it, wide broad, on both sides."""
+    n = len(pts); cx, cz = sum(p[0] for p in pts) / n, sum(p[1] for p in pts) / n; rows = []
+    for i, (x, z) in enumerate(pts):
+        a, b = pts[i - 1], pts[(i + 1) % n]; t = Vector((b[0] - a[0], b[1] - a[1])).normalized(); o = Vector((-t.y, t.x))
+        if o.dot(Vector((cx - x, cz - z))) < 0: o = -o
+        y = lambda k: surf.hit((x + o.x * k, way * 3.7, z + o.y * k), (0, -way, 0))[0].y
+        q, r = y(0), y(wide); top = max(q * way, r * way) * way + way * high
+        rows.append(((x, q + way * foot, z), (x + o.x * wide * .25, top, z + o.y * wide * .25), (x + o.x * wide, top, z + o.y * wide), (x + o.x * wide, r + way * foot, z + o.y * wide)))
+    for m in (1, -1):
+        idx = [[g.add((x * m, y, z)) for x, y, z in r] for r in rows]
+        for i in range(n):
+            j = (i + 1) % n; mid = Vector(((rows[i][0][0] + rows[j][3][0]) / 2 * m, rows[i][0][1] - way * .02, (rows[i][0][2] + rows[j][3][2]) / 2))
+            for k in range(3): g.face((idx[i][k], idx[j][k], idx[j][k + 1], idx[i][k + 1]), mat, away=mid)
+def corner(surf, g, way, cols, mat, most=.09):
+    """A lamp of the plainest body: one flat pane between each two columns of wrap(), lifted off the corner until the body
+    does not come through (most: at most so far)."""
+    o, at, lift = Vector((.7, .7 * way, .15)).normalized(), [[Vector(p) for p in c[:2]] for c in wrap(surf, way, 40, cols)], .012
+    def buried():
+        for (a, b), (c, d) in zip(at, at[1:]):
+            for i in range(7):
+                for j in range(5):
+                    q = a.lerp(c, i / 6).lerp(b.lerp(d, i / 6), j / 4) + o * lift; h = surf.hit(q + o, -o, 1.5)[0]
+                    if h is not None and (h - q).dot(o) > -.004: return True
+    while lift < most and buried(): lift += .006
+    rows = [[p + o * lift for p in r] for r in at]
+    for (a, b), (c, d) in zip(rows, rows[1:]): pane(g, [a, c, d, b], mat, (.6, way, .2))
+def pane(g, pts, mat, out, surf=None, gap=.010):
+    """A flat piece of a plainer body on both sides: its corners (x, y, z) on the right. surf: moved along out until all of it
+    lies gap off that surface."""
+    if surf:
+        o = Vector(out).normalized(); P = [Vector(p) for p in pts]; far = -1.0
+        for i in range(6):
+            for j in range(6):
+                a, b = P[0].lerp(P[1], i / 5), P[-1].lerp(P[-2], i / 5); q = a.lerp(b, j / 5); h = surf.hit(q + o, -o, 1.6)[0]
+                if h is not None: far = max(far, (h - q).dot(o))
+        pts = [p + o * (max(far, -.2) + gap) for p in P]
+    for m in (1, -1): g.face([g.add((x * m, y, z)) for x, y, z in pts], mat, out=(out[0] * m, out[1], out[2]))
+
 # ------------------------------------------------------------------------------------------------- the body from sections
 # From the sill up: how far inside the widest point, at which share of the height from the sill to the belt line.
 FLANK = ((.024, 0), (.013, .27), (.004, .50), (.011, .72), (.001, .845))
@@ -466,11 +529,11 @@ def eye(surf, g, x, z, w, h, tilt, turn=5, ring='chrome', out=.012, seg=14, far=
             j = (i + 1) % n
             g.face((back[i], back[j], rim[j], rim[i]), 'paint', away=mid); g.face((rim[i], rim[j], lens[j], lens[i]), ring, out=o)
 
-def window_edge(s, g, stops, wide=.014, lift=.005, mat='black', top=True):
-    """A narrow edge all round the side glass, laid along the corners of the body itself (stops: its stations, top: its upper edge too), so it stays
+def window_edge(s, g, stops, wide=.014, lift=.005, mat='black', top=True, foot=True):
+    """A narrow edge all round the side glass, laid along the corners of the body itself (stops: its stations, top, foot: which of its edges), so it stays
     clean where the glass turns into the pillar."""
     us = [u for u in stops if s.dlo_rear - 1e-6 <= u <= s.n.DLO_FRONT + 1e-6]
-    for k, other in ((8, 7), (7, 8)) if top else ((7, 8),):
+    for k, other in ((8, 7),) * top + ((7, 8),) * foot:
         for m in (1, -1):
             rows = []
             for u in us:
