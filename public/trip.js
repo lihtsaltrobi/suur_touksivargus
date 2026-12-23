@@ -5,6 +5,7 @@ import {straight,farText} from './distance-rules.js'
 import {kinds,spots} from './spots.js'
 import {graph} from './taxi.js'
 import {plain as plainText} from './address-search.js'
+import {banks,atmName} from './bank-rules.js'
 
 // Asked for before the first tiles, which can hold every connection for half a minute. It is
 // 400 kB and stays plain text until the map or a route needs it.
@@ -47,7 +48,8 @@ export function trips({w,town,plugins,toast,center}){
     if(data||loading||performance.now()<failed)return loading
     return loading=countryData().then(d=>{
       net=network(d);d.shapes=d.land.map(unpack)
-      nation=[...d.towns.map(([name,x,z,people])=>({kind:'town',name,x,z,people})),...d.places.map(([name,x,z,shop])=>shop?{kind:'shop',name,x,z,small:true}:{kind:'place',name,x,z})]
+      nation=[...d.towns.map(([name,x,z,people])=>({kind:'town',name,x,z,people})),...d.places.map(([name,x,z,shop])=>shop?{kind:'shop',name,x,z,small:true}:{kind:'place',name,x,z}),
+        ...(d.atms||[]).map(([x,z,k])=>({kind:'atm',name:atmName(banks[k].id),x,z,small:true,reach:12}))] // B1909
       data=d;if(goal)route()
     }).catch(e=>{console.warn('Country map:',e);failed=performance.now()+15000}).finally(()=>{loading=null})
   }
@@ -230,6 +232,13 @@ export function trips({w,town,plugins,toast,center}){
   }
   mark_()
   input.onfocus=()=>load()
+  // B1909: the names on the map; of the hundreds of cash machines, called alike, only the six nearest, nearest first.
+  function named(text){
+    const q=center(),atms=nation.filter(s=>s.kind==='atm').sort((a,b)=>gap(a,q)-gap(b,q)).slice(0,6)
+    const found=find([...known(),...nation.filter(s=>s.kind!=='atm'),...atms],text,12),near=atms.filter(s=>found.includes(s))
+    let k=0
+    return found.map(s=>atms.includes(s)?near[k++]:s)
+  }
   // B1530: addresses too, from the server's street index with OSM house numbers (B1460 address-search.js):
   // a house, a street or a town, with the town or the distance to it. Asked for once typing pauses.
   let typed=0,addresses
@@ -243,10 +252,10 @@ export function trips({w,town,plugins,toast,center}){
       if(me!==typed)return
       addresses=list.filter(a=>a.kind==='house'||a.kind==='street').slice(0,5)
         .map(a=>({kind:'place',name:a.name+(a.town?', '+a.town:''),x:a.x,z:a.z,reach:25,address:true,note:a.note}))
-      offer([...addresses,...find([...known(),...nation],text,12)].slice(0,14))
+      offer([...addresses,...named(text)].slice(0,14))
     }catch{}
   }
-  input.oninput=async()=>{shown=null;mark_();addresses=[];await load();offer(find([...known(),...nation],input.value,12));lookup(input.value)}
+  input.oninput=async()=>{shown=null;mark_();addresses=[];await load();offer(named(input.value));lookup(input.value)}
   // Typing must neither move the player nor zoom the map.
   input.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter'){e.preventDefault();results.firstChild?.click()}}
   remove.onclick=()=>clear()

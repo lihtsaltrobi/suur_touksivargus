@@ -16,6 +16,7 @@ export const banks=[
 ]
 export const cap=10000,most=1e9,lag=24 // interest stops counting after a day away
 export const bankOf=id=>banks.find(b=>b.id===id)
+export const atmName=id=>'Sularahaautomaat · '+bankOf(id).name // B1909: on the map and in the searches
 const whole=v=>Number.isSafeInteger(v)&&v>=0&&v<=most
 export const fresh=()=>({bank:'',balance:0,frac:0,at:0,cheat:false,terms:[],log:[],loan:null,credit:{good:0,late:0,last:''},week:[]})
 // B1592: term deposits and the statement. A term locks euros of the balance for 1, 6 or 24 real hours at a
@@ -71,36 +72,40 @@ export function revive(o){
     loan:validLoan(o.loan)?{...o.loan}:null,credit:validCredit(o.credit)?{...o.credit}:{good:0,late:0,last:''},
     week:Array.isArray(o.week)?o.week.filter(e=>e&&Number.isSafeInteger(e.d)&&whole(e.n)).slice(-7).map(e=>({d:e.d,n:e.n})):[]}
 }
-export const depositFee=(b,n)=>n>0?Math.ceil(n*b.fee/100):0
-export const withdrawFee=(b,n)=>n>0?b.out[0]+Math.ceil(n*b.out[1]/100):0
+// B1909: guest: the machine belongs to another bank than the account. Your own bank's terms count there as well, and the
+// machine's bank takes a flat €2 on top of each time cash goes in or comes out. The server works it out from where the
+// player stands (server/atms.mjs); like every fee it only takes money away.
+export const guestFee=2
+export const depositFee=(b,n,guest=false)=>n>0?Math.ceil(n*b.fee/100)+(guest?guestFee:0):0
+export const withdrawFee=(b,n,guest=false)=>n>0?b.out[0]+Math.ceil(n*b.out[1]/100)+(guest?guestFee:0):0
 // The most cash one withdrawal can give: fee included, within the bank's limit.
-export function withdrawable(a){
+export function withdrawable(a,guest=false){
   const b=bankOf(a.bank)
   if(!b)return 0
   let n=Math.min(b.limit,a.balance)
-  while(n>0&&n+withdrawFee(b,n)>a.balance)n=Math.min(n-1,a.balance-withdrawFee(b,n))
+  while(n>0&&n+withdrawFee(b,n,guest)>a.balance)n=Math.min(n-1,a.balance-withdrawFee(b,n,guest))
   return Math.max(0,n)
 }
 const fail=text=>({ok:false,text})
 // cash is stats.money. Both change together or not at all. Cash from a money
 // cheat marks the account, so the "kood" marker follows the money into the bank.
-export function deposit(a,stats,n,cheat=false){
+export function deposit(a,stats,n,cheat=false,guest=false){
   const b=bankOf(a.bank)
   if(!b)return fail('Vali enne pank')
   if(!Number.isSafeInteger(n)||n<=0)return fail('Sisesta summa')
   if(n>stats.money)return fail('Sul on ainult €'+stats.money)
-  const fee=depositFee(b,n)
+  const fee=depositFee(b,n,guest)
   if(n<=fee)return fail('Summa ei kata tasu')
   stats.money-=n;a.balance+=n-fee;if(cheat)a.cheat=true
   note(a,'in',n-fee,Date.now())
   return {ok:true,fee,text:'Kontole €'+(n-fee)+(fee?' · tasu €'+fee:'')}
 }
-export function withdraw(a,stats,n){
+export function withdraw(a,stats,n,guest=false){
   const b=bankOf(a.bank)
   if(!b)return fail('Vali enne pank')
   if(!Number.isSafeInteger(n)||n<=0)return fail('Sisesta summa')
   if(n>b.limit)return fail(b.name+' annab korraga kuni €'+b.limit)
-  const fee=withdrawFee(b,n)
+  const fee=withdrawFee(b,n,guest)
   if(n+fee>a.balance)return fail('Kontol pole €'+(n+fee)+(fee?' (koos tasuga)':''))
   a.balance-=n+fee;stats.money+=n
   note(a,'out',-(n+fee),Date.now())

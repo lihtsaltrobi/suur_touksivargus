@@ -3,7 +3,7 @@
 // operation a state carries in `op` on its way into 'wait'. A state is never changed, every press returns a new one.
 // PIN: any four digits will do and only their count is kept. No wait is longer than a second (waits) and any key skips
 // the ones after the money has moved; Esc and the red key leave at once.
-import {bankOf,withdrawable,withdrawFee,depositFee,moveFee,euro} from './bank-rules.js'
+import {bankOf,withdrawable,withdrawFee,depositFee,moveFee,guestFee,euro} from './bank-rules.js'
 
 export const PIN=4,LENGTH=9
 // How long the steps that go on by themselves last, ms. 'wait' lasts at least this long and until the server's answer.
@@ -18,8 +18,12 @@ export const stay=s=>s.step==='pin'&&s.pin<PIN?0:waits[s.step]||0
 // v, what the machine sees: {here: its bank, a: the account, cash}. Without a bank (here) it only shows the lists.
 export const open=v=>at(v.here?'card':'menu')
 const own=v=>!!v.here&&v.here.id===v.a.bank
-export const top=(kind,v)=>kind==='out'?withdrawable(v.a):v.cash
-export const feeOf=(kind,v,n)=>kind==='out'?withdrawFee(v.here,n):depositFee(v.here,n)
+// B1909: here.street, a machine out in the streets (a branch has none). There the card of another bank works too, on its own
+// bank's terms and a flat fee for the machine's bank each time.
+export const guest=v=>!!v.here?.street&&!!bankOf(v.a.bank)&&!own(v)
+export const top=(kind,v)=>kind==='out'?withdrawable(v.a,guest(v)):v.cash
+export const feeOf=(kind,v,n)=>(kind==='out'?withdrawFee:depositFee)(bankOf(v.a.bank)||v.here,n,guest(v))
+export const feeLine=(kind,v)=>{const text=feeText(bankOf(v.a.bank)||v.here,kind);return guest(v)?(text==='tasuta'?'':text+' + ')+euro(guestFee)+' (teise panga automaat)':text}
 const percent=n=>String(n).replace('.',',')+'%'
 export function feeText(b,kind){
   const [flat,share]=kind==='out'?b.out:[0,b.fee]
@@ -32,8 +36,10 @@ export {percent}
 export function rows(s,v){
   const r=Array(8).fill(null),back={label:'Tagasi',go:'menu'}
   if(s.step==='menu'){
-    if(own(v)){
-      r[0]={label:'Sularaha välja',go:'out'};r[1]={label:'Sularaha sisse',go:'in'};r[2]={label:'Kontojääk',go:'balance'}
+    if(own(v)||guest(v)){
+      const sub=guest(v)?'lisatasu '+euro(guestFee):undefined
+      r[0]={label:'Sularaha välja',sub,go:'out'};r[1]={label:'Sularaha sisse',sub,go:'in'};r[2]={label:'Kontojääk',go:'balance'}
+      if(guest(v))r[3]={label:'Too konto siia',sub:moveFee(v.a)?'tasu '+euro(moveFee(v.a)):'tasuta',go:'move'}
     }else if(v.here){
       if(bankOf(v.a.bank)){r[0]={label:'Too konto siia',sub:moveFee(v.a)?'tasu '+euro(moveFee(v.a)):'tasuta',go:'move'};r[2]={label:'Kontojääk',go:'balance'}}
       else r[0]={label:'Ava konto',sub:'tasuta',go:'choose'}

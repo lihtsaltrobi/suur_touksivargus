@@ -9,7 +9,7 @@ import {cashMachine} from './atm-art.js'
 import {machine} from './atm.js'
 import {toast} from './hud.js'
 import {freeze,lift} from './freeze.js'
-import {onSetup,onFrame,onPrompt,onUi,ask,testApi,p,w,net,stats,outside,distance,floor} from './game.js'
+import {onSetup,onFrame,onPrompt,onUi,ask,testApi,p,w,camera,net,stats,outside,distance,floor,town} from './game.js'
 import {releaseMouse} from './input.js'
 import {damage} from './wounds.js'
 
@@ -46,7 +46,8 @@ function show(at){
   const d=panel()
   document.getElementById('atlas')?.close()
   if(d.open)d.close()
-  atm=machine(d,{view,act:op=>act(op,true),missed:toast})
+  // B1909: whose machine it is goes along; the server looks whether one of that bank stands here.
+  atm=machine(d,{view,act:op=>act(here?{...op,via:here.id}:op,true),missed:toast})
   d.showModal();releaseMouse();report(true);atm.start()
 }
 // The branch: a cash machine (atm-art.js) with a gold € above it, which is all that is drawn from afar.
@@ -69,8 +70,25 @@ onFrame(483,()=>{
     g.visible=!w.game&&d<400;near.visible=d<150
     if(g.visible)lift(g,floor(b.x,b.z))
   }
+  // B1909: the street machines of each tile: the full shape close to the camera, the plain one further off. One look a tile.
+  for(const t of town.tiles.values()){
+    const c=t.cash
+    if(!c)continue
+    const close=Math.hypot(camera.position.x-c.x,camera.position.z-c.z)<c.r+60
+    if(c.near.visible!==close){c.near.visible=close;c.far.visible=!close}
+  }
 })
-const near=()=>banks.find(b=>distance(b)<3.2)
+const reach=3.2
+const near=()=>banks.find(b=>distance(b)<reach)||streetNear()
+// B1909: the nearest street machine in reach, in the tile one stands in or just over its seam.
+function streetNear(){
+  let best=null,d0=reach
+  for(let i=Math.round((p.x-reach)/300);i<=Math.round((p.x+reach)/300);i++)for(let j=Math.round((p.z-reach)/300);j<=Math.round((p.z+reach)/300);j++){
+    const list=town.current(i*300,j*300)?.cash?.list
+    if(list)for(const q of list){const d=distance(q);if(d<d0){d0=d;best=q}}
+  }
+  return best&&(best.here??={...best.b,street:true,x:best.x,z:best.z})
+}
 onPrompt(152,()=>{
   if(w.game||p.ride||p.seat||p.carry)return
   const b=near()

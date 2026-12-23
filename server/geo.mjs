@@ -25,6 +25,8 @@ import {smoothTiles} from './road-smooth.mjs'
 import {bridgeLevels} from './bridge-levels.mjs'
 import {farStreets,latest} from './far-streets.mjs'
 import {fuelYards} from './fuel-yards.mjs'
+import {atms,atmsAt} from './atms.mjs' // B1909
+import {banks,atmName} from '../public/bank-rules.js'
 import {withAccess,accessLots,linked} from './ski-access.mjs'
 import {withoutStations} from './ski-stations.mjs'
 import {storeys,corners} from '../public/storeys.js'
@@ -238,7 +240,8 @@ network.routes.forEach((x,i)=>{if(x[0]===1||x[0]===2){const runs=busRuns(unpack(
 export const transit=gzipSync(JSON.stringify({date:network.date,stops:network.stops,routes:network.routes,busLanes}))
 // Main roads, towns and outline of the whole country for the map (tools/pack-country.mjs), with the named places.
 const {query,...nation}=JSON.parse(gunzipSync(readFileSync(new URL('./country.json.gz',import.meta.url))))
-export const country=gzipSync(JSON.stringify({...nation,roads:linked(nation.roads,skiBus.routes.filter((r,k)=>k%2===0).map(r=>unpack(r[3]))),places:[...venues.values()].map(listed)}))
+export const country=gzipSync(JSON.stringify({...nation,roads:linked(nation.roads,skiBus.routes.filter((r,k)=>k%2===0).map(r=>unpack(r[3]))),places:[...venues.values()].map(listed),
+  atms:atms.map(q=>[Math.round(q.x),Math.round(q.z),banks.findIndex(b=>b.id===q.bank)])})) // B1909: the big map's cash machines
 // Rural fallback when there is no detailed tile. Index short stretches of
 // the national map in 3 km cells. Keep ferries out of the street network.
 const highways=new Map()
@@ -265,7 +268,7 @@ function uncovered(line,ways,x,z){
 let streetIndex=null
 export function streetSearch(){
   streetIndex??={towns:nation.towns,streets:JSON.parse(gunzipSync(readFileSync(new URL('./street-index.json.gz',import.meta.url)))).streets,
-    places:[...venues.values()].map(q=>[q.name,Math.round(q.x),Math.round(q.z)])}
+    places:[...[...venues.values()].map(q=>[q.name,Math.round(q.x),Math.round(q.z)]),...atms.map(q=>[atmName(q.bank),Math.round(q.x),Math.round(q.z)])]}
   return streetIndex
 }
 // Only the index stays in memory. Inflate one 300 m tile on demand.
@@ -588,6 +591,7 @@ export async function data(type,i,j){
     await Promise.all(tile.ways.map(async w=>{const level=w.bridge&&await levelOf(w);if(level)w.level=level})) // B1890
     tile.fuel=pumps.get(i+','+j)||[]
     if(yards.length)tile.yards=yards // B1774
+    if(atmsAt(i,j).length)tile.atms=atmsAt(i,j) // B1909
     if(depotTiles.has(i+','+j))tile.depots=depotTiles.get(i+','+j) // B1790
     tile.ways.push(...drives)
     tile.trams=trams.get(i+','+j)||[]

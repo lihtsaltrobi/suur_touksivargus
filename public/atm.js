@@ -2,8 +2,8 @@
 // the slots for the card, the receipt and the money. The steps are in atm-rules.js; bank.js gives what the machine
 // sees (view) and does the operation (act). Made once per visit, then only the screen's text changes; the card and the
 // notes are moved by style.css from data-step and data-kind.
-import {open,press,tick,answer,rows,stay,digitsPick,feeOf,feeText,percent,receipt,top,keyOf,PIN} from './atm-rules.js'
-import {banks,bankOf,moveFee,euro as money} from './bank-rules.js'
+import {open,press,tick,answer,rows,stay,digitsPick,feeOf,feeText,feeLine,guest,percent,receipt,top,keyOf,PIN} from './atm-rules.js'
+import {banks,bankOf,moveFee,guestFee,euro as money} from './bank-rules.js'
 import {beep,rustle} from './sound.js'
 
 const euro=n=>money(n).replace(/ /g,'\xa0') // a sum is never broken over two lines
@@ -15,10 +15,13 @@ const pages={
   pin:s=>h('Sisestage PIN-kood','<span class=stars>'+Array.from({length:PIN},(_,i)=>'<i>'+(i<s.pin?'*':'')+'</i>').join('')+'</span>')+'<small>Sobivad ükskõik millised neli numbrit</small>',
   menu(s,v){
     const b=bankOf(v.a.bank)
-    return h('Tere, '+esc(v.name)+'!',!v.here?'Raha liigutamiseks minge panga automaadi juurde':!b?'Teil pole veel kontot. Avage see siin':b!==v.here?'Teie konto: '+b.name+', '+b.where:'Valige teenus')
+    return h('Tere, '+esc(v.name)+'!',!v.here?'Raha liigutamiseks minge panga automaadi juurde':!b?'Teil pole veel kontot. Avage see siin':guest(v)?'Teie konto: '+b.name+'. Siin lisandub '+euro(guestFee):b.id!==v.here.id?'Teie konto: '+b.name+', '+b.where:'Valige teenus')
   },
-  amount:(s,v)=>h(s.kind==='out'?'Sularaha välja':'Sularaha sisse','Valige või sisestage summa')+
-    '<small>'+(s.kind==='out'?'Kontol '+euro(v.a.balance):'Taskus '+euro(v.cash))+' · tasu: '+feeText(v.here,s.kind)+(s.kind==='out'&&v.here.limit<1e9?' · korraga kuni '+euro(v.here.limit):'')+'</small>',
+  amount(s,v){
+    const {limit}=bankOf(v.a.bank)||v.here
+    return h(s.kind==='out'?'Sularaha välja':'Sularaha sisse','Valige või sisestage summa')+
+      '<small>'+(s.kind==='out'?'Kontol '+euro(v.a.balance):'Taskus '+euro(v.cash))+' · tasu: '+feeLine(s.kind,v)+(s.kind==='out'&&limit<1e9?' · korraga kuni '+euro(limit):'')+'</small>'
+  },
   other(s,v){
     const n=+s.text
     return h(s.kind==='out'?'Sularaha välja':'Sularaha sisse','Sisestage summa')+'<output>'+euro(n)+'</output><p>'+(n?'Tasu '+euro(feeOf(s.kind,v,n))+' · kinnitage rohelise nupuga':'Võimalik kuni '+euro(top(s.kind,v)))+'</p>'
@@ -35,7 +38,7 @@ const pages={
       '<small>Kontoraha jääb alles, kui teid pikali lüüakse. Intressi teenib esimene '+euro(10000)+'.</small>'
   },
   info:(s,v)=>h('Pangad ja tasud')+banks.map(b=>'<section'+(b.id===v.a.bank?' class=mine':'')+'><b>'+b.name+'</b> · '+b.where+(b.id===v.a.bank?' · teie pank':'')+
-    '<small>Sisse: '+feeText(b,'in')+' · välja: '+feeText(b,'out')+' · korraga '+(b.limit<1e9?'kuni '+euro(b.limit):'piiranguta')+' · intress '+percent(b.rate)+' tunnis · üleviimine '+percent(b.move)+'</small></section>').join(''),
+    '<small>Sisse: '+feeText(b,'in')+' · välja: '+feeText(b,'out')+' · korraga '+(b.limit<1e9?'kuni '+euro(b.limit):'piiranguta')+' · intress '+percent(b.rate)+' tunnis · üleviimine '+percent(b.move)+'</small></section>').join('')+'<small>Teise panga tänavaautomaat: lisaks '+euro(guestFee)+' iga kord.</small>',
   board:(s,v)=>h('Rikkuse edetabel')+'<ol>'+v.board()+'</ol><small>Sularaha ja konto kokku. „Kood“: mängija kasutas rahakoodi.</small>',
 }
 const keys=[['1','1'],['2','2'],['3','3'],['cancel','Tühista'],['4','4'],['5','5'],['6','6'],['fix','Paranda'],['7','7'],['8','8'],['9','9'],['ok','Kinnita'],['0','0']]

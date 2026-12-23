@@ -96,6 +96,7 @@ import {labelsAt} from './areas.js'
 import {tagsOf} from './ads-rules.js'
 import {office} from './office-lot.js'
 import {carParks} from './car-parks.js'
+import {streetAtms} from './street-atms.js' // B1909
 import {stood} from './parked-hours.js'
 import {cells} from './near-cells.js'
 export {solid,inside,distance} from './shapes.js'
@@ -462,7 +463,7 @@ export function city(root,plugins,warm=()=>()=>true){
     const {tile,streets,houses,oldtown,terrain:grid,cover,water}=t.pending
     t.pending={};t.dirty=false
     if(tile){
-      for(const field of ['rails','trams','stops','labels','details','sea','places','areas','bans','gates','housing','kinds','fronts','crossings','signs'])t[field]=tile[field]||[] // B978: crossings, B977: signs
+      for(const field of ['rails','trams','stops','labels','details','sea','places','areas','bans','gates','housing','kinds','fronts','crossings','signs','atms'])t[field]=tile[field]||[] // B978: crossings, B977: signs
       t.plaza=tile.plaza||null // B1481
       t.seaNear=tile.seaNear // B1728: the neighbours' sea by the seams (shore-rules.js); none from an older server
       t.grades=prepare(tile.grades,datum) // measured crossings (grades.js)
@@ -615,6 +616,7 @@ export function city(root,plugins,warm=()=>()=>true){
     // Each station is drawn by the tile that holds its centre, unless a tall building stands there.
     for(const f of t.fuel)if(Math.round(f[0]/300)*300===t.x&&Math.round(f[1]/300)*300===t.z&&!t.solids.some(b=>inside(b,f[0],f[1],2)))fuelStation(t,f,solid,burned,clock)
     yield
+    if(t.atms?.length){streetAtms(t);yield} // B1909: after what has walls, before the cars and the street's things, which make room
     yield* carParks(t) // B959, B1443
     yield
     if(t.yards){yards(t);yield} // B1774

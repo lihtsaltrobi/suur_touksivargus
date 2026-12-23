@@ -177,10 +177,12 @@ export function moneyStore(path=':memory:',env=process.env,free=false){
     // B1624: the identity's latest log rows, newest first.
     log:(who,n=50)=>logOf.all(who,n),
     // A bank operation through the shared rules (bank-rules.js): {deposit:n}, {withdraw:n} or {choose:id}.
-    // at(bank) says whether the player stands at that branch; moving cash needs the account's own branch.
-    bank(who,tab,seq,o,now,at=()=>true){
+    // at(bank) says whether the player stands at that bank's branch or at a cash machine of it. B1909: moving cash at another
+    // bank's machine: the client says whose (via), guest(bank) whether one of those stands there; the fee is worked out here.
+    bank(who,tab,seq,o,now,at=()=>true,guest=()=>false){
       return step(who,tab,seq,now,r=>{
-        const stats={money:r.cash}
+        const stats={money:r.cash},own=bankOf(r.a.bank),via=o?.via===undefined?own:typeof o.via==='string'?bankOf(o.via):undefined
+        const away=!!own&&!!via&&via!==own
         let out
         // B1592: the phone bank moves money only inside the account, so it needs no branch.
         if(o?.term&&typeof o.term==='object')out=lock(r.a,o.term.n,o.term.hours,now)
@@ -190,9 +192,10 @@ export function moneyStore(path=':memory:',env=process.env,free=false){
         else if(o?.borrow!==undefined)out=borrow(r.a,o.borrow,now)
         else if(o?.repay!==undefined)out=repay(r.a,o.repay,now)
         else if(o?.choose!==undefined)out=bankOf(o.choose)&&at(bankOf(o.choose))?choose(r.a,o.choose):{ok:false,text:'Mine panga kontorisse'}
-        else if(!bankOf(r.a.bank)||!at(bankOf(r.a.bank)))out={ok:false,text:'Mine oma panga kontorisse'}
-        else if(o?.deposit!==undefined)out=deposit(r.a,stats,o.deposit)
-        else if(o?.withdraw!==undefined)out=withdraw(r.a,stats,o.withdraw)
+        else if(!own||!via)out={ok:false,text:'Mine oma panga kontorisse'}
+        else if(!(away?guest(via):at(own)))out={ok:false,text:'Mine sularahaautomaadi juurde'}
+        else if(o?.deposit!==undefined)out=deposit(r.a,stats,o.deposit,false,away)
+        else if(o?.withdraw!==undefined)out=withdraw(r.a,stats,o.withdraw,away)
         else out={ok:false,text:'?'}
         r.cash=stats.money
         return {ok:out.ok,text:out.text}

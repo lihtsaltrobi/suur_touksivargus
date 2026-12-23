@@ -82,7 +82,9 @@ export function solidsOf(f,x,y,z,a){
 // Where the boards of a tile stand: [{x,y,z,a,f,id,brand,big}], no drawing.
 export function* sites(t,clearVerge,distance){
   const trees=crownsOf(t),used=new Set(),boards=[],ground=(x,z)=>t.height(x,z),places=new Map(),streets=[...t.ways,...t.reach||[]]
-  const free=(x,z)=>clearVerge(t,x,z)&&!t.things?.some(q=>Math.hypot(q.x-x,q.z-z)<3)&&
+  // B1909: no board between a cash machine and the street.
+  const screens=(x,z)=>t.cash?.list.some(q=>Math.hypot(q.x+4*Math.sin(q.a)-x,q.z+4*Math.cos(q.a)-z)<3.5)
+  const free=(x,z)=>clearVerge(t,x,z)&&!screens(x,z)&&!t.things?.some(q=>Math.hypot(q.x-x,q.z-z)<3)&&
     !(t.posts||[]).some(([u,v])=>Math.hypot(u-x,v-z)<2)&&!t.stops.some(([u,v])=>Math.hypot(u-x,v-z)<9)&&
     !t.rails.some(l=>distance(l,x,z,5)<5)
   // B1550: the whole face clear of every carriageway, also of a street of the next tile and where a bend or a

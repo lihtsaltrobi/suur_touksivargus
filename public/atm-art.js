@@ -3,7 +3,7 @@
 // a header with the bank's name. All of it is one baked mesh of the shared vertex-coloured material (prims-art.js
 // bake), the header, the screen and the name at the back one more of the sign atlas (B1706), which is as bright at
 // night as by day, so no light is needed.
-import {T,group,bake,sign,batch} from './art.js'
+import {T,group,bake,bakedGeometry,painted,sign,batch} from './art.js'
 import {spot,quadOf,materialOf,hold} from './sign-atlas.js'
 
 const steel=0xa9b3bd,dark=0x1b222b,metal=0xd5dbe0,W=1.02,CHEEK=.07
@@ -81,4 +81,58 @@ export function cashMachine(g,b){
   const face=slope(signs,cabinet[4],cabinet[5]);screen(face,0,.01,.012,.54,.4)
   batch(signs) // one mesh, as they are on one page of the atlas
   return near
+}
+
+// ---- B1909: the machines out in the streets, all of a tile's in one shape close by and in a plain one from afar.
+const paintOf=b=>parseInt(b.color.slice(1),16)
+// Three boxes in the machine's outline, behind the name and the screen, which stay: 36 triangles.
+function plain(color){
+  const g=new T.Group()
+  put(g,cube,color,0,1.01,-.15,W+2*CHEEK,2.02,.46);put(g,cube,steel,0,.46,.03,W,.92,.76);put(g,cube,steel,0,1.78,.03,W,.33,.65)
+  return g
+}
+// The body with a foot under the ground, for where it slopes.
+function stood(g){put(g,cube,steel,0,-.15,0,W+2*CHEEK,.3,.72);return g}
+const shapes=new Map()
+const shapeOf=(b,far)=>{
+  const key=b.id+far
+  if(!shapes.has(key))shapes.set(key,bakedGeometry([stood(far?plain(paintOf(b)):body(paintOf(b)))]))
+  return shapes.get(key)
+}
+// The corners of every machine [{x, y, z, a, b (its bank)}] counted from o.
+export function joined(list,o,far){
+  const parts=list.map(q=>shapeOf(q.b,far)),n=parts.reduce((s,g)=>s+g.attributes.position.count,0)
+  const pos=new Float32Array(n*3),way=new Float32Array(n*3),tint=new Float32Array(n*3)
+  let k=0
+  list.forEach((q,i)=>{
+    const P=parts[i].attributes.position.array,N=parts[i].attributes.normal.array,s=Math.sin(q.a),c=Math.cos(q.a)
+    tint.set(parts[i].attributes.color.array,k)
+    for(let j=0;j<P.length;j+=3,k+=3){
+      pos[k]=q.x-o.x+P[j]*c+P[j+2]*s;pos[k+1]=q.y-o.y+P[j+1];pos[k+2]=q.z-o.z-P[j]*s+P[j+2]*c
+      way[k]=N[j]*c+N[j+2]*s;way[k+1]=N[j+1];way[k+2]=-N[j]*s+N[j+2]*c
+    }
+  })
+  const geo=new T.BufferGeometry()
+  geo.setAttribute('position',new T.BufferAttribute(pos,3));geo.setAttribute('normal',new T.BufferAttribute(way,3));geo.setAttribute('color',new T.BufferAttribute(tint,3))
+  geo.computeBoundingSphere()
+  return geo
+}
+// Puts them into the tile's group g: {near, far}, two meshes of which one shows. The names and screens are signs like the
+// rest of the street's, so batch() lays them in the tile's own mesh of signs.
+export function cashMachines(g,list){
+  const o={x:0,y:0,z:0}
+  for(const q of list){o.x+=q.x/list.length;o.y+=q.y/list.length;o.z+=q.z/list.length}
+  const mesh=far=>{
+    const m=new T.Mesh(joined(list,o,far),painted)
+    m.position.set(o.x,o.y,o.z);m.userData.tileGeometry=true;m.name=far?'Automaadid kaugelt':'Automaadid'
+    m.receiveShadow=true;m.castShadow=!far;m.visible=far;g.add(m);return m
+  }
+  for(const q of list){
+    const s=group(g,q.x,q.y,q.z,q.a)
+    // Further out than at a branch: 200 km from the middle of the map a place rounds to 1.5 cm.
+    sign(s,q.b.name,0,1.785,.385,W*.96,.26,q.b.color)
+    if(q.free)sign(s,q.b.name,0,1.6,-.405,W*.96,.26,q.b.color).rotation.y=Math.PI
+    screen(slope(s,cabinet[4],cabinet[5]),0,.01,.03,.54,.4)
+  }
+  return {near:mesh(false),far:mesh(true)}
 }

@@ -4,6 +4,7 @@
 // tabs of the same identity get the same state with their own ack.
 import {legacyOf,validTab} from '../money.mjs'
 import {coach} from '../../public/powers-rules.js'
+import {atmNear} from '../atms.mjs'
 
 const reach=3.2+3 // the bank prompt's reach plus lag
 export const purse={
@@ -33,8 +34,9 @@ export const purse={
     let r
     if(o.bank&&typeof o.bank==='object'){
       c.credits-=1
-      const at=b=>p.room==='city'&&Math.hypot(p.x-b.x,p.z-b.z)<=reach
-      r=money.bank(p.uid,tab,o.seq,o.bank,now,at)
+      // B1909: at a branch, or at a cash machine of that bank (guest: only a machine; a branch serves its own customers).
+      const guest=b=>p.room==='city'&&atmNear(b.id,p.x,p.z,reach),at=b=>p.room==='city'&&Math.hypot(p.x-b.x,p.z-b.z)<=reach||guest(b)
+      r=money.bank(p.uid,tab,o.seq,o.bank,now,at,guest)
     }else if(o.respawn===true){
       // B1656: the knockout's fee and the fill-up to the starting cash, decided here.
       r=money.respawn(p.uid,tab,o.seq,now)

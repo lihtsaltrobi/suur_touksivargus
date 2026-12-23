@@ -4,7 +4,7 @@
 // takes what is in your pocket. The server keeps everything (server/money.mjs).
 // B1596: a loan from the same bank (bank-rules.js offer, borrow, repay): the offer, taking it, the due countdown, the
 // interest so far and paying back part or all; late, Võlakotkas OÜ comes (inkasso.js).
-import {banks,bankOf,accrue,cap,terms,termPay,euro,offer,owe,lending} from './bank-rules.js'
+import {banks,bankOf,accrue,cap,terms,termPay,euro,offer,owe,lending,guestFee} from './bank-rules.js'
 import {purse} from './purse.js'
 import {toast} from './hud.js'
 import {el,mount,button,euros,inline,segmented,card,heading,figure,facts,note,chip,row,list,bar,empty} from './phone-ui.js'
@@ -24,14 +24,14 @@ function draw(){
   if(!box||!open())return
   const a=read(),b=bankOf(a.bank),now=clock()
   if(!b){
-    box.replaceChildren(empty('bankapp','Sul pole veel pangakontot','Ava konto mõnes kontoris (E kontori ees). Kontol olev raha jääb alles ka siis, kui sind röövitakse või nokauti lüüakse, ja teenib intressi ka siis, kui sa midagi ei tee.'),
+    box.replaceChildren(empty('bankapp','Sul pole veel pangakontot','Ava konto sularahaautomaadis (E automaadi ees; lähima leiab suurelt kaardilt). Kontol olev raha jääb alles ka siis, kui sind röövitakse või nokauti lüüakse, ja teenib intressi ka siis, kui sa midagi ei tee.'),
       heading('Pangad'),list(...banks.map(o=>row({lead:'bankapp',title:o.name,sub:o.where,value:pct(o.rate),under:'tunnis'}))),note('Intress kuni '+euro(cap)+' pealt.'))
     return
   }
   const hourly=Math.min(a.balance,cap)*b.rate/100
   const top=card(figure(b.name,euro(a.balance)),
     facts(['Intress',pct(b.rate)+' tunnis · umbes '+euro(Math.round(hourly))],['Taskus sularaha',euro(purse.cash)]),
-    note(`Intressi saab kuni ${euro(cap)} pealt, ka siis kui oled mängust ära (kuni 24 h). Sularaha sisse ja välja: ${b.where} kontor.`))
+    note(`Intressi saab kuni ${euro(cap)} pealt, ka siis kui oled mängust ära (kuni 24 h). Sularaha sisse ja välja: oma panga automaat või ${b.where} kontor, teise panga automaat ${euro(guestFee)} kord.`))
   const l=a.loan
   let loan
   if(l){
