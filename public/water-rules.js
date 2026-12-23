@@ -17,6 +17,8 @@ export const wet=(polys,x,z)=>!!polys?.some(poly=>poly.reduce((odd,r)=>odd!==cro
 
 // The water surface over the ground, and how far under a deck the water stays: the slab, the waves and some air.
 export const rise=.23,clearance=.65,maxLift=2.5
+// B1892: a footbridge's thin planks lie closer over the water: that keeps its hump low and the water open under it.
+export const clearOf=foot=>foot?.4:clearance
 
 // The area of a pond (flat rings, even-odd) inside box [x0,z0,x1,z1] and outside the union of the convex `cuts`
 // ([[x,z],...] rings), as triangles [[x,z],[x,z],[x,z],col,row,upper]. Each lies in one triangle of a grid of `cell`
@@ -154,7 +156,10 @@ function piece([ax,az],[bx,bz],r,out){
 // `clearance` over the water at ground(x,z)+rise; the lift is the most that takes, at most maxLift, eased in over
 // `ramp` metres from each end (the water usually reaches almost to the ends: the 18.75 m elevation model has no
 // banks), so a humped bridge. Where the ramp is still too low the water is cut (bridgeCuts). Samples every metre.
-export function bridgeLift(line,base,ground,isWet){
+// B1892: foot: a footbridge, whose hump is never steeper than one walks over: on a short one over a ditch it is as low as
+// that takes, eased in from each end to the middle.
+export const steepest=.36
+export function bridgeLift(line,base,ground,isWet,foot=false){
   const cum=[0]
   for(let i=1;i<line.length;i++)cum.push(cum[i-1]+Math.hypot(line[i][0]-line[i-1][0],line[i][1]-line[i-1][1]))
   const length=cum.at(-1)
@@ -165,13 +170,13 @@ export function bridgeLift(line,base,ground,isWet){
       const f=k/n,x=ax+(bx-ax)*f,z=az+(bz-az)*f
       if(!isWet(x,z))continue
       over=true
-      need=Math.max(need,ground(x,z)+rise+clearance-base(cum[i-1]+l*f,i,f))
+      need=Math.max(need,ground(x,z)+rise+clearOf(foot)-base(cum[i-1]+l*f,i,f))
     }
   }
-  const lift=Math.min(maxLift,Math.max(0,need))
-  return {over,lift,length,cum,ramp:rampOf(length,lift)}
+  const lift=Math.min(maxLift,foot?steepest*length/3:Infinity,Math.max(0,need))
+  return {over,lift,length,cum,ramp:rampOf(length,lift,foot)}
 }
-export const rampOf=(length,lift)=>Math.min(length/3,Math.max(2,lift*3))
+export const rampOf=(length,lift,foot=false)=>foot?Math.min(length/2,Math.max(2,lift*1.5/steepest)):Math.min(length/3,Math.max(2,lift*3))
 // The lift at s metres along: eased in and out (smoothstep) over the ramp at each end.
 export function liftAt({lift,length,ramp},s){
   if(!lift||!ramp)return 0

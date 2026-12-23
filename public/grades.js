@@ -215,12 +215,13 @@ const heading=(line,x,z)=>{
 }
 export function abutment(grades,way,x,z){
   for(const g of grades){
-    if(g.kind!=='deck'||!g.abut)continue
+    if(g.kind!=='deck'||!g.abut||g.foot&&way.width>=4)continue // B1892: no car on a path's ramp
     const p=nearest(g.line,x,z)
     // Kerbs and pavements too, a few metres out.
-    if(!p||p.d>g.half+3||p.s<.01||p.s>g.length-.01||p.s>g.abut[0]+.5&&p.s<g.length-g.abut[1]-.5)continue // not past its ends, the bridge ends too
+    const r=g.half+(g.foot||way.width<4&&!way.bridge?.3:3) // B1892: a path beside a deck is on it only within its edge
+    if(!p||p.d>r||p.s<.01||p.s>g.length-.01||p.s>g.abut[0]+.5&&p.s<g.length-g.abut[1]-.5)continue // not past its ends, the bridge ends too
     const a=heading(g.line,x,z),b=heading(way.line,x,z)
-    if(b&&b.d<g.half+3&&Math.abs(a.u*b.u+a.v*b.v)>.7)return g
+    if(b&&b.d<r&&Math.abs(a.u*b.u+a.v*b.v)>.7)return g
   }
   return null
 }
@@ -231,7 +232,7 @@ export function deckAlong(grades,line,x,z){
   const b=heading(line,x,z)
   if(!b)return null
   for(const g of grades){
-    if(g.kind!=='deck')continue
+    if(g.kind!=='deck'||g.foot)continue
     const p=nearest(g.line,x,z)
     if(!p||p.d>g.half||p.s<.01||p.s>g.length-.01)continue
     const a=heading(g.line,x,z)

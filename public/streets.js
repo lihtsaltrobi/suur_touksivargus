@@ -140,8 +140,8 @@ export function overWater(tile,way){
   const known=lifts.get(way)
   if(known?.ponds===tile.ponds&&known.grid===tile.grid&&known.grades===tile.grades&&known.lie===tile.lie)return known.value
   const {line}=way,cum=cumOf(line),length=cum.at(-1)
-  const value=own?{over:own.over,lift:own.lift,length,cum,ramp:rampOf(length,own.lift)}
-    :bridgeLift(line,s=>levelAt(tile,way,length?s/length:0),(x,z)=>surfaceOf(tile,x,z)-rise,(x,z)=>wet(tile.ponds,x,z))
+  const value=own?{over:own.over,lift:own.lift,length,cum,ramp:rampOf(length,own.lift,way.width<4)}
+    :bridgeLift(line,s=>levelAt(tile,way,length?s/length:0),(x,z)=>surfaceOf(tile,x,z)-rise,(x,z)=>wet(tile.ponds,x,z),way.width<4)
   lifts.set(way,{lie:tile.lie,ponds:tile.ponds,grid:tile.grid,grades:tile.grades,value})
   return value
 }
@@ -149,7 +149,7 @@ export function overWater(tile,way){
 const sides=w=>w.width/2+2.6
 // B1421: a way along a measured deck (grades.js) takes its height, bridge or ramp alike.
 const measured=(tile,way,x,z)=>{
-  const g=tile.grid&&tile.grades?.length?carrier(tile.grades,way)??abutment(tile.grades,way,x,z):null
+  const g=tile.grid&&tile.grades?.length?carrier(tile.grades,way)??(way.level?.beside?null:abutment(tile.grades,way,x,z)):null // B1892: one beside a deck has its heights
   return g?deckAt(tile,g,x,z):undefined // its kerbs and pavements too
 }
 // B1777: a measured deck's height at a point on it or beside it, shared with the decks it parts from (grades.js common()).
@@ -157,10 +157,17 @@ export const deckAt=(tile,g,x,z)=>common(tile.grades,g,x,z,model(tile,x,z),Infin
 // An OSM bridge's own level deck, unless it rides a measured deck: overhead() has that one, within its corridor.
 // B958: a bridge heading along a deck's end (abutment(), a pavement bridge beside a viaduct) stands on that deck, as
 // its strip is drawn (deck() with the way), not on the line between its own ends down in the cut.
+// B1892: past the end of a footbridge the path going down from there (server/foot-ramps.mjs) is the way: the bridge's height,
+// held on a step's length past its end, stood over it.
+const past=({line,width},tile,x,z)=>{
+  if(width>=4)return false
+  const off=([a,b],[c,d])=>Math.hypot(x-a,z-b)<width+1&&((x-a)*(a-c)+(z-b)*(b-d))/(Math.hypot(a-c,b-d)||1)>.05
+  return (off(line[0],line[1])||off(line.at(-1),line.at(-2)))&&tile.grades.some(g=>g.foot&&nearest(g.line,x,z)?.d<=g.half)
+}
 const own=(w,tile,x,z)=>{
   if(!tile.grades?.length)return span(w,tile,x,z)
-  if(carrier(tile.grades,w))return null
-  const h=span(w,tile,x,z),g=h!=null&&tile.grid?abutment(tile.grades,w,x,z):null
+  if(carrier(tile.grades,w)||past(w,tile,x,z))return null
+  const h=span(w,tile,x,z),g=h!=null&&tile.grid&&!w.level?.beside?abutment(tile.grades,w,x,z):null
   return g?deckAt(tile,g,x,z):h
 }
 const overhead=(tile,x,z)=>tile.grid&&tile.grades?.length?decks(tile.grades,x,z,model(tile,x,z),(g,u,v)=>onDeck(tile,g,u,v)):[]

@@ -569,7 +569,7 @@ export async function data(type,i,j){
     tile.rails=tracks.get(i+','+j)||[]
     const {decks}=await platformsAt(i,j)
     if(decks.length)tile.decks=decks
-    const graded=await linesAt(i,j)
+    const graded=[...await linesAt(i,j),...await levelOf.ramps(i,j)] // B1892: and the paths down from the footbridges
     if(graded.length)tile.grades=graded
     const gates=patkuliGates(i,j);if(gates.length)tile.gates=gates // B1468
     const plaza=vabadusePlaza(i,j);if(plaza)tile.plaza=plaza // B1481

@@ -3,14 +3,63 @@
 // edge for the end past it: two halves of one bridge at two heights. The server knows every tile: such a bridge carries
 // its heights along it, the same in each tile. So does a bridge in several OSM pieces, whose joints hung down to the
 // ground under them, and one that goes on from a measured deck.
-import {prepare,shape,carrier,deckLevel} from '../public/grades.js'
+// B1892: so does a footbridge beside a road bridge on a measured deck (it runs at the deck's height) and one too low over
+// the road under it, raised as far as the paths at its ends can come down again. level.ramps(i,j): those paths
+// (foot-ramps.mjs), as lines for the tile's grades.
+import {prepare,shape,carrier,deckLevel,abutment,nearest,surface as roadTop} from '../public/grades.js'
 import {bridgeLift,wet,rise} from '../public/water-rules.js'
 import {gridHeight} from './rail-defaults.mjs'
+import {wayDown,rampLine,gentle} from './foot-ramps.mjs'
 
 const size=300,fine=size/96
 const tileOf=(x,z)=>[Math.round(x/size),Math.round(z/size)]
 const key=p=>p[0].toFixed(1)+','+p[1].toFixed(1)
 const long=(p,q)=>Math.hypot(q[0]-p[0],q[1]-p[1])
+const idOf=w=>w.line.map(key).join(' '),isFoot=w=>w.bridge&&w.width<4
+// B1892: a footbridge lower than `low` over a carriageway's surface is raised to `clear` (its slab and 4.5 m under it).
+// One under `flat` lies on the road in this ground model: that is the model's fault, not a low bridge.
+// webbed: where more paths than this would have to rise with an end, a park's web of them, the bridge stays as it is.
+export const low=4.5,clear=4.9,flat=1.5,webbed=8
+// How far beside a road deck's edge a footbridge still belongs to it.
+const aside=8
+
+// B1892: the road deck a footbridge runs beside from end to end, heading along it, or null.
+export function besideDeck(lines,way){
+  let best=null
+  for(const g of lines){
+    if(g.kind!=='deck'||g.width<5)continue
+    let far=0,ok=true
+    for(let k=1;k<way.line.length&&ok;k++){
+      const [a,b]=[way.line[k-1],way.line[k]],l=long(a,b),p=nearest(g.line,...a),q=nearest(g.line,...b)
+      far=Math.max(far,p.d,q.d)
+      if(far>g.half+aside||l>1&&Math.abs(q.s-p.s)<l*.9)ok=false
+    }
+    if(ok&&(!best||far<best.far))best={g,far}
+  }
+  return best?.g??null
+}
+// The point s metres along a line.
+function along(line,s){
+  let k=1;for(;k<line.length-1&&s>long(line[k-1],line[k]);k++)s-=long(line[k-1],line[k])
+  const [a,b]=[line[k-1],line[k]],f=s/(long(a,b)||1)
+  return [a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f]
+}
+// Where two lines cross: [x, z, metres along the first], every time.
+export function crossed(a,b){
+  const out=[]
+  let s=0
+  for(let i=1;i<a.length;i++){
+    const [ax,az]=a[i-1],rx=a[i][0]-ax,rz=a[i][1]-az,l=Math.hypot(rx,rz)
+    for(let k=1;k<b.length;k++){
+      const [cx,cz]=b[k-1],sx=b[k][0]-cx,sz=b[k][1]-cz,den=rx*sz-rz*sx
+      if(Math.abs(den)<1e-9)continue
+      const t=((cx-ax)*sz-(cz-az)*sx)/den,u=((cx-ax)*rz-(cz-az)*rx)/den
+      if(t>=0&&t<=1&&u>=0&&u<=1)out.push([ax+rx*t,az+rz*t,s+l*t])
+    }
+    s+=l
+  }
+  return out
+}
 
 // The ground as the page draws it (streets.js terrain()), in metres above sea: the elevation model, or in a tile with
 // measured lines the finer mesh shaped by them.
@@ -59,7 +108,9 @@ export function bridgeLevels({ways,grid,grades=()=>[],water=()=>null,surface=()=
         const [g,lines]=await Promise.all([grid(i,j),grades(i,j)])
         if(!g)throw Error('no ground')
         const own=prepare(lines,0)
-        return {at:groundOf(g,lines,i,j),lines:own,model:(x,z)=>gridHeight(g,i*size,j*size,x,z)}
+        const ground=groundOf(g,lines,i,j),model=(x,z)=>gridHeight(g,i*size,j*size,x,z)
+        // top: with the measured surface of a road over it, as ways are laid.
+        return {at:ground,lines:own,model,top:(x,z)=>own.length?roadTop(own,'road',x,z,model(x,z),ground(x,z))??ground(x,z):ground(x,z)}
       })().catch(e=>{t.known=null;throw e})
       tiles.set(k,t)
     }
@@ -68,10 +119,50 @@ export function bridgeLevels({ways,grid,grades=()=>[],water=()=>null,surface=()=
   const at=p=>tile(...tileOf(...p))
   // The ways at a point, a bridge by its line only once.
   const meeting=async p=>(await at(p).ways).filter(w=>w.line.some(q=>key(q)===key(p)))
+  // B1892: the height of a way that rides a measured deck at a point, or null; and what descend() asks of the map.
+  const riding=async(w,p)=>{
+    const {lines,model}=await at(p).ground(),g=lines.length?carrier(lines,w)??abutment(lines,w,...p):null
+    return g?deckLevel(g,...p,model(...p),Infinity):null
+  }
+  const map=g=>({ways:meeting,own:riding,base:async(x,z)=>(await at([x,z]).ground()).top(x,z),
+    ...g&&{deck:async(x,z)=>{const q=nearest(g.line,x,z);return q.d<=g.half+aside&&q.s>.01&&q.s<g.length-.01?q.h:null}}})
+  // How high the bridge has to be over the carriageways under it, or null where it is high enough: H(s) its height now.
+  async function wanted(way,H){
+    let need=null,least=Infinity
+    const total=way.line.reduce((s,p,k)=>k?s+long(way.line[k-1],p):0,0),seen=new Set()
+    for(const t of new Map(way.line.flatMap((p,k)=>k?[p,way.line[k-1],[(p[0]+way.line[k-1][0])/2,(p[1]+way.line[k-1][1])/2]]:[p]).map(p=>[tileOf(...p).join(),p])).values())
+      for(const o of await at(t).ways)if(!o.bridge&&o.width>=4&&!seen.has(idOf(o))){
+        seen.add(idOf(o))
+        for(const [x,z,s] of crossed(way.line,o.line)){
+          if(s<1||s>total-1)continue
+          // Over its middle, and over its edges: on a slope the upper one is the nearer.
+          for(const e of [0,-o.width/2,o.width/2]){
+            const r=s+e
+            if(r<0||r>total)continue
+            const [u,v]=e?along(way.line,r):[x,z],road=await riding(o,[u,v])??(await at([u,v]).ground()).top(u,v),h=H(r)-road
+            least=Math.min(least,h)
+            if(h<low)need=Math.max(need??-Infinity,road+(e?low+.1:clear))
+          }
+        }
+      }
+    return least>flat?need:null
+  }
   async function find(way){
     const first=await at(way.line[0]).ground()
     if(first.lines.length&&carrier(first.lines,way))return null // its measured deck has the heights
-    const seam=new Set(way.line.map(p=>tileOf(...p).join())).size>1,group=new Map(),todo=[way],id=w=>w.line.map(key).join(' ')
+    // B1892: beside a road deck: its height all along.
+    const g=isFoot(way)&&first.lines.length?besideDeck(first.lines,way):null
+    if(g){
+      const out=[],total=way.line.reduce((s,p,k)=>k?s+long(way.line[k-1],p):0,0)
+      let s=0
+      for(let k=1;k<way.line.length;k++){
+        const [a,b]=[way.line[k-1],way.line[k]],l=long(a,b),n=Math.max(1,Math.ceil(l/10))
+        for(let e=k>1?1:0;e<=n;e++)out.push(+((s+l*e/n)/total).toFixed(4),+nearest(g.line,a[0]+(b[0]-a[0])*e/n,a[1]+(b[1]-a[1])*e/n).h.toFixed(3))
+        s+=l
+      }
+      return {at:out,over:false,lift:0,beside:true}
+    }
+    const seam=new Set(way.line.map(p=>tileOf(...p).join())).size>1,group=new Map(),todo=[way],id=idOf
     // The bridges that hang together with this one.
     while(todo.length&&group.size<most){
       const w=todo.pop()
@@ -92,15 +183,66 @@ export function bridgeLevels({ways,grid,grades=()=>[],water=()=>null,surface=()=
         else if(here.some(o=>!o.bridge)||here.length<2)fixed.set(key(p),ground(...p))
       }
     }
-    if(!seam&&list.length<2&&!deck)return null
     if(!fixed.size)for(const w of list)for(const p of [w.line[0],w.line.at(-1)])fixed.set(key(p),(await at(p).ground()).at(...p))
-    const heights=relax(links,fixed)
-    if(!heights)return null
+    let heights=relax(links,fixed)
+    const higher=heights&&!deck&&list.every(isFoot)&&await raise(list,links,fixed,heights)
+    if(higher)heights=higher
+    if(!heights||!higher&&!seam&&list.length<2&&!deck)return null
     const cum=[0];for(let k=1;k<way.line.length;k++)cum.push(cum[k-1]+long(way.line[k-1],way.line[k]))
     const total=cum.at(-1)
     if(!total)return null
     const H=way.line.map(p=>heights.get(key(p))),out={at:way.line.flatMap((p,k)=>[+(cum[k]/total).toFixed(4),+H[k].toFixed(3)])}
+    if(higher)out.raised=true
     return Object.assign(out,await lifted(way,H))
+  }
+  // B1892: the heights with the ends that are too low for the road under the bridge raised, or null: high enough, or a path
+  // at one of those ends is too short to come down again on a slope one can walk.
+  async function raise(list,links,fixed,heights){
+    let need=null
+    for(const w of list){
+      const cum=[0];for(let k=1;k<w.line.length;k++)cum.push(cum[k-1]+long(w.line[k-1],w.line[k]))
+      const h=w.line.map(p=>heights.get(key(p))),v=await wanted(w,s=>{let k=1;while(k<cum.length-1&&cum[k]<s)k++;return h[k-1]+(h[k]-h[k-1])*(s-cum[k-1])/((cum[k]-cum[k-1])||1)})
+      if(v!=null)need=Math.max(need??-Infinity,v)
+    }
+    if(need==null)return null
+    const up=new Map(fixed)
+    for(const [k,h] of fixed)if(h<need){
+      up.set(k,need)
+      const paths=await wayDown(list.flatMap(w=>w.line).find(p=>key(p)===k),need,map(null),gentle)
+      if(!paths||paths.length>webbed)return null
+    }
+    return relax(links,up)
+  }
+  // B1892: the paths down from one end of a footbridge that stands over the ground there: lines for the grades.
+  const downs=new Map()
+  function down(way,p){
+    const k=key(p)
+    if(!downs.has(k)){
+      if(downs.size>2000)downs.delete(downs.keys().next().value)
+      downs.set(k,(async()=>{
+        const {lines,top:ground,model}=await at(p).ground(),on=lines.length?carrier(lines,way):null
+        let top,g=on
+        if(on)top=deckLevel(on,...p,model(...p),Infinity)
+        else{
+          const l=await level(way)
+          if(!l?.beside&&!l?.raised)return []
+          top=p===way.line[0]?l.at[1]:l.at.at(-1)
+          if(l.beside)g=besideDeck(lines,way)
+        }
+        if(top-ground(...p)<.2)return []
+        const found=await wayDown(p,top,map(g&&g.width>=5?g:null))
+        return (found||[]).map((r,n)=>rampLine(r,'foot-ramp-'+k+'-'+n))
+      })().catch(()=>{downs.delete(k);return []}))
+    }
+    return downs.get(k)
+  }
+  // Those of a tile, from the bridges of the tiles around it too.
+  async function ramps(i,j){
+    const ends=new Map(),r=size/2+30,out=[]
+    for(let u=i-1;u<=i+1;u++)for(let v=j-1;v<=j+1;v++)for(const w of await tile(u,v).ways)if(isFoot(w))for(const p of [w.line[0],w.line.at(-1)])ends.set(key(p),[w,p])
+    for(const lines of await Promise.all([...ends.values()].map(q=>down(...q))))
+      for(const g of lines)if(g.line.some(([x,z],k)=>{const [a,b]=g.line[k+1]||[x,z];return Math.max(x,a)>i*size-r&&Math.min(x,a)<i*size+r&&Math.max(z,b)>j*size-r&&Math.min(z,b)<j*size+r}))out.push(g)
+    return out
   }
   // B1500: how far it rises over water, by the ponds of every tile it crosses; nothing while those are not known.
   async function lifted(way,H){
@@ -115,10 +257,10 @@ export function bridgeLevels({ways,grid,grades=()=>[],water=()=>null,surface=()=
     clearTimeout(timer)
     if(!known||known.some(k=>!k[1]))return null
     const by=new Map(known.map(([k,ponds,ground,lie])=>[k,{ponds,ground:(x,z)=>{const h=lie?.(x,z)??null;return h===null?ground(x,z):h-rise}}])),of=(x,z)=>by.get(tileOf(x,z).join())
-    const {over,lift}=bridgeLift(way.line,(s,i,f)=>H[i-1]+(H[i]-H[i-1])*f,(x,z)=>of(x,z).ground(x,z),(x,z)=>wet(of(x,z)?.ponds,x,z))
+    const {over,lift}=bridgeLift(way.line,(s,i,f)=>H[i-1]+(H[i]-H[i-1])*f,(x,z)=>of(x,z).ground(x,z),(x,z)=>wet(of(x,z)?.ponds,x,z),way.width<4)
     return {over,lift:+lift.toFixed(3)}
   }
-  return way=>{
+  function level(way){
     if(!way.bridge||way.passage||!(way.line?.length>1))return Promise.resolve(null)
     const k=way.line.map(key).join(' ')
     if(!done.has(k)){
@@ -129,4 +271,5 @@ export function bridgeLevels({ways,grid,grades=()=>[],water=()=>null,surface=()=
     }
     return done.get(k)
   }
+  return Object.assign(level,{ramps})
 }

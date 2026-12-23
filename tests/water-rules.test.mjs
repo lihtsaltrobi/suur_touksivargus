@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {T} from '../public/art.js'
-import {cover,cuts,wet,bridgeLift,liftAt,rise,clearance} from '../public/water-rules.js'
+import {cover,cuts,wet,bridgeLift,liftAt,rise,clearance,clearOf} from '../public/water-rules.js'
 import {deck,terrain,footing} from '../public/streets.js'
 import {ponds,bridgeCuts,inPond} from '../public/sea.js'
 
@@ -67,7 +67,7 @@ function riverTile(){
 test('water stays under a bridge deck less clearance, and off a lane without a bridge',()=>{
   const t=riverTile(),[bridge]=t.ways
   const top=deck(t,0,30)
-  assert.ok(top>=terrain(t,0,30)+rise+clearance-1e-9,'the deck over the middle of the river')
+  assert.ok(top>=terrain(t,0,30)+rise+clearOf(bridge.width<4)-1e-9,'the deck over the middle of the river')
   assert.equal(deck(t,0,30,bridge),top)
   assert.ok(footing(t,0,30,top)>=top-1e-9,'whoever walks on it stands on it, not in the water')
   assert.equal(inPond(t,0,30),false)
@@ -76,7 +76,7 @@ test('water stays under a bridge deck less clearance, and off a lane without a b
   let under=0
   for(let i=0;i<p.length;i+=3){
     const [x,y,z]=[p[i],p[i+1],p[i+2]]
-    if(Math.abs(z-30)<1.5&&Math.abs(x)<10){under++;assert.ok(y<=deck(t,x,30)-clearance+.1,'water under the deck')}
+    if(Math.abs(z-30)<1.5&&Math.abs(x)<10){under++;assert.ok(y<=deck(t,x,30)-clearOf(bridge.width<4)+.1,'water under the deck')}
     assert.ok(Math.abs(z+30)>=4/2+.5-1e-6,'no water on the lane over its culvert')
   }
   assert.ok(under>0,'the river passes under the bridge')

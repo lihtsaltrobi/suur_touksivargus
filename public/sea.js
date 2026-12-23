@@ -1,6 +1,6 @@
 import {T} from './art.js'
 import {datum,terrain,deck,overWater,waterLevel,surfaceOf,fineGround,iced,freezes} from './streets.js'
-import {crosses,coverSteps,cuts,rise,clearance,shoulder} from './water-rules.js'
+import {crosses,coverSteps,cuts,rise,clearOf,shoulder} from './water-rules.js'
 import {sheet,levelAt,wade} from './water-level-rules.js'
 import {carrier} from './grades.js'
 import {late,finish} from './build-steps.js'
@@ -322,7 +322,7 @@ export function bridgeCuts(t){
       for(let k=0;k<=n;k++){
         const s=l*k/n,x=ax+ux*s,z=az+uz*s
         if(Math.abs(x-t.x)>151+r||Math.abs(z-t.z)>151+r)continue // B1606: only what reaches the tile's own water
-        if(deck(t,x,z,w)>=surfaceOf(t,x,z)+clearance-.05)continue
+        if(deck(t,x,z,w)>=surfaceOf(t,x,z)+clearOf(w.width<4)-.05)continue
         const s0=Math.max(0,s-.6),s1=Math.min(l,s+.6),nx=-uz*r,nz=ux*r
         out.push([[ax+ux*s0+nx,az+uz*s0+nz],[ax+ux*s1+nx,az+uz*s1+nz],[ax+ux*s1-nx,az+uz*s1-nz],[ax+ux*s0-nx,az+uz*s0-nz]])
       }

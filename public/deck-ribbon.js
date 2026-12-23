@@ -152,7 +152,17 @@ export function stations(t,r,piece){
   for(const p of out)if(p)for(const q of p.sides){
     const at=o=>[p.x+p.nx*q.side*o,p.z+p.nz*q.side*o],[x,z]=at(q.e+.1),level=f=>Math.abs(f(x,z)-p.y)<RIBBON.level
     if(near(x,z).some(o=>!mine.has(o.w)&&beside(o.w.line,x,z).d<o.w.width/2+.15&&level(o.at))||!r.foot&&at20(wide,x,z).some(o=>o!==r&&onRibbon(t,o,x,z,.05)&&level(o.at))){q.open=2;continue}
-    if(r.foot)continue
+    if(r.foot){
+      // B1892: where another path's ramp or footbridge goes on or branches off, no railing stands across its mouth. And a
+      // path's ramp that lies on a road's deck, on its pavement, has none of its own there (on: road-deck.js).
+      // At its own ends a little way in: what only goes on from there leaves the sides alone.
+      const i=out.indexOf(p),e=i?i===out.length-1?-1.2:0:1.2,u=p.x+p.nx*q.side*(q.e-.4)+p.ux*e,v=p.z+p.nz*q.side*(q.e-.4)+p.uz*e
+      if(r.g?.foot&&at20(wide,u,v).some(o=>onRibbon(t,o,u,v)&&level(o.at))){q.open=2;q.on=true}
+      else if(others.some(o=>o.foot&&onRibbon(t,o,u,v)&&level(o.at)))q.open=2
+      continue
+    }
+    // B1892: nor on the road deck where a path that lies on it leaves it over its edge.
+    if(others.some(o=>o.g?.foot&&[-1.5,.8].every(e=>onRibbon(t,o,...at(q.e+e)))&&level(o.at))){q.open=2;continue}
     for(const o of at20(wide,x,z)){
       if(o===r)continue
       const b=beside(o.line,x,z)

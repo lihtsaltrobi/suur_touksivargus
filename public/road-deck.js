@@ -32,6 +32,7 @@ export function* roadDecks(t,fitted){
         mesh.rails(a,b,style.rail)
         continue
       }
+      if(g.foot&&[a,b].every(q=>q.sides.every(s=>s.on)))continue // B1892: a path on a road's deck: that one carries it
       const thin=foot?.4:1
       mesh.beam(a,b,{d0:depth(p,before)*thin,d1:depth(p,after)*thin,wall:p.wall,low:p.top-p.gap,caps:[!before||before.wall!==p.wall,!after||after.wall!==p.wall]})
       // B1539: the parapet with a steel rail on posts along its top, as on Tallinn's viaducts; not on a ramp's foot.
