@@ -9,6 +9,7 @@ import {pick,cycleOf,hash} from './ads-rules.js'
 import {piers,shelterSpots,posterIn} from './posters-rules.js'
 import {toWorld} from './props-rules.js'
 import {late,finish} from './build-steps.js'
+import {crownsOf,hidden} from './ad-view-rules.js'
 
 // Sizes in metres. w, h: the picture; y: its bottom above the ground (a gable's over the house's foot); glow: how
 // much it shines by day and at night (ads.js); most: how many a tile; apart: metres from the next one of its kind.
@@ -60,7 +61,7 @@ function* along(t,step){
 // B1734: siteSteps() is the same with pauses, for the tile build (ads.js).
 export const sites=(t,o)=>finish(siteSteps(t,o))
 export function* siteSteps(t,{clearVerge,distance,inside,tagsAt,share=1}){
-  const out=[],streets=[...t.ways,...t.reach||[]],boards=t.ads||[]
+  const out=[],streets=[...t.ways,...t.reach||[]],boards=t.ads||[],trees=crownsOf(t)
   const own=(x,z)=>Math.max(Math.abs(x-t.x),Math.abs(z-t.z))<148
   // 2 m past the kerb of every carriageway, of this tile and the next.
   const offRoad=(x,z,m=2)=>!streets.some(w=>w.width>=4&&distance(w.line,x,z,kerb(w.width)+m)<kerb(w.width)+m)
@@ -99,7 +100,7 @@ export function* siteSteps(t,{clearVerge,distance,inside,tagsAt,share=1}){
       const tags=tagsAt(x,z)
       if(!city(tags)||!spaced(x,z,'light',L.apart)||stops.some(([u,v])=>Math.hypot(u-x,v-z)<6))continue
       const ends=[-L.w/2-L.frame,0,L.w/2+L.frame].flatMap(u=>[-L.depth,L.depth].map(v=>toWorld(x,z,a,u,v)))
-      if(!ends.every(e=>clear(e.x,e.z)))continue
+      if(!ends.every(e=>clear(e.x,e.z))||hidden(trees,{x,z,a,w:L.w,top:L.y+L.h}))continue
       if(add({kind:'light',x,z,a,w:L.w,h:L.h,y:L.y,tall:true},tags))break
     }
   }
@@ -152,6 +153,7 @@ export function* siteSteps(t,{clearVerge,distance,inside,tagsAt,share=1}){
       // The mast on the pavement, the picture over it clear of carriageways and houses.
       if(!own(c.x,c.z)||!clearVerge(t,c.x,c.z)||!offRoad(c.x,c.z,3)||(t.things||[]).some(q=>Math.hypot(q.x-c.x,q.z-c.z)<3))continue
       if(!face.every(e=>own(e.x,e.z)&&offRoad(e.x,e.z,1)&&!t.solids.some(b=>inside(b,e.x,e.z,.8))))continue
+      if(hidden(trees,{x:c.x,z:c.z,a,w:S.w,top:S.y+S.h},[[s.x,s.z]]))continue
       const ids=cycleOf(c.x,c.z,tags)
       out.push({kind:'screen',x:c.x,z:c.z,a,w:S.w,h:S.h,y:S.y,cycle:ids,phase:Math.floor(hash(Math.round(c.x)+1,Math.round(c.z))*4),id:ids[0]})
       break

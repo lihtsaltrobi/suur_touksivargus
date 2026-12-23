@@ -11,6 +11,7 @@ import {smoothWays} from '../public/smooth-rules.js'
 import {pushApart} from '../public/road-joins.js'
 import {clearVerge} from '../public/clearings.js'
 import {distance} from '../public/shapes.js'
+import {hidden,crownsOf,viewsAlong} from '../public/ad-view-rules.js'
 import {data,bundled} from '../server/geo.mjs'
 
 const kmh=n=>n/3.6
@@ -77,10 +78,10 @@ test('B1550: a big board gives way to a car at 55 km/h, which feels it less than
 })
 
 // The tiles of central Tallinn and Tartu that the game ships (server/geo.mjs), the streets joined as city.js does it.
-async function tileAt(i,j){
+async function tileAt(i,j,trunks=[]){
   const tile=await data('tile',i,j),joined=pushApart(smoothWays([...tile.ways,...tile.reach||[]])),n=tile.ways.length
   const t={x:i*300,z:j*300,ways:joined.ways.slice(0,n),reach:joined.ways.slice(n),rails:tile.rails||[],stops:tile.stops||[],
-    areas:tile.areas||[],sea:tile.sea||[],ponds:tile.ponds||[],solids:[],rides:[],things:[],posts:[],height:()=>0}
+    areas:tile.areas||[],sea:tile.sea||[],ponds:tile.ponds||[],solids:[],rides:[],things:[],posts:[],height:()=>0,g:{userData:{trunks}}}
   const run=sites(t,clearVerge,distance);let r;while(!(r=run.next()).done);
   return {t,boards:r.value}
 }
@@ -103,4 +104,21 @@ test('B1550: no board stands on a carriageway or its shoulder, on sample tiles',
     }
   }
   assert.ok(big>=5&&small>=10,'boards checked: '+big+' big, '+small+' small')
+})
+test('B1924: no crown in the picture, a tree over the lower picture or on one side only does no harm',()=>{
+  const at=(x,z,kind='broadleaf',width=1,height=6)=>crownsOf({g:{userData:{trunks:[[x,z,width,kind,0,height]]}}})
+  const big={x:0,z:0,a:0,w:6,top:5.7},small={x:0,z:0,a:0,w:2.4,top:2.25},views=viewsAlong(0,0,0,1)
+  assert.ok(hidden(at(4,1),big)&&hidden(at(0,-2),big),'at its end, behind it')
+  assert.ok(!hidden(at(7,1),big)&&!hidden(at(0,4),big))
+  assert.ok(!hidden(at(0,1),small),'the crown begins over a pavement board');assert.ok(hidden(at(0,1,'spruce'),small))
+  assert.ok(!hidden(at(0,5),big,views),'one face is free')
+  assert.ok(hidden([...at(0,5),...at(0,-5)],big,views),'neither is')
+  assert.ok(!hidden([...at(5,5),...at(5,-5)],big,views),'beside the view');assert.equal(hidden([],big,views),false)
+})
+test('B1924: among a street\'s trees the boards stand between the crowns',async()=>{
+  const {boards}=await tileAt(2,2);assert.ok(boards.length>=2)
+  // A tree in the picture of each of them: all find another place, or none.
+  const trunks=boards.map(b=>[b.x+1,b.z,1,'spruce',0,6]),moved=(await tileAt(2,2,trunks)).boards
+  assert.ok(moved.length>=1,'still some')
+  for(const b of moved)for(const [x,z] of trunks)assert.ok(Math.hypot(b.x-x,b.z-z)>1.8,'clear of the tree at '+x+','+z)
 })

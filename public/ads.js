@@ -17,6 +17,7 @@ import {post,slab,toWorld} from './props-rules.js'
 import {place} from './street-model.js' // B1825
 import {thing,stand} from './thing-rules.js'
 import {siteSteps,kinds} from './ad-sites-rules.js'
+import {crownsOf,hidden,viewsAlong} from './ad-view-rules.js'
 import {quadsOf,heat,density,shelterShare,panel,formats as posterFormats} from './posters-rules.js'
 
 export const adClock={value:0}
@@ -80,7 +81,7 @@ export function solidsOf(f,x,y,z,a){
 
 // Where the boards of a tile stand: [{x,y,z,a,f,id,brand,big}], no drawing.
 export function* sites(t,clearVerge,distance){
-  const used=new Set(),boards=[],ground=(x,z)=>t.height(x,z),places=new Map(),streets=[...t.ways,...t.reach||[]]
+  const trees=crownsOf(t),used=new Set(),boards=[],ground=(x,z)=>t.height(x,z),places=new Map(),streets=[...t.ways,...t.reach||[]]
   const free=(x,z)=>clearVerge(t,x,z)&&!t.things?.some(q=>Math.hypot(q.x-x,q.z-z)<3)&&
     !(t.posts||[]).some(([u,v])=>Math.hypot(u-x,v-z)<2)&&!t.stops.some(([u,v])=>Math.hypot(u-x,v-z)<9)&&
     !t.rails.some(l=>distance(l,x,z,5)<5)
@@ -101,6 +102,7 @@ export function* sites(t,clearVerge,distance){
       const kind=f===formats.big&&tags.includes('vanalinn')?formats.small:f
       const a=Math.atan2(dx,dz)+Math.PI/2+side*kind.turn,ends=[-kind.w/2,0,kind.w/2].map(u=>toWorld(x,z,a,u,0))
       if(!ends.every(e=>free(e.x,e.z))||!footprint(kind,x,z,a).every(e=>clear(e.x,e.z)))continue
+      if(hidden(trees,{x,z,a,w:kind.w+kind.frame,top:kind.y+kind.h/2},viewsAlong(cx,cz,dx,dz)))continue // B1924
       const q=adAt(si,sj,tags)
       used.add(key);boards.push({x,y:ground(x,z),z,a,f:kind,id:q.id,brand:q.brand,big:kind===formats.big})
       return
