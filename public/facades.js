@@ -5,7 +5,7 @@ import {late,finish} from './build-steps.js'
 import {snowy} from './winter.js'
 import {maskFor,glowing} from './lit-windows.js'
 import {own,facadeRows} from './night-rules.js'
-import {roomRows} from './room-rules.js'
+import {roomRows,roomWith,goodsOf} from './room-rules.js'
 import {STRIP,publicKind} from './housing-rules.js'
 import {hipped,inset} from './townhouse-rules.js'
 import {within} from './roadway.js'
@@ -368,19 +368,33 @@ export function facades(kits=null){
   let facing=null,skip=null,free=null
   // B1713: whole bays the texture of the wall being drawn starts on (a shop front: each house its own first bay).
   let shift=0
+  // B1281: the bays of the house's shop fronts, each a quad of its own [its first corner, wall, x, z of its middle], so its
+  // window can show what the sign over it sells (sold(), once shop-signs.js has hung them).
+  let front=-1
+  const bayed=[]
+  function sold(i,sign,x,z,half){
+    const g=goodsOf(sign)
+    if(g)for(const [n,wall,bx,bz] of bayed)if(wall===i&&Math.hypot(bx-x,bz-z)<=half+.05)for(let k=0;k<4;k++)rooms[n+k]=roomWith(Math.floor(rooms[n+k]),g)
+  }
   // A wall quad of strip, bays wide; tint multiplies the texture, the street level of a base wall is shaded cool.
   // v0..v1 is the part of the storey drawn (a parapet takes only the plain top of it).
   function wall(a,b,low,high,strip,bays,base=false,tint=white,v0=0,v1=1,lit=true){
-    const n=xyz.length/3,top=1-(strip+.02+.96*v0)/STRIPS,bottom=1-(strip+.02+.96*v1)/STRIPS
-    xyz.push(a[0],low,a[1],b[0],low,b[1],a[0],high,a[1],b[0],high,b[1])
-    // Cool occlusion at street level fades out towards the first floor.
-    for(let i=0;i<4;i++)if(base&&i<2)tones.push(dim[0]*tint[0],dim[1]*tint[1],dim[2]*tint[2]);else tones.push(...tint)
-    uv.push(shift,bottom,shift+bays/4,bottom,shift,top,shift+bays/4,top)
-    const room=lit?1+Math.floor(own(a[0]+b[0]+low*.37,a[1]+b[1])*900):0;rooms.push(room,room,room,room)
+    const top=1-(strip+.02+.96*v0)/STRIPS,bottom=1-(strip+.02+.96*v1)/STRIPS
+    const room=lit?1+Math.floor(own(a[0]+b[0]+low*.37,a[1]+b[1])*900):0
     const fa=ground?ground(a[0],a[1]):foot,fb=ground?ground(b[0],b[1]):foot
-    dirt.push(fa,grime,fb,grime,fa,grime,fb,grime);seeds.push(seed,seed,seed,seed)
-    const wc=wearCode(wearKind,bays,v0===0&&v1===1,wearAbove);wears.push(wearTop,wc,wearTop,wc,wearTop,wc,wearTop,wc)
-    indices.push(n,n+2,n+1,n+1,n+2,n+3)
+    const wc=wearCode(wearKind,bays,v0===0&&v1===1,wearAbove),parts=strip===6&&front>=0&&Number.isInteger(bays)?bays:1
+    for(let q=0;q<parts;q++){
+      const s=q/parts,e=(q+1)/parts,n=xyz.length/3,ax=a[0]+(b[0]-a[0])*s,az=a[1]+(b[1]-a[1])*s,bx=a[0]+(b[0]-a[0])*e,bz=a[1]+(b[1]-a[1])*e
+      xyz.push(ax,low,az,bx,low,bz,ax,high,az,bx,high,bz)
+      // Cool occlusion at street level fades out towards the first floor.
+      for(let i=0;i<4;i++)if(base&&i<2)tones.push(dim[0]*tint[0],dim[1]*tint[1],dim[2]*tint[2]);else tones.push(...tint)
+      const u0=shift+bays/4*s,u1=shift+bays/4*e,f0=fa+(fb-fa)*s,f1=fa+(fb-fa)*e
+      uv.push(u0,bottom,u1,bottom,u0,top,u1,top);rooms.push(room,room,room,room)
+      dirt.push(f0,grime,f1,grime,f0,grime,f1,grime);seeds.push(seed,seed,seed,seed)
+      wears.push(wearTop,wc,wearTop,wc,wearTop,wc,wearTop,wc)
+      indices.push(n,n+2,n+1,n+1,n+2,n+3)
+      if(front>=0&&strip===6)bayed.push([n,front,(ax+bx)/2,(az+bz)/2])
+    }
     if(kits&&facing&&lit&&v0===0&&v1===1){kits.house(foot,grime,seed);wallDetails(kits,{a,b,low,high,strip,bays,n:facing,tint,foot,skip,free})}
   }
   // B1751: the same wall with the openings of a street under the house in it (cuts, underpass-rules.js openings()) up to
@@ -640,6 +654,7 @@ export function facades(kits=null){
           tint,free,flat:!slope&&!hip,score:house?.front||(s=>near((s.a.x+s.b.x)/2+s.nx*4,(s.a.y+s.b.y)/2+s.nz*4))})
       }
       if(late())yield
+      bayed.length=0
       for(const points of [outer,...yards]){
        const turn=(T.ShapeUtils.isClockWise(points)?-1:1)*(points===outer?1:-1)
        for(let i=0;i<points.length;i++){
@@ -650,6 +665,7 @@ export function facades(kits=null){
         if(width<.01||next>=h)continue
         facing=kit?[(b[1]-a[1])/width*turn,-(b[0]-a[0])/width*turn]:null
         skip=points===outer?skipOf(i):null
+        front=kit&&shop&&points===outer?i:-1
         const cuts=under?openings(a,b,under.gaps):null,sky=under?.top
         if(next===undefined&&width>=7&&roof>y+2.6&&!cuts?.length)edges.push(wallEdge(a,b,y-4,roof,width))
         const bays=Math.max(1,Math.round(width/(church?4.5:3.3))),road=near((a[0]+b[0])/2,(a[1]+b[1])/2)
@@ -741,7 +757,7 @@ export function facades(kits=null){
       if(kit&&shop&&canopied.size&&!(kits.count>=MOST*.95)){
         kits.house(y,grime,seed)
         shopSigns(kits,{plain,side,y,floors,rise,top:roof+(slope||hip?0:.21),flat:!slope&&!hip,upper:style,style,doors:skipOf.doors||[],ends,free,
-          score:s=>near((s.a.x+s.b.x)/2+s.nx*4,(s.a.y+s.b.y)/2+s.nz*4),edges:canopied,shops:trading,address,line},walled)
+          score:s=>near((s.a.x+s.b.x)/2+s.nx*4,(s.a.y+s.b.y)/2+s.nz*4),edges:canopied,shops:trading,address,line,sold},walled)
       }
       last={shop:!!shop,floors,rise}
       blank=plan.walls.filter(([a,b])=>!(under&&openings(a,b,under.gaps).length)).map(([a,b])=>({a,b,low:y,high:roof}))

@@ -1,10 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {NONE,HOME,SHOP,OFFICE,kindOf,roomRow,roomRows,windowPixels,storeyOf,BAY,DEPTH,MARGIN,FADE,fadeAt,roomsOn,FRESNEL,reflection,
-  DIM,LOOKS,nibble,roomLook,curtainOf,roomGlsl} from '../public/room-rules.js'
+  DIM,LOOKS,nibble,roomLook,curtainOf,roomGlsl,goodsOf,roomWith,goodsIn} from '../public/room-rules.js'
 import {facadeRows,windowSeed,windowLit,HOME as HOME_ROW,SHOP as SHOP_ROW,DARK} from '../public/night-rules.js'
 import {STRIP} from '../public/housing-rules.js'
 import {glowing,rooms} from '../public/lit-windows.js'
+import {SHOP_KINDS} from '../public/shop-place-rules.js'
 import {T} from '../public/art.js'
 import {STRIPS} from '../public/facades.js'
 
@@ -150,8 +151,22 @@ test('B1282 the walls\' patch puts the room before the glow, wires its switch an
 test('B1282 the GLSL tables follow the rows and the looks',()=>{
   const rows=roomRows(STRIPS),{head,body}=roomGlsl(rows)
   assert.match(head,new RegExp(`const vec4 uRoomA\\[${STRIPS}\\]`))
-  assert.match(head,/const vec3 uRoomWall\[24\]/)
-  assert.match(head,/const vec4 uRoomBoxA\[12\]/)
+  const looks=Object.keys(LOOKS).length
+  assert.match(head,new RegExp(`const vec3 uRoomWall\\[${looks*8}\\]`))
+  assert.match(head,new RegExp(`const vec4 uRoomBoxA\\[${looks*4}\\]`))
   assert.match(body,new RegExp(`smoothstep\\(${FADE.near.toFixed(4)},${FADE.far.toFixed(4)}`))
   assert.ok(balanced(head+body))
+})
+test('B1281 a shop front of the map shows its kind\'s goods: the group rides on the room number and every kind has a look',()=>{
+  for(const s of SHOP_KINDS){
+    const g=goodsOf(s)
+    for(const room of [1,77,900]){
+      const v=Math.fround(roomWith(room,g))
+      assert.equal(Math.floor(v+.5),room,'the room, its light and its pane stay the same');assert.equal(goodsIn(v),g)
+    }
+    if(g)assert.ok(LOOKS[g].walls.length===8&&LOOKS[g].floors.length===4&&LOOKS[g].furniture.length===4&&LOOKS[g].colours.length===8&&LOOKS[g].curtains.length===8,s)
+  }
+  assert.equal(goodsOf(''),0);assert.equal(goodsOf(undefined),0)
+  assert.equal(goodsOf('kohvik'),goodsOf('restoran'));assert.notEqual(goodsOf('riided'),goodsOf('toit'));assert.notEqual(goodsOf('raamat'),goodsOf('apteek'))
+  for(const g of [...new Set(SHOP_KINDS.map(goodsOf))].filter(Boolean))for(const b of LOOKS[g].furniture)for(let k=0;k<3;k++)assert.ok(b[k]>=0&&b[k]<b[k+3]&&b[k+3]<=1,'furniture inside the room')
 })

@@ -95,6 +95,44 @@ export const LOOKS={
     colours:['#e8e4da','#b59a74','#5c6066','#e8e4da','#9a8466','#d6d2c8','#4f5a66','#c9b28c'],
     curtains:['#d8d8d2','#c8ccd0','#e4e0d6','#b8bec4','#d8d8d2','#c8ccd0','#e4e0d6','#b8bec4']}
 }
+// B1281: a shop front of the map shows its own kind of shop: the kinds of shop-place-rules.js in groups, each with its own
+// walls, goods and furniture. The furniture's last number: 1 shelves of goods in a grid, 2 of upright things (clothes on
+// a rail, books). The group travels with the wall in the fraction of its room number: room + group/GOODS,
+// below a half, so rounding still gives the room.
+export const FOOD=4,CHEMIST=5,CLOTHES=6,BOOKS=7,EATING=8,FLOWERS=9,GOODS=32
+const groups={[FOOD]:'toit kiosk alko loom',[CHEMIST]:'apteek optika ilu juuksur',[CLOTHES]:'riided kingad kalts sport',[BOOKS]:'raamat',
+  [EATING]:'kohvik restoran baar pagar',[FLOWERS]:'lilled'}
+const groupOf=new Map(Object.entries(groups).flatMap(([g,list])=>list.split(' ').map(s=>[s,+g])))
+export const goodsOf=sign=>groupOf.get(sign)||0
+export const roomWith=(room,goods)=>room+(goods||0)/GOODS
+export const goodsIn=v=>Math.round((v-Math.floor(v))*GOODS)
+Object.assign(LOOKS,{
+  [FOOD]:{walls:['#f1f3ee','#e6eee6','#eef1f2','#f1f3ee','#f4efdf','#e6eee6','#eef1f2','#f1f3ee'],
+    floors:[['#cfd0cc',0],['#d8d6cc',0],['#bfc3c4',0],['#cfd0cc',0]],
+    furniture:[[.03,0,.6,.97,.74,1,1],[.05,0,.3,.95,.44,.52,1],[.03,0,.72,.97,.8,1,1],[.05,0,.42,.7,.5,.62,1]],
+    colours:['#d9573f','#e8b13c','#4b9a4f','#3d6fa8','#f2ead0','#f08a3a','#c93434','#7fb848']},
+  [CHEMIST]:{walls:['#f6f9f8','#eaf4f0','#f6f9f8','#eef4f8','#f6f9f8','#eaf4f0','#f6f9f8','#eef4f8'],
+    floors:[['#dfe4e4',0],['#d3dcda',0],['#dfe4e4',0],['#c9d2d4',0]],
+    furniture:[[.04,0,.8,.96,.72,1,1],[.12,0,.4,.88,.3,.58,0],[.04,0,.8,.96,.6,1,1],[.3,0,.44,.96,.3,.6,0]],
+    colours:['#f7faf9','#4fae7c','#e9f1f4','#7cc2d6','#f7faf9','#8ccfae','#dfe8ec','#d98a9a']},
+  [CLOTHES]:{walls:['#ece6dd','#e2d8cc','#f0ece6','#d9d4d0','#ece6dd','#e8dcd8','#f0ece6','#dcdce0'],
+    floors:[['#a9855f',1],['#8f6c4a',1],['#b9b4aa',0],['#a9855f',1]],
+    furniture:[[.06,.14,.42,.94,.62,.56,2],[.06,.14,.26,.6,.58,.4,2],[.34,.14,.3,.94,.6,.44,2],[.06,.14,.6,.94,.7,.8,2]],
+    colours:['#2f3b55','#b5487a','#e6dfd0','#6d7f5c','#8a2f36','#3f3f46','#c9a15a','#5f86a8']},
+  [BOOKS]:{walls:['#e6dcc6','#d8ccb0','#e6dcc6','#d0c6b4','#e6dcc6','#d8ccb0','#e6dcc6','#dcd4c4'],
+    floors:[['#7f5a3b',1],['#6b4a30',1],['#7f5a3b',1],['#8a6a4c',1]],
+    furniture:[[.02,0,.72,.98,.84,1,2],[.08,0,.34,.92,.34,.5,2],[.02,0,.72,.98,.84,1,2],[.02,0,.6,.7,.7,.8,2]],
+    colours:['#8b3f39','#3f5a74','#d8b54a','#5d6b45','#efe3c2','#6b3f5c','#c0693a','#2f3d3a']},
+  [EATING]:{walls:['#c98f5e','#a8674a','#d9b98a','#7e8f76','#c98f5e','#b5785a','#d9b98a','#8a6a52'],
+    floors:[['#7a5236',1],['#6b4a30',1],['#8a6a4a',1],['#7a5236',1]],
+    furniture:[[.14,0,.24,.56,.3,.46,0],[.46,0,.3,.88,.3,.52,0],[.06,0,.6,.94,.4,.74,0],[.3,0,.26,.72,.3,.46,0]],
+    colours:['#6e4b3a','#8a5a36','#4a3a32','#b07a48','#5a4434','#94613a','#3f4a44','#a3703f']},
+  [FLOWERS]:{walls:['#eef0e2','#e2ead6','#eef0e2','#f2e8e4','#eef0e2','#e2ead6','#eef0e2','#f2e8e4'],
+    floors:[['#b9b2a2',0],['#a7aaa0',0],['#b9b2a2',0],['#a9855f',1]],
+    furniture:[[.04,0,.3,.96,.52,.56,2],[.04,0,.5,.96,.66,.9,2],[.04,0,.24,.62,.48,.5,2],[.38,0,.3,.96,.56,.6,2]],
+    colours:['#4b8a4f','#d8475f','#5f9a48','#f2c53d','#3f7a45','#e88ab0','#6aa552','#f4efe2']}
+})
+for(const g of [FOOD,CHEMIST,CLOTHES,BOOKS,EATING,FLOWERS])LOOKS[g].curtains=LOOKS[SHOP].curtains
 // The k-th 4-bit part of a seed 0..1 (k 0..5): exact in float32 as well, so the shader picks the same.
 export const nibble=(a,k)=>Math.floor((a*16**(k+1))%16)
 // A room's look: picked from the hash of its room cell (col: the cell's place along the wall, room: its wall's number).
@@ -121,7 +159,7 @@ export function curtainOf(kind,col,room){
 const lin=c=>{const v=parseInt(c.slice(1),16),ch=k=>{const x=(v>>k&255)/255;return x<=.04045?x/12.92:((x+.055)/1.055)**2.4};return [ch(16),ch(8),ch(0)]}
 const n3=v=>`vec3(${v.map(x=>(+x).toFixed(4)).join(',')})`,n4=v=>`vec4(${v.map(x=>(+x).toFixed(4)).join(',')})`
 const arr=(type,name,list)=>`const ${type} ${name}[${list.length}]=${type}[${list.length}](${list.join(',')});`
-const kinds=[HOME,SHOP,OFFICE]
+const kinds=[HOME,SHOP,OFFICE,FOOD,CHEMIST,CLOTHES,BOOKS,EATING,FLOWERS]
 // rows: roomRows(strips). Returns the declarations (after lit-windows.js's windowSeed) and the lines that run in the
 // glass before the glow: they change diffuseColor and set roomGlow, the light pattern the lit window's glow takes.
 export function roomGlsl(rows){
@@ -151,6 +189,7 @@ export function roomGlsl(rows){
           float rGlass=smoothstep(.2,.45,textureGrad(uPanes,vMapUv,rUx,rUy).r);
           if(rGlass>0.){
             vec4 rb=uRoomB[ri];float rPer=uWindowRows[ri].w,rId=floor(vRoom+.5);int rk=int(ra.x+.5)-1;
+            int goods=int(max(vRoom-rId,0.)*${GOODS}.+.5);if(rk==1&&goods>3)rk=goods-1; // B1281
             float fy=clamp((1.-fract(rRow)-${f(MARGIN)})/${f(1-2*MARGIN)},0.,1.),cu=vMapUv.x*4.*ra.y;
             // The wall's frame in view space: its normal towards the eye, up, and along it the way its u grows.
             vec3 V=normalize(rP),N=normalize(cross(rDx,rDy));N=dot(N,V)>0.?-N:N;
@@ -181,8 +220,10 @@ export function roomGlsl(rows){
               h=p0+rd*tn;lamp=0.;
               alb=stuff*(tn3.y>=tn?1.15:tn3.x>=tn?.72:.92);
               if(ba.w>.5&&tn3.z>=tn){
-                float band=fract(h.y/max(bb.y,.01)*3.);
-                alb=band<.18?stuff*.6:uRoomStuff[rk*8+int(floor(h.x*9.)+floor(h.y/max(bb.y,.01)*3.)*3.+roomNib(a,1048576.))%8];
+                float band=fract(h.y/max(bb.y,.01)*3.),hi=(h.y-b0.y)/max(bb.y-b0.y,.01),slim=floor(h.x*34.);
+                // Upright things of unlike height, under the rail or on the shelf.
+                if(ba.w>1.5){float own=fract(sin(slim*12.9898+roomNib(a,1048576.))*43758.5453);alb=(b0.y>.05?hi<.32*own:fract(hi*3.)>.72+.24*own)?vec3(.09,.08,.07):uRoomStuff[rk*8+int(own*7.99)]*(.8+.2*step(.18,fract(h.x*34.)));}
+                else alb=band<.18?stuff*.6:uRoomStuff[rk*8+int(floor(h.x*9.)+floor(h.y/max(bb.y,.01)*3.)*3.+roomNib(a,1048576.))%8];
               }
             }
             // Curtains and blinds just behind the glass of this window (its own seed, like its light).
@@ -201,6 +242,8 @@ export function roomGlsl(rows){
             if(cloth>0.){float fold=.88+.12*step(.5,fract(qx*10.));roomDay=mix(roomDay,clothC*.62*fold,cloth);roomNight=mix(roomNight,clothC*1.15*fold,cloth);}
             float rCos=abs(dot(V,N)),rBase=rk==2?${f(FRESNEL.office)}:${f(FRESNEL.base)},refl=rBase+(1.-rBase)*pow(1.-rCos,${f(FRESNEL.power)});
             float show=rGlass*rFade;
+            // A shop of a known kind: the goods painted on the glass for afar give way to its own.
+            if(goods>3&&rk>2){diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.2,.27,.34),show);roomPainted=mix(roomPainted,.36,show);}
             diffuseColor.rgb=mix(diffuseColor.rgb,roomDay,show*(1.-refl));
             roomGlow=mix(vec3(1.),roomNight,show*(1.-.5*refl));
           }

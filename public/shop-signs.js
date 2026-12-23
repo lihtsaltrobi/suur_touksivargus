@@ -214,6 +214,7 @@ export function shopSigns(kits,h,u){
       if(sign.glow==='neon')kits.slab(x,y+b.y+b.h/2,z,n,b.w+.06,b.h+.06,.03,'#2a2e35',{out:out-.005,low:true})
       S?.quad([x+s.nx*(out+D+.012),y+b.y+b.h/2,z+s.nz*(out+D+.012)],N,b.text.w,b.text.h,sign.text,sign.ink,{glow:gain,fade:sign.roof?'roof':'fascia',kind})
       count++
+      if(!sign.roof&&sign.unit)h.sold?.(s.i,sign.kind,...at2(s,(sign.unit.u0+sign.unit.u1)/2),(sign.unit.u1-sign.unit.u0)/2) // B1281: its window's goods
       S?.list.push({x:+x.toFixed(2),y:+(y+b.y+b.h/2).toFixed(2),z:+z.toFixed(2),nx:s.nx,nz:s.nz,kind:sign.kind,text:sign.text,glow:sign.glow,colour:sign.glow==='box'?sign.paint:sign.ink,roof:!!sign.roof,awning:!!b.awning,blade:!!sign.blade,cross:sign.cross?(sign.blade?'blade':sign.flat?'flat':'none'):'',stickers:sign.stickers.length})
       // A pharmacy's cross flat beside its board (on the wall, or standing on the awning with it).
       if(sign.flat){
