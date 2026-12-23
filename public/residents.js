@@ -34,7 +34,7 @@ const knows=()=>{if(met&&owner===p.name)return met;owner=p.name;return met=load(
 
 // ---- What they hold, in the hand or before them; one mesh each, shared.
 const hand=(j,i,make,key)=>{const g=group(j.forearms[i],0,-.32,-.05);make(g);return bake(g,'b1177-'+key)}
-const cup=g=>{cyl(g,0xf3efe6,0,.02,-.05,.09,.13,.09);cyl(g,0x5a3420,0,.088,-.05,.075,.01,.075)}
+const cup=g=>{cyl(g,0xc4573a,0,.02,-.05,.09,.13,.09);cyl(g,0x5a3420,0,.088,-.05,.075,.01,.075)}
 const pages=c=>g=>{box(g,c,.12,0,-.08,.3,.03,.22);box(g,0xf7f1e2,.12,.02,-.08,.27,.03,.2)}
 const props={
   // As the street sweepers' (daypart.js): the vest and the broom, in the figure's own frame.
