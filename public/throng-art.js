@@ -7,17 +7,20 @@ import {sendUsed} from './effect-view.js'
 import {fadeByInstance,fadeAttribute,fadeDepth} from './fade-art.js'
 
 // The figure in the walker's own frame (person-art.js: hips at .91, shoulders at 1.455, facing -z), as boxes:
-// [part, x, y, z, width, height, depth]; part 0 hair, 1 skin, 2 top, 3 bottom.
+// [part, x, y, z, width, height, depth, foot, top]; part 0 hair, 1 skin, 2 top, 3 bottom. foot and top: how wide its
+// lower and its upper end are of that, and last how far the lower end stands out to the side and ahead. Cut to the
+// people made in Blender (B1823): a narrow waist, sloping shoulders, a head round with hair, the feet in a step.
 const boxes=[
-  [3,-.116,.47,0,.2,.9,.22],[3,.116,.47,0,.2,.9,.22],
-  [2,0,1.2,0,.5,.66,.28],[2,-.31,1.2,0,.13,.52,.15],[2,.31,1.2,0,.13,.52,.15],
-  [1,-.31,.88,0,.11,.13,.12],[1,.31,.88,0,.11,.13,.12],[1,0,1.69,-.01,.26,.3,.27],
-  [0,0,1.86,.01,.29,.1,.3]
+  [3,-.1,.47,0,.21,.9,.22,.62,1,-.01,-.13],[3,.1,.47,0,.21,.9,.22,.62,1,.01,.13],
+  [2,0,1.2,0,.42,.62,.27,.86,.8,0,0],[2,-.235,1.19,0,.14,.52,.16,.7,1,-.07,.07],[2,.235,1.19,0,.14,.52,.16,.7,1,.07,-.07],
+  [1,-.31,.88,.075,.085,.13,.1,.8,1,0,0],[1,.31,.88,-.075,.085,.13,.1,.8,1,0,0],[1,0,1.65,-.035,.21,.3,.2,.62,1.1,0,0],
+  [0,0,1.765,.02,.31,.22,.3,.94,.66,0,.03]
 ]
 export function figureGeometry(){
   const coords=[],parts=[]
-  for(const [part,x,y,z,w,h,d] of boxes){
-    const g=new T.BoxGeometry(w,h,d).translate(x,y,z).toNonIndexed(),p=g.attributes.position
+  for(const [part,x,y,z,w,h,d,foot,top,out,ahead] of boxes){
+    const g=new T.BoxGeometry(w,h,d).toNonIndexed(),p=g.attributes.position
+    for(let i=0;i<p.count;i++){const up=p.getY(i)>0,k=up?top:foot;p.setXYZ(i,x+p.getX(i)*k+(up?0:out),y+p.getY(i),z+p.getZ(i)*k+(up?0:ahead))}
     for(let i=0;i<p.count;i++){coords.push(p.getX(i),p.getY(i),p.getZ(i));parts.push(part,0,0)}
     g.dispose()
   }

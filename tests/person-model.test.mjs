@@ -1,4 +1,4 @@
-// B1823: the figure made in Blender (tools/blender/people.py, public/models/people.glb, person-model.js), a trial behind ?newfolk.
+// B1823: the figure made in Blender (tools/blender/people.py, public/models/people.glb, person-model.js).
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {statSync,readFileSync} from 'node:fs'
@@ -15,11 +15,11 @@ const all=(o,fn)=>{let n=0;o.traverse(m=>{if(m.isMesh)n+=fn(m)});return n}
 // person() with the file's pieces, and the switch back as it was.
 const dressed=(profile,build=person)=>{const old=use(made),g=new T.Group();try{return build(g,0,profile)}finally{use(old)}}
 
-test('it is used only where it is asked for, and otherwise not even fetched',()=>{
-  assert.ok(wanted('?newfolk',null)&&wanted('?a=1&newfolk=1',null)&&wanted('','1'))
-  assert.ok(!wanted('',null)&&!wanted(undefined,null)&&!wanted('?old','0'))
-  assert.equal(folkFor({}),null,'off in a page without the switch')
-  assert.ok(readFileSync(new URL('../public/person-model.js',import.meta.url),'utf8').includes('?.search,stored))folk=await load()'))
+test('every page uses it but one with ?oldfolk; the server never loads it',()=>{
+  assert.ok(wanted('')&&wanted(undefined)&&wanted('?test&newfolk'))
+  assert.ok(!wanted('?oldfolk')&&!wanted('?test&oldfolk=1'))
+  assert.equal(folkFor({}),null,'no page here')
+  assert.ok(readFileSync(new URL('../public/person-model.js',import.meta.url),'utf8').includes("if(typeof document!=='undefined'&&wanted(location.search))folk=await load()"))
 })
 test('the file has every piece, in the size of the plan',()=>{
   for(let i=0;i<8;i++)for(const name of ['hair','high'])assert.ok(made.pieces.has(name+i),name+i)

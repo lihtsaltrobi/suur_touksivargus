@@ -1,12 +1,12 @@
 // B1823: the people made in Blender (tools/blender/people.py, models/people.glb): every cut, hat, garment and shoe of
-// appearance.js for men and women, and only where it is asked for: ?newfolk in the address or localStorage newfolk=1.
-// Without that the file is not even fetched; without the file everybody is built by hand as before.
+// appearance.js for men and women. ?oldfolk in the address leaves the file out, to compare; without the file
+// everybody is built by hand as before.
 // person-art.js hangs the pieces on its joints as ordinary meshes, so weld.js joins them like the hand-built ones.
 import * as T from './vendor/three.module.min.js'
 import {GLTFLoader} from './vendor/GLTFLoader.js'
 import {piece} from './prims-art.js'
 
-export const wanted=(search,stored)=>new URLSearchParams(search||'').has('newfolk')||stored==='1'
+export const wanted=search=>!new URLSearchParams(search||'').has('oldfolk')
 // Each colour of the file: which of the figure's colours (or a fixed one) and how much of it (red, green and blue
 // apart where the shade is warmer).
 export const shades={
@@ -87,9 +87,7 @@ export async function load(read=bytes){
 }
 let folk=null
 export const use=made=>{const old=folk;folk=made;return old} // the tests
-let stored=null
-if(typeof document!=='undefined')try{stored=localStorage.getItem('newfolk')}catch{} // the server loads this file too, and Node warns about its localStorage
-if(wanted(globalThis.location?.search,stored))folk=await load()
+if(typeof document!=='undefined'&&wanted(location.search))folk=await load() // the server loads this file too
 
 // What each slot wears: the pieces' names by the indices of appearance.js. A name with w at its end is a woman's own.
 // Sleeves of a top: the piece of the upper arm and that of the forearm, 3 is the bare one.
