@@ -1,7 +1,7 @@
 // B1354: guess which side of the 3 x 3 area a fast player will cross
 // next. Only fetch the central new tile on that side. The live map,
 // traffic and collision bounds still change at exactly the old border.
-import {layerUrl} from './tile-prep-rules.js'
+import {layer} from './tile-pool.js'
 export function ahead(x,z,vx,vz){
   const speed=Math.hypot(vx,vz)
   if(speed<10||speed>100)return
@@ -30,12 +30,13 @@ export function previewTiles(){
     }
     if(!target)return
     const [i,j]=target,controller=new AbortController()
-    // A failed preview is retried by the regular loader if actually needed.
-    const read=async layer=>{
+    // A failed preview is retried by the regular loader if actually needed. B1837: by the tile workers like any other
+    // tile: joined on the page instead, its streets held one frame of a drive for up to 40 ms.
+    const read=async name=>{
       try{
-        const r=await fetch(layerUrl(layer,i,j),{signal:controller.signal,priority:'low'})
-        if(r.ok)return await r.json()
-        if(r.status===404&&layer==='terrain')return null // no height grid for this tile
+        const r=await layer(name,i,j,controller.signal)
+        if(r.ok)return r.data
+        if(r.status===404&&name==='terrain')return null // no height grid for this tile
       }catch{} // cancelled on a turn or a transient network failure
     }
     next={i,j,seen:now,dx:i-Math.round(x/300),dz:j-Math.round(z/300),controller,tile:read('tile'),terrain:read('terrain')}

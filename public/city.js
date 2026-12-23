@@ -478,7 +478,7 @@ export function city(root,plugins,warm=()=>()=>true){
       t.station=tile.station;t.sources.tile=tile.blocks;t.sources.ways=tile.ways
       // B1037: rounded street bends. The streets just past the tile (reach) come along, so the join keeps
       // shared nodes put and the traffic network runs on across the seam.
-      // B1670: a tile worker has joined them already (tile-prep-rules.js); a preview tile has not.
+      // B1670: a tile worker has joined them already (tile-prep-rules.js), where the browser has workers.
       if(!t.osm)t.unjoined=tile.joined?{joined:tile.joined}:{ways:smoothWays([...tile.ways,...tile.reach||[]]),n:tile.ways.length,beyond:(tile.beyond||[]).map(unpackStreet)}
     }
     if(streets?.ways?.length){t.unjoined=streets.joined?{joined:streets.joined}:{ways:smoothWays(streets.ways),n:Infinity};t.osm=true}

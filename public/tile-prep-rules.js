@@ -1,6 +1,6 @@
 // B1670: the street work of a tile that needs no three.js and no page: smoothing the bends (smooth-rules.js),
 // pushing forks apart and finding carriageways side by side (road-joins.js). The tile worker (tile-worker.js) does
-// it before the data reaches the page; city.js does it itself for a tile that came without it (a preview, or a
+// it before the data reaches the page; city.js does it itself for a tile that came without it (a
 // browser without module workers).
 import {smoothWays} from './smooth-rules.js'
 import {pushApart,streetEdges} from './road-joins.js'
