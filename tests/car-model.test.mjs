@@ -187,7 +187,7 @@ Object.assign(heights,{Crossover:1.6,Coupe:1.32})
 // B1884: the big saloon, the square one of the eighties and the moped car (tools/blender/pemm.py, laada.py, aiksamm.py).
 const seen={Pemm:{long:4.77,file:125e3,most:7000},Laada:{long:4.16,file:90e3,most:4800},Aiksamm:{long:2.89,file:75e3,most:3600},
   Aukude:{long:4.86,file:125e3,most:7000},Toidujota:{long:4.57,file:125e3,most:7000},Tosla:{long:4.62,file:125e3,most:7000}, // round 2
-  Hiiluks:{long:4.99,file:125e3,most:7000},Fantoom:{long:5.18,file:125e3,most:7000}} // round 3
+  Hiiluks:{long:5.08,file:125e3,most:7000},Fantoom:{long:5.18,file:125e3,most:7000}} // round 3
 Object.assign(heights,{Pemm:1.447,Laada:1.446,Aiksamm:1.508,Aukude:1.421,Toidujota:1.658,Tosla:1.424,Hiiluks:1.79,Fantoom:1.65})
 test('pemm.glb, laada.glb, aiksamm.glb, aukude.glb, toidujota.glb, tosla.glb, hiiluks.glb and fantoom.glb hold a body, a wheel and two plainer bodies each, inside their collision size',()=>{
   for(const [type,{long,file,most}] of Object.entries(seen)){
@@ -233,7 +233,7 @@ test('one stands on the roof, the bonnet, the glass and the boot of each where t
     const b=solid(0,0,0,type,0),shown=new T.Mesh(meshesOf(vehicle(new T.Group(),type,0x2f9e5b))[0].geometry,new T.MeshBasicMaterial({side:T.DoubleSide}))
     const [from,to]={Coupe:[-1.95,2.1],Laada:[-1.85,1.95],Aiksamm:[-1.15,1.3],Tosla:[-1.9,2.2],Fantoom:[-2.3,2.3]}[type]||[-2.05,2.2]
     for(let z=from;z<=to;z+=.15){
-      if(type==='Hiiluks'&&z>.88&&z<1.06)continue // under its roll bar
+      if(type==='Hiiluks'&&z>1.02&&z<1.2)continue // under its roll bar
       const hit=new T.Raycaster(new T.Vector3(.2,3,z),new T.Vector3(0,-1,0)).intersectObject(shown)[0].point.y,by=top(b,.2,z)-hit
       assert.ok(Math.abs(by)<.17,type+' '+z.toFixed(2)+' '+by.toFixed(3))
     }

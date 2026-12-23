@@ -51,7 +51,7 @@ export const hulls={
   Aukude:{name:'Õudi',holds:38,made:'body',size:[1.86,4.88],high:1.42},
   Toidujota:{name:'Raev',holds:44,made:'body',size:[1.88,4.62],high:1.66},
   Tosla:{name:'Tossuta',holds:37,made:'body',size:[1.86,4.72],high:1.415},
-  Hiiluks:{name:'Hiirelõks',holds:70,made:'body',size:[1.9,4.98],high:1.8},
+  Hiiluks:{name:'Hiirelõks',holds:70,made:'body',size:[1.9,5.2],high:1.8},
   Fantoom:{name:'Fantoom',holds:46,made:'body',size:[1.95,5.2],high:1.65},
   SUV:{name:'Maastur',holds:56,made:'body',size:[1.94,4.82],high:1.765},
   Van:{name:'Kaubik',holds:62,made:'body',size:[2,4.9],high:2},
