@@ -16,6 +16,8 @@ import {chats} from './shops.js'
 import {give} from './snack.js'
 import {puff} from './puffs.js'
 import {share} from './puffs-rules.js'
+import {headingOf} from './facing.js'
+import {hulls} from './thing-rules.js'
 import {simple} from './lamps.js'
 import {tune,due,play,waltz} from './tunes.js'
 import {musicVolume} from './music.js'
@@ -109,7 +111,17 @@ function people(dt){
   const t=c.t,beat=beatOf(t)
   for(const g of fest.people){
     const {role,o,body}=g;K.guestAt(role,t,q);o.visible=q.shown
-    if(!q.shown)continue
+    if(!q.shown){g.off=null;continue}
+    // Knocked down: they lie where they fell, and hurry back to their place once they are up.
+    if(isDown(body?o:g.man.body)){g.off??={x:0,z:0};g.off.x=o.position.x;g.off.z=o.position.z;continue}
+    if(g.off){
+      const dx=q.x-g.off.x,dz=q.z-g.off.z,d=Math.hypot(dx,dz)
+      if(d<.3)g.off=null
+      else{
+        const k=Math.min(1,2.6*dt/d);g.off.x+=dx*k;g.off.z+=dz*k
+        o.position.set(g.off.x,floor(g.off.x,g.off.z),g.off.z);o.rotation.y=headingOf(dx,dz);step(g,body||g.man.body);continue
+      }
+    }
     o.position.set(q.x,floor(q.x,q.z)+(g.man&&!q.walking?.18:0),q.z);o.rotation.y=q.a
     if(g.man){
       if(q.walking){step(g,g.man.body)}else squeeze(g.man,playing()?t:null)
@@ -118,7 +130,7 @@ function people(dt){
     if(q.dance>.02){ring(body.userData.joints,beat+role.deg,q.dance);g.gait=null;continue}
     step(g,body)
     const j=body.userData.joints
-    if(!q.walking&&!isDown(o)){
+    if(!q.walking){
       // Tiiu holds the torch up; the others clap a little while they wait for the fire.
       if(g.torch){g.torch.visible=t<K.from.burn;if(g.torch.visible){j.arms[1].rotation.x=1.5;j.forearms[1].rotation.x=.5}}
       else if(role.role==='tantsija'&&(t+role.seed)%23<5&&playing()){const k=.12*Math.abs(Math.sin(t*6));j.arms.forEach((a,i)=>{a.rotation.set(1.05,0,(i?-1:1)*(.18+k));j.forearms[i].rotation.x=.7})}
@@ -171,9 +183,11 @@ function carried(){
     if(!o||!u||u.room!=='city'||w.game||Math.hypot(o.position.x-camera.position.x,o.position.z-camera.position.z)>120){const l=loads.get(id);if(l)l.g.visible=false;continue}
     let l=loads.get(id)
     if(!l)loads.set(id,l={kind:list[id],g:load(outside,list[id])})
-    const big=l.kind==='big',ahead=u.ride?0:big?-.42:.36,up=u.ride?1.75:big?1.05:1.02,a=o.rotation.y
+    // On the roof of a car, on the back of who walks or cycles; an armful before the chest.
+    const big=l.kind==='big',car=u.ride&&hulls[u.ride]?.size[0]>=1&&hulls[u.ride],a=o.rotation.y
+    const ahead=car?0:big?-.34:.36,up=car?car.high+.06:big?1.12:1.02
     l.g.visible=true;l.g.position.set(o.position.x-Math.sin(a)*ahead,o.position.y+up,o.position.z-Math.cos(a)*ahead)
-    l.g.rotation.set(big&&!u.ride?Math.PI/2-.12:0,a,0,'YXZ')
+    l.g.rotation.set(big&&!car?Math.PI/2-.12:0,a,0,'YXZ');l.g.scale.setScalar(big&&!car?.68:1)
     if(!u.ride&&!big&&o.body&&!o.pose&&!o.act)o.body.userData.joints.arms.forEach((h,i)=>{h.rotation.set(.75,0,(i?1:-1)*.12);o.body.userData.joints.forearms[i].rotation.x=.75})
   }
 }
@@ -198,7 +212,7 @@ function music(metres){
 function dancing(dt){
   const n=mine()
   if(n<0||performance.now()<leaving)return
-  if(c.phase!=='burn'||!free()||p.moving||p.jump){leaving=performance.now()+1500;asked=0;send({dance:false});return}
+  if(c.phase!=='burn'||!free()||p.moving||p.jump||distance(K.site)>K.near.ring+2){leaving=performance.now()+1500;asked=0;send({dance:false});return}
   since+=dt;K.slot(n,c.t,q)
   const k=Math.min(1,since/.8),e=k>=1?1:Math.min(1,dt*7)
   p.x+=(q.x-p.x)*e;p.z+=(q.z-p.z)*e
@@ -280,7 +294,7 @@ onPrompt(157.7,()=>{
   if(!K.mayDance(p,c,view?.ring.filter(Boolean).length||0))return ask('E','Tantsi ringis kaasa',()=>send({dance:true}))
   return false
 })
-testApi({kevadtuli:{K,send:o=>{asked=0;send(o)},get view(){return view},get you(){return you},get last(){return last},get phase(){return {...c}},
+testApi({kevadtuli:{K,send:o=>{asked=0;send(o)},get view(){return view},get you(){return you},get id(){return net.id},get last(){return last},get phase(){return {...c}},
   get objects(){return fest?{people:fest.people.map(g=>({role:g.role.role,x:g.o.position.x,z:g.o.position.z,shown:g.o.visible})),things:fest.things.filter(o=>o.visible).length}:null},
   get roast(){return roast},get loads(){return [...loads.values()].map(l=>({kind:l.kind,shown:l.g.visible,x:l.g.position.x,y:l.g.position.y,z:l.g.position.z}))},
   // Moves this page's festival clock so that t seconds of the running one have passed, for pictures (still: it stands

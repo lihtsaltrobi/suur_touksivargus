@@ -24,6 +24,7 @@ A shot, a blow, a vehicle or a blast then puts them on the ground, they get up a
 | Gang lads | yes | yes | out of the fight, the others start it |
 | TV crew, canvassers | yes | yes | no interview, no dodge counted |
 | Alumni, prompters, tourists, shoppers, passengers, visitors, dancers, trail folk, Finns, sunbathers, street events, buskers, stadium band and stewards, drivers after a crash, the officer after a ram, KHB | yes | yes | |
+| The people of the spring bonfire Kevadtuli: dancers, Tule-Tiiu, Lõõtsa-Lembit, Vorsti-Volli | yes | yes (not the player of the accordion) | the ring goes on, the music stops, no sausages; up again they hurry back to their place |
 | Players in a room, staff, diners, club, bus station hall, minigames | no (room rules) | their own | |
 | The stadium crowd | no: one instanced mesh, up in the stands | no | |
 | Ice cream seller in Pärnu | no: closed in behind a dark window | the kiosk | |
