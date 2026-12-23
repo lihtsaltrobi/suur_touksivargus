@@ -3,8 +3,10 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {statSync,readFileSync} from 'node:fs'
 import {T} from '../public/art.js'
-import {person,figure,pedestrian} from '../public/person-art.js'
-import {load,use,wanted,shades,folkFor} from '../public/person-model.js'
+import {person,figure,pedestrian,faceOf} from '../public/person-art.js'
+import {load,use,wanted,shades,folkFor,faces} from '../public/person-model.js'
+import {cuts,wear,tops,bottoms,shoes,hats} from '../public/appearance.js'
+import {wardrobe} from '../public/crowd.js'
 
 const file=new URL('../public/models/people.glb',import.meta.url),made=await load()
 const young={model:0,skin:2,hair:0,hairColor:2,gear:0,bag:3,fit:[0,0,0,1,0,6]}
@@ -25,6 +27,41 @@ test('the file has every piece, in the size of the plan',()=>{
   assert.ok(statSync(file).size<330e3)
   const n=all(dressed(young),m=>m.name==='lids'||m.visible===false?0:triangles(m.geometry))
   assert.ok(n>2000&&n<=3000,'triangles '+n)
+})
+test('every profile the editor can give is built of the file, within the triangles of the plan',()=>{
+  const old=use(made),size=name=>made.pieces.get(name)[0].parts.reduce((n,[,g])=>n+triangles(g),0),two=/^(arm|fore|hand|thigh|shin|shoe|flap)/
+  const bare=2*(size('hand')+size('iris')+size('pupil')),sums=[]
+  try{
+    for(const woman of [false,true])for(let style=0;style<cuts.length;style++)for(let gear=0;gear<wear.gear.length;gear++)for(let top=0;top<tops.length;top++)
+      for(let bottom=0;bottom<bottoms.length;bottom++)for(let feet=0;feet<shoes.length;feet++){
+        const f=folkFor({woman,style,gear,top,bottom,feet});assert.ok(f,[woman,style,gear,top,bottom,feet].join())
+        let n=bare;for(const [slot,name] of Object.entries(f.wear))if(slot!=='high'||!hats.includes(gear))n+=size(name)*(two.test(slot)?2:1)
+        sums.push(n)
+      }
+    for(let face=0;face<faces[0];face++)assert.ok(folkFor({style:0,gear:0,top:0,bottom:0,feet:0,face}),'his face '+face)
+    for(let face=0;face<faces[1];face++)assert.ok(folkFor({woman:true,style:0,gear:0,top:0,bottom:0,feet:0,face}),'her face '+face)
+    assert.ok(folkFor({style:0,gear:0,top:0,bottom:0,feet:0,scarf:1}).wear.scarf)
+  }finally{use(old)}
+  sums.sort((a,b)=>a-b);const at=k=>sums[Math.floor(k*(sums.length-1))]
+  assert.ok(at(.5)<2400&&at(1)<=2800,`triangles: half ${at(.5)}, 99 % ${at(.99)}, most ${at(1)}`)
+})
+test('a skirt and a long coat hang on the body and on both legs, whole at rest and round the legs in a stride',()=>{
+  for(const fit of [[1,3,3,0,0,6],[1,3,4,0,2,6],[8,3,0,0,3,6],[9,3,0,1,2,6],[9,3,4,1,2,6]])for(const model of [0,1]){
+    const o=dressed({...young,model,fit}),{legs}=o.userData.joints,limbs=o.children.filter(c=>c.userData.cloth);assert.ok(limbs.length>1,String(fit))
+    // At rest the cloth is where the body has it.
+    for(const g of limbs){g.updateMatrix();g.matrix.elements.forEach((v,i)=>assert.ok(Math.abs(v-(i%5?0:1))<.12,g.name+' '+fit))}
+    legs[0].rotation.x=.6;legs[1].rotation.x=-.6
+    const [front,back]=limbs;front.updateMatrix();back.updateMatrix()
+    const p=new T.Vector3(0,.5,0),z=g=>p.clone().applyMatrix4(g.matrix).z
+    if(fit[0]!==9)assert.ok(z(front)<-.18&&z(back)>.18,'open to both sides: '+z(front)+' '+z(back))
+    const w=dressed({...young,model,fit},(g,l,p)=>pedestrian(g,l,p,true)),m=w.children.find(c=>c.isSkinnedMesh)
+    assert.ok(Math.max(...m.geometry.attributes.skinIndex.array)<m.skeleton.bones.length)
+  }
+})
+test('somebody of the street always has the same face, a player the common one',()=>{
+  const seen=[0,1].map(()=>new Set())
+  for(let i=0;i<300;i++){const p=wardrobe(i);assert.equal(faceOf(i%4,p),faceOf(i%4,{...p}));seen[p.model===1?1:0].add(faceOf(i%4,p))}
+  assert.deepEqual(seen.map(q=>q.size),faces)
 })
 test('his joints, eyes and colours are those of the hand-built figure',()=>{
   const a=dressed(young),b=person(new T.Group(),0,young)

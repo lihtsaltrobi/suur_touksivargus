@@ -109,9 +109,9 @@ def shoe():
     a, b = Vector((0, .1085, .172)), Vector((0, .182, .072)); d = (b - a).normalized(); up = Vector((0, d.z, d.y)) * -1; up = Vector((0, -d.z, d.y))
     for k, t in enumerate((.17, .40, .63)):
         m = a + (b - a) * t; w = .047 + (.040 - .047) * t + .006; q = []
-        for s, h in ((-.0085, -.004), (-.0085, .0075), (.0085, .0075), (.0085, -.004)): v = m + d * s + up * h; q.append((v.y, v.z))
+        for s, h in ((-.0085, -.004), (-.0085, .0075), (.0085, .0005)): v = m + d * s + up * h; q.append((v.y, v.z))
         # Each bar runs over the edge and a little down both sides.
-        sweep(g, [[at(x, y - e, z) for y, z in q] for x, e in ((-w - .013, .021), (-w, 0), (w, 0), (w + .013, .021))], 'white', closed=False)
+        sweep(g, [[at(x, y - e, z) for y, z in q] for x, e in ((-w - .013, .021), (-w, 0), (w, 0), (w + .013, .021))], 'white', closed=False)     # no underside
     sweep(g, [[at(x, y, z) for x in (-.027, .027)] + [at(x, y1, z1) for x in (.027, -.027)] for y, z, y1, z1 in ((.126, -.112, .122, -.128), (.160, -.118, .156, -.137), (.180, -.124, .184, -.136))], 'shoe', (None, 'shoe'))
     return hang(g, KNEE, LEG)
 
@@ -286,8 +286,8 @@ def coat():
     # Two lapels, the one from his left over the other, down to the belt.
     plate(g, 'coatl', [(-.062, 1.390), (-.130, 1.392), (-.166, 1.302), (-.040, 1.200), (.004, 1.262)], out, .013, 'coatd', open_=(4,)); plate(g, 'coatl', [(-.086, 1.112), (.004, 1.268), (.062, 1.390), (.128, 1.392), (.118, 1.350), (.170, 1.302)], out, .020, 'coatd', open_=(0,))
     turned(g, [(.070, 1.404, .124), (.112, 1.492, .012), (.088, 1.510, -.078), (0, 1.516, -.110)], [(.140, 1.372, .138), (.174, 1.446, .016), (.128, 1.446, -.124), (0, 1.444, -.152)], [(.060, 1.396, .100), (.094, 1.450, .010), (.070, 1.458, -.068), (0, 1.460, -.092)], 'coatl')
-    belt = [both(sec(y, a, b)) for y, a, b in ((1.092, .184, .159), (1.090, .196, .171), (1.018, .196, .172), (1.016, .184, .160))]; sweep(g, belt, lambda k, i: 'coatl' if k == 1 else 'coatd'); buckle(g, 1.004, 1.104, .046, .184)
-    rear = shut_of(g, True); plate(g, 'coat', [(-.200, 1.372), (-.168, 1.236), (0, 1.230), (.168, 1.236), (.200, 1.372)], rear, .014, 'coatd', open_=(4,)); return g
+    belt = [both(sec(y, a, b)) for y, a, b in ((1.092, .184, .159), (1.090, .196, .171), (1.018, .196, .172))]; sweep(g, belt, lambda k, i: 'coatl' if k == 1 else 'coatd'); buckle(g, 1.004, 1.104, .046, .184)
+    rear = shut_of(g, True); plate(g, 'coat', [(-.200, 1.372), (-.168, 1.236), (0, 1.230), (.168, 1.236), (.200, 1.372)], rear, .014, 'coatd', open_=(0, 3, 4)); return g
 def flap():
     """The left half of the coat below the belt, about the middle of the hips."""
     g = Geo(); H = lambda y, a, b, c, front=0: [(-front, y, c + b), (.50 * a, y, c + .96 * b), (.90 * a, y, c + .52 * b), (a, y, c - .1 * b), (.62 * a, y, c - .90 * b), (0, y, c - b)]
@@ -304,6 +304,20 @@ def tail():
     for i in range(1, 6): j = (i + 1) % 6; poly(g, 'coatd', (P[i], P[j], b[j], b[i]), away=c)
     return g
 def facet_in(g, q, mat): c = mid(q); facet(g, q, mat, c + Vector((.3, 0, 0)))
+def blazer_w():
+    """Hers hangs open over a white top, its corners cut round. What shows below the top is as the skirt or the trousers."""
+    g = Geo(); n = push(NECKLINE, 1.05, 0); rows = [n, YOKE, sec(1.330, .218, .150, .001, .010, -.030), sec(1.215, .190, .152, .004), sec(1.085, .186, .154, .003), sec(.965, .206, .166, 0), sec(.900, .218, .174, 0), sec(.866, .222, .176, 0), sec(.858, .214, .166, 0)]
+    e = (.066, .072, .066, .054, .038, .046, .064); last = len(rows)
+    rows = split(rows, e, {last - 2: (.112, 0, -.004), last - 1: (.112, 0, -.004)})
+    sweep(g, [both(r) for r in rows], lambda k, i: ('white' if k < 4 else 'under') if min(i, 11 - i) == 0 else 'coatd' if k == last - 2 else 'coat', (None, 'coatd')); out = shut_of(g)
+    for m in (1, -1):
+        f = lambda ps: [(m * x, y) for x, y in ps]
+        plate(g, 'coatl', f([(.038, 1.085), (.055, 1.215), (.067, 1.330), (.074, 1.392), (.128, 1.398), (.118, 1.352), (.154, 1.322), (.104, 1.214)]), out, .012, 'coatd', open_=(0, 1, 2, 3))
+        plate(g, 'coatk', f([(.096, 1.000), (.098, .955), (.198, .955), (.195, 1.000)]), out, .005, open_=(0, 1, 2, 3)); plate(g, 'coatl', f([(.092, 1.014), (.094, .966), (.196, .966), (.192, 1.014)]), out, .014, 'coatd')
+    crew(g, NECKLINE, 'whited', .010)
+    turned(g, [(.074, 1.396, .112), (.106, 1.478, .012), (.084, 1.492, -.074), (0, 1.497, -.104)], [(.122, 1.380, .132), (.156, 1.440, .014), (.116, 1.446, -.112), (0, 1.446, -.140)], [(.068, 1.390, .096), (.092, 1.448, .010), (.070, 1.456, -.068), (0, 1.458, -.092)]); return g
+def crop_w():
+    g = Geo(); body(g, [NECKLINE, YOKE, sec(1.330, .210, .146, .001, .010, -.050), sec(1.190, .186, .146, .003), sec(1.094, .200, .154), sec(1.080, .192, .146)], lambda k, i: 'coatd' if k == 4 else 'coat'); crew(g, NECKLINE); return g
 def overall():
     g = Geo(); n = [(0, 1.369, .127)] + NECKLINE[1:]
     body(g, [n, [(0, 1.345, .134)] + YOKE[1:], sec(1.330, .216, .147, .001, .010, -.050), sec(1.215, .186, .150, .003), sec(1.080, .180, .148, 0), sec(.985, .184, .150, 0), sec(.905, .208, .166, -.004), sec(.868, .200, .158, -.004)], 'coat', 'coat'); out = shut_of(g)
@@ -344,7 +358,7 @@ def panels(rows, n=12, mat='low', dark='lowd', turn=.5):
     poly(g, dark, [(x * .985, y + .006, z * .985) for x, y, z in R[-1]], out=(0, -1, 0))
     return g
 def skirt_long(): return panels([(1.040, .160, .132, 0), (.912, .188, .150, -.002), (.872, .216, .172, -.005), (.760, .240, .184, -.005), (.440, .284, .210, 0), (.395, .292, .214, 0), (.320, .304, .222, 0), (.180, .322, .234, 0)])
-def skirt_hem(): return panels([(.640, .254, .192, -.003), (.440, .284, .210, 0), (.395, .292, .214, 0), (.320, .304, .222, 0), (.180, .322, .234, 0)])     # what the long coat leaves of it
+def skirt_hem(): return panels([(.640, .254, .192, -.003), (.440, .284, .210, 0), (.395, .292, .214, 0), (.180, .322, .234, 0)])     # what the long coat leaves of it
 def skirt_gown(): return panels([(1.034, .168, .140, 0), (.912, .204, .163, -.003), (.876, .220, .176, -.005), (.780, .242, .184, -.006), (.500, .302, .224, 0)], 12, 'coat', 'coatd')
 
 # ---------------------------------------------------------------------------------------------------------------------- legs
@@ -359,10 +373,14 @@ def shorts():
     for mat, z, rows in (('low', .090, ((.224, .800), (.238, .775), (.250, .640), (.240, .622))), ('lowl', .097, ((.222, .824), (.232, .818), (.257, .776), (.245, .766)))):
         sweep(g, [[(x, y, z), (x, y, -z), (.150, y, -z), (.150, y, z)] for x, y in rows], mat, (mat, 'lowd'))
     sweep(g, [leg(.560, .078, .092, .006), leg(.495, .076, .088, .006), leg(.452, .058, .066, .004)], 'skin', (None, 'skin')); return thigh_of(g)
+def jeans():
+    g = Geo(); sweep(g, SEAT[:1] + [leg(.885, .086, .134, -.004, -.006), leg(.800, .106, .146, -.004, -.004), leg(.495, .097, .124, .005), KNEE_IN], lambda k, i: 'under' if k == 0 else 'low', ('under', 'low')); return thigh_of(g)
+def jeans_shin():
+    g = Geo(); sweep(g, [leg(.556, .058, .066), leg(.495, .096, .123, .005), leg(.397, .098, .125, -.006), leg(.132, .097, .118, -.010), leg(.131, .086, .106, -.010), leg(.150, .080, .098, -.010)], lambda k, i: 'lowd' if k > 2 else 'low', ('low', 'lowd')); return shin_of(g)
 def bare_thigh():
     g = Geo(); sweep(g, [leg(.945, .060, .078), leg(.870, .080, .122, -.006, .004), leg(.770, .093, .126, -.002, .010), leg(.590, .084, .102, .004), leg(.495, .077, .089, .006), leg(.448, .058, .066, .004)], lambda k, i: 'under' if k < 2 else 'upper', ('under', 'upper')); return thigh_of(g)
 def bare_shin():
-    g = Geo(); sweep(g, [leg(.552, .058, .066), leg(.495, .078, .090, .008), leg(.405, .092, .107, -.011), leg(.235, .062, .073, -.012), leg(.130, .054, .062, -.012), leg(.075, .050, .058, -.010)], lambda k, i: 'skin' if k > 1 else 'upper', ('upper', None)); return shin_of(g)
+    g = Geo(); sweep(g, [leg(.552, .058, .066), leg(.495, .078, .090, .008), leg(.405, .092, .107, -.011), leg(.235, .062, .073, -.012), leg(.130, .054, .062, -.012), leg(.075, .050, .058, -.010)], lambda k, i: 'skin' if k > 2 else 'upper', ('upper', None)); return shin_of(g)
 def sock():
     g = Geo(); b = [(.448, .092, .106, 0), (.405, .099, .114, -.011), (.235, .069, .080, -.012), (.110, .060, .068, -.012)]; sweep(g, [leg(*r) for r in b], 'sock', ('sock', None))
     for y, a, d, c in ((.436, .098, .112, -.003), (.412, .1015, .1165, -.009)): sweep(g, [leg(y + .008, a, d, c), leg(y - .008, a + .001, d + .001, c)], 'stripe', ('stripe', 'stripe'))
@@ -385,7 +403,7 @@ def laces(g, mat, a, b, ts, w0, w1):
     a, b = Vector(a), Vector(b); d = (b - a).normalized(); up = Vector((0, -d.z, d.y))
     for t in ts:
         m = a + (b - a) * t; w = w0 + (w1 - w0) * t; q = []
-        for s, h in ((-.0085, -.004), (-.0085, .0075), (.0085, .0075), (.0085, -.004)): v = m + d * s + up * h; q.append((v.y, v.z))
+        for s, h in ((-.0085, -.004), (-.0085, .0075), (.0085, .0005)): v = m + d * s + up * h; q.append((v.y, v.z))
         sweep(g, [[(FOOT + x, y - e, z) for y, z in q] for x, e in ((-w - .010, .016), (-w, 0), (w, 0), (w + .010, .016))], mat, closed=False)
 def derby():
     g = Geo(); heeled(g, 'shoek')
@@ -412,7 +430,7 @@ def pump():
 def sandal():
     g = Geo(); plan = [(.062, .2280), (.094, .1920), (.098, .1180), (.080, .0200), (.082, -.0900), (.062, -.1270)]; sweep(g, [side(plan, 0), side(plan, .038)], 'sole', ('sole', 'sole'))
     sweep(g, [across(.206, .058, .036, .050, .054, .196), across(.140, .078, .036, .062, .076), across(.060, .064, .036, .050, .108), across(-.010, .056, .036, .046, .160), across(-.090, .050, .036, .040, .150, -.084)], 'skin', ('skin', 'skin'))
-    for z0, z1, w, y0, y1 in ((.186, .124, .086, .070, .090), (.074, .012, .076, .112, .152)): sweep(g, [[(FOOT + s * w * (1 + d), .036, z) for z, d in ((z0, 0), (z1, 0))] + [] for s in (1,)] and [[(FOOT + x, y + e, z0), (FOOT + x, y2 + e, z1), (FOOT + x * .9, y2 - .012, z1), (FOOT + x * .9, y - .012, z0)] for x, y, y2, e in ((w, .038, .038, 0), (w * .74, y0, y1, 0), (-w * .74, y0, y1, 0), (-w, .038, .038, 0))], 'shoe', ('shoe', 'shoe'))
+    for z0, z1, w, y0, y1 in ((.186, .124, .086, .070, .090), (.074, .012, .076, .112, .152)): sweep(g, [[(FOOT + x, y + e, z0), (FOOT + x, y2 + e, z1), (FOOT + x * .9, y2 - .012, z1), (FOOT + x * .9, y - .012, z0)] for x, y, y2, e in ((w, .038, .038, 0), (w * .74, y0, y1, 0), (-w * .74, y0, y1, 0), (-w, .038, .038, 0))], 'shoe', ('shoe', 'shoe'))
     sl = [(.066, .085, .030), (.060, .112, -.070), (.034, .128, -.106), (-.034, .128, -.106), (-.060, .112, -.070), (-.066, .085, .030)]
     for (x0, y0, z0), (x1, y1, z1) in zip(sl, sl[1:]): poly(g, 'shoe', ((FOOT + x0, y0 - .015, z0), (FOOT + x1, y1 - .015, z1), (FOOT + x1, y1 + .015, z1), (FOOT + x0, y0 + .015, z0)), away=(FOOT, .11, -.02))
     return shin_of(g)
@@ -430,4 +448,5 @@ def wear():
     out.update(arm9=long_arm([(1.360, .068, .114, -.004), (1.210, .093, .110, 0)] + ELBOW_IN), fore9=long_fore([ELBOW_ON, (1.145, .093, .106, 0), (1.060, .101, .113, .005), (.954, .084, .094, .005), (.950, .098, .108, .005), (.884, .094, .102, .004), (.880, .066, .074, .004)], lambda k, i: 'coatl' if k == 4 else 'coatd' if k in (3, 5) else 'coat'))
     out.update(fore10=long_fore([ELBOW_ON, (1.145, .094, .108, 0), (1.070, .101, .111, .005), (.952, .082, .092, .005), (.950, .092, .102, .005), (.886, .086, .096, .004), (.882, .064, .072, .004)], lambda k, i: 'coatl' if k == 4 else 'coatd' if k in (3, 5) else 'coat'))
     out.update(band=skirt_band(), skirt3=pleated(), skirt4=skirt_long(), hem4=skirt_hem(), skirt8=skirt_gown(), thigh1=chino(), shin1=chino_shin(), thigh2=shorts(), thigh3=bare_thigh(), shin3=bare_shin(), sock=sock(), thigh10=suit_leg(), shin10=suit_shin())
+    out.update(torso2w=crop_w(), torso5w=blazer_w(), thigh0w=jeans(), shin0w=jeans_shin())
     out.update(shoe1=derby(), shoe2=boot(), shoe3=pump(), shoe4=sandal()); return out

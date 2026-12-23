@@ -9,7 +9,7 @@ import {blue as finnBlue} from './parnu-rules.js'
 import {T,ink,yellow,white,colors,group,box,orb,cyl,spire,form,bake,bakedGeometry,wear,models,painted} from './prims-art.js'
 import {join as merge,lidPaint} from './weld.js'
 import {still} from './still.js'
-import {folkFor,hang,headOf,gaze,earsAt} from './person-model.js'
+import {folkFor,hang,headOf,gaze,earsAt,chain,faces} from './person-model.js'
 const outline=new T.MeshBasicMaterial({color:0x1e2332,side:T.BackSide,transparent:true,opacity:.66})
 // B1710: the figures and street walkers built here, for unseen.js: one out of the picture is drawn, and its matrices
 // made, without its limbs. Weak, so a figure thrown away is not kept for it. Players and acts (person() with an
@@ -18,10 +18,10 @@ export const people=new Set()
 export const figureSamples=()=>samples(outline) // B1739
 // B1385: anybody who is neither a player nor a walker: officers, sellers, passengers. person() alone stays in some
 // sixty pieces, each an order of its own to the graphics card, twice with its shadow. Here it is one (B1739).
-export function figure(g,look,profile,ankles){const o=person(g,look,profile,ankles);o.userData.join();people.add(new WeakRef(o));return o}
+export function figure(g,look,profile,ankles){const o=person(g,look,profile,ankles,faceOf(look,profile));o.userData.join();people.add(new WeakRef(o));return o}
 export function pedestrian(g,look,profile={},single=false,ankles=false){
   // Merge each rigid body part separately. Keep the joints for walking and falls.
-  const actor=person(g,look,profile,ankles)
+  const actor=person(g,look,profile,ankles,faceOf(look,profile))
   people.add(new WeakRef(actor))
   const {body,arms,forearms,legs,shins,flaps,feet=[]}=actor.userData.joints,{eyes}=actor.userData
   body.remove(...arms,...flaps,eyes.lids);eyes.look=null // the pupils are baked into the head
@@ -188,6 +188,8 @@ function coatFlaps(body,legs,shins,color,[y0,w0,d0]){
 // B1765: ankles: the shoes hang on joints of their own (joints.feet), for one who rides a kick scooter; on foot the shoe is
 // one with the shin.
 const ankleAt=.4
+// The shaft of a boot goes up inside the trousers.
+const shaft={key:'shaft',fn(v){const k=1-.34*Math.min(1,Math.max(0,(v.y+.385)/.035));v.x*=k;v.z=.02+(v.z-.02)*k}}
 // How the build of a body widens what is worn on its trunk; undefined for the build the pieces are made in.
 function wideOf(bulk,{girth,shape}){
   if(bulk===1&&girth===1&&!shape)return
@@ -196,7 +198,13 @@ function wideOf(bulk,{girth,shape}){
     v.x*=1+((1+(bulk-1)*up)*girth*a-1)*(1-keep);v.z*=1+((1+(bulk-1)*.7*up)*girth**1.1*b-1)*(1-keep)
   }}
 }
-export function person(g,look=0,profile={},ankles=false){
+// Which face somebody of the street has (B1823): always the same for the same looks. The players have the common one.
+export function faceOf(look,profile={}){
+  const {model,skin,hair,hairColor}=profile,n=faces[model===1?1:0]
+  let h=17;for(const v of [look,skin,hair,hairColor,...fitOf(profile)])h=(h*31+(v??0)+7)%9973
+  return h%n
+}
+export function person(g,look=0,profile={},ankles=false,face=0){
   const woman=profile.model===1,style=profile.hair??0,gear=profile.gear??look
   // B863: gym clothes replace the outfit, and workouts fill out the arms and chest.
   const kit=kits[profile.kit]?.[1]!=null?kits[profile.kit]:null,tank=!!kit?.[3],bulk=brawn(profile.gym)
@@ -215,7 +223,7 @@ export function person(g,look=0,profile={},ankles=false){
   const hoodie=top===0,dress=top===8,suit=top===10,skirt=bottom>2,shorts=bottom===2,trousers=bottom<2||suit
   const thigh=suit?topColor:skirt?skin:low,calf=suit?topColor:skirt||shorts?skin:low
   // B1823: the figure made in Blender, for the clothes and the hair it covers: then the pieces below are its own.
-  const folk=folkFor({woman,style,gear,top,bottom,feet,scarf:profile.scarf}),wool=profile.scarf===2?finnBlue:carmine
+  const folk=folkFor({woman,style,gear,top,bottom,feet,scarf:profile.scarf,face}),wool=profile.scarf===2?finnBlue:carmine
   const tones={skin,hair,coat:topColor,low,shoe,hat:gear===5?0xa13d3f:gear===6?0xe2aa57:coat,band:coat,scarf:wool,scarfw:white,stripe:[yellow,0xf2c14e].includes(topColor)?0x333556:0xffcb32,sock:sockColors[profile.socks]?.[0],
     // Under a skirt the top of a leg, under a long one all of it to below the knee, is as the skirt.
     under:dress||top===9?topColor:low,upper:bottom===4&&!dress?low:skin}
@@ -244,7 +252,7 @@ export function person(g,look=0,profile={},ankles=false){
     // Shoes: 0 trainers, 1 shoes, 2 boots, 3 heels, 4 sandals (a bare foot on a sole, with straps).
     const foot=ankles?group(shin,0,-ankleAt,0):shin
     if(ankles)shoes.push(foot)
-    if(folk)hang(foot,folk,'shoe',tones,side)
+    if(folk)hang(foot,folk,'shoe',tones,side,feet===2&&trousers&&!dress?shaft:undefined)
     else if(feet===3)heels(foot,shoe,skin)
     else if(feet===4)sandals(foot,shoe,skin)
     else{
@@ -287,7 +295,7 @@ export function person(g,look=0,profile={},ankles=false){
     .map(([y,w,d])=>{const [a,b]=shapeAt(frame.shape,y);return [y,w*frame.girth*a,d*frame.girth**1.1*b]})
   if(folk){
     // The muscles, the weight and the shape widen the clothes as they do the torso above; the neck and what lies round it stay.
-    const wide=wideOf(bulk,frame);hang(body,folk,'torso',tones,0,wide)
+    const wide=chain(folk.body,wideOf(bulk,frame));hang(body,folk,'torso',tones,0,wide)
     if(folk.wear.waist)hang(body,folk,'waist',tones,0,wide)
     // Cloth over the legs is never narrower than the legs, which keep their width on a thin body.
     const over=wide&&{key:'over'+wide.key,fn(v){const {x,z}=v;wide.fn(v);if(v.y<.9){v.x=Math.max(Math.abs(x),Math.abs(v.x))*Math.sign(x);v.z=Math.max(Math.abs(z),Math.abs(v.z))*Math.sign(z)}}}
@@ -344,7 +352,7 @@ export function person(g,look=0,profile={},ankles=false){
   }),10)
   else if(top>8)box(body,suit?trim:0x2b2433,0,1,0,woman?.6:.58,.06,woman?.42:.4)
   if(suit&&!folk)for(const y of [1.12,1.27,1.42])orb(body,ink,0,y,-.19,.03,.03,.02)
-  if(folk)headOf(body,folk,tones,{style,gear,jewel,hood:hoodie,wide:wideOf(bulk,frame)})
+  if(folk)headOf(body,folk,tones,{style,gear,jewel,hood:hoodie,wide:chain(folk.body,wideOf(bulk,frame))})
   else{
     cyl(body,skin,0,1.58,0,.2,.19,.19)
     form(body,skin,[[1.589,.173,.205,-.038],[1.664,.308,.304,-.022],[1.806,.354,.35],[1.908,.28,.28]],10)
@@ -352,7 +360,7 @@ export function person(g,look=0,profile={},ankles=false){
   // B1292: whites, pupils that move and lids of skin that show during a blink.
   // B1710: the pupils keep their matrices between looks (look() below makes them again); the lids are one mesh.
   const pupils=[],lids=eyelids(body,skin,hair,folk)
-  if(folk)for(const name of ['iris','pupil'])for(const side of [0,1])for(const m of hang(body,folk,name,tones,side,folk.head)){gaze(folk,side,0,0,m);pupils.push(still(m))}
+  if(folk)for(const name of ['iris','pupil'])for(const side of [0,1])for(const m of hang(body,folk,name,tones,side)){gaze(folk,side,0,0,m);pupils.push(still(m))}
   else for(const d of [-1,1]){
     orb(body,0xfdf6ee,d*.072,1.733,-.162,.053,.056,.022)
     pupils.push(still(orb(body,ink,d*.072,1.733,-.168,.029,.044,.02)))
@@ -502,7 +510,7 @@ export function person(g,look=0,profile={},ankles=false){
   const join=outline=>{
     // B1739: one mesh and one outline, turned by the joints (B1385 had one of each for a limb); the lids are their own.
     const skirts=o.children.filter(q=>q.userData.cloth||q.name==='dress-skirt'),loose=new Set([...arms,...forearms,...shins,...shoes,...pupils,lids,...flaps])
-    weld((folk?'folk ':'')+(outline?'':'plain ')+(ankles?'ankles ':'')+JSON.stringify([look,profile]),o,[body,...arms,...forearms,...legs,...shins,...shoes,...flaps,...skirts],loose,outline,hipHeight,pupils)
+    weld((folk?'folk '+(face||'')+' ':'')+(outline?'':'plain ')+(ankles?'ankles ':'')+JSON.stringify([look,profile]),o,[body,...arms,...forearms,...legs,...shins,...shoes,...flaps,...skirts],loose,outline,hipHeight,pupils)
   }
   o.userData.outline=()=>join(outline);o.userData.join=()=>join()
   o.userData.joints={body,legs,shins,arms,forearms,flaps,...ankles&&{feet:shoes}}

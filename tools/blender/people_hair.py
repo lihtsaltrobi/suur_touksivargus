@@ -219,11 +219,11 @@ def braids():
     for m in (1, -1):
         rows = []
         for k, ((x, y, z), r) in enumerate(path):
-            s = (k % 2) * .5 + k * .25; rows.append([(m * (x + r * math.sin(2 * math.pi * (i + s) / 5)), y + .3 * r * math.sin(2 * math.pi * (i + s) / 5) * (1 if k % 4 < 2 else -1), z + r * .92 * math.cos(2 * math.pi * (i + s) / 5)) for i in range(5)] if r else [(m * x, y, z)])
+            s = (k % 2) * .5 + k * .25; rows.append([(m * (x + r * math.sin(2 * math.pi * (i + s) / 4)), y + .3 * r * math.sin(2 * math.pi * (i + s) / 4) * (1 if k % 4 < 2 else -1), z + r * .92 * math.cos(2 * math.pi * (i + s) / 4)) for i in range(4)] if r else [(m * x, y, z)])
         for a, b in zip(rows, rows[1:]):
             c = (mid(a) + mid(b)) / 2; big = len(b) > 1 and (Vector(b[0]) - mid(b)).length > (Vector(a[0]) - mid(a)).length
-            for i in range(5): facet(g, (a[i], a[(i + 1) % 5], b[(i + 1) % 5], b[i]) if len(b) > 1 else (a[i], a[(i + 1) % 5], b[0]), 'hair' if big else 'hairm', c)
-        ring(g, (m * .147, 1.358, .172), (0, -1, .35), .032, .020, n=6)
+            for i in range(4): facet(g, (a[i], a[(i + 1) % 4], b[(i + 1) % 4], b[i]) if len(b) > 1 else (a[i], a[(i + 1) % 4], b[0]), 'hair' if big else 'hairm', c)
+        ring(g, (m * .147, 1.358, .172), (0, -1, .35), .032, .020, n=5)
     return g, None
 def buns():
     loop = [(.0025, 1.804, .184), (.040, 1.808, .168), (.095, 1.800, .121), (.123, 1.755, .100), (.135, 1.700, .066), (.134, 1.652, .050), (.143, 1.708, -.008), (.138, 1.690, -.050), (.114, 1.628, -.064),

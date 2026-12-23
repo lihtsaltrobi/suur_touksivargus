@@ -95,6 +95,9 @@ def ball(g, mat, at, size, n=6, rings=2, turn=0, dark=None, lean=(0, 0)):
             if len(a) == 1: poly(g, m, (a[0], b[i], b[j]), away=c)
             elif len(b) == 1: poly(g, m, (a[i], a[j], b[0]), away=c)
             else: poly(g, m, (a[i], a[j], b[i]), away=c); poly(g, m, (a[j], b[j], b[i]), away=c)
+def merge(g, other, names={}):
+    """Adds another piece to g, its colours renamed."""
+    n = len(g.verts); g.verts += other.verts; g.faces += [([n + i for i in f], names.get(m, m)) for f, m in other.faces]
 def parted(g, at, up):
     """The two sides of a plane through `at`: (below, above it)."""
     at, up = Vector(at), Vector(up).normalized(); low, high = Geo(), Geo()

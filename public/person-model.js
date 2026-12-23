@@ -1,6 +1,6 @@
-// B1823: the people made in Blender (tools/blender/people.py, models/people.glb). A trial: one figure, the man in the hoodie,
-// the cargo trousers and the trainers with the short hair, and only where it is asked for: ?newfolk in the address or
-// localStorage newfolk=1. Without that the file is not even fetched; without the file everybody is built as before.
+// B1823: the people made in Blender (tools/blender/people.py, models/people.glb): every cut, hat, garment and shoe of
+// appearance.js for men and women, and only where it is asked for: ?newfolk in the address or localStorage newfolk=1.
+// Without that the file is not even fetched; without the file everybody is built by hand as before.
 // person-art.js hangs the pieces on its joints as ordinary meshes, so weld.js joins them like the hand-built ones.
 import * as T from './vendor/three.module.min.js'
 import {GLTFLoader} from './vendor/GLTFLoader.js'
@@ -10,7 +10,7 @@ export const wanted=(search,stored)=>new URLSearchParams(search||'').has('newfol
 // Each colour of the file: which of the figure's colours (or a fixed one) and how much of it (red, green and blue
 // apart where the shade is warmer).
 export const shades={
-  skin:['skin',1],skind:['skin',[.84,.7,.57]],skine:['skin',[.9,.7,.53]],mouth:['skin',[.22,.11,.09]],
+  skin:['skin',1],skind:['skin',[.84,.7,.57]],skine:['skin',[.9,.7,.53]],mouth:['skin',[.22,.11,.09]],lip:['skin',[.78,.52,.44]],crease:['skin',[.74,.56,.46]],stub:['skin',[.78,.66,.56]],stubd:['skin',[.62,.47,.36]],
   hair:['hair',1],hairm:['hair',.74],hairs:['hair',.54],hairu:['hair',.38],hairb:['hair',.42],
   coat:['coat',1],coatl:['coat',1.18],coatm:['coat',.87],coatd:['coat',.74],coatk:['coat',.42],stripe:['stripe',1],inset:[0x553728,1],belt:[0x5c3a2b,1],metal:[0xd6d5d2,1],zip:[0xc4cbc0,1],
   under:['under',1],upper:['upper',1],sock:['sock',1],low:['low',1],lowm:['low',.87],lowl:['low',1.22],lowh:['low',1.4],lowd:['low',.7],shoe:['shoe',1],shoed:['shoe',.72],shoek:['shoe',.5],sole:[0xd9a669,1],
@@ -95,22 +95,37 @@ if(wanted(globalThis.location?.search,stored))folk=await load()
 // Sleeves of a top: the piece of the upper arm and that of the forearm, 3 is the bare one.
 const sleeves=[[0,0],[1,3],[1,3],[3,3],[4,3],[5,5],[6,6],[7,7],[1,3],[9,9],[6,10]]
 // Null for anybody the file has not every piece for: he is built by hand as before.
-export function folkFor({woman,style,gear,top,bottom,feet,scarf}){
+// How a woman's body differs from the man's the clothes are cut for: [height, width, depth in front, depth behind]. The waist
+// counts by how close a top is cut (fits); the shoulders and the hips always do. Her limbs are thinner about their bones.
+const hers=[[.55,1,1,1],[.80,1.03,1.02,1.04],[.91,1.01,1.02,1.03],[.98,.95,.99,1],[1.05,.85,.93,.90],[1.16,.93,1.04,.95],[1.27,.99,1.18,1.02],[1.38,.94,1.05,.98],[1.455,.93,.98,.97],[1.6,.93,.98,.97]]
+const fits=[.35,.55,.6,.6,.45,.9,.4,.4,1,.85,.75],thin={arm:.88,fore:.90,hand:.93,shin:.95,sock:.95,shoe:.95}
+const figureOf=top=>({key:'w'+fits[top],fn(v){
+  if(v.y<=hers[0][0])return
+  let i=1;while(i<hers.length-1&&hers[i][0]<v.y)i++
+  const a=hers[i-1],b=hers[i],t=Math.min(1,(v.y-a[0])/(b[0]-a[0])),at=j=>a[j]+(b[j]-a[j])*t,waist=v.y>.9&&v.y<1.3,k=waist?1-(1-fits[top])*Math.min(1,(v.y-.9)/.08,(1.3-v.y)/.08):1
+  const x=at(1),z=at(v.z<0?2:3);v.x*=x<1?1-(1-x)*k:x;v.z*=z<1?1-(1-z)*k:z
+}})
+const thinner=Object.fromEntries(Object.entries(thin).map(([slot,k])=>[slot,{key:'thin'+k,fn(v){v.x*=k;v.z*=k}}]))
+const slim={key:'slim',fn(v){const k=.9+.1*Math.min(1,Math.max(0,(v.y-1.45)/.12));v.x*=k;v.z*=k}} // her neck, as wide as his under the jaw
+// face: which of the faces, 0 for the common one.
+export const faces=[7,3]
+export function folkFor({woman,style,gear,top,bottom,feet,scarf,face=0}){
   if(!folk)return null
   const has=name=>folk.pieces.has(name),own=name=>woman&&has(name+'w')?name+'w':name,[arm,fore]=sleeves[top]
   const leg=top===10?10:top===8||bottom>2?3:bottom,skirt=top===8?8:top===10||bottom<3||top===9&&bottom===3?0:bottom // a short skirt is not seen under the long coat
-  const wear={head:woman?'headw':'head',face:woman?'facew':'face',hair:own('hair'+style),torso:woman?`torso${top}w`:'torso'+top,arm:'arm'+arm,fore:'fore'+fore,
-    thigh:own('thigh'+(top===9&&!leg?1:leg)),shin:own('shin'+(leg===2?3:leg)),shoe:'shoe'+feet,...skirt&&{skirt:own((top===9?'hem':'skirt')+skirt)},...top===2&&{waist:bottom<3?'waist':'band'},...top===9&&{flap:'flap9',tail:'tail9'},...gear&&{gear:'gear'+gear},...scarf&&{scarf:'scarf'}}
+  const wear={head:'head',neck:'neck',jaw:'jaw'+(woman?'w':'')+(face||''),face:'face'+(woman?'w':'')+(face||''),hair:own('hair'+style),torso:own('torso'+top),arm:'arm'+arm,fore:'fore'+fore,
+    thigh:own('thigh'+(top!==9?leg:leg===2?3:leg||1)),shin:own('shin'+(leg===2?3:leg)),shoe:'shoe'+feet,...skirt&&{skirt:own((top===9?'hem':'skirt')+skirt)},...(top===2||woman&&top===5&&bottom>2)&&{waist:bottom<3?'waist':'band'},...top===9&&{flap:'flap9',tail:'tail9'},...gear&&{gear:'gear'+gear},...scarf&&{scarf:'scarf'}}
   if(!Object.values(wear).every(has))return null
   for(const more of ['high','knot'])if(has(own(more+style)))wear[more]=own(more+style)
   // A woman's head is a little smaller, about the foot of the neck.
   const k=woman?.95:1,small=v=>v.set(v.x*k,1.5+(v.y-1.5)*k,v.z*k)
-  return {...folk,wear,head:woman?{key:'w',fn:small}:null,at:woman?{eye:small(folk.at.eye.clone()),look:small(folk.at.look.clone())}:folk.at}
+  return {...folk,wear,...woman&&{thin:thinner,body:figureOf(top)},head:woman?{key:'w',fn:small}:null,at:woman?{eye:small(folk.at.eye.clone()),look:small(folk.at.look.clone())}:folk.at}
 }
 // The meshes of a piece (or of what a slot wears), hung on g. side: 0 his left, 1 his right. bend: a change of the shape (the torso's weight), its name
 // is the key it is kept under.
 const bent=new Map(),most=400
 export function hang(g,made,slot,look,side=0,bend){
+  if(made.thin?.[slot])bend=chain(made.thin[slot],bend)
   const name=made.wear?.[slot]||slot,list=made.pieces.get(name),p=list[side]||list[0],own=name+(p===list[0]?'':'right ')
   return p.parts.map(([what,geo],i)=>{
     const m=piece(g,bend?.key?bentOf(geo,own+what,bend):geo,tone(look,what))
@@ -131,7 +146,7 @@ function bentOf(geo,name,{key,fn}){
 // bun under its brim; long hair lies over a hood.
 export const earsAt=[1.985,1.95,1.93,1.92,1.95,1.99,1.95,1.935] // the middle of a cat's ear on each cut
 const loose=[1,1.04,1,1,1.05,1.07,1.01,1],hats=new Set([1,3,5,6])
-const chain=(...list)=>{const on=list.filter(Boolean);return on.length?{key:on.map(b=>b.key).join(),fn:v=>{for(const b of on)b.fn(v)}}:undefined}
+export const chain=(...list)=>{const on=list.filter(Boolean);return on.length?{key:on.map(b=>b.key).join(),fn:v=>{for(const b of on)b.fn(v)}}:undefined}
 export function headOf(body,made,look,{style,gear,hood,jewel,wide}){
   const hat=hats.has(gear),lie=(hood||wide)&&(style===4||style===6||style===2)&&{key:'lie'+(hood?1:0)+(wide?.key||''),fn(v){
     const t=Math.min(1,Math.max(0,(1.56-v.y)/.14)),{x,z}=v
@@ -140,7 +155,7 @@ export function headOf(body,made,look,{style,gear,hood,jewel,wide}){
   }}
   // The foot of the neck is as wide as the neckline round it.
   const foot=wide&&{key:'foot'+wide.key,fn(v){if(v.y<1.42)wide.fn(v)}}
-  for(const slot of ['head','face','jaw'])if(made.wear[slot])hang(body,made,slot,look,0,slot==='head'?chain(foot,made.head):made.head)
+  for(const slot of ['head','neck','jaw','face'])hang(body,made,slot,look,0,slot==='neck'?chain(made.thin&&slim,foot,made.head):made.head)
   // The tips that reach above the line of a hat are pressed under it.
   const press=hat&&(!style||style===5)&&{key:'press',fn(v){const top=1.782-.1*v.z;if(v.y>top)v.y=top+(v.y-top)*.12}}
   hang(body,made,'hair',look,0,chain(press,lie,made.head))
