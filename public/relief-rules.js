@@ -31,13 +31,13 @@ export const FACADE={
   14:concrete,15:concrete,16:brick(10,40,{shift:20,grain:1}),
   [STRIP.brick5]:brick(4,10,{shift:5,half:.6,tilt:.3}),[STRIP.panel9]:{...concrete,x:[256,1.5],y:[128,126],half:2.6,tilt:.45},
   [STRIP.balcony]:NONE,[STRIP.boards]:{y:[7,.5],lap:.7,grain:.25,smooth:.18},[STRIP.battens]:{x:[10,1],half:1.6,tilt:-.45,grain:.25,smooth:.15},
-  [STRIP.stoneGround]:{y:[11,.5],half:1.4,tilt:.4,grain:1.3,smooth:.05},[STRIP.stair]:{y:[11,.5],half:1.4,tilt:.4,grain:1.3,smooth:.05},
+  [STRIP.stoneGround]:{y:[11,.5],half:1.2,tilt:.28,grain:.8,smooth:.05},[STRIP.stair]:{y:[11,.5],half:1.2,tilt:.28,grain:.8,smooth:.05},
   [STRIP.plaster30]:plaster,[STRIP.cladding]:{y:[9,.5],half:1.1,tilt:.4,grain:.2,smooth:.2},[STRIP.barn]:brick(5,12,{shift:6,half:.6,tilt:.3}),
   [STRIP.ribbon]:plaster
 }
 export const OLD_TOWN={
-  ...Object.fromEntries([row.plain,row.sash,row.hood,row.cross,row.shutter,row.door,row.shop,row.loft,row.gothic,row.belfry].map(k=>[k,{grain:1.3,smooth:0}])),
-  ...Object.fromEntries([row.stone,row.slit,row.arcade].map(k=>[k,{y:[12,.5],half:1.6,tilt:.55,grain:1.6,smooth:.06}]))
+  ...Object.fromEntries([row.plain,row.sash,row.hood,row.cross,row.shutter,row.door,row.shop,row.loft,row.gothic,row.belfry].map(k=>[k,{grain:1.1,smooth:0}])),
+  ...Object.fromEntries([row.stone,row.slit,row.arcade].map(k=>[k,{y:[12,.5],half:1.6,tilt:.42,grain:1.2,smooth:.06}]))
 }
 if(!STRIP||METAL!==12)throw Error('relief: the atlas has changed')
 export const CAVITY=.2     // how much darker the bottom of a joint is
@@ -95,7 +95,8 @@ const vec4 reliefB[${rows}]=vec4[](${t.b.map(vec).join(',')});`
 }
 // After the normal is known (normal_fragment_maps) and before the light: turns it by the slopes, darkens the joints a
 // little and sets the roughness. It reads the wear's vWear (top of the wall, its code, upright, metres along), the
-// variety's vVarAt and the panes' picture (lit-windows.js paneAt: blue where something is painted over the wall).
+// variety's vVarAt the grime's snow (grime.js grimeSnow)
+// and the panes' picture (lit-windows.js paneAt: blue where something is painted over the wall).
 export const fragment=rows=>`{
   vec2 rPx=dFdx(vMapUv),rPy=dFdy(vMapUv);vec3 rWx=dFdx(vVarAt),rWy=dFdy(vVarAt);
   // A quad that shows a whole storey goes by the atlas; a blank end or a plinth, stretched over it, by metres.
@@ -103,7 +104,7 @@ export const fragment=rows=>`{
   vec2 rM=vec2(vWear.w,vWear.x-vVarAt.y),rP=rOwn>.5?vec2(fract(vMapUv.x)*${n(PX.wide)},fract(rS)*${n(PX.storey)}):rM*${n(1/PX.metre)};
   vec2 rA=rOwn>.5?(abs(rPx)+abs(rPy))*vec2(${n(PX.wide)},${n(rows*PX.storey)}):vec2(length(rWx.xz)+length(rWy.xz),abs(rWx.y)+abs(rWy.y))*${n(1/PX.metre)};
   vec4 rG=texture2D(uGrain,rP*${n(PX.metre/GRAIN.metres)});
-  float rUp=uRelief*vWear.z*(1.-smoothstep(.1,.6,paneAt.b));
+  float rUp=uRelief*vWear.z*(1.-smoothstep(.1,.6,paneAt.b))*(1.-grimeSnow);
   if(rUp>.01&&min(rA.x,rA.y)<8.){
     int rI=clamp(int(rS),0,${rows-1});vec4 rJ=reliefA[rI],rK=reliefB[rI];
     float rGrain=floor(rK.w*.25+.5)*.05,rSmooth=rK.w-80.*rGrain,rLap=step(rK.x,0.),rHalf=abs(rK.x);

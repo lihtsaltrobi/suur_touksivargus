@@ -27,6 +27,7 @@ export function grimy(material){
       // Only faces that stand upright: a step's top or a roof keeps its colour.
       vGrime=vec4(grimeAt.xz,grimeAt.y-grime.x,grime.y*(1.-smoothstep(.45,.8,abs(grimeUp.y)/max(length(grimeUp),1e-4))));`)
     s.fragmentShader='uniform float uGrimeSnow;uniform float uCrease;varying vec4 vGrime;\n'+glsl+'\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+      float grimeSnow=0.; // how much of the wall that snow hides, for its relief (relief-rules.js)
       {
         // The edge's fine wiggle fades out where a pixel covers more than a few centimetres, so it never sparkles far off.
         vec2 q=vGrime.xy;float px=length(fwidth(q));
@@ -37,7 +38,8 @@ export function grimy(material){
           // B1284: the crease, a little less where the band is already dark, so the two do not double.
           diffuseColor.rgb*=1.-uCrease*${f(CREASE.dark)}*(1.-.5*grimeAt)*clamp(vGrime.w*5.,0.,1.)*(1.-smoothstep(0.,${f(CREASE.wall)},vGrime.z));
           float drift=${f(SNOW.low)}+${f(SNOW.span)}*grimeNoise(q*1.3+5.);
-          diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.80,.84,.90),uGrimeSnow*${f(SNOW.cover)}*(1.-smoothstep(drift-.08,drift,vGrime.z)));
+          grimeSnow=uGrimeSnow*(1.-smoothstep(drift-.08,drift,vGrime.z));
+          diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.80,.84,.90),${f(SNOW.cover)}*grimeSnow);
         }
       }`)
   }
