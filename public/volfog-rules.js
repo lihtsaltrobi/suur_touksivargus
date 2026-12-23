@@ -10,6 +10,8 @@
 //  - The low mist (mist.js) is no longer an even layer: a slowly drifting 3D noise thins and thickens it in patches.
 // The rest only when the weather calls for it; on a clear day about noon, or on tier 1, nothing is drawn. Quality tiers: 0 all
 // three, 1 the lamps and the patches, from 2 nothing (the plain mist as before).
+import {air} from './wind-rules.js'
+
 const clamp=v=>Math.max(0,Math.min(1,Number.isFinite(v)?v:0))
 const smooth=(a,b,v)=>{const t=clamp((v-a)/(b-a));return t*t*(3-2*t)}
 
@@ -107,13 +109,13 @@ export const cone=(cos,{spill,edge})=>spill+(1-spill)*smooth(edge,(edge+1)/2,cos
 
 // The mist's patches: the 3D noise in metres (across, up), how far the mist goes from even (0 even, 1 from about a
 // fifth to twice as thick), how far along the view ray it is looked up (the near part, where the patches show) and how
-// fast it drifts with the wind (m/s at no wind and more per unit of G.wind, wind.js), along `way` (x, z, unit).
-export const PATCH={across:46,up:11,depth:.8,reach:140,still:.35,wind:1.1,way:[.83,.55],least:.15}
+// fast it drifts with the wind (m/s at no wind and more per unit of G.wind, wind.js), along the one wind (wind-rules.js air).
+export const PATCH={across:46,up:11,depth:.8,reach:140,still:.35,wind:1.1,least:.15}
 // The mist's density is multiplied by this for a noise value 0..1 (mean .5) and an amount 0..1, as the shader does.
 export const patchFactor=(noise,amount)=>Math.max(PATCH.least,1+amount*PATCH.depth*3.2*(noise-.5))
 export function drift(at,dt,wind=0){
   const v=(PATCH.still+PATCH.wind*Math.max(0,wind))*Math.max(0,Math.min(dt,.5))
-  return [at[0]+PATCH.way[0]*v,at[1]+PATCH.way[1]*v]
+  return [at[0]+air.x*v,at[1]+air.z*v] // B1258: the way the wind blows now (wind-rules.js)
 }
 // Smoothly towards the wanted value (as mist-rules.js ease), so the weather turning or a tier changing never jumps.
 export const ease=(was,want,dt,tau)=>was+(want-was)*(1-Math.exp(-Math.max(0,dt)/tau))

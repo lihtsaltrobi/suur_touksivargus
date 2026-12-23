@@ -64,9 +64,11 @@ const own=/uniform (vec3|float) (diffuse|emissive|specular|shininess|roughness|m
 const late=(s,n)=>{const at=s.indexOf('#include <opaque_fragment>');return n?s.slice(0,at).trimEnd().slice(n):s.slice(at)}
 const between=(s,kind,tail)=>s.slice(s.indexOf(lighting[kind]),s.lastIndexOf(tail,s.indexOf('#include <opaque_fragment>')))
 
+// B1258: the wind's two uniforms (wind.js) stand in three.js's own shaders, for whatever patch reads them.
+const sharedOf=lib=>lib.uniforms?.windWay?{windWay:lib.uniforms.windWay,windGusts:lib.uniforms.windGusts}:{}
 // Runs the material's patches on three.js's text: {vertex, fragment, uniforms, late}. late: a patch works on the lit colour.
 export function patchText(material,renderer=null){
-  const kind=library[typeOf(material)],lib=T.ShaderLib[kind],s={vertexShader:lib.vertexShader,fragmentShader:lib.fragmentShader,uniforms:{},defines:material.defines??{},name:material.type}
+  const kind=library[typeOf(material)],lib=T.ShaderLib[kind],s={vertexShader:lib.vertexShader,fragmentShader:lib.fragmentShader,uniforms:sharedOf(lib),defines:material.defines??{},name:material.type}
   material.onBeforeCompile(s,renderer)
   let fragment=s.fragmentShader.replace(own,'').replace(/varying vec3 vViewPosition;|varying vec2 vHighPrecisionZW;|#ifndef FLAT_SHADED\s*varying vec3 vNormal;\s*#endif/g,'')
   const cut=fragment.indexOf(lighting[kind]),end=fragment.indexOf('#include <opaque_fragment>')

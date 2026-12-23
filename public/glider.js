@@ -10,6 +10,7 @@ import {nearby} from './shoulder.js'
 import {toast} from './hud.js'
 import {damage} from './wounds.js'
 import {now} from './season.js'
+import {citySeconds} from './clock.js'
 import * as sound from './sound.js'
 import {G,onFrame,onKey,onPrompt,ask,testApi,p,w,net,town,stats,outside,floor,roof,down,distance} from './game.js'
 import {spots,fee,canOpen,windAt,open,fly,hitWall,land,said} from './glider-rules.js'
@@ -94,7 +95,7 @@ G.glide=(dt,{forward,side,arrow})=>{
   if(!wing)return false
   if(!free()||p.swimming){close();return false}
   wing.a=p.a // the mouse turns the wing too
-  const m=fly(wing,{steer:arrow-side,trim:forward},windAt(G.wind,net.now()/1000),dt)
+  const m=fly(wing,{steer:arrow-side,trim:forward},windAt(G.wind,citySeconds(net.now(),net.epoch),p.x,p.z),dt)
   const x=p.x+m.dx,z=p.z+m.dz
   p.y+=m.dy
   if(blocked(x,z,p.y)){

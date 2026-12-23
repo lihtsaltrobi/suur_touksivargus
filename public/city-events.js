@@ -16,7 +16,7 @@ onSetup(()=>{
   testApi({market,hermann})
 })
 // Right after the witness and cover updates, as in the old frame.
-onFrame(515,()=>{market.update();hermann.update(G.minutes,G.elapsed)})
+onFrame(515,()=>{market.update();hermann.update(G.minutes,G.elapsed,G.wind)})
 onEvent(135,(e,by)=>{if(e.market&&!w.game)market.receive(e.market,by)})
 // After climbing (210), before the wall spot (220).
 onPrompt(215,()=>market.prompt())

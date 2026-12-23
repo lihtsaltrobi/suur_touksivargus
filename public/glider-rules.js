@@ -1,6 +1,7 @@
 // B1510: paragliding from high places. Pure numbers and steps for glider.js and the tests: where the rental boxes
 // stand, when a carried wing may open, one step of the flight (speed, sink, steering, wind) and how it ends.
 import {fallDamage} from './fall-rules.js'
+import {wayAt,gustAt,phases} from './wind-rules.js'
 
 // A wing at trim flies about 10 m/s and sinks 1.2 m/s (a glide of 8 to 1). W pulls the speed bar (faster, sinks
 // more), S the brakes (slower, sinks less). A turn sinks more. turn: radians a second at full bank.
@@ -20,11 +21,11 @@ export const spots=[
 export function canOpen({carried,air,high,ride,seat,swimming,down}){
   return !!carried&&!ride&&!seat&&!swimming&&!down&&air>=openAfter&&high>=openHeight
 }
-// The wind over the town in m/s: strength 0 to about 2 (wind-rules.js strength, G.wind), blowing along the trees'
-// lean (.94,.34), breathing slowly with time t in seconds.
-export function windAt(strength=0,t=0){
-  const k=1.2*Math.max(0,strength)*(.7+.3*Math.sin(t*.31)),l=Math.hypot(.94,.34)
-  return {x:.94/l*k,z:.34/l*k}
+// The wind over the town in m/s: strength 0 to about 2 (wind-rules.js strength, G.wind), blowing the way the trees lean
+// at second t of the shared clock (B1258), harder in the gusts that pass over x,z.
+export function windAt(strength=0,t=0,x=0,z=0){
+  const k=1.2*Math.max(0,strength)*(.45+.55*gustAt(x,z,phases(t))),way=wayAt(t)
+  return {x:way.x*k,z:way.z*k}
 }
 // A fresh wing over a falling pilot: heading a, the speed he already has.
 export const open=(a,vy=0,speed=0)=>({a,vy,speed,bank:0,fill:0,limp:0})

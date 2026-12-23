@@ -3,6 +3,7 @@ import {owns} from './venues.js'
 import {thinAll} from './back-light-rules.js'
 import {audio} from './sound.js'
 import {tower,flag,state,due,loudness,audible} from './flag-rules.js'
+import {air,blow} from './wind-rules.js'
 
 // B895: Pikk Hermann with its flag. The rules are in flag-rules.js.
 
@@ -58,23 +59,28 @@ export function hoisting({w,town,toast,world}){
   const cloth=new T.Mesh(geo,thinAll(new T.MeshStandardMaterial({map,side:T.DoubleSide,roughness:.9}),1)) // B1251
   cloth.name='Eesti lipp';cloth.castShadow=true;cloth.frustumCulled=false;cloth.rotation.y=-.5;cloth.visible=false
   world.add(cloth)
-  let next=0,told=''
+  let next=0,told='',at=0,rolled=0,full=.5
   const status={phase:'',up:0,played:0}
   return {
     status,cloth,
-    update(minutes,time){
+    update(minutes,time,power=.45){
       const s=state(minutes),d=Math.hypot(p.x-x,p.z-z),tile=town.current(x,z)
       Object.assign(status,{phase:s.phase,up:s.up})
       cloth.visible=!w.game&&s.phase!=='night'&&!!tile?.built&&d<900
       if(cloth.visible){
         const low=h+1.6+flag.h/2,high=h+pole-.2-flag.h/2
         cloth.position.set(x,town.height(x,z)+low+(high-low)*s.up,z)
-        const at=geo.attributes.position,wind=w.weather==='Äike'?1.5:1
-        for(let i=0;i<at.count;i++){
-          const u=rest[i*3]/flag.w,wave=Math.sin(u*7-time*4.2*wind+rest[i*3+1]*.25)
-          at.setXYZ(i,rest[i*3]*(.97-.02*wave),rest[i*3+1]-u*u*.55,wave*u*.62*wind)
+        // B1258: it streams the way the city's wind blows and as hard as the gust at the tower; in a calm it hangs. The
+        // cloth is heavier than leaves, so it fills a moment behind the gust.
+        const dt=Math.max(0,Math.min(.1,time-at));at=time
+        full+=(Math.min(1.5,1.5*power*blow(x,z))-full)*(1-Math.exp(-dt*1.2));rolled+=dt*(1.6+3.2*full)
+        cloth.rotation.y=Math.atan2(-air.z,air.x)+.05*Math.sin(rolled*.4)
+        const points=geo.attributes.position,limp=Math.max(0,1-full/.75)
+        for(let i=0;i<points.count;i++){
+          const u=rest[i*3]/flag.w,wave=Math.sin(u*7-rolled+rest[i*3+1]*.25)
+          points.setXYZ(i,rest[i*3]*(.97-.02*wave)*(1-.55*limp*u),rest[i*3+1]-u*u*(.4+3.6*limp),wave*u*(.18+.5*full))
         }
-        at.needsUpdate=true;geo.computeVertexNormals()
+        points.needsUpdate=true;geo.computeVertexNormals()
       }
       const near=!w.game&&d<audible
       if(near&&told!==s.phase&&(s.phase==='raising'||s.phase==='lowering'))

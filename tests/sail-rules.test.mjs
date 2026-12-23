@@ -1,6 +1,7 @@
 // B1657: the Purjekas: wind, polar curve, stall, boom side, heel and the sail state the others see.
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {MOSTLY} from '../public/wind-rules.js'
 import {readFileSync} from 'node:fs'
 import {windOf,offBow,noGo,polar,sailTop,boomAngle,heelOf,rigged,stepSail,packSail,unpackSail,validSail,isSailboat,windWords,rig} from '../public/sail-rules.js'
 import {boats,craft,stepBoat,berths,berthBeside,landingNear,quay,mooredBeside} from '../public/boat-rules.js'
@@ -13,7 +14,7 @@ const boat=(w,θ,up=true)=>{const b=rigged(craft('purje',{x:0,z:-12000,a:facing(
 
 test('the wind blows the way the trees lean, from the west-north-west, harder in worse weather, the same for everyone',()=>{
   const calm=windOf(.45,100),storm=windOf(2,100)
-  assert.ok(calm.x>.9&&calm.z>.3&&Math.abs(Math.hypot(calm.x,calm.z)-1)<1e-9)
+  assert.ok(calm.x*MOSTLY.x+calm.z*MOSTLY.z>.5&&Math.abs(Math.hypot(calm.x,calm.z)-1)<1e-9)
   assert.ok(storm.speed>calm.speed&&calm.speed>=3&&storm.speed<12)
   assert.deepEqual(windOf(1,1234.5),windOf(1,1234.5))
   assert.ok(sailTop(storm.speed)<45,'within the server\'s top speed for a boat (leap.mjs)')

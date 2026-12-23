@@ -2,6 +2,8 @@
 // towers. Pure geometry here, tested in oldtown.test.mjs; oldtown.js draws it.
 // server/oldtown.json.gz is made by tools/pack-oldtown.mjs.
 
+import {air} from './wind-rules.js'
+
 // The walled town and Toompea, in game metres: from the Great Coast Gate clockwise round the walls.
 export const ring=[[886,-526],[1013,-349],[996,220],[851,388],[653,469],[398,483],[187,385],[55,252],[87,74],[239,-51],[294,-129],[406,-297],[602,-500],[772,-580]]
 const bounds=l=>l.reduce((b,[x,z])=>[Math.min(b[0],x),Math.max(b[1],x),Math.min(b[2],z),Math.max(b[3],z)],[Infinity,-Infinity,Infinity,-Infinity])
@@ -63,7 +65,7 @@ export const toomas={
 export const toomasAt=s=>({x:s.x,z:s.z,y:s.outline.at(-1)[0]+.4+toomas.spindle})
 // The way he turns, radians about y: the flag downwind of the city's one wind (the trees' gust, wind-rules.js),
 // swinging slowly, more when it blows harder. t: wind time in seconds, power: 0 to about 2.
-export const toomasTurn=(t,power)=>Math.atan2(-.34,.94)+(.1+.12*power)*Math.sin(t*.23)+.04*power*Math.sin(t*1.7)
+export const toomasTurn=(t,power,way=air)=>Math.atan2(-way.z,way.x)+(.1+.12*power)*Math.sin(t*.23)+.04*power*Math.sin(t*1.7)
 
 // One packed house: [kind, colour or -1, x, floor, z, outlines, holes, walls, gables, roofs]. x and z are
 // game metres, floor is metres above sea level; the lists are decimetres from that point.

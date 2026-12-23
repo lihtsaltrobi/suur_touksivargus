@@ -26,7 +26,7 @@ test('engines only, and the smoke comes from under the bonnet', () => {
 })
 
 test('the smoke drifts with the wind; the wheel puffs that do not drift stay as they were', () => {
-  const [wx,wz]=breeze(1,0,0,0),[sx,sz]=breeze(2,0,0,0);assert.ok(wx>0&&wz>0&&wx>wz*2);assert.ok(Math.abs(sx/wx-2)<1e-9&&Math.abs(sz/wz-2)<1e-9)
+  const [wx,wz]=breeze(1,0,0),[sx,sz]=breeze(2,0,0);assert.ok(wx>0&&wz>0&&wx>wz*2);assert.ok(Math.abs(sx/wx-2)<1e-9&&Math.abs(sz/wz-2)<1e-9)
   for(const k of ['steam','fume','soot','flame','smoke','dust'])assert.ok(kinds[k].wind,k)
   for(const k of ['snow','spray','slush','mud'])assert.ok(!kinds[k].wind,k)
   assert.ok(kinds.flame.glow&&!kinds.soot.glow)

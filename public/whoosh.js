@@ -4,7 +4,6 @@
 import {audio,ground,heardFrom} from './sound.js'
 import {hear,layers} from './whoosh-rules.js'
 import {blow} from './wind-rules.js'
-import {wind} from './grove.js'
 import {today} from './weather.js'
 import {vehicles} from './motion.js'
 import {skiing} from './ski.js'
@@ -46,7 +45,7 @@ onFrame(476,dt=>{
   const outside=!w.game&&p.room==='city'
   const ski=skiing(p.ride)&&!slope.lifting,snow=ski&&slope.state.surface // B1887
   const levels=hear({ride:vehicles[p.ride]||ski?p.ride:'',speed:outside||p.ride?speed:0,kind:snow?'snow':ground.kind,skid:ski?slope.state.skid:0,rain:today.rain,snow:today.snow,
-    blow:(G.wind||0)*blow(p.x,p.z,wind.time.value),outside,ground:ski?!slope.state.air:G.grounded!==false,wreck:p.wear>=3,cabin:heardFrom().amount})
+    blow:(G.wind||0)*blow(p.x,p.z),outside,ground:ski?!slope.state.air:G.grounded!==false,wreck:p.wear>=3,cabin:heardFrom().amount})
   Object.assign(heard,levels)
   const a=audio()
   if(!a||a.ctx.currentTime<next)return

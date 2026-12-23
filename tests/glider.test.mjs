@@ -1,6 +1,7 @@
 // B1510: paragliding from high places (public/glider-rules.js).
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {MOSTLY} from '../public/wind-rules.js'
 import {readFileSync} from 'node:fs'
 import {wing,spots,fee,canOpen,openHeight,windAt,open,fly,hitWall,land,validGlide,collapse} from '../public/glider-rules.js'
 import {stops,roofDoor} from '../public/office-rules.js'
@@ -48,10 +49,10 @@ test('the wind drifts the wing along the trees\' lean and is stronger in a storm
   const calm=windAt(.45,10),storm=windAt(2,10)
   assert.ok(Math.hypot(storm.x,storm.z)>Math.hypot(calm.x,calm.z))
   assert.ok(Math.hypot(storm.x,storm.z)<3.5)
-  assert.ok(calm.x>0&&calm.z>0)
+  assert.ok(calm.x*MOSTLY.x+calm.z*MOSTLY.z>0) // B1258: it turns about its usual way
   const still=open(0,-1.2,10),blown=open(0,-1.2,10)
   const a=flight(still,{},undefined,5),b=flight(blown,{},storm,5)
-  assert.ok(b.x>a.x+5)
+  assert.ok(((b.x-a.x)*storm.x+(b.z-a.z)*storm.z)/Math.hypot(storm.x,storm.z)>5)
 })
 test('a carried wing opens only in the air with metres under the feet, never in a vehicle or the water',()=>{
   const ok={carried:true,air:.5,high:openHeight+1}

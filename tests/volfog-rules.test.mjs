@@ -113,7 +113,7 @@ test('the patches keep the mist as thick on the whole and drift with the wind',(
   let still=[0,0],windy=[0,0];for(let i=0;i<600;i++){still=drift(still,1/60,0);windy=drift(windy,1/60,1)}
   assert.ok(Math.hypot(...still)>2&&Math.hypot(...windy)<25&&Math.hypot(...windy)>Math.hypot(...still)*2)
   assert.deepEqual(drift([1,2],0,1),[1,2]);assert.ok(Math.hypot(...drift([0,0],60,1))<1,'no leap after a pause')
-  assert.ok(Math.abs(Math.hypot(...PATCH.way)-1)<.01)
+  assert.ok(Math.hypot(...drift([0,0],.1,0))>0) // B1258: along the one wind (wind-rules.test.mjs)
 })
 
 test('the shaders: into the mist\'s own line of the fog chunk, and the same numbers as here',()=>{

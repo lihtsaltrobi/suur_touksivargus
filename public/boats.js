@@ -333,7 +333,7 @@ function share(){
   Object.assign(p,{x:b.x,z:b.z,a:b.a,y:groundOr(b.x,b.z,bed())+ride,boat:b.type,sail:b.hoist===undefined?undefined:packSail(b.hoist,b.boom),moving:false,swimming:false})
 }
 // B1657: the wind over the sea now, the same on every screen (the shared clock and weather, wind.js G.wind).
-const windNow=()=>windOf(G.wind||0,citySeconds(net.now(),net.epoch))
+const windNow=()=>windOf(G.wind||0,citySeconds(net.now(),net.epoch),b?.x,b?.z)
 let sailing=null
 function board(type,l,at){
   if(b||p.ride||p.seat||p.carry||w.game||G.heli)return

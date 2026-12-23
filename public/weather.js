@@ -2,6 +2,7 @@ import {T} from './art.js'
 import {now} from './season.js'
 import {exposure} from './shelter-rules.js'
 import {steer} from './weather-station-rules.js'
+import {air,strength,slant} from './wind-rules.js'
 
 // Shared fourteen minute cycle. B927: the sky changes over half a minute. Rain stops
 // well before the clouds have thinned out and starts only under a dark sky.
@@ -91,14 +92,17 @@ export function weather(scene,sky,sun,clouds,rumble){
     const count=Math.floor(900*f.rain),e=eye
     // Rain is anchored to world space so turning does not drag it along.
     const wrap=v=>v-32*Math.floor((v+16)/32)
+    // B1258: it falls slanting along the wind: a drop has gone the further that way the lower it is. No drift is added up
+    // over time, so a turning wind only leans the rain over.
+    const lean=slant(strength(f),fall),sx=air.x*lean,sz=air.z*lean
     let k=0
     for(let i=0;i<count;i++){
       const sway=winter?Math.sin(time*.9+i)*.6:0
-      const x=e.x+wrap(i*17.14159+time*2+sway-e.x),z=e.z+wrap(i*9.237-e.z)
-      const y=e.y+wrap(i*6.073-time*fall-e.y)+10
+      const up=wrap(i*6.073-time*fall-e.y)+10,y=e.y+up
+      const x=e.x+wrap(i*17.14159+sway-e.x)-sx*up,z=e.z+wrap(i*9.237-e.z)-sz*up
       // The streak's foot must be clear of any roof, or it pokes through.
       if(roofAt&&y-len<roofAt(x,z))continue
-      position.setXYZ(k*2,x,y,z);position.setXYZ(k*2+1,x+len*.1,y-len,z);k++
+      position.setXYZ(k*2,x,y,z);position.setXYZ(k*2+1,x+len*sx,y-len,z+len*sz);k++
     }
     geo.setDrawRange(0,k*2)
     position.needsUpdate=true

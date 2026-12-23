@@ -2,18 +2,18 @@
 // polar curve (how fast the boat sails at each angle to the wind), the stall inside the no-go zone, the boom's side,
 // the heel and the compact sail state the others see.
 import {boats,stepBoat,validBoat} from './boat-rules.js'
+import {wayAt,gustAt,phases} from './wind-rules.js'
 
 const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v))
 const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t)}
 const deg=Math.PI/180
 
-// B1657: the wind blows the way the trees lean (wind-rules.js gust, glider-rules.js windAt: towards +x and a little
-// +z, so from the west-north-west) and as hard as the shared weather says (wind-rules.js strength, G.wind, 0 to
-// about 2), breathing slowly with the shared clock t in seconds. speed: metres a second, 3 to about 11.
-const lean=Math.hypot(.94,.34)
-export function windOf(strength=0,t=0){
-  const speed=3+4*Math.max(0,strength)*(.85+.15*Math.sin(t*.31))
-  return {x:.94/lean,z:.34/lean,speed}
+// B1657: the wind blows the way the trees lean (B1258: wind-rules.js wayAt, which turns slowly with the shared clock t
+// in seconds) and as hard as the shared weather says (wind-rules.js strength, G.wind, 0 to about 2), a little more in
+// the gusts that pass over the boat at x,z. speed: metres a second, 3 to about 11.
+export function windOf(strength=0,t=0,x=0,z=0){
+  const speed=3+4*Math.max(0,strength)*(.7+.3*gustAt(x,z,phases(t)))
+  return {...wayAt(t),speed}
 }
 // The wind's angle off the bow, -π…π: 0 when it comes from dead ahead, positive when it comes from the right
 // (starboard). a: the boat's heading (nose at -z for a=0, as boat-rules.js); w: windOf() (the way it blows to).

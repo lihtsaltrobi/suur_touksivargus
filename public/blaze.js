@@ -9,7 +9,6 @@ import {fumes,fireLife,motor,engine,breeze as windAt,near} from './blaze-rules.j
 import {simple} from './lamps.js'
 import {smoke as hazeOf} from './accident-rules.js'
 import {today} from './weather.js'
-import {wind} from './grove.js'
 import {G,onFrame,testApi,p,w,net,town,camera,floor} from './game.js'
 
 const fires=[],due=new Map(),v={fires,sources:0,made:{}}
@@ -40,7 +39,7 @@ function* sources(){
 onFrame(505,dt=>{
   const city=!w.game&&p.room==='city',cam=camera.position
   // The wind the drifting puffs are born into, here and now.
-  const [bx,bz]=windAt(G.wind??.45,cam.x,cam.z,wind.time.value);breeze[0]=bx;breeze[1]=bz
+  const [bx,bz]=windAt(G.wind??.45,cam.x,cam.z);breeze[0]=bx;breeze[1]=bz
   // Each wreck that went up since the last frame sets one burning.
   for(const k of kindled.splice(0))fires.push({x:k.x,z:k.z,time:k.time,life:fireLife(today.snow?0:today.rain),seen:G.elapsed})
   if(!city){v.sources=0;return}
