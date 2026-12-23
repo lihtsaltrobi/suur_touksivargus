@@ -29,6 +29,7 @@ export const box=(g,c,...args)=>part(g,boxGeo,c,...args)
 export const orb=(g,c,...args)=>part(g,ballGeo,c,...args)
 export const cyl=(g,c,...args)=>part(g,tube,c,...args)
 export const spire=(g,c,...args)=>part(g,cone,c,...args)
+export const piece=(g,geo,c)=>part(g,geo,c,0,0,0,1,1,1) // B1823: a shape made elsewhere
 // B1542: a box that glows after dark (lit-rules.js kinds). Drawn alone it is a plain box; batch() gathers the lit
 // boxes of a cell into one instanced mesh, puts the kind in the red of the instance colour, and its material glows
 // by litLevel, which night.js sets every frame.

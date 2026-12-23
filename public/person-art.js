@@ -9,6 +9,7 @@ import {blue as finnBlue} from './parnu-rules.js'
 import {T,ink,yellow,white,colors,group,box,orb,cyl,spire,form,bake,bakedGeometry,wear,models,painted} from './prims-art.js'
 import {join as merge,lidPaint} from './weld.js'
 import {still} from './still.js'
+import {folkFor,hang,gaze} from './person-model.js'
 const outline=new T.MeshBasicMaterial({color:0x1e2332,side:T.BackSide,transparent:true,opacity:.66})
 // B1710: the figures and street walkers built here, for unseen.js: one out of the picture is drawn, and its matrices
 // made, without its limbs. Weak, so a figure thrown away is not kept for it. Players and acts (person() with an
@@ -58,11 +59,12 @@ const dark=c=>new T.Color(c).multiplyScalar(.72).getHex()
 // B1292, B1710: the lids of skin with their lashes, shown during a blink: one mesh (four pieces in a group before), the
 // same paint as the welded limbs. Made once for each skin and hair.
 const lidShapes=new Map()
-function eyelids(body,skin,hair){
-  const key=skin+','+hair
+function eyelids(body,skin,hair,folk){
+  const key=skin+','+(folk?'folk':hair)
   if(!lidShapes.has(key)){
     const g=new T.Group()
-    for(const d of [-1,1]){
+    if(folk)hang(g,folk,'lids',{skin})
+    else for(const d of [-1,1]){
       orb(g,skin,d*.072,1.733,-.168,.066,.068,.032)
       box(g,hair,d*.072,1.712,-.1835,.044,.007,.004)
     }
@@ -162,29 +164,33 @@ export function person(g,look=0,profile={}){
   const topColor=paint(tc),low=kit?kit[2]:paint(bc),shoe=paint(sc)
   const hoodie=top===0,dress=top===8,suit=top===10,skirt=bottom>2,shorts=bottom===2,trousers=bottom<2||suit
   const thigh=suit?topColor:skirt?skin:low,calf=suit?topColor:skirt||shorts?skin:low
+  // B1823: the figure made in Blender, for the clothes and the hair it covers: then the pieces below are its own.
+  const folk=folkFor({woman,style,kit,top,bottom,feet,scarf:profile.scarf}),tones={skin,hair,coat:topColor,low,shoe}
   const legs=[],arms=[],forearms=[],shins=[],flaps=[],body=group(o)
   for(const d of [-1,1]){
-    const leg=group(o,d*.116,.91,0);legs.push(leg)
-    if(dress)form(leg,topColor,[[-.42,.181,.18],[-.24,.218,.204],[-.04,.214,.22]])
+    const leg=group(o,d*.116,.91,0),side=d<0?0:1;legs.push(leg)
+    if(folk)hang(leg,folk,'thigh',tones,side)
+    else if(dress)form(leg,topColor,[[-.42,.181,.18],[-.24,.218,.204],[-.04,.214,.22]])
     else form(leg,thigh,[[-.43,.2,.19],[-.35,.245,.224,-.015],[-.15,.274,.285],[-.018,.205,.226]])
-    if(!dress&&top!==9&&(bottom===0||suit)){ // B1507: no trouser pockets under the long coat, their corners stood out of it
+    if(!folk&&!dress&&top!==9&&(bottom===0||suit)){ // B1507: no trouser pockets under the long coat, their corners stood out of it
       const pocket=box(leg,suit?trim:0x474158,d*.115,-.24,.006,.062,.187,.18)
       pocket.rotation.z=d*.075
       box(leg,suit?topColor:trim,d*.124,-.18,.006,.063,.05,.19)
     }
     const shin=group(leg,0,-.415,0);shins.push(shin)
-    form(shin,calf,[[-.365,.143,.155],[-.31,.214,.21,.012],[-.24,.194,.214],[-.1,.234,.237,.018],[.042,.193,.18]])
+    if(folk)for(const name of ['shin','shoe'])hang(shin,folk,name,tones,side)
+    else form(shin,calf,[[-.365,.143,.155],[-.31,.214,.21,.012],[-.24,.194,.214],[-.1,.234,.237,.018],[.042,.193,.18]])
     // B1410: knee socks over a bare calf, a little wider than it, with two stripes at the top.
     const sock=sockColors[profile.socks]
     if(sock&&calf===skin&&!dress){
       form(shin,sock[0],[[-.37,.155,.167],[-.31,.226,.222,.012],[-.24,.206,.226],[-.1,.246,.249,.018],[-.05,.24,.236,.018]])
       for(const y of [-.075,-.125])cyl(shin,sock[1],0,y,.017,.252,.026,.254)
     }
-    if(trousers&&feet!==2)cyl(shin,suit?topColor:trim,0,-.342,0,.171,.075,.174)
+    if(!folk&&trousers&&feet!==2)cyl(shin,suit?topColor:trim,0,-.342,0,.171,.075,.174)
     // Shoes: 0 trainers, 1 shoes, 2 boots, 3 heels, 4 sandals (a bare foot on a sole, with straps).
     if(feet===3)heels(shin,shoe,skin)
     else if(feet===4)sandals(shin,shoe,skin)
-    else{
+    else if(!folk){
       form(shin,shoe,[[-.46,.204,.36,-.055],[-.408,.21,.362,-.06],[-.383,.185,.27,-.036],[-.333,.16,.185]])
       form(shin,feet?shoe:white,[[-.49,.201,.36,-.058],[-.451,.217,.38,-.058]])
       if(!feet)box(shin,white,d*.092,-.414,-.043,.014,.028,.143).rotation.x=.26
@@ -194,7 +200,10 @@ export function person(g,look=0,profile={}){
     const arm=group(body,d*.268*(1+(bulk-1)*.5),1.455,0);arms.push(arm)
     const fore=group(arm,0,-.31,0);forearms.push(fore)
     // The tee, the top and the dress have short sleeves, the tank none.
-    if(top===1||top===2||top===3||dress){
+    if(folk){
+      hang(arm,folk,'arm',tones,side)
+      for(const name of ['fore','hand'])hang(fore,folk,name,tones,side)
+    }else if(top===1||top===2||top===3||dress){
       form(arm,skin,[[-.33,.16,.17,.02],[-.25,.17,.17,.03]])
       form(fore,skin,[[-.255,.13,.14,-.045],[-.212,.17,.18,-.025],[-.08,.15,.17,.012],[.03,.16,.17,.02]])
       form(arm,top===3?skin:topColor,[[-.3,.225,.21,.044],[-.16,.192,.192],[.002,.214,.203],[.072,.125,.146]])
@@ -205,17 +214,26 @@ export function person(g,look=0,profile={}){
       orb(fore,topColor,0,0,.035,.205,.2,.2)
       cyl(fore,top===4?white:top===5?topColor:trim,0,-.255,-.046,.129,.054,.143)
     }
-    orb(fore,skin,0,-.342,-.065,.125,.196,.137)
-    orb(fore,skin,-d*.04,-.328,-.119,.062,.105,.067)
+    if(!folk){
+      orb(fore,skin,0,-.342,-.065,.125,.196,.137)
+      orb(fore,skin,-d*.04,-.328,-.119,.062,.105,.067)
+    }
     // Thicker about the bone only (x and z), so the arm keeps its length and its joints.
     if(bulk>1)for(const m of [...arm.children,...fore.children])if(m.isMesh){m.scale.x*=bulk;m.scale.z*=bulk}
-    orb(body,skin,d*.156,1.733,0,.07,.111,.084)
+    if(!folk)orb(body,skin,d*.156,1.733,0,.07,.111,.084)
   }
   const torso=(woman?[[.81,.61,.397],[.895,.634,.41],[1.025,.573,.39],[1.16,.5,.36],[1.36,.573,.385],[1.455,.599,.36],[1.55,.416,.31]]:[[.821,.574,.367],[.9,.567,.372],[.945,.61,.41],[1.025,.552,.349],[1.265,.54,.36],[1.445,.641,.386],[1.55,.429,.31]])
     .map(([y,w,d])=>y>1.2?[y,w*bulk,d*(1+(bulk-1)*.7)]:[y,w,d])
     // B1074, B1078: the weight widens the torso (deeper than wide, as a belly does), the shape moves it.
     .map(([y,w,d])=>{const [a,b]=shapeAt(frame.shape,y);return [y,w*frame.girth*a,d*frame.girth**1.1*b]})
-  if(dress){
+  if(folk){
+    // The muscles, the weight and the shape widen the hoodie as they do the torso above; the neck and what lies round it stay.
+    const key=bulk===1&&frame.girth===1&&!frame.shape?'':[bulk,frame.girth,frame.shape].join()
+    hang(body,folk,'torso',tones,0,{key,fn(v){
+      const keep=Math.min(1,Math.max(0,(v.y-1.40)/.06))*Math.min(1,Math.max(0,(.2-Math.hypot(v.x,v.z))/.08)),[a,b]=shapeAt(frame.shape,v.y),up=Math.min(1,Math.max(0,(v.y-1.05)/.2))
+      v.x*=1+((1+(bulk-1)*up)*frame.girth*a-1)*(1-keep);v.z*=1+((1+(bulk-1)*.7*up)*frame.girth**1.1*b-1)*(1-keep)
+    }})
+  }else if(dress){
     form(body,topColor,[[.759,.58,.382],[.826,.637,.426],...torso.slice(1)],10)
     dressSkirt(o,legs,shins,topColor)
   }else if(top===2)form(body,topColor,[[.9,.6,.4],...torso.slice(2)],10)
@@ -261,19 +279,27 @@ export function person(g,look=0,profile={}){
   }),10)
   else if(top>8)box(body,suit?trim:0x2b2433,0,1,0,woman?.6:.58,.06,woman?.42:.4)
   if(suit)for(const y of [1.12,1.27,1.42])orb(body,ink,0,y,-.19,.03,.03,.02)
-  cyl(body,skin,0,1.58,0,.2,.19,.19)
-  form(body,skin,[[1.589,.173,.205,-.038],[1.664,.308,.304,-.022],[1.806,.354,.35],[1.908,.28,.28]],10)
+  if(folk){
+    // A hat covers the high locks.
+    for(const name of hat?['head','face','hair']:['head','face','hair','high'])hang(body,folk,name,tones)
+  }else{
+    cyl(body,skin,0,1.58,0,.2,.19,.19)
+    form(body,skin,[[1.589,.173,.205,-.038],[1.664,.308,.304,-.022],[1.806,.354,.35],[1.908,.28,.28]],10)
+  }
   // B1292: whites, pupils that move and lids of skin that show during a blink.
   // B1710: the pupils keep their matrices between looks (look() below makes them again); the lids are one mesh.
-  const pupils=[],lids=eyelids(body,skin,hair)
-  for(const d of [-1,1]){
+  const pupils=[],lids=eyelids(body,skin,hair,folk)
+  if(folk)for(const name of ['iris','pupil'])for(const side of [0,1])for(const m of hang(body,folk,name,tones,side)){gaze(folk,side,0,0,m);pupils.push(still(m))}
+  else for(const d of [-1,1]){
     orb(body,0xfdf6ee,d*.072,1.733,-.162,.053,.056,.022)
     pupils.push(still(orb(body,ink,d*.072,1.733,-.168,.029,.044,.02)))
     box(body,hair,d*.072,1.781,-.162,.063,.014,.017).rotation.z=d*.09
     if(hoodie)cyl(body,white,d*.087,1.357,-.188,.013,.23,.013)
   }
-  form(body,hair,[[1.69,.258,.224,.069],[1.81,.396,.411,.013],[1.944,.398,.401],[1.99,.186,.166]],10)
-  orb(body,hair,0,1.948,.029,.374,.193,.349)
+  if(!folk){
+    form(body,hair,[[1.69,.258,.224,.069],[1.81,.396,.411,.013],[1.944,.398,.401],[1.99,.186,.166]],10)
+    orb(body,hair,0,1.948,.029,.374,.193,.349)
+  }
   if(style===1){
     form(body,hair,[[1.54,.445,.299,.105],[1.73,.46,.346,.082],[1.922,.398,.333,.053]])
     for(const d of [-1,1])orb(body,hair,d*.175,1.743,-.039,.111,.403,.217)
@@ -310,21 +336,27 @@ export function person(g,look=0,profile={}){
       orb(body,hair,d*.162,1.764,-.088,.065,.247,.086)
     }
   }
+  // B1823: the head of the new figure sits lower: what it wears goes along.
+  const head=folk?group(body,0,gear>4?-.105:-.052,0):body
   // B1410: cat ears, flat cones tilted out with a pink inside, standing out of the hair; none under a hat.
   const ear=earColors[profile.ears]
   if(ear!=null&&!hat)for(const d of [-1,1]){
-    spire(body,ear,d*.15,2.085,.04,.16,.19,.15).rotation.z=-d*.3
-    spire(body,earInside,d*.152,2.075,-.04,.09,.125,.02).rotation.z=-d*.3
+    spire(head,ear,d*.15,2.085,.04,.16,.19,.15).rotation.z=-d*.3
+    spire(head,earInside,d*.152,2.075,-.04,.09,.125,.02).rotation.z=-d*.3
   }
   if(woman){
     for(const d of [-1,1])box(body,hair,d*.082,1.751,-.163,.056,.012,.014).rotation.z=d*.18
     box(body,0x9e4947,0,1.661,-.16,.062,.015,.013)
   }
   if(jewel&1)for(const d of [-1,1]){
-    orb(body,yellow,d*.177,1.696,0,.048,.067,.046)
+    if(folk)orb(body,yellow,d*.150,1.584,-.004,.036,.050,.036)
+    else orb(body,yellow,d*.177,1.696,0,.048,.067,.046)
     if(woman)orb(body,yellow,d*.18,1.63,0,.04,.05,.04)
   }
-  if(jewel&2){
+  if(jewel&2&&folk){
+    for(let i=-3;i<=3;i++)orb(body,yellow,.125*Math.sin(i*.42),1.404+.0075*i*i,-.142*Math.cos(i*.42)+.004,.034,.034,.034)
+    orb(body,0xd8f3ff,0,1.354,-.154,.055,.065,.036)
+  }else if(jewel&2){
     for(let i=-3;i<=3;i++)orb(body,yellow,.17*Math.sin(i*.42),1.535-.012*Math.abs(i),-.15*Math.cos(i*.42)-.02,.036,.036,.036)
     orb(body,0xd8f3ff,0,1.47,-.19,.06,.07,.04)
   }
@@ -338,23 +370,33 @@ export function person(g,look=0,profile={}){
     box(body,band,.07,1.43,-.2,.085,.2,.025).rotation.z=.08
     box(body,white,.071,1.43,-.214,.087,.04,.004).rotation.z=.08
   }
-  for(let i=0;!style&&i<11;i++){
+  for(let i=0;!folk&&!style&&i<11;i++){
     const a=2.4*i
     const lock=spire(body,hair,.144*Math.sin(a),1.931+.024*(i%4),.15*Math.cos(a),.16,.157,.15)
     lock.rotation.set(.85*Math.cos(a),.15*i,-.88*Math.sin(a))
   }
   if(gear===1){
-    cyl(body,coat,0,1.926,.004,.444,.133,.443)
-    orb(body,coat,0,1.998,.004,.46,.231,.46)
-    orb(body,white,0,2.112,0,.129,.117,.124)
+    cyl(head,coat,0,1.926,.004,.444,.133,.443)
+    orb(head,coat,0,1.998,.004,.46,.231,.46)
+    orb(head,white,0,2.112,0,.129,.117,.124)
+  }else if(folk&&(gear===2||gear===4)){
+    // Each glass turned a little outwards, along the face.
+    const dark=gear===2
+    for(const side of [-1,1]){
+      const rim=group(body,.074*side,1.677,-.178,-.35*side)
+      box(rim,ink,0,0,0,dark?.126:.116,dark?.082:.078,.012)
+      box(rim,dark?0x2c3650:0xcfe9f2,0,0,0,dark?.110:.098,dark?.066:.060,.018)
+      box(body,ink,.139*side,1.692,-.075,.010,.016,.170).rotation.y=-.10*side
+    }
+    box(body,ink,0,1.688,-.201,.040,.012,.012)
   }else if(gear===2){
     for(const side of [-1,1])orb(body,ink,.079*side,1.738,-.175,.152,.093,.041)
     box(body,ink,0,1.756,-.175,.316,.019,.016)
     if(profile.gear===undefined)orb(body,hair,0,1.95,.208,.252,.24,.247)
   }else if(gear===3){
-    cyl(body,ink,0,1.922,0,.452,.167,.437)
-    orb(body,coat,0,1.999,0,.448,.201,.445)
-    orb(body,ink,0,1.86,-.188,.387,.054,.336)
+    cyl(head,ink,0,1.922,0,.452,.167,.437)
+    orb(head,coat,0,1.999,0,.448,.201,.445)
+    orb(head,ink,0,1.86,-.188,.387,.054,.336)
   }else if(gear===4){
     for(const side of [-1,1]){
       orb(body,0xcfe9f2,.079*side,1.738,-.172,.12,.08,.03)
@@ -364,25 +406,26 @@ export function person(g,look=0,profile={}){
     }
     box(body,ink,0,1.745,-.182,.05,.016,.016)
   }else if(gear===5){
-    const beret=orb(body,0x7a2335,.04,2.03,.01,.5,.16,.48)
+    const beret=orb(head,0x7a2335,.04,2.03,.01,.5,.16,.48)
     beret.rotation.z=-.2
-    cyl(body,0x7a2335,0,1.95,0,.41,.06,.4)
-    cyl(body,ink,-.01,2.11,.01,.03,.05,.03)
+    cyl(head,0x7a2335,0,1.95,0,.41,.06,.4)
+    cyl(head,ink,-.01,2.11,.01,.03,.05,.03)
   }else if(gear===6){
-    cyl(body,0xe7cf8f,0,1.93,0,.92,.025,.9)
-    cyl(body,0xe7cf8f,0,2.02,0,.43,.2,.43)
-    orb(body,0xe7cf8f,0,2.11,0,.43,.08,.43)
-    cyl(body,coat,0,1.97,0,.445,.06,.445)
+    cyl(head,0xe7cf8f,0,1.93,0,.92,.025,.9)
+    cyl(head,0xe7cf8f,0,2.02,0,.43,.2,.43)
+    orb(head,0xe7cf8f,0,2.11,0,.43,.08,.43)
+    cyl(head,coat,0,1.97,0,.445,.06,.445)
   }
   // Folded hood, then the bag: 0 canvas satchel, 1 handbag, 2 shoulder bag, 3 none.
-  if(hoodie){
+  if(hoodie&&!folk){
     form(body,coat,[[1.246,.155,.095,.205],[1.386,.419,.205,.204],[1.524,.563,.291,.137],[1.584,.441,.246,.13]])
     orb(body,0x885317,0,1.567,.191,.321,.082,.141)
   }
   if(bagType===0){
-    const bag=group(body,-.042,1.154,.218);bag.rotation.z=.62
-    box(body,trim,0,1.216,.201,.079,.767,.044).rotation.z=-.612
-    box(body,trim,.171,1.449,.23,.089,.059,.042).rotation.z=-.612
+    // B1823: under the hood of the new figure, which reaches further back.
+    const bag=folk?group(body,-.042,1.075,.232):group(body,-.042,1.154,.218);bag.rotation.z=.62
+    box(body,trim,folk?-.02:0,folk?1.15:1.216,folk?.168:.201,.079,folk?.66:.767,.044).rotation.z=-.612
+    if(!folk)box(body,trim,.171,1.449,.23,.089,.059,.042).rotation.z=-.612
     form(bag,trim,[[-.097,.31,.095],[-.06,.388,.149],[.078,.387,.154],[.116,.319,.113]])
     box(bag,0x5c4a4b,0,.039,.076,.304,.015,.013)
     box(bag,white,.082,-.029,.076,.073,.034,.014)
@@ -395,7 +438,7 @@ export function person(g,look=0,profile={}){
     for(const z of [-.08,.08])box(purse,0x6a2230,0,.05,z,.02,.14,.02)
   }else if(bagType===2){
     // A tote over the left shoulder, hanging at the hip.
-    const tote=group(arms[0],-.17,-.42,.02)
+    const tote=folk?group(arms[0],-.15,-.49,.02):group(arms[0],-.17,-.42,.02)
     form(tote,0xc98a4e,[[-.17,.1,.36],[.15,.09,.4]])
     box(tote,0x5a3a2a,-.05,.06,0,.004,.05,.4)
     for(const z of [-.1,.1])box(tote,0x5a3a2a,.06,.3,z,.03,.32,.04).rotation.z=-.35
@@ -420,7 +463,7 @@ export function person(g,look=0,profile={}){
   o.userData.eyes={lids,seed,
     // asleep keeps them shut: a knockout, or a player who is away.
     blink(t,asleep=false){lids.visible=asleep||closed(t,seed)},
-    look(x,y){pupils.forEach((m,i)=>{m.position.set((i*2-1)*.072+x*.0105,1.733+y*.008,-.168);m.updateMatrix()})}}
+    look(x,y){pupils.forEach((m,i)=>{if(folk)gaze(folk,i%2,x,y,m);else m.position.set((i*2-1)*.072+x*.0105,1.733+y*.008,-.168);m.updateMatrix()})}}
   // B1291: breath is the figure's own breathing (breath-rules.js) when sync.js keeps one; otherwise a calm one.
   // B1100: reach scales the swing of the legs and arms with the length of the step (footfall-rules.js).
   o.userData.animate=(t,moving,ride,carry,breath,reach=1)=>{

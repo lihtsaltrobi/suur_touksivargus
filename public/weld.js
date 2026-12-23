@@ -113,9 +113,10 @@ export function weld(name,root,limbs,loose,outline,y=0,own=[]){
   let made=kept.get(name)
   if(!made){
     const list=limbs.flatMap((limb,bone)=>pieces(limb,loose).map(q=>({...q,bone})))
-    const rim=outline?list.filter(({m})=>m.scale.y>.12):[]
+    // B1823: a piece made in Blender brings its own outline (userData.edge), or null for none.
+    const rim=outline?list.filter(({m})=>m.userData.edge!==undefined?m.userData.edge:m.scale.y>.12):[]
     own.forEach((m,i)=>list.push({m,matrix:same,bone:limbs.length+i}))
-    made={skin:join(list),rim:rim.length&&join(rim.map(q=>({...q,matrix:q.matrix.clone().multiply(grown(q.m))})),false)}
+    made={skin:join(list),rim:rim.length&&join(rim.map(q=>q.m.userData.edge?{...q,m:{geometry:q.m.userData.edge,material:q.m.material}}:{...q,matrix:q.matrix.clone().multiply(grown(q.m))}),false)}
     kept.set(name,made)
     // Looks nobody has worn for long make room, on the graphics card too. A figure that still wears one simply keeps
     // its meshes, which are sent there once more.
