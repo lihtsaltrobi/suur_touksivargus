@@ -18,7 +18,7 @@ import {waterbed} from './sea.js'
 import {kerbs,terrain} from './streets.js'
 import {underDeck,bridges} from './grades.js'
 import {abutmentShift} from './piers.js'
-import {deckPlan} from './deck-ribbon.js'
+import {deckPlan,drawnDecks} from './deck-ribbon.js'
 import {RIM} from './bridge-strip.js'
 import {piers as piersOf} from './posters-rules.js'
 import {places as placesOf} from './car-parks-rules.js'
@@ -112,7 +112,7 @@ function* walls(t,inside,own){
     }
   }
   const ground=(x,z)=>terrain(t,x,z),piers=[]
-  for(const g of (t.grades||[]).filter(g=>g.kind==='deck'))for(const p of (yield* deckPlan(t,g)).pieces){
+  for(const g of drawnDecks(t))for(const p of (yield* deckPlan(t,g)).pieces){
     const ax=Math.sin(p.a),az=Math.cos(p.a),cx=Math.cos(p.a),cz=-Math.sin(p.a),base=p.top-p.gap
     if(p.wall){
       // The ramp's retaining wall: both its long sides.

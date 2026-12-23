@@ -168,7 +168,9 @@ export function gradeTiles(fixes,size=300,margin=30){
 }
 // B1606: and the decks of the bridges over water past Tallinn (tools/fetch-bridge-decks.mjs).
 export const bridgeDecks=JSON.parse(readFileSync(new URL('./bridge-decks.json',import.meta.url))).fixes
-const grades=gradeTiles([...JSON.parse(readFileSync(new URL('./grades.json',import.meta.url))).fixes,...bridgeDecks])
+// B1927: and the banks of the road bridges the elevation model lays under their water (tools/bridge-banks.mjs).
+const bridgeBanks=JSON.parse(readFileSync(new URL('./bridge-banks.json',import.meta.url))).fixes
+const grades=gradeTiles([...JSON.parse(readFileSync(new URL('./grades.json',import.meta.url))).fixes,...bridgeDecks,...bridgeBanks])
 const tracks=new Map(),rails=JSON.parse(gunzipSync(readFileSync(new URL('./rails.json.gz',import.meta.url))))
 // A tagged way is {line,bridge,tunnel,layer,under}. Rail tunnels stay out of the game, as before B1415.
 for(const way of rails)if(way.tunnel!=='yes')bucket(tracks,(way.line||way).map(project))
@@ -180,7 +182,24 @@ const defaultsAt=defaultTiles(railDefaults,(i,j)=>data('terrain',i,j).catch(()=>
 export const tracksAt=(i,j)=>tracks.get(i+','+j)||[],measuredLines=[...new Set([...grades.values()].flat())].filter(g=>g.line)
 // B958: with the tiles' water, so a 4 m way under a bridge counts only where the bridge crosses no river.
 const pondsAt=async(i,j)=>ownWater(i,j,index,water)?water[i+','+j]||[]:(await data('water',i,j).catch(()=>null))?.ponds??null
-const bridgesAt=roadDefaults({ways:archiveWays,rails:tracksAt,grid:(i,j)=>data('terrain',i,j).catch(()=>null),measured:measuredLines,water:pondsAt})
+// B1927: drawn: the width the page gives a street (widths.mjs, cycle.mjs), where that is more: its deck and its ramps are that wide.
+const wideWays=new Map()
+const deckWays=(i,j)=>{
+  const key=i+','+j
+  if(!wideWays.has(key)){
+    if(wideWays.size>=400)wideWays.delete(wideWays.keys().next().value)
+    wideWays.set(key,archiveWays(i,j).then(ways=>{
+      // The bridges and the streets that meet them; the others are only looked at for the room they leave.
+      const spot=p=>p[0].toFixed(1)+','+p[1].toFixed(1),ends=new Set(ways.filter(w=>w.bridge&&w.width>=4).flatMap(w=>w.line.map(spot)))
+      if(!ends.size)return ways
+      const all=ways.map(w=>w.width>=4&&w.line.some(p=>ends.has(spot(p)))?{...w}:w),mine=all.filter((w,k)=>w!==ways[k])
+      widen(all,undefined,mine);cycle(mine)
+      return all.map((w,k)=>w===ways[k]?w:w.width>ways[k].width?{...ways[k],drawn:w.width}:ways[k])
+    }).catch(e=>{wideWays.delete(key);throw e}))
+  }
+  return wideWays.get(key)
+}
+const bridgesAt=roadDefaults({ways:deckWays,rails:tracksAt,grid:(i,j)=>data('terrain',i,j).catch(()=>null),measured:measuredLines,water:pondsAt})
 // The grade lines of a tile before the smoothed road profiles (tools/smooth-roads.mjs fits those around them).
 export const gradedAt=async(i,j)=>[...grades.get(i+','+j)||[],...await defaultsAt(i,j),...await bridgesAt(i,j),...patkuliGrades(i,j),...vabaduseGrades(i,j)]
 // B1813: the railway platforms and the even ground and tracks beside them (server/platforms.mjs).

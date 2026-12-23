@@ -6,7 +6,7 @@
 // out to the middle of the wedge between them until it is `gore` metres wide, so no ground shows through and the
 // railings of both start from one point there. road-deck.js and water-bridges.js draw the ribbons, decals.js paints on
 // them, and streets.js footing() stands on them out to the same edges.
-import {carrier} from './grades.js'
+import {carrier,madeFor} from './grades.js'
 import {edges as edgesAt} from './road-joins.js'
 import {look} from './road-surface.js'
 import {deckSteps,PIECE} from './piers.js'
@@ -42,9 +42,11 @@ export function ribbons(t){
   const decks=grades.some(g=>g.kind==='deck')
   // B1906: a path's ramp (server/foot-ramps.mjs) is as wide as its path (rampLine()): the path only heads along it, it is none it carries.
   for(const g of grades)if(g.kind==='deck'){const r={g,line:g.line,ways:[],foot:g.width<5,least:g.half-(g.foot?.3:RIBBON.min)};list.push(r);by.set(g,r)}
+  const ramps=list.filter(r=>r.g.ramp)
   for(const w of all){
     const g=decks&&w.line?.length>1?carrier(grades,w):null
     if(g){by.get(g).ways.push(w);continue}
+    for(const r of ramps)if(madeFor(r.g,w))r.ways.push(w) // B1927: a street that runs on past its ramp
     if(w.bridge&&w.line?.length>1)list.push({way:w,line:w.line,ways:[w],foot:w.width<4,least:0})
   }
   for(const r of list){
@@ -68,6 +70,9 @@ export function ribbons(t){
   return list
 }
 export const ribbonOf=(t,of)=>ribbons(t).find(r=>r.g===of||r.way===of)
+// B1927: the measured decks a tile draws, just those that have a ribbon: none before its ground is known. A tile whose ground
+// the Land Board did not give in time is built flat, its streets at 0, but its decks were asked for and the build failed.
+export const drawnDecks=t=>t.grid?(t.grades||[]).filter(g=>g.kind==='deck'):[]
 
 // The pavements of a way near s: a bit that is on anywhere within half a piece counts, for a short stretch of pavement
 // between two stations was left hanging outside the railing.
@@ -217,6 +222,7 @@ export const railed=(a,b,k)=>!a.sides[k].cut&&a.sides[k].open+b.sides[k].open<2
 // deckSteps(): wall, slab, pier), each with its two stations a and b; roads: what passes under it.
 export function* deckPlan(t,g){
   const r=ribbonOf(t,g)
+  if(!r)return {r:null,at:[],pieces:[],roads:[]} // B1927: a deck of a tile without its ground (drawnDecks())
   if(r.plan)return r.plan
   const at=stations(t,r,PIECE),here=(x,z)=>Math.round(x/300)*300===t.x&&Math.round(z/300)*300===t.z
   const wide=i=>{const a=at[i],b=at[i+1];return a&&b?2*Math.max(...a.sides.map(q=>q.e),...b.sides.map(q=>q.e))-.6:0}

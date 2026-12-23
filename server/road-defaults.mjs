@@ -78,7 +78,7 @@ export function chains(pieces){
   for(const p of pieces){
     if(used.has(p))continue
     used.add(p)
-    let line=p.line.slice()
+    let line=p.line.slice(),drawn=p.drawn
     for(let grow=true;grow;){
       grow=false
       for(const q of pieces){
@@ -86,10 +86,11 @@ export function chains(pieces){
         if(same(q.line[0],line.at(-1)))line=[...line,...q.line.slice(1)]
         else if(same(q.line.at(-1),line[0]))line=[...q.line,...line.slice(1)]
         else continue
+        if(q.drawn)drawn=Math.max(drawn||0,q.drawn)
         used.add(q);grow=true
       }
     }
-    out.push({line,width:p.width,name:p.name||''})
+    out.push({line,width:p.width,name:p.name||'',...drawn&&{drawn}})
   }
   return out
 }
@@ -189,10 +190,10 @@ function heading(line,x,z){
   }
   return u
 }
-// B958: the half width a bridge's deck needs: its carriageway and a metre each side, or out to the far edge of the
+// B958: the half width a bridge's deck needs: its carriageway (B1927: as wide as the page draws it, drawn) and a metre each side, or out to the far edge of the
 // pavement and cycle bridges beside it (every point within `beside` metres of its line, every piece heading along it).
 export function deckHalf(bridge,ways){
-  let half=bridge.width/2+1
+  let half=(bridge.drawn||bridge.width)/2+1
   const b=bridge.line.map(p=>[...p,0,0])
   for(const w of ways){
     if(!foot(w)||w.line.length<2)continue
@@ -238,8 +239,10 @@ export async function deckLines(bridge,own,D,ways,id,ground){
     }
     for(const w of used)taken.add(w)
     // Level as far as the deck runs on, then down to the ground.
+    // B1927: and as wide as the street on it, which is often wider than the bridge's (a turning lane, two ways in one): its
+    // edge hung down the ramp's side.
     const l=len(line),fall=Math.max(5,l-flat)
-    out.push({kind:'ground',name:name+' ramp',width,blend:[0,+fall.toFixed(1)],default:true,id,line:line.map(([x,z])=>[+x.toFixed(1),+z.toFixed(1),+top.toFixed(2)])})
+    out.push({kind:'ground',name:name+' ramp',width:Math.max(width,(first?.w.drawn||first?.w.width||0)+2),blend:[0,+fall.toFixed(1)],default:true,id,line:line.map(([x,z])=>[+x.toFixed(1),+z.toFixed(1),+top.toFixed(2)])})
     if(!joins)return
     let at=0
     for(let k=1;k<line.length;k++){

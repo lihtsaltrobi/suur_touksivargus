@@ -2,17 +2,16 @@
 // lies under the surface of a lake or river that stands over the ground there. Each metre is measured in the tile it lies
 // in. shown: of those, where the water is really drawn over the deck (it is cut out round a deck too low for it, sea.js
 // bridgeCuts()). Plain node; asks Maa-amet for the water its cache lacks (about a second a tile the first time).
-// node dev/bridge-water.mjs [--towns] [--box i0,j0,i1,j1] [--top 12] [--json out.json]   (--towns: only the bundled towns)
-import {mkdirSync,writeFileSync} from 'node:fs'
-import {archiveTiles,ruralTiles,data,useElevationCache,closeCaches} from '../server/geo.mjs'
-import {prepare,carrier} from '../public/grades.js'
+// node dev/bridge-water.mjs [--towns] [--box i0,j0,i1,j1] [--top 12] [--json out.json]   (--towns: only the bundled towns; the json feeds
+// tools/bridge-banks.mjs)
+import {writeFileSync} from 'node:fs'
+import {archiveTiles,ruralTiles,closeCaches} from '../server/geo.mjs'
+import {carrier} from '../public/grades.js'
 import {datum,deck,terrain,waterLevel,surfaceOf} from '../public/streets.js'
-import {unpack} from '../public/water-level-rules.js'
+import {pageTile} from './page-tile.mjs'
 import {wet,crosses} from '../public/water-rules.js'
 import {bridgeCuts} from '../public/sea.js'
 
-mkdirSync(new URL('../.debug/',import.meta.url),{recursive:true})
-useElevationCache(new URL('../.debug/elevation.sqlite',import.meta.url).pathname)
 const argv=process.argv.slice(2),opt=(k,d)=>{const i=argv.indexOf('--'+k);return i<0?d:argv[i+1]}
 const box=opt('box',null)?.split(',').map(Number),top=+opt('top',12),name=w=>w.line.map(p=>p.map(v=>v.toFixed(1)).join()).join(' ')
 const bridges=new Map(),tiles=new Map(),tileOf=(x,z)=>Math.round(x/300)+','+Math.round(z/300)
@@ -22,17 +21,14 @@ for await(const [i,j,t] of archiveTiles(argv.includes('--towns')?[]:ruralTiles()
     bridges.set(k,{foot:w.width<4,x:w.line[0][0],z:w.line[0][1],under:0,shown:0,wet:false,known:false})
     for(let n=1;n<w.line.length;n++){const [a,b]=[w.line[n-1],w.line[n]],m=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/5)||1;for(let e=0;e<=m;e++)tiles.set(tileOf(a[0]+(b[0]-a[0])*e/m,a[1]+(b[1]-a[1])*e/m),1)}
   }
-const water=async(i,j)=>{for(let k=0;;k++){const v=await data('water',i,j).catch(()=>null);if(!v?.late||k>12)return v;await new Promise(r=>setTimeout(r,1500))}}
 let left=0,dry=0
 const todo=[...tiles.keys()],total=todo.length,late=[]
 async function one(key){
-  const [i,j]=key.split(',').map(Number),w=await water(i,j),raw=await data('tile',i,j),grid=await data('terrain',i,j).catch(()=>null)
-  if(!raw||!grid){dry++;return}
-  if(w?.late)late.push(key)
-  const t={...raw,x:i*300,z:j*300,grid,ponds:[...raw.ponds||[],...w?.ponds||[]],grades:prepare(raw.grades||[],datum)}
-  if(w?.bed?.length&&w.levels)t.lie={...unpack(w),levels:w.levels,known:w.known||[]}
+  const t=await pageTile(...key.split(',').map(Number))
+  if(!t){dry++;return}
+  if(t.late)late.push(key)
   let cut=null
-  for(const way of raw.ways){
+  for(const way of t.ways){
     const b=way.bridge&&!way.passage&&bridges.get(name(way))
     if(!b)continue
     b.known=true
@@ -46,7 +42,7 @@ async function one(key){
         b.wet=true
         const under=L-(deck(t,x,z,way)??g)
         if(under<=0)continue
-        if(under>b.under)Object.assign(b,{under,x,z,name:way.name,measured:!!carrier(t.grades,way)})
+        if(under>b.under)Object.assign(b,{under,x,z,level:+(L+datum).toFixed(2),name:way.name,measured:!!carrier(t.grades,way)})
         cut??=bridgeCuts(t)
         if(!cut.some(r=>crosses(r.flat(),x,z)))b.shown=Math.max(b.shown,under)
       }

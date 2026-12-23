@@ -4,15 +4,15 @@ import {previewTiles,leadPoint,velocity,airborne,passed,sky} from './tile-ahead.
 import {streamTile} from './tile-stream.js'
 import {bay,pondSteps,tide,swims,waterLevel,knownShore,seaOf,adoptShore} from './sea.js'
 import {smoothWays} from './smooth-rules.js'
-import {pushApart,streetEdges} from './road-joins.js'
+import {pushApart,streetEdges,splitLevels} from './road-joins.js'
 import {trafficObstacles} from './spacing.js'
 import {throngs} from './throng.js'
 import {jams} from './jams.js'
 import {nearby,stops,platform} from './rail.js'
 import {decksOf} from './platform-rules.js'
-import {fineGround,terrain,footing,datum,railHeight,tramHeight,prepareKerbs} from './streets.js'
+import {fineGround,terrain,road,footing,datum,railHeight,tramHeight,prepareKerbs} from './streets.js'
 import {begin} from './build-steps.js'
-import {prepare,underDeck} from './grades.js'
+import {prepare,underDeck,followStreets,nearest} from './grades.js'
 import {railBridges} from './rail-bridge.js'
 import {splitSkybridge} from './skybridge-rules.js'
 import {skybridge} from './skybridge.js'
@@ -520,8 +520,16 @@ export function city(root,plugins,warm=()=>()=>true){
     // Kept as unjoined until done, so a dropped build still joins them when it starts again.
     // B1734: their junctions and kerbs are worked out before the tile gets them: a car or a walker on it asks for a
     // height every frame, and would have them made at once.
+    const onStreets=o=>{ // B1927: at once, before a height or a kerb is asked for
+      const all=[...o.ways||[],...o.reach||[]],cuts=(t.grades||[]).filter(g=>g.broad)
+      if(t.grades?.length)followStreets(t.grades,all)
+      if(!cuts.length||!t.grid)return
+      const floor=([x,z])=>cuts.some(g=>nearest(g.line,x,z)?.d<g.half+g.broad[2]),high=([x,z])=>road(t,x,z)??terrain(t,x,z)
+      splitLevels(all,o.medians,(p,q)=>floor(p)!==floor(q)&&Math.abs(high(p)-high(q))>2)
+    }
+    if(!t.unjoined)onStreets(t)
     if(t.unjoined?.joined){
-      const {joined}=t.unjoined;yield* prepareKerbs(Object.assign(Object.create(t),joined))
+      const {joined}=t.unjoined;onStreets(joined);yield* prepareKerbs(Object.assign(Object.create(t),joined))
       Object.assign(t,joined);delete t.unjoined;walls.ground++;yield
     }
     if(t.unjoined){
@@ -530,7 +538,7 @@ export function city(root,plugins,warm=()=>()=>true){
       const medians=streetEdges(j.ways,j.forks,[t.x,t.z])
       yield
       const joined={ways:j.ways.slice(0,n),reach:j.ways.slice(n),beyond,forks:j.forks,medians}
-      yield* prepareKerbs(Object.assign(Object.create(t),joined))
+      onStreets(joined);yield* prepareKerbs(Object.assign(Object.create(t),joined))
       Object.assign(t,joined)
       delete t.unjoined;walls.ground++;yield
     }

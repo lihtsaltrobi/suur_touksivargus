@@ -20,7 +20,9 @@ export function waterBridges(t,fitted){
   for(const w of list){
     const water=overWater(t,w),foot=w.width<4,kind=foot?'wood':water.over?'steel':'parapet'
     // A hump over water is laid in short pieces, as its road is (streets.js).
-    const at=stations(t,ribbonOf(t,w),water.lift?1.5:4)
+    const r=ribbonOf(t,w)
+    if(!r)continue
+    const at=stations(t,r,water.lift?1.5:4)
     // The slab where the deck stands clear of the ground, its top just under the road.
     const gap=(a,b)=>(a.y+b.y)/2-ground((a.x+b.x)/2,(a.z+b.z)/2),deep=(a,b)=>water.over?.3:Math.min(.7,Math.max(.25,gap(a,b)))
     for(let i=1;i<at.length;i++){

@@ -224,6 +224,16 @@ export function besides(ways,step=2){
   }
   return {index,count:medians.length}
 }
+// B1927: a street in a cutting and the one along its rim are no two carriageways of one street, however close they run:
+// what lies between them is the wall, and each has its own pavement. sunk(p,q): whether that holds for two kerbs.
+export function splitLevels(ways,m,sunk){
+  for(const w of ways)if(w.beside)for(const [g,sign] of [[w.beside.l,1],[w.beside.r,-1]])for(let i=0;i<g.length;i++){
+    if(!(g[i]>TOUCH&&g[i]<=MEDIAN))continue
+    const {p,dir}=pointAt(w.line,i*w.beside.step),at=o=>[p[0]+dir[1]*sign*o,p[1]-dir[0]*sign*o]
+    if(sunk(at(w.width/2),at(w.width/2+g[i])))g[i]=Infinity
+  }
+  if(m?.index)for(const [k,list] of m.index)m.index.set(k,list.filter(q=>!sunk(q[0],q[3])))
+}
 // B1735: a walker's way asks this thousands of times: the quads by small cells, found once for a tile's medians (which
 // a rebuilt tile makes anew).
 const medianCells=new WeakMap()

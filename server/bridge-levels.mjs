@@ -6,10 +6,11 @@
 // B1892: so does a footbridge beside a road bridge on a measured deck (it runs at the deck's height) and one too low over
 // the road under it, raised as far as the paths at its ends can come down again. level.ramps(i,j): those paths
 // (foot-ramps.mjs), as lines for the tile's grades.
-import {prepare,shape,carrier,deckLevel,abutment,nearest,surface as roadTop} from '../public/grades.js'
+import {prepare,shape,carrier,common,deckLevel,abutment,nearest,level as profile,surface as roadTop} from '../public/grades.js'
 import {bridgeLift,wet,flooded,rise} from '../public/water-rules.js'
 import {gridHeight} from './rail-defaults.mjs'
 import {wayDown,rampLine,gentle,evened,onBank,onShore} from './foot-ramps.mjs'
+import {streetRamps,streetLine,least} from './street-ramps.mjs'
 
 const size=300,fine=size/96
 const tileOf=(x,z)=>[Math.round(x/size),Math.round(z/size)]
@@ -20,6 +21,8 @@ const idOf=w=>w.line.map(key).join(' '),isFoot=w=>w.bridge&&w.width<4
 // One under `flat` lies on the road in this ground model: that is the model's fault, not a low bridge.
 // webbed: where more paths than this would have to rise with an end, a park's web of them, the bridge stays as it is.
 export const low=4.5,clear=4.9,flat=1.5,webbed=8
+// Whether a line comes within r of the middle of tile i,j, east or west and north or south.
+const reaches=(g,i,j,r)=>g.line.some(([x,z],k)=>{const [a,b]=g.line[k+1]||[x,z];return Math.max(x,a)>i*size-r&&Math.min(x,a)<i*size+r&&Math.max(z,b)>j*size-r&&Math.min(z,b)<j*size+r})
 // How far beside a road deck's edge a footbridge still belongs to it.
 const aside=8
 
@@ -203,13 +206,14 @@ export function bridgeLevels({ways,grid,grades=()=>[],water=()=>null,surface=()=
       for(let k=1;k<w.line.length;k++)links.push([key(w.line[k-1]),key(w.line[k]),long(w.line[k-1],w.line[k])])
       for(const p of [w.line[0],w.line.at(-1)]){
         if(fixed.has(key(p)))continue
-        const here=await meeting(p),{at:ground,lines,model}=await at(p).ground()
+        const here=await meeting(p),{at:ground,top:street,lines,model}=await at(p).ground()
         // On from a measured deck: at its height. Else the ground, where a way goes on along it or nothing does.
         const g=lines.some(l=>l.kind==='deck')&&here.map(o=>carrier(lines,o)).find(Boolean)
         if(g){fixed.set(key(p),deckLevel(g,...p,model(...p),Infinity));deck=true}
         else if(here.some(o=>!o.bridge)||here.length<2){
           // B1901: on a steep bank as high as the path comes to it.
-          const h=ground(...p)
+          // B1927: a road bridge ends at the street as it is laid: over a smoothed profile the ground lies 15 cm lower.
+          const h=isFoot(w)?ground(...p):street(...p)
           let top=isFoot(way)?await onBank(p,h,map(null)):h
           // B1906: and over the water that stands at it.
           if(isFoot(w))top=await onShore(p,top,w.width,{ways:meeting,water:standing})
@@ -274,12 +278,47 @@ export function bridgeLevels({ways,grid,grades=()=>[],water=()=>null,surface=()=
     }
     return downs.get(k)
   }
+  // B1927: the streets that go on from a measured deck, or leave it, at p: lines for the grades (street-ramps.mjs).
+  const leaving=new Map(),wide=g=>g.kind==='deck'&&g.width>=5&&!g.steps
+  function leave(p){
+    const k=key(p)
+    if(!leaving.has(k)){
+      if(leaving.size>4000)leaving.delete(leaving.keys().next().value)
+      const before=late,job=(async()=>{
+        const {lines,model,top:ground}=await at(p).ground(),here=await meeting(p),on=here.map(w=>w.width>=4&&carrier(lines,w)).filter(g=>g&&wide(g))
+        if(!on.length||here.every(w=>w.bridge||w.width<4||carrier(lines,w)))return []
+        const top=Math.max(...on.map(g=>common(lines,g,...p,()=>model(...p),Infinity)))
+        if(top-ground(...p)<=least)return []
+        // One in a measured cut is where it was measured: a street under this one, however the map joins the two.
+        if(lines.some(g=>{if(g.kind!=='road'||g.smooth||g.default)return false;const q=profile(g,...p,0,g.half);return q?.w===1}))return []
+        const over=async(x,z,h)=>{
+          const {lines,model}=await at([x,z]).ground()
+          let best=null
+          for(const g of lines)if(wide(g)){
+            const q=nearest(g.line,x,z)
+            if(q.d>g.half||q.s<.01||q.s>g.length-.01)continue
+            const v=common(lines,g,x,z,()=>model(x,z),Infinity)
+            if(Math.abs(v-h)<.6&&(best==null||Math.abs(v-h)<Math.abs(best-h)))best=v
+          }
+          return best
+        }
+        return (await streetRamps(p,top,{...map(null),over})).map((r,n)=>streetLine(r,'street-ramp-'+k+'-'+n))
+      })().catch(()=>{leaving.delete(k);return []})
+      leaving.set(k,job);job.then(()=>{if(late>before)leaving.delete(k)})
+    }
+    return leaving.get(k)
+  }
   // Those of a tile, from the bridges of the tiles around it too.
   async function ramps(i,j){
-    const ends=new Map(),r=size/2+30,out=[]
+    const ends=new Map(),r=size/2+30,out=[],off=new Map()
+    for(let u=i-1;u<=i+1;u++)for(let v=j-1;v<=j+1;v++){
+      const {lines}=await tile(u,v).ground().catch(()=>({lines:[]}))
+      if(lines.some(g=>wide(g)&&!g.default))for(const w of await tile(u,v).ways)if(w.width>=4&&carrier(lines,w))for(const p of w.line)off.set(key(p),p)
+    }
+    for(const lines of await Promise.all([...off.values()].map(leave)))for(const g of lines)if(reaches(g,i,j,r)&&!out.some(o=>o.id===g.id))out.push(g)
     for(let u=i-1;u<=i+1;u++)for(let v=j-1;v<=j+1;v++)for(const w of await tile(u,v).ways)if(isFoot(w))for(const p of [w.line[0],w.line.at(-1)])ends.set(key(p),[w,p])
     for(const lines of await Promise.all([...ends.values()].map(q=>down(...q))))
-      for(const g of lines)if(g.line.some(([x,z],k)=>{const [a,b]=g.line[k+1]||[x,z];return Math.max(x,a)>i*size-r&&Math.min(x,a)<i*size+r&&Math.max(z,b)>j*size-r&&Math.min(z,b)<j*size+r}))out.push(g)
+      for(const g of lines)if(reaches(g,i,j,r))out.push(g)
     return out
   }
   // B1500: how far it rises over water, by the ponds of every tile it crosses; nothing while those are not known.

@@ -50,6 +50,8 @@ export function level(g,x,z,base,reach){
   if(!p||p.d>reach)return null
   // blend [start, end]: B1421, a deck line that meets another deck does not ease down at that end.
   const [a,b]=Array.isArray(g.blend)?g.blend:[g.blend,g.blend],w=Math.min(1,a>0?p.s/a:1,b>0?(g.length-p.s)/b:1)
+  // B1927: base may be a function of the line, asked only where the line eases into the ground (streets.js under()).
+  if(typeof base==='function')base=w<1?base(g):0
   return {d:p.d,h:base+(p.h-base)*w,w,s:p.s}
 }
 
@@ -196,17 +198,20 @@ function near(grades,g){
 }
 export function common(grades,g,x,z,base,reach=g.half){
   const own=level(g,x,z,base,reach),others=own?near(grades,g):[]
-  if(!others.length)return own?.h??null
+  // B1927: a street's ramp never lies under the ground it comes down to, which may lean across it.
+  const over=h=>g.ramp&&typeof base==='function'?Math.max(h,base(g)):h
+  if(!own)return null
+  if(!others.length)return over(own.h)
   let sum=0,weight=0
   for(const q of others){
     const r=q.half+1
     if(x<q.box[0]-r||x>q.box[2]+r||z<q.box[1]-r||z>q.box[3]+r)continue
     const p=level(q,x,z,base,r)
-    if(!p)continue
+    if(!p||(g.ramp||q.ramp)&&(p.s<.01||p.s>q.length-.01))continue // B1927: a street's ramp begins where its deck ends
     const w=(r-p.d)*Math.min(1,Math.max(0,(apart-Math.abs(p.h-own.h))*2))
     sum+=w*(p.h-own.h);weight+=w
   }
-  return weight?own.h+sum/(weight+Math.max(.05,g.half+1-own.d)):own.h
+  return over(weight?own.h+sum/(weight+Math.max(.05,g.half+1-own.d)):own.h)
 }
 // The heights of every deck over a point. wide(g,x,z,d): whether g reaches out to x,z, d metres off its line, though that
 // is past its corridor (B1777: the pavements it carries and the filled wedge between two decks, deck-ribbon.js).
@@ -235,21 +240,66 @@ const heading=(line,x,z)=>{
     const [ax,az]=line[i-1],[bx,bz]=line[i],dx=bx-ax,dz=bz-az,len2=dx*dx+dz*dz
     if(len2<1e-4)continue
     const f=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/len2)),d=Math.hypot(x-ax-dx*f,z-az-dz*f),l=Math.sqrt(len2)
-    if(!best||d<best.d)best={d,u:dx/l,v:dz/l}
+    if(!best||d<best.d)best={d,u:dx/l,v:dz/l,x:ax+dx*f,z:az+dz*f}
   }
   return best
 }
+// B1927: a street's own ramp (server/street-ramps.mjs) carries that street alone, not one that runs beside it on the ground:
+// its line lies on the way's, but for what the page rounds off a bend.
+const owners=new WeakMap()
+export function madeFor(g,way){
+  let ways=owners.get(g);if(!ways)owners.set(g,ways=new WeakMap())
+  let is=ways.get(way)
+  if(is===undefined){
+    const line=(way.mapped||way.line||[]).map(([x,z])=>[x,z,0,0])
+    ways.set(way,is=way.width>=4&&!way.bridge&&!way.passage&&g.line.every(([x,z])=>nearest(line,x,z)?.d<1.2))
+  }
+  return is
+}
+// B1927: where the page pushes two branches of a fork apart (road-joins.js) such a ramp goes with its street, so that its slab and
+// parapets run along the street's edges. Once for a tile's streets, before anything is built on them (city.js).
+export function followStreets(grades,ways){
+  for(const g of grades||[])if(g.ramp&&!g.followed){
+    const mine=ways.filter(w=>madeFor(g,w)),way=mine.find(w=>w.mapped)
+    if(!mine.length)continue
+    g.followed=true
+    if(!way)continue
+    let s=0
+    const line=way.line.map(([x,z],k)=>{if(k)s+=Math.hypot(x-way.line[k-1][0],z-way.line[k-1][1]);return [x,z,0,s]}),old=g.line,total=g.length
+    const a=nearest(line,...old[0]).s,b=nearest(line,...old.at(-1)).s
+    if(Math.abs(b-a)<total*.7||Math.abs(b-a)>total*1.4)continue
+    const at=(l,v)=>{let k=1;while(k<l.length-1&&l[k][3]<v)k++;const [p,q]=[l[k-1],l[k]],f=q[3]>p[3]?(v-p[3])/(q[3]-p[3]):0;return p.map((e,i)=>e+(q[i]-e)*f)}
+    const f=[...old.map(p=>p[3]/total),...line.map(p=>(p[3]-a)/(b-a)).filter(v=>v>0&&v<1)].sort((p,q)=>p-q).filter((v,k,l)=>!k||v-l[k-1]>.2/total)
+    s=0
+    g.line=f.map(v=>{const [x,z]=at(line,a+(b-a)*v);return [x,z,at(old,v*total)[2],0]}).map((p,k,l)=>{if(k)s+=Math.hypot(p[0]-l[k-1][0],p[1]-l[k-1][1]);p[3]=s;return p})
+    g.length=s;g.abut=[s+1,s+1]
+    const xs=g.line.map(p=>p[0]),zs=g.line.map(p=>p[1]);g.box=[Math.min(...xs),Math.min(...zs),Math.max(...xs),Math.max(...zs)]
+  }
+}
 export function abutment(grades,way,x,z){
+  let ramp=null,near=Infinity
   for(const g of grades){
     if(g.kind!=='deck'||!g.abut||g.foot&&way.width>=4)continue // B1892: no car on a path's ramp
+    if(g.ramp){
+      // The closest of the street's own, also a little out where its fork is pushed apart, and beside its very start,
+      // which lies on the deck: the corner between the deck's square end and a branch lay on the ground.
+      if(!madeFor(g,way))continue
+      const p=nearest(g.line,x,z)
+      if(p&&p.d<near&&p.d<g.half+9&&p.s<g.length-.01&&(p.s>.01||p.d<heading(way.line,x,z).d+.05)){near=p.d;ramp=g}
+      continue
+    }
     const p=nearest(g.line,x,z)
     // Kerbs and pavements too, a few metres out.
     const r=g.half+(g.foot||way.width<4&&!way.bridge?.3:3) // B1892: a path beside a deck is on it only within its edge
+    // B1927: a path's ramp also right beside its very start, where the path's corner fell to the ground at the bridge's end.
+    if(p&&p.s<.01&&g.foot&&p.d<=r&&way.width<4&&p.d<heading(way.line,x,z).d+.05)return g
     if(!p||p.d>r||p.s<.01||p.s>g.length-.01||p.s>g.abut[0]+.5&&p.s<g.length-g.abut[1]-.5)continue // not past its ends, the bridge ends too
     const a=heading(g.line,x,z),b=heading(way.line,x,z)
-    if(b&&b.d<r&&Math.abs(a.u*b.u+a.v*b.v)>.7)return g
+    // B1927: of a default deck only a street whose middle is on it: the other carriageway beside it, down on the ground, was
+    // lifted where its kerb came near, up to 3 m.
+    if(b&&b.d<r&&(!g.default||g.foot||way.width<4||nearest(g.line,b.x,b.z).d<g.half-.5)&&Math.abs(a.u*b.u+a.v*b.v)>.7)return g
   }
-  return null
+  return ramp
 }
 // B1545: the deck a line (a tram track) runs along at a point: inside the deck's corridor, between its ends and
 // heading along it. Unlike carrier() the rest of the line need not lie on the deck, so a track that runs on past
@@ -258,7 +308,7 @@ export function deckAlong(grades,line,x,z){
   const b=heading(line,x,z)
   if(!b)return null
   for(const g of grades){
-    if(g.kind!=='deck'||g.foot)continue
+    if(g.kind!=='deck'||g.foot||g.ramp)continue
     const p=nearest(g.line,x,z)
     if(!p||p.d>g.half||p.s<.01||p.s>g.length-.01)continue
     const a=heading(g.line,x,z)
@@ -278,7 +328,7 @@ export function carrier(grades,way){
   const line=way.mapped||way.line
   let found=null
   for(const g of grades){
-    if(g.kind!=='deck')continue
+    if(g.kind!=='deck'||g.ramp&&!madeFor(g,way))continue
     if(!line.every(([x,z])=>nearest(g.line,x,z)?.d<=g.half))continue
     const along=line.slice(1).every(([u,v],i)=>{
       const [x,z]=line[i],len=Math.hypot(u-x,v-z)

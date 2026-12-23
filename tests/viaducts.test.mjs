@@ -53,6 +53,7 @@ test('pavement bridges beside a car bridge share its deck: wide enough for them,
   const ways=[{line:[[300,0],[585,0]],width:7},{line:[[585,0],[615,0]],width:7,bridge:true},{line:[[615,0],[900,0]],width:7},{line:under,width:7},side(7),side(-7)]
   assert.ok(Math.abs(deckHalf(ways[1],ways)-(7+1.45+.5))<.06,'half '+deckHalf(ways[1],ways))
   assert.equal(deckHalf(ways[1],ways.slice(0,4)),4.5,'no pavement bridges: the carriageway and a metre')
+  assert.equal(deckHalf({...ways[1],drawn:12},ways.slice(0,4)),7,'B1927: as wide as the page draws the street')
   // A footbridge crossing it, or one 20 m off, is no pavement of it.
   assert.equal(deckHalf(ways[1],[...ways.slice(0,4),{line:[[600,-20],[600,20]],width:2.9,bridge:true},{line:[[585,20],[615,20]],width:2.9,bridge:true}]),4.5)
   const lines=await at(ways)(2,0),t=tile(ways,lines),top=lines.find(g=>g.kind==='deck')

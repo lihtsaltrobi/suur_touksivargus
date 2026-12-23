@@ -118,8 +118,9 @@ function levelAt(tile,way,f){
     const p=at[i-2],q=at[i]
     return at[i-1]+(at[i+1]-at[i-1])*(q>p?Math.min(1,Math.max(0,(f-p)/(q-p))):0)-datum
   }
-  const start=terrain(tile,...way.line[0])
-  return start+(terrain(tile,...way.line.at(-1))-start)*f
+  // B1927: a road bridge ends at the street as it is laid: over a smoothed profile the ground lies 15 cm lower.
+  const end=p=>(way.width<4?null:road(tile,...p))??terrain(tile,...p),start=end(way.line[0])
+  return start+(end(way.line.at(-1))-start)*f
 }
 function span(way,tile,x,z,reach=way.width/2+.8){
   const {line}=way,cum=cumOf(line)
@@ -156,7 +157,10 @@ const measured=(tile,way,x,z)=>{
   return g?deckAt(tile,g,x,z):undefined // its kerbs and pavements too
 }
 // B1777: a measured deck's height at a point on it or beside it, shared with the decks it parts from (grades.js common()).
-export const deckAt=(tile,g,x,z)=>common(tile.grades,g,x,z,model(tile,x,z),Infinity)
+export const deckAt=(tile,g,x,z)=>common(tile.grades,g,x,z,under(tile,x,z),Infinity)
+// B1927: what a deck eases into at its ends: the elevation model, but a street's or a path's own ramp (server/street-ramps.mjs,
+// foot-ramps.mjs) the ground as it is drawn there, over its whole width.
+const under=(tile,x,z)=>g=>g.ramp||g.foot?road(tile,x,z)??terrain(tile,x,z):model(tile,x,z)
 // An OSM bridge's own level deck, unless it rides a measured deck: overhead() has that one, within its corridor.
 // B958: a bridge heading along a deck's end (abutment(), a pavement bridge beside a viaduct) stands on that deck, as
 // its strip is drawn (deck() with the way), not on the line between its own ends down in the cut.
@@ -173,7 +177,7 @@ const own=(w,tile,x,z)=>{
   const h=span(w,tile,x,z),g=h!=null&&tile.grid&&!w.level?.beside?abutment(tile.grades,w,x,z):null
   return g?deckAt(tile,g,x,z):h
 }
-const overhead=(tile,x,z)=>tile.grid&&tile.grades?.length?decks(tile.grades,x,z,model(tile,x,z),(g,u,v)=>onDeck(tile,g,u,v)):[]
+const overhead=(tile,x,z)=>tile.grid&&tile.grades?.length?decks(tile.grades,x,z,under(tile,x,z),(g,u,v)=>onDeck(tile,g,u,v)):[]
 // A spot on the road or pavement of a way that rides a measured deck: only there does a fixed spot
 // stand on it, everything else under the deck keeps to the ground.
 const onDeckRoad=(tile,x,z)=>(tile.ways||[]).some(w=>carrier(tile.grades,w)&&nearest(w.line.map(([u,v])=>[u,v,0,0]),x,z)?.d<=w.width/2+3)
@@ -268,7 +272,7 @@ export function start(tile,x,z,heading,ground=road(tile,x,z)??terrain(tile,x,z))
     if(g.kind!=='deck')continue
     const p=across(g.line,x,z,hx,hz)
     if(!p||p.d>g.half||p.c<.7)continue
-    const h=common(tile.grades,g,x,z,model(tile,x,z))
+    const h=common(tile.grades,g,x,z,under(tile,x,z))
     if(h!=null&&h>best)best=h
   }
   for(const w of bridges(tile.ways)){

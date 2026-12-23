@@ -1,6 +1,6 @@
 // B1532: where a bridge may stand on the ground. A pier, an abutment or a ramp wall never stands on a lane
 // of a road, a track or a measured carriageway passing under the bridge, only beside it or on the median.
-import {carrier,common,deckLevel,nearest} from './grades.js'
+import {carrier,common,deckLevel,madeFor,nearest} from './grades.js'
 import {late,finish} from './build-steps.js'
 
 // Distance from x,z to a polyline.
@@ -29,21 +29,23 @@ export function roadsUnder(t,g,{rails=true,measured=true,pad=.4}={}){
   }
   // Only the pieces near the line, each with its box for a quick miss (a tile's ways are many, a deck's pieces too).
   const xs=g.line.map(p=>p[0]),zs=g.line.map(p=>p[1]),m=g.half+12,box=[Math.min(...xs)-m,Math.max(...xs)+m,Math.min(...zs)-m,Math.max(...zs)+m]
-  const add=(line,width,on)=>{
+  const add=(line,width,on,ramps)=>{
     for(let i=1;i<line.length;i++){
       const [a,b]=[line[i-1],line[i]],reach=width/2+pad,x0=Math.min(a[0],b[0])-reach,x1=Math.max(a[0],b[0])+reach,z0=Math.min(a[1],b[1])-reach,z1=Math.max(a[1],b[1])+reach
       if(x1<box[0]||x0>box[1]||z1<box[2]||z0>box[3]||own(a,b))continue
-      out.push({line:[a,b],reach,on,x0,x1,z0,z1})
+      out.push({line:[a,b],reach,on,ramps,x0,x1,z0,z1})
     }
   }
-  for(const w of t.ways||[]){const c=carrier(grades,w);if(c!==g)add(w.line,w.width,c)}
+  // B1927: a street that comes down from a deck on a ramp of its own is up there with it, and passes under neither.
+  const ramps=grades.filter(r=>r.ramp)
+  for(const w of t.ways||[]){const c=carrier(grades,w);if(c!==g)add(w.line,w.width,c,!c&&ramps.length?ramps.filter(r=>madeFor(r,w)):null)}
   if(rails)for(const l of t.rails||[])add(l,3.3,null)
   if(measured)for(const r of grades)if(r.kind==='road')add(r.line,r.width,null)
   return out
 }
 // Whether a lane passing under at height y (game metres; Infinity for any) lies within r of x,z.
 export function onLane(roads,x,z,r,y=Infinity){
-  return roads.some(o=>x>o.x0-r&&x<o.x1+r&&z>o.z0-r&&z<o.z1+r&&apart(o.line,x,z)<r+o.reach&&(!o.on||(deckLevel(o.on,x,z,-Infinity,Infinity)??-Infinity)<y-3))
+  return roads.some(o=>x>o.x0-r&&x<o.x1+r&&z>o.z0-r&&z<o.z1+r&&apart(o.line,x,z)<r+o.reach&&(!o.on||(deckLevel(o.on,x,z,-Infinity,Infinity)??-Infinity)<y-3)&&!o.ramps?.some(g=>{const p=nearest(g.line,x,z);return p&&p.s<g.length-.01&&p.h>y-3}))
 }
 // Whether a footprint w wide across heading (ux,uz) and r long along it, at x,z, touches a lane: sampled
 // every metre across.

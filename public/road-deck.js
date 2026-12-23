@@ -4,28 +4,31 @@
 // B1771: one body along the deck (deck-ribbon.js, bridge-strip.js) in place of a box for every piece, and a paved slope
 // where a ramp wall ends and the open span begins, as long as the lanes below leave room for it.
 import {blocks} from './piers.js'
-import {deckPlan} from './deck-ribbon.js'
+import {deckPlan,drawnDecks} from './deck-ribbon.js'
 import {strips} from './bridge-strip.js'
 import {terrain} from './streets.js'
 import {late} from './build-steps.js'
 import {struts,lettering} from './bridge-style.js'
 
 export function* roadDecks(t,fitted){
-  const decks=(t.grades||[]).filter(g=>g.kind==='deck'&&!g.steps) // B1901: a stair (patkuli.js)
+  const decks=drawnDecks(t).filter(g=>!g.steps) // B1901: a stair (patkuli.js)
   if(!decks.length)return
   const ground=(x,z)=>terrain(t,x,z),mesh=strips(t,ground)
   // On the ground (no railing) a piece is as narrow as its narrower end: a pavement that begins there lies on the grass.
   const low=p=>{
     const e=[0,1].map(k=>Math.min(p.a0.sides[k].e,p.b0.sides[k].e)),cut=q=>({...q,sides:q.sides.map((s,k)=>s.e-e[k]>1?{...s,e:e[k],knee:Math.min(s.knee,e[k])}:s)})
-    return p.gap>.4?p:{a0:cut(p.a0),b0:cut(p.b0)}
+    return p.gap>.4?{a0:p.a0,b0:p.b0}:{a0:cut(p.a0),b0:cut(p.b0)}
   }
   for(const g of decks){
     const {pieces,roads}=yield* deckPlan(t,g),foot=g.width<5,style=g.style
     // How deep the beam is at a station: the shallower of the two pieces that meet there.
     const depth=(p,q)=>q&&!q.wall?Math.min(p.slab,q.slab):p.slab
+    // B1927: where a street leaves the deck its ramp's slab lies over that deck and the next branch's, a little lower: it
+    // stays under their asphalt, but for its open edge.
+    const sunk=q=>!g.ramp?q:{...q,y:q.y-.25,sides:q.sides.map(s=>s.open?{...s,y:s.y-.25,ky:s.ky-.25}:s)}
     for(let i=0;i<pieces.length;i++){
       if(late())yield
-      const p=pieces[i],{a0:a,b0:b}=low(p),before=pieces[i-1]?.i===p.i-1?pieces[i-1]:null,after=pieces[i+1]?.i===p.i+1?pieces[i+1]:null
+      const p=pieces[i],ends=low(p),a=sunk(ends.a0),b=sunk(ends.b0),before=pieces[i-1]?.i===p.i-1?pieces[i-1]:null,after=pieces[i+1]?.i===p.i+1?pieces[i+1]:null
       // B1890: a bridge with a look of its own: one box girder from bank to bank, on its own legs (below).
       if(style){
         mesh.beam(a,b,{d0:style.deep,d1:style.deep,square:true,tint:style.girder,caps:[!before,!after]})

@@ -39,7 +39,7 @@ export async function descend(p,top,slope,{ways,base,own=()=>null,deck=()=>null}
             s+=l/n
             h=Math.max(h-slope*l/n,d==null?-Infinity:Math.min(d,h))
             pts.push([x,z,h<=g+.03?g:h])
-            if(h<=g+.03)return {pts,k,h:g,s,landed:true}
+            if(h<=g+.03)return {pts,k,h:g,s,landed:true,flat:await even(line,k,pts,w.width,base)}
           }
           if(s>most)return null
           const met=(await ways(b)).filter(o=>o!==w&&!o.passage)
@@ -59,10 +59,25 @@ export async function descend(p,top,slope,{ways,base,own=()=>null,deck=()=>null}
         for(const o of r.met)if(o.bridge&&r.h-await base(...b)>.3&&await own(o,b)==null)return null
         todo.push({p:b,h:r.h,gone:r.s})
       }
-      out.push({way:w,width:w.width,line:r.pts})
+      out.push({way:w,width:w.width,line:[...r.pts,...r.flat?.pts||[]],flat:r.flat?.long})
     }
   }
   return out
+}
+// B1927: a ramp is level across, the path beyond it leans with the ground: where that is a step of over 15 cm at an edge,
+// the path lay folded there. The ramp goes on along the ground for up to 2.5 m, over which it eases into the ground's lean.
+async function even(line,k,pts,width,base){
+  if(line.length<2)return null
+  const [x,z,h]=pts.at(-1),[a,b]=[line[k-1],line[k]],l=long(a,b)||1,r=width/2
+  let lean=0
+  for(const e of [r,-r])lean=Math.max(lean,Math.abs(await base(x+(b[1]-a[1])/l*e,z-(b[0]-a[0])/l*e)-h))
+  if(lean<.15)return null
+  const out=[];let left=2.5
+  for(let j=k,at=[x,z];j<line.length&&left>.1;j++){
+    const n=long(at,line[j]),m=Math.min(n,left)
+    if(m>.1){const q=[at[0]+(line[j][0]-at[0])*m/n,at[1]+(line[j][1]-at[1])*m/n];out.push([...q,await base(...q)]);left-=m;at=q}
+  }
+  return left<2?{pts:out,long:+(2.5-left).toFixed(2)}:null
 }
 // The way down on the slope that does it on the fewest paths, the gentlest of those, at most `steepest`; the steep ones
 // only where no gentle one gets down. Or null.
@@ -118,7 +133,7 @@ export async function evened(p,top,{ways,base,own=()=>null},found=[]){
       let last=end.y
       if(Math.abs(start-pts[0].y)>.1||pts.some((q,k)=>k&&steep(k))){
         const lines=evens.map(k=>laid(pts,start,k,!gone)).filter(Boolean),h=lines.find(l=>l.at(-1)<end.y+near)??(open?lines.at(-1):null)
-        if(h){last=h.at(-1);out.push(...await pieces(w,pts,h,own))}
+        if(h){last=h.at(-1);out.push(...await pieces(w,pts,h,own,base))}
       }
       if(met.length&&gone+end.s<reach)todo.push({p:[end.x,end.z],h:last,gone:gone+end.s})
     }
@@ -150,7 +165,7 @@ function onLine(line,[x,z]){
 // B1906: a path that leaves a road's deck over its long side at a slant hangs over the edge with one half before its middle
 // does, and that half lay folded down to the ground: the piece starts (and ends) where the whole path is on the deck.
 const slant=8
-async function pieces(w,pts,h,own){
+async function pieces(w,pts,h,own,base){
   const hangs=async k=>{
     if(pts[k].deck==null)return false
     const a=pts[Math.max(0,k-1)],b=pts[Math.min(pts.length-1,k+1)],l=Math.hypot(b.x-a.x,b.z-a.z)||1,r=w.width/2
@@ -166,7 +181,11 @@ async function pieces(w,pts,h,own){
     while(b<n-1&&pts[b+1].s-pts[e].s<slant&&await hangs(b))b++
     const run=pts.slice(a,b+1).map((q,i)=>({...q,h:h[a+i]}))
     // A hand's breadth is no step.
-    if(run.length>1&&run.some(q=>Math.abs(q.h-q.y)>.1||q.ground>q.h+.1))out.push({way:w,width:w.width,line:run.map(q=>[q.x,q.z,q.h]),cut:run.some(q=>q.ground>q.h+near)})
+    if(run.length>1&&run.some(q=>Math.abs(q.h-q.y)>.1||q.ground>q.h+.1)){
+      const cut=run.some(q=>q.ground>q.h+near),line=run.map(q=>[q.x,q.z,q.h]),free=pts.slice(b),stop=free.findIndex(q=>q.deck!=null)
+      const on=cut||stop===0||b>=n-1?null:await even(free.slice(0,stop<0?undefined:stop).map(q=>[q.x,q.z]),1,line,w.width,base)
+      out.push({way:w,width:w.width,line:[...line,...on?.pts||[]],cut,flat:on?.long})
+    }
     k=e
   }
   return out
@@ -209,7 +228,7 @@ export async function onShore(p,top,width,{ways,water}){
 }
 // A piece as a line of the tile's grades: a deck a little wider than the path, which the path rides from its end to its
 // end (abut) though it goes on. It starts a hand's breadth back on the bridge, so the point they share is on both.
-export function rampLine({width,line,cut},id){
+export function rampLine({width,line,cut,flat},id){
   const keep=[line[0]]
   for(let k=1;k<line.length;k++){
     const a=keep.at(-1),b=line[k],c=line[k+1]
@@ -221,5 +240,5 @@ export function rampLine({width,line,cut},id){
   }
   const [a,b]=keep,l=long(a,b)||1,total=keep.reduce((s,p,k)=>k?s+long(keep[k-1],p):0,0)
   keep[0]=[a[0]-(b[0]-a[0])*.05/l,a[1]-(b[1]-a[1])*.05/l,a[2]]
-  return {kind:'deck',foot:true,default:true,id,name:'path',width:+(width+.6).toFixed(1),blend:[0,0],abut:[Math.ceil(total),Math.ceil(total)],...cut&&{cut:true},line:keep.map(([x,z,h])=>[+x.toFixed(2),+z.toFixed(2),+h.toFixed(2)])}
+  return {kind:'deck',foot:true,default:true,id,name:'path',width:+(width+.6).toFixed(1),blend:[0,flat||0],abut:[Math.ceil(total),Math.ceil(total)],...cut&&{cut:true},line:keep.map(([x,z,h])=>[+x.toFixed(2),+z.toFixed(2),+h.toFixed(2)])}
 }
