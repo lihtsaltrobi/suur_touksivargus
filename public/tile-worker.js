@@ -20,7 +20,7 @@ self.onmessage=async({data:m})=>{
   try{
     const r=await fetch(layerUrl(layer,i,j),{signal:controller.signal})
     status=r.status
-    if(r.ok)data=prepLayer(layer,await r.json())
+    if(r.ok)data=prepLayer(layer,await r.json(),i,j)
   }catch(e){error=e.message}
   if(!running.has(id))return // cancelled
   running.delete(id)

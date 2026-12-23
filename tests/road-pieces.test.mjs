@@ -3,13 +3,13 @@ import assert from 'node:assert/strict'
 import {T} from '../public/art.js'
 import {pavement} from '../public/streets.js'
 import {bends} from '../public/road-bends.js'
-import {push,joinWays,besides,fills,edges,lengthOf,pointAt} from '../public/road-joins.js'
+import {push,joinWays,streetEdges,edges,lengthOf,pointAt} from '../public/road-joins.js'
 import {field} from '../public/kerb-rules.js'
 import {finish} from '../public/build-steps.js'
 
 // The mesh of a tile's streets laid as road-art.js roads() lays them: its triangles as {q: corners, slush, y}.
-function laid(ways,forks=[]){
-  const g=new T.Group(),t={x:0,z:0,g,ways,forks,height:()=>0},s=pavement(t,{snow:false}),trims=finish(bends(t,s)),out=[]
+function laid(ways,forks=[],medians=null){
+  const g=new T.Group(),t={x:0,z:0,g,ways,forks,medians,height:()=>0},s=pavement(t,{snow:false}),trims=finish(bends(t,s)),out=[]
   for(const f of forks)s.fork(f)
   for(const way of ways){
     const {line,width}=way,[a,b]=trims.get(way)||[0,0],total=lengthOf(line)
@@ -25,6 +25,7 @@ function laid(ways,forks=[]){
       along+=len
     }
   }
+  if(medians)finish(s.islands(medians.islands))
   s.finish()
   const geo=g.children[0].geometry,{position:p,slush}=geo.attributes
   for(let i=0;i<geo.index.count;i+=3){
@@ -53,10 +54,10 @@ test('B1764: a branch pushed aside still ends at its node, though the push stops
 test('B1764: two connected carriageways leave no ground between them after a fork beside them',()=>{
   const stem={line:[[0,40],[0,0]],width:8,oneway:true},left={line:[[0,0],[-5,-10],[-9,-23]],width:7,oneway:true}
   const right={line:[[0,0],[1,-10],[3,-24],[3,-60]],width:7,oneway:true},on={line:[[-9,-23],[-15,-60]],width:7,oneway:true}
-  const j=joinWays([stem,left,right,on])
+  const j=joinWays([stem,left,right,on],[0,0])
   assert.equal(j.forks.length,1)
   assert.deepEqual(j.ways[1].line.at(-1),[-9,-23])
-  const m=laid(j.ways,j.forks)
+  const m=laid(j.ways,j.forks,j.medians)
   for(let d=-4;d<=4;d+=.25)assert.ok(has(m,asphalt,-9+d*-.16,-23-d),d+' m past the node')
 })
 const bent=[[0,0],[40*Math.sin(.6),-40*Math.cos(.6)]]
@@ -93,33 +94,51 @@ test('B1747: a cycle lane closes on the outer side of a bend',()=>{
 // Two one-way carriageways that run side by side and part: the gap grows from nothing to 10 m.
 const parting=()=>{
   const ways=[{line:[[0,60],[0,0],[-1,-60]],width:7,oneway:true},{line:[[7.2,60],[7.2,0],[17,-60]],width:7,oneway:true}]
-  besides(ways);return ways
+  return {ways,medians:streetEdges(ways,[],[0,0])}
 }
-test('B1752: the asphalt between two carriageways narrows to nothing past where they part, no step over .4 m in 2 m',()=>{
-  const [a]=parting(),f=[];for(let s=0;s<=lengthOf(a.line);s+=1)f.push(Math.max(...fills(a,s)))
-  assert.ok(f[10]>.1&&Math.max(...f)<=1.41&&f.at(-1)===0)
-  const top=f.indexOf(Math.max(...f));for(let i=top+3;i<f.length;i++)assert.ok(f[i-2]-f[i]<.4,i+': '+f[i-2]+' '+f[i])
+// How wide the grass between them is every metre from z=60 to z=-55.
+const grassOf=(m,ways)=>{
+  const out=[],mid=z=>{const [a,b]=ways.map(w=>pointAt(w.line,60-z).p[0]);return (a+b)/2}
+  for(let z=40;z>-55;z-=1){let n=0;for(let x=mid(z)-6;x<mid(z)+6;x+=.1)if(!has(m,t=>t.y>0,x,z))n++;out.push({z,g:n/10,mid:mid(z)})}
+  return out
+}
+test('B1746: between two carriageways that part there is asphalt first, then one whole island with a kerb round its end',()=>{
+  const {ways,medians}=parting(),m=laid(ways,[],medians),grass=grassOf(m,ways),first=grass.findIndex(e=>e.g>.05)
+  assert.ok(first>0&&grass.slice(first).every(e=>e.g>0),'one island, no breaks')
+  assert.ok(grass[first].z<0&&grass[first].z>-30,'starts at '+grass[first].z)
+  // Before the grass there is a kerb right across, and asphalt before that.
+  const {z,mid}=grass[first]
+  assert.ok([.25,.5,.75,1,1.25].some(d=>has(m,kerb,mid,z+d)),'kerb at the end')
+  assert.ok(has(m,asphalt,mid,z+4))
+  // A kerb on both sides all along, and no pavement on it.
+  for(const {z,g,mid} of grass.slice(first+2))for(const s of [-1,1]){
+    let hit=false;for(let d=0;d<1.5;d+=.1)hit||=has(m,kerb,mid+s*(g/2+d),z)
+    assert.ok(hit,'kerb '+s+' at '+z)
+  }
+  for(const {z,mid} of grass.slice(first))for(let x=mid-4;x<mid+4;x+=.5)assert.ok(!has(m,walk,x,z))
 })
-test('B1752: the island starts in a point with a kerb round it, and has no pavement',()=>{
-  const ways=parting(),m=laid(ways),mid=z=>{const [a,b]=ways.map(w=>pointAt(w.line,60-z).p[0]);return (a+b)/2}
-  const grass=[];for(let z=0;z>-55;z-=1){let n=0;for(let x=mid(z)-6;x<mid(z)+6;x+=.1)if(!has(m,t=>t.y>0,x,z))n++;grass.push(n/10)}
-  assert.equal(grass[2],0)
-  const first=grass.findIndex(g=>g>.05)
-  assert.ok(grass[first]<1,'starts '+grass[first]+' m wide')
-  for(let i=first+1;i<grass.length;i++)assert.ok(grass[i]-grass[i-1]<.9,'widens '+(grass[i]-grass[i-1]))
-  assert.ok(has(m,kerb,pointAt(ways[0].line,110).p[0]+3.75,-50))
-  for(let z=-45;z>-55;z--)for(let x=mid(z)-4;x<mid(z)+4;x+=.5)assert.ok(!has(m,walk,x,z))
+test('B1746: a street that goes on wider widens over some metres: its asphalt, kerb and pavement in one line',()=>{
+  const ways=[{line:[[0,60],[0,0]],width:7},{line:[[0,0],[0,-60]],width:12}],m=laid(ways,[],streetEdges(ways,[],[0,0]))
+  for(const s of [-1,1]){
+    let last=null
+    for(let z=-20;z<=30;z+=.5){
+      let e=0;while(has(m,t=>asphalt(t)||white(t),s*(e+.05),z+.01)&&e<12)e+=.05
+      if(last!==null)assert.ok(Math.abs(e-last)<.3,`edge ${s} at ${z}: ${last} ${e}`)
+      last=e
+      assert.ok(has(m,kerb,s*(e+.25),z+.01),`kerb ${s} at ${z}`);assert.ok(has(m,walk,s*(e+1),z+.01),`pavement ${s} at ${z}`)
+    }
+    assert.ok(Math.abs(last-3.5)<.11)
+  }
 })
 test('B1746: a bend along a median lays no lone wedge of pavement, and an ordinary one still does',()=>{
   const line=[[0,60],[0,0],[-20,-50]],alone={line,width:7},m=laid([alone]),out=[4.6*Math.cos(.19),-4.6*Math.sin(.19)]
   assert.ok(has(m,walk,...out))
-  const ways=[{line,width:7},{line:line.map(([x,z])=>[x+14,z]),width:7}];besides(ways)
-  const n=laid(ways)
+  const ways=[{line,width:7},{line:line.map(([x,z])=>[x+14,z]),width:7}],n=laid(ways,[],streetEdges(ways,[],[0,0]))
   assert.ok(!has(n,walk,...out)&&has(n,kerb,3.72*Math.cos(.19),-3.72*Math.sin(.19)))
 })
 test('B1746: the kerb out round a fork\'s entry has no holes where a branch bends out past the entry patch',()=>{
   const stem={line:[[0,40],[0,0]],width:7,oneway:true},left={line:[[0,0],[-1,-12],[-2,-60]],width:7,oneway:true},right={line:[[0,0],[1,-12],[2,-60]],width:7,oneway:true}
-  const j=joinWays([stem,left,right]),[f]=j.forks,m=laid(j.ways,j.forks)
+  const j=joinWays([stem,left,right],[0,0]),[f]=j.forks,m=laid(j.ways,j.forks,j.medians)
   assert.ok(f.kerbs.every(k=>k.length>3))
   for(const k of f.kerbs)for(let i=1;i<k.length;i++)for(const s of [.1,.5,.9]){
     const [x,z]=k[i-1],[u,v]=k[i],l=Math.hypot(u-x,v-z),out=x+u>0?1:-1,nx=-(v-z)/l,nz=(u-x)/l,e=.25*Math.sign(nx*out)

@@ -3,18 +3,20 @@
 // it before the data reaches the page; city.js does it itself for a tile that came without it (a preview, or a
 // browser without module workers).
 import {smoothWays} from './smooth-rules.js'
-import {pushApart,besides} from './road-joins.js'
+import {pushApart,streetEdges} from './road-joins.js'
 import {unpack as unpackStreet} from './rounds.js'
 
 // ways: the tile's own streets first, n of them, then those just past it (reach). beyond: packed streets further on.
-export function joinStreets(ways,n,beyond){
-  const j=pushApart(smoothWays(ways)),medians=besides(j.ways)
+// at: the tile's middle [x,z].
+export function joinStreets(ways,n,beyond,at){
+  const j=pushApart(smoothWays(ways)),medians=streetEdges(j.ways,j.forks,at)
   return {ways:j.ways.slice(0,n),reach:j.ways.slice(n),beyond:beyond?.map(unpackStreet),forks:j.forks,medians}
 }
 // The joined streets of a fetched layer, kept on it as `joined`: the map tile's streets, or the live OSM streets.
-export function prepLayer(layer,d){
-  if(layer==='tile'&&d?.ways)d.joined=joinStreets([...d.ways,...d.reach||[]],d.ways.length,d.beyond||[])
-  else if(layer==='streets'&&d?.ways?.length)d.joined=joinStreets(d.ways,Infinity)
+export function prepLayer(layer,d,i,j){
+  const at=[i*300,j*300]
+  if(layer==='tile'&&d?.ways)d.joined=joinStreets([...d.ways,...d.reach||[]],d.ways.length,d.beyond||[],at)
+  else if(layer==='streets'&&d?.ways?.length)d.joined=joinStreets(d.ways,Infinity,undefined,at)
   return d
 }
 // Where a tile's layer is asked for. B1743: browsers keep /water for a day, so the answers with levels have an address of

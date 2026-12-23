@@ -21,6 +21,7 @@ function asphalt(t){
   const g=new T.Group(),s=pavement({...t,g},{snow:false}),cells=new Map()
   finish(bends({...t,ways:t.ways.filter(car)},s))
   for(const f of t.forks)if(Math.max(Math.abs(f.at[0]-t.x),Math.abs(f.at[1]-t.z))<165)s.fork(f)
+  finish(s.islands(t.medians.islands)) // B1746
   for(const way of t.ways.filter(car)){
     let along=0
     for(let k=1;k<way.line.length;k++){
@@ -64,8 +65,8 @@ let nodes=0
 for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){
   const t=await data('tile',i,j).catch(()=>null)
   if(!t?.ways?.length)continue
-  const raw=[...t.ways,...t.reach||[]],joined=joinStreets(raw,t.ways.length,[]),all=[...joined.ways,...joined.reach]
-  const tile={x:i*300,z:j*300,height:()=>0,ways:joined.ways,reach:joined.reach,forks:joined.forks},at=new Map()
+  const raw=[...t.ways,...t.reach||[]],joined=joinStreets(raw,t.ways.length,[],[i*300,j*300]),all=[...joined.ways,...joined.reach]
+  const tile={x:i*300,z:j*300,height:()=>0,ways:joined.ways,reach:joined.reach,forks:joined.forks,medians:joined.medians},at=new Map()
   raw.forEach((w,n)=>{if(car(w))for(const [k,p] of w.line.entries()){const q=key(p);if(!at.has(q))at.set(q,new Map());if(!at.get(q).has(n))at.get(q).set(n,k)}})
   let covered
   for(const [,list] of at){

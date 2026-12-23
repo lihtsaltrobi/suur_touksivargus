@@ -4,7 +4,7 @@ import {previewTiles,leadPoint,velocity,airborne,passed,sky} from './tile-ahead.
 import {streamTile} from './tile-stream.js'
 import {bay,pondSteps,tide,swims,waterLevel,knownShore,seaOf,adoptShore} from './sea.js'
 import {smoothWays} from './smooth-rules.js'
-import {pushApart,besides} from './road-joins.js'
+import {pushApart,streetEdges} from './road-joins.js'
 import {trafficObstacles} from './spacing.js'
 import {throngs} from './throng.js'
 import {jams} from './jams.js'
@@ -523,7 +523,8 @@ export function city(root,plugins,warm=()=>()=>true){
     if(t.unjoined){
       const {ways,n,beyond}=t.unjoined,j=pushApart(ways)
       yield
-      const medians=besides(j.ways)
+      const medians=streetEdges(j.ways,j.forks,[t.x,t.z])
+      yield
       const joined={ways:j.ways.slice(0,n),reach:j.ways.slice(n),beyond,forks:j.forks,medians}
       yield* prepareKerbs(Object.assign(Object.create(t),joined))
       Object.assign(t,joined)

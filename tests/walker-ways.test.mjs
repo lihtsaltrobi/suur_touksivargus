@@ -60,7 +60,7 @@ test('a pair has no place on a carriageway or beside a fast road',()=>{
 test('the walkers of Järvevana tee and Narva mnt keep off the lanes (real tiles)',async()=>{
   const {data}=await import('../server/geo.mjs')
   for(const [i,j,least] of [[1,12,0],[0,13,20],[6,0,60]]){
-    const raw=await data('tile',i,j),t={...raw,...joinStreets([...raw.ways,...raw.reach],raw.ways.length,raw.beyond),x:i*300,z:j*300}
+    const raw=await data('tile',i,j),t={...raw,...joinStreets([...raw.ways,...raw.reach],raw.ways.length,raw.beyond,[i*300,j*300]),x:i*300,z:j*300}
     const rules=walkerWays(t),nodes=network([...t.ways,...t.reach,...t.beyond]),k=kerbs(t),crossings=k.zebras.map(walkOf);let seed=0,out=0,along=0
     for(const w of t.ways)for(let n=1;n<w.line.length;n++){
       const [a,b]=[w.line[n-1],w.line[n]];if(Math.hypot(a[0]-b[0],a[1]-b[1])<18||Math.max(Math.abs((a[0]+b[0])/2-t.x),Math.abs((a[1]+b[1])/2-t.z))>150)continue

@@ -12,6 +12,7 @@
 //   y      two two-way roads fork at a narrow angle
 import {shared} from './smooth-rules.js'
 import {cells} from './near-cells.js'
+import {flares,flareAt,islands,pastEdge,PAST} from './street-edge-rules.js'
 
 const key=([x,z])=>x.toFixed(1)+','+z.toFixed(1)
 const COS=Math.cos(35*Math.PI/180)
@@ -159,7 +160,11 @@ export function edges(way,s){
   const b=way.beside
   if(b){
     const i=Math.min(b.r.length-1,Math.max(0,Math.round(s/b.step)))
-    for(const [g,bit] of [[b.r[i],1],[b.l[i],2]])bits&=g<=TOUCH?~(bit|bit<<2):g<=MEDIAN?~(bit<<2):ALL
+    // B1746: what the whole tile's asphalt leaves past the edge there (street-edge-rules.js), where it was measured.
+    for(const [g,bit,o] of [[b.r[i],1,pastEdge(way,s,-1)],[b.l[i],2,pastEdge(way,s,1)]]){
+      const filled=o===PAST.filled||(o===undefined||o===PAST.asphalt)&&g<=TOUCH
+      bits&=filled?~(bit|bit<<2):(g<=MEDIAN?~(bit<<2):ALL)&(o===PAST.asphalt?~bit:ALL)
+    }
   }
   return bits
 }
@@ -198,12 +203,12 @@ export function besides(ways,step=2){
       for(const {o,x,z,ux,uz,len} of near){
         const t=((p[0]-x)*ux+(p[1]-z)*uz)/len/len
         if(t<0||t>1)continue
-        const lat=(x+ux*t-p[0])*nl[0]+(z+uz*t-p[1])*nl[1],gap=Math.abs(lat)-w.width/2-o.width/2
+        const lat=(x+ux*t-p[0])*nl[0]+(z+uz*t-p[1])*nl[1],gap=Math.abs(lat)-w.width/2-o.width/2-(w.flare?flareAt(w,s,lat>0?1:-1):0)
         if(Math.abs(lat)<.5||gap>MEDIAN)continue
         if(lat>0)l[i]=Math.min(l[i],gap);else r[i]=Math.min(r[i],gap)
       }
     }
-    w.beside={step,r,l,fr:filled(r,step),fl:filled(l,step)}
+    w.beside={step,r,l}
     // The median beside this way, as quads from its kerb to the other's, for walkers to keep off.
     for(const [g,sign] of [[l,1],[r,-1]])for(let i=1;i<n;i++){
       if(!(g[i-1]<=MEDIAN&&g[i]<=MEDIAN&&g[i-1]>.3&&g[i]>.3))continue
@@ -232,28 +237,6 @@ export function inMedian(m,x,z){
   for(let i=0;i<list.length;i++)if(inPolygon(list[i],x,z))return true
   return false
 }
-// How much asphalt to add on the right and left of a way at s to meet a carriageway touching it. B1752: where the two part
-// further than TOUCH, it narrows to nothing over NOSE metres, so the island between them starts in a point.
-const NOSE=8
-function filled(gaps,step){
-  const out=new Float64Array(gaps.length)
-  gaps.forEach((g,i)=>{if(g<=TOUCH&&g>0)out[i]=g/2+.15}) // past the middle, as the two measure the gap at other places
-  for(const dir of [1,-1]){
-    let left=0
-    for(let i=dir>0?0:gaps.length-1;i>=0&&i<gaps.length;i+=dir){
-      if(gaps[i]<=TOUCH)left=NOSE
-      else if(gaps[i]<=MEDIAN){left=Math.max(0,left-step);out[i]=Math.max(out[i],TOUCH/2*left/NOSE)}
-      else left=0
-    }
-  }
-  return out
-}
-export function fills(way,s){
-  const b=way.beside
-  if(!b)return [0,0]
-  const u=Math.min(b.r.length-1,Math.max(0,s/b.step)),i=Math.floor(u),j=Math.min(b.r.length-1,i+1)
-  return [b.fr,b.fl].map(f=>f[i]+(f[j]-f[i])*(u-i))
-}
 export function inPolygon(poly,x,z){
   let hit=false
   for(let i=0,j=poly.length-1;i<poly.length;j=i++){
@@ -276,9 +259,17 @@ function withinIsland(poly,x,z){
 }
 export const onIsland=(list,x,z)=>(list||[]).some(f=>f.island&&withinIsland(f.island,x,z))
 
-export function joinWays(ways){
+// at: the middle of the tile, for its islands (street-edge-rules.js); without it only the gaps are known.
+export function joinWays(ways,at){
   const j=pushApart(ways)
-  return {...j,medians:Array.isArray(ways)?besides(j.ways):null}
+  return {...j,medians:Array.isArray(ways)?streetEdges(j.ways,j.forks,at):null}
+}
+// B1746: the streets' widenings, the medians beside them and the islands between them, in this order.
+export function streetEdges(ways,forks,at){
+  flares(ways,forks)
+  const m=besides(ways)
+  if(at)m.islands=islands(ways,forks,at,edges)
+  return m
 }
 // The forks part of joinWays(), so a tile build can end a frame before besides().
 export function pushApart(ways){

@@ -27,7 +27,7 @@ let built=0,yardTriangles=0,yardMs=0
 async function tileOf(i,j){
   const key=i+','+j
   if(tiles.has(key))return tiles.get(key)
-  const raw=await data('tile',i,j),mine=raw.ways.filter(w=>!(without&&w.yard)),joined=joinStreets([...mine,...raw.reach||[]],mine.length,[])
+  const raw=await data('tile',i,j),mine=raw.ways.filter(w=>!(without&&w.yard)),joined=joinStreets([...mine,...raw.reach||[]],mine.length,[],[i*300,j*300])
   const lay=(withYards)=>{
     const g=new T.Group(),t={x:i*300,z:j*300,g,height:()=>0,ways:joined.ways,reach:joined.reach,forks:joined.forks,crossings:raw.crossings,areas:raw.areas,rails:raw.rails,trams:raw.trams,lots:outlines(raw.parking,i*300,j*300).map(ring=>({ring})),yards:withYards?raw.yards:null,keep:[]}
     const t0=performance.now()

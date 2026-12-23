@@ -81,7 +81,7 @@ for(const [i,j] of tiles){
   if(!raw?.ways?.length||!raw.ways.some(w=>w.bridge)&&!raw.grades?.some(g=>g.kind==='deck'))continue
   const grid=await data('terrain',i,j).catch(()=>null)
   if(!grid)continue
-  const joined=joinStreets([...raw.ways,...raw.reach||[]],raw.ways.length,[])
+  const joined=joinStreets([...raw.ways,...raw.reach||[]],raw.ways.length,[],[i*300,j*300])
   const t={...raw,x:i*300,z:j*300,grid,ways:joined.ways,reach:joined.reach,g:new T.Group(),solids:[],height:()=>0};t.grades=prepare(raw.grades,datum)
   // Not within 3.2 m of the tile's edge: the piece there may be the next tile's.
   const own=(x,z)=>Math.max(Math.abs(x-t.x),Math.abs(z-t.z))<146.8,ground=(x,z)=>terrain(t,x,z)

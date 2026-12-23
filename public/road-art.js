@@ -17,6 +17,7 @@ import {joins as joinsGroup,outward as awayFromRoad,swing as companySwing,spot a
 import {waterbed} from './sea.js'
 import {growVerge} from './verges.js'
 import {edges} from './road-joins.js'
+import {flareAt} from './street-edge-rules.js' // B1746
 import {nearbyTraffic,nearbyPeople,clearance,sidestep,patience,detour,ahead} from './spacing.js'
 import {nearby} from './rail.js'
 import {terrain,pavement} from './streets.js'
@@ -144,6 +145,7 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
   yield
   const trims=yield* bends(t,surface)
   for(const f of t.forks||[])if(Math.max(Math.abs(f.at[0]-t.x),Math.abs(f.at[1]-t.z))<165){if(late())yield;surface.fork(f)}
+  yield* surface.islands(t.medians?.islands) // B1746
   yield* surface.crossingSteps() // B1539: zebra crossings and stop lines at the junctions
   // Stand-in houses until the tile's buildings load, on its address points and free land (B951).
   if(!t.blocks){
@@ -192,7 +194,7 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
           sites.push([...point(d,side*(width/2+(width>=6?4.25:2.4))),a])
         }
         if(Math.hypot(X,Z)>29 && along+d>=nextBolt && width>=6){
-          const [tx,tz]=point(d,width/2+1.6)
+          const [tx,tz]=point(d,width/2+flareAt(way,along+d,1)+1.6)
           if(!own([tx,tz])||t.rails.some(line=>distance(line,tx,tz,3)<3))continue
           if(!parkable(tx,tz,dz,-dx,{ways:t.ways,loops,rides:t.rides}))continue
           // B931: no props in ponds or the bay.

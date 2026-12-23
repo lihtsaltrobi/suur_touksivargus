@@ -212,6 +212,7 @@ export function laneMarks(way){
 function lanesFor({width,park,way},extra,last){
   if(way?.bridge&&width<5){const s=Math.max(.3,width/2-.55);return last>0?[s,-s,0]:[-s,s,0]}
   const far=width/2+.65+extra,list=width<4?[far,far*.6,0]:width<5?[far,far+.9,width/2+.15,width/2-.5]:[far,far+.9,width/2+.15]
+  if(way?.flare&&width>=5)list.push(far+Math.max(...way.flare.map(f=>Math.max(f.r,f.l)))) // B1746: past where the street widens
   const out=(s,k)=>k>0&&width>=4&&s>=far?s+HALF.walk:s
   const own=list.map(s=>-out(s,park?.[1])),other=list.map(s=>out(s,park?.[0]))
   return last>0?[...other,...own]:[...own,...other]

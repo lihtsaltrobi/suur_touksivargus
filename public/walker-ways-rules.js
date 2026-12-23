@@ -8,6 +8,7 @@
 import {roadClass} from './jams-rules.js'
 import {onIsland,inMedian} from './road-joins.js'
 import {walkerPath} from './traffic.js'
+import {flareAt} from './street-edge-rules.js' // B1746
 import {switchAt,viaCrossings,REROUTE} from './crossings-rules.js'
 
 // fast: a one-way carriageway signed this fast (km/h) all along; apart: how far the other carriageway of a divided road
@@ -33,10 +34,12 @@ function make({ways=[],reach=[],beyond=[],forks,medians}){
   for(const list of [ways,reach||none,beyond||none])for(const w of list){
     if(!carriage(w))continue
     const r=w.width/2,big=major(w),twin=w.oneway&&w.name&&!w.link
+    let s=0
     for(let k=1;k<w.line.length;k++){
       const [x,z]=w.line[k-1],[u,v]=w.line[k],len=Math.hypot(u-x,v-z)
       if(len<.1)continue
-      const seg={w,x,z,dx:(u-x)/len,dz:(v-z)/len,len,r,big}
+      const seg={w,x,z,dx:(u-x)/len,dz:(v-z)/len,len,r,big,s}
+      s+=len
       if(twin){let l=names.get(w.name);if(!l)names.set(w.name,l=[]);l.push(seg)}
       // In pieces of 30 m at most, so a long slanting street does not fill the cells of its whole box.
       for(let n=Math.ceil(len/30),m=0;m<n;m++){
@@ -54,8 +57,8 @@ function make({ways=[],reach=[],beyond=[],forks,medians}){
     if(l)for(let i=0;i<l.length;i++){
       const g=l[i],a=(x-g.x)*g.dx+(z-g.z)*g.dz
       if(a<0||a>g.len||!!g.w.bridge!==bridge)continue
-      const off=Math.abs((x-g.x)*g.dz-(z-g.z)*g.dx)
-      if(off>=g.r)continue
+      const lat=(x-g.x)*g.dz-(z-g.z)*g.dx,off=Math.abs(lat)
+      if(off>=(g.w.flare?g.r+flareAt(g.w,g.s+a,lat>0?1:-1):g.r))continue
       if(!(ux||uz)||Math.abs(ux*g.dx+uz*g.dz)>=RULE.straight)return 3
       worst=Math.max(worst,g.big?2:1)
     }

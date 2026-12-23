@@ -6,6 +6,7 @@
 // All of it from the map and the walkers' routes on the shared clock, so every player sees the same. Pure, for
 // streets.js, road-art.js, crossing-signs.js, signals.js and the tests.
 import {pointAt,nearest,lengthOf} from './road-joins.js'
+import {flareAt} from './street-edge-rules.js' // B1746
 import {lanesOf,laneOffset} from './traffic.js'
 import {zebra} from './markings-rules.js'
 import {roadClass,hash,unit,CYCLE,GO} from './jams-rules.js'
@@ -155,7 +156,7 @@ export function signSpots(c,covered=()=>null){
   const {way}=c,{p,dir}=pointAt(way.line,c.s),half=Math.abs(c.far-c.near)/2,o=way.width/2+SIGN.kerb,out=[]
   // Right of heading +dir is the kerb of the traffic going along the line; it comes from the low end.
   for(const side of [1,-1]){
-    const facing=way.oneway?1:side,along=-(half+SIGN.edge)*facing,[ox,oz]=across(dir,side*o)
+    const facing=way.oneway?1:side,along=-(half+SIGN.edge)*facing,[ox,oz]=across(dir,side*(o+flareAt(way,c.s,-side)))
     const x=p[0]+dir[0]*along+ox,z=p[1]+dir[1]*along+oz
     // B1808: nor in the lane of its own street, where that turns back on itself (a bus loop): the post is solid.
     if(covered(x,z,way,-.3)||covered(x,z,{bridge:way.bridge},.3))continue
@@ -166,7 +167,7 @@ export function signSpots(c,covered=()=>null){
 
 // ---- Walkers. A crossing as walkers use it: its middle, the street's heading, half the carriageway and half its
 // length, and whether it lies out on a street (no junction).
-export const walkOf=c=>{const {p,dir}=pointAt(c.way.line,c.s);return {x:p[0],z:p[1],dx:dir[0],dz:dir[1],hw:c.way.width/2,half:Math.abs(c.far-c.near)/2,mid:!c.j,id:Math.round(p[0])*7919+Math.round(p[1])}}
+export const walkOf=c=>{const {p,dir}=pointAt(c.way.line,c.s);return {x:p[0],z:p[1],dx:dir[0],dz:dir[1],hw:c.way.width/2+(c.way.flare?Math.max(flareAt(c.way,c.s,1),flareAt(c.way,c.s,-1)):0),half:Math.abs(c.far-c.near)/2,mid:!c.j,id:Math.round(p[0])*7919+Math.round(p[1])}}
 // Where a walker crossing at w steps off on one side (s +1 right of the heading): on the pavement by the kerb.
 export const KERB=.7
 export const kerbOf=(w,s)=>[w.x-w.dz*s*(w.hw+KERB),w.z+w.dx*s*(w.hw+KERB)]

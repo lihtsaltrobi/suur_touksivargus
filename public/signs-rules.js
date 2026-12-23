@@ -12,6 +12,7 @@
 //    same street goes on two-way. Not on a dual carriageway's halves, a ring or a slip road.
 //  - No stopping (371) and no parking (372) where the map bans it along a street, and where it has a sign node.
 import {pointAt,nearest,lengthOf} from './road-joins.js'
+import {flareAt} from './street-edge-rules.js' // B1746
 import {lanesOf,laneOffset} from './traffic.js'
 import {roadClass,GO,stopBack,LINK} from './jams-rules.js'
 import {seen} from './cycle-ways-rules.js'
@@ -43,7 +44,7 @@ export function spotAt(x,z,hx,hz,w,side=1,out=PLACE.kerb){
 // The same at s metres along a way for its traffic going dir (+1 along the line, -1 back).
 export function kerbSpot(way,s,dir,side=1,out=PLACE.kerb){
   const len=lengthOf(way.line),{p,dir:d}=pointAt(way.line,Math.max(0,Math.min(len,s)))
-  return {...spotAt(p[0],p[1],d[0]*dir,d[1]*dir,way.width,side,out),way}
+  return {...spotAt(p[0],p[1],d[0]*dir,d[1]*dir,way.width+2*flareAt(way,Math.max(0,Math.min(len,s)),-side*dir),side,out),way}
 }
 
 // ---- Junctions. The arms of node k: each street out of it (service roads too), followed through nodes where only it

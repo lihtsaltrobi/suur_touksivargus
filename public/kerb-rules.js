@@ -10,6 +10,7 @@
 import {roadClass} from './jams-rules.js'
 import {look} from './road-surface.js'
 import {prewar} from './housing-rules.js'
+import {flareAt,flared,filledAt,ISLAND} from './street-edge-rules.js'
 
 const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v))
 const smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t)}
@@ -82,16 +83,17 @@ export function wallAhead(near,x,z,nx,nz,max){
 }
 
 // A piece of line the other way round: from its end back to its start.
-const reverse=seg=>({...seg,ax:seg.ax+seg.dx*seg.len,az:seg.az+seg.dz*seg.len,dx:-seg.dx,dz:-seg.dz})
+const reverse=seg=>({...seg,ax:seg.ax+seg.dx*seg.len,az:seg.az+seg.dz*seg.len,dx:-seg.dx,dz:-seg.dz,s:seg.s+seg.len,sign:-1})
 
 // The lift of every point near the streets, in metres over the ground. o:
 //  ways: the carriageways round the tile; edges(way,s): road-joins.js edges at s metres along it (pavements bits 4 the
 //  right, side -1, and 8 the left, +1), as road-art.js asks it at the middle of each piece of about 10 m;
 //  width(way): its pavement's width (walkWidth); level(way): drawn without a kerb (a bridge, a way on a measured deck);
 //  crossings: [{x,z,dx,dz,half,reach}] a crossing's middle, the street's heading there, half its length along the
-//  street with the dropped kerb's margin, and how far across the street its kerbs lie.
+//  street with the dropped kerb's margin, and how far across the street its kerbs lie;
+//  tips: [x,z] the points of islands (street-edge-rules.js), where the kerb is flush.
 // Returns raise(x,z) with .rise(x,z) the same as a share of KERB.rise.
-export function field({ways=[],edges=()=>31,width=w=>walkWidth(w),level=()=>false,crossings=[]}={}){
+export function field({ways=[],edges=()=>31,width=w=>walkWidth(w),level=()=>false,crossings=[],tips=[]}={}){
   const C=12,grid=new Map(),put=(i,j,v)=>{const k=i*65536+j;let l=grid.get(k);if(!l)grid.set(k,l=[]);l.push(v)}
   const cover=(x0,z0,x1,z1,v)=>{for(let i=Math.floor(x0/C);i<=Math.floor(x1/C);i++)for(let j=Math.floor(z0/C);j<=Math.floor(z1/C);j++)put(i,j,v)}
   const records=new Map()
@@ -105,10 +107,10 @@ export function field({ways=[],edges=()=>31,width=w=>walkWidth(w),level=()=>fals
     for(let k=1;k<w.line.length;k++){
       const [ax,az]=w.line[k-1],[bx,bz]=w.line[k],len=Math.hypot(bx-ax,bz-az)
       if(len<.1){s+=len;continue}
-      const seg={rec,k,ax,az,dx:(bx-ax)/len,dz:(bz-az)/len,len,s,count:Math.ceil(len/10),bits:null,first:k===1,last:k===w.line.length-1,prev:rec.segs.at(-1)||null,next:null}
+      const seg={rec,k,ax,az,dx:(bx-ax)/len,dz:(bz-az)/len,len,s,count:Math.ceil(len/10),bits:null,first:k===1,last:k===w.line.length-1,prev:rec.segs.at(-1)||null,next:null,sign:1,flare:!!w.flare&&flared(w,s,s+len)}
       if(seg.prev)seg.prev.next=seg
       rec.segs.push(seg)
-      const r=rec.half+Math.max(W,2)+KERB.bridge+.5
+      const r=rec.half+Math.max(W,2)+KERB.bridge+.5+(seg.flare?Math.max(...w.flare.map(f=>Math.max(f.r,f.l))):0)
       cover(Math.min(ax,bx)-r,Math.min(az,bz)-r,Math.max(ax,bx)+r,Math.max(az,bz)+r,{seg})
       s+=len
     }
@@ -142,7 +144,7 @@ export function field({ways=[],edges=()=>31,width=w=>walkWidth(w),level=()=>fals
     open.splice(pair[1],1);open.splice(pair[0],1)
   }
   function joint(a,b){
-    const x=b.ax,z=b.az,r=a.rec.half+Math.max(a.rec.W,2)+.5
+    const x=b.ax,z=b.az,r=Math.max(a.rec.half,b.rec.half)+Math.max(a.rec.W,2)+.5
     cover(x-r,z-r,x+r,z+r,{joint:[a,b]})
   }
   // The pieces of road-art.js: their pavements, asked at each piece's middle, cached.
@@ -163,14 +165,18 @@ export function field({ways=[],edges=()=>31,width=w=>walkWidth(w),level=()=>fals
     const r=c.half+KERB.cross+.5,R=c.reach+.5
     cover(c.x-r-R,c.z-r-R,c.x+r+R,c.z+r+R,{crossing:c})
   }
+  const point=ISLAND.round+ISLAND.ease
+  for(const [x,z] of tips)cover(x-point,z-point,x+point,z+point,{tip:[x,z]})
   // Signed: along the segment, to its left (+, side +1 in streets.js add()) and the distance from its carriageway's
   // rectangle (square ends), negative inside.
   // B1720: into one array, not a new one: rise() runs for every walker and car every frame. B1730: of numbers, as a
   // fraction kept in a variable shared between functions makes a new object each time it is set.
+  // B1746: a carriageway's half width f metres along a piece, on the side of lat, wider where the street widens.
+  const halfAt=(seg,f,lat)=>seg.flare?seg.rec.half+flareAt(seg.rec.w,seg.s+seg.sign*Math.max(0,Math.min(seg.len,f)),lat*seg.sign>0?1:-1):seg.rec.half
   const at=new Float64Array(3)
   const frame=(seg,x,z)=>{
     const ux=x-seg.ax,uz=z-seg.az,f=ux*seg.dx+uz*seg.dz,lat=ux*seg.dz-uz*seg.dx
-    at[0]=f;at[1]=lat;at[2]=Math.max(Math.abs(lat)-seg.rec.half,-f,f-seg.len)
+    at[0]=f;at[1]=lat;at[2]=Math.max(Math.abs(lat)-halfAt(seg,f,lat),-f,f-seg.len)
   }
   // Each way's nearest frame, kept in one map and a pool of records reused from call to call (no garbage).
   // B1672: the record lies on the way itself (rec.near), good for the call that stamped it, and a way too far off to
@@ -185,20 +191,21 @@ export function field({ways=[],edges=()=>31,width=w=>walkWidth(w),level=()=>fals
     o.e=e;o.seg=seg;o.f=f;o.lat=lat;o.corner=corner
   }
   // On the carriageway itself: its strips run a few centimetres past each end of a piece (streets.js add()).
-  const on=(seg,f,lat)=>Math.abs(lat)<seg.rec.half-KERB.inside&&f>-.035&&f<seg.len+.035
+  const on=(seg,f,lat)=>Math.abs(lat)<halfAt(seg,f,lat)-KERB.inside&&f>-.035&&f<seg.len+.035
   // B1735: rise() runs for every walker, car and wheel every frame and went through all of its cell's items, about 18
   // downtown. A small cell of FINE metres keeps, the first time it is asked, only those that can reach a point of it,
   // in the same order, so the answer is the same to the bit: a distance to an item changes by at most the way moved, so
   // one further from the middle than its reach and the cell's half diagonal cannot matter anywhere in the cell.
   const FINE=3,half=FINE*Math.SQRT1_2+1e-6,small=new Map(),nobody=[]
   function reaches(item,x,z){
-    if(item.seg){frame(item.seg,x,z);return at[2]-half<=item.seg.rec.far}
+    if(item.seg){frame(item.seg,x,z);return at[2]-half*(item.seg.flare?1.6:1)<=item.seg.rec.far}
     if(item.joint){
       const [a,b]=item.joint
       frame(a,x,z);const fa=at[0],la=Math.abs(at[1])
       frame(b,x,z)
-      return fa+half>a.len&&at[0]-half<0&&Math.max(la,Math.abs(at[1]))-Math.min(a.rec.half,b.rec.half)-half<=a.rec.far
+      return fa+half>a.len&&at[0]-half<0&&Math.max(la,Math.abs(at[1]))-Math.max(a.rec.half,b.rec.half)-half<=a.rec.far
     }
+    if(item.tip)return Math.hypot(x-item.tip[0],z-item.tip[1])-half<point
     const c=item.crossing,ux=x-c.x,uz=z-c.z
     return Math.abs(ux*c.dx+uz*c.dz)-half<c.half+KERB.cross&&Math.abs(ux*c.dz-uz*c.dx)-half<=c.reach
   }
@@ -231,8 +238,9 @@ export function field({ways=[],edges=()=>31,width=w=>walkWidth(w),level=()=>fals
         // Past the end of the one and before the start of the next, on the outer side of the turn.
         const turn=a.dx*b.dz-a.dz*b.dx
         if(fa>a.len&&fb<0&&Math.abs(turn)>1e-3&&Math.sign(la)===Math.sign(turn)&&Math.sign(lb)===Math.sign(turn))
-          {const e=Math.max(Math.abs(la),Math.abs(lb))-Math.min(a.rec.half,b.rec.half);if(e<-KERB.inside&&!a.rec.flat)return 0;offer(a.rec,e,a,a.len,la,true)}
-      }else{
+          {const e=Math.max(Math.abs(la),Math.abs(lb))-Math.min(halfAt(a,a.len,la),halfAt(b,0,lb));if(e<-KERB.inside&&!a.rec.flat)return 0;offer(a.rec,e,a,a.len,la,true)}
+      }else if(item.tip)crossing=Math.min(crossing,smooth(ISLAND.round,point,Math.hypot(x-item.tip[0],z-item.tip[1])))
+      else{
         const c=item.crossing,ux=x-c.x,uz=z-c.z,along=Math.abs(ux*c.dx+uz*c.dz),across=Math.abs(ux*c.dz-uz*c.dx)
         if(across<=c.reach)crossing=Math.min(crossing,smooth(c.half,c.half+KERB.cross,along))
       }
@@ -244,7 +252,7 @@ export function field({ways=[],edges=()=>31,width=w=>walkWidth(w),level=()=>fals
       const q=near[n],r=q.rec
       if(!r.walk||q.e>Math.max(r.W,2))continue
       const s=q.lat>0?1:-1,i=q.corner?-1:Math.min(q.seg.count-1,Math.max(0,Math.floor(q.f/(q.seg.len/q.seg.count))))
-      if(i>=0&&!has(q.seg,i,s))continue
+      if(i>=0&&(!has(q.seg,i,s)||filledAt(r.w,q.seg.s+q.f,s)))continue
       if(!o||q.e<o.e){rec=r;o=q;side=s;j=i}
     }
     if(!o)return 0

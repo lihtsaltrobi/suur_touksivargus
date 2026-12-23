@@ -23,7 +23,7 @@ const worstOf=+opt('worst',0)
 const lie=(p,q)=>Math.hypot(q[0]-p[0],q[1]-p[1])
 
 async function tile(i,j){
-  const raw=await data('tile',i,j),t={...raw,...joinStreets([...raw.ways,...raw.reach],raw.ways.length,raw.beyond),x:i*300,z:j*300}
+  const raw=await data('tile',i,j),t={...raw,...joinStreets([...raw.ways,...raw.reach],raw.ways.length,raw.beyond,[i*300,j*300]),x:i*300,z:j*300}
   const near=[]
   for(let a=-1;a<2;a++)for(let b=-1;b<2;b++){
     const n=a||b?await data('tile',i+a,j+b).catch(()=>null):raw

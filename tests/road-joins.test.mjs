@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {forks,joinWays,edges,fills,onIsland,inMedian,besides,nearest,pointAt,lengthOf,ALL,TOUCH} from '../public/road-joins.js'
+import {forks,joinWays,edges,streetEdges,onIsland,inMedian,besides,nearest,pointAt,lengthOf,ALL,TOUCH} from '../public/road-joins.js'
 
 // A 15 m two-way road coming down from z=100 that parts at the origin into two one-way carriageways
 // (as Tulika at Endla). Driving on towards -z, the outgoing one keeps to the right (+x).
@@ -76,16 +76,18 @@ test('the patch reaches from the stem edges to both outer kerbs',()=>{
 // Two one-way carriageways drawn as separate ways, `apart` metres between centre lines.
 const pair=apart=>[{line:[[0,0],[0,-100]],width:7,oneway:true},{line:[[apart,-100],[apart,0]],width:7,oneway:true}]
 test('parallel carriageways a metre apart make one surface: no kerbs or pavement between, asphalt fills the gap',()=>{
-  const [a,b]=pair(8),m=besides([a,b])
+  const [a,b]=pair(8),m=streetEdges([a,b],[],[0,-50])
   // a runs towards -z, so b (+x) is on its right (side -1 in streets.js); b has a on its right too.
   assert.equal(edges(a,50)&(1|4),0);assert.equal(edges(a,50)&(2|8),2|8)
-  assert.deepEqual(fills(a,50),[.65,0]);assert.ok(fills(b,50)[0]>0)
+  const filled=(x,z)=>m.islands.fill.some(({polys:p})=>{for(let i=0;i<p.length;i+=1+2*p[i]){let l=0,r=0;for(let k=0,n=p[i];k<n;k++){const q=(k+1)%n,s=(p[i+1+2*q]-p[i+1+2*k])*(z-p[i+2+2*k])-(p[i+2+2*q]-p[i+2+2*k])*(x-p[i+1+2*k]);if(s>1e-3)l=1;if(s<-1e-3)r=1}if(!(l&&r))return true}return false})
+  for(let z=-10;z>=-90;z-=5)assert.ok(filled(4,z),'gap at '+z)
+  assert.ok(m.islands.rings.every(r=>r.inner.every(([x,z])=>z>-5||z<-95)),'no kerb in the gap')
   // Nobody walks in the filled gap either.
   assert.ok(inMedian(m,4,-50))
 })
 test('parallel carriageways further apart have a median with kerbs that nobody walks on',()=>{
-  const [a,b]=pair(19),m=besides([a,b])
-  assert.equal(edges(a,50)&(1|4),1);assert.deepEqual(fills(a,50),[0,0])
+  const [a,b]=pair(19),m=streetEdges([a,b],[],[0,-50])
+  assert.equal(edges(a,50)&(1|4),1);assert.ok(m.islands.rings.length)
   assert.ok(inMedian(m,9.5,-50));assert.ok(!inMedian(m,-6,-50))
 })
 test('streets 40 m apart or crossing are left alone',()=>{

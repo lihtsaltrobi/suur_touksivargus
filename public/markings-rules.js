@@ -3,6 +3,7 @@
 // none, where the lamp posts stand and which pieces of a bridge get a pillar. Pure, for streets.js, road-lamps.js,
 // water-bridges.js and the tests.
 import {pointAt,nearest,lengthOf} from './road-joins.js'
+import {flareAt} from './street-edge-rules.js' // B1746
 import {lanesOf,laneOffset} from './traffic.js'
 import {look} from './road-surface.js'
 
@@ -63,10 +64,10 @@ export function crossings(list,covered){
 }
 // The stripes of a crossing as quads [[x,z]...], half a metre wide and as long as the crossing, across the carriageway.
 export function stripes(z){
-  const {way,near,far}=z,w=way.width,n=Math.max(1,Math.floor((w-.4)/(2*zebra.stripe))),mid=(near+far)/2
+  const {way,near,far}=z,mid=(near+far)/2,l=flareAt(way,mid,1),r=flareAt(way,mid,-1),w=way.width+l+r,n=Math.max(1,Math.floor((w-.4)/(2*zebra.stripe)))
   const {p,dir}=pointAt(way.line,mid),[nx,nz]=[dir[1],-dir[0]],half=Math.abs(far-near)/2,out=[]
   for(let i=0;i<n;i++){
-    const c=(i-(n-1)/2)*2*zebra.stripe
+    const c=(i-(n-1)/2)*2*zebra.stripe+(l-r)/2
     out.push([[-1,-1],[1,-1],[1,1],[-1,1]].map(([u,v])=>[p[0]+dir[0]*u*half+nx*(c+v*zebra.stripe/2),p[1]+dir[1]*u*half+nz*(c+v*zebra.stripe/2)]))
   }
   return out
@@ -142,7 +143,7 @@ export const lampEvery=34,lampBack=.95
 export const lampLit=(way,town=false)=>!way.bridge&&!way.passage&&(way.width>=7?painted(way):town&&way.width>=5&&!!way.name&&look(way).paved)
 // A post at d metres along the way, back metres behind the kerb.
 export function lampAt(way,d,side,back=lampBack){
-  const {p,dir}=pointAt(way.line,d),o=way.width/2+back
+  const {p,dir}=pointAt(way.line,d),o=way.width/2+flareAt(way,d,side)+back
   return {along:d,side,x:p[0]+dir[1]*side*o,z:p[1]-dir[0]*side*o,a:Math.atan2(-dir[1]*side,dir[0]*side)}
 }
 // B1716: where a post goes when its own spot is taken: [metres along, metres behind the kerb, tight], the first free one.

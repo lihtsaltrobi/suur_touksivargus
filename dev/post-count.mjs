@@ -18,7 +18,7 @@ const {near,grid}=await from('props-rules.js'),{asphalt}=await from('streets.js'
 const {drive}=await from('physics.js'),{finish,begin}=await from('build-steps.js'),{same}=await from('thing-rules.js'),{solid}=await from('shapes.js')
 
 async function made(i,j,raw){
-  const t={...raw,...joinStreets([...raw.ways,...raw.reach],raw.ways.length,raw.beyond),x:i*300,z:j*300}
+  const t={...raw,...joinStreets([...raw.ways,...raw.reach],raw.ways.length,raw.beyond,[i*300,j*300]),x:i*300,z:j*300}
   Object.assign(t,{g:group(new T.Group()),dynamic:new T.Group(),solids:[],covers:[],props:[],things:[],lamps:[],rides:[],traffic:[],cars:[],walkers:[],animals:[],pumps:[],
     forecourts:[],keep:[],benches:[],standing:[],decked:[],bays:[],stood:[],platforms:[],plates:[],marks:[],lots:[],lotTrees:[],grades:[],fuel:[],height:()=>0,
     names:raw.labels.filter(r=>r.length===4),addresses:raw.labels.filter(r=>r.length===6)})

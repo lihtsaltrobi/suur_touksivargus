@@ -7,6 +7,7 @@ import {carAt} from './car-parks-rules.js'
 import {unlike,askew} from './repeat-rules.js'
 import {look} from './road-surface.js'
 import {halfStreet,halfSide,HALF} from './half-parking-rules.js'
+import {flareEnds} from './street-edge-rules.js'
 
 // Metres. half: half a parked car's width; gutter: from the kerb to its side; mover: half a moving car's width and
 // clear the room between them; pitch: one place along the kerb, take: the share of places taken. junction: how far a
@@ -80,7 +81,8 @@ export function places(way,box,o={}){
   const street=w=>w.width>=4&&(w.name||w.width>=6),mine=boxOf(line)
   const others=(o.others||[]).filter(w=>{const b=boxOf(w.line),r=K.junction+4+way.width/2+w.width/2;return b[0]<=mine[2]+r&&b[2]>=mine[0]-r&&b[1]<=mine[3]+r&&b[3]>=mine[1]-r})
   const streets=others.filter(street),paths=others.filter(w=>!street(w))
-  for(let s=Math.ceil(K.end/K.pitch)*K.pitch;s<=total-K.end;s+=K.pitch){
+  const [from,to]=flareEnds(way) // B1746: not where the street widens
+  for(let s=Math.ceil(Math.max(K.end,from+2.5)/K.pitch)*K.pitch;s<=total-Math.max(K.end,to+2.5);s+=K.pitch){
     // The car's length as a chord of the line, which must run nearly straight under it.
     const p=pointAt(line,s-2.25),q=pointAt(line,s+2.25),m=pointAt(line,s),len=Math.hypot(q[0]-p[0],q[1]-p[1])
     if(len<4.3)continue

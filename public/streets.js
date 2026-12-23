@@ -10,7 +10,8 @@ import {deckHeight} from './platform-rules.js'
 import {look,pattern} from './road-surface.js'
 import {kinds as cyclePaths,lanes,lane as cycleLane,laneAt,lineAt,fits,marks,bicycle,red,grey,white} from './cycle-ways-rules.js'
 import {lanesOf} from './traffic.js'
-import {pointAt,edges as edgesAt,fills} from './road-joins.js'
+import {pointAt,edges as edgesAt} from './road-joins.js'
+import {flareAt,flared,filledAt,ISLAND} from './street-edge-rules.js' // B1746
 import {rank,lift as layer} from './road-layers.js'
 import {crossings as zebraPlan,stripes,stopLine,zebra,defaultTurns,arrowSpots} from './markings-rules.js'
 import {place as mapped,merge as crossingsOf} from './crossings-rules.js'
@@ -229,8 +230,8 @@ function* madeKerbs(t,ways){
   }
   const deckWays=t.grid&&t.grades?.length?t.grades:null
   if(late())yield
-  const raise=kerbField({ways:all,edges:edgesAt,width,level:w=>!!deckWays&&!!carrier(deckWays,w),
-    crossings:zebras.filter(z=>z.way.width>=6&&look(z.way).paved).map(z=>({x:z.p[0],z:z.p[1],dx:z.dir[0],dz:z.dir[1],half:Math.abs(z.far-z.near)/2+DROP.margin,reach:z.way.width/2+width(z.way)+.5}))})
+  const raise=kerbField({ways:all,edges:edgesAt,width,tips:t.medians?.islands?.tips,level:w=>!!deckWays&&!!carrier(deckWays,w),
+    crossings:zebras.filter(z=>z.way.width>=6&&look(z.way).paved).map(z=>({x:z.p[0],z:z.p[1],dx:z.dir[0],dz:z.dir[1],half:Math.abs(z.far-z.near)/2+DROP.margin,reach:z.way.width/2+(z.way.flare?Math.max(flareAt(z.way,(z.near+z.far)/2,1),flareAt(z.way,(z.near+z.far)/2,-1)):0)+width(z.way)+.5}))})
   const made={reach:t.reach,mapped:t.crossings,grades:t.grades,areas:t.areas,under,junctions:list,zebras,raise,width}
   tileStreets.set(ways,made)
   return made
@@ -402,10 +403,26 @@ const pathOf=way=>way?.bike&&way.bike[0]!==cyclePaths.split&&look(way).paved?[wa
 const lift=way=>way?.surface&&way.surface!=='asphalt'?.068:.074
 // B1418: the carriageways of a tile on a 10 m grid, so a kerb line or lane dash that would run across
 // another carriageway's asphalt in a junction is left out and the junction keeps one clean outline.
+// B1746: its pieces as [way, from x, z, to x, z, half its width], in short ones where it widens (street-edge-rules.js).
+function pieces(w){
+  const out=[]
+  let s=0
+  for(let k=1;k<w.line.length;k++){
+    const [x,z]=w.line[k-1],[u,v]=w.line[k],len=w.flare?Math.hypot(u-x,v-z):0
+    if(!len||!flared(w,s,s+len)){out.push([w,x,z,u,v,w.width/2]);s+=len;continue}
+    const n=Math.max(1,Math.round(len/2)),dx=(u-x)/len,dz=(v-z)/len
+    for(let i=0;i<n;i++){
+      const a=len*i/n,b=len*(i+1)/n,r=flareAt(w,s+(a+b)/2,-1),l=flareAt(w,s+(a+b)/2,1),o=(l-r)/2,at=d=>[x+dx*d+dz*o,z+dz*d-dx*o]
+      out.push([w,...at(a),...at(b),w.width/2+(l+r)/2])
+    }
+    s+=len
+  }
+  return out
+}
 export function asphalt(ways){
   const grid=new Map(),C=10
-  for(const w of ways)if(w.width>=5&&w.line?.length>1)for(let k=1;k<w.line.length;k++){
-    const [x,z]=w.line[k-1],[u,v]=w.line[k],seg=[w,x,z,u,v],r=w.width/2
+  for(const w of ways)if(w.width>=5&&w.line?.length>1)for(const seg of pieces(w)){
+    const [,x,z,u,v,r]=seg
     for(let i=Math.floor((Math.min(x,u)-r)/C);i<=Math.floor((Math.max(x,u)+r)/C);i++)
       for(let j=Math.floor((Math.min(z,v)-r)/C);j<=Math.floor((Math.max(z,v)+r)/C);j++){const q=i*8192+j;if(!grid.has(q))grid.set(q,[]);grid.get(q).push(seg)}
   }
@@ -413,10 +430,10 @@ export function asphalt(ways){
   // A way other than self (and not across a bridge or tunnel from it) whose asphalt covers x,z by margin.
   // skip: ways that do not count (B1747).
   const covers=(x,z,self,margin=.35,skip)=>{
-    for(const [w,a,b,u,v] of grid.get(Math.floor(x/C)*8192+Math.floor(z/C))||[]){
+    for(const [w,a,b,u,v,r] of grid.get(Math.floor(x/C)*8192+Math.floor(z/C))||[]){
       if(!other(w,self)||skip?.has(w))continue
       const dx=u-a,dz=v-b,l2=dx*dx+dz*dz,f=l2?Math.max(0,Math.min(1,((x-a)*dx+(z-b)*dz)/l2)):0
-      if(Math.hypot(x-a-dx*f,z-b-dz*f)<w.width/2-margin)return w
+      if(Math.hypot(x-a-dx*f,z-b-dz*f)<r-margin)return w
     }
     return null
   }
@@ -425,7 +442,7 @@ export function asphalt(ways){
     const out=new Set()
     for(let i=Math.floor(x0/C);i<=Math.floor(x1/C);i++)for(let j=Math.floor(z0/C);j<=Math.floor(z1/C);j++)
       for(const seg of grid.get(i*8192+j)||[])if(other(seg[0],self))out.add(seg)
-    return [...out].map(([way,a,b,u,v])=>({way,a:[a,b],b:[u,v],r:way.width/2}))
+    return [...out].map(([way,a,b,u,v,r])=>({way,a:[a,b],b:[u,v],r}))
   }
   return covers
 }
@@ -795,8 +812,11 @@ export function pavement(t,{snow=seasonCover.snow.value>0}={}){
       // B1652: walkFrom as it is now: the pieces' corners are counted when the tile's layers are laid, after it is 0 again,
       // so the paving to a house counted from 0 and drew the kerb's snow bank down the middle of a wide pavement.
       const [x,z]=point(d,offset),[u,v]=point(d,offset+1),[f,g]=point(d+1,offset),s=Math.sign(offset),c=cover,inner=walkFrom
-      cover=c===lane?(X,Z)=>((X-x)*(u-x)+(Z-z)*(v-z))/(width/2):c===kerbstone?(X,Z)=>4.3+s*((X-x)*(u-x)+(Z-z)*(v-z)):(X,Z)=>walkAt(inner+width/2+s*((X-x)*(u-x)+(Z-z)*(v-z)))
-      cover.along=(X,Z)=>d+(X-x)*(f-x)+(Z-z)*(g-z)
+      // B1746: by an edge that moves (point slants it) from that edge, not square to the middle line.
+      const ax=u-x,az=v-z,fx=f-x,fz=g-z,slant=Math.abs(ax*fx+az*fz)>1e-6?ax*fz-az*fx:0
+      const off=slant?(X,Z)=>((X-x)*fz-(Z-z)*fx)/slant:(X,Z)=>(X-x)*ax+(Z-z)*az
+      cover=c===lane?(X,Z)=>off(X,Z)/(width/2):c===kerbstone?(X,Z)=>4.3+s*off(X,Z):(X,Z)=>walkAt(inner+width/2+s*off(X,Z))
+      cover.along=slant?(X,Z)=>d+(ax*(Z-z)-az*(X-x))/slant:(X,Z)=>d+(X-x)*fx+(Z-z)*fz
     }
     area([[-1,-1],[-1,1],[1,1],[1,-1]].map(([i,j])=>point(d+i*length/2,offset+j*width/2)),h,color,ground,cover,touch,lifted)
   }
@@ -870,10 +890,11 @@ export function pavement(t,{snow=seasonCover.snow.value>0}={}){
     const bits=edgesAt(way,(z.near+z.far)/2),half=Math.abs(z.far-z.near)/2+DROP.margin,[nx,nz]=[dir[1],-dir[0]]
     for(const s of [-1,1]){
       if(!(bits&(s<0?4:8)))continue
-      const at=(d,o)=>[p[0]+dir[0]*d+nx*s*o,p[1]+dir[1]*d+nz*s*o],o1=w/2,o2=w/2+DROP.flush+DROP.tactile
-      const cover=(X,Z)=>DROP.code+DROP.scale*Math.max(0,s*((X-p[0])*nx+(Z-p[1])*nz)-w/2)
+      const at=(d,o)=>[p[0]+dir[0]*d+nx*s*o,p[1]+dir[1]*d+nz*s*o]
+      const edge=d=>w/2+flareAt(way,(z.near+z.far)/2+d,s),e0=edge(-half),e1=edge(half),o1=(e0+e1)/2,wide=DROP.flush+DROP.tactile // B1746: along an edge that moves
+      const cover=(X,Z)=>DROP.code+DROP.scale*Math.max(0,s*((X-p[0])*nx+(Z-p[1])*nz)-o1)
       cover.along=(X,Z)=>(X-p[0])*dir[0]+(Z-p[1])*dir[1]+half
-      area([at(-half,o1),at(half,o1),at(half,o2),at(-half,o2)],DROP.h,DROP.color,ground,cover,away,raised(way)) // B1618: flush, by the kerb's lift
+      area([at(-half,e0),at(half,e1),at(half,e1+wide),at(-half,e0+wide)],DROP.h,DROP.color,ground,cover,away,raised(way)) // B1618: flush, by the kerb's lift
     }
   }
   function block(x,z,y,w,h,d,a,color,taper=1){
@@ -959,8 +980,8 @@ export function pavement(t,{snow=seasonCover.snow.value>0}={}){
     // marks: where the dashed lines between lanes go, metres from the centre.
     // edges (road-joins.js): which kerb lines (bits 1 right, 2 left), pavements (4, 8) and lane dashes (16) to draw,
     // so where carriageways fork the island and the entry patch take over.
-    // run: how far along its way the piece's line starts (null: none), for what changes within a piece: the asphalt added
-    // on the right and left, out to a carriageway that touches this one, and the edges' lines and kerbs.
+    // run: how far along its way the piece's line starts (null: none), for what changes within a piece: the edges' lines
+    // and, B1746, the edges themselves where the street widens (street-edge-rules.js), in steps of about 2 m.
     add(point,d,len,width,from=-Infinity,to=Infinity,way=null,marks=[0],edges=31,run=null){
       // Carriageways crossing share one plane, so in a junction both fade to the same plain slush.
       const touch=width>3?patches(around(near(),way,...point(d),len/2+width/2)):away,ground=on(way),made=lookOf(way),top=lift(way)
@@ -968,11 +989,19 @@ export function pavement(t,{snow=seasonCover.snow.value>0}={}){
       paving=foot?foot[0]:film===swept?0:patternOf(way)
       const kerbs=width>=6&&made.paved?kerbsOf(edges):0,partners=width>3&&partnersOf(way)
       const others=width>3&&way?beside([[-1,-1],[-1,1],[1,1],[1,-1]].map(([i,j])=>point(d+i*len/2,j*width/2)),way):[]
+      const moves=run!=null&&width>3&&flared(way,run+d-len/2,run+d+len/2),steps=moves?Math.max(1,Math.round(len/2)):1,step=len/steps
       if(width>3){roadway=way;prio=priority(way)}
+      if(moves)for(let i=0;i<steps;i++){
+        const s0=d-len/2+step*i-(i?0:.03),s1=d-len/2+step*(i+1)+(i<steps-1?0:.03),at=s=>[-width/2-flareAt(way,run+s,-1),width/2+flareAt(way,run+s,1)]
+        const [r0,l0]=at(s0),[r1,l1]=at(s1),mid=(r0+l0+r1+l1)/4,half=(l0+l1-r0-r1)/4,[x,z]=point(s0,mid),[u,v]=point(s0,mid+1),[f,g]=point(s0+1,mid)
+        const across=(X,Z)=>Math.max(-1,Math.min(1,((X-x)*(u-x)+(Z-z)*(v-z))/half));across.along=(X,Z)=>s0+(X-x)*(f-x)+(Z-z)*(g-z)
+        street=codeOf(way,kerbs,others.length?edgeRuns((a,b)=>point(a,b+mid),s0,s1,2*half,others,9)[0].meets:0)
+        area([point(s0,r0),point(s0,l0),point(s1,l1),point(s1,r1)],top,made.color,ground,across,touch)
+      }
       // B981: in a fork the piece goes in runs of about 2 m, each knowing which of its edges meet the partner's asphalt;
       // B1768: and wherever another carriageway lies over or beside it, as in a crossing;
       // the ends keep their few centimetres over the next piece.
-      if(others.length)for(const run of edgeRuns(point,d-len/2,d+len/2,width,others)){
+      else if(others.length)for(const run of edgeRuns(point,d-len/2,d+len/2,width,others)){
         const s0=run.from-(run.from<=d-len/2+1e-6?.03:0),s1=run.to+(run.to>=d+len/2-1e-6?.03:0)
         street=codeOf(way,kerbs,run.meets)
         strip(point,(s0+s1)/2,s1-s0,0,width,top,made.color,ground,lane,touch)
@@ -980,26 +1009,6 @@ export function pavement(t,{snow=seasonCover.snow.value>0}={}){
         street=width>3?codeOf(way,kerbs):foot[1] // B1646: a pedestrian street's code
         strip(point,d,len+.06,0,width,width>3?top:pathLift,width>3?made.color:path,ground,width>3?lane:film,touch)
       }
-      // B981: a fill reaches a carriageway beside this one, so neither of its edges is the road's.
-      street=width>3?codeOf(way,0,3):0
-      // B1752: in steps of about 2 m, as wide as the gap is there, and where the two part it narrows to a point.
-      const n=run!=null&&(way.beside||way.joins)?Math.max(1,Math.round(len/2)):1,step=len/n,at=i=>d-len/2+step*i
-      const reachOut=n>1||run!=null&&way.beside?Array.from({length:n+1},(_,i)=>fills(way,run+at(i))):null
-      // The piece's steps on one side that keep() wants, those that run on straight as one: lay() gets where such a run
-      // starts and ends along the piece, and how wide the added asphalt is at both.
-      const along=(side,keep,lay)=>{
-        const k=side<0?0:1,out=i=>reachOut?reachOut[i][k]:0
-        for(let i=0;i<n;){
-          if(!keep(i,out)){i++;continue}
-          let j=i+1
-          const slope=out(j)-out(i)
-          while(j<n&&keep(j,out)&&Math.abs(out(j+1)-out(j)-slope)<.02)j++
-          lay(at(i)-(i?0:.03),at(j)+(j<n?0:.03),out(i),out(j));i=j
-        }
-      }
-      if(reachOut)for(const side of [-1,1])along(side,(i,out)=>out(i)>.02||out(i+1)>.02,(a,b,f,g)=>{
-        const e=side*width/2;area([point(a,e),point(a,e+side*f),point(b,e+side*g),point(b,e)],top,made.color,ground,1,touch)
-      })
       paving=street=0;roadway=null;prio=0
       // B1411: cobbles, pavers and gravel carry no paint; a gravel road has no kerbs or pavements either.
       if(width<6||!made.paved)return
@@ -1010,28 +1019,63 @@ export function pavement(t,{snow=seasonCover.snow.value>0}={}){
       // B981: a dash that would reach into a fork partner's asphalt is left out, so the lanes end before the overlap.
       const clear=m=>!partners||[-.5,-.25,0,.25,.5].every(f=>{const [x,z]=point(d+f*dash,m);return ![...partners].some(w=>inside(w,x,z))})
       if(edges&16&&d-dash/2>=from&&d+dash/2<=to)for(const m of marks)if(!(double&&m===0)&&!under(...point(d,m),way,.3,next)&&clear(m)&&!onZebra(way,...point(d,m),dash/2))strip(point,d,dash,m,.15,layer.line,paint,ground,marking,touch)
+      const n=run!=null&&(way.beside||way.joins)?Math.max(1,Math.round(way.beside?.open?len:len/2)):1
       for(const side of [-1,1]){
         const bit=side<0?1:2
-        // B1618: raised kerb, width by class, to the houses. B1645: laid by the street's wear (ground-detail-rules.js).
-        if(edges&bit<<2){street=codeOf(way);walk(point,d,len,width,side,way,ground);street=0}
+        // B1746: along an edge that moves, step by step, each measured from the edge as it runs there.
+        for(let i=0;i<steps;i++){
+          const s0=d-len/2+step*i,s1=s0+step,f=moves?flareAt(way,run+s0,side):0,g=moves?flareAt(way,run+s1,side):0
+          const edge=moves?(s,o=0)=>point(s,o+side*(f+(g-f)*(s-s0)/step)):point
+          // B1618: raised kerb, width by class, to the houses. B1645: laid by the street's wear (ground-detail-rules.js).
+          // None where the ground beside it is filled.
+          if(edges&bit<<2){
+            street=codeOf(way)
+            const m=run!=null&&way.beside?.open?Math.max(1,Math.round(step)):1,shut=[]
+            for(let k=0;k<m;k++)shut.push(m>1&&filledAt(way,run+s0+step/m*(k+.5),side))
+            for(let k=0;k<m;){let e=k+1;while(e<m&&shut[e]===shut[k])e++;if(!shut[k])walk(edge,s0+step/m*(k+e)/2,step/m*(e-k),width,side,way,ground);k=e}
+            street=0
+          }
+          if(moves&&made.lined&&edgesAt(way,run+(s0+s1)/2)&bit)kerb(edge,Math.max(a,s0),Math.min(b,s1),side*(width/2-EDGE_LINE),way,ground,touch)
+        }
+        if(moves)continue
         // B1752: the edge's line starts and ends where the edge does, not at the end of a piece of 10 m.
-        const bits=i=>n>1&&made.lined?edgesAt(way,run+at(i+.5)):edges
+        const at=i=>d-len/2+len/n*i,bits=i=>n>1&&made.lined?edgesAt(way,run+at(i+.5)):edges
         for(let i=0;i<n;){
           if(!(bits(i)&bit)){i++;continue}
           let j=i+1;while(j<n&&bits(j)&bit)j++
           kerb(point,Math.max(a,at(i)),Math.min(b,at(j)),side*(width/2-EDGE_LINE),way,ground,touch) // B1278: clear of the gutter
           i=j
         }
-        // B1746: along a median, which has no pavement, the kerb alone, out to the island's point.
-        if(run!=null&&!(edges&bit<<2)){
-          street=codeOf(way)
-          along(side,i=>(edgesAt(way,run+at(i+.5))&(bit|bit<<2))===bit,(a,b,f,g)=>{
-            const e=side*width/2,[x,z]=point(a,e+side*f),[u,v]=point(b,e+side*g),l=Math.hypot(u-x,v-z)||1,nx=side*(v-z)/l,nz=-side*(u-x)/l
-            const cover=(X,Z)=>4.05+Math.min(.5,Math.max(0,(X-x)*nx+(Z-z)*nz));cover.along=(X,Z)=>a+((X-x)*(u-x)+(Z-z)*(v-z))/l
-            area([[x,z],[x+nx*.5,z+nz*.5],[u+nx*.5,v+nz*.5],[u,v]],.067,granite,ground,cover)
-          })
-          street=0
+      }
+    },
+    // B1746: the islands between the tile's carriageways (street-edge-rules.js islands): their kerbs, and the asphalt over
+    // what is too narrow for one: under any other asphalt, and under the kerbs and pavements too in a street's corner (lay()).
+    *islands(list){
+      const box=[t.x-152,t.x+152,t.z-152,t.z+152],out=poly=>{const [x0,x1,z0,z1]=bounds(poly);return x0>box[1]||x1<box[0]||z0>box[3]||z1<box[2]}
+      let n=0
+      for(const {way,inner,outer} of list?.rings||[]){
+        const ground=on(way)
+        street=codeOf(way)
+        for(let i=1,run=0;i<inner.length;i++){
+          const [x,z]=outer[i-1],[u,v]=outer[i],len=Math.hypot(u-x,v-z),from=run,poly=[outer[i-1],inner[i-1],inner[i],outer[i]]
+          run+=len
+          if(len<.005||out(poly))continue
+          if(++n%40===0&&late())yield
+          const dx=(u-x)/len,dz=(v-z)/len // the ground on its left
+          const cover=(X,Z)=>4.05+Math.min(.5,Math.max(0,(Z-z)*dx-(X-x)*dz-ISLAND.under));cover.along=(X,Z)=>from+(X-x)*dx+(Z-z)*dz
+          area(poly,.067,granite,ground,cover,away,raised(way))
         }
+        street=0
+      }
+      for(const {way,polys,top} of list?.fill||[])for(let i=0;i<polys.length;i+=1+2*polys[i]){
+        const poly=[]
+        for(let k=0;k<polys[i];k++)poly.push([polys[i+1+2*k],polys[i+2+2*k]])
+        if(out(poly))continue
+        if(++n%40===0&&late())yield
+        const [x,z]=poly[0]
+        paving=patternOf(way);street=codeOf(way,0,3)
+        area(poly,top?.0705:.06,lookOf(way).color,on(way),.5,patches(around(near(),way,x,z,4)))
+        paving=street=0
       }
     },
     // B1447: what makes a piece of a path or a street one for cyclists: the red or grey half of a divided path, the
@@ -1163,8 +1207,10 @@ export function pavement(t,{snow=seasonCover.snow.value>0}={}){
     // edges (road-joins.js), of the way as it runs from `from` into `to`: B1746: a pavement, a kerb and an edge line only
     // where the pieces on both sides have them. Every bend had them, so along a median or between two carriageways side
     // by side, where the pieces have no pavement, lone wedges of pavement and kerb lay in the grass and on the asphalt.
-    // run: how far along the way it lies (null: at its end), for the asphalt added beside it there (add()).
-    bend(at,from,to,width,way=null,edges=31,run=null){
+    // flare: what the way adds on the right and left there (street-edge-rules.js flareAt), as the bend runs.
+    bend(at,from,to,width,way=null,edges=31,flare=null){
+      const lanesWide=width
+      if(flare)width+=2*flare[from[0]*to[1]-from[1]*to[0]>0?1:0] // the outer side
       // The wedge of a bend fans out from the centre line, so its slush is measured radially;
       // capped at the kerb, or the mitre tip drew a snow-bank spike into the road.
       const across=(u,v)=>Math.min(1,Math.hypot(u-at[0],v-at[1])/(width/2))
@@ -1178,9 +1224,6 @@ export function pavement(t,{snow=seasonCover.snow.value>0}={}){
       const meets=width>3&&way&&past&&beside([past],way).some(w=>inside(w,...past))?2:0
       street=width>3?codeOf(way,width>=6&&made.paved?3:0,meets):foot[1]
       if(width>3){roadway=way;prio=priority(way)}
-      // B1752: the asphalt added out to a carriageway beside this one closes round the bend as well.
-      const added=run!=null&&outer&&way?.beside?fills(way,run)[outer<0?0:1]:0,edge=width/2+added
-      if(added>.02)for(const p of mitre(at,from,to,width/2,edge))area(p,lift(way),made.color,ground,1,touch)
       for(const p of fan)area(p,width>3?lift(way):pathLift,width>3?made.color:path,ground,width>3?across:film,touch)
       paving=street=0;roadway=null;prio=0
       if(width<6||!made.paved||!rim)return
@@ -1188,16 +1231,11 @@ export function pavement(t,{snow=seasonCover.snow.value>0}={}){
       if(line&&way&&!under(...rim,way,.35,onward(way))){
         const arc=(o,w,h,color,cover)=>{for(const p of mitre(at,from,to,o-w/2,o+w/2))area(p,h,color,ground,cover,touch)}
         if(made.lined)arc(width/2-EDGE_LINE,.13,layer.paint,paint,marking)
-        const code=way.cycle&&fits(width,way.cycle)?way.cycle[outer<0?0:1]:0
+        const code=way.cycle&&fits(lanesWide,way.cycle)?way.cycle[outer<0?0:1]:0
         if(code&&code!==lanes.symbols){
-          if(code===lanes.red)arc(Math.abs(laneAt(width,1)),cycleLane.width,.081,red,coat)
-          arc(Math.abs(lineAt(width,1)),cycleLane.line,.092,white,marking)
+          if(code===lanes.red)arc(Math.abs(laneAt(lanesWide,1)),cycleLane.width,.081,red,coat)
+          arc(Math.abs(lineAt(lanesWide,1)),cycleLane.line,.092,white,marking)
         }
-      }
-      if(!walked&&line&&way){
-        street=codeOf(way)
-        for(const p of mitre(at,from,to,edge,edge+.5))area(p,.067,granite,ground,(u,v)=>4.05+Math.min(.5,Math.max(0,Math.hypot(u-at[0],v-at[1])-edge)))
-        street=0
       }
       if(walked){
         // B1618: as wide as the way's pavement, on the kerb's lift, with the kerb's face round the outer corner.
