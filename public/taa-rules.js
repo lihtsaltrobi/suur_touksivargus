@@ -5,7 +5,8 @@
 // wires, poles, fences and window grids stop crawling, and the screen-door cross-fades (fade-art.js, grove.js), whose
 // pattern then turns each frame (`ditherFrame`), are averaged into a smooth blend. Near vehicles
 // and players are carried with their own motion (B1792, taa-movers-rules.js), what moves further off is not: the history is pulled into the colours the pixel's neighbours show now (YCoCg variance
-// clipping, `clip`), so they leave no trail. Only the 3D picture: the HUD is HTML above the canvas and stays sharp.
+// clipping, `clip`), so they leave no trail. While nothing moves each pixel remembers what the jitter shows it and its
+// history grows long (B1318, `steady`), so a still view stands still. Only the 3D picture: the HUD is HTML above the canvas and stays sharp.
 export const modes=['msaa','taa','both']
 export const labels={msaa:'MSAA',taa:'TAA',both:'TAA + MSAA'}
 export const storeKey='aa'
@@ -39,22 +40,55 @@ export const ndc=([x,y],w,h)=>[2*x/Math.max(1,w),2*y/Math.max(1,h)]
 
 // The screen-door pattern's turn (fade-art.js, grove.js): with TAA on it moves every frame, so over the history each
 // pixel shows both models in their shares and the blend comes out smooth; off it stands still (0), as before B1315.
-// Sixteen steps, as the fades' shares (lod-rules.js), each offset by Jimenez's interleaved-gradient-noise step.
-export const DITHER=16,DITHER_STEP=5.588238
+// Each step is offset by Jimenez's interleaved-gradient-noise step. B1318: as many steps as the jitter has offsets, so
+// a pixel sees the same picture again every SAMPLES frames and its steadiness can be told (steady, below); it was 16.
+export const DITHER=SAMPLES,DITHER_STEP=5.588238
 export const ditherFrame=(frame,on)=>on?((frame%DITHER)+DITHER)%DITHER:0
 
-// The share of this frame's picture in the result (the rest from the history). base: when nothing moves on screen;
-// it grows a little with how far the history moved (pixels), as each resampling of the history softens it, up to
-// most. Kept low: more of the new frame in motion brings its stair steps back on the wires (measured while driving
-// at 12 m/s: .012 a pixel up to .35 showed them, .004 up to .2 not). Luminance-weighted (Karis 2014) in the shader,
-// so a single bright flicker does not ring in the history.
-export const blend={base:.1,perPixel:.004,most:.2}
-export const blendFor=(moved,b=blend)=>{
+// The share of this frame's picture in the result (the rest from the history). shares, by the pixel's calm (0-3, steady
+// below): a tenth for a pixel that has just changed, and B1318 less and less for one that only repeats itself. An edge
+// shows one side at some of the jitter's offsets and the other at the rest, and a fixed tenth let a tenth of that
+// difference and more through in every frame: a still view's edges shimmered.
+// It grows a little with how far the history moved (pixels), as each resampling of the history softens it, up to
+// most, and from `still` pixels on it does not go under a tenth. Kept low: more of the new frame in motion brings its
+// stair steps back on the wires (measured while driving at 12 m/s: .012 a pixel up to .35 showed them, .004 up to .2
+// not). Luminance-weighted (Karis 2014) in the shader, so a single bright flicker does not ring in the history.
+export const blend={shares:[.1,.045,.02,.0085],perPixel:.004,most:.2,still:.05,shaking:.004,moving:.1}
+// still: under so many pixels a frame a pixel keeps its memory; shaking: the same on a vehicle or player (taa-movers.js):
+// a car trembling with its engine on showed the pixels' unequal calm as a pattern on its paint.
+// A surprise (below) is let in at the full tenth whatever the calm: a wiper or a raindrop would be a faint, striped one.
+export const blendFor=(moved,calm=0,surprise=false,b=blend)=>{
   const m=Number.isFinite(moved)?Math.max(0,moved):0
-  return Math.min(b.most,b.base+b.perPixel*m)
+  return Math.min(b.most,Math.max(b.shares[surprise?0:calm],b.moving*Math.min(1,m/b.still))+b.perPixel*m)
 }
+// B1318: what a pixel remembers, in the history's alpha: for each of the jitter's eight offsets whether the new picture
+// was then as the history (0), brighter (1) or darker (2) the last time, as the digits of a number in base three (seen);
+// and how calm it is (0-3). While nothing changes every offset shows the same again: a wire thinner than a pixel is
+// there at two offsets of the eight and gone at the others, time after time. That is no reason to pull the history to
+// the new frame (the clamp did, and the wire blinked) nor to follow it. What really changes (a walker, a leaf, a
+// raindrop, a shadow, a lamp) comes out of turn, or all the offsets then lie on one side of the history: then the clamp
+// works as ever and the calm falls, so the picture follows as fast as before. The calm rises a step in one cycle, the
+// next in two, the last in four (each pixel in its own frame): sooner, it would freeze what the history was still off.
+// least: the difference in brightness (0-1) under which a pixel counts as the same; surprise: from which a difference
+// out of turn counts as a change; large: from which such a change leaves no calm at all;
+// trust: the calm from which the clamp leaves a history alone at an offset where it lay outside the last time too.
+export const steady={least:.01,surprise:.02,large:.08,trust:2,seen:3**SAMPLES,calm:3}
+// d: the new picture's brightness less the history's, k: the offset's number, seen: as it was. known: as the last time
+// at this offset, with others not on its side (the history lies between what the offsets show); surprise: a change.
+export function recall(seen,k,d,c=steady){
+  const p=3**k,was=Math.floor(seen/p)%3,side=d>c.least?1:d<-c.least?2:0
+  const now=seen+(side-was)*p,one=side>0&&now===side*(c.seen-1)/2
+  const surprise=one||Math.abs(d)>c.surprise&&side!==was
+  return {seen:now,known:side>0&&side===was&&!one,surprise,large:surprise&&Math.abs(d)>c.large}
+}
+// The calm after this frame. cut: the clamp had to pull the history in, not expected, or the surprise was large; at: the frame + the pixel's own number.
+export const calmer=(calm,surprise,cut,at,c=steady)=>cut?0:surprise?Math.max(0,calm-1):Math.min(c.calm,calm+(at%(SAMPLES<<calm)?0:1))
+// Both in one half-float number: 15 bits, past the numbers too small for it (0x400) and short of its infinity (0x7c00).
+export const pack=(seen,calm,c=steady)=>calm*c.seen+seen+0x400
+export const unpack=(h,c=steady)=>{const v=Math.max(0,h-0x400);return {seen:v%c.seen,calm:Math.floor(v/c.seen)}}
+
 // The neighbourhood clamp: the history is clipped towards the mean of this frame's 3×3 neighbours, into a box of
-// gamma standard deviations round it (Salvi's variance clipping) in YCoCg. 1 is tight (little ghosting, some
+// gamma standard deviations round it (Salvi's variance clipping) in YCoCg, B1318: and the pixel's own colour. 1 is tight (little ghosting, some
 // flicker left on the finest wires); 1.25 lets the averaged dither and sub-pixel wires through.
 export const clamp={gamma:1.25}
 // Sharpening after the resolve, against the softening of the history's resampling (Catmull-Rom already keeps most):
@@ -66,14 +100,12 @@ export const kernel=a=>[0,-a,0,-a,1+4*a,-a,0,-a,0]
 // The colour of a pixel in YCoCg (the clamp's space) and back. Pure arithmetic; the shader does the same.
 export const toYCoCg=([r,g,b])=>[r/4+g/2+b/4,r/2-b/2,-r/4+g/2-b/4]
 export const fromYCoCg=([y,co,cg])=>[y+co-cg,y+cg,y-co-cg]
-// The history colour `h` clipped towards the neighbours' mean `mean` into the box mean ± extent (each in YCoCg):
-// unchanged inside the box, else moved along the line to the mean until it touches the box (Playdead's clip_aabb).
-export function clip(h,mean,extent){
-  const d=h.map((v,i)=>v-mean[i])
-  let t=1
-  for(let i=0;i<3;i++){const e=Math.max(extent[i],1e-6);if(Math.abs(d[i])>e)t=Math.min(t,e/Math.abs(d[i]))}
-  return mean.map((m,i)=>m+d[i]*t)
-}
+// The history colour `h` pulled into the box mean ± extent, widened to hold the pixel's own colour `now` (all YCoCg),
+// each channel by itself. B1318: it was moved along the line to the neighbours' mean, box without `now`: a bright line
+// one pixel wide lies outside its neighbours' box and was dragged down to them in every frame, and a trifle of colour
+// outside a box narrow in colour (grey neighbours) took a good part of the brightness with it. Both blinked.
+export const clip=(h,mean,extent,now=mean)=>h.map((v,i)=>
+  Math.max(Math.min(mean[i]-extent[i],now[i]),Math.min(Math.max(mean[i]+extent[i],now[i]),v)))
 // The box from the neighbours (YCoCg colours): mean and gamma × standard deviation per channel.
 export function box(colours,gamma=clamp.gamma){
   const n=colours.length,mean=[0,0,0],sq=[0,0,0]

@@ -4,16 +4,18 @@
 //  1. begin(): before the city is drawn, the camera's projection is nudged by this frame's sub-pixel offset (Halton
 //     2,3) and the screen-door fades' pattern turned (fade-art.js dither); unjitter() puts the projection back once
 //     the city and its occlusion (ao.js, which reads the same depth) are drawn, so nothing else sees the nudge.
-//  2. resolve(): for each pixel its point (from the depth, the nearest of five taps so an edge keeps its own) is
+//  2. resolve(): for each pixel its point (from the depth, the nearest of the 3×3 so an edge keeps its own) is
 //     carried to where the camera saw it last frame (one matrix: last view-projection × this one's inverse, made in
 //     double precision on the processor; B1792: a near vehicle's or player's with it, taa-movers.js), the history read there (Catmull-Rom, so it stays sharp), clipped into the
 //     colours of the pixel's 3×3 neighbours now (YCoCg mean ± gamma σ), so a moving car leaves no ghost, and blended
 //     with this frame (luminance-weighted, more of this frame the further the history moved). Into a half-float
 //     picture, the next frame's history.
+//     B1318: in its alpha each pixel keeps what each of the jitter's offsets showed it and how calm it is (taa-rules.js
+//     steady): while nothing changes, this frame's share falls from a tenth to under a hundredth and nothing shimmers.
 //  3. a light sharpening of it, kept within each pixel's neighbours (no halos), onto the screen (or the target bloom.js was asked to end in).
 // The history is thrown away on a new size, graphics setting, mode, room, a gap in the frames or a camera that leapt
 // (taa-rules.js reset). The HUD is HTML over the canvas and untouched.
-import {modes,labels,known,active,storeKey,temporal,samplesFor,jitter,ndc,ditherFrame,blend,clamp,sharpen,reset} from './taa-rules.js'
+import {modes,labels,known,active,storeKey,temporal,samplesFor,jitter,ndc,ditherFrame,blend,steady,SAMPLES,clamp,sharpen,reset} from './taa-rules.js'
 import {T} from './art.js'
 import {MOVERS} from './taa-movers-rules.js'
 import {uniforms as movers,track} from './taa-movers.js'
@@ -35,7 +37,7 @@ export function choose(m){
 
 const vertexShader='varying vec2 vUv;\nvoid main(){vUv=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}'
 const pass=(fragmentShader,uniforms)=>new T.ShaderMaterial({vertexShader,fragmentShader,uniforms,depthTest:false,depthWrite:false,toneMapped:false})
-const resolver=pass(`uniform sampler2D cur,hist,depthMap;uniform mat4 reproj,toLocal[${MOVERS.most}],toPrev[${MOVERS.most}];uniform vec4 hull[${MOVERS.most}];uniform int movers;uniform float farthest;uniform vec2 size,signs;uniform float fresh,base,perPixel,most,gamma;
+const resolver=pass(`uniform sampler2D cur,hist,depthMap;uniform mat4 reproj,toLocal[${MOVERS.most}],toPrev[${MOVERS.most}];uniform vec4 hull[${MOVERS.most}];uniform int movers;uniform float farthest;uniform vec2 size,signs;uniform float fresh,perPixel,most,still,moving,gamma,keep;uniform vec4 shares;uniform uint turn,third;uniform int frame;
 vec3 ycc(vec3 c){return vec3(dot(c,vec3(.25,.5,.25)),dot(c,vec3(.5,0.,-.5)),dot(c,vec3(-.25,.5,-.25)));}
 vec3 rgb(vec3 c){return vec3(c.x+c.y-c.z,c.x+c.z,c.x-c.y-c.z);}
 // Catmull-Rom from five bilinear taps (the corners' weights are small and left out), so the history is not blurred
@@ -49,37 +51,52 @@ vec3 catmull(vec2 uv){
     +texture2D(hist,vec2(t3.x,t12.y)).rgb*d+texture2D(hist,vec2(t12.x,t3.y)).rgb*e;
   return max(s/(a+b+c+d+e),vec3(0.));
 }
-// Playdead's clip: from the mean towards the history until it touches the box.
-vec3 clipBox(vec3 h,vec3 mean,vec3 extent){
-  vec3 d=h-mean,r=abs(d)/max(extent,vec3(1e-5));float m=max(r.x,max(r.y,r.z));
-  return m>1.?mean+d/m:h;
-}
+// B1318: a pixel's memory in the history's alpha (taa-rules.js recall, calmer, pack).
+float pack(uint seen,uint calm){return unpackHalf2x16(calm*${steady.seen}u+seen+0x400u).x;}
 void main(){
   ivec2 p=ivec2(gl_FragCoord.xy),hi=ivec2(size)-1;
   vec3 c=texelFetch(cur,p,0).rgb;
-  if(fresh>.5){gl_FragColor=vec4(c,1.);return;}
+  if(fresh>.5){gl_FragColor=vec4(c,pack(0u,0u));return;}
   vec3 m1=vec3(0.),m2=vec3(0.);float near=1.;
   for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){
     ivec2 q=clamp(p+ivec2(x,y),ivec2(0),hi);
     vec3 s=ycc(texelFetch(cur,q,0).rgb);m1+=s;m2+=s*s;
-    if(x*y==0)near=min(near,texelFetch(depthMap,q,0).x);
+    // B1319: of all nine, as the colours: with the corners left out, the sky a wire had just left kept a dot of it.
+    near=min(near,texelFetch(depthMap,q,0).x);
   }
-  vec2 uv=(vec2(p)+.5)/size;
+  vec2 uv=(vec2(p)+.5)/size;float calmest=still;
   vec4 at=vec4(uv*2.-1.,near*2.-1.,1.),q=reproj*at;
   // B1792: a point of a near vehicle or player, or of the signs over it, comes from where that was (taa-movers.js).
   if(near<farthest)for(int i=0;i<movers;i++){
     vec4 l=toLocal[i]*at;l/=l.w;vec4 b=hull[i];vec2 off=abs(l.xz);
-    if(l.y>=b.y&&(l.y<=b.w?off.x<=b.x&&off.y<=b.z:l.y<=signs.y&&max(off.x,off.y)<=signs.x)){q=toPrev[i]*l;break;}
+    if(l.y>=b.y&&(l.y<=b.w?off.x<=b.x&&off.y<=b.z:l.y<=signs.y&&max(off.x,off.y)<=signs.x)){q=toPrev[i]*l;calmest=${blend.shaking};break;}
   }
   vec2 prev=q.xy/q.w*.5+.5;
-  if(q.w<=0.||any(lessThan(prev,vec2(0.)))||any(greaterThan(prev,vec2(1.)))){gl_FragColor=vec4(c,1.);return;}
-  vec3 mean=m1/9.,sd=sqrt(max(m2/9.-mean*mean,vec3(0.)));
-  vec3 h=clipBox(ycc(catmull(prev)),mean,gamma*sd),now=ycc(c);
-  float a=clamp(base+perPixel*length((prev-uv)*size),base,most);
+  if(q.w<=0.||any(lessThan(prev,vec2(0.)))||any(greaterThan(prev,vec2(1.)))){gl_FragColor=vec4(c,pack(0u,0u));return;}
+  vec3 mean=m1/9.,sd=sqrt(max(m2/9.-mean*mean,vec3(0.))),old=ycc(catmull(prev)),now=ycc(c);
+  // Pulled into the neighbours' box, which holds the pixel's own colour too (taa-rules.js clip).
+  vec3 h=clamp(old,min(mean-gamma*sd,now),max(mean+gamma*sd,now));
+  float moved=length((prev-uv)*size),a=shares.x;uint seen=0u,calm=0u;
+  if(keep>.5){
+    uint m=max(packHalf2x16(vec2(texelFetch(hist,clamp(ivec2(prev*size),ivec2(0),hi),0).a,0.)),0x400u)-0x400u;
+    // Only of what stays where it is: a memory carried along with a wire told the sky it uncovers that dark was right.
+    if(moved<calmest){seen=m%${steady.seen}u;calm=m/${steady.seen}u;}
+    float d=now.x-old.x;uint was=(seen/third)%3u,side=d>${steady.least}?1u:d<-${steady.least}?2u:0u;
+    seen=seen+side*third-was*third;
+    bool one=side>0u&&seen==side*${(steady.seen-1)/2}u,known=side>0u&&side==was&&!one,surprise=one||abs(d)>${steady.surprise}&&side!=was;
+    bool cut=!known&&distance(h,old)>${steady.surprise};
+    if(known&&calm>=${steady.trust}u)h=old;
+    if(cut||surprise&&abs(d)>${steady.large})calm=0u;else if(surprise)calm=max(calm,1u)-1u;else if((uint(int(64.*fract(52.982*fract(dot(vec2(p),vec2(.06711056,.00583715)))))+frame)&(${SAMPLES}u<<calm)-1u)==0u)calm=min(calm+1u,${steady.calm}u);
+    a=max(surprise?shares.x:shares[calm],moving*min(1.,moved/still));
+  }
+  a=min(a+perPixel*moved,most);
   float wc=a/(1.+now.x),wh=(1.-a)/(1.+h.x);
-  gl_FragColor=vec4(max(rgb((now*wc+h*wh)/(wc+wh)),vec3(0.)),1.);
+  vec3 o=max(rgb((now*wc+h*wh)/(wc+wh)),vec3(0.));
+  // The half floats' steps (1/2048 of the value) are wider than what a small share adds: rounded up or down by chance.
+  if(keep>.5)o+=(fract(52.982*fract(dot(floor(gl_FragCoord.xy)+5.588*float(turn),vec2(.06711056,.00583715))))-.5)*exp2(floor(log2(max(o,vec3(1e-4))))-10.);
+  gl_FragColor=vec4(max(o,vec3(0.)),pack(seen,calm));
 }`,{cur:{value:null},hist:{value:null},depthMap:{value:null},reproj:{value:new T.Matrix4()},size:{value:new T.Vector2()},
-  fresh:{value:1},base:{value:blend.base},perPixel:{value:blend.perPixel},most:{value:blend.most},gamma:{value:clamp.gamma},...movers})
+  fresh:{value:1},shares:{value:new T.Vector4(...blend.shares)},perPixel:{value:blend.perPixel},most:{value:blend.most},still:{value:blend.still},moving:{value:blend.moving},keep:{value:0},turn:{value:0},third:{value:1},frame:{value:0},gamma:{value:clamp.gamma},...movers})
 const output=pass(`uniform sampler2D src;uniform float amount;
 void main(){
   ivec2 p=ivec2(gl_FragCoord.xy),m=textureSize(src,0)-1;
@@ -106,6 +123,7 @@ function fit(width,height){
   if(history[0]?.width===width&&history[0]?.height===height)return
   release()
   const type=float()?T.HalfFloatType:T.UnsignedByteType
+  resolver.uniforms.keep.value=float()?1:0 // the pixels' memory needs the half float's 16 bits
   history=[picture(width,height,type,T.LinearFilter),picture(width,height,type,T.LinearFilter)]
 }
 // The picture bloom.js's last pass ends in instead of the screen, for the resolve to read.
@@ -142,6 +160,7 @@ export function begin(width,height){
   inverse.copy(curVP).invert();lastVP.copy(prevVP)
   resolver.uniforms.reproj.value.multiplyMatrices(prevVP,inverse)
   prevVP.copy(curVP)
+  resolver.uniforms.turn.value=state.frame%SAMPLES;resolver.uniforms.frame.value=state.frame%4096;resolver.uniforms.third.value=3**(state.frame%SAMPLES)
   const [jx,jy]=state.jitter=jitter(state.frame),[nx,ny]=ndc([jx,jy],width,height),e=camera.projectionMatrix.elements
   saved.copy(camera.projectionMatrix);savedInverse.copy(camera.projectionMatrixInverse)
   // The third column times the view depth (-w): moves every point by (nx, ny) on the screen.
@@ -188,4 +207,4 @@ onSetup(()=>{
   }))
 })
 testApi({taa:{get mode(){return aaMode()},get choice(){return choice},choose,state,uniforms:resolver.uniforms,output:output.uniforms,
-  get targets(){return [...history,current].filter(Boolean).map(t=>[t.width,t.height,t.texture.type])}}})
+  get pictures(){return {history,current}},get targets(){return [...history,current].filter(Boolean).map(t=>[t.width,t.height,t.texture.type])}}})

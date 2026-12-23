@@ -9,7 +9,7 @@ import {shadow} from './light-rules.js'
 
 // The share of a map's width over which it blends into the next (4 m of the near map, 24 m of the far one).
 export const band=.06
-// reach: half the square in metres, size: its texels, radius: the PCF softening in texels, ahead: metres from the
+// reach: half the square in metres, size: its texels, radius: the softening in texels (taps below), ahead: metres from the
 // camera along its view to the square's middle, every: looked at every so many frames (phase spreads them), idle:
 // drawn at least every so many frames when nothing has moved, least: the radius in metres from which a thing casts
 // into it (smaller things keep the near map and their contact shadows; trees and others marked farShadow always).
@@ -21,7 +21,7 @@ const farOnly={reach:190,size:1024,radius:1.4,ahead:160,every:4,phase:2,idle:32,
 // ahead and was full 3 m on: a step in front of a moving car. The cheap one is drawn only when its middle has moved
 // `stride` metres (about once a second at 25 m/s; ahead less, so a turn of the view moves it less), when a tile has been
 // built (csm.js), the sun has turned `turned` radians or `idle` frames have gone by. It holds only what stands still
-// (houses, trees: a bus would leave its shadow behind), and is read with one sample instead of five (radius 0). As its
+// (houses, trees: a bus would leave its shadow behind), and is read with one sample instead of four (radius 0). As its
 // square moves in strides, it fades by the distance from the camera instead (cheapFade, metres), within what the square
 // holds before it is next drawn.
 export const cheap={radius:0,ahead:80,every:4,phase:2,idle:600,stride:24,turned:.006,still:true}
@@ -169,6 +169,7 @@ export function weights(edges){
 // out a point's place in every map for each vertex and carries it to the pixels; with one more map that alone cost the
 // 780M 0.2 ms a frame (B1805, its samples 0.02). Only the near map's is carried now (patchVertexPars, patchVertex): the
 // others' are worked out here, for the pixels the near map does not hold.
+const leanMost=.0006,LEAN=(leanMost*near.size).toFixed(3)
 export const pars=`
 #if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0
 	#if NUM_DIR_LIGHT_SHADOWS > 1
@@ -184,6 +185,12 @@ export const pars=`
 	// at, face: the point and its normal as the camera sees them. facing: the sun's height over the surface as three.js
 	// reckons it; one turned from the sun gets no sunlight whatever the maps say, so none is read for it.
 	float csmShadow( vec3 at, vec3 face, float facing ) {
+		#if defined( SHADOWMAP_TYPE_PCF )
+		// The slope of the surface's depth over the near map (before any branch, as derivatives must be).
+		vec3 csmDx = dFdx( vDirectionalShadowCoord[ 0 ].xyz ), csmDy = dFdy( vDirectionalShadowCoord[ 0 ].xyz );
+		float csmDet = csmDx.x * csmDy.y - csmDx.y * csmDy.x;
+		csmLean = abs( csmDet ) < 1e-14 ? vec2( 0.0 ) : clamp( vec2( csmDy.y * csmDx.z - csmDx.y * csmDy.z, csmDx.x * csmDy.z - csmDy.x * csmDx.z ) / csmDet, - ${LEAN}, ${LEAN} );
+		#endif
 		if ( facing <= 0.0 ) return 1.0;
 		DirectionalLightShadow csmS = directionalLightShadows[ 0 ];
 		vec4 csmC = vDirectionalShadowCoord[ 0 ];
@@ -196,6 +203,9 @@ export const pars=`
 		#if NUM_DIR_LIGHT_SHADOWS > 1
 		if ( left <= 0.0 ) return lit;
 		vec3 csmP = cameraPosition + at * mat3( viewMatrix ), csmN = face * mat3( viewMatrix );
+		#if defined( SHADOWMAP_TYPE_PCF )
+		csmLean = vec2( 0.0 ); // the further maps have their own biases
+		#endif
 		#endif
 ${[1,2,3].map(i=>`		#if NUM_DIR_LIGHT_SHADOWS > ${i}
 		csmS = directionalLightShadows[ ${i} ];
@@ -220,6 +230,41 @@ ${[1,2,3].map(i=>`		#if NUM_DIR_LIGHT_SHADOWS > ${i}
 	}
 #endif
 `
+// B1318: the soft edge of a shadow. three.js reads five samples on a disc turned by a noise of its own at every pixel:
+// close by, where a texel (4.4 cm) covers many pixels, that shows as dots along every edge. Here every pixel reads the
+// same few places, each a sample the graphics card blends from four texels, weighted so that they make up an even tent
+// over the texels (Castaño 2013): nine samples over five texels each way for the near map (as wide as the disc was, 2.2),
+// four over three for the further ones (1.4-1.8). No noise, so nothing for the TAA to smooth and nothing to see without it.
+export const wide=2
+// Along one axis, at `f` (0-1) from the texel the point lies in: [the sample's place in texels, its share] for each.
+export const taps=(radius,f)=>radius>=wide
+  ?[[(3-2*f)/(4-3*f)-2,(4-3*f)/12],[(3+f)/7,7/12],[f/(1+3*f)+2,(1+3*f)/12]]
+  :[[(2-f)/(3-2*f)-1,(3-2*f)/4],[f/(1+2*f)+1,(1+2*f)/4]]
+// Each sample is compared at the depth the surface itself has there (csmLean, its depth's slope over the map, at most
+// `leanMost` of the box a texel): a roof or a bonnet tilted from a low sun shaded itself in stripes otherwise.
+const read=(x,y)=>`csmTap( shadowMap, at, vec2( ${x}, ${y} ) * texel, shadowCoord )`
+const soft=`vec2 texel = 1.0 / shadowMapSize, at = floor( shadowCoord.xy * shadowMapSize + 0.5 ), f = shadowCoord.xy * shadowMapSize + 0.5 - at;
+				at = ( at - 0.5 ) * texel;
+				if ( shadowRadius >= ${wide.toFixed(1)} ) {
+					vec2 w0 = 4.0 - 3.0 * f, w2 = 1.0 + 3.0 * f, p0 = ( 3.0 - 2.0 * f ) / w0 - 2.0, p1 = ( 3.0 + f ) / 7.0, p2 = f / w2 + 2.0;
+					shadow = ( w0.y * ( w0.x * ${read('p0.x','p0.y')} + 7.0 * ${read('p1.x','p0.y')} + w2.x * ${read('p2.x','p0.y')} )
+						+ 7.0 * ( w0.x * ${read('p0.x','p1.y')} + 7.0 * ${read('p1.x','p1.y')} + w2.x * ${read('p2.x','p1.y')} )
+						+ w2.y * ( w0.x * ${read('p0.x','p2.y')} + 7.0 * ${read('p1.x','p2.y')} + w2.x * ${read('p2.x','p2.y')} ) ) / 144.0;
+				} else {
+					vec2 w0 = 3.0 - 2.0 * f, w1 = 1.0 + 2.0 * f, p0 = ( 2.0 - f ) / w0 - 1.0, p1 = f / w1 + 1.0;
+					shadow = ( w0.y * ( w0.x * ${read('p0.x','p0.y')} + w1.x * ${read('p1.x','p0.y')} )
+						+ w1.y * ( w0.x * ${read('p0.x','p1.y')} + w1.x * ${read('p1.x','p1.y')} ) ) / 16.0;
+				}
+			`
+// The five samples of three.js's own getShadow (the sun's; its lamps' are another function) replaced by those.
+export function patchSoft(chunk){
+  if(chunk.includes('vec2 w0'))return chunk
+  const from=chunk.indexOf('float getShadow( sampler2DShadow'),a=chunk.indexOf('vec2 texelSize',from),b=chunk.indexOf(') * 0.2;',a)
+  if(from<0||a<0||b<0)throw Error('B1318: three.js getShadow not found')
+  return chunk.slice(0,from)+`vec2 csmLean = vec2( 0.0 );
+		float csmTap( sampler2DShadow map, vec2 at, vec2 by, vec4 c ) { return texture( map, vec3( at + by, c.z + dot( csmLean, at + by - c.xy ) ) ); }
+		`+chunk.slice(from,a)+soft+chunk.slice(b+8).trimStart()
+}
 // Only the near map's place is carried from the vertices. (three.js's ShadowMaterial would want them all; it is not used.)
 const carried='vDirectionalShadowCoord[ NUM_DIR_LIGHT_SHADOWS ]',one='vDirectionalShadowCoord[ 1 ]'
 const swap=(chunk,a,b)=>{
@@ -227,7 +272,7 @@ const swap=(chunk,a,b)=>{
   if(!chunk.includes(a))throw Error('B1805: three.js shadow chunk changed: '+a)
   return chunk.replace(a,()=>b)
 }
-export const patchPars=chunk=>chunk.includes('csmShadow')?chunk:swap(chunk,carried,one)+pars
+export const patchPars=chunk=>chunk.includes('csmShadow')?chunk:patchSoft(swap(chunk,carried,one))+pars
 export const patchVertexPars=chunk=>swap(chunk,carried,one)
 const each=`			shadowWorldPosition = worldPosition + vec4( shadowWorldNormal * directionalLightShadows[ i ].shadowNormalBias, 0 );
 			vDirectionalShadowCoord[ i ] = directionalShadowMatrix[ i ] * shadowWorldPosition;`

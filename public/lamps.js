@@ -6,7 +6,7 @@ import {registerEffects} from './effect-view.js'
 import {setLight,noteLamps,lampClock} from './car-shine.js'
 import {lampState} from './car-shine-rules.js'
 import {daylightAt} from './clock.js'
-import {spots,shown,pools,far,fresh,brake,glow,facing,pool,sluggish,pace,darkSpot,BEAM,beamLevel,beamGain,headGlow,HEAD,GRID,COVER,samples,overGround,memory,RELAY} from './lamp-rules.js'
+import {spots,shown,pools,far,fresh,brake,glow,facing,pool,sluggish,pace,darkSpot,BEAM,beamLevel,beamGain,headGlow,HEAD,nearGlow,GRID,COVER,samples,overGround,memory,RELAY} from './lamp-rules.js'
 import {cabBody} from './cab-body.js'
 import {deep} from './light-rules.js'
 import {cover} from './winter.js'
@@ -174,7 +174,7 @@ function halo(o,x,y,z,level,scale,color,grow=HEAD.grow){
   if(k<.02)return
   glint(at.x,at.y,at.z,road,color,k) // B1262: its streak on a wet road, over the road the vehicle stands on
   // A far lamp keeps a visible size, as a point of light does.
-  const s=scale*(1+d*grow)
+  const s=scale*(1+d*grow)*(z<0?nearGlow(d):1)
   m4.compose(at.addScaledVector(out,.06),camera.quaternion,size.set(s,s,s))
   halos.setMatrixAt(count,m4);halos.setColorAt(count++,paint.copy(color).multiplyScalar(k))
 }

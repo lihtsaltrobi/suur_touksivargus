@@ -30,6 +30,8 @@ winter, next to WebGL (`dev/shots.mjs --renderer webgpu`, B1674; the same headle
 - **No bloom, ambient occlusion, TAA or light in the mist**, **no environment map** (surfaces out of the sun are a little
   flatter and warmer; wet streets and roofs do not mirror the sky), **no auto exposure**, **no sun flare** (row 4).
   Without TAA the edges and the screen-door fades show their dots.
+- **Dotted soft shadow edges**: three.js's own shadow node still turns its samples by a noise at every pixel; the even kernel of
+  B1318 (`shadow-rules.js` `patchSoft`) is GLSL.
 - **No shadows beyond the near map** (`csm.js`): see row 2's table of the shader chunks.
 - **The first picture takes much longer**: see "The cost" in row 2.
 - The appearance editor's hair preview and the phone camera photos copy the canvas with `drawImage`; not yet checked

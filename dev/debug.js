@@ -113,12 +113,16 @@ function playerHere(){
   flyMode(false);teleport(hit.x,hit.z,fly.yaw)
 }
 const forward=()=>({x:-Math.sin(fly.yaw)*Math.cos(fly.pitch),y:-Math.sin(fly.pitch),z:-Math.cos(fly.yaw)*Math.cos(fly.pitch)})
+// B1318: the camera is also set before the lamps (near-light 503, night 504, lamps 505) look where it is: their glows were
+// turned and dimmed for the player's own camera, and a car's headlights lay as white blots over its bonnet in pictures.
+const aim=()=>{camera.position.set(fly.x,fly.y,fly.z);camera.rotation.set(-fly.pitch,fly.yaw,0,'YXZ')}
+onFrame(502,()=>{if(fly.on)aim()})
 onFrame(505,dt=>{
   if(!fly.on)return
   const f=forward(),k=fly.keys,v=fly.speed*(k.has('ShiftLeft')||k.has('ShiftRight')?4:1)*dt
   const go=(k.has('KeyW')?1:0)-(k.has('KeyS')?1:0),side=(k.has('KeyD')?1:0)-(k.has('KeyA')?1:0),up=(k.has('KeyE')||k.has('Space')?1:0)-(k.has('KeyQ')?1:0)
   fly.x+=(f.x*go+Math.cos(fly.yaw)*side)*v;fly.y+=(f.y*go+up)*v;fly.z+=(f.z*go-Math.sin(fly.yaw)*side)*v
-  camera.position.set(fly.x,fly.y,fly.z);camera.rotation.set(-fly.pitch,fly.yaw,0,'YXZ')
+  aim()
   if(fly.held){Object.assign(p,fly.held);G.vy=0}
   G.fireHeld=G.aimHeld=false
   // The sky dome (view.js, 680 m round the player) too, or a far camera looks out of it at the bare clear colour.

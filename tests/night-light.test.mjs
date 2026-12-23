@@ -7,7 +7,7 @@ import {strength} from '../public/skylight-rules.js'
 import {daylightAt} from '../public/clock.js'
 import {settle,usual} from '../public/exposure-rules.js'
 import {POOL,poolLevel,poolSize,GLOW,glowLevel,FRONT,CROWD,crowd,alone,twinOf,firstOf,lampsOut,lampLevel} from '../public/night-rules.js'
-import {HEAD,headGlow,BEAM,beamGain,beamLevel,spots} from '../public/lamp-rules.js'
+import {HEAD,HEAD_NEAR,headLeast,nearGlow,headGlow,BEAM,beamGain,beamLevel,spots} from '../public/lamp-rules.js'
 import {FIGURE} from '../public/car-shine-rules.js'
 import {carLight,setLight} from '../public/car-shine.js'
 import {paint,skinPaint} from '../public/weld.js'
@@ -70,4 +70,12 @@ test('B1837: the street lamps are left out only at minutes when none of them can
   let skipped=0
   for(let m=0;m<1440;m+=.5)if(lampsOut(m)){skipped++;for(let i=0;i<=40;i++)assert.equal(lampLevel(m,i/40),0,m+' '+i)}
   assert.ok(skipped>1600);assert.equal(lampsOut(1206),false);assert.equal(lampsOut(320),false);assert.ok(lampsOut(720+1440)&&lampsOut(720-1440))
+})
+
+test('B1318: close by a headlight\'s glow stays on the lamp, not over the car\'s own bonnet; far off it is as it was',()=>{
+  assert.equal(nearGlow(0),headLeast);assert.equal(nearGlow(HEAD_NEAR[0]),headLeast)
+  assert.equal(nearGlow(HEAD_NEAR[1]),1);assert.equal(nearGlow(200),1)
+  for(let d=0;d<60;d++)assert.ok(nearGlow(d+1)>=nearGlow(d))
+  // At dusk, seen from 6 m: under 60 cm across (it was 1.4 m, over half the car's width).
+  const h=headGlow(1,0);assert.ok(h.size*(1+6*h.grow)*nearGlow(6)<.6)
 })

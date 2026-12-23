@@ -74,6 +74,10 @@ export function headGlow(night,deep=0,out={}){
   out.size=dusk+(HEAD.deep-dusk)*k;out.grow=HEAD.grow+(HEAD.deepGrow-HEAD.grow)*k;out.level=1+(HEAD.deepLevel-1)*k
   return out
 }
+// B1318: close by the glow is smaller: turned to the camera it stood in front of the car's own bonnet and grille (the
+// player's own car is seen from 4-8 m) and burnt them white. From HEAD_NEAR[1] metres on it is as large as ever.
+export const HEAD_NEAR=[8,35],headLeast=.42
+export const nearGlow=d=>{const t=clamp((d-HEAD_NEAR[0])/(HEAD_NEAR[1]-HEAD_NEAR[0]));return headLeast+(1-headLeast)*t*t*(3-2*t)}
 // The pool of the two front lamps on the road: across -1..1, along 0..1. B1641: it falls off sooner towards its far
 // end (end^2.4, was 1.7), a patch of beam in front of the car rather than a sheet of light down the road.
 export const FALL=2.4

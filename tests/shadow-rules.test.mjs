@@ -4,7 +4,7 @@ import {sunBox} from '../public/shadow-rules.js'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import * as T from '../public/vendor/three.module.min.js'
-import {band,near,cheap,cheapFade,cheapLeast,tiers,cascadesFor,plan,texel,axes,snap,centre,depth,biases,due,caster,off,smooth,edge,weights,pars,patchPars,patchVertexPars,patchVertex,patchLights,nearList,moved,regather,ball,split,fullScene} from '../public/shadow-rules.js'
+import {wide,taps,patchSoft,band,near,cheap,cheapFade,cheapLeast,tiers,cascadesFor,plan,texel,axes,snap,centre,depth,biases,due,caster,off,smooth,edge,weights,pars,patchPars,patchVertexPars,patchVertex,patchLights,nearList,moved,regather,ball,split,fullScene} from '../public/shadow-rules.js'
 import {shadow} from '../public/light-rules.js'
 
 const read=f=>readFileSync(new URL('../'+f,import.meta.url),'utf8')
@@ -166,7 +166,7 @@ test('the shader: three.js\'s loop takes csmShadow for the sun and passes over t
   const lights=T.ShaderChunk.lights_fragment_begin,patched=patchLights(lights)
   assert.equal(patchLights(patched),patched,'once')
   assert.equal(patched.split('csmShadow( geometryPosition, geometryNormal, dot( geometryNormal, directLight.direction ) )').length,2)
-  assert.match(pars,/float csmShadow\([^)]*\) \{\s*if \( facing <= 0\.0 \) return 1\.0;/) // turned from the sun: no samples
+  assert.match(pars,/float csmShadow\([^)]*\) \{\s*#if defined\( SHADOWMAP_TYPE_PCF \)[^#]+#endif\s*if \( facing <= 0\.0 \) return 1\.0;/) // turned from the sun: no samples
   assert.ok(!patched.includes('getShadow( directionalShadowMap[ i ]'))
   // three.js unrolls the loop up to the first } followed by its end pragma: the guard stays inside it.
   const unroll=/#pragma unroll_loop_start\s+for\s*\(\s*int\s+i\s*=\s*(\d+)\s*;\s*i\s*<\s*NUM_DIR_LIGHTS\s*;\s*i\s*\+\+\s*\)\s*{([\s\S]+?)}\s+#pragma unroll_loop_end/
@@ -277,4 +277,26 @@ test('B1206: the near map reaches further towards a low sun, in few steps, with 
   const low=sunBox(.2);assert.ok(low.distance>=135&&low.far-low.distance===77)
   const steps=new Set();for(let y=.19;y<1;y+=.001){const b=sunBox(y);steps.add(b.far);assert.ok(Math.abs(b.bias*(b.far-1)+.02385)<1e-9)}
   assert.ok(steps.size<=8)
+})
+
+test('B1318: the soft edge is an even ramp: no noise, no steps, the same shares wherever the pixel lies',()=>{
+  // The light at u (texels) beside a shadow that covers every texel up to 0, as the card blends each sample from two.
+  const at=(radius,u)=>{
+    const base=Math.floor(u+.5),f=u+.5-base
+    return taps(radius,f).reduce((s,[o,share])=>{const x=base-.5+o-.5,i=Math.floor(x),k=x-i;return s+share*((i>=0?1-k:0)+(i+1>=0?k:0))},0)
+  }
+  for(const [radius,half] of [[near.radius,2.6],[1.5,1.6]]){
+    for(const f of [0,.3,.7,.999])assert.ok(close(taps(radius,f).reduce((s,[,share])=>s+share,0),1))
+    assert.ok(close(at(radius,-half-.5),0));assert.ok(close(at(radius,half+.5),1))
+    let was=0
+    for(let u=-half-.5;u<=half+.5;u+=.05){const v=at(radius,u);assert.ok(v>=was-1e-9&&v-was<.03,u+': '+v);was=v}
+  }
+  assert.ok(near.radius>=wide&&tiers.flat().every(c=>c===near||c.radius<wide))
+  const chunk=T.ShaderChunk.shadowmap_pars_fragment,p=patchSoft(chunk)
+  assert.equal(patchSoft(p),p,'once');assert.throws(()=>patchSoft('void main(){}'))
+  const sun=p.slice(p.indexOf('float getShadow( sampler2DShadow'),p.indexOf('SHADOWMAP_TYPE_VSM'))
+  assert.ok(!sun.includes('interleavedGradientNoise')&&!sun.includes('vogelDiskSample'))
+  assert.equal(sun.split('csmTap(').length-1,13);assert.ok(sun.includes('return mix( 1.0, shadow, shadowIntensity );'))
+  // The slope of the surface is taken before the first branch.
+  assert.ok(pars.indexOf('dFdx')<pars.indexOf('if ( facing <= 0.0 )'))
 })
