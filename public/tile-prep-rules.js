@@ -17,3 +17,7 @@ export function prepLayer(layer,d){
   else if(layer==='streets'&&d?.ways?.length)d.joined=joinStreets(d.ways,Infinity)
   return d
 }
+// Where a tile's layer is asked for. B1743: browsers keep /water for a day, so the answers with levels have an address of
+// their own; count up when what an old answer says would look wrong.
+const versions={water:2}
+export const layerUrl=(layer,i,j)=>'/'+layer+'/'+i+'/'+j+(versions[layer]?'?v='+versions[layer]:'')

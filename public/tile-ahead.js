@@ -1,6 +1,7 @@
 // B1354: guess which side of the 3 x 3 area a fast player will cross
 // next. Only fetch the central new tile on that side. The live map,
 // traffic and collision bounds still change at exactly the old border.
+import {layerUrl} from './tile-prep-rules.js'
 export function ahead(x,z,vx,vz){
   const speed=Math.hypot(vx,vz)
   if(speed<10||speed>100)return
@@ -32,7 +33,7 @@ export function previewTiles(){
     // A failed preview is retried by the regular loader if actually needed.
     const read=async layer=>{
       try{
-        const r=await fetch('/'+layer+'/'+i+'/'+j,{signal:controller.signal,priority:'low'})
+        const r=await fetch(layerUrl(layer,i,j),{signal:controller.signal,priority:'low'})
         if(r.ok)return await r.json()
         if(r.status===404&&layer==='terrain')return null // no height grid for this tile
       }catch{} // cancelled on a turn or a transient network failure

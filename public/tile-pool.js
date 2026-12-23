@@ -2,6 +2,7 @@
 // followed by json(): {ok,status,data}. Without module workers (Node, an old browser) or once a worker fails to
 // start, the page fetches and parses as before, and city.js does the street work itself.
 import {groundJob} from './ground-job-rules.js'
+import {layerUrl} from './tile-prep-rules.js'
 const most=Math.max(1,Math.min(2,(globalThis.navigator?.hardwareConcurrency||2)-1))
 let workers=null,broken=typeof Worker==='undefined',next=0,ids=0
 const waiting=new Map()
@@ -17,7 +18,7 @@ function start(){
   }
 }
 async function direct(name,i,j,signal){
-  const r=await fetch('/'+name+'/'+i+'/'+j,{signal})
+  const r=await fetch(layerUrl(name,i,j),{signal})
   return {ok:r.ok,status:r.status,data:r.ok?await r.json():undefined}
 }
 export async function layer(name,i,j,signal){

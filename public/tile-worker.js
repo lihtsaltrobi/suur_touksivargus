@@ -2,7 +2,7 @@
 // off the page's thread. Messages: {id,layer,i,j} fetches, {abort:id} cancels. Answers {id,status,data}: status 0 for
 // a network failure, data only for an ok answer. B1672: {id,ground} does a ground job (ground-job-rules.js).
 // tile-pool.js is its other side.
-import {prepLayer} from './tile-prep-rules.js'
+import {prepLayer,layerUrl} from './tile-prep-rules.js'
 import {groundJob} from './ground-job-rules.js'
 
 const running=new Map()
@@ -18,7 +18,7 @@ self.onmessage=async({data:m})=>{
   running.set(id,controller)
   let status=0,data,error
   try{
-    const r=await fetch('/'+layer+'/'+i+'/'+j,{signal:controller.signal})
+    const r=await fetch(layerUrl(layer,i,j),{signal:controller.signal})
     status=r.status
     if(r.ok)data=prepLayer(layer,await r.json())
   }catch(e){error=e.message}

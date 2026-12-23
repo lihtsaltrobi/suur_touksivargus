@@ -11,6 +11,7 @@
 // Maa- ja Ruumiamet's hybrid layer over them, or its Eesti kaart or põhikaart (server /alus, /pohi, /hybrid).
 // The rules, the outline and the trip module come with dynamic imports: the game has loaded them by the time the
 // welcome screen opens, and this module (imported early by join.js) leaves the order the game's modules run in alone.
+import {layerUrl} from './tile-prep-rules.js'
 import {keys,places,area,inWorld,readChoice,readLast,startSpot,tilesAround,snap,findPlaces} from './start-rules.js'
 import {fromCentre,wheelShift} from './map-rules.js'
 import {arrive} from './resume.js'
@@ -224,7 +225,7 @@ export function startPicker(form){
       const key=i+','+j
       if(!tiles.has(key)){
         const tile=fetch('/tile/'+i+'/'+j).then(r=>r.ok?r.json():{})
-        const water=fetch('/water/'+i+'/'+j,{signal:AbortSignal.timeout(6000)}).then(r=>r.ok?r.json():null).catch(()=>null)
+        const water=fetch(layerUrl('water',i,j),{signal:AbortSignal.timeout(6000)}).then(r=>r.ok?r.json():null).catch(()=>null)
         tiles.set(key,Promise.all([tile,water]).then(([t,wet])=>({...t,i,j,ponds:[...t.ponds||[],...wet&&wet.src!=='bundled'&&wet.ponds||[]]})).catch(()=>null))
       }
       return tiles.get(key)

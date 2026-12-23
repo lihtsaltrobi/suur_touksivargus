@@ -95,3 +95,20 @@ test('B1714 the painted ground asks for no aerial photo',async t=>{
   assert.ok(!fetch.mock.calls.some(c=>String(c.arguments[0]).startsWith('/photo/')))
   a.controller.abort()
 })
+test('B1743 water without its levels yet is shown once and asked for again; the levels bring the one more build',async t=>{
+  let asked=0
+  const fetch=t.mock.fn(async url=>{
+    if(!String(url).startsWith('/water/'))return response({})
+    assert.match(String(url),/\?v=\d+$/) // not the browser's day-old copy from before the levels
+    return response(++asked<3?{ponds:[[[0,0,9,0,9,9]]],late:true}:{ponds:[[[0,0,9,0,9,9]]],bed:'x',levels:[1]})
+  })
+  start(t,fetch)
+  const a=tile(),after=async ms=>{t.mock.timers.tick(ms);for(let k=0;k<6;k++)await flush()}
+  streamTile(a,2,3,false,()=>{})
+  await flush();await after(60);await after(1500)
+  assert.equal(asked,1);assert.ok(a.pending.water.late)
+  delete a.pending.water
+  await after(6000);assert.equal(asked,2);assert.equal(a.pending.water,undefined)
+  await after(12000);assert.equal(asked,3);assert.deepEqual(a.pending.water.levels,[1])
+  await after(60000);assert.equal(asked,3)
+})
