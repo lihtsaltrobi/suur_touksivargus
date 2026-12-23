@@ -55,7 +55,7 @@ function gallery(){
       if(!n){
         sign(g,roles[i].toUpperCase(),x,1.23,z-1.08,2.5,.51,'#131d33',i?'#62fff3':'#ffce54',true)
       }else{
-        sign(g,n+' · '+pad.name,side,.66,pad.z+.7,2.07,.42,'#131d33','#ffffff')
+        sign(g,pad.name,side,.66,pad.z+.7,2.07,.42,'#131d33','#ffffff')
         if(!i)cyl(g,pad.color,side,1.49,pad.z,.7,.76,.7)
       }
       pads.push({x,z:pad.z,stone:n?n-1:null,i})
