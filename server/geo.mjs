@@ -182,22 +182,12 @@ const defaultsAt=defaultTiles(railDefaults,(i,j)=>data('terrain',i,j).catch(()=>
 export const tracksAt=(i,j)=>tracks.get(i+','+j)||[],measuredLines=[...new Set([...grades.values()].flat())].filter(g=>g.line)
 // B958: with the tiles' water, so a 4 m way under a bridge counts only where the bridge crosses no river.
 const pondsAt=async(i,j)=>ownWater(i,j,index,water)?water[i+','+j]||[]:(await data('water',i,j).catch(()=>null))?.ponds??null
-// B1927: drawn: the width the page gives a street (widths.mjs, cycle.mjs), where that is more: its deck and its ramps are that wide.
-const wideWays=new Map()
-const deckWays=(i,j)=>{
-  const key=i+','+j
-  if(!wideWays.has(key)){
-    if(wideWays.size>=400)wideWays.delete(wideWays.keys().next().value)
-    wideWays.set(key,archiveWays(i,j).then(ways=>{
-      // The bridges and the streets that meet them; the others are only looked at for the room they leave.
-      const spot=p=>p[0].toFixed(1)+','+p[1].toFixed(1),ends=new Set(ways.filter(w=>w.bridge&&w.width>=4).flatMap(w=>w.line.map(spot)))
-      if(!ends.size)return ways
-      const all=ways.map(w=>w.width>=4&&w.line.some(p=>ends.has(spot(p)))?{...w}:w),mine=all.filter((w,k)=>w!==ways[k])
-      widen(all,undefined,mine);cycle(mine)
-      return all.map((w,k)=>w===ways[k]?w:w.width>ways[k].width?{...ways[k],drawn:w.width}:ways[k])
-    }).catch(e=>{wideWays.delete(key);throw e}))
-  }
-  return wideWays.get(key)
+// B1927: drawn: the width the page gives a street (laidWays()), where that is more: its deck and its ramps are that wide.
+const deckWays=async(i,j)=>{
+  const ways=await archiveWays(i,j)
+  if(!ways.length)return ways
+  const laid=await laidWays(i,j)
+  return ways.map((w,k)=>w.width>=4&&laid[k].width>w.width?{...w,drawn:laid[k].width}:w)
 }
 const bridgesAt=roadDefaults({ways:deckWays,rails:tracksAt,grid:(i,j)=>data('terrain',i,j).catch(()=>null),measured:measuredLines,water:pondsAt})
 // The grade lines of a tile before the smoothed road profiles (tools/smooth-roads.mjs fits those around them).
@@ -469,14 +459,19 @@ function waysOf(i,j,mapped){
   if(ways.length)light(cycle(direct(widen(ways)))) // B1447, B1736
   return layLimits(noisy([...ways,...free.map(w=>({...w,line:w.line.slice()}))])) // B1445, B977: the mapped limits and parking bans
 }
-const farther=farStreets(async(i,j)=>{
+// B1939: worked out once for all that ask (the tile, the traffic past it, the decks, the water's shores and the petrol
+// stations): it was half of a tile's time. The archived ways come first, in their order. For reading only; ownWays() gives
+// copies that may be changed.
+const laidWays=latest(600,async(i,j)=>{
   const entry=archived(i,j)
   return waysOf(i,j,entry?(await cityTile(...entry)).ways:undefined)
 })
+const ownWays=async(i,j)=>(await laidWays(i,j)).map(w=>({...w,line:w.line.map(p=>p.slice())}))
+const farther=farStreets(laidWays)
 // B1774: the petrol stations' paved yards and drives, from the bundled map alone.
 const stationYards=fuelYards(fuelStations,async(i,j)=>{
   const entry=archived(i,j),tile=entry?await cityTile(...entry):{},key=i+','+j
-  return {ways:waysOf(i,j,tile.ways),blocks:tile.blocks,parking:carParks[key],crossings:crossingsAt(i,j),ponds:water[key],rails:tracks.get(key),trams:trams.get(key)}
+  return {ways:await ownWays(i,j),blocks:tile.blocks,parking:carParks[key],crossings:crossingsAt(i,j),ponds:water[key],rails:tracks.get(key),trams:trams.get(key)}
 })
 // B1790: the homes of the police, the fire brigade and the ambulances with their vehicles' places (tools/pack-depots.mjs):
 // all of them go out whole (/depots), and each with every tile its row stands in.
@@ -525,7 +520,7 @@ async function soon(work,ms){
 // What keeps its ground by the water: the streets and paths, tracks and houses of the tile and those past its seams.
 const mappedAt=latest(300,async(i,j)=>{
   const entry=archived(i,j),tile=entry?await cityTile(...entry):{},key=i+','+j
-  const roads=approaches(waysOf(i,j,tile.ways))
+  const roads=approaches(await ownWays(i,j))
   return {roads:[...roads,...tracksAt(i,j).filter(l=>!(l.bridge&&l.bridge!=='no')).map(l=>[l.line||l,2.2]),...(trams.get(key)||[]).map(l=>[l.line||l,1.6])],houses:(tile.blocks||[]).map(b=>b.line)}
 })
 async function keptGround(i,j){
@@ -558,7 +553,7 @@ export async function data(type,i,j){
     // Car streets of the tiles around that come within 60 m, for the traffic network only: where a junction
     // straddles the seam, cars planned on this tile then find the way on instead of a dead end.
     // B1441: and those past them, so that a car can drive a round.
-    tile.ways=waysOf(i,j,tile.ways)
+    tile.ways=await ownWays(i,j)
     tile.reach=await farther.reach(i,j,tile.ways)
     const {yards,ways:drives}=await stationYards.at(i,j)
     tile.beyond=await farther.beyond(i,j,[...tile.ways,...tile.reach])

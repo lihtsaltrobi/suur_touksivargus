@@ -226,11 +226,18 @@ export function packTiles(tiles){
   }
   return {names:[...names.keys()],tiles:out}
 }
+// B1939: a profile laid round both arms of a small fork comes back to where it began at another height: such a one is left out.
+export function twisted(line,apart=1){
+  let s=0
+  const at=line.map((p,k)=>[...p,s+=k?Math.hypot(p[0]-line[k-1][0],p[1]-line[k-1][1]):0])
+  return at.some((p,i)=>at.some((q,k)=>k>i&&q[3]-p[3]>15&&Math.abs(q[2]-p[2])>apart&&Math.hypot(p[0]-q[0],p[1]-q[1])<3))
+}
 export function smoothTiles({names,tiles}){
   const out=new Map()
   for(const [key,rows] of Object.entries(tiles))out.set(key,rows.flatMap(([w,b0,b1,n,id,...flat])=>{
     const line=[]
     for(let k=0;k<flat.length;k+=3)line.push(flat.slice(k,k+3))
+    if(twisted(line))return []
     const common={name:n?names[n-1]:'road profile',width:w/10,blend:[b0,b1],default:true,smooth:true,id:'road-smooth-'+id}
     return [{kind:'road',...common,line},{kind:'ground',...common,line}]
   }))

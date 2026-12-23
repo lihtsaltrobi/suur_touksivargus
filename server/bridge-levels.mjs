@@ -64,6 +64,17 @@ export function crossed(a,b){
   return out
 }
 
+// B1939: the lowest line without a dip over points [metres along, height], in order, that keeps to the first and the last: a
+// bridge between two ends with the ground higher between them goes over it in one even arch, not up and down with it.
+export function arch(points){
+  const out=[]
+  for(const p of points){
+    while(out.length>1){const [a,b]=[out.at(-2),out.at(-1)];if((b[1]-a[1])*(p[0]-a[0])>(p[1]-a[1])*(b[0]-a[0]))break;out.pop()}
+    out.push(p)
+  }
+  return out
+}
+
 // The ground as the page draws it (streets.js terrain()), in metres above sea: the elevation model, or in a tile with
 // measured lines the finer mesh shaped by them. B1901: bed: the heights the ground has round water there (B1743, 97² with
 // NaN where it is as it was), or null.
@@ -226,14 +237,31 @@ export function bridgeLevels({ways,grid,grades=()=>[],water=()=>null,surface=()=
     let heights=relax(links,fixed)
     const higher=heights&&!deck&&list.every(isFoot)&&await raise(list,links,fixed,heights)
     if(higher)heights=higher
-    if(!heights||!higher&&!seam&&list.length<2&&!deck&&!banked)return null
+    if(!heights)return null
     const cum=[0];for(let k=1;k<way.line.length;k++)cum.push(cum[k-1]+long(way.line[k-1],way.line[k]))
     const total=cum.at(-1)
     if(!total)return null
-    const H=way.line.map(p=>heights.get(key(p))),out={at:way.line.flatMap((p,k)=>[+(cum[k]/total).toFixed(4),+H[k].toFixed(3)])}
+    const H=way.line.map(p=>heights.get(key(p)))
+    // B1939: over the ground between its ends (arch()): one that was not raised over a road, by more than a hand's breadth.
+    const rises=higher?null:await over(way,cum,H)
+    if(!rises&&!higher&&!seam&&list.length<2&&!deck&&!banked)return null
+    const out={at:(rises||cum.map((s,k)=>[s,H[k]])).flatMap(([s,h])=>[+(s/total).toFixed(4),+h.toFixed(3)])}
     if(higher)out.raised=true
     if(banked)out.banked=true
-    return Object.assign(out,await lifted(way,H))
+    return Object.assign(out,await lifted(way,s=>{const l=rises||cum.map((c,k)=>[c,H[k]]);let k=1;while(k<l.length-1&&l[k][0]<s)k++;const [p,q]=[l[k-1],l[k]];return p[1]+(q[1]-p[1])*(q[0]>p[0]?(s-p[0])/(q[0]-p[0]):0)}))
+  }
+  // B1939: a bridge's heights H at its points (cum metres along) taken over the ground that stands higher between them:
+  // [metres, height] of its arch, or null where none does.
+  async function over(way,cum,H){
+    const points=[];let most=0
+    for(let k=1;k<way.line.length;k++){
+      const [a,b]=[way.line[k-1],way.line[k]],l=cum[k]-cum[k-1],n=Math.max(1,Math.ceil(l/2))
+      for(let e=k>1?1:0;e<=n;e++){
+        const f=e/n,h=H[k-1]+(H[k]-H[k-1])*f,x=a[0]+(b[0]-a[0])*f,z=a[1]+(b[1]-a[1])*f,g=k===1&&!e||k===way.line.length-1&&e===n?h:(await at([x,z]).ground()).top(x,z)
+        most=Math.max(most,g-h);points.push([cum[k-1]+l*f,Math.max(h,g)])
+      }
+    }
+    return most>.05?arch(points):null
   }
   // B1892: the heights with the ends that are too low for the road under the bridge raised, or null: high enough, or a path
   // at one of those ends is too short to come down again on a slope one can walk.
@@ -322,7 +350,7 @@ export function bridgeLevels({ways,grid,grades=()=>[],water=()=>null,surface=()=
     return out
   }
   // B1500: how far it rises over water, by the ponds of every tile it crosses; nothing while those are not known.
-  async function lifted(way,H){
+  async function lifted(way,base){
     const keys=new Map()
     for(let k=1;k<way.line.length;k++){
       const [p,q]=[way.line[k-1],way.line[k]],n=Math.ceil(long(p,q)/10)||1
@@ -334,7 +362,7 @@ export function bridgeLevels({ways,grid,grades=()=>[],water=()=>null,surface=()=
     clearTimeout(timer)
     if(!known||known.some(k=>!k[1]))return null
     const by=new Map(known.map(([k,ponds,ground,lie])=>[k,{ponds,sheet:(x,z)=>flooded(lie?.(x,z)??null,ground(x,z)),ground:(x,z)=>{const h=lie?.(x,z)??null;return h===null?ground(x,z):h-rise}}])),of=(x,z)=>by.get(tileOf(x,z).join())
-    const {over,lift}=bridgeLift(way.line,(s,i,f)=>H[i-1]+(H[i]-H[i-1])*f,(x,z)=>of(x,z).ground(x,z),(x,z)=>wet(of(x,z)?.ponds,x,z)||of(x,z).sheet(x,z)&&2,way.width<4)
+    const {over,lift}=bridgeLift(way.line,base,(x,z)=>of(x,z).ground(x,z),(x,z)=>wet(of(x,z)?.ponds,x,z)||of(x,z).sheet(x,z)&&2,way.width<4)
     return {over,lift:+lift.toFixed(3)}
   }
   function level(way){

@@ -104,6 +104,8 @@ export function crossings(bridge,ways,rails=[],small=false){
     if(!p)continue
     const s=len([...b.slice(0,i),p])
     if(s<2||s>total-2)continue
+    // B1939: a way that ends on the bridge joins it, it does not pass under it.
+    if(!u.rail&&[u.line[0],u.line.at(-1)].some(e=>same(e,p)&&b.some(q=>same(q,e))))continue
     if(out.some(c=>Math.hypot(c.at[0]-p[0],c.at[1]-p[1])<1&&c.rail===u.rail))continue
     out.push({at:p,k,dir:unit(u.line[k-1],u.line[k]),width:u.width,rail:u.rail,line:u.line,way:u.way})
   }
@@ -159,7 +161,7 @@ export async function ownDefault(bridge,ways,rails,ground,small=false){
   const list=crossings(bridge,ways,rails,small)
   if(!list.length)return null
   // The abutments of this bridge and of the bridges beside it over the same road.
-  const b=bridge.line,ends=ways.filter(w=>w.bridge&&car(w)).flatMap(w=>[w.line[0],w.line.at(-1)]).concat([b[0],b.at(-1)]),cuts=[]
+  const b=bridge.line,ends=ways.filter(w=>w.bridge&&car(w)).flatMap(w=>[w.line[0],w.line.at(-1)]).concat([b[0],b.at(-1)]),cuts=[],filled=[]
   let need=-Infinity
   for(const c of list){
     const cut=await cutLine(c,ways,ground)
@@ -168,6 +170,7 @@ export async function ownDefault(bridge,ways,rails,ground,small=false){
     // end keeps the deck's.
     const half=(c.width+1)/2,end=Math.min(...ends.map(e=>nearest(cut.line.map(p=>[...p,0]),...e).d))
     need=Math.max(need,cut.h+(c.rail?railLift:lift))
+    filled.push(cut.model-cut.h)
     cuts.push({kind:'road',name:c.rail?'rail cut':'cut',width:c.width+1,shoulder:+Math.max(.5,Math.min(4.5,end-half-1)).toFixed(1),blend:10,line:cut.line,default:true})
   }
   // The ground at each end, and over the abutment the deck runs on across (none of it may stand over the deck).
@@ -175,7 +178,11 @@ export async function ownDefault(bridge,ways,rails,ground,small=false){
     const d=unit(n,e)
     return Math.max(...await Promise.all([0,abut/2,abut].map(t=>ground(e[0]+d[0]*t,e[1]+d[1]*t))))
   }))
-  if(Math.min(...high)>=need)return null
+  if(Math.min(...high)>=need){
+    // B1939: room enough by its ends, but the model may still fill the gap between them: then the road under it is cut free.
+    const full=cuts.filter((c,k)=>filled[k]>1)
+    return full.length?{cuts:full,only:true}:null
+  }
   return {need,high,cuts,under:list.map(c=>c.way).filter(Boolean)}
 }
 
@@ -267,6 +274,14 @@ export async function deckLines(bridge,own,D,ways,id,ground){
     if(!arms.length)await ramp(end,null,dir,D,want,flat,true)
     for(const a of arms)await ramp(end,{...a,c:1},dir,D,want,flat,true)
   }
+  // B1939: and every street that joins the bridge between its ends (two bridges that meet are one line here).
+  for(let k=1;k<b.length-1;k++)for(const a of branches(roads,b[k],[0,0],taken)){
+    if(a.w.bridge||taken.has(a.w)||!same(a.line[0],b[k])||!(same(a.w.line[0],b[k])||same(a.w.line.at(-1),b[k])))continue
+    const flat=width/2+1,g=await ground(...a.line.at(-1))
+    if(D-g<.5)continue
+    taken.add(a.w)
+    await ramp(b[k],{...a,c:1},unit(b[k],a.line[1]),D,Math.max(20,Math.min(150,(D-g)/grade))+flat,flat,true)
+  }
   out.push(...own.cuts.map(c=>({...c,id})))
   return out
 }
@@ -340,6 +355,7 @@ export function roadDefaults({ways,rails=()=>[],grid,measured=[],water=null}){
       const mine=await ownOf(bridge)
       if(mine===undefined)throw Error('no ground')
       if(!mine)return []
+      if(mine.only)return mine.cuts.map(c=>({...c,id:'road-default-'+key}))
       const {ways,tracks}=await around(...mid(bridge.line)),at=crossings(bridge,ways,tracks,await smallOf(bridge,ways,tracks)).map(c=>c.at)
       let D=Math.max(mine.need,...mine.high)
       for(const other of await bridgesAround(...mid(bridge.line))){
@@ -348,7 +364,7 @@ export function roadDefaults({ways,rails=()=>[],grid,measured=[],water=null}){
         if(!theirs.some(c=>at.some(p=>Math.hypot(p[0]-c.at[0],p[1]-c.at[1])<group)))continue
         const o=await ownOf(other)
         if(o===undefined)throw Error('no ground')
-        if(o)D=Math.max(D,o.need,...o.high)
+        if(o&&!o.only)D=Math.max(D,o.need,...o.high)
       }
       return deckLines(bridge,mine,D,ways,'road-default-'+key,ground)
     })().catch(()=>{done.delete(key);return []}))

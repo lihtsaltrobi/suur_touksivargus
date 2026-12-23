@@ -55,10 +55,20 @@ export function level(g,x,z,base,reach){
   return {d:p.d,h:base+(p.h-base)*w,w,s:p.s}
 }
 
+// B1939: how far (0-1) a point beside a smoothed profile, d metres off its line, belongs to a bridge's ramp closer by: the other
+// carriageway's, which the profile's verge pulled down in a step. 0 on a street that has both.
+const banked=(grades,x,z,d)=>{
+  let most=0
+  for(const g of grades)if(g.kind==='ground'&&g.default&&!g.smooth&&!far(g,x,z,g.half+2)){const p=nearest(g.line,x,z);if(p&&p.d<g.half+2)most=Math.max(most,Math.min(1,(d-p.d)/2,(g.half+2-p.d)/2,(g.length-p.s)/12))}
+  return most
+}
 // Track bed at a point inside a rail corridor, or null; the higher of two.
 // Road surface inside a road corridor and its shoulder, or null. Where corridors overlap, or a corridor
 // meets the ground at its shoulder, the heights blend, so no strip laid across the seam has a step in it.
-export function surface(grades,kind,x,z,base,ground=base){
+// B1939: ground: the ground as it is drawn there, when known: the road never lies under it. Where a smoothed profile eases out
+// over higher ground both the ground and the road on it were eased, the road twice, and grass lay on it.
+export function surface(grades,kind,x,z,base,drawn){
+  const ground=drawn??base
   let y=null,sum=0,weight=0
   for(const g of grades){
     if(g.kind!==kind||g.walk||far(g,x,z,kind==='rail'?g.half:most(g)+edge(g)))continue
@@ -69,10 +79,12 @@ export function surface(grades,kind,x,z,base,ground=base){
     const w=Math.min(1,(half+edge(g)-p.d)/edge(g))
     // B958: a smoothed profile's verge never pulls a bank beside it (the ramp of the other carriageway's bridge) down:
     // across the verge it eases from the profile to the ground where that stands higher.
-    const t=g.smooth?Math.min(1,Math.max(0,(p.d-g.half)/edge(g))):0
+    const v=g.smooth?Math.min(1,Math.max(0,(p.d-g.half)/edge(g))):0,t=v>0&&v<1?Math.max(v,banked(grades,x,z,p.d)*Math.min(1,v*8)):v
     sum+=w*(p.h+Math.max(0,ground-p.h)*t);weight+=w
   }
-  return kind==='rail'||!weight?y:ground+(sum/weight-ground)*Math.min(1,weight)
+  if(kind==='rail'||!weight)return y
+  const h=ground+(sum/weight-ground)*Math.min(1,weight)
+  return drawn===undefined?h:Math.max(h,ground)
 }
 
 // The ground: raised under rail beds and ground lines with sloped sides, then cut down along roads. A road
@@ -99,22 +111,23 @@ export function shape(grades,x,z,base){
     if(!p||p.d>half+edge(g)+fall)continue
     // B958: across a smoothed profile's verge a ground line comes in too, eased from the profile's edge: the ramp of
     // a bridge beside it.
-    const cut=p.h-sink*p.w+Math.max(0,p.d-half-edge(g))*(g.broad?1+(g.broad[3]-1)*(half-g.half)/g.broad[2]:slope),t=g.smooth?Math.min(1,Math.max(0,(p.d-half)/edge(g))):p.d>half+edge(g)?1:0
+    const cut=p.h-sink*p.w+Math.max(0,p.d-half-edge(g))*(g.broad?1+(g.broad[3]-1)*(half-g.half)/g.broad[2]:slope),v=g.smooth?Math.min(1,Math.max(0,(p.d-half)/edge(g))):p.d>half+edge(g)?1:0,t=g.smooth&&v>0&&v<1&&bank>cut?Math.max(v,banked(grades,x,z,p.d)*Math.min(1,v*8)):v
     y=Math.min(y,bank>cut?cut+(bank-cut)*t:cut)
   }
   // B1777: and along a deck a car wide where the model or an embankment beside it stands over it: the grass lay on the
-  // branch of a fork that comes down to the ground. A deck in the air is far over the ground and cuts nothing;
-  // a default deck's ramps are made to its height.
+  // branch of a fork that comes down to the ground. A deck in the air is far over the ground and cuts nothing.
+  // B1939: a default deck too: the ground at its end, or between its ends, stood over it. Not a street's ramp: it eases into
+  // the bare model, under the bank it may lie on.
   // B1901: and along a path's own cutting (cut, server/foot-ramps.mjs), to its very height.
-  for(const g of grades)if(g.kind==='deck'&&(g.cut||g.width>=5&&!g.default)){
+  for(const g of grades)if(g.kind==='deck'&&(g.cut||g.width>=5&&!g.ramp)){
     if(far(g,x,z,g.half+ledge+fall))continue
     const p=level(g,x,z,base,g.half+ledge+fall)
     if(!p)continue
     // B1906: at an end it comes up under the deck's very road: the street that goes on from there lies on the ground, and
     // lay `sink` lower, with a strip of grass across it in the step.
-    const low=g.cut?.03:lapped+(sink-lapped)*soft(Math.min(p.s,g.length-p.s)/6)
+    const low=g.cut?.03:g.default?lapped:lapped+(sink-lapped)*soft(Math.min(p.s,g.length-p.s)/6)
     if(p.h<y+low)y=Math.min(y,p.h-low*p.w+Math.max(0,p.d-g.half-ledge)*slope)
-    if(!g.cut)y=lap(g,x,z,y,p)
+    if(!g.cut&&!g.default)y=lap(g,x,z,y,p)
   }
   return y
 }

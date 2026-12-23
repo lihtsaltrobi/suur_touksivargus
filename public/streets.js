@@ -133,8 +133,10 @@ function span(way,tile,x,z,reach=way.width/2+.8){
     if(d<best||d===best&&s<0){best=d;s=cum[i-1]+(cum[i]-cum[i-1])*f}
   }
   if(s<0)return null
-  const lift=overWater(tile,way)
-  return levelAt(tile,way,s/cum.at(-1))+(lift.lift?liftAt(lift,s):0)
+  const lift=overWater(tile,way),h=levelAt(tile,way,s/cum.at(-1))+(lift.lift?liftAt(lift,s):0)
+  // B1939: nor does it run into the ground: where the ground between its ends stands higher (the server's arch over it has the middle, bridge-levels.mjs) it lies on it, as a street does.
+  // A tile knows the ground only inside itself.
+  return tile.grid&&Math.abs(x-tile.x)<150.01&&Math.abs(z-tile.z)<150.01?Math.max(h,road(tile,x,z)??-Infinity,terrain(tile,x,z)):h
 }
 // B1500: how far an OSM bridge rises over the tile's water (water-rules.js), once per way, water and ground.
 const lifts=new WeakMap(),dry={over:false,lift:0}

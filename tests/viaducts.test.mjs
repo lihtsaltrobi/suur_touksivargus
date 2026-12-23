@@ -113,13 +113,18 @@ test('starting out under a viaduct a car stays on its road, on the deck one head
 
 test('a smoothed profile beside a ramp leaves the ramp up across its verge, without a step',()=>{
   // A profile along z = 0 (half 5.5, verge to 10 m) at 8 m and a ramp's ground line along z = 12 at 10 m.
-  const lines=prepare([{kind:'road',smooth:true,width:11,blend:0,line:[[300,0,8],[900,0,8]]},{kind:'ground',width:9,blend:0,line:[[300,12,10],[900,12,10]]}],0)
+  // B1939: at a bridge's own ramp (default) all of the other carriageway stands on it.
+  for(const own of [false,true]){
+  const lines=prepare([{kind:'road',smooth:true,width:11,blend:0,line:[[300,0,8],[900,0,8]]},{kind:'ground',default:own,width:9,blend:0,line:[[300,12,10],[900,12,10]]}],0)
   let prev=null
   for(let z=0;z<=16;z+=.25){
     const g=shape(lines,600,z,8),s=surface(lines,'road',600,z,8,g),h=s??g
-    if(prev!=null)assert.ok(Math.abs(h-prev)<.2,'step at z '+z+': '+prev.toFixed(2)+' → '+h.toFixed(2))
+    assert.ok(h>=g,'under the ground at z '+z)
+    if(prev!=null)assert.ok(Math.abs(h-prev)<(own?.5:.25),'step at z '+z+': '+prev.toFixed(2)+' → '+h.toFixed(2))
     prev=h
   }
   assert.ok(Math.abs((surface(lines,'road',600,0,8,shape(lines,600,0,8))??0)-8)<.01,'the carriageway keeps its profile')
   assert.ok(shape(lines,600,9.5,8)>9.5,'the ramp holds across the verge')
+  if(own)assert.ok(shape(lines,600,8,8)>9.99,'and carries its street from edge to edge')
+  }
 })

@@ -3,7 +3,9 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {T} from '../public/art.js'
-import {bridgeLevels} from '../server/bridge-levels.mjs'
+import {roadDefaults} from '../server/road-defaults.mjs'
+import {twisted} from '../server/road-smooth.mjs'
+import {arch,bridgeLevels} from '../server/bridge-levels.mjs'
 import {gradeTiles} from '../server/geo.mjs'
 import {streetDown,streetRamps,streetLine} from '../server/street-ramps.mjs'
 import {descend,rampLine} from '../server/foot-ramps.mjs'
@@ -100,4 +102,34 @@ test('a road bridge ends at the street as it is laid, over a smoothed profile an
   const bridge=street([[600,0],[630,0]],{bridge:true}),on=street([[630,0],[700,0]])
   const t={x:600,z:0,grid:Array(289).fill(10),ways:[bridge,on],grades:prepare([{kind:'road',width:11,blend:[0,20],smooth:true,line:[[630,0,10.2],[700,0,10.2]]}],datum)}
   close(deck(t,629.99,0,bridge),road(t,630.01,0),.02,'the joint')
+})
+
+// B1939: nothing of the ground stands over a bridge.
+test('a road bridge goes over the ground between its ends in one arch, and never lies under it',async()=>{
+  assert.deepEqual(arch([[0,1],[5,3],[10,1.5],[15,2.8],[20,0]]),[[0,1],[5,3],[15,2.8],[20,0]])
+  const bridge=street([[560,0],[620,0]],{bridge:true}),ways=[bridge,street([[480,0],[560,0]]),street([[620,0],[720,0]])]
+  // A hill of 3 m in the middle, higher to one side.
+  const grid=Array.from({length:289},(_,k)=>{const x=450+k%17*18.75,z=-150+(k/17|0)*18.75;return 20+Math.max(0,3-Math.abs(x-590)/8)+Math.max(0,z)*.01})
+  const level=await bridgeLevels({ways:(i,j)=>i===2&&!j?ways:[],grid:()=>grid})(bridge)
+  assert.ok(level.at.length>4,'heights of its own')
+  bridge.level=level
+  const t={x:600,z:0,grid,ways,grades:[]}
+  for(let x=560;x<=620;x+=1)for(const z of [-3.4,0,3.4])assert.ok(deck(t,x,z,bridge)>=terrain(t,x,z)-1e-6,`ground over it at ${x},${z}`)
+  close(deck(t,560,0,bridge),terrain(t,560,0));close(deck(t,620,0,bridge),terrain(t,620,0))
+  // Even ground gives none.
+  assert.equal(await bridgeLevels({ways:(i,j)=>i===2&&!j?ways:[],grid:()=>Array(289).fill(20)})({...bridge,level:undefined}),null)
+})
+
+test('a street that ends on a bridge joins it: no underpass there, and a ramp where the bridge stands high',async()=>{
+  const high=street([[560,0],[600,0],[640,0]],{bridge:true}),join=street([[600,0],[600,120]]),under=street([[580,-120],[580,120]])
+  const at=ways=>roadDefaults({ways:(i,j)=>i===2&&!j?ways:[],grid:()=>Array(289).fill(20)})(2,0)
+  const ends=[street([[460,0],[560,0]]),street([[640,0],[740,0]])]
+  assert.deepEqual(await at([high,join,...ends]),[])
+  const lines=await at([high,join,under,...ends]),top=lines.find(g=>g.kind==='deck').line[0][2]
+  assert.ok(lines.some(g=>g.kind==='ground'&&g.line[0][0]===600&&g.line[0][1]===0&&g.line[0][2]===top&&g.line.at(-1)[1]>50),'a ramp down the street that joins')
+})
+
+test('a smoothed profile that comes back to itself at another height is left out',()=>{
+  const ring=h=>[[0,0,10],[20,0,11],[20,20,12],[0,20,13],[0,1,h]]
+  assert.ok(twisted(ring(14)));assert.ok(!twisted(ring(10.3)))
 })

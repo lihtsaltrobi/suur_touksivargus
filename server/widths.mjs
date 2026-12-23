@@ -49,15 +49,14 @@ function beside(lines,x,z,dx,dz,reach){
 // often maps the two carriageways of Toompuiestee as two ways where ETAK has
 // one 15 m axis. Roundabouts keep their mapped width: ETAK gives the Tulika
 // ring 12 m where the photo shows about 5 m.
-// mine: only these of them are widened (B1927).
-export function widen(ways,at=bundle.at,mine=ways){
+export function widen(ways,at=bundle.at){
   const loops=rings(ways),cells=new Map(),cell=(x,z)=>Math.floor(x/20)+','+Math.floor(z/20)
   for(const way of ways){
     if(way.width<4)continue
     for(const [x,z] of along(way.line,10)){const key=cell(x,z);if(!cells.has(key))cells.set(key,new Set());cells.get(key).add(way)}
   }
   const wider=new Map()
-  for(const way of mine){
+  for(const way of ways){
     if(way.width<5.5||way.line.length<2)continue
     if(loops.some(r=>way.line.every(([x,z])=>Math.abs(Math.hypot(x-r.x,z-r.z)-r.r)<Math.max(3,r.r*.3))))continue
     const points=along(way.line,5),found=[],room=[]
