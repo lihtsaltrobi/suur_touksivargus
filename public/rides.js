@@ -1,7 +1,7 @@
 // Vehicles and crates: parked rides, getting in and out, driving, stealing, the train.
 import {remember} from './grudge.js'
 import {arrivalFade} from './arrival-fade.js'
-import {vehicle,breakage,crate,dispose,thin,cycleParts} from './art.js'
+import {vehicle,breakage,brokenSamples,crate,dispose,thin,cycleParts} from './art.js'
 import {inside,distance as lineDistance,solid,local} from './city.js'
 import {crimes} from './chase.js'
 import {arrival} from './rail.js'
@@ -28,7 +28,7 @@ import {seatOf} from './seats.js'
 import {skiing} from './ski.js'
 import {mud} from './winter.js'
 import {wheelSpots} from './tyres.js'
-import {G,onFrame,onEvent,ask,onPrompt,p,w,net,town,outside,camera,ui,wreck,cab,slope,acts,distance,floor,down,stats,seats,talk,deed} from './game.js'
+import {G,onFrame,onEvent,onSetup,scene,ask,onPrompt,p,w,net,town,outside,camera,ui,wreck,cab,slope,acts,distance,floor,down,stats,seats,talk,deed} from './game.js'
 import {fuelBlast} from './weapons-play.js'
 import {knock} from './things.js'
 import {WRECKED} from './hud-rules.js'
@@ -62,6 +62,7 @@ const {parked,blocks,chases,reactions}=G
 export const parking=arrivalFade(120,6)
 const cargo=arrivalFade(150,1)
 // What a vehicle of the room state looks like: a taxi, a police or MUPO car, or its own body, with its damage.
+onSetup(()=>scene.add(brokenSamples())) // B1717: a crashed car's programs are made while the town loads
 export const bodyOf=v=>breakage(v.taxi?taxiCar(outside,v.wear,v.tyres,v.crush,v.color):v.police?patrolCar(outside,v.wear,v.tyres,v.type,v.crush):v.mupo?mupoCar(outside,v.wear,v.tyres,v.crush):vehicle(outside,v.type,v.color,v.wear,v.tyres,undefined,v.crush),v.glass,v.lamps)
 let held=''
 export const starter=Object.fromEntries([[8.1,10],[8.1,11.3],[9,-5],[11,-13],[9,-12]].map(([x,z],i)=>['crate'+i,{...local(x,z),y:.1}]))

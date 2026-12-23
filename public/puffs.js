@@ -4,7 +4,7 @@
 import {T} from './art.js'
 import {registerEffects} from './effect-view.js'
 import {wheelSpots} from './tyres.js'
-import {kinds,wheels,foot,stride,sliding,step,look,far,share} from './puffs-rules.js'
+import {kinds,wheels,foot,stride,sliding,jolt,knocked,step,look,far,share} from './puffs-rules.js'
 import {driven,simple,texture} from './lamps.js'
 import {daylightAt} from './clock.js'
 import {now} from './season.js'
@@ -58,7 +58,17 @@ function ride(v,d,dt,slow){
   // The tram runs on rails and throws nothing up.
   const spot=wheelSpots[v.kind]||wheelSpots[v.type],pair=spot?[spot[0],spot[2]]:single[v.type]
   if(!pair)return
-  const list=wheels({skid,speed:Math.hypot(s.along,s.side),road:s.road,loose:s.loose,snow:now.season==='winter',rain:today.snow?0:today.rain})
+  const snow=now.season==='winter',rain=today.snow?0:today.rain
+  // B1717: up or down a kerb, or down from a leap.
+  const bang=knocked(jolt(s,e[13],s.along,dt),{snow,rain,road:s.road&&!s.loose})
+  if(bang&&G.elapsed>(s.banged||0)){
+    s.banged=G.elapsed+.18
+    for(let i=0,n=Math.ceil(bang[1]*share(d,slow));i<n;i++){
+      const side=(i%2?-1:1)*pair[0],lz=spot?spot[i%4<2?1:2]:pair[1],out=(i%2?-1:1)*(pair[0]?1.1:0)
+      puff(bang[0],e[12]+e[0]*side+e[8]*lz,e[13]+e[1]*side+e[9]*lz,e[14]+e[2]*side+e[10]*lz,-e[8]*s.along*.16+e[0]*out,-e[10]*s.along*.16+e[2]*out,bang[2]*(pair[0]?1:.7))
+    }
+  }
+  const list=wheels({skid,speed:Math.hypot(s.along,s.side),road:s.road,loose:s.loose,snow,rain,pull:s.slowing})
   for(const [kind,rate] of list){
     const due=(s[kind]||0)+rate*share(d,slow)*dt*(pair[0]?2:1),n=Math.min(4,Math.floor(due));s[kind]=due-n
     for(let i=0;i<n;i++){

@@ -71,6 +71,16 @@ export function breakage(o,glass=0,lamps=0){
   o.userData.broken=key
   return o
 }
+// B1717: broken glass and a wreck have shader programs of their own, and a crashed car was left out of the picture for up
+// to a second, until the driver had built them (patient.js). These two unseen bodies stand in the scene from the start,
+// so precompile.js makes both programs behind the loading screen.
+export function brokenSamples(){
+  const g=new T.Group(),one=new T.BufferGeometry()
+  for(const k of ['position','normal','color'])one.setAttribute(k,new T.BufferAttribute(new Float32Array(9),3))
+  for(const material of [painted,wrecked]){const m=new T.Mesh(one,material);g.add(m);if(material===painted)breakage(m,1)}
+  g.visible=false;g.name='Katkise auto proov'
+  return g
+}
 // B1822: what one rides in the open crumples at its front wheel, by its own size: n bent plates.
 function dentCycle(o,type,n){
   const [,z,r,,,x=0]=cycleParts[type].wheels[0],wide={Moto:.16,Quad:.34}[type]||.1,by=type==='Quad'?.12:.03,bent=group(o,0,0,z)

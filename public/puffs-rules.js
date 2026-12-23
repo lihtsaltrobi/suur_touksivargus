@@ -7,6 +7,8 @@ const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v))
 export const kinds={
   smoke:{life:1.7,size:[.55,3],alpha:.5,up:.9,back:.06,fall:-.25,drag:1.6,color:0xe9ebee,wind:true},
   dust:{life:1.3,size:[.45,2.4],alpha:.42,up:.8,back:.12,fall:.1,drag:1.7,color:0xb49a74,wind:true},
+  // B1717: what a kerb, a landing and a crash knock out of a paved street: grey, not earth.
+  grit:{life:1.15,size:[.4,2],alpha:.46,up:.85,back:.12,fall:.3,drag:1.8,color:0xa39f97,wind:true},
   snow:{life:1,size:[.35,1.8],alpha:.7,up:1.5,back:.14,fall:2.2,drag:1.5,color:0xf4f8ff},
   spray:{life:.62,size:[.25,1.3],alpha:.5,up:1.9,back:.2,fall:5.5,drag:1.1,color:0xcfdbe6},
   slush:{life:.6,size:[.22,1],alpha:.55,up:2,back:.2,fall:7,drag:1,color:0x9aa0a8},
@@ -19,8 +21,9 @@ export const kinds={
 }
 // What the wheels throw up, as [kind, puffs a second from each rear wheel]. skid 0..1, speed in m/s, road
 // true on a carriageway, snow true in winter, rain 0..1 as in weather.js. loose: a gravel or dirt road
-// (road-surface.js, B1411), dusty when dry and muddy when wet, like the ground off the road.
-export function wheels({skid=0,speed=0,road=true,snow=false,rain=0,loose=false}){
+// (road-surface.js, B1411), dusty when dry and muddy when wet, like the ground off the road. pull (B1717): how hard it
+// speeds up or brakes, m/s²: the tyres then tear more of the water off a wet road.
+export function wheels({skid=0,speed=0,road=true,snow=false,rain=0,loose=false,pull=0}){
   if(loose)road=false
   const v=Math.abs(speed),out=[]
   if(v<1.5)return out
@@ -30,7 +33,7 @@ export function wheels({skid=0,speed=0,road=true,snow=false,rain=0,loose=false})
     const wet=snow?0:clamp((rain-.08)/.3)
     if(slide>0&&wet<.6)out.push(['smoke',(10+16*slide)*(1-wet)])
     if(v>6&&snow)out.push(['slush',clamp((v-5)/13)*22+slide*8])
-    else if(v>5&&wet>0)out.push(['spray',wet*(4+clamp((v-5)/18)*18)])
+    else if(v>5&&wet>0)out.push(['spray',wet*(4+clamp((v-5)/18)*18)*(1+clamp((Math.abs(pull)-2)/6))])
   }else if(snow)out.push(['snow',clamp((v-1.5)/9)*24+slide*10])
   else if(rain<.15)out.push(['dust',clamp((v-2.5)/9)*18+slide*8])
   else if(loose&&v>4)out.push(['mud',clamp((rain-.1)/.3)*(4+clamp((v-4)/14)*14)+slide*6])
@@ -39,6 +42,28 @@ export function wheels({skid=0,speed=0,road=true,snow=false,rain=0,loose=false})
 // Running feet: one small puff a step on soft ground, when the road is not under them.
 export const foot=({sprint,road,snow,rain=0})=>!sprint||road?null:snow?'snow':rain<.15?'dust':null
 export const stride=1.15
+
+// B1717: a wheel that meets a kerb or comes down after a leap knocks dust, water or snow loose, once. s keeps the height
+// y and the climb vy of the last frame; the answer is how hard it was, 0..1. A slope, also a steep one, is no jolt: only
+// a step the road's own climb and its bends (BEND, metres up per metre along) do not explain. s.fall is the fastest it
+// came down in the fall that now ends (the frame of the landing itself is only part fall).
+const BEND=.22,STEP=.06
+export function jolt(s,y,speed,dt){
+  if(!(dt>0)||s.y==null||Math.abs(y-s.y)>1){s.y=y;s.vy=s.fall=0;return 0}
+  const was=s.vy||0,step=y-s.y-was*dt,v=Math.abs(speed),vy=(y-s.y)/dt
+  s.y=y;s.vy=vy
+  const fall=s.fall=Math.min(s.fall||0,vy)
+  if(vy>-1)s.fall=0
+  if(v<3||dt>.12)return 0
+  if(fall<-Math.max(2.5,BEND*v))return vy>-1?clamp((-fall-1.5)/6):0
+  return Math.abs(step)>Math.max(STEP,BEND*v*dt)&&Math.abs(was)<2.5?clamp((v-1)/12)*clamp(Math.abs(step)/.14):0
+}
+// What a jolt knocks loose, as [kind, puffs in all, size]: dust off a dry street, water off a wet one.
+export function knocked(hard,{snow=false,rain=0,road=true}={}){
+  if(hard<.15)return null
+  const kind=snow?road?'slush':'snow':rain>=.15?'spray':road?'grit':'dust'
+  return [kind,Math.round(3+9*hard),.55+.45*hard]
+}
 
 // How hard another player's car slides, from how it moves: across its nose, or stopping harder than a car
 // with rolling wheels does. side and speed in m/s, slowing in m/s².

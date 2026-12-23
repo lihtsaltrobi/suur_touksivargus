@@ -73,3 +73,10 @@ test('B1149 the body of a broken car gets a shared broken material, the flat tyr
   assert.ok(o.userData.flat,'the flat tyre is still drawn');assert.equal(flatCount(1),1)
   breakage(o,0,0);assert.equal(body().material,painted)
 })
+test('B1717 the scene holds an unseen sample of each broken car material, with a car body\'s attributes', async () => {
+  const {brokenSamples}=await import('../public/vehicles-art.js'),g=brokenSamples(),keys=g.children.map(m=>m.material.customProgramCacheKey())
+  assert.deepEqual(keys,['b1149-broken','b1537-wreck']);assert.equal(g.visible,false)
+  const car=vehicle(new T.Group(),'Wagon');let body;car.traverse(m=>{if(m.material===painted)body??=m})
+  breakage(car,1);assert.equal(body.material,g.children[0].material,'the very material a car with that glass gets')
+  for(const m of g.children)assert.equal(m.geometry.attributes.color.itemSize,body.geometry.attributes.color.itemSize)
+})

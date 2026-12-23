@@ -4,6 +4,11 @@
 import {T} from './art.js'
 import {lastHit,enclosed} from './physics.js'
 import {burst,refill,launch,step,heat,streak,told,gap,most} from './sparks-rules.js'
+import {crashBits} from './glass-shards.js'
+import {dust,plastic} from './crash-bits-rules.js'
+import {puff} from './puffs.js'
+import {today} from './weather.js'
+import {defaultPaint} from './vehicles-art.js'
 import {onSetup,onFrame,onEvent,testApi,G,p,w,net,scene,camera} from './game.js'
 
 const pool=240,live=[],o=new T.Object3D(),c=new T.Color(),ahead=new T.Vector3(0,0,1),way=new T.Vector3()
@@ -12,6 +17,12 @@ export const sparks={live,thrown:0,told:0,spray:(h,n)=>spray(h,n)}
 function spray(h,n){
   for(let i=0;i<n;i++){if(live.length>=pool)live.shift();live.push(launch(h,Math.random))}
   sparks.thrown+=n
+}
+// B1717: a hard hit also knocks bits off the vehicle and dust out of everything.
+function wreckage(h,q){
+  crashBits(h,q?.ride,enclosed(q?.ride)?q.color??defaultPaint:plastic)
+  const d=dust(h.normal,today.snow?0:today.rain)
+  if(d)for(let i=0;i<d[0];i++)puff('grit',h.x,h.floor+.2,h.z,h.nx*(.6+Math.random()*1.4)-h.nz*(Math.random()-.5)*3,h.nz*(.6+Math.random()*1.4)+h.nx*(Math.random()-.5)*3,d[1])
 }
 onSetup(()=>{
   mesh=new T.InstancedMesh(new T.BoxGeometry(.04,.04,1),new T.MeshBasicMaterial({color:0xffffff,transparent:true,blending:T.AdditiveBlending,depthWrite:false,fog:false,toneMapped:false}),pool)
@@ -28,7 +39,7 @@ onFrame(507,dt=>{
     if(n>0){
       store-=n
       const h={...lastHit,y:p.y+(enclosed(p.ride)?.45:.3),floor:p.y+.02}
-      spray(h,n)
+      spray(h,n);wreckage(h,p)
       if(n>=told&&(G.elapsed??0)-sent>=gap){
         sent=G.elapsed??0;sparks.told++
         const r=v=>+v.toFixed(2)
@@ -61,6 +72,10 @@ onFrame(507,dt=>{
 onEvent(115,e=>{
   const s=e.sparks
   if(!s||w.game||![s.x,s.y,s.z,s.floor,s.nx,s.nz,s.ux,s.uz,s.normal,s.along,s.n].every(Number.isFinite))return
-  if(Math.hypot(s.x-p.x,s.z-p.z)<150)spray(s,Math.max(0,Math.min(most,Math.round(s.n))))
+  if(Math.hypot(s.x-p.x,s.z-p.z)<150){
+    spray(s,Math.max(0,Math.min(most,Math.round(s.n))))
+    const who=w.others.filter(q=>q.ride&&Math.hypot(q.x-s.x,q.z-s.z)<9).sort((a,b)=>Math.hypot(a.x-s.x,a.z-s.z)-Math.hypot(b.x-s.x,b.z-s.z))[0]
+    wreckage({...s,normal:Math.min(40,Math.max(0,s.normal))},who)
+  }
 })
 testApi({sparks})
