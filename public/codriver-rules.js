@@ -16,7 +16,7 @@ const HURTS=25,SHOUTS=55,FULL=125
 export const deeds={
   person:{stress:34,rank:10,rest:3},water:{stress:45,rank:10,rest:5},wreck:{stress:40,rank:10,rest:8},
   car:{stress:20,rank:9,rest:2.5},crash:{stress:18,rank:9,rest:2.5},post:{stress:15,rank:8,rest:1.5},roof:{stress:14,rank:8,rest:30},
-  redlight:{stress:15,rank:8,rest:4},wrongway:{stress:13,rank:7,rest:12},jump:{stress:8,rank:7,rest:6},ticket:{stress:12,rank:7,rest:15},police:{stress:8,rank:6,rest:25},
+  redlight:{stress:15,rank:8,rest:4},wrongway:{stress:13,rank:7,rest:12},jump:{stress:8,rank:7,rest:6},ticket:{stress:12,rank:7,rest:15},flash:{stress:10,rank:7,rest:5},police:{stress:8,rank:6,rest:25},
   offroad:{stress:8,rank:6,rest:9},wrongturn:{stress:8,rank:6,rest:10},scrape:{stress:7,rank:6,rest:5},brake:{stress:5,rank:5,rest:12},
   toofast:{stress:5,rank:4,rest:22},slow:{stress:2,rank:2,rest:45},stop:{stress:1,rank:2,rest:50},
   good:{stress:-14,rank:2,rest:35},goodbend:{stress:-5,rank:2,rest:28},goodstop:{stress:-4,rank:3,rest:60}
@@ -169,7 +169,7 @@ export const runOf=id=>runs.find(q=>q.id===id)||null
 export const START=30,GOAL=28
 // The sum of what went wrong against the length: a mark, with the worst first in the list of complaints.
 export const words={crash:'mütsu vastu asju',car:'pihta teisele autole',person:'pihta inimesele',post:'maha sõidetud posti',scrape:'kriimu',offroad:'korda teelt väljas',
-  redlight:'punast tuld',wrongway:'korda vastassuunas',wrongturn:'valet pööret',brake:'äkkpidurdust',jump:'lendu',roof:'katust',water:'ujumist',ticket:'trahvi',police:'korda politsei kannul',
+  redlight:'punast tuld',wrongway:'korda vastassuunas',wrongturn:'valet pööret',brake:'äkkpidurdust',jump:'lendu',roof:'katust',water:'ujumist',ticket:'trahvi',flash:'kaamerapilti',police:'korda politsei kannul',
   toofast:'korda liiga kiiresti',slow:'korda liiga aeglaselt',stop:'mõttetut peatust',wreck:'romu'}
 export function graded(counts,metres){
   const list=Object.entries(counts).filter(([k,n])=>n>0&&mistake(k)).map(([k,n])=>({k,n,cost:n*deeds[k].stress,text:n+' × '+words[k]})).sort((a,b)=>b.cost-a.cost)

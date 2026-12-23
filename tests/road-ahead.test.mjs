@@ -79,6 +79,14 @@ test('a call comes seconds ahead, not metres, and only once; every call has word
   assert.ok(lead(o,25)>=3);assert.ok(lead(o,25)*25>lead(o,8)*8)
   const near=[{...o,s:lead(o,14)*14-3}],far=[{...o,s:lead(o,14)*14+60}]
   assert.ok(nextCall(near,14,[]));assert.equal(nextCall(far,14,[]),null);assert.equal(nextCall(near,14,[{kind:'bend',x:1,z:1}]),null)
-  for(const k of ['left.1','left.4','right.1','right.4','turn.left','turn.right','tee','junction','ring','ring.1','ring.4','bridge','lights','red','rail','end','arrive'])assert.ok(groups['call.'+k],k)
+  for(const k of ['left.1','left.4','right.1','right.4','turn.left','turn.right','tee','junction','ring','ring.1','ring.4','bridge','lights','red','camera','camera.fast','rail','end','arrive'])assert.ok(groups['call.'+k],k)
   assert.equal(callName(o),'left.2')
+})
+test('a speed camera is called on the way it measures, once for two boxes, and earlier when driving too fast',()=>{
+  const way={points:[[0,0],[0,-120],[0,-240]],steps:[],stop:null},cam=(i,z,...heads)=>({i,x:5,z,reach:12,heads,limit:50})
+  const at=cams=>readAhead(way,{cams}).filter(o=>o.kind==='camera')
+  assert.equal(at([cam(1,-150,180)]).length,0) // it looks at those who come the other way
+  const [o,more]=at([cam(1,-150,0),cam(2,-155,0)])
+  assert.ok(o);assert.equal(more,undefined);assert.equal(o.s,143);assert.equal(o.limit,50)
+  assert.ok(lead(o,25)>lead(o,13));assert.equal(callName(o),'camera');assert.equal(callName({...o,fast:true}),'camera.fast')
 })

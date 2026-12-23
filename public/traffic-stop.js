@@ -23,6 +23,7 @@ const WALK=1.7,OUT=11,WAITED=9,ANYWHERE=45,PASS=8,FORGET=8
 let stop=null,said=null,ended=null,nextStop=0
 const blocks=[] // the officer, for the traffic to wait for
 export const stopping=()=>!!stop
+export const signalled=()=>!!stop?.s // the blue lights are on behind the player
 export const mayStop=()=>!stop&&G.elapsed>=nextStop&&!(w.wanted>0)&&!p.chill&&p.room==='city'&&!w.game&&!down()&&!p.swimming
 // A radar car measured kmh where limit holds. The signal comes once the player has passed it (a car coming the other way,
 // or one the player drives up behind, must not turn across their way).

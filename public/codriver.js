@@ -14,6 +14,8 @@ import {lastHit} from './physics.js'
 import {rammed} from './things.js'
 import {red,shown} from './signals-play.js'
 import {limitNow} from './speeding.js'
+import {shots} from './speed-cameras.js'
+import {signalled} from './traffic-stop.js'
 import {crimes} from './chase.js'
 import {paving,stony} from './surface.js'
 import {distance as lineDistance} from './shapes.js'
@@ -118,8 +120,8 @@ function reappear(){
 // tiles, one tile a frame, only when they change, and asked four times a second.
 const sense={
   graph:null,job:null,parts:[],way:null,next:0,said:[],list:[],bend:null,off:0,wrong:0,lost:0,onWay:false,old:null,v:[],fast:0,slow:0,still:0,air:0,high:0,ms:0,most:0,
-  hits:lastHit.n,posts:rammed.n,redAt:red.crossed,wanted:0,shock:-9,
-  reset(){Object.assign(this,{said:[],bend:null,off:0,wrong:0,lost:0,onWay:false,v:[],fast:0,slow:0,still:0,air:0,high:0,hits:lastHit.n,posts:rammed.n,redAt:red.crossed,wanted:w.wanted,shock:G.elapsed-1})}
+  hits:lastHit.n,posts:rammed.n,redAt:red.crossed,wanted:0,shots:shots.count,pulled:false,shock:-9,
+  reset(){Object.assign(this,{said:[],bend:null,off:0,wrong:0,lost:0,onWay:false,v:[],fast:0,slow:0,still:0,air:0,high:0,hits:lastHit.n,posts:rammed.n,redAt:red.crossed,wanted:w.wanted,shots:shots.count,pulled:signalled(),shock:G.elapsed-1})}
 }
 const did=(kind,o)=>{if(!deaf(kind))H.did(G.elapsed,kind,o);if(run)run.counts[kind]=(run.counts[kind]||0)+(mayCount(kind)?1:0)}
 // For the run's list a long scrape is one complaint, not sixty.
@@ -148,9 +150,10 @@ function read(v){
   }
   if(!sense.way&&at&&(!line||line.now.off>=20)&&!at.link.wrong)sense.way=straightOn(sense.graph,at,Math.max(90,v*9),known)
   if(!sense.way)return
-  const signals=[],rails=[],graded=[]
-  for(const t of town.tiles.values())if(near(t,p.x,p.z)){if(t.signals?.length)signals.push(...t.signals);if(t.rails?.length)rails.push(...t.rails);for(const g of t.grades||[])if(g.line)graded.push(g.line)}
-  sense.list=readAhead(sense.way,{signals,rails,level:(x,z)=>!graded.some(l=>lineDistance(l,x,z)<12)})
+  const signals=[],rails=[],graded=[],cams=[]
+  for(const t of town.tiles.values())if(near(t,p.x,p.z)){if(t.signals?.length)signals.push(...t.signals);if(t.rails?.length)rails.push(...t.rails);if(t.cams)cams.push(...t.cams.filter(c=>!c.thing.was));for(const g of t.grades||[])if(g.line)graded.push(g.line)}
+  sense.list=readAhead(sense.way,{signals,rails,cams,level:(x,z)=>!graded.some(l=>lineDistance(l,x,z)<12)})
+  const limit=limitNow();for(const o of sense.list)if(o.kind==='camera'){o.limit=limit??o.limit;o.fast=!!o.limit&&v*3.6>o.limit+5}
   // A red light is a call of its own; one that flashes at night is none.
   for(let i=sense.list.length;i--;){const o=sense.list[i];if(o.kind==='lights'){const s=shown(o.signal,o.arm);if(!s)sense.list.splice(i,1);else{o.state=s;if(s==='red')o.kind='red'}}}
 }
@@ -188,7 +191,10 @@ function watch(dt,t){
     else if(t-s.shock>1.5&&(n>1.5||lastHit.along>4))did('scrape')
   }
   if(red.crossed!==s.redAt){s.redAt=red.crossed;if(red.crossed?.state==='red')did('redlight')}
-  if(w.wanted>s.wanted)did(w.crime===crimes.speeding||w.crime===crimes.redLight?'ticket':'police')
+  if(w.wanted>s.wanted)did(w.crime===crimes.redLight?'ticket':'police')
+  // Speeding: a patrol car signals to stop, or a camera has taken a picture (B1695).
+  if(signalled()!==s.pulled){s.pulled=signalled();if(s.pulled)did('ticket')}
+  if(shots.count!==s.shots){s.shots=shots.count;did('flash')}
   s.wanted=w.wanted
   // Off the road: on no street, no yard of stone and nothing paved.
   s.off=v>3.5&&G.grounded&&!town.onRoad(p.x,p.z)&&!stony(p.x,p.z)&&!paving(p.x,p.z)?s.off+dt:0

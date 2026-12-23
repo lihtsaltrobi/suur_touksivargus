@@ -2,6 +2,7 @@
 // it (along the map's route, or on along the road) and what lies on that way: bends with their direction and sharpness,
 // turns, junctions, roundabouts with the exit, bridges, lights, level crossings, the end of the road. Pure, for
 // codriver.js and the tests. Metres, x east and z south; right of a heading (dx, dz) is (-dz, dx).
+import {passes,CAMERA} from './speed-checks-rules.js'
 import {rings} from './parking.js'
 import {finish} from './build-steps.js'
 
@@ -173,15 +174,15 @@ export function bends(points){
 
 // ---- What to say about a way: [{kind, s, x, z, …}] by distance.
 //   bend {dir, sharp, r, angle, end} · turn {dir, r}: off this street at a junction · tee · ring {exit}: 0 when it is not
-//   known · junction · bridge · lights {arm, signal} · rail · end · arrive
-// o: {signals: the lights of the tiles near, rails: the tracks, level(x,z): whether a track is at the road's own height}
+//   known · junction · bridge · lights {arm, signal} · camera {limit} · rail · end · arrive
+// o: {signals: the lights of the tiles near, cams: the speed cameras (B1695), rails: the tracks, level(x,z): whether a track is at the road's own height}
 const cross=(a,b,c,d)=>{
   const rx=b[0]-a[0],rz=b[1]-a[1],sx=d[0]-c[0],sz=d[1]-c[1],k=rx*sz-rz*sx
   if(Math.abs(k)<1e-9)return null
   const t=((c[0]-a[0])*sz-(c[1]-a[1])*sx)/k,u=((c[0]-a[0])*rz-(c[1]-a[1])*rx)/k
   return t>=0&&t<=1&&u>=0&&u<=1?t:null
 }
-export function readAhead(way,{signals=[],rails=[],level=()=>true}={}){
+export function readAhead(way,{signals=[],rails=[],cams=[],level=()=>true}={}){
   const {points,steps,stop}=way,out=[],inRing=[]
   const put=(kind,s,x,z,more)=>out.push({kind,s,x,z,...more})
   // Roundabouts: from the first node on the ring to the last; with a route the exits passed on the way are counted.
@@ -242,6 +243,11 @@ export function readAhead(way,{signals=[],rails=[],level=()=>true}={}){
       if(off<q.lo-7||off>q.hi+7)continue
       put('lights',run+d,x,z,{signal:s,arm})
     }
+    // Two boxes at one place, one for each way, are one camera.
+    for(const c of cams)if(passes(c,...a,...b)){
+      const s=run+(c.x-a[0])*dx+(c.z-a[1])*dz-CAMERA.lead
+      if(!out.some(o=>o.kind==='camera'&&Math.abs(o.s-s)<40))put('camera',s,a[0]+dx*(s-run),a[1]+dz*(s-run),{limit:c.limit||null})
+    }
     if(!road?.bridge&&!road?.passage)for(const line of rails)for(let k=1;k<line.length;k++){
       const [u,v]=line[k];if(Math.abs(u-a[0])>len+400||Math.abs(v-a[1])>len+400)continue
       const t=cross(a,b,line[k-1],line[k]);if(t===null)continue
@@ -256,7 +262,7 @@ export function readAhead(way,{signals=[],rails=[],level=()=>true}={}){
 // ---- When to say it. The speed (m/s) a bend is taken at with ease, and the seconds a call wants: to be said (2),
 // to be understood (1.2) and to brake at an easy 5 m/s² down to that speed.
 export const easy=r=>Math.sqrt(5*r)
-const target=o=>o.kind==='bend'?easy(o.r):o.kind==='turn'||o.kind==='tee'?6.5:o.kind==='ring'?7.5:o.kind==='end'||o.kind==='red'?0:Infinity
+const target=o=>o.kind==='bend'?easy(o.r):o.kind==='turn'||o.kind==='tee'?6.5:o.kind==='ring'?7.5:o.kind==='end'||o.kind==='red'?0:o.kind==='camera'&&o.limit?o.limit/3.6:Infinity
 export const lead=(o,v)=>3.2+Math.max(0,v-target(o))/5*(v>0?(v+Math.min(v,target(o)))/2/v:0)+(o.kind==='turn'?1:0)
 // Whether a thing is worth a word at this speed: a slight bend is not, when it is driven as if it were straight.
 export function worth(o,v){
@@ -264,7 +270,7 @@ export function worth(o,v){
   if(o.kind==='bend')return o.sharp>=3||v*v/o.r>(o.sharp===2?1.1:1.6)
   return true
 }
-const rank={end:6,tee:5,turn:5,ring:5,rail:5,red:5,bend:3,arrive:3,lights:2,bridge:1,junction:0}
+const rank={end:6,tee:5,turn:5,ring:5,rail:5,red:5,camera:4,bend:3,arrive:3,lights:2,bridge:1,junction:0}
 export const rankOf=o=>rank[o.kind]+(o.kind==='bend'?o.sharp-2:0)
 const same=(a,b)=>a.kind===b.kind&&(!a.dir||!b.dir||a.dir===b.dir)&&Math.hypot(a.x-b.x,a.z-b.z)<(a.kind==='bend'?28:a.kind==='junction'?22:16)
 // The next call to make, out of what is ahead: due by the seconds left, not said before (said: the calls made, each with
@@ -284,5 +290,5 @@ export function callName(o,also=null){
   if(o.kind==='bend')return also?o.dir+'-'+also.dir:o.dir+'.'+o.sharp
   if(o.kind==='turn')return 'turn.'+o.dir
   if(o.kind==='ring')return o.exit>=1&&o.exit<=4?'ring.'+o.exit:'ring'
-  return o.kind
+  return o.kind==='camera'&&o.fast?'camera.fast':o.kind
 }

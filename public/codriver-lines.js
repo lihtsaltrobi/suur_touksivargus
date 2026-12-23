@@ -25,6 +25,8 @@ const calls={
   bridge:[['Sild tuleb. Vett ma ei armasta.','Nüüd üle silla. Otse, palun väga otse.']],
   lights:[['Foor tuleb.','Ees on foor. Roheline on see alumine.']],
   red:[['Punane ees, hakka pidurdama.','Foor on punane. Punane nagu mina eile rannas.'],,['Punane! See tähendab seisa!']],
+  camera:[['Kiiruskaamera tuleb. Naerata, aga aeglaselt.','Ees on kiiruskaamera. Vaata spidomeetrit.'],,['Kaamera! Näita talle ilusat kiirust!']],
+  'camera.fast':[['Kiiruskaamera! Võta hoogu maha!','Kaamera ees ja meie lendame. Pidur!'],,['KAAMERA! PIDUR! See pilt läheb KALLIKS!']],
   rail:[['Raudtee! Vaata mõlemale poole.','Raudteeülesõit. Rong ei põika.'],,['Raudtee! Rong on suurem kui sina!']],
   end:[['Tee saab otsa. Päriselt, kaart ka.','Siin lõpeb tee. Edasi on ainult fantaasia.'],,['Tee lõpeb! Tee lõpeb! Oli tee!']],
   arrive:[['Kohe oleme kohal. Ma ise ka ei usu.','Sihtkoht on siinsamas. Pane käed valmis.']]
@@ -88,6 +90,10 @@ const events={
   ticket:[
     ['Politsei nägi. Ära naerata neile.','Kaheksa klassi matemaatikat ja sina ei oska lugeda viitkümmet.'],
     ['Trahv läheb SINU nimele. Mina olen kaart.'],['VILKUR! NAD VILGUTAVAD MEILE! Mitte TERETUSEKS!']],
+  flash:[
+    ['See välk ei olnud äike.',['Tehti pilti.','Ma pilgutasin.']],
+    ['Jälle pilt. Maimu paneb selle külmkapile.','Kirjaga tuleb. Koos arvega.'],
+    ['VÄLK! Ma HOIATASIN sind SELLE KASTI eest!']],
   police:[
     ['Need sinised tuled on vist meile.',['Mina ei tunne sind.','Istusin kogemata siia.']],
     ['Emme arvas, et minust saab raamatukoguhoidja.'],['Mina olen PANTVANG! PANTVANG OLEN!']],
