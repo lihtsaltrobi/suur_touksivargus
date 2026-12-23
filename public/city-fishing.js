@@ -6,6 +6,7 @@ import {toast} from './hud.js'
 import {progress} from './progress.js'
 import {now as season} from './season.js'
 import * as sound from './sound.js'
+import {ring} from './water-rings.js'
 import {jetty,stand,float,cast,biting,pull,weight,known} from './fish-rules.js'
 import {score} from './scores.js'
 import {earn} from './earn.js'
@@ -42,10 +43,11 @@ function show(id,at,dip){
   tip.copy(hand).addScaledVector(way,1.9);tip.y+=1.1-(dip?.35:0)
   end.set(float.x,surface-(dip?.14+.05*Math.sin(time()*25):.02*Math.sin(time()*2)),float.z)
   const l=hand.distanceTo(tip);r.pole.position.copy(hand).lerp(tip,.5);r.pole.scale.y=l;r.pole.quaternion.setFromUnitVectors(up,way.copy(tip).sub(hand).normalize())
-  r.bob.position.copy(end);r.line.geometry.setFromPoints([tip,end]);return r
+  r.bob.position.copy(end);if(dip&&time()-(r.rung||0)>.5){r.rung=time();ring(float.x,float.z,.4)} // B1264
+  r.line.geometry.setFromPoints([tip,end]);return r
 }
 function stop(text){if(s)net.emit({fish:{over:1}});s=null;drop('me');if(text)toast(text)}
-function go(){s=cast(time());net.emit({fish:{bite:+s.bite.toFixed(2)}});sound.thud(3);toast('Oota, kuni kork vajub, ja tõmba kohe')}
+function go(){s=cast(time());ring(float.x,float.z,.45);net.emit({fish:{bite:+s.bite.toFixed(2)}});sound.thud(3);toast('Oota, kuni kork vajub, ja tõmba kohe')}
 // Briefly show the catch beside the angler. Draw only known fish from a
 // nearby player, at most one per angler, without changing the fishing rules.
 function showCatch(id,at,name,kg){

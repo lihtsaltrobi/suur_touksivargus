@@ -181,6 +181,7 @@ import './motes.js' // B1266
 import './cloudshade.js' // B1219
 import './splash.js' // B1260
 import './puddle.js' // B1261
+import './water-rings.js' // B1264
 import './bugs.js' // B1455
 import './away.js' // B1081
 import './busstation.js' // B1083

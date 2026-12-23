@@ -16,6 +16,8 @@ import {citySeconds,daylightAt} from './clock.js'
 import {now} from './season.js'
 import {paving} from './surface.js'
 import {roofAt,skyNow} from './view.js'
+import {tide} from './sea.js'
+import {shader as ringShader,ringUniforms} from './ring-rules.js'
 import {onFrame,testApi,G,w,p,net,town,scene,camera} from './game.js'
 
 // A blob: a centre, an inner ring that is fully wet and a ragged rim that fades out.
@@ -36,15 +38,18 @@ function blob(n=28){
 const sky={value:new T.Color()},zenith={value:new T.Color()},deep={value:new T.Color()}
 const material=new T.MeshBasicMaterial({transparent:true,opacity:.88,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:decal})
 material.onBeforeCompile=s=>{
-  Object.assign(s.uniforms,{puddleSky:sky,puddleZenith:zenith,puddleDeep:deep},street)
+  Object.assign(s.uniforms,{puddleSky:sky,puddleZenith:zenith,puddleDeep:deep,puddleTime:tide},street,ringUniforms)
   s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute float edge;\nvarying float vEdge;\nvarying vec3 vPuddleView;\nvarying vec3 vPuddleAt;')
     .replace('#include <project_vertex>','#include <project_vertex>\n\tvEdge = edge;\n\tvPuddleView = - mvPosition.xyz;\n\tvPuddleAt = ( modelMatrix * instanceMatrix * vec4( transformed, 1.0 ) ).xyz;')
-  s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying float vEdge;\nvarying vec3 vPuddleView;\nvarying vec3 vPuddleAt;\nuniform vec3 puddleSky;\nuniform vec3 puddleZenith;\nuniform vec3 puddleDeep;\n'+streetShader)
+  s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying float vEdge;\nvarying vec3 vPuddleView;\nvarying vec3 vPuddleAt;\nuniform vec3 puddleSky;\nuniform vec3 puddleZenith;\nuniform vec3 puddleDeep;\nuniform float puddleTime;\nuniform float waterRain;\n'+streetShader+ringShader)
     .replace('vec4 diffuseColor = vec4( diffuse, opacity );',`vec3 puddleUp = normalize( ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz );
 	float puddleFacing = clamp( dot( normalize( vPuddleView ), puddleUp ), 0.0, 1.0 );
 	// Looking down it mirrors the sky overhead, looking across it the horizon.
 	vec3 puddleMirror = mix( puddleSky, puddleZenith, puddleFacing );
-	vec3 puddleRay = reflect( normalize( vPuddleAt - cameraPosition ), vec3( 0.0, 1.0, 0.0 ) );
+	// B1264: the rain's rings break the picture.
+	vec2 puddleRings = waterRain > 0.01 ? rainSlope( vPuddleAt.xz, puddleTime, waterRain ) * 0.35 : vec2( 0.0 );
+	vec3 puddleRay = reflect( normalize( vPuddleAt - cameraPosition ), normalize( vec3( puddleRings.x, 1.0, puddleRings.y ) ) );
+	puddleRay.y = abs( puddleRay.y );
 	vec4 puddleStreet = streetMirror( vPuddleAt, puddleRay, 0.0 );
 	puddleMirror = puddleMirror * ( 1.0 - puddleStreet.a ) + puddleStreet.rgb;
 	vec4 diffuseColor = vec4( mix( puddleDeep, puddleMirror, 0.25 + 0.75 * pow( 1.0 - puddleFacing, 3.0 ) ), opacity * smoothstep( 0.0, 0.45, vEdge ) );`)
