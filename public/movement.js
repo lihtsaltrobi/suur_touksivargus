@@ -25,7 +25,7 @@ import {seatOf} from './seats.js'
 import {holding,checkLanding,sincePlaced} from './resume.js'
 import {freeLanding} from './resume-spot.js'
 import {loading} from './loading.js'
-import {G,onFrame,onKey,ask,onPrompt,testApi,p,w,net,town,ui,slope,acts,copter,pad,distance,floor,roof,down,cab,cover} from './game.js'
+import {G,onFrame,onKey,ask,onPrompt,testApi,p,w,net,town,ui,slope,acts,copter,pad,distance,floor,roof,down,cab,cover,phoneApp} from './game.js'
 import {aiming,tiltTo} from './weapons-play.js'
 import {carry,dismount,ride,vehicleSolids} from './rides.js'
 import {damage} from './wounds.js'
@@ -162,11 +162,12 @@ export function move(dt){
   // Ground coming in under a player warped onto the flat lifts them onto it, as walking would.
   if(loading()){p.moving=false;p.y=Math.max(p.y,floor(p.x,p.z));G.vy=0;return}
   delete p.fallAngle;delete p.bail
-  const key=k=>!ui.modal&&keys.has(k)?1:0
+  const shut=ui.modal&&!phoneApp?.walks // B1799: with the phone in the hand one goes on walking (phone-view.js)
+  const key=k=>!shut&&keys.has(k)?1:0
   // The touch stick is analog: a light push walks slower, the rim sprints.
   const stick=!ui.modal&&pad.on
   const axis=(a,b)=>{
-    if(ui.modal)return 0
+    if(shut)return 0
     return w.game||copter.flying?key(a)-key(b):keys.axis(a,b,p.ride)
   }
   // B1574: a stick held only sideways leaves forward to the keys, so the touch Gaas and Pidur buttons drive while it steers.
@@ -203,7 +204,7 @@ export function move(dt){
   const pace=p.ride?0:moveSpeed(sprint,w.boostUntil,performance.now())*(sprint&&G.trained?1.1:1)*(aiming()?zoomed.walk:1)*(p.act?.k==='block'?guard.speed:1)*(G.footing??1)*(G.pace??1)*slower(hurt(w.stats?.health))*share(G.stroll,sprint) // B1108: a hurt player limps slower; B1093: CapsLock strolls
   const amount=stick?Math.max(.35,pad.amount):1
   const [ahead,across]=stride(forward,side)
-  const tap=!ui.modal&&keys.taps.size>0
+  const tap=!shut&&keys.taps.size>0
   const cars=p.ride||w.game&&!(ahead||across||G.kick)?[]:vehicleSolids()
   G.footCars=cars // B1120: the walking camera meets the same parked cars, buses and trailers (view.js)
   if(!walking){aboard=drift=null;if(climbing)letGo();if(hanging)release()}

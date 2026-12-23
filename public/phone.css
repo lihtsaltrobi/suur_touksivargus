@@ -73,6 +73,14 @@
 :is(#phone,#phoneApps *)[data-app=towns]{--app:#98dd80}
 :is(#phone,#phoneApps *)[data-app=work]{--app:#74c0ff}
 :is(#phone,#phoneApps *)[data-app=jobs]{--app:#ffcf6b}
+/* ---- B1799: in the hand (phone-view.js): the page lies on the glass of the 3D phone by a matrix; the messages and hints of
+   the middle go into the free part of the screen beside it. The plain view above stays for small windows and touch. */
+#phone.in-hand{inset:0 auto auto 0;margin:0;width:372px;transform-origin:0 0;transition:none;opacity:1;translate:none;will-change:transform;box-shadow:inset 0 0 0 4px #11151d}
+#phone.finer .ph-input option{font-size:11px} /* the browser's own list is drawn 1.5 times as large */
+body.phone-in-hand :is(#jobStep,#care,#pet,#busride,#tip,#prompt,#objective,#toast,#ski,#flightsay,#talkMenu,#talking,#alert){left:var(--phone-mid);max-width:var(--phone-room)}
+body.phone-in-hand :is(#jobStep,#care,#pet,#busride,#tip,#prompt,#objective,#toast,#talkMenu){width:max-content}
+body.phone-in-hand :is(#jobStep,#care,#pet,#busride){flex-wrap:wrap;justify-content:center;white-space:normal}
+body.phone-in-hand #area{right:auto;left:var(--phone-mid);transform:translateX(-50%);max-width:var(--phone-room)}
 /* ---- The parts (phone-ui.js). */
 #phone .app{flex:1;min-height:0;display:flex;flex-direction:column;gap:12px;padding:4px 12px 16px;overflow:hidden auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#ffffff2e transparent}
 #phone .app>*{flex:none}#phone .app>.app-part:empty{display:none}

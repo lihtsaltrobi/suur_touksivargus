@@ -31,6 +31,7 @@ import {towOf} from '../../public/farm-machines-rules.js'
 import {spotOf} from '../players.mjs'
 import {missed} from '../../public/interp.js'
 import {allowed as umbrellaOf} from '../../public/umbrella-rules.js' // B1787
+import {allowed as phoneOf} from '../../public/phone-view-rules.js' // B1799
 import {validBail,rollOf,left} from '../../public/rollaway-rules.js'
 import {fell} from './bags.mjs'
 import {moved as movedHome} from './homelock.mjs'
@@ -137,6 +138,7 @@ export const presence={
     if(p.roll!==rolled)c.rolledAt=now
     p.stand=standOf(p.bus,m.pos.stand,transitLines) // B1362: standing inside it, clamped to the cabin
     p.umbrella=umbrellaOf(m.pos.umbrella,p,now) // B1787: a known umbrella, only where one can be held
+    p.phone=phoneOf(m.pos.phone,p,now) // B1799: looking at the phone, only with a free hand (after the umbrella)
     unsent.add(p)
     // B1631: the race's gates and lap time on the server's clock (server/laps.mjs), from the positions let through above.
     if(w.laps&&(r==='race'||was==='race'))w.laps.guard(()=>w.laps.pos(p,w.room('race').values,now))

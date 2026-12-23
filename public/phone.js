@@ -64,7 +64,7 @@ const typing=el=>/^(INPUT|TEXTAREA|SELECT)$/.test(el?.tagName)
 
 // The phone slides up beside the city as a non-modal dialog, so the city stays visible.
 // An open dialog counts as ui.modal: game keys are blocked. phone-play.js sets onOpen and
-// onClose to release and take back the mouse.
+// onClose to release and take back the mouse. B1799: phone-view.js holds it up in 3D (onShown, onHidden).
 export function phone(w){
   const {net}=w,$=id=>document.getElementById(id)
   const box=$('phone'),list=$('contacts'),thread=$('thread'),form=$('compose'),input=form.elements.text,badge=$('unread')
@@ -160,6 +160,7 @@ export function phone(w){
     if(box.open||document.querySelector('dialog[open]'))return
     api.onOpen?.()
     box.show();box.classList.add('up')
+    api.onShown?.() // B1799: phone-view.js brings up the hand with the phone
     // An unread conversation opens straight away; otherwise the home screen.
     const first=[...unread.keys()][0]
     use(first!=null?'messages':'home');if(app==='messages')select(first)
@@ -167,7 +168,7 @@ export function phone(w){
   // gesture: closed by a click or a key that lets the browser lock the pointer again (not Esc).
   function close(gesture=true){
     if(!box.open)return
-    box.classList.remove('up');box.close();shown='';apps.get(app)?.show?.(false)
+    box.classList.remove('up');box.close();api.onHidden?.();shown='';apps.get(app)?.show?.(false)
     document.activeElement?.blur()
     api.onClose?.(gesture)
   }
@@ -191,13 +192,13 @@ export function phone(w){
     if(to){e.preventDefault();use(to);if(to==='messages')select(current);return true}
     return false
   }
-  // Typing stays in the phone.
-  box.addEventListener('keydown',e=>{e.stopPropagation();inside(e)})
+  // Typing stays in the phone. B1799: W, A, S and D walk on when the phone is in the hand (phone-view.js).
+  box.addEventListener('keydown',e=>{e.stopPropagation();if(!inside(e)&&!e.repeat&&api.walkKey?.(e))e.preventDefault()})
   // O opens the phone through the game's key handler, so the onKey order decides who sees it first.
   // The open phone also gets keys pressed while the focus is outside it, unless another dialog is on top.
   function key(e){
     if(e.repeat||typing(e.target))return false
-    if(box.open)return document.querySelectorAll('dialog[open]').length===1&&inside(e)
+    if(box.open)return document.querySelectorAll('dialog[open]').length===1&&(inside(e)||!!api.walkKey?.(e))
     if(e.code!=='KeyO'||e.ctrlKey||e.metaKey||e.altKey||document.querySelector('dialog[open]'))return false
     // preventDefault keeps the O out of the input that takes focus.
     e.preventDefault();open()
@@ -254,6 +255,6 @@ export function phone(w){
   badges()
   // B1483: the same people as the contact list (online players and past conversations), for the gift counter.
   const people=()=>contacts(net.players,net.pid,threads,unread,names)
-  const api={get open(){return box.open},get app(){return app},addApp:(name,o)=>apps.set(name,o),mark:(name,n)=>{marks.set(name,n);badges()},use,toggle,close,back,key,threads,unread,people,onOpen:null,onClose:null}
+  const api={get open(){return box.open},get app(){return app},addApp:(name,o)=>apps.set(name,o),mark:(name,n)=>{marks.set(name,n);badges()},use,toggle,close,back,key,threads,unread,people,onOpen:null,onClose:null,onShown:null,onHidden:null,walkKey:null}
   return api
 }
