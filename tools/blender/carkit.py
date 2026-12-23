@@ -522,11 +522,11 @@ def lips(surf, g, axle, tyre_r, arch_r, seg=14, mat='paint', foot=.285, wide=.04
                     g.face((idx[i][k], idx[i + 1][k], idx[i + 1][k + 1], idx[i][k + 1]), mat, out=way)
 
 def slab(g, rows, mat):
-    """A closed bar through quads given as four corners each, in order."""
-    idx = [[g.add(v) for v in r] for r in rows]; mid = lambda a, b: sum((Vector(v) for v in a + b), Vector()) / 8
+    """A closed bar through sections given as four or more corners each, in order."""
+    idx = [[g.add(v) for v in r] for r in rows]; mid = lambda a, b: sum((Vector(v) for v in a + b), Vector()) / (len(a) + len(b))
     for r0, r1, i0, i1 in zip(rows, rows[1:], idx, idx[1:]):
         c = mid(list(r0), list(r1))
-        for k in range(4): g.face((i0[k], i0[(k + 1) % 4], i1[(k + 1) % 4], i1[k]), mat, away=c)
+        for k in range(w := len(r0)): g.face((i0[k], i0[(k + 1) % w], i1[(k + 1) % w], i1[k]), mat, away=c)
     g.face(idx[0], mat, away=mid(list(rows[0]), list(rows[1]))); g.face(idx[-1], mat, away=mid(list(rows[-1]), list(rows[-2])))
 
 def spoiler(s, g, long, drop, half=.49):

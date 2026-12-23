@@ -15,8 +15,8 @@ function eye(o,color,x,y,z,size,tilt){
   for(const u of [-1,1])for(const v of [-1,1])box(g,0x9fb4c4,u*size*.2,v*size*.22,-.018,size*.2,size*.2,.012)
 }
 bodies.Coupe=(o,color)=>{
-  if(blender.Coupe)return blenderBody(o,'Coupe',color,[[.915,1.1,0,-.6],[1.286,0,0,-.13]])
-  wheels(o,.765,1.18,.63,5);o=group(o);o.scale.x=.92
+  if(blender.Coupe)return blenderBody(o,'Coupe',color,[[.955,1.1,0,-.51],[1.31,0,0,-.06]])
+  wheels(o,.735,1.15,.66,5);o=group(o);o.scale.x=.9
   form(o,color,[[.15,1.7,4.2],[.3,1.86,4.46],[.52,1.9,4.44],[.68,1.82,4.2]],-12)
   // Bonnet low between the wings, waist rising to the tail.
   form(o,color,[[.64,1.5,1.5,-1.28],[.78,1.28,1.1,-1.1]],-12)

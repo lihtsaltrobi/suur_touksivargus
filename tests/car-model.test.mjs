@@ -152,7 +152,7 @@ test('estate.glb and suv.glb hold a body, a wheel and two plainer bodies each, i
   assert.ok(hulls.SUV.high-hulls.Estate.high>.25&&boxOf(blender.SUV.get('paint')).min.y-boxOf(blender.Estate.get('paint')).min.y>.1,'the SUV stands taller and higher off the road')
 })
 // B1883: the crossover and the rear-engined coupe of the make Põrsas (tools/blender/crossover.py, coupe.py).
-const small={Crossover:4.6,Coupe:4.31}
+const small={Crossover:4.6,Coupe:4.24}
 test('crossover.glb and coupe.glb hold a body, a wheel and two plainer bodies each, inside their collision size',()=>{
   for(const [type,long] of Object.entries(small)){
     assert.ok(statSync(new URL('../public/models/'+type.toLowerCase()+'.glb',import.meta.url)).size<125e3,type)
@@ -178,12 +178,12 @@ test('crossover.glb and coupe.glb hold a body, a wheel and two plainer bodies ea
     const shown=new T.Group();for(const k of ['paint','glass','head','tail','black'])shown.add(new T.Mesh(blender[type].get(k),new T.MeshBasicMaterial({side:T.DoubleSide})))
     const over=(x,z)=>new T.Raycaster(new T.Vector3(x,3,z),new T.Vector3(0,-1,0)).intersectObject(shown)[0].point.y
     const {front:f}=spots[type];assert.ok(over(f[0],f[2]+.25)>over(0,f[2]+.25)+(type==='Coupe'?.08:.01),type+' wings over the bonnet')
-    const band=blender[type].get('tail'),seen=new T.Mesh(band,new T.MeshBasicMaterial({side:T.DoubleSide})),y=type==='Coupe'?.66:.97
+    const band=blender[type].get('tail'),seen=new T.Mesh(band,new T.MeshBasicMaterial({side:T.DoubleSide})),y=type==='Coupe'?.55:.97
     for(let x=-.7;x<=.7;x+=.1)assert.ok(new T.Raycaster(new T.Vector3(x,y,4),new T.Vector3(0,0,-1)).intersectObject(seen).length,type+' red at '+x.toFixed(1))
-    if(type==='Coupe')for(let z=.4;z<1.75;z+=.1)assert.ok(over(.1,z+.1)<over(.1,z),'falls at '+z.toFixed(1))
+    if(type==='Coupe')for(let z=.4;z<1.35;z+=.1)assert.ok(over(.1,z+.1)<over(.1,z),'falls at '+z.toFixed(1))
   }
 })
-Object.assign(heights,{Crossover:1.6,Coupe:1.32})
+Object.assign(heights,{Crossover:1.6,Coupe:1.34})
 // B1884: the big saloon, the square one of the eighties and the moped car (tools/blender/pemm.py, laada.py, aiksamm.py).
 const seen={Pemm:{long:4.77,file:125e3,most:7000},Laada:{long:4.16,file:90e3,most:4800},Aiksamm:{long:2.89,file:75e3,most:3600},
   Aukude:{long:4.75,file:125e3,most:7000},Toidujota:{long:4.55,file:125e3,most:7000},Tosla:{long:4.62,file:125e3,most:7000}, // round 2
@@ -231,7 +231,7 @@ test('each is one baked mesh with four wheels and two wipers; the plainer bodies
 test('one stands on the roof, the bonnet, the glass and the boot of each where the model has them',()=>{
   for(const type of every){
     const b=solid(0,0,0,type,0),shown=new T.Mesh(meshesOf(vehicle(new T.Group(),type,0x2f9e5b))[0].geometry,new T.MeshBasicMaterial({side:T.DoubleSide}))
-    const [from,to]={Coupe:[-1.95,2.1],Laada:[-1.85,1.95],Aiksamm:[-1.15,1.3],Tosla:[-1.9,2.2],Fantoom:[-2.3,2.3]}[type]||[-2.05,2.2]
+    const [from,to]={Coupe:[-1.7,2.1],Laada:[-1.85,1.95],Aiksamm:[-1.15,1.3],Tosla:[-1.9,2.2],Fantoom:[-2.3,2.3]}[type]||[-2.05,2.2]
     for(let z=from;z<=to;z+=.15){
       if(type==='Hiiluks'&&z>.88&&z<1.06)continue // under its roll bar
       const hit=new T.Raycaster(new T.Vector3(.2,3,z),new T.Vector3(0,-1,0)).intersectObject(shown)[0].point.y,by=top(b,.2,z)-hit

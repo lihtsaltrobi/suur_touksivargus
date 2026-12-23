@@ -40,7 +40,7 @@ export const hulls={
   Moto:{name:'Mootorratas',holds:13,made:'body',size:[.8,2.1],high:1.1},
   Car:{name:'Auto',holds:30,made:'body',size:[1.95,4.48],high:1.49},
   Sport:{name:'Orkaan',holds:27,made:'body',size:[1.98,4.5],high:1.17},
-  Coupe:{name:'Põrsas',holds:29,made:'body',size:[1.78,4.38],high:1.32},
+  Coupe:{name:'Põrsas',holds:29,made:'body',size:[1.78,4.34],high:1.34},
   Crossover:{name:'Põrsa maastur',holds:60,made:'body',size:[1.9,4.66],high:1.6},
   Estate:{name:'Universaal',holds:35,made:'body',size:[1.86,4.8],high:1.44},
   Wagon:{name:'Kombi',holds:36,made:'body',size:[1.84,4.62],high:1.43}, // B1904: as wagon.glb, the Saloon as saloon.glb is

@@ -14,7 +14,7 @@ const shapes={
   SUV:[1.24,-.98,-.26,1.98,2.36], // B1904: suv.glb
   Crossover:[1.02,-.93,-.1,1.7,2.22], // B1883: crossover.glb
   Sport:[.83,-1.15,-.12,.42,1.9], // B1884: sportcar.glb, the wedge
-  Coupe:[.785,-.6,-.1,.6,1.8], // B1883: coupe.glb, one line from the roof to the tail
+  Coupe:[.84,-.55,-.02,.62,1.72], // B1904: coupe.glb, one line from the roof to the tail
   Pemm:[1.0,-.83,-.12,1.08,1.8], // B1884: pemm.glb, laada.glb, aiksamm.glb
   Laada:[.95,-.8,-.4,1.02,1.42],
   Aiksamm:[.86,-1.02,-.14,1.38,1.42],
