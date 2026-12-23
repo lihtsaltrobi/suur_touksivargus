@@ -108,6 +108,11 @@ One mesh and one draw a car, no texture and no material of its own: a new materi
 
     blender -b --factory-startup --python-exit-code 1 --python tools/blender/hand.py -- --out public/models/hand.glb
 
+`tools/blender/ships.py` makes the ships, the island ferries, the three boats one sails and the yachts of the harbours, `tools/blender/planes.py` the airliners and the two planes one flies (B1827), in `public/models/ships.glb` (136 kB) and `planes.glb` (49 kB), each under 150 kB; what they share is in `vessel_kit.py`. The bow or nose points to -z, y = 0 is the water, the ground under the wheels or, in the three boats, the sailor's feet. A thing is one mesh; `extras.areas` lists its colour areas in the order of the index with the number of corners of each. Of an area whose name ends in `+` only the right half is in the file and the game mirrors it. `public/vessel-model.js` reads both files when the first ship or plane is to be drawn (`ready()`; the hand-built ones stand in when a file does not come). `ships-art.js`, `ferry-art.js`, `airport-art.js` and `boats.js` paint a thing with `put(g, name, {area: colour})`, so the liveries stay data there, and join it into one mesh as before. A window is a flat quad of the area `pane`; `lights()` lays the lit ones on just those panes. Lengths, the hubs of the propellers, the wheels, the name plates and the places of sailor and pilot are numbers of the game: `tests/vessel-model.test.mjs` compares them and holds the triangle limits.
+
+    "$BLENDER" -b --factory-startup --python-exit-code 1 --python tools/blender/ships.py -- --out public/models/ships.glb
+    "$BLENDER" -b --factory-startup --python-exit-code 1 --python tools/blender/planes.py -- --out public/models/planes.glb
+
 ## Checklist
 
 1. The old and the new side by side in all six views, and beside the other cars of its class: is it recognised by its outline alone? No maker's name or badge.

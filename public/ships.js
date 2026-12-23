@@ -2,6 +2,7 @@
 // the yacht harbours with their boats. The timetable is in ships-rules.js, the models are in ships-art.js.
 import {T,group,sign} from './art.js'
 import {ship,nameplate,marina,small,span} from './ships-art.js'
+import {ready} from './vessel-model.js'
 import {sailing,moored,aboard,jetties,yachts,ferries} from './ships-rules.js'
 import {paint} from './weld.js'
 import {datum} from './streets.js'
@@ -72,6 +73,7 @@ function blow(s){
   last=G.elapsed;sound.foghorn(d)
 }
 function draw(s){
+  if(!ready('ships'))return // B1827: its shapes are on the way
   let o=drawn.get(s.id)
   if(!o||o.name!==s.name){o?.g.removeFromParent();o=build(s);o.name=s.name;drawn.set(s.id,o)}
   o.g.position.set(s.x,sea,s.z);o.g.rotation.y=s.a;o.panes.visible=lit;o.seen=G.elapsed
@@ -95,6 +97,7 @@ onFrame(204,()=>{
 
 // ---- Yacht harbours. Built when the player first comes near and the ground there is known.
 function open(q){
+  if(!ready('ships'))return
   const at=q.list.map(([x,z,u,v])=>town.current((x+u)/2,(z+v)/2));if(at.some(t=>!t?.g))return
   q.grid=at.every(t=>t.grid);q.g?.removeFromParent()
   // The ground model rises towards the shore and the water on it with it, so a jetty climbs there like a gangway.

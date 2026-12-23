@@ -16,6 +16,7 @@ import {windOf,stepSail,rigged,packSail,unpackSail,heelOf,offBow,windWords,rig} 
 import {jettyFloor} from './ships.js'
 import {citySeconds} from './clock.js'
 import {datum} from './streets.js'
+import {has,put,ready} from './vessel-model.js'
 import {G,onFrame,onKey,onPrompt,onSetup,onUi,ask,testApi,p,w,net,town,outside,scene,camera,canvas,ui,pad,distance,floor} from './game.js'
 
 const {keys,actors}=G
@@ -45,10 +46,19 @@ function hull(g,len,beam,color,stripe,deck){
     }
   }
 }
+// B1827: the hulls, cabins and spars of Blender (tools/blender/ships.py), the hand-built ones without the file. The names on
+// them and the sails are made here for both.
+const paints={
+  kala:{hull:0xc0452f,stripe:0xfff9e9,cap:0xf3ead2,deck:wood,roof:0x2b3a4a,ink:0x202838,box:0x3f6e8c,lid:0x7794ad,net:0x3f7f6a,pane:0x284363,yellow:0xffcb32},
+  purje:{hull:0x2e6b57,stripe:0xf3ead2,cap:0xf3ead2,side:0xf3ead2,deck:0xc89b62,brown:0x8a5a3a,pane:0x2c4a5c,yellow:0xffcb32},
+  jaht:{hull:0xfff9e9,stripe:0x2a5fa8,cap:0xf3ead2,deck:0xc89b62,under:0x5f6f80,brown:0x8a5a3a,pane:0x93d9ef,yellow:0xffcb32}
+}
+const shell=(o,type)=>{put(o,type,paints[type]);bake(o,type+' of Blender')}
 export function boatModel(root,type){
-  const o=group(root);o.type=type
+  const o=group(root),made=has(type);o.type=type
   if(type==='kala'){
     o.name='Kalapaat'
+    if(made)shell(o,type);else{
     hull(o,7,2.6,0xc0452f,white,wood)
     box(o,white,0,1,1.1,1.9,1.8,2)
     box(o,ink,0,1.35,.08,1.7,.55,.06)
@@ -69,11 +79,13 @@ export function boatModel(root,type){
     box(o,white,0,2.534,1.05,1.074,.167,.217)
     box(o,yellow,0,4.632,-1.6,.176,.18,.176)
     bake(o,'fishing-boat')
+    }
     sign(o,'KALA',0,1.35,2.11,1.2,.4,'#c0452f','#fff9e9')
   }else if(type==='purje'){
     // B1657: the Purjekas: a green hull, a small cabin, a mast with a boom, the mainsail and the jib. The rig is added
     // after bake() so it moves: o.rig.boom swings, the sails go up and down (rigSail below).
     o.name='Purjekas'
+    if(made)shell(o,type);else{
     hull(o,8,2.6,0x2e6b57,0xf3ead2,0xc89b62)
     // A raised green topside along the hull's edge (form()'s rounded box, prims-art.js), so the hull shows over the water.
     const c=t=>Math.sign(t)*(Math.abs(t)>.7?1:.87),ring=[...Array(8)].map((_,i)=>[1.29*c(Math.sin((i+.5)*Math.PI/4)),3.99*c(Math.cos((i+.5)*Math.PI/4))])
@@ -86,17 +98,19 @@ export function boatModel(root,type){
     cyl(o,steel,0,4.85,-2.3,.02,9.2,.02).rotation.x=.33
     box(o,yellow,0,9.35,-.8,.2,.12,.2)
     bake(o,'purjekas')
+    }
     const boom=group(o,0,1.95,-.8)
     cyl(boom,0x9aa0a8,0,0,1.9,.1,3.8,.1).rotation.x=Math.PI/2
     const main=sail(boom,[[0,.05,0],[0,7.1,0],[0,.05,3.7]],0xfffaf0)
     // The jib turns about the forestay (from the bow to high on the mast) and folds into the bow when lowered.
     const tack=new T.Vector3(0,.5,-3.8),head=new T.Vector3(0,7.4,-.9),jib=group(o,tack.x,tack.y,tack.z)
-    const cloth=sail(jib,[[0,0,0],[0,head.y-tack.y,head.z-tack.z],[0,.15,2.6]],0xf2efe6)
+    const cloth=sail(jib,[[0,0,0],[0,head.y-tack.y,head.z-tack.z],[0,made?.62:.15,2.6]],0xf2efe6)
     o.rig={boom,main,jib,cloth,stay:head.sub(tack).normalize()}
     sign(o,'TUULELIND',0,.011,4.06,1.5,.36,'#f3ead2','#2e6b57')
     rigSail(o,0,0,0)
   }else{
     o.name='Jaht'
+    if(made)shell(o,type);else{
     hull(o,9,2.4,white,0x2a5fa8,0xc89b62)
     box(o,0x2a5fa8,0,.45,1.6,1.6,.7,2.6)
     cyl(o,0xdedede,0,5.6,-1,.14,11.2,.14)
@@ -110,7 +124,9 @@ export function boatModel(root,type){
     box(o,0x2a5fa8,0,10.818,-.636,.055,.333,.732)
     box(o,yellow,0,10.492,-.636,.055,.166,.732)
     bake(o,'sailing-boat')
-    sail(o,[[0,1.6,-.9],[0,11,-.9],[0,1.6,2.8]],0xfffaf0)
+    }
+    const foot=made?2.08:1.6 // over the sailor's head
+    sail(o,[[0,foot,-.9],[0,11,-.9],[0,foot,2.8]],0xfffaf0)
     sail(o,[[0,1.3,-4.3],[0,10,-1.1],[0,1.3,-1.3]],0xf2efe6)
     sign(o,'TUULEKE',0,.011,4.556,1.6,.4,'#ffffff','#2a5fa8')
   }
@@ -291,13 +307,16 @@ function buildMarina(){
   const way=group(g,W.x0,0,W.z);way.name='Linnahalli kai trepp'
   const run=W.x1-W.x0,plank=box(way,wood,run/2,0,0,run,.1,W.w)
   const rails=[-1,1].map(s=>box(way,steel,run/2,0,s*(W.w/2-.05),run,.06,.06))
-  const boats=quay.moored.map(m=>{const o=boatModel(group(g,m.x,0,m.z,m.a),m.type);o.parent.name='Kai äärde seotud '+o.name;return {m,o:o.parent}})
+  // B1827: the boats once their shapes have come.
+  let boats=[]
+  const tie=()=>boats=quay.moored.map(m=>{const o=boatModel(group(g,m.x,0,m.z,m.a),m.type);o.parent.name='Kai äärde seotud '+o.name;return {m,o:o.parent}})
   const s=group(g,1444,0,-1168,Math.PI/2)
   for(const u of [-1.6,1.6])cyl(s,steel,u,1.2,0,.1,2.4,.1)
   sign(s,'LINNAHALLI PAADISADAM · E vali paat',0,2.4,0,4.4,.8,'#2a5fa8','#fff9e9')
   const scope=telescope(g,l.scope.x,l.scope.z,-Math.PI/2)
   // The gangway's plank tilts from the shore up onto the deck; its rails follow.
   g.seat=()=>{
+    if(!boats.length&&ready('ships'))tie()
     const deck=ground(P.x,P.z)+P.top,shore=ground(W.x0,W.z)+.05,rise=deck-shore
     pier.position.y=ground(P.x,P.z);way.position.y=shore
     for(const [o,up] of [[plank,-.05],...rails.map(r=>[r,.95])]){o.position.y=rise/2+up;o.scale.x=Math.hypot(run,rise);o.rotation.z=Math.atan2(rise,run)}
@@ -391,7 +410,7 @@ function draw(){
   for(const r of berths){
     const near=distance(r.boat)<500
     let o=moored.get(r)
-    if(near&&!o){o=group(outside,r.boat.x,0,r.boat.z,r.boat.a);boatModel(o,r.type);o.name='Jahisadamas seotud '+boats[r.type].name;moored.set(r,o)}
+    if(near&&!o&&ready('ships')){o=group(outside,r.boat.x,0,r.boat.z,r.boat.a);boatModel(o,r.type);o.name='Jahisadamas seotud '+boats[r.type].name;moored.set(r,o)}
     if(!o)continue
     o.visible=near&&(b?.from!==r.boat||distance(r.boat)>60)
     if(o.visible)o.position.y=ground(r.boat.x,r.boat.z)+ride+Math.sin(G.elapsed*1.3)*.04
@@ -403,6 +422,7 @@ function draw(){
     const type=q.boat
     if(o.boat&&o.boat.type!==type){dispose(o.boat);o.boat=null}
     if(!type)continue
+    if(!o.boat&&!ready('ships'))continue
     o.boat??=boatModel(o,type)
     o.boat.position.y=Math.sin(G.elapsed*1.7)*.06
     // B1657: a Purjekas heels to leeward and shows its sails: one's own from the boat, the others' from p.sail.

@@ -1,8 +1,11 @@
 // B1394: the ships and yachts, built of simple solids and joined into one mesh each. The bow points to -z, y=0 is the
 // water. Every name and livery is made up: no real ship, line or logo is copied.
+// B1827: they are made in Blender now (tools/blender/ships.py, vessel-model.js) and painted here; the solids below are what is
+// drawn when that file cannot be had.
 import {T,box,cyl} from './art.js'
 import {join} from './weld.js'
 import {kinds} from './ships-rules.js'
+import {has,put,lights} from './vessel-model.js'
 
 const dark=0x1c2430,pane=0x2f4354,white=0xf2f3ef,steel=0x8d949c,orange=0xff6a1f,rust=0x7c2f26
 const flat=(c,at)=>{
@@ -145,6 +148,19 @@ function steamer(g,lit,{length:l,beam:b}){
   for(const s of [-1,1])for(const z of [-2,8,18]){box(g,white,s*(h-1.9),12,z,1.9,1.2,6.4);box(g,steel,s*(h-1.9),13.2,z-2.4,.2,2,.2);box(g,steel,s*(h-1.9),13.2,z+2.4,.2,2,.2)}
   box(g,0x3a3f46,0,8,-e+14,5,1.6,3)
 }
+// B1827: the colours of the ships of Blender that are not in vessel-model.js looks; a ferry's are its livery's.
+const pine=0x5f8f78,cargo=Object.fromEntries([0xd9dadb,0x3867a8,0xc8443a,0xe0a52e,0x5d8f4c,0x9aa3ab].map((c,i)=>['t'+i,c]))
+const paints={
+  cruise:{hull:0x203a72,side:white,mark:0xe9b23a,funnel:0xe9b23a,top:0x203a72,deck:pine,pool:0x46b6d8,slide:0xe8506a},
+  freight:{hull:0x1f5c4a,side:white,line:white,funnel:0x1f5c4a,top:0xf0c23c,deck:0x6a6f74,...cargo},
+  icebreaker:{hull:0x14315e,side:white,mark:0xf0c23c,funnel:0x14315e,top:0xf0c23c,deck:0x3f6b54},
+  steamer:{hull:0x15171b,buff:0xe3ba62,teak:0xa4764a,cover:0xe8e2d0,red:0x8e2f28}
+}
+function model(g,lit,kind,look){
+  const k=liveries[look],big=kind==='ferry'||kind==='express',colours=big?{...k,deck:pine}:paints[kind]
+  put(g,kind,colours);if(big)put(g,kind+(look===2?'pair':'funnel'),k)
+  lights(lit,kind)
+}
 const builders={ferry,express:ferry,cruise,freight,icebreaker,steamer}
 function meshes(g){
   const list=[];g.updateMatrixWorld(true);g.traverse(o=>{if(o.isMesh)list.push({m:o,matrix:o.matrixWorld})})
@@ -152,9 +168,9 @@ function meshes(g){
 }
 const made=new Map()
 export function ship(kind,look=0){
-  const key=kind+look
+  const key=kind+look+has(kind)
   if(!made.has(key)){
-    const g=new T.Group(),lit=new T.Group();builders[kind](g,lit,kinds[kind],look)
+    const g=new T.Group(),lit=new T.Group();if(has(kind))model(g,lit,kind,look);else builders[kind](g,lit,kinds[kind],look)
     made.set(key,{skin:meshes(g),lit:meshes(lit)})
   }
   return made.get(key)
@@ -166,8 +182,14 @@ export const nameplate=(kind,look)=>({
 
 // ---- Yachts and small motorboats. tone picks the hull's colour.
 const tones=[white,white,0x24467c,0xb73a34,0xf3ead2,0x1f5c4a]
+// B1827: Blender's yacht is 9.4 m and its motorboat 8 m long; the shorter ones are the same, drawn in.
+const drawn=[['yacht',9.4,3],['yacht',9.4,3],['motor',8,2.8],['motor',8,2.8]]
 function pieces(){
   const out=[]
+  if(has('yacht'))return small.flatMap(({length,beam,sails},i)=>tones.map(tone=>{
+    const o=new T.Group(),g=new T.Group(),[name,l,b]=drawn[i];g.add(o);o.scale.set(beam/b,(1+length/l)/2,length/l)
+    put(o,name,{hull:tone,foul:0x31506e,deck:0xd8c7a0,cover:0x2a5fa8,motor:dark});return {g,length,beam,sails}
+  }))
   for(const [l,b,sails] of [[9.4,3,true],[7.6,2.6,true],[8,2.8,false],[5.6,2.1,false]])for(const tone of tones){
     const g=new T.Group(),e=l/2,h=b/2
     shell(g,0x31506e,[-.5,h*.6,e-.5,-e*.1,-e+1],[.18,h*.9,e-.1,-e*.15,-e+.5]);shell(g,tone,[.18,h*.9,e-.1,-e*.15,-e+.5],[1,h,e,-e*.2,-e],0xd8c7a0)

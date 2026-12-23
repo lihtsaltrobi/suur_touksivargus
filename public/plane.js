@@ -6,6 +6,7 @@
 // "plane2" and flies the same way, faster (plane-rules.js jet); its pilot is marked k: 2.
 import {T,group} from './art.js'
 import {swallow,kajakas,cabin} from './airport-art.js'
+import {ready} from './vessel-model.js'
 import {paint} from './weld.js'
 import {inside} from './city.js'
 import {toast,mapMarks} from './hud.js'
@@ -81,7 +82,7 @@ onFrame(483,dt=>{
   if(w.game)return
   for(const q of stands){
     const s=state(q),show=!taken(s,q)&&p.room==='city'&&distance(s)<400
-    if(show&&!q.parked)q.parked=model(outside,q)
+    if(show&&!q.parked&&ready('planes'))q.parked=model(outside,q)
     if(q.parked){q.parked.visible=show;if(show){q.parked.position.set(s.x,s.y,s.z);q.parked.rotation.y=s.a}}
     fetch(q)
   }
@@ -91,6 +92,7 @@ onFrame(483,dt=>{
     if(!o)continue
     const k=q.heli?.k===1||q.heli?.k===2?q.heli.k:0 // B1653: k 3 is the jetpack (jetpack.js)
     if(!k||o.plane&&o.plane.k!==k){if(o.plane){o.plane.removeFromParent();o.plane=null;if(o.body&&!q.heli){o.body.position.set(0,0,0);o.body.rotation.set(0,0,0)}}if(!k)continue}
+    if(!o.plane&&!ready('planes'))continue // B1827
     o.plane??=model(o,stands.find(s=>s.k===k)||stands[0])
     const {frame,prop}=o.plane,[x,y,z]=cabin;frame.rotation.set(q.heli.p,0,q.heli.r);prop.rotation.z+=dt*q.heli.s*38
     if(o.body){o.body.rotation.copy(frame.rotation);o.body.position.set(x,y-pivot,z).applyEuler(frame.rotation);o.body.position.y+=pivot}

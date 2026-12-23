@@ -4,6 +4,7 @@
 // whole city while they are this side of the horizon.
 import {T,group,sign} from './art.js'
 import {plane,propeller,props,nameplate,looks} from './airport-art.js'
+import {ready} from './vessel-model.js'
 import {traffic,parked,runway,width,tips,level} from './airport-rules.js'
 import {paint} from './weld.js'
 import {datum} from './streets.js'
@@ -54,6 +55,7 @@ const solids=q=>{
   return out
 }
 function draw(q,dt){
+  if(!ready('planes'))return // B1827: its shapes are on the way
   let o=drawn.get(q.id)
   if(!o){o=build(q);drawn.set(q.id,o)}
   const on=q.doing!=='väravas'&&!q.standing

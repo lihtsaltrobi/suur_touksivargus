@@ -1,9 +1,12 @@
 // B1512: the double-ended island ferries of Praamipraam AS, built of simple solids and joined into one mesh: a hull with
 // an open car deck, the passenger house along the right side, the bridge across the middle and a ramp at each end.
 // Model space: y=0 is the sea, the island end points to -z (u = -z), the right side is +x (v = x). Made-up livery.
+// B1827: the hull is made in Blender now (tools/blender/ships.py praam(), which has the same layout()); the solids of hull() are
+// what is drawn when that file cannot be had.
 import {T,box,cyl,sign} from './art.js'
 import {join,paint} from './weld.js'
 import {sizes,layout} from './ferry-rules.js'
+import {has,put,lights} from './vessel-model.js'
 
 const white=0xf2f3ef,pane=0x24323f,steel=0x8d949c,rust=0x8a2d27,asphalt=0x51565c,yellow=0xf2c230,dark=0x1c2430
 // One livery per line: hull, band, funnel.
@@ -34,9 +37,13 @@ function meshes(g){
 const made=new Map()
 // The ship's body and its lit windows, one mesh each, shared by every ferry of that size and livery.
 export function hull(size,look){
-  const key=size+look
+  const name='praam'+size,key=size+look+has(name)
   if(made.has(key))return made.get(key)
   const g=new T.Group(),lit=new T.Group(),k=liveries[look],{length:L,beam:B,deck:D}=sizes[size],o=layout(size),e=L/2,b=B/2
+  if(has(name)){
+    put(g,name,{hull:k.hull,band:k.band,funnel:k.funnel,roof:k.hull,asphalt,rust,pane,yellow});lights(lit,name,{out:.04})
+    const out={skin:meshes(g),lit:meshes(lit)};made.set(key,out);return out
+  }
   // Antifouling under the water, the hull up to the deck, a band of the line's colour and the grey car deck.
   prism(g,rust,outline(L,B,o.taper,.04),-2.6,.35)
   prism(g,k.hull,outline(L,B,o.taper),.35,D)

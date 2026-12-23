@@ -1,7 +1,10 @@
 // B1395: the planes at the airport, built of simple shells and joined into one mesh each. The nose points to -z, y=0
 // is the ground under the wheels. Every airline, name and livery is made up: no real airline or logo is copied.
+// B1827: they are made in Blender now (tools/blender/planes.py, vessel-model.js) and painted here; the shells below are what is
+// drawn when that file cannot be had.
 import {T,box,cyl} from './art.js'
 import {join} from './weld.js'
+import {has,put,lights} from './vessel-model.js'
 
 const pane=0x1f3040,white=0xf4f5f1,steel=0x9aa2aa,dark=0x22272f,tyre=0x17191d
 export const looks=[
@@ -109,6 +112,22 @@ function small(g,gear,lit,k){
   wing(g,k.tail,1,[[0,2.4,3.8,6.8,.3],[0,4.6,6.1,7.6,.12]],true)
   wheels(gear,0,1.2,-5.4,.22)
 }
+// B1827: Blender's in the colours of the airline k, with the lamps where they were.
+const metal=0xc3c9ce
+function model(g,gear,lit,kind,k){
+  const cargo=kind==='freighter',body=cargo?'jet':kind
+  const own={...k,screen:pane,pane,wing:kind==='small'?k.belly:metal,stab:k.tail===white?k.top:metal,door:0xd5d9dc,lip:steel,fan:0x3a424b,dark}
+  put(g,body,own);put(gear,body+'gear',own)
+  if(body==='jet')put(g,cargo?'jetcargo':'jetcabin',own)
+  if(!cargo)lights(lit,kind==='jet'?'jetcabin':kind,{color:0xffdf9e,out:.02,on:i=>i%7!==4})
+  for(const d of [-1,1]){
+    const side=d<0?0xff3b30:0x3bff6a
+    if(body==='jet'){lamp(lit,side,d*17.2,5.5,5);lamp(lit,0xffffff,d*1.7,2.5,-5.4,.3)}
+    else if(kind==='prop'){lamp(lit,side,d*13.4,4.4,-.6,.2);lamp(lit,0xffffff,d*1.42,1.42,-1.65,.24)}
+    else lamp(lit,side,d*7.8,2.36,2.2,.14)
+  }
+  if(body==='jet'){lamp(lit,0xff2b20,0,5.7,-1,.26);lamp(lit,0xffffff,0,4.95,18.85,.2)}else if(kind==='prop')lamp(lit,0xff2b20,0,4.35,0,.22)
+}
 const builders={jet,freighter:(g,gear,lit,k)=>jet(g,gear,lit,k,true),prop,small}
 function joined(g){
   const list=[];g.updateMatrixWorld(true);g.traverse(o=>{if(o.isMesh)list.push({m:o,matrix:o.matrixWorld})})
@@ -116,32 +135,36 @@ function joined(g){
 }
 const made=new Map()
 export function plane(kind,look){
-  const key=kind+look
+  const there=has(kind==='freighter'?'jet':kind),key=kind+look+there
   if(!made.has(key)){
-    const g=new T.Group(),gear=new T.Group(),lit=new T.Group();builders[kind](g,gear,lit,looks[look])
+    const g=new T.Group(),gear=new T.Group(),lit=new T.Group();if(there)model(g,gear,lit,kind,looks[look]);else builders[kind](g,gear,lit,looks[look])
     made.set(key,{skin:joined(g),gear:joined(gear),lit:joined(lit)})
   }
   return made.get(key)
 }
 // Six blades and a cap, turned about the z axis. Where they sit on the big propeller plane: x, y, z.
 export const props=[[-4.1,3.6,-3.75],[4.1,3.6,-3.75]]
-let blades=null
+const blades={}
 export function propeller(){
-  if(blades)return blades
-  const g=new T.Group()
+  const there=has('propeller');if(blades[there])return blades[there]
+  const g=new T.Group();if(put(g,'propeller',{dark}))return blades[there]=joined(g)
   for(let i=0;i<6;i++){const b=new T.Group();b.rotation.z=i*Math.PI/3;g.add(b);box(b,dark,0,1.02,0,.24,1.7,.07);box(b,0xf2c230,0,1.86,0,.24,.18,.075)}
   cyl(g,steel,0,0,-.12,.5,.4,.5).rotation.x=Math.PI/2
-  return blades=joined(g)
+  return blades[there]=joined(g)
 }
 // Where the airline's name stands: height, distance behind the nose, letter height, half width of the body there.
 export const nameplate={jet:[4.95,6.6,.85,1.66],freighter:[4.2,15,1.5,1.97],prop:[3.35,5.2,.55,1.1]}
 
 // ---- The little plane the player flies: "Pääsuke P-1", an open two-seater in the colours of a swallow.
 export const cabin=[0,.56,.3]
-let own=null
+const own={}
 export function swallow(){
-  if(own)return own
+  const there=has('swallow');if(own[there])return own[there]
   const g=new T.Group(),blue=0x1f2f63,red=0xc4532d,prop=new T.Group()
+  if(there){
+    put(g,'swallow',{blue,red,white,rim:0x5a3a28,seat:0x7a4a2c,glass:0x9fdcff,dark});put(prop,'swallowprop',{blade:0x7a4a2c,red})
+    return own[there]={skin:joined(g),prop:joined(prop),at:[0,1.2,-3.2]}
+  }
   const levels=[[-3.1,1.2,.3,.3],[-2.9,1.2,.46,.46],[-1.7,1.2,.55,.58],[-.4,1.22,.56,.62],[1.1,1.24,.52,.58],[3,1.4,.28,.32],[4.3,1.52,.1,.14]]
   hull(g,levels,(i,up)=>up<-20?white:i===0?red:blue,14)
   box(g,dark,0,1.86,.36,.74,.05,1.15);box(g,0x7a4a2c,0,1.93,1,.46,.22,.1)
@@ -159,16 +182,20 @@ export function swallow(){
   for(const d of [-1,1])wing(g,red,d,[[.05,1.56,4.2,4.5,.06],[.7,1.6,4.7,5.5,.03]])
   box(g,steel,0,.8,4.2,.07,1.3,.1);cyl(g,tyre,0,.14,4.25,.28,.1,.28).rotation.z=Math.PI/2
   box(prop,0x7a4a2c,0,0,0,.2,2.1,.07);for(const s of [-1,1])box(prop,0xf2c230,0,s*.98,0,.2,.14,.075);cyl(prop,red,0,0,-.14,.36,.36,.36).rotation.x=Math.PI/2
-  own={skin:joined(g),prop:joined(prop),at:[0,1.2,-3.2]}
-  return own
+  own[there]={skin:joined(g),prop:joined(prop),at:[0,1.2,-3.2]}
+  return own[there]
 }
 
 // ---- B1572: the jet at Ämari, "Kiirkajakas K-9" (parody-names.js army): a small grey two-seat trainer jet with
 // swept wings, two fins and one engine; no roundel, number or any other marking. prop is the glowing nozzle ring.
-let gull=null
+const gull={}
 export function kajakas(){
-  if(gull)return gull
+  const there=has('kajakas');if(gull[there])return gull[there]
   const g=new T.Group(),grey=0x8e979f,belly=0xb9c0c6,edge=0x5d666e,prop=new T.Group()
+  if(there){
+    put(g,'kajakas',{grey,belly,edge,canopy:0x2a4a66,frame:0x1b2c40,dark});put(prop,'kajakasprop',{fire:0xff8a3c,core:0x9c4a26,hole:0x3a2f2a})
+    return gull[there]={skin:joined(g),prop:joined(prop),at:[0,1.55,4.75]}
+  }
   const levels=[[-5.2,1.45,.04,.04],[-4.6,1.45,.3,.3],[-3.4,1.5,.55,.55],[-1.8,1.55,.7,.72],[0,1.55,.78,.74],[2.4,1.55,.72,.66],[4.2,1.55,.5,.5],[4.7,1.55,.44,.44]]
   hull(g,levels,(i,up)=>up<-25?belly:i===0?edge:grey,14)
   const glass=box(g,0x2a4a66,0,2.2,-2.3,.86,.42,2.2);glass.rotation.x=-.06;box(g,edge,0,2.24,-1.2,.9,.06,.06)
@@ -182,6 +209,6 @@ export function kajakas(){
   }
   box(g,steel,0,.7,-3.6,.09,1.1,.12);cyl(g,tyre,0,.24,-3.6,.48,.16,.48).rotation.z=Math.PI/2
   cyl(prop,0xff8a3c,0,0,0,.62,.12,.62).rotation.x=Math.PI/2;cyl(prop,0x3a2f2a,0,0,-.05,.4,.14,.4).rotation.x=Math.PI/2
-  gull={skin:joined(g),prop:joined(prop),at:[0,1.55,4.75]}
-  return gull
+  gull[there]={skin:joined(g),prop:joined(prop),at:[0,1.55,4.75]}
+  return gull[there]
 }
