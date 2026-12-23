@@ -109,16 +109,18 @@ def hare():
     j = (214, 214); at['head'] = (v.at(*j), 0); h = p['head'] = Geo()
     loft(h, v, [((226, 192), (222, 236), 28), ((205, 172), (205, 252), 39), ((176, 168), (176, 262), 41), ((142, 187), (142, 262), 33), ((112, 212), (112, 259), 22), ((97, 223), (98, 249), 13)],
          lambda k, s: 'bib' if s == 3 or k >= 3 and s == 2 else 'fur', ('fur', 'bib'))
-    ball(h, 'ink', v.at(95, 229), (.0195, .0160, .0160), 5, 3); eye(h, v.at(154, 205, 35.5), .0165, (1, .36, .12), 1.12); moved(h, at['head'][0])
-    at['ear'] = (tuple(a - b for a, b in zip(v.at(192, 172, 15), at['head'][0])), 0)
+    ball(h, 'ink', v.at(95, 229), (.0195, .0160, .0160), 5, 3); eye(h, v.at(154, 205, 35.5), .0150, (1, .36, .12), 1.12); moved(h, at['head'][0])
+    # Broader and higher than drawn, or it is the head of a small deer in the game.
+    big = Vector((1.26, 1.04, 1.18)); h.verts = [Vector(a * b for a, b in zip(q, big)) for q in h.verts]
+    at['ear'] = (tuple((a - b) * c for a, b, c in zip(v.at(192, 172, 15), at['head'][0], big)), 0)
     for m, n in ((1, 'ear'),):
-        e = p[n] = Geo(); leaf(e, v, ((-.05, .42), (.10, .60), (.50, 1), (.74, .92), (.90, .55), (1.0, .10)), (0, 0, 0), (m * .012, 0, .238), .0265, ('fur', 'inner', 'tip'), .024)
+        e = p[n] = Geo(); leaf(e, v, ((-.05, .42), (.10, .60), (.50, 1), (.74, .92), (.90, .55), (1.0, .10)), (0, 0, 0), (m * .012, 0, .226), .0345, ('fur', 'inner', 'tip'), .024)
         turned(e, -m * .55)
     f = (258, 288); at['fore'] = (v.at(*f, 37), 0); g = p['fore'] = Geo()
     limb(g, v, f, [(262, 252, 12, 10, -14), (264, 290, 33, 21, -1), (258, 325, 36, 20), (245, 368, 21, 15), (236, 412, 14, 13), (231, 446, 14, 14)], 'fur', ('fur', 'sock'))
     paw(g, v, f, [(248, 446, 14, 0), (228, 434, 18, 0), (204, 437, 18, 0), (188, 452, 14, 0)], 'sock')
     f = (428, 276); at['hind'] = (v.at(*f, 55), 0); g = p['hind'] = Geo()
-    limb(g, v, f, [(412, 236, 10, 10, -24), (424, 272, 54, 23, -4), (420, 306, 71, 25), (394, 338, 45, 20), (413, 374, 31, 15), (438, 410, 26, 13), (434, 448, 18, 14)], 'fur', ('fur', 'sock'))
+    limb(g, v, f, [(412, 236, 10, 10, -24), (424, 268, 64, 28, -4), (416, 306, 80, 31), (394, 342, 52, 24), (413, 374, 31, 15), (438, 410, 26, 13), (434, 448, 18, 14)], 'fur', ('fur', 'sock'))
     paw(g, v, f, [(436, 440, 13, 0), (404, 429, 18, 0), (346, 432, 20, 0), (322, 450, 15, 0)], 'sock')
     at['tail'] = (v.at(494, 285), 0); g = p['tail'] = Geo(); ball(g, 'bib', (0, -.018, .010), (.027, .029, .038), 6, 4)
     # Sitting: the rump down, the back steep, the forelegs straight under the chest.
@@ -178,7 +180,7 @@ def pigeon():
         hull(g, [k, m, [v.at(47, 119, 0), v.at(48, 121, 1.5), v.at(49, 123, 0), v.at(48, 121, -1.5)]], lambda k, i: 'cere' if k == 0 and i in (0, 3) else 'dark', ('dark', 'dark'))
         eye(g, v.at(89, 95, 24), .0092, (1, .35, .1))
         hull(g, [[v.at(x, y + h * t, s * w) for s, t in ((-1, 0), (1, 0), (.8, 1), (-.8, 1))] for x, y, w, h in ((214, 180, 17, 30), (262, 196, 20, 18), (293, 210, 21, 11))], 'dark', ('dark', 'dark'))
-    g = p['body'] = Geo(); trunk(g)
+    g = p['body'] = Geo(); trunk(g); low, size = .026, 1.09   # its legs are short, and it is as high as the one of balls was
     # A folded wing: strips along it, each with its edge in the body; two of them are the bars.
     cols = [((112, 168), (112, 178), (116, 190), 38), ((136, 136), (134, 172), (138, 206), 55), ((166, 144), (158, 180), (160, 216), 57), ((180, 149), (172, 184), (174, 219), 56), ((192, 154), (186, 188), (190, 221), 53),
             ((206, 162), (201, 193), (206, 223), 49), ((224, 175), (220, 200), (226, 223), 41), ((247, 200), (246, 209), (246, 218), 26)]
@@ -186,13 +188,15 @@ def pigeon():
         idx = [[g.add(v.at(*a, m * w * .50)), g.add(v.at(*b, m * w)), g.add(v.at(*c, m * w * .70))] for a, b, c, w in cols]; mid = v.at(170, 190)
         for k, (a, b) in enumerate(zip(idx, idx[1:])):
             for i in (0, 1): g.face((a[i], a[i + 1], b[i + 1], b[i]), 'dark' if k in (2, 4) else 'wing', away=mid)
-    toes(g, v, 'foot', 25, (152, 228), (146, 285), .0052, .046, .026)
+    g.verts = [Vector((x, y, z - low)) for x, y, z in g.verts]; toes(g, v, 'foot', 25, (152, 238), (146, 285), .0056, .046, .026)
     # Flying: the same bird leaning forwards, its feet away; it turns round its middle, so it flies where it stood.
     g = p['fly'] = Geo(); trunk(g); c = Vector(v.at(165, 188)); m = Matrix.Translation(c) @ Matrix.Rotation(-.42, 4, 'X') @ Matrix.Translation(-c); g.verts = [m @ q for q in g.verts]
     at['wing'] = (tuple(m @ Vector(v.at(140, 158, 30))), 0); g = p['wing'] = Geo(); rows = []
     for x, f, b, z in ((-.01, .050, -.085, 0), (.085, .066, -.088, .006), (.112, .064, -.088, .006), (.132, .061, -.086, .005), (.152, .058, -.083, .004), (.172, .054, -.079, .003), (.235, .026, -.062, 0), (.300, -.030, -.052, 0)):
         rows.append([(x, f, z), (x, (f + b) / 2 + .012, z + .010), (x, b, z), (x, (f + b) / 2 + .012, z - .004)])
-    hull(g, rows, lambda k, i: 'dark' if k in (2, 4) else 'wing', ('wing', 'wing')); return p, at
+    hull(g, rows, lambda k, i: 'dark' if k in (2, 4) else 'wing', ('wing', 'wing'))
+    for q in p.values(): q.verts = [w * size for w in q.verts]
+    at['wing'] = (tuple(w * size for w in at['wing'][0]), 0); return p, at
 def hen():
     v = View(176, 1160, .68 / 245); g = Geo(); m_ = v.m
     loft(g, v, [((252, 1030), (246, 1062), 16), ((210, 1002), (206, 1096), 44), ((160, 992), (154, 1106), 53), ((128, 982), (98, 1080), 45), ((123, 962), (79, 1030), 31), ((122, 936), (75, 966), 24), ((106, 921), (82, 928), 13)], 'fur')
