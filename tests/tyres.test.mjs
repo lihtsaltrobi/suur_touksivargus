@@ -16,14 +16,14 @@ test('a shot through a wheel names that tyre, the nearer one first',()=>{
   // Down at the right rear tyre from a standing shooter behind and to the side.
   assert.equal(wheelHit(car,[4,1.25,6,rr.x,rr.y,rr.z]).wheel,3)
   // Down over the near front tyre through the doors: the body stops it before the far one.
-  assert.equal(wheelHit(car,[3,2.2,-1.32,fl.x,fl.y,fl.z]),null)
-  assert.equal(wheelHit(car,[3,1.25,-1.32,-fl.x,fl.y,fl.z]).wheel,1)
+  assert.equal(wheelHit(car,[3,2.2,-1.29,fl.x,fl.y,fl.z]),null)
+  assert.equal(wheelHit(car,[3,1.25,-1.29,-fl.x,fl.y,fl.z]).wheel,1)
   // Over the bonnet, or stopping short, misses.
-  assert.equal(wheelHit(car,[-8,1.2,-1.32,8,1.2,-1.32]),null)
+  assert.equal(wheelHit(car,[-8,1.2,-1.29,8,1.2,-1.29]),null)
   assert.equal(wheelHit(car,[-8,fl.y,fl.z,-3,fl.y,fl.z]),null)
   // Turned a quarter to the left, the front left tyre sits at +z.
   const turned=wheelAt({...car,a:Math.PI/2},0)
-  assert.ok(Math.abs(turned.x+1.32)<1e-9&&Math.abs(turned.z-.775)<1e-9)
+  assert.ok(Math.abs(turned.x+1.29)<1e-9&&Math.abs(turned.z-.775)<1e-9)
   assert.equal(wheelHit({type:'Bolt',x:0,z:0,a:0},[-8,.2,0,8,.2,0]),null)
   assert.equal(wheelHit({type:'Bus',x:0,y:0,z:0,a:0},[-8,.48,-4.6,8,.48,-4.6]).wheel,0)
 })

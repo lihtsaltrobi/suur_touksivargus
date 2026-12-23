@@ -56,15 +56,15 @@ test('a neighbour, a wall or a car beside it send him the other way or further',
 test('one standing on a roof or a bonnet is on it, not in it',()=>{
   const b=body(0,2,0,'Car',0)
   assert.equal(top(b,0,.2),b.h,'the roof over the seats')
-  assert.ok(Math.abs(top(b,0,-2)-(2+.96))<1e-9,'the bonnet at the front, lower')
-  assert.ok(top(b,0,-.6)>2.96&&top(b,0,-.6)<b.h,'the windscreen between them')
+  assert.ok(Math.abs(top(b,0,-2)-(2+.99))<1e-9,'the bonnet at the front, lower')
+  assert.ok(top(b,0,-.6)>2.99&&top(b,0,-.6)<b.h,'the windscreen between them')
   assert.equal(top(b,0,9),top(b,0,2.25),'beyond the end, the height at the end')
   // Standing on the roof or the bonnet: not pushed out, not stopped by the body under him.
   assert.equal(pushOut(.3,.2,b.h,[b]),null)
-  assert.equal(pushOut(.3,-2,2.96,[b]),null)
+  assert.equal(pushOut(.3,-2,2.99,[b]),null)
   assert.ok(!bumps(b,.3,.2,.5,.2,b.h),'walking about on the roof')
-  assert.ok(!bumps(b,.3,-1.9,.3,-1.7,2.96),'along the bonnet')
-  assert.ok(bumps(b,.3,-1.9,.3,-.4,2.96),'but not through the windscreen into the cabin')
+  assert.ok(!bumps(b,.3,-1.9,.3,-1.7,2.99),'along the bonnet')
+  assert.ok(bumps(b,.3,-1.9,.3,-.4,2.99),'but not through the windscreen into the cabin')
   // Inside it below the top he is still put out, as before.
   assert.ok(pushOut(.3,.2,2.1,[b]))
   // A bus piece and a scooter: a flat top, and nothing to stand on.
@@ -77,7 +77,7 @@ test('the top under the feet holds him up, a step above does not',()=>{
   assert.equal(support([b,bus],0,.2,1.5).y,b.h,'on the roof')
   assert.equal(support([b,bus],0,.2,1.5).b,b)
   assert.equal(support([b],0,.2,.1),null,'standing on the street beside it, the roof is far above')
-  assert.equal(support([b],0,-2,.66).y,.96,'the bonnet is a step up from a low wall')
+  assert.equal(support([b],0,-2,.69).y,.99,'the bonnet is a step up from a low wall')
   // Walking off the edge: beyond his own width from the side nothing holds him, so he falls to the street.
   assert.ok(support([b],1.95/2+.29,.2,b.h))
   assert.equal(support([b],1.95/2+.31,.2,b.h),null)
