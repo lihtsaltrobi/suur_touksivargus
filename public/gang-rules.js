@@ -1,6 +1,6 @@
 // B1494: the endless gang war of Southeast Estonia. Three made-up lads from Põlva and three from Võru meet on a
 // road near you, shout about nothing (whose kama is better, who tilted the Taevaskoja rock) and go at it with
-// their fists. You may walk on, back a side or try to make peace; driving past in a Kombi-Kalle (the game's
+// their fists. You may walk on, back a side or try to make peace; driving past in a Võlgo V70 (the game's
 // estate, parody-names.js) starts a fresh row about the car. Pure rules for gangs.js and the tests.
 import {cars} from './parody-names.js'
 import {moves} from './fists.js'

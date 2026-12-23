@@ -12,7 +12,7 @@ export const lines={
   car:'Raha pole? Siis võtan auto pandiks.',
   empty:'Taskud tühjad? Ma tulen varsti tagasi.',
   wait:'Ma jään siia lähedale. Mul on aega.',
-  drive:'Ilmar parkis oma musta Põdramobiili ja tuleb jala järele.',
+  drive:'Ilmar parkis oma musta Võlgo Põdra ja tuleb jala järele.',
   bye:'Meeldiv koostööd teha.'
 }
 // Voiced with a man's voice (tools/voice-lines.mjs).

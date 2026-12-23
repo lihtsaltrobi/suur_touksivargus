@@ -7,8 +7,9 @@
 export const keep=['Bolt','Meie Toidukaubad','Puhvet 24h','Kristiine keskus','Raeapteek']
 // Banks (bank-rules.js ids).
 export const banks={kalev:'Kalevipoja Pank',toomas:'Vana Toomase Hoius',veski:'Tuuleveski Krediit'}
-// Car makes by vehicle type, shown with the drive prompt (rides.js).
-export const cars={Car:'Kärbes 1.4',Estate:'Kombi-Kalle',Wagon:'Kobakas Kombi',Saloon:'Vurr Sportline',Van:'Pakipunn',SUV:'Põdramobiil',Sport:'Lambaorgini Orkaan',Coupe:'Põrsas 119',Crossover:'Põrsas Tšilli',Pemm:'Pemm 530 Uhke',Laada:'Laada 2107',Aiksamm:'Aiksamm 45',Aukude:'Aukude A6',Toidujota:'Toidujota Rada 4',Tosla:'Tõsla Mudel Kolm',Hiiluks:'Hiiluks',Fantoom:'Rullis-Roiss Fantoom',Moto:'Pirita Pörr',Bike:'Vändakas',Cargo:'Kastikunn',Quad:'Mättahüppaja',Skate:'Krõbin',Solo:'Üksratas',
+// Car makes by vehicle type, shown with the drive prompt (rides.js). B1904: funnier ones, after rob found the first dull; the
+// types and files keep their first names (Aukude, Tosla, Hiiluks …).
+export const cars={Car:'Rahvavanker Kolks 1.9',Estate:'Võlgo V70',Wagon:'Sooda Oksendaavia',Saloon:'Sooda Suupärb',Van:'Pakipunn',SUV:'Võlgo Põder',Sport:'Lambaburgeri Huraa',Coupe:'Põrsas 119',Crossover:'Põrsas Tšilli',Pemm:'Pemm 530 Suunatuleta',Laada:'Laada 2107 Lükkamisega',Aiksamm:'Ai-Sammas 45',Aukude:'Autu A6',Toidujota:'Toidujota Krahh 4',Tosla:'Teeskla Mudel 3',Hiiluks:'Hiirelõks 4x4',Fantoom:'Rullis-Roiskus Fantoomvalu',Moto:'Pirita Pörr',Bike:'Vändakas',Cargo:'Kastikunn',Quad:'Mättahüppaja',Skate:'Krõbin',Solo:'Üksratas',
   Truck:'Koormakaru',Rig:'Maanteemammut',Timber:'Palgipõder',Dozer:'Mullamutt D6',Tank:'Kilpkonn KK-1',Tractor:'Vagur V-85'}
 // Shops and eateries (shop-rules.js ids).
 export const shops={kribu:'Kalamaja Kribu-Krabu',purks:'Purksikunn',part:'Pardiburger',alma:'Alma äri',kunn:'Burgerikunn',putka:'Tšeburekiputka',
