@@ -9,6 +9,7 @@ import {roomRows} from './room-rules.js'
 import {STRIP,publicKind} from './housing-rules.js'
 import {hipped,inset} from './townhouse-rules.js'
 import {within} from './roadway.js'
+import {PASS,openings,open,pierced,lining} from './underpass-rules.js'
 import {grimy} from './grime.js'
 import {wetted} from './wet.js'
 import {varied} from './material-variety.js'
@@ -379,6 +380,21 @@ export function facades(kits=null){
     indices.push(n,n+2,n+1,n+1,n+2,n+3)
     if(kits&&facing&&lit&&v0===0&&v1===1){kits.house(foot,grime,seed);wallDetails(kits,{a,b,low,high,strip,bays,n:facing,tint,foot,skip,free})}
   }
+  // B1751: the same wall with the openings of a street under the house in it (cuts, underpass-rules.js openings()) up to
+  // the height top: whole bays stand beside them, and what is left up to the opening and over it is plain wall.
+  function openWall(cuts,top,a,b,low,high,strip,bays,base=false,tint=white,v0=0,v1=1,lit=true,plain=strip){
+    if(!cuts?.length||low>=top)return wall(a,b,low,high,strip,bays,base,tint,v0,v1,lit)
+    const len=Math.hypot(b[0]-a[0],b[1]-a[1]),at=u=>[a[0]+(b[0]-a[0])*u/len,a[1]+(b[1]-a[1])*u/len],was=[shift,skip]
+    for(const q of pierced(len,bays,cuts)){
+      if(q.bays){
+        shift=was[0]+q.from%4/4;skip=was[1]&&((k,l)=>was[1](k+q.from,l))
+        wall(at(q.u0),at(q.u1),low,high,strip,q.bays,base,tint,v0,v1,lit);[shift,skip]=was
+      }else{
+        const foot=q.open?top:low
+        if(foot<high-.01)wall(at(q.u0),at(q.u1),foot,high,plain,.5,base&&!q.open,tint,...(v1-v0<1?[v0,v1]:GABLE.band),false)
+      }
+    }
+  }
   // A flat face of the roof strip (plain colour) through four corners [x,y,z].
   // B1713: wound to face the sky whatever order the corners come in. A roof wound downwards got a normal pointing
   // into the house, so the shadow's normal offset sampled below the roof itself (acne: a fine diagonal moiré that
@@ -449,8 +465,25 @@ export function facades(kits=null){
     }
     facing=null
   }
+  // B1751: the inside of a street's passage under a house: its side walls down into the ground, pillars where a wall is
+  // open for long, and one flat ceiling over the whole plan (inside the house the walls hide it).
+  function underside(plan,points,yards,{gaps,top}){
+    const {walls,pillars}=lining(plan,gaps),strip=STRIP.plaster30,shade=[.74,.72,.68],low=(p,q)=>Math.min(foot,ground?Math.min(ground(...p),ground(...q)):foot)-.3
+    for(const [p,q] of walls)wall(p,q,low(p,q),top,strip,.5,true,shade,...GABLE.band,false)
+    for(const [x,z,dx,dz] of pillars){
+      const r=PASS.pillar.w/2,c=[[-r,-r],[r,-r],[r,r],[-r,r]].map(([u,v])=>[x+dx*u-dz*v,z+dz*u+dx*v])
+      for(let i=0;i<4;i++)wall(c[i],c[(i+1)%4],low(c[0],c[2]),top,strip,.5,true,shade,...GABLE.band,false)
+    }
+    const all=[...points,...yards.flat()],v=1-(strip+.02+.96*GABLE.band[0])/STRIPS
+    for(const tri of T.ShapeUtils.triangulateShape(points,yards)){
+      const n=xyz.length/3,[p,q,r]=tri.map(i=>all[i])
+      const c=(q.y-p.y)*(r.x-p.x)-(q.x-p.x)*(r.y-p.y)>0?[p,r,q]:[p,q,r] // facing down
+      for(const e of c){xyz.push(e.x,top,e.y);uv.push(.03,v);tones.push(...shade);rooms.push(0);dirt.push(0,0);seeds.push(seed);wears.push(0,0)}
+      indices.push(n,n+1,n+2)
+    }
+  }
   // B1444: the balconies, stair tower, lift rooms and setback storey of a housing type.
-  function extras(house,outer,line,y,roof,floors,rise,side,tint){
+  function extras(house,outer,line,y,roof,floors,rise,side,tint,under){
     const n=outer.length,sides=[]
     for(let i=0;i<n;i++){
       const a=outer[i],b=outer[(i+1)%n],len=a.distanceTo(b)
@@ -472,6 +505,7 @@ export function facades(kits=null){
         if((k-1)%b.every)continue
         const u=(k+.5)*step,w=Math.min(b.width,step*b.every-.4)/2,p0=at(s,u-w,0),p1=at(s,u+w,0),q0=at(s,u-w,b.depth),q1=at(s,u+w,b.depth)
         // B960: a slab under each, rail caps, and on a panel block the loggia walls up the column.
+        if(under&&[u-w,u,u+w].some(v=>open(under.gaps,...at(s,v,0),.2)))continue // B1751: none over a street's opening
         if(kits)balconyColumn(kits,{at:at(s,u,0),n:[s.nx,s.nz],w,depth:b.depth,rail:b.rail,y,rise,floors,tint,fins:!!kitFor({type:house.type}).fins})
         for(let j=1;j<floors;j++){
           const f=y+j*rise
@@ -483,7 +517,7 @@ export function facades(kits=null){
       }
     }
     const tw=house.tower
-    if(tw&&front.len>=tw.w+3){
+    if(tw&&front.len>=tw.w+3&&!(under&&open(under.gaps,...at(front,front.len/2,0),tw.w/2+.3))){
       // The stair tower out of the middle of the front wall, a little higher than the eaves, under a low pyramid.
       const u=front.len/2,w=tw.w/2,c=[at(front,u-w,-.05),at(front,u+w,-.05),at(front,u+w,tw.out),at(front,u-w,tw.out)]
       const top=roof+tw.lift,tint2=new T.Color(tw.tint).toArray()
@@ -525,7 +559,8 @@ export function facades(kits=null){
     // B1444: house is its housing type (housing.js), or null for the general look.
     // B1734: adding() is the same with pauses in a big house, for the tile build.
     add(...house){return finish(this.adding(...house))},
-    *adding(line,y,h,address,holes=[],cover,look,house){
+    // B1751: under is the street that runs through the house ({gaps, top}, city.js), or none.
+    *adding(line,y,h,address,holes=[],cover,look,house,under){
       const general=!house&&architecture(look?.line||line,look?.h||h,look?look.address:address)
       seed=seedOf(...(look?.line||line)[0])
       const {style,shop,roof:color,pitched,church}=general||{style:house.wall,shop:false,roof:house.roofStrip,church:false,pitched:house.roof!=='flat'||!!house.eaves}
@@ -591,7 +626,7 @@ export function facades(kits=null){
       }
       if(kit){
         const closed=[...plain,plain[0]]
-        free=(x,z,n)=>clearOfPlaces(x,z,closed,kits.places,within)&&!kits.blocked?.(x+n[0]*1.6,z+n[1]*1.6)
+        free=(x,z,n)=>clearOfPlaces(x,z,closed,kits.places,within)&&!kits.blocked?.(x+n[0]*1.6,z+n[1]*1.6)&&!(under&&open(under.gaps,x,z,1.3))
         kits.house(y,strength(kind,Math.min(...sides.map(s=>near((s.a.x+s.b.x)/2,(s.a.y+s.b.y)/2)))),seed)
         if((single||portal)&&h>=2.6)skipOf=houseDetails(kits,{house,front:portal,kit,outer:plain,side,line:closed,y,rise,floors,roof,parapet,
           tint,free,flat:!slope&&!hip,score:house?.front||(s=>near((s.a.x+s.b.x)/2+s.nx*4,(s.a.y+s.b.y)/2+s.nz*4))})
@@ -607,18 +642,20 @@ export function facades(kits=null){
         if(width<.01||next>=h)continue
         facing=kit?[(b[1]-a[1])/width*turn,-(b[0]-a[0])/width*turn]:null
         skip=points===outer?skipOf(i):null
-        if(next===undefined&&width>=7&&roof>y+2.6)edges.push(wallEdge(a,b,y-4,roof,width))
+        const cuts=under?openings(a,b,under.gaps):null,sky=under?.top
+        if(next===undefined&&width>=7&&roof>y+2.6&&!cuts?.length)edges.push(wallEdge(a,b,y-4,roof,width))
         const bays=Math.max(1,Math.round(width/(church?4.5:3.3))),road=near((a[0]+b[0])/2,(a[1]+b[1])/2)
         closest=Math.min(closest,road);grime=strength(kind,road)
         // The plinth: from the base down to below the ground (B1284: a house on a slope shows it on its downhill side).
-        if(next===undefined)wall(a,b,ground?skirtBottom(y,Math.min(ground(a[0],a[1]),ground(b[0],b[1]))):y-PLINTH.deep,y,7,1)
-        if(width<1.6||h<2.6){wall(a,b,y,roof,house?style:7,1,false,tint,0,house?.3:1);continue}
+        if(next===undefined)openWall(cuts,sky,a,b,ground?skirtBottom(y,Math.min(ground(a[0],a[1]),ground(b[0],b[1]))):y-PLINTH.deep,y,7,1)
+        if(width<1.6||h<2.6){openWall(cuts,sky,a,b,y,roof,house?style:7,1,false,tint,0,house?.3:1);continue}
         // B1786: a shop box: the ribbed cladding in one piece up to the roof, the glass front in the portal's wall.
         if(house?.box){
-          const gate=points===outer&&portal?.i===i&&bays>=3?boxFront(bays,width,rise):null
+          const gate=points===outer&&portal?.i===i&&bays>=3&&!cuts?.length?boxFront(bays,width,rise):null
           const at=k=>[a[0]+(b[0]-a[0])*k/bays,a[1]+(b[1]-a[1])*k/bays]
           const clad=(p,q,low,n)=>wall(p,q,low,roof,style,n,false,tint,...CLAD,false)
-          if(!gate||next!==undefined)clad(a,b,y+Math.max(0,next??0),bays) // over a lower step only what shows
+          if(cuts?.length)openWall(cuts,sky,a,b,y+Math.max(0,next??0),roof,style,bays,false,tint,...CLAD,false)
+          else if(!gate||next!==undefined)clad(a,b,y+Math.max(0,next??0),bays) // over a lower step only what shows
           else{
             const p=at(gate.from),q=at(gate.to)
             if(gate.from>0)clad(a,p,y,gate.from)
@@ -629,16 +666,20 @@ export function facades(kits=null){
           }
         }
         // B1617: a blank end in the wall's own plaster, the plain band over the windows stretched over it, unlit.
-        else if(points===outer&&next===undefined&&ends.includes(i))wall(a,b,y,roof,style,.5,false,tint,...GABLE.band,false)
+        else if(points===outer&&next===undefined&&ends.includes(i))openWall(cuts,sky,a,b,y,roof,style,cuts?.length?bays:.5,false,tint,...GABLE.band,false)
         else for(let j=0;j<floors;j++){
           const bottom=y+j*rise
           wearAbove=j<floors-1
           shift=j===0&&shop?Math.floor(seed*997)%4/4:0
-          if(bottom+rise>y+(next??-1)+.01)wall(a,b,bottom,bottom+rise,j===0?(shop?6:house?house.ground:style):style,bays,j===0,j===0?baseTint:tint)
+          if(bottom+rise>y+(next??-1)+.01)openWall(cuts,sky,a,b,bottom,bottom+rise,j===0?(shop?6:house?house.ground:style):style,bays,j===0,j===0?baseTint:tint,0,1,true,style)
           shift=0
         }
         wearAbove=false
-        if(points===outer&&next===undefined&&shop&&width>3&&rise>=3){canopy(a,b,y+rise-.08,width,bays,side);canopied.add(i)}
+        if(points===outer&&next===undefined&&shop&&width>3&&rise>=3){
+          if(!cuts?.length)canopy(a,b,y+rise-.08,width,bays,side)
+          else for(const q of pierced(width,bays,cuts))if(q.bays){const at=u=>[a[0]+(b[0]-a[0])*u/width,a[1]+(b[1]-a[1])*u/width];canopy(at(q.u0),at(q.u1),y+rise-.08,q.u1-q.u0,q.bays,side)}
+          canopied.add(i)
+        }
         // The eaves band, or a flat roof's parapet in the wall's own plain top.
         if(house&&!slope&&!hip)wall(a,b,roof,roof+parapet,style,bays,false,tint,0,.06,false)
         else wall(a,b,roof,roof+(slope||hip?.09:.21),color,1,false,house?.roofTint||white)
@@ -647,6 +688,7 @@ export function facades(kits=null){
       }
       facing=skip=null
       grime=strength(kind,closest)
+      if(under)underside({line,holes},points,yards,under)
       if(kit&&single)roofThings(kits,kit,{plain,sides,y,h,roof,slope,hip,flat:!slope&&!hip&&!back,house})
       // B1279: the house's pipes, gas pipe, air conditioners, dishes and meter cabinet, and what stands on its flat
       // roof (utilities.js), while the tile's kits have room left for them.
@@ -677,7 +719,7 @@ export function facades(kits=null){
           score:s=>near((s.a.x+s.b.x)/2+s.nx*4,(s.a.y+s.b.y)/2+s.nz*4),edges:canopied,address,line},walled)
       }
       last={shop:!!shop,floors,rise}
-      blank=plan.walls.map(([a,b])=>({a,b,low:y,high:roof}))
+      blank=plan.walls.filter(([a,b])=>!(under&&openings(a,b,under.gaps).length)).map(([a,b])=>({a,b,low:y,high:roof}))
       if(back){
         // The top storey on the inset ring, its own roof and parapet.
         const inner=ring(back),turn=T.ShapeUtils.isClockWise(inner)?-1:1
@@ -694,7 +736,7 @@ export function facades(kits=null){
         facing=null
         roofAt=(x,z)=>within(back,x,z)?top:roof
       }
-      if(house&&single)extras(house,outer,line,y,roof,floors,rise,side,tint)
+      if(house&&single)extras(house,outer,line,y,roof,floors,rise,side,tint,under)
       return roofAt
     },
     finish(root){finish(this.meshes(root))},

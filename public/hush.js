@@ -21,6 +21,7 @@ function gather(ax,az,bx,bz){
     if(t.x+170<minX||t.x-170>maxX||t.z+170<minZ||t.z-170>maxZ)continue
     for(const s of t.solids||[])if(s.line&&!(s.maxX<minX||s.minX>maxX||s.maxZ<minZ||s.minZ>maxZ))houses.push(s)
     for(const w of t.ways||[])if(w.passage)ways.push(w)
+    for(const l of t.under?.over.values()||[])ways.push(...l) // B1751
   }
   return {houses,ways}
 }

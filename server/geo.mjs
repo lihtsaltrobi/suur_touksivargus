@@ -1,4 +1,4 @@
-import {readFileSync} from 'node:fs'
+import {readFileSync,existsSync} from 'node:fs'
 import {open} from 'node:fs/promises'
 import {inflateRawSync,gunzipSync,gzipSync} from 'node:zlib'
 import {heights,houses} from './land.mjs'
@@ -39,6 +39,7 @@ import {route,nearest} from '../public/transit.js'
 import {nearStrips} from '../public/shore-rules.js'
 export {E,N,project,inverse}
 const seed=JSON.parse(readFileSync(new URL('./osm-tallinn.json',import.meta.url)))
+const under=existsSync(new URL('./under.json.gz',import.meta.url))?JSON.parse(gunzipSync(readFileSync(new URL('./under.json.gz',import.meta.url)))):{} // B1751
 const coast=JSON.parse(gunzipSync(readFileSync(new URL('./coast.json.gz',import.meta.url))))
 // Ponds, lakes and river areas clipped to tiles (tools/fetch-water.mjs).
 const water=JSON.parse(gunzipSync(readFileSync(new URL('./water.json.gz',import.meta.url)))).tiles
@@ -310,17 +311,24 @@ function archived(i,j){
 async function cityTile([offset,size],file=cities,i,j){
   const tile=JSON.parse(inflateRawSync(await readAt(file,offset,size)))
   const out=file===rural?decode(i,j,tile,ruralNames):tile
+  if(i!==undefined){
+    // B1751: the mapped passages the archives do not record (under), and which roads are not at street level (off; tools/pack-under.mjs).
+    const marks=under[i+','+j]
+    if(marks)for(const w of out.ways||[]){const code=marks[w.line[0]+';'+w.line.at(-1)];if(code)w[code===2?'off':'under']=true}
+  }
   if(i!==undefined)out.ways=withAccess(i,j,out.ways) // B1889: the access roads of the ski slopes
   if(i!==undefined)out.blocks=withoutStations(i,j,out.blocks) // B1888: the map's lift houses, where the game's stations stand
   return out
 }
 // Debug tools (dev/debug-server.mjs): every archived street tile once, for the bridge and road lists.
-export async function* archiveTiles(){
-  for(const key of new Set([...Object.keys(index),...Object.keys(beltIndex)])){
+export async function* archiveTiles(rest=[]){
+  for(const key of new Set([...Object.keys(index),...Object.keys(beltIndex),...rest])){
     const [i,j]=key.split(',').map(Number),entry=archived(i,j)
     if(entry)yield [i,j,await cityTile(...entry)]
   }
 }
+// B1751: the keys of the country archive's tiles, for archiveTiles(rest).
+export const ruralTiles=()=>Array.from(ruralIndex.keys,k=>(Math.floor(k/4096)-2048)+','+(k%4096-2048))
 // B1425: the archived ways of a tile, each cut at the tile's edge as packed, or [] (road-defaults.mjs).
 export async function archiveWays(i,j){
   const entry=archived(i,j)
@@ -358,6 +366,11 @@ export async function get(url,timeout=9000){
 const no=v=>!v||v==='no'
 // B1412: a parking aisle on level 2 is on the roof (Rocca al Mare), not a street through the house.
 export const passage=t=>!no(t.tunnel)||!no(t.covered)||!no(t.indoor)||+t.layer<0||+t.level>0||t.location==='underground'
+// B1751: whether a road lies under or over the ground (a tunnel, a car park's floor or roof) and not on it: it is no
+// street that runs under a house. A building passage is at street level whatever its layer says.
+export const offGround=t=>t.tunnel!=='building_passage'&&(!!+t.layer||!!+t.level||/^(underground|indoor|roof)/.test(t.location||'')||!no(t.indoor))
+// A car park's roof (layer 1, no bridge): the house under it stays, too.
+const offRoof=t=>offGround(t)&&no(t.bridge)
 // B1399: overpass-api.de refuses some hosts, so try mirrors in order; the last one that answered goes first.
 // kumi.systems is a name for private.coffee's server, so the third is a separate one (openstreetmap.fr).
 export const overpassHosts=['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter','https://overpass.openstreetmap.fr/api/interpreter']
@@ -405,7 +418,7 @@ function streets(i,j){
         // B951: a passage, tunnel or covered way may run under a house; any other street makes it give way.
         // B1411: surface only when it is not asphalt, as in the archives (tools/pack-cities.mjs).
         const surface=tags.highway&&surfaceClass(tags)
-        if(tags.highway)ways.push({line,oneway:!!oneway,lanes,name:tags.name,bridge:!!tags.bridge&&tags.bridge!=='no',passage:passage(tags),width:/foot|path|cycle|steps|pedestrian/.test(tags.highway)?2:/^(service|living_street|track)$/.test(tags.highway)?4:tags.highway==='residential'?5.5:7,...surface!=='asphalt'&&{surface}})
+        if(tags.highway)ways.push({line,oneway:!!oneway,lanes,name:tags.name,bridge:!!tags.bridge&&tags.bridge!=='no',passage:passage(tags)||offRoof(tags),...(offGround(tags)&&!tags.bridge)&&{off:true},width:/foot|path|cycle|steps|pedestrian/.test(tags.highway)?2:/^(service|living_street|track)$/.test(tags.highway)?4:tags.highway==='residential'?5.5:7,...surface!=='asphalt'&&{surface}})
         else blocks.push({line,h:storeys(tags,10)})
       }
       return {ways:widen(ways),blocks}

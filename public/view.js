@@ -228,6 +228,11 @@ export function view(minutes,dt){
   const top=!w.game&&ceiling(at.y)
   if(top&&inside(solid(0,0,14,36,0,-Math.PI/4),at.x+vx*d,at.z+vz*d))y=Math.min(y,top.eye)
   if(G.indoor&&G.indoor.lit>.5)y=Math.min(y,G.indoor.y0+G.indoor.h-.3) // under the room's ceiling
+  // B1751: under a house over the street, the camera stays below its ceiling all the way out.
+  let lid=Infinity
+  if(!G.indoor)for(const b of G.lids||[])if(b.base>at.y+1.2&&b.base<y+.4&&at.x>b.minX-d-1&&at.x<b.maxX+d+1&&at.z>b.minZ-d-1&&at.z<b.maxZ+d+1)
+    for(let u=0;u<=d;u+=.5)if(inside(b,at.x+vx*u,at.z+vz*u,.3)){lid=Math.min(lid,b.base-.4);break}
+  y=Math.max(at.y+.44,Math.min(y,lid))
   camera.position.set(at.x+vx*d,y,at.z+vz*d)
   // B1114: the camera follows a soft anchor: up and down gently, sideways on foot only a touch behind.
   const k=skiing(p.ride)?follow.ski:kind?follow.ride:follow.walk,steadyAim=1-G.zoom
@@ -239,7 +244,7 @@ export function view(minutes,dt){
     const ox=anchor.x-at.x,oz=anchor.z-at.z,o=Math.hypot(ox,oz),cap=o>follow.cap?follow.cap/o:1
     camera.position.x+=ox*cap*steadyAim;camera.position.z+=oz*cap*steadyAim
     camera.position.y=Math.max(at.y+.44,camera.position.y+(anchor.y-at.y)*steadyAim)
-    if(top||G.indoor)camera.position.y=Math.min(camera.position.y,y) // never up through a ceiling
+    if(top||G.indoor||lid<Infinity)camera.position.y=Math.min(camera.position.y,y) // never up through a ceiling
   }
   // B1121: not into the hillside behind you; a ground far above the feet is a bridge deck, which the camera keeps under.
   if(!w.game&&!G.indoor&&!riding){const c=camera.position,g=floor(c.x,c.z,at.y+1);if(aboveGround(g,at.y,c.y))c.y=g+clearance}

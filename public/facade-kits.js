@@ -159,6 +159,7 @@ export function kits(){
   const counts=[0,0]
   function put(kind,o,X,Y,Z,sx,sy,sz,colour,k,{lit=-1,low=false,first=false,far=1}={}){
     if(count>=MOST&&!first)return false
+    if(gone&&hits(o,X,Y,Z,sx,sy,sz))return true
     const key=cellOf(o[0],o[2])
     if(!cells.has(key))cells.set(key,[[],[]])
     const list=cells.get(key)[kind]
@@ -169,8 +170,18 @@ export function kits(){
     count++;counts[kind]++
     return true
   }
+  // B1751: where nothing may hang on the house drawn now (a street's opening, a garage door): {top, at(x,z)}. A part that
+  // reaches below top there is left out whole.
+  let gone=null
+  function hits(o,X,Y,Z,sx,sy,sz){
+    if(o[1]-(Math.abs(X[1])*sx+Math.abs(Y[1])*sy)/2+Math.min(0,Z[1]*sz)>=gone.top)return false
+    const n=Math.max(1,Math.ceil(sx))
+    for(let i=0;i<=n;i++){const f=(i/n-.5)*sx;if(gone.at(o[0]+X[0]*f+Z[0]*sz/2,o[2]+X[2]*f+Z[2]*sz/2))return true}
+    return false
+  }
   const up=[0,1,0]
   return {
+    clear(q){gone=q},
     get count(){return count},
     counts,
     // B1279: the utilities on the walls [{x, z, w, y0, y1}], so the tags (decals.js) keep clear of them.

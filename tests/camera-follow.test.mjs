@@ -56,7 +56,7 @@ test('B1127 the stick gathers speed and coasts briefly; zero stays zero', () => 
 test('B1114 B1115 B1127 wired in: view.js anchor and arm, the gamepad, the mouse untouched', () => {
   const view=read('view.js')
   assert.ok(view.includes('d=arm.d=G.zoom>.01||riding?d:reach(arm.d,d,blocked,dt)'))
-  assert.ok(view.includes('spring(anchor.y,anchor.vy,at.y,k.up,dt)')&&view.includes('if(top||G.indoor)camera.position.y=Math.min(camera.position.y,y)'))
+  assert.ok(view.includes('spring(anchor.y,anchor.vy,at.y,k.up,dt)')&&view.includes('if(top||G.indoor||lid<Infinity)camera.position.y=Math.min(camera.position.y,y)'))
   assert.ok(read('gamepad.js').includes("look(swing[0]*dt,swing[1]*dt,'pad')"))
   assert.ok(!read('input.js').includes('inertia'),'the mouse stays direct')
 })

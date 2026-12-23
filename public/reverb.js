@@ -64,6 +64,7 @@ function nearby(){
     if(Math.abs(t.x-p.x)>230||Math.abs(t.z-p.z)>230)continue
     for(const s of t.solids||[])if(s.line&&s.maxX>p.x-reach&&s.minX<p.x+reach&&s.maxZ>p.z-reach&&s.minZ<p.z+reach)houses.push(s)
     for(const x of t.ways||[])if(x.passage)ways.push(x)
+    for(const l of t.under?.over.values()||[])ways.push(...l.map(g=>({...g,passage:true}))) // B1751
   }
   return {houses,ways}
 }

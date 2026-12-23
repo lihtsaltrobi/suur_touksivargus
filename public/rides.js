@@ -70,6 +70,7 @@ export function objects(){
   G.solids=w.game?[...w.solids]:[].concat(...tiles.map(t=>t.solids)) // B1730: concat, not flatMap: made at its size at once
   // B1465: canopies, awnings and shelter roofs one walks under; only rain and snow look at them.
   G.covers=w.game?[]:tiles.flatMap(t=>t.covers||[])
+  G.lids=w.game?[]:tiles.flatMap(t=>t.lids||[]) // B1751: the houses over a street, for the camera (view.js)
   G.walls=G.solids.filter(b=>!b.base||p.y+1.9>b.base)
   // B1529: in a room inside a house, or at its door, the houses round it give way to the room's own walls (interiors.js).
   // The facades keep their graffiti and bullet marks meanwhile (main.js): those look at the city's walls.

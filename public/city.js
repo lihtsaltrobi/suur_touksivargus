@@ -78,7 +78,9 @@ import {replaced as ermLot} from './erm-rules.js'
 import {erm} from './erm.js'
 import {landmarks,marks} from './landmark.js'
 import {replaces} from './landmark-rules.js'
-import {onRoad} from './roadway.js'
+import {onRoad,within} from './roadway.js'
+import {planOf} from './underpass-rules.js'
+import {underneath,garage,ceilingLamps} from './underpass.js'
 import {houses as housingTypes,withUse} from './housing.js'
 import {cached as cachedNear} from './grime-rules.js'
 import './trucks-art.js'
@@ -106,7 +108,9 @@ export function dropped(tile,{line,h,holes},streets){
   if(nearArch(tile,{line,holes}))return 'laulukaar on peal (B1469)'
   // B951: the road wins over a mapped house a street runs through, where the live map says that
   // street is no building passage, tunnel or bridge. Towers stay as landmarks.
-  if(h<35&&streets.length&&onRoad({line,holes},streets))return 'tänav läbib (B951)'
+  // B1751: a house high enough is raised over the street instead (underpass-rules.js).
+  if(tile.under?.out.has(line))return 'tänav läbib madala maja (B1751)'
+  if(h<35&&streets.length&&!tile.under?.over.has(line)&&onRoad({line,holes},streets))return 'tänav läbib (B951)'
   let [x,z]=line[0]
   if(Math.hypot(x,z)<35||inside({line},0,0,23))return 'kontori plats'
   h=castleHeight(line,h)
@@ -171,18 +175,29 @@ function* footprint(tile,b,streets,step){
   const building={line,holes,h:y+h,minX:Math.min(...xs),maxX:Math.max(...xs),minZ:Math.min(...zs),maxZ:Math.max(...zs)}
   // B1468: a mapped passage under the house stays open on foot.
   const gaps=(tile.gates||[]).flatMap(gate=>{const long=reach(gate.line);return crossings(long,line).length>1?[{line:long,half:gate.half,gate}]:[]})
+  // B1751: a street under the house: open ground up to the opening's top, the floors over it a solid of their own.
+  const under=old?null:underneath(tile,line,y,(x,z)=>terrain(tile,x,z)),doors=old?null:garage(tile,line,y)
+  if(under)gaps.push(...under.gaps.map(g=>({line:g.line,half:g.half-.12,street:true})))
   if(gaps.length)building.gaps=gaps
+  tile.kits.clear(under||doors?{top:Math.max(under?.top??-Infinity,doors?.top??-Infinity),at:(x,z)=>!!(under?.at(x,z)||doors?.at(x,z))}:null)
   const address=tile.addresses.find(([u,v])=>inside(building,u,v,0)),own=step?address??churchOf(tile,line):withUse(tile,address??churchOf(tile,line),[line])
   // B1444: its housing type (housing.js): a Soviet block, a Tallinna maja, a wooden house, a functionalist or a new one.
   const house=old?null:tile.house(b,own,step?.look)
   building.kind=house?.type||'' // B1618: what fills the strip between its wall and the pavement (kerb-rules.js)
   if(old&&!old.roofAt)old.roofAt=yield* tile.old.drawing(old)
-  building.roofAt=old?old.roofAt:yield* tile.faces.adding(line,y,h,own,holes,step?.whole&&cover,step?.look,house)
+  building.roofAt=old?old.roofAt:yield* tile.faces.adding(line,y,h,own,holes,step?.whole&&cover,step?.look,house,under)
+  doors?.draw(tile.kits)
+  tile.kits.clear(null)
+  if(under)ceilingLamps(tile.kits,tile.lamps,line,under,within)
   // B1480: the wall's look, so posters.js finds the piers between the ground-floor windows (a typed house's own wall).
   if(!old)building.face=house?{y,style:house.wall,shop:false,church:false}:{y,...architecture(step?.look?.line||line,step?.look?.h||h,step?.look?step.look.address:own)}
   // B1617: its blank ends (gable-rules.js), where ad-sites-rules.js may paint a big advert.
   if(!old&&tile.faces.blank.length)building.face.blank=tile.faces.blank
   tile.solids.push(building)
+  if(under){
+    const lid={line,holes,kind:'',base:under.top,h:building.h,roofAt:building.roofAt,minX:building.minX,maxX:building.maxX,minZ:building.minZ,maxZ:building.maxZ}
+    tile.lids.push(lid);tile.solids.push(lid,...under.pillars.map(q=>solid(...q)))
+  }
   for(const l of house?.solids||[])tile.solids.push({...bounds(l),h:y+h}) // a Tallinna maja's stair tower
   if(address?.[3]&&h>2.6){
     const plate=frontage(line,address,tile.names,y)
@@ -516,7 +531,7 @@ export function city(root,plugins,warm=()=>()=>true){
     }
     const parts=facadeKits() // B960: the walls' 3D parts, near the camera
     parts.signs=signQuads() // B1280: the texts of the shop signs, one mesh for the tile
-    t=Object.assign(Object.create(tile0),{kits:parts,faces:facades(parts),old:oldTown(parts),g:group(root),dynamic:hold(group(root)),solids:[],covers:[],props:[],things:[],lamps:[],rides:[],traffic:[],cars:[],walkers:[],animals:[],pumps:[],forecourts:[],keep:[],benches:[],standing:[],decked:[],bays:[],exotic:null,jams:0,throng:0,stood:stood(tile0)}) // a tile built again counts its rush hour cars and walkers anew; B1693: no standing car of the tile before twice
+    t=Object.assign(Object.create(tile0),{kits:parts,faces:facades(parts),old:oldTown(parts),g:group(root),dynamic:hold(group(root)),solids:[],lids:[],covers:[],props:[],things:[],lamps:[],rides:[],traffic:[],cars:[],walkers:[],animals:[],pumps:[],forecourts:[],keep:[],benches:[],standing:[],decked:[],bays:[],exotic:null,jams:0,throng:0,stood:stood(tile0)}) // a tile built again counts its rush hour cars and walkers anew; B1693: no standing car of the tile before twice
     // B1402: Rita pood's lot straddles a tile seam; no tree or bench of either tile grows on it.
     if(Math.abs(t.x-ritaClear[0])<170&&Math.abs(t.z-ritaClear[1])<170)t.keep.push(ritaClear)
     // B1403: so does the Puhvet's yard and car park by the E67.
@@ -580,6 +595,8 @@ export function city(root,plugins,warm=()=>()=>true){
     yield* roadDecks(t,fitted)
     yield
     const surfaceStreets=t.ways.filter(w=>w.passage===false)
+    t.under=planOf((t.blocks||[]).filter(b=>!b.old),[...t.ways,...t.reach||[]]) // B1751
+    yield
     const stepped=steps(t,t.blocks||[],surfaceStreets)
     yield
     t.house=housingTypes(t,(x,z)=>Math.min(60,...surfaceStreets.map(w=>distance(w.line,x,z,60)-w.width/2)))

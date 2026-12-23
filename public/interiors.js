@@ -7,7 +7,7 @@
 // ground, its door must be its own (not shared by several places) and the concert club keeps its old room. Those,
 // and every place whose room is not built yet, keep E at the door (prompts.js).
 import {group,box,orb,dispose,batch} from './art.js'
-import {solid,inside} from './city.js'
+import {solid,inside,distance} from './city.js'
 import {furnish,extras} from './places.js'
 import {menuFor,atCounter,label} from './eatery.js'
 import {clubId} from './concerts.js'
@@ -59,7 +59,7 @@ function measureAt(d,size){
   const r=fits(f,near.map(b=>({line:b.line,holes:b.holes,top:b.h-street})))
   const houses=r.houses.map(i=>near[i])
   // A passage under a house (B1468) stays open ground; a room there would close it.
-  if(!r.ok||houses.some(b=>b.gaps))return {ok:false}
+  if(!r.ok||houses.some(b=>b.gaps?.some(q=>!q.street||samples(f,1.5).some(s=>distance(q.line,s.x,s.z)<q.half+.5))))return {ok:false}
   const y0=level(f,(x,z)=>town.height(x,z),street)
   const h=y0==null?0:Math.min(r.h,+(r.h-(y0-street)).toFixed(2))
   return h>=room.low?{ok:true,f,y0,h,street,houses:new Set(houses),size}:{ok:false}
