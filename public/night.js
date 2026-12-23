@@ -87,6 +87,7 @@ function put(d,x,y,z,foot,[r,g,b],power,reach,hood){
   q.x=x;q.y=y;q.z=z;q.foot=foot;q.r=r*power;q.g=g*power;q.b=b*power;q.reach=reach;q.hood=hood
 }
 // B1210: the lamps first (lit and laid by street(), nearest first), then the signs and the adverts.
+const neon={r:0,g:0,b:0}
 function shineAround(minutes,cam){
   if(!lampsStart(close.length>0||litLevel.value>0)){lampsDone();return false}
   let n=0
@@ -102,6 +103,8 @@ function shineAround(minutes,cam){
     for(const s of shining){
       const x=s.at.x-cam.x,z=s.at.z-cam.z
       put(Math.sqrt(x*x+z*z)*SIGNS.rank,s.at.x,s.at.y,s.at.z,s.foot,s.shine,s.power*signs,s.reach,false)
+      neon.r=s.shine[0];neon.g=s.shine[1];neon.b=s.shine[2]
+      glint(s.at.x,s.at.y,s.at.z,s.foot,neon,.6*signs) // B1249: its own colour's streak on the wet road
     }
     for(const t of town.tiles.values()){
       if(!t.built||!t.ads?.length||Math.abs(t.x-cam.x)>150+LAMP.far||Math.abs(t.z-cam.z)>150+LAMP.far)continue

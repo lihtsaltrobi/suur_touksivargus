@@ -102,7 +102,7 @@ test('B1244 the shader patch chains the material\'s own and keeps its program ke
   const s={uniforms:{},vertexShader:'#include <project_vertex>',fragmentShader:'#include <roughnessmap_fragment>\n#include <emissivemap_fragment>'}
   m.onBeforeCompile(s)
   assert.equal(ran,1)
-  assert.equal(m.customProgramCacheKey(),'b1244roadown')
+  assert.equal(m.customProgramCacheKey(),'b1249roadown')
   assert.equal(s.uniforms.uWet,wet.state)
   assert.equal(s.uniforms.uWetSky,wet.sky)
   assert.match(s.fragmentShader,/roughnessFactor=mix/)
@@ -118,7 +118,7 @@ test('B1244 the shader patch chains the material\'s own and keeps its program ke
   b.onBeforeCompile(t)
   assert.match(t.vertexShader,/vWetFoot=vec2\(grime\.x/)
   assert.match(t.fragmentShader,/wetSplash\(vWetAt\.y-vWetFoot\.x/)
-  assert.equal(b.customProgramCacheKey(),'b1244buildingw')
+  assert.equal(b.customProgramCacheKey(),'b1249buildingw')
 })
 test('B1244 the shared street, wall and roof materials are wetted, no new ones',()=>{
   const src=f=>readFileSync(new URL('../public/'+f,import.meta.url),'utf8')

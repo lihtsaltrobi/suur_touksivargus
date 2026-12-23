@@ -1,5 +1,6 @@
 // B1261: puddles (puddle-rules.js). Around the camera every 5 m cell of paved ground may hold a hollow; after rain
 // it fills into a puddle that mirrors the sky, more so the flatter one looks across it, and shrinks as it dries.
+// B1249: and the houses, cars and people round it, sharp (street-mirror-rules.js).
 // One instanced, soft-edged blob for all of them. None in snow or in the minigames.
 import {T} from './art.js'
 import {lift,decal} from './road-layers.js'
@@ -9,6 +10,8 @@ import {wetness as soaking} from './grip-rules.js'
 import {wet} from './wet.js'
 import {calm} from './wet-rules.js'
 import {overcastAt} from './sky-rules.js'
+import {street} from './street-mirror.js'
+import {shader as streetShader} from './street-mirror-rules.js'
 import {citySeconds,daylightAt} from './clock.js'
 import {now} from './season.js'
 import {paving} from './surface.js'
@@ -33,18 +36,22 @@ function blob(n=28){
 const sky={value:new T.Color()},zenith={value:new T.Color()},deep={value:new T.Color()}
 const material=new T.MeshBasicMaterial({transparent:true,opacity:.88,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:decal})
 material.onBeforeCompile=s=>{
-  Object.assign(s.uniforms,{puddleSky:sky,puddleZenith:zenith,puddleDeep:deep})
-  s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute float edge;\nvarying float vEdge;\nvarying vec3 vPuddleView;')
-    .replace('#include <project_vertex>','#include <project_vertex>\n\tvEdge = edge;\n\tvPuddleView = - mvPosition.xyz;')
-  s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying float vEdge;\nvarying vec3 vPuddleView;\nuniform vec3 puddleSky;\nuniform vec3 puddleZenith;\nuniform vec3 puddleDeep;')
+  Object.assign(s.uniforms,{puddleSky:sky,puddleZenith:zenith,puddleDeep:deep},street)
+  s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute float edge;\nvarying float vEdge;\nvarying vec3 vPuddleView;\nvarying vec3 vPuddleAt;')
+    .replace('#include <project_vertex>','#include <project_vertex>\n\tvEdge = edge;\n\tvPuddleView = - mvPosition.xyz;\n\tvPuddleAt = ( modelMatrix * instanceMatrix * vec4( transformed, 1.0 ) ).xyz;')
+  s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying float vEdge;\nvarying vec3 vPuddleView;\nvarying vec3 vPuddleAt;\nuniform vec3 puddleSky;\nuniform vec3 puddleZenith;\nuniform vec3 puddleDeep;\n'+streetShader)
     .replace('vec4 diffuseColor = vec4( diffuse, opacity );',`vec3 puddleUp = normalize( ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz );
 	float puddleFacing = clamp( dot( normalize( vPuddleView ), puddleUp ), 0.0, 1.0 );
 	// Looking down it mirrors the sky overhead, looking across it the horizon.
 	vec3 puddleMirror = mix( puddleSky, puddleZenith, puddleFacing );
+	vec3 puddleRay = reflect( normalize( vPuddleAt - cameraPosition ), vec3( 0.0, 1.0, 0.0 ) );
+	vec4 puddleStreet = streetMirror( vPuddleAt, puddleRay, 0.0 );
+	puddleMirror = puddleMirror * ( 1.0 - puddleStreet.a ) + puddleStreet.rgb;
 	vec4 diffuseColor = vec4( mix( puddleDeep, puddleMirror, 0.25 + 0.75 * pow( 1.0 - puddleFacing, 3.0 ) ), opacity * smoothstep( 0.0, 0.45, vEdge ) );`)
 }
 const mesh=new T.InstancedMesh(blob(),material,most)
 mesh.count=0;mesh.frustumCulled=false;mesh.renderOrder=1;mesh.name='puddles'
+const UNEVEN=.06 // metres between a puddle's middle and its ends
 // What each cell holds, worked out once: its hollow and whether a puddle fits there.
 const cells=new Map(),m=new T.Matrix4(),q=new T.Quaternion(),up=new T.Vector3(0,1,0),at=new T.Vector3(),scale=new T.Vector3()
 const wetSky=new T.Color(0xc4ccd6),darkWater=new T.Color(0x1a1d22)
@@ -58,7 +65,9 @@ function spotIn(ix,iz){
   if(h){
     const y=town.height(h.x,h.z),r=Math.max(h.rx,h.rz)
     const slope=Math.max(...[[r,0],[-r,0],[0,r],[0,-r]].map(([dx,dz])=>Math.abs(town.height(h.x+dx,h.z+dz)-y)))/r
-    if(fits({paved:paving(h.x,h.z)&&paving(h.x+h.rx,h.z)&&paving(h.x-h.rx,h.z),water:town.water?.(h.x,h.z),slope,deck:Math.abs(town.height(h.x,h.z,y+40)-y)}))found={...h,y}
+    // B1249: water lies level: where the ground rises under one end it would come up through the puddle in a straight cut.
+    const flat=slope*r<=UNEVEN
+    if(flat&&fits({paved:paving(h.x,h.z)&&paving(h.x+h.rx,h.z)&&paving(h.x-h.rx,h.z),water:town.water?.(h.x,h.z),slope,deck:Math.abs(town.height(h.x,h.z,y+40)-y)}))found={...h,y}
   }
   if(cells.size>4000)cells.clear()
   cells.set(key,found);return found
@@ -96,7 +105,7 @@ onFrame(506,dt=>{
     }
     puddles.shown=list
     list.forEach((h,k)=>{
-      q.setFromAxisAngle(up,h.turn);at.set(h.x,h.y+lift.symbol+.01,h.z) // B1610: over the road and its paint (road-layers.js);scale.set(h.rx*h.s,1,h.rz*h.s)
+      q.setFromAxisAngle(up,h.turn);at.set(h.x,h.y+lift.symbol+.01,h.z);scale.set(h.rx*h.s,1,h.rz*h.s) // B1610: over the road and its paint (road-layers.js)
       mesh.setMatrixAt(k,m.compose(at,q,scale))
     })
     mesh.count=list.length;mesh.instanceMatrix.needsUpdate=true

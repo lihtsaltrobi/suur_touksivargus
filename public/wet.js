@@ -6,6 +6,8 @@ import {T} from './art.js'
 import {glsl,gates,GROUPS} from './wet-rules.js'
 import {now} from './season.js'
 import {STREET} from './wet-reflect-rules.js'
+import {street} from './street-mirror.js'
+import {shader as streetShader,DIM,FILM} from './street-mirror-rules.js'
 
 const g=gates(now.season)
 // state.x the city's wetness 0..1 (grip-rules.js), state.y the sun that dries what it falls on (daylight × clear sky).
@@ -71,6 +73,13 @@ const MIRROR={
   ground:{before:'',wall:'wetWall=1.-smoothstep(.12,.35,wetE);'},
   building:{before:'',wall:'wetWall=1.-smoothstep(.1,.3,wetE);'}
 }
+// B1249: on the ground the mirrored ray meets the street itself where the panorama of the houses is there (street-mirror-
+// rules.js); the made-up walls stay for the lower tiers. The water's film (FILM) is smoother than the road
+// under it. wetStreet is read again where the sky's reflection comes in (skylight-rules.js).
+const STREETS=kind=>kind==='building'?'':`if(cityOn>0.){
+          wetStreet=streetMirror(vWetAt,normalize(vec3(wetR.x,max(wetR.y,.004),wetR.z)),min((roughnessFactor-skyEnvCalm)*${n(FILM)},.25));
+          wetMirror=mix(uWetSky,uWetZenith,smoothstep(.05,.7,wetE))*(1.-wetStreet.a)+wetStreet.rgb*${n(DIM)};
+        }`
 // Where nothing gets wet nothing is worked out: the lawns.
 const WHERE={ground:'&&gStone>.001'}
 // On top of what the material's shader already does (snow, grime, lit windows), like arrival-fade.js.
@@ -78,7 +87,7 @@ export function wetted(material,kind){
   const before=material.onBeforeCompile,key=material.customProgramCacheKey()
   material.onBeforeCompile=function(s,renderer){
     before.call(this,s,renderer)
-    Object.assign(s.uniforms,{uWet:wet.state,uWetSky:wet.sky,uWetZenith:wet.zenith,uWetBuilt:wet.built,uWetMirror:wet.mirror,uWetEnv:wet.env,uWetCalm:wet.calm,uWetDark:wet.dark,uWetGloss:wet.gloss})
+    Object.assign(s.uniforms,{uWet:wet.state,uWetSky:wet.sky,uWetZenith:wet.zenith,uWetBuilt:wet.built,uWetMirror:wet.mirror,uWetEnv:wet.env,uWetCalm:wet.calm,uWetDark:wet.dark,uWetGloss:wet.gloss},kind==='building'?null:street)
     const foot=s.vertexShader.includes('attribute vec2 grime')
     s.vertexShader='varying vec3 vWetAt;varying float vWetUp;varying vec2 vWetFoot;\n'+s.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
       #ifdef USE_INSTANCING
@@ -88,9 +97,9 @@ export function wetted(material,kind){
       #endif
       vWetAt=wetAt.xyz;vWetUp=wetN.y/max(length(wetN),1e-4);
       vWetFoot=${foot?'vec2(grime.x,step(1e-6,abs(grime.x)+abs(grime.y)))':'vec2(0.)'};`)
-    s.fragmentShader='#define SKY_ENV_WET\nuniform vec2 uWet;uniform vec3 uWetSky,uWetZenith;uniform float uWetBuilt,uWetMirror,uWetEnv,uWetCalm;uniform vec4 uWetDark;uniform vec4 uWetGloss;varying vec3 vWetAt;varying float vWetUp;varying vec2 vWetFoot;\n'+glsl+'\n'+s.fragmentShader
+    s.fragmentShader='#define SKY_ENV_WET\nuniform vec2 uWet;uniform vec3 uWetSky,uWetZenith;uniform float uWetBuilt,uWetMirror,uWetEnv,uWetCalm;uniform vec4 uWetDark;uniform vec4 uWetGloss;varying vec3 vWetAt;varying float vWetUp;varying vec2 vWetFoot;\n'+glsl+'\n'+(kind==='building'?'':streetShader)+s.fragmentShader
       .replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
-      float wetSheen=0.,skyEnvWet=1.,skyEnvCalm=0.;
+      float wetSheen=0.,skyEnvWet=1.,skyEnvCalm=0.;vec4 wetStreet=vec4(0.);
       if(uWet.x>.001${WHERE[kind]||''}){
         vec4 wetGroup=vec4(0.);float wetGutter=0.,wetMask=1.,wetShine=1.;
         ${GROUP[kind]}
@@ -123,8 +132,9 @@ export function wetted(material,kind){
         float wetC=1.-clamp(dot(normal,wetV),0.,1.),wetC2=wetC*wetC,wetE=clamp(wetR.y,0.,1.),wetWall=0.;
         ${MIRROR[kind].wall}
         vec3 wetMirror=mix(mix(uWetSky,uWetZenith,smoothstep(.05,.7,wetE)),uWetSky*${WALL},wetWall*uWetBuilt);
+        ${STREETS(kind)}
         totalEmissiveRadiance+=wetMirror*wetSheen*wetC2*wetC2*wetC*${BRIGHTER}*uWetMirror;}`)
   }
-  material.customProgramCacheKey=()=>'b1244'+kind+key
+  material.customProgramCacheKey=()=>'b1249'+kind+key
   return material
 }
