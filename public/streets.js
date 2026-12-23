@@ -12,6 +12,7 @@ import {kinds as cyclePaths,lanes,lane as cycleLane,laneAt,lineAt,fits,marks,bic
 import {lanesOf} from './traffic.js'
 import {pointAt,edges as edgesAt} from './road-joins.js'
 import {flareAt,flared,filledAt,ISLAND} from './street-edge-rules.js' // B1746
+import {vertexList} from './vertex-list.js'
 import {pathJoins,clipTo} from './path-joins-rules.js' // B1745
 import {rank,lift as layer} from './road-layers.js'
 import {crossings as zebraPlan,stripes,stopLine,zebra,defaultTurns,arrowSpots} from './markings-rules.js'
@@ -350,9 +351,22 @@ function bounds(poly){
 // two overlapping surfaces stable at a shallow viewing angle.
 // B1734: into `outside`, the caller's list, measuring each corner once: laying a street asks it for every pair of pieces.
 function subtract(poly,mask,outside){
+  // B1745: most pairs only share a box: wholly past one edge of the mask, nothing is cut and nothing made.
+  const edges=mask.poly,sign=mask.sign
+  let a=edges[edges.length-1]
+  for(let k=0;k<edges.length;k++){
+    const b=edges[k],dx=b[0]-a[0],dz=b[1]-a[1]
+    if(dx!==0||dz!==0){
+      let i=0
+      while(i<poly.length&&sign*(dx*(poly[i][1]-a[1])-dz*(poly[i][0]-a[0]))<=1e-8)i++
+      if(i===poly.length){outside.push(poly);return}
+    }
+    a=b
+  }
   const first=outside.length
-  let rest=poly,a=mask.poly.at(-1)
-  for(const b of mask.poly){
+  let rest=poly
+  a=edges[edges.length-1]
+  for(const b of edges){
     const dx=b[0]-a[0],dz=b[1]-a[1]
     if(dx===0&&dz===0)continue
     let least=Infinity,most=-Infinity
@@ -478,19 +492,22 @@ export function arrowShape(letters){
 const away=[0,0,0,0,0,0],patches=hits=>[...hits[0]||[0,0,0],...hits[1]||[0,0,0]]
 // B1668: snow: whether the plough's banks are laid along the kerbs (winter; the season is set once at load, season.js).
 export function pavement(t,{snow=seasonCover.snow.value>0}={}){
-  const points=[],colors=[],faces=[],slush=[],meet=[],reach=[],kinds=[],runs=[],ranks=[]
+  // Each vertex: position 3, colour 3, slush, meet 4, reach 2, kind, run, rank. row: one of them, filled again and again.
+  const faces=[],mesh=vertexList([3,3,1,4,2,1,1,1]),row=new Float64Array(16)
   const layers=new Map(),grids=new Map()
   // B1241: a carriageway's corners carry its street's code (asphalt-rules.js) where other pieces have their pattern.
   // B1618: a lifted piece (a pavement, its kerb, a dropped kerb) stands on the kerb's lift (kerb-rules.js) as well.
   function emit(tri,h,paint,ground,cover,touch,kind,code=0,lifted=false){
-    const base=points.length/3,order=rank(h,cover===marking?'paint':cover===bare?'bare':'surface') // B1610
+    const base=mesh.count,order=rank(h,cover===marking?'paint':cover===bare?'bare':'surface') // B1610
     const r=paint.r,g=paint.g,b=paint.b,foot=typeof ground==='function'?ground:ground?(u,v)=>terrain(t,u,v):(u,v)=>t.height(u,v),shade=typeof cover==='function'
-    const along=cover?.along,kd=code||kind,m0=touch[0],m1=touch[1],m3=touch[3],m4=touch[4],r2=touch[2],r5=touch[5]
+    const along=cover?.along
+    row[3]=r;row[4]=g;row[5]=b;row[7]=touch[0];row[8]=touch[1];row[9]=touch[3];row[10]=touch[4];row[11]=touch[2];row[12]=touch[5];row[13]=code||kind;row[15]=order
     for(let k=0;k<tri.length;k++){
       const u=tri[k][0],v=tri[k][1]
-      points.push(u,foot(u,v)+h+(lifted?raiseAt(u,v):0),v);colors.push(r,g,b)
+      row[0]=u;row[1]=foot(u,v)+h+(lifted?raiseAt(u,v):0);row[2]=v
       // B1446: a cover may also say how far along its strip each corner lies, for stones and drains along it.
-      slush.push(shade?cover(u,v):cover);ranks.push(order);runs.push(along?cover.along(u,v):0);kinds.push(kd);meet.push(m0,m1,m3,m4);reach.push(r2,r5)
+      row[6]=shade?cover(u,v):cover;row[14]=along?cover.along(u,v):0
+      mesh.put(row)
     }
     for(let i=2;i<tri.length;i++)faces.push(base,base+i-1,base+i)
   }
@@ -652,7 +669,11 @@ export function pavement(t,{snow=seasonCover.snow.value>0}={}){
       // On the lift it is cut lengthwise too, where the lift ends within its width: over that the path hung centimetres
       // above the pavement's slope, and hid its own bicycles.
       if(up)for(const [e,f] of steps(point,p,q,offset)){
-        const n=8,l=[];for(let k=0;k<=n;k++)l.push(raiseAt(...point((e+f)/2,offset+w*(k/n-.5))))
+        const n=8,l=[],rise=k=>{const [x,z]=point((e+f)/2,offset+w*(k/n-.5));return raiseAt(x,z)}
+        // Level at its edges and quarters (most of it, up on the pavement): in one piece.
+        const r0=rise(0),r2=rise(2),r4=rise(4),r6=rise(6),r8=rise(8)
+        if(Math.max(r0,r2,r4,r6,r8)-Math.min(r0,r2,r4,r6,r8)<.002){lay(e,f,planes,true);continue}
+        l.push(r0,rise(1),r2,rise(3),r4,rise(5),r6,rise(7),r8)
         const cut=(a,b)=>{
           let far=.01,at=-1
           for(let k=a+1;k<b;k++){const d=Math.abs(l[k]-l[a]-(l[b]-l[a])*(k-a)/(b-a));if(d>far){far=d;at=k}}
@@ -763,9 +784,9 @@ export function pavement(t,{snow=seasonCover.snow.value>0}={}){
   function wall(a,b,runA,runB,ground){
     const ra=raiseAt(...a),rb=raiseAt(...b)
     if(ra<.004&&rb<.004)return
-    const ga=ground(...a),gb=ground(...b),base=points.length/3,order=rank(.067,'surface')
+    const ga=ground(...a),gb=ground(...b),base=mesh.count,order=rank(.067,'surface')
     for(const [[u,v],y,run] of [[a,ga+.055,runA],[b,gb+.055,runB],[b,gb+.067+rb,runB],[a,ga+.067+ra,runA]]){
-      points.push(u,y,v);face.toArray(colors,colors.length);slush.push(4.12);ranks.push(order);runs.push(run);kinds.push(0);meet.push(0,0,0,0);reach.push(0,0)
+      mesh.add(u,y,v,face.r,face.g,face.b,4.12,0,0,0,0,0,0,0,run,order)
     }
     faces.push(base,base+1,base+2,base,base+2,base+3)
   }
@@ -877,7 +898,7 @@ export function pavement(t,{snow=seasonCover.snow.value>0}={}){
     // Counter-clockwise from above, whichever side of the street it lies on.
     const up=([a,b,c])=>{const p=at[a],q=at[b],r=at[c];return (q[2]-p[2])*(r[0]-p[0])-(q[0]-p[0])*(r[2]-p[2])}
     const flip=fs.reduce((sum,f)=>sum+up(f),0)<0
-    const base=points.length/3,used=new Map()
+    const base=mesh.count,used=new Map()
     for(const f of fs){
       const cx=(at[f[0]][0]+at[f[1]][0]+at[f[2]][0])/3,cz=(at[f[0]][2]+at[f[1]][2]+at[f[2]][2])/3
       if(!ownTile([cx,cz]))continue
@@ -885,7 +906,7 @@ export function pavement(t,{snow=seasonCover.snow.value>0}={}){
         if(!used.has(i)){
           const [u,y,v,c,k,s]=at[i]
           used.set(i,base+used.size)
-          points.push(u,y,v);snowPaint.toArray(colors,colors.length);slush.push(10+c);ranks.push(0);runs.push(s);kinds.push(0);meet.push(k,0,0,0);reach.push(0,0)
+          mesh.add(u,y,v,snowPaint.r,snowPaint.g,snowPaint.b,10+c,k,0,0,0,0,0,0,s,0)
         }
         return used.get(i)
       })
@@ -937,13 +958,18 @@ export function pavement(t,{snow=seasonCover.snow.value>0}={}){
     const start=v=>Math.floor((v+150)/step)*step-150
     for(let x=Math.max(t.x-150,start(x0));x<Math.min(t.x+150,x1);x+=step){
       for(let z=Math.max(t.z-150,start(z0));z<Math.min(t.z+150,z1);z+=step){
-        let cell=clipAxis(poly,0,x,true)
-        if(cell.length>=3)cell=clipAxis(cell,1,z,true)
-        if(cell.length>=3)cell=clipAxis(cell,0,x+step,false)
-        if(cell.length>=3)cell=clipAxis(cell,1,z+step,false)
+        // B1745: cut only by the sides it crosses; most pieces lie within one square and one of its triangles.
+        let cell=poly
+        if(x0<x)cell=clipAxis(cell,0,x,true)
+        if(z0<z&&cell.length>=3)cell=clipAxis(cell,1,z,true)
+        if(x1>x+step&&cell.length>=3)cell=clipAxis(cell,0,x+step,false)
+        if(z1>z+step&&cell.length>=3)cell=clipAxis(cell,1,z+step,false)
         if(cell.length<3)continue
-        for(const side of [-1,1]){
-          const tri=clip(cell,p=>side*(p[0]+p[1]-x-z-step))
+        let low=Infinity,high=-Infinity
+        for(let k=0;k<cell.length;k++){const e=cell[k][0]+cell[k][1]-x-z-step;if(e<low)low=e;if(e>high)high=e}
+        for(let side=-1;side<2;side+=2){
+          if(side<0?low>0:high<0)continue
+          const tri=(side<0?high<=0:low>=0)?cell:clip(cell,p=>side*(p[0]+p[1]-x-z-step))
           if(tri.length<3)continue
           if(cover===bare||cover===marking){emit(tri,h,paint,ground,cover,touch,paving,0,lifted);continue}
           const sign=winding(tri)
@@ -1013,8 +1039,8 @@ export function pavement(t,{snow=seasonCover.snow.value>0}={}){
     const face=(q,out)=>{
       const [u,v]=[1,2].map(n=>q[n].map((e,i)=>e-q[0][i])),cross=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]]
       if(cross[0]*out[0]+cross[1]*out[1]+cross[2]*out[2]<0)q.reverse()
-      const base=points.length/3
-      for(const e of q){points.push(...e);paint.toArray(colors,colors.length);slush.push(bare);ranks.push(0);runs.push(0);kinds.push(0);meet.push(0,0,0,0);reach.push(0,0)}
+      const base=mesh.count
+      for(const e of q)mesh.add(e[0],e[1],e[2],paint.r,paint.g,paint.b,bare,0,0,0,0,0,0,0,0,0)
       faces.push(base,base+1,base+2,base,base+2,base+3)
     }
     face([p(-1,1,-1),p(1,1,-1),p(1,1,1),p(-1,1,1)],[0,1,0])
@@ -1388,15 +1414,15 @@ export function pavement(t,{snow=seasonCover.snow.value>0}={}){
       if(!faces.length)return
       yield // B1734: the arrays, then the normals
       const geo=new T.BufferGeometry()
-      geo.setAttribute('position',new T.Float32BufferAttribute(points,3))
-      geo.setAttribute('color',new T.Float32BufferAttribute(colors,3))
-      geo.setAttribute('slush',new T.Float32BufferAttribute(slush,1))
+      geo.setAttribute('position',new T.BufferAttribute(mesh.take(0),3))
+      geo.setAttribute('color',new T.BufferAttribute(mesh.take(1),3))
+      geo.setAttribute('slush',new T.BufferAttribute(mesh.take(2),1))
       yield
-      geo.setAttribute('meet',new T.Float32BufferAttribute(meet,4))
-      geo.setAttribute('reach',new T.Float32BufferAttribute(reach,2))
-      geo.setAttribute('paving',new T.Float32BufferAttribute(kinds,1))
-      geo.setAttribute('along',new T.Float32BufferAttribute(runs,1))
-      geo.setAttribute('rank',new T.Float32BufferAttribute(ranks,1)) // B1610: road-layers.js
+      geo.setAttribute('meet',new T.BufferAttribute(mesh.take(3),4))
+      geo.setAttribute('reach',new T.BufferAttribute(mesh.take(4),2))
+      geo.setAttribute('paving',new T.BufferAttribute(mesh.take(5),1))
+      geo.setAttribute('along',new T.BufferAttribute(mesh.take(6),1))
+      geo.setAttribute('rank',new T.BufferAttribute(mesh.take(7),1)) // B1610: road-layers.js
       yield
       geo.setIndex(faces);yield* vertexNormals(geo)
       const m=new T.Mesh(geo,roadPaint)
