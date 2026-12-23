@@ -13,6 +13,9 @@
 const fall=8,slope=1,sink=.15,shoulder=4.5,ledge=2.5
 // B1425: a default cut under a short bridge has a narrower shoulder, so the abutment road keeps its height.
 const edge=g=>g.shoulder??shoulder
+// B1906: broad [from, to, more, steep]: between those metres of a road line its level floor is `more` metres wider on each
+// side, eased in over 25 m, and its wall `steep` to 1, so that it does not reach the streets above: where the pavements and cycle paths of its carriageways reach past it they climbed the wall.
+const most=g=>g.half+(g.broad?.[2]||0),halfAt=(g,s)=>g.broad?g.half+g.broad[2]*soft(Math.min(s-g.broad[0],g.broad[1]-s)/25):g.half
 
 // Game heights and the length along each line, once per tile.
 export function prepare(grades,datum){
@@ -59,9 +62,9 @@ export function surface(grades,kind,x,z,base,ground=base){
     if(g.kind!==kind||g.walk)continue
     if(kind==='rail'){const p=level(g,x,z,base,g.half);if(p&&(y===null||p.h>y))y=p.h;continue}
     // B1505: a smoothed road profile (server/road-smooth.mjs) eases into the ground as the game has it, ramps included.
-    const p=level(g,x,z,g.smooth?ground:base,g.half+edge(g))
-    if(!p)continue
-    const w=Math.min(1,(g.half+edge(g)-p.d)/edge(g))
+    const p=level(g,x,z,g.smooth?ground:base,most(g)+edge(g)),half=p?halfAt(g,p.s):0
+    if(!p||p.d>half+edge(g))continue
+    const w=Math.min(1,(half+edge(g)-p.d)/edge(g))
     // B958: a smoothed profile's verge never pulls a bank beside it (the ramp of the other carriageway's bridge) down:
     // across the verge it eases from the profile to the ground where that stands higher.
     const t=g.smooth?Math.min(1,Math.max(0,(p.d-g.half)/edge(g))):0
@@ -89,12 +92,12 @@ export function shape(grades,x,z,base){
   y=yards(grades,x,z,y)
   const raised=y
   for(const g of grades)if(g.kind==='road'){
-    if(far(g,x,z,g.half+edge(g)+fall))continue
-    const p=level(g,x,z,g.smooth?raised:base,g.half+edge(g)+fall)
-    if(!p)continue
+    if(far(g,x,z,most(g)+edge(g)+fall))continue
+    const p=level(g,x,z,g.smooth?raised:base,most(g)+edge(g)+fall),half=p?halfAt(g,p.s):0
+    if(!p||p.d>half+edge(g)+fall)continue
     // B958: across a smoothed profile's verge a ground line comes in too, eased from the profile's edge: the ramp of
     // a bridge beside it.
-    const cut=p.h-sink*p.w+Math.max(0,p.d-g.half-edge(g))*slope,t=g.smooth?Math.min(1,Math.max(0,(p.d-g.half)/edge(g))):p.d>g.half+edge(g)?1:0
+    const cut=p.h-sink*p.w+Math.max(0,p.d-half-edge(g))*(g.broad?1+(g.broad[3]-1)*(half-g.half)/g.broad[2]:slope),t=g.smooth?Math.min(1,Math.max(0,(p.d-half)/edge(g))):p.d>half+edge(g)?1:0
     y=Math.min(y,bank>cut?cut+(bank-cut)*t:cut)
   }
   // B1777: and along a deck a car wide where the model or an embankment beside it stands over it: the grass lay on the
@@ -103,8 +106,30 @@ export function shape(grades,x,z,base){
   // B1901: and along a path's own cutting (cut, server/foot-ramps.mjs), to its very height.
   for(const g of grades)if(g.kind==='deck'&&(g.cut||g.width>=5&&!g.default)){
     if(far(g,x,z,g.half+ledge+fall))continue
-    const p=level(g,x,z,base,g.half+ledge+fall),low=g.cut?.03:sink
-    if(p&&p.h<y+low)y=Math.min(y,p.h-low*p.w+Math.max(0,p.d-g.half-ledge)*slope)
+    const p=level(g,x,z,base,g.half+ledge+fall)
+    if(!p)continue
+    // B1906: at an end it comes up under the deck's very road: the street that goes on from there lies on the ground, and
+    // lay `sink` lower, with a strip of grass across it in the step.
+    const low=g.cut?.03:lapped+(sink-lapped)*soft(Math.min(p.s,g.length-p.s)/6)
+    if(p.h<y+low)y=Math.min(y,p.h-low*p.w+Math.max(0,p.d-g.half-ledge)*slope)
+    if(!g.cut)y=lap(g,x,z,y,p)
+  }
+  return y
+}
+// B1906: ground up to `lift` lower than the end of a deck a car wide comes up to it there, eased out along the street that
+// goes on. Where the deck ends higher than that it ends in the air, or at another deck, and the ground stays.
+const lapped=.01,lift=.6
+function lap(g,x,z,y,p){
+  const gap=p.h-lapped-y
+  if(gap<=0||gap>=lift)return y
+  const ends=Array.isArray(g.blend)?g.blend:[g.blend,g.blend],n=g.line.length-1
+  for(const k of [0,1]){
+    if(ends[k]>0)continue
+    const e=g.line[k?n:0],q=g.line[k?n-1:1],l=Math.hypot(e[0]-q[0],e[1]-q[1])||1,ux=(e[0]-q[0])/l,uz=(e[1]-q[1])/l
+    const on=(x-e[0])*ux+(z-e[1])*uz,off=Math.abs((x-e[0])*uz-(z-e[1])*ux)
+    if(on<-8||on>12)continue
+    y+=gap*soft((on+8)/4)*soft((12-on)/8)*soft((g.half+ledge+4-off)/4)*soft((lift-gap)/.2)
+    break
   }
   return y
 }
@@ -135,7 +160,7 @@ export function patched(g,x,z,base){
 export function graded(grades,x,z,r=0){
   return grades.some(g=>{
     if(g.kind==='patch')return x>g.x-r&&z>g.z-r&&x<g.x+g.step*(g.cols-1)+r&&z<g.z+g.step*(g.rows-1)+r
-    const p=nearest(g.line,x,z);return p&&p.d<g.half+edge(g)+fall+r
+    const p=nearest(g.line,x,z);return p&&p.d<most(g)+edge(g)+fall+r
   })
 }
 

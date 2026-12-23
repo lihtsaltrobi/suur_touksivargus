@@ -118,7 +118,7 @@ export async function evened(p,top,{ways,base,own=()=>null},found=[]){
       let last=end.y
       if(Math.abs(start-pts[0].y)>.1||pts.some((q,k)=>k&&steep(k))){
         const lines=evens.map(k=>laid(pts,start,k,!gone)).filter(Boolean),h=lines.find(l=>l.at(-1)<end.y+near)??(open?lines.at(-1):null)
-        if(h){last=h.at(-1);out.push(...pieces(w,pts,h))}
+        if(h){last=h.at(-1);out.push(...await pieces(w,pts,h,own))}
       }
       if(met.length&&gone+end.s<reach)todo.push({p:[end.x,end.z],h:last,gone:gone+end.s})
     }
@@ -147,12 +147,24 @@ function onLine(line,[x,z]){
   }
   return null
 }
-function pieces(w,pts,h){
+// B1906: a path that leaves a road's deck over its long side at a slant hangs over the edge with one half before its middle
+// does, and that half lay folded down to the ground: the piece starts (and ends) where the whole path is on the deck.
+const slant=8
+async function pieces(w,pts,h,own){
+  const hangs=async k=>{
+    if(pts[k].deck==null)return false
+    const a=pts[Math.max(0,k-1)],b=pts[Math.min(pts.length-1,k+1)],l=Math.hypot(b.x-a.x,b.z-a.z)||1,r=w.width/2
+    for(const e of [r,-r])if(await own(w,[pts[k].x+(b.z-a.z)/l*e,pts[k].z-(b.x-a.x)/l*e])==null)return true
+    return false
+  }
   const n=pts.length,off=k=>Math.abs(h[k]-pts[k].y)>near||pts[k].ground>h[k]+near,out=[]
   for(let k=0;k<n;k++){
     if(!off(k))continue
     let e=k;while(e<n-1&&off(e))e++
-    const a=Math.max(0,k-1),run=pts.slice(a,e+1).map((q,i)=>({...q,h:h[a+i]}))
+    let a=Math.max(0,k-1),b=e
+    while(a>0&&pts[k].s-pts[a-1].s<slant&&await hangs(a))a--
+    while(b<n-1&&pts[b+1].s-pts[e].s<slant&&await hangs(b))b++
+    const run=pts.slice(a,b+1).map((q,i)=>({...q,h:h[a+i]}))
     // A hand's breadth is no step.
     if(run.length>1&&run.some(q=>Math.abs(q.h-q.y)>.1||q.ground>q.h+.1))out.push({way:w,width:w.width,line:run.map(q=>[q.x,q.z,q.h]),cut:run.some(q=>q.ground>q.h+near)})
     k=e
@@ -176,6 +188,24 @@ export async function onBank(p,ground,{ways,base}){
     }
   }
   return h-ground>.15?h:ground
+}
+// B1906: how high a footbridge's end has to stand by the water. The elevation model has many a path on the shore of a lake
+// lower than the lake itself, and the ground under a path is never carved (water-level-rules.js): the bridge ended under
+// the water's surface beside it. The end stands `dry` metres over the highest water within a metre of it, and the path
+// comes down from there (evened()). Only where paths alone go on. top: its height so far; water(x,z): the level where
+// water stands over the ground, else null.
+export const dry=.2
+export async function onShore(p,top,width,{ways,water}){
+  const on=(await ways(p)).filter(w=>!w.bridge)
+  if(on.some(w=>!isPath(w)))return top
+  const r=width/2+1,over=on.length?dry:dry/2
+  let h=top
+  // Where nothing goes on there is no way down: only over the water at the very end, no more than a small step.
+  for(let k=-1;k<(on.length?8:0);k++){
+    const a=k*Math.PI/4,level=await water(p[0]+(k<0?0:Math.cos(a)*r),p[1]+(k<0?0:Math.sin(a)*r))
+    if(level!=null)h=Math.max(h,level+over)
+  }
+  return h
 }
 // A piece as a line of the tile's grades: a deck a little wider than the path, which the path rides from its end to its
 // end (abut) though it goes on. It starts a hand's breadth back on the bridge, so the point they share is on both.

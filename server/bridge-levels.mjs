@@ -7,9 +7,9 @@
 // the road under it, raised as far as the paths at its ends can come down again. level.ramps(i,j): those paths
 // (foot-ramps.mjs), as lines for the tile's grades.
 import {prepare,shape,carrier,deckLevel,abutment,nearest,surface as roadTop} from '../public/grades.js'
-import {bridgeLift,wet,rise} from '../public/water-rules.js'
+import {bridgeLift,wet,flooded,rise} from '../public/water-rules.js'
 import {gridHeight} from './rail-defaults.mjs'
-import {wayDown,rampLine,gentle,evened,onBank} from './foot-ramps.mjs'
+import {wayDown,rampLine,gentle,evened,onBank,onShore} from './foot-ramps.mjs'
 
 const size=300,fine=size/96
 const tileOf=(x,z)=>[Math.round(x/size),Math.round(z/size)]
@@ -122,6 +122,14 @@ export function bridgeLevels({ways,grid,grades=()=>[],water=()=>null,surface=()=
         // top: with the measured surface of a road over it, as ways are laid.
         return {at:ground,lie,lines:own,model,top:(x,z)=>own.length?roadTop(own,'road',x,z,model(x,z),ground(x,z))??ground(x,z):ground(x,z)}
       })().catch(e=>{t.known=null;throw e})
+      // B1906: its ponds, asked for once; null while they are not known.
+      t.ponds=()=>t.pool??=(async()=>{
+        let timer
+        const l=await Promise.race([Promise.resolve(water(i,j)).catch(()=>null),new Promise(r=>{timer=setTimeout(r,wait,null);timer.unref?.()})])
+        clearTimeout(timer)
+        if(!l)t.pool=null
+        return l
+      })()
       tiles.set(k,t)
     }
     return tiles.get(k)
@@ -133,6 +141,15 @@ export function bridgeLevels({ways,grid,grades=()=>[],water=()=>null,surface=()=
   const riding=async(w,p)=>{
     const {lines,model}=await at(p).ground(),g=lines.length?carrier(lines,w)??abutment(lines,w,...p):null
     return g?deckLevel(g,...p,model(...p),Infinity):null
+  }
+  // B1906: the water's level at a point where it stands over the ground, or null; of a pond without a known level, the
+  // page's: `rise` over the ground.
+  const standing=async(x,z)=>{
+    const {at:ground,lie}=await at([x,z]).ground(),h=lie?.(x,z)??null,g=ground(x,z)
+    if(h!==null)return flooded(h,g)?h:null
+    const ponds=await at([x,z]).ponds()
+    if(!ponds){late++;return null}
+    return wet(ponds,x,z)?g+rise:null
   }
   const map=g=>({ways:meeting,own:riding,base:async(x,z)=>(await at([x,z]).ground()).top(x,z),
     ...g&&{deck:async(x,z)=>{const q=nearest(g.line,x,z);return q.d<=g.half+aside&&q.s>.01&&q.s<g.length-.01?q.h:null}}})
@@ -192,7 +209,10 @@ export function bridgeLevels({ways,grid,grades=()=>[],water=()=>null,surface=()=
         if(g){fixed.set(key(p),deckLevel(g,...p,model(...p),Infinity));deck=true}
         else if(here.some(o=>!o.bridge)||here.length<2){
           // B1901: on a steep bank as high as the path comes to it.
-          const h=ground(...p),top=isFoot(way)?await onBank(p,h,map(null)):h
+          const h=ground(...p)
+          let top=isFoot(way)?await onBank(p,h,map(null)):h
+          // B1906: and over the water that stands at it.
+          if(isFoot(w))top=await onShore(p,top,w.width,{ways:meeting,water:standing})
           if(top>h)banked=true
           fixed.set(key(p),top)
         }
@@ -274,8 +294,8 @@ export function bridgeLevels({ways,grid,grades=()=>[],water=()=>null,surface=()=
       new Promise(r=>{timer=setTimeout(r,wait,null);timer.unref?.()})]).catch(()=>null)
     clearTimeout(timer)
     if(!known||known.some(k=>!k[1]))return null
-    const by=new Map(known.map(([k,ponds,ground,lie])=>[k,{ponds,ground:(x,z)=>{const h=lie?.(x,z)??null;return h===null?ground(x,z):h-rise}}])),of=(x,z)=>by.get(tileOf(x,z).join())
-    const {over,lift}=bridgeLift(way.line,(s,i,f)=>H[i-1]+(H[i]-H[i-1])*f,(x,z)=>of(x,z).ground(x,z),(x,z)=>wet(of(x,z)?.ponds,x,z),way.width<4)
+    const by=new Map(known.map(([k,ponds,ground,lie])=>[k,{ponds,sheet:(x,z)=>flooded(lie?.(x,z)??null,ground(x,z)),ground:(x,z)=>{const h=lie?.(x,z)??null;return h===null?ground(x,z):h-rise}}])),of=(x,z)=>by.get(tileOf(x,z).join())
+    const {over,lift}=bridgeLift(way.line,(s,i,f)=>H[i-1]+(H[i]-H[i-1])*f,(x,z)=>of(x,z).ground(x,z),(x,z)=>wet(of(x,z)?.ponds,x,z)||of(x,z).sheet(x,z)&&2,way.width<4)
     return {over,lift:+lift.toFixed(3)}
   }
   function level(way){

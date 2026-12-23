@@ -190,7 +190,9 @@ const smoothed=smoothTiles(JSON.parse(gunzipSync(readFileSync(new URL('./road-sm
 // All the measured lines of a tile, as it goes out.
 const linesAt=async(i,j)=>[...await gradedAt(i,j),...smoothed.get(i+','+j)||[],...(await platformsAt(i,j)).yards]
 // B1890: the heights of the bridges one tile alone gets wrong (server/bridge-levels.mjs).
-const levelOf=bridgeLevels({ways:archiveWays,grid:(i,j)=>data('terrain',i,j).catch(()=>null),grades:linesAt,water:pondsAt,surface:surfaceAt})
+// B1906: with the paths as wide as the page draws them (cycle()): a ramp made for 2 m lay half as wide as its cycle path.
+const drawnWays=async(i,j)=>{const ways=await archiveWays(i,j);cycle(ways.filter(w=>w.width<=3));return ways}
+const levelOf=bridgeLevels({ways:drawnWays,grid:(i,j)=>data('terrain',i,j).catch(()=>null),grades:linesAt,water:pondsAt,surface:surfaceAt})
 // B1743: the water's surface in a tile as (x,z) → metres above sea or null, B1901 with the ground round it (bed); null
 // where no water with a level is, undefined when that takes too long.
 async function surfaceAt(i,j){

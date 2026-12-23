@@ -40,7 +40,8 @@ export function ribbons(t){
   if(known&&known.grades===t.grades&&known.reach===t.reach&&known.grid===t.grid)return known.list
   const grades=t.grid&&t.grades?.length?t.grades:[],all=[...ways,...t.reach||[]],list=[],by=new Map()
   const decks=grades.some(g=>g.kind==='deck')
-  for(const g of grades)if(g.kind==='deck'){const r={g,line:g.line,ways:[],foot:g.width<5,least:g.half-RIBBON.min};list.push(r);by.set(g,r)}
+  // B1906: a path's ramp (server/foot-ramps.mjs) is as wide as its path (rampLine()): the path only heads along it, it is none it carries.
+  for(const g of grades)if(g.kind==='deck'){const r={g,line:g.line,ways:[],foot:g.width<5,least:g.half-(g.foot?.3:RIBBON.min)};list.push(r);by.set(g,r)}
   for(const w of all){
     const g=decks&&w.line?.length>1?carrier(grades,w):null
     if(g){by.get(g).ways.push(w);continue}
@@ -76,9 +77,12 @@ const walked=(w,s)=>edgesAt(w,s)|edgesAt(w,s-1.6)|edgesAt(w,s+1.6)|edgesAt(w,s-3
 // bare: without the pavements.
 export function reachAt(t,r,x,z,ux,uz,bare=false){
   const out=[r.least,r.least]
+  // B1906: a measured deck that runs on a few metres past its ways (abut) keeps their edges to its end: they drew in there, with the
+  // parapet across the pavement.
+  const abut=r.g?.abut&&!r.g.default?Math.max(...r.g.abut):0,on=abut<=8?abut:0
   for(const w of r.ways){
     const q=beside(w.line,x,z)
-    if(!q||q.d>(r.g?r.g.half+9:1)||q.d>Math.abs(q.o)+1)continue // not past its end
+    if(!q||q.d>(r.g?r.g.half+9:1)||q.d>Math.abs(q.o)+1&&!(on&&Math.hypot(q.o,on)>q.d))continue // not past its end
     // The way's middle, sideways from this point; and whether the way runs with the ribbon or against it.
     const with_=q.ux*ux+q.uz*uz>=0?1:-1,o=r.g?-q.o*with_:0,paved=!bare&&w.width>=6&&look(w).paved,bits=paved?walked(w,q.s):0,W=paved?kerbs(t).width(w):0
     for(const k of [0,1]){

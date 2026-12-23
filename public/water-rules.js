@@ -159,6 +159,9 @@ function piece([ax,az],[bx,bz],r,out){
 // B1892: foot: a footbridge, whose hump is never steeper than one walks over: on a short one over a ditch it is as low as
 // that takes, eased in from each end to the middle.
 export const steepest=.36
+// B1906: isWet may say 2: no mapped water, but the drawn sheet of a lake stands over the ground there (flooded()): it
+// counts only where the deck is too low for it.
+export const flooded=(level,ground)=>level!==null&&level>ground+.02
 export function bridgeLift(line,base,ground,isWet,foot=false){
   const cum=[0]
   for(let i=1;i<line.length;i++)cum.push(cum[i-1]+Math.hypot(line[i][0]-line[i-1][0],line[i][1]-line[i-1][1]))
@@ -168,9 +171,12 @@ export function bridgeLift(line,base,ground,isWet,foot=false){
     const [ax,az]=line[i-1],[bx,bz]=line[i],l=cum[i]-cum[i-1],n=Math.max(1,Math.ceil(l))
     for(let k=0;k<=n;k++){
       const f=k/n,x=ax+(bx-ax)*f,z=az+(bz-az)*f
-      if(!isWet(x,z))continue
+      const is=isWet(x,z)
+      if(!is)continue
+      const more=ground(x,z)+rise+clearOf(foot)-base(cum[i-1]+l*f,i,f)
+      if(is===2&&more<=0)continue
       over=true
-      need=Math.max(need,ground(x,z)+rise+clearOf(foot)-base(cum[i-1]+l*f,i,f))
+      need=Math.max(need,more)
     }
   }
   const lift=Math.min(maxLift,foot?steepest*length/3:Infinity,Math.max(0,need))

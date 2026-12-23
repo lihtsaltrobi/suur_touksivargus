@@ -5,6 +5,7 @@
   "kind road: the road surface follows the line and the ground is cut down to it. kind rail: the track bed follows the line and the ground is raised to it; bridge [[E, N], [E, N]] is the stretch carried on a deck. open (B1422, as the B1415 defaults): the ground under the deck is left to the model and the road cuts.",
   "kind deck: a road carried over others on a viaduct and its ramps (the ALS bridge-deck points along it); the OSM ways running along it take its height, the ground and the roads under it keep theirs. blend may be [start, end], 0 where a line meets another deck. A way rides the first deck in file order that holds it.",
   "abut [start, end] (B1425) on a deck: the metres at each end over which an OSM way heading along the deck rides it even where the way runs on past the line (a road over an underpass the OSM ways are not split at); the B1425 defaults for unmeasured OSM road bridges use it for the 8 m over each abutment.",
+  "broad [from, to, more, steep] (B1906) on a road: between those metres along the line its level floor is `more` metres wider on each side, eased in over 25 m, and its wall `steep` to 1 in place of 1:1, so that the pavements and cycle paths of its carriageways lie on it and the wall stands outside them.",
   "kind ground: the ground is raised to the line with 1:1 sides, like a rail bed without rails (the plateau at a bridge abutment that the elevation model rounds off); a road cut still wins.",
   "patch (B1890) on a fix: measured ground in cells of step metres from the north-west corner nw [E, N], row by row (h, rows x cols), eased into the elevation model over its edge metres: a cutting or a bank the model rounds off. Made by tools/grade-patch.mjs.",
   "steps, rail (B1901) on a deck: a stair that stands free (public/patkuli.js): the steps shared out over the sloping pieces of the line, the level ones are landings; paths ride it as any deck. style (B1890) on a deck: how one bridge looks (public/bridge-style.js): girder and rail name colours, deep the girder's metres, legs [[metres along the line at the girder, at the foot], ...], text on both sides.",
@@ -1424,6 +1425,7 @@
      "kind": "road",
      "name": "Laagna tee (mustakivi)",
      "width": 27,
+     "broad": [190,500,4.8,8],
      "blend": 30,
      "line": [
       [548851.4,6589600.9,37.04],
@@ -1462,6 +1464,7 @@
      "kind": "road",
      "name": "Laagna tee (raadiku)",
      "width": 31,
+     "broad": [115,400,4,8],
      "blend": 30,
      "line": [
       [549788.2,6589798.2,39.4],
@@ -2106,7 +2109,7 @@
   {
    "id": "laagna-mustakivi-bridge",
    "place": "Mustakivi tee bridge over Laagna tee, Lasnamäe, Tallinn (59.44227 N 24.86677 E; game x 7512 z -512)",
-   "reality": "Mustakivi tee crosses Laagna tee on one deck about 55 m long and 30 m wide that carries both carriageways and both pavements: ALS bridge-deck points (class 17) at 42.04-42.49 m, the land beside it at 41.4-42.0 m. Laagna tee passes under it at 35.2 m, 7.0 m below, in a cut only 25 m wide here. OSM tags the bridge (ways 47441732, 47441735), but the 10 m elevation model rounds the cut off, so the game laid the deck 1.8 m over the ground under it and the road under it ramped up onto the deck.",
+   "reality": "Mustakivi tee crosses Laagna tee on one deck about 55 m long and 30 m wide that carries both carriageways and both pavements: ALS bridge-deck points (class 17) at 42.04-42.49 m, the land beside it at 41.4-42.0 m. Laagna tee passes under it at 35.2 m, 7.0 m below, in a cut only 25 m wide here. OSM tags the bridge (ways 47441732, 47441735), but the 10 m elevation model rounds the cut off, so the game laid the deck 1.8 m over the ground under it and the road under it ramped up onto the deck. B1906: the game's Laagna tee with its pavements is wider than the real cut, so the wall stands 5 m further out than the real one, and steeper, and the decks run 3 m on over it, at the height of the land there (not measured).",
    "source": "Maa- ja Ruumiamet ALS IV, 2024 standard point cloud (tava LAZ), map sheet 589549, classes 17 (bridge deck), 6 (building, the deck ends) and 2 (ground); the pavements take the height of the deck road beside them, the abutment ground lines the deck height and then the approach ground; https://geoportaal.maaamet.ee/est/ruumiandmed/korgusandmed/laadi-korgusandmed-alla-p614.html",
    "licence": "Maa- ja Ruumiamet open data licence",
    "retrieved": "2026-12-17",
@@ -2116,7 +2119,9 @@
      "name": "Mustakivi tee",
      "width": 9,
      "blend": [0,0],
+     "abut": [4,4],
      "line": [
+      [549158.6,6589723.5,42.08],
       [549159.7,6589720.7,42.1],
       [549161.5,6589716.3,42.15],
       [549163.2,6589711.8,42.18],
@@ -2127,7 +2132,8 @@
       [549172.0,6589689.7,42.19],
       [549173.8,6589685.3,42.16],
       [549175.5,6589680.8,42.14],
-      [549177.3,6589676.4,42.1]
+      [549177.3,6589676.4,42.1],
+      [549178.4,6589673.6,42.08]
      ]
     },
     {
@@ -2135,7 +2141,9 @@
      "name": "Mustakivi tee",
      "width": 9,
      "blend": [0,0],
+     "abut": [4,4],
      "line": [
+      [549194.8,6589677.2,42.07],
       [549193.7,6589680.0,42.09],
       [549191.9,6589684.4,42.16],
       [549190.1,6589688.9,42.2],
@@ -2146,7 +2154,8 @@
       [549181.0,6589711.0,42.27],
       [549179.2,6589715.4,42.24],
       [549177.4,6589719.9,42.2],
-      [549175.6,6589724.3,42.13]
+      [549175.6,6589724.3,42.13],
+      [549174.5,6589727.1,42.11]
      ]
     },
     {
@@ -2154,7 +2163,9 @@
      "name": "footway",
      "width": 2.5,
      "blend": [0,0],
+     "abut": [4,4],
      "line": [
+      [549153.5,6589721.3,42.13],
       [549154.6,6589718.5,42.15],
       [549156.5,6589714.0,42.17],
       [549158.4,6589709.4,42.18],
@@ -2165,7 +2176,8 @@
       [549167.8,6589686.7,42.18],
       [549169.6,6589682.1,42.15],
       [549171.5,6589677.6,42.14],
-      [549173.4,6589673.0,42.13]
+      [549173.4,6589673.0,42.13],
+      [549174.5,6589670.2,42.11]
      ]
     },
     {
@@ -2173,7 +2185,9 @@
      "name": "footway",
      "width": 2.5,
      "blend": [0,0],
+     "abut": [4,4],
      "line": [
+      [549181.2,6589729.4,42.18],
       [549182.3,6589726.6,42.2],
       [549184.1,6589722.1,42.22],
       [549185.9,6589717.5,42.24],
@@ -2184,7 +2198,8 @@
       [549195.0,6589694.8,42.22],
       [549196.9,6589690.3,42.19],
       [549198.7,6589685.7,42.16],
-      [549200.5,6589681.2,42.14]
+      [549200.5,6589681.2,42.14],
+      [549201.6,6589678.4,42.12]
      ]
     },
     {
@@ -6161,7 +6176,7 @@
   {
    "id": "oja-tee-dam",
    "place": "Oja tee over the dam of a lake (game x 53361 z 118480)",
-   "reality": "The street and the footbridge beside it cross the outlet of the lake on its dam: the water at 50.1 m, the crest at 50.1-50.6 m by dtm-1, which has the surface of the water, so the bed under it is laid at 48.8 m. The 18.75 m elevation model has the dam at 46-49 m, so both bridges lay up to 3.9 m under the water.",
+   "reality": "The street and the footbridge beside it cross the outlet of the lake on its dam: the water at 50.1 m, the crest at 50.1-50.6 m by dtm-1, which has the surface of the water, so the bed under it is laid at 48.8 m. The 18.75 m elevation model has the dam at 46-49 m, so both bridges lay up to 3.9 m under the water. B1906: dtm-1 cuts the crest away for 10 m on the south side of the outlet too, so the banks run on at the crest's height to where it has it again.",
    "source": "Maa- ja Ruumiamet dtm-1 (WCS), the mean of 3 x 3 m round each point of the patch; OSM ways (Geofabrik, ODbL 1.0); the decks are laid 0.3 m over the water, not measured",
    "licence": "Maa- ja Ruumiamet open data licence; © OpenStreetMap contributors, ODbL 1.0",
    "retrieved": "2026-12-23",
@@ -6207,31 +6222,36 @@
     {
      "kind": "ground",
      "name": "south bank",
-     "width": 8,
+     "width": 10,
      "blend": [0,3],
      "line": [
-      [595029.3,6470711.8,50.37],
-      [595032.9,6470718.3,50.37]
+      [595029.3,6470711.8,50.44],
+      [595034.9,6470722.0,50.55],
+      [595037.4,6470728.2,50.9],
+      [595038.7,6470731.3,51]
      ]
     },
     {
      "kind": "ground",
      "name": "north path bank",
      "width": 3,
-     "blend": [0,2],
+     "blend": [0,3],
      "line": [
-      [595020.7,6470707.1,50.37],
-      [595018.6,6470702.9,50.37]
+      [595020.7,6470707.1,50.44],
+      [595016.7,6470699.3,50.44],
+      [595015.3,6470694.0,50.5]
      ]
     },
     {
      "kind": "ground",
      "name": "south path bank",
      "width": 3,
-     "blend": [0,2],
+     "blend": [0,3],
      "line": [
-      [595025.2,6470713.9,50.37],
-      [595027.2,6470717.9,50.37]
+      [595025.2,6470713.9,50.44],
+      [595029.1,6470721.8,50.44],
+      [595032.5,6470727.5,50.6],
+      [595034.2,6470731.1,50.9]
      ]
     }
    ]

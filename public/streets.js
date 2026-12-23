@@ -18,7 +18,7 @@ import {rank,lift as layer} from './road-layers.js'
 import {crossings as zebraPlan,stripes,stopLine,zebra,defaultTurns,arrowSpots} from './markings-rules.js'
 import {place as mapped,merge as crossingsOf} from './crossings-rules.js'
 import {now as season} from './season.js'
-import {bridgeLift,liftAt,rampOf,wet,rise} from './water-rules.js'
+import {bridgeLift,liftAt,rampOf,wet,flooded,rise} from './water-rules.js'
 import {bodyAt,levelAt as lieAt,wade} from './water-level-rules.js'
 import {wear as wearOf,code as streetCode,kerbsOf,EDGE_LINE,DROP} from './asphalt-rules.js'
 import {labelsAt} from './areas.js'
@@ -138,12 +138,12 @@ function span(way,tile,x,z,reach=way.width/2+.8){
 const lifts=new WeakMap(),dry={over:false,lift:0}
 export function overWater(tile,way){
   const own=tile.grid&&way.level?.over!==undefined?way.level:null // B1890: over the water of the next tile too
-  if(!way.bridge||!(own?.over||tile.ponds?.length)||tile.grades?.length&&carrier(tile.grades,way))return dry
+  if(!way.bridge||!(own?.over||tile.ponds?.length||tile.lie)||tile.grades?.length&&carrier(tile.grades,way))return dry
   const known=lifts.get(way)
   if(known?.ponds===tile.ponds&&known.grid===tile.grid&&known.grades===tile.grades&&known.lie===tile.lie)return known.value
   const {line}=way,cum=cumOf(line),length=cum.at(-1)
   const value=own?{over:own.over,lift:own.lift,length,cum,ramp:rampOf(length,own.lift,way.width<4)}
-    :bridgeLift(line,s=>levelAt(tile,way,length?s/length:0),(x,z)=>surfaceOf(tile,x,z)-rise,(x,z)=>wet(tile.ponds,x,z),way.width<4)
+    :bridgeLift(line,s=>levelAt(tile,way,length?s/length:0),(x,z)=>surfaceOf(tile,x,z)-rise,(x,z)=>wet(tile.ponds,x,z)||flooded(waterLevel(tile,x,z),terrain(tile,x,z))&&2,way.width<4)
   lifts.set(way,{lie:tile.lie,ponds:tile.ponds,grid:tile.grid,grades:tile.grades,value})
   return value
 }
