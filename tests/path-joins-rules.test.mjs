@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {T} from '../public/art.js'
-import {pavement} from '../public/streets.js'
+import {pavement,kerbs} from '../public/streets.js'
 import {bends} from '../public/road-bends.js'
 import {finish} from '../public/build-steps.js'
 import {pathJoins,clipTo} from '../public/path-joins-rules.js'
@@ -40,6 +40,11 @@ test('a paved path crosses a dirt one to its far edge and no further',()=>{
   const at=laid([path([[-20,0],[0,0],[20,0]],2,'dirt'),path([[0,20],[0,0]])]),paved=at(0,10)
   for(const x of [-.9,0,.9]){assert.equal(at(x,-.9),paved);assert.equal(at(x,-1.1),null)}
 })
+test('at a sharp angle a paved path stops at the near edge instead of lying as a wedge on the dirt one',()=>{
+  const at=laid([path([[-20,0],[0,0],[20,0]],2,'dirt'),path([[20,8],[0,0]])]),dirt=at(-10,0)
+  for(let x=-6;x<=6;x+=.5)for(const z of [-.8,0,.8])assert.equal(at(x,z),dirt,x+','+z)
+  assert.ok(at(10,4)&&at(10,4)!==dirt)
+})
 test('a wide path narrows to the one it goes on in, with no square shoulders',()=>{
   const at=laid([path([[0,20],[0,0]],3),path([[0,0],[0,-20]],1.5)])
   assert.equal(at(1.3,.2),null);assert.equal(at(-1.3,.2),null)
@@ -51,6 +56,17 @@ test('an oblique wide end does not stick out past a narrow path, and paths under
   const kept=clipTo([[-6,-6],[6,-6],[6,6],[-6,6]],j.get(wide).start.planes)
   assert.ok(kept.every(([,z])=>z>-.76))
   assert.equal(pathJoins([wide,thin,{line:[[0,-20],[0,0],[0,20]],width:7}]).size,0)
+})
+test('a footway along a street lies over its narrow pavement; a plain one stays under a pavement with its own cycle half',()=>{
+  // The pavement is as wide as shared.width says; the footway's middle runs on it.
+  const lay=(street,bike)=>{
+    const t={x:0,z:0,ways:[street],reach:[],height:()=>0},W=kerbs(t).width(street),x=street.width/2+W/2+.3
+    const foot={line:[[x,-40],[x,40]],width:1.5,...bike?{bike:[1,1]}:{surface:'dirt'}},at=laid([street,foot]),alone=laid([street])
+    return {W,over:at(x,3)!==alone(x,3)}
+  }
+  const narrow=lay({line:[[0,-60],[0,60]],width:7}),wide=[false,true].map(b=>lay({line:[[0,-60],[0,60]],width:14,sidewalk:4},b))
+  assert.ok(narrow.W<3.5&&narrow.over,JSON.stringify(narrow))
+  assert.ok(wide[0].W>=3.5&&!wide[0].over&&wide[1].over,JSON.stringify(wide))
 })
 test('a bin by a street that widens stands behind the moved kerb',()=>{
   const a={line:[[0,60],[0,0]],width:7},b={line:[[0,0],[0,-60]],width:12};flares([a,b])

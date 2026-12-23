@@ -10,7 +10,8 @@ import {resolve} from 'node:path'
 const opt=(k,d)=>{const i=process.argv.indexOf('--'+k);return i<0?d:process.argv[i+1]}
 const map=opt('map',null)?.split(',').map(Number),[i0,j0,i1,j1]=map?[0,1,0,1].map(k=>Math.round(map[k]/300)):opt('box','-14,-8,14,11').split(',').map(Number)
 const every=+opt('every',1),top=+opt('top',12),root=resolve(opt('from','.')),from=f=>import(pathToFileURL(root+'/'+f).href)
-const {data}=await from('server/geo.mjs'),{T}=await from('public/art.js'),{pavement}=await from('public/streets.js'),{bends}=await from('public/road-bends.js')
+const {data}=await from('server/geo.mjs'),{T}=await from('public/art.js'),{pavement,kerbs}=await from('public/streets.js'),{bends}=await from('public/road-bends.js')
+const {pavementKind}=await from('public/ground-detail-rules.js')
 const {joinStreets}=await from('public/tile-prep-rules.js'),{edges}=await from('public/road-joins.js'),{finish}=await from('public/build-steps.js'),{look}=await from('public/road-surface.js')
 const {hypot,floor,ceil,min,max,abs}=Math,STEP=.125,key=p=>p[0].toFixed(1)+','+p[1].toFixed(1)
 function lay(t){
@@ -82,6 +83,7 @@ for(let i=i0;i<=i1;i+=every)for(let j=j0;j<=j1;j+=every){
     if(worst)out.push({x:+x.toFixed(1),z:+z.toFixed(1),gap:+worst.toFixed(2),name:look(w).path===look(others[0]).path?'same':(w.surface||'asphalt')+' on '+(others[0].surface||'asphalt'),w:w.width})
   }
   const main=[...J.ways,...J.reach].filter(w=>w.width>=6&&!w.bridge)
+  const shared=kerbs({...t}),divided=new Map(main.map(m=>[m,pavementKind(m,{old:false,W:shared.width(m),cycle:!!m.cycle?.some(c=>c>0),beside:false})==='split']))
   // Each path's own strip, a quarter metre apart: what lies there.
   for(const w of J.ways.filter(w=>paths.includes(w)))for(let k=1;k<w.line.length;k++){
     const [x,z]=w.line[k-1],[u,v]=w.line[k],len=hypot(u-x,v-z),n=ceil(len/.5)
@@ -91,7 +93,7 @@ for(let i=i0;i<=i1;i+=every)for(let j=j0;j<=j1;j+=every){
       const l=seen(X,Z),p=l.filter(e=>e.path)
       if(p.some((e,i)=>p.some((f,j)=>j>i&&f.color!==e.color&&abs(f.y-e.y)<.02&&abs(f.low-e.low)<.02)))double+=.5*len/n
       const top=l.reduce((m,e)=>!m||e.y>m.y?e:m,null)
-      if(top?.walk&&main.some(m=>m.line.some((q,i)=>{if(!i)return false;const [a,b]=m.line[i-1],l=hypot(q[0]-a,q[1]-b)||1,ex=(q[0]-a)/l,ez=(q[1]-b)/l,f=(X-a)*ex+(Z-b)*ez;return f>0&&f<l&&abs((X-a)*ez-(Z-b)*ex)<m.width/2+6&&abs((u-x)/len*ex+(v-z)/len*ez)>.85}))){under+=.5*len/n;if(pave.length<4000)pave.push([X,Z])}
+      if(top?.walk&&!main.some(m=>divided.get(m)&&!w.bike&&far(m.line,X,Z)<m.width/2+6)&&main.some(m=>m.line.some((q,i)=>{if(!i)return false;const [a,b]=m.line[i-1],l=hypot(q[0]-a,q[1]-b)||1,ex=(q[0]-a)/l,ez=(q[1]-b)/l,f=(X-a)*ex+(Z-b)*ez;return f>0&&f<l&&abs((X-a)*ez-(Z-b)*ex)<m.width/2+6&&abs((u-x)/len*ex+(v-z)/len*ez)>.85}))){under+=.5*len/n;if(pave.length<4000)pave.push([X,Z])}
     }
   }
   geo.dispose()
@@ -101,7 +103,7 @@ const other=out.filter(o=>o.name!=='same')
 console.log(`a) path ends at another path: ${ends}; sticking out past it: ${out.length}, of another surface ${other.length}, by .5 m or more ${out.filter(o=>o.gap>=.5).length}`)
 console.log(`   a square half patch on the other path (surface changes in its middle): ${halves}; ends whose node the smoothing moved off the other path: ${lost}`)
 console.log(`b) two surfaces in one plane: ${double.toFixed(0)} m²`)
-console.log(`c) footpath under a street's pavement: ${under.toFixed(0)} m²`)
+console.log(`c) footpath under a street's pavement (a plain one under a pavement with its own cycle half not counted): ${under.toFixed(0)} m²`)
 for(const o of [...other].sort((a,b)=>b.gap-a.gap).slice(0,top))console.log('  ',o.gap,'at',o.x+','+o.z,o.name,o.w)
 console.log('half patches',half.filter((_,k)=>k%ceil(half.length/8||1)===0).join('  |  '))
 console.log('pavement over',pave.filter((_,k)=>k%ceil(pave.length/8||1)===0).map(p=>p.map(v=>v.toFixed(0)).join()).join('  '))

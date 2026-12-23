@@ -7,7 +7,7 @@
 // stop there: one that is paved or a good deal wider (PATH.more) reaches across to the far edge, a lower one lies under them up to their middle, where
 // streets.js lay() cuts it along their edge (near: the planes at that edge). Of two that go on in each other the wider one narrows to the other.
 // rank(way): the paved and the wider path lies over the other (streets.js). Pure, for streets.js, the tool and tests.
-export const PATH={most:3,look:1.5,flat:.2,over:.1,taper:1.5,more:.7}
+export const PATH={most:3,look:1.5,flat:.2,over:.1,taper:1.5,more:.7,slant:.6}
 export const isPath=w=>w?.width<=PATH.most&&!w.passage&&w.line?.length>1
 const key=p=>p[0].toFixed(1)+','+p[1].toFixed(1)
 // The way's direction out of point k (step +1 or -1), taken over PATH.look metres.
@@ -51,8 +51,8 @@ export function pathJoins(ways,rank=w=>w.width){
     const theirs=Math.max(rank(A.w),rank(B.w))
     for(const P of arms)if(P.end&&P!==A&&P!==B){
       const half=P.w.width/2,cross=P.d[0]*tz-P.d[1]*tx,sin=Math.abs(cross),cot=Math.abs(P.d[0]*tx+P.d[1]*tz)/Math.max(sin,PATH.flat)
-      const mine=rank(P.w),wins=mine>theirs+PATH.more,planes=[]
-      // About as wide and on top of it: only up to its near edge, where the other goes on straight.
+      const mine=rank(P.w),wins=mine>theirs+PATH.more&&(sin>PATH.slant||tl<1.85),planes=[]
+      // About as wide and on top of it, or at a sharp angle (across, it would lie as a long wedge on the other): only up to its near edge, where the other goes on straight.
       const near=Math.max(A.w.width,B.w.width)/2,back=!wins&&mine>=theirs&&tl>1.85?(PATH.over-near)*tl/2:0
       let reach=0
       for(const [d,h] of wins?[[A.d,A.w.width/2],[B.d,B.w.width/2]]:[[[tx,tz],back]]){

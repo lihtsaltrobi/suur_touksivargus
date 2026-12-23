@@ -574,7 +574,9 @@ export function pavement(t,{snow=seasonCover.snow.value>0}={}){
   // The streets with a raised pavement by 20 m cell, and whether a footpath w metres wide at x,z lies on one's pavement:
   // 2 along the street, 1 across it, 0 not.
   let walks=null
-  const wayside=(x,z,dx,dz,w)=>{
+  // A plain footway stays under a pavement divided for bikes and walkers (B1646): that one shows both, and the footway
+  // would cut its red half in two.
+  const wayside=(x,z,dx,dz,w,plain)=>{
     if(!walks){
       walks=new Map()
       for(const way of [...t.ways||[],...t.reach||[]])if(way.width>=6&&!way.passage&&way.line?.length>1&&look(way).paved&&raised(way)){
@@ -582,7 +584,7 @@ export function pavement(t,{snow=seasonCover.snow.value>0}={}){
         for(let k=1,s=0;k<way.line.length;k++){
           const [a,b]=way.line[k-1],[u,v]=way.line[k],len=Math.hypot(u-a,v-b)
           if(len<.1){s+=len;continue}
-          const e={way,a,b,dx:(u-a)/len,dz:(v-b)/len,len,s,W:shared.width(way)}
+          const W=shared.width(way),e={way,a,b,dx:(u-a)/len,dz:(v-b)/len,len,s,W,split:pavementKind(way,{old:known(way).old,W,cycle:!!way.cycle?.some(c=>c>0),beside:false})==='split'}
           for(let i=Math.floor((Math.min(a,u)-r)/20);i<=Math.floor((Math.max(a,u)+r)/20);i++)
             for(let j=Math.floor((Math.min(b,v)-r)/20);j<=Math.floor((Math.max(b,v)+r)/20);j++){const c=i*65536+j,l=walks.get(c);if(l)l.push(e);else walks.set(c,[e])}
           s+=len
@@ -592,6 +594,7 @@ export function pavement(t,{snow=seasonCover.snow.value>0}={}){
     const l=walks.get(Math.floor(x/20)*65536+Math.floor(z/20))
     let on=0
     if(l)for(const e of l){
+      if(plain&&e.split)continue
       const f=(x-e.a)*e.dx+(z-e.b)*e.dz,lat=(x-e.a)*e.dz-(z-e.b)*e.dx
       if(f<0||f>e.len)continue
       const side=lat>0?1:-1,out=Math.abs(lat)-e.way.width/2-flareAt(e.way,e.s+f,side)
@@ -614,7 +617,7 @@ export function pavement(t,{snow=seasonCover.snow.value>0}={}){
       if(len<.1){s+=len;continue}
       const n=Math.max(1,Math.round(len/1.5)),dx=(u-x)/len,dz=(v-z)/len
       for(let i=0;i<n;i++){
-        const f=(i+.5)/n,on=wayside(x+(u-x)*f,z+(v-z)*f,dx,dz,way.width),a=s+len*i/n
+        const f=(i+.5)/n,on=wayside(x+(u-x)*f,z+(v-z)*f,dx,dz,way.width,!way.bike),a=s+len*i/n
         if(on){if(from<0)from=a;if(on>1)along+=len/n}else close(a,false)
       }
       s+=len
@@ -635,10 +638,10 @@ export function pavement(t,{snow=seasonCover.snow.value>0}={}){
     const high=run==null?[]:overs(way)
     for(const s of high)stops.push(s-run)
     prio=way?rankOf(way):0
-    const lay=(p,q,planes,up)=>{
+    const lay=(p,q,planes,up,o0=offset-w/2,o1=offset+w/2)=>{
       const m=(p+q)/2,l=q-p
       if(!planes&&!up)return strip(point,m,l,offset,w,h,color,ground,film,away)
-      const poly=[[p,offset-w/2],[p,offset+w/2],[q,offset+w/2],[q,offset-w/2]].map(([s,o])=>point(s,o)),kept=planes?clipTo(poly,planes):poly
+      const poly=[[p,o0],[p,o1],[q,o1],[q,o0]].map(([s,o])=>point(s,o)),kept=planes?clipTo(poly,planes):poly
       if(kept.length>2)area(kept,up?h+OVER:h,color,ground,film,away,up)
     }
     const at=[a,...stops.filter(s=>s>a+.05&&s<b-.05).sort((p,q)=>p-q),b]
@@ -646,7 +649,18 @@ export function pavement(t,{snow=seasonCover.snow.value>0}={}){
       const p=at[i-1],q=at[i],s=run+(p+q)/2,up=high.length>0&&above(way,Math.max(0,s))
       let planes=null
       for(const e of [first&&s<first.within&&first,last&&s>cut.total-last.within&&last])if(e)planes=[...planes||[],...half?e.near:e.planes]
-      if(up)for(const [e,f] of steps(point,p,q,offset))lay(e,f,planes,true)
+      // On the lift it is cut lengthwise too, where the lift ends within its width: over that the path hung centimetres
+      // above the pavement's slope, and hid its own bicycles.
+      if(up)for(const [e,f] of steps(point,p,q,offset)){
+        const n=8,l=[];for(let k=0;k<=n;k++)l.push(raiseAt(...point((e+f)/2,offset+w*(k/n-.5))))
+        const cut=(a,b)=>{
+          let far=.01,at=-1
+          for(let k=a+1;k<b;k++){const d=Math.abs(l[k]-l[a]-(l[b]-l[a])*(k-a)/(b-a));if(d>far){far=d;at=k}}
+          if(at<0)lay(e,f,planes,true,offset+w*(a/n-.5),offset+w*(b/n-.5))
+          else{cut(a,at);cut(at,b)}
+        }
+        cut(0,n)
+      }
       else lay(p,q,planes,false)
     }
     prio=0
