@@ -17,13 +17,16 @@ test('only the maker of the graphics card is told',()=>{
 })
 test('a report keeps known numbers in their range and drops the rest',()=>{
   assert.deepEqual(clean({fps:60,ms:16.66,name:'Anu',card:'<b>',w:1e9,tex:'9'}),{fps:60,ms:16.7})
+  // B1837: the version of the page, which may be older than the server's.
+  assert.deepEqual(clean({fps:60,build:'e22fd30ff6e8928460d978048792e2890cea6463',room:1}),{fps:60,room:1,build:'e22fd30'})
+  assert.deepEqual(clean({fps:60,build:'<b>'}),{fps:60});assert.deepEqual(clean({fps:60,build:7}),{fps:60})
   assert.equal(clean({name:'x'}),null);assert.equal(clean(null),null);assert.deepEqual(clean({lost:1,tex:900}),{lost:1,tex:900})
 })
 test('the server keeps the last reports, one per visit in twenty seconds, without a name',()=>{
   const c={},at=Date.UTC(2026,11,17),w={paces:paceBook(':memory:','abc1234')},list=()=>w.paces.list()
   pace.pace({pace:{fps:30}},{now:at,c,w,p:{name:'Anu'}});pace.pace({pace:{fps:31}},{now:at+5000,c,w});pace.pace({pace:{fps:32}},{now:at+21000,c,w})
   assert.deepEqual(list().map(r=>r.fps),[30,32]);assert.equal(list()[0].visit,list()[1].visit)
-  assert.deepEqual(list()[0],{at:'2026-12-17T00:00:00Z',build:'abc1234',visit:c.paceTag,fps:30})
+  assert.deepEqual(list()[0],{at:'2026-12-17T00:00:00Z',build:'?',server:'abc1234',visit:c.paceTag,fps:30})
   for(let i=0;i<kept+20;i++)pace.pace({pace:{fps:9}},{now:at,c:{},w})
   assert.equal(list().length,kept)
 })

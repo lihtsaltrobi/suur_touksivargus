@@ -30,11 +30,12 @@ export function card(name){
 const cards=['tarkvara','nvidia','intel','apple','adreno','mali','amd','muu','teadmata']
 // Field: [smallest, largest]. Anything else in a report is dropped.
 const limits={fps:[0,400],ms:[0,1000],slow:[0,1000],worst:[0,1000],long:[0,600],cpu:[0,1000],sharp:[0,4],w:[0,9000],h:[0,9000],dpr:[0,8],
-  froze:[0,600],lag:[0,60000],made:[0,1000],calls:[0,1e5],tri:[0,1e8],tex:[0,1e5],geo:[0,1e6],heap:[0,1e5],cores:[0,512],near:[0,64],x:[-3e5,3e5],z:[-3e5,3e5],lost:[0,1]}
+  froze:[0,600],lag:[0,60000],made:[0,1000],calls:[0,1e5],tri:[0,1e8],tex:[0,1e5],geo:[0,1e6],heap:[0,1e5],cores:[0,512],near:[0,64],x:[-3e5,3e5],z:[-3e5,3e5],room:[0,1],lost:[0,1]}
 export function clean(report){
   if(!report||typeof report!=='object')return null
   const out={}
   for(const [k,[min,max]] of Object.entries(limits)){const v=report[k];if(Number.isFinite(v)&&v>=min&&v<=max)out[k]=Math.round(v*10)/10}
   if(cards.includes(report.card))out.card=report.card
+  if(typeof report.build==='string'&&/^[\w.-]{1,40}$/.test(report.build))out.build=report.build.slice(0,7) // the page's own version
   return out.fps===undefined&&!out.lost?null:out
 }
