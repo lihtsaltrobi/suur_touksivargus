@@ -192,7 +192,7 @@ function* footprint(tile,b,streets,step){
   tile.kits.clear(null)
   if(under)ceilingLamps(tile.kits,tile.lamps,line,under,within)
   // B1480: the wall's look, so posters.js finds the piers between the ground-floor windows (a typed house's own wall).
-  if(!old)building.face=house?{y,style:house.wall,shop:false,church:false}:{y,...architecture(step?.look?.line||line,step?.look?.h||h,step?.look?step.look.address:own)}
+  if(!old)building.face=house?{y,style:house.wall,tint:house.tint,shop:false,church:false}:{y,...architecture(step?.look?.line||line,step?.look?.h||h,step?.look?step.look.address:own)}
   // B1617: its blank ends (gable-rules.js), where ad-sites-rules.js may paint a big advert.
   if(!old&&tile.faces.blank.length)building.face.blank=tile.faces.blank
   tile.solids.push(building)

@@ -6,6 +6,8 @@ import * as T from './vendor/three.module.min.js'
 import {kindOf,lensGlow,skyIn,FIGURE,LENS,OFF} from './car-shine-rules.js'
 import {deep} from './light-rules.js'
 import {ENV_CLASS} from './skylight-rules.js'
+import {cityShader,PANE} from './mirror-rules.js'
+import {cityMirror} from './city-mirror.js'
 
 // One set of numbers for every car material, so all the programs see the same level.
 // carLamps: lensGlow's core, head, tail and brake.
@@ -77,15 +79,19 @@ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.09,.09,.1),lampOut);`
 // lamps: the vertex shader's words for the state of this car's lamps.
 export function shine(material,decode=plain,key='b1537',light=carLight,broken=null,lamps=ownLamps){
   material.onBeforeCompile=s=>{
-    Object.assign(s.uniforms,light)
+    Object.assign(s.uniforms,light,cityMirror)
     if(broken)Object.assign(s.uniforms,{carPanes:{value:broken.panes},lampsBroken:{value:broken.lamps}})
     const head=broken?'varying vec3 vSpotN;uniform vec4 carPanes,lampsBroken;':'',lampsOff=broken?'*(1.-lampOut)':'',glassOn=broken?'carGlass>.5&&paneGone<.5':'carGlass>.5'
     s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying float vShine;varying vec3 vSpot,vLens;'+(broken?'varying vec3 vSpotN;':''))
       .replace('#include <color_vertex>',`#include <color_vertex>\n${decode}${lensVertex(lamps)}vSpot=position;${broken?brokenVertex:''}`)
-    s.fragmentShader='#define SKY_ENV_PAINT\n'+s.fragmentShader.replace('#include <common>','#include <common>\nvarying float vShine;varying vec3 vSpot,vLens;uniform vec3 carSky;uniform vec4 carFigure,carLamps;'+head)
+    s.fragmentShader='#define SKY_ENV_PAINT\n'+cityShader+s.fragmentShader.replace('#include <common>','#include <common>\nvarying float vShine;varying vec3 vSpot,vLens;uniform vec3 carSky;uniform vec4 carFigure,carLamps;'+head)
       .replace('#include <color_fragment>',`#include <color_fragment>${fragment}${lensFragment}${broken?brokenFragment:''}\ndiffuseColor.rgb*=1.-.5*carGlass;`)
       .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(mix(roughnessFactor,.22,max(carGlass,lensOn)),.5,carPaint);'+(broken?'roughnessFactor=mix(roughnessFactor,1.,paneGone);':''))
+      // B1814: the windows mirror the houses and the sky round them, more than plain glass would, as they are dark inside.
       .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
+#ifdef USE_ENVMAP
+if(${glassOn})cityGlass=${PANE.car.toFixed(2)};
+#endif
 ${lensLight(lampsOff)}
 totalEmissiveRadiance+=vColor.rgb*carFigure.w+carFigure.rgb*pow(1.-clamp(abs(dot(normal,normalize(vViewPosition))),0.,1.),${FIGURE.soft.toFixed(1)}+${(FIGURE.paint-FIGURE.soft).toFixed(1)}*carPaint);
 if(${glassOn}){

@@ -3,6 +3,8 @@
 // By day this costs one comparison per pixel. night.js sets the shares.
 import {T} from './art.js'
 import {roomGlsl} from './room-rules.js'
+import {PANE,cityShader} from './mirror-rules.js'
+import {cityMirror} from './city-mirror.js'
 
 export const windows={home:{value:0},shop:{value:0},office:{value:0}}
 // B1282: the rooms behind the glass (room-rules.js), 1 on, 0 off; night.js follows the graphics setting.
@@ -44,9 +46,9 @@ export function glowing(material,mask,rows,roomRows=null){
   const table=`const vec4 uWindowRows[${n}]=vec4[${n}](${rows.map(r=>`vec4(${f(r[0])},${f(r[1])},${f(r[2])},${f(r[3]??1)})`).join(',')});`
   material.onBeforeCompile=function(s,renderer){
     before.call(this,s,renderer)
-    Object.assign(s.uniforms,{uPanes:{value:mask},uHome:windows.home,uShop:windows.shop,uOffice:windows.office,uCutN:cuts.n,uCutA:cuts.a,uCutB:cuts.b,uRoomsOn:rooms.on})
+    Object.assign(s.uniforms,cityMirror,{uPanes:{value:mask},uHome:windows.home,uShop:windows.shop,uOffice:windows.office,uCutN:cuts.n,uCutA:cuts.a,uCutB:cuts.b,uRoomsOn:rooms.on})
     s.vertexShader='attribute float room;varying float vRoom;varying vec3 vCut;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvRoom=room;\n#ifdef USE_INSTANCING\nvCut=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;\n#else\nvCut=(modelMatrix*vec4(transformed,1.)).xyz;\n#endif')
-    s.fragmentShader=`uniform sampler2D uPanes;uniform float uHome;uniform float uShop;uniform float uOffice;varying float vRoom;
+    s.fragmentShader=cityShader+`uniform sampler2D uPanes;uniform float uHome;uniform float uShop;uniform float uOffice;varying float vRoom;
       ${table}
       float windowSeed(float col,float room){
         uint h=(uint(int(col))*0x9e3779b1u)^(uint(int(room))*0x85ebca77u);
@@ -61,6 +63,23 @@ export function glowing(material,mask,rows,roomRows=null){
         if(abs(dot(d,a.zw))<b.x&&abs(dot(d,vec2(-a.w,a.z)))<b.w&&vCut.y>b.y&&vCut.y<b.z)discard;
       }`).replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
       ${room.body}
+      // B1814: the glass is smooth and mirrors the houses and the sky round it (skylight.js), each pane hung a little
+      // out of true, so its picture breaks at every window.
+      #ifdef USE_ENVMAP
+      float mirrorPane=0.;
+      if(vRoom>.5){
+        mirrorPane=smoothstep(.2,.45,texture2D(uPanes,vMapUv).r);
+        if(mirrorPane>0.){
+          vec4 paneKind=uWindowRows[clamp(int((1.-vMapUv.y)*${n}.),0,${n-1})];
+          float paneCol=floor(vMapUv.x*4.*paneKind.w),paneRoom=floor(vRoom+.5);
+          roughnessFactor=mix(roughnessFactor,${f(PANE.rough)},mirrorPane);
+          vec3 hang=vec3(windowSeed(paneCol+3001.,paneRoom),windowSeed(paneCol+6007.,paneRoom),windowSeed(paneCol+8009.,paneRoom))-.5;
+          normal=normalize(normal+hang*${f(PANE.tilt*2)}*mirrorPane);
+          mirrorPane*=paneKind.z>paneKind.x+paneKind.y?${f(PANE.office)}:${f(PANE.home)};
+        }
+      }
+      cityGlass=mirrorPane;
+      #endif
       vec3 windowGlow=vec3(0.);
       if(uShop+uHome+uOffice>0.){
         float pane=texture2D(uPanes,vMapUv).r,room=floor(vRoom+.5);
@@ -81,6 +100,6 @@ export function glowing(material,mask,rows,roomRows=null){
       gl_FragColor.rgb+=windowGlow*fogFactor*.8;
       #endif`)
   }
-  material.customProgramCacheKey=()=>'b1540'+(roomRows?'b1282':'')+table+key
+  material.customProgramCacheKey=()=>'b1814'+(roomRows?'b1282':'')+table+key
   return material
 }

@@ -175,7 +175,7 @@ export function view(minutes,dt){
   scene.fog.color.setHex(s.fog)
   // B1207, B1208: the fill from this sky and the ground below, and the environment map of it on the better tiers
   // (skylight.js); a room keeps its own fill, a lit room in a house as far as its light reaches.
-  skylit(sky,{day,cloud:today.cloud,flash:today.flash,snow:today.snow,game:room,lit:room?1:lit,way,sun:sun.color.getHex()})
+  skylit(sky,{day,cloud:today.cloud,flash:today.flash,snow:today.snow,game:room,lit:room?1:lit,way,sun:sun.color.getHex(),power:sun.intensity,eye:p})
   cloudUniforms.cloudTop.value.setHex(tone.top);cloudUniforms.cloudSide.value.setHex(tone.side);cloudUniforms.cloudUnder.value.setHex(tone.under);cloudUniforms.cloudRim.value.setHex(tone.rim)
   const kind=p.ride||p.seat?.type,riding=aboard()
   // B943: out of the ride the player faces where they looked, so the camera stays put behind them.

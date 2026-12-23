@@ -137,7 +137,7 @@ test('B1282 the walls\' patch puts the room before the glow, wires its switch an
   assert.match(f,/windowSeed\(floor\(sw\)\+9001\.,rId\)/)
   assert.match(f,/textureGrad\(uPanes/,'no implicit derivatives inside the branch')
   assert.ok(balanced(f))
-  assert.match(m.customProgramCacheKey(),/^b1540b1282/)
+  assert.match(m.customProgramCacheKey(),/^b1814b1282/)
   // Without rooms (the Old Town's and the townhouses' walls) the glass stays painted.
   const plain=new T.MeshStandardMaterial()
   glowing(plain,null,[HOME_ROW])

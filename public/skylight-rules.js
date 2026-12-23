@@ -237,6 +237,9 @@ export function patchChunks(chunks){
       ` * mix( 1.0, ${n(matte.spec)}, smoothstep( ${n(matte.from)}, ${n(matte.to)}, material.roughness ) )`+
       ` * mix( ${n(ENV_CLASS.glass)}, 1.0, step( 0.99, diffuseColor.a ) );`+
       // A material's own patch may scale it further: wet.js (skyEnvWet, by the view's angle), car-shine.js (skyEnvPaint).
+      // B1814: the houses in front of that sky, where the material asks for them (mirror-rules.js cityShader).
+      // cityGlass: how much of the pixel is such glass and what it mirrors straight on, set by the material's own patch.
+      `\n\t#ifdef CITY_MIRROR\n\t\tmaterial.specularColor = material.specularColorBlended = mix( material.specularColorBlended, vec3( 0.9, 0.95, 1.0 ), cityGlass );\n\t\tradiance = cityMirror( radiance, geometryViewDir, geometryNormal, material.roughness );\n\t#endif`+
       `\n\t#ifdef SKY_ENV_WET\n\t\tradiance *= mix( skyEnvWet, 1.0, pow( 1.0 - saturate( dot( geometryNormal, geometryViewDir ) ), 5.0 ) );\n\t#endif`+
       `\n\t#ifdef SKY_ENV_PAINT\n\t\tradiance *= skyEnvPaint;\n\t#endif`)
   }

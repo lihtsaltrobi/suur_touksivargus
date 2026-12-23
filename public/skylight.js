@@ -9,6 +9,8 @@
 import {T} from './art.js'
 import {skylight,strength,mirrorStrength,keyOf,needsRegen,tierOf,SWITCH,SIZE,envShader,patchChunks,fakeMirror,wetEnv,lum} from './skylight-rules.js'
 import {skyShader} from './sky-rules.js'
+import {WIDE,HIGH,FADE,PANE,panorama,moved,wallLight} from './mirror-rules.js'
+import {cityMirror} from './city-mirror.js'
 import {level} from './quality.js'
 import {mirrored} from './car-shine.js'
 import {wet} from './wet.js'
@@ -28,6 +30,29 @@ envScene.add(new T.Mesh(new T.SphereGeometry(10,32,16),new T.ShaderMaterial({uni
   toneMapped:false,fog:false,vertexShader:'varying vec3 vWay;\nvoid main() {\n\tvWay = position;\n\tgl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );\n}',
   fragmentShader:skyShader+'\n'+envShader})))
 const probe=new T.LightProbe();probe.name='Taevavalgus'
+// B1814: the houses round the player in the glass (mirror-rules.js): two small panoramas, the last and the new one, faded
+// over FADE seconds. The next one is drawn a little a frame into the texture that has faded out (cityMirror, city-mirror.js).
+const m=cityMirror
+const depth=new Float32Array(WIDE*HIGH),city={job:null,at:null,next:null,fade:1,on:true,share:.6,ms:0,maxMs:0,drawn:0}
+function houses(at,dt){
+  const eye=at.eye,list=G.solids
+  // In a room or a minigame the map shows the room's own light over everything.
+  if(!city.on||at.game||!eye||!list?.length){m.cityOn.value=0;city.job=city.at=null;city.fade=1;return}
+  if(city.fade<1){city.fade=Math.min(1,city.fade+dt/FADE);m.cityMix.value=city.fade;return}
+  if(!city.job){
+    const flat=Math.hypot(at.way.x,at.way.z)||1,now={x:eye.x,y:eye.y+1.6,z:eye.z,sx:at.way.x/flat,sz:at.way.z/flat,n:list.length}
+    if(!moved(city.at,now)&&city.at.n===now.n)return
+    const spare=m.cityWas.value;m.cityWas.value=m.cityNow.value;m.cityNow.value=spare;m.cityMix.value=0
+    city.next=now;city.job=panorama(list,now,spare.image.data,{sun:at.way,share:city.share},depth)
+  }
+  const t0=performance.now();let done=false
+  while(!(done=city.job.next().done)&&performance.now()-t0<.4);
+  city.ms=+(performance.now()-t0).toFixed(2);city.maxMs=Math.max(city.maxMs,city.ms)
+  if(!done)return
+  city.drawn++;city.job=null;m.cityNow.value.needsUpdate=true
+  if(!city.at){m.cityWas.value.image.data.set(m.cityNow.value.image.data);m.cityWas.value.needsUpdate=true}
+  city.at=city.next;city.fade=0;m.cityOn.value=1
+}
 let pmrem=null,target=null,sky=null,last=null,drawnAt=-Infinity,tier=null,wanted=null,held=0,frameAt=0,forced=null
 export const stats={regens:0,ms:0,maxMs:0,tier:'',bytes:0}
 // PMREMGenerator makes a new render target on each call. It is made to reuse one, so scene.environment stays the same
@@ -87,15 +112,21 @@ export function skylit(hemi,at){
   if(!sky)renderer.domElement.addEventListener('webglcontextrestored',()=>{last=null})
   sky=hemi
   const now=performance.now()
-  pick(frameAt?Math.min(1,(now-frameAt)/1000):0);frameAt=now;stats.tier=tier
+  const passed=frameAt?Math.min(1,(now-frameAt)/1000):0
+  pick(passed);frameAt=now;stats.tier=tier
   const ibl=tier==='ibl'
   const k=strength(at)
   hemi.intensity=k;probe.intensity=k;scene.environmentIntensity=mirrorStrength(at)
-  mirrored.k=wet.mirror.value=fakeMirror(ibl);wet.env.value=wetEnv(at.day)
+  wet.mirror.value=fakeMirror(ibl);mirrored.k=wet.mirror.value*(ibl?PANE.sky:1);wet.env.value=wetEnv(at.day)
   // The pause between maps is in real seconds: it bounds the cost, and a frozen or slowed clock still catches up.
   const key=keyOf(at)
+  if(ibl)houses(at,Math.min(.1,passed));else m.cityOn.value=0
   if(needsRegen(last,key,(now-drawnAt)/1000)){
     const s=skylight(at)
+    // B1814: a wall in the mirror under the same fill and sun as the wall itself; its lit windows by night.
+    const wall=wallLight(s.wall,k,new T.Color(at.sun).toArray(),at.power??0)
+    setColor(m.cityLight.value,wall.colour);city.share=wall.share
+    m.cityLamp.value.setRGB(1,.7,.36,T.LinearSRGBColorSpace).multiplyScalar(.6*(1-at.day)**2)
     setColor(hemi.color,s.hemi.sky);setColor(hemi.groundColor,s.hemi.ground)
     s.sh.forEach((c,i)=>probe.sh.coefficients[i].fromArray(c))
     if(ibl)draw(s.env)
@@ -106,7 +137,7 @@ export function skylit(hemi,at){
   const env=ibl&&target?target.texture:null
   if(scene.environment!==env)scene.environment=env
 }
-testApi({skylight:{stats,get tier(){return tier},set tier(v){forced=v;tier=v??tier;wanted=null;last=null},
+testApi({skylight:{stats,city,get tier(){return tier},set tier(v){forced=v;tier=v??tier;wanted=null;last=null},
   get key(){return last},get hemi(){return sky&&{sky:sky.color.getHexString(),ground:sky.groundColor.getHexString(),intensity:sky.intensity,lum:lum(sky.color.toArray())}},
   get environment(){return !!scene.environment},get probe(){return probe.parent===scene?{intensity:probe.intensity,sh:probe.sh.coefficients.map(c=>c.toArray().map(v=>+v.toFixed(4)))}:null},regen(){last=null},
   // The time one regeneration takes on the graphics card: drawn once more and waited for with a pixel read.
