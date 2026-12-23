@@ -4,6 +4,7 @@ import {closed} from './eyes-rules.js'
 import {pose as breathing,calm} from './breath-rules.js'
 import {weld,samples,Limbs} from './weld.js'
 import {faceOn,eyesIn} from './face-art.js'
+import {still as unmoved,lift,freeOf} from './loose-rules.js'
 import {ears as earColors,earInside,socks as sockColors} from './devs-rules.js'
 import {carmine} from './valka-rules.js'
 import {blue as finnBlue} from './parnu-rules.js'
@@ -16,6 +17,7 @@ const outline=new T.MeshBasicMaterial({color:0x1e2332,side:T.BackSide,transparen
 // made, without its limbs. Weak, so a figure thrown away is not kept for it. Players and acts (person() with an
 // outline) are not among them.
 export const people=new Set()
+export const loosely=new Set() // B1289: those with something loose on them, as weakly
 export const figureSamples=()=>samples(outline) // B1739
 // B1385: anybody who is neither a player nor a walker: officers, sellers, passengers. person() alone stays in some
 // sixty pieces, each an order of its own to the graphics card, twice with its shadow. Here it is one (B1739).
@@ -136,10 +138,12 @@ function dressSkirt(actor,[left,right],shins,color){
 // can hang on several of them (weld.js, userData.hold).
 // For each: where the cloth leaves the body, where the hem begins, its half width and how far below the hips that is.
 const drapes={3:{waist:.90,wide:.27,deep:.20},4:{waist:.90,hem:.42,wide:.285,deep:.415},8:{waist:.90,wide:.30,deep:.41},9:{waist:.90,wide:.28,deep:.45}}
-const shift=new T.Matrix4(),hip=new T.Vector3(),tilt=new T.Quaternion(),size=new T.Vector3(),pitches=[0,0],feetAt=[0,0],across=new T.Vector3(1,0,0)
+const shift=new T.Matrix4(),hip=new T.Vector3(),tilt=new T.Quaternion(),size=new T.Vector3(),pitches=[0,0],feetAt=[0,0],across=new T.Vector3(1,0,0),sway=new T.Quaternion(),swayed=new T.Euler(0,0,0,'ZYX'),below=new T.Vector3()
 // own: for one leg only (half a coat), else for both.
 // together: half a coat over a long skirt opens no further than the skirt does.
-function drape(actor,body,legs,shins,kind,own,together=own==null){
+// B1289: spring: the cloth's own swing (loose-rules.js), about the hips and only away from the legs; all noughts for anybody
+// but the nearest.
+function drape(actor,body,legs,shins,kind,own,spring,together=own==null){
   const {waist,hem,wide,deep}=drapes[kind]
   const limb=(front,low)=>{
     const g=group(actor),most=front?Math.max:Math.min;g.name='drape';g.userData.cloth=true
@@ -152,14 +156,18 @@ function drape(actor,body,legs,shins,kind,own,together=own==null){
       })
       const seat=smooth((Math.min(...pitches)-.7)/.6),p=together?most(...pitches):pitches[own]
       const pitch=together||(p>0)===front?p:p*(.35+.65*smooth((Math.abs(p)-.7)/.6))
+      const free=spring.p||spring.r||spring.t?freeOf(pitches[0],pitches[1]):0,swung=free?lift(spring,front,free):0
+      if(free)out+=Math.abs(spring.r)*free*deep
       const fold=front?0:smooth((-Math.min(shins[own??0].rotation.x,shins[own??1].rotation.x)-.8)/1.2)
       hip.lerpVectors(legs[0].position,legs[1].position,.5)
       size.set(Math.max(1,(out+.105)/wide),low?1:1-.12*seat-(hem?0:.3*fold),1-.08*seat)
       if(low){
-        hip.y-=.415*Math.cos(pitch);hip.z-=.415*Math.sin(pitch)
-        tilt.setFromAxisAngle(across,Math.asin(Math.max(-1,Math.min(1,(most(...feetAt)-.415*Math.sin(pitch))/.42))))
+        below.set(0,-.415*Math.cos(pitch+swung),-.415*Math.sin(pitch+swung))
+        tilt.setFromAxisAngle(across,Math.asin(Math.max(-1,Math.min(1,(most(...feetAt)-.415*Math.sin(pitch))/.42)))+1.2*swung)
         shift.makeTranslation(0,.415-hipHeight,0)
-      }else{tilt.setFromAxisAngle(across,pitch);shift.makeTranslation(0,-hipHeight,0)}
+      }else{tilt.setFromAxisAngle(across,pitch+swung);shift.makeTranslation(0,-hipHeight,0)}
+      if(free){sway.setFromEuler(swayed.set(0,spring.t*free,spring.r*free));tilt.premultiply(sway);if(low)below.applyQuaternion(sway)}
+      if(low)hip.add(below)
       this.matrix.compose(hip,tilt,size).multiply(shift);this.matrixWorldNeedsUpdate=true
     }
     return g
@@ -232,6 +240,7 @@ export function person(g,look=0,profile={},ankles=false,face=0){
     // Under a skirt the top of a leg, under a long one all of it to below the knee, is as the skirt.
     under:dress||top===9?topColor:low,upper:bottom===4&&!dress?low:skin}
   const legs=[],arms=[],forearms=[],shins=[],flaps=[],shoes=[],body=group(o)
+  const loose={cloth:null} // B1289: the springs of what hangs on this figure (loose.js), those it has
   for(const d of [-1,1]){
     const leg=group(o,d*.116,.91,0),side=d<0?0:1;legs.push(leg)
     if(folk)hang(leg,folk,'thigh',tones,side)
@@ -303,7 +312,8 @@ export function person(g,look=0,profile={},ankles=false,face=0){
     if(folk.wear.waist)hang(body,folk,'waist',tones,0,wide)
     // Cloth over the legs is never narrower than the legs, which keep their width on a thin body.
     const over=wide&&{key:'over'+wide.key,fn(v){const {x,z}=v;wide.fn(v);if(v.y<.9){v.x=Math.max(Math.abs(x),Math.abs(v.x))*Math.sign(x);v.z=Math.max(Math.abs(z),Math.abs(v.z))*Math.sign(z)}}}
-    const cloth=(slot,kind,own,bend=over)=>{const {at,hold}=drape(o,body,legs,shins,kind,own,own==null||!!folk.wear.skirt);for(const m of hang(at,folk,slot,tones,own??0,bend))m.userData.hold=hold}
+    if(folk.wear.flap||folk.wear.skirt)loose.cloth=unmoved()
+    const cloth=(slot,kind,own,bend=over)=>{const {at,hold}=drape(o,body,legs,shins,kind,own,loose.cloth,own==null||!!folk.wear.skirt);for(const m of hang(at,folk,slot,tones,own??0,bend))m.userData.hold=hold}
     if(folk.wear.flap)for(const i of [0,1])for(const slot of i?['flap']:['flap','tail'])cloth(slot,9,i)
     if(folk.wear.skirt)cloth('skirt',dress?8:bottom,undefined,top===9?{key:'under'+(wide?.key||''),fn(v){over?.fn(v);const k=v.y<.9?.86:.92;v.x*=k;v.z*=k}}:over)
   }else if(dress){
@@ -518,6 +528,7 @@ export function person(g,look=0,profile={},ankles=false,face=0){
     const skirts=o.children.filter(q=>q.userData.cloth||q.name==='dress-skirt'),loose=new Set([...arms,...forearms,...shins,...shoes,...pupils,lids,...flaps,head])
     weld((folk?'folk '+(face||'')+' ':'')+(outline?'':'plain ')+(ankles?'ankles ':'')+JSON.stringify([look,profile]),o,[body,...head?[head]:[],...arms,...forearms,...legs,...shins,...shoes,...flaps,...skirts],loose,outline,hipHeight,pupils,o.userData.face)
   }
+  if(loose.cloth){o.userData.loose=loose;loosely.add(new WeakRef(o))}
   o.userData.outline=()=>join(outline);o.userData.join=()=>join()
   o.userData.joints={body,legs,shins,arms,forearms,flaps,...head&&{head},...ankles&&{feet:shoes}}
   // B1475: hair, skin, top and bottom, for the plain figure a far walker is drawn as (throng-art.js).
