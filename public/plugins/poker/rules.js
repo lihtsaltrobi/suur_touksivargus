@@ -74,19 +74,20 @@ export function split(list,scores,order){
 }
 // Small and big blind seats for a hand: heads-up the button posts the small blind.
 export function blinds(order,btn){const sb=order.length===2?btn:after(order,btn);return [sb,after(order,sb)]}
-// Words for a player's best hand, for the HUD: "Pair of fives", "Full house, kings over fours", preflop "Ace-king suited".
-const WORD=['two','three','four','five','six','seven','eight','nine','ten','jack','queen','king','ace']
-const many=i=>WORD[i]+(i===4?'es':'s'),cap=t=>t[0].toUpperCase()+t.slice(1)
+// Words for a player's best hand, for the HUD: "Paar · viied", "Maja · kuningad ja neljad", preflop "Äss ja kuningas · sama mast".
+const WORD=['kaks','kolm','neli','viis','kuus','seitse','kaheksa','üheksa','kümme','poiss','emand','kuningas','äss']
+const MANY=['kahed','kolmed','neljad','viied','kuued','seitsmed','kaheksad','üheksad','kümned','poisid','emandad','kuningad','ässad']
+const many=i=>MANY[i],cap=t=>t[0].toUpperCase()+t.slice(1)
 export function handName(cards){
   if(cards.length<2)return ''
   if(cards.length<5){
     const [a,b]=cards.map(c=>RANKS.indexOf(c[0])).sort((x,y)=>y-x)
-    return a===b?'Pocket '+many(a):cap(WORD[a])+'-'+WORD[b]+(cards[0][1]===cards[1][1]?' suited':'')
+    return a===b?'Paar käes · '+many(a):cap(WORD[a])+' ja '+WORD[b]+(cards[0][1]===cards[1][1]?' · sama mast':'')
   }
   const {score,cat}=rank(cards),k=[4,3].map(i=>Math.floor(score/13**i)%13)
-  return [cap(WORD[k[0]])+' high','Pair of '+many(k[0]),'Two pair, '+many(k[0])+' and '+many(k[1]),'Three '+many(k[0]),
-    'Straight, '+WORD[k[0]]+' high','Flush, '+WORD[k[0]]+' high','Full house, '+many(k[0])+' over '+many(k[1]),'Four '+many(k[0]),
-    k[0]===12?'Royal flush':'Straight flush, '+WORD[k[0]]+' high'][cat]
+  return ['Kõrge kaart · '+WORD[k[0]],'Paar · '+many(k[0]),'Kaks paari · '+many(k[0])+' ja '+many(k[1]),'Kolmik · '+many(k[0]),
+    'Rida · kõrgeim '+WORD[k[0]],'Mast · kõrgeim '+WORD[k[0]],'Maja · '+many(k[0])+' ja '+many(k[1]),'Nelik · '+many(k[0]),
+    k[0]===12?'Kuninglik mastirida':'Mastirida · kõrgeim '+WORD[k[0]]][cat]
 }
 // Draws still open with five or six cards known: four to a flush, or four ranks inside any five-rank straight window.
 export function draws(cards){
@@ -94,8 +95,8 @@ export function draws(cards){
   const cat=rank(cards).cat,suits=[...SUITS].some(s=>cards.filter(c=>c[1]===s).length===4)
   const r=new Set(cards.map(c=>RANKS.indexOf(c[0])));if(r.has(12))r.add(-1)
   const straight=Array.from({length:10},(_,i)=>i-1).some(lo=>[0,1,2,3,4].filter(d=>r.has(lo+d)).length===4)
-  const out=[cat<5&&suits&&'flush',cat<4&&straight&&'straight'].filter(Boolean)
-  return out.length?cap(out.join(' and '))+' draw':''
+  const out=[cat<5&&suits&&'mastist',cat<4&&straight&&'reast'].filter(Boolean)
+  return out.length?cap(out.join(' ja '))+' üks kaart puudu':''
 }
 // The exact shape of a table, checked by the server before it is shared and by clients before it is drawn.
 // Anything else (extra keys, strings for numbers, foreign card codes) is refused, so nothing but these values reaches another screen.

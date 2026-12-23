@@ -68,7 +68,7 @@ export function enter(world){
     return {x,z,body,mesh:cargo(x,z),live:null,owner:0,sliding:false}
   })
   dummy=figure(w.root,1);dummy.position.set(0,.1,-11.5)
-  sign(dummy,'BOT',0,2.6,0,1.4,.45,'#ad3e36','#fff',true)
+  sign(dummy,'ARVUTI',0,2.6,0,1.4,.45,'#ad3e36','#fff',true)
   respawn()
 }
 export function enemy(id){return teamOf(id)!==team}
@@ -84,7 +84,7 @@ function finish(winner,r=round,tries=4){
   w.change(patch,null,()=>tries&&setTimeout(()=>w&&finish(winner,r,tries-1),80))
 }
 export function defeat(){finish(1-team);respawn()}
-export function hitBot(){hp-=25;w.toast('Bot · '+hp+' HP');if(hp<=0)finish(team)}
+export function hitBot(){hp-=25;w.toast('Pihtas · arvutil '+Math.max(0,hp)+' elu');if(hp<=0)finish(team)}
 export function receive(e,by){
   const [i,x,z]=Array.isArray(e.k)?e.k:[]
   if(blocks[i]&&w.state['b'+i]?.o===by&&Number.isFinite(x)&&Number.isFinite(z))blocks[i].live={x,z}
@@ -163,7 +163,7 @@ function shove(){
     x+=dx;z+=dz
   }
   const far=Math.hypot(x-b.x,z-b.z)
-  if(far<.4)return w.toast('No room to shove')
+  if(far<.4)return w.toast('Siin pole ruumi lükata')
   // A slam needs a run-up, so walking a block into someone does nothing.
   if(far<1.5||hit!=='bot'&&!(hit&&enemy(hit)))hit=undefined
   const ms=Math.round(far/16*1000)
@@ -188,13 +188,13 @@ export function tick(dt){
   }
   if(round!==(s.round||0)||s.teams?.[me]!==undefined&&team!==s.teams[me]){
     // B1633: with the server's rules on (server/minigames.mjs) the server pays the prizes; else this page does.
-    if(round>=0&&s.scores?.[team]>lastScore){if(!w.net.games?.has('blocks'))earn(w.stats,prizes.blocks.point,'blocks');w.toast('Point · +€'+prizes.blocks.point)}
+    if(round>=0&&s.scores?.[team]>lastScore){if(!w.net.games?.has('blocks'))earn(w.stats,prizes.blocks.point,'blocks');w.toast('Punkt · +'+prizes.blocks.point+' €')}
     respawn(round>=0&&round!==(s.round||0));round=s.round||0;lastScore=s.scores?.[team]||0
   }
   if(s.won&&s.won.t!==seenWin){
     seenWin=s.won.t
     if(s.won.team===team&&!w.net.games?.has('blocks'))earn(w.stats,prizes.blocks.match,'blocks')
-    w.toast((s.won.team?'Red':'Blue')+' wins the match'+(s.won.team===team?' · +€'+prizes.blocks.match:''))
+    w.toast((s.won.team?'Punased':'Sinised')+' võitsid mängu'+(s.won.team===team?' · +'+prizes.blocks.match+' €':''))
   }
   blocks.forEach((b,i)=>place(b,i,dt))
   if(held>=0)drag()
@@ -208,14 +208,14 @@ export function tick(dt){
     const st=s['b'+i]
     if(st?.hit===me&&!slams.has(st.t)&&w.now()>=st.t+st.ms){
       slams.add(st.t)
-      if(w.now()<st.t+st.ms+2000){w.toast('Slammed by '+w.name(st.by));w.damage(25,st.by)}
+      if(w.now()<st.t+st.ms+2000){w.toast(w.name(st.by)+' lükkas klotsi sulle otsa');w.damage(25,st.by)}
     }
   }
   if(Math.abs(p.x)>EDGE+.6||Math.abs(p.z)>EDGE+.6)w.warp(0,team?-10:10,team?Math.PI:0)
-  if(held>=0)w.prompt('E','Shove block',shove)
+  if(held>=0)w.prompt('E','Lükka klots hooga minema',shove)
   else if(p.y<1){
     const near=blocks.map((b,i)=>[w.distance(b),i,b]).filter(([d,,b])=>d<2.5&&!b.owner&&!b.sliding).sort((a,b)=>a[0]-b[0])[0]
-    if(near)w.prompt('F','Grab block',()=>grab(near[1]))
+    if(near)w.prompt('F','Võta klotsist kinni',()=>grab(near[1]))
   }
   dummy.visible=players.length===1
   if(dummy.visible){
@@ -225,11 +225,11 @@ export function tick(dt){
     dummy.userData.animate(w.now()/1000,true)
     if(w.now()>nextShot){
       nextShot=w.now()+1500
-      if(sight(q,p)){shotLine(w.root,q,p);w.damage(10,null,'Bot')}
+      if(sight(q,p)){shotLine(w.root,q,p);w.damage(10,null,'Arvuti')}
     }
   }
   const score=(s.scores||[0,0]).join(' – ')
-  return (team?'Red':'Blue')+' · '+score+' · First to '+GOAL+' · '+(held>=0?'F drop · E shove':'F grab a block')+' · Click to fire · X leave'
+  return (team?'Punased':'Sinised')+' · '+score+' · mäng '+GOAL+' punktini · '+(held>=0?'F lase lahti · E lükka':'F võta klots')+' · klõps tulistab · X lahku'
 }
 export function exit(){
   if(held>=0)w.change({['b'+held]:{x:blocks[held].x,z:blocks[held].z}})

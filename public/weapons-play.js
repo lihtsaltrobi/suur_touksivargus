@@ -183,7 +183,7 @@ export function strike(target,head,power,part='body'){
   if(!w.game&&target.away)return toast(w.name(target.id)+' on eemal · talle ei saa viga teha')
   if(!w.game&&covered(target,net.now()))return toast(w.name(target.id)+' on kaitse all · '+Math.ceil((target.safe-net.now())/1000)+' s')
   landed(target,head)
-  if(target.id)return toast((head?'Headshot · ':'Hit · ')+w.name(target.id))
+  if(target.id)return toast((head?'Peatabamus · ':'Pihtas · ')+w.name(target.id))
   if(target.pilot!=null){net.emit({droneHit:{id:target.pilot,power}});return toast('Hit · Droon')}
   if(w.game)return w.game.hitBot?.(target,power)
   // A mirror of another player's officer: the hit goes to the client that

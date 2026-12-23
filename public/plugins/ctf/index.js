@@ -1,6 +1,6 @@
 import {T,box,cyl,orb,group,sign,figure,batch,ink,white} from '../../art.js'
 import {solid,inside,aside} from '../../city.js'
-import {GOAL,side,stand,assign,flag,touch,drop,news} from './rules.js'
+import {GOAL,side,stand,assign,flag,touch,drop,news,teams as NAMES,flags as names,flagOf} from './rules.js'
 import {along,spot} from '../../venues.js'
 import {shotLine} from '../../shot-line.js'
 import {earn} from '../../earn.js'
@@ -8,7 +8,7 @@ import {prizes} from '../../earn-rules.js'
 import {toward,rateOf} from '../../frame-rules.js'
 // Lennusadam, outside the big seaplane hangar on Vesilennuki tänav.
 export const manifest={name:'Lipuvargus',at:along(186,-1476),icon:'⚑',color:0x5a6dff,firstPerson:true}
-const COLORS=[0x3f8cff,0xff4f4f],NAMES=['Blue','Red'],WAIT=3000
+const COLORS=[0x3f8cff,0xff4f4f],WAIT=3000
 let w,team,round,busy,flags,seen,seenCapture,seenWin,waitUntil,fresh,dummy,hp,botDown,nextShot
 const teamOf=id=>w.state.teams?.[id]??w.members.indexOf(id)%2
 const spawn=()=>({x:[-5.5,5.5,-4.5,4.5][(w.members.indexOf(w.net.id)>>1)%4],z:side(team)*24.5,a:team?Math.PI:0})
@@ -77,15 +77,15 @@ export function enter(world){
   seen=[0,1].map(t=>flag(w.state['f'+t],w.members,w.now()))
   seenCapture=w.state.last?.t;seenWin=w.state.won?.t
   dummy=figure(w.root,1);dummy.position.set(5,.1,-15)
-  sign(dummy,'BOT',0,2.6,0,1.4,.45,'#ad3e36','#fff',true)
+  sign(dummy,'ARVUTI',0,2.6,0,1.4,.45,'#ad3e36','#fff',true)
   nextShot=w.now()+3000
   respawn()
 }
 export function enemy(id){return teamOf(id)!==team}
 export function bot(){return dummy.visible?dummy.position:null}
 export function hitBot(){
-  hp-=25;w.toast('Bot · '+Math.max(0,hp)+' HP')
-  if(hp<=0){dummy.visible=false;botDown=w.now()+5000;hp=100;w.toast('Bot down · back in 5 s')}
+  hp-=25;w.toast('Pihtas · arvutil '+Math.max(0,hp)+' elu')
+  if(hp<=0){dummy.visible=false;botDown=w.now()+5000;hp=100;w.toast('Arvuti on maas · tuleb 5 s pärast tagasi')}
 }
 // Retries rebuild the patch from fresh state, so a stale revision never resends old data.
 function commit(make,tries=4){
@@ -119,7 +119,7 @@ function guard(){
   dummy.userData.animate(now/1000,true)
   if(now>nextShot&&now>waitUntil){
     nextShot=now+1400
-    if(w.distance(q)<28&&sight(q,w.p)){shotLine(w.root,q,w.p);w.damage(10,null,'Bot')}
+    if(w.distance(q)<28&&sight(q,w.p)){shotLine(w.root,q,w.p);w.damage(10,null,'Arvuti')}
   }
 }
 // B1052: a carried flag closes 45 % of the gap per 60 Hz frame and a standing one turns 1.2 rad/s, at any frame rate.
@@ -152,7 +152,7 @@ export function tick(dt=1/60){
   const fl=[0,1].map(t=>flag(s['f'+t],members,now))
   const captured=s.last?.t!==seenCapture
   for(const t of [0,1]){
-    const msg=news(seen[t],fl[t],NAMES[t],w.name,captured&&s.last.team!==t)
+    const msg=news(seen[t],fl[t],t,w.name,captured&&s.last.team!==t)
     if(msg)w.toast(msg)
     place(flags[t],fl[t],t,me,dt)
   }
@@ -163,13 +163,13 @@ export function tick(dt=1/60){
       // B1633: with the server's rules on (server/minigames.mjs) the server pays the prizes; else this page does.
       const ours=s.last.team===team
       if(ours&&!w.net.games?.has('ctf'))earn(w.stats,prizes.ctf.capture,'ctf')
-      w.toast(w.name(s.last.by)+' captured the '+NAMES[1-s.last.team]+' flag'+(ours?' · +€'+prizes.ctf.capture:''))
+      w.toast(w.name(s.last.by)+' tõi ära '+flagOf[1-s.last.team]+(ours?' · +'+prizes.ctf.capture+' €':''))
     }
   }
   if(s.won&&s.won.t!==seenWin){
     seenWin=s.won.t
     if(s.won.team===team&&!w.net.games?.has('ctf'))earn(w.stats,prizes.ctf.round,'ctf')
-    w.toast(NAMES[s.won.team]+' wins the round'+(s.won.team===team?' · +€'+prizes.ctf.round:''))
+    w.toast(NAMES[s.won.team]+' võitsid vooru'+(s.won.team===team?' · +'+prizes.ctf.round+' €':''))
   }
   // A claim left over from an earlier visit is handed back instead of teleporting the flag.
   if(fresh&&!busy){
@@ -183,14 +183,14 @@ export function tick(dt=1/60){
   if(!waiting&&!busy&&touch(s,team,me,p,members,now))commit(()=>touch(w.state,team,me,w.p,w.members,w.now()),0)
   dummy.visible=dummy.visible&&members.length===1
   if(members.length===1)guard()
-  const own=fl[team],theirs=fl[1-team],enemyName=NAMES[1-team]
-  const goal=waiting?'Respawning in '+Math.ceil((waitUntil-now)/1000)+' s':
-    theirs.by===me?(own.home?'Bring the '+enemyName+' flag to your stand':'Your flag is gone · hold on or win it back'):
-    own.t?'Return your dropped flag':
-    own.by!==undefined?w.name(own.by)+' has your flag':
-    theirs.by!==undefined?'Cover '+w.name(theirs.by):
-    'Take the '+enemyName+' flag'
-  return NAMES[team]+' · '+(s.scores||[0,0]).join(' – ')+' · First to '+GOAL+' · '+goal+' · Click to fire · X leave'
+  const own=fl[team],theirs=fl[1-team]
+  const goal=waiting?'tagasi mängu '+Math.ceil((waitUntil-now)/1000)+' s pärast':
+    theirs.by===me?(own.home?'vii '+names[1-team]+' oma lipu juurde':'sinu lipp on läinud · hoia vastase oma alles'):
+    own.t?'too oma lipp maast tagasi':
+    own.by!==undefined?w.name(own.by)+' viib su lippu minema':
+    theirs.by!==undefined?'kaitse lipukandjat · '+w.name(theirs.by):
+    'võta '+names[1-team]
+  return NAMES[team]+' · '+(s.scores||[0,0]).join(' – ')+' · voor '+GOAL+' lipuni · '+goal+' · klõps tulistab · X lahku'
 }
 export function exit(){
   const patch=drop(w.state,team,w.net.id,w.p,w.members,w.now())

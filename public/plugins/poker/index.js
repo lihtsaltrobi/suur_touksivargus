@@ -7,7 +7,7 @@ import {earn} from '../../earn.js'
 // The Olympic casino on Vana-Viru, a block from Viru väljak.
 export const manifest={name:'Pokker',at:along(1021,125),icon:'♠',color:0x1fa35a,peaceful:true}
 // Seats ring the table. A seated player stands at the ring facing the centre, so p.a is the seat angle.
-const RING=2.65,BOTS=['Mati','Kati','Juku','Liisa','Peeter','Malle'],SUIT={s:'♠',h:'♥',d:'♦',c:'♣'},STREETS=['','','','Flop','Turn','River']
+const RING=2.65,BOTS=['Mati','Kati','Juku','Liisa','Peeter','Malle'],SUIT={s:'♠',h:'♥',d:'♦',c:'♣'},STREETS=['','','','Esimesed kolm kaarti','Neljas kaart','Viies kaart']
 const angle=s=>s*Math.PI/3
 const spot=(s,r=RING)=>[Math.sin(angle(s))*r,Math.cos(angle(s))*r]
 let w,view,shown,bots,seated,busy,pending,size,turnKey,seen,lastSeen,nextDrive,auto,myId,ui,log,prev,intro,buy
@@ -23,35 +23,36 @@ function ask(o,cb){
   setTimeout(()=>{if(asks.delete(seq))cb({ok:false,why:'late'})},6000)
 }
 function answer(m){const cb=asks.get(m?.ack);if(cb){asks.delete(m.ack);cb(m)}}
-const refusal={short:'Need €'+BB+' to sit down',full:'The table is full',seated:'Already seated',turn:'Not your turn',late:'The table does not answer'}
+const refusal={short:'Lauda istumiseks on vaja '+BB+' €',full:'Laud on täis',seated:'Istud juba lauas',turn:'Pole sinu kord',late:'Laud ei vasta'}
 const mySeat=g=>seatList(g).find(s=>g.seats[s].id===w.net.id)??-1
-const nameOf=(g,s)=>{const id=g.seats[s]?.id??g.h?.p[s]?.id;return typeof id==='string'?BOTS[s]:id==null?'Seat '+(s+1):w.name(id)}
-// "You" for this player in the HUD, the name otherwise.
-const you=(g,s)=>s===mySeat(g)||g.h?.p[s]?.id===w.net.id?'You':nameOf(g,s)
-const say=(g,s,verb,more='')=>{const n=you(g,s);return '<b>'+esc(n)+'</b> '+verb+(n==='You'?'':'s')+more}
+const nameOf=(g,s)=>{const id=g.seats[s]?.id??g.h?.p[s]?.id;return typeof id==='string'?BOTS[s]:id==null?(s+1)+'. koht':w.name(id)}
+// "Sina" for this player in the HUD, the name otherwise.
+const you=(g,s)=>s===mySeat(g)||g.h?.p[s]?.id===w.net.id?'Sina':nameOf(g,s)
+// verb: how the word ends for „sina“ and for the others, the stem first (tõsta, d, b).
+const say=(g,s,verb,more='')=>{const n=you(g,s);return '<b>'+esc(n)+'</b> '+verb+(n==='Sina'?'d':'b')+more}
 function note(t){log.push(t);if(log.length>8)log.shift()}
 // The log line for each change between two tables: actions, new streets, results. Missed in-between states are skipped.
 function events(a,b){
   const x=a?.h,y=b.h
   if(!y)return
   if(!x||x.n!==y.n){
-    if(y.st<4){const [sb,bb]=blinds(y.order,y.btn);note('<span class="gold">Hand '+num(y.n)+'</span> · blinds '+esc(you(b,sb))+' €'+SB+', '+esc(you(b,bb))+' €'+BB)}
+    if(y.st<4){const [sb,bb]=blinds(y.order,y.btn);note('<span class="gold">Jagu '+num(y.n)+'</span> · pimepanused '+esc(you(b,sb))+' '+SB+' €, '+esc(you(b,bb))+' '+BB+' €')}
     if(y.st<4||!x)return
   }
   for(const s of y.order){
     const p=x.p[s],q=y.p[s]
     if(!p||!q||x.st>3)continue
-    if(q.f&&!p.f)note(say(b,s,a.seats[s]&&!b.seats[s]?'leave':'fold'))
+    if(q.f&&!p.f)note(say(b,s,a.seats[s]&&!b.seats[s]?'lahku':'loobu'))
     else if(s===x.turn&&!q.f&&(y.turn!==x.turn||y.st!==x.st)){
-      const d=num(q.in-p.in),to=num(p.bet+d),all=q.a&&!p.a?' · all-in':''
-      note(!d?say(b,s,'check'):to>x.cur?x.cur?say(b,s,'raise',' to €'+to+all):say(b,s,'bet',' €'+to+all):say(b,s,'call',' €'+d+all))
+      const d=num(q.in-p.in),to=num(p.bet+d),all=q.a&&!p.a?' · kõik sisse':''
+      note(!d?say(b,s,'koputa'):to>x.cur?x.cur?say(b,s,'tõsta',' '+to+' €'+all):say(b,s,'panusta',' '+to+' €'+all):say(b,s,'maksa',' '+d+' €'+all))
     }
   }
-  if(y.b>x.b)note('<span class="gold">'+(y.b-x.b>1&&y.b>3?'Board runs out':STREETS[y.b])+'</span> '+board(y).slice(x.b).map(label).join(' '))
+  if(y.b>x.b)note('<span class="gold">'+(y.b-x.b>1&&y.b>3?'Kõik kaardid lauale':STREETS[y.b])+'</span> '+board(y).slice(x.b).map(label).join(' '))
   if(y.st===4&&x.st<4){
     const net=handResult(y,w.net.id)
     if(net)note(net)
-    for(const [s,n] of Object.entries(y.end.win))note(say(b,+s,'win',' <span class="gold">€'+num(n)+'</span>'+(y.end.show.length?' with '+handName([...hole(y,+s),...board(y)]).toLowerCase():'')))
+    for(const [s,n] of Object.entries(y.end.win))note(say(b,+s,'võida',' <span class="gold">'+num(n)+' €</span>'+(y.end.show.length?' · '+handName([...hole(y,+s),...board(y)]).toLowerCase():'')))
   }
 }
 export function enter(world){
@@ -62,7 +63,7 @@ export function enter(world){
   cyl(w.root,0x7b2a36,0,.01,0,9.6,.02,9.6)
   for(const d of [-1,1]){w.wall(0,d*8.25,17,.5,4.5,0x2b4a3d);w.wall(d*8.25,0,.5,17,4.5,0x2b4a3d)}
   sign(w.root,'POKKER',0,3.2,-7.99,4.6,1,'#123a2b','#ffd76a')
-  sign(w.root,'Blinds €5 / €10 · buy-in €100',0,2.3,-7.99,4.6,.42,'#123a2b','#fff6dc')
+  sign(w.root,'Pimepanused 5 ja 10 € · lauda 100 €',0,2.3,-7.99,4.6,.42,'#123a2b','#fff6dc')
   const table=group(w.root)
   cyl(table,0x4a2c1c,0,.42,0,.8,.84,.8)
   cyl(table,0xba873d,0,.783,0,4,.059,4)
@@ -90,20 +91,20 @@ function done(){busy=false;pending=0}
 function sitDown(quiet){
   const g=w.state.g||empty(),chips=Math.floor(Math.min(BUY,w.stats.money)),seat=free(g)[0]
   if(busy||seated||mySeat(g)>=0)return
-  if(chips<BB||seat==null){auto=0;return quiet||w.toast(chips<BB?'Need €'+BB+' to sit down':'The table is full')}
+  if(chips<BB||seat==null){auto=0;return quiet||w.toast(chips<BB?refusal.short:refusal.full)}
   busy=true
   if(server())return ask({sit:true},r=>{
     done()
     if(!w)return
-    if(!r.ok){auto=0;if(!quiet||r.why!=='seated')w.toast(refusal[r.why]||'Cannot sit down');return}
+    if(!r.ok){auto=0;if(!quiet||r.why!=='seated')w.toast(refusal[r.why]||'Praegu ei saa lauda istuda');return}
     seated=true;auto=0;myId=w.net.id
     const [x,z]=spot(r.seat);w.warp(x,z,angle(r.seat))
-    buy=r.chips;buyIns+=r.chips;note('<b>You</b> buy in for €'+num(r.chips))
+    buy=r.chips;buyIns+=r.chips;note('<b>Sina</b> istud lauda · '+num(r.chips)+' €')
   })
   w.change({g:sit(g,seat,w.net.id,chips,w.now())},()=>{
     done();seated=true;auto=0;myId=w.net.id;w.stats.money-=chips
     const [x,z]=spot(seat);w.warp(x,z,angle(seat))
-    buy=chips;buyIns+=chips;note('<b>You</b> buy in for €'+num(chips))
+    buy=chips;buyIns+=chips;note('<b>Sina</b> istud lauda · '+num(chips)+' €')
   },done)
 }
 // Retry against the newest table after a revision conflict, as long as it is still this player's turn.
@@ -111,11 +112,11 @@ function play(kind,tries=4){
   const g=w.state.g,h=g?.h,mine=g?mySeat(g):-1
   if(busy||!h||h.st>3||h.turn!==mine)return
   const L=legal(g,mine)
-  if(kind==='raise'&&!L.sizes.length)return w.toast('Cannot raise')
+  if(kind==='raise'&&!L.sizes.length)return w.toast('Tõsta ei saa')
   const to=L.sizes[Math.min(size,L.sizes.length-1)]
   if(server()){
     intro=false;busy=true
-    return ask({act:kind,...kind==='raise'&&{to}},r=>{done();if(w&&!r.ok&&r.why!=='turn')w.toast(refusal[r.why]||'Not now')})
+    return ask({act:kind,...kind==='raise'&&{to}},r=>{done();if(w&&!r.ok&&r.why!=='turn')w.toast(refusal[r.why]||'Praegu ei saa')})
   }
   const next=act(g,mine,kind,to,w.now())
   if(!next)return
@@ -209,11 +210,11 @@ function draw(g,mine){
   for(let s=0;s<6;s++){
     const st=g.seats[s],p=h?.p[s],[x,z]=spot(s,1.45)
     if(!st&&!p)continue
-    const status=p&&h.st<4?p.f?'Fold':p.a?'All-in':p.bet?'Bet €'+p.bet:'':h?.end?.win[s]?'Won €'+h.end.win[s]:''
+    const status=p&&h.st<4?p.f?'loobus':p.a?'kõik sees':p.bet?'panus '+p.bet+' €':'':h?.end?.win[s]?'võitis '+h.end.win[s]+' €':''
     if(s!==mine&&st)sprite(canvas(512,128,ctx=>{
       ctx.fillStyle=h?.turn===s?'#ffd24b':'#132233e6';ctx.beginPath();ctx.roundRect(0,0,512,128,64);ctx.fill()
       ctx.fillStyle=h?.turn===s?'#132233':'#fff';ctx.font='900 50px DM, Arial';ctx.textAlign='center';ctx.textBaseline='middle'
-      ctx.fillText('€'+st.s+(status?' · '+status:''),256,68,470)
+      ctx.fillText(st.s+' €'+(status?' · '+status:''),256,68,470)
     }),x,1.12,z,1.1,.275)
     if(h&&s===h.btn){
       const [bx,bz]=spot(s+.4,1.25)
@@ -237,7 +238,7 @@ function syncBots(g){
     if(!bots.has(s)){
       const o=person(w.root,(s+1)%4),[x,z]=spot(s)
       o.position.set(x,0,z);o.rotation.y=angle(s);o.userData.outline()
-      sign(o,BOTS[s]+' · bot',0,2.62,0,1.7,.5,'#122c43','#75ffec',true)
+      sign(o,BOTS[s]+' · arvuti',0,2.62,0,1.7,.5,'#122c43','#75ffec',true)
       bots.set(s,o)
     }
     bots.get(s).userData.animate(w.now()/1000,false)
@@ -258,7 +259,7 @@ export function tick(){
     next.seats[old].id=id
     if(next.h?.p[old]?.id===myId)next.h.p[old].id=id
     busy=true;w.change({g:next},()=>{done();myId=id},done)
-  }else if(mine<0&&seated&&!busy){seated=false;w.toast('Out of chips · E to buy in again')}
+  }else if(mine<0&&seated&&!busy){seated=false;w.toast('Žetoonid otsas · E istu uuesti lauda')}
   if(auto&&mine<0&&!busy){auto--;sitDown(true)}
   if(seated&&mine>=0){const [x,z]=spot(mine);w.p.x=x;w.p.z=z}
   if(!on&&w.net.online&&!busy&&now>nextDrive)drive(g,now,w.members.indexOf(w.net.id)*2500)
@@ -272,11 +273,11 @@ export function tick(){
   const lone=st&&humans.length===1&&robots<2,wait=h?.end?Math.max(h.end.t+pause,lone?st.t+LONE:0):!h&&lone?st.t+LONE:0
   render(ui,{g,mine,playerId:w.net.id,now,size,name:s=>you(g,s),you:s=>you(g,s),money:w.stats.money,locked:!!document.pointerLockElement,intro,log,buy,wait,span:pause,bots:lone})
   ui.tick(now)
-  if(live&&h.turn===mine)return 'Your turn · '+(legal(g,mine).toCall?'call, raise or fold':'check, bet or fold')
-  if(live&&p)return p.f?'Folded · waiting for the hand to end':nameOf(g,h.turn)+' to act'
-  if(live)return 'Hand in progress · '+nameOf(g,h.turn)+' to act'
-  if(st)return h?.end?'Hand over':'Waiting for players'
-  return mine<0&&w.stats.money>=BB?'Pokker · E to sit down':'Pokker'
+  if(live&&h.turn===mine)return 'Sinu kord · '+(legal(g,mine).toCall?'maksa, tõsta või loobu':'koputa, panusta või loobu')
+  if(live&&p)return p.f?'Loobusid · oota jao lõppu':'Mõtleb '+nameOf(g,h.turn)
+  if(live)return 'Jagu käib · mõtleb '+nameOf(g,h.turn)
+  if(st)return h?.end?'Jagu on läbi':'Ootan mängijaid'
+  return mine<0&&w.stats.money>=BB?'Pokker · E istu lauda':'Pokker'
 }
 // Leaving cashes out the chips behind. Chips already bet stay in the pot. Pending action chips are held back in case it lands.
 // A server-run table (B1631) pays the stack it holds into the purse itself; this page only asks it to.
@@ -290,7 +291,7 @@ export function exit(){
     earn(w.stats,cash,'poker')
     w.change({g:leave(g,mine,w.now())})
   }
-  if(buyIns)w.toast('Pokker · Net '+netResult(cash,buyIns)+' · In €'+buyIns+' · Out €'+cash)
+  if(buyIns)w.toast('Pokker · tulemus '+netResult(cash,buyIns)+' · lauda '+buyIns+' € · laualt '+cash+' €')
   if(w.net.onPoker===answer)w.net.onPoker=null
   asks.clear()
   ui?.remove();w=view=bots=lastSeen=ui=prev=null

@@ -36,10 +36,12 @@ export function drop(s,t,id,p,members,now){
   return flag(s['f'+(1-t)],members,now).by===id?{['f'+(1-t)]:{x:p.x,y:p.y,z:p.z,t:now}}:null
 }
 // The toast for a flag that changed from a to b, both from flag().
-export function news(a,b,color,name,captured){
-  if(a.home&&b.by!==undefined)return name(b.by)+' took the '+color+' flag'
-  if(a.t&&b.by!==undefined)return name(b.by)+' picked up the '+color+' flag'
-  if(a.by!==undefined&&b.t)return color+' flag dropped'
-  if(!a.home&&b.home&&!captured)return color+' flag returned'
+export const teams=['Sinised','Punased'],flags=['sinine lipp','punane lipp'],flagOf=['sinise lipu','punase lipu']
+export function news(a,b,t,name,captured){
+  const cap=x=>x[0].toUpperCase()+x.slice(1)
+  if(a.home&&b.by!==undefined)return name(b.by)+' võttis '+flagOf[t]
+  if(a.t&&b.by!==undefined)return name(b.by)+' korjas üles '+flagOf[t]
+  if(a.by!==undefined&&b.t)return cap(flags[t])+' kukkus maha'
+  if(!a.home&&b.home&&!captured)return cap(flags[t])+' on oma kohal tagasi'
   return ''
 }
