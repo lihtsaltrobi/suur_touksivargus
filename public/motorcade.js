@@ -137,3 +137,6 @@ testApi({motorcade:{get line(){return line&&{flag:line.flag[0],stopped:line.stop
   // B1535: the state visit now, and pinning it for tests and pictures: a guest's name or code, false for none, null to follow the clock.
   visit:()=>visit(net.now(),net.epoch)?.guest[0]??null,
   host(who){pinned.guest=who===false?false:who==null?undefined:guests.find(f=>f[0]===who||f[3]===who)??false;return this.visit()},settle,take,brawl,drop,said:()=>last}})
+// B1918: the motorcade's cars on the street now, {o, type, speed}, so one on foot or at the wheel meets them as any
+// traffic (rides.js vehicleSolids and around); a taken SUV is a stolen car of its own by then.
+export const motorcadeCars=()=>line?.g.visible?line.cars.filter(k=>k.o.visible&&!k.taken).map(k=>({o:k.o,type:k.kind==='suv'?'SUV':'Car',speed:line.stopped?0:speed})):[]

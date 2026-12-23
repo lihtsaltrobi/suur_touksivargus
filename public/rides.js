@@ -23,6 +23,7 @@ import {cabPaint,cabName,isBolt,brand} from './bolt-rules.js'
 import {shapeType} from './cab-body.js'
 import {patrolCar} from './patrol.js'
 import {live as calls} from './callout.js' // B1790
+import {motorcadeCars} from './motorcade.js' // B1918
 import {mupoCar} from './mupo.js'
 import {seatOf} from './seats.js'
 import {skiing} from './ski.js'
@@ -327,6 +328,7 @@ export function around(p,peace){
     }
   }
   for(const piece of town.transit.pieces())if(near(piece,p,10))traffic.push(piece)
+  for(const {o,type,speed} of motorcadeCars())if(near(o.position,p,10))traffic.push({type,...o.position,a:o.rotation.y,speed}) // B1918
   for(const q of G.trailers)if(!q.mine)for(const piece of q.pieces)if(near(piece,p,10))traffic.push(piece) // B1396
   for(const [,{o,r}] of G.rolled)if(r.id!==p.id&&near(o.position,p,14))traffic.push({type:r.type,x:o.position.x,y:o.position.y,z:o.position.z,a:o.rotation.y,speed:r.v}) // B1809
   // Officers of this chase and the mirrors of other players' chases can be run over too.
@@ -445,6 +447,7 @@ export function vehicleSolids(){
   const taxi=cab.car
   if(taxi&&distance(taxi.position)<16)add(taxi.position.x,taxi.position.y,taxi.position.z,taxi.userData.body==='Saloon'?'Saloon':'Car',taxi.rotation.y,undefined,taxi)
   for(const {position:q,rotation:r,userData:u} of vans())if(distance(q)<16)add(q.x,q.y,q.z,u.hull||'Van',r.y,undefined,q)
+  for(const {o,type} of motorcadeCars())if(distance(o.position)<16)add(o.position.x,o.position.y,o.position.z,type,o.rotation.y,undefined,o) // B1918
   for(const {g:{position:q},q:{a},kind,unit:u} of calls())if(distance(q)<16){if(kind==='fire')boxes.push({...solid(q.x,q.z,u.wide*2,u.half*2,q.y+3,a),base:q.y,stand:true,ref:q,slot:0});else add(q.x,q.y,q.z,'Van',a,undefined,q)} // B1790
   return boxes
 }
