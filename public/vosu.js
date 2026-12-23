@@ -9,6 +9,7 @@ import {headingTo} from './facing.js'
 import './vosu-art.js'
 import {lamps} from './vosu-art.js'
 import {group,box,orb,sign,figure,dispose} from './art.js'
+import {folk,isDown} from './folk.js'
 import {centre,world,house,members,memberOf,inside,onBreak,watch,doorStep,gate,byGate,phase,breakThrow,step,beat,level,lyricAt,
   banter,speakEvery,hail,say,lineAt,band,match,waitSpot,talkSpot,reach,rim,built,fresh,revive,dayOf,won,paid,window_} from './vosu-rules.js'
 import {arc} from './plugins/horse/rules.js'
@@ -48,6 +49,7 @@ function build(){
     const g=group(outside),body=figure(g,m.look,m.profile)
     g.name=m.name;sign(g,m.name,0,2.05,0,1,.28,'#1b2a44','#ffd36b',true)
     const inst=inside[m.id].pose==='guitar'?guitar(body,m.id==='liis'?0x1c1c1c:0xc06a22):null
+    folk(g,{name:m.name,model:body,role:true,onDown:()=>{if(m.id==='liis'&&court.game)court.stop('Liis on pikali · viis miinust jäi pooleli')}}) // B1920
     people[m.id]={m,g,body,inst,where:'in',at:{...world(inside[m.id].u,inside[m.id].v)},to:null,via:null,face:null,mode:'',bubble:null,until:0}
   }
   roof=group(outside)
@@ -120,7 +122,7 @@ function place(q,t,dt,ph,fl,beatT){
 function hoops(ph,t,dt){
   if(ph.kind!=='break'||court.game){ball.visible=false;return}
   const b=breakThrow(ph.into),q=people[b.who]
-  if(!q||q.where!=='out'||Math.hypot(q.at.x-world(onBreak[b.who].u,onBreak[b.who].v).x,q.at.z-world(onBreak[b.who].u,onBreak[b.who].v).z)>.5){ball.visible=false;return}
+  if(!q||isDown(q.g)||q.where!=='out'||Math.hypot(q.at.x-world(onBreak[b.who].u,onBreak[b.who].v).x,q.at.z-world(onBreak[b.who].u,onBreak[b.who].v).z)>.5){ball.visible=false;return}
   ball.visible=true
   const base=floor(rim.x,rim.z),h=hand(q.at.x,q.at.z,Math.atan2(q.at.x-rim.x,q.at.z-rim.z))
   if(b.u===null){ball.position.set(h.x,floor(q.at.x,q.at.z)+1.22,h.z);return}
@@ -182,6 +184,7 @@ onFrame(212,dt=>{
   bus.play(ph.kind==='rec'?{key:'vosu'+ph.start,from:ph.start,step,events:beat}:null,level(distance(windowAt)),t)
   for(const q of Object.values(people)){
     q.g.visible=true
+    if(isDown(q.g)){if(q.bubble){dispose(q.bubble);q.bubble=null}continue}
     place(q,t,dt,ph,fl,beatT)
     if(q.bubble&&ms>q.until){dispose(q.bubble);q.bubble=null}
   }
@@ -200,7 +203,7 @@ onFrame(212,dt=>{
   const close=d<hail
   if(ph.kind==='break'&&!court.game&&!ui.modal&&close&&(!near||ms>=next)){
     const id=members[n%members.length].id,q=people[id]
-    if(q.where==='out')talkOver(q,lineAt(banter[id],Math.floor(n/members.length)+id.length))
+    if(q.where==='out'&&!isDown(q.g))talkOver(q,lineAt(banter[id],Math.floor(n/members.length)+id.length))
     n++;next=ms+speakEvery*1000
   }
   near=close
@@ -213,6 +216,7 @@ onFrame(305,()=>{
 onPrompt(174.2,()=>{
   if(p.room!=='city'||w.game||p.ride||p.carry)return false
   if(court.prompt())return true
+  if(isDown(people.liis?.g))return false
   if(court.game||distance(talkSpot)>reach)return false
   return ask('E',band+' · viis miinust',talk)
 })

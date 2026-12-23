@@ -3,6 +3,7 @@
 // mention that they finished the Reaalkool, by the way. E talks to them. Local to each browser.
 import {faceToward} from './facing.js'
 import {T,group,box,cyl,sign,figure,dispose} from './art.js'
+import {folk,isDown} from './folk.js'
 import {nearest,along} from './canvass-rules.js'
 import {toast} from './hud.js'
 import {onFrame,onPrompt,testApi,ask,p,w,net,town,outside,floor} from './game.js'
@@ -38,8 +39,9 @@ function build(){
   g.name='Reaali vilistlased'
   const people=[0,1,2].map(i=>{
     const a=i*Math.PI*2/3,x=Math.sin(a)*.9,z=Math.cos(a)*.9,q=group(g,x,0,z)
-    figure(q,(i*3+1)%4,{model:i%2,hair:i*3%8,hairColor:i*4%10,skin:i%4,gear:0,fit:[5,2,1,2,1,2],bag:0,jewel:0})
-    cap(q);faceToward(q,0,0);return q
+    const body=figure(q,(i*3+1)%4,{model:i%2,hair:i*3%8,hairColor:i*4%10,skin:i%4,gear:0,fit:[5,2,1,2,1,2],bag:0,jewel:0})
+    cap(q);faceToward(q,0,0)
+    return folk(q,{name:'Reaali vilistlane',model:body,lines:lines.slice(0,3)}) // B1920
   })
   sign(g,'Reaali vilistlased',0,2.5,0,2.2,.28,'#14161a','#d8b13a',true)
   return {g,people,x:cx,z:cz}
@@ -54,11 +56,11 @@ onFrame(326,()=>{
     turn=t;line=lines[t%lines.length]
     if(bubble)dispose(bubble)
     const who=crew.people[t%3]
-    bubble=sign(who,line,0,2.35,0,Math.min(4.6,.15*line.length+.6),.34,'#ffffff','#172537',true)
+    bubble=isDown(who)?null:sign(who,line,0,2.35,0,Math.min(4.6,.15*line.length+.6),.34,'#ffffff','#172537',true)
   }
 })
 onPrompt(226.9,()=>{
-  if(!crew||p.ride||Math.hypot(p.x-crew.x,p.z-crew.z)>3)return false
+  if(!crew||p.ride||crew.people.some(isDown)||Math.hypot(p.x-crew.x,p.z-crew.z)>3)return false
   return ask('E','Räägi reaali vilistlastega',()=>{const r=replies[Math.floor(net.now()/1000)%replies.length];toast(r)})
 })
 testApi({reaalkool:{get crew(){return crew&&{x:crew.x,z:crew.z,people:crew.people.length}},get line(){return line},school}})

@@ -11,6 +11,7 @@ import {amount,take,refresh,shelves,stock} from './pantry.js'
 import {local} from './city.js'
 import {level,upstairs} from './office-rules.js'
 import {toast,mapMarks} from './hud.js'
+import {folk,isDown} from './folk.js'
 import * as sound from './sound.js'
 import {G,onPrompt,onFrame,onUi,onSetup,testApi,ask,p,w,ui,outside,distance,deed} from './game.js'
 import {releaseMouse} from './input.js'
@@ -37,6 +38,7 @@ function build(){
   const g=group(outside,desk.x,level,desk.z,ahead)
   g.name='Kadri'
   g.userData.worker=figure(g,2,{model:1,hair:1,skin:2});seated(g.userData.worker)
+  folk(g,{name:colleague.name,model:g.userData.worker,role:true,off:[1,.1]}) // B1920: off the chair, to the side
   sign(g,colleague.name,0,1.95,0,1.5,.3,'#152033','#ffffff',true)
   return g
 }
@@ -125,11 +127,11 @@ onFrame(488,()=>{
   npc??=build()
   npc.visible=distance(desk)<120
   // She types, pauses to read the screen, and looks round at whoever comes to talk.
-  if(npc.visible)typing(npc.userData.worker,G.elapsed,upstairs(p.y)&&distance(desk)<1.7?headingTo(desk,p)-ahead:null)
+  if(npc.visible&&!isDown(npc))typing(npc.userData.worker,G.elapsed,upstairs(p.y)&&distance(desk)<1.7?headingTo(desk,p)-ahead:null)
 })
 // Before the shopping errand (217) by the same fridge.
 onPrompt(214,()=>{
-  if(p.room!=='city'||w.game||p.ride||p.carry||!upstairs(p.y)||distance(desk)>1.6)return false
+  if(p.room!=='city'||w.game||p.ride||p.carry||!upstairs(p.y)||distance(desk)>1.6||isDown(npc))return false
   const s=step()
   return ask('E',colleague.name+(s==='deliver'?' · anna siider üle':s==='idle'?' · omatehtud siider':''),talk)
 })

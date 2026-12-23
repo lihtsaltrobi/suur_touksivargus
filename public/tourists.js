@@ -4,6 +4,7 @@
 import {headingOf} from './facing.js'
 import {T,group,box,cyl,pedestrian,dispose} from './art.js'
 import {stand} from './bystanders.js' // B1528
+import {folk} from './folk.js'
 import {wardrobe} from './crowd.js'
 import {stepNpc,poseDue} from './npc-motion.js'
 import * as sound from './sound.js'
@@ -24,7 +25,7 @@ function build(){
     // The guide holds the group's flag up on a pole.
     if(!k){const pole=group(actor,.34,0,-.08);cyl(pole,0x2d2f36,0,1.35,0,.035,2.3,.035);box(pole,q.flag,.2,2.3,0,.38,.26,.02)}
     actor.visible=false
-    return actor
+    return folk(actor,{name:'Turist',lines:['Sorry, no Estonian!','Such a beautiful old town!','Excuse me, where is the KGB museum?']}) // B1920
   }))
   crowd={g,people};posed=new Map()
 }

@@ -4,6 +4,7 @@
 import {figure,sign,group,dispose} from './art.js'
 import {lift} from './jump-rules.js'
 import {toast} from './hud.js'
+import {folk,isDown} from './folk.js'
 import * as sound from './sound.js'
 import {coach,spots,kinds,power,on,left} from './powers-rules.js'
 import {G,onFrame,onPrompt,testApi,ask,p,w,stats,ui,outside,distance,floor} from './game.js'
@@ -16,6 +17,7 @@ function build(s){
   const g=group(outside),o=figure(g,0,{model:0,skin:1,hair:0,gear:2,fit:[6,6,1,6,0,4],bag:3})
   sign(g,coach.name+' · ⚡ '+coach.drink,0,2.55,0,2.6,.5,'#ffd23f','#1a1a2e',true)
   g.position.set(s.x,floor(s.x,s.z),s.z);g.rotation.y=s.a
+  folk(g,{name:coach.name,model:o,role:true}) // B1920
   return {g,o}
 }
 onFrame(224,()=>{
@@ -34,7 +36,7 @@ onFrame(224,()=>{
   if(on(mine,'speed',t))G.pace=(G.pace??1)*kinds.speed.pace
   G.toughness=on(mine,'shield',t)?kinds.shield.take:undefined
 })
-const nearSpot=()=>spots.find(s=>built.has(s.id)&&distance(s)<coach.reach)
+const nearSpot=()=>spots.find(s=>built.has(s.id)&&!isDown(built.get(s.id).g)&&distance(s)<coach.reach)
 function sell(kind){
   if(stats.money<coach.price)return toast(coach.drink+' maksab €'+coach.price)
   // B1627: paid with its own reason, so the server knows Kilbinahk is on when it works out damage (server/health.mjs).

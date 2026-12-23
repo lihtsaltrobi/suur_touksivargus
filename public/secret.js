@@ -5,6 +5,7 @@
 import {box,orb,group,sign,figure,ink} from './art.js'
 import {villem,cellar,questions,hint,wrong,dealers,item,teaser,route,price,fresh,revive,talk,line,check,solve,known,canKnock,open,buy,tape} from './secret-rules.js'
 import {toast} from './hud.js'
+import {folk,isDown} from './folk.js'
 import * as sound from './sound.js'
 import {freeze,lift,moving} from './freeze.js'
 import {onPrompt,onUi,onFrame,testApi,ask,p,w,stats,ui,outside,distance,floor} from './game.js'
@@ -12,7 +13,7 @@ import {releaseMouse} from './input.js'
 import * as named from './name-store.js'
 
 const store='saladus'
-let state=fresh(),owner,stall=null,hatch=null,marker=null,last=''
+let state=fresh(),owner,man=null,stall=null,hatch=null,marker=null,last=''
 function load(){
   const name=p.name||''
   if(owner===name&&!named.stale(store))return // B1622: or the server's copy changed under it
@@ -27,7 +28,8 @@ const say=(text,answers=[['Head aega',()=>{}]])=>{releaseMouse();last=text;retur
 function buildStall(){
   const g=group(outside,villem.x,floor(villem.x,villem.z),villem.z,villem.a)
   g.name='Vana Villem'
-  figure(g,2,{hair:1,hairColor:3,skin:0,gear:3}).rotation.y=Math.PI // B1830: his customers and the sign are on the stall's +z side
+  man=folk(figure(g,2,{hair:1,hairColor:3,skin:0,gear:3}),{name:villem.name,role:true}) // B1920
+  man.rotation.y=Math.PI // B1830: his customers and the sign are on the stall's +z side
   sign(g,'VANA VILLEM · ÕUNAD',0,3.2,1.2,2.6,.4,'#3d2a17','#ffe9b0')
   return g
 }
@@ -101,7 +103,7 @@ onFrame(489,dt=>{
 })
 onPrompt(226,()=>{
   if(!free())return false
-  if(distance(villem.front)<2.4)return ask('E','Räägi · '+villem.name,chat)
+  if(distance(villem.front)<2.4&&!isDown(man))return ask('E','Räägi · '+villem.name,chat)
   if(distance(cellar)>8)return false
   load()
   if(canKnock(state,distance(cellar.door)))return ask('E',known(state)?'Koputa rohelisele uksele':'Siin on keldriuks · koputa',hideout)

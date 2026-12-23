@@ -54,7 +54,7 @@ import {isTrain} from './trainride-rules.js'
 import {stopExit} from './busride-rules.js'
 import {deckOf,onBoard} from './ferry-rules.js'
 import {damage} from './wounds.js'
-import {standing} from './local-npcs.js'
+import {standing,grown} from './local-npcs.js'
 import {cruisePedal,cruiseAfter,cruiseOff} from './cruise.js' // B1694
 // B1396: from how far one can get into a vehicle, from its middle, and how far beside it one steps out.
 const reach=type=>enclosed(type)?Math.max(3,hulls[type].size[1]/2+.9):2.55,beside=type=>Math.max(1.5,(hulls[type]?.size[0]||0)/2+.6)
@@ -324,7 +324,7 @@ export function around(p,peace){
     }
     for(const o of t.walkers){
       const {actor,id}=o,at=talk.where(o) // B1811: one who stopped (talk.js) is hit where they stand
-      if(near(at,p,9)&&!reactions.get(id)?.hard&&actor.visible)walkers.push({id,x:at.x,y:at.y,z:at.z})
+      if(near(at,p,9)&&!reactions.get(id)?.hard&&actor.visible&&grown(o))walkers.push({id,x:at.x,y:at.y,z:at.z})
     }
   }
   for(const piece of town.transit.pieces())if(near(piece,p,10))traffic.push(piece)

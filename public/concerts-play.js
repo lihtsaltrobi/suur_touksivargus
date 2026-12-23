@@ -5,6 +5,7 @@ import {headingTo} from './facing.js'
 import {T,box,cyl,orb,group,sign,pedestrian,ink,dispose} from './art.js'
 import {G,w,p,net,scene,town,stats,onFrame,onPrompt,testApi,ask,distance} from './game.js'
 import {toast} from './hud.js'
+import {folk,isDown} from './folk.js'
 import {wardrobe} from './crowd.js'
 import {dance} from './plugins/bar/party.js'
 import {enter} from './rooms.js'
@@ -96,7 +97,8 @@ onFrame(337,()=>{
 // The street singer: drawn when near, he faces the closest listener (you) and strums in time.
 let figure=null,heard=''
 function build(r){
-  const y=town.height(r.x,r.z),g=group(scene,r.x,y,r.z),f=group(g),j=pedestrian(f,2,wardrobe(77)).userData.joints
+  const y=town.height(r.x,r.z),g=group(scene,r.x,y,r.z),f=group(g),singer=pedestrian(f,2,wardrobe(77)),j=singer.userData.joints
+  folk(f,{name:roamer.name,model:singer,lines:['Laul lohutab, eks?']}) // B1920
   const guitar=group(j.body,0,1.05,-.22,0)
   box(guitar,0x9a5a2a,.05,0,0,.42,.5,.12);cyl(guitar,ink,.05,.02,-.07,.12,.02,.12).rotation.x=Math.PI/2
   box(guitar,0x5a3416,-.35,.18,0,.55,.06,.05).rotation.z=.35
@@ -136,7 +138,7 @@ function doTip(){
 onPrompt(157,()=>{
   if(p.room!=='city'||p.ride||p.seat)return
   const r=roaming(now(),live.roam)
-  return r&&distance(r)<tipRange&&ask('E','€'+live.amount+' kübarasse · '+roamer.name+' · '+roamLine(r.into),doTip)
+  return r&&distance(r)<tipRange&&!isDown(figure?.f)&&ask('E','€'+live.amount+' kübarasse · '+roamer.name+' · '+roamLine(r.into),doTip)
 })
 
 testApi({concerts:{club,artist,roamer,

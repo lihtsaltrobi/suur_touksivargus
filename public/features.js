@@ -147,6 +147,7 @@ import './daypart.js' // B1197
 import './health-point.js' // B1070
 import './weather-npc.js' // B1198
 import './jostle.js' // B1528
+import './folk-play.js' // B1920
 import './accident.js' // B1193
 import './valka.js' // B1519
 import './passing.js' // B1324

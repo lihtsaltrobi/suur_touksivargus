@@ -17,6 +17,7 @@ import {rest} from './collide-rules.js'
 import {crimes} from './chase.js'
 import {tell} from './wanted.js' // B1628: the server keeps the level too
 import {stand} from './bystanders.js'
+import {folk,isDown} from './folk.js'
 import {toast} from './hud.js'
 import {react,officer} from './police-ram.js' // B1807
 import {official,verdict,say as copSays,STUN} from './police-ram-rules.js'
@@ -200,8 +201,10 @@ function driver(rec,t,dt,s){
     const seed=seedOf(rec.id)
     const cop=official(rec.car) // B1807
     rec.driver=stand(cop?officer(town.root,rec.car.mupo):figure(town.root,seed%4,wardrobe(seed+3)))
+    folk(rec.driver,{name:cop?'Politseinik':'Autojuht',lines:['Kas sa nägid, mis juhtus?']}) // B1920
     rec.driver.position.set(door.x,town.height(door.x,door.z)+.08,door.z);rec.driver.rotation.y=rec.a+Math.PI/2
   }
+  if(isDown(rec.driver)){if(rec.bubble){dispose(rec.bubble);rec.bubble=null}return}
   const d=rec.driver,step=stage(s,Number.isFinite(rec.called))
   let goal=rec.phase==='leave'?door:step==='wait'?kerb:front
   // To the other side of the car round its front, never through it.

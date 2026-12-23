@@ -8,6 +8,7 @@ import {T,group,box,cyl,orb,sign,batch,pedestrian,ink} from './art.js'
 import {floors,grounds,solid} from './city.js'
 import {wardrobe} from './crowd.js'
 import {moving} from './freeze.js'
+import {folk} from './folk.js'
 import {stadium,middle,inside,stands,gate,fences,fenceHigh,deck,screen,truss,crowd,rakeAt,standPoint,songs,band,name} from './stadium-rules.js'
 
 // What stadium.js animates, while the tile that holds it is built.
@@ -178,7 +179,7 @@ floors.push(t=>{
   for(const m of [flames,smoke]){m.count=0;m.frustumCulled=false}
   // ---- The band: voice at the front, guitar and bass either side, drums on the riser. Nobody in particular.
   // B1703: the band dances and the lights turn inside the frozen tile (freeze.js), so they keep their own matrices.
-  const player=(u,v,y,seed,look)=>{const f=moving(group(g,u,y,v,0));return {f,j:pedestrian(f,look,wardrobe(seed)).userData.joints}}
+  const player=(u,v,y,seed,look)=>{const f=moving(group(g,u,y,v,0));const o=pedestrian(f,look,wardrobe(seed));folk(f,{name:'Bändi liige',model:o,lines:['Laula kaasa!']});return {f,j:o.userData.joints}} // B1920: folk
   const singer=player(0,v0+3,high,2208,0),guitarist=player(-6,v0+4.5,high,3311,2),bassist=player(6,v0+4.5,high,4417,1),drummer=player(0,dv+3,high+1,5519,3)
   cyl(g,ink,0,high+.75,v0+2.5,.04,1.5,.04);orb(g,0x333344,0,high+1.52,v0+2.5,.1,.13,.1)
   guitar(guitarist.j,0xc8202a);guitar(bassist.j,0x1b1b1f,true)
@@ -187,7 +188,8 @@ floors.push(t=>{
   cyl(kit,0xd0d0d8,-.6,.7,.2,.38,.2,.38);cyl(kit,0xd0d0d8,.6,.65,.3,.45,.4,.45);cyl(kit,0xc9a64a,-.9,1.2,.3,.5,.02,.5);cyl(kit,0xc9a64a,.9,1.25,.1,.55,.02,.55)
   // ---- Two stewards in high-visibility vests at the gate, outside.
   for(const s of [-1,1]){
-    const f=group(g,gate.u+2.2,0,gate.v+s*(gate.wide/2+.6),-Math.PI/2),j=pedestrian(f,s>0?1:0,wardrobe(808+s)).userData.joints
+    const f=moving(group(g,gate.u+2.2,0,gate.v+s*(gate.wide/2+.6),-Math.PI/2)),o=pedestrian(f,s>0?1:0,wardrobe(808+s)),j=o.userData.joints
+    folk(f,{name:'Korraldaja',model:o,lines:['Pilet palun ette!','Väravad avame õhtul.']}) // B1920
     box(j.body,0xd8ff3a,0,1.15,0,.5,.5,.3)
   }
   // ---- The crowd: bodies in their shirts, heads, arms up (shown in a chorus) and phones (at night).

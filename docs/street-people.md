@@ -1,0 +1,30 @@
+# People on the street
+
+A module that draws a person outdoors hands the figure to `folk()` (`public/folk.js`) where it makes it:
+
+```js
+const man=group(outside,x,y,z),body=figure(man,3,look)
+folk(man,{name:'Jasper',model:body,role:true})
+```
+
+A shot, a blow, a vehicle or a blast then puts them on the ground, they get up after 25 seconds, and E beside them gets a line. `role:true` tells the player that somebody they may need lies there. A module that gives work asks `isDown(man)` before it offers any, and ends or pauses what is under way in `onDown`. `knockDown(man,{how,way,since})` does the same without a blow of this player's, for a fall the server tells about. The other options are described at the top of the file.
+
+`tests/folk.test.mjs` counts the figures of each module and fails for one that is neither handed over nor on its list of exceptions.
+
+| Who | Shot, struck, run over | Spoken to | While they lie there |
+| --- | --- | --- | --- |
+| Passers-by, officers | their own system | yes / – | |
+| Schoolchildren, the child on the sledge, children at street events, Geiro | never (minors) | yes | |
+| Motorcade guards | yes, stay down, shoot back | yes | both down is a won fight |
+| Helmi, Malle, Härra Arvo, Ema Kertu | yes | yes | the help pauses, ask again |
+| Kaarel, Andrus, Liis and the band | yes | yes | a match of viis miinust ends |
+| Jasper, Kapajev, Kadri, Treener Välk, Vana Villem, smugglers, Enn, mayors, ticket clerk, cashier | yes | yes | no trade; Kapajev's work stops |
+| Hitchhiker, gift courier, Inkasso-Ilmar | yes | yes | they wait |
+| Food couriers | yes, with the bicycle | yes | the order comes later |
+| Gang lads | yes | yes | out of the fight, the others start it |
+| TV crew, canvassers | yes | yes | no interview, no dodge counted |
+| Alumni, prompters, tourists, shoppers, passengers, visitors, dancers, trail folk, Finns, sunbathers, street events, buskers, stadium band and stewards, drivers after a crash, the officer after a ram, KHB | yes | yes | |
+| Players in a room, staff, diners, club, bus station hall, minigames | no (room rules) | their own | |
+| The stadium crowd | no: one instanced mesh, up in the stands | no | |
+| Ice cream seller in Pärnu | no: closed in behind a dark window | the kiosk | |
+| Conductor and passengers in the player's train | no: weapons do not work aboard | their own | |

@@ -2,11 +2,13 @@
 // waiting pavilion (B1080). The instrument hangs on the body, so it moves with it.
 import {box,cyl,group,pedestrian,white} from './art.js'
 import {stand} from './bystanders.js' // B1528
+import {folk} from './folk.js'
 
 export function accordionist(g){
   const body=stand(pedestrian(g,3,{model:0,skin:2,hair:1,hairColor:3,outfit:3})),hold=group(body,0,0,0)
   const left=box(hold,0xa3202b,-.3,1.22,-.36,.16,.46,.26),right=box(hold,0xa3202b,.3,1.22,-.36,.16,.46,.26),bellows=box(hold,0x23262c,0,1.22,-.36,.44,.4,.2)
   box(right,white,.52,0,-.2,.1,.86,.7)
+  folk(body,{name:'Akordionist',talk:false}) // B1920
   return {body,parts:{left,right,bellows}}
 }
 // The hat for the money.

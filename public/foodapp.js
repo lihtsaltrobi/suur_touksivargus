@@ -8,7 +8,7 @@ import {brands,brandIds,hex} from './delivery-brands.js'
 import {eateries,menuOf,order as makeOrder,etaOf,etaText,refundOf,waitMost,handover,speed,keyOf,dishes} from './delivery-rules.js'
 import {ride,nearest} from './couriers-rules.js'
 import {inside} from './shapes.js'
-import {borrow,giveBack,show,waits,streets} from './couriers.js'
+import {borrow,giveBack,show,waits,streets,lies} from './couriers.js'
 import {effect} from './shop-rules.js'
 import {give} from './snack.js'
 import {today} from './daypart.js'
@@ -92,6 +92,7 @@ function step(dt){
   const o=current
   if(!o)return
   const now=net.now(),b=brands[o.brand],time=now/1000
+  if(lies(o.slot))return // B1920: on the ground with the bicycle; the food comes a little later
   if(reachable())o.seen={x:p.x,z:p.z}
   const t=target(o),d=Math.hypot(o.x-t.x,o.z-t.z)
   pin.color=hex(b.color);pin.label=b.food+' · '+(o.phase==='prep'?'köök':etaText(etaOf(o,now,d,o.mode!=='far')))

@@ -19,6 +19,7 @@ import {countryData} from './trip.js'
 import {datum} from './streets.js'
 import {perMinute} from './flights-rules.js'
 import {toast,mapMarks} from './hud.js'
+import {folk,isDown} from './folk.js'
 import {releaseMouse} from './pointer.js'
 import {loading} from './loading.js'
 import * as sound from './sound.js'
@@ -63,7 +64,8 @@ function build(t){
   box(k,0x1fa37a,0,3.05,-.3,2.9,.14,1.3);box(k,0xffc21a,0,.75,.41,2.6,.12,.02)
   sign(k,'✈ LENNUPILETID',0,2.62,-.72,2.5,.5,'#1fa37a','#ffffff');sign(k,'Igale poole! Tingimused kehtivad.',0,.45,.42,2.2,.26,'#27325e','#ffffff')
   batch(k)
-  person(group(k,0,0,-.4,Math.PI),3,{model:1,hair:2})
+  k.clerk=group(k,0,0,-.4,Math.PI)
+  folk(k.clerk,{name:'Piletimüüja',model:person(k.clerk,3,{model:1,hair:2}),role:true,off:[0,0]}) // B1920: down behind the desk
   return k
 }
 onFrame(488,()=>{
@@ -76,7 +78,7 @@ onFrame(488,()=>{
 const mark={x:desk.x,z:desk.z,color:0x1fa37a,icon:'🎫',label:'Lennupiletid · igale poole'}
 onUi(468,()=>{if(!mapMarks.includes(mark))mapMarks.push(mark)})
 const free=()=>!f&&!w.game&&p.room==='city'&&!p.ride&&!p.seat&&!p.carry&&!G.passenger&&!G.heli&&!G.boat&&!G.rescue&&!(p.dead>0)
-onPrompt(178,()=>{if(free()&&distance(desk)<2.6&&Math.abs(p.y-floor(desk.x,desk.z))<2)return ask('E','Lennupiletid · vali sihtkoht',open)})
+onPrompt(178,()=>{if(free()&&!isDown(kiosk?.g.clerk)&&distance(desk)<2.6&&Math.abs(p.y-floor(desk.x,desk.z))<2)return ask('E','Lennupiletid · vali sihtkoht',open)})
 export function open(){
   if(!free())return
   const time=clockNow(),list=departures(time)

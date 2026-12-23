@@ -10,6 +10,7 @@ import {group,box,cyl,orb,spire,sign,vehicle,pedestrian,figure,dispose} from './
 import {animal} from './animals.js'
 import {blender} from './sport-model.js'
 import {stand} from './bystanders.js'
+import {folk,isDown} from './folk.js'
 import {wardrobe} from './crowd.js'
 import {stepNpc} from './npc-motion.js'
 import * as R from './street-events-rules.js'
@@ -36,6 +37,7 @@ function spotsOf(i,j){
 
 // ---- The look of each role.
 const vest=0xff7a1a,hat=0xffd21a
+const sayings={laps:['Vaata, kui äge!','Mina tahan ka!'],kolija:['Ettevaatust, raske asi!'],tööline:['Ära veel kraani keera!'],näitleja:['Kas mu soeng on korras?'],režissöör:['Vaikust võtteplatsil!']}
 function person(g,seed,role){
   const look=wardrobe(seed)
   if(role.role==='tööline')Object.assign(look,{gear:0,bag:0})
@@ -45,6 +47,7 @@ function person(g,seed,role){
   if(role.role==='režissöör'){box(o,0x1e1e22,0,1.82,-.04,.3,.08,.34);box(o,0x1e1e22,0,1.79,-.2,.3,.02,.14)} // a cap
   if(role.role==='kolija')box(o,0x2a5fa8,0,1.22,0,.5,.5,.31)
   if(role.small)o.scale.multiplyScalar(.68)
+  folk(o,{name:role.role[0].toUpperCase()+role.role.slice(1),minor:!!role.small,lines:sayings[role.role]}) // B1920
   return o
 }
 function prop(g,role,ev){
@@ -85,7 +88,7 @@ function build(ev){
       for(const s of [-1,1])sign(o,label,s*wall,1.65,s===hatch?1.58:1.02,s===hatch?1.06:2.2,.42,ev.kind==='jaatis'?'#ffffff':'#1c3d6e',ev.kind==='jaatis'?'#d6336c':'#ffffff').rotation.y=s*Math.PI/2
     }else if(role.kind==='dog')o=animal(g,'dog',seed)
     else if(role.kind==='prop')o=prop(g,role,ev)
-    else if(role.kind==='inside'){o=figure(g,seed%4,wardrobe(seed));for(const leg of o.userData.joints?.legs||[])leg.scale.setScalar(.001)} // B1820: hidden by the van's side
+    else if(role.kind==='inside'){o=figure(g,seed%4,wardrobe(seed));for(const leg of o.userData.joints?.legs||[])leg.scale.setScalar(.001);folk(o,{name:'Jäätisemüüja',off:[0,0],talk:false})} // B1820: hidden by the van's side
     else o=person(g,seed,role)
     o.visible=false
     return o
@@ -149,6 +152,7 @@ function step(v,t,secs,dt){
     R.poseAt(ev,role,v.caught>=0&&on&&ev.kind==='koer'?v.caught:t,pose)
     o.visible=pose.shown
     if(!pose.shown)continue
+    if(role.with==='kolija'&&(isDown(v.objs[1])||isDown(v.objs[2]))){o.position.y=floor(o.position.x,o.position.z)+.21;continue} // B1920: put down
     let x=pose.x,z=pose.z
     if(v.caught>=0&&on&&role.kind==='dog'){const q=v.objs[1].position;x=q.x+.9;z=q.z+.4}
     const y=floor(x,z)+(role.with==='kolija'?.95:role.kind==='inside'?.3:0)
@@ -198,7 +202,7 @@ onPrompt(226.85,()=>{
     const v=drawn[k],ev=v.ev,a=R.acts[ev.kind]
     if(!a||done.has(ev.id)||R.stageAt(ev,t,st).stage!=='on')continue
     const o=v.objs[actors[ev.kind]]
-    if(!o?.visible)continue
+    if(!o?.visible||isDown(o))continue
     const reach=R.reach+(ev.kind==='jaatis'?1.6:ev.kind==='kolimine'?1.2:0)
     if(Math.hypot(o.position.x-p.x,o.position.z-p.z)>reach)continue
     return ask('E',a.label,()=>doAct(v))

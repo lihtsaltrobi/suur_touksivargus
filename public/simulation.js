@@ -8,6 +8,7 @@ import {spot,people,lineAt,every,replies} from './simulation-rules.js'
 import {local} from './city.js'
 import {level,upstairs} from './office-rules.js'
 import {toast} from './hud.js'
+import {folk,isDown} from './folk.js'
 import {onFrame,onPrompt,testApi,ask,p,w,net,outside} from './game.js'
 
 const at=local(spot.u,spot.v)
@@ -21,9 +22,9 @@ function build(){
   const who=people.map((o,i)=>{
     const a=i*Math.PI/2+Math.PI/4,q=group(g,Math.sin(a)*.95,0,Math.cos(a)*.95)
     faceToward(q,0,0) // the table
-    figure(q,o.look,{model:o.model,hair:o.hair,skin:o.skin,gear:0,fit:[i+2,i*3%12,1,i*5%12,1,2],bag:0,jewel:0})
+    const body=figure(q,o.look,{model:o.model,hair:o.hair,skin:o.skin,gear:0,fit:[i+2,i*3%12,1,i*5%12,1,2],bag:0,jewel:0})
     sign(q,o.name,0,1.95,0,.9,.24,'#152033','#ffffff',true)
-    return q
+    return folk(q,{name:o.name,model:body,lines:replies}) // B1920
   })
   return {g,who}
 }
@@ -36,10 +37,10 @@ onFrame(328,()=>{
   said=k
   const [who,text]=lineAt(t);line=text
   if(bubble)dispose(bubble)
-  bubble=sign(crew.who[who],text,0,2.3,0,Math.min(4.4,.14*text.length+.6),.32,'#ffffff','#172537',true)
+  bubble=isDown(crew.who[who])?null:sign(crew.who[who],text,0,2.3,0,Math.min(4.4,.14*text.length+.6),.32,'#ffffff','#172537',true)
 })
 onPrompt(226.95,()=>{
-  if(!crew||p.ride||Math.hypot(p.x-at.x,p.z-at.z)>2.6)return false
+  if(!crew||p.ride||crew.who.some(isDown)||Math.hypot(p.x-at.x,p.z-at.z)>2.6)return false
   return ask('E','Räägi promptijatega',()=>toast(replies[Math.floor(net.now()/1000)%replies.length]))
 })
 testApi({simulation:{get built(){return !!crew},get line(){return line},at}})

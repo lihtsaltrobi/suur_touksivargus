@@ -7,6 +7,7 @@
 // He never strikes anyone. The phone tells about the due time 30 minutes before and when it passes.
 import {sign,pedestrian,dispose,group,box} from './art.js'
 import {stand} from './bystanders.js'
+import {folk,isDown} from './folk.js'
 import {stepNpc} from './npc-motion.js'
 import {collector,lines,lineAt,pace,chase,behind,told,notice} from './inkasso-rules.js'
 import {lending} from './bank-rules.js'
@@ -30,6 +31,7 @@ function build(){
   const hand=o.userData.joints.forearms[1]
   const bag=group(hand,0,-.4,-.02)
   box(bag,0x2a1d14,0,-.14,0,.42,.3,.1);box(bag,0x8a7a52,0,.04,0,.12,.05,.02)
+  folk(o,{name:collector.name,role:true,lines:[lines.wait]}) // B1920
   me={g,o,bubble:null}
 }
 function say(text,ms=5000){
@@ -78,6 +80,7 @@ onFrame(346.2,dt=>{
   if(!due&&me&&mode!=='leave'){say(lines.bye,6000);mode='leave';until=now+8000} // paid back in the app
   if(!me)return
   if(mode==='leave'&&now>until)return remove()
+  if(isDown(me.o)){until=Math.max(until,now+2000);return} // B1920: nobody is dunned from the ground
   const t=now/1000,target={x:p.x,z:p.z}
   let far=Math.hypot(pos.x-p.x,pos.z-p.z)
   if(mode==='leave'){const away={x:pos.x+(pos.x-p.x),z:pos.z+(pos.z-p.z)};chase(pos,away,dt,pace.slow+1)}

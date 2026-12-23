@@ -10,6 +10,8 @@ import {facade,windows,lobby,officeFloor} from './office-art.js'
 import {post} from './props-rules.js'
 import {thing,stand,keep} from './thing-rules.js'
 import {solid,inside} from './shapes.js'
+import {moving} from './freeze.js'
+import {folk} from './folk.js'
 import {bossCar} from './bosscar-rules.js'
 
 const angle=-Math.PI/4
@@ -133,8 +135,10 @@ export function office(tile,plugins){
   for(const d of [-1,1])sign(g,'ÜLEMUS',14.75+d*.025,1.6,bv-2.45,.96,.3,'#ffd23a','#1a1d24').rotation.y=d*Math.PI/2
   const skoda=octavia(g);skoda.position.set(-14,0,-6)
   sign(g,'ŠKODA',-14,.65,-3.716,1,.25,'#eff2ee','#131f26')
-  const khb=figure(g,3);khb.position.set(-14,0,-1)
-  sign(g,'KHB',-14,2.46,-1,1.1,.42,'#202838','#fff',true)
+  // B1920: he may fall, so he is not frozen with the lot.
+  const man=moving(group(g,-14,0,-1)),khb=figure(man,3)
+  folk(man,{name:'KHB',model:khb,lines:['Ilus Octavia, eks?','Üldiselt ma ei parkinud nii.']})
+  sign(man,'KHB',0,2.46,0,1.1,.42,'#202838','#fff',true)
   // The police station past the last marker. An arrested player wakes up at its door.
   wall(9,-36,6,8,4.2,0x3b4a66)
   box(g,0x2b3650,9,4.35,-36,6.6,.3,8.6)

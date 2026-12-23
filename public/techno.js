@@ -5,6 +5,7 @@
 // (hush.js) and from inside a closed vehicle (cabin-rules.js). Built within reach.build of the door and let go
 // beyond reach.drop; the sound nodes go when out of earshot, muted or in a room.
 import {group,box,cyl,sign,pedestrian,dispose} from './art.js'
+import {folk} from './folk.js'
 import {wardrobe} from './crowd.js'
 import {dance} from './plugins/bar/party.js'
 import {venue,who,bpm,reach,loudness,dancers,due,doorAt,inside} from './techno-rules.js'
@@ -38,6 +39,7 @@ function build(){
   }
   const people=dancers(7,spot).map(d=>{
     const o=group(g,d.x,y,d.z,d.a),actor=pedestrian(o,d.seed%4,wardrobe(d.seed),true)
+    folk(o,{name:'Tantsija',model:actor,lines:['Bass on hea, eks?','Tule tantsi ka!']}) // B1920
     return {o,actor,d}
   })
   c={g,door,people,spot,y,beats:0}

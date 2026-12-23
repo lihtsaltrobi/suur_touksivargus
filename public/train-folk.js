@@ -2,6 +2,7 @@
 // drawn, near the station only. A walker's look follows from its seed, so every player sees the same person.
 import {group,pedestrian,dispose} from './art.js'
 import {stand} from './bystanders.js'
+import {folk,isDown} from './folk.js'
 import {wardrobe} from './crowd.js'
 import {stepNpc,poseDue} from './npc-motion.js'
 import {passengers} from './train-folk-rules.js'
@@ -22,12 +23,13 @@ function draw(t){
       made=true
       const look=q.seed%40,profile=wardrobe(look)
       o={actor:stand(pedestrian(crowd.g,look%4,q.way==='off'?{...profile,bag:1+look%3}:profile,true)),posed:null}
+      folk(o.actor,{name:'Reisija',lines:['Mul on rongiga kiire!','Kas see rong peatub Tapal?']}) // B1920
       crowd.people.set(q.id,o)
     }
     o.actor.position.set(q.x,walkOn(town.current(q.x,q.z)?.decks,q.x,q.z)?.y??floor(q.x,q.z,o.actor.position.y||undefined),q.z);o.actor.rotation.y=q.a
     if(poseDue(t,o.posed,q.seed,q.x,q.z,p.x,p.z)){o.posed=t;stepNpc(o.actor,t,q.seed%100*.07)}
   }
-  for(const [id,o] of crowd.people)if(!seen.has(id)){o.actor.removeFromParent();crowd.people.delete(id)}
+  for(const [id,o] of crowd.people)if(!seen.has(id)&&!isDown(o.actor)){o.actor.removeFromParent();crowd.people.delete(id)}
 }
 onFrame(342.5,()=>{
   const near=p.room==='city'&&!w.game&&distance(centre)<200

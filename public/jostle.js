@@ -36,7 +36,7 @@ function collect(){
   for(const o of standing())fixed(o.actor)
   for(const b of bystanders){
     if(!attached(b.actor)){bystanders.delete(b);continue}
-    if(b.actor.visible)fixed(b.actor,b.quiet?null:b.actor)
+    if(b.actor.visible&&!b.actor.userData.laid)fixed(b.actor,b.quiet?null:b.actor)
   }
   const now=net.now()/1000
   for(const [key,at] of heard)if(now-at>=QUIET)heard.delete(key)

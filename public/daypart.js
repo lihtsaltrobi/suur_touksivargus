@@ -15,6 +15,7 @@ import {wardrobe} from './crowd.js'
 import {poseNpc} from './npc-motion.js'
 import {leashed} from './animal-model.js'
 import {stand} from './bystanders.js'
+import {folk} from './folk.js'
 import {weekday} from './piro-rules.js'
 import * as sound from './sound.js'
 import {isOpen,roleFor,contextAt,roles,chairs,music,taxis,delivery,daypart,hoursText,slotOf,nightGroup} from './daypart-rules.js'
@@ -237,6 +238,7 @@ function park(door,t,kind,count){
     const man=stand(pedestrian(g,1,wardrobe(Math.abs(Math.round(door.x*13+door.z))%9973),true)),mx=(bx+door.x)/2,mz=(bz+door.z)/2
     man.position.set(mx,town.height(mx,mz),mz);man.rotation.y=headingOf(door.x-bx,door.z-bz)
     poseNpc(man.userData.joints,0,0,0);box(man,0x9b7b4f,0,1.05,-.38,.48,.4,.4)
+    folk(man,{name:'Kaubamees',lines:['Kaup tuleb tagaukse kaudu.','See kast on raske, tee ruumi!']}) // B1920
   }
   return {g,kind,cars}
 }

@@ -7,6 +7,7 @@
 import {headingOf,faceToward} from './facing.js'
 import {group,box,cyl,orb,sign,dispose,pedestrian,hinge} from './art.js'
 import {stand} from './bystanders.js'
+import {folk,isDown} from './folk.js'
 import {wardrobe} from './crowd.js'
 import {stepNpc,poseNpc} from './npc-motion.js'
 import {extras as placeExtras} from './places.js'
@@ -33,7 +34,8 @@ function finn(g,seed,{cap=seed%2===0,drink=true}={}){
   const profile=wardrobe(seed),o=stand(pedestrian(g,seed%4,profile,true))
   if(cap)hat(o)
   if(drink)bottle(o)
-  return o
+  // B1920: the help with the trolley is over when its puller goes down.
+  return folk(o,{name:'Soomlane',lines:['Moi! Kippis!','Missä on satama?','Viro on hieno maa!'],onDown:()=>{if(helping&&live.get(helping.k)?.o===o)finish(false)}})
 }
 // The posture under everything: stand still (breath and blink), then lean the body by (x, z) about the hips.
 function lean(o,t,x,z,y=0){
@@ -74,6 +76,7 @@ function buildFront(){
   }
   // The Estonian waiting on the square, in a dark coat, no bottle.
   const lo=stand(pedestrian(g,2,{...wardrobe(4242),fit:[3,0,0,1,0,4]},true))
+  folk(lo,{name:'Tallinlane',lines:['Jälle see laulmine.','Ma ootan lihtsalt trammi.']})
   lo.position.set(local.x,0,local.z);lo.rotation.y=local.a
   front={g,sign:s,people,local:{o:lo,said:'',bubble:null}}
 }
@@ -124,7 +127,7 @@ let helping=null
 const helped=new Set()
 // A two-wheeled hand trolley pulled behind, tilted towards the hand, crates on its nose plate. y,z: the axle.
 function trolley(o,brand,crates){
-  const b=brandOf(brand),t=group(o,0,0,1.45);t.rotation.x=-.9
+  const b=brandOf(brand),t=group(o,0,0,1.45);t.userData.stays=true;t.rotation.x=-.9
   for(const d of [-1,1]){
     cyl(t,0x1b1b1f,d*.3,.16,0,.32,.07,.32).rotation.z=Math.PI/2
     box(t,0x9aa1ab,d*.22,.75,.06,.04,1.5,.04)
@@ -217,7 +220,7 @@ function nearest(){
   let best=null,d=helpReach
   for(const [k,c] of live){
     const q=c.q,m=Math.hypot(q.x-p.x,q.z-p.z)
-    if(q.walking&&m<d&&!helped.has(k)){d=m;best={k,c}}
+    if(q.walking&&m<d&&!helped.has(k)&&!isDown(c.o)){d=m;best={k,c}}
   }
   return best
 }

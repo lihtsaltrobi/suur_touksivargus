@@ -7,6 +7,7 @@ import {stand as bystander} from './bystanders.js' // B1528
 import {capacity,sit} from './seats.js'
 import {tartu,canPick,arrived,tip,goalFor,roadside,freeSeat,left,hitchOf} from './hitch-rules.js'
 import {toast} from './hud.js'
+import {folk,isDown} from './folk.js'
 import {inside} from './city.js'
 import {G,onFrame,onPrompt,ask,testApi,deed,p,w,net,town,scene,stats,outside,distance} from './game.js'
 import {earn} from './earn.js'
@@ -35,12 +36,14 @@ function stand(at,to,r=Math.random){
   arms[1].rotation.set(-.25,0,1.15);forearms[1].rotation.set(0,0,.4)
   orb(forearms[1],0xffc28d,.02,-.36,0,.06,.13,.06)
   sign(standing,'→ '+to.name,0,2.45,0,Math.min(3.2,.8+to.name.length*.17),.46,'#f4ead2','#2a2014',true)
+  folk(standing,{name:'Hääletaja',model:body,role:true,lines:['Kas sõidad '+to.name+' poole?','Autoga oleks kiirem, tead.']}) // B1920
   return spot
 }
 // Out on the kerb side, walking off.
 function alight(){
   const a=p.a,o=figure(outside,look)
   o.position.set(p.x+Math.cos(a)*1.7,p.y,p.z-Math.sin(a)*1.7);o.rotation.y=a-Math.PI/2
+  folk(o,{name:'Hääletaja',lines:['Aitäh sõidu eest!']})
   leaving.push({o,t:0,dx:Math.cos(a),dz:-Math.sin(a)})
 }
 function pick(){
@@ -66,11 +69,12 @@ function pay(){
 // Pick up beside them, or let them out on a stop before the destination.
 onPrompt(74,()=>phase==='ride'&&p.ride===type&&Math.abs(p.speed||0)<1.6&&ask('E','Lase hääletaja maha · '+goal.name,()=>drop('Hääletaja läks maha · tasu pole')))
 onPrompt(75,function offerRide(){
-  if(phase!=='wait'||!vehicle()||!canPick(p.speed,distance(spot)))return false
+  if(phase!=='wait'||isDown(standing)||!vehicle()||!canPick(p.speed,distance(spot)))return false
   return free()?ask('E','Võta hääletaja peale · '+goal.name,pick):ask('E','Hääletaja · pole vaba kohta',()=>toast('Pole vaba kohta'))
 })
 onFrame(245,dt=>{
   for(const l of leaving){
+    if(isDown(l.o))continue
     l.t+=dt
     // Not through a wall (B1010).
     const x=l.o.position.x+l.dx*1.3*dt,z=l.o.position.z+l.dz*1.3*dt

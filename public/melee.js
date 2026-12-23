@@ -16,7 +16,7 @@ import {hitOfficer,offend} from './police-play.js'
 import {damage,serverSide} from './wounds.js'
 import {landed,fxLevel} from './hitfx.js'
 import {bash} from './blows.js'
-import {standing} from './local-npcs.js'
+import {standing,grown} from './local-npcs.js'
 import {kinds as cuffKinds} from './cuffs-rules.js' // B1666
 const {keys,reactions}=G
 
@@ -74,7 +74,7 @@ export function land(kind){
   // B881: a special still goes for calm players, so everyone sees it whiff on them.
   // B1554: face the person the player was going for, so a blow that was a hair off still lands.
   const near=[...w.others.filter(q=>!q.ride&&!(q.dead>0)),...G.officers.map(o=>o.position),...standing().map(o=>o.actor.position),
-    ...[...town.tiles.values()].flatMap(t=>t.walkers).filter(o=>o.actor.visible).map(o=>o.actor.position)]
+    ...[...town.tiles.values()].flatMap(t=>t.walkers).filter(o=>o.actor.visible&&grown(o)).map(o=>o.actor.position)]
   const aim=aimAt(p,near,kind)
   if(aim!=null&&kind!==special.kind)p.a=aim
   const fighter=close(w.others.filter(q=>!q.ride&&!(q.chill&&kind!==special.kind)&&!(q.fall&&net.now()-q.fall<1650)&&!knocked(q,net.now())&&!(q.dead>0)&&reach(p,q,kind)))
@@ -89,7 +89,7 @@ export function land(kind){
     // B1521: holding a shoplifter (lawful) is no assault.
     if(local){if(!local.lawful)offend(crimes.assault);sound.thud(moves[kind].strength*1.5);landed(local.actor.position);splat(local.actor.position,p.a);local.hit('blow',p);return}
     // B1554: a passer-by still reeling from the last blow can be hit again.
-    const walker=close([...town.tiles.values()].flatMap(t=>t.walkers).filter(o=>o.actor.visible&&reach(p,o.actor.position,kind)).map(o=>({id:o.id,x:o.actor.position.x,y:o.actor.position.y,z:o.actor.position.z})))
+    const walker=close([...town.tiles.values()].flatMap(t=>t.walkers).filter(o=>o.actor.visible&&grown(o)&&reach(p,o.actor.position,kind)).map(o=>({id:o.id,x:o.actor.position.x,y:o.actor.position.y,z:o.actor.position.z})))
     if(walker){offend(crimes.assault);deed('npc');splat(walker,p.a);remember(walker.id,'hit');return net.send({pos:p,strike:{id:walker.id,k:kind,x:walker.x,y:walker.y,z:walker.z}})}
     bash(kind) // B1398
   }

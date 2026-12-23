@@ -6,6 +6,7 @@
 // restaurants sighing that there are no customers. The figures are the baked street walkers, the props shared shapes.
 import {T,group,box,cyl,orb,spire,sign,dispose,pedestrian,hinge,batch,white} from './art.js'
 import {stand} from './bystanders.js'
+import {folk} from './folk.js'
 import {wardrobe} from './crowd.js'
 import {poseNpc} from './npc-motion.js'
 import {inside} from './shapes.js'
@@ -83,6 +84,7 @@ function sunbather(q){
     j.arms[1].rotation.set(.95,0,.1);j.forearms[1].rotation.set(1.25,0,0)
     cone(o,q.seed)
   }
+  folk(o,{name:'Päevitaja',lines:['Vesi on soe, mine ujuma!','Ära päikest varja.','Kas sul päikesekreemi on?']}) // B1920
   return {g,o,q}
 }
 const walls=()=>{const out=[];for(const t of town.tiles.values())if(Math.abs(t.x-p.x)<450&&Math.abs(t.z-p.z)<450)out.push(...t.solids||[]);return out}
@@ -129,6 +131,7 @@ function owner(door,id){
   // A white apron over the clothes.
   box(o.userData.joints.body,white,0,1.02,-.19,.44,.72,.03)
   o.position.set(x,floor(x,z),z);o.rotation.y=door.a+Math.PI
+  folk(o,{name:'Restoranipidaja',lines:['Talvel pole siin hingelistki.','Tule suvel tagasi!']})
   return {g,o,id,x,z,a:door.a+Math.PI,said:'',bubble:null}
 }
 function talkOver(c,text){

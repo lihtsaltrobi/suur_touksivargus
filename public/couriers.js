@@ -13,6 +13,9 @@ import {riders} from './parts.js'
 import {blender} from './sport-model.js'
 import {brands,brandIds,hex} from './delivery-brands.js'
 import {graphSteps,nearest,ride,where,lengthOf,wanted,around,blocked} from './couriers-rules.js'
+import {folk} from './folk.js'
+import {awayFrom} from './falls.js'
+import * as sound from './sound.js'
 import {G,onFrame,onSetup,testApi,p,w,net,town,outside,camera} from './game.js'
 
 const SIZE=10 // figures in the pool: five of each brand
@@ -70,8 +73,9 @@ function make(i){
   const j=actor.userData.joints;let ride=actor
   if(type==='Bike'){vehicle(actor,'Bike',[0x30343c,0x2b62c4,0xe9e4d8,0x1f7a5c][i%4]);roll(actor,actor,'Bike',0,0)}
   else{ride=kick(g);actor.position.y=.155}
-  const name=bag(j.body,b)
-  return {i,brand,type,g,actor,ride,name,job:null,order:false,held:0,y:null,last:null,speed:0,obstacle:{x:0,y:0,z:0,a:0,half:.95,flow:true}}
+  const name=bag(j.body,b),s={i,brand,type,g,actor,ride,name,job:null,order:false,held:0,y:null,last:null,speed:0,obstacle:{x:0,y:0,z:0,a:0,half:.95,flow:true},fell:0,side:1}
+  folk(g,{name:'Kuller · '+b.food,model:actor,hit:(kind,from)=>strike(s,from),lies:()=>lies(s),lines:['Kiire-kiire, toit jahtub!','Kas sina tellisid pitsa?']})
+  return s
 }
 
 // ---- Round the camera: the streets, the eateries and the houses, gathered again when the tiles change.
@@ -160,6 +164,20 @@ function gatherCars(x,z){
   if(p.room==='city')people.push(p)
   for(const q of w.others)people.push(q)
 }
+// B1920: struck, a courier keels over with the vehicle, as the Maestro does (maestro.js), to the side away from the
+// blow; the round's clock stands meanwhile, and after a while they ride on.
+const LIES=14
+function strike(s,from){
+  if(s.fell)return
+  const way=awayFrom(from,s.g.position)
+  s.side=way!=null&&Math.sin(way-s.g.rotation.y)<0?-1:1;s.fell=net.now();sound.thud(3)
+}
+export const lies=s=>!!s?.fell
+function tilt(s){
+  const age=(net.now()-s.fell)/1000,k=Math.min(1,Math.max(0,age/.6)),up=Math.min(1,Math.max(0,(age-LIES+.8)/.8))
+  s.g.rotation.z=age>LIES?0:s.side*1.4*k*k*(1-up)
+  if(age>LIES)s.fell=0
+}
 // Puts a courier at a place and poses it; foodapp.js calls it for the one it borrowed.
 export function show(s,x,z,heading,speed,time,cx=camera.position.x,cz=camera.position.z){
   s.y=town.height(x,z,s.y??undefined)
@@ -206,6 +224,7 @@ function frame(){
   }
   for(const s of slots){
     if(!s.job||s.order)continue
+    if(s.fell){s.held+=dt;continue} // B1920
     if(s.last){
       // Waiting behind a car: the round's clock stops for it.
       if(s.last.moving&&waits(s.last.x,s.last.z,s.last.heading))s.held+=dt
@@ -251,6 +270,7 @@ onSetup(()=>{
 onFrame(472,frame)
 // B1822: the hands on the grips; B1765: once the bars have turned (parts.js, 473), or they were a frame behind.
 onFrame(475,()=>{
+  for(const s of slots)if(s.fell)tilt(s)
   for(const s of slots)if(s.g.visible&&(s.type==='Bike'||blender.Cycle)&&s.g.position.distanceTo(camera.position)<40)hold(s.g,s.ride,s.actor.userData.joints,s.type)
 })
 testApi({couriers:{

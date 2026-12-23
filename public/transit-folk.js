@@ -3,6 +3,7 @@
 // seed, so every player sees the same person.
 import {group,pedestrian,dispose} from './art.js'
 import {stand} from './bystanders.js'
+import {folk,isDown} from './folk.js'
 import {wardrobe} from './crowd.js'
 import {stepNpc,poseDue} from './npc-motion.js'
 import {atStop,stopsOf,doorsAt,atBerth} from './transit-folk-rules.js'
@@ -45,6 +46,7 @@ function draw(t){
     if(!o){
       const look=q.seed%48,profile=wardrobe(look)
       o={actor:stand(pedestrian(crowd.g,look%4,profile,true)),posed:null}
+      folk(o.actor,{name:'Reisija',lines:['Buss jäi jälle hiljaks.','Kas sul pilet on ostetud?']}) // B1920
       crowd.people.set(q.id,o)
     }
     // B1813: off and on a train: on the platform's plane, across the gap too, and not off its back.
@@ -55,7 +57,7 @@ function draw(t){
     o.actor.position.set(q.x,y,q.z);o.actor.rotation.y=q.a
     if(poseDue(t,o.posed,q.seed,q.x,q.z,p.x,p.z)){o.posed=t;stepNpc(o.actor,t,q.seed%100*.07)}
   }
-  for(const [id,o] of crowd.people)if(!seen.has(id)){o.actor.removeFromParent();crowd.people.delete(id)}
+  for(const [id,o] of crowd.people)if(!seen.has(id)&&!isDown(o.actor)){o.actor.removeFromParent();crowd.people.delete(id)}
 }
 onFrame(342.6,()=>{
   const on=p.room==='city'&&!w.game&&!!town

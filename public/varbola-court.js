@@ -7,6 +7,7 @@
 import {headingTo} from './facing.js'
 import './varbola-court-art.js'
 import {group,sign,figure,dispose} from './art.js'
+import {folk,isDown} from './folk.js'
 import {holdGun,raiseArms} from './guns.js'
 import {shotLine} from './shot-line.js'
 import {damage} from './wounds.js'
@@ -39,6 +40,8 @@ function build(){
   for(const l of lads){
     const g=group(outside),body=figure(g,l.look,l.profile)
     g.name=l.name;sign(g,l.name,0,2.05,0,1.2,.3,'#152033','#ffffff',true)
+    // B1920: a match with Andrus ends when he goes down; whoever lies does not shoot.
+    folk(g,{name:l.name,model:body,role:true,onDown:()=>{if(l.id==='andrus'&&court.game)stop('Andrus on pikali · viis miinust jäi pooleli')}})
     people[l.id]={l,g,body,gun:null,next:0,mode:'sit',at:{...seatOf(l)}}
   }
 }
@@ -170,6 +173,7 @@ onFrame(207,dt=>{
   play(dt)
   for(const q of Object.values(people)){
     q.g.visible=true
+    if(isDown(q.g))continue
     if(shooting){
       if(q.mode!=='angry'){q.mode='angry';q.to=world(bench.u+q.l.du*3,bench.v-1.2);q.next=t+.8;q.face=null}
       place(q,t,dt);if(!q.to||Math.hypot(q.to.x-q.at.x,q.to.z-q.at.z)<.2)fire(q,t)
@@ -204,7 +208,7 @@ onFrame(304,()=>{
 onPrompt(174,()=>{
   if(p.room!=='city'||w.game||p.ride||p.carry||angry)return false
   if(court.prompt())return true
-  if(distance(talkSpot)>reach)return false
+  if(distance(talkSpot)>reach||Object.values(people).some(q=>isDown(q.g)))return false
   load()
   const k=offer(state,'kaarel',day(),Date.now())
   return ask('E',k==='errand'&&sealed(stats.snack,full())?'Kaarel · anna jäätee üle':'Kaarel ja Andrus',talk)

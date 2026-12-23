@@ -5,6 +5,7 @@
 // calls you a kõva vend; say no and he takes it with a shrug. The empties: a finished bottled drink (snack.js) and a
 // few lying about Jõgeva's centre (E to pick one up), kept per player name in this browser.
 import {group,box,orb,cyl,sign,pedestrian,dispose,hinge} from './art.js'
+import {folk,isDown} from './folk.js'
 import {stand} from './bystanders.js'
 import {stepNpc,poseNpc} from './npc-motion.js'
 import {fall} from './distance-rules.js'
@@ -59,6 +60,7 @@ function build(){
   const g=group(outside)
   const o=stand(pedestrian(g,0,{model:0,hair:1,hairColor:6,skin:0,gear:0,fit:[6,10,0,1,2,2],bag:3,jewel:0},true))
   o.name=enn.name
+  folk(o,{name:enn.name,role:true}) // B1920
   // A faded grey cap with its peak (the game's peaked cap, in his own colours).
   const b=o.userData.joints.body
   cyl(b,0x45423d,0,1.922,0,.452,.167,.437);orb(b,0x55514a,0,1.999,0,.448,.201,.445);orb(b,0x34322e,0,1.86,-.188,.387,.054,.336)
@@ -139,7 +141,7 @@ onSetup(()=>{
 
 onPrompt(164.8,()=>{
   if(!free())return false
-  if(me&&me.o.visible&&Math.hypot(me.o.position.x-p.x,me.o.position.z-p.z)<reach.prompt)return ask('E',enn.name+' · Vennas, taarat on?',talk)
+  if(me&&me.o.visible&&!isDown(me.o)&&Math.hypot(me.o.position.x-p.x,me.o.position.z-p.z)<reach.prompt)return ask('E',enn.name+' · Vennas, taarat on?',talk)
   const e=mine(),t=now()
   for(const [i,g] of shown){
     const q=litter[i]
@@ -182,6 +184,7 @@ onFrame(345.5,()=>{
       j.body.rotation.set(-.25,0,0);j.body.position.set(0,0,0);hinge(j.body);j.arms[1].rotation.set(1.1+.25*Math.sin(s*3),0,.1);j.forearms[1].rotation.set(.5,0,0)
     }
   }
+  if(isDown(o))return bubble('')
   if(q.what==='machine'&&t>=me.nextClink){me.nextClink=t+1100+Math.random()*900;clink(d,2)}
   bubble(me.until>t?me.line:d<30?said(q,t):'')
 })

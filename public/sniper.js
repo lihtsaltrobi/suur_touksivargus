@@ -35,7 +35,7 @@ function makeBalloon(slot){
   skin.castShadow=false;skin.material=skin.material.clone() // its own colour, changed at each new path
   cyl(g,0xeeeeee,0,balloon.string/2,0,.02,balloon.string,.02).castShadow=false
   const b={slot,spec:s,g,skin,gone:0}
-  b.local={actor:g,name:lines.pop,hit:kind=>pop(b,kind)}
+  b.local={actor:g,name:lines.pop,talk:false,hit:kind=>pop(b,kind)}
   locals.add(b.local)
   targets.push(b)
 }

@@ -18,6 +18,7 @@ import {lineOfSight} from './police.js'
 import {offend} from './police-play.js'
 import {crimes} from './chase.js'
 import {locals} from './local-npcs.js'
+import {folk} from './folk.js'
 import {toast,mapMarks} from './hud.js'
 import * as sound from './sound.js'
 import {toward,linearRate} from './frame-rules.js'
@@ -207,6 +208,7 @@ function stepTruck(){
   if(!truck){
     const g=group(outside);vehicle(g,'Truck',olive)
     const man=figure(outside,3,soldier(7));holdGun(man,0);g.add(man);man.position.set(1.9,0,-2.2);man.rotation.y=-1.2
+    folk(man,{name:'Sõdur',talk:false,onDown:()=>{if(camp)raiseAlarm(lines.alarm)}}) // B1920
     truck={g,man}
   }
   truck.g.position.set(at.x,floor(at.x,at.z)+.09,at.z);truck.g.rotation.y=at.a

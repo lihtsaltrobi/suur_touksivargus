@@ -7,6 +7,7 @@
 import {headingTo} from './facing.js'
 import './kapajev-art.js'
 import {group,box,cyl,sign,figure,dispose,hinge} from './art.js'
+import {folk,isDown} from './folk.js'
 import {patrolCar} from './patrol.js'
 import {frame,world,box as B,shelf,spot,door,middle,kapajev,reach,look,takes,inside,parts,price,total,plan,fresh,current,done,
   begin,stop,progress,finish,shape,same,hot,patrolAt,starts,suspicious,pathMs} from './kapajev-rules.js'
@@ -23,6 +24,8 @@ const name='Kapajev'
 function build(){
   man=group(outside);man.name=name
   body=figure(man,3,look)
+  // B1920: no parts come off without him; the ones already off are paid and stay off.
+  folk(man,{name,model:body,role:true,onDown:()=>quit('Kapajev on pikali · töö jäi pooleli')})
   sign(man,name,0,2.05,0,1.3,.3,'#2a2118','#ffe9b8',true)
   rack=group(outside)
 }
@@ -134,7 +137,7 @@ onFrame(208.3,()=>{
   if(job&&G.elapsed>=synced){synced=G.elapsed+1;sync()}
   step(now)
   patrolling(now)
-  place(G.elapsed)
+  if(!isDown(man))place(G.elapsed)
 })
 
 // ---- The pin, the line and the prompt.
@@ -151,7 +154,7 @@ onFrame(304.6,()=>{
   if(line)G.objective=G.objective?line+' · '+G.objective:line
 })
 onPrompt(174.3,()=>{
-  if(p.room!=='city'||w.game||p.ride||p.carry||!man||distance(middle)>12)return false
+  if(p.room!=='city'||w.game||p.ride||p.carry||!man||isDown(man)||distance(middle)>12)return false
   if(car&&near()&&!(job&&done(job))){
     if(hot(w.wanted))return ask('E','Kapajev',work)
     if(busy())return ask('E','Peata töö',work)

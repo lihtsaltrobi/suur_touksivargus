@@ -11,6 +11,7 @@ import {sendUsed} from './effect-view.js'
 import {wardrobe} from './crowd.js'
 import {stepNpc} from './npc-motion.js'
 import {locals} from './local-npcs.js' // B1699: the bench folk are hit like the passers-by
+import {folk} from './folk.js' // B1920
 import * as sound from './sound.js'
 import {holdArm,holdFore} from './npc-motion.js'
 import {stand} from './bystanders.js'
@@ -168,8 +169,9 @@ function seatFolk(b,kind,key){
     if(kind==='sit'&&frac(key,'ice')<.35){const hand=group(j.forearms[0],0,-.3,-.06);meshOf(iceGeo(),hand)}
   }
   // B1699: somebody waiting in a shelter or sitting on a bench is struck, shot and run over like a passer-by.
-  q.local={actor,name:kind==='sledge'?'Kelguga laps':'Pingil istuja',hit:(how,from)=>struck(q,how,from)}
-  locals.add(q.local)
+  // B1920: not the child on the sledge, whom nothing hits.
+  q.local={actor,name:'Pingil istuja',hit:(how,from)=>struck(q,how,from)}
+  if(kind==='sledge')folk(actor,{name:'Kelguga laps',minor:true,lines:['Vaata, kui kiiresti ma lähen!','Kas sa tahad ka kelgutada?']});else locals.add(q.local)
   benchFolk.set(key,q)
 }
 // Knocked off the bench (or the sledge): down on the ground (falls.js, B1810) until the spot is out of sight. Whoever sits

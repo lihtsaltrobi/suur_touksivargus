@@ -8,6 +8,7 @@
 import {headingTo} from './facing.js'
 import './jasper-art.js'
 import {T,group,sign,figure,dispose} from './art.js'
+import {folk,isDown} from './folk.js'
 import {name,frame,world,shop,bay,board,jasper,spot,door,apron,middle,reach,store,look,inBay,into,owns,rare,rareId,hours,parked,list,bonus,
   item,tidy,left,match,refuse,lines,lineAt,total} from './jasper-rules.js'
 import {hot} from './kapajev-rules.js'
@@ -41,6 +42,7 @@ function build(){
   site.add(face);draw()
   man=group(site,jasper.u,.08,jasper.v);man.name=name
   body=figure(man,3,look)
+  folk(man,{name,model:body,role:true}) // B1920
   sign(man,name,0,2.05,0,1.1,.3,'#2c5d9e','#ffffff',true)
 }
 function draw(){
@@ -147,6 +149,7 @@ onFrame(208.4,()=>{
   if(!site)build()
   if(!got)ask_()
   if(G.elapsed>=next){next=G.elapsed+.25;car=bayCar();site.position.y=floor(middle.x,middle.z)} // the ground, once its tile is in
+  if(isDown(man)){if(bubble){dispose(bubble);bubble=null}return} // B1920
   place(G.elapsed)
   const now=net.now(),d=distance(spot)
   if(bubble&&now>=quiet){dispose(bubble);bubble=null}
@@ -170,7 +173,7 @@ onFrame(304.7,()=>{
   if(line)G.objective=G.objective?line+' · '+G.objective:line
 })
 onPrompt(174.4,()=>{
-  if(p.room!=='city'||w.game||p.ride||p.carry||!man||!site?.visible)return false
+  if(p.room!=='city'||w.game||p.ride||p.carry||!man||!site?.visible||isDown(man))return false
   const d=distance(spot)
   if(car&&(d<reach+1||distance(car)<3.4)){
     const q=match(car,mine.done)

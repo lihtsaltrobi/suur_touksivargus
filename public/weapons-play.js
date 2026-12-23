@@ -2,7 +2,7 @@
 import {shot as hitShot} from './hit-react.js'
 import {startle} from './startle.js'
 import {tracer} from './guns.js'
-import {standing} from './local-npcs.js' // B1504
+import {standing,grown} from './local-npcs.js' // B1504
 import {T,flats,dispose} from './art.js'
 import {wheelSpots,wheelHit} from './tyres.js'
 import {shapeType} from './cab-body.js'
@@ -96,7 +96,7 @@ export function targetsNow(range){
   if(!w.game){
     targets.push(...copter.targets(),...G.officers.map(o=>o.position))
     for(const mirror of chases.values())targets.push(...mirror.officers.map(o=>o.position))
-    for(const t of town.tiles.values())for(const {actor} of t.walkers)if(actor.visible&&distance(actor.position)<range+2)targets.push(actor.position)
+    for(const t of town.tiles.values())for(const o of t.walkers)if(o.actor.visible&&grown(o)&&distance(o.actor.position)<range+2)targets.push(o.actor.position)
     for(const o of standing())if(distance(o.actor.position)<range+2)targets.push(o.actor.position) // B1504
   }
   if(w.game?.bot)targets.push(w.game.bot())
@@ -213,7 +213,7 @@ export function throwGrenade(){
   // B1066: at whoever stands ahead, else at the ground under the crosshair.
   const dx=-Math.sin(p.a),dz=-Math.cos(p.a),people=[...w.others.filter(q=>!q.chill&&!together(q,p,net.id)),...allOfficers().map(o=>o.position)]
   for(const mirror of chases.values())people.push(...mirror.officers.map(o=>o.position))
-  for(const t of town.tiles.values())for(const {actor} of t.walkers)if(actor.visible&&distance(actor.position)<arm[1])people.push(actor.position)
+  for(const t of town.tiles.values())for(const o of t.walkers)if(o.actor.visible&&grown(o)&&distance(o.actor.position)<arm[1])people.push(o.actor.position)
   const {y,drop}=G.sight,far=Math.max(arm[0],Math.min(arm[1],drop>.02?(y-p.y)/drop:arm[1])),x=p.x+dx*far,z=p.z+dz*far
   const flight=lob({x:p.x+dx*.5,y:p.y+1.5,z:p.z+dz*.5},pick(p,p.a,people.filter(q=>lineOfSight(p,q,G.walls)))||{x,y:floor(x,z),z})
   thrown.add(flight,net.id,true);net.emit({grenade:flight})
@@ -237,7 +237,7 @@ export function blast([x,y,z],by){
     offend(crimes.explosion)
     for(const o of allOfficers()){const hurt=reach(o.position);if(hurt)hitOfficer(o,true,null,hurt/25,null,at)}
     for(const [owner,mirror] of chases)for(const o of mirror.officers){const hurt=reach(o.position);if(hurt)net.emit({officerHit:{owner,id:o.userData.target.id,power:hurt/25,from:[x,z]}})}
-    for(const t of town.tiles.values())for(const walker of t.walkers)if(walker.actor.visible&&reach(walker.actor.position))shootWalker(walker,false,at,'blast')
+    for(const t of town.tiles.values())for(const walker of t.walkers)if(walker.actor.visible&&grown(walker)&&reach(walker.actor.position))shootWalker(walker,false,at,'blast')
     for(const o of standing())if(reach(o.actor.position))o.hit('blast',at) // B1583: the people local-npcs.js keeps
   }
   // B1627: someone else's blast: the server works its damage out (server/health.mjs) and only asks whether a wall
@@ -284,7 +284,8 @@ export function fuelBlast({x,y,z,id},by){
   if(!mine)return
   offend(crimes.arson);offend(crimes.arson)
   const near=q=>Math.hypot(q.x-x,q.z-z)<blastReach
-  for(const t of town.tiles.values())for(const walker of t.walkers)if(walker.actor.visible&&near(walker.actor.position))shootWalker(walker,true,{x,y,z},'blast')
+  for(const t of town.tiles.values())for(const walker of t.walkers)if(walker.actor.visible&&grown(walker)&&near(walker.actor.position))shootWalker(walker,true,{x,y,z},'blast')
+  for(const o of standing())if(near(o.actor.position))o.hit('blast',{x,y,z}) // B1920
   for(const o of allOfficers())if(near(o.position)){
     const away=Math.atan2(x-o.position.x,z-o.position.z)
     for(let k=0;k<2&&o.userData.hp>0;k++)hitOfficer(o,false,k?null:away)

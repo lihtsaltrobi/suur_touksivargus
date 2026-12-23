@@ -8,6 +8,7 @@
 import {group,box,cyl,orb,sign,figure,dispose,hinge} from './art.js'
 import {clearings} from './clearings.js'
 import {locals} from './local-npcs.js'
+import {folk} from './folk.js'
 import {give as hand} from './snack.js'
 import {bust,front,steps,pedestal,head,fountain,bushes,spots,students,bottles,lookOf,clock,crowd,night,lines,lineFor,
   speaker,song,patrol,where,reach,beer,back,built} from './piro-rules.js'
@@ -49,7 +50,7 @@ function build(){
     locals.add(c.local)
     return c
   })
-  cops=[0,1].map(k=>{const g=group(outside);g.name='Politseinik';return {g,body:figure(g,3)}})
+  cops=[0,1].map(k=>{const g=group(outside);g.name='Politseinik';const body=figure(g,3);folk(g,{name:'Politseinik',model:body,lines:['Õhtust. Käitume viisakalt.']});return {g,body}}) // B1920: folk
 }
 function talkOver(c,text,y){
   if(c.bubble)dispose(c.bubble)

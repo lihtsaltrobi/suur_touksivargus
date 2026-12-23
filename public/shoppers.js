@@ -4,6 +4,7 @@
 // still, posed once, and step aside for a player like other bystanders (bystanders.js).
 import {group,pedestrian,dispose} from './art.js'
 import {stand} from './bystanders.js'
+import {folk} from './folk.js'
 import {wardrobe} from './crowd.js'
 import {poseNpc} from './npc-motion.js'
 import {spot} from './throng-rules.js'
@@ -23,7 +24,7 @@ function build(id,list){
     actor.position.set(q.x,floor(q.x,q.z),q.z);actor.rotation.y=q.a
     poseNpc(actor.userData.joints,0,0,0)
     if(q.kind==='window'){actor.userData.joints.body.rotation.x=.05}
-    return actor
+    return folk(actor,{lines:['Vaatan ainult.','Kas see järjekord üldse liigub?','Hinnad on jälle tõusnud.']}) // B1920
   })
   built.set(id,{g,figures,list})
 }

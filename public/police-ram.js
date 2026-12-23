@@ -5,6 +5,7 @@
 import {figure,sign,dispose} from './art.js'
 import {faceToward,headingOf} from './facing.js'
 import {stepNpc} from './npc-motion.js'
+import {folk,isDown} from './folk.js'
 import {hulls} from './thing-rules.js'
 import {crimes} from './chase.js'
 import {dress} from './patrol.js'
@@ -41,6 +42,7 @@ export function react(met,mine,theirs){
     else if(!guard){
       const o=officer(outside,met.mupo)
       o.position.set(x,floor(x,z)+.1,z);faceToward(o,p.x,p.z)
+      folk(o,{name:'Politseinik',lines:['Vaata, kuhu sõidad!']}) // B1920
       guard={o,home:{x,z},until:G.elapsed+12,next:G.elapsed+2.8}
     }
   }
@@ -53,6 +55,7 @@ onFrame(107,dt=>{
   }
   if(!guard)return
   const {o,home}=guard,q=o.position,left=Math.hypot(home.x-q.x,home.z-q.z)
+  if(isDown(o)&&!w.game&&distance(q)<=60)return
   if(w.game||w.wanted>0||distance(q)>60||G.elapsed>=guard.until&&left<.3){dispose(o);guard=null;return}
   // Up to the player who did it, as far as four metres from the car; then back in.
   const back=G.elapsed>=guard.until,goal=back?home:p,d=Math.hypot(goal.x-q.x,goal.z-q.z)

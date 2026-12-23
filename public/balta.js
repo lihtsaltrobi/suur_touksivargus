@@ -1,5 +1,6 @@
 import {group,box,cyl,orb,sign,ink,white,pedestrian} from './art.js'
 import {terrain} from './streets.js'
+import {folk,isDown} from './folk.js'
 import {hall,front,gunStall,farmStall} from './market-front.js'
 import {gunStall as stallName,shops as brands} from './parody-names.js'
 import {crown} from './shop-looks.js'
@@ -214,6 +215,7 @@ function locals(t,g,spots){
   for(const {i,x,z,at:[X,Z]} of spots){
     const actor=pedestrian(people,i+1,i?{gear:1,hair:1}:{gear:0,hair:2})
     actor.position.set(x,.015,z) // the boot sole extends 1.5 cm below the rig origin
+    folk(actor,{name:'Jaama jutumees',lines:i?['Уже пора!','Не курю.']:['Который час?','Kas suitsu on?']}) // B1920
     const bubbles=lines.map((text,k)=>{
       if(k%2!==i)return
       const bubble=sign(people,text,x,2.38,z,2.8,.59,'#172233','#fff',true)
@@ -221,7 +223,7 @@ function locals(t,g,spots){
       return bubble
     })
     t.traffic.push((time,x,z)=>{
-      const active=Math.hypot(x-X,z-Z)<14&&time%5<3.6?Math.floor(time/5)%lines.length:-1
+      const active=!isDown(actor)&&Math.hypot(x-X,z-Z)<14&&time%5<3.6?Math.floor(time/5)%lines.length:-1
       bubbles.forEach((b,k)=>{if(b)b.visible=k===active})
       actor.rotation.y=(i?1:-1)*1.48+.13*Math.sin(time*2+i)
       actor.userData.animate(time+i,false)

@@ -3,6 +3,7 @@
 import {group,figure,sign,tree,vehicle,dispose} from './art.js'
 import {inside} from './city.js'
 import {toast} from './hud.js'
+import {folk,isDown} from './folk.js'
 import {STATION,NAME,line,crashSite} from './treeman-rules.js'
 import {G,onFrame,onPrompt,onSetup,ask,testApi,w,town,outside,distance} from './game.js'
 import {slab,toWorld,setExtras} from './props-rules.js'
@@ -29,11 +30,11 @@ function build(){
   const {arms,forearms}=man.userData.joints||{}
   if(arms){arms[0].rotation.set(1.3,0,-.3);arms[1].rotation.set(1.3,0,.3)}
   if(forearms){forearms[0].rotation.set(.4,0,0);forearms[1].rotation.set(.4,0,0)}
-  sign(g,NAME+' · ei tule alla',0,7.6,0,3.6,.5,'#3a1c0c','#ffd9a8',true)
+  g.words=sign(g,NAME+' · ei tule alla',0,7.6,0,3.6,.5,'#3a1c0c','#ffd9a8',true)
   // B1484: the wreck is solid to walk into.
   const at=toWorld(site.x,site.z,site.a,0,3.1),{size:[cw,cl],high}=hulls.Car
   setExtras('treeman',[slab(at.x,at.z,cw,cl,y+high,site.a+Math.PI)])
-  g.man=man
+  g.man=folk(man,{name:NAME,drop:true,off:[0,-1.1],talk:false}) // B1920: down out of the tree, and up again
   return g
 }
 onFrame(241,()=>{
@@ -49,7 +50,8 @@ onFrame(241,()=>{
   if(!scene)scene=build()
   scene.position.y=town.height(site.x,site.z)
   // He shifts on his branch now and then.
+  scene.words.visible=!isDown(scene.man) // B1920
   scene.man.rotation.z=Math.sin(G.elapsed*.7)*.06
 })
-onPrompt(73,()=>scene&&distance(site)<8&&ask('E','Räägi '+NAME+'ga puu otsas',()=>{toast(NAME+': '+line(asked++))}))
+onPrompt(73,()=>scene&&!isDown(scene.man)&&distance(site)<8&&ask('E','Räägi '+NAME+'ga puu otsas',()=>{toast(NAME+': '+line(asked++))}))
 testApi({treeman:{get site(){return site},get station(){return station},get shown(){return !!scene},get asked(){return asked}}})

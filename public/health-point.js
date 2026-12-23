@@ -6,6 +6,7 @@ import {T,group,box,pedestrian,bake,dispose} from './art.js'
 import {wardrobe} from './crowd.js'
 import {poseNpc} from './npc-motion.js'
 import {stand} from './bystanders.js'
+import {folk} from './folk.js'
 import {toWorld} from './props-rules.js'
 import {healthPoint as site} from './service-places.js'
 import {name,isOpen,visitors,spots,worker,info,hoursText,aid} from './health-point-rules.js'
@@ -28,6 +29,7 @@ function person(g,i,seed,s,vest){
     j.legs.forEach((l,k)=>{l.rotation.set(1.5,0,(k?1:-1)*.08);j.shins[k].rotation.set(-1.5,0,0)})
     j.arms.forEach((a,k)=>{a.rotation.set(.3,0,(k?1:-1)*.12);j.forearms[k].rotation.set(.7,0,0)})
   }else{poseNpc(j,0,0,0);stand(actor,true)}
+  folk(actor,{name:vest?'Tervisepunkti töötaja':'Külastaja',lines:['Siin aetakse kõigiga juttu.','Sain just plaastri peale.']}) // B1920
   return {actor,sit:!!s.sit,seed:i}
 }
 function build(count,open,day){

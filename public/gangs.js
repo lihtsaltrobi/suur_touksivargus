@@ -3,11 +3,13 @@
 // with fists and feet until one side lies on the ground (B1829), or, by the meeting's seed, parting after some shouting or
 // shoving, or leaving together (B1833). E within 4 m lets you back a side, make peace or walk on; an estate (Volask V70) driving past starts
 // a row about the car. Local to each browser like the shady types; never in peaceful mode or a room.
-import {group,sign,figure,dispose} from './art.js'
+import {T,group,sign,figure,dispose} from './art.js'
 import {stand} from './bystanders.js' // B1528
+import {folk} from './folk.js'
+import {awayFrom} from './falls.js'
 import {inSoutheast,every,last,reach,sides,reasonOf,carRow,answers,outcome,fight,size,lineup,brawl,won,up,seedOf,dice,moodOf,peaceChance,lasts,ends,copsAt,lastWords,shoves,depart,talked} from './gang-rules.js'
 import {fightPose} from './fists.js'
-import {tumble} from './physics.js'
+import {tumble,stance} from './physics.js'
 import {stepNpc} from './npc-motion.js'
 import {headingOf} from './facing.js'
 import {nearest,along} from './canvass-rules.js'
@@ -40,6 +42,13 @@ function lad(g,q,seed){
   const actor=stand(figure(o,k%4,{model:0,hair:k%8,hairColor:k%10,skin:k%4,gear:k%3===0?1:0,fit:[6,side==='polva'?8:3,1,2,0,2],bag:0,jewel:0}),true)
   o.rotation.y=q.a
   o.userData={q,phase:k,actor,fall:null}
+  // B1920: out of the fight, down the way the blow sent him; the rest take it for the first punch.
+  folk(o,{name:sides[side].name+' '+(i+1),model:actor,lines:['Ära sega vahele!','See on meie asi.'],lies:()=>!up(q),hit(kind,from){
+    q.hp=0;q.down=G.elapsed;q.act=null;const u=o.userData;u.rise=null
+    const way=awayFrom(from,o.getWorldPosition(new T.Vector3())),yaw=o.rotation.y+(o.parent?.rotation.y||0)
+    u.fall=tumble(net.now(),true,{shot:kind==='shot',was:stance(actor),turn:yaw-way});sound.thud(3)
+    if(clash&&!clash.winner)brawlNow(clash)
+  }})
   return o
 }
 function build(seed,mood=moodOf(seed)){

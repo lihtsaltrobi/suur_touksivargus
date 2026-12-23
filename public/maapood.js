@@ -4,6 +4,7 @@
 import {group,orb,sign,dispose,figure} from './art.js'
 import {door,world as ritaWorld,front} from './rita-rules.js'
 import {toast} from './hud.js'
+import {folk,isDown} from './folk.js'
 import {onFrame,onPrompt,testApi,ask,p,w,outside,distance,floor} from './game.js'
 
 // The queue: a line out from the door, a little beside the shop's own prompt spot; the first one counts.
@@ -23,7 +24,7 @@ function build(){
   root=group(outside,0,0,0);root.name='Maapoe järjekord'
   people=queue.map((q,j)=>{
     const o=figure(root,...looks[j]);o.position.set(q.x,floor(q.x,q.z),q.z);o.rotation.y=front.a+Math.PI // B1830: to the door; front.a is the way from the road seen along +z
-    return o
+    return folk(o,{name:'Järjekorras seisja',lines:jokes.slice(2)}) // B1920
   })
   orb(people[0].userData.joints.forearms[1],0xe0b84a,0,-.42,-.05,.05,.015,.05) // the coin
 }
@@ -37,10 +38,10 @@ onFrame(488.2,()=>{
   if(!root)build()
   const s=performance.now()/1000,arm=people[0].userData.joints
   arm.forearms[1].rotation.x=.9+.25*Math.sin(s*3);arm.arms[1].rotation.x=-.4
-  if(s-said>2.2){said=s;talk()}
+  if(s-said>2.2&&!isDown(people[0])){said=s;talk()}
 })
 onPrompt(259.45,()=>{
-  if(!root||p.room!=='city'||w.game||distance(queueEnd)>1.4)return false
+  if(!root||people.some(isDown)||p.room!=='city'||w.game||distance(queueEnd)>1.4)return false
   return ask('E','Maapoe järjekord · '+queue.length+' ees',()=>toast(jokes[Math.floor(Math.random()*jokes.length)]))
 })
 testApi({maapood:{queue:()=>queue,end:()=>queueEnd,get built(){return !!root}}})

@@ -5,6 +5,7 @@
 import {headingOf} from './facing.js'
 import {stepNpc} from './npc-motion.js'
 import {box,group,sign,figure,dispose} from './art.js'
+import {folk,isDown} from './folk.js'
 import {gifts,courier,note} from './gift-rules.js'
 import {give} from './snack.js'
 import {toast} from './hud.js'
@@ -60,6 +61,7 @@ function build(gift){
   const actor=figure(g,gift.n%4,{model:gift.n%2,hair:gift.n%8,hairColor:gift.n%10,skin:gift.n%4,gear:2,fit:[6,6,1,2,0,2],bag:0,jewel:0})
   box(g,0xc8102e,0,1.02,-.4,.42,.32,.32);box(g,0xf2c14e,0,1.02,-.4,.44,.06,.34);box(g,0xf2c14e,0,1.02,-.4,.06,.34,.34)
   sign(g,'🎁 Kuller · '+(gift.from||'kink'),0,2.15,0,2.2,.28,'#c8102e','#ffffff',true)
+  folk(g,{name:'Kuller',model:actor,role:true,lines:['Pakk tuleb, pakk tuleb!']}) // B1920: he brings it once he is up
   return {g,actor,gift,x,z,phase:0,asked:false,away:0}
 }
 function leave(){if(man)man.away=performance.now()+5000}
@@ -68,10 +70,10 @@ let tick=0
 onFrame(323,()=>{
   const t=performance.now(),dt=tick?Math.min(.25,(t-tick)/1000):0;tick=t
   const here=p.room==='city'&&!w.game&&!(p.dead>0)
-  if(man&&(!here||man.away&&performance.now()>man.away)){dispose(man.g);man=null}
+  if(man&&(!here||man.away&&performance.now()>man.away&&!isDown(man.g))){dispose(man.g);man=null}
   if(!here)return
   if(!man&&queue.length)man=build(queue[0])
-  if(!man)return
+  if(!man||isDown(man.g))return
   const dx=p.x-man.x,dz=p.z-man.z,d=Math.hypot(dx,dz)
   if(man.away){man.x-=dx/(d||1)*courier.pace*dt;man.z-=dz/(d||1)*courier.pace*dt}
   else if(d>60){const a=Math.atan2(-dx,-dz);man.x=p.x+Math.sin(a)*courier.from;man.z=p.z+Math.cos(a)*courier.from}

@@ -6,6 +6,7 @@ import {halt,market,goods,load as crate,towns,dealerAt,day,buyPrice,quote,left,f
 import {route} from './secret-rules.js'
 import {stops} from './rail.js'
 import {toast,mapMarks} from './hud.js'
+import {folk,isDown} from './folk.js'
 import * as sound from './sound.js'
 import {onPrompt,onUi,onFrame,testApi,ask,p,w,G,stats,ui,net,outside,distance,floor} from './game.js'
 import {releaseMouse} from './input.js'
@@ -51,7 +52,7 @@ function buildShed(){
 function buildHut(town){
   const d=dealers[town],g=group(outside,d.x,floor(d.x,d.z),d.z,d.a)
   g.name='Diiler '+town
-  figure(g,town.length,{hair:town.length%5,hairColor:2,skin:1,gear:2})
+  g.man=folk(figure(g,town.length,{hair:town.length%5,hairColor:2,skin:1,gear:2}),{name:towns[town].dealer,role:true}) // B1920: the load waits meanwhile
   for(const [x,y] of [[1,.3],[1.7,.3],[1.35,.9]])box(g,0x9a7146,x,y,0,.6,.6,.6)
   sign(g,towns[town].dealer.toUpperCase()+' · OSTAN',0,2.9,.4,2.6,.38,'#2a2a2a','#ffe28a')
   return g
@@ -138,7 +139,7 @@ onFrame(490,dt=>{
 })
 onPrompt(227,()=>{
   if(!free())return false
-  for(const t in dealers)if(distance(dealers[t])<2.6){load();return ask('E',towns[t].dealer+(state.run?.town===t?' · müü kast':''),()=>dealerPanel(t))}
+  for(const t in dealers)if(distance(dealers[t])<2.6&&!isDown(huts[t]?.man)){load();return ask('E',towns[t].dealer+(state.run?.town===t?' · müü kast':''),()=>dealerPanel(t))}
   if(distance(market)>10)return false
   load()
   if(canKnock(state,distance(market.door)))return ask('E',knows(state)?'Tamsalu salaturg · garaaž 7':'Garaažiuks on paokil · vaata sisse',marketPanel)

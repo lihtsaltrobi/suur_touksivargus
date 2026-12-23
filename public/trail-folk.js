@@ -2,6 +2,7 @@
 // lad dressed for the other season who says so (trail-folk-rules.js). Local to each browser, like the street walkers.
 import {group,figure,box,sign,dispose} from './art.js'
 import {stand} from './bystanders.js'
+import {folk as real} from './folk.js'
 import {near,snowy} from './trails.js'
 import {folk,seen,speed,kit,boasts,pace,pointAt,length,facing} from './trail-folk-rules.js'
 import {onFrame,testApi,p,w,net,outside,floor} from './game.js'
@@ -21,6 +22,7 @@ function make(list,winter){
     const g=group(outside,0,0,0),o=group(g)
     const actor=stand(figure(o,(seed+k)%4,{model:(seed+k)%2,hair:(seed+k)%8,hairColor:(seed+k*3)%10,skin:(seed+k)%4,bag:3,jewel:0,...look}),true)
     if(winter&&!wrong)skis(o)
+    real(o,{name:winter&&!wrong?'Suusataja':'Jooksja',model:actor,lines:wrong?boasts[winter?'winter':'summer']:['Hoia rada vaba!','Veel kolm ringi!','Tule kaasa, siin on mõnus.']}) // B1920
     crowd.push({g,o,actor,line:q.line,len:q.len,from:(seed*31+k*97)%Math.max(1,q.len),v:wrong?1.4:speed[mode]*(.85+(k%3)*.1),
       phase:k,wrong,mode:wrong?'walk':mode,bubble:null})
   }

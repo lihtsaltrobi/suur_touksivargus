@@ -3,6 +3,8 @@ import {owns,frame,spot} from './venues.js'
 import {deed} from './game.js'
 import {upstairs} from './office-rules.js'
 import {stand} from './bake-rules.js'
+import {moving} from './freeze.js'
+import {folk,isDown} from './folk.js'
 import {straight,distanceText} from './distance-rules.js'
 import {goods,begin,pick,pay,deliver,missing,total,cost,listText,shop,shelves,spotAt,till,tillSpot,fridge} from './errand-rules.js'
 
@@ -23,6 +25,7 @@ const looks={
   grapes(g){for(const [x,y,z] of [[0,.06,0],[.06,.09,.03],[-.06,.09,.02],[0,.14,0],[.02,.09,-.06]])orb(g,0x6b3a8f,x,y,z,.1,.1,.1)},
 }
 
+let cashier=null
 // Drawn by the tile it stands in. The front is open so the camera has room.
 export function grocery(t,solid){
   const {x,z,a,w,d}=shop
@@ -55,7 +58,9 @@ export function grocery(t,solid){
   for(let i=0;i<3;i++)box(g,0xf4efe4,stand.x-.7+i*.35,1.12,stand.z+.1,.28,.36,.2)
   for(let i=0;i<2;i++)box(g,0xd9b98a,stand.x+.45+i*.32,1.01,stand.z,.26,.12,.18)
   sign(g,'KÜPSETAMINE',stand.x,.55,stand.z-.41,1.6,.32,'#ffffff','#8a4f1f').rotation.y=Math.PI
-  const cashier=pedestrian(g,2,{model:1,skin:1,hair:3,hairColor:2});cashier.position.set(till.x,.06,till.z+.85)
+  // B1920: weapons work in this shop, it is open to the street; nobody takes the money while she is down.
+  cashier=moving(pedestrian(g,2,{model:1,skin:1,hair:3,hairColor:2}));cashier.position.set(till.x,.06,till.z+.85)
+  folk(cashier,{name:'Kassapidaja',role:true,off:[0,0]})
   const board=group(g,-5.4,0,-d/2-1.6,.25);box(board,0x202838,0,.6,0,.8,1.2,.06);sign(board,'VÄRSKE PIIM',0,.75,-.04,.7,.2,'#202838','#ffe9c4').rotation.y=Math.PI
 }
 
@@ -109,7 +114,7 @@ export function errands({w,net,toast,stats,ui,release,sound}){
           if(pick(e,s.k))sound.blip();else toast('Korv on täis')
         });return true
       }
-      if(near(counter,1.5)){
+      if(near(counter,1.5)&&!isDown(cashier)){
         w.prompt('E',e&&total(e.basket)?'Kassa · €'+cost(e.basket):'Kassa',()=>e&&total(e.basket)?checkout():toast(e?'Korv on tühi':'Tere! Kauba võtad riiulist.'));return true
       }
       return false

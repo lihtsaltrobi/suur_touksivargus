@@ -21,7 +21,7 @@ export function throwTo(q,way,metres){
   end.y=q.y+floor(end.x,end.z,q.y)-floor(q.x,q.z,q.y)
   return end
 }
-const throws={car:2.2,blast:1.6,blow:.5}
+export const throws={car:2.2,blast:1.6,blow:.5}
 // The heading a hit from `from` {x,z} sends them; null without one (the seed then chooses).
 export const awayFrom=(from,q)=>from?headingTo(from,q):null
 // o: what stands in the world with its feet at o.position, turned by rotation.y (kept: the fall turns, not the figure).

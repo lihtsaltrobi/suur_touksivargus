@@ -18,6 +18,7 @@ import {learnSprint} from './movement.js'
 import {travel} from './rides.js'
 import {releaseMouse} from './input.js'
 import {doorLabel} from './scores.js'
+import {isDown} from './folk.js'
 import {chooser,mark} from './nearest.js'
 const {actors}=G
 // B1156: where several gun counters or rooms are within reach, the one the player faces (nearest.js); their spots
@@ -31,7 +32,7 @@ onPrompt(10,()=>p.seat&&ask('E','Välju',()=>seats.leave(),true))
 onPrompt(20,()=>cab.prompt(w))
 onPrompt(70,()=>slope.prompt())
 onPrompt(100,()=>help.prompt())
-onPrompt(110,()=>G.leader&&distance(G.leader)<3&&Math.abs(G.leader.y-p.y)<2&&ask('E','Räägi · '+G.leader.actor.name,()=>{
+onPrompt(110,()=>G.leader&&!isDown(G.leader.actor)&&distance(G.leader)<3&&Math.abs(G.leader.y-p.y)<2&&ask('E','Räägi · '+G.leader.actor.name,()=>{
   releaseMouse()
   ui.mayor(G.leader)
 }))

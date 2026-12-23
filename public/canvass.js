@@ -5,6 +5,7 @@
 // Canvassers are local, like street conversations; the bus timeline is the same for everyone.
 import {headingTo} from './facing.js'
 import {box,cyl,spire,group,sign,figure,dispose,ink} from './art.js'
+import {folk,isDown} from './folk.js'
 import {stand} from './bystanders.js' // B1528
 import {busAt,fundAt,crawl,squares,spots,nearest,along,slogans,calls,canvasser,step,talked,fresh,revive,tally,counter,keep,dayOf,goal,prize} from './canvass-rules.js'
 import {toast,mapMarks} from './hud.js'
@@ -78,6 +79,8 @@ function buildPerson(c){
   const actor=stand(figure(g,c.look,{model:c.look%2,hair:c.look%8,hairColor:(c.look*3)%10,skin:c.look%4,gear:c.kind==='party'?3:6}),true)
   box(g,c.kind==='party'?0xffffff:0x8b6a43,.28,1.05,-.3,.24,.32,.04).rotation.x=.6 // before the hand, on the face's side
   sign(g,c.kind==='party'?c.party.name:c.fund.name,0,2.15,0,1.7,.28,c.kind==='party'?c.party.color:'#f2e6c8','#172537',true)
+  // B1920: on the ground they neither chase nor count as dodged.
+  folk(g,{name:c.name,model:actor,role:true,onDown:()=>talked(c,net.now())})
   return Object.assign(c,{g,actor,phase:0})
 }
 function say(c,text){
@@ -165,6 +168,7 @@ onFrame(320,dt=>{
   if(waiting.length)crew.push(buildPerson(waiting.shift())) // B1731: one a frame
   const now=net.now(),pl={x:p.x,z:p.z,speed,free:free()}
   for(const c of crew){
+    if(isDown(c.g))continue
     const ev=step(c,pl,dt,now)
     if(ev==='notice')say(c,calls[c.kind][(c.look+Math.floor(now/9000))%4])
     else if(ev)handle(ev,c)
@@ -182,7 +186,7 @@ onFrame(320,dt=>{
 onFrame(305,()=>{if(!w.game&&!G.objective){load();const t=counter(state,day());if(t)G.objective=t}})
 onPrompt(226.5,()=>{
   if(p.room!=='city'||w.game||p.ride||p.carry)return false
-  for(const c of crew)if(Math.hypot(c.x-p.x,c.z-p.z)<2.5)return ask('E',c.name+' · '+(c.kind==='party'?c.party.name:c.fund.name)+' · kuula juttu',()=>chat(c))
+  for(const c of crew)if(!isDown(c.g)&&Math.hypot(c.x-p.x,c.z-p.z)<2.5)return ask('E',c.name+' · '+(c.kind==='party'?c.party.name:c.fund.name)+' · kuula juttu',()=>chat(c))
   return false
 })
 testApi({canvass:{load,save,get bus(){const b=busAt(net.now());return bus&&{x:bus.position.x,z:bus.position.z,a:bus.rotation.y,party:b.party,square:b.square.name,visible:bus.visible}},

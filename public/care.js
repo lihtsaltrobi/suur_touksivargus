@@ -4,6 +4,7 @@
 import {group,sign,orb,dispose} from './art.js'
 import {resident,poseResident} from './care-art.js'
 import {animal} from './animals.js'
+import {folk,isDown} from './folk.js'
 import {inside} from './city.js'
 import {needs,needFor,begin,accept,cancel,step,abandoned,reward,status,place,reach,enter,piggy,canCarry,shoulder,putDown} from './care-rules.js'
 import {ping,blip} from './sound.js'
@@ -30,6 +31,13 @@ function build(){
   const at=t.at
   fig=group(outside,at.x,town.height(at.x,at.z),at.z,0)
   fig.body=resident(fig,t.need)
+  // B1920: struck down, they lie there for a while; the help waits until they are up and asked again.
+  const me=fig,home=t.need.who
+  folk(fig,{name:home,model:fig.body,role:true,lines:['Oh, aitäh küsimast!','Ilus ilm täna, kas pole?','Ole sa tänatud, tubli inimene.'],onDown(){
+    if(fig!==me||!t)return
+    if(t.carried)drop()
+    if(t.phase==='help'){t={...t,phase:'ask',carried:false,since:G.elapsed};fig.mark.visible=true;toast('Abi jäi pooleli · '+home+' on pikali')}
+  }})
   fig.mark=sign(fig,'?',0,2.45,0,.42,.5,'#ff5469','#ffffff',true)
   props=t.items.map(i=>{
     const g=group(outside,i.x,town.height(i.x,i.z),i.z,0)
@@ -91,11 +99,11 @@ onSetup(()=>{
 onKey(53,e=>e.code==='KeyU'&&!w.game&&!ui.modal&&!p.ride&&quit())
 // After the pickups, before rides, the office and street talk.
 onPrompt(76.7,()=>{ // B1797: before rides (80, 180), so E puts him down instead of getting in; a bus (busride.js 50, 60) puts him down below
-  if(!canCarry(t)||w.game||p.ride)return false
+  if(isDown(fig)||!canCarry(t)||w.game||p.ride)return false
   if(t.carried)return ask('E','Pane '+t.need.who+' maha',()=>drop('Siit saan ise edasi, aitäh.'),true)
   return distance(t.at)<reach&&ask('E','Võta '+t.need.who+' selga',lift)
 })
-onPrompt(77,()=>t?.phase==='ask'&&!w.game&&!p.ride&&G.elapsed>=later&&distance(t.at)<reach&&ask('E','Räägi · '+t.need.who+' vajab abi',talk))
+onPrompt(77,()=>t?.phase==='ask'&&!isDown(fig)&&!w.game&&!p.ride&&G.elapsed>=later&&distance(t.at)<reach&&ask('E','Räägi · '+t.need.who+' vajab abi',talk))
 onFrame(246,dt=>{
   if(leaving?.home){ // B1796: in at his door
     const o=leaving.o,at=enter(leaving.from,leaving.home,G.elapsed-leaving.since)

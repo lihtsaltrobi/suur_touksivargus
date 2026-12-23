@@ -4,6 +4,7 @@
 import {headingTo} from './facing.js'
 import {fare,graph,plan} from './taxi.js'
 import {group,orb,cyl,sign,figure,dispose} from './art.js'
+import {folk,isDown} from './folk.js'
 import {deed} from './game.js'
 import {payFor,perkLine} from './work-rules.js'
 import {earn} from './earn.js'
@@ -85,6 +86,7 @@ export function fares({p,stats,town,root,toast,driving,street,rides=()=>[]}){
     if(who){
       const o=figure(root,who.look,who.profile),a=p.a
       o.position.set(p.x+Math.cos(a)*1.6,p.y,p.z-Math.sin(a)*1.6);o.rotation.y=a-Math.PI/2
+      folk(o,{name:'Sõitja',lines:['Aitäh sõidu eest!']}) // B1920
       leaving.push({o,t:0,dx:Math.cos(a),dz:-Math.sin(a)})
     }
     release(true);goal=null;flag.visible=false;phase='look';scan=clock+2
@@ -103,6 +105,7 @@ export function fares({p,stats,town,root,toast,driving,street,rides=()=>[]}){
     tick(dt){
       clock+=dt
       for(const l of leaving){
+        if(isDown(l.o))continue
         l.t+=dt;l.o.position.x+=l.dx*1.3*dt;l.o.position.z+=l.dz*1.3*dt
         l.o.userData.animate?.(l.t,true,false,false)
         if(l.t>4)dispose(l.o)

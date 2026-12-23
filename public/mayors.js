@@ -1,6 +1,7 @@
 import {project} from './projection.js'
 import {stops} from './rail.js'
 import {pedestrian,sign,box,dispose} from './art.js'
+import {folk} from './folk.js'
 
 // OSM town halls, councils and municipal offices in the rail destinations.
 // Paldiski uses the meeting address Rae 38. Dialogue and characters are fictional.
@@ -50,6 +51,7 @@ export function mayor(town,p,inside,distance){
   actor.position.set(x,y,z);actor.rotation.y=a+Math.PI
   actor.name='Linnapea · '+h.name
   box(actor,0xffcb53,0,1.23,-.216,.1,.56,.05).rotation.z=.62
+  folk(actor,{name:actor.name,role:true}) // B1920
   sign(actor,actor.name,0,2.4,0,3.8,.56,'#49307d','#ffec93',true)
   return t.mayor={...h,x,z,y,actor}
 }
