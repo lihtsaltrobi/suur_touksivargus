@@ -1,5 +1,5 @@
 // B1177 (M109): the residents (resident-rules.js) as one meets them: the figure with its walk and its acts, the bench, the
-// stall or the board they use, the door of their home with the lit window beside it, a word with them (E), and the fright.
+// stall or the board they use, the door of their home with its lit pane, a word with them (E), and the fright.
 // Where they are comes from the shared clock, the same for everybody. Off the plan (a shot, a blast, a car, a talk) they are
 // only on the pages that saw it, until they are back with the plan (step()). Drawn within `near` metres: the figure is one
 // draw, what they hold a second, a name or a word over the head comes only close by.
@@ -51,7 +51,8 @@ const props={
 }
 // ---- What stands on the street for them: made when near, in the frame of its place (+z the way it faces).
 const goods={
-  leida(g){[0xff5469,0xffd23f,0xffffff,0xb45cff,0xff8a3d].forEach((c,i)=>{const x=(i-2)*.32;cyl(g,0x5f7d8a,x,.95,0,.22,.26,.22);for(const [u,v,h] of [[-.06,-.04,.1],[.07,0,.16],[0,.07,.08],[-.02,-.08,.18]]){cyl(g,0x3f7a4a,x+u,1.12,v,.02,.2,.02);orb(g,c,x+u,1.16+h,v,.13,.12,.13)}})},
+  // The fifth bucket stands on the ground, so that one sees her face between the others.
+  leida(g){[0xff5469,0xffd23f,0xffffff,0xb45cff,0xff8a3d].forEach((c,i)=>{const x=[-.7,-.42,.42,.7,-.5][i],y=i<4?.95:.13,z=i<4?0:.62;cyl(g,0x5f7d8a,x,y,z,.22,.26,.22);for(const [u,v,h] of [[-.06,-.04,.1],[.07,0,.16],[0,.07,.08],[-.02,-.08,.18]]){cyl(g,0x3f7a4a,x+u,y+.17,z+v,.02,.2,.02);orb(g,c,x+u,y+.21+h,z+v,.13,.12,.13)}})},
   hilja(g){for(let i=0;i<9;i++){const x=(i%5-2)*.31,z=i<5?.12:-.14,c=[0xb23a3a,0x2f4a6b,0xf0e6d2,0x3f7a4a,0x8a5a8c][(i*2)%5];box(g,c,x,.88,z,.2,.07,.2);box(g,0xf7f1e2,x,.92,z+.07,.2,.015,.04);box(g,c,x+.12,.88,z-.03,.06,.06,.09)}},
   volli(g){for(let i=0;i<14;i++)box(g,[0x7a2f3b,0x2f4a6b,0x4b5f52,0x9b7b4f,0x3b3f46][i%5],-.68+i*.1,.99,-.12,.075,.25+.05*(i%3),.18);for(let i=0;i<4;i++)box(g,[0x9b7b4f,0x7a2f3b,0x2f5d50,0x31375a][i],-.52+i*.34,.88,.17,.22,.05,.16)},
 }
@@ -211,10 +212,24 @@ function around(r,minutes,day){
     if(!it&&d<near&&t?.built&&!making){making=1;set.set(key,it=make(r,k,q,t,board))}
     if(!it)continue
     if(it.out)it.g.visible=setOut(r,k,minutes,day)
-    if(it.pane){const on=lightOn(r,minutes,day);if(on!==it.on){it.on=on;it.pane.material=on?warm:dark}}
+    if(it.pane){
+      // The wall may come after the door, or be another one once the tile is built finely: the door goes to where it is.
+      const back=wallOf(q)
+      it.g.visible=back!==null
+      if(back!==null&&back!==it.back){it.back=back;const e=back+.1;it.g.position.set(q.x+Math.sin(q.front)*e,floor(q.x+Math.sin(q.front)*(back+.5),q.z+Math.cos(q.front)*(back+.5)),q.z+Math.cos(q.front)*e)}
+      const on=lightOn(r,minutes,day);if(on!==it.on){it.on=on;it.pane.material=on?warm:dark}}
   }
 }
 const warm=new T.MeshBasicMaterial({color:0xffc873}),dark=new T.MeshBasicMaterial({color:0x27313c}),paneGeo=new T.PlaneGeometry()
+const round9=[-60,0,60].flatMap(u=>[-60,0,60].map(v=>[u,v]))
+// How far before the place at a door (q) its house's wall is, in metres (behind: below 0); null: none there (yet).
+// The house may belong to a tile beside this one.
+function wallOf(q){
+  const fx=Math.sin(q.front),fz=Math.cos(q.front),solids=[]
+  for(const t of new Set(round9.map(([u,v])=>town.current(q.x+u,q.z+v))))for(const b of t?.solids||[])if(b.line&&b.minX<q.x+3&&b.maxX>q.x-3&&b.minZ<q.z+3&&b.maxZ>q.z-3)solids.push(b)
+  for(let v=.5;v>-2.6;v-=.04)if(solids.some(b=>inside(b,q.x+fx*v,q.z+fz*v,0)))return +(v+.02).toFixed(2)
+  return null
+}
 const doorPaint=[0x2f5d50,0x7a2f3b,0x31506b,0x8a5a2b]
 function make(r,k,q,t,board){
   const fx=Math.sin(q.front),fz=Math.cos(q.front),put=(ahead,side=0)=>[q.x+fx*ahead+fz*side,q.z+fz*ahead-fx*side]
@@ -232,17 +247,14 @@ function make(r,k,q,t,board){
     const text=sign(g,'KOHV',0,.52,.175,.5,.2,'#22312b','#f7e9c8');text.rotation.x=-.26
     return {g,out:true}
   }
-  // The home: a painted door on its wall, a step before it and a window at its side, or over it where the wall ends.
-  const wall=(u,v)=>t.solids.some(b=>inside(b,...put(v,u),0));let back=-.4
-  while(back>-2.4&&!wall(0,back-.02))back-=.04
-  const n=people.indexOf(r),side=[1.35,-1.35].find(u=>wall(u-.5,back-.1)&&wall(u+.5,back-.1)&&!wall(u-.5,back+.12)&&!wall(u+.5,back+.12)),[x,z]=put(back),y=floor(...put(back+.5)),g=group(outside,x,y,z,q.front),b=group(g)
-  box(b,0xeee6d6,0,1.16,.03,1.26,2.32,.08);box(b,doorPaint[n%4],0,1.08,.07,1,2.1,.06);box(b,0xd8b65a,.38,1.05,.12,.05,.14,.05)
-  for(const v of [.62,1.5])box(b,doorPaint[n%4],0,v,.105,.66,.62,.02);box(b,0x9a958a,0,.06,.4,1.5,.12,.8)
-  const [u,v,W,H]=side?[side,1.62,.84,1.12]:[0,2.62,1,.42]
-  box(b,0xeee6d6,u,v,.02,W+.2,H+.2,.07);bake(b,'b1177-door-'+n%4+(side||''))
-  const pane=new T.Mesh(paneGeo,dark);pane.position.set(u,v,.065);pane.scale.set(W,H,1);g.add(pane)
-  const cross=group(g,0,0,0);box(cross,0xeee6d6,u,v,.075,.05,H,.02);box(cross,0xeee6d6,u,v+H*.12,.075,W,.05,.02);bake(cross,'b1177-cross'+(side||''))
-  return {g,pane,on:false}
+  // The home: a painted door on its wall, a step before it and a pane in the door that is lit when they are up. Not a window
+  // of its own beside it: the wall has its windows already.
+  const n=people.indexOf(r),g=group(outside,q.x,0,q.z,q.front),b=group(g) // around() puts it to the wall
+  box(b,0xeee6d6,0,1.2,-.02,1.36,2.4,.18);box(b,doorPaint[n%4],0,1.12,.07,1.1,2.18,.06);box(b,0xd8b65a,.43,1.02,.12,.05,.14,.05)
+  box(b,doorPaint[n%4],0,.56,.105,.76,.62,.02);box(b,0xeee6d6,0,1.6,.1,.86,.9,.02);box(b,0x9a958a,0,.06,.4,1.5,.12,.8);bake(b,'b1177-door-'+n%4)
+  const pane=new T.Mesh(paneGeo,dark);pane.position.set(0,1.6,.114);pane.scale.set(.76,.8,1);g.add(pane)
+  const cross=group(g,0,0,0);box(cross,0xeee6d6,0,1.6,.118,.05,.8,.02);box(cross,0xeee6d6,0,1.68,.118,.76,.05,.02);bake(cross,'b1177-cross')
+  return {g,pane,on:false,back:NaN}
 }
 
 let next=0,carsAt=0
