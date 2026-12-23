@@ -21,7 +21,7 @@ export const caps={
   gang:{each:15,hour:600},
   gift:{each:20,hour:400},       // envelopes waiting at a join
   hitch:{each:15,hour:400},
-  horse:{each:5,hour:400},
+  horse:{each:20,hour:200},      // B968: a game won in the room; 5 a basket at Varbola and Võsu
   jaakeegel:{each:15,hour:300},
   kapajev:{each:150,hour:1500},  // one car part
   kevadtuli:{each:25,hour:50},   // B883: once for each fire, three a day (server/kevadtuli.mjs)

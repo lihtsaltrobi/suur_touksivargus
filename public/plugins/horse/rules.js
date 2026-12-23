@@ -9,15 +9,23 @@ export const toHoop=({x,z},hoop)=>Math.hypot(x-hoop.x,z-hoop.z)
 // The heading that faces the hoop from x,z.
 export const aimAt=({x,z},hoop)=>Math.atan2(x-hoop.x,z-hoop.z)
 // One throw with power pw: hit, and where the ball comes down (the rim on a hit, else straight ahead pw metres out).
-export function judge({x,z,a},pw,hoop){
-  const d=toHoop({x,z},hoop),hit=Math.abs(pw-d)<slack&&Math.cos(a-aimAt({x,z},hoop))>facing
+// s: how far off the power may be; the Vana-Kalamaja room narrows it with the distance (slackAt).
+export function judge({x,z,a},pw,hoop,s=slack){
+  const d=toHoop({x,z},hoop),hit=Math.abs(pw-d)<s&&Math.cos(a-aimAt({x,z},hoop))>facing
   return {d,hit,X:hit?hoop.x:x-Math.sin(a)*pw,Z:hit?hoop.z:z-Math.cos(a)*pw}
 }
+// B968: in the room a far throw needs a finer touch, and from outside the three-point line (6,75 m) a basket is worth two:
+// whoever does not match it gets two minuses.
+export const three=6.75,slackAt=d=>Math.max(.55,Math.min(1.35,1.75-.07*d)),worth=d=>d>=three?2:1
+// B968: the computer that plays when one is alone; a room's win pays once, not every basket.
+export const BOT=-1,win=20
+// The game's winner once `loser` has five minuses: whoever of the others has the fewest.
+export const winner=(scores,players,loser)=>players.filter(id=>id!==loser).sort((a,b)=>(scores[a]||0)-(scores[b]||0))[0]
 // After `me` threw: a miss costs a minus only when matching a basket (or playing alone); a basket makes the next
 // player match it from the same (gold) spot; five minuses and that player is out.
 export function after(state,players,me,hit){
   const scores={...state.scores},challenge=!!state.challenge
-  if(!hit&&(challenge||players.length===1))scores[me]=(scores[me]||0)+1
+  if(!hit&&(challenge||players.length===1))scores[me]=(scores[me]||0)+(challenge&&state.attempt?.worth||1)
   const out=scores[me]>=outAt
   return {scores,out,challenge:hit&&!out,next:players[(players.indexOf(me)+1)%players.length]}
 }

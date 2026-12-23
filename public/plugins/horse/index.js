@@ -1,7 +1,8 @@
-import {T,box,cyl,group,batch,ink,white} from '../../art.js'
+import {T,box,cyl,group,batch,figure,ink,white} from '../../art.js'
 import {solid} from '../../city.js'
 import {along,frame} from '../../venues.js'
-import {reach,power,toHoop,judge,after,offSpot,arc,flightMs,prize} from './rules.js'
+import {reach,power,maxPower,msPerMetre,toHoop,judge,after,offSpot,arc,flightMs,slackAt,worth,winner,outAt,win,BOT,court as match} from './rules.js'
+import {walk} from '../../bot-rules.js'
 import {earn} from '../../earn.js'
 // The basketball court at Vana-Kalamaja 9 in Kalamaja, OSM way 26904027 (leisure=pitch,
 // sport=basketball, two hoops; © OpenStreetMap contributors, ODbL 1.0, retrieved 2026-12-16).
@@ -11,10 +12,15 @@ export const court=frame(133.1,-577.86,1.378)
 // The marker stands in the gap of the west side fence, on the footpath beside the court.
 const door=court.world(-11.2,7.4)
 export const manifest={name:'Viis miinust',at:along(door.x,door.z),icon:'●',color:0xff993a,peaceful:true}
-let w,ball,charging,shot,seen,spot,ground
+let w,ball,charging,shot,seen,spot,ground,bot,bar,last,alone,sent
 // The loose ball waits on the court just inside the side gap, within reach of a player who walks in.
 const rest=[-7.8,.37,7.4]
 const hoop={x:0,z:-6} // the west rim, where every throw goes
+// B968: alone one plays the computer, on the rules of Varbola's and Võsu's courts: these are the spots it throws from.
+const {spotFor,botThrow,botChance}=match({rim:hoop,bot:BOT,spots:[{x:2,z:-.5},{x:-3.6,z:-1.6},{x:.5,z:1.6},{x:4.4,z:-2.4},{x:-1.6,z:-2.2},{x:-5.2,z:-.6}]})
+const waitAt={x:7.4,z:2.5},paces=3
+const players=()=>w.members.length===1?[w.net.id,BOT]:w.members
+const name=id=>id===BOT?'Arvuti':id===w.net.id?'Sina':w.name(id)
 function ring(g,r,y,z,c,arc=Math.PI*2,turn=0){
   const ring=new T.Mesh(new T.TorusGeometry(r,.05,8,56,arc).rotateZ(turn),new T.MeshStandardMaterial({color:c}))
   ring.userData.own=true;ring.rotation.x=Math.PI/2;ring.position.set(0,y,z);g.add(ring)
@@ -93,7 +99,7 @@ function basketball(root){
   return ball
 }
 export function enter(world){
-  w=world;charging=shot=seen=null
+  w=world;charging=shot=seen=null;alone=false;sent=null;last=w.now()
   // Play starts where the player stood: the city turns so the court lines up with the room.
   const at=court.local(w.back.x,w.back.z),clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
   w.warp(clamp(at.x,-9.4,9.4),clamp(at.z,-8,22.8),w.back.a-court.a)
@@ -106,10 +112,35 @@ export function enter(world){
   // The fence posts stand in the city; the room keeps the matching colliders.
   for(const d of [-1,1])w.solids.push(solid(d*10.25,7.4,.2,32,1.2),solid(0,7.4+d*16,20.5,.2,3.2))
   ball=basketball(w.root)
+  bot=Object.assign(figure(w.root,3),{at:{...waitAt,a:0},path:[],t:0,up:0});bot.visible=false
+  bar=powerBar()
 }
-function turn(){return w.members.includes(w.state.turn)?w.state.turn:w.members[0]}
+// The power bar: the green zone lies where the hoop is and narrows with the distance. No numbers (B968).
+function powerBar(){
+  const o=document.createElement('div'),zone=document.createElement('i'),fill=document.createElement('i'),hint=document.createElement('span')
+  o.id='throwBar';o.hidden=true
+  o.style.cssText='position:fixed;left:50%;bottom:112px;transform:translateX(-50%);width:min(340px,70vw);padding:10px 12px;border-radius:12px;background:#182232e6;color:#fff;font:600 14px DM,Arial;text-align:center;pointer-events:none;z-index:5'
+  const rail=document.createElement('div')
+  rail.style.cssText='position:relative;height:18px;border-radius:9px;background:#34435c;overflow:hidden;margin-bottom:7px'
+  zone.style.cssText='position:absolute;top:0;bottom:0;background:#3bb56a'
+  fill.style.cssText='position:absolute;top:5px;bottom:5px;left:0;width:0;background:#fff;border-radius:4px'
+  rail.append(zone,fill);o.append(rail,hint);document.body.append(o)
+  return {o,zone,fill,hint}
+}
+function showBar(on,d){
+  bar.o.hidden=!on
+  if(!on)return
+  const s=slackAt(d),pc=m=>Math.max(0,Math.min(100,m/maxPower*100))
+  bar.zone.style.left=pc(d-s)+'%';bar.zone.style.width=pc(d+s)-pc(d-s)+'%'
+  bar.fill.style.width=charging?pc(power(w.now()-charging))+'%':'0'
+  const text=worth(d)>1?'Kaugvise · kes seda ei korda, saab kaks miinust':'Lähivise · kes seda ei korda, saab ühe miinuse'
+  if(bar.hint.textContent!==text)bar.hint.textContent=text
+}
+function turn(){const ps=players();return ps.includes(w.state.turn)?w.state.turn:ps[0]}
+// Where the loose ball waits: on the gold spot when it must be matched, else by the free-throw line after a throw.
+const looseAt=s=>s.challenge?[s.attempt.x,.37,s.attempt.z]:s.attempt?[1.2,.37,-1.4]:rest
 function take(){
-  if(w.distance(ball.position)>reach)return w.toast('Move closer to the ball')
+  if(w.distance(ball.position)>reach)return w.toast('Mine pallile lähemale')
   w.change({owner:w.net.id,turn:w.net.id})
 }
 export function key(k){
@@ -117,36 +148,80 @@ export function key(k){
 }
 export function release(k){
   if(k!=='KeyF'||!charging||turn()!==w.net.id)return
-  const pw=power(w.now()-charging)
-  if(w.state.challenge&&offSpot(w.p,w.state.attempt)){charging=null;return w.toast("Return to the gold spot")}
-  const {x,z}=w.p,{hit,X,Z}=judge(w.p,pw,hoop)
-  charging=null
-  const {scores,out,challenge,next}=after(w.state,w.members,w.net.id,hit)
-  const attempt={t:w.now(),x,z,X,Z,hit,out,by:w.net.id}
-  w.change({owner:null,turn:next,scores:out?{}:scores,challenge,attempt},()=>{if(hit)earn(w.stats,prize,'horse')})
+  const pw=power(w.now()-charging);charging=null
+  if(w.state.challenge&&offSpot(w.p,w.state.attempt))return w.toast('Mine tagasi kuldsesse ringi')
+  throwBy(w.net.id,w.p,pw)
+}
+// One throw by `by` from q {x,z,a}: the room hears it, and every page shows the flight and its result.
+function throwBy(by,q,pw){
+  const {x,z}=q,d=toHoop(q,hoop),{hit,X,Z}=judge(q,pw,hoop,slackAt(d)),ps=players()
+  const {scores,out,challenge,next}=after(w.state,ps,by,hit)
+  const attempt={t:w.now(),x,z,X,Z,hit,out,by,worth:worth(d)}
+  if(out)attempt.win=winner(scores,ps,by)
+  sent=attempt.t
+  w.change({owner:null,turn:next,scores:out?{}:scores,challenge,attempt},null,()=>{sent=null})
+}
+// The computer's turn: it walks to its spot (or the gold one), looks up and throws.
+function botTurn(dt,mine,flying){
+  const at=bot.at,s=w.state
+  if(bot.goal!==(mine?waitAt:s.attempt?.t||0)){
+    bot.goal=mine?waitAt:s.attempt?.t||0;bot.t=0
+    bot.path=[mine?{...waitAt}:{...spotFor({challenge:s.challenge,attempt:s.attempt,round:bot.round=(bot.round||0)+1},w.p)}]
+  }
+  const there=flying&&!mine?false:walk(at,bot.path,paces,dt)
+  if(there){at.a=Math.atan2(at.x-hoop.x,at.z-hoop.z);bot.t+=dt}
+  bot.position.set(at.x,.07,at.z);bot.rotation.y=at.a
+  bot.userData.animate(w.now()/1000,!there&&bot.path.length>0)
+  bot.up=Math.max(0,bot.up-dt)
+  if(!mine&&there&&!flying&&bot.t>.55||bot.up)bot.userData.joints.arms.forEach(q=>q.rotation.set(2.5,0,0))
+  if(mine||flying||!there||bot.t<1.1||sent!=null)return
+  const d=toHoop(at,hoop),q=botThrow(at,Math.random()<botChance(d),Math.random())
+  bot.up=.5;throwBy(BOT,q,q.pw)
 }
 export function tick(){
+  const now=w.now(),dt=Math.min(.1,(now-last)/1000);last=now
+  // Alone at first: a fresh game against the computer, not the minuses somebody left behind.
+  if((w.members.length===1)!==alone){
+    alone=!alone;bot.visible=alone;charging=null
+    if(alone){bot.at={...waitAt,a:0};bot.goal=null;w.change({owner:null,turn:w.net.id,scores:{},challenge:false,attempt:null});w.toast('Arvuti mängib vastu · viis miinust kaotab, võit +'+win+' €')}
+  }
   const s=w.state,t=turn(),mine=t===w.net.id,held=s.owner===t
+  if(sent!=null&&s.attempt?.t===sent)sent=null
   spot.visible=!!s.challenge
   if(s.challenge)spot.position.set(s.attempt.x,.075,s.attempt.z)
   if(s.attempt&&s.attempt.t!==seen){
-    seen=s.attempt.t;shot=s.attempt
-    w.toast(w.name(shot.by)+(shot.out?' · Five misses! New game':shot.hit?' · Basket!':' · Miss'))
+    // One who walks in sees no old throw.
+    const old=seen==null&&now-s.attempt.t>flightMs
+    seen=s.attempt.t
+    if(!old){shot={...s.attempt,told:false}}
   }
-  const f=shot?(w.now()-shot.t)/flightMs:2
+  const f=shot?(now-shot.t)/flightMs:2
+  if(shot&&f>=1&&!shot.told){shot.told=true;told(shot)}
   if(f<1){
     const u=Math.max(0,f),q=arc(shot,u)
     ball.rotation.x=u*Math.PI*4
     ball.position.set(q.x,q.y,q.z)
   }else if(held){
-    const owner=mine?w.p:w.others.find(p=>p.id===t)
+    const owner=mine?w.p:t===BOT?null:w.others.find(p=>p.id===t)
     if(owner)ball.position.set(owner.x+.52,owner.y+1.22,owner.z)
-  }else{
-    ball.position.set(...rest)
-    if(mine&&w.distance(ball.position)<reach)w.prompt('E','Pick up ball',take)
+  }else if(t===BOT)ball.position.set(bot.at.x+.35,1.25,bot.at.z)
+  else{
+    ball.position.set(...looseAt(s))
+    if(mine&&w.distance(ball.position)<reach)w.prompt('E','Võta pall',take)
   }
-  const d=toHoop(w.p,hoop)
-  const goal=charging?'Power '+power(w.now()-charging).toFixed(1)+' / '+d.toFixed(1)+' m':held?'Aim at hoop · Hold F for distance':'Collect the ball'
-  return (mine?goal:w.name(t)+' shooting')+' · '+(s.challenge?'Match from gold spot · ':'')+w.members.map(id=>w.name(id)+' −'+(s.scores?.[id]||0)).join('  ')+' · X leave'
+  if(alone)botTurn(dt,mine,f<1)
+  showBar(mine&&held&&f>=1,toHoop(w.p,hoop))
+  const goal=!mine?name(t)+(t===BOT?' viskab':' viskab · oota'):held?'Sihi korvi · hoia F, lase lahti rohelisel':'Võta pall'
+  const row='miinuseid: '+players().map(id=>name(id)+' '+(s.scores?.[id]||0)).join(', ')
+  return goal+(s.challenge?mine?' · korda viset kuldsest ringist':' · peab viset kordama':'')+' · '+row+' · X lahku'
 }
-export function exit(){w.outside.position.set(0,0,0);w.outside.rotation.y=0;w.outside.updateMatrix();w=ball=spot=null;charging=null}
+// What a throw did, once the ball is down.
+function told(s){
+  const who=name(s.by)
+  if(s.out){
+    if(s.win===w.net.id){earn(w.stats,win,'horse');return w.toast('Võit! '+who+' sai viis miinust · +'+win+' €')}
+    return w.toast((s.by===w.net.id?'Said viis miinust':who+' sai viis miinust')+' · võitis '+name(s.win)+' · uus mäng')
+  }
+  w.toast(who+(s.hit?s.worth>1?' · korv kaugelt!':' · korv!':' · mööda'))
+}
+export function exit(){w.outside.position.set(0,0,0);w.outside.rotation.y=0;w.outside.updateMatrix();bar.o.remove();w=ball=spot=bot=bar=null;charging=null}
