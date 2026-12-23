@@ -12,3 +12,8 @@ test('B1745: a vertex list grows past its room and gives each attribute back on 
   assert.deepEqual([...l.take(2)].slice(0,4),[4,5,14,15])
   assert.ok(l.take(0) instanceof Float32Array&&l.take(0).length===30)
 })
+test('B1837 a list that is dropped keeps nothing and can start again',()=>{
+  const l=vertexList([1,2],2);for(let i=0;i<9;i++)l.add(i,i,i)
+  l.drop();assert.equal(l.count,0);assert.equal(l.take(1).length,0)
+  l.add(1,2,3);assert.deepEqual([...l.take(1)],[2,3])
+})

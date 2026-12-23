@@ -774,7 +774,10 @@ export function facades(kits=null){
       geo.setAttribute('room',new T.Float32BufferAttribute(rooms,1))
       geo.setAttribute('grime',new T.Float32BufferAttribute(dirt,2));geo.setAttribute('variety',new T.Float32BufferAttribute(seeds,1))
       geo.setAttribute('wearAt',new T.Float32BufferAttribute(wears,2)) // B1234
-      geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));yield* vertexNormals(geo);yield
+      geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+      // B1837: they are in the geometry now; the houses' roofAt lives as long as the tile and would keep these lists too.
+      for(const l of [xyz,uv,indices,tones,rooms,dirt,seeds,wears])l.length=0
+      yield* vertexNormals(geo);yield
       // B1238: each house its own; B1234, B1235: streaks, moss, chalky paint and worn corners by its kind.
       const m=new T.Mesh(geo,material??=worn(varied(wetted(grimy(streetAtlas()),'building'),'building'),'wall',STRIPS))
       m.castShadow=m.receiveShadow=m.userData.tileGeometry=true;root.add(m)

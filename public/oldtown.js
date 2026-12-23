@@ -222,7 +222,9 @@ export function oldTown(kits=null){
         if(!k)geo.setAttribute('grime',new T.Float32BufferAttribute(part.dirt,2))
         if(!k)geo.setAttribute('wearAt',new T.Float32BufferAttribute(part.wear,2)) // B1234
         geo.setAttribute('variety',new T.Float32BufferAttribute(part.seed,1))
-        geo.setAttribute('uv',new T.Float32BufferAttribute(part.uv,2));yield* vertexNormals(geo)
+        geo.setAttribute('uv',new T.Float32BufferAttribute(part.uv,2))
+        for(const l of Object.values(part))l.length=0 // B1837: in the geometry now, and a house's roofAt would keep them
+        yield* vertexNormals(geo)
         const m=new T.Mesh(geo,build()[k]);m.castShadow=m.receiveShadow=m.userData.tileGeometry=true;root.add(m)
       }
     }

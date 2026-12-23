@@ -188,11 +188,14 @@ test('B960 instances a tile holds are bounded: a big block costs about a thousan
   assert.equal(root.children.reduce((s,m)=>s+m.count,0),k.count)
 })
 test('B960 a ground-floor part gives way to a kept spot (a shop front, a marker); upper floors stay',()=>{
-  const line=rect(60,12),k=collector()
+  const line=rect(60,12)
   globalThis.document??={createElement:()=>({getContext:()=>pen,width:0,height:0})}
-  facades(k).add(line,0,14,undefined,[],undefined,undefined,typed('khrushchovka',line,14))
+  // B1837: a collector lets go of its parts once they are meshes, so each root has its own.
+  const built=()=>{const k=collector();facades(k).add(line,0,14,undefined,[],undefined,undefined,typed('khrushchovka',line,14));return k}
   const count=root=>root.children.reduce((s,m)=>s+m.count,0)
   const a={children:[],add(m){this.children.push(m)}},b={children:[],add(m){this.children.push(m)}}
-  k.finish(a,[]);k.finish(b,[[30,0,4]])
-  assert.ok(count(b)<count(a)&&count(a)-count(b)<20)
+  built().finish(a,[]);built().finish(b,[[30,0,4]])
+  const whole=count(a),once=built(),c={children:[],add(m){this.children.push(m)}};once.finish(a,[]);once.finish(c,[])
+  assert.equal(c.children.length,0,'nothing is kept after the meshes are made')
+  assert.ok(count(b)<whole&&whole-count(b)<20)
 })

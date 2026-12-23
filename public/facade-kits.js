@@ -250,6 +250,7 @@ export function kits(){
         root.add(mesh)
         yield
       }
+      cells.clear() // B1837: in the meshes now; a door or a balcony that is kept would keep the lists of the whole tile
     }
   }
 }

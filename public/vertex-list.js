@@ -19,7 +19,10 @@ export function vertexList(sizes,room=2048){
       for(let i=0;i<k;i++)from+=sizes[i]
       for(let i=0,p=from,q=0;i<n;i++,p+=width)for(let e=0;e<size;e++)out[q++]=a[p+e]
       return out
-    }
+    },
+    // B1837: the numbers are in the geometry now. Whoever keeps a function of the builder (the traffic asks the street
+    // surface what is under it) would keep this copy of a whole tile too.
+    drop(){a=new Float32Array(width);at=0;list.count=0}
   }
   return list
 }

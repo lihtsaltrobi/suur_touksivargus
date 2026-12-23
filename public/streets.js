@@ -1424,7 +1424,7 @@ export function pavement(t,{snow=seasonCover.snow.value>0}={}){
       geo.setAttribute('along',new T.BufferAttribute(mesh.take(6),1))
       geo.setAttribute('rank',new T.BufferAttribute(mesh.take(7),1)) // B1610: road-layers.js
       yield
-      geo.setIndex(faces);yield* vertexNormals(geo)
+      geo.setIndex(faces);faces.length=0;mesh.drop();yield* vertexNormals(geo)
       const m=new T.Mesh(geo,roadPaint)
       m.renderOrder=.5 // B1385: after the houses in front of it, before the ground under it
       m.receiveShadow=m.userData.tileGeometry=true;t.g.add(m)
