@@ -59,7 +59,7 @@ export const doors={
   Hatch:{half:.875,hinge:-.7,length:1.1,sill:.27,waist:.945,top:1.36,inset:.2}, // B1616: the ride-hailing hatch and estate
   Sport:{half:.918,hinge:-.86,length:1.38,sill:.25,waist:.765,top:1.05,inset:.3}, // B1884: sportcar.glb, the wedge
   Coupe:{half:.815,hinge:-.62,length:1.22,sill:.326,waist:.9,top:1.26,inset:.29}, // B1904: coupe.glb, one long door a side
-  Crossover:{half:.915,hinge:-.72,length:1.12,sill:.39,waist:1.02,top:1.49,inset:.24}, // B1883: crossover.glb
+  Crossover:{half:.905,hinge:-.81,length:1.08,sill:.39,waist:1.1,top:1.5,inset:.26}, // B1904: crossover.glb
   SUV:{half:.93,hinge:-.888,length:1.054,sill:.42,waist:1.18,top:1.62,inset:.3}, // B1904: suv.glb
   Estate:{half:.905,hinge:-.866,length:1.064,sill:.262,waist:.94,top:1.335,inset:.28}, // B1904: estate.glb
   Saloon:{half:.9,hinge:-.935,length:1.097,sill:.304,waist:.965,top:1.36,inset:.28}, // B1904: saloon.glb

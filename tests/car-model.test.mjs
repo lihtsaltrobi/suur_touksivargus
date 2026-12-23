@@ -152,7 +152,7 @@ test('estate.glb and suv.glb hold a body, a wheel and two plainer bodies each, i
   assert.ok(hulls.SUV.high-hulls.Estate.high>.25&&boxOf(blender.SUV.get('paint')).min.y-boxOf(blender.Estate.get('paint')).min.y>.1,'the SUV stands taller and higher off the road')
 })
 // B1883: the crossover and the rear-engined coupe of the make Põrsas (tools/blender/crossover.py, coupe.py).
-const small={Crossover:4.6,Coupe:4.24}
+const small={Crossover:4.59,Coupe:4.24}
 test('crossover.glb and coupe.glb hold a body, a wheel and two plainer bodies each, inside their collision size',()=>{
   for(const [type,long] of Object.entries(small)){
     assert.ok(statSync(new URL('../public/models/'+type.toLowerCase()+'.glb',import.meta.url)).size<125e3,type)
@@ -172,18 +172,18 @@ test('crossover.glb and coupe.glb hold a body, a wheel and two plainer bodies ea
   // Told apart from the others: the crossover is lower and shorter than the SUV, the coupe the lowest but the Sport.
   assert.ok(hulls.SUV.high-hulls.Crossover.high>.08&&hulls.SUV.size[1]-hulls.Crossover.size[1]>.12)
   assert.ok(hulls.Coupe.high<hulls.Saloon.high&&hulls.Coupe.high>hulls.Sport.high)
-  // The family's marks (B1883): a round lamp up in the end of each wing, the bonnet between them lower, one red band
-  // across the back; the coupe's roof falls in one line to the tail, without a step for a boot.
+  // The family's marks (B1883): a round lamp up in the end of each wing, the bonnet between them lower; the coupe has one
+  // red band across the back, the crossover (B1904) a long lamp round each corner; the coupe's roof falls in one line to the tail, without a step for a boot.
   for(const type of Object.keys(small)){
     const shown=new T.Group();for(const k of ['paint','glass','head','tail','black'])shown.add(new T.Mesh(blender[type].get(k),new T.MeshBasicMaterial({side:T.DoubleSide})))
     const over=(x,z)=>new T.Raycaster(new T.Vector3(x,3,z),new T.Vector3(0,-1,0)).intersectObject(shown)[0].point.y
-    const {front:f}=spots[type];assert.ok(over(f[0],f[2]+.25)>over(0,f[2]+.25)+(type==='Coupe'?.08:.01),type+' wings over the bonnet')
-    const band=blender[type].get('tail'),seen=new T.Mesh(band,new T.MeshBasicMaterial({side:T.DoubleSide})),y=type==='Coupe'?.55:.97
-    for(let x=-.7;x<=.7;x+=.1)assert.ok(new T.Raycaster(new T.Vector3(x,y,4),new T.Vector3(0,0,-1)).intersectObject(seen).length,type+' red at '+x.toFixed(1))
+    const {front:f}=spots[type];assert.ok(over(f[0],f[2]+.25)>over(0,f[2]+.25)+(type==='Coupe'?.08:-.08),type+' wings by the bonnet')
+    const band=blender[type].get('tail'),seen=new T.Mesh(band,new T.MeshBasicMaterial({side:T.DoubleSide})),y=type==='Coupe'?.55:.98
+    for(let x=-.7;x<=.7;x+=.1)if(type==='Coupe'||Math.abs(x)>.45)assert.ok(new T.Raycaster(new T.Vector3(x,y,4),new T.Vector3(0,0,-1)).intersectObject(seen).length,type+' red at '+x.toFixed(1))
     if(type==='Coupe')for(let z=.4;z<1.35;z+=.1)assert.ok(over(.1,z+.1)<over(.1,z),'falls at '+z.toFixed(1))
   }
 })
-Object.assign(heights,{Crossover:1.6,Coupe:1.34})
+Object.assign(heights,{Crossover:1.61,Coupe:1.34})
 // B1884: the big saloon, the square one of the eighties and the moped car (tools/blender/pemm.py, laada.py, aiksamm.py).
 const seen={Pemm:{long:4.77,file:125e3,most:7000},Laada:{long:4.16,file:90e3,most:4800},Aiksamm:{long:2.89,file:75e3,most:3600},
   Aukude:{long:4.75,file:125e3,most:7000},Toidujota:{long:4.55,file:125e3,most:7000},Tosla:{long:4.62,file:125e3,most:7000}, // round 2

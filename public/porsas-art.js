@@ -47,8 +47,8 @@ bodies.Coupe=(o,color)=>{
   wipers(o,[.8,1.6,2.35,.33],[1.03,1.43,1.72,.22])
 }
 bodies.Crossover=(o,color)=>{
-  if(blender.Crossover)return blenderBody(o,'Crossover',color,[[1.085,1.35,0,-.93],[1.556,0,0,-.13]])
-  wheels(o,.825,1.38,.74,5);o=group(o);o.scale.x=.94
+  if(blender.Crossover)return blenderBody(o,'Crossover',color,[[1.16,1.35,0,-.79],[1.505,0,0,-.21]])
+  wheels(o,.805,1.38,.74,5);o=group(o);o.scale.x=.94
   form(o,color,[[.36,1.84,4.5],[.52,1.98,4.76],[.86,2,4.72],[1.02,1.9,4.5]],-12)
   form(o,color,[[.98,1.5,1.35,-1.48],[1.1,1.3,1.05,-1.36]],-12)
   form(o,glass,[[.99,1.84,3.4,.42],[1.36,1.66,2.75,.38],[1.6,1.46,2,.24]],-12)
