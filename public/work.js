@@ -17,6 +17,7 @@ import * as named from './name-store.js'
 import {earn} from './earn.js'
 import {track} from './job-registry.js'
 
+export const opened=[] // B1698: who wants to know that the app was opened (tookassa.js, whose panel is above the jobs)
 const store='tood',office={x:6/Math.SQRT2,z:14/Math.SQRT2}
 let state=fresh(),owner,run=null,props=[],el=null,sig=''
 const marks=Object.entries(posts).map(([id,q])=>({id,x:q.x,z:q.z,color:0x59f7ac,icon:'€',label:byId[id].title}))
@@ -139,7 +140,7 @@ onSetup(()=>{
   load()
   const {box}=mount('work','Tööd')
   el=make('div','app-part');el.id='workList';box.append(el,note('Korduvad tööd · uuendus kehtib järgmisel tööl · välimus ja kodu ostetakse mujal'))
-  phoneApp.addApp('work',{title:'Tööd',el:box,show:on=>{if(on)draw(true)}})
+  phoneApp.addApp('work',{title:'Tööd',el:box,show:on=>{if(on){for(const f of opened)f();draw(true)}}})
 })
 onUi(310,()=>{if(phoneApp.open&&phoneApp.app==='work')draw()})
 onKey(51.5,e=>{if(e.code==='KeyX'&&run&&!w.game){stop('Töö jäi pooleli');return true}})

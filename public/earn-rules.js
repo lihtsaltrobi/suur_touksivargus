@@ -5,6 +5,7 @@
 // stats.money write is 'game') has only the overall caps.
 export const caps={
   arena:{each:20,hour:600},      // a round won; a solo round vs the bot takes seconds
+  benefit:{each:20,hour:40},     // B1698: a visit to the Töötukassa, once in at least a game day in the game (server only)
   blocks:{each:40,hour:800},     // +10 a point, +40 a match
   canvass:{each:25,hour:60},     // once a day
   burglary:{each:40,hour:120},   // B871: an NPC flat's loot (burglary-rules.js most), one per door in 30 min

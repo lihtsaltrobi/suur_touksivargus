@@ -4,6 +4,7 @@
 //   {progress:{migrate:{key:value},first?,last?}}             the one-time move of what its browser kept, in parts
 // The identity's other tabs get a change as {progress:{set}}, and the whole progress after a move.
 import {log} from '../log.mjs'
+import {tookassaLate} from './tookassa.mjs'
 
 export const progressField={
   progress(m,{s,p,now,c,w}){
@@ -22,6 +23,7 @@ export const progressField={
       // Moved already (another tab, or a page from before that wrote here): the server's copy stays.
       if(conflict)log('info','progress-conflict',{keys:conflict})
       const view=store.view(p.uid,now)
+      tookassaLate(w,p.uid,now) // B1698: whoever was fired before
       w.send(s,{progress:{...view,...refused.length&&{refused:refused.slice(0,40)}}})
       if(!conflict)for(const [t,q] of w.peers)if(t!==s&&q.uid===p.uid)w.send(t,{progress:view})
       return

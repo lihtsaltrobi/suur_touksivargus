@@ -16,6 +16,7 @@ import {extras as placeExtras} from './places.js'
 import {extras as shopExtras,chats} from './shops.js'
 import {roles,shopRoles,placeRole,placePlan,plans,shopSpots,clerkOf,customers,chatter,every,isSnelli,snelli,tourists,exchange,round,lobby,idOf,zoomer,deadpan,reaction} from './staff-rules.js'
 import {typeOf,plan as shopPlan,sizes} from './shop-room-rules.js'
+import {kind as office} from './tookassa-rules.js' // B1698: its counter has a menu of its own (tookassa.js)
 import {releaseMouse} from './input.js'
 import {G,testApi,onSetup,net,ui,w as game} from './game.js'
 
@@ -238,7 +239,7 @@ placeExtras.push((w,place)=>{
   // B1442: a shop from the map has the floor plan of its kind and room size (shop-room-rules.js), the talk at the till.
   const plan=typeOf(place)?shopPlan(place.shop,w.dims||sizes[0]):plans[placePlan(place)],id='place-'+place.id,seed=idOf(id),fi=isSnelli(place)
   const profile=fi?{...wardrobe(1525),model:1,hair:6,hairColor:2,skin:0}:wardrobe(seed%9973)
-  return hire(w,{id,role:placeRole(place),staff:plan.staff,look:fi?2:seed%4,profile,talk:place.kind==='toitlustus'?{...plan.talk,z0:-2.4,z1:-1.4}:plan.talk,desk:plan.desk,
+  return hire(w,{id,role:placeRole(place),staff:plan.staff,look:fi?2:seed%4,profile,talk:place.kind===office?null:place.kind==='toitlustus'?{...plan.talk,z0:-2.4,z1:-1.4}:plan.talk,desk:plan.desk,
     top:plan.desk?plan.desk.h:placePlan(place)==='club'?1.2:1.1,spots:place.kind==='toitlustus'?[]:plan.spots,
     shelf:false,basket:place.kind==='pood',seated:true,finns:fi})
 })

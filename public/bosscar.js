@@ -11,7 +11,7 @@ let was='',since=0,next=0
 onFrame(205,()=>{
   // Firing follows getting in, however the car was entered.
   if(fires(was,G.rideId)){
-    if(sack()){sound.blip();toast('Võtsid ülemuse auto. Oled vallandatud.')}
+    if(sack()){sound.blip();toast('Võtsid ülemuse auto. Oled vallandatud ja ravikindlustus lõppes.')}
     else toast('Ülemuse auto jälle · vallandatud oled niikuinii')
   }
   was=G.rideId

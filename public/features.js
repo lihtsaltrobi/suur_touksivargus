@@ -84,6 +84,7 @@ import './simulation.js'
 import './hiphop.js'
 import './work.js'
 import './job-book.js' // B1881: Tööotsad, the paid jobs and missions with guidance
+import './tookassa.js' // B1698: health insurance by work, the Töötukassa
 import './club-girls.js' // B1576
 import './concerts-play.js'
 import './office.js' // B910

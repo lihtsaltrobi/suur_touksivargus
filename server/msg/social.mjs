@@ -8,6 +8,7 @@ import {gifts,validGift} from '../../public/gift-rules.js'
 import {tell} from './money.mjs'
 import {hello as bagsHello} from './bags.mjs'
 import {PROTOCOL} from '../../public/protocol.js'
+import {tookassaHello} from './tookassa.mjs'
 
 export const social={
   // B1368: the player's identity (server/identity.mjs). The first token a connection shows, or a
@@ -34,6 +35,7 @@ export const social={
     let kept=null
     try{kept=w.progress?.view(me.id,now)}catch{}
     if(kept)w.send(s,{progress:kept})
+    try{tookassaHello(w,s,p,now)}catch(e){console.error('tookassa',e.message)} // B1698: the job and the health insurance
     // B1623: this identity's gear (server/gear.mjs); on:true also tells the page that purchases go through here.
     if(w.gear){
       let have=null

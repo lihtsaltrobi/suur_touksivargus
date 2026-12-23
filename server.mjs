@@ -130,6 +130,8 @@ import {arrestKeeper,modeOf as arrestMode} from './server/arrest.mjs'
 import {arrestField} from './server/msg/arrest.mjs'
 import {fineKeeper} from './server/fines.mjs' // B1695
 import {fineField} from './server/msg/fines.mjs'
+import {tookassaStore} from './server/tookassa.mjs' // B1698
+import {tookassaField,tookassaTick,tookassaGone} from './server/msg/tookassa.mjs'
 import {rideKeeper,modeOf as rideMode} from './server/rides.mjs'
 import {ridesField} from './server/msg/rides.mjs'
 import {pokerKeeper,recover as pokerRecover,modeOf as pokerMode} from './server/poker.mjs'
@@ -383,6 +385,15 @@ if(gear){
   gearSaved.prune(Date.now());setInterval(()=>gearSaved.prune(Date.now()),3600000).unref()
   setInterval(()=>gear.summary(),600000).unref() // the shadow counters, one line when they moved
 }
+// B1698: who has a job or is registered as unemployed, and so has health insurance: a knockout's ambulance is then free.
+// TOOKASSA=off: none of this, everyone pays the fee as before and the page keeps the job itself.
+const tookassa=process.env.TOOKASSA==='off'?null:tookassaStore(process.env.GRAFFITI_DB)
+function keepWork(fn){try{fn()}catch(e){quiet.hit('error','tookassa',fault(e),'tookassa')}}
+if(tookassa){
+  tookassa.prune(Date.now());setInterval(()=>keepWork(()=>tookassa.prune(Date.now())),3600000).unref()
+  setInterval(()=>keepWork(()=>tookassaTick(w,Date.now())),5000).unref()
+  setInterval(()=>keepWork(()=>tookassa.save(Date.now())),30000).unref()
+}
 const reps=repStore(process.env.GRAFFITI_DB) // B1590: street rep from Pudeli-Enn's handovers, per identity
 // B1569: the Börs, the share and the players' coins; a running pump's crypto bros buy every half minute.
 const bourse=investStore(process.env.GRAFFITI_DB,money)
@@ -418,7 +429,7 @@ const skies=climateStore(process.env.GRAFFITI_DB) // B1727: the weather stations
 // B883: the spring bonfire on Stroomi rand; pallets for it are sold in the map's hardware shops.
 const fires=fireKeeper(process.env.GRAFFITI_DB,{shops:shopSource.shops.filter(s=>s.shop==='raud')})
 const sleigh=santaKeeper(process.env.GRAFFITI_DB,santaMode(process.env.SANTA),!!debug||testClock) // B1937
-const stores=[skies,fires,sleigh,kept,progress,gearSaved,paint,wall,contest,board,builds,elect,flats,ids,texts,gifts,paces,bugs,money,desk,bourse,work,reps,garage,insured,scores,plots,tales,trade,homes,locks,pals] // B1374: closed on shutdown
+const stores=[tookassa,skies,fires,sleigh,kept,progress,gearSaved,paint,wall,contest,board,builds,elect,flats,ids,texts,gifts,paces,bugs,money,desk,bourse,work,reps,garage,insured,scores,plots,tales,trade,homes,locks,pals] // B1374: closed on shutdown
 texts.prune(Date.now());setInterval(()=>texts.prune(Date.now()),3600000).unref()
 gifts.prune(Date.now());setInterval(()=>gifts.prune(Date.now()),3600000).unref()
 const loot=pickupLedger() // B906
@@ -542,7 +553,7 @@ function room(key){
 // B989: the field handlers by domain (server/msg). One packet's fields run in this fixed order,
 // whatever order they arrive in; a handler returning true ends the packet, and '|' ends it for a visit.
 const w={peers,send,all,inRoom,some:broadcast,room,sendTags,venues,plugins,contest,awayAfter,testClock,loot,leaps,paint,wealth,memorial,board,sea,gang,insured,scores,elect,electNow,
-  setShift:v=>{shift=v},showElection,builds,wall,showWall,robs,texts,gifts,flats,ids,paces,bugs,money,keeper,progress,gear,thieves,ladies,fires,sleigh,parcels,studio,reps,news,alarm,bourse,work,garage,farm:plots,story:tales,trade,homes,locks,pals,shots,health,wanted,arrests,fines:fineKeeper({money}),rides,poker,laps,games,climate:skies,folk:crowd(),
+  setShift:v=>{shift=v},showElection,builds,wall,showWall,robs,texts,gifts,flats,ids,paces,bugs,money,keeper,progress,gear,thieves,ladies,fires,sleigh,parcels,studio,reps,news,alarm,bourse,work,garage,farm:plots,story:tales,trade,homes,locks,pals,shots,health,wanted,arrests,fines:fineKeeper({money}),rides,poker,laps,games,climate:skies,folk:crowd(),tookassa,testState:!!debug||testClock,
   bags:process.env.BAGS==='off'?null:bagKeeper({money,gear}),connOf:p=>conns.get(p)}
 setInterval(()=>peopleTick(w,Date.now()),1000).unref() // B1922
 // B1917: a dead player's bag lies in the city for a few minutes (server/bags.mjs). BAGS=off: nobody leaves one. Cash that a
@@ -550,10 +561,10 @@ setInterval(()=>peopleTick(w,Date.now()),1000).unref() // B1922
 setInterval(()=>bagsTick(w,Date.now()),1000).unref()
 function bagsBack(){try{for(const b of bagRecover(money,Date.now()))tellPurse(w,b.who,b.state)}catch(e){quiet.hit('error','bag-recover',fault(e),'bag-recover')}}
 setTimeout(bagsBack,0);setInterval(bagsBack,300000).unref()
-const fields={...presence,...world,...contests,...hits,...social,...pace,...bug,...purse,...thief,...mobField,...insureField,...scoresField,...daam,...kevadtuli,...santa,...courier,...tv,...taara,...invest,...deskField,...jasper,...estateField,...doorField,...sniper,...farmField,...voicechat,...cars,...people,...storyField,...friendsField,...progressField,...gearField,...healthField,...wantedField,...arrestField,...fineField,...ridesField,...pokerField,...gamesField,...climateField,...bagField}
+const fields={...presence,...world,...contests,...hits,...social,...pace,...bug,...purse,...thief,...mobField,...insureField,...scoresField,...daam,...kevadtuli,...santa,...courier,...tv,...taara,...invest,...deskField,...jasper,...estateField,...doorField,...sniper,...farmField,...voicechat,...cars,...people,...storyField,...friendsField,...progressField,...gearField,...healthField,...wantedField,...arrestField,...fineField,...tookassaField,...ridesField,...pokerField,...gamesField,...climateField,...bagField}
 // B1629: arrest before gear, money and crime, so a page's arrest is checked against the record, purse and chase from
 // before its own changes in the same packet.
-const fieldOrder=['ping','who','toggleChill','pos','air','arrest','fine','gear','pickup','bag','money','crime','wealth','fallen','candle','math','gather','seaboss','mob','insure','scores','election','friends','build','like','pop','rob','thief','daam','kevadtuli','santa','courier','tv','taara','invest','desk','jasper','estate','door','sniper','farm','voice','cars','people','story','progress','bug','rides','poker','games','climate','|',
+const fieldOrder=['ping','who','toggleChill','pos','air','arrest','fine','gear','pickup','bag','money','tookassa','crime','wealth','fallen','candle','math','gather','seaboss','mob','insure','scores','election','friends','build','like','pop','rob','thief','daam','kevadtuli','santa','courier','tv','taara','invest','desk','jasper','estate','door','sniper','farm','voice','cars','people','story','progress','bug','rides','poker','games','climate','|',
   'spray','contact','strike','change','phone','dm','gift','giftOpen','chat','apartment','event','ward','shots','health','pace']
 // B1365: a test server can make a handler throw, to check the error path and its log line.
 if(testClock){fields.fail=()=>{throw Error('forced by test')};fieldOrder.unshift('fail')}
@@ -623,7 +634,7 @@ sockets.on('connection',(s,req)=>{
     }
   })
   s.on('close',(code,reason)=>{
-    peers.delete(s);park(w,p);leaveHome(w,p);fires.gone(p.id);sleigh.gone(p.id);keepPlayer(()=>keeper.leave(p,Date.now()));health?.guard(()=>health.leave(p,Date.now()));wanted?.guard(()=>wanted.leave(p,Date.now()));if(gear)keepGear(()=>gear.leave(p,Date.now()));leaveDiamond(w,p);perIp.release(ip);contest.forget(id);snapKeys.delete(snapKey);if(!peers.size){rooms.clear();rides?.clear()}
+    peers.delete(s);park(w,p);keepWork(()=>tookassaGone(w,p,Date.now()));leaveHome(w,p);fires.gone(p.id);sleigh.gone(p.id);keepPlayer(()=>keeper.leave(p,Date.now()));health?.guard(()=>health.leave(p,Date.now()));wanted?.guard(()=>wanted.leave(p,Date.now()));if(gear)keepGear(()=>gear.leave(p,Date.now()));leaveDiamond(w,p);perIp.release(ip);contest.forget(id);snapKeys.delete(snapKey);if(!peers.size){rooms.clear();rides?.clear()}
     // B1365: an abnormal close is logged with its code; a limit's flood of closes as one line a minute.
     quiet.end('bad '+id)
     const why=c.why||(c.error==='WS_ERR_UNSUPPORTED_MESSAGE_LENGTH'?'size-limit':c.error)

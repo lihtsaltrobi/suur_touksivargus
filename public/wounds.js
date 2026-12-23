@@ -14,6 +14,7 @@ import {purse} from './purse.js'
 import {gear} from './gear.js'
 import {place} from './resume.js'
 import {wakeNote} from './knockout-rules.js' // B1697: the fee from the starting sum up, nothing below it
+import {insurance} from './employ.js' // B1698: none with health insurance
 import {took} from './hitfx.js'
 import {nearestOfficer} from './officers.js'
 
@@ -99,8 +100,8 @@ function respawn(){
   Object.assign(p,{x,z,a,y:floor(x,z)+.1,dead:0,fall:0});G.vy=0
   town.update(p.x,p.z,net.now()/1000)
   place() // B1725: held there until the hospital's ground is in, then put on it (resume.js)
-  const note=wakeNote(stats.money)
-  stats.health=100;purse.respawn()
+  const insured=insurance(),note=wakeNote(stats.money,insured)
+  stats.health=100;purse.respawn(insured)
   cover.start(true);toast('Hospital · '+h.name+' · '+note)
 }
 // B1627: the server's word. {hurt:{by,dmg,hp,armour,kind,head,dead}}: the same flash as damage(), the health it says

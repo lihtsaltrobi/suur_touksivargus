@@ -6,6 +6,7 @@
 // their words are made up. Pure, for staff.js and the tests.
 import {hash} from './chats-rules.js'
 import {busy} from './diners-rules.js'
+import {adviser,kind as tookassa} from './tookassa-rules.js'
 
 const R=Math.PI/2,frac=n=>(n>>>0)/4294967296
 export const idOf=id=>[...String(id)].reduce((h,c)=>Math.imul(h^c.charCodeAt(0),16777619)>>>0,2166136261)
@@ -109,6 +110,7 @@ export const roles={
     topics:[{q:'Mis siin kõige parem on?',a:'Kõige kallim. Nii ütles ülemus.'},
       {q:'Kas see on kvaliteetne?',a:'Kvaliteetsem kui eelmine. Eelmine läks katki.'},
       {q:'Kas allahindlust saab?',a:'Saab. Järgmisel aastal.'}]},
+  adviser, // B1698: at the Töötukassa
   // The minigame rooms that are businesses too (plugins/maakler, plugins/boutique).
   agent:{title:'Maakler',idle:'type',
     lines:['Asukoht, asukoht, asukoht.','See korter on hubane. Väike.','Vaade on tõesti olemas.','Sissekolimisvalmis! Peaaegu.','Hind on läbiräägitav. Üles.'],
@@ -138,7 +140,7 @@ export const shopRoles={kribu:'cashier',kolde:'cashier',rita:'cashier',purks:'se
   kalts:'stylist',sport:'stylist',ilu:'stylist',elektroonika:'clerk',raud:'clerk',sisustus:'clerk',lilled:'clerk',raamat:'clerk'}
 export const placeRoles={majutus:'receptionist',toitlustus:'server',pood:'cashier',apteek:'pharmacist',pank:'teller',post:'postal',
   vald:'official',kool:'secretary',kirik:'verger',raamatukogu:'librarian',muuseum:'guard',kino:'ticket',teater:'ticket',
-  kontserdimaja:'ticket',kultuurikeskus:'host',ooklubi:'bartender'}
+  kontserdimaja:'ticket',kultuurikeskus:'host',ooklubi:'bartender',[tookassa]:'adviser'}
 // An eatery from the map: a café gets a barista, a pub a bartender, the rest someone serving.
 export function placeRole(place){
   if(place.shop&&shopRoles[place.shop])return shopRoles[place.shop] // B1442: the shops from the map by their kind

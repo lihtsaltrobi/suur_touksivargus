@@ -207,8 +207,9 @@ export function furnish(w,place,menu,{open=false,h=7,size}={}){
   // B1442: a shop from the map has a room of its own kind and size (shop-room-art.js).
   if(typeOf(place))return shopRoom(w,place,{open,h,size})
   const g=w.root,kind=place.kind,club=kind==='ooklubi',dark=club||kind==='kino'
-  const color=dark?0x342551:0xe9ba83,trim=dark?0xe362b0:0x157679
-  box(g,dark?0x20203a:0xbf865f,0,-.12,open?-.1:0,15,.24,open?15.7:16)
+  const office=kind==='tootukassa' // B1698: pale walls and a blue-grey trim
+  const color=dark?0x342551:office?0xe8ebe6:0xe9ba83,trim=dark?0xe362b0:office?0x23475c:0x157679
+  box(g,dark?0x20203a:office?0x9aa3a6:0xbf865f,0,-.12,open?-.1:0,15,.24,open?15.7:16)
   for(const d of [-1,1]){
     w.wall(7*d,0,.4,15,h,color)
     if(open&&d>0){
@@ -275,7 +276,7 @@ export function furnish(w,place,menu,{open=false,h=7,size}={}){
         box(g,trim,x,1.61,-5.21,.04,.98,.04)
       })
       gather(g) // B1826: the dishes of the counter in one draw
-    }else sign(g,{majutus:'VASTUVÕTT',pood:'KASSA',apteek:'APTEEK',pank:'KLIENDID',post:'PAKID',vald:'INFO',kool:'INFO',kirik:'KÜÜNLAD'}[kind]||'KOHV',0,1.6,-4.82,2.4,.58)
+    }else sign(g,{majutus:'VASTUVÕTT',pood:'KASSA',apteek:'APTEEK',pank:'KLIENDID',post:'PAKID',vald:'INFO',kool:'INFO',kirik:'KÜÜNLAD',tootukassa:'LETT 1'}[kind]||'KOHV',office?-1.9:0,1.6,-4.82,2.4,.58)
     for(const side of [-1,1])for(const z of [-1,3]){
       const x=side*3.7
       w.wall(x,z,1.9,1.2,.87,null);stand(g,'pubtable',{x,z})

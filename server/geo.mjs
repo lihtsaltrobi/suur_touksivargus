@@ -33,6 +33,7 @@ import {storeys,corners} from '../public/storeys.js'
 import {kaarsildFix,parted} from './kaarsild.mjs'
 import {surfaceClass} from '../public/road-surface.js'
 import {decode} from './rural-tiles.mjs'
+import {offices as tookassaOffices} from '../public/tookassa-rules.js'
 import {parse as parseLandmarks,near as landmarksNear,replaces as landmarkReplaces} from '../public/landmark-rules.js'
 import {churchesNear} from './churches.mjs'
 import {crossingsAt} from './crossings.mjs'
@@ -95,6 +96,13 @@ for(const real of JSON.parse(gunzipSync(readFileSync(new URL('./town-places.json
 // B1442: the shops of central Tallinn from OSM with made-up names and their doors on the street (tools/pack-shops.mjs).
 export const shopSource=JSON.parse(gunzipSync(readFileSync(new URL('./shops.json.gz',import.meta.url))))
 for(const place of shopSource.shops){
+  venues.set('place-'+place.id,place)
+  const key=Math.round(place.x/300)+','+Math.round(place.z/300)
+  if(!placeTiles.has(key))placeTiles.set(key,[])
+  placeTiles.get(key).push(place)
+}
+// B1698: the offices of the Töötukassa (public/tookassa-rules.js), each a place with a door, a room and an adviser.
+for(const place of tookassaOffices){
   venues.set('place-'+place.id,place)
   const key=Math.round(place.x/300)+','+Math.round(place.z/300)
   if(!placeTiles.has(key))placeTiles.set(key,[])

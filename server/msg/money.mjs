@@ -5,6 +5,8 @@
 import {legacyOf,validTab} from '../money.mjs'
 import {coach} from '../../public/powers-rules.js'
 import {atmNear} from '../atms.mjs'
+import {feeOf} from '../../public/knockout-rules.js'
+import {worked,paidWork} from './tookassa.mjs'
 
 const reach=3.2+3 // the bank prompt's reach plus lag
 export const purse={
@@ -38,8 +40,8 @@ export const purse={
       const guest=b=>p.room==='city'&&atmNear(b.id,p.x,p.z,reach),at=b=>p.room==='city'&&Math.hypot(p.x-b.x,p.z-b.z)<=reach||guest(b)
       r=money.bank(p.uid,tab,o.seq,o.bank,now,at,guest)
     }else if(o.respawn===true){
-      // B1656: the knockout's fee and the fill-up to the starting cash, decided here.
-      r=money.respawn(p.uid,tab,o.seq,now)
+      // B1656: the knockout's fee, decided here. B1698: none with health insurance, by the server's own record.
+      r=money.respawn(p.uid,tab,o.seq,now,feeOf(w.tookassa?.cover(p.uid,now)))
     }else{
       // B1631: shadow, a page's poker cash-out against the stack of its seat on the room's table (server/poker.mjs).
       if(o.why==='poker'&&w.poker&&!(money.ack(p.uid,tab)>=o.seq))w.poker.guard(()=>w.poker.cashOut(p,o.d,w.room('poker').values.g))
@@ -50,6 +52,8 @@ export const purse={
     if(!r)return
     w.send(s,{money:{...r.state,ack:r.ack,result:r.result&&{seq:o.seq,...r.result}}})
     if(!r.again&&r.result?.ok)tell(w,p.uid,r.state,s)
+    // B1698: a finished run of a board job.
+    if(!r.again&&r.result?.ok&&o.d>0&&paidWork.includes(o.why))worked(w,p,o.why,now)
     // B1627: Kilbinahk bought from Treener Välk (powers.js) at its price: the server's damage takes it into account.
     if(!r.again&&r.result?.ok&&typeof o.why==='string'&&o.why.startsWith('power-')&&o.d===-coach.price)w.health?.power(p,o.why.slice(6),now)
   }

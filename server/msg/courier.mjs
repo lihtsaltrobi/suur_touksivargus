@@ -4,6 +4,7 @@
 // it did, within the caps of 'parcel' (public/earn-rules.js), which both share. A DEBUG server
 // takes {test:{event,fragile,turn}} for the next pick-up.
 import {tell} from './money.mjs'
+import {worked} from './tookassa.mjs'
 
 const act=['pick','second','give','drop']
 export const courier={
@@ -26,7 +27,9 @@ export const courier={
     const what=act.find(k=>o[k]===true)
     if(!what)return
     if(what!=='drop'&&w.leaps?.calm(c.leap,now))return answer({error:'Oota hetk'}) // B1369: not straight after a jump
-    answer(parcels[what](p,now))
+    const r=parcels[what](p,now)
+    answer(r)
+    if(r.did==='give')worked(w,p,'courier',now) // B1698
   }
 }
 function say(w,uid,o,now){

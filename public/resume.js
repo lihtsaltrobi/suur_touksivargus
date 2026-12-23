@@ -5,6 +5,7 @@ import {maxArmour} from './pickup-rules.js'
 import {validFood} from './bite-rules.js'
 import {purse,carry} from './purse.js'
 import {wakeNote} from './knockout-rules.js'
+import {insurance} from './employ.js'
 import {appearance} from './appearance.js'
 import {inWorld} from './start-rules.js'
 // Session resume: a reload of the same tab, above all through the update button, puts the player back where they were.
@@ -146,8 +147,8 @@ export function restore(s,{p,stats,w,net,spawn,pitch,weapon,toast}){
     if(s.spawn){Object.assign(p,spawn);place()}
     else{Object.assign(p,{x:s.x,y:s.y,z:s.z,a:s.a});pitch.set(s.pitch);hold={at:performance.now(),ground:false};placed=performance.now()}
     if(s.money!=null)carry(s.money)
-    const note=s.spawn?wakeNote(stats.money):''
-    if(s.spawn)purse.respawn() // B1656, B1697: the fee, none below the starting cash
+    const note=s.spawn?wakeNote(stats.money,insurance()):''
+    if(s.spawn)purse.respawn(insurance()) // B1656, B1697: the fee, none below the starting cash
     Object.assign(stats,{health:s.health,ammo:s.ammo,owned:s.owned,rounds:s.rounds,grenades:s.grenades,drone:s.drone,bombs:s.bombs,armour:s.armour,debt:s.debt,snack:s.snack})
     w.wanted=s.wanted;w.crime=s.crime;w.fists=!s.armed;weapon.set(s.selected)
     toast(s.spawn?'Back at Industry62 · '+note:'Continuing where you left off')
