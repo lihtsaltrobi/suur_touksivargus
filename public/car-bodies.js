@@ -7,14 +7,14 @@ import {hulls} from './thing-rules.js'
 // vehicles-art.js, varbola-cars-art.js): [bonnet and boot, foot of the windscreen, roof from, roof to, foot of the rear
 // window, a pickup's bed: half its width, from where to where, its floor]. Front at negative v (see toLocal); between the feet of the glass and the roof the top rises evenly.
 const shapes={
-  Car:[.96,-1,-.18,1.7,1.94], // B1819: the compact hatchback, its roof carried to the tailgate
-  Saloon:[.98,-.92,-.05,1.08,1.72], // B1819: and the Wagon, saloon.glb
-  Estate:[.96,-.94,-.2,2.25,2.36], // B1819: estate.glb, upright at the back
-  Wagon:[.95,-.92,-.05,2.08,2.34],
-  SUV:[1.12,-1.02,-.32,2.25,2.38], // B1819: suv.glb
-  Crossover:[1.02,-.93,-.1,1.7,2.22], // B1883: crossover.glb
+  Car:[.99,-1.02,-.34,1.5,1.86], // B1819: the compact hatchback, its roof carried to the tailgate
+  Saloon:[1,-.95,-.26,1.15,1.86], // B1904: saloon.glb
+  Estate:[1.01,-.93,-.24,2.08,2.3], // B1904: estate.glb, upright at the back
+  Wagon:[.96,-.93,-.25,1.9,2.2], // B1904: wagon.glb
+  SUV:[1.24,-.98,-.26,1.98,2.36], // B1904: suv.glb
+  Crossover:[1.06,-.9,-.08,1.45,2.3], // B1904: crossover.glb
   Sport:[.88,-1.35,-.45,.45,2.15], // B1884: sportcar.glb, the wedge
-  Coupe:[.785,-.6,-.1,.6,1.8], // B1883: coupe.glb, one line from the roof to the tail
+  Coupe:[.84,-.55,-.02,.62,1.72], // B1904: coupe.glb, one line from the roof to the tail
   Pemm:[1.0,-.83,-.12,1.08,1.8], // B1884: pemm.glb, laada.glb, aiksamm.glb
   Laada:[.95,-.8,-.4,1.02,1.42],
   Aiksamm:[.9,-.84,-.2,1,1.3],

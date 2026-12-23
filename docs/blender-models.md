@@ -11,7 +11,7 @@ A car one shall know at a glance (B1904: `pemm.py`, `laada.py`, `tosla.py`) is m
 | Step | Where | Example |
 | --- | --- | --- |
 | The shared tools (B1818) | `tools/blender/carkit.py` | its header lists the numbers a car has |
-| The numbers and the car's own details | `tools/blender/<car>.py` | `car.py` (one plain car, the one to copy), `hatch.py`, `saloon.py` (two bodies in a file), `estate.py` (`--body Estate` or `SUV`, a file each, as their wheels differ), `coupe.py` and `crossover.py` (one family: round lamps standing in the wings, `kit.eye`, one red band behind, a dark edge laid along the side glass, `kit.window_edge`), `patrol.py` (one body with packs it may wear), `pemm.py` (`kit.wrap`: a lamp placed by where it is seen from the front and the side, `kit.rim`: a frame that stands out), `laada.py` (a bumper carried round the corners), `aiksamm.py` (a very short one), `aukude.py` (a long estate), `toidujota.py` (square arches, a dark corner of the roof), `tosla.py` (glass from the bonnet to the boot, a black roof, closed wheels), `hiiluks.py` (a bed cut out of the closed body), `orkaan.py` (a side window of its own drawing laid on the paint), `fantoom.py` (a part `second` in a second colour, `seconds` in `public/sport-model.js`) |
+| The numbers and the car's own details | `tools/blender/<car>.py` | `car.py` (one plain car, the one to copy), `hatch.py`, `saloon.py` (`--body Saloon` or `Wagon`, a file each; ribs of a grille as plain flat pieces), `estate.py` (`--body Estate` or `SUV`, a file each, as their wheels differ; `kit.tower`: a lamp up a rear pillar), `coupe.py` and `crossover.py` (one family: round lamps standing in the wings, `kit.eye`, one red band behind, a dark edge laid along the side glass, `kit.window_edge`), `patrol.py` (one body with packs it may wear), `pemm.py` (`kit.wrap`: a lamp placed by where it is seen from the front and the side, `kit.rim`: a frame that stands out), `laada.py` (a bumper carried round the corners), `aiksamm.py` (a very short one), `aukude.py` (a long estate), `toidujota.py` (square arches, a dark corner of the roof), `tosla.py` (glass from the bonnet to the boot, a black roof, closed wheels), `hiiluks.py` (a bed cut out of the closed body), `orkaan.py` (a side window of its own drawing laid on the paint), `fantoom.py` (a part `second` in a second colour, `seconds` in `public/sport-model.js`) |
 | The loader: file → body names; the colour and kind of each part | `public/sport-model.js` `files`, `looks` | `'car.glb':['Car']`, `'hatch.glb':['Hatch','Touring']`; `lateFiles` for one the start shall not wait for |
 | The driven car | `public/vehicles-art.js` `blenderBody` (parts, four wheels, wipers) | `Car` in `model`, `Sport` in `bodies` |
 | Far traffic | `public/car-lite.js` takes `lod1_*` by itself when `blender[type]` is there | |
@@ -58,10 +58,10 @@ A saloon's rear window lies on its back, not in the face of its tail: give `REAR
 
 | | Triangles | Example |
 | --- | --- | --- |
-| Whole car with its wheels and wipers | under 7000 | Pemm 6861, Laada 4397, Aiksamm 3648, Aukude 6725, Toidujota 6969, Tosla 6263, Hiiluks 6787, Fantoom 6079, SUV 6888, Hatch 6799, Estate 6768, Saloon 6612, Sport 6547, Car 6186, Coupe 6957, Crossover 6499 |
-| `lod1` (without wheels) | under 520 | Hatch 506, Sport 453, Fantoom 442, Hiiluks 422, Coupe 420, Estate 345, Car 333 |
-| `lod2` (without wheels) | 170 at most | SUV 170, Fantoom 170, Toidujota 170, Sport 166, Car 162, Hatch 140 |
-| File | under 125 kB a body | car.glb 99 kB, hatch.glb 206 kB, saloon.glb 200 kB for two, suv.glb 113 kB |
+| Whole car with its wheels and wipers | under 7000 | Pemm 6861, Laada 4397, Aiksamm 3648, Aukude 6725, Toidujota 6969, Tosla 6263, Hiiluks 6787, Fantoom 6079, SUV 6915, Hatch 6799, Estate 6641, Saloon 6801, Wagon 6658, Sport 6547, Car 6762, Coupe 6594, Crossover 6727 |
+| `lod1` (without wheels) | under 520 | Hatch 506, Sport 453, Fantoom 442, Hiiluks 422, Coupe 412, Car 358, Estate 345 |
+| `lod2` (without wheels) | 170 at most | SUV 170, Car 170, Fantoom 170, Toidujota 170, Sport 166, Hatch 140 |
+| File | under 125 kB a body | car.glb 111 kB, hatch.glb 206 kB, saloon.glb 112 kB, suv.glb 116 kB |
 
 One mesh and one draw a car, no texture and no material of its own: a new material is a new shader program. Lettering is the only second mesh (`hatch-art.js`).
 

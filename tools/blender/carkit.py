@@ -11,6 +11,7 @@
 #   FLANK             the flank between the sill and the belt line, where a crease goes (left out: the hatch's)
 #   PLAN_NOSE, PLAN_TAIL   how much narrower a section is by its distance from the end; BULGE {'nose', 'tail'}
 #   NOSE_AT, TAIL_AT  the profile of the ends: how far behind the foremost (ahead of the rearmost) point at a height
+#   DARK_FOOT         the lowest edge is dark plastic, not paint: True all round, (front, rear) only ahead of and behind these (left out: paint)
 #   LEAN_FROM {'nose', 'tail'}   from where on a section leans with that profile
 #   REAR_GLASS        (top, foot) of a rear window that lies on the back of a saloon, ahead of its boot; the face of the
 #                     tail is then all paint (left out: the window is in the face of the tail)
@@ -288,6 +289,52 @@ def wrap(surf, way, slant, cols):
             p.append((q.x, q.y, z))
         res.append((p[0], p[1], d))
     return res
+def around_end(surf, g, mat, way, slant, cols, lift=.005):
+    """A dark foot, an intake or a strip across an end and round both its corners: the columns of wrap(), the first two of them from
+    straight on: ('x', 0, low, high) in the middle (B1904)."""
+    a, b = cols[0], cols[1]; e = b[1] + .012
+    band(surf, g, mat, flat(way, mirrored([(0, *a[2:]), (e, *b[2:])])), lift); band(surf, g, mat, wrap(surf, way, slant, [('x', max(0, b[1] - .12), *b[2:]), *cols[1:]]), lift, 1, True)
+def tower(surf, way, slant, rows):
+    """A tall lamp up a corner, from the foot: (z, x of its inner edge seen from the end, u of its outer edge seen from the side), for band() (B1904)."""
+    e = math.radians(slant); d = (-math.sin(e), -way * math.cos(e), 0); res = []
+    for z, x, u in rows:
+        a, b = surf.hit((x, way * 3.7, z), (0, -way, 0))[0], surf.hit((3, u, z), (-1, 0, 0))[0]
+        if a is None or b is None: raise ValueError('tower: no body at %s %s %s' % (z, x, u))
+        res.append((tuple(a), tuple(b), d))
+    return res
+def rails(surf, g, edge, mat, pts):
+    """Raised roof rails at x = edge, pts: (y, height over the roof), with a foot in the middle (B1904)."""
+    for m in (1, -1):
+        rows = []
+        for y, h in pts:
+            x = m * edge; z = surf.hit((x, y, 3), (0, 0, -1))[0].z + h
+            rows.append([(x - .020, y, z - .010), (x + .020, y, z - .010), (x + .015, y, z + .022), (x - .015, y, z + .022)])
+        slab(g, rows, mat)
+        y = -1.14; z = surf.hit((m * edge, y, 3), (0, 0, -1))[0].z; pane_ = [(m * edge + e * m, y + o, h) for e, o, h in ((.012, .045, z - .02), (.012, -.045, z - .02), (.012, -.035, z + .06), (.012, .035, z + .06))]
+        g.face([g.add(v) for v in pane_], 'black', out=(m, 0, 0)); g.face([g.add((x - m * .024, y, z)) for x, y, z in pane_], 'black', out=(-m, 0, 0))
+def across(g, y, way, a, b, lo, hi, mat):
+    """One flat piece across an end of a plainer body: half widths a at lo and b at hi (B1904)."""
+    g.face([g.add(v) for v in ((-a, y, lo), (a, y, lo), (b, y, hi), (-b, y, hi))], mat, out=(0, way, 0))
+def pipes(surf, g, xs, z, w, y):
+    """Round tailpipes side by side: a short bright tube with a dark end each, y: their ends (B1904)."""
+    for x in xs:
+        for r, mat, e in ((w / 2, 'chrome', 0), (w / 2 - .010, 'black', .004)):
+            c = Vector((x, y - e, z)); a = disc_ring(g, c, Vector((1, 0, 0)), Vector((0, 0, 1)), r, 10); g.face(a, mat, out=(0, -1, 0))
+            if mat == 'chrome':
+                b = disc_ring(g, c + Vector((0, .16, 0)), Vector((1, 0, 0)), Vector((0, 0, 1)), r, 10)
+                for i in range(10): g.face((a[i], a[(i + 1) % 10], b[(i + 1) % 10], b[i]), mat, away=c + Vector((0, .08, 0)))
+def round_light(surf, g, way, x, z, w, turn, ring=.015, mats=('chrome', 'head'), lift=.011, seg=8, h=None):
+    """A round light w across under the glass of a lamp, or on a tail (way -1), on both sides: a ring and the lens in it, turned
+    outwards turn degrees (B1904)."""
+    t = math.radians(turn)
+    for m in (1, -1):
+        d = (-math.sin(t) * m, -way * math.cos(t), -.12); u = (math.cos(t), -way * math.sin(t) * m, 0); y = surf.hit((x * m, 3 * way, z), (0, -way, 0))[0].y
+        for mat, e, l in zip(mats, (0, ring * 2), (0, .005)): patch(surf, g, mat, (x * m, y, z), u, (0, 0, 1), w - e, (h or w) - e, d, lift + l, 2.0, seg, 2, .3)
+def handle(surf, g, y, z, mat='paint', deep=.020, long=.10):
+    """A door handle over a dark round hollow (B1904)."""
+    side = (-1, 0, 0)
+    band(surf, g, 'black', [((3, y + e, z - h), (3, y + e, z + h), side) for e, h in ((-.065, .014), (-.035, .032), (.035, .032), (.065, .014))], .004, 1, True)
+    band(surf, g, mat, [((3, y + e, z - .011), (3, y + e, z + .011), side) for e in (-long, long)], deep, 1, True)
 def outline(pts):
     """Columns (x, low, high) of a closed convex outline of points (x, z)."""
     res = []
@@ -297,9 +344,9 @@ def outline(pts):
             if min(a, c) < x < max(a, c): zs.append(b + (d - b) * (x - a) / (c - a))
         res.append((x, min(zs), max(zs)))
     return res
-def rim(surf, g, way, pts, wide, high, mat, foot=.002, sides=(1, -1)):
+def rim(surf, g, way, pts, wide, high, mat, foot=.002, both=True):
     """A bright frame round the outline pts (x, z) on the face of an end, standing high out of it, wide broad, on both sides
-    (sides=(1,): one frame, its outline crosses the middle)."""
+    (both False: one opening across the middle)."""
     n = len(pts); cx, cz = sum(p[0] for p in pts) / n, sum(p[1] for p in pts) / n; rows = []
     for i, (x, z) in enumerate(pts):
         a, b = pts[i - 1], pts[(i + 1) % n]; t = Vector((b[0] - a[0], b[1] - a[1])).normalized(); o = Vector((-t.y, t.x))
@@ -307,7 +354,7 @@ def rim(surf, g, way, pts, wide, high, mat, foot=.002, sides=(1, -1)):
         y = lambda k: surf.hit((x + o.x * k, way * 3.7, z + o.y * k), (0, -way, 0))[0].y
         q, r = y(0), y(wide); top = max(q * way, r * way) * way + way * high
         rows.append(((x, q + way * foot, z), (x + o.x * wide * .25, top, z + o.y * wide * .25), (x + o.x * wide, top, z + o.y * wide), (x + o.x * wide, r + way * foot, z + o.y * wide)))
-    for m in sides:
+    for m in (1, -1) if both else (1,):
         idx = [[g.add((x * m, y, z)) for x, y, z in r] for r in rows]
         for i in range(n):
             j = (i + 1) % n; mid = Vector(((rows[i][0][0] + rows[j][3][0]) / 2 * m, rows[i][0][1] - way * .02, (rows[i][0][2] + rows[j][3][2]) / 2))
@@ -392,8 +439,11 @@ class Body(Surface):
     def __init__(self, g):
         super().__init__(g); self.o = to_object(g, 'surface', closed=False); self.skip = (); self.o.hide_render = True
 
+def dark_foot(n, u):
+    f = getattr(n, 'DARK_FOOT', False); return f if isinstance(f, bool) else not f[1] < u < f[0]
+
 def material_of(n, s, seg, u):
-    if seg == 0: return 'black'
+    if seg == 0 or seg == 1 and dark_foot(n, u): return 'black'
     if seg == 7: return 'glass' if s.dlo_rear < u < n.DLO_FRONT else 'paint'
     if seg >= 9:
         top, foot = getattr(n, 'REAR_GLASS', None) or (0, 0)
@@ -460,10 +510,10 @@ def face_grid(num, s, g, u, ring, segs, k, pts, end):
     glassy = cols[1][0] if len(cols) > 2 else .9
     for (i, a), (i1, b) in zip(lines, lines[1:]):
         seg = segs[i]
-        if len(a) != len(b): stitch(g, a, b, 'paint', out); continue
+        if len(a) != len(b): stitch(g, a, b, 'black' if seg == 1 and dark_foot(num, u) else 'paint', out); continue
         for j in range(len(a) - 1):
             mid = abs(1 - (a[j][1] + a[j + 1][1]))
-            mat = 'glass' if end == 'tail' and seg == 7 and mid < glassy and not getattr(num, 'REAR_GLASS', None) else 'paint'
+            mat = 'black' if seg == 1 and dark_foot(num, u) else 'glass' if end == 'tail' and seg == 7 and mid < glassy and not getattr(num, 'REAR_GLASS', None) else 'paint'
             g.face((a[j][0], a[j + 1][0], b[j + 1][0], b[j][0]), mat, out=out)
 
 # ------------------------------------------------------------------------------------------------------ pieces of a car
@@ -582,10 +632,10 @@ def tyre(g, R, rim, wall=.29, seg=18):
             g.face((a[i], b[i], b[(i + 1) % seg], a[(i + 1) % seg]), 'tyre', away=(0, .26 * math.cos(t), .26 * math.sin(t)))
     return circle
 
-def wheel(tyre_r, rim=.216, pair=(.30, .20), wide=(.017, .013), wall=.29, n=5, cap=.042):
+def wheel(tyre_r, rim=.216, pair=(.30, .20), wide=(.017, .013), wall=.29, spokes=5, cap=.042):
     """One right-hand wheel round the origin, its axle along x, its face towards +x: ten thin spokes in five pairs
-    (pair: how far each is turned from the middle of the two at the hub and at the rim; None: five single ones), wide:
-    half the width of a spoke at the hub and at the rim, n: how many (pairs), cap: the radius of the cap on the hub."""
+    (pair: how far each is turned from the middle of the two at the hub and at the rim; None: single ones), wide:
+    half the width of a spoke at the hub and at the rim, spokes: how many (pairs), cap: the radius of the cap on the hub."""
     g, seg = Geo(), 18
     circle = tyre(g, tyre_r, rim, wall, seg)
     lip, inner, well = circle(.090, rim + .004), circle(.086, rim - .020), circle(.03, rim - .020)
@@ -594,9 +644,9 @@ def wheel(tyre_r, rim=.216, pair=(.30, .20), wide=(.017, .013), wall=.29, n=5, c
         g.face((lip[i], lip[j], inner[j], inner[i]), 'rim', out=(1, 0, 0))
         g.face((inner[i], inner[j], well[j], well[i]), 'hub', out=(0, -math.cos(t), -math.sin(t)))
     g.face(well, 'hub', out=(1, 0, 0))
-    for k in range(n):
+    for k in range(spokes):
         for e in (-1, 1) if pair else (0,):
-            b = 2 * math.pi * k / n + math.pi / 2; d0, d1 = (b + e * v for v in pair or (0, 0)); q = []
+            b = 2 * math.pi * k / spokes + math.pi / 2; d0, d1 = (b + e * v for v in pair or (0, 0)); q = []
             for r, t in ((.04, d0), (rim - .012, d1)):
                 d = Vector((0, math.cos(t), math.sin(t))); a = Vector((0, -math.sin(t), math.cos(t))); w = wide[0] if r < .1 else wide[1]
                 for o in (-1, 1): q.append(d * r + a * o * w)

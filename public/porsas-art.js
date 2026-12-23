@@ -15,8 +15,8 @@ function eye(o,color,x,y,z,size,tilt){
   for(const u of [-1,1])for(const v of [-1,1])box(g,0x9fb4c4,u*size*.2,v*size*.22,-.018,size*.2,size*.2,.012)
 }
 bodies.Coupe=(o,color)=>{
-  if(blender.Coupe)return blenderBody(o,'Coupe',color,[[.915,1.1,0,-.6],[1.286,0,0,-.13]])
-  wheels(o,.765,1.18,.63,5);o=group(o);o.scale.x=.92
+  if(blender.Coupe)return blenderBody(o,'Coupe',color,[[.955,1.1,0,-.51],[1.31,0,0,-.06]])
+  wheels(o,.735,1.15,.66,5);o=group(o);o.scale.x=.9
   form(o,color,[[.15,1.7,4.2],[.3,1.86,4.46],[.52,1.9,4.44],[.68,1.82,4.2]],-12)
   // Bonnet low between the wings, waist rising to the tail.
   form(o,color,[[.64,1.5,1.5,-1.28],[.78,1.28,1.1,-1.1]],-12)
@@ -47,8 +47,8 @@ bodies.Coupe=(o,color)=>{
   wipers(o,[.8,1.6,2.35,.33],[1.03,1.43,1.72,.22])
 }
 bodies.Crossover=(o,color)=>{
-  if(blender.Crossover)return blenderBody(o,'Crossover',color,[[1.085,1.35,0,-.93],[1.556,0,0,-.13]])
-  wheels(o,.825,1.38,.74,5);o=group(o);o.scale.x=.94
+  if(blender.Crossover)return blenderBody(o,'Crossover',color,[[1.16,1.35,0,-.79],[1.505,0,0,-.21]])
+  wheels(o,.805,1.38,.74,5);o=group(o);o.scale.x=.94
   form(o,color,[[.36,1.84,4.5],[.52,1.98,4.76],[.86,2,4.72],[1.02,1.9,4.5]],-12)
   form(o,color,[[.98,1.5,1.35,-1.48],[1.1,1.3,1.05,-1.36]],-12)
   form(o,glass,[[.99,1.84,3.4,.42],[1.36,1.66,2.75,.38],[1.6,1.46,2,.24]],-12)

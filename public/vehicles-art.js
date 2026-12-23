@@ -189,7 +189,7 @@ export const bodies={
   // B1819: the seven-seater made in Blender (tools/blender/estate.py); without its file a tall upright one on the same
   // wheels with roof rails and a spare wheel.
   SUV(o,color){
-    if(blender.SUV)return blenderBody(o,'SUV',color,[[1.15,1.4,0,-1.02],[1.68,0,0,-.33]])
+    if(blender.SUV)return blenderBody(o,'SUV',color,[[1.27,1.3,0,-.95],[1.63,0,0,-.3]])
     wheels(o,.835,1.43,.74,4);o=group(o);o.scale.x=.97
     form(o,color,[[.4,1.88,4.4],[.56,2,4.55],[1.02,2,4.5],[1.16,1.9,4.3]],-12)
     form(o,glass,[[1.12,1.86,3.3,.42],[1.74,1.64,2.75,.5]],-12)
@@ -220,7 +220,7 @@ export const bodies={
   },
   // B1819: the estate made in Blender (tools/blender/estate.py); without its file a long, plain one on the same wheels.
   Estate(o,color){
-    if(blender.Estate)return blenderBody(o,'Estate',color,[[.98,1.3,0,-.93],[1.39,0,0,-.22]])
+    if(blender.Estate)return blenderBody(o,'Estate',color,[[1.04,1.2,0,-.91],[1.37,0,0,-.28]])
     wheels(o,.79,1.39,.65,4);o=group(o);o.scale.x=.97
     form(o,color,[[.22,1.78,4.5],[.4,1.9,4.7],[.76,1.9,4.62],[.92,1.8,4.4]],-12)
     form(o,glass,[[.89,1.77,3.45,.44],[1.4,1.5,2.75,.6]],-12)
@@ -477,7 +477,7 @@ function model(g,type,color,kind=type){
   }else{
     const key='car'+color
     if(!raw&&models.has(key))return bake(o,key)
-    if(blender.Car)blenderBody(o,'Car',color,[[1.0,1.1,0,-1.03],[1.41,0,0,-.2]])
+    if(blender.Car)blenderBody(o,'Car',color,[[1.04,1.1,0,-1.0],[1.4,0,0,-.37]])
     else{const g=group(o);g.scale.x=.92;plainCar(g,color)} // as narrow as the one from Blender
     return baked(o,key,kind,color)
   }

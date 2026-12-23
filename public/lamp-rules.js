@@ -1,15 +1,15 @@
 // B1225: the lamps of everything that drives. Pure rules and places for lamps.js, so node tests check them.
 // front and rear: [x, y, z] of the lamp on the right side of a body that faces -z; x 0 is a single lamp.
 export const spots={
-  Car:{front:[.62,.71,-2.12],rear:[.7,.87,2.05]}, // B1819: car.glb
+  Car:{front:[.6,.745,-2.1],rear:[.6,.9,1.9]}, // B1819: car.glb
   Hatch:{front:[.62,.74,-2.1],rear:[.72,.9,2.06]},Touring:{front:[.62,.74,-2.1],rear:[.72,.91,2.32]}, // B1616: hatch.glb
   Sport:{front:[.66,.61,-1.98],rear:[.7,.76,2.17]}, // B1884: sportcar.glb, the lying Ys
-  Coupe:{front:[.6,.668,-2.03],rear:[.64,.65,2.15]}, // B1883: coupe.glb, the round lamps in the wings, the ends of the red band
-  Crossover:{front:[.68,.84,-2.18],rear:[.72,.97,2.24]}, // B1883: crossover.glb
-  SUV:{front:[.64,.93,-2.33],rear:[.77,.89,2.4]}, // B1819: suv.glb
-  Estate:{front:[.62,.72,-2.28],rear:[.74,.71,2.4]}, // B1819: estate.glb
-  Wagon:{front:[.62,.72,-2.27],rear:[.72,.86,2.38]}, // B1819: saloon.glb, and the Saloon
-  Saloon:{front:[.62,.72,-2.27],rear:[.72,.82,2.31]},
+  Coupe:{front:[.612,.735,-1.88],rear:[.68,.555,2.05]}, // B1904: coupe.glb, the round lamps in the wings, the ends of the red band
+  Crossover:{front:[.7,.965,-2.13],rear:[.72,1,2.2]}, // B1904: crossover.glb
+  SUV:{front:[.72,.9,-2.3],rear:[.76,1.14,2.3]}, // B1904: suv.glb
+  Estate:{front:[.66,.692,-2.3],rear:[.78,.85,2.29]}, // B1904: estate.glb
+  Wagon:{front:[.65,.694,-2.15],rear:[.72,.74,2.22]}, // B1904: wagon.glb
+  Saloon:{front:[.67,.728,-2.24],rear:[.72,.79,2.32]}, // B1904: saloon.glb
   Pemm:{front:[.66,.69,-2.2],rear:[.7,.84,2.38]}, // B1884: pemm.glb, laada.glb, aiksamm.glb
   Laada:{front:[.49,.71,-1.9],rear:[.55,.75,2.17]},
   Aiksamm:{front:[.56,.74,-1.32],rear:[.62,.85,1.33]},

@@ -80,7 +80,7 @@ def front(s, surf, g):
     band(surf, g, 'black', flat(1, outline(FRAME)), .005)
     edge = lambda z: .302 + .082 * (z - .236) / .454
     kit.slats(surf, g, 1, [(edge(z) - .024, z) for z in (.262, .304, .346, .472, .514, .556, .598, .640, .682, .718)], 'seam', .005)
-    rim(surf, g, 1, FRAME, .026, .022, 'chrome', sides=(1,))
+    rim(surf, g, 1, FRAME, .026, .022, 'chrome', both=False)
     band(surf, g, 'white', flat(1, [(-.255, .362, .456), (0, .362, .456), (.255, .362, .456)]), .022)
     # an intake with a fog lamp at each corner of the bumper under a crease, the dark foot
     band(surf, g, 'black', wrap(surf, 1, 40, INTAKE), .005, 1, True)
