@@ -17,7 +17,7 @@ const shapes={
   Coupe:[.785,-.6,-.1,.6,1.8], // B1883: coupe.glb, one line from the roof to the tail
   Pemm:[1.0,-.83,-.12,1.08,1.8], // B1884: pemm.glb, laada.glb, aiksamm.glb
   Laada:[.95,-.8,-.4,1.02,1.42],
-  Aiksamm:[.86,-1.02,-.14,1.38,1.42],
+  Aiksamm:[.9,-.84,-.2,1,1.3],
   Aukude:[1,-1,-.3,1.82,2.24], // aukude.glb, toidujota.glb, tosla.glb
   Toidujota:[1.17,-.95,-.27,1.9,2.2],
   Tosla:[.94,-1.1,-.3,.95,2.2],

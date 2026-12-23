@@ -12,7 +12,7 @@ export const spots={
   Saloon:{front:[.62,.72,-2.27],rear:[.72,.82,2.31]},
   Pemm:{front:[.66,.69,-2.2],rear:[.7,.84,2.38]}, // B1884: pemm.glb, laada.glb, aiksamm.glb
   Laada:{front:[.49,.71,-1.9],rear:[.55,.75,2.17]},
-  Aiksamm:{front:[.58,.72,-1.3],rear:[.65,.84,1.45]},
+  Aiksamm:{front:[.56,.74,-1.32],rear:[.62,.85,1.33]},
   Aukude:{front:[.66,.7,-2.24],rear:[.7,.84,2.37]}, // aukude.glb, toidujota.glb, tosla.glb
   Toidujota:{front:[.68,1,-2.17],rear:[.74,1.16,2.25]},
   Tosla:{front:[.64,.76,-2.05],rear:[.74,.88,2.26]},

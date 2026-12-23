@@ -185,10 +185,10 @@ test('crossover.glb and coupe.glb hold a body, a wheel and two plainer bodies ea
 })
 Object.assign(heights,{Crossover:1.6,Coupe:1.32})
 // B1884: the big saloon, the square one of the eighties and the moped car (tools/blender/pemm.py, laada.py, aiksamm.py).
-const seen={Pemm:{long:4.77,file:125e3,most:7000},Laada:{long:4.16,file:90e3,most:4800},Aiksamm:{long:2.89,file:75e3,most:3600},
+const seen={Pemm:{long:4.77,file:125e3,most:7000},Laada:{long:4.16,file:90e3,most:4800},Aiksamm:{long:2.85,file:75e3,most:3700},
   Aukude:{long:4.86,file:125e3,most:7000},Toidujota:{long:4.57,file:125e3,most:7000},Tosla:{long:4.62,file:125e3,most:7000}, // round 2
   Hiiluks:{long:5.08,file:125e3,most:7000},Fantoom:{long:5.33,file:125e3,most:7000}} // round 3
-Object.assign(heights,{Pemm:1.447,Laada:1.446,Aiksamm:1.508,Aukude:1.421,Toidujota:1.658,Tosla:1.424,Hiiluks:1.79,Fantoom:1.56})
+Object.assign(heights,{Pemm:1.447,Laada:1.446,Aiksamm:1.529,Aukude:1.421,Toidujota:1.658,Tosla:1.424,Hiiluks:1.79,Fantoom:1.56})
 test('pemm.glb, laada.glb, aiksamm.glb, aukude.glb, toidujota.glb, tosla.glb, hiiluks.glb and fantoom.glb hold a body, a wheel and two plainer bodies each, inside their collision size',()=>{
   for(const [type,{long,file,most}] of Object.entries(seen)){
     assert.ok(statSync(new URL('../public/models/'+type.toLowerCase()+'.glb',import.meta.url)).size<file,type)

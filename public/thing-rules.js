@@ -47,7 +47,7 @@ export const hulls={
   Saloon:{name:'Sedaan',holds:30,made:'body',size:[1.86,4.72],high:1.42},
   Pemm:{name:'Memm',holds:36,made:'body',size:[1.86,4.9],high:1.445}, // B1884
   Laada:{name:'Higuli',holds:25,made:'body',size:[1.65,4.36],high:1.445},
-  Aiksamm:{name:'Aiakäru',holds:12,made:'body',size:[1.5,2.92],high:1.51},
+  Aiksamm:{name:'Aiakäru',holds:12,made:'body',size:[1.58,2.96],high:1.53},
   Aukude:{name:'Õudi',holds:38,made:'body',size:[1.86,4.88],high:1.42},
   Toidujota:{name:'Raev',holds:44,made:'body',size:[1.88,4.62],high:1.66},
   Tosla:{name:'Tossuta',holds:37,made:'body',size:[1.86,4.72],high:1.415},
