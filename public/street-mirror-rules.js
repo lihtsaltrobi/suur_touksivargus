@@ -75,7 +75,9 @@ export function boxHit(from,d,{x,y,z,h,c=1,s=0,hw,hl},rough=0){
 const F=v=>(+v).toFixed(4)
 // streetMirror(at, d, rough): what the ray from the world point at along d meets of the street, its colour times how much of the ray (a)
 // it takes; the rest is the sky's. Both kinds of picture are blurred by the roughness.
-export const shader=`uniform sampler2D cityWas;
+// Each surface has only the parts it can use, as the driver builds a big program slowly (tests/shader-cost.test.mjs):
+// deck: things that hang over the water, sharp: a picture without any blur, foot: what stands in the water (B1265).
+export const mirrorGlsl=({deck=false,sharp=false,foot=false}={})=>`uniform sampler2D cityWas;
 uniform sampler2D cityNow;
 uniform float cityMix;
 uniform float cityOn;
@@ -95,8 +97,7 @@ vec4 streetTap(vec2 uv,float lod){
 }
 vec4 streetHouses(vec3 d,float rough){
   float up=asin(clamp(d.y,0.,1.))/${F(TOP)},s=rough*${F(BLUR.up/TOP)},u=atan(d.x,d.z)*.15915494+1.,lod=rough*8.,low=${F(.5/HIGH)};
-  if(up-s>=1.)return vec4(0.);
-  if(rough<.02)return streetTap(vec2(u,clamp(up,low,1.)),0.)*step(up,1.);
+  ${sharp?'if(rough<.02)return streetTap(vec2(u,clamp(up,low,1.)),0.)*step(up,1.);':''}
   vec4 c=vec4(0.);
   for(int i=0;i<4;i++){float v=up+s*(float(i)*.5-.75);if(v<1.)c+=streetTap(vec2(u,max(v,low)),lod)*.25;}
   return c;
@@ -108,8 +109,7 @@ vec4 streetBoxes(vec3 at,vec3 d,float rough){
     vec4 A=boxAt[i],B=boxTurn[i],C=boxLook[i];
     vec3 o=at-A.xyz;
     vec2 p=vec2(B.x*o.x-B.y*o.z,B.y*o.x+B.x*o.z),v=vec2(B.x*d.x-B.y*d.z,B.y*d.x+B.x*d.z);
-    if(abs(v.x)<1e-4)v.x=1e-4;
-    if(abs(v.y)<1e-4)v.y=1e-4;
+    v+=step(abs(v),vec2(1e-4))*2e-4;
     float soft=${F(BLUR.edge)}+${F(BLUR.across)}*rough*length(o.xz);
     vec2 e=vec2(B.z,abs(B.w))+soft,t0=(-e-p)/v,t1=(e-p)/v,lo=min(t0,t1),hi=max(t0,t1);
     float tn=max(max(lo.x,lo.y),0.),tf=min(hi.x,hi.y);
@@ -117,8 +117,8 @@ vec4 streetBoxes(vec3 at,vec3 d,float rough){
       float high=o.y+d.y*tn,up=${F(BLUR.edge)}+${F(BLUR.up)}*rough*tn;
       float k=smoothstep(0.,3.*soft,tf-tn)*(1.-smoothstep(A.w-up,A.w+up,high))*abs(C.w);
       vec3 c=C.rgb;
-      // A deck over the water: its edge where the ray comes in at its height, else its dark underside.
-      if(B.w<0.){k*=smoothstep(-up,up,o.y+d.y*tf);c*=mix(.2,1.,smoothstep(-up,up,high));}
+      ${deck?`// A deck over the water: its edge where the ray comes in at its height, else its dark underside.
+      if(B.w<0.){k*=smoothstep(-up,up,o.y+d.y*tf);c*=mix(.2,1.,smoothstep(-up,up,high));}`:''}
       if(C.w>0.){
         float r=high/A.w,q=up/A.w;
         float band=smoothstep(${F(LOOK.band[0])}-q,${F(LOOK.band[0])}+q,r)*(1.-smoothstep(${F(LOOK.band[1])}-q,${F(LOOK.band[1])}+q,r));
@@ -129,7 +129,7 @@ vec4 streetBoxes(vec3 at,vec3 d,float rough){
   }
   return got;
 }
-// B1265: what of the boxes stands in the water within far metres along d, the eye's ray under the surface.
+${foot?`// B1265: what of the boxes stands in the water within far metres along d, the eye's ray under the surface.
 vec4 streetFoot(vec3 at,vec3 d,float far){
   for(int i=0;i<${BOXES};i++){
     if(float(i)>=boxes)break;
@@ -144,10 +144,9 @@ vec4 streetFoot(vec3 at,vec3 d,float far){
   }
   return vec4(0.);
 }
-vec4 streetMirror(vec3 at,vec3 d,float rough){
-  if(cityOn<=0.)return vec4(0.);
-  vec4 b=streetBoxes(at,d,rough);
-  if(b.a>.995)return b*cityOn;
-  return (b+streetHouses(d,rough)*(1.-b.a))*cityOn;
+`:''}vec4 streetMirror(vec3 at,vec3 d,float rough){
+  vec4 b=vec4(0.);
+  if(cityOn>0.){b=streetBoxes(at,d,rough);if(b.a<.995)b+=streetHouses(d,rough)*(1.-b.a);}
+  return b*cityOn;
 }
 `

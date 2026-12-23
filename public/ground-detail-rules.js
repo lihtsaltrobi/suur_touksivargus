@@ -176,16 +176,16 @@ export const pulseGLSL=`float pulseI(float x,float w){float f=fract(x);return fl
 // bands of patches(): a slope of the ground plan, DETAIL.patch.trend, bent by a slow noise, wave), and in each the map
 // lies turned and shifted its own way. Two readings take turns: each has faded out where its patch ends, so there is no
 // seam and no third reading. patches: the two patches' numbers at w and the first one's share.
-// laid: patch k's reading at p, about zero, its slopes turned back to the world's axes. The turn is a whole number of
+// laid: patch k's reading at p (px, py: what p changes by over a pixel, taken outside any branch), about zero, its slopes turned back to the world's axes. The turn is a whole number of
 // maps both ways over DETAIL.period metres, so a tile's edge (300 m) falls on the same place in every patch.
 // evened: two readings mixed half and half have less contrast than one; this keeps it the same everywhere (even: the
 // contrast of the two readings of B1644).
 export const laidGLSL=`
       vec3 patches(vec2 w,float slow){float k=.5*(dot(w,vec2(${DETAIL.patch.trend}))+${DETAIL.patch.wave}*slow);
         return vec3(floor(k),floor(k+.5)+.5,smoothstep(.1,.9,1.-abs(2.*fract(k)-1.)));}
-      vec4 laid(vec2 p,float k,float metres){float n=${DETAIL.period}./metres,t=6.2831853*fract(k*.7639320+.13);
+      vec4 laid(vec2 p,float k,float metres,vec2 px,vec2 py){float n=${DETAIL.period}./metres,t=6.2831853*fract(k*.7639320+.13);
         vec2 m=floor(n*vec2(cos(t),sin(t))+.5);
-        vec4 d=texture2D(uDetail,vec2(m.x*p.x-m.y*p.y,m.y*p.x+m.x*p.y)/${DETAIL.period}.+fract(k*vec2(.7548777,.5698403)))-.5;
+        mat2 T=mat2(m.x,m.y,-m.y,m.x)/${DETAIL.period}.;vec4 d=textureGrad(uDetail,T*p+fract(k*vec2(.7548777,.5698403)),T*px,T*py)-.5;
         return vec4(d.rg,vec2(m.x*d.b+m.y*d.a,m.x*d.a-m.y*d.b)/n);}
       float evened(float a){return ${DETAIL.patch.even}/sqrt(a*a+(1.-a)*(1.-a));}`
 

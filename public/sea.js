@@ -10,7 +10,7 @@ import {onJetty} from './fish-rules.js'
 import {waveMap} from './waves.js'
 import {gustGlsl,windUniforms} from './wind-rules.js'
 import {street} from './street-mirror.js'
-import {shader as streetShader} from './street-mirror-rules.js'
+import {mirrorGlsl} from './street-mirror-rules.js'
 import {shader as lookShader,AIR,BED,TAKES,DEPTH,SWAY,WIND,POND,encodeDepth} from './water-look-rules.js'
 import {shader as ringShader,ringUniforms,RAIN} from './ring-rules.js'
 import {SHORE,shoreField,shoreAt,softField,strips,encode} from './shore-rules.js'
@@ -113,7 +113,7 @@ const water=calm=>new T.ShaderMaterial({
     uniform sampler2D waves,shore;
     uniform vec4 waterLight,waterState,waterLamp,shoreBox;
     ${gustGlsl}
-    ${streetShader}
+    ${mirrorGlsl({deck:true,sharp:true,foot:true})}
     ${lookShader}
     uniform float waterRain;
     ${ringShader}

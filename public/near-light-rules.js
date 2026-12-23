@@ -111,44 +111,52 @@ export function pack(out,i,q){
   out[o+12]=q.row;out[o+13]=q.gain;out[o+14]=out[o+15]=0
 }
 
-// The same in GLSL. nearRoom(at, n, first): at from the camera and n in the world's axes; sets roomIn (insideAt),
+// The same in GLSL. nearRooms(at, n): at from the camera and n in the world's axes; sets roomIn (insideAt),
 // roomLamps (the room's light there, spill outside) and roomDay (dayAt). first: where the rooms begin in the list.
+// B1249: what is laid out of doors and never stands in a room (NEAR_OUTSIDE: the roads and the ground, wet.js) has only
+// the light that falls out through the doors; the rest is left out of its program, which the driver took too long to build
+// (tests/shader-cost.test.mjs).
 const L=LIGHT
-export const roomGlsl=first=>`float roomIn=0.,roomDay=0.;vec3 roomLamps=vec3(0.),roomTone=vec3(0.);
+export const roomGlsl=first=>`#ifdef NEAR_OUTSIDE
+const float roomIn=0.,roomDay=0.;vec3 roomLamps=vec3(0.);const vec3 roomTone=vec3(0.);
+#else
+float roomIn=0.,roomDay=0.;vec3 roomLamps=vec3(0.),roomTone=vec3(0.);
+#endif
 void nearRooms(vec3 at,vec3 n){
 	for(int i=0;i<${ROOMS};i++){
 		if(float(i)>=nearLights[0].y)break;
 		vec4 a=nearLights[${first}+i*${PER_ROOM}],b=nearLights[${first+1}+i*${PER_ROOM}],c=nearLights[${first+2}+i*${PER_ROOM}];
 		vec3 d=at-(a.xyz-cameraPosition),l=vec3(d.x*b.x-d.z*b.y,d.y,d.x*b.y+d.z*b.x);
-		bool closed=a.w<0.;
-		if(l.y<-.6||l.y>c.w||abs(l.x)>b.z||l.z<b.w||l.z>${F(facade+L.reach[1])})continue;
-		vec4 e=nearLights[${first+3}+i*${PER_ROOM}];
-		vec3 m=vec3(n.x*b.x-n.z*b.y,n.y,n.x*b.y+n.z*b.x);
-		float inner=closed?1.:1.-smoothstep(${F(plain.front-.35)}-(l.y<${F(door.top)}?.8-.8*smoothstep(${F(door.half)},${F(door.half+.25)},abs(l.x)):0.),${F(facade-.01)},l.z);
-		float lamps=0.;
-		if(inner>0.){
-			float top=c.w-.21,rows=0.,y=top-l.y;
-			for(int s=0;s<2;s++){
-				float x=(s==0?-e.x:e.x)-l.x,r=x*x+y*y;
-				rows+=max(0.,(m.x*x+m.y*y)/sqrt(r+.25)*${F(1-L.wrap)}+${F(L.wrap)}+${F(L.along)}*m.z*m.z)/(1.+r*${F(1/L.row)});
+		if(l.y>=-.6&&l.y<=c.w&&abs(l.x)<=b.z&&l.z>=b.w&&l.z<=${F(facade+L.reach[1])}){
+			vec3 m=vec3(n.x*b.x-n.z*b.y,n.y,n.x*b.y+n.z*b.x);
+			float spill=0.;
+			if(a.w>=0.&&l.z>${F(facade-1)}){
+				vec3 v=vec3(-l.x,1.35-l.y,${F(facade-1)}-l.z);float r=dot(v,v),w=sqrt(r+1e-4);
+				spill=${F(L.spill)}*a.w*clamp(-v.z/w,0.,1.)*clamp(-v.z*.625,0.,1.)*max(0.,dot(m,v)/w*.8+.2)/(1.+r*${F(L.thin)})*(1.-smoothstep(${F(L.reach[0])},${F(L.reach[1])},w));
 			}
-			float back=max(0.,l.z-b.w-.4),front=max(0.,${F(plain.front-.4)}-l.z);
-			rows*=1.-${F(L.end)}*(exp(-back*${F(1/L.out)})+exp(-front*${F(1/L.out)}));
-			vec3 dark=1.-${F(L.corner)}*exp(-max(vec3(0.),vec3(b.z-.4-abs(l.x),min(back,front),min(l.y,y)))*${F(1/L.near)});
-			float from=l.z-b.w-1.9;
-			vec3 g=vec3(max(0.,abs(abs(l.x)-e.x)-${F(L.wide)}),y,max(0.,abs(from-max(0.,floor(from*${F(1/L.gap)}+.5))*${F(L.gap)})-${F(L.deep)}));
-			lamps=e.y*(rows*${F(1-L.round)}+(1.-${F(L.down)}*(.5-.5*m.y))*dark.x*dark.y*dark.z*${F(L.round)}+${F(L.lamp)}*exp(-${F(L.tight)}*dot(g,g)));
-			if(!closed){
-				vec3 v=vec3(-l.x,1.25-l.y,${F(facade)}-l.z);float r=dot(v,v);
-				roomDay=${F(L.day)}*a.w*(.35+.65*max(0.,dot(m,v)/sqrt(r+1e-4)))/(1.+r*${F(L.lost)});
+			#ifdef NEAR_OUTSIDE
+			roomLamps+=c.rgb*spill;
+			#else
+			vec4 e=nearLights[${first+3}+i*${PER_ROOM}];
+			float inner=a.w<0.?1.:1.-smoothstep(${F(plain.front-.35)}-(l.y<${F(door.top)}?.8-.8*smoothstep(${F(door.half)},${F(door.half+.25)},abs(l.x)):0.),${F(facade-.01)},l.z),lamps=0.;
+			if(inner>0.){
+				float top=c.w-.21,y=top-l.y;
+				vec2 x=vec2(-e.x,e.x)-l.x,q=x*x+y*y;
+				float rows=dot(max(vec2(0.),(m.x*x+m.y*y)/sqrt(q+.25)*${F(1-L.wrap)}+${F(L.wrap)}+${F(L.along)}*m.z*m.z)/(1.+q*${F(1/L.row)}),vec2(1.));
+				vec2 ends=max(vec2(0.),vec2(l.z-b.w-.4,${F(plain.front-.4)}-l.z));
+				rows*=1.-${F(L.end)}*dot(exp(-ends*${F(1/L.out)}),vec2(1.));
+				vec3 dark=1.-${F(L.corner)}*exp(-max(vec3(0.),vec3(b.z-.4-abs(l.x),min(ends.x,ends.y),min(l.y,y)))*${F(1/L.near)});
+				float from=l.z-b.w-1.9;
+				vec3 g=vec3(max(0.,abs(abs(l.x)-e.x)-${F(L.wide)}),y,max(0.,abs(from-max(0.,floor(from*${F(1/L.gap)}+.5))*${F(L.gap)})-${F(L.deep)}));
+				lamps=e.y*(rows*${F(1-L.round)}+(1.-${F(L.down)}*(.5-.5*m.y))*dark.x*dark.y*dark.z*${F(L.round)}+${F(L.lamp)}*exp(-${F(L.tight)}*dot(g,g)));
+				if(a.w>=0.){
+					vec3 v=vec3(-l.x,1.25-l.y,${F(facade)}-l.z);float r=dot(v,v);
+					roomDay=${F(L.day)}*a.w*(.35+.65*max(0.,dot(m,v)/sqrt(r+1e-4)))/(1.+r*${F(L.lost)});
+				}
 			}
+			roomIn=max(roomIn,inner);roomLamps+=c.rgb*mix(spill,lamps,inner);roomTone+=c.rgb*inner*${F(L.floor/Math.PI)};
+			#endif
 		}
-		float spill=0.;
-		if(!closed&&l.z>${F(facade-1)}){
-			vec3 v=vec3(-l.x,1.35-l.y,${F(facade-1)}-l.z);float r=dot(v,v),w=sqrt(r+1e-4);
-			spill=${F(L.spill)}*a.w*clamp(-v.z/w,0.,1.)*clamp(-v.z*.625,0.,1.)*max(0.,dot(m,v)/w*.8+.2)/(1.+r*${F(L.thin)})*(1.-smoothstep(${F(L.reach[0])},${F(L.reach[1])},w));
-		}
-		roomIn=max(roomIn,inner);roomLamps+=c.rgb*mix(spill,lamps,inner);roomTone+=c.rgb*inner*${F(L.floor/Math.PI)};
 	}
 }
 `
@@ -234,29 +242,72 @@ export function lampOn(q,at,n){
   const ground=1-smooth(a,b,n.y)*(1-smooth(...LAMP.rise,at.y-q.foot-LAMP.slope*d))*(1-LAMP.ground)
   return k*w*w/(r+LAMP.soft)*(q.hood?smooth(...LAMP.hood,v.y/d):1)*ground
 }
+// B1249: the plain surfaces (NEAR_PLAIN: no clear coat, sheen or the like) take three.js's own answer to a light
+// (BRDF_GGX_Multiscatter) written out here: what does not change from lamp to lamp is worked out once before the loop, in the
+// world's axes. With the whole of RE_Direct inside the loop the lamps alone were a third of the time the driver took to build
+// the road's program. The other materials keep RE_Direct.
 const lampGlsl=first=>`#if defined( RE_Direct )
+#if defined( STANDARD ) && ! defined( USE_CLEARCOAT ) && ! defined( USE_SHEEN ) && ! defined( USE_IRIDESCENCE ) && ! defined( USE_ANISOTROPY )
+#define NEAR_PLAIN
+#endif
 if ( nearLights[ 0 ].x > 0.0 && roomIn < 1.0 ) {
-	float nearFlat = smoothstep( ${F(LAMP.flat[0])}, ${F(LAMP.flat[1])}, nearNormal.y );
+	float nearFlat = ${F(1-LAMP.ground)} * smoothstep( ${F(LAMP.flat[0])}, ${F(LAMP.flat[1])}, nearNormal.y );
+	#ifdef NEAR_PLAIN
+	vec3 nearView = ( vec4( geometryViewDir, 0.0 ) * viewMatrix ).xyz, nearDiffuse = vec3( 0.0 ), nearGlint = vec3( 0.0 );
+	float nearNV = saturate( dot( nearNormal, nearView ) ), nearA = pow2( pow2( material.roughness ) ), nearGV = sqrt( nearA + ( 1.0 - nearA ) * nearNV * nearNV );
+	vec2 nearLutV = textureLod( dfgLUT, vec2( material.roughness, nearNV ), 0.0 ).rg;
+	vec3 nearF0 = material.specularColorBlended, nearFavg = nearF0 + ( 1.0 - nearF0 ) * 0.047619, nearMany = ( nearF0 * nearLutV.x + material.specularF90 * nearLutV.y ) * nearFavg * ( 1.0 - nearLutV.x - nearLutV.y );
+	#endif
 	for ( int i = 0; i < ${LAMPS}; i ++ ) {
 		if ( float( i ) >= nearLights[ 0 ].x ) break;
-		vec4 a = nearLights[ ${first} + i * 2 ];
+		vec4 a = nearLights[ ${first} + i * 2 ], b = nearLights[ ${first+1} + i * 2 ];
 		vec3 v = a.xyz - cameraPosition - nearAt;
-		float r = dot( v, v ), w = 1.0 - r * r / ( a.w * a.w * a.w * a.w );
-		if ( w <= 0.0 || dot( v, nearNormal ) <= 0.0 ) continue;
-		vec4 b = nearLights[ ${first+1} + i * 2 ];
-		float d = sqrt( r );
-		v /= d;
-		w *= w / ( r + ${F(LAMP.soft)} ) * ( 1.0 - roomIn );
-		if ( a.w > 0.0 ) w *= smoothstep( ${F(LAMP.hood[0])}, ${F(LAMP.hood[1])}, v.y );
-		w *= 1.0 - ${F(1-LAMP.ground)} * nearFlat * ( 1.0 - smoothstep( ${F(LAMP.rise[0])}, ${F(LAMP.rise[1])}, cameraPosition.y + nearAt.y - b.w - ${F(LAMP.slope)} * d ) );
-		directLight.color = b.rgb * w;
-		directLight.direction = ( viewMatrix * vec4( v, 0.0 ) ).xyz;
-		directLight.visible = true;
-		RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );
+		float r = dot( v, v ), w = 1.0 - r * r / ( a.w * a.w * a.w * a.w ), d = sqrt( r ), k = dot( v, nearNormal ) / d;
+		if ( w > 0.0 && k > 0.0 ) {
+			v /= d;
+			w *= w / ( r + ${F(LAMP.soft)} ) * ( 1.0 - roomIn ) * ( 1.0 - nearFlat * ( 1.0 - smoothstep( ${F(LAMP.rise[0])}, ${F(LAMP.rise[1])}, cameraPosition.y + nearAt.y - b.w - ${F(LAMP.slope)} * d ) ) );
+			if ( a.w > 0.0 ) w *= smoothstep( ${F(LAMP.hood[0])}, ${F(LAMP.hood[1])}, v.y );
+			#ifdef NEAR_PLAIN
+			w *= k;
+			vec3 h = normalize( v + nearView );
+			float nh = saturate( dot( nearNormal, h ) ), vh = saturate( dot( nearView, h ) ), g = nh * nh * ( nearA - 1.0 ) + 1.0, f = exp2( ( - 5.55473 * vh - 6.98316 ) * vh );
+			vec2 lut = textureLod( dfgLUT, vec2( material.roughness, k ), 0.0 ).rg;
+			float ems = 1.0 - lut.x - lut.y;
+			nearDiffuse += b.rgb * w;
+			nearGlint += b.rgb * w * ( mix( nearF0, vec3( material.specularF90 ), f ) * ( 0.5 / max( k * nearGV + nearNV * sqrt( nearA + ( 1.0 - nearA ) * k * k ), EPSILON ) * RECIPROCAL_PI * nearA / ( g * g ) )
+				+ nearMany * ( nearF0 * lut.x + material.specularF90 * lut.y ) * ems / ( 1.0 - ( 1.0 - nearLutV.x - nearLutV.y ) * ems * nearFavg + EPSILON ) );
+			#else
+			directLight.color = b.rgb * w;
+			directLight.direction = ( viewMatrix * vec4( v, 0.0 ) ).xyz;
+			directLight.visible = true;
+			RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );
+			#endif
+		}
 	}
+	#ifdef NEAR_PLAIN
+	reflectedLight.directDiffuse += nearDiffuse * BRDF_Lambert( material.diffuseContribution );
+	reflectedLight.directSpecular += nearGlint;
+	#endif
 }
 #endif
 `
+// B1249: three.js's look into the sky's map (textureCubeUV), the same to the last texel: which face and where on it is
+// worked out once for the two mips it mixes, not once each through a dozen branches, and there is no way out in the middle.
+// It is in every lit surface's program, and with the lamps' part above it was half of what the walls' took to build.
+const skyGlsl=`	vec4 textureCubeUV( sampler2D envMap, vec3 sampleDir, float roughness ) {
+		float mip = clamp( roughnessToMip( roughness ), cubeUV_m0, CUBEUV_MAX_MIP );
+		vec3 a = abs( sampleDir );
+		bool alongX = a.x > a.z && a.x > a.y, alongZ = a.x <= a.z && a.z > a.y;
+		// Where on the face (times its axis), its axis, and its column in the map; the faces looking the other way lie a row lower.
+		vec4 p = alongX ? vec4( sampleDir.zyx * vec3( sign( sampleDir.x ), 1.0, 1.0 ), 0.0 ) : alongZ ? vec4( sampleDir.xyz * vec3( - sign( sampleDir.z ), 1.0, 1.0 ), 2.0 ) : vec4( - sampleDir.x, - sampleDir.z * sign( sampleDir.y ), sampleDir.y, 1.0 );
+		vec2 uv = 0.5 * ( p.xy / abs( p.z ) + 1.0 ), mips = floor( mip ) + vec2( 0.0, 1.0 ), size = exp2( max( mips, cubeUV_minMipLevel ) );
+		vec2 x = uv.x * ( size - 2.0 ) + 1.0 + p.w * size + max( cubeUV_minMipLevel - mips, 0.0 ) * 3.0 * cubeUV_minTileSize;
+		vec2 y = uv.y * ( size - 2.0 ) + 1.0 + ( p.z > 0.0 ? 0.0 : 1.0 ) * size + 4.0 * ( exp2( CUBEUV_MAX_MIP ) - size );
+		x *= CUBEUV_TEXEL_WIDTH;
+		y *= CUBEUV_TEXEL_HEIGHT;
+		return vec4( mix( textureLod( envMap, vec2( x.x, y.x ), 0.0 ).rgb, textureLod( envMap, vec2( x.y, y.y ), 0.0 ).rgb, fract( mip ) ), 1.0 );
+	}
+#endif`
 // three.js's light chunks with the rooms' and the lamps' light in them. lamps: where the lamps begin in the list. Each place must be there: a newer three.js says so at once.
 export function patchChunks(c,glsl,lamps){
   const put=(s,from,to)=>{if(!s.includes(from))throw new Error('near-light: three.js shader chunks changed: '+from);return s.replace(from,to)}
@@ -269,7 +320,15 @@ if ( nearLights[ 0 ].y > 0.0 ) nearRooms( nearAt, nearNormal );`)
 	irradiance = irradiance * mix( 1.0, roomDay, roomIn ) + roomLamps;
 #endif
 `+spec)
+  // B1249: three.js looks the sheen of a rough surface up in a table without mipmaps, for each light. Read without the
+  // screen's gradients it gives the same, and the compiler need not work out both sides of every branch round a light.
+  const table=c.lights_physical_pars_fragment.replace(/texture2D\( dfgLUT, (vec2\([^;]*?\)) \)/g,'textureLod( dfgLUT, $1, 0.0 )')
+  if(!table.includes('textureLod( dfgLUT')||table.includes('texture2D( dfgLUT'))throw new Error('near-light: three.js shader chunks changed: dfgLUT')
+  const map=c.cube_uv_reflection_fragment,from=map.indexOf('vec4 textureCubeUV( sampler2D envMap, vec3 sampleDir, float roughness ) {')
+  if(from<0||!/\}\s*#endif\s*$/.test(map))throw new Error('near-light: three.js shader chunks changed: textureCubeUV')
   return {
+    cube_uv_reflection_fragment:map.slice(0,from)+skyGlsl.trimStart()+'\n',
+    lights_physical_pars_fragment:table,
     lights_pars_begin:glsl+c.lights_pars_begin,
     lights_fragment_begin:begin,
     // Smooth things mirror the room, not the sky over its roof.

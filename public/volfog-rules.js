@@ -121,15 +121,17 @@ export function drift(at,dt,wind=0){
 export const ease=(was,want,dt,tau)=>was+(want-was)*(1-Math.exp(-Math.max(0,dt)/tau))
 
 // The shaders. A smooth 3D value noise 0..1 (a hash on the lattice, no texture), the same in the fog chunks and the pass.
-export const noiseGlsl=`float vfHash( vec3 p ) {
-	p = fract( p * 0.3183099 + 0.1 ) * 17.0;
-	return fract( p.x * p.y * p.z * ( p.x + p.y + p.z ) );
+// The eight corners in two goes of four (B1249): every lit surface has this twice in its program, and a call for each
+// corner was a tenth of the time the driver took to build it.
+export const noiseGlsl=`vec4 vfHash( vec4 x, vec4 y, float z ) {
+	return fract( x * y * z * ( x + y + z ) );
 }
 float vfNoise( vec3 x ) {
-	vec3 i = floor( x ), f = fract( x );
+	vec3 i = floor( x ), f = fract( x ), a = fract( i * 0.3183099 + 0.1 ) * 17.0, b = fract( ( i + 1.0 ) * 0.3183099 + 0.1 ) * 17.0;
 	f = f * f * ( 3.0 - 2.0 * f );
-	return mix( mix( mix( vfHash( i ), vfHash( i + vec3( 1.0, 0.0, 0.0 ) ), f.x ), mix( vfHash( i + vec3( 0.0, 1.0, 0.0 ) ), vfHash( i + vec3( 1.0, 1.0, 0.0 ) ), f.x ), f.y ),
-		mix( mix( vfHash( i + vec3( 0.0, 0.0, 1.0 ) ), vfHash( i + vec3( 1.0, 0.0, 1.0 ) ), f.x ), mix( vfHash( i + vec3( 0.0, 1.0, 1.0 ) ), vfHash( i + vec3( 1.0, 1.0, 1.0 ) ), f.x ), f.y ), f.z );
+	vec4 h = mix( vfHash( vec4( a.x, b.x, a.x, b.x ), vec4( a.yy, b.yy ), a.z ), vfHash( vec4( a.x, b.x, a.x, b.x ), vec4( a.yy, b.yy ), b.z ), f.z );
+	h.xy = mix( h.xz, h.yw, f.x );
+	return mix( h.x, h.y, f.y );
 }`
 // Into the fog chunks (volfog.js), after the aerial haze's (its vAerialWay is the world-space way from the eye): the
 // mist's density times the patches, looked up halfway and at the end of the ray's near part. mistPatch: amount ×

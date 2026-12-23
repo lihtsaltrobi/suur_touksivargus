@@ -8,13 +8,16 @@
 // (setProgram in renderBufferDirect); there the question is refused by throwing, and renderBufferDirect's wrapper takes
 // the thing as not drawn. What was in the picture before (its material got another program) does wait as before: it
 // would vanish. So do the effects' full-screen passes and anything drawn in a scene of its own: no picture at all is worse.
+// B1249: a road and the ground never wait and are never left out: they are drawn plainly meanwhile (stand-in.js).
 import {gate,most,patience,shadeKind} from './patient-rules.js'
 import {isWebGPU} from './renderer-rules.js'
+import {standIn,hasStandIn} from './stand-in.js'
 import {G,testApi} from './game.js'
 
 const refused={},shown=new WeakSet()
-// programs: made in all; held: how many times a thing was not drawn for want of its program.
-export const stats={programs:0,held:0}
+// programs: made in all; held: how many times a thing was not drawn for want of its program; stood: of those, how many
+// times its stand-in was drawn.
+export const stats={programs:0,held:0,stood:0}
 // All plain things cast their shadow with one depth material of three.js's. It went back and forth between instanced and
 // single ones, and each time its program was looked up by everything three.js knows, the number of lamps too, which a
 // shadow does not depend on: a headlamp lit or another tier of the sky, and all of them were built again. So each kind has
@@ -57,20 +60,31 @@ export function patient(renderer,scene,shadows=()=>{}){
     }
   }
   hook()
+  // Instead of a road or the ground whose program is not there yet: its stand-in, if that one's is.
+  function meanwhile(self,camera,root,geometry,material,object,group){
+    stats.held++
+    const plain=shade?null:standIn(material,renderer.info.render.frame)
+    if(!plain)return
+    asking=true
+    try{draw.call(self,camera,root,geometry,plain,object,group);stats.stood++}
+    catch(e){if(e!==refused)throw e}
+    finally{asking=false}
+  }
   renderer.renderBufferDirect=function(camera,root,geometry,material,object,group){
     if(renderer.info.programs!==hooked)hook()
     shade=root===null
     if(shade)material=shader(material,object,geometry)
     if(!patience.on)return draw.call(this,camera,root,geometry,material,object,group)
-    if(!shade&&(root!==scene||shown.has(object)))return draw.call(this,camera,root,geometry,material,object,group)
+    // What has a stand-in is asked each time: if its material gets another program in play, nothing waits either.
+    if(!shade&&(root!==scene||shown.has(object)&&!hasStandIn(material)))return draw.call(this,camera,root,geometry,material,object,group)
     // B1916: the game's clock stands still on the welcome screen, where three.js's own count of frames tells them apart:
     // with one "frame" for the whole of it, whatever came fourth never appeared there.
     const at=G.elapsed||renderer.info.render.frame
     if(frame!==at){frame=at;fresh=0;if(again){again=false;shadows()}}
-    if(fresh>=most&&!renderer.properties.get(material).currentProgram){if(shade)again=true;stats.held++;return}
+    if(fresh>=most&&!renderer.properties.get(material).currentProgram){if(shade)again=true;return meanwhile(this,camera,root,geometry,material,object,group)}
     asking=true
     try{draw.call(this,camera,root,geometry,material,object,group);if(!shade)shown.add(object)}
-    catch(e){if(e!==refused)throw e;stats.held++}
+    catch(e){if(e!==refused)throw e;meanwhile(this,camera,root,geometry,material,object,group)}
     finally{asking=false}
   }
 }

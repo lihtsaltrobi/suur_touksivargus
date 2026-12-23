@@ -21,6 +21,7 @@ import {begin as beginTiny,end as endTiny} from './tiny.js'
 import {away} from './put-away.js'
 import {isWebGPU} from './renderer-rules.js'
 import {variant,quiet,drawable,casts} from './precompile.js'
+import {hasStandIn} from './stand-in.js'
 import {swaps} from './grove.js'
 import {people} from './person-art.js'
 import {wholeOf} from './animals.js'
@@ -201,7 +202,8 @@ export function warm(...groups){
   // B1673: under WebGPU nothing waits yet. r182's compileAsync() races the frame's own render of the same object (a
   // pipeline still being made is drawn as undefined, the frame throws), so row 4 of docs/webgpu-migration.md decides.
   if(isWebGPU(renderer))return ()=>true
-  const materials=groups.flatMap(g=>[...renderer.compile(g,camera,scene),...casts(g)]),late=performance.now()+2000
+  // B1249: a road and the ground have a stand-in till theirs is ready (patient.js), so the houses do not wait for them.
+  const materials=groups.flatMap(g=>[...renderer.compile(g,camera,scene),...casts(g)]).filter(m=>!hasStandIn(m)),late=performance.now()+2000
   return ()=>{
     while(materials.length){
       const program=renderer.properties.get(materials.at(-1)).currentProgram
@@ -229,7 +231,7 @@ function rewarm(){
     if(!o.isMesh&&!o.isPoints&&!o.isLine&&!o.isSprite)return
     const programs=[]
     for(const m of Array.isArray(o.material)?o.material:[o.material]){
-      const q=m&&renderer.properties.get(m).currentProgram
+      const q=m&&!hasStandIn(m)&&renderer.properties.get(m).currentProgram
       if(q?.program&&!q.isReady())programs.push(q)
     }
     if(programs.length)waiting.push({o,ready:()=>performance.now()>=late||programs.every(q=>!q.program||q.isReady())})

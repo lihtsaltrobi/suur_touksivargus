@@ -4,6 +4,7 @@ import {bankSections,bankMesh,BANK} from './snow-bank-rules.js'
 import {varied} from './material-variety.js'
 import {worn} from './wear.js'
 import {wetted} from './wet.js'
+import {stands} from './stand-in.js'
 import {junctionSteps,around} from './junctions.js'
 import {surface,shape,graded,carrier,abutment,common,decks,nearest,walks,deckAlong,yards} from './grades.js'
 import {deckHeight} from './platform-rules.js'
@@ -411,7 +412,7 @@ export function mitre([x,z],from,to,r1,r2){
   return [[at(n1,r1),at(n1,r2),at(nb,r2*m),at(nb,r1*m)],[at(nb,r1*m),at(nb,r2*m),at(n2,r2),at(n2,r1)]]
 }
 const roadPaint=wetted(snowy(new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,flatShading:true}),'road'),'road') // B1244: wet after rain
-worn(varied(roadPaint,'road'),'road') // B1236, B1237: asphalt and paving laid in other years; B1234, B1235: wheel tracks, worn kerbs
+stands(worn(varied(roadPaint,'road'),'road'),'road') // B1236, B1237: asphalt and paving laid in other years; B1234, B1235: wheel tracks, worn kerbs
 // B891: what winter does to each vertex: -1..1 across a carriageway (wheel tracks, kerb banks),
 // 3 a marking under slush, 5 a pavement under light snow, 9 untouched (rails, pistes).
 // 3.5 is paint that covers the surface under it and 7 a swept cycle path (B1447).

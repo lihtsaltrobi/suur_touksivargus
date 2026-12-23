@@ -7,7 +7,7 @@ import {glsl,gates,GROUPS} from './wet-rules.js'
 import {now} from './season.js'
 import {STREET} from './wet-reflect-rules.js'
 import {street} from './street-mirror.js'
-import {shader as streetShader,DIM,FILM} from './street-mirror-rules.js'
+import {mirrorGlsl,DIM,FILM} from './street-mirror-rules.js'
 
 const g=gates(now.season)
 // state.x the city's wetness 0..1 (grip-rules.js), state.y the sun that dries what it falls on (daylight × clear sky).
@@ -97,9 +97,10 @@ export function wetted(material,kind){
       #endif
       vWetAt=wetAt.xyz;vWetUp=wetN.y/max(length(wetN),1e-4);
       vWetFoot=${foot?'vec2(grime.x,step(1e-6,abs(grime.x)+abs(grime.y)))':'vec2(0.)'};`)
-    s.fragmentShader='#define SKY_ENV_WET\nuniform vec2 uWet;uniform vec3 uWetSky,uWetZenith;uniform float uWetBuilt,uWetMirror,uWetEnv,uWetCalm;uniform vec4 uWetDark;uniform vec4 uWetGloss;varying vec3 vWetAt;varying float vWetUp;varying vec2 vWetFoot;\n'+glsl+'\n'+(kind==='building'?'':streetShader)+s.fragmentShader
+    s.fragmentShader='#define SKY_ENV_WET\nuniform vec2 uWet;uniform vec3 uWetSky,uWetZenith;uniform float uWetBuilt,uWetMirror,uWetEnv,uWetCalm;uniform vec4 uWetDark;uniform vec4 uWetGloss;varying vec3 vWetAt;varying float vWetUp;varying vec2 vWetFoot;\n'+glsl+'\n'+(kind==='building'?'':'#define NEAR_OUTSIDE\n'+mirrorGlsl())+s.fragmentShader
       .replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
       float wetSheen=0.,skyEnvWet=1.,skyEnvCalm=0.;vec4 wetStreet=vec4(0.);
+      float wetPix=length(fwidth(vWetAt.xz)); // out here: a screen gradient inside a branch makes the compiler work out both its sides
       if(uWet.x>.001${WHERE[kind]||''}){
         vec4 wetGroup=vec4(0.);float wetGutter=0.,wetMask=1.,wetShine=1.;
         ${GROUP[kind]}
@@ -113,7 +114,7 @@ export function wetted(material,kind){
           #endif
           wetSun=uWet.y*wetLit;
         }
-        float wetAmount=wetMask*wetLocal(uWet.x,wetSpot(wetNoise(vWetAt.xz,length(fwidth(vWetAt.xz))),wetSun,wetGutter));
+        float wetAmount=wetMask*wetLocal(uWet.x,wetSpot(wetNoise(vWetAt.xz,wetPix),wetSun,wetGutter));
         float wetGloss=dot(wetGroup,uWetGloss)*wetShine*wetAmount;
         diffuseColor.rgb*=1.-dot(wetGroup,wetDarkK*uWetDark)*wetAmount;
         float wetRough=min(roughnessFactor,dot(wetGroup,wetRoughK)),wetFar=wetGloss*wetGlossFade(length(vViewPosition));

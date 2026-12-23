@@ -128,7 +128,8 @@ const patches={
       // grit on bare ground and paving; under snow its ripples and lumps, and the paving's snow trodden greyer.
       // B1775: two readings, each fading out where its patch ends and the next, turned and shifted, begins.
       vec3 gPatch=patches(vSnowAt.xz,slow);float gSize=mix(1.,${F(DETAIL.snowSize)},uSnow);
-      vec4 gd=laid(vDetailAt,gPatch.x,${F(DETAIL.near)}*gSize)*gPatch.z+laid(vDetailAt,gPatch.y,${F(DETAIL.far)}*gSize)*(1.-gPatch.z);
+      vec2 gX=dFdx(vDetailAt),gY=dFdy(vDetailAt);
+      vec4 gd=laid(vDetailAt,gPatch.x,${F(DETAIL.near)}*gSize,gX,gY)*gPatch.z+laid(vDetailAt,gPatch.y,${F(DETAIL.far)}*gSize,gX,gY)*(1.-gPatch.z);
       // From a roof or a plane the clumps go to their mean before any of them could be counted.
       gd*=evened(gPatch.z)*(1.-smoothstep(${DETAIL.calm.map(F).join(',')},min(length(dFdx(vSnowAt.xz)),length(dFdy(vSnowAt.xz)))));
       float blades=gd.r,trod=(1.-veg)*(1.-smoothstep(.05,.14,gSat));
@@ -150,16 +151,19 @@ const patches={
       `varying float vSlush;varying vec4 vMeet;varying vec2 vReach;varying vec3 vSnowAt;varying float vPaving;varying float vAlong;varying vec3 vBankN;
       float inPatch(vec2 c,float r,float edge){return step(.1,r)*(1.-smoothstep(r,r*edge,distance(vSnowAt.xz,c)));}
       float hash(vec2 c){return fract(52.982*fract(dot(c,vec2(.06711,.00584))));}
-      // Joints of a grid of cells, faded out where a cell gets smaller than a few pixels.
-      float joints(vec2 st,float w){vec2 p=fract(st),a=max(fwidth(st),vec2(.001));vec2 g=1.-smoothstep(vec2(0.),a+w,min(p,1.-p));
+      // Joints of a grid of cells (a the cells a pixel spans), faded out where a cell gets smaller than a few pixels.
+      float joints(vec2 st,vec2 a,float w){vec2 p=fract(st);a=max(a,vec2(.001));vec2 g=1.-smoothstep(vec2(0.),a+w,min(p,1.-p));
         return max(g.x,g.y)*(1.-smoothstep(.08,.3,max(a.x,a.y)));}
       // B1446: how fast the slush value grows over the ground, from screen derivatives of both: across a carriageway
       // or a kerb; zero on a strip of one value (a footway, a junction fill). Only good for its size and for
       // short reaches: far from the world's origin the derivatives of the position are a few percent off.
-      vec2 acrossOf(vec2 q,float s){vec2 px=dFdx(q),py=dFdy(q);float det=px.x*py.y-px.y*py.x,sx=dFdx(s),sy=dFdy(s);
+      vec2 acrossOf(vec2 px,vec2 py,float sx,float sy){float det=px.x*py.y-px.y*py.x;
         return abs(det)<1e-12?vec2(0.):vec2(py.y*sx-px.y*sy,px.x*sy-py.x*sx)/det;}
       // A random value per cell of a fine grid; kept to small numbers so sin stays random on every GPU.
       ${grainGLSL}
+      // grain() of four cells of a column at once.
+      vec4 grains(float x,vec4 y){x=mod(floor(x),1024.);y=mod(floor(y),1024.);const vec2 k=vec2(127.1,311.7);
+        return fract(sin(vec4(dot(vec2(x,y.x),k),dot(vec2(x,y.y),k),dot(vec2(x,y.z),k),dot(vec2(x,y.w),k)))*43758.5);}
       // B1668: round grains of sand and grit, one at most a cell (p in cells) and that with the chance given.
       float specks(vec2 p,float chance){vec2 c=floor(p),o=vec2(grain(c+.5),grain(c+vec2(41.5,17.5)))*.5+.25;
         float r=.18+.2*grain(c+vec2(9.5,3.5));return step(grain(c+vec2(23.5,61.5)),chance)*(1.-smoothstep(r*.55,r,length(fract(p)-o)));}
@@ -180,14 +184,15 @@ const patches={
       // A stone's rounded edges, e cells wide, as a tilt towards its joints (-1..1 each axis), gone once under a pixel.
       vec2 bevel(vec2 p,vec2 e,vec2 a){vec2 q=p-.5;return sign(q)*smoothstep(.5-e,vec2(.5),abs(q))*(1.-smoothstep(e,3.*e,a));}
       ${cobbleGLSL}
-      // B1646: a pavement's asphalt: its tone at xz (world) and st (metres along the kerb, from the carriageway), by
-      // its wear: grey with pale and dark stones close up, cracks, lots dug up and relaid darker with sealed edges (lots:
-      // 1 in the street's frame, 0 on a footway).
-      float walkTone(vec2 xz,vec2 st,float wear,float pix,float lots,out float crack){
-        float pale=grain(xz*95.),dark=grain(mat2(.8,.6,-.6,.8)*xz*120.),fine=1.-smoothstep(.0035,.01,pix);
-        float tone=.95+.12*(slushNoise(xz*.3)-.5)+.07*(slushNoise(xz*2.3)-.5)+${F(PAVING.asphalt.grain)}*(step(.86,pale)-.7*step(dark,.18))*fine;
-        float cn=slushNoise(xz*.45+vec2(7.1,3.3))+.035*slushNoise(xz*5.1),cw=max(fwidth(cn),1e-5);
-        crack=(1.-smoothstep(.006,.006+cw,abs(cn-.5)))*min(1.,.012/cw)*smoothstep(.62-.3*wear,.75-.3*wear,slushNoise(xz*.11+3.));
+      // slushNoise and how fast it changes along x and y: the width of a pixel in a noise without a screen gradient.
+      vec3 slushSlope(vec2 p){vec2 i=floor(p),f=fract(p),u=f*f*(3.-2.*f),d=6.*f*(1.-f);const vec2 k=vec2(127.1,311.7);
+        vec4 h=fract(sin(vec4(dot(i,k),dot(i+vec2(1,0),k),dot(i+vec2(0,1),k),dot(i+vec2(1,1),k)))*43758.5);
+        vec2 e=mix(h.xy,h.zw,u.y),g=mix(h.xz,h.yw,u.x);return vec3(mix(e.x,e.y,u.x),d.x*(e.y-e.x),d.y*(g.y-g.x));}
+      // B1646: a pavement's asphalt: its tone at st (metres along the kerb, from the carriageway), by its wear: grey
+      // with pale and dark stones close up (chips), cracks, lots dug up and relaid darker with sealed edges (lots: 1 in
+      // the street's frame, 0 on a footway).
+      float walkTone(vec2 xz,vec2 st,float wear,float pix,float lots,vec2 chips,float crack){
+        float tone=.95+.12*(slushNoise(xz*.3)-.5)+.07*(slushNoise(xz*2.3)-.5)+${F(PAVING.asphalt.grain)}*(chips.x-.7*chips.y);
         vec2 size=vec2(3.1,1.7),lot=floor(st/size),lp=(fract(st/size)-.5)*size,hs=vec2(1.1+.35*hash(lot+2.1),.55+.25*hash(lot+3.3));
         float dug=lots*step(hash(lot+.71),mix(${F(PAVING.asphalt.patch[0])},${F(PAVING.asphalt.patch[1])},wear)),patched=box(lp,hs,pix)*dug,seal=box(lp,hs+.03,pix)*dug-patched;
         return tone*(1.-${F(PAVING.asphalt.crack)}*(.4+.6*wear)*crack)*(1.-.16*patched)*(1.-.3*seal);}`)
@@ -201,12 +206,35 @@ const patches={
       vec3 slushy=vec3(.135,.15,.19)+.05*n*n;
       // B1446: the strip's frame: rate (slush per metre across), metres along it (from the strip's corners, streets.js)
       // and the ground's metres a pixel.
-      vec2 xz=vSnowAt.xz,fw=fwidth(xz),grad=acrossOf(xz,vSlush);float rate=length(grad),pix=max(fw.x,fw.y);
-      float run=vAlong,near=1.-smoothstep(.01,.03,pix);
+      // B1249: every screen gradient is taken here and none inside a branch: there it makes the compiler work out both
+      // sides of the branch, and the driver needed seconds longer for the program (tests/shader-cost.test.mjs).
+      vec3 snowX=dFdx(vSnowAt),snowY=dFdy(vSnowAt);vec4 strip=vec4(dFdx(vSlush),dFdy(vSlush),dFdx(vAlong),dFdy(vAlong));
+      vec2 xz=vSnowAt.xz,fw=abs(snowX.xz)+abs(snowY.xz),grad=acrossOf(snowX.xz,snowY.xz,strip.x,strip.y),runG=acrossOf(snowX.xz,snowY.xz,strip.z,strip.w);
+      float rate=length(grad),runRate=length(runG),pix=max(fw.x,fw.y),run=vAlong,near=1.-smoothstep(.01,.03,pix);
       // B957: in a junction patch (centre vMeet, radius vReach) the crossing strips lie in one plane;
       // both drop ruts, banks and markings for the same world-placed slush, so neither shows through.
       // White kerb banks fade over a wider ring: a shallow fork overlaps past the patch.
       float junction=max(inPatch(vMeet.xy,vReach.x,1.3),inPatch(vMeet.zw,vReach.y,1.3));
+      // B1249: what several parts of a street share is worked out in one place, before the parts: the compiler copies a
+      // function's whole body to each call. The old town's cobbles (B1646), on the world's axes or a pavement's in its
+      // street's frame, metres along its kerb and from it (framed); and the asphalt of carriageways and pavements: its
+      // chips (pale and dark stones of about a centimetre, faded out before they would sparkle) and sealed cracks.
+      float code=-vPaving-1.,known=step(-.5,code),bits=floor(max(code,0.)),worn01=fract(max(code,0.)),walkKind=mod(bits,4.)*known,walkOut=(vSlush-5.3)*10.;
+      bool street=vPaving<=.5&&vSlush<1.5,onWalk=vPaving<=.5&&vSlush>=4.6&&vSlush<6.,framed=onWalk&&vSlush>5.25&&rate>1e-3&&runRate>.3;
+      vec2 walkAt=framed?vec2(run,walkOut):xz,walkPix=framed?vec2(abs(strip.z)+abs(strip.w),(abs(strip.x)+abs(strip.y))*10.):fw,stoneTilt=vec2(0.),chips=vec2(0.);
+      vec3 stones=vec3(0.);float crack=0.,tarTone=1.;
+      if(vPaving>=${F(COBBLES-.5)}||onWalk&&abs(walkKind-${F(PAVEMENT.cobbles)})<.5){
+        float gap;stones=cobbles(walkAt/${F(PAVING.cobbles.size)},max(walkPix.x,walkPix.y)/${F(PAVING.cobbles.size)},stoneTilt,gap)*(.92+.16*n);
+      }else if(street||onWalk&&(framed||abs(walkKind-${F(PAVEMENT.pavers)})>=.5)){
+        float wear=mix(street?${A.BASE.street}:${F(PAVING.base)},worn01,known),wide=street?.31:.45,fine=street?4.3:5.1;
+        chips=vec2(step(.86,grain(xz*95.)),step(grain(mat2(.8,.6,-.6,.8)*xz*120.),.18))*(1.-smoothstep(.0035,.01,pix));
+        // The sealed crack network of B1446, more of it the older the asphalt.
+        vec3 c1=slushSlope(xz*wide+(street?vec2(3.1,7.7):vec2(7.1,3.3))),c2=slushSlope(xz*fine);
+        vec2 cg=c1.yz*wide+.035*fine*c2.yz;float cn=c1.x+.035*c2.x,cw=max(abs(dot(cg,snowX.xz))+abs(dot(cg,snowY.xz)),1e-5);
+        vec2 old=street?vec2(${A.NETWORK.at},${A.NETWORK.wear}):vec2(.62,.3);
+        crack=(1.-smoothstep(.006,.006+cw,abs(cn-.5)))*min(1.,.012/cw)*smoothstep(old.x-old.y*wear,old.x+(street?.1:.13)-old.y*wear,slushNoise(xz*(street?.09:.11)+(street?11.:3.)));
+        if(onWalk)tarTone=walkTone(xz,walkAt,wear,pix,framed?1.:0.,chips,crack);
+      }
       if(vPaving>.5){
         // B1411: what the road is made of (road-surface.js classes): 1 concrete, 2 pavers, 3 sett, 4 compacted,
         // 5 gravel, 6 dirt, 7 grass. The base colour comes with the vertex; here only its pattern, world-placed.
@@ -214,18 +242,17 @@ const patches={
         float a=vSlush<1.5?abs(vSlush):.5,rut=vSlush<1.5?1.-smoothstep(.07,.2,abs(a-.45)):0.;
         if(k>${F(COBBLES-.5)}){
           // B1646: an old town's cobbles (ground-detail-rules.js cobbled), on the world's axes.
-          vec2 tilt;float gap;
-          diffuseColor.rgb=cobbles(q/${F(PAVING.cobbles.size)},pix/${F(PAVING.cobbles.size)},tilt,gap)*(.92+.16*n);
-          roadBump+=tilt*(1.-.6*uSnow); // the slush fills the joints
-        }else if(k<1.5){vec2 st=q/vec2(4.,3.5);tone=.93+.07*n+.04*fine+.06*hash(floor(st))-.3*joints(st,.004);}
+          diffuseColor.rgb=stones;
+          roadBump+=stoneTilt*(1.-.6*uSnow); // the slush fills the joints
+        }else if(k<1.5){vec2 st=q/vec2(4.,3.5);tone=.93+.07*n+.04*fine+.06*hash(floor(st))-.3*joints(st,fw/vec2(4.,3.5),.004);}
         else if(k<2.5){
           // Running bond of 20 x 10 cm pavers.
           vec2 st=q*vec2(5.,10.);st.x+=.5*mod(floor(st.y),2.);
-          tone=.9+.16*hash(floor(st))+.05*n-.32*joints(st,.05);
+          tone=.9+.16*hash(floor(st))+.05*n-.32*joints(st,fw*vec2(5.,10.),.05);
         }else if(k<3.5){
           // Sett: rows of rounded granite blocks about 14 cm across, each its own shade, in dark joints.
           vec2 st=q*vec2(7.,8.5);st.x+=.5*mod(floor(st.y),2.)+.3*hash(vec2(floor(st.y),3.));
-          vec2 c=floor(st),p=fract(st)-.5,a2=fwidth(st);float h=hash(c),sharp=1.-smoothstep(.12,.45,max(a2.x,a2.y));
+          vec2 c=floor(st),p=fract(st)-.5,a2=fw*vec2(7.,8.5);float h=hash(c),sharp=1.-smoothstep(.12,.45,max(a2.x,a2.y));
           float stone=1.-smoothstep(.34,.5,max(abs(p.x),abs(p.y))*.55+length(p)*.5);
           float face=(.78+.42*h)*(1.06-.35*dot(p,p))+.08*(grain-.5);
           tone=mix(.92+.06*n,mix(.42,face,stone),sharp);
@@ -234,12 +261,12 @@ const patches={
           // Loose ground: blotches, light and dark grit, two darker wheel ruts on a carriageway; a dirt or grass
           // track grows green on its crown.
           float blot=slushNoise(q*.7),grit=slushNoise(q*13.),speck=step(.74,grit)-.8*step(grit,.2);
-          vec2 g2=fwidth(q*13.);
+          vec2 g2=fw*13.;
           tone=.84+.26*blot+.1*fine+(k<5.5?.2:.08)*speck*(1.-smoothstep(.1,.4,max(g2.x,g2.y)));
           // B1644: stones and grit from the ground's detail map (ground-detail-rules.js), mipmapped and anisotropic, so
           // the path keeps its grain at walking distance and calms far off instead of going flat at once.
           vec3 kPatch=patches(q,slushNoise(q*.15)); // B1775: in turned patches, like the grass
-          tone*=1.+${F(DETAIL.gravel)}*dot(vec2(laid(q,kPatch.x,${F(DETAIL.stones[0])}).r,laid(q,kPatch.y,${F(DETAIL.stones[1])}).r),vec2(kPatch.z,1.-kPatch.z))*evened(kPatch.z);
+          tone*=1.+${F(DETAIL.gravel)}*dot(vec2(laid(q,kPatch.x,${F(DETAIL.stones[0])},snowX.xz,snowY.xz).r,laid(q,kPatch.y,${F(DETAIL.stones[1])},snowX.xz,snowY.xz).r),vec2(kPatch.z,1.-kPatch.z))*evened(kPatch.z);
           tone*=1.-(k<4.5?.16:.3)*rut;
           float crown=k>5.5&&vSlush<1.5?(1.-smoothstep(.12,.3,a))*(.45+.4*blot):0.;
           diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.2,.27,.1),crown);
@@ -257,7 +284,7 @@ const patches={
         // worn it is; a carriageway without one wears like a street. What follows the strip's own frame (own) fades in
         // junctions, where two strips share one plane; what lies on the world's axes fades there too (calm).
         // B981: and which of its edges meet a fork partner's asphalt (4 the right, 8 the left): no bank or dark edge there.
-        float code=-vPaving-1.,known=step(-.5,code),bits=floor(max(code,0.)),kb=mod(bits,4.),mb=floor(bits/4.+.01),wear=mix(${A.BASE.street},fract(max(code,0.)),known);
+        float kb=mod(bits,4.),mb=floor(bits/4.+.01),wear=mix(${A.BASE.street},worn01,known);
         float own=(1.-junction)*step(1e-4,rate),calm=1.-junction,metres=rate>1e-4?(1.-a)/rate:9.,side=sign(vSlush);
         float hw=1./max(rate,1e-4),cm=vSlush*hw,kerb=known*(side<0.?mod(kb,2.):step(1.5,kb))*own,joined=known*(side<0.?mod(mb,2.):step(1.5,mb));
         // The gutter along a kerb, and the asphalt beside it.
@@ -271,22 +298,19 @@ const patches={
         // lie in the lanes and drain grates at the kerb.
         float rut=1.-smoothstep(.035,.12,min(abs(a-.25),abs(a-.73)));
         variation+=.13*rut*(.6+.8*slushNoise(xz*vec2(1.3,.4)))*(1.-edge)*own;
-        // Stones of about a centimetre: pale ones in the dark binder, faded out before they would sparkle.
-        float pale=grain(xz*95.),dark=grain(mat2(.8,.6,-.6,.8)*xz*120.),fine=1.-smoothstep(.0035,.01,pix);
-        variation+=(.22*step(.86,pale)-.12*step(dark,.18)+.04*(slushNoise(xz*9.)-.5))*fine;
+        // Stones of about a centimetre: pale ones in the dark binder.
+        variation+=.22*chips.x-.12*chips.y+.04*(slushNoise(xz*9.)-.5)*(1.-smoothstep(.0035,.01,pix));
         // B1241: old asphalt goes pale; over tens of metres it is lighter or darker where it was laid in another year,
         // and mottled where it wears. All smooth noise, so it breaks the repeat without a texel to shimmer.
         float age=slushNoise(xz*.019+vec2(17.3,5.1)),mottle=slushNoise(xz*.13+vec2(2.7,9.4));
         variation*=1.+calm*((.14+.16*wear)*(age-.5)+.12*wear*(mottle-.5));
-        // The sealed crack network of B1446, more of it the older the street.
-        float cn=slushNoise(xz*.31+vec2(3.1,7.7))+.035*slushNoise(xz*4.3),cw=max(fwidth(cn),1e-5);
-        float crack=(1.-smoothstep(.006,.006+cw,abs(cn-.5)))*smoothstep(${A.NETWORK.at}-${A.NETWORK.wear}*wear,${A.NETWORK.at+.1}-${A.NETWORK.wear}*wear,slushNoise(xz*.09+11.))*min(1.,.012/cw);
         // Frost cracks across the street every few metres, most sealed with a band of bitumen, on an old one some still
         // open; each runs across part of the road or all of it, wavering.
-        float tc=floor(run/${A.TRANSVERSE.every}.),tpos=(tc+.15+.7*grain(vec2(tc,32.)))*${A.TRANSVERSE.every}.;
-        float lo=-1.05+.5*grain(vec2(tc,33.))*grain(vec2(tc,34.)),hi=1.05-.5*grain(vec2(tc,35.))*grain(vec2(tc,36.));
-        float tw=mix(.007,.02,step(grain(vec2(tc,37.)),1.-.5*wear));
-        float trans=crackLine(abs(run-tpos-.44*(slushNoise(vec2(vSlush*2.3,tc*3.1))-.5)),tw,pix)*step(grain(vec2(tc,31.)),${A.TRANSVERSE.most}*smoothstep(${A.TRANSVERSE.from},${A.TRANSVERSE.to},wear))*step(lo,vSlush)*step(vSlush,hi)*own;
+        float tc=floor(run/${A.TRANSVERSE.every}.);vec4 g1=grains(tc,vec4(32.,33.,34.,31.)),g2=grains(tc,vec4(35.,36.,37.,0.));
+        float tpos=(tc+.15+.7*g1.x)*${A.TRANSVERSE.every}.;
+        float lo=-1.05+.5*g1.y*g1.z,hi=1.05-.5*g2.x*g2.y;
+        float tw=mix(.007,.02,step(g2.z,1.-.5*wear));
+        float trans=crackLine(abs(run-tpos-.44*(slushNoise(vec2(vSlush*2.3,tc*3.1))-.5)),tw,pix)*step(g1.w,${A.TRANSVERSE.most}*smoothstep(${A.TRANSVERSE.from},${A.TRANSVERSE.to},wear))*step(lo,vSlush)*step(vSlush,hi)*own;
         // The joint between the paver's two passes down the middle opens into a crack along it.
         float longi=crackLine(abs(cm-.2*(slushNoise(vec2(run*.4,7.))-.5)),.011,pix)*smoothstep(1.-.9*wear,1.06-.9*wear,slushNoise(vec2(run*.045,13.)))*step(.25,wear)*own;
         // Alligator cracks: the wheel paths of a worn street craze into cells of about 30 cm, in patches; up close the
@@ -306,13 +330,14 @@ const patches={
         float cell=floor(run/${A.PATCH.every}.),ph=hash(vec2(cell,side+5.));
         vec2 at=vec2(run-(cell+.25+.4*hash(vec2(cell,side+8.)))*${A.PATCH.every}.,(vSlush-side*(.3+.4*hash(vec2(cell,side+2.))))/max(rate,1e-4));
         vec2 size=vec2(.8+1.6*grain(vec2(cell,side*3.+40.)),.5+.9*hash(vec2(cell,side+3.)));
-        float small=step(ph,${A.PATCH.base}+${A.PATCH.wear}*wear)*own,patched=box(at,size,pix)*small,seal=box(at,size+.04,pix)*small-patched;
-        float sc=floor((run+17.)/${A.SECTION.every}.),sl=6.+18.*grain(vec2(sc,side*7.+51.)),s0=sc*${A.SECTION.every}.-17.+(${A.SECTION.every}.-sl)*grain(vec2(sc,side*7.+52.));
-        float lain=step(grain(vec2(sc,side*7.+50.)),${A.SECTION.base}+${A.SECTION.wear}*wear)*own*smoothstep(0.,pix,abs(cm)-.03);
-        float section=box(vec2(run-s0-sl*.5,0.),vec2(sl*.5,9.),pix)*lain,sealS=box(vec2(run-s0-sl*.5,0.),vec2(sl*.5+.04,9.),pix)*lain-section;
-        float tr=floor((run+29.)/${A.TRENCH.every}.),tl=.35+.4*grain(vec2(tr,62.)),t0=tr*${A.TRENCH.every}.-24.+40.*grain(vec2(tr,63.));
-        float dug=step(grain(vec2(tr,61.)),${A.TRENCH.base}+${A.TRENCH.wear}*wear)*own;
-        float trench=box(vec2(run-t0,0.),vec2(tl,9.),pix)*dug,sealT=box(vec2(run-t0,0.),vec2(tl+.04,9.),pix)*dug-trench;
+        float sc=floor((run+17.)/${A.SECTION.every}.);vec4 gs=grains(sc,side*7.+vec4(51.,52.,50.,0.));
+        float sl=6.+18.*gs.x,s0=sc*${A.SECTION.every}.-17.+(${A.SECTION.every}.-sl)*gs.y;
+        float tr=floor((run+29.)/${A.TRENCH.every}.);vec4 gt=grains(tr,vec4(62.,63.,61.,0.));
+        // A small cut, a section, a trench: how sure each is, how far over its edge this is, how much of it and of its seal.
+        vec3 cut=step(vec3(ph,gs.z,gt.z),vec3(${A.PATCH.base},${A.SECTION.base},${A.TRENCH.base})+vec3(${A.PATCH.wear},${A.SECTION.wear},${A.TRENCH.wear})*wear)*own;
+        cut.y*=smoothstep(0.,pix,abs(cm)-.03);
+        vec3 over=vec3(max(abs(at.x)-size.x,abs(at.y)-size.y),abs(run-s0-sl*.5)-sl*.5,abs(run-(tr*${A.TRENCH.every}.-24.+40.*gt.y))-.35-.4*gt.x);
+        vec3 fill=(1.-smoothstep(vec3(-pix),vec3(pix),over))*cut,sealedBy=(1.-smoothstep(vec3(-pix),vec3(pix),over-.04))*cut-fill;
         // B1278: manhole lids, at most one in each 21 m square of the world, in the middle of a lane, not in a junction
         // or within 10 m of its patch (its crossing, its stop line). On a worn street a ring of newer asphalt round it.
         vec2 lot=floor(xz/${A.LID.lot}.),centre=(lot+.2+.6*vec2(hash(lot+.5),hash(lot.yx+3.7)))*${A.LID.lot}.;
@@ -322,7 +347,7 @@ const patches={
         float lid=(1.-smoothstep(${A.LID.r}-pix,${A.LID.r}+pix,r))*fits;
         float ringed=fits*step(hash(lot+4.3),smoothstep(.3,.7,wear))*(1.-lid);
         float ring=(1.-smoothstep(${A.LID.ring}-pix,${A.LID.ring}+pix,r))*ringed,sealR=(1.-smoothstep(${A.LID.ring}-pix,${A.LID.ring}+.04+pix,r))*ringed-ring;
-        float fresh=max(max(patched,section),max(trench,ring))*road,sealed=max(max(seal,sealS),max(sealT,sealR))*road*(1.-fresh);
+        float fresh=max(max(fill.x,fill.y),max(fill.z,ring))*road,sealed=max(max(sealedBy.x,sealedBy.y),max(sealedBy.z,sealR))*road*(1.-fresh);
         float worn=road*(1.-fresh);
         variation*=(1.-worn*max(max(.4*crack,.6*trans),.5*longi))*(1.-.18*sealed)*(1.-.15*fresh*(.8+.4*slushNoise(xz*2.1)))*(1.-worn*zone*(.06+.2*craze));
         diffuseColor.rgb*=mix(variation,1.,junction);
@@ -349,6 +374,7 @@ const patches={
         vec2 dl=xz-centre;float knurl=max(abs(fract((dl.x+dl.y)*9.)-.5),abs(fract((dl.x-dl.y)*9.)-.5)),rim=smoothstep(${A.LID.r-.05},${A.LID.r-.035},r);
         vec3 iron=vec3(.05,.048,.046)*(1.+.7*rim+near*(1.-rim)*(.5*smoothstep(.36,.46,knurl)+.5*(smoothstep(.1,.11,r)-smoothstep(.13,.14,r))));
         diffuseColor.rgb=mix(diffuseColor.rgb,iron,lid);
+      // <winter
         // B1668: winter as the photos of Tallinn's and Helsinki's streets show it: packed white-grey snow; in each lane
         // two dark wet wheel tracks that waver; grey-brown slush thrown up beside them, heaped between them, along the
         // middle and between the lanes; lighter compacted snow from the outer track to the kerb, dark slush at the foot
@@ -376,15 +402,18 @@ const patches={
         winterR=mix(winterR,mix(packedR*mix(1.,.8,mainR),mix(wetR,brown,.45),cross*(.4+.35*mainR)),1.-own);
         snowWet=max(track,(1.-own)*cross*.6)*(1.-foot);
         roadBump+=uSnow*(1.-track)*.06*vec2(slushNoise(xz*2.7+7.)-.5,slushNoise(xz*2.7+1.)-.5);
-        diffuseColor.rgb=mix(diffuseColor.rgb,winterR,uSnow);
+        diffuseColor.rgb=winterR;
         // The sewer keeps a lid and a wet ring round it free of snow; a drain keeps its grate.
         diffuseColor.rgb=mix(diffuseColor.rgb,mix(iron,vec3(.06,.065,.075),1.-lid),uSnow*max(lid,.6*(1.-smoothstep(.33,.7,r))*fits));
         diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.05,.052,.06),uSnow*grate*.8);
+      // winter>
       }else if(vSlush<4.){
+      // <winter
         // B1668: paint lies under the snow: the carriageway's winter shows through it, save in patches where the
         // traffic has scraped it bare, dirtied.
         if(uSnow>.5&&(vSlush>3.25||slushNoise(xz*1.3+vec2(2.,9.))<${F(SNOW.paint)}))discard; // a red cycle lane (3.5) all of it
         diffuseColor.rgb=mix(diffuseColor.rgb,mix(diffuseColor.rgb,vec3(.3,.29,.27),.55),uSnow);
+      // winter>
       }
       else if(vSlush<6.){
         // B1446: Tallinn kerbs and pavements. A kerb strip (4.05 at the road to 4.55) is 30 cm of speckled granite in
@@ -395,9 +424,9 @@ const patches={
         // concrete slabs or worn asphalt. Each joint is filtered along its own axis (pulse), so the joints along the
         // street run on to the distance and the ones across fade to their mean, as an anisotropic texture would; the
         // stones' rounded edges tilt the light (roadBump). The kerb's face stands upright (lying 0) and is darker.
-        float tone,from=vSlush-4.05,seams=0.;
-        vec3 fN=normalize(cross(dFdx(vSnowAt),dFdy(vSnowAt)));float lying=smoothstep(${F(SNOW.upright[0])},${F(SNOW.upright[1])},abs(fN.y));
-        vec2 acrossW=rate>1e-4?grad/rate:vec2(0.),runG=acrossOf(xz,run);float runRate=length(runG);vec2 alongW=runRate>1e-4?runG/runRate:vec2(0.);
+        float tone,from=vSlush-4.05;
+        vec3 fN=normalize(cross(snowX,snowY));float lying=smoothstep(${F(SNOW.upright[0])},${F(SNOW.upright[1])},abs(fN.y));
+        vec2 acrossW=rate>1e-4?grad/rate:vec2(0.),alongW=runRate>1e-4?runG/runRate:vec2(0.);
         if(vSlush<4.6&&from<.3){
           float speck=grain(xz*140.),stone=1.-smoothstep(.08,.3,pix);
           tone=.92+.1*(hash(vec2(floor(run),7.))-.5)*stone+(.2*step(.82,speck)-.22*step(speck,.16))*(1.-smoothstep(.0025,.007,pix));
@@ -409,25 +438,22 @@ const patches={
           float row=floor((from-.3)/.1);vec2 st=vec2(run/.2+.5*row,(from-.3)/.1),c=floor(st),p=fract(st);
           float fade=1.-smoothstep(.008,.03,pix);
           tone=.52+.1*(hash(c+row)-.5)*fade-.25*joint(min(min(p.x,1.-p.x)*.2,min(p.y,1.-p.y)*.1),pix,.003,.1);
-        }else if(vSlush>5.25&&rate>1e-3&&runRate>.3){
+        }else if(framed){
           // B1646: what the pavement is made of (ground-detail-rules.js pavementCode): asphalt, its half at the kerb red
           // for bikes behind a white line where it is split, or an old town's cobbles; laid in the street's frame.
-          float code=-vPaving-1.,known=step(-.5,code),bits=floor(max(code,0.)),kind=mod(bits,4.)*known,bike=floor(bits/4.+.01)*.1*known;
-          float wear=mix(${F(PAVING.base)},fract(max(code,0.)),known),walk=(vSlush-5.3)*10.;
-          vec2 st=vec2(run,walk),fs=fwidth(st);
+          float bike=floor(bits/4.+.01)*.1*known,wear=mix(${F(PAVING.base)},worn01,known),walk=walkOut;
           tone=1.;
-          if(abs(kind-${F(PAVEMENT.cobbles)})<.5){
-            vec2 tilt;
-            diffuseColor.rgb=cobbles(st/${F(PAVING.cobbles.size)},max(fs.x,fs.y)/${F(PAVING.cobbles.size)},tilt,seams)*(.92+.16*n);
-            roadBump+=tilt.x*alongW+tilt.y*acrossW;
+          if(abs(walkKind-${F(PAVEMENT.cobbles)})<.5){
+            diffuseColor.rgb=stones;
+            roadBump+=stoneTilt.x*alongW+stoneTilt.y*acrossW;
           }else{
-            float crack;tone=walkTone(xz,st,wear,pix,1.,crack);seams=.5*crack;
+            tone=tarTone;
             vec3 tar=mix(vec3(${PAVING.asphalt.color[0].map(F).join(',')}),vec3(${PAVING.asphalt.color[1].map(F).join(',')}),wear);
             // The worn edge at the kerb: a dark sealed joint, the asphalt crumbled along it in places.
             float edge=walk-${F(SPLIT.stone)},crumb=smoothstep(.55,.75,slushNoise(vec2(run*1.7,3.)));
-            tone*=1.-.35*(1.-smoothstep(${F(PAVING.asphalt.seam)}*(1.+2.*crumb*wear),${F(PAVING.asphalt.seam)}*(1.+2.*crumb*wear)+fs.y,edge));
+            tone*=1.-.35*(1.-smoothstep(${F(PAVING.asphalt.seam)}*(1.+2.*crumb*wear),${F(PAVING.asphalt.seam)}*(1.+2.*crumb*wear)+walkPix.y,edge));
             if(bike>.05){
-              float aa=max(fs.y,1e-4),cut=edge-bike,onBike=1.-smoothstep(-aa,aa,cut);
+              float aa=max(walkPix.y,1e-4),cut=edge-bike,onBike=1.-smoothstep(-aa,aa,cut);
               // The white line: the share of the pixel's footprint across it, so it stays a thin line far off.
               float lineW=${F(SPLIT.line/2)},line=clamp((min(cut+aa*.5,lineW)-max(cut-aa*.5,-lineW))/aa,0.,1.);
               tar=mix(tar,vec3(${SPLIT.color.map(F).join(',')})*(.85+.25*wear),onBike);
@@ -441,23 +467,19 @@ const patches={
         }else{
           // B1646: a footway or a pavement piece without the street's frame, on the world's axes: pavers in 45 degree
           // herringbone on a pedestrian street, an old town's cobbles, else asphalt (a footway with no code).
-          float code=-vPaving-1.,known=step(-.5,code),kind=mod(floor(max(code,0.)),4.)*known;
-          float wear=mix(${F(PAVING.base)},fract(max(code,0.)),known);
-          if(abs(kind-${F(PAVEMENT.pavers)})<.5){
+          if(abs(walkKind-${F(PAVEMENT.pavers)})<.5){
             // B1645: each axis of the joints fades on its own footprint, the ones seen along stay; far off their mean.
-            vec2 hp=vec2(xz.x+xz.y,xz.x-xz.y)*7.071,ha=max(fwidth(hp),vec2(1e-4));vec3 hb=herring(hp);
+            vec2 hp=vec2(xz.x+xz.y,xz.x-xz.y)*7.071,ha=max((abs(vec2(snowX.x+snowX.z,snowX.x-snowX.z))+abs(vec2(snowY.x+snowY.z,snowY.x-snowY.z)))*7.071,vec2(1e-4));vec3 hb=herring(hp);
             float fade=1.-smoothstep(.3,.8,max(ha.x,ha.y));
             vec2 hj=mix((1.-smoothstep(vec2(.02),.02+ha,hb.yz)),vec2(.06),smoothstep(vec2(.3),vec2(1.),ha));
-            seams=hj.x+hj.y-hj.x*hj.y;
-            tone=.84+.14*(hb.x-.5)*fade+.06*n-.28*seams;
+            tone=.84+.14*(hb.x-.5)*fade+.06*n-.28*(hj.x+hj.y-hj.x*hj.y);
             diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.3,.59,.11))),.4);
-          }else if(abs(kind-${F(PAVEMENT.cobbles)})<.5){
-            vec2 tilt;
-            diffuseColor.rgb=cobbles(xz/${F(PAVING.cobbles.size)},pix/${F(PAVING.cobbles.size)},tilt,seams)*(.92+.16*n);
-            roadBump+=tilt;tone=1.;
+          }else if(abs(walkKind-${F(PAVEMENT.cobbles)})<.5){
+            diffuseColor.rgb=stones;
+            roadBump+=stoneTilt;tone=1.;
           }else{
-            float crack;tone=walkTone(xz,xz,wear,pix,0.,crack); // no lots off the street's frame: they would lie on the world's axesseams=.5*crack;
-            diffuseColor.rgb=mix(vec3(${PAVING.asphalt.color[0].map(F).join(',')}),vec3(${PAVING.asphalt.color[1].map(F).join(',')}),wear);
+            tone=tarTone; // no lots off the street's frame: they would lie on the world's axes
+            diffuseColor.rgb=mix(vec3(${PAVING.asphalt.color[0].map(F).join(',')}),vec3(${PAVING.asphalt.color[1].map(F).join(',')}),mix(${F(PAVING.base)},worn01,known));
           }
           if(vSlush>5.25){
             float walk=clamp((vSlush-5.3)*10.,0.,2.4);
@@ -466,12 +488,15 @@ const patches={
         }
         diffuseColor.rgb*=tone;
         if(vSlush<4.6){
+      // <winter
           // B964: the plough's bank on the kerb. B1645: in places, more on the charcoal course than on the granite, never
           // on the upright face, which is wet and darker; so the kerb's edge reads in winter.
           float onKerb=lying*smoothstep(.38,.62,slushNoise(vec2(run*.9,from*4.)+3.)+.08*(slushNoise(xz*9.)-.5)+${F(SNOW.kerb-.5)}+.25*step(.3,from));
           diffuseColor.rgb=mix(diffuseColor.rgb,snowWhite*(.88+.1*n),uSnow*onKerb*.92);
           diffuseColor.rgb*=1.-uSnow*(1.-lying)*${F(1-SNOW.wet)};
+      // winter>
         }else{
+      // <winter
           // B964: winter pavements are gritted. B1668: as the photos show them (Tartu mnt, Maakri, Hämeentie): mostly
           // under packed, trampled snow, off-white to a light beige grey, soft and lumpy with overlapping footprints;
           // worn into a softer, darker, wetter walking lane along the middle (its place and width wandering along the
@@ -498,9 +523,10 @@ const patches={
           // Sand and grit: brown-grey specks, many in the lane, a few elsewhere; their mean far off.
           float grit=.05+.3*lane;
           winterW*=1.-mix(grit*.12,.55*specks(xz*28.,grit),closeUp)*vec3(.55,.62,.75);
-          diffuseColor.rgb=mix(diffuseColor.rgb,winterW,uSnow);
+          diffuseColor.rgb=winterW;
           snowWet=lane*.5;
           roadBump=mix(roadBump,${F(SNOW.walk.relief)}*(1.-.5*lane)*vec2(px-p0,pz-p0)/.12*closeUp,uSnow);
+      // winter>
         }
       // B1278: a dropped kerb at a zebra crossing (asphalt-rules.js DROP; slush 6.2 at the road, a tenth more a metre):
       // flush speckled granite, then warning tiles of 30 cm, ochre with rows of studs, gone to their tone far off.
@@ -516,13 +542,16 @@ const patches={
           tone=.88+.28*(1.-smoothstep(.17,.25,length(stud)))*(1.-smoothstep(.006,.02,pix))-.3*joint(min(min(cellT.x,1.-cellT.x),min(cellT.y,1.-cellT.y))*.3,pix,.003,.3);
         }
         diffuseColor.rgb*=tone;
+      // <winter
         // B1668: a crossing's dropped kerb is trodden to wet, grey-brown slush with grit, lumpy.
         float lumpD=slushNoise(xz*3.1)*.6+slushNoise(xz*7.)*.4;
         diffuseColor.rgb=mix(diffuseColor.rgb,mix(diffuseColor.rgb*.5,vec3(${SNOW.walk.worn.map(F).join(',')}),.7)*(.8+.4*lumpD),uSnow*.9);
         snowWet=.5;
+      // winter>
       // B1447: a cycle path is smooth asphalt and gets swept, so its colour shows under a dusting of snow.
       }else if(vSlush<8.)diffuseColor.rgb=mix(diffuseColor.rgb*(.93+.1*n),snowWhite,uSnow*(.1+.22*n));
       else if(vSlush>9.5&&vSlush<11.5){
+      // <winter
         // B1668: the plough's bank (streets.js bank, snow-bank-rules.js; only laid in winter): white on its top, a
         // little grey; its road-facing side grey-brown, streaked by the spray and grit of the passing cars, dark slush
         // at its foot; the side towards the walkers cleaner. Lumpy: its tone and the light's tilt from noise of its
@@ -541,6 +570,7 @@ const patches={
         vec2 bq=xz*1.7+vec2(hy*1.9,-hy*1.3);
         float b0=slushNoise(bq)*.65+slushNoise(bq*2.7+3.)*.35,bx=slushNoise(bq+vec2(.15,0.))*.65+slushNoise((bq+vec2(.15,0.))*2.7+3.)*.35,bz=slushNoise(bq+vec2(0.,.15))*.65+slushNoise((bq+vec2(0.,.15))*2.7+3.)*.35;
         roadBump=${F(SNOW.heap.relief)}*vec2(bx-b0,bz-b0)/.15;
+      // winter>
       }`)
     // B1645: the stones' edges, a heaved slab and the kerb's arris tilt the light (world x, z slope).
     // B1668: the snow bank's heap is lit by its shared vertices' normals, smooth, not by the mesh's flat facets.
@@ -550,6 +580,9 @@ const patches={
     // B1668: the wheel tracks and the trodden lanes are wet: glossier.
     s.fragmentShader=s.fragmentShader.replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
       roughnessFactor=mix(roughnessFactor,${F(SNOW.gloss)},snowWet*uSnow);`)
+    // B1249: what only lies there in winter is not even in the other seasons' program: fxc works it all out before it finds
+    // out that it is multiplied by nought.
+    if(!cover.snow.value)s.fragmentShader=s.fragmentShader.replace(/ *\/\/ <winter\n[^]*?\/\/ winter>\n/g,'')
   },
   // Faces turned to the sky: flat and pitched roofs.
   roof(s){

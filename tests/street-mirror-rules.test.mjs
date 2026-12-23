@@ -1,7 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {shelf,boxHit,shader,BOXES,MOST,REACH,FADE,SIZE,walls,windows} from '../public/street-mirror-rules.js'
+import {shelf,boxHit,mirrorGlsl,BOXES,MOST,REACH,FADE,SIZE,walls,windows} from '../public/street-mirror-rules.js'
 import {tierOf} from '../public/skylight-rules.js'
 import {vehicle,person,begin,end,street} from '../public/street-mirror.js'
 
@@ -41,7 +41,7 @@ test('B1249: only a wet ground on the tiers with the panorama gathers anything',
 })
 test('B1249: the wet ground and the puddles draw the same street, and a puddle has a size again',()=>{
   assert.ok(src('wet.js').includes('streetMirror(vWetAt')&&src('puddle.js').includes('streetMirror( vPuddleAt'))
-  assert.match(src('skylight-rules.js'),/1\.0 - wetStreet\.a/);assert.ok(shader.includes('if(cityOn<=0.)return vec4(0.);'))
+  assert.match(src('skylight-rules.js'),/1\.0 - wetStreet\.a/);assert.ok(mirrorGlsl().includes('if(cityOn>0.){'))
   // Since B1610 its scale stood behind a comment, and every puddle was a point.
   assert.ok(src('puddle.js').split('\n').some(l=>/scale\.set\(h\.rx/.test(l.split('//')[0])))
 })

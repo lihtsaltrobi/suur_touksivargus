@@ -79,11 +79,13 @@ export const pool=(wet,deep=0,w=wet*(1-.9*deep))=>({boost:1+POOL.boost*clamp(w),
 
 const f=v=>(+v).toFixed(4)
 // The shader's own copy of spot, local, glossFade and splash; wetNoise is the world-placed high/low noise. pix is the
-// ground's metres per pixel, which fades out the finest octave before it could flicker.
+// ground's metres per pixel, which fades out the finest octave before it could flicker. The four corners of a cell go
+// through the hash together: a call for each is copied out four times and the driver builds it slower (B1249).
 export const glsl=`
-float wetHash(vec2 c){return fract(sin(dot(mod(c,289.),vec2(127.1,311.7)))*43758.5);}
 float wetValue(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
-  return mix(mix(wetHash(i),wetHash(i+vec2(1,0)),f.x),mix(wetHash(i+vec2(0,1)),wetHash(i+vec2(1,1)),f.x),f.y);}
+  vec4 c=mod(vec4(i,i+1.),289.);const vec2 k=vec2(127.1,311.7);
+  c=fract(sin(vec4(dot(c.xy,k),dot(c.zy,k),dot(c.xw,k),dot(c.zw,k)))*43758.5);
+  c.xy=mix(c.xz,c.yw,f.x);return mix(c.x,c.y,f.y);}
 float wetNoise(vec2 q,float pix){
   float a=wetValue(q*${f(NOISE[0])}+vec2(3.7,11.2)),b=wetValue(mat2(.8,.6,-.6,.8)*q*${f(NOISE[1])}+vec2(17.1,5.3));
   float c=mix(wetValue(mat2(.6,-.8,.8,.6)*q*${f(NOISE[2])}+vec2(41.,29.)),.5,smoothstep(.4,1.6,pix*${f(NOISE[2])}*4.));

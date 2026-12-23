@@ -32,7 +32,7 @@ test('B1264: rings are uniforms of the water alone and end at the shore with it'
   assert.ok(!/texture/.test(shader))
 })
 test('the water\'s and the street\'s shaders name nothing with a word GLSL keeps for itself',async()=>{
-  const {shader:look}=await import('../public/water-look-rules.js'),{shader:mirror}=await import('../public/street-mirror-rules.js'),{gustGlsl}=await import('../public/wind-rules.js')
+  const {shader:look}=await import('../public/water-look-rules.js'),{mirrorGlsl}=await import('../public/street-mirror-rules.js'),mirror=mirrorGlsl({deck:true,sharp:true,foot:true}),{gustGlsl}=await import('../public/wind-rules.js')
   const kept=/\b(?:float|vec[234]|int)\s[^;(]*\b(long|short|half|fixed|input|output|filter|common|active|sample|smooth|flat|patch|partition|double|unsigned|using|cast|sizeof|template|this|external|interface|noinline|inline|public|static|union|enum|class|typedef|goto|resource|extern)\b\s*[=,;]/
   for(const s of [shader,look,mirror,gustGlsl])for(const line of s.split('\n'))assert.doesNotMatch(line.replace(/\/\/.*/,''),kept)
 })

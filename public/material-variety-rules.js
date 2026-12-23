@@ -65,9 +65,12 @@ export const snap=(o,lattice)=>o.map((v,i)=>lattice[i]>0?Math.floor(v/lattice[i]
 const n=v=>(+v).toFixed(4)
 const v3=a=>`vec3(${a.map(n).join(',')})`
 const v2=a=>`vec2(${a.map(n).join(',')})`
-export const noise=`float varHash(vec2 c){return fract(sin(dot(mod(c,1024.),vec2(127.1,311.7)))*43758.5453);}
-float varNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
-  return mix(mix(varHash(i),varHash(i+vec2(1.,0.)),f.x),mix(varHash(i+vec2(0.,1.)),varHash(i+vec2(1.,1.)),f.x),f.y);}
+// The four corners of a cell go through the hash together: a call for each is copied out four times, and the walls and
+// roads have a dozen of these; the driver builds that slower (B1249, tests/shader-cost.test.mjs).
+export const noise=`float varNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+  vec4 c=mod(vec4(i,i+1.),1024.);const vec2 k=vec2(127.1,311.7);
+  c=fract(sin(vec4(dot(c.xy,k),dot(c.zy,k),dot(c.xw,k),dot(c.zw,k)))*43758.5453);
+  c.xy=mix(c.xz,c.yw,f.x);return mix(c.x,c.y,f.y);}
 // Two octaves on turned axes, so no patch lines up with the world's grid; 0..1 round .5.
 float varMacro(vec2 p,vec2 s){return .65*varNoise(mat2(.8,.6,-.6,.8)*p/s.x)+.35*varNoise(mat2(.6,-.8,.8,.6)*p/s.y+19.7);}`
 

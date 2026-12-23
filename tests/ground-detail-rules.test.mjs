@@ -112,7 +112,7 @@ test('B1775 the grass does not come round again at the map\'s own step', () => {
 test('B1775 the ground reads the detail map twice, as before, and lets it go to its mean from high up', () => {
   const w=read('winter.js'),ground=w.slice(w.indexOf('  ground(s){'),w.indexOf('  road(s){'))
   assert.equal(ground.match(/laid\(vDetailAt/g).length,2);assert.doesNotMatch(ground,/texture2D\(uDetail/)
-  assert.equal(laidGLSL.match(/texture2D/g).length,1)
+  assert.equal(laidGLSL.match(/textureGrad/g).length,1)
   assert.ok(DETAIL.calm[0]<DETAIL.calm[1]&&DETAIL.calm[1]<DETAIL.near/10)
 })
 
@@ -210,9 +210,9 @@ test('B1646 the pavement\'s code: kind, bike half and wear survive a float32 ver
   assert.equal(pavementOf(pavementCode('asphalt')).wear.toFixed(2),PAVING.base.toFixed(2))
   // The shader reads it the same way, and draws cobbles for the pattern and the pavement kind.
   const w=read('winter.js')
-  assert.match(w,/kind=mod\(bits,4\.\)\*known,bike=floor\(bits\/4\.\+\.01\)\*\.1\*known/)
+  assert.match(w,/walkKind=mod\(bits,4\.\)\*known/);assert.match(w,/bike=floor\(bits\/4\.\+\.01\)\*\.1\*known/)
   assert.match(w,/if\(k>\$\{F\(COBBLES-\.5\)\}\)/)
-  assert.match(w,/abs\(kind-\$\{F\(PAVEMENT\.cobbles\)\}\)<\.5/)
+  assert.match(w,/abs\(walkKind-\$\{F\(PAVEMENT\.cobbles\)\}\)<\.5/)
   const s=read('streets.js')
   assert.match(s,/street=walkCoded;strip\(point,m,l,side\*\(half\+Wp\/2\),Wp/)
   assert.match(s,/const patternOf=way=>cobblesOf\(way\)\?COBBLES:pattern\(way\)/)
