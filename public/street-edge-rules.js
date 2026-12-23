@@ -26,7 +26,7 @@ export function pastEdge(way,s,side){
   return l[Math.min(l.length-1,Math.max(0,Math.round(s)))]
 }
 export const filledAt=(way,s,side)=>pastEdge(way,s,side)===PAST.filled
-const STEP=.5,FAR=2.4
+const STEP=.5,FAR=2.4,WAIST=2.5
 const car=w=>w?.width>=5&&!w.passage&&w.line?.length>1,wheels=w=>w?.width>3&&!w.passage&&w.line?.length>1 // and yard lanes
 const smooth=t=>t<=0?0:t>=1?1:t*t*(3-2*t)
 const lengthOf=line=>line.reduce((s,p,k)=>k?s+Math.hypot(p[0]-line[k-1][0],p[1]-line[k-1][1]):0,0)
@@ -91,6 +91,8 @@ export function islands(ways,forks,at,bits,half=168){
   const out={rings:[],fill:[],tips:[]},cars=ways.filter(wheels)
   // Bridges by themselves, for what lies between two of them.
   for(const deck of [false,true])if(!deck||cars.filter(w=>w.bridge&&w.width>=5).length>1)layer(cars,forks||[],at,bits,half,deck,out)
+  // Two points that touch are one island's waist: the kerb runs on there.
+  out.tips=out.tips.filter((p,i)=>!out.tips.some((q,k)=>k!==i&&Math.hypot(p[0]-q[0],p[1]-q[1])<WAIST))
   return out
 }
 // The grids, used again from tile to tile (5 MB; making them anew took longer than filling them).
@@ -131,7 +133,7 @@ function layer(cars,forks,[cx,cz],bits,half,deck,out){
   }
   const ends=new Map() // node -> the carriageways that end or pass there
   for(const [id,w] of cars.entries())w.line.forEach((p,k)=>{const q=key(p);let l=ends.get(q);if(!l)ends.set(q,l=[]);l.push(id,k===0?1:k===w.line.length-1?-1:0)})
-  const mine=id=>!!cars[id].bridge===deck,starts=new Map()
+  const mine=id=>!!cars[id].bridge===deck,ours=id=>!deck||mine(id),starts=new Map() // ours: by the ground's layer the bridges' first metres too
   for(const [id,w] of cars.entries()){
     // Of the other level only the first metres past a node both share, so an island runs on over a bridge's end.
     const near=mine(id)?null:[w.line[0],w.line.at(-1)].map(p=>ends.get(key(p)).some((o,k)=>k%2===0&&mine(o)))
@@ -251,7 +253,7 @@ function layer(cars,forks,[cx,cz],bits,half,deck,out){
       for(let a=0;a<m;a++){
         const at=f=>[x+(u-x)*f,z+(v-z)*f],p=at(a/m),q=at((a+1)/m),X=(p[0]+q[0])/2+nx*R*.6,Z=(p[1]+q[1])/2+nz*R*.6
         const id=own[Math.min(n-1,Math.max(0,Math.round((Z-z0)/STEP)))*n+Math.min(n-1,Math.max(0,Math.round((X-x0)/STEP)))],near=id>=0?table[id]:null
-        const w=near&&mine(near[0])?cars[near[0]]:null,way=!w||!look(w).paved||!whole&&w.width<6||walked(w,near,X,Z,bits)?null:w,last=parts.at(-1)
+        const w=near&&ours(near[0])?cars[near[0]]:null,way=!w||!look(w).paved||!whole&&w.width<6||walked(w,near,X,Z,bits)?null:w,last=parts.at(-1)
         if(a&&last.way===way)last.q=q
         else parts.push({p,q,nx,nz,way,by:w&&look(w).paved&&(whole||w.width>=6)?w:null,lane:w&&look(w).paved&&w.width<6?w:null})
       }
@@ -294,7 +296,7 @@ function layer(cars,forks,[cx,cz],bits,half,deck,out){
   // The asphalt over what is too narrow: squares as big as fit, cut to the kerb's middle beside an island.
   // A plain corner's lies under the kerb, to its middle; the rest over whatever runs into it, to the kerb's outer edge.
   const must=i=>top[i]===1||top[i]===2,not=i=>D[i]>R||N[i]<=R-.03&&D[i]>-.2
-  const emit=(poly,i)=>{const id=own[i]>=0?table[own[i]][0]:-1,w=cars[id];if(!w||!mine(id)||!look(w).paved)return;let f=fills.get(w);if(!f)fills.set(w,f=[[],[]]);f[high?1:0].push(poly.length);for(const [a,b] of poly)f[high?1:0].push(x0+a*STEP,z0+b*STEP)}
+  const emit=(poly,i)=>{const id=own[i]>=0?table[own[i]][0]:-1,w=cars[id];if(!w||!ours(id)||!look(w).paved)return;let f=fills.get(w);if(!f)fills.set(w,f=[[],[]]);f[high?1:0].push(poly.length);for(const [a,b] of poly)f[high?1:0].push(x0+a*STEP,z0+b*STEP)}
   let high=false
   const fills=new Map(),blocks=new Set()
   const square=(a,b,size)=>{

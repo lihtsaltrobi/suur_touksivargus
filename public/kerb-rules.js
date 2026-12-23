@@ -148,6 +148,12 @@ export function field({ways=[],edges=()=>31,width=w=>walkWidth(w),level=()=>fals
     cover(x-r,z-r,x+r,z+r,{joint:[a,b]})
   }
   // The pieces of road-art.js: their pavements, asked at each piece's middle, cached.
+  // B1746: whether a bend's outer corner has a pavement: only where the pieces on both sides of it have one there
+  // (road-bends.js), else along a median the lift jumped up at each bend. Asked once per corner.
+  const cornered=item=>item.walk??=item.joint.every((seg,k)=>{
+    const [a,b]=item.joint,side=Math.sign(a.dx*b.dz-a.dz*b.dx)*seg.sign
+    return !seg.rec.walk||has(seg,k===0===seg.sign>0?seg.count-1:0,side)
+  })
   const has=(seg,j,side)=>{
     if(!seg.bits){seg.bits=new Int8Array(seg.count).fill(-1)}
     if(seg.bits[j]<0)seg.bits[j]=edges(seg.rec.w,seg.s+seg.len/seg.count*(j+.5))
@@ -238,7 +244,7 @@ export function field({ways=[],edges=()=>31,width=w=>walkWidth(w),level=()=>fals
         // Past the end of the one and before the start of the next, on the outer side of the turn.
         const turn=a.dx*b.dz-a.dz*b.dx
         if(fa>a.len&&fb<0&&Math.abs(turn)>1e-3&&Math.sign(la)===Math.sign(turn)&&Math.sign(lb)===Math.sign(turn))
-          {const e=Math.max(Math.abs(la),Math.abs(lb))-Math.min(halfAt(a,a.len,la),halfAt(b,0,lb));if(e<-KERB.inside&&!a.rec.flat)return 0;offer(a.rec,e,a,a.len,la,true)}
+          {const e=Math.max(Math.abs(la),Math.abs(lb))-Math.min(halfAt(a,a.len,la),halfAt(b,0,lb));if(e<-KERB.inside&&!a.rec.flat)return 0;if(a.rec.flat||cornered(item))offer(a.rec,e,a,a.len,la,true)}
       }else if(item.tip)crossing=Math.min(crossing,smooth(ISLAND.round,point,Math.hypot(x-item.tip[0],z-item.tip[1])))
       else{
         const c=item.crossing,ux=x-c.x,uz=z-c.z,along=Math.abs(ux*c.dx+uz*c.dz),across=Math.abs(ux*c.dz-uz*c.dx)
@@ -263,6 +269,8 @@ export function field({ways=[],edges=()=>31,width=w=>walkWidth(w),level=()=>fals
       const step=o.seg.len/o.seg.count,from=o.f-j*step,to=(j+1)*step-o.f
       if(!beyond(o.seg,j,-1,side))k*=smooth(0,KERB.end,from)
       if(!beyond(o.seg,j,1,side))k*=smooth(0,KERB.end,to)
+      // B1746: and where the ground beside it is filled (street-edge-rules.js).
+      if(rec.w.beside?.open){const s=o.seg.s+o.f,m=Math.round(s);for(let i=m-2;i<=m+2;i++)if(filledAt(rec.w,i,side))k*=smooth(0,KERB.end,Math.abs(s-i)-.5)}
     }
     // Beside another carriageway running into it, and off the end of a bridge or deck.
     for(let n=0;n<used;n++){
