@@ -6,8 +6,9 @@
 //    arctangent), shaped by the lamp's own cone with a few samples spread by that same curve, so nothing shimmers.
 //  - By day with the sun through mist (tier 0 only) the near shadow map is sampled a few times along the ray: sunlit air
 //    glows towards the sun, air in a house's shadow does not, so shafts stand between the houses.
+//    B1218: and with the sun low in clear air, weakly: the same march through a thin haze (CLEAR).
 //  - The low mist (mist.js) is no longer an even layer: a slowly drifting 3D noise thins and thickens it in patches.
-// All of it only when the weather calls for it; on a clear day the amount is 0 and nothing is drawn. Quality tiers: 0 all
+// The rest only when the weather calls for it; on a clear day about noon, or on tier 1, nothing is drawn. Quality tiers: 0 all
 // three, 1 the lamps and the patches, from 2 nothing (the plain mist as before).
 const clamp=v=>Math.max(0,Math.min(1,Number.isFinite(v)?v:0))
 const smooth=(a,b,v)=>{const t=clamp((v-a)/(b-a));return t*t*(3-2*t)}
@@ -32,15 +33,22 @@ export function hazeAt({mist=0,rain=0,snow=false,cloud=0,day=1}={}){
 // density: the scattering per metre of the hazy air at haze 1 (the low mist at its base hides about as much, mist-rules.js
 // densest .018 per unit strength); below `floor` of haze nothing is drawn at all.
 export const MEDIUM={density:.03,floor:.03,sky:220,march:70}
+// B1218: the shafts in clear air: density per metre, share of the mist's gain, the sine of the sun's height under which
+// they come in and are full (none about noon), and how high the air holds them (it is not a layer on the ground).
+export const CLEAR={density:.007,share:.55,from:.6,full:.36,height:30}
+export const clearAt=({up=1,day=1,cloud=0}={})=>smooth(CLEAR.from,CLEAR.full,up)*smooth(.2,.6,clamp(day))*(1-smooth(.15,.5,cloud))
 // What to draw now. halos: the lamps' gain (the lamps themselves are only lit at night), rays: the sun's (tier 0, by
-// day, in the mist alone: under a rain or snow cloud there is no sun to make them), patches: the mist's noise share,
+// day, in the mist, or weakly in clear air with the sun low (up: the sine of its height); under a rain or snow cloud there
+// is no sun to make them), clear: how much of them are the clear air's, patches: the mist's noise share,
 // density: per metre. Indoors, in a minigame, on a low tier: all 0.
-export function amountsAt({mist=0,rain=0,snow=false,cloud=0,day=1,indoors=false,tier=0}={}){
+export function amountsAt({mist=0,rain=0,snow=false,cloud=0,day=1,indoors=false,tier=0,up=1}={}){
   const plan=planFor(tier),haze=indoors||!plan?0:hazeAt({mist,rain,snow,cloud,day})
   const on=haze>=MEDIUM.floor?smooth(MEDIUM.floor,MEDIUM.floor*4,haze):0,d=clamp(day)
-  return {haze,density:+(MEDIUM.density*haze*on).toFixed(5),
+  const mistRays=plan?.steps&&on?smooth(.1,.5,mist)*smooth(.2,.6,d)*(1-.9*smooth(.2,.7,cloud)):0
+  const clear=plan?.steps&&!indoors&&!(rain>.02)?clearAt({up,day:d,cloud})*(1-mistRays):0
+  return {haze,density:+Math.max(MEDIUM.density*haze*on,CLEAR.density*clear).toFixed(5),
     halos:+(on*smooth(0,.6,1-d)).toFixed(4),
-    rays:plan?.steps&&on?+(smooth(.1,.5,mist)*smooth(.2,.6,d)*(1-.9*smooth(.2,.7,cloud))).toFixed(4):0,
+    rays:+(mistRays+CLEAR.share*clear).toFixed(4),clear:+clear.toFixed(4),
     patches:plan?plan.patches*on:0}
 }
 // The sun's shafts: gain against the sun's light (colour × intensity, linear); white: how far its colour goes to white

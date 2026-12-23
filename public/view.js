@@ -10,13 +10,14 @@ import {zoomed,pull} from './aim.js'
 import {weather,today} from './weather.js'
 import {walled} from './shelter-rules.js'
 import {coverGrid,refresh,topAt} from './roof-rules.js'
-import {daylightAt,sunWay,sunPower,citySeconds} from './clock.js'
-import {key,moonlight,sunColor,shadow} from './light-rules.js'
+import {daylightAt,sunWay,sunDisc,moonDisc,moonPhase,lightShare,roomWay,sunPower,citySeconds} from './clock.js'
+import {sunBox} from './shadow-rules.js'
+import {key,evening,moonlight,sunColor,shadow} from './light-rules.js'
 import {cascades,redraw} from './csm.js'
 import {patient} from './patient.js'
 import {exposureFor} from './tone-rules.js'
 import {toneMode} from './tone.js'
-import {skyAt,cloudsAt,sunInSky,skyShader} from './sky-rules.js'
+import {skyAt,cloudsAt,bodiesAt,skyShader,bodiesShader} from './sky-rules.js'
 import {skylit} from './skylight.js'
 import * as sound from './sound.js'
 import {isWebGPU} from './renderer-rules.js'
@@ -41,7 +42,9 @@ let sky,sun,dome,updateWeather
 // B1541: the sky's colours this frame (sky-rules.js), shared by the dome and the clouds; skyNow for puddle.js.
 const skyUniforms={skyZenith:{value:new T.Color()},skyMid:{value:new T.Color()},skyHorizon:{value:new T.Color()},
   skyGlow:{value:new T.Color()},skySun:{value:new T.Vector4(0,1,0,0)}}
-const cloudUniforms={cloudTop:{value:new T.Color()},cloudSide:{value:new T.Color()},cloudUnder:{value:new T.Color()},cloudRim:{value:new T.Color()}}
+const cloudUniforms={cloudTop:{value:new T.Color()},cloudSide:{value:new T.Color()},cloudUnder:{value:new T.Color()},cloudRim:{value:new T.Color()},cloudLight:{value:new T.Vector4(0,1,0,0)}}
+// B1206: the sun and the moon the dome draws: their ways and how much they show, the sun's colour and size, the moon's phase.
+const bodyUniforms={sunAt:{value:new T.Vector4(0,1,0,0)},sunDisc:{value:new T.Vector4()},moonAt:{value:new T.Vector4(0,1,0,0)},moonLook:{value:new T.Vector3(0,1,0)}}
 export const skyNow={zenith:skyUniforms.skyZenith.value}
 // B1309: this frame's daylight (1 noon, 0 night, a room's own light mixed in) and whether it is a room, for bloom.js.
 export const lightNow={day:1,sky:1,room:false}
@@ -61,11 +64,19 @@ uniform vec3 cloudTop;
 uniform vec3 cloudSide;
 uniform vec3 cloudUnder;
 uniform vec3 cloudRim;
+uniform vec4 cloudLight;
 varying vec3 vCloudAt;`).replace('#include <opaque_fragment>',`vec3 cloudNormal = normalize( cross( dFdx( vCloudAt ), dFdy( vCloudAt ) ) );
 	vec3 cloudColor = mix( cloudSide, cloudTop, smoothstep( -0.1, 0.7, cloudNormal.y ) );
 	cloudColor = mix( cloudColor, cloudUnder, smoothstep( -0.05, -0.6, cloudNormal.y ) );
-	cloudColor += cloudRim * max( dot( cloudNormal, normalize( skySun.xyz ) ), 0.0 ) * ( 1.0 - max( cloudNormal.y, 0.0 ) );
+	// B1257: a side turned from the light (the sun's or the moon's way, cloudLight) goes a soft blue-grey, the one towards
+	// it stays bright, and the thin edge of a cloud before the sun shines.
 	vec3 cloudWay = vCloudAt - cameraPosition;
+	float cloudFace = dot( cloudNormal, cloudLight.xyz );
+	cloudColor *= 1.0 - cloudLight.w * vec3( 1.0, 0.8, 0.45 ) * ( 1.0 - smoothstep( -0.55, 0.6, cloudFace ) );
+	cloudColor += cloudRim * max( cloudFace, 0.0 ) * ( 1.0 - max( cloudNormal.y, 0.0 ) );
+	vec3 cloudEye = normalize( cloudWay );
+	float cloudBefore = max( dot( cloudEye, cloudLight.xyz ), 0.0 ), cloudThin = 1.0 - abs( dot( cloudNormal, cloudEye ) );
+	cloudColor += cloudRim * 5.0 * cloudBefore * cloudBefore * cloudBefore * cloudBefore * cloudThin * cloudThin;
 	outgoingLight = mix( cloudColor, skyAt( cloudWay ), smoothstep( 520.0, 1060.0, length( cloudWay ) ) );
 	#include <opaque_fragment>`)
 }
@@ -86,7 +97,7 @@ export function lights(){
   // sunset's glow round the sun's side of the horizon. B1573: its own colour, not tone mapped with the lit world.
   // B1674: just within the camera's far plane (main.js). Under WebGPU the shader's last line, which puts the sky at the
   // very back, has no effect, and a nearer dome hid the clouds and the skyline beyond it.
-  dome=new T.Mesh(new T.SphereGeometry(1090,32,36),new T.ShaderMaterial({uniforms:skyUniforms,side:T.BackSide,fog:false,depthWrite:false,toneMapped:false,
+  dome=new T.Mesh(new T.SphereGeometry(1090,32,36),new T.ShaderMaterial({uniforms:{...skyUniforms,...bodyUniforms},side:T.BackSide,fog:false,depthWrite:false,toneMapped:false,
     // B1385: the sky is drawn last and at the very back, so only where nothing else stands.
     vertexShader:`varying vec3 vSkyWay;
 void main() {
@@ -96,9 +107,10 @@ void main() {
 	gl_Position.z = gl_Position.w;
 }`,
     fragmentShader:`${skyShader}
+${bodiesShader}
 varying vec3 vSkyWay;
 void main() {
-	gl_FragColor = vec4( skyAt( vSkyWay ), 1.0 );
+	gl_FragColor = vec4( skyBodies( normalize( vSkyWay ), skyAt( vSkyWay ) ), 1.0 );
 	#include <colorspace_fragment>
 	gl_FragColor.rgb += ( fract( sin( dot( gl_FragCoord.xy, vec2( 12.9898, 78.233 ) ) ) * 43758.5453 ) - 0.5 ) / 255.0; // no bands
 }`}))
@@ -137,6 +149,7 @@ const rode={on:false,yaw:0,d:0,h:0,e:0}
 // B1114: the camera's soft anchor and its speed; B1115: the arm's length after a wall let go.
 const anchor={x:0,y:0,z:0,vx:0,vy:0,vz:0,set:false},arm={d:null}
 export const twilightSun=new T.Color(0xffad74)
+const tint=new T.Color()
 // The ring around the crosshair shows how far a shot may stray. It closes while aiming.
 export const cross=document.querySelector('#cross')
 let ring=-1
@@ -161,7 +174,8 @@ export function view(minutes,dt){
   const room=!!w.game
   lightNow.day=seen;lightNow.sky=day;lightNow.room=room
   renderer.toneMappingExposure=exposureFor(toneMode(),seen,room) // B1303, B1304: for the chosen curve (tone.js)
-  sun.intensity=sunPower(day)*(room?1:key(day)*moonlight(day))
+  // B1206: the light dies away as it passes from the sun to the moon (clock.js handover); a lit room keeps its own.
+  sun.intensity=sunPower(day)*(room?1:key(day)*(1+(evening(sunWay(minutes).y)-1)*day*(1-lit))*moonlight(day)*(1-(1-lightShare(minutes))*(1-lit)))
   sun.color.set(room?0xffdfb1:sunColor(minutes,day)).lerp(twilightSun,twilight)
   const eye=copter.at||p
   dome.position.set(eye.x,eye.y,eye.z)
@@ -174,16 +188,22 @@ export function view(minutes,dt){
   w.weather=updateWeather(seconds,p,!!w.game,sheltered,dt,c,roofAt)
   // Shadows fall where the camera is, and on the ground below a flying drone.
   const low=copter.flying?floor(eye.x,eye.z):p.y
-  sun.target.position.set(eye.x,low,eye.z);const way=sunWay(minutes);sun.position.set(eye.x+83*way.x,low+83*way.y,eye.z+83*way.z)
+  sun.target.position.set(eye.x,low,eye.z);const way=room?roomWay(minutes):sunWay(minutes),box=sunBox(way.y)
+  sun.position.set(eye.x+box.distance*way.x,low+box.distance*way.y,eye.z+box.distance*way.z)
+  if(sun.shadow.camera.far!==box.far){sun.shadow.camera.far=box.far;sun.shadow.camera.updateProjectionMatrix();sun.shadow.bias=box.bias}
   // B1541: the sky, the fog (the horizon's colour) and the clouds by the daylight and the weather (sky-rules.js).
   const weathered={day,cloud:today.cloud,flash:today.flash},s=skyAt(weathered),tone=cloudsAt(weathered),u=skyUniforms
   u.skyZenith.value.setHex(s.zenith);u.skyMid.value.setHex(s.mid);u.skyHorizon.value.setHex(s.horizon);u.skyGlow.value.setHex(s.glow)
-  const shown=sunInSky(way,day);u.skySun.value.set(shown.x,shown.y,shown.z,s.glowStrength)
+  const disc=sunDisc(minutes),moon=moonDisc(minutes),b=bodiesAt({sunUp:disc.y,moonUp:moon.y,day,cloud:today.cloud,room}),v=bodyUniforms
+  u.skySun.value.set(disc.x,disc.y,disc.z,s.glowStrength)
+  tint.setHex(b.tone);v.sunDisc.value.set(tint.r,tint.g,tint.b,b.size);v.sunAt.value.set(disc.x,disc.y,disc.z,b.sun);v.moonAt.value.set(moon.x,moon.y,moon.z,b.moon)
+  const phase=moonPhase(time,net.epoch);v.moonLook.value.set(Math.sin(phase),Math.cos(phase),0)
   scene.fog.color.setHex(s.fog)
   // B1207, B1208: the fill from this sky and the ground below, and the environment map of it on the better tiers
   // (skylight.js); a room keeps its own fill, a lit room in a house as far as its light reaches.
-  skylit(sky,{day,cloud:today.cloud,flash:today.flash,snow:today.snow,game:room,lit:room?1:lit,way,sun:sun.color.getHex(),power:sun.intensity,eye:p})
+  skylit(sky,{day,cloud:today.cloud,flash:today.flash,snow:today.snow,game:room,lit:room?1:lit,way,disc,sun:sun.color.getHex(),power:sun.intensity,eye:p})
   cloudUniforms.cloudTop.value.setHex(tone.top);cloudUniforms.cloudSide.value.setHex(tone.side);cloudUniforms.cloudUnder.value.setHex(tone.under);cloudUniforms.cloudRim.value.setHex(tone.rim)
+  cloudUniforms.cloudLight.value.set(way.x,way.y,way.z,tone.shade*(room?1:lightShare(minutes)))
   const kind=p.ride||p.seat?.type,riding=aboard()
   // B943: out of the ride the player faces where they looked, so the camera stays put behind them.
   if(rode.on&&!riding&&!p.ride){p.a=rode.yaw;G.vehicleLook=0;rode.e=1}

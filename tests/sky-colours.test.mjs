@@ -2,8 +2,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {skyAt,cloudsAt,duskAt,overcastAt,sunInSky,skyShader,mix} from '../public/sky-rules.js'
-import {daylightAt,sunWay} from '../public/clock.js'
+import {skyAt,cloudsAt,duskAt,overcastAt,bodiesAt,bodiesShader,skyShader,mix} from '../public/sky-rules.js'
+import {daylightAt,sunDisc,moonDisc} from '../public/clock.js'
 import {dayFog} from '../public/light-rules.js'
 
 const rgb=c=>[(c>>16)&255,(c>>8)&255,c&255]
@@ -71,12 +71,27 @@ test('the sky changes without a jump from minute to minute (a city minute is und
     for(const k of ['top','side','under'])assert.ok(diff(c[k],d[k])<=12,k+' at '+m)
   }
 })
-test('the sun for the sky sinks to the horizon at dusk round the compass of the light',()=>{
-  const way=sunWay(20*60+45),low=sunInSky(way,at(20*60+45)),noon=sunInSky(sunWay(780),1),night=sunInSky(sunWay(0),0)
+test('the sun for the sky sinks to the horizon at dusk',()=>{
+  const low=sunDisc(20*60+45),noon=sunDisc(780),night=sunDisc(0)
   assert.ok(Math.abs(Math.hypot(low.x,low.y,low.z)-1)<1e-9)
   assert.ok(low.x<-.8&&Math.abs(low.y)<.2,'in the west, low')
   assert.ok(noon.y>.45&&night.y<0)
   assert.equal(mix(0x000000,0xffffff,.5),0x808080)
+})
+test('B1206: the disc is white and small up high, red and large at the horizon, and overcast hides both bodies',()=>{
+  const at2=(h,o={})=>bodiesAt({sunUp:sunDisc(h*60).y,moonUp:moonDisc(h*60).y,day:at(h*60),...o})
+  const noon=at2(13),low=at2(20.9)
+  assert.ok(low.size>noon.size*1.5);const [r,g,b]=rgb(low.tone);assert.ok(r>240&&r-b>120&&g<170,'red '+low.tone.toString(16))
+  assert.ok(Math.min(...rgb(noon.tone))>200);assert.equal(noon.sun,1);assert.equal(noon.moon,0)
+  const night=at2(23.5);assert.equal(night.sun,0);assert.ok(night.moon>.95)
+  for(const h of [13,23.5]){const grey=at2(h,{cloud:.8});assert.ok(grey.sun<.03&&grey.moon<.03);assert.equal(at2(h,{room:true}).sun+at2(h,{room:true}).moon,0)}
+  assert.match(bodiesShader,/vec3 skyBodies\( vec3 d, vec3 c \)/)
+  // GLSL leaves smoothstep undefined with its edges the wrong way round.
+  for(const [,a,b] of bodiesShader.matchAll(/smoothstep\( (-? ?[\d.]+), (-? ?[\d.]+),/g))assert.ok(+a.replace(' ','')<+b.replace(' ',''),a+' '+b)
+})
+test('B1257: by day too a cloud has a side turned from the light, none under an overcast sky',()=>{
+  assert.ok(cloudsAt({day:1}).shade>.15&&cloudsAt({day:1}).shade<.35);assert.ok(cloudsAt({day:1,cloud:1}).shade<.05)
+  const view=read('view.js');assert.match(view,/cloudLight\.value\.set\(way\.x,way\.y,way\.z/);assert.match(view,/dot\( cloudNormal, cloudLight\.xyz \)/)
 })
 test('the dome and the clouds use the same gradient, the fog follows it and weather.js no longer tints them',()=>{
   const view=read('view.js'),weather=read('weather.js')

@@ -177,6 +177,7 @@ import './sparks.js' // B1297
 import './motes.js' // B1266
 import './cloudshade.js' // B1219
 import './splash.js' // B1260
+import './back-light.js' // B1220, B1251
 import './puddle.js' // B1261
 import './bugs.js' // B1455
 import './away.js' // B1081

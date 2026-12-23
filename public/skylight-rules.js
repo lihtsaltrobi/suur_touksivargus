@@ -12,7 +12,7 @@
 // made again only when the sky has changed enough (needsRegen). Their strength changes every frame through
 // LightProbe.intensity and scene.environmentIntensity, which are uniforms and cost no draw. The low tier keeps the
 // hemisphere light, coloured by the same rules.
-import {skyAt,sunInSky,duskAt,overcastAt} from './sky-rules.js'
+import {skyAt,duskAt,overcastAt} from './sky-rules.js'
 import {fill,nightFill,deep} from './light-rules.js'
 const clamp=v=>Math.max(0,Math.min(1,v)),smooth=v=>{v=clamp(v);return v*v*(3-2*v)}
 const step=(a,b,v)=>smooth((v-a)/(b-a))
@@ -61,14 +61,15 @@ export function strength({day=1,cloud=0,flash=0,game=false}={}){
   // B1716: in the deep night the clouds take none of it, they throw the town's light back down.
   return +(base*(1-.23*clamp(cloud)*(game?1:1-deep(d)))+clamp(flash)*1.6).toFixed(4)
 }
-// The sky's colours in the shader's uniforms (linear) from skyAt, with the sun's place (clock.js sunWay -> sunInSky).
+// The sky's colours in the shader's uniforms (linear) from skyAt, with the sun's place (disc: clock.js sunDisc,
+// which goes under the horizon at night; without it the light's way).
 // flash is left out because it only flashes the strength.
-function shape({day=1,cloud=0,snow=false,way={x:0,y:1,z:0},sun=0xfff0db}={}){
-  const d=clamp(day),s=skyAt({day:d,cloud}),shown=sunInSky(way,d)
+function shape({day=1,cloud=0,snow=false,way={x:0,y:1,z:0},disc=way,sun=0xfff0db}={}){
+  const d=clamp(day),s=skyAt({day:d,cloud})
   const o=overcastAt(cloud),{sat:k}=SHAPE,clear=k.night+(k.day-k.night)*d
   const sat=(clear+(k.dusk-clear)*duskAt(d)*(1-o))*(1-o)+k.overcast*o
   return {zenith:linear(s.zenith),mid:linear(s.mid),horizon:linear(s.horizon),glow:linear(s.glow),
-    sun:[shown.x,shown.y,shown.z,s.glowStrength],sat:+sat.toFixed(4),gain:1,band:[SHAPE.skyline.height,SHAPE.skyline.dark],
+    sun:[disc.x,disc.y,disc.z,s.glowStrength],sat:+sat.toFixed(4),gain:1,band:[SHAPE.skyline.height,SHAPE.skyline.dark],
     ground:[0,0,0],room:0,roomSky:scale(linear(ROOM.sky),1/Math.PI),roomGround:scale(linear(ROOM.ground),1/Math.PI),
     // kept for the ground's tint
     _sunTint:linear(sun),_o:o,_d:d,_snow:!!snow}
@@ -183,9 +184,8 @@ void main() {
 // many degrees, and at least every seconds apart. Snow or a minigame coming or going is drawn at once. The
 // lightning only flashes the strength.
 export const REGEN={day:.03,cloud:.06,lit:.1,sun:6,every:1.5}
-export const keyOf=({day=1,cloud=0,lit=0,snow=false,game=false,way={x:0,y:1,z:0}}={})=>{
-  const shown=sunInSky(way,clamp(day))
-  return {day:clamp(day),cloud:clamp(cloud),lit:clamp(lit),snow:!!snow,game:!!game,sun:[shown.x,shown.y,shown.z],glow:skyAt({day:clamp(day),cloud}).glowStrength}
+export const keyOf=({day=1,cloud=0,lit=0,snow=false,game=false,way={x:0,y:1,z:0},disc=way}={})=>{
+  return {day:clamp(day),cloud:clamp(cloud),lit:clamp(lit),snow:!!snow,game:!!game,sun:[disc.x,disc.y,disc.z],glow:skyAt({day:clamp(day),cloud}).glowStrength}
 }
 export function needsRegen(last,now,since=Infinity){
   if(!last)return true

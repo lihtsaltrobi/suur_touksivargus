@@ -1,18 +1,19 @@
 // B1256: volumetric fog (volfog-rules.js). The mist, the rain's and the snow's haze take light:
 //  1. the street lamps (night.js) and the cars' headlights (lamps.js) glow in the air round them at night, and by day
-//     on tier 0 the sun shines through the mist in shafts between the houses' shadows (the near shadow map). One pass
+//     on tier 0 the sun shines through the mist, or low in the clear air (B1218), in shafts between the houses' shadows
+//     (the near shadow map). One pass
 //     at half size after the city is drawn, from bloom.js's picture of the city and its depth (as the occlusion, ao.js),
 //     a depth-aware blur when the sun's march is on, and bloom.js's last pass adds it in linear light, each full pixel
 //     from the four nearest half-size ones of about its own depth;
 //  2. the low mist's density (mist.js) is thinned and thickened in patches by a slowly drifting 3D noise, a few lines
 //     in the fog chunks every lit, basic and sprite material and the sea share (as the mist and the aerial haze).
-// Only when the weather calls for it: on a clear day the amounts are 0, the pass is not drawn and the picture is as
-// before. Off indoors and in the minigames (w.game), and from quality tier 2 (quality.js) on.
+// Only when the weather or a low sun calls for it: on a clear day about noon the amounts are 0 and the pass is not drawn. Off indoors and in the minigames (w.game), and from quality tier 2 (quality.js) on.
 import {T} from './art.js'
-import {planFor,amountsAt,active,least,MAX_LIGHTS,MEDIUM,LAMP,BEAM,PHASE,PATCH,RAYS,pick,drift,ease,patchChunks,patchMist,passGlsl} from './volfog-rules.js'
+import {CLEAR,planFor,amountsAt,active,least,MAX_LIGHTS,MEDIUM,LAMP,BEAM,PHASE,PATCH,RAYS,pick,drift,ease,patchChunks,patchMist,passGlsl} from './volfog-rules.js'
 import {fogLight} from './bloom.js'
 import {mist} from './mist.js'
-import './aerial.js'
+import {aerial} from './aerial.js'
+import {sunDisc} from './clock.js'
 import {today} from './weather.js'
 import {lightNow} from './view.js'
 import {level} from './quality.js'
@@ -34,7 +35,7 @@ Object.assign(T.UniformsLib.fog,fogUniforms)
 for(const m of [seaMaterial,pondMaterial])Object.assign(m.uniforms,fogUniforms)
 
 const able=()=>!!renderer?.extensions?.has('EXT_color_buffer_float')
-export const volfog={on:true,tier:0,want:null,now:{halos:0,rays:0,density:0,patches:0},drift:[0,0],lights:0,drawn:false,ms:0,view:false}
+export const volfog={on:true,tier:0,want:null,now:{halos:0,rays:0,density:0,patches:0,clear:0},drift:[0,0],lights:0,drawn:false,ms:0,view:false}
 const lamp=new T.Color(0xffc37a),white=new T.Color(0xfff1cf),c=new T.Color()
 const N=MAX_LIGHTS,at=[],way=[],colour=[]
 for(let i=0;i<N;i++){at.push(new T.Vector4());way.push(new T.Vector4());colour.push(new T.Vector4())}
@@ -45,10 +46,10 @@ let count=0,sun=null
 onFrame(612,dt=>{
   const tier=volfog.tier=G.quality??level(),plan=planFor(tier)
   const indoors=!volfog.on||!!w?.game||p?.room!=='city'||lightNow.room||!able()
-  const want=volfog.want=amountsAt({mist:mist.strength,rain:today.rain,snow:today.snow,cloud:today.cloud,day:lightNow.sky,indoors,tier})
+  const want=volfog.want=amountsAt({mist:mist.strength,rain:today.rain,snow:today.snow,cloud:today.cloud,day:lightNow.sky,indoors,tier,up:sunDisc(G.minutes).y})
   const n=volfog.now
   // Off at once when the city is left, eased in and with the weather otherwise.
-  for(const k of ['halos','rays','density','patches'])n[k]=indoors||!plan?0:ease(n[k],want[k],dt,1.5)
+  for(const k of ['halos','rays','density','patches','clear'])n[k]=indoors||!plan?0:ease(n[k],want[k],dt,1.5)
   volfog.drift=drift(volfog.drift,dt,G.wind??0)
   patch.value.x=n.patches>least.light?n.patches*PATCH.depth:0
   Object.assign(moved.value,{x:volfog.drift[0],y:volfog.drift[1]})
@@ -132,7 +133,7 @@ export function scatter(city,width,height){
     c.copy(s.color);const y=.2126*c.r+.7152*c.g+.0722*c.b
     u.sunColor.value.set(c.r,c.g,c.b).lerp(even.setScalar(y),RAYS.white).multiplyScalar(s.intensity)
     u.sunShadow.value=map;u.shadowMatrix.value.copy(s.shadow.matrix);u.shadowBias.value=s.shadow.bias
-    u.rayLow.value.set(mist.base??0,RAYS.height)
+    u.rayLow.value.set(mist.base??aerial.base,RAYS.height+(CLEAR.height-RAYS.height)*n.clear)
   }
   run(m,raw)
   let out=raw

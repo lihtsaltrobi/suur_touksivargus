@@ -24,14 +24,12 @@ export function strength(sun,seen,day){
   const light=Math.max(0,Math.min(1,(day-.5)/.4))
   return +(most*Math.max(0,Math.min(1,seen))*light*(.35+.65*edge)).toFixed(3)
 }
-// The share of the patch round the sun that is open sky. The sky stands bluish there (the sun is 40–56° up by day):
-// blue clearly over red and not under green, and not dark. A wall is warm or white, a tree green, a cloud white.
-export function sky(bytes){
+// The share of the patch in the middle of the sun that is the sun itself (B1206: the disc in the sky, white by day and
+// orange low down, its red always full). What stands before it, a wall, a tree or a cloud, is seen from its shaded side
+// and stays under that.
+export function seenIn(bytes){
   let n=0,open=0
-  for(let i=0;i+2<bytes.length;i+=4){
-    const r=bytes[i],g=bytes[i+1],b=bytes[i+2];n++
-    if(b>r+25&&b>=g-12&&.2126*r+.7152*g+.0722*b>70)open++
-  }
+  for(let i=0;i+2<bytes.length;i+=4){n++;if(bytes[i]>=250&&bytes[i+1]>=130)open++}
   return n?open/n:0
 }
 // The flare eases in and out over about a fifth of a second, so a passing branch does not make it blink.

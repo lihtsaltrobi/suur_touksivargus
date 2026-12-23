@@ -1,5 +1,6 @@
 import {T,group,box,orb,cyl,sign} from './art.js'
 import {owns} from './venues.js'
+import {thinAll} from './back-light-rules.js'
 import {audio} from './sound.js'
 import {tower,flag,state,due,loudness,audible} from './flag-rules.js'
 
@@ -54,7 +55,7 @@ export function hoisting({w,town,toast,world}){
   const map=new T.DataTexture(new Uint8Array([255,255,255,255, 18,18,22,255, 0,114,206,255]),1,3)
   map.colorSpace=T.SRGBColorSpace;map.needsUpdate=true
   const geo=new T.PlaneGeometry(flag.w,flag.h,14,3).translate(flag.w/2,0,0),rest=geo.attributes.position.array.slice()
-  const cloth=new T.Mesh(geo,new T.MeshStandardMaterial({map,side:T.DoubleSide,roughness:.9}))
+  const cloth=new T.Mesh(geo,thinAll(new T.MeshStandardMaterial({map,side:T.DoubleSide,roughness:.9}),1)) // B1251
   cloth.name='Eesti lipp';cloth.castShadow=true;cloth.frustumCulled=false;cloth.rotation.y=-.5;cloth.visible=false
   world.add(cloth)
   let next=0,told=''

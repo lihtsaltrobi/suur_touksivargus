@@ -117,15 +117,16 @@ function snapSun(sun){
 }
 // B1837: on the tiers that keep the still things' map the sun stays where that was drawn until it is drawn again.
 // held.renew: whether it is now. have: whether the kept map is there.
-const held={last:null,renew:false,tier:-1,mark:0,at:new T.Vector3(),from:new T.Vector3()}
+const held={last:null,renew:false,tier:-1,mark:0,far:0,at:new T.Vector3(),from:new T.Vector3()}
 function anchor(sun,keep,have){
   const at=sun.target.position
   way.subVectors(sun.position,at).normalize()
-  if(!have||held.tier!==G.quality||held.mark!==marked)held.last=null
+  const far=sun.shadow.camera.far
+  if(!have||held.tier!==G.quality||held.mark!==marked||held.far!==far)held.last=null
   const now={at,way}
   held.renew=renew(keep,frame,held.last,now)
   if(held.renew){
-    held.at.copy(at);held.from.copy(sun.position);held.tier=G.quality;held.mark=marked
+    held.at.copy(at);held.from.copy(sun.position);held.tier=G.quality;held.mark=marked;held.far=far
     held.last={at:{x:at.x,y:at.y,z:at.z},way:{x:way.x,y:way.y,z:way.z},frame}
     return
   }

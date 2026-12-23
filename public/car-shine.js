@@ -8,6 +8,7 @@ import {deep} from './light-rules.js'
 import {ENV_CLASS} from './skylight-rules.js'
 import {cityShader,PANE} from './mirror-rules.js'
 import {cityMirror} from './city-mirror.js'
+import {backLit,BACK,EAR,tint} from './back-light-rules.js'
 
 // One set of numbers for every car material, so all the programs see the same level.
 // carLamps: lensGlow's core, head, tail and brake.
@@ -39,7 +40,7 @@ const ownLamps=`floor(modelMatrix[0][3]*${1/UNIT}.+.5)`
 // B1772: a lamp's place in its lens (lensCorners) in vLens.xy, its state in vLens.z.
 const lensVertex=state=>`vLens=vec3(0.);if(vShine>1.5&&vShine<3.5){vec2 lensStep=floor(color.gb*.5);vColor.gb=color.gb-2.*lensStep;vLens=vec3(lensStep/${LENS}.-1.,${state});}`
 const fragment=`
-float carLit=step(5.5,vShine),carRoom=1.-step(.5,abs(vShine-5.)),carGlass=max(carLit,1.-step(.5,abs(vShine-1.))),carPaint=1.-step(.5,abs(vShine-4.));
+float carLit=1.-step(.5,abs(vShine-6.)),carRoom=1.-step(.5,abs(vShine-5.)),carGlass=max(carLit,1.-step(.5,abs(vShine-1.))),carPaint=1.-step(.5,abs(vShine-4.));
 float skyEnvPaint=1.-${(1-ENV_CLASS.paint).toFixed(3)}*carPaint;` // B1208: the paint mirrors less of the sky (skylight-rules.js)
 // B1772: a lamp as a lamp: tinted glass (red, or clear over a grey reflector) with the lamp in the middle of it, upright
 // ribs that can be told apart close by only, and a dark edge where it sits in the body. Lit, the middle is hottest.
@@ -99,6 +100,8 @@ if(${glassOn}){
   float fres=pow(1.-clamp(abs(dot(normal,normalize(vViewPosition))),0.,1.),2.),s=fract(vSpot.x*.21+vSpot.y*.85+vSpot.z*.55);
   totalEmissiveRadiance+=carSky*(.15+.7*fres+1.1*smoothstep(0.,.05,s)*(1.-smoothstep(.13,.2,s)));
 }`)
+    // B1220: the edge towards a sun that stands behind it; B1251: through an animal's ear.
+    backLit(s,{rim:'1.',thin:'1.-step(.5,abs(vShine-7.))',tight:`${BACK.tight.toFixed(1)}+${(BACK.paint-BACK.tight).toFixed(1)}*max(carPaint,carGlass)`,tint:tint(EAR)})
   }
   material.customProgramCacheKey=()=>key
   return material

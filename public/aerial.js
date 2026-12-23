@@ -5,8 +5,8 @@
 // (skyline.js) calls the same functions from its own fog. Off indoors and in the minigames (w.game), as the mist.
 import {T} from './art.js'
 import {airAt,stretch,AIR,chunks,patchFog} from './aerial-rules.js'
-import {skyAt,sunInSky,overcastAt} from './sky-rules.js'
-import {sunWay} from './clock.js'
+import {skyAt,overcastAt} from './sky-rules.js'
+import {sunDisc,moonDisc} from './clock.js'
 import {today,visibility} from './weather.js'
 import {lightNow} from './view.js'
 import {mist} from './mist.js'
@@ -35,10 +35,10 @@ onFrame(598,()=>{
   // The sky as the dome has it this frame (view.js: the daylight with a room's own light, the weather).
   const day=lightNow.sky,s=skyAt({day,cloud:today.cloud,flash:today.flash}),u=uniforms
   put(u.aerialZenith,s.zenith);put(u.aerialMid,s.mid);put(u.aerialHorizon,s.horizon);put(u.aerialGlow,s.glow)
-  const way=sunWay(G.minutes),sun=sunInSky(way,day);Object.assign(u.aerialSun.value,{x:sun.x,y:sun.y,z:sun.z,w:s.glowStrength})
-  // The moon follows the key light after the disc sinks below the horizon. Clouds hide both.
-  const cloud=overcastAt(today.cloud),moon=day<.25,dir=moon?way:sun
-  const power=moon?.055*(1-4*day):4*T.MathUtils.smoothstep(sun.y,-.06,.08)
+  const sun=sunDisc(G.minutes);Object.assign(u.aerialSun.value,{x:sun.x,y:sun.y,z:sun.z,w:s.glowStrength})
+  // B1206: the glitter lies under the sun in the sky, after dusk under the moon. Clouds hide both.
+  const cloud=overcastAt(today.cloud),moon=day<.25,dir=moon?moonDisc(G.minutes):sun
+  const power=moon?.055*(1-4*day):4*T.MathUtils.smoothstep(sun.y,-.05,.06)
   waterLight.value.set(dir.x,dir.y,dir.z,power*(1-cloud)**2)
   waterState.value.set(day,Math.max(cloud,today.rain),G.quality??0,.45+.35*today.rain)
   const lamp=G.streetLight

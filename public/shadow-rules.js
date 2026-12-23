@@ -69,6 +69,14 @@ export function depth(reach,wayY){
   const distance=Math.ceil(across+lift/s+1)
   return {distance,near:1,far:Math.ceil(distance+across+below/s)}
 }
+// B1206: the near map's box by the sine of the light's height: how far the light stands from the player and its far
+// plane. Up high 83 and 160 m as ever; as the light goes down what stands towards it casts from further off (at 11.5°
+// a house 27 m high from 140 m), so the box grows with it, in steps of 8 m, as each step draws the kept map anew.
+// bias: the same few centimetres of depth in every box.
+export function sunBox(wayY){
+  const more=8*Math.round(7*Math.max(0,Math.min(1,(.5-wayY)/.3)))
+  return {distance:83+more,far:160+more,bias:-.02385/(159+more)}
+}
 // The biases: the near map keeps its own (normalBias .025 m, bias -.00015 of 159 m of depth). The far ones, whose
 // texels are many centimetres wide, lift the point mostly towards the light (`deep` texels) and only a little along
 // its normal (`lean` texels): the city model's houses (citymodel.js) are double-sided with their normals inwards, and

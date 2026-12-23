@@ -1,10 +1,10 @@
 // B1314: a moderate lens flare (flare-rules.js) in the #flare layer between the view and the HUD. Each frame the
 // sun is projected onto the view; when it is there by day, right after the city is drawn a 6 × 6 patch round it is
 // copied into a buffer on the graphics card without waiting (as exposure.js does) and read on a later frame to see
-// how much of it is open sky. The pieces are blurred circles added on top of the view (screen blending).
+// how much of the sun's disc (B1206) it shows. The pieces are blurred circles added on top of the view (screen blending).
 import {T} from './art.js'
-import {pieces,at,inView,strength,sky,ease} from './flare-rules.js'
-import {sunWay,daylightAt} from './clock.js'
+import {pieces,at,inView,strength,seenIn,ease} from './flare-rules.js'
+import {sunDisc,daylightAt} from './clock.js'
 import {onFrame,onDrawn,onSetup,testApi,G,p,camera,renderer} from './game.js'
 
 const layer=typeof document!=='undefined'?document.getElementById('flare'):null
@@ -14,7 +14,7 @@ let spots=[],gl=null,buffer=null,bytes=new Uint8Array(6*6*4),fence=null,last=-1
 if(layer)spots=pieces.map(q=>{const i=document.createElement('i');i.style.background=`radial-gradient(circle,rgba(${q.color},1) 0%,rgba(${q.color},.35) 35%,rgba(${q.color},0) 70%)`;layer.append(i);return i})
 onFrame(522,dt=>{
   if(!layer)return
-  const day=p.room==='city'?daylightAt(G.minutes):0,s=sunWay(G.minutes)
+  const day=p.room==='city'?daylightAt(G.minutes):0,s=sunDisc(G.minutes)
   camera.getWorldPosition(eye);way.set(s.x,s.y,s.z).multiplyScalar(500).add(eye).project(camera)
   v.sun=day>.5&&s.y>0?{x:way.x,y:way.y,z:way.z}:null
   if(!inView(v.sun))v.seen=0
@@ -39,7 +39,7 @@ onDrawn(510,()=>{
     if(r!==gl.ALREADY_SIGNALED&&r!==gl.CONDITION_SATISFIED)return
     gl.deleteSync(fence);fence=null
     gl.bindBuffer(PACK,buffer);gl.getBufferSubData(PACK,0,bytes);gl.bindBuffer(PACK,null)
-    v.seen=sky(bytes);v.reads++
+    v.seen=seenIn(bytes);v.reads++
   }
   const now=performance.now()
   if(now-last<100||gl.getParameter(gl.READ_FRAMEBUFFER_BINDING)!==null)return

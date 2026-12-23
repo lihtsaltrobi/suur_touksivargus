@@ -31,6 +31,9 @@ export function roll(rgb,exposure=1){
 // By night both stay as they were: the moon and the town's glow are the night's light.
 export const key=day=>1+.35*clamp(day)
 export const fill=day=>1-.4*clamp(day)
+// B1206: a low sun reaches the level ground at a flat angle. As the eye opens to an evening, the sun is given a part of
+// that back below about 45° (up: the sine of its height), so the evening is golden and not dull.
+export const evening=up=>1+.4*smooth((.72-up)/.42)
 // B1716: how far into the real night it is (0-1): none until the sun is on the horizon (daylight 1/2: 21:00, 05:00),
 // so the dusk and the dawn keep their light, all of it once the daylight is gone (22:00-04:00).
 export const deep=day=>smooth((.5-clamp(day))*2)

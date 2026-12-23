@@ -197,7 +197,7 @@ function streetAtlas(){
   }
   const map=new T.CanvasTexture(c);map.wrapS=T.RepeatWrapping
   map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
-  return glowing(snowy(new T.MeshStandardMaterial({map,side:T.DoubleSide,flatShading:true,vertexColors:true}),'roof'),light.texture(),facadeRows(STRIPS),roomRows(STRIPS)) // B891: snow on roofs; B1282: rooms
+  return glowing(snowy(new T.MeshStandardMaterial({map,side:T.DoubleSide,flatShading:true,vertexColors:true}),'roof'),light.texture(),facadeRows(STRIPS),roomRows(STRIPS),6) // B891: snow on roofs; B1282: rooms
 }
 // B1713: the shop front (strip 6), four bays unlike each other so a row of shops reads as separate addresses: a wide
 // window of goods, a glazed door beside a narrow window, a wide window with its blind up, a smaller window in a

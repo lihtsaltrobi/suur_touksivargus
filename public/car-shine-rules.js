@@ -4,6 +4,8 @@
 // B1821: ROOM is the inside of a bus, tram, coach or train seen through its open doors: it glows by its own colour from dusk
 // on, as the lamps in there are lit. LIT is the glass of their windows: by day as any glass, in the evening with that light behind it.
 export const PLAIN=0,GLASS=1,HEAD=2,TAIL=3,PAINT=4,ROOM=5,LIT=6
+// B1251: an animal's ear, thin enough for the sun behind it to shine through (back-light-rules.js).
+export const THIN=7
 const clamp=v=>Math.max(0,Math.min(1,v)),smooth=v=>{v=clamp(v);return v*v*(3-2*v)}
 
 // B1772: how bright the lamps of a car with somebody at the wheel glow by the share of night (1 - clock.js daylightAt).

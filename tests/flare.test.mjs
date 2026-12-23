@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {pieces,at,inView,strength,sky,ease,most} from '../public/flare-rules.js'
+import {pieces,at,inView,strength,seenIn,ease,most} from '../public/flare-rules.js'
 
 const patch=(rgb,n=36)=>new Uint8Array([...Array(n)].flatMap(()=>[...rgb,255]))
 
@@ -22,12 +22,12 @@ test('only by day, with the sun in view and seen; stronger near the middle; neve
   assert.ok(inView({x:1.1,y:0,z:.5})&&!inView({x:0,y:0,z:-1.5}))
 })
 
-test('open sky round the sun counts as seen; a wall, a tree, a cloud or the dark does not', () => {
-  assert.equal(sky(patch([120,180,250])),1,'blue sky');assert.equal(sky(patch([60,140,235])),1,'deep blue sky')
-  assert.equal(sky(patch([225,205,175])),0,'a beige wall');assert.equal(sky(patch([245,245,245])),0,'a white cloud or wall')
-  assert.equal(sky(patch([60,120,50])),0,'a tree');assert.equal(sky(patch([10,20,60])),0,'dark')
-  const half=new Uint8Array([...patch([120,180,250],18),...patch([60,120,50],18)]);assert.equal(sky(half),.5)
-  assert.equal(sky(new Uint8Array(0)),0)
+test('the disc of the sun (B1206) counts as seen; a shaded wall, a tree, a cloud before it, the sky or the dark does not', () => {
+  assert.equal(seenIn(patch([255,255,250])),1,'by day');assert.equal(seenIn(patch([255,190,95])),1,'low and orange')
+  assert.equal(seenIn(patch([225,205,175])),0,'a beige wall');assert.equal(seenIn(patch([219,224,241])),0,'the shaded side of a cloud')
+  assert.equal(seenIn(patch([120,180,250])),0,'the sky');assert.equal(seenIn(patch([60,120,50])),0,'a tree');assert.equal(seenIn(patch([10,20,60])),0,'dark')
+  const half=new Uint8Array([...patch([255,250,230],18),...patch([60,120,50],18)]);assert.equal(seenIn(half),.5)
+  assert.equal(seenIn(new Uint8Array(0)),0)
 })
 
 test('it eases in and out, and the layer is under the HUD and lets clicks through', () => {

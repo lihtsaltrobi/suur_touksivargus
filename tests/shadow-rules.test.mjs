@@ -1,5 +1,6 @@
 // B1215: cascaded shadow maps (public/shadow-rules.js, public/csm.js).
 import test from 'node:test'
+import {sunBox} from '../public/shadow-rules.js'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import * as T from '../public/vendor/three.module.min.js'
@@ -269,4 +270,11 @@ test('wired: csm.js draws the sun from the list unless the fallback is on, other
   assert.match(csm,/if\(others\.length\)draw\.call\(this,others,root,camera\)/)
   // The stand-in walks like the scene for three.js: shown, its own layers, the scene's traverse for material updates.
   assert.match(cast,/stand=\{visible:true,layers:new T\.Layers\(\),children:\[\],traverse:f=>scene\.traverse\(f\)\}/)
+})
+test('B1206: the near map reaches further towards a low sun, in few steps, with the same depth bias in metres',()=>{
+  assert.deepEqual(sunBox(.8),{distance:83,far:160,bias:-.02385/159});assert.ok(Math.abs(sunBox(.8).bias+.00015)<1e-9)
+  // A house 27 m high still casts from as far as the lowest light lets it.
+  const low=sunBox(.2);assert.ok(low.distance>=135&&low.far-low.distance===77)
+  const steps=new Set();for(let y=.19;y<1;y+=.001){const b=sunBox(y);steps.add(b.far);assert.ok(Math.abs(b.bias*(b.far-1)+.02385)<1e-9)}
+  assert.ok(steps.size<=8)
 })

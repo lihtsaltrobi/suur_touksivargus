@@ -6,6 +6,7 @@ import * as T from './vendor/three.module.min.js'
 import {GLTFLoader} from './vendor/GLTFLoader.js'
 import {box,orb,group,bake,bakedGeometry,models,painted} from './art.js'
 import {still} from './still.js'
+import {THIN} from './car-shine-rules.js'
 
 let shapes=null
 // The scene of a file in models/, its places worked out; wildlife-model.js reads its own with it.
@@ -61,8 +62,13 @@ export function breedCoat(kind,{colour,patch,shape,coat}){
 // ---- One mesh for each joint, made once for a look.
 const paints=new Map()
 const paint=c=>{if(!paints.has(c))paints.set(c,new T.MeshBasicMaterial({color:c}));return paints.get(c)}
+const thinParts=new Set(['earl','earr','smalll','smallr'])
 function put(g,{pieces},name,coat){
-  for(const [role,geo] of pieces.get(name)||[])g.add(new T.Mesh(geo,paint(fixed[role]??(name==='tail'&&role!=='tip'?coat.tail:null)??coat[role])))
+  for(const [role,geo] of pieces.get(name)||[]){
+    const m=new T.Mesh(geo,paint(fixed[role]??(name==='tail'&&role!=='tip'?coat.tail:null)??coat[role]))
+    if(thinParts.has(name))m.userData.shine=THIN // B1251
+    g.add(m)
+  }
 }
 const ears=(coat,small)=>small&&coat.shape==='cat'?['smalll','smallr']:['earl','earr']
 // The head with its face; for a pet without its ears, which turn by themselves.

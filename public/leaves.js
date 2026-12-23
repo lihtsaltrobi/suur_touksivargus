@@ -10,6 +10,7 @@ import {share,sheds,rate,cap,reach,spawn,fly,land,lie,shown,kick,again,kickSpeed
 import {now} from './season.js'
 import {today} from './weather.js'
 import {wet} from './wet.js'
+import {thinAll,LEAF} from './back-light-rules.js'
 import {breeze} from './puffs.js'
 import {driven} from './lamps.js'
 import {level} from './quality.js'
@@ -36,6 +37,7 @@ onSetup(()=>{
     s.fragmentShader='uniform vec2 uWet;\n'+s.fragmentShader.replace('#include <alphatest_fragment>','#include <alphatest_fragment>\n'+wetGlsl)
   }
   material.customProgramCacheKey=()=>'b1267air'
+  thinAll(material,.8,LEAF) // B1251
   mesh=new T.InstancedMesh(geo,material,most);mesh.setColorAt(0,paint.set(0));mesh.count=0
   mesh.frustumCulled=false;mesh.name='Langevad lehed';mesh.visible=false;scene.add(mesh)
 })

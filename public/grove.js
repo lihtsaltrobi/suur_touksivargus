@@ -7,6 +7,7 @@ import {now} from './season.js'
 import {SPECS,TREE_SWAP,simpler,standInShare} from './lod-rules.js'
 import {noise,turning} from './fade-art.js'
 import {treeParts} from './tree-model.js'
+import {backLit,LEAF,tint as tinted} from './back-light-rules.js'
 
 // B1277: the parts of a tree are wood (trunk, branches, berries) or crown. Only a crown takes the tree's tint and its
 // autumn colour (treeCrown 1); the wood keeps its bark. Its shading: 'cone' a conifer's tiers, dark inside; 'round' a
@@ -263,15 +264,18 @@ const farForm={
 
 // B1259: the wind, set every frame by wind.js. The shadows move with the crowns.
 export const wind={time:{value:0},power:{value:0}}
+// B1251: the sun behind a crown shines through its leaves, not through its wood or the snow on it.
+const leaf={thin:'vLeaf*(1.-smoothstep(.45,.8,min(diffuseColor.r,min(diffuseColor.g,diffuseColor.b))/max(.001,max(diffuseColor.r,max(diffuseColor.g,diffuseColor.b)))))',tint:tinted(LEAF)}
 function swaying(material,blend=false){
   material.onBeforeCompile=s=>{
     Object.assign(s.uniforms,{uWindTime:wind.time,uWind:wind.power})
     // B1277: the instance colour (the tree's tint, its autumn colour) on the crown only where treeCrown says so.
-    s.vertexShader='uniform float uWindTime;uniform float uWind;attribute float treeCrown;\n'+gust+'\n'+s.vertexShader.replace('#include <color_vertex>',`
+    s.vertexShader='uniform float uWindTime;uniform float uWind;attribute float treeCrown;varying float vLeaf;\n'+gust+'\n'+s.vertexShader.replace('#include <color_vertex>',`
       #include <color_vertex>
       #if defined(USE_COLOR)&&defined(USE_INSTANCING_COLOR)
         vColor.xyz=color.xyz*mix(vec3(1.),instanceColor.xyz,treeCrown);
-      #endif`).replace('#include <project_vertex>',`
+      #endif
+      vLeaf=treeCrown;`).replace('#include <project_vertex>',`
       #ifdef USE_INSTANCING
         // The wind blows one way for the whole city, so turn it into the tree's own axes.
         vec3 ax=instanceMatrix[0].xyz,az=instanceMatrix[2].xyz;
@@ -279,6 +283,7 @@ function swaying(material,blend=false){
         transformed.x+=dot(ax.xz,push)/dot(ax,ax);transformed.z+=dot(az.xz,push)/dot(az,az);
       #endif
       #include <project_vertex>`)
+    if(material.isMeshStandardMaterial){s.fragmentShader='varying float vLeaf;\n'+s.fragmentShader;backLit(s,leaf)}
     if(blend){
       // A stable screen-space threshold. Exactly one of the two models can
       // write a given pixel, so the shared part never becomes translucent.
@@ -291,7 +296,7 @@ function swaying(material,blend=false){
       turning(s) // B1315: the pattern turns each frame with TAA on (fade-art.js)
     }
   }
-  material.customProgramCacheKey=()=>blend?'b1346b1277':'b1259b1277'
+  material.customProgramCacheKey=()=>(blend?'b1346b1277':'b1259b1277')+(material.isMeshStandardMaterial?'b1251':'')
   return material
 }
 // B1216: a 150 m group can touch the sun's 68 m shadow map with

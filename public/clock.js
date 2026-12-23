@@ -23,13 +23,32 @@ export function daylightAt(minutes){
 
 export const sunPower=day=>.23+(.05+.95*day)*3.35
 
-// Where the light comes from, as a unit vector with north at -z and east at +x.
-// The sun rises in the east, stands highest in the south at 13:00 and sets in
-// the west. At night the same slow circle goes on as moonlight from the north.
+// B1206: the bodies in the sky, each a unit vector from the eye with north at -z and east at +x, below 0 under the
+// horizon. The sun rises in the east, stands 56° high in the south at 13:00 and goes down in the north-west; it is on
+// the horizon at 21:00 and 05:00, where the daylight is half and the sky at its reddest. The moon goes round opposite
+// it: up in the east at 18:00, highest in the south at 01:00, down in the west at 08:00.
+const whole=1440,turn=2*Math.PI/whole,ramp=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)}
+const from=(minutes,middle)=>((minutes-middle)%whole+whole*1.5)%whole-whole/2 // -720..720 minutes from the middle
+const point=(h,up)=>({x:-Math.sin(h)*Math.cos(up),y:Math.sin(up),z:Math.cos(h)*Math.cos(up)})
+const sunHeight=m=>.42+.55*(1+Math.cos(m*turn))/2-.66*ramp((Math.abs(m)-270)/290)
+export const sunDisc=minutes=>{const m=from(minutes,780);return point(m*turn,sunHeight(m))}
+export const moonDisc=minutes=>{const h=from(minutes,60)*turn;return point(h,.12+.5*Math.cos(h))}
+// Where the light comes from: the sun's disc by day and the moon's by night, so a shadow lies away from what is seen in
+// the sky. Never lower than `lowest` (11.5°): a shadow is then five times as long as what casts it, and the maps hold no
+// longer ones (shadow-rules.js sunBox). The sun is that low from 20:15 to 05:45. At 21:45 and 04:15 the light passes from
+// the one to the other; lightShare is 0 there, so nobody sees the shadows turn.
+export const lowest=.2,handover=525
 export function sunWay(minutes){
-  const h=(minutes-780)/1440*2*Math.PI,up=.42+.55*(1+Math.cos(h))/2
-  return {x:-Math.sin(h)*Math.cos(up),y:Math.sin(up),z:Math.cos(h)*Math.cos(up)}
+  const m=from(minutes,780)
+  return Math.abs(m)<handover?point(m*turn,Math.max(lowest,sunHeight(m))):moonDisc(minutes)
 }
+// The minigames' rooms keep the light they were made for: the old slow circle, never under 24°.
+export const roomWay=minutes=>{const h=from(minutes,780)*turn;return point(h,.42+.55*(1+Math.cos(h))/2)}
+export const lightShare=minutes=>ramp(Math.abs(Math.abs(from(minutes,780))-handover)/14)
+export const moonlit=minutes=>Math.abs(from(minutes,780))>=handover
+// The moon's phase by the city day, over eight days from a little over half through full to half again: the angle of
+// the sun's light on it, 0 when full. It changes at noon.
+export const moonPhase=(now,epoch=cityEpoch)=>+((((Math.floor((now-epoch)/dayMs)%8+8)%8-3.5)*.4).toFixed(2))
 
 export function clockText(minutes){
   const pair=n=>String(Math.floor(n)).padStart(2,'0')

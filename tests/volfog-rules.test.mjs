@@ -3,7 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import * as T from '../public/vendor/three.module.min.js'
-import {TIERS,MAX_LIGHTS,planFor,hazeAt,amountsAt,active,MEDIUM,RAYS,LAMP,BEAM,PHASE,CORE,MOST,phase,soft,pick,scatterFrom,cone,PATCH,patchFactor,drift,ease,patchChunks,patchMist,passGlsl,joinGlsl} from '../public/volfog-rules.js'
+import {CLEAR,clearAt,TIERS,MAX_LIGHTS,planFor,hazeAt,amountsAt,active,MEDIUM,RAYS,LAMP,BEAM,PHASE,CORE,MOST,phase,soft,pick,scatterFrom,cone,PATCH,patchFactor,drift,ease,patchChunks,patchMist,passGlsl,joinGlsl} from '../public/volfog-rules.js'
 import {strength} from '../public/mist-rules.js'
 import {daylightAt} from '../public/clock.js'
 import {patchFog} from '../public/aerial-rules.js'
@@ -136,4 +136,12 @@ test('wired in: after the lamps, into the last pass, nothing drawn when it is no
   assert.match(b,/\+volAt\(vUv\)/);assert.match(b,/ao!=='off'\|\|aa\|\|fog/);assert.match(b,/!aa&&!fog/)
   assert.match(v,/w\?\.game/);assert.match(v,/!wanted\(\)\)\{uniforms\.volOn\.value=0/)
   assert.match(src('night.js'),/export const nearLamps/);assert.match(src('lamps.js'),/export const beams/)
+})
+test('B1218: a low sun makes weak shafts in clear air on the full tier, none about noon, at night, under clouds or indoors',()=>{
+  const low=o=>amountsAt({day:1,up:.35,...o})
+  assert.ok(low().rays>.4&&active(low()));assert.equal(low().halos,0);assert.equal(low().patches,0)
+  assert.ok(low().rays<=CLEAR.share&&low().density<MEDIUM.density/3,'much thinner than mist')
+  for(const o of [{up:.8},{tier:1},{indoors:true},{cloud:.7},{rain:.4},{day:0}])assert.equal(low(o).rays,0,JSON.stringify(o))
+  // Smooth as the sun goes down.
+  for(let u=.2;u<.8;u+=.01)assert.ok(Math.abs(clearAt({up:u})-clearAt({up:u+.01}))<.08)
 })

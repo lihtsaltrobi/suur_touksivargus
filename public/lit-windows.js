@@ -5,6 +5,7 @@ import {T} from './art.js'
 import {roomGlsl} from './room-rules.js'
 import {PANE,cityShader} from './mirror-rules.js'
 import {cityMirror} from './city-mirror.js'
+import {backLit} from './back-light-rules.js'
 
 export const windows={home:{value:0},shop:{value:0},office:{value:0}}
 // B1282: the rooms behind the glass (room-rules.js), 1 on, 0 off; night.js follows the graphics setting.
@@ -40,7 +41,8 @@ export function maskFor(canvas){
 // B1282: rooms, roomRows() of the same strips (room-rules.js), puts a room behind each window; without it the glass
 // stays as painted.
 const f=v=>(+v).toFixed(3)
-export function glowing(material,mask,rows,roomRows=null){
+// B1251: cloth, the row of the awnings' stripes: their cloth lets the sun behind it through (back-light-rules.js).
+export function glowing(material,mask,rows,roomRows=null,cloth=-1){
   const before=material.onBeforeCompile,key=material.customProgramCacheKey(),n=rows.length
   const room=roomRows?roomGlsl(roomRows):{head:'',body:'vec3 roomGlow=vec3(1.);float roomPainted=dot(diffuseColor.rgb,vec3(.3,.59,.11));'}
   const table=`const vec4 uWindowRows[${n}]=vec4[${n}](${rows.map(r=>`vec4(${f(r[0])},${f(r[1])},${f(r[2])},${f(r[3]??1)})`).join(',')});`
@@ -99,7 +101,8 @@ export function glowing(material,mask,rows,roomRows=null){
       #ifdef USE_FOG
       gl_FragColor.rgb+=windowGlow*fogFactor*.8;
       #endif`)
+    if(cloth>=0)backLit(s,{thin:`vRoom<.5&&abs((1.-vMapUv.y)*${n}.-${cloth}.5)<.5?1.:0.`})
   }
-  material.customProgramCacheKey=()=>'b1814'+(roomRows?'b1282':'')+table+key
+  material.customProgramCacheKey=()=>'b1814'+(cloth>=0?'b1251':'')+(roomRows?'b1282':'')+table+key
   return material
 }
