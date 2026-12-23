@@ -22,6 +22,7 @@ import {bridgeLift,liftAt,rampOf,wet,flooded,rise} from './water-rules.js'
 import {bodyAt,levelAt as lieAt,wade} from './water-level-rules.js'
 import {wear as wearOf,code as streetCode,kerbsOf,EDGE_LINE,DROP} from './asphalt-rules.js'
 import {labelsAt} from './areas.js'
+import {gaps} from './pavement-gap-rules.js'
 import {forkPairs,priority,sides as edgeRuns,inside,clip as clipLine,MARGIN} from './overlap-rules.js'
 import {onDeck} from './deck-ribbon.js'
 import {field as kerbField,walkWidth,KERB,frontage,wallAhead} from './kerb-rules.js'
@@ -796,7 +797,7 @@ export function pavement(t,{snow=seasonCover.snow.value>0}={}){
   const onZebra=(way,x,z,reach=0)=>zebrasOf(way).some(({p,dir,near,far,paint})=>paint&&Math.abs((x-p[0])*dir[0]+(z-p[1])*dir[1])<Math.abs(far-near)/2+zebra.gap+zebra.stop+.4+reach)
   // A way's own deck, else the measured road or the ground (B1419): never the deck of a bridge above it.
   // B1500: a bridge humped over water (overWater) is laid in pieces of a metre, so its strips follow the hump.
-  const on=way=>Object.assign((u,v)=>deck(t,u,v,way)??road(t,u,v)??terrain(t,u,v),{fine:!!way?.bridge&&overWater(t,way).lift>0})
+  const on=way=>Object.assign((u,v)=>deck(t,u,v,way)??road(t,u,v)??terrain(t,u,v),{fine:!!way?.bridge&&overWater(t,way).lift>0,high:!!way&&!raised(way)})
   // B1618: a pavement strip's inner edge, metres from its carriageway (its slush counts from there).
   let walkFrom=0
   // Whether a way's pavements and kerbs stand on the kerb's lift: not a bridge's, nor a measured deck's (B958).
@@ -974,8 +975,14 @@ export function pavement(t,{snow=seasonCover.snow.value>0}={}){
     area([[-1,-1],[-1,1],[1,1],[1,-1]].map(([i,j])=>point(d+i*length/2,offset+j*width/2)),h,color,ground,cover,touch,lifted)
   }
   // Any convex polygon, cut along the terrain grid like the strips.
+  // B1925: the pavements and footpaths laid, for what is left between them (slits()).
+  let walked=[]
   function area(poly,h,color,ground=false,cover=bare,touch=away,lifted=false){
     const paint=new T.Color(color),[x0,x1,z0,z1]=bounds(poly)
+    if(walked&&cover!==bare&&cover!==marking&&!roadway&&x1>t.x-151&&x0<t.x+151&&z1>t.z-151&&z0<t.z+151){
+      const v=typeof cover==='function'?cover(...poly[0]):cover
+      if(v>=walkway&&v<6)walked.push({poly,h,color,ground,cover,touch,lifted,paving,street,y:typeof ground==='function'?ground:null,high:ground.high})
+    }
     // Near a measured crossing the ground mesh is finer (city.js), and so is everything on it.
     const step=ground?.fine?humped:t.grades?.length&&graded(t.grades,(x0+x1)/2,(z0+z1)/2,Math.hypot(x1-x0,z1-z0)/2)||gaveWay(t,x0,x1,z0,z1)?fine:coarse
     const start=v=>Math.floor((v+150)/step)*step-150
@@ -1069,6 +1076,18 @@ export function pavement(t,{snow=seasonCover.snow.value>0}={}){
     face([p(-1,1,-1),p(1,1,-1),p(1,1,1),p(-1,1,1)],[0,1,0])
     for(const i of [-1,1])face([p(i,0,-1),p(i,0,1),p(i,1,1),p(i,1,-1)],[i*c,0,-i*s])
     for(const k of [-1,1])face([p(-1,0,k),p(1,0,k),p(1,1,k),p(-1,1,k)],[k*s,0,k*c])
+  }
+  // B1925: narrow ground between them is paved as the piece beside it, below all of them in rank.
+  function* slits(){
+    const pieces=walked,found=yield* gaps(pieces,{own:(x,z)=>ownTile([x,z]),late})
+    walked=null
+    for(const {i,j,poly} of found){
+      // A path's look is the same everywhere, a pavement's is counted from its kerb.
+      const p=typeof pieces[i].cover==='function'&&typeof pieces[j]?.cover==='number'?pieces[j]:pieces[i];paving=p.paving;street=p.street;prio=-1
+      area(poly,p.h,p.color,p.ground,p.cover,p.touch,p.lifted)
+      if(late())yield
+    }
+    paving=street=prio=0
   }
   return {
     rail(line){
@@ -1433,6 +1452,7 @@ export function pavement(t,{snow=seasonCover.snow.value>0}={}){
     },
     finish(){finish(this.build())},
     *build(){
+      yield* slits()
       // B1729: a coarse cell with pieces cut on both grids is laid as one group, so they are cut against each other:
       // a car park's asphalt, cut finer for a measured crossing near its middle, and a footway across it on the coarse
       // grid were never compared, both stayed, and they fought in depth (one rank, millimetres apart). Elsewhere
