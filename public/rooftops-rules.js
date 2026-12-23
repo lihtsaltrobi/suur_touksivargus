@@ -15,6 +15,9 @@ export function fade(level,since,dt){
 }
 
 // Sixteen bars in G for a fingerpicked guitar, with a whistle over the second half; 84 beats a minute.
+// B1935: with the permission of the owners the song itself plays there, streamed only when somebody is on a roof.
+// Until it plays, or when it cannot, the game's own tune does.
+export const tune={file:'/katused.mp3',name:'Smilers · Käime katuseid mööda'}
 export const step=15/84,bars=16
 const G=[43,50,55,59,62],D=[42,50,57,62,66],E=[40,47,55,59,64],C=[48,52,55,62,64],A=[45,52,55,60,64],B=[47,54,57,62,66]
 const chords=[G,D,E,C, G,D,C,C, A,B,C,G, A,B,C,D]
