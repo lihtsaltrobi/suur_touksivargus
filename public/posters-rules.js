@@ -149,13 +149,13 @@ export function bannerAt(x,z,tags){
 // Sizes in metres: A1 on a lamp post, the shelter's advert panel, a wall poster, a street banner.
 export const formats={lamp:{w:.6,h:.85,y:2.3},shelter:{w:1,h:1.414,y:.62},wall:{w:.6,h:.85,y:1.5,min:.4},banner:{w:6,h:1,y:5.2,pole:6.7}}
 // Lamp posts: the posts of the street furniture (verges.js) whose head hangs over the street. A poster is strapped
-// on a share of them, facing along the street both ways, so that drivers and the pavement see it.
+// on a share of them, facing along the street both ways, so that drivers and the pavement see it. Not on a path's (B1736).
 export function lampSpots(t,share){
   const out=[]
   for(const q of t.things||[]){
     if(q.kind!=='lamp')continue
     const head=q.lists?.find(([list])=>list===t.lamps)?.[1]
-    if(!head||Math.max(Math.abs(q.x-t.x),Math.abs(q.z-t.z))>=150||spotHash(q.x,q.z,1)>=share)continue
+    if(!head||head[4]||Math.max(Math.abs(q.x-t.x),Math.abs(q.z-t.z))>=150||spotHash(q.x,q.z,1)>=share)continue
     out.push({type:'lamp',x:q.x,y:q.y,z:q.z,a:Math.atan2(head[0]-q.x,head[2]-q.z),thing:q})
   }
   return out

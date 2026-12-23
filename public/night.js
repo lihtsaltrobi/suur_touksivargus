@@ -113,7 +113,8 @@ function street(minutes){
     const {l,d}=list[i],x=l[0],y=l[1],z=l[2],level=lampLevel(minutes,own(x,z))
     if(level<=0||count>=bulbs)continue
     const fade=Math.min(1,(far-d)/60),s=HALO.size*(1+d*HALO.grow)
-    m4.compose(at.set(x,y-.02,z),camera.quaternion,size.set(s,s,s))
+    const out=(l[4]||0)/Math.max(1,d) // B1736: a path's lantern glows through its glass, before it
+    m4.compose(at.set(x+(cam.x-x)*out,y-.02,z+(cam.z-z)*out),camera.quaternion,size.set(s,s,s))
     heads.setMatrixAt(count,m4);heads.setColorAt(count++,paint.copy(warm).multiplyScalar(level*fade*HALO.level))
     if(nearLamps.length<glows.length)nearLamps.push(Object.assign(glows[nearLamps.length],{x,y,z,level,d}))
     glint(x,y,z,undefined,warm,level) // B1262: its streak on a wet road

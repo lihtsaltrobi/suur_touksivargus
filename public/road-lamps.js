@@ -2,9 +2,9 @@
 // (markings-rules.js lampPosts). The same post as the verges' (verges.js), so it adds instances to the tile's
 // batched shapes and no draw calls; a thing a car knocks over (B1384), its head in t.lamps, where night.js lights it
 // from dusk one by one (B1223) with its warm pool of light on the ground under it.
-import {group} from './art.js'
+import {cyl,group,spire} from './art.js'
 import {furnish} from './verges.js'
-import {lampPosts,lampLit,lampAt,lampTries,lampEvery} from './markings-rules.js'
+import {lampPosts,lampLit,lampAt,lampTries,lampEvery,pathLamps,pathLit} from './markings-rules.js'
 import {lengthOf} from './road-joins.js'
 import {builtUp} from './speeding-rules.js'
 import {post} from './props-rules.js'
@@ -19,6 +19,15 @@ import {kept} from './clearings.js'
 // streets inside the towns have them: those of the noise maps' cities (way.noise) and where houses stand close.
 const close=(b,x,z,r=16)=>b.line?x>b.minX-r&&x<b.maxX+r&&z>b.minZ-r&&z<b.maxZ+r:Math.hypot(b.x-x,b.z-z)<b.w+b.d+r
 const apart=15 // metres between two lamps at least, the verges' ones too
+const apartPark=20 // and a path's from any other: a pavement by a lit street needs none of its own
+// The lamp of a path: a slim post 3.9 m high with its lantern on top, a cap over the lit glass.
+function parkLamp(g){
+  const frame=0x2b3a44
+  cyl(g,frame,0,1.75,0,.085,3.5,.085)
+  cyl(g,frame,0,.22,0,.17,.44,.17)
+  cyl(g,0xffe68c,0,3.7,0,.27,.31,.27)
+  spire(g,frame,0,3.96,0,.46,.2,.46)
+}
 export function* roadLamps(t,inside,distance){
   const own=(x,z)=>Math.round(x/300)*300===t.x&&Math.round(z/300)*300===t.z
   const grades=t.grid&&t.grades?.length?t.grades:null
@@ -63,6 +72,36 @@ export function* roadLamps(t,inside,distance){
       furnish(g,0)
       const q=stand(t,thing('lamp',x,y,z),[g],post(x,z,.12,y+5.5))
       keep(q,t.lamps,[x+Math.sin(a),y+5.13,z+Math.cos(a),+(way.width>=7)]) // the last: over a wide street (night-rules.js poolSize)
+    }
+  }
+  // B1736: the lit paths of the parks and yards, after the streets, whose lamps stand first.
+  for(const way of t.ways){
+    if(!pathLit(way)||grades&&carrier(grades,way))continue
+    const posts=pathLamps(way).filter(l=>own(l.x,l.z))
+    if(!posts.length)continue
+    yield
+    const long=lengthOf(way.line)
+    for(const due of posts){
+      const near=t.ways.filter(w=>w!==way&&w.width>=1.5&&distance(w.line,due.x,due.z,14)<14),walls=t.solids.filter(b=>close(b,due.x,due.z))
+      let spot=null
+      for(const on of [0,3,-3,6,-6]){
+        for(const side of [due.side,-due.side]){
+          const d=due.along+on,l=d>2&&d<long-2?lampAt(way,d,side,.55):null
+          if(!l||!own(l.x,l.z)||Math.hypot(l.x,l.z)<31)continue
+          const {x,z}=l
+          if(near.some(w=>{const gap=w.width/2+(w.width>=5?1.2:.4);return distance(w.line,x,z,gap)<gap})||walls.some(b=>inside(b,x,z,.5))||tracks.some(q=>distance(q,x,z,3)<3)
+            ||grades&&underDeck(grades,x,z,1.5)||t.lamps.some(q=>Math.hypot(q[0]-x,q[2]-z)<apartPark)||t.things?.some(q=>Math.hypot(q.x-x,q.z-z)<1.2)||t.rides.some(v=>Math.hypot(v.x-x,v.z-z)<1.5)
+            ||waterbed(t,x,z)||covered(x,z,1)||kept(t,x,z))continue
+          spot=l;break
+        }
+        if(spot)break
+      }
+      if(!spot)continue
+      yield
+      const {x,z,a}=spot,y=road(t,x,z)??terrain(t,x,z),g=group(t.g,x,y,z,a)
+      parkLamp(g)
+      const q=stand(t,thing('lamp',x,y,z),[g],post(x,z,.09,y+4))
+      keep(q,t.lamps,[x+Math.sin(a)*.03,y+3.7,z+Math.cos(a)*.03,0,.2]) // a hair towards the path: posters.js turns a poster by it; the last: how far its glow stands before its glass
     }
   }
 }

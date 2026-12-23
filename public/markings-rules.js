@@ -161,6 +161,16 @@ export function lampPosts(way,every=lampEvery,town=false){
   }
   return out
 }
+// B1736: the low lamps of a footway or a path that the map says is lit (server/lit.mjs): one every pathLampEvery metres
+// along its whole line, all on one side, none in its first and last 5 m. Posts as lampPosts gives them.
+export const pathLampEvery=26,pathLit=way=>!!way.lit&&way.width<5&&!way.bridge&&!way.passage&&!way.off
+export function pathLamps(way,every=pathLampEvery){
+  const out=[]
+  if(!pathLit(way))return out
+  const total=lengthOf(way.line),[x0,z0]=way.line[0],key=Math.abs(Math.round(x0*7.3+z0*3.1)),side=key%2?1:-1
+  for(let d=5+key%(every/2);d<total-5;d+=every)out.push(lampAt(way,d,side,.55))
+  return out
+}
 // The pieces of an OSM bridge without a measured deck, every `piece` metres: the deck (deckAt(x,z)) and the ground
 // under it, and whether a pillar stands there: every `every` metres, where the deck is high enough to need one and
 // not on a road or track under it (blocked(x,z)), else on the next piece that is free.

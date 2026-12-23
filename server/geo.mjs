@@ -12,6 +12,7 @@ import {noisy} from './noise.mjs'
 import {parody} from './parody.mjs'
 import {direct,traffic,bansAt,busRuns} from './oneway.mjs'
 import {cycle} from './cycle.mjs'
+import {light} from './lit.mjs'
 import {throttle} from './log.mjs'
 import {landcover,validCover} from './landcover.mjs'
 import {waterOf,validWater,ownWater,etakAround,gate} from './water.mjs'
@@ -440,7 +441,7 @@ function waysOf(i,j,mapped){
   // the belt past Jüri on Tallinn–Tartu mnt) the stretches no mapped street runs along.
   const cell=(highways.get(Math.round(i/10)+','+Math.round(j/10))||[]).filter(near)
   const free=ways.length?cell.filter(w=>uncovered(w.line,ways,x,z)):cell
-  if(ways.length)cycle(direct(widen(ways))) // B1447
+  if(ways.length)light(cycle(direct(widen(ways)))) // B1447, B1736
   return layLimits(noisy([...ways,...free.map(w=>({...w,line:w.line.slice()}))])) // B1445, B977: the mapped limits and parking bans
 }
 const farther=farStreets(async(i,j)=>{
