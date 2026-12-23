@@ -37,7 +37,7 @@ In the order of `job-list.js`. "Steps" means each step is followed; "place" mean
 | Main mission Kuldne Tõuks | its chapters' places | | | a step for each chapter (`story.js`) |
 | Side missions: Poevaras, Valge daam, Õhupallid tornist, Jasperi nimekiri, Kapajevi garaaž, Omatehtud siider, Ootamatu kutse, Tamsalu garaaž, Varbola plats, Bänd Võsul | found by going there | each one's `*-rules.js` | | place; each has its own guidance after that |
 
-Left out on purpose, with the reason in `exempt`: chance meetings and events (`care`, `event`, `gang`, `hitch`, `finns`, `canvass`, `seaboss`), crimes (`burglary`, `rob`), finds and presents (`pickup`, `police`, `gift`), the poker table, and what has an app of its own (insurance, dividends, friends).
+Left out on purpose, with the reason in `exempt`: chance meetings and events (`care`, `favour`, `event`, `gang`, `hitch`, `finns`, `canvass`, `seaboss`), crimes (`burglary`, `rob`), finds and presents (`pickup`, `police`, `gift`), the poker table, and what has an app of its own (insurance, dividends, friends).
 
 ## The courier job (B1945)
 

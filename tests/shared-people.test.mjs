@@ -54,6 +54,8 @@ test('nobody helps two of a kind at once, nor from far off, nor from a room',()=
   assert.equal(b.do(op(k2,'t',90,0),who(2,0),T0),null);assert.equal(b.do(op(k2,'t',90,0),who(2,80,0,{room:'poker'}),T0),null)
   assert.equal(b.do(op(k2,'t',300,0),who(2,300),T0),null,'not in their own square')
   assert.ok(b.do(op(k2,'t',90,0),who(2,80),T0))
+  // B1795: whoever has been helped does not count: the next one may be helped at once.
+  const k3=here('c',200,0);assert.ok(b.do(op(k,'d'),who(1),T0+1000));assert.equal(b.do(op(k3,'t',195,0),who(1,195),T0+2000).by,1)
 })
 
 test('the helper gone, silent or struck: free again within seconds, where they were left; the same identity may go on',()=>{

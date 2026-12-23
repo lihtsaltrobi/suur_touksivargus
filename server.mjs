@@ -113,6 +113,8 @@ import {santaKeeper,modeOf as santaMode} from './server/santa.mjs' // B1937
 import {santa,santaTick} from './server/msg/santa.mjs' // B1937
 import {courierKeeper,streets,rainAt,step as courierStep} from './server/courier.mjs' // B1945
 import {courier,courierTick} from './server/msg/courier.mjs' // B1945
+import {favourDesk} from './server/favours.mjs' // B1795
+import {favours} from './server/msg/favours.mjs' // B1795
 import {tv} from './server/msg/tv.mjs'
 import {taara} from './server/msg/enn.mjs'
 import {repStore} from './server/rep.mjs'
@@ -556,15 +558,17 @@ const w={peers,send,all,inRoom,some:broadcast,room,sendTags,venues,plugins,conte
   setShift:v=>{shift=v},showElection,builds,wall,showWall,robs,texts,gifts,flats,ids,paces,bugs,money,keeper,progress,gear,thieves,ladies,fires,sleigh,parcels,studio,reps,news,alarm,bourse,work,garage,farm:plots,story:tales,trade,homes,locks,pals,shots,health,wanted,arrests,fines:fineKeeper({money}),rides,poker,laps,games,climate:skies,folk:crowd(),tookassa,testState:!!debug||testClock,
   bags:process.env.BAGS==='off'?null:bagKeeper({money,gear}),connOf:p=>conns.get(p)}
 setInterval(()=>peopleTick(w,Date.now()),1000).unref() // B1922
+w.favours=favourDesk({folk:w.folk,climate:now=>skies.view(now),free:!!debug||testClock}) // B1795
+setInterval(()=>w.favours.tick(Date.now()),60000).unref()
 // B1917: a dead player's bag lies in the city for a few minutes (server/bags.mjs). BAGS=off: nobody leaves one. Cash that a
 // stopped server still held for its owners goes back at start and every five minutes, whatever BAGS says.
 setInterval(()=>bagsTick(w,Date.now()),1000).unref()
 function bagsBack(){try{for(const b of bagRecover(money,Date.now()))tellPurse(w,b.who,b.state)}catch(e){quiet.hit('error','bag-recover',fault(e),'bag-recover')}}
 setTimeout(bagsBack,0);setInterval(bagsBack,300000).unref()
-const fields={...presence,...world,...contests,...hits,...social,...pace,...bug,...purse,...thief,...mobField,...insureField,...scoresField,...daam,...kevadtuli,...santa,...courier,...tv,...taara,...invest,...deskField,...jasper,...estateField,...doorField,...sniper,...farmField,...voicechat,...cars,...people,...storyField,...friendsField,...progressField,...gearField,...healthField,...wantedField,...arrestField,...fineField,...tookassaField,...ridesField,...pokerField,...gamesField,...climateField,...bagField}
+const fields={...presence,...world,...contests,...hits,...social,...pace,...bug,...purse,...thief,...mobField,...insureField,...scoresField,...daam,...kevadtuli,...santa,...courier,...tv,...taara,...invest,...deskField,...jasper,...estateField,...doorField,...sniper,...farmField,...voicechat,...cars,...people,...favours,...storyField,...friendsField,...progressField,...gearField,...healthField,...wantedField,...arrestField,...fineField,...tookassaField,...ridesField,...pokerField,...gamesField,...climateField,...bagField}
 // B1629: arrest before gear, money and crime, so a page's arrest is checked against the record, purse and chase from
 // before its own changes in the same packet.
-const fieldOrder=['ping','who','toggleChill','pos','air','arrest','fine','gear','pickup','bag','money','tookassa','crime','wealth','fallen','candle','math','gather','seaboss','mob','insure','scores','election','friends','build','like','pop','rob','thief','daam','kevadtuli','santa','courier','tv','taara','invest','desk','jasper','estate','door','sniper','farm','voice','cars','people','story','progress','bug','rides','poker','games','climate','|',
+const fieldOrder=['ping','who','toggleChill','pos','air','arrest','fine','gear','pickup','bag','money','tookassa','crime','wealth','fallen','candle','math','gather','seaboss','mob','insure','scores','election','friends','build','like','pop','rob','thief','daam','kevadtuli','santa','courier','tv','taara','invest','desk','jasper','estate','door','sniper','farm','voice','cars','people','favour','story','progress','bug','rides','poker','games','climate','|',
   'spray','contact','strike','change','phone','dm','gift','giftOpen','chat','apartment','event','ward','shots','health','pace']
 // B1365: a test server can make a handler throw, to check the error path and its log line.
 if(testClock){fields.fail=()=>{throw Error('forced by test')};fieldOrder.unshift('fail')}

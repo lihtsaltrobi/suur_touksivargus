@@ -8,7 +8,8 @@ import {group,sign,orb,dispose} from './art.js'
 import {resident,poseResident} from './care-art.js'
 import {animal} from './animals.js'
 import {folk,isDown} from './folk.js'
-import {inside} from './city.js'
+import {roomIn,doorsOf,helps} from './street-room.js'
+import {favourOf} from './favours.js'
 import {needs,begin,accept,step,follow,abandoned,reward,status,place,reach,enter,piggy,canCarry,shoulder,putDown,walks} from './care-rules.js'
 import {CARE,OFF,dice,rolls,present,seedOf,parse,middle,strolled} from './shared-people-rules.js'
 import {noteOf,mine,busy,known,keysHere,lateFor,tellTaken,whereIs,take,update,letGo,finish,hitBy,lay,tileAt} from './shared-people.js'
@@ -23,8 +24,7 @@ const see=110,keepTo=150,most=12,rest=45
 let n=0,t=null,own=null,line=null,look=0,rested=0
 const cast=new Map() // by key: the residents on this page; null where nobody stands
 const later=new Map() // by key: "not now" said, until then no prompt
-// B1796: the front doors of the houses about, without those a tree stands before.
-const doors=q=>(q.stories?.doors||[]).filter(d=>!q.g?.userData.trunks?.some(k=>Math.hypot(k[0]-d.x-d.nx,k[1]-d.z-d.nz)<2.2))
+helps.care=()=>!!own
 const say=(c,text)=>c.need.who+': „'+text+'“'
 
 // Who stands in the square of this key, from the streets and houses of its own tile alone (not what
@@ -32,9 +32,11 @@ const say=(c,text)=>c.need.who+': „'+text+'“'
 function cast1(k){
   const seed=seedOf(k),{cx,cz}=parse(k),q=middle('c',cx,cz),tile=tileAt(q.x,q.z)
   if(!tile)return
-  const ok=(x,z)=>!town.water?.(x,z)&&!tile.solids.some(b=>b.line&&inside(b,x,z,.8)),first=Math.floor(dice(seed,1)*needs.length)
+  const favour=favourOf(k)
+  if(favour!==null)return favour&&null // B1795: this one asks for one of the favours of favours-rules.js instead; undefined: not known yet
+  const ok=roomIn(tile),first=Math.floor(dice(seed,1)*needs.length)
   for(let i=0;i<needs.length;i++){
-    const need=needs[(first+i)%needs.length],spot=place(need,tile.ways,q.x,q.z,rolls(seed),ok,0,50,need.kind==='home'?doors(tile):[])
+    const need=needs[(first+i)%needs.length],spot=place(need,tile.ways,q.x,q.z,rolls(seed),ok,0,50,need.kind==='home'?doorsOf(tile):[])
     if(spot)return build(k,need,spot,seed)
   }
   return null
@@ -136,7 +138,7 @@ onPrompt(76.7,()=>{ // B1797: before rides (80, 180), so E puts him down instead
   return distance(t.at)<reach&&ask('E','Võta '+t.need.who+' selga',lift)
 })
 // Calls out to this player: free, up, and not right after somebody else was helped.
-const asks=c=>!own&&c.end===null&&!busy(c.k)&&!isDown(c.fig)&&lateFor(c.k)<0&&G.elapsed>=rested
+const asks=c=>!own&&!helps.favour()&&c.end===null&&!busy(c.k)&&!isDown(c.fig)&&lateFor(c.k)<0&&G.elapsed>=rested
 onPrompt(77,()=>{
   if(own||w.game||p.ride||p.room!=='city')return false
   for(const c of cast.values()){

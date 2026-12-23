@@ -123,7 +123,7 @@ export function book(){
     if(op.o==='t'){
       if(r.by&&!mine&&spared(r,now)&&!(r.left&&r.uid&&r.uid===q.uid)||kind==='g'&&(settled(r)||r.ev.length>30))return false
       if(mine)return false
-      for(const o of notes.values())if(o!==r&&o.by===q.id&&o.k[0]===kind)return false // one at a time
+      for(const o of notes.values())if(o!==r&&o.by===q.id&&!o.gone&&o.k[0]===kind)return false // one at a time; B1795: whoever has been helped does not count
       if(r.by)free(r,now)
       r.by=q.id;r.uid=q.uid||'';r.left=0;r.at=r.beat=now
       if(op.m!==undefined)r.m=op.m

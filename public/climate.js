@@ -17,6 +17,7 @@ import {releaseMouse} from './input.js'
 import {euro} from './bank-rules.js'
 import {onSetup,onFrame,onPrompt,ask,testApi,p,w,net,town,scene,outside,distance,floor} from './game.js'
 
+export const shared=()=>climate // the season and the chosen weather as the server has them (favours.js)
 let climate=null,here=null,said='',masts=null,changes=0
 const seen=400 // a mast is drawn within this of the player
 

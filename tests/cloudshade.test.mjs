@@ -12,7 +12,7 @@ test('the shadows are those of the clouds view.js puts in the sky, drifting as w
   const view=read('view.js')
   assert.ok(view.includes(`x=${x0}+i*${cell}+(u*37+v*13)%97,z=${z0}+j*${cell}+(u*11+v*29)%83,k=u+v*3`),'same cloud layout')
   assert.ok(view.includes('const size=1+(k%4)*.35')&&view.includes('orb(clouds,white,x+n*13*size,')&&view.includes(',37*size,(9+high)*size,29*size)'))
-  const weather=read('weather.js')
+  const weather=read('weather.js')+read('weather-rules.js') // B1795: the cycle's numbers have a file of their own
   assert.ok(weather.includes(`cloudPeriod=${period}`)&&weather.includes('drift=time*.55%cloudPeriod')&&weather.includes('clouds.position.set(680+near(p.x-drift)+drift,0,near(p.z))'))
   assert.equal(clouds().length,25);assert.equal(balls(clouds()[0]).length,5);assert.equal(drift(period/.55+10),10*.55)
 })

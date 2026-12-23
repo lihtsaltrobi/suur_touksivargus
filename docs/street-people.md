@@ -17,6 +17,7 @@ A shot, a blow, a vehicle or a blast then puts them on the ground, they get up a
 | Schoolchildren, the child on the sledge, children at street events, Geiro | never (minors) | yes | |
 | Motorcade guards | yes, stay down, shoot back | yes | both down is a won fight |
 | Helmi, Malle, Härra Arvo, Ema Kertu | yes | yes | the help pauses, ask again |
+| Those who ask for a favour (B1795: Mirjam, Taavet, Õie, Riho, Kaspar, Ilze, Meeli, Uno, Albert, Linda, Sulev, Aime) and the builder, the queue, the seller and the three by the gate | yes | yes | the favour ends without a cost, others may ask later |
 | Kaarel, Andrus, Liis and the band | yes | yes | a match of viis miinust ends |
 | Jasper, Kapajev, Kadri, Treener Välk, Vana Villem, smugglers, Enn, mayors, ticket clerk, cashier | yes | yes | no trade; Kapajev's work stops |
 | Hitchhiker, gift courier, Inkasso-Ilmar | yes | yes | they wait |
@@ -40,3 +41,5 @@ A shot, a blow, a vehicle or a blast then puts them on the ground, they get up a
 * `take(key,at,{ok,no,where})` asks for them; `busy(key)` is the id of another player who has them, `mine(key)` whether this one does. `letGo` frees them, `finish` ends them; pay only when the note says `gone`.
 * `hit:hitBy(key,actor)` in the options of `folk()` tells a fall to the others, and `lay(key,actor)` each frame puts them down on this page after somebody else's hit.
 * `report(key,at,[what,…])` tells anything else. What a kind may tell, and how many numbers go with it, is in `kinds` of `public/shared-people-rules.js`; the server refuses the rest.
+
+Two modules share the squares of the kind `c`: `care.js` and `favours.js` (B1795). `favourOf(key)` says which of them the person of a square belongs to; `helps` in `public/street-room.js` keeps a player to one helping at a time. To add a favour: its entry in `kinds` and `plans` of `public/favours-rules.js` (who, when, the steps the server checks, the pay), its things in `scenes` and its play in `plays` of `public/favours-play.js`, its clothes in `public/care-art.js`, and a way to play it in `dev/favours-check.mjs`.

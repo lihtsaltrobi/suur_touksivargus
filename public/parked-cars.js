@@ -198,7 +198,7 @@ export function standing(g,list,height=null){
 export function park(t,list){
   for(const q of list){
     const {size:[w,l],high}=hulls[q.type]
-    q.id='p'+q.x.toFixed(1)+':'+q.z.toFixed(1);q.slab=slab(q.x,q.z,w-.1,l-.2,q.y+high,q.a);t.standing||=[]
+    q.id='p'+q.x.toFixed(1)+':'+q.z.toFixed(1);q.slab=slab(q.x,q.z,w-.1,l-.2,q.y+high,q.a);t.standing||=[];(t.berths||=[]).push(q.slab) // B1795: berths: of all, there or away
     if(!q.off){t.props.push(q.slab);t.standing.push(q)}
   }
 }

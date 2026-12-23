@@ -76,7 +76,7 @@ function line(t,q){
 }
 
 // Points on the ways near (x,z): on a verge beside each way, every 10 m along it.
-function verges(ways,x,z,near,far,minWidth=0){
+export function verges(ways,x,z,near,far,minWidth=0){
   const fits=[]
   for(const w of ways){
     if(!w.line||!(w.width>=minWidth))continue
@@ -106,7 +106,7 @@ export function enter(at,home,s,speed=1.1){
   return {x:home.x-home.nx*(d-one),z:home.z-home.nz*(d-one)}
 }
 // The first fitting point from a place picked by r, so ok() runs only as often as needed.
-function choose(list,r,ok){
+export function choose(list,r,ok){
   const s=Math.floor(r()*list.length)
   for(let i=0;i<list.length;i++){const q=list[(s+i)%list.length];if(ok(q))return q}
   return null

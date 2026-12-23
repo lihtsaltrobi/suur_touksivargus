@@ -612,11 +612,11 @@ body:not(.touch) :is(#mobBar,#seaBoss).far>:is(div,b){display:none}
 /* Over the stick's area in landscape, so its buttons can be tapped; the rest of it lets the stick through. */
 .touch #notes:has(#jobStep:not([hidden])){z-index:2}.touch #tasks>#jobStep{pointer-events:none}.touch #jobStep button{pointer-events:auto}
 @media(orientation:portrait){.touch #notes:has(#jobStep:not([hidden])){top:262px}}
-body:not(.touch) #tasks:has(#jobStep:not([hidden])) #care{top:calc(5% + 90px)}
+body:not(.touch) #tasks:has(#jobStep:not([hidden])) :is(#care,#favour){top:calc(5% + 90px)}
 body:not(.touch) #tasks:has(#jobStep:not([hidden])) #pet{top:calc(5% + 134px)}
 /* B928: the care task's own line under the objective, with a button to give it up. */
-#care{position:absolute;z-index:1;left:50%;transform:translateX(-50%);top:calc(5% + 46px);max-width:45%;display:flex;align-items:center;gap:10px;padding:6px 8px 6px 15px;border-radius:22px;background:#4a1f35ed;box-shadow:0 3px 9px #10253632;font-size:14px}
-#care[hidden]{display:none}#care button{border:0;border-radius:16px;padding:3px 10px 3px 4px;background:#ffffff26;color:inherit;font:inherit;cursor:pointer}#care kbd{font-size:12px;min-width:18px}
+#care,#favour{position:absolute;z-index:1;left:50%;transform:translateX(-50%);top:calc(5% + 46px);max-width:45%;display:flex;align-items:center;gap:10px;padding:6px 8px 6px 15px;border-radius:22px;background:#4a1f35ed;box-shadow:0 3px 9px #10253632;font-size:14px}
+#care[hidden],#favour[hidden]{display:none}:is(#care,#favour) button{border:0;border-radius:16px;padding:3px 10px 3px 4px;background:#ffffff26;color:inherit;font:inherit;cursor:pointer}:is(#care,#favour) kbd{font-size:12px;min-width:18px}
 #tulemused .rank{font-size:22px;margin:4px 0 10px}#tulemused .rank span{font-size:14px;opacity:.8;margin-left:8px}#tulemused h3{font-size:15px;margin:12px 0 4px}#tulemused .log{list-style:none;margin:0;padding:0;font-size:14px;line-height:1.6}#tulemused .ok{color:#7df0b4}#tulemused .bad{color:#ff9d94}#tulemused table{border-collapse:collapse;font-size:14px;width:100%;margin-top:8px}#tulemused td,#tulemused th{padding:3px 8px;text-align:right}#tulemused td:first-child{text-align:left}#tulemused .hot td{color:#ffca28}#tulemused .hint{font-size:12px;opacity:.7}
 /* B902: the account line under the cash, and the bank panel */
 #bankline{font-size:clamp(15px,1.3vw,21px);font-weight:900;color:#f2c94c;-webkit-text-stroke:4px var(--ink);paint-order:stroke fill;margin-top:-2px}#bankline:empty{display:none}
@@ -825,3 +825,13 @@ body.cutscene #codriver{visibility:hidden}
 #codriverResult .about{font-size:14px}#codriverResult q{font-size:18px;font-weight:800;font-style:italic}
 #codriverResult h3{margin:8px 0 0;font-size:16px}#codriverResult ul{margin:0;padding:0;list-style:none;font-size:15px;line-height:1.55}
 #codriverResult small{font-size:14px;font-weight:800}
+/* B1795: the view finder and the ladder's level of the favours (favours-play.js) */
+#favour{background:#5a4313ed}.touch #tasks>#favour{max-width:66vw}
+#favourView{position:fixed;inset:0;z-index:1;pointer-events:none;display:grid;place-items:center}#favourView[hidden]{display:none}
+#favourView>.frame{width:min(58vw,560px);aspect-ratio:3/2;border-radius:10px;border:3px solid #ffffff66;box-shadow:0 0 0 200vmax #0b122066;position:relative;transition:border-color .15s}
+#favourView>.frame.good{border-color:#59f7ac}#favourView .frame b{position:absolute;left:50%;top:44px;transform:translateX(-50%);padding:4px 14px;border-radius:14px;background:#0f1a2bd9;color:#fff;font:700 15px/20px DM,Arial;white-space:nowrap}
+#favourView.flash::after{content:'';position:fixed;inset:0;background:#fff;animation:favourFlash .35s forwards}@keyframes favourFlash{to{opacity:0}}
+#favourView>.level{position:absolute;bottom:24%;left:50%;width:min(62vw,380px);height:20px;margin-left:calc(min(62vw,380px)/-2);border-radius:12px;background:linear-gradient(90deg,#ff5268,#ffca28 22%,#59f7ac 40%,#59f7ac 60%,#ffca28 78%,#ff5268);box-shadow:0 2px 8px #0008}
+#favourView>.level i{position:absolute;top:-7px;width:8px;height:34px;margin-left:-4px;border-radius:4px;background:#fff;box-shadow:0 0 0 2px #152032}
+#favourView>.level b{position:absolute;bottom:32px;left:50%;transform:translateX(-50%);padding:4px 14px;border-radius:14px;background:#0f1a2bd9;color:#fff;font:700 14px/20px DM,Arial;white-space:nowrap}
+.touch #favourView>.level{bottom:31%;width:min(44vw,380px);margin-left:calc(min(44vw,380px)/-2)}

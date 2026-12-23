@@ -19,6 +19,7 @@ export const caps={
   errand:{each:60,hour:400},     // goods back plus pay
   event:{each:5,hour:100},
   exam:{each:100,hour:100},      // B1946: half of the school's exam right, once per identity (exam-rules.js)
+  favour:{each:60,hour:450},     // B1795: a favour for a passer-by, paid by the server (favours-rules.js: 10-60, ten an hour)
   finns:{each:10,hour:150},
   fishing:{each:8,hour:900},
   gang:{each:15,hour:600},

@@ -149,7 +149,7 @@ export function move(dt){
   if(!w.game)contacts()
   else{G.push=null;reactions.clear()}
   // B1085: a passenger put back in their seat after a reload rides on; the vehicle sits on the ground.
-  if(down()||G.rescue||G.pinned||p.seat||!G.passenger&&holding(town,p)){p.moving=false;if(hanging)release();return}
+  if(down()||G.rescue||G.pinned||G.busyHands||p.seat||!G.passenger&&holding(town,p)){p.moving=false;if(hanging)release();return}
   if(G.passenger)return carry(G.passenger,dt)
   const spot=checkLanding(town,p,dry=>freeLanding(p,town,G.solids,G.props,vehicleSolids,dry))
   if(spot){
