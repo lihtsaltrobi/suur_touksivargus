@@ -16,14 +16,14 @@ const {walkOf}=await import('../public/crossings-rules.js')
 // for the shops); side: 2.4 m beside the door before it, out of its way; spot: the free ground nearest that point, it faces the
 // street; bench: the same with room for a bench.
 const anchors={
-  maret:{home:['door',-190,-520],kopli:['spot',-95,-356],vabriku:['spot',-215,-420],pink:['bench',-118,-378],koor:['door',-269,-719]},
+  maret:{home:['door',-190,-520],kopli:['spot',-95,-356],vabriku:['spot',-195.2,-454.2],pink:['bench',-118,-378],koor:['door',-269,-719]},
   kalju:{home:['door',-400,-205],work:['door',-302,-151],silt:['side','work'],pink:['bench',-325,-205]},
   leida:{home:['door',110,-440],lett:['stall',86,-332],kohvik:['door',187,-315],raamatukogu:['door',161,-460]},
   endel:{home:['door',160,-400],peatus:['spot',210,-296],pink:['bench',246,-330]},
   oskar:{home:['door',-400,-640],kool:['door',-314,-587],ukse:['side','kool'],peatus:['spot',-318,-408],ring:['door',-269,-719]},
   riina:{home:['door',300,-690],work:['door',224,-764],uks:['side','work'],pink:['bench',160,-690]},
   juhan:{home:['door',-330,-330],work:['door',-341,-103],nurk:['side','work'],louna:['door',-289,-135],baar:['door',-354,-197]},
-  hilja:{home:['door',790,-30],lett:['stall',672,112],kohvik:['door',638,56],teater:['door',671,-14]},
+  hilja:{home:['door',790,-30],lett:['stall',663,111,[640,95]],kohvik:['door',638,56],teater:['door',671,-14]},
   aino:{home:['door',117250,114700],kool:['door',117393,114850],pink:['bench',117372,114900],kohvik:['door',117331,114923],kino:['door',117357,114793]},
   volli:{home:['door',117568,114600],lett:['stall',117500,114738],kohvik:['door',117568,114684],male:['bench',117565,114880]},
 }
@@ -103,7 +103,7 @@ function find(g,a,b){
 }
 // The free ground nearest a point, `off` metres from the streets at least (a stall and a bench leave the pavement to the
 // walkers), with `room` metres either way along the street; and the way to face.
-function stand(g,x,z,room,off){
+function stand(g,x,z,room,off,look){
   let best=null
   for(let r=0;r<14;r+=.5)for(let i=0;i<(r?24:1);i++){
     const u=x+Math.cos(i*Math.PI/12)*r,v=z+Math.sin(i*Math.PI/12)*r;let at=Infinity,n=null
@@ -112,6 +112,7 @@ function stand(g,x,z,room,off){
       if(d<at){at=d;const L=Math.hypot(X-u,Z-v)||1;n=[(X-u)/L,(Z-v)/L]}
     }
     if(!n||at<off)continue
+    if(look){const L=Math.hypot(look[0]-u,look[1]-v);n=[(look[0]-u)/L,(look[1]-v)/L]}
     const ok=[-room,-room/2,0,room/2,room].every(s=>[0,-.8,.6].every(o=>{const X=u-n[1]*s+n[0]*o,Z=v+n[0]*s+n[1]*o;return g.free(X,Z,.4)&&!g.kind[g.cell(X,Z)]&&!g.trees.some(t=>Math.hypot(t[1]-X,t[2]-Z)<.9)}))
     if(ok){best={x:round(u),z:round(v),n};break}
     if(best)break
@@ -122,17 +123,25 @@ const only=process.argv.slice(2),out={}
 for(const [name,list] of Object.entries(anchors)){
   if(only.length&&!only.includes(name))continue
   const g=await land(Object.values(list).filter(p=>p[0]!=='side').map(p=>[p[1],p[2]])),places={},ends={}
-  for(const [key,[kind,x,z]] of Object.entries(list)){
+  for(const [key,[kind,x,z,look]] of Object.entries(list)){
     if(kind==='door'){
       const d=frontageFor({x,z},g.fronts,inside);if(!d)throw Error(name+' '+key+': no front')
       const nx=Math.sin(d.a),nz=Math.cos(d.a)
+      if(key==='home'){
+        // Its own door and window go on that wall: off the corners, 2.6 m at least where it is long enough.
+        const wall=s=>{const X=d.x+nz*s,Z=d.z-nx*s;return !g.free(X-nx*1.4,Z-nz*1.4,0)&&g.free(X-nx*.8,Z-nz*.8,0)&&g.free(X,Z,.65)};let l=0,r=0
+        while(l<12&&wall(-l-.2))l+=.2
+        while(r<12&&wall(r+.2))r+=.2
+        const s=Math.min(l,r)>=2.6?0:l+r<5.2?(r-l)/2:l<r?2.6-l:r-2.6
+        d.x+=nz*s;d.z-=nx*s
+      }
       places[key]=['door',round(d.x),round(d.z),d.a];ends[key]={at:[d.x,d.z],tip:[d.x-nx*1.8,d.z-nz*1.8]} // the last step goes in through the door
     }else if(kind==='side'){
       const [,X,Z,a]=places[x],s=[1,-1].map(s=>[X+Math.cos(a)*2.4*s,Z-Math.sin(a)*2.4*s]).find(p=>g.free(...p,.5)&&!g.kind[g.cell(...p)])
       if(!s)throw Error(name+' '+key+': no room beside the door')
       places[key]=['spot',...s.map(round),a];ends[key]={at:s}
     }else{
-      const q=stand(g,x,z,kind==='spot'?3:1.4,{spot:1,bench:2.2,stall:3}[kind]);if(!q)throw Error(name+' '+key+': no room')
+      const q=stand(g,x,z,kind==='spot'?3:1.4,{spot:1,bench:2.2,stall:3}[kind],look);if(!q)throw Error(name+' '+key+': no room')
       places[key]=[kind,q.x,q.z,Math.atan2(q.n[0],q.n[1])];ends[key]={at:[q.x,q.z]}
     }
   }
