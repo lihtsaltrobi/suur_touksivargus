@@ -283,7 +283,7 @@ export function houseStories(kits,h,u,season=now.season){
   }
   // The windows.
   if(A.lights||A.open){
-    const storeys=s=>Array.from({length:floors},(_,j)=>({low:j*rise,high:(j+1)*rise,strip:j?h.upper:h.ground,bays:Math.max(1,Math.round(s.len/3.3))}))
+    const storeys=s=>Array.from({length:floors},(_,j)=>({low:j*rise,high:(j+1)*rise,strip:j?h.upper:h.fronts&&!h.fronts.has(s.i)?h.style:h.ground,bays:Math.max(1,Math.round(s.len/3.3))}))
     // All the house's windows in a seeded order, so the few with a story are spread over its walls.
     const list=[]
     for(const [s,w] of u.walls)for(const o of windowsOf(s.len,storeys(s),w.rects,{shop:h.ground===6}))list.push({...o,u:o.u,s,k:hash(o.u+s.i*101,o.y,seed%997)})

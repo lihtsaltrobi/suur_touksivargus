@@ -179,10 +179,12 @@ export function shopSigns(kits,h,u){
   }
   // The mapped shops of the house: where places.js puts their doors (a place's point meets its house).
   const doorsOf=[]
-  for(const p of kits.places||[]){
+  // B1902: and the shops of the map (their kind as sign), but not one the game has a door for already.
+  for(const p of [...kits.places||[],...h.shops||[]]){
     if(Math.abs(p.x-cx/plain.length)>60||Math.abs(p.z-cz/plain.length)>60)continue
     const kind=kindOfPlace(p),door=kind&&nearestWallPoint(closed,p.x,p.z)
-    if(door&&(within(closed,p.x,p.z)||door.d<24))doorsOf.push({x:door.x,z:door.z,kind})
+    if(p.sign!==undefined&&door&&doorsOf.some(q=>Math.hypot(q.x-door.x,q.z-door.z)<4))continue
+    if(door&&(within(closed,p.x,p.z)||door.d<24))doorsOf.push({x:door.x,z:door.z,kind,mapped:p.sign!==undefined})
   }
   let count=0
   for(const s of sides){
@@ -195,11 +197,11 @@ export function shopSigns(kits,h,u){
     const places=[]
     for(const d of doorsOf){
       const du=(d.x-s.a.x)*s.tx+(d.z-s.a.y)*s.tz,off=Math.abs((d.x-s.a.x)*s.nx+(d.z-s.a.y)*s.nz)
-      if(off<.05&&du>=0&&du<=s.len)places.push({u:du,kind:d.kind})
+      if(off<.05&&du>=0&&du<=s.len)places.push({u:du,kind:d.kind,mapped:d.mapped})
     }
     const onWall=corner&&Math.abs((corner.x-s.a.x)*s.nx+(corner.z-s.a.y)*s.nz)<.05&&(corner.x-s.a.x)*s.tx+(corner.z-s.a.y)*s.tz>0&&(corner.x-s.a.x)*s.tx+(corner.z-s.a.y)*s.tz<s.len
     const ae=h.line?adPierOf(s.a.x,s.a.y,s.len,h.style):null
-    const plan=planWall({len:s.len,bays,rise,floors,flat:h.flat,top:h.top-y,rects,seed:seed+s.i*101,tags,places,
+    const plan=planWall({len:s.len,bays,runs:h.edges.get?.(s.i),rise,floors,flat:h.flat,top:h.top-y,rects,seed:seed+s.i*101,tags,places,
       avoid:ae,corners:onWall?[corner.end===0,corner.end===1]:[false,false],roof:h.flat&&s===front},ratio)
     for(const sign of plan){
       const b=sign.board,[x,z]=at2(s,b.u),D=sign.roof?SIGN.roof.depth:b.awning?AWNING.board.depth:SIGN.board.depth

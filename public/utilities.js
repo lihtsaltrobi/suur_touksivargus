@@ -103,7 +103,7 @@ export function houseUtilities(kits,h){
   const sides=sidesOf(plain,side),{front,back,along}=fronts(sides,h.score)
   if(!front)return
   const seed=hash(plain[0][0],plain[0][1],70),wallTop=h.top-y
-  const storeys=s=>Array.from({length:floors},(_,j)=>({low:j*rise,high:(j+1)*rise,strip:j?h.upper:h.ground,bays:Math.max(1,Math.round(s.len/3.3))}))
+  const storeys=s=>Array.from({length:floors},(_,j)=>({low:j*rise,high:(j+1)*rise,strip:j?h.upper:h.fronts&&!h.fronts.has(s.i)?h.style:h.ground,bays:Math.max(1,Math.round(s.len/3.3))}))
   const columnsOf=s=>{
     const b=h.balconies
     if(!b||floors<2||!(b.both?along.includes(s):s===front))return []

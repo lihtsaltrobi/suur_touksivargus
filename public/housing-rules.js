@@ -68,7 +68,7 @@ const notHomes=/^(church|cathedral|chapel|industrial|warehouse|garage|garages|sh
 // B1786, B1793: of those the ones big enough to be seen as blocks of flats, which the general look must not give
 // balconies or flower boxes (facades.js architecture). A hotel may have balconies; sheds and the like stay as they are.
 const publicKinds=/^(industrial|warehouse|garages|retail|commercial|office|school|university|college|hospital|kindergarten|public|civic|government|train_station|transportation|supermarket|sports_hall|stadium|hangar|parking)$/
-export const publicKind=(tag,use)=>!isHome(tag||'')&&(!!use||publicKinds.test(tag||''))
+export const publicKind=(tag,use)=>!isHome(tag||'')&&(!!use?.kind||publicKinds.test(tag||''))
 // The types with flats' balconies.
 const flats=new Set(['khrushchovka','panel9','functionalist'])
 

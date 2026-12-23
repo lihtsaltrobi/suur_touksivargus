@@ -34,7 +34,7 @@ import {unpack as unpackWater} from './water-level-rules.js'
 import {oldTown} from './oldtown.js'
 import {kits as facadeKits} from './facade-kits.js'
 import {signQuads,cornerAt} from './shop-signs.js'
-import {addressPlate,cornerPlate,PLATE} from './shop-sign-rules.js'
+import {addressPlate,cornerPlate,kindOfPlace,PLATE} from './shop-sign-rules.js'
 import {inOldTown,oldTile,unpack,lift} from './oldtown-rules.js'
 import * as model from './citymodel.js'
 import {unpack as unpackStreet} from './rounds.js'
@@ -82,6 +82,7 @@ import {onRoad,within} from './roadway.js'
 import {planOf} from './underpass-rules.js'
 import {underneath,garage,ceilingLamps} from './underpass.js'
 import {houses as housingTypes,withUse} from './housing.js'
+import {shopsOf} from './shop-place-rules.js'
 import {cached as cachedNear} from './grime-rules.js'
 import './trucks-art.js'
 import './cycle-art.js'
@@ -460,7 +461,7 @@ export function city(root,plugins,warm=()=>()=>true){
     const {tile,streets,houses,oldtown,terrain:grid,cover,water}=t.pending
     t.pending={};t.dirty=false
     if(tile){
-      for(const field of ['rails','trams','stops','labels','details','sea','places','areas','bans','gates','housing','kinds','crossings','signs'])t[field]=tile[field]||[] // B978: crossings, B977: signs
+      for(const field of ['rails','trams','stops','labels','details','sea','places','areas','bans','gates','housing','kinds','fronts','crossings','signs'])t[field]=tile[field]||[] // B978: crossings, B977: signs
       t.plaza=tile.plaza||null // B1481
       t.seaNear=tile.seaNear // B1728: the neighbours' sea by the seams (shore-rules.js); none from an older server
       t.grades=prepare(tile.grades,datum) // measured crossings (grades.js)
@@ -556,6 +557,7 @@ export function city(root,plugins,warm=()=>()=>true){
     t.names=t.labels.filter(r=>r.length===4)
     t.addresses=t.labels.filter(r=>r.length===6)
     t.kits.places=(t.places||[]).filter(p=>Number.isFinite(p.x)&&Number.isFinite(p.z))
+    t.shopAt=shopsOf(t.fronts,t.x,t.z,t.kits.places,kindOfPlace) // B1902: the map's shops, for the fronts of the houses they are in
     t.kits.blocked=standsIn(t) // B960: no door of ours against the next house
     t.kits.names=t.names // B1280: the street samples, for a shop's corner plate
     const tagged=new Map()

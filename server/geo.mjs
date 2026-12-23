@@ -55,6 +55,8 @@ const oldTown=JSON.parse(gunzipSync(readFileSync(new URL('./oldtown.json.gz',imp
 // B1444: storeys, roof shape, year built and wall material of the mapped houses per tile (tools/pack-housing.mjs).
 const housing=JSON.parse(gunzipSync(readFileSync(new URL('./housing.json.gz',import.meta.url)))).tiles
 // B1786, B1793: what the buildings that are no homes are, per tile (tools/pack-building-kinds.mjs).
+// B1902: the shops, eating places and counters of the map, per tile, for the shop fronts of the houses (tools/pack-shop-fronts.mjs).
+const shopFronts=JSON.parse(gunzipSync(readFileSync(new URL('./shop-fronts.json.gz',import.meta.url)))).tiles
 const buildingKinds=JSON.parse(gunzipSync(readFileSync(new URL('./building-kinds.json.gz',import.meta.url)))).tiles
 // Elevation grids around the ski slopes (tools/fetch-slopes.mjs), used when the WCS is out of reach.
 const slopeGrids=JSON.parse(gunzipSync(readFileSync(new URL('./slopes.json.gz',import.meta.url)))).grids
@@ -535,6 +537,7 @@ export async function data(type,i,j){
     tile.places=placeTiles.get(i+','+j)||[]
     if(housing[i+','+j])tile.housing=housing[i+','+j]
     if(buildingKinds[i+','+j])tile.kinds=buildingKinds[i+','+j]
+    if(shopFronts[i+','+j])tile.fronts=shopFronts[i+','+j] // B1902
     tile.areas=areasAt(i,j)
     const station=stationTiles.get(i+','+j)
     if(station)tile.station=station

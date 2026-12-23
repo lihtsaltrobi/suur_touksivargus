@@ -50,6 +50,7 @@ const SHOP={toit:'toit',kiosk:'kiosk',riided:'riided',kingad:'kingad',apteek:'ap
   sport:'sport',keskus:'toit'}
 export function kindOfPlace(p){
   if(!p)return null
+  if(p.sign!==undefined)return p.sign||null // B1902: a shop of the map (shop-place-rules.js)
   if(p.kind==='pood')return SHOP[p.shop]||null
   if(p.kind==='apteek')return 'apteek'
   if(p.kind==='toitlustus'||p.kind==='ooklubi'){
@@ -323,11 +324,17 @@ export function planWall(w,ratio){
     return out
   }
   const ends=[w.corners?.[0]&&len>=SIGN.cornerWall?SIGN.corner:SIGN.margin,w.corners?.[1]&&len>=SIGN.cornerWall?SIGN.corner:SIGN.margin]
-  unitsOf(len,bays,seed,ends).forEach((unit,k)=>{
+  // B1902: units only along the bays that are shop front (runs of [from, to]).
+  const units=!w.runs?unitsOf(len,bays,seed,ends):w.runs.flatMap(({from,to})=>{
+    const own=[from?SIGN.margin:ends[0],to<bays?SIGN.margin:ends[1]]
+    return unitsOf((to-from)*step,to-from,seed+from,own).map(o=>({u0:o.u0+from*step,u1:o.u1+from*step}))
+  })
+  units.forEach((unit,k)=>{
     const place=w.places?.find(p=>p.u>=unit.u0-.5&&p.u<=unit.u1+.5)
     const kind=place?.kind||pickKind(r(k,1),tags)
     // A mapped shop's own sign hangs at its door: its fascia says only what it is.
-    const text=place?signWords[kind]:nameOf(kind,r(k,2))
+    // B1902: one only from the map has no door of ours, so its made-up name goes there.
+    const text=place&&!place.mapped?signWords[kind]:nameOf(kind,r(k,2))
     // A single storey has no wall over its awning: the board stands on the awning.
     const board=floors<2?awningBoard(unit,rise,ratio(text)):fascia(unit,rects,rise,ratio(text))
     if(!board)return

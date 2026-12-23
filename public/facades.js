@@ -22,6 +22,7 @@ import {kitFor,clearOfPlaces,MOST,pairShift} from './facade-kits-rules.js'
 import {wallDetails,houseDetails,balconyColumn,coping,roofVents,chimney,sidesOf} from './facade-details.js'
 import {houseUtilities,roofUtilities} from './utilities.js'
 import {houseStories} from './story-props.js'
+import {frontsOn,shopDoors} from './shop-place-rules.js'
 import {shopSigns,boxSign} from './shop-signs.js'
 import {skirtBottom,PLINTH} from './contact-rules.js'
 
@@ -46,7 +47,9 @@ export function architecture(line,h,address){
   else if(oldTown)style=10+seed%2
   else if(kind==='apartments'||material==='concrete'||h>=15)style=seed%2?5:13
   else if(kind==='house'||kind==='detached')style=[0,1,3,8,9][seed%5]
-  const shop=kind==='retail'||kind==='commercial'||(!kind&&h>8&&seed%5===0&&!['teach','works'].includes(use?.kind))
+  // B1902: a shop front only where the map has a shop in the house (shop-place-rules.js), or its tag says it is one. A
+  // commercial house and one untagged house in five had them along every wall, so flats stood over rows of made-up shops.
+  const shop=kind==='retail'||!!use?.shops?.length&&!['teach','works'].includes(use.kind)
   const was=style
   // B1786, B1793: no balconies and flower boxes on a works, an office, a shop or a school.
   if(homeStyles.has(style)&&material!=='wood'&&publicKind(kind,use)){
@@ -601,18 +604,23 @@ export function facades(kits=null){
       // where its type has no ground floor of its own (a shop's front and a Tallinna maja's stone floor have one).
       const distinct=shop||house?.groundTint||house&&house.ground!==house.wall
       const baseTint=floors>=2&&!distinct&&!church?groundTint.map((v,k)=>v*BASE[k]):groundTint
+      const plainTint=floors>=2&&!house?groundTint.map((v,k)=>v*BASE[k]):groundTint // B1902: the plain bays beside a shop
       const top=roof
       if(back){floors--;roof=y+rise*floors}
       if(!slope&&!hip)flatRoof(points,yards,roof,color,house?.roofTint)
       else if(slope)for(const tri of slope.triangles)face(color,house?.roofTint||white,...tri.map(p=>[p.x,slope.height(p.x,p.y),p.y]))
-      const outer=ring(line),side=T.ShapeUtils.isClockWise(outer)?-1:1
+      // B1902: the bays of a wall that are shop fronts; all of them in a shop building with no shop mapped in it.
+      const trade=shop?(look?look.address:address)?.[6]?.shops:null,outer=ring(line)
+      const trading=trade?.length?shopDoors(trade,outer.map((p,i)=>({i,a:[p.x,p.y],b:[outer[(i+1)%outer.length].x,outer[(i+1)%outer.length].y]})).filter(w=>!hidden.has(w.i)),line,within,near):null
+      const frontage=(i,width,bays)=>trading?frontsOn(width,bays,trading.filter(q=>q.i===i).map(q=>q.u)):[{from:0,to:bays}]
+      const side=T.ShapeUtils.isClockWise(outer)?-1:1
       const plan=single&&!shop&&!church?blankPlan(outer.map(p=>[p.x,p.y]),h,house?{type:house.type}:{style}):{edges:[],walls:[]}
       const ends=plan.edges
       // B1243: dirtier on the walls along a street; the extras take the house's nearest wall's.
       const kind=house?{type:house.type}:{style:church?16:style}
       wearKind=wallKind(kind);wearTop=roof+(slope||hip?0:parapet)
       let edge=0,closest=Infinity;foot=y
-      const canopied=new Set() // B1280: the outer walls with the shop's awning, for its signs
+      const canopied=new Map() // B1280: the outer walls with the shop's awning, for its signs; B1902: and which bays have it
       let walled=null
       // B960: the house's kit of 3D parts (facade-kits-rules.js): its entrances and stairwells first, so its walls'
       // frames leave their bays to them.
@@ -670,15 +678,32 @@ export function facades(kits=null){
         else for(let j=0;j<floors;j++){
           const bottom=y+j*rise
           wearAbove=j<floors-1
+          // B1902: the street level in runs of shop front and of plain wall. A wall over a street's opening is all one.
+          const runs=j===0&&shop&&!cuts?.length?(points===outer?frontage(i,width,bays):trading?[]:[{from:0,to:bays}]):null
+          if(runs&&!(runs.length===1&&runs[0].to-runs[0].from===bays)){
+            if(bottom+rise<=y+(next??-1)+.01)continue
+            const at=k=>[a[0]+(b[0]-a[0])*k/bays,a[1]+(b[1]-a[1])*k/bays],was=skip,ground=house?house.ground:style
+            const lay=(from,to,strip)=>{
+              if(to<=from)return
+              shift=strip===6?Math.floor(seed*997)%4/4:from%4/4;skip=was&&((k,l)=>was(k+from,l))
+              wall(at(from),at(to),bottom,bottom+rise,strip,to-from,true,strip===6?baseTint:plainTint)
+              skip=was;shift=0
+            }
+            let k=0
+            for(const r of runs){lay(k,r.from,ground);lay(r.from,r.to,6);k=r.to}
+            lay(k,bays,ground)
+            continue
+          }
           shift=j===0&&shop?Math.floor(seed*997)%4/4:0
           if(bottom+rise>y+(next??-1)+.01)openWall(cuts,sky,a,b,bottom,bottom+rise,j===0?(shop?6:house?house.ground:style):style,bays,j===0,j===0?baseTint:tint,0,1,true,style)
           shift=0
         }
         wearAbove=false
         if(points===outer&&next===undefined&&shop&&width>3&&rise>=3){
-          if(!cuts?.length)canopy(a,b,y+rise-.08,width,bays,side)
+          const runs=cuts?.length?[{from:0,to:bays}]:frontage(i,width,bays),at=k=>[a[0]+(b[0]-a[0])*k/bays,a[1]+(b[1]-a[1])*k/bays]
+          if(!cuts?.length)for(const r of runs)canopy(at(r.from),at(r.to),y+rise-.08,width*(r.to-r.from)/bays,r.to-r.from,side)
           else for(const q of pierced(width,bays,cuts))if(q.bays){const at=u=>[a[0]+(b[0]-a[0])*u/width,a[1]+(b[1]-a[1])*u/width];canopy(at(q.u0),at(q.u1),y+rise-.08,q.u1-q.u0,q.bays,side)}
-          canopied.add(i)
+          if(runs.length)canopied.set(i,runs)
         }
         // The eaves band, or a flat roof's parapet in the wall's own plain top.
         if(house&&!slope&&!hip)wall(a,b,roof,roof+parapet,style,bays,false,tint,0,.06,false)
@@ -699,7 +724,7 @@ export function facades(kits=null){
         if(single){
           const ridge=slope?[slope.triangles[1][2].x-slope.triangles[0][2].x,slope.triangles[1][2].y-slope.triangles[0][2].y]:null
           const hu={...util,plain,side,y,roof,top:roof+(slope||hip?0:parapet),flat:!slope&&!hip,
-            ridge:ridge&&ridge.map(v=>v/(Math.hypot(...ridge)||1)),floors,rise,ground:shop?6:house?house.ground:style,upper:style,style,
+            ridge:ridge&&ridge.map(v=>v/(Math.hypot(...ridge)||1)),floors,rise,ground:shop?6:house?house.ground:style,fronts:shop?canopied:null,upper:style,style,
             doors:skipOf.doors||[],ends,balconies:house?.balconies,free,score:house?.front||(s=>near((s.a.x+s.b.x)/2+s.nx*4,(s.a.y+s.b.y)/2+s.nz*4))}
           // B1283: its doormat, mailboxes and notice board, the things on its balconies and in its windows (story-props.js).
           houseStories(kits,hu,walled=houseUtilities(kits,hu)) // B1280: the walls kept, for the shop signs
@@ -716,7 +741,7 @@ export function facades(kits=null){
       if(kit&&shop&&canopied.size&&!(kits.count>=MOST*.95)){
         kits.house(y,grime,seed)
         shopSigns(kits,{plain,side,y,floors,rise,top:roof+(slope||hip?0:.21),flat:!slope&&!hip,upper:style,style,doors:skipOf.doors||[],ends,free,
-          score:s=>near((s.a.x+s.b.x)/2+s.nx*4,(s.a.y+s.b.y)/2+s.nz*4),edges:canopied,address,line},walled)
+          score:s=>near((s.a.x+s.b.x)/2+s.nx*4,(s.a.y+s.b.y)/2+s.nz*4),edges:canopied,shops:trading,address,line},walled)
       }
       last={shop:!!shop,floors,rise}
       blank=plan.walls.filter(([a,b])=>!(under&&openings(a,b,under.gaps).length)).map(([a,b])=>({a,b,low:y,high:roof}))

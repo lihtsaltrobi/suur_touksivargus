@@ -4,11 +4,13 @@ import {classify,look,plan,factsIn,seedOf,TYPES} from './housing-rules.js'
 import {labelsAt} from './areas.js'
 import {within} from './roadway.js'
 import {kindIn} from './building-kind-rules.js'
+import {shopsIn} from './shop-place-rules.js'
 
 // B1786, B1793: the address row of a house with what it is when it is no home (building-kind-rules.js {kind, trade}) as its
 // seventh field; lines: the plans of all its pieces. A house without an address gets an empty one to carry it.
 export function withUse(t,address,lines){
-  const use=kindIn(t.kinds,t.x,t.z,lines,within)
+  // B1902: and the mapped shops in it, if any (use.shops).
+  const shops=shopsIn(t.shopAt,lines,within),kind=kindIn(t.kinds,t.x,t.z,lines,within),use=shops.length?{kind:'',...kind,shops}:kind
   return use?[...address||[0,0,'','','',''],use]:address
 }
 
