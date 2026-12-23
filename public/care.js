@@ -5,11 +5,11 @@ import {group,sign,orb,dispose} from './art.js'
 import {resident,poseResident} from './care-art.js'
 import {animal} from './animals.js'
 import {inside} from './city.js'
-import {needs,needFor,begin,accept,cancel,step,abandoned,reward,status,place,reach,enter} from './care-rules.js'
+import {needs,needFor,begin,accept,cancel,step,abandoned,reward,status,place,reach,enter,piggy,canCarry,shoulder,putDown} from './care-rules.js'
 import {ping,blip} from './sound.js'
 import {toast} from './hud.js'
 import {releaseMouse} from './input.js'
-import {G,p,w,ui,stats,town,outside,onSetup,onFrame,onUi,onKey,onPrompt,ask,testApi,distance} from './game.js'
+import {G,p,w,ui,stats,town,outside,onSetup,onFrame,onUi,onKey,onPrompt,ask,testApi,distance,down} from './game.js'
 import {earn} from './earn.js'
 
 const every=30,wait=240
@@ -49,10 +49,23 @@ function spawn(i=n,r=Math.random,near,far){
 function talk(){
   if(!t||t.phase!=='ask')return
   releaseMouse();blip()
+  const help=back=>()=>{if(t?.phase!=='ask')return;t=accept(t);fig.mark.visible=false;if(t.need.kind==='home')props[0].visible=true;if(back)lift();else toast(say('Aitäh, et peatusid!'))}
   ui.choose(t.need.who,t.need.lines.join('\n'),[
-    ['Aitan',()=>{if(t?.phase!=='ask')return;t=accept(t);fig.mark.visible=false;if(t.need.kind==='home')props[0].visible=true;toast(say('Aitäh, et peatusid!'))}],
+    ...t.need.kind==='home'?[['Saadan jala',help(false)],['Võtan selga',help(true)]]:[['Aitan',help(false)]], // B1797
     ['Mitte praegu',()=>{if(t){later=G.elapsed+20;toast(say(t.need.later))}}],
   ])
+}
+// B1797: Härra Arvo on the player's back: no vehicle (the prompt below holds E) and no gun while he rides there.
+let health=null
+function lift(){
+  if(!canCarry(t)||t.carried)return
+  t=shoulder(t);w.fists=true;G.aimHeld=G.fireHeld=false;health=w.stats?.health??null
+  toast(say('Oi-oi! Noh, hopp-hopp, kodu poole!'))
+}
+function drop(text){
+  if(!t?.carried)return
+  t=putDown(t,p,p.a);fig.rotation.x=0;fig.position.set(t.at.x,town.height(t.at.x,t.at.z),t.at.z)
+  if(text)toast(say(text))
 }
 // Given up from the HUD or with U: a neutral word and they walk on alone.
 function quit(){
@@ -77,6 +90,11 @@ onSetup(()=>{
 // Not while riding: U there buys turbo (rides.js).
 onKey(53,e=>e.code==='KeyU'&&!w.game&&!ui.modal&&!p.ride&&quit())
 // After the pickups, before rides, the office and street talk.
+onPrompt(76.7,()=>{ // B1797: before rides (80, 180), so E puts him down instead of getting in; a bus (busride.js 50, 60) puts him down below
+  if(!canCarry(t)||w.game||p.ride)return false
+  if(t.carried)return ask('E','Pane '+t.need.who+' maha',()=>drop('Siit saan ise edasi, aitäh.'),true)
+  return distance(t.at)<reach&&ask('E','Võta '+t.need.who+' selga',lift)
+})
 onPrompt(77,()=>t?.phase==='ask'&&!w.game&&!p.ride&&G.elapsed>=later&&distance(t.at)<reach&&ask('E','Räägi · '+t.need.who+' vajab abi',talk))
 onFrame(246,dt=>{
   if(leaving?.home){ // B1796: in at his door
@@ -97,13 +115,27 @@ onFrame(246,dt=>{
     if(distance(t.at)>200||G.elapsed-t.since>wait)clear()
     return
   }
+  // B1797: a hit, a fall or a ride puts him down; the walk goes on from there.
+  if(t.carried){
+    const hp=w.stats?.health
+    if(down()||p.ride||p.seat||G.passenger||p.swimming||hp!=null&&health!=null&&hp<health)drop('Oi! Pane mind parem maha.')
+    else{health=hp??health;if(!w.fists){w.fists=true;toast(say('Relv? Mul on seljas kerge küll, aga mitte nii kerge.'))}}
+  }
   const was=t.at;t=step(t,p,dt)
-  fig.position.set(t.at.x,town.height(t.at.x,t.at.z),t.at.z)
-  poseResident(fig,G.elapsed,t.at.x-was.x,t.at.z-was.z)
+  if(t.carried){
+    const sx=Math.sin(p.a),sz=Math.cos(p.a)
+    fig.position.set(p.x+sx*piggy.back,(p.y??town.height(p.x,p.z))+piggy.up,p.z+sz*piggy.back)
+    poseResident(fig,G.elapsed,-sx*1e-3,-sz*1e-3);fig.rotation.x=0;fig.rotateX(-piggy.lean) // leaning on the shoulders
+  }else{
+    fig.position.set(t.at.x,town.height(t.at.x,t.at.z),t.at.z)
+    poseResident(fig,G.elapsed,t.at.x-was.x,t.at.z-was.z)
+  }
   t.items.forEach((i,k)=>{if(i.got)props[k].visible=false})
   if(t.phase==='done')return thank()
   if(abandoned(t,p)){toast(say('Ah, küll ma ise hakkama saan.'));clear()}
 })
+// B1797: a little slower with him on the back (after uphill.js 223, powers.js 224 and grab.js 225).
+onFrame(226,()=>{if(t?.carried)G.pace=(G.pace??1)*piggy.pace})
 onUi(310,()=>{
   if(!line)return
   const text=w.game?'':status(t,p)
@@ -114,5 +146,5 @@ testApi({care:{
   get task(){return t},get n(){return n},needs,
   // A resident of need i near the player, 3–20 m away.
   spawn:i=>{const s=spawn(i,()=>0,3,20);if(s)s.since=G.elapsed;return s&&{x:s.at.x,z:s.at.z,goal:s.goal,items:s.items}},
-  talk,quit,line:()=>line.hidden?'':line.firstChild.textContent,prompt:()=>G.action?.label,
+  talk,quit,lift,drop,line:()=>line.hidden?'':line.firstChild.textContent,prompt:()=>G.action?.label,
 }})

@@ -36,11 +36,19 @@ export function follow(at,leader,dt,speed=1.3){
   return {x:at.x+(leader.x-at.x)/d*s,z:at.z+(leader.z-at.z)/d*s}
 }
 const walking=t=>t.need.kind==='cross'||t.need.kind==='home'
+// B1797: Härra Arvo walks home briskly (walk m/s), or rides on the player's back: the player then runs at pace of
+// the usual speed, and he sits back metres behind and up metres above the player's feet.
+export const piggy={walk:1.9,pace:.85,back:.3,up:.42,lean:.28}
+export const canCarry=t=>t?.phase==='help'&&t.need.kind==='home'
+export const shoulder=t=>canCarry(t)?{...t,carried:true}:t
+// Put down beside the player (behind them), and the walk goes on from there.
+export const putDown=(t,q,a=0)=>t?.carried?{...t,carried:false,at:{x:q.x+Math.sin(a)*.8,z:q.z+Math.cos(a)*.8}}:t
 // One step of the task with the player at q. Returns the new task; phase 'done' when helped.
 export function step(t,q,dt){
   if(t.phase!=='help')return t
+  if(t.carried){const at={x:q.x,z:q.z};return {...t,at,phase:gap(at,t.goal)<reach?'done':'help'}}
   if(walking(t)){
-    const at=follow(t.at,q,dt,t.need.kind==='cross'?1:1.3)
+    const at=follow(t.at,q,dt,t.need.kind==='cross'?1:piggy.walk)
     return {...t,at,phase:gap(at,t.goal)<reach?'done':'help'}
   }
   // Finding: carry what is close, then hand it over beside the resident.
@@ -59,6 +67,7 @@ function line(t,q){
   if(!t||t.phase!=='help')return ''
   const {kind,who}=t.need
   if(kind==='cross')return 'Abi · saada '+who+' üle tee · '+far(gap(t.at,t.goal))+(gap(t.at,q)>lead?' · oota teda':'')
+  if(kind==='home'&&t.carried)return 'Abi · kanna '+who+' koju · '+far(gap(t.at,t.goal))+' · E paneb maha'
   if(kind==='home')return 'Abi · saada '+who+' koju · '+far(gap(t.at,t.goal))+(gap(t.at,q)>lead?' · oota teda':'')
   const left=t.items.filter(i=>!i.got),next=left.length&&Math.min(...left.map(i=>gap(i,q)))
   if(kind==='bags')return left.length?'Abi · korja kokku '+left.length+' asja · lähim '+far(next):'Abi · vii asjad '+who+' kätte · '+far(gap(t.at,q))

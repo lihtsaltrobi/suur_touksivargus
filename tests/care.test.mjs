@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {needs,needFor,begin,accept,cancel,follow,step,abandoned,reward,status,place,enter,keep,lead,lost} from '../public/care-rules.js'
+import {needs,needFor,begin,accept,cancel,follow,step,abandoned,reward,status,place,enter,keep,lead,lost,piggy,canCarry,shoulder,putDown} from '../public/care-rules.js'
 
 const need=k=>needs.find(q=>q.kind===k)
 // One straight road along x at z=0, 10 m wide, and a short street across it.
@@ -82,4 +82,38 @@ test('B1796: home is the front door of a dwelling, and he goes in there; no such
   assert.deepEqual(enter(from,home,0),from)
   const step=enter(from,home,1.2+2/1.1);assert.ok(Math.hypot(step.x-home.x,step.z-home.z)<.05)
   assert.equal(enter(from,home,8),null)
+})
+
+test('B1797: Härra Arvo rides on the back to his door, is put down beside the player, and walks home briskly',()=>{
+  const spot=place(need('home'),ways,30,0,()=>.5,()=>true,12,45,doors)
+  const asked=begin(need('home'),spot.at,spot)
+  assert.equal(canCarry(asked),false) // only once helping
+  assert.equal(shoulder(accept(begin(need('cross'),spot.at,spot))).carried,undefined)
+  let t=shoulder(accept(asked))
+  assert.equal(t.carried,true)
+  assert.match(status(t,spot.at),/kanna Härra Arvo koju .* E paneb maha/)
+  // He is where the player is, however fast they go, and arrives with them.
+  const half={x:(spot.at.x+spot.goal.x)/2,z:(spot.at.z+spot.goal.z)/2}
+  t=step(t,half,.1)
+  assert.deepEqual(t.at,half)
+  assert.equal(abandoned(t,half),false)
+  // Put down, he stands beside the player and the walk goes on from there.
+  const set=putDown(t,half,0)
+  assert.equal(set.carried,false)
+  assert.ok(Math.hypot(set.at.x-half.x,set.at.z-half.z)<1)
+  assert.equal(putDown(set,half),set)
+  t=step(shoulder(set),spot.goal,.1)
+  assert.equal(t.phase,'done')
+  assert.equal(reward(t),reward(accept(asked))) // the same pay
+  assert.ok(piggy.pace<1&&piggy.pace>.6)
+})
+test('B1797: on foot he keeps up a brisker walk, so 90 m does not drag',()=>{
+  const a=follow({x:0,z:0},{x:5,z:0},1,piggy.walk)
+  assert.ok(a.x>=1.8)
+  const spot=place(need('home'),ways,30,0,()=>.5,()=>true,12,45,doors)
+  let t=accept(begin(need('home'),spot.at,spot)),s=0
+  for(;s<4000&&t.phase==='help';s++){const dx=t.goal.x-t.at.x,dz=t.goal.z-t.at.z,g=Math.hypot(dx,dz)||1;t=step(t,{x:t.at.x+dx/g*3,z:t.at.z+dz/g*3},.1)}
+  const d=Math.hypot(spot.goal.x-spot.at.x,spot.goal.z-spot.at.z)
+  assert.equal(t.phase,'done')
+  assert.ok(s*.1<d/1.7,`${(s*.1).toFixed(0)} s for ${d.toFixed(0)} m`)
 })
