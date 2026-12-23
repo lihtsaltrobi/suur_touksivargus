@@ -5,6 +5,9 @@ import assert from 'node:assert/strict'
 import {mkdtempSync,rmSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
+import {spawn} from 'node:child_process'
+import WebSocket from '../server/ws/wrapper.mjs'
+import {inbox,serverPort} from './helpers/inbox.mjs'
 import * as K from '../public/kevadtuli-rules.js'
 import {caps} from '../public/earn-rules.js'
 import {deeds,counted} from '../public/stats-rules.js'
@@ -181,4 +184,35 @@ test('the handler charges and pays from the server’s purse and tells the sende
   assert.equal(purse()-before,9);assert.equal(sent.at(-1).kevadtuli.paid.pay,9);assert.equal(all.at(-1).kevadtuli.wood,4)
   kevadtuliTick(w,now+500);assert.equal(purse()-before,9)
   fires.close();money.close?.()
+})
+
+test('over the socket two players share one stack, one lighter and one ring', {timeout: 60000}, async t => {
+  const server=spawn(process.execPath,['server.mjs'],{cwd:new URL('..',import.meta.url),windowsHide:true,
+    env:{...process.env,GRAFFITI_DB:':memory:',APARTMENT_DB:':memory:',HOST:'127.0.0.1',PORT:'0',OFFLINE:'1'}})
+  t.after(()=>server.kill())
+  const port=await serverPort(server)
+  const enter=async (name,q)=>{
+    const s=new WebSocket('ws://127.0.0.1:'+port),box=inbox(s)
+    t.after(()=>s.terminate())
+    const {id}=await box.next(m=>m.id&&m.slot!==undefined),send=o=>s.send(JSON.stringify(o))
+    send({who:null});await box.next(m=>m.who) // an identity, as every page has
+    const go=q=>send({pos:{room:'city',x:q.x,y:0,z:q.z,a:0,look:1,name}})
+    go(q);assert.ok((await box.next(m=>m.kevadtuli)).kevadtuli.id)
+    // One wish at a time: the server takes four a second.
+    const ask=async o=>{await new Promise(r=>setTimeout(r,300));send({kevadtuli:o});return (await box.next(m=>m.kevadtuli?.you)).kevadtuli}
+    const sees=async f=>(await box.next(m=>m.kevadtuli&&!m.kevadtuli.you&&f(m.kevadtuli))).kevadtuli
+    return {id,box,send,go,ask,sees}
+  }
+  const a=await enter('Mari',K.pile),b=await enter('Jüri',K.site)
+  const shift=s=>a.send({kevadtuli:{test:{shift:(s-K.at(Date.now()).t)*1000}}})
+  shift(100);await b.sees(v=>v.shift)
+  assert.equal((await a.ask({take:true})).did,'take');assert.ok((await b.sees(v=>v.carry[a.id])).carry[a.id]==='small')
+  assert.ok((await b.ask({bring:true,wood:50})).error)
+  a.go(K.site);assert.equal((await a.ask({bring:true})).wood,1);assert.equal((await b.sees(v=>v.wood)).wood,1)
+  shift(K.from.light+2);await new Promise(r=>setTimeout(r,300))
+  assert.ok((await b.ask({light:true})).error);assert.equal((await a.ask({light:true})).did,'light')
+  assert.equal((await b.sees(v=>v.by)).by,'Mari')
+  shift(K.from.burn+2);await new Promise(r=>setTimeout(r,300))
+  await a.ask({dance:true});await b.ask({dance:true})
+  assert.deepEqual((await a.sees(v=>v.ring.length===2)).ring,[a.id,b.id])
 })

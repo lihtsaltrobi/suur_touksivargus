@@ -38,7 +38,7 @@ const polka=tune(126,[
 const shop={x:-2509.5,z:-1179.3,name:'Kadaka Naelakamber'} // the hardware shop nearest to the beach
 const c={},q={x:0,z:0,a:0},now=()=>held??net.now()+(view?.shift||0)+skew
 let view=null,you=null,skew=0,held=null,asked=0,looked='',show=null,fest=null,marked=false,told=0,phase='',phaseId=0,secs=0,clock=0
-let since=0,turned=0,leaving=0,roast=0,bus=null,heard=0,text='',board=null,drift=0,last=''
+let since=0,turned=0,leaving=0,roast=0,held0=0,bus=null,heard=0,text='',board=null,drift=0,last=''
 const loads=new Map(),mark={id:'kevadtuli',x:K.site.x,z:K.site.z,color:0xff8b1f,icon:'🔥',label:K.name}
 const free=()=>p.room==='city'&&!w.game&&!p.ride&&!p.seat&&!p.carry&&!p.swimming&&!ui.modal&&!down()&&!G.boat&&!G.heli
 const mine=()=>view?view.ring.indexOf(net.id):-1
@@ -207,6 +207,14 @@ function dancing(dt){
   turned=s;p.y=floor(p.x,p.z);G.vy=0;G.grounded=true
 }
 
+// The sausage browns while its holder stands by the fire; a step away or a bite takes it off.
+function roasting(){
+  const s=stats.snack,d=K.doneness((net.now()-roast)/1000),mine=/^vorst:/.test(s?.k||'')
+  if(!mine||s.left<held0||p.moving||!free()||c.phase!=='burn'||distance(K.site)>K.near.light){
+    roast=0;if(mine)toast(K.roasts[s.k.slice(6)].say+' · F amps')
+  }else if(s.k!=='vorst:'+d){give('vorst:'+d);held0=stats.snack.left;if(d==='kuldne')sound.ping()}
+}
+
 onFrame(226,dt=>{ // after the benches (225): before the camera and the others hear where the player is
   if(view?.ring.length)dancing(dt)
 })
@@ -228,17 +236,12 @@ onFrame(343,dt=>{
   if(c.phase==='rest'||metres>K.reach.gone||!city){if(fest)close();music(1e9);return}
   if(!fest){if(!built)return;drift=K.sizeOf(wood(),c.t);open()}
   things(dt,metres);people(dt);music(Math.hypot(K.stage.x-p.x,K.stage.z-p.z))
-  // The sausage browns while it is held to the fire.
-  if(roast){
-    const s=(net.now()-roast)/1000,d=K.doneness(s)
-    if(!/^vorst:/.test(stats.snack?.k||'')||metres>K.near.light||!free()||c.phase!=='burn')roast=0
-    else if(stats.snack.k!=='vorst:'+d)give('vorst:'+d)
-  }
+  if(roast)roasting()
   if(metres<60&&!G.objective){
     const n=K.crowdWood(c.t)+wood()
     if(c.phase==='gather')G.objective=K.name+' · riidas '+n+' / '+K.full+' · süütame '+Math.floor((K.from.light-c.t)/60)+':'+String(Math.floor((K.from.light-c.t)%60)).padStart(2,'0')+' pärast'
     else if(c.phase==='light')G.objective='Lõke süttib '+Math.ceil(c.left)+' s pärast'
-    else if(c.phase==='burn')G.objective=roast?'Vorst on '+K.roasts[K.doneness((net.now()-roast)/1000)].name.split(' ')[0].toLowerCase()+' · E võta tulelt':(view?.by?K.litBy(view.by)+' · ':'')+'põleb veel '+Math.floor(c.left/60)+':'+String(Math.floor(c.left%60)).padStart(2,'0')
+    else if(c.phase==='burn')G.objective=(view?.by?K.litBy(view.by)+' · ':'')+'põleb veel '+Math.floor(c.left/60)+':'+String(Math.floor(c.left%60)).padStart(2,'0')
   }
 })
 // The figures of the players: the ring's step over the walk (470) and the hands (475); what is carried goes along.
@@ -273,8 +276,7 @@ onPrompt(157.7,()=>{
     if(stats.money<K.sausage.price)return toast('Vorsti jaoks on vaja €'+K.sausage.price)
     stats.money-=K.sausage.price;give('vorst:toores');toast('Vorsti-Volli: „Toores veel! Tule kohal läheb kuldseks.“')
   })
-  if(roast)return ask('E','Võta vorst tulelt',()=>{const d=K.doneness((net.now()-roast)/1000);roast=0;give('vorst:'+d);toast(K.roasts[d].say+' · F amps')})
-  if(stats.snack?.k==='vorst:toores'&&c.phase==='burn'&&metres<K.near.light)return ask('E','Küpseta vorsti',()=>{roast=net.now()})
+  if(!roast&&stats.snack?.k==='vorst:toores'&&c.phase==='burn'&&metres<K.near.light)return ask('E','Küpseta vorsti',()=>{roast=net.now();held0=stats.snack.left;toast('Vorst on tule kohal · astu eemale, kui see on kuldpruun')})
   if(!K.mayDance(p,c,view?.ring.filter(Boolean).length||0))return ask('E','Tantsi ringis kaasa',()=>send({dance:true}))
   return false
 })
