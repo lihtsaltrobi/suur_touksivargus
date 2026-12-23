@@ -1,12 +1,12 @@
-import {group,box,cyl,spire,sign,batch,ink,white} from '../../art.js'
+import {group,box,cyl,spire,sign,batch,figure,ink,white} from '../../art.js'
 import {along,spot} from '../../venues.js'
 import {ping} from '../../sound.js'
-import {gates,roles,stones,finish,live,role,target,near,prize} from './rules.js'
+import {gates,roles,stones,finish,live,role,target,near,prize,botPrize,runTime,fine,pace,wait,BOT,stoneAt,waited,withBot,botAt} from './rules.js'
 import {earn} from '../../earn.js'
 
 export const manifest={name:'Teemandirööv',at:along(490,240),icon:'◆',color:0x42ebdb,peaceful:true}
 const gold=0xffc246,mint=manifest.color,trim=[gold,mint]
-let w,display,previous
+let w,display,previous,mate,asked
 
 function gem(root,x,y,z,color){
   const g=group(root,x,y,z)
@@ -40,7 +40,7 @@ function gallery(){
   box(g,ink,0,6.1,1.8,16,.2,22.6)
   for(let i=-4;i<=6;i++)box(g,slate,0,.007,i*2,16,.014,.026)
   sign(g,'◆   TEEMANDIRÖÖV   ◆',0,4.35,-9.25,10,1.2,'#141b31','#64fff1')
-  sign(g,'KAHEKESI   ·   75 s   ·   €'+prize+' MÕLEMALE',0,3,-9.24,8,.78,'#141b31','#ffcf59')
+  sign(g,'KAHEKESI   ·   '+runTime/1000+' s   ·   '+prize+' € MÕLEMALE',0,3,-9.24,8,.78,'#141b31','#ffcf59')
   sign(g,'VÄLJAPÄÄS',0,3.8,12.85,5,1).rotation.y=Math.PI
   const pads=[]
   for(const [i,{x,z}] of gates.entries()){
@@ -58,7 +58,7 @@ function gallery(){
         sign(g,n+' · '+pad.name,side,.66,pad.z+.7,2.07,.42,'#131d33','#ffffff')
         if(!i)cyl(g,pad.color,side,1.49,pad.z,.7,.76,.7)
       }
-      pads.push({x,z:pad.z,step:n?(n-1)*2+i:null,i})
+      pads.push({x,z:pad.z,stone:n?n-1:null,i})
     }
   }
   batch(g)
@@ -74,14 +74,16 @@ function gallery(){
 }
 
 export function enter(world){
-  w=world;previous=null
+  w=world;previous=null;asked=0
   w.warp((w.net.id%3-1)*.64,8.9)
-  w.net.onDiamondWin=()=>{
-    earn(world.stats,prize,'diamond')
-    world.toast('Teemandirööv õnnestus · +€'+prize)
+  w.net.onDiamondWin=n=>{
+    earn(world.stats,n,'diamond')
+    world.toast('Teemandirööv õnnestus · +'+n+' €'+(n<prize?' · päris paarilisega '+prize+' €':''))
     ping()
   }
   display=gallery()
+  mate=figure(w.root,2);mate.visible=false
+  sign(mate,'ARVUTI',0,2.6,0,1.6,.45,'#141b31','#64fff1',true)
 }
 function act(label,action){
   w.prompt('E',label,()=>{
@@ -91,38 +93,63 @@ function act(label,action){
     })
   })
 }
+// B968: the computer partner. The server decides; the page of the player it helps asks for its turns.
+function partner(g,mine,team,now){
+  mate.visible=withBot(g)
+  if(mate.visible){
+    const q=botAt(g,now)
+    mate.position.set(q.x,0,q.z)
+    if(q.moving)mate.rotation.y=Math.atan2(q.fx-q.tx,q.fz-q.tz)
+    mate.userData.animate(now/1000,q.moving)
+  }
+  if(mine<0||now-asked<700||g.won)return
+  const turn=team?mate.visible&&g.step<finish&&g.step%2!==mine&&now-g.at>=pace:waited(g,now)>=wait&&w.members.length===1
+  if(turn){asked=now;w.change({action:'bot'})}
+}
 export function tick(){
   const now=w.now(),g=live(w.state,now),mine=role(g,w.net.id),team=!!g.crew?.every(Boolean)
   const left=Math.ceil((g.until-now)/1000),back=g.step===finish
+  partner(g,mine,team,now)
   if(previous?.crew&&!previous.won&&!g.crew)w.toast(previous.until<=now?'Aeg läbi · vali uuesti roll':'Paariline lahkus · vali uuesti roll')
+  if(mine>=0&&previous?.crew){
+    if(g.wrong>(previous.wrong||0))w.toast('Vale kivi · −'+fine/1000+' s')
+    if(!withBot(previous)&&withBot(g))w.toast('Arvuti tuli paariliseks')
+    if(withBot(previous)&&!withBot(g)&&team)w.toast(w.name(g.crew[1-mine])+' tuli paariliseks')
+  }
   previous=g
   for(const [i,jewel] of display.jewels.entries()){
-    jewel.visible=!(g.step>i*2+1)
+    const turn=g.order?.indexOf(i)??-1
+    jewel.visible=turn<0||g.step<=turn*2+1
     jewel.rotation.y=now*.0015
-    display.lights[i].visible=g.step>i*2
+    display.lights[i].visible=turn>=0&&g.step>turn*2
   }
-  for(const {arrow,i,step} of display.markers){
-    arrow.visible=!g.won&&(step===null?(back||(!g.crew?.[i]&&mine<0)):team&&step===g.step)
+  for(const {arrow,i,stone} of display.markers){
+    // Only the light holder is shown which lamp is next; the collector goes by the burning one.
+    arrow.visible=!g.won&&(stone===null?(back||(!g.crew?.[i]&&mine<0)):team&&mine===0&&i===0&&g.step%2===0&&g.step<finish&&stone===stoneAt(g))
     arrow.position.y=2.35+.19*Math.sin(now*.005)
   }
   if(!w.net.online)return 'Ootan ühendust · X lahku'
   if(g.won)return 'Teemandirööv õnnestus · uus mäng '+left+' s pärast · X lahku'
   if(!team){
-    if(mine>=0)return roles[mine]+' · oota paarilist · '+left+' s · X lahku'
-    gates.forEach((q,i)=>{if(!g.crew?.[i]&&near(w.p,q))act('Vali roll · '+roles[i],'join'+i)})
-    return 'Vali roll ringis E-ga · vasakul valgustaja, paremal koguja · X lahku'
+    if(mine>=0)return roles[mine]+' · oota paarilist'+(w.members.length===1?' · arvuti tuleb '+Math.max(1,Math.ceil((wait-waited(g,now))/1000))+' s pärast':' · '+left+' s')+' · X lahku'
+    choose(g)
+    return 'Vali roll ringis · vasakul valgustaja, paremal koguja · X lahku'
   }
   const clock=left+' s · '
-  if(mine<0)return clock+'Mängivad '+w.name(g.crew[0])+' ja '+w.name(g.crew[1])+' · X lahku'
+  if(mine<0){
+    if(withBot(g))choose(g)
+    return clock+(withBot(g)?'Arvuti teeb sulle ruumi · mine ringi '+roles[g.crew.indexOf(BOT)].toLowerCase():'Mängivad '+w.name(g.crew[0])+' ja '+w.name(g.crew[1]))+' · X lahku'
+  }
   if(back){
     const partner=w.others.find(q=>q.id===g.crew[1-mine])
-    const ready=partner&&near(partner,gates[1-mine])
+    const ready=withBot(g)?now-g.at>=pace:partner&&near(partner,gates[1-mine])
     if(near(w.p,gates[mine])&&ready)act('Põgenege koos','exit')
-    return clock+roles[mine]+' · mõlemad tagasi oma stardiringi · E põgene · X lahku'
+    return clock+roles[mine]+' · mõlemad tagasi oma stardiringi · X lahku'
   }
-  const i=g.step%2,n=Math.floor(g.step/2),stone=stones[n]
-  if(mine===i&&near(w.p,target(g.step)))act((i?'Võta kristall':'Süüta tuli')+' · '+stone.name,'pad'+g.step)
-  const goal=(n+1)+'/3 '+stone.name
-  return clock+roles[mine]+' · '+goal+' · '+(mine!==i?'oota paarilist':i?'E võta kristall':'E süüta tuli')+' · X lahku'
+  const i=g.step%2,n=Math.floor(g.step/2)
+  if(mine===i)for(const [k,q] of stones.entries())if(near(w.p,{x:gates[i].x,z:q.z}))act((i?'Võta kristall':'Süüta tuli')+' · '+q.name,'stone'+k)
+  const what=mine===i?i?'võta see, mille tuli põleb':'süüta '+stones[stoneAt(g)].name.toLowerCase():i?'paariline läheb kristalli järele':'oota tuld'
+  return clock+roles[mine]+' · '+(n+1)+'/3 · '+what+' · X lahku'
 }
-export function exit(){w=display=previous=null}
+const choose=g=>gates.forEach((q,i)=>{if((!g.crew?.[i]||g.crew[i]===BOT)&&near(w.p,q))act('Vali roll · '+roles[i],'join'+i)})
+export function exit(){w=display=previous=mate=null}

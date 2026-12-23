@@ -2,7 +2,7 @@
 import {pickupAllowed,inReach} from '../../public/air-rules.js'
 import {popPoint,caught,recharge} from '../../public/pop-rules.js'
 import {validState} from '../state.mjs'
-import {advance,role} from '../../public/plugins/diamond/rules.js'
+import {advance,role,withBot,prize,botPrize} from '../../public/plugins/diamond/rules.js'
 import {items} from '../../public/pickup-rules.js'
 
 // A disconnect or a trip back to the city releases both slots immediately.
@@ -104,7 +104,7 @@ export const world={
         if(p.room==='poker'&&w.poker&&was!==values.g)w.poker.guard(()=>w.poker.observe(p,was,values.g,now,p.uid?w.money.state(p.uid,now)?.cash:null))
         w.inRoom(p.room,{key:p.room,state,by:id,seq:m.seq})
         if(p.room==='diamond'&&values.won){
-          for(const [client,q] of w.peers)if(role(values,q.id)>=0)w.send(client,{diamondWin:true})
+          for(const [client,q] of w.peers)if(role(values,q.id)>=0)w.send(client,{diamondWin:withBot(values)?botPrize:prize})
           // B1520: the pair the server let through the gallery.
           const [a,b]=values.crew.map(id=>[...w.peers.values()].find(q=>q.id===id))
           if(a&&b)w.news?.('diamond',{key:a.uid,by:a.name,on:b.name})

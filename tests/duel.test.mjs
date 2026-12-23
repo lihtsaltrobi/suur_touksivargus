@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {next,knock,rivals,out,corner,GATE,AFTER,PAUSE} from '../public/plugins/duel/rules.js'
+import {next,knock,rivals,out,corner,GATE,AFTER,PAUSE,HALF,covers,way,foe,fight,flinch,BOT} from '../public/plugins/duel/rules.js'
+import {sees} from '../public/bot-rules.js'
 import {ring,manifest} from '../public/plugins/duel/index.js'
 import {spot} from '../public/venues.js'
 import {data} from '../server/geo.mjs'
@@ -42,4 +43,35 @@ test('the Kopli ring stands clear of buildings, roads and rails',async()=>{
   for(const b of t.blocks||[])assert.ok(!inside({line:b.line,minX:-Infinity,maxX:Infinity,minZ:-Infinity,maxZ:Infinity},ring.x,ring.z,6))
   for(const w of t.ways)assert.ok(distance(w.line,ring.x,ring.z)>w.width/2+4,w.name)
   for(const l of [...t.trams||[],...t.rails||[]])assert.ok(distance(l,ring.x,ring.z)>10)
+})
+test('B968: two pieces of cover, the same from both corners, stand elsewhere each round',()=>{
+  const d=next(null,[4,7],0).duel,all=[0,1,2,3].map(round=>covers({...d,round}))
+  for(const [i,q] of all.entries()){
+    assert.notDeepEqual(q,all[(i+1)%4])
+    assert.deepEqual([q[0].x,q[0].z,q[0].w,q[0].d],[-q[1].x,-q[1].z,q[1].w,q[1].d])
+    for(const b of q){
+      assert.ok(Math.abs(b.x)+b.w/2<HALF-.5&&Math.abs(b.z)+b.d/2<HALF-.5,'a way round it')
+      for(const c of [corner(0),corner(1)])assert.ok(Math.abs(c.x-b.x)>b.w/2+.35||Math.abs(c.z-b.z)>b.d/2+.35,'off the corner in round '+i)
+    }
+  }
+  assert.deepEqual(covers({...d,round:2}),covers({...d,round:2}));assert.equal(covers(null).length,2)
+})
+test('B968: the computer never walks through the cover, hits only what it sees, warns first and beats who stands still',()=>{
+  let seed=7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647
+  for(let round=0;round<4;round++){
+    const boxes=covers({pair:[4,BOT],round}),f=foe(),player={...corner(0),moving:false}
+    let hits=0,shots=0,raisedAt=-9,hidden=0,t=0
+    for(;t<40;t+=1/60){
+      const did=fight(f,1/60,player,boxes,0,rnd)
+      assert.ok(!boxes.some(b=>Math.abs(f.x-b.x)<b.w/2+.1&&Math.abs(f.z-b.z)<b.d/2+.1),'inside the cover in round '+round)
+      assert.ok(Math.max(Math.abs(f.x),Math.abs(f.z))<3)
+      if(did==='raise')raisedAt=t
+      if(did==='fire'||did==='hit'){shots++;if(did==='hit')hits++;assert.ok(t-raisedAt>.8);}
+      if(!sees(f,player,boxes))hidden++
+    }
+    assert.ok(hits*16>=100,round+': '+hits+' of '+shots);assert.ok(hidden>60,'it takes cover')
+  }
+  const boxes=covers({pair:[4,BOT],round:0}),f={...foe(),mode:'peek'}
+  assert.ok(flinch(f,corner(0),boxes));assert.equal(f.mode,'back')
+  assert.equal(way(corner(1),boxes,()=>false),null)
 })
