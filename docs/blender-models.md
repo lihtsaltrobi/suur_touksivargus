@@ -78,6 +78,10 @@ One mesh and one draw a car, no texture and no material of its own: a new materi
 
     ~/bin/blender -b --factory-startup --python-exit-code 1 --python tools/blender/ski.py -- --out public/models/ski.glb --renders /tmp/ski --views front34,side
 
+`tools/blender/anne.py` makes the crocodile and the boa of the Anne canal (B1785) into `public/models/anne.glb` (some 4000 triangles, 84 kB) in the same way. They have no bones: `crocodile()` in `public/anne-beach-art.js` turns the head, the jaw and the legs about the joints the script lists and beats the tail, `snake()` lays the boa, which is straight in the file, along any line of points. Keep `HINGE` and `HIPS` the same in both files (`tests/anne-beach.test.mjs`).
+
+    ~/bin/blender -b --factory-startup --python-exit-code 1 --python tools/blender/anne.py -- --out public/models/anne.glb --renders /tmp/anne
+
 ## Checklist
 
 1. The old and the new side by side in all six views, and beside the other cars of its class: is it recognised by its outline alone? No maker's name or badge.

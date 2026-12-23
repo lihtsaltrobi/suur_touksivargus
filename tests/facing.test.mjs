@@ -24,6 +24,7 @@ const strip=s=>s.replace(/(^|\s)\/\/.*$/gm,'')
 // A hand-written atan2 in them that turns something else: how many lines, and what. Add to this list only for a thing
 // that is no person and no animal facing -z; a figure takes headingOf, headingTo or faceToward.
 const other={
+  'anne-beach-rules.js':[1,'the shore the scene is built along'],
   'accident.js':[1,'the car as it drives off'],
   'busstation-hall.js':[2,'the bay posts and coaches'],
   'busstation-hall-rules.js':[4,'the doors the player steps out of'],

@@ -16,12 +16,14 @@ const byId=id=>{const [k,i]=id.split(':');return town.tiles.get(k)?.animals[+i]}
 const shape=(kind,q)=>({...girth(kind),x:q.x,y:q.y,z:q.z,a:q.a})
 const placed=f=>shape(f.kind,{...f.actor.position,x:f.actor.position.x,y:f.actor.userData.ground,z:f.actor.position.z,a:f.actor.rotation.y})
 const turn=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a))
+// The walk to where the hand reaches it, and the turn towards it. B1785: for the crocodile too (anne-beach.js).
+export const approach=to=>{step={from:{x:p.x,z:p.z,a:p.a},to,at:G.elapsed}}
 function stroke(friend){
   const me=actors.get('me')
   if(!me?.body||me.act||friend.last===null)return
   friend.until=net.now()/1000+length
   const s=placed(friend),to=standoff(s,p)
-  step={from:{x:p.x,z:p.z,a:p.a},to,at:G.elapsed}
+  approach(to)
   acts.pet(me,strip(s,to),s.back,G.elapsed)
   net.emit({act:'pet',kind:friend.kind,id:idOf(friend),held:+friend.held.toFixed(3),last:+friend.last.toFixed(3),until:+friend.until.toFixed(3),x:+s.x.toFixed(2),y:+s.y.toFixed(2),z:+s.z.toFixed(2),a:+s.a.toFixed(2)})
   toast(friend.kind==='cat'?'Purr':'Woof')

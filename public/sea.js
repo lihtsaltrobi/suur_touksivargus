@@ -1,5 +1,5 @@
 import {T} from './art.js'
-import {datum,terrain,deck,overWater,waterLevel,surfaceOf,fineGround,iced,snelli} from './streets.js'
+import {datum,terrain,deck,overWater,waterLevel,surfaceOf,fineGround,iced,freezes} from './streets.js'
 import {crosses,coverSteps,cuts,rise,clearance,shoulder} from './water-rules.js'
 import {sheet,levelAt,wade} from './water-level-rules.js'
 import {carrier} from './grades.js'
@@ -55,8 +55,8 @@ function onWay(tile,x,z){
   }
   return false
 }
-// B892: in winter Šnelli tiik is frozen. Its ice is ground to walk on, never water to swim in.
-export const frozen=poly=>now.season==='winter'&&poly[0].every((v,i)=>i%2?v>snelli[1]&&v<snelli[3]:v>snelli[0]&&v<snelli[2])
+// B892: in winter Šnelli tiik is frozen, and the Anne canal in Tartu (B1785). Its ice is ground to walk on, never water to swim in.
+export const frozen=poly=>now.season==='winter'&&poly[0].every((v,i,ring)=>i%2||freezes(v,ring[i+1]))
 // B1743: where the water's level is known, it is where the surface lies over the ground; else inside its outline.
 const pond=(tile,x,z,ice)=>{
   const level=waterLevel(tile,x,z),known=level!==null&&tile.lie.known

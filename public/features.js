@@ -225,6 +225,7 @@ import './see-through.js' // B1122
 import './finns.js' // B1513
 import './enn.js' // B1590
 import './laulasmaa.js' // B1588
+import './anne-beach.js' // B1785
 import './menu.js' // B1574
 import './leave.js' // B871: the protection line and Lahku in the menu
 import './kapajev.js' // B1568

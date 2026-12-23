@@ -24,6 +24,7 @@ import {forkPairs,priority,sides as edgeRuns,inside,clip as clipLine,MARGIN} fro
 import {onDeck} from './deck-ribbon.js'
 import {field as kerbField,walkWidth,KERB,frontage,wallAhead} from './kerb-rules.js'
 import {prewar,tallinnWood} from './housing-rules.js'
+import {onCanal} from './anne-beach-rules.js'
 import {oldTownAt,cobbled,pavementKind,footwayKind,pavementCode,bikeWidth,COBBLES,PAVING} from './ground-detail-rules.js'
 import {slab} from './props-rules.js'
 import {late,finish} from './build-steps.js'
@@ -59,9 +60,10 @@ export function waterLevel(tile,x,z){
 }
 // The surface over a point known to be under water: its level, or as before B1743 the ground and a little.
 export const surfaceOf=(tile,x,z)=>waterLevel(tile,x,z)??terrain(tile,x,z)+rise
-// Šnelli tiik is ice in winter (sea.js frozen): it carries. Elsewhere one floats, the feet `wade` under the surface.
+// Šnelli tiik and the Anne canal in Tartu (B1785) are ice in winter (sea.js frozen): it carries. Elsewhere one floats, the feet `wade` under the surface.
 export const snelli=[5,-80,310,240]
-export const iced=(x,z)=>season.season==='winter'&&x>snelli[0]&&x<snelli[2]&&z>snelli[1]&&z<snelli[3]
+export const freezes=(x,z)=>x>snelli[0]&&x<snelli[2]&&z>snelli[1]&&z<snelli[3]||onCanal(x,z)
+export const iced=(x,z)=>season.season==='winter'&&freezes(x,z)
 function afloat(tile,x,z,ground){
   const level=waterLevel(tile,x,z)
   return level===null?ground:Math.max(ground,iced(x,z)?level:level-wade)

@@ -27,6 +27,7 @@ import {sights as ida,busStops} from './idavirumaa-rules.js'
 import {view as seaView} from './kutse-rules.js'
 import {terminals} from './coach-rules.js'
 import {hospitals} from './hospital-rules.js'
+import {world as anne} from './anne-beach-rules.js'
 
 // [badge, colour, name of the kind, badge ink where it is not the default]
 export const kinds={
@@ -62,6 +63,7 @@ export function spots(plugins,now=Date.now()){
     ...memorials.map(m=>({kind:'sight',name:'Kalmistu · '+m.place,x:m.x,z:m.z})), // B882
     ...ida.map(q=>({kind:'sight',...q})),{kind:'place',name:'Tööstusbuss · '+busStops[0].name,x:busStops[0].x,z:busStops[0].z}, // B898
     {kind:'sight',name:seaView.name,x:seaView.x,z:seaView.z}, // B888
+    {kind:'sight',name:'Anne kanali rand · krokodill Muki',...anne(0,5)}, // B1785
     ...hospitals.map(h=>({kind:'hospital',name:h.name,x:h.x,z:h.z})), // B1079
     {kind:'health',name:healthPoint.name,x:healthPoint.x,z:healthPoint.z,always:true}, // B1070
     ...areas.map(a=>({kind:'sight',name:a.name+' suusanõlv',...a.stop,badge:false})),
