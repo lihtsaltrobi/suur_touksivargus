@@ -110,6 +110,7 @@ onFrame(324,dt=>{
     toast('🥊 '+sides.polva.name+' ja '+sides.voru.name+' on jälle kokku saanud')
   }
   const c=clash;c.g.visible=true
+  c.g.position.y=floor(c.x,c.z) // B1914: the ground may come in later than they do
   // Shouting in turn every 3 s; driving past in the estate gives them a new reason.
   const t=Math.floor(now/3000)
   if(!c.car&&!c.ended&&p.ride==='Estate'&&Math.hypot(c.x-p.x,c.z-p.z)<25){c.car=true;c.reason=carRow[1];say('voru',carRow[0]);toast('🚗 Võrukad: '+carRow[0]+' · Põlvakad: '+carRow[1]);c.turn=t}

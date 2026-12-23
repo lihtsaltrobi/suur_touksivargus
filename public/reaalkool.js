@@ -24,8 +24,10 @@ function cap(g){
 }
 // The pavement of the nearest street to the school, three of them a metre apart facing one another.
 function build(){
+  const tile=town.current(school.x,school.z)
+  if(!tile?.built)return null // a preview tile has its streets before its ground
   let best=null
-  for(const way of town.current(school.x,school.z)?.ways||[]){
+  for(const way of tile.ways){
     if(way.width<4||way.line.length<2)continue
     const n=nearest(way.line,school.x,school.z)
     if(n.d<60&&(!best||n.d<best.n.d))best={way,n}
@@ -46,6 +48,7 @@ onFrame(326,()=>{
   if(p.room!=='city'||w.game||Math.hypot(p.x-school.x,p.z-school.z)>160){if(crew){dispose(crew.g);crew=null;bubble=null}return}
   crew??=build()
   if(!crew)return
+  crew.g.position.y=floor(crew.x,crew.z) // B1914: the ground may come in later than they do
   const t=Math.floor(net.now()/4000)
   if(t!==turn){
     turn=t;line=lines[t%lines.length]

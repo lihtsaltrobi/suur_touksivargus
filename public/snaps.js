@@ -124,6 +124,7 @@ onUi(450,()=>{
     g.name='Päeva foto';box(g,0x2b3442,-2.2,1.2,0,.18,2.4,.18);box(g,0x2b3442,2.2,1.2,0,.18,2.4,.18);box(g,0x1a212c,0,3,0,5,3.2,.2)
     board={g,photo:null};boardDay=undefined
   }
+  board.g.position.y=floor(board.g.position.x,board.g.position.z) // B1914: the ground may come in after the board
   const key=view.day+':'+(view.list.find(q=>q.id===view.day)?.likes??'')
   if(board.key!==key){board.key=key;paintBoard()}
 })

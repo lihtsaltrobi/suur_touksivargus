@@ -112,12 +112,17 @@ onUi(455,()=>{
 // B924: Prangli has no ferry line in the game, so a small boat runs from Pirita harbour's quay
 // (the real ferry sails from Leppneeme) to a jetty below the house, and back.
 export {quays}
+// B1914: the ground may come in later than the boat and the jetty do.
+function settle(both,q){
+  const [boat,jetty]=both.children
+  boat.position.y=Math.max(floor(q.boat.x,q.boat.z),floor(q.x,q.z)-.6);jetty.position.y=floor(q.x,q.z)
+}
 const boats=new Map()
 onUi(456,()=>{
   for(const [i,q] of quays.entries()){
     const near=!w.game&&p.room==='city'&&distance(q)<250
     if(!near){if(boats.has(i)){dispose(boats.get(i));boats.delete(i)}continue}
-    if(boats.has(i))continue
+    if(boats.has(i)){settle(boats.get(i),q);continue}
     const g=group(outside,q.boat.x,Math.max(floor(q.boat.x,q.boat.z),floor(q.x,q.z)-.6),q.boat.z,Math.PI/2)
     g.name=q.label
     box(g,white,0,.35,0,2,.7,6);box(g,0x2f74c0,0,.68,0,2.06,.1,6.06);box(g,0x3b4048,0,1.2,.6,1.4,1,1.6);box(g,0x9fd0e0,0,1.35,1.42,1.2,.4,.02)

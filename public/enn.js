@@ -156,13 +156,14 @@ onFrame(345.5,()=>{
   const dm=Math.hypot(machine.x-p.x,machine.z-p.z)
   if(city&&dm<400&&!booth)buildMachine()
   if(booth&&(!city||dm>450)){dispose(booth);booth=null}
+  if(booth)booth.position.y=floor(machine.x,machine.z) // B1914: the ground may come in later than the machine
   const e=mine()
   litter.forEach((q,i)=>{
     const d=Math.hypot(q.x-p.x,q.z-p.z),g=shown.get(i)
     if(city&&d<reach.build&&!g)shown.set(i,buildLitter(i))
     else if(g&&(!city||d>reach.drop)){dispose(g);shown.delete(i)}
     const h=shown.get(i)
-    if(h)h.visible=lying(e,i,t)
+    if(h){h.visible=lying(e,i,t);if(h.visible)h.position.y=floor(q.x,q.z)} // B1914
   })
   // Enn.
   const q=city?where(t,net.epoch):null,d=q?Math.hypot(q.x-p.x,q.z-p.z):Infinity
