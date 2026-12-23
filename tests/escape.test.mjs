@@ -17,6 +17,12 @@ test('a closed courtyard with high walls all round is stuck, a low wall is not',
   const low=ring.map(b=>({...b,h:1.5}))
   assert.equal(trapped(low,0,0,0,road),false)
 })
+test('B968: at a room door between high walls E goes in, but inside a house it still climbs out',()=>{
+  const ring=[box(-10,-10,10,-2,12),box(-10,2,10,10,12),box(-10,-10,-2,10,12),box(2,-10,10,10,12)]
+  const road=(x,z)=>Math.hypot(x,z)>12
+  assert.equal(trapped(ring,0,0,0,road,true),false)
+  assert.equal(trapped(ring,0,0,5,road,true),true)
+})
 test('B1688: huts that stand free shut nobody in, but standing inside one is stuck',()=>{
   const ring=[box(-10,-10,10,-2,12),box(-10,2,10,10,12),box(-10,-10,-2,10,12),box(2,-10,10,10,12)].map(b=>({...b,free:true}))
   const road=(x,z)=>Math.hypot(x,z)>12
