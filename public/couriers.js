@@ -6,8 +6,9 @@
 // traffic waits behind them (town.movers) and they wait behind the cars. foodapp.js borrows one for an order.
 import {group,box,cyl,bake,vehicle,pedestrian,T} from './art.js'
 import {wardrobe} from './crowd.js'
-import {roll,settle} from './cycle-pose.js'
+import {roll} from './cycle-pose.js'
 import {hold} from './hand-place.js'
+import {rider} from './scooter-pose.js'
 import {riders} from './parts.js'
 import {blender} from './sport-model.js'
 import {brands,brandIds,hex} from './delivery-brands.js'
@@ -62,15 +63,13 @@ function kick(g){
   bake(o,'courier-kick')
   return o
 }
-// The courier on a kick scooter: feet one before the other on the deck, hands on the bar.
-const onKick={body:[-.1,0,0],up:0,back:0,legs:[[.22,-.12,-.04],[-.2,-.05,.04]],arms:[1.18,.32,.1]}
 function make(i){
   const brand=brandIds[i%brandIds.length],b=brands[brand],type=(i>>1)%2===1?'Kick':'Bike',seed=7919*(i+3)+Math.floor(random()*5000)
-  const g=group(outside);g.visible=false
-  const actor=pedestrian(g,seed%4,{...wardrobe(seed),bag:3},true) // bag 3: no bag of their own, the cube is enough
+  const g=group(outside);g.visible=false;g.rotation.order='YXZ'
+  const actor=pedestrian(g,seed%4,{...wardrobe(seed),bag:3},true,type==='Kick') // bag 3: no bag of their own, the cube is enough
   const j=actor.userData.joints;let ride=actor
   if(type==='Bike'){vehicle(actor,'Bike',[0x30343c,0x2b62c4,0xe9e4d8,0x1f7a5c][i%4]);roll(actor,actor,'Bike',0,0)}
-  else{ride=kick(g);actor.position.y=.155;settle(j,onKick)}
+  else{ride=kick(g);actor.position.y=.155}
   const name=bag(j.body,b)
   return {i,brand,type,g,actor,ride,name,job:null,order:false,held:0,y:null,last:null,speed:0,obstacle:{x:0,y:0,z:0,a:0,half:.95,flow:true}}
 }
@@ -169,8 +168,8 @@ export function show(s,x,z,heading,speed,time,cx=camera.position.x,cz=camera.pos
   const d=Math.hypot(x-cx,z-cz)
   s.name.visible=d<LABEL
   if(s.type==='Bike'&&d<POSE)roll(s.actor,s.actor,'Bike',speed,time)
-  // B1822: the hands on the grips; the wheels and the bar turn in parts.js.
-  if(d<40&&(s.type==='Bike'||blender.Cycle))hold(s.g,s.ride,s.actor.userData.joints,s.type)
+  // B1765: the one on a kick scooter stands on it as a player does (scooter-pose.js).
+  if(s.type==='Kick')s.g.rotation.z=rider(s.actor,s.g,s.ride,'Kick',0,0)
   const o=s.obstacle;o.x=x;o.y=s.y;o.z=z;o.a=heading+Math.PI
   movers.push(o)
 }
@@ -249,6 +248,10 @@ onSetup(()=>{
 })
 // After the riders of cycle.js (471).
 onFrame(472,frame)
+// B1822: the hands on the grips; B1765: once the bars have turned (parts.js, 473), or they were a frame behind.
+onFrame(475,()=>{
+  for(const s of slots)if(s.g.visible&&(s.type==='Bike'||blender.Cycle)&&s.g.position.distanceTo(camera.position)<40)hold(s.g,s.ride,s.actor.userData.joints,s.type)
+})
 testApi({couriers:{
   get riders(){return slots.filter(s=>s.g.visible).map(s=>({brand:s.brand,type:s.type,order:s.order,x:+s.g.position.x.toFixed(1),y:+s.g.position.y.toFixed(2),z:+s.g.position.z.toFixed(1),heading:+(s.g.rotation.y-Math.PI).toFixed(3),speed:+s.speed.toFixed(1),held:s.job?+s.held.toFixed(1):0,step:s.last?where(s.job?.steps||[],net.now()/1000-(s.job?.t0||0)-s.held).step:-1}))},
   get area(){return {eateries:area.eateries.length,homes:area.homes.length,edges:area.g?.edges.length||0,want:wanted(G.minutes??720,near(area.eateries,camera.position.x,camera.position.z,around).length,G.quality)}}

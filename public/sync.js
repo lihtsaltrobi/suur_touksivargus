@@ -26,6 +26,8 @@ import {G,onFrame,onSetup,testApi,p,w,net,town,scene,slope,acts,copter,distance,
 import {roadPitch} from './motion.js'
 import {roadRoll,settle as tiltTo} from './ground-contact-rules.js'
 import {banking,follow,riderLean} from './cycle-lean-rules.js'
+import {rider} from './scooter-pose.js'
+import {rides as scooter} from './scooter-pose-rules.js'
 import {cabin,toWorld} from './buswalk-rules.js'
 import {feet} from './foot-clock.js'
 import {walk} from './footfall.js'
@@ -110,6 +112,8 @@ const chaseRate=rateOf(.45)
 export function syncActors(dt){
   const online=new Set()
   frame=dt
+  // B1765: the drivers with somebody behind them.
+  const carrying=new Set();for(const q of [p,...w.others]){const s=seatOf(q);if(s)carrying.add(s.with);if(q.hitch&&q.ride)carrying.add(q===p?net.id:q.id)}
   for(const q of [p,...w.others]){
     const id=q===p?'me':q.id
     online.add(id)
@@ -133,7 +137,7 @@ export function syncActors(dt){
       if(falling)o.pose=tumble(since,Number.isFinite(q.fallAngle),spill(q.bail)) // B1809: spill, out of a moving car
       else if(cuffed(q))o.pose=model=>cuffPose(model,q.act.k) // B1666: pinned or hogtied by the police, instead of the walk below
       if(!enclosed(q.ride)){
-        o.body=person(o.bike||o,q.look,q.profile);o.body.userData.outline()
+        o.body=person(o.bike||o,q.look,q.profile,scooter(q.ride)||!!seatOf(q));o.body.userData.outline()
         o.body.position.y=q.ride==='Moto'?-.016:skiing(q.ride)?.05:q.ride?.23:0
       }
       if(o.body&&q.vest)vest(o.body)
@@ -151,7 +155,7 @@ export function syncActors(dt){
     if(o.bar)updateBar(o,q.health??100)
     // B1151: the bank another player sends is followed over time, so it rolls in alike at any frame rate; the rider
     // hangs a little further into the bend than the frame.
-    if(o.bike&&!skiing(q.ride)){o.bike.rotation.z=q===p?q.lean||0:follow(o.bike.rotation.z,q.lean||0,dt);if(o.body)o.body.rotation.z=riderLean(q.ride,o.bike.rotation.z)}
+    if(o.bike&&!skiing(q.ride)){o.bike.rotation.z=o.lean=q===p?q.lean||0:follow(o.lean,q.lean||0,dt);if(o.body)o.body.rotation.z=scooter(q.ride)?0:riderLean(q.ride,o.lean)}
     const at=q===p?feet.pose(p):poses.has(q.id)?poses.get(q.id):smoothed(q),a=at?at.a:q.a
     // B1096: a sharp turn about on foot is drawn over 0.2-0.3 s through the shorter side, for this player and others.
     const faced=turnAbout(o.turn??={},a,dt,o.pace||0,!q.ride&&!q.aim&&!q.seat&&!q.bus&&!q.bench&&!q.swimming&&!falling&&!w.game)
@@ -254,6 +258,9 @@ export function syncActors(dt){
       o.gun.visible=!!q.aim||q.weapon>0
       if(q.aim&&!o.pose)raiseArms(o.body,q.weapon>0)
     }
+    // B1765: on a kick scooter with both soles on the deck (scooter-pose.js).
+    if(o.act&&scooter(q.ride))o.body.position.copy(o.act.rest) // the hop onto it (acts.js) starts from where one stands
+    if(o.body&&!o.pose&&scooter(q.ride))o.bike.rotation.z=rider(o.body,o,o.bike,q.ride,o.lean,dt,{two:carrying.has(q===p?net.id:q.id),bars:!q.carry,sway:o.hitReact})
     copter.hold(o,q);cover.draw(o,q)
     serveHand(o,q)
     acts.play(o,q,G.elapsed)

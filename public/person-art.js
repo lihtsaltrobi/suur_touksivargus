@@ -18,16 +18,17 @@ export const people=new Set()
 export const figureSamples=()=>samples(outline) // B1739
 // B1385: anybody who is neither a player nor a walker: officers, sellers, passengers. person() alone stays in some
 // sixty pieces, each an order of its own to the graphics card, twice with its shadow. Here it is one (B1739).
-export function figure(g,look,profile){const o=person(g,look,profile);o.userData.join();people.add(new WeakRef(o));return o}
-export function pedestrian(g,look,profile={},single=false){
+export function figure(g,look,profile,ankles){const o=person(g,look,profile,ankles);o.userData.join();people.add(new WeakRef(o));return o}
+export function pedestrian(g,look,profile={},single=false,ankles=false){
   // Merge each rigid body part separately. Keep the joints for walking and falls.
-  const actor=person(g,look,profile)
+  const actor=person(g,look,profile,ankles)
   people.add(new WeakRef(actor))
-  const {body,arms,forearms,legs,shins,flaps}=actor.userData.joints,{eyes}=actor.userData
+  const {body,arms,forearms,legs,shins,flaps,feet=[]}=actor.userData.joints,{eyes}=actor.userData
   body.remove(...arms,...flaps,eyes.lids);eyes.look=null // the pupils are baked into the head
   legs.forEach((leg,i)=>leg.remove(shins[i]))
   arms.forEach((arm,i)=>arm.remove(forearms[i]))
-  const parts=[body,...arms,...legs,...shins,...forearms,...flaps],key='walker'+look+JSON.stringify(profile)
+  feet.forEach((foot,i)=>shins[i].remove(foot))
+  const parts=[body,...arms,...legs,...shins,...forearms,...flaps,...feet],key='walker'+look+JSON.stringify(profile)+(ankles?'ankles':'')
   if(single){
     // B1351: one draw for a street walker. Keep the existing joint hierarchy
     // and blinking eyelids. Only the geometry is shared between walkers.
@@ -43,6 +44,7 @@ export function pedestrian(g,look,profile={},single=false){
   body.add(...arms,...flaps,eyes.lids)
   legs.forEach((leg,i)=>leg.add(shins[i]))
   arms.forEach((arm,i)=>arm.add(forearms[i]))
+  feet.forEach((foot,i)=>shins[i].add(foot))
   return actor
 }
 // B1084: the torso group sits at the feet, but the legs hang from the hips at
@@ -146,7 +148,10 @@ function coatFlaps(body,legs,shins,color,[y0,w0,d0]){
     return flap
   })
 }
-export function person(g,look=0,profile={}){
+// B1765: ankles: the shoes hang on joints of their own (joints.feet), for one who rides a kick scooter; on foot the shoe is
+// one with the shin.
+const ankleAt=.4
+export function person(g,look=0,profile={},ankles=false){
   const woman=profile.model===1,style=profile.hair??0,gear=profile.gear??look
   // B863: gym clothes replace the outfit, and workouts fill out the arms and chest.
   const kit=kits[profile.kit]?.[1]!=null?kits[profile.kit]:null,tank=!!kit?.[3],bulk=brawn(profile.gym)
@@ -166,7 +171,7 @@ export function person(g,look=0,profile={}){
   const thigh=suit?topColor:skirt?skin:low,calf=suit?topColor:skirt||shorts?skin:low
   // B1823: the figure made in Blender, for the clothes and the hair it covers: then the pieces below are its own.
   const folk=folkFor({woman,style,kit,top,bottom,feet,scarf:profile.scarf}),tones={skin,hair,coat:topColor,low,shoe}
-  const legs=[],arms=[],forearms=[],shins=[],flaps=[],body=group(o)
+  const legs=[],arms=[],forearms=[],shins=[],flaps=[],shoes=[],body=group(o)
   for(const d of [-1,1]){
     const leg=group(o,d*.116,.91,0),side=d<0?0:1;legs.push(leg)
     if(folk)hang(leg,folk,'thigh',tones,side)
@@ -178,7 +183,7 @@ export function person(g,look=0,profile={}){
       box(leg,suit?topColor:trim,d*.124,-.18,.006,.063,.05,.19)
     }
     const shin=group(leg,0,-.415,0);shins.push(shin)
-    if(folk)for(const name of ['shin','shoe'])hang(shin,folk,name,tones,side)
+    if(folk)hang(shin,folk,'shin',tones,side)
     else form(shin,calf,[[-.365,.143,.155],[-.31,.214,.21,.012],[-.24,.194,.214],[-.1,.234,.237,.018],[.042,.193,.18]])
     // B1410: knee socks over a bare calf, a little wider than it, with two stripes at the top.
     const sock=sockColors[profile.socks]
@@ -188,14 +193,19 @@ export function person(g,look=0,profile={}){
     }
     if(!folk&&trousers&&feet!==2)cyl(shin,suit?topColor:trim,0,-.342,0,.171,.075,.174)
     // Shoes: 0 trainers, 1 shoes, 2 boots, 3 heels, 4 sandals (a bare foot on a sole, with straps).
-    if(feet===3)heels(shin,shoe,skin)
-    else if(feet===4)sandals(shin,shoe,skin)
-    else if(!folk){
-      form(shin,shoe,[[-.46,.204,.36,-.055],[-.408,.21,.362,-.06],[-.383,.185,.27,-.036],[-.333,.16,.185]])
-      form(shin,feet?shoe:white,[[-.49,.201,.36,-.058],[-.451,.217,.38,-.058]])
-      if(!feet)box(shin,white,d*.092,-.414,-.043,.014,.028,.143).rotation.x=.26
+    const foot=ankles?group(shin,0,-ankleAt,0):shin
+    if(ankles)shoes.push(foot)
+    if(feet===3)heels(foot,shoe,skin)
+    else if(feet===4)sandals(foot,shoe,skin)
+    else if(folk)hang(foot,folk,'shoe',tones,side)
+    else{
+      form(foot,shoe,[[-.46,.204,.36,-.055],[-.408,.21,.362,-.06],[-.383,.185,.27,-.036],[-.333,.16,.185]])
+      form(foot,feet?shoe:white,[[-.49,.201,.36,-.058],[-.451,.217,.38,-.058]])
+      if(!feet)box(foot,white,d*.092,-.414,-.043,.014,.028,.143).rotation.x=.26
       else if(feet===2)cyl(shin,shoe,0,-.29,0,.205,.26,.21)
     }
+    // B1823's shoe has its sole 11 mm lower than the hand-built ones: up to the same height, so that it is not in the deck.
+    if(ankles)for(const m of foot.children)m.position.y+=ankleAt+(folk?.0113:0)
     // B854: the elbow sits halfway down the arm so a guard can bring the fists up to the face.
     const arm=group(body,d*.268*(1+(bulk-1)*.5),1.455,0);arms.push(arm)
     const fore=group(arm,0,-.31,0);forearms.push(fore)
@@ -445,18 +455,18 @@ export function person(g,look=0,profile={}){
   }
   // B1074, B1078: the weight and the shape thicken the limbs about the bone; parts off the middle move out with them.
   const thick=limbsOf(frame)
-  for(const [list,f] of [[legs,thick.legs],[shins,thick.shins],[arms,thick.arms],[forearms,thick.forearms]])if(f!==1)
+  for(const [list,f] of [[legs,thick.legs],[shins,thick.shins],[shoes,thick.shins],[arms,thick.arms],[forearms,thick.forearms]])if(f!==1)
     for(const limb of list)for(const m of limb.children)if(m.isMesh){m.scale.x*=f;m.scale.z*=f;m.position.x*=f;m.position.z*=f}
   // The shoulders sit as far out as the torso is wide there; the hips spread less, so the stance stays natural.
   for(const a of arms)a.position.x*=frame.girth*shapeAt(frame.shape,1.45)[0]
   for(const l of legs)l.position.x*=frame.girth**.5*(frame.shape===1?1.05:1)
   const join=outline=>{
     // B1739: one mesh and one outline, turned by the joints (B1385 had one of each for a limb); the lids are their own.
-    const skirt=o.getObjectByName('dress-skirt'),loose=new Set([...arms,...forearms,...shins,...pupils,lids,...flaps])
-    weld((folk?'folk ':'')+(outline?'':'plain ')+JSON.stringify([look,profile]),o,[body,...arms,...forearms,...legs,...shins,...flaps,...skirt?[skirt]:[]],loose,outline,hipHeight,pupils)
+    const skirt=o.getObjectByName('dress-skirt'),loose=new Set([...arms,...forearms,...shins,...shoes,...pupils,lids,...flaps])
+    weld((folk?'folk ':'')+(outline?'':'plain ')+(ankles?'ankles ':'')+JSON.stringify([look,profile]),o,[body,...arms,...forearms,...legs,...shins,...shoes,...flaps,...skirt?[skirt]:[]],loose,outline,hipHeight,pupils)
   }
   o.userData.outline=()=>join(outline);o.userData.join=()=>join()
-  o.userData.joints={body,legs,shins,arms,forearms,flaps}
+  o.userData.joints={body,legs,shins,arms,forearms,flaps,...ankles&&{feet:shoes}}
   // B1475: hair, skin, top and bottom, for the plain figure a far walker is drawn as (throng-art.js).
   o.userData.palette=[hair,skin,topColor,dress?topColor:thigh]
   const seed=Math.random()*97

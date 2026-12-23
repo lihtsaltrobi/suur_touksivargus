@@ -143,7 +143,8 @@ export function acting(world){
     const act=o.act
     if(!act)return
     if(act.props)dispose(act.props)
-    if(o.body&&act.rest){o.body.position.copy(act.rest);o.body.userData.joints.body.rotation.x=o.body.userData.joints.body.position.z=0}
+    if(o.body&&act.rest)o.body.position.copy(act.rest)
+    if(o.body&&act.rest&&act.kind!=='mount'){o.body.userData.joints.body.rotation.x=o.body.userData.joints.body.position.z=0}
     o.act=null
   }
   // resumed: the same scene goes on after the actor was rebuilt, so nothing new enters the world.

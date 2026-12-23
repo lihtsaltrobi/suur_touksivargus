@@ -112,6 +112,9 @@ export function exits(v,type,n){
 }
 export const poseOf=o=>({x:o.position.x,y:o.position.y,z:o.position.z,a:o.rotation.y})
 
+// B1765: what poses the one who stands behind the rider of a scooter (sync.js sets it: this file has no three.js).
+let behind=null
+export const setBehind=f=>{behind=f}
 // Draw a passenger's actor in its seat of the driver's actor, so it moves with
 // the interpolated vehicle on every client instead of with a second stream.
 export function sit(o,car,type,n,t){
@@ -125,6 +128,7 @@ export function sit(o,car,type,n,t){
   const base=o.body.userData.base??=o.body.scale.clone()
   o.body.position.y=L.y;o.body.scale.copy(base).multiplyScalar(L.scale)
   o.body.userData.animate(t,false,L.pose||'Moto')
+  if(L.pose)behind?.(o.body,car.body,type,L.seats[n-1]) // B1765: scooter-pose.js
 }
 
 // The local passenger: boarding, following the driver's vehicle, getting out,

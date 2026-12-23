@@ -122,7 +122,7 @@ onFrame(475,()=>{
     if(!car)continue
     const id=q===p?'me':q.id,key=q.ride+h.look
     let o=seated.get(id)
-    if(o?.key!==key){if(o)dispose(o);o=group(scene);o.key=key;o.body=figure(o,h.look);seated.set(id,o)}
+    if(o?.key!==key){if(o)dispose(o);o=group(scene);o.key=key;o.body=figure(o,h.look,undefined,q.ride==='Bolt');seated.set(id,o)}
     sit(o,car,q.ride,h.at,G.elapsed);seen.add(id)
   }
   for(const [id,o] of seated)if(!seen.has(id)){dispose(o);seated.delete(id)}
