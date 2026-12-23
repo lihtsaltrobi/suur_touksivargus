@@ -82,6 +82,10 @@ One mesh and one draw a car, no texture and no material of its own: a new materi
 
     ~/bin/blender -b --factory-startup --python-exit-code 1 --python tools/blender/anne.py -- --out public/models/anne.glb --renders /tmp/anne
 
+`tools/blender/animals.py` makes the dogs (shepherd, retriever, terrier, dachshund) and the cat (B1770) into `public/models/animals.glb` (806-960 triangles an animal, 144 kB, under 150 kB). Each is a row of numbers in `SHAPES`; the sections of the trunk, the head and the legs are shared. A mesh is named `<shape>_<piece>_<part of the coat>` and an empty `at_<shape>_<joint>` marks each joint, so the numbers stand only in the script. `public/animal-model.js` colours the parts by breed (`street` there, `coat` in `pet-rules.js`), bakes one mesh a joint and poses them; a sitting and a sniffing trunk are shapes of their own, put in the place of the standing one. The dog on a walker's leash is one skinned mesh in the walkers' program. Without the file `animals.js` makes them of balls.
+
+    "$BLENDER" -b --factory-startup --python-exit-code 1 --python tools/blender/animals.py -- --out public/models/animals.glb --renders .debug/r --views side,front34
+
 ## Checklist
 
 1. The old and the new side by side in all six views, and beside the other cars of its class: is it recognised by its outline alone? No maker's name or badge.

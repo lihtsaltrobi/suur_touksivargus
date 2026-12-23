@@ -3,21 +3,22 @@
 import {headingOf,headingTo} from './facing.js'
 
 // Each breed tweaks the city animal (animals.js): coat, a lighter or darker patch,
-// size, length, ears and tail.
+// size, length, ears and tail. B1770: shape is the model of tools/blender/animals.py (a cat has one, a dog without it is a
+// retriever), coat the parts whose colour does not follow from the other two (animal-model.js breedCoat).
 export const breeds={
   cat:[
     {name:'Eesti kodukass',colour:0x7d7a72,patch:0xd8d2c4,size:1,ears:'up',tail:1},
     {name:'Maine coon',colour:0x8a5a3a,patch:0xe0c9a6,size:1.3,ears:'up',tail:1.3},
-    {name:'Siiami',colour:0xe6dccb,patch:0x4a3a30,size:.95,ears:'up',tail:1.1},
-    {name:'Briti lühikarvaline',colour:0x8f9bab,patch:0x8f9bab,size:1.1,ears:'small',tail:.75},
-    {name:'Must kass',colour:0x1f1f24,patch:0x34343a,size:1,ears:'up',tail:1},
+    {name:'Siiami',colour:0xe6dccb,patch:0x4a3a30,size:.95,ears:'up',tail:1.1,coat:{saddle:0xd9ccb8,bib:0xefe7da,ear:0x4a3a30,tail:0x4a3a30,tip:0x3a2d26}},
+    {name:'Briti lühikarvaline',colour:0x8f9bab,patch:0x8f9bab,size:1.1,ears:'small',tail:.75,coat:{saddle:0x8592a2,tip:0x7b8898}},
+    {name:'Must kass',colour:0x1f1f24,patch:0x34343a,size:1,ears:'up',tail:1,coat:{saddle:0x1f1f24}},
   ],
   dog:[
     {name:'Labrador',colour:0xe2c48a,patch:0xf1dfb8,size:1.1,ears:'floppy',tail:1},
-    {name:'Saksa lambakoer',colour:0x8a5a2b,patch:0x242020,size:1.2,ears:'up',tail:1.2},
-    {name:'Taks',colour:0x7a3e1c,patch:0x5a2c12,size:.75,long:1.5,ears:'floppy',tail:.9},
-    {name:'Husky',colour:0x9aa0a8,patch:0xf2f2f2,size:1.1,ears:'up',tail:1.2},
-    {name:'Bigl',colour:0xc8863a,patch:0xf4f0e8,size:.9,ears:'floppy',tail:.9},
+    {name:'Saksa lambakoer',colour:0x8a5a2b,patch:0x242020,size:1.2,ears:'up',tail:1.2,shape:'shepherd',coat:{saddle:0x2e2928,ear:0x2e2928,bib:0xc79c66,sock:0xb98a55}},
+    {name:'Taks',colour:0x7a3e1c,patch:0x5a2c12,size:1,ears:'floppy',tail:.9,shape:'dachshund',coat:{saddle:0x5a2c12,ear:0x5a2c12,mask:0x9a5a34,bib:0xa8683a,sock:0xa8683a}},
+    {name:'Husky',colour:0x9aa0a8,patch:0xf2f2f2,size:1.1,ears:'up',tail:1.2,shape:'shepherd',coat:{saddle:0x5c626b,ear:0x5c626b}},
+    {name:'Bigl',colour:0xc8863a,patch:0xf4f0e8,size:.85,ears:'floppy',tail:.9,coat:{saddle:0x3d302b,ear:0x9a5f2a}},
   ],
 }
 export const petKinds={cat:'Kass',dog:'Koer'}

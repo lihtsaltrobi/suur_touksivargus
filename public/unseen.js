@@ -109,7 +109,7 @@ function distantCar(car){
 // sits or lies in a pose of its own and keeps its pieces.
 function distantPet(a,at){
   const u=a.userData
-  if(u.unseen||!a.visible||Math.abs(a.rotation.x)>.02){u.far=false;return}
+  if(u.unseen||!a.visible||u.resting||Math.abs(a.rotation.x)>.02){u.far=false;return}
   const whole=wholeOf(a)
   u.far=!!whole&&simpler(off(a.position),u.far,at,.08)
   if(u.far)simple.push(a,a.children,whole)

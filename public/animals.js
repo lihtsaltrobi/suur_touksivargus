@@ -1,5 +1,6 @@
 import {T,box,orb,cyl,group,spire,bake,batch,models,painted} from './art.js'
 import {still} from './still.js'
+import {pet,modelled} from './animal-model.js'
 
 // Cats, dogs, hares and squirrels walk the pavements; pigeons peck on the plaza and
 // take off when a player comes close.
@@ -15,11 +16,13 @@ export function animalKind(seed){
   return order[seed%order.length]
 }
 
-// Where a hand finds a cat or a dog: the top of its back over the ground, its length and its width.
+// Where a hand finds a cat or a dog made of balls: the top of its back over the ground, its length and its width. B1770: one
+// from Blender knows its own (userData.girth), as a terrier is half a shepherd.
 export function girth(kind,breed){
   const k=kinds[kind],h=kind==='cat' ? .137:.177,size=breed?.size??1
   return {back:(k.legs+k.body[1]*.46+h*.93)*size,long:k.body[0]*size*(breed?.long||1),wide:h*1.85*size}
 }
+// B1770: only where the models of animal-model.js could not be had.
 // The street models have six rigid pieces. A pet also has two ear pivots
 // and keeps its breed markings, mood, and independent tail pose.
 function companion(parent,kind,seed,breed,mood={}){
@@ -151,7 +154,12 @@ function joined(o,key){
 // Builds one animal facing -z, like the people. userData.animate(phase) bobs
 // the legs while it walks. A pet's breed (B855, pet-rules.js) sets coat, patch, ears and tail.
 export function animal(g,kind,seed=0,breed,mood){
-  if(kind==='cat'||kind==='dog')return companion(g,kind,seed,breed,mood)
+  if(kind==='cat'||kind==='dog'){
+    if(!modelled())return companion(g,kind,seed,breed,mood)
+    const o=pet(g,kind,seed,breed,mood)
+    if(!breed)joined(o,o.userData.look+'whole')
+    return o
+  }
   const k=kinds[kind],hare=kind==='hare',fur=k.colours[Math.abs(seed)%k.colours.length]
   const o=group(g),body=group(o),tail=group(o,0,.142,.135),ears=[],legs=[]
   const cream=0xffe6c6,dark=0x291e29,shade=hare?0x685141:0x81321f

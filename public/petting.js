@@ -13,8 +13,8 @@ const animals=()=>[...town.tiles.values()].flatMap(t=>t.animals).filter(a=>a.kin
 // Every game builds a tile's animals in the same order.
 const idOf=f=>{for(const [k,t] of town.tiles){const i=t.animals.indexOf(f);if(i>=0)return k+':'+i}return ''}
 const byId=id=>{const [k,i]=id.split(':');return town.tiles.get(k)?.animals[+i]}
-const shape=(kind,q)=>({...girth(kind),x:q.x,y:q.y,z:q.z,a:q.a})
-const placed=f=>shape(f.kind,{...f.actor.position,x:f.actor.position.x,y:f.actor.userData.ground,z:f.actor.position.z,a:f.actor.rotation.y})
+const shape=(kind,q,actor)=>({...actor?.userData.girth??girth(kind),x:q.x,y:q.y,z:q.z,a:q.a})
+const placed=f=>shape(f.kind,{...f.actor.position,x:f.actor.position.x,y:f.actor.userData.ground,z:f.actor.position.z,a:f.actor.rotation.y},f.actor)
 const turn=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a))
 // The walk to where the hand reaches it, and the turn towards it. B1785: for the crocodile too (anne-beach.js).
 export const approach=to=>{step={from:{x:p.x,z:p.z,a:p.a},to,at:G.elapsed}}
@@ -50,7 +50,7 @@ onEvent(141,(e,by)=>{
   // This game's copy of the animal stops where the sender's did, and stays in step with it afterwards.
   const friend=byId(e.id)
   if(friend?.kind===e.kind){friend.held=pause(e,friend.last??now);friend.until=e.until}
-  const o=actors.get(by),s=shape(e.kind,e)
+  const o=actors.get(by),s=shape(e.kind,e,friend?.kind===e.kind?friend.actor:null)
   if(o)acts.pet(o,strip(s,o.position),s.back,G.elapsed)
 })
 testApi({petting:{animals,placed,stroke}})

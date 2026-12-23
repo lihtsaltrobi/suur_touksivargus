@@ -13,6 +13,7 @@ import {cab} from './taxi.js'
 import {taxiPaint} from './bolt-rules.js'
 import {wardrobe} from './crowd.js'
 import {poseNpc} from './npc-motion.js'
+import {leashed} from './animal-model.js'
 import {stand} from './bystanders.js'
 import {weekday} from './piro-rules.js'
 import * as sound from './sound.js'
@@ -41,14 +42,6 @@ const props={
   },
   kid(g){box(g,0x2a9df4,0,1.22,.25,.44,.5,.2);box(g,0xffd23f,0,1.12,.36,.3,.18,.04)},
   jogger(g){cyl(g,0xff3a6e,0,1.84,0,.45,.07,.45);box(g,0xff3a6e,.31,.95,0,.07,.05,.09)},
-  dogwalker(g){
-    const fur=0x8a5a2b
-    box(g,fur,.48,.42,-1.3,.22,.22,.58);box(g,fur,.48,.58,-1.64,.17,.18,.22);box(g,0x3a2a1a,.48,.55,-1.78,.1,.08,.08)
-    for(const x of [.4,.56])for(const z of [-1.08,-1.5])box(g,fur,x,.16,z,.06,.32,.06)
-    const tail=box(g,fur,.48,.55,-.98,.04,.04,.24);tail.rotation.x=.6
-    const dx=.48-.34,dy=.55-.86,dz=-1.55+.05,len=Math.hypot(dx,dy,dz),leash=box(g,0xd02f2f,.41,.705,-.8,.02,.02,len)
-    leash.rotation.set(-Math.atan2(-dy,-dz),Math.atan2(dx,-dz)*-1,0)
-  },
   reveller(g){cyl(g,0x2e7d32,.34,.84,-.12,.07,.28,.07);cyl(g,0xe8e8e0,.34,1.0,-.12,.03,.06,.03)},
   sweeper(g){
     box(g,0xff7a00,0,1.27,0,.6,.56,.38);box(g,0xe8f0ff,0,1.12,0,.61,.05,.39)
@@ -56,14 +49,28 @@ const props={
     box(g,0x3a3a3a,.36,.1,-.72,.5,.1,.14)
   }
 }
+// B1770: the dog walks on its own legs (animal-model.js leashed), in step with its walker, still in one draw.
+// leads: the walkers whose dog is shown, gathered anew by walkers(), so none of a tile that is gone stays.
+const leads=[]
+function dogOf(rec,g){
+  rec.dog=leashed(g,+String(rec.id).split(',').pop()||0,.5,-1.25,[.34,.86,-.05])
+  if(rec.dog)leads.push(rec)
+}
+onFrame(346.4,()=>{
+  for(let i=0;i<leads.length;i++){
+    const {dog,shown,actor:{userData:u}}=leads[i]
+    if(shown==='dogwalker'&&!u.unseen&&!u.far&&u.gait)dog.step(u.gait.phase,u.gait.speed,u.gait.time)
+  }
+})
 const KID=.7
 function showRole(rec,role){
   const a=rec.actor,u=a.userData
   u.base??=a.scale.clone()
   for(const k in rec.props)rec.props[k].visible=k===role
-  if(props[role]&&!rec.props?.[role]){
+  if((props[role]||role==='dogwalker')&&!rec.props?.[role]){
     rec.props??={}
-    const g=group(a);props[role](g);bake(g,'b1197-'+role);rec.props[role]=g
+    const g=group(a);rec.props[role]=g
+    if(role==='dogwalker')dogOf(rec,g);else{props[role](g);bake(g,'b1197-'+role)}
   }
   if(role==='kid')a.scale.set(u.base.x*KID,u.base.y*KID,u.base.z*KID);else a.scale.copy(u.base)
   rec.shown=role
@@ -93,10 +100,12 @@ export const near={roles:120,props:55,hide:62,sight:38,patience:15,doors:90,cars
 function walkers(now,m,day,slot){
   const counts={}
   for(const r of roles)counts[r]=0
+  leads.length=0
   for(const t of town.tiles.values()){
     if(Math.abs(t.x-p.x)>near.roles+160||Math.abs(t.z-p.z)>near.roles+160)continue
     for(const rec of t.walkers){
       if(!rec.at||rec.officer)continue
+      if(rec.dog&&rec.shown==='dogwalker')leads.push(rec)
       const a=rec.actor.position,d=Math.hypot(a.x-p.x,a.z-p.z),out=rec.on!==false&&a.y>-50
       if(d>near.roles&&!rec.shown)continue
       if(rec.slot!==slot||rec.day!==day){rec.ctx??=contextOf(rec);rec.role=roleFor(rec.id,m,day,rec.ctx);rec.slot=slot;rec.day=day}

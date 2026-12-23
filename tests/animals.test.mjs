@@ -4,6 +4,9 @@ import {T} from '../public/art.js'
 import {breeds,moods} from '../public/pet-rules.js'
 import {animalKind,animal,kinds,flee,perch,scare,flightTime,pigeon,catchFish} from '../public/animals.js'
 import {table} from '../public/fish-rules.js'
+import {statSync} from 'node:fs'
+import {modelled,shapeNames,street,leashed} from '../public/animal-model.js'
+import {strip,standoff} from '../public/stroke-rules.js'
 
 test('wildlife keeps its ground height and independent ear and tail motion',()=>{
   const root=new T.Group()
@@ -49,7 +52,7 @@ test('every animal builds, stands on its legs and animates',()=>{
     const o=animal(new T.Group(),kind)
     assert.ok(o.children.length>=6,kind+' has too few parts')
     o.userData.animate(1.2)
-    assert.ok(o.position.y>=0)
+    if(kind==='hare'||kind==='squirrel')assert.ok(o.position.y>=0)
   }
 })
 
@@ -72,10 +75,55 @@ test('street animals share geometry and pets keep their ear and tail pivots',()=
       }
       pet.userData.ground=7
       pet.userData.animate(.9)
-      assert.ok(pet.position.y>=7&&pet.position.y<7.1)
+      assert.ok(pet.position.y>6.9&&pet.position.y<7.1)
       assert.equal(pet.userData.tail.rotation.x,.4)
-      assert.equal(pet.scale.z,breed.size*(breed.long||1))
+      assert.equal(pet.scale.z,breed.size)
     }
+  }
+})
+
+// B1770: the models of tools/blender/animals.py.
+const low=o=>{o.updateMatrixWorld(true);const b=new T.Box3(),v=new T.Vector3();o.traverse(m=>{if(m.isMesh&&m.parent.visible){const q=m.geometry.attributes.position;for(let i=0;i<q.count;i++)b.expandByPoint(v.fromBufferAttribute(q,i).applyMatrix4(m.matrixWorld))}});return b}
+const cost=o=>{let draws=0,tris=0;o.traverse(m=>{if(m.isMesh){draws++;tris+=m.geometry.attributes.position.count/3}});return {draws,tris}}
+test('B1770 the animals from Blender are there, small, and no dearer than the ones of balls',()=>{
+  assert.ok(modelled())
+  assert.deepEqual(shapeNames().sort(),['cat','dachshund','retriever','shepherd','terrier'])
+  assert.ok(statSync(new URL('../public/models/animals.glb',import.meta.url)).size<150e3)
+  for(const kind of ['cat','dog'])for(let i=0;i<3;i++){
+    const {draws,tris}=cost(animal(new T.Group(),kind,i))
+    assert.equal(draws,6);assert.ok(tris>500&&tris<1000,kind+i+' '+tris)
+    for(const breed of breeds[kind]){const c=cost(animal(new T.Group(),kind,0,breed,moods.kuri));assert.equal(c.draws,8);assert.ok(c.tris<1100,breed.name+' '+c.tris)}
+  }
+  assert.equal(new Set(street.dog.map(c=>c.shape)).size,3)
+})
+test('B1770 the feet are on the ground through the whole walk, sitting, sniffing and lying; the nose of a dog looks along -z',()=>{
+  const all=[];for(const kind of ['cat','dog']){for(let i=0;i<3;i++)all.push([kind,i]);for(const b of breeds[kind])all.push([kind,0,b,moods.rahulik])}
+  for(const [kind,i,b,m] of all){
+    const holder=new T.Group(),o=animal(holder,kind,i,b,m),u=o.userData,name=(b?.name||kind+i)+' '
+    const near=(what,e=.022)=>{const y=low(o).min.y;assert.ok(Math.abs(y)<e,name+what+' '+y.toFixed(3))}
+    u.animate(0);near('stands',.004)
+    const box=low(o);assert.ok(-box.min.z>.3&&box.max.y<1.3)
+    for(let p=.1;p<13;p+=.37){u.animate(p);near('walks at '+p.toFixed(1))}
+    u.rest(1);near('rests',.035);assert.equal(u.resting,true)
+    u.sit();near('sits',.035);assert.equal(o.children.filter(q=>!q.visible).length,2)
+    u.pleased(1);near('is petted',.02);assert.equal(u.resting,false);assert.ok(o.children.every(q=>q.visible))
+    u.lie();holder.position.y=-u.belly;const y=low(holder).min.y;assert.ok(y>-.1&&y<.03,name+'lies '+y)
+  }
+})
+test('B1770 the hand finds the back of each dog, a small one lower',()=>{
+  const [big,small]=[0,1].map(i=>animal(new T.Group(),'dog',i).userData.girth)
+  assert.ok(small.back<big.back*.75&&small.long<big.long)
+  for(const g of [big,small]){const at={x:0,y:0,z:0,a:0,...g},to=standoff(at,{x:1,z:0});assert.ok(to.x>g.wide/2&&strip(at,to).every(p=>Math.abs(p.z)<g.long/2&&p.y===g.back))}
+})
+test('B1770 the dog on a leash is one skinned mesh that walks in step',()=>{
+  const hand=[.34,.86,-.05]
+  for(let i=0;i<3;i++){
+    const g=new T.Group(),dog=leashed(g,i,.5,-1.25,hand),other=leashed(new T.Group(),i,.5,-1.25,hand)
+    assert.equal(dog.mesh.geometry,other.mesh.geometry);assert.ok(dog.mesh.isSkinnedMesh&&dog.mesh.userData.walker)
+    assert.deepEqual(cost(g).draws,1);assert.ok(cost(g).tris<1050)
+    const foot=()=>{g.updateMatrixWorld(true);dog.mesh.skeleton.update();const v=new T.Vector3(),q=dog.mesh.geometry.attributes.position;let y=9,near=9;for(let k=0;k<q.count;k++){dog.mesh.getVertexPosition(k,v).applyMatrix4(dog.mesh.matrixWorld);y=Math.min(y,v.y);near=Math.min(near,Math.hypot(v.x-hand[0],v.y-hand[1],v.z-hand[2]))}return [y,near]}
+    for(let p=0;p<6.3;p+=.3){dog.step(p,1.2,p);const [y,near]=foot();assert.ok(Math.abs(y)<.022,'dog '+i+' '+y);assert.ok(near<.06,'the leash is in the hand '+near)}
+    dog.step(1,0,1);assert.ok(Math.abs(foot()[0])<.004)
   }
 })
 

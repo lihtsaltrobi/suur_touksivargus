@@ -49,12 +49,15 @@ function pose(o,moving,sit,phase,act=''){
   b.userData.ground=0
   b.userData.animate(moving?phase:0)
   const lie=act==='lie'&&!moving,low=act==='hide'
-  o.lean.rotation.x=lie?0:sit?.45:low?-.12:act==='bark'?.18:act==='growl'?-.06:0
-  o.lean.position.y=lie?-kinds[o.kind].legs*o.size*.8:sit?-.06:low?-.07:0
+  // B1770: a dog or cat from Blender sits and lies in a shape of its own; one made of balls is tilted or sinks as a whole.
+  const own=b.userData,sits=sit&&!lie&&own.sit
+  if(sits)own.sit();else if(lie)own.lie?.()
+  o.lean.rotation.x=lie||sits?0:sit?.45:low?-.12:act==='bark'?.18:act==='growl'?-.06:0
+  o.lean.position.y=lie?-(own.belly??kinds[o.kind].legs*o.size*.8):sits?0:sit?-.06:low?-.07:0
   if(!moving)b.position.y+=Math.sin(t*m.idle)*m.bob
   for(const ear of b.userData.ears){const d=Math.sign(ear.position.x);const f=low?1.3:m.flat;ear.rotation.z=-d*f*.5;ear.rotation.x=m.back+Math.max(0,f)*.6}
   const wag=act==='wag'||act==='play'?Math.max(.6,m.wag*1.5):m.wag
-  b.userData.tail.rotation.x=low?1.2:m.tail
+  b.userData.tail.rotation.x=low?1.2:sits||lie?.1:m.tail
   b.userData.tail.rotation.y=Math.sin(t*(act?16:9))*wag
 }
 // "Auh!" (or a cat's hiss) over a pet, with the sound when it is near enough to hear.
