@@ -190,7 +190,7 @@ function carried(){
     if(!l)loads.set(id,l={kind:list[id],g:load(outside,list[id])})
     // On the roof of a car, on the back of who walks or cycles; an armful before the chest.
     const big=l.kind==='big',car=u.ride&&hulls[u.ride]?.size[0]>=1&&hulls[u.ride],a=o.rotation.y
-    const ahead=car?0:big?-.34:.36,up=car?car.high+.06:big?1.12:1.02
+    const ahead=car?0:big?-.24:.36,up=car?car.high+.06:big?1.12:1.02
     l.g.visible=true;l.g.position.set(o.position.x-Math.sin(a)*ahead,o.position.y+up,o.position.z-Math.cos(a)*ahead)
     l.g.rotation.set(big&&!car?Math.PI/2-.12:0,a,0,'YXZ');l.g.scale.setScalar(big&&!car?.68:1)
     if(!u.ride&&!big&&o.body&&!o.pose&&!o.act)o.body.userData.joints.arms.forEach((h,i)=>{h.rotation.set(.75,0,(i?1:-1)*.12);o.body.userData.joints.forearms[i].rotation.x=.75})
