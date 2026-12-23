@@ -11,30 +11,6 @@ export function nearestStation(stations,x,z,fallback){
   }
   return best
 }
-// Where a policeman arrives: a street point 25-80 m away and outside every
-// building, out of the player's sight. B851: hidden behind a building beats
-// off to the side or behind, which beats in plain view ahead; 40 m is ideal.
-// Without a street he comes from 45 m behind the player.
-// B1696: ok(x,z), when given, rules a spot out when false (pursuit-rules.js fair).
-export function arrivalSpot(ways,player,walls,ok=null){
-  const fx=-Math.sin(player.a||0),fz=-Math.cos(player.a||0),eye={x:player.x,y:player.y||0,z:player.z}
-  let best=null,score=Infinity
-  for(const {line,width} of ways){
-    if(width<3)continue
-    for(let i=1;i<line.length;i++){
-      const [x,z]=line[i-1],[u,v]=line[i],len=Math.hypot(u-x,v-z)
-      for(let d=0;d<=len;d+=6){
-        const X=x+(u-x)*d/len,Z=z+(v-z)*d/len,away=Math.hypot(X-player.x,Z-player.z)
-        if(away<25||away>80||Math.abs(away-40)>=score)continue
-        if(ok&&!ok(X,Z)||walls.some(b=>inside(b,X,Z,.6)))continue
-        const ahead=((X-player.x)*fx+(Z-player.z)*fz)/away
-        const s=Math.abs(away-40)+(lineOfSight({x:X,y:eye.y,z:Z},eye,walls)?ahead>.3?1000:100:0)
-        if(s<score){best=[X,Z];score=s}
-      }
-    }
-  }
-  return best||[player.x-fx*45,player.z-fz*45]
-}
 
 // B850: where someone led out of a building stands, the station point being
 // inside its walls. The pavement on the building's side of the nearest street
@@ -77,7 +53,7 @@ export function witnessed(at,watchers,walls,range=witnessRange){
 export function nearestPatrol(cars,player){
   let best=null,near=Infinity
   for(const car of cars){
-    if(!car.police||!car.actor.parent||car.crash)continue // B1807: one that was hit stands there
+    if(!car.police||!car.actor.parent||car.crash||car.pursuit&&!car.homing)continue // B1807: one that was hit stands there
     const d=Math.hypot(car.actor.position.x-player.x,car.actor.position.z-player.z)
     if(d<near){best=car;near=d}
   }

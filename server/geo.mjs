@@ -452,6 +452,11 @@ const stationYards=fuelYards(fuelStations,async(i,j)=>{
   const entry=archived(i,j),tile=entry?await cityTile(...entry):{},key=i+','+j
   return {ways:waysOf(i,j,tile.ways),blocks:tile.blocks,parking:carParks[key],crossings:crossingsAt(i,j),ponds:water[key],rails:tracks.get(key),trams:trams.get(key)}
 })
+// B1790: the homes of the police, the fire brigade and the ambulances with their vehicles' places (tools/pack-depots.mjs):
+// all of them go out whole (/depots), and each with every tile its row stands in.
+export const depots=JSON.parse(readFileSync(new URL('./depots.json',import.meta.url))).homes
+const depotTiles=new Map()
+for(const row of depots)for(const key of new Set((row[4]||[]).map(([x,z])=>Math.round(x/300)+','+Math.round(z/300))))depotTiles.set(key,[...depotTiles.get(key)||[],row])
 export const fuelYard=n=>stationYards.plan(n)
 // B1523: whether a tile comes from the bundled archives (tests).
 export const bundled=(i,j)=>!!archived(i,j)
@@ -579,6 +584,7 @@ export async function data(type,i,j){
     await Promise.all(tile.ways.map(async w=>{const level=w.bridge&&await levelOf(w);if(level)w.level=level})) // B1890
     tile.fuel=pumps.get(i+','+j)||[]
     if(yards.length)tile.yards=yards // B1774
+    if(depotTiles.has(i+','+j))tile.depots=depotTiles.get(i+','+j) // B1790
     tile.ways.push(...drives)
     tile.trams=trams.get(i+','+j)||[]
     tile.stops=platforms.get(i+','+j)||[]

@@ -104,6 +104,18 @@ function house(tile,x,z,a,w,d,h,seed){
 // Includes the adjacent tiles that can supply parts of the same building.
 export const nearArch=(tile,b)=>Math.abs(tile.x-archSite.x)<450&&Math.abs(tile.z-archSite.z)<450&&archLot(b)
 // B1385: a build stops for a moment at every yield, so that it can be spread over many frames (assemble()).
+// The street the way out of a police station's yard meets in this tile: {e, from}, or null.
+function stationStreet(t,streets){
+  const out=t.depots?.find(h=>h.kind==='police'&&h.out&&Math.round(h.out[0]/300)*300===t.x&&Math.round(h.out[1]/300)*300===t.z)?.out
+  if(!out)return null
+  let best=null,near=12
+  for(const list of streets.values())for(const e of list){
+    if(e.width<5)continue
+    const [ax,az]=e.a,dx=e.b[0]-ax,dz=e.b[1]-az,f=Math.max(0,Math.min(1,((out[0]-ax)*dx+(out[1]-az)*dz)/(dx*dx+dz*dz||1))),d=Math.hypot(ax+dx*f-out[0],az+dz*f-out[1])
+    if(d<near){near=d;best={e,from:e.a}}
+  }
+  return best
+}
 export function* roads(t,heightAt,stolen,fallen,walls,watched){
   const surface=pavement(t),sites=[],streets=network([...t.ways,...t.reach||[],...t.beyond||[]],t.bans||[]),loops=rings(t.ways)
   let index=0
@@ -276,7 +288,9 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
           // Each actor follows its own route through the junctions, out and back.
           const home=edgeBetween(streets,[x,z],[u,v]),legs=walk&&(mate?mate.legs:route(streets,home,[x,z],seed,walking.fit,120))
           if(!walk){yield* surveying(streets,least(type));yield}
-          let path=walk?null:drive(streets,home,[x,z],seed,least(type),320,speed),planned=-1
+          // B1790: a patrol car of a tile with a police station starts its round on the street the station's yard leads to.
+          const base=police?stationStreet(t,streets):null
+          let path=walk?null:drive(streets,base?.e||home,base?.from||[x,z],seed,least(type),320,speed),planned=-1
           // B1184: a walker's offset from its way to pass one in it (stepOff, eased to stepTo), and where it may not step.
           let stepOff=0,stepTo=0,stepAt=0,blockedAt=null,wallAt=null
           let held=0,last=null,honkAt=0,aside=0,turn=0,lane=null,dt=0,up,away=false
@@ -368,7 +382,7 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
               // stops in its lane for a delivery now and then, but only from free driving, never in a queue.
               car.speed=follow(follower,car.speed,dt,gap,by&&by.flow&&by.v||0,mv.boost*speed*mood.pace,delay*mood.delay*(looking?3:1),mood)
               if(moving(mv))car.speed=Math.max(car.speed,Math.min(1,gap)) // B1191: a crawl while it pulls out
-              const halt=type==='Van'&&halted(seed,time)
+              const halt=type==='Van'&&!police&&halted(seed,time)
               car.halt=halt&&(car.halt||car.speed>4)
               if(car.halt||car.hold>time)car.speed=0 // B1191: or stopped by the test hook (overtake.js)
               if(car.slow)car.speed=Math.min(car.speed,car.slow) // B1193: past an accident slowly (accident.js)

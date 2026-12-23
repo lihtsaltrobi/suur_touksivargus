@@ -7,7 +7,7 @@ import {fileURLToPath} from 'node:url'
 import {WebSocketServer} from './server/ws/wrapper.mjs'
 import {send,broadcast} from './server/send.mjs'
 import {PROTOCOL,admits,asked} from './public/protocol.js' // B1621
-import {data,bundled,venues,transit,country,useElevationCache,closeCaches,nearLine,streetSearch,shopSource} from './server/geo.mjs'
+import {data,bundled,venues,transit,country,useElevationCache,closeCaches,nearLine,streetSearch,shopSource,depots} from './server/geo.mjs'
 import {search as addressSearch} from './public/address-search.js'
 import {elevationPath} from './server/elevation.mjs'
 import {mediaPath,mediaFile} from './server/media.mjs' // B1522
@@ -227,6 +227,7 @@ const server=http.createServer(async(req,res)=>{
     if(path==='/plugins')return res.end(JSON.stringify(plugins))
     // B1509: how many players stand round each start place of the welcome screen, never where exactly.
     if(path==='/here'){res.setHeader('Content-Type','application/json');res.setHeader('Cache-Control','no-store');return res.end(JSON.stringify(crowds(peers.values())))}
+    if(path==='/depots'){res.setHeader('Content-Type','application/json');res.setHeader('Cache-Control','public,max-age=86400');return res.end(JSON.stringify(depots))} // B1790
     if(path==='/stations'){res.setHeader('Content-Type','application/json');res.setHeader('Cache-Control','public,max-age=86400');return res.end(JSON.stringify(stations))}
     if(path==='/favicon.ico')return res.writeHead(204).end()
     const versioned=assets&&path.startsWith(assets)&&/\.(js|css|ttf|json|glb)$/.test(path)

@@ -42,11 +42,6 @@ export function pick(items,at,player,lv){
   }
   return best
 }
-// Where the police come from when nothing else will do: straight behind, far enough at this speed.
-export function behind(player,lv){
-  const [fx,fz]=forward(player.a),d=gentle(lv)?Math.max(45,minGap(player.speed)):45
-  return [player.x-fx*d,player.z-fz*d]
-}
 // The patrol car's move this frame: where it heads (x,z) and how far it may go (step metres, never past the spot).
 // age: seconds since it took up the chase. Gentle: to a spot behind a moving player at a rising pace, and it stops
 // when it is ahead of an oncoming player; else straight at the player at the old pace.

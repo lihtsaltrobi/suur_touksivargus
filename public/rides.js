@@ -22,6 +22,7 @@ import {cab as taxiCar} from './taxi.js'
 import {cabPaint,cabName,isBolt,brand} from './bolt-rules.js'
 import {shapeType} from './cab-body.js'
 import {patrolCar} from './patrol.js'
+import {live as calls} from './callout.js' // B1790
 import {mupoCar} from './mupo.js'
 import {seatOf} from './seats.js'
 import {skiing} from './ski.js'
@@ -411,7 +412,8 @@ export function vehicleSolids(){
   // B1484: the taxi coming for the player or waiting for him.
   const taxi=cab.car
   if(taxi&&distance(taxi.position)<16)add(taxi.position.x,taxi.position.y,taxi.position.z,taxi.userData.body==='Saloon'?'Saloon':'Car',taxi.rotation.y,undefined,taxi)
-  for(const {position:q,rotation:r} of vans())if(distance(q)<16)add(q.x,q.y,q.z,'Van',r.y,undefined,q)
+  for(const {position:q,rotation:r,userData:u} of vans())if(distance(q)<16)add(q.x,q.y,q.z,u.hull||'Van',r.y,undefined,q)
+  for(const {g:{position:q},q:{a},kind,unit:u} of calls())if(distance(q)<16){if(kind==='fire')boxes.push({...solid(q.x,q.z,u.wide*2,u.half*2,q.y+3,a),base:q.y,stand:true,ref:q,slot:0});else add(q.x,q.y,q.z,'Van',a,undefined,q)} // B1790
   return boxes
 }
 // Prompts for vehicles, buses and crates, in the order prompts.js describes.

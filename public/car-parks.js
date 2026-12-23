@@ -13,6 +13,7 @@ import {covered} from './balta.js'
 import {waterbed} from './sea.js'
 import {inside,distance} from './shapes.js'
 import {parkingHouses} from './parking-house.js'
+import {layDepots} from './depot-yard.js' // B1790
 import {terrain} from './streets.js'
 import {slab} from './props-rules.js'
 import {bushLooks} from './repeat-rules.js'
@@ -31,6 +32,7 @@ export function* carParks(t){
   // A feature with a yard of its own there has laid its ground already.
   const rings=outlines(t.parking,t.x,t.z).filter(ring=>!built(...middle(ring))),ways=[...t.ways,...t.reach||[]]
   for(const ring of rings)t.lots.push({ring})
+  layDepots(t) // B1790
   yield
   const {rows,strips}=islands(rowsOf(t.parking,t.x,t.z)),list=[],clear=[]
   for(const r of rows){

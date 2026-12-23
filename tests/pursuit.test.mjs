@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {gentle,inCone,minGap,fair,pick,behind,drive,alight,mayPin,getUp,ramp,charge} from '../public/pursuit-rules.js'
+import {gentle,inCone,minGap,fair,pick,drive,alight,mayPin,getUp,ramp,charge} from '../public/pursuit-rules.js'
 
 // a=0 looks along -z: ahead is negative z.
 const fast={x:0,z:0,a:0,speed:150/3.6}
@@ -38,12 +38,6 @@ test('the patrol car taken is the nearest fair one',()=>{
   assert.deepEqual(pick(cars,c=>c,fast,10),{x:0,z:180})
   assert.deepEqual(pick(cars,c=>c,fast,30),{x:0,z:-60})
   assert.equal(pick([{x:0,z:-60}],c=>c,fast,10),null)
-})
-
-test('the fallback is straight behind, further at speed',()=>{
-  const [x,z]=behind(fast,10)
-  assert.ok(Math.abs(x)<1e-9&&z>=minGap(fast.speed))
-  assert.deepEqual(behind(still,10).map(Math.round),[0,45])
 })
 
 test('gently the car follows behind, speeding up, and waits rather than meet an oncoming player',()=>{

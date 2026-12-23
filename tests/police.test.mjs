@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {solid,inside} from '../public/city.js'
-import {arrivalSpot,lineOfSight,crossing,approach,nearestPatrol,nearestStation,exitSpot,witnessed,witnessRange} from '../public/police.js'
+import {lineOfSight,crossing,approach,nearestPatrol,nearestStation,exitSpot,witnessed,witnessRange} from '../public/police.js'
 
 test('the nearest station wins, and the fallback serves while the list is empty',()=>{
   const office={x:0,z:0,name:'Office'}
@@ -21,35 +21,6 @@ test('the nearest patrol car is chosen, ignoring ordinary cars and disposed ones
 
 const player={x:0,y:0,z:0,a:0}
 const street={line:[[-100,30],[100,30]],width:7}
-const footpath={line:[[-100,15],[100,15]],width:2}
-
-test('a policeman arrives from a street about forty metres away, not from a footpath',()=>{
-  const [x,z]=arrivalSpot([footpath,street],player,[])
-  assert.equal(z,30)
-  const away=Math.hypot(x,z)
-  assert.ok(away>=25&&away<=80,'arrived '+away+' m away')
-})
-
-test('a street point inside a building is skipped',()=>{
-  const house=solid(0,30,80,8,10)
-  const [x]=arrivalSpot([street],player,[house])
-  assert.ok(Math.abs(x)>40,'spawned inside the house at x '+x)
-})
-
-test('a policeman arrives out of sight: behind a building or behind the player, not in view ahead (B851)',()=>{
-  // The player looks towards -z; the street ahead at z -40 is in plain view.
-  const ahead={line:[[-100,-40],[100,-40]],width:7},behind={line:[[-100,40],[100,40]],width:7}
-  const [,z]=arrivalSpot([ahead,behind],player,[])
-  assert.equal(z,40)
-  // A wall across the street ahead hides it, which beats being merely behind.
-  const [,hidden]=arrivalSpot([ahead,behind],player,[solid(0,-10,300,.5,6)])
-  assert.equal(hidden,-40)
-})
-
-test('without a usable street the policeman comes from behind the player, well away',()=>{
-  const [x,z]=arrivalSpot([],player,[])
-  assert.ok(Math.abs(x)<1e-9&&z===45,'appeared at '+x+','+z)
-})
 
 test('a released prisoner stands on the pavement in front of the station, not inside it (B850)',()=>{
   // The station point is the middle of a 20 x 12 m building that fronts the street at z 30.

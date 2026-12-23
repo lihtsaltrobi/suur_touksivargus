@@ -65,13 +65,13 @@ export function nearest(g,x,z,most=40){
 export const AGAINST=2.5
 const costOf=(e,fromA)=>e.len*(e.oneway&&!fromA?AGAINST:1)
 // A small binary heap of [cost, key].
-function heap(){
+export function heap(){
   const a=[]
   return {get size(){return a.length},push(c,k){a.push([c,k]);let i=a.length-1;while(i){const p=(i-1)>>1;if(a[p][0]<=a[i][0])break;[a[p],a[i]]=[a[i],a[p]];i=p}},
     pop(){const top=a[0],last=a.pop();if(a.length){a[0]=last;let i=0;for(;;){const l=2*i+1,r=l+1;let m=i;if(l<a.length&&a[l][0]<a[m][0])m=l;if(r<a.length&&a[r][0]<a[m][0])m=r;if(m===i)break;[a[m],a[i]]=[a[i],a[m]];i=m}}return top}}
 }
 // One leg of a trip from `from` to `to` along edge e, as traffic.js legs are, with which way it runs the street.
-function legOf(e,from,to,fromA){
+export function legOf(e,from,to,fromA){
   const end=fromA?e.a:e.b
   return {from,to,len:Math.hypot(to[0]-from[0],to[1]-from[1]),width:e.width,oneway:e.oneway,lanes:e.lanes,cycle:seen(e,end),park:parkSeen(e,end),against:e.oneway&&!fromA,way:e.way}
 }

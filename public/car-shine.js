@@ -24,10 +24,11 @@ export function setLight(night,day){
 // bake) hands it over. An actor lamps.js no longer notes, one nobody drives, is dark.
 const UNIT=2**-30
 export const lampClock={tick:0}
-export function noteLamps(actor,state){const q=actor.userData.lamps??={state:OFF,tick:0};q.state=state;q.tick=lampClock.tick}
-export const lampsNow=actor=>{const q=actor.userData.lamps;return q&&q.tick===lampClock.tick?q.state:OFF}
+// B1790: shineLamps, not lamps: that is the group of blue lights (patrol.js flash) or hazard lamps (accident.js) on the actor.
+export function noteLamps(actor,state){const q=actor.userData.shineLamps??={state:OFF,tick:0};q.state=state;q.tick=lampClock.tick}
+export const lampsNow=actor=>{const q=actor.userData.shineLamps;return q&&q.tick===lampClock.tick?q.state:OFF}
 export function lampRow(){
-  let o=this;while(o&&!o.userData.lamps)o=o.parent
+  let o=this;while(o&&!o.userData.shineLamps)o=o.parent
   this.matrixWorld.elements[3]=o?lampsNow(o)*UNIT:0
 }
 // The kind from the colour of a baked vertex: its own colour back in vColor, the kind in vShine.

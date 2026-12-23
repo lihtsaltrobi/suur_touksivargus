@@ -42,7 +42,7 @@ const other={
   'laulasmaa-rules.js':[1,'the group he lies in'],
   'parnu.js':[1,'the kiosk'],'parnu-rules.js':[1,'the towels'],
   'person-art.js':[1,'the pitch of a dress'],
-  'police-play.js':[3,'the player let out, the van and the patrol car'],
+  'police-play.js':[1,'the player let out'],
   'road-art.js':[1,'a piece of road'],
   'stadium-art.js':[1,'the netting round the pitch'],
   'street-events-rules.js':[4,'headings along the way; street-events.js adds the half turn for everybody'],
@@ -51,7 +51,6 @@ const other={
   'treeman-rules.js':[1,'the crash site'],
   'varbola-court-rules.js':[3,'the court, its lines and the parked cars'],
   'vosu.js':[2,'the hand with the ball and the test cameras'],
-  'wounds.js':[1,'the ambulance'],
 }
 function byHand(){
   const files=readdirSync(dir).filter(f=>f.endsWith('.js')),out={}

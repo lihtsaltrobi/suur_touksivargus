@@ -40,6 +40,7 @@ import * as model from './citymodel.js'
 import {unpack as unpackStreet} from './rounds.js'
 import {station as fuelStation,site,covers,show} from './fuel.js'
 import {yards} from './fuel-yard.js'
+import {homeOf} from './depot-rules.js' // B1790
 import {onYard} from './fuel-yard-rules.js'
 import {fleet,platforms} from './buses.js'
 import {spot,owns} from './venues.js'
@@ -470,6 +471,7 @@ export function city(root,plugins,warm=()=>()=>true){
       if(t.grades.length)t.details=t.details.filter(([kind,x,z])=>kind==='wire'||!underDeck(t.grades,x,z))
       t.fuel=(tile.fuel||[]).map(row=>site(row,tile.ways))
       t.yards=tile.yards||null // B1774
+      t.depots=tile.depots?.map(homeOf)||[] // B1790
       t.marks=marks(tile) // B1414: big buildings drawn from landmarks.json
       t.parking=tile.parking // B959
       t.station=tile.station;t.sources.tile=tile.blocks;t.sources.ways=tile.ways

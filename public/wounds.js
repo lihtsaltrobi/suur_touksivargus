@@ -1,14 +1,13 @@
 // Damage to the player, knockouts, fallen bodies and the ambulance.
 import {group,person,dispose} from './art.js'
-import {ambulanceCar} from './van-art.js'
-import {dress,flash} from './patrol.js'
+import {dress} from './patrol.js'
+import {send} from './callout.js' // B1790
 import {nearest,wake} from './hospital-rules.js'
 import {threatAngle} from './chase.js'
 import {keepRecent,sweep} from './bodies.js'
 import {fall} from './falls.js'
 import {taken,regained} from './health-rules.js'
 import {toast,knockout,feed,hurt,ko} from './hud.js'
-import {arrivalSpot,approach} from './police.js'
 import {G,onFrame,onEvent,onSetup,p,stats,w,net,town,outside,seats,distance,floor,cover,deed} from './game.js'
 import {dismount} from './dismount.js'
 import {purse} from './purse.js'
@@ -74,23 +73,19 @@ export function tidyBodies(){
   G.bodies=kept
   for(const b of gone)dispose(b.o)
 }
-// The ambulance is local to this player's session, like the police.
+// B1790: the ambulance sets out from the nearest hospital or ambulance base, or comes in from its side where nobody sees it,
+// the same for everybody (callout.js). It takes the player when it is there, five seconds after the fall at the latest
+// as before, and drives off home. While there is no unseen place for it to come from, it is asked again.
 export function callAmbulance(){
-  const [x,z]=arrivalSpot(town.current(p.x,p.z)?.ways||[],p,G.walls)
-  const van=group(outside)
-  const car=ambulanceCar(van)
-  van.position.set(x,floor(x,z),z)
-  G.rescue={van,car,since:G.elapsed}
+  G.rescue={call:null,next:0,since:G.elapsed}
   toast('Ambulance on its way')
 }
-export function ambulance(dt){
-  if(!G.rescue)return
-  const q=G.rescue.van.position,a=Math.atan2(q.x-p.x,q.z-p.z)
-  G.rescue.van.rotation.y=a
-  flash(G.rescue.car,'Van',G.elapsed)
-  approach(q,a,Math.min(distance(q),dt*12),G.walls);q.y=floor(q.x,q.z)
-  if(distance(q)>4&&G.elapsed-G.rescue.since<5)return
-  dispose(G.rescue.van);G.rescue=null
+export function ambulance(){
+  const r=G.rescue
+  if(!r)return
+  if(!r.call&&G.elapsed>=r.next){r.next=G.elapsed+.3;if(G.elapsed-r.since<3.5)r.call=send('ambulance',p)}
+  if(!(r.call&&net.now()/1000-r.call.t0>=r.call.come.seconds)&&G.elapsed-r.since<5)return
+  G.rescue=null
   respawn()
 }
 // The body stays where the player died; the player appears on the pavement outside the hospital
@@ -133,7 +128,7 @@ onEvent(70,(e,by)=>{
   }
 })
 onEvent(100,e=>{if(e.body)placeBody(e.body)})
-onFrame(440,dt=>ambulance(dt))
+onFrame(440,()=>ambulance())
 // B1664: out of a fight health comes back on its own, slowly (health-rules.js regen); not down, not in a minigame.
 onFrame(441,dt=>{if(!w.game&&!(p.dead>0)&&!G.rescue)stats.health=regained(stats.health,performance.now()-hurtAt,Math.min(dt,.5))})
 onFrame(450,()=>tidyBodies())

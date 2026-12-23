@@ -69,6 +69,7 @@ function sortOut(t,obstacles,boxes){
   for(let i=0;i<t.cars.length;i++){
     const car=t.cars[i];car.round=round
     if(car.pursuit&&car.actor.parent){
+      if(car.homing)continue // B1790: driving home from a chase, no siren
       // A chase car with its siren: the road ahead of it is claimed, it runs red itself.
       const q=car.actor.position,pieces=sirenClaims(q.x,q.y,q.z,car.actor.rotation.y)
       obstacles.push(...pieces);boxes?.push(...sirenBoxes(pieces));sirens++
