@@ -1,6 +1,7 @@
 import {T,box,cyl,orb,group,sign,batch,parts,dispose,ink,white} from './art.js'
 import {menuFor,meal,label,atCounter} from './eatery.js'
-import {looks} from './food-art.js'
+import {looks,lies} from './food-art.js'
+import {gather} from './hand-model.js'
 import {brandSign} from './brand-sign.js'
 import {museum} from './raeapteek-rules.js'
 import {serves as ermServes} from './erm-rules.js'
@@ -261,12 +262,13 @@ export function furnish(w,place,menu,{open=false,h=7,size}={}){
         const x=(i-1)*2.6,item=meal(key),sample=group(g,x,1.12,-4.57)
         cyl(g,white,x,1.14,-4.57,.82,.04,.82)
         sample.scale.setScalar(1.55)
-        looks[item.look](sample,1)
+        looks[item.look](sample,1);if(lies(item.look))sample.rotation.x=Math.PI/2
         const bounds=new T.Box3().setFromObject(sample)
         sample.position.y+=1.16-bounds.min.y
         sign(g,item.name,x,2.1,-5.18,2.52,.46,'#123b3a','#fff3c9')
         box(g,trim,x,1.61,-5.21,.04,.98,.04)
       })
+      gather(g) // B1826: the dishes of the counter in one draw
     }else sign(g,{majutus:'VASTUVÕTT',pood:'KASSA',apteek:'APTEEK',pank:'KLIENDID',post:'PAKID',vald:'INFO',kool:'INFO',kirik:'KÜÜNLAD'}[kind]||'KOHV',0,1.6,-4.82,2.4,.58)
     for(const side of [-1,1])for(const z of [-1,3]){
       const x=side*3.7

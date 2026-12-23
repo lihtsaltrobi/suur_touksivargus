@@ -4,7 +4,7 @@
 import {group,box,orb,dispose} from './art.js'
 import {takeBite,bitesIn,biteTime,lift} from './bite-rules.js'
 import {foodOf} from './foods.js'
-import {looks} from './food-art.js'
+import {looks,serve} from './food-art.js'
 import {boostUntil} from './shop-rules.js'
 import {toast} from './hud.js'
 import * as sound from './sound.js'
@@ -51,8 +51,8 @@ export function serveHand(o,q){
   if(!on)return
   const onPlate=food.look==='plate',up=lift((net.now()-s.b)/1000)
   if(!o.snack){
-    const g=onPlate?group(o.body,.02,1.04,-.5):group(j.forearms[1],0,-.4,-.07)
-    looks[food.look]?.(g,Math.min(1,s.left/bitesIn(food)),food.i)
+    const f=Math.min(1,s.left/bitesIn(food)),g=onPlate?group(o.body,.02,1.04,-.5):serve(j,food.look,f,food.i)
+    if(onPlate)looks.plate(g,f)
     let fork=null
     if(onPlate){fork=group(j.forearms[1],0,-.38,-.05);box(fork,0xc9ccd2,0,-.1,0,.02,.26,.02);orb(fork,0xa8581c,0,-.24,0,.08,.06,.08)}
     o.snack={k:s.k,left:s.left,g,fork}

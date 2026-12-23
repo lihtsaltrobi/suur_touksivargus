@@ -6,7 +6,7 @@
 // and goes with its root on the way out; the figures share their baked shapes (pedestrian, single mesh).
 import {headingTo} from './facing.js'
 import {group,box,cyl,sign,dispose,pedestrian} from './art.js'
-import {looks} from './food-art.js'
+import {serve} from './food-art.js'
 import {wardrobe} from './crowd.js'
 import {TOWEL} from './appearance.js'
 import {hash} from './chats-rules.js'
@@ -28,7 +28,7 @@ function actor(g,look,profile,{x,z,a},sit=0){
   return o
 }
 // A coffee or a pasty in the right hand, at the palm, drawn as the player's own food (food-art.js, snack.js).
-const hold=(o,cup)=>looks[cup?'cup':'pasty'](group(o.userData.joints.forearms[1],0,-.4,-.07),.7)
+const hold=(o,cup)=>serve(o.userData.joints,cup?'cup':'pasty',.7,0,1.23)
 // A shopping basket on the left arm.
 function basket(o){
   const h=group(o.userData.joints.forearms[0],0,-.4,0)

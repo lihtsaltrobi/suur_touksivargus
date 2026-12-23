@@ -4,6 +4,7 @@ import {group,box,orb,cyl,spire} from './art.js'
 import {plate} from './dish.js'
 import {hold} from './market.js'
 import {bottles} from './piro-rules.js'
+import {thing} from './hand-model.js'
 
 const few=(n,f)=>Math.max(1,Math.ceil(n*f))
 // Bitten from the left: the rest stays at the right end, with crumbs at the bite.
@@ -26,7 +27,8 @@ function burger(g,f,s){
     for(let i=0;i<5;i++)orb(b,0xfff3d0,Math.cos(i*1.9)*.07,.105+s*.05,Math.sin(i*1.9)*.07,.02,.014,.02)
   })
 }
-export const looks={
+// Without the models of Blender (hand-model.js) these stand in; market and plate are always drawn here.
+const plain={
   burger:(g,f)=>burger(g,f,1),
   double:(g,f)=>burger(g,f,2),
   fries(g,f){
@@ -98,3 +100,22 @@ export const looks={
   market(g,f,i){const h=hold(g,i);h.position.set(0,0,0);if(i)h.scale.setScalar(.55+.45*f)},
   plate(g,f){const p=plate(g,.42),n=2+Math.ceil((p.children.length-2)*f);p.children.forEach((c,i)=>{c.visible=i<n})},
 }
+// B1826: one mesh of the model with the bites already taken, or the plain shapes.
+const own={beer:i=>{const b=bottles[i]??bottles[0];return {low:b.glass,mid:b.glass,high:b.glass,label:b.label}}}
+export const looks=Object.fromEntries(Object.entries(plain).map(([k,draw])=>[k,(g,f,i)=>{thing(g,k,{f,colours:own[k]?.(i)})||draw(g,f,i)}]))
+// How far up and ahead of the palm the middle of each lies, metres: the hand holds a cup from behind and has a tray on it.
+const flat=[.12,.05],rest={fries:[.03,.09],sweets:[.03,.09],burger:[.03,.10],double:[.04,.10],roll:[.04,.08],ring:[.02,.07],donut:[.02,.07],pasty:[.03,.07],sandwich:flat,pizza:[.10,.08],fish:flat,sushi:flat,bowl:[.13,.05]},grasp=[.03,.115]
+// B1826: the food k in the right hand of a figure with these joints. It stays where it touches the hand and turns about its own
+// middle: level when the arm and the forearm are bent by `bent` together, which is LEVEL before the chest.
+const LEVEL=1.55
+export function serve(joints,k,f=1,i,bent=0){
+  const g=group(joints.forearms[1],0,-.4,-.07)
+  g.rotation.x=-bent;looks[k]?.(g,f,i)
+  if(g.children[0]?.userData.hand){
+    const [up,ahead]=rest[k]??grasp,c=Math.cos(LEVEL),s=Math.sin(LEVEL)
+    g.position.y+=up*c-ahead*s;g.position.z-=up*s+ahead*c
+  }
+  return g
+}
+// What stands upright in the hand but lies on a plate, its top (-z) up.
+export const lies=k=>['ring','donut','pasty'].includes(k)

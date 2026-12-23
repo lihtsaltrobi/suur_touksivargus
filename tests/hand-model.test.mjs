@@ -4,8 +4,10 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {statSync} from 'node:fs'
 import {T,person,dispose,painted} from '../public/art.js'
-import {names,shape,thing,modelled,without,eaten,bitten,deep} from '../public/hand-model.js'
+import {names,shape,thing,modelled,without,gather,eaten,bitten,deep} from '../public/hand-model.js'
 import {holdGun,muzzles,raiseArms} from '../public/guns.js'
+import {looks,serve,lies} from '../public/food-art.js'
+import {bottles} from '../public/piro-rules.js'
 
 const triangles=o=>{let n=0;o.traverse(m=>{if(m.isMesh)n+=(m.geometry.index?.count??m.geometry.attributes.position.count)/3});return n}
 const draws=o=>{let n=0;o.traverse(m=>{if(m.isMesh)n++});return n}
@@ -48,3 +50,41 @@ test('without the file the plain shapes stand in',()=>without(()=>{
   assert.ok(!modelled());assert.equal(thing(new T.Group(),'pistol'),null)
   const a=person(new T.Group()),g=holdGun(a,2);assert.equal(draws(g),1);assert.equal(triangles(g),288)
 }))
+// How much of the food is there: the volume its corners span, or for a cup how high its drink stands.
+const foods=Object.keys(looks).filter(k=>k!=='market'&&k!=='plate')
+const spread=(k,f)=>{const g=new T.Group();looks[k](g,f,0);return [...g.children[0].geometry.attributes.position.array].map(v=>v.toFixed(4)).join()+[...g.children[0].geometry.attributes.color.array].map(v=>v.toFixed(2)).join()}
+test('each food is one mesh, and every bite and sip changes it',()=>{
+  for(const k of foods){
+    const drink=['cup','soda','icetea','beer','glass'].includes(k),most={fries:4,fish:4,sweets:2,icecream:3,sushi:6}[k]??6
+    for(let of=2;of<=(drink?3:most);of++){
+      const seen=new Set();for(let left=of;left>0;left--){const g=new T.Group();looks[k](g,left/of,0);assert.equal(draws(g),1,k);assert.equal(g.children[0].material,painted);seen.add(spread(k,left/of))}
+      assert.equal(seen.size,of,k+' in '+of+' bites')
+    }
+  }
+  for(const k of Object.keys(bitten))assert.ok(foods.includes(k));for(const k of [...Object.keys(eaten),...Object.keys(deep)])assert.ok(foods.includes(k))
+})
+test('a bitten end is eaten from the left and closed by a cut face',()=>{
+  for(const k of ['burger','double','pasty','sandwich','roll','pizza']){
+    const whole=boxOf(shape(k)),half=boxOf(shape(k,.5))
+    assert.ok(half.min.x>whole.min.x+(whole.max.x-whole.min.x)*.15,k);assert.ok(Math.abs(half.max.x-whole.max.x)<1e-6,k+' keeps its right end');assert.ok(half.max.y<=whole.max.y+1e-6)
+  }
+  // The faces of the cut look into the bite: towards the left.
+  const n=shape('burger',.5).attributes.normal,p=shape('burger',.5).attributes.position,c=shape('burger',.5).attributes.color,crumb=new T.Color(0xf3d9a0);let cut=0
+  for(let i=0;i<p.count;i++)if(Math.abs(c.getX(i)-crumb.r)+Math.abs(c.getZ(i)-crumb.b)<.01){cut++;assert.ok(n.getX(i)<-.5&&Math.abs(n.getY(i))<1e-3)}
+  assert.ok(cut>=12)
+  // A ring loses an arc: nothing is left on its left side.
+  const ring=boxOf(shape('ring',.5));assert.ok(ring.min.x>-.02)
+})
+test('a bottle keeps the glass and label of its brew, and a food in the hand touches it',()=>{
+  const g=new T.Group();looks.beer(g,1,1);const has=hex=>{const c=g.children[0].geometry.attributes.color,q=new T.Color(hex);for(let i=0;i<c.count;i++)if(Math.abs(c.getX(i)-q.r)+Math.abs(c.getY(i)-q.g)+Math.abs(c.getZ(i)-q.b)<1e-4)return true;return false}
+  assert.ok(has(bottles[1].glass)&&has(bottles[1].label))
+  const palm=new T.Vector3(0,-.342,-.065),fore=new T.Group()
+  for(const k of foods){const s=serve({forearms:[null,fore]},k,1,0,1.55);s.updateMatrixWorld(true);const b=new T.Box3().setFromObject(s);assert.ok(b.distanceToPoint(palm)<.1,k+' '+b.distanceToPoint(palm));dispose(s)}
+  assert.ok(lies('donut')&&!lies('cup'))
+})
+test('the dishes of a counter become one mesh in the same places',()=>{
+  const g=new T.Group();['burger','soda','donut'].forEach((k,i)=>{const s=new T.Group();s.position.x=i*2;s.scale.setScalar(1.5);g.add(s);looks[k](s,1)})
+  const before=triangles(g),was=new T.Box3().setFromObject(g),mesh=gather(g);assert.equal(draws(g),1);assert.equal(triangles(g),before);assert.ok(mesh.userData.tileGeometry)
+  const now=new T.Box3().setFromObject(g);assert.ok(now.min.distanceTo(was.min)<1e-4&&now.max.distanceTo(was.max)<1e-4)
+})
+test('without the file every food is drawn as before',()=>without(()=>{for(const k of foods){const g=new T.Group();looks[k](g,.5,0);assert.ok(draws(g)>1,k)}}))

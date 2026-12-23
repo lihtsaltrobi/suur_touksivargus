@@ -5,7 +5,7 @@
 // out. Who sits where is in diners-rules.js; the rooms call us through their extras hooks.
 import {T,group,pedestrian,cyl} from './art.js'
 import {wardrobe} from './crowd.js'
-import {looks} from './food-art.js'
+import {looks,lies,serve} from './food-art.js'
 import {meal,menuFor} from './eatery.js'
 import {extras as placeExtras} from './places.js'
 import {extras as shopExtras} from './shops.js'
@@ -22,7 +22,7 @@ let shown=null
 function plate(g,item,x,top,z){
   if(!item?.look||!looks[item.look])return
   cyl(g,white,x,top+.012,z,.3,.02,.3)
-  const s=group(g,x,top,z);looks[item.look](s,1);s.scale.setScalar(.85)
+  const s=group(g,x,top,z);looks[item.look](s,1);s.scale.setScalar(.85);if(lies(item.look))s.rotation.x=Math.PI/2
   box.setFromObject(s);s.position.y+=top+.025-box.min.y
 }
 function seat(g,q,s,food,top){
@@ -31,7 +31,7 @@ function seat(g,q,s,food,top){
   const fx=-Math.sin(s.a),fz=-Math.cos(s.a),item=food[q.seed%food.length]
   plate(g,item,s.x+fx*.5,top,s.z+fz*.5)
   // B1524: a share of it in the hand too, which goes to the mouth with each bite or sip (as snack.js holds food).
-  if(item?.look!=='plate'&&looks[item?.look])looks[item.look](group(actor.userData.joints.forearms[1],0,-.4,-.07),.6)
+  if(item?.look!=='plate'&&looks[item?.look])serve(actor.userData.joints,item.look,.6,0,1.23)
   return {actor,seed:q.seed,woman:profile.model===1}
 }
 // Seated: thighs forward, shins down, hands by the plate; a bite lifts the right hand to the mouth.
