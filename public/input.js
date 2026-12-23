@@ -15,11 +15,18 @@ import {attack,blow} from './melee.js'
 import {locked,releaseMouse,onRelease} from './pointer.js'
 import {aimShown} from './hud-rules.js'
 import {skiing} from './ski.js'
+import {wheelDoes} from './camera-zoom-rules.js'
+import {wheelView,pinchView,pinchDone} from './camera-zoom.js'
 export {locked,releaseMouse}
 const {keys}=G
 
 export const mouseHint=document.querySelector('#mouseHint')
 let drag=null,fallback,everLocked=false
+// B1780: fingers on the view, and the distance between two of them while they pinch.
+const fingers=new Map()
+let pinch=null
+const spread=()=>{const [a,b]=[...fingers.values()];return a&&b?Math.hypot(a.x-b.x,a.y-b.y):0}
+const zoomWhere=()=>p.ride||p.seat||G.passenger?'ride':'foot'
 // B1574: only while the mouse is free; the first minutes' hint line (menu.js) tells about Esc.
 export function updateHint(){
   mouseHint.textContent=locked()?'':fallback?'Lohista vaate pööramiseks':'Klõpsa vaatamiseks'
@@ -74,29 +81,44 @@ onSetup(()=>{
     if(e.button===0&&(locked()||fallback&&G.aimHeld))trigger(true)
   }
   canvas.addEventListener('wheel',e=>{
-    if(!locked()||w.game||ui.modal||!e.deltaY||G.elapsed<nextWheel)return
+    // Shift turns a wheel into a sideways scroll in some browsers: deltaX then.
+    const dy=e.deltaY||(e.shiftKey?e.deltaX:0)
+    if(!locked()||w.game||ui.modal||!dy)return
+    // B1780: the wheel zooms the view; while aiming or with Shift it changes the weapon as before.
+    if(wheelDoes({aiming:G.aimHeld||G.zoom>.5,shift:e.shiftKey})==='view')return wheelView(zoomWhere(),dy,e.deltaMode)
+    if(G.elapsed<nextWheel)return
     nextWheel=G.elapsed+.15
-    if(G.scopeWheel?.(-Math.sign(e.deltaY)))return // B1511: the tower rifle's zoom levels
-    nextWeapon(Math.sign(e.deltaY))
+    if(G.scopeWheel?.(-Math.sign(dy)))return // B1511: the tower rifle's zoom levels
+    nextWeapon(Math.sign(dy))
   },{passive:true})
   window.addEventListener('mouseup',e=>{if(e.button===2)G.aimHeld=false;if(e.button===0)G.fireHeld=false})
   // Unlocked clicks capture the mouse. Dragging remains available on touch and without Pointer Lock.
   // A finger on the touch stick or a button is not on the canvas, so any free
   // finger may look; one look drag at a time.
   canvas.onpointerdown=e=>{
-    if(locked()||ui.modal||drag||e.pointerType==='mouse'&&!e.isPrimary)return
+    if(e.pointerType==='touch'&&!locked()&&!ui.modal&&!w.game){
+      fingers.set(e.pointerId,{x:e.clientX,y:e.clientY})
+      // B1780: a second finger on the view pinches it nearer or further instead of looking.
+      if(fingers.size===2){drag=null;pinch=spread();canvas.setPointerCapture(e.pointerId);return}
+    }
+    if(locked()||ui.modal||drag||pinch||e.pointerType==='mouse'&&!e.isPrimary)return
     drag={id:e.pointerId,x:e.clientX,y:e.clientY,distance:0}
     canvas.setPointerCapture(e.pointerId)
   }
   canvas.onpointermove=e=>{
+    const finger=fingers.get(e.pointerId)
+    if(finger){finger.x=e.clientX;finger.y=e.clientY}
+    if(pinch&&finger){const now=spread();pinchView(zoomWhere(),pinch,now);pinch=now;return}
     if(locked()||ui.modal||drag?.id!==e.pointerId)return
     const dx=e.clientX-drag.x,dy=e.clientY-drag.y
     drag.x=e.clientX;drag.y=e.clientY
     drag.distance+=Math.abs(dx)+Math.abs(dy)
     look(dx,dy,e.pointerType==='mouse'?'mouse':'touch')
   }
-  canvas.onpointercancel=()=>{drag=null}
+  const lift=e=>{if(fingers.delete(e.pointerId)&&pinch&&fingers.size<2){pinch=null;pinchDone()}}
+  canvas.onpointercancel=e=>{drag=null;lift(e)}
   canvas.onpointerup=async e=>{
+    lift(e)
     if(drag?.id!==e.pointerId)return
     const tap=drag.distance<5&&e.button===0
     drag=null

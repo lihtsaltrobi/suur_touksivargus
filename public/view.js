@@ -31,6 +31,7 @@ import {firstPerson} from './first-person.js'
 import {eyes,bonnet,allowed} from './first-person-rules.js'
 import {skiing} from './ski.js'
 import {spring,follow,reach,aboveGround,clearance} from './camera-follow-rules.js'
+import {viewZoom} from './camera-zoom.js'
 const {actors}=G
 // B1636: the phases of the shake under way (shake-rules.js), drawn anew when one starts.
 let shook=null
@@ -197,6 +198,7 @@ export function view(minutes,dt){
   let d=G.passenger?13+G.passenger.k.length*(G.passenger.k.sections-1)/2:enclosed(kind)?7.7+bulk(kind):3.79+((gun().scope?.25:zoomed.distance)-3.79)*G.zoom
   d+=(G.camMode?.d||0)*(1-G.zoom) // B1126, B1116: further back running and at speed
   d*=pull(G.pitch) // B1471
+  d*=1+(viewZoom(kind||G.passenger?'ride':'foot',dt)-1)*(1-G.zoom) // B1780: the wheel's nearer or further, not while aiming
   if(chase)d+=chase.back
   let height=at.y+(G.passenger?3.6:enclosed(kind)?1.65+bulk(kind)*.14:1.63)+(G.camMode?.h||0)*(1-G.zoom)
   if(riding){rode.yaw=wrap(yaw);rode.d=d;rode.h=height-at.y}

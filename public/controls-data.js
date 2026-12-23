@@ -24,6 +24,7 @@ export const bindings=[
   {keys:['KeyG'],short:'kuku',group:L,where:'jalgsi linnas',text:'Kuku pikali ja tõuse uuesti.'},
   {keys:['Comma'],short:'vaade',group:L,where:'jalgsi ja sõidukis',text:'Vaheta vaadet ringiratast: kolmas isik, esimene isik (autos kapotil) ja kinokaamera.'}, // B1134, B1135
   {keys:['Period'],short:'õlg',group:L,where:'jalgsi',text:'Vaheta kaamera õlga (ka hiire keskmine nupp). Seina ees läheb kaamera ise teise õla taha.'}, // B1124
+  {keys:['Ratas'],short:'lähemale',group:L,where:'jalgsi ja sõidukis',text:'Ratas toob vaate lähemale või viib kaugemale, jalgsi ja sõidukis eraldi; valik jääb meelde. Telefonis kahe sõrmega. Sihtides või Shiftiga vahetab ratas relva.'}, // B1780
   {keys:['Hiir'],group:L,where:'kõikjal',text:'Klõpsa mängu, et hiir kinni püüda, siis liiguta vaatamiseks. Ilma püüdmata lohista.'},
   {keys:['Escape'],short:'vabasta',group:L,where:'kõikjal',text:'Vabasta hiir. Sulgeb ka akna, vestluse ja telefoni.'},
   {keys:['Tab'],short:'menüü',group:K,where:'kõikjal',text:'Ava või sulge menüü: kaart, riietus, telefon, statistika, tegevused, heli, muusika, viga ja juhtimine. Nende klahvid töötavad ka menüüta.'},
@@ -53,7 +54,7 @@ export const bindings=[
   // Võitlus
   {keys:['Vasak klõps'],group:V,where:'linnas',text:'Tulista. Rusikatega löö. Kohe pärast tõrjet: Nokauthaak.'},
   {keys:['Parem nupp'],group:V,where:'jalgsi',text:'Hoia, et sihtida: kaamera tuleb lähemale ja lask läheb täpselt risti. Rusikatega jalahoop.'},
-  {keys:['Ratas'],group:V,where:'linnas',text:'Vaheta relva.'},
+  {keys:['Ratas'],group:V,where:'linnas',text:'Sihtides või Shiftiga vaheta relva.'},
   {keys:digits(1,4),short:['püstol','automaat','haavel','snaiper'],group:V,where:'linnas',text:'Püstol, automaat, haavlipüss või snaiperipüss. Osta relvapoest Ringraja ja haigla vahel.'},
   {keys:['Digit0','KeyB'],short:['rusikad','rusikad'],group:V,where:'linnas',text:'0 võtab rusikad, B vahetab rusikate ja relva vahel.'},
   {keys:['KeyK'],short:'jalahoop',group:V,where:'rusikatega',text:'Jalahoop.'},
