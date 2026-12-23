@@ -60,8 +60,8 @@ export const doors={
   Sport:{half:.918,hinge:-.86,length:1.38,sill:.25,waist:.765,top:1.05,inset:.3}, // B1884: sportcar.glb, the wedge
   Coupe:{half:.822,hinge:-.5,length:1.14,sill:.275,waist:.868,top:1.21,inset:.17}, // B1883: coupe.glb, one long door a side
   Crossover:{half:.915,hinge:-.72,length:1.12,sill:.39,waist:1.02,top:1.49,inset:.24}, // B1883: crossover.glb
-  SUV:{half:.955,hinge:-.79,length:1.15,sill:.4,waist:1.09,top:1.65,inset:.21}, // B1819: suv.glb
-  Estate:{half:.91,hinge:-.7,length:1.12,sill:.27,waist:.93,top:1.34,inset:.22}, // B1819: estate.glb
+  SUV:{half:.93,hinge:-.888,length:1.054,sill:.42,waist:1.18,top:1.62,inset:.3}, // B1904: suv.glb
+  Estate:{half:.905,hinge:-.866,length:1.064,sill:.262,waist:.94,top:1.335,inset:.28}, // B1904: estate.glb
   Saloon:{half:.91,hinge:-.66,length:1.1,sill:.27,waist:.925,top:1.32,inset:.19}, // B1819: saloon.glb, the same doors on its estate
   Van:{half:.99,hinge:-1.33,length:1.18,sill:.38,waist:1.2,top:2.02,inset:.1},
   Truck:{half:1.25,hinge:-3.83,length:1.1,sill:1.09,waist:1.69,top:2.45,inset:.05},

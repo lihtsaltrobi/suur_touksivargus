@@ -6,8 +6,8 @@ export const spots={
   Sport:{front:[.67,.625,-1.93],rear:[.7,.7,2.28]}, // B1884: sportcar.glb, the lying Ys
   Coupe:{front:[.6,.668,-2.03],rear:[.64,.65,2.15]}, // B1883: coupe.glb, the round lamps in the wings, the ends of the red band
   Crossover:{front:[.68,.84,-2.18],rear:[.72,.97,2.24]}, // B1883: crossover.glb
-  SUV:{front:[.64,.93,-2.33],rear:[.77,.89,2.4]}, // B1819: suv.glb
-  Estate:{front:[.62,.72,-2.28],rear:[.74,.71,2.4]}, // B1819: estate.glb
+  SUV:{front:[.72,.9,-2.3],rear:[.76,1.14,2.3]}, // B1904: suv.glb
+  Estate:{front:[.66,.692,-2.3],rear:[.78,.85,2.29]}, // B1904: estate.glb
   Wagon:{front:[.62,.72,-2.27],rear:[.72,.86,2.38]}, // B1819: saloon.glb, and the Saloon
   Saloon:{front:[.62,.72,-2.27],rear:[.72,.82,2.31]},
   Pemm:{front:[.66,.69,-2.2],rear:[.7,.84,2.38]}, // B1884: pemm.glb, laada.glb, aiksamm.glb

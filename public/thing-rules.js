@@ -42,7 +42,7 @@ export const hulls={
   Sport:{name:'Orkaan',holds:27,made:'body',size:[1.98,4.5],high:1.17},
   Coupe:{name:'Põrsas',holds:29,made:'body',size:[1.78,4.38],high:1.32},
   Crossover:{name:'Põrsa maastur',holds:60,made:'body',size:[1.9,4.66],high:1.6},
-  Estate:{name:'Universaal',holds:35,made:'body',size:[1.86,4.78],high:1.44},
+  Estate:{name:'Universaal',holds:35,made:'body',size:[1.86,4.8],high:1.44},
   Wagon:{name:'Kombi',holds:36,made:'body',size:[1.86,4.85],high:1.43}, // B1819: this and the Saloon as saloon.glb is
   Saloon:{name:'Sedaan',holds:30,made:'body',size:[1.86,4.72],high:1.42},
   Pemm:{name:'Memm',holds:36,made:'body',size:[1.86,4.9],high:1.445}, // B1884
@@ -53,7 +53,7 @@ export const hulls={
   Tosla:{name:'Tossuta',holds:37,made:'body',size:[1.86,4.72],high:1.415},
   Hiiluks:{name:'Hiirelõks',holds:70,made:'body',size:[1.9,4.98],high:1.8},
   Fantoom:{name:'Fantoom',holds:46,made:'body',size:[1.95,5.2],high:1.65},
-  SUV:{name:'Maastur',holds:56,made:'body',size:[1.94,4.82],high:1.765},
+  SUV:{name:'Maastur',holds:56,made:'body',size:[1.94,4.87],high:1.71},
   Van:{name:'Kaubik',holds:62,made:'body',size:[2,4.9],high:2},
   // B1396
   Truck:{name:'Kaubaauto',holds:260,made:'body',size:[2.5,8.2],high:3.4},

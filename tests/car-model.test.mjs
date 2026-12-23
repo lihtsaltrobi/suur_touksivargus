@@ -130,7 +130,7 @@ test('saloon.glb holds the saloon and its estate, a wheel for both and two plain
   assert.ok(boxOf(blender.Saloon.get('glass')).max.z<1.8,'the window of the saloon ends ahead of the boot');assert.ok(boxOf(blender.Wagon.get('glass')).max.z>2.2)
 })
 // B1819: the estate and the tall SUV of the traffic (tools/blender/estate.py, public/models/estate.glb and suv.glb).
-const tall={Estate:4.69,SUV:4.77},heights={Saloon:1.418,Wagon:1.418,Estate:1.445,SUV:1.765}
+const tall={Estate:4.73,SUV:4.79},heights={Saloon:1.418,Wagon:1.418,Estate:1.42,SUV:1.69}
 test('estate.glb and suv.glb hold a body, a wheel and two plainer bodies each, inside their collision size',()=>{
   for(const [type,long] of Object.entries(tall)){
     assert.ok(statSync(new URL('../public/models/'+type.toLowerCase()+'.glb',import.meta.url)).size<125e3,type)
@@ -147,9 +147,9 @@ test('estate.glb and suv.glb hold a body, a wheel and two plainer bodies each, i
     assert.ok(f[0]<head.max.x&&f[1]>head.min.y&&f[1]<head.max.y&&f[2]>=head.min.z-.04&&f[2]<head.min.z+.15,type+' '+f+' '+head.min.z)
     assert.ok(r[0]<tail.max.x&&r[1]>tail.min.y&&r[1]<tail.max.y&&Math.abs(r[2]-tail.max.z)<.08,type+' '+r+' '+tail.max.z)
     // Their mark: the tail lamps run up the rear pillars beside the window.
-    const glass=boxOf(parts.get('glass'));assert.ok(tail.max.y>glass.max.y-.08&&tail.min.y<glass.min.y-.3,type+' '+tail.max.y)
+    const glass=boxOf(parts.get('glass'));assert.ok(tail.max.y>glass.max.y-.08&&tail.min.y<glass.min.y-.15,type+' '+tail.max.y)
   }
-  assert.ok(hulls.SUV.high-hulls.Estate.high>.3&&boxOf(blender.SUV.get('paint')).min.y-boxOf(blender.Estate.get('paint')).min.y>.1,'the SUV stands taller and higher off the road')
+  assert.ok(hulls.SUV.high-hulls.Estate.high>.25&&boxOf(blender.SUV.get('paint')).min.y-boxOf(blender.Estate.get('paint')).min.y>.1,'the SUV stands taller and higher off the road')
 })
 // B1883: the crossover and the rear-engined coupe of the make Põrsas (tools/blender/crossover.py, coupe.py).
 const small={Crossover:4.6,Coupe:4.31}

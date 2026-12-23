@@ -294,6 +294,22 @@ def around_end(surf, g, mat, way, slant, cols, lift=.005):
     straight on: ('x', 0, low, high) in the middle (B1904)."""
     a, b = cols[0], cols[1]; e = b[1] + .012
     band(surf, g, mat, flat(way, mirrored([(0, *a[2:]), (e, *b[2:])])), lift); band(surf, g, mat, wrap(surf, way, slant, [('x', max(0, b[1] - .12), *b[2:]), *cols[1:]]), lift, 1, True)
+def tower(surf, way, slant, rows):
+    """A tall lamp up a corner, from the foot: (z, x of its inner edge seen from the end, u of its outer edge seen from the side), for band() (B1904)."""
+    e = math.radians(slant); d = (-math.sin(e), -way * math.cos(e), 0); res = []
+    for z, x, u in rows:
+        a, b = surf.hit((x, way * 3.7, z), (0, -way, 0))[0], surf.hit((3, u, z), (-1, 0, 0))[0]
+        if a is None or b is None: raise ValueError('tower: no body at %s %s %s' % (z, x, u))
+        res.append((tuple(a), tuple(b), d))
+    return res
+def pipes(surf, g, xs, z, w, y):
+    """Round tailpipes side by side: a short bright tube with a dark end each, y: their ends (B1904)."""
+    for x in xs:
+        for r, mat, e in ((w / 2, 'chrome', 0), (w / 2 - .010, 'black', .004)):
+            c = Vector((x, y - e, z)); a = disc_ring(g, c, Vector((1, 0, 0)), Vector((0, 0, 1)), r, 10); g.face(a, mat, out=(0, -1, 0))
+            if mat == 'chrome':
+                b = disc_ring(g, c + Vector((0, .16, 0)), Vector((1, 0, 0)), Vector((0, 0, 1)), r, 10)
+                for i in range(10): g.face((a[i], a[(i + 1) % 10], b[(i + 1) % 10], b[i]), mat, away=c + Vector((0, .08, 0)))
 def round_light(surf, g, way, x, z, w, turn, ring=.015, mats=('chrome', 'head'), lift=.011, seg=8, h=None):
     """A round light w across under the glass of a lamp, or on a tail (way -1), on both sides: a ring and the lens in it, turned
     outwards turn degrees (B1904)."""
@@ -315,8 +331,9 @@ def outline(pts):
             if min(a, c) < x < max(a, c): zs.append(b + (d - b) * (x - a) / (c - a))
         res.append((x, min(zs), max(zs)))
     return res
-def rim(surf, g, way, pts, wide, high, mat, foot=.002):
-    """A bright frame round the outline pts (x, z) on the face of an end, standing high out of it, wide broad, on both sides."""
+def rim(surf, g, way, pts, wide, high, mat, foot=.002, both=True):
+    """A bright frame round the outline pts (x, z) on the face of an end, standing high out of it, wide broad, on both sides
+    (both False: one opening across the middle)."""
     n = len(pts); cx, cz = sum(p[0] for p in pts) / n, sum(p[1] for p in pts) / n; rows = []
     for i, (x, z) in enumerate(pts):
         a, b = pts[i - 1], pts[(i + 1) % n]; t = Vector((b[0] - a[0], b[1] - a[1])).normalized(); o = Vector((-t.y, t.x))
@@ -324,7 +341,7 @@ def rim(surf, g, way, pts, wide, high, mat, foot=.002):
         y = lambda k: surf.hit((x + o.x * k, way * 3.7, z + o.y * k), (0, -way, 0))[0].y
         q, r = y(0), y(wide); top = max(q * way, r * way) * way + way * high
         rows.append(((x, q + way * foot, z), (x + o.x * wide * .25, top, z + o.y * wide * .25), (x + o.x * wide, top, z + o.y * wide), (x + o.x * wide, r + way * foot, z + o.y * wide)))
-    for m in (1, -1):
+    for m in (1, -1) if both else (1,):
         idx = [[g.add((x * m, y, z)) for x, y, z in r] for r in rows]
         for i in range(n):
             j = (i + 1) % n; mid = Vector(((rows[i][0][0] + rows[j][3][0]) / 2 * m, rows[i][0][1] - way * .02, (rows[i][0][2] + rows[j][3][2]) / 2))
@@ -587,9 +604,9 @@ def tyre(g, R, rim, wall=.29, seg=18):
             g.face((a[i], b[i], b[(i + 1) % seg], a[(i + 1) % seg]), 'tyre', away=(0, .26 * math.cos(t), .26 * math.sin(t)))
     return circle
 
-def wheel(tyre_r, rim=.216, pair=(.30, .20), wide=(.017, .013), wall=.29):
+def wheel(tyre_r, rim=.216, pair=(.30, .20), wide=(.017, .013), wall=.29, spokes=5):
     """One right-hand wheel round the origin, its axle along x, its face towards +x: ten thin spokes in five pairs
-    (pair: how far each is turned from the middle of the two at the hub and at the rim; None: five single ones), wide:
+    (pair: how far each is turned from the middle of the two at the hub and at the rim; None: single ones; spokes: how many), wide:
     half the width of a spoke at the hub and at the rim."""
     g, seg = Geo(), 18
     circle = tyre(g, tyre_r, rim, wall, seg)
@@ -599,9 +616,9 @@ def wheel(tyre_r, rim=.216, pair=(.30, .20), wide=(.017, .013), wall=.29):
         g.face((lip[i], lip[j], inner[j], inner[i]), 'rim', out=(1, 0, 0))
         g.face((inner[i], inner[j], well[j], well[i]), 'hub', out=(0, -math.cos(t), -math.sin(t)))
     g.face(well, 'hub', out=(1, 0, 0))
-    for k in range(5):
+    for k in range(spokes):
         for e in (-1, 1) if pair else (0,):
-            b = 2 * math.pi * k / 5 + math.pi / 2; d0, d1 = (b + e * v for v in pair or (0, 0)); q = []
+            b = 2 * math.pi * k / spokes + math.pi / 2; d0, d1 = (b + e * v for v in pair or (0, 0)); q = []
             for r, t in ((.04, d0), (rim - .012, d1)):
                 d = Vector((0, math.cos(t), math.sin(t))); n = Vector((0, -math.sin(t), math.cos(t))); w = wide[0] if r < .1 else wide[1]
                 for o in (-1, 1): q.append(d * r + n * o * w)
