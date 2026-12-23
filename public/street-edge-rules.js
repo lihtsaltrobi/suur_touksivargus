@@ -40,6 +40,18 @@ export function flareAt(way,s,side){
   for(let i=0;i<list.length;i++){const f=list[i],d=f.start?s:f.total-s;if(d<f.len)out=Math.max(out,(side<0?f.r:f.l)*(1-smooth(d/f.len)))}
   return out
 }
+// Half a way's asphalt on the side of x,z, at the point of it nearest to there (B1745: what stands by a street).
+export function halfAt(way,x,z){
+  const half=way.width/2,line=way.line
+  if(!way.flare)return half
+  let best=Infinity,at=0,side=1,s=0
+  for(let k=1;k<line.length;k++){
+    const [a,b]=line[k-1],dx=line[k][0]-a,dz=line[k][1]-b,l=Math.hypot(dx,dz)||1,f=Math.max(0,Math.min(1,((x-a)*dx+(z-b)*dz)/(l*l))),d=Math.hypot(x-a-dx*f,z-b-dz*f)
+    if(d<best){best=d;at=s+l*f;side=(x-a)*dz-(z-b)*dx>0?1:-1}
+    s+=l
+  }
+  return half+flareAt(way,at,side)
+}
 export const widthAt=(way,s)=>way.width+flareAt(way,s,-1)+flareAt(way,s,1)
 // Whether a stretch of a way from s to t metres along it touches a flare.
 export const flared=(way,s,t)=>!!way?.flare?.some(f=>f.start?s<f.len:t>f.total-f.len)

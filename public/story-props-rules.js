@@ -288,7 +288,7 @@ export function rackPlan(hoops,seed=0,junk=1){
 // A rack's middle on a pavement W wide beside a way, at frame f (street-bins-rules.js frameOf) along metres on: its
 // length runs along the street at the pavement's outer edge.
 export function rackAt(f,along,W,hoops){
-  const R=STORY.rack,o=f.way.width/2+W-R.inset-R.across/2
+  const R=STORY.rack,o=(f.half??f.way.width/2)+W-R.inset-R.across/2
   return {x:f.x+f.tx*along+f.nx*o,z:f.z+f.tz*along+f.nz*o,tx:f.tx,tz:f.tz,nx:f.nx,nz:f.nz,len:hoops*R.step}
 }
 export const rackRoom=W=>W>=STORY.rack.least&&W-STORY.rack.across-STORY.rack.inset>=STORY.rack.walk

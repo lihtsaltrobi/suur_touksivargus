@@ -12,6 +12,7 @@ import {edges} from './road-joins.js'
 import {labelsAt} from './areas.js'
 import {late} from './build-steps.js'
 import {waterbed} from './sea.js'
+import {flareAt,halfAt} from './street-edge-rules.js' // B1745
 import {BINS,BOLLARD,frameOf,binAt,bollardStreet,crossingBollards,spaced,alongOf,hash} from './street-bins-rules.js'
 
 const steel=0x2b2f33,band=0xe8e6df
@@ -66,7 +67,7 @@ export function* streetBins(t,inside){
     if(late())yield
     if(!own(...c.p)||c.way.width<6||c.way.bridge||!townOf(c.way))continue
     const bits=edges(c.way,(c.near+c.far)/2),sides=[[-1,4],[1,8]].filter(([,b])=>bits&b).map(([s])=>s)
-    for(const q of crossingBollards(c,sides,c.way.width))if(own(q.x,q.z)&&!shared.under(q.x,q.z,null,-.2)&&!busy(q.x,q.z,.15))bollards.push(q)
+    for(const q of crossingBollards(c,sides,c.way.width,s=>flareAt(c.way,(c.near+c.far)/2,s)))if(own(q.x,q.z)&&!shared.under(q.x,q.z,null,-.2)&&!busy(q.x,q.z,.15))bollards.push(q)
   }
   // And along the kerb by a square (the measured Vabaduse väljak, B1481).
   for(const ring of t.plaza?.paving||[])for(const w of ways){
@@ -74,7 +75,7 @@ export function* streetBins(t,inside){
     for(let i=1;i<w.line.length;i++){
       const [ax,az]=w.line[i-1],[bx,bz]=w.line[i],len=Math.hypot(bx-ax,bz-az),dx=(bx-ax)/len,dz=(bz-az)/len
       for(let d=BOLLARD.square/2;d<len;d+=BOLLARD.square)for(const s of [-1,1]){
-        const o=s*(w.width/2+BOLLARD.kerb),x=ax+dx*d+dz*o,z=az+dz*d-dx*o,u=x+dz*s*3,v=z-dx*s*3
+        const o=s*(halfAt(w,ax+dx*d+dz*s,az+dz*d-dx*s)+BOLLARD.kerb),x=ax+dx*d+dz*o,z=az+dz*d-dx*o,u=x+dz*s*3,v=z-dx*s*3
         if(own(x,z)&&inRing(ring,u,v)&&!onCrossing(x,z,.3)&&!shared.under(x,z,null,-.2)&&!busy(x,z,.15))bollards.push({x,z})
       }
     }

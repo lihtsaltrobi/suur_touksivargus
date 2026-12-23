@@ -22,7 +22,7 @@ export function* bends(t,surface){
     const beside=(k,dir)=>{const len=run[dir<0?k:k+1]-run[dir<0?k-1:k];return edges(way,run[k]+dir*len/Math.max(1,Math.ceil(len/10))/2)}
     for(let k=1;k<line.length-1;k++){
       const from=away(line[k-1],line[k]),to=away(line[k],line[k+1])
-      if(from&&to&&here(line[k]))surface.bend(line[k],from,to,width,way,beside(k,-1)&beside(k,1),way.flare&&[flareAt(way,run[k],-1),flareAt(way,run[k],1)])
+      if(from&&to&&here(line[k]))surface.bend(line[k],from,to,width,way,beside(k,-1)&beside(k,1),way.flare&&[flareAt(way,run[k],-1),flareAt(way,run[k],1)],run[k])
     }
     for(const [a,b] of [[0,1],[line.length-1,line.length-2]]){
       const out=line.length>1&&away(line[a],line[b])
@@ -30,7 +30,7 @@ export function* bends(t,surface){
       if(!out||!here(line[a])||forked.has(line[a].map(v=>v.toFixed(1)).join(',')))continue
       const key=line[a].map(v=>v.toFixed(1)).join(',')
       if(!ends.has(key))ends.set(key,[])
-      ends.get(key).push({out,way,width,start:a===0,edges:beside(a,a?-1:1),flare:way.flare&&[flareAt(way,run[a],-1),flareAt(way,run[a],1)]})
+      ends.get(key).push({out,way,width,start:a===0,run:run[a],edges:beside(a,a?-1:1),flare:way.flare&&[flareAt(way,run[a],-1),flareAt(way,run[a],1)]})
     }
   }
   // Pair the ends at a node that run on most nearly straight. A way that
@@ -54,7 +54,7 @@ export function* bends(t,surface){
       const width=Math.min(a.width,b.width),slim=a.width<b.width?a.way:b.way
       // B1746: the narrower one widens to the other there (street-edge-rules.js), seen as the bend runs.
       const thin=a.width<b.width?a:b,flare=thin.flare&&(thin===a?a.start:!b.start)?[...thin.flare].reverse():thin.flare
-      surface.bend([x,z],a.out.map(v=>-v),b.out,width,a.way.bridge?a.way:slim,(a.start?swapped(a.edges):a.edges)&(b.start?b.edges:swapped(b.edges)),flare)
+      surface.bend([x,z],a.out.map(v=>-v),b.out,width,a.way.bridge?a.way:slim,(a.start?swapped(a.edges):a.edges)&(b.start?b.edges:swapped(b.edges)),flare,slim===a.way?a.run:b.run)
       open.splice(best[1],1);open.splice(best[0],1)
     }
     for(const {way,start} of open){

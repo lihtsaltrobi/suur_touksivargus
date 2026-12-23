@@ -133,7 +133,7 @@ export function* streetStories(t,inside,distance,season=now.season){
     if(hash(p.x,p.z,146)>=STREET.cart*leanOf(place,'junk'))continue
     const f=frameOf(pavementWays,p.x,p.z,24)
     if(!f)continue
-    const W=shared.width(f.way),along=(hash(p.x,p.z,147)<.5?1:-1)*(9+hash(p.x,p.z,148)*9),o=f.way.width/2+W-.65
+    const W=shared.width(f.way),along=(hash(p.x,p.z,147)<.5?1:-1)*(9+hash(p.x,p.z,148)*9),o=f.half+W-.65
     if(W<2.6)continue
     const x=f.x+f.tx*along+f.nx*o,z=f.z+f.tz*along+f.nz*o
     if(!free(x,z,.8)||!paved(f,x,z)||onCrossing(x,z,1))continue

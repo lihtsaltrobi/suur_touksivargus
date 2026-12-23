@@ -12,6 +12,7 @@ import {kinds as cyclePaths,lanes,lane as cycleLane,laneAt,lineAt,fits,marks,bic
 import {lanesOf} from './traffic.js'
 import {pointAt,edges as edgesAt} from './road-joins.js'
 import {flareAt,flared,filledAt,ISLAND} from './street-edge-rules.js' // B1746
+import {pathJoins,clipTo} from './path-joins-rules.js' // B1745
 import {rank,lift as layer} from './road-layers.js'
 import {crossings as zebraPlan,stripes,stopLine,zebra,defaultTurns,arrowSpots} from './markings-rules.js'
 import {place as mapped,merge as crossingsOf} from './crossings-rules.js'
@@ -503,7 +504,8 @@ export function pavement(t,{snow=seasonCover.snow.value>0}={}){
   function* lay(cell){
     // B1729: of two footways or pavements in one layer, the one with the lower code is laid first and kept whole: a
     // named pedestrian street's pavers (pavementCode, below 0) over an unnamed asphalt footway (0) that joins it.
-    cell.sort((a,b)=>b.h-a.h||a.kind-b.kind||b.prio-a.prio||(a.carriage||b.carriage?0:a.code-b.code))
+    // B1745: of two footpaths the paved and the wider one (rankOf) goes on through the other.
+    cell.sort((a,b)=>b.h-a.h||(a.carriage||b.carriage?0:b.prio-a.prio)||a.kind-b.kind||b.prio-a.prio||(a.carriage||b.carriage?0:a.code-b.code))
     for(let i=0;i<cell.length;i++){
       if(late())yield
       const p=cell[i]
@@ -564,6 +566,90 @@ export function pavement(t,{snow=seasonCover.snow.value>0}={}){
     if(film===swept)return [0,0]
     const kind=way?.bike?(way.surface?null:'asphalt'):footwayKind(way,way?known(way).old:null)
     return kind==='cobbles'?[COBBLES,0]:kind==='pavers'?[0,pavementCode('pavers')]:kind==='asphalt'?[0,0]:[pattern(way),0]
+  }
+  // B1745: which of two footpaths goes on where they meet: the paved one, the wider one; and how the ends are cut there.
+  const rankOf=way=>{const [film]=[pathOf(way)[1]],[kind,code]=footway(way,film);return (look(way).paved?10:1)+way.width-(kind+code)*.001-pattern(way)*.0001}
+  let joined=null
+  const joins=()=>joined??=pathJoins([...t.ways||[],...t.reach||[]],rankOf)
+  // The streets with a raised pavement by 20 m cell, and whether a footpath w metres wide at x,z lies on one's pavement:
+  // 2 along the street, 1 across it, 0 not.
+  let walks=null
+  const wayside=(x,z,dx,dz,w)=>{
+    if(!walks){
+      walks=new Map()
+      for(const way of [...t.ways||[],...t.reach||[]])if(way.width>=6&&!way.passage&&way.line?.length>1&&look(way).paved&&raised(way)){
+        const r=way.width/2+shared.width(way)+2
+        for(let k=1,s=0;k<way.line.length;k++){
+          const [a,b]=way.line[k-1],[u,v]=way.line[k],len=Math.hypot(u-a,v-b)
+          if(len<.1){s+=len;continue}
+          const e={way,a,b,dx:(u-a)/len,dz:(v-b)/len,len,s,W:shared.width(way)}
+          for(let i=Math.floor((Math.min(a,u)-r)/20);i<=Math.floor((Math.max(a,u)+r)/20);i++)
+            for(let j=Math.floor((Math.min(b,v)-r)/20);j<=Math.floor((Math.max(b,v)+r)/20);j++){const c=i*65536+j,l=walks.get(c);if(l)l.push(e);else walks.set(c,[e])}
+          s+=len
+        }
+      }
+    }
+    const l=walks.get(Math.floor(x/20)*65536+Math.floor(z/20))
+    let on=0
+    if(l)for(const e of l){
+      const f=(x-e.a)*e.dx+(z-e.b)*e.dz,lat=(x-e.a)*e.dz-(z-e.b)*e.dx
+      if(f<0||f>e.len)continue
+      const side=lat>0?1:-1,out=Math.abs(lat)-e.way.width/2-flareAt(e.way,e.s+f,side)
+      if(out-w/2<e.W-.1&&out+w/2>KERB.stone+.1&&out>0&&edgesAt(e.way,e.s+f)&(side>0?8:4)&&!filledAt(e.way,e.s+f,side)){if(Math.abs(e.dx*dx+e.dz*dz)>.85)return 2;on=1}
+    }
+    return on
+  }
+  // Where along it a footpath is laid over a pavement and on the kerb's lift: [from, to, …] in metres. Only one that runs
+  // along the street for a while, then to where it leaves the pavement; one that just crosses it ends at its edge.
+  const over=new Map()
+  const overs=way=>{
+    let out=over.get(way)
+    if(out)return out
+    over.set(way,out=[])
+    if(!raised(way))return out
+    let s=0,from=-1,along=0,last=0
+    const close=(to,end)=>{if(from>=0&&along>=(end||from===0?3:5))out.push(from,to);from=-1;along=0}
+    for(let k=1;k<way.line.length;k++){
+      const [x,z]=way.line[k-1],[u,v]=way.line[k],len=Math.hypot(u-x,v-z)
+      if(len<.1){s+=len;continue}
+      const n=Math.max(1,Math.round(len/1.5)),dx=(u-x)/len,dz=(v-z)/len
+      for(let i=0;i<n;i++){
+        const f=(i+.5)/n,on=wayside(x+(u-x)*f,z+(v-z)*f,dx,dz,way.width),a=s+len*i/n
+        if(on){if(from<0)from=a;if(on>1)along+=len/n}else close(a,false)
+      }
+      s+=len
+    }
+    close(s+9,true)
+    return out
+  }
+  const above=(way,s)=>{const l=overs(way);for(let i=0;i<l.length;i+=2)if(s>=l[i]&&s<=l[i+1])return true;return false}
+  // B1745: a piece of a footpath: its ends cut where it meets another (path-joins-rules.js), and over the pavement beside
+  // a street. half: only a part of its width (a split cycle path's), which stops short of the other path.
+  const OVER=.0055
+  function footpath(point,d,len,offset,w,h,color,ground,film,way,run,half=false){
+    const cut=run==null?null:joins().get(way),s0=run+d-len/2,s1=run+d+len/2
+    let a=d-len/2-.03,b=d+len/2+.03
+    const stops=[],first=cut?.start,last=cut?.end
+    if(first&&s0<first.within){if(s0<.15)a-=first.extend;stops.push(first.within-run)}
+    if(last&&cut.total-s1<last.within){if(cut.total-s1<.15)b+=last.extend;stops.push(cut.total-last.within-run)}
+    const high=run==null?[]:overs(way)
+    for(const s of high)stops.push(s-run)
+    prio=way?rankOf(way):0
+    const lay=(p,q,planes,up)=>{
+      const m=(p+q)/2,l=q-p
+      if(!planes&&!up)return strip(point,m,l,offset,w,h,color,ground,film,away)
+      const poly=[[p,offset-w/2],[p,offset+w/2],[q,offset+w/2],[q,offset-w/2]].map(([s,o])=>point(s,o)),kept=planes?clipTo(poly,planes):poly
+      if(kept.length>2)area(kept,up?h+OVER:h,color,ground,film,away,up)
+    }
+    const at=[a,...stops.filter(s=>s>a+.05&&s<b-.05).sort((p,q)=>p-q),b]
+    for(let i=1;i<at.length;i++){
+      const p=at[i-1],q=at[i],s=run+(p+q)/2,up=high.length>0&&above(way,Math.max(0,s))
+      let planes=null
+      for(const e of [first&&s<first.within&&first,last&&s>cut.total-last.within&&last])if(e)planes=[...planes||[],...half?e.near:e.planes]
+      if(up)for(const [e,f] of steps(point,p,q,offset))lay(e,f,planes,true)
+      else lay(p,q,planes,false)
+    }
+    prio=0
   }
   // B1646: the cycle paths round the tile by 20 m cell, and whether one runs along a pavement's middle (from a to b)
   // within reach metres: then the pavement is not split, so the bike way is not laid twice.
@@ -1016,7 +1102,8 @@ export function pavement(t,{snow=seasonCover.snow.value>0}={}){
         strip(point,(s0+s1)/2,s1-s0,0,width,top,made.color,ground,lane,touch)
       }else{
         street=width>3?codeOf(way,kerbs):foot[1] // B1646: a pedestrian street's code
-        strip(point,d,len+.06,0,width,width>3?top:pathLift,width>3?made.color:path,ground,width>3?lane:film,touch)
+        if(width>3)strip(point,d,len+.06,0,width,top,made.color,ground,lane,touch)
+        else footpath(point,d,len,0,width,pathLift,path,ground,film,way,run)
       }
       paving=street=0;roadway=null;prio=0
       // B1411: cobbles, pavers and gravel carry no paint; a gravel road has no kerbs or pavements either.
@@ -1094,24 +1181,27 @@ export function pavement(t,{snow=seasonCover.snow.value>0}={}){
       const {bike,cycle,width}=way,made=look(way)
       if(!bike&&!cycle||!made.paved)return
       const ground=on(way),a=Math.max(d-len/2,from),b=Math.min(d+len/2,to)
-      const sign=(at,side,back=false,h=.093)=>{const k=back?-1:1;for(const poly of bicycle())area(poly.map(([u,v])=>point(at+u*k,side-v*k)),h,white,ground,marking)}
+      const sign=(at,side,back=false,h=.093,lifted=false)=>{const k=back?-1:1;for(const poly of bicycle())area(poly.map(([u,v])=>point(at+u*k,side-v*k)),h,white,ground,marking,away,lifted)}
       const signs=()=>marks(along-len/2,along+len/2).map(s=>d+s-along).filter(s=>s>a+1&&s<b-1)
       if(bike){
         const [kind,tint]=bike
         // B1729: the path's line and signs are paint, ranked over every surface (road-layers.js), but lie lower than a
         // carriageway's asphalt: where the path crosses one they showed through its asphalt far off. So they stop
         // there, as the path's own asphalt is cut away under the carriageway's (lay()), in runs of half a metre.
-        const clear=s=>!under(...point(s,0),way,0)
+        // B1745: and at another path's edge; beside a street they lie on the lift as the path does.
+        const ends=joins().get(way),near=ends&&[...ends.start?.near||[],...ends.end?.near||[]],past=2*width+3
+        const clear=s=>{const [x,z]=point(s,0),r=along-d+s;return !under(x,z,way,0)&&!(near?.length&&(r<past||r>ends.total-past)&&near.some(([a,b,c])=>a*x+b*z+c<0))}
+        const up=s=>above(way,along-d+s)
         if(kind===cyclePaths.split){
-          strip(point,d,len+.06,-width/4,width/2,.06,tint?red:grey,ground,swept)
+          footpath(point,d,len,-width/4,width/2,.06,tint?red:grey,ground,swept,way,along-d,true)
           const s0=d-len/2-.02,n=Math.max(1,Math.round((len+.04)/.5)),e=(len+.04)/n
-          for(let i=0,from=null;i<=n;i++){
-            const open=i<n&&clear(s0+e*(i+.5))
-            if(open&&from==null)from=s0+e*i
-            else if(!open&&from!=null){const to=s0+e*i;strip(point,(from+to)/2,to-from,0,.1,.072,white,ground,marking);from=null}
+          for(let i=0,from=null,high=false;i<=n;i++){
+            const open=i<n&&clear(s0+e*(i+.5)),now=open&&up(s0+e*(i+.5))
+            if(from!=null&&(!open||now!==high)){const to=s0+e*i;strip(point,(from+to)/2,to-from,0,.1,.072,white,ground,marking,away,high);from=null}
+            if(open&&from==null){from=s0+e*i;high=now}
           }
         }
-        for(const s of signs())if(clear(s))sign(s,kind===cyclePaths.split?-width/4:0,false,.072)
+        for(const s of signs())if(clear(s))sign(s,kind===cyclePaths.split?-width/4:0,false,.072,up(s))
         return
       }
       if(width<6||!fits(width,cycle)||b<=a)return
@@ -1216,8 +1306,9 @@ export function pavement(t,{snow=seasonCover.snow.value>0}={}){
     // edges (road-joins.js), of the way as it runs from `from` into `to`: B1746: a pavement, a kerb and an edge line only
     // where the pieces on both sides have them. Every bend had them, so along a median or between two carriageways side
     // by side, where the pieces have no pavement, lone wedges of pavement and kerb lay in the grass and on the asphalt.
-    // flare: what the way adds on the right and left there (street-edge-rules.js flareAt), as the bend runs.
-    bend(at,from,to,width,way=null,edges=31,flare=null){
+    // flare: what the way adds on the right and left there (street-edge-rules.js flareAt), as the bend runs. run: how far
+    // along the way it lies.
+    bend(at,from,to,width,way=null,edges=31,flare=null,run=null){
       const lanesWide=width
       if(flare)width+=2*flare[from[0]*to[1]-from[1]*to[0]>0?1:0] // the outer side
       // The wedge of a bend fans out from the centre line, so its slush is measured radially;
@@ -1233,7 +1324,9 @@ export function pavement(t,{snow=seasonCover.snow.value>0}={}){
       const meets=width>3&&way&&past&&beside([past],way).some(w=>inside(w,...past))?2:0
       street=width>3?codeOf(way,width>=6&&made.paved?3:0,meets):foot[1]
       if(width>3){roadway=way;prio=priority(way)}
-      for(const p of fan)area(p,width>3?lift(way):pathLift,width>3?made.color:path,ground,width>3?across:film,touch)
+      const high=width<=3&&way&&run!=null&&above(way,run) // B1745
+      if(width<=3&&way)prio=rankOf(way)
+      for(const p of fan)area(p,width>3?lift(way):high?pathLift+OVER:pathLift,width>3?made.color:path,ground,width>3?across:film,touch,high)
       paving=street=0;roadway=null;prio=0
       if(width<6||!made.paved||!rim)return
       // B1747: the cycle lane, its line and the edge line close on the outer side of a bend like the asphalt under them.

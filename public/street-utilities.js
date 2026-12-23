@@ -6,6 +6,7 @@
 // contact pad (contact-pads.js reads t.utilityPads).
 import {kerbs} from './streets.js'
 import {edges} from './road-joins.js'
+import {flareAt} from './street-edge-rules.js' // B1745
 import {waterbed} from './sea.js'
 import {slab as propSlab} from './props-rules.js'
 import {seedOf} from './material-variety-rules.js'
@@ -45,7 +46,7 @@ export function* streetUtilities(t,inside,distance){
     const spots=alongLine(way.line,CABINET.step,hash(way.line[0][0],way.line[0][1],62)*CABINET.step)
     for(const p of spots)for(const s of [1,-1]){
       if(hash(p.x+s,p.z,63)>=CABINET.share)continue
-      const q=cabinetAt(p,way.width,W,s)
+      const q=cabinetAt(p,way.width+2*flareAt(way,p.at,s),W,s)
       if(!own(q.x,q.z)||!(edges(way,p.at)&(s>0?8:4))||shared.under(q.x,q.z,null,-.3))continue
       if(crossings.some(c=>Math.hypot(c.p[0]-q.x,c.p[1]-q.z)<c.way.width/2+6))continue
       // Off a corner: no other street within a few metres (the sight lines at a junction).

@@ -4,6 +4,7 @@ import {KINDS,CLEAR,ROW,REACH,SHORE,LOT,CAP,sapling,choose,settingOf,placeOf,str
 import {tagsOf} from './ads-rules.js'
 import {labelsAt} from './areas.js'
 import {walkWidth} from './kerb-rules.js'
+import {halfAt} from './street-edge-rules.js' // B1745
 import {now} from './season.js'
 import {box,cyl,orb,spire,group,sign} from './art.js'
 import {waterbed} from './sea.js'
@@ -113,7 +114,7 @@ export function* growVerge(t,sites,inside,distance,clearVerge){
             const nx=side*(e-c)/len,nz=side*(a-d)/len
             const px=X+nx,pz=Z+nz
             if(t.solids.some(o=>inside(o,px,pz,.52)))continue
-            if(t.ways.some(w=>w.width>=4&&distance(w.line,px,pz,w.width/2)<w.width/2))continue
+            if(t.ways.some(w=>{if(w.width<4)return false;const r=halfAt(w,px,pz);return distance(w.line,px,pz,r)<r}))continue
             door={x:px,z:pz,y:ground(px,pz),a:Math.atan2(nx,nz)};nearest=range
             break
           }
@@ -138,7 +139,7 @@ export function* growVerge(t,sites,inside,distance,clearVerge){
       }
       if(len>=10)for(const d of [5.3,-5.3,6.6,-6.6]){
         const X=x+d*(v-z)/len,Z=z-d*(u-x)/len
-        if(t.solids.some(o=>inside(o,X,Z,.4))||t.ways.some(w=>w.width>=3&&distance(w.line,X,Z,w.width/2+.7)<w.width/2+.7))continue
+        if(t.solids.some(o=>inside(o,X,Z,.4))||t.ways.some(w=>{if(w.width<3)return false;const r=halfAt(w,X,Z)+.7;return distance(w.line,X,Z,r)<r}))continue
         const pole=group(t.g,X,h,Z,g.rotation.y)
         cyl(pole,0x47535d,0,3.05,0,.16,6.1,.16)
         box(pole,0x47535d,-d/2,5.98,0,Math.abs(d)+1,.09,.085)
@@ -169,7 +170,7 @@ export function* growVerge(t,sites,inside,distance,clearVerge){
     // B1200: cones left by a lamp post, a café chair by a bench, a box or a crate by a bin (breakables-rules.js).
     for(const [k,u,v] of strewn(kind,x,z)){
       const at=toWorld(x,z,a,u,v)
-      if(t.solids.some(o=>inside(o,at.x,at.z,.4))||t.ways.some(w=>distance(w.line,at.x,at.z,w.width/2+.4)<w.width/2+.4)||t.rails.some(l=>distance(l,at.x,at.z,1.5)<1.5))continue
+      if(t.solids.some(o=>inside(o,at.x,at.z,.4))||t.ways.some(w=>{const r=halfAt(w,at.x,at.z)+.4;return distance(w.line,at.x,at.z,r)<r})||t.rails.some(l=>distance(l,at.x,at.z,1.5)<1.5))continue
       const h=ground(at.x,at.z),turn=a+(chance(at.x,at.z,74)-.5)*1.2,o=group(t.g,at.x,h,at.z,turn)
       stand(t,thing(k,at.x,h,at.z),[o],strew(o,k,at.x,h,at.z,turn))
     }
@@ -191,17 +192,17 @@ export function* growVerge(t,sites,inside,distance,clearVerge){
   // The carriageways and their pavements' width (kerb-rules.js walkWidth).
   const roads=t.ways.filter(w=>w.width>=4&&w.line?.length>1).map(w=>{
     const m=w.line[w.line.length>>1]
-    return {w,half:w.width/2,walk:walkWidth(w,areas.length?labelsAt(areas,m[0],m[1]):[])}
+    return {w,walk:walkWidth(w,areas.length?labelsAt(areas,m[0],m[1]):[])}
   }),walkOf=new Map(roads.map(r=>[r.w,r.walk]))
   const byRoad=(x,z)=>{
     let best=null,gap=ROW+REACH
-    for(const r of roads){const d=distance(r.w.line,x,z,r.half+r.walk+gap)-r.half-r.walk;if(d<gap){gap=d;best=r}}
+    for(const r of roads){const half=halfAt(r.w,x,z),d=distance(r.w.line,x,z,half+r.walk+gap)-half-r.walk;if(d<gap){gap=d;best=r}}
     return best
   }
   // Off every carriageway's pavement (plus `pave`), every path by c.path, a house by c.house and the rails by c.rail.
   const open=(x,z,c=CLEAR.mapped,pave=.5)=>!(Math.hypot(x,z)<29||used.some(([u,v])=>Math.hypot(x-u,z-v)<1.9)||
     t.keep?.some(([u,v,r])=>Math.hypot(x-u,z-v)<r)||waterbed(t,x,z)||
-    t.solids.some(o=>inside(o,x,z,c.house))||t.ways.some(w=>{const r=w.width/2+(w.width>=4?(walkOf.get(w)??0)+pave:c.path);return distance(w.line,x,z,r)<r})||
+    t.solids.some(o=>inside(o,x,z,c.house))||t.ways.some(w=>{const r=halfAt(w,x,z)+(w.width>=4?(walkOf.get(w)??0)+pave:c.path);return distance(w.line,x,z,r)<r})||
     t.rails.some(l=>distance(l,x,z,c.rail)<c.rail))
   for(const d of t.details){
     const [kind,X,Z,size,tag]=d
@@ -209,7 +210,7 @@ export function* growVerge(t,sites,inside,distance,clearVerge){
     const cell=Math.floor(X/3)+','+Math.floor(Z/3)
     if(cells.size%16===0)yield
     if(cells.has(cell))continue
-    const ours=d.toompark,road=ours?null:byRoad(X,Z),spot=road?streetSpot(X,Z,road.w.line,road.half,road.walk):{x:X,z:Z,street:false}
+    const ours=d.toompark,road=ours?null:byRoad(X,Z),spot=road?streetSpot(X,Z,road.w.line,halfAt(road.w,X,Z),road.walk):{x:X,z:Z,street:false}
     if(!spot)continue // on the carriageway
     const c=kind==='shrub'?CLEAR.bush:CLEAR.mapped
     // B1287: a mapped tree a little off its spot (a measured crown and a street's row stay put), where that is open too.
@@ -238,7 +239,7 @@ export function* growVerge(t,sites,inside,distance,clearVerge){
     if(t.keep?.some(([u,v,r])=>Math.hypot(x-u,z-v)<r)||waterbed(t,x,z))continue
     const bush=kind==='bush',c=bush?CLEAR.bush:CLEAR.grown,cover=coverAt(x,z)
     const pave=w=>(walkOf.get(w)??0)+(bush?.5:cover===FOREST?1.5:CLEAR.grown.street)
-    if(t.solids.some(o=>inside(o,x,z,c.house))||t.ways.some(w=>{const r=w.width/2+Math.max(roadside(kind,w.width),w.width>=4?pave(w):0);return distance(w.line,x,z,r)<r}))continue
+    if(t.solids.some(o=>inside(o,x,z,c.house))||t.ways.some(w=>{const r=halfAt(w,x,z)+Math.max(roadside(kind,w.width),w.width>=4?pave(w):0);return distance(w.line,x,z,r)<r}))continue
     if(t.rails.some(l=>distance(l,x,z,4)<4))continue
     if(bush){(layer?under:grown).push(p);continue}
     const place=placeAt(x,z),k=choose(kind,{setting:settingOf({cover,shore:shore(x,z)}),place,x,z})

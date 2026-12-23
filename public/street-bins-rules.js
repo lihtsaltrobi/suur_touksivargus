@@ -6,6 +6,7 @@
 // Pure, for street-bins.js and the tests.
 import {prewar} from './housing-rules.js'
 import {roadClass} from './jams-rules.js'
+import {halfAt} from './street-edge-rules.js'
 
 // Metres. inset: a bin's middle from the pavement's outer edge; stop/bench/crossing/shop: how far along the street
 // from what it stands by; share: of the benches and crossings that get one (by place); apart: the least room between
@@ -32,10 +33,12 @@ export function frameOf(ways,x,z,reach=25){
       best={way:w,x:px,z:pz,tx,tz,nx:tz*side,nz:-tx*side,side,d,e:d-w.width/2}
     }
   }
+  // B1745: half: to the asphalt's edge there, also where the street widens (street-edge-rules.js).
+  if(best){best.half=halfAt(best.way,x,z);best.e=best.d-best.half}
   return best
 }
 // A bin's spot along a frame: `along` metres along the street from its point, on the pavement W metres wide.
-export const binAt=(f,along,W)=>{const o=f.way.width/2+Math.max(.6,W-BINS.inset);return {x:f.x+f.tx*along+f.nx*o,z:f.z+f.tz*along+f.nz*o,a:Math.atan2(f.tx,f.tz)}}
+export const binAt=(f,along,W)=>{const o=(f.half??f.way.width/2)+Math.max(.6,W-BINS.inset);return {x:f.x+f.tx*along+f.nx*o,z:f.z+f.tz*along+f.nz*o,a:Math.atan2(f.tx,f.tz)}}
 // Whether a street gets bollards at its crossings: the main roads, and every street in the pre-war centre and the
 // Old Town. labels: areas.js labelsAt.
 export function bollardStreet(way,labels=[]){
@@ -43,11 +46,12 @@ export function bollardStreet(way,labels=[]){
   return roadClass(way)==='main'||prewar.has(q)
 }
 // The bollards at one crossing (crossings-rules.js: p its middle, dir the street's heading, near/far along it) on the
-// sides with a pavement (+1 its left, -1 its right): a pair past each end of the dropped kerb.
-export function crossingBollards(c,sides,width){
+// sides with a pavement (+1 its left, -1 its right): a pair past each end of the dropped kerb. wider(s): what the
+// street is wider there on that side.
+export function crossingBollards(c,sides,width,wider=()=>0){
   const half=Math.abs(c.far-c.near)/2+BOLLARD.gap,[dx,dz]=c.dir,out=[]
   for(const s of sides)for(const k of [-1,1])for(const extra of [0,BOLLARD.pair]){
-    const along=k*(half+extra),o=s*(width/2+BOLLARD.kerb)
+    const along=k*(half+extra),o=s*(width/2+wider(s)+BOLLARD.kerb)
     out.push({x:c.p[0]+dx*along+dz*o,z:c.p[1]+dz*along-dx*o})
   }
   return out
