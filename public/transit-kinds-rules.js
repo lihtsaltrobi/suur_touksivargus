@@ -19,7 +19,7 @@ export const shapes={
   long:{length:8.8,sections:2,side:1.75,doors:[[-3,.55],[-2.3,3]],axles:[[[-1.7,true],[2.9]],[[.95]]]},
   4:{length:9.6,sections:3,side:0,doors:[[-2.45,2.7],[-2.6,2.6],[-2.7,2.45]]},
   old:{length:8.9,sections:2,side:0,doors:[[-2.35,2.3],[-2.3,2.35]]},
-  8:{length:13.6,sections:1,side:1.75,doors:[[-5.6]]}
+  8:{length:13.6,sections:1,side:1.75,doors:[[-5.6]],axles:[[[-4.1,true],[3.5],[4.75]]]}
 }
 // Metres from the front of a vehicle to its rear.
 export const bulk=q=>q.sections*q.length+(q.sections-1)*gap

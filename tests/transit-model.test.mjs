@@ -22,19 +22,18 @@ test('the long bus drives on its lines, every other tram is an old one',()=>{
 })
 test('every section has its doors, wheels clear of them, and three shapes within the budget',()=>{
   for(const [kind,q] of Object.entries(shapes)){
-    if(kind==='8')continue
     for(let i=0;i<q.sections;i++){
-      const made=built(new T.Group(),isNaN(kind)?kind:+kind,i),n=g=>g.attributes.position.count/3
+      const made=built(new T.Group(),isNaN(kind)?kind:+kind,i,kind==='8'?{paint:0x112233,stripe:0x445566}:null),n=g=>g.attributes.position.count/3
       assert.ok(made.mesh.geometry.userData.lamps||i&&i<q.sections-1||kind==='4','lamps')
       assert.ok(n(made.mesh.geometry)<7000);assert.ok(n(made.far[0])<1200&&n(made.far[1])<n(made.far[0]),kind+' '+n(made.far[0]))
       made.mesh.geometry.computeBoundingBox();const b=made.mesh.geometry.boundingBox
-      assert.ok(b.min.y>-.02&&b.max.x<1.6&&b.min.x>-1.6&&b.min.z>-q.length/2-.3&&b.max.z<q.length/2+.3,kind+JSON.stringify(b))
+      assert.ok(b.min.y>-.02&&b.max.x<1.65&&b.min.x>-1.65&&b.min.z>-q.length/2-.5&&b.max.z<q.length/2+.3,kind+JSON.stringify(b))
       const axles=(q.axles?.[i]||[]);assert.equal((made.mesh.geometry.userData.pieces||[]).filter(p=>p.kind==='wheel').length,axles.length*2)
       for(const [z] of axles)for(const d of q.doors[i])assert.ok(Math.abs(z-d)>.48+.5,kind+' a wheel in the door')
     }
   }
-  for(const f of ['bus','tram'])assert.ok(statSync(new URL('../public/models/'+f+'.glb',import.meta.url)).size<300e3)
-  assert.equal(models.count,Object.keys({bus:1,tram:1}).length)
+  for(const f of ['bus','tram','coach'])assert.ok(statSync(new URL('../public/models/'+f+'.glb',import.meta.url)).size<300e3)
+  assert.equal(models.count,3)
 })
 test('the cabin, its windows and the people outside use the same doors',()=>{
   for(const [kind,q] of Object.entries(shapes)){

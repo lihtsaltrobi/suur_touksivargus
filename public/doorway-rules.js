@@ -113,9 +113,9 @@ export function busDoors(kind,i,made=false){
 }
 // The intercity coach: one door at the front right with steps up to the floor over the hold, seats two and two, lockers.
 export const coachDoor={z:-5.55,w:.96,low:.5,high:2.95}
-export function coachDoors(){
-  const c=cabins[8],{z,w,low,high}=coachDoor,F=c.floor,C=3.2,front=-6.72,back=6.6,parts=[],add=(...a)=>parts.push({...part(...a),inside:true})
-  const holes=[{low:[.5,low,z-w/2],high:[1.5,high,z+w/2]},{low:[-1.2,F-.04,front],high:[1.2,C+.04,back]}]
+export function coachDoors(made=false){
+  const c=cabins[8],{z,w,low,high}=coachDoor,F=c.floor,C=3.2,front=made?-6.2:-6.72,back=made?6.42:6.6,parts=[],add=(...a)=>parts.push({...part(...a),inside:true})
+  const holes=[{low:[.5,low,z-w/2],high:[1.5,high,z+w/2]},...made?[]:[{low:[-1.2,F-.04,front],high:[1.2,C+.04,back]}]]
   add('box',0x7a5c3e,0,F-.02,(z+w/2+back)/2,2.4,.04,back-z-w/2);add('box',0x3a3f47,-.35,F-.02,z,1.7,.04,w);add('box',0x3a3f47,0,F-.02,(front+z-w/2)/2,2.4,.04,z-w/2-front)
   // Two steps up from the door, their yellow edges, the well's walls.
   for(const [k,y] of [[0,.55],[1,.92]]){add('box',0x4a5059,1.02-k*.3,y-.03,z,.34,.06,w);add('box',yellow,1.18-k*.3,y+.003,z,.03,.01,w);add('box',0x5d6572,.86-k*.3,y+.16,z,.02,.36,w)}
@@ -133,7 +133,7 @@ export function coachDoors(){
   // The door swung out and aside to the front of its opening, as on every coach: outwards and along the side.
   parts.push(part('box',ink,1.42,1.72,z+w*.98,.05,2.5,w),part('box',0x1b2735,1.45,1.9,z+w*.98,.02,1.9,w-.16),part('box',0x8d949c,1.34,2.7,z+w*.55,.16,.04,.04))
   for(const s of [-1,1])parts.push(part('box',ink,1.24,(low+high)/2,z+s*(w/2+.02),.12,high-low,.05))
-  return {holes,parts,panes:{low:1.2,high:1.31,y:F},floor:F,ceil:C}
+  return {holes,parts,panes:made?null:{low:1.2,high:1.31,y:F},spare:made?wells:null,floor:F,ceil:C}
 }
 // A train car as trains-art.js builds it: x along it, the cab towards +x, its doors open on side (+1: larger z). length:
 // over the gangways, end: where the straight body ends before a cab's nose.

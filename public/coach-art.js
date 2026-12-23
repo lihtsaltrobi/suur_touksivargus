@@ -8,6 +8,8 @@ import {doorsOn} from './doorway.js'
 import {coachDoors} from './doorway-rules.js'
 import {floor,operators} from './coach-rules.js'
 
+import {built} from './transit-model.js'
+
 const L=13.6,glass=0x1b2735
 const hex=c=>'#'+c.toString(16).padStart(6,'0')
 function snail(ctx,x,y,s,flip){
@@ -115,7 +117,12 @@ function display(g,text,z,a){
 }
 export function build(root,ref,to){
   // shell: all that is seen from outside, hidden while the camera is in the cabin (coach-inside.js).
-  const o=operators[ref]||operators.KT,purple=o.body,lime=o.stripe,g=group(root),shell=g.userData.shell=group(g),body=group(shell)
+  const o=operators[ref]||operators.KT,purple=o.body,lime=o.stripe,g=group(root),shell=g.userData.shell=group(g)
+  const dress=(front,rear)=>{for(const d of [-1,1])livery(shell,d,o);display(shell,ref+'  '+to,front,Math.PI);display(shell,ref+'  '+to,rear,0)}
+  // B1821: from Blender (tools/blender/coach.py); the hand-built one below stands in until its file is there.
+  const made=built(shell,8,0,{paint:purple,stripe:lime,glass:0x22303f},'-'+purple+'-'+lime)
+  if(made){g.userData.doors=doorsOn(made.mesh,'intercity-made-'+purple+'-'+lime,()=>coachDoors(true),made.far);dress(-L/2+.21,L/2-.03);return g}
+  const body=group(shell)
   // Shell: hull, glass band, roof, lime stripes, bumpers.
   box(body,purple,0,1.17,0,2.55,1.5,L)
   box(body,glass,0,2.6,0,2.54,1.32,L-.1)
@@ -141,9 +148,7 @@ export function build(root,ref,to){
   }
   // B1815: one mesh a livery, whose door opens at a stop as the city buses' do.
   bake(body,'intercity-'+purple+'-'+lime);g.userData.doors=doorsOn(body.children[0],'intercity-doors-'+purple+'-'+lime,coachDoors)
-  for(const d of [-1,1])livery(shell,d,o)
-  display(shell,ref+'  '+to,-L/2-.06,Math.PI)
-  display(shell,ref+'  '+to,L/2+.06,0)
+  dress(-L/2-.06,L/2+.06)
   return g
 }
-export const kind={name:'Kiirtigu',title:'coach',length:L,sections:1,side:1.75,floor,tag:2.1,build}
+export const kind={name:'Kiirtigu',title:'coach',length:L,sections:1,side:1.75,floor,tag:2.1,top:3.7,build}

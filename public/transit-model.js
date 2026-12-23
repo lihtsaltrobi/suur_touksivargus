@@ -9,7 +9,7 @@ import {group,wheel,box,bake,models as baked,bakedGeometry} from './art.js'
 import {shapes} from './transit-kinds-rules.js'
 import {PLAIN,GLASS,HEAD,TAIL,PAINT,LIT} from './car-shine-rules.js'
 
-const files={bus:'bus.glb',tram:'tram.glb'},parts={}
+const files={bus:'bus.glb',tram:'tram.glb',coach:'coach.glb'},parts={}
 // The colours of the city's lines; trim: the belt under the windows.
 export const paints={1:{color:0x1f9e89,trim:0xf3efe2},2:{color:0x2d6fc8,trim:0xf3efe2},4:{color:0xd8432b,trim:0xf6d64a},old:{color:0xd8432b,trim:0xf3efe2}}
 // What each part is: its colour and its kind for the shared car material (car-shine-rules.js).
@@ -19,14 +19,14 @@ const looks={
   roof:[0xe9e5d8,PLAIN],well:[0x16171a,PLAIN],fold:[0x2b3038,PLAIN],fold2:[0x4a515b,PLAIN],tyre:[0x202329,PLAIN],rim:[0xc6ced6,PLAIN],hub:[0x59626c,PLAIN],
   red:[0xd3202c,PLAIN],teal:[0x2fa9a8,PLAIN],door:[0xd8dad6,PLAIN]
 }
-// Each body: its file, the parts of each section [name, packs worn over it]; the wheels stand as transit-kinds-rules.js has the axles.
+// Each body: its file, the parts of each section [name, packs worn over it]; the wheels ([how far out, radius, holes in the rim]) stand as transit-kinds-rules.js has the axles.
 const bodies={
   1:{file:'bus',sections:[['Bus','gas']]},2:{file:'bus',sections:[['Bus','troll']]},
   long:{file:'bus',sections:[['Long0'],['Long1']]},
-  4:{file:'tram',sections:[['New0'],['New1'],['New2']]},old:{file:'tram',sections:[['Old0'],['Old1']]}
+  4:{file:'tram',sections:[['New0'],['New1'],['New2']]},old:{file:'tram',sections:[['Old0'],['Old1']]},
+  8:{file:'coach',sections:[['Coach']],wheel:[1.12,.5,10]}
 }
-const wipes={1:[1.42,-6,.153,.85],2:[1.42,-6,.153,.85],long:[1.42,-4.4,.153,.85],4:[1.25,-4.71,.47,.62],old:[1.21,-4.43,.24,.58]}
-const track=1.10,radius=.48,holes=8
+const wipes={1:[1.42,-6,.153,.85],2:[1.42,-6,.153,.85],long:[1.42,-4.4,.153,.85],4:[1.25,-4.71,.47,.62],old:[1.21,-4.43,.24,.58],8:[1.5,-6.8,.17,.95]}
 async function load(file){
   try{
     const {scene}=await new GLTFLoader().parseAsync(await bytes(files[file]),''),own=new Map()
@@ -51,7 +51,7 @@ export function add(o,file,prefix,own){
   return o
 }
 // One section with its wheels, ready to bake; lod: 0 near, 1 and 2 for afar.
-export function assemble(o,file,[name,...packs],own,lod=0,wheels=[],size=[track,radius],wipe=null){
+export function assemble(o,file,[name,...packs],own,lod=0,wheels=[],[track,size,holes]=[1.10,.48,8],wipe=null){
   const at=name+'_'+(lod?'lod'+lod+'_':'')
   add(o,file,at,own);for(const pack of packs)add(o,file,at+pack+'_',own)
   // Two arms at the foot of the windscreen (parts.js wipes with them): height, z, how it leans, their length.
@@ -60,7 +60,7 @@ export function assemble(o,file,[name,...packs],own,lod=0,wheels=[],size=[track,
     for(const x of [-long*1.02,long*.06]){const arm=group(o,x,y,z);arm.rotation.x=slope;arm.userData.part={kind:'wiper',way:1};box(arm,0x1a1f28,long/2,0,0,long,.032,.02);box(arm,0x1a1f28,0,0,0,.07,.07,.03)}
   }
   if(!lod)for(const [z,front] of wheels)for(const d of [-1,1]){
-    const hub=add(wheel(o,d*size[0],size[1],z,size[1],Math.PI*2/holes,!!front),file,'wheel_',own);if(d<0)for(const m of hub.children)m.rotation.y=Math.PI
+    const hub=add(wheel(o,d*track,size,z,size,Math.PI*2/holes,!!front),file,'wheel_',own);if(d<0)for(const m of hub.children)m.rotation.y=Math.PI
   }
   return o
 }
@@ -72,10 +72,12 @@ export function shaped(g,key,fill){
   const far=[1,2].map(lod=>{const k=key+'-lod'+lod;if(!baked.has(k)){const o=new T.Group();fill(o,lod);baked.set(k,bakedGeometry([o]))}return baked.get(k)})
   return {mesh:body.children[0],far}
 }
-export function built(g,kind,i){
+// own: its colours, else those of its line; key: what tells its paint from another's.
+export function built(g,kind,i=0,own=null,key=''){
   const q=bodies[kind];if(!q||!models.has(kind))return null
-  const c=paints[kind]||paints[1],own={paint:c.color,trim:c.trim}
-  return shaped(g,'transit-'+kind+'-'+i,(o,lod)=>assemble(o,q.file,q.sections[i],own,lod,shapes[kind].axles?.[i],undefined,i?null:wipes[kind]))
+  const c=paints[kind]||paints[1]
+  own??={paint:c.color,trim:c.trim}
+  return shaped(g,'transit-'+kind+'-'+i+key,(o,lod)=>assemble(o,q.file,q.sections[i],own,lod,shapes[kind].axles?.[i],q.wheel,i?null:wipes[kind]))
 }
 const loading=Promise.all(Object.keys(files).map(load))
 if(new URL(import.meta.url).protocol==='file:')await loading // the node tests want them all

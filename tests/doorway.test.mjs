@@ -35,8 +35,11 @@ for(const made of [true,false])test('through the open doors of a bus, trolleybus
   }
 })
 test('the coach door opens on its steps, a train car on its vestibules, on the platform side only',()=>{
+  for(const made of [true,false]){
+  if(!made)models.drop('coach')
   const g=build(new T.Group(),'KT','Tartu'),mesh=g.userData.shell.children[0].children[0]
   assert.ok(look(mesh.geometry,1.8,coachDoor.z)>1.2);g.userData.doors(true);assert.ok(look(mesh.geometry,2,coachDoor.z)<.9)
+  }
   for(const [kind,length] of [['skoda',26.4],['flirt',18.6],['flirt',17.6]])for(const cab of [true,false])for(const side of [-1,1]){
     const {skin,open}=car(kind,length,cab),geo=open(side)
     for(const x of kinds[kind].doors){

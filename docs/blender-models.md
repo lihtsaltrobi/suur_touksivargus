@@ -131,6 +131,7 @@ A long vehicle is not lofted along its length like a car (B1821). `tools/blender
 | --- | --- |
 | `bus.py` | `Bus`, what stands on its roof (`Bus_gas`, `Bus_troll` for the trolleybus), `Long0` and `Long1` (the halves of the 18 m bus), `wheel` |
 | `tram.py` | `New0`-`New2` (the low tram), `Old0`, `Old1` (the old one of two sections) |
+| `coach.py` | `Coach`, `wheel`; `paint` and `stripe` are the company's colours (`coach-art.js`), its name and picture a plane of their own as before |
 
 * **`public/transit-kinds-rules.js`** says which body a departure has (`bodyOf`) and where its doors and axles are. The cabin one walks in, the windows, the people at the stop, the server's clamp and the timetable's plan all read it from there: change a door there **and** in the script. A longer body needs `node tools/plan-transit.mjs` (three minutes) again.
 * **`public/transit-model.js`** loads the files after the start, colours and bakes a section, and gives `doorway.js` its two plainer shapes. `buses.js` builds the vehicles near again once their file is there; without it the hand-built ones drive.
@@ -146,3 +147,4 @@ A long vehicle is not lofted along its length like a car (B1821). `tools/blender
 | Long bus | new, 4 | 4620 | 13 100 | 1508, 626 |
 | New tram | 5 → 5 | 4768 → 3244 | 19 045 → 14 500 | 1718, 1218 |
 | Old tram | new, 4 | 2844 | 9970 | 1408, 796 |
+| Coach | 5 → 5 | 824 → 4148 | 2403 → 5664 | 994, 376 |
