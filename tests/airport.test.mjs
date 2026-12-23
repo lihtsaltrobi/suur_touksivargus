@@ -98,15 +98,30 @@ test('everyone sees the same planes; they leave towards where they fly and come 
   assert.ok(Math.abs(heading08*180/Math.PI-90)<2)
 })
 const open=[()=>0,()=>false],fly=(h,input,seconds,...world)=>{let last='';for(let i=0;i<seconds*60;i++){last=stepPlane(h,input,1/60,...world.length?world:open)||last;if(last==='crash')break}return last}
-test('the little plane starts from a short run, flies level and lands softly with the nose down',()=>{
+// B1880: a little autopilot, as a player would fly it: the stick towards a nose angle, and wings towards a bank.
+const toward=(h,pitch,bank=0,more={})=>({...more,rise:Math.max(-1,Math.min(1,(pitch-h.pitch)*8)),turn:Math.max(-1,Math.min(1,(bank-h.roll)*3))})
+const hold=(h,vy,bank=0,more={})=>toward(h,Math.max(-.25,Math.min(.4,h.pitch+(vy-h.vy)*.03)),bank,more)
+const steer=(h,seconds,f)=>{let last='';for(let i=0;i<seconds*60;i++){last=stepPlane(h,f(h),1/60,...open)||last;if(last==='crash'||last==='land')break}return last}
+test('B1880: the little plane is flown, not driven: it keeps its attitude, banks to turn, and lands only with a flare',()=>{
   assert.ok(run()<90,'run '+run())
   const h=craft({x:0,z:0,y:0,a:0})
   fly(h,{rise:1},3);assert.ok(h.landed,'no lift without speed')
-  fly(h,{gas:1},5);assert.equal(fly(h,{gas:1,rise:1},3),'lift');assert.ok(h.y>8&&h.z<-60)
-  fly(h,{},4);const y=h.y;fly(h,{},5);assert.ok(Math.abs(h.y-y)<2,'level');assert.ok(h.speed>35)
-  const a=h.a;fly(h,{turn:1},2);assert.ok(h.a>a+.6&&h.roll>.5);fly(h,{},2);assert.ok(Math.abs(h.roll)<.05)
-  fly(h,{gas:-1},1.6);assert.equal(fly(h,{rise:-1},14),'land');assert.ok(h.landed);fly(h,{gas:-1},6);assert.ok(canLeave(h))
-  fly(h,{gas:1},9);fly(h,{gas:1,rise:1},30);assert.ok(h.y<=plane.ceiling+2)
+  fly(h,{gas:1},4);assert.equal(fly(h,{gas:1,rise:1},3),'lift');assert.ok(h.y>2&&h.z<-40)
+  steer(h,8,h=>toward(h,.1,0,{gas:1}));assert.ok(h.y>15,'climbs '+h.y)
+  // Let go: the attitude stays (no wings levelling themselves at once), and a bank keeps turning the plane.
+  steer(h,1.5,h=>toward(h,h.pitch,.5));const roll=h.roll,a=h.a
+  fly(h,{gas:0},2);assert.ok(Math.abs(h.roll-roll)<.15,'the bank stays '+h.roll);assert.ok(h.a>a+.2,'and it turns')
+  // Level again at cruise power: altitude held with the nose a little up, as in a real plane.
+  h.power=.7;steer(h,20,h=>hold(h,0,0));assert.ok(Math.abs(h.vy)<.5&&h.pitch>-.05&&h.pitch<.12,'level '+h.vy+' '+h.pitch)
+  // A level turn: the bank costs lift, so the nose comes up, and it turns as fast as bank and speed make it.
+  const y=h.y,a2=h.a;steer(h,6,h=>hold(h,0,.5));assert.ok(Math.abs(h.y-y)<3&&h.a-a2>.6,'turn '+(h.a-a2)+' '+(h.y-y))
+  // Down: low power, a gentle sink, a flare near the ground, wings level: it lands.
+  h.power=.25;assert.equal(steer(h,120,h=>hold(h,h.y>5?-2.5:-.8,0,{gas:h.y<5?-1:0})),'land');assert.ok(h.landed)
+  fly(h,{gas:-1},8);assert.ok(canLeave(h))
+  // Nose down all the way, as the old plane allowed: it digs in.
+  const dive={...craft({x:0,z:0}),y:40,landed:false,speed:30};assert.equal(fly(dive,{rise:-1},14),'crash')
+  // The air thins: full power and the nose up do not take it far past the ceiling.
+  const up={...craft({x:0,z:0}),y:20,landed:false,speed:30,power:1};steer(up,60,h=>toward(h,.15,0,{gas:1}));assert.ok(up.y<=plane.ceiling*1.25,'ceiling '+up.y)
 })
 test('it stalls when too slow, and walls, water and a low wing wreck it',()=>{
   const up=more=>({...craft({x:0,z:0,y:0,a:0}),y:60,landed:false,speed:30,...more})

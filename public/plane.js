@@ -45,7 +45,7 @@ function board(q=stands[0]){
   if(p.ride||p.seat||p.carry||w.game)return
   net.change({[q.key]:{x:s.x,y:s.y,z:s.z,a:s.a,owner:net.id}},()=>{
     copter.stop();own=q;h=craft(s);G.heli=h;keys.clear();G.aimHeld=G.fireHeld=false;G.vehicleLook=0;G.pitch=.16;look=p.a=h.a
-    share();net.update();toast(q.name+' · W annab gaasi, '+Math.round(q.spec.lift*3.6)+' km/h juures Space tõstab nina')
+    share();net.update();toast(q.name+' · W gaas, '+Math.round(q.spec.lift*.9*3.6)+' km/h juures Space tõstab nina · õhus A/D kallutab, kurvis tõmba nina üles, maandudes tõsta nina enne maad')
   },()=>toast(net.online?'Lennuk pole vaba':'Ühendus puudub'))
 }
 function leave(crash=false){
@@ -128,9 +128,13 @@ onPrompt(177,()=>{
 })
 onFrame(307,()=>{
   if(!h||w.game)return
-  const kmh=Math.round(h.speed*3.6),high=Math.round(h.y-floor(h.x,h.z)),slow=!h.landed&&h.speed<own.spec.lift
-  G.objective=own.name+' · gaas '+Math.round(h.power*100)+'% · '+kmh+' km/h · kõrgus '+high+' m · '+(slow?'LIIGA AEGLANE · lisa gaasi (W)':
-    h.landed?h.speed>=own.spec.lift?'Space tõuseb õhku':'W gaas · S pidur · A/D pööre':'Space nina üles · Shift alla · A/D pööre · W/S gaas')
+  // B1880: the instruments a pilot reads: airspeed, height, climb or sink, and the warnings that matter now.
+  const kmh=Math.round(h.speed*3.6),high=Math.round(h.y-floor(h.x,h.z)),slow=!h.landed&&h.speed<own.spec.stall*1.15
+  const vs=(h.vy>=0?'+':'')+h.vy.toFixed(1)+' m/s',bank=Math.round(Math.abs(h.roll)*180/Math.PI)
+  const note=slow?'SAKKUMISOHT · nina alla, lisa gaasi (W)':h.landed?h.speed>=own.spec.lift*.85?'Space tõstab nina, lennuk tõuseb':'W gaas · S pidur · A/D pööre':
+    high<12&&h.vy<-.5?(h.vy<-own.spec.soft?'LIIGA KIIRE LASKUMINE · tõsta nina (Space)':'maandumine: tiivad otse, nina veidi üles'):
+    bank>40?'järsk kallutus · tõmba nina üles või tiivad tagasi (A/D)':'A/D kallutab · Space/Shift nina · W/S gaas'
+  G.objective=own.name+' · gaas '+Math.round(h.power*100)+'% · '+kmh+' km/h · kõrgus '+high+' m · '+vs+(h.landed?'':' · kallutus '+bank+'°')+' · '+note
 })
 onUi(466,()=>{
   for(const q of stands){

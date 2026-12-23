@@ -10,32 +10,40 @@ export const hangars=[{key:'plane',...hangar,name:'Pääsuke P-1',spec:plane,k:1
 const defaults=plane,clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v)),ease=(from,to,k)=>from+(to-from)*(1-Math.exp(-k))
 export const craft=at=>({x:at.x,y:at.y??0,z:at.z,a:at.a??0,speed:0,vy:0,power:0,pitch:0,roll:0,landed:true})
 
-// One step. input {gas, turn, rise} in -1…1: gas opens and closes the throttle and brakes on the ground, turn 1 is to
-// the left, rise lifts the nose. ground(x,z) is the floor under the plane, blocked(x,y,z) whether something solid is
+// One step. input {gas, turn, rise} in -1…1: gas opens and closes the throttle and brakes on the ground, turn 1 rolls
+// to the left, rise lifts the nose. ground(x,z) is the floor under the plane, blocked(x,y,z) whether something solid is
 // there, wet(x,z) whether that floor is water. Returns 'crash', 'bump', 'land', 'lift' or ''.
+// B1880: flown like a light aircraft (rob #22536: as in Flight Simulator 2024), not on rails. The stick turns the plane
+// at a rate and it keeps its attitude when let go (only a little levelling of the wings); the wings carry with the square
+// of the airspeed and the angle the nose makes with the way it goes, banking takes lift away, so a turn wants the nose
+// pulled up and costs speed; it turns as fast as its bank and speed make it (g·tan(bank)/v); climbing costs speed and
+// diving gains it; below the stall the wing lets go and the nose drops; no cushion near the ground: a landing wants a
+// flare, a low sink, the wings level and the nose not down. The air thins towards the ceiling.
+const G=9.81
 export function stepPlane(h,{gas=0,turn=0,rise=0},dt,ground,blocked,wet=()=>false,plane=defaults){
   h.power=clamp(h.power+gas*plane.gas*dt,0,1)
-  const want=h.power*plane.most,floor=ground(h.x,h.z)
-  // It gathers speed briskly, and loses it slowly in the air and quickly under the brakes.
-  h.speed+=want>h.speed?Math.min(plane.push*(1-h.speed/plane.most*.6),(want-h.speed)*1.2)*dt:(want-h.speed)*(h.landed?.45:plane.drag)*dt
+  const floor=ground(h.x,h.z),high=h.y-floor,thin=clamp(1-high/(plane.ceiling*1.25),0,1)
+  // Thrust falls off towards the top speed and in thin air; drag grows with the square of the speed.
+  const thrust=h.power*plane.push*(1-.5*h.speed/plane.most)*(h.landed?1:thin),drag=plane.push*.5*(h.speed/plane.most)**2
   if(h.landed){
+    h.speed=Math.max(0,h.speed+(thrust-drag-(h.power<.05?.3:0))*dt)
     if(gas<0)h.speed=Math.max(0,h.speed-plane.brake*dt)
     h.a+=turn*dt*.95*Math.min(1,h.speed/5)*(1-.55*Math.min(1,h.speed/plane.lift))
-    h.pitch=ease(h.pitch,h.speed>plane.lift*.8&&rise>0?.12:0,dt*4);h.roll=ease(h.roll,0,dt*6);h.vy=0
-    if(h.speed>=plane.lift&&rise>0){h.landed=false;h.vy=1.2;h.y=floor;return 'lift'}
+    // Rotation: past most of the lift speed the nose comes up with the stick, and the plane flies when the wings carry it.
+    h.pitch=ease(h.pitch,h.speed>plane.lift*.8&&rise>0?.16:0,dt*2.5);h.roll=ease(h.roll,0,dt*6);h.vy=0
+    if(lift(h,plane,0)>1.02){h.landed=false;h.vy=.8;h.y=floor;return 'lift'}
   }else{
-    h.roll=ease(h.roll,turn*plane.bank,dt*2.4)
-    h.a+=h.roll/plane.bank*plane.turn*dt
-    h.pitch=ease(h.pitch,rise*plane.nose,dt*1.8)
-    h.speed=Math.max(0,h.speed-Math.sin(h.pitch)*9*dt)
-    // Below the stall speed the wings carry less and less, whatever the stick says.
-    const weak=clamp((plane.lift-h.speed)/(plane.lift-plane.stall),0,1),high=h.y-floor
-    let climb=h.speed*Math.sin(h.pitch)-weak*9
-    climb=Math.min(climb,(plane.ceiling-high)*.6)
-    // Close to the ground the air holds it up, so that the nose can stay down all the way to a soft landing. Too slow,
-    // it comes down hard.
-    climb=Math.max(climb,-(1.6+high*.55)*(1+weak*2.6))
-    h.vy=ease(h.vy,climb,dt*3)
+    // Rates, not positions: the attitude stays where the stick left it; the wings level themselves only slowly.
+    h.roll=clamp(h.roll+(turn*plane.bank*1.6-h.roll*.12)*dt,-1.15,1.15)
+    h.pitch=clamp(h.pitch+rise*plane.nose*1.3*dt,-.7,.6)
+    const path=Math.atan2(h.vy,Math.max(h.speed,1)),carry=lift(h,plane,path)*(high<plane.wing?1.08:1)*thin
+    // Stalled: the nose falls on its own and a wing drops a little.
+    if(h.speed<plane.stall){h.pitch-=.45*dt;h.roll+=(h.roll>=0?.25:-.25)*dt}
+    h.vy+=(carry*Math.cos(h.roll)-1)*G*dt
+    h.vy=clamp(h.vy,-40,25)
+    // Along the way it goes: thrust, drag, the climb's cost, and the bank's (induced drag).
+    h.speed=Math.max(0,h.speed+(thrust-drag-G*Math.sin(path)-Math.abs(Math.sin(h.roll))*h.speed*.06)*dt)
+    h.a+=G*Math.tan(h.roll)/Math.max(h.speed,8)*dt
   }
   const dx=-Math.sin(h.a)*h.speed*dt,dz=-Math.cos(h.a)*h.speed*dt
   if(blocked(h.x+dx,h.y,h.z+dz)){
@@ -53,14 +61,24 @@ export function stepPlane(h,{gas=0,turn=0,rise=0},dt,ground,blocked,wet=()=>fals
   if(h.y>next)return ''
   h.y=next
   const down=-h.vy
-  if(down>plane.hard||Math.abs(h.roll)>plane.tilt||wet(h.x,h.z))return 'crash'
-  if(down<=plane.soft){Object.assign(h,{landed:true,vy:0});return 'land'}
+  // A touchdown: too fast down, a wing low, the nose dug in or water wrecks it; a soft one with the nose up lands.
+  if(down>plane.hard||Math.abs(h.roll)>plane.tilt||wet(h.x,h.z)||h.pitch<-.25)return 'crash'
+  if(down<=plane.soft&&h.pitch>-.06){Object.assign(h,{landed:true,vy:0,pitch:Math.max(0,h.pitch)});return 'land'}
   h.vy=down*.35;h.speed*=.8;return 'bump'
+}
+// B1880: how much the wings carry, as a share of the weight: with the square of the airspeed and the angle of the nose
+// above the way it goes (from a zero-lift angle of −0.05): the whole weight at the lift speed with the nose 0.12 up. Past
+// the critical angle (0.28) and below the stall speed the wing lets go.
+export const zeroLift=-.05,trimAoa=.12,critical=.28
+export function lift(h,spec,path=0){
+  const aoa=h.pitch-path,slow=clamp((h.speed-spec.stall*.85)/(spec.stall*.15),0,1)
+  const over=aoa>critical?clamp(1-(aoa-critical)*5,.3,1):1
+  return (h.speed/spec.lift)**2*clamp((aoa-zeroLift)/(trimAoa-zeroLift),-.4,(critical-zeroLift)/(trimAoa-zeroLift))*slow*over
 }
 export const canLeave=h=>!!h?.landed&&h.speed<1.5
 // How far the ground needed for a start reaches, in metres, at full power.
 export function run(spec=plane){
   const h=craft({x:0,z:0});let t=0
-  while(h.landed&&t<60){stepPlane(h,{gas:1,rise:h.speed>=spec.lift?1:0},1/60,()=>0,()=>false,()=>false,spec);t+=1/60}
+  while(h.landed&&t<60){stepPlane(h,{gas:1,rise:h.speed>=spec.lift*.8?1:0},1/60,()=>0,()=>false,()=>false,spec);t+=1/60}
   return -h.z
 }
