@@ -124,25 +124,38 @@ const join=tileJoin()
 // asked about each of its hundred meshes), and its small things that are one mesh for the tile only come within their
 // range (lod-rules.js LAYERS). What a tile holds is kept a while: its instances, those layers with their balls, those the
 // joined meshes take (tile-join.js), and the box round it all; open: something in it has no bounds, so it always stays.
+// waits: the shapes whose own box is still to be measured. Their balls serve until then; the sheet used to be made anew for
+// each picture as long as one was missing, all of a new tile's meshes looked at each time for the sake of one.
 const sheets=new WeakMap(),room5=5,SHEET=60,put=[]
 let gone=0
 function sheetOf(g){
   const kids=g.children,end=kids[kids.length-1]
   let s=sheets.get(g)
+  // The box fits closer than the ball; one is measured a picture, and after the last the sheet is made once more.
+  if(s?.waits.length&&measured!==pictures){
+    measured=pictures
+    let boxed
+    do boxed=s.waits.pop();while(boxed.boundingBox&&s.waits.length)
+    if(!boxed.boundingBox)boxed.computeBoundingBox()
+    if(!s.waits.length)s.left=0
+  }
   if(s&&s.n===kids.length&&s.end===end&&s.left-->0)return s
-  if(!s)sheets.set(g,s={n:0,end:null,left:0,open:false,all:[],joins:[],layers:[],box:new T.Box3()})
+  if(!s)sheets.set(g,s={n:0,end:null,left:0,open:false,all:[],joins:[],layers:[],waits:[],box:new T.Box3()})
   const was=s.layers
-  s.n=kids.length;s.end=end;s.left=SHEET+(kids.length&15);s.open=false;s.all=[];s.joins=[];s.layers=[];s.box.makeEmpty()
+  s.n=kids.length;s.end=end;s.left=SHEET+(kids.length&15);s.open=false;s.all=[];s.joins=[];s.layers=[];s.waits.length=0;s.box.makeEmpty()
   const measure=o=>{
-    if(o.isLight||o.isSprite||(o.isMesh||o.isLine||o.isPoints)&&!o.frustumCulled)s.open=true
+    if(o.isLight||o.isSprite&&(!o.frustumCulled||!o.material.sizeAttenuation)||(o.isMesh||o.isLine||o.isPoints)&&!o.frustumCulled)s.open=true
+    // A place's name over its door: it turns to the camera round its middle, no wider than its scale. It kept its whole tile.
+    else if(o.isSprite){
+      ball.center.setFromMatrixPosition(o.matrixWorld);ball.radius=o.matrixWorld.getMaxScaleOnAxis()
+      s.box.union(ball.getBoundingBox(box).expandByScalar(room5))
+    }
     else if(o.isMesh||o.isLine||o.isPoints){
       const own=o.boundingSphere!==undefined,holder=own?o:o.geometry,boxed=o.isInstancedMesh?o:o.geometry
       if(!holder.boundingSphere)holder.computeBoundingSphere()
       ball.copy(holder.boundingSphere).applyMatrix4(o.matrixWorld)
       if(ball.radius>=0){
-        // The box fits closer than the ball; one is measured a picture, a wait for the rest.
-        if(!boxed.boundingBox&&measured!==pictures){measured=pictures;boxed.computeBoundingBox()}
-        if(!boxed.boundingBox)s.left=0
+        if(!boxed.boundingBox)s.waits.push(boxed)
         s.box.union((boxed.boundingBox?box.copy(boxed.boundingBox).applyMatrix4(o.matrixWorld):ball.getBoundingBox(box)).expandByScalar(room5))
         const list=o.parent===g?layerOf(o.name):null
         if(list)s.layers.push({o,list,center:ball.center.clone(),radius:ball.radius,out:!!was.find(q=>q.o===o)?.out})
@@ -327,7 +340,7 @@ export function show(render,low=false){
   }
   const unready=prepare()
   for(const actor of hidden)actor.children=none
-  for(let i=0;i<simple.length;i+=3)simple[i].children=simple[i+2]
+  for(let i=0;i<simple.length;i+=3){simple[i].children=simple[i+2];simple[i].matrixWorldNeedsUpdate=true}
   for(let i=0;i<fading.length;i+=2){starts[i>>1]=undo.length;fadeActor(fading[i],fading[i+1],undo)}
   if(fading.length)fadeReady()
   for(const {o} of unready)o.visible=false
@@ -338,8 +351,9 @@ export function show(render,low=false){
     for(const [g,list] of away)g.children=list
     away.clear()
     restore(undo)
-    for(let i=0;i<hidden.length;i++)hidden[i].children=kids[i]
-    for(let i=0;i<simple.length;i+=3)simple[i].children=simple[i+1]
+    // Marked: what they get back has not followed them meanwhile (freeze.js step()).
+    for(let i=0;i<hidden.length;i++){hidden[i].children=kids[i];hidden[i].matrixWorldNeedsUpdate=true}
+    for(let i=0;i<simple.length;i+=3){simple[i].children=simple[i+1];simple[i].matrixWorldNeedsUpdate=true}
     for(const {o} of unready)o.visible=true
     crowd.far=figures.mesh.count
     for(const o of misty)o.visible=true

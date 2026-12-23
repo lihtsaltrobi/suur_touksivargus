@@ -6,7 +6,7 @@ import {deep,moonlight,nightFill,NIGHT} from '../public/light-rules.js'
 import {strength} from '../public/skylight-rules.js'
 import {daylightAt} from '../public/clock.js'
 import {settle,usual} from '../public/exposure-rules.js'
-import {POOL,poolLevel,poolSize,GLOW,glowLevel,FRONT,CROWD,crowd,alone,twinOf,firstOf} from '../public/night-rules.js'
+import {POOL,poolLevel,poolSize,GLOW,glowLevel,FRONT,CROWD,crowd,alone,twinOf,firstOf,lampsOut,lampLevel} from '../public/night-rules.js'
 import {HEAD,headGlow,BEAM,beamGain,beamLevel,spots} from '../public/lamp-rules.js'
 import {FIGURE} from '../public/car-shine-rules.js'
 import {carLight,setLight} from '../public/car-shine.js'
@@ -65,4 +65,9 @@ test('the player and the officers on foot have the walkers\' light, in the walke
   assert.equal(read(skinPaint).uniforms.carFigure,carLight.carFigure)
   assert.notEqual(paint.customProgramCacheKey(),painted.customProgramCacheKey())
   assert.ok(FIGURE.paint>FIGURE.soft,'a black roof keeps its colour')
+})
+test('B1837: the street lamps are left out only at minutes when none of them can be lit',()=>{
+  let skipped=0
+  for(let m=0;m<1440;m+=.5)if(lampsOut(m)){skipped++;for(let i=0;i<=40;i++)assert.equal(lampLevel(m,i/40),0,m+' '+i)}
+  assert.ok(skipped>1600);assert.equal(lampsOut(1206),false);assert.equal(lampsOut(320),false);assert.ok(lampsOut(720+1440)&&lampsOut(720-1440))
 })

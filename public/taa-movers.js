@@ -29,7 +29,7 @@ export function track(vp,inverse,last,fresh){
   uniforms.movers.value=0
   if(p.room!=='city'||w.game)return
   const own=G.actors.get('me')
-  for(const q of driven())add(q.o,q.kind in ALIAS?ALIAS[q.kind]:q.kind,q.me||q.id===p.seat?.with)
+  for(const q of driven(true))add(q.o,q.kind in ALIAS?ALIAS[q.kind]:q.kind,q.me||q.id===p.seat?.with)
   for(const q of town.transit.live)for(let i=1;i<q.parts.length;i++)add(q.parts[i],q.kind===4?'tram':q.k.build?'coach':'bus')
   for(const [id,o] of G.actors){
     const q=id==='me'?p:w.others.find(q=>q.id===id)

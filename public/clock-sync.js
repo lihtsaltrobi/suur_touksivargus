@@ -7,7 +7,7 @@
 // clock set), are taken at once.
 export function clockSync({keep=6,slew=.01,snap=1000,settle=3}={}){
   const pongs=[]
-  let offset=null,at=0
+  let offset=null,at=0,guessed=null // guessed: best() of the pongs so far; the time is asked for a hundred times a frame (B1837)
   const best=()=>pongs.reduce((u,v)=>v.rtt<u.rtt?v:u).offset
   return {
     get target(){return pongs.length?best():null},
@@ -16,12 +16,13 @@ export function clockSync({keep=6,slew=.01,snap=1000,settle=3}={}){
       if(!Number.isFinite(rtt)||!Number.isFinite(guess)||rtt<0)return
       if(offset!==null)this.offset(now) // eased toward the old guess up to now first
       pongs.push({rtt,offset:guess});if(pongs.length>keep)pongs.shift()
+      guessed=best()
       if(pongs.length<=settle||Math.abs(best()-offset)>snap){offset=best();at=now}
     },
     // The offset to use at local time now (ms), or null before the first pong.
     offset(now){
       if(offset===null)return null
-      const want=best(),most=slew*Math.max(0,now-at)
+      const want=guessed,most=slew*Math.max(0,now-at)
       offset+=Math.max(-most,Math.min(most,want-offset))
       at=Math.max(at,now)
       return offset

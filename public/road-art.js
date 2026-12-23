@@ -499,7 +499,8 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
             // B1186: its own pace, boldness and rests (animal-ways-rules.js); a rest pitches it, so yaw first.
             const kind=animalKind(seed>>1),manner=animalWays(kind,seed+t.x*.0137+t.z*.0291),pet=animal(t.dynamic,kind,seed),pace=kinds[kind].speed*(manner?.pace??1)
             pet.rotation.order='YXZ'
-            let trail=null,known=-1,lift=0,gone=false
+            let trail=null,known=-1,lift=0,gone=false,low,rested=0
+            const stood=standing(heightAt)
             pet.visible=false
             // A petted animal stops until `until` and wriggles instead of walking.
             // B1187: shift moves it along its trail while it runs from a fright (animal-fear.js sets fright).
@@ -515,6 +516,9 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
                 trail=way&&sampler(way,pace);pet.visible=!!trail
               }
               if(!trail){pet.position.set(5e5,-60,0);return}
+              // B1837: as its walker does: out of the picture and away from the player it is moved on every few frames.
+              if(friend.last!==null&&px!==undefined&&rests(G.quality,pet.userData.unseen,(pet.position.x-px)**2+(pet.position.z-pz)**2,time-friend.last,rested)){rested++;return}
+              rested=0
               // Petted, it stands still; a rest in that time stood it still already (B1186).
               if(friend.last!==null){const e=Math.min(time,friend.until),s=friend.last;if(e>s)friend.held+=Math.max(0,e-s-(restedFor(e,manner)-restedFor(s,manner)))}
               const prev=friend.last
@@ -531,7 +535,9 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
               }
               const clock=time-friend.held-restedFor(time,manner)+friend.shift,dozing=!scared&&restingNow(time,manner)
               const {x:X,z:Z,heading}=trail.at(clock+offset/pace+40)
-              pet.userData.ground=heightAt(X,Z,pet.userData.ground==null?undefined:pet.userData.ground-.02)+.02
+              // B1837: far off, the ground is asked for again only after a step or two, as for the walkers (standing.js).
+              low=stood(walls.ground,X,Z,low,undefined,px===undefined?0:slackAt(Math.hypot(px-X,pz-Z)))
+              pet.userData.ground=low+.02
               pet.position.set(X,pet.userData.ground,Z);pet.rotation.y=heading+(scared?.back?0:Math.PI)
               if(pet.userData.unseen)return // B1385
               if(time<friend.until&&pet.userData.pleased){pet.userData.pleased(time);lift=0}

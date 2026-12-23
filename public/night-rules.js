@@ -44,6 +44,9 @@ export function lampLevel(minutes,seed){
   if(on<1.1)return on%.4<.22?.4:.06
   return .4+.6*smooth((on-1.1)/3.5)
 }
+// B1837: whether any lamp at all can be lit at this minute: the first comes on at dusk, the last goes out 40 minutes
+// after dawn. By day nobody has to go through the lamps.
+export const lampsOut=minutes=>{const m=(minutes%1440+1440)%1440;return m<dusk&&m>dawn+41}
 // The share of windows with a light on: people come home, go to bed and get up. Between two moments it
 // changes evenly, so the windows go on and off one by one.
 // B1540: homes, shop windows and offices each keep their own day; offices are busy into the evening and dark in the

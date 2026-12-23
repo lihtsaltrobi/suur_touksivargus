@@ -12,7 +12,7 @@ import {layer,texture,simple,lie} from './lamps.js'
 import {forecast} from './weather.js'
 import {now} from './season.js'
 import {citySeconds,daylightAt} from './clock.js'
-import {own,lampLevel,windowsLit,townGlow,rise,HALO,poolLevel,poolSize,alone,crowd,twinOf,firstOf,FRONT,glowLevel} from './night-rules.js'
+import {own,lampLevel,lampsOut,windowsLit,townGlow,rise,HALO,poolLevel,poolSize,alone,crowd,twinOf,firstOf,FRONT,glowLevel} from './night-rules.js'
 import {deep} from './light-rules.js'
 import {cover} from './winter.js'
 import {adClock} from './ads.js'
@@ -93,7 +93,7 @@ function street(minutes){
   count=lit=0;under.level=0;nearLamps.length=0
   const list=close,cam=camera.position
   list.length=0
-  for(const t of town.tiles.values())if(t.lamps&&Math.abs(t.x-p.x)<150+far&&Math.abs(t.z-p.z)<150+far)for(let i=0;i<t.lamps.length;i++){
+  if(!lampsOut(minutes))for(const t of town.tiles.values())if(t.lamps&&Math.abs(t.x-p.x)<150+far&&Math.abs(t.z-p.z)<150+far)for(let i=0;i<t.lamps.length;i++){
     const l=t.lamps[i],x=l[0]-cam.x,z=l[2]-cam.z,d=Math.sqrt(x*x+z*z)
     if(d<far){const o=spare[list.length]??={l:null,d:.5};o.l=l;o.d=d;list.push(o)}
   }

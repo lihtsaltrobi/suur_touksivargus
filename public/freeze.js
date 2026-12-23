@@ -66,15 +66,73 @@ testApi({frozen:check})
 // walked as before, the rest left alone. A kept object whose matrix is made again (updateMatrix) and anything added to
 // a kept one have the whole scene walked once, as before, and the list made anew; so does every WHOLE-th picture, for
 // what sets a kept matrix by itself without touched().
-const live=[],walks={full:0,listed:0,live:0},WHOLE=16
+const live=[],walks={full:0,listed:0,live:0,made:0},WHOLE=16
 let stale=true,left=0
 export function touched(){stale=true}
-const {updateMatrix,add}=T.Object3D.prototype
+const {updateMatrix,updateMatrixWorld,add}=T.Object3D.prototype
 // Whether o hangs on kept ones alone up to the walked root: else its mover's own walk reaches it, or it is not shown yet.
 let top=null
 const apart=o=>{for(;o&&o!==top;o=o.parent)if(o.matrixAutoUpdate)return false;return !!o}
-T.Object3D.prototype.updateMatrix=function(){updateMatrix.call(this);if(!this.matrixAutoUpdate&&!stale&&apart(this))stale=true}
-T.Object3D.prototype.add=function(...list){if(!this.matrixAutoUpdate&&!stale&&apart(this))stale=true;return add.apply(this,list)}
+// B1837: of the things that may move (some 1200 in the centre: parked rides, sellers, boats, the traffic's holders) three
+// in four stand still in any one picture, yet each had its matrix composed and its and all its parts' world matrices
+// multiplied. A listed walk now compares the ten numbers the matrix was last made of (madeOf) and goes on from there only
+// when one differs, or when something says so: updateMatrix(), matrixWorldNeedsUpdate, a new parent (add). Whoever takes
+// an object's children away for a while and gives them back marks it (unseen.js). The whole walk stays three.js's own.
+function note(o,k){
+  const {position:p,quaternion:q,scale:s}=o
+  k[0]=p.x;k[1]=p.y;k[2]=p.z;k[3]=q.x;k[4]=q.y;k[5]=q.z;k[6]=q.w;k[7]=s.x;k[8]=s.y;k[9]=s.z
+}
+function stands(o){
+  const k=o.madeOf
+  if(!k){o.madeOf=new Float64Array(10);return false}
+  const {position:p,quaternion:q,scale:s}=o
+  return k[0]===p.x&&k[1]===p.y&&k[2]===p.z&&k[3]===q.x&&k[4]===q.y&&k[5]===q.z&&k[6]===q.w&&k[7]===s.x&&k[8]===s.y&&k[9]===s.z
+}
+function step(o,force){
+  // A camera, a skinned mesh: it does more on its walk.
+  if(o.updateMatrixWorld!==updateMatrixWorld){o.updateMatrixWorld(force);return}
+  // A skirt or a coat (person-art.js) makes its matrix from the legs, not from its own numbers: asked every time.
+  if(o.matrixAutoUpdate&&(o.updateMatrix!==plain||!stands(o))){o.updateMatrix();walks.made++}
+  if(o.matrixWorldNeedsUpdate||force){
+    if(o.matrixWorldAutoUpdate===true){
+      if(o.parent===null)o.matrixWorld.copy(o.matrix)
+      else o.matrixWorld.multiplyMatrices(o.parent.matrixWorld,o.matrix)
+    }
+    o.matrixWorldNeedsUpdate=false;force=true
+  }
+  const list=o.children
+  for(let i=0;i<list.length;i++)step(list[i],force)
+}
+T.Object3D.prototype.updateMatrix=function(){
+  updateMatrix.call(this)
+  const k=this.madeOf
+  if(k)note(this,k)
+  if(!this.matrixAutoUpdate&&!stale&&apart(this))stale=true
+}
+const plain=T.Object3D.prototype.updateMatrix
+T.Object3D.prototype.add=function(...list){
+  if(aside.has(this)){aside.delete(this);this.parent?.children.push(this)}
+  if(!this.matrixAutoUpdate&&!stale&&apart(this))stale=true
+  for(let i=0;i<list.length;i++){
+    const o=list[i]
+    if(!o?.isObject3D)continue
+    o.matrixWorldNeedsUpdate=true
+    if(o.parent&&aside.has(o))aside.delete(o) // it has a new parent, in the ordinary way
+  }
+  return add.apply(this,list)
+}
+// B1837: the holders whose parts have all gone into a tile's merged meshes (prims-art.js batch()): some 200 a tile, two
+// thirds of all that was walked for each picture. They leave the list of their parent's children but keep the parent, so
+// whoever kept one still finds its place in the world; the first thing put into one brings it back.
+const aside=new WeakSet()
+export function clearOut(g){
+  const list=g.children,bare=o=>(o.type==='Group'||o.type==='Object3D')&&!o.children.length&&!o.name&&!o.matrixAutoUpdate&&!Object.keys(o.userData).length
+  let n=0
+  for(let i=0;i<list.length;i++){const o=list[i];if(bare(o))aside.add(o);else list[n++]=o}
+  const gone=list.length-n
+  list.length=n
+  return gone
+}
 function find(o){
   if(o.matrixAutoUpdate){live.push(o);return}
   const list=o.children
@@ -90,7 +148,7 @@ export function listed(root){
       return walk.call(this,force)
     }
     walks.listed++
-    for(let i=0;i<live.length;i++)live[i].updateMatrixWorld(false)
+    for(let i=0;i<live.length;i++)step(live[i],false)
   }
   return root
 }

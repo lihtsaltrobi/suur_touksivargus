@@ -45,7 +45,7 @@ import {onYard} from './fuel-yard-rules.js'
 import {fleet,platforms} from './buses.js'
 import {spot,owns} from './venues.js'
 import {T,group,cyl,orb,sign,ink,batch,dispose} from './art.js'
-import {freeze,hold} from './freeze.js'
+import {freeze,hold,clearOut} from './freeze.js'
 import {choose,standing,allowance,arrival,AHEAD,REACH} from './tile-build-rules.js'
 import {plinthOf,footprintSamples} from './contact-rules.js'
 import {monument} from './dish.js'
@@ -627,6 +627,7 @@ export function city(root,plugins,warm=()=>()=>true){
     batch(t.g,100,(x,z)=>terrain(t,x,z));yield // B1243: the things' grime is measured from the ground
     while(!painted(t))yield 'wait' // B1728: the sea comes in here, before the tile is frozen
     freeze(t.g) // B1703: what is built does not move; its matrices are made once (freeze.js)
+    clearOut(t.g) // B1837: and the holders the merging left empty are not walked each frame
     // B1836: behind the loading screen a tile no longer waits for its programs: they are started all the same, the
     // screen hides the frame that finishes them, and it draws a few frames underneath before it lifts (loading.js). The
     // tiles were built one after another, each waiting up to 2 s, so the screen stayed up twice as long as on 18.12.
