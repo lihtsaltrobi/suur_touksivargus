@@ -5,6 +5,7 @@ import {gaze,glance,follow,notice} from './eyes-rules.js'
 import {contact,twist,aside,toward} from './eye-contact-rules.js'
 import {towards,step,share,setHead} from './head-turn-rules.js'
 import {grudgeOf} from './grudge.js'
+import {walkerFace,playerFace} from './faces.js'
 import {G,onFrame,testApi,p,w,town,camera} from './game.js'
 
 const near=28,talkReach=4
@@ -24,7 +25,7 @@ onFrame(511,dt=>{
     const eyes=o.body?.userData.eyes
     if(!eyes)continue
     const q=id==='me'?p:w.others.find(q=>q.id===id)
-    eyes.blink(t,!!o.pose||!!q?.away)
+    eyes.blink(t,!!o.pose||!!q?.away);playerFace(id,o,q)
     if(!eyes.look)continue
     // Seated figures and riders turn with the vehicle, so only the body's own yaw counts.
     const a=o.rotation.y,s=Math.sin(a),c=Math.cos(a)
@@ -55,6 +56,7 @@ onFrame(511,dt=>{
     if(!actor.visible||Math.abs(actor.position.x-camera.position.x)>near||Math.abs(actor.position.z-camera.position.z)>near){eyes.lids.visible=false;continue}
     eyes.blink(t,!!G.reactions.get(id)?.pose);if(eyes.lids.visible)blinking++
     if(me)meet(rec,actor,id,eyes,me,t,dt)
+    walkerFace(rec,G.reactions.has(id),!!rec.contact?.wary)
     if(me&&rec.talking&&Math.hypot(actor.position.x-me.position.x,actor.position.z-me.position.z)<talkReach)talker=rec
   }
   partner=talker
@@ -65,7 +67,7 @@ function meet(rec,actor,id,eyes,me,t,dt){
   const down=G.reactions.has(id),busy=rec.talking||rec.fright||down
   const a=actor.rotation.y,s=Math.sin(a),c=Math.cos(a),x=me.position.x-actor.position.x,z=me.position.z-actor.position.z
   const right=x*c-z*s,ahead=-x*s-z*c,d=Math.hypot(x,z),dy=me.position.y-actor.position.y
-  const to=!busy&&Math.abs(dy)<4?gaze(right,dy-.1,ahead):null,wary=!!to&&!!grudgeOf(id)
+  const to=!busy&&Math.abs(dy)<4?gaze(right,dy-.1,ahead):null,wary=st.wary=!!to&&!!grudgeOf(id)
   const w=wary?1:contact(st,!!to,d,t,eyes.seed||0)
   if(w&&eyes.look){const [ex,ey]=wary?aside(to[0]):to;eyes.look(ex,ey);st.looked=true}
   else if(st.looked){eyes.look?.(0,0);st.looked=false}

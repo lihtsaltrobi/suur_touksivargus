@@ -12,6 +12,7 @@ import {sample,length,timeline,lineAt,toWorld,facing,canPlay,broken,skipKeys,ski
 import {inside} from './city.js'
 import {nearby} from './shoulder.js'
 import {speak} from './voice-rules.js'
+import {say} from './face-art.js'
 import {releaseMouse} from './pointer.js'
 import {loading} from './loading.js'
 import {G,onFrame,onSetup,testApi,p,w,ui,cab,copter,pad,camera,outside,down,floor,roof} from './game.js'
@@ -60,7 +61,7 @@ function cast(script,anchor,characters){
   })
 }
 function pose(o,t,talking){
-  o.body.userData.animate(t,false)
+  o.body.userData.animate(t,false);if(talking)say(o.body,.15) // B1293
   const {arms,forearms}=o.body.userData.joints
   arms.forEach((a,i)=>{a.rotation.x=talking?(i?.55+.35*Math.sin(t*4.3):.25+.2*Math.sin(t*3.1+1)):(i?.12:.08)+.04*Math.sin(t*1.2+i)})
   forearms.forEach((f,i)=>{f.rotation.x=talking&&i?.7+.25*Math.sin(t*4.3):.3})

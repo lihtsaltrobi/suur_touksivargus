@@ -190,6 +190,7 @@ import './petting.js' // B1082
 import './uphill.js' // B1071
 import './lamps.js' // B1225
 import './eyes.js' // B1292
+import './faces.js' // B1293
 import './night.js' // B1223, B1224, B1269
 import './volfog.js' // B1256
 import './skyline.js' // B1286

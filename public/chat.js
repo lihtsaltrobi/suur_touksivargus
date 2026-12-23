@@ -5,6 +5,7 @@
 // textContent or on a canvas, never as HTML.
 import {sign,dispose} from './art.js'
 import {preview} from './phone.js'
+import {say} from './face-art.js'
 import {G,onKey,onFrame,onUi,onSetup,testApi,net,w} from './game.js'
 
 const keep=15000,shown=8,said=6000
@@ -50,6 +51,7 @@ function hear(c){
   if(c.error)return w.toast(c.error)
   if(typeof c.text!=='string'||typeof c.name!=='string')return
   lines.push({n:++n,by:c.by,name:c.name,text:c.text,seen:Date.now()});lines=lines.slice(-shown)
+  say(G.actors.get(c.by===net.id?'me':c.by),c.text) // B1293: the mouth goes with it
   if(c.by!==net.id)bubbles.set(c.by,{text:preview(c.text,30),until:Date.now()+said,mesh:null})
   draw()
 }

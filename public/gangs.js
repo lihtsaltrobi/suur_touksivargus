@@ -14,6 +14,7 @@ import {inSoutheast,reach,sides,sideOf,reasonOf,carRow,answers,outcome,fight,siz
 import {fightPose} from './fists.js'
 import {tumble,stance} from './physics.js'
 import {stepNpc} from './npc-motion.js'
+import {express} from './face-art.js'
 import {nearest,along} from './canvass-rules.js'
 import {GANG,present,seedOf,parse,middle,endOf,hows} from './shared-people-rules.js'
 import {noteOf,mine,busy,known,keysHere,lateFor,tellTaken,take,letGo,report,tileAt} from './shared-people.js'
@@ -199,6 +200,7 @@ function pose(c,o,at,part){
   }
   stepNpc({position:o.position,userData:actor.userData},at)
   if(lost)return
+  if(!left)express(actor,fists?'angry':'happy') // B1293
   if(left){ // B1833: a handshake across the middle before they leave together
     const t=at-s.ended
     if(s.winner==='peace'&&t>.7&&t<talked){j.arms[1].rotation.set(1.15+.12*sin(t*14),0,-.12);j.forearms[1].rotation.set(.3,0,0)}

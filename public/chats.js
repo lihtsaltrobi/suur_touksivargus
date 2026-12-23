@@ -28,6 +28,7 @@ import {chatLines,dress} from './parnu-rules.js' // B1594
 import {now as today} from './season.js'
 import {live as weather,chatStays,offView} from './weather-npc-rules.js' // B1198
 import {fall as goDown,awayFrom} from './falls.js' // B1810
+import {feel,express,say as mouth,hush as shut} from './face-art.js' // B1293
 import {onFrame,testApi,p,net,town,outside,floor,camera} from './game.js'
 import {walkerWays} from './walker-ways-rules.js'
 import {pose as habitPose} from './walker-habits-rules.js' // B1178: the one left behind looks at the phone
@@ -84,6 +85,7 @@ function struck(pair,k,from,how){
   const other=pair.people[1-k]
   pair.hit={at:now(),from:from?{x:from.x,z:from.z}:null,run:other.local.down||!other.actor.visible?null:{k:1-k,start:{x:other.actor.position.x,z:other.actor.position.z}}}
   pair.speak=null;silence(pair)
+  shut(q.actor);if(pair.hit.run)feel(other.actor,'fear',5)
   if(pair.hit.run)bubble(other.actor,cries[hash(pair.s.seed,Math.floor(now()))%cries.length])
 }
 // The one who got away runs for a few seconds and is gone; the pair is back once the player cannot see the spot.
@@ -108,9 +110,10 @@ function pose(pair,t){
     if(me?.walking){stepNpc(actor,t);return}
     const j=actor.userData.joints;poseNpc(j,0,0,t)
     if(me?.alone){habitPose('phone',j,t);return}
-    if(life&&!life.together){if(life.say?.by===k){j.arms[1].rotation.x=2.5;j.arms[1].rotation.z=-.25+.25*Math.sin(t*9);j.forearms[1].rotation.x=.3}return}
+    if(life&&!life.together){if(life.say?.by===k){express(actor,'happy');j.arms[1].rotation.x=2.5;j.arms[1].rotation.z=-.25+.25*Math.sin(t*9);j.forearms[1].rotation.x=.3}return}
     const speaking=pair.speak?said===k:turn.talking&&turn.who===k,wave=Math.sin((t+k)*3.1+pair.s.seed%7)
     if(speaking){
+      mouth(actor,.15)
       const both=(pair.s.seed>>k)&1
       j.arms[1].rotation.x=-.38-.12*wave;j.forearms[1].rotation.x=1.05+.25*wave
       if(both){j.arms[0].rotation.x=-.3+.1*wave;j.forearms[0].rotation.x=.9-.2*wave}

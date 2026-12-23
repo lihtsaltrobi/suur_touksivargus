@@ -2,7 +2,8 @@
 import {dyes,hats,jewelFor,kits,brawn,fitOf,shades,frameOf,baseScale,shapeAt,limbsOf} from './appearance.js'
 import {closed} from './eyes-rules.js'
 import {pose as breathing,calm} from './breath-rules.js'
-import {weld,samples} from './weld.js'
+import {weld,samples,Limbs} from './weld.js'
+import {faceOn,eyesIn} from './face-art.js'
 import {ears as earColors,earInside,socks as sockColors} from './devs-rules.js'
 import {carmine} from './valka-rules.js'
 import {blue as finnBlue} from './parnu-rules.js'
@@ -23,19 +24,22 @@ export function pedestrian(g,look,profile={},single=true,ankles=false){
   // Merge each rigid body part separately. Keep the joints for walking and falls.
   const actor=person(g,look,profile,ankles,faceOf(look,profile))
   people.add(new WeakRef(actor))
-  const {body,arms,forearms,legs,shins,flaps,head,feet=[]}=actor.userData.joints,{eyes}=actor.userData,own=head?[head]:[]
+  const {body,arms,forearms,legs,shins,flaps,head,feet=[]}=actor.userData.joints,{eyes,face}=actor.userData,own=head?[head]:[]
   eyes.lids.removeFromParent();body.remove(...arms,...flaps,...own);eyes.look=null // the pupils are baked into the head
   legs.forEach((leg,i)=>leg.remove(shins[i]))
   arms.forEach((arm,i)=>arm.remove(forearms[i]))
   feet.forEach((foot,i)=>shins[i].remove(foot))
   const parts=[body,...own,...arms,...legs,...shins,...forearms,...flaps,...feet,...actor.children.filter(q=>q.userData.cloth)],key='walker'+look+JSON.stringify(profile)+(ankles?'ankles':'')
   if(single){
+    // B1293: the marks of the face, whose joints are the head's while it is calm.
+    const first=parts.length;if(face){eyesIn(face);parts.push(...face.marks)}
     // B1351: one draw for a street walker. Keep the existing joint hierarchy
     // and blinking eyelids. Only the geometry is shared between walkers.
     const geo=wear(key,()=>bakedGeometry(parts))
     for(const part of parts)part.clear()
     const mesh=still(new T.SkinnedMesh(geo,painted))
-    mesh.bind(new T.Skeleton(parts,parts.map(()=>new T.Matrix4())),new T.Matrix4())
+    const joints=new Limbs(parts.map((q,i)=>i<first?q:head));if(face){joints.face=face;face.wear(joints,first)}
+    mesh.bind(joints,new T.Matrix4())
     mesh.castShadow=mesh.receiveShadow=mesh.userData.walker=true
     // A conservative bound about the hips covers every stride and a fall.
     mesh.boundingSphere=new T.Sphere(new T.Vector3(0,hipHeight,0),2.4)
@@ -354,8 +358,8 @@ export function person(g,look=0,profile={},ankles=false,face=0){
   if(suit&&!folk)for(const y of [1.12,1.27,1.42])orb(body,ink,0,y,-.19,.03,.03,.02)
   // B1109: the head of the new figure is a joint of its own (head-turn-rules.js); the neck stays with the body.
   const head=folk?group(body):null,onHead=head||body
-  if(folk)headOf(head,body,folk,tones,{style,gear,jewel,hood:hoodie,wide:chain(folk.body,wideOf(bulk,frame))})
-  else{
+  const features=folk&&headOf(head,body,folk,tones,{style,gear,jewel,hood:hoodie,wide:chain(folk.body,wideOf(bulk,frame))})
+  if(!folk){
     cyl(body,skin,0,1.58,0,.2,.19,.19)
     form(body,skin,[[1.589,.173,.205,-.038],[1.664,.308,.304,-.022],[1.806,.354,.35],[1.908,.28,.28]],10)
   }
@@ -512,12 +516,13 @@ export function person(g,look=0,profile={},ankles=false,face=0){
   const join=outline=>{
     // B1739: one mesh and one outline, turned by the joints (B1385 had one of each for a limb); the lids are their own.
     const skirts=o.children.filter(q=>q.userData.cloth||q.name==='dress-skirt'),loose=new Set([...arms,...forearms,...shins,...shoes,...pupils,lids,...flaps,head])
-    weld((folk?'folk '+(face||'')+' ':'')+(outline?'':'plain ')+(ankles?'ankles ':'')+JSON.stringify([look,profile]),o,[body,...head?[head]:[],...arms,...forearms,...legs,...shins,...shoes,...flaps,...skirts],loose,outline,hipHeight,pupils)
+    weld((folk?'folk '+(face||'')+' ':'')+(outline?'':'plain ')+(ankles?'ankles ':'')+JSON.stringify([look,profile]),o,[body,...head?[head]:[],...arms,...forearms,...legs,...shins,...shoes,...flaps,...skirts],loose,outline,hipHeight,pupils,o.userData.face)
   }
   o.userData.outline=()=>join(outline);o.userData.join=()=>join()
   o.userData.joints={body,legs,shins,arms,forearms,flaps,...head&&{head},...ankles&&{feet:shoes}}
   // B1475: hair, skin, top and bottom, for the plain figure a far walker is drawn as (throng-art.js).
   o.userData.palette=[hair,skin,topColor,dress||top===9?topColor:skirt?low:thigh]
+  if(folk)o.userData.face=faceOn(head,features,folk.at.eye,pupils,lids) // B1293: the brows and the mouth move with a mood
   const seed=Math.random()*97
   o.userData.eyes={lids,seed,
     // asleep keeps them shut: a knockout, or a player who is away.

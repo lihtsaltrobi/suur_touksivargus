@@ -129,7 +129,8 @@ def plane(out):
     flat = lambda x, y: a[1] + (abs(x) - a[0]) * slope
     return slope, flat, max(out(x, y) - flat(x, y) for x, y in EYE) + .0022
 def face(o, out):
-    """Brows and mouth, and what else a face has of its own."""
+    """Brows and mouth, and what else a face has of its own. The game moves them with a mood (B1293, public/face-art.js):
+    each brow whole, the mouth by the points of its line, five of them (the smirk has six)."""
     g = Geo()
     if 'brow' not in o:
         for m in (1, -1): band(g, 'hairb', [(m * .0300, 1.7110), (m * .0620, 1.7215), (m * .0960, 1.7205), (m * .1130, 1.7090)], [(m * .0310, 1.6975), (m * .0630, 1.7075), (m * .0950, 1.7090), (m * .1120, 1.7050)], out, .008)

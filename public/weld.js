@@ -66,11 +66,22 @@ function boned(geo,list){
 // middle of the map, the graphics card's numbers step by 8 mm, wider than the outline; the difference is taken here.
 const inverse=new T.Matrix4(),place=new T.Matrix4(),part=new T.Box3(),same=new T.Matrix4()
 class Joints extends T.Skeleton{
-  constructor(bones){super(bones,bones.map(()=>same))}
+  constructor(bones){super(bones,bones.map(()=>same));this.face=null}
   update(){
+    this.face?.place()
     const {bones,boneMatrices,boneTexture}=this
     inverse.copy(this.mesh.matrixWorld).invert()
     for(let i=0;i<bones.length;i++)place.multiplyMatrices(inverse,bones[i].matrixWorld).toArray(boneMatrices,i*16)
+    if(boneTexture)boneTexture.needsUpdate=true
+  }
+}
+// B1293: a street walker's joints, against the world. Their own places are what they hang by, so nothing is multiplied.
+export class Limbs extends T.Skeleton{
+  constructor(bones){super(bones,bones.map(()=>same));this.face=null}
+  update(){
+    const {bones,boneMatrices,boneTexture}=this
+    this.face?.place()
+    for(let i=0;i<bones.length;i++)bones[i].matrixWorld.toArray(boneMatrices,i*16)
     if(boneTexture)boneTexture.needsUpdate=true
   }
 }
@@ -113,7 +124,10 @@ function pieces(limb,loose){
 // name: the same for figures that look the same, so they share their meshes. The meshes hang on root, y above it (the
 // hips: see-through things are drawn in the order of their middles). Without an outline only the skin.
 // own: single pieces that move on their own (the pupils): each is a joint of the skin and no longer drawn itself.
-export function weld(name,root,limbs,loose,outline,y=0,own=[]){
+// face (face-art.js, B1293): its marks stand in the list of the limbs, after the real ones, for joints that are the head's.
+export function weld(name,root,limbs,loose,outline,y=0,own=[],face=null){
+  const first=limbs.length
+  if(face)limbs=[...limbs,...face.marks]
   let made=kept.get(name)
   if(!made){
     const list=limbs.flatMap((limb,bone)=>pieces(limb,loose).map(q=>({...q,bone,hold:q.m.userData.hold&&(v=>limbs.indexOf(q.m.userData.hold(v)))})))
@@ -131,7 +145,9 @@ export function weld(name,root,limbs,loose,outline,y=0,own=[]){
   }else{kept.delete(name);kept.set(name,made)}
   for(const limb of limbs)limb.remove(...limb.children.filter(q=>!loose.has(q)))
   for(const m of own)m.visible=false
-  const joints=new Joints([...limbs,...own]),skin=new Skin(made.skin,skinPaint,joints,y)
+  const joints=new Joints([...limbs.map((l,i)=>i<first?l:face.head),...own])
+  if(face){joints.face=face;face.wear(joints,first)}
+  const skin=new Skin(made.skin,skinPaint,joints,y)
   skin.castShadow=skin.receiveShadow=true;root.add(skin)
   if(made.rim){const m=new Skin(made.rim,outline,joints,y);m.name='outline';root.add(m)}
   return skin

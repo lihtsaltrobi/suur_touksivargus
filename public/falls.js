@@ -6,6 +6,7 @@
 // Only those who are falling cost anything: a few joints each picture for 1.1 s, then they lie still.
 import {headingTo} from './facing.js'
 import {tumble,slide,stance} from './physics.js'
+import {feel} from './face-art.js'
 import {G,net,floor,onFrame} from './game.js'
 
 const falling=new Set(),lying=1.1,ease=k=>1-(1-k)*(1-k)
@@ -38,6 +39,7 @@ export function fall(o,model,{how='shot',way=null,since=net.now(),seed=since,to,
     drop:to.y<start.y-.3?Math.sqrt((start.y-to.y)/7):.2,
     pose:tumble(seed,way!=null,{shot,was,turn:way==null?0:heading-way,ground:groundBy(to,heading,o.scale.x*(model===o?1:model.scale.x))})}
   o.rotation.set(0,heading,0)
+  if(net.now()-since<3000)feel(model,'hurt',8) // B1293
   falling.add(f);draw(f)
 }
 function draw(f){

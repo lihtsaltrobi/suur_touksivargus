@@ -29,7 +29,14 @@ export function voiceIds(text){
 // where: an Object3D (its world position), {x,y,z}, or nothing for a voice at the ears. No sink (node, tests): nothing.
 let sink=null
 export const voiceSink=f=>{sink=f}
-export function speak(text,where){if(sink&&typeof text==='string')try{sink(text,where)}catch{}}
+// B1293: and faces.js moves the mouth of whoever says it, voiced or not.
+let mouth=null
+export const lineSink=f=>{mouth=f}
+export function speak(text,where){
+  if(typeof text!=='string')return
+  if(sink)try{sink(text,where)}catch{}
+  if(mouth&&where)try{mouth(text,where)}catch{}
+}
 // The player, without the browser: ids is the Set of voiced lines (null: try any), load(id) → Promise of a decoded
 // buffer or null, audio() → {ctx,master} or null while muted, play(buffer,gain,at,a) → {stop(),done()}.
 // A missing or broken clip is remembered and never asked for again; at most `most` play at once, a speaker's new

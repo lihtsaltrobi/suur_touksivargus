@@ -1,5 +1,6 @@
 import {T,box,cyl,orb,group,sign,pedestrian,batch,ink,vehicle} from '../../art.js'
 import {solid} from '../../city.js'
+import {express} from '../../face-art.js'
 import {along} from '../../venues.js'
 import {wardrobe} from '../../crowd.js'
 import {audio} from '../../sound.js'
@@ -218,7 +219,7 @@ const danceOf=id=>id===w.net.id?want:moves[w.state['dance:'+id]]?w.state['dance:
 // The engine calls this for every character in the room after its walk cycle.
 export function pose(body,id,q,t){
   const j=body.userData.joints,move=!q.moving&&danceOf(id)
-  if(move)dance(j,move,beatAt(w.now()/1000))
+  if(move){dance(j,move,beatAt(w.now()/1000));express(body,'happy')}
   else{j.legs.forEach(l=>{l.rotation.y=0});body.rotation.z=0}
 }
 export function key(k){

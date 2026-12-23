@@ -145,7 +145,8 @@ function bentOf(geo,name,{key,fn}){
 export const earsAt=[1.985,1.95,1.93,1.92,1.95,1.99,1.95,1.935] // the middle of a cat's ear on each cut
 const loose=[1,1.04,1,1,1.05,1.07,1.01,1],hats=new Set([1,3,5,6])
 export const chain=(...list)=>{const on=list.filter(Boolean);return on.length?{key:on.map(b=>b.key).join(),fn:v=>{for(const b of on)b.fn(v)}}:undefined}
-// head: the joint that turns; the neck, a chain and a scarf stay on the body (B1109).
+// head: the joint that turns; the neck, a chain and a scarf stay on the body (B1109). Answers the meshes of the face by their
+// colours (B1293: face-art.js moves them).
 export function headOf(head,body,made,look,{style,gear,hood,jewel,wide}){
   const hat=hats.has(gear),lie=(hood||wide)&&(style===4||style===6||style===2)&&{key:'lie'+(hood?1:0)+(wide?.key||''),fn(v){
     const t=Math.min(1,Math.max(0,(1.56-v.y)/.14)),{x,z}=v
@@ -154,7 +155,8 @@ export function headOf(head,body,made,look,{style,gear,hood,jewel,wide}){
   }}
   // The foot of the neck is as wide as the neckline round it.
   const foot=wide&&{key:'foot'+wide.key,fn(v){if(v.y<1.42)wide.fn(v)}}
-  for(const slot of ['head','neck','jaw','face'])hang(slot==='neck'?body:head,made,slot,look,0,slot==='neck'?chain(made.thin&&slim,foot,made.head):made.head)
+  for(const slot of ['head','neck','jaw'])hang(slot==='neck'?body:head,made,slot,look,0,slot==='neck'?chain(made.thin&&slim,foot,made.head):made.head)
+  const face={};hang(head,made,'face',look,0,made.head).forEach((m,i)=>{face[made.pieces.get(made.wear.face)[0].parts[i][0]]=m})
   // The tips that reach above the line of a hat are pressed under it.
   const press=hat&&(!style||style===5)&&{key:'press',fn(v){const top=1.782-.1*v.z;if(v.y>top)v.y=top+(v.y-top)*.12}}
   hang(head,made,'hair',look,0,chain(press,lie,made.head))
@@ -163,6 +165,7 @@ export function headOf(head,body,made,look,{style,gear,hood,jewel,wide}){
   if(made.wear.gear)hang(head,made,'gear',look,0,chain(hat&&loose[style]!==1&&{key:'loose'+style,fn(v){v.x*=loose[style];v.z*=loose[style]}},made.head))
   if(jewel&1)hang(head,made,'jewel1',look,0,made.head)
   for(const slot of ['jewel2',...made.wear.scarf?['scarf']:[]])if(slot!=='jewel2'||jewel&2)hang(body,made,slot,look,0,wide)
+  return face
 }
 // Where an iris stands (side 0: his left eye) for a look x to the side and y up, -1 to 1: it slides over the face there,
 // which is turned a little outwards.
