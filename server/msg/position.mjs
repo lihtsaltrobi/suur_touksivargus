@@ -3,6 +3,7 @@
 // returning true ends the packet, as the old early return did.
 import {leaveDiamond} from './world.mjs'
 import {validBench} from '../../public/bench-rules.js'
+import viruMall from '../../public/viru-mall-data.js'
 import {appearance} from '../../public/appearance.js'
 import {vehicles} from '../../public/motion.js'
 import {sentLean} from '../../public/cycle-lean-rules.js'
@@ -39,6 +40,8 @@ import {moved as movedHome} from './homelock.mjs'
 
 // B1389: the rooms behind shop doors (shops.js visit), so others see who is inside and how they are dressed.
 const shopRooms=shops.filter(s=>s.room).map(s=>'shop-'+s.id)
+// B1409: the shopping centres one walks through (mall.js); a bench in one is sat on as in the street.
+const malls=[viruMall.id]
 // B1634: the players whose newest snapshot has not gone out in a 66 ms broadcast yet. A newer one that comes
 // first keeps the older in p.was (public/interp.js missed), so the others still get every 60 ms step.
 const unsent=new WeakSet()
@@ -61,7 +64,7 @@ export const presence={
     let {room:r,x,y,z,a,look,carry,moving,name}=m.pos
     const ride=typeof m.pos.ride==='string'?m.pos.ride:'' // B1363: used as a key below, so never an object
     let venue=w.venues.get(r)
-    if((!venue&&!['city',...w.plugins,...shopRooms].includes(r))||![x,y,z,a,look].every(n=>Number.isFinite(n)&&Math.abs(n)<500000))return true
+    if((!venue&&!['city',...w.plugins,...shopRooms,...malls].includes(r))||![x,y,z,a,look].every(n=>Number.isFinite(n)&&Math.abs(n)<500000))return true
     if(r==='prangli'&&!w.contest.holds({uid:p.uid,name:playerName(name)},now))return true // B924: only this week's holder, by identity (B1368)
     // B1369: a jump the server does not grant keeps the last accepted room and spot for now.
     const go=typeof ride==='string'&&(Object.hasOwn(vehicles,ride)||skiing(ride))?ride:''
@@ -85,7 +88,7 @@ export const presence={
       ski:r==='city'&&skiing(ride)?validSki(m.pos.ski):undefined, // B1887: how the skis are turned, for the tricks
       lean:sentLean(ride,m.pos.lean), // B1151: within the ride's steepest bank
       swimming:r==='city'&&!ride&&!!m.pos.swimming,
-      bench:r==='city'&&!ride&&!moving&&validBench(m.pos.bench)?m.pos.bench:undefined,
+      bench:(r==='city'||malls.includes(r))&&!ride&&!moving&&validBench(m.pos.bench)?m.pos.bench:undefined,
       wear:Number.isFinite(m.pos.wear)?Math.max(0,Math.min(3,m.pos.wear)):0, // B920: smooth wear
       crush:ride&&wheelSpots[ride]&&validCrush(m.pos.crush)?m.pos.crush.map(x=>Math.round(x*100)/100):undefined, // B1148: where it is dented
       glass:ride&&wheelSpots[ride]&&validGlass(m.pos.glass)&&m.pos.glass?m.pos.glass:undefined, // B1149: cracked and broken panes

@@ -4,7 +4,7 @@
 // shop that Karl asked for after his own photos (B1402), and the plainly named roadside café at Vaimõisa (B1403).
 // B1414: a landmark building keeps its own name on its sign (Kristiine keskus); the shops inside get made-up ones.
 // B1473: so does Raeapteek, a historic place more than a brand.
-export const keep=['Bolt','Meie Toidukaubad','Puhvet 24h','Kristiine keskus','Raeapteek']
+export const keep=['Bolt','Meie Toidukaubad','Puhvet 24h','Kristiine keskus','Viru keskus','Raeapteek']
 // Banks (bank-rules.js ids).
 export const banks={kalev:'Kalevipoja Pank',toomas:'Vana Toomase Hoius',veski:'Tuuleveski Krediit'}
 // Car makes by vehicle type, shown with the drive prompt (rides.js). B1904: rob chose these, two real words each, as in Põrsas Tšilli; the
@@ -119,6 +119,11 @@ export const shopWords={
     alko:['Pudelipood','Veinikelder','Joogikamber','Korgikamber'],kalts:['Kaltsukas','Vanakraam','Taaskasutus','Kirbukamber'],
     loom:['Loomapood','Kutsu-Kiisu','Konutuba','Krõbinakamber'],sport:['Spordipood','Higipood','Tossukamber','Trenn']}
 }
+// B1409: what else there is in a shopping centre (mall-rules.js), after the same homely words.
+export const mallWords={kuld:['Ehtekapp','Kellakamber','Kullakarp','Sõrmusepood'],optika:['Prillituba','Prillikamber','Silmaklaas'],
+  mängud:['Mänguasjad','Karutuba','Klotsikamber','Nukumaja'],kohv:['Kohvik','Kohvituba','Kohvinurk'],maius:['Kommipood','Maiusetuba','Kommikarp'],
+  juuksur:['Juuksur','Lokituba','Kääritool'],kingsepp:['Kingsepp','Võtmeputka','Lukuabi'],kott:['Kotikamber','Kohvrikoda','Rahakotid'],
+  eat:['Supiköök','Pannkoogid','Võileivalett','Pitsaahi','Nuudlituba','Burgerilett','Salatibaar','Pelmeenid','Pirukalett','Pudrubaar']}
 // B1280: the signs over the generic ground-floor shops of the houses (shop-sign-rules.js): by kind, the plain word of
 // the kind (for a mapped shop whose own sign hangs at its door, and the big roof letters of a service building) and a
 // few homely made-up names. Harmless, no real shop or chain; tests/shop-sign-rules.test.mjs checks them against chains.

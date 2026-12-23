@@ -17,6 +17,7 @@ export const spaces={
 export const rooms={
   tunnel:'tunnel',kaevandus:'cave',varvitehas:'hall',gym:'gym',band:'studio',
   arena:'yard',blocks:'yard',ctf:'yard',horse:'yard',skate:'yard',
+  'keskus-viru':'hall', // B1409
   duel:'open',jaakeegel:'open',laulupidu:'open',hiphop:'open',race:'open',tehvandi:'open',
 }
 export const roomSpace=id=>spaces[rooms[id]??'room']

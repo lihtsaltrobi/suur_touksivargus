@@ -16,7 +16,8 @@ export function counterOf(place){
   return {id,name:place.name,kind:k.type,line:sold?.line||'Tere tulemast! Vaadake ringi.',menu:sold?.menu||[],
     gifts:giftKinds.includes(place.shop),
     // Bought only while still in this shop: in its room in the house, or in its separate room.
-    here:()=>p.room==='city'?G.indoor?.place?.id===place.id&&G.indoor.where==='room':p.room==='place-'+place.id}
+    // B1409: or in the shop of a shopping centre (mall.js).
+    here:()=>w.game?.shop?w.game.shop(place.id):p.room==='city'?G.indoor?.place?.id===place.id&&G.indoor.where==='room':p.room==='place-'+place.id}
 }
 extras.push((v,place)=>{
   const k=typeOf(place)

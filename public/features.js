@@ -187,6 +187,7 @@ import './bugs.js' // B1455
 import './away.js' // B1081
 import './busstation.js' // B1083
 import './busstation-hall.js' // B1407
+import './mall.js' // B1409
 import './petting.js' // B1082
 import './uphill.js' // B1071
 import './lamps.js' // B1225
