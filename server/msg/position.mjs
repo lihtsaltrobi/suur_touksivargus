@@ -30,6 +30,7 @@ import {validGlide} from '../../public/glider-rules.js'
 import {towOf} from '../../public/farm-machines-rules.js'
 import {spotOf} from '../players.mjs'
 import {missed} from '../../public/interp.js'
+import {validBail,rollOf,left} from '../../public/rollaway-rules.js'
 import {moved as movedHome} from './homelock.mjs'
 
 // B1389: the rooms behind shop doors (shops.js visit), so others see who is inside and how they are dressed.
@@ -38,6 +39,13 @@ const shopRooms=shops.filter(s=>s.room).map(s=>'shop-'+s.id)
 // first keeps the older in p.was (public/interp.js missed), so the others still get every 60 ms step.
 const unsent=new WeakSet()
 export function broadcasted(players){for(const p of players){unsent.delete(p);if(p.was!==undefined)p.was=undefined}}
+
+// B1809: a rolling car whose player is gone stands where it was last, for everybody.
+export function park(w,p){
+  const state=w.room('city')
+  if(p.roll&&left(state.values,p.roll)){state.rev++;w.inRoom('city',{key:'city',state})}
+  p.roll=undefined
+}
 
 export const presence={
   // B916: clock sync for snapshot stamps.
@@ -87,7 +95,7 @@ export const presence={
       // Passengers read the driver's speed before boarding; a passenger names the driver and seat.
       speed:ride&&Number.isFinite(m.pos.speed)?Math.max(-40,Math.min(40,m.pos.speed)):undefined,
       seat:ride?undefined:seatOf(m.pos)||undefined,
-      rideKey:ride?validKey(m.pos.rideKey):undefined, // B1604: passengers find this driver again by it after a reconnect
+      rideKey:ride||m.pos.roll?validKey(m.pos.rideKey):undefined, // B1604, B1809 (jumped out, the car rolls on with them): passengers find this driver again by it after a reconnect
       // B905: the hitchhiker the driver picked up, drawn in that seat for everyone.
       hitch:ride?hitchOf({ride,hitch:m.pos.hitch}):undefined,
       tow:towOf(ride,m.pos.tow), // B1563: the implement a tractor pulls, drawn behind it for everyone
@@ -110,6 +118,7 @@ export const presence={
       hang:!ride&&m.pos.hang===true||undefined, // B1104: hanging from an edge (hang-rules.js)
       vault:!ride?validVault(m.pos.vault):undefined, // B1103: 'walk' or 'run' is a hand-plant vault (vault-rules.js)
       hide:r==='city'&&!ride&&!seatOf(m.pos)?validHide(m.pos.hide):undefined, // B1170: the cover pose (takecover.js)
+      bail:Number.isFinite(m.pos.fallAngle)&&validBail(m.pos.bail)?m.pos.bail:undefined, // B1809: jumped out of a moving car
       fallAngle:Number.isFinite(m.pos.fallAngle)?m.pos.fallAngle:undefined,
       fall:Number.isFinite(m.pos.fall)&&Math.abs(now-m.pos.fall)<2000?m.pos.fall:0,
       // B940: dead until the ambulance respawns them (a few seconds), so every client keeps the body down.
@@ -117,6 +126,12 @@ export const presence={
       food:ride?undefined:validFood(m.pos.food), // B1069: what this player holds and how many bites are left
       talk:m.pos.talk===true||undefined, // B1518: holding the push-to-talk key
       carry:!!carry,moving:!!moving,name:playerName(name),act:ride?undefined:validAct(m.pos.act,now)})
+    // B1809: the car this player jumped out of, as long as it rolls on (public/rollaway.js). Gone into a room, the
+    // server leaves it standing where it was.
+    const rolled=p.roll,rolledAt=c.rolledAt||now
+    if(r!=='city'&&rolled)park(w,p)
+    p.roll=r==='city'&&m.pos.roll?rollOf(m.pos.roll,p,w.room('city').values['ride:'+m.pos.roll.id],rolled,(now-rolledAt)/1000):undefined
+    if(p.roll!==rolled)c.rolledAt=now
     p.stand=standOf(p.bus,m.pos.stand,transitModes) // B1362: standing inside it, clamped to the cabin
     unsent.add(p)
     // B1631: the race's gates and lap time on the server's clock (server/laps.mjs), from the positions let through above.

@@ -45,7 +45,7 @@ import {isBoss} from './bosscar-rules.js'
 import {rareName} from './jasper-rules.js' // B1571: Jasper's rare cars go by their own names
 import {alight} from './busride.js'
 import {walk,doorOut} from './buswalk.js'
-import {onDismount} from './dismount.js'
+import {onDismount,getOut} from './dismount.js'
 import {charged,drain,power,label,LOW} from './battery-rules.js'
 import {body} from './car-bodies.js'
 import {riderHurt} from './crash-rules.js'
@@ -61,6 +61,8 @@ const {parked,blocks,chases,reactions}=G
 
 export const parking=arrivalFade(120,6)
 const cargo=arrivalFade(150,1)
+// What a vehicle of the room state looks like: a taxi, a police or MUPO car, or its own body, with its damage.
+export const bodyOf=v=>breakage(v.taxi?taxiCar(outside,v.wear,v.tyres,v.crush,v.color):v.police?patrolCar(outside,v.wear,v.tyres,v.type,v.crush):v.mupo?mupoCar(outside,v.wear,v.tyres,v.crush):vehicle(outside,v.type,v.color,v.wear,v.tyres,undefined,v.crush),v.glass,v.lamps)
 let held=''
 export const starter=Object.fromEntries([[8.1,10],[8.1,11.3],[9,-5],[11,-13],[9,-12]].map(([x,z],i)=>['crate'+i,{...local(x,z),y:.1}]))
 export function objects(){
@@ -77,7 +79,7 @@ export function objects(){
   // The facades keep their graffiti and bullet marks meanwhile (main.js): those look at the city's walls.
   G.cityWalls=G.walls
   if(G.indoor&&!w.game)G.walls=G.walls.filter(b=>!G.indoor.houses.has(b)).concat(G.indoor.solids)
-  const live=new Set()
+  const live=new Set(),rolling=new Set(w.game?[]:net.players.filter(q=>q.roll&&q.id!==net.id).map(q=>q.roll.id)) // B1809: drawn by rollaway.js
   G.rides=[]
   if(!w.game){
     parking.follow(p);cargo.follow(p)
@@ -85,7 +87,7 @@ export function objects(){
     for(const [key,v] of Object.entries(net.state))if(key.startsWith('ride:')&&v)vehicles.set(v.id,v)
     for(const v of vehicles.values()){
       if(v.deck)Object.assign(v,onBoard(v.deck,net.now()/1000)) // B1512: parked on a ferry's deck
-      if(distance(v)>parking.range||net.players.some(q=>q.id===v.owner)||G.rideId===v.id)continue
+      if(distance(v)>parking.range||net.players.some(q=>q.id===v.owner)||G.rideId===v.id||rolling.has(v.id))continue
       const depth=v.sank?Math.max(0,(net.now()-v.sank)/700):0
       if(depth>3)continue
       if(!v.sank)G.rides.push(v)
@@ -95,7 +97,7 @@ export function objects(){
         const before=parked.get(v.id)?.glass // B1149: a pane that went since flies in shards
         if(before!==undefined)for(const i of gone(before,v.glass||0))shards({type:v.type,x:v.x,z:v.z,a:v.a},i)
         if(parked.has(v.id))dispose(parked.get(v.id))
-        const ride=breakage(v.taxi?taxiCar(outside,v.wear,v.tyres,v.crush,v.color):v.police?patrolCar(outside,v.wear,v.tyres,v.type,v.crush):v.mupo?mupoCar(outside,v.wear,v.tyres,v.crush):vehicle(outside,v.type,v.color,v.wear,v.tyres,undefined,v.crush),v.glass,v.lamps) // B1149
+        const ride=bodyOf(v) // B1149
         ride.broken=(v.glass||0)*16+(v.lamps||0);ride.glass=v.glass||0;ride.wear=v.wear||0;ride.crush=String(v.crush||'');ride.tyres=v.tyres||0;ride.color=v.color;ride.taxi=!!v.taxi;ride.police=!!v.police;ride.mupo=!!v.mupo;parked.set(v.id,parking.apply(ride))
       }
       const o=parked.get(v.id);o.position.set(v.x,floor(v.x,v.z)+.09-depth+(flying?.lift||0),v.z)
@@ -119,11 +121,11 @@ export function objects(){
 // slides and hops to where it lands, and then it lies there for everybody, a little damaged. Another player riding
 // one is thrown off it (movement.js receiveContact). Either way the car passes it and does not meet it again at once.
 const knocked=new Map() // id → {X,Z,A: where it stood, to, turn, t: when, time: of its flight, lift, wear, sent}
-function bump(v,o,angle){
+export function bump(v,o,angle,rolled=false){
   if(knocked.has(v.id))return true
   if(typeof v.ride==='string'&&Number.isFinite(v.id)){
     knocked.set(v.id,{t:G.elapsed,sent:true})
-    net.send({pos:p,contact:{id:v.id,x:v.x,y:v.y,z:v.z}})
+    net.send({pos:p,contact:{id:v.id,x:v.x,y:v.y,z:v.z,...rolled&&{roll:true}}})
     return true
   }
   if(w.game||!G.rides.includes(v))return false
@@ -138,7 +140,7 @@ function bump(v,o,angle){
 // (one change of the room state when it has stopped), dented, crushed and cracked on the side it was hit by its own
 // blow. It stays in the way while it slides: the car that shoved it can meet it again. A car of the traffic is shoved
 // by accident.js; another player's car stands like a wall as before.
-function shove(v,hit,B,c){
+export function shove(v,hit,B,c){
   if(v.car)return !w.game&&shoveTraffic(v.car,hit,B,c)
   if(typeof v.ride==='string'||v.flow||w.game||!G.rides.includes(v)||!hulls[v.type])return false
   const r=rest(hit.b,B.size),end=slide({x:v.x,y:p.y,z:v.z},r.angle,r.far,G.walls)
@@ -182,22 +184,28 @@ export function carry(v,dt=0){
   p.x=v.x;p.z=v.z;p.y=v.y+(v.k.floor??.35);p.a=v.a
 }
 let sinking=false,trip
+// The vehicle the player drives as it is left standing in the room state.
+export const entryOf=()=>({type:p.ride,id:G.rideId,x:p.x,z:p.z,a:p.a,wear:p.wear||0,...p.crush&&{crush:p.crush},...p.glass&&{glass:p.glass},...p.lamps&&{lamps:p.lamps},tyres:p.tyres||0,color:p.color,turbo:!!p.turbo,...p.cab&&{taxi:true},...p.patrol&&{police:true},...p.mupo&&{mupo:true},...p.dirt&&{dirt:p.dirt},...typeof p.charge==='number'&&{charge:p.charge,parked:net.now()}})
+// The player no longer drives it.
+export function unseat(){
+  sinking=false;trip=null
+  p.ride='';G.rideId='';p.turbo=p.cab=p.patrol=false;p.mupo=undefined;p.speed=p.wear=p.dirt=p.tyres=p.steer=p.lean=p.drift=p.side=p.yaw=p.skid=p.rpm=G.vehicleLook=0;delete p.gear;delete p.move;delete p.color;delete p.charge;delete p.power;delete p.crush;delete p.glass;delete p.lamps
+}
 export function dismount(crash=false,water=false){
   if(cab.riding)return cab.leave()
   if(skiing(p.ride))return slope.off(crash)
   if(sinking)return
   sinking=water
-  const v={type:p.ride,id:G.rideId,x:p.x,z:p.z,a:p.a,wear:p.wear||0,...p.crush&&{crush:p.crush},...p.glass&&{glass:p.glass},...p.lamps&&{lamps:p.lamps},tyres:p.tyres||0,color:p.color,turbo:!!p.turbo,...p.cab&&{taxi:true},...p.patrol&&{police:true},...p.mupo&&{mupo:true},...p.dirt&&{dirt:p.dirt},...typeof p.charge==='number'&&{charge:p.charge,parked:net.now()}}
+  const v=entryOf()
   const thanks=!water&&!crash&&trip?.qualifies(p.speed,parkedAside(p,town,lineDistance))
   if(water)v.sank=net.now()
   // B1512: left on a ferry's deck, it keeps its place there (ferry-rules.js) and crosses with the ferry.
   const deck=!water&&deckOf(p.x,p.z,p.a,net.now()/1000)
   if(deck)v.deck=deck
   const leave=()=>{
-    sinking=false;trip=null
     if(thanks)deed('careful')
     if(thanks)toast('Aitäh, et jätsid tee vabaks! · Markus Villig (mängus)')
-    p.ride='';G.rideId='';p.turbo=p.cab=p.patrol=false;p.mupo=undefined;p.speed=p.wear=p.dirt=p.tyres=p.steer=p.lean=p.drift=p.side=p.yaw=p.skid=p.rpm=G.vehicleLook=0;delete p.gear;delete p.move;delete p.color;delete p.charge;delete p.power;delete p.crush;delete p.glass;delete p.lamps
+    unseat()
     if(water){toast('Sõiduk uppus · uju kaldale');return}
     // The driver's door is on the left.
     for(const dir of enclosed(v.type)?[-1,1]:[1,-1]){
@@ -298,62 +306,94 @@ export function wetHold(){
   }
   return hold(wet)
 }
+// B1700: snow and ice under the tyres hold less (grip-rules.js underfoot).
+export const holdAt=(p,road,made=road?paving(p.x,p.z):null)=>(road?wetHold()*grip(made):1)*underfoot(surfaceAt(p.x,p.y,p.z))
 let bumped=null // whom the vehicle bumped last, and when (motion.js pressed)
-export function ride(dt,forward,steer,brake){
-  forward=cruisePedal(dt,forward,brake) // B1694: cruise control presses the throttle (cruise.js)
-  const heading=p.a
-  sound.pedal(forward) // B1327: the engine's load
+const near=(o,p,d)=>distance(o,p)<d
+// What a vehicle at p meets: the vehicles on the move and the people round it. p is the player at the wheel, or a car
+// rolling on without them (B1809, rollaway.js).
+export function around(p,peace){
   const traffic=[],walkers=[]
   for(const t of town.tiles.values()){
     for(const car of t.cars){
       const {actor,type,stolen}=car
       if(stolen)continue
-      if(distance(actor.position)<10)traffic.push({type,...actor.position,a:actor.rotation.y,speed:car.crash?0:car.speed||0,car}) // B1147: car, to shove it
+      if(near(actor.position,p,10))traffic.push({type,...actor.position,a:actor.rotation.y,speed:car.crash?0:car.speed||0,car}) // B1147: car, to shove it
     }
     for(const o of t.walkers){
       const {actor,id}=o,at=talk.where(o) // B1811: one who stopped (talk.js) is hit where they stand
-      if(distance(at)<9&&!reactions.get(id)?.hard&&actor.visible)walkers.push({id,x:at.x,y:at.y,z:at.z})
+      if(near(at,p,9)&&!reactions.get(id)?.hard&&actor.visible)walkers.push({id,x:at.x,y:at.y,z:at.z})
     }
   }
-  for(const piece of town.transit.pieces())if(distance(piece)<10)traffic.push(piece)
-  for(const q of G.trailers)if(!q.mine)for(const piece of q.pieces)if(distance(piece)<10)traffic.push(piece) // B1396
+  for(const piece of town.transit.pieces())if(near(piece,p,10))traffic.push(piece)
+  for(const q of G.trailers)if(!q.mine)for(const piece of q.pieces)if(near(piece,p,10))traffic.push(piece) // B1396
+  for(const [,{o,r}] of G.rolled)if(r.id!==p.id&&near(o.position,p,14))traffic.push({type:r.type,x:o.position.x,y:o.position.y,z:o.position.z,a:o.rotation.y,speed:r.v}) // B1809
   // Officers of this chase and the mirrors of other players' chases can be run over too.
-  for(const o of allOfficers())if(distance(o.position)<9&&!o.userData.knock)walkers.push({officer:o,...o.position})
-  for(const o of standing())if(distance(o.actor.position)<9)walkers.push({local:o,...o.actor.position}) // B1504
-  for(const [owner,mirror] of chases)for(const o of mirror.officers)if(distance(o.position)<9)walkers.push({mirror:{owner,id:o.userData.target.id},...o.position})
+  for(const o of allOfficers())if(near(o.position,p,9)&&!o.userData.knock)walkers.push({officer:o,...o.position})
+  for(const o of standing())if(near(o.actor.position,p,9))walkers.push({local:o,...o.actor.position}) // B1504
+  for(const [owner,mirror] of chases)for(const o of mirror.officers)if(near(o.position,p,9))walkers.push({mirror:{owner,id:o.userData.target.id},...o.position})
   for(const q of w.others){
     if(vehicles[q.ride]){if(!knocked.has(q.id))traffic.push({...q,type:q.ride})}
-    else if(!q.ride&&!q.heli&&!p.chill&&!q.chill&&!seatOf(q)&&!(q.dead>0)&&(!q.fall||net.now()-q.fall>=1650))walkers.push(q)
+    else if(!q.ride&&!q.heli&&!peace&&!q.chill&&!seatOf(q)&&!(q.dead>0)&&(!q.fall||net.now()-q.fall>=1650))walkers.push(q)
   }
+  return {traffic,walkers}
+}
+// The parked vehicles in its way: not the ones the bulldozer pushes nor the light ones flying.
+export const standingRides=()=>G.pushed.size||knocked.size?G.rides.filter(v=>!G.pushed.has(v.id)&&!(knocked.has(v.id)&&!knocked.get(v.id).kept)):G.rides
+export const reporting=()=>G.elapsed>=nextReport
+// Somebody met the front of the vehicle p (drive() onContact); rolled: it has no driver any more.
+export function struck(p,{id,x,y,z,officer,mirror,local},hit,rolled=false){
+  nextReport=G.elapsed+.42
+  const who=id??officer??mirror?.id??local
+  hit.strength=pressed(bumped,who,p.ride,hit.strength,G.elapsed*1000);bumped={id:who,at:G.elapsed*1000} // B1811
+  sound.thud(hit.strength)
+  if(local){if(hit.strength>=3){offend(crimes.pedestrian);local.hit('car',p)}return}
+  if(officer||mirror){
+    if(hit.strength<3)return
+    offend(crimes.pedestrian)
+    if(officer)hitOfficer(officer,true,hit.angle)
+    else net.emit({officerHit:{...mirror,knock:hit.angle}})
+    return
+  }
+  net.send({pos:me(),contact:{id,x,y,z,...rolled&&{roll:true}}})
+  if(typeof id==='string')remember(id,hit.strength>=3?'hit':'scared') // B1181: the walker remembers
+  if(typeof id==='string'&&hit.strength>=3){offend(crimes.pedestrian);deed('npc')}
+}
+const me=()=>p
+// What a hard hit does to a closed vehicle p: dents, glass, lamps, and a wreck in the end.
+export function battered(p,impact){
+  const previous=p.wear||0
+  p.wear=crashWear(previous,impact,firm(p.ride))
+  // B1148: on the side that met it (crush-rules.js), from this frame's hit, or the front.
+  const fresh=lastHit.n!==seenHit;seenHit=lastHit.n
+  p.crush=crushAdd(p.crush,previous,p.wear-previous,fresh?crushSide(lastHit.nx,lastHit.nz,p.a):0)
+  // B1149: the glass and lamps on that side crack and break (glass-rules.js), shards fly from what went.
+  if(wheelSpots[p.ride]){const was=p.glass||0;Object.assign(p,crashed(p,fresh?crushSide(lastHit.nx,lastHit.nz,p.a):0,p.wear-previous));for(const i of gone(was,p.glass))shards({type:p.ride,x:p.x,y:p.y,z:p.z,a:p.a},i)}
+  if(!w.game&&previous<3&&p.wear===3){
+    const {x,y,z}=p
+    wreck.burst(p,p,G.elapsed);net.emit({wreck:{x,y,z}});deed('wreck')
+  }
+}
+export function ride(dt,forward,steer,brake){
+  forward=cruisePedal(dt,forward,brake) // B1694: cruise control presses the throttle (cruise.js)
+  const heading=p.a
+  sound.pedal(forward) // B1327: the engine's load
+  const {traffic,walkers}=around(p,p.chill)
   const grade=floor(p.x-Math.sin(p.a),p.z-Math.cos(p.a))-floor(p.x,p.z)
   const oldX=p.x,oldZ=p.z,car=enclosed(p.ride),road=w.game||town.onRoad(p.x,p.z)
   // B1411: cobbles and gravel hold less than asphalt, and shake the view a little.
   const made=road&&!w.game?paving(p.x,p.z):null
-  const impact=drive(p,forward,dt,G.props.length?G.walls.concat(G.props):G.walls,(G.pushed.size||knocked.size?G.rides.filter(v=>!G.pushed.has(v.id)&&!(knocked.has(v.id)&&!knocked.get(v.id).kept)):G.rides).concat(traffic),{ // B936: props count as walls
+  const impact=drive(p,forward,dt,G.props.length?G.walls.concat(G.props):G.walls,standingRides().concat(traffic),{ // B936: props count as walls
     // Scooters and motorbikes ride pavements too, so only cars and vans slow down off the road.
-    // B1700: snow and ice under the tyres hold less (grip-rules.js underfoot).
-    steer,brake,grade,surface:road||!car?1:vehicles[p.ride].offRoad||offRoad,hold:w.game?1:(road?wetHold()*grip(made):1)*underfoot(surfaceAt(p.x,p.y,p.z)),walkers:G.elapsed>=nextReport?walkers:[],
+    steer,brake,grade,surface:road||!car?1:vehicles[p.ride].offRoad||offRoad,hold:w.game?1:holdAt(p,road,made),walkers:G.elapsed>=nextReport?walkers:[],
     knock:(thing,speed,angle)=>knock(thing,speed,angle,dt), // B1384
     bump, // B1546
     shove, // B1147
-    onContact({id,x,y,z,officer,mirror,local},hit){
+    onContact(who,hit){
       trip?.contact()
       cruiseOff('crash') // B1694
-      nextReport=G.elapsed+.42
-      const who=id??officer??mirror?.id??local
-      hit.strength=pressed(bumped,who,p.ride,hit.strength,G.elapsed*1000);bumped={id:who,at:G.elapsed*1000} // B1811
-      sound.thud(hit.strength)
-      if(local){if(hit.strength>=3){offend(crimes.pedestrian);local.hit('car',p)}return}
-      if(officer||mirror){
-        if(hit.strength<3)return
-        offend(crimes.pedestrian)
-        if(officer)hitOfficer(officer,true,hit.angle)
-        else net.emit({officerHit:{...mirror,knock:hit.angle}})
-        return
-      }
-      net.send({pos:p,contact:{id,x,y,z}})
-      if(typeof id==='string')remember(id,hit.strength>=3?'hit':'scared') // B1181: the walker remembers
-      if(typeof id==='string'&&hit.strength>=3){offend(crimes.pedestrian);deed('npc')}
+      struck(p,who,hit)
+      if(who.id===undefined)return
       if(!enclosed(p.ride)&&hit.strength>5)dismount(true)
     }
   })
@@ -373,17 +413,7 @@ export function ride(dt,forward,steer,brake){
       if(!w.game){const hurt=riderHurt(impact);if(hurt)damage(hurt,null,'Crash');deed('crash')}
     }
     else{
-      const previous=p.wear||0
-      p.wear=crashWear(previous,impact,firm(p.ride))
-      // B1148: on the side that met it (crush-rules.js), from this frame's hit, or the front.
-      const fresh=lastHit.n!==seenHit;seenHit=lastHit.n
-      p.crush=crushAdd(p.crush,previous,p.wear-previous,fresh?crushSide(lastHit.nx,lastHit.nz,p.a):0)
-      // B1149: the glass and lamps on that side crack and break (glass-rules.js), shards fly from what went.
-      if(wheelSpots[p.ride]){const was=p.glass||0;Object.assign(p,crashed(p,fresh?crushSide(lastHit.nx,lastHit.nz,p.a):0,p.wear-previous));for(const i of gone(was,p.glass))shards({type:p.ride,x:p.x,y:p.y,z:p.z,a:p.a},i)}
-      if(!w.game&&previous<3&&p.wear===3){
-        const {x,y,z}=p
-        wreck.burst(p,p,G.elapsed);net.emit({wreck:{x,y,z}});deed('wreck')
-      }
+      battered(p,impact)
       if(!w.game)deed('crash')
       if(p.wear===3)toast(WRECKED) // B1651: the dents and the smoke tell the rest
     }
@@ -402,6 +432,7 @@ export function vehicleSolids(){
   // vehicles need a walking collider, reconsidered on every step.
   for(const v of G.rides)if(Math.abs(v.x-p.x)<16&&Math.abs(v.z-p.z)<16)add(v.x,parked.get(v.id)?.position.y??floor(v.x,v.z),v.z,shapeType(v.type,v.taxi,v.color),v.a,undefined,'ride:'+v.id)
   for(const q of w.others)if(q.ride&&distance(q)<30)add(q.x,q.y,q.z,shapeType(q.ride,q.cab,q.color),q.a,undefined,'player:'+q.id)
+  for(const [,{o,r}] of G.rolled)if(distance(o.position)<16)add(o.position.x,o.position.y,o.position.z,shapeType(r.type,r.taxi,r.color),o.rotation.y,undefined,'ride:'+r.id) // B1809
   for(const t of town.tiles.values())for(let i=0;i<t.cars.length;i++){
     const {actor,type,stolen,taxi,color}=t.cars[i]
     if(stolen||Math.abs(actor.position.x-p.x)>16)continue
@@ -417,7 +448,7 @@ export function vehicleSolids(){
   return boxes
 }
 // Prompts for vehicles, buses and crates, in the order prompts.js describes.
-onPrompt(30,()=>p.ride&&p.wear===3&&ask('E','Välju · auto on romu',()=>dismount(),true))
+onPrompt(30,()=>p.ride&&p.wear===3&&ask('E','Välju · auto on romu',()=>getOut(),true))
 onPrompt(40,()=>{
   // B1273: in any Turbo 62 bay (turbo-rules.js).
   if(enclosed(p.ride)&&!p.turbo&&turboBay(p.x,p.z)&&Math.abs(p.y)<3&&Math.abs(p.speed)<1){
@@ -429,7 +460,7 @@ onPrompt(40,()=>{
   }
 })
 // 50 and 60, riding and boarding buses, are in busride.js.
-onPrompt(80,()=>p.ride&&ask('E','Välju'+(p.cab&&!w.fares?.phase?' · L taksotöö':''),()=>dismount(),true))
+onPrompt(80,()=>p.ride&&ask('E','Välju'+(p.cab&&!w.fares?.phase?' · L taksotöö':''),()=>getOut(),true))
 onPrompt(90,()=>p.carry&&(talk.prompt()||ask('F','Place crate',pickup)))
 onPrompt(180,()=>{
   let v,passing,near=Infinity

@@ -171,7 +171,9 @@ const rest=new V(0,.91,0),upright=new T.Quaternion(),center=new V(),way=new V(),
 // B1810: turn: which way the push goes, in radians right of the figure's own front (0 forward, π backward), with
 // directed. shot: the knees give way and the body sinks where it stands, instead of being thrown. ground(x,z): the
 // height there in the figure's own frame (0 where it stands), so a body lies over a kerb. was: stance().
-export function tumble(since=0,directed=false,{turn=0,shot=false,ground=null,was=null}={}){
+// B1809: rolls: how many times the body, once down, rolls over itself towards the figure's front (one who jumped out of
+// a car, lying across its way). soft: the share of the push, for one who goes with it.
+export function tumble(since=0,directed=false,{turn=0,shot=false,ground=null,was=null,rolls=0,soft=1}={}){
   // The fall timestamp travels in snapshots. Sample only at creation so a
   // spectator joining halfway through reconstructs exactly the same motion.
   let seed=Math.floor(since)>>>0
@@ -180,7 +182,7 @@ export function tumble(since=0,directed=false,{turn=0,shot=false,ground=null,was
     return seed/4294967296
   }
   const angle=(draw()-.5)*(directed?.6:2*Math.PI)+turn
-  const dx=Math.sin(angle),dz=-Math.cos(angle),force=(3.7+draw()*1.25)*(shot?.42:1)
+  const dx=Math.sin(angle),dz=-Math.cos(angle),force=(3.7+draw()*1.25)*(shot?.42:soft)
   const launch=shot?0:.4+draw()*.9
   const impulse=(x,y,z,along,across,vy,r)=>
     joint(x,y,z,dx*along-dz*across,vy,dz*along+dx*across,r)
@@ -220,6 +222,18 @@ export function tumble(since=0,directed=false,{turn=0,shot=false,ground=null,was
       // The ground is asked again only once a joint has moved on 8 cm.
       if(ground&&Math.abs(p.x-n.gx)+Math.abs(p.z-n.gz)>.08){n.g=ground(p.x,p.z);n.gx=p.x;n.gz=p.z}
     }
+    // B1809: for the roll the arms are drawn in to the body and the legs stretched out in line with it.
+    if(rolls&&frame>8){
+      way.copy(head).sub(hip).normalize()
+      for(const {p,last} of nodes){
+        delta.copy(p).sub(hip)
+        const along=delta.dot(way),down=limbs.some(l=>l.foot===p)?-.7:limbs.some(l=>l.knee===p)?-.34:along
+        delta.addScaledVector(way,-along)
+        const out=delta.length(),k=out>.24?-.12*(1-.24/out):0
+        delta.multiplyScalar(k).addScaledVector(way,.12*Math.min(0,down-along))
+        p.add(delta);last.add(delta)
+      }
+    }
     for(let i=0;i<6;i++){
       for(const [a,b,length] of links){
         delta.copy(b).sub(a)
@@ -233,6 +247,22 @@ export function tumble(since=0,directed=false,{turn=0,shot=false,ground=null,was
     way.copy(to).sub(from).normalize()
     if(parent)way.applyQuaternion(turned.copy(parent).invert())
     o.quaternion.setFromUnitVectors(axis,way).slerp(upright,recover)
+  }
+  // B1809: round the line from the hip to the head, .2 m up, lifted by whatever part of the body would be in the ground.
+  // under: the share of the lift below that a body on its side does not need.
+  let under=0
+  const line=new V(),pivot=new V()
+  function rollOver(model,age){
+    const f=Math.max(0,Math.min(1,(age-.32)/.78)),on=f>0&&f<1
+    under=on?Math.min(1,f/.15,(1-f)/.15):0
+    line.copy(head).sub(hip).setY(0).normalize()
+    // Towards the figure's front (-z), whichever side the head lies to.
+    model.quaternion.setFromAxisAngle(line,on?(line.x<0?1:-1)*2*Math.PI*rolls*(1-(1-f)**1.6):0)
+    pivot.copy(hip).setY(.2)
+    model.position.copy(pivot).sub(way.copy(pivot).applyQuaternion(model.quaternion))
+    let low=0
+    if(on)for(const {p,r} of nodes)low=Math.min(low,way.copy(p).applyQuaternion(model.quaternion).y+model.position.y-r)
+    model.position.y-=low
   }
   const world=new T.Quaternion()
   return (model,age)=>{
@@ -265,6 +295,7 @@ export function tumble(since=0,directed=false,{turn=0,shot=false,ground=null,was
       sole.set(0,-.342,-.065).applyQuaternion(fore.quaternion).add(fore.position).applyQuaternion(world).add(shoulderAt)
       lift=Math.max(lift,palm[i].g*stay+.08-sole.y)
     }
+    if(rolls){rollOver(model,age);lift*=1-under}
     body.position.y+=lift
     for(const leg of legs)leg.position.y+=lift
   }

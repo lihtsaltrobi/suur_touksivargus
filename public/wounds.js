@@ -65,7 +65,8 @@ export function placeBody({x,y,z,a,look,profile,since,directed,way,how='blow',to
 }
 export function leaveBody(){
   const directed=Number.isFinite(p.fallAngle)
-  const body={x:p.x,y:p.y,z:p.z,a:directed?p.fallAngle:p.a,look:p.look,profile:p.profile,since:p.dead||net.now(),directed}
+  const body={x:p.x,y:p.y,z:p.z,a:directed?p.fallAngle:p.a,look:p.look,profile:p.profile,since:p.dead||net.now(),directed,
+    ...directed&&p.bail&&{way:p.fallAngle-p.bail[1]*Math.PI/2}} // B1809: it lay across the way it slid
   placeBody(body);net.emit({body})
 }
 export function tidyBodies(){

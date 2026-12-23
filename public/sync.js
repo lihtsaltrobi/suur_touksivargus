@@ -1,6 +1,7 @@
 // The actors drawn for every player in the room, from their snapshots.
 import {T,group,person,hinge,vehicle,breakage,crate,sign,dispose,figureSamples} from './art.js'
 import {enclosed,tumble} from './physics.js'
+import {spill} from './rollaway-rules.js'
 import {kinds as cuffKinds} from './cuffs-rules.js' // B1666
 import {cuffPose} from './cuffs-pose.js'
 // B1666: the cuff pose a figure is in, or undefined: pinned or hogtied by the police, on foot in the city.
@@ -129,7 +130,7 @@ export function syncActors(dt){
       // B1149: another player's pane that went since flies in shards here too (the driver's own client throws its own).
       o.glass=q.glass||0
       if(q!==p&&q.ride===before?.glassOf&&before?.glass!==undefined)for(const i of gone(before.glass,o.glass))shards({type:q.ride,x:q.x,y:q.y,z:q.z,a:q.a},i)
-      if(falling)o.pose=tumble(since,Number.isFinite(q.fallAngle))
+      if(falling)o.pose=tumble(since,Number.isFinite(q.fallAngle),spill(q.bail)) // B1809: spill, out of a moving car
       else if(cuffed(q))o.pose=model=>cuffPose(model,q.act.k) // B1666: pinned or hogtied by the police, instead of the walk below
       if(!enclosed(q.ride)){
         o.body=person(o.bike||o,q.look,q.profile);o.body.userData.outline()
@@ -269,7 +270,10 @@ export function syncActors(dt){
   // Passengers sit in the driver's interpolated vehicle on every client.
   for(const q of [p,...w.others]){
     const s=seatOf(q),d=s&&(s.with===net.id?p:w.others.find(u=>u.id===s.with))
-    if(d?.ride)sit(actors.get(q===p?'me':q.id),actors.get(d===p?'me':d.id),d.ride,s.at,G.elapsed)
+    // B1809: in a car the driver jumped out of, as long as it rolls on.
+    const left=d&&(s.roll||!d.ride)?G.rolled.get(d===p?'me':d.id):null
+    if(left)sit(actors.get(q===p?'me':q.id),left.o,left.r.type,s.at,G.elapsed)
+    else if(d?.ride)sit(actors.get(q===p?'me':q.id),actors.get(d===p?'me':d.id),d.ride,s.at,G.elapsed)
   }
 }
 onFrame(470,dt=>syncActors(dt))

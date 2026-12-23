@@ -254,6 +254,7 @@ function look(){
   // between the camera and a passenger, blinked see-through.
   crewed.clear()
   if(kind)for(const q of w?.others||[])if(together(q,p,net.id)){const o=G.actors.get(q.id);if(o)crewed.add(o)}
+  if(p.seat?.roll){const o=G.rolled.get(p.seat.with)?.o;if(o)crewed.add(o)} // B1809: its driver jumped out
   if(off||!me||!looks({near:!me.visible,passenger:!!G.passenger,drone:copter.flying,bino:!!G.bino}))return
   aim()
   if(!rayCount)return

@@ -166,8 +166,10 @@ function smash({k,x,z,a,v,h,until},old=false){
 // Called by drive() when the player's vehicle touches a thing; answers what the crash does (mass-rules.js impact).
 // It stands and stops the vehicle, which takes the blow, or it breaks and flies off. The engine of a car that stands
 // leaning on it pushes it over in about a second.
-export function knock(q,speed,angle,dt){
-  const type=p.ride,car=enclosed(type),o=impact(weight(type),speed,q.kind,undefined,whole(q))
+const own=()=>p
+// by: the vehicle, the player's or one rolling on without a driver (B1809).
+export function knock(q,speed,angle,dt,by){
+  const p=by||own(),type=p.ride,car=enclosed(type),o=impact(weight(type),speed,q.kind,undefined,whole(q))
   // B1200: a loose thing that is knocked away goes like one that breaks.
   hurt(q,o.gives!=='stops'?Infinity:crashBlow(q.kind,o.spent)+(car?lean(vehicles[type].power)*dt:0))
   if(q.left>0)return o

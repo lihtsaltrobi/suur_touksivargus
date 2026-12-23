@@ -2,7 +2,7 @@
 // Shortcuts still follow the ordinary key hooks, including their eligibility checks.
 import {G,w,p,stats,jobs,fares,help,copter,cab,down,runKey,onKey,onFrame} from './game.js'
 import {releaseMouse} from './pointer.js'
-import {dismount} from './dismount.js'
+import {getOut} from './dismount.js'
 import {cabin} from './buswalk-rules.js'
 import {canHurry} from './busride-rules.js'
 
@@ -61,7 +61,7 @@ export const briefHint=()=>!!G.action?.brief||!!G.passenger&&!G.action?.sole
 function perform(code){
   if(code==='local')return G.action?.fn()
   if(code==='cancel')return jobs.cancel()
-  if(code==='exit')return dismount()
+  if(code==='exit')return getOut()
   runKey(new KeyboardEvent('keydown',{code}))
   G.keys.delete(code)
 }

@@ -25,6 +25,7 @@ export const G={
   promptAt:0, // B1837: when the prompts are looked for again (main.js, ms); 0 on the next frame
   quality:0, // B1475: the sharpness tier (quality.js, 0 the full picture), for the street crowd's cap (throng.js)
   keys:new DirectionKeys(),actors:new Map(),parked:new Map(),blocks:new Map(),chases:new Map(),reactions:new Map(),
+  rolled:new Map(), // B1809: the cars rolling on without a driver (rollaway.js), by the id of who jumped out ('me' too): {o,r}
 }
 // Each list runs in ascending order; equal orders keep registration order.
 const hooks={key:[],frame:[],ui:[],afterUi:[],event:[],prompt:[],setup:[],drawn:[]},api={}

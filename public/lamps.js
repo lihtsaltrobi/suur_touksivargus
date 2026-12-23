@@ -146,6 +146,7 @@ export function driven(){
     const q=id==='me'?p:w.others.find(q=>q.id===id)
     if(q?.ride&&q.room==='city'&&spots[q.ride])engine(id,q.ride,o.bike||o,o.position,kindOf(q.ride,q.patrol||q.mupo,q.cab,q.color),q.speed||0,q.wear||0,q.lamps||0,id==='me',true)
   }
+  for(const [id,{o,r}] of G.rolled)if(spots[r.type])engine('roll:'+id,r.type,o,o.position,kindOf(r.type,r.police||r.mupo,r.taxi,r.color),r.v,r.wear||0,r.lamps||0) // B1809
   for(const v of town.transit.live)
     engine(v.id,v.kind===4?'':'Bus',v.parts[0],v.parts[0].position,v.kind===4?'tram':v.k.build?'coach':'bus',v.speed,0,undefined,undefined,undefined,v.parts.at(-1),v.k.build?v.k.length/2:0)
   // What is gone may go: the records left over hold on to nothing.

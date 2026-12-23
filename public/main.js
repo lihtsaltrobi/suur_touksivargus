@@ -52,6 +52,7 @@ import {armed,gun,shoot,makeArms} from './weapons-play.js'
 import {exit,eat} from './rooms.js'
 import {receiveContact} from './movement.js'
 import {dismount} from './rides.js'
+import {seatJump} from './rollaway.js' // B1809
 import {damage} from './wounds.js'
 import {level,pixels,lost} from './quality.js'
 import {show,counts,warm} from './unseen.js'
@@ -165,7 +166,8 @@ const fares=w.fares=taxiJob({p,stats,town,root:outside,toast,street:town.street,
 share({fares})
 const phoneApp=phone(w)
 const seats=passengers({p,net,actors,toast,name:w.name,others:()=>w.others,players:()=>net.players,
-  blocked:(x,z,y)=>G.walls.some(b=>inside(b,x,z)&&b.h>y+.3),reset:()=>{G.vehicleLook=G.vy=G.kick=0}})
+  blocked:(x,z,y)=>G.walls.some(b=>inside(b,x,z)&&b.h>y+.3),reset:()=>{G.vehicleLook=G.vy=G.kick=0},
+  rolled:id=>G.rolled.get(id)?.o,jump:(v,s)=>seatJump(v,s)}) // B1809
 share({phoneApp,seats})
 // Ski slopes (slopes.js): the hut and lifts, and gliding on skis or a snowboard.
 const slope=slopes({p,w,net,toast,floor,solids:()=>G.walls,inside,on:(kind,detail)=>G.onSki?.(kind,detail)})

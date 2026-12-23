@@ -41,17 +41,19 @@ export const hits={
   // Derive direction and force from the same position snapshot used for
   // movement. A report cannot select a distant player or override the impulse.
   contact(m,{p,now,c,w}){
-    if(m.contact&&m.pos&&p.room==='city'&&p.ride&&!p.chill&&now>=c.nextContact&&!w.leaps.calm(c.leap,now)){
+    if(m.contact&&m.pos&&p.room==='city'&&(m.contact.roll?p.roll:p.ride)&&!p.chill&&now>=c.nextContact&&!w.leaps.calm(c.leap,now)){
       const {id}=m.contact
       const npc=typeof id==='string'&&/^-?\d+,-?\d+,\d{1,2}$/.test(id)
       // B1546: one riding a scooter, a bicycle or a board is knocked off it like one on foot (mass-rules.js).
       const open=r=>!r||Object.hasOwn(vehicles,r)&&!vehicles[r].mass
       const target=npc?m.contact:[...w.peers.values()].find(q=>q.id===id&&q.room==='city'&&!q.chill&&!q.away&&open(q.ride)&&!q.seat&&!q.heli&&now-(q.fall||0)>=1650)
       if(target&&[target.x,target.y,target.z].every(Number.isFinite)){
-        const hit=contact({...p,speed:m.pos.speed},target,.4)
+        // B1809: roll, the car this player jumped out of met somebody.
+        const car=m.contact.roll?{...p.roll,ride:p.roll.type,speed:p.roll.v}:{...p,speed:m.pos.speed}
+        const hit=contact(car,target,.4)
         if(hit){
           c.nextContact=now+350
-          hit.strength=pressed(c.bumped,id,p.ride,hit.strength,now);c.bumped={id,at:now} // B1811
+          hit.strength=pressed(c.bumped,id,car.ride,hit.strength,now);c.bumped={id,at:now} // B1811
           w.all({contact:{id,...hit,at:now,x:target.x,z:target.z}})
         }
       }

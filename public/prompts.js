@@ -27,7 +27,7 @@ const shops=chooser('gun shops'),games=chooser('rooms'),xz=q=>({x:q.x,z:q.z})
 // Each hook shows at most one prompt with ask() and returns true; the first one
 // in order wins. Vehicle and crate prompts live in rides.js, climbing in movement.js.
 onPrompt(0,()=>down())
-onPrompt(10,()=>p.seat&&ask('E','Välju',()=>seats.out(),true))
+onPrompt(10,()=>p.seat&&ask('E','Välju',()=>seats.leave(),true))
 onPrompt(20,()=>cab.prompt(w))
 onPrompt(70,()=>slope.prompt())
 onPrompt(100,()=>help.prompt())

@@ -4,7 +4,8 @@ import {toast} from './hud.js'
 import {skiing} from './ski.js'
 import {G,onSetup,onKey,runKey,p,w,net,ui,cab,copter,help,jobs,fares,phoneApp,slope,down} from './game.js'
 import {exit} from './rooms.js'
-import {dismount,pickup} from './rides.js'
+import {pickup} from './rides.js'
+import {getOut} from './dismount.js'
 import {press as grabPress} from './grab.js'
 import {locked,releaseMouse} from './input.js'
 const {keys}=G
@@ -31,7 +32,7 @@ onKey(50,function errands(e){
   if(e.code==='KeyL'){fares.press();return true}
   if(e.code==='KeyY'&&!p.ride&&!p.seat&&!p.carry&&!G.passenger&&!p.swimming){help.call();return true}
   if(e.code==='KeyX'&&!cab.riding)jobs.cancel()
-  if(e.code==='KeyE'&&p.ride&&G.action?.key==='U'){dismount();return true}
+  if(e.code==='KeyE'&&p.ride&&G.action?.key==='U'){getOut();return true}
 })
 onKey(60,e=>{
   if(e.code!=='KeyP'||w.game)return

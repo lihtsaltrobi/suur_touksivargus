@@ -14,6 +14,7 @@ import './depots.js' // B1790
 import './rescue.js' // B1194
 import './movement.js'
 import './rides.js'
+import './rollaway.js' // B1809
 import './weapons-play.js'
 import './melee.js'
 import './police-play.js'

@@ -78,7 +78,7 @@ export function receiveContact(hit){
   if(hit.id===net.id&&!p.chill&&!cover.on&&!p.ride&&!p.seat&&!down()&&distance(hit)<2){
     G.push={...reaction,used:0}
     sound.thud(hit.strength)
-    if(hard){p.fall=hit.at;p.fallAngle=hit.angle;G.vy=0}
+    if(hard){delete p.bail;p.fall=hit.at;p.fallAngle=hit.angle;G.vy=0}
   }else if(typeof hit.id==='string'&&distance(hit)<150){
     const o=[...town.tiles.values()].flatMap(t=>t.walkers).find(o=>o.id===hit.id),actor=o?.actor
     // B1699: one on a bicycle, scooter or board rides on several metres before the server's answer is back; it is
@@ -161,7 +161,7 @@ export function move(dt){
   // B1493: held where they are while the loading screen is up (loading.js); a landing above still moves them.
   // Ground coming in under a player warped onto the flat lifts them onto it, as walking would.
   if(loading()){p.moving=false;p.y=Math.max(p.y,floor(p.x,p.z));G.vy=0;return}
-  delete p.fallAngle
+  delete p.fallAngle;delete p.bail
   const key=k=>!ui.modal&&keys.has(k)?1:0
   // The touch stick is analog: a light push walks slower, the rim sprints.
   const stick=!ui.modal&&pad.on

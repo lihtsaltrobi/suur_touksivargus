@@ -57,7 +57,9 @@ export function seatOf(q){
   const s=q?.seat
   if(!(s&&Number.isSafeInteger(s.with)&&s.with>0&&Number.isSafeInteger(s.at)&&s.at>=1&&s.at<=3))return null
   const key=validKey(s.key)
-  return key?{with:s.with,at:s.at,key}:{with:s.with,at:s.at}
+  const out=key?{with:s.with,at:s.at,key}:{with:s.with,at:s.at}
+  if(s.roll===true)out.roll=true // B1809: in the car its driver jumped out of, which rolls on
+  return out
 }
 // The vehicle a player is in, named by its driver's id, or 0 on foot.
 export const crew=(q,id)=>seatOf(q)?.with||(q?.ride?id:0)
@@ -90,8 +92,10 @@ export function offer(players,me,p){
   return best
 }
 // Why a passenger has to get out, or '' while the ride goes on.
-export function riding(driver,type,now){
+// B1809: rolls: this passenger sits in the car the driver jumped out of; it carries them until it has come to rest.
+export function riding(driver,type,now,rolls=false){
   if(!driver||driver.room!=='city')return 'gone'
+  if(rolls||!driver.ride&&driver.roll)return driver.roll?.type===type?driver.roll.wear===3?'wreck':'':'out'
   if(driver.ride===type&&driver.wear!==3)return ''
   return driver.wear===3?'wreck':Number.isFinite(driver.fall)&&now-driver.fall<1650?'crash':'out'
 }
@@ -129,17 +133,21 @@ export function sit(o,car,type,n,t){
 // apart from one whose connection dropped. B1604: across a reconnect (a server restart renumbers every
 // connection) the passenger stays seated where the vehicle was and finds the driver again by ride key;
 // a driver who is not back within the grace leaves them standing beside that spot, never thrown.
-export function passengers({p,net,others,players=others,actors,blocked,toast,name,reset}){
+// B1809: rolled(id): what is drawn of the car that player jumped out of; jump(v,at): a passenger gets out of one that moves.
+export function passengers({p,net,others,players=others,actors,blocked,toast,name,reset,rolled=()=>null,jump=()=>false}){
   let aboard=[],link=net.id,hush=0,lost=0,boardedOn=net.id,who='',last=null
   // The key this tab's vehicles go by while it drives (sent with the position, see server/msg/position.mjs).
   p.rideKey??=makeKey()
   const online=()=>net.online!==false
-  const driver=()=>p.seat&&driverOf(p.seat,players(),net.id,net.id===boardedOn)
+  // B1809: once the car its driver jumped out of stands, that player has no ride key any more: found by the id then.
+  const driver=()=>p.seat&&(driverOf(p.seat,players(),net.id,net.id===boardedOn)||
+    p.seat.roll&&net.id===boardedOn&&players().find(q=>q.id===p.seat.with)||null)
+  const carOf=s=>s.with?s.roll?rolled(s.with):actors.get(s.with):null
   function out(crash=false,msg=''){
     const s=p.seat
     if(!s)return
     // The vehicle as drawn, else where it last was: a driver who vanished took the actor along.
-    const car=s.with&&actors.get(s.with),v=car?poseOf(car):last||p
+    const car=carOf(s),v=car?poseOf(car):last||p
     const spot=exits(v,s.type,s.at).find(([x,z])=>!blocked(x,z,v.y))
     if(spot){p.x=spot[0];p.z=spot[1]}
     if(!car&&last)p.y=v.y
@@ -150,6 +158,13 @@ export function passengers({p,net,others,players=others,actors,blocked,toast,nam
   }
   return {
     out,
+    // B1809: the passenger's own wish (E): from a moving car it is a jump, like the driver's (rollaway.js).
+    leave(){
+      const s=p.seat,d=s&&driver(),car=s&&carOf(s)
+      const speed=s?.roll?d?.roll?.v:d?.speed
+      if(car&&jump({...poseOf(car),speed:speed||0},s)){last=null;lost=0;return}
+      out()
+    },
     offer:()=>offer(others(),net.id,p),
     board(lift){
       p.seat={with:lift.with,at:lift.at,type:lift.type,...validKey(lift.key)&&{key:lift.key}}
@@ -157,7 +172,7 @@ export function passengers({p,net,others,players=others,actors,blocked,toast,nam
       p.moving=false;reset();net.update()
     },
     // A passenger hears the engine of the vehicle they sit in.
-    heard(){const d=driver();return d?{...p,ride:p.seat.type,speed:d.speed||0,wear:d.wear||0,moving:false}:p},
+    heard(){const d=driver();return d&&!p.seat.roll?{...p,ride:p.seat.type,speed:d.speed||0,wear:d.wear||0,moving:false}:p},
     // The line under the map while seated.
     label:()=>p.seat?(p.seat.with?'Riding with ':'Waiting for ')+who:'',
     // Once a frame, after the actors moved: follow the vehicle or get out.
@@ -183,12 +198,13 @@ export function passengers({p,net,others,players=others,actors,blocked,toast,nam
         return k.act==='gone'?out(false,who+' left'):undefined
       }
       s.with=d.id;who=name(d.id)
-      const why=riding(d,s.type,now)
+      if(!d.ride&&d.roll?.type===s.type)s.roll=true
+      const why=riding(d,s.type,now,s.roll)
       if(why)return out(why==='crash',why==='gone'?who+' left':why==='wreck'?'Wrecked · everyone out':why==='crash'?'Thrown off':who+' got out')
       const at=choose(list,net.id,s.with,s.type,s.at)
       if(!at)return out(false,'No free seat')
       s.at=at
-      const car=actors.get(s.with)
+      const car=carOf(s)
       if(car){last=poseOf(car);Object.assign(p,seatPose(last,s.type,s.at))}
     }
   }

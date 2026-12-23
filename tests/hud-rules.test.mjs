@@ -158,7 +158,7 @@ test('B1759: the hint of a whole ride goes after a few seconds and comes back on
   assert.equal(on(['E','Get out · €4'],true,600),true);assert.equal(on(['E','Get out · €12.50'],true,600+HINT),false)
 })
 test('B1759: every way out of a vehicle is such a hint; a phone keeps its button, which does not ask',()=>{
-  for(const [f,call] of [['rides.js',"dismount(),true)"],['prompts.js','seats.out(),true)'],['boats.js','land(l),true)'],['heli.js','leave(),true)'],['plane.js','leave(),true)'],['jetpack.js','unstrap(),true)'],['taxi.js','api.leave,true)']])
+  for(const [f,call] of [['rides.js',"getOut(),true)"],['prompts.js','seats.leave(),true)'],['boats.js','land(l),true)'],['heli.js','leave(),true)'],['plane.js','leave(),true)'],['jetpack.js','unstrap(),true)'],['taxi.js','api.leave,true)']])
     assert.ok(src(f).includes(call),f)
   assert.doesNotMatch(src('touch.js')+src('input.js'),/briefHint|\.brief\b/)
 })

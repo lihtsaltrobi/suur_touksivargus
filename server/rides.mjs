@@ -22,6 +22,8 @@
 //   delete   Jasper buying the car in his bay (server/msg/jasper.mjs, a server flow); the debt collector taking the
 //            debtor's car (inkasso.js: the debtor's page nulls its own car); Kapajev's last step (kapajev.js: the
 //            page nulls the car in his box); the whole room when the last player leaves (server.mjs).
+//   rolling  B1809: a car its driver jumped out of keeps that driver as its owner until it stands (rollaway.js), then
+//            their page writes it without; if they are gone by then, the server does (msg/position.mjs park).
 // Passengers (seats.js) and riders of buses, trams and ferries never write a ride entry and get no rights here.
 //
 // The server's record per ride: keeper (the identity, 'id:'+uid, B1368, or 'conn:'+id before it, of whoever last
