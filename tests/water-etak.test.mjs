@@ -70,5 +70,6 @@ test('B1491: a tile asks upstream once, then the cache answers; a city tile keep
   assert.equal(calls,1)
   await assert.rejects(cache.get('6,6',async()=>({ponds:'x'})),/Invalid water/)
   cache.close()
-  assert.deepEqual(await data('water',0,0),{ponds:[],src:'bundled'})
+  const {ponds,src}=await data('water',0,0) // B1743: the shore levels (bed) come with it
+  assert.deepEqual({ponds,src},{ponds:[],src:'bundled'})
 })
