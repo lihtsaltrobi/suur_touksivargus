@@ -17,6 +17,8 @@ export const kinds={
   steam:{life:2.2,size:[.25,1.5],alpha:.3,up:.6,back:0,fall:-.3,drag:1.3,color:0xe2e4e6,wind:true,night:.32},
   fume:{life:2.8,size:[.5,2.3],alpha:.8,up:.7,back:0,fall:-.45,drag:1.1,color:0x8f8d92,wind:true,night:.55},
   soot:{life:3.1,size:[.6,4.4],alpha:.62,up:1.3,back:0,fall:-.7,drag:.9,color:0x2c2a2d,wind:true},
+  // B1937: the glitter behind Santa's sleigh.
+  gleam:{life:1.1,size:[.07,.15],alpha:.95,up:.55,back:0,fall:.5,drag:1.2,color:0xffd873,glow:true},
   flame:{life:.5,size:[.6,.95],alpha:.95,up:1.7,back:0,fall:-2.2,drag:2,color:0xff9a35,wind:true,glow:true},
 }
 // What the wheels throw up, as [kind, puffs a second from each rear wheel]. skid 0..1, speed in m/s, road

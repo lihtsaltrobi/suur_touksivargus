@@ -106,6 +106,8 @@ import {mobRun} from './server/mob.mjs'
 import {daamRun} from './server/daam.mjs'
 import {fireKeeper} from './server/kevadtuli.mjs' // B883
 import {kevadtuli,kevadtuliTick} from './server/msg/kevadtuli.mjs' // B883
+import {santaKeeper,modeOf as santaMode} from './server/santa.mjs' // B1937
+import {santa,santaTick} from './server/msg/santa.mjs' // B1937
 import {tv} from './server/msg/tv.mjs'
 import {taara} from './server/msg/enn.mjs'
 import {repStore} from './server/rep.mjs'
@@ -400,7 +402,8 @@ setInterval(()=>farmTick(w,Date.now()),5000).unref() // B1565: Lapitalu's nights
 const skies=climateStore(process.env.GRAFFITI_DB) // B1727: the weather stations' season and weather
 // B883: the spring bonfire on Stroomi rand; pallets for it are sold in the map's hardware shops.
 const fires=fireKeeper(process.env.GRAFFITI_DB,{shops:shopSource.shops.filter(s=>s.shop==='raud')})
-const stores=[skies,fires,kept,progress,gearSaved,paint,wall,contest,board,builds,elect,flats,ids,texts,gifts,paces,bugs,money,desk,bourse,work,reps,garage,insured,scores,plots,tales,trade,homes,locks,pals] // B1374: closed on shutdown
+const sleigh=santaKeeper(process.env.GRAFFITI_DB,santaMode(process.env.SANTA),!!debug||testClock) // B1937
+const stores=[skies,fires,sleigh,kept,progress,gearSaved,paint,wall,contest,board,builds,elect,flats,ids,texts,gifts,paces,bugs,money,desk,bourse,work,reps,garage,insured,scores,plots,tales,trade,homes,locks,pals] // B1374: closed on shutdown
 texts.prune(Date.now());setInterval(()=>texts.prune(Date.now()),3600000).unref()
 gifts.prune(Date.now());setInterval(()=>gifts.prune(Date.now()),3600000).unref()
 const loot=pickupLedger() // B906
@@ -408,6 +411,7 @@ const loot=pickupLedger() // B906
 const thieves=thiefRun({stations})
 const ladies=daamRun() // B1598: Valge daam in the Haapsalu castle yard
 setInterval(()=>kevadtuliTick(w,Date.now()),500).unref()
+setInterval(()=>santaTick(w,Date.now()),500).unref() // B1937
 setInterval(()=>ladies.prune(Date.now()),3600000).unref()
 const studio=tvStudio() // B1514: the Mullijaht interview airs once in 30 min per identity
 setInterval(()=>{
@@ -516,12 +520,12 @@ function room(key){
 // B989: the field handlers by domain (server/msg). One packet's fields run in this fixed order,
 // whatever order they arrive in; a handler returning true ends the packet, and '|' ends it for a visit.
 const w={peers,send,all,inRoom,some:broadcast,room,sendTags,venues,plugins,contest,awayAfter,testClock,loot,leaps,paint,wealth,memorial,board,sea,gang,insured,scores,elect,electNow,
-  setShift:v=>{shift=v},showElection,builds,wall,showWall,robs,texts,gifts,flats,ids,paces,bugs,money,keeper,progress,gear,thieves,ladies,fires,studio,reps,news,alarm,bourse,work,garage,farm:plots,story:tales,trade,homes,locks,pals,shots,health,wanted,arrests,rides,poker,laps,games,climate:skies,folk:crowd()}
+  setShift:v=>{shift=v},showElection,builds,wall,showWall,robs,texts,gifts,flats,ids,paces,bugs,money,keeper,progress,gear,thieves,ladies,fires,sleigh,studio,reps,news,alarm,bourse,work,garage,farm:plots,story:tales,trade,homes,locks,pals,shots,health,wanted,arrests,rides,poker,laps,games,climate:skies,folk:crowd()}
 setInterval(()=>peopleTick(w,Date.now()),1000).unref() // B1922
-const fields={...presence,...world,...contests,...hits,...social,...pace,...bug,...purse,...thief,...mobField,...insureField,...scoresField,...daam,...kevadtuli,...tv,...taara,...invest,...deskField,...jasper,...estateField,...doorField,...sniper,...farmField,...voicechat,...cars,...people,...storyField,...friendsField,...progressField,...gearField,...healthField,...wantedField,...arrestField,...ridesField,...pokerField,...gamesField,...climateField}
+const fields={...presence,...world,...contests,...hits,...social,...pace,...bug,...purse,...thief,...mobField,...insureField,...scoresField,...daam,...kevadtuli,...santa,...tv,...taara,...invest,...deskField,...jasper,...estateField,...doorField,...sniper,...farmField,...voicechat,...cars,...people,...storyField,...friendsField,...progressField,...gearField,...healthField,...wantedField,...arrestField,...ridesField,...pokerField,...gamesField,...climateField}
 // B1629: arrest before gear, money and crime, so a page's arrest is checked against the record, purse and chase from
 // before its own changes in the same packet.
-const fieldOrder=['ping','who','toggleChill','pos','air','arrest','gear','pickup','money','crime','wealth','fallen','candle','math','gather','seaboss','mob','insure','scores','election','friends','build','like','pop','rob','thief','daam','kevadtuli','tv','taara','invest','desk','jasper','estate','door','sniper','farm','voice','cars','people','story','progress','bug','rides','poker','games','climate','|',
+const fieldOrder=['ping','who','toggleChill','pos','air','arrest','gear','pickup','money','crime','wealth','fallen','candle','math','gather','seaboss','mob','insure','scores','election','friends','build','like','pop','rob','thief','daam','kevadtuli','santa','tv','taara','invest','desk','jasper','estate','door','sniper','farm','voice','cars','people','story','progress','bug','rides','poker','games','climate','|',
   'spray','contact','strike','change','phone','dm','gift','giftOpen','chat','apartment','event','ward','shots','health','pace']
 // B1365: a test server can make a handler throw, to check the error path and its log line.
 if(testClock){fields.fail=()=>{throw Error('forced by test')};fieldOrder.unshift('fail')}
@@ -552,6 +556,7 @@ sockets.on('connection',(s,req)=>{
   send(s,{thief:thieves.view()})
   send(s,{daam:ladies.view(Date.now())})
   send(s,{kevadtuli:fires.view(Date.now())}) // B883
+  send(s,{santa:sleigh.view(Date.now())}) // B1937
   send(s,{climate:{state:skies.view(Date.now())}}) // B1727
   // B989: this connection's own pace limits and state; the field handlers in server/msg read and change it.
   const c={thrown:[],chatAllow:chatLimiter(),attacked:0,trail:p,nextPop:0,nextAir:0,hasRadio:false,nextDrop:0,
@@ -590,7 +595,7 @@ sockets.on('connection',(s,req)=>{
     }
   })
   s.on('close',(code,reason)=>{
-    peers.delete(s);park(w,p);leaveHome(w,p);fires.gone(p.id);keepPlayer(()=>keeper.leave(p,Date.now()));health?.guard(()=>health.leave(p,Date.now()));wanted?.guard(()=>wanted.leave(p,Date.now()));if(gear)keepGear(()=>gear.leave(p,Date.now()));leaveDiamond(w,p);perIp.release(ip);contest.forget(id);snapKeys.delete(snapKey);if(!peers.size){rooms.clear();rides?.clear()}
+    peers.delete(s);park(w,p);leaveHome(w,p);fires.gone(p.id);sleigh.gone(p.id);keepPlayer(()=>keeper.leave(p,Date.now()));health?.guard(()=>health.leave(p,Date.now()));wanted?.guard(()=>wanted.leave(p,Date.now()));if(gear)keepGear(()=>gear.leave(p,Date.now()));leaveDiamond(w,p);perIp.release(ip);contest.forget(id);snapKeys.delete(snapKey);if(!peers.size){rooms.clear();rides?.clear()}
     // B1365: an abnormal close is logged with its code; a limit's flood of closes as one line a minute.
     quiet.end('bad '+id)
     const why=c.why||(c.error==='WS_ERR_UNSUPPORTED_MESSAGE_LENGTH'?'size-limit':c.error)

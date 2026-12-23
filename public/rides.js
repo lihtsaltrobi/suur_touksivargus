@@ -24,6 +24,7 @@ import {shapeType} from './cab-body.js'
 import {patrolCar} from './patrol.js'
 import {live as calls} from './callout.js' // B1790
 import {motorcadeCars} from './motorcade.js' // B1918
+import {santaSolids} from './santa.js' // B1937
 import {mupoCar} from './mupo.js'
 import {seatOf} from './seats.js'
 import {skiing} from './ski.js'
@@ -447,6 +448,7 @@ export function vehicleSolids(){
   if(taxi&&distance(taxi.position)<16)add(taxi.position.x,taxi.position.y,taxi.position.z,taxi.userData.body==='Saloon'?'Saloon':'Car',taxi.rotation.y,undefined,taxi)
   for(const {position:q,rotation:r,userData:u} of vans())if(distance(q)<16)add(q.x,q.y,q.z,u.hull||'Van',r.y,undefined,q)
   for(const {o,type} of motorcadeCars())if(distance(o.position)<16)add(o.position.x,o.position.y,o.position.z,type,o.rotation.y,undefined,o) // B1918
+  boxes.push(...santaSolids()) // B1937
   for(const {g:{position:q},q:{a},kind,unit:u} of calls())if(distance(q)<16){if(kind==='fire')boxes.push({...solid(q.x,q.z,u.wide*2,u.half*2,q.y+3,a),base:q.y,stand:true,ref:q,slot:0});else add(q.x,q.y,q.z,'Van',a,undefined,q)} // B1790
   return boxes
 }

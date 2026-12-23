@@ -9,7 +9,7 @@ import {still} from './still.js'
 
 let shapes=null
 // The file's corners are whole steps under a scaled node; here they become metres.
-function metres(o){
+export function metres(o){
   const q=o.geometry.attributes.position,index=o.geometry.index,v=new T.Vector3(),out=new Float32Array(index.count*3)
   for(let i=0;i<index.count;i++)v.fromBufferAttribute(q,index.getX(i)).applyMatrix4(o.matrixWorld).toArray(out,i*3)
   return new T.BufferGeometry().setAttribute('position',new T.BufferAttribute(out,3))

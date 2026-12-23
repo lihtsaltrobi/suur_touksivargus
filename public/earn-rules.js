@@ -32,6 +32,7 @@ export const caps={
   pickup:{each:30,hour:600},
   police:{each:3,hour:200},
   race:{each:50,hour:1000},
+  santa:{each:20,hour:140},      // B1937: a gift from Santa every ten minutes, 23–27 December (server/santa.mjs)
   seaboss:{each:900,hour:900},   // once every 2 h
   smuggle:{each:250,hour:1000},  // the gross sale
   taxi:{each:100,hour:1200},
