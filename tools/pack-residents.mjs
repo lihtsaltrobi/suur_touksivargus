@@ -24,8 +24,8 @@ const anchors={
   riina:{home:['door',300,-690],work:['door',224,-764],uks:['side','work'],pink:['bench',160,-690]},
   juhan:{home:['door',-330,-330],work:['door',-341,-103],nurk:['side','work'],louna:['door',-289,-135],baar:['door',-354,-197]},
   hilja:{home:['door',790,-30],lett:['stall',663,111,[640,95]],kohvik:['door',638,56],teater:['door',671,-14]},
-  aino:{home:['door',117250,114700],kool:['door',117393,114850],pink:['bench',117372,114900],kohvik:['door',117331,114923],kino:['door',117357,114793]},
-  volli:{home:['door',117568,114600],lett:['stall',117500,114738],kohvik:['door',117568,114684],male:['bench',117565,114880]},
+  aino:{home:['door',117250,114700],kool:['door',117393,114850],pink:['bench',117325,114872,[117400,114850]],kohvik:['door',117331,114923],kino:['door',117357,114793]},
+  volli:{home:['door',117568,114600],lett:['stall',117511,114740,[117490,114740]],kohvik:['door',117568,114684],male:['bench',117565,114880]},
 }
 // What the page builds that the bundled map does not know (the city model's outlines, cars parked half on the pavement,
 // posts), where a way once ran into it: outlines, 1 before those of houses, gathered by looking at every way in the built town (B1177).
