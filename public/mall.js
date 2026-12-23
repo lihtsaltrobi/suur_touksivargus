@@ -3,6 +3,7 @@
 // The centre is a room of its own (rooms.js), so the city is not drawn meanwhile; who is in it sees the others there, each on
 // their floor. Built a stretch a frame, the floor one stands on first; drawn are that floor and, by the open wells, what
 // shows of the next ones.
+import {headingOf} from './facing.js'
 import {group,batch,dispose,pedestrian} from './art.js'
 import data from './viru-mall-data.js'
 import {plan,yOf,levelOf,numberAt,floorAt,linkAt,along,onFloor,roomAt,inLift,doorAt,directory,strollAt,HOP,TALL} from './mall-rules.js'
@@ -105,7 +106,7 @@ function* folk(m,level,built){
     if(t.t==='bench'&&k++%2===0){const s=benchSeat(t),g=one(s.x+Math.cos(t.a||0)*.7,s.z-Math.sin(t.a||0)*.7,s.a);g.position.y=y-.38;sit(g);built.seated.push({x:g.position.x,z:g.position.z});yield}
     if(t.t==='table'&&k++%3===0){const d=k%2?1:-1,g=one(t.x+d*.8,t.z,d*Math.PI/2);g.position.y=y-.42;sit(g);yield}
   }
-  for(const u of level.units)if((u.kind==='eat'||u.kind==='kohv')&&u.w>3&&k++%3===0){one(u.x-u.nx*1.35-u.nz*.5,u.z-u.nz*1.35+u.nx*.5,Math.atan2(-u.nx,-u.nz));yield}
+  for(const u of level.units)if((u.kind==='eat'||u.kind==='kohv')&&u.w>3&&k++%3===0){one(u.x-u.nx*1.35-u.nz*.5,u.z-u.nz*1.35+u.nx*.5,headingOf(u.nx,u.nz));yield}
 }
 // One floor's stretches, people and shops' staff, a step a frame.
 function* raise(m,level,root,rec){

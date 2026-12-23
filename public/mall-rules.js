@@ -11,6 +11,7 @@
 //   room:kind:half:back a shop one walks into, its size as in shop-room-rules.js
 //   door:id             a door to the street (doors)
 //   wall, glass, wc, bus, park  no shop: a plain wall, a window, the door of the toilets, the bus terminal, the car park
+import {headingOf} from './facing.js'
 import {frame} from './venues.js'
 import {solid,inside} from './shapes.js'
 import {layout,inner,front} from './shop-room-rules.js'
@@ -184,7 +185,7 @@ export function plan(data){
   }
   m.doors=data.doors.map(d=>{
     const l=m.levels.find(l=>l.units.some(u=>u.id===d.id)),u=l.units.find(u=>u.id===d.id)
-    return {...d,level:l.n,w:u.w,x:u.x,z:u.z,nx:u.nx,nz:u.nz,a:u.a,inside:{x:u.x+u.nx*2.4,z:u.z+u.nz*2.4,y:yOf(m,l.n),a:Math.atan2(-u.nx,-u.nz)}}
+    return {...d,level:l.n,w:u.w,x:u.x,z:u.z,nx:u.nx,nz:u.nz,a:u.a,inside:{x:u.x+u.nx*2.4,z:u.z+u.nz*2.4,y:yOf(m,l.n),a:headingOf(u.nx,u.nz)}}
   })
   return m
 }
@@ -259,7 +260,7 @@ export function strollAt(walk,t,seed,o){
     const p=walk[i],q=walk[(i+1)%walk.length],l=Math.hypot(q[0]-p[0],q[1]-p[1])
     if(d<=l||i===walk.length-1){
       const f=l?Math.min(1,d/l):0,w=back?-1:1
-      o.x=p[0]+(q[0]-p[0])*f;o.z=p[1]+(q[1]-p[1])*f;o.a=Math.atan2(-(q[0]-p[0])*w,-(q[1]-p[1])*w);return o
+      o.x=p[0]+(q[0]-p[0])*f;o.z=p[1]+(q[1]-p[1])*f;o.a=headingOf((q[0]-p[0])*w,(q[1]-p[1])*w);return o
     }
     d-=l
   }

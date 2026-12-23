@@ -40,6 +40,7 @@ const other={
   'jasper-rules.js':[2,'the house and the way into it'],
   'kaarealune-rules.js':[1,'the house'],'kaarsild-rules.js':[1,'the way the bridge lies'],'kapajev-rules.js':[1,'the garage'],'vosu-rules.js':[1,'the house'],
   'laulasmaa-rules.js':[1,'the group he lies in'],
+  'mall-rules.js':[2,'a shop front and a flight of stairs'],
   'parnu.js':[1,'the kiosk'],'parnu-rules.js':[1,'the towels'],
   'person-art.js':[2,'the pitch of a dress and of each leg under a skirt or coat'],
   'police-play.js':[1,'the player let out'],
