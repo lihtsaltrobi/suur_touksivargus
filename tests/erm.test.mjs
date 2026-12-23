@@ -252,7 +252,7 @@ test('B1613: its tile builds the museum; the way in through the glass end to the
   assert.ok(tile.covers.length>=10)
   // Cheap: a handful of sheets, the rest boxes the tile batches into instanced meshes.
   let sheets=0,boxes=0
-  g.traverse(o=>{if(o.isMesh)o.geometry.type==='BufferGeometry'?sheets++:boxes++})
+  g.traverse(o=>{if(o.isMesh)o.geometry.type==='BufferGeometry'&&!o.userData.street?sheets++:boxes++}) // B1825: a bench's model is batched too
   assert.ok(sheets<=12,'sheets '+sheets);assert.ok(boxes<2500,'boxes '+boxes)
   // In at the glass end's door, along the aisle through every hall: nothing in the way above the floor.
   const d=doors[0],y=60.15

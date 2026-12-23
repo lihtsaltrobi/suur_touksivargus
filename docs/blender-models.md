@@ -96,6 +96,10 @@ One mesh and one draw a car, no texture and no material of its own: a new materi
 
     "$BLENDER" -b --factory-startup --python-exit-code 1 --python tools/blender/trees.py -- --out public/models/trees.glb
 
+`tools/blender/street.py` makes the street furniture (B1825) in `public/models/street.glb` (16 things, 68 kB, under 120 kB): `<thing>_<area>`, the colour of each area in `looks` of `public/street-model.js` or given by the builder (`place(g, name, {colours})`: the paints of benches and bins). The script is written in the game's own frame (`P()` turns it). Corners at the height 0 are feet and are drawn down to the ground on a slope, `glow` shines after dark, `glass` casts no shadow. `batch()` puts all of a tile's into one mesh, so another thing costs triangles but no draw call. Two faces on the same corners are welded into one by the export: a pane seen from both sides needs its other side a few millimetres off (`sheet()`). The most triangles of each: `tests/street-model.test.mjs`.
+
+    blender -b --factory-startup --python-exit-code 1 --python tools/blender/street.py -- --out public/models/street.glb --renders DIR --views front34
+
 ## Checklist
 
 1. The old and the new side by side in all six views, and beside the other cars of its class: is it recognised by its outline alone? No maker's name or badge.

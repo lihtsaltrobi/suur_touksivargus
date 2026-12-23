@@ -148,7 +148,7 @@ test('B1612: its tile builds the house; the way in from the square, through the 
   assert.ok(tile.covers.length===2&&tile.props.length>=posts.length)
   // Cheap: a handful of sheets, the rest boxes the tile batches into instanced meshes.
   let sheets=0,boxes=0
-  g.traverse(o=>{if(o.isMesh)o.geometry.type==='BufferGeometry'?sheets++:boxes++})
+  g.traverse(o=>{if(o.isMesh)o.geometry.type==='BufferGeometry'&&!o.userData.street?sheets++:boxes++}) // B1825: a bench's model is batched too
   assert.ok(sheets<=4,'sheets '+sheets);assert.ok(boxes<1500,'boxes '+boxes)
   // Walk from 3 m out on the square through both doors to the platform's back edge: no solid of the house in the way.
   const [sq,pl]=doors
