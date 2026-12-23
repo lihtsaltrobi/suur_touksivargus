@@ -104,3 +104,14 @@ test('B1643 a pool lies over every bit of ground in its cells, so a kerb\'s lift
   const src=readFileSync(new URL('../public/lamps.js',import.meta.url),'utf8')
   assert.match(src,/r=overGround\(rises,su,sv\)/)
 })
+
+test('B1837: a dark beam is passed over in the shader, and stays in the scene however slow the frames get',async()=>{
+  const {ShaderChunk}=await import('../public/vendor/three.module.min.js'),{darkSpot}=await import('../public/lamp-rules.js'),{readFile}=await import('node:fs/promises')
+  const was=ShaderChunk.lights_fragment_begin,s=darkSpot(was.replaceAll('if ( directLight.visible ) RE_Direct','RE_Direct'))
+  const spot=s.slice(s.indexOf('getSpotLightInfo('),s.indexOf('DirectionalLight directionalLight;'))
+  assert.match(spot,/if \( directLight\.visible \) RE_Direct\(/)
+  assert.equal(s.split('if ( directLight.visible ) RE_Direct(').length,2,'the spot light only')
+  assert.throws(()=>darkSpot('void main(){}'))
+  const code=await readFile(new URL('../public/lamps.js',import.meta.url),'utf8')
+  assert.doesNotMatch(code,/beam\.removeFromParent|beam=null;|variant\(/,'taking a light away rebuilds every lit material')
+})

@@ -126,6 +126,13 @@ export function overGround(rises,su,sv){
   for(let k=0;k<base.length;k++)base[k]+=up[k]
   return base
 }
+// B1837: three.js works out a spot light's whole share of every pixel, gloss too, even when the light is dark, as the
+// player's own beam is all day. chunk: its lights_fragment_begin; back with that step only where the light shines.
+const spotStep=/(getSpotLightInfo\( spotLight, geometryPosition, directLight \);[^]*?)(RE_Direct\( directLight, [^;]*;)/
+export function darkSpot(chunk){
+  if(!spotStep.test(chunk))throw new Error('lamps: three.js has another spot light chunk')
+  return chunk.replace(spotStep,'$1if ( directLight.visible ) $2')
+}
 // A device that draws slower than this many seconds a frame on average gets the simple lamps.
 export const sluggish=.045
 export const pace=(mean,dt)=>mean+(Math.min(dt,.2)-mean)*.01

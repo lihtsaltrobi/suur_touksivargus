@@ -6,9 +6,8 @@ import {registerEffects} from './effect-view.js'
 import {setLight,noteLamps,lampClock} from './car-shine.js'
 import {lampState} from './car-shine-rules.js'
 import {daylightAt} from './clock.js'
-import {spots,shown,pools,far,fresh,brake,glow,facing,pool,sluggish,pace,BEAM,beamLevel,beamGain,headGlow,HEAD,GRID,COVER,samples,overGround} from './lamp-rules.js'
+import {spots,shown,pools,far,fresh,brake,glow,facing,pool,sluggish,pace,darkSpot,BEAM,beamLevel,beamGain,headGlow,HEAD,GRID,COVER,samples,overGround} from './lamp-rules.js'
 import {cabBody} from './cab-body.js'
-import {variant} from './precompile.js'
 import {deep} from './light-rules.js'
 import {cover} from './winter.js'
 import {G,onFrame,onSetup,testApi,p,w,town,scene,camera,floor} from './game.js'
@@ -27,7 +26,7 @@ const m4=new T.Matrix4(),at=new T.Vector3(),out=new T.Vector3(),size=new T.Vecto
 export const beams=[]
 const ways=Array.from({length:12},()=>({x:0,y:0,z:0,dx:0,dy:0,dz:0,level:0,d:0}))
 const nose={size:0,grow:0,level:1} // B1716: this frame's glow round a headlight
-let halos=null,roads=null,beam=null,mean=.016,states=new Map(),count=0,puddles=0,night=0,listed=0,road=0
+let halos=null,roads=null,beam=null,tired=false,mean=.016,states=new Map(),count=0,puddles=0,night=0,listed=0,road=0
 export function texture(width,height,value){
   const c=document.createElement('canvas');c.width=width;c.height=height
   const ctx=c.getContext('2d'),img=ctx.createImageData(width,height)
@@ -110,20 +109,15 @@ export function lie(mesh,i,m,lift,height=groundAt){
     for(let k=0;k<=GRID;k++)a[i*4+k]=r[j*(GRID+1)+k]+lift/ny
   }
 }
+T.ShaderChunk.lights_fragment_begin=darkSpot(T.ShaderChunk.lights_fragment_begin)
 onSetup(()=>{
   halos=layer(texture(64,64,(x,y)=>{const r=Math.hypot(x,y);return r>=1?0:Math.min(1,(1-r)**2.6*1.1+(r<.2?.6:0))}),shown*4,'Autotuled')
   roads=layer(texture(64,128,(x,y)=>pool(x,(1-y)/2)),pools*2,'Valgusvihud',true)
   if(!matchMedia('(pointer:coarse)').matches){
-    // Always in the scene and dark by day: adding a light later would rebuild every material at once.
+    // Always in the scene and dark by day: adding a light later would rebuild every material at once. B1837: so would
+    // taking it away, which a slow pace did: some 40 programs anew, several cores busy for ten seconds, on the very
+    // computers that were slow. Now it stays there dark, and a dark one costs a pixel one comparison (darkSpot below).
     beam=new T.SpotLight(0xfff1cf,0,70,.6,.9,.35);scene.add(beam,beam.target)
-    // B1686: a slow pace takes it away for good (below), and every lit material then needs a program without it: made
-    // at the loading screen (precompile.js), so that frame does not wait for the graphics driver.
-    variant('no beam',()=>{
-      const b=beam
-      if(!b?.parent)return null
-      b.removeFromParent();b.target.removeFromParent()
-      return ()=>{if(beam===b)scene.add(b,b.target)}
-    })
   }
 })
 // B1616: a taxi's lamps are where its own body has them.
@@ -185,7 +179,7 @@ function puddle(o,z,long,wide,level,color){
 onFrame(505,dt=>{
   if(!halos)return
   mean=pace(mean,dt)
-  if(beam&&mean>sluggish&&!document.hidden){beam.removeFromParent();beam.target.removeFromParent();beam.dispose();beam=null}
+  if(mean>sluggish&&!document.hidden)tired=true
   count=puddles=0;beams.length=0;night=w.game||p.room!=='city'?0:1-daylightAt(G.minutes)
   // B1537: the lamps glow on the cars' own bodies. B1772: of those with somebody at the wheel only (noteLamps).
   setLight(night,1-night)
@@ -214,10 +208,10 @@ onFrame(505,dt=>{
       for(const q of sides)if(!(out>>(q>0?1:0)&1)||!f[0])halo(v.o,q*f[0],f[1],f[2]-h,(q>0?g.front:g.other)*(f[0]?1:ahead)*head.level,head.size*small,white,head.grow)
       for(const q of r[0]?[1,-1]:[1])if(!(out>>(q>0?3:2)&1)||!r[0])halo(v.back||v.o,q*r[0],r[1],r[2]+h,g.rear*(r[0]?1:behind),(on?.75:.42)*(1+.35*night)*small,red)
       if(night>.05&&puddles<pools*2-1&&d<110){
-        if(ahead)puddle(v.o,f[2]-h,f[0]?BEAM.long:BEAM.smallLong,f[0]?BEAM.wide:BEAM.smallWide,g.road*BEAM.level*(v.me&&beam?.82:1)*small*ahead,white)
+        if(ahead)puddle(v.o,f[2]-h,f[0]?BEAM.long:BEAM.smallLong,f[0]?BEAM.wide:BEAM.smallWide,g.road*BEAM.level*(v.me&&beam&&!tired?.82:1)*small*ahead,white)
         if(behind)puddle(v.back||v.o,r[2]+h,BEAM.rearLong,BEAM.rearWide,g.red*BEAM.rear*behind,red)
       }
-      if(v.me&&beam){
+      if(v.me&&beam&&!tired){
         const e=v.o.matrixWorld
         beam.angle=.6;beam.distance=70;beam.decay=.35
         beam.position.set(0,f[1]+.35,f[2]+.1).applyMatrix4(e);beam.target.position.set(0,f[1]-1.2,f[2]-22).applyMatrix4(e)
@@ -227,7 +221,7 @@ onFrame(505,dt=>{
     states=seen
     // B1223: without a vehicle of one's own the same light hangs under the nearest street lamp.
     const u=G.streetLight
-    if(beam&&!beam.intensity&&u?.level>0){
+    if(beam&&!tired&&!beam.intensity&&u?.level>0){
       beam.position.copy(u.at);beam.target.position.set(u.at.x,u.at.y-5,u.at.z);beam.target.updateMatrixWorld()
       beam.angle=1.02;beam.distance=16;beam.decay=.4;beam.intensity=u.level*1.3
     }
@@ -236,6 +230,6 @@ onFrame(505,dt=>{
   for(const mesh of [halos,roads]){mesh.visible=mesh.count>0;mesh.instanceMatrix.needsUpdate=true;mesh.instanceColor.needsUpdate=true;for(const a of mesh.userData.lies)a.needsUpdate=true}
 })
 // A device that has lost the real light gets fewer street lamps too.
-export const simple=()=>!beam
+export const simple=()=>!beam||tired
 testApi({lamps:{get count(){return count},get pools(){return puddles},get night(){return night},get listed(){return listed},get beam(){return beam?.intensity},get mean(){return mean},
   braked:id=>(states.get(id)?.left||0)>0}})
