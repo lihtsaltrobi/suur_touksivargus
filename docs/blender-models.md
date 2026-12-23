@@ -100,6 +100,10 @@ One mesh and one draw a car, no texture and no material of its own: a new materi
 
     blender -b --factory-startup --python-exit-code 1 --python tools/blender/street.py -- --out public/models/street.glb --renders DIR --views front34
 
+`tools/blender/hand.py` makes what a hand holds (B1826) in `public/models/hand.glb` (28 things, 120 kB, under 130 kB): the four guns, the grenade, the drone with its bomb, rotor and remote, and the food. Each is written in the frame of the hand that `guns.js` and `food-art.js` use; a barrel must end at its place in `muzzles`. `pack()` writes the corners as int16 in one buffer, or the file would be 165 kB. `public/hand-model.js` hangs a thing as one mesh of a shared shape in the cars' paint (`thing(g, name, {f, colours})`); the colours are in its `looks`. `f` is the share left of a food: `bitten` cuts a bite out from the left (-x) and closes it, `eaten` takes whole pieces away, `deep` lets a drink sink. A bite cuts triangles in two, so the most triangles hold for every bite too: `tests/hand-model.test.mjs`. Without the file the plain shapes of before are drawn.
+
+    blender -b --factory-startup --python-exit-code 1 --python tools/blender/hand.py -- --out public/models/hand.glb
+
 ## Checklist
 
 1. The old and the new side by side in all six views, and beside the other cars of its class: is it recognised by its outline alone? No maker's name or badge.

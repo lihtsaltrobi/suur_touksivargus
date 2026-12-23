@@ -108,12 +108,15 @@ const flat=[.12,.05],rest={fries:[.03,.09],sweets:[.03,.09],burger:[.03,.10],dou
 // B1826: the food k in the right hand of a figure with these joints. It stays where it touches the hand and turns about its own
 // middle: level when the arm and the forearm are bent by `bent` together, which is LEVEL before the chest.
 const LEVEL=1.55
+// What is bitten from its left end turns that end a little ahead, so that the bite shows to who stands before the eater.
+const turned=['burger','double','roll','sandwich']
 export function serve(joints,k,f=1,i,bent=0){
   const g=group(joints.forearms[1],0,-.4,-.07)
   g.rotation.x=-bent;looks[k]?.(g,f,i)
   if(g.children[0]?.userData.hand){
     const [up,ahead]=rest[k]??grasp,c=Math.cos(LEVEL),s=Math.sin(LEVEL)
     g.position.y+=up*c-ahead*s;g.position.z-=up*s+ahead*c
+    if(turned.includes(k))g.children[0].rotation.y=-.75
   }
   return g
 }
