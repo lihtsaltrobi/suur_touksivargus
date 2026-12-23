@@ -117,7 +117,7 @@ export function tick(dt){
   Object.assign(p,{x:s.x,y:s.y,z:s.z,moving:false})
   if(result){
     const {points,again,moving}=land(run,result)
-    if(points){award(points,round);w.score?.('skate',points)} // B966: the best trick on the shared board
+    if(points){award(points,round);w.score?.('skate',result.points)} // B966: the best trick on the shared board, without the streak
     w.toast(result.label+(points?' · +'+points+(again?' · sama trikk, vähem punkte':!moving?' · hooga saad neli korda rohkem':run.streak>1?' · jada ×'+String(times(run.streak)).replace('.',','):''):' · jada katkes'))
   }else if(rest(run,s,dt))w.toast('Seisid liiga kaua · jada katkes')
   if(round!==(w.state.round||0)){
