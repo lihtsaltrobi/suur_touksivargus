@@ -13,8 +13,8 @@ import {unit} from './repeat-rules.js'
 
 // Per kind of surface. macro.tone and macro.hue are the most a patch changes the colour by (tone a fraction ±, hue
 // the share of the way to dry or lush), over noise of two scales in metres; dry and lush multiply the colour at the
-// two ends of the hue field. own: tone ±, hue ± (warm or cool), wear (the most a weathered spot darkens) and gloss
-// (± on the roughness). tiling: lattice [u, v] the offsets snap to (0 free, 1 none that way) and cell, metres
+// two ends of the hue field. own: tone ±, hue ± (warm or cool), wear (the most a weathered spot darkens), gloss (± on
+// the roughness) and dull (B1227: how much rougher such a spot is than the paint round it). tiling: lattice [u, v] the offsets snap to (0 free, 1 none that way) and cell, metres
 // between changes of offset.
 export const KINDS={
   // The tiles' ground: dry and lush grass a few tens of metres across; bare and paved ground only lighter or darker.
@@ -24,9 +24,9 @@ export const KINDS={
   // Streets: asphalt and paving laid in other years, older (lighter, warmer) and newer (darker, cooler) patches.
   road:{macro:{tone:.06,scale:[26,8],hue:.7,dry:[1.05,1.03,.96],lush:[.97,.98,1.03]}},
   // Houses and their roofs (facades.js, oldtown.js, townhouse.js) and their 3D parts (facade-kits.js).
-  building:{macro:{tone:.03,scale:[90,23],hue:.5,dry:[1.04,1.02,.96],lush:[.97,.99,1.03]},own:{tone:.1,hue:.035,wear:.07,gloss:.08}},
+  building:{macro:{tone:.03,scale:[90,23],hue:.5,dry:[1.04,1.02,.96],lush:[.97,.99,1.03]},own:{tone:.1,hue:.035,wear:.07,gloss:.08,dull:.12}},
   // The batched street things of a tile: benches, bins, lamp posts, shelters, kiosks, fences (prims-art.js batch()).
-  thing:{macro:{tone:.02,scale:[40,11],hue:0},own:{tone:.07,hue:.02,wear:.09,gloss:.12}},
+  thing:{macro:{tone:.02,scale:[40,11],hue:0},own:{tone:.07,hue:.02,wear:.09,gloss:.12,dull:.16}},
   // Toompark's gravel paths (a 64 px grit repeating every metre or so).
   gravel:{macro:{tone:.06,scale:[14,4],hue:.5,dry:[1.05,1.02,.95],lush:[.96,.98,1.02]},tiling:{lattice:[0,0],cell:3}},
   // Toompark's limestone wall: courses that run on, so the stones move along them only.
@@ -134,8 +134,9 @@ diffuseColor.rgb*=varT*vec3(1.+varU,1.+.2*varU,1.-varU);`)
     // Wear: weathered spots, streaked a little down a wall; the fine octave fades out before it would shimmer.
     lines.push(`vec2 varQ=vVarAt.xz+vVarAt.y*vec2(.13,.29);float varPx=length(fwidth(varQ));
 float varN=.6*varNoise(varQ*.7)+.4*mix(varNoise(varQ*2.9+7.),.5,smoothstep(.05,.3,varPx));
-diffuseColor.rgb*=1.-${n(o.wear)}*varR.z*smoothstep(.35,.85,varN);
-roughnessFactor=clamp(roughnessFactor+${n(o.gloss)}*(2.*varR.w-1.),.04,1.);`)
+float varS=varR.z*smoothstep(.35,.85,varN);
+diffuseColor.rgb*=1.-${n(o.wear)}*varS;
+roughnessFactor=clamp(roughnessFactor+${n(o.gloss)}*(2.*varR.w-1.)+${n(o.dull)}*varS,.04,1.);`)
   }
   return '{\n'+lines.join('\n')+'\n}'
 }
