@@ -100,7 +100,7 @@ def details(s, surf, p):
     front(s, surf, g, p, tough); flank(s, surf, g, p, tough); rear(s, surf, g, p, tough)
     if tough: kit.lips(surf, g, n.AXLE, n.TYRE_R, n.ARCH_R, 9, 'black', .345, .070)
     else: kit.lips(surf, g, n.AXLE, n.TYRE_R, n.ARCH_R, 10, 'paint', .310, .034)
-    kit.mirrors(g, *p.mirror); kit.spoiler(s, g, .085 if not tough else .13, .020, .50); rails(surf, g, *p.rails)
+    kit.mirrors(g, *p.mirror); kit.spoiler(s, g, .085 if not tough else .13, .020, .50); kit.rails(surf, g, *p.rails)
     return g
 
 def front(s, surf, g, p, tough):
@@ -182,16 +182,6 @@ def rear(s, surf, g, p, tough):
         kit.around_end(surf, g, 'black', -1, 42, [('x', 0, .285, .384), ('x', .66, .285, .384), ('u', -2.20, .275, .376), ('u', -1.765, .225, .332)], .007)
         kit.pipes(surf, g, (-.588, -.508), .292, .070, s.n.TAIL + .02)
 
-def rails(surf, g, edge, mat, pts):
-    for m in (1, -1):
-        rows = []
-        for y, h in pts:
-            x = m * edge; z = surf.hit((x, y, 3), DOWN)[0].z + h
-            rows.append([(x - .020, y, z - .010), (x + .020, y, z - .010), (x + .015, y, z + .022), (x - .015, y, z + .022)])
-        slab(g, rows, mat)
-        y = -1.14; z = surf.hit((m * edge, y, 3), DOWN)[0].z; pane_ = [(m * edge + e * m, y + o, h) for e, o, h in ((.012, .045, z - .02), (.012, -.045, z - .02), (.012, -.035, z + .06), (.012, .035, z + .06))]
-        g.face([g.add(v) for v in pane_], 'black', out=(m, 0, 0)); g.face([g.add((x - m * .024, y, z)) for x, y, z in pane_], 'black', out=(-m, 0, 0))
-
 def far(surf, lod, p):
     g, n = Geo(), p.n; tough = n is SUV; f, r = surf.hit((.1, 3, .55), BACK_ON)[0].y, surf.hit((.1, -3, .60), BACK)[0].y
     L = p.lamp; lo, hi = L[2][2], L[2][3]
@@ -209,10 +199,9 @@ def far(surf, lod, p):
     if lod == 1 and not tough: up(rows[0], (.752, .691, -2.212), 'white')
     # the bright grille with its dark hollow; the dark foot, high on the SUV; the rails
     G = p.grille
-    def across(y, way, a, b, lo, hi, mat): g.face([g.add(v) for v in ((-a, y, lo), (a, y, lo), (b, y, hi), (-b, y, hi))], mat, out=(0, way, 0))
-    for e, mat, gap in ((0, 'chrome', .010), (.028, 'black', .018)): across(f + gap, 1, G[5][0] - e, G[3][0] - e, G[5][1] + e, G[1][1] - e, mat)
+    for e, mat, gap in ((0, 'chrome', .010), (.028, 'black', .018)): kit.across(g, f + gap, 1, G[5][0] - e, G[3][0] - e, G[5][1] + e, G[1][1] - e, mat)
     a, z0, z1 = n.AXLE - n.ARCH_R['front'], (.30 if tough else .19), (.49 if tough else .30)
-    if tough: across(f + .012, 1, .74, .74, .35, .61, 'black'); across(r - .012, -1, .82, .82, .42, .70, 'black')
+    if tough: kit.across(g, f + .012, 1, .74, .74, .35, .61, 'black'); kit.across(g, r - .012, -1, .82, .82, .42, .70, 'black')
     elif lod == 1: pane(g, [(0, r, .29), (.80, r + .02, .29), (.80, r + .02, .384), (0, r, .384)], 'black', (0, -1, 0), surf); pane(g, [(0, f, .27), (.44, f, .27), (.44, f, .388), (0, f, .388)], 'black', (0, 1, 0), surf)
     if tough or lod == 1: pane(g, [(.94, a, z0), (.94, -a, z0), (.94, -a, z1), (.94, a, z1)], 'black', (1, 0, 0), surf, .006)
     if lod == 1:

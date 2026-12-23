@@ -8,9 +8,9 @@ import {hulls} from './thing-rules.js'
 // window, a pickup's bed: half its width, from where to where, its floor]. Front at negative v (see toLocal); between the feet of the glass and the roof the top rises evenly.
 const shapes={
   Car:[.99,-1.02,-.34,1.5,1.86], // B1819: the compact hatchback, its roof carried to the tailgate
-  Saloon:[.98,-.92,-.05,1.08,1.72], // B1819: and the Wagon, saloon.glb
+  Saloon:[1,-.95,-.26,1.15,1.86], // B1904: saloon.glb
   Estate:[1.01,-.93,-.24,2.08,2.3], // B1904: estate.glb, upright at the back
-  Wagon:[.95,-.92,-.05,2.08,2.34],
+  Wagon:[.96,-.93,-.25,1.9,2.2], // B1904: wagon.glb
   SUV:[1.24,-.98,-.26,1.98,2.36], // B1904: suv.glb
   Crossover:[1.02,-.93,-.1,1.7,2.22], // B1883: crossover.glb
   Sport:[.83,-1.15,-.12,.42,1.9], // B1884: sportcar.glb, the wedge

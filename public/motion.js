@@ -29,7 +29,7 @@ export const vehicles={
   SUV:{speed:43.5,r:1,length:1.35,wheelbase:2.86,lock:34,mass:2000,power:150,cg:.8,front:.55,grip:.95,drive:'all',gears:5,brake:9.5,offRoad:.85,label:'Drive SUV'},
   Estate:{speed:44,r:.95,length:1.4,wheelbase:2.78,lock:34,mass:1500,power:115,cg:.55,front:.57,grip:.95,drive:'front',gears:5,brake:10,label:'Drive estate'},
   // B1487: Andrus's black mid-90s boxy estate and the silver low sedan of 1998–2005 by the Varbola school court.
-  Wagon:{speed:43,r:.95,length:1.42,wheelbase:2.85,lock:34,mass:1560,power:110,cg:.56,front:.58,grip:.95,drive:'front',gears:5,brake:10,label:'Sõida kombiga'},
+  Wagon:{speed:43,r:.95,length:1.42,wheelbase:2.58,lock:34,mass:1560,power:110,cg:.56,front:.58,grip:.95,drive:'front',gears:5,brake:10,label:'Sõida kombiga'},
   Saloon:{speed:55,r:.95,length:1.3,wheelbase:2.72,lock:35,mass:1420,power:170,cg:.5,front:.5,grip:1.06,drive:'rear',gears:5,brake:11.5,spin:true,label:'Sõida sedaaniga'},
   // B1884: the big rear-driven saloon that slides (228 km/h), the square one of the eighties (139 km/h, soft and slow) and the
   // moped car: 45 km/h and no more, eight kilowatts for 480 kg, so geared that it still climbs a steep street.

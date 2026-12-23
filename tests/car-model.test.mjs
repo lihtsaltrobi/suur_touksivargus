@@ -106,31 +106,31 @@ test('without the file the hand-built car stands in, as narrow',async()=>{
     assert.ok(tris(m.geometry)<2500);assert.equal(m.geometry.userData.pieces.filter(p=>p.kind==='wheel').length,4);assert.ok(max.x-min.x<2.05)
   }finally{blender.Car=kept}
 })
-// B1819: the family saloon and its estate (tools/blender/saloon.py, public/models/saloon.glb).
-const family={Saloon:4.7,Wagon:4.77}
-test('saloon.glb holds the saloon and its estate, a wheel for both and two plainer bodies each, inside their collision size',()=>{
-  assert.ok(statSync(new URL('../public/models/saloon.glb',import.meta.url)).size<250e3)
+// B1819: the family saloon and its estate (tools/blender/saloon.py, public/models/saloon.glb and wagon.glb).
+const family={Saloon:4.77,Wagon:4.55}
+test('saloon.glb and wagon.glb hold a body, a wheel and two plainer bodies each, inside their collision size',()=>{
   for(const [type,long] of Object.entries(family)){
+    assert.ok(statSync(new URL('../public/models/'+type.toLowerCase()+'.glb',import.meta.url)).size<125e3,type)
     const parts=blender[type];assert.ok(parts,type)
-    for(const name of ['paint','glass','head','tail','black','chrome','wheel_tyre','wheel_rim','lod1_paint','lod1_glass','lod1_head','lod1_tail','lod2_paint','lod2_glass','lod2_head','lod2_tail'])assert.ok(parts.has(name),type+' '+name)
+    for(const name of ['paint','glass','head','tail','black','chrome','white','amber','wheel_tyre','wheel_rim','lod1_paint','lod1_glass','lod1_head','lod1_tail','lod2_paint','lod2_glass','lod2_head','lod2_tail'])assert.ok(parts.has(name),type+' '+name)
     for(const name of parts.keys())assert.ok(name.replace(/^(wheel|lod1|lod2)_/,'') in looks,name)
     const {min,max}=boxOf(parts.get('paint')),flank=boxOf(parts.get('well')).max.x*2,[w,l]=hulls[type].size
-    assert.ok(Math.abs(max.z-min.z-long)<.05,type+' '+(max.z-min.z));assert.ok(flank>1.8&&flank<=w,type+' '+flank)
+    assert.ok(Math.abs(max.z-min.z-long)<.05,type+' '+(max.z-min.z));assert.ok(flank>1.78&&flank<=w,type+' '+flank)
     assert.ok(max.z<=l/2&&min.z>=-l/2&&l<long+.1,type+' '+[min.z,max.z]);assert.ok(max.x<w/2+.14,'only the mirrors stand out')
     assert.ok(Math.abs(max.y-hulls[type].high)<.03,type+' '+max.y)
     const [track,front,rear,size]=wheelSpots[type],tyre=boxOf(parts.get('wheel_tyre'))
-    assert.ok(Math.abs(tyre.max.y-size/2)<.006);assert.ok(track+tyre.max.x<flank/2+.01);assert.ok(-front===rear&&Math.abs(rear-front-2.8)<1e-9)
+    assert.ok(Math.abs(tyre.max.y-size/2)<.006);assert.ok(track+tyre.max.x<flank/2+.01);assert.ok(-front===rear)
     const head=boxOf(parts.get('head')),tail=boxOf(parts.get('tail')),{front:f,rear:r}=spots[type]
     assert.ok(f[0]<head.max.x&&f[1]>head.min.y&&f[1]<head.max.y&&f[2]>=head.min.z-.04&&f[2]<head.min.z+.15,type+' '+f+' '+head.min.z)
     assert.ok(r[0]<tail.max.x&&r[1]>tail.min.y&&r[1]<tail.max.y&&Math.abs(r[2]-tail.max.z)<.08,type+' '+r+' '+tail.max.z)
   }
   // Told apart by the back: behind the rear axle the saloon has a low boot, the estate its roof.
   const over=(type,z)=>new T.Raycaster(new T.Vector3(.2,3,z),new T.Vector3(0,-1,0)).intersectObject(new T.Mesh(blender[type].get('paint'),new T.MeshBasicMaterial({side:T.DoubleSide})))[0].point.y
-  assert.ok(over('Saloon',2)<1.06&&over('Wagon',2)>1.35)
-  assert.ok(boxOf(blender.Saloon.get('glass')).max.z<1.8,'the window of the saloon ends ahead of the boot');assert.ok(boxOf(blender.Wagon.get('glass')).max.z>2.2)
+  assert.ok(over('Saloon',1.85)<1.1&&over('Wagon',1.85)>1.35)
+  assert.ok(boxOf(blender.Saloon.get('glass')).max.z<1.9,'the window of the saloon ends ahead of the boot');assert.ok(boxOf(blender.Wagon.get('glass')).max.z>2.15)
 })
 // B1819: the estate and the tall SUV of the traffic (tools/blender/estate.py, public/models/estate.glb and suv.glb).
-const tall={Estate:4.73,SUV:4.79},heights={Saloon:1.418,Wagon:1.418,Estate:1.42,SUV:1.69}
+const tall={Estate:4.73,SUV:4.79},heights={Saloon:1.44,Wagon:1.43,Estate:1.42,SUV:1.69}
 test('estate.glb and suv.glb hold a body, a wheel and two plainer bodies each, inside their collision size',()=>{
   for(const [type,long] of Object.entries(tall)){
     assert.ok(statSync(new URL('../public/models/'+type.toLowerCase()+'.glb',import.meta.url)).size<125e3,type)

@@ -302,6 +302,19 @@ def tower(surf, way, slant, rows):
         if a is None or b is None: raise ValueError('tower: no body at %s %s %s' % (z, x, u))
         res.append((tuple(a), tuple(b), d))
     return res
+def rails(surf, g, edge, mat, pts):
+    """Raised roof rails at x = edge, pts: (y, height over the roof), with a foot in the middle (B1904)."""
+    for m in (1, -1):
+        rows = []
+        for y, h in pts:
+            x = m * edge; z = surf.hit((x, y, 3), (0, 0, -1))[0].z + h
+            rows.append([(x - .020, y, z - .010), (x + .020, y, z - .010), (x + .015, y, z + .022), (x - .015, y, z + .022)])
+        slab(g, rows, mat)
+        y = -1.14; z = surf.hit((m * edge, y, 3), (0, 0, -1))[0].z; pane_ = [(m * edge + e * m, y + o, h) for e, o, h in ((.012, .045, z - .02), (.012, -.045, z - .02), (.012, -.035, z + .06), (.012, .035, z + .06))]
+        g.face([g.add(v) for v in pane_], 'black', out=(m, 0, 0)); g.face([g.add((x - m * .024, y, z)) for x, y, z in pane_], 'black', out=(-m, 0, 0))
+def across(g, y, way, a, b, lo, hi, mat):
+    """One flat piece across an end of a plainer body: half widths a at lo and b at hi (B1904)."""
+    g.face([g.add(v) for v in ((-a, y, lo), (a, y, lo), (b, y, hi), (-b, y, hi))], mat, out=(0, way, 0))
 def pipes(surf, g, xs, z, w, y):
     """Round tailpipes side by side: a short bright tube with a dark end each, y: their ends (B1904)."""
     for x in xs:

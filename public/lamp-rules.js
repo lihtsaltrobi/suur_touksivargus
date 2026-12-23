@@ -8,8 +8,8 @@ export const spots={
   Crossover:{front:[.68,.84,-2.18],rear:[.72,.97,2.24]}, // B1883: crossover.glb
   SUV:{front:[.72,.9,-2.3],rear:[.76,1.14,2.3]}, // B1904: suv.glb
   Estate:{front:[.66,.692,-2.3],rear:[.78,.85,2.29]}, // B1904: estate.glb
-  Wagon:{front:[.62,.72,-2.27],rear:[.72,.86,2.38]}, // B1819: saloon.glb, and the Saloon
-  Saloon:{front:[.62,.72,-2.27],rear:[.72,.82,2.31]},
+  Wagon:{front:[.65,.694,-2.15],rear:[.72,.74,2.22]}, // B1904: wagon.glb
+  Saloon:{front:[.67,.728,-2.24],rear:[.72,.79,2.32]}, // B1904: saloon.glb
   Pemm:{front:[.66,.69,-2.2],rear:[.7,.84,2.38]}, // B1884: pemm.glb, laada.glb, aiksamm.glb
   Laada:{front:[.49,.71,-1.9],rear:[.55,.75,2.17]},
   Aiksamm:{front:[.58,.72,-1.3],rear:[.65,.84,1.45]},

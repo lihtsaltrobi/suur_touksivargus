@@ -62,7 +62,8 @@ export const doors={
   Crossover:{half:.915,hinge:-.72,length:1.12,sill:.39,waist:1.02,top:1.49,inset:.24}, // B1883: crossover.glb
   SUV:{half:.93,hinge:-.888,length:1.054,sill:.42,waist:1.18,top:1.62,inset:.3}, // B1904: suv.glb
   Estate:{half:.905,hinge:-.866,length:1.064,sill:.262,waist:.94,top:1.335,inset:.28}, // B1904: estate.glb
-  Saloon:{half:.91,hinge:-.66,length:1.1,sill:.27,waist:.925,top:1.32,inset:.19}, // B1819: saloon.glb, the same doors on its estate
+  Saloon:{half:.9,hinge:-.935,length:1.097,sill:.304,waist:.965,top:1.36,inset:.28}, // B1904: saloon.glb
+  Wagon:{half:.89,hinge:-.87,length:1.067,sill:.288,waist:.955,top:1.34,inset:.28}, // B1904: wagon.glb
   Van:{half:.99,hinge:-1.33,length:1.18,sill:.38,waist:1.2,top:2.02,inset:.1},
   Truck:{half:1.25,hinge:-3.83,length:1.1,sill:1.09,waist:1.69,top:2.45,inset:.05},
   Rig:{half:1.25,hinge:-2.77,length:1.1,sill:1.09,waist:1.69,top:2.72,inset:.05},
@@ -83,7 +84,7 @@ Object.assign(doors,{
   Fantoom:{half:.95,hinge:-.8,length:1.04,sill:.335,waist:1.045,top:1.52,inset:.22}
 })
 doors.Touring=doors.Hatch
-doors.Wagon=doors.Saloon
+
 doors.Patrol=doors.Mupo={half:.905,hinge:-.72,length:1.12,sill:.27,waist:.9,top:1.34,inset:.2} // B1820: the police estate
 // The body of a car that rides as a Car: a taxi's (cab-body.js), a patrol or MUPO car's.
 const coachOf=q=>q.cab?cabBody(q.color):officialBody(q)
