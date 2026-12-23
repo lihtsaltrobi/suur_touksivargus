@@ -131,6 +131,7 @@ translates, but nobody has compared it.
 | `material-variety.js` | patches, roofs, asphalt of other years, grass variety, no visible map repeat on the shared materials | ported |
 | `wear.js` | natural wear and worn edges in the shared materials | ported |
 | `stand-in.js` | the plain look of the roads and the ground till their program is built (B1249) | left: nothing waits for a program under WebGPU yet (`patient.js`), so it is never asked for |
+| `relief.js` | joints, boards, seams and grain of the walls in relief | drawn, not checked |
 | `wet.js` | wet streets, roofs and wall feet in the shared materials | ported; the mirror of the sky on wet streets needs the environment map (row 4) |
 | `grime.js` | the grime band at the foot of walls | ported |
 | `street-model.js` | the street furniture's own colours, the lit panes of the lamps after dark (B1825) | ported |

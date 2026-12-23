@@ -144,9 +144,9 @@ const sillTable=(list)=>`const vec4 wearSill[${list.length}]=vec4[](${list.map(r
 // (facade-kits.js) and road (streets.js).
 export const SURFACES=['wall','oldwall','thing','kit','road']
 export function vertex(surface){
-  if(surface==='wall'||surface==='oldwall')return {head:'attribute vec2 wearAt;varying vec3 vWear;',body:`{
+  if(surface==='wall'||surface==='oldwall')return {head:'attribute vec3 wearAt;varying vec4 vWear;',body:`{
       vec3 wearN=mat3(modelMatrix)*objectNormal;
-      vWear=vec3(wearAt,1.-smoothstep(.45,.8,abs(wearN.y)/max(length(wearN),1e-4)));
+      vWear=vec4(wearAt.xy,1.-smoothstep(.45,.8,abs(wearN.y)/max(length(wearN),1e-4)),wearAt.z);
     }`}
   if(surface==='thing'||surface==='kit')return {head:'attribute float wearShape;varying vec3 vWearObj;varying vec4 vWearSize;',body:`vWearObj=transformed;
       #ifdef USE_INSTANCING
@@ -158,8 +158,8 @@ export function vertex(surface){
   throw Error('wear: no surface '+surface)
 }
 export function fragmentHead(surface,rows){
-  if(surface==='wall')return 'varying vec3 vWear;\n'+kindTable()+'\n'+sillTable(FACADE_SILLS(rows))
-  if(surface==='oldwall')return 'varying vec3 vWear;\n'+kindTable()+'\n'+sillTable(OLD_SILLS(rows))
+  if(surface==='wall')return 'varying vec4 vWear;\n'+kindTable()+'\n'+sillTable(FACADE_SILLS(rows))
+  if(surface==='oldwall')return 'varying vec4 vWear;\n'+kindTable()+'\n'+sillTable(OLD_SILLS(rows))
   if(surface==='thing'||surface==='kit')return 'varying vec3 vWearObj;varying vec4 vWearSize;'
   return ''
 }
@@ -187,13 +187,13 @@ function wallFragment(rows){
     float wS=(1.-vMapUv.y)*${n(rows)},wRow=floor(wS),wFy=fract(wS),wBay=floor(vMapUv.x*4.),wBx=fract(vMapUv.x*4.)*${n(BAY)};
     float wAlong=vMapUv.x*${n(4*BAY)},wFar=smoothstep(.6,2.2,fwidth(wAlong)),wStreak=0.;
     if(wF>.5&&wRow>=0.&&wRow<${n(rows)}){
+      float lf=.45+.55*varNoise(vec2(wAlong*.061,vVarAt.y*.23+wBay*1.7));
       for(int k=0;k<2;k++){
         vec4 e=wearSill[int(wRow)*2+k];float m=floor(e.w),reach=fract(e.w);
         if(m<.5)continue;
         float d=wFy-e.z,on=mod(floor(m/exp2(mod(wBay,4.))),2.);
         // Under the sill in this storey (it shows the whole storey), or run in from the storey over it.
         if(d<0.){d+=1.;on*=step(1.5,wF);}else on*=mod(wF,2.);
-        float lf=.45+.55*varNoise(vec2(wAlong*.061,vVarAt.y*.23+wBay*1.7));
         float run=smoothstep(0.,.015,d)*(1.-smoothstep(reach*lf*.25,reach*lf,d));
         float span=1.-smoothstep(-5.,2.,abs(wBx-e.x)-e.y);
         wStreak=max(wStreak,on*run*span);

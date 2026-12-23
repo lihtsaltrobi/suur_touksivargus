@@ -66,9 +66,8 @@ export function cached(fn,size=6){
 const f=v=>(+v).toFixed(3)
 // The shader's own copy of band and fade.
 export const glsl=`
-float grimeHash(vec2 c){return fract(sin(dot(mod(c,1024.),vec2(127.1,311.7)))*43758.5);}
-float grimeNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
-  return mix(mix(grimeHash(i),grimeHash(i+vec2(1,0)),f.x),mix(grimeHash(i+vec2(0,1)),grimeHash(i+vec2(1,1)),f.x),f.y);}
+float grimeNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);vec4 m=mod(vec4(i,i+1.),1024.);
+  vec4 h=fract(sin(m.xzxz*127.1+m.yyww*311.7)*43758.5);h.xy=mix(h.xy,h.zw,f.y);return mix(h.x,h.y,f.x);}
 float grimeFade(float rise,float k,float n){
   float top=(${f(BAND.low)}+${f(BAND.span)}*clamp(k,0.,1.))*(${f(EDGE.low)}+${f(EDGE.span)}*n),a=1.-smoothstep(top*${f(EDGE.foot)},top,rise);
   return k*${f(DARK)}*a;

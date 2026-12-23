@@ -17,6 +17,8 @@ import {worn} from './wear.js'
 import {wallKind,code as wearCode} from './wear-rules.js'
 import {seedOf} from './material-variety-rules.js'
 import {strength} from './grime-rules.js'
+import {relieved} from './relief.js'
+import {FACADE} from './relief-rules.js'
 import {blankPlan,oldTown as inOldTown,GABLE} from './gable-rules.js'
 import {kitFor,clearOfPlaces,MOST,pairShift} from './facade-kits-rules.js'
 import {wallDetails,houseDetails,balconyColumn,coping,roofVents,chimney,sidesOf} from './facade-details.js'
@@ -83,7 +85,9 @@ function streetAtlas(){
   const c=document.createElement('canvas')
   c.width=512;c.height=STRIPS*128
   const ctx=c.getContext('2d'),light=maskFor(c) // B1224: where the glass is
-  function rect(color,x,y,w,h){ctx.fillStyle=color;ctx.fillRect(x,y,w,h)}
+  // B1229: what is painted over the bare wall (frames, sills, shutters, not the courses, seams and shades, which are
+  // see-through or as wide as the strip) keeps the wall's relief off it.
+  function rect(color,x,y,w,h){ctx.fillStyle=color;ctx.fillRect(x,y,w,h);if(w<512&&(typeof color!=='string'||color.length===7))light.cover(x,y,w,h)}
   function flowers(x,y){
     rect('#4c433b',x-24,y,48,11)
     rect('#b85436',x-23,y,46,8)
@@ -382,7 +386,7 @@ export function facades(kits=null){
     const top=1-(strip+.02+.96*v0)/STRIPS,bottom=1-(strip+.02+.96*v1)/STRIPS
     const room=lit?1+Math.floor(own(a[0]+b[0]+low*.37,a[1]+b[1])*900):0
     const fa=ground?ground(a[0],a[1]):foot,fb=ground?ground(b[0],b[1]):foot
-    const wc=wearCode(wearKind,bays,v0===0&&v1===1,wearAbove),parts=strip===6&&front>=0&&Number.isInteger(bays)?bays:1
+    const wide=Math.hypot(b[0]-a[0],b[1]-a[1]),wc=wearCode(wearKind,bays,v0===0&&v1===1,wearAbove),parts=strip===6&&front>=0&&Number.isInteger(bays)?bays:1
     for(let q=0;q<parts;q++){
       const s=q/parts,e=(q+1)/parts,n=xyz.length/3,ax=a[0]+(b[0]-a[0])*s,az=a[1]+(b[1]-a[1])*s,bx=a[0]+(b[0]-a[0])*e,bz=a[1]+(b[1]-a[1])*e
       xyz.push(ax,low,az,bx,low,bz,ax,high,az,bx,high,bz)
@@ -391,7 +395,7 @@ export function facades(kits=null){
       const u0=shift+bays/4*s,u1=shift+bays/4*e,f0=fa+(fb-fa)*s,f1=fa+(fb-fa)*e
       uv.push(u0,bottom,u1,bottom,u0,top,u1,top);rooms.push(room,room,room,room)
       dirt.push(f0,grime,f1,grime,f0,grime,f1,grime);seeds.push(seed,seed,seed,seed)
-      wears.push(wearTop,wc,wearTop,wc,wearTop,wc,wearTop,wc)
+      wears.push(wearTop,wc,s*wide,wearTop,wc,e*wide,wearTop,wc,s*wide,wearTop,wc,e*wide)
       indices.push(n,n+2,n+1,n+1,n+2,n+3)
       if(front>=0&&strip===6)bayed.push([n,front,(ax+bx)/2,(az+bz)/2])
     }
@@ -419,7 +423,7 @@ export function facades(kits=null){
   function face(strip,tint,...corners){
     const n=xyz.length/3,[p,q,r]=corners
     if((q[2]-p[2])*(r[0]-p[0])-(q[0]-p[0])*(r[2]-p[2])<0)corners.reverse()
-    for(const p of corners){xyz.push(...p);uv.push(.5,1-(strip+.5)/STRIPS);tones.push(...tint);rooms.push(0);dirt.push(0,0);seeds.push(seed);wears.push(0,0)}
+    for(const p of corners){xyz.push(...p);uv.push(.5,1-(strip+.5)/STRIPS);tones.push(...tint);rooms.push(0);dirt.push(0,0);seeds.push(seed);wears.push(0,0,0)}
     indices.push(n,n+1,n+2);if(corners.length===4)indices.push(n,n+2,n+3)
   }
   // A projecting canopy and front valance. Reuse the striped border of
@@ -442,7 +446,7 @@ export function facades(kits=null){
           for(const e of [p,q]){
             xyz.push(e[0]+dx*offset,top-drop,e[1]+dz*offset)
             uv.push(e===p?0:len/4,1-(6+v)/STRIPS)
-            tones.push(light*tint[0],light*tint[1],light*tint[2]);rooms.push(0);dirt.push(0,0);seeds.push(seed);wears.push(0,0)
+            tones.push(light*tint[0],light*tint[1],light*tint[2]);rooms.push(0);dirt.push(0,0);seeds.push(seed);wears.push(0,0,0)
           }
         }
         for(const i of [n,n+2])indices.push(i,i+2,i+1,i+1,i+2,i+3)
@@ -495,7 +499,7 @@ export function facades(kits=null){
     for(const tri of T.ShapeUtils.triangulateShape(points,yards)){
       const n=xyz.length/3,[p,q,r]=tri.map(i=>all[i])
       const c=(q.y-p.y)*(r.x-p.x)-(q.x-p.x)*(r.y-p.y)>0?[p,r,q]:[p,q,r] // facing down
-      for(const e of c){xyz.push(e.x,top,e.y);uv.push(.03,v);tones.push(...shade);rooms.push(0);dirt.push(0,0);seeds.push(seed);wears.push(0,0)}
+      for(const e of c){xyz.push(e.x,top,e.y);uv.push(.03,v);tones.push(...shade);rooms.push(0);dirt.push(0,0);seeds.push(seed);wears.push(0,0,0)}
       indices.push(n,n+1,n+2)
     }
   }
@@ -789,13 +793,13 @@ export function facades(kits=null){
       geo.setAttribute('color',new T.Float32BufferAttribute(tones,3))
       geo.setAttribute('room',new T.Float32BufferAttribute(rooms,1))
       geo.setAttribute('grime',new T.Float32BufferAttribute(dirt,2));geo.setAttribute('variety',new T.Float32BufferAttribute(seeds,1))
-      geo.setAttribute('wearAt',new T.Float32BufferAttribute(wears,2)) // B1234
+      geo.setAttribute('wearAt',new T.Float32BufferAttribute(wears,3)) // B1234; B1229: and the metres along the wall
       geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
       // B1837: they are in the geometry now; the houses' roofAt lives as long as the tile and would keep these lists too.
       for(const l of [xyz,uv,indices,tones,rooms,dirt,seeds,wears])l.length=0
       yield* vertexNormals(geo);yield
       // B1238: each house its own; B1234, B1235: streaks, moss, chalky paint and worn corners by its kind.
-      const m=new T.Mesh(geo,material??=worn(varied(wetted(grimy(streetAtlas()),'building'),'building'),'wall',STRIPS))
+      const m=new T.Mesh(geo,material??=relieved(worn(varied(wetted(grimy(streetAtlas()),'building'),'building'),'wall',STRIPS),FACADE,STRIPS)) // B1229: joints and boards in relief
       m.castShadow=m.receiveShadow=m.userData.tileGeometry=true;root.add(m)
       registerWalls(root,m,edges)
     }

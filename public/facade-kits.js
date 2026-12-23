@@ -14,6 +14,7 @@ import {varied} from './material-variety.js'
 import {worn} from './wear.js'
 import {cuts,CUTS} from './lit-windows.js'
 import {gain,roomLight} from './lit-rules.js'
+import {reliefOn} from './relief.js'
 import {cellOf,MOST,NEAR,detailRange,KITS} from './facade-kits-rules.js'
 
 // The camera and the distances the parts flatten between; unseen.js sets them every frame.
@@ -21,6 +22,7 @@ export const kitEye={value:new T.Vector3(0,-1e5,0)},kitLod={value:new T.Vector2(
 export function kitView(position,tier){
   const range=detailRange(tier)
   kitEye.value.copy(position);kitLod.value.set(range*NEAR,range)
+  reliefOn.value=tier<3?1:0 // B1229: the walls' relief on the tiers 0 to 2
   return range
 }
 // Reference sizes of the window surround: frame face F, depth D, front chamfer C, sill ends SE, height SH, depth SD.

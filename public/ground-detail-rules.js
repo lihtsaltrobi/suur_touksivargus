@@ -197,7 +197,7 @@ function hash(i,j,p,seed){
   return (h>>>0)/4294967296
 }
 // Smooth value noise with cells cells across the unit square, periodic over it.
-function noise(u,v,cells,seed){
+export function noise(u,v,cells,seed){
   const x=u*cells,y=v*cells,i=Math.floor(x),j=Math.floor(y),fx=x-i,fy=y-j
   const sx=fx*fx*(3-2*fx),sy=fy*fy*(3-2*fy)
   const a=hash(i,j,cells,seed),b=hash(i+1,j,cells,seed),c=hash(i,j+1,cells,seed),d=hash(i+1,j+1,cells,seed)

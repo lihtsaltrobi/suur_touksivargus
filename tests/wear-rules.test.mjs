@@ -132,7 +132,7 @@ test('B1234, B1235 the GLSL: tables from the rules, fine detail faded by the pix
   assert.match(body,/smoothstep\(\.02,\.07,wPix\)/) // the corners too
   assert.match(body,/vGrime\.z/)
   assert.match(fragmentHead('oldwall',13),/const vec4 wearSill\[26\]/)
-  assert.match(vertex('wall').head,/attribute vec2 wearAt;/)
+  assert.match(vertex('wall').head,/attribute vec3 wearAt;/)
   assert.match(vertex('thing').head,/attribute float wearShape;/)
   assert.match(fragment('thing'),/fwidth\(e\)/)
   assert.match(fragment('kit'),/p\.z-=\.5;/)
@@ -152,7 +152,7 @@ test('B1234 worn() goes on top of varied(), before its lines and the wet, with a
   assert.equal(s.uniforms.uWearOn,wearOn)
   assert.ok(s.fragmentShader.indexOf('wearSill')<s.fragmentShader.indexOf('HEAD;'))
   assert.ok(s.fragmentShader.indexOf('if(uWearOn>.5)')<s.fragmentShader.indexOf('VARIETY();'))
-  assert.match(s.vertexShader,/vWear=vec3\(wearAt/)
+  assert.match(s.vertexShader,/vWear=vec4\(wearAt/)
 })
 
 test('B1234, B1235 the shared wall, street-thing, facade-part and street materials wear, no new ones',()=>{

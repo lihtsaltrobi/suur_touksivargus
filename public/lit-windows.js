@@ -29,7 +29,9 @@ export function maskFor(canvas){
       const grad=g.createLinearGradient(0,y,0,y+h);grad.addColorStop(0,'#fff');grad.addColorStop(1,'#a8a8a8')
       g.fillStyle=grad;g.fillRect(x,y,w,h);this.dark(...bars)
     },
-    dark(...list){g.fillStyle='#000';for(const [x,y,w,h] of list)g.fillRect(x,y,w,h)},
+    // B1229: blue is what is painted over the bare wall, glass or not (relief-rules.js); the light reads the red.
+    dark(...list){g.fillStyle='#00f';for(const [x,y,w,h] of list)g.fillRect(x,y,w,h)},
+    cover(x,y,w,h){g.globalCompositeOperation='lighter';g.fillStyle='#00f';g.fillRect(x,y,w,h);g.globalCompositeOperation='source-over'},
     texture(){const map=new T.CanvasTexture(c);map.wrapS=T.RepeatWrapping;map.anisotropy=4;return map}
   }
 }
@@ -59,6 +61,8 @@ export function glowing(material,mask,rows,roomRows=null,cloth=-1){
       }
       ${room.head}
       uniform int uCutN;uniform vec4 uCutA[${CUTS}];uniform vec4 uCutB[${CUTS}];varying vec3 vCut;\n`+s.fragmentShader.replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
+      // B1229: read once, for the room, the mirror, the light and the wall's relief.
+      vec4 paneAt=texture2D(uPanes,vMapUv);
       for(int i=0;i<${CUTS};i++){
         if(i>=uCutN)break;
         vec4 a=uCutA[i],b=uCutB[i];vec2 d=vCut.xz-a.xy;
@@ -70,7 +74,7 @@ export function glowing(material,mask,rows,roomRows=null,cloth=-1){
       #ifdef USE_ENVMAP
       float mirrorPane=0.;
       if(vRoom>.5){
-        mirrorPane=smoothstep(.2,.45,texture2D(uPanes,vMapUv).r);
+        mirrorPane=smoothstep(.2,.45,paneAt.r);
         if(mirrorPane>0.){
           vec4 paneKind=uWindowRows[clamp(int((1.-vMapUv.y)*${n}.),0,${n-1})];
           float paneCol=floor(vMapUv.x*4.*paneKind.w),paneRoom=floor(vRoom+.5);
@@ -84,7 +88,7 @@ export function glowing(material,mask,rows,roomRows=null,cloth=-1){
       #endif
       vec3 windowGlow=vec3(0.);
       if(uShop+uHome+uOffice>0.){
-        float pane=texture2D(uPanes,vMapUv).r,room=floor(vRoom+.5);
+        float pane=paneAt.r,room=floor(vRoom+.5);
         vec4 kind=uWindowRows[clamp(int((1.-vMapUv.y)*${n}.),0,${n-1})];
         float col=floor(vMapUv.x*4.*kind.w),share=dot(kind.xyz,vec3(uHome,uShop,uOffice))*(.65+.7*windowSeed(-7.,room));
         float own=windowSeed(col,room),tone=windowSeed(col+7919.,room);

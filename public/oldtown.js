@@ -17,6 +17,8 @@ import {seedOf} from './material-variety-rules.js'
 import {OLD_TOWN} from './grime-rules.js'
 import {worn} from './wear.js'
 import {kindIndex,OLD_TOWN_KIND,code as wearCode} from './wear-rules.js'
+import {relieved} from './relief.js'
+import {OLD_TOWN as RELIEF} from './relief-rules.js'
 import {wallDetails} from './facade-details.js'
 import {clearOfPlaces} from './facade-kits-rules.js'
 import {oldTownPipe} from './utilities.js'
@@ -116,7 +118,7 @@ function toomasVane(root,x,y,z){
   g.add(figure,new T.Mesh(vane.pin,vane.copper));root.add(moving(g)) // B1703: it turns inside the frozen tile (freeze.js)
   figure.onBeforeRender=()=>{g.rotation.y=toomasTurn(wind.time.value,wind.power.value)}
 }
-const walled=([map,panes])=>worn(varied(wetted(grimy(glowing(new T.MeshStandardMaterial({map,side:T.DoubleSide,flatShading:true,vertexColors:true,roughness:.95}),panes,Array.from({length:rows},(_,k)=>k===row.shop?SHOP:k===row.gothic?[0,0,.35,1]:HOME))),'building'),'building'),'oldwall',rows) // B1244, B1238; B1234: streaks, moss
+const walled=([map,panes])=>relieved(worn(varied(wetted(grimy(glowing(new T.MeshStandardMaterial({map,side:T.DoubleSide,flatShading:true,vertexColors:true,roughness:.95}),panes,Array.from({length:rows},(_,k)=>k===row.shop?SHOP:k===row.gothic?[0,0,.35,1]:HOME))),'building'),'building'),'oldwall',rows),RELIEF,rows) // B1229: stone courses and lime plaster in relief; B1244, B1238; B1234: streaks, moss
 const build=()=>materials??=[
   walled(wallAtlas()),
   varied(wetted(snowy(new T.MeshStandardMaterial({map:roofTexture(true),side:T.DoubleSide,flatShading:true,vertexColors:true,roughness:.9}),'tiles'),'building'),'building'),
@@ -132,7 +134,7 @@ export function oldTown(kits=null){
   // B1234: and its wear (wear-rules.js): the top of its walls, its kind, and for a storey quad its bays and whether
   // another storey stands over it.
   let foot=0,grime=0,seed=0,wearTop=0,wearKind=0,wc=0
-  const put=(part,x,y,z,u,v,[r,g,b],shade=1,room=0)=>{part.xyz.push(x,y,z);part.room.push(room);part.dirt.push(foot,grime);part.seed.push(seed);part.wear.push(wearTop,wc);part.uv.push(u,v);part.tone.push(r*shade,g*shade,b*shade);return part.xyz.length/3-1}
+  const put=(part,x,y,z,u,v,[r,g,b],shade=1,room=0)=>{part.xyz.push(x,y,z);part.room.push(room);part.dirt.push(foot,grime);part.seed.push(seed);part.wear.push(wearTop,wc,0);part.uv.push(u,v);part.tone.push(r*shade,g*shade,b*shade);return part.xyz.length/3-1}
   const tone=hex=>colour.set(hex).toArray()
   const walls=parts[0],vanes=[]
   function quad(a,b,low,high,strip,bays,paint,base){
@@ -220,7 +222,7 @@ export function oldTown(kits=null){
         geo.setAttribute('color',new T.Float32BufferAttribute(part.tone,3))
         if(!k)geo.setAttribute('room',new T.Float32BufferAttribute(part.room,1))
         if(!k)geo.setAttribute('grime',new T.Float32BufferAttribute(part.dirt,2))
-        if(!k)geo.setAttribute('wearAt',new T.Float32BufferAttribute(part.wear,2)) // B1234
+        if(!k)geo.setAttribute('wearAt',new T.Float32BufferAttribute(part.wear,3)) // B1234
         geo.setAttribute('variety',new T.Float32BufferAttribute(part.seed,1))
         geo.setAttribute('uv',new T.Float32BufferAttribute(part.uv,2))
         for(const l of Object.values(part))l.length=0 // B1837: in the geometry now, and a house's roofAt would keep them

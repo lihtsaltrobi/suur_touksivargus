@@ -186,7 +186,7 @@ export function roomGlsl(rows){
         float rFade=uRoomsOn*(1.-smoothstep(${f(FADE.near)},${f(FADE.far)},length(rP)));
         float rRow=(1.-vMapUv.y)*${n}.;int ri=clamp(int(rRow),0,${n-1});vec4 ra=uRoomA[ri];
         if(rFade>0.&&vRoom>.5&&ra.x>.5){
-          float rGlass=smoothstep(.2,.45,textureGrad(uPanes,vMapUv,rUx,rUy).r);
+          float rGlass=smoothstep(.2,.45,paneAt.r);
           if(rGlass>0.){
             vec4 rb=uRoomB[ri];float rPer=uWindowRows[ri].w,rId=floor(vRoom+.5);int rk=int(ra.x+.5)-1;
             int goods=int(max(vRoom-rId,0.)*${GOODS}.+.5);if(rk==1&&goods>3)rk=goods-1; // B1281
