@@ -30,14 +30,14 @@ import {STONE,townEdges} from './stone-ground-rules.js'
 import {wetted} from './wet.js'
 import {ground as groundWork} from './tile-pool.js'
 import {now as today} from './season.js'
-import {frontage} from './addresses.js'
+import {houseSigns} from './house-signs.js'
 import {facades,churchKinds,architecture} from './facades.js'
 import {unpack as unpackWater} from './water-level-rules.js'
 import {oldTown} from './oldtown.js'
 import {kits as facadeKits} from './facade-kits.js'
-import {signQuads,cornerAt} from './shop-signs.js'
-import {addressPlate,cornerPlate,kindOfPlace,PLATE} from './shop-sign-rules.js'
-import {inOldTown,oldTile,unpack,lift} from './oldtown-rules.js'
+import {signQuads} from './shop-signs.js'
+import {kindOfPlace} from './shop-sign-rules.js'
+import {kinds,drawnParts,inOldTown,oldTile,unpack,lift} from './oldtown-rules.js'
 import * as model from './citymodel.js'
 import {unpack as unpackStreet} from './rounds.js'
 import {station as fuelStation,site,covers,show} from './fuel.js'
@@ -204,16 +204,11 @@ function* footprint(tile,b,streets,step){
     tile.lids.push(lid);tile.solids.push(lid,...under.pillars.map(q=>solid(...q)))
   }
   for(const l of house?.solids||[])tile.solids.push({...bounds(l),h:y+h}) // a Tallinna maja's stair tower
-  if(address?.[3]&&h>2.6){
-    const plate=frontage(line,address,tile.names,y)
-    // B1280: the number plate shows the street over the number, and a house by a junction gets the street's plate on
-    // its corner (on a shop in the band over its awnings, where its signs leave it room; shop-signs.js).
-    if(plate)tile.plates.push(addressPlate(plate,address[2]))
-    const last=old?null:tile.faces.last,shop=last?.shop
-    if(plate&&(!shop||last.floors>=2)&&tile.plates.filter(p=>p.corner).length<PLATE.corner.most){
-      const corner=cornerPlate(line,plate,address[2],tile.names,y,shop?cornerAt(last.rise):undefined)
-      if(corner)tile.plates.push(corner)
-    }
+  // B1763: its number and street go on its wall once all the houses stand (house-signs.js).
+  if(address?.[3]&&h>2.6&&!(old&&(old.kind===kinds.fort||old.kind===kinds.church))){
+    const last=old?null:tile.faces.last,face=building.face
+    const look=last&&{ground:house?house.ground:face.style,upper:face.style,floors:last.floors,rise:last.rise,shop:last.shop,box:!!house?.box,typed:!!house}
+    tile.numbered.push({line,address,y,top:last?y+last.floors*last.rise:y+h,look,gaps:building.gaps,parts:old&&((e,low,high)=>drawnParts(old,e,low,high))})
   }
 }
 
@@ -577,10 +572,10 @@ export function city(root,plugins,warm=()=>()=>true){
     t.kits.places=(t.places||[]).filter(p=>Number.isFinite(p.x)&&Number.isFinite(p.z))
     t.shopAt=shopsOf(t.fronts,t.x,t.z,t.kits.places,kindOfPlace) // B1902: the map's shops, for the fronts of the houses they are in
     t.kits.blocked=standsIn(t) // B960: no door of ours against the next house
-    t.kits.names=t.names // B1280: the street samples, for a shop's corner plate
+    t.kits.ways=[...t.ways,...t.reach||[]].filter(w=>w.name) // B1763: the streets, for the corner a shop's boards leave to their names
     const tagged=new Map()
     t.kits.tags=(x,z)=>{const k=Math.floor(x/30)+','+Math.floor(z/30);if(!tagged.has(k))tagged.set(k,tagsOf(labelsAt(t.areas||[],x,z)));return tagged.get(k)} // B1283
-    t.plates=[]
+    t.plates=[];t.numbered=[]
     const fitted=model.attach(t,G.quality) // B1534: only the visible bridge details change
     if(!t.painting?.sea)bay(t) // B1728: else once its shore comes with the ground's paint (painted())
     yield* pondSteps(t);waterBridges(t,fitted) // B1500: a deck and railings for a bridge over water
@@ -636,6 +631,7 @@ export function city(root,plugins,warm=()=>()=>true){
     yield
     if(t.yards){yards(t);yield} // B1774
     while(t.painting?.stone&&!painted(t))yield 'wait' // B1276: what grows by the streets keeps off the stone
+    yield* houseSigns(t);delete t.numbered;yield // B1763: before the posts, which stand where no house says the names
     yield* roads(t,heightAt,stolen,fallen,walls,watched)
     yield* t.faces.meshes(t.g);yield
     yield* t.old.meshes(t.g);delete t.faces;delete t.old;yield

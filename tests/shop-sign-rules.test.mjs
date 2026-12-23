@@ -1,12 +1,12 @@
-// B1280: the signs of the generic shop fronts and the street plates on the houses (public/shop-sign-rules.js): kinds and
+// B1280: the signs of the generic shop fronts (public/shop-sign-rules.js): kinds and
 // names (made up, no brand), which fronts get a fascia, a blade, a cross and stickers, keeping clear of what is on the
-// wall, the fade, the opening hours of the stickers, the plates and the shared atlas; and that it is all the same in
+// wall, the fade, the opening hours of the stickers and the shared atlas; and that it is all the same in
 // every game.
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {KINDS,kindIndex,weightsOf,pickKind,kindOfPlace,hoursText,openTable,PALETTES,glowOf,colours,nameOf,branded,SIGN,
   shownAt,unitsOf,freeRuns,fascia,awningBoard,AWNING,roofBoard,bladeOf,crossBeside,adPierOf,glassOf,stickersOf,planWall,
-  addressPlate,cornerPlate,plateWidth,PLATE,atlasTexts,atlasLayout,ATLAS,GLOW} from '../public/shop-sign-rules.js'
+  atlasTexts,atlasLayout,ATLAS,GLOW} from '../public/shop-sign-rules.js'
 import {signWords,signNames,chains,shops,banks,keep} from '../public/parody-names.js'
 import {keepClear,fits} from '../public/utility-rules.js'
 import {RANGES} from '../public/facade-kits-rules.js'
@@ -185,22 +185,6 @@ test('B1280 planWall is the same every time and the shops of a wall do not overl
   for(let i=1;i<boards.length;i++)assert.ok(boards[i].u-boards[i].w/2>=boards[i-1].u+boards[i-1].w/2-1e-6)
 })
 
-test('B1280 street plates: the address plate shows its street, the corner plate goes to the end by another street',()=>{
-  const plate={x:10,z:-.09,y:2.18,nx:0,nz:-1,text:'12',w:1.03,h:.68}
-  const a=addressPlate(plate,'Telliskivi')
-  assert.equal(a.street,'Telliskivi');assert.equal(a.text,'12');assert.ok(a.w>=plate.w&&a.w<=1.9)
-  assert.equal(addressPlate(null,'x'),null)
-  const line=[[0,0],[20,0],[20,10],[0,10],[0,0]]
-  const names=[[30,-8,'Telliskivi',0],[22,-6,'Kopli',0],[-40,-6,'Kopli',0]]
-  const c=cornerPlate(line,plate,'Telliskivi',names,1)
-  assert.ok(c&&c.corner&&c.text==='Telliskivi'&&c.end===1,'at the end by Kopli')
-  assert.ok(c.x>20-PLATE.corner.gap-c.w-1e-6&&c.x<20,'on the wall by its corner')
-  assert.equal(c.y,1+PLATE.corner.y);assert.equal(c.w,plateWidth(10))
-  assert.equal(cornerPlate(line,plate,'Telliskivi',[[30,-8,'Telliskivi',0]],1),null,'no other street near')
-  assert.equal(cornerPlate(line,{...plate,x:50},'Telliskivi',names,1),null,'not on this house')
-  assert.equal(cornerPlate(line,plate,'Telliskivi',names,1,4).y,5,'a shop\'s in its fascia band')
-})
-
 test('B1280 the shared atlas: every text and picture a sign shows has its place, none overlap, the size is bounded',()=>{
   const {texts,cells}=atlasTexts(),L=atlasLayout()
   assert.ok(L.width===ATLAS.w&&L.height<=2048,'one 2048 px wide 8-bit atlas, '+L.height+' high')
@@ -240,8 +224,6 @@ test('B1280 wired in: city.js finishes the tile\'s sign mesh with its kits, nigh
   const {readFileSync}=await import('node:fs'),read=f=>readFileSync(new URL('../public/'+f,import.meta.url),'utf8')
   const city=read('city.js')
   assert.match(city,/parts\.signs=signQuads\(\)/);assert.match(city,/t\.kits\.signs\.finish\(t\.g,t\.keep\)/)
-  assert.match(city,/addressPlate\(plate,address\[2\]\)/);assert.match(city,/cornerPlate\(/)
   assert.match(read('night.js'),/signClock\(G\.minutes/)
   assert.match(read('facades.js'),/shopSigns\(kits,/)
-  assert.match(read('addresses.js'),/street\|\|corner/)
 })

@@ -11,8 +11,9 @@ import {keepClear} from './utility-rules.js'
 import {sidesOf,fronts} from './facade-details.js'
 import {nearestWallPoint,hash} from './facade-kits-rules.js'
 import {within} from './roadway.js'
-import {frontage} from './addresses.js'
-import {SIGN,KINDS,FADES,GLOW,CROSS,planWall,atlasLayout,kindOfPlace,kindIndex,adPierOf,openTable,cornerPlate,PLATE,AWNING,colours,nameOf} from './shop-sign-rules.js'
+import {distance} from './shapes.js'
+import {cornerWall} from './street-name-rules.js'
+import {SIGN,KINDS,FADES,GLOW,CROSS,planWall,atlasLayout,kindOfPlace,kindIndex,adPierOf,openTable,AWNING,colours,nameOf} from './shop-sign-rules.js'
 
 // ---- The atlas, drawn once on first use.
 let atlas=null
@@ -171,13 +172,8 @@ export function shopSigns(kits,h,u){
   let cx=0,cz=0
   for(const [x,z] of plain){cx+=x;cz+=z}
   const tags=kits.tags?.(cx/plain.length,cz/plain.length)||[],seed=Math.floor(hash(plain[0][0],plain[0][1],130)*1e4)
-  // The corner plate's end of the wall with the house number (as city.js puts it, shop-sign-rules.js cornerPlate).
-  let corner=null
-  const street=h.address?.[2]
-  if(street&&h.address[3]&&kits.names&&floors>=2){
-    const plate=frontage(h.line||closed,h.address,kits.names,y),c=plate&&cornerPlate(h.line||closed,plate,street,kits.names,y)
-    if(c)corner={x:plate.x-plate.nx*.09,z:plate.z-plate.nz*.09,end:c.end}
-  }
+  // B1763: the end of the street wall by a junction is left to the street's name (house-signs.js).
+  const street=h.address?.[2],corner=street&&h.address[3]&&kits.ways&&floors>=2?cornerWall(h.line||closed,street,kits.ways.filter(w=>distance(w.line,plain[0][0],plain[0][1],120)<Infinity),(x,z)=>!kits.blocked?.(x,z)):null
   // The mapped shops of the house: where places.js puts their doors (a place's point meets its house).
   const doorsOf=[]
   // B1902: and the shops of the map (their kind as sign), but not one the game has a door for already.
@@ -270,5 +266,3 @@ export function boxSign(kits,{a,b,n,y,room,trade='toit',free}){
   S?.list.push({x:+x.toFixed(2),y:+(y+.1+h/2).toFixed(2),z:+z.toFixed(2),nx:n[0],nz:n[1],kind:trade,text,glow:'box',colour:paint,roof:false,awning:false,blade:false,cross:false})
   return text
 }
-// The height of a shop house's corner plate over its foot: in the fascia band over the awning.
-export const cornerAt=rise=>rise+SIGN.board.lift+PLATE.corner.h/2+.04

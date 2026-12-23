@@ -3,7 +3,8 @@ import assert from 'node:assert/strict'
 import {Vector2} from '../public/vendor/three.module.min.js'
 import {architecture,pitchedRoof} from '../public/facades.js'
 import {distance} from '../public/city.js'
-import {frontage,mapNames,safePost} from '../public/addresses.js'
+import {mapNames,safePost} from '../public/addresses.js'
+import {frontsOf} from '../public/street-name-rules.js'
 
 const line=[[0,0],[10,0],[10,20],[0,20],[0,0]]
 test('street signs stay on the verge and off all crossing roads',()=>{
@@ -16,10 +17,10 @@ test('street signs stay on the verge and off all crossing roads',()=>{
   assert.ok(!place(70,54))
 })
 test('plate faces its own street regardless of footprint winding',()=>{
+  const ways=[{name:'Pikk',width:7,line:[[-50,-8],[50,-8]]},{name:'Lai',width:7,line:[[18,-50],[18,50]]}]
   for(const path of [line,line.slice().reverse()]){
-    const sign=frontage(path,[5,10,'Pikk','32a'],[[18,9,'Lai'],[5,-8,'Pikk']],1)
-    assert.equal(sign.text,'32a')
-    assert.ok(sign.z<0&&sign.nz===-1)
+    const [wall]=frontsOf(path,'Pikk',ways)
+    assert.ok(wall.a[1]===0&&wall.b[1]===0&&wall.nz===-1)
   }
 })
 test('building tags affect design, and irregular footprints stay flat',()=>{

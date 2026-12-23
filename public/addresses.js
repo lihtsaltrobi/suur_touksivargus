@@ -4,6 +4,7 @@ import {thing,stand} from './thing-rules.js'
 import {late} from './build-steps.js'
 import {underDeck} from './grades.js'
 import {walkWidth} from './kerb-rules.js'
+import {POST,PICTURE,pack,keyOf,sizeOf,junctionsOf,unnamed,cornersOf,boardsAt,byCrossing} from './street-name-rules.js'
 
 // The small map's label widths: measuring them was most of the time its names took.
 const widths=new Map()
@@ -39,31 +40,8 @@ export function mapNames(c,tiles,X,Y,large){
   c.restore()
 }
 
-// Prefer the wall facing the nearest sample of the building's own street.
-export function frontage(line,[cx,cz,street,number],names,y){
-  let road,d=Infinity,best,score=-Infinity
-  for(const p of names)if(p[2]===street){
-    const r=Math.hypot(p[0]-cx,p[1]-cz)
-    if(r<d){road=p;d=r}
-  }
-  const winding=Math.sign(line.reduce((s,[x,z],i)=>i?s+line[i-1][0]*z-line[i-1][1]*x:s,0))
-  for(let i=1;i<line.length;i++){
-    const [x,z]=line[i-1],[u,v]=line[i],len=Math.hypot(u-x,v-z)
-    if(len<2)continue
-    const nx=winding*(v-z)/len,nz=winding*(x-u)/len
-    const value=road?(nx*(road[0]-cx)+nz*(road[1]-cz))/d+Math.min(len,12)*.02:len
-    if(value>score){
-      score=value
-      best={x:(x+u)/2+nx*.09,z:(z+v)/2+nz*.09,y:y+2.18,nx,nz,text:number,w:Math.min(1.8,.53+number.length*.25),h:.68}
-    }
-  }
-  return best
-}
-
-// One atlas and one draw call per tile. Front and back of a street sign
-// use opposite tangents so text reads correctly from both pavements.
 // walk(way): how far past a carriageway's edge its pavement runs: with it the post stands behind the pavement (B1771).
-export function safePost(t,x,z,inside,distance,walk=null){
+export function safePost(t,x,z,inside,distance,walk=null,verge=2.25){
   if(Math.abs(x-t.x)>145||Math.abs(z-t.z)>145||Math.hypot(x,z)<35)return false
   if(t.solids.some(o=>inside(o,x,z,1.3))||t.rails.some(line=>distance(line,x,z)<3))return false
   let curb=false
@@ -73,66 +51,103 @@ export function safePost(t,x,z,inside,distance,walk=null){
     const clearance=distance(line,x,z)-width/2
     const past=walk?walk(way):0
     if(clearance<1.05+past)return false
-    if(clearance<=2.25+past)curb=true
+    if(clearance<=verge+past)curb=true
   }
   return curb
 }
 
-export function* streetSigns(t,inside,distance){
+// B1763: the posts at the junctions where no wall says the names (street-name-rules.js), then by the t.names samples of a
+// street that has its name nowhere near, and the houses' signs (t.plates, house-signs.js), all in one mesh. streets: the
+// network of the tile's streets with those beyond it (traffic.js); t.signed gets every sign's place for the checks.
+export function* streetSigns(t,inside,distance,streets=null){
   const signs=[],posts=[]
   t.posts=posts
   // B1771: by a viaduct (within 40 m) no name stands under the deck or against its ramp's wall, nor on the asphalt of the
   // pavement at the road's edge: behind the pavement, or, where that is taken, nowhere.
   const grades=t.grid&&t.grades?.length?t.grades:null,behind=w=>w.width>=6?walkWidth(w)-.8:0
+  const lights=(t.signals||[]).flatMap(s=>[...(s.arms||[]).map(a=>a.pole).filter(Boolean),...s.walks||[]])
+  const busy=(x,z)=>lights.some(p=>Math.hypot(p.x-x,p.z-z)<1.2)||(t.props||[]).some(p=>Math.abs(p.x-x)<1.2&&Math.abs(p.z-z)<1.2)||
+    byCrossing(t.crossWalks,x,z)||t.ways.some(w=>w.width<3&&distance(w.line,x,z,3)<w.width/2+.25)
+  // A post at x, z with its boards.
+  const stake=(x,z,boards,top)=>{
+    const y=t.height(x,z)
+    const q=stand(t,thing('sign',x,y,z),[cyl(t.g,0x38435a,x,y+top/2-.06,z,.088,top,.088)],post(x,z,.1,y+top+.1)) // B936, B1384
+    boards.forEach((b,k)=>signs.push({...b,kind:'post',y:y+b.y,post:true,thing:q,first:!k,boards:boards.length}))
+    posts.push([x,z])
+  }
+  if(streets){
+    const walls=t.plates.filter(p=>p.street)
+    yield
+    for(const j of junctionsOf(streets)){
+      if(late())yield
+      if(posts.length>=POST.most)break
+      if(Math.round(j.x/300)*300!==t.x||Math.round(j.z/300)*300!==t.z||!unnamed(j,walls).length)continue
+      if(posts.some(([x,z])=>Math.hypot(x-j.x,z-j.z)<POST.apart+j.r))continue
+      const viaduct=!!grades&&underDeck(grades,j.x,j.z,40)
+      for(const spot of cornersOf(j)){
+        if(Math.max(Math.abs(spot.x-t.x),Math.abs(spot.z-t.z))>POST.edge||viaduct&&underDeck(grades,spot.x,spot.z,2.5)||!safePost(t,spot.x,spot.z,inside,distance,viaduct?behind:null,POST.verge)||busy(spot.x,spot.z))continue
+        const boards=boardsAt(j,spot)
+        // Their far ends clear of the walls and not out over a carriageway.
+        if(!boards.length||boards.some(b=>[[2*b.x-spot.x,2*b.z-spot.z]].some(([x,z])=>t.solids.some(o=>inside(o,x,z,.25))||t.ways.some(w=>w.width>=3&&distance(w.line,x,z,w.width)<w.width/2+.2))))continue
+        stake(spot.x,spot.z,boards,POST.top);break
+      }
+    }
+  }
   next:for(const [a,b,text,angle] of t.names){
     if(late())yield
-    if(signs.length>=24||posts.some(([x,z])=>Math.hypot(a-x,b-z)<39))continue
+    if(posts.length>=POST.most||posts.some(([x,z])=>Math.hypot(a-x,b-z)<39))continue
+    // B1763: not where its name is on a post or a wall nearby.
+    if(signs.some(s=>s.text===text&&Math.hypot(a-s.x,b-s.z)<70)||t.plates.some(s=>s.street===text&&Math.hypot(a-s.x,b-s.z)<45))continue
     const nx=Math.sin(angle),nz=Math.cos(angle)
     const viaduct=!!grades&&underDeck(grades,a,b,40)
     for(const offset of viaduct?[7,8,6,9,10,11,12]:[5,4,6,7,8,9])for(const side of [1,-1]){
       const x=a+side*nx*offset,z=b+side*nz*offset
-      if(viaduct&&underDeck(grades,x,z,2.5)||!safePost(t,x,z,inside,distance,viaduct?behind:null))continue
-      const y=t.height(x,z)
-      const q=stand(t,thing('sign',x,y,z),[cyl(t.g,0x38435a,x,y+1.36,z,.088,2.85,.088)],post(x,z,.1,y+3)) // B936, B1384
-      signs.push({x,z,y:y+2.64,text,nx,nz,w:Math.min(4,1+text.length*.16),h:.57,post:true,thing:q})
-      posts.push([x,z]);continue next
+      if(viaduct&&underDeck(grades,x,z,2.5)||!safePost(t,x,z,inside,distance,viaduct?behind:null)||busy(x,z))continue
+      const s=sizeOf('post',text)
+      stake(x,z,[{text,w:s.w,h:s.h,rows:s.rows,x,z,y:2.64,nx,nz}],2.85);continue next
     }
   }
-  signs.push(...t.plates)
+  for(const p of t.plates)signs.push(p)
   if(!signs.length)return
+  yield* drawNames(t,signs)
+}
+// All the signs of a tile as one mesh over one picture: each different sign once in it, sharp at arm's length (PICTURE.px).
+// Front and back of a post's board use opposite tangents so text reads correctly from both pavements.
+function* drawNames(t,signs){
+  const {at,w:W,h:H}=pack(signs),px=PICTURE.px
   const canvas=document.createElement('canvas'),c=canvas.getContext('2d')
-  canvas.width=1024;canvas.height=48*Math.ceil(signs.length/4)
-  const xyz=[],uv=[],indices=[]
-  for(const [i,{x,y,z,nx,nz,w,h,text,post,thing:q,street,corner}] of signs.entries()){
+  canvas.width=W;canvas.height=H
+  c.fillStyle='#185190';c.fillRect(0,0,W,H) // the gaps too: no other colour bleeds in from afar
+  c.textAlign='center';c.textBaseline='alphabetic'
+  for(const {x,y,w,h,s} of at.values()){
     if(late())yield
-    if(q)q.plate={from:xyz.length/3,count:8}
-    const a=i%4*256,b=Math.floor(i/4)*48
-    c.fillStyle=post||corner?'#185190':'#142944';c.fillRect(a,b,256,48)
-    c.lineWidth=2;c.strokeStyle='#fef8e4';c.strokeRect(a+4,b+3,248,42)
-    c.fillStyle='#fff';c.textAlign='center'
-    if(street||corner){
-      // B1280: the address plate (its street over the number) and the corner plate (shop-sign-rules.js): the letters
-      // drawn as much wider in the cell as the plate is narrower than it, so they keep their shape on the wall.
-      const k=256/48/(w/h)
-      c.save();c.translate(a+128,b);c.scale(k,1)
-      if(street){c.font='bold 14px sans-serif';c.fillText(street,0,17,228/k);c.font='bold 25px sans-serif';c.fillText(text,0,41,228/k)}
-      else{c.font='bold 27px sans-serif';c.fillText(text,0,34,228/k)}
-      c.restore()
-    }else{c.font='bold 34px sans-serif';c.fillText(text,a+128,b+36,232)}
+    const line=Math.max(2,Math.round(h*.045)),off=line*1.6
+    c.lineWidth=line;c.strokeStyle='#fef8e4';c.strokeRect(x+off,y+off,w-2*off,h-2*off)
+    c.fillStyle='#fff'
+    for(const r of s.rows){c.font='bold '+Math.round(r.em*px)+'px Arial, Helvetica, sans-serif';c.fillText(r.t,x+w/2,y+h/2-r.y*px+r.em*px*.36,w-off*3)}
+  }
+  yield
+  const xyz=[],uv=[],indices=[]
+  for(const s of signs){
+    if(late())yield
+    const {x,y,z,nx,nz,w,h,post,thing:q}=s,cell=at.get(keyOf(s))
+    if(s.first)q.plate={from:xyz.length/3,count:8*s.boards}
     for(const side of post?[1,-1]:[1]){
-      const n=xyz.length/3
+      const n=xyz.length/3,out=post?.055:0
       for(const v of [-1,1])for(const u of [-1,1]){
-        xyz.push(x+side*(nx*.055+u*nz*w/2),y+v*h/2,z+side*(nz*.055-u*nx*w/2))
-        uv.push((a+128+u*127)/1024,1-(b+24-v*23)/canvas.height)
+        xyz.push(x+side*(nx*out+u*nz*w/2),y+v*h/2,z+side*(nz*out-u*nx*w/2))
+        uv.push((cell.x+cell.w/2+u*(cell.w/2-.5))/W,1-(cell.y+cell.h/2-v*(cell.h/2-.5))/H)
       }
       indices.push(n,n+1,n+2,n+2,n+1,n+3)
     }
   }
   const geo=new T.BufferGeometry(),map=new T.CanvasTexture(canvas)
-  map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
+  map.colorSpace=T.SRGBColorSpace;map.anisotropy=8
   geo.setIndex(indices);geo.setAttribute('position',new T.Float32BufferAttribute(xyz,3))
   geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
-  const mesh=new T.Mesh(geo,new T.MeshBasicMaterial({map}))
-  for(const {thing:q} of signs)if(q)q.plate.mesh=mesh
+  // A sign lies close on its wall: drawn as if a little nearer, so the wall never shows through from afar.
+  const mesh=new T.Mesh(geo,new T.MeshBasicMaterial({map,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-8}))
+  for(const s of signs)if(s.first)s.thing.plate.mesh=mesh
+  t.signed=signs.map(({x,y,z,nx,nz,w,h,text,street,post,kind})=>({x,y,z,nx,nz,w,h,text,street:post?text:street,post:!!post,kind}))
   mesh.name='street-signs';mesh.userData.own=true;t.g.add(mesh)
 }

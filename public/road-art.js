@@ -598,7 +598,7 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
   yield
   yield* surface.build()
   yield
-  yield* streetSigns(t,inside,distance)
+  yield* streetSigns(t,inside,distance,streets)
   yield
   // B977: the traffic signs, clear of the street name posts and bus stops; the lamps and adverts below keep clear of them.
   const poles=signPoles(t,junction.signs,crossings.signs,streets,surface.under,inside)

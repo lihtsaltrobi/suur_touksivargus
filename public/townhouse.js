@@ -8,8 +8,7 @@ import {snowy} from './winter.js'
 import {maskFor,glowing} from './lit-windows.js'
 import {own,HOME,SHOP} from './night-rules.js'
 import {distance} from './landmark-rules.js'
-import {roofRise,inset,columnsOf,gableTop,piers} from './townhouse-rules.js'
-import {frontage} from './addresses.js'
+import {roofRise,inset,columnsOf,gableTop,piers,wallParts} from './townhouse-rules.js'
 import {within} from './roadway.js'
 import {grimy} from './grime.js'
 import {wetted} from './wet.js'
@@ -296,12 +295,11 @@ export function townhouse(t,e){
     roofs.quad(at(-W-.2,D+.2,H-.05),at(0,D+.2,top+.1),at(0,-.2,top+.1),at(-W-.2,-.2,H-.05),[0,0],[1,0],[1,1],[0,1])
     roofs.quad(at(W+.2,D+.2,H-.05),at(0,D+.2,top+.1),at(0,-.2,top+.1),at(W+.2,-.2,H-.05),[0,0],[1,0],[1,1],[0,1])
   }
-  // The house numbers stay on the walls the generic block had them on.
+  // B1763: its street and number go on the wall by its street (house-signs.js), clear of what is painted there.
   for(const row of t.addresses||[]){
-    if(row.length<5||!within(e.outline,row[0],row[1]))continue
+    if(row.length<5||!row[3]||!within(e.outline,row[0],row[1]))continue
     const b=e.house.blocks.find(b=>within(b.line,row[0],row[1]))||e.house.blocks[0]
-    const plate=frontage(b.line,row,t.names||[],yb+Math.max(b.plinth,.2))
-    if(plate)t.plates.push(plate)
+    t.numbered?.push({line:b.line,address:row,y:yb,top:yb+b.h,parts:w=>wallParts(e.house,b,w.i)})
   }
   for(const [m,s] of sheets)if(!s.empty)g.add(s.mesh(m))
 }

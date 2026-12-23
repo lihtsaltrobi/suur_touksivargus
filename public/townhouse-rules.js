@@ -232,3 +232,31 @@ export function columnsOf(p){
 // The height of a block's roof over (x,z) above its ground, given the distance to its walls: the hip rises from
 // the eaves to the flat top.
 export const roofRise=(b,edge)=>b.hip?Math.min(edge,b.hip.d)*b.hip.k:0
+
+// B1763: what is on a wall of a block (its edge i), from the ground to the first floor's sills, as townhouse.js paints it:
+// [u0, u1, y0, y1] over the house's foot, for the street name's place (house-signs.js).
+export function wallParts(house,b,i){
+  const a=b.line[i],c=b.line[i+1],len=Math.hypot(c[0]-a[0],c[1]-a[1]),tx=(c[0]-a[0])/len,tz=(c[1]-a[1])/len,out=[]
+  const o=b.walls.get(i)||{},shop=o.shop??b.shop,margin=o.margin??b.margin,material=o.material||b.material
+  const from=margin,to=len-margin,bays=to-from<b.bay*.75||len<1.6?0:Math.max(1,Math.round((to-from)/b.bay)),step=(to-from)/(bays||1)
+  const levels=[[b.plinth,b.plinth+b.ground,shop]]
+  if(b.floors>1)levels.push([b.plinth+b.ground,b.plinth+b.ground+b.storey,false])
+  if(material!=='blank')for(const [y0,y1,front] of levels)for(let k=0;k<bays;k++){
+    const mid=from+(k+.5)*step,high=y1-y0,[w,h]=b.window
+    if(front)out.push([mid-step*.42,mid+step*.42,y0,y1-.1]) // its awning too
+    else if(material==='glass')out.push([mid-step/2,mid+step/2,y0,y1])
+    else if(material==='ribbon'){const top=y1-Math.max(.15,(high-h)*.55);out.push([mid-step/2,mid+step/2,top-h-.1,top+.1])}
+    else{
+      const sill=Math.min(.85,Math.max(.25,high-h-.35)),edge=b.surround||b.arch?.34:.12
+      out.push([mid-w/2-edge,mid+w/2+edge,y0+sill-.25,y0+sill+h+(b.surround||b.arch?.45:.12)])
+    }
+  }
+  for(const d of house.doors){
+    const u=(d.x-a[0])*tx+(d.z-a[1])*tz,off=Math.abs((d.x-a[0])*tz-(d.z-a[1])*tx)
+    if(off<.3&&u>-1&&u<len+1){const w=d.w/2+(d.canopy?.5:.2);out.push([u-w,u+w,-1,d.h+(d.canopy?.5:.15)])}
+  }
+  if(b.pilaster)for(const s of piers(from,to,bays,b.pilaster))out.push([s-.3,s+.3,0,b.h])
+  const p=house.portico
+  if(p){const u=(p.x-a[0])*tx+(p.z-a[1])*tz,off=Math.abs((p.x-a[0])*tz-(p.z-a[1])*tx);if(off<1)out.push([u-p.w/2-.8,u+p.w/2+.8,-1,99])}
+  return out
+}

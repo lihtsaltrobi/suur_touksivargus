@@ -93,8 +93,8 @@ export const OPAQUE=new Set([4,6,16,19,26,28])
 // start, y over the house's foot. storeys: [{low, high, strip, bays}]; table: the strips' windows (STRIP_WINDOWS or
 // OLD_WINDOWS); doors: [{u, w, top}] the entrances, stairwells and towers on it (a run may stop at one and go on past
 // it, kind 'door'); columns: [{u, w, low, high}] balcony columns; style: the wall's facades.js style, whose piers
-// between the ground-floor windows take posters and tags (posters-rules.js piers); plate: the house number's place
-// (addresses.js frontage: the middle of a wall, 2.18 m up).
+// between the ground-floor windows take posters and tags (posters-rules.js piers); plate: room for the house's
+// name sign in the middle of the wall (house-signs.js puts it where it fits, once the wall is drawn).
 export function keepClear(len,{storeys=[],table=STRIP_WINDOWS,doors=[],columns=[],style=null,plate=true}={}){
   const out=[]
   for(const s of storeys){

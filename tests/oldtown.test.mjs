@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
-import {inOldTown,onToompea,lift,oldTile,unpack,roofHeight,fronts,row,kinds,covers,spires,roofTone,toomas,toomasAt,toomasTurn} from '../public/oldtown-rules.js'
+import {inOldTown,onToompea,lift,oldTile,unpack,roofHeight,fronts,drawnParts,row,kinds,covers,spires,roofTone,toomas,toomasAt,toomasTurn} from '../public/oldtown-rules.js'
 import {within} from '../public/roadway.js'
 
 const {tiles,source}=JSON.parse(gunzipSync(readFileSync(new URL('../server/oldtown.json.gz',import.meta.url))))
@@ -76,4 +76,19 @@ test('B1477: the Toompea wall stands along Falgi tee and round the castle, and f
   // A full wall by a tower is tall enough already: lifted only where the bank climbs over 6.2 m of it.
   const full=pieces.find(h=>h.top>8)
   lift(full,4);assert.equal(full.walls[5],74);lift(full,7);assert.equal(full.walls[5],82)
+})
+test('B1763: the painted parts of an old wall are known: shutters, doors, shop fronts',()=>{
+  // Walls in tenths of a metre, from the house's own middle: one 11.6 m wide, 9.9 m high, along x.
+  const at=x=>({x,z:0,kind:kinds.house??1,colour:-1,walls:[-58,0,58,0,0,99,0]}),edge=h=>({a:[h.x-5.8,0],tx:1,tz:0,len:11.6})
+  const seen=new Set()
+  for(let x=0;x<40;x++){
+    const h=at(x),rows=fronts(h,11.6,0,9.9),parts=drawnParts(h,edge(h),0,9.9)
+    for(const f of rows)seen.add(f.row)
+    const upper=parts.filter(p=>p[2]>3.3&&p[3]<6.6)
+    assert.equal(upper.length,4)
+    if(rows[1].row===row.shutter)assert.ok(Math.abs(upper[0][1]-upper[0][0]-74/128*2.9)<.01) // the shutters too
+    for(const [u,v,p,q] of parts)assert.ok(u>=0&&v<=11.6&&p<q)
+    assert.equal(drawnParts(h,{...edge(h),a:[h.x-5.8,3]},0,9.9).length,0) // another wall
+  }
+  assert.ok(seen.has(row.shutter)&&seen.has(row.shop)&&seen.has(row.door))
 })

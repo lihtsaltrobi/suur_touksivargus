@@ -1,5 +1,5 @@
 // B1280: the signs of the generic ground-floor shops (the shop strip of facades.js, its awnings) and the street plates
-// on the houses. Pure: shop-signs.js draws them, city.js and addresses.js place the plates, the tests check the rules.
+// on the houses. Pure: shop-signs.js draws them, the tests check the rules.
 // Over each shop of a front a fascia board with a made-up name (parody-names.js signNames) of its kind: the kind of a
 // mapped shop (OSM shop=* or amenity, tools/pack-shops.mjs) where one stands on the wall, else one picked by the seed
 // and the district. A mapped shop has its own sign at its door (places.js), so its fascia shows only the plain word of
@@ -141,7 +141,7 @@ export const branded=name=>{
 // Sizes in metres; y over the house's foot.
 export const SIGN={
   margin:.9,    // the fronts keep this off a wall's ends (its downpipes)
-  corner:2.15,  // and this off the end with a corner plate (walls of at least cornerWall metres)
+  corner:2.15,  // and this off the end with the street's name at a junction (walls of at least cornerWall metres)
   cornerWall:9,
   board:{low:.36,high:.72,depth:.09,lift:.04,minW:1.6,mostW:7,pad:.42,fill:.92},
   roof:{h:.82,depth:.14,most:12,lift:.1,share:.6}, // lift: over the parapet's top, clear of its coping (facade-details.js)
@@ -356,42 +356,6 @@ export function planWall(w,ratio){
   return out
 }
 const ESTATES=new Set(['lasnamae','mustamae','town'])
-
-// ---- The street plates on the houses: the address plate (the street's name over the house number) and a street
-// plate on the corner of a house by a junction, in the street posts' colours and lettering (addresses.js).
-export const PLATE={corner:{h:.42,y:2.86,gap:.32,reach:24,most:40},name:{size:.085,base:.6,most:2.1}}
-// The width of a plate with a street name of n letters.
-export const plateWidth=n=>+Math.min(PLATE.name.most,PLATE.name.base+n*PLATE.name.size).toFixed(3)
-// The number plate (addresses.js frontage) as the house's address plate: its street over its number.
-export function addressPlate(plate,street){
-  if(!plate||!street)return plate
-  return {...plate,street,w:+Math.max(plate.w,Math.min(1.9,.5+street.length*.075)).toFixed(3)}
-}
-// A street plate at the corner of the wall the number plate is on (plate), at the end nearer to another street (a
-// name sample [x, z, name] of names within reach of that end), y: the house's foot, at: the height over it (a shop's
-// fascia band). Returns a plate {x, y, z, nx, nz, w, h, text, corner: true} or null.
-export function cornerPlate(line,plate,street,names,y,at=PLATE.corner.y){
-  if(!plate||!street||!line?.length)return null
-  // The wall the number plate stands on: the edge whose middle is next to it.
-  let edge=null,best=Infinity
-  for(let i=1;i<line.length;i++){
-    const [x0,z0]=line[i-1],[x1,z1]=line[i],d=Math.hypot((x0+x1)/2-plate.x,(z0+z1)/2-plate.z)
-    if(d<best){best=d;edge=[[x0,z0],[x1,z1]]}
-  }
-  if(!edge||best>.5)return null
-  const [[x0,z0],[x1,z1]]=edge,len=Math.hypot(x1-x0,z1-z0)
-  const w=plateWidth(street.length),C=PLATE.corner
-  if(len<w+C.gap*2+1)return null
-  let end=null,near=C.reach
-  for(const [ex,ez,k] of [[x0,z0,0],[x1,z1,1]])for(const n of names||[]){
-    if(n[2]===street)continue
-    const d=Math.hypot(n[0]-ex,n[1]-ez)
-    if(d<near){near=d;end=k}
-  }
-  if(end===null)return null
-  const tx=(x1-x0)/len,tz=(z1-z0)/len,s=end===0?C.gap+w/2:len-C.gap-w/2
-  return {x:+(x0+tx*s+plate.nx*.09).toFixed(3),y:+(y+at).toFixed(3),z:+(z0+tz*s+plate.nz*.09).toFixed(3),nx:plate.nx,nz:plate.nz,w,h:C.h,text:street,corner:true,end}
-}
 
 // ---- The shared atlas: every text a sign may show and the small pictures, laid out once.
 // Texts in slots of 512 × 64 px, pictures and the hours (three lines) in cells of 128 × 128 below them.

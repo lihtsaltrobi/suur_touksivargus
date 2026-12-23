@@ -155,7 +155,7 @@ function linear(c){
 // The parts of one tile.
 export function kits(){
   const cells=new Map()
-  let count=0,foot=0,grime=0,seed=0
+  let count=0,foot=0,grime=0,seed=0,squares=null
   const counts=[0,0]
   function put(kind,o,X,Y,Z,sx,sy,sz,colour,k,{lit=-1,low=false,first=false,far=1}={}){
     if(count>=MOST&&!first)return false
@@ -183,6 +183,50 @@ export function kits(){
   return {
     clear(q){gone=q},
     get count(){return count},
+    // B1763: the parts on the stretch of wall from a along [tx, tz], len metres, facing [nx, nz], between the heights low
+    // and high (house-signs.js keeps the street names off them), as [u0, u1, y0, y1]. The first call sorts the tile's
+    // low parts (ground(x, z): the ground's height) into squares of 8 m, so it is asked once the houses are drawn.
+    onWall({a,tx,tz,nx,nz,len},low,high,ground){
+      if(!squares||squares.n!==count){
+        const grounds=new Map()
+        squares={n:count,map:new Map()}
+        for(const lists of cells.values())lists.forEach((l,kind)=>{for(let i=0;i<l.length;i+=STRIDE){
+          // High over the street: the ground, taken once for each square.
+          const at=Math.floor(l[i+12]/8)*65536+Math.floor(l[i+14]/8)
+          if(!grounds.has(at))grounds.set(at,ground(l[i+12],l[i+14]))
+          if(l[i+13]-Math.abs(l[i+5])/2>grounds.get(at)+8)continue
+          const wide=Math.hypot(l[i],l[i+2])/2,k=Math.max(1,Math.ceil(wide/4))
+          // A long part (an awning, a pipe) lies in several squares.
+          for(let q=-k,was;q<=k;q++){
+            const key=Math.floor((l[i+12]+l[i]*q/k/2)/8)*65536+Math.floor((l[i+14]+l[i+2]*q/k/2)/8)
+            if(key===was)continue
+            was=key
+            if(!squares.map.has(key))squares.map.set(key,[])
+            squares.map.get(key).push(l,i,kind)
+          }
+        }})
+      }
+      const seen=new Set(),out=[]
+      for(let u=0;u<=len+4;u+=4)for(const o of [-4,0,4]){
+        const x=a[0]+tx*Math.min(u,len)+nx*o,z=a[1]+tz*Math.min(u,len)+nz*o
+        for(const i of [0,-4,4])seen.add(Math.floor((x+i)/8)*65536+Math.floor(z/8)).add(Math.floor(x/8)*65536+Math.floor((z+i)/8))
+      }
+      for(const key of seen){
+        const list=squares.map.get(key)
+        for(let q=0;list&&q<list.length;q+=3){
+          const l=list[q],i=list[q+1],sill=list[q+2]===SURROUND?.07:0
+          const x=l[i+12]+l[i+8]/2-a[0],y=l[i+13]+l[i+9]/2,z=l[i+14]+l[i+10]/2-a[1]
+          const half=(p,r)=>(Math.abs(l[i]*p+l[i+2]*r)+Math.abs(l[i+4]*p+l[i+6]*r)+Math.abs(l[i+8]*p+l[i+10]*r))/2
+          const hy=(Math.abs(l[i+1])+Math.abs(l[i+5])+Math.abs(l[i+9]))/2
+          if(y+hy<low||y-hy-sill>high)continue
+          const off=x*nx+z*nz,ho=half(nx,nz)
+          if(off+ho<-.3||off-ho>1.6)continue
+          const s=x*tx+z*tz,hs=half(tx,tz)+sill
+          if(s+hs>0&&s-hs<len)out.push([s-hs,s+hs,y-hy-sill,y+hy])
+        }
+      }
+      return out
+    },
     counts,
     // B1279: the utilities on the walls [{x, z, w, y0, y1}], so the tags (decals.js) keep clear of them.
     wall:[],
@@ -250,7 +294,7 @@ export function kits(){
         root.add(mesh)
         yield
       }
-      cells.clear() // B1837: in the meshes now; a door or a balcony that is kept would keep the lists of the whole tile
+      cells.clear();squares=null // B1837: in the meshes now; a door or a balcony that is kept would keep the lists of the whole tile
     }
   }
 }

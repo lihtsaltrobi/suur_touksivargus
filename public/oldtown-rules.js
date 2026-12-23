@@ -138,3 +138,27 @@ export function fronts(h,width,low,high,blind){
   const s=seed(h),style=[row.sash,row.hood,row.cross,row.sash,row.shutter][s%5],shop=s%3===0
   return split(3.3,(i,n)=>low<.5&&i===0&&tall>3?(shop?row.shop:row.door):low<.5&&i===n-1&&n>3&&s%4===0?row.loft:style,Math.max(1,Math.round(width/2.9)))
 }
+// B1763: what oldtown.js paints in a bay of each row: [half its width, top, bottom] in px of the 128 px bay, round its middle, with
+// frames, hoods, shutters and awnings; by the bay's place in the picture (k%4) where they differ.
+const drawn={[row.sash]:()=>[27,24,106],[row.hood]:()=>[30,12,108],[row.cross]:()=>[28,30,94],[row.shutter]:()=>[37,28,98],
+  [row.door]:k=>k===1?[33,12,128]:[24,36,100],[row.shop]:k=>k===2?[24,22,128]:[54,12,110],[row.loft]:k=>k%2?null:[20,14,96],[row.arcade]:()=>[53,18,128]}
+// What is on the wall of an Old Town house along an edge (a, tx, tz, len), between two heights over its floor: [u0, u1, y0, y1].
+export function drawnParts(h,{a,tx,tz,len},from,to){
+  const out=[]
+  for(let i=0;i<h.walls.length;i+=7){
+    const [ax,az,bx,bz,low,high]=h.walls.slice(i,i+6).map(v=>v/10)
+    if(low>to||high<from)continue
+    const at=(x,z)=>{const dx=h.x+x-a[0],dz=h.z+z-a[1];return [dx*tx+dz*tz,Math.abs(dx*tz-dz*tx)]}
+    const [u,p]=at(ax,az),[v,q]=at(bx,bz)
+    if(Math.max(p,q)>.6||Math.max(u,v)<0||Math.min(u,v)>len)continue
+    for(const f of fronts(h,Math.hypot(ax-bx,az-bz),low,high,h.walls[i+6])){
+      if(f.high<from||f.low>to||!drawn[f.row])continue
+      const px=(v-u)/f.bays/128,y=t=>f.low+(f.high-f.low)*(1-(t/128-.02)/.96)
+      for(let k=0;k<f.bays;k++){
+        const d=drawn[f.row](k%4)
+        if(d){const m=u+(k*128+64)*px,w=d[0]*Math.abs(px);out.push([m-w,m+w,y(d[2]),y(d[1])])}
+      }
+    }
+  }
+  return out
+}
