@@ -21,6 +21,8 @@ test('a leaf glows when lit from behind, its thin edge more than its middle',()=
 test('the low sun gives the most, noon less, the moon little, the low tiers and the rooms none',()=>{
   const low=backAt({up:.3}),noon=backAt({up:.83}),moon=backAt({up:.5,moon:true})
   assert.ok(low.rim>noon.rim*2&&low.thin>noon.thin);assert.ok(moon.thin<low.thin/2)
+  const grey=backAt({up:.3,cloud:.56});assert.ok(grey.rim<low.rim*.05&&grey.thin<low.thin*.05,'nearly gone under a rainy sky')
+  assert.ok(backAt({up:.3,cloud:.1}).rim>low.rim*.85);assert.deepEqual(backAt({up:.3,cloud:1}),{rim:0,thin:0})
   for(const o of [{tier:3},{tier:4},{room:true}])assert.deepEqual(backAt({up:.3,...o}),{rim:0,thin:0})
 })
 test('it takes the sun\'s own light and shadow, and only materials that ask compile it',()=>{

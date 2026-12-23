@@ -132,9 +132,11 @@ test('B1742 the moon burns no white patch into a wet road; by day the sun still 
   assert.equal(calm(1),0)
   assert.ok(Math.abs(calm(0)-MOON)<1e-9&&Math.abs(calm(.5)-MOON)<1e-9)
   for(let d=0;d<1;d+=.1)assert.ok(calm(d)>=calm(d+.1))
+  // B1206: under an overcast sky the sun lights no path of glare on the wet ground, a few clouds hardly change it.
+  assert.equal(calm(1,1),1);assert.ok(calm(1,.88)>.95&&calm(1,.1)<.15);assert.equal(calm(0,0),MOON)
   // A highlight's peak falls with the fourth power of the roughness: under a fiftieth of the soaked road's.
   assert.ok((LOOK.road.rough/MOON)**4<.02)
   const src=f=>readFileSync(new URL('../public/'+f,import.meta.url),'utf8')
   assert.match(src('wet.js'),/skyEnvCalm=\(min\(roughnessFactor,max\(wetRough,uWetCalm\)\)-wetRough\)\*wetFar/)
-  assert.match(src('puddle.js'),/wet\.calm\.value=calm\(daylightAt\(G\.minutes\)\)/)
+  assert.match(src('puddle.js'),/wet\.calm\.value=calm\(daylightAt\(G\.minutes\),overcastAt\(today\.cloud\)\)/)
 })

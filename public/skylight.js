@@ -105,7 +105,7 @@ function lightAs(t){
 }
 // The other tier's programs, made at the loading screen.
 variant('skylight',()=>tier===null||isWebGPU(renderer)?null:lightAs(others(tier)[0]))
-// at: {day, cloud, flash, snow, game, lit, way (clock.js sunWay), disc (sunDisc), sun (hex, the sun's colour)}, hemi the city's
+// at: {day, dusk (light-rules.js afterglow), cloud, flash, snow, game, lit, way (clock.js sunWay), disc (sunDisc), sun (hex, the sun's colour)}, hemi the city's
 // HemisphereLight.
 export function skylit(hemi,at){
   // A lost and restored context lost the map's pixels too.

@@ -13,7 +13,7 @@
 // LightProbe.intensity and scene.environmentIntensity, which are uniforms and cost no draw. The low tier keeps the
 // hemisphere light, coloured by the same rules.
 import {skyAt,duskAt,overcastAt} from './sky-rules.js'
-import {fill,nightFill,deep} from './light-rules.js'
+import {fill,nightFill,deep,DUSK} from './light-rules.js'
 const clamp=v=>Math.max(0,Math.min(1,v)),smooth=v=>{v=clamp(v);return v*v*(3-2*v)}
 const step=(a,b,v)=>smooth((v-a)/(b-a))
 export const toLinear=v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4
@@ -33,7 +33,10 @@ export const FILL=lum(linear(ROOM.sky))
 export const SHAPE={
   // How much of the sky's own colour the light keeps. The rest is its grey. Less by day, so the shade does not turn
   // deep blue, more at dusk (the warm horizon) and at night (the moonlit blue).
-  sat:{day:.2,dusk:.12,night:.45,overcast:.12},
+  sat:{day:.2,dusk:.24,night:.45,overcast:.12},
+  // B1206: at sunset the glow spreads over the sky, so the light from its top takes this much of the horizon's warmth:
+  // the shaded streets go a warm violet and not a cold blue. What cars and wet roads mirror keeps the dome's own colours.
+  warm:.4,
   // Houses stand over the horizon in a street. The sky just above it is darker, up to height (the direction's y)
   // and by dark at the horizon itself. Cars and wet roads mirror this band.
   skyline:{height:.1,dark:.4},
@@ -54,10 +57,10 @@ export const SHAPE={
 }
 // The strength of the fill (the HemisphereLight's intensity and scene.environmentIntensity): the old curve. Daylight
 // from clock.js daylightAt, the light-rules.js fill by day, the clouds take a little and the lightning flashes. A room
-// (game) keeps its own.
-export function strength({day=1,cloud=0,flash=0,game=false}={}){
+// (game) keeps its own. dusk: light-rules.js afterglow, the bright sky over the shaded streets about sunset (B1206).
+export function strength({day=1,cloud=0,flash=0,game=false,dusk=0}={}){
   const d=clamp(day),light=.05+.95*d
-  const base=(.46+light*1.18)*(game?1:fill(d)*(1-(1-SHAPE.moon)*(1-d))*nightFill(d)) // B1716
+  const base=(.46+light*1.18)*(game?1:fill(d)*(1-(1-SHAPE.moon)*(1-d))*nightFill(d))+(game?0:DUSK.fill*clamp(dusk)) // B1716
   // B1716: in the deep night the clouds take none of it, they throw the town's light back down.
   return +(base*(1-.23*clamp(cloud)*(game?1:1-deep(d)))+clamp(flash)*1.6).toFixed(4)
 }
@@ -142,7 +145,9 @@ export function irradianceAt(sh,{x,y,z}){
 // own colours), with the ground and the houses as dark against it as in the fill. lit is how much of a room's own light
 // is mixed in (a room in a house, 1 in the minigames).
 export function skylight(at={}){
-  const u=shape(at),lit=clamp(at.lit??0),P=project(u)
+  const u=shape(at),lit=clamp(at.lit??0),top=u.zenith
+  u.zenith=lerp(top,u.horizon,SHAPE.warm*duskAt(u._d)*(1-u._o))
+  const P=project(u)
   const mean=SHAPE.roof*lum(P.up.sky)+(1-SHAPE.roof)*2*lum(P.side.sky)
   u.gain=+(mean>1e-9?FILL/Math.PI/mean:1).toFixed(4)
   // The ground: its albedo lit by the sun's colour and the sky's, as bright as the bounce asks from below.
@@ -155,7 +160,7 @@ export function skylight(at={}){
   u.room=lit
   for(const k of Object.keys(u))if(k[0]==='_')delete u[k]
   const room=[linear(ROOM.sky),linear(ROOM.ground)],bright=strength({game:true})*SHAPE.roomMirror
-  const env={...u,gain:1,sat:1,ground:scale(u.ground,1/u.gain),roomSky:scale(u.roomSky,bright),roomGround:scale(u.roomGround,bright)}
+  const env={...u,zenith:top,gain:1,sat:1,ground:scale(u.ground,1/u.gain),roomSky:scale(u.roomSky,bright),roomGround:scale(u.roomGround,bright)}
   return {fill:u,sh:harmonics(u),env,hemi:{sky:lerp(on(P.up),room[0],lit),ground:lerp(on(P.down),room[1],lit)},wall:lerp(on(P.side),lerp(room[0],room[1],.5),lit)}
 }
 // The strength of the reflected sky: as it is, flashed by the lightning.

@@ -8,6 +8,7 @@ import {forecast,today} from './weather.js'
 import {wetness as soaking} from './grip-rules.js'
 import {wet} from './wet.js'
 import {calm} from './wet-rules.js'
+import {overcastAt} from './sky-rules.js'
 import {citySeconds,daylightAt} from './clock.js'
 import {now} from './season.js'
 import {paving} from './surface.js'
@@ -77,7 +78,7 @@ onFrame(506,dt=>{
   if(Math.abs(seconds-soakedAt)>=.25){soakedAt=seconds;streets=soaking(seconds,now.season)}
   const s=wet.state.value;s.x=city?streets:0
   s.y=daylightAt(G.minutes)*(1-today.cloud)
-  wet.calm.value=calm(daylightAt(G.minutes)) // B1742
+  wet.calm.value=calm(daylightAt(G.minutes),overcastAt(today.cloud)) // B1742, B1206
   // B1262: low down the fog's colour, high up the top of the sky, which the wet road mirrors by its angle (wet.js).
   wet.sky.value.copy(scene.fog?.color||wetSky).lerp(skyNow.zenith,.1).multiplyScalar(SKY)
   wet.zenith.value.copy(skyNow.zenith).lerp(scene.fog?.color||wetSky,.3).multiplyScalar(SKY)

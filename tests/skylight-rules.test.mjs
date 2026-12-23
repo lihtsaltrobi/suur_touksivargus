@@ -6,8 +6,8 @@ import * as T from '../public/vendor/three.module.min.js'
 import {skylight,strength,mirrorStrength,bounce,facing,envAt,harmonics,irradianceAt,keyOf,needsRegen,REGEN,tierOf,SIZE,SWITCH,
   specular,ENV_CLASS,fakeMirror,wetEnv,patchChunks,envShader,linear,lum,hex,ROOM,FILL,SHAPE} from '../public/skylight-rules.js'
 import {skyAt} from '../public/sky-rules.js'
-import {daylightAt,sunWay} from '../public/clock.js'
-import {fill,NIGHT} from '../public/light-rules.js'
+import {daylightAt,sunWay,sunPower,lightShare} from '../public/clock.js'
+import {fill,NIGHT,afterglow,moonlight} from '../public/light-rules.js'
 
 const read=f=>readFileSync(new URL('../public/'+f,import.meta.url),'utf8')
 const at=(minutes,o={})=>({day:daylightAt(minutes),way:sunWay(minutes),...o})
@@ -44,10 +44,11 @@ test('at dusk the walls facing the sunset are a little warmer than those away fr
   const toward=facing(u,{x:u.sun[0]/flat,y:0,z:u.sun[2]/flat}),away=facing(u,{x:-u.sun[0]/flat,y:0,z:-u.sun[2]/flat})
   assert.ok(toward[0]/toward[2]>away[0]/away[2]*1.005,'warmer toward the sun, faintly')
   assert.ok(lum(toward)>lum(away))
-  // Only a faint cool hint on what faces up: the pavement stays light grey, not lilac.
-  const sky=s.hemi.sky;assert.ok(sky[2]>=sky[1]&&chroma(sky)<.3,'faint cool top '+hex(sky).toString(16))
-  // The horizon is bright at dusk: the walls get more of the fill than the roofs.
-  assert.ok(lum(s.wall)>lum(sky))
+  // B1206: only a faint warm violet on what faces up, from the sky's own colours: the shaded street is neither cold
+  // blue nor lilac. The mirrored sky keeps the dome's top.
+  const sky=s.hemi.sky;assert.ok(sky[0]>sky[2]&&sky[2]>sky[1]&&chroma(sky)<.3,'faint warm violet top '+hex(sky).toString(16))
+  assert.ok(s.env.zenith[2]>s.env.zenith[0]&&u.zenith[0]>s.env.zenith[0])
+  assert.ok(lum(s.wall)>lum(sky)*.75)
 })
 test('the night is a dim moonlit blue, an overcast day flat grey-white, snow bounces more light',()=>{
   const night=skylight(at(60)),sky=night.hemi.sky
@@ -143,7 +144,7 @@ test('the shader chunks: the probe replaces the hemisphere, the map gives no sec
 })
 test('wired in: view.js lights by it, weather.js no longer dims the sky, the hand-made mirrors step back',()=>{
   const view=read('view.js'),weather=read('weather.js'),sky=read('skylight.js'),wet=read('wet.js'),car=read('car-shine.js'),ao=read('ao.js')
-  assert.match(view,/skylit\(sky,\{day,cloud:today\.cloud,flash:today\.flash,snow:today\.snow,game:room,lit:room\?1:lit,way,disc,sun:sun\.color\.getHex\(\),power:sun\.intensity,eye:p\}\)/)
+  assert.match(view,/skylit\(sky,\{day,dusk:afterglow\(minutes\)\*\(1-lit\),cloud:today\.cloud,flash:today\.flash,snow:today\.snow,game:room,lit:room\?1:lit,way,disc,sun:sun\.color\.getHex\(\),power:sun\.intensity,eye:p\}\)/)
   assert.ok(!view.includes('sky.intensity='))
   assert.ok(!weather.includes('sky.intensity='))
   assert.match(sky,/new T\.LightProbe\(\)/);assert.match(sky,/new T\.PMREMGenerator\(renderer\)/)
@@ -165,4 +166,20 @@ test('a soaked road mirrors little of the sky from above by day, the paint a lit
   assert.match(wet,/#define SKY_ENV_WET/);assert.match(wet,/skyEnvWet=mix\(1\.,uWetEnv,clamp\(wetGloss,0\.,1\.\)\)/)
   assert.match(car,/#define SKY_ENV_PAINT/);assert.match(car,/float skyEnvPaint=1\.-\$\{\(1-ENV_CLASS\.paint\)/)
   assert.match(sky,/wet\.env\.value=wetEnv\(at\.day\)/)
+})
+test('B1206: about sunset the sky lights the shaded streets, down to the night by 22:15 and never below it on the way',()=>{
+  const fillAt=m=>strength({day:daylightAt(m),dusk:afterglow(m)})
+  // Noon, the afternoon and the night are as they were.
+  for(const m of [0,3*60,3.7*60,8*60,13*60,19*60,22.25*60,23.5*60])assert.equal(afterglow(m),0,String(m))
+  assert.ok(fillAt(21*60)>strength({day:daylightAt(21*60)})*1.7&&fillAt(20.25*60)>strength({day:1})*1.7)
+  // What a shaded and an open street get of the sky and of the light in it: no dip where the sun hands over to the moon.
+  const ground=m=>fillAt(m)+sunPower(daylightAt(m))*moonlight(daylightAt(m))*lightShare(m)*sunWay(m).y
+  const night=ground(23.5*60)
+  for(let m=20.5*60;m<=23.5*60;m++){assert.ok(fillAt(m)>=fillAt(23.5*60)-1e-9,'shade at '+m);assert.ok(ground(m)>=night*.95,'open ground at '+m+' '+ground(m))}
+  for(let m=0;m<1440;m++){
+    assert.ok(Math.abs(fillAt(m+1)-fillAt(m))<.035,'no jump at '+m)
+    assert.ok(Math.abs(afterglow(780+m)-afterglow(780-m))<1e-9,'the morning mirrors the evening')
+  }
+  for(let m=20.75*60;m<22.25*60;m++)assert.ok(fillAt(m+1)<=fillAt(m),'only down at '+m)
+  assert.equal(strength({day:.5,dusk:1,game:true}),strength({day:.5,game:true}),'the rooms keep theirs')
 })

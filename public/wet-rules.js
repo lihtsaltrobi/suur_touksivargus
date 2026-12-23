@@ -33,7 +33,9 @@ export const LOOSE=.2
 // player's feet, cut off straight by shadows and by the road's flat triangles. So from dusk on a wet surface stays at
 // least this rough to the lights (the sky it mirrors stays sharp, wet.js), which spreads that highlight to nothing; all of it from half daylight down (day 1 noon, 0 night).
 export const MOON=.6
-export const calm=day=>MOON*smooth(0,.5,1-clamp(day))
+// B1206: an overcast sky (grey, 0-1: sky-rules.js overcastAt) spreads the sun's highlight too, wholly: the ground is as
+// rough to it as when dry. A low sun behind the clouds is many times the moon, and at MOON it still lay on the road.
+export const calm=(day,grey=0)=>Math.max(MOON*smooth(0,.5,1-clamp(day)),clamp(1.15*clamp(grey)))
 
 const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v))
 const smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t)}

@@ -43,6 +43,15 @@ export const deep=day=>smooth((.5-clamp(day))*2)
 export const NIGHT={moon:.5,fill:.72}
 export const moonlight=day=>1-(1-NIGHT.moon)*deep(day)
 export const nightFill=day=>1-(1-NIGHT.fill)*deep(day)
+// B1206: about sunset the low sun reaches only the upper walls and the streets lie in the houses' shade, but the whole
+// sky is still bright and lights them. The eye has opened to it, so the sky's fill gets this much more as the sun
+// sinks: from 19:10, all of it about 20:30, most of it still at 21:00, gone by 22:15, when the night's own light is all there is. The same
+// in the morning, mirrored about 13:00. It also covers the moment at 21:45 and 04:15 when neither sun nor moon shines.
+export const DUSK={fill:1,from:370,full:445,fade:445,gone:555}
+export function afterglow(minutes){
+  const away=Math.abs((((minutes-780)%1440)+2160)%1440-720)
+  return +(smooth((away-DUSK.from)/(DUSK.full-DUSK.from))*(1-smooth((away-DUSK.fade)/(DUSK.gone-DUSK.fade)))).toFixed(4)
+}
 // How golden the sun is (0–1) by the city clock: white about noon (11:30–14:30), golden from mid-afternoon to the
 // evening (full at 19:30) and the same in the morning; never at night, where it is the moon.
 export function golden(minutes,day=1){

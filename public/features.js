@@ -177,7 +177,6 @@ import './sparks.js' // B1297
 import './motes.js' // B1266
 import './cloudshade.js' // B1219
 import './splash.js' // B1260
-import './back-light.js' // B1220, B1251
 import './puddle.js' // B1261
 import './bugs.js' // B1455
 import './away.js' // B1081
@@ -271,4 +270,5 @@ import './shared-cars.js' // B1921: players near each other see the same traffic
 import './view-clock.js' // B1635: the town's clock slows with slow motion and catches up after
 import './slowmo.js' // B1171: a moment of slow motion on a hard crash, a blast close by or a knockout
 import './contact.js' // B1284, B1212: contact shadows of what moves, and the light of them all
+import './back-light.js' // B1220, B1251
 import './debug-gate.js' // debug tools, DEBUG=1 servers only

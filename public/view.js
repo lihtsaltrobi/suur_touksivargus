@@ -12,7 +12,7 @@ import {walled} from './shelter-rules.js'
 import {coverGrid,refresh,topAt} from './roof-rules.js'
 import {daylightAt,sunWay,sunDisc,moonDisc,moonPhase,lightShare,roomWay,sunPower,citySeconds} from './clock.js'
 import {sunBox} from './shadow-rules.js'
-import {key,evening,moonlight,sunColor,shadow} from './light-rules.js'
+import {key,evening,afterglow,moonlight,sunColor,shadow} from './light-rules.js'
 import {cascades,redraw} from './csm.js'
 import {patient} from './patient.js'
 import {exposureFor} from './tone-rules.js'
@@ -201,7 +201,7 @@ export function view(minutes,dt){
   scene.fog.color.setHex(s.fog)
   // B1207, B1208: the fill from this sky and the ground below, and the environment map of it on the better tiers
   // (skylight.js); a room keeps its own fill, a lit room in a house as far as its light reaches.
-  skylit(sky,{day,cloud:today.cloud,flash:today.flash,snow:today.snow,game:room,lit:room?1:lit,way,disc,sun:sun.color.getHex(),power:sun.intensity,eye:p})
+  skylit(sky,{day,dusk:afterglow(minutes)*(1-lit),cloud:today.cloud,flash:today.flash,snow:today.snow,game:room,lit:room?1:lit,way,disc,sun:sun.color.getHex(),power:sun.intensity,eye:p})
   cloudUniforms.cloudTop.value.setHex(tone.top);cloudUniforms.cloudSide.value.setHex(tone.side);cloudUniforms.cloudUnder.value.setHex(tone.under);cloudUniforms.cloudRim.value.setHex(tone.rim)
   cloudUniforms.cloudLight.value.set(way.x,way.y,way.z,tone.shade*(room?1:lightShare(minutes)))
   const kind=p.ride||p.seat?.type,riding=aboard()
