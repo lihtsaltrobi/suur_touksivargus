@@ -217,12 +217,13 @@ export function knock(q,speed,angle,dt,by){
   fell(q,angle-Math.max(-1,Math.min(1,side))*.5,speed)
   return o
 }
-// Breaks a thing for everyone and sends it off that way. Angles as for people: 0 looks along -z.
-export function fell(q,angle,speed,h=false){
+// Breaks a thing for everyone and sends it off that way. Angles as for people: 0 looks along -z. B1919: quiet when the
+// player had no part in it (a bus drove over it), so nobody is wanted for it.
+export function fell(q,angle,speed,h=false,quiet=false){
   const round=n=>Math.round(n*100)/100
   const e={k:q.kind,x:round(q.x),z:round(q.z),a:round(angle),v:h?0:round(Math.max(speed,1.5)),...h&&{h:true}}
   smash(e);net.emit({broke:e});share(e)
-  on.broke?.(q,e)
+  if(!quiet)on.broke?.(q,e)
 }
 // B1200: into the room state, unless it is full (then only those here now saw it).
 // A change that lost a race with another one (two things broken in one moment) is sent again.

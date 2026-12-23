@@ -161,7 +161,7 @@ const long3=[-3.6,0,3.6],short2=[-2.4,2.4] // where the van sized pieces stand a
 // B1438: railAt(x,z) is the rail top, for the trains. B1545: tramAt(x,z,y) where a tram stands, on the deck its track rides.
 export function fleet(root,heightAt,wires,railAt=heightAt,tramAt=heightAt){
   const net={stops:[],routes:[]},live=[]
-  fetch('/transit').then(r=>r.json()).then(d=>{net.stops=d.stops;net.routes=lines(d.routes);for(const i in d.busLanes||{})if(net.routes[i])net.routes[i].lanes=d.busLanes[i]}).catch(()=>{})
+  fetch('/transit').then(r=>r.json()).then(d=>{net.stops=d.stops;net.routes=lines(d.routes);for(const i in d.busLanes||{}){const r=net.routes[i];if(r)r.lanes=d.busLanes[i].map(([a,b,s])=>[r.moved?.(a)??a,r.moved?.(b)??b,s])}}).catch(()=>{})
   let near=[],seen=null,nextLook=0,now=0,guest=null,nextVisit=0
   function make(r,dep){
     const body=bodyOf(r,dep),k=r.company?{...kinds[body],name:r.company}:kinds[body],g=group(root),parts=[] // B1404: the operator's name on the ticket

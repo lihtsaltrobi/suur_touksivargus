@@ -154,10 +154,104 @@ export function trip(r,t){
   const L=(i+1<n?stops[i+1]:r.length)-stops[i],s=along(L,legs[i],t-go)
   return {d:stops[i]+Math.min(L,s.d),speed:s.speed,next:i+1,wait:0,state:'drive'}
 }
+// B1919: a bus, trolleybus or coach never turns about on the spot. The bundled lines turn sharply or back on themselves in
+// a few hundred places (a route that goes out a street and comes back, short spurs of a few metres, corners drawn as two
+// kinks): the body, laid between the front and a point a bus length behind it on the line (pose()), spun round its middle
+// there. Round each such place the line is now the track of a vehicle that steers no tighter than its turning circle
+// (radius R) after a point LEAD metres ahead on the line: it cuts a kink, takes a corner in an arc and goes round in a
+// loop where the line turns back. Stops, bus lanes and anything else measured along the bundled line move with it:
+// r.moved(d).
+export const SHARP=100,TURN=16,LEAD=9,ROAD={1:true,2:true,8:true}
+// The heading change at d in radians: of the line coming in TURN to TURN/2 metres before it and going out as far after it.
+function bend(r,d){
+  const a=point(r,d-TURN),b=point(r,d-TURN/2),c=point(r,d+TURN/2),e=point(r,d+TURN)
+  const h1=Math.atan2(b.z-a.z,b.x-a.x),h2=Math.atan2(e.z-c.z,e.x-c.x)
+  let t=Math.abs(h2-h1);if(t>Math.PI)t=2*Math.PI-t
+  return t
+}
+// The vertices where the line turns sharper than SHARP degrees, as distances along it.
+export function sharpTurns(r){
+  const {line,lengths}=r,out=[]
+  for(let k=1;k<line.length-1;k++){
+    const d=lengths[k]
+    if(d<=TURN||d>=r.length-TURN)continue
+    // or a spike shorter than TURN: the line turns more than 120 degrees at the vertex itself
+    const p=line[k-1],q=line[k],n=line[k+1],ux=q[0]-p[0],uz=q[1]-p[1],wx=n[0]-q[0],wz=n[1]-q[1]
+    if(bend(r,d)>SHARP*Math.PI/180||ux*wx+uz*wz<-.5*Math.hypot(ux,uz)*Math.hypot(wx,wz))out.push(d)
+  }
+  return out
+}
+// The track from the line at from, until it is back on the line past until: [points, where on the line it ends], or null
+// when it does not get back within 600 m.
+function pursue(r,from,until,R){
+  const p0=point(r,from),step=.5
+  let x=p0.x,z=p0.z,hx=p0.dx,hz=p0.dz,s=from
+  const out=[]
+  for(let i=0;i<1200;i++){
+    const t=point(r,s+LEAD),tx=t.x-x,tz=t.z-z,dist=Math.hypot(tx,tz)||1
+    // pure pursuit: the curvature of the arc through the aim point, at most 1/R; sin of the angle from the heading
+    let sin=(hx*tz-hz*tx)/dist
+    if(hx*tx+hz*tz<0)sin=sin>0?1:-1 // the aim point is behind: full lock (k>0 turns right), to the left if dead behind
+    const k=Math.max(-1/R,Math.min(1/R,2*sin/dist)),c=Math.cos(k*step),n=Math.sin(k*step)
+    ;[hx,hz]=[hx*c-hz*n,hx*n+hz*c]
+    x+=hx*step;z+=hz*step;out.push([x,z])
+    // how far along the line it is: the nearest point a little behind to the aim point
+    let best=Infinity
+    for(let d=s-1;d<=s+LEAD;d+=.5){const q=point(r,d),o=(q.x-x)**2+(q.z-z)**2;if(o<best){best=o;s=Math.max(s,d)}}
+    if(s>=until&&best<.16){const q=point(r,s);if(hx*q.dx+hz*q.dz>.99)return [out,s]}
+    if(s>=r.length-1)return null
+  }
+  return null
+}
+// The edits of route r: [from, to, points] replaces the line between from and to (metres along it) with points.
+export function turnEdits(r,R=r.mode===8?10:8){
+  const turns=sharpTurns(r),edits=[],M=25
+  for(let i=0;i<turns.length;){
+    const from=turns[i]-M;let until=turns[i]+M
+    while(++i<turns.length&&turns[i]-M<until)until=turns[i]+M
+    if(from<1||until>r.length-LEAD-1||edits.length&&from<edits.at(-1)[1])continue
+    const got=pursue(r,from,until,R)
+    if(got)edits.push([from,got[1],got[0].slice(0,-1)])
+  }
+  return edits
+}
+// Route r with its edits made: a new line and lengths, its stops moved, and moved(d) that takes a distance along the
+// bundled line to the same place on the new one (inside an edit: as far through the track as through the stretch).
+export function withTurns(r,edits=turnEdits(r)){
+  if(!edits.length)return Object.assign(r,{moved:d=>d})
+  const old={line:r.line,lengths:r.lengths,length:r.length},{line,lengths}=old,out=[],ls=[],marks=[] // [old from, old to, first index, last index]
+  let k=0
+  const push=([x,z])=>{
+    const q=out.at(-1),l=q?Math.hypot(x-q[0],z-q[1]):0
+    if(!q||l>1e-6){out.push([x,z]);ls.push(q?ls.at(-1)+l:0)}
+  }
+  for(const [from,to,pts] of edits){
+    while(k<line.length&&lengths[k]<from)push(line[k++])
+    const a=point(old,from),b=point(old,to)
+    push([a.x,a.z]);const i0=out.length-1
+    for(const p of pts)push(p)
+    push([b.x,b.z]);marks.push([from,to,i0,out.length-1])
+    while(k<line.length&&lengths[k]<=to)k++
+  }
+  while(k<line.length)push(line[k++])
+  const moved=d=>{
+    let shift=0
+    for(const [f,t,i0,i1] of marks){
+      if(d<f)break
+      if(d<=t)return ls[i0]+(d-f)/(t-f||1)*(ls[i1]-ls[i0])
+      shift=ls[i1]-t
+    }
+    return d+shift
+  }
+  let last=0
+  const stops=r.stops.map(d=>last=Math.max(last,moved(d)))
+  return Object.assign(r,{line:out,lengths:ls,length:ls.at(-1),stops,moved})
+}
 // Each line's own minute in the headway, so lines sharing a street do not move in a pack.
 function spread(s){let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);return (h>>>0)%headway}
-// The bundled routes as lines: their index names vehicles, the offset is their minute.
-export const lines=raw=>raw.map((x,i)=>{const r=route(x);return Object.assign(r,{index:i,offset:r.offset??spread(i+'|'+x[1]+'|'+x[2])})})
+// The bundled routes as lines: their index names vehicles, the offset is their minute. B1919: road lines never turn on
+// the spot (withTurns).
+export const lines=raw=>raw.map((x,i)=>{const r=ROAD[x[0]]?withTurns(route(x)):route(x);return Object.assign(r,{index:i,offset:r.offset??spread(i+'|'+x[1]+'|'+x[2])})})
 // When departure k reaches the first stop, in server seconds.
 export const start=(r,k)=>k*every(r)+(r.offset||0)
 // A vehicle id: the line's index and the departure number.

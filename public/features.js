@@ -128,6 +128,7 @@ import './busride.js' // B975
 import './buswalk.js' // B1362
 import './stop-times.js' // B967
 import './transit-play.js' // B1001
+import './transit-knock.js' // B1919
 import './players.js' // B1040
 import './rob.js' // B870
 import './chat.js' // B1051
