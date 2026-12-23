@@ -63,7 +63,7 @@ try{
     await a.locator('dialog button, .choice button, button',{hasText:/Aitan|Saadan jala/}).first().click()
     await until(b,([k,id])=>S.busy(k)===id,[c.k,ids[0]],'B sees that A helps')
     await sleep(300);await b.evaluate(()=>{g.runPrompt();g.G.action.fn()});await sleep(300);await picture('care-taken')
-    say(await b.evaluate(()=>/ametis/.test(document.body.innerText)),'E tells B that '+c.who+' is taken')
+    {const told=await b.evaluate(()=>/ametis/.test(document.body.innerText));say(told,'E tells B that '+c.who+' is taken');if(!told)console.log('     E was: '+await b.evaluate(()=>g.G.action?.text||g.G.action?.label||JSON.stringify(g.G.action)))}
     if(c.kind==='home'){
       const still=()=>a.evaluate(()=>[g.p.x,g.p.z]);await a.evaluate(()=>test.care.lift());const [x0,z0]=await still();await sleep(600);const [x1,z1]=await still();say(Math.hypot(x1-x0,z1-z0)<.3,'whoever carries him is not pushed by him')
       await a.evaluate(async k=>{const {p}=g;for(let i=0;i<60;i++){p.x+=.12;await new Promise(requestAnimationFrame)}},c.k)
