@@ -112,7 +112,7 @@ test('the supercar and the great limousine: very rare, only where money is, neve
 })
 test('one can stand in the open bed of the pickup, on its rails and on its roof',()=>{
   const b=body(0,0,0,'Hiiluks',0),t=(x,z)=>+top(b,x,z).toFixed(2)
-  assert.equal(t(0,1.6),.88);assert.equal(t(.8,1.6),1.17);assert.equal(t(0,2.45),1.17);assert.equal(t(0,0),1.8);assert.equal(t(0,-1.8),1.17)
+  assert.equal(t(0,1.6),.88);assert.equal(t(.8,1.6),1.32);assert.equal(t(0,2.55),1.32);assert.equal(t(0,0),1.8);assert.equal(t(0,-1.8),1.32)
   // Turned a quarter: the bed lies along x.
   const q=body(10,0,5,'Hiiluks',Math.PI/2);assert.equal(+top(q,10+1.6,5).toFixed(2)===.88||+top(q,10-1.6,5).toFixed(2)===.88,true)
 })

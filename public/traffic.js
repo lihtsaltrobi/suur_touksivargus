@@ -25,7 +25,7 @@ export const paints={ // B1287: car-parks-rules.js picks among these too
   Toidujota:[0xf1f1ec,0xc3c9cf,0x7a1f22,0x5f7488,0x3a3f47],
   Tosla:[0xf1f1ec,0x16181c,0x1f4fa8,0xc21f26,0x5a6168],
   Hiiluks:[0xf1f1ec,0xc3c9cf,0x7a1f22,0xc7b58c,0x3d5a3f],
-  Fantoom:[0x14161a,0x1b2a4a,0x5a1626,0x1c3329] // its bonnet and roof: sport-model.js seconds
+  Fantoom:[0x14161a,0x1b2a4a,0x5a1626,0x1c3329] // its bonnet: sport-model.js seconds
 }
 // plain: never one of the exotics (car-mix-rules.js exoticAt), for a tile that has its one already.
 export function bodywork(id,plain=false){

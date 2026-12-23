@@ -13,16 +13,16 @@ const shapes={
   Wagon:[.95,-.92,-.05,2.08,2.34],
   SUV:[1.12,-1.02,-.32,2.25,2.38], // B1819: suv.glb
   Crossover:[1.02,-.93,-.1,1.7,2.22], // B1883: crossover.glb
-  Sport:[.83,-1.15,-.12,.42,1.9], // B1884: sportcar.glb, the wedge
+  Sport:[.88,-1.35,-.45,.45,2.15], // B1884: sportcar.glb, the wedge
   Coupe:[.785,-.6,-.1,.6,1.8], // B1883: coupe.glb, one line from the roof to the tail
   Pemm:[1.0,-.83,-.12,1.08,1.8], // B1884: pemm.glb, laada.glb, aiksamm.glb
   Laada:[.95,-.8,-.4,1.02,1.42],
-  Aiksamm:[.86,-1.02,-.14,1.38,1.42],
-  Aukude:[.97,-.84,.02,1.75,2.4], // aukude.glb, toidujota.glb, tosla.glb
-  Toidujota:[1.08,-.96,-.2,2,2.24],
+  Aiksamm:[.9,-.84,-.2,1,1.3],
+  Aukude:[1,-1,-.3,1.82,2.24], // aukude.glb, toidujota.glb, tosla.glb
+  Toidujota:[1.17,-.95,-.27,1.9,2.2],
   Tosla:[.94,-1.1,-.3,.95,2.2],
-  Hiiluks:[1.17,-1.12,-.36,.74,.83,{x:.73,from:.885,to:2.4,floor:.88}], // hiiluks.glb: one stands in its open bed
-  Fantoom:[1.1,-1,-.24,1.1,1.62], // fantoom.glb
+  Hiiluks:[1.32,-1,-.36,.96,1.03,{x:.722,from:1.075,to:2.5,floor:.88}], // hiiluks.glb: one stands in its open bed
+  Fantoom:[1.11,-.9,-.34,1.4,1.94], // fantoom.glb
   Van:[1.06,-2.2,-1.6,2.45,2.45]
 }
 // The footprint of the vehicle from the ground it stands on (y) up to its roof. null for a type without a hull.

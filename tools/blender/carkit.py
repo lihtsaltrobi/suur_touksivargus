@@ -297,8 +297,9 @@ def outline(pts):
             if min(a, c) < x < max(a, c): zs.append(b + (d - b) * (x - a) / (c - a))
         res.append((x, min(zs), max(zs)))
     return res
-def rim(surf, g, way, pts, wide, high, mat, foot=.002):
-    """A bright frame round the outline pts (x, z) on the face of an end, standing high out of it, wide broad, on both sides."""
+def rim(surf, g, way, pts, wide, high, mat, foot=.002, sides=(1, -1)):
+    """A bright frame round the outline pts (x, z) on the face of an end, standing high out of it, wide broad, on both sides
+    (sides=(1,): one frame, its outline crosses the middle)."""
     n = len(pts); cx, cz = sum(p[0] for p in pts) / n, sum(p[1] for p in pts) / n; rows = []
     for i, (x, z) in enumerate(pts):
         a, b = pts[i - 1], pts[(i + 1) % n]; t = Vector((b[0] - a[0], b[1] - a[1])).normalized(); o = Vector((-t.y, t.x))
@@ -306,7 +307,7 @@ def rim(surf, g, way, pts, wide, high, mat, foot=.002):
         y = lambda k: surf.hit((x + o.x * k, way * 3.7, z + o.y * k), (0, -way, 0))[0].y
         q, r = y(0), y(wide); top = max(q * way, r * way) * way + way * high
         rows.append(((x, q + way * foot, z), (x + o.x * wide * .25, top, z + o.y * wide * .25), (x + o.x * wide, top, z + o.y * wide), (x + o.x * wide, r + way * foot, z + o.y * wide)))
-    for m in (1, -1):
+    for m in sides:
         idx = [[g.add((x * m, y, z)) for x, y, z in r] for r in rows]
         for i in range(n):
             j = (i + 1) % n; mid = Vector(((rows[i][0][0] + rows[j][3][0]) / 2 * m, rows[i][0][1] - way * .02, (rows[i][0][2] + rows[j][3][2]) / 2))
@@ -329,6 +330,20 @@ def corner(surf, g, way, cols, mat, least=.012, most=.09):
     while lift < most and buried(): lift += .006
     rows = [[p + o * lift for p in r] for r in at]
     for (a, b), (c, d) in zip(rows, rows[1:]): pane(g, [a, c, d, b], mat, (.6, way, .2))
+def slats(surf, g, way, bars, mat, high=.004, off=.012, n=4):
+    """Level bars across a grille, each a strip that follows the bulge of the face: bars: (half its length, height of its middle)."""
+    for w, z in bars:
+        rows = []
+        for i in range(n + 1):
+            x = w * (2 * i / n - 1); q = surf.hit((x, way * 3.7, z), (0, -way, 0))[0]
+            rows.append([g.add((x, q.y + way * off, z + e)) for e in (-high, high)])
+        for a, b in zip(rows, rows[1:]): g.face((a[0], b[0], b[1], a[1]), mat, out=(0, way, 0))
+def pipe(surf_y, g, x, z, r, way=-1, out=.03, deep=.16, seg=10, flat=1.0, ring=.010):
+    """A tailpipe: a bright tube standing out of the face at surf_y, dark inside; flat: its height by its width."""
+    c = Vector((x, surf_y + way * out, z)); u, v = Vector((1, 0, 0)), Vector((0, 0, flat)); a = disc_ring(g, c, u, v, r, seg); b = disc_ring(g, c - Vector((0, way * deep, 0)), u, v, r, seg)
+    g.face(a, 'chrome', out=(0, way, 0))
+    for i in range(seg): g.face((a[i], a[(i + 1) % seg], b[(i + 1) % seg], b[i]), 'chrome', away=c - Vector((0, way * deep / 2, 0)))
+    g.face(disc_ring(g, c + Vector((0, way * .004, 0)), u, v, r - ring, seg), 'black', out=(0, way, 0))
 def pane(g, pts, mat, out, surf=None, gap=.010):
     """A flat piece of a plainer body on both sides: its corners (x, y, z) on the right. surf: moved along out until all of it
     lies gap off that surface."""
@@ -471,20 +486,21 @@ def lips(surf, g, axle, tyre_r, arch_r, seg=14, mat='paint', foot=.285, wide=.04
                     g.face((idx[i][k], idx[i + 1][k], idx[i + 1][k + 1], idx[i][k + 1]), mat, out=way)
 
 def slab(g, rows, mat):
-    """A closed bar through quads given as four corners each, in order."""
-    idx = [[g.add(v) for v in r] for r in rows]; mid = lambda a, b: sum((Vector(v) for v in a + b), Vector()) / 8
+    """A closed bar through sections given as their corners (four or more) in order."""
+    idx = [[g.add(v) for v in r] for r in rows]; mid = lambda a, b: sum((Vector(v) for v in a + b), Vector()) / len(a + b)
     for r0, r1, i0, i1 in zip(rows, rows[1:], idx, idx[1:]):
         c = mid(list(r0), list(r1))
-        for k in range(4): g.face((i0[k], i0[(k + 1) % 4], i1[(k + 1) % 4], i1[k]), mat, away=c)
+        e = len(i0)
+        for k in range(e): g.face((i0[k], i0[(k + 1) % e], i1[(k + 1) % e], i1[k]), mat, away=c)
     g.face(idx[0], mat, away=mid(list(rows[0]), list(rows[1]))); g.face(idx[-1], mat, away=mid(list(rows[-1]), list(rows[-2])))
 
-def spoiler(s, g, long, drop, half=.49):
+def spoiler(s, g, long, drop, half=.49, mat='paint'):
     """The spoiler over the rear window with the high brake lamp in its edge."""
     u = s.tail; rows = []
     for t in (-1, -.8, -.4, 0, .4, .8, 1):
         x = t * half; k = abs(t); z = s.c['ZT'](u) - .030 * t * t; y = s.place(x, u, z, True)[1]; l = long * (1 - .35 * k ** 4)
         rows.append([(x, y + .10, z + .010), (x, y - l, z - drop), (x, y - l, z - drop - .022), (x, y + .05, z - .05)])
-    slab(g, rows, 'paint')
+    slab(g, rows, mat)
     y = min(r[1][1] for r in rows) - .003; z = s.c['ZT'](u) - drop - .011
     v = [g.add(q) for q in ((-.14, y, z - .007), (.14, y, z - .007), (.14, y, z + .007), (-.14, y, z + .007))]; g.face(v, 'tail', out=(0, -1, 0))
 def aerial(surf, g, y):
@@ -492,7 +508,7 @@ def aerial(surf, g, y):
     slab(g, [[(-.02, y + .07, z), (.02, y + .07, z), (.004, y + .06, z + .008), (-.004, y + .06, z + .008)],
              [(-.016, y - .05, z - .01), (.016, y - .05, z - .01), (.004, y - .05, z + .055), (-.004, y - .05, z + .055)]], 'black')
 
-def mirrors(g, x0=.835, y=.61, z=.985, a=.062, b=.066, foot=((.79, .67, .925), (.90, .64, .935))):
+def mirrors(g, x0=.835, y=.61, z=.985, a=.062, b=.066, foot=((.79, .67, .925), (.90, .64, .935)), mat='paint'):
     """Door mirrors: a dark foot on the corner of the door and a rounded housing in the paint, x0 its inner end; foot:
     the front low corner of the foot's two ends."""
     for m in (1, -1):
@@ -505,8 +521,8 @@ def mirrors(g, x0=.835, y=.61, z=.985, a=.062, b=.066, foot=((.79, .67, .925), (
                 ring.append(g.add((m * x, c[0] + ra * q[0], c[1] + rb * q[1])))
             rings.append((ring, Vector((m * x, c[0], c[1]))))
         for (p, cp), (q, cq) in zip(rings, rings[1:]):
-            for i in range(8): g.face((p[i], p[(i + 1) % 8], q[(i + 1) % 8], q[i]), 'paint', away=(cp + cq) / 2)
-        g.face(rings[0][0], 'paint', out=(-m, 0, 0)); g.face(rings[-1][0], 'paint', out=(m, 0, 0))
+            for i in range(8): g.face((p[i], p[(i + 1) % 8], q[(i + 1) % 8], q[i]), mat, away=(cp + cq) / 2)
+        g.face(rings[0][0], mat, out=(-m, 0, 0)); g.face(rings[-1][0], mat, out=(m, 0, 0))
         slab(g, [[(m * fx, fy, fz), (m * fx, fy - .10 + e, fz), (m * fx, fy - .09 + e, fz + .03), (m * fx, fy - .01, fz + .03)] for (fx, fy, fz), e in zip(foot, (0, .02))], 'black')
 
 def eye(surf, g, x, z, w, h, tilt, turn=5, ring='chrome', out=.012, seg=14, far=False):
@@ -566,10 +582,10 @@ def tyre(g, R, rim, wall=.29, seg=18):
             g.face((a[i], b[i], b[(i + 1) % seg], a[(i + 1) % seg]), 'tyre', away=(0, .26 * math.cos(t), .26 * math.sin(t)))
     return circle
 
-def wheel(tyre_r, rim=.216, pair=(.30, .20), wide=(.017, .013), wall=.29):
+def wheel(tyre_r, rim=.216, pair=(.30, .20), wide=(.017, .013), wall=.29, n=5, cap=.042):
     """One right-hand wheel round the origin, its axle along x, its face towards +x: ten thin spokes in five pairs
     (pair: how far each is turned from the middle of the two at the hub and at the rim; None: five single ones), wide:
-    half the width of a spoke at the hub and at the rim."""
+    half the width of a spoke at the hub and at the rim, n: how many (pairs), cap: the radius of the cap on the hub."""
     g, seg = Geo(), 18
     circle = tyre(g, tyre_r, rim, wall, seg)
     lip, inner, well = circle(.090, rim + .004), circle(.086, rim - .020), circle(.03, rim - .020)
@@ -578,16 +594,16 @@ def wheel(tyre_r, rim=.216, pair=(.30, .20), wide=(.017, .013), wall=.29):
         g.face((lip[i], lip[j], inner[j], inner[i]), 'rim', out=(1, 0, 0))
         g.face((inner[i], inner[j], well[j], well[i]), 'hub', out=(0, -math.cos(t), -math.sin(t)))
     g.face(well, 'hub', out=(1, 0, 0))
-    for k in range(5):
+    for k in range(n):
         for e in (-1, 1) if pair else (0,):
-            b = 2 * math.pi * k / 5 + math.pi / 2; d0, d1 = (b + e * v for v in pair or (0, 0)); q = []
+            b = 2 * math.pi * k / n + math.pi / 2; d0, d1 = (b + e * v for v in pair or (0, 0)); q = []
             for r, t in ((.04, d0), (rim - .012, d1)):
-                d = Vector((0, math.cos(t), math.sin(t))); n = Vector((0, -math.sin(t), math.cos(t))); w = wide[0] if r < .1 else wide[1]
-                for o in (-1, 1): q.append(d * r + n * o * w)
+                d = Vector((0, math.cos(t), math.sin(t))); a = Vector((0, -math.sin(t), math.cos(t))); w = wide[0] if r < .1 else wide[1]
+                for o in (-1, 1): q.append(d * r + a * o * w)
             f = [g.add(v + Vector((.088 if i < 2 else .080, 0, 0))) for i, v in enumerate(q)]; b0 = [g.add(v + Vector((.05, 0, 0))) for v in q]
             g.face((f[0], f[1], f[3], f[2]), 'rim', out=(1, 0, 0)); c = sum(q, Vector()) / 4 + Vector((.07, 0, 0))
             g.face((f[0], f[2], b0[2], b0[0]), 'rim', away=c); g.face((f[1], f[3], b0[3], b0[1]), 'rim', away=c)
-    cap = Geo(); cylinder_x(cap, 'rim', .05, .094, 0, 0, .042, 8); g.extend(cap)
+    c = Geo(); cylinder_x(c, 'rim', .05, .094, 0, 0, cap, 8 if cap < .06 else 12); g.extend(c)
     return g
 
 # ----------------------------------------------------------------------------------------------------------- the file

@@ -47,12 +47,12 @@ export const hulls={
   Saloon:{name:'Sedaan',holds:30,made:'body',size:[1.86,4.72],high:1.42},
   Pemm:{name:'Memm',holds:36,made:'body',size:[1.86,4.9],high:1.445}, // B1884
   Laada:{name:'Higuli',holds:25,made:'body',size:[1.65,4.36],high:1.445},
-  Aiksamm:{name:'Aiakäru',holds:12,made:'body',size:[1.5,2.92],high:1.51},
-  Aukude:{name:'Õudi',holds:38,made:'body',size:[1.86,4.76],high:1.42},
-  Toidujota:{name:'Raev',holds:44,made:'body',size:[1.88,4.56],high:1.68},
+  Aiksamm:{name:'Aiakäru',holds:12,made:'body',size:[1.58,2.96],high:1.53},
+  Aukude:{name:'Õudi',holds:38,made:'body',size:[1.86,4.88],high:1.42},
+  Toidujota:{name:'Raev',holds:44,made:'body',size:[1.88,4.62],high:1.66},
   Tosla:{name:'Tossuta',holds:37,made:'body',size:[1.86,4.72],high:1.415},
-  Hiiluks:{name:'Hiirelõks',holds:70,made:'body',size:[1.9,4.98],high:1.8},
-  Fantoom:{name:'Fantoom',holds:46,made:'body',size:[1.95,5.2],high:1.65},
+  Hiiluks:{name:'Hiirelõks',holds:70,made:'body',size:[1.9,5.2],high:1.8},
+  Fantoom:{name:'Fantoom',holds:46,made:'body',size:[1.95,5.4],high:1.56},
   SUV:{name:'Maastur',holds:56,made:'body',size:[1.94,4.82],high:1.765},
   Van:{name:'Kaubik',holds:62,made:'body',size:[2,4.9],high:2},
   // B1396

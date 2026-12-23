@@ -57,7 +57,7 @@ export function boarding(kind,age,start,side,seat,heading){
 export const doors={
   Car:{half:.89,hinge:-.74,length:1.1,sill:.27,waist:.935,top:1.355,inset:.19}, // B1819: car.glb
   Hatch:{half:.875,hinge:-.7,length:1.1,sill:.27,waist:.945,top:1.36,inset:.2}, // B1616: the ride-hailing hatch and estate
-  Sport:{half:.918,hinge:-.86,length:1.38,sill:.25,waist:.765,top:1.05,inset:.3}, // B1884: sportcar.glb, the wedge
+  Sport:{half:.93,hinge:-.915,length:1.26,sill:.24,waist:.795,top:1.08,inset:.29}, // B1884: sportcar.glb, the wedge
   Coupe:{half:.822,hinge:-.5,length:1.14,sill:.275,waist:.868,top:1.21,inset:.17}, // B1883: coupe.glb, one long door a side
   Crossover:{half:.915,hinge:-.72,length:1.12,sill:.39,waist:1.02,top:1.49,inset:.24}, // B1883: crossover.glb
   SUV:{half:.955,hinge:-.79,length:1.15,sill:.4,waist:1.09,top:1.65,inset:.21}, // B1819: suv.glb
@@ -75,12 +75,12 @@ export const doors={
 Object.assign(doors,{
   Pemm:{half:.887,hinge:-.765,length:.994,sill:.302,waist:.96,top:1.36,inset:.27},
   Laada:{half:.79,hinge:-.675,length:.888,sill:.386,waist:.965,top:1.365,inset:.16},
-  Aiksamm:{half:.722,hinge:-.6,length:1.16,sill:.3,waist:.915,top:1.4,inset:.12},
-  Aukude:{half:.907,hinge:-.64,length:1.1,sill:.265,waist:.915,top:1.29,inset:.23},
-  Toidujota:{half:.912,hinge:-.76,length:1.12,sill:.4,waist:1.03,top:1.55,inset:.2},
+  Aiksamm:{half:.774,hinge:-.632,length:1.244,sill:.27,waist:.95,top:1.43,inset:.22},
+  Aukude:{half:.895,hinge:-.895,length:1.1,sill:.265,waist:.96,top:1.345,inset:.31},
+  Toidujota:{half:.905,hinge:-.845,length:1.05,sill:.3,waist:1.165,top:1.58,inset:.29},
   Tosla:{half:.885,hinge:-.866,length:1.131,sill:.288,waist:.945,top:1.335,inset:.25},
-  Hiiluks:{half:.912,hinge:-1,length:1.02,sill:.47,waist:1.09,top:1.655,inset:.18}, // hiiluks.glb, fantoom.glb
-  Fantoom:{half:.95,hinge:-.8,length:1.04,sill:.335,waist:1.045,top:1.52,inset:.22}
+  Hiiluks:{half:.912,hinge:-.995,length:1.02,sill:.5,waist:1.28,top:1.69,inset:.27}, // hiiluks.glb, fantoom.glb
+  Fantoom:{half:.935,hinge:-.825,length:1.14,sill:.322,waist:1.068,top:1.47,inset:.29}
 })
 doors.Touring=doors.Hatch
 doors.Wagon=doors.Saloon

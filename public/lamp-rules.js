@@ -3,7 +3,7 @@
 export const spots={
   Car:{front:[.62,.71,-2.12],rear:[.7,.87,2.05]}, // B1819: car.glb
   Hatch:{front:[.62,.74,-2.1],rear:[.72,.9,2.06]},Touring:{front:[.62,.74,-2.1],rear:[.72,.91,2.32]}, // B1616: hatch.glb
-  Sport:{front:[.67,.625,-1.93],rear:[.7,.7,2.28]}, // B1884: sportcar.glb, the lying Ys
+  Sport:{front:[.66,.61,-1.98],rear:[.7,.76,2.17]}, // B1884: sportcar.glb, the lying Ys
   Coupe:{front:[.6,.668,-2.03],rear:[.64,.65,2.15]}, // B1883: coupe.glb, the round lamps in the wings, the ends of the red band
   Crossover:{front:[.68,.84,-2.18],rear:[.72,.97,2.24]}, // B1883: crossover.glb
   SUV:{front:[.64,.93,-2.33],rear:[.77,.89,2.4]}, // B1819: suv.glb
@@ -12,11 +12,11 @@ export const spots={
   Saloon:{front:[.62,.72,-2.27],rear:[.72,.82,2.31]},
   Pemm:{front:[.66,.69,-2.2],rear:[.7,.84,2.38]}, // B1884: pemm.glb, laada.glb, aiksamm.glb
   Laada:{front:[.49,.71,-1.9],rear:[.55,.75,2.17]},
-  Aiksamm:{front:[.58,.72,-1.3],rear:[.65,.84,1.45]},
-  Aukude:{front:[.66,.71,-2.24],rear:[.74,.82,2.34]}, // aukude.glb, toidujota.glb, tosla.glb
-  Toidujota:{front:[.68,.87,-2.16],rear:[.76,.99,2.24]},
+  Aiksamm:{front:[.56,.74,-1.32],rear:[.62,.85,1.33]},
+  Aukude:{front:[.66,.7,-2.24],rear:[.7,.84,2.37]}, // aukude.glb, toidujota.glb, tosla.glb
+  Toidujota:{front:[.68,1,-2.17],rear:[.74,1.16,2.25]},
   Tosla:{front:[.64,.76,-2.05],rear:[.74,.88,2.26]},
-  Hiiluks:{front:[.74,.95,-2.43],rear:[.79,.94,2.52]},Fantoom:{front:[.76,.83,-2.51],rear:[.76,.76,2.6]}, // hiiluks.glb, fantoom.glb
+  Hiiluks:{front:[.7,1.1,-2.33],rear:[.77,1.07,2.56]},Fantoom:{front:[.6,.84,-2.49],rear:[.73,.8,2.67]}, // hiiluks.glb, fantoom.glb
   Van:{front:[.72,.86,-2.32],rear:[.92,1.2,2.33]},
   Patrol:{front:[.66,.71,-2.17],rear:[.76,.87,2.2]},
   PatrolVan:{front:[.72,.86,-2.32],rear:[.92,1.2,2.33]},
