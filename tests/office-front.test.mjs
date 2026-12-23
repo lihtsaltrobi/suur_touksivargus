@@ -9,7 +9,7 @@ import {columns} from '../public/office-shell.js'
 import {bay,stall,stripes,carPark,outline,under,door,front,grounds} from '../public/office-rules.js'
 import {spot,along} from '../public/venues.js'
 import {home} from '../public/bosscar-rules.js'
-import {start,course,length,reach,gather} from '../public/run-rules.js'
+import {start,pathOf,spotsOf,gates,reach,gather} from '../public/run-rules.js'
 import {crates,shop} from '../public/errand-rules.js'
 import {yards} from '../public/trucks-rules.js'
 import {hulls} from '../public/thing-rules.js'
@@ -68,24 +68,24 @@ test('B1758: the car park is under the house, joins the service road, and every 
   // No lamp post stands on the way out to the street.
   for(const h of t.things.filter(h=>h.kind==='lamp'))assert.ok(!ways.some(w=>w.width>=4&&distance(w.line,h.x,h.z)<w.width/2),'lamp on a road at '+along(h.x,h.z))
 })
-test('B1758: the city run is in Kadriorg, on the paths of the park, as long as it was',async()=>{
-  assert.equal(length,560);assert.equal(course.length,10)
-  assert.ok(far(start)>1000);assert.ok(spots([]).some(q=>q.name.startsWith('Linnajooks')&&q.x===start.x&&q.z===start.z))
-  const palace=project([24.7908,59.4384]);assert.ok(course.some(q=>Math.hypot(q.x-palace[0],q.z-palace[1])<45),'it passes the palace')
-  let from=start
-  for(const q of course){
-    const n=Math.ceil(Math.hypot(q.x-from.x,q.z-from.z))
-    for(let i=0;i<=n;i++){
-      const x=from.x+(q.x-from.x)*i/n,z=from.z+(q.z-from.z)*i/n,t=await tileAt(x,z)
-      assert.ok(!t.blocks.some(b=>inside(poly(b.line),x,z,1.5)),'a house at '+[x,z])
-      assert.ok(!t.ways.some(w=>w.width>=5&&distance(w.line,x,z)<w.width/2+1),'a street at '+[x,z])
-      assert.ok(!(t.ponds||[]).some(p=>inside(poly(p.line||p),x,z,1)),'water at '+[x,z])
-      // A tree mapped on a path itself is not planted.
-      assert.ok(!(t.details||[]).some(d=>d[0]==='tree'&&Math.hypot(d[1]-x,d[2]-z)<1&&!t.ways.some(w=>distance(w.line,d[1],d[2])<w.width/2)),'a tree at '+[x,z])
+test('B1942: the city run is in Hirvepark, on its paths alone, far from the office',async()=>{
+  assert.ok(far(start)>400);assert.ok(spots([]).some(q=>q.name.startsWith('Linnajooks')&&q.x===start.x&&q.z===start.z))
+  for(const way of [0,1]){
+    let from=start
+    for(const q of pathOf(way).slice(1)){
+      const n=Math.ceil(Math.hypot(q.x-from.x,q.z-from.z))
+      for(let i=0;i<=n;i++){
+        const x=from.x+(q.x-from.x)*i/n,z=from.z+(q.z-from.z)*i/n,t=await tileAt(x,z)
+        assert.ok(!t.blocks.some(b=>inside(poly(b.line),x,z,1.5)),'a house at '+[x,z])
+        assert.ok(!t.ways.some(w=>w.width>=5&&distance(w.line,x,z)<w.width/2+1),'a street at '+[x,z])
+        assert.ok(t.ways.some(w=>w.width<4&&distance(w.line,x,z)<(Math.hypot(x-start.x,z-start.z)<14?5:2)),'off the footways at '+[x,z])
+        // A tree mapped on a path itself is not planted.
+        assert.ok(!(t.details||[]).some(d=>d[0]==='tree'&&Math.hypot(d[1]-x,d[2]-z)<1&&!t.ways.some(w=>distance(w.line,d[1],d[2])<w.width/2)),'a tree at '+[x,z])
+      }
+      from=q
     }
-    const t=await tileAt(q.x,q.z);assert.ok(t.ways.some(w=>distance(w.line,q.x,q.z)<2),'a gate off the paths '+[q.x,q.z])
-    from=q
   }
+  for(let i=0;i<gates;i++)for(const q of spotsOf(i))assert.ok((await tileAt(q.x,q.z)).ways.some(w=>distance(w.line,q.x,q.z)<2),'a gate off the paths '+[q.x,q.z])
   // Room for everyone who waits, and nothing of the game's there.
   for(const q of [...centres,...spots([]).filter(q=>!q.name.startsWith('Linnajooks'))])assert.ok(Math.hypot(q.x-start.x,q.z-start.z)>gather+reach,q.name)
 })

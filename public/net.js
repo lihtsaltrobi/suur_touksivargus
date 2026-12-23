@@ -148,6 +148,7 @@ export function connect(player,event,onContact,notice){
     if(m.thief){net.thief=m.thief;net.onThief?.(m.thief)} // B1521: the shared shoplifter
     if(m.kevadtuli){net.kevadtuli=m.kevadtuli;net.onKevadtuli?.(m.kevadtuli)} // B883: the spring bonfire on Stroomi rand
     if(m.santa){if('lag' in m.santa)net.santa=m.santa;net.onSanta?.(m.santa)} // B1937: Santa's sleigh
+    if(m.cityrun)net.onCityRun?.(m.cityrun) // B1942: the city run's starts, ghost and results (run.js)
     if(m.courier)net.onCourier?.(m.courier) // B1945: the courier job as the server keeps it (jobs.js)
     if(m.daam){net.daam=m.daam;net.onDaam?.(m.daam)} // B1598: Valge daam in Haapsalu
     if(m.climate){net.climate=m.climate;net.onClimate?.(m.climate)} // B1727: the weather stations' shared season and weather

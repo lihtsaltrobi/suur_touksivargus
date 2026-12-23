@@ -26,6 +26,7 @@ const exceptions={
   'codriver-art.js':[1,'the co-driver, handed to folk() by codriver.js where he stands in the street'],
   'hitch.js':[1,'the hitchhiker in the seat of the moving car'],
   'join.js':[1,'the figure on the start screen'],
+  'run.js':[1,'the ghost of the city run\'s record: seen by one runner only, nobody can touch it'],
   'kaarealune.js':[1,'Geiro is a boy: nobody hits a minor'],
   'mall.js':[1,room],
   'market.js':[1,'the stall crowd is one mesh; market-live.js hands each of them over near the player'],

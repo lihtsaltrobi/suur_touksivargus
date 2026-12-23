@@ -54,11 +54,11 @@ test('B966 every game sends its result with one line, the doors show the leader,
   const src=f=>readFileSync(new URL('../public/'+f,import.meta.url),'utf8')
   for(const [f,line] of [['plugins/tehvandi/index.js',"w.score?.('tehvandi',j.result.points)"],['plugins/race/index.js',"w.score?.('race-'+t.id,lap)"],
     ['plugins/tunnel/index.js',"w.score?.('tunnel',time)"],['plugins/skate/index.js',"w.score?.('skate',result.points)"],['plugins/varvitehas/index.js',"w.score?.('varvitehas',round.score)"],
-    ['fps.js',"score('raudkoridor',s.score)"],['run.js',"score('run-'+mode,time)"],['city-run.js','running({w,net,toast,ui,sound,score,'],['office-desk.js','arcade({release:releaseMouse,score})'],['city-fishing.js',"score('kala',c.kg)"],['prompts.js','game.manifest.name+doorLabel(game.id)'],
+    ['fps.js',"score('raudkoridor',s.score)"],['office-desk.js','arcade({release:releaseMouse,score})'],['city-fishing.js',"score('kala',c.kg)"],['prompts.js','game.manifest.name+doorLabel(game.id)'],
     ['features.js',"import './scores.js' // B966"]])assert.ok(src(f).includes(line),f+': '+line)
   for(const id of new Set(Object.values(games).map(g=>g.plugin).filter(Boolean)))assert.ok(src('plugins/'+id+'/index.js'),id)
   const ids=readFileSync(new URL('../public/plugins/race/laps.js',import.meta.url),'utf8').match(/id:'(\w+)'/g).map(s=>'race-'+s.slice(4,-1))
   for(const id of ids)assert.ok(games[id],id+' has a board')
   const server=readFileSync(new URL('../server.mjs',import.meta.url),'utf8')
-  for(const s of ['const scores=scoreBook(process.env.GRAFFITI_DB)','...scoresField,',"'insure','scores',"])assert.ok(server.includes(s),s)
+  for(const s of ['const scores=scoreBook(process.env.GRAFFITI_DB)','...scoresField,',"'insure','scores',",'scores.put(RUN,p.uid,p.name,ms,now)'])assert.ok(server.includes(s),s)
 })

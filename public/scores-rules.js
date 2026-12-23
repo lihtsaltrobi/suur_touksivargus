@@ -12,8 +12,10 @@ export const games={
   skate:{name:'Rulahoov · parim trikk',unit:'p',min:1,max:20000,plugin:'skate'},
   varvitehas:{name:'Värvitehas · vahetus',unit:'p',min:1,max:5000,plugin:'varvitehas'},
   raudkoridor:{name:'Raudkoridor',unit:'p',min:1,max:1e6},
-  'run-run':{name:'Linnajooks · jooks',unit:'ms',low:true,min:10000,max:36e5},
-  'run-scooter':{name:'Linnajooks · tõuks',unit:'ms',low:true,min:10000,max:36e5},
+  'run-park':{name:'Linnajooks · Hirvepark',unit:'ms',low:true,min:10000,max:36e5,server:true}, // B1942: timed by the server (server/city-run.mjs)
+  // The track in Kadriorg until B1942: its times stay to be seen, apart from the new ones.
+  'run-run':{name:'Vana linnajooks · jooks',unit:'ms',low:true,min:10000,max:36e5},
+  'run-scooter':{name:'Vana linnajooks · tõuks',unit:'ms',low:true,min:10000,max:36e5},
   eksam:{name:'Inimkonna viimane eksam',unit:'%',min:10,max:100},
   kala:{name:'Kalapüük · suurim kala',unit:'kg',min:.01,max:50}
 }
