@@ -293,7 +293,7 @@ function look(){
     }
     if(town.root)for(const o of town.root.children)if(budget>0)unit(o,0)
   }
-  for(const o of scene.children)if(budget>0&&o!==town?.root&&(o.isGroup||o.type==='Object3D'))unit(o,0)
+  for(const o of scene.children)if(budget>0&&o!==town?.root&&o.name!=='umbrella'&&(o.isGroup||o.type==='Object3D'))unit(o,0)
 }
 onFrame(600,dt=>{
   if(!ghosts.parent)scene.add(ghosts)

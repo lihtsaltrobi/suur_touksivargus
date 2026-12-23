@@ -17,7 +17,7 @@ export function steerVector(dx,radius,dead=.12){
 }
 // s: {mode:'foot'|'drive'|'ski'|'seat'|'drone'|'craft'|'boat', room:'' or the room id, fists, armed (may use a weapon),
 //   weapon (its short label), grenades, drone (owned), empty (the gun has no rounds), snack, passenger (bus or tram),
-//   skip (a ride can be fast-forwarded), voice (another player is within talking range, B1518), exit (key code or null), prompt ([key,label] or null)}
+//   umbrella ('open' or 'shut' while it rains and one can be held, B1787), skip (a ride can be fast-forwarded), voice (another player is within talking range, B1518), exit (key code or null), prompt ([key,label] or null)}
 // A main button: {id,label,big?,hold:'fire'|'aim'} or {id,label,big?,key}; key buttons hold the key while pressed.
 // A chip: {id,label,key} or {id,label,step:true} (the weapon: next weapon, fists at the end).
 export function layout(s){
@@ -48,6 +48,8 @@ export function layout(s){
   if(city&&s.mode==='foot'&&s.drone)chips.push({id:'drone',label:'Droon',key:'Digit6'})
   if(city&&!s.passenger&&!s.fists&&s.mode!=='drone'&&s.empty)chips.push({id:'ammo',label:'Padrunid',key:'KeyR',title:'Osta padruneid'})
   if(s.snack&&!s.passenger&&s.mode!=='ski'&&!keys.includes('F'))chips.push({id:'snack',label:'Amps',key:'KeyF'})
+  // B1787: while it rains; held down it opens the choice (umbrella.js).
+  if(city&&s.umbrella)chips.push({id:'umbrella',label:s.umbrella==='open'?'☂ Sule vari':'☂ Ava vari',key:'Slash',title:'Vihmavari, hoia all ja vali'})
   // A boat eats the other keys; 8 (and B) still raise the binoculars there.
   if(city&&s.mode==='boat')chips.push({id:'bino',label:'🔭 Kiikar',key:'Digit8'})
   for(const k of keys)chips.push({id:'room'+k,label:k,key:keyCode(k)})

@@ -30,6 +30,7 @@ import {validGlide} from '../../public/glider-rules.js'
 import {towOf} from '../../public/farm-machines-rules.js'
 import {spotOf} from '../players.mjs'
 import {missed} from '../../public/interp.js'
+import {allowed as umbrellaOf} from '../../public/umbrella-rules.js' // B1787
 import {validBail,rollOf,left} from '../../public/rollaway-rules.js'
 import {fell} from './bags.mjs'
 import {moved as movedHome} from './homelock.mjs'
@@ -135,6 +136,7 @@ export const presence={
     p.roll=r==='city'&&m.pos.roll?rollOf(m.pos.roll,p,w.room('city').values['ride:'+m.pos.roll.id],rolled,(now-rolledAt)/1000):undefined
     if(p.roll!==rolled)c.rolledAt=now
     p.stand=standOf(p.bus,m.pos.stand,transitLines) // B1362: standing inside it, clamped to the cabin
+    p.umbrella=umbrellaOf(m.pos.umbrella,p,now) // B1787: a known umbrella, only where one can be held
     unsent.add(p)
     // B1631: the race's gates and lap time on the server's clock (server/laps.mjs), from the positions let through above.
     if(w.laps&&(r==='race'||was==='race'))w.laps.guard(()=>w.laps.pos(p,w.room('race').values,now))

@@ -660,6 +660,15 @@ body:not(.touch) #tasks:has(#jobStep:not([hidden])) #pet{top:calc(5% + 134px)}
 #actions div{display:grid;gap:6px}
 #actions div button{min-height:44px;text-align:left;background:#ffffff0d;padding:10px 14px;border-radius:10px;overflow-wrap:anywhere}
 #actions div button:is(:hover,:focus-visible){background:var(--gold);color:var(--ink);outline:none}
+/* B1787: the choice of umbrella. */
+#umbrellas{width:min(520px,96vw);padding:18px;max-height:96dvh;overflow:auto}
+#umbrellas h2{margin:0 40px 14px 4px;font-size:21px}
+#umbrellas div{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+#umbrellas div button{display:grid;justify-items:center;gap:4px;padding:8px 2px 9px;border-radius:14px;background:#82c4c72e;border:3px solid transparent;font-size:13px;line-height:1.15}
+#umbrellas canvas{width:min(88px,100%);aspect-ratio:1}
+#umbrellas div button[aria-pressed=true]{border-color:var(--gold)}
+#umbrellas div button:is(:hover,:focus-visible){background:var(--gold);color:var(--ink);outline:none}
+@media(max-width:480px){#umbrellas{padding:14px 10px}#umbrellas div{gap:5px}#umbrellas div button{font-size:12px;letter-spacing:-.02em}}
 #busstops[open]{display:flex;flex-direction:column;max-width:min(440px,94vw);max-height:90dvh;padding:clamp(12px,3vw,24px);gap:10px}
 #busstops h2,#busstops p{margin:0;overflow-wrap:anywhere}
 #busstops p{color:#bfd1de;line-height:1.35}

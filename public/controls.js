@@ -9,7 +9,7 @@ const rows=[
   [['Escape','Esc',1],['Backquote','ˇ',1],...'1234567890'.split('').map(d=>['Digit'+d,d,1]),['Minus','−',1],['Equal','+',1],['Delete','Del',1]],
   [['Tab','Tab',1.5],...'QWERTYUIOP'.split('').map(c=>['Key'+c,c,1]),['BracketLeft','[',1],['BracketRight',']',1],['Backslash','\\',1.5]],
   [['CapsLock','Caps',1.75],...'ASDFGHJKL'.split('').map(c=>['Key'+c,c,1]),['Semicolon','Ö',1],['Quote','Ä',1],['Enter','Enter',2.25]],
-  [['Shift','Shift',2.25],...'ZXCVBNM'.split('').map(c=>['Key'+c,c,1]),['Comma',',',1],['Period','.',1],['Slash','/',1],['Shift','Shift',2.75]],
+  [['Shift','Shift',2.25],...'ZXCVBNM'.split('').map(c=>['Key'+c,c,1]),['Comma',',',1],['Period','.',1],['Slash','-',1],['Shift','Shift',2.75]],
   [['Control','Ctrl',1.5],['Alt','Alt',1.5],['Space','Space',6.5],['AltRight','AltGr',1.5],['ArrowLeft','←',1],['arrows','',1],['ArrowRight','→',1],['ControlRight','Ctrl',1]]
 ]
 const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}

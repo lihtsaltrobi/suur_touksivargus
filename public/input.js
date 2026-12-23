@@ -182,6 +182,7 @@ export function touchState(){
     empty:city&&!fists&&!G.rifle&&!roundsOf(stats,armed()),snack:!!stats.snack,passenger:!!G.passenger,
     exit:(p.ride&&G.action?.key!=='U'&&!p.cab)||p.seat?'KeyE':w.game||cab.riding||copter.flying||/^(J · |Linnajooks|Poeskäik)/.test(G.objective||'')?'KeyX':null,
     // B1490: ⏩ presses K, the fast-forward of a bus, tram, train or coach ride and of an ordered taxi.
+    umbrella:city?G.umbrella||null:null, // B1787 (umbrella.js)
     voice:!!G.voiceNear, // B1518: someone to talk to (voicechat.js)
     skip:city&&(cab.riding||canHurry(G.passenger)||!!G.sailing||!!G.flight), // B1512: also on a ferry at sea; B1581: on a holiday flight
     prompt}

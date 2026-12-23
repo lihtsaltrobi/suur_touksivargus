@@ -88,6 +88,7 @@ export const bindings=[
   {keys:['F2'],short:'viga',group:K,where:'kõikjal',text:'Teata veast: vali klõpsu või puudutusega asi või koht ja kirjelda, mis on valesti. Enne saatmist näed kõike, mis läheb; nime ega pilti ei saadeta.'},
   {keys:['KeyC'],short:'riided',group:K,where:'kodus või Riidepoes',text:'Vaheta riideid. Kinnita salvestab, Loobu jätab vanad.'},
   // Muu
+  {keys:['Slash'],short:'vari',group:M,where:'vihma või lumega',text:'Ava või sulge vihmavari (klahv parema Shifti kõrval), ka tõukeratta ja jalgratta seljas. Hoia all, et valida, milline. Autos, toas ja võitluses läheb see ise ära ja tuleb tagasi.'}, // B1787
   {keys:['KeyV'],short:'heli',group:M,where:'kõikjal',text:'Heli sisse või välja.'},
   {keys:['KeyN'],short:'muusika',group:M,where:'kõikjal',text:'Muusika: chill house, hard rock, klassika või väljas.'},
   {keys:['KeyX'],short:'lahku',group:M,where:'kõikjal',text:'Lahku minimängust, katkesta kulleritöö, linnajooks, poeskäik või kontoritöö.'},
@@ -143,6 +144,7 @@ export const touch=[
   ['Relva nupp','Järgmine relv, viimase järel rusikad.'],
   ['Kollane nupp','Ilmub, kui lähedal saab midagi teha (autosse, uksest sisse…).'],
   ['Väikesed nupud','Granaat, droon, padrunid, amps, ⏩ ja minimängu klahvid, kui need sobivad.'],
+  ['☂ Vari','Ilmub, kui sajab: puudutus avab või sulgeb vihmavarju, hoia all, et valida, milline.'],
   ['Välju, Lahku','☰ all: sõidukist välja või minimängust, taksost, kulleritööst lahku.'],
   ['⏩','Kiirkeri bussi, trolli, trammi, rongi või kaugbussi sõit sihtpeatusse (ilma sihtpeatuseta vali see enne) või tellitud takso sõit kohale, nagu K.'],
   ['Suuskadel','Hoia Hüppa ja lase lahti, et hüpata. Juhtkang keerab, uisutab ja pidurdab, õhus pöörab ja teeb saltot. Haare 1 ja 2 haaravad suusast.'],
@@ -154,7 +156,7 @@ export const touch=[
 ]
 // What a key code looks like on a chip in the list.
 const names={Space:'Space',Shift:'Shift',Enter:'Enter',Escape:'Esc',Delete:'Del',Equal:'+',Minus:'−',
-  Backquote:'ˇ',Semicolon:'Ö',Quote:'Ä',BracketLeft:'[',BracketRight:']',NumpadAdd:'Num+',NumpadSubtract:'Num−',ArrowLeft:'←',ArrowRight:'→',ArrowUp:'↑',ArrowDown:'↓'}
+  Backquote:'ˇ',Semicolon:'Ö',Quote:'Ä',Slash:'-',BracketLeft:'[',BracketRight:']',NumpadAdd:'Num+',NumpadSubtract:'Num−',ArrowLeft:'←',ArrowRight:'→',ArrowUp:'↑',ArrowDown:'↓'}
 export const keyName=c=>names[c]||c.replace(/^(Key|Digit)/,'')
 // The labels per key code, first binding first: the key cap shows the first short word.
 export function byKey(){

@@ -250,6 +250,7 @@ import './parnu.js' // B1594
 import './daam.js' // B1598
 import './kevadtuli.js' // B883
 import './santa.js' // B1937
+import './umbrella.js' // B1787: the player's own umbrella in rain and snow
 import './climate.js' // B1727: weather stations set the season and the weather
 import './ski-music.js' // B1065: a quiet song on the ski slopes (media/ski.mp3)
 import './ski-play.js' // B1887: tricks on the slopes: points, hints, snow spray
