@@ -13,9 +13,11 @@ export const shades={
   skin:['skin',1],skind:['skin',[.84,.7,.57]],skine:['skin',[.9,.7,.53]],mouth:['skin',[.22,.11,.09]],
   hair:['hair',1],hairm:['hair',.74],hairs:['hair',.54],hairu:['hair',.38],hairb:['hair',.42],
   coat:['coat',1],coatd:['coat',.74],low:['low',1],lowl:['low',1.22],lowh:['low',1.4],lowd:['low',.7],shoe:['shoe',1],shoed:['shoe',.72],
+  hat:['hat',1],hatl:['hat',1.18],hatd:['hat',.7],band:['band',1],frame:[0x30282d,1],scarf:['scarf',1],scarfd:['scarf',.72],scarfw:['scarfw',1],tie:[0x282639,1],gold:[0xffbc18,1],gem:[0xd8f3ff,1],
   white:[0xfffaf4,1],whited:[0xe9e4e0,1],lid:[0x221c1e,1],iris:[0x232952,1],pupil:[0x12142a,1]
 }
-const sided=['arm','fore','hand','thigh','shin','shoe','iris','pupil'],drawn=['face','lids','iris','pupil']
+// By the start of a piece's name: made once for his left and mirrored; without an outline of its own.
+const sided=/^(arm|fore|hand|thigh|shin|sock|shoe|flap|iris|pupil)/,drawn=/^(face|lids|iris|pupil)/
 const colour=new T.Color(),part=new T.Color()
 const tone=(look,name)=>{const [c,k]=shades[name];return colour.set(typeof c==='string'?look[c]:c).multiply(part.setRGB(...k.length?k:[k,k,k])).getHex()}
 // The other side's piece: x turned round, and with it the way the corners run.
@@ -51,7 +53,13 @@ async function bytes(){
   if(url.protocol==='file:'){const {readFile}=await import('node:fs/promises');const b=await readFile(url);return b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength)}
   const r=await fetch(url,{signal:AbortSignal.timeout(20000)});if(!r.ok)throw Error('http '+r.status);return r.arrayBuffer()
 }
-// {pieces: Map(name → [his left or the only one, the mirrored one], each {parts:[[colour, geometry]], edge}), at}, null without the file.
+// One side of a piece: parts [[colour, geometry]] and its outline, made when somebody first wears it.
+class Piece{
+  constructor(parts,edged){this.parts=parts;this.edged=edged}
+  get edge(){return this.rim??=this.edged?grown(this.parts.filter(q=>q[0]!=='skine').map(q=>q[1])):null} // without the hollow of the ear
+}
+const ready=g=>{g.computeVertexNormals();g.computeBoundingBox();return g}
+// {pieces: Map(name → [his left or the only one, the mirrored one]), at}, null without the file.
 export async function load(read=bytes){
   try{
     const {scene}=await new GLTFLoader().parseAsync(await read(),''),pieces=new Map(),at={}
@@ -60,13 +68,10 @@ export async function load(read=bytes){
       const [name,what]=o.name.split('_')
       if(name==='at')at[what]=new T.Vector3().setFromMatrixPosition(o.matrixWorld)
       if(!o.isMesh||!shades[what])return
-      const geo=o.geometry.clone().applyMatrix4(o.matrixWorld);geo.computeVertexNormals();geo.computeBoundingBox()
-      if(!pieces.has(name))pieces.set(name,[{parts:[]}]);pieces.get(name)[0].parts.push([what,geo])
+      if(!pieces.has(name))pieces.set(name,[new Piece([],!drawn.test(name))])
+      pieces.get(name)[0].parts.push([what,ready(o.geometry.clone().applyMatrix4(o.matrixWorld))])
     })
-    for(const [name,list] of pieces){
-      if(sided.includes(name))list.push({parts:list[0].parts.map(([what,geo])=>{const g=mirror(geo);g.computeVertexNormals();g.computeBoundingBox();return [what,g]})})
-      if(!drawn.includes(name))for(const p of list)p.edge=grown(p.parts.filter(q=>q[0]!=='skine').map(q=>q[1])) // without the hollow of the ear
-    }
+    for(const [name,list] of pieces)if(sided.test(name))list.push(new Piece(list[0].parts.map(([what,geo])=>[what,ready(mirror(geo))]),list[0].edged))
     if(!pieces.has('head')||!at.eye)throw Error('no head in it')
     return {pieces,at}
   }catch(e){
@@ -79,14 +84,26 @@ let stored=null
 if(typeof document!=='undefined')try{stored=localStorage.getItem('newfolk')}catch{} // the server loads this file too, and Node warns about its localStorage
 if(wanted(globalThis.location?.search,stored))folk=await load()
 
-// The file covers exactly these clothes and this hair; null for anybody else.
-export const folkFor=({woman,style,kit,top,bottom,feet,scarf})=>
-  folk&&!woman&&!style&&!kit&&!top&&!bottom&&!feet&&!scarf?folk:null
-// The meshes of a piece, hung on g. side: 0 his left, 1 his right. bend: a change of the shape (the torso's weight), its name
+// What each slot wears: the pieces' names by the indices of appearance.js. A name with w at its end is a woman's own.
+// Sleeves of a top: the piece of the upper arm and that of the forearm, 3 is the bare one.
+const sleeves=[[0,0],[1,3],[1,3],[3,3],[4,3],[5,5],[6,6],[7,7],[1,3],[9,9],[10,10]]
+// Null for anybody the file has not every piece for: he is built by hand as before.
+export function folkFor({woman,style,gear,top,bottom,feet,scarf}){
+  if(!folk)return null
+  const has=name=>folk.pieces.has(name),own=name=>woman&&has(name+'w')?name+'w':name,[arm,fore]=sleeves[top],leg=top===10?top:bottom
+  const wear={head:woman?'headw':'head',face:woman?'facew':'face',hair:own('hair'+style),torso:woman?`torso${top}w`:'torso'+top,arm:'arm'+arm,fore:'fore'+fore,
+    thigh:own('thigh'+leg),shin:own('shin'+leg),shoe:'shoe'+feet,...gear&&{gear:'gear'+gear},...scarf&&{scarf:'scarf'}}
+  if(!Object.values(wear).every(has))return null
+  for(const more of ['high','knot'])if(has(own(more+style)))wear[more]=own(more+style)
+  // A woman's head is a little smaller, about the foot of the neck.
+  const k=woman?.95:1,small=v=>v.set(v.x*k,1.5+(v.y-1.5)*k,v.z*k)
+  return {...folk,wear,head:woman?{key:'w',fn:small}:null,at:woman?{eye:small(folk.at.eye.clone()),look:small(folk.at.look.clone())}:folk.at}
+}
+// The meshes of a piece (or of what a slot wears), hung on g. side: 0 his left, 1 his right. bend: a change of the shape (the torso's weight), its name
 // is the key it is kept under.
-const bent=new Map()
-export function hang(g,made,name,look,side=0,bend){
-  const list=made.pieces.get(name),p=list[side]||list[0]
+const bent=new Map(),most=400
+export function hang(g,made,slot,look,side=0,bend){
+  const name=made.wear?.[slot]||slot,list=made.pieces.get(name),p=list[side]||list[0]
   return p.parts.map(([what,geo],i)=>{
     const m=piece(g,bend?.key?bentOf(geo,name+what,bend):geo,tone(look,what))
     m.userData.edge=i||!p.edge?null:bend?.key?bentOf(p.edge,name+'edge',bend):p.edge
@@ -98,9 +115,26 @@ function bentOf(geo,name,{key,fn}){
   if(!bent.has(key)){
     const g=geo.clone(),p=g.attributes.position,v=new T.Vector3()
     for(let i=0;i<p.count;i++){fn(v.fromBufferAttribute(p,i));p.setXYZ(i,v.x,v.y,v.z)}
-    g.computeVertexNormals();g.computeBoundingBox();bent.set(key,g)
+    bent.set(key,ready(g));if(bent.size>most)bent.delete(bent.keys().next().value)
   }
   return bent.get(key)
+}
+// The head with its hair and what it wears on it. A hat covers the high locks, sits looser on a full head of hair and puts a
+// bun under its brim; long hair lies over a hood.
+export const earsAt=[1.985,1.95,1.93,1.92,1.95,1.99,1.95,1.935] // the middle of a cat's ear on each cut
+const loose=[1,1.04,1,1,1.05,1.07,1.01,1],hats=new Set([1,3,5,6])
+const chain=(...list)=>{const on=list.filter(Boolean);return on.length?{key:on.map(b=>b.key).join(),fn:v=>{for(const b of on)b.fn(v)}}:undefined}
+export function headOf(body,made,look,{style,gear,hood,jewel}){
+  const hat=hats.has(gear),lie=hood&&(style===4||style===6)&&{key:'hood',fn(v){const t=Math.min(1,Math.max(0,(1.6-v.y)/.14));if(style===4)v.z+=.075*t;else v.z-=.03*t}}
+  for(const slot of ['head','face','jaw'])if(made.wear[slot])hang(body,made,slot,look,0,made.head)
+  // The tips that reach above the line of a hat are pressed under it.
+  const press=hat&&(!style||style===5)&&{key:'press',fn(v){const top=1.782-.1*v.z;if(v.y>top)v.y=top+(v.y-top)*.12}}
+  hang(body,made,'hair',look,0,chain(press,lie,made.head))
+  if(!hat&&made.wear.high)hang(body,made,'high',look,0,chain(lie,made.head))
+  if(made.wear.knot)hang(body,made,'knot',look,0,chain(hat&&{key:'hat'+style,fn(v){if(style===3){v.y-=.235;v.z+=.150}else{v.y-=.215;v.z+=.10}}},made.head))
+  if(made.wear.gear)hang(body,made,'gear',look,0,chain(hat&&loose[style]!==1&&{key:'loose'+style,fn(v){v.x*=loose[style];v.z*=loose[style]}},made.head))
+  if(jewel&1)hang(body,made,'jewel1',look,0,made.head)
+  for(const slot of ['jewel2',...made.wear.scarf?['scarf']:[]])if(slot!=='jewel2'||jewel&2)hang(body,made,slot,look)
 }
 // Where an iris stands (side 0: his left eye) for a look x to the side and y up, -1 to 1: it slides over the face there,
 // which is turned a little outwards.
