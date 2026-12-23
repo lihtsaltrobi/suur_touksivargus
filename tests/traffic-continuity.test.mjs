@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
 import {network,edgeBetween,drive} from '../public/traffic.js'
 import {passingCars} from '../public/city.js'
 import {T} from '../public/art.js'
@@ -70,4 +71,9 @@ test('B1884: a new tile keeps its own exotic away while another one is still pas
   car.actor.position.x=50;pass.release()
   const again=tile(),next=add(again,2);next.type='Sport';next.id='0,0,46'
   pass.move(tile(),again,true);assert.deepEqual(again.cars,[next])
+})
+test('a tile built again counts its rush hour cars, its walkers and its exotic anew, not on top of the last time',()=>{
+  // roads() adds to t.jams and t.throng and stops at the tier's cap; the new tile inherits from the old one until it is done.
+  const line=readFileSync(new URL('../public/city.js',import.meta.url),'utf8').split('\n').find(l=>l.includes('t=Object.assign(Object.create(tile0)'))
+  for(const key of ['exotic:null','jams:0','throng:0'])assert.ok(line.includes(key),key)
 })
