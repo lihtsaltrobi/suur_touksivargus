@@ -50,8 +50,9 @@ test('without the file the plain shapes stand in',()=>without(()=>{
   assert.ok(!modelled());assert.equal(thing(new T.Group(),'pistol'),null)
   const a=person(new T.Group()),g=holdGun(a,2);assert.equal(draws(g),1);assert.equal(triangles(g),288)
 }))
+// B883: the sausage on a stick is drawn from plain shapes, as the market's goods and the plate are.
 // How much of the food is there: the volume its corners span, or for a cup how high its drink stands.
-const foods=Object.keys(looks).filter(k=>k!=='market'&&k!=='plate')
+const foods=Object.keys(looks).filter(k=>!['market','plate','vorst'].includes(k))
 const spread=(k,f)=>{const g=new T.Group();looks[k](g,f,0);return [...g.children[0].geometry.attributes.position.array].map(v=>v.toFixed(4)).join()+[...g.children[0].geometry.attributes.color.array].map(v=>v.toFixed(2)).join()}
 test('each food is one mesh, and every bite and sip changes it',()=>{
   for(const k of foods){

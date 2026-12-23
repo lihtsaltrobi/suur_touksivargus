@@ -21,6 +21,7 @@ import {plan as lembitu} from './plugins/lembitu/rules.js'
 import {pay as curling} from './plugins/jaakeegel/rules.js'
 import {spot as thief,reward} from './thief-rules.js'
 import {yard,pay as daam} from './daam-rules.js'
+import {site as fire,place as firePlace,name as fireName,most as fireMost,pay as firePay,kinds as wood} from './kevadtuli-rules.js'
 import {door as tower,dayCap} from './sniper-rules.js'
 import {spot as jasper,list as wanted} from './jasper-rules.js'
 import {spot as kapajev,parts} from './kapajev-rules.js'
@@ -74,6 +75,10 @@ game('jaakeegel','Jääkeegel','Lükka kivi pesa keskele.',()=>{
   const won=other=>curling({over:1,score:[1,0],teams:[['a'],other]},'a')
   return range(won([]),won(['b']))
 })
+
+// ---- B883: once an hour, for whoever brings wood to the bonfire or dances round it.
+register({id:'kevadtuli',kind:'job',title:fireName,line:'Too kevadtulele puid ja tantsi ringis.',at:{...fire,label:firePlace},near:30,pay:()=>range(firePay.wood+wood.small.points,fireMost)+' lõke',earns:['kevadtuli'],
+  steps:['Mine Stroomi randa lõkkeplatsile','Vii riidast sületäis puid lõkke juurde','Kui lõke põleb, tantsi ringis kaasa']})
 
 // ---- The main mission. story.js follows it: a step is a chapter.
 register({id:'story',kind:'main',title:story,line:'Rämpsu-Raivo otsib oma kadunud tõuksi.',steps:['Lugu ootab']})

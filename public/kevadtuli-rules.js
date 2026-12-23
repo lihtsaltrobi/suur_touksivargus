@@ -32,7 +32,7 @@ export const wall=ms=>hhmm.format(ms)
 export const spot=(deg,r)=>({x:site.x+Math.cos(deg*Math.PI/180)*r,z:site.z+Math.sin(deg*Math.PI/180)*r})
 const towards=q=>headingOf(site.x-q.x,site.z-q.z)
 export const pile={...spot(180,20),a:Math.PI/2},board={...spot(135,19),a:-Math.PI/4}
-export const stall={...spot(315,14),a:Math.atan2(-1,1)},stage={...spot(225,10)}
+export const stall={...spot(315,14),a:-Math.PI/4},stage={...spot(225,10)}
 export const benches=[0,45,90,270].map(deg=>{const q=spot(deg,9.2);return {...q,a:towards(q)}})
 export const near={pile:2.6,stack:4.4,board:2.4,stall:2.6,light:6.5,ring:9,slack:2.5} // slack: the server's allowance for lag
 export const ringR=4.9,outerR=6.6

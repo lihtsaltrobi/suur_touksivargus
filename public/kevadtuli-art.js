@@ -5,6 +5,7 @@
 // adds a light or makes a shader program during play. Colours: docs/art-direction.md.
 import {T,group,box,cyl,orb,spire,lit,sign,batch} from './art.js'
 import {LAMP} from './lit-rules.js'
+import {headingOf} from './facing.js'
 import {floors} from './clearings.js'
 import {solid} from './city.js'
 import {layer,lie,texture} from './lamps.js'
@@ -61,10 +62,10 @@ function pennants(g,height){
     cyl(g,0xefe6d2,x,q.y+1.75,z,.11,3.5,.11);cyl(g,0x5d8c3c,x,q.y+3.55,z,.24,.14,.24)
     lit(g,0xffc06a,LAMP,x,q.y+3.1,z,.24,.32,.24);cyl(g,bark,x,q.y+3.29,z,.34,.05,.34)
     const n=poles[i+1];if(!n)return
-    const X=n.x-site.x,Z=n.z-site.z,at=f=>[x+(X-x)*f,q.y+3.4+(n.y-q.y)*f-1.7*f*(1-f),z+(Z-z)*f],a=Math.atan2(X-x,Z-z)
+    const X=n.x-site.x,Z=n.z-site.z,at=f=>[x+(X-x)*f,q.y+3.4+(n.y-q.y)*f-1.7*f*(1-f),z+(Z-z)*f],a=headingOf(x-X,z-Z)
     for(let k=0;k<10;k++){
       const [u,v,w]=at((k+.5)/10),[u0,v0,w0]=at(k/10),[u1,v1,w1]=at((k+1)/10),d=Math.hypot(u1-u0,w1-w0)
-      const s=group(g,(u0+u1)/2,(v0+v1)/2,(w0+w1)/2,a);box(s,0xefe6d2,0,0,0,.025,.025,d+.03).rotation.x=-Math.atan2(v1-v0,d)
+      const s=group(g,(u0+u1)/2,(v0+v1)/2,(w0+w1)/2,a);box(s,0xefe6d2,0,0,0,.025,.025,d+.03).rotation.x=-Math.atan((v1-v0)/d)
       const f=spire(group(g,u,v-.2,w,a),[0xe8c04a,0x5d8c3c,0xb8523a,0xadc2cf][(i+k)%4],0,0,0,.05,.38,.36);f.rotation.x=Math.PI
     }
   })

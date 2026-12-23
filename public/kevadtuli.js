@@ -27,6 +27,7 @@ import {daylightAt} from './clock.js'
 import {releaseMouse} from './input.js'
 import * as sound from './sound.js'
 import {toast,mapMarks} from './hud.js'
+import {track} from './job-registry.js'
 import {G,onSetup,onFrame,onPrompt,testApi,ask,deed,p,w,stats,net,ui,town,outside,camera,floor,down,distance} from './game.js'
 
 // A polka in G written for this fire, eight bars played twice.
@@ -40,7 +41,7 @@ const polka=tune(126,[
 const shop={x:-2509.5,z:-1179.3,name:'Kadaka Naelakamber'} // the hardware shop nearest to the beach
 const c={},q={x:0,z:0,a:0},now=()=>held??net.now()+(view?.shift||0)+skew
 let view=null,you=null,skew=0,held=null,asked=0,looked='',show=null,fest=null,marked=false,told=0,phase='',phaseId=0,secs=0,clock=0
-let since=0,turned=0,leaving=0,roast=0,held0=0,bus=null,heard=0,text='',board=null,drift=0,last=''
+let since=0,turned=0,leaving=0,roast=0,held0=0,bus=null,heard=0,text='',notedId=0,notedPhase='',board=null,drift=0,last=''
 const loads=new Map(),mark={id:'kevadtuli',x:K.site.x,z:K.site.z,color:0xff8b1f,icon:'🔥',label:K.name}
 const free=()=>p.room==='city'&&!w.game&&!p.ride&&!p.seat&&!p.carry&&!p.swimming&&!ui.modal&&!down()&&!G.boat&&!G.heli
 const mine=()=>view?view.ring.indexOf(net.id):-1
@@ -76,6 +77,7 @@ function receive(m){
 onSetup(()=>{
   net.onKevadtuli=receive;if(net.kevadtuli)receive(net.kevadtuli)
   kindle(outside)
+  track('kevadtuli',{note:()=>{const q=K.at(now());return q.phase==='rest'||q.phase==='embers'?'Järgmine kogunemine kell '+K.wall(K.upcoming(now())):''}})
   // Every hardware shop of the map sells the big load over its counter.
   chats.push(s=>s.id==='raud'&&['🔥 Alused ja kuivad lauad kevadtulele · €'+K.kinds.big.price,()=>send({buy:true})])
 })
@@ -103,7 +105,7 @@ function open(){
 }
 function close(){
   if(!fest)return
-  dispose(fest.g);dispose(fest.crowd);fest=null;out();setBenches('kevadtuli',[]);sat=''
+  dispose(fest.g);dispose(fest.crowd);fest=null;out();setBenches('kevadtuli',[]);sat=0
   if(pit.solid)pit.solid.h=pit.y+.3
 }
 const beatOf=t=>(t-K.from.burn)*polka.bpm/60
@@ -150,17 +152,21 @@ function step(g,body){
 }
 
 // ---- The fire and what stands round it.
-let sat='',puffed=0
+let sat=0,puffed=0
 function things(dt,metres){
   const t=c.t,size=K.sizeOf(wood(),t),by=view?.id===c.id&&view.by
   // The stack grows log by log, not in jumps of a load.
   drift+=(size-drift)*(held==null?Math.min(1,dt*1.5):1)
   const power=K.strength(t,by),left=K.standing(t),dark=t<K.from.burn?0:Math.min(1,(t-K.from.burn)/160)
   pose(fest,drift,left,dark)
-  fest.things.forEach((o,k)=>{const s=K.up(k,t);o.visible=s>.01;if(o.visible)o.scale.set(k===7?1:s,s,k===7?1:s)})
+  let ready=0
+  for(let k=0;k<fest.things.length;k++){
+    const o=fest.things[k],s=K.up(k,t),flat=k===7?1:s;o.visible=s>.01
+    if(o.visible)o.scale.set(flat,s,flat)
+    if(k<4&&s>.98)ready|=1<<k
+  }
   if(pit.solid)pit.solid.h=pit.y+Math.max(.3,left*3*drift)
-  const ready=[0,1,2,3].filter(k=>K.up(k,t)>.98).join()
-  if(ready!==sat){sat=ready;setBenches('kevadtuli',ready?ready.split(',').map(k=>{const b=K.benches[k];return seat(b.x,b.z,b.a,0,0,floor(b.x,b.z)+.49,2.4,0,{r:1.1,view:'kevadtule ääres'})}):[])}
+  if(ready!==sat){sat=ready;setBenches('kevadtuli',K.benches.filter((_,k)=>ready>>k&1).map(b=>{return seat(b.x,b.z,b.a,0,0,floor(b.x,b.z)+.49,2.4,0,{r:1.1,view:'kevadtule ääres'})}))}
   burn(power,drift,K.heat(t),Math.min(1,1.5*(1-daylightAt(G.minutes))),secs,camera)
   if(power>.05||t>K.from.embers&&t<K.total-30){
     puffed+=dt*share(Math.min(70,metres*.6),simple())*(power>.05?3.2*power:.8)
@@ -168,10 +174,9 @@ function things(dt,metres){
   }
 }
 function notice(){
-  const s=K.notice(now(),c)
-  if(s===text&&board?.parent)return
+  if(board?.parent&&notedId===c.id&&notedPhase===c.phase)return
   if(board)dispose(board)
-  text=s;const g=group(outside,K.board.x,floor(K.board.x,K.board.z),K.board.z,K.board.a)
+  const s=text=K.notice(now(),c);notedId=c.id;notedPhase=c.phase;const g=group(outside,K.board.x,floor(K.board.x,K.board.z),K.board.z,K.board.a)
   g.name=K.name+' · teade';sign(g,s,0,1.38,.04,2.8,.36,'#efe6d2','#5c3d2b');board=g
 }
 // What the players carry, on their arms, or on the roof of what they drive.
@@ -208,6 +213,7 @@ function music(metres){
   if(to>start){for(const n of due(song,start-zero,to-zero))play(live,bus.gain,n.voice,n.n,n.when+zero-t,n.seconds,n.level);heard=to}
 }
 
+const turnTo=a=>a-2*Math.PI*Math.round(a/(2*Math.PI)) // the short way round
 // ---- In the ring: the player is carried along by its sway, may look about, and walks out of it by walking.
 function dancing(dt){
   const n=mine()
@@ -217,7 +223,7 @@ function dancing(dt){
   const k=Math.min(1,since/.8),e=k>=1?1:Math.min(1,dt*7)
   p.x+=(q.x-p.x)*e;p.z+=(q.z-p.z)*e
   const s=K.swing(c.t)
-  if(k<1)p.a+=Math.atan2(Math.sin(q.a-p.a),Math.cos(q.a-p.a))*e;else p.a-=s-turned // the camera goes round with the ring
+  if(k<1)p.a+=turnTo(q.a-p.a)*e;else p.a-=s-turned // the camera goes round with the ring
   turned=s;p.y=floor(p.x,p.z);G.vy=0;G.grounded=true
 }
 
