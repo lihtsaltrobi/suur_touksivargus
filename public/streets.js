@@ -488,6 +488,29 @@ export function arrowShape(letters){
   }
   return out
 }
+// How high over the ground a ramp's side is taken for a wall, not an open span, metres.
+const RAMP=4.5
+// The part of a convex polygon that lies inside, cut along the edge itself: [polygons]. Halved first where the edge runs
+// through it more than once.
+export function within(poly,inside,least=.5){
+  const on=poly.map(([x,z])=>inside(x,z)),n=on.filter(Boolean).length,[x0,x1,z0,z1]=bounds(poly),size=Math.max(x1-x0,z1-z0)
+  const turns=on.filter((v,i)=>v!==on[(i+1)%on.length]).length
+  if(size>4.01||turns>2&&size>least){
+    const axis=x1-x0>=z1-z0?0:1,at=axis?(z0+z1)/2:(x0+x1)/2
+    return [false,true].flatMap(more=>{const half=clipAxis(poly,axis,at,more);return half.length<3?[]:within(half,inside,least)})
+  }
+  if(!n||n===poly.length)return n?[poly]:[]
+  const out=[]
+  poly.forEach((p,i)=>{
+    const q=poly[(i+1)%poly.length]
+    if(on[i])out.push(p)
+    if(on[i]===on[(i+1)%poly.length])return
+    let a=0,b=1
+    for(let k=0;k<8;k++){const m=(a+b)/2;if(inside(p[0]+(q[0]-p[0])*m,p[1]+(q[1]-p[1])*m)===on[i])a=m;else b=m}
+    const f=on[i]?a:b;out.push([p[0]+(q[0]-p[0])*f,p[1]+(q[1]-p[1])*f])
+  })
+  return out.length<3?[]:[out]
+}
 // B957: the centres and radii of up to two junction patches a piece of road lies in (radius 0: none).
 const away=[0,0,0,0,0,0],patches=hits=>[...hits[0]||[0,0,0],...hits[1]||[0,0,0]]
 // B1668: snow: whether the plough's banks are laid along the kerbs (winter; the season is set once at load, season.js).
@@ -1203,6 +1226,7 @@ export function pavement(t,{snow=seasonCover.snow.value>0}={}){
         }
         street=0
       }
+      const ramps=t.grid&&t.grades?t.grades.filter(g=>g.kind==='deck'):[],high=(g,x,z)=>deckAt(t,g,x,z)-terrain(t,x,z)
       for(const {way,polys,top} of list?.fill||[])for(let i=0;i<polys.length;i+=1+2*polys[i]){
         const poly=[]
         for(let k=0;k<polys[i];k++)poly.push([polys[i+1+2*k],polys[i+2+2*k]])
@@ -1210,7 +1234,17 @@ export function pavement(t,{snow=seasonCover.snow.value>0}={}){
         if(++n%40===0&&late())yield
         const [x,z]=poly[0]
         paving=patternOf(way);street=codeOf(way,0,3)
-        area(poly,top?.0705:.06,lookOf(way).color,on(way),.5,patches(around(near(),way,x,z,4)))
+        const h=top?.0705:.06,color=lookOf(way).color,touch=patches(around(near(),way,x,z,4))
+        // Between a ramp and the street beside it at the ground: up on the ramp to its own edge, and on the ground from there.
+        const [x0,x1,z0,z1]=bounds(poly),g=ramps.length?carrier(t.grades,way):null
+        const by=ramps.filter(r=>r.box[0]-9<x1&&r.box[2]+9>x0&&r.box[1]-9<z1&&r.box[3]+9>z0&&high(r,x,z)>.25)
+        if(by.length){
+          const low=(u,v)=>!by.some(r=>onDeck(t,r,u,v))
+          if(by.includes(g))for(const part of within(poly,(u,v)=>onDeck(t,g,u,v)))area(part,h,color,on(way),.5,touch)
+          if(!by.includes(g)||high(g,x,z)<RAMP&&capsNear(x0-2,z0-2,x1+2,z1+2,way).some(c=>c.way.width>=5&&!c.way.bridge&&!carrier(t.grades,c.way)))
+            for(const part of within(poly,low))area(part,h,color,on(by.includes(g)?null:way),.5,touch)
+        }
+        else area(poly,h,color,on(way),.5,touch)
         paving=street=0
       }
     },

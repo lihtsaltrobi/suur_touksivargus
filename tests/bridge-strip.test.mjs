@@ -107,3 +107,15 @@ test('by a viaduct a street sign stands behind the pavement, not on the asphalt 
   assert.ok(safePost(t,40,55.5,no,off),'elsewhere as before')
   assert.ok(!safePost(t,40,55.5,no,off,()=>2.2));assert.ok(safePost(t,40,57.5,no,off,()=>2.2))
 })
+test('B1923 the thin bars of a railing are drawn but cast no shadow; the beam and the parapet do',()=>{
+  const t=flat([{line:arc.map(p=>p.slice(0,2)),width:8,bridge:true}],[{kind:'deck',width:10,blend:[0,0],line:arc}])
+  finish(roadDecks(t))
+  const m=t.g.children[0],{geometry:g}=m,p=g.attributes.position,all=g.index.count
+  const top=(from,to)=>{let y=-1e9;for(let i=from;i<to;i++)y=Math.max(y,p.getY(g.index.getX(i)));return y}
+  assert.ok(m.castShadow);m.onBeforeShadow()
+  const {count}=g.drawRange,y=15-datum
+  assert.ok(count>0&&count<all,'only a part casts')
+  assert.ok(Math.abs(top(0,count)-(y+.9))<.02,'up to the top of the concrete, '+(top(0,count)-y))
+  assert.ok(Math.abs(top(count,all)-(y+1.2))<.02,'the steel bar comes after it')
+  m.onAfterShadow();assert.equal(g.drawRange.count,Infinity,'all of it is drawn')
+})

@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {T,dispose} from '../public/art.js'
-import {terrain,pavement} from '../public/streets.js'
+import {terrain,pavement,within} from '../public/streets.js'
 
 function tile(x){
   const t={x,z:0,g:new T.Group(),
@@ -117,4 +117,16 @@ test('B1668 a snow bank along the kerb in winter, cut where a path crosses, none
     if(n.y>1e-6)up++;else if(n.y<-1e-6)down++
   }
   assert.ok(up>0&&down===0,'up '+up+' down '+down)
+})
+
+test('B1923 a piece of ground is cut along the edge of a ramp, the two parts fill it',()=>{
+  const size=list=>list.reduce((sum,q)=>sum+Math.abs(q.reduce((a,[x,z],i)=>{const [u,w]=q[(i+1)%q.length];return a+x*w-u*z},0))/2,0)
+  const square=[[0,0],[4,0],[4,4],[0,4]],ramp=(x,z)=>z<1+.4*x
+  const on=within(square,ramp),off=within(square,(x,z)=>!ramp(x,z))
+  assert.ok(Math.abs(size(on)-7.2)<.1,'under the line, '+size(on));assert.ok(Math.abs(size(on)+size(off)-16)<.1)
+  for(const q of on)for(const [x,z] of q)assert.ok(z<=1+.4*x+.03,'no corner past the edge')
+  assert.deepEqual(within(square,()=>true),[square]);assert.deepEqual(within(square,()=>false),[])
+  // Two edges that cross in the square: halved until each part has one.
+  const both=within(square,(x,z)=>(x-1.8)*(z-2.2)>0)
+  assert.ok(Math.abs(size(both)-7.92)<.4,'both corners, '+size(both))
 })

@@ -17,6 +17,9 @@ const TOP=.1 // the slab's top under the road's height, just under its asphalt
 // ground(x,z): the ground's height, for the grime at the foot of what stands on it.
 export function strips(t,ground){
   const pos=[],nor=[],col=[],foot=[],seeds=[],idx=[]
+  // The thin bars and posts, last in the mesh: they cast no shadow. Each is about as wide as a texel of the sun's map, so its
+  // shadow broke into dashes and the edge of a viaduct's shadow looked hairy.
+  const thin=[];let fine=false
   const seed=seedOf(t.x,t.z)
   let low=0 // the ground's height under what is laid now
   // A quad a,b,c,d (going round) facing the way (nx,ny,nz) points, or nb at b and c.
@@ -26,7 +29,7 @@ export function strips(t,ground){
     const u=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],v=[c[0]-a[0],c[1]-a[1],c[2]-a[2]],w=[d[0]-a[0],d[1]-a[1],d[2]-a[2]]
     const cross=(p,q)=>[p[1]*q[2]-p[2]*q[1],p[2]*q[0]-p[0]*q[2],p[0]*q[1]-p[1]*q[0]],e=cross(u,v),f=cross(v,w)
     const out=(e[0]+f[0])*(na[0]+nb[0])+(e[1]+f[1])*(na[1]+nb[1])+(e[2]+f[2])*(na[2]+nb[2])>0
-    idx.push(...(out?[n,n+1,n+2,n,n+2,n+3]:[n,n+2,n+1,n,n+3,n+2]))
+    const list=fine?thin:idx;list.push(...(out?[n,n+1,n+2,n,n+2,n+3]:[n,n+2,n+1,n,n+3,n+2]))
   }
   // A point at a station, o metres sideways (side 1 positive) at height y, and a sideways normal there.
   const at=(p,o,y)=>[p.x+p.nx*o,y,p.z+p.nz*o],side=(p,s,y=0)=>{const l=Math.hypot(p.nx,p.nz);return [p.nx/l*s,y,p.nz/l*s]}
@@ -112,22 +115,24 @@ export function strips(t,ground){
           }
         }
         if(kind==='parapet'){
-          bar(0,.28,-TOP,.9,'edge');bar(.1,.17,1.13,1.2,'steel');posts(.135,.9,.24,.05,'steel')
+          bar(0,.28,-TOP,.9,'edge');fine=true;bar(.1,.17,1.13,1.2,'steel');posts(.135,.9,.24,.05,'steel');fine=false
           // Its two ends, closed where the railing does not go on.
           for(const [p,dir] of [[a,-1],[b,1]])if(p.sides[k].open){const n=[p.ux*dir,0,p.uz*dir];quad(at(p,e(p),Y(p,-TOP)),at(p,i(p,.28),Y(p,-TOP)),at(p,i(p,.28),Y(p,.9)),at(p,e(p),Y(p,.9)),n,n,'edge')}
         }else{
-          const tint=kind
-          bar(.08,.15,.96,1.03,tint);if(kind!=='wood')bar(.1,.14,.53,.57,tint);posts(.115,-TOP,1.08,.08,tint)
+          const tint=kind;fine=true
+          bar(.08,.15,.96,1.03,tint);if(kind!=='wood')bar(.1,.14,.53,.57,tint);posts(.115,-TOP,1.08,.08,tint);fine=false
         }
       }
     },
     finish(){
-      if(!idx.length)return null
+      const cast=idx.length
+      if(!cast&&!thin.length)return null
       const geo=new T.BufferGeometry(),f=(name,list,n)=>geo.setAttribute(name,new T.Float32BufferAttribute(list,n))
       f('position',pos,3);f('normal',nor,3);f('color',col,3);f('grime',foot,2);f('variety',seeds,1)
-      geo.setIndex(idx)
+      geo.setIndex(idx.concat(thin))
       const m=new T.Mesh(geo,material())
-      m.name='Sillad';m.castShadow=m.receiveShadow=m.userData.tileGeometry=true
+      m.name='Sillad';m.castShadow=cast>0;m.receiveShadow=m.userData.tileGeometry=true
+      if(cast&&thin.length){m.onBeforeShadow=()=>geo.setDrawRange(0,cast);m.onAfterShadow=()=>geo.setDrawRange(0,Infinity)}
       t.g.add(m);return m
     }
   }
