@@ -262,8 +262,8 @@ def sheep():
     for k, (px, top, low, w, lean) in enumerate(((441, 535, 588, 26, 0), (424, 502, 614, 54, 0), (374, 483, 633, 72, 0), (312, 489, 639, 77, 0), (250, 487, 634, 73, 0), (204, 492, 612, 60, 14), (178, 526, 590, 36, 14))):
         q = []
         for i in range(8):
-            a = 2 * math.pi * (i + (k % 2) * .5) / 8; j = 1 + .065 * math.sin(k * 7.3 + i * 4.1 + 1); c, h = (top + low) / 2, (low - top) / 2; e = .82
-            x, z = math.sin(a), math.cos(a); x, z = (math.copysign(abs(t) ** e, t) for t in (x, z)); y, zz = v(px + z * lean + 7 * math.sin(i * 2.7 + k * 3.1) * (0 < k < 6), c - z * h * j); q.append((x * w * j * s, y, zz))
+            a = 2 * math.pi * (i + (k % 2) * .5) / 8; j = 1 + .045 * math.sin(k * 7.3 + i * 4.1 + 1); c, h = (top + low) / 2, (low - top) / 2; e = .82
+            x, z = math.sin(a), math.cos(a); x, z = (math.copysign(abs(t) ** e, t) for t in (x, z)); y, zz = v(px + z * lean + 3 * math.sin(i * 2.7 + k * 3.1) * (0 < k < 6), c - z * h * j); q.append((x * w * j * s, y, zz))
         rows.append(q)
     hull(g, rows, 'wool', ('wool', 'wool'))
     loft(g, v, [((262, 494), (222, 600), 44), ((240, 470), (190, 556), 40), ((212, 456), (178, 534), 36), ((186, 452), (170, 500), 32), ((160, 456), (152, 474), 22)], 'wool', ('wool', 'wool'))
