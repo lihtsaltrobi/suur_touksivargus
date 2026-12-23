@@ -18,7 +18,8 @@ import {patient} from './patient.js'
 import {exposureFor} from './tone-rules.js'
 import {toneMode} from './tone.js'
 import {skyAt,cloudsAt,bodiesAt,skyShader,bodiesShader} from './sky-rules.js'
-import {skylit} from './skylight.js'
+import {skylit,stats as skyStats} from './skylight.js'
+import {wallLit} from './wall-light.js'
 import * as sound from './sound.js'
 import {isWebGPU} from './renderer-rules.js'
 import {G,onFrame,testApi,p,w,net,scene,camera,copter,floor,roof,renderer} from './game.js'
@@ -201,7 +202,8 @@ export function view(minutes,dt){
   scene.fog.color.setHex(s.fog)
   // B1207, B1208: the fill from this sky and the ground below, and the environment map of it on the better tiers
   // (skylight.js); a room keeps its own fill, a lit room in a house as far as its light reaches.
-  skylit(sky,{day,dusk:afterglow(minutes)*(1-lit),cloud:today.cloud,flash:today.flash,snow:today.snow,game:room,lit:room?1:lit,way,disc,sun:sun.color.getHex(),power:sun.intensity,eye:p})
+  const air={day,dusk:afterglow(minutes)*(1-lit),cloud:today.cloud,flash:today.flash,snow:today.snow,game:room,lit:room?1:lit,way,disc,sun:sun.color.getHex(),power:sun.intensity,eye:p}
+  skylit(sky,air);wallLit(air,skyStats.tier,camera.position) // B1204: and the sunlit walls' on the street beside them
   cloudUniforms.cloudTop.value.setHex(tone.top);cloudUniforms.cloudSide.value.setHex(tone.side);cloudUniforms.cloudUnder.value.setHex(tone.under);cloudUniforms.cloudRim.value.setHex(tone.rim)
   cloudUniforms.cloudLight.value.set(way.x,way.y,way.z,tone.shade*(room?1:lightShare(minutes)))
   const kind=p.ride||p.seat?.type,riding=aboard()

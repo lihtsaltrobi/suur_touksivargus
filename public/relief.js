@@ -19,5 +19,6 @@ export function relieved(material,list,rows){
     s.fragmentShader=head+'\n'+s.fragmentShader.replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n'+body)
   }
   material.customProgramCacheKey=()=>'b1229'+key
+  material.defines={...material.defines,NO_WALL_LIGHT:''} // B1204: the walls give that light (wall-light.js), they do not take it
   return material
 }

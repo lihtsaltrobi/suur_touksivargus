@@ -142,6 +142,7 @@ function build(){
       }`)
   }
   m.customProgramCacheKey=()=>'b960'+key
+  m.defines={...m.defines,NO_WALL_LIGHT:''} // B1204: a part of the wall, like it (wall-light.js)
   material=worn(varied(wetted(grimy(m),'building'),'building'),'kit') // B1244: wet at the foot after rain; B1238: each house's parts their own; B1235: worn edges
   depth=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking})
   depth.onBeforeCompile=stretch

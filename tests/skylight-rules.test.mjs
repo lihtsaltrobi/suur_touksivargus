@@ -144,7 +144,7 @@ test('the shader chunks: the probe replaces the hemisphere, the map gives no sec
 })
 test('wired in: view.js lights by it, weather.js no longer dims the sky, the hand-made mirrors step back',()=>{
   const view=read('view.js'),weather=read('weather.js'),sky=read('skylight.js'),wet=read('wet.js'),car=read('car-shine.js'),ao=read('ao.js')
-  assert.match(view,/skylit\(sky,\{day,dusk:afterglow\(minutes\)\*\(1-lit\),cloud:today\.cloud,flash:today\.flash,snow:today\.snow,game:room,lit:room\?1:lit,way,disc,sun:sun\.color\.getHex\(\),power:sun\.intensity,eye:p\}\)/)
+  assert.match(view,/const air=\{day,dusk:afterglow\(minutes\)\*\(1-lit\),cloud:today\.cloud,flash:today\.flash,snow:today\.snow,game:room,lit:room\?1:lit,way,disc,sun:sun\.color\.getHex\(\),power:sun\.intensity,eye:p\}\s+skylit\(sky,air\)/)
   assert.ok(!view.includes('sky.intensity='))
   assert.ok(!weather.includes('sky.intensity='))
   assert.match(sky,/new T\.LightProbe\(\)/);assert.match(sky,/new T\.PMREMGenerator\(renderer\)/)
