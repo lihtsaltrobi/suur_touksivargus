@@ -17,7 +17,7 @@ import {report as witnessReport} from '../public/witness.js'
 const read=f=>readFileSync(new URL('../'+f,import.meta.url),'utf8')
 
 // The page's own steps, exactly as the crime sites do them (police-play.js offend, witness.js, accident.js,
-// breakables.js, speeding.js, signals-play.js, friends.js, police-play.js police()).
+// breakables.js, traffic-stop.js, signals-play.js, friends.js, police-play.js police()).
 const page={
   seen(w,name){w.wanted=escalate(w.wanted,name,w.crime);w.crime=name;if(violent.has(name))w.armed=true},
   call(w,name){const r=witnessReport(w.wanted,w.crime,[name]);w.wanted=r.wanted;w.crime=r.crime},
@@ -261,10 +261,10 @@ test('the page tells every crime that raises its level and the arrest; others\' 
   assert.match(read('public/main.js'),/away:\(\)=>down\(\)\|\|!!G\.rescue,tell\}\)/)
   assert.match(read('public/accident.js'),/tell\(crimes\.crash,'crash'\)/)
   assert.match(read('public/breakables.js'),/tell\(crimes\.vandalism,'vandal'\)/)
-  assert.match(read('public/speeding.js'),/tell\(crimes\.speeding,'ticket'\)/)
+  assert.match(read('public/traffic-stop.js'),/tell\(crimes\.speeding,'ticket'\)/)
   assert.match(read('public/signals-play.js'),/tell\(crimes\.redLight,'ticket'\)/)
   // Every page site that sets w.wanted higher is one of those (or the test hook and the resume).
-  const sites=['police-play.js','witness.js','accident.js','breakables.js','speeding.js','signals-play.js','friends.js','wounds.js','resume.js','pickups.js','wanted.js']
+  const sites=['police-play.js','witness.js','accident.js','breakables.js','traffic-stop.js','signals-play.js','friends.js','wounds.js','resume.js','pickups.js','wanted.js']
   for(const f of readdirSync(new URL('../public/',import.meta.url)).filter(f=>f.endsWith('.js'))){
     if(/\bw\.wanted=(?!=)/.test(read('public/'+f)))assert.ok(sites.includes(f),f+' sets w.wanted: tell the server (wanted.js)')
   }
