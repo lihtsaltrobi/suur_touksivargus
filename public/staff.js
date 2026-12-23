@@ -13,7 +13,7 @@ import {hash} from './chats-rules.js'
 import {bite} from './diners-rules.js'
 import {extras as placeExtras} from './places.js'
 import {extras as shopExtras,chats} from './shops.js'
-import {roles,shopRoles,placeRole,placePlan,plans,shopSpots,clerkOf,customers,chatter,every,isSnelli,snelli,tourists,exchange,round,lobby,idOf} from './staff-rules.js'
+import {roles,shopRoles,placeRole,placePlan,plans,shopSpots,clerkOf,customers,chatter,every,isSnelli,snelli,tourists,exchange,round,lobby,idOf,zoomer,deadpan,reaction} from './staff-rules.js'
 import {typeOf,plan as shopPlan,sizes} from './shop-room-rules.js'
 import {releaseMouse} from './input.js'
 import {G,testApi,onSetup,net,ui,w as game} from './game.js'
@@ -85,7 +85,20 @@ function work(m,t,me){
   }
   if(m.sit)seated(j)
   const d=Math.hypot(me.x-o.position.x,me.z-o.position.z)
+  if(m.stare){stare(m,t,me);return}
   if(d<3.4)j.body.rotation.y=Math.max(-.7,Math.min(.7,wrap(facing(o.position,me)-o.rotation.y)))
+}
+// B1788: the blank stare: square on to the player, hands still, no blink; then the sigh, the phone or the shrug.
+function stare(m,t,me){
+  const o=m.o,j=o.userData.joints,s=m.stare,k=Math.max(0,Math.min(1,1-(s.until-t)/deadpan.stare))
+  o.userData.eyes.lids.visible=false
+  j.body.rotation.set(0,Math.max(-1,Math.min(1,wrap(facing(o.position,me)-o.rotation.y))),0)
+  for(let i=0;i<2;i++){j.arms[i].rotation.set(.08,0,(i?1:-1)*.1);j.forearms[i].rotation.set(.2,0,0)}
+  const late=Math.max(0,(k-.55)/.45),u=Math.sin(late*Math.PI)
+  if(s.r.kind==='sigh'){j.body.rotation.x=.1*u-.06*late}
+  else if(s.r.kind==='shrug'){for(let i=0;i<2;i++){j.arms[i].rotation.set(.3*u,0,(i?1:-1)*(.1+.45*u));j.forearms[i].rotation.set(1.1*u,0,(i?-1:1)*.4*u)}}
+  else if(s.r.kind==='phone'){j.arms[1].rotation.set(.75,0,.12);j.forearms[1].rotation.set(1.05,0,0);if(k>.5)j.body.rotation.y*=.3}
+  if(m.phone)m.phone.visible=s.r.kind==='phone'
 }
 function browse(c,t){
   const o=c.o,j=o.userData.joints
@@ -130,6 +143,10 @@ function hire(w,who){
   if(role.idle==='type'&&who.top)screen(g,who.staff,who.top)
   const fi=who.finns,name=fi?snelli.title:role.title
   const staff={o:actor(g,who.look,who.profile,who.staff,who.staff.sit??0),idle:role.idle,s:seed%7,tired:!!fi,sit:who.staff.sit!=null,sigh:0,bubble:null,key:0}
+  // B1788: one in five has the stare; a phone in the hand, shown only while they look at it.
+  const flat=!fi&&zoomer(who.id),lines=flat?deadpan.lines:role.lines
+  let greeted=0
+  if(flat){const h=group(staff.o.userData.joints.forearms[1],0,-.42,-.05);box(h,0x15171c,0,0,0,.07,.13,.012);box(h,0x6fa8dc,0,0,-.007,.06,.11,.002);h.visible=false;staff.phone=h}
   if(fi){
     // Maie's fourth coffee of the day stands by her keyboard.
     const {x,z}=who.staff;cyl(g,0xc8312a,x+.55,who.top+.06,z+.6,.12,.13,.12);cyl(g,0x3a2414,x+.55,who.top+.125,z+.6,.1,.01,.1)
@@ -151,7 +168,13 @@ function hire(w,who){
   for(const q of list)if(w.later)w.later.push(()=>add(q));else add(q)
   const room={id:w.p.room,role:who.role,name,people,staff,said:''},now={who:-1,line:-1,phase:''}
   const label='Räägi · '+(fi?snelli.name+' (administraator)':role.title.toLowerCase())
-  const speak=()=>fi?talk(snelli.title,pick(snelli.hello,net.now()/1000),snelli.topics,snelli.bye):talk(role.title,role.hello,role.topics)
+  const speak=()=>{
+    if(fi)return talk(snelli.title,pick(snelli.hello,net.now()/1000),snelli.topics,snelli.bye)
+    if(!flat)return talk(role.title,role.hello,role.topics)
+    // B1788: first the stare, then the flat answer opens the talk (tick).
+    if(!staff.stare)staff.stare={until:net.now()/1000+deadpan.stare,r:reaction(seed,greeted++)}
+  }
+  room.speak=speak;room.flat=flat
   shown=room
   // One bubble at a time over each speaker; a new one only when the line (its key, 0 for none) changes.
   const say=(m,key,text,y=2.28)=>{
@@ -176,9 +199,12 @@ function hire(w,who){
           const k=near&&q.who<0?chatter(seed,t,snelli.lines):-1
           say(staff,k<0?0:span,k<0?'':snelli.lines[k])
         }
+      }else if(staff.stare){
+        say(staff,-1,'…')
+        if(t>=staff.stare.until){const r=staff.stare.r;staff.stare=null;if(staff.phone)staff.phone.visible=false;say(staff,0,'');talk(role.title,r.text,role.topics)}
       }else{
-        const k=near?chatter(seed,t,role.lines):-1
-        say(staff,k<0?0:span,k<0?'':role.lines[k])
+        const k=near?chatter(seed,t,lines):-1
+        say(staff,k<0?0:span,k<0?'':lines[k])
       }
       work(staff,t,me)
       // E at the counter, where the room's own menu does not already offer the talk.
@@ -198,7 +224,8 @@ shopExtras.push((w,s)=>{
 })
 chats.push(s=>{
   const r=roles[shopRoles[s.id]||'clerk']
-  return ['💬 Räägi · '+r.title.toLowerCase(),()=>talk(s.name+' · '+r.title.toLowerCase(),r.hello,r.topics)]
+  // B1788: the clerk with the stare gives it from the menu too.
+  return ['💬 Räägi · '+r.title.toLowerCase(),()=>shown?.flat&&shown.speak?shown.speak():talk(s.name+' · '+r.title.toLowerCase(),r.hello,r.topics)]
 })
 // The places from the map. An eatery's guests are the diners (diners.js); others get customers of their own.
 placeExtras.push((w,place)=>{
@@ -211,5 +238,5 @@ placeExtras.push((w,place)=>{
 })
 // The minigames reach it through the world object, so their modules stay loadable without a page (plugin-loader test).
 onSetup(()=>{game.hire=hire})
-testApi({staff:{get shown(){return shown?{role:shown.role,name:shown.name,said:shown.said,
+testApi({staff:{get shown(){return shown?{role:shown.role,name:shown.name,said:shown.said,flat:!!shown.flat,speak:shown.speak,staring:!!shown.staff.stare,
   staff:{x:shown.staff.o.position.x,z:shown.staff.o.position.z,said:shown.staff.bubble?1:0},people:shown.people.map(c=>({x:c.o.position.x,z:c.o.position.z,seat:c.seat,said:c.bubble?1:0}))}:null}}})

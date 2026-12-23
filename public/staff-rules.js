@@ -262,3 +262,20 @@ export function exchange(t,count,out={}){
 }
 // The Finns stand at the desk and by the lobby's table with their suitcases.
 export const lobby=[stand(.35,-3.45,0),stand(2.35,-3.35,-.25),stand(-1.2,-2.9,.35)]
+
+// ---- B1788: about one in five of the staff (always the same person, by the room's id) has the long blank stare.
+// Greeted, they look at the player without a blink for a while, then answer short and flat; the talk goes on as
+// usual, and what is sold is sold as before. Each greeting picks one of a few ways: a stare, a sigh, a glance at the
+// phone or a shrug. Grown-ups at work; the words are made up.
+export const zoomer=id=>hash(idOf(id),1788)%5===0
+export const deadpan={stare:2.4,kinds:['stare','sigh','phone','shrug'],
+  replies:{stare:['…mhm.','Okei.','Ma lihtsalt töötan siin.','Jah?'],
+    sigh:['*ohkab* …jah?','*ohkab* Mhm.','*ohkab sügavalt* Mida.'],
+    phone:['*vaatab telefoni* …mis?','*ei tõsta pilku telefonist* Okei.','*keerab telefoni ümber* Jah.'],
+    shrug:['*kehitab õlgu* Mhm.','*kehitab õlgu* Vist on.','*kehitab õlgu* Okei, lihtsalt ütle.']},
+  lines:['Mhm.','…','*vaatab telefoni*','*ohkab*','Okei.','Vahetus lõpeb kell kuus.','See ei ole minu probleem.']}
+// The n-th greeting of this person: how they react and what they say after the stare.
+export function reaction(seed,n){
+  const h=hash(seed,n+7),kind=deadpan.kinds[h%deadpan.kinds.length],list=deadpan.replies[kind]
+  return {kind,text:list[(h>>>3)%list.length]}
+}
