@@ -117,6 +117,19 @@ One mesh and one draw a car, no texture and no material of its own: a new materi
     "$BLENDER" -b --factory-startup --python-exit-code 1 --python tools/blender/ships.py -- --out public/models/ships.glb
     "$BLENDER" -b --factory-startup --python-exit-code 1 --python tools/blender/planes.py -- --out public/models/planes.glb
 
+## Furniture of the rooms (B1828)
+
+`tools/blender/furniture.py` (tools in `furniture_kit.py`) makes one collection for every room one walks into: homes, cafés, bars, shops, pharmacies, offices, the bus station. `public/models/furniture.glb` has 76 pieces, one mesh each (460 kB, under 500 kB; at most 1450 triangles a piece).
+
+    blender -b --factory-startup --python-exit-code 1 --python tools/blender/furniture.py -- --out public/models/furniture.glb --sheet DIR/kit.png [--only sofa,bed]
+
+* **Frame**: the game's own (x right, y up, z towards who looks at its front, metres), the origin on the floor in the middle. A chair's back is at -z, a counter's customers at +z.
+* **A piece** is a function that returns a `kit.Piece()` drawn with `box` (soft edges, 24 corners like a sharp box), `cushion`, `turned`, `rod`, `leaf`, `sheet`; its first argument names the colour area. Add the function to `MADE` and its size and colours to `pieces` in `public/furniture-rules.js`; `tests/furniture-model.test.mjs` compares the two.
+* **Shade**: worked out for each corner by rays at the export (the piece itself and the floor) and kept beside the normal. It is multiplied into the colour in the game, so a room may give other colours.
+* **In a room**: `place(g, 'chair', {x, y, z, a, scale, colours: {seat: 0x...}})` from `public/furniture-model.js`, then `batch(g)` as always. All the pieces and the room's own boxes become one mesh. `public/furniture-set.js` builds counters and runs of shelves with goods. `place` only writes the piece down, it returns nothing, and without `batch(g)` nothing is drawn.
+* **What one bumps into is not in the piece**: a room keeps its colliders with `w.wall(x, z, w, d, h, null)`, which draws nothing. The test holds the colliders of every room as a hash; change it only when a room is meant to change.
+* **Loading**: the file is fetched when the first room is opened, not at the start of the game. The room stands at once and gets its furniture when the file is there. If it cannot be had, a plain box of each piece's size stands in.
+
 ## Checklist
 
 1. The old and the new side by side in all six views, and beside the other cars of its class: is it recognised by its outline alone? No maker's name or badge.

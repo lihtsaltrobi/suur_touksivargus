@@ -12,6 +12,8 @@ import {grove} from './grove.js'
 import {post} from './props-rules.js'
 import {paint,sheet,wall} from './rita-art.js'
 import {outline,frame,world,house,veranda,deck,shelter,fence,lawn,door,front,lot,edge,roadAt} from './puhvet-rules.js'
+import {place} from './furniture-model.js'
+import {counter} from './furniture-set.js'
 
 let cache=null
 function looks(){
@@ -285,19 +287,16 @@ export function puhvetRoom(w,s,solid){
   // clerk is staff.js's (B1524).
   // Warm board panelling round the counter, as on the wall by the coffee machine.
   for(const d of [-1,1])w.wall(d*4.6,-1.85,.3,7,3,0x9a6438);w.wall(0,-5.3,9.4,.3,3,0x8f5a32)
-  w.wall(0,-3.6,4.6,.9,1.05,0x5a3a26);box(g,0xc89a5a,0,1.09,-3.6,4.8,.06,1)
-  box(g,0x2a2d33,1.4,1.25,-3.7,.5,.2,.4);box(g,0x2a2d33,1.4,1.55,-3.85,.42,.34,.06);box(g,0x7fd8e8,1.4,1.55,-3.81,.36,.28,.01)
-  box(g,0x1c1c1e,-1.2,1.42,-3.8,.5,.6,.45);box(g,0x9aa0a4,-1.2,1.5,-3.56,.3,.12,.06);cyl(g,0xf4f2ec,-1.2,1.17,-3.5,.1,.1,.1)
-  for(let i=0;i<5;i++){box(g,[0xe8d6b0,0xc98a4a,0xf2c230,0xd8a060,0xb06a38][i],-.3+i*.22,1.17,-3.4,.18,.08,.14)}
-  box(g,0xf4f2ec,.5,1.25,-3.4,.5,.22,.35);box(g,0xdfeaf2,.5,1.37,-3.4,.52,.02,.37)
-  for(const y of [1.3,1.8,2.3]){box(g,0x6a4a30,0,y,-5.05,4.4,.04,.36)
-    for(let i=0;i<14;i++)cyl(g,[0xc8202a,0x3f9a4a,0x6a3a1a,0xf2c230,0x2f7fd6,0xe8e8e8][(i+y*10|0)%6],-2+i*.3,y+.14,-5,.08,.26,.08)}
+  w.wall(0,-3.6,4.6,.9,1.05,null);counter(g,0,-3.6,4.7,1,1.12,{body:0x5a3a26,top:0xc89a5a,trim:0xe0b36a,till:1.5})
+  place(g,'coffee',{x:-1.3,y:1.12,z:-3.62});for(let i=0;i<2;i++)place(g,'bread',{x:-.55+i*.56,y:1.12,z:-3.36,colours:{bun:[0xd8a060,0xc98a4a][i]}})
+  for(const y of [1.3,1.8,2.3]){for(let i=0;i<4;i++)place(g,'board',{x:-1.65+i*1.1,y:y+.02,z:-5.05,scale:[1.1,1.1,.72],colours:{board:0x7a573a,rail:0xa9794c}})
+    for(let i=0;i<14;i++)place(g,'bottle',{x:-2+i*.3,y:y+.02,z:-5,a:i,scale:.82,colours:{glass:[0xc8202a,0x3f9a4a,0x6a3a1a,0xf2c230,0x2f7fd6,0xe8e8e8][(i+y*10|0)%6]}})}
   sign(g,s.name.toUpperCase()+' · AVATUD 24/7',0,2.75,-5.1,4.2,.45,'#fafafa','#111111')
   // The tall coffee machine by the log wall, blue panel and a screen, a drinks fridge beside it.
-  box(g,0xeef0f2,-7.3,1,Z+.5,.7,2,.55);box(g,0x1f5fd6,-7.3,1.15,Z+.78,.6,.5,.02);box(g,0x2a2d33,-7.3,1.7,Z+.78,.45,.35,.02);box(g,0x9fd8f2,-7.3,1.7,Z+.79,.38,.28,.01)
+  place(g,'vending',{x:-7.3,z:Z+.5,scale:[.875,1,1],colours:{body:0x1f5fd6}})
   w.solids.push(solid(-7.3,Z+.5,.7,.55,2))
-  box(g,0x2a2d33,-5,1,Z+.45,.8,2,.5);box(g,0xdfeaf2,-5,1,Z+.71,.66,1.8,.02);w.solids.push(solid(-5,Z+.45,.8,.5,2))
-  for(let y=.4;y<1.8;y+=.35)for(let i=0;i<4;i++)cyl(g,[0xc8202a,0x3f9a4a,0xf2c230,0x2f7fd6][i],-5.24+i*.16,y+.12,Z+.76,.07,.24,.07)
+  place(g,'cooler',{x:-5,z:Z+.45,scale:[.667,.95,.77],colours:{head:0x1f9a45}});w.solids.push(solid(-5,Z+.45,.8,.5,2))
+  for(const y of [.25,.77,1.2])for(let i=0;i<4;i++)place(g,'bottle',{x:-5.24+i*.16,y,z:Z+.52,scale:[.85,1,.85],colours:{glass:[0xc8202a,0x3f9a4a,0xf2c230,0x2f7fd6][i]}})
   // Plank ceiling on dark log beams over the veranda, lamps on the log wall.
   const ce=new T.Mesh(new T.PlaneGeometry(2*L,11),m.ceiling);ce.rotation.x=Math.PI/2;ce.position.y=3
   const cuv=ce.geometry.attributes.uv;for(let i=0;i<cuv.count;i++)cuv.setXY(i,cuv.getX(i)*2*L,cuv.getY(i)*11);ce.userData.tileGeometry=true;g.add(ce)
@@ -305,13 +304,11 @@ export function puhvetRoom(w,s,solid){
   for(const x of [-4.5,4.5]){box(g,0x222222,x,2.2,Z+.25,.2,.32,.2);box(g,0xfff2c8,x,2.2,Z+.36,.14,.24,.02)}
   // Light wooden tables across the veranda with benches each side and a pot plant; none in front of the door.
   for(const x of [-6.9,-4.6,-2.3,2.3,4.6,6.9]){
-    box(g,0xd9a55a,x,.76,4.05,.8,.06,2);for(const z of [3.3,4.8])box(g,0x3a3f48,x,.37,z,.1,.72,.1);box(g,0x3a3f48,x,.2,4.05,.1,.08,1.5)
-    for(const d of [-.62,.62]){box(g,0xd9a55a,x+d,.46,4.05,.32,.05,1.9);for(const z of [3.3,4.8])box(g,0x3a3f48,x+d,.22,z,.08,.44,.08)}
+    place(g,'planktable',{x,z:4.05});for(const d of [-.62,.62])place(g,'plankbench',{x:x+d,z:4.05})
     w.solids.push(solid(x,4.05,1.6,2,.8))
-    box(g,0x3a3a3a,x,.8,4.2,.5,.01,.6);cyl(g,0xc8602a,x,.88,4.2,.16,.16,.16);orb(g,0x3f8a3a,x,1.04,4.2,.3,.24,.3)
+    place(g,'condiments',{x,y:.79,z:3.98,a:Math.PI/2,scale:.9});place(g,'potted',{x,y:.79,z:4.25,a:x,scale:.75,colours:{pot:0xc8602a}})
   }
   // Plants hanging in the window bays.
-  for(const x of [-7.7,-5.8,-3.4,3.4,5.8,7.7]){cyl(g,0xdddddd,x,2.62,4.9,.01,.7,.01);cyl(g,0x5a4a3a,x,2.24,4.9,.24,.16,.24)
-    orb(g,0x3f7a34,x,2.1,4.9,.6,.45,.6);orb(g,0x4f8f3a,x+.1,1.85,4.95,.3,.4,.3)}
+  for(const x of [-7.7,-5.8,-3.4,3.4,5.8,7.7]){cyl(g,0xdddddd,x,2.62,4.9,.01,.7,.01);place(g,'potted',{x,y:2.16,z:4.9,a:x,scale:1.7,colours:{pot:0x8a6a48}})}
   batch(g)
 }

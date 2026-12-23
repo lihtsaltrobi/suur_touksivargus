@@ -65,14 +65,17 @@ worn(grimed,'thing') // B1235: edges of boxes worn lighter, of posts and rails d
 const wearShapes=new Map([[boxGeo,1],[tube,2]])
 // B1825: street-model.js hangs its gather() here: the models of a tile (userData.street) become one mesh.
 export const street={gather:null,fold:0}
+// B1828: and furniture-model.js its own: the furniture of a room (userData.kit) becomes one mesh.
+export const kit={gather:null,fold:0}
 export function batch(g,cell=0,ground=null,most){
   g.updateWorldMatrix(true,true)
   // B1350: the 300 m city tiles are centred on multiples of 300. Centre
   // the 100 m cells too, so both tile edges are cuts instead of half cells.
   const half=cell/2
-  const inv=g.matrixWorld.clone().invert(),bins=new Map(),models=[]
+  const inv=g.matrixWorld.clone().invert(),bins=new Map(),models=[],pieces=[]
   g.traverse(o=>{
     if(o.userData.street){models.push(o);return}
+    if(o.userData.kit)pieces.push(o)
     if(!o.isMesh||o.isInstancedMesh||![boxGeo,ballGeo,tube,cone,litGeo].includes(o.geometry))return
     const {12:x,14:z}=o.matrixWorld.elements,i=cell?Math.floor((x+half)/cell):0,j=cell?Math.floor((z+half)/cell):0
     if(!bins.has(o.geometry))bins.set(o.geometry,new Map())
@@ -80,17 +83,19 @@ export function batch(g,cell=0,ground=null,most){
     if(!cells.has(key))cells.set(key,{i,j,n:0,list:[]})
     const c=cells.get(key);c.n++;c.list.push(o)
   })
-  if(models.length){
-    // A shape with few parts left goes along into the models' mesh instead of a draw of its own; not a lit one, nor what
-    // somebody looks up in its instances (a petrol pump: a thing without meshes).
+  // A shape with few parts left goes along into the models' mesh instead of a draw of its own; not a lit one, nor what
+  // somebody looks up in its instances (a petrol pump: a thing without meshes).
+  const along=most=>{
     const more=[]
     for(const [geo,cells] of bins){
       const list=[...cells.values()].flatMap(c=>c.list)
-      if(geo===litGeo||list.length*geo.attributes.position.count>street.fold||list.some(o=>o.userData.thing&&!o.userData.thing.meshes))continue
+      if(geo===litGeo||list.length*geo.attributes.position.count>most||list.some(o=>o.userData.thing&&!o.userData.thing.meshes))continue
       more.push(...list);bins.delete(geo)
     }
-    street.gather(g,inv,models,more,ground)
+    return more
   }
+  if(models.length)street.gather(g,inv,models,along(street.fold),ground)
+  if(pieces.length)kit.gather(g,inv,pieces,along(kit.fold))
   const lists=[...bins].flatMap(([geo,cells])=>{
     const all=[...cells.values()]
     return together(all,geo.attributes.position.count,most).map(ks=>ks.flatMap(k=>all[k].list))

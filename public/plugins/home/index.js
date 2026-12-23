@@ -1,5 +1,6 @@
 import {T,box,cyl,orb,group,batch,dispose,white,ink} from '../../art.js'
 import {solid} from '../../city.js'
+import {place as piece} from '../../furniture-model.js'
 import {catalog,room,maxItems,flatPrice,fresh,snap,rotate,bounds,canPlace,validLayout} from './layout.js'
 import {panel} from './panel.js'
 import {wardrobe} from './wardrobe.js'
@@ -35,161 +36,12 @@ function secret(){
 }
 const send=msg=>w.net.send({apartment:{open:secret(),...msg}})
 
+// B1828: the pieces of the shared collection (furniture-model.js) carry the names of the catalogue.
 function furniture(g,t){
-  const legs=(c,x,z,h,s=.05)=>{for(const i of [-1,1])for(const j of [-1,1])box(g,c,i*x,h/2,j*z,s,h,s)}
-  if(t==='sofa'||t==='armchair'){
-    const W=t==='sofa'?1.9:.9,c=t==='sofa'?0x4f7fa8:0xc0603e,soft=t==='sofa'?0x6f9cc4:0xd9805e
-    box(g,c,0,.24,0,W,.32,.88)
-    const seats=t==='sofa'?2:1,span=(W-.4)/seats
-    legs(0x5b3e31,W/2-.14,.32,.107,.079)
-    box(g,c,0,.61,-.35,W,.57,.18)
-    for(let i=0;i<seats;i++){
-      const x=(i-(seats-1)/2)*span
-      box(g,soft,x,.456,.067,span-.014,.132,.687)
-      box(g,soft,x,.698,-.206,span-.014,.374,.16).rotation.x=-.14
-      box(g,c,x,.495,.413,span-.029,.012,.013)
-      for(const d of [-1,1])box(g,c,x+d*.134,.719,-.127,.027,.027,.017)
-    }
-    for(const d of [-1,1]){
-      box(g,c,d*(W/2-.1),.477,.02,.2,.3,.84)
-      box(g,soft,d*(W/2-.1),.633,.04,.204,.062,.81)
-    }
-    if(seats===2){
-      const pillow=group(g,-.511,.68,.009)
-      pillow.rotation.set(-.21,0,.27)
-      box(pillow,0xf5ab46,0,0,0,.352,.345,.148)
-      box(pillow,0xffdb94,0,0,.076,.166,.167,.012).rotation.z=.785
-    }
-  }else if(t==='bed'){
-    box(g,0x8a5a3c,0,.15,0,1.42,.3,1.94)
-    box(g,white,0,.38,0,1.34,.18,1.82)
-    box(g,0x5aa0a0,0,.49,.3,1.38,.06,1.22)
-    for(const s of [-1,1])box(g,white,s*.33,.52,-.66,.5,.12,.32)
-    box(g,0x8a5a3c,0,.5,-.93,1.42,1,.08)
-    for(let i=-3;i<=3;i++)box(g,0xb77953,i*.187,.738,-.875,.17,.409,.035)
-    box(g,0x99dbcf,0,.531,-.197,1.382,.039,.219)
-    for(const z of [.63,.703,.776])box(g,white,0,.525,z,1.374,.011,.029)
-    for(const d of [-1,1])box(g,0x477f87,d*.69,.411,.308,.037,.205,1.204)
-  }else if(t==='table'){
-    box(g,0xa8754a,0,.72,0,1.42,.06,.9);legs(0x8a5a3c,.62,.36,.7,.07)
-  }else if(t==='cafe'){
-    // Marble disc on one black iron column with a cross foot.
-    cyl(g,0xeeeae2,0,.73,0,.8,.04,.8);cyl(g,0xb9b4ac,0,.705,0,.78,.01,.78)
-    cyl(g,ink,0,.37,0,.06,.66,.06);cyl(g,ink,0,.68,0,.2,.04,.2)
-    for(const a of [0,1])box(g,ink,0,.03,0,a?.06:.6,.04,a?.6:.06)
-  }else if(t==='dining'){
-    // Thick oak top, apron and heavy turned legs: long enough for six.
-    box(g,0xc08a4e,0,.725,0,2.4,.07,.94);box(g,0x9a6a3a,0,.64,0,2.2,.1,.78)
-    for(const i of [-1,1])for(const j of [-1,1]){
-      box(g,0x86592f,i*1.08,.33,j*.38,.1,.62,.1);cyl(g,0x9a6a3a,i*1.08,.42,j*.38,.12,.1,.12)
-    }
-  }else if(t==='glass'){
-    // Chrome frame under a see-through pane, with a magazine shelf.
-    legs(0xc8ced6,.68,.2,.4,.03)
-    for(const s of [-1,1]){box(g,0xc8ced6,0,.39,s*.2,1.36,.02,.02);box(g,0xc8ced6,s*.68,.39,0,.02,.02,.4)}
-    box(g,0x6d747c,0,.1,0,1.3,.02,.38);box(g,0xd04a3a,-.3,.13,0,.3,.04,.22)
-    const pane=new T.Mesh(new T.BoxGeometry(1.46,.02,.48),new T.MeshStandardMaterial({color:0x9fe0e8,transparent:true,opacity:.4,roughness:.05}))
-    pane.position.y=.41;pane.userData.own=true;g.add(pane)
-  }else if(t==='low'){
-    // Black lacquer chabudai with red edging and two floor cushions.
-    box(g,0x1e1b1b,0,.31,0,.92,.05,.92);box(g,0xa8322a,0,.285,0,.94,.02,.94)
-    for(const i of [-1,1])for(const j of [-1,1])box(g,0x2a2424,i*.36,.14,j*.36,.1,.28,.1)
-    for(const s of [-1,1])box(g,0x5b7f9e,0,.04,s*.44,.4,.08,.14)
-  }else if(t==='trestle'){
-    // Plywood board on two splayed A-frame trestles, with a vice and a few tools.
-    box(g,0xd8b77c,0,.87,0,1.96,.05,.92)
-    for(const x of [-.75,.75]){
-      for(const s of [-1,1])box(g,0x8f6a3e,x,.42,s*.19,.07,.88,.07).rotation.x=-s*.42
-      box(g,0x8f6a3e,x,.8,0,.08,.06,.86);box(g,0x8f6a3e,x,.3,0,.04,.04,.6)
-    }
-    box(g,0x3f5a6e,.8,.94,.4,.16,.1,.12);box(g,0x7f8a93,.8,.92,.48,.04,.04,.1)
-    box(g,0xd43a2c,-.3,.9,-.15,.3,.02,.06);box(g,0x4a4f58,-.48,.91,-.15,.08,.04,.08)
-  }else if(t==='side'){
-    // Painted round top on three thin splayed legs.
-    cyl(g,0x3f8f6a,0,.53,0,.44,.04,.44)
-    for(let i=0;i<3;i++){
-      const a=i*Math.PI*2/3,leg=box(g,0xe9dcc6,Math.sin(a)*.13,.26,Math.cos(a)*.13,.03,.52,.03)
-      leg.rotation.set(-Math.cos(a)*.18,0,Math.sin(a)*.18)
-    }
-  }else if(t==='chair'){
-    box(g,0x7d5236,0,.45,0,.42,.05,.42);legs(0x6a432b,.18,.18,.45,.04)
-    box(g,0x436d66,0,.497,0,.404,.051,.39)
-    for(let j=-2;j<=2;j++)box(g,0x7d5236,j*.094,.68,-.19,.038,.431,.046)
-    box(g,0x92623f,0,.871,-.19,.42,.071,.061)
-  }else if(t==='counter'){
-    box(g,0xe8e4da,0,.43,0,.98,.86,.48)
-    box(g,0x3b3f48,0,.885,0,1,.05,.5)
-    box(g,0x9aa4ad,-.2,.915,0,.42,.022,.3)
-    box(g,0x5a7079,-.2,.928,0,.355,.009,.246)
-    box(g,0xd3dadf,-.2,1.02,-.181,.037,.221,.037)
-    box(g,0xd3dadf,-.2,1.128,-.094,.037,.031,.2)
-    box(g,0xacaba6,0,.49,.241,.011,.73,.01)
-    for(let i=0;i<4;i++)box(g,0x878e98,.111+i*.082,.914,0,.029,.012,.285)
-    for(const s of [-1,1])box(g,ink,s*.24,.74,.245,.22,.03,.02)
-  }else if(t==='stove'){
-    box(g,0xd9dcdf,0,.43,0,.48,.86,.48)
-    box(g,ink,0,.88,0,.5,.04,.5)
-    for(const i of [-1,1])for(const j of [-1,1])cyl(g,0x5a5f68,i*.12,.905,j*.12,.14,.012,.14)
-    box(g,0x2b3440,0,.42,.245,.4,.34,.02)
-    box(g,0x516374,0,.42,.257,.324,.239,.01)
-    box(g,ink,0,.637,.259,.412,.035,.038)
-    for(const x of [-.16,-.055,.055,.16])cyl(g,ink,x,.764,.246,.059,.046,.059).rotation.x=1.57
-  }else if(t==='fridge'){
-    box(g,0xf2f2f0,0,.9,0,.72,1.8,.48)
-    box(g,0xb6bcc2,0,1.2,.242,.73,.02,.01)
-    const note=group(g,-.149,1.467,.252)
-    note.rotation.z=-.12
-    box(note,0xffe994,0,0,0,.196,.249,.012)
-    for(let i=0;i<3;i++)box(note,0x596687,0,.035-i*.046,.008,.125-i*.019,.009,.007)
-    orb(note,0xd54234,0,.094,.018,.062,.062,.031)
-    for(const y of [.85,1.45])box(g,0x8d949b,.3,y,.255,.03,.28,.03)
-  }else if(t==='tv'){
-    box(g,0x5b4636,0,.24,0,1.42,.48,.44)
-    box(g,0x3b2e24,0,.5,-.05,.3,.04,.2)
-    box(g,0x15181f,0,.9,-.05,1.24,.7,.05)
-    box(g,0x2d5a7b,0,.9,-.02,1.14,.6,.01)
-  }else if(t==='lamp'){
-    cyl(g,ink,0,.02,0,.3,.04,.3)
-    cyl(g,0x8d949b,0,.7,0,.04,1.36,.04)
-    cyl(g,0xffe7a8,0,1.42,0,.38,.32,.38)
-    for(const y of [1.265,1.571])cyl(g,0xc3894b,0,y,0,.391,.024,.391)
-    cyl(g,ink,.122,1.14,0,.01,.25,.01)
-    orb(g,0xf8b031,.122,1.022,0,.054,.062,.054)
-  }else if(t==='plant'){
-    cyl(g,0xcd6a46,0,.17,0,.34,.34,.34)
-    cyl(g,0xed9b70,0,.309,0,.399,.068,.399)
-    cyl(g,0x533527,0,.348,0,.335,.017,.335)
-    box(g,0x536b32,0,.43,0,.038,.18,.038)
-    for(const s of [-1,0,1])orb(g,s?0x339758:0x72ba3e,s*.1,.72-Math.abs(s)*.12,0,.24,.62,.3).rotation.z=-s*.48
-  }else if(t==='rug'){
-    box(g,0xb5524a,0,.008,0,2,.016,1.5)
-    box(g,0xe0b36a,0,.012,0,1.8,.016,1.3)
-    box(g,0xb5524a,0,.016,0,1.5,.016,1)
-  }else if(t==='shelf'){
-    for(const s of [-1,1])box(g,0x874732,s*.47,.92,0,.05,1.84,.45)
-    for(let i=0;i<5;i++){
-      box(g,0xae6a43,0,.04+i*.44,0,.94,.04,.45)
-      if(i&&i<4)for(let j=0;j<5;j++)box(g,[0xf7ba39,0x16877a,0xcd5851][(i+j)%3],-.3+j*.15,.2+i*.44,0,.11,.28,.36)
-    }
-  }else if(t==='desk'){
-    box(g,0xd7c3a1,0,.74,0,1.46,.05,.48)
-    box(g,0xb59b74,.48,.36,0,.46,.72,.46)
-    for(const s of [-1,1])box(g,0x6b6f78,-.68,.36,s*.19,.05,.72,.05)
-    box(g,0x2b2f38,-.2,.775,.04,.36,.02,.25)
-    box(g,0x2b2f38,-.2,.88,-.08,.36,.22,.02)
-    box(g,0x3aa4bd,-.2,.88,-.068,.323,.187,.009)
-    for(let i=0;i<3;i++){
-      box(g,0xf1dfbc,.481,.141+i*.221,.232,.428,.2,.022)
-      box(g,ink,.481,.166+i*.221,.244,.114,.019,.016)
-      box(g,0x84919d,-.2,.789,-.033+i*.042,.306,.009,.029)
-    }
-    cyl(g,0xcd602e,.192,.826,-.067,.096,.124,.096)
-    cyl(g,0x633f31,.192,.889,-.067,.082,.009,.082)
-  }else if(t==='wardrobe'){
-    box(g,0x8d6b4f,0,1,0,1.46,1.98,.48)
-    box(g,ink,0,1,.242,.02,1.84,.01)
-    for(const s of [-1,1])box(g,0xe6d3a8,s*.07,1.05,.25,.03,.26,.03)
-  }
+  piece(g,t)
+  if(t!=='glass')return
+  const pane=new T.Mesh(new T.BoxGeometry(1.46,.02,.48),new T.MeshStandardMaterial({color:0x9fe0e8,transparent:true,opacity:.4,roughness:.05}))
+  pane.position.y=.41;pane.userData.own=true;g.add(pane)
 }
 const shade=(hex,f)=>new T.Color(hex).multiplyScalar(f).getHex()
 // B1559: a home's floor plan (plugins/maakler/rules.js plan): partitions with door gaps, the terrace's glass wall
@@ -264,18 +116,19 @@ function build(){
     box(shell,0x8a5a3c,0,1.05,D/2-.01,1,2.1,.03)
     box(shell,0xe6d3a8,.38,1.05,D/2-.04,.05,.05,.05)
   }else box(shell,0xffca28,rm.spawn.x,.003,rm.spawn.z,.5,.006,.5)
+  things=layout.items.map((item,i)=>{
+    const g=group(shell,item.x,0,item.z,item.r*Math.PI/2),{w:width,d}=bounds(item),spec=catalog[item.t]
+    furniture(g,item.t);g.userData.i=i;g.userData.t=item.t
+    if(design)batch(g) // each a mesh of its own, to be clicked and dragged; else the home is one mesh (B1828)
+    if(!spec.flat)w.solids.push(solid(item.x,item.z,width,d,spec.h))
+    return g
+  })
   batch(shell)
   // B871: the lock's lamp by the handle: red locked, green open (tick keeps its colour).
   if(!design){
     lamp=new T.Mesh(new T.BoxGeometry(.1,.16,.03),new T.MeshBasicMaterial({color:0xd03030}))
     lamp.position.set(.38,1.3,D/2-.05);lamp.userData.own=true;shell.add(lamp)
   }else lamp=null
-  things=layout.items.map((item,i)=>{
-    const g=group(shell,item.x,0,item.z,item.r*Math.PI/2),{w:width,d}=bounds(item),spec=catalog[item.t]
-    furniture(g,item.t);batch(g);g.userData.i=i;g.userData.t=item.t
-    if(!spec.flat)w.solids.push(solid(item.x,item.z,width,d,spec.h))
-    return g
-  })
 }
 function changed(){
   build();dirty=true
@@ -294,7 +147,7 @@ function act(fn){
 function setGhost(t){
   if(ghost)dispose(ghost)
   holding=t;ghost=null;turn=0
-  if(t){ghost=group(w.root);ghost.visible=false;furniture(ghost,t);ghost.userData.item=null}
+  if(t){ghost=group(w.root);ghost.visible=false;furniture(ghost,t);batch(ghost);ghost.userData.item=null}
 }
 function setDesign(on){
   if(on&&robe.on)return

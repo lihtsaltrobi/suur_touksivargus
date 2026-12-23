@@ -1,6 +1,7 @@
-import {box,cyl,orb,group,sign,batch,white,ink} from '../../art.js'
+import {box,group,sign,batch,ink} from '../../art.js'
 import {aside} from '../../city.js'
 import {along,spot} from '../../venues.js'
+import {place} from '../../furniture-model.js'
 import * as home from '../home/index.js'
 import {agency,listings,byId,roomOf,readLayout,layoutKey,validHomeLayout,starter} from './rules.js'
 // B912: Maakler Mõnus on Kaarli puiestee. One room id serves two places: the agency office (the
@@ -38,10 +39,10 @@ function office(){
   w.wall(0,-5.1,12.4,.2,3.2,wall);w.wall(0,5.1,12.4,.2,3.2,wall);w.wall(-6.1,0,.2,10,3.2,wall);w.wall(6.1,0,.2,10,3.2,wall)
   box(g,green,0,3.1,-4.98,12,.2,.05)
   // The desk with a laptop and the client chairs; the board of listings on the back wall.
-  box(g,0x8a5a3c,0,.74,-1.6,3,.08,1.1);w.wall(0,-1.6,3,1.1,.74,0x8a5a3c)
-  box(g,0x2b2f38,.6,.8,-1.7,.5,.02,.35);box(g,0x2b2f38,.6,.95,-1.88,.5,.3,.02)
-  for(const x of [-.7,.7]){box(g,0x2f6f9e,x,.45,-.4,.5,.08,.5);box(g,0x2f6f9e,x,.72,-.18,.5,.5,.06)}
-  box(g,0x2b2f38,0,.5,-2.6,.6,.08,.6);box(g,0x2b2f38,0,.85,-2.9,.6,.7,.06)
+  w.wall(0,-1.6,3,1.1,.74,null);place(g,'officedesk',{z:-1.6,a:Math.PI,scale:[1,.91,1.08],colours:{top:0xb4794a,panel:0x8a5a3c}})
+  place(g,'laptop',{x:.6,y:.78,z:-1.72,a:Math.PI});place(g,'mug',{x:-.55,y:.78,z:-1.9});place(g,'pile',{x:-1.05,y:.78,z:-1.6,a:.3})
+  for(const x of [-.7,.7])place(g,'chair',{x,z:-.4,a:Math.PI,scale:[1.12,1,1.12],colours:{seat:0x2f6f9e}})
+  place(g,'officechair',{z:-2.62,scale:1.05,colours:{seat:0x3a4150}})
   // B1559: the board shows one home of each class in the three big towns, the rest are in the panel.
   board.forEach((l,i)=>{
     const x=-4.5+(i%4)*3,y=i<4?2.4:1.55
@@ -49,9 +50,8 @@ function office(){
     sign(g,l.city+' · '+l.m2+' m² · €'+l.price,x,y-.36,-4.95,2.6,.3,'#ffffff','#1d5f44')
   })
   sign(g,'MAAKLER MÕNUS · KODUD ÜLE EESTI',0,2.75,4.95,5,.5,'#1d5f44','#ffffff').rotation.y=Math.PI
-  cyl(g,0xcd6a46,5.2,.2,-4.2,.4,.4,.4);orb(g,0x339758,5.2,.8,-4.2,.7,.9,.7)
-  cyl(g,0xcd6a46,-5.2,.2,4.2,.4,.4,.4);orb(g,0x72ba3e,-5.2,.8,4.2,.6,.8,.6)
-  box(g,0x5b3a28,0,1.1,4.98,1.1,2.2,.04);box(g,white,-4,.008,2,2.5,.016,1.6)
+  place(g,'bigplant',{x:5.2,z:-4.2,colours:{pot:0xcd6a46}});place(g,'bigplant',{x:-5.2,z:4.2,a:2,scale:.9,colours:{pot:0xcd6a46}})
+  box(g,0x5b3a28,0,1.1,4.98,1.1,2.2,.04);place(g,'rug',{x:-4,z:2,scale:[1.25,1,1.07],colours:{edge:green,field:0xf2efe8,inner:0x1d5f44}})
   batch(g)
   desk={x:0,z:-.6}
   // B1524: the agent on the chair behind the desk, at the laptop; now and then a client on one of the chairs in front.

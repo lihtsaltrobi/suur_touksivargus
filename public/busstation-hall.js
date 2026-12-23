@@ -2,7 +2,7 @@
 // the waiting hall (busstation-hall-rules.js): ticket machines and the Kassa by the street door, the big
 // departures board over the seats with the coaches' real next departures, the Ootepaus kiosk and café, the WC,
 // and through the glass the platforms with coaches at their bays. Walking into a door goes out through it.
-import {T,box,cyl,group,sign,batch,figure} from './art.js'
+import {T,box,group,sign,batch,figure} from './art.js'
 import {hall,street,gates,furniture,spots,spotAt,doorAt,board,wc,departures,bayStop,toWorld as roomToWorld} from './busstation-hall-rules.js'
 import {bays,canopy,platform,within} from './busstation-rules.js'
 import {build as coach} from './coach-art.js'
@@ -14,6 +14,8 @@ import {enter,exit} from './rooms.js'
 import {toast} from './hud.js'
 import {G,onPrompt,testApi,ask,p,w,ui,town,stats,distance} from './game.js'
 import {releaseMouse} from './input.js'
+import {place} from './furniture-model.js'
+import {counter,shelves,wares} from './furniture-set.js'
 
 const ID='busstation-hall',orange=0xf2601b,black=0x1c1f22,frame=0x2a2f35,render=0xeceae4
 let world=null,drawn='',boardMap=null
@@ -79,16 +81,15 @@ function screen(g,x,y,z,a,w,h,sides=1){
 }
 // Orange seats in pairs of rows back to back on a grey beam.
 function seats(g,f){
-  box(g,0x5b6068,f.x,.25,f.z,f.w,.08,.25)
-  for(const k of [-1,1])for(let u=-f.w/2+.3;u<f.w/2-.2;u+=.58){
-    box(g,0x5b6068,f.x+u,.12,f.z,.06,.24,.06)
-    box(g,orange,f.x+u,.43,f.z+k*.34,.52,.07,.48)
-    box(g,orange,f.x+u,.7,f.z+k*.06,.52,.48,.06)
+  let n=0
+  for(let u=-f.w/2+.3;u<f.w/2-.2;u+=.58,n++){
+    place(g,'seats',{x:f.x+u,z:f.z,colours:{seat:orange,metal:0x5b6068}})
+    if(n%3===1)place(g,'seatfoot',{x:f.x+u,z:f.z,colours:{metal:0x5b6068}})
   }
 }
 function table(g,f){
-  box(g,0xf4f1ea,f.x,.74,f.z,1,.05,.8);cyl(g,frame,f.x,.37,f.z,.08,.72,.08)
-  for(const d of [-1,1]){box(g,orange,f.x+d*.75,.45,f.z,.45,.06,.45);box(g,orange,f.x+d*.95,.72,f.z,.06,.5,.45);cyl(g,frame,f.x+d*.75,.22,f.z,.06,.44,.06)}
+  place(g,'cafetable',{x:f.x,z:f.z,scale:[.72,1.005,.8],colours:{edge:0x9a9fa5,iron:frame}})
+  for(const d of [-1,1])place(g,'shellchair',{x:f.x+d*.75,z:f.z,a:-d*Math.PI/2,colours:{seat:orange,metal:frame}})
 }
 // The platforms seen through the glass: paving under the roof, columns, bays and three coaches.
 function platforms(g){
@@ -138,24 +139,23 @@ function build(v){
   for(const f of furniture){
     v.solids.push(solid(f.x,f.z,f.w,f.d,f.h))
     if(f.kind==='machine'){
-      box(g,0x2e3f5c,f.x,.9,f.z,f.w,1.8,f.d);box(g,orange,f.x,1.72,f.z-.36,f.w,.16,.02)
-      box(g,0x9fe0ff,f.x,1.25,f.z-.36,.6,.42,.02);box(g,0x1a1c20,f.x,.85,f.z-.36,.5,.18,.02);box(g,0xd8d8d8,f.x+.25,.6,f.z-.36,.12,.2,.02)
+      place(g,'ticketmachine',{x:f.x,z:f.z,a:Math.PI,colours:{body:0x2e3f5c,head:orange}})
     }else if(f.kind==='kassa'){
-      box(g,0x8f5a32,f.x,f.h/2,f.z,f.w,f.h,f.d);box(g,0xf4f1ea,f.x,f.h+.02,f.z-.1,f.w+.1,.05,f.d+.2)
+      counter(g,f.x,f.z,f.w,f.d,f.h+.045,{a:Math.PI,body:0x8f5a32,top:0xf4f1ea,trim:orange,till:0})
       for(const d of [-1,1]){pane(g,f.x+d*1.5,1.85,f.z-.3,2.2,1.4,.03);const c=figure(g,d<0?1:3,{model:d<0?1:0,hair:d+2,skin:d+1});c.position.set(f.x+d*1.5,0,6.05)}
-      box(g,0x9fe0ff,f.x+.2,1.28,f.z+.2,.4,.3,.04)
       sign(g,'KASSA · PILETID',f.x,3.25,z1-.24,4,.55,'#f2601b','#ffffff').rotation.y=Math.PI
     }else if(f.kind==='kiosk'){
-      box(g,0xf2b705,f.x,f.h/2,f.z,f.w,f.h,f.d);box(g,0x1d3f8f,f.x,f.h+.03,f.z,f.w+.1,.06,f.d+.1)
-      for(const y of [.6,1.1,1.6,2.1]){box(g,0xe9e6df,f.x,y,6.15,f.w-.4,.04,.5)
-        for(let i=0;i<14;i++)box(g,[0xc8202a,0x2f7fd6,0xf2c230,0x3f9a4a,0xffffff][(i+y*10|0)%5],f.x-f.w/2+.5+i*.37,y+.14,6.1,.22,.24,.16)}
+      counter(g,f.x,f.z,f.w,f.d,f.h+.06,{a:Math.PI,body:0xf2b705,top:0x1d3f8f,trim:0x1d3f8f,till:1.6})
+      let n=0;const paints=[0xc8202a,0x2f7fd6,0xf2c230,0x3f9a4a,0xffffff]
+      shelves(g,f.x,6.18,f.w-.4,2.4,.44,{a:Math.PI,levels:[.6,1.1,1.6,2.1],frame:0xd9dde2,back:0xf1f2f2,board:0xe9e6df,rail:0xf2b705,goods:wares(()=>(n=n*137%1009+7)%1009/1009,()=>paints[n++%5])})
       const c=figure(g,2,{model:1,hair:1,skin:0});c.position.set(f.x-1,0,5.95)
       sign(g,'OOTEPAUS · KIOSK',f.x,2.85,z1-.24,4.4,.6,'#1d3f8f','#ffd21a').rotation.y=Math.PI
     }else if(f.kind==='seats')seats(g,f)
     else if(f.kind==='screen'){pane(g,f.x,f.h/2,f.z,f.w,f.h,f.d);box(g,frame,f.x,f.h,f.z,.1,.08,f.d)}
     else if(f.kind==='cafe'){
-      box(g,0x6a4a30,f.x,f.h/2,f.z,f.w,f.h,f.d);box(g,0xf4f1ea,f.x,f.h+.02,f.z,f.w+.1,.05,f.d+.1)
-      box(g,0x2a2d33,f.x,1.4,f.z-1.6,.45,.55,.5);pane(g,f.x-.3,1.35,f.z+1.2,.4,.4,1.6)
+      const bar=counter(g,f.x,f.z,f.d,f.w,f.h+.045,{a:-Math.PI/2,body:0x6a4a30,top:0xf4f1ea,trim:orange,till:-.5});place(bar,'coffee',{x:-1.6,y:f.h+.045})
+      for(const u of [-.3,.3])place(bar,'bread',{x:1.2+u,y:f.h+.045,z:.3,scale:.95})
+      pane(g,f.x-.3,1.35,f.z+1.2,.4,.4,1.6)
       const c=figure(g,4,{model:0,hair:4,skin:3});c.position.set(25.5,0,.4);c.rotation.y=Math.PI/2
       sign(g,'OOTEPAUS · KOHVIK',x1-.22,3.1,0,4.6,.62,'#1d3f8f','#ffd21a').rotation.y=-Math.PI/2
     }else if(f.kind==='table')table(g,f)

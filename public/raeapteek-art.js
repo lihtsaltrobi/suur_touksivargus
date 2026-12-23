@@ -2,6 +2,8 @@
 // shelves of apothecary jars, the counter, a dried crocodile in a glass case and one under the vault.
 import {T,group,box,orb,cyl,sign,batch} from './art.js'
 import {door} from './raeapteek-rules.js'
+import {place} from './furniture-model.js'
+import {counter,shelves as rack} from './furniture-set.js'
 
 const oak=0x3a2516,darkOak=0x2a1a10,stone=0xd2c7ab,brass=0xc9a45a,plaster=0xe9dfc6,hide=0x6b6436,belly=0x9a9058
 const glass=()=>new T.MeshStandardMaterial({color:0xd8eef2,transparent:true,opacity:.2,roughness:.08,metalness:.1,depthWrite:false})
@@ -71,14 +73,15 @@ export function raeapteekRoom(w,s,solid){
   // Tall shelves behind the counter and along both side walls, rows of jars on every board.
   const shelves=(x,z,a,wide)=>{
     const sh=group(g,x,0,z,a)
-    box(sh,darkOak,0,1.6,-.02,wide,3.2,.06)
-    for(const d of [-1,1])box(sh,oak,d*wide/2,1.6,.2,.08,3.2,.44)
+    // The run of shelves is the shared one (furniture-set.js); cupboard doors below, a cornice on top, a jar every 34 cm.
+    const n=Math.round(wide/1.1);rack(sh,0,.21,wide,3.2,.46,{levels:[.77,1.39,2.01,2.63],frame:oak,back:darkOak,board:oak,rail:brass,from:.21,goods:(o,u,y,z,r)=>{
+      const k=Math.round((u+wide/2)/.34)+r
+      if(k%3===2)place(o,'bottle',{x:u,y,z:z-.03,scale:[1.6,.95,1.6],colours:{glass:0x6b3f1c,cap:0x8a6a48,label:0xf2ede0}})
+      else place(o,'jar',{x:u,y,z:z-.03,scale:1.08,colours:{band:k%3?0x2f5a8a:0x3d6b4a}})
+      return .34
+    }})
+    for(let i=0;i<n;i++)place(sh,'unit',{x:(i+.5)*wide/n-wide/2,z:.2,scale:[wide/n-.02,.72,.5],colours:{plinth:0x2a1c12,body:darkOak,top:oak,trim:brass,panel:oak}})
     box(sh,oak,0,3.25,.22,wide+.2,.12,.5)
-    for(let r=0;r<5;r++){
-      const y=.15+r*.62;box(sh,oak,0,y,.22,wide,.05,.42)
-      if(r)for(let i=0;i<Math.floor(wide/.34);i++)jar(sh,-wide/2+.25+i*.34,y+.03,.24,i+r)
-      else box(sh,darkOak,0,.4,.42,wide,.5,.03)
-    }
   }
   shelves(0,-5.08,0,8)
   for(const d of [-1,1]){shelves(d*5.08,-1.2,-d*Math.PI/2,3.2);w.solids.push(solid(d*4.85,-1.2,.5,3.2,3.2))}
@@ -87,10 +90,7 @@ export function raeapteekRoom(w,s,solid){
   sign(g,'PLATSILE · X',0,2.6,5.05,2.6,.46,'#1f2a1c','#e8c66a').rotation.y=Math.PI
   box(g,darkOak,0,1.2,5.08,1.6,2.4,.06);for(const d of [-1,1])box(g,oak,d*.4,1.2,5.04,.7,2.3,.03);orb(g,brass,.12,1.1,5.0,.08,.08,.08)
   // The counter: oak with a brass rail, a balance, a mortar and the prescription book; the apothecary behind it.
-  w.wall(0,-3.6,4.4,1,1.05,oak)
-  box(g,0x5a3a22,0,1.09,-3.6,4.55,.08,1.08)
-  box(g,brass,0,.9,-3.06,4.4,.04,.04)
-  for(let i=0;i<6;i++)box(g,darkOak,-1.85+i*.74,.55,-3.08,.6,.8,.02)
+  w.wall(0,-3.6,4.4,1,1.05,null);counter(g,0,-3.6,4.5,1.06,1.13,{body:oak,top:0x5a3a22,trim:brass,n:6})
   const scale=group(g,-1.3,1.13,-3.7);cyl(scale,brass,0,.02,0,.24,.04,.24);cyl(scale,brass,0,.3,0,.03,.56,.03);box(scale,brass,0,.58,0,.6,.03,.03)
   for(const d of [-1,1]){cyl(scale,brass,d*.28,.42,0,.18,.03,.18);box(scale,brass,d*.28,.5,0,.005,.16,.005)}
   cyl(g,0xb8b0a0,.4,1.21,-3.5,.22,.16,.22);cyl(g,0x8a8070,.48,1.33,-3.5,.04,.26,.04).rotation.z=-.4
@@ -101,7 +101,7 @@ export function raeapteekRoom(w,s,solid){
   ;['MESILASED','KABJAD','SIILID','USSIÕLI','FEKAALID'].forEach((l,i)=>{const x=-2.05+i*.2;jar(g,x,1.13,-3.35,i);sign(g,l,x,1.62,-3.27,.19,.07,'#f2ede0','#3a2516').rotation.z=Math.PI/2})
   // The crocodile for sale, lying in a glass case on an oak table by the left wall.
   const cx=-3.3,cz=1.6
-  w.wall(cx,cz,1.1,2.4,.85,oak);box(g,0x5a3a22,cx,.88,cz,1.16,.05,2.46)
+  w.wall(cx,cz,1.1,2.4,.85,null);counter(g,cx,cz,2.44,1.14,.905,{a:Math.PI/2,body:oak,top:0x5a3a22,trim:brass})
   for(const [dx,dz] of [[-.52,-1.17],[.52,-1.17],[-.52,1.17],[.52,1.17]])box(g,brass,cx+dx,1.28,cz+dz,.04,.8,.04)
   box(g,brass,cx,1.68,cz,1.08,.04,2.38)
   crocodile(g,cx,.91,cz,0,.95)

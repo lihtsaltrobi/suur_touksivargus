@@ -38,7 +38,7 @@ export function office(tile,plugins){
   tile.officeTop=top // B1510: the roof the paraglider rental stands on (glider.js)
   // A wall on a floor at height y: drawn in that floor's group, its collider starts just below.
   const floorWall=(host,y)=>(x,z,w,d,h,color)=>{
-    box(host,color,x,h/2,z,w,h,d)
+    if(color!==null)box(host,color,x,h/2,z,w,h,d)
     const p=local(x,z),b=solid(p.x,p.z,w,d,y+h,angle)
     if(y)b.base=y-.3
     tile.solids.push(b)
@@ -66,7 +66,8 @@ export function office(tile,plugins){
   const up=group(g,0,level,0)
   officeFloor(up,floorWall(up,level))
   kitchen(up,floorWall(up,level))
-  // Lokilind's first chair, where the E prompt is (prompts.js), with mirror, lights and pole.
+  tile.officeRooms={g,level} // B1828: office-furniture.js furnishes them when somebody is near
+  // Lokilind's first chair, where the E prompt is (prompts.js), with mirror, lights and pole; the chair is in office-furniture.js.
   const [u,v]=chair,red=0xc33548
   box(g,ink,-6.69,1.86,v,.13,1.95,1.85)
   box(g,0x88cede,-6.61,1.86,v,.05,1.8,1.69)
@@ -74,12 +75,7 @@ export function office(tile,plugins){
   for(const d of [-1,1])for(let i=0;i<5;i++)orb(g,white,-6.57,1.22+i*.32,v+d*.87,.13,.13,.13)
   for(let i=0;i<12;i++)cyl(g,[red,white,0x386ccd,white][i%4],-6.35,1.24+i*.13,v+1.55,.31,.132,.31)
   for(const y of [1.1,2.81])orb(g,ink,-6.35,y,v+1.55,.43,.24,.43)
-  cyl(g,ink,u,.17,v,.95,.15,.95)
-  cyl(g,white,u,.46,v,.24,.58,.24)
-  box(g,red,u,.71,v,.85,.21,.96)
   tile.solids.push(solid(barber.x,barber.z,.85,.96,1.52,angle))
-  box(g,red,u+.36,1.11,v,.17,.82,.92).rotation.z=-.12
-  for(const d of [-1,1])box(g,ink,u,.93,v+d*.46,.74,.15,.12)
   for(const [i,c] of [0x1183de,ink,white].entries())box(g,c,8.35,7.8-i*.44,-5,2.35,.44,.07)
   cyl(g,ink,7.4,6,-5,.085,4.2,.085)
   // Paving, street furniture and vehicles are aligned to the office frontage.

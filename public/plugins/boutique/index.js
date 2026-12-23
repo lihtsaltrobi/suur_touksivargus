@@ -1,6 +1,7 @@
 import {box,group,figure,sign,batch,white,ink} from '../../art.js'
 import {aside} from '../../city.js'
 import {along,spot} from '../../venues.js'
+import {place} from '../../furniture-model.js'
 
 export const manifest={name:'Riidepood',at:along(1205,305),icon:'✂',color:0xf45086,peaceful:true}
 export const canDress=()=>true
@@ -44,7 +45,8 @@ export function enter(world){
     box(g,white,d*2,4,0,.5,.1,9)
     for(const z of [-3,.6]){
       w.wall(d*4.6,z,1,2.4,.15,oak)
-      rail(group(g,d*4.6,.15,z,Math.PI/2))
+      const r=group(g,d*4.6,.15,z,Math.PI/2);place(r,'rack',{scale:[1.2,1.02,1]})
+      for(let i=0;i<11;i++){const c=[pink,0xf6c244,0x4ab4ac,0x25439c,0xf4efe2,0x5b327b][(i*5+(z>0?2:0)+d+6)%6];place(r,'garment',{x:(i-5)*.17,y:1.72,a:(i%3-1)*.05,scale:[1,.92+i%4*.04,.92],colours:{cloth:c,trim:i%2?0x2b2f38:0xf4efe2}})}
     }
     w.wall(d*2.7,-4.5,1.8,1.5,.36,oak)
     figure(group(g,d*2.7,.36,-4.5,-d*.29),d<0?1:3,{model:d<0?1:0,outfit:d<0?1:5})

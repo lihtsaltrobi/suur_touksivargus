@@ -6,6 +6,8 @@ import {audio} from '../../sound.js'
 import {plate,dish} from '../../dish.js'
 import {hush,makeNoise,musicVolume} from '../../music.js'
 import {door,normal,marker,yard,bpm,beatAt,price,drinks,wobble,moves,dance,beat} from './party.js'
+import {place as piece} from '../../furniture-model.js'
+import {counter} from '../../furniture-set.js'
 // Triinu baar (B846): a roadside bar in Rimmi küla, Antsla vald (B1601), where the party never stops.
 export const manifest={name:'Triinu baar',at:along(marker.x,marker.z),icon:'♫',color:0xff4fd8,peaceful:true,city:'Rimmi'}
 const neonPink=0xff4fd8,neonCyan=0x3ff6ff,palette=[0xff2fb4,0x2fd9ff,0xffe23f,0x7a3dff,0x37ff8b,0xff6a2f]
@@ -92,7 +94,7 @@ export function scenery(t){
 }
 
 // The room: 18 × 20 m, the street door behind the player at +z, the DJ at the far end.
-function block(g,x,z,width,depth,h,c,y=0){box(g,c,x,y+h/2,z,width,h,depth);w.solids.push(solid(x,z,width,depth,y+h))}
+function block(g,x,z,width,depth,h,c,y=0){if(c!==null)box(g,c,x,y+h/2,z,width,h,depth);w.solids.push(solid(x,z,width,depth,y+h))}
 function room(){
   const g=group(w.root),wall=0x2a1838,trim=0x47285c
   box(g,0x1a1222,0,-.12,0,18,.24,20)
@@ -103,35 +105,15 @@ function room(){
   // The street door on the inside, closed: X takes everyone back out.
   box(g,0x120a18,0,1.2,9.97,1.6,2.4,.08)
   // Bar counter along the west wall, stools in front, bottles on the back shelves.
-  block(g,-6.6,1,1,9,1.08,0x5a2d22)
-  box(g,0xc9a46a,-6.55,1.12,1,1.25,.08,9.3)
-  for(let z=-3;z<=5;z+=1.6){
-    cyl(g,0x8a8f99,-5.5,.36,z,.08,.72,.08)
-    cyl(g,ink,-5.5,.042,z,.45,.074,.45)
-    cyl(g,0xd4a15b,-5.5,.704,z,.433,.048,.433)
-    cyl(g,0xb1263f,-5.5,.776,z,.451,.114,.451)
-    box(g,0x884735,-6.074,.551,z,.065,.997,.105)
-  }
-  cyl(g,0xd4a15b,-5.94,.317,1,.053,8.91,.053).rotation.x=Math.PI/2
-  for(const z of [-2,1,4])box(g,0xd4a15b,-6.01,.317,z,.198,.053,.053)
-  for(const y of [1.3,1.9,2.5])box(g,0x6d4a35,-8.8,y,1,.4,.05,8)
-  for(let i=0;i<36;i++){
-    const y=[1.3,1.9,2.5][i%3]+.025,z=-2.6+((i*7)%36)*.213
-    const c=[0x2f8f4e,0xd9a43c,0x8ec9e8,0xb8383f][i%4],h=.203+i%5*.024
-    cyl(g,c,-8.75,y+h/2,z,.113,h,.113)
-    cyl(g,c,-8.75,y+h+.038,z,.054,.096,.054)
-    cyl(g,0xffcf82,-8.75,y+h+.089,z,.061,.029,.061)
-    box(g,0xffedcd,-8.694,y+.112,z,.012,.09,.078)
-  }
-  for(const z of [-1.4,1.8,3.8]){
-    box(g,ink,-6.4,1.171,z,.45,.023,.34)
-    for(const d of [-1,1]){
-      cyl(g,0xe9a235,-6.4+d*.104,1.292,z,.138,.222,.138)
-      cyl(g,0xffeed9,-6.4+d*.104,1.416,z,.143,.047,.143)
-    }
-  }
+  block(g,-6.6,1,1,9,1.08,null)
+  counter(g,-6.56,1,9.2,1.16,1.16,{a:Math.PI/2,body:0x5a2d22,top:0xc9a46a,trim:0xd4a15b,n:8})
+  for(let z=-3;z<=5;z+=1.6)piece(g,'barstool',{x:-5.5,z,colours:{seat:0xb1263f,trim:0xd4a15b,metal:0x8a8f99}})
+  cyl(g,0xd4a15b,-5.93,.317,1,.053,8.91,.053).rotation.x=Math.PI/2
+  for(const y of [1.3,1.9,2.5])for(let i=0;i<8;i++)piece(g,'board',{x:-8.8,y:y+.025,z:-2.5+i,a:Math.PI/2,scale:[1,1.3,.8],colours:{board:0x6d4a35,rail:0xa9704a}})
+  for(let i=0;i<36;i++)piece(g,'bottle',{x:-8.74,y:[1.3,1.9,2.5][i%3]+.025,z:-2.6+((i*7)%36)*.213,a:Math.PI/2,scale:[1.2,.95+i%5*.07,1.2],colours:{glass:[0x2f8f4e,0xd9a43c,0x8ec9e8,0xb8383f][i%4]}})
+  for(const z of [-1.4,1.8,3.8])piece(g,'beers',{x:-6.4,y:1.158,z,a:z})
   // Side tables by the east wall.
-  for(const z of [3,6.5])cyl(g,ink,7.6,.55,z,.12,1.1,.12),cyl(g,0x3a2a4a,7.6,1.12,z,.8,.06,.8)
+  for(const z of [3,6.5])piece(g,'cafe',{x:7.6,z,scale:[1.02,1.53,1.02],colours:{top:0x5a4270,edge:0x3a2a4a}})
   // DJ booth on a low stage, speaker stacks either side.
   block(g,2,-8.6,7,2.6,.3,0x231630)
   block(g,2,-7.75,3.4,.7,1.1,0x101018,.3)

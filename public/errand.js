@@ -67,9 +67,8 @@ export function grocery(t,solid){
 // The fridge on the office's back wall. g is the office's frame, wall() adds a collider.
 export function kitchen(g,wall){
   const {u,v}=fridge
-  wall(u,v,.8,1,2,0xe9eef3)
-  box(g,0x9aa6b2,u+.41,1.35,v,.02,.03,.96);for(const y of [1.65,.8])box(g,0x5a6673,u+.44,y,v+.36,.05,.4,.05)
-  box(g,0xfff3b0,u+.415,1.62,v-.12,.02,.42,.34);sign(g,'KÜLMKAPP',u+.43,2.2,v,1.5,.32,'#1f8a5b','#ffffff').rotation.y=Math.PI/2
+  wall(u,v,.8,1,2,null) // drawn by office-furniture.js
+  sign(g,'KÜLMKAPP',u+.43,2.2,v,1.5,.32,'#1f8a5b','#ffffff').rotation.y=Math.PI/2
 }
 
 // host: w, net, toast, stats, ui, release() frees the mouse, sound.

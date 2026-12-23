@@ -7,6 +7,8 @@ import {museum} from './raeapteek-rules.js'
 import {serves as ermServes} from './erm-rules.js'
 import {typeOf,sizes} from './shop-room-rules.js'
 import {shopRoom} from './shop-room-art.js'
+import {place as stand} from './furniture-model.js'
+import {counter,shelves,tone} from './furniture-set.js'
 import {cells} from './near-cells.js'
 import {rehang} from './door-parts.js'
 import {REACH,boxOf,sourcesOf,current,bare,turn,doorTime,sameDoor,samePlan} from './door-build-rules.js'
@@ -243,22 +245,25 @@ export function furnish(w,place,menu,{open=false,h=7,size}={}){
     box(g,white,0,1.94,-7,8,2.54,.12)
     w.wall(0,-5,10,3,.3,trim)
     for(const side of [-1,1])for(let i=0;i<4;i++){
-      w.wall(3*side,i*1.65-1,4.3,.73,.6,trim)
-      box(g,0x943750,side*3,.86,i*1.65-.66,4.3,.69,.16)
+      w.wall(3*side,i*1.65-1,4.3,.73,.6,null)
+      for(const u of [-1,0,1])stand(g,'booth',{x:3*side+u*1.434,z:i*1.65-.93,a:Math.PI,scale:[1.103,1.14,1.3],colours:{base:0x1d1a26,frame:0x5c2338,seat:0xb23c58,trim:0xd9a45f}})
     }
   }else if(kind==='muuseum'||kind==='raamatukogu'){
     for(const side of [-1,1])for(let i=0;i<4;i++){
       const x=side*3.7,z=i*2.75-4.6
-      w.wall(x,z,2.6,.94,1,trim)
+      w.wall(x,z,2.6,.94,1,kind==='muuseum'?trim:null)
       if(kind==='muuseum')orb(g,[0xf9725d,0xffd453,0x4654af,0x665253][i],x,1.82,z,1.4,1.7,.91)
-      else for(let j=0;j<12;j++)box(g,[0x721836,0xe89228,0x14283b][j%3],x-1.08+j*.19,1.42,z,.17,.84,.51)
+      else shelves(g,x,z,2.6,1.8,1,{two:true,levels:[.36,.82,1.28],frame:0x7a4a2b,goods:(o,u,y,d,k)=>{
+        const c=[0x721836,0xe89228,0x14283b,0x2f6f5c],n=Math.round(u*5)+i+k+99
+        stand(o,'books',{x:u+.07,y,z:d,scale:[1,1.3+.1*(n%3),1.2],colours:{paper:c[n%4],band:c[(n+1)%4],paper2:c[(n+2)%4]}});return n%5?.21:.34
+      }})
     }
   }else{
-    w.wall(0,-4.8,8,1.3,1.1,trim)
+    w.wall(0,-4.8,8,1.3,1.1,null)
+    const top=menu?0x905331:0xeae3d6,bar=counter(g,0,-4.8,8.06,1.4,1.12,{body:trim,top,trim:0xfac978,till:menu?1.3:3.1})
     // B908: OSM places by the stations get a counter of their own kind.
     if(menu){
-      box(g,0x905331,0,1.08,-4.8,8.12,.08,1.4)
-      box(g,0xfac978,0,.92,-4.14,8,.045,.04)
+      for(const s of [-1,1])stand(bar,s<0?'coffee':'bread',{x:s*3.62,y:1.12,z:-.05,a:s<0?0:1.57})
       menu.forEach((key,i)=>{
         const x=(i-1)*2.6,item=meal(key),sample=group(g,x,1.12,-4.57)
         cyl(g,white,x,1.14,-4.57,.82,.04,.82)
@@ -273,10 +278,9 @@ export function furnish(w,place,menu,{open=false,h=7,size}={}){
     }else sign(g,{majutus:'VASTUVÕTT',pood:'KASSA',apteek:'APTEEK',pank:'KLIENDID',post:'PAKID',vald:'INFO',kool:'INFO',kirik:'KÜÜNLAD'}[kind]||'KOHV',0,1.6,-4.82,2.4,.58)
     for(const side of [-1,1])for(const z of [-1,3]){
       const x=side*3.7
-      w.wall(x,z,1.9,1.2,.87,0x78472f)
-      box(g,0xeac88b,x,.88,z,2,.12,1.34)
-      for(const d of [-1,1])w.wall(x,z+d*1.1,1.2,.64,.5,trim)
-      orb(g,0x57a866,x,1.19,z,.5,.56,.47)
+      w.wall(x,z,1.9,1.2,.87,null);stand(g,'pubtable',{x,z})
+      for(const d of [-1,1]){w.wall(x,z+d*1.1,1.2,.64,.5,null);stand(g,'bench',{x,z:z+d*1.1,colours:{seat:trim,seam:tone(trim,.75)}})}
+      stand(g,'potted',{x,y:.94,z,a:x+z,scale:1.1})
     }
   }
   batch(g)

@@ -1,6 +1,7 @@
 // B1067: what makes one eatery look unlike the next: the street stands that serve through a hatch, the
 // thing on the roof or by the door, and the furniture of their rooms. shop-art.js calls these by shop id.
 import {group,box,orb,cyl,sign,white} from './art.js'
+import {place} from './furniture-model.js'
 
 const gold=0xffc83a
 // B1464: also over the second Burgerikunn front on the Balti jaam waiting pavilion (balta.js).
@@ -150,20 +151,23 @@ export const interiors={
     // A throne on a red carpet in the middle, booths along the walls.
     box(g,0xa3242f,0,.02,.6,1.5,.03,5.4)
     for(const x of [-4.3,4.3])for(const z of [-.8,2.2]){
-      w.wall(x,z,1.3,.8,.75,0xe9d6a8)
-      for(const d of [-1,1])w.wall(x,z+d*.95,1.3,.5,1.05,0x5a2a78)
+      w.wall(x,z,1.3,.8,.75,null);place(g,'cafetable',{x,z,scale:[.93,.985,.8],colours:{top:0xf3e3bd}})
+      for(const d of [-1,1]){w.wall(x,z+d*.95,1.3,.5,1.05,null);place(g,'booth',{x,z:z+d*.95,a:d<0?0:Math.PI,colours:{base:0x2a1638,frame:0x4a2166,seat:0x7a3fa0,trim:gold}})}
       cyl(g,white,x,.78,z,.4,.03,.4);cyl(g,gold,x,.86,z,.24,.14,.24);orb(g,0xc98a3a,x,.94,z,.24,.14,.24)
     }
   },
   kringel(w,s){
     const g=w.root
     // Bread shelves behind the counter, an oven with a glow and one long table for the whole club.
-    for(const y of [1.5,2])for(let i=0;i<6;i++)i%2?kringle(g,-4.4+i*.5,y+.14,-5,.22):orb(g,0xc98a47,-4.4+i*.5,y+.1,-5,.36,.2,.24)
-    for(const y of [1.5,2])box(g,0x8a5a34,-3.15,y-.05,-5,3,.06,.4)
+    for(const y of [1.5,2])for(let i=0;i<6;i++)i%2?kringle(g,-4.4+i*.5,y+.14,-5,.22):place(g,'loaf',{x:-4.4+i*.5,y:y-.02,z:-5,a:1.2,scale:1.25})
+    for(const y of [1.5,2])for(let i=0;i<3;i++)place(g,'board',{x:-4.15+i,y:y-.02,z:-5,scale:[1,1.6,.8],colours:{board:0xb98a55,rail:0x8a5a34}})
     w.wall(4.2,-4.7,1.6,1,2.1,0x6f4a3a);box(g,0x2a1d18,4.2,1.15,-4.17,1,.7,.04);box(g,0xff8a3a,4.2,1.1,-4.14,.8,.45,.02)
-    w.wall(-3,.9,.95,4.6,.76,0x9a6a3c)
-    for(const d of [-1,1])w.wall(-3+d*.95,.9,.4,4.2,.45,0x7c9a6b)
-    for(let i=0;i<4;i++){const z=-.8+i*1.15;cyl(g,white,-3,.78,z,.36,.03,.36);i%2?cyl(g,0xe9dcc6,-3,.88,z,.14,.18,.14):kringle(g,-3,.84,z,.17).rotation.x=-1.4}
+    w.wall(-3,.9,.95,4.6,.76,null);for(const d of [-1,1])w.wall(-3+d*.95,.9,.4,4.2,.45,null)
+    for(const e of [-1,1]){
+      place(g,'planktable',{x:-3,z:.9+e*1.15,scale:[1.19,.962,1.15]})
+      for(const d of [-1,1])place(g,'plankbench',{x:-3+d*.95,z:.9+e*1.05,scale:[1.25,.957,1.105],colours:{top:0x7c9a6b}})
+    }
+    for(let i=0;i<4;i++){const z=-.8+i*1.15;cyl(g,white,-3,.78,z,.36,.03,.36);i%2?place(g,'mug',{x:-3,y:.79,z,scale:1.5,colours:{mug:0xe9dcc6}}):kringle(g,-3,.84,z,.17).rotation.x=-1.4}
     for(let i=0;i<4;i++){const z=-.8+i*1.15;cyl(g,0x23282c,-3,3.6,z,.03,.8,.03);orb(g,0xffe3a0,-3,3.15,z,.24,.24,.24)}
     kringle(g,0,2.6,5,.7).rotation.y=Math.PI
   },

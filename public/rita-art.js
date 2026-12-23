@@ -10,6 +10,8 @@ import {T,group,box,cyl,orb,sign,ink,batch} from './art.js'
 import {grove} from './grove.js'
 import {post} from './props-rules.js'
 import {outline,frame,world,main,porch,annex,door,gate,yard,barriers,bottle,front} from './rita-rules.js'
+import {place} from './furniture-model.js'
+import {counter,shelves} from './furniture-set.js'
 
 let cache=null
 export function paint(w,h,draw,repeat=true){
@@ -185,15 +187,12 @@ export function ritaHouse(t,solid){
 // Shelf goods in packet colours, and a yellow price tag under each on the shelf edge.
 const goods=[0xd8312a,0xf2c230,0x2f7fd6,0xf4efe4,0x3f9a4a,0xe86f2a,0x7b4aa0,0xf7f7f2]
 function shelfUnit(g,x,z,a,seed,two=false){
-  const r=group(g,x,0,z,a),wood=0xeeeeea
-  box(r,wood,0,.95,two?0:-.27,1.8,1.9,two?.06:.04)
-  for(const d of [-.9,.9])box(r,wood,d,.95,0,.05,1.9,two?.9:.6)
-  for(const y of [.12,.56,1,1.44,1.86])box(r,wood,0,y,0,1.8,.04,two?.9:.58)
-  for(const side of two?[-1,1]:[1])for(let j=0;j<4;j++)for(let i=0;i<5;i++){
-    const u=-.68+i*.34,y=.14+j*.44,h=.2+.06*((i+j+seed)%3),c=goods[(i*3+j+seed)%goods.length]
-    box(r,c,u,y+h/2,side*.16,.28,h,.26)
-    box(r,0xffd21f,u,y-.02,side*(two?.45:.3),.12,.06,.01)
-  }
+  shelves(g,x,z,1.8,1.9,two?.9:.6,{a,two,levels:[.14,.58,1.02,1.46],frame:0xd9d9d4,back:0xeeeeea,board:0xf4f4f0,rail:0xffd21f,from:.08,goods:(o,u,y,d,j)=>{
+    const i=Math.round((u+.9)*3)+j+seed+16,paper=goods[(i*3+j)%goods.length],band=goods[(i+4)%goods.length]
+    if(i%4===1){place(o,'can',{x:u+.05,y,z:d,scale:1.9,colours:{paper,band}});return .2}
+    if(i%5===2){place(o,'carton',{x:u+.05,y,z:d,scale:1.2,colours:{band:paper}});return .14}
+    place(o,'pack',{x:u+.12,y,z:d,scale:[1.3,.85+.2*((i+j)%3),1.6],colours:{paper,band}});return .3
+  }})
 }
 // The shop's room, 11 m square like the others (shops.js): counter at -z, the street door at +z.
 export function ritaRoom(w,s,solid){
@@ -216,11 +215,9 @@ export function ritaRoom(w,s,solid){
   sign(g,'TÄNAVALE · X',0,2.6,5.05,2.6,.46,'#1f9a45').rotation.y=Math.PI
   box(g,0x1c1c1e,0,1.1,5.08,1.2,2.2,.06);box(g,0xb8b8b4,.45,1.05,5.02,.06,.22,.05)
   // Counter with the till and its screen and scales; the clerk behind it is staff.js's (B1524, staff-rules.js clerkOf).
-  w.wall(0,-3.6,4.4,1,1.05,0xe7e4dc)
-  box(g,0x9b8f7a,0,1.09,-3.6,4.5,.08,1.06)
-  box(g,0x2a2d33,1.3,1.25,-3.7,.5,.2,.4);box(g,0x2a2d33,1.3,1.55,-3.85,.42,.34,.06);box(g,0x7fd8e8,1.3,1.55,-3.81,.36,.28,.01)
+  w.wall(0,-3.6,4.4,1,1.05,null);counter(g,0,-3.6,4.45,1.06,1.13,{body:0xd9d5ca,top:0x9b8f7a,trim:0xd42e6b,till:1.3})
   box(g,0xe8e8e8,-.8,1.17,-3.55,.42,.08,.36);box(g,0xd6d6d6,-.8,1.45,-3.75,.3,.5,.06);box(g,0x88e07a,-.8,1.6,-3.71,.2,.1,.01)
-  for(let i=0;i<6;i++)box(g,goods[i],-1.7+i*.12,1.2,-3.35,.08,.12,.08)
+  for(let i=0;i<5;i++)place(g,'can',{x:-1.75+i*.13,y:1.13,z:-3.35,colours:{paper:goods[i],band:goods[i+2]}})
   sign(g,s.name.toUpperCase(),0,2.7,-5.08,4.6,.6,'#ffffff','#d42e6b')
   // Behind the counter, a wall shelf; along the left wall and down the aisle, shelf rows with yellow tags.
   for(const x of [-3.8,-1.9])shelfUnit(g,x,-4.75,0,3)
@@ -229,11 +226,8 @@ export function ritaRoom(w,s,solid){
   // Drinks fridges in the back right corner under a red and a blue header panel; made-up names only.
   for(const [x,c,label] of [[2.95,'#c8202a','VÄRSKE VAHT'],[4.4,'#1f4fb3','SINILIIV']]){
     // An open case with two glass doors in dark frames, so the bottles on its shelves show.
-    const dark=0x2a2d33;w.solids.push(solid(x,-4.75,1.4,.7,2.2))
-    box(g,dark,x,1.1,-5.07,1.4,2.2,.06);box(g,0xf3f6f7,x,1.1,-5.03,1.3,2,.02);box(g,dark,x,2.15,-4.75,1.4,.1,.7);box(g,dark,x,.12,-4.75,1.4,.24,.7)
-    for(const d of [-.68,0,.68])box(g,dark,x+d,1.1,d?-4.75:-4.42,.05,2.2,d?.7:.04)
-    for(let y=.62;y<2;y+=.4){box(g,0xc9ced2,x,y-.02,-4.75,1.3,.02,.6)
-      for(let i=0;i<6;i++)for(const z of [-4.85,-4.6])cyl(g,[0xc8202a,0x3f9a4a,0x6a3a1a,0xf2c230,0x2f7fd6,0xe8e8e8][(i+Math.round(y*5))%6],x-.52+i*.21,y+.13,z,.07,.26,.07)}
+    w.solids.push(solid(x,-4.75,1.4,.7,2.2));place(g,'cooler',{x,z:-4.75,scale:[1.167,1.04,1.08],colours:{head:parseInt(c.slice(1),16),door:0x2a2d33}})
+    for(const y of [.27,.842,1.31])for(let i=0;i<6;i++)place(g,'bottle',{x:x-.52+i*.21,y,z:-4.66,scale:1.05,colours:{glass:[0xc8202a,0x3f9a4a,0x6a3a1a,0xf2c230,0x2f7fd6,0xe8e8e8][(i+Math.round(y*5))%6]}})
     sign(g,label,x,2.45,-4.38,1.4,.42,c,'#ffffff')
   }
   // Crates of beer: three blue on a green one, and a pair beside; 5 l water bottles on the floor by the wall.

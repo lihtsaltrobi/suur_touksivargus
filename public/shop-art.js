@@ -6,6 +6,8 @@ import {frontageFor} from './places.js'
 import {shops} from './shop-rules.js'
 import {stands,marks,interiors} from './shop-looks.js'
 import {seat} from './bench-rules.js'
+import {place} from './furniture-model.js'
+import {counter} from './furniture-set.js'
 import {ritaHouse,ritaRoom} from './rita-art.js'
 import {puhvetHouse,puhvetRoom} from './puhvet-art.js'
 import {raeapteekFront,raeapteekRoom} from './raeapteek-art.js'
@@ -95,12 +97,11 @@ export function* storefronts(t,solid,inside){
 function shelf(w,solid,x,z,goods){
   const g=group(w.root,x,0,z),wood=0x8a6a48
   w.solids.push(solid(x,z,1.9,.8,1.8))
-  for(const d of [-1,1])box(g,wood,d*.916,.9,0,.068,1.8,.798)
-  for(const y of [.071,.635,1.198,1.763])box(g,wood,0,y,0,1.81,.069,.798)
+  for(const u of [-1,0,1])place(g,'upright',{x:u*.93,scale:[1,1.8,1.45],colours:{frame:wood}})
+  for(const y of [.105,.669,1.232,1.797])for(const u of [-1,1])place(g,'board',{x:u*.465,y,scale:[.93,1,1.55],colours:{board:0xc9a678,rail:0xe9d3a8}})
   for(let j=0;j<3;j++)for(let i=0;i<5;i++){
     const u=(i-2)*.342,y=.105+j*.564,h=.244+.052*((i+j)%3)
-    box(g,goods[(i+j)%goods.length],u,y+h/2,0,.299,h,.596)
-    for(const d of [-1,1])box(g,white,u,y+h*.51,d*.301,.219,h*.36,.012)
+    for(const d of [-1,1])place(g,(i+j)%4===3?'can':'pack',{x:u*1.05,y:y-.002,z:d*.2,a:d>0?0:Math.PI,scale:(i+j)%4===3?[1.9,2,1.9]:[1.35,h/.26,1.9],colours:{paper:goods[(i+j)%goods.length],band:goods[(i+j+2)%goods.length]}})
   }
 }
 // The shop's own room: walls in its colours, the counter at -z, shelves or tables, and the menu board.
@@ -116,21 +117,10 @@ export function room(w,s,solid){
   // counter is staff.js's now (staff-rules.js clerkOf), so it can work and talk.
   box(g,0x3b2f2a,0,1.15,5.08,1.5,2.3,.06);box(g,0x9fd3e0,0,1.45,5.04,1.1,1.2,.02);box(g,0xd9b24a,.55,1.05,5.02,.06,.22,.05)
   // The counter with its till; buying is in front of it.
-  w.wall(0,-3.6,4.4,1,1.05,s.trim)
-  box(g,0x684934,0,1.091,-3.6,4.526,.09,1.063)
-  box(g,c,0,.128,-3.096,4.391,.19,.037)
+  w.wall(0,-3.6,4.4,1,1.05,null);counter(g,0,-3.6,4.45,1.06,1.136,{body:s.trim,top:0x8a6240,trim:c,till:1.4})
   for(const d of [-1,1]){
-    for(let i=0;i<5;i++)box(g,0x9d784a,d*(.871+i*.284),.622,-3.091,.033,.79,.026)
-    cyl(g,ink,d*1.551,3.519,-3.545,.025,.962,.025)
-    cyl(g,c,d*1.551,3.027,-3.545,.572,.233,.572)
-    cyl(g,0xffe6a1,d*1.551,2.911,-3.545,.508,.049,.508)
+    place(g,'pendant',{x:d*1.551,y:3.15,z:-3.545,scale:[1.02,.87,1.02],colours:{shade:c}})
   }
-  box(g,ink,1.4,1.226,-3.6,.543,.184,.441)
-  box(g,0x353943,1.4,1.436,-3.573,.481,.296,.075)
-  box(g,0x85ecca,1.4,1.453,-3.532,.409,.172,.014)
-  for(let i=0;i<4;i++)box(g,ink,1.291+i*.068,1.448,-3.522,.036,.064,.013)
-  box(g,ink,.873,1.236,-3.341,.208,.212,.146).rotation.x=.26
-  box(g,0x57cde4,.873,1.254,-3.251,.146,.094,.012).rotation.x=.26
   sign(g,'KASSA',0,.6,-3.077,1.3,.34,s.bg,s.fg)
   sign(g,s.menu.slice(0,4).map(i=>i.name+' €'+i.price).join(' · '),0,2.4,-5.05,8.6,.42,'#ffffff',s.bg)
   if(interiors[s.id])interiors[s.id](w,s)
@@ -151,7 +141,7 @@ export function room(w,s,solid){
     }
   }else{
     for(const x of [-3,3])for(const z of [0,2.6]){
-      w.wall(x,z,1.4,1,.75,0x6b4a2c);for(const d of [-1,1])w.wall(x+d*1.1,z,.45,.45,.45,s.trim)
+      w.wall(x,z,1.4,1,.75,null);place(g,'cafetable',{x,z});for(const d of [-1,1]){w.wall(x+d*1.1,z,.45,.45,.45,null);place(g,'stool',{x:x+d*1.1,z,colours:{seat:s.trim}})}
       cyl(g,white,x,.78,z,.4,.03,.4)
       box(g,s.trim,x+.422,.878,z,.172,.239,.131)
       box(g,white,x+.422,1.01,z,.123,.062,.032)

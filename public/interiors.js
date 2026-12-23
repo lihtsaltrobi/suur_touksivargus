@@ -87,7 +87,7 @@ function* build(d){
   const me={get x(){return f.local(p.x,p.z).x},get z(){return f.local(p.x,p.z).z},get y(){return p.y-y0},
     get a(){return p.a-f.a},get room(){return p.room},get name(){return p.name},get profile(){return p.profile}}
   const v=Object.assign(Object.create(w),{root:g,solids:[],p:me,dims:size,later:[],
-    wall(x,z,width,d,top,c){box(g,c,x,top/2,z,width,top,d);const q=f.world(x,z);this.solids.push(solid(q.x,q.z,width,d,y0+top,f.a))},
+    wall(x,z,width,d,top,c){if(c!==null)box(g,c,x,top/2,z,width,top,d);const q=f.world(x,z);this.solids.push(solid(q.x,q.z,width,d,y0+top,f.a))},
     prompt(key,text,fn){if(G.indoor===rec&&rec.where==='room')w.prompt(key,text,fn)}})
   furnish(v,place,menu,{open:true,h,size})
   yield
