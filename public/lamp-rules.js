@@ -11,7 +11,7 @@ export const spots={
   Wagon:{front:[.62,.72,-2.27],rear:[.72,.86,2.38]}, // B1819: saloon.glb, and the Saloon
   Saloon:{front:[.62,.72,-2.27],rear:[.72,.82,2.31]},
   Pemm:{front:[.66,.69,-2.2],rear:[.7,.84,2.38]}, // B1884: pemm.glb, laada.glb, aiksamm.glb
-  Laada:{front:[.43,.667,-1.98],rear:[.55,.74,2.07]},
+  Laada:{front:[.49,.71,-1.9],rear:[.55,.75,2.17]},
   Aiksamm:{front:[.58,.72,-1.3],rear:[.65,.84,1.45]},
   Aukude:{front:[.66,.71,-2.24],rear:[.74,.82,2.34]}, // aukude.glb, toidujota.glb, tosla.glb
   Toidujota:{front:[.68,.87,-2.16],rear:[.76,.99,2.24]},

@@ -46,7 +46,7 @@ export const hulls={
   Wagon:{name:'Kombi',holds:36,made:'body',size:[1.86,4.85],high:1.43}, // B1819: this and the Saloon as saloon.glb is
   Saloon:{name:'Sedaan',holds:30,made:'body',size:[1.86,4.72],high:1.42},
   Pemm:{name:'Pemm',holds:36,made:'body',size:[1.86,4.9],high:1.445}, // B1884
-  Laada:{name:'Laada',holds:25,made:'body',size:[1.65,4.32],high:1.45},
+  Laada:{name:'Laada',holds:25,made:'body',size:[1.65,4.36],high:1.445},
   Aiksamm:{name:'Ai-Sammas',holds:12,made:'body',size:[1.5,2.92],high:1.51},
   Aukude:{name:'Autu',holds:38,made:'body',size:[1.86,4.76],high:1.42},
   Toidujota:{name:'Toidujota',holds:44,made:'body',size:[1.88,4.56],high:1.68},

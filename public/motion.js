@@ -34,7 +34,7 @@ export const vehicles={
   // B1884: the big rear-driven saloon that slides (228 km/h), the square one of the eighties (139 km/h, soft and slow) and the
   // moped car: 45 km/h and no more, eight kilowatts for 480 kg, so geared that it still climbs a steep street.
   Pemm:{speed:64,r:.95,length:1.44,wheelbase:2.84,lock:36,mass:1620,power:225,cg:.5,front:.5,grip:1,drive:'rear',gears:6,brake:11.5,spin:true,label:'Sõida Pemmiga'},
-  Laada:{speed:39,r:.85,length:1.26,wheelbase:2.46,lock:34,mass:1060,power:55,cg:.58,front:.54,grip:.84,drive:'rear',gears:5,brake:8.6,label:'Sõida Laadaga'},
+  Laada:{speed:39,r:.85,length:1.26,wheelbase:2.42,lock:34,mass:1060,power:55,cg:.58,front:.54,grip:.84,drive:'rear',gears:5,brake:8.6,label:'Sõida Laadaga'},
   Aiksamm:{speed:12.5,r:.74,length:.7,wheelbase:1.86,lock:38,mass:480,power:7.5,cg:.55,front:.6,grip:.82,drive:'front',gears:4,brake:7.6,label:'Sõida Ai-Sambaga'},
   // B1884, round 2: the long all-wheel-driven estate (220 km/h, holds its line), the hybrid crossover (173 km/h, calm) and the
   // electric saloon (223 km/h): one gear, and full pull from rest. motor: the speed (m/s) up to which its motor pulls evenly.

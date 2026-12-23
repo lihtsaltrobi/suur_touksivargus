@@ -2,14 +2,16 @@
 
 A car is a Python script, not a `.blend` file: tables of numbers and a few details, run by Blender in the background, so anyone can make it again or change a line. The script writes a `.glb` that the game loads once, paints and bakes into one mesh, like the hand-built cars.
 
-Shapes, proportions and lines may be a real car's. A maker's name, badge, logo or lettering never is.
+Shapes, proportions and lines may be a real car's, the grille's shape too. A maker's name, badge, logo or lettering never is.
+
+A car one shall know at a glance (B1904: `pemm.py`, `laada.py`, `tosla.py`) is made after a sheet of its side, front and rear views: turn the picked points into the car's metres, scale the whole outline evenly by one number so that the wheelbase fits `motion.js`, and lay a straight-on render over each view until outline, window corners, wheels and lamps meet. Then exaggerate a little what one knows it by.
 
 ## From the script to the game
 
 | Step | Where | Example |
 | --- | --- | --- |
 | The shared tools (B1818) | `tools/blender/carkit.py` | its header lists the numbers a car has |
-| The numbers and the car's own details | `tools/blender/<car>.py` | `car.py` (one plain car, the one to copy), `hatch.py`, `saloon.py` (two bodies in a file), `estate.py` (`--body Estate` or `SUV`, a file each, as their wheels differ), `coupe.py` and `crossover.py` (one family: round lamps standing in the wings, `kit.eye`, one red band behind, a dark edge laid along the side glass, `kit.window_edge`), `patrol.py` (one body with packs it may wear), `pemm.py`, `laada.py`, `aiksamm.py` (a long, a square and a very short one), `aukude.py` (a long estate), `toidujota.py` (square arches, a dark corner of the roof), `tosla.py` (glass from the bonnet to the boot), `hiiluks.py` (a bed cut out of the closed body), `orkaan.py` (a side window of its own drawing laid on the paint), `fantoom.py` (a part `second` in a second colour, `seconds` in `public/sport-model.js`) |
+| The numbers and the car's own details | `tools/blender/<car>.py` | `car.py` (one plain car, the one to copy), `hatch.py`, `saloon.py` (two bodies in a file), `estate.py` (`--body Estate` or `SUV`, a file each, as their wheels differ), `coupe.py` and `crossover.py` (one family: round lamps standing in the wings, `kit.eye`, one red band behind, a dark edge laid along the side glass, `kit.window_edge`), `patrol.py` (one body with packs it may wear), `pemm.py` (`kit.wrap`: a lamp placed by where it is seen from the front and the side, `kit.rim`: a frame that stands out), `laada.py` (a bumper carried round the corners), `aiksamm.py` (a very short one), `aukude.py` (a long estate), `toidujota.py` (square arches, a dark corner of the roof), `tosla.py` (glass from the bonnet to the boot, a black roof, closed wheels), `hiiluks.py` (a bed cut out of the closed body), `orkaan.py` (a side window of its own drawing laid on the paint), `fantoom.py` (a part `second` in a second colour, `seconds` in `public/sport-model.js`) |
 | The loader: file → body names; the colour and kind of each part | `public/sport-model.js` `files`, `looks` | `'car.glb':['Car']`, `'hatch.glb':['Hatch','Touring']`; `lateFiles` for one the start shall not wait for |
 | The driven car | `public/vehicles-art.js` `blenderBody` (parts, four wheels, wipers) | `Car` in `model`, `Sport` in `bodies` |
 | Far traffic | `public/car-lite.js` takes `lod1_*` by itself when `blender[type]` is there | |
@@ -56,7 +58,7 @@ A saloon's rear window lies on its back, not in the face of its tail: give `REAR
 
 | | Triangles | Example |
 | --- | --- | --- |
-| Whole car with its wheels and wipers | under 7000 | Pemm 6861, Laada 3712, Aiksamm 3318, Aukude 6557, Toidujota 6391, Tosla 6263, Hiiluks 6391, Fantoom 6410, SUV 6888, Hatch 6799, Estate 6768, Saloon 6612, Sport 6578, Car 6186, Coupe 6957, Crossover 6499 |
+| Whole car with its wheels and wipers | under 7000 | Pemm 6861, Laada 4397, Aiksamm 3318, Aukude 6557, Toidujota 6391, Tosla 6263, Hiiluks 6391, Fantoom 6410, SUV 6888, Hatch 6799, Estate 6768, Saloon 6612, Sport 6578, Car 6186, Coupe 6957, Crossover 6499 |
 | `lod1` (without wheels) | under 520 | Hatch 506, Sport 444, Coupe 420, Hiiluks 410, Fantoom 380, Estate 345, Car 333 |
 | `lod2` (without wheels) | 170 at most | SUV 170, Hiiluks 168, Sport 166, Car 162, Hatch 140 |
 | File | under 125 kB a body | car.glb 99 kB, hatch.glb 206 kB, saloon.glb 200 kB for two, suv.glb 113 kB |
