@@ -39,20 +39,20 @@ export const hulls={
   Solo:{name:'Ühe rattaga laud',holds:5,made:'body',size:[.28,.9],high:.35},
   Moto:{name:'Mootorratas',holds:13,made:'body',size:[.8,2.1],high:1.1},
   Car:{name:'Auto',holds:30,made:'body',size:[1.95,4.5],high:1.45},
-  Sport:{name:'Huraa',holds:27,made:'body',size:[1.98,4.5],high:1.17},
+  Sport:{name:'Orkaan',holds:27,made:'body',size:[1.98,4.5],high:1.17},
   Coupe:{name:'Põrsas',holds:29,made:'body',size:[1.78,4.38],high:1.32},
   Crossover:{name:'Põrsa maastur',holds:60,made:'body',size:[1.9,4.66],high:1.6},
   Estate:{name:'Universaal',holds:35,made:'body',size:[1.86,4.78],high:1.44},
   Wagon:{name:'Kombi',holds:36,made:'body',size:[1.86,4.85],high:1.43}, // B1819: this and the Saloon as saloon.glb is
   Saloon:{name:'Sedaan',holds:30,made:'body',size:[1.86,4.72],high:1.42},
-  Pemm:{name:'Pemm',holds:36,made:'body',size:[1.86,4.9],high:1.445}, // B1884
-  Laada:{name:'Laada',holds:25,made:'body',size:[1.65,4.36],high:1.445},
-  Aiksamm:{name:'Ai-Sammas',holds:12,made:'body',size:[1.5,2.92],high:1.51},
-  Aukude:{name:'Autu',holds:38,made:'body',size:[1.86,4.76],high:1.42},
-  Toidujota:{name:'Toidujota',holds:44,made:'body',size:[1.88,4.56],high:1.68},
-  Tosla:{name:'Teeskla',holds:37,made:'body',size:[1.86,4.72],high:1.415},
+  Pemm:{name:'Memm',holds:36,made:'body',size:[1.86,4.9],high:1.445}, // B1884
+  Laada:{name:'Higuli',holds:25,made:'body',size:[1.65,4.36],high:1.445},
+  Aiksamm:{name:'Aiakäru',holds:12,made:'body',size:[1.5,2.92],high:1.51},
+  Aukude:{name:'Õudi',holds:38,made:'body',size:[1.86,4.76],high:1.42},
+  Toidujota:{name:'Raev',holds:44,made:'body',size:[1.88,4.56],high:1.68},
+  Tosla:{name:'Tossuta',holds:37,made:'body',size:[1.86,4.72],high:1.415},
   Hiiluks:{name:'Hiirelõks',holds:70,made:'body',size:[1.9,4.98],high:1.8},
-  Fantoom:{name:'Fantoomvalu',holds:46,made:'body',size:[1.95,5.2],high:1.65},
+  Fantoom:{name:'Fantoom',holds:46,made:'body',size:[1.95,5.2],high:1.65},
   SUV:{name:'Maastur',holds:56,made:'body',size:[1.94,4.82],high:1.765},
   Van:{name:'Kaubik',holds:62,made:'body',size:[2,4.9],high:2},
   // B1396

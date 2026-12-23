@@ -1,7 +1,7 @@
 // B1487: the two cars on the verge by the Varbola school court. Made-up makes (parody-names.js), no real badge:
-// a big boxy mid-90s estate with a long flat roof, roof rails and a near-upright tailgate (Sooda Oksendaavia), and a low
+// a big boxy mid-90s estate with a long flat roof, roof rails and a near-upright tailgate (Kahju Oktaav), and a low
 // silver sedan of around 2000 with twin round lamps under one glass, a short boot and black strips along the doors
-// (Sooda Suupärb). Both face -z like every body in vehicles-art.js.
+// (Kahju Suurepärane). Both face -z like every body in vehicles-art.js.
 // B1819: both are now a modern family saloon and its estate made in Blender (tools/blender/saloon.py, models/saloon.glb,
 // sport-model.js); the two below stand in when that file cannot be had, on its wheels (tyres.js).
 import {ink,white,box,cyl,form} from './prims-art.js'

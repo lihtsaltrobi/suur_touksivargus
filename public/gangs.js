@@ -1,7 +1,7 @@
 // B1494: the Põlva–Võru gang war (gang-rules.js). In Southeast Estonia a clash now and then stands on a road
 // 25–35 m from you: three lads a side in their colours, shouting a silly reason in turn, then going at each other
 // with fists and feet until one side lies on the ground (B1829), or, by the meeting's seed, parting after some shouting or
-// shoving, or leaving together (B1833). E within 4 m lets you back a side, make peace or walk on; an estate (Võlgo V70) driving past starts
+// shoving, or leaving together (B1833). E within 4 m lets you back a side, make peace or walk on; an estate (Volask V70) driving past starts
 // a row about the car. Local to each browser like the shady types; never in peaceful mode or a room.
 import {group,sign,figure,dispose} from './art.js'
 import {stand} from './bystanders.js' // B1528
