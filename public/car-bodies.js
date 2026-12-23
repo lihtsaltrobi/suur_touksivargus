@@ -20,7 +20,7 @@ const shapes={
   Aiksamm:[.86,-1.02,-.14,1.38,1.42],
   Aukude:[.97,-.84,.02,1.75,2.4], // aukude.glb, toidujota.glb, tosla.glb
   Toidujota:[1.08,-.96,-.2,2,2.24],
-  Tosla:[.97,-1.02,-.1,.68,1.72],
+  Tosla:[.94,-1.1,-.3,.95,2.2],
   Hiiluks:[1.17,-1.12,-.36,.74,.83,{x:.73,from:.885,to:2.4,floor:.88}], // hiiluks.glb: one stands in its open bed
   Fantoom:[1.1,-1,-.24,1.1,1.62], // fantoom.glb
   Van:[1.06,-2.2,-1.6,2.45,2.45]

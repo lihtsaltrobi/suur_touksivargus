@@ -50,7 +50,7 @@ export const hulls={
   Aiksamm:{name:'Ai-Sammas',holds:12,made:'body',size:[1.5,2.92],high:1.51},
   Aukude:{name:'Autu',holds:38,made:'body',size:[1.86,4.76],high:1.42},
   Toidujota:{name:'Toidujota',holds:44,made:'body',size:[1.88,4.56],high:1.68},
-  Tosla:{name:'Teeskla',holds:37,made:'body',size:[1.86,4.72],high:1.425},
+  Tosla:{name:'Teeskla',holds:37,made:'body',size:[1.86,4.72],high:1.415},
   Hiiluks:{name:'Hiirelõks',holds:70,made:'body',size:[1.9,4.98],high:1.8},
   Fantoom:{name:'Fantoomvalu',holds:46,made:'body',size:[1.95,5.2],high:1.65},
   SUV:{name:'Maastur',holds:56,made:'body',size:[1.94,4.82],high:1.765},

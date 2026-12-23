@@ -311,10 +311,15 @@ def rim(surf, g, way, pts, wide, high, mat, foot=.002):
         for i in range(n):
             j = (i + 1) % n; mid = Vector(((rows[i][0][0] + rows[j][3][0]) / 2 * m, rows[i][0][1] - way * .02, (rows[i][0][2] + rows[j][3][2]) / 2))
             for k in range(3): g.face((idx[i][k], idx[j][k], idx[j][k + 1], idx[i][k + 1]), mat, away=mid)
-def corner(surf, g, way, cols, mat, most=.09):
+def corner(surf, g, way, cols, mat, least=.012, most=.09):
     """A lamp of the plainest body: one flat pane between each two columns of wrap(), lifted off the corner until the body
-    does not come through (most: at most so far)."""
-    o, at, lift = Vector((.7, .7 * way, .15)).normalized(), [[Vector(p) for p in c[:2]] for c in wrap(surf, way, 40, cols)], .012
+    does not come through (at least and at most so far)."""
+    def low(kind, at, lo, hi):                              # not over the edge of the bonnet or the wing
+        far = lambda z: surf.hit((at, way * 3.7, z), (0, -way, 0))[0] if kind == 'x' else surf.hit((3, at, z), (-1, 0, 0))[0]
+        while hi > lo + .02 and (far(hi) is None or (far(hi) - far(lo)).to_2d().length > .10): hi -= .006
+        return kind, at, lo, hi
+    cols = [low(*c) for c in cols]
+    o, at, lift = Vector((.7, .7 * way, .15)).normalized(), [[Vector(p) for p in c[:2]] for c in wrap(surf, way, 40, cols)], least
     def buried():
         for (a, b), (c, d) in zip(at, at[1:]):
             for i in range(7):
