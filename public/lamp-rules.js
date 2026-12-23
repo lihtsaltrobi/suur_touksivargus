@@ -16,7 +16,7 @@ export const spots={
   Aukude:{front:[.66,.7,-2.24],rear:[.7,.84,2.37]}, // aukude.glb, toidujota.glb, tosla.glb
   Toidujota:{front:[.68,1,-2.17],rear:[.74,1.16,2.25]},
   Tosla:{front:[.64,.76,-2.05],rear:[.74,.88,2.26]},
-  Hiiluks:{front:[.7,1.1,-2.33],rear:[.77,1.07,2.56]},Fantoom:{front:[.76,.83,-2.51],rear:[.76,.76,2.6]}, // hiiluks.glb, fantoom.glb
+  Hiiluks:{front:[.7,1.1,-2.33],rear:[.77,1.07,2.56]},Fantoom:{front:[.6,.84,-2.49],rear:[.73,.8,2.67]}, // hiiluks.glb, fantoom.glb
   Van:{front:[.72,.86,-2.32],rear:[.92,1.2,2.33]},
   Patrol:{front:[.66,.71,-2.17],rear:[.76,.87,2.2]},
   PatrolVan:{front:[.72,.86,-2.32],rear:[.92,1.2,2.33]},

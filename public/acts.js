@@ -80,7 +80,7 @@ Object.assign(doors,{
   Toidujota:{half:.905,hinge:-.845,length:1.05,sill:.3,waist:1.165,top:1.58,inset:.29},
   Tosla:{half:.885,hinge:-.866,length:1.131,sill:.288,waist:.945,top:1.335,inset:.25},
   Hiiluks:{half:.912,hinge:-.995,length:1.02,sill:.5,waist:1.28,top:1.69,inset:.27}, // hiiluks.glb, fantoom.glb
-  Fantoom:{half:.95,hinge:-.8,length:1.04,sill:.335,waist:1.045,top:1.52,inset:.22}
+  Fantoom:{half:.935,hinge:-.825,length:1.14,sill:.322,waist:1.068,top:1.47,inset:.29}
 })
 doors.Touring=doors.Hatch
 doors.Wagon=doors.Saloon
