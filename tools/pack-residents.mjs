@@ -145,6 +145,11 @@ for(const [name,list] of Object.entries(anchors)){
       places[key]=[kind,q.x,q.z,Math.atan2(q.n[0],q.n[1])];ends[key]={at:[q.x,q.z]}
     }
   }
+  // Round their own bench, table and board, where residents.js puts them, not through: [ahead, half width, half depth].
+  for(const k in places){
+    const [kind,x,z,a]=places[k],own=kind==='bench'?[-.55,1.2,.35]:kind==='stall'?[.75,1.3,.4]:k==='silt'?[.9,.5,.25]:null
+    if(own)for(let u=-own[1];u<=own[1];u+=.2)for(let v=-own[2];v<=own[2];v+=.1){const w=own[0]+v,q=g.cell(x+Math.sin(a)*w+Math.cos(a)*u,z+Math.cos(a)*w-Math.sin(a)*u);if(q!==g.cell(x,z)&&g.cost[q]<60)g.cost[q]=60}
+  }
   const ways={},keys=Object.keys(list)
   for(let i=0;i<keys.length;i++)for(let j=i+1;j<keys.length;j++){
     const a=ends[keys[i]],b=ends[keys[j]],w=find(g,a.at,b.at);if(!w)throw Error(name+' '+keys[i]+'-'+keys[j]+': no way')
