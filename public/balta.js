@@ -4,6 +4,8 @@ import {folk,isDown} from './folk.js'
 import {hall,front,gunStall,farmStall} from './market-front.js'
 import {gunStall as stallName,shops as brands} from './parody-names.js'
 import {crown} from './shop-looks.js'
+import {choir} from './station-anthem-state.js'
+import {lines as anthem,lineAt} from './station-anthem-rules.js'
 import {jaam,platforms,between,topAt} from './platform-rules.js'
 import {platforms as decksOfBalti} from './platform-art.js'
 
@@ -211,11 +213,17 @@ export function speakerSpots(left,right,near,far){
 }
 function locals(t,g,spots){
   const people=group(t.dynamic,g.position.x,g.position.y,g.position.z,g.rotation.y)
-  const lines=['Который час?','Уже пора!','Kas suitsu on?','Не курю.']
+  const lines=['Который час?','Уже пора!','Kas suitsu on?','Не курю.'],men=[]
+  let words=[]
   for(const {i,x,z,at:[X,Z]} of spots){
-    const actor=pedestrian(people,i+1,i?{gear:1,hair:1}:{gear:0,hair:2})
+    const actor=pedestrian(people,i+1,i?{model:0,skin:0,gear:1,hair:0,hairColor:6}:{model:0,skin:0,gear:3,hair:0,hairColor:6})
     actor.position.set(x,.015,z) // the boot sole extends 1.5 cm below the rig origin
     folk(actor,{name:'Jaama jutumees',lines:i?['Уже пора!','Не курю.']:['Который час?','Kas suitsu on?']}) // B1920
+    // B1011: with a packet from Alma äri they sing, a hand on the heart and a cigarette in the other.
+    const mid=x+.78,at=z
+    men.push(actor);choir.down=()=>men.some(isDown)
+    const smoke=group(actor.userData.joints.forearms[0],-.03,-.42,-.06)
+    box(smoke,0xf6f3ea,0,0,-.08,.03,.03,.16);box(smoke,0xff6a2a,0,0,-.17,.034,.034,.03);smoke.visible=false
     const bubbles=lines.map((text,k)=>{
       if(k%2!==i)return
       const bubble=sign(people,text,x,2.38,z,2.8,.59,'#172233','#fff',true)
@@ -223,10 +231,22 @@ function locals(t,g,spots){
       return bubble
     })
     t.traffic.push((time,x,z)=>{
-      const active=!isDown(actor)&&Math.hypot(x-X,z-Z)<14&&time%5<3.6?Math.floor(time/5)%lines.length:-1
+      const near=Math.hypot(x-X,z-Z),since=choir.at==null?-1:(choir.now()-choir.at)/1000,sung=since>=0&&!men.some(isDown)
+      const active=!sung&&!isDown(actor)&&near<14&&time%5<3.6?Math.floor(time/5)%lines.length:-1
       bubbles.forEach((b,k)=>{if(b)b.visible=k===active})
-      actor.rotation.y=(i?1:-1)*1.48+.13*Math.sin(time*2+i)
+      if(!i){
+        const line=sung&&near<30?lineAt(since):-1
+        if(line>=0&&!words.length)words=anthem.map(l=>sign(people,l.text,mid,2.5,at,3.8,.52,'#172233','#fff',true))
+        words.forEach((b,k)=>{b.visible=k===line})
+      }
+      smoke.visible=sung
+      actor.rotation.y=sung?(i?1:-1)*.35+Math.PI:(i?1:-1)*1.48+.13*Math.sin(time*2+i)
       actor.userData.animate(time+i,false)
+      if(sung){
+        const {arms,forearms,body}=actor.userData.joints
+        arms[1].rotation.set(.62,.35,-.12);forearms[1].rotation.set(1.75,0,-.95);arms[0].rotation.set(.1,0,.1);forearms[0].rotation.set(.35,0,0)
+        body.rotation.z=.035*Math.sin(since*2.2+i)
+      }else actor.userData.joints.body.rotation.z=0
     })
   }
 }

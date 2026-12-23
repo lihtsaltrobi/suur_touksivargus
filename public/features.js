@@ -137,6 +137,7 @@ import './trainride.js' // B1438
 import './coach-inside.js' // B1408
 import './rooftops.js' // B1026
 import './busker.js' // B1080
+import './station-anthem.js' // B1011
 import './maestro.js' // B1516
 import './techno.js' // B1660
 import './tourists.js' // B1470
