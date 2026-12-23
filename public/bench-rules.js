@@ -15,7 +15,8 @@ export function place(b,q,side=0){
 // B1806: whether somebody of taken ({x,y,z} on their seats) already sits where at is.
 export const occupied=(at,taken)=>taken.some(o=>Math.hypot(o.x-at.x,o.z-at.z)<apart&&Math.abs(o.y-at.y)<1)
 // The nearest free place on a bench within reach of q; taken lists the others who sit already.
-export function nearest(list,q,taken=[]){
+// B1157: open(at): one can get there from q; a bench behind a wall or a fence is not offered.
+export function nearest(list,q,taken=[],open=()=>true){
   let best,far=Infinity
   for(const b of list){
     const by=place(b,q)
@@ -23,11 +24,18 @@ export function nearest(list,q,taken=[]){
     // Somebody in the nearest place leaves the ends of the bench, also the far one (B1806).
     for(const side of [0,-1,1]){
       const at=side?place(b,q,side):by,d=Math.hypot(at.x-q.x,at.z-q.z)
-      if(d>=far||occupied(at,taken))continue
+      if(d>=far||occupied(at,taken)||!open(at))continue
       far=d;best={...at,view:b.view}
     }
   }
   return best
+}
+// Whether the straight way from q to a seat is free: blocked(x,z) says a wall stands there. The last bit before the
+// seat does not count: a bench may stand against its wall.
+export function way(q,at,blocked){
+  const d=Math.hypot(at.x-q.x,at.z-q.z),end=d-.35
+  for(let s=.1;s<end;s+=.1)if(blocked(q.x+(at.x-q.x)*s/d,q.z+(at.z-q.z)*s/d))return false
+  return true
 }
 // B1806: the end of bench b for a passer-by who would like to sit at the end `side`: that one, the other when
 // somebody sits there, 0 when the bench is full.

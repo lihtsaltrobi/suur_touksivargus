@@ -1,7 +1,7 @@
 // Sitting down on a bench: the festival audience (B1020), and since B1077 the city's street benches, bus
 // shelters, the bus station, the sea view, the camp's logs and the works-bus stops. Rules: bench-rules.js.
 import {benches as audience,place as arch} from './song-arch.js'
-import {nearest,ahead,heading,extras,sitters} from './bench-rules.js'
+import {nearest,way,ahead,heading,extras,sitters} from './bench-rules.js'
 import {inside} from './city.js'
 import {toast} from './hud.js'
 import {G,w,p,town,net,ask,onPrompt,onFrame,testApi,down,distance,floor} from './game.js'
@@ -21,6 +21,8 @@ function around(){
     list.push({...b,y:town.height(b.x,b.z)+.505,view:'vaade laulukaarele'})
   return list
 }
+// B1157: nobody is put through a wall or a fence onto a bench.
+const clear=at=>way(p,at,(x,z)=>G.walls.some(b=>b.h>p.y+.4&&!(b.base>p.y+1.6)&&inside(b,x,z,0)))
 function stand(step){
   const s=seat
   seat=null;delete p.bench
@@ -40,7 +42,7 @@ onPrompt(131,()=>!!seat&&ask('E','Tõuse pingilt',()=>stand(true)))
 // graffiti on the wall behind (220) and the timetable of the stop (232).
 onPrompt(195,()=>{
   if(!free()||!G.grounded)return false
-  const spot=nearest(around(),p,[...w.others.filter(o=>o.bench),...[...sitters].flatMap(f=>f())])
+  const spot=nearest(around(),p,[...w.others.filter(o=>o.bench),...[...sitters].flatMap(f=>f())],clear)
   if(!spot)return false
   return ask('E','Istu'+(spot.view?' · '+spot.view:' pingile'),()=>{
     const {view,...at}=spot

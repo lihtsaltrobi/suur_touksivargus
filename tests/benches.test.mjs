@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {rectangle} from '../public/roadway.js'
 import {benches,place as arch,square,archLot} from '../public/song-arch.js'
-import {seat,place,nearest,ahead,heading,validBench,occupied,freeEnd,apart} from '../public/bench-rules.js'
+import {way,seat,place,nearest,ahead,heading,validBench,occupied,freeEnd,apart} from '../public/bench-rules.js'
 
 test('the festival audience faces the stage and leaves the dance floor and central aisle clear',()=>{
   assert.equal(new Set(benches.map(b=>b.row)).size,11)
@@ -66,6 +66,18 @@ test('the seat yaw sent to the others is always above zero and means the same di
   for(const v of [true,0,-1,7,'1',NaN,undefined])assert.equal(validBench(v),false)
 })
 
+test('B1157 from whatever side one comes, one sits in the same place looking the same way; not through a wall',()=>{
+  const b={x:10,z:20,y:.5,a:.6,w:.7},seen=new Set() // a seat for one
+  for(let i=0;i<12;i++){
+    const u=i*Math.PI/6,at=nearest([b],{x:10+Math.sin(u)*1.1,z:20+Math.cos(u)*1.1,y:0});assert.ok(at)
+    seen.add([at.x,at.z,at.a].map(v=>v.toFixed(1)).join())
+  }
+  assert.equal(seen.size,1)
+  const wall=(x,z)=>x>10.4&&x<10.5
+  const from=x=>nearest([b],{x,z:20,y:0},[],at=>way({x,z:20},at,wall))
+  assert.equal(from(11.1),undefined,'behind the wall');assert.ok(from(9),'this side of it')
+  assert.ok(way({x:9,z:20},{x:10,z:20},x=>x>9.8),'a bench against a wall is fine')
+})
 test('nobody sits down in somebody: the free end is taken, also from before the sitter, and a full bench offers nothing (B1806)',()=>{
   const b=seat(0,0,0,0,0,.5,1.82,0),left=place(b,b,-1),right=place(b,b,1)
   // Standing right in front of the one at the left end.
