@@ -106,6 +106,19 @@ export const corner=(i,j)=>[i/GRID-.5,j/GRID-.5]
 export const COVER={step:1.25,most:6,cap:.4}
 // Samples per cell along a side of `metres` (the pool's size along it): at least 1, at most COVER.most.
 export const samples=metres=>Math.max(1,Math.min(COVER.most,Math.ceil(Math.abs(metres)/GRID/COVER.step)))
+// B1837: a memory of the last `most` answers or more: when it is full the older half goes, but for what was asked for
+// since, so nothing in use is ever forgotten all at once.
+export function memory(most){
+  let young=new Map(),old=new Map()
+  const set=(k,v)=>{if(young.size>=most&&!young.has(k)){old=young;young=new Map()}young.set(k,v)}
+  return {set,clear(){young.clear();old.clear()},get(k){
+    let v=young.get(k)
+    if(v===undefined&&(v=old.get(k))!==undefined)set(k,v)
+    return v
+  }}
+}
+// How many pools already laid are laid anew in one frame once the ground has changed, the nearest lamps' first.
+export const RELAY=4
 // rises: how far each sample point must rise along the pool's up to lie on the ground there, a lattice of
 // (GRID*su+1) by (GRID*sv+1) points, row by row from local y -.5 (index q*(GRID*su+1)+p at local
 // (p/(GRID*su)-.5, q/(GRID*sv)-.5)). Returns the (GRID+1)² corner rises (index j*(GRID+1)+i) such that the pool, drawn

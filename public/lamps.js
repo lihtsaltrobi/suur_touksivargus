@@ -6,7 +6,7 @@ import {registerEffects} from './effect-view.js'
 import {setLight,noteLamps,lampClock} from './car-shine.js'
 import {lampState} from './car-shine-rules.js'
 import {daylightAt} from './clock.js'
-import {spots,shown,pools,far,fresh,brake,glow,facing,pool,sluggish,pace,darkSpot,BEAM,beamLevel,beamGain,headGlow,HEAD,GRID,COVER,samples,overGround} from './lamp-rules.js'
+import {spots,shown,pools,far,fresh,brake,glow,facing,pool,sluggish,pace,darkSpot,BEAM,beamLevel,beamGain,headGlow,HEAD,GRID,COVER,samples,overGround,memory,RELAY} from './lamp-rules.js'
 import {cabBody} from './cab-body.js'
 import {deep} from './light-rules.js'
 import {cover} from './winter.js'
@@ -65,9 +65,13 @@ export function layer(map,max,name,offset){
   registerEffects(mesh,...lies)
   scene.add(mesh);return mesh
 }
-// The ground's height, asked once per metre square and kept a few seconds (floor is slow).
-const heights=new Map()
-let heightsAt=0
+// The ground's height, asked once per metre square and kept until the ground changes (floor is slow).
+// B1837: all of it was forgotten every 5 s, and at once past 20000 squares, which the lamps round Viru väljak alone need:
+// every second or so one frame of the night asked for the ground 19000 times. Now it is looked at every 5 s whether the
+// city's ground has changed (city.js walls.ground) or the player went into or out of a house (floor()); then the pools
+// already laid are laid anew a few a frame (RELAY) and keep their old rises until their turn.
+const heights=memory(20000)
+let heightsAt=0,ground,indoor,age=0,relaid=0,relaidAt=-1
 function groundAt(x,z){
   const key=Math.round(x)*1e6+Math.round(z)
   let h=heights.get(key)
@@ -76,14 +80,17 @@ function groundAt(x,z){
 }
 // B1643: the corner rises of a pool already laid with the same matrix on the cached ground (a street lamp's pool
 // stays put for seconds), and the sample lattice they are worked out from.
-const covered=new Map(),rises=new Float64Array((GRID*COVER.most+1)**2),hundredths=new Float64Array(16)
+const covered=memory(2000),rises=new Float64Array((GRID*COVER.most+1)**2),hundredths=new Float64Array(16)
 const same=(a,b)=>{for(let k=0;k<16;k++)if(a[k]!==b[k])return false;return true}
 // B1641: lays pool i of mesh (a layer() with offset), placed by matrix m, on the ground: each grid corner rises or
 // sinks to lift metres over the ground under it (height(x,z), the ground by default).
 // B1643: over the highest ground anywhere in its cells, not only at its corners (lamp-rules.js overGround).
 export function lie(mesh,i,m,lift,height=groundAt){
   const now=performance.now()
-  if(now-heightsAt>5000||heights.size>20000||covered.size>4000){heightsAt=now;heights.clear();covered.clear()}
+  if(now-heightsAt>5000){
+    heightsAt=now
+    if(ground!==town?.ground||indoor!==G.indoor){ground=town?.ground;indoor=G.indoor;age++;heights.clear()}
+  }
   const lies=mesh.userData.lies,e=m.elements
   const ny=e[9] // a unit along local z moves a corner this much up
   if(Math.abs(ny)<=.2){for(let j=0;j<=GRID;j++)lies[j].array.fill(0,i*4,i*4+GRID+1);return}
@@ -93,7 +100,10 @@ export function lie(mesh,i,m,lift,height=groundAt){
     // B1730: a number made of the matrix's hundredths finds the pool, and they themselves tell whether it is that one.
     key=0;for(let k=0;k<16;k++){const v=hundredths[k]=Math.round(e[k]*100);key=Math.imul(key,31)+v|0}
     const kept=covered.get(key)
-    if(kept&&same(kept.at,hundredths))r=kept.r
+    if(kept&&same(kept.at,hundredths)){
+      if(relaidAt!==G.elapsed){relaidAt=G.elapsed;relaid=0}
+      if(kept.age===age||relaid++>=RELAY)r=kept.r
+    }
   }
   if(!r){
     const W=GRID*su+1,H=GRID*sv+1
@@ -102,7 +112,7 @@ export function lie(mesh,i,m,lift,height=groundAt){
       rises[row*W+col]=(height(wx,wz)-wy)/ny
     }
     r=overGround(rises,su,sv)
-    if(key!==null)covered.set(key,{at:hundredths.slice(),r})
+    if(key!==null)covered.set(key,{at:hundredths.slice(),r,age})
   }
   for(let j=0;j<=GRID;j++){
     const a=lies[j].array
