@@ -561,12 +561,14 @@ export function pavement(t,{snow=seasonCover.snow.value>0}={}){
         // Pieces of one colour at different heights stay uncut: the step between them would open on the ground.
         const one=p.color===q.color&&(p.h!==q.h||p.carriage&&q.carriage||p.kind===q.kind&&p.code===q.code)
         if(one&&!merged(p,q))continue
+        const next=[]
+        for(const piece of parts)subtract(piece,q,next)
+        // Most only share a box: nothing is cut, and their heights need not be asked for.
+        if(next.length===parts.length&&next.every((v,k)=>v===parts[k]))continue
         // A bridge and the street under it must both survive.
         const x=(Math.max(p.left,q.left)+Math.min(p.right,q.right))/2
         const z=(Math.max(p.top,q.top)+Math.min(p.bottom,q.bottom))/2
         if(Math.abs(p.ground(x,z)-q.ground(x,z))>.1)continue
-        const next=[]
-        for(const piece of parts)subtract(piece,q,next)
         parts=next
       }
       for(const tri of parts)emit(tri,p.h,p.paint,p.ground,p.cover,p.touch,p.kind,p.code,p.lifted)

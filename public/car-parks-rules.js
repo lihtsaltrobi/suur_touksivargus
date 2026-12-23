@@ -121,10 +121,13 @@ export function hedges(len,most=8,gap=1.2,end=.25){
   return Array.from({length:n},(_,k)=>[end+k*(each+gap),end+k*(each+gap)+each])
 }
 const inRing=(ring,x,z)=>{let on=false;for(let i=0,j=ring.length-1;i<ring.length;j=i++){const [a,b]=ring[i],[c,d]=ring[j];if((b>z)!==(d>z)&&x<(c-a)*(z-b)/(d-b)+a)on=!on}return on}
-function away(line,x,z){
-  let best=Infinity
-  for(let i=1;i<line.length;i++){const [a,b]=line[i-1],dx=line[i][0]-a,dz=line[i][1]-b,f=Math.min(1,Math.max(0,((x-a)*dx+(z-b)*dz)/(dx*dx+dz*dz||1)));best=Math.min(best,Math.hypot(x-a-dx*f,z-b-dz*f))}
-  return best
+// Whether x,z lies within m metres of a line: squared, and no further than the first piece that near.
+function by(line,x,z,m){
+  for(let i=1;i<line.length;i++){
+    const p=line[i-1],q=line[i],a=p[0],b=p[1],dx=q[0]-a,dz=q[1]-b,f=Math.min(1,Math.max(0,((x-a)*dx+(z-b)*dz)/(dx*dx+dz*dz||1))),u=x-a-dx*f,v=z-b-dz*f
+    if(u*u+v*v<=m*m)return true
+  }
+  return false
 }
 // B1538: the kerbstones round a car park's outline in pieces of at most `step` metres, {x,z} the middle, a the angle
 // of the way it runs, len: none where a way ({line,width}) comes within a metre of its carriageway or path (the
@@ -136,13 +139,15 @@ export function rims(ring,ways=[],others=[],step=4){
   const box=(line,m)=>{let a=Infinity,b=-Infinity,c=Infinity,d=-Infinity;for(const [x,z] of line){if(x<a)a=x;if(x>b)b=x;if(z<c)c=z;if(z>d)d=z}return [a-m,b+m,c-m,d+m]}
   const [ra,rb,rc,rd]=box(r,0)
   const near=ways.map(w=>({w,f:box(w.line,w.width/2+1)})).filter(({f})=>f[0]<=rb&&f[1]>=ra&&f[2]<=rd&&f[3]>=rc)
-  const open=(x,z)=>!near.some(({w,f})=>x>=f[0]&&x<=f[1]&&z>=f[2]&&z<=f[3]&&away(w.line,x,z)<=w.width/2+1)
+  const open=(x,z)=>!near.some(({w,f})=>x>=f[0]&&x<=f[1]&&z>=f[2]&&z<=f[3]&&by(w.line,x,z,w.width/2+1))
   for(let i=1;i<r.length;i++){
     const [x0,z0]=r[i-1],[x1,z1]=r[i],len=Math.hypot(x1-x0,z1-z0);if(len<.3)continue
     const ux=(x1-x0)/len,uz=(z1-z0)/len,n=Math.ceil(len/step),each=len/n
+    let was=open(x0,z0) // each piece's start is the last one's end
     for(let k=0;k<n;k++){
       const at=d=>[x0+ux*d,z0+uz*d],[x,z]=at((k+.5)*each)
-      if(![k*each,(k+.5)*each,(k+1)*each].every(d=>open(...at(d))))continue
+      const start=was;was=open(...at((k+1)*each))
+      if(!start||!was||!open(x,z))continue
       if(lots.some(l=>inRing(l,x+uz*.6,z-ux*.6))&&lots.some(l=>inRing(l,x-uz*.6,z+ux*.6)))continue
       out.push({x,z,a:Math.atan2(ux,uz),len:each})
     }

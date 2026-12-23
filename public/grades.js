@@ -59,7 +59,7 @@ export function level(g,x,z,base,reach){
 export function surface(grades,kind,x,z,base,ground=base){
   let y=null,sum=0,weight=0
   for(const g of grades){
-    if(g.kind!==kind||g.walk)continue
+    if(g.kind!==kind||g.walk||far(g,x,z,kind==='rail'?g.half:most(g)+edge(g)))continue
     if(kind==='rail'){const p=level(g,x,z,base,g.half);if(p&&(y===null||p.h>y))y=p.h;continue}
     // B1505: a smoothed road profile (server/road-smooth.mjs) eases into the ground as the game has it, ramps included.
     const p=level(g,x,z,g.smooth?ground:base,most(g)+edge(g)),half=p?halfAt(g,p.s):0

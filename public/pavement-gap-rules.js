@@ -71,7 +71,13 @@ export function* gaps(pieces,{own=()=>true,late=()=>false}={}){
       if(n>=pieces.length&&k%2===0)continue // a filling's ends lie under the pieces it was made for
       const m=Math.max(l>.15?2:1,Math.ceil(l/GAP.step)),dx=(u-x)/l,dz=(v-z)/l
       const look=d=>{const X=x+dx*d+nx*OUT,Z=z+dz*d+nz*OUT,w=across(n,X,Z,nx,nz);return {d,X,Z,w,j:w===null?-1:next}}
-      let was=null
+      let was=null,run=null // run: the piece of filling being made, from sample a to b
+      const lay=()=>{
+        if(!run)return
+        const {a,b}=run,e=GAP.under,first=k=>all[k]?.from??k,at=(o,t,f)=>[o.X+nx*t+dx*e*f,o.Z+nz*t+dz*e*f]
+        const i=first(n),fill={i,j:first(a.w>b.w?a.j:b.j),poly:[at(a,-e,-1),at(b,-e,1),at(b,b.w+e,1),at(a,a.w+e,-1)]}
+        out.push(fill);all.push({poly:fill.poly,y:all[i].y,high:all[i].high,from:i});put(fill,all.length-1);run=null
+      }
       for(let s=0;s<=m;s++){
         let b=look(Math.min(l-.01,Math.max(.01,l*s/m))),a=was;was=b
         if(!s||!a.w&&!b.w)continue
@@ -81,14 +87,14 @@ export function* gaps(pieces,{own=()=>true,late=()=>false}={}){
           for(let q=0;q<5;q++){const e=look((last.d+past.d)/2);if(e.w)last=e;else past=e}
           if(a.w)b=last;else a=last
         }
-        const {X,Z}=b,here=b
         // The middle of the gap a share f along; the piece on the other side has found the same ground, or some of it.
-        const mid=f=>{const w=(a.w+(here.w-a.w)*f)/2;return [a.X+(X-a.X)*f+nx*w,a.Z+(Z-a.Z)*f+nz*w]}
+        const mid=f=>{const w=(a.w+(b.w-a.w)*f)/2;return [a.X+(b.X-a.X)*f+nx*w,a.Z+(b.Z-a.Z)*f+nz*w]}
         if(!own(...mid(.5))||[.1,.5,.9].every(f=>paved(...mid(f))))continue
-        const e=GAP.under,first=k=>all[k]?.from??k,at=(o,t,f)=>[o.X+nx*t+dx*e*f,o.Z+nz*t+dz*e*f]
-        const i=first(n),fill={i,j:first(a.w>here.w?a.j:here.j),poly:[at(a,-e,-1),at(here,-e,1),at(here,here.w+e,1),at(a,a.w+e,-1)]}
-        out.push(fill);all.push({poly:fill.poly,y:all[i].y,high:all[i].high,from:i});put(fill,all.length-1)
+        // On in one piece while the other edge runs straight.
+        if(run&&run.b===a&&Math.abs(run.a.w+(b.d-run.a.d)*(a.w-run.a.w)/(a.d-run.a.d)-b.w)<.01)run.b=b
+        else{lay();run={a,b}}
       }
+      lay()
     }
     if(n===end-1&&round<GAP.rounds){round++;end=all.length}
   }
