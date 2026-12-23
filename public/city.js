@@ -46,7 +46,7 @@ import {fleet,platforms} from './buses.js'
 import {spot,owns} from './venues.js'
 import {T,group,cyl,orb,sign,ink,batch,dispose} from './art.js'
 import {freeze,hold} from './freeze.js'
-import {choose,standing,allowance,AHEAD} from './tile-build-rules.js'
+import {choose,standing,allowance,arrival,AHEAD,REACH} from './tile-build-rules.js'
 import {plinthOf,footprintSamples} from './contact-rules.js'
 import {monument} from './dish.js'
 import {victory} from './victory.js'
@@ -646,21 +646,27 @@ export function city(root,plugins,warm=()=>()=>true){
     building=null
   }
   let idle,sharing=false,rushing=false,settled=false,vx=0,vz=0,air=false
+  // B1837: the ms a frame takes here and a tile's build has taken, for a build that keeps up with a drive (allowance()).
+  let pace=16,frameAt=0,usual=600
+  const rest=()=>building?Math.max(usual*.15,usual-building.ms):0
   function construct(x,z,slack){
-    const all=[...tiles.values()],s=air?Math.min(AHEAD,sky.aim/Math.hypot(vx,vz)):AHEAD,{next,drop:giveUp}=choose(all,building?.t,x,z,x+vx*s,z+vz*s,air)
-    if(giveUp){const {t}=building;drop();t.dirty=true}
+    const all=[...tiles.values()],s=air?Math.min(AHEAD,sky.aim/Math.hypot(vx,vz)):AHEAD,missing=air?[]:all.filter(t=>!t.built).map(t=>({t,eta:arrival(t,x,z,vx,vz)})).filter(q=>q.eta>0&&q.eta<=REACH).sort((a,b)=>a.eta-b.eta)
+    // What there is to do until the first missing tile on the way stands: the one in hand, then that one.
+    const eta=missing[0]?.eta??Infinity,left=rest()+(missing[0]&&missing[0].t!==building?.t?usual:0)
+    const {next,drop:giveUp}=choose(all,building?.t,x,z,x+vx*s,z+vz*s,air,{vx,vz,done:building?building.ms/usual:1,late:left>eta*400})
+    if(giveUp){const {t}=building;drop();t.dirty=true;t.spared=true}
     if(!building&&next)building={t:next,work:null,ms:0}
     if(!building)return
     building.work??=assemble(building.t)
     // B1493: behind the loading screen the frame is the builder's, 40 ms of it.
     const start=performance.now(),{t}=building,built=all.filter(t=>t.built).length
     settled=built>=4||settled&&built>0 // B1735: else a game or a warp has just begun
-    const budget=slack??allowance({under:!t.built&&standing(t,x,z,40),soon:!t.built&&(air?Math.hypot(t.x-x,t.z-z)<sky.view:standing(t,x+vx*4,z+vz*4,40)),rushing,first:!settled,built,doors:sharing,air})
+    const budget=slack??allowance({under:!t.built&&standing(t,x,z,40),on:!t.built&&standing(t,x,z,8),pace,left,eta,soon:!t.built&&(air?Math.hypot(t.x-x,t.z-z)<sky.view:standing(t,x+vx*4,z+vz*4,40)),rushing,first:!settled,built,doors:sharing,air})
     try{
       for(let step=0;;step++){
         begin()
         const {done:over,value}=building.work.next()
-        if(over){building.t.buildMs=building.ms+performance.now()-start;building=null;return}
+        if(over){const took=building.t.buildMs=building.ms+performance.now()-start;usual+=(Math.min(6000,Math.max(100,took))-usual)*.4;building=null;return}
         // B1356: an urgent tile may finish geometry in one frame, but GPU
         // compilation needs the browser back. Never spin on an unready program.
         building.waiting=value==='wait'
@@ -745,6 +751,8 @@ export function city(root,plugins,warm=()=>()=>true){
       for(const [id,until] of burned)if(time>=until){burned.delete(id);for(const q of pumps(id))show(q,false)}
       // B1669: the tiles round a point ahead too (tile-ahead.js leadPoint), so they are built before one gets there.
       ;[vx,vz]=moving(x,z,performance.now())
+      const now=performance.now();if(frameAt)pace+=(Math.min(250,now-frameAt)-pace)*.1
+      frameAt=now
       // B1879: high up and fast a longer way ahead, and nothing behind. The camera's height: it is over the plane, the drone
       // and the debug flight alike.
       air=airborne(Math.hypot(vx,vz),(camera?.position.y??0)-heightAt(x,z),air)

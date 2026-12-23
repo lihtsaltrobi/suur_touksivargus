@@ -10,17 +10,37 @@ const away=(t,x,z)=>(t.x-x)**2+(t.z-z)**2
 // B1735: X,Z: a point some seconds ahead of a player on the way somewhere, and nearest means nearest to it, so the tile
 // one is driving into comes before those beside the road. One the player stands on or at the edge of comes before all.
 // B1879: air: flying high and fast, the one below comes before none: it is out of sight and soon behind.
-export function choose(tiles,hand,x,z,X=x,Z=z,air=false){
-  const far=t=>!air&&!t.built&&standing(t,x,z,40)?away(t,x,z)-1e9:away(t,X,Z)
+// B1837: vx,vz: on a drive the missing tiles the way leads into come before all the others, the first to be reached first.
+// A slow phone drove straight on while the builder spent 21 s on a tile beside the road, and the one ahead was then made in
+// a single frame of 2.6 s. The one in hand is given up for such a tile only once in a tile's life (spared), only while
+// little of it is done (done: 0..1) and when both would not be ready in time (late).
+export function choose(tiles,hand,x,z,X=x,Z=z,air=false,{vx=0,vz=0,done=1,late=false}={}){
+  const way=t=>air||t.built?Infinity:arrival(t,x,z,vx,vz)
+  const far=t=>!air&&!t.built&&standing(t,x,z,40)?away(t,x,z)-1e9:way(t)<=REACH?way(t)*1e5-1e8:away(t,X,Z)
   let next,best=Infinity
   for(const t of tiles){
     const d=far(t)
     if(t.dirty&&d<best){best=d;next=t}
   }
-  const drop=!!hand&&(hand.dirty||!tiles.includes(hand)||!!next&&!next.built&&!air&&standing(next,x,z,40)&&best<far(hand))
+  const first=!!next&&!next.built&&!air&&best<(hand?far(hand):0)
+  const drop=!!hand&&(hand.dirty||!tiles.includes(hand)||first&&(standing(next,x,z,40)||late&&done<.5&&!hand.spared&&way(next)<=REACH))
   return {next,drop}
 }
 export const AHEAD=8 // seconds, for choose()
+export const REACH=30 // seconds: a tile the way leads into within them is on the way
+// B1837: seconds until one going vx,vz m/s straight on comes within 40 m of tile t: 0 if there, Infinity if never or when
+// going slower than a runner.
+export function arrival(t,x,z,vx,vz,r=40){
+  if(standing(t,x,z,r))return 0
+  if(!(Math.hypot(vx,vz)>=6))return Infinity
+  let from=0,to=Infinity
+  for(const [p,v,c] of [[x,vx,t.x],[z,vz,t.z]]){
+    if(Math.abs(v)<1e-6){if(Math.abs(p-c)>=150+r)return Infinity;continue}
+    const a=(c-150-r-p)/v,b=(c+150+r-p)/v
+    from=Math.max(from,Math.min(a,b));to=Math.min(to,Math.max(a,b))
+  }
+  return from<to?from:Infinity
+}
 // B1735: the ms of a frame the build may take. A slow machine has no time between its frames, so on a drive the build
 // falls behind. The tiles beside the road were built first, until fewer than four stood (30 ms a frame, as at the start
 // of a game) and then the player's own was missing (all of it in one frame, 400 ms). Now the one ahead comes first
@@ -31,11 +51,17 @@ export const AHEAD=8 // seconds, for choose()
 // built in one frame; but three new ones come every seven seconds, so one that is in view already (soon) gets 8 ms and the
 // others 4.
 // B1737: doors: a tile's doors are being made too and take their share (door-build-rules.js).
-export function allowance({under,soon,rushing,first,built,doors,air}){
+// B1837: pace: the ms a frame takes here. A fixed 3 ms is a fifth of a quick machine's frame and a thirtieth of a slow
+// phone's, which has the most to do: at least a tenth of the frame. left, eta: ms of work until the first missing tile on
+// the way stands, and the seconds until one gets there: the share of the time that takes, up to 60 ms a frame.
+// under is a tile within 40 m; in one frame only when there is no way round it (on), else 250 ms a frame: half a second of
+// slow frames on those 40 m instead of a picture that stands for seconds.
+export function allowance({under,on=under,soon,rushing,first,built,doors,air,pace=16,left=0,eta=Infinity}){
   if(air&&!rushing)return (soon?8:4)-(doors?SHARE:0)
-  if(under)return Infinity
+  if(under)return on?Infinity:250
   if(rushing)return 250 // B1836: behind the loading screen a frame may take long; 40 ms left the builder idle most of the time
   if(first)return 30
-  if(soon)return 20
-  return (built<4?8:3)-(doors?SHARE:0)
+  const due=eta<Infinity?Math.min(60,left/(eta*1000)*pace*1.4):0
+  if(soon)return Math.max(20,due)
+  return Math.max((built<4?8:3)-(doors?SHARE:0),Math.min(100,pace)*.1,due)
 }

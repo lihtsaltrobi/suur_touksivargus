@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {choose,standing} from '../public/tile-build-rules.js'
+import {choose,standing,arrival,allowance} from '../public/tile-build-rules.js'
 
 const tile=(i,j,o={})=>({x:i*300,z:j*300,dirty:true,built:0,...o})
 // The builder of city.js in short: a tile takes `frames` frames, one given up starts again. at(n) is where the player
@@ -68,4 +68,34 @@ test('B1735: driving on, the tile ahead is built before those beside the road, a
   assert.equal(choose([own,...row],row[1],100,0,480,0,true).drop,false);row[1].dirty=true
   // Two missing ones by a border at speed: both are built.
   assert.equal(run([tile(0,0),tile(1,0)],9,()=>[149,20]),18)
+})
+
+test('B1837: the time until a tile is reached, going straight on',()=>{
+  assert.equal(arrival(tile(0,0),0,0,14,0),0,'on it');assert.ok(Math.abs(arrival(tile(1,0),100,0,14,0)-10/14)<1e-9)
+  assert.ok(Math.abs(arrival(tile(2,0),0,0,14,0)-410/14)<1e-9)
+  assert.equal(arrival(tile(-1,0),100,0,14,0),Infinity,'behind');assert.equal(arrival(tile(1,2),0,0,14,0),Infinity,'beside the way')
+  assert.equal(arrival(tile(2,0),0,0,3,0),Infinity,'on foot');assert.ok(Math.abs(arrival(tile(1,1),0,0,10,10)-11)<1e-9,'over a corner')
+})
+test('B1837: on a drive the missing tile ahead comes before one beside the road that is nearer',()=>{
+  // The case of the freeze: at 784,699 going west, 600,900 beside the way and 300,600 on it.
+  const side=tile(2,3),ahead=tile(1,2),here=tile(3,2,{built:1,dirty:false}),mid=tile(2,2,{built:1,dirty:false}),all=[side,ahead,here,mid]
+  assert.equal(choose(all,undefined,784,699,784-14*8,699).next,side,'by distance alone')
+  assert.equal(choose(all,undefined,784,699,784-14*8,699,false,{vx:-14}).next,ahead)
+  // A built tile with new data is no hurry, wherever it lies.
+  assert.equal(choose([{...ahead,built:5},side],undefined,784,699,784-14*8,699,false,{vx:-14}).next.x,600)
+})
+test('B1837: the tile in hand goes for the one ahead once, only while little is done and time is short',()=>{
+  const side=tile(2,3,{dirty:false}),ahead=tile(1,2),go=(o,hand=side)=>choose([hand,ahead],hand,784,699,784-14*8,699,false,{vx:-14,...o}).drop
+  assert.equal(go({done:.2,late:true}),true);assert.equal(go({done:.7,late:true}),false);assert.equal(go({done:.2,late:false}),false)
+  assert.equal(go({done:.2,late:true},{...side,spared:true}),false)
+  ahead.dirty=false
+  assert.equal(choose([side,ahead],ahead,784,699,672,699,false,{vx:-14,done:.1,late:true}).drop,false,'the one ahead is in hand')
+})
+test('B1837: a slow machine builds a share of its frame, more when the tile ahead would be late',()=>{
+  const usual={under:false,soon:false,rushing:false,first:false,built:9}
+  assert.equal(allowance({...usual,pace:16}),3);assert.equal(allowance({...usual,pace:80}),8)
+  assert.equal(allowance({...usual,pace:16,left:600,eta:20}),3,'a quick machine has time enough')
+  const due=allowance({...usual,pace:80,left:2700,eta:8});assert.ok(due>30&&due<45,due+'')
+  assert.equal(allowance({...usual,pace:80,left:9000,eta:2}),60);assert.equal(allowance({...usual,soon:true,pace:80,left:9000,eta:2}),60)
+  assert.equal(allowance({...usual,under:true,on:false}),250);assert.equal(allowance({...usual,under:true,on:true}),Infinity)
 })
