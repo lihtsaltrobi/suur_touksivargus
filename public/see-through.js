@@ -10,6 +10,7 @@ import {drawable} from './precompile.js'
 import {together} from './seats.js'
 import {enclosed} from './physics.js'
 import {bulk} from './trucks-rules.js'
+import {meets as crosses,plain} from './ray-mesh.js'
 import {aims,looks,blocks,touches,sizeOf,step,opacity,wanted,due,margin,cap,partReach} from './see-through-rules.js'
 
 const rc=new T.Raycaster(),hits=[],probe=new T.Mesh(),m=new T.Matrix4(),world=new T.Matrix4(),box=new T.Box3(),ball=new T.Sphere(),inv=new T.Matrix4()
@@ -59,9 +60,16 @@ const near=s=>{
   for(let j=0;j<rayCount;j++){const r=rays[j];if(touches(eye.x,eye.y,eye.z,r.ex,r.ey,r.ez,s.center.x,s.center.y,s.center.z,s.radius))return true}
   return false
 }
+const back=new T.Matrix4(),inTheWay=t=>blocks(t,goal,kind)
+let goal=0
 // The exact test of one mesh shape at a world matrix: does a ray meet it before the player?
 function meets(geometry,material,matrix){
   budget--;tested++
+  if(plain(geometry,material)){
+    back.copy(matrix).invert()
+    for(let j=0;j<rayCount;j++){goal=rays[j].far+margin(kind);if(crosses(geometry,material.side,back.elements,eye,rays[j].way,inTheWay))return true}
+    return false
+  }
   probe.geometry=geometry;probe.material=material;probe.matrixWorld.copy(matrix)
   for(let j=0;j<rayCount;j++){
     const r=rays[j];rc.set(eye,r.way);rc.near=0;rc.far=r.far+margin(kind)

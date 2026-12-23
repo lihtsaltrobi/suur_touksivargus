@@ -298,35 +298,53 @@ export function formShape(rings,n=8,side=0){
   }
   return shapes.get(key)
 }
+// The normals of loose triangles, as computeVertexNormals() has them.
+function flat(p){
+  const out=new Float32Array(p.length)
+  for(let k=0;k+8<p.length;k+=9){
+    const bx=p[k+3],by=p[k+4],bz=p[k+5],cx=p[k+6]-bx,cy=p[k+7]-by,cz=p[k+8]-bz,ax=p[k]-bx,ay=p[k+1]-by,az=p[k+2]-bz
+    const x=cy*az-cz*ay,y=cz*ax-cx*az,z=cx*ay-cy*ax,l=Math.sqrt(x*x+y*y+z*z)||1
+    out[k]=out[k+3]=out[k+6]=x/l;out[k+1]=out[k+4]=out[k+7]=y/l;out[k+2]=out[k+5]=out[k+8]=z/l
+  }
+  return out
+}
 // Merge rigid parts and reuse their geometry across the city.
 // B1537: a part marked by car-shine.js lenses() keeps its kind in the red of its colour, which painted reads back.
 export const models=new Map(),painted=shine(new T.MeshStandardMaterial({vertexColors:true,flatShading:true}))
 export function bakedGeometry(parts){
-  const coords=[],colors=[],v=new T.Vector3(),pieces=[],ends=[],held=[]
-  let lamps=false
+  // B1837: counted first and written straight into arrays: a walker's ten thousand numbers went one by one through
+  // vectors and growing lists, a good part of the frame it came in.
+  const list=[],pieces=[],ends=[],held=[],v=new T.Vector3()
+  let lamps=false,total=0
   for(const o of parts){
     o.updateMatrixWorld()
     const inv=o.matrixWorld.clone().invert()
     o.traverse(m=>{
       if(!m.isMesh)return
-      const {index,attributes:{position}}=m.geometry,mat=inv.clone().multiply(m.matrixWorld)
+      const mat=inv.clone().multiply(m.matrixWorld),count=(m.geometry.index||m.geometry.attributes.position).count
       // B1381: a group with userData.part may move on its own close by (parts.js), so remember its vertices.
-      const own=m.parent.userData.part,count=(index||position).count,kind=m.userData.shine||0
+      const own=m.parent.userData.part
       if(own&&pieces.at(-1)?.group===m.parent)pieces.at(-1).count+=count
-      else if(own)pieces.push({...own,group:m.parent,matrix:inv.clone().multiply(m.parent.matrixWorld),from:coords.length/3,count})
-      for(let i=0;i<(index||position).count;i++){
-        v.fromBufferAttribute(position,index?index.getX(i):i).applyMatrix4(mat)
-        if(m.userData.hold)held.push([coords.length/3,parts.indexOf(m.userData.hold(v))]) // B1823, as in weld.js
-        coords.push(v.x,v.y,v.z);m.material.color.toArray(colors,colors.length)
-        if(kind)colors[colors.length-3]+=2*kind
-      }
-      if(kind===HEAD||kind===TAIL){lensCorners(coords,colors,coords.length/3-count,coords.length/3);lamps=true}
+      else if(own)pieces.push({...own,group:m.parent,matrix:inv.clone().multiply(m.parent.matrixWorld),from:total,count})
+      list.push({m,mat:mat.elements,from:total,count});total+=count
     })
-    ends.push(coords.length/3)
+    ends.push(total)
   }
-  const geo=new T.BufferGeometry()
-  geo.setAttribute('position',new T.Float32BufferAttribute(coords,3))
-  geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));geo.computeVertexNormals()
+  const coords=new Float64Array(total*3),colors=new Float64Array(total*3)
+  for(const {m,mat:e,from,count} of list){
+    const {index,attributes:{position}}=m.geometry,{r,g,b}=m.material.color,kind=m.userData.shine||0,hold=m.userData.hold
+    const p=position.isInterleavedBufferAttribute||position.normalized||position.itemSize!==3?null:position.array,ix=index?.array
+    for(let i=0,k=from*3;i<count;i++,k+=3){
+      const c=ix?ix[i]:i,x=p?p[c*3]:position.getX(c),y=p?p[c*3+1]:position.getY(c),z=p?p[c*3+2]:position.getZ(c)
+      coords[k]=e[0]*x+e[4]*y+e[8]*z+e[12];coords[k+1]=e[1]*x+e[5]*y+e[9]*z+e[13];coords[k+2]=e[2]*x+e[6]*y+e[10]*z+e[14]
+      if(hold)held.push([from+i,parts.indexOf(hold(v.fromArray(coords,k)))]) // B1823, as in weld.js
+      colors[k]=r+2*kind;colors[k+1]=g;colors[k+2]=b
+    }
+    if(kind===HEAD||kind===TAIL){lensCorners(coords,colors,from,from+count);lamps=true}
+  }
+  const geo=new T.BufferGeometry(),at=new Float32Array(coords)
+  geo.setAttribute('position',new T.BufferAttribute(at,3))
+  geo.setAttribute('color',new T.BufferAttribute(new Float32Array(colors),3));geo.setAttribute('normal',new T.BufferAttribute(flat(at),3))
   if(lamps)geo.userData.lamps=true
   if(pieces.length)geo.userData.pieces=pieces.map(({group,...piece})=>piece)
   if(parts.length>1){
