@@ -57,7 +57,7 @@ export function boarding(kind,age,start,side,seat,heading){
 export const doors={
   Car:{half:.89,hinge:-.74,length:1.1,sill:.27,waist:.935,top:1.355,inset:.19}, // B1819: car.glb
   Hatch:{half:.875,hinge:-.7,length:1.1,sill:.27,waist:.945,top:1.36,inset:.2}, // B1616: the ride-hailing hatch and estate
-  Sport:{half:.918,hinge:-.86,length:1.38,sill:.25,waist:.765,top:1.05,inset:.3}, // B1884: sportcar.glb, the wedge
+  Sport:{half:.93,hinge:-.915,length:1.26,sill:.24,waist:.795,top:1.08,inset:.29}, // B1884: sportcar.glb, the wedge
   Coupe:{half:.822,hinge:-.5,length:1.14,sill:.275,waist:.868,top:1.21,inset:.17}, // B1883: coupe.glb, one long door a side
   Crossover:{half:.915,hinge:-.72,length:1.12,sill:.39,waist:1.02,top:1.49,inset:.24}, // B1883: crossover.glb
   SUV:{half:.955,hinge:-.79,length:1.15,sill:.4,waist:1.09,top:1.65,inset:.21}, // B1819: suv.glb

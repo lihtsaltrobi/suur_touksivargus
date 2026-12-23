@@ -147,7 +147,7 @@ export const bodies={
   // B1884: the supercar made in Blender (sport-model.js, tools/blender/orkaan.py; B1619 had a 911-like coupe here); the hand-built
   // wedge below stands in when that file could not be loaded.
   Sport(o,color){
-    if(blender.Sport)return blenderBody(o,'Sport',color,[[.84,1.15,0,-1.06],[1.16,0,0,-.1]])
+    if(blender.Sport)return blenderBody(o,'Sport',color,[[.882,1.2,0,-1.26],[1.14,0,0,-.5]])
     // A low mid-engined wedge with a rear wing.
     const stripe=color===white?ink:white
     form(o,color,[[.14,1.8,4.35],[.31,1.99,4.54],[.55,1.99,4.4],[.76,1.85,3.54,.33]],-12)

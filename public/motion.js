@@ -22,7 +22,7 @@ export const vehicles={
   // of them can break the 50, 90 and 110 limits (speeding.js); more power keeps 0-100 km/h near real times.
   Van:{speed:40,r:1,length:1.41,wheelbase:3,lock:30,mass:2300,power:120,cg:.95,front:.52,grip:.9,drive:'rear',gears:5,brake:9,label:'Drive van'},
   Car:{speed:45,r:.95,length:1.27,wheelbase:2.7,lock:35,mass:1300,power:105,cg:.55,front:.58,grip:1,drive:'front',gears:5,brake:10.5,label:'Drive car'},
-  Sport:{speed:72,r:.95,length:1.3,wheelbase:2.6,lock:34,mass:1350,power:420,cg:.45,front:.47,grip:1.25,drive:'rear',gears:6,brake:13,spin:true,label:'Sõida Orkaaniga'},
+  Sport:{speed:72,r:.95,length:1.3,wheelbase:2.62,lock:34,mass:1350,power:420,cg:.45,front:.47,grip:1.25,drive:'rear',gears:6,brake:13,spin:true,label:'Sõida Orkaaniga'},
   // B1459: the rear-engined coupé and the quick tall car of the made-up make Põrsas (porsas-art.js): 250 and 230 km/h.
   Coupe:{speed:69,r:.95,length:1.28,wheelbase:2.46,lock:35,mass:1480,power:340,cg:.47,front:.43,grip:1.08,drive:'rear',gears:6,brake:12.6,spin:true,label:'Sõida Põrsaga'},
   Crossover:{speed:64,r:1,length:1.38,wheelbase:2.9,lock:34,mass:2050,power:265,cg:.7,front:.53,grip:1,drive:'all',gears:6,brake:11,offRoad:.75,label:'Sõida Põrsa maasturiga'},
