@@ -3,7 +3,7 @@
 // Elron Škoda and FLIRT units: 2+2 seats facing in bays with window tables, an aisle, vestibules with wide sliding
 // doors, luggage racks, poles, light strips, screens with the next stop, a WC and a bike and wheelchair corner.
 import {T,box,cyl,group,batch,sign,painted} from './art.js'
-import {coach} from './trains-art.js'
+import {coach,farther} from './trains-art.js'
 import {trainSets,car,flip,opens,floor as F,ceil,half,aisle} from './trainride-rules.js'
 import {lookOf} from './train-inside-rules.js'
 
@@ -16,22 +16,23 @@ const glass=new T.MeshLambertMaterial({color:0xd6e6ea,transparent:true,opacity:.
 function outside(mode){
   const set=trainSets[mode]
   return function build(root,ref,to,i){
-    const g=group(root),cab=i===0||i===set.n-1,{skin,open,lit,lamps}=coach(set.look,set.L,cab),body=group(g)
+    const g=group(root),cab=i===0||i===set.n-1,{skin,open,lit,lamps,far}=coach(set.look,set.L,cab),body=group(g)
     body.rotation.y=flip(set,i)<0?Math.PI/2:-Math.PI/2
     const add=(geo,m)=>{const q=new T.Mesh(geo,m);q.userData.tileGeometry=false;body.add(q);return q}
     const s=add(skin,painted);s.castShadow=s.receiveShadow=true
-    const panes=add(lit,glow);panes.visible=false
+    const panes=lit?add(lit,glow):{};panes.visible=false
     if(lamps)add(lamps,i===0?white:red)
     // B1815: the doors open on the platform side while the train stands at a station (doorway.js): the car's own mesh takes
     // that shape. side: +1 right of travel, which is the shape's larger z once turned to the front, and its smaller at the back.
     // B1840: which(n): whether the car's door n opens; the others stay shut.
-    let was=''
+    let was='',key='',on=[],side=1,lod=0
+    const show=()=>{const now=lod?'far'+lod:key;if(now!==was){was=now;s.geometry=lod?far[lod-1]:key?open(side*(f<0?1:-1),on.map(z=>z*f)):skin}}
     const f=flip(set,i),places=car(set,i).doors
-    const doors=(side,which)=>{
-      const on=side?places.filter((z,n)=>which(n)):[],key=on.length?side+':'+on:''
-      if(key!==was){was=key;s.geometry=key?open(side*(f<0?1:-1),on.map(z=>z*f)):skin}
-    }
-    if(i===0)sign(g,ref+'  '+to,0,3.25,-set.L/2+.4,1.6,.26,'#101418','#ffb21e',true)
+    const doors=(at,which)=>{side=at;on=side?places.filter((z,n)=>which(n)):[];key=on.length?side+':'+on:'';show()}
+    if(far)doors.distance=d=>{lod=farther(d,lod);show()}
+    // B1821: in the black over the windscreen, along its slope; the hand-built nose has it floating before it as it was.
+    if(i===0&&far){const [z,y]=set.look==='skoda'?[2.17,3.54]:[1.18,3.48];sign(g,ref+'  '+to,0,y,-set.L/2+z,1.3,.24,'#101418','#ffb21e').rotation.set(.8,Math.PI,0)}
+    else if(i===0)sign(g,ref+'  '+to,0,3.25,-set.L/2+.4,1.6,.26,'#101418','#ffb21e',true)
     g.userData.train={skin:s,panes,doors}
     return g
   }
@@ -41,7 +42,7 @@ export const trainKinds={}
 export const lights={on:false}
 for(const mode of [16,32]){
   const set=trainSets[mode]
-  trainKinds[mode]={name:'Vikerrong',title:'train',length:set.L,sections:set.n,side:0,floor:F,tag:1.9,rail:true,build:outside(mode),
+  trainKinds[mode]={name:'Vikerrong',title:'train',lamps:set.look==='skoda'?'skoda':'flirt',length:set.L,sections:set.n,side:0,floor:F,tag:1.9,rail:true,build:outside(mode),
     update(v){
       const at=v.wait>0?v.next-1:-1,side=at>=0?v.r.sides?.[at]??1:0
       for(const [i,part] of v.parts.entries()){const t=part.userData.train;if(!t)continue;t.panes.visible=lights.on;t.doors(side,n=>opens(v.r,at,i*2+n))}

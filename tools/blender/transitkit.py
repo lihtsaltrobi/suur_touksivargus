@@ -11,7 +11,7 @@ from mathutils import Vector
 from carkit import Geo, Surface, PALETTE, material, to_object, from_object, remove, cylinder_x, slab, tri_count, objects_by_material, export, options
 
 PALETTE.update(trim=0xf3efe2, roof=0xf3efe2, stripe=0xb6e03a, screen=0x1b2735, grey=0x8d949c, dark=0x3a4048, yellow=0xffcb32,
-               fold=0x2b3038, fold2=0x4a515b, door=0xd8dad6, red=0xd3202c, teal=0x2fa9a8, pane=0x305477)
+               fold=0x5f666e, fold2=0x959ba2, door=0xd8dad6, red=0xd3202c, teal=0x2fa9a8, pane=0x305477, lamp=0xffffff)
 
 class Level:
     """The outline at the height z: half width w; front and rear: (y of its middle, how far its corners lie behind it, the
@@ -59,7 +59,11 @@ class Hull:
                 flat_ = abs(p[0] - q[0]) < .012 and abs(p[1] - q[1]) > .8
                 where = 'side' if flat_ else 'front' if (p[1] + q[1]) > 0 else 'rear'
                 if not flat_ and abs(p[1] - q[1]) > .8: where = 'nose' if p[1] + q[1] > 0 else 'tail'
-                g.face((idx[i][j], idx[i][k], idx[i + 1][k], idx[i + 1][j]), mat(i, where), away=(0, (p[1] + q[1]) / 2 * .9, (rings[i][1].z + rings[i + 1][1].z) / 2))
+                far = (0, (p[1] + q[1]) / 2 * .9, (rings[i][1].z + rings[i + 1][1].z) / 2); a, b, c, d = idx[i][j], idx[i][k], idx[i + 1][k], idx[i + 1][j]
+                u, v, w, x = (g.verts[t] for t in (a, b, c, d)); r = (v - u).cross(w - u)
+                if where == 'side' or r.length < 1e-9 or abs(r.normalized().dot(x - u)) < 2e-4: g.face((a, b, c, d), mat(i, where), away=far); continue
+                # a bent strip in two flat halves, both sides and ends alike, so that what is cut out of it lies on it exactly
+                for t in (((a, b, c), (a, c, d)) if (j < m) == (p[1] + q[1] > 0) else ((a, b, d), (b, c, d))): g.face(t, mat(i, where), away=far)
         # floor and top as strips across, so that no long fan of slivers lies there
         for ring, colour, out in ((idx[0], floor, (0, 0, -1)), (idx[-1], cap, (0, 0, 1))):
             for j in range(m):
@@ -126,7 +130,7 @@ class Flank:
 
 class Ends:
     """Cuts pieces out of the body as seen from the front (way 1) or the rear (-1), or from a side, and lifts them off it."""
-    def __init__(self, hull_geo, g): self.o = to_object(hull_geo, 'surface', closed=False); self.o.hide_render = True; self.g = g; self.bvh = Surface(hull_geo)
+    def __init__(self, hull_geo, g): self.src = hull_geo; self.o = to_object(hull_geo, 'surface', closed=False); self.o.hide_render = True; self.g = g; self.bvh = Surface(hull_geo)
     def cut(self, mat, rows, d, lift, deep=2.2, back=.6, both=False, facing=.05):
         c, d = Geo(), Vector(d).normalized(); rings = []
         for lo, hi in rows:
@@ -171,7 +175,7 @@ def box(g, mat, x, y, z, w, l, h, slope=0):
     e = slope
     slab(g, [[(x - w / 2 + k, y - l / 2 + k, q), (x + w / 2 - k, y - l / 2 + k, q), (x + w / 2 - k, y + l / 2 - k, q), (x - w / 2 + k, y + l / 2 - k, q)] for k, q in ((0, z), (e, z + h))], mat)
 
-def bellows(g, hull, y, way, detail, long=.46, w=1.13, top=2.86, foot=.42, mats=('fold', 'fold2')):
+def bellows(g, hull, y, way, detail, long=.46, w=1.13, top=2.86, foot=.42, mats=('fold2', 'fold')):
     """The folds of the joint from the flat end of a section outwards; the next section brings the other half."""
     n = (6, 3, 1)[detail]; prev = None
     for i in range(n + 1):

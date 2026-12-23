@@ -131,6 +131,7 @@ A long vehicle is not lofted along its length like a car (B1821). `tools/blender
 | --- | --- |
 | `bus.py` | `Bus`, what stands on its roof (`Bus_gas`, `Bus_troll` for the trolleybus), `Long0` and `Long1` (the halves of the 18 m bus), `wheel` |
 | `tram.py` | `New0`-`New2` (the low tram), `Old0`, `Old1` (the old one of two sections) |
+| `train.py` | `FlirtCab`, `FlirtMid`, `SkodaCab`, `SkodaMid`; `FlirtMid_elec` and `_dies` on the roof; `<cab>_lamp` the lenses, which `trains-art.js` draws white or red by the way it runs. One length of the flirt is made; what lies beyond 5.2 m from the middle moves out or in for the others |
 | `coach.py` | `Coach`, `wheel`; `paint` and `stripe` are the company's colours (`coach-art.js`), its name and picture a plane of their own as before |
 
 * **`public/transit-kinds-rules.js`** says which body a departure has (`bodyOf`) and where its doors and axles are. The cabin one walks in, the windows, the people at the stop, the server's clamp and the timetable's plan all read it from there: change a door there **and** in the script. A longer body needs `node tools/plan-transit.mjs` (three minutes) again.
@@ -138,13 +139,16 @@ A long vehicle is not lofted along its length like a car (B1821). `tools/blender
 * **One mesh a section**, so the draws are those of before. By distance the same mesh takes the plainer shape (`doorsOn(…).distance`, beyond 75 and 170 m), at a stop the one with open doors.
 * **The body is a single skin.** `doorway-rules.js` cuts the doorways out of it and puts the saloon in; near a slanted nose the saloon must end before the skin does (`ends`).
 * **Names**: `glass` is a window with the lit saloon behind it at night, `screen` the driver's, which stays dark. `trim` is the second colour. The rest as in the table `looks`.
-* **Budget**: a section under 7000 triangles near with its wheels, `lod1` under 1200, `lod2` under 500, a file under 300 kB.
+* **To fit a body to a sheet**: the outline seen from the side and from above is the table of levels alone (`levels` in `bus.py`, `new_levels` and `old_levels` in `tram.py`, `LEVELS` in `coach.py`, `rake` and `WIDE` in `train.py`): for each height the half width, how far the front lies back, its bow and corner radius, a nose's half width. The windscreen, lamps and lines of the face are lists of (x, low, high) seen from the front in `face`, `nose`, `front`, `round_`, `sharp`. Doors and axles stay as in `transit-kinds-rules.js`, the length and the half width of 1.2 m of the cabin too. Lay a straight-on render of each side over the sheet at the same metres to the pixel, scaled by the length; the sheets are off in height by up to a tenth, and the real sizes win. What an end shows is cut out of the body itself (`Ends`), so a strip of the hull that is bent is made of two flat triangles, both sides and ends alike: else the cut lies beside the surface and the body pokes through.
+* **Budget**: a section under 7000 triangles near with its wheels, `lod1` under 1200, `lod2` under 500 (a train car 1500 and 800), a file under 320 kB: now bus 210, tram 293, coach 97, train 315 kB.
 
 | | Draws before → now | Triangles before → now | Doors open | `lod1`, `lod2` |
 | --- | --- | --- | --- | --- |
-| Bus | 3 → 3 | 2268 → 3211 | 9020 → 9680 | 964, 336 |
-| Trolleybus | 3 → 3 | 2448 → 3459 | 9200 → 9930 | 1014, 398 |
-| Long bus | new, 4 | 4620 | 13 100 | 1508, 626 |
-| New tram | 5 → 5 | 4768 → 3244 | 19 045 → 14 500 | 1718, 1218 |
-| Old tram | new, 4 | 2844 | 9970 | 1408, 796 |
-| Coach | 5 → 5 | 824 → 4148 | 2403 → 5664 | 994, 376 |
+| Bus | 3 → 3 | 2268 → 3201 | 9020 → 9645 | 993, 418 |
+| Trolleybus | 3 → 3 | 2448 → 3393 | 9200 → 9840 | 965, 390 |
+| Long bus | new, 4 | 4505 | 12 947 | 1395, 636 |
+| New tram | 5 → 5 | 4768 → 3696 | 19 045 → 14 960 | 2012, 1450 |
+| Old tram | new, 4 | 2968 | 10 102 | 1532, 776 |
+| Coach | 5 → 5 | 824 → 4490 | 2403 → 6023 | 1146, 500 |
+| Train of three (Škoda) | 6 → 6, at night 9 → 6 | 3672 → 6454 | 7962 → 10 832 | 3598, 2230 |
+| Train of four (FLIRT) | 7 → 7, at night 11 → 7 | 4456 → 7362 | 11 542 | 4648, 2618 |

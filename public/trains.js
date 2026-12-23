@@ -1,7 +1,8 @@
 // B1391: trains at Balti jaam. Up to five stand at the platforms, half of them the new Škoda ones, and every half a
 // minute one runs in or out. The timetable is in trains-rules.js, the coaches are in trains-art.js.
 import {T,group,painted} from './art.js'
-import {coach} from './trains-art.js'
+import {coach,farther} from './trains-art.js'
+import {models} from './transit-model.js'
 import {trains,cars,closed} from './trains-rules.js'
 import {opened,doors} from './train-folk-rules.js'
 import {frames} from './balta.js'
@@ -19,20 +20,21 @@ const drawn=new Map(),sight=300
 let list=[],near=[],struck=-9,gates=[]
 // The track bed, also on a bridge; nothing where the town is not loaded yet.
 function bed([x,z]){const t=town.current(x,z);return t?.g?railHeight(t,x,z)??terrain(t,x,z):undefined}
-function draw(key,train,c,lit){
+function draw(key,train,c,lit,d){
   let o=drawn.get(key)
+  if(o&&o.count!==models.count){o.g.removeFromParent();o=null} // B1821: the file with the trains came
   if(!o){
-    const {skin,open,lit:panes,lamps}=coach(train.kind,c.length,c.cab),g=group(outside);g.name='balti-train';g.rotation.order='YZX'
+    const {skin,open,lit:panes,lamps,far}=coach(train.kind,c.length,c.cab),g=group(outside);g.name='balti-train';g.rotation.order='YZX'
     const add=(geo,m)=>{const q=new T.Mesh(geo,m);q.userData.tileGeometry=false;g.add(q);return q}
     const body=add(skin,painted);body.castShadow=body.receiveShadow=true
-    o={g,body,skin,open,wide:false,panes:add(panes,glow),lamps:lamps&&add(lamps,red)};drawn.set(key,o)
+    o={g,body,skin,open,far,lod:0,count:models.count,wide:false,panes:panes?add(panes,glow):{},lamps:lamps&&add(lamps,red)};drawn.set(key,o)
   }
   const back=c.cab<0,[y0,y1]=c.y,pitch=Math.atan2(y1-y0,c.length*.68)
   o.g.position.set(c.x,(y0+y1)/2+.06,c.z);o.g.rotation.set(0,c.a+(back?Math.PI:0),back?-pitch:pitch)
   o.panes.visible=lit
   // B1815: its doors open on the platform's side, told across the station; the car's own z may point the other way.
-  const wide=opened(train)
-  if(wide!==o.wide){o.wide=wide;const side=wide&&(doors(train)[0]?.side||0)*(Math.cos(o.g.rotation.y-frames.jaam.a)<0?-1:1);o.body.geometry=side?o.open(side):o.skin}
+  const wide=opened(train),lod=o.far?farther(d,o.lod):0
+  if(wide!==o.wide||lod!==o.lod){o.wide=wide;o.lod=lod;const side=wide&&(doors(train)[0]?.side||0)*(Math.cos(o.g.rotation.y-frames.jaam.a)<0?-1:1);o.body.geometry=lod?o.far[lod-1]:side?o.open(side):o.skin}
   // White lamps lead, red ones follow. A train about to leave has already changed ends.
   if(o.lamps)o.lamps.material=(train.way==='in'?c.cab<0:c.cab>0)?white:red
   o.seen=G.elapsed
@@ -47,7 +49,7 @@ onFrame(202,()=>{
     if(d>sight)return
     c.y=c.ends.map(bed)
     if(c.y.includes(undefined))return
-    draw(train.id+':'+i,train,c,lit)
+    draw(train.id+':'+i,train,c,lit,d)
     if(d<70){
       const box={x:c.x,z:c.z,w:c.length,d:2.86,h:Math.max(...c.y)+4.1,a:c.a,c:Math.cos(c.a),s:Math.sin(c.a)}
       G.walls.push(box);near.push({box,train,y:Math.min(...c.y)})

@@ -1,7 +1,8 @@
 # B1821: the city's buses made in Blender from code: the 12 m low-floor bus, the trolleybus (the same body with its own
-# roof) and the 18 m bus with a joint. The shape is that of the low-floor buses one meets in Tallinn: the great windscreen
-# whose foot slants down towards the door, round lamps in dark hollows, "ears" of mirrors, the black band of windows, the
-# hump of gas bottles on the roof, a column of round lamps behind. No maker's name or badge.
+# roof) and the 18 m bus with a joint. The shape follows a sheet of side, front and rear views of the low-floor buses one meets
+# in Tallinn: a white roof with covers on it, the black band of windows, one great black windscreen that ends in a white line
+# with a V towards the door's side, slanting lamps, "ears" of mirrors, a tall red lamp on each corner behind. No maker's name
+# or badge. The doors stand where the game has them, not where the sheet does.
 #
 #   ~/bin/blender -b --factory-startup --python-exit-code 1 --python tools/blender/bus.py -- --out public/models/bus.glb
 #
@@ -13,16 +14,16 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from transitkit import *
 
 R, RIM, ARCH, TRACK = .48, .30, .575, 1.10
-BELT, TOP, SILL = 1.06, 2.56, .33                 # the black band of the windows, the foot of the doors
+BELT, TOP, SILL = 1.17, 2.56, .33                 # the black band of the windows, the foot of the doors
 
 def levels(L, front, rear):
     h = L / 2
     F = (lambda d, bow, r: (h - d, bow, r)) if front else lambda d, bow, r: (h - .22, 0, .04)
     B = (lambda d, bow, r: (-h + d, bow, r)) if rear else lambda d, bow, r: (-h + .22, 0, .04)
     return [Level(z, w, F(df, bow, cr), B(db, bb, rb)) for z, w, df, bow, cr, db, bb, rb in (
-        (.28, 1.19, .16, .13, .28, .12, .03, .16), (.40, 1.255, .05, .13, .32, .04, .03, .18), (.98, 1.270, .0, .13, .34, .0, .03, .18),
-        (1.52, 1.265, .035, .13, .34, .01, .03, .18), (2.40, 1.250, .17, .11, .32, .06, .03, .18), (2.72, 1.225, .27, .10, .32, .10, .03, .20),
-        (2.90, 1.13, .42, .09, .34, .19, .03, .24), (2.99, .93, .72, .06, .34, .42, .03, .24))]
+        (.26, 1.19, .13, .13, .28, .12, .03, .16), (.40, 1.255, .03, .13, .32, .04, .03, .18), (1.12, 1.270, .0, .13, .34, .0, .03, .18),
+        (1.52, 1.265, .025, .13, .34, .01, .03, .18), (2.56, 1.245, .17, .11, .32, .05, .03, .18), (2.80, 1.215, .25, .10, .32, .10, .03, .20),
+        (2.93, 1.12, .40, .09, .34, .19, .03, .24), (2.99, .93, .72, .06, .34, .42, .03, .24))]
 
 def windows(spans, wide=1.5):
     """Splits the free stretches of a flank into panes."""
@@ -41,17 +42,22 @@ def door(f, g, y, w, detail):
 
 def body(L, doors, axles, front, rear, detail, driver=None):
     h = L / 2; hull = Hull(levels(L, front, rear), detail); g = Geo()
-    shell = hull.shell(lambda i, w: 'black' if i in (3, 4) or i == 2 and (w != 'rear' or not rear) else 'roof' if i >= 5 else 'paint')
+    shell = hull.shell(lambda i, w: 'roof' if i >= 4 or i == 3 and w == 'rear' and rear else 'paint' if i < 2 or w == 'rear' and rear else 'black')
     ends = Ends(shell, g) if detail < 2 else None
     base = arches(shell, [(y, R) for y in axles], ARCH, seg=20 if not detail else 10) if detail < 2 else shell
     f = Flank(hull, g); fy, ry = h - .52 if front else h - .28, -h + .24 if rear else -h + .28
-    # the flanks: a cream belt with the line's colour under it, the black band of glass over it
-    f.strip('trim', fy, ry, .78, BELT, .004, [(y, R) for y in axles], ARCH + .02 if detail < 2 else 0)
-    f.rect('black', fy, ry, BELT, TOP, .005)
-    if rear and detail < 2: f.poly('paint', [(ry, .78), (ry + 1.5, .78), (ry + .55, BELT), (ry, BELT)], .0065)      # the colour sweeps up at the back
+    # the flanks: the line's colour, one white line over it, the black band of glass, all above it white
+    f.rect('black', fy, ry, BELT, TOP, .005); f.rect('trim', fy, ry, BELT - .10, BELT, .007)
     if not detail:
         f.strip('dark', fy, ry, .40, .47, .004, [(y, R) for y in axles], ARCH + .02)
-        for y in ([h - 1.0] if front else []) + [-1.05 if L > 10 else 0]: f.rect('seam', y - .006, y + .006, .47, BELT, .008, sides=(-1,))
+        for y in ([h - 1.0] if front else []) + [-1.05 if L > 10 else 0]: f.rect('seam', y - .006, y + .006, .47, BELT - .1, .008, sides=(-1,))
+        # small amber reflectors low down, seams in the white over the windows, the grille of the engine behind
+        for y in [q + s * .85 for q in axles for s in (1, -1)]:
+            if all(abs(y - d) > .66 for d in doors): f.block('amber', y, .56, .13, .05, .012)
+        for y in [h - 2.2, -.9, -h + 1.4]: f.rect('seam', y - .006, y + .006, TOP, 2.80, .006)
+        if rear:
+            f.rect('black', ry + .10, ry + .46, .66, 1.0, .010)
+            for z in (.70, .78, .86, .94): f.rect('grey', ry + .12, ry + .44, z, z + .018, .014)
     for y in doors: door(f, g, y, 1.13, detail)
     cuts = sorted(doors, reverse=True); edge, right = fy - .03, []
     for y in cuts:
@@ -63,9 +69,9 @@ def body(L, doors, axles, front, rear, detail, driver=None):
     for spans, s in ((right, (1,)), (left, (-1,))):
         for a, b in windows(spans, 1.5 if not detail else 99 if detail == 2 else 3):
             if s == (-1,) and front and a > h - .7 and not detail:      # the driver's own window goes down further
-                f.poly('glass', [(a - .02, 1.02), (b + .02, 1.12), (b + .02, 2.42), (a - .10, 2.42)], .011, s); f.rect('black', (a + b) / 2 - .015, (a + b) / 2 + .015, 1.07, 2.42, .014, sides=s); continue
-            f.rect('glass', a - .022, b + .022, 1.16, 2.42, .011, r=.05 if not detail else 0, sides=s)
-            if not detail and a - b > .9: f.rect('black', a - .022, b + .022, 2.02, 2.05, .014, sides=s)      # the edge of the tilting pane
+                f.poly('glass', [(a - .02, 1.14), (b + .02, 1.22), (b + .02, 2.42), (a - .10, 2.42)], .011, s); f.rect('black', (a + b) / 2 - .015, (a + b) / 2 + .015, 1.20, 2.42, .014, sides=s); continue
+            f.rect('glass', a - .022, b + .022, 1.26, 2.42, .011, r=.05 if not detail else 0, sides=s)
+            if not detail and a - b > .9: f.rect('black', a - .022, b + .022, 2.10, 2.13, .014, sides=s)      # the edge of the tilting pane
     for y in axles:                                       # a dark edge round the arches
         if detail: continue
         n = 14; pts = [(math.cos(a), math.sin(a)) for a in (math.radians(-8 + 196 * i / n) for i in range(n + 1))]
@@ -82,85 +88,87 @@ def body(L, doors, axles, front, rear, detail, driver=None):
     base.extend(g); return base
 
 def face(e, g, h, detail):
-    Y = h + .3
+    """After the sheet: one black pane from the roof to a white line that dips in a V towards the door's side, slanting lamps
+    whose inner ends point down, the line's colour as a bumper under it."""
+    Y = h + .3; V = .62                                   # where the V has its point, to the right of the middle
+    top = lambda x: 1.19 - .32 * (x + 1.27) / (V + 1.27) if x < V else .87 + .22 * (x - V) / (1.27 - V)
+    low = lambda x: .96 - .32 * (x + 1.27) / (V + 1.27) if x < V else .64 + .27 * (x - V) / (1.27 - V)
     if detail == 2:                                       # flat panes just ahead of the body
-        for mat, pts in (('screen', [(-1.02, 1.26), (1.02, 1.02), (.98, 2.36), (-.98, 2.36)]),):
-            g.face([g.add((x, h + .05 - max(0, z - 1.2) * .13, z)) for x, z in pts], mat, out=(0, 1, 0))
-        for s in (1, -1): g.face([g.add((s * x, h - .02, z)) for x, z in ((.62, .62), (1.02, .62), (1.02, .84), (.62, .84))], 'head', out=(0, 1, 0))
+        at = lambda x, z, k=0: g.add((x, h + .03 + k - max(0, z - 1.5) * .13, z))
+        g.face([at(x, z) for x, z in ((-1.12, top(-1.12)), (V, top(V)), (1.12, top(1.12)), (1.06, 2.80), (-1.06, 2.80))], 'black', out=(0, 1, 0))
+        g.face([at(x, z, .02) for x, z in ((-1.02, 1.36), (V, 1.04), (1.02, 1.20), (.98, 2.36), (-.98, 2.36))], 'screen', out=(0, 1, 0))
+        for a, b in ((-1.12, V), (V, 1.12)): g.face([at(a, low(a), .01), at(b, low(b), .01), at(b, top(b), .01), at(a, top(a), .01)], 'trim', out=(0, 1, 0))
+        for s in (1, -1): g.face([at(s * x, z, .03) for x, z in ((.66, .58), (.84, .56), (1.12, .68), (1.12, .90), (.84, .74))], 'head', out=(0, 1, 0))
         return
-    # the paint under the windscreen, whose foot slants down towards the door; the black goes round the corners as pillars
-    e.end(1, Y, 'paint', [(-1.27, .9, 1.40), (-.9, .9, 1.33), (.9, .9, 1.07), (1.27, .9, 1.02)], .006)
-    e.end(1, Y, 'screen', [(-1.17, 1.60, 2.30), (-1.10, 1.47, 2.36), (-.6, 1.36, 2.40), (.6, 1.18, 2.40), (1.10, 1.11, 2.36), (1.17, 1.18, 2.30)] if not detail else [(-1.12, 1.46, 2.36), (1.12, 1.11, 2.36)], .012)
-    # the lamps: a slanting dark hollow each side, two round lenses in it, the amber one outside
-    e.end(1, Y, 'black', [(.44, .70, .80), (.60, .62, .92), (1.10, .60, 1.0), (1.21, .68, 1.0)], .008, True)
-    if detail: e.end(1, Y, 'head', [(.62, .66, .88), (1.05, .66, .92)], .014, True)
+    xs = (-1.29, V, 1.29)
+    e.end(1, Y, 'black', [(-1.29, top(-1.29) - .02, 1.60), (V, top(V) - .02, 1.60), (1.29, top(1.29) - .02, 1.60)], .005)
+    e.end(1, Y, 'black', [(-1.17, 2.50, 2.72), (-1.06, 2.50, 2.82), (0, 2.50, 2.85), (1.06, 2.50, 2.82), (1.17, 2.50, 2.72)], .005, facing=.02)
+    e.end(1, Y, 'trim', [(x, low(x), top(x)) for x in xs], .009)
+    e.end(1, Y, 'screen', [(-1.17, 1.44, 2.30), (-1.08, 1.32, 2.38), (V, 1.02, 2.40), (1.08, 1.14, 2.38), (1.17, 1.24, 2.30)] if not detail else [(-1.12, 1.36, 2.38), (V, 1.04, 2.38), (1.12, 1.18, 2.38)], .012)
+    # the lamps: a dark hollow that hangs from the corner, a bright lens parted in two, the lit edge under it
+    e.end(1, Y, 'black', [(.58, .54, .60), (.80, .50, .74), (1.28, .66, .97)], .012, True)
+    if detail: e.end(1, Y, 'head', [(.68, .56, .62), (.84, .55, .71), (1.22, .69, .90)], .018, True)
     else:
-        for x, r in ((.70, .105), (.95, .12)):
-            e.disc(1, Y, 'chrome', x, .79, r + .022, .012); e.disc(1, Y, 'head', x, .79, r, .017, n=10)
-        e.end(1, Y, 'amber', [(1.12, .72, .92), (1.19, .72, .92)], .014, True)
-        e.end(1, Y, 'dark', [(-1.18, .30, .52), (0, .30, .52), (1.18, .30, .52)], .008)
-        e.end(1, Y, 'black', [(-.42, .60, .74), (.42, .60, .74)], .008)
-        e.end(1, Y, 'white', [(-.26, .37, .48), (.26, .37, .48)], .014)
-        e.disc(1, Y, 'grey', .86, .41, .055, .014)
-        # the frame of the windscreen's middle is one pane: only the line of the sun blind
-        e.end(1, Y, 'black', [(-1.1, 2.22, 2.25), (1.1, 2.22, 2.25)], .016)
+        e.end(1, Y, 'head', [(.66, .555, .60), (.82, .54, .695), (.94, .575, .755)], .018, True)
+        e.end(1, Y, 'head', [(.98, .59, .775), (1.17, .665, .875)], .018, True)
+        e.end(1, Y, 'amber', [(1.20, .69, .88), (1.235, .70, .90)], .018, True)
+        e.end(1, Y, 'dark', [(-1.18, .27, .40), (0, .27, .40), (1.18, .27, .40)], .008)
+        e.end(1, Y, 'white', [(-.26, .42, .53), (.26, .42, .53)], .012)
+        e.end(1, Y, 'seam', [(-1.0, .40, .41), (0, .40, .41), (1.0, .40, .41)], .008)
     # the box of the line's number over the windscreen: flat, the lit letters lie on it (buses.js)
     slab(g, [[(-1.03, y, 2.43), (1.03, y, 2.43), (1.03, y, 2.79), (-1.03, y, 2.79)] for y in (h - .60, h - .155)], 'black')
-    # the mirrors hang like ears from the corners of the roof
-    for s, out in ((1, .16), (-1, .12)):
-        bar(g, 'black', (s * 1.10, h - .42, 2.70), (s * (1.23 + out), h - .02, 2.66), .07)
-        if not detail: bar(g, 'black', (s * (1.23 + out), h - .02, 2.68), (s * (1.23 + out), h + .02, 2.42), .06)
-        x = s * (1.25 + out); slab(g, [[(x - .115 * k, h - .02 + y, 2.42 - .52 * t), (x + .115 * k, h - .02 + y, 2.42 - .52 * t), (x + .115 * k, h + .10 + y, 2.42 - .52 * t), (x - .115 * k, h + .10 + y, 2.42 - .52 * t)] for t, k, y in ((0, .8, 0), (.2, 1, 0), (.85, 1, .01), (1, .75, .02))], 'black')
-        if not detail: g.face([g.add((x + a * .09, h - .026, z)) for a, z in ((-1, 2.02), (1, 2.02), (1, 2.34), (-1, 2.34))], 'chrome', out=(0, -1, 0))
+    # the mirrors hang like ears from thin arms at the corners of the windscreen
+    for s, out in ((1, .20), (-1, .16)):
+        x = s * (1.26 + out)
+        if not detail:
+            for z in (2.56, 2.46): bar(g, 'black', (s * 1.16, h - .30, z), (x, h + .10, z - .03), .035)
+        else: bar(g, 'black', (s * 1.16, h - .30, 2.52), (x, h + .10, 2.48), .06)
+        slab(g, [[(x - .125 * k, h + .04 + y, 2.52 - .62 * t), (x + .125 * k, h + .04 + y, 2.52 - .62 * t), (x + .125 * k, h + .17 + y, 2.52 - .62 * t), (x - .125 * k, h + .17 + y, 2.52 - .62 * t)] for t, k, y in ((0, .6, 0), (.12, 1, 0), (.88, 1, .01), (1, .7, .02))], 'black')
+        if not detail: g.face([g.add((x + a * .10, h + .034, z)) for a, z in ((-1, 2.0), (1, 2.0), (1, 2.44), (-1, 2.44))], 'chrome', out=(0, -1, 0))
 
 def back(e, g, h, detail):
+    """White round one great dark window, the line's colour under it, a tall red lamp on each corner."""
     Y = h + .3
     if detail == 2:
-        g.face([g.add((x, -h - .012 + max(0, z - 1.5) * .06, z)) for x, z in ((-.95, 1.55), (.95, 1.55), (.95, 2.36), (-.95, 2.36))], 'screen', out=(0, -1, 0))
-        for s in (1, -1): g.face([g.add((s * x, -h - .012, z)) for x, z in ((.98, .75), (1.13, .75), (1.13, 1.4), (.98, 1.4))], 'tail', out=(0, -1, 0))
+        g.face([g.add((x, -h - .012 + max(0, z - 1.5) * .06, z)) for x, z in ((-1.06, 1.60), (1.06, 1.60), (1.06, 2.76), (-1.06, 2.76))], 'screen', out=(0, -1, 0))
+        for s in (1, -1): g.face([g.add((s * x, -h - .012, z)) for x, z in ((1.0, .66), (1.14, .66), (1.14, 1.56), (1.0, 1.56))], 'tail', out=(0, -1, 0))
         return
-    e.end(-1, Y, 'paint', [(-1.27, .9, 1.50), (1.27, .9, 1.50)], .005)
-    e.end(-1, Y, 'screen', [(-1.02, 1.68, 2.32), (-.94, 1.60, 2.38), (.94, 1.60, 2.38), (1.02, 1.68, 2.32)], .012)
-    # the engine's door with its grille; the column of round lamps at each corner
-    if not detail:
-        e.end(-1, Y, 'seam', [(-.80, .56, 1.44), (.80, .56, 1.44)], .007); e.end(-1, Y, 'paint', [(-.785, .575, 1.425), (.785, .575, 1.425)], .009)
-        e.end(-1, Y, 'black', [(-.72, .92, 1.36), (-.10, .92, 1.36)], .012)
-        for z in (1.0, 1.1, 1.2, 1.3): e.end(-1, Y, 'grey', [(-.68, z - .012, z + .012), (-.14, z - .012, z + .012)], .016)
-        e.end(-1, Y, 'white', [(.10, .98, 1.10), (.62, .98, 1.10)], .014)
-        e.end(-1, Y, 'dark', [(-1.18, .30, .50), (1.18, .30, .50)], .008)
-        e.end(-1, Y, 'black', [(.90, .66, 1.46), (1.17, .66, 1.46)], .009, True)
-        for z, mat in ((.79, 'tail'), (.99, 'white'), (1.17, 'amber'), (1.35, 'tail')): e.disc(-1, Y, mat, 1.035, z, .088, .016)
-        e.end(-1, Y, 'tail', [(-.16, 2.46, 2.51), (.16, 2.46, 2.51)], .014)
-    else:
-        e.end(-1, Y, 'black', [(-.72, .92, 1.36), (-.10, .92, 1.36)], .012); e.end(-1, Y, 'tail', [(.96, .70, 1.42), (1.12, .70, 1.42)], .014, True)
+    e.end(-1, Y, 'black', [(-1.13, 1.66, 2.70), (-1.05, 1.58, 2.79), (1.05, 1.58, 2.79), (1.13, 1.66, 2.70)], .006)
+    e.end(-1, Y, 'screen', [(-1.07, 1.70, 2.36), (-1.0, 1.64, 2.40), (1.0, 1.64, 2.40), (1.07, 1.70, 2.36)], .012)
+    e.end(-1, Y, 'black', [(1.02, .62, 1.62), (1.26, .62, 1.62)], .009, True); e.end(-1, Y, 'tail', [(1.055, .67, 1.57), (1.23, .67, 1.57)], .016, True)
+    e.end(-1, Y, 'black', [(-.66, .84, 1.28), (.66, .84, 1.28)], .012)
+    if detail: return
+    for z in (.90, .98, 1.06, 1.14, 1.22): e.end(-1, Y, 'grey', [(-.62, z - .010, z + .010), (.62, z - .010, z + .010)], .016)
+    for z in (.93, 1.12): e.end(-1, Y, 'white' if z < 1 else 'amber', [(1.075, z, z + .11), (1.21, z, z + .11)], .022, True)
+    e.end(-1, Y, 'seam', [(-1.0, .60, .612), (1.0, .60, .612)], .008); e.end(-1, Y, 'seam', [(-1.0, 1.44, 1.452), (1.0, 1.44, 1.452)], .008)
+    e.end(-1, Y, 'white', [(-.26, .66, .77), (.26, .66, .77)], .014); e.end(-1, Y, 'amber', [(.78, .47, .52), (1.02, .47, .52)], .012, True)
+    e.end(-1, Y, 'dark', [(-1.18, .28, .40), (1.18, .28, .40)], .008); e.end(-1, Y, 'tail', [(-.16, 2.70, 2.74), (.16, 2.70, 2.74)], .014)
 
-def hump(y0, y1, detail, mat='roof', w=1.72, high=.27):
-    """The long rounded cover over the gas bottles."""
+def pods(spans, detail, high=.19):
+    """The white covers in a row over the gas bottles and the cooler."""
+    g = Geo()
+    for i, (a, b) in enumerate(spans): g.extend(hump(a, b, detail, high=high * (1.12 if i % 2 else 1)))
+    return g
+def hump(y0, y1, detail, mat='roof', w=1.96, high=.27):
+    """A long rounded cover."""
     g = Geo(); rows = []
     prof = [(w / 2, 2.95), (w / 2 - .03, 2.98 + high * .45), (w / 2 - .20, 2.98 + high), (-w / 2 + .20, 2.98 + high), (-w / 2 + .03, 2.98 + high * .45), (-w / 2, 2.95)]
-    for y, k in ((y0, .0), (y0 - .5, 1), (y1 + .35, 1), (y1, .0)): rows.append([g.add((x * (1 if k else .92), y, z if k else 2.95)) for x, z in prof])
+    for y, k in ((y0, .0), (y0 - .16, 1), (y1 + .16, 1), (y1, .0)): rows.append([g.add((x * (1 if k else .92), y, z if k else 2.95)) for x, z in prof])
     for a, b in zip(rows, rows[1:]):
         for j in range(5): g.face((a[j], a[j + 1], b[j + 1], b[j]), mat, away=(0, (y0 + y1) / 2, 2.4))
     if not detail:
         n = max(2, round((y0 - y1) / 1.4))
         for i in range(1, n):
-            y = y0 - .5 + (y1 - y0 + .85) * i / n
+            y = y0 - .16 + (y1 - y0 + .32) * i / n
             g.face([g.add((x, yy, 2.985 + high)) for x, yy in ((-w / 2 + .2, y - .01), (w / 2 - .2, y - .01), (w / 2 - .2, y + .01), (-w / 2 + .2, y + .01))], 'seam', out=(0, 0, 1))
     return g
-def cooler(g, y, detail, z=2.97):
-    """The box of the air conditioning with its fans."""
-    box(g, 'trim', 0, y, z, 1.5, 1.5, .20, .06)
-    if not detail:
-        for x in (-.38, .38):
-            c = [g.add((x + .24 * math.cos(math.pi * i / 5), y + .24 * math.sin(math.pi * i / 5), z + .206)) for i in range(10)]; g.face(c, 'black', out=(0, 0, 1))
-            c = [g.add((x + .09 * math.cos(math.pi * i / 3), y + .09 * math.sin(math.pi * i / 3), z + .212)) for i in range(6)]; g.face(c, 'grey', out=(0, 0, 1))
 def trolley(detail):
     """The trolleybus's roof: long covers in the line's colour along both edges, the electric gear between, the poles' foot."""
     g = Geo()
     for s in (1, -1):
-        slab(g, [[(s * a, y, 2.90), (s * b, y, 2.90), (s * (b - .06), y, 3.22 if k else 2.96), (s * a, y, 3.22 if k else 2.96)] for y, k, a, b in ((4.3, 0, .84, 1.10), (3.9, 1, .84, 1.12), (-4.2, 1, .84, 1.12), (-4.6, 0, .84, 1.10))], 'paint')
+        slab(g, [[(s * a, y, 2.90), (s * b, y, 2.90), (s * (b - .06), y, 3.22 if k else 2.96), (s * a, y, 3.22 if k else 2.96)] for y, k, a, b in ((4.3, 0, .84, 1.06), (3.9, 1, .84, 1.08), (-4.2, 1, .84, 1.08), (-4.6, 0, .84, 1.06))], 'roof')
         if not detail:
-            for i in range(6): box(g, 'black', s * 1.095, -2.6 - i * .22, 3.02, .03, .12, .13)
+            for i in range(6): box(g, 'black', s * 1.055, -2.6 - i * .22, 3.02, .03, .12, .13)
     box(g, 'dark', 0, 2.6, 2.95, 1.3, 1.9, .24, .05); box(g, 'grey', 0, .3, 2.95, 1.3, 1.6, .20, .05); box(g, 'dark', 0, -1.6, 2.95, .86, .7, .16, .08)
     if not detail:
         for i in range(5): box(g, 'black', 0, 1.95 + i * .32, 3.19, 1.05, .10, .012)
@@ -175,12 +183,10 @@ def groups():
     for d in (0, 1, 2):
         p = ('', 'lod1_', 'lod2_')[d]
         out['Bus_' + p] = body(BUS['L'], BUS['doors'], BUS['axles'], True, True, d)
-        gas = hump(3.6, -1.9, d) if d < 2 else hump(3.6, -1.9, 1)
-        if d < 2: cooler(gas, -3.3, d)
+        gas = pods(((4.3, 3.2), (1.4, -.36), (-.40, -2.0), (-2.04, -4.0)), min(d, 1))
         out['Bus_%sgas_' % p], out['Bus_%stroll_' % p] = gas, trolley(min(d, 1))
-        a = body(8.8, LONG[0]['doors'], LONG[0]['axles'], True, False, d); a.extend(hump(2.6, -2.9, min(d, 1)))
-        b = body(8.8, LONG[1]['doors'], LONG[1]['axles'], False, True, d); b.extend(hump(2.9, -.9, min(d, 1)))
-        if d < 2: cooler(b, -2.3, d)
+        a = body(8.8, LONG[0]['doors'], LONG[0]['axles'], True, False, d); a.extend(pods(((3.2, 1.9), (-.6, -2.6)), min(d, 1), .15))
+        b = body(8.8, LONG[1]['doors'], LONG[1]['axles'], False, True, d); b.extend(pods(((1.2, -1.2),), min(d, 1), .15))
         out['Long0_' + p], out['Long1_' + p] = a, b
     out['wheel_'] = wheel(R, RIM)
     return out

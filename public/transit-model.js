@@ -9,22 +9,23 @@ import {group,wheel,box,bake,models as baked,bakedGeometry} from './art.js'
 import {shapes} from './transit-kinds-rules.js'
 import {PLAIN,GLASS,HEAD,TAIL,PAINT,LIT} from './car-shine-rules.js'
 
-const files={bus:'bus.glb',tram:'tram.glb',coach:'coach.glb'},parts={}
+const files={bus:'bus.glb',tram:'tram.glb',coach:'coach.glb',train:'train.glb'},parts={}
 // The colours of the city's lines; trim: the belt under the windows.
 export const paints={1:{color:0x1f9e89,trim:0xf3efe2},2:{color:0x2d6fc8,trim:0xf3efe2},4:{color:0xd8432b,trim:0xf6d64a},old:{color:0xd8432b,trim:0xf3efe2}}
 // What each part is: its colour and its kind for the shared car material (car-shine-rules.js).
 const looks={
   glass:[0x305477,LIT],screen:[0x1b2735,GLASS],head:[0xfff9e9,HEAD],tail:[0xff3638,TAIL],black:[0x1a1f28,PLAIN],dark:[0x3a4048,PLAIN],
   grey:[0x8d949c,PLAIN],chrome:[0xdce9f6,PLAIN],white:[0xfff9e9,PLAIN],amber:[0xffad29,PLAIN],yellow:[0xffcb32,PLAIN],seam:[0x59636e,PLAIN],
-  roof:[0xe9e5d8,PLAIN],well:[0x16171a,PLAIN],fold:[0x2b3038,PLAIN],fold2:[0x4a515b,PLAIN],tyre:[0x202329,PLAIN],rim:[0xc6ced6,PLAIN],hub:[0x59626c,PLAIN],
-  red:[0xd3202c,PLAIN],teal:[0x2fa9a8,PLAIN],door:[0xd8dad6,PLAIN]
+  roof:[0xe9e5d8,PLAIN],well:[0x16171a,PLAIN],fold:[0x5f666e,PLAIN],fold2:[0x959ba2,PLAIN],tyre:[0x202329,PLAIN],rim:[0xc6ced6,PLAIN],hub:[0x59626c,PLAIN],
+  lamp:[0xffffff,PLAIN],red:[0xd3202c,PLAIN],teal:[0x2fa9a8,PLAIN],door:[0xd8dad6,PLAIN]
 }
 // Each body: its file, the parts of each section [name, packs worn over it]; the wheels ([how far out, radius, holes in the rim]) stand as transit-kinds-rules.js has the axles.
 const bodies={
   1:{file:'bus',sections:[['Bus','gas']]},2:{file:'bus',sections:[['Bus','troll']]},
   long:{file:'bus',sections:[['Long0'],['Long1']]},
   4:{file:'tram',sections:[['New0'],['New1'],['New2']]},old:{file:'tram',sections:[['Old0'],['Old1']]},
-  8:{file:'coach',sections:[['Coach']],wheel:[1.12,.5,10]}
+  8:{file:'coach',sections:[['Coach']],wheel:[1.12,.5,10]},
+  16:{file:'train'},32:{file:'train'} // trains-art.js puts these together
 }
 const wipes={1:[1.42,-6,.153,.85],2:[1.42,-6,.153,.85],long:[1.42,-4.4,.153,.85],4:[1.25,-4.71,.47,.62],old:[1.21,-4.43,.24,.58],8:[1.5,-6.8,.17,.95]}
 async function load(file){
@@ -78,6 +79,18 @@ export function built(g,kind,i=0,own=null,key=''){
   const c=paints[kind]||paints[1]
   own??={paint:c.color,trim:c.trim}
   return shaped(g,'transit-'+kind+'-'+i+key,(o,lod)=>assemble(o,q.file,q.sections[i],own,lod,shapes[kind].axles?.[i],q.wheel,i?null:wipes[kind]))
+}
+// A train car (trains-art.js): the parts of name as a baked shape and its lenses as another, turned so that the cab looks
+// to +x, length long (base in the file; what lies beyond 5.2 m moves out or in, where train.py lets nothing span it).
+export function trainShape(name,packs,own,lod,length,base){
+  const at=name+'_'+(lod?'lod'+lod+'_':''),shape=(...prefixes)=>{
+    const o=new T.Group();for(const q of prefixes)add(o,'train',q,own)
+    if(!o.children.length)return null
+    const g=bakedGeometry([o]).rotateY(-Math.PI/2),p=g.attributes.position,d=(length-base)/2
+    if(d)for(let i=0;i<p.count;i++){const x=p.getX(i);if(Math.abs(x)>5.2)p.setX(i,x+Math.sign(x)*d)}
+    g.computeBoundingSphere();return g
+  }
+  return {skin:shape(at,...packs.map(q=>at+q+'_')),lamps:shape(at+'lamp_')}
 }
 const loading=Promise.all(Object.keys(files).map(load))
 if(new URL(import.meta.url).protocol==='file:')await loading // the node tests want them all

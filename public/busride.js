@@ -146,8 +146,10 @@ onPrompt(50,()=>{
   if(v.next>=v.r.stops.length)return ask('E','Liini lõpp ees',()=>{})
   return ask('E',v.off?'Väljud: '+all[v.next]+' · E jääd peale':'Välju järgmises · '+all[v.next],()=>{v.off=!v.off})
 })
+// B1821: beside any section of a bus with a joint or a tram, not only the first; a train's cars are entered as before.
+const beside=v=>(v.k.rail?[v]:v.boxes.slice(0,v.k.sections)).some(b=>distance(b)<7.5)
 onPrompt(60,()=>{
-  const bus=!p.carry&&town.transit.live.find(v=>v.wait>1&&distance(v)<7.5&&Math.abs(v.y-p.y)<1.5)
+  const bus=!p.carry&&town.transit.live.find(v=>v.wait>1&&beside(v)&&Math.abs(v.y-p.y)<1.5)
   if(bus)return ask('E','Board '+bus.k.title+' '+bus.r.ref+' → '+bus.r.to+(bus.r.fare?' · €'+bus.r.fare:bus.r.free?' · tasuta':''),()=>board(bus))
 })
 // B1085: a reload (above all the update button after a deploy) keeps the passenger on the same

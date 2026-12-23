@@ -71,7 +71,9 @@ export function busDoors(kind,i,made=false){
     holes.push({low:[1.1,.4,z-wide/2],high:[1.6,top,z+wide/2]})
     for(const s of [-1,1]){
       parts.push(part('box',ink,1.245,(.4+top)/2,z+s*(wide/2+.02),.15,top-.4,.05))
-      parts.push(part('box',ink,1.44,1.5,z+s*pitch*.66,.07,2.05,pitch*.42),part('box',pane,1.48,1.56,z+s*pitch*.66,.025,1.75,pitch*.34))
+      parts.push(part('box',kind==='old'?0xf3efe2:ink,1.44,1.5,z+s*pitch*.66,.07,2.05,pitch*.42))
+      // B1821: the panes glow from dusk on like the shut ones; the old tram's leaves are pale, with two narrow panes.
+      for(const [u,v] of kind==='old'?[[-.105,.13],[.105,.13]]:[[0,.34]])parts.push(part('box',pane,1.48,1.56,z+s*pitch*(.66+u),.025,1.75,pitch*v,{pane:made}))
       parts.push(part('box',yellow,1.495,1.2,z+s*pitch*.52,.012,.43,.036))
       for(const y of [.62,2.3])parts.push(part('box',0x8d949c,1.34,y,z+s*pitch*.5,.22,.04,.04))
     }
@@ -131,16 +133,17 @@ export function coachDoors(made=false){
   add('box',0x2b2f36,-.66,F+.35,-5.9,.5,.7,.5);add('box',0x2b2f36,-.66,F+.9,-5.68,.48,.7,.1);add('box',0x2c3038,0,F+.45,front+.12,2.3,.7,.3)
   add('tube',yellow,.42,(F+2.9)/2,z+w/2,.04,2.9-F,.04)
   // The door swung out and aside to the front of its opening, as on every coach: outwards and along the side.
-  parts.push(part('box',ink,1.42,1.72,z+w*.98,.05,2.5,w),part('box',0x1b2735,1.45,1.9,z+w*.98,.02,1.9,w-.16),part('box',0x8d949c,1.34,2.7,z+w*.55,.16,.04,.04))
+  parts.push(part('box',ink,1.42,1.72,z+w*.98,.05,2.5,w),part('box',made?pane:0x1b2735,1.45,1.9,z+w*.98,.02,1.9,w-.16,{pane:made}),part('box',0x8d949c,1.34,2.7,z+w*.55,.16,.04,.04))
   for(const s of [-1,1])parts.push(part('box',ink,1.24,(low+high)/2,z+s*(w/2+.02),.12,high-low,.05))
   return {holes,parts,panes:made?null:{low:1.2,high:1.31,y:F},spare:made?wells:null,floor:F,ceil:C}
 }
 // A train car as trains-art.js builds it: x along it, the cab towards +x, its doors open on side (+1: larger z). length:
-// over the gangways, end: where the straight body ends before a cab's nose.
+// over the gangways, end: where the straight body ends before a cab's nose. made: the colour of the leaves of the one from Blender
+// (train.py), a single skin with nothing in it.
 export const trainFloor=.62
-export function trainDoors(doors,length,end,side){
+export function trainDoors(doors,length,end,side,made=false){
   const F=trainFloor,C=2.95,W=1.41,w=1.5,top=2.86,from=-length/2+.4,to=end-.1,mid=(from+to)/2,parts=[],add=(...a)=>parts.push({...part(...a),inside:true})
-  const holes=[{low:[from,F-.03,-1.36],high:[to,C+.03,1.36]}]
+  const holes=made?[]:[{low:[from,F-.03,-1.36],high:[to,C+.03,1.36]}]
   add('box',0x4b535c,mid,F-.015,0,to-from,.03,2.72);add('box',0xe4e6e7,mid,C+.015,0,to-from,.03,2.72)
   add('box',0xfff6df,mid,C-.005,0,to-from-1,.02,.3,{glow:true})
   for(const x of [from,to])add('box',0xd4d7d9,x,(F+C)/2,0,.05,C-F,2.7)
@@ -158,7 +161,7 @@ export function trainDoors(doors,length,end,side){
     for(const s of [-1,1]){
       add('tube',0xf2b705,x+s*.95,(F+C)/2,side*1.02,.045,C-F,.045)
       // The leaves slide out and aside along the body.
-      parts.push(part('box',0xd8dad6,x+s*1.16,1.75,side*1.5,.77,2.3,.05),part('box',0x1c2026,x+s*1.16,2.05,side*1.53,.4,1.25,.02),part('box',ink,x+s*(w/2+.02),(F+top)/2,side*1.4,.05,top-F,.12))
+      parts.push(part('box',made||0xd8dad6,x+s*1.16,1.75,side*1.5,.77,2.3,.05),part('box',made?pane:0x1c2026,x+s*1.16,2.05,side*1.53,.4,1.25,.02,{pane:!!made}),part('box',ink,x+s*(w/2+.02),(F+top)/2,side*1.4,.05,top-F,.12))
     }
     add('tube',0xf2b705,x,(F+C)/2,0,.045,C-F,.045)
   }
@@ -167,5 +170,5 @@ export function trainDoors(doors,length,end,side){
     const way=Math.round((x-from)/.95)%2?1:-1
     for(const s of [-1,1]){add('box',0x35507c,x,F+.44,s*.83,.46,.13,.96);add('box',0x35507c,x-way*.25,F+.86,s*.83,.1,.74,.96)}
   }
-  return {holes,parts,panes:{low:1.36,high:1.5,y:F},floor:F,ceil:C,axis:2}
+  return {holes,parts,panes:made?null:{low:1.36,high:1.5,y:F},spare:made?wells:null,floor:F,ceil:C,axis:2}
 }

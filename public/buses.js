@@ -132,11 +132,11 @@ export function coach(root,kind,ref,to,first,last,i=first?0:last?kinds[kind].sec
   }
   return g
 }
-// The line's number and its end over the windscreen, the number by the front door too. Where: [y, z before the middle, how wide].
-const boards={1:[2.61,-5.865],2:[2.61,-5.865],long:[2.61,-4.265],4:[2.62,-4.075,1.5],old:[2.70,-4.155,1.42]}
+// The line's number and its end over the windscreen, the number by the front door too. Where: [y, z before the middle, how wide, how far it leans back].
+const boards={1:[2.61,-5.865],2:[2.61,-5.865],long:[2.61,-4.265],4:[2.62,-3.95,1.5,.68],old:[2.70,-4.155,1.42]}
 function display(g,kind,ref,to){
-  const [y,z,w=1.96]=boards[kind],x=kinds[kind].wide||1.285
-  sign(g,ref+'  '+to,0,y,z,w,.32,'#151b22','#ffb21e').rotation.y=Math.PI
+  const [y,z,w=1.96,lean=0]=boards[kind],x=kinds[kind].wide||1.285
+  sign(g,ref+'  '+to,0,y,z,w,.32,'#151b22','#ffb21e').rotation.set(lean,Math.PI,0)
   sign(g,ref,x,2.60,kind==='old'?-1.2:kind===4?-1.05:-kinds[kind].length/2+2.6,.7,.3,'#151b22','#ffb21e').rotation.y=Math.PI/2
 }
 // Two trolley poles from the roof back up to the wire, or lowered to the roof without one.

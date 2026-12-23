@@ -86,11 +86,11 @@ export function shine(material,decode=plain,key='b1537',light=carLight,broken=nu
       .replace('#include <color_vertex>',`#include <color_vertex>\n${decode}${lensVertex(lamps)}vSpot=position;${broken?brokenVertex:''}`)
     s.fragmentShader='#define SKY_ENV_PAINT\n'+cityShader+s.fragmentShader.replace('#include <common>','#include <common>\nvarying float vShine;varying vec3 vSpot,vLens;uniform vec3 carSky;uniform vec4 carFigure,carLamps;'+head)
       .replace('#include <color_fragment>',`#include <color_fragment>${fragment}${lensFragment}${broken?brokenFragment:''}\ndiffuseColor.rgb*=1.-.5*carGlass;`)
-      .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(mix(roughnessFactor,.22,max(carGlass,lensOn)),.5,carPaint);'+(broken?'roughnessFactor=mix(roughnessFactor,1.,paneGone);':''))
+      .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(mix(roughnessFactor,.22-.1*carLit,max(carGlass,lensOn)),.5,carPaint);'+(broken?'roughnessFactor=mix(roughnessFactor,1.,paneGone);':''))
       // B1814: the windows mirror the houses and the sky round them, more than plain glass would, as they are dark inside.
       .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
 #ifdef USE_ENVMAP
-if(${glassOn})cityGlass=${PANE.car.toFixed(2)};
+if(${glassOn})cityGlass=${PANE.car.toFixed(2)}*(1.-.75*carLit); // B1821: a bus's great flat panes would fill with one pale wall, or with the sun's glare
 #endif
 ${lensLight(lampsOff)}
 totalEmissiveRadiance+=carLamps.y*(carRoom*.85*vColor.rgb+carLit*vec3(.5,.39,.23)*(.55+.45*smoothstep(1.1,2.4,vSpot.y))); // B1821

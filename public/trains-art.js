@@ -4,8 +4,9 @@
 import {T,box,cyl,group} from './art.js'
 import {join} from './weld.js'
 import {kinds} from './trains-rules.js'
-import {opened} from './doorway.js'
+import {opened,steps} from './doorway.js'
 import {trainDoors} from './doorway-rules.js'
+import {models,trainShape} from './transit-model.js'
 
 const dark=0x1c2026,pane=0x3d4c59,under=0x2a2e35,steel=0x8d949c,W=1.41
 const flat=(c,at)=>{
@@ -107,9 +108,21 @@ function meshes(g){
   const list=[];g.updateMatrixWorld(true);g.traverse(o=>{if(o.isMesh)list.push({m:o,matrix:o.matrixWorld})})
   return join(list)
 }
+// B1821: the car from Blender (tools/blender/train.py): lit: none, as its panes glow by themselves after dark; far: its
+// plainer shapes. A diesel train has radiators on its roof for the current collector.
+const colours={skoda:{paint:0xf2661c},flirt:{paint:0xff5f14,trim:0xf4f1e8}}
+const noses={skoda:3.4,flirt:2.6},bases={skoda:26.4,flirt:18.6}
+function fromBlender(kind,look,length,cab){
+  const name=(look==='skoda'?'Skoda':'Flirt')+(cab?'Cab':'Mid'),packs=look==='flirt'&&!cab?[kind==='short'?'dies':'elec']:[]
+  const [{skin,lamps},...far]=[0,1,2].map(lod=>trainShape(name,packs,colours[look],lod,length,bases[look])),doors=looks[look].doors,b=length/2-(cab?noses[look]:.3)
+  const open=(s,places=doors)=>opened(['made',kind,length,cab,s,...places.toSorted((a,b)=>a-b)].join(),skin,()=>trainDoors(doors.filter(x=>places.includes(x)),length,b,s,look==='skoda'?0xd8dad6:colours.flirt.paint))
+  return {skin,open,lit:null,lamps,far:far.map(q=>q.skin)}
+}
+// Which shape is drawn d metres off: 0 the full one (doorway.js doorsOn does the same for buses). was: the one until now.
+export const farther=(d,was=0)=>{while(was<2&&d>steps[was]*1.06)was++;while(was>0&&d<steps[was-1])was--;return was}
 const made=new Map()
 export function coach(kind,length,cab){
-  const look=kind==='skoda'?'skoda':'flirt',key=look+length+!!cab
-  if(!made.has(key))made.set(key,build(look,length,cab))
+  const own=models.has(16),look=kind==='skoda'?'skoda':'flirt',key=(own?kind:look)+length+!!cab+own
+  if(!made.has(key))made.set(key,own?fromBlender(kind,look,length,!!cab):build(look,length,cab))
   return made.get(key)
 }

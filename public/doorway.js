@@ -3,7 +3,7 @@
 // doors of that kind first open and shared by all.
 import * as T from './vendor/three.module.min.js'
 import {cut} from './doorway-rules.js'
-import {ROOM} from './car-shine-rules.js'
+import {ROOM,LIT} from './car-shine-rules.js'
 import {split} from './pieces.js'
 
 const cube=new T.BoxGeometry().toNonIndexed(),tube=new T.CylinderGeometry(.5,.5,1,6).toNonIndexed(),made=new Map()
@@ -29,7 +29,7 @@ export function opened(key,shut,plan){
       for(let j=i;j<i+3;j++){
         P.fromBufferAttribute(position,j).applyMatrix4(m);at.push(P.x,P.y,P.z)
         const k=o.glow?1.6:o.inside?shade(ny,P.y,floor,ceil)*(Math.max(K.r,K.g,K.b)>.55?.68:1):1 // pale walls would burn out under the lamps
-        tint.push(Math.min(1.9,K.r*k)+(o.inside?2*ROOM:0),K.g*k,K.b*k)
+        tint.push(Math.min(1.9,K.r*k)+(o.inside?2*ROOM:o.pane?2*LIT:0),K.g*k,K.b*k)
       }
     }
   }
