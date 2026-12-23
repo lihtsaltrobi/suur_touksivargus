@@ -1,8 +1,11 @@
 import {group,box,cyl,ink,bake,sign,dispose,shells,heldGuns as held,T} from './art.js'
 import {body as bodyHit} from './tyres.js'
+import {thing} from './hand-model.js'
 
 // Weapons in the right hand. The arm hangs along -y, so the barrel follows it
 // down and points ahead once the arm is raised. The sights face -z.
+// B1826: the models come from Blender (hand-model.js); these shapes stand in without the file.
+const names=['pistol','automatic','shotgun','sniper']
 const steel=0x4b5160,wood=0x8a5632
 const shapes=[
   g=>{box(g,ink,0,-.02,.03,.07,.11,.19);box(g,steel,0,-.15,-.05,.07,.32,.08)},
@@ -15,7 +18,7 @@ export const muzzles=[[0,-.32,-.05],[0,-.68,-.05],[0,-.89,-.07],[0,-1.1,-.06]]
 export const hand=[0,-.342,-.065]
 export function holdGun(body,index){
   const g=group(body.userData.joints.forearms[1],0,-.37,-.1)
-  if(Number.isInteger(index)&&shapes[index]){
+  if(Number.isInteger(index)&&shapes[index]&&!thing(g,names[index])){
     shapes[index](g)
     const [,end,z]=muzzles[index]
     for(const d of [-1,1]){
@@ -43,11 +46,18 @@ export function holdGun(body,index){
   g.userData.held={body,index};held.add(g)
   return g
 }
-// Both hands come up and follow the view.
+// Both hands come up and follow the view. B1826: a long gun is held closer, the right elbow bent and the left shoulder ahead,
+// so that the left hand reaches the fore-end; the gun points as it does on a straight arm. animate() puts all of it back.
 export function raiseArms(body,long){
-  const {arms}=body.userData.joints
+  const {arms,forearms,body:torso}=body.userData.joints
+  if(long){
+    torso.rotation.y=-.28
+    arms[1].rotation.set(.62,0,-.42);forearms[1].rotation.set(.832,.339,-.061)
+    arms[0].rotation.set(1.113,0,.321);forearms[0].rotation.set(0,0,0)
+    return
+  }
   arms[1].rotation.set(1.5,0,-.06)
-  arms[0].rotation.set(long?1.35:1.42,0,long?.42:.36)
+  arms[0].rotation.set(1.42,0,.36)
 }
 
 // Shot rays start at the chest of the shooter's own copy. The held model
