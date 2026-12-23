@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {measure,meetings,continuity} from '../server/train-stops.mjs'
+import {measure,meetings,continuity,platformOf} from '../server/train-stops.mjs'
 import {doorsAt} from '../public/transit-folk-rules.js'
 import {trainSets,trainCabin,openAt,car,carAt,boardSeat,seatEye,atDoor,doorStep,half} from '../public/trainride-rules.js'
 import {cabin,clamp,step,toWorld,validStand,freeSeat,doorway} from '../public/buswalk-rules.js'
@@ -107,10 +107,10 @@ test('B1840: every train stops at the platform with its doors to it, over the ra
   for(const r of routes){
     const way=continuity(r)
     r.names.forEach((name,i)=>{
-      const what=r.ref+' → '+r.to+' '+name,q=measure(r,i,stations.find(s=>s.label===name)),n=q.doors.length
+      const what=r.ref+' → '+r.to+' '+name,q=measure(r,i,platformOf(r,i)),n=q.doors.length
       assert.ok(way[i].kink<12&&way[i].gap===0,what+' '+JSON.stringify(way[i]));assert.ok(q.right,what)
-      // No mapped rails lead from the Narva line to the platform of Tapa: the Narva trains stop at the nearest track.
-      if(r.ref==='T2'&&name==='Tapa')return assert.ok(q.away<22&&!r.doors,what)
+      // B1875: no points join the Narva line to the first platform of Tapa: the Narva trains call at the second one.
+      if(name==='Tapa')assert.equal(platformOf(r,i).name,r.ref==='T2'?'Tapa 2':'Tapa')
       assert.ok(q.at>=2&&q.least>.05&&q.least<.25,what+' '+JSON.stringify(q))
       // At a short platform only the doors at it open, for the people there and for you.
       const open=r.doors?.[i]

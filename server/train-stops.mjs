@@ -3,7 +3,7 @@
 import {readFileSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
 import {project} from '../public/projection.js'
-import {stops as stations} from '../public/rail-stops.js'
+import {stops as stations,second} from '../public/rail-stops.js'
 import {reach,plan,baltiDecks,toWorld,toLocal,nearAt,farAt,EDGE} from '../public/platform-rules.js'
 import {point,pose,timetable,start} from '../public/transit.js'
 import {trainSets,trainCabin} from '../public/trainride-rules.js'
@@ -19,10 +19,12 @@ export const offRails=(p,list)=>{let d=Infinity;for(const l of list)for(let i=1;
 export function deckAt(s){
   if(!made.has(s.name)){
     const near=around(s.x,s.z,200)
-    made.set(s.name,s.name==='Tallinn'?baltiDecks(level)[1]:plan(s,reach(near,s,mapped[s.name]?.platform||16),near,level,()=>false))
+    made.set(s.name,s.name==='Tallinn'?baltiDecks(level)[1]:plan(s,reach(near,s,s.long||mapped[s.name]?.platform||16),near,level,()=>false))
   }
   return made.get(s.name)
 }
+// B1875: the platform a line's stop i is at: the station's own, or its second one.
+export const platformOf=(r,i)=>[...stations,...second].filter(s=>s.label===r.names[i]).reduce((m,s)=>{const d=q=>Math.hypot(q.x-r.platforms[i][0],q.z-r.platforms[i][1]);return d(s)<d(m)?s:m})
 // The tracks right at the platform for a train of this length: [{side: -1 the near edge, 1 the far one, x, z: the point
 // of the track the train's middle stands at, far: 0}]. The whole train is at the platform where it is long enough, else their
 // middles meet, so the doors in the middle are.
@@ -69,7 +71,7 @@ export function meetings(routes){
   return list
 }
 const side=p=>{const d=p.r.stops[p.r.names.indexOf(p.name)]-trainSets[p.r.mode].length/2,q=point(p.r,d);return [-q.dz,q.dx]}
-export {stations}
+export {stations,second}
 // The way to each stop from the one before (to the first: the track the train stands on; the last leg takes in what is
 // after it): the sharpest turn in degrees, turns closer than 2 m apart taken as one, and the metres off the mapped rails.
 const cells=new Map(),cell=(x,z)=>Math.floor(x/100)+','+Math.floor(z/100)

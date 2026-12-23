@@ -1,23 +1,25 @@
 // B1391: the trains at Balti jaam.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {trains,cars,closed,crossings,cycle,dwell,kinds,kindAt,out,running,halt,reach} from '../public/trains-rules.js'
+import {trains,cars,closed,crossings,cycle,dwell,order,ownTrack,kinds,kindAt,out,running,halt,reach} from '../public/trains-rules.js'
 import {between,frames,local} from '../public/balta.js'
 
 const t0=1e6*cycle
 test('several trains stand at the platforms at any time and every second one is a Škoda',()=>{
-  let standing=0,skoda=0,all=0
-  for(let t=0;t<cycle*2;t+=5){
+  let standing=0,skoda=0,all=0,alike=0
+  assert.ok(3600%cycle===0&&!order.includes(ownTrack)) // B1875: comes round every hour, clear of the Vikerrong track
+  for(let t=0;t<7200;t+=5){
     const list=trains(t0+t),here=list.filter(q=>q.standing);standing+=here.length
-    assert.ok(here.length>=3&&here.length<=6,here.length+' at '+t);assert.equal(new Set(list.map(q=>q.id)).size,list.length)
-    assert.ok(here.some(q=>q.kind==='skoda')&&here.some(q=>q.kind!=='skoda'))
+    assert.ok(here.length>=3&&here.length<=5,here.length+' at '+t);assert.equal(new Set(list.map(q=>q.id)).size,list.length)
+    if(!here.some(q=>q.kind==='skoda')||!here.some(q=>q.kind!=='skoda'))alike++
     skoda+=here.filter(q=>q.kind==='skoda').length;all+=here.length
   }
   assert.ok(Math.abs(skoda/all-.5)<.1)
-  for(let track=0;track<6;track++)assert.notEqual(kindAt(track,7)==='skoda',kindAt(track,8)==='skoda')
+  assert.ok(alike<30,'one kind only in the station '+alike*5+' s of two hours')
+  for(const track of order)assert.notEqual(kindAt(track,7)==='skoda',kindAt(track,8)==='skoda')
 })
 test('no two trains touch, on the points or on the open line',()=>{
-  for(let t=0;t<cycle;t+=1.5){
+  for(let t=0;t<3600;t+=3){
     const spines=trains(t0+t).map(q=>cars(q).flatMap(c=>[-.5,-.25,0,.25,.5].map(k=>[c.x+Math.cos(c.a)*k*c.length,c.z-Math.sin(c.a)*k*c.length])))
     for(let i=0;i<spines.length;i++)for(let j=0;j<i;j++)for(const [x,z] of spines[i])for(const [u,v] of spines[j])
       if(Math.hypot(x-u,z-v)<3.1)assert.fail('trains '+i+' and '+j+' meet at '+t)

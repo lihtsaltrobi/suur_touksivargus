@@ -22,7 +22,7 @@ const all=[...stations.map(s=>[s.name,s.x,s.z]),...balti.map(([a,b,c,d],i)=>['Ba
 const deckOf=async([name,x,z])=>(await tileOf(x,z)).decks.find(d=>d.id===name)
 
 test('B1813: every platform is one plane .55 m over the rail heads, on any ground and over tile seams',async()=>{
-  assert.equal(all.length,24)
+  assert.equal(all.length,25) // B1875: Tapa has two
   for(const at of all){
     const d=await deckOf(at);assert.ok(d,at[0]);assert.ok(d.u1-d.u0>=16,at[0]+' '+(d.u1-d.u0));let last=null
     for(let u=d.u0+.01;u<d.u1;u+=1){

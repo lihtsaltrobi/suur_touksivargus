@@ -1,4 +1,4 @@
-// B1391: trains at Balti jaam. Up to six stand at the platforms, half of them the new Škoda ones, and every half a
+// B1391: trains at Balti jaam. Up to five stand at the platforms, half of them the new Škoda ones, and every half a
 // minute one runs in or out. The timetable is in trains-rules.js, the coaches are in trains-art.js.
 import {T,group,painted} from './art.js'
 import {coach} from './trains-art.js'
@@ -42,11 +42,9 @@ onFrame(202,()=>{
   if(w.game||!town){if(drawn.size)clear();return}
   list=trains(net.now()/1000)
   const lit=daylightAt(G.minutes)<.6
-  // B1438: a Vikerrong train at the platform takes the place of one of these.
-  const ours=town.transit.live.flatMap(v=>v.k.rail&&v.boxes?v.boxes.slice(0,v.k.sections):[])
   for(const train of list)cars(train).forEach((c,i)=>{
     const d=distance(c)
-    if(d>sight||ours.some(b=>{const dx=c.x-b.x,dz=c.z-b.z;return Math.abs(dx*Math.cos(b.a)-dz*Math.sin(b.a))<2.5&&Math.abs(dx*Math.sin(b.a)+dz*Math.cos(b.a))<23}))return
+    if(d>sight)return
     c.y=c.ends.map(bed)
     if(c.y.includes(undefined))return
     draw(train.id+':'+i,train,c,lit)

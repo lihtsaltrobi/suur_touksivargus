@@ -2,7 +2,7 @@
 // walk off to the head concourse; before it leaves, others come from the concourse and get in. Pure rules: who walks
 // where follows from the server clock and the timetable alone (trains-rules.js), so every player sees the same people.
 import {headingOf} from './facing.js'
-import {trains,cars,dwell,kinds} from './trains-rules.js'
+import {trains,cars,kinds} from './trains-rules.js'
 import {frames,world,local,platforms,between} from './balta.js'
 
 const f=frames.jaam
@@ -39,7 +39,7 @@ export function doors(train){
   return spots.flatMap(d=>{const deck=platformAt(d.u,d.v,side);return deck?[{...d,...deck}]:[]})
 }
 // B1815: whether a train's doors stand open: from a moment before the first gets off until the last one is in.
-export const opened=train=>train.standing&&dwell-train.leaves>opens-1&&train.leaves>closes-3
+export const opened=train=>train.standing&&train.since>opens-1&&train.leaves>closes-3
 // The way from inside a door to the concourse, as station points.
 // spread: metres off the lane, so a file of people does not walk in one another's footsteps.
 export function path(d,spread=0){
@@ -60,14 +60,14 @@ export function passengers(time){
   const out=[]
   for(const train of trains(time)){
     if(!train.standing)continue
-    const since=dwell-train.leaves
+    const {since}=train,stay=since+train.leaves // B1875: some stand longer
     for(const d of doors(train)){
       for(const way of [0,1]){
         const count=(way?1:2)+Math.floor(hash(seedOf(train.id,d.car,d.door,9,way))*(way?3:4))
         for(let k=0;k<count;k++){
           const seed=seedOf(train.id,d.car,d.door,k,way),r=hash(seed),route=path(d,(hash(seed+2)-.5)*1.1),speed=walk+r*.35,takes=route.length/speed
           // Off: out of the door one after another once it opens. On: in at the door some time before departure.
-          const start=way?dwell-closes-hash(seed+1)*60-k*1.5-takes:opens+r*6+k*1.6
+          const start=way?stay-closes-hash(seed+1)*60-k*1.5-takes:opens+r*6+k*1.6
           const s=(since-start)*speed
           if(s<0||s>route.length)continue
           const q=at(route,way?route.length-s:s),[x,z]=world(f,q.u,q.v)

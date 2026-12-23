@@ -3,17 +3,20 @@
 // way through the track graph, simplified to 0.3 m and kept to decimetres, so the train stays on the drawn rails.
 // B1840: at a station it takes a track right at the platform (server/train-stops.mjs), reached over the real points, and
 // there the line is kept to centimetres, so the cars clear the platform's edge.
+// B1875: on a double line they keep right, on a single one the way back takes the other track of each passing loop, and
+// the departures, waits and speeds are searched (tools/train-timetable.mjs) until no two trains meet on one track.
 // The trains then run on the shared timetable in public/transit.js like the coaches (mode 16 Škoda, 32 FLIRT).
 // node tools/build-trains.mjs
 import {writeFileSync} from 'node:fs'
 import {stops as stations} from '../public/rail-stops.js'
 import {route,nearest,point,timetable,lines as asLines} from '../public/transit.js'
-import {rails,berths,off,measure,meetings} from '../server/train-stops.mjs'
+import {rails,berths,off,measure,second} from '../server/train-stops.mjs'
 import {trainSets} from '../public/trainride-rules.js'
+import {settle} from './train-timetable.mjs'
 
 const gap=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])
-// Lines as Elron runs them, with fewer calls: ref, kind, stations, the second past the hour from the first. B1840: no two
-// of them stand on one platform track at the same time (meetings()).
+// Lines as Elron runs them, with fewer calls: ref, kind, stations, the second past the hour from the first to begin the
+// search of the timetable with.
 const lines=[
   ['T1',16,['Tallinn','Aegviidu','Tapa','Jõgeva','Tartu'],0],
   ['T2',16,['Tallinn','Aegviidu','Tapa','Rakvere','Jõhvi','Narva'],1200],
@@ -52,7 +55,7 @@ function split(p){
 }
 // The shortest ways from the states [cost, state, …] to every state at the vertices of ends. A state is previous|vertex:
 // a train cannot turn back on the track, so a step may not turn sharper than 25° from the one before.
-function ways(starts,ends){
+function ways(starts,ends,toll=()=>1){
   const dist=new Map(),from=new Map(),h=heap(),left=new Set([...ends].flatMap(e=>next.get(e).map(([m])=>m+'|'+e))),found=[]
   for(const [d,s] of starts){dist.set(s,d);h.push(d,s)}
   while(h.size&&left.size){
@@ -62,7 +65,7 @@ function ways(starts,ends){
     const q=at.get(n)
     for(const [m,l] of next.get(n)){
       if(p){const o=at.get(p),r=at.get(m),u=[q[0]-o[0],q[1]-o[1]],v=[r[0]-q[0],r[1]-q[1]];if((u[0]*v[0]+u[1]*v[1])/(Math.hypot(...u)*Math.hypot(...v)||1)<.9)continue}
-      const t=n+'|'+m,c=d+l;if(c<(dist.get(t)??Infinity)){dist.set(t,c);from.set(t,s);h.push(c,t)}
+      const t=n+'|'+m,c=d+l*toll(n,m);if(c<(dist.get(t)??Infinity)){dist.set(t,c);from.set(t,s);h.push(c,t)}
     }
   }
   return found.map(([d,s])=>{const keys=[];let t=s;while(from.has(t)){keys.unshift(t.split('|')[1]);t=from.get(t)}return {d,state:s,start:t,keys}})
@@ -98,18 +101,26 @@ function pack(line,fine){
   return out
 }
 const headway=3600,board=120,call=40,tops=33
-function build([ref,mode,names,minute],there){
-  const list=(there?names:names.slice().reverse()).map(n=>stations.find(s=>s.name===n))
+// B1875: a station's second platform only for the lines whose rails do not lead to the first.
+const placesAt=(s,length)=>[...berths(s,length).map(q=>({...q,deck:s})),...second.filter(p=>p.label===s.label).flatMap(p=>berths(p,length).filter(q=>!q.far).map(q=>({...q,deck:p,extra:3000})))]
+const stationsOf=([,,names],there)=>(there?names:names.slice().reverse()).map(n=>stations.find(s=>s.name===n))
+// The keys of the tracks from the first station to the last, and the platform at each. toll(a,b): what a metre from
+// vertex a to b costs.
+function find(L,there,toll){
+  const [ref,mode]=L,list=stationsOf(L,there)
   // Station to station over the tracks at their platforms, the shortest way in all, going on in the way the train came
   // in. A track away from the platform only where no rails lead to it.
-  const set=trainSets[mode],places=list.map(s=>berths(s,set.length)),toll=q=>q.far?1e6+q.far*1e4:0
-  let reached=places[0].map(q=>({d:toll(q),state:'|'+vertex(q),way:[vertex(q)],marks:[q]}))
+  const set=trainSets[mode],places=list.map(s=>placesAt(s,set.length)),fee=q=>q.far?1e6+q.far*1e4:q.extra||0
+  let reached=places[0].map(q=>({d:fee(q),state:'|'+vertex(q),way:[vertex(q)],marks:[q]}))
   for(let i=1;i<list.length;i++){
-    const on=ways(reached.map(e=>[e.d,e.state]),new Set(places[i].map(vertex)))
+    const on=ways(reached.map(e=>[e.d,e.state]),new Set(places[i].map(vertex)),toll)
     if(!on.length)throw Error(ref+': no way to the platform of '+list[i].name)
-    reached=on.map(w=>{const e=reached.find(e=>e.state===w.start),v=w.state.split('|')[1],q=places[i].find(q=>vertex(q)===v);return {d:w.d+toll(q),state:w.state,way:[...e.way,...w.keys],marks:[...e.marks,q]}})
+    reached=on.map(w=>{const e=reached.find(e=>e.state===w.start),v=w.state.split('|')[1],q=places[i].find(q=>vertex(q)===v);return {d:w.d+fee(q),state:w.state,way:[...e.way,...w.keys],marks:[...e.marks,q]}})
   }
-  const {way:keys,marks}=reached.reduce((m,e)=>e.d<m.d?e:m)
+  return reached.reduce((m,e)=>e.d<m.d?e:m)
+}
+function build(L,there,toll){
+  const [ref,mode,,minute]=L,{way:keys,marks}=find(L,there,toll),set=trainSets[mode],list=marks.map(q=>q.deck)
   marks.forEach((q,i)=>{if(q.far)console.log('  ',ref,'no rails to the platform of '+list[i].name+', stops',cm(q.far),'m from it')})
   // The whole set stands on rails at the first platform and the last, and past the last there is a train length of track
   // where it goes on; before a buffer the line ends where the train stands.
@@ -134,9 +145,38 @@ function build([ref,mode,names,minute],there){
   console.log(ref,list[0].label,'→',list.at(-1).label,Math.round(r.length/100)/10,'km',Math.round((t.arrive.at(-1)-board)/60),'min',flat.length/2,'points')
   return [mode,ref,list.at(-1).label,flat,stops,o]
 }
+// B1875: the tracks the lines use: the shortest way out, and the way back beside it where there is a second track.
+const link=(a,b)=>a<b?a+'|'+b:b+'|'+a,mains=new Map(),add=keys=>{for(let i=1;i<keys.length;i++)mains.set(link(keys[i-1],keys[i]),[at.get(keys[i-1]),at.get(keys[i])])}
+for(const L of lines)for(const s of stationsOf(L,true))placesAt(s,trainSets[L[1]].length).map(vertex)
+for(const L of lines){
+  const out=find(L,true).way,used=new Set(out.slice(1).map((k,i)=>link(out[i],k)));add(out)
+  add(find(L,false,(a,b)=>used.has(link(a,b))?1.25:1).way)
+}
+// Trains keep right: a metre with another of these tracks 3 to 9 m to the right of it costs more, and so does any other track.
+const grid=new Map(),box=(x,z)=>Math.floor(x/50)+','+Math.floor(z/50)
+for(const [p,q] of mains.values()){const n=Math.ceil(gap(p,q)/20)||1,seen=new Set();for(let i=0;i<=n;i++)for(const u of [-10,10])for(const v of [-10,10]){const k=box(p[0]+(q[0]-p[0])*i/n+u,p[1]+(q[1]-p[1])*i/n+v);if(!seen.has(k)){seen.add(k);if(!grid.has(k))grid.set(k,[]);grid.get(k).push([p,q])}}}
+const cost=new Map()
+function keepRight(a,b){
+  const k=a+'|'+b;if(cost.has(k))return cost.get(k)
+  let c=1.25
+  if(mains.has(link(a,b))){
+    const p=at.get(a),q=at.get(b),l=gap(p,q)||1,dx=(q[0]-p[0])/l,dz=(q[1]-p[1])/l,n=Math.ceil(l/40);let left=0
+    for(let i=0;i<n;i++){
+      const x=p[0]+dx*l*(i+.5)/n,z=p[1]+dz*l*(i+.5)/n
+      if((grid.get(box(x,z))||[]).some(([u,v])=>{
+        const m=gap(u,v)||1,ex=(v[0]-u[0])/m,ez=(v[1]-u[1])/m;if(Math.abs(ex*dx+ez*dz)<.98)return false
+        const f=(x-u[0])*ex+(z-u[1])*ez;if(f<-1||f>m+1)return false
+        const side=(u[0]+ex*f-x)*-dz+(u[1]+ez*f-z)*dx;return side>3&&side<9
+      }))left++
+    }
+    c=1+.25*left/n
+  }
+  cost.set(k,c);return c
+}
 const routes=[]
-for(const L of lines)routes.push(build(L,true),build(L,false))
+for(const L of lines)routes.push(build(L,true,keepRight),build(L,false,keepRight))
+settle(routes)
 const json={source:'Rails © OpenStreetMap contributors, ODbL 1.0 (server/rails.json.gz). Vikerrong is a made-up train operator.',routes}
-for(const q of meetings(asLines(routes)))console.log('  on one platform track:',q.station,q.a,'·',q.b,q.seconds,'s')
+for(const r of asLines(routes))console.log(r.ref,r.names[0],'→',r.to,Math.round((timetable(r).arrive.at(-1)-board)/60),'min, at',Math.round((r.offset+board)/60)%60,'past, waits',r.waits.join(' '),'m/s',r.tops.join(' '))
 writeFileSync(new URL('../server/trains.json',import.meta.url),JSON.stringify(json))
 console.log(JSON.stringify(json).length,'bytes')

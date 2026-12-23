@@ -1,11 +1,16 @@
-// B1391: the timetable of Balti jaam. Six platform tracks, each with a train of its own every cycle: it runs in from
+// B1391: the timetable of Balti jaam. Five platform tracks, each with a train of its own every cycle: it runs in from
 // Lilleküla, stands at the platform and runs out again on the other main line. Everything follows from the server
 // clock alone, so every player sees the same train in the same place. No drawing here; trains.js does that.
 import {tracks,crossings} from './trains-data.js'
-export {crossings}
+import {cycle,dwell,phase,order,held,first} from './trains-slots.js'
+export {crossings,cycle,dwell,order}
 
-// Seconds. These three were searched for, so that no two trains meet on the points before the station (tests/trains.test.mjs).
-export const cycle=420,headway=cycle/6,dwell=295,order=[0,3,1,4,2,5]
+// B1875: the third track, by the platform you arrive on, is the Vikerrong trains' own (server/trains.json). The two kinds
+// share the points and the main lines, so these times were searched for (tools/train-slots.mjs) with theirs: no two trains
+// meet (tests/trains.test.mjs, tests/train-clash.test.mjs), and all of it comes round every hour.
+export const ownTrack=2,headway=cycle/order.length
+// Whether the change from train n of a track (its place i in the order) to the next one is left out for a Vikerrong.
+const hourly=3600/cycle,stays=(i,n)=>held[i].includes((n%hourly+hourly)%hourly)
 export const halt=4.5 // metres from the rail end to the nose of a standing train
 export const kinds={
   // Car lengths in metres over the gangways, cab cars at both ends. middle: the cars between them.
@@ -16,7 +21,7 @@ export const kinds={
 }
 for(const k of Object.values(kinds))k.length=k.cars.reduce((n,l)=>n+l,0)
 // Half of the trains are the new Škoda ones, and a platform does not see the same kind twice in a row.
-export const kindAt=(track,n)=>((order.indexOf(track)+n)%2+2)%2?((order.indexOf(track)>>1)+n>>1)%2?'short':'flirt':'skoda'
+export const kindAt=(track,n)=>((first[order.indexOf(track)]+n)%2+2)%2?((order.indexOf(track)>>1)+n>>1)%2?'short':'flirt':'skoda'
 
 const lines=tracks.map(t=>Object.fromEntries(Object.entries(t).map(([way,flat])=>{
   const at=[0];for(let i=2;i<flat.length;i+=2)at.push(at.at(-1)+Math.hypot(flat[i]-flat[i-2],flat[i+1]-flat[i-1]))
@@ -50,16 +55,18 @@ export const out=t=>{
 export function trains(time){
   const list=[]
   for(const [i,track] of order.entries()){
-    const base=time-i*headway
+    const base=time-phase-i*headway
     // n counts the trains of this platform; one may still run out while the next comes in.
-    for(let n=Math.floor((base-dwell-running)/cycle);n<=Math.ceil((base+running)/cycle);n++){
-      const t=base-n*cycle // seconds since this train came to a stand
-      if(t<-running||t>dwell+running)continue
-      const kind=kindAt(track,n),way=t<dwell/2?'in':'out',gone=t<0?-t:t-dwell,d=gone>0?out(gone):halt
+    let n=Math.floor((base-dwell-running)/cycle);while(stays(i,n-1))n--
+    for(let next;n<=Math.ceil((base+running)/cycle);n=next){
+      next=n+1;while(stays(i,next-1))next++ // B1875: it stands for the ones left out too
+      const t=base-n*cycle,stay=(next-1-n)*cycle+dwell // seconds since this train came to a stand, and how long it stands
+      if(t<-running||t>stay+running)continue
+      const kind=kindAt(track,n),way=t<stay/2?'in':'out',gone=t<0?-t:t-stay,d=gone>0?out(gone):halt
       const length=kinds[kind].length
       if(d+length>reach)continue
       const speed=gone>0?(out(gone+.5)-out(Math.max(0,gone-.5)))/Math.min(1,gone+.5):0
-      list.push({id:track+':'+n,track,n,kind,way,d,length,speed,standing:gone<=0,leaves:dwell-t})
+      list.push({id:track+':'+n,track,n,kind,way,d,length,speed,standing:gone<=0,since:t,leaves:stay-t})
     }
   }
   return list

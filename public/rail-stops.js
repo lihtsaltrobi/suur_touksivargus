@@ -27,6 +27,13 @@ export const stops=[
 // B1813: here the platform is an island between two tracks, narrower than half the usual one: people stand v metres from
 // the stop's point, in its middle (platform-rules.js plan()).
 for(const name of ['Narva','Viljandi','Jõgeva','Rapla','Valga','Paldiski','Aegviidu'])stops.find(s=>s.name===name).v=-1.2
+// B1875: a station's second platform, where some lines have no rails to the first one. At Tapa the house stands between
+// two pairs of tracks: Tartu trains call south of it, Narva trains at this platform on track 2 (OSM way 203295851, stop
+// 5990022-1), and no points join track 2 to the first platform. long: the mapped length, at most 120 m. You still arrive
+// by fast travel at the first platform.
+export const second=[['Tapa 2','Tapa',25.9609625,59.2657523,-2.95118,120]].map(([name,at,lon,lat,a,long])=>{
+  const [x,z]=project([lon,lat]);return {x,z,a,name,label:at,long}
+})
 export function nearby(x,z,r){
   return stops.find(s=>Math.abs(s.x-x)<r&&Math.abs(s.z-z)<r&&Math.hypot(s.x-x,s.z-z)<r)
 }

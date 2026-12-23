@@ -1,6 +1,6 @@
 // B1813: the railway platforms of every tile (public/platform-rules.js) and the even stretch of ground and track beside
 // them. Worked out from the elevation model and the measured track beds once, when a tile near one is first asked for.
-import {stops} from '../public/rail-stops.js'
+import {stops,second} from '../public/rail-stops.js'
 import {halt} from '../public/smuggle-rules.js'
 import {prepare,surface} from '../public/grades.js'
 import {doors,world as houseWorld} from '../public/tartu-jaam-rules.js'
@@ -10,7 +10,7 @@ import {reach,plan,fit,yard,baltiDecks,platforms,toWorld,toLocal,jaam,RAMP,DEEP}
 // B1612's waiting room opens .9 m behind the platform.
 const tartuDoor=s=>{const d=doors.find(d=>d.id==='platform'),[u,v]=toLocal(s,...houseWorld(d.u,d.v));return {u,v,w:d.w+.4}}
 const size=300,key=(x,z)=>Math.round(x/size)+','+Math.round(z/size)
-export const stations=[...stops.slice(1),halt]
+export const stations=[...stops.slice(1),halt,...second]
 const near=([x,z],[u,v],[p,q])=>{const dx=p-u,dz=q-v,f=Math.max(0,Math.min(1,((x-u)*dx+(z-v)*dz)/(dx*dx+dz*dz||1)));return Math.hypot(x-u-f*dx,z-v-f*dz)}
 const inside=(line,x,z)=>{let c=false;for(let i=0,j=line.length-1;i<line.length;j=i++){const [a,b]=line[i],[p,q]=line[j];if(b>z!==q>z&&x<(p-a)*(z-b)/(q-b)+a)c=!c}return c}
 
@@ -36,7 +36,7 @@ export function platformTiles({grid,rails,ways,blocks,graded,mapped}){
   }
   const flat=async points=>points.map(([u])=>[u,0]) // no elevation: a level one, for the client that has none either
   async function station(s,beds){
-    const I=Math.round(s.x/size),J=Math.round(s.z/size),info=mapped(s.name),L=reach(rails(I,J),s,info?.platform||16),end=L/2+RAMP
+    const I=Math.round(s.x/size),J=Math.round(s.z/size),info=mapped(s.name),L=reach(rails(I,J),s,s.long||info?.platform||16),end=L/2+RAMP
     const list=[];for(let u=-end;u<=end;u+=2)list.push([u,...toWorld(s,u,-3.6)])
     const line=fit(await beds(list)),around=[];for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)around.push([I+i,J+j])
     const close=l=>l.some(([x,z])=>Math.hypot(x-s.x,z-s.z)<200),tracks=around.flatMap(q=>rails(...q)),streets=(await Promise.all(around.map(q=>ways(...q)))).flat().filter(w=>w.width>=3&&!w.bridge&&close(w.line))
