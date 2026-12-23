@@ -23,8 +23,9 @@ export const acts=[
     kick:'x.......x.x.....',snare:'........x.......',hat:'xxxxxxxxxxxxxxxx',roots:[33,33,31,29],chord:[0,3,7,10],
     lines:['Kaarnad laulavad katusel','Öö on noor ja Elva ärkab','Kõik koos, kõrkjad kõrgel','Viimane lugu, viimane hüpe']},
 ]
-// Every hour at :15 by the clock all players share, three acts of 80 s each.
-export const every=3600,offset=900,actSeconds=80,showSeconds=acts.length*actSeconds,lead=10
+// B968: every quarter of an hour by the clock all players share, at :08, :23, :38 and :53, so clear of the song festivals
+// (:00 and :30), Kevadtuli's burning (:31–:37) and the Rapla club (:45): three acts of 80 s each.
+export const every=900,offset=480,actSeconds=80,showSeconds=acts.length*actSeconds,lead=10
 export const nextShow=now=>Math.ceil((now-offset+.001)/every)*every+offset
 const lastShow=now=>Math.floor((now-offset)/every)*every+offset
 // The show at time now (s), from a few seconds before its start until it ends; forced is a test start.
@@ -51,14 +52,16 @@ export function beat(act,step){
   return out
 }
 
-// Hands up on the beat: within a fifth of a beat, once a beat. Returns true for a good one.
-export const slack=.2
+// Hands up on the beat: within a fifth of a beat, once a beat. Returns true for a good one. B968: a row of good beats
+// counts double from the eighth on; a miss breaks the row and takes hype, so hammering F brings the hype down.
+export const slack=.2,streak=8,costs=3,most=70
 export function tap(s,into,bpm){
   const b=into*bpm/60,n=Math.round(b),ok=into>=0&&Math.abs(b-n)<slack&&n!==s.beat
-  if(ok){s.beat=n;s.points++}else s.miss++
+  if(ok){s.beat=n;s.row++;s.points=Math.min(most,s.points+(s.row>=streak?2:1))}
+  else{s.miss++;s.row=0;s.points=Math.max(0,s.points-costs)}
   return ok
 }
-export const fresh=()=>({beat:-1,points:0,miss:0})
+export const fresh=()=>({beat:-1,points:0,miss:0,row:0})
 // The hype everyone in the crowd shares: all good beats of the show against a goal that grows with the crowd.
 export const hype=(points,crowd)=>Math.max(0,Math.min(100,Math.round(100*points/(40+30*Math.max(1,crowd)))))
 export const verdict=h=>h>=80?'Elva põleb!':h>=50?'Elva kõigub':h>=25?'Pead nõksuvad':'Vaikne publik'
@@ -66,6 +69,8 @@ export const resultText=(h,crowd)=>'Elva hiphopifestival läbi · hype '+h+' % �
 
 // When players in Elva or at a station hear about it, in seconds before the start.
 export const calls=[180,30]
+// At a station elsewhere only the first show of the hour is called; in Elva and at the stage every one.
+export const calledAfar=start=>start%3600===offset
 export const callText=s=>'Elva hiphopifestival algab '+(s>=60?Math.round(s/60)+' min':s+' s')+' pärast Elva jaama ees · rong viib kohale · kaardil ♬ (M)'
 // Hours and minutes in Tallinn for the screen between shows.
 export const clock=seconds=>new Date(seconds*1000).toLocaleTimeString('et-EE',{timeZone:'Europe/Tallinn',hour:'2-digit',minute:'2-digit'})

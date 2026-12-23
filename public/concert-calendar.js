@@ -12,7 +12,7 @@ export const regulars=[
     on:ms=>concertOn(ms),open:ms=>!!evening(ms),next:ms=>stadiumNext(ms)},
   {id:'madhouse',who:artist.name,where:club.name,icon:'🎶',x:club.x,z:club.z,when:'iga tund :45',
     on:ms=>!!concert(ms/1000)?.live,open:ms=>!!concert(ms/1000),next:ms=>nextConcert(ms/1000)*1000},
-  {id:'elva',who:acts.map(a=>a.name).join(', '),where:'Elva hiphopifestival',icon:'♬',x:elva.x,z:elva.z,when:'iga tund :15',
+  {id:'elva',who:acts.map(a=>a.name).join(', '),where:'Elva hiphopifestival',icon:'♬',x:elva.x,z:elva.z,when:'iga veerand tund :08, :23, :38, :53',
     on:ms=>!!elvaShow(ms/1000)?.live,open:ms=>!!elvaShow(ms/1000),next:ms=>elvaNext(ms/1000)*1000},
   {id:'kevadtuli',who:fireName+' · lõke, ringtants ja vorst',where:firePlace,icon:'🔥',x:fireSite.x,z:fireSite.z,when:'iga tund :26 · too puid',
     on:ms=>fireAt(ms).phase!=='rest',open:ms=>fireAt(ms).phase!=='rest',next:ms=>fireNext(ms)},

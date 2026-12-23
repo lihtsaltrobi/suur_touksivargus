@@ -4,9 +4,9 @@ import {moving} from '../../freeze.js'
 import {along} from '../../venues.js'
 import {wardrobe} from '../../crowd.js'
 import {dance} from '../bar/party.js'
-import {stage,marker,deck,crowdZone,away,acts,show,beatOf,line,tap,fresh,hype,verdict,resultText,nextShow,clock} from './rules.js'
-// B934: Elva hiphopifestival. An outdoor stage on the Elva station square; every hour at :15 three
-// invented acts play for everyone at once. E at the marker, or anywhere in front of the stage while a
+import {stage,marker,deck,crowdZone,away,acts,show,beatOf,line,tap,fresh,hype,verdict,resultText,nextShow,clock,most,streak} from './rules.js'
+// B934: Elva hiphopifestival. An outdoor stage on the Elva station square; every quarter of an
+// hour (B968) three invented acts play for everyone at once. E at the marker, or anywhere in front of the stage while a
 // show is on (hiphop.js), joins the crowd: bounce on the beat, F on the beat raises the shared hype.
 export const manifest={name:'Elva hiphopifestival',at:along(marker.x,marker.z),icon:'♬',color:0xffb020,peaceful:true,city:'Elva'}
 // What the city tile and the room share: the drawn stage, a test start and the crowd's hype for the screen.
@@ -156,13 +156,15 @@ function hit(){
   if(!s?.live)return w.toast('Oota showd · F käed üles taktis')
   last[w.net.id]=w.now()/1000
   saidAt=w.now()
-  if(tap(mine,s.into,s.act.bpm)){said='TAKTIS!';sent=w.now();w.emit({hype:mine.points,start:s.start})}
-  else said='mööda'
+  const was=mine.points,ok=tap(mine,s.into,s.act.bpm)
+  said=ok?'TAKTIS!'+(mine.row>1?' · '+mine.row+' järjest'+(mine.row>=streak?' · topelt':''):''):'mööda · hype langeb'
+  // Every good beat is told; misses at most twice a second, the last of them with the repeat in tick().
+  if(ok||mine.points!==was&&w.now()-sent>500){sent=w.now();w.emit({hype:mine.points,start:s.start})}
 }
 export function key(code){if(code==='KeyF')hit()}
 export function receive(e,by){
   if(by===w.net.id||!Number.isFinite(e.hype)||e.start!==cur)return
-  points[by]=Math.max(points[by]||0,Math.min(2000,Math.floor(e.hype)));last[by]=w.now()/1000
+  points[by]=Math.max(0,Math.min(most,Math.floor(e.hype)));last[by]=w.now()/1000
 }
 // Everyone in the crowd bounces on the same beat; a good F puts both hands up for a moment.
 export function pose(body,id,q){
@@ -182,7 +184,7 @@ export function tick(){
   if(!s&&!ended&&cur!=null){ended=true;live.result={h:lastHype??h,crowd:lastCrowd??crowd(),until:now+30};w.toast(resultText(live.result.h,live.result.crowd))}
   if(s?.live){lastHype=h;lastCrowd=crowd()}
   // Newcomers learn the others' counts from a repeat every few seconds.
-  if(s?.live&&mine.points&&w.now()-sent>4000){sent=w.now();w.emit({hype:mine.points,start:cur})}
+  if(s?.live&&(mine.points||mine.miss)&&w.now()-sent>(mine.row?4000:1500)){sent=w.now();w.emit({hype:mine.points,start:cur})}
   if(Math.hypot(w.p.x-crowdZone.x,w.p.z-crowdZone.z)>away)return leave(),''
   w.prompt('E','Lahku rahva seast',leave)
   const r=live.result

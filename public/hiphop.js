@@ -5,7 +5,7 @@ import {toast} from './hud.js'
 import {stops,nearby} from './rail.js'
 import {stageBus} from './stage-audio.js'
 import {enter,exit} from './rooms.js'
-import {stage,marker,show,at,acts,stepSeconds,beat,calls,callText,crowdZone,showSeconds,nextShow} from './plugins/hiphop/rules.js'
+import {stage,marker,show,at,acts,stepSeconds,beat,calls,callText,calledAfar,crowdZone,showSeconds,nextShow} from './plugins/hiphop/rules.js'
 
 let festival
 onSetup(()=>{
@@ -35,7 +35,7 @@ onFrame(336,()=>{
   if(!festival)return
   const t=now(),start=nextShow(t),left=start-t,call=calls.find(c=>left<=c&&left>c-8)
   if(!call||told===start+':'+call)return
-  const there=here()||p.room==='city'&&(distance(elva)<2500||!!nearby(p.x,p.z,40))
+  const there=here()||p.room==='city'&&(distance(elva)<2500||calledAfar(start)&&!!nearby(p.x,p.z,40))
   if(!there)return
   told=start+':'+call;if(!w.game||here())toast(callText(call))
 })

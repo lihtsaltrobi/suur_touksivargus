@@ -4,17 +4,17 @@ import {stops} from '../public/rail.js'
 import {clubId,club,artist,every,offset,seconds,lead,concert,nextConcert,concertBeat,section,stepSeconds,
   roamer,roamSlot,roamSeconds,towns,spot,townOf,roamStart,roaming,nextRoam,roamBeat,roamLine,roamLevel,hearing,tip} from '../public/concerts.js'
 import {knownVolume,musicVolume,setVolume} from '../public/music.js'
-import {offset as elvaOffset,showSeconds as elvaSeconds} from '../public/plugins/hiphop/rules.js'
+import {show as elvaShow} from '../public/plugins/hiphop/rules.js'
 
 const hour=1797465600
-test('the Rapla club concert starts every hour at :45 for three minutes, after the Elva show',()=>{
+test('the Rapla club concert starts every hour at :45 for three minutes, between the Elva shows',()=>{
   assert.equal(hour%every,0);assert.equal(clubId,club.id);assert.equal(club.kind,'ooklubi')
   assert.equal(nextConcert(hour),hour+2700);assert.equal(nextConcert(hour+2700),hour+2700+every)
   assert.equal(concert(hour+2700-lead-1),null)
   const pre=concert(hour+2700-5);assert.equal(pre.live,false);assert.equal(pre.start,hour+2700)
   const on=concert(hour+2700+30);assert.ok(on.live);assert.equal(on.start,hour+2700);assert.ok(on.line)
   assert.equal(concert(hour+2700+seconds),null)
-  assert.ok(offset>=elvaOffset+elvaSeconds,'not over the Elva show')
+  for(let t=hour+offset-lead;t<=hour+offset+seconds;t++)assert.ok(!elvaShow(t),'not over an Elva show')
   const forced=concert(hour+100,hour+90);assert.equal(forced.start,hour+90);assert.ok(forced.live)
 })
 test('her song has an intro, verse and chorus in turn, and a beat with her voice on it',()=>{
