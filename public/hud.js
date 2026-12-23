@@ -1,4 +1,5 @@
 import {weapons,grenade,drone} from './weapons.js'
+import {exam,invitation} from './exam.js' // B1946
 import {glyph} from './rumble.js'
 import {stops} from './rail.js'
 import {hairFields,mirror} from './hair.js'
@@ -228,8 +229,14 @@ export function hud(w,city,plugins){
         ['Milline neist on Eesti saar?',['Saaremaa','Rapla','Tapa'],0]
       ]
       let step=0,score=0
-      show('Kool · viktoriin','<div id="school"></div>')
+      show('Kool','<div id="school"></div>')
+      if(!panel.open)return
       const body=$('school')
+      // B1946: the quiz or the exam.
+      for(const [title,text,go] of [['Viktoriin','5 küsimust Eestist · kõik õigesti annab jooksule +10%',next],['Inimkonna viimane eksam',invitation(),()=>exam(body)]]){
+        const b=document.createElement('button'),name=document.createElement('b'),note=document.createElement('small')
+        name.textContent=title;note.textContent=text;b.className='school-choice';b.append(name,note);b.onclick=go;body.append(b)
+      }
       function next(){
         body.replaceChildren()
         if(step===tasks.length){
@@ -246,7 +253,6 @@ export function hud(w,city,plugins){
           b.textContent=text;b.onclick=()=>{if(i===correct)score++;step++;next()};body.append(b)
         })
       }
-      next()
     },
     // The stations. B1889: no ski slopes, no train goes there.
     train(from,travel,platform){

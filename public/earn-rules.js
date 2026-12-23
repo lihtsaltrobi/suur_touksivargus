@@ -16,6 +16,7 @@ export const caps={
   duel:{each:30,hour:600},
   errand:{each:60,hour:400},     // goods back plus pay
   event:{each:5,hour:100},
+  exam:{each:100,hour:100},      // B1946: half of the school's exam right, once per identity (exam-rules.js)
   finns:{each:10,hour:150},
   fishing:{each:8,hour:900},
   gang:{each:15,hour:600},

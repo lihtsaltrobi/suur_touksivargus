@@ -27,6 +27,7 @@ import {validPet} from './pet-rules.js'
 import {kits} from './appearance.js'
 import {reviveDeed,reviveGrove,key as plotKey} from './build-rules.js'
 import {readSave} from './skoorike-rules.js'
+import {revive as exam} from './exam-rules.js'
 import {readHeld} from './plugins/touksiliit/rules.js'
 
 export const keyCap=8192,totalCap=65536
@@ -57,6 +58,7 @@ export const progressKeys={
   sahver:entry(v=>pantry(v)),
   pets:entry((v,now)=>v===null?null:validPet(v,new Date(now))||undefined),
   gym:entry(v=>v&&typeof v==='object'&&count(v.n,1e6)!==undefined&&count(v.kit,kits.length-1)!==undefined?{n:v.n,kit:v.kit,keep:v.keep===true}:undefined),
+  eksam:entry(v=>exam(v)), // B1946
   kala:own('kala:',v=>amount(v,1000),{parse:s=>+s||0,format:String}),
   schoolSprint:own('schoolSprint:',v=>v===true||undefined,{parse:s=>s==='1'||undefined,format:()=>'1'}),
   laulupidu:own('laulupidu:',v=>count(v,1e6),{parse:s=>Math.max(0,Math.floor(+s||0)),format:String}),

@@ -35,7 +35,7 @@ export const exempt={
   game:'an untagged change',server:'the friends of an MP have their own app',
   care:'a chance meeting on the street',event:'a chance street event',gang:'a chance clash on the road',hitch:'a chance hitchhiker',
   finns:'a chance meeting by the harbour',seaboss:'an event everyone is told about when it starts',canvass:'found on the street: the bus moves about',
-  burglary:'a crime, not a job',rob:'a crime, not a job',police:'what an officer drops',pickup:'things lying about',gift:'a present from a player',santa:'a present from Santa',
+  burglary:'a crime, not a job',rob:'a crime, not a job',police:'what an officer drops',pickup:'things lying about',gift:'a present from a player',santa:'a present from Santa',exam:'a prize paid once in a life',
   poker:'the stakes of the table',insurance:'has its own app',dividend:'has its own app'
 }
 

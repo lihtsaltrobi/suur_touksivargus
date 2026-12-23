@@ -14,6 +14,7 @@ export const games={
   raudkoridor:{name:'Raudkoridor',unit:'p',min:1,max:1e6},
   'run-run':{name:'Linnajooks · jooks',unit:'ms',low:true,min:10000,max:36e5},
   'run-scooter':{name:'Linnajooks · tõuks',unit:'ms',low:true,min:10000,max:36e5},
+  eksam:{name:'Inimkonna viimane eksam',unit:'%',min:10,max:100},
   kala:{name:'Kalapüük · suurim kala',unit:'kg',min:.01,max:50}
 }
 export const board={size:10,gap:1000,name:24}
@@ -28,6 +29,7 @@ export function shown(game,v){
   if(u==='s')return comma((Math.round(v*10)/10).toFixed(1))+' s'
   if(u==='kg')return comma((Math.round(v*100)/100).toFixed(2))+' kg'
   if(u==='n')return String(Math.round(v))
+  if(u==='%')return Math.round(v)+' %'
   return Math.round(v)+' p'
 }
 // The games shown at a plugin's door.

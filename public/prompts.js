@@ -38,7 +38,7 @@ onPrompt(110,()=>G.leader&&!isDown(G.leader.actor)&&distance(G.leader)<3&&Math.a
 }))
 onPrompt(120,()=>{
   const school=Array.from(town.tiles.values()).find(t=>t.schools.some(d=>distance(d)<2.4&&Math.abs(d.y-p.y)<2))
-  if(school)return ask('E',G.trained?'Kool · harjuta':'Sisene kooli · viktoriin',()=>{
+  if(school)return ask('E','Sisene kooli · viktoriin või eksam',()=>{
     releaseMouse();ui.school(learnSprint)
   })
 })
