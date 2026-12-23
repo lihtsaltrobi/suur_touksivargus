@@ -41,7 +41,7 @@ function die(by,source,head,tell){
   if(by!=null)feed(w.name(by),w.name(net.id),head)
   const say=()=>{if(by!=null&&tell)net.emit({feed:{by,head,fists:source==='Fists'}})}
   w.boostUntil=0;stats.armour=0
-  if(w.game){say();stats.health=100;purse.take(15,'knockout');leaveBody();w.game.defeat?.(by);return}
+  if(w.game){say();stats.health=100;if(!w.game.practice?.())purse.take(15,'knockout');leaveBody();w.game.defeat?.(by);return}
   if(p.ride)dismount()
   seats.out()
   // B940: in the city the player lies dead (0 health, p.dead in the snapshot) where they fell

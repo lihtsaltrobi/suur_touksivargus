@@ -119,6 +119,8 @@ export function hitBot(){
   solo=knock(solo,BOT,w.now()).duel
   if(solo.winner)level=better(level)
 }
+// Losing to the computer costs nothing, as beating it pays nothing (wounds.js).
+export const practice=()=>!!solo
 export function enemy(id){return rivals(w.state.duel,w.net.id,id,w.now())}
 export function defeat(){
   if(solo){
