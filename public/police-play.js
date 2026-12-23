@@ -11,7 +11,8 @@ import {confiscate} from './weapons.js'
 import {toast,busted} from './hud.js'
 import {main as station,lineOfSight,approach,nearestPatrol,nearestStation,exitSpot,witnessed} from './police.js'
 import {G,onFrame,testApi,onEvent,p,stats,w,net,town,outside,seats,copter,onSetup,distance,floor,roof,down,cover,witness,deed} from './game.js'
-import {dress,flash,patrolCar,patrolPaint} from './patrol.js'
+import {dress,flash,patrolCar,patrolPaint,radarUnit} from './patrol.js'
+import {hasRadar} from './speed-checks-rules.js' // B1695
 import {arrive,away,driver,mayGo,siren} from './callout.js' // B1790
 import {units,paced} from './callout-rules.js'
 import {homeNear,takeOut,bringBack} from './depots.js'
@@ -106,7 +107,7 @@ export function showChase(by,units,cars,t){
       if(twin?.pursuit||twin?.crash)continue // in this player's own chase, or an accident's
       const o=twin?twin.actor:u.k==='squad'?squadCar(String(u.label).slice(0,20)):patrolCar(outside,0,0,u.type==='Van'?'Van':'Car')
       if(twin)twin.pursuit=true
-      else{o.userData.hull=u.type==='Car'?'Car':'Van';o.position.set(u.x,u.y,u.z);o.rotation.y=u.a}
+      else{if(u.k==='patrol'&&hasRadar(u.id))radarUnit(o,u.type);o.userData.hull=u.type==='Car'?'Car':'Van';o.position.set(u.x,u.y,u.z);o.rotation.y=u.a}
       // B1921: from where it stands here now, a moment before the chase's own first word on it, so it does not jump there.
       const k=tracks.get(by),{x,y,z}=o.position
       if(twin&&k?.time>0&&k.time<t){o.userData.unit=u.id;(o.userData.track=track({behind:200})).push({t:k.time,x,y,z,a:o.rotation.y})}
@@ -170,10 +171,11 @@ const cm=v=>Math.round(v*100)/100,where=({position:q,rotation:r})=>({x:cm(q.x),y
 export function reportChase(){
   if(G.elapsed<chaseReport||!net.online)return
   chaseReport=G.elapsed+.1
-  const units=[...G.officers,...leaving.filter(l=>l.walk).map(l=>l.o)].map(o=>({...where(o),label:o.userData.label,armour:o.userData.lives>3,id:o.userData.id,down:o.userData.knock?G.elapsed-o.userData.knock.at:undefined,fall:o.userData.knock?.fall,
+  const units=[...G.officers,...leaving.filter(l=>l.walk).map(l=>l.o),...roadside.officer?[roadside.officer]:[]].map(o=>({...where(o),label:o.userData.label,armour:o.userData.lives>3,id:o.userData.id,down:o.userData.knock?G.elapsed-o.userData.knock.at:undefined,fall:o.userData.knock?.fall,
     hit:o.userData.flinch?[o.userData.flinch.part,G.elapsed-o.userData.flinch.at,o.userData.flinch.side,o.userData.flinch.key]:undefined}))
   const cars=[]
   if(patrol)cars.push({id:patrol.car.id,k:'patrol',type:patrol.car.type,...where(patrol.car.actor),lit:true,bay:placeOf(patrol.car.bay)})
+  if(roadside.car)cars.push({id:roadside.car.id,k:'patrol',type:roadside.car.type,...where(roadside.car.actor),lit:true})
   if(squadVan)cars.push({id:squadVan.id,k:'squad',type:'Van',...where(squadVan.van),label:squadVan.label,lit:true})
   for(const l of parting)cars.push({id:l.id,k:l.car?'patrol':'squad',type:l.car?.type||'Van',...where(l.o),label:l.label,lit:false,bay:placeOf(l.bay)})
   const active=units.length>0||cars.length>0
@@ -181,7 +183,7 @@ export function reportChase(){
   chaseSent=active
   net.emit({police:units,cars:cars.slice(0,MOSTCARS),t:net.clock()})
 }
-export const allOfficers=()=>G.officers.concat(leaving.filter(l=>l.walk).map(l=>l.o))
+export const allOfficers=()=>G.officers.concat(leaving.filter(l=>l.walk).map(l=>l.o),roadside.officer||[])
 // B1484: the police vans about, this player's squad van and those of other players' chases, for walkers to bump into.
 // B1790: and the police cars of theirs that are not of the traffic here.
 export function vans(){
@@ -374,6 +376,37 @@ export function takeUp(car){
 function takeCar(car){
   parting=parting.filter(l=>l.car!==car) // on its way home from the last chase: it turns round
   car.homing=false;car.pursuit=true;patrol={car,since:G.elapsed,drive:driver(car.actor.position,null,car.actor.rotation.y)}
+}
+// B1695: a traffic stop (traffic-stop.js) has a car of the traffic and its officer without a chase: roadside, told to those
+// near and hit like the officers of a chase. It ends as they go home like after a chase, or as the chase begins with them.
+export const roadside={car:null,officer:null}
+export function pullOver(car){
+  parting=parting.filter(l=>l.car!==car);car.homing=false;car.pursuit=true;roadside.car=car;siren(car.actor,true)
+}
+// The officer of the stop, out at (x,z).
+export function stepOutAt(x,z){
+  const unit=response(10),o=figure(outside,3)
+  o.position.set(x,floor(x,z,roadside.car.actor.position.y)+.1,z)
+  Object.assign(o.userData,{id:++officerSerial,hp:unit.hp,lives:unit.hp,speed:unit.speed,label:unit.label})
+  dress(o,unit.label,false)
+  return roadside.officer=o
+}
+function handOver(){
+  const {car,officer}=roadside,there=car&&!car.stolen&&!car.crash&&car.actor.parent
+  roadside.car=roadside.officer=null
+  if(car){siren(car.actor,false);if(!there&&!car.stolen)car.pursuit=false}
+  return {car:there?car:null,officer:officer?.parent?officer:null}
+}
+export function endRoadside(){
+  const {car,officer:o}=handOver()
+  if(o){const q=o.position;leaving.push({o,speed:2.2,walk:true,ride:car?.actor||null,look:0,home:nearestHome(q.x,q.z)})}
+  if(car)part({o:car.actor,car,id:car.id,bay:car.bay||null})
+}
+export function chaseFromRoadside(){
+  const {car,officer}=handOver(),unit=response(w.wanted)
+  if(officer)G.officers.push(officer)
+  if(car&&!unit.van){releasePatrol();takeCar(car)}
+  else if(car)part({o:car.actor,car,id:car.id,bay:car.bay||null})
 }
 // B1807: a chasing car that the player drove into stands a moment.
 export const stall=car=>{if(patrol?.car===car)patrol.stall=G.elapsed+STUN}

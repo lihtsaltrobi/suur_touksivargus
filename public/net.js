@@ -117,6 +117,7 @@ export function connect(player,event,onContact,notice){
     if(m.wanted){if(m.wanted.on===true)net.wantedOn=true;net.onWanted?.(m.wanted)}
     // B1629: the server makes this player's arrest (ARREST_SERVER=on), and its answer to one (arrest.js).
     if(m.arrest){if(m.arrest.on===true)net.arrestOn=true;net.onArrest?.(m.arrest)}
+    if(m.fine)net.onFine?.(m.fine) // B1695: what a speeding fine took (fines.js)
     if(m.poker){if(m.poker.on===true)net.pokerOn=true;net.onPoker?.(m.poker)} // B1631: the server runs the poker table (plugins/poker)
     // B1633: the minigames whose prizes the server pays (server/minigames.mjs): their pages do not pay those prizes themselves.
     if(m.games){if(Array.isArray(m.games.on))net.games=new Set(m.games.on);net.onGames?.(m.games)}

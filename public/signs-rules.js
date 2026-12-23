@@ -10,6 +10,7 @@
 //    agree; a default is implied. A limit other than the town's is repeated every PLACE.repeat m along a long stretch.
 //  - One-way street (550) where it starts, no entry (311) facing those at its far end, the end of it (551) where the
 //    same street goes on two-way. Not on a dual carriageway's halves, a ring or a slip road.
+//  - Speed camera ahead (B1695): 150 m before each of the map's cameras (speed-checks-rules.js warnings).
 //  - No stopping (371) and no parking (372) where the map bans it along a street, and where it has a sign node.
 import {pointAt,nearest,lengthOf} from './road-joins.js'
 import {flareAt} from './street-edge-rules.js' // B1746
@@ -19,10 +20,10 @@ import {seen} from './cycle-ways-rules.js'
 import {parkSeen} from './half-parking-rules.js'
 import {mappedAt} from './speeding-rules.js'
 
-export const SIGN={give:0,stop:1,noEntry:2,limit:3,noStop:4,noPark:5,oneway:6,onewayEnd:7}
-export const CODE=['221','222','311','361','371','372','550','551']
+export const SIGN={give:0,stop:1,noEntry:2,limit:3,noStop:4,noPark:5,oneway:6,onewayEnd:7,camera:8}
+export const CODE=['221','222','311','361','371','372','550','551','kaamera']
 // The order on a shared pole, top first: who goes first above what is allowed, then the rest.
-export const ORDER=[SIGN.stop,SIGN.give,SIGN.noEntry,SIGN.oneway,SIGN.onewayEnd,SIGN.limit,SIGN.noStop,SIGN.noPark]
+export const ORDER=[SIGN.stop,SIGN.give,SIGN.noEntry,SIGN.oneway,SIGN.onewayEnd,SIGN.camera,SIGN.limit,SIGN.noStop,SIGN.noPark]
 // kerb: metres past the carriageway's edge; low: the lowest plate's lower edge; plate: its size; gap: between plates;
 // share: signs this close with the same facing go on one pole; dedupe: one sign of a kind per direction within this;
 // repeat: a limit's repeaters at most this often; most: plates on one pole.
@@ -270,7 +271,7 @@ export function settle(wanted,free){
     }
     if(!spot)continue
     const sign={kind:w.kind,value:w.value,x:spot.x,z:spot.z,a:spot.a,osm:!!w.osm}
-    const near=w.kind===SIGN.limit?PLACE.dedupe*4:PLACE.dedupe
+    const near=w.kind===SIGN.limit||w.kind===SIGN.camera?PLACE.dedupe*4:PLACE.dedupe
     if(placed.some(o=>o.kind===sign.kind&&o.value===sign.value&&facing(o.a,sign.a)&&Math.hypot(o.x-sign.x,o.z-sign.z)<near))continue
     placed.push(sign)
   }

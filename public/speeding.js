@@ -1,18 +1,18 @@
-// B1450: the speed limit beside the speedometer, and a star when police see the player 20 km/h over it.
-// The rules are in speeding-rules.js; the witness check is B851's (police.js).
-import {G,onUi,testApi,p,w,town,deed} from './game.js'
+// B1450: the speed limit beside the speedometer. B1695: who minds 20 km/h over it: a patrol car with a radar (one in ten,
+// speed-checks-rules.js) that is near and sees the player signals to stop (traffic-stop.js), and a fixed camera takes a
+// picture (speed-cameras.js); any other police let it pass. The limits are in speeding-rules.js, the sight line in police.js.
+import {G,onUi,onFrame,testApi,p,w,town} from './game.js'
 import {vehicles} from './motion.js'
-import {crimes} from './chase.js'
-import {tell} from './wanted.js' // B1628: the server keeps the level too
 import {witnessed} from './police.js'
-import {watchers} from './police-play.js'
-import {toast} from './hud.js'
 import {countryData} from './trip.js'
-import {builtUp,carriageways,onCarriageway,limitAt,speeding,ticket,mappedNear} from './speeding-rules.js'
+import {builtUp,carriageways,onCarriageway,limitAt,mappedNear,margin} from './speeding-rules.js'
+import {RADAR} from './speed-checks-rules.js'
+import {mayStop,measured} from './traffic-stop.js'
+import {step,rest} from './speed-cameras.js'
 
 // B1953: the limit where the player drives (km/h), null while none is known.
 export const limitNow=()=>limit
-let grid=null,asked=false,limit=null,next=0,last=-Infinity,sign
+let grid=null,asked=false,limit=null,next=0,looked=0,sign
 // Motor vehicles only: bicycles, boards and scooters have no limit to break.
 const motor=()=>p.room==='city'&&!w.game&&vehicles[p.ride]?.speed>20
 function blocks(){
@@ -36,11 +36,26 @@ onUi(60,()=>{
     sign.hidden=limit==null
     if(limit!=null&&sign.textContent!==String(limit))sign.textContent=limit
   }
+})
+// The radar car that has the player in sight now.
+function radar(){
+  let best=null,near=RADAR.range
+  for(const t of town.tiles.values())for(const c of t.cars){
+    if(!c.radar||c.stolen||c.crash||c.pursuit||!c.actor.parent)continue
+    const q=c.actor.position,d=Math.hypot(q.x-p.x,q.z-p.z)
+    if(d<near&&Math.abs(q.y-p.y)<12){near=d;best=c}
+  }
+  return best&&witnessed({x:p.x,y:p.y+1.2,z:p.z},[best.actor.position],G.walls,RADAR.range)?best:null
+}
+// After the player has moved this frame (420).
+onFrame(421,()=>{
+  if(!motor())return rest()
   const kmh=Math.hypot(p.speed||0,p.side||0)*3.6
-  // The sight line is the dear part, so it is only cast once the speed alone would earn the star.
-  const t=speeding(kmh,limit,G.elapsed,last)&&ticket({wanted:w.wanted,crime:w.crime,last},kmh,limit,G.elapsed,witnessed(p,watchers(),G.walls))
-  if(!t)return
-  last=t.last;w.wanted=t.wanted;w.crime=t.crime;deed('crime',{crime:crimes.speeding});tell(crimes.speeding,'ticket') // B1628
-  toast('Politsei nägi kiiruseületamist · '+Math.round(kmh)+' km/h, lubatud '+limit)
+  step(kmh,limit)
+  if(limit==null||kmh<=limit+margin||G.elapsed<looked)return
+  looked=G.elapsed+.25
+  if(!mayStop())return
+  const car=radar()
+  if(car)measured(car,kmh,limit)
 })
 testApi({speedLimit:()=>limit})

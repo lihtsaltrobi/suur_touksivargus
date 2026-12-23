@@ -37,6 +37,7 @@ import {parse as parseLandmarks,near as landmarksNear,replaces as landmarkReplac
 import {churchesNear} from './churches.mjs'
 import {crossingsAt} from './crossings.mjs'
 import {signsAt,lay as layLimits} from './signs.mjs'
+import {camerasAt} from './cameras.mjs' // B1695
 
 import {E,N,project,inverse} from '../public/projection.js'
 import {route,nearest} from '../public/transit.js'
@@ -561,6 +562,7 @@ export async function data(type,i,j){
     tile.beyond=await farther.beyond(i,j,[...tile.ways,...tile.reach])
     const bans=bansAt(i,j,undefined,600);if(bans.length)tile.bans=bans // B1418
     const crossings=crossingsAt(i,j);if(crossings.length)tile.crossings=crossings // B978: the mapped pedestrian crossings
+    const cameras=camerasAt(i,j);if(cameras.length)tile.cameras=cameras // B1695: the speed cameras, with those whose warning sign may stand here
     const signs=signsAt(i,j);if(signs.length)tile.signs=signs // B977: the mapped traffic signs
     tile.places=placeTiles.get(i+','+j)||[]
     if(housing[i+','+j])tile.housing=housing[i+','+j]

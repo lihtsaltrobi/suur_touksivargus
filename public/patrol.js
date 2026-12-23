@@ -116,6 +116,13 @@ export function patrolCar(g,wear=0,tyres=0,type='Car',crush){
   o.add(letters(looks[type]));dentTrim(o)
   return tyres?flats(o,type,tyres):o
 }
+// B1695: the radar of one patrol car in ten (speed-checks-rules.js hasRadar): a small grey unit with a dark lens on the
+// roof, before the blue bar. Seen close by, and only then drawn apart from the car.
+export function radarUnit(o,type){
+  const [x,y,z]=type!=='Van'?blender.Patrol?carBar:[.36*narrow,1.6,.02]:blender.Van?vanBar:[.42,2.06,-.5],g=group(o.userData.tilt||o,x*.9,y-.02,z-.3)
+  box(g,ink,0,-.055,0,.08,.05,.1);box(g,0x8d959c,0,.03,0,.24,.13,.2);box(g,ink,0,.03,-.105,.19,.09,.02);box(g,0x7b2f2a,.05,.03,-.118,.05,.05,.01)
+  bake(g,'b1695-radar');return g
+}
 // The lamps on the roof flash left and right in a chase; t null turns them off.
 const glow=new T.MeshBasicMaterial({color:0x9fd0ff}),bulb=new T.BoxGeometry(.4,.13,.28)
 export const bulbs=(g,x,y=0,z=0)=>[-1,1].map(d=>{const m=new T.Mesh(bulb,glow);m.position.set(d*x,y,z);g.add(m);return m}) // B1820: the fire engine's too

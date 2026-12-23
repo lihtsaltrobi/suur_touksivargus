@@ -34,7 +34,7 @@ import {platforms} from './buses.js'
 import {shove,ease} from './transit-yield.js'
 import {cab} from './taxi.js'
 import {taxiPaint} from './bolt-rules.js'
-import {patrolCar,patrolPaint,patrolType} from './patrol.js'
+import {patrolCar,patrolPaint,patrolType,radarUnit} from './patrol.js'
 import {mupoCar,uniform} from './mupo.js'
 import {patrols,uniform as uniformed} from './mupo-rules.js'
 import {group,box,vehicle,ink,white,pedestrian} from './art.js'
@@ -78,6 +78,8 @@ import {walkerWays} from './walker-ways-rules.js'
 import {signArt} from './crossing-signs.js'
 import {junctionSigns} from './signs-rules.js'
 import {signPoles,signArt as roadSignArt} from './road-signs.js'
+import {cameraArt} from './speed-camera-art.js' // B1695
+import {hasRadar} from './speed-checks-rules.js'
 import {roadClass,rushCars,need as needOf,extraFor as rushFor,roomFor,STRETCH,allot,follow,react,stuck as stuckAt,halted,IMPATIENT,impatientGap,stopLines} from './jams-rules.js'
 import {driver,phone,wander} from './drivers-rules.js'
 import {toward,linearRate} from './frame-rules.js'
@@ -278,6 +280,7 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
           // off its route and drives it to the player itself.
           const car={actor,type,police,mupo,speed:7,color,pursuit:false,stolen:false,id,taxi,
             need:walk||police||mupo?null:needOf(seed,k),cls,home:{x:mid[0],z:mid[1]}} // B1192: out while its need is below its road's density now (jams.js); patrols always
+          if(police&&hasRadar(id)){car.radar=true;radarUnit(actor,type)} // B1695
           // A car stolen earlier stays off the streets when the tile is rebuilt.
           if(stolen.has(car.id)){car.stolen=true;actor.visible=false}
           if(!walk)car.mv=mover(seed) // B1191: its lane changes and temper (overtake-rules.js)
@@ -601,6 +604,7 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
   yield* streetSigns(t,inside,distance,streets)
   yield
   // B977: the traffic signs, clear of the street name posts and bus stops; the lamps and adverts below keep clear of them.
+  cameraArt(t,surface.under,inside,(x,z)=>terrain(t,x,z)) // B1695: before the signs, which keep clear of it
   const poles=signPoles(t,junction.signs,crossings.signs,streets,surface.under,inside)
   yield
   roadSignArt(t,poles,(x,z)=>terrain(t,x,z))

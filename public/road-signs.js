@@ -9,14 +9,15 @@ import {post} from './props-rules.js'
 import {place} from './street-model.js'
 import {SIGN,CODE,LIMITS,PLACE,plateLimit,limitSpots,onewaySpots,parkSpots,pointSpots,settle,poles} from './signs-rules.js'
 import {builtUp} from './speeding-rules.js'
+import {warnings} from './speed-checks-rules.js' // B1695
 import {town,testApi} from './game.js'
 
 const CELL=128,COLS=8,ROWS=4
 // The picture's cells: the faces by kind, the limits, then the grey backs by shape.
-const FACE={[SIGN.give]:0,[SIGN.stop]:1,[SIGN.noEntry]:2,[SIGN.noStop]:3,[SIGN.noPark]:4,[SIGN.oneway]:5,[SIGN.onewayEnd]:6}
+const FACE={[SIGN.give]:0,[SIGN.stop]:1,[SIGN.noEntry]:2,[SIGN.noStop]:3,[SIGN.noPark]:4,[SIGN.oneway]:5,[SIGN.onewayEnd]:6,[SIGN.camera]:26}
 const LIMIT0=7,BACK={triangle:22,octagon:23,circle:24,square:25}
 const cellOf=(kind,value)=>kind===SIGN.limit?LIMIT0+LIMITS.indexOf(plateLimit(value)):FACE[kind]
-const backOf=kind=>kind===SIGN.give?BACK.triangle:kind===SIGN.stop?BACK.octagon:kind===SIGN.oneway||kind===SIGN.onewayEnd?BACK.square:BACK.circle
+const backOf=kind=>kind===SIGN.give?BACK.triangle:kind===SIGN.stop?BACK.octagon:kind===SIGN.oneway||kind===SIGN.onewayEnd||kind===SIGN.camera?BACK.square:BACK.circle
 let shared=null
 function material(){
   if(shared)return shared
@@ -38,6 +39,10 @@ function material(){
   ;[x,y]=at(FACE[SIGN.noPark]);ring(x,y,blue);bar(x,y,10,[30,30],[98,98])
   ;[x,y]=at(FACE[SIGN.oneway]);g.fillStyle=white;square(x,y,0);g.fillStyle=blue;square(x,y,4);arrow(x,y)
   ;[x,y]=at(FACE[SIGN.onewayEnd]);g.fillStyle=white;square(x,y,0);g.fillStyle=blue;square(x,y,4);arrow(x,y);bar(x,y,11,[20,108],[108,20])
+  // B1695: a speed camera ahead: its box on a post, and the rays of its look.
+  ;[x,y]=at(FACE[SIGN.camera]);g.fillStyle=white;square(x,y,0);g.fillStyle=blue;square(x,y,4);g.fillStyle=white
+  g.fillRect(x+24,y+34,52,34);g.fillRect(x+76,y+43,12,16);g.fillRect(x+46,y+68,9,38);g.fillStyle=blue;g.beginPath();g.arc(x+50,y+51,10,0,Math.PI*2);g.fill()
+  g.strokeStyle=white;g.lineWidth=5;for(const d of [-14,0,14]){g.beginPath();g.moveTo(x+94,y+51+d*.5);g.lineTo(x+110,y+51+d*1.3);g.stroke()}
   LIMITS.forEach((v,i)=>{
     const [x,y]=at(LIMIT0+i);g.fillStyle=white;disc(x,y,60);ring(x,y,white)
     g.fillStyle='#111';g.font='bold '+(v>=100?40:52)+'px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(String(v),x+64,y+67)
@@ -63,7 +68,7 @@ export function signPoles(t,junction,crossing,nodes,covered,inside){
   for(const o of town?.tiles?.values?.()||[])if(o!==t&&o.blocks&&Math.abs(o.x-t.x)<=300&&Math.abs(o.z-t.z)<=300)blocks.push(...o.blocks)
   const defaultAt=(x,z)=>builtUp(blocks,x,z)?50:90
   const ways=t.ways||[],mapped=t.signs||[]
-  const wanted=[...junction,...pointSpots(mapped,ways),...onewaySpots(ways,nodes),...limitSpots(ways,nodes,defaultAt),...parkSpots(ways)]
+  const wanted=[...junction,...warnings(t.cameras||[],ways),...pointSpots(mapped,ways),...onewaySpots(ways,nodes),...limitSpots(ways,nodes,defaultAt),...parkSpots(ways)]
   const free=(x,z,way)=>own(x,z)&&!covered(x,z,way,-.3)&&!t.solids?.some(b=>inside(b,x,z,.4))&&
     !t.things?.some(q=>Math.hypot(q.x-x,q.z-z)<1.2)&&!(t.stops||[]).some(s=>Math.hypot(s[0]-x,s[1]-z)<6)&&
     !(t.rails||[]).some(l=>l.some(([u,v])=>Math.abs(u-x)<3&&Math.abs(v-z)<3))
