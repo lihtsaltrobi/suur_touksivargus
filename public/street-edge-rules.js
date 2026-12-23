@@ -141,7 +141,7 @@ function layer(cars,forks,[cx,cz],bits,half,deck,out){
   // And round a corner of a line, past the end of the piece along dx,dz and before the start of the one along ux,uz.
   const corner=(A,[x,z],dx,dz,ux,uz,r,id,far)=>{
     const X=(x-x0)/S,Z=(z-z0)/S,w=(r+far)/S
-    rows(n,Z-w,Z+w,[dx,dz,-X*dx-Z*dz,-ux,-uz,X*ux+Z*uz,1,0,w-X,-1,0,w+X],(i,j)=>{const d=Math.hypot(i-X,j-Z)*S-r,q=j*n+i;if(d<far&&d<A[q]){A[q]=d;if(id>=0)own[q]=id}})
+    rows(n,Z-w,Z+w,[dx,dz,-X*dx-Z*dz,-ux,-uz,X*ux+Z*uz,1,0,w-X,-1,0,w+X],(i,j)=>{const u=i-X,v=j-Z,d=Math.sqrt(u*u+v*v)*S-r,q=j*n+i;if(d<far&&d<A[q]){A[q]=d;if(id>=0)own[q]=id}})
   }
   const ends=new Map() // node -> the carriageways that end or pass there
   for(const [id,w] of cars.entries())w.line.forEach((p,k)=>{const q=key(p);let l=ends.get(q);if(!l)ends.set(q,l=[]);l.push(id,k===0?1:k===w.line.length-1?-1:0)})
@@ -186,9 +186,10 @@ function layer(cars,forks,[cx,cz],bits,half,deck,out){
   // The line R metres in from the asphalt, the ground past it on its left: round pieces of ground at least 2 R wide.
   const from0=[] // next: an edge of the grid -> the next one, plus 1; both are empty again when the lines are followed
   const cross=e=>{const i=e>>1,a=D[i],b=D[e&1?i+n:i+1],t=(R-a)/(b-a),x=x0+i%n*STEP,z=z0+Math.floor(i/n)*STEP;return e&1?[x,z+t*STEP]:[x+t*STEP,z]}
-  for(let j=0;j<n-1;j++)for(let i=0;i<n-1;i++){
-    const a=j*n+i,c=(D[a]>R?1:0)|(D[a+1]>R?2:0)|(D[a+1+n]>R?4:0)|(D[a+n]>R?8:0)
-    if(c===0||c===15)continue
+  for(let j=0;j<n-1;j++)for(let i=0,a=j*n,l=D[a]>R,m=D[a+n]>R;i<n-1;i++,a++){
+    const o=D[a+1]>R,p=D[a+1+n]>R,plain=l===m&&o===p&&l===o,c=plain?0:(l?1:0)|(o?2:0)|(p?4:0)|(m?8:0)
+    l=o;m=p
+    if(plain)continue
     const E=[2*a,2*(a+1)+1,2*(a+n),2*a+1],into=k=>!(c>>k&1)&&(c>>((k+1)&3)&1),from=k=>(c>>k&1)&&!(c>>((k+1)&3)&1)
     for(let k=0;k<4;k++)if(from(k)){let m=(k+3)&3;while(!into(m))m=(m+3)&3;next[E[k]]=E[m]+1;ahead[E[m]]=1;from0.push(E[k])}
   }
@@ -204,7 +205,7 @@ function layer(cars,forks,[cx,cz],bits,half,deck,out){
     l.around=l.closed&&area>0?lengthOf(l.line):Infinity
     if(area>0&&l.closed){
       let wide=0
-      if(area<200)middle(l.line,q=>{if(D[q]>wide&&inside(l.line,x0+q%n*STEP,z0+Math.floor(q/n)*STEP))wide=D[q]})
+      if(area<200&&area>=ISLAND.small)middle(l.line,q=>{if(wide<ISLAND.wide/2&&D[q]>wide&&inside(l.line,x0+q%n*STEP,z0+Math.floor(q/n)*STEP))wide=D[q]})
       if(area<200&&(area<ISLAND.small||wide<ISLAND.wide/2)){ // too small or too narrow to be one
         middle(l.line,q=>{if(D[q]>R&&inside(l.line,x0+q%n*STEP,z0+Math.floor(q/n)*STEP))D[q]=R-.01})
         l.gone=true;continue
@@ -225,7 +226,7 @@ function layer(cars,forks,[cx,cz],bits,half,deck,out){
   }
   const off=i=>D[i]>R?0:N[i] // metres from the ground that stays
   // The filled ground: pieces of it, the small ones in the corners of two streets left out.
-  const bare=q=>D[q]>0&&D[q]<=R&&N[q]>R+.04,todo=[],filled=[]
+  const bare=q=>D[q]<=R&&D[q]>0&&N[q]>R+.04,todo=[],filled=[]
   for(let q0=n;q0<n*n-n;q0++)if(!top[q0]&&bare(q0)){
     todo.length=0;todo.push(q0);top[q0]=1
     for(let h=0;h<todo.length;h++)for(const q of [todo[h]+1,todo[h]-1,todo[h]+n,todo[h]-n])if(q>=0&&q<n*n&&!top[q]&&bare(q)){top[q]=1;todo.push(q)}
@@ -339,17 +340,19 @@ function walked(w,[,ax,az,dx,dz,len,s],x,z,bits){
 }
 function inside(line,x,z){
   let hit=false
-  for(let i=0,j=line.length-1;i<line.length;j=i++){const [a,b]=line[i],[c,d]=line[j];if((b>z)!==(d>z)&&x<(c-a)*(z-b)/(d-b)+a)hit=!hit}
+  for(let i=0,p=line[line.length-1];i<line.length;i++){const q=line[i],b=q[1],d=p[1];if((b>z)!==(d>z)&&x<(p[0]-q[0])*(z-b)/(d-b)+q[0])hit=!hit;p=q}
   return hit
 }
 // Fewer points for the same line, at most `off` metres from it.
 function slim(line,off){
-  const keep=new Uint8Array(line.length),todo=[[0,line.length-1]]
+  const n=line.length,keep=new Uint8Array(n),todo=[[0,n-1]],P=new Float64Array(2*n)
+  for(let k=0;k<n;k++){P[2*k]=line[k][0];P[2*k+1]=line[k][1]}
   keep[0]=keep[line.length-1]=1
   while(todo.length){
     const [a,b]=todo.pop(),[x,z]=line[a],dx=line[b][0]-x,dz=line[b][1]-z,l=Math.hypot(dx,dz)
     let far=off,at=-1
-    for(let k=a+1;k<b;k++){const d=l<.01?Math.hypot(line[k][0]-x,line[k][1]-z):Math.abs((line[k][0]-x)*dz-(line[k][1]-z)*dx)/l;if(d>far){far=d;at=k}}
+    if(l<.01){for(let k=a+1;k<b;k++){const d=Math.hypot(P[2*k]-x,P[2*k+1]-z);if(d>far){far=d;at=k}}}
+    else for(let k=a+1;k<b;k++){const d=Math.abs((P[2*k]-x)*dz-(P[2*k+1]-z)*dx)/l;if(d>far){far=d;at=k}}
     if(at>0){keep[at]=1;todo.push([a,at],[at,b])}
   }
   return line.filter((_,k)=>keep[k])
