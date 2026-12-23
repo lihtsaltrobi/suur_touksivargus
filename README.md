@@ -2,7 +2,7 @@
 
 [Play on the shared server](https://touks.tammeristi.ee/) or host your own game. Pushes to main deploy automatically; GitHub Actions only deploys and runs no tests (do not add them there). Run the tests locally before you push, on Node 26 (`.nvmrc`), as described below. See [production operations](deploy/README.md).
 
-For contributors, see the [board workflow and feature dependencies](docs/contributing.md) and [how the car models are made in Blender](docs/blender-models.md).
+For contributors, see the [board workflow and feature dependencies](docs/contributing.md) and [how the car models are made in Blender](docs/blender-models.md). AI sessions: [how to listen, take rows and finish them](docs/ai-workflow.md).
 
 From this directory on a host with Node.js 26 (`nvm use` reads `.nvmrc`; CI and the production image use the same major), run
 
