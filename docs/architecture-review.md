@@ -57,6 +57,7 @@ Lühendid: **K** klient (brauser), **S** server, **J** jagatud seeme või kell (
 | Bussid, trammid, praamid | J sõiduplaan (`transit.js:77–82`), ei oota liiklust | – | Ei | Ei. Rongide (`trains-rules.js`) kella kasutust **ei kontrollinud** | J (jääb) |
 | Liiklusõnnetused, varastatud autod | K kirjutab `crash:`/`ride:traffic:` ruumi olekusse (`accident.js:94`, `rides.js:240`) | S mälus | Iga klient võib kirjutada | Ei, kui kirjutamine õnnestub | S kontrollib (samm 11) |
 | Kohalikud NPC-d (jõugud, kolonn, Kapajev, turistid) | K, `Math.random` või kohalik (`gangs.js:4`, `local-npcs.js:1–3`) | – | Tasud käivad kliendi teenimisena (`gangs.js:61`, `kapajev.js:75`) | Jah, igaühel oma | K kosmeetika, tasu S (samm 5) |
+| – B1922 järel | Abivajajad, kahtlased tüübid, Põlva–Võru kaklus, korteež ja Kapajev: J kell ja kaardiruut ütlevad, kes kus seisab; S hoiab ainult erandeid (`public/shared-people-rules.js`, `server/msg/people.mjs`): kes kellega tegeleb, kuhu viidi, kes tabas | S mälus, kuni 400 märget, aeguvad | Lähedal olija saab tegelase kinni panna (kuni ta kohal on) või pikali lüüa. Tasu on endiselt kliendi teenimine piiridega (`earn-rules.js`) | Ei, kui lehtedel on samad tänavad ja majad | J + S erandid (jääb) |
 | Serveri NPC-d | S kell: merekoll (`server.mjs:269`), maskis jõuk (`:260`), poevaras (`:336–341`); Valge daam J kella järgi, S otsustab püüdmise | S mälus | Tabamus otsustatakse kliendi asukohast ja kiiruspiirangust (`seaboss-rules.js:38–51`) | Ei | S (jääb) |
 | Minigamede ruumi olek | K kirjutab `change` (`world.mjs:76–93`) | S mälus | Kuju kontrollitakse ainult `city`, `arena`, `horse` ja `poker` ruumis, muu on `true` (`state.mjs:100`). Pokkeris on laud ühine ja väljamakse võetakse sealt (`plugins/poker/index.js:268–269`). | Ei | S reeglid rahaga mängudele (samm 12) |
 | Minigamede auhinnad | K (`plugins/*/index.js`, näiteks `arena:57`, `duel:82`) | S rahakott | Auhinna võib ise anda, piiriks on ainult teenimise piirang | Ei | S (samm 12) |
@@ -246,6 +247,17 @@ Iga samm on üks tahvlirida ja eraldi juurutatav. Mäng peab jääma töökorda 
 - **Joonistamine, heli, kasutajaliides, kaamera ja seaded** jäävad brauserisse ja `localStorage`'isse. Need ei puuduta kedagi teist.
 - **Oma liikumise füüsika** jääb brauserisse, sest 48 mängija füüsika serveris tähendaks sisendviivitust igas sammus. Server kontrollib ainult usutavust (`leap.mjs`, samm 7).
 - **Liiklus, jalakäijad ja kohalikud NPC-d** jäävad jagatud seemne kosmeetikaks. Nende täpne sünkroonimine tähendaks tuhandete objektide saatmist. Mängu mõjutav tagajärg (avarii, varastatud auto, maha löödud jalakäija) läheb juba praegu sündmusena ja jääb nii.
+- **Tegelased, kes jäid pärast B1922 iga brauseri omaks:**
+  - agitaatorid ja pensionimüüjad (`canvass.js`): koht ja partei tulevad kellast, aga märkamine ja järelkõnd on kohalik, sest „libe nagu angerjas” loeb iga mängija enda möödumisi;
+  - hääletaja (`hitch.js`): ilmub ühele autojuhile ja istub tema autos; kaasreisijad näevad teda juba `pos.hitch` kaudu;
+  - takso klient (`fares.js`): ainult selle mängija töö osa, kellel on taksorežiim sees;
+  - kingikuller, tellitud toidu kuller ja Inkasso-Ilmar (`gifts.js`, `foodapp.js`, `inkasso.js`): tulevad ühe kindla mängija juurde tema kingi, tellimuse või võla pärast;
+  - teised toidukullerid (`couriers.js`): valitakse kaamera ümber ja graafika taseme järgi nagu tänavaliiklus, ülesannet neil pole;
+  - Jasper, Enn, Vana Villem, Kadri, salakaubavedajad, Võsu bänd, Kaarel ja Andrus: seisavad kindlas kohas või kella järgi, nii et koht on kõigil sama, aga jutt ja kukkumine on kohalikud; tehingu otsustab server või mängija enda edenemine, seega ei võta keegi neid teise eest ära;
+  - telemeeskond, turistid, soomlased, vilistlased, pudelitudengid, tantsijad, poejärjekorrad, peatuste ja rongide rahvas, rajasportlased, suvitajad: taust, enamasti kella või seemne järgi; ülesannet neil pole ja kukkumine on kohalik;
+  - laagrite valvurid (`camps.js`): reageerivad igaühele eraldi nagu politsei, nii et õige lahendus on politsei peegeldus, mitte see mehhanism;
+  - tänava jalakäijad (`road-art.js`): neid on palju ja ootamine kasvab kohalikult; täpne sünkroonimine vajaks B1921 moodi juhtijat.
+  Kukkumise saab neile hiljem odavalt jagada: `hitBy()` ja `lay()` vajavad ainult kindlat võtit.
 - **Bussid, trammid, praamid ja kell** on juba ühised sõiduplaani ja `cityEpoch`'i kaudu.
 - **Politsei simulatsioon** jääb tagaaetava brauserisse (omaniku simulatsioon ja peeglid teistele). Server otsustab ainult taseme, vahistamise ja tasud.
 - **Enda keskkonnakahju** (kukkumine, avarii liiklusega, vesi) jääb kliendile, sest selle ignoreerimine ei kahjusta kedagi teist. Server võtab väiksema tervise (samm 8).

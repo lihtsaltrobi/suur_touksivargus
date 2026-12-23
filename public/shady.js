@@ -1,129 +1,183 @@
-// B868: a shady street type now and then, more in Lasnamäe, Kopli and Ida-Virumaa (shady-rules.js). One at a
-// time stands on a pavement near you, notices you within 8 m and walks over calling a line; E or being caught
-// opens the talk with three answers. Running past (sprint, scooter, car) loses them. Local like the canvassers:
-// others do not see yours. Never in peaceful mode (p.chill), in a room or while riding.
-import {headingTo} from './facing.js'
+// B868: a shady street type now and then, more in Lasnamäe, Kopli and Ida-Virumaa (shady-rules.js). He
+// stands on a pavement, notices you within 8 m and walks over calling a line; E or being caught
+// opens the talk with three answers. Running past (sprint, scooter, car) loses them. Never in peaceful mode (p.chill),
+// in a room or while riding.
+// B1922: the same man for every player near by: each 150 m square of a town has one or nobody for four minutes, by the
+// shared clock and its seed. He goes after one player at a time; the others see him walk over, hear what he says and see
+// him leave or fall (shared-people.js). Whoever has had one is left alone for as long as before (B1711).
+import {headingTo,headingOf} from './facing.js'
 import {stepNpc} from './npc-motion.js'
 import {box,group,sign,figure,dispose} from './art.js'
-import {rate,every,kindOf,names,calls,answers,outcome,step} from './shady-rules.js'
-import {nearest,along} from './canvass-rules.js'
+import {rate,every,kindOf,names,calls,answers,outcome,step,parting,parted,shout} from './shady-rules.js'
+import {nearest,along,pace} from './canvass-rules.js'
 import {labelsAt} from './areas.js'
 import {walkerWays} from './walker-ways-rules.js' // B1778
 import {damage} from './wounds.js'
 import {toast} from './hud.js'
 import * as sound from './sound.js'
-import {fall as goDown,awayFrom} from './falls.js' // B1810
-import {onFrame,onPrompt,testApi,ask,p,w,stats,ui,net,town,outside,floor,down} from './game.js'
+import {folk,isDown} from './folk.js'
+import {HOT,TOWN,OFF,dice,present,seedOf,parse,middle,strolled} from './shared-people-rules.js'
+import {noteOf,mine,busy,known,keysHere,lateFor,tellTaken,whereIs,take,update,letGo,finish,hitBy,lay,tileAt} from './shared-people.js'
+import {onFrame,onPrompt,testApi,ask,p,w,stats,ui,net,town,outside,floor,down,G} from './game.js'
 import {releaseMouse} from './input.js'
-import {locals} from './local-npcs.js'
 
-let guy=null,nextAt=0,speed=0,lx=0,lz=0,last=''
+const see=95,keepTo=130,lies=20
+let own=null,nextAt=0,speed=0,lx=0,lz=0,last='',look=0
+const cast=new Map() // by key; null where nobody stands
 const free=()=>p.room==='city'&&!w.game&&!p.ride&&!p.seat&&!ui.modal&&!down()&&!p.chill&&!(p.dead>0)
-function here(){
-  const t=town.current(p.x,p.z)
-  return t?.areas?labelsAt(t.areas,p.x,p.z):['','','','']
-}
-// A pavement spot 22–34 m from you on a street at least 4 m wide, or null while the tile has no such street.
-function spot(seed){
-  const a=seed%628/100,r=22+seed%12,x=p.x+Math.sin(a)*r,z=p.z+Math.cos(a)*r
-  let best=null
-  for(const way of town.current(x,z)?.ways||[]){
-    if(way.width<4||way.line.length<2)continue
-    const n=nearest(way.line,x,z)
-    if(n.d<30&&(!best||n.d<best.n.d))best={way,n}
-  }
-  if(!best)return null
-  // B1778: on a side with room for him, never on another carriageway or a median.
-  const o=along(best.way.line,best.n.s),tile=town.current(x,z)
-  for(const side of seed%2?[1,-1]:[-1,1]){
-    const k=(best.way.width/2+1.4)*side,at={x:o.x+Math.cos(o.a)*k,z:o.z-Math.sin(o.a)*k,a:o.a}
-    if(walkerWays(tile).free(best.way,at.x,at.z))return at
+const labels=(x,z)=>{const t=town.current(x,z);return t?.areas?labelsAt(t.areas,x,z):['','','','']}
+const wait=()=>(rate(labels(p.x,p.z),p.x)||every.town)*1000
+// A pavement spot in this square on a street at least 4 m wide, or null.
+function spot(seed,q,tile){
+  for(let i=0;i<4;i++){
+    const x=q.x+(dice(seed,20+i)-.5)*130,z=q.z+(dice(seed,30+i)-.5)*130
+    let best=null
+    for(const way of tile.ways){
+      if(way.width<4||way.line.length<2)continue
+      const n=nearest(way.line,x,z)
+      if(n.d<30&&(!best||n.d<best.n.d))best={way,n}
+    }
+    if(!best)continue
+    // B1778: on a side with room for him, never on another carriageway or a median.
+    const o=along(best.way.line,best.n.s)
+    for(const side of seed%2?[1,-1]:[-1,1]){
+      const k=(best.way.width/2+1.4)*side,at={x:o.x+Math.cos(o.a)*k,z:o.z-Math.sin(o.a)*k,a:o.a}
+      if(Math.abs(at.x-q.x)<76&&Math.abs(at.z-q.z)<76&&walkerWays(tile).free(best.way,at.x,at.z))return at
+    }
   }
   return null
 }
+// Who stands in the square of this key: undefined while its tile is not ready, null for nobody.
+function cast1(k){
+  const seed=seedOf(k),{cx,cz}=parse(k),q=middle('s',cx,cz),tile=tileAt(q.x,q.z)
+  if(!tile)return
+  const often=rate(labels(q.x,q.z),q.x),at=often&&present(seed,often===every.hot?HOT:TOWN)&&spot(seed,q,tile)
+  return at?build(k,seed,at):null
+}
 // A hooded figure in dark clothes with the name above the head.
-function build(seed){
-  const q=spot(seed)
-  if(!q)return null
-  const kind=kindOf(seed>>>3),name=names[(seed>>>5)%names.length]
-  const g=group(outside,q.x,floor(q.x,q.z),q.z);g.name='Kahtlane tüüp'
+function build(k,seed,q,kind=kindOf(seed>>>3)){
+  const name=names[(seed>>>5)%names.length]
+  const g=group(outside,q.x,floor(q.x,q.z),q.z,headingOf(Math.sin(q.a),Math.cos(q.a)));g.name='Kahtlane tüüp'
   const actor=figure(g,seed%4,{model:0,hair:seed%8,hairColor:(seed>>>2)%10,skin:seed%4,gear:1,fit:[0,2,1,5,0,2],bag:0,jewel:0})
   box(actor.userData.joints.body,0x1d1f24,0,1.62,-.08,.42,.34,.3) // the hood, on the body so it falls with him
   const tag=sign(g,name,0,2.15,0,1.2,.28,'#3a3d44','#f2f2f2',true)
-  const c={x:q.x,z:q.z,hx:q.x,hz:q.z,mode:'idle',until:0,kind,name,seed,g,actor,tag,phase:0,bubble:null,quiet:0}
-  // B1504: shots, blows and cars hit him like a passer-by (local-npcs.js); he goes down and stays down.
-  c.local={actor:g,name,hit:(kind,from)=>fell(c,kind,from)}
-  locals.add(c.local)
-  return c
+  // B1504: shots, blows and cars hit him like a passer-by; he goes down and stays down.
+  folk(g,{name,model:actor,talk:false,back:Infinity,hit:hitBy(k,g)})
+  return {k,x:q.x,z:q.z,hx:q.x,hz:q.z,a:q.a,mode:'idle',until:0,kind,name,seed,g,actor,tag,bubble:null,said:'',talked:false,told:0}
 }
-function fell(c,kind,from){
-  if(c.down)return
-  c.down=c.local.down=true;c.talked=true;c.leaving=net.now()+20000
+function clear(c){if(own===c)own=null;dispose(c.g);cast.set(c.k,null)}
+function say(c,text){
+  if(c.said===text)return
   if(c.bubble){dispose(c.bubble);c.bubble=null}
-  goDown(c.g,c.actor,{how:kind,way:awayFrom(from,c.g.position)});c.tag.visible=false
-  sound.thud(3)
+  c.said=text
+  if(text)c.bubble=sign(c.g,text,0,2.6,0,Math.min(4.4,.16*text.length+.6),.34,'#ffffff','#172537',true)
 }
-function drop(){if(guy){locals.delete(guy.local);dispose(guy.g);guy=null}}
-function say(text){
-  if(guy.bubble)dispose(guy.bubble)
-  guy.bubble=sign(guy.g,text,0,2.6,0,Math.min(4.4,.16*text.length+.6),.34,'#ffffff','#172537',true)
-  guy.quiet=net.now()+3500
+const lineOf=c=>calls[c.kind][(c.seed>>>7)%3]
+// He turns to this player: the others are told, and if he was already after somebody else, this one is not bothered.
+function pick(c,then){
+  take(c.k,c,{where:()=>({x:c.x,z:c.z,m:c.talked?1:0}),ok(){own=c;c.mode='chase';c.talked=false;c.told=0;then?.()},no(){if(then&&busy(c.k))tellTaken(c.k,c.name)}})
 }
 // The talk: three answers, then they walk off and the next one comes after the usual wait.
-function talk(){
-  if(!guy||guy.talked)return
-  const c=guy;c.talked=true;c.mode='back';c.until=Infinity
+function talk(c=own){
+  if(!c||own!==c||c.talked)return
+  c.talked=true;c.mode='back';update(c.k)
   releaseMouse()
-  const line=calls[c.kind][(c.seed>>>7)%3]
-  ui.choose(c.name+' · kahtlane tüüp','„'+line+'“',answers[c.kind].map(([label,id])=>[label,()=>settle(c,id)]))
+  ui.choose(c.name+' · kahtlane tüüp','„'+lineOf(c)+'“',answers[c.kind].map(([label,id])=>[label,()=>settle(c,id)]))
 }
 function settle(c,id){
+  if(own!==c||c.settled)return
+  c.settled=true
   const r=outcome(c.kind,id,stats.money,Math.random())
   last=r.text
   if(r.money){stats.money=Math.max(0,stats.money-r.money);sound.blip()}
   if(r.health)damage(r.health,null,c.kind==='tüli'?'Fists':'Knife')
-  toast(r.text);net.update()
-  c.leaving=net.now()+6000
+  toast(r.text);net.update();leave(c)
 }
+// Off along the pavement, away from this player.
+function leave(c,ran=false){c.last=parting(headingTo(c,p),ran);c.told=G.elapsed+1;finish(c.k,c,{m:c.last});nextAt=net.now()+wait()}
 
+function gather(){
+  const here=new Set(keysHere('s',see))
+  for(const r of known('s'))if((r.gone?net.now()-r.gone<lies*1000:r.by)&&Math.hypot(r.x-p.x,r.z-p.z)<see)here.add(r.k)
+  for(const [k,c] of cast)if(!here.has(k)&&(!c||c!==own&&Math.hypot(c.x-p.x,c.z-p.z)>keepTo)){if(c)clear(c);cast.delete(k)}
+  for(const k of here)if(!cast.has(k)){
+    const r=noteOf(k);if(r?.gone&&net.now()-r.gone>lies*1000)continue
+    const c=cast1(k);if(c!==undefined)cast.set(k,c)
+  }
+}
 onFrame(321,dt=>{
   const v=dt>0?Math.hypot(p.x-lx,p.z-lz)/dt:0
   speed=v>30?0:speed*.6+v*.4;lx=p.x;lz=p.z
-  if(p.room!=='city'||w.game){if(guy)guy.g.visible=false;return}
-  const now=net.now()
-  // B1711: the wait for the next one starts when this one has gone, not when he came: a long talk or chase used it up.
-  if(guy&&(Math.hypot(guy.x-p.x,guy.z-p.z)>90||guy.leaving&&now>guy.leaving)){drop();nextAt=now+(rate(here(),p.x)||every.town)*1000}
-  if(!guy){
-    const every=rate(here(),p.x)
-    if(!every||!free())return
-    if(!nextAt)nextAt=now+every*500
-    if(now<nextAt)return
-    guy=build(Math.floor(now/1000)*2654435761>>>0)
-    nextAt=now+every*1000*(guy?1:.05)
-    if(!guy)return
+  if(p.room!=='city'||w.game){
+    if(own)letGo(own.k,own)
+    for(const [k,c] of cast){if(c)clear(c);cast.delete(k)}
+    return
   }
-  const c=guy,pl={x:p.x,z:p.z,speed,free:free()&&!c.talked}
-  if(c.down){c.g.visible=true;return} // lying where he fell until he is dropped
-  const ev=c.talked?null:step(c,pl,dt,now)
-  if(ev==='notice')say(calls[c.kind][(c.seed>>>7)%3])
-  else if(ev==='caught')talk()
-  else if(ev==='dodged'){say('Kuhu sa jooksed?!');c.leaving=now+4000}
-  // Walking off after the talk: away from you along the pavement.
-  if(c.leaving){const dx=c.x-p.x,dz=c.z-p.z,d=Math.hypot(dx,dz)||1;c.x+=dx/d*1.4*dt;c.z+=dz/d*1.4*dt}
-  const moved=Math.hypot(c.x-c.g.position.x,c.z-c.g.position.z)
-  if(c.mode==='chase'||!moved&&!c.leaving)c.g.rotation.y=headingTo(c,p)
-  else if(moved>.001)c.g.rotation.y=headingTo(c.g.position,c)
-  c.g.position.set(c.x,floor(c.x,c.z),c.z);c.g.visible=true
+  if(!nextAt)nextAt=net.now()+wait()/2
+  if(G.elapsed>=look){look=G.elapsed+.5;gather()}
+  for(const c of cast.values())if(c)live(c,dt)
+})
+function live(c,dt){
+  const now=net.now(),r=noteOf(c.k),q=r?.by&&!r.gone&&whereIs(r.by),was={x:c.x,z:c.z}
+  if(r!==c.rec){
+    c.rec=r
+    if(r&&own!==c&&Math.hypot(r.x-c.x,r.z-c.z)>(r.by&&!r.gone?3:.1)){c.x=r.x;c.z=r.z}
+    lay(c.k,c.g,lies)
+  }
+  if(own===c&&!mine(c.k)){
+    // Shot by somebody else in the middle of the talk: there is nobody left to answer.
+    const box=document.getElementById('panel');if(c.talked&&!c.settled&&box?.open&&box.querySelector('#choose'))box.close()
+    own=null;c.talked=c.settled=false;c.mode='idle';nextAt=now+wait()
+  } // he fell, left, or is somebody else's by now
+  if(isDown(c.g)){c.tag.visible=false;say(c,'');if(r?.gone&&now-r.gone>lies*1000)clear(c);return}
+  if(r?.gone){
+    const {a,ran,stays}=parted(r.m||0),s=now-r.gone
+    if(s>stays*1000)return clear(c)
+    Object.assign(c,strolled(r,a,s,1.4));say(c,ran&&s<3500?shout:'')
+  }else if(own===c){
+    if(c.settled||c.last!==undefined){if(G.elapsed>c.told){c.told=G.elapsed+1;finish(c.k,c,{m:c.last})}}
+    else if(!c.talked){
+      const ev=step(c,{x:p.x,z:p.z,speed,free:free()},dt,now)
+      if(ev==='caught')talk(c)
+      else if(ev==='dodged')leave(c,true)
+      else if(c.mode==='back'){nextAt=now+30000;letGo(c.k,c);own=null;c.mode='idle'} // into a car or a house
+    }else if(!ui.modal&&!c.settled&&Math.hypot(c.x-p.x,c.z-p.z)>4)leave(c) // the talk was closed and the player went on
+  }else if(q){
+    // After another player, on this page as on theirs; he stands while they talk.
+    const d=Math.hypot(q.x-c.x,q.z-c.z)
+    if(!(r.m&1)&&d>1.1){const k=Math.min(d-1.1,pace*dt)/d;c.x+=(q.x-c.x)*k;c.z+=(q.z-c.z)*k}
+  }else if(lateFor(c.k)>0){
+    const s=now-(c.off??=now);c.from??={x:c.x,z:c.z}
+    if(s>OFF*1000)return clear(c)
+    Object.assign(c,strolled(c.from,c.a,s))
+  }else if(now>=nextAt&&!own&&free()&&Math.hypot(c.x-p.x,c.z-p.z)<8&&!(c.tried>G.elapsed)){c.tried=G.elapsed+3;pick(c)}
+  if(!r?.gone)say(c,q&&now-r.at<3500?lineOf(c):'')
+  const moved=Math.hypot(c.x-was.x,c.z-was.z)
+  if(moved>.001)c.g.rotation.y=headingTo(was,c)
+  else if(q)c.g.rotation.y=headingTo(c,q)
+  c.g.position.set(c.x,floor(c.x,c.z),c.z)
   // B1551: the walkers' own gait (npc-motion.js) from where the figure stands, so the feet keep pace.
   stepNpc({position:c.g.position,userData:c.actor.userData},performance.now()/1000)
-  if(c.bubble&&now>c.quiet){dispose(c.bubble);c.bubble=null}
-})
+}
 onPrompt(226.6,()=>{
-  if(!guy||guy.talked||!free())return false
-  if(Math.hypot(guy.x-p.x,guy.z-p.z)<2.5)return ask('E',guy.name+' · kahtlane tüüp · räägi',talk)
+  if(!free()||own&&own.talked)return false
+  for(const c of cast.values()){
+    if(!c||isDown(c.g)||noteOf(c.k)?.gone||Math.hypot(c.x-p.x,c.z-p.z)>=2.5)continue
+    const label=c.name+' · kahtlane tüüp · räägi'
+    if(busy(c.k))return ask('E',label,()=>tellTaken(c.k,c.name))
+    return ask('E',label,()=>own===c?talk(c):own||pick(c,()=>talk(c)))
+  }
   return false
 })
-testApi({shady:{get guy(){return guy&&{x:guy.x,z:guy.z,a:guy.g.rotation.y,kind:guy.kind,mode:guy.mode,name:guy.name,talked:!!guy.talked,down:!!guy.down,leg:guy.actor.userData.joints?.legs?.[0]?.rotation.x??null}},
-  rate:()=>rate(here(),p.x),line:()=>last,
-  spawn(seed=7,kind){drop();guy=build(seed);if(guy&&kind)guy.kind=kind;return !!guy},
-  answer(id){if(guy){const c=guy;if(!c.talked){c.talked=true;c.mode='back'}settle(c,id)}},talk,drop}})
+const nearestOne=()=>[...cast.values()].filter(Boolean).sort((a,b)=>Math.hypot(a.x-p.x,a.z-p.z)-Math.hypot(b.x-p.x,b.z-p.z))[0]
+const show=c=>c&&{k:c.k,x:c.x,z:c.z,a:c.g.rotation.y,kind:c.kind,mode:c.mode,name:c.name,by:noteOf(c.k)?.by||0,talked:c.talked,down:isDown(c.g),said:c.bubble?c.said:'',gone:!!noteOf(c.k)?.gone,leg:c.actor.userData.joints?.legs?.[0]?.rotation.x??null}
+testApi({shady:{get guy(){return show(own||nearestOne())},get list(){return [...cast.values()].filter(Boolean).map(show)},
+  rate:()=>rate(labels(p.x,p.z),p.x),line:()=>last,rest(ms=0){nextAt=net.now()+ms},
+  // For pictures (dev/facing.mjs): one in front of this player whoever's turn it is, on this page until somebody takes him.
+  spawn(seed=7,kind){
+    this.drop();const k=keysHere('s',1)[0],t=town.current(p.x,p.z),{cx,cz}=parse(k),at=t&&spot(seed,middle('s',cx,cz),t)
+    if(cast.get(k))clear(cast.get(k))
+    if(at)cast.set(k,build(k,seed,at,kind));return !!at},
+  drop(){for(const [k,c] of cast){if(c)clear(c);cast.delete(k)}},
+  answer(id){const c=own||nearestOne();if(!c)return;const go=()=>{c.talked=true;settle(c,id)};own===c?go():pick(c,go)},
+  talk(){const c=own||nearestOne();if(c)own===c?talk(c):pick(c,()=>talk(c))}}})

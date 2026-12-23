@@ -519,7 +519,7 @@ export function spacePeople(){
     // B1554: a passer-by reeling from a blow and the local characters (local-npcs.js) do not step aside,
     // so the player stops against them instead of walking through.
     for(const t of town.tiles.values())for(const {actor,id} of t.walkers)if(reactions.has(id)&&actor.visible&&distance(actor.position)<3)separate(p,actor.position,blocked)
-    for(const o of standing())if(distance(o.actor.position)<3)separate(p,o.actor.position,blocked)
+    for(const o of standing())if(!o.actor.carried&&distance(o.actor.position)<3)separate(p,o.actor.position,blocked)
     others.push(p)
   }
   for(const q of people){

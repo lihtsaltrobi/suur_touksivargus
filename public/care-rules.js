@@ -35,7 +35,8 @@ export function follow(at,leader,dt,speed=1.3){
   const s=Math.min(speed*dt,d-keep)
   return {x:at.x+(leader.x-at.x)/d*s,z:at.z+(leader.z-at.z)/d*s}
 }
-const walking=t=>t.need.kind==='cross'||t.need.kind==='home'
+export const walks=need=>need.kind==='cross'||need.kind==='home'
+const walking=t=>walks(t.need)
 // B1797: Härra Arvo walks home briskly (walk m/s), or rides on the player's back: the player then runs at pace of
 // the usual speed, and he sits back metres behind and up metres above the player's feet.
 export const piggy={walk:1.9,pace:.85,back:.3,up:.42,lean:.28}

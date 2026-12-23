@@ -157,3 +157,71 @@ export function depart(lads,how,since,dt){
   }
   spread(lads,dt)
 }
+
+// ---- B1922: the same meeting on every page near by. What a page adds (somebody has come close, backs a side, hits one)
+// is a list of events in the note the server keeps (shared-people-rules.js); from its seed and those events a meeting runs
+// the same everywhere, in steps of STEP s, with its own dice. A page that hears of an event late, or comes late, runs it
+// again from the start: at most some thousand steps of six lads. Times here are seconds since the meeting's slot began.
+//   s begun · q somebody is asked · u let go · b side backed · e peace tried · c the estate drove past · p police · h a lad hit
+export const STEP=1/30,sideOf=['polva','voru']
+export const meeting=seed=>({seed,mood:moodOf(seed),lads:lineup(),n:-1,next:0,dice:100,since:0,winner:'',ended:0,over:0,back:'',words:null,asked:false,answered:'',car:false})
+function brawlNow(c,t){
+  if(c.mood!=='fight')for(const q of c.lads){q.act=null;q.due=0}
+  c.mood='fight';c.since||=t
+}
+function finish(c,how,kind,t){
+  c.winner=how;c.ended=t;c.over=t+(how==='police'?9:16);c.words=lastWords(kind,c.seed)
+  for(const q of c.lads)q.act=null
+}
+function apply(c,[what,,,...v],t){
+  if(what==='c'){c.car=true;return}
+  if(what==='q'){c.asked=!c.winner;return}
+  if(what==='u'){c.asked=false;return}
+  if(c.winner&&what!=='h')return
+  if(what==='s')c.since||=t
+  if(what==='b'){c.asked=false;c.answered=c.back=sideOf[v[0]]||'polva';brawlNow(c,t)}
+  if(what==='e'){
+    c.asked=false;c.answered='peace'
+    if(outcome('peace',dice(c.seed,3),peaceChance(c.mood)).winner)finish(c,'peace','friends',t);else brawlNow(c,t)
+  }
+  if(what==='p')finish(c,'police','police',t)
+  if(what==='h'){
+    const q=c.lads[v[0]]
+    if(!q||!up(q))return
+    q.hp=0;q.down=t;q.act=null;q.rise=null;q.blow=[v[1],v[2]/100]
+    if(!c.winner)brawlNow(c,t)
+  }
+}
+// Runs c up to t; ev: the events with their times in s, oldest first. Returns what happened in the last third of a second.
+export function run(c,ev,t){
+  const out=[]
+  if(c.n<0){if(!ev.length||ev[0][1]>t)return out;c.n=Math.floor(ev[0][1]/STEP)}
+  const rand=()=>dice(c.seed,c.dice++)
+  while((c.n+1)*STEP<=t&&!(c.over&&c.n*STEP>c.over)){
+    const now=++c.n*STEP
+    while(c.next<ev.length&&ev[c.next][1]<=now)apply(c,ev[c.next++],now)
+    for(const q of c.lads){q.px=q.x;q.pz=q.z}
+    const fists=!c.winner
+    if(fists&&c.since&&(c.mood==='fight'||c.mood==='shove')){
+      const hits=c.mood==='shove'?shoves(c.lads,now,STEP,rand):brawl(c.lads,now,STEP,rand,c.asked||c.back)
+      if(t-now<.34)out.push(...hits)
+      const w=won(c.lads)
+      if(w){c.winner=w;c.over=now+7}
+    }
+    if(!c.winner&&c.since&&c.mood!=='fight'){if(c.asked)c.since+=STEP;else if(now-c.since>lasts[c.mood])finish(c,ends[c.mood],c.mood,now)}
+    if(!c.winner)continue
+    // The beaten get up and run off along the road, each side its own way; those who part walk off (depart()).
+    for(const q of c.lads){
+      const lost=!c.ended&&q.side!==c.winner
+      if(up(q)?!lost:!lost&&!c.ended)continue
+      if(!up(q)){
+        if(now-q.down>1.7)q.rise??=now
+        if(q.rise==null||now-q.rise<.55)continue
+        if(c.ended){q.down=-1;q.rise=null;continue}
+      }
+      if(lost){const way=q.side==='polva'?-1:1;q.z+=way*fight.flee*STEP;q.a=headingOf(0,way)}
+    }
+    if(c.ended)depart(c.lads,c.winner,now-c.ended,STEP)
+  }
+  return out
+}

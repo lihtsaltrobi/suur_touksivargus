@@ -33,7 +33,8 @@ export function shown(e){
 }
 export function folk(actor,options={}){
   const e={name:'Möödakäija',back,talk:true,...options,body:actor,model:options.model||actor,down:false,seen:false,born:performance.now(),n:0,seed:serial++*7,hurt:-Infinity}
-  e.actor={position:new Vector3(),get matrixWorld(){return actor.matrixWorld},get visible(){return shown(e)}}
+  e.actor={position:new Vector3(),get matrixWorld(){return actor.matrixWorld},get visible(){return shown(e)},
+    get carried(){return !!actor.userData.carried}} // B1922: on somebody's back (care.js): pushes nobody
   e.hit=(kind,from)=>{
     if(options.hit)return options.hit(kind,from)
     knockDown(actor,{how:kind,from,loud:true})

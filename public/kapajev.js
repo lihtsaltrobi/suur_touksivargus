@@ -3,7 +3,9 @@
 // engine), a few seconds each while you stay by it; each part goes on his shelf and is paid at once. The shared ride
 // shows it (flat wheels, more wear) and is gone for everybody once the engine is out. Now and then a patrol car comes
 // along the road past the door: whoever keeps working while it looks in has the police on them (offend: car theft).
-// Kapajev, the parts and the patrol are local to each browser.
+// B1922: Kapajev, the parts on his shelf and the patrol are the same for every player there (shared-people.js). He works
+// with one player at a time; whoever goes on with a car another left there goes on where that one stopped, so no part is
+// paid twice.
 import {headingTo} from './facing.js'
 import './kapajev-art.js'
 import {group,box,cyl,sign,figure,dispose,hinge} from './art.js'
@@ -17,15 +19,17 @@ import {toast,mapMarks} from './hud.js'
 import * as sound from './sound.js'
 import {G,onPrompt,onFrame,testApi,ask,p,w,net,ui,stats,outside,distance,floor,down,deed} from './game.js'
 import {releaseMouse} from './input.js'
+import {happened} from './shared-people-rules.js'
+import {noteOf,mine,busy as other,tellTaken,whereIs,take,letGo,update,report,hitBy,lay} from './shared-people.js'
 import {earn} from './earn.js'
 
 let man=null,body=null,rack=null,job=null,car=null,next=0,synced=0,pass=null,lastPass=-1e9,flagged=false,sold=0
-const name='Kapajev'
+const name='Kapajev',K='k:0,0:0'
 function build(){
   man=group(outside);man.name=name
   body=figure(man,3,look)
   // B1920: no parts come off without him; the ones already off are paid and stay off.
-  folk(man,{name,model:body,role:true,onDown:()=>quit('Kapajev on pikali · töö jäi pooleli')})
+  folk(man,{name,model:body,role:true,hit:hitBy(K,man),onDown:()=>quit('Kapajev on pikali · töö jäi pooleli')})
   sign(man,name,0,2.05,0,1.3,.3,'#2a2118','#ffe9b8',true)
   rack=group(outside)
 }
@@ -60,31 +64,45 @@ function talk(){
     'Sõida siia boksi sisse, võtame koos lahti: rattad, uksed, istmed, mootor. Iga jupi eest maksan kohe. '+
     'Hinnakirjaga onud maksavad rohkem, aga need valivad. Mina võtan kõik.“',[['Selge',()=>{}]])
 }
+const shown={id:'',step:0,type:'',color:0} // what lies on the shelf
+const where=()=>({...middle,...job&&{m:job.step<<1|(busy()?1:0),c:job.id}})
+const worn=v=>Math.round((v.wear||0)*100)*16+(v.tyres||0)
 function work(){
   if(!car||!near())return
   if(hot(w.wanted))return toast('Kapajev: „Politsei sabas? Kao minema, enne kui nad siia jõuavad!“')
-  if(job&&job.id!==car.id)job=null
-  if(!job){
-    job=fresh(car,Date.now());clearRack();flagged=false
-    toast('Kapajev: „Hea masin. €'+total(job.type,job.wear)+' kokku, kui kõik tuleb. Alustame ratastest.“')
+  if(other(K))return tellTaken(K,name)
+  if(!mine(K)){
+    const v=car,r=noteOf(K),on=r?.c===v.id&&r.m>>1 // left half done by somebody
+    return take(K,middle,{where,c:v.id,m:on?r.m&~1:0,...!on&&{g:[worn(v)]},no(){if(other(K))tellTaken(K,name)},ok(r){
+      const base=r.g?.[0]??worn(v),steps=r.m>>1
+      if(job?.id!==v.id)job=null
+      if(!job){
+        job=fresh({...v,wear:(base>>4)/100,tyres:base&15},Date.now());flagged=false
+        if(!steps)toast('Kapajev: „Hea masin. €'+total(job.type,job.wear)+' kokku, kui kõik tuleb. Alustame ratastest.“')
+      }
+      if(job.step<steps)job={...job,step:steps}
+      if(current(job))start()
+    }})
   }
-  if(busy()){job=stop(job);return toast('Panid tööriista käest')}
-  job=begin(job,Date.now());sound.blip()
+  if(!job||job.id!==car.id)return letGo(K,middle)
+  if(busy()){quit('Panid tööriista käest');return}
+  start()
 }
-function quit(text){if(busy()){job=stop(job);toast(text)}}
+function start(){job=begin(job,Date.now());sound.blip();update(K)}
+function quit(text){if(busy()){job=stop(job);toast(text)}if(mine(K))letGo(K,middle,job&&{m:job.step<<1,c:job.id})}
 function step(now){
   if(!busy())return
   if(p.ride||down()||!near()||p.room!=='city')return quit('Töö jäi pooleli')
   const r=finish(job,now)
   if(!r.pay)return
-  job=r.job;earn(stats,r.pay,'kapajev');sound.ping();put(r.step,paint(car))
+  job=r.job;earn(stats,r.pay,'kapajev');sound.ping();update(K)
   const what=parts[r.step.part].name
   if(done(job)){deed('job');sold++;w.events.dispatchEvent(new CustomEvent('story',{detail:{did:'kapajev'}})) /* B1585 */;toast('Mootor väljas · +€'+r.pay+' · kokku €'+job.paid+' · Kapajev: „Ilus töö. Auto pole enam olemas.“')}
   else toast(what[0].toUpperCase()+what.slice(1)+' maas · +€'+r.pay+' · järgmine: '+parts[current(job).part].name)
 }
 // The shared ride follows the steps done: sent once a second until the server has it.
 function sync(){
-  if(!job||!car||car.id!==job.id)return
+  if(!job||!car||car.id!==job.id||other(K)||(noteOf(K)?.m??0)>>1>job.step)return // B1922: only from whoever has got furthest
   const want=shape(car,job)
   if(same(car,want))return
   net.change({['ride:'+car.id]:want},null,()=>{})
@@ -93,29 +111,47 @@ function sync(){
 // ---- The patrol along the road past the door.
 let cruiser=null
 function patrolling(now){
-  if(!pass){
-    if(starts(busy(),now,lastPass,Math.random())){
-      pass={t0:now};lastPass=now;flagged=false
-      cruiser=patrolCar(outside)
-      toast('Kapajev: „Kuss! Patrull tuleb mööda, pane tööriistad käest!“')
-    }
+  const e=happened(noteOf(K),'p'),at=e&&patrolAt(now-e[1])
+  if(!at){
+    if(cruiser){dispose(cruiser);cruiser=null}
+    pass=null
+    if(starts(busy(),now,lastPass,Math.random())){lastPass=now;report(K,middle,['p'])}
     return
   }
-  const at=patrolAt(now-pass.t0)
-  if(!at){if(cruiser)dispose(cruiser);cruiser=null;pass=null;return}
+  if(pass?.t0!==e[1]){
+    pass={t0:e[1]};lastPass=e[1];flagged=false;cruiser??=patrolCar(outside)
+    if(distance(middle)<30)toast('Kapajev: „Kuss! Patrull tuleb mööda, pane tööriistad käest!“')
+  }
   cruiser.position.set(at.x,floor(at.x,at.z)+.09,at.z);cruiser.rotation.y=at.a
   if(!flagged&&suspicious(at,busy())&&!w.game){
     flagged=true;offend(crimes.theft,true)
     toast('Patrull nägi sisse · politsei on kahtlustama hakanud')
   }
 }
+// The parts taken off the car in the box so far, by whoever: they stay on the shelf until the next car.
+function shelve(){
+  const r=noteOf(K),steps=r?.c?r.m>>1:0
+  if(!r?.c||r.c===shown.id&&steps<=shown.step)return
+  if(r.c!==shown.id){
+    if(!car||car.id!==r.c)return
+    clearRack();Object.assign(shown,{id:r.c,step:0,type:car.type,color:paint(car)})
+  }
+  for(const q of plan(shown.type).slice(shown.step,steps))put(q,shown.color)
+  shown.step=steps
+}
 
 // ---- Kapajev: stands in the back corner, faces the car or the player, bends over the car while a part comes off.
 const ahead=frame.a-Math.PI/2 // looking along +u, out of the door
+// The nearest player within 8 m, the same for all of them.
+function closest(){
+  let best=null,d=8
+  for(const q of [p,...w.others]){const e=Math.hypot(q.x-spot.x,q.z-spot.z);if(e<d){d=e;best=q}}
+  return best===p||!best?best:whereIs(best.id)||best
+}
 function place(t){
-  const q=world(kapajev.u,kapajev.v),k=busy()
+  const q=world(kapajev.u,kapajev.v),r=noteOf(K),k=busy()||!!other(K)&&!!(r.m&1)
   man.position.set(q.x,floor(q.x,q.z)+.08,q.z)
-  const target=k&&car?car:distance(spot)<8?p:null
+  const target=k&&car?car:closest()
   man.rotation.y=target?headingTo(q,target):ahead
   body.userData.animate(t,false)
   const {body:b,arms,forearms}=body.userData.joints
@@ -125,7 +161,7 @@ function place(t){
 onFrame(208.3,()=>{
   const here=p.room==='city'&&!w.game&&distance(middle)<180
   if(man){man.visible=here;rack.visible=here}
-  if(!here){if(busy())job=stop(job);return}
+  if(!here){if(busy()||mine(K))quit('Töö jäi pooleli');return}
   if(!man)build()
   const now=Date.now()
   if(G.elapsed>=next){
@@ -135,8 +171,11 @@ onFrame(208.3,()=>{
     if(job&&(!car||car.id!==job.id)){job=null;flagged=false}
   }
   if(job&&G.elapsed>=synced){synced=G.elapsed+1;sync()}
+  if(busy()&&!mine(K)&&noteOf(K))job=stop(job) // the connection was away too long
   step(now)
-  patrolling(now)
+  if(mine(K)&&!busy()&&(p.ride||!near()||done(job)))letGo(K,middle,job&&{m:job.step<<1,c:job.id})
+  shelve();patrolling(net.now())
+  lay(K,man)
   if(!isDown(man))place(G.elapsed)
 })
 
@@ -158,6 +197,7 @@ onPrompt(174.3,()=>{
   if(car&&near()&&!(job&&done(job))){
     if(hot(w.wanted))return ask('E','Kapajev',work)
     if(busy())return ask('E','Peata töö',work)
+    if(other(K))return ask('E','Kapajev',work)
     const s=job&&job.id===car.id?current(job):plan(car.type)[0]
     return ask('E','Võta maha · '+parts[s.part].name+' · €'+price(s.part,car.type,job&&job.id===car.id?job.wear:car.wear),work)
   }
@@ -168,5 +208,5 @@ testApi({kapajev:{spot,door,middle,frame,world,get job(){return job},get car(){r
   work,talk,bayCar,
   // Runs the step under way to its end (the next frame pays it).
   hurry(){if(busy())job={...job,since:Date.now()-60e3};return !!job},
-  // Starts a patrol pass now.
-  patrol(){lastPass=-1e9;pass=null;if(cruiser)dispose(cruiser);cruiser=patrolCar(outside);pass={t0:Date.now()};lastPass=Date.now();flagged=false;return pathMs}}})
+  // Starts a patrol pass now (the one at work only).
+  patrol(){lastPass=net.now();report(K,middle,['p']);return pathMs},get shelf(){return {...shown}}}})

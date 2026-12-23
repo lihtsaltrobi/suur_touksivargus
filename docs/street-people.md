@@ -29,3 +29,11 @@ A shot, a blow, a vehicle or a blast then puts them on the ground, they get up a
 | The stadium crowd | no: one instanced mesh, up in the stands | no | |
 | Ice cream seller in Pärnu | no: closed in behind a dark window | the kiosk | |
 | Conductor and passengers in the player's train | no: weapons do not work aboard | their own | |
+
+## The same person on every page
+
+`public/shared-people.js` (B1922) shares somebody between the players near them. Work out who stands where from a key: `keysHere(kind,metres)` gives the squares about, `seedOf(key)` the dice, `tileAt(x,z)` the tile once it is built from everything it has. Use only what every page has alike: the streets, the houses, the clock. Then:
+
+* `take(key,at,{ok,no,where})` asks for them; `busy(key)` is the id of another player who has them, `mine(key)` whether this one does. `letGo` frees them, `finish` ends them; pay only when the note says `gone`.
+* `hit:hitBy(key,actor)` in the options of `folk()` tells a fall to the others, and `lay(key,actor)` each frame puts them down on this page after somebody else's hit.
+* `report(key,at,[what,…])` tells anything else. What a kind may tell, and how many numbers go with it, is in `kinds` of `public/shared-people-rules.js`; the server refuses the rest.

@@ -6,7 +6,7 @@ export {step,dodging,notice,lose} from './canvass-rules.js'
 
 // Ida-Virumaa: everything east of about 26.9° E (projection.js), from Kunda's side to Narva.
 export const eastOf=123000
-// Seconds between two of them on foot: hot spots often, other towns now and then, none in the country.
+// Seconds this player is left alone after one of them: in hot spots less, in other towns longer, none in the country.
 // B1711: counted from when the last one has gone (andres: Tõnu asking for a smoke came far too often); was 45 and 240.
 export const every={hot:150,town:480}
 export function rate([,city='',district='',quarter='']=[],x=0){
@@ -52,3 +52,8 @@ export function outcome(kind,id,money,roll=0){
   }
   return {...r,text:'„Sinu kaotus.“ Ta pistab paki tagasi jope alla ja läheb.'}
 }
+// B1922: the last word on one who leaves, as one small number for everybody's page: his way (64ths of a turn) and whether
+// he shouts after somebody who ran.
+export const parting=(a,ran)=>(ran?128:0)|(Math.round(a/6.2832*64)&63)
+export const parted=m=>({a:(m&63)/64*6.2832,ran:!!(m&128),stays:m&128?4:6})
+export const shout='Kuhu sa jooksed?!'

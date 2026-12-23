@@ -76,7 +76,7 @@ function jostle(dt){
   }else vx=vz=0
   people.length=0
   for(const o of around){
-    if(!o.actor.visible)continue
+    if(!o.actor.visible||o.actor.carried)continue // B1922: not Härra Arvo on somebody's back (care.js)
     if(o.walker){const v=o.actor.position;o.x=v.x;o.y=v.y;o.z=v.z}
     else{const e=o.actor.matrixWorld.elements;o.x=e[12];o.y=e[13];o.z=e[14]}
     if(near(o,p.x,p.z,.7+(stepped?moved:0)))people.push(o) // also those a long step went past
