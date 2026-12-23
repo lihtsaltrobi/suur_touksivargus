@@ -40,20 +40,20 @@ export function attach(t,quality){
     replace.add(g||w);fits.push(fit)
     vc+=q.positions.length/3;ic+=q.index.length
   }
-  const pos=new Float32Array(vc*3),col=new Uint8Array(vc*3),idx=vc>65535?new Uint32Array(ic):new Uint16Array(ic)
+  const pos=new Float32Array(vc*3),col=new Uint8Array(vc*4).fill(255),idx=vc>65535?new Uint32Array(ic):new Uint16Array(ic)
   let v=0,i=0
   for(const [k,q] of pieces.entries()){
     const p=q.positions
     for(let j=0;j<p.length;j+=3){
       fits[k](q.cx+p[j],q.base+p[j+1],q.cz+p[j+2],pos,v*3+j)
-      for(let c=0;c<3;c++)col[v*3+j+c]=linear[q.colors[j+c]]
+      for(let c=0;c<3;c++)col[v*4+j/3*4+c]=linear[q.colors[j+c]]
     }
     for(const n of q.index)idx[i++]=v+n
     v+=p.length/3
   }
   const geo=new T.BufferGeometry()
   geo.setAttribute('position',new T.BufferAttribute(pos,3))
-  geo.setAttribute('color',new T.BufferAttribute(col,3,true))
+  geo.setAttribute('color',new T.BufferAttribute(col,4,true)) // bytes in fours: see litter.js
   geo.setIndex(new T.BufferAttribute(idx,1))
   const mesh=new T.Mesh(geo,material)
   mesh.castShadow=mesh.receiveShadow=mesh.userData.tileGeometry=true

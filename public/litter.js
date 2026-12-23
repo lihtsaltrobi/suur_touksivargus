@@ -5,8 +5,7 @@
 // further away a tile's litter is not drawn at all. Each tile also keeps how many lie in each 4 m cell, so a car or a
 // runner going through kicks some of them up (leaves.js).
 import {T} from './art.js'
-import {onFrame,camera,renderer} from './game.js'
-import {isWebGPU,fitVertex} from './renderer-rules.js'
+import {onFrame,camera} from './game.js'
 import {kerbs} from './streets.js'
 import {distance} from './shapes.js'
 import {decal} from './road-layers.js'
@@ -109,16 +108,16 @@ export function* litter(t){
   for(const s of underTrees(trees,season,own,LITTER.most-spots.length))spots.push(s)
   yield
   if(!spots.length)return
-  const n=spots.length,pos=new Float32Array(n*12),nor=new Int8Array(n*12),uv=new Float32Array(n*8),col=new Uint8Array(n*12),index=new (n*4>65535?Uint32Array:Uint16Array)(n*6)
+  const n=spots.length,pos=new Float32Array(n*12),nor=new Int8Array(n*16),uv=new Float32Array(n*8),col=new Uint8Array(n*16),index=new (n*4>65535?Uint32Array:Uint16Array)(n*6)
   const cells=new Map(),c=new T.Color()
   for(let i=0;i<n;i++){
     const s=spots[i],y=t.height(s.x,s.z)+LITTER.lift,ca=Math.cos(s.a)*s.size/2,sa=Math.sin(s.a)*s.size/2
     const corners=[[-1,-1],[1,-1],[-1,1],[1,1]]
     corners.forEach(([u,v],j)=>{
-      pos.set([s.x-t.x+u*ca-v*sa,y,s.z-t.z+u*sa+v*ca],i*12+j*3);nor[i*12+j*3+1]=127
+      pos.set([s.x-t.x+u*ca-v*sa,y,s.z-t.z+u*sa+v*ca],i*12+j*3);nor[i*16+j*4+1]=127
     })
     c.setHex(s.colour).multiplyScalar(s.bright)
-    for(let j=0;j<4;j++)col.set([c.r*255,c.g*255,c.b*255].map(v=>Math.min(255,Math.round(v))),i*12+j*3)
+    for(let j=0;j<4;j++)col.set([c.r*255,c.g*255,c.b*255,255].map(v=>Math.min(255,Math.round(v))),i*16+j*4)
     const [u0,v0]=cellUv(s.cell)
     uv.set([u0,v0,u0+.5,v0,u0,v0+.5,u0+.5,v0+.5],i*8)
     index.set([0,2,1,1,2,3].map(q=>q+i*4),i*6)
@@ -127,9 +126,9 @@ export function* litter(t){
   }
   const geo=new T.BufferGeometry()
   geo.setAttribute('position',new T.BufferAttribute(pos,3))
-  // B1673: bytes in threes are no WebGPU vertex format; floats there (renderer-rules.js fitVertex), bytes on WebGL.
-  const fit=a=>isWebGPU(renderer)?fitVertex(a,3,true):{array:a,normalized:true}
-  for(const [k,a] of [['normal',nor],['color',col]]){const f=fit(a);geo.setAttribute(k,new T.BufferAttribute(f.array,3,f.normalized))}
+  // Bytes in fours, never in threes: WebGPU has no such vertex format (B1673), nor has Direct3D, where a driver may turn
+  // the whole buffer into another one at every draw (B1837: 7 ms of a frame's GPU time under Mesa's D3D12).
+  for(const [k,a] of [['normal',nor],['color',col]])geo.setAttribute(k,new T.BufferAttribute(a,4,true))
   geo.setAttribute('uv',new T.BufferAttribute(uv,2))
   geo.setIndex(new T.BufferAttribute(index,1))
   geo.computeBoundingSphere();geo.computeBoundingBox()

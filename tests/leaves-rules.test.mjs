@@ -134,3 +134,9 @@ test('wired in: one instanced draw for the air, one mesh a tile for the litter, 
   assert.ok(read('grove.js').includes('[x,z,width,kind,y,h+2,colour]'),'the trees tell their kind, ground, height and crown colour (B1277)')
   assert.ok(air.includes('colour:q[6]'),'a leaf takes its tree\'s crown colour')
 })
+
+test('no vertex attribute is made of bytes in threes (B1837): Direct3D and WebGPU have no such format',()=>{
+  const read=f=>readFileSync(new URL('../public/'+f,import.meta.url),'utf8')
+  assert.match(read('litter.js'),/new T\.BufferAttribute\(a,4,true\)/)
+  assert.match(read('citymodel.js'),/new T\.BufferAttribute\(col,4,true\)/)
+})
