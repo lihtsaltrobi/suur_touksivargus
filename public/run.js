@@ -11,7 +11,7 @@ export function arch(t){
   if(!owns(t.x,t.z,x,z))return
   const y=t.height(x,z),g=group(t.g,x,y,z,heading)
   t.keep.push([x,z,6])
-  // The posts do not stop anyone: the start is crowded and the pavement narrow.
+  // The posts do not stop anyone: the start is crowded.
   for(const side of [-1,1]){
     box(g,0xff5fa2,side*post,1.7,0,.4,3.6,.4);box(g,0x202838,side*post,.15,0,.7,.3,.7)
   }
@@ -57,7 +57,7 @@ export function running({w,net,toast,ui,sound,release,vehicle,score=()=>{}}){
       w.prompt('E','Linnajooks',()=>{
         release()
         const at=nextStart(net.now()),lines=last?results(last):[]
-        ui.choose('Linnajooks','Rada on '+length+' m: Toompuiesteed pidi lõunasse ja teist teeserva tagasi. Jookse või sõida tõuksiga, tulemused on eraldi. Start on iga täisminut.'+
+        ui.choose('Linnajooks','Rada on '+length+' m: Kadrioru pargi teid pidi lossi ette ja tagasi. Jookse või sõida tõuksiga, tulemused on eraldi. Start on iga täisminut.'+
           (lines.length?'\n\nViimane võistlus\n'+lines.join('\n'):'')+
           (best.run||best.scooter?'\n\nSinu rekord: '+Object.keys(modes).filter(m=>best[m]).map(m=>modes[m]+' '+timeText(best[m])).join(' · '):''),
           [mine?['Loobu',()=>mine&&!mine.running&&quit('Loobusid linnajooksust')]:['Liitu · järgmine start '+Math.ceil((at-net.now())/1000)+' s pärast',()=>{
@@ -72,7 +72,7 @@ export function running({w,net,toast,ui,sound,release,vehicle,score=()=>{}}){
       if(!valid(e,now))return
       const r=race(e[0]),fresh=!r.size
       record(r,by,w.name(by),e)
-      if(e[1]===-1&&fresh&&!mine&&!w.game)toast(w.name(by)+' ootab linnajooksule · start '+Math.max(0,Math.ceil((e[0]-now)/1000))+' s pärast Toompuiesteel')
+      if(e[1]===-1&&fresh&&!mine&&!w.game)toast(w.name(by)+' ootab linnajooksule · start '+Math.max(0,Math.ceil((e[0]-now)/1000))+' s pärast Kadriorus')
       if(e[3]&&mine?.at===e[0])toast(w.name(by)+' lõpetas · '+modes[e[2]]+' '+timeText(e[3]))
     },
     cancel(){if(mine)quit(mine.running?'Katkestasid linnajooksu':'Loobusid linnajooksust')},

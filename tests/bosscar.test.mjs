@@ -6,7 +6,7 @@ import {office} from '../public/office-lot.js'
 import {bossCar,home,fresh,revive,employed,fire,left,rehire,wait,fires,astray,parked,blocked} from '../public/bosscar-rules.js'
 import {vehicles} from '../public/motion.js'
 import {cars} from '../public/parody-names.js'
-import {hulls} from '../public/thing-rules.js'
+import {along} from '../public/venues.js'
 import {fakeCanvas} from './helpers/canvas.mjs'
 
 function lot(){
@@ -17,15 +17,14 @@ function lot(){
     office(t,[]);return {t,drawn}
   }finally{delete globalThis.document}
 }
-test('the Põrsas Tšilli stands in its own bay by the office door, with ÜLEMUS signs',()=>{
+test('the Põrsas Tšilli stands in its own bay under the house, with ÜLEMUS signs',()=>{
   const {t,drawn}=lot(),car=t.rides.filter(v=>v.id===bossCar.id)
   assert.equal(car.length,1)
   assert.equal(cars[car[0].type],'Põrsas Tšilli');assert.ok(vehicles[car[0].type])
   assert.ok(Math.hypot(car[0].x-home.x,car[0].z-home.z)<.01&&car[0].a===home.a)
-  // Close to the entrance (office frame u 7.6, v 0) and clear of every other car in front of it.
-  assert.ok(Math.hypot(bossCar.u-7.6,bossCar.v)<10)
-  const [,l]=hulls[bossCar.type].size
-  for(const v of t.rides)if(v!==car[0])assert.ok(Math.hypot(v.x-home.x,v.z-home.z)>(l+hulls[v.type].size[1])/2,v.id)
+  // The place nearest the entrance (office frame u 7.6, v 0) of the car park under the columns.
+  const door=v=>Math.hypot(...along(v.x,v.z).map((q,i)=>q-[7.6,0][i])),parkedCars=t.rides.filter(v=>['Car','Van','Sport','Crossover'].includes(v.type))
+  assert.equal(parkedCars.length,5);assert.equal(parkedCars.sort((a,b)=>door(a)-door(b))[0],car[0]);assert.ok(door(car[0])<25)
   assert.ok(drawn.filter(s=>s==='ÜLEMUS').length>=2)
 })
 test('getting into the boss car fires, other cars and staying in do not',()=>{

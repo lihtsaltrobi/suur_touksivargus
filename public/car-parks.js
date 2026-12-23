@@ -21,18 +21,25 @@ import {places as kerbPlaces,kerbCars} from './kerb-parking-rules.js'
 import {rings} from './parking.js'
 import {edges} from './road-joins.js'
 import {late} from './build-steps.js'
+import {carPark,stripes,grounds} from './office-rules.js' // B1758
+import {spot,along} from './venues.js'
 
 const middle=r=>[r.reduce((s,p)=>s+p[0],0)/r.length,r.reduce((s,p)=>s+p[1],0)/r.length]
 const granite=0xa8a7a2,mulch=0x4f4132,leaves=0x3b7031
 // Built after the houses and before the streets, so that trees and lamps keep off the places.
 export function* carParks(t){
   parkingHouses(t)
-  const built=(x,z)=>Math.hypot(x,z)<40||kept(t,x,z)&&!onLandmark(t.marks||[],x,z)
+  const built=(x,z)=>Math.hypot(x,z)<40&&grounds(...along(x,z))||kept(t,x,z)&&!onLandmark(t.marks||[],x,z)
   t.lots=[];t.lotTrees=[]
   // A feature with a yard of its own there has laid its ground already.
   const rings=outlines(t.parking,t.x,t.z).filter(ring=>!built(...middle(ring))),ways=[...t.ways,...t.reach||[]]
   for(const ring of rings)t.lots.push({ring})
   layDepots(t) // B1790
+  // B1758: the asphalt and the lines under the columns of Toompuiestee 35; its cars are the tile's rides (office-lot.js).
+  if(!t.x&&!t.z){
+    const at=q=>{const {x,z}=spot(q);return [x,z]}
+    t.lots.push({ring:carPark.map(at)},{lines:stripes.map(at),nose:at([1,0])})
+  }
   yield
   const {rows,strips}=islands(rowsOf(t.parking,t.x,t.z)),list=[],clear=[]
   for(const r of rows){

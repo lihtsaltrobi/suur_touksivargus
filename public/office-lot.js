@@ -5,7 +5,7 @@ import {spot} from './venues.js'
 import {pigeon,flee,perch} from './animals.js'
 import {group,box,cyl,orb,octavia,tree,sign,ink,white,yellow,figure} from './art.js'
 import {kitchen} from './errand.js'
-import {look,level,storey,under,outline} from './office-rules.js'
+import {look,level,storey,under,outline,stall} from './office-rules.js'
 import {facade,windows,lobby,officeFloor} from './office-art.js'
 import {post} from './props-rules.js'
 import {thing,stand,keep} from './thing-rules.js'
@@ -18,7 +18,6 @@ const angle=-Math.PI/4
 export const local=(u,v)=>spot([u,v])
 const chair=[-5.3,-6]
 export const barber=local(...chair)
-export const station={...local(13.6,-36),a:-3*Math.PI/4,y:.1}
 // B947: the glass body hangs over the plaza from `under` up. Colliders are its parts beyond the box
 // that holds the lobby and the office.
 function shellSolids(tile,top){
@@ -93,20 +92,14 @@ export function office(tile,plugins){
     box(g,0x555663,13.43,.17,i,1.65,.28,1.7)
     tree(g,13.5,.25,i,.92)
   }
-  for(let z=-51.61;z<80;z+=17){
-    const at=local(15,z),head=local(16.95,z),from=g.children.length
-    cyl(g,ink,15,2.9,z,.14,5.8,.14)
-    box(g,ink,15.95,5.8,z,2,.14,.15);box(g,white,16.95,5.7,z,.98,.14,.5)
-    // The lamp at the crossing carries the traffic light.
-    if(Math.abs(z+.61)<.1){
-      box(g,ink,15,4.521,-.407,.426,1.182,.367)
-      for(let i=0;i<3;i++)cyl(g,[0x823737,0x976333,0x18f5a1][i],15,4.86-i*.331,-.192,.249,.078,.249).rotation.x=Math.PI/2
-    }
+  // B1758: the one at 33.4 stood in the middle of the way out of the car park; it is beside it now, and the
+  // two northernmost ones stood on the edge of the cycle lane, where the street bends towards the house.
+  for(let k=0;k<8;k++){
+    const z=k===5?29.6:-51.61+17*k,u=[13.2,13.9][k]??15,at=local(u,z),head=local(u+1.95,z),from=g.children.length
+    cyl(g,ink,u,2.9,z,.14,5.8,.14)
+    box(g,ink,u+.95,5.8,z,2,.14,.15);box(g,white,u+1.95,5.7,z,.98,.14,.5)
     keep(stand(tile,thing('lamp',at.x,0,at.z),g.children.slice(from),post(at.x,at.z,.12,5.8)),tile.lamps,[head.x,5.6,head.z]) // B1384
   }
-  box(g,0x535363,16.33,.012,0,3.65,.084,36)
-  for(let i=-16;i<17;i+=6)box(g,0xf5ebca,16.24,.061,i-2,3.32,.014,.089)
-  for(let i=0;i<10;i++)box(g,white,15.1+i*.831,.097,-11,.444,.013,2.25)
   // Small street details follow the office frontage and leave the entry clear.
   sign(g,'KOHV',8.39,2.79,3.77,1.28,.6,'#a82639','#fff1d2')
   box(g,ink,8.39,3.19,3.76,.05,.39,.052)
@@ -120,31 +113,25 @@ export function office(tile,plugins){
     cyl(g,0x383949,14.06,.491,z,.143,.923,.143)
     cyl(g,white,14.06,.784,z,.151,.117,.151)
   }
-  for(const [x,z,a,type,color] of [[12.65,5,-.85,'Bolt'],[12.7,-10,.6,'Bolt'],[12.9,2.9,-.7,'Bike',0xd8352a],[12.5,-7.4,.15,'Skate',0x2f9c95],[12.5,-6.2,-.1,'Solo',0x3a6ea5],[16.71,-2.7,0,'Car'],[-12,6,1.57,'Car'],[13.1,10.5,1.2,'Moto'],[16.7,8.35,0,'Van'],[16.71,-14.5,0,'Sport',0xe01f26]]){
-    const p=local(x,z)
-    tile.rides.push({...p,a:a+angle,type,id:'v'+x+':'+z,color})
+  // B1758: two shared scooters and a bicycle by the door; the cars and the motorcycle stand under the columns, none on
+  // Toompuiestee. The ids are the old places' (x:z then), so a ride someone has moved is still the same one.
+  for(const [id,x,z,a,type,color] of [['v12.65:5',12.65,5,-.85,'Bolt'],['v12.7:-10',12.7,-10,.6,'Bolt'],['v12.9:2.9',12.9,2.9,-.7,'Bike',0xd8352a],
+    ...[['v16.71:-2.7','Car'],['v16.71:-14.5','Sport',0xe01f26],['v16.7:8.35','Van'],['v-12:6','Car']].map(([id,type,color],k)=>{const s=stall(k+1);return [id,s.u,s.v,s.a,type,color]}),
+    ['v13.1:10.5',1.8,20,Math.PI,'Moto']]){
+    tile.rides.push({...local(x,z),a:a+angle,type,id,color})
   }
-  // B1479: the boss's bay nearest the door, yellow, with ÜLEMUS on the kerb post and on the paving (bosscar.js).
+  // B1479: the boss's bay, the first by the house, with yellow edges and ÜLEMUS on the wall and on the ground (bosscar.js).
   const {u:bu,v:bv}=bossCar
-  tile.rides.push({...local(bu,bv),a:angle,type:bossCar.type,id:bossCar.id,color:bossCar.color})
-  for(const v of [bv-2.95,bv+2.75])box(g,yellow,16.24,.063,v,3.32,.014,.12)
-  box(g,yellow,17.95,.063,bv-.1,.12,.014,5.7)
-  sign(g,'ÜLEMUS',15.1,.072,bv-.1,2.4,.5,'#00000000','#ffd23a').rotation.set(-Math.PI/2,0,-Math.PI/2) // reads from the door
-  cyl(g,0x8a8f98,14.75,.75,bv-2.45,.07,1.5,.07)
-  box(g,ink,14.75,1.6,bv-2.45,.04,.36,1.04)
-  for(const d of [-1,1])sign(g,'ÜLEMUS',14.75+d*.025,1.6,bv-2.45,.96,.3,'#ffd23a','#1a1d24').rotation.y=d*Math.PI/2
+  tile.rides.push({...local(bu,bv),a:bossCar.a+angle,type:bossCar.type,id:bossCar.id,color:bossCar.color})
+  for(const d of [-1,1])box(g,yellow,bu,.066,bv+d*1.14,4.7,.014,.1)
+  sign(g,'ÜLEMUS',bu+3.3,.075,bv,2.1,.46,'#00000000','#ffd23a').rotation.set(-Math.PI/2,0,Math.PI/2) // reads from the lane
+  sign(g,'ÜLEMUS',-7.9,2.3,bv,1.5,.44,'#ffd23a','#1a1d24').rotation.y=Math.PI/2
   const skoda=octavia(g);skoda.position.set(-14,0,-6)
   sign(g,'ŠKODA',-14,.65,-3.716,1,.25,'#eff2ee','#131f26')
   // B1920: he may fall, so he is not frozen with the lot.
   const man=moving(group(g,-14,0,-1)),khb=figure(man,3)
   folk(man,{name:'KHB',model:khb,lines:['Ilus Octavia, eks?','Üldiselt ma ei parkinud nii.']})
   sign(man,'KHB',0,2.46,0,1.1,.42,'#202838','#fff',true)
-  // The police station past the last marker. An arrested player wakes up at its door.
-  wall(9,-36,6,8,4.2,0x3b4a66)
-  box(g,0x2b3650,9,4.35,-36,6.6,.3,8.6)
-  orb(g,0x3d8bff,9,4.8,-36,.5,.6,.5)
-  sign(g,'POLITSEI',12.05,2.6,-36,3.4,.7,'#1851a9','#ffffff').rotation.y=Math.PI/2
-  box(g,0x1d2436,12.05,.95,-36,.1,1.9,1.1)
   for(const {manifest:m} of plugins){
     // A door marker opens off the office's own walls; markers() draws the rest.
     const [x,z]=m.at

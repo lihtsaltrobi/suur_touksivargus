@@ -1,7 +1,8 @@
 // The two people who stand talking in front of the Industry62 office (B1334 pair nearest the office front) speak
 // real words: a short talk about the office, voiced by Chatterbox (public/voice/kontor-N.ogg), Albert and Mari in
 // turn. Pure, for chats.js and the tests.
-import {home} from './bosscar-rules.js'
+import {spot} from './venues.js'
+import {front} from './office-rules.js'
 export const talk=[
   ['m','Need kontoriinimesed jooksevad alati sülearvutiga kuhugi.'],
   ['w','Toredad jah. Üks hoidis mulle ust lahti.'],
@@ -25,7 +26,7 @@ export const more=[
 export const gap=.7,rest=9
 // The pair it is: the nearest pair to the office front within reach (metres), or none.
 export const reach=70
-export function pick(pairs,at=home){
+export function pick(pairs,at=spot([front.u,front.v])){
   let best=null,bd=reach
   for(const q of pairs){const d=Math.hypot(q.x-at.x,q.z-at.z);if(d<bd){bd=d;best=q}}
   return best

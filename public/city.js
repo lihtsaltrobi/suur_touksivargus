@@ -103,7 +103,7 @@ import {stood} from './parked-hours.js'
 import {cells} from './near-cells.js'
 export {solid,inside,distance} from './shapes.js'
 export {clearings,grounds,floors,kept,clearVerge} from './clearings.js'
-export {local,barber,station} from './office-lot.js'
+export {local,barber} from './office-lot.js'
 
 // Where the ambulance brings a knocked-out player: in front of the hospital door.
 export {hospital} from './service-places.js'

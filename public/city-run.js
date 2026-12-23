@@ -1,4 +1,4 @@
-// B896: the city run on Toompuiestee, as hooks. The run itself is in run.js.
+// B896: the city run in Kadriorg (B1758), as hooks. The run itself is in run.js.
 import {running} from './run.js'
 import * as sound from './sound.js'
 import {toast} from './hud.js'

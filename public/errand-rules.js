@@ -1,6 +1,7 @@
 // B861: an everyday errand for the Industry62 office: take the list from the fridge,
 // buy what is on it and bring it back. Pure rules; prices in euros, distances in metres.
 import {earn} from './earn.js'
+import {frame} from './venues.js'
 
 export const goods={
   milk:{name:'piim',price:2},bread:{name:'leib',price:2},coffee:{name:'kohv',price:6},cheese:{name:'juust',price:4},
@@ -49,6 +50,8 @@ export function deliver(e,stats){
 
 // The shop by Kupee street: a is its rotation, and its open front faces -z in its own frame.
 export const shop={x:-4,z:-176,a:2.17,w:13,d:7}
+// B1758: the goods crates by its side wall, in a row 1.3 m apart (rides.js starter); they stood in front of the office.
+export const crates=Object.fromEntries([-2.6,-1.3,0,1.3,2.6].map((v,i)=>['crate'+i,frame(shop.x,shop.z,shop.a).world(shop.w/2+1.5,v)]))
 export const shelves=Object.keys(goods).map((k,i)=>i<6?{k,x:-5.25+i*2.1,z:2.75,a:0}:{k,x:i===6?-6:6,z:-.4,a:i===6?-Math.PI/2:Math.PI/2})
 // Where a customer stands: in front of a shelf, and at the till.
 export const spotAt=s=>({x:s.x-Math.sin(s.a)*1.35,z:s.z-Math.cos(s.a)*1.35})

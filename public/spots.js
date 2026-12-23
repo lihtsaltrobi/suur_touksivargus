@@ -42,7 +42,7 @@ export function spots(plugins,now=Date.now()){
   return [
     {kind:'job',name:'Poeskäik kontorile · 3. korrus',...spot([fridge.u+1.2,fridge.v])},
     {kind:'job',name:'Programmeerimistöö · 3. korrus',...spot(desks[0])},
-    {kind:'job',name:'Linnajooks',x:start.x,z:start.z},
+    {kind:'job',name:'Linnajooks · Kadriorg',x:start.x,z:start.z},
     {kind:'shop',name:'Toidupood 62',x:shop.x,z:shop.z},
     ...[...gunShops,...shelters].map(({name,x,z})=>({kind:'shop',name,x,z,always:true})),
     {kind:'shop',name:'Juuksur '+salon.name,x:barber.x,z:barber.z},

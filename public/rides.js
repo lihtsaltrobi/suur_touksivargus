@@ -2,7 +2,8 @@
 import {remember} from './grudge.js'
 import {arrivalFade} from './arrival-fade.js'
 import {vehicle,breakage,brokenSamples,crate,dispose,thin,cycleParts} from './art.js'
-import {inside,distance as lineDistance,solid,local} from './city.js'
+import {inside,distance as lineDistance,solid} from './city.js'
+import {crates} from './errand-rules.js'
 import {crimes} from './chase.js'
 import {arrival} from './rail.js'
 import {fare,between,classes} from './train-fare-rules.js'
@@ -68,7 +69,9 @@ const cargo=arrivalFade(150,1)
 onSetup(()=>scene.add(brokenSamples())) // B1717: a crashed car's programs are made while the town loads
 export const bodyOf=v=>breakage(v.taxi?taxiCar(outside,v.wear,v.tyres,v.crush,v.color):v.police?patrolCar(outside,v.wear,v.tyres,v.type,v.crush):v.mupo?mupoCar(outside,v.wear,v.tyres,v.crush):vehicle(outside,v.type,v.color,v.wear,v.tyres,undefined,v.crush),v.glass,v.lamps)
 let held=''
-export const starter=Object.fromEntries([[8.1,10],[8.1,11.3],[9,-5],[11,-13],[9,-12]].map(([x,z],i)=>['crate'+i,{...local(x,z),y:.1}]))
+// B1758: the crates one can carry stand by Toidupood 62 (errand-rules.js), not in front of the office. One nobody has
+// moved lies on the ground there, whose height is known once its tile is in.
+export const starter=crates
 export function objects(){
   // B1546: once a knocked ride has landed and everyone has its new place, it is in the way again.
   for(const [id,k] of knocked)if(G.elapsed-k.t>(k.time||0)+1.5)knocked.delete(id)
@@ -115,8 +118,8 @@ export function objects(){
       if(b.owner&&net.players.some(q=>q.id===b.owner)||held===key||distance(b)>cargo.range)continue
       live.add(key)
       if(!blocks.has(key))blocks.set(key,cargo.apply(crate(outside)))
-      const o=blocks.get(key);o.position.set(b.x,b.y,b.z)
-      G.walls.push({...solid(b.x,b.z,1.1,1.1,b.y+1.1),key})
+      const y=b.y??floor(b.x,b.z)+.1,o=blocks.get(key);o.position.set(b.x,y,b.z)
+      G.walls.push({...solid(b.x,b.z,1.1,1.1,y+1.1),key})
     }
     for(const [id,o] of blocks)if(!live.has(id)){dispose(o);blocks.delete(id)}
   }

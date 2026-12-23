@@ -1,6 +1,9 @@
 import {inside} from './city.js'
 import {slide} from './physics.js'
 
+// B1758: the station that serves until the server's list of the real ones is in: Kesklinna politseijaoskond on Kolde pst
+// (server/police.json), whose yard holds its patrol cars (server/depots.json). There is none at the office.
+export const main={x:-1611.07,z:-22.81,a:-2.733,name:'Kesklinna politseijaoskond'}
 // The police station closest to a point, or the fallback when the list is
 // still empty. Stations are {x,z,name}.
 export function nearestStation(stations,x,z,fallback){

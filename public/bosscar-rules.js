@@ -1,9 +1,11 @@
-// B1479: the Industry62 boss's Põrsas Tšilli in its own bay in front of Toompuiestee 35, and the job at the office.
+// B1479: the Industry62 boss's Põrsas Tšilli in its own bay at Toompuiestee 35, and the job at the office. B1758: the bay
+// is the first of the car park under the house's columns (office-rules.js), no longer on the street in front of the door.
 // Pure rules for bosscar.js, employ.js and the tests. The bay is in the office frame (office-lot.js): u to the street, v along it.
 import {spot} from './venues.js'
-export const bossCar={id:'boss:tsilli',type:'Crossover',color:0x16191f,u:16.71,v:3.2}
-// Where it stands in the world, nose along the frontage like the other cars there.
-export const home={...spot([bossCar.u,bossCar.v]),a:-Math.PI/4}
+import {stall} from './office-rules.js'
+export const bossCar={id:'boss:tsilli',type:'Crossover',color:0x16191f,...stall(0)}
+// Where it stands in the world, nose out like the other cars there.
+export const home={...spot([bossCar.u,bossCar.v]),a:bossCar.a-Math.PI/4}
 export const rest=30e3,wait=10*60e3 // back in the bay 30 s after it is left; a new application after 10 min
 // The job: fired is when the player was let go (0 while employed), times how often.
 export const fresh=()=>({fired:0,times:0})

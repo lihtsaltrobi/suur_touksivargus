@@ -3,7 +3,9 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {existsSync} from 'node:fs'
 import {talk,clip,pick,speaker} from '../public/office-talk-rules.js'
-import {home} from '../public/bosscar-rules.js'
+import {front} from '../public/office-rules.js'
+import {spot} from '../public/venues.js'
+const home=spot([front.u,front.v])
 
 test('every line of the office talk has its clip', () => {
   for(let i=0;i<talk.length;i++)assert.ok(existsSync(new URL('../public/'+clip(i),import.meta.url)),clip(i))

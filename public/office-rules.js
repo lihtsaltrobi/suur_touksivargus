@@ -4,6 +4,18 @@
 export const level=12,storey=3.2,pitch=3.8,under=4.1 // Industry62 on the 3rd floor (0 = street level)
 export const door={u:7.6,v:0},stair={u:-5.3,v:1.6} // stairwell door on the back wall, same spot upstairs
 export const salon={name:'Lokilind',fee:8,u:-5.3,v:-6} // fictional hairdresser on street level
+// B1758: the street in front of the door, where the story's office scenes stand and the office talk is measured from.
+export const front={u:16.71,v:3.2}
+// B1758: the car park of the house, under the columns of its round south-west end: five places side by side, their backs
+// to the granite wall (office-shell.js parking()), noses out (a, in the office frame), and the asphalt from there out
+// between the columns to the mapped service road behind the house, which leads to Toompuiestee.
+export const bay={u:-5.2,v:20,pitch:2.6,n:5}
+export const stall=k=>({u:bay.u,v:+(bay.v+k*bay.pitch).toFixed(2),a:-Math.PI/2})
+export const carPark=[[-14,18.3],[7,18.3],[8.2,21.6],[8.7,25.4],[7.2,29.6],[5.8,31.8],[6.4,38.8],[-6.5,40.1],[-7,34],[-12,30.8],[-14.6,26.3],[-15,21]]
+export const stripes=Array.from({length:bay.n+1},(_,k)=>[bay.u,+(bay.v+(k-.5)*bay.pitch).toFixed(2)])
+// What the house and its paved front cover, where no mapped car is parked. The mapped car park across the service road
+// behind the house begins some 17 m back.
+export const grounds=(u,v)=>Math.hypot(u,v)<40&&u>-17
 export const upstairs=y=>y>level-1&&y<level+storey
 // Highest body and camera inside the footprint, so nobody rises into a slab.
 export function ceiling(y){

@@ -16,7 +16,7 @@ import {heading,toLocal,validate} from './cutscene-rules.js'
 import {spot as jasperSpot,apron} from './jasper-rules.js'
 import {world as kapajevWorld,kapajev,box,door as kapajevDoor,middle as kapajevMiddle} from './kapajev-rules.js'
 import {yard,castle} from './daam-rules.js'
-import {home as officeFront,bossCar} from './bosscar-rules.js'
+import {front} from './office-rules.js'
 import {spot as officeSpot} from './venues.js'
 
 // ---- Who speaks. look: a figure for the scenes that put the character there (index and profile as art.js figure()).
@@ -30,6 +30,7 @@ export const characters={
   koodiabi:{name:'Koodiabi 3000',voice:'w2'},
 }
 
+const officeFront=officeSpot([front.u,front.v])
 // ---- The places the scenes stand in: {x, z, a}, forward along a. 'player' is where the player stands, facing ahead.
 const kapajevAxis=kapajevWorld(kapajev.u,box.v)
 export const anchors={
@@ -39,8 +40,8 @@ export const anchors={
   kapajev:{...kapajevAxis,a:heading(kapajevAxis,kapajevDoor)},
   // The castle yard in Haapsalu, facing the cathedral and the main castle.
   daam:{x:yard.x,z:yard.z,a:heading(yard,castle)},
-  // The boss's bay in front of Industry62 on Toompuiestee, facing the house.
-  office:{x:officeFront.x,z:officeFront.z,a:heading(officeFront,officeSpot([3.6,bossCar.v]))},
+  // The street in front of Industry62 on Toompuiestee, facing the house.
+  office:{...officeFront,a:heading(officeFront,officeSpot([3.6,front.v]))},
 }
 // Kapajev's side of the box's middle line: the scenes look at him there.
 const ks=+toLocal(anchors.kapajev,{x:kapajevWorld(kapajev.u,kapajev.v).x,z:kapajevWorld(kapajev.u,kapajev.v).z})[0].toFixed(2)

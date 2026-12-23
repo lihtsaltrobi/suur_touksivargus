@@ -74,8 +74,9 @@ export function parking(g,wall){
   for(const [u,v] of columns){wall(u,v,.5,.5,under,0x7d6a52);cyl(g,0x9a8468,u,under/2,v,.78,under,.78)}
   wall(-5.2,-31,4.6,25,under,0x8b8d8c);wall(-8.2,23,.5,9.6,under,0x8b8d8c)
   for(let v=-42;v<-20;v+=4.4)box(g,0x5d6467,-2.86,1.5,v,.06,1.9,2.6)
-  for(const v of [20.5,23,25.5,28])box(g,0xf2f2ec,-4.2,.04,v,5,.02,.12)
-  sign(g,'P',-2.84,2.7,-20.6,.9,.9,'#1767b1').rotation.y=Math.PI/2
+  // B1758: the car park is under the round end, where the way in from the street is (office-rules.js carPark, stripes;
+  // car-parks.js lays them): its sign is on the column by the way in.
+  sign(g,'P',2.6,2.7,32.02,.9,.9,'#1767b1')
 }
 // The company name on the green band, like the lettering on the real house, and again to the railway.
 export function lettering(g){

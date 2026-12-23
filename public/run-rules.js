@@ -1,11 +1,12 @@
-// B896: the Toompuiestee city run. Nothing is stored on the server: a start is a
+// B896: the city run (B1758: in Kadriorg; it started in front of the Industry62 office before). Nothing is stored on the server: a start is a
 // full minute of the shared clock, so everyone who signs up before it starts together,
 // and there is a new start every minute. Times are milliseconds, distances metres.
 
-// Down the western carriageway of Toompuiestee and back along the eastern one.
-// The houses stand close to the street, so the gates keep to the open middle.
-export const start={x:-6.5,z:38}
-export const course=[[-13,67],[-37,120],[-64.9,185],[-95,262],[-91,302],[-82,256],[-62.5,208],[-42,162],[-16,94],[start.x,start.z]]
+// B1758: round the open lawns of Kadriorg park, on its paths alone: from the star of paths to the drive in front of the
+// palace, back along the lower path, round the west end and home. As long as the old course on Toompuiestee to the
+// metre and with as many gates, so the times on the shared board and in the browsers stay comparable.
+export const start={x:3048,z:-95}
+export const course=[[3097.2,-78.7],[3146.8,-62.4],[3198,-46.3],[3187.5,-11.5],[3136,-28],[3037,-61.2],[2981,-80.5],[3003.5,-149],[3030,-139.8],[start.x,start.z]]
   .map(([x,z])=>({x,z}))
 export const length=Math.round(course.reduce((sum,q,i)=>{const o=i?course[i-1]:start;return sum+Math.hypot(q.x-o.x,q.z-o.z)},0))
 export const reach=6,gather=12

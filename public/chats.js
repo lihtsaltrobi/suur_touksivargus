@@ -17,8 +17,9 @@ import {at as hour} from './throng.js' // B1475
 import {say as words,line} from './valka-rules.js'
 import {bubble} from './valka.js'
 import {heard as through} from './hush.js'
-import {upstairs} from './office-rules.js'
-import {home as office} from './bosscar-rules.js'
+import {upstairs,front} from './office-rules.js'
+import {spot} from './venues.js'
+const office=spot([front.u,front.v])
 const indoors=()=>upstairs(p.y)&&Math.hypot(p.x-office.x,p.z-office.z)<80
 import {talk as script,clip,more,gap,rest,pick,speaker} from './office-talk-rules.js'
 import {talksFor} from './chats-talk.js'

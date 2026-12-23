@@ -143,11 +143,11 @@ await falling
 await b.waitForFunction(()=>!test.actors.get(test.w.others[0]?.id)?.pose)
 console.log('Motorbike, van, fall and recovery shared')
 
-// Stand on the kerb side of the parked car, away from the traffic that could be stolen instead.
-await a.evaluate(()=>test.w.warp((15.2+2.7)/Math.SQRT2,(15.2-2.7)/Math.SQRT2))
+// Stand by the nose of the car parked under the house (B1758), away from the traffic that could be stolen instead.
+await a.evaluate(()=>test.w.warp((-2.3-22.7)/Math.SQRT2,(-2.3+22.7)/Math.SQRT2))
 await a.waitForFunction(()=>document.querySelector('#prompt').textContent.includes('Drive'))
 // The door scene plays only for someone who was already seen beside the car.
-await b.waitForFunction(()=>test.w.distance(test.w.others[0],{x:(15.2+2.7)/Math.SQRT2,z:(15.2-2.7)/Math.SQRT2})<1)
+await b.waitForFunction(()=>test.w.distance(test.w.others[0],{x:(-2.3-22.7)/Math.SQRT2,z:(-2.3+22.7)/Math.SQRT2})<1)
 await b.waitForTimeout(100)
 await a.keyboard.press('e')
 await a.waitForFunction(()=>test.w.p.ride==='Car')
@@ -155,7 +155,7 @@ await a.waitForFunction(()=>test.w.p.ride==='Car')
 await b.waitForFunction(()=>[...test.actors.values()].some(o=>o.act?.kind==='enter'),null,{polling:'raf'})
 await a.waitForFunction(()=>!test.actors.get('me').act)
 await a.keyboard.down('w')
-await a.waitForFunction(()=>test.w.p.z<5)
+await a.waitForFunction(()=>test.w.p.x>-17.5)
 await a.keyboard.up('w')
 // Face the solid office facade with a clear approach.
 await a.evaluate(()=>{
@@ -175,9 +175,9 @@ await a.evaluate(()=>{const o=[...test.parked.values()].find(o=>o.wear>0);test.w
 await a.waitForFunction(()=>document.querySelector('#prompt').textContent.includes('Drive'))
 await a.keyboard.press('e')
 await a.waitForFunction(()=>test.w.p.ride==='Car')
-// Back to the car's first parking place, where the road ahead is clear.
-await a.evaluate(()=>{const v=[...test.town.tiles.values()].flatMap(t=>t.rides).find(v=>v.id==='v16.71:-2.7');test.w.warp(v.x,v.z,v.a)})
-await b.waitForFunction(()=>{const q=test.w.others[0],v=[...test.town.tiles.values()].flatMap(t=>t.rides).find(v=>v.id==='v16.71:-2.7');return q?.ride==='Car'&&test.w.distance(q,v)<.5})
+// To the edge of Toompuiestee, where the road ahead is clear.
+await a.evaluate(()=>test.w.warp(13.72,9.91,-Math.PI/4))
+await b.waitForFunction(()=>{const q=test.w.others[0];return q?.ride==='Car'&&test.w.distance(q,{x:13.72,z:9.91})<.5})
 await b.evaluate(()=>{const q=test.w.others[0];test.w.warp(q.x-Math.cos(q.a)*1.8,q.z+Math.sin(q.a)*1.8,q.a)})
 await b.waitForFunction(()=>document.querySelector('#prompt').textContent.includes('Ride with Anu'))
 await b.keyboard.press('e')
@@ -312,12 +312,16 @@ await a.keyboard.down('w')
 await a.waitForFunction(()=>test.w.p.x+test.w.p.z<5)
 await a.keyboard.up('w')
 console.log('Walked into Industry62')
-await a.evaluate(()=>test.w.warp(-1.9/Math.SQRT2,18.1/Math.SQRT2,Math.PI*3/4))
+// B1758: the crates stand by Toidupood 62; both go there, and B comes back.
+const wasB=await b.evaluate(()=>[test.w.p.x,test.w.p.z,test.w.p.a])
+for(const [page,x,z] of [[a,-9.2,-183.6],[b,-11,-186.3]])await page.evaluate(([x,z])=>test.w.warp(x,z,Math.atan2(x+8.51,z+182.61)),[x,z])
+await a.waitForFunction(()=>test.town.current(test.w.p.x,test.w.p.z)?.built&&!test.loading.active)
 await a.waitForFunction(()=>document.querySelector('#prompt').textContent.includes('crate'))
 await a.keyboard.press('f')
 await b.waitForFunction(()=>test.w.others[0]?.carry)
 await a.keyboard.press('f')
 await b.waitForFunction(()=>!test.w.others[0]?.carry)
+await b.evaluate(q=>test.w.warp(...q),wasB)
 console.log('Shared crate pickup and placement')
 await a.evaluate(()=>test.w.warp(-16/Math.SQRT2,-2/Math.SQRT2,-Math.PI*.75))
 await a.waitForFunction(()=>document.querySelector('#prompt').textContent.includes('Graffiti'))

@@ -60,8 +60,11 @@ export function shoved({x,z,a},v,[w,l]){
   return {x:v.x+c*into,z:v.z+s*into,a:v.a-Math.max(-.03,Math.min(.03,side*into*.12))}
 }
 // Where they stand: [type, x, z, heading, colour].
-export const yards=[ // by the office, the harbour, the building site in Rapla
-  ['Truck',15,55,2.75,0x2f6db3],['Dozer',-45,25,0.39,0xffb21c],['Rig',52.1,5,5.89,0xd23b2e],
+// B1758: the three that stood round the Industry62 office are at the harbour with the others, and the boards of its front
+// lie at the skatepark (plugins/skate).
+export const yards=[ // the harbour, the building site in Rapla, the skatepark
+  ['Truck',2030,-608,1.9,0x2f6db3],['Dozer',2036,-566,0.2,0xffb21c],['Rig',2040,-586.5,1.17,0xd23b2e],
+  ['Skate',692,-499.5,.15,0x2f9c95],['Solo',686,-499.5,-.1,0x3a6ea5],
   ['Rig',2060,-597.9,4.32,0x1f4e8c],['Timber',2101.9,-586.9,2.36,0x2f7d3c],
   ['Dozer',6280,49240,3.93,0xffb21c],['Timber',6320,49245.6,0,0xc8392f]
 ]

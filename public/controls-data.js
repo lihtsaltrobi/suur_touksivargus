@@ -119,7 +119,7 @@ export const bindings=[
   {keys:['KeyE'],spot:true,where:'sinine koolimarker',text:'Viktoriin (viis õiget annab 10% kiirema jooksu) või Inimkonna viimane eksam: vastus hiirega või 1–6.'},
   {keys:['KeyE'],spot:true,where:'kontori arvuti',text:'Programmeerimistöö: vali õige rida, käivita testid, anna pilet üle. Või Mängi: Raudkoridor.'},
   {keys:['KeyE'],spot:true,where:'kontori külmik',text:'Poeskäik Toidupoodi Kupee tänaval.'},
-  {keys:['KeyE'],spot:true,where:'roosa kaar Toompuiesteel',text:'Linnajooks: start iga täisminut.'},
+  {keys:['KeyE'],spot:true,where:'roosa kaar Kadrioru pargis',text:'Linnajooks: start iga täisminut.'},
   {keys:['KeyE'],spot:true,where:'Balti jaam ja jaamad',text:'Rongiga teise linna.'},
   {keys:['KeyE'],spot:true,where:'Paadisadam',text:'Vali Kalapaat või Jaht. Kai kiikar.'},
   {keys:['KeyE'],spot:true,where:'Korteri uks kontoris',text:'Oma korter, võti €75.'},

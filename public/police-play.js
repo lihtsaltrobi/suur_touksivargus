@@ -3,13 +3,13 @@ import {stepNpc} from './npc-motion.js'
 import {shielded} from './takecover-rules.js' // B1170: cover stops a shot from its far side
 // The police in the city: wanted level, officers, squad vans, chases and arrest.
 import {T,cyl,orb,group,figure,vehicle,sign,dispose} from './art.js'
-import {inside,station} from './city.js'
+import {inside} from './city.js'
 import {grabbed,response,escalate,crimes,violent,fire,shoots,closeIn} from './chase.js'
 import {enclosed,stance,slide} from './physics.js'
 import {knock as knockDown,knockPose,throwTo} from './falls.js' // B1810
 import {confiscate} from './weapons.js'
 import {toast,busted} from './hud.js'
-import {lineOfSight,approach,nearestPatrol,nearestStation,exitSpot,witnessed} from './police.js'
+import {main as station,lineOfSight,approach,nearestPatrol,nearestStation,exitSpot,witnessed} from './police.js'
 import {G,onFrame,testApi,onEvent,p,stats,w,net,town,outside,seats,copter,onSetup,distance,floor,roof,down,cover,witness,deed} from './game.js'
 import {dress,flash,patrolCar,patrolPaint} from './patrol.js'
 import {arrive,away,driver,mayGo,siren} from './callout.js' // B1790
@@ -41,7 +41,7 @@ const {chases}=G
 
 // Real police stations from the server's list. The nearest one is where an
 // arrested player wakes up and where officers come from and go back to; until
-// the list has arrived the office station serves.
+// the list has arrived the one in Kesklinn serves (police.js main).
 let stations=[]
 onSetup(()=>{
   fetch('/stations').then(r=>r.json()).then(list=>{stations=list.map(([x,z,name])=>({x,z,name,marker:null}))}).catch(()=>{})
