@@ -236,21 +236,25 @@ export function budget(level=0){
 // there are more than max. Those in the built tiles round the camera (hole) stand too, but skyline.js draws them only
 // where the fog has taken their real houses. Returns the indexes into boxes and spires.
 export const NEAREST=240
+// B1837: numbers are sorted, not houses: how much of the picture (or how far), and in the last 16 bits which house.
+const BITS=65536
+let keys=new Float64Array(0)
+const room=n=>keys.length<n?keys=new Float64Array(n):keys
 export function pick({boxes,spires},x,z,level=0,nearest=NEAREST){
-  const {max,angle,far}=budget(level),chosen=[],score=[]
+  const {max,angle,far}=budget(level),chosen=[],key=room(boxes.n)
   for(let k=0;k<boxes.n;k++){
     const dx=boxes.x[k]-x,dz=boxes.z[k]-z
     if(Math.abs(dx)>far||Math.abs(dz)>far)continue
-    const d=Math.hypot(dx,dz)
+    const d=Math.sqrt(dx*dx+dz*dz)
     if(d>far||d<nearest)continue
     const size=Math.max(boxes.h[k],.6*Math.max(boxes.w[k],boxes.d[k]))/Math.max(d,1)
     if(size<angle)continue
-    chosen.push(k);score.push(size)
+    key[chosen.length]=Math.min(BITS*BITS-1,Math.round(size*1e8))*BITS+k;chosen.push(k)
   }
   let list=chosen
   if(chosen.length>max){
-    const order=chosen.map((_,n)=>n).sort((a,b)=>score[b]-score[a]).slice(0,max)
-    list=order.map(n=>chosen[n])
+    const order=key.subarray(0,chosen.length).sort();list=[]
+    for(let i=order.length-1;list.length<max;i--)list.push(order[i]%BITS)
   }
   const tops=[]
   for(let k=0;k<spires.n;k++){
@@ -335,15 +339,17 @@ export const REPICK=120
 // distance is not drawn and its house stands half way up to the ridge. Returns how many were put.
 export const ROOF_ANGLE=.0012
 export function standing({boxes},list,x,z,level,put){
-  const {max,roofs}=budget(level),far=list.slice(0,max).map(k=>[k,Math.hypot(boxes.x[k]-x,boxes.z[k]-z)]).sort((a,b)=>b[1]-a[1])
+  const {max,roofs}=budget(level),many=Math.min(max,list.length),near=room(many).subarray(0,many),tops=new Array(many)
+  for(let i=0;i<many;i++){const k=list[i],dx=boxes.x[k]-x,dz=boxes.z[k]-z;near[i]=Math.round(Math.sqrt(dx*dx+dz*dz)*1e3)*BITS+k}
+  near.sort() // the nearest first
   let n=0,on=0
-  for(let i=far.length-1;i>=0;i--){
-    const [k,dist]=far[i],roof=roofOf({w:boxes.w[k],d:boxes.d[k],h:boxes.h[k],tone:boxes.tone[k]})
+  for(let i=0;i<many;i++){
+    const k=near[i]%BITS,dist=Math.floor(near[i]/BITS)/1e3,roof=boxes.tone[k]&PITCHED?roofOf({w:boxes.w[k],d:boxes.d[k],h:boxes.h[k],tone:boxes.tone[k]}):null
     if(roof){roof.on=on<roofs&&roof.rise>=ROOF_ANGLE*dist;if(roof.on)on++}
-    far[i][1]=roof
+    tops[i]=roof
   }
-  for(const [k,roof] of far){
-    const h=boxes.h[k]
+  for(let i=many-1;i>=0;i--){
+    const k=near[i]%BITS,roof=tops[i],h=boxes.h[k]
     put(k,0,!roof?h:roof.on?roof.eaves:roof.eaves+roof.rise/2,0);n++
     if(roof?.on){put(k,roof.eaves,h,roof.point?2:1);n++}
   }

@@ -208,14 +208,24 @@ async function load(){
     data=decode(bytes)
   }catch(e){console.warn('skyline',e.message)}
 }
-function place(aloft){
+// B1837: in three steps, a frame each while the player goes on; at once the first time and where the rules change.
+let placing=null
+function place(aloft,now){
+  placing=placed(aloft)
+  do further();while(now&&placing)
+}
+const further=()=>{if(placing?.next().done)placing=null}
+function* placed(aloft){
   const level=G.quality||0,{windows:win,ground:reach}=budget(level)
   if(!boxes){
     boxes=instanced(boxGeometry(),look('boxes'),budget(0).max+budget(0).roofs,'Kauge siluett')
     points=instanced(pointGeometry(),look('points'),Math.max(64,data.spires.n),'Kauged tornid')
     if(data.grounds.length)land=groundMesh(data.grounds)
   }
-  const c=camera.position,chosen=pick(data,c.x,c.z,level,aloft?0:NEAREST)
+  const c={x:camera.position.x,z:camera.position.z}
+  Object.assign(at,{x:c.x,z:c.z,level,aloft})
+  const chosen=pick(data,c.x,c.z,level,aloft?0:NEAREST)
+  yield
   const e=boxes.instanceMatrix.array,roof=boxes.geometry.attributes.skyRoof.array,{x,z,w:W,d:D,a,h,ground,tone}=data.boxes
   let n=0
   standing(data,chosen.boxes,c.x,c.z,level,(k,lo,hi,kind)=>{
@@ -248,6 +258,8 @@ function place(aloft){
   for(const mesh of [boxes,points]){
     mesh.instanceMatrix.needsUpdate=mesh.instanceColor.needsUpdate=mesh.geometry.attributes.skyRoof.needsUpdate=true
   }
+  windowsOn=win;uniforms.skyGround.value=reach
+  yield
   if(land){
     const geo=land.geometry,{index,attributes}=geo,{coarse,fine}=geo.userData,all=Object.values(attributes)
     const n=fineGround(data.grounds,c.x,c.z,coarse,(slot,a,wa,b,wb,c,wc)=>{
@@ -256,8 +268,6 @@ function place(aloft){
     for(const a of all){a.clearUpdateRanges?.();a.addUpdateRange?.(coarse*a.itemSize,fine*a.itemSize);a.needsUpdate=true}
     land.geometry.setDrawRange(0,n);index.clearUpdateRanges?.();index.addUpdateRange?.(0,n);index.needsUpdate=true
   }
-  windowsOn=win;uniforms.skyGround.value=reach
-  Object.assign(at,{x:c.x,z:c.z,level,aloft})
 }
 // After the city's camera (view.js 500) and the debug flight (505), before the frame is drawn.
 onFrame(506,()=>{
@@ -270,7 +280,10 @@ onFrame(506,()=>{
   const c=camera.position
   if(town.current(c.x,c.z)?.built)up=c.y-town.height(c.x,c.z) // over a missing tile it is as high as it was
   const aloft=up>(at.aloft?ALOFT*.75:ALOFT)
-  if((G.quality||0)!==at.level||aloft!==at.aloft||Math.hypot(c.x-at.x,c.z-at.z)>REPICK)place(aloft)
+  const gone=Math.hypot(c.x-at.x,c.z-at.z)
+  if((G.quality||0)!==at.level||aloft!==at.aloft||gone>REPICK*3)place(aloft,true)
+  else if(gone>REPICK)place(aloft,false)
+  else further()
   boxes.visible=points.visible=boxes.count+points.count>0
   // The tiles of city.js that stand (round the player, or the debug flight): only there do these give way (B1879).
   standingTiles(town.tiles.values(),c.x,c.z,mask)

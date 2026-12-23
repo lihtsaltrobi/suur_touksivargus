@@ -122,12 +122,23 @@ export function cycle(v,m=1024,width=v.pulse){
   }
   return out
 }
+// B1837: the cosine and the sine round one circle in m steps, made once for each m: a new kind of car nearby took
+// 200,000 of them in one frame.
+const circles=new Map()
+function circle(m){
+  let c=circles.get(m)
+  if(!c){
+    circles.set(m,c={cos:new Float64Array(m),sin:new Float64Array(m)})
+    for(let i=0;i<m;i++){c.cos[i]=Math.cos(2*Math.PI*i/m);c.sin[i]=Math.sin(2*Math.PI*i/m)}
+  }
+  return c
+}
 // The Fourier series of one cycle (WebAudio createPeriodicWave: real = cosine, imag = sine terms; [0] unused).
 export function series(samples,harmonics=96){
-  const m=samples.length,real=new Float32Array(harmonics+1),imag=new Float32Array(harmonics+1)
+  const m=samples.length,real=new Float32Array(harmonics+1),imag=new Float32Array(harmonics+1),{cos,sin}=circle(m)
   for(let k=1;k<=harmonics;k++){
     let re=0,im=0
-    for(let n=0;n<m;n++){const ph=2*Math.PI*k*n/m;re+=samples[n]*Math.cos(ph);im+=samples[n]*Math.sin(ph)}
+    for(let n=0,i=0;n<m;n++){re+=samples[n]*cos[i];im+=samples[n]*sin[i];i=(i+k)%m}
     real[k]=2*re/m;imag[k]=2*im/m
   }
   return {real,imag}
@@ -150,10 +161,11 @@ export function wave(type,which='tone'){
 // The lowest point of a wave once peak-normalised, as WebAudio plays it: between the knock's clicks. The clatter's
 // gain is lifted by that much, so the noise between the clicks stays shut.
 export function floorOf({real,imag},n=512){
+  const {cos,sin}=circle(n)
   let peak=0,low=0
   for(let i=0;i<n;i++){
     let x=0
-    for(let k=1;k<real.length;k++){const ph=2*Math.PI*k*i/n;x+=real[k]*Math.cos(ph)+imag[k]*Math.sin(ph)}
+    for(let k=1,j=i;k<real.length;k++){x+=real[k]*cos[j]+imag[k]*sin[j];j=(j+i)%n}
     peak=Math.max(peak,Math.abs(x));low=Math.min(low,x)
   }
   return peak?-low/peak:0
