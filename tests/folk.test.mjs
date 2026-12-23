@@ -27,6 +27,7 @@ const exceptions={
   'hitch.js':[1,'the hitchhiker in the seat of the moving car'],
   'join.js':[1,'the figure on the start screen'],
   'kaarealune.js':[1,'Geiro is a boy: nobody hits a minor'],
+  'mall.js':[1,room],
   'market.js':[1,'the stall crowd is one mesh; market-live.js hands each of them over near the player'],
   'mob.js':[1,'the boss and his men go through one enlist()'],
   'parnu.js':[1,'the ice cream seller stands closed in behind the dark window of the kiosk and is never seen'],

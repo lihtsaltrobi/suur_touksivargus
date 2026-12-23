@@ -111,7 +111,6 @@ function* folk(m,level,built){
 function* raise(m,level,root,rec){
   const b=build(m,level,root)
   for(let s=b.next();!s.done;s=b.next()){Object.assign(rec,{g:s.value.g,base:s.value.base,parts:s.value.parts});yield}
-  rec.ready=true
   for(const u of level.rooms){staffed(m,level,u,rec);yield}
   yield* folk(m,level,rec)
 }
@@ -148,8 +147,9 @@ function room(door){
     shop:id=>world?.levels.get(world.n)?.shops.some(s=>s.place.id===id&&s.u===world.shop),
     enter(v){
       const i=door.inside,root=v.root
-      world={going:false,n:door.level,lift:null,shop:null,bench:null,good:{x:i.x,z:i.z,y:i.y},levels:new Map(),work:null,steps:escalators(m,root),cab:cabin(m,root)}
-      for(const l of m.levels)world.levels.set(l.n,{l,g:null,base:null,parts:[],people:[],seated:[],shops:[],ready:false,work:null})
+      world={going:false,n:door.level,lift:null,shop:null,bench:null,good:{x:i.x,z:i.z,y:i.y},levels:new Map(),work:null,steps:escalators(m,root),cab:cabin(m,root),left:true}
+      for(const l of m.levels)world.levels.set(l.n,{l,g:null,base:null,parts:[],people:[],seated:[],shops:[],work:null,
+        text:data.name+' · '+l.n+'. korrus · '+l.title+' · lift, trepp ja eskalaatorid keskel · uksed viivad tänavale'})
       v.warp(i.x,i.z,i.a);p.y=i.y+.09;v.solids=levelOf(m,door.level).solids
       // The floor's shell and the stretches round the door stand before the first picture.
       const rec=world.levels.get(door.level);rec.work=raise(m,rec.l,root,rec)
@@ -190,10 +190,10 @@ function room(door){
 function raising(m){
   let best=null,d=1/0
   for(const q of world.levels.values()){const e=Math.abs(q.l.n-world.n);if(q.work!=='done'&&e<d){d=e;best=q}}
+  world.left=!!best
   if(!best)return
   best.work??=raise(m,best.l,w.root,best)
   if(best.work.next().done)best.work='done'
-  world.left=best.work==='done'&&d===0?0:1
 }
 // What holds the player: the level's solids, the moving steps, the lift, and the last good spot if they ever got out.
 function walls(m,dt){
@@ -221,24 +221,31 @@ function walls(m,dt){
   if(!k&&G.grounded&&p.y<y+.2){world.good.x=p.x;world.good.z=p.z;world.good.y=y}
   world.shop=roomAt(levelOf(m,n),p.x,p.z)
 }
-const reachOf=(v,x,z)=>Math.hypot(Math.max(v[0]-x,0,x-v[2]),Math.max(v[1]-z,0,z-v[3]))
-// Which floors and stretches are drawn from here.
+// Which floors and stretches are drawn from here: worked out again after a step or two, on another floor and while the
+// floors are being built.
+const near=(o,r)=>{
+  if(o.room)return Math.hypot(o.room.x-p.x,o.room.z-p.z)<22
+  for(let i=0;i<o.units.length;i++)if(Math.hypot(o.units[i].x-p.x,o.units[i].z-p.z)<r)return true
+  return false
+}
 function show(m){
-  const i=m.levels.findIndex(l=>l.n===world.n)
-  m.levels.forEach((l,k)=>{
-    const q=world.levels.get(l.n)
-    if(!q.g)return
-    if(k===i){q.g.visible=q.base.visible=true;q.near=false;for(const o of q.parts)o.g.visible=o.room?Math.hypot(o.room.x-p.x,o.room.z-p.z)<22:o.units.some(u=>Math.hypot(u.x-p.x,u.z-p.z)<FAR);return}
-    // Through the well between the two floors.
-    const well=Math.abs(k-i)===1?m.levels[Math.max(i,k)].voids:null
-    const d=well?Math.min(...well.map(v=>reachOf(v,p.x,p.z))):1/0
-    q.near=d<18;q.g.visible=q.base.visible=d<50
-    for(const o of q.parts)o.g.visible=q.near&&o.near
-  })
   world.cab.position.y=world.lift?world.lift.y:yOf(m,world.n)
+  if(!world.left&&world.shown===world.n&&Math.hypot(p.x-world.sx,p.z-world.sz)<.7)return
+  world.shown=world.n;world.sx=p.x;world.sz=p.z
+  const i=m.levels.findIndex(l=>l.n===world.n)
+  for(let k=0;k<m.levels.length;k++){
+    const q=world.levels.get(m.levels[k].n)
+    if(!q.g)continue
+    if(k===i){q.g.visible=true;q.near=false;for(const o of q.parts)o.g.visible=near(o,FAR);continue}
+    // Through the wells between the two floors.
+    let d=1/0
+    if(Math.abs(k-i)===1)for(const v of m.levels[Math.max(i,k)].voids||[])d=Math.min(d,Math.hypot(Math.max(v[0]-p.x,0,p.x-v[2]),Math.max(v[1]-p.z,0,p.z-v[3])))
+    q.near=d<18;q.g.visible=d<50
+    for(const o of q.parts)o.g.visible=q.near&&o.near
+  }
 }
 function prompts(m,rec,t){
-  const l=rec.l,said=[]
+  const l=rec.l
   if(world.bench){
     if(p.moving||p.jump||Math.hypot(p.x-world.bench.x,p.z-world.bench.z)>.5){world.bench=null;delete p.bench;net.update()}
     else{p.y=yOf(m,world.n)+.505;G.vy=0;G.grounded=true;w.prompt('E','Tõuse pingilt',()=>{const b=world.bench;world.bench=null;delete p.bench;p.x=b.x-Math.sin(p.a)*.75;p.z=b.z-Math.cos(p.a)*.75;p.y=yOf(m,world.n)+.09;net.update()});return 'E tõuse'}
@@ -246,7 +253,7 @@ function prompts(m,rec,t){
   if(world.lift)return data.name+' · lift sõidab'
   if(world.shop){
     const s=rec.shops.find(s=>s.u===world.shop)
-    if(s){for(const o of s.more){const text=o.tick?.(t);if(text)said.push(text)}return [s.place.name,...said].join(' · ')}
+    if(s){const said=[];for(const o of s.more){const text=o.tick?.(t);if(text)said.push(text)}return [s.place.name,...said].join(' · ')}
   }else for(const s of rec.shops)if(Math.hypot(s.u.x-p.x,s.u.z-p.z)<14)for(const o of s.more)o.tick?.(t)
   if(inLift(m,p.x,p.z))w.prompt('E','Lift · vali korrus',()=>{
     releaseMouse()
@@ -270,7 +277,7 @@ function prompts(m,rec,t){
       w.prompt('E',u.name+' · '+label(key),()=>eat(key));break
     }
   }
-  return data.name+' · '+l.n+'. korrus · '+l.title+' · lift, trepp ja eskalaatorid keskel · uksed viivad tänavale'
+  return rec.text
 }
 testApi({mall:{
   enter:id=>enter(room(mall().doors.find(d=>d.id===id)||mall().doors[0])),get doors(){return Object.fromEntries(doors)},get plan(){return mall()},
