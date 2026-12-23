@@ -2,13 +2,13 @@
 // part): those built inside their houses whose door is open or who hold the player, and a place's separate room.
 // B1210, B1221, B1226: and the street lamps, lit signs and adverts nearest the camera, which night.js offers each frame.
 import {T} from './art.js'
-import {ROOMS,PER_ROOM,LAMPS,lightRoom,pack,openness,roomGlsl,boxGlsl,patchChunks,nearest,lampsFor,shareAt,packLamp} from './near-light-rules.js'
+import {ROOMS,PER_ROOM,LAMPS,lightRoom,pack,packCover,openness,roomGlsl,boxGlsl,patchChunks,nearest,lampsFor,shareAt,packLamp} from './near-light-rules.js'
 import {rooms} from './interiors.js'
 import {openNow} from './daypart.js'
 import {isWebGPU} from './renderer-rules.js'
 import {G,onFrame,testApi,w,renderer} from './game.js'
 
-// [0]: the number of lamps, that of rooms, -, -; then the rooms, then the lamps. One array for every material: three.js keeps a typed array as it
+// [0]: the number of lamps, that of rooms, how much a hall's picture shows (B1248), -; then the rooms, then the lamps. One array for every material: three.js keeps a typed array as it
 // is when it copies the uniforms of a material, so one write here reaches them all.
 const FIRST=1,LIT=FIRST+ROOMS*PER_ROOM,list=new Float32Array((LIT+LAMPS*2)*4),head=`uniform vec4 nearLights[${list.length/4}];\n`
 export const nearLights={value:list},roomBox=head+boxGlsl(FIRST) // for ao.js
@@ -20,6 +20,9 @@ T.UniformsLib.lights.nearLights=nearLights
 // A room's numbers are worked out once: interiors.js makes a new record for a new room.
 const known=new WeakMap()
 let apart=null,apartOf=null
+// B1248 (room-mirror.js): a built room's numbers, those of the separate room one is in, the covered places nearby.
+export const covers=[],recordOf=rec=>own(rec),apartNow=()=>w.game&&apartOf&&apartOf===(w.game.shell||w.shell)?apart:null
+export const setHall=share=>{list[2]=share}
 function own(rec){
   let q=known.get(rec)
   if(!q)known.set(rec,q=lightRoom({f:rec.f,y0:rec.y0,h:rec.h,place:rec.place,size:rec.size}))
@@ -39,6 +42,7 @@ onFrame(503,()=>{
     q.open=openness(rec.open,openNow(rec.place))
     if(rec.g.visible||q.open>0)put(q)
   }
+  if(!w.game)for(const q of covers)if(count<ROOMS&&q.mirror>0)packCover(list,FIRST+PER_ROOM*count++,q)
   list[1]=isWebGPU(renderer)?0:count
 })
 // night.js: start() with the frame's first lamp (whether there are any this frame: the tier, no minigame, WebGL), then

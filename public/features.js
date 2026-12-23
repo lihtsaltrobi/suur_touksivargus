@@ -25,6 +25,7 @@ import './prompts.js'
 import './interiors.js' // B1529
 import './doors.js' // B1160
 import './near-light.js' // B1222: the rooms' own light
+import './room-mirror.js' // B1248: and what smooth things mirror there
 import './tartu-jaam-hall.js' // B1612
 import './erm-hall.js' // B1613
 import './sync.js'

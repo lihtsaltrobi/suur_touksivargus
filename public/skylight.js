@@ -18,6 +18,7 @@ import {G,testApi,scene,renderer} from './game.js'
 import {isWebGPU} from './renderer-rules.js'
 import {variant,compileAs} from './precompile.js'
 import {others} from './precompile-rules.js'
+import {roomShader} from './room-mirror-rules.js'
 
 // A standard material with the map takes its fill from it instead of the hemisphere, and reflects by its class.
 Object.assign(T.ShaderChunk,patchChunks(T.ShaderChunk))
@@ -29,6 +30,13 @@ const envScene=new T.Scene()
 envScene.add(new T.Mesh(new T.SphereGeometry(10,32,16),new T.ShaderMaterial({uniforms:u,side:T.BackSide,depthWrite:false,depthTest:false,
   toneMapped:false,fog:false,vertexShader:'varying vec3 vWay;\nvoid main() {\n\tvWay = position;\n\tgl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );\n}',
   fragmentShader:skyShader+'\n'+envShader})))
+// B1248: the box of a room (room-mirror-rules.js roomLook), drawn the same way.
+const v3=()=>({value:new T.Vector3()}),r={roomTurn:{value:new T.Vector2(1,0)},roomDoor:{value:new T.Vector2()},roomBox:{value:new T.Vector4(5,-5,5,3)},
+  roomBand:{value:new T.Vector4(0,0,1,0)},roomWall:v3(),roomFloor:v3(),roomCeiling:v3(),roomLight:v3(),roomStreet:v3(),
+  roomGoods:{value:[new T.Vector3(),new T.Vector3(),new T.Vector3()]},roomRow:{value:0},roomLamp:{value:0}}
+const roomScene=new T.Scene()
+roomScene.add(new T.Mesh(envScene.children[0].geometry,new T.ShaderMaterial({uniforms:r,side:T.BackSide,depthWrite:false,depthTest:false,
+  toneMapped:false,fog:false,vertexShader:envScene.children[0].material.vertexShader,fragmentShader:roomShader})))
 const probe=new T.LightProbe();probe.name='Taevavalgus'
 // B1814: the houses round the player in the glass (mirror-rules.js): two small panoramas, the last and the new one, faded
 // over FADE seconds. The next one is drawn a little a frame into the texture that has faded out (cityMirror, city-mirror.js).
@@ -65,16 +73,39 @@ function generator(){
   pmrem.compileCubemapShader()
   return pmrem
 }
+// B1248: scene.environment holds two such maps side by side, the sky's on the left and a room's on the right (read by
+// near-light-rules.js textureCubeUV). Each is drawn into the generator's target and copied over, on the graphics card.
+let both=null
+const corner=new T.Vector2()
+function drawInto(from,right){
+  const g=generator()
+  g.fromScene(from,0,.1,100,{size:SIZE})
+  if(!both){
+    g.fromScene(roomScene,0,.1,100,{size:SIZE});g.fromScene(from,0,.1,100,{size:SIZE}) // the room's program is built at the start
+    const t=target.texture
+    both=new T.WebGLRenderTarget(target.width*2,target.height,{magFilter:t.magFilter,minFilter:t.minFilter,generateMipmaps:false,type:t.type,format:t.format,colorSpace:t.colorSpace,depthBuffer:false})
+    both.texture.mapping=t.mapping;both.texture.name='Peegeldused'
+  }
+  renderer.initRenderTarget(both)
+  renderer.copyTextureToTexture(target.texture,both.texture,null,corner.set(right?target.width:0,0))
+}
+// The picture of a room: roomLook's numbers.
+export function roomPicture(q){
+  r.roomTurn.value.fromArray(q.turn);r.roomDoor.value.fromArray(q.door);r.roomBox.value.fromArray(q.box);r.roomBand.value.fromArray(q.band)
+  r.roomWall.value.fromArray(q.wall);r.roomFloor.value.fromArray(q.floor);r.roomCeiling.value.fromArray(q.ceiling);r.roomLight.value.fromArray(q.light)
+  r.roomStreet.value.fromArray(q.street);q.goods.forEach((c,i)=>r.roomGoods.value[i].fromArray(c));r.roomRow.value=q.row;r.roomLamp.value=q.lamp
+  drawInto(roomScene,true)
+}
 const setColor=(c,rgb)=>c.setRGB(rgb[0],rgb[1],rgb[2],T.LinearSRGBColorSpace)
 function draw(env){
   setColor(u.skyZenith.value,env.zenith);setColor(u.skyMid.value,env.mid);setColor(u.skyHorizon.value,env.horizon);setColor(u.skyGlow.value,env.glow)
   u.skySun.value.fromArray(env.sun);u.envGain.value=env.gain;u.envSat.value=env.sat;u.envRoom.value=env.room;u.envBand.value.fromArray(env.band)
   setColor(u.envGround.value,env.ground);setColor(u.envRoomSky.value,env.roomSky);setColor(u.envRoomGround.value,env.roomGround)
   const t0=performance.now()
-  generator().fromScene(envScene,0,.1,100,{size:SIZE})
+  drawInto(envScene,false)
   const ms=performance.now()-t0
   stats.regens++;stats.ms=+ms.toFixed(2);stats.maxMs=Math.max(stats.maxMs,stats.ms)
-  stats.bytes=target?target.width*target.height*8*2:0 // half-float RGBA, and the generator's ping-pong target of the same size
+  stats.bytes=target?target.width*target.height*8*4:0 // half-float RGBA: the generator's two targets and the pair (B1248)
 }
 // The tier in use: a new one only after it held SWITCH real seconds, as it recompiles the standard materials.
 // B1686: and once the programs for it are built. They were made at the loading screen (precompile.js); what came into
@@ -95,9 +126,9 @@ function pick(dt){
 // environment or none (made now if this tier never had it: only its size matters to the programs). Returns the undo.
 function lightAs(t){
   const ibl=t==='ibl',had=probe.parent===scene,env=scene.environment
-  if(ibl&&!target)generator().fromScene(envScene,0,.1,100,{size:SIZE})
+  if(ibl&&!both)drawInto(envScene,false)
   if(ibl!==had){if(ibl)scene.add(probe);else probe.removeFromParent()}
-  scene.environment=ibl?target.texture:null
+  scene.environment=ibl?both.texture:null
   return ()=>{
     if(had!==(probe.parent===scene)){if(had)scene.add(probe);else probe.removeFromParent()}
     scene.environment=env
@@ -134,7 +165,7 @@ export function skylit(hemi,at){
   }
   // Adding or taking away the probe and the map recompiles the lit materials, so only on a change of tier.
   if(ibl!==(probe.parent===scene)){if(ibl)scene.add(probe);else probe.removeFromParent()}
-  const env=ibl&&target?target.texture:null
+  const env=ibl&&both?both.texture:null
   if(scene.environment!==env)scene.environment=env
 }
 testApi({skylight:{stats,city,get tier(){return tier},set tier(v){forced=v;tier=v??tier;wanted=null;last=null},

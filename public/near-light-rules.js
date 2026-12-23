@@ -56,7 +56,7 @@ export function lampsOf(place){
 // A separate room (closed) has no street before it: all of it is inside. gain makes the floor's middle LIGHT.floor.
 export function lightRoom({f=frame(0,0,0),y0=0,h=plain.tall,place=null,size=null,closed=false}={}){
   const half=size?.half??f.r?.half??plain.half,back=size?.back??f.r?.back??plain.back,X=half-.4
-  const q={f,y0,h,half,back,X,row:X>4?X/2:0,colour:lampsOf(place),closed,open:0,gain:1}
+  const q={f,y0,h,half,back,X,row:X>4?X/2:0,colour:lampsOf(place),closed,place,open:0,gain:1,mirror:0} // mirror: how much its own picture shows (B1248)
   q.gain=LIGHT.floor/lampsAt(q,{x:0,y:0,z:(back+plain.front)/2},{x:0,y:1,z:0})
   return q
 }
@@ -108,8 +108,18 @@ export function pack(out,i,q){
   out[o]=f.x;out[o+1]=q.y0;out[o+2]=f.z;out[o+3]=q.closed?-1:q.open
   out[o+4]=Math.cos(f.a);out[o+5]=Math.sin(f.a);out[o+6]=q.half;out[o+7]=q.back
   out[o+8]=q.colour[0];out[o+9]=q.colour[1];out[o+10]=q.colour[2];out[o+11]=q.h
-  out[o+12]=q.row;out[o+13]=q.gain;out[o+14]=out[o+15]=0
+  out[o+12]=q.row;out[o+13]=q.gain;out[o+14]=q.mirror||0;out[o+15]=0
 }
+// B1248: a covered place (room-mirror-rules.js cover) in the same list: it changes no light, only what smooth things mirror.
+export function packCover(out,i,q){
+  const {f}=q,o=i*4
+  out[o]=f.x;out[o+1]=q.y0;out[o+2]=f.z;out[o+3]=0
+  out[o+4]=Math.cos(f.a);out[o+5]=Math.sin(f.a);out[o+6]=q.half;out[o+7]=q.back
+  out[o+8]=out[o+9]=out[o+10]=0;out[o+11]=q.h
+  out[o+12]=out[o+13]=0;out[o+14]=q.mirror||0;out[o+15]=q.reach
+}
+// How far a point (room-local) is in under a cover: 0 at its opening, 1 reach metres in.
+export const underAt=(q,l)=>1-smooth(facade-q.reach,facade-.01,l.z)
 
 // The same in GLSL. nearRooms(at, n): at from the camera and n in the world's axes; sets roomIn (insideAt),
 // roomLamps (the room's light there, spill outside) and roomDay (dayAt). first: where the rooms begin in the list.
@@ -120,7 +130,7 @@ const L=LIGHT
 export const roomGlsl=first=>`#ifdef NEAR_OUTSIDE
 const float roomIn=0.,roomDay=0.;vec3 roomLamps=vec3(0.);const vec3 roomTone=vec3(0.);
 #else
-float roomIn=0.,roomDay=0.;vec3 roomLamps=vec3(0.),roomTone=vec3(0.);
+float roomIn=0.,roomDay=0.,roomSee=0.,roomOwn=0.;vec3 roomLamps=vec3(0.),roomTone=vec3(0.);
 #endif
 void nearRooms(vec3 at,vec3 n){
 	for(int i=0;i<${ROOMS};i++){
@@ -138,6 +148,7 @@ void nearRooms(vec3 at,vec3 n){
 			roomLamps+=c.rgb*spill;
 			#else
 			vec4 e=nearLights[${first+3}+i*${PER_ROOM}];
+			if(e.w>0.){roomSee=max(roomSee,e.z*(1.-smoothstep(${F(facade)}-e.w,${F(facade-.01)},l.z)));roomOwn=1.;continue;}
 			float inner=a.w<0.?1.:1.-smoothstep(${F(plain.front-.35)}-(l.y<${F(door.top)}?.8-.8*smoothstep(${F(door.half)},${F(door.half+.25)},abs(l.x)):0.),${F(facade-.01)},l.z),lamps=0.;
 			if(inner>0.){
 				float top=c.w-.21,y=top-l.y;
@@ -154,7 +165,7 @@ void nearRooms(vec3 at,vec3 n){
 					roomDay=${F(L.day)}*a.w*(.35+.65*max(0.,dot(m,v)/sqrt(r+1e-4)))/(1.+r*${F(L.lost)});
 				}
 			}
-			roomIn=max(roomIn,inner);roomLamps+=c.rgb*mix(spill,lamps,inner);roomTone+=c.rgb*inner*${F(L.floor/Math.PI)};
+			roomIn=max(roomIn,inner);if(inner>0.){roomSee=max(roomSee,inner);roomOwn=max(roomOwn,e.z);}roomLamps+=c.rgb*mix(spill,lamps,inner);roomTone+=c.rgb*inner*${F(L.floor/Math.PI)};
 			#endif
 		}
 	}
@@ -166,6 +177,7 @@ export const boxGlsl=first=>`float roomAt(vec3 at){
 	for(int i=0;i<${ROOMS};i++){
 		if(float(i)>=nearLights[0].y)break;
 		vec4 a=nearLights[${first}+i*${PER_ROOM}],b=nearLights[${first+1}+i*${PER_ROOM}];
+		if(nearLights[${first+3}+i*${PER_ROOM}].w>0.)continue;
 		vec3 d=at-a.xyz;float x=d.x*b.x-d.z*b.y,z=d.x*b.y+d.z*b.x;
 		if(d.y>-.6&&d.y<nearLights[${first+2}+i*${PER_ROOM}].w&&abs(x)<b.z&&z>b.w&&z<${F(facade-.01)})return 1.;
 	}
@@ -294,7 +306,19 @@ if ( nearLights[ 0 ].x > 0.0 && roomIn < 1.0 ) {
 // B1249: three.js's look into the sky's map (textureCubeUV), the same to the last texel: which face and where on it is
 // worked out once for the two mips it mixes, not once each through a dozen branches, and there is no way out in the middle.
 // It is in every lit surface's program, and with the lamps' part above it was half of what the walls' took to build.
-const skyGlsl=`	vec4 textureCubeUV( sampler2D envMap, vec3 sampleDir, float roughness ) {
+// B1248: in the game's own materials the texture holds two such maps side by side, the sky's and that of the room the
+// player is at (skylight.js, room-mirror-rules.js). roomLook: whether this point wants the room's too; roomSeen is what it shows.
+const skyGlsl=`	#ifdef STANDARD
+		#define SKY_TEXEL ( CUBEUV_TEXEL_WIDTH * 0.5 )
+		#ifndef NEAR_OUTSIDE
+			#define ROOM_MIRROR
+			bool roomLook = false;
+			vec3 roomSeen = vec3( 0.0 );
+		#endif
+	#else
+		#define SKY_TEXEL CUBEUV_TEXEL_WIDTH
+	#endif
+	vec4 textureCubeUV( sampler2D envMap, vec3 sampleDir, float roughness ) {
 		float mip = clamp( roughnessToMip( roughness ), cubeUV_m0, CUBEUV_MAX_MIP );
 		vec3 a = abs( sampleDir );
 		bool alongX = a.x > a.z && a.x > a.y, alongZ = a.x <= a.z && a.z > a.y;
@@ -303,8 +327,11 @@ const skyGlsl=`	vec4 textureCubeUV( sampler2D envMap, vec3 sampleDir, float roug
 		vec2 uv = 0.5 * ( p.xy / abs( p.z ) + 1.0 ), mips = floor( mip ) + vec2( 0.0, 1.0 ), size = exp2( max( mips, cubeUV_minMipLevel ) );
 		vec2 x = uv.x * ( size - 2.0 ) + 1.0 + p.w * size + max( cubeUV_minMipLevel - mips, 0.0 ) * 3.0 * cubeUV_minTileSize;
 		vec2 y = uv.y * ( size - 2.0 ) + 1.0 + ( p.z > 0.0 ? 0.0 : 1.0 ) * size + 4.0 * ( exp2( CUBEUV_MAX_MIP ) - size );
-		x *= CUBEUV_TEXEL_WIDTH;
+		x *= SKY_TEXEL;
 		y *= CUBEUV_TEXEL_HEIGHT;
+		#ifdef ROOM_MIRROR
+		if ( roomLook ) roomSeen = mix( textureLod( envMap, vec2( x.x + 0.5, y.x ), 0.0 ).rgb, textureLod( envMap, vec2( x.y + 0.5, y.y ), 0.0 ).rgb, fract( mip ) );
+		#endif
 		return vec4( mix( textureLod( envMap, vec2( x.x, y.x ), 0.0 ).rgb, textureLod( envMap, vec2( x.y, y.y ), 0.0 ).rgb, fract( mip ) ), 1.0 );
 	}
 #endif`
@@ -331,10 +358,17 @@ if ( nearLights[ 0 ].y > 0.0 ) nearRooms( nearAt, nearNormal );`)
     lights_physical_pars_fragment:table,
     lights_pars_begin:glsl+c.lights_pars_begin,
     lights_fragment_begin:begin,
-    // Smooth things mirror the room, not the sky over its roof.
-    lights_fragment_maps:c.lights_fragment_maps+`
+    // Smooth things mirror the room, not the sky over its roof: its own picture (B1248) as far as it shows, else a light
+    // ceiling over a dark floor. nearLights[0].z: a hall without a frame, whose picture everything mirrors.
+    lights_fragment_maps:`#ifdef ROOM_MIRROR
+	if ( nearLights[ 0 ].z > 0.0 ) { roomSee = max( roomSee, nearLights[ 0 ].z ); roomOwn = 1.0; }
+	roomLook = roomSee * roomOwn > 0.0;
+#endif
+`+c.lights_fragment_maps+`
 #if defined( USE_ENVMAP ) && defined( RE_IndirectSpecular )
-	if ( roomIn > 0.0 ) radiance = mix( radiance, roomTone * mix( ${F(L.mirror[0])}, ${F(L.mirror[1])}, smoothstep( -0.4, 0.6, reflect( - ( vec4( geometryViewDir, 0.0 ) * viewMatrix ).xyz, nearNormal ).y ) ), roomIn );
+	#ifdef ROOM_MIRROR
+	if ( roomSee > 0.0 ) radiance = mix( radiance, mix( roomTone * mix( ${F(L.mirror[0])}, ${F(L.mirror[1])}, smoothstep( -0.4, 0.6, reflect( - ( vec4( geometryViewDir, 0.0 ) * viewMatrix ).xyz, nearNormal ).y ) ), roomSeen, roomOwn ), roomSee );
+	#endif
 #endif`,
   }
 }
