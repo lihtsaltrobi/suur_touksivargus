@@ -11,8 +11,8 @@ import {post} from './props-rules.js'
 export function roadPosts(t,signs,mesh,ground){
   const light=(o,kind,{x,z},r,h)=>{
     if(!o.lamps)return
-    const y=ground(x,z),q=o.thing=stand(t,thing(kind,x,y,z),[],post(x,z,r,y+h)),{mesh,at,unlit}=o.lamps
-    q.plate=o.plate
+    const y=ground(x,z),q=o.thing=stand(t,thing(kind,x,y,z),o.model?[o.model]:[],post(x,z,r,y+h)),{mesh,at,unlit}=o.lamps
+    if(!o.model)q.plate=o.plate // B1825: the model is the thing's own part until the tile is batched
     unlit.forEach((colour,k)=>q.parts.push({mesh,i:at+k,colour}))
   }
   for(const s of t.signals){

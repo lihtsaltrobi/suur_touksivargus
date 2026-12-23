@@ -6,6 +6,7 @@
 import {T,cyl} from './art.js'
 import {thing,stand} from './thing-rules.js'
 import {post} from './props-rules.js'
+import {place} from './street-model.js'
 import {SIGN,CODE,LIMITS,PLACE,plateLimit,limitSpots,onewaySpots,parkSpots,pointSpots,settle,poles} from './signs-rules.js'
 import {builtUp} from './speeding-rules.js'
 import {town,testApi} from './game.js'
@@ -75,7 +76,7 @@ export function signArt(t,list,ground){
   const cell=n=>[n%COLS*CELL,Math.floor(n/COLS)*CELL]
   for(const pole of list){
     const y=ground(pole.x,pole.z),{x,z,a}=pole,nx=Math.sin(a),nz=Math.cos(a)
-    const stick=cyl(t.g,0x8d9196,x,y+pole.top/2,z,.07,pole.top,.07)
+    const stick=place(t.g,'signpole',{x,y,z,a,scale:[1,pole.top,1]})||cyl(t.g,0x8d9196,x,y+pole.top/2,z,.07,pole.top,.07) // B1825
     const q=stand(t,thing('sign',x,y,z),[stick],post(x,z,.08,y+pole.top))
     q.plate={from:xyz.length/3,count:pole.plates.length*8}
     for(const plate of pole.plates){

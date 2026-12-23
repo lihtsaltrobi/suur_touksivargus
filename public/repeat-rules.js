@@ -85,8 +85,8 @@ export function nudge(x,z){
 export const benchLooks=[ // seat slats, back slats, top of the back
   [0xd18c52,0xce7834,0xffba65],[0x9a6a44,0x8a5a36,0xb98656],[0x5f7f5a,0x55744f,0x7f9f77],[0xb4553f,0xa34a36,0xd07a5f]
 ]
-export const binLooks=[ // body, ribs, lid
-  [0x126258,0x238070,0x285951],[0x4a5258,0x5d666d,0x3c4349],[0x1f4f78,0x2c6492,0x24496b]
+export const binLooks=[ // body, ribs, lid; B1825: the last one square, of boards (ribs) round a dark frame
+  [0x126258,0x238070,0x285951],[0x4a5258,0x5d666d,0x3c4349],[0x1f4f78,0x2c6492,0x24496b],[0x35424b,0xd48b49,0x414d55,true]
 ]
 // B1712: the crowns' two tones (tree-rules.js CROWN), as they are and a little darker or lighter, not lime.
 export const bushLooks=[[0x5d8c3c,0x94bd57],[0x568237,0x9ec95d],[0x639540,0x89b050]]

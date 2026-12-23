@@ -42,11 +42,13 @@ function pieces(q){
   for(const plate of platesOf(q)){
     if(!plate.mesh)continue
     const {mesh,from,count}=plate,geometry=new T.BufferGeometry()
-    for(const name of ['position','uv','normal','color','signInk','signBack']){
+    for(const name of ['position','uv','normal','color','signInk','signBack','grime','variety']){
       const a=mesh.geometry.attributes[name],was=name==='position'&&plate.was
       if(!a)continue // B1617: the advert mesh is lit, so its plates take their normals along; B1240: decals their tints; B1704: atlas signs their two colours
-      geometry.setAttribute(name,new T.BufferAttribute(was?was.slice():a.array.slice(from*a.itemSize,(from+count)*a.itemSize),a.itemSize))
+      geometry.setAttribute(name,new T.BufferAttribute(was?was.slice():a.array.slice(from*a.itemSize,(from+count)*a.itemSize),a.itemSize,a.normalized))
     }
+    // B1825: the lamp of a knocked over post is out (street-model.js: alpha 0 glows).
+    if(plate.faces&&geometry.attributes.color?.itemSize===4)for(let i=3;i<count*4;i+=4)geometry.attributes.color.array[i]=255
     // Quads, or the faces it names (B1808: a traffic light's post and head, jams-art.js planted()).
     geometry.setIndex(plate.faces?Array.from(mesh.geometry.index.array.subarray(plate.faces[0],plate.faces[0]+plate.faces[1]),n=>n-from)
       :Array.from({length:count/4},(_,k)=>[0,1,2,2,1,3].map(n=>n+k*4)).flat())
@@ -65,16 +67,18 @@ function hide(q){
     if(!plate.mesh)continue
     const {mesh,from,count}=plate,a=mesh.geometry.attributes.position
     plate.was=a.array.slice(from*3,(from+count)*3)
-    a.array.fill(0,from*3,(from+count)*3);a.needsUpdate=true
+    a.array.fill(0,from*3,(from+count)*3);sent(a,from,count)
   }
   clear(q)
 }
 function place(mesh,i,m){mesh.setMatrixAt(i,m);mesh.instanceMatrix.addUpdateRange(i*16,16);mesh.instanceMatrix.needsUpdate=true}
+// B1825: only its own corners go to the graphics card again, not the whole tile's.
+function sent(a,from,count){a.addUpdateRange(from*3,count*3);a.needsUpdate=true}
 function mend(q){
   if(!q.was)return
   q.parts.forEach(({mesh,i},k)=>place(mesh,i,q.was[k]))
   for(const o of q.meshes)o.visible=true
-  for(const plate of platesOf(q))if(plate.was){const a=plate.mesh.geometry.attributes.position;a.array.set(plate.was,plate.from*3);a.needsUpdate=true}
+  for(const plate of platesOf(q))if(plate.was){const a=plate.mesh.geometry.attributes.position;a.array.set(plate.was,plate.from*3);sent(a,plate.from,plate.count)}
   delete q.was;restore(q)
 }
 // One flying body out of some pieces: its own middle is the origin and the way it flies is -z.
@@ -90,7 +94,9 @@ function body(list,plates,q,angle,speed,n,count){
   for(const {geometry,material,matrix,own} of plates){
     const mesh=new T.Mesh(geometry,material);mesh.matrixAutoUpdate=false;mesh.matrix.copy(inv).multiply(matrix)
     mesh.userData.tileGeometry=!!own;spin.add(mesh)
-    geometry.computeBoundingBox();bounds.union(geometry.boundingBox.clone().applyMatrix4(mesh.matrix))
+    // B1825: corner by corner for a piece of the tile's mesh: its own box lies square to the map, not to the flight.
+    if(own){const at=geometry.attributes.position,v=new T.Vector3();for(let i=0;i<at.count;i++)bounds.expandByPoint(v.fromBufferAttribute(at,i).applyMatrix4(mesh.matrix))}
+    else{geometry.computeBoundingBox();bounds.union(geometry.boundingBox.clone().applyMatrix4(mesh.matrix))}
   }
   const middle=bounds.getCenter(new T.Vector3()),size=bounds.getSize(new T.Vector3()).multiplyScalar(.5)
   const turned=new T.Group();turned.add(...spin.children);turned.position.copy(middle).negate();spin.add(turned)
@@ -104,19 +110,51 @@ function body(list,plates,q,angle,speed,n,count){
   bodies.push(b)
   return b
 }
+// B1825: the boards, bars and panes a model is made of (bodies that share no corner), with their length and middle.
+const BOARDS=9
+function split(o){
+  const {position}=o.geometry.attributes,faces=o.geometry.index,of=Array.from({length:position.count},(_,i)=>i),parts=new Map()
+  if(!faces)return []
+  const root=i=>{while(of[i]!==i)i=of[i]=of[of[i]];return i}
+  for(let i=0;i<faces.count;i+=3){const a=root(faces.getX(i));of[root(faces.getX(i+1))]=a;of[root(faces.getX(i+2))]=a}
+  for(let i=0;i<faces.count;i++){const r=root(faces.getX(i));if(!parts.has(r))parts.set(r,[]);parts.get(r).push(faces.getX(i))}
+  const b=new T.Box3(),v=new T.Vector3()
+  return [...parts.values()].map(list=>{
+    b.makeEmpty();for(const n of list)b.expandByPoint(v.fromBufferAttribute(position,n))
+    return {of:o,list,corners:new Set(list).size,size:b.min.distanceTo(b.max),at:b.getCenter(new T.Vector3()).applyMatrix4(o.matrix)}
+  })
+}
+// Those faces of a plate (list: the corners of each) as a shape of their own.
+function cut(o,list){
+  const own=[...new Set(list)],to=new Map(own.map((n,i)=>[n,i])),geometry=new T.BufferGeometry()
+  for(const [name,a] of Object.entries(o.geometry.attributes)){
+    const k=a.itemSize,data=new a.array.constructor(own.length*k)
+    own.forEach((n,i)=>{for(let c=0;c<k;c++)data[i*k+c]=a.array[n*k+c]})
+    geometry.setAttribute(name,new T.BufferAttribute(data,k,a.normalized))
+  }
+  geometry.setIndex(list.map(n=>to.get(n)))
+  return {geometry,material:o.material,matrix:o.matrix,own:true}
+}
 function fly(q,angle,speed){
-  const {list,plates}=pieces(q),{apart}=things[q.kind]
+  const {list,plates:whole}=pieces(q),{apart}=things[q.kind],plates=apart?whole.flatMap(split):whole
   if(!apart)body(list,plates,q,angle,speed,0,1)
   else{
     // The long boards and panes go each their own way, the small iron stays with one of the two ends.
-    const size=new T.Vector3(),at=new T.Vector3(),ends=[[],[]],long=[]
+    const size=new T.Vector3(),at=new T.Vector3(),ends=[[],[]],long=[],end=(x,z)=>(x-q.x)*Math.cos(q.a||0)-(z-q.z)*Math.sin(q.a||0)>0?0:1
     for(const part of list){
       const e=part.matrix.elements;size.set(Math.hypot(e[0],e[1],e[2]),Math.hypot(e[4],e[5],e[6]),Math.hypot(e[8],e[9],e[10]))
       if(Math.max(size.x,size.y,size.z)>1)long.push(part)
-      else{at.setFromMatrixPosition(part.matrix);ends[(at.x-q.x)*Math.cos(q.a||0)-(at.z-q.z)*Math.sin(q.a||0)>0?0:1].push(part)}
+      else{at.setFromMatrixPosition(part.matrix);ends[end(at.x,at.z)].push(part)}
     }
-    const groups=[...long.map(part=>[part]),...ends.filter(l=>l.length)]
-    groups.forEach((l,n)=>body(l,[],q,angle,speed,n,groups.length))
+    // B1825: the same for the parts of a model: the longest boards and panes, and the rest with its end.
+    const rest=[new Map(),new Map()],flat=[]
+    for(const o of plates.sort((p,q)=>q.size-p.size)){
+      if(o.size>1&&flat.length<BOARDS)flat.push(cut(o.of,o.list))
+      else if(o.size>.15||o.corners>4){const l=rest[end(o.at.x,o.at.z)];l.set(o.of,[...l.get(o.of)||[],...o.list])} // not a dot off the glass
+    }
+    const ironOf=k=>[...rest[k]].map(([o,list])=>cut(o,list))
+    const groups=[...long.map(part=>[[part],[]]),...flat.map(o=>[[],[o]]),...ends.map((l,k)=>[l,ironOf(k)]).filter(([l,o])=>l.length+o.length)]
+    groups.forEach(([l,o],n)=>body(l,o,q,angle,speed,n,groups.length))
   }
   // The oldest wreckage makes room; never what is in the hands.
   while(bodies.length>most){const i=bodies.findIndex(b=>b!==held);dispose(bodies[i].g);bodies.splice(i,1)}

@@ -6,6 +6,7 @@ import {T,batch,dispose,box,cyl,twoSided} from '../public/art.js'
 import {together,most} from '../public/batch-rules.js'
 import {thing,stand} from '../public/thing-rules.js'
 import {lightArt,shows,showWalk,signalLamps} from '../public/jams-art.js'
+import {without} from '../public/street-model.js' // B1825: these are the shapes drawn when its file is missing
 import {animal,wholeOf} from '../public/animals.js'
 import {split} from '../public/pieces.js'
 import {wipe,wipes,sweep} from '../public/parts-rules.js'
@@ -74,7 +75,7 @@ test("a bus stop's boards join one mesh, and the stop knows its corners there",a
     // The index things.js draws a plate with that flies off (pieces()) is the one the mesh has.
     assert.deepEqual([...mesh.geometry.index.array.slice(0,6)],[0,1,2,2,1,3])
     // A tile that goes frees all of it: the joined boxes, the boards and the junction's posts and lamps.
-    lightArt(g,[{arms:[{pole:{x:5,z:0,a:0}}]}],()=>0)
+    without(()=>lightArt(g,[{arms:[{pole:{x:5,z:0,a:0}}]}],()=>0))
     const own=g.children.filter(m=>m.isMesh&&(m.isInstancedMesh||m.userData.tileGeometry)),freed=new Set()
     assert.equal(own.length,4)
     for(const m of own){m.geometry.addEventListener('dispose',()=>freed.add(m));m.addEventListener('dispose',()=>freed.add(m))}
@@ -84,7 +85,7 @@ test("a bus stop's boards join one mesh, and the stop knows its corners there",a
 
 test("a junction's posts are one mesh and its lamps another, each lit on its own",()=>{
   const g=new T.Group(),signals=[{arms:[{pole:{x:5,z:0,a:0}},{pole:null},{pole:{x:0,z:7,a:Math.PI/2}}],walks:[{x:-3,z:2,a:Math.PI}]}]
-  const lamps=lightArt(g,signals,(x,z)=>x/10)
+  const lamps=without(()=>lightArt(g,signals,(x,z)=>x/10))
   assert.equal(g.children.length,2);assert.equal(lamps.count,8)
   const posts=g.children.find(o=>!o.isInstancedMesh);assert.ok(!posts.castShadow&&posts.userData.tileGeometry)
   posts.geometry.computeBoundingBox();assert.ok(close(posts.geometry.boundingBox.max.y,.5+3.56)&&close(posts.geometry.boundingBox.min.y,-.3))

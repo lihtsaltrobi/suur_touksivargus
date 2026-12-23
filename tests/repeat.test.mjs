@@ -33,7 +33,7 @@ test('each tree, bench, bin and car stays within its jitter',()=>{
     const [u,v]=nudge(x,z)
     assert.ok(Math.abs(u-x)<=treeJitter.nudge&&Math.abs(v-z)<=treeJitter.nudge)
     assert.equal(Math.floor((u+150)/150),Math.floor((x+150)/150))
-    const bench=furnitureLook(1,x,z),bin=furnitureLook(2,x,z,[0,1]),lamp=furnitureLook(0,x,z)
+    const bench=furnitureLook(1,x,z),bin=furnitureLook(2,x,z,[0,1,3]),lamp=furnitureLook(0,x,z)
     assert.ok(bench.look<benchLooks.length&&Math.abs(bench.turn)<=.06)
     assert.equal(bin.look,2);assert.ok(bin.look<binLooks.length)
     assert.deepEqual(lamp,{look:0,turn:0})

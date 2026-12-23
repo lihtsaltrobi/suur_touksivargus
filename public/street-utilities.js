@@ -14,8 +14,10 @@ import {spaced} from './street-bins-rules.js'
 import {places as placesOf} from './car-parks-rules.js'
 import {sidesOf,fronts} from './facade-details.js'
 import {late} from './build-steps.js'
+import {place} from './street-model.js'
 import {CABINET,SUBSTATION,SERVED,PAINTS,alongLine,cabinetAt,roomFor,yardSpots,hash,farOf} from './utility-rules.js'
 
+const hex=c=>typeof c==='string'?parseInt(c.slice(1),16):c
 const inBox=(b,x,z,r)=>{const u=x-b.x,v=z-b.z,c=b.c??1,s=b.s??0;return Math.abs(u*c-v*s)<(b.w||0)/2+r&&Math.abs(u*s+v*c)<(b.d||0)/2+r}
 const inRing=(ring,x,z)=>{let c=false;for(let i=0,j=ring.length-1;i<ring.length;j=i++){const [a,b]=ring[i],[u,v]=ring[j];if(b>z!==v>z&&x<(u-a)*(z-b)/(v-b)+a)c=!c}return c}
 
@@ -59,7 +61,10 @@ export function* streetUtilities(t,inside,distance){
   const cabinets=spaced(found,CABINET.apart).slice(0,CABINET.most)
   for(const q of cabinets){
     const y=t.height(q.x,q.z),a=Math.atan2(q.nx,q.nz)
-    cabinet(kits,q,y)
+    // B1825: the model is the grey one's size; a green one has no sign on its door.
+    const colour=q.green?PAINTS.green:PAINTS.grey,P=CABINET.plinth,whole=CABINET.grey
+    if(!place(t.g,'cabinet',{x:q.x,y,z:q.z,a,scale:[q.w/whole.w,(P+q.h)/(P+whole.h),q.d/whole.d],foot:()=>.1,
+      colours:{case:hex(colour),cover:hex(colour),...q.green?{warn:hex(colour)}:{}}}))cabinet(kits,q,y)
     t.props.push(propSlab(q.x,q.z,q.w+.08,q.d+.08,y+q.h+.15,a))
     pads.push({x:q.x,z:q.z,w:q.w+.08,d:q.d+.08,a,kind:'cabinet'})
   }

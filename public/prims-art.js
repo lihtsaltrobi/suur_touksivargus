@@ -63,13 +63,16 @@ const grimed=varied(grimy(new T.MeshStandardMaterial({flatShading:true})),'thing
 worn(grimed,'thing') // B1235: edges of boxes worn lighter, of posts and rails darker steel
 // B1235: which shape a batched part is, for its worn edges (wear-rules.js edgeDistance): 1 a box, 2 a post.
 const wearShapes=new Map([[boxGeo,1],[tube,2]])
+// B1825: street-model.js hangs its gather() here: the models of a tile (userData.street) become one mesh.
+export const street={gather:null,fold:0}
 export function batch(g,cell=0,ground=null,most){
   g.updateWorldMatrix(true,true)
   // B1350: the 300 m city tiles are centred on multiples of 300. Centre
   // the 100 m cells too, so both tile edges are cuts instead of half cells.
   const half=cell/2
-  const inv=g.matrixWorld.clone().invert(),bins=new Map()
+  const inv=g.matrixWorld.clone().invert(),bins=new Map(),models=[]
   g.traverse(o=>{
+    if(o.userData.street){models.push(o);return}
     if(!o.isMesh||o.isInstancedMesh||![boxGeo,ballGeo,tube,cone,litGeo].includes(o.geometry))return
     const {12:x,14:z}=o.matrixWorld.elements,i=cell?Math.floor((x+half)/cell):0,j=cell?Math.floor((z+half)/cell):0
     if(!bins.has(o.geometry))bins.set(o.geometry,new Map())
@@ -77,6 +80,17 @@ export function batch(g,cell=0,ground=null,most){
     if(!cells.has(key))cells.set(key,{i,j,n:0,list:[]})
     const c=cells.get(key);c.n++;c.list.push(o)
   })
+  if(models.length){
+    // A shape with few parts left goes along into the models' mesh instead of a draw of its own; not a lit one, nor what
+    // somebody looks up in its instances (a petrol pump: a thing without meshes).
+    const more=[]
+    for(const [geo,cells] of bins){
+      const list=[...cells.values()].flatMap(c=>c.list)
+      if(geo===litGeo||list.length*geo.attributes.position.count>street.fold||list.some(o=>o.userData.thing&&!o.userData.thing.meshes))continue
+      more.push(...list);bins.delete(geo)
+    }
+    street.gather(g,inv,models,more,ground)
+  }
   const lists=[...bins].flatMap(([geo,cells])=>{
     const all=[...cells.values()]
     return together(all,geo.attributes.position.count,most).map(ks=>ks.flatMap(k=>all[k].list))

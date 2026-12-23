@@ -14,6 +14,7 @@ import {thing,stand,keep,chance} from './thing-rules.js'
 import {strewn} from './breakables-rules.js'
 import {benchLooks,binLooks,bushLooks,furnitureLook,furnitureReach,nudge,apart} from './repeat-rules.js'
 import {levelOn,benchFeet,FOOT} from './contact-rules.js'
+import {place,shaft,modelled} from './street-model.js' // B1825
 
 // An even share of a list, so a full tile thins out instead of leaving its last areas bare.
 export const thin=(list,cap)=>list.length<=cap?list:Array.from({length:cap},(_,i)=>list[Math.floor(i*list.length/cap)])
@@ -23,7 +24,17 @@ export const thin=(list,cap)=>list.length<=cap?list:Array.from({length:cap},(_,i
 // B1284: drops, how far the ground lies below each foot on a slope (contact-rules.js levelOn: a bench's four feet in
 // benchFeet order, a bin's one), so the foot reaches down to it.
 export function furnish(g,kind,look=0,drops=[]){
-  const frame=0x304353
+  const frame=0x304353,down=k=>drops[k]>FOOT?drops[k]:0
+  // B1825: the models of Blender; without their file the boxes and posts below.
+  if(kind===0&&place(g,'lamp',{foot:drops[0]&&(()=>down(0))}))return
+  if(kind===1){
+    const [seat,back,top]=benchLooks[look]||benchLooks[0]
+    if(place(g,'bench',{colours:{seat,back,top},foot:drops.length&&((x,z)=>down((z>0?2:0)+(x>0?1:0)))}))return
+  }
+  if(kind===2){
+    const [body,rib,lid,timber]=binLooks[look]||binLooks[0]
+    if(place(g,timber?'bintimber':'binround',{colours:timber?{slat:rib,lid,frame:body}:{shell:body,rib,lid},foot:drops[0]&&(()=>down(0))}))return
+  }
   if(kind===0){
     cyl(g,frame,0,2.7,0,.115,5.4,.115)
     cyl(g,frame,0,.37,0,.22,.74,.22)
@@ -165,6 +176,7 @@ export function* growVerge(t,sites,inside,distance,clearVerge){
     furnish(g,kind,look,drops);used.push([x,z]);looks.push([kind,x,z,look])
     // B936: the lamp post, bench and bin are solid. B1384: for a car only until it hits them.
     const q=stand(t,thing(['lamp','bench','bin'][kind],x,y,z),[g],kind===0?post(x,z,.12,y+5.5):kind===1?slab(x,z,.62,1.9,y+.9,a):post(x,z,.3,y+1))
+    if(kind===0&&modelled())q.shaft=shaft.lamp
     if(kind===0)keep(q,t.lamps,[x+Math.sin(a),y+5.13,z+Math.cos(a)]) // B1223: the head of the lamp
     if(kind===1)keep(q,t.benches??=[],seat(x,z,a,0,0,y+.555,1.82,Math.PI/2)) // the back is at +x
     // B1200: cones left by a lamp post, a café chair by a bench, a box or a crate by a bin (breakables-rules.js).

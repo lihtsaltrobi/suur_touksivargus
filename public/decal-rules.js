@@ -332,8 +332,9 @@ export function postSpots(posts,world,{r=.0575}={}){
     const n=1+Math.floor(hash(q.x,q.z,32)*2.99*hash(q.x,q.z,33))
     for(let k=0;k<n;k++){
       const kind=hash(q.x,q.z,40+k)<.6?'scrap':'sticker',spot=look(kind,q.x,q.z,k+50)
-      const h=kind==='scrap'?lerp(.16,.4,hash(q.x,q.z,41+k)):lerp(.14,.3,hash(q.x,q.z,41+k)),w=Math.min(spot.w,Math.PI*r*.95)
-      out.push({...spot,w,h,x:q.x,z:q.z,y:q.y+lerp(.95+h/2,2.15-h/2,hash(q.x,q.z,42+k)),b:hash(q.x,q.z,43+k)*Math.PI*2,r,thing:q.thing})
+      const h=kind==='scrap'?lerp(.16,.4,hash(q.x,q.z,41+k)):lerp(.14,.3,hash(q.x,q.z,41+k)),y=lerp(.95+h/2,2.15-h/2,hash(q.x,q.z,42+k))
+      const R=q.r?.(y)??r,w=Math.min(spot.w,Math.PI*R*.95) // B1825: a mast that tapers: as thick as it is there
+      out.push({...spot,w,h,x:q.x,z:q.z,y:q.y+y,b:hash(q.x,q.z,43+k)*Math.PI*2,r:R,thing:q.thing})
     }
   }
   return out

@@ -14,6 +14,7 @@ import {carrier,underDeck} from './grades.js'
 import {waterbed} from './sea.js'
 import {covered} from './balta.js'
 import {kept} from './clearings.js'
+import {place,shaft,modelled} from './street-model.js' // B1825
 
 // B1716: a post whose spot is taken moves to the nearest free one (lampTries) instead of being left out, and the named
 // streets inside the towns have them: those of the noise maps' cities (way.noise) and where houses stand close.
@@ -21,7 +22,8 @@ const close=(b,x,z,r=16)=>b.line?x>b.minX-r&&x<b.maxX+r&&z>b.minZ-r&&z<b.maxZ+r:
 const apart=15 // metres between two lamps at least, the verges' ones too
 const apartPark=20 // and a path's from any other: a pavement by a lit street needs none of its own
 // The lamp of a path: a slim post 3.9 m high with its lantern on top, a cap over the lit glass.
-function parkLamp(g){
+export function parkLamp(g){
+  if(place(g,'parklamp'))return
   const frame=0x2b3a44
   cyl(g,frame,0,1.75,0,.085,3.5,.085)
   cyl(g,frame,0,.22,0,.17,.44,.17)
@@ -71,6 +73,7 @@ export function* roadLamps(t,inside,distance){
       const y=deck(t,x,z,way)??road(t,x,z)??terrain(t,x,z),g=group(t.g,x,y,z,a)
       furnish(g,0)
       const q=stand(t,thing('lamp',x,y,z),[g],post(x,z,.12,y+5.5))
+      if(modelled())q.shaft=shaft.lamp
       keep(q,t.lamps,[x+Math.sin(a),y+5.13,z+Math.cos(a),+(way.width>=7)]) // the last: over a wide street (night-rules.js poolSize)
     }
   }
@@ -101,6 +104,7 @@ export function* roadLamps(t,inside,distance){
       const {x,z,a}=spot,y=road(t,x,z)??terrain(t,x,z),g=group(t.g,x,y,z,a)
       parkLamp(g)
       const q=stand(t,thing('lamp',x,y,z),[g],post(x,z,.09,y+4))
+      if(modelled())q.shaft=shaft.parklamp
       keep(q,t.lamps,[x+Math.sin(a)*.03,y+3.7,z+Math.cos(a)*.03,0,.2]) // a hair towards the path: posters.js turns a poster by it; the last: how far its glow stands before its glass
     }
   }

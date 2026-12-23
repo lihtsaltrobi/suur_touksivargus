@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import {T,group,cyl} from '../public/art.js'
 import {lightArt} from '../public/jams-art.js'
 import {roadPosts} from '../public/road-posts.js'
+import {without} from '../public/street-model.js'
 import {things,thing,stand,same} from '../public/thing-rules.js'
 import {masses,impact,weight} from '../public/mass-rules.js'
 import {post,stops} from '../public/props-rules.js'
@@ -14,7 +15,7 @@ import {inside} from '../public/shapes.js'
 const kmh=n=>n/3.6
 function street(){
   const t={g:group(new T.Group()),props:[],things:[],signals:[{arms:[{pole:{x:5,z:0,a:0}},{pole:{x:9,z:0,a:0},off:true},{pole:null}],walks:[{x:5.8,z:0,a:1}]}]}
-  lightArt(t.g,t.signals,()=>0)
+  without(()=>lightArt(t.g,t.signals,()=>0)) // B1825: the shapes without the models; with them: street-model.test.mjs
   const mesh=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshBasicMaterial(),2),pole=thing('sign',30,0,0)
   stand(t,pole,[],post(30,0,.08,3))
   const wire=group(t.g,50,0,0);cyl(wire,0,0,3,0,.16,6.1,.16);t.wirePosts=[{x:50,y:0,z:0,g:wire}]

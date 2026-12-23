@@ -13,6 +13,7 @@ import {labelsAt} from './areas.js'
 import {late} from './build-steps.js'
 import {waterbed} from './sea.js'
 import {flareAt,halfAt} from './street-edge-rules.js' // B1745
+import {place} from './street-model.js' // B1825
 import {BINS,BOLLARD,frameOf,binAt,bollardStreet,crossingBollards,spaced,alongOf,hash} from './street-bins-rules.js'
 
 const steel=0x2b2f33,band=0xe8e6df
@@ -90,9 +91,11 @@ export function* streetBins(t,inside){
   for(const q of spaced(bollards,.9)){
     if(late())yield
     const y=t.height(q.x,q.z),g=group(t.g,q.x,y,q.z,0)
-    cyl(g,steel,0,BOLLARD.h/2,0,.13,BOLLARD.h,.13)
-    cyl(g,band,0,BOLLARD.h-.13,0,.135,.07,.135)
-    cyl(g,steel,0,BOLLARD.h+.02,0,.1,.05,.1)
+    if(!place(g,'bollard')){
+      cyl(g,steel,0,BOLLARD.h/2,0,.13,BOLLARD.h,.13)
+      cyl(g,band,0,BOLLARD.h-.13,0,.135,.07,.135)
+      cyl(g,steel,0,BOLLARD.h+.02,0,.1,.05,.1)
+    }
     stand(t,thing('bollard',q.x,y,q.z),[g],post(q.x,q.z,BOLLARD.r,y+BOLLARD.h))
   }
   return {bins:bins.length,bollards:bollards.length}

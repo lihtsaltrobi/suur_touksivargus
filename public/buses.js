@@ -13,6 +13,7 @@ import {signPixels} from './sign-atlas-rules.js'
 import {visit} from './flags-rules.js'
 import {dress,wave} from './flags-art.js'
 import {shelterFeet,FOOT} from './contact-rules.js'
+import {place} from './street-model.js' // B1825
 import {late} from './build-steps.js'
 import {doorsOn} from './doorway.js'
 import {busDoors} from './doorway-rules.js'
@@ -250,7 +251,7 @@ export function fleet(root,heightAt,wires,railAt=heightAt,tramAt=heightAt){
 }
 // A small two-sided name board. B1706: a solid spot of the sign atlas (sign-atlas.js), its pixels as for a sign, at
 // most the 256 px wide it had: the many stops of a town share the pages, and two stops of one name share a spot.
-function board(g,text,x,y,z,w,h,bg,fg){
+function board(g,text,x,y,z,w,h,bg,fg,out=0){
   const k=Math.min(1,256/signPixels(w,h)[0]),[W,H]=signPixels(w,h).map(n=>Math.max(8,Math.round(n*k)))
   const paint=(ctx,W,H,back,ink)=>{
     ctx.fillStyle=back;ctx.fillRect(0,0,W,H);ctx.fillStyle=ink
@@ -259,7 +260,7 @@ function board(g,text,x,y,z,w,h,bg,fg){
   }
   for(const a of [0,Math.PI]){
     const s=spot(['board',text,bg,fg,W,H].join('|'),W,H,paint,{back:bg,ink:fg,solid:true}),m=new T.Mesh(quadOf(s),materialOf(s))
-    hold(m,[s]);m.position.set(x,y,z);m.rotation.y=a;m.scale.set(w,h,1);g.add(m)
+    hold(m,[s]);m.position.set(x,y,z+(a?-out:out));m.rotation.y=a;m.scale.set(w,h,1);g.add(m)
   }
 }
 const badge={8:['KAUGLIIN','#3a2563'],1:['BUSS','#1f9e89'],2:['TROLL','#2d6fc8'],4:['TRAMM','#d8432b'],3:['BUSS · TROLL','#2a7fa8'],5:['BUSS · TRAMM','#a8582b']}
@@ -301,15 +302,20 @@ export function* platforms(t,distance){
     if(t.marks?.length&&onLandmark(t.marks,x,z))continue // B1454: never a pole inside a mall's walls
     const g=group(t.g,x,t.height(x,z),z,a),[label,colour]=/^Suusabuss/.test(name)?['SUUSABUSS','#c2570f']:badge[mode]||badge[1]
     // The local +z points to the road.
-    cyl(g,0x59636b,0,1.5,.2,.09,3,.09)
     // B936: the pole and the shelter's back and side glass are solid; the front stays open.
     const at=(u,v)=>toWorld(x,z,a,u,v),y=t.height(x,z),q=at(0,.2)
-    box(g,0xf7f4ea,0,2.78,.2,.5,.5,.06)
-    board(g,label,0,2.78,.26,.46,.2,colour,'#ffffff')
-    board(g,name,0,2.3,.26,1.5,.32,'#f7f4ea','#18324a')
+    // B1825: the model's plates are as thick as the post, so each side has its own quad just before them.
+    const plates=place(g,'stop'),[u,out]=plates?[.2,.068]:[.26,0]
+    if(!plates){
+      cyl(g,0x59636b,0,1.5,.2,.09,3,.09)
+      box(g,0xf7f4ea,0,2.78,.2,.5,.5,.06)
+    }
+    board(g,label,0,2.78,u,plates?.4:.46,plates?.18:.2,colour,'#ffffff',out)
+    board(g,name,0,2.3,u,1.5,.32,'#f7f4ea','#18324a',out)
     const pole=stand(t,thing('stop',q.x,y,q.z),[...g.children],post(q.x,q.z,.1,y+3)) // B1384
     const sign=g.children.length
     if(shelter){
+      if(!place(g,'shelter',{foot:(u,v)=>{const q=at(u,v),drop=y-t.height(q.x,q.z);return drop>FOOT?drop:0}})){
       box(g,0x3d4a55,0,2.52,-1.1,3.3,.1,1.6)
       for(const d of [-1.55,1.55])box(g,0x3d4a55,d,1.25,-1.8,.08,2.5,.08)
       const glass=box(g,0xa9d4e4,0,1.35,-1.82,3,1.8,.05);glass.castShadow=false
@@ -328,6 +334,7 @@ export function* platforms(t,distance){
         const q=at(u,v),drop=y-t.height(q.x,q.z)
         if(drop>FOOT)box(g,0x3d4a55,u,.01-drop/2,v,.08,drop+.02,i<2?.08:.3)
       })
+      }
       const b=at(0,-1.82),s=at(-1.55,-1.2),r=at(0,-1.1)
       ;(t.covers??=[]).push(slab(r.x,r.z,3.3,1.6,y+2.57,a)) // B1465: the roof keeps rain off the bench
       const house=stand(t,thing('shelter',b.x,y,b.z),g.children.slice(sign),slab(b.x,b.z,3.1,.14,y+2.6,a),slab(s.x,s.z,.14,1.2,y+2.6,a))

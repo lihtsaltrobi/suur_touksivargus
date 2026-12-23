@@ -185,7 +185,7 @@ export function* decals(t,distance,inside){
   const tagSpots=[...tags1,...tags2].slice(0,MOST.wall)
   yield
   // --- the lamp posts
-  const posts=(t.things||[]).filter(q=>q.kind==='lamp'&&own(q.x,q.z)).map(q=>({x:q.x,y:q.y,z:q.z,thing:q}))
+  const posts=(t.things||[]).filter(q=>q.kind==='lamp'&&own(q.x,q.z)).map(q=>({x:q.x,y:q.y,z:q.z,r:q.shaft,thing:q}))
   const scraps=postSpots(posts,world)
   yield
   // --- the ground's sources

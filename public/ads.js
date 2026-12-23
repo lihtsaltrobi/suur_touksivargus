@@ -14,6 +14,7 @@ import {labelsAt} from './areas.js'
 import {ads,adAt,squareOf,tagsOf,hash,FRAMES} from './ads-rules.js'
 import {cellUv,tallUv,paintAtlas,cols,cw,ch,side,high,pad} from './ads-art.js'
 import {post,slab,toWorld} from './props-rules.js'
+import {place} from './street-model.js' // B1825
 import {thing,stand} from './thing-rules.js'
 import {siteSteps,kinds} from './ad-sites-rules.js'
 import {quadsOf,heat,density,shelterShare,panel,formats as posterFormats} from './posters-rules.js'
@@ -184,8 +185,10 @@ function build(t,g,s){
   s.y0=y
   if(s.kind==='light'){
     const grp=group(t.g,s.x,y,s.z,s.a),top=K.y+K.h+K.frame
-    box(grp,dark,0,K.y+K.h/2,0,K.w+K.frame*2,K.h+K.frame*2,K.depth)
-    box(grp,leg,0,K.y/2,0,.18,K.y+.02,.12)
+    if(!place(grp,'board',{foot:()=>.1})){
+      box(grp,dark,0,K.y+K.h/2,0,K.w+K.frame*2,K.h+K.frame*2,K.depth)
+      box(grp,leg,0,K.y/2,0,.18,K.y+.02,.12)
+    }
     s.thing=stand(t,thing('adSmall',s.x,y,s.z),[grp],slab(s.x,s.z,K.w+K.frame*2,K.depth,y+top,s.a))
     s.thing.plate={from:g.count,count:8}
     g.picture(x,y+K.y,z,s.a,K.w,K.h,K.depth/2+.01,tallUv(s.tallId),K.glow)
@@ -200,10 +203,12 @@ function build(t,g,s){
   }else if(s.kind==='column'){
     // Base, drum, the cornice and a little dome; the posters on a band a hair outside the drum.
     const grp=group(t.g,s.x,y,s.z,s.a)
-    cyl(grp,leg,0,.15,0,s.r*2+.16,.3,s.r*2+.16)
-    cyl(grp,drum,0,K.body/2,0,s.r*2,K.body,s.r*2)
-    cyl(grp,drum,0,K.body+.06,0,s.r*2+.2,.14,s.r*2+.2)
-    orb(grp,drum,0,K.body+.22,0,s.r*1.6,.5,s.r*1.6)
+    if(!place(grp,'pillar',{scale:[s.r/.62,1,s.r/.62],foot:()=>.1})){
+      cyl(grp,leg,0,.15,0,s.r*2+.16,.3,s.r*2+.16)
+      cyl(grp,drum,0,K.body/2,0,s.r*2,K.body,s.r*2)
+      cyl(grp,drum,0,K.body+.06,0,s.r*2+.2,.14,s.r*2+.2)
+      orb(grp,drum,0,K.body+.22,0,s.r*1.6,.5,s.r*1.6)
+    }
     t.props?.push(post(s.x,s.z,s.r,y+K.body))
     const n=6,r=s.r+.012
     s.ids.forEach((id,k)=>{
@@ -236,6 +241,7 @@ const adTall=id=>ads[id].tallId
 // The frame and legs (art.js boxes, batched with the tile).
 function frame(t,f,x,y,z,a){
   const g=group(t.g,x,y,z,a),bottom=f.y-f.h/2-f.frame/2
+  if(place(g,f.kind.toLowerCase(),{foot:()=>.5}))return g // B1825
   for(const u of f.legs)box(g,0x39424f,u,(bottom-.5)/2,0,f.leg,bottom+.5,f.leg)
   box(g,0x2b3442,0,f.y,0,f.w+f.frame,f.h+f.frame,f.frame*.9)
   return g

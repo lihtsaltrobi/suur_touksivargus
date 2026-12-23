@@ -2,11 +2,15 @@
 // line with a three-lamp head towards the cars, and the walk heads at the crossings. B1704: one mesh for all the poles
 // and heads of a tile, which never change, and one instanced mesh for all its lamps, instead of three each for the cars'
 // and the walkers' lights; a lamp is lit by its instance colour (jams.js shows()).
-import {T} from './art.js'
+// B1825: with the models of Blender the poles and heads are part of the tile's street furniture (street-model.js).
+import {T,group} from './art.js'
+import {modelled,place} from './street-model.js'
 
 const poleGeo=new T.CylinderGeometry(.07,.08,3.3,6).translate(0,1.65,0)
 const headGeo=new T.BoxGeometry(.34,1.02,.26).translate(0,3.05,0)
 const lampGeo=new T.BoxGeometry() // each lamp has its size in its matrix
+// B1825: a round lens on the front of the same box, a little wider, which leaves the housing's rim round it.
+const lensGeo=new T.CircleGeometry(.6,10).translate(0,0,.5)
 const dark=new T.MeshStandardMaterial({color:0x22252a,roughness:.7})
 const glow=new T.MeshBasicMaterial({color:0xffffff})
 // Top to bottom: red, amber, green, as [lit, unlit].
@@ -43,23 +47,26 @@ function planted(list){
 export function lightArt(g,signals,ground){
   const arms=signals.flatMap(s=>s.arms.filter(a=>a.pole&&!a.off)),walks=signals.flatMap(s=>s.walks||[]) // B1190: walks
   if(!arms.length&&!walks.length)return null
-  const lamps=new T.InstancedMesh(lampGeo,glow,arms.length*3+walks.length*2),poles=[];let at=0
+  const models=modelled(),lamps=new T.InstancedMesh(models?lensGeo:lampGeo,glow,arms.length*3+walks.length*2),poles=[];let at=0
   // One light at its place: lamps w × h × d metres on the face of the head (local +z), the top one at `top`, `step` apart.
-  function plant(o,{x,z,a},shapes,colours,{w,h,d,top,step,out}){
+  function plant(o,{x,z,a},name,shapes,colours,{w,h,d,top,step,out}){
     const y=ground(x,z)
     q.setFromAxisAngle(up,a)
-    poles.push({o,shapes,matrix:new T.Matrix4().compose(v.set(x,y,z),q,size.set(1,1,1))})
+    if(models)o.model=place(group(g,x,y,z,a),name)
+    else poles.push({o,shapes,matrix:new T.Matrix4().compose(v.set(x,y,z),q,size.set(1,1,1))})
     o.lamps={mesh:lamps,at,unlit:colours.map(c=>c[1])};o.shown=null
     colours.forEach((c,k)=>{
       v.set(0,top-k*step,out).applyQuaternion(q).add({x,y,z})
       lamps.setMatrixAt(at,m.compose(v,q,size.set(w,h,d)));lamps.setColorAt(at++,c[1])
     })
   }
-  for(const arm of arms)plant(arm,arm.pole,[poleGeo,headGeo],colours,{w:.22,h:.22,d:.05,top:3.37,step:.32,out:.14})
-  for(const head of walks)plant(head,head,[postGeo,boxGeo],walkColours,{w:.2,h:.22,d:.04,top:2.6,step:.29,out:.11})
+  for(const arm of arms)plant(arm,arm.pole,'signal',[poleGeo,headGeo],colours,{w:.22,h:.22,d:.05,top:3.37,step:.32,out:.14})
+  for(const head of walks)plant(head,head,'walk',[postGeo,boxGeo],walkColours,{w:.2,h:.22,d:.04,top:2.6,step:.29,out:models?.14:.11})
+  lamps.name='Valgusfoorid'
+  if(models){g.add(lamps);return lamps}
   const posts=new T.Mesh(planted(poles),dark);posts.userData.tileGeometry=true
   for(const {o} of poles)o.plate.mesh=posts
-  posts.name=lamps.name='Valgusfoorid'
+  posts.name=lamps.name
   g.add(posts,lamps)
   return lamps
 }

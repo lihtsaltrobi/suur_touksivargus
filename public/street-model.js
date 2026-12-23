@@ -1,0 +1,172 @@
+// B1825: the street furniture made in Blender (tools/blender/street.py, models/street.glb): lamps, benches, bins, bollards,
+// the bus shelter and the stop's post, the lights at the crossings, the signs' poles, cabinets, the advertising pillar and
+// the boards. place() leaves one mesh where a thing stands; prims-art.js batch() hands all of a tile's to gather() here,
+// which makes one shape of them: one draw a tile, whatever stands there. The few boxes, posts and balls left in such a tile
+// go into it too when there are not many (FOLD). A thing keeps its corners and faces of it as its plate, so things.js can
+// knock it over and put it back. Without the file place() gives null and the builders make their boxes and posts as before.
+import * as T from './vendor/three.module.min.js'
+import {GLTFLoader} from './vendor/GLTFLoader.js'
+import {litLevel,street} from './prims-art.js'
+import {grimy} from './grime.js'
+import {varied} from './material-variety.js'
+import {seedOf} from './material-variety-rules.js'
+import {THINGS} from './grime-rules.js'
+
+// The colour of each area of the models; a builder may give its own (place() colours): the paints of the benches and bins.
+export const looks={
+  steel:0x35424b,lip:0x202a31,socket:0x273138,glow:0xffe9b0,band:0xe5edf2,frame:0x35424b,seat:0xcd8748,back:0xcd8748,top:0xd89a5c,
+  shell:0x414d55,rib:0x515e67,lid:0x414d55,toe:0x252e35,hole:0x10171b,ash:0xbfc7ca,slat:0xd48b49,
+  roof:0x303d46,teal:0x00a98a,glass:0xa9d4e4,timber:0xd48b49,paper:0xfff9ec,print:0x7f919f,blue:0x216ba5,field:0xf8faf9,
+  black:0x191d22,white:0xf4f6f5,button:0xffca10,pole:0x929ea8,case:0x838f89,cover:0x929e98,dark:0x39434a,vent:0x202629,warn:0xf2c230,
+  neck:0x263038,drum:0xf5f0e7,face:0xfff9f0,foot:0x303a42
+}
+export const FOLD=6000 // corners of a shape left over in a tile, at most, that go into the same mesh
+const GLOW=1.05 // how much the lit panes shine at night (litLevel), next to a petrol station's signs (lit-rules.js gain)
+
+let models=null
+async function load(){
+  const url=new URL('./models/street.glb',import.meta.url);let data
+  // The node tests read the file itself.
+  if(url.protocol==='file:'){const {readFile}=await import('node:fs/promises'),b=await readFile(url);data=b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength)}
+  else{const r=await fetch(url,{signal:AbortSignal.timeout(20000)});if(!r.ok)throw Error('http '+r.status);data=await r.arrayBuffer()}
+  const {scene}=await new GLTFLoader().parseAsync(data,''),found=new Map()
+  scene.updateMatrixWorld(true)
+  scene.traverse(m=>{
+    if(!m.isMesh)return
+    const [name,area]=m.name.split('_'),geo=m.geometry.clone().applyMatrix4(m.matrixWorld)
+    if(!(area in looks))throw Error('no colour '+m.name)
+    if(!found.has(name))found.set(name,[])
+    found.get(name).push([area,geo])
+  })
+  models=new Map([...found].map(([name,areas])=>[name,shape(areas)]))
+}
+// One thing as plain lists: what casts a shadow first, then the glass, which casts none.
+function shape(areas){
+  areas.sort(([a],[b])=>(a==='glass')-(b==='glass'))
+  const n=areas.reduce((s,[,g])=>s+g.attributes.position.count,0),pos=new Float32Array(n*3),way=new Float32Array(n*3),area=[],index=[]
+  let at=0,cast=0,castFaces=0
+  for(const [name,g] of areas){
+    g.computeVertexNormals()
+    pos.set(g.attributes.position.array,at*3);way.set(g.attributes.normal.array,at*3)
+    for(let i=0;i<g.index.count;i++)index.push(at+g.index.getX(i))
+    const count=g.attributes.position.count;area.push({name,from:at,count});at+=count
+    if(name!=='glass'){cast=at;castFaces=index.length}
+  }
+  const feet=[];for(let i=0;i<n;i++)if(pos[i*3+1]<1e-4)feet.push(i)
+  return {n,pos,way,area,index,cast,castFaces,feet}
+}
+try{await load()}catch(e){console.warn('The street models did not load, the plain things stand in:',e?.message||e)}
+export const modelled=()=>!!models
+export const names=()=>[...models?.keys()||[]]
+export const model=name=>models?.get(name)
+// How thick a lamp post is at the height y, for the scraps stuck on it (decals.js).
+export const shaft={lamp:y=>.078-.042*Math.max(0,Math.min(1,(y-.135)/4.805)),parklamp:()=>.055}
+// Tests and pictures of today's things: runs fn as if the file could not be had.
+export function without(fn){const had=models;models=null;try{return fn()}finally{models=had}}
+
+// Dark steels would lose their hue in 8 bits of linear light, so the corners carry the root of the colour. Alpha 0: it glows.
+const colour=new T.Color(),known=new Map()
+function bytes(hex,glow){
+  const key=hex*2+(glow?1:0)
+  if(!known.has(key)){colour.setHex(hex);known.set(key,[colour.r,colour.g,colour.b].map(v=>Math.round(Math.sqrt(v)*255)).concat(glow?0:255))}
+  return known.get(key)
+}
+export const paint=varied(grimy(new T.MeshStandardMaterial({vertexColors:true,flatShading:true})),'thing');paint.name='street'
+{
+  const before=paint.onBeforeCompile,key=paint.customProgramCacheKey()
+  paint.onBeforeCompile=function(s,renderer){
+    before.call(this,s,renderer)
+    s.uniforms.litLevel=litLevel
+    s.vertexShader=s.vertexShader.replace('#include <color_vertex>','#include <color_vertex>\nvColor=vec4(vColor.rgb*vColor.rgb,vColor.a);')
+    s.fragmentShader='uniform float litLevel;\n'+s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.a=opacity;')
+      .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>\ntotalEmissiveRadiance+=litLevel*${GLOW.toFixed(2)}*(1.-vColor.a)*vColor.rgb;`)
+  }
+  paint.customProgramCacheKey=()=>'b1825'+key
+}
+
+const single=new Map(),still=new T.Matrix4()
+// Puts the thing `name` into g. colours: {area: colour}; foot(x, z): how far the ground lies below a foot there (contact-rules.js).
+// Returns its mesh, drawn alone until the tile is batched, or null when there is no model.
+export function place(g,name,{x=0,y=0,z=0,a=0,scale,colours=null,foot=null}={}){
+  const m=models?.get(name)
+  if(!m)return null
+  const key=name+(colours?JSON.stringify(colours):'')
+  if(!single.has(key))single.set(key,merge([{m,colours,matrix:still,ground:0,grime:0,seed:0}],0,0,0).geometry)
+  const o=new T.Mesh(single.get(key),paint)
+  o.position.set(x,y,z);o.rotation.y=a;if(scale)o.scale.set(...scale)
+  o.castShadow=o.receiveShadow=true;o.userData.street={m,colours,foot};g.add(o)
+  return o
+}
+
+const v=new T.Vector3(),w=new T.Vector3(),turn=new T.Matrix3()
+// The items as one shape, their places counted from ox, oy, oz: {m: a model, or geometry and colour: a plain part;
+// matrix, ground, grime, seed}. Returns the shape, how many corners of the index cast, and each item's stretches.
+function merge(items,ox,oy,oz){
+  let corners=0,cast=0,open=0
+  for(const q of items){
+    if(q.m){corners+=q.m.n;cast+=q.m.castFaces;open+=q.m.index.length-q.m.castFaces}
+    else{const n=q.geometry.attributes.position.count,f=q.geometry.index?.count??n;corners+=n;if(q.casts)cast+=f;else open+=f}
+  }
+  const pos=new Float32Array(corners*3),way=new Int8Array(corners*4),tint=new Uint8Array(corners*4),dirt=new Float32Array(corners*2),seeds=new Float32Array(corners)
+  const index=new (corners>65535?Uint32Array:Uint16Array)(cast+open),plates=[]
+  let at=0,next=0,last=cast
+  for(const q of items){
+    const {m,geometry:g}=q,P=m?m.pos:g.attributes.position.array,N=m?m.way:g.attributes.normal.array,n=P.length/3,e=q.matrix.elements,from=at
+    turn.getNormalMatrix(q.matrix)
+    const drop=q.foot?new Map(m.feet.map(i=>[i,q.foot(P[i*3],P[i*3+2])])):null
+    for(let i=0;i<n;i++,at++){
+      const X=P[i*3],Y=P[i*3+1]-(drop?.get(i)||0),Z=P[i*3+2]
+      pos[at*3]=e[0]*X+e[4]*Y+e[8]*Z+e[12]-ox;pos[at*3+1]=e[1]*X+e[5]*Y+e[9]*Z+e[13]-oy;pos[at*3+2]=e[2]*X+e[6]*Y+e[10]*Z+e[14]-oz
+      w.set(N[i*3],N[i*3+1],N[i*3+2]).applyMatrix3(turn).normalize()
+      way[at*4]=Math.round(w.x*127);way[at*4+1]=Math.round(w.y*127);way[at*4+2]=Math.round(w.z*127)
+      dirt[at*2]=q.ground;dirt[at*2+1]=q.grime;seeds[at]=q.seed
+    }
+    if(m)for(const {name,from:f,count} of m.area){const c=bytes(q.colours?.[name]??looks[name],name==='glow');for(let i=f;i<f+count;i++)tint.set(c,(from+i)*4)}
+    else{const c=bytes(q.colour,false);for(let i=0;i<n;i++)tint.set(c,(from+i)*4)}
+    // The faces: what casts first in the shape, the rest behind it.
+    const list=m?m.index:g.index?.array,k=m?list.length:list?.length??n,solid=m?m.castFaces:q.casts?k:0,a=next,b=last
+    for(let i=0;i<k;i++)index[i<solid?next++:last++]=from+(list?list[i]:i)
+    const own=[]
+    if(solid)own.push({from,count:m?m.cast:n,faces:[a,solid]})
+    if(solid<k)own.push({from:from+(m?m.cast:0),count:m?n-m.cast:n,faces:[b,k-solid]})
+    plates.push(own)
+  }
+  const geo=new T.BufferGeometry();geo.setIndex(new T.BufferAttribute(index,1))
+  geo.setAttribute('position',new T.BufferAttribute(pos,3));geo.setAttribute('normal',new T.BufferAttribute(way,4,true));geo.setAttribute('color',new T.BufferAttribute(tint,4,true))
+  geo.setAttribute('grime',new T.BufferAttribute(dirt,2));geo.setAttribute('variety',new T.BufferAttribute(seeds,1))
+  geo.computeBoundingSphere()
+  return {geometry:geo,cast,open,plates}
+}
+// All the models in g (list) and the plain parts that go along (more) as one mesh of g; inv: from the world into g;
+// ground(x, z): the terrain, for the grime at their feet.
+function gather(g,inv,list,more,ground){
+  const items=[...list,...more].map(o=>{
+    const s=o.userData.street,{12:x,14:z}=o.matrixWorld.elements
+    // The seed of the whole thing the part belongs to, as in batch(): its tone and wear.
+    let r=o;while(r.parent&&r.parent!==g)r=r.parent
+    const q={matrix:new T.Matrix4().multiplyMatrices(inv,o.matrixWorld),ground:ground?ground(x,z):0,grime:ground?THINGS:0,seed:seedOf(r.matrixWorld.elements[12],r.matrixWorld.elements[14])}
+    return s?Object.assign(q,s):Object.assign(q,{geometry:o.geometry,colour:o.material.color.getHex(),casts:o.castShadow})
+  })
+  // Counted from their middle: far from the centre of the map a single number is too coarse for them.
+  v.set(0,0,0);for(const q of items)v.add(w.setFromMatrixPosition(q.matrix));v.divideScalar(items.length)
+  const {x,y,z}=v,{geometry,cast,open,plates}=merge(items,x,y,z),mesh=new T.Mesh(geometry,paint)
+  mesh.position.set(x,y,z);mesh.name='Tänavamööbel';mesh.userData.tileGeometry=true;mesh.receiveShadow=true;mesh.castShadow=cast>0
+  if(cast&&open){mesh.onBeforeShadow=()=>geometry.setDrawRange(0,cast);mesh.onAfterShadow=()=>geometry.setDrawRange(0,Infinity)}
+  const parts=[...list,...more]
+  parts.forEach((o,i)=>{
+    const thing=o.userData.thing
+    if(thing?.meshes){
+      thing.meshes=thing.meshes.filter(q=>q!==o);thing.plates??=[]
+      for(const p of plates[i]){
+        // The parts of one thing lie side by side: one stretch of the shape.
+        const was=thing.plates.at(-1)
+        if(was?.mesh===mesh&&was.from+was.count===p.from&&was.faces[0]+was.faces[1]===p.faces[0]){was.count+=p.count;was.faces[1]+=p.faces[1]}
+        else thing.plates.push({mesh,...p})
+      }
+    }
+    o.removeFromParent()
+  })
+  g.add(mesh)
+  return mesh
+}
+street.gather=gather;street.fold=FOLD

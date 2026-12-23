@@ -120,7 +120,7 @@ export function levelOn(feet){
 // The least drop worth a foot of its own (metres): below it the foot's own pad hides it.
 export const FOOT=.015
 // The feet of a bench (verges.js furnish, back at +x) and of a shelter (buses.js, the local +z to the road).
-export const benchFeet=[[-.22,-.68],[.22,-.68],[-.22,.68],[.22,.68]]
+export const benchFeet=[[-.245,-.88],[.245,-.88],[-.245,.88],[.245,.88]] // B1825: under the cast ends
 export const shelterFeet=[[-1.55,-1.8],[1.55,-1.8],[-.87,-1.55],[.87,-1.55]]
 
 // The tight crease where a wall or a kerb meets the ground: how dark (share), how high or wide (metres).
