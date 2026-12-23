@@ -13,11 +13,12 @@ export function streamTile(t,i,j,oldTown,paint,preview,photo=groundLook.photo){
     clearTimeout(timeout)
     if(!signal.aborted)t.ready=t.dirty=true
   }
+  let again=0
   async function request(layer){
     if(signal.aborted)return
     try{
       let d
-      if(preview?.[layer])d=await preview[layer]
+      if(preview?.[layer]&&!again)d=await preview[layer]
       if(d===null)return
       if(d===undefined&&!signal.aborted){
         // B1670: the data layers come parsed (and their streets joined) from a tile worker (tile-pool.js).
@@ -36,6 +37,8 @@ export function streamTile(t,i,j,oldTown,paint,preview,photo=groundLook.photo){
       if(layer==='photo'){t.img=d;if(!t.dirty)paint(t);return}
       if(layer==='streets'&&!d.ways?.length&&!d.blocks?.length)return
       if(layer==='houses'&&!d.length){t.lod=true;return}
+      // B1743: its levels are still being worked out: once more in a while.
+      if(layer==='water'&&d?.late&&again<3)setTimeout(request,6000*++again,'water')
       if(layer==='water'&&!d?.ponds?.length&&!d?.bed?.length)return // B1491: a dry tile or a city's own water: no rebuild
       t.pending[layer]=d
       if(t.ready)t.dirty=true

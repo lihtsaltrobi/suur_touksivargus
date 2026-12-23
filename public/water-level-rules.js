@@ -61,18 +61,18 @@ export const flattened=(grid,datum)=>grid.map((h,k)=>{
   const x=k%17*coarse-150,z=Math.floor(k/17)*coarse-150
   return Math.max(Math.abs(x),Math.abs(z))>=90?h:datum+(h-datum)*ease((Math.hypot(x,z)-32)/58)
 })
-// The bed d metres into the water: evenly down from the shore, steeper past the first step of the mesh, to `deep`.
-export const depthAt=(d,deep=2)=>Math.min(deep,.25*d+Math.max(0,d-fine)*.2)
+// The bed d metres into the water: down from the shore by `even` a metre, steeper past the first step of the mesh, to `deep`.
+export const depthAt=(d,deep=2,even=.15)=>Math.min(deep,even*d+Math.max(0,d-fine)*(.5-even))
 // The ground d metres from the water's edge (under 0 in the water) at level L, over natural ground h: the bed, then a
-// beach as even as the bed for one step of the mesh (else the drawn shore, where the triangles meet the level, runs in
-// teeth; flatter where the land is low) and a bank up or down to the natural ground over 4 to 16 m, wider the higher.
+// beach exactly as even as the bed for one step of the mesh (else the drawn shore, where the triangles meet the level,
+// runs in teeth) and a bank up or down to the natural ground over 4 to 16 m, wider the higher.
 // room: metres from there to a road or a house, whose ground stays: the bank is done by then, and where a road runs at
 // the water's edge or out in it the shore steps back from it.
-export function carved(d,L,h,deep,room=99){
+export function carved(d,L,h,deep,room=99,even=.15){
   const held=1-ease(room/2.5)
-  if(d<=0)return h*held+(L-depthAt(-d,deep))*(1-held)
-  const w=clamp(3*Math.abs(h-L),4,16),beach=L+.03+clamp((h-L)/5,.06,.25)*d
-  return beach+(h-beach)*Math.max(ease((d-fine)/w),ease(d/(d+room+.01)),held)
+  if(d<=0)return h*held+(L-depthAt(-d,deep,even))*(1-held)
+  const w=clamp(3*Math.abs(h-L),4,16),beach=L+.01+even*d,past=Math.max(0,d-fine)
+  return beach+(h-beach)*Math.max(ease(past/w),ease(past/(past+room+.01)),held)
 }
 // A brook under 7 m is narrower than two points of the ground: its bed is a little wider, so it is never cut in beads.
 export const narrow=w=>w<7?(7-w)*.32:0
@@ -100,15 +100,19 @@ export function carve({X,Z,grid,bodies,roads=[],houses=[],sea=[]}){
     for(const b of own){
       const L=levelAt(b.level,X,Z,x,z),d=b.d[m]
       if(L==null)continue
-      const c=carved(d,L,g,b.deep,room)
+      const c=carved(d,L,g,b.deep,room,b.line?.25:.15) // a brook is too narrow for a flat shore
       if(d<=0){g=deepest===Infinity?c:Math.min(g,c);if(d<deepest){deepest=d;wet[m]=b.k+1}}
       else g=c
     }
+    // Two ponds of different levels a step of the mesh apart: a dam between them, or the upper water would hang over the lower.
+    if(own.length>1&&room)for(const up of own)if(typeof up.level==='number'&&up.d[m]<diagonal)for(const low of own)
+      if(typeof low.level==='number'&&up.level-low.level>.3&&low.d[m]>0&&(up.d[m]>0||low.d[m]<diagonal)){g=Math.max(g,up.level+.1);if(wet[m]===up.k+1)wet[m]=0}
     if(Math.abs(g-h)>.004)bed[m]=g
     else if(wet[m])bed[m]=h
   }
   return {bed,wet}
 }
+const diagonal=fine*Math.SQRT2+.01
 // Metres from a body's edge at each fine point, under 0 in it; null when it reaches no point.
 function distances(b,x0,z0){
   const d=new Float32Array(side*side).fill(reach)

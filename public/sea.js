@@ -258,7 +258,15 @@ function* levelWater(t){
   const lie=t.grid&&t.lie
   if(!lie)return
   const cell=300/16,box=[t.x-150,t.z-150,t.x+150,t.z+150],open=[],solid=[]
-  const cut=[...cuts([...t.ways||[],...t.reach||[]],box,w=>!!(t.grades?.length&&carrier(t.grades,w))),...bridgeCuts(t)]
+  // A road keeps its ground, over the water nearly everywhere: only where it lies as low as the water is that cut away.
+  const drowned=(x,z)=>{const level=waterLevel(t,x,z);return level!==null&&terrain(t,x,z)<level+.05}
+  const low=c=>c.some(([x,z],k)=>{
+    const [u,v]=c[(k+1)%c.length],n=Math.ceil(Math.hypot(u-x,v-z)/3)||1
+    for(let e=0;e<n;e++)if(drowned(x+(u-x)*e/n,z+(v-z)*e/n))return true
+    return false
+  })
+  const cut=[...cuts([...t.ways||[],...t.reach||[]],box,w=>!!(t.grades?.length&&carrier(t.grades,w))).filter(low),...bridgeCuts(t)]
+  yield
   for(const [b,level] of lie.levels.entries()){
     const rings=sheet(lie.wet,b,t.x,t.z)
     if(!rings.length)continue

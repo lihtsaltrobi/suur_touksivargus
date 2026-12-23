@@ -72,6 +72,33 @@ function clipped(rings,...box){
   return out.length&&clip(rings[0],...box)?out:null
 }
 
+// The streets and paths that keep their ground, as [line, half width]. A bridge crosses the water: the ground stays up to
+// where its ends come down and no farther, so an approach ends as far before the bridge as its kept side strip reaches.
+export function approaches(ways){
+  const list=ways.filter(w=>!w.passage&&w.line?.length>1),at=p=>p[0].toFixed(1)+','+p[1].toFixed(1)
+  const ends=new Set(list.filter(w=>w.bridge).flatMap(w=>[at(w.line[0]),at(w.line.at(-1))]))
+  const back=(line,m)=>{ // the line without its last m metres
+    const l=line.slice()
+    while(l.length>1){
+      const [b,a]=[l.at(-1),l.at(-2)],d=Math.hypot(b[0]-a[0],b[1]-a[1])
+      if(d>m){l[l.length-1]=[b[0]+(a[0]-b[0])*m/d,b[1]+(a[1]-b[1])*m/d];return l}
+      m-=d;l.pop()
+    }
+    return [l[0],l[0]]
+  }
+  return list.flatMap(w=>{
+    if(w.bridge){
+      const past=(a,b)=>{const m=w.width/2+1.7,d=Math.hypot(b[0]-a[0],b[1]-a[1])||1,p=[b[0]+(b[0]-a[0])*m/d,b[1]+(b[1]-a[1])*m/d];return [[p,p],w.width/2]}
+      return [past(w.line[1],w.line[0]),past(w.line.at(-2),w.line.at(-1))]
+    }
+    const half=w.width/2+(w.width>=6?3:0)
+    let l=w.line
+    if(ends.has(at(l.at(-1))))l=back(l,half+1.7)
+    if(ends.has(at(l[0])))l=back(l.slice().reverse(),half+1.7).reverse()
+    return [[l,half]]
+  })
+}
+
 // The bodies whose water or bank touches tile i,j. around: what ETAK has there ({still:[{id,rings}], flow:[{rings}],
 // lines:[{id,line,width,area}]}, whole shapes in world metres; server/water.mjs). own: null, or a bundled tile's pieces
 // and its neighbours' [{rings (flat), skip}], whose outlines are kept and only the levels looked up.
@@ -100,6 +127,7 @@ export async function bodiesOf(i,j,around,own,{still,flow}){
     return l||null
   }
   const flat=rings=>rings.map(r=>r.flat())
+  await Promise.all(touching.map(b=>still(b.id,b.rings))) // all at once; each is kept
   if(!own){
     for(const b of touching)bodies.push({level:await still(b.id,b.rings),rings:flat(b.near)})
     for(const b of rivers)bodies.push({level:await field(true),rings:flat(b.near)})

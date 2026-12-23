@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {stillLevel,riverLevels,riverField,levelAt,carve,carved,pack,unpack,bodyAt,sheet,wade} from '../public/water-level-rules.js'
-import {bodiesOf,laid} from '../server/water-level.mjs'
+import {bodiesOf,laid,approaches} from '../server/water-level.mjs'
 import {terrain,waterLevel,surfaceOf,footing,datum,fineGround,overWater} from '../public/streets.js'
 import {inPond,swims,waterbed,ponds} from '../public/sea.js'
 import {rise} from '../public/water-rules.js'
@@ -121,4 +121,25 @@ test('the server: a lake by its number, a river by its axis, a bundled piece by 
   const lie=laid(0,0,all,[[ring(-100,-100,152,-40)],[ring(-60,120,-40,140)]],hill(0,0),{})
   assert.deepEqual(lie.known,[true,false])
   assert.equal(laid(0,0,[],[],hill(0,0),{}),null)
+})
+test('two ponds of different levels a step apart: a dam between them, no water hanging over the other',()=>{
+  const t=page(600,300,[{level:85.5,rings:[ring(560,260,600,340)]},{level:84.2,rings:[ring(602,260,650,340)]}])
+  for(const [body,L] of [[0,85.5],[1,84.2]])for(const [a,b,c,,,f] of sheet(t.lie.wet,body,600,300))for(const x of [a,c])for(const z of [b,f]){
+    const k=Math.round((z-150)/3.125)*97+Math.round((x-450)/3.125)
+    if(t.lie.wet[k]!==body+1)assert.ok(terrain(t,x,z)>L-datum-.02,body+': '+x+','+z)
+  }
+  assert.equal(waterLevel(t,580,300),85.5-datum);assert.equal(waterLevel(t,625,300),84.2-datum)
+})
+test('the drawn shore follows a slanting outline, no teeth, on flat land and under a hill',()=>{
+  for(const h of [85.8,95]){
+    const off=[]
+    for(let d1=.1;d1<3;d1+=.2){const d2=3.1-d1,a=85.5-carved(-d1,85.5,h,2),b=carved(d2,85.5,h,2)-85.5;off.push(3.1*a/(a+b)-d1)}
+    assert.ok(Math.max(...off)-Math.min(...off)<.1,h+': '+off.map(v=>v.toFixed(2)))
+  }
+})
+test('the water runs on under a small bridge, and its ends stand on ground that stays',()=>{
+  const ways=[{line:[[560,300],[594,300]],width:2},{line:[[594,300],[606,300]],width:2,bridge:true},{line:[[606,300],[640,300]],width:2}]
+  const t=page(600,300,[{level:85.5,rings:[ring(596,200,604,400)]}],{roads:approaches(ways)}),bare={...t,lie:null}
+  for(let z=290;z<=310;z+=2)assert.ok(terrain(t,600,z)<85.5-datum-.2,'z '+z)
+  for(const x of [592,608])close(terrain(t,x,300),terrain(bare,x,300),.35)
 })

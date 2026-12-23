@@ -15,7 +15,7 @@ import {cycle} from './cycle.mjs'
 import {throttle} from './log.mjs'
 import {landcover,validCover} from './landcover.mjs'
 import {waterOf,validWater,ownWater,etakAround,gate} from './water.mjs'
-import {bodiesOf,stillOf,flowOf,laid} from './water-level.mjs'
+import {approaches,bodiesOf,stillOf,flowOf,laid} from './water-level.mjs'
 import {unpack as unpackLie,bodyAt,levelAt,flattened} from '../public/water-level-rules.js'
 import {candidates,defaultTiles} from './rail-defaults.mjs'
 import {roadDefaults} from './road-defaults.mjs'
@@ -479,8 +479,7 @@ async function soon(work,ms){
 // What keeps its ground by the water: the streets and paths, tracks and houses of the tile and those past its seams.
 const mappedAt=latest(300,async(i,j)=>{
   const entry=archived(i,j),tile=entry?await cityTile(...entry):{},key=i+','+j
-  // A bridge crosses the water; only where it comes to the ground at its ends the ground stays.
-  const roads=waysOf(i,j,tile.ways).filter(w=>!w.passage&&w.line?.length>1).flatMap(w=>w.bridge?[w.line[0],w.line.at(-1)].map(p=>[[p,p],w.width/2]):[[w.line,w.width/2+(w.width>=6?3:0)]])
+  const roads=approaches(waysOf(i,j,tile.ways))
   return {roads:[...roads,...tracksAt(i,j).filter(l=>!(l.bridge&&l.bridge!=='no')).map(l=>[l.line||l,2.2]),...(trams.get(key)||[]).map(l=>[l.line||l,1.6])],houses:(tile.blocks||[]).map(b=>b.line)}
 })
 async function keptGround(i,j){
@@ -590,7 +589,7 @@ export async function data(type,i,j){
   // towns' too (the bundled file lacks Emajõgi and most rivers); their bundled ponds only when the WFS and Overpass fail.
   if(type==='water'){
     const own=ownWater(i,j,index,water),[found,lie]=await Promise.all([own?{ponds:[],src:'bundled'}:wetAt(i,j),soon(lying(i,j),4000)])
-    if(!lie&&found)return Object.defineProperty({...found},'late',{value:true}) // asked for again soon (server.mjs), not sent
+    if(!lie&&found&&!process.env.OFFLINE)return {...found,late:true} // the page asks again (tile-stream.js)
     if(!lie?.length||!found&&!own)return found
     const grid=await gridAt(),ground=grid&&laid(i,j,lie,own?water[key]||[]:found.ponds,i||j?grid:flattened(grid,14.8),await keptGround(i,j)) // B1743
     return ground?{...found,...ground}:found
