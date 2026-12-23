@@ -76,7 +76,7 @@ export async function load(read=bytes){
 let folk=null
 export const use=made=>{const old=folk;folk=made;return old} // the tests
 let stored=null
-try{stored=globalThis.localStorage?.getItem('newfolk')}catch{}
+if(typeof document!=='undefined')try{stored=localStorage.getItem('newfolk')}catch{} // the server loads this file too, and Node warns about its localStorage
 if(wanted(globalThis.location?.search,stored))folk=await load()
 
 // The file covers exactly these clothes and this hair; null for anybody else.
