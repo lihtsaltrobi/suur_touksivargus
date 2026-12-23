@@ -1,6 +1,7 @@
 import {group,orb,box,cyl,ink,dispose} from './art.js'
 import {grenade} from './weapons.js'
 import {handNear} from './guns.js'
+import {thing} from './hand-model.js'
 
 // B929: a thrown grenade leaves the thrower's hand and eases onto its real path.
 export const handLead=age=>Math.max(0,1-age/.3)**2
@@ -71,7 +72,8 @@ export function grenades(root,ground,blocked){
     add([x,y,z,vx,vy,vz],owner,own,bomb=false){
       if(live.length>=24)return
       const o=group(root,x,y,z)
-      if(bomb){
+      if(thing(o,bomb?'bomb':'grenade'));
+      else if(bomb){
         orb(o,ink,0,-.08,0,.24,.36,.24);cyl(o,0xd5262b,0,.04,0,.2,.06,.2)
         box(o,ink,0,.2,0,.3,.16,.03);box(o,ink,0,.2,0,.03,.16,.3)
       }else{orb(o,0x3f5a34,0,0,0,.2,.25,.2);box(o,0xd8c25a,0,.14,0,.08,.07,.08)}

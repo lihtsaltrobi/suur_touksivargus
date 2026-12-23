@@ -1,6 +1,7 @@
 import {T,group,box,cyl,orb,ink,dispose,bake} from './art.js'
 import {drone} from './weapons.js'
 import {landing} from './grenade.js'
+import {thing} from './hand-model.js'
 
 // B841: a drone flown from the ground that drops bombs. The pilot stands still
 // and sees through its camera. The snapshot carries the drone as p.drone, so
@@ -34,6 +35,12 @@ export function stepDrone(d,{forward=0,side=0,rise=0},dt,home,ground,blocked){
 
 function model(root){
   const o=group(root),rotors=[]
+  // B1826: the model of Blender: the frame in one draw, a rotor each, their hubs as tools/blender/hand.py has them.
+  if(thing(o,'drone')){
+    for(const x of [-1,1])for(const z of [-1,1]){const r=group(o,x*.46,.137,z*.43,x*z*.6);thing(r,'rotor');rotors.push(r)}
+    o.lamp=orb(o,0xff3040,0,.04,.285,.07,.07,.07);o.rotors=rotors
+    return o
+  }
   box(o,ink,0,0,0,.42,.16,.56);box(o,0xd5262b,0,.09,.02,.26,.04,.4)
   cyl(o,0x52667e,0,-.063,-.302,.204,.128,.204).rotation.x=1.57
   cyl(o,ink,0,-.063,-.376,.158,.029,.158).rotation.x=1.57
@@ -128,6 +135,7 @@ export function drones({p,stats,net,root,toast,floor,walls,hits,others,refuse,th
       arms[0].rotation.set(.95,0,.34);arms[1].rotation.set(.95,0,-.34)
       if(o.remote)return
       o.remote=group(o.body,0,.98,-.56)
+      if(thing(o.remote,'remote'))return
       box(o.remote,ink,0,0,0,.34,.07,.2);box(o.remote,0x7fd8ff,0,.05,0,.16,.02,.12);cyl(o.remote,ink,.13,.16,-.06,.02,.26,.02)
     },
     update(dt){
