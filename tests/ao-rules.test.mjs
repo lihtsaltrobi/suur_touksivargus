@@ -164,6 +164,6 @@ test('B1769: the depth goes with the sun: all of it on a clear day, none by nigh
 })
 test('B1769: it reads the farthest shadow map, leaves sunlit places alone and never draws without a map bound',()=>{
   const ao=src('ao.js');assert.match(src('csm.js'),/export const farthest=/)
-  assert.match(ao,/mix\(openShade\(at,n,turn,dist\),1\.,sunLit\)/)
+  assert.match(ao,/mix\(openShade\(at,n,turn,dist\),1\.,max\(sunLit,box\)\)/)
   assert.match(ao,/u\.farShadow\.value=open\?wideMap:empty/);assert.match(ao,/u\.sunShadow\.value=shadowed\?map:empty/)
 })
