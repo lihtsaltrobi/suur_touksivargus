@@ -61,6 +61,7 @@ import {viewNow} from './view-clock.js' // B1635
 import {webgpu,choice as gpuChoice} from './renderer.js' // B1673
 import {shaderChecks,canvasOptions,canvasAAKey} from './renderer-rules.js' // B1686, B1707
 import {sentBy} from './sign-atlas.js' // B1732
+import {refill} from './paper.js' // B1982
 
 // B1673: WebGPU first when it is chosen (renderer-rules.js; auto only once it is ready), else or failing that WebGL as
 // before. A WebGPU attempt that failed after taking the canvas leaves a fresh canvas in its place.
@@ -81,6 +82,7 @@ let gpuTimer=0
 canvas.addEventListener('webglcontextlost',e=>{
   e.preventDefault()
   lost(canvas.width*canvas.height);size()
+  refill() // B1982: the pictures that went to the graphics card go there once more
   gpuNote('Brauser võttis mängult graafika ära (tõenäoliselt sai graafikamälu otsa). Ootan, kuni see tagasi tuleb…')
   clearTimeout(gpuTimer);gpuTimer=setTimeout(()=>{
     let last=0;try{last=+sessionStorage.getItem('gpuReload')||0;sessionStorage.setItem('gpuReload',Date.now())}catch{}

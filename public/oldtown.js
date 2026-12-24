@@ -22,12 +22,18 @@ import {OLD_TOWN as RELIEF} from './relief-rules.js'
 import {wallDetails} from './facade-details.js'
 import {clearOfPlaces} from './facade-kits-rules.js'
 import {oldTownPipe} from './utilities.js'
+import {paper,brief} from './paper.js'
 
 const rows=Object.keys(row).length
 // One strip per kind of wall, four bays wide. The plaster stays pale: each house tints it.
 function wallAtlas(){
-  const c=document.createElement('canvas');c.width=512;c.height=rows*128
-  const light=maskFor(c) // B1224: where the glass is
+  const c=paper(512,rows*128),light=maskFor(c) // B1224: where the glass is
+  paintWalls(c,light)
+  const map=texture(c),glow=light.texture()
+  brief([map,glow],()=>{light.blank();paintWalls(c,light)}) // B1982
+  return [map,glow]
+}
+function paintWalls(c,light){
   const g=c.getContext('2d'),rect=(color,x,y,w,h)=>{g.fillStyle=color;g.fillRect(x,y,w,h)}
   let n=7;const random=()=>(n=n*16807%2147483647)/2147483647
   const strip=(k,paint)=>{g.save();g.beginPath();g.rect(0,k*128,512,128);g.clip();g.translate(0,k*128);light.g.save();light.g.translate(0,k*128);paint();g.restore();light.g.restore()}
@@ -81,7 +87,6 @@ function wallAtlas(){
   strip(row.belfry,()=>{plaster();four((x,i)=>{if(i%2)return;g.fillStyle='#b9ad98';pointed(x,30,44,74);g.fill();g.fillStyle='#25262c';pointed(x,36,32,64);g.fill();for(let y=58;y<100;y+=7)rect('#56504a',x-16,y,32,3)})})
   // The Town Hall's open gallery of pointed arches towards the square.
   strip(row.arcade,()=>{stone();four(x=>{g.fillStyle='#b5a88f';pointed(x,20,104,118);g.fill();g.fillStyle='#2c2a2c';pointed(x,30,88,110);g.fill();rect('#4a4440',x-40,104,80,24)})})
-  return [texture(c),light.texture()]
 }
 // Pantiles for the red roofs and standing seams for the metal ones; both repeat every 3 metres.
 function roofTexture(tiles){

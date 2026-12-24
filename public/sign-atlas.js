@@ -11,6 +11,7 @@
 // shared by equal sprites.
 import * as T from './vendor/three.module.min.js'
 import {PAGE,GAP,packer,place,unplace,fill,changed} from './sign-atlas-rules.js'
+import {paper,brief} from './paper.js'
 
 const pages=[],spots=new Map()
 function pageMaterial(tex,transparent){
@@ -169,9 +170,9 @@ const sprites=new Map()
 export function spriteTexture(key,w,h,draw){
   let s=sprites.get(key)
   if(!s){
-    const c=document.createElement('canvas');c.width=w;c.height=h
-    draw(c.getContext('2d'),w,h)
-    const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4
+    const c=paper(w,h),paint=()=>draw(c.getContext('2d'),w,h)
+    paint()
+    const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4;brief([tex],paint) // B1982
     s={key,tex,refs:0};sprites.set(key,s)
   }
   s.refs++

@@ -24,14 +24,16 @@ import {piers as piersOf} from './posters-rules.js'
 import {places as placesOf} from './car-parks-rules.js'
 import {tagsOf,groundSpots,wallSpots,postSpots,wallsOf,wallKind,windowed,SILL,planOf,uvOf,groundQuad,wallQuad,postQuads,FADE,MOST} from './decal-rules.js'
 import {paintDecals} from './decal-art.js'
+import {paper,brief} from './paper.js'
 
 let atlas=null
 const materials={}
 function material(kind){
   if(materials[kind])return materials[kind]
   if(!atlas){
-    atlas=new T.CanvasTexture(paintDecals(document.createElement('canvas')))
-    atlas.colorSpace=T.SRGBColorSpace;atlas.anisotropy=8
+    const canvas=paintDecals(paper())
+    atlas=new T.CanvasTexture(canvas);atlas.colorSpace=T.SRGBColorSpace;atlas.anisotropy=8
+    brief([atlas],()=>paintDecals(canvas)) // B1982
   }
   const ground=kind==='ground'
   const m=new T.MeshLambertMaterial({map:atlas,transparent:true,depthWrite:false,vertexColors:true,polygonOffset:true,

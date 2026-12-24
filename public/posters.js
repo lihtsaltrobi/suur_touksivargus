@@ -11,14 +11,15 @@ import {cellUv,bannerUv,paintPosters} from './posters-art.js'
 import {post} from './props-rules.js'
 import {main} from './ads.js'
 import {waterbed} from './sea.js'
+import {paper,brief} from './paper.js'
 
 let material=null
 function shared(){
   if(material)return material
-  const canvas=paintPosters(document.createElement('canvas'))
-  const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
+  const canvas=paintPosters(paper()),again=()=>paintPosters(canvas)
+  const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;brief([map],again) // B1982
   // Painted at once with whatever font there is, again when the bundled one is ready.
-  document.fonts?.ready.then(()=>{paintPosters(canvas);map.needsUpdate=true})
+  document.fonts?.ready.then(()=>{again();map.needsUpdate=true})
   material=new T.MeshBasicMaterial({map,color:0xe0e0e0})
   return material
 }

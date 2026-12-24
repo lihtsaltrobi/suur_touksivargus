@@ -49,6 +49,7 @@ function atlasOf(){
   }
   const img=g.getImageData(0,0,W,H).data,data=new Uint8Array(W*H)
   for(let i=0;i<W*H;i++)data[i]=img[i*4]
+  c.width=c.height=0 // B1982: 15 MB, kept for nothing
   const tex=new T.DataTexture(data,W,H,T.RedFormat,T.UnsignedByteType)
   tex.unpackAlignment=1;tex.generateMipmaps=true;tex.minFilter=T.LinearMipmapLinearFilter;tex.magFilter=T.LinearFilter
   tex.anisotropy=4;tex.needsUpdate=true

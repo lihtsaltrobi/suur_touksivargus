@@ -6,6 +6,7 @@ import {roomGlsl} from './room-rules.js'
 import {PANE,cityShader} from './mirror-rules.js'
 import {cityMirror} from './city-mirror.js'
 import {backLit} from './back-light-rules.js'
+import {paper} from './paper.js' // B1982
 
 export const windows={home:{value:0},shop:{value:0},office:{value:0}}
 // B1282: the rooms behind the glass (room-rules.js), 1 on, 0 off; night.js follows the graphics setting.
@@ -20,10 +21,10 @@ export function setCuts(list){
 }
 // A black picture as large as the wall texture, with a pen that follows the same strips.
 export function maskFor(canvas){
-  const c=document.createElement('canvas');c.width=canvas.width;c.height=canvas.height
-  const g=c.getContext('2d');g.fillStyle='#000';g.fillRect(0,0,c.width,c.height)
+  const c=paper(canvas.width,canvas.height),g=c.getContext('2d'),dark=()=>{g.fillStyle='#000';g.fillRect(0,0,c.width,c.height)}
+  dark()
   return {
-    g,
+    g,blank:dark,
     // The light of a room: brighter towards the lamp above, with dark glazing bars.
     pane(x,y,w,h,bars=[]){
       const grad=g.createLinearGradient(0,y,0,y+h);grad.addColorStop(0,'#fff');grad.addColorStop(1,'#a8a8a8')

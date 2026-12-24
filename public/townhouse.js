@@ -14,6 +14,7 @@ import {grimy} from './grime.js'
 import {wetted} from './wet.js'
 import {varied} from './material-variety.js'
 import {TOWNHOUSE} from './grime-rules.js'
+import {paper,brief} from './paper.js'
 
 const px=32,mats=new Map()
 const once=(key,make)=>mats.get(key)||mats.set(key,make()).get(key)
@@ -67,43 +68,47 @@ function pane(g,light,x,y,w,h,look,lit){
 function wallMaterial(look,kind,height){
   const key=[kind,look.material,look.wall,look.frame,look.trim,look.window,look.bay,height.toFixed(2),look.surround,look.round].join('|')
   return once(key,()=>{
-    const c=document.createElement('canvas'),bay=look.bay*px;c.width=Math.round(bay*4);c.height=Math.max(8,Math.round(height*px))
-    const g=c.getContext('2d'),light=maskFor(c),rand=seeded(key),w=c.width,h=c.height
+    const bay=look.bay*px,c=paper(Math.round(bay*4),Math.max(8,Math.round(height*px))),g=c.getContext('2d'),light=maskFor(c),w=c.width,h=c.height
     const glassy=look.material==='glass'
-    surface(g,glassy?'plain':look.material,look.wall,w,h,rand)
-    for(let i=0;i<4&&kind!=='plain';i++){
-      const x0=i*bay
-      if(glassy){
-        // Curtain wall: glass from floor to floor in 1.5 m panes between mullions.
-        const n=Math.max(1,Math.round(look.bay/1.5)),pw=bay/n
-        for(let k=0;k<n;k++)pane(g,light,x0+k*pw+3,4,pw-6,h-10,{...look,surround:false,frame:'#9aa4aa'},(i+k)%7===3)
-        continue
+    const paint=()=>{
+      const rand=seeded(key)
+      surface(g,glassy?'plain':look.material,look.wall,w,h,rand)
+      for(let i=0;i<4&&kind!=='plain';i++){
+        const x0=i*bay
+        if(glassy){
+          // Curtain wall: glass from floor to floor in 1.5 m panes between mullions.
+          const n=Math.max(1,Math.round(look.bay/1.5)),pw=bay/n
+          for(let k=0;k<n;k++)pane(g,light,x0+k*pw+3,4,pw-6,h-10,{...look,surround:false,frame:'#9aa4aa'},(i+k)%7===3)
+          continue
+        }
+        if(kind==='shop'){
+          // A shop window in a dark frame under a fascia, its door in the middle bay.
+          const sw=Math.min(bay-.5*px,bay*.82),top=.55*px,bottom=h-.35*px
+          g.fillStyle='#2d2b29';g.fillRect(x0+(bay-sw)/2-4,top-4,sw+8,bottom-top+4)
+          pane(g,light,x0+(bay-sw)/2,top,sw,bottom-top-.15*px,{...look,surround:false,frame:'#3a3633'},i%2===1)
+          continue
+        }
+        const [ww,wh]=kind==='attic'?[Math.min(1,look.window[0]),Math.min(.8,height*.45)]:look.window
+        if(look.material==='ribbon'){
+          // A band of glass the whole bay wide, posts at the bay edges and in the middle.
+          const top=Math.max(.15,(height-wh)*.55)*px
+          g.fillStyle=look.frame;g.fillRect(x0,top-.08*px,bay,wh*px+.16*px)
+          g.fillStyle='#24323e';g.fillRect(x0+2,top,bay-4,wh*px)
+          const grad=g.createLinearGradient(0,top,0,top+wh*px);grad.addColorStop(0,'#7a93a8aa');grad.addColorStop(.5,'#2a3946');grad.addColorStop(1,'#3d5468aa')
+          g.fillStyle=grad;g.fillRect(x0+2,top,bay-4,wh*px)
+          g.fillStyle=look.frame;g.fillRect(x0+bay/2-1.5,top,3,wh*px)
+          light.pane(x0+2,top,bay-4,wh*px,[[x0+bay/2-1.5,top,3,wh*px]])
+          continue
+        }
+        // Punched windows with the sill some 0.85 m over the floor, less in a low storey.
+        const sill=Math.min(.85,Math.max(.25,height-wh-.35)),y=(height-sill-wh)*px
+        pane(g,light,x0+(bay-ww*px)/2,y,ww*px,wh*px,look,false)
       }
-      if(kind==='shop'){
-        // A shop window in a dark frame under a fascia, its door in the middle bay.
-        const sw=Math.min(bay-.5*px,bay*.82),top=.55*px,bottom=h-.35*px
-        g.fillStyle='#2d2b29';g.fillRect(x0+(bay-sw)/2-4,top-4,sw+8,bottom-top+4)
-        pane(g,light,x0+(bay-sw)/2,top,sw,bottom-top-.15*px,{...look,surround:false,frame:'#3a3633'},i%2===1)
-        continue
-      }
-      const [ww,wh]=kind==='attic'?[Math.min(1,look.window[0]),Math.min(.8,height*.45)]:look.window
-      if(look.material==='ribbon'){
-        // A band of glass the whole bay wide, posts at the bay edges and in the middle.
-        const top=Math.max(.15,(height-wh)*.55)*px
-        g.fillStyle=look.frame;g.fillRect(x0,top-.08*px,bay,wh*px+.16*px)
-        g.fillStyle='#24323e';g.fillRect(x0+2,top,bay-4,wh*px)
-        const grad=g.createLinearGradient(0,top,0,top+wh*px);grad.addColorStop(0,'#7a93a8aa');grad.addColorStop(.5,'#2a3946');grad.addColorStop(1,'#3d5468aa')
-        g.fillStyle=grad;g.fillRect(x0+2,top,bay-4,wh*px)
-        g.fillStyle=look.frame;g.fillRect(x0+bay/2-1.5,top,3,wh*px)
-        light.pane(x0+2,top,bay-4,wh*px,[[x0+bay/2-1.5,top,3,wh*px]])
-        continue
-      }
-      // Punched windows with the sill some 0.85 m over the floor, less in a low storey.
-      const sill=Math.min(.85,Math.max(.25,height-wh-.35)),y=(height-sill-wh)*px
-      pane(g,light,x0+(bay-ww*px)/2,y,ww*px,wh*px,look,false)
     }
-    const map=new T.CanvasTexture(c);map.wrapS=T.RepeatWrapping;map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
-    return varied(wetted(grimy(glowing(new T.MeshStandardMaterial({map,side:T.DoubleSide,roughness:look.material==='glass'?.25:.9,metalness:look.material==='glass'?.25:0}),light.texture(),[glassy?[.4,0,.6,Math.max(1,Math.round(look.bay/1.5))]:kind==='shop'?SHOP:HOME])),'building'),'building') // B1244, B1238: each townhouse its own (its group's place)
+    paint()
+    const map=new T.CanvasTexture(c),glow=light.texture();map.wrapS=T.RepeatWrapping;map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
+    brief([map,glow],()=>{light.blank();paint()}) // B1982
+    return varied(wetted(grimy(glowing(new T.MeshStandardMaterial({map,side:T.DoubleSide,roughness:look.material==='glass'?.25:.9,metalness:look.material==='glass'?.25:0}),glow,[glassy?[.4,0,.6,Math.max(1,Math.round(look.bay/1.5))]:kind==='shop'?SHOP:HOME])),'building'),'building') // B1244, B1238: each townhouse its own (its group's place)
   })
 }
 const flat=(c,kind)=>once('flat'+c+kind,()=>{const m=new T.MeshStandardMaterial({color:c,roughness:.85,side:T.DoubleSide});return varied(wetted(grimy(kind?snowy(m,kind):m),'building'),'building')})

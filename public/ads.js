@@ -19,16 +19,17 @@ import {thing,stand} from './thing-rules.js'
 import {siteSteps,kinds} from './ad-sites-rules.js'
 import {crownsOf,hidden,viewsAlong} from './ad-view-rules.js'
 import {quadsOf,heat,density,shelterShare,panel,formats as posterFormats} from './posters-rules.js'
+import {paper,brief} from './paper.js'
 
 export const adClock={value:0}
 let material=null
 const f1=v=>v.toFixed(1)
 function shared(){
   if(material)return material
-  const canvas=paintAtlas(document.createElement('canvas'))
-  const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
+  const canvas=paintAtlas(paper()),again=()=>paintAtlas(canvas)
+  const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;brief([map],again) // B1982
   // Painted at once with whatever font there is, again when the bundled one is ready.
-  document.fonts?.ready.then(()=>{paintAtlas(canvas);map.needsUpdate=true})
+  document.fonts?.ready.then(()=>{again();map.needsUpdate=true})
   // B1748: the pictures lie a centimetre before their frames, less than a step of the depth buffer from some 90 m on:
   // pulled a few steps forward (as the shop signs are) they stay in front at any distance, and lie flat close by.
   material=new T.MeshStandardMaterial({map,roughness:.78,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-4})

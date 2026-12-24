@@ -27,6 +27,7 @@ import {houseStories} from './story-props.js'
 import {frontsOn,shopDoors} from './shop-place-rules.js'
 import {shopSigns,boxSign} from './shop-signs.js'
 import {skirtBottom,PLINTH} from './contact-rules.js'
+import {paper,brief} from './paper.js'
 
 // B1456: churches get stone walls with tall arched windows (strip 16) under a steep dark roof, never balconies.
 export const churchKinds=new Set(['church','cathedral','chapel'])
@@ -82,9 +83,15 @@ export function pitchedRoof(points,h,top,steep=false,lift){
 // Each strip repeats horizontally. The window count follows the wall length,
 // so a corner always lands between two windows. One shared atlas for all tiles.
 function streetAtlas(){
-  const c=document.createElement('canvas')
-  c.width=512;c.height=STRIPS*128
-  const ctx=c.getContext('2d'),light=maskFor(c) // B1224: where the glass is
+  const c=paper(512,STRIPS*128),light=maskFor(c) // B1224: where the glass is
+  paintStreet(c,light)
+  const map=new T.CanvasTexture(c),glow=light.texture();map.wrapS=T.RepeatWrapping
+  map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
+  brief([map,glow],()=>{light.blank();paintStreet(c,light)}) // B1982
+  return glowing(snowy(new T.MeshStandardMaterial({map,side:T.DoubleSide,flatShading:true,vertexColors:true}),'roof'),glow,facadeRows(STRIPS),roomRows(STRIPS),6) // B891: snow on roofs; B1282: rooms
+}
+function paintStreet(c,light){
+  const ctx=c.getContext('2d')
   // B1229: what is painted over the bare wall (frames, sills, shutters, not the courses, seams and shades, which are
   // see-through or as wide as the strip) keeps the wall's relief off it.
   function rect(color,x,y,w,h){ctx.fillStyle=color;ctx.fillRect(x,y,w,h);if(w<512&&(typeof color!=='string'||color.length===7))light.cover(x,y,w,h)}
@@ -199,9 +206,6 @@ function streetAtlas(){
     rect(shade,0,0,512,128)
     ctx.restore();light.g.restore()
   }
-  const map=new T.CanvasTexture(c);map.wrapS=T.RepeatWrapping
-  map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
-  return glowing(snowy(new T.MeshStandardMaterial({map,side:T.DoubleSide,flatShading:true,vertexColors:true}),'roof'),light.texture(),facadeRows(STRIPS),roomRows(STRIPS),6) // B891: snow on roofs; B1282: rooms
 }
 // B1713: the shop front (strip 6), four bays unlike each other so a row of shops reads as separate addresses: a wide
 // window of goods, a glazed door beside a narrow window, a wide window with its blind up, a smaller window in a
