@@ -4,7 +4,7 @@
 // comes from the door through an HRTF panner like the other placed sounds (sound.js, B1320), duller behind houses
 // (hush.js) and from inside a closed vehicle (cabin-rules.js). Built within reach.build of the door and let go
 // beyond reach.drop; the sound nodes go when out of earshot, muted or in a room.
-import {group,box,cyl,sign,pedestrian,dispose} from './art.js'
+import {group,box,cyl,batch,sign,pedestrian,dispose} from './art.js'
 import {folk} from './folk.js'
 import {wardrobe} from './crowd.js'
 import {dance} from './plugins/bar/party.js'
@@ -27,16 +27,26 @@ const houseOf=blocks=>blocks.find(b=>Array.isArray(b.line)&&b.line.length>=3&&in
 
 // A black door with a neon name over it and a speaker stack on either side, at the house's wall by the street
 // (techno-rules.js doorAt); the dancers in a row beside it on the pavement, facing the street.
+// B1964: a bass bin with one big cone and a top with a small cone and a horn: dark grey cabinets that take the street's
+// light, a lighter edge round each front, and cones one can see at night.
+function stack(g,x){
+  const cone=(y,z,r)=>{for(const [c,k,out] of [[0x8a9099,1,.012],[0x30343b,.86,.02],[0x767d88,.34,.035]])cyl(g,c,x,y,z+out/2,r*k,out,r*k).rotation.x=Math.PI/2}
+  for(const [y,w,h,d] of [[.5,.7,1,.7],[1.3,.6,.6,.6]]){
+    const z=.3+d/2
+    box(g,0x3b4048,x,y,.3,w,h,d);box(g,0x6a717c,x,y,z+.01,w,h,.03);box(g,0x2c3037,x,y,z+.02,w-.06,h-.06,.03)
+  }
+  cone(.52,.685,.6);cone(1.19,.635,.34)
+  box(g,0x565c66,x,1.48,.645,.4,.13,.02);box(g,0x15171b,x,1.48,.65,.34,.08,.02)
+}
 function build(){
   const {blocks,ways}=around(),spot=doorAt(venue,blocks,ways)
   const g=group(outside),y=floor(spot.x,spot.z)
   const door=group(g,spot.x,y,spot.z,spot.a)
-  box(door,0x14161a,0,1.1,0,1.4,2.2,.2)
+  box(door,0x4a4f58,0,1.1,0,1.5,2.2,.2) // a frame, two leaves and their bars
+  for(const d of [-1,1]){box(door,0x2a2d34,d*.34,1.06,.1,.65,2.08,.04);box(door,0x8a9099,d*.1,1.05,.14,.04,.5,.04)}
   sign(door,who.toUpperCase(),0,2.6,.12,2.8,.5,'#120a1c','#ff2fb3')
-  for(const d of [-1,1]){
-    box(door,0x111317,d*1.3,.5,.3,.7,1,.7);box(door,0x111317,d*1.3,1.3,.3,.6,.6,.6)
-    cyl(door,0x2a2d33,d*1.3,.5,.66,.25,.02,.25).rotation.x=Math.PI/2
-  }
+  for(const d of [-1,1])stack(door,d*1.3)
+  batch(door) // B1964: the door and both stacks in a draw or two
   const people=dancers(7,spot).map(d=>{
     const o=group(g,d.x,floor(d.x,d.z)+.08,d.z,d.a),actor=pedestrian(o,d.seed%4,wardrobe(d.seed),true)
     folk(o,{name:'Tantsija',model:actor,lines:['Bass on hea, eks?','Tule tantsi ka!']}) // B1920
