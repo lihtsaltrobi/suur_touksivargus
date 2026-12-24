@@ -144,6 +144,11 @@ if(process.argv[1]===fileURLToPath(import.meta.url)){
     const add=all.filter(r=>r.speaker.startsWith(only+':')&&r.file.startsWith('public/'+only+'-talk.js:')&&!have.has(r.id))
     console.log(add.length+' new lines, '+add.reduce((n,r)=>n+r.text.length,0)+' letters');all=[...old,...add]
   }
+  else{
+    // B1834: the news talks have rows of their own (tools/news-talk.mjs voice), named by voice and words: they stay.
+    const have=new Set(all.map(r=>r.id))
+    try{all=[...all,...JSON.parse(readFileSync(join(root,'voice','lines.json'),'utf8')).filter(r=>r.file.startsWith('public/news-talk/')&&!have.has(r.id))]}catch{}
+  }
   if(process.argv.includes('--print'))for(const r of all)console.log(r.speaker.padEnd(28),r.text)
   mkdirSync(join(root,'voice'),{recursive:true})
   writeFileSync(join(root,'voice','lines.json'),'[\n'+all.map(r=>JSON.stringify(r)).join(',\n')+'\n]\n')

@@ -174,12 +174,14 @@ import {lines as ferryLines,landing as ferryLanding} from './public/ferry-rules.
 import {parseId} from './public/transit.js'
 import {serverPerf} from './server/perf.mjs' // B1578
 import {clipList} from './server/voice.mjs' // B1936
+import {newsEdition} from './server/news-talk.mjs' // B1834
 useElevationCache(elevationPath(process.env))
 let activeTiles=0
 const origin=process.env.PUBLIC_ORIGIN
 // B1365: rejections (4xx, full server, bad packets, limits) log at most once a minute per kind with a count.
 const quiet=throttle(60000)
 const clips=clipList() // B1936
+const worldNews=newsEdition(process.env.NEWS_TALK_DIR) // B1834
 // B1370: per-address caps on open sockets and new ones a minute (env MAX_CONN_PER_IP, MAX_NEW_CONN_PER_MIN).
 const perIp=connLimit()
 setInterval(()=>perIp.sweep(),60000).unref()
@@ -270,6 +272,7 @@ const server=http.createServer(async(req,res)=>{
       return res.writeHead(200,{'Content-Type':file.type,'Content-Length':file.bytes.length,'Cache-Control':'public,max-age=3600'}).end(file.bytes)
     }
     if(path==='/voice/ids.json'){res.setHeader('Content-Type','application/json');return res.end(await clips())} // B1936: the clips there are, not the lines there should be
+    if(path==='/news-talk'){res.setHeader('Content-Type','application/json; charset=utf-8');res.setHeader('Cache-Control','no-store');return res.end(await worldNews())} // B1834
     if(path==='/plugins')return res.end(JSON.stringify(plugins))
     // B1509: how many players stand round each start place of the welcome screen, never where exactly.
     if(path==='/here'){res.setHeader('Content-Type','application/json');res.setHeader('Cache-Control','no-store');return res.end(JSON.stringify(crowds(peers.values())))}

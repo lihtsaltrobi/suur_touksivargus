@@ -27,6 +27,7 @@ const indoors=()=>upstairs(p.y)&&Math.hypot(p.x-office.x,p.z-office.z)<80
 import {gap,rest,pick,speaker} from './office-talk-rules.js'
 import {choose,memory,memoryKey,byId,pairOf,placesAt,skiesOf,eventsAt,fresh,reading} from './chats-talk.js' // B1936
 import {bubble,clearBubbles,placeBubbles} from './chats-bubble.js' // B1936
+import {newsTalk,followed} from './news-talk.js' // B1834
 import {recorded} from './voice.js'
 import {labelsAt} from './areas.js'
 import {tagsOf} from './ads-rules.js'
@@ -183,7 +184,7 @@ function clipFor(ctx,name){
 // B1936: what the player has heard, over a reload too; and what happened near by lately (chats-talk.js eventsAt).
 const store=globalThis.localStorage,heardTalks=memory(read()),seen=[]
 function read(){try{return store?.getItem(memoryKey)||''}catch{return ''}}
-function remember(t){heardTalks.add(t.id);try{store?.setItem(memoryKey,heardTalks.text)}catch{}}
+function remember(t){followed(t);if(t.news)return;heardTalks.add(t.id);try{store?.setItem(memoryKey,heardTalks.text)}catch{}}
 function happened(kind,x,z,at){
   const e=seen.find(q=>q.kind===kind)
   if(e)Object.assign(e,{x,z,at});else seen.push({kind,x,z,at})
@@ -207,7 +208,9 @@ function begin(pair,office,now){
   // The pairs round about: what they tell now or told last.
   const near=[...built.values()].filter(q=>q!==pair&&q.last).map(q=>q.last)
   if(pair.last)near.push(pair.last)
-  const t=choose(pairOf(pair.people),at,heardTalks,near,hash(seed^Math.floor(now),stats.chosen)/4294967296)
+  const kind=pairOf(pair.people),roll=k=>hash(seed^Math.floor(now),stats.chosen+k)/4294967296
+  // B1834: now and then what is new in the world, but never instead of what has just happened round the corner.
+  const t=!at.events.size&&newsTalk(kind,{season:at.season,near,roll:roll(7919),other:roll(104729)})||choose(kind,at,heardTalks,near,roll(0))
   const ms=performance.now()-from;stats.chosen++;stats.ms+=ms;stats.longest=Math.max(stats.longest,ms)
   return t
 }

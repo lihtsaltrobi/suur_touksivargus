@@ -1,0 +1,44 @@
+{
+  "date": "2026-12-24",
+  "talks": [
+    {"about": "lumeta jõulud", "when": {"season": ["spring", "summer", "autumn"]}, "lines": [
+      [0, "Ilmateade lubas lumeta jõule."],
+      [1, "Kuhu see lumi siis jäi?"],
+      [0, "Küllap ootab, kuni ma labida keldrisse viin."],
+      [1, "Ära siis vii! Mul pole talvesaapaidki."],
+      [0, "Hoian labidat ukse kõrval. Terve maja on tänulik."]
+    ]},
+    {"about": "kingitused loomadele", "lines": [
+      [0, "Loomapoodides oli enne pühi kibe sagimine."],
+      [1, "Tean. Mina ostsin kassile uhke ronimispuu."],
+      [0, "Ja kuidas meeldib?"],
+      [1, "Väga meeldib. Eriti kast, milles puu tuli."],
+      [0, "Tuleval aastal kingi kohe kast."],
+      [1, "Siis tahab kass kindlasti puud."]
+    ]},
+    {"about": "putukas kuusel", "lines": [
+      [0, "Kuuse küljes võib istuda putukas, keda Eestis pole veel nähtud."],
+      [1, "Minu kuuse küljes on ainult üks eelmise aasta komm."],
+      [0, "Teadlased tahaksid sellest pilti."],
+      [1, "Kommist?"],
+      [0, "Putukast! Kommi söö ise ära."],
+      [1, "Hilja. Putukas jõudis ette."]
+    ]},
+    {"about": "hüdrokopter", "lines": [
+      [0, "Manija rahvas saab saarele uue hüdrokopteri."],
+      [1, "Milleks? Kas kelk ei kõlba?"],
+      [0, "Kelk upub. See läheb nii veest kui jääst üle."],
+      [1, "Minu tõuks jääb juba lompi kinni."],
+      [0, "Sinu tõuksil pole ju propellerit."],
+      [1, "Veel pole. Aga mul on kodus üks vana ventilaator."]
+    ]},
+    {"about": "viimased sekundid", "lines": [
+      [0, "Pärnu korvpallurid võitsid Poolas mängu alles viimastel sekunditel."],
+      [1, "Mina vaatan selliseid lõppe läbi sõrmede."],
+      [0, "Siis ei näe ju midagi."],
+      [1, "Näen küll. Ühe silmaga tablood, teisega külmkappi."],
+      [0, "Ja kumb võitis?"],
+      [1, "Külmkapp. Nagu alati."]
+    ]}
+  ]
+}
