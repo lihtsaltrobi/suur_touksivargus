@@ -49,27 +49,40 @@ const norm=v=>{const l=Math.hypot(...v)||1;return v.map(q=>q/l)}
 export const colours={log:0x8a7862,oldLog:0x77705f,board:0x8f8674,stone:0xb9b2a0,field:0x8d8a84,thatch:0x8f8268,moss:0x6c743f,straw:0xb09c6c,pole:0x9b8f7b,dark:0x2c241d,door:0x6b5138,frame:0xd9d2c0,glass:0x2d3b44,
   earth:0x5b4331,sod:0x6f8d46,mud:0x4a3728,hay:0xc2a95a,snow:0xf2f5f8,iron:0x4c4a48,birch:0xe6e1d3}
 
-// ---- Walls. A stretch from [u0,w0] to [u1,w1], its outside to the right of the way there, from y0 up to y1.
-export function wall(s,[u0,w0],[u1,w1],y0,y1,kind='log'){
+// ---- Walls. A stretch from [u0,w0] to [u1,w1], its outside to the right of the way there, from y0 up to y1. paint: another colour for its logs or boards.
+export function wall(s,[u0,w0],[u1,w1],y0,y1,kind='log',paint=0){
   const l=Math.hypot(u1-u0,w1-w0),x=(u1-u0)/l,z=(w1-w0)/l,nx=-z,nz=x // outside
   const P=(d,y,o)=>[u0+x*d+nx*o,y,w0+z*d+nz*o],face=(a,b,ya,yb,oa,ob,c,k)=>s.quad(P(a,ya,oa),P(b,ya,oa),P(b,yb,ob),P(a,yb,ob),c,k)
   if(kind==='log'){
     // Round logs, their ends crossed over the corners.
     const n=Math.max(2,Math.round((y1-y0)/.26)),h=(y1-y0)/n,over=.24
     for(let i=0;i<n;i++){
-      const y=y0+i*h,c=s.r()<.35?colours.oldLog:colours.log,k=.86+.24*s.r()
+      const y=y0+i*h,c=paint||(s.r()<.35?colours.oldLog:colours.log),k=.86+.24*s.r()
       face(-over,l+over,y,y+h*.28,-.02,.09,c,k*.72);face(-over,l+over,y+h*.28,y+h*.72,.09,.09,c,k);face(-over,l+over,y+h*.72,y+h,.09,-.02,c,k*1.12)
-      for(const [d,t] of [[-over,-1],[l+over,1]]){const e=[P(d,y+.02,-.12),P(d,y+.02,.08),P(d,y+h-.02,.08),P(d,y+h-.02,-.12)];if(t<0)e.reverse();s.quad(...e,0xb39d7c,k)}
+      for(const [d,t] of [[-over,-1],[l+over,1]]){const e=[P(d,y+.02,-.12),P(d,y+.02,.08),P(d,y+h-.02,.08),P(d,y+h-.02,-.12)];if(t<0)e.reverse();s.quad(...e,paint||0xb39d7c,k)}
     }
   }else if(kind==='stone'){
     // Limestone in flat courses.
     const n=Math.max(2,Math.round((y1-y0)/.3)),h=(y1-y0)/n
     face(0,l,y0,y1,.02,.02,0x8f897a,.8)
     for(let i=0;i<n;i++)for(let d=0;d<l-.05;){const w=Math.min(l-d,.4+s.r()*.6);face(d+.015,d+w-.015,y0+i*h+.015,y0+(i+1)*h-.015,.06,.06,colours.stone,.82+.3*s.r());d+=w}
+  }else if(kind==='field'){
+    // Split boulders of many greys in light mortar.
+    face(0,l,y0,y1,.02,.02,0xa39c8c,.9)
+    const n=Math.max(2,Math.round((y1-y0)/.46)),h=(y1-y0)/n
+    for(let i=0;i<n;i++)for(let d=0;d<l-.1;){const w=Math.min(l-d,.45+s.r()*.6),t=s.r(),q=()=>.03+.07*s.r(),y=y0+i*h;s.quad(P(d+q(),y+q(),.07),P(d+w-q(),y+q(),.07),P(d+w-q(),y+h-q(),.07),P(d+q(),y+h-q(),.07),t<.3?0x6f7480:t<.5?0x8c7a70:colours.field,.72+.45*s.r());d+=w}
+  }else if(kind==='siding'){
+    // Painted boards laid flat.
+    const n=Math.max(2,Math.round((y1-y0)/.24)),h=(y1-y0)/n;for(let i=0;i<n;i++)face(0,l,y0+i*h,y0+(i+1)*h,.09,.05,paint||colours.board,.93+.12*s.r())
+  }else if(kind==='brick'){
+    // Pale silicate brick: its joints as thin dark lines, a brick here and there of another tone.
+    face(0,l,y0,y1,.05,.05,paint||0xcfc6b0,1)
+    for(let y=y0+.28;y<y1-.05;y+=.28)face(0,l,y,y+.02,.055,.055,paint||0xcfc6b0,.8)
+    for(let i=0;i<l*(y1-y0)*.35;i++){const d=s.r()*(l-.55),y=y0+.03+.28*Math.floor(s.r()*((y1-y0)/.28-1));face(d,d+.5,y,y+.22,.056,.056,paint||0xcfc6b0,.86+.22*s.r())}
   }else{
     const n=Math.max(1,Math.round(l/.24)),w=l/n
     face(0,l,y0,y1,0,0,colours.dark,1)
-    for(let i=0;i<n;i++)face(i*w+.01,(i+1)*w-.01,y0,y1-.05*s.r(),.05,.05,colours.board,.78+.36*s.r())
+    for(let i=0;i<n;i++)face(i*w+.01,(i+1)*w-.01,y0,y1-.05*s.r(),.05,.05,paint||colours.board,.78+.36*s.r())
   }
 }
 // What sits in a wall: at d metres along the same stretch, its foot at y.
@@ -87,27 +100,29 @@ export function opening(s,[u0,w0],[u1,w1],d,y,kind){
   for(const e of [-1,1])B(colours.oldLog,e*(W/2+.09),H/2,.11,.17,H+.2,.14);B(colours.oldLog,0,H+.12,.12,W+.5,.2,.18)
   B(colours.stone,0,-.12,.55,W*.8,.2,.8)
 }
-// ---- Roofs over L×D, the walls' top at y. hip: how far the ridge ends stand in from the gables. Thatch in rows, thick at the eaves.
-export function thatch(s,L,D,y,high,{over=.65,hip=D*.42,snow=false}={}){
-  const rows=Math.max(5,Math.round(Math.hypot(D/2,high)/.85)),half=[L/2+over,D/2+over],end=[Math.max(.3,L/2-hip),.14],foot=y-over*high/(D/2)*.8
-  const ring=(t,up)=>{const u=half[0]+(end[0]-half[0])*t,w=half[1]+(end[1]-half[1])*t,h=foot+(y+high-foot)*(t-.035*Math.sin(Math.PI*t))+up;return [[-u,h,w],[u,h,w],[u,h,-w],[-u,h,-w]]}
-  const mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t),tone=(k,i)=>snow&&s.r()>.05?colours.snow:s.r()<(i===2?.20:.05)+(k<2?.05:0)?colours.moss:colours.thatch
+// ---- Roofs over L×D, the walls' top at y. hip: how far the ridge ends stand in from the gables, or [the -u one, the +u one]; 0: a gable there, which the
+// house closes. Thatch in rows, thick at the eaves; tone: its colour (old reed is grey).
+export function thatch(s,L,D,y,high,{over=.65,hip=D*.42,snow=false,tone:reed=colours.thatch}={}){
+  const rows=Math.max(5,Math.round(Math.hypot(D/2,high)/.85)),half=[L/2+over,D/2+over],ends=(Array.isArray(hip)?hip:[hip,hip]).map(h=>h?Math.max(.3,L/2-h):L/2+over),foot=y-over*high/(D/2)*.8
+  const ring=(t,up)=>{const v=half[0]+(ends[0]-half[0])*t,u=half[0]+(ends[1]-half[0])*t,w=half[1]+(.14-half[1])*t,h=foot+(y+high-foot)*(t-.035*Math.sin(Math.PI*t))+up;return [[-v,h,w],[u,h,w],[u,h,-w],[-v,h,-w]]}
+  const mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t),tone=(k,i)=>snow&&s.r()>.05?colours.snow:s.r()<(i===2?.20:.05)+(k<2?.05:0)?colours.moss:reed
   for(let k=0;k<rows;k++){
     const low=ring(k/rows,.09),top=ring((k+1)/rows,0),under=ring(k/rows,k?-.02:-.24)
     for(let i=0;i<4;i++){
+      if(i%2&&!(Array.isArray(hip)?hip[i===3?0:1]:hip))continue // a gable
       const j=(i+1)%4,l=Math.hypot(low[j][0]-low[i][0],low[j][2]-low[i][2]),n=Math.max(1,Math.round(l/1.5))
       for(let q=0;q<n;q++){
         const a=mix(low[i],low[j],q/n),b=mix(low[i],low[j],(q+1)/n),c=mix(top[i],top[j],(q+1)/n),d=mix(top[i],top[j],q/n),K=.84+.3*s.r()
         s.quad(a,b,c,d,tone(k,i),K)
-        s.quad(mix(under[i],under[j],q/n),mix(under[i],under[j],(q+1)/n),b,a,colours.thatch,(k?.5:.66)*K)
+        s.quad(mix(under[i],under[j],q/n),mix(under[i],under[j],(q+1)/n),b,a,reed,(k?.5:.66)*K)
       }
     }
   }
   // The dark under the eaves.
   const e=ring(0,-.24);s.quad(e[3],e[2],e[1],e[0],colours.dark,1.2)
   // The ridge: a roll of straw held down by crossed poles.
-  const r=y+high;s.pole(snow?colours.snow:colours.straw,[-end[0]-.15,r,0],[end[0]+.15,r,0],.22,6)
-  for(let u=-end[0]+.3;u<end[0];u+=1.05){const j=(s.r()-.5)*.2;for(const e of [-1,1])s.pole(colours.pole,[u+j,r+.38,-e*.18],[u+j,r-.52*high/(D/2)*.9-.02,e*.72],.035,3)}
+  const r=y+high;s.pole(snow?colours.snow:colours.straw,[-ends[0]-.15,r,0],[ends[1]+.15,r,0],.22,6)
+  for(let u=-ends[0]+.3;u<ends[1];u+=1.05){const j=(s.r()-.5)*.2;for(const e of [-1,1])s.pole(colours.pole,[u+j,r+.38,-e*.18],[u+j,r-.52*high/(D/2)*.9-.02,e*.72],.035,3)}
 }
 // A gable roof of boards.
 export function boards(s,L,D,y,high,{over=.35,snow=false}={}){
