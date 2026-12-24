@@ -30,8 +30,8 @@ function shellSolids(tile,top){
   part(([,v])=>v>18.2);part(([,v])=>v<-18.2);part(([u,v])=>u<-7&&Math.abs(v)<19.5)
 }
 // B1732: in steps, as the rest of a tile is built (city.js); office() at once.
-export const office=(tile,plugins)=>finish(building(tile,plugins))
-export function* building(tile,plugins){
+export const office=(tile,plugins)=>finish(officeSteps(tile,plugins))
+export function* officeSteps(tile,plugins){
   const g=group(tile.g,0,0,0,angle)
   // B910: Toompuiestee 35 takes its height from the OSM block under its address point and its
   // palette from the address tags (office, material when mapped).
