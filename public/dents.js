@@ -4,6 +4,7 @@
 import {T} from './prims-art.js'
 import {PLAIN,PAINT,GLASS,HEAD,TAIL} from './car-shine-rules.js'
 import {bend,reached,scraped,crooked,measure,folds,proud,zoneOf,flank} from './dent-rules.js'
+import {begin,late,finish} from './build-steps.js'
 
 const made=new Map(),sizes=new WeakMap(),named=new Map()
 export const most=48 // copies kept
@@ -23,7 +24,7 @@ const lens=red=>{const kind=Math.floor(red/2);return kind===HEAD||kind===TAIL}
 // Cuts the triangles of from..to (corners of v, wide numbers each) that a hit reaches along the folds and then until no
 // edge is longer than size.edge. Whether and where an edge is cut depends on its two ends alone, so the triangles on both
 // sides of it are cut at the same point and nothing tears. red: where in a corner the colour is, or -1.
-function cut(v,wide,red,from,to,size,crush,out){
+function* cut(v,wide,red,from,to,size,crush,out){
   const lines=folds(size,crush),sides=[0,1,2,3].filter(e=>crush[e])
   const point=(p,q,t)=>{const m=new Array(wide);for(let k=0;k<wide;k++)m[k]=between(p,q,t,k);return m}
   const between=(p,q,t,k)=>{
@@ -78,6 +79,7 @@ function cut(v,wide,red,from,to,size,crush,out){
   }
   let whole=from
   for(let i=from;i<to;i+=3){
+    if(late())yield
     const a=i*wide,b=a+wide,c=b+wide
     if(!sides.some(e=>reached(Math.min(v[a],v[b],v[c]),Math.min(v[a+1],v[b+1],v[c+1]),Math.min(v[a+2],v[b+2],v[c+2]),Math.max(v[a],v[b],v[c]),Math.max(v[a+1],v[b+1],v[c+1]),Math.max(v[a+2],v[b+2],v[c+2]),size,e)))continue
     if(!cuts(a,b,c))continue
@@ -88,20 +90,21 @@ function cut(v,wide,red,from,to,size,crush,out){
 }
 const metal=[.33,.34,.36],spot=new T.Vector3(),turn=new T.Quaternion(),lean=new T.Euler(),m4=new T.Matrix4(),back=new T.Matrix4()
 // The bent copy of a geometry of its own corners (no index), or itself when nothing of it moves. burnt: a wreck's.
-function shape(geo,size,crush,burnt){
+// B1732: in steps (build-steps.js), some 45 ms in all for a car.
+function* shape(geo,size,crush,burnt){
   const names=['position',...Object.keys(geo.attributes).filter(n=>n!=='position')],count=geo.attributes.position.count
   const at={};let wide=0
   for(const n of names){at[n]=wide;wide+=geo.attributes[n].itemSize}
   const all=new Float32Array(count*wide),out=new Corners(count*wide*1.4|0),red=at.color??-1
-  for(const n of names){const {array,itemSize:k}=geo.attributes[n];for(let i=0,j=at[n],m=0;i<count;i++,j+=wide)for(let q=0;q<k;q++)all[j+q]=array[m++]}
+  for(const n of names){if(late())yield;const {array,itemSize:k}=geo.attributes[n];for(let i=0,j=at[n],m=0;i<count;i++,j+=wide)for(let q=0;q<k;q++)all[j+q]=array[m++]}
   const pieces=geo.userData.pieces||[],kept=[],body=[]
   let next=0
-  const solid=to=>{if(to>next){const from=out.n/wide;cut(all,wide,red,next,to,size,crush,out);body.push([from,out.n/wide])}}
+  const solid=function*(to){if(to>next){const from=out.n/wide;yield* cut(all,wide,red,next,to,size,crush,out);body.push([from,out.n/wide])}}
   for(const q of pieces){
-    solid(q.from);next=q.from+q.count
+    yield* solid(q.from);next=q.from+q.count
     kept.push({...q,from:out.n/wide});out.add(all.subarray(q.from*wide,next*wide))
   }
-  solid(count)
+  yield* solid(count)
   const v=out.v,total=out.n/wide,p=[0,0,0],pos=new Float32Array(total*3)
   for(let i=0;i<total;i++)for(let k=0;k<3;k++)pos[i*3+k]=v[i*wide+k]
   let moved=false
@@ -123,6 +126,7 @@ function shape(geo,size,crush,burnt){
   const calm=z=>z>=nose&&z<=tail&&(!crush[2]&&!crush[3]||Math.abs(z-door)>=reach)
   for(const [from,to] of body){
     if(red>=0)for(let i=from;i<to;i+=3){
+      if(i%96===0&&late())yield
       if(!burnt&&calm(pos[i*3+2]))continue
       const mid=k=>(pos[i*3+k]+pos[i*3+3+k]+pos[i*3+6+k])/3,kind=Math.floor(v[i*wide+red]/2),paint=kind===PAINT
       if(!burnt&&!paint)continue
@@ -132,6 +136,7 @@ function shape(geo,size,crush,burnt){
       }
     }
     for(let i=from*3;i<to*3;i+=3){
+      if(i%96===0&&late())yield
       if(calm(pos[i+2]))continue
       const kind=red>=0?Math.floor(v[i/3*wide+red]/2):PLAIN
       place(pos,i,kind!==PAINT)
@@ -140,6 +145,7 @@ function shape(geo,size,crush,burnt){
     }
   }
   if(!moved&&!burnt)return geo
+  if(late())yield
   const askew=crooked(crush)
   kept.forEach(q=>{
     // A wheel or a wiper goes as one with the place it sits at.
@@ -157,6 +163,7 @@ function shape(geo,size,crush,burnt){
     const k=geo.attributes[n].itemSize,to=n==='position'?pos:new Float32Array(total*k)
     if(n!=='position'&&n!=='normal')for(let i=0,j=at[n],m=0;i<total;i++,j+=wide)for(let q=0;q<k;q++)to[m++]=v[j+q]
     made.setAttribute(n,new T.BufferAttribute(to,k))
+    if(late())yield
   }
   // The faces' new directions; a pane keeps its old one, by which a broken one is told (car-shine.js brokenVertex).
   made.computeVertexNormals()
@@ -164,35 +171,66 @@ function shape(geo,size,crush,burnt){
   made.userData={...geo.userData,...pieces.length&&{pieces:kept}};delete made.userData.lite
   return made
 }
+// B1732: a copy that is asked for is made at once, or, once the game runs bending() each frame, in steps: meanwhile the
+// car shows the dents it had (stand: a copy of the same body with none it will not have), or none.
+const jobs=[]
+let gradual=false
 function copy(geo,size,crush,burnt){
   const key=geo.id+':'+crush+(burnt?'w':'')
   let q=made.get(key)
   if(q)made.delete(key)
-  else q={base:geo,geometry:shape(geo,size,crush,burnt),users:0,crush}
+  else if(!gradual)q={base:geo,geometry:finish(shape(geo,size,crush,burnt)),users:0,crush,burnt}
+  else{
+    let stand=null
+    for(const o of made.values())if(o.base===geo&&!o.job&&!o.burnt&&o.crush.every((v,i)=>v<=crush[i]))stand=o
+    if(stand)stand.users++
+    q={base:geo,geometry:stand?stand.geometry:geo,users:0,crush,burnt,key,stand,job:shape(geo,size,crush,burnt),wait:[]}
+    jobs.push(q)
+  }
   made.set(key,q) // the last one used is the last of the list
   if(made.size>most)for(const [k,o] of made){
     if(made.size<=most)break
     if(o.users||o===q)continue
-    made.delete(k);if(o.geometry!==o.base)o.geometry.dispose()
+    made.delete(k)
+    if(o.job)leave(o) // nobody waits for it any more
+    else if(o.geometry!==o.base)o.geometry.dispose()
   }
   return q
 }
+function leave(q){q.job=null;if(q.stand)q.stand.users--;q.stand=null;q.wait=[];const i=jobs.indexOf(q);if(i>=0)jobs.splice(i,1)}
+// The copies in the making, some ms a frame (parts.js), the first asked for first.
+export function bending(ms){
+  gradual=true
+  const end=performance.now()+ms
+  while(jobs.length&&performance.now()<end){
+    const q=jobs[0];begin();const {done,value}=q.job.next();if(!done)continue
+    const {wait}=q;q.geometry=value;leave(q)
+    for(const {m,o} of wait)if(m.userData.dent===q){
+      put(m,value)
+      if(o)o.userData.bent=(o.userData.bent||0)+1
+    }
+  }
+  return jobs.length
+}
+export const atOnce=()=>{gradual=false} // for tests
 export function release(m){const q=m.userData.dent;if(q){q.users--;delete m.userData.dent}}
 // Shows the mesh with these dents (null: whole again). parts.js keeps the whole shape of one it has taken apart in
 // userData.whole; it does that again when o.userData.bent changes.
-function show(m,size,crush,burnt){
+// o: the vehicle whose body it is.
+function put(m,geo){if(m.userData.whole?.isBufferGeometry)m.userData.whole=geo;else m.geometry=geo}
+function show(m,size,crush,burnt,o=null){
   const apart=m.userData.whole?.isBufferGeometry,geo=m.userData.dent?.base||(apart?m.userData.whole:m.geometry)
   release(m)
   let now=geo
-  if(crush){const q=copy(geo,size,crush,burnt);q.users++;m.userData.dent=q;now=q.geometry}
-  if(apart)m.userData.whole=now;else m.geometry=now
+  if(crush){const q=copy(geo,size,crush,burnt);q.users++;m.userData.dent=q;now=q.geometry;if(q.job)q.wait.push({m,o})}
+  put(m,now)
 }
 const bodyOf=o=>{let body=null;o.traverse(m=>{if(!body&&m.isMesh&&(m.userData.dent||m.geometry.attributes.color&&(m.geometry.userData.pieces||m.userData.whole?.isBufferGeometry)))body=m});return body}
 // The dents of a vehicle just made (vehicles-art.js), name: its body's. Answers whether it has a body to bend.
 export function dent(o,name,crush,burnt=false){
   const m=bodyOf(o);if(!m)return false
   const size=sizeOf(m.userData.dent?.base||(m.userData.whole?.isBufferGeometry?m.userData.whole:m.geometry));if(name)named.set(name,size)
-  show(m,size,crush,burnt)
+  show(m,size,crush,burnt,o)
   o.userData.dents=crush?{size,crush,burnt}:null;o.userData.bent=(o.userData.bent||0)+1
   return true
 }
@@ -221,7 +259,7 @@ export function dentLeaf(root,name,crush){
     if(!m.isMesh)return
     const to=new T.Matrix4().multiplyMatrices(back,m.matrixWorld),flat=(m.geometry.index?m.geometry.toNonIndexed():m.geometry.clone()).applyMatrix4(to)
     flat.userData={}
-    const bent=shape(flat,size,crush,false);if(bent===flat)return
+    const bent=finish(shape(flat,size,crush,false));if(bent===flat)return
     m.geometry=bent.applyMatrix4(to.invert());m.userData.tileGeometry=true
   })
 }

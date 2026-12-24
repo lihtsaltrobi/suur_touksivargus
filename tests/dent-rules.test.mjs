@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {bend,folds,flank,zoneOf,OUT,ROAD,PUSH,FOLD,HANG,CAVE} from '../public/dent-rules.js'
-import {dent,undent,dentTrim,dentLeaf,dentsOf,sizeOf,kept,most} from '../public/dents.js'
+import {dent,undent,dentTrim,dentLeaf,dentsOf,sizeOf,kept,most,bending,atOnce} from '../public/dents.js'
 import {T,vehicle,dispose,group,box,painted} from '../public/art.js'
 import {split} from '../public/pieces.js'
 import {decalGeometry} from '../public/hatch-art.js'
@@ -93,6 +93,26 @@ test('two cars alike share one body; the copies are bounded and let go with the 
   for(let i=0;i<most+4;i++)dispose(vehicle(new T.Group(),'Hatch',0x100000+i,1,0,'Hatch',[1,0,0,0]))
   assert.ok(kept().size<=most);assert.equal(gone,1,'the oldest nobody shows is freed');assert.ok([...kept().values()].includes(meshOf(held).userData.dent))
   dispose(held)
+})
+test('B1732: in the game a new shape is made in steps; the car shows what it had meanwhile, then just the same shape',t=>{
+  t.after(atOnce)
+  const at=o=>meshOf(o).geometry.attributes.position.array,whole=car(),plain=meshOf(whole).geometry
+  const once=vehicle(new T.Group(),'Car',0x3344aa,2,0,'Car',[1,2,0,0]),shape=Float32Array.from(at(once));dispose(once)
+  for(const [k,q] of [...kept()])if(!q.users)kept().delete(k)
+  assert.equal(bending(0),0)
+  const o=vehicle(new T.Group(),'Car',0x3344aa,2,0,'Car',[1,2,0,0]),twin=vehicle(new T.Group(),'Car',0x3344aa,2,0,'Car',[1,2,0,0]),gone=vehicle(new T.Group(),'Car',0x3344aa,2,0,'Car',[1,2,0,0])
+  const q=meshOf(o).userData.dent,said=o.userData.bent
+  assert.equal(meshOf(o).geometry,q.base);assert.ok(dentsOf(o),'its lamps know the dents at once')
+  dispose(gone);let n=0;while(bending(0.01))n++
+  assert.ok(n>3,'in several frames: '+n);assert.deepEqual(at(o),shape);assert.equal(meshOf(twin).geometry,meshOf(o).geometry)
+  assert.equal(o.userData.bent,said+1,'parts.js takes its wheels off the new shape');assert.equal(q.users,2)
+  // Dented more: the dents it had stay till the new ones are there; a side it will not have is not shown.
+  const more=vehicle(new T.Group(),'Car',0x3344aa,2,0,'Car',[2,2,0,0]);assert.equal(meshOf(more).geometry,meshOf(o).geometry);assert.equal(q.users,3)
+  const less=vehicle(new T.Group(),'Car',0x3344aa,1,0,'Car',[0,0,1,0]);assert.equal(meshOf(less).geometry,q.base)
+  while(bending(50));
+  assert.notEqual(meshOf(more).geometry,meshOf(o).geometry);assert.notEqual(meshOf(less).geometry,q.base);assert.equal(q.users,2)
+  for(const v of [whole,o,twin,more,less])dispose(v)
+  assert.equal(q.users,0);assert.ok(plain)
 })
 test('every body bends at every side; a wreck is flat, dark and bent',()=>{
   for(const type of ['Car','Saloon','Wagon','Estate','SUV','Crossover','Coupe','Sport','Pemm','Laada','Aiksamm','Aukude','Toidujota','Tosla','Hiiluks','Fantoom','Van'])for(const c of [[2,0,0,0],[0,2,0,0],[0,0,2,0],[0,0,0,2]]){

@@ -11,6 +11,7 @@ import {G,onFrame,testApi,p,w,camera,renderer,floor} from './game.js'
 import {thin,cycleParts} from './vehicles-art.js'
 import {travels,follow as spring} from './wheel-travel-rules.js'
 import {wheelSpots} from './tyres.js'
+import {bending} from './dents.js'
 
 // B1822: riders that are not in driven() (the couriers, Maestro): functions giving [{id, type, o, pos, a, base}, …].
 export const riders=[]
@@ -91,6 +92,7 @@ function springs(s,dt){
 }
 // After the traffic and the players (470) have moved and the bodies lean (472), before the camera (500).
 onFrame(473,dt=>{
+  bending(4) // B1732: the dented shapes in the making; a car met with new dents took 45 ms in one frame
   const range=detailRange(renderer.domElement.height,camera.fov)
   if(!w.game&&p.room==='city'&&dt>0)for(const v of driven()){
     if(!v.o)continue
