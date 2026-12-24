@@ -31,26 +31,27 @@ function newPage(){
   const data=new Uint8Array(PAGE.w*PAGE.h*2),tex=new T.DataTexture(data,PAGE.w,PAGE.h,T.RGFormat,T.UnsignedByteType)
   tex.generateMipmaps=true;tex.minFilter=T.LinearMipmapLinearFilter;tex.magFilter=T.LinearFilter;tex.anisotropy=4;tex.needsUpdate=true
   tex.name='sign atlas'
-  const page={data,tex,news:[],from:null,pack:packer(),at:-1e9,timer:0,mats:{clear:pageMaterial(tex,true),solid:pageMaterial(tex,false)}}
+  const page={data,tex,news:[],pack:packer(),at:-1e9,timer:0,mats:{clear:pageMaterial(tex,true),solid:pageMaterial(tex,false)}}
   pages.push(page);return page
 }
 // The page's pixels go to the graphics card at most five times a second: a tile adds its signs over many frames and
 // each time the page's mipmaps are made anew. B1732: only what has changed goes (4 MB before, for every few signs).
 let card=null
 export function sentBy(renderer){card=renderer?.isWebGLRenderer?renderer:null} // main.js; without it, or in WebGPU, whole pages
-const corner=new T.Vector2(),piece=new T.Box2()
 function send(page){
   const {tex,news}=page,there=card?.properties.get(tex)
   // Never drawn yet, or lost with the card's context: all of it goes when it is.
   if(!there?.__webglTexture||there.__version!==tex.version){if(!card)tex.needsUpdate=true;news.length=0;return}
-  // three.js reads the pixels from a texture that is not on the card itself.
-  const from=page.from??=new T.DataTexture(page.data,PAGE.w,PAGE.h,tex.format,tex.type)
-  for(let i=0;i<news.length;i++){
-    const {x,y,w,h}=news[i]
-    piece.min.set(x,y);piece.max.set(x+w,y+h);corner.set(x,y)
-    tex.generateMipmaps=i===news.length-1 // once, after the last
-    card.copyTextureToTexture(from,tex,piece,corner)
-  }
+  if(!news.length)return
+  // Not three.js's copyTextureToTexture(): it asks the card for five settings first, and the answer waited 5 to 75 ms for
+  // everything queued before it.
+  const gl=card.getContext()
+  card.state.bindTexture(gl.TEXTURE_2D,there.__webglTexture)
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.pixelStorei(gl.UNPACK_ALIGNMENT,1)
+  gl.pixelStorei(gl.UNPACK_ROW_LENGTH,PAGE.w)
+  for(const {x,y,w,h} of news)gl.texSubImage2D(gl.TEXTURE_2D,0,x,y,w,h,gl.RG,gl.UNSIGNED_BYTE,page.data,(y*PAGE.w+x)*2)
+  gl.pixelStorei(gl.UNPACK_ROW_LENGTH,0) // as three.js expects it
+  gl.generateMipmap(gl.TEXTURE_2D)
   news.length=0
 }
 function touch(page){
