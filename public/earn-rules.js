@@ -44,6 +44,7 @@ export const caps={
   race:{each:50,hour:1000},
   santa:{each:20,hour:140},      // B1937: a gift from Santa every ten minutes, 23–27 December (server/santa.mjs)
   seaboss:{each:900,hour:900},   // once every 2 h
+  singalong:{each:10,hour:100},  // B1928: a song in the hall, by one's own part and the hall's (plugins/rahvamaja/rules.js, server only)
   smuggle:{each:250,hour:1000},  // the gross sale
   taxi:{each:100,hour:1200},
   tunnel:{each:10,hour:1200},

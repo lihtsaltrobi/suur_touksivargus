@@ -111,6 +111,7 @@ export const bindings=[
   {keys:[...digits(1,4),'KeyF'],group:M,where:'Laulupidu',text:'1–4 laula noote, F lahku.'},
   {keys:['KeyE'],group:M,where:'Teemandirööv',text:'Kahekesi. Vali roll, süüta tuled või kogu kristallid ja naase oma ringi.'},
   {keys:digits(1,4),group:M,where:'Värvitehas',text:'Sorteeri klotsid 1–4.'},
+  {keys:['KeyF','KeyJ'],group:M,where:'Kõik koos ja mööda',text:'F iga silbi peal, pikal noodil hoia all, J plaksuta.'},
   {keys:['KeyF'],group:M,where:'Elva hiphopifestival',text:'Löö rütmi.'},
   {keys:['KeyG',...digits(1,3)],group:M,where:'Triinu baar',text:'G tantsi, 1–3 tantsuliigutused, E leti juures ostab joogi.'},
   {keys:['KeyG'],group:M,where:'Tõukside Liidu kontor',text:'Tee pilti.'},

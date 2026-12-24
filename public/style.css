@@ -554,7 +554,7 @@ html,body{touch-action:manipulation;overscroll-behavior:none;-webkit-user-select
 /* Under the minimap, at the head of the chips' row. */
 #pad .util{position:absolute;left:var(--left);top:168px}
 #pad .util .exit{background:#ff5268b8;font-size:13px;height:36px}
-.apt-on #pad>:not(.util),.pk-on #pad :is(.stick,.cluster),.gym-on #pad :is(.stick,.cluster){display:none}
+.apt-on #pad>:not(.util),.pk-on #pad :is(.stick,.cluster),.gym-on #pad :is(.stick,.cluster),.sing-on #pad :is(.stick,.cluster){display:none}
 .touch #prompt,.touch header .logo,.touch #mouseHint{display:none}
 /* The ☰ sits right of the minimap; footer's box goes away so the button can be placed alone. */
 .touch footer{display:contents}
@@ -863,6 +863,15 @@ body.cutscene #codriver{visibility:hidden}
 #gymPads small{display:block;font-size:13px;font-weight:600}#gymPads .on{background:var(--gold);color:var(--ink)}
 #gymPads [data-key=KeyA]{left:20px}#gymPads :is([data-key=KeyD],[data-key=KeyF]){right:20px}#gymPads [data-key=KeyF]{border-radius:34px;width:150px}
 @media(max-width:760px){#gym{top:212px}}
+/* B1928: the sing-along hall: the words in time, the song book, and on a phone two big buttons (plugins/rahvamaja). */
+#sing{position:fixed;left:50%;top:74px;transform:translateX(-50%);width:min(780px,max(560px,100vw - 690px));z-index:5;pointer-events:none;border-radius:16px;background:#1c1030e8;box-shadow:0 6px 22px #0006}
+#singBook{position:fixed;left:30px;top:160px;z-index:5;display:grid;gap:5px;width:min(340px,92vw);box-sizing:border-box;padding:11px 13px;border-radius:14px;background:#1c1030e8;color:#fff;font:600 15px/19px DM,system-ui,sans-serif}#singBook[hidden],#singPads[hidden]{display:none}
+#singBook p{margin:0;font-weight:500;font-size:13px;color:#d9cdf0}#singBook button{display:grid;grid-template-columns:24px 1fr;gap:0 8px;text-align:left;padding:6px 9px;border:0;border-radius:9px;background:#39255a;color:#fff;font:700 15px/19px DM,system-ui,sans-serif;cursor:pointer}
+#singBook button i{grid-row:span 2;font-style:normal;color:#ffd86b;font-size:18px;line-height:36px}#singBook button small{font-weight:500;font-size:12px;line-height:15px;color:#c3b3df}
+#singPads button{position:fixed;bottom:22px;width:124px;height:124px;border-radius:50%;z-index:5;touch-action:none;user-select:none;-webkit-user-select:none;border:3px solid #ffffff80;background:#1c1030b8;color:#fff;font:900 23px DM,system-ui,sans-serif}#singPads .on{background:var(--gold);color:var(--ink)}
+#singPads [data-key=KeyJ]{left:22px}#singPads [data-key=KeyF]{right:22px}
+@media(max-width:760px){#sing{top:212px;width:94vw}#singBook{top:212px;left:4vw}}
+@media(max-height:480px){#sing{top:44px;left:calc(50% + 45px);width:min(560px,100vw - 380px)}#singBook{top:46px;left:50%;transform:translateX(-50%);width:min(380px,45vw);gap:3px;padding:7px 10px}#singBook button{padding:3px 8px}#singBook button small{display:none}#singBook button i{grid-row:auto;line-height:19px}#singPads button{width:104px;height:104px;bottom:16px}}
 /* B1943: fishing: how far the cast goes, how tight the line is, and the card of a catch. */
 #fishing{position:fixed;z-index:1;left:50%;top:25%;width:min(62vw,400px);transform:translateX(-50%);pointer-events:none;text-align:center;color:#fff;font:700 15px/20px DM,Arial}#fishing[hidden],#fishCard[hidden]{display:none}
 #fishing b,#fishing span{display:inline-block;padding:3px 13px;border-radius:14px;background:#0f1a2bd9;white-space:nowrap}#fishing span{font-weight:500;font-size:13px}

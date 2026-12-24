@@ -39,7 +39,18 @@ export function press(r,lane,t){
   if(found<0){r.strays++;r.streak=0;return null}
   const mark=Math.abs(r.chart[found].at-t)<=perfect?'perfect':'good'
   r.marks[found]=mark;r.points+=mark==='perfect'?1:.7;r.streak++;r.best=Math.max(r.best,r.streak)
+  r.held=r.chart[found].hold?found:null
   return {c:r.chart[found],mark}
+}
+// B1928: a long note (c.hold seconds) is held. Letting go of it costs the share that was not sung, up to half of the
+// note; within slack of its end is well done. Returns {c, kept}, or null when nothing was held.
+export const slack=.25
+export function letGo(r,t){
+  if(r.held==null)return null
+  const i=r.held,c=r.chart[i],left=c.at+c.hold-t;r.held=null
+  if(left<=slack)return {c,kept:true}
+  r.points-=(r.marks[i]==='perfect'?.5:.35)*Math.min(1,left/c.hold);r.marks[i]='short';r.streak=0
+  return {c,kept:false}
 }
 // Passes notes nobody pressed in time. Returns how many were missed now.
 export function pass(r,t){

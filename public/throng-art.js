@@ -16,9 +16,10 @@ const boxes=[
   [1,-.31,.88,.075,.085,.13,.1,.8,1,0,0],[1,.31,.88,-.075,.085,.13,.1,.8,1,0,0],[1,0,1.65,-.035,.21,.3,.2,.62,1.1,0,0],
   [0,0,1.765,.02,.31,.22,.3,.94,.66,0,.03]
 ]
-export function figureGeometry(){
+// list: another figure of the same parts, sitting or with its arms up (B1928).
+export function figureGeometry(list=boxes){
   const coords=[],parts=[]
-  for(const [part,x,y,z,w,h,d,foot,top,out,ahead] of boxes){
+  for(const [part,x,y,z,w,h,d,foot,top,out,ahead] of list){
     const g=new T.BoxGeometry(w,h,d).toNonIndexed(),p=g.attributes.position
     for(let i=0;i<p.count;i++){const up=p.getY(i)>0,k=up?top:foot;p.setXYZ(i,x+p.getX(i)*k+(up?0:out),y+p.getY(i),z+p.getZ(i)*k+(up?0:ahead))}
     for(let i=0;i<p.count;i++){coords.push(p.getX(i),p.getY(i),p.getZ(i));parts.push(part,0,0)}
@@ -32,8 +33,8 @@ export function figureGeometry(){
   return geo
 }
 const slots=['hairColor','skinColor','topColor','lowColor']
-export function standIns(max=640){
-  const geo=figureGeometry(),colors=slots.map(name=>{
+export function standIns(max=640,list=boxes){
+  const geo=figureGeometry(list),colors=slots.map(name=>{
     const a=new T.InstancedBufferAttribute(new Float32Array(max*3),3).setUsage(T.DynamicDrawUsage)
     geo.setAttribute(name,a);return a
   })

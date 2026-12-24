@@ -6,8 +6,8 @@
 // The prompt's key letter as a key code: 'E' is KeyE, '6' is Digit6, 'Space' stays Space,
 // 'Shift' is the left Shift (the helicopter and plane read ShiftLeft).
 export const keyCode=k=>/^\d$/.test(k)?'Digit'+k:k==='Shift'?'ShiftLeft':k.length===1?'Key'+k:k
-// Extra keys a room needs on a phone. Poker and the gym bring their own buttons.
-export const roomKeys={blocks:['F','E'],horse:['E','F'],skate:['Q','F','E','R'],home:['E'],boutique:['E'],poker:[],jaakeegel:['F','Q'],touksiliit:['E','G'],gym:[]}
+// Extra keys a room needs on a phone. Poker, the gym and the sing-along hall bring their own buttons.
+export const roomKeys={blocks:['F','E'],horse:['E','F'],skate:['Q','F','E','R'],home:['E'],boutique:['E'],poker:[],jaakeegel:['F','Q'],touksiliit:['E','G'],gym:[],rahvamaja:[]}
 
 // B1639: the driving stick only steers: how far the thumb is to the side, past a small dead zone, from -1 to 1.
 // Gas and brake (reverse) come only from the Gaas and Pidur buttons, so the two thumbs never fight.

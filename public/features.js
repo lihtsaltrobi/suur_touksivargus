@@ -57,6 +57,7 @@ import './hospitals.js' // B1079
 import './pantry.js'
 import './hitfx.js'
 import './city-songfest.js'
+import './city-singalong.js' // B1928
 import './garden.js'
 import './cotton.js'
 import './city-fishing.js'

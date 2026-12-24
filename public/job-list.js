@@ -16,6 +16,7 @@ import {prize as diamond} from './plugins/diamond/rules.js'
 import {prize as horse} from './plugins/horse/rules.js'
 import {run as tunnel} from './plugins/tunnel/rules.js'
 import {pay as song} from './plugins/laulupidu/rules.js'
+import {pay as evening} from './plugins/rahvamaja/rules.js' // B1928
 import {sort} from './plugins/varvitehas/rules.js'
 import {plan as lembitu} from './plugins/lembitu/rules.js'
 import {pay as curling} from './plugins/jaakeegel/rules.js'
@@ -78,6 +79,7 @@ game('ctf','Lipuvargus','Too vastase lipp koju.',()=>range(prizes.ctf.capture,pr
 game('horse','Viis miinust','Korda vastase viset.',()=>range(horse)+' võit')
 game('tunnel','Tunnelijooks','Jookse läbi rahvast täis tunneli.',()=>range(tunnel.pay,tunnel.clean))
 game('laulupidu','Laulupidu','Laula või tantsi kaasa.',()=>range(song(20),song(100)))
+game('rahvamaja','Kõik koos ja mööda','Laula saaliga kaasa ja hoia rütmi.',()=>range(evening(50,50),evening(100,200))+' laul',{earns:['singalong']})
 game('varvitehas','Värvitehas','Sorteeri Sillamäel värvipurke.',()=>'kuni '+range(sort.cap))
 game('lembitu','Lehola linnus','Kaitse muistset linnust.',()=>range(lembitu.prize))
 game('jaakeegel','Jääkeegel','Lükka kivi pesa keskele.',()=>{

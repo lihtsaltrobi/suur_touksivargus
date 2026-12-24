@@ -5,11 +5,14 @@
 import {club,artist,concert,nextConcert} from './concerts.js'
 import {stage as elva,acts,show as elvaShow,nextShow as elvaNext} from './plugins/hiphop/rules.js'
 import {name as fireName,place as firePlace,site as fireSite,at as fireAt,upcoming as fireNext} from './kevadtuli-rules.js' // B883
-import {name as stadiumName,band,middle as stadiumMiddle,evening,concertOn,nextShow as stadiumNext,price} from './stadium-rules.js'
+import {name as stadiumName,band,middle as stadiumMiddle,evening as noepEvening,concertOn,nextShow as stadiumNext,price} from './stadium-rules.js'
+import {show as evening,hall,marker as hallAt,startsAt as hallHour,showAt,nextShow as hallNext} from './plugins/rahvamaja/rules.js' // B1928
 
 export const regulars=[
+  {id:'singalong',who:evening+' · laula kaasa',where:hall,icon:'🎙',x:hallAt.x,z:hallAt.z,when:'iga linnaõhtu '+hallHour/60+'.00 · tasuta',
+    on:ms=>!!showAt(ms),open:ms=>!!showAt(ms),next:ms=>hallNext(ms)},
   {id:'noep',who:band,where:stadiumName,icon:'🎤',x:stadiumMiddle.x,z:stadiumMiddle.z,when:'iga linnaõhtu 20–24 · pilet €'+price,
-    on:ms=>concertOn(ms),open:ms=>!!evening(ms),next:ms=>stadiumNext(ms)},
+    on:ms=>concertOn(ms),open:ms=>!!noepEvening(ms),next:ms=>stadiumNext(ms)},
   {id:'madhouse',who:artist.name,where:club.name,icon:'🎶',x:club.x,z:club.z,when:'iga tund :45',
     on:ms=>!!concert(ms/1000)?.live,open:ms=>!!concert(ms/1000),next:ms=>nextConcert(ms/1000)*1000},
   {id:'elva',who:acts.map(a=>a.name).join(', '),where:'Elva hiphopifestival',icon:'♬',x:elva.x,z:elva.z,when:'iga veerand tund :08, :23, :38, :53',
