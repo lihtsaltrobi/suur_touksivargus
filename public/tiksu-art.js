@@ -237,10 +237,17 @@ function tape(o,root){
     const x=hx-sin(ha)*1.05,z=hz-cos(ha)*1.05;victim=dress(root,1,folk.ott);victim.position.set(x,near(x,z)[0],z);victim.rotation.y=ha+PI
   }else if(kind==='chase'){other=group(root);patrolCar(other)}
   // The camera goes along ahead of them and to the side, from where the face is seen; on what is wide it stands further off.
-  const far=o.ride?(open?6.2:9.5):4.8
+  const run=kind==='chase',far=o.ride?(open?(run?8:6.2):11.5):run?6.5:4.8,aside=run?.24:.62,back=run?(open?1.3:2):0 // a chase is looked at along its length
   let cx=0,cy=0,cz=0,set=false,last=0
-  const lag=1.3
+  // The patrol car drives where they drove, so far behind that both are in the picture; once shaken off it stands.
+  const gapOf=u=>{sample(o,u,later);return Math.hypot(later[0]-row[0],later[2]-row[2])}
+  function follow(t){
+    const behind=open?7:9.5;let u=min(t,when),d=0;sample(o,u,row)
+    while(u>0&&d<behind){const was=d;u=max(0,u-.1);d=gapOf(u);if(d>=behind)u+=.1*(d-behind)/max(.01,d-was)}
+    other.visible=d>=behind-.01;sample(o,u,later);other.position.set(later[0],later[col.g],later[2]);other.rotation.set(0,later[3],0,'YXZ')
+  }
   return {secs,sky:snowy?0xc9dcec:0xa9d8f2,said:[{t:0,text:kinds[kind].before},{t:max(.4,when-.1),text:kinds[kind].at},{t:when+1.3,text:kinds[kind].after}],at(t){
+    if(kind==='chase')follow(t)
     sample(o,t,row)
     const on=row[col.on]>.5
     g.position.set(row[0],row[1],row[2]);g.rotation.set(row[col.rx],row[3],row[col.rz]);bank.rotation.z=row[col.bank]
@@ -251,15 +258,11 @@ function tape(o,root){
     if(car&&!on)car.visible=false
     dark.position.set(row[0],row[col.g]+.03,row[2]);dark.rotation.y=row[3]
     if(victim){pose(t<when-.3?'phone':'handsup',t,numbers);put(victim.userData.joints,numbers)}
-    if(kind==='chase'&&other){
-      const u=max(0,t-lag);sample(o,u,later);other.position.set(later[0],later[col.g],later[2]);other.rotation.set(0,later[3],0,'YXZ')
-      const d=Math.hypot(later[0]-row[0],later[2]-row[2]);other.visible=d>3.5&&t<when+.4
-    }
-    const a=row[3]+.62,tx=row[0]-sin(a)*far,tz=row[2]-cos(a)*far,ty=max(row[1],near(tx,tz)[0])+(o.ride&&!open?2.7:1.9)
+    const a=row[3]+aside,tx=row[0]-sin(a)*far,tz=row[2]-cos(a)*far,ty=max(row[1],near(tx,tz)[0])+(o.ride&&!open?2.7:1.9)+(run?.9:0)
     if(!set||t<last){cx=tx;cy=ty;cz=tz;set=true}else{const k=min(1,(t-last)*3.2);cx+=(tx-cx)*k;cy+=(ty-cy)*k;cz+=(tz-cz)*k}
     // Never left behind: at speed it keeps within reach.
     const dx=cx-row[0],dz=cz-row[2],d=Math.hypot(dx,dz);if(d>far*1.7){cx=row[0]+dx/d*far*1.7;cz=row[2]+dz/d*far*1.7}else if(d<far*.6&&d>.01){cx=row[0]+dx/d*far*.6;cz=row[2]+dz/d*far*.6}
-    last=t;lens.position.set(cx,max(cy,near(cx,cz)[0]+1),cz);lens.lookAt(row[0],row[1]+(o.ride&&!open?.9:1.05),row[2])
+    last=t;lens.position.set(cx,max(cy,near(cx,cz)[0]+1),cz);lens.lookAt(row[0]+sin(row[3])*back,row[1]+(o.ride&&!open?.9:1.05),row[2]+cos(row[3])*back)
   }}
 }
 

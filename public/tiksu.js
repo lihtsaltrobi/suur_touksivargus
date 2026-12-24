@@ -2,14 +2,13 @@
 // wheel or the arrow keys, a tap stops it. The clips are small scenes the game draws itself (tiksu-art.js): the house's are
 // scripts (tiksu-clips.js), a player's the numbers of what they did (tiksu-tape.js). While the app is not on the glass there
 // is no timer, no hook and no drawing: show(false) stops the loop, throws the scene away and takes the picture off.
-import {R,says,kinds,capText,count,keyOf,own,feed,state,script,validSay} from './tiksu-rules.js'
+import {R,says,kinds,capText,count,keyOf,own,feed,state,validSay} from './tiksu-rules.js'
 import {clips,clipBy,makers} from './tiksu-clips.js'
 import {tape as mine,listeners} from './tiksu-tape.js'
 import {el,mount,button,iconButton,actions,input,heading,note,row,list,avatar,empty} from './phone-ui.js'
-import {isWebGPU} from './renderer-rules.js'
 import {toast} from './hud.js'
 import * as sound from './sound.js'
-import {onKey,onSetup,testApi,net,phoneApp,deed,renderer as city} from './game.js'
+import {onKey,onSetup,testApi,net,phoneApp,deed} from './game.js'
 
 let box,art=null,on=false,raf=0,line=[],at=0,now=null,paused=false,t=0,last=0,drawnAt=0,wanted='',sheet='',turning=null,seenFor=0,waiting=false,said=null,posting=false,drafted=false
 let data={list:[],house:{},liked:[],today:null},talk={id:'',list:[]}
@@ -189,9 +188,9 @@ async function show(v){
     if(!compiled){ // the first clip waits for its shaders without holding up the city
       ui.say.textContent='Tiksu ärkab…';ui.say.hidden=false
       if(mine.draft)preview();else put(line[at])
-      const c=now;now=null;ui.live.hidden=true;await art.compile();compiled=true
-      if(!on||!c)return
-      now=c;ui.live.hidden=false;said=null
+      const c=now,id=wanted;now=null;ui.live.hidden=true;await art.compile();compiled=true
+      if(!on)return
+      if(c&&!now&&wanted===id){now=c;ui.live.hidden=false;said=null} // unless another was swiped to meanwhile
     }else if(mine.draft)preview();else put(line[at])
   }catch(e){console.error('tiksu',e);return}
   last=performance.now();drawnAt=0;if(!raf)raf=requestAnimationFrame(tick)

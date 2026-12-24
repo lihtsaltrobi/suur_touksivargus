@@ -38,6 +38,7 @@ const exceptions={
   'road-art.js':[1,'the passers-by themselves (weapons-play.js, melee.js, rides.js)'],
   'staff.js':[1,room],
   'sync.js':[1,'the players'],
+  'tiksu-art.js':[1,'the cast of a short clip on the phone\'s glass, in a scene of its own'],
   'train-crowd.js':[2,'inside the train the player rides in, where no weapon works'],
   'wounds.js':[1,'a body that lies already'],
 }
