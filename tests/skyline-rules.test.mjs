@@ -347,11 +347,11 @@ test('the shader has the same numbers',()=>{
   assert.match(glsl,new RegExp((1-HAZE.edge).toFixed(4)))
   assert.match(glsl,new RegExp(SQUEEZE.scale.toFixed(4)))
 })
-test('skyline.js is a feature and adds three meshes, none casting shadows',()=>{
+test('skyline.js is a feature and adds four meshes, none casting shadows',()=>{
   const read=f=>readFileSync(new URL('../public/'+f,import.meta.url),'utf8')
   assert.match(read('features.js'),/import '\.\/skyline\.js' \/\/ B1286\r?\n/)
   const src=read('skyline.js')
-  assert.equal(src.match(/scene\.add\(/g).length,2,'instanced() and groundMesh() each add their mesh')
+  assert.equal(src.match(/scene\.add\(/g).length,3,'instanced(), groundMesh() and loadTown() (B1963) each add their mesh')
   assert.equal(src.match(/instanced\(/g).length-1,2,'boxes and points')
   assert.ok(!/castShadow\s*=\s*true|receiveShadow\s*=\s*true/.test(src))
   assert.match(src,/fetch\('\/skyline\.bin'\)/)

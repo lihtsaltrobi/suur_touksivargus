@@ -1,10 +1,10 @@
 // B1963: node tools/tidy-oldtown.mjs [in.json.gz] [out.json.gz] gives the packed old town (server/oldtown.json.gz) whole roofs:
 // oldtown-roofs.mjs says how. tools/pack-oldtown.mjs does the same to what it packs; this one is for a file packed before that
-// (the raw one is in git: git show d0f1a77d:server/oldtown.json.gz). Tidying a tidy file again changes little, but use the raw one.
+// (the raw one is in git: git show a7f633fb:server/oldtown.json.gz). Tidying a tidy file again changes little, but use the raw one.
 import {readFileSync,writeFileSync} from 'node:fs'
 import {gunzipSync,gzipSync} from 'node:zlib'
 import {fileURLToPath} from 'node:url'
-import {covers,kinds,unpack,frontTone,roofTone} from '../public/oldtown-rules.js'
+import {covers,kinds,spires,unpack,frontTone,roofTone} from '../public/oldtown-rules.js'
 import {packFar,NARROW} from '../public/oldtown-far-rules.js'
 import {DATUM} from '../public/skyline-rules.js'
 import {roofed,shell,surface,inside,at,areaOf,outline,RULES} from './oldtown-roofs.mjs'
@@ -25,7 +25,7 @@ const nextOf=(all,o)=>(u,v)=>{
 // tiles: the packed file's {tile: [house, …]}. Changes the houses' walls, gables and roofs in place. Returns what it did.
 export function tidy(tiles){
   const redrawn=[]
-  const all=Object.values(tiles).flat().filter(h=>h[3]!==null).map(h=>{
+  const all=Object.entries(tiles).flatMap(([tile,l])=>l.filter(h=>h[3]!==null).map(h=>[tile,h])).map(([tile,h])=>{
     const [kind,,x,floor,z,lines,holes,,,roofs]=h,tris=triangles(roofs)
     let plans=lines.map((f,i)=>[ringOf(f),...(holes[i]||[]).map(ringOf)])
     const planned=plans.reduce((s,p)=>s+Math.abs(areaOf([p[0]]))-p.slice(1).reduce((s,l)=>s+Math.abs(areaOf([l])),0),0)
@@ -35,6 +35,8 @@ export function tidy(tiles){
       const loops=outline(surface(tris),[Math.min(...xs),Math.max(...xs),Math.min(...zs),Math.max(...zs)],corners),sign=Math.sign(areaOf([loops[0]]))
       plans=loops.filter(l=>areaOf([l])*sign>0).map(l=>[l,...loops.filter(o=>areaOf([o])*sign<0&&inside([l],...o[0]))])
       const flat=l=>(areaOf([l])>0?l:[...l].reverse()).flatMap(p=>p.map(v=>Math.round(v*10)))
+      // It begins at a corner in the tile that holds the house.
+      for(const p of plans){const k=p[0].findIndex(c=>[c[0]+x,c[1]+z].map(v=>Math.round(v/300)).join()===tile);if(k>0)p[0]=[...p[0].slice(k),...p[0].slice(0,k)]}
       h[5]=plans.map(p=>flat(p[0]));h[6]=plans.map(p=>p.slice(1).map(flat));redrawn.push([x|0,z|0,planned|0,covered|0])
     }
     const o={h,x,z,floor,plans,r:Math.max(...plans.flat(2).map(p=>Math.hypot(...p))),top:surface(tris)}
@@ -55,10 +57,12 @@ export function tidy(tiles){
     const area=[0,0,0,0];triangles(h[9]).forEach(([p,q,r],i)=>area[h[9][i*10]]+=Math.abs((q[0]-p[0])*(r[2]-p[2])-(r[0]-p[0])*(q[2]-p[2])))
     const main=[0,1,2].reduce((a,b)=>area[b]>area[a]?b:a,0),walls=[],gables=[],roofs=[]
     const low=Math.min(...o.models.flatMap(m=>m.parts.flatMap(p=>p.loops.flat().map(q=>at(p.plane,...q)))))
+    // A church tower ends where its spire is turned on it (oldtown-rules.js).
+    const caps=spires.filter(s=>s.cut&&Math.hypot(s.x-o.x,s.z-o.z)<o.r+20),top=(x,y,z)=>caps.reduce((y,s)=>Math.hypot(x+o.x-s.x,z+o.z-s.z)<s.clear?Math.min(y,s.cut):y,y)
     o.models.forEach(m=>shell(m,over,{
-      wall:(a,b,l,t,blind)=>walls.push(mm(a[0]*10),mm(a[1]*10),mm(b[0]*10),mm(b[1]*10),cm(l),cm(t),blind),
-      gable:(...t)=>gables.push(...t.flatMap(([x,y,z])=>[mm(x*10),mm(y*10),mm(z*10)])),
-      roof:(flat,...t)=>roofs.push(flat?covers.flat:main,...t.flatMap(([x,y,z])=>[mm(x*10),mm(y*10),mm(z*10)]))}))
+      wall:(a,b,l,t,blind)=>walls.push(mm(a[0]*10),mm(a[1]*10),mm(b[0]*10),mm(b[1]*10),cm(l),cm(Math.min(top(a[0],t,a[1]),top(b[0],t,b[1]))),blind),
+      gable:(...t)=>gables.push(...t.flatMap(([x,y,z])=>[mm(x*10),mm(top(x,y,z)*10),mm(z*10)])),
+      roof:(flat,...t)=>roofs.push(flat?covers.flat:main,...t.flatMap(([x,y,z])=>[mm(x*10),mm(top(x,y,z)*10),mm(z*10)]))}))
     h[7]=walls;h[8]=gables;h[9]=roofs;o.low=low;count++
   }
   return {count,replanned:redrawn,errors:all.filter(o=>o.models).map(o=>[o.models[0].error,o.x|0,o.z|0,o.models[0].parts.length])}

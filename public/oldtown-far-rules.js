@@ -58,12 +58,13 @@ export function unpackFar(bytes){
 }
 // The corners in the order they are drawn from x, z into out: the farthest house first (skyline.js squeezes the depth, so two houses one
 // behind the other may be a step of the depth buffer apart). Numbers are sorted, not houses.
-let keys=new Float64Array(0)
+let keys=new Float64Array(0),plain=new Uint32Array(0) // 0, 1, 2 …: a house's corners are a piece of it
 export function farOrder(houses,x,z,out){
   if(keys.length!==houses.length)keys=new Float64Array(houses.length)
+  if(plain.length<out.length)plain=Uint32Array.from({length:out.length},(_,i)=>i)
   houses.forEach((h,i)=>keys[i]=Math.round(Math.hypot(h.x-x,h.z-z)*16)*65536+i)
   keys.sort()
   let n=0
-  for(let k=keys.length-1;k>=0;k--){const {first,count}=houses[keys[k]%65536];for(let i=0;i<count;i++)out[n++]=first+i}
+  for(let k=keys.length-1;k>=0;k--){const {first,count}=houses[keys[k]%65536];out.set(plain.subarray(first,first+count),n);n+=count}
   return n
 }
