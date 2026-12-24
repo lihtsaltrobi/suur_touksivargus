@@ -178,7 +178,13 @@ const roadModels=[
   {id:13,rails:[[25],[23]],bases:[[13],[14]],surface:4,beams:range(90,103),paint:steel},
   {id:19,rails:[[33],[34]],bases:[[32],[31]],surface:2,beams:range(101,112),paint:blue,half:1},
   {id:19,rails:[[33],[34]],bases:[[32],[31]],surface:2,beams:range(113,124),paint:blue,half:-1},
-  {id:21,rails:[[33],[34]],surface:15,beams:range(69,86),paint:blue}
+  {id:21,rails:[[33],[34]],surface:15,beams:range(69,86),paint:blue},
+  {id:24,rails:[[31],[32]],surface:2,beams:range(73,109),paint:0x274445},
+  {id:29,rails:[[92],[93]],surface:15,paint:blue},
+  {id:29,rails:[[99,100],[109]],surface:29,paint:steel,half:-1},
+  {id:29,rails:[[99,100],[109]],surface:29,paint:steel,half:1},
+  {id:40,rails:[[58],[59]],surface:43,paint:steel,half:-1},
+  {id:40,rails:[[58],[59]],surface:43,paint:steel,half:1}
 ]
 
 // B1534: clip in station space before bending. Both ends of a skewed rail go
@@ -196,6 +202,42 @@ function cut(poly,s,sign){
     a=b
   }
   return out
+}
+
+// B1534: on long curving interchanges use the crown around the crossing.
+// Clip whole triangles to two planes perpendicular to the local chord.
+// The rest of the approach keeps the normal parapets and exits.
+function crossing(raw,entry){
+  const q=survey(raw,entry)
+  if(q.length<300||!entry.half)return q
+  const {dx,dz}=q,features=new Map()
+  for(const [id,p] of raw.features){
+    const points=[]
+    for(let i=0;i<p.length;i+=3){
+      const tri=p.slice(i,i+3).map(([x,y,z])=>[x*dx+z*dz,y,z*dx-x*dz])
+      const left=cut(tri,-60,1)
+      if(!left.length)continue
+      const poly=cut(left,60,-1).map(([s,y,u])=>[dx*s-dz*u,y,dz*s+dx*u])
+      for(let j=2;j<poly.length;j++)points.push(poly[0],poly[j-1],poly[j])
+    }
+    features.set(id,points)
+  }
+  return survey({...raw,features},entry)
+}
+
+// B1534: remove the bend already present in a curved rail before laying it
+// along the game's curve. Preserve the thickness of the individual bars.
+function bend({p,s,u}){
+  if(u.size<2)return ()=>u.mid
+  const bins=new Map()
+  for(const [x,,z] of p){
+    const i=Math.round((x-s.lo)/2)
+    if(!bins.has(i))bins.set(i,[0,0,0])
+    const b=bins.get(i)
+    b[0]+=x;b[1]+=z;b[2]++
+  }
+  const arr=[...bins.values()].map(([x,z,n])=>[x/n,z/n]).sort((a,b)=>a[0]-b[0])
+  return interpolate(arr)
 }
 
 function lay(p,convert,paint,sections,mask){
@@ -228,6 +270,10 @@ function profile({s,p}){
     }
     arr.push(p)
   }
+  return interpolate(arr)
+}
+
+function interpolate(arr){
   return x=>{
     let i=1
     while(i<arr.length-1&&arr[i][0]<x)i++
@@ -236,12 +282,12 @@ function profile({s,p}){
   }
 }
 
-function roadFit(q,entry,sections,sign,width){
+function roadFit(q,entry,sections,sign,width,style){
   const start=sections[0].a,end=sections.at(-1).b,L=end-start,mid=(start+end)/2
   const top=q.sides.map(profile)
   for(const [k,{p,s,u,ids}] of q.sides.entries()){
     const side=sign*(k?-1:1),mask=side>0?1:2
-    const base=entry.bases?.[entry.rails.indexOf(ids)]
+    const base=entry.bases?.[entry.rails.indexOf(ids)],offset=bend({p,s,u})
     if(base){
       const wall=q.points(base),a=coord(wall,0),b=coord(wall,2),h=coord(wall,1)
       lay(wall,(x,y,z)=>[mid+sign*(x-a.mid)*L/a.size,-.16+1.01*(y-h.lo)/h.size,
@@ -259,7 +305,7 @@ function roadFit(q,entry,sections,sign,width){
     // before clipping. Station cuts and the mounting kerb keep full precision.
     const snap=p.length>45000?v=>Math.round(v/.035)*.035:v=>v
     lay(p,(x,y,z)=>[mid+sign*snap((x-s.mid)*L/s.size),Math.max(-.06,1.15-snap((top[k](x)-y)*scale)),
-      side*(width/2-.1)-sign*snap((z-u.mid)*Math.min(1,.24/u.size))],entry.paint,sections,mask)
+      side*(width/2-.1)-sign*snap(clamp((z-offset(x))*(u.size<2?Math.min(1,.24/u.size):1),-.12,.12))],entry.paint,sections,mask)
     // B1534: narrow mounting kerb, just inside the 30 cm rim. Stop at every exit.
     for(const {a,b,bits,part,centre} of sections)if(bits&mask){
       const v=(x,o,y)=>[0,x-centre,y,side*(width/2+o),0xb4afa2]
@@ -292,9 +338,19 @@ function roadFit(q,entry,sections,sign,width){
   }
   if(!entry.beams)return
   const p=q.points(entry.beams),s=coord(p,0),u=coord(p,2)
-  const flat=p.map(([x,y,z])=>[x,y-(top[0](x)+top[1](x))/2,z]),h=coord(flat,1)
-  lay(flat,(x,y,z)=>[mid+sign*(x-s.mid)*L/s.size,-.25-(h.hi-y)/h.size,
-    -sign*(z-u.mid)*width*.9/u.size],0x667277,runs,4)
+  // B1534: on a lettered box girder the transverse ribs sit just below
+  // its floor. Leave the sides, legs and lettering intact.
+  const roof=style?style.deep+.04:.25,depth=style?.21:1
+  // B1534: seat each member separately. A crossfall on the source deck
+  // must not leave the low side's girders suspended below a flat slab.
+  const members=entry.beams.map(id=>{
+    const p=q.points([id]).map(([x,y,z])=>[x,y-(top[0](x)+top[1](x))/2,z])
+    return {p,h:coord(p,1)}
+  })
+  const deepest=Math.max(...members.map(o=>o.h.size))
+  for(const {p,h} of members)
+    lay(p,(x,y,z)=>[mid+sign*(x-s.mid)*L/s.size,-roof-depth*(h.hi-y)/deepest,
+      -sign*(z-u.mid)*width*.9/u.size],style?0x67462c:0x667277,runs,4)
 }
 
 const widthOf=r=>(r.g||r.way).width
@@ -302,7 +358,7 @@ async function roads(add){
   for(const entry of roadModels){
     const keep=new Set([...entry.rails.flat(),...entry.bases?.flat()||[],entry.surface,...entry.beams||[],...entry.piers||[],
       ...entry.towers||[],...entry.stays||[],...entry.edges||[]])
-    const q=survey(await source(entry.id,0,keep),entry)
+    const q=crossing(await source(entry.id,0,keep),entry)
     // B1534: one BIM slab can correspond to two separate one-way decks.
     if(entry.half){
       q.x-=q.dz*q.width*entry.half/4
@@ -343,7 +399,7 @@ async function roads(add){
       if(!a||!b||pieces&&(!piece||piece.gap<=.4))continue
       const gap=(a.y+b.y)/2-terrain(tt,(a.x+b.x)/2,(a.z+b.z)/2)
       if(!pieces&&gap<.15)continue
-      const beam=entry.beams&&!piece?.wall&&gap>1&&(!piece||piece.slab>=1.2)
+      const beam=entry.beams&&!piece?.wall&&(r.g?.style?gap>r.g.style.deep+4.9:gap>1&&(!piece||piece.slab>=1.2))
       const outside=entry.half?entry.half===e.sign?2:1:3
       const bits=(+railed(a,b,0)+2*railed(a,b,1)&outside)+(beam?4:0)
       if(bits){const sec={a:a.s,b:b.s,i,bits};list.push(sec);sections.push(sec)}
@@ -366,7 +422,7 @@ async function roads(add){
       }
       part.span=[x,z,u,v,width,r.g?.id||'way',first,flags.map(b=>b.toString(16)).join(''),step]
     }
-    roadFit(q,entry,sections,e.sign,width)
+    roadFit(q,entry,sections,e.sign,width,r.g?.style)
   }
 }
 

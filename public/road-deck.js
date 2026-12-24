@@ -34,7 +34,7 @@ export function* roadDecks(t,fitted){
       // B1890: a bridge with a look of its own: one box girder from bank to bank, on its own legs (below).
       if(style){
         mesh.beam(a,b,{d0:style.deep,d1:style.deep,square:true,tint:style.girder,caps:[!before,!after]})
-        mesh.rails(a,b,style.rail)
+        mesh.rails(a,b,style.rail,fitted)
         continue
       }
       if(g.foot&&[a,b].every(q=>q.sides.every(s=>s.on)))continue // B1892: a path on a road's deck: that one carries it
