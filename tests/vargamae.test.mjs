@@ -18,6 +18,7 @@ test('B1801: nothing stands on the road, in the ditch or in another house',()=>{
   }
   const things=[...V.wells,...V.carts,...V.woods,...V.troughs,...V.ploughs,V.court,V.pin,V.planks].map(q=>[q.x,q.z]).concat(V.piles,V.stacks,V.birches,V.stones,V.pools)
   for(const [x,z] of things){for(const h of V.houses)assert.ok(!inside(h,x,z,.3),x+','+z+' in '+h.id);assert.ok(off(road,x,z)>4,x+','+z+' on the road');assert.ok(off(V.ditch,x,z)>2.4,x+','+z+' in the ditch')}
+  for(const l of [...V.stoneWalls,...V.poleFences])for(const [x,z] of V.stretch(l,0,V.length(l),0,1))assert.ok(off(road,x,z)>5.5,'a fence on the road at '+x+','+z+': '+off(road,x,z))
   for(const q of V.signs)assert.ok(off(road,q.x,q.z)>4.3&&off(road,q.x,q.z)<7,q.text)
 })
 test('B1801: the fence keeps to its side, the moved panels go over the ditch and there is a way across',()=>{
