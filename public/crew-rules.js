@@ -84,7 +84,8 @@ export const hideouts=[
   {id:-1740004,x:-2027.1,z:2818,name:'Mänsaku garaaž',address:'Mänsaku, Kristiine',price:1200},
   {id:-1740005,x:1903.4,z:1085.1,name:'Gildi tagatuba',address:'Gildi, Kesklinn',price:2000},
   {id:-1740006,x:-905.4,z:8294.9,name:'Männiku kuur',address:'Männiku tee, Nõmme',price:900},
-  {id:-1740007,x:5055.2,z:-3181.3,name:'Pirita paadikuur',address:'Purje, Pirita',price:1500}
+  {id:-1740007,x:5055.2,z:-3181.3,name:'Pirita paadikuur',address:'Purje, Pirita',price:1500},
+  {id:-1740008,x:-5144.3,z:3973.4,name:'Astangu kuur',address:'Astangu, Haabersti',price:900}
 ].map(o=>({...o,kind:hideoutKind,type:'Peidik',board:'EI OLE SIIN MIDAGI',sign:['#2b2f36','#c9ced6','box'],source:'OpenStreetMap',date:'2026-12-16'}))
 export const hideoutBy=id=>hideouts.find(h=>h.id===id)||null
 export const roomOf=id=>'place-'+id

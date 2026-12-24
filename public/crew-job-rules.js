@@ -29,6 +29,14 @@ export const spots=[
   {x:-3994.6,z:-2092.4,d:'pohja',name:'Kopli ranna hoov'},
   {x:4869.5,z:2444.3,d:'lasnamae',name:'Väike-Sõjamäe hoov'},
   // B913
+  {x:-5104,z:2698,d:'haabersti',name:'Õismäe tee hoov'},
+  {x:-5793,z:3402,d:'haabersti',name:'Järveotsa tee hoov'},
+  {x:5512,z:-3803,d:'pirita',name:'Supluse puiestee hoov'},
+  {x:5896,z:-1792,d:'pirita',name:'Pähkli tänava hoov'},
+  {x:5560,z:-2688,d:'pirita',name:'Rummu tee hoov'},
+  {x:6648,z:2104,d:'lasnamae',name:'Nuia tänava hoov'},
+  {x:4832,z:1888,d:'lasnamae',name:'Kesk-Sõjamäe hoov'},
+  {x:5236,z:2900,d:'lasnamae',name:'Kanali põigu hoov'}
 ]
 // Which spot this time: one within reach, by r in [0,1), not the last one when there is another.
 export const pickSpot=(home,r,last=-1)=>pickNear(spots,home,r,last,J)
