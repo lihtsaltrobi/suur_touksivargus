@@ -11,7 +11,7 @@
 // is gone a moment after the last call.
 import {T} from './art.js'
 import {G,w,p,ui,camera,onDrawn,testApi} from './game.js'
-import {meant,press,roomy,settings} from './laid-out-rules.js'
+import {meant,press,rowsOf,settings} from './laid-out-rules.js'
 
 const v=new T.Vector3(),look=new T.Vector3(),clock=()=>performance.now()
 const box=document.createElement('div');box.id='laid';box.lang='et';box.hidden=true
@@ -94,12 +94,14 @@ onDrawn(21,()=>{
     const half=t.wide/2+6,x=(v.x+1)/2*W
     boxes.push({id:o.id,x:on?Math.min(W-half,Math.max(half,x)):x,y:Math.min(H-8,(1-v.y)/2*H),w:t.wide,t,on})
   }
-  // The one meant stands a stem's height over the row, so the names beside it stay to be read.
-  const keep=roomy(boxes.filter(b=>!b.on),set.state.id)
+  // The names stand in up to three rows with a stem down to their thing, the one meant over them all.
+  const me=boxes.find(b=>b.on),keep=rowsOf(boxes.filter(b=>!b.on),set.state.id,H<500?2:3),up=me?Math.max(-1,...[...keep].map(([id,r])=>{const b=boxes.find(b=>b.id===id);return Math.abs(b.x-me.x)<(b.w+me.w)/2+4?r:-1})):-1
   let top=H
   for(const b of boxes){
-    const dot=!b.on&&!keep.has(b.id);if(b.t.dot!==dot){b.t.dot=dot;b.t.b.classList.toggle('dot',dot)}
-    b.t.b.style.transform='translate('+b.x.toFixed(1)+'px,'+(b.y=Math.max(b.t.h+8,b.y+(dot?26:b.on?-34:0))).toFixed(1)+'px) translate(-50%,-100%)'
+    const row=b.on?up+1:keep.get(b.id),dot=row===undefined,lift=b.on?34+up*27+(up>=0?27:0)-(up>=0?14:0):dot?0:row*27
+    if(b.t.row!==lift){b.t.row=lift;b.t.b.style.setProperty('--stem',Math.max(0,lift-8)+'px');b.t.b.style.zIndex=b.on?5:dot?4:3-row}
+    if(b.t.dot!==dot){b.t.dot=dot;b.t.b.classList.toggle('dot',dot)}
+    b.t.b.style.transform='translate('+b.x.toFixed(1)+'px,'+(b.y=Math.max(b.t.h+8,b.y+(dot?26:-lift))).toFixed(1)+'px) translate(-50%,-100%)'
     top=Math.min(top,b.y-b.t.h)
   }
   if(set.top){set.th||=set.top.offsetHeight;set.top.style.transform='translate('+(W/2)+'px,'+Math.max(set.th+4,top-14).toFixed(1)+'px) translate(-50%,-100%)'}

@@ -3,9 +3,11 @@
 // own counter (shops.js menu): the goods of the kind (shop-rules.js wares), the Christmas gifts in some kinds and the
 // talk with the staff (staff.js). At the mirror of a clothes shop E changes the outfit, as in the boutique.
 import {extras} from './places.js'
-import {menu} from './shops.js'
+import {menu,onCounter} from './shops.js'
+import {lay} from './counter-goods.js'
+import {group} from './art.js'
 import {wares,giftKinds} from './shop-rules.js'
-import {layout,typeOf,within,sizes} from './shop-room-rules.js'
+import {layout,typeOf,within,sizes,wareRow} from './shop-room-rules.js'
 import {rooms} from './interiors.js'
 import {G,p,w,testApi,onSetup} from './game.js'
 
@@ -23,9 +25,11 @@ extras.push((v,place)=>{
   const k=typeOf(place)
   if(!k)return null
   const l=layout(place.shop,v.dims||sizes[0]),s=counterOf(place)
+  // B1972: what is sold stands on the counter; a shop with nothing to take from it (clothes, books) keeps the list.
+  const at=s.menu.length?wareRow(l):null,g=at&&group(v.root,at.x,0,at.z,at.a),goods=at&&lay(g,s.menu,at.row,s.gifts),talk=at&&group(v.root,l.staff.x,1.15,l.staff.z)
   return {tick(){
     const {x,z}=v.p
-    if(within(l.till,x,z)){v.prompt('E',place.name+' · kassa',()=>menu(s));return 'kassas E'}
+    if(within(l.till,x,z)){if(goods)onCounter(s,(k,t,f)=>v.prompt(k,t,f),goods,talk);else v.prompt('E',place.name+' · kassa',()=>menu(s));return 'kassas E'}
     if(k.dress&&within(l.mirror,x,z)){v.prompt('E','Proovi riideid',w.changeOutfit);return 'peegli ees E · proovi riideid'}
     return k.dress?'kassa ja proovikabiin taga':'kassa '+(l.till.z1>5?'ukse juures':'taga')
   }}

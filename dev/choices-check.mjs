@@ -1,12 +1,12 @@
 // B1967: what is asked and chosen in the world (public/question.js, public/laid-out.js), played with real keys, clicks and taps:
 // the gang's table, three people by the keyboard, a price that a careless E must not pay, walking off in the middle, a shop's
 // counter, the seedling stand, two by touch on a phone, and two players each with a choice of their own.
-//   node dev/choices-check.mjs --url http://127.0.0.1:8670 [--shots dir] [--only crew,people,money,walk,shop,garden,touch,two,lock,farm] [--before]
+//   node dev/choices-check.mjs --url http://127.0.0.1:8670 [--shots dir] [--only crew,people,money,walk,shop,garden,touch,two,lock,farm,standup,kiosks,phone,ride,pad] [--part street,museum,house,hall,map] [--before]
 // The server must run with DEBUG=1 (farm: also OFFLINE=1 and GRAFFITI_DB=:memory:). --before: only pictures, of a version that still opens the card.
 import {parseArgs} from 'node:util'
 import {mkdirSync} from 'node:fs'
 import {launch,open} from './shots.mjs'
-const {values:o}=parseArgs({options:{url:{type:'string'},shots:{type:'string'},before:{type:'boolean'},only:{type:'string',default:'crew,people,money,walk,shop,garden,touch,two,lock,farm'}}})
+const {values:o}=parseArgs({options:{url:{type:'string'},shots:{type:'string'},before:{type:'boolean'},part:{type:'string'},only:{type:'string',default:'crew,people,money,walk,shop,garden,touch,two,lock,farm,standup,kiosks,phone,ride,pad'}}})
 const sleep=ms=>new Promise(r=>setTimeout(r,ms)),{browser}=await launch(),errors=[],bad=[],parts=o.only.split(',')
 if(o.shots)mkdirSync(o.shots,{recursive:true})
 const say=(ok,text)=>{console.log((ok?'ok   ':'BAD  ')+text);if(!ok)bad.push(text)}
@@ -24,7 +24,7 @@ const shot=async(page,name)=>{if(o.shots)await page.screenshot({path:o.shots+'/'
 // The loading screen may come a moment after a jump and holds every key while it covers the view (loading.js); so does a story's scene.
 const clear=page=>page.evaluate(()=>new Promise(r=>{let n=0;const f=()=>{n=test.loading.active||window.__cut.active()?0:n+1;n>60?r():requestAnimationFrame(f)};f()}))
 const go=async(page,x,z,look)=>{
-  await page.evaluate(([x,z])=>debug.teleport(x,z),[x,z]);await page.waitForFunction(()=>debug.ready()&&!debug.landing,null,{timeout:180000,polling:300})
+  await page.evaluate(([x,z])=>debug.teleport(x,z),[x,z]);await page.waitForFunction(()=>debug.ready()&&!debug.landing,null,{timeout:60000,polling:300}).catch(async e=>{console.log('landing',await page.evaluate(()=>[debug.ready(),debug.landing,g.p.x,g.p.z,g.p.room]));throw e})
   await sleep(900);await clear(page);if(look)await face(page,look);await sleep(500)
 }
 const face=(page,[x,z])=>page.evaluate(([x,z])=>{const {p}=g;p.a=Math.atan2(p.x-x,p.z-z)},[x,z])
@@ -105,6 +105,69 @@ async function shop(){
   await a.evaluate(()=>{Object.assign(g.p,{x:-1.9,z:-2,a:0})});await sleep(900);const t=await things(a)
   await key(a,'e',500);say(await money(a)===was&&(await things(a)).armed,'the first E only asks: '+t.on);await shot(a,'pood-kindel');await key(a,'e',900);say(was-await money(a)>0,'the second pays €'+(was-await money(a)));await a.context().close()
 }
+// B1972: one's own turn at the morning ring: Tabeli-Tiiu asks, the ring is seen, three answers go to the server.
+async function standup(){
+  const a=await join('Tiina'),c=await a.evaluate(()=>test.standup.centre);await a.evaluate(()=>test.standup.hold?.(4));await go(a,c.x+4,c.z+3,[c.x,c.z]);await a.evaluate(()=>test.standup.hold?.(4))
+  await a.waitForFunction(()=>test.standup.crew.filter(k=>k.seen).length>5,null,{timeout:20000}).catch(()=>{});
+  await a.evaluate(()=>{const t=test.standup.crew.find(k=>k.who==='T'),c=test.standup.centre,d=Math.hypot(t.x-c.x,t.z-c.z);Object.assign(g.p,{x:c.x-(t.x-c.x)/d*2.6,z:c.z-(t.z-c.z)/d*2.6});g.p.a=Math.atan2(g.p.x-t.x,g.p.z-t.z)});await sleep(1500)
+  say(/koosolekul/.test(await label(a)),'E in the ring: '+await label(a));await key(a,'e',700)
+  for(let i=0;i<3;i++){const q=await asked(a);say(q?.title.includes((i+1)+'/3')&&q.bubble&&!await card(a),'turn '+(i+1)+': '+q?.title+' '+q?.text);await shot(a,'koosolek-'+(i+1));await key(a,String(i+1),700)}
+  say(!await asked(a)&&!await card(a),'nothing is left open');await sleep(1200);await shot(a,'koosolek-parast');await a.context().close()
+}
+// The wares of the kiosks in the street, of the shops in houses of their own, of the coach station and of the shops of the map.
+async function kiosks(size){
+  const a=await join('Kioski',Array.isArray(size)?size:undefined),tag=Array.isArray(size)?'-'+size[0]:''
+  const buy=async(id,places)=>{
+    let t=null;const seen=new Set();for(const q of places){await a.evaluate(q=>Object.assign(g.p,q),q);await sleep(450);t=await things(a);if(t)seen.add(t.on)}
+    if(!seen.size)return say(false,id+': nothing laid out; E: '+await label(a))
+    await a.evaluate(q=>Object.assign(g.p,q),places[places.length>>1]);await sleep(900);t=await things(a);await shot(a,'lett-'+id+tag)
+    const all=t.items.filter(i=>!/^chat/.test(i.id)).map(i=>i.id),not=all.filter(i=>!seen.has(i)),dots=await a.evaluate(()=>[document.querySelectorAll('#laid button').length,document.querySelectorAll('#laid button.dot').length])
+    say(!not.length,id+': '+all.length+' things, each meant on the way along'+(not.length?', not: '+not:'')+'; dots '+dots[1]+' of '+dots[0])
+    await a.evaluate(()=>{g.stats.snack=null;g.stats.money=900});await sleep(500);const was=await money(a);await key(a,'e',600);const one=await money(a);await key(a,'e',1100);say(one===was&&await money(a)<was,id+': the first E asks, the second pays €'+(was-await money(a)));await a.evaluate(()=>{g.stats.snack=null})
+  }
+  const along=(q,a0,b0,front,n=9)=>Array.from({length:n},(_,i)=>{const u=a0+(b0-a0)*i/(n-1);return {x:q.x+u*Math.cos(q.a)+front*Math.sin(q.a),z:q.z-u*Math.sin(q.a)+front*Math.cos(q.a),a:q.a}})
+  if(!o.part||/street/.test(o.part))for(const [id,x0,x1] of [['part',-1.3,1.3],['putka',-1,1],['raim',-1.3,1.3],['soorik',-.7,1.7]]){
+    const s=await a.evaluate(id=>{const s=test.shops.list.find(s=>s.id===id);return {x:s.x,z:s.z,a:s.a}},id);await go(a,s.x+3*Math.sin(s.a),s.z+3*Math.cos(s.a));const f=await a.evaluate(id=>{const f=test.shops.fronts[id];return f&&{x:f.x,z:f.z,a:f.a}},id);if(!f){say(false,id+' is there');continue}
+    await buy(id,along(f,x0,x1,.7))
+  }
+  if(!o.part||/museum/.test(o.part))for(const id of ['kolu','lau']){const f=await a.evaluate(async id=>(await import('./vabaohu-place.js')).tills[id],id);await go(a,f.x+2,f.z+2);await buy(id,along(f,-1.1,1.1,.6))}
+  if(!o.part||/house/.test(o.part))for(const id of ['rita','puhvet','raeapteek']){await go(a,488,1300);await a.evaluate(id=>test.shops.visit(id),id);await sleep(2500);await buy(id,Array.from({length:20},(_,i)=>({x:-1.9+i*.2,z:-2,a:0})));await a.evaluate(()=>test.exit());await sleep(800)}
+  if(!o.part||/hall/.test(o.part)){await go(a,488,1300);await a.evaluate(()=>test.busstationHall.enter());await sleep(3500);await buy('ootepaus',Array.from({length:9},(_,i)=>({x:.6+i*.4,z:4.05,a:Math.PI})));await buy('ootekohvik',Array.from({length:9},(_,i)=>({x:23.4,z:-.2+i*.29,a:-Math.PI/2})));await a.evaluate(()=>test.exit());await sleep(800)}
+  if(!o.part||/map/.test(o.part))for(const shop of ['toit','kiosk','apteek','pagar','alko']){
+    await go(a,488,1300);const l=await a.evaluate(async shop=>{const R=await import('./shop-room-rules.js');(await import('./rooms.js')).enter((await import('./places.js')).visit({id:-780,name:'Pood Test',kind:'pood',type:'Pood',shop}));const l=R.layout(shop,R.sizes[0]);return {till:l.till,ware:R.wareRow(l)}},shop);await sleep(2800)
+    const {x0,x1,z0,z1}=l.till,turned=l.ware.a!==0,n=14
+    await buy('kaart-'+shop,Array.from({length:n},(_,i)=>{const u=l.ware.row.from+(l.ware.row.to-l.ware.row.from)*i/(n-1);return turned?{x:x1-.35,z:l.ware.z+u,a:-Math.PI/2}:{x:l.ware.x+u,z:z0+.4,a:0}}))
+    await a.evaluate(()=>test.exit());await sleep(800)
+  }
+  await a.context().close()
+}
+// Asked at the wheel and in a boat (no conversation of the game does so by itself today: the question is opened by script):
+// W goes on driving, the digit answers.
+async function ride(){
+  const a=await join('Roolis');await go(a,488,1300);const ask=()=>a.evaluate(()=>{window.__said=null;g.ui.choose('Küsimus sõidul','Kas pöörame vasakule?',[['Jah',()=>{window.__said='jah'}],['Ei',()=>{window.__said='ei'}]],{here:true})})
+  for(const kind of ['auto','paat']){
+    if(kind==='auto')await a.evaluate(()=>{const t=g.town.current(g.p.x,g.p.z),w=t.ways.find(w=>w.width>=7&&w.line.length>1),[q,r]=w.line;Object.assign(g.p,{x:(q[0]+r[0])/2,z:(q[1]+r[1])/2,a:Math.atan2(q[0]-r[0],q[1]-r[1]),ride:'Car',color:0x2f7ad0,speed:0})})
+    else{await a.evaluate(()=>{g.p.ride=null});const l=await a.evaluate(()=>{const l=test.boats.landings[0];return {id:l.id,x:l.step.x-2,z:l.step.z-2}});await go(a,l.x+2,l.z+2);await a.evaluate(id=>test.boats.board('jaht',id),l.id);await sleep(2500);if(!await a.evaluate(()=>!!g.G.boat)){say(false,'no boat boarded');continue}}
+    await sleep(1200);await ask();await sleep(300);say(!!await asked(a)&&!await card(a),kind+': asked')
+    const pos=()=>a.evaluate(()=>g.G.boat?[g.G.boat.x??g.p.x,g.G.boat.z??g.p.z]:[g.p.x,g.p.z]),was=await pos();await a.keyboard.down('KeyW');await sleep(1500);await shot(a,'sidul-'+kind);const still=!!await asked(a);await a.keyboard.up('KeyW');const now=await pos()
+    say(Math.hypot(now[0]-was[0],now[1]-was[1])>1.5&&still,kind+': W drives on '+Math.hypot(now[0]-was[0],now[1]-was[1]).toFixed(1)+' m and the question stays: '+still)
+    await key(a,'2');say(await a.evaluate(()=>window.__said)==='ei'&&!await asked(a),kind+': the digit answers')
+  }
+  await a.context().close()
+}
+// A made-up gamepad in place of navigator.getGamepads: the D-pad marks, the cross takes, the circle is a no, the stick walks.
+async function pad(){
+  const a=await join('Pult'),s=await a.evaluate(()=>{const q=test.codriver.posts[0];return {x:q.x-1.7*Math.sin(q.a),z:q.z-1.7*Math.cos(q.a),fx:q.x,fz:q.z}})
+  await a.evaluate(()=>{const b=Array.from({length:17},()=>({pressed:false,touched:false,value:0}));window.__pad={id:'Made-up Pad (STANDARD GAMEPAD)',index:0,connected:true,mapping:'standard',axes:[0,0,0,0],buttons:b,get timestamp(){return performance.now()}};navigator.getGamepads=()=>[window.__pad,null,null,null];const e=new Event('gamepadconnected');e.gamepad=window.__pad;dispatchEvent(e)})
+  const push=async(i,ms=500)=>{await a.evaluate(i=>{const b=__pad.buttons[i];b.pressed=b.touched=true;b.value=1},i);await sleep(130);await a.evaluate(i=>{const b=__pad.buttons[i];b.pressed=b.touched=false;b.value=0},i);await sleep(ms)}
+  await go(a,s.x,s.z);await sleep(1500);const stand=()=>a.evaluate(s=>{Object.assign(g.p,{x:s.x,z:s.z});g.p.a=Math.atan2(s.x-s.fx,s.z-s.fz)},s);await stand();await sleep(900);await label(a)
+  await push(0);if(!await asked(a)){await push(2)}let q=await asked(a);say(!!q,'✕ (or □) at '+(q?.title||'nobody')+' opens the question');await shot(a,'pult')
+  const on=q?.on;await push(13);say((await asked(a))?.on===on+1,'D-pad down: answer '+on+' → '+(await asked(a))?.on);await push(12);say((await asked(a))?.on===on,'D-pad up: back to '+(await asked(a))?.on)
+  const w=await a.evaluate(()=>[g.p.x,g.p.z]);await a.evaluate(()=>{__pad.axes[1]=1});await sleep(700);const w2=await a.evaluate(()=>{__pad.axes[1]=0;return [g.p.x,g.p.z]});say(Math.hypot(w2[0]-w[0],w2[1]-w[1])>.5,'the stick walks while asked: '+Math.hypot(w2[0]-w[0],w2[1]-w[1]).toFixed(1)+' m')
+  await push(1);say(!await asked(a),'○ closes it');await stand();await sleep(600);await label(a);await push(0);if(!await asked(a))await push(2);q=await asked(a);await push(0,700);say(q&&(await asked(a))?.text!==q.text,'✕ takes the marked answer of '+q?.title);if(await asked(a))await push(1)
+  await push(1);const st=await a.evaluate(()=>test.garden.world(test.garden.stand));await go(a,st.x+1.35,st.z,[st.x,st.z]);await sleep(900);const was=await money(a),t=await things(a);await push(0,600);if(!(await things(a))?.armed)await push(2,600);say((await things(a))?.armed,'laid out things: ✕ asks for '+t?.on);await push(0,900);if(await money(a)===was)await push(2,900);say(await money(a)<was,'and pays')
+  await a.context().close()
+}
 async function garden(){
   const a=await join('Mall'),s=await a.evaluate(()=>test.garden.world(test.garden.stand));await go(a,s.x+3,s.z+1,[s.x,s.z])
   for(const [dx,dz] of [[1.35,0]]){await a.evaluate(([x,z])=>Object.assign(g.p,{x,z}),[s.x+dx,s.z+dz]);await face(a,[s.x,s.z]);await sleep(2000);if((o.before?/Aiataimed/.test(await label(a)):await things(a))&&dx>0)break}
@@ -151,6 +214,7 @@ async function farm(){
   const t=await things(b);if(!t)console.log(JSON.stringify([await label(b),await b.evaluate(()=>[test.trade.view?.stalls,g.p.x,g.p.z]),await a.evaluate(()=>[test.trade.last,test.trade.have('kartulid')])]));say(!!t,'the heap on the stall: '+t?.items.map(i=>i.name+' '+i.line));await shot(b,'talulett');const was=await money(b);await key(b,'e',500);say(await money(b)===was,'the first E pays nothing');await key(b,'e',1500);say(await money(b)<was,'the second pays €'+(was-await money(b)))
   await a.context().close();await b.context().close()
 }
-const all={crew,people,money:cost,walk,shop,garden,touch,two,lock,farm}
+const phone=async()=>{await kiosks([390,844]);await kiosks([844,390])}
+const all={standup,kiosks,phone,ride,pad,crew,people,money:cost,walk,shop,garden,touch,two,lock,farm}
 for(const k of parts){console.log('--',k);try{await all[k]()}catch(e){say(false,k+': '+e.message.slice(0,300))}for(const c of browser.contexts())await c.close()}
 console.log(errors.length?'page errors:\n'+[...new Set(errors)].slice(0,12).join('\n'):'no page errors');console.log(bad.length?bad.length+' BAD':'all ok');await browser.close();process.exit(bad.length||errors.length?1:0)

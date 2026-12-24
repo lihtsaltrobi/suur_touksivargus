@@ -59,6 +59,14 @@ export const leash=d=>Math.max(6.5,d+4)
 export function place({x,y,front},box,view){
   const pad=8,w=box.w/2
   if(!front)return {x:view.w/2,y:view.top+box.h+pad,off:true}
-  const px=Math.min(view.w-w-pad,Math.max(w+pad,x)),py=Math.min(view.bottom-pad,Math.max(view.top+box.h+pad,y))
+  let px=Math.min(view.w-w-pad,Math.max(w+pad,x)),py=Math.min(view.bottom-pad,Math.max(view.top+box.h+pad,y))
+  // B1972: beside or under what stands in the top corners (view.corners: {left,right,bottom}), not over it. Beside it only
+  // as far as the tip still points at the head.
+  for(const c of view.corners||[]){
+    if(px+w<=c.left||px-w>=c.right||py-box.h>=c.bottom)continue
+    const to=c.left+c.right<view.w?c.right+w+4:c.left-w-4
+    if(Math.abs(to-x)<w*.8&&to-w>=pad&&to+w<=view.w-pad)px=to
+    else if(c.bottom+box.h+pad<view.bottom)py=Math.max(py,c.bottom+box.h+pad)
+  }
   return {x:px,y:py,off:Math.abs(px-x)>w*.8||Math.abs(py-y)>box.h}
 }

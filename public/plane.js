@@ -65,7 +65,7 @@ onFrame(226,dt=>{
   if(!h)return
   // Anything that moves the player elsewhere (arrest, a room, a vehicle) ends the flight.
   if(p.room!=='city'||w.game||p.ride||p.seat){h.landed=true;return leave()}
-  const key=k=>!ui.modal&&keys.has(k)?1:0,stick=!ui.modal&&pad.on
+  const key=k=>!ui.still&&keys.has(k)?1:0,stick=!ui.still&&pad.on
   const input={gas:stick?pad.forward:key('KeyW')-key('KeyS'),turn:stick?-pad.side:key('KeyA')-key('KeyD'),rise:key('Space')-(key('ShiftLeft')||key('ShiftRight'))}
   let event='';for(let left=Math.min(dt,.1);left>1e-4&&event!=='crash';left-=1/60)event=stepPlane(h,input,Math.min(left,1/60),ground,blocked,(x,z)=>town.water(x,z)&&h.y<floor(x,z)+.6,own.spec)||event
   if(event==='crash')return leave(true)

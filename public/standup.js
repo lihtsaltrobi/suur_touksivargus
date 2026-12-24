@@ -145,9 +145,10 @@ function speakUp(l,day,t,actor){
 // ---- The player in the ring.
 const free=()=>p.room==='city'&&!w.game&&!p.ride&&!p.carry&&!p.swimming&&!p.seat&&!down()&&!upstairs(p.y)&&!G.boat&&!G.heli
 const mine=day=>guestDay===day&&guests.some(g=>g.id===net.id)
+// B1972: Tabeli-Tiiu asks and the answers stand low, so that the ring is seen all the while.
 function step(day){
   const parts=choices(done(),day),said=[]
-  const part=i=>{releaseMouse();ui.choose('Püstijala-koosolek · '+(i+1)+'/3',questions[i],parts[i].map(o=>[o.text,()=>{said.push(o.id);if(i<2)part(i+1);else send(said)}]))}
+  const part=i=>{releaseMouse();ui.choose(people.T.name+' · '+(i+1)+'/3',questions[i],parts[i].map(o=>[o.text,()=>{said.push(o.id);if(i<2)part(i+1);else send(said)}]),{who:actorOf('T')||centre})}
   part(0)
 }
 function nod(){sound.tick();nodding=performance.now()}

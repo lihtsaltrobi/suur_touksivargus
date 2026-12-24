@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {choices} from '../public/actions.js'
+import {choices,plain} from '../public/actions.js'
 
 const codes=state=>choices(state).map(r=>r.code)
 const action={key:'E',label:'Sõida'}
@@ -9,6 +9,9 @@ test('E follows one local prompt, also when the old shortcut was F, T or X',()=>
   assert.deepEqual(codes({action,ride:'Car'}),['local'])
   assert.deepEqual(codes({action,snack:true,parcel:'Võta pakk'}),['local','KeyF','KeyJ'])
   assert.deepEqual(codes({snack:true}),['KeyF'])
+  // B1972: food in hand puts no list between the player and whoever stands there.
+  assert.deepEqual(plain(choices({action,snack:true})).map(r=>r.code),['local'])
+  assert.equal(plain(choices({action,snack:true,parcel:'Võta pakk'})).length,3)
 })
 test('taxi and workshop preserve an explicit exit and never silently buy a turbo',()=>{
   assert.deepEqual(codes({action,ride:'Car',taxi:true}),['local','KeyL'])

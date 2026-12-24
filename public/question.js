@@ -7,7 +7,7 @@ import {all as people,entryOf} from './folk.js'
 import {headingOf} from './facing.js'
 import {keepMouse,locked} from './pointer.js'
 import {speak} from './voice-rules.js'
-import {G,p,w,ui,camera,canvas,down,onFrame,onDrawn,onPrompt,onSetup,testApi} from './game.js'
+import {G,p,w,ui,camera,canvas,outside,down,onFrame,onDrawn,onPrompt,onSetup,testApi} from './game.js'
 import {begin,press,step,leash,place,words,nameOf,named,formOf,most} from './question-rules.js'
 
 const says=document.createElement('div'),menu=document.createElement('div'),v=new T.Vector3()
@@ -23,8 +23,25 @@ function at(who){
   if(!o.isObject3D)return {x:o.x,y:o.y??p.y,z:o.z,h:o.h??2.05}
   let k=o;while(k.parent){if(!k.visible)return null;k=k.parent}
   if(!k.isScene||!o.visible)return null
-  o.getWorldPosition(v);return {x:v.x,y:v.y,z:v.z,h:2.05}
+  o.getWorldPosition(v);const r={x:v.x,y:v.y,z:v.z,h:2.05}
+  // B1972: over the head itself of one who sits, leans or lies on a wall.
+  const head=(o.userData.joints||entryOf.get(o)?.model?.userData.joints||o.userData.model?.userData.joints)?.head
+  if(head){head.updateWorldMatrix(true,false);v.set(0,1.65,0).applyMatrix4(head.matrixWorld);r.top={x:v.x,y:v.y+.4,z:v.z}}
+  return r
 }
+// B1972: what floats over the speaker already (their name, their last remark) steps aside for the bubble; the sprites keep
+// their own visible flag, which their makers go on setting.
+const aside=new Map()
+function hush(o){
+  let root=q.fig;if(!root)return
+  for(let i=0;i<2&&root.parent&&root.parent!==outside&&!root.parent.isScene;i++)root=root.parent
+  root.traverse(k=>{
+    if(!k.isSprite||aside.has(k))return
+    k.getWorldPosition(v)
+    if(Math.hypot(v.x-o.x,v.z-o.z)<1.3&&v.y>o.y+.9){aside.set(k,k.layers.mask);k.layers.mask=0}
+  })
+}
+function back(){for(const [k,m] of aside)k.layers.mask=m;aside.clear()}
 // Is there anybody or anything at who? Else ui.choose shows its card.
 export const placed=who=>!!at(who)
 // Who asks when nobody is told: the figure near by whose name stands in the title (folk.js).
@@ -37,13 +54,13 @@ function mark(i){if(!q)return;q.s.on=i;q.buttons.forEach((b,k)=>b.classList.togg
 // Shut without an answer. Whoever asked sees it as before: ui.modal is false again and nothing was called.
 export function shut(){
   if(!q)return
-  q=null;says.hidden=menu.hidden=true;menu.replaceChildren();document.body.classList.remove('asking')
+  back();q=null;says.hidden=menu.hidden=true;menu.replaceChildren();document.body.classList.remove('asking')
 }
 // Returns the buttons, as ui.choose does.
 // here: nobody asks, it is something at hand (a ticket, a counter): the answers alone, and one step away is a no.
 export function ask(title,text,answers,{who,tale=false,sudden=false,here:mine=false}={}){
   shut()
-  if(mine){const x=p.x,z=p.z;who=()=>G.passenger||p.seat||p.ride?p:{x,y:p.y,z};tale=true}
+  if(mine){const x=p.x,z=p.z;who=()=>G.passenger||p.seat||p.ride||G.boat||G.heli?p:{x,y:p.y,z};tale=true}
   const here=at(who),name=nameOf(title),long=formOf(text,{tale})==='long',said=words(text,name)
   const rows=answers.map(([label,,off])=>({label,off:!!off}))
   const list=document.createElement('ol');list.id='choose'
@@ -61,14 +78,15 @@ export function ask(title,text,answers,{who,tale=false,sudden=false,here:mine=fa
   no.type='button';no.className='no';no.textContent='×';no.setAttribute('aria-label','Sulge');no.onclick=shut
   foot.textContent=(answers.length>1?'1–'+Math.min(9,answers.length):'1')+' või E vastab · X või kõnni eemale'
   const top=document.createElement('h3');top.textContent=title
-  menu.replaceChildren(no,...mine?[top]:[],...long?[Object.assign(document.createElement('p'),{textContent:said})]:[],list,foot)
+  menu.replaceChildren(no,...tale?[top]:[],...long?[Object.assign(document.createElement('p'),{textContent:said})]:[],list,foot)
   menu.setAttribute('aria-label',title)
   menu.classList.toggle('many',answers.length>most);menu.classList.toggle('long',long)
   if(!says.isConnected)document.body.append(says,menu)
-  says.hidden=mine;menu.hidden=false;document.body.classList.add('asking')
+  says.hidden=tale;menu.hidden=false;document.body.classList.add('asking')
   const d=here?Math.hypot(here.x-p.x,here.z-p.z):0
   q={who,title,text,buttons,s:begin(rows,clock(),{sudden}),far:mine?4.5:leash(d),room:p.room,game:w.game,fig:who?.isObject3D?who:null,box:null}
   mark(q.s.on);keepMouse()
+  document.documentElement.style.setProperty('--asked',menu.offsetHeight+'px') // the toast stands over the answers
   speak(text,q.fig?entryOf.get(q.fig)?.model||q.fig:here||undefined)
   return buttons
 }
@@ -92,6 +110,7 @@ onFrame(504,dt=>{
   q.lost=o?0:(q.lost||0)+dt // a figure rebuilt or hidden for a moment has not gone away
   if(q.lost>.7||ui.still||down()||p.room!==q.room||w.game!==q.game||o&&Math.hypot(o.x-p.x,o.z-p.z)>q.far)return shut()
   if(!o)return
+  if((q.look=(q.look||0)-dt)<=0){q.look=.25;hush(o)}
   // The one asked for turns to the player, as far as whoever poses the figure leaves it alone.
   const f=q.fig
   if(f&&!f.userData.still){
@@ -105,10 +124,13 @@ onDrawn(20,()=>{
   if(!q)return
   if(says.hidden)return
   const o=at(q.who);if(!o)return
-  v.set(o.x,o.y+o.h,o.z).project(camera)
-  if(!q.box||q.wide!==innerWidth){q.wide=innerWidth;q.box={w:says.offsetWidth,h:says.offsetHeight+10};q.top=menu.getBoundingClientRect().top}
-  const to=place({x:(v.x+1)/2*innerWidth,y:(1-v.y)/2*innerHeight,front:v.z<1},q.box,{w:innerWidth,top:document.body.classList.contains('touch')&&innerHeight>innerWidth?56:4,bottom:q.top})
+  o.top?v.copy(o.top):v.set(o.x,o.y+o.h,o.z);v.project(camera)
+  if(!q.box||q.wide!==innerWidth){q.wide=innerWidth;q.box={w:says.offsetWidth,h:says.offsetHeight+10};q.top=menu.getBoundingClientRect().top;q.corners=[...document.querySelectorAll('header,aside,#seaBoss,#mapButton,#menuButton,#chatButton')].map(e=>e.getBoundingClientRect()).filter(r=>r.width&&r.width<innerWidth*.6&&r.top<120)}
+  const x=(v.x+1)/2*innerWidth,to=place({x,y:(1-v.y)/2*innerHeight,front:v.z<1},q.box,{w:innerWidth,top:document.body.classList.contains('touch')&&innerHeight>innerWidth?56:4,bottom:q.top,corners:q.corners})
   says.style.transform='translate('+to.x.toFixed(1)+'px,'+to.y.toFixed(1)+'px) translate(-50%,-100%)'
+  // The tip stays on the head when the bubble had to step aside.
+  const most=q.box.w/2-20,tip=Math.round(Math.max(-most,Math.min(most,x-to.x)))
+  if(tip!==q.tip){q.tip=tip;says.style.setProperty('--tip',tip+'px')}
   if(says.classList.contains('off')!==to.off)says.classList.toggle('off',to.off)
 })
-testApi({question:{get open(){return q&&{title:q.title,text:q.text,on:q.s.on,answers:q.s.rows.map(r=>r.label),off:q.s.rows.map(r=>r.off)}},shut,key,whoIs}})
+testApi({question:{get open(){return q&&{title:q.title,text:q.text,on:q.s.on,answers:q.s.rows.map(r=>r.label),off:q.s.rows.map(r=>r.off),who:(o=>o&&(o.top||{x:o.x,y:o.y+o.h,z:o.z}))(at(q.who)),bubble:!says.hidden}},shut,key,whoIs}})

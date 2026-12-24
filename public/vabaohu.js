@@ -11,7 +11,7 @@ import * as named from './name-store.js'
 import {earn} from './earn.js'
 import {track} from './job-registry.js'
 import {headingOf} from './facing.js'
-import {menu} from './shops.js'
+import {kiosk} from './shops.js'
 import {shopOf} from './shop-rules.js'
 import {isDown} from './folk.js'
 import {G,onFrame,onPrompt,onKey,testApi,ask,p,w,net,stats,ui,outside,town,distance,floor,down} from './game.js'
@@ -79,7 +79,7 @@ function talk(id){
   }
   if(id!=='kusti')return show(titles[id],own(id),[['Head päeva',()=>{}]],{who:here.get(id)?.g})
   if(!R.ready(state,now))return show(titles.kusti,A.later,[['Tulen siis',()=>{}]],{who:here.get('kusti')?.g})
-  show(titles.kusti,A.ask,[['Toon ära · €'+R.pay,()=>{if(R.ask(state,now)){save();sound.ping();lead_()}}],['Ei täna',()=>toast(A.no)]],{who:here.get('kusti')?.g})
+  show(titles.kusti,A.ask,[['Toon ära · +€'+R.pay,()=>{if(R.ask(state,now)){save();sound.ping();lead_()}}],['Ei täna',()=>toast(A.no)]],{who:here.get('kusti')?.g})
 }
 let turn=0
 const own=id=>{const l=Talk.people[id].lines;return '„'+l[turn++%l.length]+'"'}
@@ -167,7 +167,7 @@ onPrompt(2.9,()=>!!ride&&ask('E','Astu kiigelt maha',()=>leave(false)))
 onPrompt(165.4,()=>{
   if(!set||!free())return false
   if(distance(V.till)<2.6)return ask('E',valid()?'Kassa':'Osta pilet · €'+R.price,window_)
-  for(const id of ['kolu','lau'])if(distance(V.tills[id])<2.5){const s=shopOf(id);return ask('E',s.name+' · telli',()=>menu(s))}
+  for(const id of ['kolu','lau'])if(distance(V.tills[id])<2.5)return kiosk(shopOf(id))
   if(distance(V.schoolDoor)<2.6)return ask('E','Mine Kuie kooli tundi',()=>lesson(state,save))
   return distance(S)<3&&ask('E','Astu kiigele',mount)
 })

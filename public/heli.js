@@ -71,7 +71,7 @@ function fly(dt){
   if(!h)return
   // Anything that moves the player elsewhere (arrest, a room, a vehicle) grounds the flight.
   if(p.room!=='city'||w.game||p.ride||p.seat){h.landed=true;return leave()}
-  const key=k=>!ui.modal&&keys.has(k)?1:0,stick=!ui.modal&&pad.on
+  const key=k=>!ui.still&&keys.has(k)?1:0,stick=!ui.still&&pad.on
   const input={forward:stick?pad.forward:key('KeyW')-key('KeyS'),turn:stick?-pad.side:key('KeyA')-key('KeyD'),
     rise:key('Space')-(key('ShiftLeft')||key('ShiftRight'))}
   const event=stepHeli(h,input,Math.min(dt,.1),ground,blocked)

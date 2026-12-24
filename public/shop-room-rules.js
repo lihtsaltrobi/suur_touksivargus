@@ -12,7 +12,7 @@ export const inner=({half,back})=>({X:+(half-.4).toFixed(2),zb:+(back+.4).toFixe
 // goods. Flags for the drawing (shop-room-art.js): fridges, bottles, shoes, drawers, cases, display, screens, books.
 // dress: E at the mirror changes the outfit, as in the boutique (hud.js).
 export const types={
-  toit:{type:'Toidupood',layout:'aisles',fridges:true,tone:[0xf3f0e6,0xc9c4b5,0x2f8f4e],stock:[0xd8232a,0xf2c230,0x3a7bd5,0x56a845,0xf08a24,0xffffff]},
+  toit:{type:'Toidupood',layout:'aisles',long:true,fridges:true,tone:[0xf3f0e6,0xc9c4b5,0x2f8f4e],stock:[0xd8232a,0xf2c230,0x3a7bd5,0x56a845,0xf08a24,0xffffff]},
   kiosk:{type:'Kiosk',layout:'counter',tone:[0xfff4d6,0xb98c5a,0x1d5fa8],stock:[0xe23b3b,0x2b6fb3,0xffd23f,0x2fae66,0x9b59b6]},
   riided:{type:'Riidepood',layout:'racks',dress:true,tone:[0xf6efe9,0xd9cbbd,0x7a3f62],stock:[0x23395d,0xb04a5a,0xe9e2d0,0x4f6d4a,0x111111,0xd9a24a]},
   kingad:{type:'Kingapood',layout:'racks',shoes:true,dress:true,tone:[0xf2ede4,0xa9805b,0x5b3a29],stock:[0x2a1d14,0x8a5a3b,0xffffff,0xc8312a,0x2b4c7e]},
@@ -24,7 +24,7 @@ export const types={
   pagar:{type:'Pagariäri',layout:'counter',display:true,tone:[0xfbf0dc,0xb47a46,0x8a4b25],stock:[0xc98b45,0xe2b66f,0x8a4b25,0xf4e3c1,0x6b3a1f]},
   lilled:{type:'Lillepood',layout:'buckets',tone:[0xf3f6ee,0xb6a58a,0x3f7f4a],stock:[0xe8435a,0xf7c84a,0xffffff,0xb04ac9,0xf29c38,0xff8fb1]},
   raamat:{type:'Raamatupood',layout:'tables',books:true,tone:[0xf5efe2,0x8f6a45,0x6b2f3a],stock:[0x721836,0xe89228,0x14283b,0x2f6e4f,0xe9e2d0,0x3e5ea8]},
-  alko:{type:'Alkoholipood',layout:'aisles',bottles:true,tone:[0xf1ece4,0x6e5440,0x5a1f2c],stock:[0x5a1f2c,0x2f5a2a,0xd9c48a,0x8a2b1a,0xe9e2d0]},
+  alko:{type:'Alkoholipood',layout:'aisles',long:true,bottles:true,tone:[0xf1ece4,0x6e5440,0x5a1f2c],stock:[0x5a1f2c,0x2f5a2a,0xd9c48a,0x8a2b1a,0xe9e2d0]},
   kalts:{type:'Taaskasutuspood',layout:'racks',dress:true,tone:[0xf0ebe0,0xa48f72,0x5f7a3a],stock:[0x8b6a4a,0x5f7a3a,0xc0504d,0xe0c27a,0x4a6a8a,0xd8d0c0]},
   loom:{type:'Lemmikloomapood',layout:'aisles',tone:[0xf4f1e8,0xb9a88a,0x2f7d8a],stock:[0xd8a03a,0x2f7d8a,0xc8312a,0x6b4a2c,0xffffff]},
   sport:{type:'Spordipood',layout:'racks',dress:true,tone:[0xeef3f6,0x9fb0bd,0x1d6fd8],stock:[0x1d6fd8,0xe23b3b,0x111111,0xf2c230,0xffffff,0x2fae66]},
@@ -65,9 +65,11 @@ export function layout(key,s=(types[key]?.sizes||sizes)[0]){
       put('gondola',x,(z0+z1)/2,.9,z1-z0,1.5,'both')
       spots.push({x:x+(i%2?-.95:.95),z:(z0+z1)/2+.4*(i%3-1),a:i%2?-Math.PI/2:Math.PI/2})
     }
-    put('till',X-1.4,zf-1.6,.7,1.4,.95)
-    till={x0:X-3.1,x1:X-1.75,z0:zf-2.6,z1:zf-.6}
-    staff={x:X-.6,z:zf-1.6,a:Math.PI/2}
+    // B1972: long: a counter one lays the wares on.
+    const d=k.long?2.6:1.4
+    put('till',X-1.4,zf-.9-d/2,.7,d,.95)
+    till={x0:X-3.1,x1:X-1.75,z0:zf-1.2-d,z1:zf-.6}
+    staff={x:X-.6,z:zf-(k.long?2:1.6),a:Math.PI/2}
     spots.push({x:X-2.3,z:zf-1.5,a:-Math.PI/2})
   }else if(k.layout==='counter'){
     // The counter across the room, the goods on the back wall behind the staff and along the sides.
@@ -146,6 +148,13 @@ export function layout(key,s=(types[key]?.sizes||sizes)[0]){
 export function plan(key,s){
   const l=layout(key,s)
   return {staff:l.staff,talk:null,spots:l.spots}
+}
+// B1972: where the wares stand on the counter of a plan, in the counter's own frame {x,z,a}: a row from..to along its
+// front edge at height y, clear of the register at its one end (shop-room-art.js draws it there).
+export function wareRow({pieces}){
+  const c=pieces.find(q=>q.t==='till'||q.t==='counter'||q.t==='display');if(!c)return null
+  const turned=c.w<=c.d,wide=turned?c.d:c.w,deep=turned?c.w:c.d
+  return {x:c.x,z:c.z,a:turned?-Math.PI/2:0,row:{y:c.h+.025,z:+(deep/2-.13).toFixed(3),from:.95-wide/2,to:wide/2-.2,most:.6}}
 }
 // Whether a point (room-local) is in a box {x0,x1,z0,z1}.
 export const within=(b,x,z)=>!!b&&x>b.x0&&x<b.x1&&z>b.z0&&z<b.z1

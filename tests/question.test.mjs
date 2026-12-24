@@ -3,7 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {formOf,words,named,costs,begin,press,step,leash,place,quick,longest} from '../public/question-rules.js'
-import {meant,press as pressOn,roomy,spread,settings} from '../public/laid-out-rules.js'
+import {meant,press as pressOn,roomy,rowsOf,spread,settings} from '../public/laid-out-rules.js'
 const src=f=>readFileSync(new URL('../public/'+f,import.meta.url),'utf8')
 const rows=(...l)=>l.map(q=>typeof q==='string'?{label:q,off:false}:q)
 
@@ -43,9 +43,21 @@ test('what costs is paid by the second E on the same thing, in time',()=>{
   assert.equal(pressOn(o,s,100),'arm');s.armed=100;assert.equal(pressOn(o,s,150),'arm','a double press');assert.equal(pressOn(o,s,100+settings.fresh),'take');assert.equal(pressOn(o,s,100+settings.arm),'arm','too late')
   assert.equal(pressOn({id:'b',costs:true},s,600),'arm','another thing');assert.equal(pressOn({id:'a'},s,0),'take');assert.equal(pressOn({id:'a',off:true},s,600),'none');assert.equal(pressOn(null,s,0),'none')
 })
+test('B1972: a bubble keeps out of the corners where the name of the game and the money stand',()=>{
+  const v={w:1100,top:4,bottom:500,corners:[{left:20,right:270,bottom:125},{left:900,right:1080,bottom:160}]},b={w:300,h:90}
+  assert.ok(place({x:200,y:40,front:true},b,v).y-90>=125);assert.ok(place({x:1000,y:40,front:true},b,v).y-90>=160)
+  const r=place({x:350,y:150,front:true},b,v);assert.ok(r.x-150>=270&&r.y===150&&!r.off,'aside when that is enough')
+  assert.ok(place({x:585,y:100,front:true},b,v).y<=110,'free in the middle')
+})
+test('B1972: the names of a full counter stand in rows, and only what has no room is a dot',()=>{
+  const l=Array.from({length:8},(_,i)=>({id:i,x:i*70,w:120})),r=rowsOf(l,3)
+  assert.equal(r.size,8);for(const a of l)for(const b of l)if(a.id<b.id&&r.get(a.id)===r.get(b.id))assert.ok(b.x-a.x>=126)
+  assert.deepEqual([...rowsOf(l.map(q=>({...q,x:q.x*2})),3).values()].filter(Boolean),[],'one row when it is enough')
+  assert.ok(rowsOf(l.map(q=>({...q,x:q.x/4})),3).size<8)
+})
 test('names that have no room become dots',()=>{const k=roomy([{id:1,x:0,w:50},{id:2,x:40,w:50},{id:3,x:100,w:50}],1);assert.deepEqual([...k],[1,3])})
 test('every question goes through ui.choose, and the legs only stop for a dialog',()=>{
-  const h=src('hud.js');assert.ok(h.includes('get modal')&&h.includes('get still'));for(const f of ['input.js','movement.js','gamepad.js'])assert.ok(src(f).includes('ui.still'),f)
+  const h=src('hud.js');assert.ok(h.includes('get modal')&&h.includes('get still'));for(const f of ['input.js','movement.js','gamepad.js','boats.js','buswalk.js','heli.js','jetpack.js','plane.js'])assert.ok(src(f).includes('ui.still'),f)
   assert.ok(src('crew-hideout.js').includes('offer(')&&!src('crew-hideout.js').includes('ui.choose'))
 })
 test('docs/choices.md lists every module that asks',async()=>{
@@ -53,4 +65,18 @@ test('docs/choices.md lists every module that asks',async()=>{
   const files=[...readdirSync(dir).filter(f=>f.endsWith('.js')),...readdirSync(new URL('plugins/',dir)).map(d=>'plugins/'+d+'/index.js')]
   const missing=files.filter(f=>{let s;try{s=src(f)}catch{return false}return /\bui\.choose\(|\boffer_?\('/.test(s)&&!doc.includes('`'+f.replace(/(\/index)?\.js$/,'')+'`')})
   assert.deepEqual(missing.filter(f=>f!=='hud.js'),[],'add the new question to the table')
+})
+test('B1972: the wares of a shop of the map stand on its counter, clear of the register',async()=>{
+  const {types,layout,wareRow,sizes}=await import('../public/shop-room-rules.js'),{wares}=await import('../public/shop-rules.js')
+  for(const key in types){
+    const id=types[key].wares||key;if(!wares[id])continue
+    for(const size of types[key].sizes||sizes){
+      const l=layout(key,size),r=wareRow(l),n=wares[id].menu.length,at=spread(n,r.row.from,r.row.to,r.row.most),c=l.pieces.find(q=>q.x===r.x&&q.z===r.z),wide=Math.max(c.w,c.d)
+      assert.ok(at[0]>=-wide/2+.7&&at.at(-1)<=wide/2-.1,key+' on the counter');assert.ok(n<2||at[1]-at[0]>=.18,key+' '+(at[1]-at[0]))
+      assert.ok(r.row.z<Math.min(c.w,c.d)/2,key+' not over the edge')
+    }
+  }
+})
+test('B1972: Tabeli-Tiiu asks at the standup, and the talk in a club comes before the dance',()=>{
+  assert.match(src('standup.js'),/ui\.choose\(people\.T\.name.*who:actorOf\('T'\)/);assert.match(src('activities.js'),/if\(G\.action\)return ''/)
 })

@@ -1,6 +1,6 @@
 import {group,box,orb,cyl,sign,pedestrian} from './art.js'
 import {owns,frame,spot} from './venues.js'
-import {deed} from './game.js'
+import {deed,testApi} from './game.js'
 import {upstairs} from './office-rules.js'
 import {stand} from './bake-rules.js'
 import {moving} from './freeze.js'
@@ -130,3 +130,4 @@ export function errands({w,net,toast,stats,ui,release,sound}){
     },
   }
 }
+testApi({errandPlaces:{points,counter,home,till:place.world(till.x,till.z+.85)}}) // for dev/talks-check.mjs

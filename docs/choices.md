@@ -14,7 +14,7 @@ Whoever adds a question adds it here; `tests/question.test.mjs` fails when a mod
 
 The column *Now*: **done**; **at hand**: a thing or a board that is not drawn as one yet, but whose answers already stand
 low on the screen without the blur (`{here:true}`); **stays**: a card on purpose; **left**: still the card; **B1968**: doors and
-lifts, the kind of thing B1968 did at the office. Done are 63 of a and 8 of b; at hand are 1 of a, 23 of b and 4 of c; 18 of c stay; 1 of a and 1 of c are left; 1 of b is a door (flat 62), left.
+lifts, the kind of thing B1968 did at the office. Since B1972 64 of a and 9 of b are done; at hand are 1 of a, 22 of b and 4 of c; 18 of c stay; 1 of c is left; 1 of b is a door (flat 62), left.
 
 How often a usual player meets each is judged from where it lies (the office, the streets around it, the shops), not measured.
 
@@ -25,11 +25,15 @@ How often a usual player meets each is judged from where it lies (the office, th
 - Nothing more is needed when the speaker is a figure in the list of people (`folk.js`) within 8 m whose name stands in the
   title before the first ` · `.
 - `how.who`: the speaker otherwise: a figure, a place `{x,y,z}` or a function that gives one of them.
-- `how.tale`: the text is told about somebody, not said by them: it stands over the answers instead of in the bubble. So does
-  every text over 230 letters.
+- `how.tale`: the text is told about somebody, not said by them: it stands over the answers with the title, and there is no
+  bubble. A text over 230 letters stands there too, but its speaker keeps a bubble with the name.
 - `how.sudden`: it comes up by itself while the player's hands are busy. For 0.9 s no key answers it, and none is marked.
 - `how.here`: nobody asks, it is about something at hand: the answers alone.
 - `how.card`: always the card. The card also comes when the text is an element (a form, a table) or nobody is found.
+
+While a bubble stands, the name and the last remark that float over the same head are not drawn. The bubble keeps out of the
+corners with the money and the name of the game, the toast stands over the answers. Pay for the player is written `+€30`, a price
+`€30`: only a price leaves the answers unmarked.
 
 An answer with a price is never marked beforehand, so E, E buys nothing by itself: the first marks it, the second takes it.
 `ui.modal` is true while a question stands, as it was with the card; `ui.still` is true only while a card holds the player.
@@ -39,12 +43,32 @@ An answer with a price is never marked beforehand, so E, E buys nothing by itsel
 Call `offer(key,prompt,list,head)` from the prompt hook or the room's tick for as long as the player stands by them. `list()`
 gives `{id,name,line,at,off,costs,run}`; `at` is the thing's figure or a place. The one in front of the player, by a step or
 by a turn, is meant, and E takes it; what `costs` asks once more. A finger taps the name: once to mean it, again to take it.
+Names that would lie over each other stand in up to three rows (two on a low screen) with a stem to their thing; only what has
+no room even so is a dot, which a finger may tap as well. Goods on a counter: `counter-goods.js` `lay()` and `shops.js`
+`onCounter()`; where they stand in a shop of the map is `wareRow()` in `shop-room-rules.js`.
+
+## Played through
+
+`dev/talks-check.mjs` puts the player before each speaker, presses E, takes a picture, answers by key and looks whether the
+bubble is over the right head, whole and over nothing else, and whether anything is left open. `dev/choices-check.mjs` has the
+standup, the counters, a car and a boat, touch, two players and a made-up gamepad.
+
+## Why the rest is at hand
+
+22 calls of kind b answer low on the screen without a thing to look at:
+
+- **On the move or in the hand**: the ringing phone of a favour, the tickets of a bus, tram or train, a seat in a full
+  carriage. The place moves, or the thing is a paper in the hand.
+- **Actions, not goods**: the garden bed, the farm bed and post, the loom, the bag and the grave of `kilekott`, the glider
+  course, the park run. One chooses what to do with one thing, and laying tools beside each bed is new furniture.
+- **Not yet drawn**: the boats of every quay, the candles, the band's board, the presents, the list on the office fridge,
+  one's own farm stall (what is not put out yet has no place on it).
 
 ## Met by nearly everybody
 
 | Module | Calls | Where, and what one chooses | Kind | Now | Why |
 |---|---|---|---|---|---|
-| `shops` | 1 | a shop's counter: goods, a present, a talk | b | done | goods stand on a counter. Seven shops with a room of the plain kind have them laid out; kiosks, shops in houses and those from the map answer at hand (left) |
+| `shops` | 1 | a shop's counter: goods, a present, a talk | b | done | the goods stand on the counter: in the shops with a room of their own and in houses, on the shelf of the kiosks in the street and at the museum (B1972), and in the shops of the map that sell something. A shop of the map with nothing to take from it (clothes, books, flowers) keeps the list at hand: presents and the talk |
 | `staff` | 1 | the clerk of a shop or place: small talk | a | done | a person answers |
 | `office` | 1 | the office door: which floor | b | done | gone since B1968: one walks in and takes the lift |
 | `prompts` | 1 | a door that leads to several places | b | done | gone since B1969: name plates beside the door, E at the one looked at (`door-plates.js`) |
@@ -52,7 +76,7 @@ by a turn, is meant, and E takes it; what `costs` asks once more. A finger taps 
 | `favours` | 1 | a passer-by's favour: take it or not | a | done | a person asks |
 | `favours-play` | 2 | the favour's own questions on the way | a | done | the giver or the person found speaks |
 | `favours-play` | 1 | the ringing phone in the hand: what to say | b | at hand | the phone is in the hand, not a face |
-| `standup` | 1 | the morning standup: what one says | a | left | the colleagues listen; needs `how.who`, left because the file was being worked on in B1908 |
+| `standup` | 1 | the morning standup: what one says | a | done | Tabeli-Tiiu asks (B1972); the ring is seen all the while |
 | `rooms` | 1 | flat 62: own flat or a visit | b | B1968 | the door plates beside the door |
 | `busride` | 2 | a ticket on the Vikerrong, a tram or a bus | b | at hand | the validator by the door could be touched |
 | `rides` | 1 | the class of a train ticket | b | at hand | two buttons of the ticket machine |
@@ -82,7 +106,7 @@ by a turn, is meant, and E takes it; what `costs` asks once more. A finger taps 
 | `cider` | 4 | the colleague's home cider | a | done | a person |
 | `idavirumaa` | 1 | the works bus: which stop | c | at hand | a timetable |
 | `busstation-hall` | 1 | the coach station: departures | c | at hand | a timetable, on a machine or at the till |
-| `busstation-hall` | 1 | the coach station's kiosk | b | at hand | goods on a counter |
+| `busstation-hall` | 1 | the coach station's kiosk | b | done | the goods stand on the kiosk's counter and on the café's (B1972) |
 | `gifts` | 1 | which Christmas present | b | at hand | presents on the counter |
 | `gifts` | 1 | who gets it | c | at hand | a list of contacts |
 | `market` | 1 | the Christmas market: pay or snatch | a | done | the seller stands behind the goods |
@@ -147,7 +171,5 @@ by a turn, is meant, and E takes it; what `costs` asks once more. A finger taps 
 
 ## Rows of their own
 
-In the order of how often they are met: the counters of kiosks, of shops in houses and of those from the map
-(`shop-room-rules.js` plans; the bakery's and the kiosk's own goods already stand where the new ones would); a ticket on the
-validator and the ticket machine; the arms shop; the boats at every quay; the garden bed and the farm bed with tools and
-sacks beside them; the presents; one's own farm stall; the loom.
+In the order of how often they are met: a ticket on the validator and the ticket machine; the arms shop; the boats at every
+quay; the garden bed and the farm bed with tools and sacks beside them; the presents; one's own farm stall; the loom.

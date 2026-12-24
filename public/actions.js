@@ -49,8 +49,10 @@ function current(){
     snack:foot&&stats.snack,parcel:jobs.action,air:foot&&help.ready,pet:w.petAction?.()})
 }
 // B1574: the general street list alone shows no hint on a phone either; it is ☰ → Tegevused there.
+// B1972: with food in hand E still does what is in front of one; a bite has its own key and ☰ → Tegevused.
+export const plain=rows=>rows.length===2&&rows[0].code==='local'&&rows[1].code==='KeyF'?rows.slice(0,1):rows
 export function actionHint(){
-  const rows=current()
+  const rows=plain(current())
   if(!G.action&&!G.passenger&&rows.length>1&&!jobs.action&&!stats.snack)return null
   if(rows.length>1)return ['E',G.passenger?'Sõiduvalikud':p.ride?'Sõiduki tegevused':'Tegevused']
   if(rows.length===1)return ['E',rows[0].label,rows[0].code==='local'&&!!G.action?.held]
@@ -116,7 +118,7 @@ export function showActions(){
 onFrame(309,()=>{if(menu?.open&&!valid())menu.close()})
 onKey(33,e=>{
   if(e.code!=='KeyE')return
-  const rows=current()
+  const rows=plain(current())
   if(!rows.length)return
   e.preventDefault()
   if(rows.length===1)perform(rows[0].code)

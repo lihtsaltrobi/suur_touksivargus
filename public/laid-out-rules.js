@@ -35,6 +35,20 @@ export function roomy(boxes,first,gap=6){
   for(const b of order)if(kept.every(k=>Math.abs(k.x-b.x)>=(k.w+b.w)/2+gap))kept.push(b)
   return new Set(kept.map(b=>b.id))
 }
+// B1972: the same in rows one over the other, so that a counter full of goods keeps its names: Map id -> row, 0 the lowest.
+// Whoever has no room in any row shows as a dot. Neighbours prefer different rows by their place, so that a name stays in
+// its row while one walks along.
+export function rowsOf(boxes,first,rows=3,gap=6){
+  const line=[...boxes].sort((a,b)=>a.x-b.x),by=boxes.find(b=>b.id===first)||line[line.length>>1],out=new Map(),kept=[]
+  const free=(b,r)=>kept.every(k=>k.r!==r||Math.abs(k.b.x-b.x)>=(k.b.w+b.w)/2+gap)
+  // All in one row when that is enough.
+  if(line.every((b,i)=>!i||b.x-line[i-1].x>=(b.w+line[i-1].w)/2+gap)){for(const b of line)out.set(b.id,0);return out}
+  for(const b of [...line].sort((a,b)=>Math.abs(a.x-by.x)-Math.abs(b.x-by.x))){
+    const want=line.indexOf(b)%rows
+    for(let i=0;i<rows;i++){const r=(want+i)%rows;if(free(b,r)){kept.push({b,r});out.set(b.id,r);break}}
+  }
+  return out
+}
 // Where n things stand on a length from a to b: evenly, no wider apart than most.
 export function spread(n,a,b,most=.6){
   const step=Math.min(most,n>1?(b-a)/(n-1):0),from=(a+b)/2-step*(n-1)/2

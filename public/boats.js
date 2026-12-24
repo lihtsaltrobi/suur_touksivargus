@@ -366,7 +366,7 @@ function steer(dt){
   if(!b)return
   // Anything that moves the player elsewhere (a room, a game, a ride) ends the trip at the nearest landing.
   if(p.room!=='city'||w.game||p.ride||p.seat)return land()
-  const key=k=>!ui.modal&&keys.has(k)?1:0,stick=!ui.modal&&pad.on
+  const key=k=>!ui.still&&keys.has(k)?1:0,stick=!ui.still&&pad.on
   const input={throttle:stick?pad.forward:key('KeyW')-key('KeyS'),turn:stick?-pad.side:key('KeyA')-key('KeyD')}
   // B1657: the Purjekas under sail or motor (sail-rules.js stepSail), the others as before.
   sailing=boats[b.type].sails?stepSail(b,input,Math.min(dt,.1),water,windNow()):null

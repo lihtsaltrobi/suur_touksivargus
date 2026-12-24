@@ -76,6 +76,7 @@ extras.push((w,place)=>{
         if(k){const s=lab[k];w.prompt('E',s.label,()=>{sound.ping?.();say(s.line);if(k==='static')hairUp(now)});return 'E · '+s.label.toLowerCase()}
       }
       if(menu&&atCounter(menu,x,z))return ''
+      if(G.action)return '' // B1972: somebody to talk to comes before the room's own thing to do (the girls in a club were never heard)
       w.prompt('E',act.label,()=>run(act,place,now))
       return 'E · '+act.label.toLowerCase()
     },

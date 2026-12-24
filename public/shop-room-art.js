@@ -83,9 +83,9 @@ export function* shopRooming(w,shop,{open=false,h=7,size}={}){
       w.wall(x,z,W,D,H-.04,null)
       const turned=W<=D,wide=turned?D:W,o=counter(g,x,z,wide+.04,(turned?W:D)+.06,H+.025,{a:turned?-Math.PI/2:0,body:trim,top:pale,trim:tone(trim,1.5),till:.45-wide/2}),y=H+.025
       if(t==='display'){
-        for(let u=-wide/2+1.05,i=0;u<wide/2-.25;u+=.56,i++)if(i%3===2)for(const d of [-.13,.03,.19])place(o,'loaf',{x:u+d,y,z:.12,scale:.95,colours:{bun:pick(goods)}});else place(o,'bread',{x:u,y,z:.12,colours:{bun:pick(goods)}})
+        for(let u=-wide/2+1.05,i=0;u<wide/2-.25;u+=.56,i++)if(i%3===2)for(const d of [-.13,.03,.19])place(o,'loaf',{x:u+d,y,z:-.06,scale:.95,colours:{bun:pick(goods)}});else place(o,'bread',{x:u,y,z:-.06,colours:{bun:pick(goods)}})
       }else if(t==='counter'&&shop.shop==='kiosk'){
-        for(let u=1-wide/2;u<wide/2-.2;u+=.2)place(o,'pack',{x:u,y,z:.2,scale:[.75,.5,1],colours:{paper:pick(goods),band:pick(goods)}})
+        for(let u=1-wide/2;u<wide/2-.2;u+=.2)place(o,'pack',{x:u,y,z:-.02,scale:[.75,.5,1],colours:{paper:pick(goods),band:pick(goods)}})
       }else if(t==='counter'&&shop.shop==='lilled')cyl(g,0xf3e3c8,x+W/2-.4,H+.14,z,.24,.6,.24).rotation.z=Math.PI/2
     }else if(t==='case'){
       // A glass case: a base with panels, the goods on its cloth and the glass top's frame.

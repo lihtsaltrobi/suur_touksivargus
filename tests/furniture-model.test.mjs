@@ -24,8 +24,9 @@ function build(fn){
 }
 const key=s=>createHash('sha1').update(JSON.stringify(s,(k,v)=>typeof v==='number'?+v.toFixed(4)+0:v)).digest('hex').slice(0,10)
 const shopRooms={kribu:'0dc718bb89',purks:'90ef7651a3',alma:'649dbd8e60',kunn:'9ddc1690c5',kringel:'c896308cc6',rita:'7ef515084b',puhvet:'c6d93ea4b6',raeapteek:'fc4f4e74ca',saun:'98d3104c05',kolde:'0dc718bb89'}
-const mapped={toit:'b06cd45d24',kiosk:'39e9cdfe7c',riided:'3c3fc1bfcd',kingad:'ef949791ff',apteek:'39e9cdfe7c',ilu:'cf3a6adc86',elektroonika:'27ddc75aff',raud:'b06cd45d24',sisustus:'ffe1047921',pagar:'39e9cdfe7c',
-  lilled:'963f338564',raamat:'ffe1047921',alko:'b06cd45d24',kalts:'3c3fc1bfcd',loom:'b06cd45d24',sport:'3c3fc1bfcd',keskus:'335f4c2a61'}
+// B1972: toit and alko have a longer counter, for their goods.
+const mapped={toit:'2cec5540fe',kiosk:'39e9cdfe7c',riided:'3c3fc1bfcd',kingad:'ef949791ff',apteek:'39e9cdfe7c',ilu:'cf3a6adc86',elektroonika:'27ddc75aff',raud:'b06cd45d24',sisustus:'ffe1047921',pagar:'39e9cdfe7c',
+  lilled:'963f338564',raamat:'ffe1047921',alko:'2cec5540fe',kalts:'3c3fc1bfcd',loom:'b06cd45d24',sport:'3c3fc1bfcd',keskus:'335f4c2a61'}
 const places={majutus:'3489e32db7',kino:'ea96a7f38c',raamatukogu:'79ea65dd78',ooklubi:'fd31d7455b',pank:'3489e32db7'}
 const plugins={bar:'d8d639d97a',boutique:'3517e49015',maakler:'f75c2f61ac'}
 const lot=()=>({g:new T.Group(),dynamic:new T.Group(),addresses:[],blocks:[],solids:[],rides:[],lamps:[],traffic:[],props:[],things:[],height:()=>0})

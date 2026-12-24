@@ -48,6 +48,6 @@ onPrompt(154,()=>{
   const s=nearSpot()
   return !!s&&ask('E',coach.name+' · '+coach.drink+' €'+coach.price,()=>ui.choose(coach.name,
     'Tähetolm on minu enda segu, mis annab minutiks ühe supervõime. Vali, mida tahad.',
-    Object.entries(kinds).map(([k,o])=>[o.name+' · '+o.text,()=>sell(k),stats.money<coach.price])))
+    Object.entries(kinds).map(([k,o])=>[o.name+' · '+o.text+' · €'+coach.price,()=>sell(k),stats.money<coach.price])))
 })
 testApi({powers:{get mine(){return mine},sell,built:()=>[...built.keys()],end:()=>{if(mine)mine.until=now()}}})

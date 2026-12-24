@@ -114,14 +114,14 @@ function talk(who){
   const job=R.offer(state,who),other=who==='andres'?state.p>state.a:state.a>state.p
   if(!job)return show(titled[who],news+say.none[who],[['Head riidlemist',()=>{}]])
   const text=job==='kraav'&&state.boards?say.offer.dam:say.offer[job],more=job==='aed'&&!dark()?'\n\n'+say.day:''
-  const go=[(who==='andres'?'Aitan Andrest':'Aitan Pearut')+' · €'+R.pay,()=>start(job)]
+  const go=[(who==='andres'?'Aitan Andrest':'Aitan Pearut')+' · +€'+R.pay,()=>start(job)]
   show(titled[who],news+(other&&!news?say.other[who]+'\n\n':'')+text+more,job==='kraav'&&!state.boards?[go,['Kes ta täis ajas?',()=>show('Andres',say.who,[go,['Ei täna',()=>{}]])],['Ei täna',()=>{}]]:[go,['Ei täna',()=>{}]])
 }
 function paid(who){
   const step=state.step,sum=R.finish(state,seconds());if(!sum)return
   put();save();w.destination=null;earn(stats,sum,'vargamae');sound.ping()
   const back=who==='andres'?'pearu':'andres';if(set)say(set.men[back],R.says.shout[{kraav:'mud',kivid:'proud',aed:'angry',tamm:'angry'}[step]==='mud'?'proud':step==='aed'?'moved':{kivid:'proud',tamm:'angry'}[step]],5)
-  show(titled[who],R.says.paid[step]+'\n\n'+R.says.rate,[['Aitäh · €'+sum,()=>{}]])
+  show(titled[who],R.says.paid[step]+'\n\n'+R.says.rate,[['Aitäh · +€'+sum,()=>{}]])
 }
 function trial(){
   const pick=v=>()=>show('Kohtumees',v.reply,[['…',()=>show('Vallakohus',R.after[0],[['…',()=>show('Vallakohus',R.after[1],[['Tunnistajatasu · €'+R.witness,()=>{const sum=R.judged(state);if(!sum)return;save();w.destination=null;earn(stats,sum,'vargamae');sound.ping();toast('Mõlemad maksid trahvi · homme algab kõik otsast')}]])]])]])

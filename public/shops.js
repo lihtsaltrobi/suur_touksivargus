@@ -14,7 +14,9 @@ import {lay} from './counter-goods.js'
 import {offer as offer_} from './laid-out.js'
 import {toast} from './hud.js'
 import * as sound from './sound.js'
-import {G,onPrompt,testApi,ask,p,w,stats,net,ui,distance} from './game.js'
+import {G,onPrompt,onFrame,testApi,ask,p,w,stats,net,ui,distance,outside,floor} from './game.js'
+import {group,dispose,box} from './art.js'
+import {tills} from './vabaohu-place.js'
 import {TOWEL} from './appearance.js'
 import {counter} from './gifts.js'
 import {releaseMouse} from './input.js'
@@ -65,16 +67,17 @@ export const chats=[]
 export const extras=[]
 // B1967: the goods on the counter (counter-goods.js): the one looked at is what E buys, with a second E for the money. The
 // clerk is spoken to at the till, and the present for another player stands at the end of the row.
-const counterAt={y:1.136,z:-3.28,from:-2,to:.95}
-function onCounter(s,world,goods){
+// B1972: the shops in houses of their own, the kiosks of the street, and through shop-rooms.js the shops of the map have it too.
+const counterAt={y:1.136,z:-3.28,from:-2,to:.95},houseAt={rita:{...counterAt,y:1.13},puhvet:{...counterAt,y:1.12},raeapteek:{...counterAt,y:1.13}}
+export function onCounter(s,prompt,goods,talk=goods.talk||{x:1.5,y:1.15,z:-3.6}){
   const mine=shelf()
-  offer_('pood:'+s.id,(k,t,f)=>world.prompt(k,t,f),()=>[
+  offer_('pood:'+s.id,prompt,()=>[
     ...s.menu.map(i=>{
       const o=offer(stats,i,mine),why=o.why||(stats.money<o.price?'raha ei jätku':'')
       return {id:i.id,name:o.name+' · €'+o.price,line:why||o.effect,off:!!why,costs:true,at:goods[i.id],run:()=>{if(at(s))order(s,i.id)}}
     }),
     ...s.gifts?[{id:'gift',name:'Jõulukink',line:'teisele mängijale',at:goods.gift,run:()=>{if(at(s))counter(s)}}]:[],
-    ...chats.map(f=>f(s)).filter(Boolean).map(([label,run],i)=>({id:'chat'+i,name:label,line:'',at:{x:1.5,y:1.5,z:-3.6},run:()=>{if(at(s))run()}}))
+    ...chats.map(f=>f(s)).filter(Boolean).map(([label,run],i)=>({id:'chat'+i,name:label,line:'',at:talk,run:()=>{if(at(s))run()}}))
   ],{title:s.name+' · '+s.kind,text:'„'+s.line+'“ Sul on €'+stats.money+'.'})
 }
 // The room behind a shop's door; the counter is at -z.
@@ -82,14 +85,14 @@ function visit(s){
   let world,more=[],clothes=null,goods=null
   return {id:'shop-'+s.id,manifest:{name:s.name,peaceful:true},
     enter(v){
-      world=v;v.going=false;v.warp((v.net.id%5-2)*.6,3.6);room(v,s,solid);goods=s.house?null:lay(v.root,s.menu,counterAt,s.gifts);more=extras.map(f=>f(v,s)).filter(Boolean)
+      world=v;v.going=false;v.warp((v.net.id%5-2)*.6,3.6);room(v,s,solid);goods=lay(v.root,s.menu,houseAt[s.id]||counterAt,s.gifts);more=extras.map(f=>f(v,s)).filter(Boolean)
       // B1389: a towel in the sauna, the own clothes back on the way out. A new profile object, so the
       // engine and the other players rebuild the character.
       if(s.sauna){clothes=v.p.profile;v.p.profile={...clothes,kit:TOWEL};v.net.update?.()}
     },
     tick(){
       const {x,z}=world.p
-      if(Math.abs(x)<2.6&&z>-3.1&&z<-1.6){if(goods)onCounter(s,world,goods);else world.prompt('E',s.name+' · lett',()=>menu(s))}
+      if(Math.abs(x)<2.6&&z>-3.1&&z<-1.6){if(goods)onCounter(s,(k,t,f)=>world.prompt(k,t,f),goods)}
       if(s.sauna&&Math.hypot(x-4,z-1.5)<1.9)world.prompt('E','Viska kerisele leili',()=>{
         stats.health=100;G.shake=Math.max(G.shake||0,.05);toast('Sssss… Leil käib üle. Tervis on täis.');net.update()
       })
@@ -105,6 +108,33 @@ const near=()=>shops.find(s=>fronts[s.id]&&distance(fronts[s.id])<(s.room?2.2:2.
 onPrompt(165,()=>{
   if(w.game||p.ride||p.seat||p.carry||p.room!=='city')return false
   const s=near()
-  return !!s&&ask('E',s.room?s.name+' · astu sisse':s.name+' · telli',()=>s.room?enter(visit(s)):menu(s))
+  if(!s)return false
+  if(s.room)return ask('E',s.name+' · astu sisse',()=>enter(visit(s)))
+  return kiosk(s)
+})
+// B1972: the wares on the shelf of a kiosk in the street (shop-looks.js, shop-art.js): laid out when one comes near, taken
+// in again behind one's back. In the front's own frame: x along it, z towards the street.
+const hatches={part:{y:1.03,z:-.72,from:-1.3,to:1.3},putka:{y:.99,z:-.7,from:-1,to:1},raim:{y:1.265,z:-.66,from:-1.3,to:1.3},soorik:{y:1.28,z:-.7,from:-.75,to:1.75},
+  // The two of the open air museum sell from a board on two legs at the wall.
+  kolu:{y:1,z:-.9,from:-1.1,to:1.1,board:0x7a5a3a,at:tills.kolu},lau:{y:1,z:-.85,from:-1.2,to:1.2,board:0x7a5a3a,at:tills.lau}}
+const spotOf=id=>{const h=hatches[id];return h.at?(h.f??=(h.at.y=floor(h.at.x,h.at.z),h.at)):fronts[id]}
+// E at a kiosk: true when it offers something.
+export function kiosk(s){let said=false;const goods=onHatch(s);onCounter(s,(k,t,f)=>{said=ask(k,t,f)},goods);return said}
+const set=new Map()
+function onHatch(s){
+  let o=set.get(s.id);const f=spotOf(s.id),h=hatches[s.id]
+  if(o&&o.f!==f){dispose(o.g);o=null}
+  if(!o){const g=group(outside,f.x,f.y,f.z,f.a);g.name='Kaup · '+s.name;if(h.board){box(g,h.board,0,h.y-.03,h.z,h.to-h.from+.5,.06,.42);for(const e of [h.from,h.to])box(g,h.board,e,h.y/2-.03,h.z,.08,h.y,.3)}
+    set.set(s.id,o={g,f,goods:lay(g,s.menu,{...h,most:.5},s.gifts)});o.goods.talk=group(g,h.to+.35,h.y+.1,h.z)}
+  return o.goods
+}
+let looked=0
+onFrame(343.7,()=>{
+  if(G.elapsed<looked)return
+  looked=G.elapsed+.5
+  for(const id in hatches){
+    const f=hatches[id].at||fronts[id],o=set.get(id),d=f&&p.room==='city'&&!w.game?distance(f):Infinity
+    if(!o&&d<25)onHatch(shopOf(id));else if(o&&(d>40||o.f!==spotOf(id))){dispose(o.g);set.delete(id)}
+  }
 })
 testApi({shops:{list:shops,priceOf:(id,item)=>priceOf(shopOf(id).menu.find(i=>i.id===item)),fronts,order:(id,item)=>order(shopOf(id),item),visit:id=>enter(visit(shopOf(id))),get boost(){return w.boostUntil||0},get curios(){return shelf()}}})

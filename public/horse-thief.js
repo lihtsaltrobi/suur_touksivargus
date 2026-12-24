@@ -79,7 +79,7 @@ function talk(){
   load()
   if(state.step==='ride'&&mounted())return finish()
   if(state.step!=='idle')return show('Vello','„Heino koppel on üle põllu, teisel pool teed. Kuldar on see kuldne."',[['Lähen',()=>{}],['Jätan pooleli',quit]])
-  const answers=[['Teen ära · €'+R.pay,begin],['Miks?',()=>show('Vello',R.words.why,[['Hea küll, teen ära',begin],['Ei',()=>{}]])],['Hobuseid ma ei varasta',()=>{}]]
+  const answers=[['Teen ära · +€'+R.pay,begin],['Miks?',()=>show('Vello',R.words.why,[['Hea küll, teen ära',begin],['Ei',()=>{}]])],['Hobuseid ma ei varasta',()=>{}]]
   show('Vello',(state.runs?R.words.again:R.words.offer)+(day()?'\n\n'+R.words.day:''),answers)
 }
 function finish(){

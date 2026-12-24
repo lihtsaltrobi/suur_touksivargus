@@ -60,7 +60,7 @@ export const stands={
     sign(g,s.name.toUpperCase(),0,2.62,-.6,3,.46,s.bg,s.fg);sign(g,s.board,0,.5,-1.03,2.7,.28,'#fff6dc','#7d2d14')
     cyl(g,0x4a4f57,.95,3.35,v,.26,1,.26);cyl(g,0x33373d,.95,3.88,v,.4,.1,.4)
     for(let i=0;i<3;i++)orb(g,0xf4f7fa,.95+i*.16,4.1+i*.3,v-.1*i,.3+i*.13,.26+i*.1,.3+i*.13)
-    for(let i=0;i<3;i++)pasty(g,-.6+i*.5,1,-.8,.4)
+    for(let i=0;i<3;i++)pasty(g,-.6+i*.5,1,-1,.3) // behind the wares one chooses among (shops.js)
     // Two standing tables on the paving in front.
     for(const x of [-2.5,2.5]){cyl(g,0x8a5a34,x,1.05,-.2,.85,.06,.85);cyl(g,0x4a4f57,x,.52,-.2,.09,1.04,.09);cyl(g,0x4a4f57,x,.03,-.2,.5,.06,.5)
       const c=group(g,x+.15,1.08,-.1);cyl(c,0xe8f2f6,0,.09,0,.12,.18,.12);cyl(c,0xb5611e,0,.08,0,.1,.13,.1)}

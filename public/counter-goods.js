@@ -15,8 +15,8 @@ function one(g,i,n){
   else{box(g,c,0,.11,0,.16,.22,.1);box(g,0xf4efe4,0,.12,.052,.11,.08,.004)}
 }
 // menu: the shop's goods. on: {y,z,from,to}. Returns {id: figure}, and .gift the present if one is wanted.
-export function lay(root,menu,{y,z,from,to},gift=false){
-  const at=spread(menu.length+(gift?1:0),from,to,.42),out={}
+export function lay(root,menu,{y,z,from,to,most=.42},gift=false){
+  const at=spread(menu.length+(gift?1:0),from,to,most),out={}
   menu.forEach((i,n)=>{const g=out[i.id]=group(root,at[n],y,z);g.name='Kaup · '+i.id;one(g,i,n)})
   if(gift){const g=out.gift=group(root,at.at(-1),y,z);box(g,0xb3262e,0,.09,0,.2,.18,.2);box(g,0xf2c14e,0,.09,0,.205,.185,.04);box(g,0xf2c14e,0,.09,0,.04,.185,.205);orb(g,0xf2c14e,0,.2,0,.09,.05,.05)}
   return out

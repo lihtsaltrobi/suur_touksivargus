@@ -90,8 +90,8 @@ export function walk(v,dt){
     p.x=at.x;p.y=at.y;p.z=at.z;p.a=at.a+stand.a;p.moving=false
     return true
   }
-  const key=k=>!ui.modal&&G.keys.has(k)?1:0
-  const stick=!ui.modal&&pad.on
+  const key=k=>!ui.still&&G.keys.has(k)?1:0
+  const stick=!ui.still&&pad.on
   const [ahead,across]=stride(stick?pad.forward:key('KeyW')-key('KeyS'),stick?pad.side:key('KeyD')-key('KeyA'))
   G.vehicleLook+=(key('ArrowLeft')-key('ArrowRight'))*dt*2
   stand.a=G.vehicleLook

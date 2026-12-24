@@ -6,13 +6,14 @@ import {T,box,group,sign,batch,figure} from './art.js'
 import {hall,street,gates,furniture,spots,spotAt,doorAt,board,wc,departures,bayStop,toWorld as roomToWorld} from './busstation-hall-rules.js'
 import {bays,canopy,platform,within} from './busstation-rules.js'
 import {build as coach} from './coach-art.js'
-import {shopOf,offer} from './shop-rules.js'
-import {order} from './shops.js'
+import {shopOf} from './shop-rules.js'
+import {onCounter} from './shops.js'
+import {lay} from './counter-goods.js'
 import {station} from './busstation.js'
 import {solid} from './city.js'
 import {enter,exit} from './rooms.js'
 import {toast} from './hud.js'
-import {G,onPrompt,testApi,ask,p,w,ui,town,stats,distance} from './game.js'
+import {G,onPrompt,testApi,ask,p,w,ui,town,distance} from './game.js'
 import {releaseMouse} from './input.js'
 import {place} from './furniture-model.js'
 import {counter,shelves,wares} from './furniture-set.js'
@@ -146,6 +147,7 @@ function build(v){
       sign(g,'KASSA · PILETID',f.x,3.25,z1-.24,4,.55,'#f2601b','#ffffff').rotation.y=Math.PI
     }else if(f.kind==='kiosk'){
       counter(g,f.x,f.z,f.w,f.d,f.h+.06,{a:Math.PI,body:0xf2b705,top:0x1d3f8f,trim:0x1d3f8f,till:1.6})
+      const o=group(g,f.x,0,f.z,Math.PI);goods.kiosk=lay(o,shopOf('ootepaus').menu,{y:f.h+.06,z:.42,from:-1.6,to:1,most:.6});goods.kiosk.talk=group(o,-2.1,f.h+.15,.2)
       let n=0;const paints=[0xc8202a,0x2f7fd6,0xf2c230,0x3f9a4a,0xffffff]
       shelves(g,f.x,6.18,f.w-.4,2.4,.44,{a:Math.PI,levels:[.6,1.1,1.6,2.1],frame:0xd9dde2,back:0xf1f2f2,board:0xe9e6df,rail:0xf2b705,goods:wares(()=>(n=n*137%1009+7)%1009/1009,()=>paints[n++%5])})
       const c=figure(g,2,{model:1,hair:1,skin:0});c.position.set(f.x-1,0,5.95)
@@ -154,7 +156,7 @@ function build(v){
     else if(f.kind==='screen'){pane(g,f.x,f.h/2,f.z,f.w,f.h,f.d);box(g,frame,f.x,f.h,f.z,.1,.08,f.d)}
     else if(f.kind==='cafe'){
       const bar=counter(g,f.x,f.z,f.d,f.w,f.h+.045,{a:-Math.PI/2,body:0x6a4a30,top:0xf4f1ea,trim:orange,till:-.5});place(bar,'coffee',{x:-1.6,y:f.h+.045})
-      for(const u of [-.3,.3])place(bar,'bread',{x:1.2+u,y:f.h+.045,z:.3,scale:.95})
+      const o=group(g,f.x,0,f.z,-Math.PI/2);goods.cafe=lay(o,shopOf('ootepaus').menu,{y:f.h+.045,z:.42,from:.1,to:2.1,most:.5});goods.cafe.talk=group(o,-1,f.h+.15,.2)
       pane(g,f.x-.3,1.35,f.z+1.2,.4,.4,1.6)
       const c=figure(g,4,{model:0,hair:4,skin:3});c.position.set(25.5,0,.4);c.rotation.y=Math.PI/2
       sign(g,'OOTEPAUS · KOHVIK',x1-.22,3.1,0,4.6,.62,'#1d3f8f','#ffd21a').rotation.y=-Math.PI/2
@@ -189,15 +191,14 @@ function tickets(title){
     ()=>{if(p.room!==ID)return;toast('Perroon '+d.bay+' · '+d.company+' → '+d.to+' väljub '+d.time+' · pilet €'+d.fare+' bussi uksel');leave(bayStop(d.bay))}]),{here:true})
   if(!l.length)toast('Sõiduplaan alles laeb')
 }
-function kiosk(){
-  const s=shopOf('ootepaus');releaseMouse()
-  ui.choose(s.name+' · '+s.kind,'„'+s.line+'“',s.menu.map(i=>{const o=offer(stats,i);return [o.name+' · €'+o.price+' · '+(o.why||o.effect),()=>{if(p.room===ID)order(s,i.id)},!!o.why]}),{here:true})
-}
+// B1972: the wares stand on the counter of the kiosk and of the café, each in its counter's own frame.
+let goods={}
+const kiosk=k=>()=>{let got=false;if(goods[k])onCounter({...shopOf('ootepaus'),here:()=>p.room===ID},(key,t,f)=>{got=ask(key,t,f)},goods[k]);return got}
 const act={
   kassa:()=>ask('E','Kassa · reisid ja perroonid',()=>tickets('Kassa')),
   machine:()=>ask('E','Piletiautomaat',()=>tickets('Piletiautomaat')),
-  kiosk:()=>ask('E','Ootepaus · kiosk',kiosk),
-  cafe:()=>ask('E','Ootepaus · kohvik',kiosk),
+  kiosk:kiosk('kiosk'),
+  cafe:kiosk('cafe'),
   wc:()=>ask('E','WC',()=>toast('WC · tasuta ja puhas. Käed pestud, buss ootab.')),
   board:()=>{const d=list()[0];return d&&ask('E','Järgmine: '+d.time+' '+d.to+' · perroon '+d.bay,()=>tickets('Väljumised'))}
 }
@@ -211,7 +212,7 @@ function hallRoom(door){
       refresh()
       return 'Tallinna bussijaam · ooteala · E kassas ja kioskis · uks perroonile või tänavale'
     },
-    exit(){world=null}
+    exit(){world=null;goods={}}
   }
 }
 // The doors from the city: the main one on Odra, and the glass ones on the platform.
