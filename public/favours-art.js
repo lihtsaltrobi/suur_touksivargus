@@ -27,7 +27,7 @@ export function parcel(parent){return made(parent,'parcel',o=>{box(o,0xc99a5b,0,
 export function gull(parent,big=false){
   const g=group(parent),body=group(g),wings=[]
   made(body,'gull',o=>{
-    orb(o,0xf8f8f4,0,.2,0,.17,.17,.4);orb(o,0xf8f8f4,0,.32,-.17,.13,.14,.15);orb(o,0xaab3bd,0,.225,.05,.16,.12,.34);box(o,0x2b2f36,0,.22,.25,.1,.03,.14)
+    orb(o,0xf8f8f4,0,.2,0,.17,.17,.4);orb(o,0xf8f8f4,0,.32,-.17,.13,.14,.15);orb(o,0xf8f8f4,0,.262,-.135,.115,.17,.17);orb(o,0xaab3bd,0,.225,.05,.16,.12,.34);box(o,0x2b2f36,0,.22,.25,.1,.03,.14)
     spire(o,0xf0b429,0,.31,-.28,.045,.13,.045).rotation.x=-Math.PI/2;box(o,0xd6402b,0,.29,-.3,.015,.015,.02)
     for(const d of [-1,1]){orb(o,ink,d*.055,.345,-.215,.022,.026,.022);box(o,0xe8a33b,d*.04,.06,.01,.016,.13,.016);box(o,0xe8a33b,d*.04,.008,-.03,.05,.012,.08)}
   })
@@ -70,8 +70,8 @@ export function kiosk(parent){
 }
 export function streetSign(parent,name){
   const g=group(parent)
-  made(g,'post',o=>{cyl(o,steel,0,1.2,0,.07,2.4,.07);cyl(o,0x6b7480,0,.03,0,.24,.06,.24)})
-  // Street names in blue and white on both sides.
+  made(g,'post',o=>{cyl(o,steel,0,.99,0,.07,1.98,.07);cyl(o,0x6b7480,0,.03,0,.24,.06,.24)})
+  // Street names in blue and white on both sides, on top of the post (B1965: it went up through the middle letters).
   const w=Math.max(1,.3+name.length*.11)
   box(g,0x1b4fa0,0,2.15,0,w+.06,.36,.03)
   sign(g,name,0,2.15,-.02,w,.3,'#1b4fa0','#ffffff').rotation.y=Math.PI;sign(g,name,0,2.15,.02,w,.3,'#1b4fa0','#ffffff')
