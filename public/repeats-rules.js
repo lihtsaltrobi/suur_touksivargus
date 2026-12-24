@@ -5,7 +5,8 @@
 // [a share of the value itself, or at least this much].
 const way=[0,.0005],light=[.002,.0004],share=[.002,0]
 export const slack={aerialSun:way,cloudSun:way,direction:way,aerialAir:share,aerialTone:share,heightFog:share,mistColor:light,
-  toneMappingExposure:share,color:light,skyColor:light,groundColor:light,cloudShade:[0,.008]} // cloudShade: metres it drifted, how dark
+  toneMappingExposure:share,color:light,skyColor:light,groundColor:light,
+  mistDrift:[0,.05],cloudShade:[0,[.25,.25,.008,0]]} // the metres it drifted (a texel of the clouds is three), how dark, its scale
 // The numbers of a uniform's value (a number, or a vector or colour, also as a plain object) into out. How many, or -1.
 export function numbers(v,out){
   if(typeof v==='number'){out[0]=v;return 1}
@@ -20,7 +21,7 @@ export function numbers(v,out){
 }
 // held: what the program has.
 export function near(held,now,n,rel=0,abs=0){
-  for(let i=0;i<n;i++)if(!(Math.abs(held[i]-now[i])<=Math.max(abs,rel*Math.abs(held[i]))))return false
+  for(let i=0;i<n;i++)if(!(Math.abs(held[i]-now[i])<=Math.max(abs[i]??abs,rel*Math.abs(held[i]))))return false
   return true
 }
 // A list of vectors, colours or matrices (or of plain numbers) laid out flat, as three.js sends it; its length or -1.

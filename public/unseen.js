@@ -347,7 +347,24 @@ variant('fades',()=>{
   return ()=>restore(u)
 },{alone:true})
 // Draws the picture without the hidden actors' limbs, which are back in place right after it.
-export function show(render){
+// B1982: what is left out of it may be made out beforehand, by plan() in the frame before (between.js): that only looks,
+// but for the meshes in the mist and the joined ones, which it turns off and on. A plan for another camera's picture or
+// from before a room is entered is taken back.
+let planned=null
+const sight={game:null,at:new T.Vector3(),turn:new T.Quaternion(),fov:0}
+function unveil(){
+  for(const o of misty)o.visible=true
+  for(const o of quarters)o.visible=true
+  for(const o of joined)o.visible=false
+}
+export function plan(){
+  if(planned)unveil()
+  planned=null
+  make()
+  sight.game=w.game;sight.at.copy(camera.position);sight.turn.copy(camera.quaternion);sight.fov=camera.fov;planned=sight
+}
+const holds=q=>q&&q.game===w.game&&q.fov===camera.fov&&q.at.equals(camera.position)&&q.turn.equals(camera.quaternion)
+function make(){
   hidden.length=kids.length=simple.length=misty.length=quarters.length=joined.length=fading.length=put.length=counted=occluded=left=gone=0
   if(!figures){figures=standIns();scene.add(figures.mesh);umbrellas=farUmbrellas();scene.add(umbrellas.mesh);cars=carStandIns();scene.add(cars.mesh)}
   figures.clear();umbrellas.clear();cars.clear();cars.casts(farCarsCast(G.quality))
@@ -379,6 +396,10 @@ export function show(render){
     join.draw(view,quarters,joined)
     lookPeople(far)
   }
+}
+export function show(render){
+  if(!holds(planned)){if(planned)unveil();make()}
+  planned=null
   const unready=prepare()
   for(const actor of hidden)actor.children=none
   for(let i=0;i<simple.length;i+=3){simple[i].children=simple[i+2];simple[i].matrixWorldNeedsUpdate=true}
@@ -397,9 +418,7 @@ export function show(render){
     for(let i=0;i<simple.length;i+=3){simple[i].children=simple[i+1];simple[i].matrixWorldNeedsUpdate=true}
     for(const {o} of unready)o.visible=true
     crowd.far=figures.mesh.count
-    for(const o of misty)o.visible=true
-    for(const o of quarters)o.visible=true
-    for(const o of joined)o.visible=false
+    unveil()
   }
 }
 export const counts=()=>({all:counted,occluded,hidden:hidden.length,fogged:misty.length,waiting:waiting.length,people:left,tiles:gone,joined:join.stats})
