@@ -184,15 +184,15 @@ export function* field(){
     yield
   }
   for(let a=0;a<6.28;a+=.35)for(const r of [4,6.3])tread(square.x+Math.sin(a)*r,square.z+Math.cos(a)*r,3,.85)
-  for(const l of trails)for(let i=1;i<l.length;i++){const [a,b]=l[i-1],[c,d]=l[i],n=Math.ceil(Math.hypot(c-a,d-b)/.8);for(let k=0;k<=n;k++)tread(a+(c-a)*k/n,b+(d-b)*k/n,2.3,.95)}
+  for(const l of trails)for(let i=1;i<l.length;i++){const [a,b]=l[i-1],[c,d]=l[i],n=Math.ceil(Math.hypot(c-a,d-b)/.8);for(let k=0;k<=n;k++){if(late())yield;tread(a+(c-a)*k/n,b+(d-b)*k/n,2.3,.95)}}
   yield
   shine(square.x,square.z,3,.75,11);around(square.x,square.z,13)
   shine(carousel.x,carousel.z,2.6,1,8);around(carousel.x,carousel.z,9);tread(carousel.x,carousel.z,6,.7)
   const st=local(stage,0,-stage.d/2-1.6);shine(st.x,st.z,3,1.1,9);tread(st.x,st.z,5,1);around(stage.x,stage.z,10)
-  for(const v of train){shine(v.x,v.z,1.6,.7,5);tread(v.x,v.z,4,.7);around(v.x,v.z,6)}
+  for(const v of train){shine(v.x,v.z,1.6,.7,5);tread(v.x,v.z,4,.7);around(v.x,v.z,6);if(late())yield}
   for(const [x,z] of tables)tread(x,z,2.2,1)
   yield
-  for(const [a,b] of strings){const p=poles[a],q=b==='T'?[square.x,square.z]:poles[b],n=Math.ceil(Math.hypot(q[0]-p[0],q[1]-p[1])/2);for(let k=0;k<=n;k++)shine(p[0]+(q[0]-p[0])*k/n,p[1]+(q[1]-p[1])*k/n,3,.14,7)}
+  for(const [a,b] of strings){const p=poles[a],q=b==='T'?[square.x,square.z]:poles[b],n=Math.ceil(Math.hypot(q[0]-p[0],q[1]-p[1])/2);for(let k=0;k<=n;k++){if(late())yield;shine(p[0]+(q[0]-p[0])*k/n,p[1]+(q[1]-p[1])*k/n,3,.14,7)}}
   yield
   for(let j=0;j<D;j++)for(let i=0;i<W;i++){
     if(i%32===0&&late())yield
