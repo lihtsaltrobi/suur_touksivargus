@@ -1005,7 +1005,7 @@ export function pavement(t,{snow=seasonCover.snow.value>0}={}){
   }
   // Any convex polygon, cut along the terrain grid like the strips.
   // B1925: the pavements and footpaths laid, for what is left between them (slits()).
-  let walked=[]
+  let walked=[],whole=false
   function area(poly,h,color,ground=false,cover=bare,touch=away,lifted=false){
     const paint=new T.Color(color),[x0,x1,z0,z1]=bounds(poly)
     if(walked&&cover!==bare&&cover!==marking&&!roadway&&x1>t.x-151&&x0<t.x+151&&z1>t.z-151&&z0<t.z+151){
@@ -1031,6 +1031,8 @@ export function pavement(t,{snow=seasonCover.snow.value>0}={}){
           const tri=(side<0?high<=0:low>=0)?cell:clip(cell,p=>side*(p[0]+p[1]-x-z-step))
           if(tri.length<3)continue
           if(cover===bare||cover===marking){emit(tri,h,paint,ground,cover,touch,paving,0,lifted);continue}
+          // B1964: a corner's fan stays whole under the roads: cut along their edges it would leave hairlines of lawn.
+          if(whole){emit(tri,h,paint,ground,cover,touch,paving,street,lifted);continue}
           const sign=winding(tri)
           if(!sign)continue
           // Only compare surfaces within the same triangle of terrain.
@@ -1319,9 +1321,9 @@ export function pavement(t,{snow=seasonCover.snow.value>0}={}){
           const [x,z]=f.arc[f.arc.length>>1]
           if(!free(x,z))continue
           const way=lookOf(a.way).color===lookOf(b.way).color?(a.width>=b.width?a.way:b.way):a.width<b.width||lookOf(b.way).lined?a.way:b.way
-          paving=patternOf(way);street=codeOf(way,0,3)
-          for(let i=1;i<f.arc.length;i++)area([f.tip,f.arc[i-1],f.arc[i]],.06,lookOf(way).color,on(way),.5,patches(around(near(),null,x,z,4)))
-          paving=street=0
+          paving=patternOf(way);street=codeOf(way,0,3);whole=true
+          for(const piece of f.fan)area(piece,.056,lookOf(way).color,on(way),.5,patches(around(near(),null,x,z,4)))
+          paving=street=0;whole=false
         }
       }
     },

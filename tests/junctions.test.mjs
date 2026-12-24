@@ -44,6 +44,8 @@ test('B1964: a corner between two roads is rounded, a fork and a bend are not, a
   // The arc starts on one road's edge, ends on the other's, and stays outside both.
   assert.ok(Math.abs(f.arc[0][1]-3)<1e-6&&Math.abs(f.arc.at(-1)[0]-2)<1e-6)
   assert.ok(f.arc.every(([x,z])=>x>=2-1e-6&&z>=3-1e-6));assert.ok(near(f.arc[2],f.tip)>1&&near(f.arc[2],f.tip)<2)
+  // What is laid reaches under both roads: the first and last point and the root lie inside them.
+  assert.equal(f.fan.length,f.arc.length-1);assert.ok(f.fan[0][1][1]<2.9&&f.fan.at(-1)[2][0]<1.9&&f.fan[0][0][0]<2&&f.fan[0][0][1]<3)
   const at=deg=>({dx:Math.cos(deg*Math.PI/180),dz:Math.sin(deg*Math.PI/180),width:4,len:40})
   assert.equal(fillet([0,0],a,at(20)),null);assert.equal(fillet([0,0],a,at(170)),null)
   assert.equal(fillet([0,0],a,{...b,len:3.2}),null)
