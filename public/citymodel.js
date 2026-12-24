@@ -1,9 +1,11 @@
 // B1534: Tallinn city model bridge fittings, packed by tools/pack-bridges.mjs.
 // Fetch only for surveyed spans. The visit owns the data and the tile owns the mesh.
 import {T} from './art.js'
-import {deck} from './streets.js'
+import {deck,overWater} from './streets.js'
+import {ribbons,stations,railed} from './deck-ribbon.js'
 import {bridges,carrier} from './grades.js'
 import {abutmentShift} from './piers.js'
+import {support} from './bridge-support.js'
 import {decodeTile,fitSpan,matchSpan,spans,wanted} from './i3s-rules.js'
 
 const material=new T.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:.84,side:T.DoubleSide})
@@ -29,11 +31,17 @@ export async function request(t,i,j,quality){
 // to an abandoned group. Only replace details when the whole fit succeeds.
 export function attach(t,quality){
   if(!t.fittings||!t.grid||!wanted(t.fittings.key,quality,preview))return
-  const {pieces,key}=t.fittings,replace=new Set(),fits=[]
+  const {pieces,key}=t.fittings,replace=new Set(),fits=[],under=new Map()
   let vc=0,ic=0
   for(const [k,q] of pieces.entries()){
     const span=spans[key][k]
     vc+=q.positions.length/3;ic+=q.index.length
+    if(span[5]==='pier'){
+      const fit=support(t,span,under)
+      if(!fit)return
+      fits.push(fit)
+      continue
+    }
     if(span[5]==='rail'){
       // B1534: match the actual bed including both lane clearance extensions.
       const [x,z,u,v,width,,e0,e1,beams]=span
@@ -45,6 +53,12 @@ export function attach(t,quality){
       fits.push(fitSpan([x-dx*a,z-dz*a,u+dx*c,v+dz*c],()=>b.y))
       replace.add(b.from)
       if(beams)replace.add(b.to)
+      continue
+    }
+    if(span[5]){
+      const fit=ribbonFit(t,span,replace)
+      if(!fit)return
+      fits.push(fit)
       continue
     }
     const w=matchSpan(t.ways,span)
@@ -75,4 +89,36 @@ export function attach(t,quality){
   mesh.name='Linnamudel'
   t.g.add(mesh)
   return replace
+}
+
+// B1534: packed cuts use the same station numbers as roadDecks and waterBridges.
+// Check the mouths of paths and ramps again before replacing either railing.
+function ribbonFit(t,[x,z,u,v,width,id,first,flags,step],replace){
+  const r=ribbons(t).find(({line,g,way})=>(g?.id||'way')===id&&(g||way).width===width&&
+    line[0][0]===x&&line[0][1]===z&&line.at(-1)[0]===u&&line.at(-1)[1]===v)
+  if(!r||r.way&&(overWater(t,r.way).lift?1.5:4)!==step)return
+  const at=stations(t,r,step),last=first+flags.length
+  for(let i=first;i<last;i++){
+    const a=at[i],b=at[i+1],bits=parseInt(flags[i-first],16)
+    if(!a||!b||!Number.isFinite(a.y+b.y))return
+    for(let k=0;k<2;k++)if(bits&(1<<k)){
+      if(!railed(a,b,k))return
+      replace.add(a.sides[k])
+    }
+    if(bits&4)replace.add(a)
+    if(bits&8)replace.add(a.sides)
+  }
+  const centre=(at[first].s+at[last].s)/2
+  return (along,y,across,out,j)=>{
+    const s=centre+along
+    let i=first,n=last
+    while(n-i>1){const m=(n+i)>>1;if(at[m].s<=s)i=m;else n=m}
+    const a=at[i],b=at[i+1],f=Math.max(0,Math.min(1,(s-a.s)/(b.s-a.s)))
+    const k=across<0?1:0,sign=k?-1:1,beam=y<-.2
+    const A=a.sides[k],B=b.sides[k],d=across-sign*width/2
+    const p=beam?across*A.e*2/width:sign*A.e+d,q=beam?across*B.e*2/width:sign*B.e+d
+    out[j]=(a.x+a.nx*p)*(1-f)+(b.x+b.nx*q)*f
+    out[j+1]=(beam?a.y:A.y)*(1-f)+(beam?b.y:B.y)*f+y
+    out[j+2]=(a.z+a.nz*p)*(1-f)+(b.z+b.nz*q)*f
+  }
 }

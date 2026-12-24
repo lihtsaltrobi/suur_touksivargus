@@ -38,10 +38,11 @@ export function* roadDecks(t,fitted){
         continue
       }
       if(g.foot&&[a,b].every(q=>q.sides.every(s=>s.on)))continue // B1892: a path on a road's deck: that one carries it
-      const thin=foot?.4:1
+      // B1534: keep a continuous slab over the model's girders.
+      const girders=fitted?.has(p.a0),thin=girders?.34:foot?.4:1
       mesh.beam(a,b,{d0:depth(p,before)*thin,d1:depth(p,after)*thin,wall:p.wall,low:p.top-p.gap,caps:[!before||before.wall!==p.wall,!after||after.wall!==p.wall]})
       // B1539: the parapet with a steel rail on posts along its top, as on Tallinn's viaducts; not on a ramp's foot.
-      if(!fitted?.has(g)&&p.gap>.4)mesh.rails(a,b,foot?'steel':'parapet')
+      if(!fitted?.has(g)&&p.gap>.4)mesh.rails(a,b,foot?'steel':'parapet',fitted)
       if(p.wall)for(const [q,at,dir] of [[before,a,-1],[after,b,1]])if(q&&!q.wall){
         const high=at.y-.1-q.slab-ground(at.x,at.z),wide=at.sides[0].e+at.sides[1].e
         let long=0
@@ -49,8 +50,8 @@ export function* roadDecks(t,fitted){
         if(long>=1)mesh.slope(at,dir,long,q.slab)
       }
       // A pier every so often under the middle, off the roads below (piers.js), its head as wide as the beam wants.
-      if(p.pier){
-        const ux=Math.sin(p.a),uz=Math.cos(p.a),top=p.top+.1-p.slab,wide=a.sides[0].e+a.sides[1].e
+      if(p.pier&&!fitted?.has(p.a0.sides)){
+        const ux=Math.sin(p.a),uz=Math.cos(p.a),top=p.top+.1-p.slab*(girders?.32:1),wide=a.sides[0].e+a.sides[1].e
         for(const o of wide>18?[-wide*.28,0,wide*.28]:[0]){
           const x=p.x+uz*o,z=p.z-ux*o,low=ground(x,z)-.3
           if(o&&blocks(roads,x,z,ux,uz,2.2,.7,p.top)||top-low<1.5)continue

@@ -99,10 +99,10 @@ export function strips(t,ground){
     },
     // The railings from a to b. kind: parapet (concrete with a steel rail on posts), steel, dark (steel painted dark),
     // or wood (a footbridge).
-    rails(a,b,kind){
+    rails(a,b,kind,fitted){
       const long=Math.hypot(b.x-a.x,b.z-a.z)
       for(const k of [0,1]){
-        if(!railed(a,b,k))continue
+        if(!railed(a,b,k)||fitted?.has(a.sides[k]))continue
         const s=k?-1:1,e=p=>s*edge(p,k),i=(p,w)=>s*(edge(p,k)-w),Y=(p,h)=>p.sides[k].y+h
         const bar=(w0,w1,y0,y1,tint)=>{
           face(a,b,[i(a,w0),Y(a,y0)],[i(a,w0),Y(a,y1)],[i(b,w0),Y(b,y0)],[i(b,w0),Y(b,y1)],side(a,s),side(b,s),tint)

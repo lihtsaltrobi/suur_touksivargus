@@ -5,7 +5,7 @@ import {bridgeFrame} from '../public/i3s-rules.js'
 import {project} from '../public/projection.js'
 
 const urls=readFileSync(new URL('./i3s-bridges.txt',import.meta.url),'utf8').trim().split(/\s+/)
-export async function source(id,angle=0){
+export async function source(id,angle=0,keep){
   const {info,nodes,get}=await scene(urls.find(u=>u.includes('/services/'+id+'_')))
   if(info.spatialReference.wkid!==4326)throw Error('expected geographic coordinates')
   const centre=nodes[0].obb.center,frame=bridgeFrame(centre,angle),features=new Map()
@@ -17,6 +17,7 @@ export async function source(id,angle=0){
     if(vc!==vertexCount||fc!==featureCount||vc%3||end<8+12*vc)throw Error('invalid geometry')
     for(let k=0;k<fc;k++){
       const fid=Number(g.readBigUInt64LE(end+8*k)),o=end+8*(fc+k)
+      if(keep&&!keep.has(fid))continue
       const first=g.readUInt32LE(o),last=g.readUInt32LE(o+4)
       if(first>last||last>=vc/3)throw Error('invalid face range')
       if(!features.has(fid))features.set(fid,[])

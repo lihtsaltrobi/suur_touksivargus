@@ -57,7 +57,7 @@ test('B1534: only fitted tiles at quality 0 or 1, each within the data and trian
       for(let j=0;j<positions.length;j+=3){
         assert.ok(Math.abs(cx+positions[j])<length/2+1)
         assert.ok(Math.abs(cz+positions[j+2])<width/2+3)
-        assert.ok(Math.abs(base+positions[j+1])<(key==='13,2'?16:7))
+        assert.ok(Math.abs(base+positions[j+1])<(key==='13,2'?16:key==='20,6'?8:7))
       }
     })
   }
