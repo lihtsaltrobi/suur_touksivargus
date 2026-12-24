@@ -22,9 +22,12 @@ function scare(f,act,x,z,now){
   return true
 }
 const close=v=>Math.abs(v.x-w.p.x)<near&&Math.abs(v.z-w.p.z)<near
+// B1800: others who hear the same sounds, the herds (herds.js): functions (x, z, kind).
+export const heard=new Set()
 // A sound of kind (louds) at x,z.
 export function spook(x,z,kind){
   if(w.game||!Number.isFinite(x)||!Number.isFinite(z))return 0
+  for(const f of heard)f(x,z,kind)
   let n=0
   for(const t of town.tiles.values())for(const f of t.animals){
     const v=f.actor.position
