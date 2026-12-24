@@ -1,8 +1,10 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {shelf,boxHit,mirrorGlsl,BOXES,MOST,REACH,FADE,SIZE,walls,windows} from '../public/street-mirror-rules.js'
+import {hulls} from '../public/thing-rules.js'
+import {THIN,shelf,boxHit,mirrorGlsl,BOXES,MOST,REACH,FADE,SIZE,walls,windows} from '../public/street-mirror-rules.js'
 import {tierOf} from '../public/skylight-rules.js'
+import {mint} from '../public/prims-art.js'
 import * as T from '../public/vendor/three.module.min.js'
 import {vehicle,person,begin,end,street} from '../public/street-mirror.js'
 
@@ -66,4 +68,18 @@ test('B1961: a person comes into a puddle in their shape: their clothes, how the
   // Only the puddles pay for the shapes: the road's program is slow to build as it is (shader-cost.test.mjs).
   assert.ok(mirrorGlsl({sharp:true,folk:true}).includes('streetPerson(o,d'));assert.ok(!mirrorGlsl({deck:true,sharp:true,foot:true}).includes('streetPerson'))
   assert.match(src('puddle.js'),/mirrorGlsl\(\{sharp:true,folk:true\}\)/)
+})
+test('what one rides is no slab in the wet road: low and narrow, and its rider over it',()=>{
+  const camera={position:{x:0,y:2,z:0},matrixWorld:{elements:[1,0,0,0,0,1,0,0,0,0,1,0,0,2,0,1]}}
+  for(const [type,[half,high]] of Object.entries(THIN)){assert.ok(hulls[type]&&half<hulls[type].size[0]*.47&&high<hulls[type].high,type)}
+  street.cityOn.value=1;begin(camera,true,0);vehicle('Bolt',0,0,-6,0,'#00ff00');const o=someone(0,-6);person(o,o,.23);end()
+  const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-3,a+' '+b)
+  assert.equal(street.boxes.value,2);near(street.boxAt.value[3],THIN.Bolt[1]);near(street.boxTurn.value[2],THIN.Bolt[0]);near(street.boxAt.value[5],.23);near(street.boxAt.value[7],1.764)
+  assert.equal(THIN.Bolt[2],mint)
+  assert.match(src('contact.js'),/mirror\.vehicle\(q\.ride.*mirror\.person\(o,o\.body/)
+})
+test('a mirrored side is soft at its edge, also where it is seen square on',()=>{
+  const share=(x,rough)=>boxHit({x,y:0,z:0},unit(0,.05,-1),car,rough).share
+  const wide=rough=>{let lo=9,hi=0;for(let x=0;x<3;x+=.01){const s=share(x,rough);if(s<.9)lo=Math.min(lo,x);if(s>.1)hi=Math.max(hi,x)}return hi-lo}
+  assert.ok(share(0,.1)>.99);assert.ok(Math.abs(share(car.hw,.1)-.5)<.05,'half of it at the edge itself');assert.ok(wide(.1)>.25&&wide(0)<.12)
 })

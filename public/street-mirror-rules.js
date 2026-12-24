@@ -14,7 +14,7 @@ export const BOXES=8,MOST=[8,5],REACH=48
 // The last FADE metres before the first box left out a box fades, so none comes or goes at once.
 export const FADE=7
 // How the picture blurs per unit of roughness: up and down (radians) and across, and what an edge is soft by anyway (m).
-export const BLUR={up:.75,across:.12,edge:.05}
+export const BLUR={up:.75,across:.28,edge:.05}
 // The share of the light on a wall that falls on a car or a person on the whole, and the dark of glass and of the gap
 // under the sills. band: from where to where (of the height) a vehicle's windows reach; gap: how high its sills are.
 export const LOOK={light:.8,glass:.07,band:[.56,.9],gap:.17}
@@ -62,6 +62,8 @@ export function shelf(most=BOXES){
   return s
 }
 // What the ray from `from` along d (a unit vector) meets of one box: how much of it (0..1) and how high (m, over the foot).
+// How long the ray runs inside it softens its corners only: a side seen square on is deep right to its edge, and that edge
+// was cut as with a knife. So also by how far beside the box's outline, as wide as it is across the ray, the ray passes.
 export function boxHit(from,d,{x,y,z,h,c=1,s=0,hw,hl},rough=0){
   const ox=from.x-x,oy=from.y-y,oz=from.z-z,px=c*ox-s*oz,pz=s*ox+c*oz
   let vx=c*d.x-s*d.z,vz=s*d.x+c*d.z
@@ -71,8 +73,12 @@ export function boxHit(from,d,{x,y,z,h,c=1,s=0,hw,hl},rough=0){
   const near=Math.max(Math.min(a,b),Math.min(e,f),0),far=Math.min(Math.max(a,b),Math.max(e,f))
   if(far<=near)return {share:0,high:0}
   const high=oy+d.y*near,up=BLUR.edge+BLUR.up*rough*near
-  return {share:smooth(0,3*soft,far-near)*(1-smooth(h-up,h+up,high)),high}
+  const flat=Math.hypot(vx,vz),wide=(Math.abs(vz)*hw+Math.abs(vx)*hl)/flat,beside=Math.abs(px*vz-pz*vx)/flat
+  return {share:smooth(0,3*soft,far-near)*(1-smooth(wide-soft,wide+soft,beside))*(1-smooth(h-up,h+up,high)),high}
 }
+// What one rides astride or standing is mostly air: as a box of its full width and height a scooter lay on the wet road as a
+// green slab. So a low narrow box (half width, height; m; its colour where it always has the one, vehicles-art.js: the motorbike is red, but mostly tyres and engine), and its rider over it as a person.
+export const THIN={Bolt:[.07,.42,0x0ae08b],Bike:[.06,.72],Cargo:[.2,.62],Moto:[.15,.6,0x5e2c26],Skate:[.1,.12],Solo:[.1,.3]}
 const F=v=>(+v).toFixed(4)
 // B1961: a person in a puddle is no box: legs, trunk, arms and head as flat shapes that face the mirrored ray, in the
 // colours of the clothes and in the stride of this moment. The metres are person-art.js's own; size: how tall the box of
@@ -160,7 +166,9 @@ ${folk?folkGlsl:''}vec4 streetBoxes(vec3 at,vec3 d,float rough){
     float tn=max(max(lo.x,lo.y),0.),tf=min(hi.x,hi.y);
     if(tf>tn){
       float high=o.y+d.y*tn,up=${F(BLUR.edge)}+${F(BLUR.up)}*rough*tn;
-      float k=smoothstep(0.,3.*soft,tf-tn)*(1.-smoothstep(A.w-up,A.w+up,high))*abs(C.w);
+      vec2 n=normalize(vec2(-v.y,v.x));
+      float wide=dot(abs(n),vec2(B.z,abs(B.w)));
+      float k=smoothstep(0.,3.*soft,tf-tn)*(1.-smoothstep(wide-soft,wide+soft,abs(dot(p,n))))*(1.-smoothstep(A.w-up,A.w+up,high))*abs(C.w);
       vec3 c=C.rgb;
       ${deck?`// A deck over the water: its edge where the ray comes in at its height, else its dark underside.
       if(B.w<0.){k*=smoothstep(-up,up,o.y+d.y*tf);c*=mix(.2,1.,smoothstep(-up,up,high));}`:''}

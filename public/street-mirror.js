@@ -6,7 +6,7 @@
 import * as T from './vendor/three.module.min.js'
 import {cityMirror} from './city-mirror.js'
 import {hulls} from './thing-rules.js'
-import {BOXES,MOST,REACH,SIZE,FOLK,shelf,windows,walls} from './street-mirror-rules.js'
+import {BOXES,MOST,REACH,SIZE,FOLK,THIN,shelf,windows,walls} from './street-mirror-rules.js'
 
 export const street={...cityMirror,cityShare:{value:new T.Vector2(0,1)},boxes:{value:0},boxAt:{value:new Float32Array(BOXES*4)},boxTurn:{value:new Float32Array(BOXES*4)},boxLook:{value:new Float32Array(BOXES*4)},
   folkAt:{value:new Float32Array(BOXES*4).fill(-1)},folkPose:{value:new Float32Array(BOXES*4)}} // B1961
@@ -33,20 +33,21 @@ function put(x,y,z,h,a,hw,hl,kind,who=-1){
 }
 export function vehicle(type,x,y,z,a,colour,length){
   if(!state.open)return
-  const h=hulls[type],big=type==='Bus'||type==='Tram'
+  const h=hulls[type],thin=THIN[type],big=type==='Bus'||type==='Tram'
+  colour=thin?.[2]??colour
   if(colour==null)paint.setRGB(.28,.3,.33);else paint.set(colour)
-  put(x,y,z,big?3.1:h?.high??1.45,a,big?1.25:(h?.size[0]??1.8)*.47,big?(length||12)/2:(h?.size[1]??4.4)*.48,h&&h.size[0]<1.1?-1:1)
+  put(x,y,z,big?3.1:thin?.[1]??h?.high??1.45,a,big?1.25:thin?.[0]??(h?.size[0]??1.8)*.47,big?(length||12)/2:(h?.size[1]??4.4)*.48,h&&h.size[0]<1.1?-1:1)
 }
 // A thing in or over the water: a post, a hull, a jetty's deck (hangs: nothing of it under y).
 export function thing(x,y,z,h,a,hw,hl,colour,hangs=false){
   paint.set(colour);put(x,y,z,h,a,hw,hangs?-hl:hl,-1)
 }
 // o: where they stand and how they are turned; body: the figure itself (person-art.js), if it is not o. The wet road and the
-// water show them as a box in the colour of their clothes, a puddle in their shape.
+// water show them as a box in the colour of their clothes, a puddle in their shape. up: how high they stand on what they ride.
 const plain=[0x2b2f3a,0xc58254,0x4a5568,0x2f3440],coat=new T.Color()
-export function person(o,body=o){
+export function person(o,body=o,up=0){
   if(!state.open)return
-  const {x,y,z}=o.position,f=body.userData,scale=body.scale.y,[,,top,low]=f.palette||plain
+  const {x,z}=o.position,y=o.position.y+up,f=body.userData,scale=body.scale.y,[,,top,low]=f.palette||plain
   paint.set(low).lerp(coat.set(top),.55)
   // Lying after a fall: low and long.
   if(Math.abs(o.rotation.x)+Math.abs(o.rotation.z)+Math.abs(body.rotation.x)+Math.abs(body.rotation.z)>.8)return put(x,y,z,.35,o.rotation.y,.25,.85,-1)
