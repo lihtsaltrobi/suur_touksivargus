@@ -119,7 +119,7 @@ function invites(){
 }
 function start(){
   const n=nameField()
-  return [...invites(),card(text('Tee oma jõuk või liitu teiste omaga. Ka üksi saab peidiku, linnaosad ja kasti-töö.')),
+  return [...invites(),card(text('Tee oma jõuk või liitu teiste omaga. Ka üksi saab peidiku, linnaosad ja jõugu tööd.')),
     heading('Uus jõuk'),card(field('Nimi',n),...picker(redraw),
       button('Tee jõuk · €'+R.fee,()=>{const name=crewName(n.value);if(!name)return say(words.name);send({make:{name,...pick}})},'go')),
     note('Kuni '+R.most+' liiget. Rahulikus režiimis mängija võib olla jõugus nagu iga teine, keegi ei saa talle sellepärast viga teha.')]

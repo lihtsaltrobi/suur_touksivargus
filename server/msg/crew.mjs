@@ -1,15 +1,16 @@
 // B1740: players' own gangs (server/crew.mjs keeps them, public/crew-rules.js has the rules). A page asks {crew:{…}} with one of
 //   make {name,colour,sign} · look {colour,sign} · invite: connection id · yes / no: crew id · leave · kick / lead: member
 //   allow {m,on} · put / take: euros · buy: place id · sell · say: text · store / fetch {rounds,grenades} · see
-//   job 'start'|'lift'|'drop' · hit {i,k}
+//   job 'start' with kind: crew-jobs.js · job: another word of that job's rules, with i · hit {i,k}
 // and hears {crew:{view, text?, error?, ask?, line?, job?, shot?}}; {crews:{list,hold}} goes to everyone when it changes.
+// Whoever else is near a job hears {crew:{seen:{…}}} when what is to be seen there changes, and {seen:{id,gone}} at the end (B913).
 // p.crew, the crew's number, travels with the snapshot. Rights, places and sums are the server's own: a page's word is only
 // what it wants. Influence comes from what the server has judged (crewDeed, called by the handlers of those things).
 import {tell} from './money.mjs'
 import {isAway} from '../../public/away-rules.js'
 import {messageText} from '../../public/phone.js'
 import {R,words,atHideout,districtBy,crewName,hideoutBy} from '../../public/crew-rules.js'
-import {J} from '../../public/crew-job-rules.js'
+import {jobs,common,wholeEuros,validJob} from '../../public/crew-jobs.js'
 import {labelsAt} from '../../public/areas.js'
 import {areasAt} from '../areas.mjs'
 import {bag} from '../../public/bag-rules.js'
@@ -51,8 +52,7 @@ export function crewHello(w,s,p,now){
 }
 export function crewGone(w,p,now){
   if(!w.crews||!p.crew)return
-  const run=w.crewJobs.runs.get(p.crew)
-  if(run?.by===p.id){w.crewJobs.drop(p.crew,p);showCrew(w,p.crew,now)}
+  if(w.crewJobs.left(p.crew,p))showCrew(w,p.crew,now)
   if(!tabs(w,p.uid).length)showCrew(w,p.crew,now)
 }
 // Something the server judged happened to p at x,z (its own place when left out). kind: crew-rules.js deeds.
@@ -76,15 +76,14 @@ export const crewField={
     const uid=p.uid,no=k=>show(w,s,p,now,{error:words[k]||words.busy,why:k})
     if(o.hit&&typeof o.hit==='object'){
       if(!p.crew||w.leaps?.calm(c.leap,now))return
-      const d=w.crewJobs.hit(p.crew,p,o.hit.i,o.hit.k,now)
-      if(typeof d==='number'&&d)for(const [t] of ofCrew(w,p.crew))w.send(t,{crew:{job:w.crewJobs.view(p.crew)}})
+      if(w.crewJobs.act(p.crew,p,{hit:{i:o.hit.i,k:o.hit.k}},now)==='ok')jobTo(w,p.crew)
       return
     }
     if(o.test&&typeof o.test==='object'){
       if(!w.testState||!p.crew)return
       crews.test(p.crew,o.test,now)
       const run=w.crewJobs.runs.get(p.crew)
-      if(o.test.job==='down'&&run)run.hp=run.hp.map(()=>0)
+      if(o.test.job==='down'&&run?.hp){run.hp=run.hp.map(()=>0);run.rev++}
       if(o.test.job==='rest')w.crewJobs.rested(p.crew)
       if(o.test.job==='late'&&run)run.end=now
       everyone(w);return showCrew(w,p.crew,now)
@@ -141,6 +140,7 @@ export const crewField={
     if(o.leave===true){
       const r=crews.leave(uid,now)
       if(!good(r))return
+      w.crewJobs.left(id,p)
       mark(w,uid);everyone(w)
       if(r.ended){w.crewJobs.end(id);lines.delete(id)}
       else showCrew(w,id,now,{text:(p.name||'Keegi')+' lahkus jõugust'+(r.lead?' · uus juht on '+r.lead:'')})
@@ -150,6 +150,7 @@ export const crewField={
     if(o.kick!==undefined){
       const r=crews.kick(uid,o.kick,now)
       if(!good(r))return
+      for(const [,q] of tabs(w,r.who))w.crewJobs.left(id,q)
       mark(w,r.who);everyone(w)
       if(r.theirs)tell(w,r.who,r.theirs)
       for(const [t,q] of tabs(w,r.who))show(w,t,q,now,{text:'Sind visati jõugust välja'+(r.back?' · said tagasi €'+r.back:''),did:'leave'})
@@ -186,38 +187,47 @@ export const crewField={
       return showCrew(w,id,now,{},s)
     }
     if(o.job==='start'){
-      const place=crews.get(id).hideout
+      const place=crews.get(id).hideout,kind=o.kind===undefined?'kast':o.kind
       if(!place||!atHideout(p,place))return no(place?'far':'none')
-      const r=w.crewJobs.start(id,place,new Set(ofCrew(w,id).filter(([,q])=>atHideout(q,place)).map(([,q])=>q.uid)).size,now)
+      const r=w.crewJobs.start(id,place,new Set(ofCrew(w,id).filter(([,q])=>atHideout(q,place)).map(([,q])=>q.uid)).size,now,validJob(kind)?kind:'')
       return typeof r==='string'?show(w,s,p,now,{jobError:r}):showCrew(w,id,now,{did:'job'})
     }
-    if(o.job==='lift'){
+    if(typeof o.job==='string'){
       if(w.leaps?.calm(c.leap,now))return
-      const r=w.crewJobs.lift(id,p)
-      return r==='ok'?showCrew(w,id,now,{did:'lift',by:p.id}):show(w,s,p,now,{jobError:r})
+      if(o.job==='finish'){const place=crews.get(id).hideout;if(!place||!atHideout(p,place))return no('far')}
+      const r=w.crewJobs.act(id,p,{do:o.job,i:o.i},now)
+      return r==='ok'?jobTo(w,id,{did:o.job,by:p.id}):w.send(s,{crew:{jobError:r}})
     }
-    if(o.job==='drop'){if(w.crewJobs.drop(id,p))showCrew(w,id,now,{did:'drop'});return}
   }
 }
-// Twice a second: the jobs. A won one pays everyone who took part, and the till, under the caps of 'crewjob'.
+// Only the job's state to the crew: small, and nothing is read from the database for it.
+const jobTo=(w,id,extra={})=>{const job=w.crewJobs.view(id);for(const [t] of ofCrew(w,id))w.send(t,{crew:{job,...extra}})}
+// Twice a second: the jobs. One that is done pays everyone who took part, and the till, by the share that was done, under
+// the caps of 'crewjob'; half of it done is a deed for the district.
 export function crewJobTick(w,now){
-  if(!w.crewJobs.runs.size)return
-  const players=new Map()
-  for(const q of w.peers.values())if(q.crew){if(!players.has(q.crew))players.set(q.crew,[]);players.get(q.crew).push(q)}
-  for(const o of w.crewJobs.tick(now,players)){
-    if(o.won&&w.crews.get(o.id)){
-      const s=o.run;s.paid=0
-      for(const uid of o.won.who){
-        const st=w.crews.mine(uid)?.crew===o.id&&w.money.earn(uid,J.pay,now,'crewjob')
-        if(st){tell(w,uid,st);s.paid=J.pay}
-      }
-      s.till=w.crews.income(o.id,J.till*o.won.who.length,now,true,'Kast tagasi')
-      const first=o.won.who.find(u=>w.crews.mine(u)?.crew===o.id),r=first&&w.crews.deed(first,'job',o.won.d,now)
-      showCrew(w,o.id,now,{...r&&{gain:{d:o.won.d,n:r.gain,kind:'job'}},did:'won'})
-      if(r?.turned)everyone(w)
-    }else if(o.shot)for(const [t] of ofCrew(w,o.id))w.send(t,{crew:{shot:o.shot}})
-    else for(const [t] of ofCrew(w,o.id))w.send(t,{crew:{job:o.view,...o.dropped&&{did:'drop'}}})
+  const {crewJobs:run}=w
+  if(run.runs.size){
+    const players=new Map()
+    for(const q of w.peers.values())if(q.crew){if(!players.has(q.crew))players.set(q.crew,[]);players.get(q.crew).push(q)}
+    for(const o of run.tick(now,players)){
+      if(o.won&&w.crews.get(o.id)){
+        const s=o.run,{who,share,d}=o.won,each=wholeEuros(common.pay,share);s.paid=0
+        for(const uid of who){
+          const st=each&&w.crews.mine(uid)?.crew===o.id&&w.money.earn(uid,each,now,'crewjob')
+          if(st){tell(w,uid,st);s.paid=each}
+        }
+        s.till=w.crews.income(o.id,wholeEuros(common.till,share)*who.length,now,true,jobs[s.kind].name)
+        const first=share>=.5&&who.find(u=>w.crews.mine(u)?.crew===o.id),r=first&&w.crews.deed(first,'job',d,now)
+        showCrew(w,o.id,now,{...r&&{gain:{d,n:r.gain,kind:'job'}},did:'won'})
+        if(r?.turned)everyone(w)
+      }else if(o.shot){
+        const to=new Set(run.seersOf(o.id))
+        for(const [t,q] of w.peers)if(q.crew===o.id||to.has(q.id))w.send(t,{crew:{shot:o.shot,run:run.runs.get(o.id)?.id}})
+      }else jobTo(w,o.id,o.dropped?{did:'drop',by:o.dropped===true?undefined:o.dropped}:{})
+    }
   }
+  const told=run.watch(w.peers.values())
+  if(told.length){const at=new Map([...w.peers].map(([s,q])=>[q.id,s]));for(const o of told)if(at.has(o.to))w.send(at.get(o.to),{crew:{seen:o.seen}})}
 }
 // Every few seconds: the time each crew plays, the day's turn, the members' names.
 export function crewTick(w,now,secs=5){

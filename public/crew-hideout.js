@@ -8,7 +8,7 @@ import {crate} from './vehicles-art.js'
 import {extras,rooms} from './places.js'
 import {keepers} from './daypart.js'
 import {hideoutKind,hideouts,hideoutBy,heaps,districts,districtBy} from './crew-rules.js'
-import {words} from './crew-job-rules.js'
+import {jobs,waitText} from './crew-jobs.js'
 import {drawSign,drawDistricts,colourOf} from './crew-art.js'
 import {view,ownerOf,holderColour,holds,book,changed,outlines,show,send,total,mine} from './crew.js'
 import {labelsAt} from './areas.js'
@@ -16,8 +16,11 @@ import {hash,windowed} from './decal-rules.js'
 import {piers as piersOf} from './posters-rules.js'
 import {inside as inHouse} from './city.js'
 import {toast} from './hud.js'
-import {G,p,w,town,outside,onFrame,testApi} from './game.js'
+import {G,p,w,ui,town,outside,onFrame,testApi} from './game.js'
 
+// B913: the table's list of jobs: each with its line, as the choice panel shows everything else that is chosen.
+const table=()=>ui.choose('Jõugu töö','Kapsaste kamp on jälle hakkama saanud. Kes laua ümber on, tulevad kaasa.',
+  [...Object.entries(jobs).map(([kind,j])=>[j.name+' · '+j.line,()=>send({job:'start',kind})]),['Ei täna',()=>{}]])
 const ours=place=>!!view?.hideout&&view.hideout===place?.id
 keepers[hideoutKind]={open:ours,text(place){
   const by=ownerOf(place.id)
@@ -135,9 +138,13 @@ extras.push((v,place)=>{
     told=false
     if(shown!==heaps(total())){shown=heaps(total());refreshAll()}
     if(near(0,-1.2,2.7)){
-      if(view.job&&!view.job.result)return 'Kasti tagasitoomine käib'
-      if(view.jobWait>0)return words.wait(view.jobWait)
-      v.prompt('E','Too jõugu kast tagasi',()=>send({job:'start'}));return 'kes siin on, tulevad kaasa'
+      const j=view.job
+      if(j&&!j.result){
+        if(j.kind==='kolimine'&&j.items.some(o=>o[3])&&!j.items.some(o=>o[2]))v.prompt('E','Lõpeta kolimine',()=>send({job:'finish'}))
+        return 'töö käib: '+jobs[j.kind].name
+      }
+      if(view.jobWait>0)return waitText(view.jobWait)
+      v.prompt('E','Vali jõugu töö',table);return 'kes siin on, tulevad kaasa'
     }
     if(near(-5.7,-5.3,1.9)){v.prompt('E','Ava kassa',()=>show('till'));return 'kassas €'+view.till}
     if(near(-3,-5.9,1.5)){v.prompt('E','Ava kapp',()=>show('till'));return 'kapis padruneid '+view.locker.rounds+', granaate '+view.locker.grenades}

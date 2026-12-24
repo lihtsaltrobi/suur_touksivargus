@@ -46,7 +46,7 @@ export const deeds={
   rob:{n:5,day:2,text:'Röövi teist mängijat'},
   thief:{n:8,day:1,text:'Vii poevaras politseisse'},
   mob:{n:12,day:2,text:'Aita Kopli jõuk laiali lüüa'},
-  job:{n:20,day:2,text:'Too jõugu kast tagasi'}
+  job:{n:20,day:2,text:'Tee ära jõugu ühine töö'}
 }
 export const gainOf=(kind,done=0)=>Object.hasOwn(deeds,kind)&&done<deeds[kind].day?deeds[kind].n:0
 // A gain in a district: mine grows, the holder (when it is another crew) loses half as much, never below the floor.
@@ -108,14 +108,14 @@ export const heaps=total=>Math.min(5,Math.floor(total/30))
 export function nextStep(v){
   if(!v)return ''
   const held=Object.values(v.infl||{}).filter(d=>d.mine).length
-  if(v.job)return 'Kasti tagasitoomine käib. Suund on kaardil.'
+  if(v.job&&!v.job.result)return 'Jõugu töö käib. Suund on kaardil.'
   if(!v.hideout){
     const cheap=Math.min(...hideouts.filter(h=>!v.taken?.includes(h.id)).map(h=>h.price))
     if(!Number.isFinite(cheap))return 'Kõik peidikud on võetud. Kogu mõjuvõimu, kuni mõni vabaneb.'
     return v.till>=cheap?'Kassas on peidiku jagu raha. '+(v.leader?'Vali peidik.':'Juht saab peidiku valida.'):'Koguge kassasse €'+cheap+' ja ostke peidik. Puudu on €'+(cheap-v.till)+'.'
   }
-  if(!held)return v.jobWait>0?'Tehke linnas asju, mis tõstavad mõjuvõimu. Linnaosa saab '+R.hold+' punktiga.':'Mine peidikusse ja alusta laua juurest: jõugu kast on vaja tagasi tuua.'
-  if(v.members.length<2)return 'Linnaosa on teie. Kutsu keegi kampa, siis läheb kast kiiremini.'
+  if(!held)return v.jobWait>0?'Tehke linnas asju, mis tõstavad mõjuvõimu. Linnaosa saab '+R.hold+' punktiga.':'Mine peidikusse ja vali laua juures jõugu töö.'
+  if(v.members.length<2)return 'Linnaosa on teie. Kutsu keegi kampa, siis läheb töö kiiremini.'
   return 'Hoidke linnaosa: tehke seal iga päev midagi.'
 }
 

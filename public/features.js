@@ -90,7 +90,7 @@ import './work.js'
 import './job-book.js' // B1881: Tööotsad, the paid jobs and missions with guidance
 import './crew.js' // B1740: players' own gangs: the phone app, the chat, the map
 import './crew-hideout.js' // B1740: their hideouts, the signs on doors and walls
-import './crew-job.js' // B1740: the job "Kast tagasi"
+import './crew-job.js' // B1740, B913: the gangs' jobs
 import './tookassa.js' // B1698: health insurance by work, the Töötukassa
 import './club-girls.js' // B1576
 import './concerts-play.js'

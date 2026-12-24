@@ -1,22 +1,16 @@
 // B1740: players' own gangs: the rules, the store (members, till, influence, restart) and what a page may ask.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {mkdtempSync,rmSync} from 'node:fs'
-import {tmpdir} from 'node:os'
-import {join} from 'node:path'
 import * as C from '../public/crew-rules.js'
 import * as K from '../public/crew-job-rules.js'
+import {viewOf} from '../public/crew-jobs.js'
 import {crewStore,tillOf,dayOf} from '../server/crew.mjs'
-import {crewJobs} from '../server/crew-job.mjs'
-import {crewField,crewHello,crewTick,crewJobTick,crewGone,crewDeed,districtAt,mayEnter,crewPrune} from '../server/msg/crew.mjs'
+import {crewTick,crewJobTick,crewGone,crewDeed,districtAt,mayEnter,crewPrune} from '../server/msg/crew.mjs'
 import {moneyStore,start} from '../server/money.mjs'
 import {outlines} from '../server/areas.mjs'
 import {capOf} from '../public/earn-rules.js'
+import {R,T0,day,file,rich,wish,world,together,job} from './crew-world.mjs'
 
-const R=C.R,T0=Date.UTC(2026,11,24,10),day=864e5
-function file(){const tmp=mkdtempSync(join(tmpdir(),'touks-crew-'));return {path:join(tmp,'g.sqlite'),done:()=>rmSync(tmp,{recursive:true,force:true})}}
-const rich=(m,who,n=5000)=>{m.open(who,'tab-aaaaaaaa',T0);if(n)m.adjust(who,n,T0)}
-const wish=(name,o={})=>({name,colour:1,sign:'kilu',...o})
 
 test('names, colours and signs',()=>{
   assert.equal(C.crewName('  Kilu   Karbid '),'Kilu Karbid')
@@ -42,27 +36,6 @@ test('every place of Tallinn has its district and every hideout and crate spot l
   assert.deepEqual([...got].sort(),Object.keys(C.districts).sort())
   for(const h of C.hideouts)for(const r of [0,.5,.99])assert.ok(K.spots[K.pickSpot(h,r)],h.name)
 })
-
-function world(o={}){
-  const f=file(),money=moneyStore(f.path,{MONEY_EARN_BURST:'5000'}),crews=crewStore(f.path,money),jobs=crewJobs(()=>0)
-  const g={f,money,crews,now:T0,sent:[],all:[]}
-  g.w={peers:new Map(),send:(s,m)=>g.sent.push([s.id,m]),all:m=>g.all.push(m),money,crews,crewJobs:jobs,crewMade:new Map(),awayAfter:180000,testState:true,...o}
-  g.join=(name,cash=5000)=>{
-    const id=g.w.peers.size+1,s={id,money:{tab:'tab-aaaaaaaa'}},p={id,uid:'u-'+name,name,room:'city',x:0,y:0,z:0,active:Infinity}
-    rich(money,p.uid,cash);g.w.peers.set(s,p);crewHello(g.w,s,p,g.now)
-    const c={credits:100}
-    const ask=(q,gap=20000)=>{g.now+=gap;g.sent.length=0;crewField.crew({crew:q},{s,p,now:g.now,c,w:g.w});return g.sent.filter(([i,m])=>i===id&&m.crew).at(-1)?.[1].crew}
-    const got=()=>g.sent.filter(([i,m])=>i===id&&m.crew).map(([,m])=>m.crew)
-    return {id,s,p,c,ask,got,cash:()=>money.state(p.uid,g.now).cash}
-  }
-  g.done=()=>{money.close();crews.close();f.done()}
-  return g
-}
-const together=(g,n,first='Mari')=>{
-  const a=g.join(first);a.ask({make:wish('Kilu Karbid')});const out=[a]
-  for(let i=1;i<n;i++){const b=g.join('M'+i);a.ask({invite:b.id});b.ask({yes:a.p.crew});out.push(b)}
-  return out
-}
 
 test('make, invite, accept, refuse, leave, hand over, throw out; one crew per identity',()=>{
   const g=world(),a=g.join('Mari'),b=g.join('Jüri'),d=g.join('Peeter')
@@ -207,11 +180,6 @@ test('the locker takes only what the record has and nothing doubles',()=>{
   const v=a.ask({fetch:{rounds:60,grenades:2}}).view;assert.deepEqual([have.ammo,have.grenades,v.locker.rounds,v.locker.grenades],[150,3,50,0])
   g.done()
 })
-function job(n){
-  const g=world(),all=together(g,n),h=C.hideouts[0],a=all[0]
-  a.ask({put:3000});a.ask({buy:h.id});for(const q of all)Object.assign(q.p,{x:h.x,z:h.z})
-  return {g,all,a,h}
-}
 for(const n of [1,2,4])test('the job for '+n+': guards by the number, the server judges the hits, the crate and the pay',()=>{
   const {g,all,a,h}=job(n)
   a.p.x+=500;assert.equal(a.ask({job:'start'}).why,'far');a.p.x-=500
@@ -243,7 +211,7 @@ test('the job: who falls or goes drops the crate, time runs out, peaceful player
   a.p.dead=1;crewJobTick(g.w,g.now);assert.equal(s.by,0);a.p.dead=0
   b.ask({job:'lift'});assert.equal(s.by,b.id);g.w.peers.delete(b.s);crewGone(g.w,b.p,g.now);assert.equal(s.by,0)
   a.ask({test:{job:'late'}});crewJobTick(g.w,g.now+1);assert.equal(s.result,'late')
-  const {id:_,...rest}=K.view(s);assert.equal(JSON.stringify(rest).includes('u-'),false)
+  const {id:_,...rest}=viewOf(s);assert.equal(JSON.stringify(rest).includes('u-'),false)
   g.done();void h
 })
 test('a crew nobody plays ends and its till goes to the leader',()=>{

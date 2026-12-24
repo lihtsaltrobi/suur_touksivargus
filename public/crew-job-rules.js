@@ -1,20 +1,19 @@
 // B1740: the crew's own job "Kast tagasi": rivals took the crew's crate, somebody brings it back to the hideout. Pure rules
 // shared by the server (server/crew-job.mjs), the page (crew-job.js) and the tests. One to four of the crew: the ones who
 // stand at the hideout when it starts set how many guards wait.
+// The definition the server's engine runs is job, at the end (crew-job-common.js says what it has).
 import {headingOf} from './facing.js'
-export const J={
-  most:4,near:45,          // members at the hideout who count at the start; metres from its point
-  len:12*60e3,wait:20*60e3,show:12e3, // the whole job; the rest until the next one; how long the end stays on the screen
+import {common,rivals,clampPlayers,pickNear} from './crew-job-common.js'
+export {rivals}
+export const J={...common,
+  len:12*60e3,             // the whole job
   hp:60,extra:1,           // each guard; one more of them than there are players
   far:700,farthest:4500,   // metres from the hideout to the crate
-  lift:3,slack:2.5,home:28,// metres to the crate, more on the server for lag, metres from the hideout's point at the end
-  help:80,                 // who is this near when the crate comes home, or has hit a guard, took part
-  pay:60,till:40,          // euros to each who took part, and for each of them to the till
+  lift:3,                  // metres to the crate
   // What a hit does by its kind, judged on the server (as mob-rules.js): gap ms for one player, range in metres.
   kinds:{blow:{dmg:20,gap:350,range:3.5},shot:{dmg:20,gap:150,range:70},car:{dmg:60,gap:1500,range:9},blast:{dmg:60,gap:900,range:12}},
   fire:{gap:2600,range:16,dmg:5,max:2}
 }
-export const rivals='Kapsaste kamp' // invented
 export const names=['Kapsas','Kaalikas','Peet','Redis','Porgand']
 // Open ground in front of real houses (level, reached on foot), a district each.
 export const spots=[
@@ -28,15 +27,12 @@ export const spots=[
   {x:-3831.6,z:6911.9,d:'nomme',name:'Kivimäe tagahoov'},
   {x:-3654,z:-2194.8,d:'pohja',name:'Kopli tagahoov'},
   {x:-3994.6,z:-2092.4,d:'pohja',name:'Kopli ranna hoov'},
-  {x:4869.5,z:2444.3,d:'lasnamae',name:'Väike-Sõjamäe hoov'}
+  {x:4869.5,z:2444.3,d:'lasnamae',name:'Väike-Sõjamäe hoov'},
+  // B913
 ]
 // Which spot this time: one within reach, by r in [0,1), not the last one when there is another.
-export function pickSpot(home,r,last=-1){
-  const ok=spots.map((s,i)=>i).filter(i=>{const d=Math.hypot(spots[i].x-home.x,spots[i].z-home.z);return d>=J.far&&d<=J.farthest})
-  const list=ok.length>1?ok.filter(i=>i!==last):ok
-  return list[Math.floor(r*list.length)]??spots.map((s,i)=>i).sort((a,b)=>Math.hypot(spots[a].x-home.x,spots[a].z-home.z)-Math.hypot(spots[b].x-home.x,spots[b].z-home.z)).find(i=>Math.hypot(spots[i].x-home.x,spots[i].z-home.z)>=300)
-}
-export const guards=players=>Math.max(1,Math.min(J.most,players))+J.extra
+export const pickSpot=(home,r,last=-1)=>pickNear(spots,home,r,last,J)
+export const guards=players=>clampPlayers(players)+J.extra
 export const begin=(id,players,spot,now)=>({id,spot,start:now,end:now+J.len,players,hp:Array(guards(players)).fill(J.hp),by:0,
   crate:{x:spots[spot].x,z:spots[spot].z},last:{},who:[],fires:now+J.fire.gap,result:'',over:0})
 export const standing=s=>s.hp.filter(h=>h>0).length
@@ -82,10 +78,38 @@ export function mayLift(s,q){
 }
 // The carrier loses it when down, gone, in the air or in another place's room (not the hideout's own).
 export const holds=(q,room)=>!!q&&!(q.dead>0)&&!q.heli&&!q.glide&&(q.room==='city'||q.room===room)
-export const view=s=>s&&{id:s.id,spot:s.spot,start:s.start,end:s.end,hp:[...s.hp],by:s.by,crate:{...s.crate},result:s.result,over:s.over,paid:s.paid,till:s.till}
+export const job={
+  id:'kast',name:'Kast tagasi',line:'löö valvurid pikali',len:J.len,
+  pick:(home,r,last)=>pickSpot(home,r,last),
+  begin:({players,spot,now})=>({hp:Array(guards(players)).fill(J.hp),by:0,crate:{x:spots[spot].x,z:spots[spot].z},last:{},fires:now+J.fire.gap}),
+  act(s,q,o,now){
+    if(o.hit){const d=hit(s,q,o.hit.i,o.hit.k,now);return typeof d==='number'?'ok':d}
+    if(o.do==='lift'){const why=mayLift(s,q);if(why==='ok')s.by=q.id;return why}
+    if(o.do==='drop')return job.left(s,q)?'ok':'none'
+    return 'none'
+  },
+  tick(s,mine,now,{home,room,took}){
+    if(s.by){
+      const q=mine.find(q=>q.id===s.by)
+      if(!holds(q,room)){s.by=0;return [{dropped:true}]}
+      if(q.room==='city')s.crate={x:q.x,z:q.z}
+      if(q.room===room||Math.hypot(q.x-home.x,q.z-home.z)<=J.home){
+        took(q)
+        for(const m of mine)if(m.room===q.room&&Math.hypot(m.x-q.x,m.z-q.z)<=J.help)took(m)
+        s.by=0;return [{share:1}]
+      }
+    }else if(phase(s)==='guards'&&now>=s.fires){s.fires=now+J.fire.gap;return targets(s,mine,now).map(shot=>({shot}))}
+    return []
+  },
+  late:()=>0,
+  left(s,q){if(s.by!==q.id)return false;s.by=0;s.crate={x:q.x,z:q.z};return true},
+  view:s=>({hp:[...s.hp],by:s.by,crate:{...s.crate}}),
+  places:s=>[standing(s)?spots[s.spot]:s.crate],
+  district:s=>spots[s.spot].d
+}
 export const words={
   start:n=>rivals+' viis teie kasti minema. '+n+' valvurit ootab, koht on kaardil.',guards:'Lööge valvurid pikali',crate:'Võta kast',lift:'Tõsta kast üles',
   carry:'Vii kast peidikusse',drop:'Kast kukkus maha',mine:'Kast on sinu käes. Vii see peidikusse.',other:name=>name+' kannab kasti. Hoia teda.',
   won:'Kast on kodus!',late:'Aeg sai otsa, kast jäi neile',gone:'Kedagi ei jäänud, kast jäi neile',
-  foot:'Kasti saab tõsta jalgsi',far:'Mine kasti juurde',wait:s=>'Järgmine kord '+Math.max(1,Math.ceil(s/60e3))+' min pärast',home:'Töö algab peidiku laua juurest',on:'Töö juba käib',calm:'Rahulikus režiimis ei saa valvureid lüüa. Vajuta P.'
+  foot:'Kasti saab tõsta jalgsi',far:'Mine kasti juurde',calm:'Rahulikus režiimis ei saa valvureid lüüa. Vajuta P.'
 }

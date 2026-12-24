@@ -424,7 +424,7 @@ if(tookassa){
   setInterval(()=>keepWork(()=>tookassaTick(w,Date.now())),5000).unref()
   setInterval(()=>keepWork(()=>tookassa.save(Date.now())),30000).unref()
 }
-// B1740: players' own gangs: who is in one, its till, hideout, influence over Tallinn's districts and the job "Kast tagasi".
+// B1740: players' own gangs: who is in one, its till, hideout, influence over Tallinn's districts and their jobs (B913).
 // CREWS=off: none of this, nobody is told of any and p.crew stays unset; the tables keep what they have.
 const crews=process.env.CREWS==='off'?null:crewStore(process.env.GRAFFITI_DB,money)
 function keepCrew(fn){try{fn()}catch(e){quiet.hit('error','crew',fault(e),'crew')}}
