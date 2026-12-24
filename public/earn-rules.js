@@ -12,6 +12,7 @@ export const caps={
   care:{each:25,hour:250},
   chores:{each:20,hour:300},
   cider:{each:45,hour:300},
+  clip:{each:20,hour:40},        // B1798: others' likes and views of one's clip, €20 a day (tiksu-rules.js R.money, server only)
   codriver:{each:20,hour:120},   // B1953: a run with the co-driver, by its mark (codriver-rules.js pays)
   crewday:{each:240,hour:240}, // B1740: a day's payment of the held districts, to a crew's till (server/crew.mjs)
   crewjob:{each:160,hour:640}, // B1740: a crew's crate brought back, to each who was there and to the till (server/crew-job.mjs)

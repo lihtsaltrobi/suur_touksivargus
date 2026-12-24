@@ -10,6 +10,7 @@ import {hello as bagsHello} from './bags.mjs'
 import {PROTOCOL} from '../../public/protocol.js'
 import {tookassaHello} from './tookassa.mjs'
 import {crewHello} from './crew.mjs'
+import {tiksuHello} from './tiksu.mjs'
 
 export const social={
   // B1368: the player's identity (server/identity.mjs). The first token a connection shows, or a
@@ -38,6 +39,7 @@ export const social={
     if(kept)w.send(s,{progress:kept})
     try{tookassaHello(w,s,p,now)}catch(e){console.error('tookassa',e.message)} // B1698: the job and the health insurance
     try{crewHello(w,s,p,now)}catch(e){console.error('crew',e.message)} // B1740: the players' gangs and this one's own
+    try{tiksuHello(w,s,p,now)}catch(e){console.error('tiksu',e.message)} // B1798: the reputation a clip brought while away
     // B1623: this identity's gear (server/gear.mjs); on:true also tells the page that purchases go through here.
     if(w.gear){
       let have=null

@@ -26,6 +26,7 @@ export const deeds={
   kevadtuli:{count:'kevadtuled',rep:3,why:'aitasid kevadtuld teha'}, // B883: once the server has settled the fire
   kaarsild:{count:'kaarsild',once:true,rep:3,why:'käisid üle Kaarsilla kaare',first:words.first}, // B1782: the reputation and the word only the first time
   taara:{count:'taara',rep:10,why:'andsid Pudeli-Ennule taarat'}, // B1590: only once the server has counted it
+  clip:{count:'clips',rep:1,why:'sinu klipp meeldis teistele'}, // B1798: once the server has counted the likes
 }
 const crimeRep={[crimes.shooting]:[-2,'tulistasid linnas'],[crimes.pedestrian]:[-4,'sõitsid inimesele otsa'],[crimes.theft]:[-3,'varastasid sõiduki'],
   [crimes.explosion]:[-4,'plahvatus'],[crimes.arson]:[-5,'süütamine'],[crimes.assault]:[-1,'ründasid'],[crimes.shoplifting]:[-3,'poevargus'],[crimes.speeding]:[-1,'kihutasid'],
