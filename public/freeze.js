@@ -9,6 +9,7 @@ import {T} from './art.js'
 import {onUi,onSetup,net,scene,testApi} from './game.js'
 import {EVERY,NAMED,moved,freezes,checking,path} from './freeze-rules.js'
 import {kept} from './still.js'
+import {wake} from './draw-list-rules.js'
 
 const frozen=new WeakSet(),movers=new WeakSet()
 // Marks a mover inside a subtree that is frozen later: it and what hangs on it keep composing their matrices.
@@ -66,9 +67,24 @@ testApi({frozen:check})
 // walked as before, the rest left alone. A kept object whose matrix is made again (updateMatrix) and anything added to
 // a kept one have the whole scene walked once, as before, and the list made anew; so does every WHOLE-th picture, for
 // what sets a kept matrix by itself without touched().
-const live=[],walks={full:0,listed:0,live:0,made:0},WHOLE=16
+const live=[],walks={full:0,listed:0,live:0,made:0,naps:0},WHOLE=16
 let stale=true,left=0
 export function touched(){stale=true}
+// B1982: goes up when something is put into a kept thing or changes its parent, so draw-list.js lays its list out anew.
+export const layout={version:0}
+// Something that moves, far off and out of the picture (draw-list.js): it is placed itself, its parts now and then only.
+const dozing=new WeakSet()
+export function sleep(o,yes){if(yes)dozing.add(o);else if(dozing.has(o))dozing.delete(o)}
+function nap(o){
+  if(o.updateMatrixWorld!==updateMatrixWorld){o.updateMatrixWorld(false);return}
+  if(o.matrixAutoUpdate&&(o.updateMatrix!==plain||!stands(o))){o.updateMatrix();walks.made++}
+  if(!o.matrixWorldNeedsUpdate)return
+  if(o.matrixWorldAutoUpdate===true)o.matrixWorld.multiplyMatrices(o.parent.matrixWorld,o.matrix)
+  o.matrixWorldNeedsUpdate=false
+  // Its parts follow when they are next walked, by whichever walk.
+  const list=o.children
+  for(let i=0;i<list.length;i++)list[i].matrixWorldNeedsUpdate=true
+}
 const {updateMatrix,updateMatrixWorld,add}=T.Object3D.prototype
 // Whether o hangs on kept ones alone up to the walked root: else its mover's own walk reaches it, or it is not shown yet.
 let top=null
@@ -112,11 +128,12 @@ T.Object3D.prototype.updateMatrix=function(){
 const plain=T.Object3D.prototype.updateMatrix
 T.Object3D.prototype.add=function(...list){
   if(aside.has(this)){aside.delete(this);this.parent?.children.push(this)}
-  if(!this.matrixAutoUpdate&&!stale&&apart(this))stale=true
+  if(!this.matrixAutoUpdate){layout.version++;if(!stale&&apart(this))stale=true}
   for(let i=0;i<list.length;i++){
     const o=list[i]
     if(!o?.isObject3D)continue
     o.matrixWorldNeedsUpdate=true
+    if(o.parent)layout.version++
     if(o.parent&&aside.has(o))aside.delete(o) // it has a new parent, in the ordinary way
   }
   return add.apply(this,list)
@@ -148,7 +165,8 @@ export function listed(root){
       return walk.call(this,force)
     }
     walks.listed++
-    for(let i=0;i<live.length;i++)step(live[i],false)
+    const turn=walks.listed%wake
+    for(let i=0;i<live.length;i++)if(i%wake!==turn&&dozing.has(live[i])){walks.naps++;nap(live[i])}else step(live[i],false)
   }
   return root
 }

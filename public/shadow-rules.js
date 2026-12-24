@@ -335,6 +335,8 @@ const kept={every:8,stride:2.5}
 export const keptBy=[null,null,kept,kept,kept]
 const byTier=(list,tier)=>list[Math.max(0,Math.min(list.length-1,Math.trunc(tier)||0))]
 export const keptFor=tier=>byTier(keptBy,tier)
+// B1982: whether what moves keeps the shadow of the last frame in this one (csm.js; not when the kept part is due).
+export const rests=(tier,frame)=>tier>=3&&frame%2===1
 // last, now: {at, way}, last with its frame. Whether the still things are drawn again.
 export function renew(k,frame,last,now){
   if(!last||frame<last.frame||frame-last.frame>=k.every)return true

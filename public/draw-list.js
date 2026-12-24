@@ -1,0 +1,127 @@
+// B1982: what three.js looks through for a picture. It walks the whole scene each time (some 1900 things in the centre, of
+// which 240 are in the picture), asking its frustum about every mesh, and walks past the seven hundred empty groups the
+// tiles' merged meshes left. Here the scene is laid out in a flat list instead: each still thing that draws by itself
+// (freeze.js: its matrix and its parents' are kept) and each group that moves, as one. For a picture the list is gone
+// through once, each a ball against the camera's planes in plain numbers, and three.js is handed the ones left, in the
+// same order, as the scene's children: it asks its own questions about those as ever, so the picture is the same.
+// The list is handed over between the scene's onBeforeRender (its matrices are made by then) and the shadow maps
+// (csm.js), which walk the real scene, so nothing but three.js's own search sees it.
+// It is laid out anew when something was added to a kept thing (freeze.js layout) and every so many pictures.
+import {T} from './art.js'
+import {G,onSetup,renderer,scene,testApi} from './game.js'
+import {layout,sleep} from './freeze.js'
+import {away} from './put-away.js'
+import {isWebGPU} from './renderer-rules.js'
+import {again,room,asleep} from './draw-list-rules.js'
+
+const draws=o=>o.isMesh||o.isLine||o.isPoints
+// what: 0 a still thing that draws, 1 always handed over, 2 a group (or thing) that moves.
+const all=[],what=[],parents=[],reach=new WeakMap(),out=[]
+const planes=new Float64Array(24),view=new T.Matrix4(),frustum=new T.Frustum()
+const stats={on:true,all:0,given:0,laid:0}
+let laid=-1,left=0,own=null,turn=0
+
+function ballOf(o){
+  if(o.boundingSphere!==undefined){if(o.boundingSphere===null)o.computeBoundingSphere?.();return o.boundingSphere}
+  const g=o.geometry
+  if(g&&!g.boundingSphere)g.computeBoundingSphere()
+  return g?g.boundingSphere:null
+}
+function lay(){
+  all.length=what.length=parents.length=0
+  const put=(o,k)=>{all.push(o);what.push(k);parents.push(o.parent)}
+  const walk=o=>{
+    const list=away.get(o)||o.children
+    for(let i=0;i<list.length;i++){
+      const c=list[i]
+      if(c.isLight){put(c,1);continue}
+      if(c.matrixAutoUpdate){put(c,2);continue}
+      const kids=away.get(c)||c.children
+      // With things hung on it three.js goes on to those by itself; a group's own order holds for all in it.
+      if((draws(c)||c.isSprite)&&(kids.length||!c.frustumCulled||c.isSprite)||c.isLOD||c.isGroup&&c.renderOrder){put(c,1);continue}
+      if(draws(c)){put(c,0);continue}
+      if(kids.length)walk(c)
+    }
+  }
+  walk(scene)
+  laid=layout.version;left=again;stats.laid++;stats.all=all.length
+}
+// The farthest a part of a moving thing has been from its origin in metres; Infinity when that cannot be told.
+function farthest(o,known){
+  const e=o.matrixWorld.elements,x=e[12],y=e[13],z=e[14]
+  let far=known
+  const walk=q=>{
+    if(q.isSprite||q.isLight||q.isInstancedMesh||q.isBatchedMesh||draws(q)&&!q.frustumCulled){far=Infinity;return}
+    if(draws(q)){
+      const s=ballOf(q)
+      if(!s||!(s.radius>=0)){if(!s||s.radius!==-1)far=Infinity}
+      else{
+        const m=q.matrixWorld.elements,c=s.center
+        const dx=m[0]*c.x+m[4]*c.y+m[8]*c.z+m[12]-x,dy=m[1]*c.x+m[5]*c.y+m[9]*c.z+m[13]-y,dz=m[2]*c.x+m[6]*c.y+m[10]*c.z+m[14]-z
+        const d=Math.sqrt(dx*dx+dy*dy+dz*dz)+s.radius*q.matrixWorld.getMaxScaleOnAxis()
+        if(d>far)far=d
+      }
+    }
+    for(let i=0;i<q.children.length&&far!==Infinity;i++)walk(q.children[i])
+  }
+  walk(o)
+  return far
+}
+const outside=(x,y,z,r)=>{
+  for(let i=0;i<24;i+=4)if(planes[i]*x+planes[i+1]*y+planes[i+2]*z+planes[i+3]<-r)return true
+  return false
+}
+// Still in the scene where it was, and shown.
+function shown(o,parent){
+  if(o.parent!==parent)return false
+  for(;o;o=o.parent){if(!o.visible)return false;if(o===scene)return true}
+  return false
+}
+function pick(camera){
+  if(laid!==layout.version||--left<=0)lay()
+  frustum.setFromProjectionMatrix(view.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
+  for(let i=0;i<6;i++){const p=frustum.planes[i];planes[i*4]=p.normal.x;planes[i*4+1]=p.normal.y;planes[i*4+2]=p.normal.z;planes[i*4+3]=p.constant}
+  const c=camera.matrixWorld.elements
+  out.length=0;turn++
+  for(let i=0;i<all.length;i++){
+    const o=all[i],k=what[i]
+    if(!o.visible)continue
+    if(k===0){
+      if(o.isInstancedMesh&&!o.count)continue
+      const s=o.frustumCulled?ballOf(o):null
+      if(s){
+        const m=o.matrixWorld.elements,q=s.center
+        const r=s.radius*Math.sqrt(Math.max(m[0]*m[0]+m[1]*m[1]+m[2]*m[2],m[4]*m[4]+m[5]*m[5]+m[6]*m[6],m[8]*m[8]+m[9]*m[9]+m[10]*m[10]))
+        if(outside(m[0]*q.x+m[4]*q.y+m[8]*q.z+m[12],m[1]*q.x+m[5]*q.y+m[9]*q.z+m[13],m[2]*q.x+m[6]*q.y+m[10]*q.z+m[14],r))continue
+      }
+    }else if(k===2){
+      // An actor unseen.js has put away for this picture has nothing to draw.
+      if(!o.children.length&&!draws(o)&&!o.isSprite)continue
+      const m=o.matrixWorld.elements
+      let q=reach.get(o)
+      // Measured when first seen, and again now and then: it keeps the farthest it has been.
+      if(!q)reach.set(o,q={far:farthest(o,-1),at:turn%again})
+      else if(q.at===turn%again&&q.far!==Infinity)q.far=farthest(o,q.far)
+      if(q.far!==Infinity&&q.far>=0){
+        const r=room(q.far),x=m[12],y=m[13],z=m[14],off=outside(x,y,z,r)
+        sleep(o,off&&G.quality>=2&&asleep(Math.hypot(x-c[12],y-c[13],z-c[14])-r))
+        if(off)continue
+      }else sleep(o,false)
+    }
+    if(shown(o,parents[i]))out.push(o)
+  }
+  stats.given=out.length
+  return out
+}
+// The scene as it is, for whatever comes after three.js's search.
+export function whole(){if(own){scene.children=own;own=null}}
+onSetup(()=>{
+  if(isWebGPU(renderer)||!scene.onBeforeRender)return
+  scene.onBeforeRender=(r,s,camera)=>{
+    whole()
+    if(!stats.on||r!==renderer||camera.isArrayCamera)return
+    const list=pick(camera)
+    own=scene.children;scene.children=list
+  }
+})
+testApi({drawList:stats})

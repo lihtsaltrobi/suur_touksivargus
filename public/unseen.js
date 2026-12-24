@@ -19,6 +19,7 @@ import {range,simpler,layerOf,layerRange} from './lod-rules.js'
 import {farCarsCast,nearBox} from './shadow-rules.js'
 import {begin as beginTiny,end as endTiny} from './tiny.js'
 import {away} from './put-away.js'
+import {whole as wholeScene} from './draw-list.js'
 import {isWebGPU} from './renderer-rules.js'
 import {variant,quiet,drawable,casts} from './precompile.js'
 import {standsIn} from './precompile-rules.js' // B1982
@@ -387,7 +388,7 @@ export function show(render){
   for(const g of put){away.set(g,g.children);g.children=none}
   if(!w.game)beginTiny(G.quality,camera,tall)
   try{render()}finally{
-    endTiny()
+    endTiny();wholeScene() // B1982: also when the picture failed half-way
     for(const [g,list] of away)g.children=list
     away.clear()
     restore(undo)

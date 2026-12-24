@@ -8,13 +8,14 @@
 // (shadow-rules.js cheap), so a house's shadow stands on the road 150 m ahead there too.
 // B1705: the sun's own map, drawn every frame, no longer walks the whole scene either: nearcast.js lists its casters.
 import {T} from './art.js'
-import {keptFor,renew,kitsCast,near,cascadesFor,plan,texel,axes,snap,centre,depth,biases,due,caster,gather,off,patchPars,patchVertexPars,patchVertex,patchLights,fullScene} from './shadow-rules.js'
+import {rests,keptFor,renew,kitsCast,near,cascadesFor,plan,texel,axes,snap,centre,depth,biases,due,caster,gather,off,patchPars,patchVertexPars,patchVertex,patchLights,fullScene} from './shadow-rules.js'
 import {level} from './quality.js'
 import {isWebGPU} from './renderer-rules.js'
 import {nearCasters,radiusOf,shown} from './nearcast.js'
 import {casting} from './tiny.js'
 import {keptDepth,slimColor} from './kept-depth.js'
 import {G,w,town,onFrame,testApi} from './game.js'
+import {whole as wholeScene} from './draw-list.js'
 
 const C=T.ShaderChunk
 C.shadowmap_pars_fragment=patchPars(C.shadowmap_pars_fragment)
@@ -22,7 +23,7 @@ C.shadowmap_pars_vertex=patchVertexPars(C.shadowmap_pars_vertex);C.shadowmap_ver
 C.lights_fragment_begin=patchLights(C.lights_fragment_begin)
 
 const outside=new T.Matrix4().set(...off),look=new T.Vector3(),way=new T.Vector3(),offset=new T.Vector3()
-const parts=[],stats={near:{calls:0,triangles:0},cascades:[]}
+const parts=[],stats={near:{calls:0,triangles:0},cascades:[],rest:true}
 let frame=0,built=[near],nearOf=null
 onFrame(600,()=>{frame++})
 
@@ -55,6 +56,7 @@ export function cascades(scene,sun,renderer){
   let found=[],foundAt=-gather,placed=-1
   const nearList=[],others=[],dueList=[],lit=[],moving=[],layer=keptDepth(renderer)
   sm.render=function(lights,root,camera){
+    wholeScene() // B1982: three.js has found what is in the picture
     if(root!==scene||!lights.length)return draw.call(this,lights,root,camera)
     nearList.length=dueList.length=0
     for(const l of lights)if(!l.shadow.camera.userData.cascade)nearList.push(l)
@@ -75,6 +77,8 @@ export function cascades(scene,sun,renderer){
       if(keep&&parts.length)casting(G.quality,()=>{
         // B1837: what stands still is drawn now and then and kept (shadow-rules.js keptBy), what moves every frame over it.
         moving.length=0
+        // B1982: on the lowest tiers those are drawn every other frame; the map stands as it was in between.
+        if(!held.renew&&stats.rest&&rests(G.quality,frame))return
         const stand=casters.list(sun,frame,moving,held.renew),list=stand.children
         if(held.renew){
           if(!kitsCast(G.quality)){let n=0;for(const o of list)if(!o.userData.facadeKit)list[n++]=o;list.length=n}
