@@ -853,3 +853,16 @@ body.cutscene #codriver{visibility:hidden}
 #gymPads small{display:block;font-size:13px;font-weight:600}#gymPads .on{background:var(--gold);color:var(--ink)}
 #gymPads [data-key=KeyA]{left:20px}#gymPads :is([data-key=KeyD],[data-key=KeyF]){right:20px}#gymPads [data-key=KeyF]{border-radius:34px;width:150px}
 @media(max-width:760px){#gym{top:212px}}
+/* B1943: fishing: how far the cast goes, how tight the line is, and the card of a catch. */
+#fishing{position:fixed;z-index:1;left:50%;top:25%;width:min(62vw,400px);transform:translateX(-50%);pointer-events:none;text-align:center;color:#fff;font:700 15px/20px DM,Arial}#fishing[hidden],#fishCard[hidden]{display:none}
+#fishing b,#fishing span{display:inline-block;padding:3px 13px;border-radius:14px;background:#0f1a2bd9;white-space:nowrap}#fishing span{font-weight:500;font-size:13px}
+#fishing div{position:relative;height:16px;margin:7px 0;border-radius:10px;box-shadow:0 2px 8px #0008}
+#fishing i{position:absolute;top:-6px;width:8px;height:28px;margin-left:-4px;border-radius:4px;background:#fff;box-shadow:0 0 0 2px #152032}
+#fishing[class^=cast] div{background:linear-gradient(90deg,#8fd8ff,#1f5f9c)}#fishing.good b,#fishing.good span{background:#0d6b46}
+#fishing[class^=line] div{background:linear-gradient(90deg,#4aa3ff,#4aa3ff 13%,#59f7ac 20%,#59f7ac 66%,#ffca28 80%,#ff5268 90%)}#fishing.red b{background:#c02b38}#fishing.loose b{background:#1d62b0}
+#fishCard{position:fixed;z-index:1;left:50%;top:21%;transform:translateX(-50%);display:grid;gap:2px;padding:12px 24px 13px;border-radius:16px;background:#0f2a3aed;color:#fff;box-shadow:0 5px 18px #0007;text-align:center;font:500 14px/19px DM,Arial;pointer-events:none;animation:fishIn .28s ease-out;max-width:80vw}
+#fishCard b{font-size:17px}#fishCard strong{font-size:27px;line-height:32px;white-space:nowrap}#fishCard strong:empty{display:none}#fishCard.best{background:#0d5b45f2}#fishCard.back{background:#4a3d1bed}
+@keyframes fishIn{from{opacity:0;transform:translate(-50%,14px) scale(.92)}}
+.touch #fishing{top:18%;width:min(44vw,360px)}
+#fishing.bite div,#fishing.bite span{display:none}#fishing.bite b{background:#c02b38;font-size:18px;padding:6px 18px}.touch #fishCard{top:19%}
+@media (max-height:480px){#fishCard{padding:7px 18px}#fishCard strong{font-size:21px;line-height:25px}}

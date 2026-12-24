@@ -17,6 +17,7 @@ import {voiced as jasper} from '../public/jasper-rules.js'
 import {voiced as inkasso} from '../public/inkasso-rules.js'
 import {voiced as codriver} from '../public/codriver-lines.js'
 import {voiced as favours} from '../public/favours-rules.js'
+import {voiced as anglers} from '../public/fish-rules.js'
 import {voiced as story} from '../public/story-rules.js'
 
 const root=join(dirname(fileURLToPath(import.meta.url)),'..')
@@ -121,6 +122,8 @@ export function collect(dir=join(root,'public')){
   for(const {text,mood} of codriver){const id=voiceId(text);if(!seen.has(id))seen.set(id,{id,text:voiceText(text),speaker:'codriver',voice:'m2',mood,file:'public/codriver-lines.js'})}
   // B1795: the favours for passers-by, each line in its speaker's voice.
   for(const {who,voice,text} of favours){const id=voiceId(text);if(!seen.has(id))seen.set(id,{id,text:voiceText(text),speaker:'favours:'+who,voice,file:'public/favours-rules.js'})}
+  // B1943: the old anglers at the three waters, an older man's voice.
+  for(const text of anglers()){const id=voiceId(text);if(!seen.has(id))seen.set(id,{id,text:voiceText(text),speaker:'angler',voice:'m2',file:'public/fish-rules.js'})}
   // B1585: the story's cutscenes (story-rules.js), each line in its speaker's voice.
   for(const {who,voice,text} of story){const id=voiceId(text);if(!seen.has(id))seen.set(id,{id,text:voiceText(text),speaker:'story:'+who,voice,file:'public/story-rules.js'})}
   for(const [k,t] of talks.entries())for(const [g,text] of t.lines){const id=voiceId(text);if(!seen.has(id))seen.set(id,{id,text:voiceText(text),speaker:'chats:'+g,voice:g,file:'public/chats-talk.js:talk'+k})}

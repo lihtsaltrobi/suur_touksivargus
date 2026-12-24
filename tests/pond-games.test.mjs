@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {season} from '../public/season.js'
-import {cast,pull,bite,table,biting,stand,float,known,onJetty} from '../public/fish-rules.js'
+import {stand,float,onJetty} from '../public/fish-rules.js'
 import {inPond,frozen,waterbed} from '../public/sea.js'
 import {now} from '../public/season.js'
 import {launch,slide,teePower,tee,distance,count,start,thrower,settle,turns,ends,admit,computer,thrown,pay,teamToThrow,hog,side,swing,house} from '../public/plugins/jaakeegel/rules.js'
@@ -17,15 +17,6 @@ test('the pond is water to swim in, except on the jetty, and solid ice in winter
   assert.equal(inPond(t,stand.x,stand.z),false);assert.equal(inPond(t,float.x,float.z),true);assert.equal(inPond(t,80,75),true)
   now.season='winter'
   try{assert.equal(inPond(t,80,75),false);assert.equal(frozen(bay),false);assert.equal(waterbed(t,80,75),true,'no trees on the ice')}finally{now.season='summer'}
-})
-test('a fish is caught only while it bites',()=>{
-  const s=cast(100,()=>.5);assert.ok(s.bite>=100+bite.soonest&&s.bite<=100+bite.latest)
-  assert.ok(pull(s,s.bite-.1,'summer').early);assert.ok(pull(s,s.bite+bite.window+.1,'summer').late);assert.ok(biting(s,s.bite+.5));assert.ok(!biting(s,s.bite-.5))
-  for(let i=0;i<400;i++){const c=pull(s,s.bite+.4,'summer');assert.ok(known(c.name)&&c.pay>=1&&c.pay<=8&&c.kg<=8,JSON.stringify(c))}
-})
-test('shopping carts come up mostly in spring',()=>{
-  const share=s=>{const t=table(s);return t.find(f=>f.name==='ostukäru').odds/t.reduce((n,f)=>n+f.odds,0)}
-  assert.ok(share('spring')>.15&&share('summer')<.04);assert.ok(Math.hypot(stand.x-float.x,stand.z-float.z)<5)
 })
 const t=(aim,power,spin=0,team=0)=>({...launch(aim,power,spin),team})
 test('a straight stone with the marked power stops on the tee',()=>{

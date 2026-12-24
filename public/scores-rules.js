@@ -24,7 +24,7 @@ export const games={
   'gym-run':{name:'Jõusaal · jooksulint',unit:'belt',min:8,max:28,plugin:'gym',server:true},
   eksam:{name:'Inimkonna viimane eksam',unit:'%',min:10,max:100},
   tiibvari:{name:'Tiibvari · punktilend',unit:'p',min:1,max:790,server:true}, // B1944: judged by the server (server/glider-course.mjs)
-  kala:{name:'Kalapüük · suurim kala',unit:'kg',min:.01,max:50}
+  kala:{name:'Kalapüük · suurim kala',unit:'kg',min:.01,max:50,server:true} // B1943: weighed by the server (server/msg/fishing.mjs)
 }
 export const board={size:10,gap:1000,name:24}
 // Whether a sent result can stand: a known game and a finite value within its bounds.

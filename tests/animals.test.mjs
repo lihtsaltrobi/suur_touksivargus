@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {T} from '../public/art.js'
 import {breeds,moods} from '../public/pet-rules.js'
 import {animalKind,animal,kinds,flee,perch,scare,flightTime,pigeon,catchFish} from '../public/animals.js'
-import {table} from '../public/fish-rules.js'
+import {kinds as fishes} from '../public/fish-rules.js'
 import {statSync} from 'node:fs'
 import {modelled,shapeNames,street,leashed} from '../public/animal-model.js'
 import {strip,standoff} from '../public/stroke-rules.js'
@@ -28,17 +28,19 @@ test('wildlife keeps its ground height and independent ear and tail motion',()=>
 
 test('each real catch has a moving tail and shares both meshes across weights',()=>{
   const root=new T.Group()
-  for(const {name,kg} of table('spring')){
-    if(!kg){assert.equal(catchFish(root,name,1),null);continue}
+  for(const [name,{kg}] of Object.entries(fishes)){
     const small=catchFish(root,name,kg[0]),large=catchFish(root,name,kg[1])
     assert.ok(small.scale.x<large.scale.x)
-    assert.equal(small.children.length,2)
-    small.children.forEach((g,i)=>assert.equal(g.children[0].geometry,large.children[i].children[0].geometry))
+    // B1943: the kinds of the sea and the river stand in a group of their build.
+    const parts=o=>o.children.length===1?o.children[0].children:o.children
+    assert.equal(parts(small).length,2)
+    parts(small).forEach((g,i)=>assert.equal(g.children[0].geometry,parts(large)[i].children[0].geometry))
     small.userData.animate(.12)
-    assert.notEqual(small.children[1].rotation.y,large.children[1].rotation.y)
+    assert.notEqual(parts(small)[1].rotation.y,parts(large)[1].rotation.y)
+    assert.ok(catchFish(root,name,1,60).scale.x>catchFish(root,name,1,20).scale.x)
   }
   assert.equal(catchFish(root,'ahven',NaN),null)
-  assert.equal(catchFish(root,'unknown',1),null)
+  assert.equal(catchFish(root,'unknown',1),null);assert.equal(catchFish(root,'kummik',1),null)
 })
 
 test('the seed cycles through every kind of animal',()=>{

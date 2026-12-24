@@ -44,13 +44,15 @@ function draw(b,i){
 export function touchControls({pad,fire,aim,next}){
   let root=null,stick=null,last=''
   const press=(code,type='keydown')=>document.body.dispatchEvent(new KeyboardEvent(type,{code,key:'',bubbles:true}))
-  const held=new Map()
+  const held=new Map();let pressed=false
   function down(e){
     const b=e.target.closest('button');if(!b||!root.contains(b))return
+    pressed=!!b.dataset.press
     // Opening a dialog on touch-down lets the same tap click a choice
     // under the finger. Complete a city interaction on the click instead.
     // ⏩ may open the stop list too (B1490).
-    if(!root.dataset.game&&b.matches('.act[data-key="KeyE"]')||b.matches('.skip'))return
+    // B1943: an action that is held (a cast) goes down with the finger.
+    if(!root.dataset.game&&b.matches('.act[data-key="KeyE"]:not([data-press])')||b.matches('.skip'))return
     e.preventDefault();b.setPointerCapture?.(e.pointerId)
     const code=b.dataset.key,hold=b.dataset.hold,entry={b,code,hold,guard:null}
     b.classList.add('on')
@@ -109,7 +111,7 @@ export function touchControls({pad,fire,aim,next}){
     root=document.createElement('div');root.id='pad';root.innerHTML=html
     document.body.append(root)
     root.querySelector('.act').addEventListener('click',e=>{
-      if(!root.dataset.game&&e.currentTarget.dataset.key==='KeyE'){
+      if(!root.dataset.game&&e.currentTarget.dataset.key==='KeyE'&&!pressed){
         press('KeyE');press('KeyE','keyup')
       }
     })
@@ -139,6 +141,7 @@ export function touchControls({pad,fire,aim,next}){
       if(act){
         const code=keyCode(act[0])
         if(button.dataset.key!==code)button.dataset.key=code
+        if(!!act[2]!==!!button.dataset.press){if(act[2])button.dataset.press=1;else delete button.dataset.press}
         // B1650: what it does, without the key. Plugin labels may contain player names: text only.
         const text=forTouch(act[1],roomKeys[s.room]||s.court||[])
         if(button.textContent!==text)button.textContent=text

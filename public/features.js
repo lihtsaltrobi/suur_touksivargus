@@ -43,6 +43,7 @@ import './bosscar.js'
 import './heli.js'
 import './care.js'
 import './favours.js' // B1795
+import './fish-book.js' // B1943
 import './stats.js'
 import './city-trip.js'
 import './taxi-road.js'

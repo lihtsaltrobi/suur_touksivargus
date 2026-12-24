@@ -7,7 +7,7 @@ import {desks,levels} from './desk-rules.js'
 import {spot} from './venues.js'
 import {errands,fruitDay,fridge} from './errand-rules.js'
 import {upstairs} from './office-rules.js'
-import {stand,table} from './fish-rules.js'
+import {spots,names as fish,payOf,kinds as fishKinds,junk} from './fish-rules.js'
 import {kinds as chores} from './chores-rules.js'
 import {middle as farm,site} from './farm-rules.js'
 import {produce} from './farm-trade-rules.js'
@@ -53,9 +53,9 @@ register({id:'errand',kind:'job',title:'Poeskäik kontorile',line:'Osta kontoril
   steps:['Mine Industry62 majja','Mine trepikojast 3. korrusele ja võta külmkapilt nimekiri','Korja Toidupoest nimekirja kaubad','Maksa kassas','Vii kaubad 3. korrusele külmkapi juurde']})
 register({id:'desk',kind:'job',title:'Programmeerija',line:'Lahenda kontoris arvuti taga tööpileteid.',at:{...spot(desks[0]),label:'Industry62'},pay:()=>span(levels.map(l=>l.pay),' pilet'),earns:['desk'],
   steps:['Mine Industry62 majja','Mine trepikojast 3. korrusele arvuti taha','Võta tööpilet ja lahenda see']})
-register({id:'fishing',kind:'job',simple:true,title:'Kalapüük',line:'Püüa Šnelli tiigi sillalt kala.',at:{x:stand.x,z:stand.z,label:'Šnelli tiik'},
-  pay:()=>span(table('summer').flatMap(f=>f.kg?f.kg.map(k=>Math.max(1,Math.round(k))):[f.pay]),' kala'),earns:['fishing'],
-  steps:['Mine Šnelli tiigi paadisilla otsa','Viska õng vette','Oota, kuni kork vajub','Tõmba kohe!']})
+register({id:'fishing',kind:'job',simple:true,title:'Kalapüük',line:'Püüa kala tiigist, merest või jõest. Loe vett, viska ja väsita.',at:Object.values(spots).map(s=>({x:s.x,z:s.z,label:s.name})),
+  pay:()=>span([...fish.flatMap(n=>fishKinds[n].kg.map(kg=>payOf(n,kg,1e3))),...Object.keys(junk).map(n=>payOf(n))],' kala'),earns:['fishing'],
+  steps:['Mine paadisilla, kai või kalda servale','Hoia ja lase lahti: õng lendab märgi peale','Vaata korki ja tõmba kohe, kui kala võtab','Suur kala: keri, ja kui ta jookseb, anna järele']})
 register({id:'chores',kind:'job',simple:true,title:'Abitöö külas',line:'Aita kohalikku mõne väikse asjaga.',at:()=>null,pay:()=>span(Object.values(chores).map(k=>k.pay)),earns:['chores'],
   steps:['Mine hüüumärgiga postini','Räägi abivajajaga','Tee töö ära','Mine tagasi abivajaja juurde']})
 register({id:'codriver',kind:'job',title:'Sõida kaardilugejaga',line:'Vii närviline Kaardi-Heldur tervelt kohale.',needs:'autot',at:drives.map(q=>q.from),near:30,

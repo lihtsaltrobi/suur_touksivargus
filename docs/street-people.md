@@ -18,6 +18,7 @@ A shot, a blow, a vehicle or a blast then puts them on the ground, they get up a
 | Motorcade guards | yes, stay down, shoot back | yes | both down is a won fight |
 | Helmi, Malle, Härra Arvo, Ema Kertu | yes | yes | the help pauses, ask again |
 | Those who ask for a favour (B1795: Mirjam, Taavet, Õie, Riho, Kaspar, Ilze, Meeli, Uno, Albert, Linda, Sulev, Aime) and the builder, the queue, the seller and the three by the gate | yes | yes | the favour ends without a cost, others may ask later |
+| The old anglers Tiigi-Jaan, Kai-Kustas and Emajõe Eevald (B1943) | yes | their own word on what bites now, in `fish-rules.js` | no advice until they are up |
 | Kaarel, Andrus, Liis and the band | yes | yes | a match of viis miinust ends |
 | Jasper, Kapajev, Kadri, Treener Välk, Vana Villem, smugglers, Enn, mayors, ticket clerk, cashier | yes | yes | no trade; Kapajev's work stops |
 | Hitchhiker, gift courier, Inkasso-Ilmar | yes | yes | they wait |

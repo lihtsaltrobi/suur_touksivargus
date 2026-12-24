@@ -232,24 +232,36 @@ export function animal(g,kind,seed=0,breed,mood){
   return o
 }
 
-// Only the five species in the pond get a model. Weight changes the scale,
+// Every kind of fish-rules.js gets a model. Weight changes the scale,
 // never the geometry cache key. The tail has its own pivot at the peduncle.
 const catches=new Map([
   ['särg',[0x91acc1,0xe8522d,.153]],
   ['ahven',[0x78914b,0xff722c,.195]],
   ['linask',[0x75803f,0x684a2e,.178]],
   ['haug',[0x547951,0xba933c,.109]],
-  ['karpkala',[0xc38938,0x915626,.222]]
+  ['karpkala',[0xc38938,0x915626,.222]],
+  // B1943: the sea and the river. The last ones: how wide, high and long against the shape, and how far it is rolled over.
+  ['latikas',[0x9a957c,0x55534d,.222,[.72,1.22,.95]]],
+  ['koha',[0x7f8a70,0xb9b08c,.195,[.85,.72,1.14]]],
+  ['säinas',[0x8fa0a6,0xc8402c,.153,[1.05,1.12,1]]],
+  ['luts',[0x5f5337,0x4f4430,.178,[.95,.66,1.25]]],
+  ['räim',[0x6f9fb3,0x9fb4bd,.153,[.7,.8,.95]]],
+  ['tuulehaug',[0x4aa39c,0x3f8f88,.109,[.55,.6,1.2]]],
+  ['meriforell',[0x8d9aa5,0x6d7a84,.153,[1.1,1.1,1.15]]],
+  ['lest',[0x84714a,0x9c7f45,.178,[.42,1.55,.95],1.35]],
+  ['ümarmudil',[0x6d6450,0x5d5646,.195,[1.3,.8,.82]]]
 ])
-export function catchFish(parent,name,kg){
+// cm: its true length (B1943); without it the size follows from the weight as before.
+export function catchFish(parent,name,kg,cm){
   const palette=catches.get(name)
   if(!palette||!Number.isFinite(kg)||kg<=0)return null
-  const o=group(parent),body=group(o),tail=group(o,0,0,.179)
+  const o=group(parent),[,,,build,roll=0]=palette,inner=build?group(o):o,body=group(inner),tail=group(inner,0,0,.179)
+  if(build){inner.scale.set(...build);inner.rotation.z=roll;tail.scale.z=1/build[2]**.5}
   if(wildlife())caught(body,tail,name)
   else fishOfBalls(body,tail,name,palette)
   bake(body,'pond-body-'+name)
   bake(tail,'pond-tail-'+name)
-  o.scale.setScalar(Math.min(1.9,.61+.45*Math.cbrt(kg)))
+  o.scale.setScalar(cm?Math.max(.42,cm*.0225/(build?.[2]||1)):Math.min(1.9,.61+.45*Math.cbrt(kg)))
   o.userData.animate=t=>{tail.rotation.y=.56*Math.sin(t*21);o.rotation.z=.14*Math.sin(t*12)}
   return o
 }

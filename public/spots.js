@@ -18,7 +18,7 @@ import {stops} from './rail.js'
 import {areas} from './ski.js'
 import {arms,jaam,outside} from './plugins/tunnel/rules.js'
 import {memorials} from './cemetery-rules.js'
-import {jetty} from './fish-rules.js'
+import {spots as waters} from './fish-rules.js'
 import {shops} from './shop-rules.js'
 import {spot as busker} from './busker-rules.js'
 import {ruupor,who as maestro} from './maestro-rules.js'
@@ -57,7 +57,7 @@ export function spots(plugins,now=Date.now()){
     {kind:'sight',name:loco.name,...front}, // B1451
     {kind:'game',name:'Kopteriplats',x:helipad.x,z:helipad.z,always:true},
     {kind:'game',name:'Lennuväli · oma lennuk ja kopter',x:hangar.x,z:hangar.z,always:true}, // B1395
-    {kind:'game',name:'Kalapüük · Šnelli tiik',x:jetty.x,z:jetty.z},
+    ...Object.values(waters).map(s=>({kind:'game',name:'Kalapüük · '+s.name,x:s.x,z:s.z})),
     ...arms.filter(a=>a!==jaam).map(a=>({kind:'sight',name:'Tunnel · '+a.name,...outside(a)})),
     ...plugins.map(({id,manifest:m})=>({kind:id==='home'?'home':'game',name:m.name+(m.city?' · '+m.city:''),...local(...m.at),badge:false})),
     ...stops.map(s=>({kind:'station',name:s.name==='Tallinn'?s.label:s.label+' jaam',x:s.x,z:s.z,badge:false})),

@@ -114,10 +114,22 @@ export function wild(parent,kind,fur){
 }
 
 // ---- A catch: the trunk, and the tail round where it bends.
-const fish={'särg':'roach',ahven:'perch',linask:'tench',haug:'pike',karpkala:'carp'}
+const fish={'särg':'roach',ahven:'perch',linask:'tench',haug:'pike',karpkala:'carp',latikas:'carp',koha:'perch','säinas':'roach',luts:'tench','räim':'roach',tuulehaug:'pike',meriforell:'roach',lest:'tench','ümarmudil':'perch'}
+// B1943: the fish of the sea and the river are the same five shapes in other colours (animals.js gives their build).
+const coats={
+  latikas:{back:0x76796a,flank:0xa9a287,belly:0xe6dfc6,fin:0x55534d,lip:0xc9bd9c},
+  koha:{back:0x6e7a62,flank:0x9aa387,belly:0xf0eedd,bar:0x4f5a48,dorsal:0x5f6b58,fin:0xb9b08c},
+  'säinas':{back:0x5f7480,flank:0xb9c3c4,belly:0xf6f3ea,fin:0xc8402c},
+  luts:{back:0x4b4230,flank:0x6f6140,belly:0xd8cba4,fin:0x4f4430},
+  'räim':{back:0x2f6e86,flank:0xc3d3da,belly:0xf7f8f6,fin:0x9fb4bd},
+  tuulehaug:{back:0x1f7f79,flank:0xa9d2cf,belly:0xf4f8f6,spot:0xa9d2cf,fin:0x3f8f88,iris:0xe9e3b0},
+  meriforell:{back:0x4d6070,flank:0xc2cbd2,belly:0xf8f8f5,fin:0x6d7a84},
+  lest:{back:0x7c6a45,flank:0x8d7a50,belly:0xeee6d2,fin:0x9c7f45},
+  'ümarmudil':{back:0x5d5646,flank:0x857b63,belly:0xd9cfb4,bar:0x413b30,dorsal:0x4a4437,fin:0x6d6450},
+}
 export function caught(body,tail,name){
   const shape=fish[name];tail.position.copy(shapes.get(shape).at.tail.position)
-  put(body,shape,'body');put(tail,shape,'tail')
+  put(body,shape,'body',coats[name]);put(tail,shape,'tail',coats[name])
 }
 
 // ---- The pigeon, one mesh. fly(on,time): on its wings it is another shape, four steps a wing beat, in the same draw.

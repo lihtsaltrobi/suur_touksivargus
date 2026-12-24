@@ -53,8 +53,8 @@ export function actionHint(){
   const rows=current()
   if(!G.action&&!G.passenger&&rows.length>1&&!jobs.action&&!stats.snack)return null
   if(rows.length>1)return ['E',G.passenger?'Sõiduvalikud':p.ride?'Sõiduki tegevused':'Tegevused']
-  if(rows.length===1)return ['E',rows[0].label]
-  return G.action?[G.action.key,G.action.label]:null
+  if(rows.length===1)return ['E',rows[0].label,rows[0].code==='local'&&!!G.action?.held]
+  return G.action?[G.action.key,G.action.label,!!G.action.held]:null
 }
 // B1759: a hint that stands there for the whole ride: getting out, or a passenger's choices.
 export const briefHint=()=>!!G.action?.brief||!!G.passenger&&!G.action?.sole

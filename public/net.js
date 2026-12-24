@@ -164,6 +164,7 @@ export function connect(player,event,onContact,notice){
     if(m.sniper)net.onSniper?.(m.sniper) // B1511: the pay for a balloon popped from Pikk Hermann
     if(m.farm)net.onFarm?.(m.farm) // B1561: Lapitalu's plot sets
     if(m.cars)net.onCars?.(m.cars) // B1921: the traffic near by as its leader's page runs it (shared-cars.js)
+    if(m.fish)net.onFish?.(m.fish) // B1943: fishing (city-fishing.js)
     if(m.favour)net.onFavour?.(m.favour) // B1795: a favour for a passer-by (favours.js)
     if(m.people)net.onPeople?.(m.people) // B1922: who is busy with whom among the people near by (shared-people.js)
     if(m.voice)net.onVoice?.(m.voice) // B1518: voice chat signalling (voicechat.js)

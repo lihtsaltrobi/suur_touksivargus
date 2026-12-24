@@ -23,6 +23,9 @@ const wardrobe={
   gossip:{model:1,skin:0,hair:3,hairColor:6,gear:5,bag:3,jewel:3,fit:[9,8,3,10,1,2]},
   queue:{model:0,skin:0,hair:0,hairColor:2,gear:4,bag:3,jewel:0,fit:[5,7,1,10,1,10]},
   parked:{model:1,skin:2,hair:3,hairColor:0,gear:0,bag:3,jewel:0,fit:[7,8,1,5,2,2]},
+  tiik:{model:0,skin:0,hair:0,hairColor:6,gear:4,bag:3,jewel:0,fit:[3,3,1,3,2,2]}, // B1943: the old anglers
+  meri:{model:0,skin:1,hair:0,hairColor:6,gear:1,bag:3,jewel:0,fit:[10,9,1,1,2,10]},
+  jogi:{model:0,skin:0,hair:0,hairColor:3,gear:3,bag:3,jewel:0,fit:[6,3,1,2,1,2]},
   seller:{model:1,skin:0,hair:1,hairColor:4,gear:0,bag:3,jewel:1,fit:[1,6,0,1,0,4]},
   cutter:{model:0,skin:2,hair:0,hairColor:1,gear:2,bag:3,jewel:0,fit:[0,6,0,2,0,4]},
   line0:{model:1,skin:1,hair:4,hairColor:2,gear:0,bag:1,jewel:1,fit:[6,3,0,1,0,4]},
