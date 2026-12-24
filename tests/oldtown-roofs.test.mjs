@@ -65,6 +65,15 @@ test('B1963: a low step between two slopes wears the roof, a high one is wall',(
     assert.deepEqual([got.step>0,got.gable>0],[low,!low])
   }
 })
+test('B1963: few low steps are left between the slopes of the whole old town, and they are tiles',()=>{
+  // Upright triangles among the roofs are the steps: 3149 m of them, 7214 m before the slopes were made to meet.
+  let area=0
+  for(const h of houses)for(let i=0;i<h[9].length;i+=10){
+    const t=h[9].slice(i+1,i+10).map(v=>v/10),u=[0,1,2].map(k=>t[k+3]-t[k]),v=[0,1,2].map(k=>t[k+6]-t[k]),flat=Math.abs(u[0]*v[2]-u[2]*v[0])/2,all=Math.hypot(u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0])/2
+    if(flat<all*.12)area+=all
+  }
+  assert.ok(area>300&&area<900,area+' m²')
+})
 test('B1963: a path through a house goes under an arch, a path to its door does not',()=>{
   const plan=[box(0,0,20,12)],through={width:2,line:[[8,-5],[9,6],[8,17]]},door={width:2,line:[[16,-5],[16,3]]}
   const a=arched(plan,[through,door]);assert.ok(a.doors>2.5)

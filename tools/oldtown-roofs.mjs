@@ -4,7 +4,9 @@
 //   planes()  the slopes that carry most of the roof, turned to run square to the house's own walls, a pair of them equally steep
 //   split()   the plan cut by straight lines (a ridge, a hip, a valley where two planes meet, or a step along the walls) so that each
 //             part lies under one plane; a cut must save more error than it costs, so scraps and dormers go
-//   settle()  the slopes moved a little till those that nearly meet do
+//   settle()  the slopes moved a little till those that nearly meet do (a cut's planes were judged over the whole house)
+//   move()    a ridge, valley or hip that still has a low step is moved to the line where its two slopes cross
+//   merged()  neighbours that came to lie in one plane joined
 //   steps()   where two parts meet at different heights
 //   shell()   the roofs of the parts and every upright wall between and round them: nothing overlaps, nothing is open
 // Pure; tools/pack-oldtown.mjs and tools/tidy-oldtown.mjs use it. Lists are metres here, [x,z] in plan, y up.
