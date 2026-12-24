@@ -26,6 +26,8 @@ test('B1982: the moment shown moves on evenly, a little past the last known plac
   let lag;for(let i=0;i<60;i++)lag=behind(lag,33)
   assert.equal(lag,33)
   assert.ok(behind(33,100)<45,'one late picture moves it a little')
+  assert.equal(behind(33,500),33,'a hitch does not')
+  assert.ok(50-behind(50,30)>behind(30,50)-30,'it catches up quicker than it falls back')
 })
 test('B1982: thinking stops between two hooks and goes on with the next, a key pressed meanwhile stays',()=>{
   const seen=[]
@@ -43,4 +45,10 @@ test('B1982: thinking stops between two hooks and goes on with the next, a key p
 test('B1982: the rest of a picture is drawn over the first piece, not over a cleared one',()=>{
   const bloom=readFileSync(new URL('../public/bloom.js',import.meta.url),'utf8')
   assert.match(bloom,/if\(going\)renderer\.autoClear=renderer\.autoClearColor=renderer\.autoClearDepth=renderer\.autoClearStencil=false/)
+})
+test('B1982: filling uncovered ground asks for no slope, or it is worked out for every pixel (4.7 ms for 1.4)',()=>{
+  const between=readFileSync(new URL('../public/between.js',import.meta.url),'utf8')
+  const fill=between.slice(between.indexOf('vec3 uncovered('),between.indexOf('void main(){\n  if(still')>0?between.indexOf('void main(){\n  if(still'):between.indexOf('  if(still>.5)'))
+  assert.ok(fill.length>500)
+  assert.doesNotMatch(fill,/texture2D/)
 })

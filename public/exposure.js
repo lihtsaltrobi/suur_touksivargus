@@ -7,7 +7,7 @@ import {luma,adapt,exposure,patches} from './exposure-rules.js'
 import {deep} from './light-rules.js'
 import {lightNow} from './view.js'
 import {readback,webgl2} from './readback.js'
-import {onFrame,onDrawn,onSetup,testApi,renderer,canvas,p} from './game.js'
+import {G,onFrame,onDrawn,onSetup,testApi,renderer,canvas,p} from './game.js'
 
 const v={luma:NaN,eye:NaN,shown:1,reads:0,off:''}
 export const exposed=v
@@ -24,7 +24,7 @@ onDrawn(500,()=>{
     return
   }
   const now=performance.now()
-  if(now-last<200)return
+  if(now-last<(G.halved?1000:200))return // B1982: there reading has waited 100 to 300 ms for the graphics now and then
   const w=gl.drawingBufferWidth,h=gl.drawingBufferHeight
   if(w!==wide||h!==high){wide=w;high=h;at=patches(w,h)}
   if(pixels.copy(renderer,at))last=now

@@ -41,7 +41,7 @@ onDrawn(510,()=>{
     return
   }
   const now=performance.now()
-  if(now-last<100)return
+  if(now-last<(G.halved?500:100))return // B1982
   const w=gl.drawingBufferWidth,h=gl.drawingBufferHeight,x=Math.round((v.sun.x+1)/2*w)-3,y=Math.round((v.sun.y+1)/2*h)-3
   // Just off the view: nothing to read, the sun counts as hidden.
   if(x<0||y<0||x+6>w||y+6>h){v.seen=0;return}
