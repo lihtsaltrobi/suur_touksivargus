@@ -5,7 +5,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {STORY,PAINTS,AMOUNTS,LEAN,BALCONY,STREET,amountsOf,storyKind,leanOf,pick,doorPlan,besideDoor,boardSpot,balconyPlan,
-  windowsOf,windowPlan,lightsOf,yardPlan,laundryPieces,rackPlan,rackAt,rackRoom,keepsClear,lostThing,farAt} from '../public/story-props-rules.js'
+  windowsOf,windowPlan,lightsOf,yardPlan,laundryPieces,rackPlan,rackAt,rackRoom,keepsClear,lostThing,farAt,matDepth} from '../public/story-props-rules.js'
 import {keepClear,fits} from '../public/utility-rules.js'
 import {RANGES} from '../public/facade-kits-rules.js'
 import {look,plan,seedOf} from '../public/housing-rules.js'
@@ -203,4 +203,8 @@ test('B1283 wired in: houses after their utilities, the street after its utiliti
   assert.ok(road.indexOf('streetUtilities(t,inside,distance)')<road.indexOf('streetStories(t,inside,distance)')&&road.indexOf('streetStories(t,inside,distance)')<road.indexOf('contactPads(t)'))
   assert.match(read('street-stories.js'),/t\.props\.push\(propSlab/);assert.match(read('street-stories.js'),/utilityPads/)
   assert.doesNotMatch(read('story-props-rules.js')+read('story-props.js')+read('street-stories.js'),/Rimi|Selver|Maxima|Prisma|Coop|Lidl|Konsum/i)
+})
+test('B1964: a doormat fits on the step or is left out',()=>{
+  assert.equal(matDepth(),STORY.mat.d);assert.equal(matDepth(0),0);assert.equal(matDepth(.3),0)
+  for(let d=0;d<2;d+=.05){const k=matDepth(d);assert.ok(k===0||k>=.35&&STORY.mat.out-STORY.mat.d/2+k<=d,d+' '+k)}
 })

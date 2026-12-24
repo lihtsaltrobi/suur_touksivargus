@@ -3,7 +3,7 @@
 // ends left blank, the distance the parts fade over and how many instances a tile holds.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {kitFor,openings,PAIR,STRIP_WINDOWS,OLD_WINDOWS,KITS,stairBays,clearOfPlaces,depthShown,detailRange,RANGES,NEAR,heightAt,landings,cellOf,MOST} from '../public/facade-kits-rules.js'
+import {kitFor,openings,PAIR,STRIP_WINDOWS,OLD_WINDOWS,KITS,stairBays,clearOfPlaces,depthShown,detailRange,RANGES,NEAR,heightAt,landings,cellOf,MOST,DOORSTEP,stairOut,stepDepth,stepTop} from '../public/facade-kits-rules.js'
 import {TYPES,STRIP,look,plan,seedOf} from '../public/housing-rules.js'
 import {blankPlan} from '../public/gable-rules.js'
 import {facades} from '../public/facades.js'
@@ -198,4 +198,9 @@ test('B960 a ground-floor part gives way to a kept spot (a shop front, a marker)
   const whole=count(a),once=built(),c={children:[],add(m){this.children.push(m)}};once.finish(a,[]);once.finish(c,[])
   assert.equal(c.children.length,0,'nothing is kept after the meshes are made')
   assert.ok(count(b)<whole&&whole-count(b)<20)
+})
+test('B1964: a stairwell and a step leave room to walk between the wall and the road',()=>{
+  assert.equal(stairOut(5,1.1),1.1);assert.ok(Math.abs(stairOut(1.9,1.1)-.7)<1e-9);assert.equal(stairOut(.5,1.1),DOORSTEP.least)
+  assert.equal(stepDepth(5,1.2),1.2);assert.ok(Math.abs(stepDepth(.9,1.2)-.7)<1e-9);assert.equal(stepDepth(.4,1.2),0)
+  assert.equal(stepTop(0,-1),.1);assert.equal(stepTop(0,.09),.14);assert.equal(stepTop(0,.5),.16)
 })

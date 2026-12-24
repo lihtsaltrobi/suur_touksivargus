@@ -28,3 +28,19 @@ test('B1801: walls and roofs look outwards',()=>{
   for(let i=0;i<s.at.length;i+=9){const p=s.at.slice(i,i+9),ax=p[3]-p[0],ay=p[4]-p[1],bx=p[6]-p[0],by=p[7]-p[1];if(ax*by-ay*bx>1e-9)out++}
   assert.ok(out/s.triangles>.55)
 })
+test('B1964: snow lies whole on every roof, with fewer triangles, and the smoke comes out clear of the thatch',()=>{
+  for(const h of V.houses){
+    const make=snow=>{const s=new K.Sheet();K.house(s.frame(0,0,0,0),h,.6,snow);return s},s=make(true),bare=make(false)
+    assert.ok(s.triangles<bare.triangles,h.id+' '+s.triangles+' '+bare.triangles)
+    // What looks up over the eaves is white, but for the poles that hold the ridge.
+    let white=0,all=0
+    for(let i=0;i<s.at.length;i+=9){const p=s.at.slice(i,i+9),u=[p[3]-p[0],p[4]-p[1],p[5]-p[2]],v=[p[6]-p[0],p[7]-p[1],p[8]-p[2]],n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]],size=Math.hypot(...n)
+      if(n[1]<size*.4||Math.max(p[1],p[4],p[7])<h.h+.05||size<1)continue
+      all+=size;if(s.colours[i]>.6)white+=size}
+    assert.ok(all>0&&white/all>.98,h.id+' '+white/all)
+  }
+  for(const [id,u] of [['saun',-1.7],['saun',1.5],['tagapere',3.7],['eespere',-6.2]]){
+    const h=V.house(id),q=V.seep(id,u),c=Math.cos(h.a),s=Math.sin(h.a),out=(q.x-h.x)*s+(q.z-h.z)*c
+    assert.ok(out>h.d/2+K.OVER,id);assert.ok(q.up<K.eave(h)&&q.up>.5,id+' '+q.up)
+  }
+})

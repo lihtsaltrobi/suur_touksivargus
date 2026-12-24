@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {TYPES,typeNames,STRIP,classify,look,plan,factsIn,invalid,seedOf} from '../public/housing-rules.js'
+import {TYPES,typeNames,STRIP,classify,look,plan,factsIn,invalid,seedOf,stairGable} from '../public/housing-rules.js'
 import {houses} from '../public/housing.js'
 import {within} from '../public/roadway.js'
 import {eaves} from '../server/land.mjs'
@@ -143,4 +143,11 @@ test('B1659: a gable or steep type drawn flat (no pitched roof fits its plan) ge
     const bad=geo.attributes.position.array.filter(v=>!Number.isFinite(v)).length
     assert.equal(bad,0,type)
   }
+})
+test('B1964: a stairwell ends at the eaves under a low gable that runs back into the roof',()=>{
+  const roof=d=>5+d*.8,q=stairGable({gable:.95},5,9,roof)
+  assert.equal(q.rise,.95);assert.ok(Math.abs(roof(q.back)-5.95)<.01)
+  assert.ok(stairGable({gable:.95},5,5.8,roof).rise<.7) // never over a low roof's ridge
+  assert.equal(stairGable({gable:.95},5,5.2,roof),null);assert.equal(stairGable({gable:.95},5,9,()=>5),null) // a flat roof
+  assert.ok(TYPES.tallinnamaja.tower.gable<1.2&&!TYPES.tallinnamaja.tower.lift)
 })
