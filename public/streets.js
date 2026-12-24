@@ -1100,10 +1100,12 @@ export function pavement(t,{snow=seasonCover.snow.value>0}={}){
     paving=street=prio=0
   }
   return {
-    rail(line){
+    // B1732: rail() and tram() as steps of the tile build, one piece of track at a time: a long line took 14 ms.
+    *rail(line){
       // On the ground, or on a measured embankment and bridge.
       const bed=t.grades?.length?(u,v)=>railHeight(t,u,v)??terrain(t,u,v):true
       for(let i=1;i<line.length;i++){
+        if(late())yield
         const [x,z]=line[i-1],[u,v]=line[i],len=Math.hypot(u-x,v-z)
         if(len<.1)continue
         const dx=(u-x)/len,dz=(v-z)/len
@@ -1119,11 +1121,12 @@ export function pavement(t,{snow=seasonCover.snow.value>0}={}){
       }
     },
     // A street tram track: a darker paved band with two rails, 1067 mm gauge as in Tallinn.
-    tram(line){
+    *tram(line){
       // B1420: a track along a measured deck rides it like the carriageways beside it, not the ground under it.
       // B1545: so does the piece of a track that runs on past the deck's ends, up its ramps.
       const bed=t.grid&&t.grades?.some(g=>g.kind==='deck')?(u,v)=>tramDeck(t,line,u,v)??t.height(u,v):false
       for(let i=1;i<line.length;i++){
+        if(late())yield
         const [x,z]=line[i-1],[u,v]=line[i],len=Math.hypot(u-x,v-z)
         if(len<.1)continue
         const dx=(u-x)/len,dz=(v-z)/len

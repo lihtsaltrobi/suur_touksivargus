@@ -152,8 +152,8 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
   yield
   yield* laneIndex(t,streets) // B1191: where cars may change lanes (overtake.js)
   // B1361: many tracks converge by the station. Let the frame end between lines.
-  for(const line of t.rails){yield;if(!stub(line))surface.rail(line)} // B1451: the locomotive's stub is on its plinth
-  for(const line of t.trams){yield;surface.tram(line)}
+  for(const line of t.rails){yield;if(!stub(line))yield* surface.rail(line)} // B1451: the locomotive's stub is on its plinth
+  for(const line of t.trams){yield;yield* surface.tram(line)}
   yield
   if(t.ways.some(w=>w.width>=5))yield* surveying(streets,5) // B1441: the rounds cars can drive
   yield
