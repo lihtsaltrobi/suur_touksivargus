@@ -92,7 +92,7 @@ test('the blur levels halve from half size, at most five, never below 8 pixels',
 test('wired: main.js and snaps.js draw through bloom.js, the row sits in the Controls panel like the tone mapping', () => {
   const main=readFileSync(new URL('../public/main.js',import.meta.url),'utf8')
   assert.match(main,/import \{draw\} from '\.\/bloom\.js'/)
-  assert.match(main,/show\(draw,level\(\)>=2\)/)
+  assert.match(main,/show\(draw\)/)
   assert.match(readFileSync(new URL('../public/snaps.js',import.meta.url),'utf8'),/\bdraw\(\)/)
   const bloom=readFileSync(new URL('../public/bloom.js',import.meta.url),'utf8')
   assert.match(bloom,/#controlsSettings/)
