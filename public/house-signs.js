@@ -52,7 +52,7 @@ export function* houseSigns(t){
     const d=p.door?{x:p.door[0],z:p.door[1]}:frontageFor(p,t.solids,(b,x,z,r)=>b.line?within(b.line,x,z):Math.hypot(b.x-x,b.z-z)<r)
     if(d)doors.push([d.x,d.z,2])
   }
-  for(const k of t.keep||[])if(k[2]<=4.5)doors.push([k[0],k[1],Math.min(k[2],2.4)])
+  for(const k of t.keep||[])if(k[2]<=4.5&&k[3]!=='car')doors.push([k[0],k[1],Math.min(k[2],2.4)])
   if(t.kits.sorting)yield* t.kits.sorting(t.height) // B1837: ahead, in steps
   for(const q of list){
     if(late())yield
