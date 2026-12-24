@@ -36,7 +36,7 @@ def shard_of(i, n):
 
 
 def todo(args, out):
-    with open(os.path.join(ROOT, "voice", "lines.json")) as f:
+    with open(os.path.join(ROOT, "voice", "lines.json"), encoding="utf-8") as f:
         rows = json.load(f)
     for r in rows:
         if shard_of(r["id"], args.shards) != args.shard:
@@ -56,6 +56,8 @@ def main():
     ap.add_argument("--shards", type=int, default=1)
     ap.add_argument("--threads", type=int, default=3)
     ap.add_argument("--idle", type=int, default=12, help="5-minute waits for new lines before exiting")
+    ap.add_argument("--device", default="cpu", help="cuda: about ten times faster")
+    ap.add_argument("--seconds", type=int, default=0, help="stop after this long, 0: go on to the end")
     args = ap.parse_args()
     out = os.path.join(ROOT, "public", "voice")
     os.makedirs(out, exist_ok=True)
@@ -68,11 +70,11 @@ def main():
     torch.set_num_threads(args.threads)
     from chatterbox_et import EstonianTTS
     t = time.time()
-    tts = EstonianTTS.from_local(REPO, device="cpu")
+    tts = EstonianTTS.from_local(REPO, device=args.device)
     print(f"[{args.shard}] model loaded in {time.time() - t:.0f}s", flush=True)
 
-    idle = 0
-    while True:
+    idle, end = 0, time.time() + args.seconds if args.seconds else float("inf")
+    while time.time() < end:
         row, left = todo(args, out)
         if row is None:
             if idle >= args.idle:
@@ -84,8 +86,16 @@ def main():
         idle = 0
         t = time.time()
         try:
-            wav, sr = tts.synth(row["text"], audio_prompt_path=voice_for(row))
-            w = np.asarray(wav, dtype=np.float32).squeeze()
+            # Now and then the model babbles on after a short line: far too long for its text, so it is said again (three
+            # times at most, the shortest is kept).
+            w = None
+            for _ in range(3):
+                wav, sr = tts.synth(row["text"], audio_prompt_path=voice_for(row))
+                x = np.asarray(wav, dtype=np.float32).squeeze()
+                if w is None or len(x) < len(w):
+                    w = x
+                if len(w) / sr <= 1.5 + 0.13 * len(row["text"]):
+                    break
             rms = float(np.sqrt(np.mean(w ** 2)) + 1e-9)
             w = np.clip(w * min(10 ** (-18 / 20) / rms, 0.9 / (float(np.max(np.abs(w))) + 1e-9)), -1, 1)
             with tempfile.TemporaryDirectory() as tmp:
