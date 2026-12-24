@@ -299,11 +299,22 @@ export function stopAt(r,x,z,reach=30){
 }
 // B967: a stop's departure board from the shared timetable: every line calling at the platform
 // at (x,z) with the seconds until its next n vehicles (0 while one stands there), soonest first.
+// B1732: which lines call there does not change, and every stop of every line was looked at to find them each second.
+const calling=new WeakMap()
+function callers(routes,x,z,reach){
+  let k=calling.get(routes)
+  if(k?.n!==routes.length)calling.set(routes,k={n:routes.length,by:new Map()})
+  const key=x+','+z+','+reach
+  let list=k.by.get(key)
+  if(!list){
+    list=[];for(const r of routes){const i=stopAt(r,x,z,reach);if(i>=0)list.push([r,i])}
+    k.by.set(key,list)
+  }
+  return list
+}
 export function board(routes,x,z,now,n=3,reach=30){
   const out=[]
-  for(const r of routes){
-    const i=stopAt(r,x,z,reach)
-    if(i<0)continue
+  for(const [r,i] of callers(routes,x,z,reach)){
     out.push({mode:r.mode,ref:r.ref,to:r.to,fare:r.fare,etas:arrivals(r,i,now,n).map(a=>Math.max(0,a.at-now))})
   }
   return out.sort((a,b)=>(a.etas[0]??Infinity)-(b.etas[0]??Infinity)||String(a.ref).localeCompare(String(b.ref),'et',{numeric:true}))

@@ -38,19 +38,24 @@ function build(){
     m.userData.own=true;m.rotation.y=a;m.position.z=a?-.04:.04;board.add(m)
   }
 }
+let painted=''
 function paint(s,list){
+  const rows=list.slice(0,4),clock=clockText(G.minutes),times=rows.map(l=>l.etas.length?eta(l,l.etas[0]):'—')
+  // B1732: the picture goes to the graphics card again only when something on it is new.
+  const text=JSON.stringify([s.name,clock,rows.map((l,i)=>[l.ref,l.to,times[i]])])
+  if(text===painted)return
+  painted=text
   const x=c.getContext('2d')
   x.fillStyle='#0d1116';x.fillRect(0,0,512,256)
   x.textBaseline='middle';x.font='800 30px DM, Arial';x.fillStyle='#ffb21e';x.textAlign='left'
-  x.fillText(s.name,16,30,330);x.textAlign='right';x.fillText(clockText(G.minutes),496,30)
+  x.fillText(s.name,16,30,330);x.textAlign='right';x.fillText(clock,496,30)
   x.fillStyle='#ffb21e55';x.fillRect(16,54,480,2)
-  const rows=list.slice(0,4)
   if(!rows.length){x.textAlign='center';x.font='700 28px DM, Arial';x.fillText('Liine pole',256,150)}
   for(const [i,l] of rows.entries()){
     const y=88+i*46
     x.font='900 30px DM, Arial';x.textAlign='left';x.fillStyle='#ffd36b';x.fillText(l.ref,16,y,70)
     x.font='700 28px DM, Arial';x.fillStyle='#ffb21e';x.fillText(l.to,96,y,280)
-    x.textAlign='right';x.fillText(l.etas.length?eta(l,l.etas[0]):'—',496,y,110)
+    x.textAlign='right';x.fillText(times[i],496,y,110)
   }
   map.needsUpdate=true
 }
