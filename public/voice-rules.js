@@ -41,6 +41,9 @@ export function speak(text,where){
 // buffer or null, audio() → {ctx,master} or null while muted, play(buffer,gain,at,a) → {stop(),done()}.
 // A missing or broken clip is remembered and never asked for again; at most `most` play at once, a speaker's new
 // line cuts its old one, a line too far away to hear is not even loaded.
+// B1982: a decoded line is a third of a megabyte or more and a drive hears a dozen a minute, all kept for good. The last
+// `clipsKept` heard stay for a line said again soon; an older one comes from the browser's own cache of files.
+export const clipsKept=12
 export function voicePlayer({ids=null,load,audio,play,ears=()=>({x:0,y:0,z:0}),most=voiceMost}){
   const clips=new Map(),missing=new Set(),playing=[]
   const stats={asked:0,played:0,missing:0,busy:0,muted:0}
@@ -55,8 +58,9 @@ export function voicePlayer({ids=null,load,audio,play,ears=()=>({x:0,y:0,z:0}),m
     if(playing.length>=most){stats.busy++;return false}
     let clip=clips.get(id)
     if(!clip){
-      clip=Promise.resolve().then(()=>load(id)).catch(()=>null);clips.set(id,clip)
+      clip=Promise.resolve().then(()=>load(id)).catch(()=>null)
     }
+    clips.delete(id);clips.set(id,clip);if(clips.size>clipsKept)clips.delete(clips.keys().next().value)
     const buffer=await clip
     if(!buffer){clips.delete(id);if(!missing.has(id)){missing.add(id);stats.missing++}return false}
     const a=audio()

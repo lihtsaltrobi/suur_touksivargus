@@ -175,9 +175,9 @@ function hush(id,slot){
 const clips=new Map() // name -> {ctx, buf|null, failed}
 function clipFor(ctx,name){
   let c=clips.get(name)
-  if(c&&c.ctx===ctx)return c
+  if(c&&c.ctx===ctx){clips.delete(name);clips.set(name,c);return c} // B1982: the last heard are at the end
   c={ctx,buf:null,failed:false};clips.set(name,c)
-  if(clips.size>80)clips.delete(clips.keys().next().value)
+  if(clips.size>48)clips.delete(clips.keys().next().value)
   fetch('voice/'+name+'.ogg').then(r=>r.ok?r.arrayBuffer():null).then(b=>b&&ctx.decodeAudioData(b)).then(buf=>{if(buf)c.buf=buf;else c.failed=true}).catch(()=>{c.failed=true})
   return c
 }
