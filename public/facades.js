@@ -455,7 +455,11 @@ export function facades(kits=null){
     }
   }
   // Roof triangles over a ring at height y (flat), with its courtyards.
+  // B1732: each corner once. The source often has a ring's first corner twice, and with a courtyard the triangles then
+  // left slits in the roof or lay over the yard.
+  const once=l=>l.filter((p,i)=>!p.equals(l[i?i-1:l.length-1]))
   function flatRoof(points,yards,y,strip,tint=white){
+    points=once(points);yards=yards.map(once)
     const all=[...points,...yards.flat()]
     for(const tri of T.ShapeUtils.triangulateShape(points,yards))face(strip,tint,...tri.map(i=>[all[i].x,y,all[i].y]))
   }
@@ -495,6 +499,7 @@ export function facades(kits=null){
       const r=PASS.pillar.w/2,c=[[-r,-r],[r,-r],[r,r],[-r,r]].map(([u,v])=>[x+dx*u-dz*v,z+dz*u+dx*v])
       for(let i=0;i<4;i++)wall(c[i],c[(i+1)%4],low(c[0],c[2]),top,strip,.5,true,shade,...GABLE.band,false)
     }
+    points=once(points);yards=yards.map(once)
     const all=[...points,...yards.flat()],v=1-(strip+.02+.96*GABLE.band[0])/STRIPS
     for(const tri of T.ShapeUtils.triangulateShape(points,yards)){
       const n=xyz.length/3,[p,q,r]=tri.map(i=>all[i])

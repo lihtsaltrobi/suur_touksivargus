@@ -27,6 +27,8 @@ test('a ring that runs back to one corner again and again keeps its outline',()=
   fan.push([0,1],[0,0])
   const clean=untangled(fan)
   assert.deepEqual(clean,[[0,0],[10,0],[10,10],[0,1],[0,0]])
+  // A spike back over its own edge goes with its corner.
+  assert.deepEqual(untangled([[0,0],[10,0],[10,10],[.5,6],[0,10],[1.2,5],[0,0]]),[[0,0],[10,0],[10,10],[0,10],[1.2,5],[0,0]])
   // The larger loop goes on also when the small one comes first.
   assert.deepEqual(untangled([[0,0],[1,0],[0,0],[0,9],[9,9],[9,0],[0,0]]),[[0,0],[0,9],[9,9],[9,0],[0,0]])
 })

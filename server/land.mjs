@@ -23,7 +23,18 @@ export function untangled(line){
     if(Math.abs(area([...loop,p]))>Math.abs(area([...out.slice(0,k+1),out[0]])))out=loop
     else out.length=k+1
   }
+  // An edge that crosses the next but one: of the two corners between them the one goes that leaves the ring larger.
+  for(let i=0;i<out.length&&out.length>4;){
+    const n=out.length,at=k=>out[(i+k)%n]
+    if(!crossed(at(0),at(1),at(2),at(3))){i++;continue}
+    const [p,q]=[1,2].map(k=>out.filter((_,j)=>j!==(i+k)%n))
+    out=Math.abs(area([...p,p[0]]))>=Math.abs(area([...q,q[0]]))?p:q;i=0
+  }
   return out.length===line.length-1?line:[...out,out[0]]
+}
+const crossed=(a,b,c,d)=>{
+  const side=(p,q,r)=>(q[0]-p[0])*(r[1]-p[1])-(q[1]-p[1])*(r[0]-p[0])
+  return side(a,b,c)*side(a,b,d)<0&&side(c,d,a)*side(c,d,b)<0
 }
 // Each made one ring; no slivers; of those that lie one in another (more than half of it) the larger.
 export function courtyards(holes){
