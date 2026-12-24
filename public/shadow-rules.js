@@ -77,6 +77,38 @@ export function sunBox(wayY){
   const more=8*Math.round(7*Math.max(0,Math.min(1,(.5-wayY)/.3)))
   return {distance:83+more,far:160+more,bias:-.02385/(159+more)}
 }
+// B1986: the near map's square is laid across the light, so along the light's way it holds far more ground than 34 m: 70 m
+// either way with the sun 30° high, 140 with it at its lowest. A tree or a house whose shadow reaches that ground but
+// that is not in the map itself leaves it lit, whatever the further maps know, and its shadow jumps in as one comes near.
+// - Trees were left out past 48 m. nearBox() and shades() tell which of them can shade anything the map holds.
+// - What stands beyond the light's near plane is cut off. Only things taller than the ground's depth in the box times
+//   the sine of the sun's height can do so: where that is under `cut[0]` metres the further maps' shadow is taken too,
+//   from cut[1] on the near map's alone (csmShadow below, missing() here). So a tree whose whole shadow falls where the
+//   further maps have their full say need not be in the near one.
+export const cut=[18,26]
+// The near map's box, near enough to sunBox() for the shader: its depth in metres by the sine of the light's height.
+export const boxSpan=wayY=>159+56*Math.max(0,Math.min(1,(.5-wayY)/.3))
+// How much of the further maps' shadow is taken as well at `depth` metres from the light's near plane (0–1).
+export const missing=(depth,wayY)=>1-smooth(cut[0],cut[1],depth*wayY)
+// The box as shades() asks about it. at: the sun's target, way: the unit vector to the sun; distance, far: the light's to
+// its target and its far plane; whole: no further maps to help out. mark: another number once it has turned, risen or
+// grown so much that what was found before may no longer hold (last: the box before).
+export function nearBox(at,way,distance,far,whole=false,last=null){
+  const same=last&&last.far===far&&last.whole===whole&&Math.abs(at.y-last.level)<2&&way.x*last.z.x+way.y*last.z.y+way.z*last.z.z>Math.cos(.01)
+  return same?last:{...axes(way),level:at.y,distance,far,whole,mark:(last?.mark||0)+1}
+}
+// Whether something standing at dx, dy, dz from the box's middle (its foot), h metres high and r round, can shade what the
+// near map has to show. room: how far the middle may go before this is asked again.
+export function shades(b,dx,dy,dz,h,r,room=4){
+  const side=near.reach+r+room,{x,y,z}=b
+  if(Math.abs(dx*x.x+dy*x.y+dz*x.z)>side)return false
+  const up=dx*y.x+dy*y.y+dz*y.z
+  if(up>side||up+h*y.y<-side)return false
+  const foot=b.distance-(dx*z.x+dy*z.y+dz*z.z)
+  if(foot-h*z.y-r-room>b.far||foot+r+room<0)return false
+  // The tip of its shadow on level ground, as deep as any of it goes.
+  return b.whole||(foot+h/z.y-h*z.y+r+room)*z.y>cut[0]
+}
 // The biases: the near map keeps its own (normalBias .025 m, bias -.00015 of 159 m of depth). The far ones, whose
 // texels are many centimetres wide, lift the point mostly towards the light (`deep` texels) and only a little along
 // its normal (`lean` texels): the city model's houses (citymodel.js) are double-sided with their normals inwards, and
@@ -194,14 +226,18 @@ export const pars=`
 		if ( facing <= 0.0 ) return 1.0;
 		DirectionalLightShadow csmS = directionalLightShadows[ 0 ];
 		vec4 csmC = vDirectionalShadowCoord[ 0 ];
-		float lit = 0.0, left = 1.0, csmE = csmEdge( csmC ), csmK;
+		float lit = 0.0, left = 1.0, csmE = csmEdge( csmC ), csmK, csmHold = 0.0, csmNear = 1.0, csmMiss = 0.0;
 		if ( csmE > 0.0 ) {
-			csmK = smoothstep( 0.0, ${band.toFixed(3)}, csmE );
-			lit = csmK * getShadow( directionalShadowMap[ 0 ], csmS.shadowMapSize, csmS.shadowIntensity, csmS.shadowBias, csmS.shadowRadius, csmC );
-			left = 1.0 - csmK;
+			csmHold = smoothstep( 0.0, ${band.toFixed(3)}, csmE );
+			csmNear = getShadow( directionalShadowMap[ 0 ], csmS.shadowMapSize, csmS.shadowIntensity, csmS.shadowBias, csmS.shadowRadius, csmC );
 		}
 		#if NUM_DIR_LIGHT_SHADOWS > 1
-		if ( left <= 0.0 ) return lit;
+		// B1986: towards a low sun what casts here may stand beyond the near map's box (cut above): the further maps' too.
+		if ( csmE > 0.0 ) {
+			float csmUp = dot( directionalLights[ 0 ].direction, viewMatrix[ 1 ].xyz );
+			csmMiss = 1.0 - smoothstep( ${cut.map(v=>v.toFixed(1)).join(', ')}, csmC.z / csmC.w * csmUp * ( 159.0 + 56.0 * clamp( ( 0.5 - csmUp ) / 0.3, 0.0, 1.0 ) ) );
+		}
+		if ( csmHold >= 1.0 && ( csmMiss <= 0.0 || csmNear <= 0.0 ) ) return csmNear;
 		vec3 csmP = cameraPosition + at * mat3( viewMatrix ), csmN = face * mat3( viewMatrix );
 		#if defined( SHADOWMAP_TYPE_PCF )
 		csmLean = vec2( 0.0 ); // the further maps have their own biases
@@ -226,7 +262,8 @@ ${[1,2,3].map(i=>`		#if NUM_DIR_LIGHT_SHADOWS > ${i}
 			left *= 1.0 - csmK;
 		}
 		#endif`).join('\n')}
-		return lit + left;
+		lit += left;
+		return mix( lit, min( csmNear, mix( 1.0, lit, csmMiss ) ), csmHold );
 	}
 #endif
 `

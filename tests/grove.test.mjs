@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {T,batch,dispose,box} from '../public/art.js'
 import {grove,swaps} from '../public/grove.js'
+import {nearBox,sunBox} from '../public/shadow-rules.js'
 
 test('trees share one mesh per species per tile and preserve terrain and collision positions',()=>{
   const a=new T.Group(),b=new T.Group(),hits=[]
@@ -74,9 +75,10 @@ test('B1346: complementary coverage increases gradually by time without rewritin
   grove(g,[[1,0,'spruce']],()=>0,()=>{})
   const [mesh]=g.children,full=mesh.geometry,version=mesh.instanceMatrix.version
   let last=0
-  mesh.userData.treeRange({x:101,z:0},false,false,105,0)
+  const sun={x:0,y:.83,z:Math.sqrt(1-.83*.83)},{distance,far}=sunBox(.83),box=nearBox({x:105,y:0,z:0},sun,distance,far)
+  mesh.userData.treeRange({x:101,z:0},box,false,105,0)
   for(let now=.05;now<.6;now+=.05){
-    mesh.userData.treeRange({x:110,z:0},false,false,105,now)
+    mesh.userData.treeRange({x:110,z:0},box,false,105,now)
     const {treeFade:fade,position}=mesh.geometry.attributes
     const share=fade.array[0]
     assert.ok(share>=last&&share-last<=16)
@@ -89,7 +91,7 @@ test('B1346: complementary coverage increases gradually by time without rewritin
   dispose(g)
 })
 
-test('B1216: only the shadow draw is short, with colours intact after moving and changing quality',()=>{
+test('B1216, B1986: only the shadow draw is short, with colours intact after moving and as the sun goes down',()=>{
   const g=new T.Group(),hits=[]
   grove(g,[[91,0,'broadleaf'],[38,0,'broadleaf'],[1,0,'broadleaf'],[16,0,'bush']],()=>0,(...hit)=>hits.push(hit))
   const [trees,bush]=g.children
@@ -99,8 +101,12 @@ test('B1216: only the shadow draw is short, with colours intact after moving and
     return [m.elements[12],c.getHex()]
   }))
   const initial=colours()
-  function shadows(mesh,x,low=false){
-    mesh.userData.treeRange({x,z:0},low)
+  // The sun in the west (-x), so high over it.
+  let box=null
+  function shadows(mesh,x,up=.83){
+    const way={x:-Math.sqrt(1-up*up),y:up,z:0},{distance,far}=sunBox(up)
+    box=nearBox({x,y:0,z:0},way,distance,far,false,box)
+    mesh.userData.treeRange({x,y:0,z:0},box)
     if(!mesh.castShadow)return []
     mesh.onBeforeShadow()
     const result=Array.from({length:mesh.count},(_,i)=>{
@@ -113,10 +119,13 @@ test('B1216: only the shadow draw is short, with colours intact after moving and
   const version=trees.instanceMatrix.version
   assert.deepEqual(shadows(trees,1),[1,38])
   assert.equal(trees.instanceMatrix.version,version)
-  assert.deepEqual(shadows(trees,1,true),[1])
+  assert.deepEqual(shadows(trees,1,.2),[1,38]) // down the sun's way the map ends 78 m off: the light's far plane
   assert.deepEqual(shadows(trees,250),[])
   assert.deepEqual(shadows(trees,95),[91])
-  assert.deepEqual(shadows(bush,0,true),[])
+  // Low in the west the tree 60 m towards the sun casts to the player's feet and into the map: it was left out past 48 m.
+  assert.deepEqual(shadows(trees,98),[91])
+  assert.deepEqual(shadows(trees,98,.2),[38,91])
+  assert.deepEqual(shadows(bush,80),[])
   assert.deepEqual(shadows(bush,0),[16])
   assert.deepEqual(colours(),initial)
   assert.equal(hits.length,3)

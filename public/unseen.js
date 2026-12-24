@@ -16,7 +16,7 @@ import {fadeActor,restore} from './fade-art.js'
 import {camera,renderer,scene,town,w,onSetup,G} from './game.js'
 import {kitView} from './facade-kits.js'
 import {range,simpler,layerOf,layerRange} from './lod-rules.js'
-import {farCarsCast} from './shadow-rules.js'
+import {farCarsCast,nearBox} from './shadow-rules.js'
 import {begin as beginTiny,end as endTiny} from './tiny.js'
 import {away} from './put-away.js'
 import {isWebGPU} from './renderer-rules.js'
@@ -120,7 +120,7 @@ function distantPet(a,at){
 // The standing things of a tile come in squares (art.js batch(), grove.js). What lies wholly in the thick of the fog
 // has the colour of the fog anyway. Houses and roads stay: they can stand out against the sky.
 // B960: the walls' 3D parts (facade-kits.js) only within their range of the camera.
-let kitRange=Infinity,tall=0,woodsNear=105
+let kitRange=Infinity,tall=0,woodsNear=105,sunlit=null // sunlit: B1986, the near shadow map's box, for the trees that cast into it
 // B1708: the standing cars and the far trees of all the tiles, a draw a shape.
 const join=tileJoin()
 // B1837: from tier 2 a tile neither in the picture nor in the near shadow map is not looked through at all (three.js
@@ -171,7 +171,7 @@ function sheetOf(g){
 }
 const box=new T.Box3()
 let measured=-1
-function fogged(t,far,low){
+function fogged(t,far){
   if(!t.g?.visible)return
   let list=t.g.children
   if(G.quality>=2){
@@ -192,7 +192,7 @@ function fogged(t,far,low){
     const {center,radius}=o.boundingSphere,{x,y,z}=center
     if(o.userData.facadeKit&&off(center)-radius>kitRange){o.visible=false;misty.push(o);continue}
     if((x-camera.position.x)*way.x+(y-camera.position.y)*way.y+(z-camera.position.z)*way.z-radius>far){o.visible=false;misty.push(o)}
-    else o.userData.treeRange?.(sun.target.position,low,camera.fov<55,woodsNear,clock)
+    else o.userData.treeRange?.(sun.target.position,sunlit,camera.fov<55,woodsNear,clock)
     const {join:shape,treeRange,distant}=o.userData
     if(shape&&(!treeRange||distant))join.offer(treeRange?'trees':'cars',shape,o)
   }
@@ -346,7 +346,7 @@ variant('fades',()=>{
   return ()=>restore(u)
 },{alone:true})
 // Draws the picture without the hidden actors' limbs, which are back in place right after it.
-export function show(render,low=false){
+export function show(render){
   hidden.length=kids.length=simple.length=misty.length=quarters.length=joined.length=fading.length=put.length=counted=occluded=left=gone=0
   if(!figures){figures=standIns();scene.add(figures.mesh);umbrellas=farUmbrellas();scene.add(umbrellas.mesh);cars=carStandIns();scene.add(cars.mesh)}
   figures.clear();umbrellas.clear();cars.clear();cars.casts(farCarsCast(G.quality))
@@ -358,6 +358,9 @@ export function show(render,low=false){
     // The light's box as it was drawn last, so a little larger than needed.
     light.setFromProjectionMatrix(m.multiplyMatrices(sun.shadow.camera.projectionMatrix,sun.shadow.camera.matrixWorldInverse))
     for(const side of light.planes)side.constant+=3
+    way.subVectors(sun.position,sun.target.position)
+    const from=way.length()
+    sunlit=nearBox(sun.target.position,way.divideScalar(from),from,sun.shadow.camera.far,isWebGPU(renderer),sunlit)
     camera.getWorldDirection(way)
     kitRange=kitView(camera.position,G.quality)
     // B1640: the far stand-ins come where they are small in this picture (lod-rules.js).
@@ -367,7 +370,7 @@ export function show(render,low=false){
     walls.prepare(town.tiles,camera,way)
     const far=scene.fog.far,petRange=range('animal',G.quality,tall,camera.fov)
     for(const t of town.tiles.values()){
-      fogged(t,far,low)
+      fogged(t,far)
       for(const rec of t.walkers){look(rec.actor,person,far);distant(rec)}
       for(const c of t.cars){const {actor,type}=c;look(actor,type==='Rig'||type==='Timber'?trailer:type==='Truck'?lorry:car,far);distantCar(c)}
       for(const {actor} of t.animals){look(actor,animal,far);distantPet(actor,petRange)}

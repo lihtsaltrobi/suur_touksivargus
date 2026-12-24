@@ -4,7 +4,7 @@ import {sunBox} from '../public/shadow-rules.js'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import * as T from '../public/vendor/three.module.min.js'
-import {wide,taps,patchSoft,band,near,cheap,cheapFade,cheapLeast,tiers,cascadesFor,plan,texel,axes,snap,centre,depth,biases,due,caster,off,smooth,edge,weights,pars,patchPars,patchVertexPars,patchVertex,patchLights,nearList,moved,regather,ball,split,fullScene} from '../public/shadow-rules.js'
+import {wide,taps,patchSoft,band,near,cheap,cheapFade,cheapLeast,tiers,cascadesFor,plan,texel,axes,snap,centre,depth,biases,due,caster,off,smooth,edge,weights,pars,patchPars,patchVertexPars,patchVertex,patchLights,nearList,moved,regather,ball,split,fullScene,cut,boxSpan,missing,nearBox,shades} from '../public/shadow-rules.js'
 import {shadow} from '../public/light-rules.js'
 
 const read=f=>readFileSync(new URL('../'+f,import.meta.url),'utf8')
@@ -299,4 +299,51 @@ test('B1318: the soft edge is an even ramp: no noise, no steps, the same shares 
   assert.equal(sun.split('csmTap(').length-1,13);assert.ok(sun.includes('return mix( 1.0, shadow, shadowIntensity );'))
   // The slope of the surface is taken before the first branch.
   assert.ok(pars.indexOf('dFdx')<pars.indexOf('if ( facing <= 0.0 )'))
+})
+
+// B1986: trees past 48 m were left out of the near map, which with a low sun holds ground 140 m off: their shadows jumped in.
+test('every tree that shades ground the near map answers for is drawn into it, at any sun',()=>{
+  let seed=7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647
+  for(const up of [.2,.28,.4,.6,.83]){
+    const turn=rnd()*6.28,c=Math.sqrt(1-up*up),way={x:Math.cos(turn)*c,y:up,z:Math.sin(turn)*c},{distance,far}=sunBox(up)
+    const b=nearBox({x:0,y:0,z:0},way,distance,far),{x:ax,y:ay,z:az}=axes(way)
+    let hit=0,past=0,out=0
+    for(let i=0;i<40000;i++){
+      const x=(rnd()-.5)*400,z=(rnd()-.5)*400,h=2+rnd()*12,r=1+rnd()*2
+      // A point of the tree, and where on the ground its shadow falls.
+      const py=rnd()*h,a=rnd()*6.28,px=x+Math.cos(a)*r,pz=z+Math.sin(a)*r,gx=px-way.x*py/up,gz=pz-way.z*py/up
+      const u=gx*ax.x+gz*ax.z,v=gx*ay.x+gz*ay.z,deep=distance-(gx*az.x+gz*az.z),caster=deep-py/up
+      if(!shades(b,x,0,z,h,r))out++
+      // Off the map's square, sideways or up it, none is drawn for nothing.
+      else assert.ok(Math.abs(x*ax.x+z*ax.z)<=near.reach+r+4&&Math.abs(x*ay.x+z*ay.z+h*ay.y/2)<=near.reach+r+4+h*ay.y/2)
+      if(Math.abs(u)>near.reach||Math.abs(v)>near.reach||deep<0||deep>far)continue
+      hit++;if(Math.hypot(x,z)>48)past++
+      if(missing(deep,up)<1)assert.ok(caster>-h/up&&shades(b,x,0,z,h,r),`sun ${up}: a tree at ${x|0},${z|0}`)
+    }
+    assert.ok(hit>200&&out>20000,'and most trees around are not')
+    if(up<.3)assert.ok(past>hit*.4,'much of it from past 48 m: '+past+' of '+hit)
+  }
+})
+
+test('the further maps help out only where what casts may stand beyond the near map\'s box',()=>{
+  for(let up=.2;up<=.83;up+=.01){
+    const {distance,far}=sunBox(up)
+    assert.ok(Math.abs(boxSpan(up)-(far-1))<=4.01,'the box as deep as the shader takes it')
+    // Up to cut[0] metres high nothing that stands beyond the light is missed: its top is as deep as the light's plane.
+    assert.equal(missing(cut[1]/up,up),0);assert.equal(missing(cut[0]/up,up),1)
+    // At the player's feet the near map stays alone, as sharp as it was.
+    assert.equal(missing(distance,up),0,'at the player, sun '+up.toFixed(2))
+  }
+})
+
+test('the box keeps its number until the sun has turned, the ground risen or the light\'s box grown',()=>{
+  const at={x:0,y:2,z:0},way={x:0,y:.6,z:.8},a=nearBox(at,way,83,160)
+  assert.equal(nearBox({x:9,y:3,z:4},way,83,160,false,a),a)
+  const t=(d,y=2,far=160,whole=false)=>nearBox({x:0,y,z:0},{x:0,y:Math.sin(Math.asin(.6)+d),z:Math.cos(Math.asin(.6)+d)},83,far,whole,a).mark
+  assert.equal(t(.005),a.mark);assert.equal(t(.02),a.mark+1);assert.equal(t(0,5),a.mark+1);assert.equal(t(0,2,168),a.mark+1);assert.equal(t(0,2,160,true),a.mark+1)
+})
+
+test('the shader mixes the two as the rules say',()=>{
+  assert.match(pars,/csmMiss = 1\.0 - smoothstep\( 18\.0, 26\.0, csmC\.z \/ csmC\.w \* csmUp \* \( 159\.0 \+ 56\.0 \* clamp\( \( 0\.5 - csmUp \) \/ 0\.3, 0\.0, 1\.0 \) \) \)/)
+  assert.match(pars,/return mix\( lit, min\( csmNear, mix\( 1\.0, lit, csmMiss \) \), csmHold \);/)
 })

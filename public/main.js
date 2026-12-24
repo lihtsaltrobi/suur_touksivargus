@@ -55,7 +55,7 @@ import {receiveContact} from './movement.js'
 import {dismount} from './rides.js'
 import {seatJump} from './rollaway.js' // B1809
 import {damage} from './wounds.js'
-import {level,pixels,lost} from './quality.js'
+import {pixels,lost} from './quality.js'
 import {show,counts,warming} from './unseen.js'
 import {feelOf} from './town-lore-rules.js' // B941
 import {viewNow} from './view-clock.js' // B1635
@@ -266,7 +266,7 @@ function loop(now){
   if(G.elapsed>=nextUI){runUi();nextUI=G.elapsed+.09}
   ui.preview(renderer)
   const before=sample&&performance.now()
-  if(!(G.stop>now)){show(draw,level()>=2);runDrawn()} // loading.js holds the first frames; B1636: a hit-stop slows the game instead (slowmo.js)
+  if(!(G.stop>now)){show(draw);runDrawn()} // loading.js holds the first frames; B1636: a hit-stop slows the game instead (slowmo.js)
   G.spent=performance.now()-start // pace.js: the processor's share of the frame
   if(sample)sample(now,before-start,performance.now()-before,renderer.info.render)
 }

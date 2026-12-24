@@ -7,6 +7,7 @@ import {now} from './season.js'
 import {SPECS,TREE_SWAP,simpler,standInShare} from './lod-rules.js'
 import {noise,turning} from './fade-art.js'
 import {treeParts} from './tree-model.js'
+import {shades} from './shadow-rules.js'
 import {backLit,LEAF,tint as tinted} from './back-light-rules.js'
 
 // B1277: the parts of a tree are wood (trunk, branches, berries) or crown. Only a crown takes the tree's tint and its
@@ -300,7 +301,8 @@ function swaying(material,blend=false){
   return material
 }
 // B1216: a 150 m group can touch the sun's 68 m shadow map with
-// only one tree in reach. Keep the nearby trees first in the same
+// only one tree in reach. Keep the trees that can shade what the
+// map shows (B1986: shadow-rules.js shades) first in the same
 // buffers. Only the shadow pass draws this shorter list.
 function swap(attribute,i,j){
   const {array,itemSize:n}=attribute
@@ -332,7 +334,9 @@ function treeRange(mesh,season){
   mesh.addEventListener('dispose',()=>{
     for(const shape of [full,simple,pair])if(shape&&shape!==mesh.geometry)shape.dispose()
   })
-  let near=total,lastX=Infinity,lastZ=Infinity,lastRadius,lastFull,closest=Infinity,looked=-Infinity
+  if(!full.boundingBox)full.computeBoundingBox()
+  const tallest=full.boundingBox.max.y,wide=Math.max(full.boundingBox.max.x,-full.boundingBox.min.x,full.boundingBox.max.z,-full.boundingBox.min.z)
+  let near=total,lastX=Infinity,lastZ=Infinity,lastMark,lastFull,closest=Infinity,looked=-Infinity
   const turn={}
   // B1215: the far cascades (csm.js) take every tree of the group.
   mesh.onBeforeShadow=(r,o,c,light)=>{mesh.count=light?.userData.cascade?total:near}
@@ -340,12 +344,13 @@ function treeRange(mesh,season){
   // B1640: whole up to `upTo` m (lod-rules.js: where a tree is still big in the picture, 105 m at least), then the
   // silhouettes. B1838: the two cross-fade over TREE_SWAP seconds and are done, also when the camera stops half way.
   // now: seconds; without it, or when the camera jumped or did not look here a while, they swap at once.
-  mesh.userData.treeRange=({x,z},low,zoom=false,upTo=SPECS.tree.floor[0],now=null)=>{
-    const radius=mesh.name==='bush'?(low?10:22):(low?30:48),moved=(x-lastX)**2+(z-lastZ)**2
+  // sunlit: the near shadow map's box (shadow-rules.js nearBox); without one every tree casts into it.
+  mesh.userData.treeRange=({x,y=0,z},sunlit,zoom=false,upTo=SPECS.tree.floor[0],now=null)=>{
+    const mark=sunlit?.mark,moved=(x-lastX)**2+(z-lastZ)**2
     const fresh=now===null||!(moved<900)||now-looked>.5
     looked=now??-Infinity
-    if(zoom===lastZoom&&radius===lastRadius&&upTo===lastFull&&moved<4){if(mesh.geometry===pair)dress(zoom,upTo,now,fresh);return}
-    lastX=x;lastZ=z;lastRadius=radius;lastZoom=zoom;lastFull=upTo
+    if(zoom===lastZoom&&mark===lastMark&&upTo===lastFull&&moved<4){if(mesh.geometry===pair)dress(zoom,upTo,now,fresh);return}
+    lastX=x;lastZ=z;lastMark=mark;lastZoom=zoom;lastFull=upTo
     const a=mesh.instanceMatrix.array
     near=0
     let changed=false
@@ -354,7 +359,8 @@ function treeRange(mesh,season){
       const dx=a[i*16+12]-x,dz=a[i*16+14]-z
       const d2=dx*dx+dz*dz
       closest=Math.min(closest,d2)
-      if(d2>radius*radius)continue
+      const tall=a[i*16+5]
+      if(sunlit&&!shades(sunlit,dx,a[i*16+13]-y,dz,tallest*tall,wide*Math.hypot(a[i*16],a[i*16+2])))continue
       if(i!==near){
         swap(mesh.instanceMatrix,i,near);swap(mesh.instanceColor,i,near)
         changed=true
