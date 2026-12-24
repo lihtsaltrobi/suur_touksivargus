@@ -36,9 +36,9 @@ function tiles(){
   floorMap=new T.CanvasTexture(c);floorMap.colorSpace=T.SRGBColorSpace;floorMap.wrapS=floorMap.wrapT=T.RepeatWrapping;floorMap.anisotropy=4
   return floorMap
 }
-function plane(g,map,x,y,z,w,d,rx,repeat){
+function plane(g,map,x,y,z,w,d,rx,repeat,roughness=.85){
   const m=map.clone();m.needsUpdate=true;m.repeat.set(w/repeat,d/repeat)
-  const mesh=new T.Mesh(new T.PlaneGeometry(w,d),new T.MeshStandardMaterial({map:m,roughness:.85}))
+  const mesh=new T.Mesh(new T.PlaneGeometry(w,d),new T.MeshStandardMaterial({map:m,roughness}))
   mesh.rotation.x=rx;mesh.position.set(x,y,z);mesh.receiveShadow=true;g.add(mesh);return mesh
 }
 // The departures board: time, destination, operator, bay and a remark, nine rows, the clock in the corner.
@@ -114,7 +114,7 @@ function build(v){
   const g=v.root,{x0,x1,z0,z1,h}=hall,cx=(x0+x1)/2,L=x1-x0,D=z1-z0
   boardMap=boardMap||Object.assign(new T.CanvasTexture(Object.assign(document.createElement('canvas'),{width:1024,height:384})),{colorSpace:T.SRGBColorSpace,anisotropy:4})
   drawn=''
-  plane(g,tiles(),cx,.002,0,L,D,-Math.PI/2,2.4);box(g,0x9a958d,cx,-.13,0,L+1,.24,D+1)
+  plane(g,tiles(),cx,.002,0,L,D,-Math.PI/2,2.4,.32);box(g,0x9a958d,cx,-.13,0,L+1,.24,D+1)
   box(g,0xf1f0ec,cx,h+.05,0,L+1,.1,D+1)
   for(let x=x0+3;x<x1-1;x+=4)for(const z of [-3.5,0,3.5])box(g,0xffffff,x,h-.02,z,2.4,.04,.35)
   // The inner wall: white render with a grey band; the end walls; the glass to the platforms.

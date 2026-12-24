@@ -82,5 +82,30 @@ export const pieces={
   vending:{size:[.8,2,.56],colours:{dark:0x1c2029,body:0xb23a34,light:0xfffdf0,metal:0xaab6bf,good:0xf2c14a,good2:0x3f8fc9,good3:0x4f9a4a,screen:0x7fe0b0,keys:0x2b2f38,head:0xfff1d0}},
   mailboxes:{size:[2.4,1.1,.13],colours:{frame:0x4a5060,door:0x8f9aa4,dark:0x1c2029,label:0xfffaf0,lock:0xe0b84f}},
 }
+// B1248: how smooth the areas are, so that what stands in a room mirrors its lamps and walls (room-mirror.js): [roughness],
+// with a 1 behind it for bare metal. What is not named here is matt: cloth, paper, bread, wood, flat paint.
+export const MATT=.92
+export const gloss={glass:[.2],plastic:[.38],tin:[.34],enamel:[.34],top:[.3],tile:[.18],screen:[.22],glaze:[.3],steel:[.3,1],chrome:[.2,1],mirror:[.08,1]}
+const often={chrome:'chrome',steel:'steel',metal:'steel',glass:'glass',screen:'screen',shine:'screen',basin:'steel',mug:'glaze'}
+// Where a piece differs: painted iron is no bare metal, and a tin's print shines.
+const iron={metal:'enamel'}
+const special={
+  glass:{shelf:'glass'},low:{lacquer:'enamel'},counter:{top:'top',door:'enamel'},stove:{body:'enamel',plate:'glass',window:'glass'},
+  fridge:{body:'enamel'},tv:{shine:'screen'},barstool:{metal:'chrome',trim:'chrome'},unit:{top:'top'},unitend:{top:'top'},
+  shellchair:{seat:'plastic',metal:'enamel'},seats:{seat:'plastic',metal:'enamel'},seatfoot:iron,rack:iron,officedesk:iron,officechair:iron,
+  coffee:{body:'steel',trim:'enamel',cup:'glaze'},condiments:{red:'plastic',yellow:'plastic'},beers:{beer:'glass'},
+  bottle:{cap:'steel'},jar:{glass:'glaze',band:'glaze'},can:{paper:'tin',band:'tin'},carton:{paper:'plastic',band:'plastic'},
+  cooler:{case:'enamel',door:'enamel',head:'plastic',board:'plastic'},mirror:{glass:'mirror',shine:'mirror'},basket:{basket:'plastic'},
+  monitor:{screen:'screen'},ticketmachine:{body:'enamel',head:'plastic'},vending:{body:'enamel',dark:'glass'},mailboxes:{door:'enamel',lock:'steel'},
+}
+export const glossOf=(piece,area)=>special[piece]?.[area]??often[area]??null
+// The gloss as one number beside a corner's colour. 1: matt; down to .5 smoother; under .5 bare metal, 0 the smoothest.
+export const packGloss=kind=>{const g=gloss[kind];return !g?1:g[1]?g[0]/MATT/2:.5+g[0]/MATT/2}
+export const unpackGloss=a=>a<.5?[a*2*MATT,1]:[(a*2-1)*MATT,0]
+// Small things far away would glitter as one walks: from FAR.from to FAR.to metres nothing stays smoother than FAR.rough,
+// but what is smoother than FAR.large: a floor or a mirror, which is large.
+export const FAR={from:5,to:22,rough:.6,large:.19}
+export const COAT=.12 // smooth things that are no metal mirror a little more than plain plastic does, as if this much metal
+export const METAL=.7 // how much of a metal the bare metal is: a little of its plain colour stays
 // Pieces that hang from a wall, a rail or the ceiling, or are boards: their origin is not on the floor.
 export const hung=new Set(['garment','pendant','wallscreen','mailboxes','board'])

@@ -5,7 +5,7 @@
 import {box,cyl,sign,batch,ink} from './art.js'
 import {brandSign} from './brand-sign.js'
 import {layout,sizes,typeOf,units,anchor} from './shop-room-rules.js'
-import {place} from './furniture-model.js'
+import {place,glossy} from './furniture-model.js'
 import {counter,shelves,wares,tone} from './furniture-set.js'
 
 // A small fixed sequence from the place's id, so the same shop always looks the same.
@@ -15,13 +15,16 @@ const words={toit:['PIIM','LEIB','PUU- JA KÖÖGIVILI','KÜLMIK'],kiosk:['AJAKIR
   raud:['NAELAD','VÄRVID','TÖÖRIISTAD'],sisustus:['VALGUS','TEKSTIIL'],pagar:['VÄRSKE SAI','KOOGID'],lilled:['KIMBUD','POTILILLED'],
   raamat:['UUED RAAMATUD','LASTELE'],alko:['VEINID','KALI JA MAHL'],kalts:['KÕIK €2','VINTAGE'],loom:['KASSIDELE','KOERTELE'],sport:['JOOKS','TALI']}
 
+// B1248: the shops with a tiled floor, which mirrors softly; the others have wood, carpet or concrete.
+const tiled=new Set(['toit','kiosk','apteek','ilu','elektroonika','alko','pagar','keskus'])
 export function shopRoom(w,shop,{open=false,h=7,size}={}){
   const k=typeOf(shop)
   size??=(k.sizes||sizes)[0]
   const l=layout(shop.shop,size),{X,zb,zf}=l,g=w.root,r=seq(shop.id),pick=list=>list[Math.floor(r()*list.length)%list.length]
   const [wall,floor,trim]=k.tone,half=size.half,back=size.back,depth=7.7-back,mid=(back+7.7)/2
   // The shell: floor to the facade, the side and back walls, the street wall with its opening, the ceiling and its lamps.
-  box(g,floor,0,-.12,open?(back+7.75)/2:mid,2*half,.24,open?7.75-back:depth)
+  const ground=box(g,floor,0,-.12,open?(back+7.75)/2:mid,2*half,.24,open?7.75-back:depth)
+  if(tiled.has(shop.shop))glossy(ground,'tile')
   for(const d of [-1,1]){
     w.wall(d*(half-.2),mid,.4,depth,h,wall)
     box(g,trim,d*(half-.42),.06,(zb+zf)/2,.05,.12,zf-zb) // skirting

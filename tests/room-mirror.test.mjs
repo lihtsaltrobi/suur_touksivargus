@@ -1,9 +1,10 @@
 // B1248: the rooms' own picture in smooth things (room-mirror-rules.js).
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
 import * as T from '../public/vendor/three.module.min.js'
 import {HALLS,LOOK,coloursOf,cover,roomLook,seenAt,slot,step} from '../public/room-mirror-rules.js'
-import {lightRoom,pack,packCover,underAt,patchChunks,roomGlsl,boxGlsl,PER_ROOM} from '../public/near-light-rules.js'
+import {lightRoom,pack,packCover,underAt,patchChunks,roomGlsl,boxGlsl,PER_ROOM,GRID} from '../public/near-light-rules.js'
 import {types,sizes} from '../public/shop-room-rules.js'
 import {frameOf,facade} from '../public/interior-rules.js'
 
@@ -16,7 +17,7 @@ const all=[...Object.keys(types).map(k=>shop(k)),lightRoom({closed:true}),...Obj
 test('no room is black or blinding from any side, by day or by night',()=>{
   for(const q of all)for(const day of [0,1]){
     const u=roomLook(q,day);let sum=0
-    for(const d of ways){const c=seenAt(u,d);for(const v of c)assert.ok(v>=0&&v<6&&Number.isFinite(v));sum+=lum(c)}
+    for(const d of ways){const c=seenAt(u,d);for(const v of c)assert.ok(v>=0&&v<1.5*LOOK.lamp&&Number.isFinite(v));sum+=lum(c)}
     assert.ok(sum/ways.length>(q.reach?.0005:.01),'black '+sum/ways.length);assert.ok(sum/ways.length<1)
   }
 })
@@ -61,6 +62,22 @@ test('a covered place changes no light, only the mirror, and that by and by from
   let last=0;for(let z=facade;z>facade-3;z-=.1){const v=underAt(garage,{z});assert.ok(v>=last&&v-last<.08);last=v}
   const q=lightRoom({});q.mirror=.25;pack(out,0,q);assert.equal(out[14],.25);assert.equal(out[15],0)
   assert.match(roomGlsl(1),/if\(e\.w>0\.\)\{[^}]*continue;\}/);assert.match(boxGlsl(1),/\.w>0\.\)continue;/)
+})
+test('the picture is looked up from where the point is: the box and its middle are those it was drawn with',()=>{
+  const cube=patchChunks(T.ShaderChunk,'',13).cube_uv_reflection_fragment,glsl=roomGlsl(1)
+  // The walls in the shader (b.z-.4, b.w+.4, c.w-.19 of the packed room) and in the picture.
+  assert.match(glsl,/#ifdef ROOM_MIRROR\s+if\(e\.z>0\.\)\{roomHere=l;roomWalls=vec4\(b\.z-\.4,b\.w\+\.4,c\.w-\.19,1\.\);roomWay=b\.xy;\}\s+#endif/)
+  const q=shop('toit'),out=new Float32Array(PER_ROOM*4),{box}=roomLook(q,1);pack(out,0,q)
+  for(const [v,w] of [[out[6]-.4,box[0]],[out[7]+.4,box[1]],[out[11]-.19,box[3]]])assert.ok(Math.abs(v-w)<1e-4,v+' '+w)
+  assert.ok(cube.includes('min( '+LOOK.eye+', roomWalls.z * 0.6 )'));assert.ok(cube.indexOf('roomWalls.w > 0.0')<cube.indexOf('roughnessToMip( roughness )'))
+})
+test('the lamps of Viru keskus are mirrored where they hang',async()=>{
+  const u=roomLook(HALLS['keskus-viru'],1),up=(x,z)=>lum(seenAt(u,{x,y:GRID.h-LOOK.eye,z})),art=readFileSync(new URL('../public/mall-art.js',import.meta.url),'utf8')
+  assert.equal(u.row,-GRID.every);for(const [x,z] of [[0,0],[4,0],[0,-4],[8,4]]){assert.ok(up(x,z)>8*up(x+2,z));assert.ok(up(x,z)>8*up(x,z+2))}
+  const [,x,dx,z,dz]=/for\(let x=(-\d+);x<\d+;x\+=(\d)\)for\(let z=(-\d+);z<\d+;z\+=(\d)\)if\(!over/.exec(art).map(Number)
+  assert.deepEqual([dx,dz],[GRID.every,GRID.every]);for(const [v,at] of [[x,GRID.at[0]],[z,GRID.at[1]]])assert.equal(Math.abs(v-at)%GRID.every,0)
+  const {TALL,yOf}=await import('../public/mall-rules.js'),{default:mall}=await import('../public/viru-mall-data.js');assert.equal(TALL,GRID.h)
+  for(const l of mall.levels)assert.equal(yOf(mall,l.n)%HALLS['keskus-viru'].storey,0)
 })
 test('one look at the map for both, the generator\'s own programs left as they are, none on the ground',()=>{
   const c=patchChunks(T.ShaderChunk,'',13),cube=c.cube_uv_reflection_fragment

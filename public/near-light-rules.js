@@ -14,6 +14,10 @@ const clamp=v=>Math.max(0,Math.min(1,v)),smooth=(a,b,v)=>{const t=clamp((v-a)/(b
 const F=v=>{const s=String(+(+v).toFixed(5));return /[.e]/.test(s)?s:s+'.'}
 
 // How many rooms are lit at once (interior-rules.js budget.most) and what one takes in the shader's list of vec4.
+// The lamps of a hall so wide that its picture goes along with the player (Viru keskus): every so many metres both ways,
+// from the point at, under a ceiling h over the floor; as mall-art.js hangs them.
+export const GRID={every:4,at:[2,0],h:4.6}
+export const EYE=1.3 // the height a room's picture is seen from (m), room-mirror-rules.js
 export const ROOMS=3,PER_ROOM=4
 
 export const LIGHT={
@@ -165,7 +169,11 @@ void nearRooms(vec3 at,vec3 n){
 					roomDay=${F(L.day)}*a.w*(.35+.65*max(0.,dot(m,v)/sqrt(r+1e-4)))/(1.+r*${F(L.lost)});
 				}
 			}
-			roomIn=max(roomIn,inner);if(inner>0.){roomSee=max(roomSee,inner);roomOwn=max(roomOwn,e.z);}roomLamps+=c.rgb*mix(spill,lamps,inner);roomTone+=c.rgb*inner*${F(L.floor/Math.PI)};
+			roomIn=max(roomIn,inner);if(inner>0.){roomSee=max(roomSee,inner);roomOwn=max(roomOwn,e.z);
+				#ifdef ROOM_MIRROR
+				if(e.z>0.){roomHere=l;roomWalls=vec4(b.z-.4,b.w+.4,c.w-.19,1.);roomWay=b.xy;}
+				#endif
+			}roomLamps+=c.rgb*mix(spill,lamps,inner);roomTone+=c.rgb*inner*${F(L.floor/Math.PI)};
 			#endif
 		}
 	}
@@ -313,12 +321,29 @@ const skyGlsl=`	#ifdef STANDARD
 		#ifndef NEAR_OUTSIDE
 			#define ROOM_MIRROR
 			bool roomLook = false;
-			vec3 roomSeen = vec3( 0.0 );
+			vec3 roomSeen = vec3( 0.0 ), roomHere = vec3( 0.0 );
+			vec4 roomWalls = vec4( 0.0 );
+			vec2 roomWay = vec2( 1.0, 0.0 );
 		#endif
 	#else
 		#define SKY_TEXEL CUBEUV_TEXEL_WIDTH
 	#endif
 	vec4 textureCubeUV( sampler2D envMap, vec3 sampleDir, float roughness ) {
+		#ifdef ROOM_MIRROR
+		// The picture is seen from the middle of the room. From another place the same wall lies another way: where the ray
+		// meets the box, looked at from the middle. So a lamp or a shelf shows in the floor before it and stays there.
+		if ( roomLook && roomWalls.w > 0.0 ) {
+			vec3 l = vec3( sampleDir.x * roomWay.x - sampleDir.z * roomWay.y, sampleDir.y, sampleDir.x * roomWay.y + sampleDir.z * roomWay.x );
+			l += vec3( lessThan( abs( l ), vec3( 1e-4 ) ) ) * 2e-4;
+			vec3 lo = vec3( - roomWalls.x, 0.0, roomWalls.y ), hi = vec3( roomWalls.xz, ${F(plain.front-.4)} ), here = clamp( roomHere, lo + 0.02, hi - 0.02 );
+			vec3 t = max( ( lo - here ) / l, ( hi - here ) / l );
+			l = here + l * min( t.x, min( t.y, t.z ) ) - vec3( 0.0, min( ${F(EYE)}, roomWalls.z * 0.6 ), ( lo.z + hi.z ) * 0.5 );
+			sampleDir = vec3( l.x * roomWay.x + l.z * roomWay.y, l.y, l.z * roomWay.x - l.x * roomWay.y );
+		} else if ( roomLook && roomWalls.w < 0.0 && sampleDir.y > 0.0 ) {
+			// A hall with a grid of lamps: where the ray meets the ceiling, looked at from the crossing nearest the camera.
+			sampleDir = roomHere + sampleDir * min( max( 0.0, - roomWalls.w - roomHere.y ) / sampleDir.y, 60.0 ) - roomWalls.xyz;
+		}
+		#endif
 		float mip = clamp( roughnessToMip( roughness ), cubeUV_m0, CUBEUV_MAX_MIP );
 		vec3 a = abs( sampleDir );
 		bool alongX = a.x > a.z && a.x > a.y, alongZ = a.x <= a.z && a.z > a.y;
@@ -361,7 +386,14 @@ if ( nearLights[ 0 ].y > 0.0 ) nearRooms( nearAt, nearNormal );`)
     // Smooth things mirror the room, not the sky over its roof: its own picture (B1248) as far as it shows, else a light
     // ceiling over a dark floor. nearLights[0].z: a hall without a frame, whose picture everything mirrors.
     lights_fragment_maps:`#ifdef ROOM_MIRROR
-	if ( nearLights[ 0 ].z > 0.0 ) { roomSee = max( roomSee, nearLights[ 0 ].z ); roomOwn = 1.0; }
+	if ( nearLights[ 0 ].z > 0.0 ) {
+		roomSee = max( roomSee, nearLights[ 0 ].z ); roomOwn = 1.0;
+		if ( nearLights[ 0 ].w > 0.0 ) {
+			roomHere = nearAt + cameraPosition;
+			vec2 crossing = floor( ( cameraPosition.xz - vec2( ${GRID.at.map(F)} ) ) * ${F(1/GRID.every)} + 0.5 ) * ${F(GRID.every)} + vec2( ${GRID.at.map(F)} );
+			roomWalls = vec4( crossing.x, nearLights[ 0 ].w - ${F(GRID.h-EYE)}, crossing.y, - nearLights[ 0 ].w );
+		}
+	}
 	roomLook = roomSee * roomOwn > 0.0;
 #endif
 `+c.lights_fragment_maps+`

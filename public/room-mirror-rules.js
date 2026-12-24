@@ -10,7 +10,7 @@
 // a car on the street seen through the shop's door keeps the sky while the bottle in the shop mirrors the shop. There is
 // room for one room's picture; the others show the plain light and dark. A new picture is drawn only once the last has
 // faded out (step), so nobody ever sees the room before in it, nor a black one.
-import {LIGHT,lampsOf} from './near-light-rules.js'
+import {LIGHT,EYE,GRID,lampsOf} from './near-light-rules.js'
 import {frame} from './venues.js'
 import {typeOf} from './shop-room-rules.js'
 import {door as gap,facade,room as plain} from './interior-rules.js'
@@ -21,10 +21,10 @@ const clamp=v=>Math.max(0,Math.min(1,v)),mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t)
 
 export const LOOK={
   fade:.5,      // seconds a picture takes to come or go
-  eye:1.3,      // the height the room is seen from (m)
+  eye:EYE,      // the height the room is seen from (m)
   near:12,      // a room whose open door is this near gets its picture before one walks in (m)
   day:.2,       // drawn again when the daylight in the doorway changed this much
-  lamp:4.5,     // a lamp against a white wall under it
+  lamp:16,      // a lamp against a white wall under it: many times as bright, so it shows in a floor
   corner:.35,edge:.9, // darker at the edges of the box, gone in so many metres
   street:.55,   // what an open doorway shows at noon (radiance), and at night a little
   night:.02,
@@ -40,16 +40,16 @@ export function coloursOf(place){
     :{wall:0xe9ba83,floor:0xbf865f,ceiling:0xe9ba83,goods:[0xbce7ed,0xbce7ed,0xbce7ed],band:[.86,3.14,2.7,.73]}
 }
 // The halls and separate rooms that have neither a frame nor lamps in near-light.js, by their id: half width, half depth
-// and height (m), the colours as they are built, warm: the lamps' colour. What is not here mirrors as before: the open-air
+// and height (m), the colours as they are built, warm: the lamps' colour, lamp: how bright they are (the bar has none, its walls are lit by neon). What is not here mirrors as before: the open-air
 // games, and a flat with a terrace or a design of its own (the other flats have their lamps in near-light.js).
 const neutral={wall:0xd8d6d0,floor:0x9a958d,ceiling:0xe4e2dc,goods:[0xb8b4aa,0xc9c4b8,0xa9a59b],band:[.4,2.2,1.4,.5]}
-const hall=(half,deep,h,o={})=>({...neutral,half,deep,h,warm:[1,.95,.88],level:1,...o})
+const hall=(half,deep,h,o={})=>({...neutral,half,deep,h,warm:[1,.95,.88],level:1,lamp:4.5,...o})
 export const HALLS={
-  'keskus-viru':hall(9,16,4.6,{wall:0xeceae5,floor:0xd9d6cf,goods:[0xb0263a,0x24508f,0xf2a516],band:[.3,2.6,1.6,.7]}),
+  'keskus-viru':hall(12,12,GRID.h,{wall:0xeceae5,floor:0xd9d6cf,ceiling:0xb9b6b0,goods:[0x1f5f73,0x7a2f5a,0x3a4046],band:[0,3,2.6,.85],storey:5,level:1.5,lamp:LOOK.lamp}),
   'busstation-hall':hall(22,8,5,{wall:0xeceae4,floor:0x9a958d,ceiling:0xf1f0ec,goods:[0xf2601b,0x2a2f35,0xf2601b],band:[.3,1,1.2,.5]}),
   'tartu-jaam':hall(4.5,10,5.5,{wall:0xf1ead8,floor:0xb68a5a,ceiling:0xf6f3ea,goods:[0x8a6440,0x8a6440,0x9fb7c4],band:[0,1.2,1.5,.96],warm:[1,.88,.7]}),
   erm:hall(16,30,9,{wall:0xe8e8e6,floor:0x8f8f8c,ceiling:0xe8e8e6}),
-  bar:hall(9,9,5,{wall:0x2c1a52,floor:0x14142a,ceiling:0x1a1030,goods:[0xe362b0,0x5b2c82,0xf2a516],band:[.9,2.6,1.1,.6],warm:[1,.8,1]}),
+  bar:hall(9,9,5,{wall:0x2c1a52,floor:0x14142a,ceiling:0x1a1030,goods:[0xe362b0,0x5b2c82,0xf2a516],band:[.9,2.6,1.1,.6],warm:[1,.8,1],level:3,lamp:.08}),
   boutique:hall(6,6,4.2,{wall:0xf8ddd0,floor:0xc9a27a,ceiling:0xf8ddd0,goods:[0x263249,0xb04a5a,0xe9e2d0],band:[.4,1.8,1,.6],warm:[1,.9,.77]}),
   gym:hall(8,9,4.4,{wall:0xd9dde2,floor:0x2a2c30,ceiling:0xd9dde2,goods:[0xbcd3dc,0xbcd3dc,0x7fbf2a],band:[.5,2.7,2,.85]}),
   maakler:hall(6,5,3.2,{wall:0xeeeae2,floor:0xc9a27a,ceiling:0xeeeae2,goods:[0x2f7d4a,0x8a5a3c,0x9fd3ef],band:[.7,1.9,1.6,.5],warm:[1,.9,.77]}),
@@ -70,8 +70,8 @@ export function roomLook(q,day=1){
   const shine=LIGHT.floor/Math.PI,street=(LOOK.night+(LOOK.street-LOOK.night)*clamp(day))
   const from=(c,o)=>({wall:linear(c.wall),floor:linear(c.floor),ceiling:linear(c.ceiling),goods:c.goods.map(linear),band:c.band,...o})
   const daylit=[.92*street,street,1.06*street]
-  if(q.deep)return from(q,{turn:[1,0],box:[q.half,-q.deep,q.deep,q.h],row:q.half>4?q.half/2:0,
-    light:q.warm.map(v=>v*shine*q.level*LOOK.hall),lamp:LOOK.lamp,door:[0,0],street:daylit})
+  if(q.deep)return from(q,{turn:[1,0],box:[q.half,-q.deep,q.deep,q.h],row:q.storey?-GRID.every:q.half>4?q.half/2:0,
+    light:q.warm.map(v=>v*shine*q.level*LOOK.hall),lamp:q.lamp,door:[0,0],street:daylit})
   const turn=[Math.cos(q.f.a),Math.sin(q.f.a)]
   // A cover has no lamps worth the name: what comes in by its opening lights it.
   if(q.reach)return from(q.colours,{turn,box:[q.half,q.back,facade,q.h],row:0,light:[1,1,1].map(()=>.75*street+.02),lamp:0,door:[q.half,q.h],street:daylit})
@@ -87,7 +87,8 @@ export function seenAt(u,d){
   const side=dark(X-Math.abs(p[0])),ends=dark(Math.min(p[2]-z0,z1-p[2])),up=dark(Math.min(p[1],top-p[1]))
   if(k===t[1]){
     if(l[1]<0)return times(u.floor,u.light).map(v=>v*side*ends)
-    const from=p[2]-z0-1.5,near=Math.abs(from-Math.max(0,Math.floor(from/LIGHT.gap+.5))*LIGHT.gap),x=Math.abs(Math.abs(p[0])-u.row)
+    const every=v=>Math.abs(v+u.row*Math.floor(.5-v/u.row)),from=p[2]-z0-1.5
+    const near=u.row<0?every(p[2]-mid):Math.abs(from-Math.max(0,Math.floor(from/LIGHT.gap+.5))*LIGHT.gap),x=u.row<0?every(p[0]):Math.abs(Math.abs(p[0])-u.row)
     const on=(1-clamp((x-.7)/.3))*(1-clamp((near-.1)/.25))
     return times(u.ceiling,u.light).map((v,i)=>v*side*ends*(1-on)+u.light[i]*u.lamp*on)
   }
@@ -118,6 +119,7 @@ void main() {
 		if ( l.y < 0.0 ) c = roomFloor * roomLight * edge.x * edge.z;
 		else {
 			float from = p.z - roomBox.y - 1.5, near = abs( from - max( 0.0, floor( from / ${F(LIGHT.gap)} + 0.5 ) ) * ${F(LIGHT.gap)} ), x = abs( abs( p.x ) - roomRow );
+			if ( roomRow < 0.0 ) { vec2 g = p.xz - vec2( 0.0, o.z ); g = abs( g + roomRow * floor( 0.5 - g / roomRow ) ); x = g.x; near = g.y; }
 			c = mix( roomCeiling * roomLight * edge.x * edge.z, roomLight * roomLamp, ( 1.0 - clamp( ( x - 0.7 ) / 0.3, 0.0, 1.0 ) ) * ( 1.0 - clamp( ( near - 0.1 ) / 0.25, 0.0, 1.0 ) ) );
 		}
 	} else {

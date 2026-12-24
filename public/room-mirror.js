@@ -50,6 +50,7 @@ onFrame(504,dt=>{
   if(on)step(state,q,options);else state.share=0
   if(old&&old!==state.on&&!old.deep)old.mirror=0
   if(state.on&&!state.on.deep)state.on.mirror=state.share
-  setHall(state.on?.deep?state.share:0)
+  const hall=state.on?.deep?state.on:null
+  setHall(hall?state.share:0,hall?.storey?Math.max(0,Math.round(p.y/hall.storey))*hall.storey+hall.h:0)
 })
 testApi({roomMirror:{state,stats,garage,get on(){return forced!==false},set on(v){forced=v}}})

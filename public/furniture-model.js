@@ -6,11 +6,30 @@
 // of each piece's size stands in, and the next room asks again. Sizes and colours: furniture-rules.js.
 import * as T from './vendor/three.module.min.js'
 import {kit} from './prims-art.js'
-import {pieces} from './furniture-rules.js'
+import {pieces,glossOf,packGloss,MATT,FAR,METAL,COAT} from './furniture-rules.js'
 
 export const FOLD=14000 // corners of a shape of a room's plain parts, at most, that go into its mesh
 const DEEP=1.5 // how strongly the shade in the corners shows
-export const paint=new T.MeshStandardMaterial({vertexColors:true,roughness:.92});paint.name='furniture'
+const f=v=>v.toFixed(3)
+export const paint=new T.MeshStandardMaterial({vertexColors:true,roughness:MATT});paint.name='furniture'
+// B1248: the fourth number of a corner's colour is its gloss (furniture-rules.js packGloss), not how clear it is. Bare
+// metal only where there is a picture to mirror: without one it would be black.
+paint.onBeforeCompile=s=>{
+  s.fragmentShader=s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+#ifdef USE_COLOR_ALPHA
+diffuseColor.a=opacity;
+#endif`).replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
+#ifdef USE_COLOR_ALPHA
+float glossMetal=1.-step(.5,vColor.a),glossRough=(vColor.a*2.-1.+glossMetal)*${f(MATT)};
+roughnessFactor=max(glossRough,mix(glossRough,${f(FAR.rough)},smoothstep(${f(FAR.from)},${f(FAR.to)},length(vViewPosition))*step(${f(FAR.large)},glossRough)));
+#endif`).replace('#include <metalnessmap_fragment>',`#include <metalnessmap_fragment>
+#if defined(USE_COLOR_ALPHA)&&defined(USE_ENVMAP)
+metalnessFactor=mix(${f(COAT)}*(1.-smoothstep(.2,.7,glossRough)),${f(METAL)},glossMetal);
+#endif`)
+}
+paint.customProgramCacheKey=()=>'b1248-gloss'
+// The gloss a plain part (box, post) has once it is folded into the furniture: a name of furniture-rules.js gloss.
+export const glossy=(o,kind)=>{o.userData.gloss=kind;return o}
 
 let models=null,asked=null,again=0
 const late=new Set() // what waits for the file: functions that fill a mesh
@@ -118,10 +137,10 @@ export function merge(items,ox,oy,oz){
     if(m){
       const own=q.colours,plain=pieces[q.name].colours,shade=m.shade
       for(const {name,from:s,count} of m.area){
-        const c=linear(own?.[name]??plain[name]),r=c[0],g=c[1],b=c[2]
-        for(let i=s,t=(from+s)*4,end=s+count;i<end;i++,t+=4){const k=shade[i];tint[t]=r*k;tint[t+1]=g*k;tint[t+2]=b*k}
+        const c=linear(own?.[name]??plain[name]),r=c[0],g=c[1],b=c[2],w=packGloss(glossOf(q.name,name))*65535
+        for(let i=s,t=(from+s)*4,end=s+count;i<end;i++,t+=4){const k=shade[i];tint[t]=r*k;tint[t+1]=g*k;tint[t+2]=b*k;tint[t+3]=w}
       }
-    }else{const [r,g,b]=linear(q.colour);for(let t=from*4;t<at*4;t+=4){tint[t]=r;tint[t+1]=g;tint[t+2]=b}}
+    }else{const [r,g,b]=linear(q.colour),w=packGloss(q.gloss)*65535;for(let t=from*4;t<at*4;t+=4){tint[t]=r;tint[t+1]=g;tint[t+2]=b;tint[t+3]=w}}
     const own=m?m.index:g.index?.array,count=own?.length??n
     if(own&&!mirror)for(let s=0;s<count;s++)index[next++]=from+own[s]
     else for(let s=0;s<count;s++){const t=mirror?s-s%3+2-s%3:s;index[next++]=from+(own?own[t]:t)}
@@ -147,7 +166,7 @@ kit.gather=function(g,inv,list,more){
     for(const q of o.userData.kit)items.push({name:q.name,colours:q.colours,e:times(m,q.e)})
     delete o.userData.kit
   }
-  for(const o of more){items.push({geometry:o.geometry,colour:o.material.color.getHex(),e:[...full.multiplyMatrices(inv,o.matrixWorld).elements],casts:o.castShadow});o.removeFromParent()}
+  for(const o of more){items.push({geometry:o.geometry,colour:o.material.color.getHex(),gloss:o.userData.gloss,e:[...full.multiplyMatrices(inv,o.matrixWorld).elements],casts:o.castShadow});o.removeFromParent()}
   // Counted from their middle: far from the centre of the map a single number is too coarse for them.
   let x=0,y=0,z=0;for(const {e} of items){x+=e[12];y+=e[13];z+=e[14]}
   x/=items.length;y/=items.length;z/=items.length

@@ -4,17 +4,20 @@
 // their colours, as in a lit hall without a sun. All materials are plain ones shared by every floor; no shader of its own.
 import {T,group,box,cyl,sign,batch} from './art.js'
 import {paint} from './rita-art.js'
-import {paint as tinted,place} from './furniture-model.js'
+import {paint as tinted,place,glossy as polished} from './furniture-model.js'
 import {counter,tone} from './furniture-set.js'
 import {shopRoom} from './shop-room-art.js'
 import {types,front} from './shop-room-rules.js'
 import {DEPTH,TALL,RAIL,yOf,along,rise,rails,open,directory} from './mall-rules.js'
 
-const glowing=new T.MeshBasicMaterial({vertexColors:true}),steel=0x3a4046,pale=0xeceae5
+const glowing=new T.MeshBasicMaterial({vertexColors:true}),steel=0x3a4046,brushed=0x8b949a,pale=0xeceae5
+// B1248: the painted steel of frames, and bare brushed steel.
+const bar=(g,...at)=>polished(box(g,steel,...at),'enamel'),metal=(g,...at)=>polished(box(g,brushed,...at),'steel')
 const looks={}
 const glassy=()=>looks.glass??=new T.MeshStandardMaterial({color:0xcfe3ec,transparent:true,opacity:.2,roughness:.1,depthWrite:false,side:T.DoubleSide})
-// Large light tiles with a darker one here and there, 2.4 m to the repeat.
-const slab=()=>looks.slab??=new T.MeshStandardMaterial({roughness:.6,map:paint(256,256,(c,w)=>{
+// Large light tiles with a darker one here and there, 2.4 m to the repeat; polished stone, so the lamps and the shop
+// fronts show in it softly (B1248, room-mirror.js).
+const slab=()=>looks.slab??=new T.MeshStandardMaterial({roughness:.12,metalness:.12,map:paint(256,256,(c,w)=>{
   c.fillStyle='#c4beb4';c.fillRect(0,0,w,w)
   for(let i=0;i<4;i++)for(let j=0;j<4;j++){c.fillStyle=(i*3+j*5)%7===0?'#c9c0b2':(i+j)%2?'#ddd8cf':'#d5cfc5';c.fillRect(i*64+1,j*64+1,62,62)}
 })})
@@ -116,15 +119,15 @@ function unit(g,u,s,y,stock){
   if(u.kind==='wc'||u.kind==='park'||u.kind==='bus'){
     const [text,c]={wc:['WC · KÄIMLA',0x12565a],park:['PARKIMISMAJA',0x1f4f9c],bus:['BUSSITERMINAL',0x2f6f3a]}[u.kind]
     wall(-h,h,0,TALL,pale);wall(-h,h,0,.14,0x8f8a80,.02)
-    for(const d of [-1,1]){box(o,0x9aa0a4,d*.62,1.1,.03,1.12,2.2,.06);box(o,steel,d*.18,1.05,.09,.05,.3,.05)}
+    for(const d of [-1,1]){box(o,0x9aa0a4,d*.62,1.1,.03,1.12,2.2,.06);bar(o,d*.18,1.05,.09,.05,.3,.05)}
     sign(o,text,0,2.75,.05,Math.min(W-.5,3.6),.5,hex(c),'#ffffff');return
   }
   if(u.kind==='glass'||u.kind==='door'){
     // Daylight behind tall panes; a door is a pair of glass leaves under its sign.
     shine(-h,h,.1,TALL-.5,-.25,0xcfe0e6,0x9fc4dc);wall(-h,h,TALL-.5,TALL,pale);wall(-h,h,0,.12,steel)
-    const n=Math.max(1,Math.round(W/1.6));for(let i=0;i<=n;i++)box(o,steel,-h+W*i/n,(TALL-.5)/2,-.05,.09,TALL-.5,.12)
-    box(o,steel,0,2.62,-.04,W,.1,.12);pane(-h,h,.12,TALL-.5,-.08)
-    if(u.kind==='door'){for(const d of [-1,1]){box(o,0xd8dde0,d*.16,1.1,.06,.05,.5,.05);box(o,steel,d*.8,.1,.02,1.5,.16,.08)}
+    const n=Math.max(1,Math.round(W/1.6));for(let i=0;i<=n;i++)bar(o,-h+W*i/n,(TALL-.5)/2,-.05,.09,TALL-.5,.12)
+    bar(o,0,2.62,-.04,W,.1,.12);pane(-h,h,.12,TALL-.5,-.08)
+    if(u.kind==='door'){for(const d of [-1,1]){box(o,0xd8dde0,d*.16,1.1,.06,.05,.5,.05);bar(o,d*.8,.1,.02,1.5,.16,.08)}
       sign(o,'VÄLJAPÄÄS · '+u.label.toUpperCase(),0,3.25,.06,Math.min(W-.4,5.4),.56,'#12565a','#ffffff')
       box(o,0x4a4c4e,0,.012,1.1,W-1,.02,1.8)}
     return
@@ -148,7 +151,7 @@ function unit(g,u,s,y,stock){
     for(const [x,b,d] of [[-h,bl,1],[h,br,-1]]){const e=Math.hypot(b[0]-x,D),n=N(d*D/e,0,d*(b[0]-x)/e);s.glow.quad(at(x,0,0),at(b[0],0,-D),at(b[0],roof,-D),at(x,roof,0),n,lit(inside,.72),lit(inside,.88))}
   }
   // The band over the front with the name, the plinth and the posts of the glass.
-  wall(-h,h,roof-.25,TALL,eat?0x2b2f2d:tone(pale,.93));for(const d of [-1,1])box(o,steel,d*(h-.04),TALL/2,.02,.1,TALL,.1)
+  wall(-h,h,roof-.25,TALL,eat?0x2b2f2d:tone(pale,.93));for(const d of [-1,1])bar(o,d*(h-.04),TALL/2,.02,.1,TALL,.1)
   const text=u.name.toUpperCase(),light=!dark(trim)
   sign(o,text,0,3.68,.05,Math.min(W-.4,.36*text.length+.5),.62,hex(trim),light?'#1d1a16':'#ffffff')
   const inner=group(stock,u.x,y,u.z,u.a)
@@ -165,8 +168,8 @@ function unit(g,u,s,y,stock){
   }
   if(back>.9)goods(inner,u.kind,Math.max(.6,back-.2),off,W,k,r)
   const n=Math.max(2,Math.round(W/1.7)),i0=Math.floor(n/2),step=W/n
-  for(let i=1;i<n;i++)box(o,steel,-h+i*step,1.5,0,.05,3,.07)
-  box(o,trim,0,.09,.01,W,.18,.08);box(o,steel,0,2.98,.01,W,.07,.08);pane(-h,h,.18,2.95,0)
+  for(let i=1;i<n;i++)bar(o,-h+i*step,1.5,0,.05,3,.07)
+  box(o,trim,0,.09,.01,W,.18,.08);bar(o,0,2.98,.01,W,.07,.08);pane(-h,h,.18,2.95,0)
   // The door: two handles and an open sign.
   for(const d of [-1,1])box(o,0xd8dde0,-h+i0*step+d*.12,1.1,.06,.04,.42,.05)
 }
@@ -232,15 +235,15 @@ export function* build(m,level,root){
     for(const [x0,z0,x1,z1] of rails(m,level,v)){
       s.glass.quad([x0,y+.08,z0],[x1,y+.08,z1],[x1,y+1.05,z1],[x0,y+1.05,z0])
       const l=Math.hypot(x1-x0,z1-z0),w=x1>x0?l:.07,e=x1>x0?.07:l
-      box(base,steel,(x0+x1)/2,y+1.08,(z0+z1)/2,w,.06,e);box(base,steel,(x0+x1)/2,y+.05,(z0+z1)/2,w,.1,e)
+      metal(base,(x0+x1)/2,y+1.08,(z0+z1)/2,w,.06,e);bar(base,(x0+x1)/2,y+.05,(z0+z1)/2,w,.1,e)
     }
   }
   // The lift: a glass shaft with its frame, the floor's number over the door.
   {
     const [x0,z0,x1,z1]=well
     for(const [a,b,c,d] of [[x0,z0,x1,z0],[x0,z1,x1,z1],[x0,z0,x0,z1]])s.glass.quad([a,y,b],[c,y,d],[c,y+TALL,d],[a,y+TALL,b])
-    for(const a of [x0,x1])for(const b of [z0,z1])box(base,steel,a,y+TALL/2,b,.12,TALL,.12)
-    box(base,steel,x1,y+2.5,lift.z,.14,.5,lift.d)
+    for(const a of [x0,x1])for(const b of [z0,z1])bar(base,a,y+TALL/2,b,.12,TALL,.12)
+    metal(base,x1,y+2.5,lift.z,.14,.5,lift.d)
     const t=sign(base,'LIFT · '+level.n,x1+.09,y+2.5,lift.z,1.9,.36,'#12565a','#ffffff');t.rotation.y=Math.PI/2
   }
   for(const t of level.things||[])thing(base,t,m,level,s)
@@ -295,9 +298,11 @@ function linkArt(g,k,m,s){
       const t=d*(k.w/2+.05),o=d*(k.w/2+.14),out=[-dz*d,0,dx*d]
       s.glow.quad(P(f,o,h0-.58),P(e,o,h1-.58),P(e,o,h1+.12),P(f,o,h0+.12),out,stairs?0xd8d3c8:0xa9afb3)
       s.glow.quad(P(f,t-d*.02,h0-.1),P(e,t-d*.02,h1-.1),P(e,t-d*.02,h1+.12),P(f,t-d*.02,h0+.12),out.map(v=>-v),stairs?0xc8c2b6:0x8f969b)
-      s.glow.quad(P(f,t-d*.02,h0+.12),P(e,t-d*.02,h1+.12),P(e,o,h1+.12),P(f,o,h0+.12),[0,1,0],0xc9ced1)
+      const slope=(o,q)=>{o.position.set(...q);o.rotation.set(-Math.atan2(h1-h0,(e-f)*l),a,0,'YXZ')},long=Math.hypot((e-f)*l,h1-h0)
+      if(stairs)s.glow.quad(P(f,t-d*.02,h0+.12),P(e,t-d*.02,h1+.12),P(e,o,h1+.12),P(f,o,h0+.12),[0,1,0],0xc9ced1)
+      else slope(polished(box(g,0xc9ced1,0,0,0,.11,.02,long+.01),'steel'),P((f+e)/2,(t-d*.02+o)/2,(h0+h1)/2+.11))
       s.glass.quad(P(f,t+d*.03,h0+.12),P(e,t+d*.03,h1+.12),P(e,t+d*.03,h1+.92),P(f,t+d*.03,h0+.92))
-      const q=P((f+e)/2,t+d*.03,(h0+h1)/2+.95),b=box(g,0x1c1f22,...q,.09,.07,Math.hypot((e-f)*l,h1-h0)+.05);b.rotation.set(-Math.atan2(h1-h0,(e-f)*l),a,0,'YXZ')
+      slope(polished(box(g,0x1c1f22,0,0,0,.09,.07,long+.05),'plastic'),P((f+e)/2,t+d*.03,(h0+h1)/2+.95))
     }
     s.glow.quad(P(f,-k.w/2-.14,h0-.58),P(e,-k.w/2-.14,h1-.58),P(e,k.w/2+.14,h1-.58),P(f,k.w/2+.14,h0-.58),[0,-1,0],0xcfcac0)
   }
@@ -328,7 +333,7 @@ export function escalators(m,root){
 export function cabin(m,root){
   const g=group(root,m.lift.x,0,m.lift.z),{w,d}=m.lift
   box(g,0x6d757a,0,-.06,0,w-.1,.14,d-.1);box(g,0xd8dde0,0,2.95,0,w-.1,.12,d-.1);box(g,0xffffff,0,2.87,0,w-.7,.04,d-.7)
-  box(g,steel,-w/2+.12,1.2,0,.05,.5,.3);for(let i=0;i<5;i++)box(g,0xffd23f,-w/2+.16,1.02+i*.09,0,.03,.05,.05)
+  bar(g,-w/2+.12,1.2,0,.05,.5,.3);for(let i=0;i<5;i++)box(g,0xffd23f,-w/2+.16,1.02+i*.09,0,.03,.05,.05)
   batch(g);g.traverse(o=>{if(o.isMesh)o.castShadow=false});return g
 }
 // A street door of the centre: a glass pair in a frame out of the wall, a canopy and the name; its front to +z, 1.1 m out.

@@ -42,7 +42,7 @@ function looks(){
     roof:new T.MeshStandardMaterial({color:0x5a5f62,roughness:.8,side:T.DoubleSide}),
     ceiling:new T.MeshStandardMaterial({color:0xdcd6cb,roughness:.9,side:T.DoubleSide}),
     fascia:new T.MeshStandardMaterial({color:0x3b4145,roughness:.6,metalness:.3,side:T.DoubleSide}),
-    floor:new T.MeshStandardMaterial({color:0xb7b3aa,roughness:.55,side:T.DoubleSide}),
+    floor:new T.MeshStandardMaterial({color:0xb7b3aa,roughness:.32,side:T.DoubleSide}),
     gravel:new T.MeshStandardMaterial({color:0xa49d8f,roughness:1,side:T.DoubleSide}),
     inner:new T.MeshStandardMaterial({color:0xeeeae2,roughness:.9,side:T.DoubleSide}),
     vitrine:new T.MeshStandardMaterial({color:0xe2f2fa,roughness:.05,metalness:.1,transparent:true,opacity:.22,depthWrite:false,side:T.DoubleSide}),

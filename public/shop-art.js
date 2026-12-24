@@ -6,7 +6,7 @@ import {frontageFor} from './places.js'
 import {shops} from './shop-rules.js'
 import {stands,marks,interiors} from './shop-looks.js'
 import {seat} from './bench-rules.js'
-import {place} from './furniture-model.js'
+import {place,glossy} from './furniture-model.js'
 import {counter} from './furniture-set.js'
 import {ritaHouse,ritaRoom} from './rita-art.js'
 import {puhvetHouse,puhvetRoom} from './puhvet-art.js'
@@ -108,7 +108,7 @@ function shelf(w,solid,x,z,goods){
 export function room(w,s,solid){
   if(s.house)return houses[s.house][1](w,s,solid)
   const g=w.root,c=s.wall
-  box(g,0xd9cbb3,0,-.12,0,11,.24,11)
+  glossy(box(g,0xd9cbb3,0,-.12,0,11,.24,11),'tile')
   for(const d of [-1,1]){w.wall(5.3*d,0,.4,11,4,d<0?c:0xf4efe4);w.wall(0,5.3*d,11,.4,4,d<0?c:0xf4efe4)}
   box(g,c,0,4.05,0,11,.1,11)
   sign(g,s.name.toUpperCase(),0,3.3,-5.05,6,.8,s.bg,s.fg)

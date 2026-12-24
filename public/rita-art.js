@@ -10,7 +10,7 @@ import {T,group,box,cyl,orb,sign,ink,batch} from './art.js'
 import {grove} from './grove.js'
 import {post} from './props-rules.js'
 import {outline,frame,world,main,porch,annex,door,gate,yard,barriers,bottle,front} from './rita-rules.js'
-import {place} from './furniture-model.js'
+import {place,glossy} from './furniture-model.js'
 import {counter,shelves} from './furniture-set.js'
 
 let cache=null
@@ -197,7 +197,7 @@ function shelfUnit(g,x,z,a,seed,two=false){
 // The shop's room, 11 m square like the others (shops.js): counter at -z, the street door at +z.
 export function ritaRoom(w,s,solid){
   const g=w.root,m=looks(),wallC=0xe9ebe6
-  box(g,0xcfc6ae,0,-.12,0,11,.24,11)
+  glossy(box(g,0xcfc6ae,0,-.12,0,11,.24,11),'tile')
   const floor=new T.Mesh(new T.PlaneGeometry(11,11),m.tiles);floor.rotation.x=-Math.PI/2;floor.position.y=.005
   const fuv=floor.geometry.attributes.uv;for(let i=0;i<fuv.count;i++)fuv.setXY(i,fuv.getX(i)*11/1.28,fuv.getY(i)*11/1.28)
   floor.userData.tileGeometry=true;floor.receiveShadow=true;g.add(floor)

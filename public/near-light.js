@@ -22,7 +22,8 @@ const known=new WeakMap()
 let apart=null,apartOf=null
 // B1248 (room-mirror.js): a built room's numbers, those of the separate room one is in, the covered places nearby.
 export const covers=[],recordOf=rec=>own(rec),apartNow=()=>w.game&&apartOf&&apartOf===(w.game.shell||w.shell)?apart:null
-export const setHall=share=>{list[2]=share}
+// top: how high the ceiling hangs that carries a grid of lamps (near-light-rules.js GRID), 0 without one.
+export const setHall=(share,top=0)=>{list[2]=share;list[3]=top}
 function own(rec){
   let q=known.get(rec)
   if(!q)known.set(rec,q=lightRoom({f:rec.f,y0:rec.y0,h:rec.h,place:rec.place,size:rec.size}))

@@ -7,7 +7,7 @@ import {audio} from '../../sound.js'
 import {plate,dish} from '../../dish.js'
 import {hush,makeNoise,musicVolume} from '../../music.js'
 import {door,normal,marker,yard,bpm,beatAt,price,drinks,wobble,moves,dance,beat} from './party.js'
-import {place as piece} from '../../furniture-model.js'
+import {place as piece,glossy} from '../../furniture-model.js'
 import {counter} from '../../furniture-set.js'
 // Triinu baar (B846): a roadside bar in Rimmi küla, Antsla vald (B1601), where the party never stops.
 export const manifest={name:'Triinu baar',at:along(marker.x,marker.z),icon:'♫',color:0xff4fd8,peaceful:true,city:'Rimmi'}
@@ -98,7 +98,7 @@ export function scenery(t){
 function block(g,x,z,width,depth,h,c,y=0){if(c!==null)box(g,c,x,y+h/2,z,width,h,depth);w.solids.push(solid(x,z,width,depth,y+h))}
 function room(){
   const g=group(w.root),wall=0x2a1838,trim=0x47285c
-  box(g,0x1a1222,0,-.12,0,18,.24,20)
+  glossy(box(g,0x1a1222,0,-.12,0,18,.24,20),'tile')
   block(g,0,-10.25,18.5,.5,4.8,wall);block(g,0,10.25,18.5,.5,4.8,wall)
   for(const s of [-1,1])block(g,s*9.25,0,.5,21,4.8,wall)
   box(g,0x150c1c,0,4.85,0,19,.2,21)
@@ -109,7 +109,7 @@ function room(){
   block(g,-6.6,1,1,9,1.08,null)
   counter(g,-6.56,1,9.2,1.16,1.16,{a:Math.PI/2,body:0x5a2d22,top:0xc9a46a,trim:0xd4a15b,n:8})
   for(let z=-3;z<=5;z+=1.6)piece(g,'barstool',{x:-5.5,z,colours:{seat:0xb1263f,trim:0xd4a15b,metal:0x8a8f99}})
-  cyl(g,0xd4a15b,-5.93,.317,1,.053,8.91,.053).rotation.x=Math.PI/2
+  glossy(cyl(g,0xd4a15b,-5.93,.317,1,.053,8.91,.053),'chrome').rotation.x=Math.PI/2
   for(const y of [1.3,1.9,2.5])for(let i=0;i<8;i++)piece(g,'board',{x:-8.8,y:y+.025,z:-2.5+i,a:Math.PI/2,scale:[1,1.3,.8],colours:{board:0x6d4a35,rail:0xa9704a}})
   for(let i=0;i<36;i++)piece(g,'bottle',{x:-8.74,y:[1.3,1.9,2.5][i%3]+.025,z:-2.6+((i*7)%36)*.213,a:Math.PI/2,scale:[1.2,.95+i%5*.07,1.2],colours:{glass:[0x2f8f4e,0xd9a43c,0x8ec9e8,0xb8383f][i%4]}})
   for(const z of [-1.4,1.8,3.8])piece(g,'beers',{x:-6.4,y:1.158,z,a:z})
@@ -144,7 +144,7 @@ function room(){
   for(let i=0;i<6;i++)for(let j=0;j<5;j++)tiles.setMatrixAt(i*5+j,new T.Matrix4().makeTranslation(-1.5+i*1.4,.012,-5.8+j*1.4))
   w.root.add(tiles)
   // The mirror ball, light specks it throws around the room, and four swinging beams.
-  const mirror=new T.Mesh(new T.SphereGeometry(.55,14,10),new T.MeshStandardMaterial({color:0xe9eef5,metalness:.9,roughness:.25,flatShading:true,emissive:0x333344}))
+  const mirror=new T.Mesh(new T.SphereGeometry(.55,26,16),new T.MeshStandardMaterial({color:0xffffff,metalness:.95,roughness:.22,flatShading:true,emissive:0x3a3a4c}))
   mirror.userData.own=true;mirror.position.set(2,3.9,-3);w.root.add(mirror);ball=mirror
   glow(w.root,0x888888,2,4.55,-3,.02,.9,.02)
   const pts=[];for(let i=0;i<90;i++){const u=Math.random()*2-1,a=Math.random()*Math.PI*2,r=4+Math.random()*4.5,s=Math.sqrt(1-u*u);pts.push(Math.cos(a)*s*r,-Math.abs(u)*3.2,Math.sin(a)*s*r)}

@@ -8,8 +8,8 @@ import {fakeCanvas} from './helpers/canvas.mjs'
 const {T,box,group,batch}=await import('../public/art.js'),{kit}=await import('../public/prims-art.js')
 const {solid}=await import('../public/city.js'),{furnish}=await import('../public/places.js'),{room}=await import('../public/shop-art.js')
 const {shops}=await import('../public/shop-rules.js'),{types}=await import('../public/shop-room-rules.js'),{office}=await import('../public/office-lot.js')
-const {pieces,hung}=await import('../public/furniture-rules.js'),{catalog}=await import('../public/plugins/home/layout.js')
-const {place,want,ready,names,model,merge,without,paint}=await import('../public/furniture-model.js')
+const {pieces,hung,gloss,glossOf,packGloss,unpackGloss,MATT,FAR}=await import('../public/furniture-rules.js'),{catalog}=await import('../public/plugins/home/layout.js')
+const {place,want,ready,names,model,merge,without,paint,glossy}=await import('../public/furniture-model.js')
 
 const data=readFileSync(new URL('../public/models/furniture.glb',import.meta.url))
 const {menuFor}=await import('../public/eatery.js')
@@ -92,6 +92,24 @@ test('without the file a plain box of each piece\'s size stands in',()=>without(
   const g=new T.Group();place(g,'sofa',{x:3});place(g,'fridge');batch(g)
   const m=g.children[0];assert.equal(m.geometry.index.count,72);m.geometry.computeBoundingBox();assert.ok(Math.abs(m.geometry.boundingBox.max.y+m.position.y-1.8)<.01)
 }))
+test('B1248: what is glass, metal or polished says so beside its colour; cloth, paper, bread and wood stay matt',()=>{
+  for(const [kind,[rough,metal=0]] of Object.entries(gloss)){const [r,m]=unpackGloss(packGloss(kind));assert.ok(Math.abs(r-rough)<1e-9&&m===metal,kind);assert.ok(rough<FAR.rough)}
+  assert.equal(packGloss(null),1);assert.deepEqual(unpackGloss(1),[MATT,0])
+  for(const [name,{colours}] of Object.entries(pieces))for(const a of Object.keys(colours)){
+    const g=glossOf(name,a);assert.ok(g===null||g in gloss,name+' '+a)
+    if(/^(cloth|cloth2|wood|label|bun|cut|soil|leaf|leaf2|book\d?|sheet|duvet|pillow|field)$/.test(a))assert.equal(g,null,name+' '+a)
+  }
+  assert.equal(glossOf('bottle','glass'),'glass');assert.equal(glossOf('pack','paper'),null);assert.equal(glossOf('can','paper'),'tin')
+  const g=new T.Group();glossy(box(g,0xffffff,0,0,0,1,.1,1),'tile');box(g,0xffffff,0,1,0,1,1,1);place(g,'bottle');batch(g)
+  const {array,itemSize}=g.children.find(o=>o.isMesh).geometry.attributes.color,seen=new Set();for(let i=3;i<array.length;i+=itemSize)seen.add(array[i])
+  assert.deepEqual([...seen].sort(),[...new Set([null,'tile','glass','steel'].map(k=>Math.floor(packGloss(k)*65535)))].sort())
+})
+test('B1248: the gloss is no clearness: the furniture material takes it out of the opacity again',()=>{
+  const s={fragmentShader:T.ShaderLib.standard.fragmentShader,uniforms:{}};paint.onBeforeCompile(s)
+  const at=t=>{const i=s.fragmentShader.indexOf(t);assert.ok(i>0,t);return i}
+  assert.ok(at('diffuseColor.a=opacity;')<at('float glossMetal')&&at('float glossMetal')<at('metalnessFactor=mix('))
+  assert.match(s.fragmentShader,/#if defined\(USE_COLOR_ALPHA\)&&defined\(USE_ENVMAP\)/)
+})
 test('no goods go through the uprights or the ends of a shelf',async()=>{
   const {shelves}=await import('../public/furniture-set.js'),g=new T.Group(),wide=2.6
   shelves(g,0,0,wide,1.8,1,{two:true,levels:[.36,.82],goods:(o,x,y,z)=>{place(o,'books',{x:x+.07,y,z});return .23}})

@@ -135,6 +135,7 @@ translates, but nobody has compared it.
 | `wet.js` | wet streets, roofs and wall feet in the shared materials | ported; the mirror of the sky on wet streets needs the environment map (row 4) |
 | `grime.js` | the grime band at the foot of walls | ported |
 | `street-model.js` | the street furniture's own colours, the lit panes of the lamps after dark (B1825) | ported |
+| `furniture-model.js` | the gloss of glass, metal, tiles and counter tops in the rooms' furniture (B1248) | drawn, not checked (its reflections need the environment map, row 4) |
 | `winter.js` | the season on the ground and cars (snow, slush), several patch kinds | ported |
 | `lit-windows.js` | windows lighting up one by one from a second picture in the wall texture | ported |
 | `facade-kits.js` | 3D window surrounds stretched in the vertex shader (also its depth material) | ported |
