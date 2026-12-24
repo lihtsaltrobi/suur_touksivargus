@@ -9,7 +9,14 @@ import {NEAR,nearFor} from './near-plane-rules.js'
 
 const state={since:0},look={inside:true,body:0,blocked:false}
 function against(list,c){
-  if(list)for(let i=0;i<list.length;i++){const b=list[i];if(b.h>c.y-NEAR.room&&!(b.base>c.y+NEAR.room)&&inside(b,c.x,c.z,NEAR.room))return true}
+  const {x,y,z}=c,r=NEAR.room
+  if(list)for(let i=0;i<list.length;i++){
+    const b=list[i]
+    // B1732: by its box or the circle round it first; only what is that near is measured.
+    if(b.line){if(x<b.minX-r||x>b.maxX+r||z<b.minZ-r||z>b.maxZ+r)continue}
+    else{const reach=(b.w+b.d)/2+2*r;if(Math.abs(x-b.x)>reach||Math.abs(z-b.z)>reach)continue}
+    if(b.h>y-r&&!(b.base>y+r)&&inside(b,x,z,r))return true
+  }
   return false
 }
 onFrame(596,()=>{

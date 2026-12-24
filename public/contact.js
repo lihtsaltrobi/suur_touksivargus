@@ -73,14 +73,15 @@ onSetup(()=>{
 })
 // Lit lamp heads in 10 m cells, gathered from the tiles now and then (they only change as tiles come and go).
 let lamps=new Map(),gathered=-1
+const cell=(i,j)=>i*131072+j // B1732: a number, not a text made nine times for each thing in each frame after dark
 function gather(){
   lamps=new Map()
-  for(const t of town.tiles.values())for(const l of t.lamps||[]){const k=Math.floor(l[0]/10)+','+Math.floor(l[2]/10);(lamps.get(k)||lamps.set(k,[]).get(k)).push(l)}
+  for(const t of town.tiles.values())for(const l of t.lamps||[]){const k=cell(Math.floor(l[0]/10),Math.floor(l[2]/10));(lamps.get(k)||lamps.set(k,[]).get(k)).push(l)}
 }
 function lampAt(x,z){
   let best=Infinity
   const i=Math.floor(x/10),j=Math.floor(z/10)
-  for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)for(const l of lamps.get((i+a)+','+(j+b))||[]){const d=Math.hypot(l[0]-x,l[2]-z);if(d<best)best=d}
+  for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const list=lamps.get(cell(i+a,j+b));if(list)for(const l of list){const d=Math.hypot(l[0]-x,l[2]-z);if(d<best)best=d}}
   return best<LAMP.far?lampNear(best):0
 }
 // The vehicle shapes, once a type.

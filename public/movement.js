@@ -220,7 +220,8 @@ export function move(dt){
   if(!count){p.climb=wasClimbing;return}
   // A 75 ms frame covers under two metres even with a wall kick.
   // Leave room for the probe and the final step onto a roof.
-  const walls=count>1?nearby(G.walls,p.x,p.z,4):G.walls
+  // B1732: with a single step too; every wall of the loaded city was gone through some four times a frame.
+  const walls=w.game?G.walls:nearby(G.walls,p.x,p.z,4)
   const jump=key('Space')
   // B1096: a sharp turn of the heading while running plants the feet: the speed dips and builds up again (turn-about-rules.js).
   if(walking&&G.footVel&&G.grounded!==false)G.footVel.v=pivot(G.footVel.v,G.footHeading,p.a)
