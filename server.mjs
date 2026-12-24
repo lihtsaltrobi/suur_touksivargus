@@ -180,6 +180,7 @@ import {parseId} from './public/transit.js'
 import {serverPerf} from './server/perf.mjs' // B1578
 import {clipList} from './server/voice.mjs' // B1936
 import {newsEdition} from './server/news-talk.mjs' // B1834
+import {moduleList,few} from './server/module-list.mjs'
 useElevationCache(elevationPath(process.env))
 let activeTiles=0
 const origin=process.env.PUBLIC_ORIGIN
@@ -198,6 +199,7 @@ const status=code=>Object.assign(Error('http '+code),{status:code})
 // Local editing keeps the original unversioned paths.
 const revision=process.env.REVISION||'local'
 const assets=/^[a-f0-9]{40}$/.test(revision)?'/build/'+revision+'/':''
+let modules=null
 // Debug tools: only a local DEBUG=1 server lists spots and tells clients to load dev/debug.js (dev/ is never released).
 // Never in production: the release sets REVISION, so a stray DEBUG there does nothing.
 const debug=process.env.DEBUG&&!process.env.REVISION?await import('./dev/debug-server.mjs'):null
@@ -280,6 +282,10 @@ const server=http.createServer(async(req,res)=>{
     if(path==='/voice/ids.json'){res.setHeader('Content-Type','application/json');return res.end(await clips())} // B1936: the clips there are, not the lines there should be
     if(path==='/news-talk'){res.setHeader('Content-Type','application/json; charset=utf-8');res.setHeader('Cache-Control','no-store');return res.end(await worldNews())} // B1834
     if(path==='/plugins')return res.end(JSON.stringify(plugins))
+    if(path==='/modules'){ // B1982: what public/few-at-once.js fetches; a release's files do not change
+      if(!assets||!modules)modules=moduleList(['main.js','updates.js',...plugins.map(n=>`plugins/${n}/index.js`)])
+      res.setHeader('Content-Type','application/json');res.setHeader('Cache-Control','no-store');return res.end(JSON.stringify(await modules))
+    }
     // B1509: how many players stand round each start place of the welcome screen, never where exactly.
     if(path==='/here'){res.setHeader('Content-Type','application/json');res.setHeader('Cache-Control','no-store');return res.end(JSON.stringify(crowds(peers.values())))}
     if(path==='/depots'){res.setHeader('Content-Type','application/json');res.setHeader('Cache-Control','public,max-age=86400');return res.end(JSON.stringify(depots))} // B1790
@@ -291,6 +297,7 @@ const server=http.createServer(async(req,res)=>{
     res.setHeader('Content-Type',mime[file.split('.').pop()]||'text/plain')
     if(file==='/index.html'){
       let html=await readFile('public/index.html','utf8')
+      if(few(req.url.split('?')[1],req.headers['user-agent']))html=html.replace(/<script type="module" src="\/updates\.js"><\/script>\s*/,'').replace('src="/main.js"','src="/few-at-once.js"') // B1982
       if(assets)html=html.replace(/((?:src|href)=")\/(?=[\w.-]+\.(?:js|css)")/g,'$1'+assets)
       // B1987: links to pictures of a page (og:image) must be whole addresses; without a public origin they stay relative.
       return res.end(html.replaceAll('__ORIGIN__',origin||'').replace('__BUILD__',/^[\w.-]{1,64}$/.test(revision)?revision:'local'))
