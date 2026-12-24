@@ -16,5 +16,5 @@ export const total=at
 export const when=name=>line.find(q=>q.shot===name||q.card===name).at
 // What is said, [seconds into the shot, until, text], written under the picture: many watch without sound.
 export const spoken=[['kangelane',.45,3.9,'Eesti suvi on kaks nädalat ja vihmavari.'],['tuvid',.1,2.2,'Tõukse on rohkem kui tuvisid.'],['tuvid',2.3,4.95,'Tuvid vähemalt lendavad ära.'],
-  ['politsei',.15,2.45,'Politsei! Laiali, kõik!'],['kusimus',.35,4.4,'Kas sa oled see, kes tõukse varastab?'],['vastus',.9,3.1,'Ilus ilm täna.'],
+  ['politsei',.15,3.6,'Politsei! Laiali, kõik!'],['kusimus',.35,4.4,'Kas sa oled see, kes tõukse varastab?'],['vastus',.9,3.1,'Ilus ilm täna.'],
   ['saun',.2,2.6,'Täna õhtul lähen sauna.'],['saun',2.7,4.9,'Kõik muu võib oodata.']].map(([shot,from,to,text])=>({from:when(shot)+from,to:when(shot)+to,text}))
