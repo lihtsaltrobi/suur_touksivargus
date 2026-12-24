@@ -1,6 +1,7 @@
 // B1534: Tallinn city model bridge fittings, packed by tools/pack-bridges.mjs.
 // Fetch only for surveyed spans. The visit owns the data and the tile owns the mesh.
 import {T} from './art.js'
+import {onSetup,scene} from './game.js'
 import {deck,overWater} from './streets.js'
 import {ribbons,stations,railed} from './deck-ribbon.js'
 import {bridges,carrier} from './grades.js'
@@ -10,11 +11,22 @@ import {decodeTile,fitSpan,matchSpan,spans,wanted} from './i3s-rules.js'
 
 const material=new T.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:.84,side:T.DoubleSide})
 const linear=Uint8Array.from({length:256},(_,c)=>Math.round(255*new T.Color(c/255,0,0).convertSRGBToLinear().r))
-const preview=typeof location!=='undefined'&&new URLSearchParams(location.search).has('i3sPreview')
+
+// B1534: let precompile.current see the existing material before the first
+// tile replaces its parapets. No bridge data, draw call or shadow pass here.
+onSetup(()=>{
+  const geo=new T.BufferGeometry()
+  geo.setAttribute('position',new T.BufferAttribute(new Float32Array(0),3))
+  geo.setAttribute('color',new T.BufferAttribute(new Uint8Array(0),4,true))
+  const mesh=new T.Mesh(geo,material)
+  mesh.visible=false
+  mesh.receiveShadow=true
+  scene.add(mesh)
+})
 
 export async function request(t,i,j,quality){
   const key=i+','+j,{signal}=t.controller
-  if(!wanted(key,quality,preview))return
+  if(!wanted(key,quality))return
   try{
     const r=await fetch('/citymodel/'+i+'/'+j,{signal})
     if(!r.ok)return
@@ -30,7 +42,7 @@ export async function request(t,i,j,quality){
 // B1534: build in the same pass as the fallback shapes, never attach a late mesh
 // to an abandoned group. Only replace details when the whole fit succeeds.
 export function attach(t,quality){
-  if(!t.fittings||!t.grid||!wanted(t.fittings.key,quality,preview))return
+  if(!t.fittings||!t.grid||!wanted(t.fittings.key,quality))return
   const {pieces,key}=t.fittings,replace=new Set(),fits=[],under=new Map()
   let vc=0,ic=0
   for(const [k,q] of pieces.entries()){
@@ -63,11 +75,10 @@ export function attach(t,quality){
     }
     const w=matchSpan(t.ways,span)
     if(!w)return
-    const g=carrier(t.grades||[],w)
-    if(key==='22,-1'?g?.id!=='laagna-varraku-bridge':g)return
+    if(carrier(t.grades||[],w))return
     const fit=fitSpan(span,(x,z)=>deck(t,x,z,w))
     if(!fit)return
-    replace.add(g||w);fits.push(fit)
+    replace.add(w);fits.push(fit)
   }
   const pos=new Float32Array(vc*3),col=new Uint8Array(vc*4).fill(255),idx=vc>65535?new Uint32Array(ic):new Uint16Array(ic)
   let v=0,i=0

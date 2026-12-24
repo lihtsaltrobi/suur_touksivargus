@@ -49,21 +49,25 @@ function ski(id,s,h,u){
   const arch=id===36||id===40,rail=id===19||id===20
   const tie=between(id,41,50)||between(id,56,59)
   const frame=between(id,29,35)||id===37||between(id,51,55)
-  if(!arch&&!rail&&!tie&&!frame&&id!==9)return
-  return [0,(s+.08)*.986,h-5.92+.004*s*s,(u+.01*s-.23)*.64,
-    arch?0xa64c32:rail?0x754830:tie?steel:id===9?0xaf8155:0x864531]
+  // B1534: use the continuous gravel trail through both approaches. Keep
+  // the arch and land the posts in the game's rim, omitting the BIM floor.
+  if(!arch&&!rail&&!tie&&!frame)return
+  return [0,(s+.08)*.986,h-5.92+.004*s*s-(rail?.13:0),(u+.01*s-.23)*.64,
+    arch?0xa64c32:rail?0x754830:tie?steel:0x864531]
 }
 
-// B1534: Varraku's source piers would cross the protected Laagna corridor.
-// Keep the game's pier decisions and fit the skewed outer rails to the shorter carriageway.
-function varraku(id,s,h,u){
-  const rail=id===17||id===21,edge=id===15||id===16
-  const beam=between(id,84,86)||between(id,92,104)
-  if(!rail&&!edge&&!beam)return
-  const side=u>2?1:-1
-  const along=beam?(s+2)*.87:(s+(side>0?8:.8))*.94
-  const across=beam?(u-1.9)*.52:side*(3.92+(Math.abs(u-1.9)-8.12)*.55)
-  return [0,along,h-42.65+.00038*s*s,across,rail?blue:edge?concrete:shadow]
+// B1534: bridge the narrow strip between the gravel and the timber panels.
+// Follow the trail at metre intervals, leaving the full centre walkable.
+function skiRim(part,[x,z,u,v,width]){
+  const len=Math.hypot(u-x,v-z),n=Math.ceil(len)
+  for(const side of [-1,1])for(let i=0;i<n;i++){
+    const vertex=(j,o,h)=>[0,len*(j/n-.5),h,side*(width/2+o),0x864531]
+    const rim=[[-.025,-.28],[-.025,.14],[.28,.14],[.28,-.28]]
+    for(let k=1;k<rim.length;k++){
+      const a=vertex(i,...rim[k-1]),b=vertex(i+1,...rim[k-1]),c=vertex(i,...rim[k]),d=vertex(i+1,...rim[k])
+      part.add([a,b,c]);part.add([b,c,d])
+    }
+  }
 }
 
 // B1534: weld identical centimetre positions within a material, keeping sharp edges
@@ -87,10 +91,11 @@ function mesh(){
 
 const tiles={},manifest={}
 for(const [key,id,angle,select] of [
-  ['18,-10',1,-45.4,pirita],['23,-8',3,20.25,lukati],['23,-9',2,20,ski],['22,-1',8,67,varraku],
+  ['18,-10',1,-45.4,pirita],['23,-8',3,20.25,lukati],['23,-9',2,20,ski],
   ['13,2',28,18,pae]
 ]){
   const {features}=await source(id,angle),parts=tiles[key]=spans[key].map(mesh)
+  if(select===ski)skiRim(parts[0],spans[key][0])
   for(const [fid,p] of features)for(let i=0;i<p.length;i+=3){
     const a=select(fid,...p[i])
     if(!a)break

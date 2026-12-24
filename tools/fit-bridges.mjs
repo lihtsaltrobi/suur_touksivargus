@@ -5,9 +5,8 @@ import {bridges,prepare} from '../public/grades.js'
 import {datum,terrain,overWater} from '../public/streets.js'
 import {ribbons,stations,railed,deckPlan} from '../public/deck-ribbon.js'
 import {finish} from '../public/build-steps.js'
-import {PIECE} from '../public/piers.js'
+import {PIECE,abutmentShift} from '../public/piers.js'
 import {data,useElevationCache} from '../server/geo.mjs'
-import {abutmentShift} from '../public/piers.js'
 import {joinStreets} from '../public/tile-prep-rules.js'
 import {support} from '../public/bridge-support.js'
 
@@ -184,7 +183,14 @@ const roadModels=[
   {id:29,rails:[[99,100],[109]],surface:29,paint:steel,half:-1},
   {id:29,rails:[[99,100],[109]],surface:29,paint:steel,half:1},
   {id:40,rails:[[58],[59]],surface:43,paint:steel,half:-1},
-  {id:40,rails:[[58],[59]],surface:43,paint:steel,half:1}
+  {id:40,rails:[[58],[59]],surface:43,paint:steel,half:1},
+  {id:8,rails:[[17],[21]],bases:[[15],[16]],surface:6,beams:[84,85,86,...range(92,104)],paint:blue},
+  {id:15,rails:[[55],[56]],surface:13,beams:[...range(115,121),...range(129,135)],paint:steel,half:1},
+  {id:15,rails:[[55],[56]],surface:13,beams:[...range(122,128),...range(136,142)],paint:steel,half:-1},
+  {id:9,rails:[[37],[38]],surface:3,beams:range(181,188),paint:blue},
+  {id:9,rails:[[40],[41]],surface:8,beams:range(199,206),paint:blue},
+  {id:16,rails:[[42,52],[53,54]],surface:14,beams:[73,...range(75,113),...range(115,131)],paint:green},
+  {id:20,rails:[[31],[32]],surface:16,beams:[322,323],paint:steel}
 ]
 
 // B1534: clip in station space before bending. Both ends of a skewed rail go
@@ -309,7 +315,8 @@ function roadFit(q,entry,sections,sign,width,style){
     // B1534: narrow mounting kerb, just inside the 30 cm rim. Stop at every exit.
     for(const {a,b,bits,part,centre} of sections)if(bits&mask){
       const v=(x,o,y)=>[0,x-centre,y,side*(width/2+o),0xb4afa2]
-      const cross=[[-.26,-.17],[-.26,.14],[.04,.14],[.04,-.17]]
+      const rise=base&&u.size>.8?.24:.14
+      const cross=[[-.26,-.17],[-.26,rise],[.04,rise],[.04,-.17]]
       for(let i=1;i<cross.length;i++){
         const A=v(a,...cross[i-1]),B=v(b,...cross[i-1]),C=v(a,...cross[i]),D=v(b,...cross[i])
         part.add([A,B,C]);part.add([B,C,D])

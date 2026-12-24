@@ -24,11 +24,9 @@ export const spans={
     [5468,-3061.9,5544.2,-3138.7,2],[5450.8,-3079.6,5526.4,-3156.3,2.9]],
   '23,-8':[[6810.5,-2548.5,6854.4,-2532.3,8]],
   '23,-9':[[6832.7,-2586.6,6865.2,-2574.8,2.9]],
-  '22,-1':[[6599.9,-328.7,6627.4,-264.4,7]],
   '13,2':[[3949.1,547.4,4018.6,570,2]]
 }
-// B1534: the Lükati ski trail still passes through the terrain on the west bank.
-export const wanted=(key,quality,preview=false)=>quality<2&&Object.hasOwn(spans,key)&&(key!=='23,-9'||preview)
+export const wanted=(key,quality)=>quality<2&&Object.hasOwn(spans,key)
 export function matchSpan(ways,[x,z,u,v,width]){
   const near=([a,b],x,z)=>Math.hypot(a-x,b-z)<.6
   return ways.find(w=>{
