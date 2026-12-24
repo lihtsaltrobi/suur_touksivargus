@@ -88,9 +88,12 @@ export async function render(){
   const hoof=when('hobune')+.7;for(let i=0;i<6;i++){const f=ctx.createOscillator(),g=gain(pan(world,.3),0),t=hoof+i*.13;f.frequency.value=i%2?160:190;g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+.06);f.connect(g);f.start(t);f.stop(t+.07)}
   const steam=bed(filter(world,'highpass',2600),end+.05,3,.26,.5);noise(steam,end,3.2)
   // ---- The spoken lines, the music lower under them.
-  const say=async(id,t,g=1)=>{const b=await ctx.decodeAudioData(await (await fetch('/voice/'+id+'.ogg')).arrayBuffer());let top=0;for(let c=0;c<b.numberOfChannels;c++)for(const v of b.getChannelData(c))top=max(top,Math.abs(v));const s=ctx.createBufferSource();s.buffer=b;const e=gain(talk,g*.62/top);s.connect(filter(e,'highpass',90));send(e,.1);s.start(t)
+  const say=async(id,t,g=1,from='/voice/')=>{const b=await ctx.decodeAudioData(await (await fetch(from+id+'.ogg')).arrayBuffer());let top=0;for(let c=0;c<b.numberOfChannels;c++)for(const v of b.getChannelData(c))top=max(top,Math.abs(v));const s=ctx.createBufferSource();s.buffer=b;const e=gain(talk,g*.62/top);s.connect(filter(e,'highpass',90));send(e,.1);s.start(t)
     for(const [n,low] of [[music,.36],[world,.4]]){const was=n===music?.9:.8;n.gain.setValueAtTime(was,max(0,t-.12));n.gain.linearRampToValueAtTime(was*low,t+.05);n.gain.setValueAtTime(was*low,t+b.duration-.1);n.gain.linearRampToValueAtTime(was,t+b.duration+.2)}return +b.duration.toFixed(2)}
-  const said=[await say('1w5s11zmkq4',when('kangelane')+.45),await say('hvdaz71b7z',when('tuvid')+.1),await say('wmbo3d1jig',chase+.15,1.1),await say('1ctmwi8su6g',stop+.35),await say('t2h1bdaoha',when('vastus')+.9),await say('2codi40kq17',end+.2)]
+  // B1988: the narrator (dev/trailer-voice): the cards of the beginning, what the hero, the pigeons and the sauna say, and the title.
+  const tell=(n,t,g=1.1)=>say(n,t,g,'/__trailer/voice-')
+  const said=[await tell('04',when('kangelane')+.45),await tell('01',when('riik')+.05),await tell('02',when('touks')+.02),await tell('05',when('tuvid')+.4),await tell('06',when('tuvid')+2.4),await tell('03',when('lukk')+.05),
+    await tell('07',title+1.55),await tell('08',title+4.55),await tell('09',end+.2),await say('wmbo3d1jig',chase+.15,1.1),await say('1ctmwi8su6g',stop+.35),await say('t2h1bdaoha',when('vastus')+.9)]
   jobs.sort((a,b)=>a[0]-b[0]);let next=0;const make=to=>{while(next<jobs.length&&jobs[next][0]<to)jobs[next++][1]()}
   make(1.4);for(let t=1;t<secs;t++)ctx.suspend(t).then(()=>{make(t+1.4);ctx.resume()})
   const done=await ctx.startRendering(),n=Math.round(total*rate),pcm=new Int16Array(n*2);let peak=0

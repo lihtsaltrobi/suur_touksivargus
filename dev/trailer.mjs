@@ -72,6 +72,7 @@ async function serve(){
     await page.addInitScript(clock)
     await page.addInitScript(s=>{try{localStorage.setItem('season',s);localStorage.setItem('graphics','high');localStorage.setItem('debug-open','0');localStorage.setItem('music','off')}catch{}},want)
     await page.route('**/__trailer/**',r=>{const n=r.request().url().split('/__trailer/')[1].split('?')[0],f=files[n.split('-').pop()]
+      if(/^voice-\d\d\.ogg$/.test(n))return r.fulfill({contentType:'audio/ogg',body:readFileSync(join(here,'trailer-voice',n.slice(6)))}) // B1988
       return f?r.fulfill({contentType:'text/javascript',body:readFileSync(join(here,f),'utf8').replaceAll('__V__',String(version))}):r.abort()})
     await page.exposeBinding('__frame',(_,b)=>sink?.(Buffer.from(b,'base64')))
     for(let tries=3;;){
