@@ -1100,7 +1100,7 @@ export function pavement(t,{snow=seasonCover.snow.value>0}={}){
     paving=street=prio=0
   }
   return {
-    // B1732: rail() and tram() as steps of the tile build, one piece of track at a time: a long line took 14 ms.
+    // B1732: rail() and tram() as steps of the tile build, a piece of track or a sleeper at a time: a long line took 14 ms.
     *rail(line){
       // On the ground, or on a measured embankment and bridge.
       const bed=t.grades?.length?(u,v)=>railHeight(t,u,v)??terrain(t,u,v):true
@@ -1115,9 +1115,14 @@ export function pavement(t,{snow=seasonCover.snow.value>0}={}){
         const a=Math.max(0,mid-216),b=Math.min(len,mid+216)
         if(a>=b||Math.abs((t.x-x)*dz-(t.z-z)*dx)>216)continue
         strip(point,(a+b)/2,b-a,0,3.3,.033,0x776f71,bed)
-        for(let d=Math.ceil((a-.6)/1.5)*1.5+.6;d<b;d+=1.5)
+        for(let d=Math.ceil((a-.6)/1.5)*1.5+.6;d<b;d+=1.5){
+          if(late())yield
           strip(point,d,.28,0,2.52,.053,0x493e40,bed)
-        for(const side of [-.76,.76])strip(point,(a+b)/2,b-a,side,.16,.069,0xd3d9db,bed)
+        }
+        for(const side of [-.76,.76]){
+          if(late())yield
+          strip(point,(a+b)/2,b-a,side,.16,.069,0xd3d9db,bed)
+        }
       }
     },
     // A street tram track: a darker paved band with two rails, 1067 mm gauge as in Tallinn.
