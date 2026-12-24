@@ -22,6 +22,7 @@ import {releaseMouse} from './input.js'
 import {happened} from './shared-people-rules.js'
 import {noteOf,mine,busy as other,tellTaken,whereIs,take,letGo,update,report,hitBy,lay} from './shared-people.js'
 import {earn} from './earn.js'
+import {sharedList} from './shared-list.js' // B1732
 
 let man=null,body=null,rack=null,job=null,car=null,next=0,synced=0,pass=null,lastPass=-1e9,flagged=false,sold=0
 const name='Kapajev',K='k:0,0:0'
@@ -34,9 +35,10 @@ function build(){
   rack=group(outside)
 }
 // The car in the box: a shared ride nobody drives, of a kind he takes, standing inside.
+const sharedRides=sharedList('ride:')
 function bayCar(){
-  for(const [key,v] of Object.entries(net.state)){
-    if(!key.startsWith('ride:')||!v||G.rideId===v.id||v.owner&&net.players.some(q=>q.id===v.owner))continue
+  for(const v of sharedRides(net.state)){
+    if(G.rideId===v.id||v.owner&&net.players.some(q=>q.id===v.owner))continue
     if(takes(v)&&inside(v))return v
   }
   return null

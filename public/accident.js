@@ -165,8 +165,9 @@ function police({met,mine,theirs}){
 onUi(140,()=>{
   if(!city())return
   const state=net.state,t=now()
-  for(const [key,o] of Object.entries(state)){
-    if(!key.startsWith('crash:')||!o)continue
+  for(const key in state){
+    const o=state[key]
+    if(!o||!key.startsWith('crash:'))continue
     // One left behind by a player who has gone: whoever sees it first takes it out of the room.
     if(t>o.until+5000&&!wrecks.has(o.id)){if(t>tidied){tidied=t+3000;net.change({[key]:null},null,()=>{})}continue}
     if(p.seat&&o.by!==net.id&&Math.max(o.at,o.shoved||0)>shownNow()){coming.set(o.id,o);continue} // B1921: not on this screen yet

@@ -11,10 +11,11 @@ import {T,models} from './art.js'
 import {bodyShape,wholeShape} from './parked-cars.js'
 import {stickers,sizes,cells,uvOf,stickersOf,rearView,spotOn,kindsOf,fadeAt,fade} from './stickers-rules.js'
 import {paintStickers} from './stickers-art.js'
+import {sharedList} from './shared-list.js' // B1732
 
 const most=160,lift=.012
 let mesh=null,canvas=null,cell=null,shade=null,next=0
-const near=[],owners=new Map()
+const near=[],owners=new Map(),sharedRides=sharedList('ride:')
 function build(){
   canvas=paintStickers(document.createElement('canvas'))
   const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
@@ -120,7 +121,7 @@ function gather(cx,cz){
     if(list.length)near.push({o,type:v.type,list,id:v.id})
   }
   owners.clear()
-  for(const [key,v] of Object.entries(net.state||{}))if(key.startsWith('ride:')&&v?.owner)owners.set(v.owner,v.id)
+  for(const v of sharedRides(net.state))if(v.owner)owners.set(v.owner,v.id)
   for(const q of [p,...w.others]){
     const id=q===p?G.rideId:owners.get(q.id)
     if(!q.ride||!id||(q.wear||0)>=3||!by(q.x,q.z,fade[1]+30))continue

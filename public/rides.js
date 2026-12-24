@@ -51,6 +51,7 @@ import {isBoss} from './bosscar-rules.js'
 import {rareName} from './jasper-rules.js' // B1571: Jasper's rare cars go by their own names
 import {alight} from './busride.js'
 import {walk,doorOut} from './buswalk.js'
+import {sharedList,tileList} from './shared-list.js' // B1732
 import {onDismount,getOut} from './dismount.js'
 import {exitSpot} from './exit-rules.js'
 import {charged,drain,power,label,LOW} from './battery-rules.js'
@@ -75,38 +76,44 @@ let held=''
 // B1758: the crates one can carry stand by Toidupood 62 (errand-rules.js), not in front of the office. One nobody has
 // moved lies on the ground there, whose height is known once its tile is in.
 export const starter=crates
+// B1732: every frame the whole shared state was listed as pairs to find the rides in it, and the walls of all the tiles
+// were put together anew, twice as the player stands outdoors. Now both are kept until the state or a tile is another.
+const sharedRides=sharedList('ride:'),tileSolids=tileList('solids'),tileCovers=tileList('covers'),tileLids=tileList('lids')
+const taken=new Set(),live=new Set(),rolling=new Set(),crateList=Object.entries(starter)
 export function objects(){
   // B1546: once a knocked ride has landed and everyone has its new place, it is in the way again.
   for(const [id,k] of knocked)if(G.elapsed-k.t>(k.time||0)+1.5)knocked.delete(id)
-  const tiles=[...town.tiles.values()]
   // B1055: all of them stay in G.solids, so the weather sees the storeys overhead.
-  G.solids=w.game?[...w.solids]:[].concat(...tiles.map(t=>t.solids)) // B1730: concat, not flatMap: made at its size at once
+  G.solids=w.game?[...w.solids]:tileSolids(town.tiles.values())
   // B1465: canopies, awnings and shelter roofs one walks under; only rain and snow look at them.
-  G.covers=w.game?[]:tiles.flatMap(t=>t.covers||[])
-  G.lids=w.game?[]:tiles.flatMap(t=>t.lids||[]) // B1751: the houses over a street, for the camera (view.js)
+  G.covers=w.game?[]:tileCovers(town.tiles.values())
+  G.lids=w.game?[]:tileLids(town.tiles.values()) // B1751: the houses over a street, for the camera (view.js)
   G.walls=G.solids.filter(b=>!b.base||p.y+1.9>b.base)
   // B1529: in a room inside a house, or at its door, the houses round it give way to the room's own walls (interiors.js).
   // The facades keep their graffiti and bullet marks meanwhile (main.js): those look at the city's walls.
   G.cityWalls=G.walls
   if(G.indoor&&!w.game)G.walls=G.walls.filter(b=>!G.indoor.houses.has(b)).concat(G.indoor.solids)
-  const live=new Set(),rolling=new Set(w.game?[]:net.players.filter(q=>q.roll&&q.id!==net.id).map(q=>q.roll.id)) // B1809: drawn by rollaway.js
+  live.clear();rolling.clear();taken.clear()
+  if(!w.game)for(const q of net.players)if(q.roll&&q.id!==net.id)rolling.add(q.roll.id) // B1809: drawn by rollaway.js
   G.rides=[]
   if(!w.game){
     parking.follow(p);cargo.follow(p)
-    const vehicles=new Map(tiles.flatMap(t=>t.rides).map(v=>[v.id,v]))
-    for(const [key,v] of Object.entries(net.state))if(key.startsWith('ride:')&&v)vehicles.set(v.id,v)
-    for(const v of vehicles.values()){
+    // A ride in the shared state is where that says, not where its tile first parked it.
+    const shared=sharedRides(net.state)
+    for(const v of shared)taken.add(v.id)
+    const place=v=>{
       if(v.deck)Object.assign(v,onBoard(v.deck,net.now()/1000)) // B1512: parked on a ferry's deck
-      if(distance(v)>parking.range||net.players.some(q=>q.id===v.owner)||G.rideId===v.id||rolling.has(v.id))continue
+      if(distance(v)>parking.range||net.players.some(q=>q.id===v.owner)||G.rideId===v.id||rolling.has(v.id))return
       const depth=v.sank?Math.max(0,(net.now()-v.sank)/700):0
-      if(depth>3)continue
+      if(depth>3)return
       if(!v.sank)G.rides.push(v)
       live.add(v.id)
       const flying=knocked.get(v.id);if(flying)flown(v,flying)
-      if(parked.get(v.id)?.wear!==(v.wear||0)||parked.get(v.id)?.crush!==String(v.crush||'')||parked.get(v.id)?.broken!==(v.glass||0)*16+(v.lamps||0)||parked.get(v.id)?.tyres!==(v.tyres||0)||parked.get(v.id)?.color!==v.color||!!parked.get(v.id)?.taxi!==!!v.taxi||!!parked.get(v.id)?.police!==!!v.police||!!parked.get(v.id)?.mupo!==!!v.mupo){
-        const before=parked.get(v.id)?.glass // B1149: a pane that went since flies in shards
+      const was=parked.get(v.id)
+      if(was?.wear!==(v.wear||0)||was.crush!==String(v.crush||'')||was.broken!==(v.glass||0)*16+(v.lamps||0)||was.tyres!==(v.tyres||0)||was.color!==v.color||was.taxi!==!!v.taxi||was.police!==!!v.police||was.mupo!==!!v.mupo){
+        const before=was?.glass // B1149: a pane that went since flies in shards
         if(before!==undefined)for(const i of gone(before,v.glass||0))shards({type:v.type,x:v.x,z:v.z,a:v.a},i)
-        if(parked.has(v.id))dispose(parked.get(v.id))
+        if(was)dispose(was)
         const ride=bodyOf(v) // B1149
         ride.broken=(v.glass||0)*16+(v.lamps||0);ride.glass=v.glass||0;ride.wear=v.wear||0;ride.crush=String(v.crush||'');ride.tyres=v.tyres||0;ride.color=v.color;ride.taxi=!!v.taxi;ride.police=!!v.police;ride.mupo=!!v.mupo;parked.set(v.id,parking.apply(ride))
       }
@@ -115,8 +122,10 @@ export function objects(){
       if(wheelSpots[v.type])mud(o,v.type,v.dirt) // B891: a parked car keeps its slush
       o.rotation.set(depth?depth*.24:roadPitch(v.type,v.x,v.z,v.a,floor),v.a,depth?o.rotation.z:roadRoll(v.type,v.x,v.z,v.a,floor)+(v.wear===3?.103:0),'YXZ') // B1142, a wreck keeps its slump
     }
+    for(const t of town.tiles.values())for(const v of t.rides)if(!taken.has(v.id)){taken.add(v.id);place(v)}
+    for(const v of shared)place(v)
     for(const [id,o] of parked)if(!live.has(id)){dispose(o);parked.delete(id)}
-    for(const [key,base] of Object.entries(starter)){
+    for(const [key,base] of crateList){
       const b=net.state[key]||base
       if(b.owner&&net.players.some(q=>q.id===b.owner)||held===key||distance(b)>cargo.range)continue
       live.add(key)
@@ -326,12 +335,12 @@ export function around(p,peace){
   for(const t of town.tiles.values()){
     for(const car of t.cars){
       const {actor,type,stolen}=car
-      if(stolen)continue
+      if(stolen||Math.abs(actor.position.x-p.x)>=10)continue // B1732: most of them, before anything is measured
       if(near(actor.position,p,10))traffic.push({type,...actor.position,a:actor.rotation.y,speed:car.crash?0:car.speed||0,car}) // B1147: car, to shove it
     }
     for(const o of t.walkers){
       const {actor,id}=o,at=talk.where(o) // B1811: one who stopped (talk.js) is hit where they stand
-      if(near(at,p,9)&&!reactions.get(id)?.hard&&actor.visible&&grown(o))walkers.push({id,x:at.x,y:at.y,z:at.z})
+      if(Math.abs(at.x-p.x)<9&&near(at,p,9)&&!reactions.get(id)?.hard&&actor.visible&&grown(o))walkers.push({id,x:at.x,y:at.y,z:at.z})
     }
   }
   for(const piece of town.transit.pieces())if(near(piece,p,10))traffic.push(piece)

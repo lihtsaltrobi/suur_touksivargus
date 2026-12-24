@@ -18,6 +18,7 @@ import * as sound from './sound.js'
 import {mount,card,figure as number,bar,note,heading,row,list as rows,empty} from './phone-ui.js'
 import {G,onPrompt,onFrame,onSetup,testApi,ask,p,w,net,ui,town,outside,distance,floor,down,deed,phoneApp} from './game.js'
 import {releaseMouse} from './input.js'
+import {sharedList} from './shared-list.js' // B1732
 
 let site=null,man=null,body=null,bubble=null,face=null,canvas=null,texture=null,car=null,next=0,quiet=0,chat=0,said='',n=0,greeted=false
 let mine={done:[],bonus:false},got=false,asked=0,pending=0,sold=0,box=null
@@ -108,9 +109,10 @@ function talk(){
   ui.choose(name,greeted?lines.ask:lines.hello,opts);greeted=true
 }
 // The car in the bay: a shared ride nobody drives, standing in it.
+const sharedRides=sharedList('ride:')
 function bayCar(){
-  for(const [key,v] of Object.entries(net.state)){
-    if(!key.startsWith('ride:')||!v||G.rideId===v.id||v.owner&&net.players.some(q=>q.id===v.owner))continue
+  for(const v of sharedRides(net.state)){
+    if(G.rideId===v.id||v.owner&&net.players.some(q=>q.id===v.owner))continue
     if(inBay(v))return v
   }
   return null
