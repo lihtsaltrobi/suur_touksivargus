@@ -22,21 +22,32 @@ function add(o,kind,me){
   q.o=o;q.kind=kind;q.d=me?0:Math.hypot(e[12]-camera.position.x,e[13]-camera.position.y,e[14]-camera.position.z)
   list.push(q)
 }
+function gather(anew){
+  list.length=0
+  const own=G.actors.get('me')
+  for(const q of driven(anew))add(q.o,q.kind in ALIAS?ALIAS[q.kind]:q.kind,q.me||q.id===p.seat?.with)
+  for(const q of town.transit.live)for(let i=1;i<q.parts.length;i++)add(q.parts[i],q.kind===4?'tram':q.k.build?'coach':'bus')
+  for(const [id,o] of G.actors){
+    const q=id==='me'?p:w.others.find(q=>q.id===id)
+    if(q&&!q.ride&&!q.seat&&q.room==='city')add(o,'',o===own)
+  }
+  return nearest(list)
+}
+// B1982: the same for between.js, with their boxes: {o,d,box}. Read at once, as driven()'s.
+const boxes=Array.from({length:most},()=>({o:null,d:0,box:{}})),given=[]
+export function movers(){
+  given.length=0
+  for(const q of gather(false)){const b=boxes[given.length];b.o=q.o;b.d=q.d;boxOf(q.kind,b.box);given.push(b)}
+  return given
+}
 // After the city is drawn (its matrices are this frame's). vp, last: the view-projections of this and the last picture.
 // fresh: no history to read, only remember where everything is.
 export function track(vp,inverse,last,fresh){
   frame++;list.length=0
   uniforms.movers.value=0
   if(p.room!=='city'||w.game)return
-  const own=G.actors.get('me')
-  for(const q of driven(true))add(q.o,q.kind in ALIAS?ALIAS[q.kind]:q.kind,q.me||q.id===p.seat?.with)
-  for(const q of town.transit.live)for(let i=1;i<q.parts.length;i++)add(q.parts[i],q.kind===4?'tram':q.k.build?'coach':'bus')
-  for(const [id,o] of G.actors){
-    const q=id==='me'?p:w.others.find(q=>q.id===id)
-    if(q&&!q.ride&&!q.seat&&q.room==='city')add(o,'',o===own)
-  }
   let n=0,reach=0
-  for(const q of nearest(list)){
+  for(const q of gather(true)){
     const now=q.o.matrixWorld,old=was.get(q.o)
     if(old&&old.frame===frame-1&&!fresh){
       const a=now.elements,b=old.m.elements

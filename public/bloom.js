@@ -19,6 +19,7 @@
 // The HUD is HTML over the canvas and untouched; the exposure (B1307) reads the canvas after step 4, the sharpening
 // and the grade stay CSS on the canvas. Photos (snaps.js) are drawn with draw() too.
 import {modes,labels,known,active,storeKey,settings,levels,gate} from './bloom-rules.js'
+import {deepOf} from './between.js' // B1982
 import {T} from './art.js'
 import {level} from './quality.js'
 import {lightNow} from './view.js'
@@ -27,7 +28,7 @@ import {taaOn,aaSamples,begin,unjitter,resolve,composite,idle} from './taa.js'
 import {joinGlsl as volGlsl} from './volfog-rules.js'
 import {isWebGPU} from './renderer-rules.js'
 import {plain,letGo} from './plain.js' // B1707: the plain draw, still 4× multisampled (the canvas has none)
-import {onSetup,testApi,renderer,scene,camera,canvas,w} from './game.js'
+import {G,onSetup,testApi,renderer,scene,camera,canvas,w} from './game.js'
 
 // B1256: the light in the mist (volfog.js, which fills these in): wanted() whether it is drawn this frame, scatter()
 // draws it from the city's picture and depth after the occlusion, and the last pass adds it (volfog-rules.js joinGlsl).
@@ -115,12 +116,14 @@ export function draw(){
   }
   const mode=bloomMode(),ao=aoMode(),aa=taaOn(),fog=fogLight.wanted() // B1256: the light in the mist (volfog.js)
   look.mode=mode;look.ao=ao;look.taa=aa;look.fog=fog
-  if(mode==='off'&&ao==='off'&&!aa&&!fog){if(city)release();occlude(null);fogLight.scatter(null);idle();plain(renderer,scene,camera);return}
+  const halved=!!G.halved // B1982: between.js wants the picture and its depth
+  if(mode==='off'&&ao==='off'&&!aa&&!fog&&!halved){if(city)release();occlude(null);fogLight.scatter(null);idle();plain(renderer,scene,camera);return}
   letGo(renderer) // B1707: plain.js's 4× framebuffer is not needed while the city goes into its own picture
   const s=mode==='off'?null:settings(mode,lightNow.day,lightNow.room||!!w?.game)
   if(s)look.settings=s
   renderer.getDrawingBufferSize(size)
-  fit(size.x,size.y,!!s,ao!=='off'||aa||fog,aa?aaSamples():4)
+  fit(size.x,size.y,!!s,ao!=='off'||aa||fog||halved,aa?aaSamples():4)
+  if(halved)deepOf(city.depthTexture)
   const before=renderer.getRenderTarget(),clear=renderer.autoClear
   if(!aa)idle()
   const jittered=aa&&begin(size.x,size.y)
