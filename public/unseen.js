@@ -21,6 +21,7 @@ import {begin as beginTiny,end as endTiny} from './tiny.js'
 import {away} from './put-away.js'
 import {isWebGPU} from './renderer-rules.js'
 import {variant,quiet,drawable,casts} from './precompile.js'
+import {standsIn} from './precompile-rules.js' // B1982
 import {late,finish} from './build-steps.js'
 import {hasStandIn} from './stand-in.js'
 import {swaps} from './grove.js'
@@ -210,10 +211,14 @@ export function* warming(...groups){
   const materials=new Set()
   for(const g of groups){
     const list=[];g.traverse(o=>{if(o.material)list.push(o)})
+    // B1982: three.js adds the lights of what it is given to the scene's. Those of a thing already in the scene (the scene
+    // itself, warmed in the first drawn frame) counted twice: 80 programs for six suns that nothing was ever drawn with, kept
+    // for good, and the right ones still to be made in the frame.
+    const lights=standsIn(g,scene)?()=>{}:fn=>g.traverseVisible(fn)
     for(let i=0;i<list.length;i+=some){
       if(late())yield
       const part=list.slice(i,i+some)
-      for(const m of renderer.compile({traverse:fn=>part.forEach(fn),traverseVisible:fn=>g.traverseVisible(fn)},camera,scene))materials.add(m)
+      for(const m of renderer.compile({traverse:fn=>part.forEach(fn),traverseVisible:lights},camera,scene))materials.add(m)
     }
     if(late())yield
     for(const m of casts(g))materials.add(m)

@@ -41,3 +41,5 @@ export function meet(programs,known,ask,ms=30,clock=()=>performance.now()){
   }
   return true
 }
+// B1982: whether a thing is the scene or stands in it, so its lights are among the scene's already.
+export const standsIn=(o,scene)=>{for(;o;o=o.parent)if(o===scene)return true;return false}

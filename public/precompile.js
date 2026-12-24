@@ -15,8 +15,9 @@ import {pending,settled,built,combos,kindOf,relit,meet,castSide} from './precomp
 const variants=[]
 export const stats={variants:0,programs:0,met:0,ms:0,readyMs:0,runs:[]}
 // name: for the log; apply(): sets the state and returns the undo, or null when it does not apply now. alone: compiled
-// only in the state in use, not combined with the others (precompile-rules.js combos).
-export const variant=(name,apply,{alone=false}={})=>{variants.push({name,apply,alone})}
+// only in the state in use, not combined with the others (precompile-rules.js combos). asked: not at the loading screen but
+// when the game is about to switch (prepare()).
+export const variant=(name,apply,{alone=false,asked=false}={})=>{variants.push({name,apply,alone,asked})}
 // Sets each state of applies in turn (the undos run backwards), or none if one does not apply now.
 function all(applies){
   const undos=[]
@@ -134,12 +135,12 @@ export function casts(root){
 // B1837: a few programs at a time, the next only when the driver has built those: all at once (about 200) they filled
 // its queue for seconds, and whatever the picture itself needed meanwhile waited at the end of it with the frame.
 const batch=6,mostSteps=80
-export function ahead(){
-  if(isWebGPU(renderer)||!variants.length)return ()=>true
+export function ahead(wanted=variants.filter(v=>!v.asked)){
+  if(isWebGPU(renderer)||!wanted.length)return ()=>true
   const t0=performance.now(),before=renderer.info.programs.length
-  const together=variants.filter(v=>!v.alone)
+  const together=wanted.filter(v=>!v.alone)
   // Those of the light in use first: they are the likeliest to be wanted soon.
-  const sets=[...variants.filter(v=>v.alone).map(v=>[v]),...combos(together.length).map(set=>set.map(i=>together[i]))]
+  const sets=[...wanted.filter(v=>v.alone).map(v=>[v]),...combos(together.length).map(set=>set.map(i=>together[i]))]
   const names=sets.map(vs=>vs.map(v=>v.name).join('+'))
   stats.variants=sets.length
   let done=false,ms=0,longest=0,at=0,steps=0,from=0,seen=new Set()
@@ -163,6 +164,14 @@ export function ahead(){
   const poll=()=>{if(!ready())setTimeout(poll,100)}
   setTimeout(poll,1000)
   return ready
+}
+// B1982: the programs of an asked variant, a few at a time like the others, then those of what came into the city meanwhile.
+// Returns ready(). A third of all the programs were for the light of the other tier (skylight.js), about a megabyte each
+// in the browser's graphics process, and a machine that keeps its pace never switches.
+export function prepare(name){
+  const v=variants.filter(v=>v.name===name),first=ahead(v)
+  let rest=null
+  return ()=>first()&&(rest??=v.length?compileAs(v[0].apply):()=>true)()
 }
 // Has the programs made of the scene's meshes not in seen yet, one of each kind, until about most new ones have come.
 // Returns whether some are left. any: the unlit ones too (the fades' copies are materials of their own).

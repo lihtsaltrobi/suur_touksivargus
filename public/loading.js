@@ -55,7 +55,9 @@ onFrame(101,()=>{
   const now=performance.now(),ok=cityReady(town.tiles.values(),relaxed(state,now))
   // B1837: the programs of the first picture, made as the tiles come in; the picture is held back for them.
   if(state.reason==='join'){
-    pictured??=current()
+    // B1982: not in the very first frame: the sky's light (view.js, later in it) is not in the scene yet, and every program
+    // was made once for the city without it and then again, both kept for good.
+    if(!pictured){pictured=current();G.stop=Math.max(G.stop||0,performance.now());return}
     const n=[...town.tiles.values()].filter(t=>t.built).length
     if(n!==seen){seen=n;pictured.add()}
     if(ok&&!drawable){
@@ -73,7 +75,7 @@ onFrame(101,()=>{
   if(!state.ready)G.stop=Math.max(G.stop||0,performance.now())
 })
 const show=()=>{if(!state.visible){state.visible=true;screen().hidden=false;draw()}}
-let made=null,pictured=null,seen=0,okAt=0,drawable=false
+let made=null,pictured=null,seen=-1,okAt=0,drawable=false
 onUi(5,()=>{if(state?.visible)draw()})
 // Keys wait too, so nothing starts behind the screen; F2 (bugs.js, 5) still reports a bug.
 onKey(6,()=>loading())

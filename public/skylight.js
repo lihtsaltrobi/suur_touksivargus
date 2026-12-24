@@ -16,7 +16,7 @@ import {mirrored} from './car-shine.js'
 import {wet} from './wet.js'
 import {G,testApi,scene,renderer} from './game.js'
 import {isWebGPU} from './renderer-rules.js'
-import {variant,compileAs} from './precompile.js'
+import {variant,prepare} from './precompile.js'
 import {others} from './precompile-rules.js'
 import {roomShader} from './room-mirror-rules.js'
 
@@ -108,8 +108,8 @@ function draw(env){
   stats.bytes=target?target.width*target.height*8*4:0 // half-float RGBA: the generator's two targets and the pair (B1248)
 }
 // The tier in use: a new one only after it held SWITCH real seconds, as it recompiles the standard materials.
-// B1686: and once the programs for it are built. They were made at the loading screen (precompile.js); what came into
-// the city since is compiled now, in the background, and the switch waits for it instead of stopping the frame.
+// B1686: and once the programs for it are built, in the background: the switch waits for them instead of stopping the frame.
+// B1982: they are made from here on, no longer at the loading screen for a switch that seldom comes (precompile.js prepare).
 let ready=null
 function pick(dt){
   // B1673: the WebGL PMREMGenerator cannot draw for a WebGPURenderer; the hemisphere light only until row 4.
@@ -119,7 +119,7 @@ function pick(dt){
   if(want!==wanted){wanted=want;held=0;ready=null}
   held+=dt
   if(held<SWITCH)return
-  ready??=forced?()=>true:compileAs(()=>lightAs(want))
+  ready??=forced?()=>true:prepare('skylight')
   if(ready()){tier=want;wanted=null;last=null;ready=null}
 }
 // B1686: the scene lit as tier t would light it, for a compile only: the probe in or out, the sky's map as the
@@ -134,8 +134,8 @@ function lightAs(t){
     scene.environment=env
   }
 }
-// The other tier's programs, made at the loading screen.
-variant('skylight',()=>tier===null||isWebGPU(renderer)?null:lightAs(others(tier)[0]))
+// The other tier's programs, made when a switch is due.
+variant('skylight',()=>tier===null||isWebGPU(renderer)?null:lightAs(others(tier)[0]),{asked:true})
 // at: {day, dusk (light-rules.js afterglow), cloud, flash, snow, game, lit, way (clock.js sunWay), disc (sunDisc), sun (hex, the sun's colour)}, hemi the city's
 // HemisphereLight.
 export function skylit(hemi,at){

@@ -3,7 +3,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {built,settled,pending,tiers,others,combos,kindOf,relit,castSide,meet} from '../public/precompile-rules.js'
+import {built,settled,pending,tiers,others,combos,kindOf,relit,castSide,meet,standsIn} from '../public/precompile-rules.js'
 import {shaderChecks} from '../public/renderer-rules.js'
 import {pictureWait,soft,limit} from '../public/loading-rules.js'
 import {tierOf} from '../public/skylight-rules.js'
@@ -79,7 +79,7 @@ test('main.js sets the checks on the renderer it made, debug-gate.js on a DEBUG 
   assert.match(loading,/if\(state\.reason==='join'\)made\?\?=ahead\(\)\n?\r?\n?\s*state=null/,'made from when the loading screen lifts')
   assert.match(loading,/pictured\.add\(\)/,'the first picture\'s own are made while the tiles come in')
   assert.match(sky,/variant\('skylight'/)
-  assert.match(sky,/compileAs\(\(\)=>lightAs\(want\)\)/,'a switch in play waits for its programs')
+  assert.match(sky,/prepare\('skylight'\)/,'a switch in play waits for its programs')
 })
 
 // The answers of the rewritten loops, against the plain forms they replaced.
@@ -140,4 +140,13 @@ test('B1837 behind the loading screen every program gets its first questions, a 
 test('B1837 a shadow is made ahead with the side the shadow pass draws', ()=>{
   assert.equal(castSide({side:0}),1);assert.equal(castSide({side:1}),0);assert.equal(castSide({side:2}),2)
   assert.equal(castSide({side:0,shadowSide:null}),1);assert.equal(castSide({side:0,shadowSide:2}),2);assert.equal(castSide({side:2,shadowSide:0}),0)
+})
+
+test('B1982 the lights of what stands in the scene are not given a second time', ()=>{
+  const scene={parent:null},tile={parent:scene},lamp={parent:tile},loose={parent:{parent:null}}
+  assert.equal(standsIn(scene,scene),true);assert.equal(standsIn(lamp,scene),true);assert.equal(standsIn(loose,scene),false)
+  const from=name=>readFileSync(new URL('../public/'+name+'.js',import.meta.url),'utf8')
+  assert.match(from('unseen'),/standsIn\(g,scene\)\?\(\)=>\{\}/)
+  assert.match(from('loading'),/if\(!pictured\)\{pictured=current\(\);[^\n]*return\}/,'not before the sky\'s light is in the scene')
+  assert.match(from('skylight'),/variant\('skylight'.*asked:true/,'the other tier\'s only when a switch is due')
 })
