@@ -12,7 +12,7 @@ export const scoresField={
     if(write){
       const {game,value}=o.put||{}
       if(typeof game!=='string')return
-      if(Object.hasOwn(games,game)&&games[game].server)return void w.send(s,{scores:{error:'Selle mängu aja võtab server'}}) // B1942
+      if(Object.hasOwn(games,game)&&games[game].server)return void w.send(s,{scores:{error:'Selle mängu tulemuse annab server'}}) // B1942
       // B1631: a race lap is the server's own (server/laps.mjs): with LAPS_SERVER=on its value replaces the page's, and a lap
       // the server did not see is refused; in shadow the page's lap is compared and logged.
       let v=Number(value)

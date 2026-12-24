@@ -11,7 +11,8 @@ test('B966 results stand only for known games within bounds; times are better sm
   assert.ok(!fair('toString',1),'no inherited names');assert.ok(!fair('race-ovaal',100),'a lap under 3 s is no lap')
   assert.ok(beats('tunnel',30,31));assert.ok(!beats('tunnel',31,30));assert.ok(beats('skate',500,400));assert.ok(beats('skate',1,undefined))
   assert.equal(shown('race-ovaal',83456),'1:23,5');assert.equal(shown('tunnel',12.34),'12,3 s');assert.equal(shown('kala',4.2),'4,20 kg');assert.equal(shown('tehvandi',128.4),'128 p')
-  assert.deepEqual(ofPlugin('race'),['race-ovaal','race-sadam','race-kopli']);assert.deepEqual(ofPlugin('gym'),[])
+  assert.deepEqual(ofPlugin('race'),['race-ovaal','race-sadam','race-kopli']);assert.deepEqual(ofPlugin('gym'),['gym-squat','gym-bench','gym-curl','gym-run']);assert.deepEqual(ofPlugin('bar'),[])
+  assert.equal(shown('gym-squat',90.087),'90 kg · 87 %');assert.equal(shown('gym-run',12.1),'12 km/h · 100 %');assert.ok(beats('gym-squat',90.087,90.06)&&beats('gym-squat',100.05,90.1),'the weight first, then how clean')
   assert.equal(tidyName('  Mari   Maasikas '),'Mari Maasikas');assert.equal(tidyName(''),'Mängija');assert.equal(tidyName('x'.repeat(40)).length,board.name)
 })
 

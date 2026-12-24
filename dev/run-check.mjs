@@ -18,7 +18,7 @@ async function player(label,size=[1280,800]){
   await until(()=>{__cut.stop();if(test.story.mine.seen.includes('intro'))return !__cut.active();if(test.story.got)test.story.play('intro');return false})
   await ev(async()=>{
     const R=window.__R=await import('./run-rules.js');__toasts=[];new MutationObserver(()=>{const t=document.querySelector('#toast').textContent;if(t&&__toasts.at(-1)!==t)__toasts.push(t)}).observe(document.querySelector('#toast'),{childList:true,subtree:true,characterData:true})
-    __way=null;__near=null
+    __way=null;__near=null;__busy=performance.now();__calm=0
     // Looks along the track; the keys do the running. __near: the hurdle a jump is due for.
     setInterval(()=>{
       const p=test.w.p,m=test.run.mine
@@ -31,14 +31,13 @@ async function player(label,size=[1280,800]){
   })
   const shot=n=>page.screenshot({path:join(out,label+'-'+n+'.png')}),line=()=>ev(()=>document.querySelector('#objective').textContent||document.querySelector('#goal').textContent),said=()=>ev(()=>__toasts.slice(-5))
   const tap=async k=>{await page.keyboard.down(k);await page.waitForTimeout(60);await page.keyboard.up(k)}
-  const put=async(x=97.5,z=542)=>{await ev(([x,z])=>debug.teleport(x,z,-1.6),[x,z]);await page.waitForTimeout(900);await until(()=>!test.loading.active);await page.waitForTimeout(400)}
+  // The loading screen may come a moment after a teleport and holds every key while it covers the view (loading.js):
+  // it has to stay away for a while, counted in frames too, as the frame of the teleport itself can be a long one.
+  const clear=()=>until(()=>{const t=performance.now();if(test.loading.active){__busy=t;__calm=0}return ++__calm>60&&t-__busy>1200},null,60000)
+  const put=async(x=97.5,z=542)=>{await ev(([x,z])=>{debug.teleport(x,z,-1.6);__busy=performance.now();__calm=0},[x,z]);await clear()}
   async function join_(){
     if(!await until(()=>/Linnajooks/.test(document.querySelector('#prompt').textContent+(document.querySelector('#pad .act')?.textContent||'')),null,8000))console.log('  offered instead:',await ev(()=>document.querySelector('#prompt').textContent+' '+[test.w.p.x,test.w.p.z,test.w.p.fall]))
-    for(let i=0;i<4;i++){ // a passer-by's prompt or a hitch can take the first press
-      if(phone)await page.locator('#pad .act').tap();else await tap('KeyE')
-      if(await until(()=>[...document.querySelectorAll('dialog[open] button')].some(b=>/Liitu/.test(b.textContent)),null,2500))break
-      console.log('  pressed again · '+await ev(()=>[document.querySelector('#prompt').textContent,document.querySelector('dialog[open]')?.textContent.slice(0,60),'loading '+test.loading.active,'asleep '+document.hidden].join(' | ')))
-    }
+    if(phone)await page.locator('#pad .act').tap();else await tap('KeyE')
     await page.locator('dialog[open] button',{hasText:'Liitu'}).click({timeout:8000});return until(()=>!!test.run.mine?.heat,null,5000)
   }
   // way: 0 over the hurdles, 1 the smooth one. jump: false runs into the hurdles. rest: jogs before the breath is out.

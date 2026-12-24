@@ -1,7 +1,8 @@
 // B966: the shared leaderboards of the minigames. Each game sends its result with one line (scores.js score()); the
 // server keeps the best of every identity (not name: two players of the same name are two rows, B917) and gives the
 // top ten and your own best. Results are the browser's word, so each game has bounds that stop only absurd values.
-// low: a smaller value is better (times). server: only the server puts a result (B1944). unit: s seconds with a tenth, ms a time in milliseconds, p points, n a plain number, kg.
+// low: a smaller value is better (times). server: only the server puts a result (B1944). unit: s seconds with a tenth, ms a time in milliseconds, p points, n a plain number, kg,
+// lift and belt a weight or a speed with its accuracy behind the comma.
 export const games={
   tehvandi:{name:'Tehvandi suusahüpe',unit:'p',min:0,max:400,plugin:'tehvandi'},
   'race-ovaal':{name:'Võidusõit · Ovaal (ring)',unit:'ms',low:true,min:3000,max:6e5,plugin:'race'},
@@ -16,6 +17,11 @@ export const games={
   // The track in Kadriorg until B1942: its times stay to be seen, apart from the new ones.
   'run-run':{name:'Vana linnajooks · jooks',unit:'ms',low:true,min:10000,max:36e5},
   'run-scooter':{name:'Vana linnajooks · tõuks',unit:'ms',low:true,min:10000,max:36e5},
+  // B1940: judged by the server (server/gym.mjs); the weight, and behind the comma how clean the set was.
+  'gym-squat':{name:'Jõusaal · kükk',unit:'lift',min:60,max:251,plugin:'gym',server:true},
+  'gym-bench':{name:'Jõusaal · rinnalt surumine',unit:'lift',min:40,max:231,plugin:'gym',server:true},
+  'gym-curl':{name:'Jõusaal · biitseps',unit:'lift',min:8,max:47,plugin:'gym',server:true},
+  'gym-run':{name:'Jõusaal · jooksulint',unit:'belt',min:8,max:28,plugin:'gym',server:true},
   eksam:{name:'Inimkonna viimane eksam',unit:'%',min:10,max:100},
   tiibvari:{name:'Tiibvari · punktilend',unit:'p',min:1,max:790,server:true}, // B1944: judged by the server (server/glider-course.mjs)
   kala:{name:'Kalapüük · suurim kala',unit:'kg',min:.01,max:50}
@@ -31,6 +37,7 @@ export function shown(game,v){
   if(u==='ms'){const t=Math.round(v/100),m=Math.floor(t/600),s=(t%600)/10;return m+':'+comma(s.toFixed(1).padStart(4,'0'))}
   if(u==='s')return comma((Math.round(v*10)/10).toFixed(1))+' s'
   if(u==='kg')return comma((Math.round(v*100)/100).toFixed(2))+' kg'
+  if(u==='lift'||u==='belt')return Math.floor(v)+(u==='lift'?' kg':' km/h')+' · '+Math.round((v-Math.floor(v))*1000)+' %'
   if(u==='n')return String(Math.round(v))
   if(u==='%')return Math.round(v)+' %'
   return Math.round(v)+' p'

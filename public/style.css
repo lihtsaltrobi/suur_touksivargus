@@ -550,7 +550,7 @@ html,body{touch-action:manipulation;overscroll-behavior:none;-webkit-user-select
 /* Under the minimap, at the head of the chips' row. */
 #pad .util{position:absolute;left:var(--left);top:168px}
 #pad .util .exit{background:#ff5268b8;font-size:13px;height:36px}
-.apt-on #pad>:not(.util),.pk-on #pad :is(.stick,.cluster){display:none}
+.apt-on #pad>:not(.util),.pk-on #pad :is(.stick,.cluster),.gym-on #pad :is(.stick,.cluster){display:none}
 .touch #prompt,.touch header .logo,.touch #mouseHint{display:none}
 /* The ☰ sits right of the minimap; footer's box goes away so the button can be placed alone. */
 .touch footer{display:contents}
@@ -845,3 +845,11 @@ body.cutscene #codriver{visibility:hidden}
 #gliderCard{position:fixed;left:50%;top:13%;transform:translateX(-50%);z-index:3;width:min(330px,86vw);box-sizing:border-box;padding:12px 18px 14px;border-radius:16px;background:var(--ink);color:#fff;pointer-events:none;box-shadow:0 8px 26px #17223366}#gliderCard[hidden]{display:none}#gliderCard h3{margin:0;color:#ffa24a;text-align:center;letter-spacing:.1em;font-size:15px}#gliderCard strong{display:block;text-align:center;font-size:42px;line-height:1.15}#gliderCard p,#gliderCard li{display:flex;justify-content:space-between;gap:12px;margin:5px 0 0;font-size:14px}#gliderCard .good b{color:#7dffa8}#gliderCard .bad b{color:#ff9d9d}#gliderCard ol{list-style:none;margin:9px 0 0;padding:5px 0 0;border-top:1px solid #ffffff33}#gliderCard .you{color:var(--gold)}#gliderCard li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media(max-height:480px){#gliderCard{top:3%;padding:7px 16px 9px}#gliderCard strong{font-size:28px}#gliderCard p,#gliderCard li{margin-top:2px;font-size:13px}#gliderStrip{font-size:15px;padding:6px 14px}}
 @media(max-width:560px){#gliderStrip{top:214px;font-size:16px;padding:7px 14px}#gliderCard{top:214px}#gliderPop{top:300px}}
+/* B1940: the gym's panel and, on a phone, its big buttons (plugins/gym). */
+#gym{position:fixed;left:50%;top:104px;transform:translateX(-50%);width:min(400px,92vw);padding:11px 14px;border-radius:12px;background:#172233ee;color:#fff;font:600 15px DM,system-ui,sans-serif;z-index:5;pointer-events:none}
+#gym .kg{float:right;color:#b6ff4a}#gym .far{margin:8px 0 5px;height:6px;background:#2b3b52;border-radius:4px}#gym .far i{display:block;height:100%;background:#5cf5ff;border-radius:4px}
+#gym canvas{display:block;width:100%}#gym p{margin:5px 0 0;font-weight:500;font-size:14px}
+#gymPads button{position:fixed;bottom:22px;width:118px;height:118px;border-radius:50%;z-index:5;touch-action:none;user-select:none;-webkit-user-select:none;border:3px solid #ffffff80;background:#152032b0;color:#fff;font:900 25px DM,system-ui,sans-serif}
+#gymPads small{display:block;font-size:13px;font-weight:600}#gymPads .on{background:var(--gold);color:var(--ink)}
+#gymPads [data-key=KeyA]{left:20px}#gymPads :is([data-key=KeyD],[data-key=KeyF]){right:20px}#gymPads [data-key=KeyF]{border-radius:34px;width:150px}
+@media(max-width:760px){#gym{top:212px}}
