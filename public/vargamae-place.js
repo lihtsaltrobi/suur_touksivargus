@@ -60,7 +60,7 @@ export const gap=[36.5,38.6] // where one steps over on two planks
 export const fences=[[0,gap[0]],[gap[1],panels.from],[panels.from+panels.each*panels.n,132],[136.5,176]]
 export const quarrel={andres:{...at(ditch,86,2.6)},pearu:{...at(ditch,86.6,-4.3)}}
 // The dam where the ditch goes through the old bank below Andres's meadow, and the meadow's water when it is shut. Level: metres over the ground at `low`.
-export const sluice={...at(ditch,long-17.3)},bank=[[49199,35421],[49198,35438],[49197.5,35470],[49198,35506.6]],bank2=[[49198,35511.6],[49197,35524],[49200,35541]]
+export const sluice={...at(ditch,long-17.3)},bank=[[49199,35421],[49198,35438],[49197.5,35470],[49198,35506.6]],bank2=[[49198,35511.6],[49197,35524],[49196.6,35538],[49196.8,35552]]
 export const flood={x0:49196.5,x1:49240,z0:35420,z1:35546,low:{x:49210,z:35492},deep:.62}
 export const planks={x:49214,z:35531} // Pearu's boards for the dam
 // ---- Fields and yards.
