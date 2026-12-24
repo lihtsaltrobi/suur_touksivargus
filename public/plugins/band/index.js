@@ -210,7 +210,7 @@ function nameplate(){
 async function rename(){
   const [{ui},{releaseMouse}]=await Promise.all([import('../../game.js'),import('../../input.js')]);if(!w)return
   releaseMouse()
-  ui.choose('Vali bändi nimi','Nimi ilmub lava taha ja kehtib kõigile prooviruumis.',choices(w.state.name).map(n=>[bandName(n),()=>w?.change({name:n},()=>w.toast('Bänd on nüüd '+bandName(n)),()=>w.toast('Proovi uuesti'))]))
+  ui.choose('Vali bändi nimi','Nimi ilmub lava taha ja kehtib kõigile prooviruumis.',choices(w.state.name).map(n=>[bandName(n),()=>w?.change({name:n},()=>w.toast('Bänd on nüüd '+bandName(n)),()=>w.toast('Proovi uuesti'))]),{here:true})
 }
 export function tick(){
   const t=started(),crew=parts.filter(p=>holder(p.id))

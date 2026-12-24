@@ -56,12 +56,12 @@ export function board(v){
         stats.money-=price;G.ticket=true;G.trainClass=cls;toast('Pilet ostetud · '+name+' · €'+price);choose(v)
       },stats.money<price]}),
       ['Sõida piletita',()=>{if(G.passenger===v){G.ticket=false;G.trainClass=2;choose(v)}}],
-    ])
+    ],{here:true})
   }
   ui.choose('Pilet · '+v.k.name+' '+v.r.ref,'Ühe sõidu pilet maksab €'+ticket+'. Kontrolörid käivad vahel peal.',[
     ['Osta pilet · €'+ticket,()=>{if(G.passenger!==v)return;if(stats.money<ticket){toast('Piletiks ei jätku raha');return choose(v)}stats.money-=ticket;G.ticket=true;toast('Pilet ostetud · €'+ticket);choose(v)}],
     ['Sõida piletita',()=>{if(G.passenger===v){G.ticket=false;choose(v)}}],
-  ])
+  ],{here:true})
 }
 // B868: inspectors on board. Each stop the vehicle reaches after yours gives one chance (mupo-rules.js check); a fine is paid
 // once, after it the ride counts as paid. Peaceful mode is never checked.

@@ -20,13 +20,13 @@ let man=null,last=''
 export function counter(shop){
   releaseMouse()
   ui.choose('Jõulukingid · '+shop.name,'Kuller viib kingi saajale kohale, ka siis, kui ta praegu mängus pole. Sul on €'+stats.money+'.',
-    Object.entries(gifts).map(([id,g])=>[g.name+' · €'+g.price,()=>to(id),stats.money<g.price]))
+    Object.entries(gifts).map(([id,g])=>[g.name+' · €'+g.price,()=>to(id),stats.money<g.price]),{here:true})
 }
 function to(id){
   if(!net.pid)return toast('Telefonil pole levi · proovi hiljem')
   const people=(phoneApp?.people?.()||[]).slice(0,9)
   if(!people.length)return toast('Kontakte pole · saata saab mängus olijatele ja neile, kellega oled telefonis rääkinud')
-  ui.choose(gifts[id].name+' · kellele?','Vali saaja.',people.map(c=>[c.name+(c.online?' · mängus':''),()=>send(c.id,id)]))
+  ui.choose(gifts[id].name+' · kellele?','Vali saaja.',people.map(c=>[c.name+(c.online?' · mängus':''),()=>send(c.id,id)]),{here:true})
 }
 function send(to,item){
   if(stats.money<gifts[item].price)return toast('Raha ei jätku')

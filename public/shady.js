@@ -82,7 +82,7 @@ function talk(c=own){
   if(!c||own!==c||c.talked)return
   c.talked=true;c.mode='back';update(c.k)
   releaseMouse()
-  ui.choose(c.name+' · kahtlane tüüp','„'+lineOf(c)+'“',answers[c.kind].map(([label,id])=>[label,()=>settle(c,id)]))
+  ui.choose(c.name+' · kahtlane tüüp','„'+lineOf(c)+'“',answers[c.kind].map(([label,id])=>[label,()=>settle(c,id)]),{who:c.g,sudden:true})
 }
 function settle(c,id){
   if(own!==c||c.settled)return
@@ -126,7 +126,7 @@ function live(c,dt){
   }
   if(own===c&&!mine(c.k)){
     // Shot by somebody else in the middle of the talk: there is nobody left to answer.
-    const box=document.getElementById('panel');if(c.talked&&!c.settled&&box?.open&&box.querySelector('#choose'))box.close()
+    if(c.talked&&!c.settled)ui.hush()
     own=null;c.talked=c.settled=false;c.mode='idle';nextAt=now+wait()
   } // he fell, left, or is somebody else's by now
   if(isDown(c.g)){c.tag.visible=false;say(c,'');if(r?.gone&&now-r.gone>lies*1000)clear(c);return}

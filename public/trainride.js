@@ -68,7 +68,7 @@ function offerCheek(){
     }else{startParty(s);toast('Avad õlle ja keerad muusika põhja. Ärimehed tõstavad pilgu läpakatelt.')}
     const g=room.g,i=room.i
     setTimeout(()=>{if(riding()===v&&room?.g===g)call(v,g,i)},1500)
-  },id==='punch'&&!!p.chill]))
+  },id==='punch'&&!!p.chill]),{here:true})
 }
 function offerClear(){
   if(cheeky())return offerCheek()
@@ -91,7 +91,7 @@ function offerClear(){
       if(o){room.people=room.people.filter(x=>x!==o);leave([o],900);const at=near(v,o.userData.seat.x,s.z-q.z+o.userData.seat.z,1);if(at&&standing()){sit();take(at);G.vehicleLook=0;return}}
       sitDown()
     }
-  },id==='punch'&&!!p.chill]))
+  },id==='punch'&&!!p.chill]),{here:true})
 }
 function sitDown(){
   const v=riding(),s=standing()

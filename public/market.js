@@ -215,7 +215,7 @@ export function shopping({w,net,toast,stats,ui,world,height,release,offend,give}
         const here=run=>()=>{if(nearest(w.p)===s&&!w.p.fall)run()}
         ui.choose('Jõuluturg',stats.debt?'„Sina võtsid meilt kauba maksmata. Enne maksa ära!“':'„Tere! '+good.name+', €'+good.price+'. '+good.line+'“',stats.debt?
           [['Maksa võlg · €'+stats.debt,here(()=>toast(settle(stats).text)),stats.money<stats.debt]]:
-          [['Osta · €'+good.price,here(()=>finish(buy(stats,good),s)),stats.money<good.price],['Võta maksmata',here(()=>finish(take(stats,good),s,true))]])
+          [['Osta · €'+good.price,here(()=>finish(buy(stats,good),s)),stats.money<good.price],['Võta maksmata',here(()=>finish(take(stats,good),s,true))]],{who:{x:s.x,y:height(s.x,s.z),z:s.z}})
       })
       return true
     },

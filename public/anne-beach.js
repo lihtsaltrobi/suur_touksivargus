@@ -230,7 +230,7 @@ function talk(who){
   releaseMouse();sound.blip()
   const c=on.of(who),n=talks[who]++;talks.with=who
   const title=c.q.name+(who==='uudo'?' ja krokodill '+name.croc:' ja boa '+name.boa)
-  const menu=text=>ui.choose(title,c.q.name+': „'+text+'“',[...questions(who,talks[who],on?.ice).map(([ask_,answer])=>[ask_,()=>{talks[who]++;menu(answer)}]),['Head aega',()=>{talks.with='';quiet=net.now()+2500}]])
+  const menu=text=>ui.choose(title,c.q.name+': „'+text+'“',[...questions(who,talks[who],on?.ice).map(([ask_,answer])=>[ask_,()=>{talks[who]++;menu(answer)}]),['Head aega',()=>{talks.with='';quiet=net.now()+2500}]],{who:c.body})
   menu(hello(who,n,on.ice))
 }
 const free=()=>on&&!w.game&&p.room==='city'&&!p.ride&&!p.seat&&!p.carry&&!ui.modal&&!down()&&!held

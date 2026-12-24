@@ -157,7 +157,7 @@ flight.menu=take=>{
     stats.money-=fee;send()
   }
   ui.choose('Paraplaan','Punktilend: '+R.gates.length+' rõngast ja märk Šnelli tiigi ääres. Lillad rõngad annavad rohkem. Maandu märgi keskele ja pidurda vahetult enne maad'+(touch()?'':' (S)')+'. Tasu €'+fee+', uuesti saab kohe ja tasuta.\n\nVabalend: hüppa ise alla ja lenda, kuhu tahad. €'+fee+'.',
-    [['Punktilend',start],['Vabalend',take]])
+    [['Punktilend',start],['Vabalend',take]],{here:true})
 }
 flight.landed=()=>{if(mine)mine.over=performance.now()}
 

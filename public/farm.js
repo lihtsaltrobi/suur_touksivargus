@@ -183,7 +183,7 @@ function sowMenu(k){
   ui.choose(kind==='glass'?'Kasvuhoone':'Põld','Mida külvata?',[
     ...list.map(([id,c])=>[c.name+' · kasvab '+(c.grow/1440).toFixed(1).replace('.0','').replace('.',',')+' päeva',()=>send({sow:k,crop:id})]),
     ['Sulge',()=>{}],
-  ])
+  ],{here:true})
 }
 function step(k){
   const q=view.sets[mine].beds[k],t=now(),s=next(q,k,t)
@@ -195,14 +195,14 @@ function step(k){
 }
 function leave(i){
   releaseMouse()
-  ui.choose('Põllulapp '+(i+1),'Kui loobud, jääb lapp tühjaks, peenrad kaovad ja sinu loomad lähevad tagasi Loomaturule.',[['Loobu põllulapist',()=>send({release:true})],['Jää',()=>{}]])
+  ui.choose('Põllulapp '+(i+1),'Kui loobud, jääb lapp tühjaks, peenrad kaovad ja sinu loomad lähevad tagasi Loomaturule.',[['Loobu põllulapist',()=>send({release:true})],['Jää',()=>{}]],{here:true})
 }
 // B1565: the own post's menu: what farm-events.js offers (guards, PÕRIA), then giving the set up.
 function postMenu(i){
   const items=lapitalu.postItems.flatMap(f=>f(i))
   if(!items.length)return leave(i)
   releaseMouse()
-  ui.choose('Sinu põllulapp '+(i+1),'Mida teha?',[...items,['Loobu põllulapist…',()=>leave(i)],['Sulge',()=>{}]])
+  ui.choose('Sinu põllulapp '+(i+1),'Mida teha?',[...items,['Loobu põllulapist…',()=>leave(i)],['Sulge',()=>{}]],{here:true})
 }
 
 onFrame(487.6,()=>{

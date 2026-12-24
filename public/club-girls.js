@@ -60,19 +60,19 @@ function chat(room){
   const q=talk(room.seed,room.n++),girl=room.girls[q.who]
   room.talking=q.who
   last={room:room.id,who:girl.name,first:q.first,options:q.options.map(o=>o[0]),come:q.come,tried:null,no:null,fellow:[]}
-  ui.choose(titles.girls,say(girl.name,q.first),q.options.map(([mine,no])=>[mine,()=>refuse(room,q,girl,mine,no)]))
+  ui.choose(titles.girls,say(girl.name,q.first),q.options.map(([mine,no])=>[mine,()=>refuse(room,q,girl,mine,no)]),{who:girl.o})
 }
 function refuse(room,q,girl,mine,no){
   last.tried=mine;last.no=no
-  if(!q.come)return ui.choose(titles.girls,say(girl.name,no),[[buttons.after,()=>{room.talking=-1}]])
-  ui.choose(titles.girls,say(girl.name,no),[[buttons.uh,()=>arrive(room,q)]])
+  if(!q.come)return ui.choose(titles.girls,say(girl.name,no),[[buttons.after,()=>{room.talking=-1}]],{who:girl.o})
+  ui.choose(titles.girls,say(girl.name,no),[[buttons.uh,()=>arrive(room,q)]],{who:girl.o})
 }
 function arrive(room,q){
   const f=room.fellow,[a,b]=q.fellow,title=f.name+' · '+titles.fellow
   room.until=net.now()/1000+stays;room.talking=-1
   last.fellow.push(a)
   const leave=[buttons.leave,()=>{}]
-  ui.choose(title,say(f.name,a),b?[[buttons.mhm,()=>{last.fellow.push(b);ui.choose(title,say(f.name,b),[leave])}]]:[leave])
+  ui.choose(title,say(f.name,a),b?[[buttons.mhm,()=>{last.fellow.push(b);ui.choose(title,say(f.name,b),[leave],{who:f.o})}]]:[leave],{who:f.o})
 }
 // A room's group: its tick shows E by the group and poses them, exit lets go of it.
 export function girlsIn(w,id,kind='club'){

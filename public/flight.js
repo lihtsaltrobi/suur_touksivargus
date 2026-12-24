@@ -85,7 +85,7 @@ export function open(){
   releaseMouse()
   return ui.choose('Lennupiletid · Tallinna lennujaam','Lendame igale poole! Hind sisaldab istekohta, lahjat kohvi ja kapteni juttu. Raha tagasi ei anta.',[
     ...list.map(d=>[label(d)+(wait(d,time)<60?' · kohe':''),()=>buy(d),stats.money<d.price]),
-    ['Ei lenda täna',()=>{}]])
+    ['Ei lenda täna',()=>{}]],{who:kiosk?.g.clerk})
 }
 export function buy(d){
   if(!free())return false

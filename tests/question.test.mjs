@@ -51,6 +51,6 @@ test('every question goes through ui.choose, and the legs only stop for a dialog
 test('docs/choices.md lists every module that asks',async()=>{
   const {readdirSync}=await import('node:fs'),doc=readFileSync(new URL('../docs/choices.md',import.meta.url),'utf8'),dir=new URL('../public/',import.meta.url)
   const files=[...readdirSync(dir).filter(f=>f.endsWith('.js')),...readdirSync(new URL('plugins/',dir)).map(d=>'plugins/'+d+'/index.js')]
-  const missing=files.filter(f=>{let s;try{s=src(f)}catch{return false}return /\bui\.choose\(|\boffer_?\('/.test(s)&&!doc.includes('`'+f.replace(/\/index\.js$/,'')+'`')})
+  const missing=files.filter(f=>{let s;try{s=src(f)}catch{return false}return /\bui\.choose\(|\boffer_?\('/.test(s)&&!doc.includes('`'+f.replace(/(\/index)?\.js$/,'')+'`')})
   assert.deepEqual(missing.filter(f=>f!=='hud.js'),[],'add the new question to the table')
 })

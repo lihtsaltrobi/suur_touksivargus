@@ -247,7 +247,7 @@ export function travel(stop){
         if(!ready(stop))return
         if(stats.money<price)return toast('Piletiks ei jätku raha')
         stats.money-=price;go(stop,dest,name+' · €'+price+(cls===1?' · istud laua taga':' · seisad vagunis'))
-      },stats.money<price]}))
+      },stats.money<price]}),{here:true})
   },()=>platform(stop))
 }
 // B1555: beside the door of a Vikerrong standing at this station, on its platform side, to board it (trainride.js).

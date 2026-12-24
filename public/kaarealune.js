@@ -29,11 +29,11 @@ function sit(t){
 }
 function chat(){
   releaseMouse();sound.blip()
-  ui.choose(talk.name,talk.name+': „'+talk.ask+'“',talk.replies.map(([label],i)=>[label,()=>reply(i)]))
+  ui.choose(talk.name,talk.name+': „'+talk.ask+'“',talk.replies.map(([label],i)=>[label,()=>reply(i)]),{who:geiro})
 }
 function reply(i){
   said=talk.replies[i][0]
-  ui.choose(talk.name,talk.name+': „'+answer(i)+'“',[['Okei',()=>{}]])
+  ui.choose(talk.name,talk.name+': „'+answer(i)+'“',[['Okei',()=>{}]],{who:geiro})
 }
 onFrame(208,()=>{
   if(p.room!=='city'||distance(seat)>140){if(geiro)geiro.visible=false;near=false;return}

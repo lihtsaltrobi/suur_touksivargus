@@ -73,7 +73,7 @@ export function travel(to){
 function timetable(from){
   releaseMouse()
   ui.choose('Tööstusbuss · '+from.name,'Kollane buss sõidab Ida-Virumaa tööstuspaikade vahel. Sõit on tasuta.',[
-    ...busStops.filter(s=>s!==from).map(s=>[s.name,()=>travel(s)]),['Jään siia',()=>{}]])
+    ...busStops.filter(s=>s!==from).map(s=>[s.name,()=>travel(s)]),['Jään siia',()=>{}]],{here:true})
 }
 
 onFrame(491,dt=>{

@@ -3,6 +3,7 @@
 // insurance line and the last messages, a toast and the app's mark when a new one comes, and the job itself for
 // employ.js. The Töötukassa is a place of the map like the shops (server/geo.mjs): its door, room and adviser come from
 // places.js, interiors.js and staff.js; here are the menu at the counter and what makes the room an office.
+import {clerk} from './staff.js' // B1967: the adviser at the counter
 import {group,box,sign,batch} from './art.js'
 import {place as stand} from './furniture-model.js'
 import {extras} from './places.js'
@@ -62,24 +63,24 @@ const ask=o=>{
 }
 
 // ---- The counter.
-const reply=text=>inside()?ui.choose(adviser.title,text,[['Tööpakkumised',offers],['Head aega',()=>{}]]):toast(text)
+const reply=text=>inside()?ui.choose(adviser.title,text,[['Tööpakkumised',offers],['Head aega',()=>{}]],{who:clerk()}):toast(text)
 const inside=()=>G.indoor?.where==='room'?G.indoor.place?.kind===kind:offices.some(o=>p.room==='place-'+o.id)
 const open=['windows','leaflets','taxi','desk']
 function offers(){
   const text={windows:'Aknapesija, '+payText('windows'),leaflets:'Flaierijagaja, '+payText('leaflets'),taxi:'Taksojuht, '+payText('taxi'),desk:'Programmeerija, Industry62'}
   ui.choose('Tööpakkumised','Kolm tehtud tööd samas kohas annab lepingu. Valige, kuhu juhatada.',
-    [...open.filter(id=>id!=='desk'||!onJob()).map(id=>[text[id],()=>pick(id)]),['Täna mitte',()=>{}]])
+    [...open.filter(id=>id!=='desk'||!onJob()).map(id=>[text[id],()=>pick(id)]),['Täna mitte',()=>{}]],{who:clerk()})
 }
 function menu(){
   releaseMouse();sound.blip()
   const v=view
   if(!v)return toast('Süsteem ei vasta · proovi hiljem uuesti')
   const say=v.job?talk.job(v):v.cover==='reg'?talk.reg(v):talk.none
-  const chat=left=>ui.choose(adviser.title,adviser.hello,[...left.map(q=>[q.q,()=>ui.choose(adviser.title,q.a,[['Selge',()=>chat(left.filter(o=>o!==q))]])]),['Tagasi',menu]])
+  const chat=left=>ui.choose(adviser.title,adviser.hello,[...left.map(q=>[q.q,()=>ui.choose(adviser.title,q.a,[['Selge',()=>chat(left.filter(o=>o!==q))]],{who:clerk()})]),['Tagasi',menu]],{who:clerk()})
   ui.choose(adviser.title,say,[
     ...!v.job&&!v.cover?[['Tule töötuna arvele',()=>ask({register:true})]]:[],
     ...v.cover==='reg'&&v.due<2?[['Allkirjasta visiit',()=>ask({visit:true})]]:[],
-    ['Tööpakkumised',offers],['Küsi midagi',()=>chat(adviser.topics)],['Head aega',()=>{}]])
+    ['Tööpakkumised',offers],['Küsi midagi',()=>chat(adviser.topics)],['Head aega',()=>{}]],{who:clerk()})
 }
 
 // ---- The room: a number screen, a ticket machine by the door, a stand of forms and two plants by the wall.

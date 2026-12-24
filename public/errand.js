@@ -88,14 +88,14 @@ export function errands({w,net,toast,stats,ui,release,sound}){
         const sum=e&&deliver(e,stats)
         if(!sum)return
         toast('Aitäh! '+e.errand.title+' · +€'+sum);deed('errand');sound.ping();e=null;n++
-      }]]:[['Loobu',()=>drop()]])
+      }]]:[['Loobu',()=>drop()]],{here:true})
   }
   function checkout(){
     release()
     const sum=cost(e.basket),open=left()
     ui.choose('Toidupood · kassa','Korvis: '+listText(e.basket)+'\nKokku €'+sum+(total(open)?'\n\nNimekirjast on veel puudu: '+listText(open):''),[
       ['Maksa €'+sum,()=>{if(e&&near(counter,2.5)&&pay(e,stats)){sound.ping();toast('Makstud €'+sum+(total(missing(e.errand.list,e.bag))?'':' · vii kaubad kontorisse'))}},stats.money<sum],
-      ['Tühjenda korv',()=>{if(e)e.basket={}}]])
+      ['Tühjenda korv',()=>{if(e)e.basket={}}]],{who:cashier})
   }
   function drop(){if(e){e=null;toast('Poeskäik jäi pooleli')}}
   return {

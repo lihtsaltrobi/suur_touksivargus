@@ -351,7 +351,7 @@ function choose(l){
     ['Jaht · kiire, purjedega',()=>board('jaht',l)],
     ['Purjekas · R tõstab purjed, sõidab tuulega',()=>board('purje',l)], // B1657
     ['Sulge',()=>{}],
-  ])
+  ],{here:true})
 }
 const nearest=()=>[...landings,...berths].reduce((a,l)=>Math.hypot(l.boat.x-p.x,l.boat.z-p.z)<Math.hypot(a.boat.x-p.x,a.boat.z-p.z)?l:a)
 function land(l=nearest()){

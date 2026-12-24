@@ -144,7 +144,7 @@ export function running({w,net,toast,ui,sound,release,sprinting,lying=()=>false,
         release()
         ui.choose('Linnajooks',R.lengths[0]+'–'+R.lengths[1]+' m mööda Hirvepargi teid, jalgsi. Start on '+R.waits.first/1000+' s pärast liitumist; kui keegi tuleb juurde, ootate veidi kauem koos.\n\n'+
           '· Sprint'+(touch()?'':' (Shift)')+' võtab hinge: vahepeal sörgi.\n· Hüppa tõketest üle'+(touch()?'':' (Space)')+': puhas hüpe annab hoogu. Mööda minek maksab 2 s.\n· Hargnemisel vali: lühem ja tõketega või pikem ja joogiga.\n· Vari jookseb rekordit.',
-          [['Liitu',()=>{if(send({join:true}))asked=performance.now()+3000}]])
+          [['Liitu',()=>{if(send({join:true}))asked=performance.now()+3000}]],{here:true})
       })
       return true
     },

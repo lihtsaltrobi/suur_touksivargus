@@ -31,7 +31,7 @@ const free=()=>p.room==='city'&&!w.game&&!p.seat&&!p.carry&&!down()&&!G.passenge
 const day=()=>daylightAt(G.minutes??720)>.35
 const id=()=>'kuldar-'+net.id
 const mounted=()=>riding()?.id===id()
-const show=(title,body,answers)=>{releaseMouse();said=body;return ui.choose(title,body,answers)}
+const show=(title,body,answers,how)=>{releaseMouse();said=body;return ui.choose(title,body,answers,how)}
 // ---- Kuldar: in the paddock, or with Vello once the job is done.
 const kuldar={id:'',coat:3,h:[0,0],x:0,z:0,a:0,does:'graze',label:R.horseName,offer:false}
 singles.push(()=>{
@@ -157,7 +157,7 @@ function chase(dt,now){
 }
 function caught(){
   R.next(state,'caught');if(mounted())off();sendHome(id());run=R.newRun();save();back();sound.bark(false,20)
-  show('Heino',R.words.caught,[['Proovin uuesti',()=>{w.destination={x:R.paddock.x,z:R.paddock.z}}],['Aitab hobustest',quit]])
+  show('Heino',R.words.caught,[['Proovin uuesti',()=>{w.destination={x:R.paddock.x,z:R.paddock.z}}],['Aitab hobustest',quit]],{who:()=>set?.heino||p,sudden:true})
 }
 function halted(){
   sound.whistle(distance(R.officer));const me=riding();if(me)me.s.speed=0;p.speed=0
@@ -169,9 +169,9 @@ function halted(){
     // The tractor stays with the patrol, or comes on from some way behind.
     if(!a.tractor){run.towed=true;hold(set.tractor,{x:R.patrol.x+9,z:R.patrol.z-7});set.v=0;bubble(set.tractor,'„See on naabri traktor!"',3.4)}
     else if(distance(set.tractor.position)<45){const l=distance(R.paddock)||1;hold(set.tractor,{x:p.x+(R.paddock.x-p.x)/l*45,z:p.z+(R.paddock.z-p.z)/l*45})}
-    show('Politsei',a.reply,[['Head valvet',()=>{}]])
+    show('Politsei',a.reply,[['Head valvet',()=>{}]],{who:()=>set?.cop})
   }
-  show('Politsei',R.question,R.answers.map(a=>[a.say,pick(a)]))
+  show('Politsei',R.question,R.answers.map(a=>[a.say,pick(a)]),{who:()=>set?.cop,sudden:true})
 }
 const line=()=>{
   if(state.step==='go')return distance(R.paddock)>60?'Hobusevaras · mine Heino kopli juurde':run.open?'Hobusevaras · istu Kuldari selga':'Hobusevaras · hiili väravani · '+R.mood(run.noise)
@@ -187,7 +187,7 @@ onPrompt(227.3,()=>{
   if(d<2.8&&!isDown(set.vello.children[0]))return ask('E','Räägi Velloga',talk)
   if(state.step!=='go')return false
   if(!run.fed&&distance(R.kennel)<4.5)return ask('E','Anna Murile vorst',()=>{run.fed=true;run.noise=Math.max(0,run.noise-.3);bubble(set.dog,'Nämm',1.2);sound.blip()})
-  if(!run.open&&!opening&&distance(gate)<3.2)return ask('E','Ava värav',()=>show('Kriuksuv värav','Hinged pole õli näinud sellest ajast, kui Heino viimati kaotas.',[['Ava tasa ja targu',()=>openGate('slow')],['Tõmba lahti',()=>openGate('fast')]]))
+  if(!run.open&&!opening&&distance(gate)<3.2)return ask('E','Ava värav',()=>show('Kriuksuv värav','Hinged pole õli näinud sellest ajast, kui Heino viimati kaotas.',[['Ava tasa ja targu',()=>openGate('slow')],['Tõmba lahti',()=>openGate('fast')]],{here:true}))
   return false
 })
 track('hobusevaras',{

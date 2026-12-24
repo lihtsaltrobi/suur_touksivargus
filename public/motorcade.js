@@ -102,7 +102,7 @@ function brawl(){
     c.asked=true;releaseMouse()
     ui.choose('Korteež · '+c.flag[0],'Kaks musta ülikonnaga turvameest astuvad su ette. Autosse saab ainult neist mööda.',[
       ['Kakle turvameestega',()=>settle()],['Tagane',()=>{last='Taganed. Turvamehed istuvad tagasi ja korteež sõidab edasi.';toast(last);onward(c)}],
-    ])
+    ],{who:c.guards?.[0]||suvAt(c),tale:true})
   }})
 }
 // They get in again and drive on.

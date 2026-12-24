@@ -187,14 +187,14 @@ function chat(c){
   releaseMouse();sound.blip()
   const s=c.s,text=lineFor(lines.talk,presses++,s.voice)
   last={who:s.name,said:text}
-  ui.choose(s.name,s.name+': „'+text+'“',[['Saaks ühe õlle?',()=>bum(c)],['Terviseks!',()=>{}]])
+  ui.choose(s.name,s.name+': „'+text+'“',[['Saaks ühe õlle?',()=>bum(c)],['Terviseks!',()=>{}]],{who:c.g})
 }
 function bum(c){
   const s=c.s,now=net.now(),ok=beer(given.get(s.name),now)
   const text=lineFor(ok?lines.give:lines.refuse,presses++,s.voice)
   last={who:s.name,said:text,beer:ok}
   if(ok){given.set(s.name,now);hand('piro:'+s.bottle)}
-  ui.choose(s.name,s.name+': „'+text+'“',[[ok?'Aitäh! (F – lonks)':'Olgu, olgu',()=>{}]])
+  ui.choose(s.name,s.name+': „'+text+'“',[[ok?'Aitäh! (F – lonks)':'Olgu, olgu',()=>{}]],{who:c.g})
 }
 onPrompt(173.7,()=>{
   if(!place||!place.visible||p.room!=='city'||w.game||p.ride||p.carry)return false

@@ -70,13 +70,13 @@ function chat(){
   releaseMouse();sound.blip()
   const t=turn(presses++)
   next=net.now()+12000 // no bubble over the dialog
-  if(t.kind==='remark')return ui.choose(name,name+': „'+t.text+'“',[[thanks,()=>{}]])
+  if(t.kind==='remark')return ui.choose(name,name+': „'+t.text+'“',[[thanks,()=>{}]],{who:man})
   const q=t.quiz
-  ui.choose(name,name+': „'+q.ask+'“',q.options.map(([label],i)=>[label,()=>answer(q,i)]))
+  ui.choose(name,name+': „'+q.ask+'“',q.options.map(([label],i)=>[label,()=>answer(q,i)]),{who:man})
 }
 function answer(q,i){
   last={ask:q.ask,i,right:right(q,i)}
-  ui.choose(name,name+': „'+reply(q,i)+'“',[[thanks,()=>{next=net.now()+4000}]])
+  ui.choose(name,name+': „'+reply(q,i)+'“',[[thanks,()=>{next=net.now()+4000}]],{who:man})
 }
 onFrame(209,()=>{
   const d=distance(seat)

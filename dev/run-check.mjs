@@ -38,7 +38,7 @@ async function player(label,size=[1280,800]){
   async function join_(){
     if(!await until(()=>/Linnajooks/.test(document.querySelector('#prompt').textContent+(document.querySelector('#pad .act')?.textContent||'')),null,8000))console.log('  offered instead:',await ev(()=>document.querySelector('#prompt').textContent+' '+[test.w.p.x,test.w.p.z,test.w.p.fall]))
     if(phone)await page.locator('#pad .act').tap();else await tap('KeyE')
-    await page.locator('dialog[open] button',{hasText:'Liitu'}).click({timeout:8000});return until(()=>!!test.run.mine?.heat,null,5000)
+    await page.locator('#choose button',{hasText:'Liitu'}).click({timeout:8000});return until(()=>!!test.run.mine?.heat,null,5000)
   }
   // way: 0 over the hurdles, 1 the smooth one. jump: false runs into the hurdles. rest: jogs before the breath is out.
   async function run({way=0,jump=true,stop=null,snap={},rest=true,secs=110}={}){

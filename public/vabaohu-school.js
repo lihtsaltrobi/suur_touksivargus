@@ -37,13 +37,13 @@ function build(){
 function ask(){
   const l=live.l,q=Talk.questions[R.asked(l)];if(!q||!v)return
   live.stage='ask';slate(q.q.length>34?'Küsimus '+(l.i+1)+' / 3':q.q);releaseMouse();live.said=q.q
-  ui.choose('Koolmeister Villem · küsimus '+(l.i+1)+'/3',q.q,q.a.map((a,k)=>[a,()=>reply(k)]))
+  ui.choose('Koolmeister Villem · küsimus '+(l.i+1)+'/3',q.q,q.a.map((a,k)=>[a,()=>reply(k)]),{who:master,sudden:true})
 }
 function reply(k){
   if(!v)return;const l=live.l,q=Talk.questions[R.asked(l)],r=R.answer(l,Talk.questions,k,G.elapsed)
   if(r==='corner'){live.stage='corner';toast(q.no[k]);sound.beep(false);Object.assign(v.p,nook,{y:0});slate('Vale!');live.said=q.no[k];return}
   if(r==='right'){sound.ping();toast(Talk.slate.right[l.i%2]);live.stage='pause';wait=G.elapsed+1.1;return}
-  if(r==='done'){const m=R.marked(state,l);save();sound.ping();live.stage='end';slate('Hinne: '+m);live.said=Talk.verdict[m];releaseMouse();ui.choose('Hinne '+m,Talk.verdict[m],[['Aitäh, õpetaja',()=>{if(v)exit()}],['Veel üks tund',()=>begin()]])}
+  if(r==='done'){const m=R.marked(state,l);save();sound.ping();live.stage='end';slate('Hinne: '+m);live.said=Talk.verdict[m];releaseMouse();ui.choose('Hinne '+m,Talk.verdict[m],[['Aitäh, õpetaja',()=>{if(v)exit()}],['Veel üks tund',()=>begin()]],{who:master,sudden:true})}
 }
 function begin(){if(!v)return;live.l=R.lesson(Talk.questions);live.stage='pause';wait=G.elapsed+.8;Object.assign(v.p,seat,{a:0,y:0});sound.clang(1)}
 const room={id:'kuie-kool',manifest:{name:'Kuie koolimaja',peaceful:true},

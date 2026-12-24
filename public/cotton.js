@@ -80,7 +80,7 @@ function workshop(){
       workshop()
     },!canMake(state,'kangas')],
     ['Sulge',()=>{}],
-  ])
+  ],{here:true})
 }
 // The pantry (B862) lists the stores under its bakes.
 shelves.push(()=>{load();return '<h3>Varud</h3><div class=r id=varud><b>'+Object.keys(goods).map(k=>goods[k].name+' × '+n(k)).join(' · ')+'</b></div>'})

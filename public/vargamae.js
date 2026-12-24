@@ -29,7 +29,7 @@ let state=R.fresh(),owner,set=null,said='',carry=null,swing=0,began=0
 function load(){const name=p.name||'';if(owner===name&&!named.stale(R.store))return;owner=name;state=named.load(R.store,name,R.revive,R.fresh);if(set)set.stale=true}
 const save=()=>{named.save(R.store,owner,state);if(set)set.stale=true}
 const free=()=>p.room==='city'&&!w.game&&!p.seat&&!p.carry&&!p.ride&&!down()&&!G.passenger
-const show=(title,body,answers)=>{releaseMouse();said=body;return ui.choose(title,body,answers)}
+const show=(title,body,answers,how)=>{releaseMouse();said=body;return ui.choose(title,body,answers,how)}
 const seconds=()=>net.now()/1000
 const dark=()=>daylightAt(G.minutes??720)<.35
 // ---- What differs from player to player, as one mesh.

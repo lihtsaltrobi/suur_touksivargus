@@ -148,7 +148,7 @@ function end(winner){
   }
   sound.blip();sayLine(say.lose)
   after_(2500,()=>sayLine(say.loseToo))
-  after_(4500,()=>{if(!court.game&&distance(talkSpot)<25){releaseMouse();ui.choose(band,'Liis: „'+say.rematch[1]+'“',[['Revanš',startMatch],['Hiljem',()=>{}]])}})
+  after_(4500,()=>{if(!court.game&&distance(talkSpot)<25){releaseMouse();ui.choose(band,'Liis: „'+say.rematch[1]+'“',[['Revanš',startMatch],['Hiljem',()=>{}]],{who:()=>people.liis?.g,sudden:true})}})
   if(q)q.face=p
 }
 const court=horseCourt({rules:match,name:'Liis',bot:()=>people.liis,wait:waitSpot,end})
@@ -163,7 +163,7 @@ function startMatch(){
 function talk(){
   load();releaseMouse()
   const ph=phaseNow(),[id,text]=ph.kind==='rec'?say.busy:paid(state,day())?say.again:say.invite
-  ui.choose(band,memberOf(id).name+': „'+text+'“',[['Liis · viis miinust',startMatch],['Hiljem',()=>{}]])
+  ui.choose(band,memberOf(id).name+': „'+text+'“',[['Liis · viis miinust',startMatch],['Hiljem',()=>{}]],{who:()=>people[id]?.g||people.liis?.g})
 }
 
 // ---- The song from the house, on the stage bus: the shared clock, so everyone hears the same bar.

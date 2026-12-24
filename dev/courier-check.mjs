@@ -160,7 +160,7 @@ try{
     if(r?.from.label!=='Balti jaam')ok('train: the order starts at the station',false,r)
     else{
       await main.ev(()=>test.w.net.send({courier:{test:{event:'',fragile:false}}}));await main.page.waitForTimeout(300);await main.tap('KeyJ');await main.until(()=>test.courier.run?.picked)
-      const t=Date.now();await main.tap('KeyE');await main.page.locator('dialog[open] button',{hasText:'Tartu'}).first().click();await main.page.locator('dialog[open] button',{hasText:'2. klass'}).click()
+      const t=Date.now();await main.tap('KeyE');await main.page.locator('dialog[open] button',{hasText:'Tartu'}).first().click();await main.page.locator('#choose button',{hasText:'2. klass'}).click()
       ok('train: in Tartu',await main.until(()=>test.w.p.x>1e5),(Date.now()-t)/1000);
       await main.until(()=>test.town.current(test.w.p.x,test.w.p.z)?.built);const n=await main.run(),g=await main.go(n.to);await main.until(()=>!test.loading.active);const e=await main.give();ok('delivered in Tartu',g.there&&e.paid>80,{...g,...e});await main.shot('train-1')
     }

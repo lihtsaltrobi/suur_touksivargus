@@ -3,7 +3,8 @@
 // at Lapitalu each plot set has a farm stall (talu lett) beside its post: E at your own puts produce on it or takes it
 // back, E at another's buys from it, and the money goes to its holder even when they are offline. What you can sell is
 // what the farm gave you (the server's count) and what you still have in the pantry (sahver) or the stores (varud).
-import {group,box,orb,sign,dispose} from './art.js'
+import {T,group,box,orb,sign,dispose} from './art.js'
+import {offer} from './laid-out.js'
 import {produce,items,stallAt,stallSpot,stallNear,stallWorld,market,marketReach,askFor,euro,dayCap,policyOf} from './farm-trade-rules.js'
 import {sets,local,middle} from './farm-rules.js'
 import {seasons} from './season.js'
@@ -99,6 +100,7 @@ function build(base){
   }
   return g
 }
+const heapAt=j=>-.38+j*.25
 function show(){
   for(let i=0;i<sets;i++){
     const rows=stallOf(i),key=(farm.setName(i)||'')+JSON.stringify(rows)
@@ -107,7 +109,7 @@ function show(){
     const o=root.getObjectByName('Lett'+i)
     o.getObjectByName('Kaup')&&dispose(o.getObjectByName('Kaup'))
     const g=group(o,0,0,0);g.name='Kaup'
-    rows.forEach((r,j)=>{const x=-.38+j*.25;for(let h=0;h<Math.min(3,r.n);h++)orb(g,colors[r.k]||0xffffff,x,.98+h*.09,-.05,.16,.1,.16)})
+    rows.forEach((r,j)=>{const x=heapAt(j);for(let h=0;h<Math.min(3,r.n);h++)orb(g,colors[r.k]||0xffffff,x,.98+h*.09,-.05,.16,.1,.16)})
     const words=rows.length?rows.map(r=>produce[r.k].name+' €'+r.price).join(' · '):'Talu lett'
     sign(g,words,0,1.55,-.33,1.4,.24,'#3f5d2a','#f4ffe8').rotation.y=Math.PI
   }
@@ -120,15 +122,17 @@ function ownMenu(i){
     ...rows.map(r=>['Võta tagasi '+r.n+' × '+produce[r.k].name.toLowerCase(),()=>send({back:r.k})]),
     ...list.length||rows.length?[]:[['Sul pole talukaupa',()=>{},true]],
     ['Sulge',()=>{}],
-  ])
+  ],{here:true})
 }
-function buyMenu(i){
-  releaseMouse()
-  const rows=stallOf(i)
-  ui.choose((farm.setName(i)||'Talu')+' lett',rows.length?'Raha läheb leti omanikule.':'Lett on praegu tühi.',[
-    ...rows.map(r=>['Osta 1 × '+produce[r.k].name.toLowerCase()+' · €'+r.price+' · letil '+r.n,()=>send({buy:r.k,slot:i,n:1}),stats.money<r.price]),
-    ['Sulge',()=>{}],
-  ])
+// B1967: each heap on the counter is what E buys (laid-out.js).
+const spot=new T.Vector3()
+function buyAt(i){
+  const rows=stallOf(i),lett=root.getObjectByName('Lett'+i)
+  if(!rows.length)return ask('E',farm.setName(i)+' talu lett · tühi',()=>toast('Lett on praegu tühi.'))
+  return offer('lett'+i,ask,()=>stallOf(i).map((r,j)=>{
+    const {x,y,z}=lett.localToWorld(spot.set(heapAt(j),1,-.05)),poor=stats.money<r.price
+    return {id:r.k,name:produce[r.k].name+' · €'+r.price,line:poor?'raha ei jätku':'letil '+r.n,off:poor,costs:true,at:{x,y,z},run:()=>send({buy:r.k,slot:i,n:1})}
+  }),{title:(farm.setName(i)||'Talu')+' lett',text:'Raha läheb leti omanikule.'})
 }
 
 onFrame(487.8,()=>{
@@ -148,7 +152,7 @@ onPrompt(259.59,()=>{
   const rows=stallOf(i)
   if(i===farm.mine)return ask('E','Sinu talu lett'+(rows.length?' · '+rows.map(r=>r.n+' '+produce[r.k].name.toLowerCase()).join(', '):' · pane kaup letile'),()=>ownMenu(i))
   if(!farm.setName(i))return ask('E','Vaba lapi lett',()=>{})
-  return ask('E',farm.setName(i)+' talu lett'+(rows.length?' · osta':' · tühi'),()=>buyMenu(i))
+  return buyAt(i)
 })
 
 // Test hooks: the spots, the trade view as the client has it, the steps without the menus, produce on a test server.

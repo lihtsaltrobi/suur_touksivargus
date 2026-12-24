@@ -32,7 +32,7 @@ let state=R.fresh(),owner,set=null,goal='',guard=R.watch(),said='',ride=null,loo
 function load(){const name=p.name||'';if(owner===name&&!named.stale(R.store))return;owner=name;state=named.load(R.store,name,R.revive,R.fresh)}
 const save=()=>named.save(R.store,owner,state)
 const seconds=()=>net.now()/1000,free=()=>p.room==='city'&&!w.game&&!p.seat&&!p.carry&&!p.ride&&!down()&&!G.passenger&&!ride
-const show=(title,body,answers)=>{releaseMouse();said=body;return ui.choose(title,body,answers)}
+const show=(title,body,answers,how)=>{releaseMouse();said=body;return ui.choose(title,body,answers,how)}
 const valid=()=>R.valid(state,seconds())
 // ---- The plan and the way.
 export function plan(){Plan.open({seen:state.seen,goal,go:lead,stop(){lose();toast('Teejuhatus lõpetatud')}})}
@@ -44,13 +44,13 @@ function sell(more=0,then){
   save();sound.clang();net.update?.();then?.();return true
 }
 function window_(){
-  if(valid())return show('Kassa','„Sul on pilet juba olemas. Sind on siin täna nähtud. Kaks korda isegi."',[['Vaata plaani',plan],['Aitäh',()=>{}]])
-  show('Kassa · Vabaõhumuuseum','„Tere! Üks pilet, üks päev, sada aastat tagasi. Plaan on hinna sees. Sul on €'+stats.money+'."',[['Osta pilet · €'+R.price,()=>{if(sell())plan()},stats.money<R.price],['Vaatan enne aeda',()=>toast('Kassa vaatab ka. Endel samuti.')]])
+  if(valid())return show('Kassa','„Sul on pilet juba olemas. Sind on siin täna nähtud. Kaks korda isegi."',[['Vaata plaani',plan],['Aitäh',()=>{}]],{who:{...V.till}})
+  show('Kassa · Vabaõhumuuseum','„Tere! Üks pilet, üks päev, sada aastat tagasi. Plaan on hinna sees. Sul on €'+stats.money+'."',[['Osta pilet · €'+R.price,()=>{if(sell())plan()},stats.money<R.price],['Vaatan enne aeda',()=>toast('Kassa vaatab ka. Endel samuti.')]],{who:{...V.till}})
 }
 function caught(o){
   sound.whistle(4);said=Talk.said.fence
   const out=()=>{const e=V.till;w.warp(e.x+1.5,e.z+3,0);p.y=floor(p.x,p.z);net.update?.();toast(Talk.said.out)},cost=R.price+R.fine
-  show('Valvur Endel',stats.money<cost?Talk.said.broke:'„Pilet on neli eurot. Aia pealt sisse on seitse. Aed tahab ka süüa."',[['Maksan · €'+cost,()=>{if(sell(R.fine)&&o)say(o,Talk.said.paid)},stats.money<cost],['Lähen välja',out]])
+  show('Valvur Endel',stats.money<cost?Talk.said.broke:'„Pilet on neli eurot. Aia pealt sisse on seitse. Aed tahab ka süüa."',[['Maksan · €'+cost,()=>{if(sell(R.fine)&&o)say(o,Talk.said.paid)},stats.money<cost],['Lähen välja',out]],{who:o?.g,sudden:true})
 }
 function watchman(dt){
   const o=here.get('endel'),d=set.guard?Math.hypot(set.guard.x-p.x,set.guard.z-p.z):99
@@ -73,13 +73,13 @@ function talk(id){
   load();const now=seconds(),A=Talk.said.axe
   if(state.step){
     const r=R.next(state,farm[id],now)
-    if(r<0){save();sound.tick();lead_();return show(titles[id],A[farm[id]],[[id==='miina'?'Võtan kirve':'Lähen Miina juurde',()=>{}]])}
-    if(r>0){save();earn(stats,r,'vabaohu');sound.ping();w.destination=null;return show(titles[id],A.kolga,[['Aitäh · €'+r,()=>{}]])}
-    return show(titles[id],id==='kusti'?A.busy:own(id),[['Lähen juba',()=>{}],...id==='kusti'?[['Jätan pooleli',()=>{R.drop(state);save();w.destination=null}]]:[]])
+    if(r<0){save();sound.tick();lead_();return show(titles[id],A[farm[id]],[[id==='miina'?'Võtan kirve':'Lähen Miina juurde',()=>{}]],{who:here.get(id)?.g})}
+    if(r>0){save();earn(stats,r,'vabaohu');sound.ping();w.destination=null;return show(titles[id],A.kolga,[['Aitäh · €'+r,()=>{}]],{who:here.get(id)?.g})}
+    return show(titles[id],id==='kusti'?A.busy:own(id),[['Lähen juba',()=>{}],...id==='kusti'?[['Jätan pooleli',()=>{R.drop(state);save();w.destination=null}]]:[]],{who:here.get(id)?.g})
   }
-  if(id!=='kusti')return show(titles[id],own(id),[['Head päeva',()=>{}]])
-  if(!R.ready(state,now))return show(titles.kusti,A.later,[['Tulen siis',()=>{}]])
-  show(titles.kusti,A.ask,[['Toon ära · €'+R.pay,()=>{if(R.ask(state,now)){save();sound.ping();lead_()}}],['Ei täna',()=>toast(A.no)]])
+  if(id!=='kusti')return show(titles[id],own(id),[['Head päeva',()=>{}]],{who:here.get(id)?.g})
+  if(!R.ready(state,now))return show(titles.kusti,A.later,[['Tulen siis',()=>{}]],{who:here.get('kusti')?.g})
+  show(titles.kusti,A.ask,[['Toon ära · €'+R.pay,()=>{if(R.ask(state,now)){save();sound.ping();lead_()}}],['Ei täna',()=>toast(A.no)]],{who:here.get('kusti')?.g})
 }
 let turn=0
 const own=id=>{const l=Talk.people[id].lines;return '„'+l[turn++%l.length]+'"'}

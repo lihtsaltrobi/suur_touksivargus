@@ -186,12 +186,12 @@ function tickets(title){
   const l=list()
   ui.choose('Tallinna bussijaam · '+title,'Pilet maksab bussi uksel. Vali reis ja mine otse perroonile.',l.map(d=>[
     d.time+' · '+d.to+' · '+d.company+' · perroon '+d.bay+' · €'+d.fare+(d.status?' · '+d.status.toLowerCase():''),
-    ()=>{if(p.room!==ID)return;toast('Perroon '+d.bay+' · '+d.company+' → '+d.to+' väljub '+d.time+' · pilet €'+d.fare+' bussi uksel');leave(bayStop(d.bay))}]))
+    ()=>{if(p.room!==ID)return;toast('Perroon '+d.bay+' · '+d.company+' → '+d.to+' väljub '+d.time+' · pilet €'+d.fare+' bussi uksel');leave(bayStop(d.bay))}]),{here:true})
   if(!l.length)toast('Sõiduplaan alles laeb')
 }
 function kiosk(){
   const s=shopOf('ootepaus');releaseMouse()
-  ui.choose(s.name+' · '+s.kind,'„'+s.line+'“',s.menu.map(i=>{const o=offer(stats,i);return [o.name+' · €'+o.price+' · '+(o.why||o.effect),()=>{if(p.room===ID)order(s,i.id)},!!o.why]}))
+  ui.choose(s.name+' · '+s.kind,'„'+s.line+'“',s.menu.map(i=>{const o=offer(stats,i);return [o.name+' · €'+o.price+' · '+(o.why||o.effect),()=>{if(p.room===ID)order(s,i.id)},!!o.why]}),{here:true})
 }
 const act={
   kassa:()=>ask('E','Kassa · reisid ja perroonid',()=>tickets('Kassa')),

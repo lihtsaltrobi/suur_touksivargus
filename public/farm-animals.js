@@ -14,12 +14,12 @@ import {stock} from './pantry.js'
 import {ingredients,most} from './bake-rules.js'
 import {varud,save as saveVarud} from './cotton.js'
 import {toast} from './hud.js'
+import {offer} from './laid-out.js'
 import * as sound from './sound.js'
 import {toward,linearRate} from './frame-rules.js'
 // B1636: an animal turns at the rate of the old min(1,dt*4) at 60 Hz, alike at any frame rate.
 const turning=linearRate(4)
-import {G,onPrompt,onFrame,testApi,ask,p,w,ui,stats,distance,floor} from './game.js'
-import {releaseMouse} from './input.js'
+import {G,onPrompt,onFrame,testApi,ask,p,w,stats,distance,floor} from './game.js'
 
 const wood=0x8b6a43,red=0x9b2d24,trim=0xece6da,roof=0x5a4a42,hay=0xd9be5c
 const tags=[0xffbc18,0x4988ff,0xff5469,0x13d09e] // each set's ear tag colour
@@ -105,7 +105,8 @@ function market(g){
   const c=box(o,0xc94c3a,0,2.45,0,stall.d+.6,.08,stall.w+.4);c.rotation.z=-.12
   sign(o,'Loomaturg',.75,1.9,0,2,.4,'#6e2019','#fff6e0').rotation.y=Math.PI/2
   sign(o,'Lehm €'+kinds.lehm.price+' · Lammas €'+kinds.lammas.price+' · Kana €'+kinds.kana.price,.75,1.45,0,2.4,.26,'#f4ead4','#3f3020').rotation.y=Math.PI/2
-  box(o,hay,-.2,1.05,.7,.8,.1,.6);const hen=model('kana',0);hen.position.set(-.2,.95,.7);hen.rotation.y=Math.PI/2;hen.scale.setScalar(.8);o.add(hen) // a hen on the counter, its legs in the hay
+  // One of each kind in small on the counter, on hay (B1967); the hen nearly as big as life.
+  Object.keys(kinds).forEach((k,j)=>{box(o,hay,.1,1.03,kindZ[j],.8,.06,.62);const q=model(k,0);q.position.set(.1,1.05,kindZ[j]);q.rotation.y=Math.PI/2;q.scale.setScalar({lehm:.36,lammas:.45}[k]||.8);o.add(q)})
 }
 function build(base){
   const g=group(base,0,0,0);g.name='Loomad'
@@ -185,13 +186,17 @@ function receive(m){
   sound.ping()
   toast(gotText(m.goods)+' · piim ja munad sahvrisse, vill varudesse')
 }
+// B1967: the kinds stand on the counter in small; the one looked at is what E buys (laid-out.js).
+const slot=new T.Vector3(),kindZ=[.8,0,-.8]
 function shop(){
-  releaseMouse()
-  const herd=herdOf(farm.mine)
-  ui.choose('Loomaturg','Loomad elavad sinu põllulapi juures. Sööda neid kord päevas künas, õhtul lähevad nad lauta.',[
-    ...Object.entries(kinds).map(([k,c])=>[c.name+' · €'+c.price+' · sul '+count(herd,k)+'/'+c.most+' · annab '+c.word,()=>farm.send({buy:k}),count(herd,k)>=c.most||stats.money<c.price]),
-    ['Sulge',()=>{}],
-  ])
+  const lett=root.getObjectByName('Loomaturg')
+  return offer('loomaturg',ask,()=>{
+    const herd=herdOf(farm.mine)
+    return Object.entries(kinds).map(([k,c],j)=>{
+      const {x,y,z}=lett.localToWorld(slot.set(.2,1.05,kindZ[j])),why=count(herd,k)>=c.most?'rohkem ei saa':stats.money<c.price?'raha ei jätku':''
+      return {id:k,name:c.name+' · €'+c.price,line:'sul '+count(herd,k)+'/'+c.most+' · annab '+c.word+(why?' · '+why:''),why,off:!!why,costs:true,high:.75,at:{x,y,z},run:()=>farm.send({buy:k})}
+    })
+  },{title:'Loomaturg',text:'Loomad elavad sinu põllulapi juures. Sööda neid kord päevas künas, õhtul lähevad nad lauta.'})
 }
 function step(){
   const herd=herdOf(farm.mine),t=farm.now(),s=next(herd,t)
@@ -215,7 +220,7 @@ onPrompt(259.6,()=>{
   const q=local(p)
   if(near(q,stallSpot,1.4)){
     if(farm.mine<0)return ask('E','Loomaturg · võta enne põllulapp',()=>toast('Võta põllulapp posti juures'))
-    return ask('E','Loomaturg · osta loomi',shop)
+    return shop()
   }
   const i=troughNear(q,sets)
   if(i<0)return false

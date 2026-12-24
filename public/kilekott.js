@@ -77,8 +77,8 @@ function talk(){
   releaseMouse();sound.blip()
   const k=words.leili
   if(state.step===0)return ui.choose(people.leili.name,k.text,[[k.go,()=>send('leili')],[k.no,()=>{}]])
-  if(state.step===1)return ui.choose(people.tempel.name,words.tempelText,[['Vaata kotti',()=>ui.choose(title,words.bag.text,[[words.bag.go,()=>send('bag')],[words.bag.no,()=>{}]])]])
-  if(state.step===2){const g=words.give;return ui.choose(title,g.text,[[g.paper,()=>send('give','paper')],[g.keep,()=>send('give','keep')],[g.back,()=>send('give','back')],[g.no,()=>{}]])}
+  if(state.step===1)return ui.choose(people.tempel.name,words.tempelText,[['Vaata kotti',()=>ui.choose(title,words.bag.text,[[words.bag.go,()=>send('bag')],[words.bag.no,()=>{}]],{here:true})]])
+  if(state.step===2){const g=words.give;return ui.choose(title,g.text,[[g.paper,()=>send('give','paper')],[g.keep,()=>send('give','keep')],[g.back,()=>send('give','back')],[g.no,()=>{}]],{here:true})}
 }
 const free=()=>state&&p.room==='city'&&!w.game&&!p.ride&&distance(places.bench)<S.far
 onPrompt(71.5,()=>{

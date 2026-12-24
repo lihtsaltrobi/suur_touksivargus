@@ -10,6 +10,8 @@ import * as sound from './sound.js'
 import {freeze,lift} from './freeze.js'
 import {onPrompt,onUi,onFrame,testApi,ask,p,w,stats,ui,outside,distance,floor} from './game.js'
 import * as named from './name-store.js'
+import {offer} from './laid-out.js'
+import {spread} from './laid-out-rules.js'
 
 const store='aed'
 let state=fresh(),owner,skew=0,root=null,drawn=[]
@@ -82,7 +84,12 @@ function build(){
   const s=group(g,stand.x,0,stand.z,Math.PI/2)
   box(s,0x9b7447,0,.5,0,2.2,1,.8);box(s,0x6b4c2e,-1,1.3,-.35,.08,2.6,.08);box(s,0x6b4c2e,1,1.3,-.35,.08,2.6,.08)
   box(s,0x2f7d4a,0,2.6,-.1,2.5,.1,1.2)
-  for(let i=0;i<4;i++){cyl(s,0x9a5a3a,-.75+i*.5,1.1,.1,.22,.2,.22);orb(s,i%2?leaf:dark,-.75+i*.5,1.3,.1,.28,.24,.28)}
+  // B1967: a pot of each plant and a bag of fertiliser, chosen by looking at it (laid-out.js).
+  goods.forEach((k,i)=>{
+    const o=group(s,spots[i],1,.15);o.name='Istik '+k
+    if(k==='väetis'){box(o,0x6a4a86,0,.14,0,.2,.28,.12);box(o,0xf4ead4,0,.15,.062,.14,.1,.004);return}
+    cyl(o,0x9a5a3a,0,.08,0,.2,.16,.2);const m=model(k,k==='maasikas'?2:1);m.scale.setScalar(k==='maasikas'?.2:.24);m.position.y=.15;o.add(m)
+  })
   sign(s,'Aiataimed',0,2.25,.32,1.8,.36,'#2f7d4a','#f4ffe8')
   for(const x of [-.9,.9])box(g,0x6b4c2e,x,1,-4.6,.1,2,.1)
   sign(g,'Aed · Toompark',0,1.7,-4.6,2.2,.5,'#2f5d33','#f4ffe8')
@@ -108,15 +115,14 @@ function status(q){
   const t=now()
   return plants[q.k].name+' · '+stages[stageOf(q)]+(ripe(q)?'':' · '+pct(q)+(dry(q,t)?' · kuiv, kasta':''))
 }
+const goods=[...Object.keys(plants),'väetis'],spots=spread(goods.length,-.85,.85)
 function shop(){
   const owned=k=>k==='väetis'?state.feed:state.seeds[k]||0
-  const item=(k,name,price)=>[name+' · €'+price+' · sul '+owned(k),()=>{
+  const item=(k,name,price)=>({id:k,name:name+' · €'+price,line:stats.money<price?'raha ei jätku':'sul '+owned(k),off:stats.money<price,costs:true,at:root.getObjectByName('Istik '+k),high:.5,run(){
     if(buy(state,stats,k)){save();sound.blip()}else toast(stats.money<price?'Raha ei jätku':'Rohkem ei mahu')
-    shop()
-  },stats.money<price]
-  ui.choose('Aiataimed · Toompark','Istik kasvab peenras, kui seda kasta. Väetis kiirendab ühte kasvuetappi.',[
-    ...Object.entries(plants).map(([k,v])=>item(k,v.name+' (istik)',v.price)),item('väetis','Väetis',feedPrice),['Sulge',()=>{}],
-  ])
+  }})
+  return offer('aed',ask,()=>[...Object.entries(plants).map(([k,v])=>item(k,v.name+' (istik)',v.price)),item('väetis','Väetis',feedPrice)],
+    {title:'Aiataimed · Toompark',text:'Istik kasvab peenras, kui seda kasta. Väetis kiirendab ühte kasvuetappi.'})
 }
 function bed(i){
   const t=now();stepAll(state,t)
@@ -126,7 +132,7 @@ function bed(i){
     return ui.choose('Peenar '+n,own.length?'Mida istutada?':'Sul pole istikuid. Need on müügil Aiataimede letis.',[
       ...own.map(([k,c])=>['Istuta '+plants[k].name.toLowerCase()+' ('+c+')',again(()=>{if(plant(state,i,k,now())){save();sound.blip();toast(plants[k].name+' istutatud ja kastetud')}})]),
       ['Sulge',()=>{}],
-    ])
+    ],{here:true})
   }
   const s=stageOf(q)
   ui.choose('Peenar '+n+' · '+plants[q.k].name,status(q),[
@@ -136,7 +142,7 @@ function bed(i){
     ],
     ['Kaeva välja',()=>{clear(state,i);save();toast('Peenar on jälle tühi')}],
     ['Sulge',()=>{}],
-  ])
+  ],{here:true})
 }
 function pick(i){
   const got=harvest(state,i,now())
@@ -169,7 +175,7 @@ onFrame(487,()=>{
 onPrompt(259,()=>{
   if(!free()||distance(garden)>14)return false
   const q=local()
-  if(near(q,stand,1.8))return ask('E','Aiataimed · istikud ja väetis',shop)
+  if(near(q,stand,1.8))return shop()
   const i=bedNear(q)
   return i>=0&&ask('E','Peenar '+(i+1)+' · '+status(state.plots[i]),()=>bed(i))
 })

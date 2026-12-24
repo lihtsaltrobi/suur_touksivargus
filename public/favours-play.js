@@ -155,7 +155,7 @@ export const plays={
         if(!found)return distance(q)<2.3&&ask('Võta telefon',()=>api.step({},()=>{
           found=true;o.userData.face.visible=false;api.goal(c.at)
           const [who,text,say,reply]=R.phoneCall
-          ui.choose(who+' helistab',text,say.map((t,i)=>[t,()=>api.note(who+': „'+reply[i]+'“')]))
+          ui.choose(who+' helistab',text,say.map((t,i)=>[t,()=>api.note(who+': „'+reply[i]+'“')]),{here:true})
         }))
         return distance(c.at)<R.reach&&ask('Anna telefon Mirjamile',()=>api.step())
       },
@@ -415,7 +415,7 @@ export const plays={
   gossip(c,api){
     const [q]=c.spots,bag=A.shopping(outside),story=R.stories[c.story],D=gap(c.spot,q),flag=sign(outside,'Linda kodu',q.x,api.lift(q)+2.8,q.z,1.7,.34,'#122c43','#ffffff',true)
     let told=0,stop=0,home=false,call=0,asked=false;api.goal(q)
-    const question=()=>ui.choose(c.who,story.ask,R.answersOf(c.seed,c.story).map((text,i)=>[text,()=>api.step({i})]))
+    const question=()=>ui.choose(c.who,story.ask,R.answersOf(c.seed,c.story).map((text,i)=>[text,()=>api.step({i})]),{who:c.fig})
     return {
       first:'Nii armas! Lähme siis, rahulikult.',thanks:m=>m.right?R.kinds.gossip.thanks:R.gossipWrong,
       frame(dt){
@@ -491,7 +491,7 @@ export const plays={
             busy=false
             if(m.wrong){api.bubble(c,c.folks[i],R.notMine[asked.size%2],4);asked.add(i);marks[i].visible=false;return}
             c.driver=i;api.bubble(c,c.folks[i],R.mineIs,4)
-          },()=>{busy=false})}],['Head päeva!',()=>{}]])
+          },()=>{busy=false})}],['Head päeva!',()=>{}]],{who:c.folks[i]})
         })
         return distance(c.car)<3.4&&ask('Piilu autosse',()=>{seen=true;api.goal(null);sound.blip();api.bubble(c,c.auto,clue,6,1.9);api.note('Autos: „'+clue+'“')})
       },

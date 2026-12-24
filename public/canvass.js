@@ -116,7 +116,7 @@ function handle(ev,c){
 // E: a short pitch with three answers. Party handouts and contract copies go into the bag.
 function chat(c){
   releaseMouse();talked(c,net.now());load()
-  const show=(title,text,answers)=>{last=text;return ui.choose(title,text,answers)}
+  const show=(title,text,answers)=>{last=text;return ui.choose(title,text,answers,{who:c.g})}
   const done=(text,item)=>()=>{if(item){keep(state,item);save();sound.blip()}last=text;toast(text)}
   if(c.kind==='party'){
     const q=c.party,line=slogans[q.id][(c.look+1)%3]

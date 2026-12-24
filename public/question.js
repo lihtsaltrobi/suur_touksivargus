@@ -55,8 +55,8 @@ export function ask(title,text,answers,{who,tale=false,sudden=false,here:mine=fa
     li.append(b);list.append(li);return b
   })
   const head=document.createElement('b');head.textContent=title
-  const words_=document.createElement('p');words_.textContent=said
-  says.replaceChildren(head,...long?[]:[words_])
+  const line=document.createElement('p');line.textContent=said
+  says.replaceChildren(head,...long?[]:[line])
   const foot=document.createElement('small'),no=document.createElement('button')
   no.type='button';no.className='no';no.textContent='×';no.setAttribute('aria-label','Sulge');no.onclick=shut
   foot.textContent=(answers.length>1?'1–'+Math.min(9,answers.length):'1')+' või E vastab · X või kõnni eemale'
@@ -89,7 +89,9 @@ onPrompt(-1,()=>!!q) // no other E, and no button of it on a phone, while one is
 onFrame(504,dt=>{
   if(!q)return
   const o=at(q.who)
-  if(!o||ui.still||down()||p.room!==q.room||w.game!==q.game||Math.hypot(o.x-p.x,o.z-p.z)>q.far)return shut()
+  q.lost=o?0:(q.lost||0)+dt // a figure rebuilt or hidden for a moment has not gone away
+  if(q.lost>.7||ui.still||down()||p.room!==q.room||w.game!==q.game||o&&Math.hypot(o.x-p.x,o.z-p.z)>q.far)return shut()
+  if(!o)return
   // The one asked for turns to the player, as far as whoever poses the figure leaves it alone.
   const f=q.fig
   if(f&&!f.userData.still){

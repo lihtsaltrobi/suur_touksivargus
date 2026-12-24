@@ -94,7 +94,7 @@ function talk(){
   take(c.k,c,{where:()=>({x:c.x,z:c.z}),no(){if(busy(c.k))tellTaken(c.k,'Gängisõda')},ok(){
     if(clash!==c)return letGo(c.k,c)
     c.done=c.open=true;releaseMouse()
-    ui.choose('Gängisõda · '+sides.polva.name+' vs '+sides.voru.name,'„'+c.reason+'“ '+(!c.sim.since||c.sim.mood==='shout'||c.sim.mood==='friends'?'Praegu veel ainult karjutakse.':c.sim.mood==='shove'?'Juba tõugeldakse.':'Rusikad juba käivad.'),answers.map(([label,id])=>[label,()=>settle(id)]))
+    ui.choose('Gängisõda · '+sides.polva.name+' vs '+sides.voru.name,'„'+c.reason+'“ '+(!c.sim.since||c.sim.mood==='shout'||c.sim.mood==='friends'?'Praegu veel ainult karjutakse.':c.sim.mood==='shove'?'Juba tõugeldakse.':'Rusikad juba käivad.'),answers.map(([label,id])=>[label,()=>settle(id)]),{who:c,tale:true})
   }})
 }
 function settle(id){

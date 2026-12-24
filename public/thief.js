@@ -69,7 +69,7 @@ function offer(){
   releaseMouse()
   ui.choose(who.name+' · '+who.title,'Ta toppis just krõpsupaki hupparisse ja vaatab sind üle lutipudeli. Võtad ta kinni?',[
     ['Haara kinni',()=>tryGrab()],['Lase tal olla',()=>{}],
-  ])
+  ],{who:me?.g,tale:true})
 }
 function hit(kind,from){
   if(!view||view.phase!=='stealing'||net.now()<pending)return

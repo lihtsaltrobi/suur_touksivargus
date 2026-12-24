@@ -29,7 +29,7 @@ function load(){
 function save(){named.save(store,owner,state)}
 const free=()=>p.room==='city'&&!w.game&&!p.ride&&!p.seat&&!p.carry
 const now=()=>net.now()
-const show=(title,body,answers)=>{releaseMouse();last=typeof body==='string'?body:body.textContent;return ui.choose(title,body,answers)}
+const show=(title,body,answers,how)=>{releaseMouse();last=typeof body==='string'?body:body.textContent;return ui.choose(title,body,answers,how)}
 const mins=m=>Math.max(0,Math.ceil(m))+' min'
 
 // A rusty garage with a dented door; the marker above it shows once the market is known.

@@ -67,7 +67,7 @@ function talk(){
   c.hold=net.now()+12000;say(piece.line)
   releaseMouse()
   ui.choose(who+' · melomaan','Ta pidurdab, keerab boomboxi veel valjemaks ja hüüab: '+piece.line+' ('+piece.composer+') Siis vaatab sind ootavalt. Kuidas meeldib?',
-    verdicts.map(([label,,reply])=>[label,()=>{if(c){say(reply);c.hold=net.now()+3500}}]))
+    verdicts.map(([label,,reply])=>[label,()=>{if(c){say(reply);c.hold=net.now()+3500}}]),{who:c.g,tale:true})
 }
 
 // ---- The sound: notes → the boombox's thin speaker (high- and low-pass) → loudness → walls and windows → panner.

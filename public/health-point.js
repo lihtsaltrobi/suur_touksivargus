@@ -71,7 +71,7 @@ function talk(){
       toast(r.line)
     }],
     ['Aitäh',()=>{}],
-  ])
+  ],{here:true})
 }
 onPrompt(158.65,()=>p.room==='city'&&!w.game&&!p.ride&&!p.seat&&!p.carry&&distance(site)<reach&&
   (isOpen(minutes())?ask('E','Räägi · '+name,talk):ask('E',name+' · suletud',()=>toast(name+' on praegu suletud · avatud '+hoursText))))

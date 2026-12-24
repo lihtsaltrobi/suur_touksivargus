@@ -1,0 +1,156 @@
+// B1967: what is asked and chosen in the world (public/question.js, public/laid-out.js), played with real keys, clicks and taps:
+// the gang's table, three people by the keyboard, a price that a careless E must not pay, walking off in the middle, a shop's
+// counter, the seedling stand, two by touch on a phone, and two players each with a choice of their own.
+//   node dev/choices-check.mjs --url http://127.0.0.1:8670 [--shots dir] [--only crew,people,money,walk,shop,garden,touch,two,lock,farm] [--before]
+// The server must run with DEBUG=1 (farm: also OFFLINE=1 and GRAFFITI_DB=:memory:). --before: only pictures, of a version that still opens the card.
+import {parseArgs} from 'node:util'
+import {mkdirSync} from 'node:fs'
+import {launch,open} from './shots.mjs'
+const {values:o}=parseArgs({options:{url:{type:'string'},shots:{type:'string'},before:{type:'boolean'},only:{type:'string',default:'crew,people,money,walk,shop,garden,touch,two,lock,farm'}}})
+const sleep=ms=>new Promise(r=>setTimeout(r,ms)),{browser}=await launch(),errors=[],bad=[],parts=o.only.split(',')
+if(o.shots)mkdirSync(o.shots,{recursive:true})
+const say=(ok,text)=>{console.log((ok?'ok   ':'BAD  ')+text);if(!ok)bad.push(text)}
+async function join(name,size=[1100,700],cash=900){
+  const small=size[0]<900&&size[0]<=844,wrap={newPage:async a=>(await browser.newContext(small?{...a,hasTouch:true,isMobile:true}:a)).newPage()}
+  const {page}=await open(wrap,o.url,{size,season:'summer',time:'13:00',weather:'clear','no-freeze':true,hud:true},name)
+  page.on('pageerror',e=>errors.push(name+': '+e.message));page.on('console',m=>{if(m.type()==='error'&&!/404|Failed to load/.test(m.text()))errors.push(name+': '+m.text().slice(0,200))})
+  await page.evaluate(async([name,cash])=>{
+    window.g=await import('./game.js');window.__cut=await import('./cutscene.js');setInterval(()=>{if(window.__cut.active())window.__cut.stop('shots');g.stats.health=g.p.health=100;g.w.wanted=0},300)
+    g.p.name=name;g.stats.money=cash
+  },[name,cash])
+  await page.bringToFront();return page
+}
+const shot=async(page,name)=>{if(o.shots)await page.screenshot({path:o.shots+'/'+name+'.png'})}
+// The loading screen may come a moment after a jump and holds every key while it covers the view (loading.js); so does a story's scene.
+const clear=page=>page.evaluate(()=>new Promise(r=>{let n=0;const f=()=>{n=test.loading.active||window.__cut.active()?0:n+1;n>60?r():requestAnimationFrame(f)};f()}))
+const go=async(page,x,z,look)=>{
+  await page.evaluate(([x,z])=>debug.teleport(x,z),[x,z]);await page.waitForFunction(()=>debug.ready()&&!debug.landing,null,{timeout:180000,polling:300})
+  await sleep(900);await clear(page);if(look)await face(page,look);await sleep(500)
+}
+const face=(page,[x,z])=>page.evaluate(([x,z])=>{const {p}=g;p.a=Math.atan2(p.x-x,p.z-z)},[x,z])
+// Beside a figure or place found on the page, looking at it.
+const beside=async(page,q,d=1.7,side=0)=>{const a=Math.PI/2*side;await page.evaluate(([x,z])=>{Object.assign(g.p,{x,z})},[q.x+Math.sin(a)*d,q.z+Math.cos(a)*d]);await face(page,[q.x,q.z]);await sleep(900)}
+const label=page=>page.evaluate(()=>{g.runPrompt();return g.G.action?.label||''})
+const asked=page=>page.evaluate(()=>test.question?.open||null),things=page=>page.evaluate(()=>test.laid?.open||null)
+const card=page=>page.evaluate(()=>!!document.querySelector('dialog[open]')),key=async(page,k,ms=350)=>{await page.keyboard.press(k,{delay:60});await sleep(ms)}
+const money=page=>page.evaluate(()=>g.stats.money)
+// The figure whose name begins with this.
+const figure=(page,name)=>page.evaluate(async name=>{
+  const {all}=await import('./folk.js'),{T}=await import('./art.js');let best=null
+  for(const e of all)if(e.name?.startsWith(name)){const v=e.body.getWorldPosition(new T.Vector3()),d=Math.hypot(v.x-g.p.x,v.z-g.p.z);if(!best||d<best.d)best={x:v.x,y:v.y,z:v.z,d}}
+  return best
+},name)
+const spots={Enn:async page=>page.evaluate(async()=>{const m=await import('./enn-rules.js');const s=m.enn.spot||m.enn.at||m.enn;return s.x!==undefined?{x:s.x,z:s.z}:null})}
+async function crew(){
+  const a=await join('Mari',[1100,700],3000),tag=Date.now().toString(36).slice(-4),send=async q=>{await sleep(350);await a.evaluate(q=>test.crew.send(q),q)}
+  const h=await a.evaluate(()=>test.hideouts.list[0]);await go(a,h.x+6,h.z+18,[h.x,h.z]);await sleep(1500);await a.evaluate(()=>{g.stats.money+=1900});await sleep(1500);
+  await sleep(1500);await send({make:{name:'Kilu '+tag,colour:1,sign:'kilu'}});await a.waitForFunction(()=>test.crew.view,null,{timeout:15000}).catch(async()=>console.log('no gang',await a.evaluate(()=>[g.stats.money,g.net.online,document.querySelector('#toast')?.textContent])));await send({put:1500});await a.waitForFunction(()=>test.crew.view.till===1500,null,{timeout:8000}).catch(async()=>console.log('till',await a.evaluate(()=>[g.stats.money,test.crew.view.till])))
+  await send({buy:h.id});await a.waitForFunction(i=>test.crew.view.hideout===i&&test.hideouts.doorOf(i),h.id,{timeout:60000});await send({test:{job:'rest',fresh:1}});await sleep(800)
+  const stand=(x,z,u,v)=>a.evaluate(([x,z,u,v])=>{const d=test.hideouts.doorOf(test.crew.view.hideout),s=Math.sin(d.a),c=Math.cos(d.a),f={x:d.x-s*8.85,z:d.z-c*8.85},at=(x,z)=>({x:f.x+x*c+z*s,z:f.z-x*s+z*c}),q=at(x,z),l=at(u,v);Object.assign(g.p,{x:q.x,z:q.z,a:Math.atan2(q.x-l.x,q.z-l.z)})},[x,z,u,v])
+  await stand(0,1,0,-1.2);await sleep(4000);await stand(0,1,0,-1.2);await sleep(1500)
+  if(o.before){await key(a,'e',900);await shot(a,'laud-enne');return a}
+  await shot(a,'laud')
+  let t=await things(a);say(t?.items.length===3,'three jobs on the table, '+t?.on+' is meant');say(!await card(a),'no card')
+  const seen=new Set();for(const x of [-1.1,-.1,.95]){await stand(x,.8,x,-.6);await sleep(900);t=await things(a);seen.add(t?.on);if(x>.5)await shot(a,'laud-samm')}
+  say(seen.size===3,'by stepping along the table each is meant in turn: '+[...seen])
+  await key(a,'e',900);const job=await a.evaluate(()=>test.crewJob.state?.kind);say(job==='sildid','E takes the one meant: '+job);say(!await things(a),'the labels are gone')
+  await a.context().close()
+}
+// Three people by the keyboard: one answered with a number, one by the arrows and E, one with X.
+async function people(){
+  const a=await join('Juku'),list=[]
+  const meet=async(name,x,z,stand)=>{
+    await go(a,x,z);if(stand)await a.evaluate(([x,z])=>Object.assign(g.p,{x,z}),[x,z]);let q=null;for(let i=0;i<20&&!q;i++){q=await figure(a,name);if(!q||q.d>60){q=null;await sleep(500)}}
+    if(!q){say(false,name+' is there');return false}
+    if(stand){await face(a,[q.x,q.z]);await sleep(900)}else for(const side of [0,2,1,3]){q=await figure(a,name);await beside(a,q,1.5,side);const l=await label(a);if(l.includes(name.split(' ').at(-1)))break}
+    await key(a,'e',500);return true
+  }
+  for(const [name,x,z,how,stand] of await a.evaluate(async()=>{
+    const out=[],at=(n,q,how,s=0)=>q&&out.push([n,q.x+2-2*s,q.z+2-2*s,how,!!s]);const s=await import('./secret-rules.js'),j=await import('./jasper-rules.js'),k=await import('./kapajev-rules.js')
+    at(s.villem.name,s.villem.front,'digit',1);at('Jasper',j.spot||j.site||j.home||j.places?.[0],'arrows');at('Kapajev',k.spot||k.site,'x');return out
+  })){
+    if(!await meet(name,x,z,stand))continue
+    if(o.before){await shot(a,name.split(' ')[0].toLowerCase()+'-enne');await key(a,'Escape');continue}
+    const q=await asked(a);say(!!q&&!await card(a),name+' asks in the street: '+(q?.title+' | '+q?.answers.join(' / ')));if(!q){console.log(name,x,z,await a.evaluate(()=>[g.p.x,g.p.z,g.p.ride,g.p.room,g.G.action?.label,document.querySelector('dialog[open]')?.textContent.slice(0,120),test.question.whoIs('Vana Villem')?.name]));await shot(a,'viga-'+how);await key(a,'Escape');continue}
+    await shot(a,name.split(' ')[0].toLowerCase());list.push(name)
+    if(how==='digit'){await key(a,'1',500);say((await asked(a))?.text!==q.text,name+': 1 answers')}
+    if(how==='arrows'){const was=q.on;await key(a,'ArrowDown');const now=(await asked(a))?.on;say(q.answers.length<2||now!==was,name+': the arrow marks another ('+was+' → '+now+')');await key(a,'ArrowUp');await key(a,'e',500);say((await asked(a))?.text!==q.text,name+': E takes the marked one')}
+    await key(a,'x');say(!await asked(a)&&!await a.evaluate(()=>g.ui.modal),name+': X is a no')
+  }
+  say(list.length===3||o.before,'three people were spoken to');await a.context().close()
+}
+// The plane tickets: the first answer costs, so E alone buys nothing.
+async function cost(){
+  const a=await join('Rein'),d=await a.evaluate(async()=>{const m=await import('./flight-rules.js');return m.desk||m.kiosk});await go(a,d.x,d.z+5,[d.x,d.z])
+  let q=null;for(let i=0;i<30&&!q;i++){q=await figure(a,'Piletimüüja');await sleep(500)}
+  for(const side of [0,1,2,3]){await beside(a,q||d,2.2,side);if(/Lennupiletid/.test(await label(a)))break}
+  await key(a,'e',400);if(o.before){await shot(a,'pilet-enne');return}
+  const was=await money(a),c=await asked(a);say(/€/.test(c?.answers[0]||''),'the first answer costs: '+c?.answers[0]);say(c?.on===-1,'nothing is marked');await shot(a,'pilet')
+  await key(a,'e',400);say(await money(a)===was&&!!await asked(a),'one more E pays nothing');say((await asked(a))?.on===0,'it only marks the first')
+  await key(a,'x');say(!await asked(a)&&await money(a)===was,'X: nothing was paid')
+  await key(a,'e',500);await key(a,'e',400);await key(a,'e',900);say(await money(a)<was,'marked and E again: paid €'+(was-await money(a)));await a.context().close()
+}
+async function walk(){
+  const a=await join('Kati'),s=await a.evaluate(async()=>(await import('./secret-rules.js')).villem.front);await go(a,s.x,s.z);await a.evaluate(s=>{Object.assign(g.p,s);g.p.a=Math.atan2(s.x-34.26,s.z+250.28)},s);await sleep(1200);await key(a,'e',500);say(!!await asked(a),'asked by '+(await asked(a))?.title)
+  const from=await a.evaluate(()=>[g.p.x,g.p.z,g.p.a]);await a.keyboard.down('s');await sleep(300);await shot(a,'eemale')
+  const mid=await a.evaluate(()=>[g.p.x,g.p.z]);console.log('went',Math.hypot(mid[0]-from[0],mid[1]-from[1]).toFixed(2));say(Math.hypot(mid[0]-from[0],mid[1]-from[1])>.3&&!!await asked(a),'one walks while asked');await sleep(3500);await a.keyboard.up('s')
+  say(!await asked(a)&&!await a.evaluate(()=>g.ui.modal),'walked off: it is closed');await a.context().close()
+}
+async function shop(){
+  const a=await join('Tiit');await go(a,-56.95,-410,[-56.95,-418]);await a.evaluate(()=>test.shops.visit('kribu'));await sleep(2500)
+  await a.evaluate(()=>{Object.assign(g.p,{x:-1.2,z:-2,a:0})});await sleep(900);if(o.before){await key(a,'e',700);await shot(a,'pood-enne');return}
+  const was=await money(a);await shot(a,'pood');const seen=new Set()
+  for(let x=-1.9;x<=1.9;x+=.2){await a.evaluate(x=>{Object.assign(g.p,{x,z:-2,a:0})},x);await sleep(300);seen.add((await things(a))?.on)}
+  const all=(await things(a)).items.map(i=>i.id);say(all.every(i=>seen.has(i)),'by stepping along the counter all '+all.length+' are meant; not: '+all.filter(i=>!seen.has(i)))
+  await a.evaluate(()=>{Object.assign(g.p,{x:-1.9,z:-2,a:0})});await sleep(900);const t=await things(a)
+  await key(a,'e',500);say(await money(a)===was&&(await things(a)).armed,'the first E only asks: '+t.on);await shot(a,'pood-kindel');await key(a,'e',900);say(was-await money(a)>0,'the second pays €'+(was-await money(a)));await a.context().close()
+}
+async function garden(){
+  const a=await join('Mall'),s=await a.evaluate(()=>test.garden.world(test.garden.stand));await go(a,s.x+3,s.z+1,[s.x,s.z])
+  for(const [dx,dz] of [[1.35,0]]){await a.evaluate(([x,z])=>Object.assign(g.p,{x,z}),[s.x+dx,s.z+dz]);await face(a,[s.x,s.z]);await sleep(2000);if((o.before?/Aiataimed/.test(await label(a)):await things(a))&&dx>0)break}
+  if(o.before){await key(a,'e',700);await shot(a,'aed-enne');return}
+  const t=await things(a);say(t?.items.length===6,'six things on the stand: '+t?.items.map(i=>i.name).join(', '));await shot(a,'aed')
+  const was=await money(a);await key(a,'e',500);await key(a,'e',700);say(await money(a)<was,'bought with the second E');await a.context().close()
+}
+// Two by touch, on a phone held upright, then across.
+async function touch(){
+  for(const [size,tag] of [[[390,844],'pusti'],[[844,390],'pikali']]){
+    const a=await join('Fon',size),s=await a.evaluate(async()=>(await import('./secret-rules.js')).villem.front)
+    await go(a,s.x,s.z);await sleep(1500);await a.evaluate(s=>{Object.assign(g.p,s);g.p.a=Math.atan2(s.x-34.26,s.z+250.28)},s);await sleep(900);await label(a)
+    await a.locator('#pad .act').first().tap().catch(e=>say(false,'the yellow button: '+e.message.slice(0,80)));await sleep(600);if(o.before){await shot(a,'telefon-'+tag+'-enne');await a.context().close();continue}
+    const q=await asked(a);say(!!q,tag+': '+q?.title+' asks');await shot(a,'telefon-'+tag)
+    const fits=await a.evaluate(()=>[...document.querySelectorAll('#askMenu button')].every(b=>{const r=b.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight+1&&document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.closest('button')===b}));say(fits,tag+': each answer is on the screen and free')
+    await a.locator('#choose button').first().tap();await sleep(500);say((await asked(a))?.text!==q?.text,tag+': a tap answers');if(await asked(a)){await a.locator('#askMenu .no').tap();await sleep(300)}say(!await asked(a),tag+': × is a no')
+    const st=await a.evaluate(()=>test.garden.world(test.garden.stand));await go(a,st.x+1.5,st.z,[st.x,st.z]);await sleep(800);let t=await things(a);say(!!t,tag+': the seedling stand');await shot(a,'aed-'+tag)
+    const was=await money(a),other=t?.items.find(i=>i.id!==t.on)?.id
+    if(other){const tap=()=>a.evaluate(n=>[...document.querySelectorAll('#laid button')].find(b=>b.firstChild.textContent===n).getBoundingClientRect().toJSON(),t.items.find(i=>i.id===other).name).then(r=>a.touchscreen.tap(r.x+r.width/2,r.y+r.height/2))
+      await tap();await sleep(300);say((await things(a)).on===other&&await money(a)===was,tag+': a tap means '+other);await tap();await sleep(500);say(await money(a)===was,tag+': the second asks for the money');await tap();await sleep(600);say(await money(a)<was,tag+': the third pays')}
+    await a.context().close()
+  }
+}
+async function two(){
+  const a=await join('Üks'),s=await a.evaluate(async()=>(await import('./secret-rules.js')).villem.front),b=await join('Kaks')
+  for(const [q,side] of [[a,0],[b,1]]){await q.bringToFront();await go(q,s.x,s.z);await q.evaluate(([s,k])=>{Object.assign(g.p,{x:s.x-k*1.2,z:s.z-k*.8});g.p.a=Math.atan2(g.p.x-34.26,g.p.z+250.28)},[s,side]);await sleep(900)
+    if(!side){await key(q,'e',500);console.log('first:',(await asked(q))?.title,await q.evaluate(()=>[g.p.x,g.p.z,g.G.action?.label,g.ui.modal].join()))}else{await q.evaluate(()=>{g.ui.choose('Vana Villem','„Tere!“',[['Tere',()=>{}],['Head aega',()=>{}]])});await sleep(400)}} // so near each other E would rob the other player
+  say(!!await asked(a)&&!!await asked(b),'both are asked at once'+(await asked(b)?'':': '+JSON.stringify(await b.evaluate(()=>[g.p.x,g.p.z,g.G.action?.label,g.ui.modal]))));await shot(b,'kaks');await key(b,'x');say(!!await asked(a)&&!await asked(b),'the no of one leaves the other’s');await a.bringToFront();await key(a,'1',500);say(true,'the first answers: '+((await asked(a))?.text||'closed').slice(0,50));await a.context().close();await b.context().close()
+}
+// The mouse stays caught while one is asked, turns the view, and its wheel marks another answer.
+async function lock(){
+  const a=await join('Mihkel');const j=await a.evaluate(async()=>(await import('./jasper-rules.js')).spot);await go(a,j.x+2,j.z+2)
+  for(const side of [0,2,1,3]){await beside(a,await figure(a,'Jasper'),1.5,side);if(/Jasper/.test(await label(a)))break}
+  const held=()=>a.evaluate(()=>!!document.pointerLockElement);await a.mouse.click(550,300,{delay:80});await sleep(1500);if(!await held())console.log(await a.evaluate(async()=>{const e=document.elementFromPoint(550,300);let r='';try{await document.querySelector('#game').requestPointerLock()}catch(x){r=x.message}return [e.id,e.tagName,g.ui.modal,r,!!document.pointerLockElement,document.hasFocus()].join()}));say(await held(),'the mouse is caught')
+  await key(a,'e',600);say(!!await asked(a)&&await held(),'asked, and still caught');const from=await a.evaluate(()=>g.p.a);await a.mouse.move(650,300,{steps:5});await sleep(300);say(Math.abs(await a.evaluate(()=>g.p.a)-from)>.02,'one looks round')
+  const was=(await asked(a))?.on;await a.mouse.wheel(0,120);await sleep(300);say((await asked(a))?.on!==was,'the wheel marks another');await key(a,'x',400);say(!await asked(a),'X closed it');say(await held(),'and the mouse is still caught');await a.context().close()
+}
+// One player puts goods on the own farm stall, another buys them there.
+async function farm(){
+  const a=await join('Talu'),b=await join('Ostja'),n=3,s=await a.evaluate(i=>test.trade.stall(i),n) // the last plot, free on a new server
+  for(const q of [a,b]){await q.bringToFront();await go(q,s.x,s.z-1);await sleep(2500)}
+  await a.evaluate(async()=>(await import('./farm.js')).lapitalu.send({claim:3}));await sleep(1500);await a.evaluate(()=>test.trade.give('kartulid',4));await sleep(1200);await a.evaluate(()=>test.trade.put('kartulid',3,Math.ceil(test.trade.price('kartulid'))));await sleep(1500);await a.evaluate(()=>{g.p.x+=14;g.p.z-=14});await sleep(600)
+  await b.evaluate(s=>{Object.assign(g.p,{x:s.x,z:s.z})},s);await b.evaluate(()=>test.trade.look());await sleep(1500);await b.evaluate(async()=>{const {world}=await import('./farm-rules.js'),{stallAt}=await import('./farm-trade-rules.js'),q=stallAt(3),o=world(q.x,q.z);g.p.a=Math.atan2(g.p.x-o.x,g.p.z-o.z)});await sleep(1500)
+  const t=await things(b);if(!t)console.log(JSON.stringify([await label(b),await b.evaluate(()=>[test.trade.view?.stalls,g.p.x,g.p.z]),await a.evaluate(()=>[test.trade.last,test.trade.have('kartulid')])]));say(!!t,'the heap on the stall: '+t?.items.map(i=>i.name+' '+i.line));await shot(b,'talulett');const was=await money(b);await key(b,'e',500);say(await money(b)===was,'the first E pays nothing');await key(b,'e',1500);say(await money(b)<was,'the second pays €'+(was-await money(b)))
+  await a.context().close();await b.context().close()
+}
+const all={crew,people,money:cost,walk,shop,garden,touch,two,lock,farm}
+for(const k of parts){console.log('--',k);try{await all[k]()}catch(e){say(false,k+': '+e.message.slice(0,300))}for(const c of browser.contexts())await c.close()}
+console.log(errors.length?'page errors:\n'+[...new Set(errors)].slice(0,12).join('\n'):'no page errors');console.log(bad.length?bad.length+' BAD':'all ok');await browser.close();process.exit(bad.length||errors.length?1:0)

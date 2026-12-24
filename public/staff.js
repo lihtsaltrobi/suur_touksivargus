@@ -132,13 +132,15 @@ function ask(c,t){
 }
 
 // ---- Talk.
-function talk(title,hello,topics,bye='Aitäh, head aega!'){
+// who: the clerk's figure, who is asked (question.js, B1967).
+function talk(title,hello,topics,bye='Aitäh, head aega!',who=shown?.staff.o){
   releaseMouse()
   const at=game.game
   const open=(text,left)=>ui.choose(title,text,[
-    ...left.map(o=>[o.q,()=>{if(game.game===at)open(o.a,left.filter(q=>q!==o))}]),[bye,()=>{}]])
+    ...left.map(o=>[o.q,()=>{if(game.game===at)open(o.a,left.filter(q=>q!==o))}]),[bye,()=>{}]],{who})
   open(hello,topics)
 }
+export const clerk=()=>shown?.staff.o||null
 const pick=(list,t)=>list[Math.floor(t/60)%list.length]
 
 // ---- A room's people; a minigame room gets this as w.hire and calls it in its enter, then the result's tick and exit

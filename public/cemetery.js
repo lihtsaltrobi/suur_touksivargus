@@ -80,7 +80,7 @@ function remember(spot){
   if(!book.length)return toast('Keegi pole viimasel ajal langenud')
   ui.choose('Mälestusmärk · '+memorials[spot].place,'Süüta küünal hiljuti langenud tegelasele:',[
     ...book.slice(0,8).map(e=>[e.name+' · '+when(e.at),()=>light(e.id,spot)]),['Sulge',()=>{}],
-  ])
+  ],{here:true})
 }
 function light(id,spot){net.send({candle:{id,spot}});toast('Küünal süüdatud')}
 onSetup(()=>{

@@ -281,7 +281,7 @@ function read(){
   const next=c.phase==='gather'||c.phase==='light'?'Lõke süüdatakse kell '+K.wall((c.id+K.from.burn)*1000):(c.phase==='burn'?'Lõke juba põleb, tule ringi! ':'')+'Järgmine kogunemine on kell '+K.wall(K.upcoming(now()))
   ui.choose(K.name,next+'. '+'Kes tahab kevadet, toob puid: sületäis riidast või alused rauapoest. Mida kõrgem riit, seda suurem tuli.'+
     (you?.fires?' Sina oled aidanud '+you.fires+' korda ja toonud '+you.wood+' puud.':''),
-    [['Näita teed rauapoodi · '+shop.name,()=>{w.destination={x:shop.x,z:shop.z};toast('Tee: '+shop.name)}],['Sulge',()=>{}]])
+    [['Näita teed rauapoodi · '+shop.name,()=>{w.destination={x:shop.x,z:shop.z};toast('Tee: '+shop.name)}],['Sulge',()=>{}]],{here:true})
 }
 onPrompt(157.7,()=>{
   if(!free())return false
