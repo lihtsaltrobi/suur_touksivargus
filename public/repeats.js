@@ -1,0 +1,86 @@
+// B1982: three.js r182 sends a program the same values over and over. For one picture of the centre (some 200 draws)
+// 2400 calls went to the graphics card, which cost an Xbox 11 of the 19 ms it drew for. Three kinds are left out here:
+// - The list of the shadow maps was given twice for each material, first to the texture slots 0-3 and then to 4-7, so it
+//   never matched what the program had: four textures and a list sent each time. The second is dropped.
+// - Lists (the shadow matrices, the near lights) are never compared with what the program holds. Now they are.
+// - What drifts with the hour is sent when it has moved by something one could see (slack).
+// Hooked in as each program first tells its uniforms, as patient.js does; nothing of three.js itself is changed.
+import {slack,numbers,near,flat} from './repeats-rules.js'
+import {isWebGPU} from './renderer-rules.js'
+import {onSetup,renderer,testApi} from './game.js'
+
+const stats={on:true,programs:0,sent:0,kept:0}
+const now=new Float32Array(1024),MAPS='directionalShadowMap'
+function maps(u){
+  const send=u.setValue
+  let first=true,real=null
+  const slots={allocateTextureUnit(){if(first){first=false;return 0}return real.allocateTextureUnit()},
+    setTexture2D(t,k){real.setTexture2D(t,k)},isReversedDepthBuffer(){return real.isReversedDepthBuffer()}}
+  u.setValue=function(gl,v,textures){
+    if(!stats.on||!v.length)return send.call(u,gl,v,textures)
+    // Slot 0 is given out at the start of each draw: a later one means they are in place for this one.
+    if(textures.allocateTextureUnit()>0){stats.kept++;return}
+    first=true;real=textures
+    send.call(u,gl,v,slots)
+  }
+}
+function list(u){
+  const send=u.setValue
+  let held=null
+  u.setValue=function(gl,v,textures){
+    const n=stats.on&&v?flat(v,u.size,now):-1
+    if(n<0){held=null;return send.call(u,gl,v,textures)}
+    if(held&&held.length===n&&near(held,now,n)){stats.kept++;return}
+    if(held?.length!==n)held=new Float32Array(n)
+    for(let i=0;i<n;i++)held[i]=now[i]
+    stats.sent++;send.call(u,gl,v,textures)
+  }
+}
+function drift(u,[rel,abs]){
+  const send=u.setValue,held=new Float32Array(4)
+  let known=0
+  u.setValue=function(gl,v,textures){
+    const n=stats.on?numbers(v,now):-1
+    if(n<0){known=0;return send.call(u,gl,v,textures)}
+    if(known===n&&near(held,now,n,rel,abs)){stats.kept++;return}
+    known=n;for(let i=0;i<n;i++)held[i]=now[i]
+    stats.sent++;send.call(u,gl,v,textures)
+  }
+}
+const samplers=new Set([0x8b5e,0x8b5f,0x8b60,0x8b62,0x8dc1,0x8dc4,0x8dc5])
+function visit(seq){
+  for(const u of seq){
+    if(u.seq){visit(u.seq);continue}
+    if(u.id===MAPS){maps(u);continue}
+    if(samplers.has(u.type))continue
+    if(u.size!==undefined)list(u)
+    else if(Object.hasOwn(slack,u.id))drift(u,slack[u.id])
+  }
+}
+const done=new WeakSet()
+function spare(program){
+  if(done.has(program))return
+  done.add(program)
+  const get=program.getUniforms
+  let seen=false
+  program.getUniforms=function(){
+    const uniforms=get.call(this)
+    if(!seen){seen=true;stats.programs++;visit(uniforms.seq)}
+    return uniforms
+  }
+}
+let hooked=null
+function hook(){
+  if(renderer.info.programs===hooked||!renderer.info.programs)return
+  hooked=renderer.info.programs
+  hooked.forEach(spare)
+  const push=hooked.push
+  hooked.push=function(...q){q.forEach(spare);return push.apply(this,q)}
+}
+onSetup(()=>{
+  if(isWebGPU(renderer))return
+  hook()
+  // A new list comes with a restored context (patient.js).
+  renderer.domElement.addEventListener('webglcontextrestored',()=>setTimeout(hook))
+})
+testApi({repeats:stats})

@@ -16,6 +16,7 @@ import {sunBox} from './shadow-rules.js'
 import {key,evening,afterglow,moonlight,sunColor,shadow} from './light-rules.js'
 import {cascades,redraw} from './csm.js'
 import {patient} from './patient.js'
+import './repeats.js' // B1982: values the graphics card has already are not sent again
 import {exposureFor} from './tone-rules.js'
 import {toneMode} from './tone.js'
 import {skyAt,cloudsAt,bodiesAt,skyShader,bodiesShader} from './sky-rules.js'
