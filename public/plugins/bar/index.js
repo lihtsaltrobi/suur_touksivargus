@@ -17,7 +17,21 @@ let w,want,last,pending,wobbleAt,tiles,ball,specks,beams,crowd,staff,timer,girls
 // Unlit meshes with their own geometry, so dispose() frees them with the room or the tile.
 function glow(g,c,x,y,z,sx,sy,sz,opacity=1){
   const m=new T.Mesh(new T.BoxGeometry(sx,sy,sz),new T.MeshBasicMaterial({color:c,transparent:opacity<1,opacity,fog:false}))
-  m.userData.own=true;m.position.set(x,y,z);g.add(m);return m
+  m.userData.own=true;m.userData.tube=opacity===1;m.position.set(x,y,z);g.add(m);return m
+}
+// B1837: the neon tubes of a place in one draw, each with its own colour: four round every sign, eighteen in the room.
+export function join(g){
+  const list=[],inv=new T.Matrix4();g.updateWorldMatrix(true,true);inv.copy(g.matrixWorld).invert()
+  g.traverse(o=>{if(o.userData.tube)list.push(o)})
+  if(list.length<2)return
+  const all=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshBasicMaterial({fog:false}),list.length),m=new T.Matrix4()
+  all.userData.own=true;all.name='Neoon'
+  list.forEach((o,i)=>{
+    const {width,height,depth}=o.geometry.parameters
+    all.setMatrixAt(i,m.makeScale(width,height,depth).premultiply(o.matrixWorld).premultiply(inv));all.setColorAt(i,o.material.color)
+    o.removeFromParent();o.geometry.dispose();o.material.dispose()
+  })
+  g.add(all);return all
 }
 function neonSign(g,label,x,y,z,width,height,fg){
   const s=sign(g,label,x,y,z,width,height,'#14061f',fg,false,{own:true}) // its own material, out of the fog (B1706)
@@ -49,7 +63,7 @@ export function scenery(t){
   glow(g,neonCyan,0,2.48,.13,1.7,.05,.05);for(const d of [-1,1])glow(g,neonCyan,d*.83,1.24,.13,.05,2.48,.05)
   orb(g,0xd8b04a,.55,1.15,.13,.07,.07,.07)
   neonSign(g,'Triinu baar',0,4.05,.18,3.6,.78,'#ff4fd8')
-  neonSign(g,'24/7 PIDU',0,2.95,.18,1.5,.32,'#3ff6ff')
+  neonSign(g,'24/7 PIDU',0,2.95,.18,1.5,.32,'#3ff6ff');join(g)
   t.keep.push([door.x+normal.x*1.2,door.z+normal.z*1.2,3])
   // The living quarters' door: a step, a little porch roof on two posts and a letterbox.
   const {home,pole,parking,car,workshop,cabins}=yard
@@ -73,6 +87,7 @@ export function scenery(t){
   for(const d of [-1,1]){cyl(p,0x3b3b44,d*1.7,2.6,0,.16,5.2,.16);t.solids.push(solid(pole.x+d*1.7*Math.cos(pole.a),pole.z-d*1.7*Math.sin(pole.a),.4,.4,t.height(pole.x,pole.z)+5.2,pole.a))}
   box(p,0x14061f,0,4.5,0,3.9,1.5,.12)
   for(const a of [0,Math.PI]){const f=group(p,0,0,0,a);neonSign(f,'Triinu baar',0,4.75,.1,3.3,.66,'#ff4fd8');neonSign(f,'24/7 PIDU · BAAR',0,4.05,.1,2.4,.3,'#3ff6ff')}
+  join(p)
   t.keep.push([pole.x,pole.z,3])
   // The workshop: a corrugated shed with a wide garage door to the south and a small window.
   const y=t.height(workshop.x,workshop.z),k=group(t.g,workshop.x,y,workshop.z,workshop.a)
@@ -146,7 +161,7 @@ function room(){
   // The mirror ball, light specks it throws around the room, and four swinging beams.
   const mirror=new T.Mesh(new T.SphereGeometry(.55,26,16),new T.MeshStandardMaterial({color:0xffffff,metalness:.95,roughness:.22,flatShading:true,emissive:0x3a3a4c}))
   mirror.userData.own=true;mirror.position.set(2,3.9,-3);w.root.add(mirror);ball=mirror
-  glow(w.root,0x888888,2,4.55,-3,.02,.9,.02)
+  glow(w.root,0x888888,2,4.55,-3,.02,.9,.02);join(w.root)
   const pts=[];for(let i=0;i<90;i++){const u=Math.random()*2-1,a=Math.random()*Math.PI*2,r=4+Math.random()*4.5,s=Math.sqrt(1-u*u);pts.push(Math.cos(a)*s*r,-Math.abs(u)*3.2,Math.sin(a)*s*r)}
   const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pts,3))
   specks=new T.Points(geo,new T.PointsMaterial({color:0xffffff,size:.09,transparent:true,opacity:.85,fog:false}))

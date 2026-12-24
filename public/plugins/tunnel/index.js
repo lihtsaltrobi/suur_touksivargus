@@ -85,7 +85,7 @@ function band_(){
     if(i){
       const hold=group(body,0,0,0)
       const v=group(hold,-.2,1.4,-.3);v.rotation.set(.06,.35,.2)
-      box(v,0x8a4218,0,0,0,.2,.07,.36);box(v,0x2a1710,0,.02,-.32,.04,.04,.32)
+      box(v,0x8a4218,0,0,0,.2,.07,.36);box(v,0x2a1710,0,.02,-.32,.04,.04,.32);batch(v)
       parts.bow=box(hold,0xd9c08c,0,1.46,-.36,.66,.02,.025)
     }
     const h=along(m.arm,m.at-1.15,m.side*(half-1.2));hat(w.root,h.x,0,h.z)
@@ -133,11 +133,12 @@ function perform(m,playing,t){
 // People with luggage, taken from a pool for each kind.
 function figure(kind,n){
   const g=group(w.root),look=n%4;g.userData.walker=pedestrian(g,look,{model:n%2,skin:n%4,hair:n%3,hairColor:(n*5)%4,outfit:n%2?3:0})
-  if(kind==='suitcase'){box(g,[0xd2473d,0x2f74c0,0xe3b23c][n%3],.05,.42,-.55,.5,.7,.3);box(g,ink,.05,.95,-.5,.3,.4,.04)}
-  else if(kind==='trolley'){box(g,0xb8c1ca,0,.62,-.75,.62,.5,.85);box(g,0x6d7780,0,.2,-.75,.6,.06,.9);box(g,0xe0584a,0,.95,-.36,.62,.06,.06)}
-  else if(kind==='pram'){box(g,0x2d3f63,0,.72,-.75,.55,.4,.8);const hood=cyl(g,0x22304d,0,.95,-.95,.56,.55,.56);hood.rotation.z=Math.PI/2;for(const x of [-.28,.28])for(const z of [-.45,-1.05]){const c=cyl(g,ink,x,.18,z,.3,.06,.3);c.rotation.z=Math.PI/2}}
-  else{box(g,0x1fa971,0,.12,0,.2,.08,1.2);cyl(g,0x1fa971,0,.65,-.52,.07,1.1,.07);box(g,ink,0,1.2,-.52,.5,.06,.06);g.userData.walker.position.y=.14}
-  g.visible=false;return g
+  const load=group(g) // B1837: what somebody pushes or pulls, a draw for each shape
+  if(kind==='suitcase'){box(load,[0xd2473d,0x2f74c0,0xe3b23c][n%3],.05,.42,-.55,.5,.7,.3);box(load,ink,.05,.95,-.5,.3,.4,.04)}
+  else if(kind==='trolley'){box(load,0xb8c1ca,0,.62,-.75,.62,.5,.85);box(load,0x6d7780,0,.2,-.75,.6,.06,.9);box(load,0xe0584a,0,.95,-.36,.62,.06,.06)}
+  else if(kind==='pram'){box(load,0x2d3f63,0,.72,-.75,.55,.4,.8);const hood=cyl(load,0x22304d,0,.95,-.95,.56,.55,.56);hood.rotation.z=Math.PI/2;for(const x of [-.28,.28])for(const z of [-.45,-1.05]){const c=cyl(load,ink,x,.18,z,.3,.06,.3);c.rotation.z=Math.PI/2}}
+  else{box(load,0x1fa971,0,.12,0,.2,.08,1.2);cyl(load,0x1fa971,0,.65,-.52,.07,1.1,.07);box(load,ink,0,1.2,-.52,.5,.06,.06);g.userData.walker.position.y=.14}
+  batch(load);g.visible=false;return g
 }
 function people(t){
   const used={}

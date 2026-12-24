@@ -40,7 +40,7 @@ export function scenery(t){
 }
 
 function room(){
-  const g=group(w.root),wall=0xeef6f0
+  const g=w.root,wall=0xeef6f0
   box(g,0xc9a27a,0,-.1,0,16,.2,12);for(let z=-5.75;z<6;z+=.5)box(g,0xb08a63,0,.002,z,16,.004,.02)
   w.wall(0,-6.1,16.4,.2,4.2,wall);w.wall(0,6.1,16.4,.2,4.2,wall);w.wall(-8.1,0,.2,12,4.2,wall);w.wall(8.1,0,.2,12,4.2,wall)
   box(g,mint,0,.14,-5.97,16,.28,.05);for(const s of [-1,1])box(g,mint,s*7.97,.14,0,.05,.28,12)
@@ -59,23 +59,27 @@ function room(){
   for(let i=0;i<22;i++)box(g,[mint,0x2f8f6a,white][i%3],-7.46,1.02+(i%2)*.62,1.55+Math.floor(i/2)*.28,.3,.5,.2)
   box(g,0xe9c46a,-7.46,.42,1.6,.3,.44,.07);box(g,0x6d4a35,-7.46,.15,3,.4,.05,3.2)
   for(const x of [-2.7,2.7]){cyl(g,0xcd6a46,x,.2,5.3,.4,.4,.4);orb(g,0x339758,x,.85,5.3,.7,1,.7)}
+  // B1837: the walls and the counter (w.wall) in the same draw as the rest, and the signs of a wall in one.
   batch(g)
-  logo(w.root,3.5,2.6,-5.95,2)
-  sign(w.root,'TÕUKSIDE LIIT',-4.3,2.75,-5.95,4.6,.6,green,deep);sign(w.root,'Õlitame asjad ära',-4.3,2.05,-5.95,3.6,.42,'#ffffff',deep)
-  sign(w.root,'ÕLI',6.45,1.95,-5.95,1.4,.5,'#d8b04a',deep);sign(w.root,'Nõunik · luba ühe ümbrikuga',0,.78,-2.61,3.4,.3,green,deep)
-  const side=(text,y,z,wide,bg='#ffffff')=>{sign(w.root,text,-7.42,y,z,wide,.24,bg,deep).rotation.y=Math.PI/2}
+  logo(g,3.5,2.6,-5.95,2);sign(g,'Nõunik · luba ühe ümbrikuga',0,.78,-2.61,3.4,.3,green,deep)
+  const back=group(g),left=group(g),right=group(g)
+  sign(back,'TÕUKSIDE LIIT',-4.3,2.75,-5.95,4.6,.6,green,deep);sign(back,'Õlitame asjad ära',-4.3,2.05,-5.95,3.6,.42,'#ffffff',deep)
+  sign(back,'ÕLI',6.45,1.95,-5.95,1.4,.5,'#d8b04a',deep)
+  const side=(text,y,z,wide,bg='#ffffff')=>{sign(left,text,-7.42,y,z,wide,.24,bg,deep).rotation.y=Math.PI/2}
   side('LUBADUSED',2.35,3,2.2,green);side('TÄIDETUD',.68,2.5,1.1)
-  sign(w.root,'Homme teeme korda',7.95,2.3,2.8,3.4,.5,green,deep).rotation.y=-Math.PI/2;sign(w.root,'Homme oleks ka homme',7.95,1.65,2.8,3,.36,'#ffffff',deep).rotation.y=-Math.PI/2
+  sign(right,'Homme teeme korda',7.95,2.3,2.8,3.4,.5,green,deep).rotation.y=-Math.PI/2;sign(right,'Homme oleks ka homme',7.95,1.65,2.8,3,.36,'#ffffff',deep).rotation.y=-Math.PI/2
+  for(const signs of [back,left,right])batch(signs)
 }
 function envelope(g,x,y,z,a=0){const e=group(g,x,y,z,a);box(e,0xf6efdc,0,0,0,.34,.025,.22);box(e,0xb8383f,0,.016,0,.06,.01,.06);return e}
 // Somebody from the party: the street wardrobe with a mint scarf. Figures face −z.
 function member(x,z,tx,tz,seed){
   const g=group(w.root,x,0,z,Math.atan2(x-tx,z-tz)),actor=pedestrian(g,seed%4,wardrobe(seed)),j=actor.userData.joints
-  box(j.body,mint,0,1.42,-.02,.4,.1,.34);box(j.body,mint,.1,1.22,-.2,.1,.36,.03)
+  const scarf=group(j.body);box(scarf,mint,0,1.42,-.02,.4,.1,.34);box(scarf,mint,.1,1.22,-.2,.1,.36,.03);batch(scarf)
   return {g,j,x,z,seed}
 }
 function people(){
-  const pair=(a,b,seed)=>({two:[member(...a,...b,seed),member(...b,...a,seed+5)],env:envelope(w.root,0,0,0),bubble:null,said:''})
+  const letter=()=>{const e=envelope(w.root,0,0,0);batch(e);return e}
+  const pair=(a,b,seed)=>({two:[member(...a,...b,seed),member(...b,...a,seed+5)],env:letter(),bubble:null,said:''})
   pairs=[pair([-5.75,-.2],[-3.85,-.2],3),pair([5.75,-.2],[3.85,-.2],12),pair([-.6,-4.5],[.75,-4.5],21)]
 }
 function speak(pair,text,who){
@@ -90,9 +94,9 @@ function speak(pair,text,who){
 function wall(){
   const text=held.length+'/'+permits.length
   if(shown===text)return
-  for(const s of board||[])dispose(s)
+  if(board)dispose(board)
   shown=text;const rows=['SINU LOAD · '+text,...held.slice(-6).map(i=>'Luba '+permits[i])]
-  board=rows.map((r,i)=>{const s=sign(w.root,r,7.95,2.7-i*.36,-2.2,4,i?.28:.4,i?'#ffffff':green,deep);s.rotation.y=-Math.PI/2;return s})
+  board=group(w.root);rows.forEach((r,i)=>{sign(board,r,7.95,2.7-i*.36,-2.2,4,i?.28:.4,i?'#ffffff':green,deep).rotation.y=-Math.PI/2});batch(board)
 }
 function grease(){
   const i=nextPermit(held)

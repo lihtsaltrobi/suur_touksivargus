@@ -1,5 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {T} from '../public/art.js'
+import {join} from '../public/plugins/bar/index.js'
 import {project,data} from '../server/geo.mjs'
 import {spot,owns} from '../public/venues.js'
 import {labelsAt} from '../public/areas.js'
@@ -74,4 +76,20 @@ test('a drink is cheap, soft and sways the camera briefly',()=>{
   assert.ok(price>0&&price<=5&&drinks.length>3)
   assert.deepEqual(wobble(-1),{roll:0,drift:0});assert.deepEqual(wobble(wobbleSeconds),{roll:0,drift:0})
   for(let a=0;a<wobbleSeconds;a+=.1){const {roll,drift}=wobble(a);assert.ok(Math.abs(roll)<.08&&Math.abs(drift)<.2)}
+})
+test('B1837: the neon tubes join into one mesh, each where it was, as long and of its colour',()=>{
+  const g=new T.Group();g.position.set(5,1,-3);g.rotation.y=.7
+  const turned=new T.Group();turned.position.set(1,2,0);turned.rotation.y=Math.PI;g.add(turned)
+  const tube=(to,c,x,y,z,...size)=>{const m=new T.Mesh(new T.BoxGeometry(...size),new T.MeshBasicMaterial({color:c}));m.userData.tube=true;m.position.set(x,y,z);to.add(m);return m}
+  const list=[tube(g,0xff4fd8,0,1,0,3,.05,.05),tube(turned,0x3ff6ff,1,0,.2,.05,.8,.05),tube(turned,0xffe23f,-1,0,.2,.05,.8,.05)],still=new T.Mesh();g.add(still)
+  g.updateMatrixWorld(true)
+  const was=list.map(m=>({at:new T.Box3().setFromObject(m,true),c:m.material.color.getHex()})),all=join(g),m=new T.Matrix4(),c=new T.Color()
+  assert.equal(all.count,3);assert.ok(still.parent===g&&list.every(m=>!m.parent))
+  g.updateMatrixWorld(true)
+  was.forEach(({at,c:colour},i)=>{
+    all.getMatrixAt(i,m);const one=new T.Mesh(all.geometry);one.matrixAutoUpdate=false;one.matrix.copy(all.matrixWorld).multiply(m)
+    const now=new T.Box3().setFromObject(one,true);all.getColorAt(i,c)
+    assert.ok(now.min.distanceTo(at.min)<1e-5&&now.max.distanceTo(at.max)<1e-5,i+'');assert.equal(c.getHex(),colour)
+  })
+  assert.equal(join(new T.Group()),undefined)
 })
