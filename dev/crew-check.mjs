@@ -39,15 +39,16 @@ const local=(page,x,z,look)=>page.evaluate(([x,z,u,v])=>{ // in the room's own m
   const at=(x,z)=>({x:f.x+x*c+z*s,z:f.z-x*s+z*c}),q=at(x,z),l=at(u,v);Object.assign(g.p,{x:q.x,z:q.z,a:Math.atan2(q.x-l.x,q.z-l.z)});return [d,q]
 },[x,z,...look])
 const app=(page,tab)=>page.evaluate(tab=>test.crew.show(tab),tab),shut=page=>page.evaluate(()=>{if(g.phoneApp.open)g.phoneApp.toggle?.()})
-// At the table: E, then the job's button in the panel.
+// At the table: what E says, then the job's thing.
 async function table(who,name,n){
   const [a]=who
   await crew(a,{test:{job:'rest',fresh:1}});await sleep(400)
   // From the other end of the town the house is not loaded yet.
   for(const q of who)if(!await q.evaluate(()=>!!test.hideouts.doorOf(test.crew.view.hideout))){const h=await q.evaluate(()=>test.hideouts.by(test.crew.view.hideout));await go(q,h.x+6,h.z+18,[h.x,h.z]);await q.waitForFunction(()=>!!test.hideouts.doorOf(test.crew.view.hideout),null,{timeout:30000})}
   await Promise.all(who.map((q,i)=>local(q,i?1.6:0,.9,[0,-1.2])));await sleep(1200)
-  const t=await act(a);say(/töö/.test(t||''),'at the table E says: '+t);await sleep(500);await picture('laud-'+n,a)
-  await a.locator('#choose button',{hasText:name}).first().click()
+  const t=await a.evaluate(()=>{g.runPrompt();return g.G.action?.label});say(/Kast|Kolimine|Sildid/.test(t||''),'at the table E says: '+t);await sleep(500);await picture('laud-'+n,a)
+  // B1967: the jobs lie on the table: the first click means one, the second takes it.
+  const thing=a.locator('#laid button',{hasText:name}).first();await thing.dispatchEvent('click');await sleep(300);await thing.dispatchEvent('click')
 }
 const purses=async who=>({cash:await Promise.all(who.map(q=>q.evaluate(()=>g.stats.money))),till:await who[0].evaluate(()=>test.crew.view.till)})
 async function paid(who,was,each,till){

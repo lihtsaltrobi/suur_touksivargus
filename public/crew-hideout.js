@@ -16,11 +16,28 @@ import {hash,windowed} from './decal-rules.js'
 import {piers as piersOf} from './posters-rules.js'
 import {inside as inHouse} from './city.js'
 import {toast} from './hud.js'
-import {G,p,w,ui,town,outside,onFrame,testApi} from './game.js'
+import {offer} from './laid-out.js'
+import {G,p,w,town,outside,onFrame,testApi} from './game.js'
 
-// B913: the table's list of jobs: each with its line, as the choice panel shows everything else that is chosen.
-const table=()=>ui.choose('Jõugu töö','Kapsaste kamp on jälle hakkama saanud. Kes laua ümber on, tulevad kaasa.',
-  [...Object.entries(jobs).map(([kind,j])=>[j.name+' · '+j.line,()=>send({job:'start',kind})]),['Ei täna',()=>{}]])
+// B1967: the jobs lie on the table as things (laid-out.js), each with its own line over it; which one is E's is the one
+// looked at. Before, a list on a card over the whole game (B913).
+const small={
+  kast:g=>{const c=crate(g);c.scale.setScalar(.34)},
+  // Somebody's sofa on the roof of a car.
+  kolimine(g){
+    box(g,0x3f6fb5,0,.1,0,.27,.09,.52);box(g,0x3f6fb5,0,.18,.03,.23,.09,.28);box(g,0xbfe3ee,0,.185,.03,.235,.055,.2)
+    for(const x of [-.13,.13])for(const z of [-.16,.17])cyl(g,ink,x,.055,z,.1,.04,.1).rotation.z=Math.PI/2
+    box(g,0x7d3f4b,0,.25,.03,.16,.05,.36);box(g,0x7d3f4b,.07,.3,.03,.04,.1,.36);for(const z of [-.14,.2])box(g,0x6d343f,0,.285,z,.16,.05,.04)
+  },
+  // A pile of signs, and one that stands.
+  sildid(g){
+    for(let i=0;i<4;i++)box(g,[0xffd35a,0xf4f5f2,0xd9483b,0xffd35a][i],0,.02+i*.03,0,.44,.026,.28).rotation.y=[.1,-.14,.2,0][i]
+    box(g,0x7a5a3c,.02,.27,-.05,.03,.34,.03);const s=group(g,.02,.38,-.03);box(s,0xffd35a,0,0,0,.34,.2,.02);for(const x of [-.09,.02])box(s,ink,x,0,.012,.05,.12,.004);box(s,0xd9483b,.11,0,.012,.05,.12,.004)
+  }
+}
+const send1=kind=>send({job:'start',kind})
+const jobsOn=(v,things)=>offer('crew:'+v.p.room,(k,t,f)=>v.prompt(k,t,f),()=>Object.entries(jobs).map(([kind,j])=>({id:kind,name:j.name,line:j.line,at:things[kind],high:.5,run:()=>send1(kind)})),
+  {title:'Jõugu töö',text:'Kapsaste kamp on jälle hakkama saanud. Kes laua ümber on, tulevad kaasa.'})
 const ours=place=>!!view?.hideout&&view.hideout===place?.id
 keepers[hideoutKind]={open:ours,text(place){
   const by=ownerOf(place.id)
@@ -90,12 +107,14 @@ rooms[hideoutKind]=(v,place,{open=false,h=7}={})=>{
   for(let i=0;i<4;i++){const t=cyl(g,ink,5.9+(i%2)*.06,.16+i*.27,5.3,.52,.25,.52);t.rotation.y=i;cyl(g,0x8d9296,5.9+(i%2)*.06,.17+i*.27,5.3,.24,.255,.24)}
   stand(g,'pubtable',{x:-3.9,z:4.9,scale:.85})
   batch(g)
+  // B1967: the jobs along the front edge of the table, clear of the districts' names.
+  const things={};Object.keys(jobs).forEach((kind,i)=>{const q=things[kind]=group(g,(i-1)*1.02-.1,1.03,-.52);q.name='Töö · '+kind;small[kind]?.(q)})
   // What changes: the map on the table, the sign on the wall, the loot.
   const map=picture(768,512,paper),top=plane(g,map.map,2.6,1.72,-.1,1.025,-1.2);top.rotation.x=-Math.PI/2
   const badge=picture(256,256,(c,W)=>{const o=ownerOf(place.id);if(o)drawSign(c,o.sign,o.colour,W/2,W/2,W/2-6,{rough:true})})
   plane(g,badge.map,2.5,2.5,1.6,Math.min(2.6,h-1.7),-7.28,{see:true})
   const name=group(g,1.6,0,0)
-  const o={map,badge,g,loot:null,n:-1,named:''}
+  const o={map,badge,g,things,loot:null,n:-1,named:''}
   function refresh(){
     map.draw();badge.draw()
     const by=ownerOf(place.id),n=ours(place)?heaps(total()):0
@@ -144,7 +163,7 @@ extras.push((v,place)=>{
         return 'töö käib: '+jobs[j.kind].name
       }
       if(view.jobWait>0)return waitText(view.jobWait)
-      v.prompt('E','Vali jõugu töö',table);return 'kes siin on, tulevad kaasa'
+      const o=[...built].find(o=>o.g.parent===v.root);if(o)jobsOn(v,o.things);return 'kes siin on, tulevad kaasa'
     }
     if(near(-5.7,-5.3,1.9)){v.prompt('E','Ava kassa',()=>show('till'));return 'kassas €'+view.till}
     if(near(-3,-5.9,1.5)){v.prompt('E','Ava kapp',()=>show('till'));return 'kapis padruneid '+view.locker.rounds+', granaate '+view.locker.grenades}
