@@ -1,6 +1,6 @@
-# Suure Tõuksivarguse treiler (B1960, teine versioon B1965)
+# Suure Tõuksivarguse treiler (B1960, teine versioon B1965, jutustaja B1988)
 
-Iga pilt tuleb töötavast mängust, muusika ja hääled on mängu omad. 86 s, 1920 × 1080, 30 pilti sekundis, 120 lööki minutis: iga lõige on löögil
+Iga pilt tuleb töötavast mängust, muusika ja tegelaste hääled on mängu omad, kaarte loeb jutustaja. 86 s, 1920 × 1080, 30 pilti sekundis, 120 lööki minutis: iga lõige on löögil
 (pool sekundit). Lugu: väike riik, palju tõukse, vähe lukke. Oranži jopega Rein võtab ühe, terve linn läheb järele, ja kui politsei küsib, on ilm ilus.
 
 Kaadrid on andmetena failis `dev/trailer-shots.mjs`, järjekord ja ajad failis `dev/trailer-line.mjs`.
@@ -8,7 +8,7 @@ Kaadrid on andmetena failis `dev/trailer-shots.mjs`, järjekord ja ajad failis `
 | nr | algus | kestus | kaader | koht | mis liigub | kaamera | valgus ja ilm | heli | tekst |
 |---|---|---|---|---|---|---|---|---|---|
 | 1 | 0 | 3,5 | laht | Tallinna laht | neli kajakat lendab üle pildi | madalal vee kohal, pikk objektiiv | loojang | meri, kajakad, pikk madal noot |  |
-| 2 | 3,5 | 2 | esitleb | kaart, kontori katusesildi kiri (`public/office-shell.js`) |  |  |  | neli vaikset nooti | INDUSTRY62 esitleb |
+| 2 | 3,5 | 2 | esitleb | kaart, INDUSTRY62 enda logo (`dev/trailer-cards.js`) |  |  |  | neli vaikset nooti | INDUSTRY62 esitleb |
 | 3 | 5,5 | 3,5 | vana | vanalinn müürilt | pilved, aknad süttivad | aeglane tõus tornide poole | loojang | kaugel kell |  |
 | 4 | 9 | 5 | kangelane | Patkuli vaateplatvorm | Rein kehitab õlgu; hakkab tilkuma ja vari läheb lahti | paigal, pikk objektiiv | loojang | „Eesti suvi on kaks nädalat ja vihmavari.“, kõu |  |
 | 5 | 14 | 1 | kaart |  |  |  |  | bass algab | VÄIKE RIIK. |
@@ -38,8 +38,13 @@ Kaadrid on andmetena failis `dev/trailer-shots.mjs`, järjekord ja ajad failis `
 | 29 | 61 | 4 | paraad | Tartu mnt | kõik järele: patrullid, vihmavarjuga vanaproua, hobune, kapp, limusiin, traktor, tank, tiibvari | tõuseb eest üles | loojang | kõik korraga, siis pidurid |  |
 | 30 | 65 | 4,5 | kusimus | Viru tänav | politseinik ja Rein laterna all | aeglaselt lähemale | hämar, vihm | **ainult vihm**: „Kas sa oled see, kes tõukse varastab?“ |  |
 | 31 | 69,5 | 3,5 | vastus | Viru tänav | Rein, tõuks selja taga; ta piilub seda | lähedal | hämar, vihm | paus. „Ilus ilm täna.“ |  |
-| 32 | 73 | 8 | loojang | Soo tänav | Rein sõidab päikesesse, patrullauto tuleb kõrvale | sõidab järel | loojang | muusika lõpp | SUUR TÕUKSIVARGUS; Mängi brauseris. Lukku pane ise. touks.tammeristi.ee; väike INDUSTRY62 |
+| 32 | 73 | 8 | loojang | Soo tänav | Rein sõidab päikesesse, patrullauto tuleb kõrvale | sõidab järel | loojang | muusika lõpp | SUUR TÕUKSIVARGUS; Mängi brauseris. Lukku pane ise. touks.tammeristi.ee; INDUSTRY62 logo nurgas |
 | 33 | 81 | 5 | saun | Vargamäe suitsusaun | Rein saunariides ja tõuks auravad koos | paigal | talv, loojang | „Täna õhtul lähen sauna. Kõik muu võib oodata.“ |  |
+
+## Jutustaja
+
+Jutustaja loeb kaardid ette: failid `dev/trailer-voice/01–09.ogg`, sünteeshääl Kalev. Ajad on failis `dev/trailer-sound.js` (`tell`).
+Tegelaste repliigid on mängu enda häälklipid (`say`).
 
 ## Kuidas pilt tekib
 
