@@ -1,7 +1,7 @@
 // B1706: the sign atlas's sizes and packing (sign-atlas-rules.js).
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {PAGE,GAP,SIZE,SPRITE,signPixels,inColour,packer,place,unplace,fill} from '../public/sign-atlas-rules.js'
+import {PAGE,GAP,SIZE,SPRITE,signPixels,inColour,packer,place,unplace,fill,changed} from '../public/sign-atlas-rules.js'
 
 test('a sign gets pixels by its size: fewer than the fixed 768 px wide, far fewer when square or tall',()=>{
   // A shop board of 4 × .55 m had 768 × 106.
@@ -67,4 +67,16 @@ test('a full page says so',()=>{
 test('a label with an emoji keeps its colours on a canvas of its own; plain text and symbols go to the atlas',()=>{
   for(const label of ['🗳 Kapsaerakond','📢 Vali meid','★ Päeva foto · Mari · ❤ 3'])assert.ok(inColour(label),label)
   for(const label of ['Kringlituba','8  Väike-Õismäe','★★★','♪ Tuljak ♪','🗳'.slice(2),''])assert.ok(!inColour(label),label)
+})
+
+test('B1732: only the changed parts of a page are sent, one rectangle a shelf that covers every change',()=>{
+  const p=packer(),news=[],spots=[]
+  for(let i=0;i<60;i++){const r=place(p,40+i*7%90,[20,44,90][i%3]);spots.push(r);if(i%4===0)changed(news,r)}
+  for(let i=0;i<60;i+=4){
+    const r=spots[i]
+    assert.ok(news.some(q=>q.x<=r.x-GAP&&q.y<=r.y-GAP&&q.x+q.w>=r.x-GAP+r.W&&q.y+q.h>=r.y+r.h+GAP),'spot '+i)
+  }
+  assert.ok(news.length<=p.shelves.length)
+  for(const q of news)assert.ok(q.x>=0&&q.y>=0&&q.x+q.w<=PAGE.w&&q.y+q.h<=PAGE.h)
+  for(const a of news)for(const b of news)assert.ok(a===b||a.y+a.h<=b.y||b.y+b.h<=a.y,'two shelves do not overlap')
 })

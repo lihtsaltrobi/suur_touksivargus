@@ -10,7 +10,7 @@
 // The sprites over people keep a canvas each (each has its own material to fade or turn), but sized the same way and
 // shared by equal sprites.
 import * as T from './vendor/three.module.min.js'
-import {PAGE,GAP,packer,place,unplace,fill} from './sign-atlas-rules.js'
+import {PAGE,GAP,packer,place,unplace,fill,changed} from './sign-atlas-rules.js'
 
 const pages=[],spots=new Map()
 function pageMaterial(tex,transparent){
@@ -31,15 +31,32 @@ function newPage(){
   const data=new Uint8Array(PAGE.w*PAGE.h*2),tex=new T.DataTexture(data,PAGE.w,PAGE.h,T.RGFormat,T.UnsignedByteType)
   tex.generateMipmaps=true;tex.minFilter=T.LinearMipmapLinearFilter;tex.magFilter=T.LinearFilter;tex.anisotropy=4;tex.needsUpdate=true
   tex.name='sign atlas'
-  const page={data,tex,pack:packer(),at:-1e9,timer:0,mats:{clear:pageMaterial(tex,true),solid:pageMaterial(tex,false)}}
+  const page={data,tex,news:[],from:null,pack:packer(),at:-1e9,timer:0,mats:{clear:pageMaterial(tex,true),solid:pageMaterial(tex,false)}}
   pages.push(page);return page
 }
 // The page's pixels go to the graphics card at most five times a second: a tile adds its signs over many frames and
-// each upload sends the whole page.
+// each time the page's mipmaps are made anew. B1732: only what has changed goes (4 MB before, for every few signs).
+let card=null
+export function sentBy(renderer){card=renderer?.isWebGLRenderer?renderer:null} // main.js; without it, or in WebGPU, whole pages
+const corner=new T.Vector2(),piece=new T.Box2()
+function send(page){
+  const {tex,news}=page,there=card?.properties.get(tex)
+  // Never drawn yet, or lost with the card's context: all of it goes when it is.
+  if(!there?.__webglTexture||there.__version!==tex.version){if(!card)tex.needsUpdate=true;news.length=0;return}
+  // three.js reads the pixels from a texture that is not on the card itself.
+  const from=page.from??=new T.DataTexture(page.data,PAGE.w,PAGE.h,tex.format,tex.type)
+  for(let i=0;i<news.length;i++){
+    const {x,y,w,h}=news[i]
+    piece.min.set(x,y);piece.max.set(x+w,y+h);corner.set(x,y)
+    tex.generateMipmaps=i===news.length-1 // once, after the last
+    card.copyTextureToTexture(from,tex,piece,corner)
+  }
+  news.length=0
+}
 function touch(page){
   if(page.timer)return
   const wait=page.at+200-performance.now()
-  const go=()=>{page.timer=0;page.at=performance.now();page.tex.needsUpdate=true}
+  const go=()=>{page.timer=0;page.at=performance.now();send(page)}
   if(wait<=0)go();else page.timer=setTimeout(go,wait)
 }
 // One canvas to draw a sign on before its masks are read off it.
@@ -89,7 +106,7 @@ export function spot(key,w,h,paint,{back,ink,solid=false}){
       }
     }
   }
-  touch(page)
+  changed(page.news,r);touch(page)
   // Half a pixel in from the edge, so the sign's own edge pixels are not mixed with the border. The data's first row is
   // the bottom of the texture (v = 0), so the sign's top is its smaller v.
   const U=PAGE.w,V=PAGE.h
@@ -105,6 +122,7 @@ export function drop(s){
   spots.delete(s.key)
   const page=s.page,W=PAGE.w,x0=s.r.x-GAP,y0=s.r.y-GAP
   for(let j=0;j<s.h+2*GAP;j++)page.data.fill(0,((y0+j)*W+x0)*2,((y0+j)*W+x0+s.r.W)*2)
+  changed(page.news,s.r) // goes with the page's next sign
   unplace(page.pack,s.r)
   s.geo?.dispose()
   if(page.pack.used)return

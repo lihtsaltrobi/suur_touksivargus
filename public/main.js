@@ -60,6 +60,7 @@ import {feelOf} from './town-lore-rules.js' // B941
 import {viewNow} from './view-clock.js' // B1635
 import {webgpu,choice as gpuChoice} from './renderer.js' // B1673
 import {shaderChecks,canvasOptions,canvasAAKey} from './renderer-rules.js' // B1686, B1707
+import {sentBy} from './sign-atlas.js' // B1732
 
 // B1673: WebGPU first when it is chosen (renderer-rules.js; auto only once it is ready), else or failing that WebGL as
 // before. A WebGPU attempt that failed after taking the canvas leaves a fresh canvas in its place.
@@ -97,7 +98,7 @@ let renderer=gpuTry.renderer
 // B1707: no multisampling nor depth on the canvas itself; the picture comes to it already smoothed (renderer-rules.js).
 if(!renderer)try{renderer=new T.WebGLRenderer({canvas,...canvasOptions((()=>{try{return localStorage.getItem(canvasAAKey)}catch{return null}})()),powerPreference:'high-performance'})}
 catch(e){gpuNote('Brauser ei luba praegu 3D-graafikat. Sulge teised mänguga vahelehed või taaskäivita brauser ja proovi uuesti.');throw e}
-share({canvas,renderer}) // tone.js toneMapping() below asks which renderer it is
+share({canvas,renderer});sentBy(renderer) // tone.js toneMapping() below asks which renderer it is
 // B1686: no synchronous shader log reads for players (renderer-rules.js shaderChecks); debug-gate.js turns them on.
 if(renderer.debug)renderer.debug.checkShaderErrors=shaderChecks(location.search,(()=>{try{return localStorage.getItem('shaderChecks')}catch{return null}})())
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap

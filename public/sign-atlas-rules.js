@@ -61,3 +61,13 @@ export function unplace(p,r){
 }
 // What share of the page's area is taken by shelves (for the debug numbers).
 export const fill=p=>p.shelves.reduce((a,s)=>a+s.x*s.h,0)/(p.w*p.h)
+
+// B1732: the changed parts of a page since it was last sent, one rectangle a shelf (its whole height, from the leftmost
+// change to the rightmost): adds r's spot to the list. A shelf taken down and put up again otherwise is another one.
+export function changed(list,r){
+  const x=r.x-GAP,y=r.y-GAP,h=r.shelf.h,q=list.find(q=>q.y===y&&q.h===h)
+  if(!q){list.push({x,y,w:r.W,h});return list}
+  const end=Math.max(q.x+q.w,x+r.W)
+  q.x=Math.min(q.x,x);q.w=end-q.x
+  return list
+}
