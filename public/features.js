@@ -94,6 +94,7 @@ import './club-girls.js' // B1576
 import './concerts-play.js'
 import './office.js' // B910
 import './glider.js' // B1510
+import './glider-course.js' // B1944
 import './idavirumaa.js'
 import './events.js' // B897
 import './street-events.js' // B1196: random street events on the shared clock

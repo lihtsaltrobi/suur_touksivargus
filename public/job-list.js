@@ -31,6 +31,7 @@ import {market as hidden} from './smuggle-rules.js'
 import {client as vello,pay as horsePay,feared as horseLess} from './horse-thief-rules.js'
 import {talkSpot as court,pay as lads} from './varbola-court-rules.js'
 import {world as vosu,pay as band} from './vosu-rules.js'
+import {box as glider,payFor as flightPay,most as flightMost} from './glider-course-rules.js'
 import {title as story} from './story-rules.js'
 import {runs as drives,pays as marks} from './codriver-rules.js'
 
@@ -63,6 +64,8 @@ register({id:'farm',kind:'job',title:'Põllumees',line:'Kasvata Lapitalus köög
   pay:()=>span(Object.values(produce).map(q=>Math.round(q.base)),' tk'),earns:['farm'],steps:['Sõida '+site.place+'a Lapitallu','Võta vaba põllulapp']})
 
 // ---- Paid games with their own marker on the map: the book leads to the marker.
+register({id:'glider',kind:'game',title:'Punktilend tiibvariga',line:'Lenda Patkulilt läbi rõngaste ja maandu märgile.',needs:'€5 tiiva eest',at:{...glider,label:'Patkuli vaateplatvorm'},near:6,pay:()=>'kuni €'+flightPay(flightMost)+' lend',earns:['glider'],
+  steps:['Mine Patkuli vaateplatvormile kapi juurde','Vali Punktilend ja maandu märgile']}) // B1944
 const game=(id,title,line,pay,o={})=>register({id,kind:'game',plugin:id,title,line,pay,earns:[id],near:6,steps:['Mine mängu märgini','Astu märgi juures sisse'],...o})
 game('diamond','Teemandirööv','Üks valgustab, teine korjab teemandid.',()=>range(diamond),{needs:'kaaslast'})
 game('race','Ringrada','Sõida ringrajal võidu.',()=>range(prizes.race.at(-1),prizes.race[0]))

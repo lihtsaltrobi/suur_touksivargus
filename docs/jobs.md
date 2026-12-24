@@ -34,6 +34,7 @@ In the order of `job-list.js`. "Steps" means each step is followed; "place" mean
 | Sõida kaardilugejaga | the starts of the four roads | `codriver-rules.js` | a car | place |
 | Põllumees | Lapitalu | `farm-trade-rules.js` | time | place |
 | Paid games: Teemandirööv, Ringrada, Depot 62, Kahevõitlus, Klotsisõda, Lipuvargus, Viis miinust, Tunnelijooks, Laulupidu, Värvitehas, Lehola linnus, Jääkeegel | their markers | `earn-rules.js` prizes, `plugins/*/rules.js` | some a partner, Jääkeegel winter | place |
+| Punktilend tiibvariga | Patkuli vaateplatvorm | `glider-course-rules.js` | €5 for the wing | place |
 | Main mission Kuldne Tõuks | its chapters' places | | | a step for each chapter (`story.js`) |
 | Side missions: Poevaras, Valge daam, Õhupallid tornist, Jasperi nimekiri, Kapajevi garaaž, Omatehtud siider, Ootamatu kutse, Tamsalu garaaž, Varbola plats, Bänd Võsul | found by going there | each one's `*-rules.js` | | place; each has its own guidance after that |
 

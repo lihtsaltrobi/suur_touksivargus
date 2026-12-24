@@ -27,6 +27,7 @@ export const caps={
   fishing:{each:8,hour:900},
   gang:{each:15,hour:600},
   gift:{each:20,hour:400},       // envelopes waiting at a join
+  glider:{each:7,hour:60},       // B1944: a points flight, by its score (server/glider-course.mjs)
   hitch:{each:15,hour:400},
   hobuvaras:{each:30,hour:60},  // B1800: the neighbour's horse brought (horse-thief-rules.js)
   horse:{each:20,hour:200},      // B968: a game won in the room; 5 a basket at Varbola and Võsu

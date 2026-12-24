@@ -1,7 +1,7 @@
 // B966: the shared leaderboards of the minigames. Each game sends its result with one line (scores.js score()); the
 // server keeps the best of every identity (not name: two players of the same name are two rows, B917) and gives the
 // top ten and your own best. Results are the browser's word, so each game has bounds that stop only absurd values.
-// low: a smaller value is better (times). unit: s seconds with a tenth, ms a time in milliseconds, p points, n a plain number, kg.
+// low: a smaller value is better (times). server: only the server puts a result (B1944). unit: s seconds with a tenth, ms a time in milliseconds, p points, n a plain number, kg.
 export const games={
   tehvandi:{name:'Tehvandi suusahüpe',unit:'p',min:0,max:400,plugin:'tehvandi'},
   'race-ovaal':{name:'Võidusõit · Ovaal (ring)',unit:'ms',low:true,min:3000,max:6e5,plugin:'race'},
@@ -17,6 +17,7 @@ export const games={
   'run-run':{name:'Vana linnajooks · jooks',unit:'ms',low:true,min:10000,max:36e5},
   'run-scooter':{name:'Vana linnajooks · tõuks',unit:'ms',low:true,min:10000,max:36e5},
   eksam:{name:'Inimkonna viimane eksam',unit:'%',min:10,max:100},
+  tiibvari:{name:'Tiibvari · punktilend',unit:'p',min:1,max:790,server:true}, // B1944: judged by the server (server/glider-course.mjs)
   kala:{name:'Kalapüük · suurim kala',unit:'kg',min:.01,max:50}
 }
 export const board={size:10,gap:1000,name:24}

@@ -14,8 +14,11 @@ import {citySeconds} from './clock.js'
 import * as sound from './sound.js'
 import {G,onFrame,onKey,onPrompt,ask,testApi,p,w,net,town,stats,outside,floor,roof,down,distance} from './game.js'
 import {spots,fee,canOpen,windAt,open,fly,hitWall,land,said} from './glider-rules.js'
+import {airAt,lee} from './glider-course-rules.js'
 
 let wing=null,carried=false,last=null
+// B1944: the points flight (glider-course.js) sets these: menu(take) at the Patkuli box, whether this flight is one, landed().
+export const flight={menu:null,scored:()=>false,landed(){},flying:()=>!!wing}
 const roofTop=()=>town.current(0,0)?.officeTop||0
 // Where each rental box stands in the world, once the ground or the roof under it is built.
 function where(s){
@@ -40,7 +43,7 @@ onFrame(216,()=>{
     had?.removeFromParent();built.set(s.id,kiosk(s,at))
   }
 })
-const free=()=>p.room==='city'&&!w.game&&!p.ride&&!p.seat&&!p.carry&&!G.passenger&&!G.heli&&!G.boat&&!down()
+export const free=()=>p.room==='city'&&!w.game&&!p.ride&&!p.seat&&!p.carry&&!G.passenger&&!G.heli&&!G.boat&&!down()
 function take(){
   if(carried)return toast('Paraplaan on juba seljas')
   if(stats.money<fee)return toast('Paraplaan maksab €'+fee+' · raha ei jätku')
@@ -51,7 +54,7 @@ onPrompt(153,()=>{
   if(!free()||!G.grounded)return false
   for(const s of spots){
     const at=where(s)
-    if(at&&distance(at)<2.2&&Math.abs(p.y-at.y)<2)return ask('E',carried?'Paraplaan on seljas · hüppa alla · Space avab õhus':'Laenuta paraplaan · €'+fee,take)
+    if(at&&distance(at)<2.2&&Math.abs(p.y-at.y)<2)return ask('E',carried?'Paraplaan on seljas · hüppa alla · Space avab õhus':'Laenuta paraplaan · €'+fee,carried||s.u!=null||!flight.menu?take:()=>flight.menu(take))
   }
 })
 // The ground under a point at height y: the terrain, or a roof no higher than a step above y.
@@ -61,13 +64,21 @@ function ground(x,z,y){
   return {y:at,roof:top}
 }
 const blocked=(x,z,y)=>nearby(G.walls,x,z,4).some(b=>b.h>y+.32&&inside(b,x,z,.32)&&roof(b,x,z)>y+.32)
-const high=()=>p.y-ground(p.x,p.z,p.y).y
+export const high=()=>p.y-ground(p.x,p.z,p.y).y
 function close(){wing=null;delete p.glide}
 function unfold(){
   wing=open(p.a,G.vy,6);p.glide=0
   delete p.jump;delete p.landed
   sound.blip();toast('Kuppel avaneb · A ja D pööravad, W kiiremini, S aeglasemalt')
   net.update()
+}
+// B1944: into the air at s {x,y,z,a,speed,vy} with the wing full.
+export function launch(s){
+  Object.assign(p,{x:s.x,y:s.y,z:s.z,a:s.a,glide:0,fall:0,moving:false,swimming:false})
+  delete p.jump;delete p.landed;delete p.bench
+  wing={...open(s.a,s.vy,s.speed),fill:1};carried=false
+  G.vy=s.vy;G.air=1;G.grounded=false;G.wall=null;G.pitch=0
+  sound.blip();net.update()
 }
 // Space in the air with a wing on the back, before the jump and the wall jump (movement.js, 100).
 onKey(96,e=>{
@@ -87,15 +98,20 @@ function finish(g){
   G.vy=0;G.air=0;G.grounded=!water;G.wall=null
   if(end.harm)damage(end.harm,null,'Kukkumine')
   if(end.stumble){p.fall=net.now();sound.thud(4)}
-  toast(said[end.kind]+(end.harm?' · −'+end.harm+' elu':''))
+  if(!flight.scored()||end.harm)toast(said[end.kind]+(end.harm?' · −'+end.harm+' elu':''))
   net.update()
+  flight.landed()
 }
 // One frame of the flight, from movement.js move() in place of walking; false hands the frame back to walking.
 G.glide=(dt,{forward,side,arrow})=>{
   if(!wing)return false
-  if(!free()||p.swimming){close();return false}
+  if(!free()){close();return false}
+  // B1944: movement.js finds the water a little above its floor, so a landing in it ends here (it went unsaid before).
+  if(p.swimming){finish({roof:false});return false}
   wing.a=p.a // the mouse turns the wing too
-  const m=fly(wing,{steer:arrow-side,trim:forward},windAt(G.wind,citySeconds(net.now(),net.epoch),p.x,p.z),dt)
+  // B1944: over Toompark the air also rises in one place and blows across in another; a points flight has little wind else.
+  const day=windAt(G.wind,citySeconds(net.now(),net.epoch),p.x,p.z),wind=flight.scored()?lee(day):day,own=airAt(p.x,p.y,p.z)
+  const m=fly(wing,{steer:arrow-side,trim:forward},{x:wind.x+own.x,y:own.y,z:wind.z+own.z},dt)
   const x=p.x+m.dx,z=p.z+m.dz
   p.y+=m.dy
   if(blocked(x,z,p.y)){
@@ -115,7 +131,8 @@ G.glide=(dt,{forward,side,arrow})=>{
 onFrame(219,()=>{if(wing&&(!free()||p.room!=='city'))close()})
 
 // The canopy over a pilot, for every player whose snapshot has the bank (sync.js).
-const lineMaterial=new T.LineBasicMaterial({color:0x2b2f36})
+// B1944: no depth: with it TAA (taa.js) carried all that is seen between the lines along with the pilot, and tore it.
+const lineMaterial=new T.LineBasicMaterial({color:0x2b2f36,transparent:true,depthWrite:false})
 const cells=[0xe8732c,0xf2c12e,0x2a6fdb,0xf2c12e,0xe8732c,0xf2c12e,0x2a6fdb,0xf2c12e,0xe8732c]
 function canopy(o){
   const g=group(o),r=7.2,points=[]

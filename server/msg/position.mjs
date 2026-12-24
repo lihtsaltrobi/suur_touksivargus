@@ -151,6 +151,7 @@ export const presence={
     // B1631: the race's gates and lap time on the server's clock (server/laps.mjs), from the positions let through above.
     if(w.laps&&(r==='race'||was==='race'))w.laps.guard(()=>w.laps.pos(p,w.room('race').values,now))
     w.runs?.pos(p,now) // B1942: the city run's way and time (server/city-run.mjs)
+    w.gliders?.pos(p,now) // B1944: the points flight's way and landing (server/glider-course.mjs)
     p.spot=spotOf(p,now)||p.spot // B1620: the last plain spot on foot outdoors, kept for this identity (server/players.mjs)
     // B1627: the page's health against the server's (server/health.mjs). With HEALTH_SERVER=on everyone sees the
     // server's number (a lower report is taken, a higher one only as an allowed heal) and its death.

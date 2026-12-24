@@ -153,6 +153,7 @@ export function connect(player,event,onContact,notice){
     if(m.santa){if('lag' in m.santa)net.santa=m.santa;net.onSanta?.(m.santa)} // B1937: Santa's sleigh
     if(m.cityrun)net.onCityRun?.(m.cityrun) // B1942: the city run's starts, ghost and results (run.js)
     if(m.courier)net.onCourier?.(m.courier) // B1945: the courier job as the server keeps it (jobs.js)
+    if(m.glider)net.onGlider?.(m.glider) // B1944: the points flight as the server judges it (glider-course.js)
     if(m.daam){net.daam=m.daam;net.onDaam?.(m.daam)} // B1598: Valge daam in Haapsalu
     if(m.climate){net.climate=m.climate;net.onClimate?.(m.climate)} // B1727: the weather stations' shared season and weather
     if(m.jasper)net.onJasper?.(m.jasper) // B1571: Jasper's list and sales
