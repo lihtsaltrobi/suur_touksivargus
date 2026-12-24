@@ -7,13 +7,18 @@ import {cityModel} from '../server/citymodel.mjs'
 import {attach,request} from '../public/citymodel.js'
 import {Group} from '../public/vendor/three.module.min.js'
 import {project} from '../public/projection.js'
+import {prepare} from '../public/grades.js'
+import {ribbons,stations} from '../public/deck-ribbon.js'
 import {cluster,pieces} from '../tools/pack-i3s.mjs'
+import {survey,error as fitError} from '../tools/fit-bridges.mjs'
 
 const tri=(x,y,z)=>[x,y,z, x+1,y,z, x,y+1,z]
 test('a tile of pieces comes back the same to a centimetre',()=>{
   const piece={verts:[[10,30,20,255,0,0],[12.34,35.67,21,0,255,0],[10,40,25.5,0,0,255]],tris:[0,1,2]}
   const far={verts:[[100,5,100,9,9,9],[101,5,100,9,9,9],[100,6,101,9,9,9]],tris:[0,2,1]}
   const buf=encodeTile(0,0,[piece,far]),[a,b]=decodeTile(buf.buffer.slice(buf.byteOffset,buf.byteOffset+buf.length))
+  const delta=encodeTile(0,0,[piece,far],true)
+  assert.deepEqual(decodeTile(delta.buffer.slice(delta.byteOffset,delta.byteOffset+delta.length)),[a,b])
   assert.equal(a.base,30);assert.deepEqual([...a.index],[0,1,2]);assert.deepEqual([...a.colors.slice(0,3)],[255,0,0])
   assert.ok(Math.abs(a.cx+a.positions[3]-12.34)<.006&&Math.abs(a.base+a.positions[4]-35.67)<.006)
   assert.deepEqual([...b.index],[0,2,1])
@@ -25,6 +30,18 @@ test('B1534: Pirita offsets are degrees east and north, height in metres, Z sout
   const [s,h,u]=bridgeFrame(origin,-45)(origin,.0001,.00005,3)
   assert.ok(s>7.8&&s<8.1&&Math.abs(u)<.2)
   assert.equal(h,4)
+})
+
+test('B1534: skewed ends do not turn the survey axis, and height error keeps its sign',()=>{
+  const rail=(s,u)=>[-10,0,10].map(d=>[(s+d)*.6-u*.8,14,(s+d)*.8+u*.6])
+  const features=new Map([[1,rail(2,4)],[2,rail(-2,-4)],[3,[[0,13,0]]]])
+  const q=survey({origin:[20,10],features},{rails:[[1],[2]],surface:3})
+  const e=fitError(q,[[24.4,19.2],[12.4,3.2]],()=>12.5)
+  assert.ok(Math.hypot(q.x-20,q.z-10)<1e-6)
+  assert.ok(Math.abs(q.width-8)<1e-6&&Math.abs(q.length-20)<1e-6)
+  assert.ok(Math.abs(e.d-2)<1e-6&&e.angle<1e-5)
+  assert.equal(e.sign,-1)
+  assert.equal(e.dh,.5)
 })
 
 test('B1534: match a reversed way, reject a parallel path and follow a rising, humped deck',()=>{
@@ -42,10 +59,11 @@ test('B1534: only fitted tiles at quality 0 or 1, each within the data and trian
   assert.deepEqual(model.keys.sort(),Object.keys(spans).sort())
   assert.equal(wanted('0,0',0),false)
   assert.equal(model.tile(0,0),null)
+  let total=0
   for(const key of model.keys){
-    assert.equal(wanted(key,0),key!=='23,-9')
-    assert.deepEqual([0,1,2,3,4].map(q=>wanted(key,q,true)),[true,true,false,false,false])
+    assert.deepEqual([0,1,2,3,4].map(q=>wanted(key,q)),[true,true,false,false,false])
     const tile=model.tile(...key.split(',').map(Number))
+    total+=tile.length
     assert.ok(tile.length<=150000)
     const data=gunzipSync(tile),pieces=decodeTile(data.buffer.slice(data.byteOffset,data.byteOffset+data.length))
     assert.equal(pieces.length,spans[key].length)
@@ -61,6 +79,39 @@ test('B1534: only fitted tiles at quality 0 or 1, each within the data and trian
       }
     })
   }
+  assert.ok(total<=4_000_000)
+})
+
+function loaded(key,grades,ways=[]){
+  const [i,j]=key.split(',').map(Number),data=gunzipSync(cityModel('citymodel-bridges').tile(i,j))
+  const pieces=decodeTile(data.buffer.slice(data.byteOffset,data.byteOffset+data.length))
+  return {x:i*300,z:j*300,ways,grades:prepare(grades,0),grid:new Float32Array(289).fill(15),g:new Group(),fittings:{key,pieces}}
+}
+
+test('B1534: the Endla pier fits on the median, a new lane through it cancels the entire replacement',()=>{
+  const key='-2,4',[[x,z,u,v,width],[px,pz,,,,,id]]=spans[key]
+  const rails=[{kind:'rail',id,width,line:[[x,z,8],[u,v,8]],bridge:[[x,z],[u,v]]}]
+  const t=loaded(key,rails)
+  assert.deepEqual(attach(t,0),new Set(rails[0].bridge))
+  assert.equal(t.g.children.length,1)
+  t.g.children[0].geometry.dispose()
+  const blocked=loaded(key,rails,[{width:7,line:[[px-30,pz],[px+30,pz]]}])
+  assert.equal(attach(blocked,0),undefined)
+  assert.equal(blocked.g.children.length,0)
+})
+
+test('B1534: a changed edge keeps the original railings on both sides of the road',()=>{
+  const key='28,-2',[[x,z,u,v,width,id,first,,step]]=spans[key]
+  const road=[{kind:'deck',id,width,blend:0,line:[[x,z,8],[u,v,8]]}]
+  const t=loaded(key,road),at=stations(t,ribbons(t)[0],step),a=at[first]
+  const replaced=attach(t,1)
+  assert.ok(a.sides.every(s=>replaced.has(s)))
+  assert.ok(t.g.children[0].geometry.attributes.position.array.every(Number.isFinite))
+  t.g.children[0].geometry.dispose()
+  t.g.clear()
+  a.sides[1].cut=true
+  assert.equal(attach(t,0),undefined)
+  assert.equal(t.g.children.length,0)
 })
 
 test('B1534: no partial replacement, one finite Pirita mesh and no changes to the road lines',()=>{
