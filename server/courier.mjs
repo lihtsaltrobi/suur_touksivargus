@@ -92,9 +92,9 @@ export function rainAt(now,climate){
   return g.snow||climate.season==='winter'?0:g.rain
 }
 
-// around(at): the streets there; pay(uid,euros,now): the purse's new state or null; tier(uid): the bag bought; rain(now).
+// around(at): the streets there; pay(uid,euros,now): the purse's new state or null; tier(uid): the bag bought; more(uid,euros): what the gang's district adds (B913); rain(now).
 // open: a DEBUG or test server, where a page may say what the next trip gets (dev/courier-check.mjs).
-export function courierKeeper({around,pay,tier=()=>0,rain=()=>0,random=Math.random,open=false}){
+export function courierKeeper({around,pay,tier=()=>0,more=(uid,n)=>n,rain=()=>0,random=Math.random,open=false}){
   const wishes=new Map(),runs=new Map(),turns=new Map(),r1=n=>Math.round(n*10)/10
   const turnOf=(uid,now)=>{const t=turns.get(uid);return t&&now-t.at<forget?t:{n:0,at:now,last:''}}
   const turn=(uid,now,o)=>turns.set(uid,{...turnOf(uid,now),...o,at:now})
@@ -197,7 +197,7 @@ export function courierKeeper({around,pay,tier=()=>0,rain=()=>0,random=Math.rand
       if((now-r.picked)/1000<R.soonest(r.metres,r.route.rail))return {error:'Klient alles paneb pükse jalga · proovi hetke pärast'}
       // On a trip that ends where the train stops, the customer may have left before the first look.
       if(r.event==='move'&&!r.shown)return {did:'event',say:begin(r,p)}
-      const hurt=judge(r,p,now),left=(r.until-now)/1000,euros=R.worth(r,left),money=pay(p.uid,euros,now)
+      const hurt=judge(r,p,now),left=(r.until-now)/1000,euros=more(p.uid,R.worth(r,left)),money=pay(p.uid,euros,now)
       clear(p.uid);turn(p.uid,now,{n:(r.n+1)%R.routes.length})
       return {did:'give',paid:money?euros:0,money,saved:R.saved(r,left),state:Math.round(r.state),hurt,words:R.thanks(r,random)}
     },

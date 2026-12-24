@@ -5,7 +5,7 @@
 // or is an earning under the caps. An identity never goes out of here: members are known by their own small number (m).
 import {DatabaseSync} from 'node:sqlite'
 import {migrate} from './migrate.mjs'
-import {R,districts,crewName,nameKey,validColour,validSign,gainOf,grow,shrink,fade,holder,hideoutBy,hideouts,mayTake,whole} from '../public/crew-rules.js'
+import {R,districts,crewName,nameKey,validColour,validSign,gainOf,grow,shrink,fade,holder,hideoutBy,hideouts,mayTake,whole,hasPerk} from '../public/crew-rules.js'
 
 export const tillOf=id=>'crew:'+id
 // A real day in Tallinn (the hour's change in summer does not matter here).
@@ -215,6 +215,8 @@ export function crewStore(path,money){
       })
       return {id:me.crew,gain,n,name:me.name,turned:settle(d,now)}
     },
+    // B913: whether this identity's crew holds the district that gives the perk k (crew-rules.js perks).
+    perk(uid,k){const me=mine(uid);return !!me&&hasPerk(Object.fromEntries(S.holds.all().map(h=>[h.district,h.crew])),me.crew,k)},
     // The day turned since the crew last played: a day it really played fades what it left alone and pays for what it
     // holds; a day off changes nothing. Returns {paid, lost: districts} or null.
     turn(id,now){

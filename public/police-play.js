@@ -9,7 +9,7 @@ import {enclosed,stance,slide} from './physics.js'
 import {knock as knockDown,knockPose,throwTo} from './falls.js' // B1810
 import {confiscate} from './weapons.js'
 import {toast,busted} from './hud.js'
-import {main as station,lineOfSight,approach,nearestPatrol,nearestStation,exitSpot,witnessed} from './police.js'
+import {main as station,lineOfSight,approach,nearestPatrol,nearestStation,exitSpot,witnessed,witnessRange} from './police.js'
 import {G,onFrame,testApi,onEvent,p,stats,w,net,town,outside,seats,copter,onSetup,distance,floor,roof,down,cover,witness,deed} from './game.js'
 import {dress,flash,patrolCar,patrolPaint,radarUnit} from './patrol.js'
 import {hasRadar} from './speed-checks-rules.js' // B1695
@@ -354,9 +354,12 @@ export function watchers(){
 }
 // Shooting in the city or running someone over draws the police for a while,
 // B851: but only when police nearby see it happen. B875: pedestrians who see it call them.
+// B913: what the police see of a small thing where the player's gang holds Põhja-Tallinn is half as far off
+// (policy.js notice). Violence is noticed as ever.
+const notice=crime=>violent.has(crime)?1:policy.notice()
 export function offend(crime,seen=false){
   deed('crime',{crime})
-  if(!seen&&!witnessed(p,watchers(),G.walls))return witness.crime(crime)
+  if(!seen&&!witnessed(p,watchers(),G.walls,witnessRange*notice(crime)))return witness.crime(crime)
   w.wanted=escalate(w.wanted,crime,w.crime);w.crime=crime;tell(crime,'seen')
   // B1048: violence makes it an armed response for the rest of the chase.
   if(violent.has(crime)&&!w.armed){w.armed=true;toast('Armed police · they will shoot')}

@@ -33,6 +33,7 @@ import {seatOf} from './seats.js'
 import {skiing} from './ski.js'
 import {mud} from './winter.js'
 import {wheelSpots} from './tyres.js'
+import {price} from './policy.js'
 import {G,onFrame,onEvent,onSetup,scene,ask,onPrompt,p,w,net,town,outside,camera,ui,wreck,cab,slope,acts,distance,floor,down,stats,seats,talk,deed} from './game.js'
 import {fuelBlast} from './weapons-play.js'
 import {knock} from './things.js'
@@ -486,9 +487,10 @@ onPrompt(180,()=>{
   near=Infinity
   for(const t of town.tiles.values())for(const c of t.cars)if(!c.stolen&&Math.abs(c.actor.position.x-p.x)<reach(c.type)){const d=gap(c);if(d<near&&d<reach(c.type)){near=d;passing=c}}
   if(passing&&(!v||gap(passing)<distance(v)))return ask('E','Steal car',()=>steal(passing))
-  if(v?.wear===3)return ask('E','Repair · €15',()=>{
-    if(stats.money<15)return toast('Need €15')
-    net.change({['ride:'+v.id]:{...v,wear:0,tyres:0,glass:undefined,lamps:undefined}},()=>{stats.money-=15}) // B1149: new glass and lamps too
+  if(v?.wear===3)return ask('E','Repair · €'+price('repair',15),()=>{
+    const cost=price('repair',15) // B913
+    if(stats.money<cost)return toast('Need €'+cost)
+    net.change({['ride:'+v.id]:{...v,wear:0,tyres:0,glass:undefined,lamps:undefined}},()=>{stats.money-=cost}) // B1149: new glass and lamps too
   })
   // B909: made-up makes (parody-names.js), Bolt stays Bolt.
   if(v)return ask('E',v.taxi?'Drive '+cabName(true,v.color)+' · L for fares':v.police?'Drive police car':v.mupo?'Drive MUPO car':(isBoss(v)?'Võta ülemuse auto':vehicles[v.type].label)+(rareName(v.id)||cars[v.type]?' · '+(rareName(v.id)||cars[v.type]):'')+(v.type==='Bolt'?' · '+label(charged(v,net.now())):''),()=>{

@@ -228,6 +228,7 @@ button.ph-row:hover{background:var(--s2)}
 .ph-swatches button[aria-pressed=true]{border-color:var(--tx)}
 .ph-lineup{display:flex;align-items:center;gap:12px}.ph-lineup>div{display:grid}.ph-lineup small{color:var(--dim);font-size:var(--sm)}.ph-big{font-size:var(--lg)}
 .ph-said .ph-main small{white-space:normal;overflow-wrap:anywhere;font-size:var(--md);color:var(--tx)}
+.ph-perk{display:block;margin:2px 0 6px;color:var(--dim);font-size:var(--xs)}.ph-perk.on{color:var(--app)}
 .ph-swatch{flex:none;width:12px;height:38px;border-radius:6px;background:var(--party)}
 /* ---- Lugu: the chapters on one line down the page */
 .ph-step{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--s2);color:var(--dim);font-size:var(--sm);font-weight:650;font-variant-numeric:tabular-nums}

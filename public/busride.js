@@ -3,6 +3,7 @@
 // ends there by itself. The end of the line always drops them. Rules in busride-rules.js.
 import {stopNames,at,upcoming,ahead,left,leave,hurryTo,stopExit} from './busride-rules.js'
 import {distance as lineDistance} from './city.js'
+import {price} from './policy.js'
 import {G,onKey,onPrompt,onUi,onSetup,onFrame,ask,testApi,p,w,net,town,stats,ui,distance,floor} from './game.js'
 import {ticket,check,checkedIn,inspect,inspectors} from './mupo-rules.js'
 import {fare,classes,conductors} from './train-fare-rules.js'
@@ -39,9 +40,11 @@ export function board(v){
   }
   G.passenger=v;v.rider=true;v.boarded=v.next;v.off=false;v.dest=null;v.checked=v.next
   // B868: a city line asks for a ticket at the door; riding without one is a gamble with the inspectors.
+  // B913: none for a member of the gang that holds Lasnamäe.
   // B1889: the ski bus is free: no ticket to buy or to check.
   G.ticket=v.r.free?null:!!v.r.fare;G.trainClass=0
-  if(v.r.fare||v.r.free)return choose(v)
+  if(!v.r.fare&&!v.r.free&&!isTrain(v.kind)&&!price('bus',ticket)){G.ticket=true;toast('Lasnamäe on teie käes, sõit on tasuta')}
+  if(v.r.fare||v.r.free||G.ticket)return choose(v)
   releaseMouse()
   // B1502: a train ticket by the distance to the end of the line, 2nd or 1st class (train-fare-rules.js).
   if(isTrain(v.kind)){

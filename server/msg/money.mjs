@@ -6,6 +6,7 @@ import {legacyOf,validTab} from '../money.mjs'
 import {coach} from '../../public/powers-rules.js'
 import {atmNear} from '../atms.mjs'
 import {feeOf} from '../../public/knockout-rules.js'
+import {perkCost} from '../../public/crew-rules.js'
 import {worked,paidWork} from './tookassa.mjs'
 
 const reach=3.2+3 // the bank prompt's reach plus lag
@@ -41,7 +42,8 @@ export const purse={
       r=money.bank(p.uid,tab,o.seq,o.bank,now,at,guest)
     }else if(o.respawn===true){
       // B1656: the knockout's fee, decided here. B1698: none with health insurance, by the server's own record.
-      r=money.respawn(p.uid,tab,o.seq,now,feeOf(w.tookassa?.cover(p.uid,now)))
+      // B913: less for a member of the gang that holds Nõmme.
+      r=money.respawn(p.uid,tab,o.seq,now,perkCost(!!w.crews?.perk(p.uid,'ambulance'),'ambulance',feeOf(w.tookassa?.cover(p.uid,now))))
     }else{
       // B1631: shadow, a page's poker cash-out against the stack of its seat on the room's table (server/poker.mjs).
       if(o.why==='poker'&&w.poker&&!(money.ack(p.uid,tab)>=o.seq))w.poker.guard(()=>w.poker.cashOut(p,o.d,w.room('poker').values.g))

@@ -1,6 +1,7 @@
 // B1740: players' own gangs. Pure rules shared by the server (server/crew.mjs, server/msg/crew.mjs), the page (crew*.js)
 // and the tests. In the code a players' gang is a "crew": the gangs of the map's characters keep the word gang.
 // Everything works for a crew of one; more members make it quicker, never necessary.
+import {capOf} from './earn-rules.js'
 export const R={
   most:12,                 // members
   crews:400,               // crews on the server
@@ -60,6 +61,28 @@ export function holder(rows,now=0,asleep=()=>false){
   if(!mine||mine.n<R.lose||asleep(now))return best?.crew||0
   return best&&best.crew!==now&&best.n>=mine.n+R.lead2?best.crew:now
 }
+
+// B913: what a held district gives every member of the gang, wherever they are (the police one only in the district itself):
+// one small thing each, never anything in a fight with another player. cost: a price of that kind (policy.js), [by, plus]
+// and at least 0; the courier's pay and the ambulance are the server's (msg/crew.mjs perk), under the caps they have anyway.
+export const perks={
+  kesklinn:{k:'drink',text:'kohv ja joogid €1 odavamad',cost:[1,-1]},
+  pohja:{k:'police',text:'patrull vaatab seal mujale: pisipattu märgatakse poole lähemalt'},
+  lasnamae:{k:'bus',text:'linna buss, troll ja tramm on tasuta',cost:[0,0]},
+  mustamae:{k:'repair',text:'auto remont €5, mitte €15',cost:[1,-10]},
+  kristiine:{k:'courier',text:'kulleritöö toob 10% rohkem'},
+  haabersti:{k:'food',text:'söök poodides viiendiku odavam',cost:[.8,0]},
+  nomme:{k:'ambulance',text:'kiirabi €5, mitte €15',cost:[1,-10]},
+  pirita:{k:'wash',text:'autopesula on tasuta',cost:[0,0]}
+}
+const byKind=Object.fromEntries(Object.entries(perks).map(([d,o])=>[o.k,{...o,d}]))
+export const perkDistrict=k=>Object.hasOwn(byKind,k)?byKind[k].d:''
+// hold: district -> the crew that holds it. Whether the crew has the perk k; at: the district they are in, for the one
+// that counts only there.
+export const hasPerk=(hold,crew,k)=>!!crew&&!!perkDistrict(k)&&hold?.[perkDistrict(k)]===crew
+export const perkCost=(on,k,n)=>on&&n>0&&byKind[k]?.cost?Math.max(0,Math.round(n*byKind[k].cost[0]+byKind[k].cost[1])):n
+export const courierPay=(on,n)=>on?Math.max(n,Math.min(capOf('parcel').each,Math.floor(n*1.1))):n
+export const blind=.5 // the share of the distance from which the police notice a small thing in Põhja-Tallinn (wanted: police-play.js offend)
 
 // ---- Names, colours, signs.
 // Cleaned as a player's name (server/state.mjs playerName): no control characters, one space, 16 letters.

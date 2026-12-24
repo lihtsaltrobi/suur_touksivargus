@@ -24,8 +24,8 @@ function town(at){
 }
 // A random that gives these numbers, then .99.
 const dice=(...l)=>()=>l.length?l.shift():.99
-function setup({random=dice(),rain=()=>0,tier=()=>0,kinds}={}){
-  const paid=[],k=courierKeeper({around:async at=>town(at),pay:(uid,n)=>{paid.push(n);return {cash:n}},tier,rain,random})
+function setup({random=dice(),rain=()=>0,tier=()=>0,kinds,more}={}){
+  const paid=[],k=courierKeeper({around:async at=>town(at),pay:(uid,n)=>{paid.push(n);return {cash:n}},tier,rain,random,more})
   const p={uid:'u1',room:'city',ride:'',x:first.from.x,y:0,z:first.from.z,health:100,fall:0}
   const me={k,p,paid,now:T0,
     go:q=>{p.x=q.x;p.z=q.z},
@@ -117,6 +117,11 @@ test('a whole trip: order, pick up, hand over; the server pays by its own clock'
   assert.equal(me.paid[0],R.worth({...v,state:100},5));assert.equal(me.view(),null)
   assert.equal(me.k.next('u1',me.p,me.now),1,'the next order in turn')
   assert.deepEqual(me.k.give(me.p,me.now),{},'paid once')
+})
+test('B913: the district of the player\'s gang adds a tenth, by the server',async()=>{
+  const {courierPay}=await import('../public/crew-rules.js'),me=setup({more:(uid,n)=>courierPay(uid==='u1',n)});await me.begin();const v=me.view()
+  me.go(v.to);me.now+=(v.seconds-5)*1000;const plain=R.worth({...v,state:100},5),r=me.k.give(me.p,me.now)
+  assert.equal(r.did,'give');assert.equal(me.paid[0],courierPay(true,plain));assert.ok(me.paid[0]>plain||plain<10)
 })
 test('cheating: too far, too soon, too late, no parcel, an order from another town',async()=>{
   const me=setup();me.go({x:300,z:300});await me.k.take(me.p,me.now)

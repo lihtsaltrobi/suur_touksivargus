@@ -1,7 +1,7 @@
 // B1740: the player's own gang (rules: crew-rules.js, kept by server/crew.mjs): what the server tells about it, the phone's
 // "Jõuk" app, the gang's chat (/j in the chat box or the app), its members and districts on the map and its colour by the
 // name over a member's head. The hideout is crew-hideout.js, the job crew-job.js. In the code a players' gang is a crew.
-import {R,districts,deeds,hideouts,hideoutBy,atHideout,colours,signs,signKeys,crewName,nextStep,mayPut,heaps,words} from './crew-rules.js'
+import {R,districts,deeds,hideouts,hideoutBy,atHideout,colours,signs,signKeys,crewName,nextStep,mayPut,heaps,words,perks,hasPerk,blind,districtBy} from './crew-rules.js'
 import {drawSign,drawDistricts,signIcon,colourOf} from './crew-art.js'
 import {el,mount,button,actions,segmented,swatches,input,field,euros,inline,card,heading,text,note,chip,figure,bar,row,list,empty} from './phone-ui.js'
 import {toast,mapMarks} from './hud.js'
@@ -11,9 +11,11 @@ import {purse} from './purse.js'
 import {gear as kit} from './gear.js'
 import {grenade} from './weapons.js'
 import {bag} from './bag-rules.js'
+import {policy} from './policy.js'
+import {labelsAt} from './areas.js'
 import {distanceText} from './distance-rules.js'
 import * as sound from './sound.js'
-import {G,onSetup,onUi,testApi,p,w,net,stats,phoneApp,distance} from './game.js'
+import {G,onSetup,onUi,testApi,p,w,net,town,stats,phoneApp,distance} from './game.js'
 
 export const book=new Map(),holds={} // every crew by id: {id,name,colour,sign,hideout}; district -> the crew that holds it
 export let view=null,outlines=null
@@ -23,6 +25,11 @@ export const send=o=>net.online?net.send({crew:o}):toast('Pole ühendust')
 export const mine=()=>view&&book.get(view.id)||null
 export const ownerOf=place=>{for(const c of book.values())if(c.hideout===place)return c;return null}
 export const atHome=()=>!!view?.hideout&&(G.indoor?.where==='room'&&G.indoor.place?.id===view.hideout||atHideout(p,view.hideout))
+// B913: what the held districts give (crew-rules.js perks), for the prices and the police.
+export const perk=k=>hasPerk(holds,view?.id,k)
+policy.perk=perk
+const here=()=>{const t=town.current?.(p.x,p.z);return t?.areas?districtBy(labelsAt(t.areas,p.x,p.z)):''}
+policy.notice=()=>perk('police')&&here()==='pohja'?blind:1
 let box=null,tab='crew',asks=[],lines=[],sure='',said=[],drawn='',asked=new Map()
 const say=t=>{said.push(t);if(said.length>20)said.shift();toast(t)}
 const open=()=>phoneApp?.open&&phoneApp.app==='jouk'
@@ -148,9 +155,9 @@ function area(){
   const v=view
   const rows=Object.entries(districts).map(([k,d])=>{
     const f=v.infl[k],by=f.by&&book.get(f.by),n=f.n
-    return card(row({title:d.name,sub:f.mine?'teie käes · iga päev €'+R.daily+' kassasse':by?'jõugu '+by.name+' käes · neil '+f.top:'vaba · vaja '+R.hold,value:String(n),under:'/ 100'}),bar(n/100,f.mine||n?colourOf(mine()?.colour??0):undefined))
+    return card(row({title:d.name,sub:f.mine?'teie käes · iga päev €'+R.daily+' kassasse':by?'jõugu '+by.name+' käes · neil '+f.top:'vaba · vaja '+R.hold,value:String(n),under:'/ 100'}),el('small','ph-perk'+(f.mine?' on':''),(f.mine?'Teil: ':'Annab: ')+perks[k].text),bar(n/100,f.mine||n?colourOf(mine()?.colour??0):undefined))
   })
-  return [card(text('Mõjuvõim kasvab, kui teete linnaosas neid asju. '+R.hold+' punktiga on vaba linnaosa teie.')),
+  return [card(text('Mõjuvõim kasvab, kui teete linnaosas neid asju. '+R.hold+' punktiga on vaba linnaosa teie. Iga linnaosa annab kõigile liikmetele ühe väikese eelise.')),
     heading('Mis tõstab'),list(...Object.entries(deeds).map(([k,d])=>row({lead:(v.today[k]||0)>=d.day?'check':'plus',title:d.text,sub:'täna tehtud '+(v.today[k]||0)+'/'+d.day,value:'+'+d.n}))),
     heading('Linnaosad'),...rows,
     note('Kui linnaosas päev läbi midagi ei tee, kaob sealt '+R.decay+' punkti. Päevad, mil keegi teist ei mängi, ei loe.')]

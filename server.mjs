@@ -152,7 +152,7 @@ import {tookassaStore} from './server/tookassa.mjs' // B1698
 import {crewStore} from './server/crew.mjs' // B1740
 import {crewJobs} from './server/crew-job.mjs'
 import {crewField,crewDeed,crewTick,crewJobTick,crewPrune,crewGone} from './server/msg/crew.mjs'
-import {districtBy} from './public/crew-rules.js'
+import {districtBy,courierPay} from './public/crew-rules.js'
 import {vilksStore} from './server/vilks.mjs' // B1798
 import {vilksField} from './server/msg/vilks.mjs'
 import {outlines} from './server/areas.mjs'
@@ -485,6 +485,7 @@ const parcels=courierKeeper({
   around:streets({load:async(i,j)=>JSON.parse(gunzipSync(await data('walks',i,j))),names:async(i,j)=>(await data('tile',i,j))?.labels||[]}),
   pay:(uid,n,now)=>money.earn(uid,n,now,'parcel'),
   tier:uid=>{const t=progress?.view(uid,Date.now())?.v?.tood?.tiers?.courier;return t===1||t===2?t:0},
+  more:(uid,n)=>courierPay(!!crews?.perk(uid,'courier'),n), // B913
   rain:now=>rainAt(now,skies.view(now)),open:!!debug||testClock})
 setInterval(()=>courierTick(w,Date.now()),courierStep).unref()
 // B1942: the city run: its starts, the way and the time are the server's; the record's trace is everybody's ghost.
