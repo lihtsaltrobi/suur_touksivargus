@@ -16,7 +16,7 @@ import {noteOf,mine,busy,known,keysHere,lateFor,tellTaken,whereIs,take,update,le
 import {ping,blip} from './sound.js'
 import {toast} from './hud.js'
 import {releaseMouse} from './input.js'
-import {G,p,w,ui,stats,net,town,outside,onSetup,onFrame,onUi,onKey,onPrompt,ask,testApi,distance,down} from './game.js'
+import {G,p,w,ui,stats,net,town,outside,onSetup,onFrame,onUi,onKey,onPrompt,ask,testApi,distance,down,groundUnder} from './game.js'
 import {earn} from './earn.js'
 
 // see: metres they are drawn from, keep: until they are let go of; most: how many at once (more than ever stand so near, so that no page leaves out one another page has); rest: s between two helped.
@@ -153,9 +153,10 @@ function gather(){
   const here=new Set(keysHere('c',see).filter(k=>present(seedOf(k),CARE)))
   for(const r of known('c'))if(!r.gone&&(r.by||net.now()-r.at<150e3)&&distance(r)<see)here.add(r.k)
   const gone=k=>{const r=noteOf(k);return r?.gone&&net.now()-r.gone>12000}
-  let room=most-[...cast.values()].filter(Boolean).length
+  const room=most-[...cast.values()].filter(Boolean).length
   for(const [k,c] of cast)if(!here.has(k)&&(!c||c!==own&&distance(c.at)>keepTo)){if(c)clear(c);cast.delete(k)}
-  for(const k of here)if(!cast.has(k)&&room>0&&!gone(k)){const c=cast1(k);if(c!==undefined){cast.set(k,c);if(c)room--}}
+  // B1732: one square a frame: to find a place among the houses and make a figure takes some 8 ms.
+  for(const k of here)if(!cast.has(k)&&room>0&&!gone(k)){const c=cast1(k);if(c!==undefined){cast.set(k,c);look=0;break}}
 }
 onFrame(246,dt=>{
   if(w.game||p.room!=='city'){
@@ -221,7 +222,7 @@ function live(c,dt){
     return
   }
   if(fig.rotation.x||fig.rotation.z)fig.rotation.set(0,fig.rotation.y,0)
-  fig.position.set(c.at.x,lift3(c.at),c.at.z)
+  fig.position.set(c.at.x,groundUnder(c,c.at.x,c.at.z),c.at.z)
   // Standing they look at whoever helps, or at the nearest player.
   let dx=c.at.x-was.x,dz=c.at.z-was.z
   if(Math.hypot(dx,dz)<1e-4&&c.end===null){const q=r?.by&&whereIs(r.by)||nearest(c.at);dx=q.x-c.at.x;dz=q.z-c.at.z}

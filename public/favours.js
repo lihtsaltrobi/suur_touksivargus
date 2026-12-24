@@ -17,7 +17,7 @@ import {earned} from './earn.js'
 import {ping,blip} from './sound.js'
 import {toast,mapMarks} from './hud.js'
 import {releaseMouse} from './input.js'
-import {G,p,w,ui,net,town,outside,onSetup,onFrame,onUi,onKey,onPrompt,ask,testApi,distance,down} from './game.js'
+import {G,p,w,ui,net,town,outside,onSetup,onFrame,onUi,onKey,onPrompt,ask,testApi,distance,down,groundUnder} from './game.js'
 
 // see: metres they are drawn from, keepTo: until they are let go of, pin: the small mark on the map; most: at once.
 const see=110,keepTo=150,pinned=70,most=6,WAIT=5
@@ -203,16 +203,17 @@ function gather(){
   const over=k=>{const r=noteOf(k);return r?.gone&&net.now()-r.gone>12000}
   // The way of the car being pushed is free: whoever waits in it comes back when it is over.
   if(own?.kind==='push')for(const [k,c] of cast)if(c&&c!==own&&c.end===null&&!busy(k)&&inWay(own,c.at)){clear(c);cast.delete(k)}
-  let room=most-[...cast.values()].filter(Boolean).length
+  const room=most-[...cast.values()].filter(Boolean).length
   for(const [k,c] of cast)if(!here.has(k)&&(!c||c!==own&&distance(c.at)>keepTo)){if(c)clear(c);cast.delete(k)}
   for(const k of here)if(!cast.has(k)&&room>0&&!over(k)){
-    const q=favourOf(k)
+    const known=found.has(k),q=favourOf(k)
     if(q===undefined)continue
+    if(!known){look=0;break} // B1732: one square a frame is looked through (some 5 ms), and one figure made
     if(!q){cast.set(k,null);continue}
     if(!P){load();continue}
     // Nobody new, with a car or a table, in the way of the favour this player is doing: they appear when it is over.
     if(own&&Math.hypot(q.at.x-own.at.x,q.at.z-own.at.z)<45)continue
-    build(q);room--
+    build(q);look=0;break
   }
   if(wish&&G.elapsed-wish.at>8)part('Proovi hiljem uuesti')
   pins()
@@ -263,7 +264,7 @@ function live(c,dt){
   c.mark.visible=!isDown(fig)&&asks(c)
   const was=c.drawn||c.at;let dx=c.at.x-was.x,dz=c.at.z-was.z
   c.drawn={x:c.at.x,z:c.at.z}
-  fig.position.set(c.at.x,(c.up||0)+lift(c.at),c.at.z)
+  fig.position.set(c.at.x,(c.up||0)+groundUnder(c,c.at.x,c.at.z),c.at.z)
   if(Math.hypot(dx,dz)<1e-4&&!(c.off||c.end!==null)){const q=c.eyes||r?.by&&whereIs(r.by)||p;dx=q.x-c.at.x;dz=q.z-c.at.z;if(!r?.by&&!c.eyes&&distance(c.at)>18){dx=-Math.sin(c.a);dz=-Math.cos(c.a)}}
   if(distance(c.at)<90){poseResident(fig,G.elapsed,dx,dz);c.pose?.(c,fig.body.userData.joints,G.elapsed)}
   c.live?.(dt)

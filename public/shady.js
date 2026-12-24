@@ -18,7 +18,7 @@ import * as sound from './sound.js'
 import {folk,isDown} from './folk.js'
 import {HOT,TOWN,OFF,dice,present,seedOf,parse,middle,strolled} from './shared-people-rules.js'
 import {noteOf,mine,busy,known,keysHere,lateFor,tellTaken,whereIs,take,update,letGo,finish,hitBy,lay,tileAt} from './shared-people.js'
-import {onFrame,onPrompt,testApi,ask,p,w,stats,ui,net,town,outside,floor,down,G} from './game.js'
+import {onFrame,onPrompt,testApi,ask,p,w,stats,ui,net,town,outside,floor,down,G,groundUnder} from './game.js'
 import {releaseMouse} from './input.js'
 
 const see=95,keepTo=130,lies=20
@@ -102,7 +102,7 @@ function gather(){
   for(const [k,c] of cast)if(!here.has(k)&&(!c||c!==own&&Math.hypot(c.x-p.x,c.z-p.z)>keepTo)){if(c)clear(c);cast.delete(k)}
   for(const k of here)if(!cast.has(k)){
     const r=noteOf(k);if(r?.gone&&net.now()-r.gone>lies*1000)continue
-    const c=cast1(k);if(c!==undefined)cast.set(k,c)
+    const c=cast1(k);if(c!==undefined){cast.set(k,c);look=0;break} // B1732: one square a frame
   }
 }
 onFrame(321,dt=>{
@@ -155,7 +155,7 @@ function live(c,dt){
   const moved=Math.hypot(c.x-was.x,c.z-was.z)
   if(moved>.001)c.g.rotation.y=headingTo(was,c)
   else if(q)c.g.rotation.y=headingTo(c,q)
-  c.g.position.set(c.x,floor(c.x,c.z),c.z)
+  c.g.position.set(c.x,G.indoor?floor(c.x,c.z):groundUnder(c,c.x,c.z),c.z)
   // B1551: the walkers' own gait (npc-motion.js) from where the figure stands, so the feet keep pace.
   stepNpc({position:c.g.position,userData:c.actor.userData},performance.now()/1000)
 }

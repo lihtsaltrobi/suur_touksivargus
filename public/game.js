@@ -97,6 +97,15 @@ export const distance=(q,u=p)=>Math.hypot(q.x-u.x,q.z-u.z)
 // y: the height it stands at now, so a deck overhead is not stepped onto (B1419).
 // B1529: in a room standing in its house (interiors.js) its own floor, and the ramp up to it at the door.
 export const floor=(x,z,y)=>p.room==='city'?G.indoor?.floor(x,z)??town.height(x,z,y):w.game?.floor?.(x,z,y??p.y)??0
+// B1732: the ground under somebody who mostly stands still (o: any object of theirs), asked for again only when they or
+// the ground have moved (town.ground counts that): the same answer as town.height(x,z).
+const stood=new WeakMap()
+export function groundUnder(o,x,z){
+  let q=stood.get(o)
+  if(!q)stood.set(o,q={x:NaN,z:NaN,ground:-1,y:0})
+  if(q.x!==x||q.z!==z||q.ground!==town.ground){q.y=town.height(x,z);q.x=x;q.z=z;q.ground=town.ground}
+  return q.y
+}
 export const roof=(b,x,z)=>b.roofAt?.(x,z)??b.h
 // Knocked down: the fall lasts 1.65 s, a B869 knockout longer, a death (B940) until the respawn.
 export const down=()=>p.dead>0||p.fall&&net.now()-p.fall<1650||knocked(p,net.now())
