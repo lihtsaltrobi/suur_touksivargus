@@ -1,0 +1,59 @@
+// B1936: the words over the pavement pairs (chats.js), as text of the page instead of a picture in the 3D view. The
+// picture was drawn at one size and shrunk with the distance, squeezed to one row and smoothed over several frames with
+// the street behind it, so from a few metres it looked speckled; this stays sharp and in rows at any distance. At most `most` at
+// once, one a pair, none behind a house, over another bubble or in a cutscene; it never takes a click.
+import {T} from './art.js'
+import {speak} from './voice-rules.js'
+import {heard as through} from './hush.js'
+import {p,camera} from './game.js'
+import {closed} from './chats-rules.js'
+export const most=3
+const list=[],spare=[],v=new T.Vector3()
+let made=0
+function element(){
+  if(spare.length)return spare.pop()
+  const el=document.createElement('div');el.className='chatsBubble';document.body.append(el);made++
+  return el
+}
+function free(b){b.el.hidden=true;spare.push(b.el);list.splice(list.indexOf(b),1)}
+export function clearBubbles(owner=null){for(const b of [...list])if(!owner||b.owner===owner)free(b)}
+// Over actor for `long` seconds. owner: a pair has one bubble at a time. voiced: voice.js looks for the words' clip.
+export function bubble(actor,text,long=2.4,owner=actor,voiced=false){
+  if(!actor?.visible||typeof document==='undefined')return false
+  clearBubbles(owner)
+  if(list.length>=most)return false
+  const el=element();el.textContent=text;el.hidden=true
+  // As wide as its rows need: about 32 letters to a row, so a short line leaves no empty sides.
+  el.style.width=text.length>30?(text.length/Math.ceil(text.length/32)*.57+3.1).toFixed(1)+'em':''
+  list.push({el,actor,owner,until:performance.now()/1000+long,w:0,h:0,at:''})
+  if(voiced)speak(text,actor)
+  return true
+}
+const box=(b,x,y)=>({l:x-b.w/2,r:x+b.w/2,t:y-b.h-12,b:y})
+const meet=(a,b)=>a.l<b.r&&b.l<a.r&&a.t<b.b&&b.t<a.b
+// Every frame, after the camera moved: where each stands on the screen. reach: metres; it fades out over the last five.
+export function placeBubbles(reach){
+  if(!list.length)return
+  const now=performance.now()/1000,taken=[],glass=closed(p.ride)
+  for(const b of [...list])if(now>=b.until||!b.actor.parent||!b.actor.visible)free(b)
+  for(const b of list)b.d=Math.hypot(b.actor.position.x-p.x,b.actor.position.z-p.z)
+  list.sort((a,b)=>a.d-b.d)
+  for(const b of list){
+    const q=b.actor.position
+    v.set(q.x,q.y+2.02,q.z).project(camera)
+    let show=v.z<1&&Math.abs(v.x)<1.05&&Math.abs(v.y)<1&&b.d<reach&&!glass&&through('chat-text:'+Math.round(q.x)+','+Math.round(q.z),q.x,q.z).level>.9
+    if(show){
+      if(!b.w){b.el.hidden=false;b.w=b.el.offsetWidth;b.h=b.el.offsetHeight}
+      const x=(v.x+1)/2*innerWidth,y=(1-v.y)/2*innerHeight,o=box(b,x,y)
+      if(taken.some(k=>meet(k,o)))show=false
+      else{
+        taken.push(o)
+        const at='translate('+x.toFixed(1)+'px,'+y.toFixed(1)+'px) translate(-50%,-100%)'
+        if(at!==b.at)b.el.style.transform=b.at=at
+        const see=Math.min(1,(reach-b.d)/5).toFixed(2);if(see!==b.see)b.el.style.opacity=b.see=see
+      }
+    }
+    if(b.el.hidden===show)b.el.hidden=!show
+  }
+}
+export const bubbleCount=()=>({now:list.length,made,texts:list.map(b=>({text:b.el.textContent,shown:!b.el.hidden}))})

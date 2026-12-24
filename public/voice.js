@@ -1,16 +1,18 @@
 // B1517: the spoken lines, voiced by Chatterbox Estonian (tools/voice-gen.py → voice/<id>.ogg). Whatever shows words in
 // someone's mouth (talk bubble, sprite bubbles over heads, toasts quoting someone, dialogue boxes) calls speak() in
 // voice-rules.js; this plays the clip from where the speaker stands: quiet, fading with distance, three at most. Only
-// ids in voice/ids.json are asked for, and a clip not made yet is a silent no. Muted (V): sound.audio() is null.
+// ids in voice/ids.json are asked for (the server lists the clips it has, server/voice.mjs), and a clip not made yet is a silent no. Muted (V): sound.audio() is null.
 import {voicePlayer,voiceSink} from './voice-rules.js'
 import * as sound from './sound.js'
 import {onSetup,testApi,camera} from './game.js'
 
 const browser=typeof window!=='undefined'&&typeof fetch==='function'
 let player=null
+// The clips there are, also for the pairs' talks (chats.js); empty until the list has come.
+export const recorded=new Set()
 function setup(){
   if(!browser||player)return
-  const ids=new Set(),ears={x:0,y:0,z:0},where={x:0,y:0,z:0}
+  const ids=recorded,ears={x:0,y:0,z:0},where={x:0,y:0,z:0}
   fetch('voice/ids.json').then(r=>r.ok?r.json():[]).then(list=>{for(const i of list)ids.add(i)}).catch(()=>{})
   player=voicePlayer({
     ids,

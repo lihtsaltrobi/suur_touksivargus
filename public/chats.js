@@ -2,6 +2,9 @@
 // and pitch are in chats-rules.js, the voice is the tourists' (babble.js). Pairs are built near the player and heard
 // close by, at most three at once; the talk follows the sound switch (sound.audio() is null while muted), stops in
 // the rooms and sounds dull from inside a closed vehicle.
+// B1936: an Estonian pair tells one talk at a time, chosen as it begins (chats-talk.js choose: what the player has not
+// heard, for this place, hour and moment); every line also stands over its speaker as text, so a line without a clip,
+// or a game with the sound off, still has its joke.
 import {T,group,pedestrian,dispose} from './art.js'
 import {stand} from './bystanders.js' // B1528
 import {wardrobe} from './crowd.js'
@@ -15,21 +18,26 @@ import {phrase,random,pan,behind} from './tourists-rules.js'
 import {spots,members,talker,pitch,level,dull,near,gone,most,heard,voices,span,from,to,hash,flee,back,cries,out as outNow,meeting,parting} from './chats-rules.js'
 import {at as hour} from './throng.js' // B1475
 import {say as words,line} from './valka-rules.js'
-import {bubble} from './valka.js'
 import {heard as through} from './hush.js'
 import {upstairs,front} from './office-rules.js'
 import {spot} from './venues.js'
+import {project} from './projection.js'
 const office=spot([front.u,front.v])
 const indoors=()=>upstairs(p.y)&&Math.hypot(p.x-office.x,p.z-office.z)<80
-import {talk as script,clip,more,gap,rest,pick,speaker} from './office-talk-rules.js'
-import {talksFor} from './chats-talk.js'
-import {voiceId} from './voice-rules.js'
-import {chatLines,dress} from './parnu-rules.js' // B1594
+import {gap,rest,pick,speaker} from './office-talk-rules.js'
+import {choose,memory,memoryKey,byId,pairOf,placesAt,skiesOf,eventsAt,fresh,reading} from './chats-talk.js' // B1936
+import {bubble,clearBubbles,placeBubbles} from './chats-bubble.js' // B1936
+import {recorded} from './voice.js'
+import {labelsAt} from './areas.js'
+import {tagsOf} from './ads-rules.js'
+import {inOldTown} from './oldtown-rules.js'
+import {motorcadeCars} from './motorcade.js'
+import {chatLines,dress,inParnu,zones} from './parnu-rules.js' // B1594
 import {now as today} from './season.js'
 import {live as weather,chatStays,offView} from './weather-npc-rules.js' // B1198
 import {fall as goDown,awayFrom} from './falls.js' // B1810
 import {feel,express,say as mouth,hush as shut} from './face-art.js' // B1293
-import {onFrame,testApi,p,net,town,outside,floor,camera} from './game.js'
+import {onFrame,testApi,p,w,G,net,town,outside,floor,camera} from './game.js'
 import {walkerWays} from './walker-ways-rules.js'
 import {pose as habitPose} from './walker-habits-rules.js' // B1178: the one left behind looks at the phone
 
@@ -72,7 +80,7 @@ function* build(s){
   people.forEach((q,k)=>{q.local={actor:q.actor,name:'Jutustaja',hit:(kind,from)=>struck(pair,k,from,kind)};locals.add(q.local)})
   built.set(key(s),pair)
 }
-function drop(id,pair){for(const q of pair.people)locals.delete(q.local);dispose(pair.g);built.delete(id)}
+function drop(id,pair){clearBubbles(pair);for(const q of pair.people)locals.delete(q.local);dispose(pair.g);built.delete(id)}
 // B1583: the one hit goes down (falls.js, B1810), away from the hit, like the Christmas shoppers (xmas-panic.js); the talk
 // stops at once and the other runs off along the pavement crying out (chats-rules.js flee).
 function struck(pair,k,from,how){
@@ -84,9 +92,9 @@ function struck(pair,k,from,how){
   if(pair.hit){if(pair.hit.run?.k===k)pair.hit.run=null;return}
   const other=pair.people[1-k]
   pair.hit={at:now(),from:from?{x:from.x,z:from.z}:null,run:other.local.down||!other.actor.visible?null:{k:1-k,start:{x:other.actor.position.x,z:other.actor.position.z}}}
-  pair.speak=null;silence(pair)
+  pair.speak=pair.chat=null;clearBubbles(pair);silence(pair)
   shut(q.actor);if(pair.hit.run)feel(other.actor,'fear',5)
-  if(pair.hit.run)bubble(other.actor,cries[hash(pair.s.seed,Math.floor(now()))%cries.length])
+  if(pair.hit.run)bubble(other.actor,cries[hash(pair.s.seed,Math.floor(now()))%cries.length],2.4,pair,true)
 }
 // The one who got away runs for a few seconds and is gone; the pair is back once the player cannot see the spot.
 function after(id,pair,t){
@@ -126,8 +134,8 @@ function pose(pair,t){
 // the player is near. Out of sight a person cannot be hit (local-npcs.js standing()).
 function meet(pair,t,city){
   const life=pair.life=meeting(pair.s.seed,t),{dx,dz}=pair.s
-  // A new meeting starts its voiced talk from the beginning of the next whole talk, never in the middle of one.
-  if(pair.met!==life.c){pair.met=life.c;const q=pair.talk;if(q&&q.line%q.lines.length){const starts=[0,...[...(q.ends||[])].map(e=>e+1)].filter(i=>i<q.lines.length).sort((a,b)=>a-b);q.line=starts.find(i=>i>=q.line%q.lines.length)??0;q.next=0}}
+  // A new meeting starts a new talk, never in the middle of one.
+  if(pair.met!==life.c){pair.met=life.c;pair.chat=null;pair.quiet=0}
   pair.people.forEach((q,k)=>{
     const me=life.people[k],side=k?1:-1,x=q.at.x+side*me.out*dx,z=q.at.z+side*me.out*dz
     q.actor.visible=me.shown
@@ -137,7 +145,7 @@ function meet(pair,t,city){
   const s=life.say
   if(s&&city&&pair.told!==s.key&&Math.hypot(pair.s.x-p.x,pair.s.z-p.z)<lettered){
     const actor=pair.people[s.by].actor
-    if(actor.visible&&!actor.userData.unseen&&bubble(actor,parting(pair.s.lang,s.kind,pair.s.seed,life.c)))pair.told=s.key
+    if(actor.visible&&!actor.userData.unseen&&bubble(actor,parting(pair.s.lang,s.kind,pair.s.seed,life.c),1.8,pair,true))pair.told=s.key
   }
 }
 // B1519: a pair over from Valka says its Latvian lines in bubbles too, one each turn, when the player is near.
@@ -146,7 +154,7 @@ function chatter(pair,t){
   const turn=talker(pair.s.seed,t)
   if(!turn.talking||pair.said===turn.n||Math.hypot(pair.s.x-p.x,pair.s.z-p.z)>lettered)return
   const who=pair.people[turn.who].actor
-  if(!who.userData.unseen&&bubble(who,line(pair.s.lang==='fi'?chatLines(today.season):words.lv.chat,hash(pair.s.seed,turn.n))))pair.said=turn.n
+  if(!who.userData.unseen&&bubble(who,line(pair.s.lang==='fi'?chatLines(today.season):words.lv.chat,hash(pair.s.seed,turn.n)),3.2,pair))pair.said=turn.n
 }
 
 function open(live){
@@ -160,46 +168,79 @@ function hush(id,slot){
   setTimeout(()=>{slot.voices.forEach(v=>v.stop());slot.gain.disconnect();slot.air.disconnect();slot.side.disconnect()},500)
   bus.live.delete(id)
 }
-// B1517: the pairs speak real Estonian talks voiced by Chatterbox instead of babble: the pair in front of the office
-// its office talk (office-talk-rules.js), every other Estonian pair a talk that fits them (chats-talk.js). A talk
-// whose clips are not all there yet (the generator is still at it) falls back to babble and is tried again later.
-const clips=new Map() // url -> {ctx, buf|null, failed, at}
-function clipFor(ctx,url,now){
-  let c=clips.get(url)
-  if(c&&c.ctx===ctx&&!(c.failed&&now-c.at>60))return c
-  c={ctx,buf:null,failed:false,at:now};clips.set(url,c)
-  fetch(url).then(r=>r.ok?r.arrayBuffer():null).then(b=>b&&ctx.decodeAudioData(b)).then(buf=>{if(buf)c.buf=buf;else c.failed=true}).catch(()=>{c.failed=true})
+// B1517: the pairs speak real Estonian talks voiced by Chatterbox instead of babble. B1593: a line without a clip yet is
+// never the made-up babble; B1936: it is its text over the speaker for as long as it takes to read, and only the clips
+// the server has are asked for (voice.js recorded).
+const clips=new Map() // name -> {ctx, buf|null, failed}
+function clipFor(ctx,name){
+  let c=clips.get(name)
+  if(c&&c.ctx===ctx)return c
+  c={ctx,buf:null,failed:false};clips.set(name,c)
+  if(clips.size>80)clips.delete(clips.keys().next().value)
+  fetch('voice/'+name+'.ogg').then(r=>r.ok?r.arrayBuffer():null).then(b=>b&&ctx.decodeAudioData(b)).then(buf=>{if(buf)c.buf=buf;else c.failed=true}).catch(()=>{c.failed=true})
   return c
 }
-// The talk of a pair: {lines:[[g,text]], url(i)} and its place in it.
-// Several talks one after another: their lines in a row, each clip by its text, a rest after each talk.
-function turns(list){
-  const lines=list.flat(),ends=new Set();let n=0
-  for(const l of list){n+=l.length;ends.add(n-1)}
-  return {lines,url:i=>'voice/'+voiceId(lines[i][1])+'.ogg',ends}
+// B1936: what the player has heard, over a reload too; and what happened near by lately (chats-talk.js eventsAt).
+const store=globalThis.localStorage,heardTalks=memory(read()),seen=[]
+function read(){try{return store?.getItem(memoryKey)||''}catch{return ''}}
+function remember(t){heardTalks.add(t.id);try{store?.setItem(memoryKey,heardTalks.text)}catch{}}
+function happened(kind,x,z,at){
+  const e=seen.find(q=>q.kind===kind)
+  if(e)Object.assign(e,{x,z,at});else seen.push({kind,x,z,at})
 }
-function scriptOf(q,office){
-  if(q.talk&&q.talk.office===office)return q.talk
-  // The office pair: its first talk (kontor-N.ogg), then the others, each voiced by its text.
-  const t=office?(o=>({lines:[...script,...o.lines],url:i=>i<script.length?clip(i):o.url(i-script.length),
-    ends:new Set([script.length-1,...[...o.ends].map(e=>e+script.length)])}))(turns(more)):q.s.lang==='et'?turns(talksFor(q.s.seed,q.people).map(t=>t.lines)):null
-  q.talk=t&&{...t,office,next:0,line:0};return q.talk
+// Five times a second: a chase, shots and the motorcade while they are about. A crash is read when a talk is chosen.
+function watch(now){
+  if(w.wanted>0)happened('chase',p.x,p.z,now)
+  if(G.lastShot>=0&&G.elapsed-G.lastShot<1)happened('shot',p.x,p.z,now)
+  const car=motorcadeCars()[0]
+  if(car)happened('motorcade',car.o.position.x,car.o.position.z,now)
 }
-function speak(q,slot,clock,office){
-  const t=scriptOf(q,office);if(!t)return false
-  const now=performance.now()/1000,got=t.lines.map((_,i)=>clipFor(clock.ctx,t.url(i),now))
-  // B1593: a missing clip (not generated yet) is silence, tried again later, never the made-up babble.
-  if(got.some(c=>c.failed))return true
-  // Silent while the clips load, so the babble never comes first.
-  if(got.some(c=>!c.buf))return true
-  if(t.next>clock.at+rest+gap)t.next=0
-  if(clock.at<t.next)return true
-  const i=t.line%t.lines.length,buf=got[i].buf,src=clock.ctx.createBufferSource(),at=clock.at+.05
-  src.buffer=buf;src.connect(slot.gain);src.start(at)
-  slot.voices.push({stop(){try{src.stop()}catch{}}})
-  q.speak={who:speaker(q.people,t.lines[i][0]),end:now+.05+buf.duration}
-  t.next=at+buf.duration+(i===t.lines.length-1||t.ends?.has(i)?rest:gap);t.line=i+1
-  return true
+const stats={chosen:0,ms:0,longest:0,log:[]}
+// The talk this pair begins now. office: it stands in front of the Industry62 office.
+function begin(pair,office,now){
+  const from=performance.now(),{x,z,seed}=pair.s
+  const tile=town.current?.(x,z)
+  pair.tags??=tile?.areas?tagsOf(labelsAt(tile.areas,x,z)):null
+  for(const k in net.state)if(k.startsWith('crash:')&&net.state[k]){const o=net.state[k],age=(net.now()-o.at)/1000;if(age<fresh)happened('crash',o.x,o.z,now-Math.max(0,age))}
+  const at={places:placesAt(pair.tags||[],{old:inOldTown(x,z),beach:!!zones(x,z)?.beach||beaches.some(b=>Math.hypot(b[0]-x,b[1]-z)<b[2]),parnu:inParnu(x,z),office}),
+    minutes:hour.minutes,season:today.season,sky:skiesOf(weather.mood),events:eventsAt(seen,x,z,now)}
+  // The pairs round about: what they tell now or told last.
+  const near=[...built.values()].filter(q=>q!==pair&&q.last).map(q=>q.last)
+  if(pair.last)near.push(pair.last)
+  const t=choose(pairOf(pair.people),at,heardTalks,near,hash(seed^Math.floor(now),stats.chosen)/4294967296)
+  const ms=performance.now()-from;stats.chosen++;stats.ms+=ms;stats.longest=Math.max(stats.longest,ms)
+  return t
+}
+const starts=32 // m: a talk begins only for a player this near, so none is told to nobody
+// One pair's talk goes on. slot: its place in the sound, or null while the sound is off.
+function converse(pair,slot,live,d,office){
+  const now=performance.now()/1000
+  if(pair.chat&&now-pair.chat.seen>8)pair.chat=null // the player was away: something new
+  if(!pair.chat){
+    if(now<(pair.quiet||0)||d>starts)return
+    const t=begin(pair,office,now)
+    if(!t){pair.quiet=now+20;return}
+    pair.chat={t,line:0,next:now+.2,since:now,seen:now};pair.last=t
+  }
+  const c=pair.chat,t=c.t;c.seen=now
+  const ready=live&&t.clips.map(name=>recorded.has(name)?clipFor(live.ctx,name):null)
+  if(now<c.next)return
+  // The clips of a talk load before its first line, for two seconds at most.
+  if(!c.line&&ready&&now-c.since<2&&ready.some(q=>q&&!q.buf&&!q.failed))return
+  if(c.line>=t.lines.length){pair.chat=null;pair.quiet=now+rest;return}
+  const [g,text]=t.lines[c.line],buf=ready&&ready[c.line]?.buf,who=speaker(pair.people,g)
+  let long=reading(text)
+  if(buf){
+    const src=live.ctx.createBufferSource();src.buffer=buf;src.connect(slot.gain);src.start(live.ctx.currentTime+.03)
+    const one={stop(){try{src.stop()}catch{}}};slot.voices.push(one);src.onended=()=>{const i=slot.voices.indexOf(one);if(i>=0)slot.voices.splice(i,1)};long=buf.duration
+  }
+  if(d<lettered){
+    bubble(pair.people[who].actor,text,long+.35,pair)
+    // Near enough to follow: from its second line on the talk is one the player has heard.
+    if(c.line===1||t.lines.length<2){remember(t);stats.log.push({id:t.id,about:t.about,x:Math.round(pair.s.x),z:Math.round(pair.s.z),at:now,voiced:!!buf});if(stats.log.length>60)stats.log.shift()}
+  }
+  pair.speak={who,end:now+long}
+  c.line++;c.next=now+long+(c.line<t.lines.length?gap*.7:0)
 }
 // B1583: a pair that was hit goes silent at once: the playing clip and the babble stop where they are.
 function silence(pair){
@@ -218,27 +259,30 @@ function slotFor(pair){
   const v=pair.people.map((q,k)=>{const x=voice(ctx,gain,noise);x.f0=pitch(pair.s.seed,k,q.woman);return x})
   return {gain,air,side,voices:v,said:-1,rnd:random(pair.s.seed^Math.floor(Math.random()*1e6))}
 }
+const beaches=[[24.8316,59.4700,650],[24.6830,59.4440,600],[24.5700,59.4480,500]].map(([lon,lat,r])=>[...project([lon,lat]),r]) // Pirita, Stroomi, Kakumäe
 function talk(t){
   const live=sound.audio()
   // Andres #21262: up in the Industry62 office the street talk is not heard through the glass.
-  if(!live||p.room!=='city'||indoors()){close();return}
-  if(bus?.ctx!==live.ctx){close();open(live)}
-  const clock=live.ctx.currentTime,cab=sound.heardFrom().amount
+  if(p.room!=='city'||w.game||indoors()){close();clearBubbles();return}
+  if(!live)close()
+  else if(bus?.ctx!==live.ctx){close();open(live)}
+  const clock=live?.ctx.currentTime,cab=live?sound.heardFrom().amount:0
   // The nearest pairs within hearing, at most `voices` of them.
   const nearest=[...built.values()].map(q=>({q,d:Math.hypot(q.s.x-p.x,q.s.z-p.z)})).filter(o=>o.d<heard&&!o.q.hit&&o.q.life?.together!==false).sort((a,b)=>a.d-b.d).slice(0,voices)
   const keep=new Set(nearest.map(o=>key(o.q.s)))
-  for(const [id,slot] of [...bus.live])if(!keep.has(id))hush(id,slot)
+  if(bus)for(const [id,slot] of [...bus.live])if(!keep.has(id))hush(id,slot)
   camera.getWorldDirection(facing)
   const told=pick([...built.values()].map(q=>({x:q.s.x,z:q.s.z,q})))?.q
   for(const {q,d} of nearest){
     const id=key(q.s)
+    if(!live){if(q.s.lang==='et')converse(q,null,null,d,q===told);continue}
     if(!bus.live.has(id))bus.live.set(id,slotFor(q))
     const slot=bus.live.get(id),sx=q.s.x-p.x,sz=q.s.z-p.z
     // B1322: a house in between takes the highs and some of the loudness.
     const wall=through('chat:'+id,q.s.x,q.s.z)
     slot.gain.gain.setTargetAtTime(level(d,false)*shade(cab,1,.35)*wall.level*behind(facing.x,facing.z,sx,sz),clock,.15)
     slot.air.frequency.setTargetAtTime(Math.min(dull(d,false),tone(cab,9000,1100),wall.hz),clock,.15);slot.side.pan.setTargetAtTime(pan(facing.x,facing.z,sx,sz),clock,.08)
-    if(speak(q,slot,{ctx:live.ctx,at:clock},q===told))continue
+    if(q.s.lang==='et'){converse(q,slot,live,d,q===told);continue}
     // Book this span's words once, cut to the time the speaker has, in step with the gestures.
     const turn=talker(q.s.seed,t)
     if(turn.n===slot.said)continue
@@ -257,7 +301,7 @@ onFrame(343,()=>{
   const t=now(),city=p.room==='city',ms=performance.now()
   if(city&&making?.next().done)making=null
   if(city&&ms>=lookAt){
-    lookAt=ms+200
+    lookAt=ms+200;watch(ms/1000)
     const want=around(),keep=new Set(want.map(key))
     // One begun is always finished, even if it is no longer wanted: then it goes below like any other.
     const s=!making&&want.find(s=>!built.has(key(s)))
@@ -270,10 +314,12 @@ onFrame(343,()=>{
   for(const [id,pair] of [...built])if(!city||Math.hypot(pair.s.x-p.x,pair.s.z-p.z)>gone)drop(id,pair)
   for(const [id,pair] of [...built]){if(pair.hit){after(id,pair,t);continue}meet(pair,t,city);pose(pair,t);if((pair.s.lang==='lv'||pair.s.lang==='fi')&&city&&pair.life.together)chatter(pair,t)}
   talk(t)
+  placeBubbles(lettered)
 })
 testApi({chats:{get pairs(){return [...built.values()].map(q=>({x:q.s.x,z:q.s.z,dx:q.s.dx,dz:q.s.dz,road:q.s.road,lang:q.s.lang,talker:talker(q.s.seed,now()),
     people:q.people.map(({actor,local})=>({x:actor.position.x,z:actor.position.z,a:actor.rotation.y,down:!!local.down,seen:actor.visible})),hit:!!q.hit}))},
   hit:(i=0,k=0,kind='shot')=>{const q=[...built.values()][i];q?.people[k].local.hit(kind,p);return !!q}, // B1583
-  get talks(){return [...built.values()].map(q=>q.talk?{line:q.talk.line,first:q.talk.lines[0][1]}:null)},
+  get talks(){return [...built.values()].map(q=>q.chat?{id:q.chat.t.id,about:q.chat.t.about,when:q.chat.t.when,line:q.chat.line,lang:q.s.lang}:null)},
+  stats,memory:heardTalks,seen,byId, // B1936
   get meetings(){return [...built.values()].map(q=>q.life&&{seed:q.s.seed,x:q.s.x,z:q.s.z,phase:q.life.phase,early:q.life.early,together:q.life.together,shown:q.people.map(o=>o.actor.visible),told:q.told||null})}, // B1178
   get heard(){return bus?[...bus.live.entries()].map(([id,s])=>({id,level:s.gain.gain.value,muffle:s.air.frequency.value,pan:s.side.pan.value})):null}}})

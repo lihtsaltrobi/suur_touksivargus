@@ -2,6 +2,7 @@
 // keeps those that read as spoken Estonian in a speech context (lines.js, say/shout/reply/talk… code) and writes
 // voice/lines.json: [{id,text,speaker,file}] and public/voice/ids.json, id = voiceId(text) as public/voice.js computes it. UI labels, signs, menus,
 // key hints, foreign lines and lines with {placeholders} or ${…} are left out. node tools/voice-lines.mjs [--print]
+// --add NAME (e.g. chats) only adds the lines of speakers NAME:… that the lists lack and leaves the rest as it is (B1936).
 import {readFileSync,writeFileSync,readdirSync,mkdirSync} from 'node:fs'
 import {join,relative,basename,dirname} from 'node:path'
 import {fileURLToPath} from 'node:url'
@@ -126,14 +127,20 @@ export function collect(dir=join(root,'public')){
   for(const text of anglers()){const id=voiceId(text);if(!seen.has(id))seen.set(id,{id,text:voiceText(text),speaker:'angler',voice:'m2',file:'public/fish-rules.js'})}
   // B1585: the story's cutscenes (story-rules.js), each line in its speaker's voice.
   for(const {who,voice,text} of story){const id=voiceId(text);if(!seen.has(id))seen.set(id,{id,text:voiceText(text),speaker:'story:'+who,voice,file:'public/story-rules.js'})}
-  for(const [k,t] of talks.entries())for(const [g,text] of t.lines){const id=voiceId(text);if(!seen.has(id))seen.set(id,{id,text:voiceText(text),speaker:'chats:'+g,voice:g,file:'public/chats-talk.js:talk'+k})}
+  for(const [k,t] of talks.entries())for(const [g,text] of t.lines){const id=voiceId(text);if(!seen.has(id))seen.set(id,{id,text:voiceText(text),speaker:'chats:'+g,voice:g,file:'public/chats-talk.js:'+t.about})}
   const files=walk(dir).sort((a,b)=>(basename(b)==='lines.js')-(basename(a)==='lines.js')||a.localeCompare(b))
   for(const f of files)for(const r of scan(f)){const id=voiceId(r.text);if(!seen.has(id))seen.set(id,{id,...r})}
   return [...seen.values()]
 }
 
 if(process.argv[1]===fileURLToPath(import.meta.url)){
-  const all=collect()
+  let all=collect()
+  const only=process.argv.includes('--add')&&process.argv[process.argv.indexOf('--add')+1]
+  if(only){
+    const old=JSON.parse(readFileSync(join(root,'voice','lines.json'),'utf8')),have=new Set(old.map(r=>r.id))
+    const add=all.filter(r=>r.speaker.startsWith(only+':')&&r.file.startsWith('public/'+only+'-talk.js:')&&!have.has(r.id))
+    console.log(add.length+' new lines, '+add.reduce((n,r)=>n+r.text.length,0)+' letters');all=[...old,...add]
+  }
   if(process.argv.includes('--print'))for(const r of all)console.log(r.speaker.padEnd(28),r.text)
   mkdirSync(join(root,'voice'),{recursive:true})
   writeFileSync(join(root,'voice','lines.json'),'[\n'+all.map(r=>JSON.stringify(r)).join(',\n')+'\n]\n')
