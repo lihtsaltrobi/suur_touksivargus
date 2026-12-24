@@ -163,10 +163,10 @@ export function move(dt){
   // Ground coming in under a player warped onto the flat lifts them onto it, as walking would.
   if(loading()){p.moving=false;p.y=Math.max(p.y,floor(p.x,p.z));G.vy=0;return}
   delete p.fallAngle;delete p.bail
-  const shut=ui.modal&&!phoneApp?.walks // B1799: with the phone in the hand one goes on walking (phone-view.js)
+  const shut=ui.still&&!phoneApp?.walks // B1799: with the phone in the hand one goes on walking (phone-view.js); B1967: while asked something too
   const key=k=>!shut&&keys.has(k)?1:0
   // The touch stick is analog: a light push walks slower, the rim sprints.
-  const stick=!ui.modal&&pad.on
+  const stick=!ui.still&&pad.on
   const axis=(a,b)=>{
     if(shut)return 0
     return w.game||copter.flying?key(a)-key(b):keys.axis(a,b,p.ride)
@@ -198,7 +198,7 @@ export function move(dt){
   // The vehicle waits until the player has got in.
   // B1137: the keys press the pedals progressively; the gamepad's triggers pass straight through (pedal-rules.js).
   const pedal=G.pedal=p.ride?press(G.pedal||0,forward,dt,stick&&!!pad.forward):0 // B1639: the touch Gaas and Pidur buttons press progressively, as keys do
-  if(p.ride&&!water)acts.boarding(actors.get('me'),G.elapsed)?ride(dt,0,0,1):ride(dt,pedal,arrow-side,key('Space')||ui.modal)
+  if(p.ride&&!water)acts.boarding(actors.get('me'),G.elapsed)?ride(dt,0,0,1):ride(dt,pedal,arrow-side,key('Space')||ui.still)
   if(student!==p.name||saved.stale('schoolSprint')){
     student=p.name;G.trained=false
     try{G.trained=saved.get('schoolSprint',p.name)===true}catch{}

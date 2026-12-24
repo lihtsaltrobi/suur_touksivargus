@@ -13,7 +13,7 @@ test('B1155 E takes the focused answer and the arrows go round the answers that 
   const h=src('hud.js')
   assert.ok(h.includes("if(!panel.open||!['KeyE','ArrowUp','ArrowDown'].includes(k))return false"))
   assert.ok(h.includes("content.querySelectorAll('#choose button:not(:disabled)')"))
-  assert.ok(h.includes("return {key(k){if(choosing(k))return true;"))
+  assert.ok(h.includes("return {key(k){if(!still()&&answerKey(k))return true;if(choosing(k))return true;"))
 })
 test('B1155 a key the list used up stops there; with a list open every other key stops there too',()=>{
   assert.ok(src('keys.js').includes('onKey(20,e=>{if(ui.key(e.code))return true;if(ui.modal){releaseMouse();return true}})'))

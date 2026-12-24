@@ -8,6 +8,7 @@ import {inertia} from './camera-follow-rules.js'
 import {deadZone} from './camera-settings.js'
 import {look,trigger,aim,nextWeapon} from './input.js'
 import {toast} from './hud.js'
+import {asking,key as answerKey,move as move1} from './question.js'
 import {pad as connected,rumble} from './rumble.js'
 import {onFrame,onSetup,testApi,pad,p,w,ui,G} from './game.js'
 
@@ -99,18 +100,18 @@ onFrame(165,dt=>{
   const riding=!!(p.ride&&!G.passenger)
   const zone=deadZone() // B1175
   // B1614: in a menu the left stick moves the focus (menu), so it neither walks nor drives.
-  const modal=!!ui.modal,none={forward:0,side:0,amount:0,sprint:false}
+  const modal=!!ui.still,asked=!modal&&asking(),none={forward:0,side:0,amount:0,sprint:false}
   const m=modal?none:riding?{...skiing(p.ride)?skis(value(B.r2),value(B.l2),lx||0,ly||0,zone):drive(value(B.r2),value(B.l2),lx||0,zone),amount:1,sprint:false}:stick(lx||0,ly||0,zone)
   const moving=Math.abs(m.forward)+Math.abs(m.side)>0
   if(moving){pad.on=true;pad.forward=m.forward;pad.side=m.side;pad.amount=m.amount;pad.sprint=m.sprint;using=true}
   else if(using){pad.on=false;pad.forward=pad.side=pad.amount=0;pad.sprint=false;using=false}
   // The view.
   // B1127: with a little weight: the turn gathers speed and coasts briefly to a stop.
-  const [sx,sy]=ui.modal?[0,0]:turn(rx||0,ry||0,1,zone)
+  const [sx,sy]=modal?[0,0]:turn(rx||0,ry||0,1,zone)
   swing[0]=inertia(swing[0],sx,dt);swing[1]=inertia(swing[1],sy,dt)
-  if(!ui.modal&&(swing[0]||swing[1]))look(swing[0]*dt,swing[1]*dt,'pad')
+  if(!modal&&(swing[0]||swing[1]))look(swing[0]*dt,swing[1]*dt,'pad')
   // Fire and aim on foot.
-  if(!riding&&!modal){
+  if(!riding&&!modal&&!asked){
     if(edge(B.r2)){trigger(true);fired=true}else if(up(B.r2)&&fired){trigger(false);fired=false}
     if(edge(B.l2)){aim(true);aimed=true}else if(up(B.l2)&&aimed){aim(false);aimed=false}
     if(edge(B.l1)&&!w.game)nextWeapon(1) // B1170: R1 takes cover (gamepad-rules.js)
@@ -124,6 +125,13 @@ onFrame(165,dt=>{
     menu(g,down,dt)
     for(const i of [B.cross,B.square,B.circle])if(edge(i))menuPress(i)==='take'?take():back()
   }else{way.dir=null;shown=null}
+  // B1967: asked something in the world: up and down mark an answer, ✕ or □ takes it, ○ is a no; the sticks walk and look.
+  if(asked){
+    if(edge(B.up))move1(-1);if(edge(B.down))move1(1)
+    if(edge(B.cross)||edge(B.square))answerKey('KeyE');if(edge(B.circle))answerKey('KeyX')
+    for(let i=0;i<down.length;i++)if(up(i)&&held.has(i)){send(held.get(i),'keyup');held.delete(i)}
+    was=down;return
+  }
   // Every other button holds its key.
   for(let i=0;i<down.length;i++){
     if(edge(i)){const code=keyOf(i,{modal,grab:!!G.grabNear,driving:riding,cruise:!!G.cruise,ski:riding&&skiing(p.ride)});if(code){held.set(i,code);send(code,'keydown')}}

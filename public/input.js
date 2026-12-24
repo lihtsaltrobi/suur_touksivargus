@@ -67,13 +67,13 @@ onSetup(()=>{
   document.addEventListener('pointerlockchange',()=>{
     drag=null
     if(locked())everLocked=true
-    if(locked()&&(ui.modal||document.hidden))releaseMouse()
+    if(locked()&&(ui.still||document.hidden))releaseMouse()
     updateHint()
   })
   window.addEventListener('blur',releaseMouse)
   document.addEventListener('visibilitychange',()=>{if(document.hidden)releaseMouse()})
   document.addEventListener('mousemove',e=>{
-    if(locked()&&!ui.modal)look(e.movementX,e.movementY)
+    if(locked()&&!ui.still)look(e.movementX,e.movementY)
   })
   canvas.onmousedown=e=>{
     if(ui.modal)return // B938: no shot or aim through an open phone or menu
@@ -96,12 +96,12 @@ onSetup(()=>{
   // A finger on the touch stick or a button is not on the canvas, so any free
   // finger may look; one look drag at a time.
   canvas.onpointerdown=e=>{
-    if(e.pointerType==='touch'&&!locked()&&!ui.modal&&!w.game){
+    if(e.pointerType==='touch'&&!locked()&&!ui.still&&!w.game){
       fingers.set(e.pointerId,{x:e.clientX,y:e.clientY})
       // B1780: a second finger on the view pinches it nearer or further instead of looking.
       if(fingers.size===2){drag=null;pinch=spread();canvas.setPointerCapture(e.pointerId);return}
     }
-    if(locked()||ui.modal||drag||pinch||e.pointerType==='mouse'&&!e.isPrimary)return
+    if(locked()||ui.still||drag||pinch||e.pointerType==='mouse'&&!e.isPrimary)return
     drag={id:e.pointerId,x:e.clientX,y:e.clientY,distance:0}
     canvas.setPointerCapture(e.pointerId)
   }
@@ -109,7 +109,7 @@ onSetup(()=>{
     const finger=fingers.get(e.pointerId)
     if(finger){finger.x=e.clientX;finger.y=e.clientY}
     if(pinch&&finger){const now=spread();pinchView(zoomWhere(),pinch,now);pinch=now;return}
-    if(locked()||ui.modal||drag?.id!==e.pointerId)return
+    if(locked()||ui.still||drag?.id!==e.pointerId)return
     const dx=e.clientX-drag.x,dy=e.clientY-drag.y
     drag.x=e.clientX;drag.y=e.clientY
     drag.distance+=Math.abs(dx)+Math.abs(dy)
@@ -122,10 +122,10 @@ onSetup(()=>{
     if(drag?.id!==e.pointerId)return
     const tap=drag.distance<5&&e.button===0
     drag=null
-    if(!tap||ui.modal||locked())return
+    if(!tap||ui.still||locked())return
     // The touch controls have a fire button, so a tap to look around does not shoot.
     if(e.pointerType!=='mouse'&&touch.on)return
-    if(e.pointerType!=='mouse'||fallback)return attack()
+    if(e.pointerType!=='mouse'||fallback)return ui.modal?undefined:attack()
     try{await canvas.requestPointerLock()}catch{lockFailed()}
   }
   updateHint()

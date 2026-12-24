@@ -24,6 +24,7 @@ import {body,bodyOf,bodyDefaults} from './appearance.js'
 import {notices,pages,goals,hints,urgent,chip,forTouch,human,secondsFor,OPEN} from './hud-rules.js'
 import {roomKeys} from './touch-rules.js'
 import {G,w as world} from './game.js'
+import {ask as askThere,asking,shut as shutQuestion,key as answerKey,whoIs,placed} from './question.js' // B1967
 import {label as charge} from './battery-rules.js'
 const $=id=>document.getElementById(id),hinted=hints()
 function label(id,value){
@@ -183,7 +184,7 @@ export function hud(w,city,plugins){
     list[(i+(k==='ArrowDown'?1:-1)+list.length)%list.length].focus();return true
   }
   function show(title,body){
-    atlas.close()
+    shutQuestion();atlas.close()
     if(panel.open&&content.firstChild?.textContent===title)return panel.close()
     content.innerHTML='<h2>'+title+'</h2>'+body;panel.showModal()
   }
@@ -219,8 +220,13 @@ export function hud(w,city,plugins){
       toast('Uus riietus selga')
     }
   }
-  return {key(k){if(choosing(k))return true;if(k==='KeyM')view.open();if(k==='KeyC')$('looks').click();if(k==='KeyH')$('keys').click();if(k==='KeyV')toggle();if(k==='KeyN')music.cycle()},
-    get modal(){for(const d of dialogs)if(d.open)return true;return false},
+  // B1967: a window over the game; a question asked in the world is none: one walks and looks on.
+  const still=()=>{for(const d of dialogs)if(d.open)return true;return false}
+  return {key(k){if(!still()&&answerKey(k))return true;if(choosing(k))return true;if(k==='KeyM')view.open();if(k==='KeyC')$('looks').click();if(k==='KeyH')$('keys').click();if(k==='KeyV')toggle();if(k==='KeyN')music.cycle()},
+    get modal(){return still()||asking()},
+    get still(){return still()},
+    // Shuts a question without an answer, wherever it is shown.
+    hush(){shutQuestion();if(panel.open&&$('choose'))panel.close()},
     school(success){
       const tasks=[
         ['Mis on Eesti pealinn?',['Tartu','Tallinn','Narva'],1],
@@ -294,17 +300,17 @@ export function hud(w,city,plugins){
       $('leaveFlat').onclick=()=>panel.close()
       $('buyFlat').onclick=()=>{panel.close();buy()}
     },
+    // B1967: the mayor answers face to face, as everybody else does.
     mayor(o){
-      show(o.actor.name,'<div id="mayor"><p>Tere tulemast! Mida soovid teada?</p><button>Mis siin erilist on?</button><button>Kus on jaam?</button><button>Head päeva!</button></div>')
-      const body=$('mayor'),line=body.querySelector('p')
-      const [about,station,bye]=body.querySelectorAll('button')
-      about.onclick=()=>{line.textContent=o.line}
-      station.onclick=()=>{
-        const x=o.station.x-o.x,z=o.station.z-o.z
-        const dir=['põhja','kirde','ida','kagu','lõuna','edela','lääne','loode'][(Math.round(Math.atan2(x,-z)*4/Math.PI)+8)%8]
-        line.textContent='Jaam jääb siit '+dir+' poole, linnulennult '+distanceText(Math.hypot(x,z))+'. Otsi kaardilt oranži rongi.'
-      }
-      bye.onclick=()=>panel.close()
+      const say=text=>this.choose(o.actor.name,text,[
+        ['Mis siin erilist on?',()=>say(o.line)],
+        ['Kus on jaam?',()=>{
+          const x=o.station.x-o.x,z=o.station.z-o.z
+          const dir=['põhja','kirde','ida','kagu','lõuna','edela','lääne','loode'][(Math.round(Math.atan2(x,-z)*4/Math.PI)+8)%8]
+          say('Jaam jääb siit '+dir+' poole, linnulennult '+distanceText(Math.hypot(x,z))+'. Otsi kaardilt oranži rongi.')
+        }],
+        ['Head päeva!',()=>{}]],{who:o.actor})
+      say('Tere tulemast! Mida soovid teada?')
     },
     // pay(changed) charges the salon and returns false when the style may not be saved.
     barber(pay){
@@ -349,7 +355,16 @@ export function hud(w,city,plugins){
     // buy(i) takes a weapon number, 'grenade', 'drone' or 'bomb' and tells whether it went through (or a promise of it).
     // A short question, or an element of its own, with a button for each answer:
     // [label, what it does, disabled]. Returns the buttons.
-    choose(title,text,answers){
+    // B1967: how.who is who asks: a figure, a place {x,y,z} or a function that gives one; without it whoever near by has the
+    // name in the title (folk.js). Then it is asked in the world (question.js). how.tale: the words tell of the
+    // speaker instead of being theirs; how.sudden: it came up by itself; how.here: nobody asks, it is about something at
+    // hand; how.card: always the card.
+    choose(title,text,answers,how={}){
+      const who=!how.card&&typeof text==='string'&&(how.here||how.who&&placed(how.who)&&how.who||whoIs(title))
+      if(who){
+        atlas.close();if(panel.open)panel.close()
+        if(!still())return askThere(title,plain(text),answers,{...how,who:how.here?null:who})
+      }
       show(title,'<div id="choose" lang="et"><p></p></div>')
       const box=$('choose')
       if(typeof text==='string'){box.firstChild.textContent=plain(text);speak(text)} // B1517

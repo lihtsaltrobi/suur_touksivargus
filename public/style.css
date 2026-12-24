@@ -521,6 +521,26 @@ section i{display:block;width:58px;height:56px;border-radius:8px}
 /* B1936: the words of the pavement pairs (chats-bubble.js): white as speech, in at most three rows. */
 .chatsBubble{position:fixed;left:0;top:0;z-index:0;pointer-events:none;margin-top:-9px;box-sizing:border-box;width:max-content;max-width:min(270px,62vw);padding:5px 12px 7px;border-radius:14px;background:#fffffff2;color:#172537;font:700 15px/1.3 DM,Arial;text-align:center;text-wrap:balance;box-shadow:0 3px 10px #10253640}.chatsBubble[hidden]{display:none}
 .chatsBubble::after{content:"";position:absolute;left:50%;bottom:-8px;margin-left:-7px;border:7px solid transparent;border-bottom:0;border-top:9px solid #fffffff2}body.cutscene .chatsBubble{visibility:hidden}
+/* B1967: asked in the world (question.js): the words over the speaker, the answers low on the screen, nothing over the game. */
+#askSays{position:fixed;left:0;top:0;z-index:3;pointer-events:none;box-sizing:border-box;width:max-content;max-width:min(380px,84vw);margin-top:-10px;padding:7px 15px 9px;border-radius:16px;background:#fffffff5;color:#172537;font:700 16px/1.35 DM,Arial;box-shadow:0 4px 14px #10253659}
+#askSays b{display:block;font-size:12px;letter-spacing:.02em;color:#8a5a00}#askSays p{margin:1px 0 0;white-space:pre-line;text-wrap:pretty}
+#askSays::after{content:"";position:absolute;left:50%;bottom:-9px;margin-left:-8px;border:8px solid transparent;border-bottom:0;border-top:10px solid #fffffff5}#askSays.off::after{display:none}
+#askMenu{position:fixed;z-index:3;left:50%;bottom:7%;transform:translateX(-50%);box-sizing:border-box;width:max-content;min-width:250px;max-width:min(560px,94vw);max-height:46vh;overflow-y:auto;overscroll-behavior:contain;padding:8px 10px;border-radius:18px;background:#152032f5;color:white;box-shadow:0 3px 9px #10253659}
+#askMenu ol{list-style:none;margin:0 26px 0 0;padding:0}#askMenu.many ol{display:grid;grid-template-columns:1fr 1fr;gap:0 6px}#askMenu.many{max-width:min(760px,94vw)}
+#askMenu li button{display:flex;align-items:center;gap:9px;width:100%;box-sizing:border-box;min-height:38px;margin:0;padding:5px 13px 6px 7px;border:2px solid transparent;border-radius:12px;background:none;color:inherit;font:700 16px/1.25 DM,Arial;text-align:left;cursor:pointer}
+#askMenu li button:hover:enabled{background:#ffffff1f}#askMenu li button.on{border-color:var(--gold);background:#ffffff14}#askMenu li button:disabled{opacity:.45;cursor:default}
+#askMenu kbd{flex:none}#askMenu>p{margin:2px 30px 8px 6px;font:600 15px/1.4 DM,Arial;white-space:pre-line}#askMenu>small{display:block;margin:4px 6px 0;font-size:12px;color:#acb9ce}
+#askMenu .no{position:absolute;right:7px;top:7px;width:30px;height:30px;padding:0;border:0;border-radius:50%;background:#ffffff1f;color:inherit;font:700 18px/30px DM,Arial;cursor:pointer}
+.asking :is(#prompt,#mouseHint,#cross,#pad .act),body.cutscene :is(#askSays,#askMenu){display:none!important}
+/* B1967: the labels of things one chooses among in the world (laid-out.js). */
+#laid{position:fixed;inset:0;z-index:2;pointer-events:none}
+#laid button{position:absolute;left:0;top:0;width:max-content;max-width:min(270px,72vw);margin:0;padding:4px 11px 5px;border:0;border-radius:12px;background:#142136c9;color:#fff;font:700 13px/1.25 DM,Arial;text-align:center;pointer-events:auto;cursor:pointer}
+#laid button b,#laid button span{display:block}#laid button span{display:none;font-weight:600;font-size:14px;color:#d8e2f1}
+#laid button.on{z-index:2;padding:6px 14px 8px;background:#142136f2;outline:2px solid var(--gold);font-size:16px}#laid button.on span{display:block}#laid button.sure{background:#8a5a00}#laid button.no b{opacity:.6}
+#laid button.on::after{content:"";position:absolute;left:50%;top:calc(100% + 2px);height:26px;border-left:2px solid var(--gold)}
+#laid button.dot{width:16px;height:16px;padding:0;border-radius:50%;border:2px solid #142136;background:var(--gold)}#laid button.dot>*{display:none}#laid button.dot::before{content:"";position:absolute;inset:-12px}
+#laid p{position:absolute;left:0;top:0;width:max-content;max-width:min(420px,90vw);margin:0;padding:5px 14px 7px;border-radius:14px;background:#fffffff0;color:#172537;font:600 14px/1.35 DM,Arial;text-align:center;text-wrap:balance}#laid p b{display:block;font-size:12px;color:#8a5a00}
+body.cutscene #laid,.asking #laid{display:none}
 @media(max-width:700px),(max-height:480px){.chatsBubble{font-size:13px;padding:4px 10px 6px}}
 #talkMenu{position:absolute;z-index:1;left:50%;bottom:11%;transform:translateX(-50%);background:#152032ed;border-radius:18px;padding:8px;box-shadow:0 3px 9px #10253632;max-width:94vw}
 #talkMenu ol{list-style:none;margin:0;padding:0}
@@ -597,6 +617,8 @@ body:not(.touch) :is(#mobBar,#seaBoss).far>:is(div,b){display:none}
 .touch #tasks>:not(#goal){max-width:42vw}.touch #tasks>*>:is(button,span+span+span),.touch #tasks kbd{display:none}
 .touch #tasks>.open{max-width:100%;white-space:normal;background:#152032ed}.touch #tasks>.open>:is(button,span+span+span){display:inline-block}.touch #tasks>.open>button{margin-left:10px;padding:4px 12px}
 .touch #talkMenu{bottom:330px}
+.touch #askMenu{bottom:190px;max-height:34vh}.touch #askMenu>small,.touch #askMenu kbd{display:none}.touch #askMenu li button{min-height:44px;padding-left:13px}.touch #askSays{font-size:15px}
+.touch.asking #pad .side,.touch.asking #notes{visibility:hidden}@media(orientation:portrait){.touch #askMenu.many ol{grid-template-columns:1fr}}
 @media(orientation:landscape){
   #pad{--b:54px}
   #pad .stick{width:40vw;height:60vh}
@@ -605,6 +627,7 @@ body:not(.touch) :is(#mobBar,#seaBoss).far>:is(div,b){display:none}
   .touch #notes{top:8px;left:26vw;right:26vw}
   .touch #tasks{max-width:44vw}
   .touch #talkMenu{bottom:72px;max-width:44vw}
+  .touch #askMenu{bottom:8px;max-width:46vw;max-height:62vh}.touch #askMenu.many ol{grid-template-columns:1fr}
 }
 /* A narrow portrait screen keeps money above health. */
 @media(orientation:portrait){.touch aside{display:block}.touch .stats{margin-top:5px}}

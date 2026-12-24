@@ -6,9 +6,14 @@ export const locked=()=>document.pointerLockElement===canvas
 const released=[]
 // input.js forgets its look drag here.
 export const onRelease=fn=>released.push(fn)
+// B1967: the lock goes at the end of this turn, so a question asked in the world right after (question.js) can keep it.
+let leaving=false
 export function releaseMouse(){
   for(const fn of released)fn()
   G.aimHeld=G.fireHeld=false
   G.keys.clear()
-  if(locked())document.exitPointerLock()
+  if(leaving||!locked())return
+  leaving=true
+  queueMicrotask(()=>{if(leaving&&locked())document.exitPointerLock();leaving=false})
 }
+export const keepMouse=()=>{leaving=false}
