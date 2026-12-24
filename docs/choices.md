@@ -24,7 +24,7 @@ How often a usual player meets each is judged from where it lies (the office, th
 
 - Nothing more is needed when the speaker is a figure in the list of people (`folk.js`) within 8 m whose name stands in the
   title before the first ` · `.
-- `how.who`: the speaker otherwise: a figure, a place `{x,y,z}` or a function that gives one of them.
+- `how.who`: the speaker otherwise: a figure, a place `{x,y,z}` or a function that gives one of them. The speaker must be there and visible when the question opens: with a hidden figure the card comes.
 - `how.tale`: the text is told about somebody, not said by them: it stands over the answers with the title, and there is no
   bubble. A text over 230 letters stands there too, but its speaker keeps a bubble with the name.
 - `how.sudden`: it comes up by itself while the player's hands are busy. For 0.9 s no key answers it, and none is marked.
@@ -44,7 +44,9 @@ Call `offer(key,prompt,list,head)` from the prompt hook or the room's tick for a
 gives `{id,name,line,at,off,costs,run}`; `at` is the thing's figure or a place. The one in front of the player, by a step or
 by a turn, is meant, and E takes it; what `costs` asks once more. A finger taps the name: once to mean it, again to take it.
 Names that would lie over each other stand in up to three rows (two on a low screen) with a stem to their thing; only what has
-no room even so is a dot, which a finger may tap as well. Goods on a counter: `counter-goods.js` `lay()` and `shops.js`
+no room even so is a dot. On a phone (B1983) a finger may also be put on the thing itself or its dot, which means it, or slide
+along the counter: each thing under it is meant in turn and its neighbours show their names; the view does not turn meanwhile.
+Above the goods stands the seller, who is reached by a tap on the name. Goods on a counter: `counter-goods.js` `lay()` and `shops.js`
 `onCounter()`; where they stand in a shop of the map is `wareRow()` in `shop-room-rules.js`.
 
 ## Played through
@@ -52,6 +54,11 @@ no room even so is a dot, which a finger may tap as well. Goods on a counter: `c
 `dev/talks-check.mjs` puts the player before each speaker, presses E, takes a picture, answers by key and looks whether the
 bubble is over the right head, whole and over nothing else, and whether anything is left open. `dev/choices-check.mjs` has the
 standup, the counters, a car and a boat, touch, two players and a made-up gamepad.
+
+`dev/talks-check.mjs --branches` (B1983) opens each conversation again and again until every answer has been given once, prints
+what each round changed (money, things, the scene's own state) and fails when the money is not what the answers said or something
+stays open. A question asked by chance out of many (the club, the schoolmaster, the man in the pine) is not gone through whole:
+the last line of each names the answers that were not given. On a phone six or more answers stand in two columns, in smaller type.
 
 ## Why the rest is at hand
 

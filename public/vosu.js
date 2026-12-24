@@ -66,7 +66,7 @@ let last=''
 const sayLine=([id,text],ms)=>talkOver(people[id],text,ms)
 // Where one of them should be now.
 function want(q,ph){
-  if(q.mode==='play')return 'out'
+  if(q.mode==='play'||q.stay>net.now())return 'out'
   return ph.kind==='break'?'out':'in'
 }
 function place(q,t,dt,ph,fl,beatT){
@@ -103,7 +103,7 @@ function place(q,t,dt,ph,fl,beatT){
   if(q.inst)q.inst.visible=false
   // Out in the yard: walk to the spot, then face what they look at.
   const stand=court.game&&watch[m.id]||onBreak[m.id]
-  const goal=q.via||q.to||(q.mode==='play'?q.at:world(stand.u,stand.v))
+  const goal=q.via||q.to||(q.mode==='play'?q.at:q.stay>net.now()?q.front:world(stand.u,stand.v))
   const dx=goal.x-q.at.x,dz=goal.z-q.at.z,d=Math.hypot(dx,dz)
   const passed=d<=.15&&!!q.via;if(passed)q.via=null
   const moving=d>.15
@@ -148,14 +148,15 @@ function end(winner){
   }
   sound.blip();sayLine(say.lose)
   after_(2500,()=>sayLine(say.loseToo))
-  after_(4500,()=>{if(!court.game&&distance(talkSpot)<25){releaseMouse();ui.choose(band,'Liis: „'+say.rematch[1]+'“',[['Revanš',startMatch],['Hiljem',()=>{}]],{who:()=>people.liis?.g,sudden:true})}})
-  if(q)q.face=p
+  after_(4500,()=>{if(!court.game&&distance(talkSpot)<25){for(const o of Object.values(people))o.until=0;releaseMouse();ui.choose(band,'Liis: „'+say.rematch[1]+'“',[['Revanš',startMatch],['Hiljem',()=>{if(q)q.stay=0}]],{who:()=>people.liis?.g,sudden:true})}})
+  // B1983: she comes and stands before the player to ask, and does not go in meanwhile.
+  if(q){q.face=p;q.stay=net.now()+16000;q.front={x:p.x-Math.sin(p.a||0)*2.3,z:p.z-Math.cos(p.a||0)*2.3};q.to=q.via=null}
 }
 const court=horseCourt({rules:match,name:'Liis',bot:()=>people.liis,wait:waitSpot,end})
 function startMatch(){
   if(court.game)return
   if(!people.liis)build()
-  const q=people.liis
+  const q=people.liis;q.stay=0
   if(q.where==='in'){q.where='out';q.at={...door};q.to=null;q.via=null}
   court.start()
   sayLine(say.start)

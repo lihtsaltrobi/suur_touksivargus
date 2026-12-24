@@ -106,13 +106,28 @@ async function shop(){
   await key(a,'e',500);say(await money(a)===was&&(await things(a)).armed,'the first E only asks: '+t.on);await shot(a,'pood-kindel');await key(a,'e',900);say(was-await money(a)>0,'the second pays €'+(was-await money(a)));await a.context().close()
 }
 // B1972: one's own turn at the morning ring: Tabeli-Tiiu asks, the ring is seen, three answers go to the server.
-async function standup(){
-  const a=await join('Tiina'),c=await a.evaluate(()=>test.standup.centre);await a.evaluate(()=>test.standup.hold?.(4));await go(a,c.x+4,c.z+3,[c.x,c.z]);await a.evaluate(()=>test.standup.hold?.(4))
+async function standup(size){
+  const a=await join('Tiina',Array.isArray(size)?size:undefined),tag=Array.isArray(size)?'-'+size[0]:'',c=await a.evaluate(()=>test.standup.centre);await a.evaluate(()=>test.standup.hold?.(4));await go(a,c.x+4,c.z+3,[c.x,c.z]);await a.evaluate(()=>test.standup.hold?.(4))
   await a.waitForFunction(()=>test.standup.crew.filter(k=>k.seen).length>5,null,{timeout:20000}).catch(()=>{});
   await a.evaluate(()=>{const t=test.standup.crew.find(k=>k.who==='T'),c=test.standup.centre,d=Math.hypot(t.x-c.x,t.z-c.z);Object.assign(g.p,{x:c.x-(t.x-c.x)/d*2.6,z:c.z-(t.z-c.z)/d*2.6});g.p.a=Math.atan2(g.p.x-t.x,g.p.z-t.z)});await sleep(1500)
-  say(/koosolekul/.test(await label(a)),'E in the ring: '+await label(a));await key(a,'e',700)
-  for(let i=0;i<3;i++){const q=await asked(a);say(q?.title.includes((i+1)+'/3')&&q.bubble&&!await card(a),'turn '+(i+1)+': '+q?.title+' '+q?.text);await shot(a,'koosolek-'+(i+1));await key(a,String(i+1),700)}
-  say(!await asked(a)&&!await card(a),'nothing is left open');await sleep(1200);await shot(a,'koosolek-parast');await a.context().close()
+  say(/koosolekul/.test(await label(a)),'E in the ring: '+await label(a));if(tag)await a.locator('#pad .act').first().tap().then(()=>sleep(900));else await key(a,'e',700)
+  for(let i=0;i<3;i++){const q=await asked(a);say(q?.title.includes((i+1)+'/3')&&q.bubble&&!await card(a),'turn '+(i+1)+': '+q?.title+' '+q?.text);await shot(a,'koosolek-'+(i+1)+tag);if(tag)await a.locator('#choose button').nth(i).tap().then(()=>sleep(700));else await key(a,String(i+1),700)}
+  say(!await asked(a)&&!await card(a),'nothing is left open');await sleep(1200);await shot(a,'koosolek-parast'+tag);await a.context().close()
+}
+// B1983: a finger on the first thing of a counter slid to the last means each on the way, with its name and those beside it;
+// a tap on a thing itself (not on its name) means it, two more taps pay.
+async function slide(a,id){
+  const c=await a.context().newCDPSession(a),touch=(type,x,y)=>c.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x,y}]})
+  const list=async()=>Object.entries((await things(a)).at).map(([id,[x,y]])=>({id,x,y})).sort((p,q)=>p.x-q.x),l=await list(),W=await a.evaluate(()=>[g.p.a,innerWidth]);if(l.length<2)return say(false,id+': too few things on the screen')
+  const seen=new Set(),near=new Set(),t0=Date.now();const Y=l.filter(q=>!/^chat/.test(q.id)).at(-1).y;await touch('touchStart',l[0].x,Y)
+  for(let x=l[0].x;x<=l.at(-1).x+1;x+=6){await touch('touchMove',x,Y);await sleep(40);const n=await a.evaluate(()=>[test.laid.open?.on,[...document.querySelectorAll('#laid button:not(.dot) b')].map(b=>b.textContent)]);seen.add(n[0]);for(const k of n[1])near.add(k)}
+  await sleep(120);await shot(a,'libista-'+id+'-'+W[1]);await touch('touchEnd')
+  const not=l.filter(q=>!seen.has(q.id)&&!/^chat/.test(q.id)).map(q=>q.id),t=await things(a);say(!not.length,id+': one slide of the finger means '+seen.size+' of '+l.length+(not.length?', not '+not:'')+'; names read on the way '+near.size+' of '+t.items.length+', '+(Date.now()-t0)+' ms')
+  say(t.on===l.at(-1).id&&!t.armed&&Math.abs(await a.evaluate(()=>g.p.a)-W[0])<.01,id+': the last stays meant, nothing is asked, the view did not turn')
+  // The thing itself: its place on the screen where no name lies.
+  await sleep(300);const goods=(await list()).filter(q=>!/^chat/.test(q.id)),free=await a.evaluate(q=>q.filter(k=>document.elementFromPoint(k.x,k.y+8)?.id==='game').map(k=>k.id),goods),k=goods.find(q=>free.includes(q.id)&&q.id!==t.on)
+  if(!k)return console.log('     '+id+': every thing lies under a name or a button')
+  await a.touchscreen.tap(k.x,k.y+8);await sleep(300);say((await things(a))?.on===k.id,id+': a tap on the thing itself means '+k.id)
 }
 // The wares of the kiosks in the street, of the shops in houses of their own, of the coach station and of the shops of the map.
 async function kiosks(size){
@@ -123,6 +138,7 @@ async function kiosks(size){
     await a.evaluate(q=>Object.assign(g.p,q),places[places.length>>1]);await sleep(900);t=await things(a);await shot(a,'lett-'+id+tag)
     const all=t.items.filter(i=>!/^chat/.test(i.id)).map(i=>i.id),not=all.filter(i=>!seen.has(i)),dots=await a.evaluate(()=>[document.querySelectorAll('#laid button').length,document.querySelectorAll('#laid button.dot').length])
     say(!not.length,id+': '+all.length+' things, each meant on the way along'+(not.length?', not: '+not:'')+'; dots '+dots[1]+' of '+dots[0])
+    if(tag)await slide(a,id)
     await a.evaluate(()=>{g.stats.snack=null;g.stats.money=900});await sleep(500);const was=await money(a);await key(a,'e',600);const one=await money(a);await key(a,'e',1100);say(one===was&&await money(a)<was,id+': the first E asks, the second pays €'+(was-await money(a)));await a.evaluate(()=>{g.stats.snack=null})
   }
   const along=(q,a0,b0,front,n=9)=>Array.from({length:n},(_,i)=>{const u=a0+(b0-a0)*i/(n-1);return {x:q.x+u*Math.cos(q.a)+front*Math.sin(q.a),z:q.z-u*Math.sin(q.a)+front*Math.cos(q.a),a:q.a}})
@@ -132,7 +148,7 @@ async function kiosks(size){
   }
   if(!o.part||/museum/.test(o.part))for(const id of ['kolu','lau']){const f=await a.evaluate(async id=>(await import('./vabaohu-place.js')).tills[id],id);await go(a,f.x+2,f.z+2);await buy(id,along(f,-1.1,1.1,.6))}
   if(!o.part||/house/.test(o.part))for(const id of ['rita','puhvet','raeapteek']){await go(a,488,1300);await a.evaluate(id=>test.shops.visit(id),id);await sleep(2500);await buy(id,Array.from({length:20},(_,i)=>({x:-1.9+i*.2,z:-2,a:0})));await a.evaluate(()=>test.exit());await sleep(800)}
-  if(!o.part||/hall/.test(o.part)){await go(a,488,1300);await a.evaluate(()=>test.busstationHall.enter());await sleep(3500);await buy('ootepaus',Array.from({length:9},(_,i)=>({x:.6+i*.4,z:4.05,a:Math.PI})));await buy('ootekohvik',Array.from({length:9},(_,i)=>({x:23.4,z:-.2+i*.29,a:-Math.PI/2})));await a.evaluate(()=>test.exit());await sleep(800)}
+  if(!o.part||/hall/.test(o.part)){await go(a,488,1300);await a.evaluate(()=>test.busstationHall.enter());await sleep(3500);await buy('ootepaus',Array.from({length:9},(_,i)=>({x:.6+i*.4,z:4.05,a:Math.PI})));await buy('ootekohvik',Array.from({length:15},(_,i)=>({x:23.4,z:-.7+i*.2,a:-Math.PI/2})));await a.evaluate(()=>test.exit());await sleep(800)}
   if(!o.part||/map/.test(o.part))for(const shop of ['toit','kiosk','apteek','pagar','alko']){
     await go(a,488,1300);const l=await a.evaluate(async shop=>{const R=await import('./shop-room-rules.js');(await import('./rooms.js')).enter((await import('./places.js')).visit({id:-780,name:'Pood Test',kind:'pood',type:'Pood',shop}));const l=R.layout(shop,R.sizes[0]);return {till:l.till,ware:R.wareRow(l)}},shop);await sleep(2800)
     const {x0,x1,z0,z1}=l.till,turned=l.ware.a!==0,n=14
@@ -214,7 +230,7 @@ async function farm(){
   const t=await things(b);if(!t)console.log(JSON.stringify([await label(b),await b.evaluate(()=>[test.trade.view?.stalls,g.p.x,g.p.z]),await a.evaluate(()=>[test.trade.last,test.trade.have('kartulid')])]));say(!!t,'the heap on the stall: '+t?.items.map(i=>i.name+' '+i.line));await shot(b,'talulett');const was=await money(b);await key(b,'e',500);say(await money(b)===was,'the first E pays nothing');await key(b,'e',1500);say(await money(b)<was,'the second pays €'+(was-await money(b)))
   await a.context().close();await b.context().close()
 }
-const phone=async()=>{await kiosks([390,844]);await kiosks([844,390])}
+const phone=async()=>{for(const s of [[390,844],[844,390]]){if(!o.part||/standup/.test(o.part))await standup(s);await kiosks(s)}}
 const all={standup,kiosks,phone,ride,pad,crew,people,money:cost,walk,shop,garden,touch,two,lock,farm}
 for(const k of parts){console.log('--',k);try{await all[k]()}catch(e){say(false,k+': '+e.message.slice(0,300))}for(const c of browser.contexts())await c.close()}
 console.log(errors.length?'page errors:\n'+[...new Set(errors)].slice(0,12).join('\n'):'no page errors');console.log(bad.length?bad.length+' BAD':'all ok');await browser.close();process.exit(bad.length||errors.length?1:0)

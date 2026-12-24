@@ -79,3 +79,10 @@ test('the approach goes around a wall instead of through it',()=>{
   }
   assert.ok(Math.hypot(officer.x,officer.z)<5.5,'did not get closer')
 })
+test('B1983: whoever uses policy imports it (a theft threw instead of being noticed)',async()=>{
+  const {readFileSync,readdirSync}=await import('node:fs'),dir=new URL('../public/',import.meta.url)
+  for(const f of readdirSync(dir))if(f.endsWith('.js')&&f!=='policy.js'){
+    const code=readFileSync(new URL(f,dir),'utf8').replace(/^\s*\/\/.*$/gm,'').replace(/\s\/\/ .*$/gm,'')
+    if(/(^|[^.\w'])policy\.(party|perk|notice)\b/m.test(code))assert.match(code,/import \{[^}]*\bpolicy\b[^}]*\} from '\.\/policy\.js'/,f)
+  }
+})

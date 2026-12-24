@@ -80,3 +80,8 @@ test('B1972: the wares of a shop of the map stand on its counter, clear of the r
 test('B1972: Tabeli-Tiiu asks at the standup, and the talk in a club comes before the dance',()=>{
   assert.match(src('standup.js'),/ui\.choose\(people\.T\.name.*who:actorOf\('T'\)/);assert.match(src('activities.js'),/if\(G\.action\)return ''/)
 })
+test('B1983: a finger on a thing means the nearest one, the goods before the seller above them, and its neighbours get their names',async()=>{
+  const {under,rowsOf}=await import('../public/laid-out-rules.js'),l=[{id:'a',x:100,y:300},{id:'b',x:140,y:300},{id:'c',x:180,y:300}]
+  assert.equal(under(l,145,310,40),'b');assert.equal(under(l,300,300,40),null);assert.equal(under(l,185,900),'c');assert.equal(under([],1,1),null);assert.equal(under([...l,{id:'seller',x:140,y:240}],140,305),'b')
+  const many=Array.from({length:9},(_,i)=>({id:i,x:i*30,w:110}));for(const at of [1,4,7]){const r=rowsOf(many.filter(b=>b.id!==at),at*30,2);assert.ok(r.has(at-1)&&r.has(at+1),'beside '+at)}
+})

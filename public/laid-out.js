@@ -7,11 +7,12 @@
 // is meant) or a place {x,y,z}; off: cannot be had now, line says why; costs: it takes money, so the first E only asks and
 // the second pays; head: {title,text,at}, what stands over them all.
 // The one meant is the one looked at or stepped to, its name and line stand over it, E takes it; a finger may tap it, once
-// to mean it and again to take it. Nothing is locked: walking away is a no. It costs nothing until offer is called, and
+// to mean it and again to take it. B1983: or put a finger on the thing itself or its dot and slide along the counter: what is
+// under it is meant and its neighbours show their names. Nothing is locked: walking away is a no. It costs nothing until offer is called, and
 // is gone a moment after the last call.
 import {T} from './art.js'
-import {G,w,p,ui,camera,onDrawn,testApi} from './game.js'
-import {meant,press,rowsOf,settings} from './laid-out-rules.js'
+import {G,w,p,ui,camera,canvas,onDrawn,testApi} from './game.js'
+import {meant,press,rowsOf,settings,under,slides} from './laid-out-rules.js'
 
 const v=new T.Vector3(),look=new T.Vector3(),clock=()=>performance.now()
 const box=document.createElement('div');box.id='laid';box.lang='et';box.hidden=true
@@ -33,12 +34,14 @@ const armed=now=>set.state.armed&&now-set.state.armed<settings.arm
 const label=(o,now)=>o.off?o.name+' · '+(o.why||o.line):armed(now)?'Jah, maksan · '+o.name:o.name+(o.line?' · '+o.line:'')
 function read(now){
   set.read=now+400;set.items=set.list()
+  // On a phone held upright the way out and the lines beside it stay free (B1983).
+  set.roof=innerWidth<500?Math.max(0,...[...document.querySelectorAll('#pad .exit,#tasks>*')].map(e=>e.getBoundingClientRect()).filter(r=>r.width&&r.bottom<innerHeight*.4).map(r=>r.bottom)):0
   for(const [id,t] of set.tags)if(!set.items.some(o=>o.id===id)){t.b.remove();set.tags.delete(id)}
   for(const o of set.items){
     let t=set.tags.get(o.id)
     if(!t){
       const b=document.createElement('button'),name=document.createElement('b'),line=document.createElement('span');b.type='button';b.append(name,line);b.tabIndex=-1
-      b.onclick=()=>{b.blur();tap(o.id)};box.append(b);t={b,name,line,text:''};set.tags.set(o.id,t)
+      b.onclick=()=>{b.blur();if(done)done=false;else tap(o.id)};box.append(b);t={b,name,line,text:''};set.tags.set(o.id,t)
     }
     if(t.text!==o.name+'\n'+o.line){t.text=o.name+'\n'+o.line;t.name.textContent=o.name;t.line.textContent=o.line||'';t.w=0;t.wide=0}
     t.b.classList.toggle('no',!!o.off)
@@ -64,6 +67,30 @@ function tap(id){
   set.tapped=now
   if(same)take();else{mean(id,now);G.promptAt=0}
 }
+// The finger that lies on the things: {id: the pointer, x, again: its thing was tapped already, moved}. Put down it means the
+// thing, sliding the next ones; lifted where it was put for the second time it takes. done: it did, so no click is to follow.
+let finger=null,done=false,knows=false
+const points=()=>set.items.map(o=>({id:o.id,...set.tags.get(o.id)?.at})).filter(q=>q.x>=0&&q.x<=innerWidth)
+function put(id){const now=clock();set.tapped=now;if(id!==set.state.id){mean(id,now);G.promptAt=0}}
+addEventListener('pointerdown',e=>{
+  done=false
+  if(!set||e.pointerType!=='touch'||finger)return
+  // The left half of a phone's screen is the stick's: over a thing, well above the knob, the finger means the thing.
+  const own=box.contains(e.target),stick=e.target.classList?.contains('stick')&&e.clientY<innerHeight*.66;if(!own&&!stick&&e.target!==canvas)return
+  const on=own?[...set.tags].find(([,t])=>t.b.contains(e.target))?.[0]:under(points(),e.clientX,e.clientY,stick?30:40);if(on===null||on===undefined)return
+  finger={id:e.pointerId,x:e.clientX,again:on===set.state.id&&clock()-set.tapped<settings.tap,moved:false};done=own;put(on)
+  if(!own){e.preventDefault();e.stopImmediatePropagation()} // neither a look round nor a blow
+},true)
+addEventListener('pointermove',e=>{
+  if(e.pointerId!==finger?.id||!finger.moved&&Math.abs(e.clientX-finger.x)<slides)return
+  finger.moved=knows=true;if(!set)return
+  const on=under(points(),e.clientX,e.clientY);if(on!==null)put(on)
+},true)
+for(const kind of ['pointerup','pointercancel'])addEventListener(kind,e=>{
+  if(e.pointerId!==finger?.id)return
+  const f=finger;finger=null
+  if(kind==='pointerup'&&set&&!f.moved&&f.again)take()
+},true)
 function close(){
   if(!set)return
   for(const [o,by] of set.up)o.position.y-=by
@@ -87,6 +114,7 @@ onDrawn(21,()=>{
       if(Math.abs(to-had)>1e-4){o.at.position.y+=to-had;set.up.set(o.at,to)}
     }
     const q=where(o);v.set(q.x,q.y+(o.high??.35),q.z).project(camera)
+    t.at=v.z<1?{x:(v.x+1)/2*W,y:(1-v.y)/2*H}:null
     t.see=v.z<1&&Math.abs(v.x)<1.05&&Math.abs(v.y)<1.05
     t.b.style.visibility=t.see||on?'':'hidden'
     if(!t.see&&!on)continue
@@ -95,7 +123,7 @@ onDrawn(21,()=>{
     boxes.push({id:o.id,x:on?Math.min(W-half,Math.max(half,x)):x,y:Math.min(H-8,(1-v.y)/2*H),w:t.wide,t,on})
   }
   // The names stand in up to three rows with a stem down to their thing, the one meant over them all.
-  const me=boxes.find(b=>b.on),keep=rowsOf(boxes.filter(b=>!b.on),set.state.id,H<500?2:3),up=me?Math.max(-1,...[...keep].map(([id,r])=>{const b=boxes.find(b=>b.id===id);return Math.abs(b.x-me.x)<(b.w+me.w)/2+4?r:-1})):-1
+  const me=boxes.find(b=>b.on),keep=rowsOf(boxes.filter(b=>!b.on),me?.x??set.state.id,H<500?2:3),up=me?Math.max(-1,...[...keep].map(([id,r])=>{const b=boxes.find(b=>b.id===id);return Math.abs(b.x-me.x)<(b.w+me.w)/2+4?r:-1})):-1
   let top=H
   for(const b of boxes){
     const row=b.on?up+1:keep.get(b.id),dot=row===undefined,lift=b.on?34+up*27+(up>=0?27:0)-(up>=0?14:0):dot?0:row*27
@@ -104,6 +132,9 @@ onDrawn(21,()=>{
     b.t.b.style.transform='translate('+b.x.toFixed(1)+'px,'+(b.y=Math.max(b.t.h+8,b.y+(dot?26:-lift))).toFixed(1)+'px) translate(-50%,-100%)'
     top=Math.min(top,b.y-b.t.h)
   }
-  if(set.top){set.th||=set.top.offsetHeight;set.top.style.transform='translate('+(W/2)+'px,'+Math.max(set.th+4,top-14).toFixed(1)+'px) translate(-50%,-100%)'}
+  // Said until a finger has done it once.
+  const hint=!knows&&keep.size<boxes.length-(me?1:0)&&document.body.classList.contains('touch')
+  if(set.top&&set.hint!==hint){set.hint=hint;set.top.classList.toggle('slide',hint);set.th=0}
+  if(set.top){set.th||=set.top.offsetHeight;set.top.style.transform='translate('+(W/2)+'px,'+Math.max(set.th+set.roof+4,top-14).toFixed(1)+'px) translate(-50%,-100%)';const free=set.th+set.roof+4<=top-2;if(free!==set.free){set.free=free;set.top.style.visibility=free?'':'hidden'}}
 })
-testApi({laid:{get open(){return set&&{key:set.key,on:set.state.id,items:set.items.map(o=>({id:o.id,name:o.name,line:o.line,off:!!o.off,costs:!!o.costs})),armed:!!armed(clock())}},tap}})
+testApi({laid:{get open(){return set&&{key:set.key,on:set.state.id,at:Object.fromEntries(points().map(q=>[q.id,[q.x,q.y]])),items:set.items.map(o=>({id:o.id,name:o.name,line:o.line,off:!!o.off,costs:!!o.costs})),armed:!!armed(clock())}},tap}})

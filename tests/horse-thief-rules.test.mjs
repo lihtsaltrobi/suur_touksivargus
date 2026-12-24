@@ -41,3 +41,14 @@ test('B1800: the server pays for the horse, not more than its price at once and 
   let got=R.pay;for(let i=0;i<10;i++)if(pay(R.pay,2000).ok)got+=R.pay
   assert.ok(got<=caps[R.reason].hour,'in one go '+got);assert.ok(pay(R.pay,2000+36e5).ok);m.close()
 })
+test('B1983: the tractor catches one who stands still, from wherever it comes',async()=>{
+  const {tractorPace,turnPace,catches}=await import('../public/horse-thief-rules.js')
+  for(const [x,z,a0] of [[26,2,0],[5,0,0],[0,7,1.6],[-4,-4,3]]){
+    let q={x,z},a=a0,v=6,near=0,t=0;const dt=1/30
+    for(;t<40&&near<=catches.time;t+=dt){
+      const d=Math.hypot(q.x,q.z),turn=Math.atan2(Math.sin(Math.atan2(q.x,q.z)-a),Math.cos(Math.atan2(q.x,q.z)-a)),want=Math.min(tractorPace(d),d>2.5?99:0)*turnPace(d,turn)
+      v+=(want-v)*Math.min(1,(want<v?3:1.2)*dt);a+=Math.max(-1.1*dt,Math.min(1.1*dt,turn));q={x:q.x-Math.sin(a)*v*dt,z:q.z-Math.cos(a)*v*dt};near=d<catches.near?near+dt:0
+    }
+    assert.ok(t<20,'caught after '+t.toFixed(1)+' s from '+[x,z])
+  }
+})

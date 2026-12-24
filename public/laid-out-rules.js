@@ -38,8 +38,9 @@ export function roomy(boxes,first,gap=6){
 // B1972: the same in rows one over the other, so that a counter full of goods keeps its names: Map id -> row, 0 the lowest.
 // Whoever has no room in any row shows as a dot. Neighbours prefer different rows by their place, so that a name stays in
 // its row while one walks along.
+// B1983: first may be the x of the one meant as well: its neighbours get their names before the rest.
 export function rowsOf(boxes,first,rows=3,gap=6){
-  const line=[...boxes].sort((a,b)=>a.x-b.x),by=boxes.find(b=>b.id===first)||line[line.length>>1],out=new Map(),kept=[]
+  const line=[...boxes].sort((a,b)=>a.x-b.x),by=typeof first==='number'?{x:first}:boxes.find(b=>b.id===first)||line[line.length>>1],out=new Map(),kept=[]
   const free=(b,r)=>kept.every(k=>k.r!==r||Math.abs(k.b.x-b.x)>=(k.b.w+b.w)/2+gap)
   // All in one row when that is enough.
   if(line.every((b,i)=>!i||b.x-line[i-1].x>=(b.w+line[i-1].w)/2+gap)){for(const b of line)out.set(b.id,0);return out}
@@ -49,6 +50,14 @@ export function rowsOf(boxes,first,rows=3,gap=6){
   }
   return out
 }
+// B1983: the thing a finger is put on: points [{id,x,y}] on the screen; the nearest within far, sideways counting full and
+// up and down half, as a thing is taller than it is wide apart (and the seller, who may be talked to, stands above the goods).
+export function under(points,x,y,far=Infinity){
+  let best=null,least=far
+  for(const q of points){const d=Math.hypot(q.x-x,(q.y-y)/2);if(d<least){least=d;best=q.id}}
+  return best
+}
+export const slides=8 // px a finger moves before it slides and is no tap
 // Where n things stand on a length from a to b: evenly, no wider apart than most.
 export function spread(n,a,b,most=.6){
   const step=Math.min(most,n>1?(b-a)/(n-1):0),from=(a+b)/2-step*(n-1)/2

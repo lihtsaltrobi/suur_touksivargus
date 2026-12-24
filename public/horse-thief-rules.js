@@ -41,6 +41,9 @@ export const mood=n=>n<.3?'vaikne':n<.55?'Muri kuulatab':n<.8?'Muri uriseb':'Mur
 // ---- The tractor: seconds after mounting till it comes, its pace, faster when far behind so that it stays in the chase, how close it catches.
 export const rouse=7,catches={near:3.6,time:1.6}
 export const tractorPace=d=>d>110?11:d>60?8.2:6.3
+// B1983: close by it slows to turn towards the horse (turn: radians between its nose and the horse); at full pace its circle is
+// wider than what it catches at, and it drove round somebody who stood still for ever.
+export const turnPace=(d,turn)=>d>15?1:Math.max(.2,Math.cos(turn))
 // ---- The patrol on the road between.
 export const halt=14
 export const passed=(x,z)=>x<1766&&Math.hypot(x-officer.x,z-officer.z)<90

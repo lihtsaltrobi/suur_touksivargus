@@ -119,6 +119,7 @@ onFrame(491,dt=>{
   set.bars.rotation.y=set.swing*1.75
   const s=solidOf();if(s)s.h=set.swing>.6?-999:s.shut
   dogs(dt,now)
+  if(set.scold&&!ui.modal){set.scold=false;back()}
   if(state.step==='ride')chase(dt,now);else{police(false)}
   const lit=run.awake||state.step==='ride';if(set.lit!==lit){set.lit=lit;set.lamp.material=set.lamp.material.clone();set.lamp.material.color.setHex(lit?0xffd98a:0x2a3550);set.lamp.material.emissive?.setHex(lit?0xc98a2a:0)}
 })
@@ -141,8 +142,8 @@ function chase(dt,now){
   if(!run.towed&&now>due){
     set.heino.visible=true
     if(!ui.modal){
-      const want=Math.min(R.tractorPace(d),d>2.5?99:0);set.v=(set.v||0)+(want-(set.v||0))*toward(1.2,dt)
-      const turn=headingTo(q,p)-o.rotation.y;o.rotation.y+=Math.max(-1.1*dt,Math.min(1.1*dt,Math.atan2(Math.sin(turn),Math.cos(turn))))
+      const turn=headingTo(q,p)-o.rotation.y,want=Math.min(R.tractorPace(d),d>2.5?99:0)*R.turnPace(d,turn);set.v=(set.v||0)+(want-(set.v||0))*toward(want<(set.v||0)?3:1.2,dt)
+      o.rotation.y+=Math.max(-1.1*dt,Math.min(1.1*dt,Math.atan2(Math.sin(turn),Math.cos(turn))))
       q.x-=Math.sin(o.rotation.y)*set.v*dt;q.z-=Math.cos(o.rotation.y)*set.v*dt;q.y=floor(q.x,q.z)+.04
       if(now>(set.shout||0)){set.shout=now+7;bubble(o,'„'+R.words.shouts[Math.floor(now/7)%R.words.shouts.length]+'"',3.4);sound.horn(d,q)}
       set.close=d<R.catches.near?(set.close||0)+dt:0
@@ -156,8 +157,12 @@ function chase(dt,now){
   }
 }
 function caught(){
-  R.next(state,'caught');if(mounted())off();sendHome(id());run=R.newRun();save();back();sound.bark(false,20)
-  show('Heino',R.words.caught,[['Proovin uuesti',()=>{w.destination={x:R.paddock.x,z:R.paddock.z}}],['Aitab hobustest',quit]],{who:()=>set?.heino||p,sudden:true})
+  R.next(state,'caught');if(mounted())off();sendHome(id());run=R.newRun();save();sound.bark(false,20)
+  // B1983: he gets down and stands before the player as long as he speaks; hidden, he had only a card to say it with.
+  const q=set.tractor.position,d=Math.hypot(q.x-p.x,q.z-p.z)||1,far=Math.max(4.5,d),x=d>.8?(q.x-p.x)/d:-Math.sin(p.a||0),z=d>.8?(q.z-p.z)/d:-Math.cos(p.a||0)
+  set.v=set.close=0;set.scold=true;hold(set.tractor,{x:p.x+x*far,z:p.z+z*far})
+  outside.add(set.heino);set.heino.visible=true;hold(set.heino,{x:p.x+x*1.9,z:p.z+z*1.9});faceToward(set.heino,p.x,p.z)
+  show('Heino',R.words.caught,[['Proovin uuesti',()=>{w.destination={x:R.paddock.x,z:R.paddock.z}}],['Aitab hobustest',quit]],{who:()=>set?.heino,sudden:true})
 }
 function halted(){
   sound.whistle(distance(R.officer));const me=riding();if(me)me.s.speed=0;p.speed=0
