@@ -74,7 +74,8 @@ test('the rooms use only pieces and colours there are, and their colliders are a
     const m=await import('../public/plugins/'+name+'/index.js')
     look(name,build(w=>{try{m.enter(w)}finally{try{m.exit()}catch{/* half built without a player */}}}),was)
   }
-  const t=lot();build(()=>office(t,[]));assert.equal(key(t.solids),'0f86321c6f');assert.ok(t.officeRooms.g)
+  // B1968: with the shaft of the lift and its little house on the roof.
+  const t=lot();build(()=>office(t,[]));assert.equal(key(t.solids),'af76bd9dc7');assert.ok(t.officeRooms.g)
   assert.ok(all.size>=45,all.size+' pieces used')
 })
 test('a room becomes one mesh; stretched and mirrored pieces keep their faces outwards',()=>{

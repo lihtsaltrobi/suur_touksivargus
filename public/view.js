@@ -256,6 +256,7 @@ export function view(minutes,dt){
   }
   // B1115: pulled in at once by a wall, slid back out once clear (not while aiming, which has its own ease).
   d=arm.d=G.zoom>.01||riding?d:reach(arm.d,d,blocked,dt)
+  if(G.indoor?.arm)d=arm.d=Math.min(d,G.indoor.arm(at,vx,vz)) // B1968: inside the lift with the player
   let y=Math.max(at.y+.44,height+d*Math.tan(G.pitch))
   // A passenger looking up from a hillside street keeps the camera above the ground.
   if(riding)y=Math.max(y,floor(at.x+vx*d,at.z+vz*d)+.5)
@@ -267,11 +268,13 @@ export function view(minutes,dt){
   if(!G.indoor)for(const b of G.lids||[])if(b.base>at.y+1.2&&b.base<y+.4&&at.x>b.minX-d-1&&at.x<b.maxX+d+1&&at.z>b.minZ-d-1&&at.z<b.maxZ+d+1)
     for(let u=0;u<=d;u+=.5)if(inside(b,at.x+vx*u,at.z+vz*u,.3)){lid=Math.min(lid,b.base-.4);break}
   y=Math.max(at.y+.44,Math.min(y,lid))
+  if(G.indoor?.within)y=G.indoor.within(at.x+vx*d,at.z+vz*d,y) // B1968: over the steps behind, under those above
   camera.position.set(at.x+vx*d,y,at.z+vz*d)
   // B1114: the camera follows a soft anchor: up and down gently, sideways on foot only a touch behind.
   const k=skiing(p.ride)?follow.ski:kind?follow.ride:follow.walk,steadyAim=1-G.zoom
   if(!anchor.set||riding||G.passenger||Math.hypot(at.x-anchor.x,at.y-anchor.y,at.z-anchor.z)>follow.snap){Object.assign(anchor,{x:at.x,y:at.y,z:at.z,vx:0,vy:0,vz:0,set:true})}
   else{
+    if(G.indoor?.carries){anchor.y=at.y;anchor.vy=0} // B1968: in a lift
     ;[anchor.y,anchor.vy]=spring(anchor.y,anchor.vy,at.y,k.up,dt)
     if(k.side){;[anchor.x,anchor.vx]=spring(anchor.x,anchor.vx,at.x,k.side,dt);[anchor.z,anchor.vz]=spring(anchor.z,anchor.vz,at.z,k.side,dt)}
     else{anchor.x=at.x;anchor.z=at.z;anchor.vx=anchor.vz=0}

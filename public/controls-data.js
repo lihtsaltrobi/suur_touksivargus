@@ -20,7 +20,7 @@ export const bindings=[
   {keys:['CapsLock'],short:'aeglaselt',group:L,where:'jalgsi',text:'Aeglane kõnd sisse või välja. Shift jookseb ka siis.'},
   {keys:['Space'],short:'hüppa',group:L,where:'jalgsi',text:'Hüppa. Seina ees hoia all, et katusele ronida; lase lahti ja vajuta uuesti seinahüppeks. Auto, madala müüri või aia ees hoia all, et üles või üle ronida. Auto katusel ja kapotil saab seista ning sõitev auto või buss viib kaasa.'},
   {keys:['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'],short:'vaata',group:L,where:'ilma hiireta',text:'Pööra ja vaata ringi, kui hiir pole mängu küljes.'},
-  {keys:['KeyE','Space','KeyA','KeyD','KeyW','KeyS'],group:L,where:'paraplaaniga',text:'E laenutab Patkuli vaateplatvormil või Toompuiestee 35 katusel (trepikojast üles) paraplaani €5 eest. Hüppa alla ja vajuta õhus Space: kuppel avaneb. A ja D pööravad, W lendab kiiremini, S aeglasemalt; S vahetult enne maad annab pehme maandumise. Patkulil saab valida ka punktilennu: rõngad, märk ja edetabel, E viib kohe uuesti üles. Maandu maale, katusele või vette; sein paneb kupli korraks kokku.'},
+  {keys:['KeyE','Space','KeyA','KeyD','KeyW','KeyS'],group:L,where:'paraplaaniga',text:'E laenutab Patkuli vaateplatvormil või Toompuiestee 35 katusel (liftiga üles) paraplaani €5 eest. Hüppa alla ja vajuta õhus Space: kuppel avaneb. A ja D pööravad, W lendab kiiremini, S aeglasemalt; S vahetult enne maad annab pehme maandumise. Patkulil saab valida ka punktilennu: rõngad, märk ja edetabel, E viib kohe uuesti üles. Maandu maale, katusele või vette; sein paneb kupli korraks kokku.'},
   {keys:['KeyG'],short:'kuku',group:L,where:'jalgsi linnas',text:'Kuku pikali ja tõuse uuesti.'},
   {keys:['Comma'],short:'vaade',group:L,where:'jalgsi ja sõidukis',text:'Vaheta vaadet ringiratast: kolmas isik, esimene isik (autos kapotil) ja kinokaamera.'}, // B1134, B1135
   {keys:['Period'],short:'õlg',group:L,where:'jalgsi',text:'Vaheta kaamera õlga (ka hiire keskmine nupp). Seina ees läheb kaamera ise teise õla taha.'}, // B1124
@@ -121,6 +121,7 @@ export const bindings=[
   {keys:['KeyE'],spot:true,where:'kaugbussi keskel',text:'Tasuta kohv: tõuse G-ga püsti, pöördu automaadi poole, E. Joo F-iga.'},
   {keys:['KeyE'],spot:true,where:'sinine koolimarker',text:'Viktoriin (viis õiget annab 10% kiirema jooksu) või Inimkonna viimane eksam: vastus hiirega või 1–6.'},
   {keys:['KeyE'],spot:true,where:'kontori arvuti',text:'Programmeerimistöö: vali õige rida, käivita testid, anna pilet üle. Või Mängi: Raudkoridor.'},
+  {keys:['KeyE'],spot:true,where:'Toompuiestee 35 liftis',text:'E kutsub lifti ja vajutab nuppu, mida vaatad; 0, 3 ja 4 sõidavad kohe fuajeesse, kontorisse ja katusele.'},
   {keys:['KeyE'],spot:true,where:'kontori ukse ees hommikul 9.30–10.00',text:'Räägi püstijala-koosolekul ise: vali, mida tegid eile, mida teed täna ja mis takistab.'},
   {keys:['KeyE'],spot:true,where:'kontori külmik',text:'Poeskäik Toidupoodi Kupee tänaval.'},
   {keys:['KeyE'],spot:true,where:'stardikaar Hirvepargis',text:'Linnajooks: start kümme sekundit pärast liitumist.'},

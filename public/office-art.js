@@ -2,7 +2,7 @@
 // the facade from the tile's building data, the Lokilind salon on street level, the lobby
 // stairwell and the Industry62 floor on the 3rd floor. wall(u,v,w,d,h,color) also adds a collider.
 import {T,group,box,cyl,orb,sign,ink,white,yellow} from './art.js'
-import {level,storey,stair,salon} from './office-rules.js'
+import {level,storey,salon} from './office-rules.js'
 import {shell,parking,lettering} from './office-shell.js'
 import {late} from './build-steps.js'
 
@@ -60,22 +60,9 @@ export function* windows(g){
     box(g,hair?0x8a2d5a:0x9c2735,8.675,3.27,z,.098,.225,2.91)
   }
 }
-function door(g,y,v,label,face=0x8f9aa6){
-  const d=group(g,-6.72,y,v,Math.PI/2)
-  box(d,ink,0,1.35,0,1.85,2.7,.1)
-  box(d,face,0,1.29,.07,1.57,2.58,.1)
-  box(d,0xc7dbe8,0,1.85,.14,.9,.7,.04)
-  orb(d,white,.56,1.1,.19,.14,.14,.14)
-  sign(d,label,0,3.05,.08,2.5,.5,'#2a3444','#ffffff')
-  return d
-}
-// Street level: the lobby with the stairwell door and the floor board, and the salon behind a
+// Street level: the lobby (its lift, stairs and board are office-core-art.js) and the salon behind a
 // low partition. The salon chair itself (and its collider) stays in city.js with `barber`.
 export function* lobby(g,wall){
-  door(g,0,stair.v,'TREPIKODA')
-  sign(g,'0 · '+salon.name+' juuksur',-6.74,2.05,3.9,1.7,.3,berry,'#ffe9f2').rotation.y=Math.PI/2
-  if(late())yield
-  sign(g,'3 · Industry62',-6.74,1.65,3.9,1.7,.3,'#151e2f').rotation.y=Math.PI/2
   wall(-1,10,3.6,.9,.45,null) // the benches; B1828: the furniture here and upstairs is drawn by office-furniture.js
   // Salon: partition, second station, wash basin, reception and a waiting sofa.
   wall(-3,-2.3,8,.15,1.1,0xe3c3d1)
@@ -95,11 +82,10 @@ export function* lobby(g,wall){
   box(g,0x6b4a33,-2.2,1.5,-17.7,2.3,1.9,.2)
 }
 // The 3rd floor, drawn in `up` (a group at y=level): carpet, lights, the desks moved up from
-// street level, the stairwell door, a coffee corner and the welcome sign.
+// street level, a coffee corner and the welcome sign.
 export function* officeFloor(up,wall){
   box(up,0x55657a,0,.02,0,13.4,.04,35.4)
   for(let v=-15;v<16;v+=6)box(up,0xfff6dc,-.5,storey-.05,v,6,.05,.5)
-  door(up,0,stair.v,'TREPIKODA · 3. korrus')
   for(const d of [-1,1])for(let i=4;i<17;i+=4)wall(-1,d*i,3,1,.86,null)
   wall(-6.5,-3,.9,1.6,.95,null)
   if(late())yield

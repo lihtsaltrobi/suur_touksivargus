@@ -79,7 +79,7 @@ onFrame(598.4,dt=>{
   if(kept&&Math.hypot(me.position.x-from.x,me.position.z-from.z)>600)rebase(me)
   write(me)
   const l=((head-1+R.most)%R.most)*wide,up=ring[l+1]-ring[l+col.g]
-  if(up>(skiing(p.ride)?45:80))air+=1/R.rate
+  if(up>(skiing(p.ride)?45:80)&&!G.grounded)air+=1/R.rate
   else{if(air>=(skiing(p.ride)?.5:p.ride?.7:1.1)&&!p.fall)mark('trick');air=0}
   if(!!p.fall!==fell){fell=!fell;if(fell&&skiing(rides[(head+R.most-3)%R.most]))mark('crash')} // off the skis
   if(w.wanted>0)chased+=1/R.rate

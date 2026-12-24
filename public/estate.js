@@ -115,7 +115,7 @@ function draw(){
   const mine=el('div');mine.id='estateMine'
   mine.append(el('h3','Minu kodud','margin:10px 0 4px'))
   const homes=[...(flatDeed()?[starterHome]:[]),...owned.map(id=>byId[id]),...moreHomes.flatMap(f=>f())]
-  if(!homes.length)mine.append(el('p','Sul pole veel kodu. Korter 62 on Toompuiestee 35 trepikojas.'))
+  if(!homes.length)mine.append(el('p','Sul pole veel kodu. Korter 62 on Toompuiestee 35 fuajees.'))
   for(const h of homes){
     const row=el('div',null,'margin:3px 0');row.dataset.mine=h.id
     row.append(el('span',h.title+' · '+h.street+', '+h.city+' · '+h.m2+' m² '),

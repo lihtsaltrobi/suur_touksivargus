@@ -95,6 +95,7 @@ import './tookassa.js' // B1698: health insurance by work, the Töötukassa
 import './club-girls.js' // B1576
 import './concerts-play.js'
 import './office.js' // B910
+import './office-core.js' // B1968: the lift and the stairs of Toompuiestee 35
 import './glider.js' // B1510
 import './glider-course.js' // B1944
 import './idavirumaa.js'

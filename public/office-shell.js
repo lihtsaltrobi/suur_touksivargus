@@ -3,6 +3,7 @@
 // steel columns over open parking. Office frame of city.js: u to the street, v along it.
 import {T,group,box,cyl,sign} from './art.js'
 import {level,pitch,under,outline,crown} from './office-rules.js'
+import {core,well} from './office-core-rules.js' // B1968
 
 const green=[0x9cf0c4,0x8fe6bb,0xaaf6d0],pane=[0x1f6a70,0x2a8086,0x1a545e,0x3a9a9a,0x267379,0x1c5c66],blind=[0xb4efdf,0xdcfff4,0x6cc4b8]
 // The same look for everyone: a small hash of the bay and the storey.
@@ -24,8 +25,11 @@ function skin(){
   }
 }
 // A flat slab of the given outline at height y.
-function slab(g,line,y,color){
-  const shape=new T.Shape(line.map(([u,v])=>new T.Vector2(u,-v))),geo=new T.ShapeGeometry(shape)
+// B1968: hole [u0,u1,v0,v1]: where the lift and the stairs go through.
+function slab(g,line,y,color,[u0,u1,v0,v1]){
+  const shape=new T.Shape(line.map(([u,v])=>new T.Vector2(u,-v)))
+  shape.holes.push(new T.Path([[u0,v0],[u0,v1],[u1,v1],[u1,v0]].map(([u,v])=>new T.Vector2(u,-v))))
+  const geo=new T.ShapeGeometry(shape)
   geo.rotateX(-Math.PI/2)
   const m=new T.Mesh(geo,new T.MeshStandardMaterial({color,side:T.DoubleSide,roughness:.9}))
   m.position.y=y;m.receiveShadow=true;m.userData.own=m.userData.tileGeometry=true;g.add(m)
@@ -61,12 +65,13 @@ export function shell(g,{top,floors}){
   })
   solid.mesh(g,new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.4}))
   glass.mesh(g,new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.16,metalness:.12}))
-  slab(g,outline(),under,0x6b7275);slab(g,outline(),last+.02,0xb9b4a8);slab(g,upper,top-.06,0x8d9496)
+  const both=[core.u0,core.u1,core.v0,core.v1],lift=[core.u0,core.u1,core.v0,well.v0]
+  slab(g,outline(),under,0x6b7275,both);slab(g,outline(),last+.02,0xb9b4a8,lift);slab(g,upper,top-.06,0x8d9496,lift)
   // Terrace railing along the set-back front.
   for(const y of [.55,1.05])box(g,0xd5dbd9,6.8,last+y,-1.5,.06,.06,33)
   for(let v=-18;v<=15;v+=3)box(g,0xd5dbd9,6.8,last+.55,v,.07,1.1,.07)
   // Plant rooms and vents on the roof.
-  box(g,0x9aa3a6,-3,top+.35,4,5,1.7,9);for(const v of [-14,-24,16])cyl(g,0xa9b1b3,-3.5,top+.2,v,1.1,1.6,1.1)
+  box(g,0x9aa3a6,-3,top+.35,9.5,5,1.7,9);for(const v of [-14,-24,-19])cyl(g,0xa9b1b3,-3.5,top+.2,v,1.1,1.6,1.1)
 }
 // Steel columns and the granite wall of the parking level. wall(u,v,w,d,h,color) adds a collider.
 export const columns=[[5.4,21.2],[2.6,31.6],[-2,33.1],[-7.2,32],[-11.2,28.8],[-13,24],[-12.8,17],[2.3,-33],[4.7,-25.5],[-1.6,-40.5],[-5.2,-47]]

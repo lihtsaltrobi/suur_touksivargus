@@ -163,6 +163,7 @@ translates, but nobody has compared it.
 | `litter.js` | fallen leaves on the ground (also: byte normals/colours widened to floats under WebGPU, B1673) | drawn, not checked |
 | `surface.js` | footprints in the snow | drawn, not checked |
 | `prims-art.js` | `litMat`, the shared lit material of every model | ported |
+| `office-core-art.js` | the lamplight of the lobby, the lift and the stairs of Toompuiestee 35 (B1968) | drawn, not checked |
 | `view.js` | the clouds' material | ported |
 
 Known gaps: `wet.js` does not ask the sun's shadow map while a street dries (it dries evenly, as in full sun); screen-space

@@ -7,6 +7,8 @@ import {group,box,cyl,orb,octavia,tree,sign,ink,white,yellow,figure} from './art
 import {kitchen} from './errand.js'
 import {look,level,storey,under,outline,stall} from './office-rules.js'
 import {facade,windows,lobby,officeFloor} from './office-art.js'
+import {backWall,outside} from './office-core-art.js'
+import {core,well,head} from './office-core-rules.js'
 import {post} from './props-rules.js'
 import {thing,stand,keep} from './thing-rules.js'
 import {solid,inside} from './shapes.js'
@@ -28,6 +30,7 @@ function shellSolids(tile,top){
     tile.solids.push({line,base:under,h:top,minX:Math.min(...xs),maxX:Math.max(...xs),minZ:Math.min(...zs),maxZ:Math.max(...zs)})
   }
   part(([,v])=>v>18.2);part(([,v])=>v<-18.2);part(([u,v])=>u<-7&&Math.abs(v)<19.5)
+  return tile.solids.at(-1)
 }
 // B1732: in steps, as the rest of a tile is built (city.js); office() at once.
 export const office=(tile,plugins)=>finish(officeSteps(tile,plugins))
@@ -49,7 +52,13 @@ export function* officeSteps(tile,plugins){
   const wall=floorWall(g,0)
   // Ground floor stays open from the plaza, with clearance for the camera. Side and back walls
   // run to the roof; the front walls are drawn to the shopfront top, the storeys above are the mass.
-  wall(-7,0,.4,36,level+storey,stone)
+  // B1968: the back wall has the openings of the lift and the stairs; whoever is at them walks between walls that have them
+  // too (office-core.js), which take the place of these: `behind`.
+  const behind=[],add=b=>{tile.solids.push(b);behind.push(b)}
+  {const q=local(-7,0);add(solid(q.x,q.z,.4,36,level+storey,angle))}
+  backWall(g,stone);outside(g,stone,top)
+  const mid=(core.u0+core.u1)/2,shaft=(v0,v1,h,base)=>{const q=local(mid,(v0+v1)/2),b=solid(q.x,q.z,core.u1-core.u0,v1-v0,h,angle);if(base)b.base=base;add(b)}
+  shaft(core.v0,core.v1,under+.2);shaft(core.v0,well.v0,top+head,top-.3)
   for(const d of [-1,1]){
     wall(0,d*18,14,.45,level+storey,stone)
     const f=local(6.9,d*9.9)
@@ -59,12 +68,13 @@ export function* officeSteps(tile,plugins){
   yield* windows(g)
   box(g,0xddbfa0,0,.025,0,14,.1,36)
   // Solid storeys: slab mass up to the 3rd floor (it is that floor) and the mass above it.
-  tile.solids.push({...solid(0,0,14,36,level,angle),base:4},{...solid(0,0,14,36,top,angle),base:level+storey})
+  add({...solid(0,0,14,36,level,angle),base:4});add({...solid(0,0,14,36,top,angle),base:level+storey})
   const gap=local(6.9,0)
   tile.solids.push({...solid(gap.x,gap.z,.45,3.6,level+storey,angle),base:level-.3})
   yield;yield* facade(g,real,wall)
   // The whole glass body above the street level, as one collider per half so the office floor stays free.
-  shellSolids(tile,top)
+  behind.push(shellSolids(tile,top))
+  tile.officeCore={behind,top}
   yield* lobby(g,wall);yield
   const up=group(g,0,level,0)
   yield* officeFloor(up,floorWall(up,level));yield
