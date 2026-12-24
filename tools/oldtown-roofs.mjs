@@ -8,7 +8,7 @@
 // Pure; tools/pack-oldtown.mjs and tools/tidy-oldtown.mjs use it. Lists are metres here, [x,z] in plan, y up.
 import {ShapeUtils,Vector2} from '../public/vendor/three.module.min.js'
 
-export const RULES={grid:.5,near:.35,cap:2.5,lie:.5,cut:9,wide:1.6,share:.012,ridge:.45,square:24,flat:6,steep:60,most:12,small:6}
+export const RULES={grid:.5,near:.35,cap:2.5,lie:.5,missed:.8,step:1.6,reach:2.6,cut:9,wide:1.6,share:.012,ridge:.3,square:24,flat:6,steep:60,most:12,small:6}
 const R=Math.PI/180
 const area=l=>{let s=0;for(let i=0,j=l.length-1;i<l.length;j=i++)s+=l[j][0]*l[i][1]-l[i][0]*l[j][1];return s/2}
 export const areaOf=loops=>loops.reduce((s,l)=>s+area(l),0)
@@ -132,7 +132,7 @@ export function planes(tris,pts,walls,rules=RULES){
   const steep=(p,deg)=>{const t=Math.tan(deg*R),a=-Math.cos(p.deg*R)*t,b=-Math.sin(p.deg*R)*t;return p.mid?{...p,pitch:deg,a,b,c:p.mid[1+1]-a*p.mid[0]-b*p.mid[1]}:p}
   const done=new Set()
   for(let i=0;i<found.length;i++)for(let j=i+1;j<found.length;j++){
-    const p=found[i],q=found[j];if(!p.pitch||!q.pitch||done.has(i)||done.has(j)||Math.abs(((p.deg-q.deg)%360+360)%360-180)>1||Math.abs(p.pitch-q.pitch)>9)continue
+    const p=found[i],q=found[j];if(!p.pitch||!q.pitch||done.has(i)||done.has(j)||Math.abs(((p.deg-q.deg)%360+360)%360-180)>1||Math.abs(p.pitch-q.pitch)>5)continue
     const deg=(p.pitch*p.n+q.pitch*q.n)/(p.n+q.n);found[i]=steep(p,deg);found[j]=steep(q,deg);done.add(i).add(j)
   }
   if(!found.length)found.push({a:0,b:0,c:median(pts.map(p=>p[2])),pitch:0,deg:0,n:pts.length})
@@ -174,6 +174,16 @@ export function split(loops,pts,list,walls,rules=RULES){
   const best=on=>{const s=new Float64Array(P);for(const i of on)for(let p=0;p<P;p++)s[p]+=E[i][p];let k=0;for(let p=1;p<P;p++)if(s[p]<s[k])k=p;return [s[k],k,s]}
   const cuts=[],parts=[],cost=Math.max(rules.cut,Math.min(rules.cut*4,pts.length*cell*rules.share))
   const lines=[...new Set(walls.flatMap(w=>[w,w+90]))].map(w=>[Math.cos(w*R),Math.sin(w*R)])
+  // A low step between two slopes that meet close by is their ridge or valley, not a wall: it goes to where they meet.
+  const meet=(on,pick)=>{
+    const {n,d}=pick,side=i=>pts[i][0]*n[0]+pts[i][1]*n[1]-d,p=list[best(on.filter(i=>side(i)<0))[1]],q=list[best(on.filter(i=>side(i)>=0))[1]],line=on.filter(i=>Math.abs(side(i))<.6)
+    const a=p.a-q.a,b=p.b-q.b,c=q.c-p.c,m=Math.hypot(a,b);if(m<.12||!line.length)return pick
+    if(line.reduce((s,i)=>s+Math.abs(at(p,pts[i][0],pts[i][1])-at(q,pts[i][0],pts[i][1])),0)/line.length>rules.step)return pick
+    const u=[a/m,b/m],e=c/m,f=Math.sign(u[0]*n[0]+u[1]*n[1])||1
+    if(line.some(i=>Math.abs(pts[i][0]*u[0]+pts[i][1]*u[1]-e)>rules.reach))return pick
+    const lo=on.filter(i=>(pts[i][0]*u[0]+pts[i][1]*u[1]-e)*f<0).length
+    return lo<6||on.length-lo<6?pick:{...pick,n:[u[0]*f,u[1]*f],d:e*f,ridge:true}
+  }
   const go=(shape,on,depth)=>{
     const [err,plane,sum]=best(on)
     let pick=null
@@ -201,6 +211,7 @@ export function split(loops,pts,list,walls,rules=RULES){
         }
       }
     }
+    if(pick&&!pick.ridge)pick=meet(on,pick)
     if(pick){
       const {n}=pick;let {d}=pick
       while(shape.loops.some(l=>l.some(p=>Math.abs(p[0]*n[0]+p[1]*n[1]-d)<1e-4)))d+=2.3e-4
@@ -246,7 +257,7 @@ export function shell({parts,cuts},next,put){
   }))
   for(const list of sides.values()){
     // In order along the side, then broken where the neighbour's cover begins or its roof bends.
-    const far=list.map(e=>e.p).reduce((a,p)=>list.some(e=>e.q===p)?a:p,list[0].p),s=e=>Math.hypot(e.p[0]-far[0],e.p[1]-far[1]);list.sort((a,b)=>s(a)-s(b))
+    const way=list[0],s=e=>e.p[0]*(way.q[0]-way.p[0])+e.p[1]*(way.q[1]-way.p[1]);list.sort((a,b)=>s(a)-s(b))
     const runs=[]
     for(const {p,q,h} of list){
       const len=Math.hypot(q[0]-p[0],q[1]-p[1]),out=[(q[1]-p[1])/len,-(q[0]-p[0])/len],n=Math.max(1,Math.ceil(len/1.5)),nb=t=>{const x=lerp(p,q,Math.min(1-.05/Math.max(len,.1),Math.max(.05/Math.max(len,.1),t)));let y;for(const o of [.25,.7]){const v=next(x[0]+out[0]*o,x[1]+out[1]*o);if(v!==undefined)y=Math.max(y??-Infinity,v)}return y}
@@ -315,7 +326,15 @@ export function shell({parts,cuts},next,put){
 export function roofed(loops,tris,rules=RULES){
   loops=loops.map((l,i)=>area(l)>0===!i?l:[...l].reverse()) // the outline one way round and its yards the other: the outside is on the right
   const pts=samples(loops,surface(tris),rules.grid),walls=ways(loops)
-  const list=pts.length?planes(tris,pts,walls,rules):[{a:0,b:0,c:2.5,pitch:0,deg:0}],model=split(loops,pts,list,walls,rules)
-  const err=()=>pts.reduce((s,q)=>{const p=model.parts.find(p=>inside(p.loops,q[0],q[1]));return s+(p?Math.abs(at(p.plane,q[0],q[1])-q[2]):0)},0)/Math.max(1,pts.length)
-  return {...model,planes:list,get error(){return err()}}
+  let list=pts.length?planes(tris,pts,walls,rules):[{a:0,b:0,c:2.5,pitch:0,deg:0}],model=split(loops,pts,list,walls,rules)
+  const off=m=>pts.map(q=>{const p=m.parts.find(p=>inside(p.loops,q[0],q[1]));return p?Math.abs(at(p.plane,q[0],q[1])-q[2]):0}),sum=l=>l.reduce((a,b)=>a+b,0)
+  let wrong=off(model)
+  // Where the roof is still a storey's part off, slopes were missed: look for them there alone, and keep them if they help.
+  for(let round=0;round<3;round++){
+    const rest=pts.filter((_,i)=>wrong[i]>rules.missed);if(rest.length*rules.grid**2<rules.small*2)break
+    const more=[...list,...planes(tris,rest,walls,rules).filter(p=>!list.some(q=>Math.hypot(p.a-q.a,p.b-q.b)<.05&&Math.abs(at(p,...rest[0])-at(q,...rest[0]))<.3))];if(more.length===list.length)break
+    const next=split(loops,pts,more,walls,rules),now=off(next);if(sum(now)>sum(wrong)*.97)break
+    list=more;model=next;wrong=now
+  }
+  return {...model,planes:list,error:sum(wrong)/Math.max(1,pts.length)}
 }

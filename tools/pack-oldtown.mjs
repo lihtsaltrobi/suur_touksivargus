@@ -7,6 +7,7 @@ import {gzipSync,gunzipSync} from 'node:zlib'
 import {project} from '../public/projection.js'
 import {ShapeUtils,Vector2} from '../public/vendor/three.module.min.js'
 import {E,N,data} from '../server/geo.mjs'
+import {tidy,far} from './tidy-oldtown.mjs'
 import {inOldTown,onToompea,kinds,covers,spires} from '../public/oldtown-rules.js'
 
 const within=(l,x,z)=>{
@@ -202,6 +203,9 @@ for(const {line,t} of drawn.filter(o=>o.t.wall))for(let i=1;i<line.length;i++){
     s=f+.5
   }
 }
+// B1963: a few whole slopes for each roof instead of the survey's scraps, and the same houses for far off.
+tidy(tiles)
+writeFileSync(new URL('../public/oldtown-far.bin',import.meta.url),gzipSync(far(tiles).bytes,{level:9}))
 const out=gzipSync(JSON.stringify({source:'Maa- ja Ruumiamet LoD2 buildings; © OpenStreetMap contributors, ODbL 1.0; '+process.argv[4],tiles}),{level:9})
 writeFileSync(new URL('../server/oldtown.json.gz',import.meta.url),out)
 const list=Object.values(tiles).flat(),sum=(i,n)=>list.reduce((s,h)=>s+h[i+1].length/n,0)

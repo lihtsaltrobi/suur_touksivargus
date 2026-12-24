@@ -40,7 +40,8 @@ export function tidy(tiles){
     const o={h,x,z,floor,plans,r:Math.max(...plans.flat(2).map(p=>Math.hypot(...p))),top:surface(tris)}
     const m=plans.map(p=>roofed(p,tris))
     // The towers of the wall are round and pointed: they stay as they are; its gatehouses and passages are houses.
-    if(kind!==kinds.fort||h[9].every((v,i)=>i%10%3!==2||i%10===0||v<160)&&m.every(o=>o.error<.35))o.models=m
+    // So does what no few slopes describe (the domes of Nevski).
+    if(kind!==kinds.fort&&m.every(o=>o.error<2.5)||kind===kinds.fort&&h[9].every((v,i)=>i%10%3!==2||i%10===0||v<160)&&m.every(o=>o.error<.35))o.models=m
     if(o.models)o.top=(u,v)=>{for(const m of o.models)for(const p of m.parts)if(inside(p.loops,u,v))return at(p.plane,u,v)}
     return o
   })
