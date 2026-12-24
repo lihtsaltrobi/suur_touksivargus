@@ -18,6 +18,11 @@ export function hash(a,b,k=0,j=0){
 export const share=.34 // of the tiles that have room for one
 export const townHouses=14 // more houses on a tile than this is a village or a town
 const good=c=>c===MEADOW||c===FIELD||c===OPEN
+// Riding farms, where the horses are for riding: three of a herd are saddled. Real places of the official register (server/places.json.gz) and the
+// riding centre at Niitvälja; the herd stands on open land within `about` metres, never in the yard itself.
+export const stables=[{name:'Niitvälja',x:-23544,z:16536},{name:'Arma ratsatalu',x:92805,z:-14314},{name:'Kuusekännu ratsatalu',x:68318,z:-1888},{name:'Tori hobusekasvandus',x:5764,z:106656}]
+export const about=420
+export const stableAt=(tx,tz)=>stables.find(s=>Math.abs(s.x-tx)<about&&Math.abs(s.z-tz)<about)
 // Whether a circle of r round x,z is all open farm land: its middle a meadow or a field, no wood, water, yard, bog or park in it.
 export function open(cover,x0,z0,x,z,r){
   const mid=classAt(cover,x0,z0,x,z)
@@ -29,12 +34,13 @@ export function open(cover,x0,z0,x,z,r){
 // rail, house, water or built ground comes within r of a place.
 export function herdAt(tx,tz,cover,houses,free){
   const i=Math.round(tx/TILE),j=Math.round(tz/TILE)
-  if(!cover||houses>townHouses||hash(i,j,1)>=share)return null
-  const roll=hash(i,j,2),kind=roll<.42?'lehm':roll<.72?'lammas':'hobune',k=kinds[kind]
+  const stable=stableAt(tx,tz)
+  if(!cover||!stable&&(houses>townHouses||hash(i,j,1)>=share))return null
+  const roll=hash(i,j,2),kind=stable?'hobune':roll<.42?'lehm':roll<.72?'lammas':'hobune',k=kinds[kind]
   const n=k.least+Math.floor(hash(i,j,3)*(k.most-k.least+1)),fence=hash(i,j,4)<.62,r=Math.round((k.room*Math.sqrt(n)*.62+5+4*hash(i,j,5))*10)/10
-  for(let t=0;t<14;t++){
+  for(let t=0;t<(stable?60:14);t++){
     const reach=HALF-r-6,x=tx+(hash(i,j,10,t)*2-1)*reach,z=tz+(hash(i,j,11,t)*2-1)*reach
-    if(open(cover,tx-HALF,tz-HALF,x,z,r+3)&&free(x,z,r+4))return {id:i+':'+j,i,j,x:Math.round(x*10)/10,z:Math.round(z*10)/10,r,kind,n,fence,gate:Math.floor(hash(i,j,6)*sides(r)),saddles:kind==='hobune'?1+(hash(i,j,7)<.4):0}
+    if(open(cover,tx-HALF,tz-HALF,x,z,r+3)&&free(x,z,r+4))return {id:i+':'+j,i,j,x:Math.round(x*10)/10,z:Math.round(z*10)/10,r,kind,n,fence,gate:Math.floor(hash(i,j,6)*sides(r)),saddles:kind!=='hobune'?0:stable?Math.min(3,n):1+(hash(i,j,7)<.4)}
   }
   return null
 }

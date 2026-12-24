@@ -4,7 +4,7 @@ import {vehicles} from './motion.js'
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v))
 
 // What has springs and a body: everything on wheels but a skateboard, skis and a snowboard.
-const bare=new Set(['Skate','Ski','Board'])
+const bare=new Set(['Skate','Ski','Board','Horse'])
 export const sprung=type=>!!vehicles[type]&&!bare.has(type)
 // 0 for a light car (or anything without a driving model), up to 1 for a lorry.
 export const heft=type=>clamp(((vehicles[type]?.mass||1000)-1000)/3000,0,1)

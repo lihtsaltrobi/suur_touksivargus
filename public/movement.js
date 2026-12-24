@@ -1,4 +1,5 @@
 // Walking, climbing, jumping and being pushed: the player on foot each frame.
+import {onHorse} from './riding-rules.js'
 import {T} from './art.js'
 import {inside,solid} from './city.js'
 import {ceiling} from './office-rules.js'
@@ -184,6 +185,8 @@ export function move(dt){
   const walking=!p.ride&&!w.game
   if(w.game&&!p.ride)p.a+=arrow*dt*2
   G.pitch=tiltTo(G.pitch+tilt*dt*(G.bino?.35:1))
+  // B1800 riding.js: the horse refuses deep water, so it comes before the rides that sink.
+  if(onHorse(p.ride)&&G.horse?.(dt,{forward,side:arrow-side,sprint:!!(key('ShiftLeft')||key('ShiftRight')||stick&&pad.sprint),walk:!!key('KeyZ')||stick&&pad.amount<.5,jump:!!key('Space'),shut}))return
   const water=!w.game&&town.water(p.x,p.z,p.ride?.5:undefined)&&p.y<floor(p.x,p.z,p.y)+.65
   p.swimming=water&&!p.ride
   if(water&&p.ride){p.speed=0;dismount(false,true)}

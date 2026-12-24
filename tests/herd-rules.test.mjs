@@ -1,6 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {herdAt,panels,gateOf,animal,kinds,share,flee,settle,sides,spell,hash,TILE} from '../public/herd-rules.js'
+import {stables,stableAt} from '../public/herd-rules.js'
 import {classAt} from '../public/landcover-rules.js'
 
 const all=c=>String(c).repeat(900),clear=()=>true,day=()=>false,night=()=>true
@@ -47,4 +48,8 @@ test('B1800: a frightened one runs from the noise, stays in its fence and walks 
   for(;t<1.5;t+=.02){off=settle(q,h,x,z,t,.02,1);far=Math.max(far,q.x)}
   assert.ok(far>1&&Math.hypot(x+q.x-h.x,z+q.z-h.z)<=h.r-1.1);for(;off&&t<60;t+=.02)off=settle(q,h,x,z,t,.02,1)
   assert.equal(off,false);assert.equal(q.x,0)
+})
+test('B1800: at a riding farm the herd is of horses, three with a saddle',()=>{
+  for(const s of stables){const tx=Math.round(s.x/TILE)*TILE,tz=Math.round(s.z/TILE)*TILE,h=herdAt(tx,tz,all(3),30,clear);assert.equal(stableAt(tx,tz),s);assert.equal(h.kind,'hobune');assert.equal(h.saddles,3)
+    assert.equal(herdAt(tx,tz,all(6),3,clear),null)}
 })

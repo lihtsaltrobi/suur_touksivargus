@@ -153,7 +153,9 @@ function update(){
     for(const q of [p,...(w.others||[])]){
       const o=G.actors.get(q===p?'me':q.id)
       if(!o?.visible||q.room&&q.room!=='city')continue
-      if(skiing(q.ride))skier(o);else if(q.ride){car(shapeType(q.ride,q.cab,q.color),o);mirror.vehicle(q.ride,o.position.x,o.position.y,o.position.z,o.rotation.y,q.color)}
+      if(skiing(q.ride))skier(o)
+      else if(q.ride==='Horse'){if(!o.going?.aloft){const {x,y,z}=o.position,s=Math.sin(o.rotation.y)*.55,c=Math.cos(o.rotation.y)*.55;for(const d of [1,-1])person(x-s*d,y,z-c*d)}} // B1800: under its fore and its hind legs
+      else if(q.ride){car(shapeType(q.ride,q.cab,q.color),o);mirror.vehicle(q.ride,o.position.x,o.position.y,o.position.z,o.rotation.y,q.color)}
       else{person(o.position.x,o.position.y,o.position.z);mirror.person(o.position.x,o.position.y,o.position.z)}
     }
     const cx=camera.position.x,cz=camera.position.z,r2=range*range,near=(x,z)=>(x-cx)**2+(z-cz)**2<=r2

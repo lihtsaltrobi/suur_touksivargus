@@ -22,6 +22,8 @@ import {seatOf,sit} from './seats.js'
 import {gone} from './glass-rules.js'
 import {shards} from './glass-shards.js'
 import {skiing} from './ski.js'
+import {onHorse} from './riding-rules.js'
+import {saddle,ride as rideHorse} from './horse-rider.js' // B1800
 import {G,onFrame,onSetup,testApi,p,w,net,town,scene,slope,acts,copter,distance,cover,floor,camera} from './game.js'
 import {roadPitch} from './motion.js'
 import {roadRoll,settle as tiltTo} from './ground-contact-rules.js'
@@ -133,14 +135,15 @@ export function syncActors(dt){
       if(o)dispose(o)
       o=group(scene);o.style=style;o.glassOf=q.ride;actors.set(id,o)
       if(banking(q.ride)||skiing(q.ride))o.bike=group(o) // B1151: everything that banks into a bend, the kick scooter too; B1887: skis turn over
-      if(q.ride)breakage(q.cab?taxiCar(o,q.wear,q.tyres,q.crush,q.color):q.patrol?patrolCar(o,q.wear,q.tyres,q.ride,q.crush):q.mupo?mupoCar(o,q.wear,q.tyres,q.crush):vehicle(o.bike||o,q.ride,q.color,q.wear,q.tyres,undefined,q.crush),
+      if(onHorse(q.ride))saddle(o,q) // B1800
+      else if(q.ride)breakage(q.cab?taxiCar(o,q.wear,q.tyres,q.crush,q.color):q.patrol?patrolCar(o,q.wear,q.tyres,q.ride,q.crush):q.mupo?mupoCar(o,q.wear,q.tyres,q.crush):vehicle(o.bike||o,q.ride,q.color,q.wear,q.tyres,undefined,q.crush),
         q.glass,q.lamps) // B1148: crush, B1149: glass and lamps
       // B1149: another player's pane that went since flies in shards here too (the driver's own client throws its own).
       o.glass=q.glass||0
       if(q!==p&&q.ride===before?.glassOf&&before?.glass!==undefined)for(const i of gone(before.glass,o.glass))shards({type:q.ride,x:q.x,y:q.y,z:q.z,a:q.a},i)
       if(falling)o.pose=tumble(since,Number.isFinite(q.fallAngle),spill(q.bail)) // B1809: spill, out of a moving car
       else if(cuffed(q))o.pose=model=>cuffPose(model,q.act.k) // B1666: pinned or hogtied by the police, instead of the walk below
-      if(!enclosed(q.ride)){
+      if(!enclosed(q.ride)&&!o.body){
         o.body=person(o.bike||o,q.look,q.profile,scooter(q.ride)||!!seatOf(q));o.body.userData.outline()
         o.body.position.y=q.ride==='Moto'?-.016:skiing(q.ride)?.05:q.ride?.23:0
       }
@@ -174,7 +177,7 @@ export function syncActors(dt){
     else if(bus){const s=((+q.id||0)%5-2)*1.4;o.position.set(bus.x-Math.sin(bus.a)*s,bus.y+(bus.k.floor??.35),bus.z-Math.cos(bus.a)*s);o.rotation.y=bus.a}
     // The name tag would sit in the roof, so it floats above the vehicle while they ride (higher over a coach); B1787: and
     // above an umbrella.
-    const lift=bus?bus.k.tag??.9:q.umbrella?.36:0
+    const lift=bus?bus.k.tag??.9:onHorse(q.ride)?.75:q.umbrella?.36:0
     if(o.tag&&o.lift!==lift){o.lift=lift;for(const [m,y] of [[o.tag,2.52],[o.bar,2.17],[o.fame,1.99],[o.stars,starsAt]])if(m)m.position.y=y+lift}
     // B1628: another player's wanted stars over the name tag, from the snapshot (the server's level, or in shadow mode
     // what their page says); drawn anew only when the count changes.
@@ -184,7 +187,7 @@ export function syncActors(dt){
       o.starN=stars
       if(stars)o.stars=sign(o,'★'.repeat(stars),0,starsAt+(o.lift||0),0,.3+stars*.2,.3,'#122c43','#ffd23f',true)
     }
-    if(q.ride&&q.room==='city'&&!skiing(q.ride)){
+    if(q.ride&&q.room==='city'&&!skiing(q.ride)&&!onHorse(q.ride)){
       const pitch=roadPitch(q.ride,o.position.x,o.position.z,a,floor)
       // B1142: and rolled with the ground across, eased over a kerb (ground-contact-rules.js).
       o.roll=tiltTo(o.roll,roadRoll(q.ride,o.position.x,o.position.z,a,floor),dt)
@@ -271,6 +274,7 @@ export function syncActors(dt){
     serveHand(o,q)
     acts.play(o,q,G.elapsed)
     slope.pose(o,q,q===p?null:at&&tracks.get(q.id)?.time)
+    if(o.going)rideHorse(o,q,dt,q===p)
     drawWing(o,q) // B1510: the paraglider's canopy and the harness pose
   }
   for(const id of tracks.keys())if(!online.has(id))tracks.delete(id)

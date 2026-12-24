@@ -1,4 +1,5 @@
 // The sky, the daylight and the third-person camera behind the player.
+import {onHorse} from './riding-rules.js'
 import {T,orb,group,batch,white} from './art.js'
 import {feet} from './foot-clock.js'
 import {inside,solid} from './city.js'
@@ -224,11 +225,12 @@ export function view(minutes,dt){
   if(camera.fov!==fov){camera.fov=fov;camera.updateProjectionMatrix()}
   // A passenger watches the bus or tram from behind and above, outside the body.
   let d=G.passenger?13+G.passenger.k.length*(G.passenger.k.sections-1)/2:enclosed(kind)?7.7+bulk(kind):3.79+((gun().scope?.25:zoomed.distance)-3.79)*G.zoom
+  if(onHorse(kind))d+=1.5 // B1800: the rider sits higher and the horse is longer than a bicycle
   d+=(G.camMode?.d||0)*(1-G.zoom) // B1126, B1116: further back running and at speed
   d*=pull(G.pitch) // B1471
   d*=1+(viewZoom(kind||G.passenger?'ride':'foot',dt)-1)*(1-G.zoom) // B1780: the wheel's nearer or further, not while aiming
   if(chase)d+=chase.back
-  let height=at.y+(G.passenger?3.6:enclosed(kind)?1.65+bulk(kind)*.14:1.63)+(G.camMode?.h||0)*(1-G.zoom)
+  let height=at.y+(G.passenger?3.6:enclosed(kind)?1.65+bulk(kind)*.14:onHorse(kind)?2.35:1.63)+(G.camMode?.h||0)*(1-G.zoom)
   if(riding){rode.yaw=wrap(yaw);rode.d=d;rode.h=height-at.y}
   else if(rode.e){d=blend(d,rode.d,rode.e);height=blend(height,at.y+rode.h,rode.e)}
   // On foot the character stands on the left third and the crosshair stays clear.

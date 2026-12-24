@@ -74,7 +74,7 @@ export function talker(seed,t){
 // The voices' plain pitch from who they are; the same pair always sounds the same.
 export function pitch(seed,k,woman){const r=random(seed*7+k)();return (woman?192:106)+r*28}
 // Riding these the player is in the open air (players-rules.js cars); in any other vehicle behind glass.
-export const open=new Set(['Bolt','Moto','Bike','Cargo','Quad','Skate','Solo','Ski','Board'])
+export const open=new Set(['Bolt','Moto','Bike','Cargo','Quad','Skate','Solo','Ski','Board','Horse'])
 export const closed=ride=>!!ride&&!open.has(ride)
 // Loud beside a pair, gone at `heard` metres; quieter and duller from inside a car.
 export const level=(m,closed)=>(m>=heard?0:Math.min(1,1/(1+Math.max(0,m-1.5)/4))*Math.min(1,(heard-m)/10))*(closed?.35:1)

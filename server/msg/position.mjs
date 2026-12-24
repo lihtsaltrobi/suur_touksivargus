@@ -12,6 +12,7 @@ import {wheelSpots,validTyres} from '../../public/tyres.js'
 import {validCrush} from '../../public/crush-rules.js'
 import {validGlass,validLamps} from '../../public/glass-rules.js'
 import {validAct} from '../../public/fists.js'
+import {onHorse,top as horseTop} from '../../public/riding-rules.js'
 import {validColor,playerName,validRep,petOf,droneOf,validBus,standOf} from '../state.mjs'
 import {transitLines} from '../geo.mjs'
 import {seatOf} from '../../public/seats.js'
@@ -69,7 +70,7 @@ export const presence={
     if(r==='prangli'&&!w.contest.holds({uid:p.uid,name:playerName(name)},now))return true // B924: only this week's holder, by identity (B1368)
     if(r!==p.room&&venue?.kind==='peidik'&&!mayEnter(w,p,r))return true // B1740: a hideout's own room is its members'
     // B1369: a jump the server does not grant keeps the last accepted room and spot for now.
-    const go=typeof ride==='string'&&(Object.hasOwn(vehicles,ride)||skiing(ride))?ride:''
+    const go=typeof ride==='string'&&(Object.hasOwn(vehicles,ride)||skiing(ride)||onHorse(ride))?ride:''
     const next={room:r,x,z,ride:go,seat:!!seatOf(m.pos),bus:validBus(m.pos.bus),heli:!!validHeli(m.pos.heli),boat:!!validBoat(m.pos.boat)}
     if(w.leaps.step(c.leap??={},p,next,now,p.venue)==='held')({room:r,x,y,z}=p)
     const was=p.room
@@ -103,7 +104,7 @@ export const presence={
       patrol:(ride==='Car'||ride==='Van')&&m.pos.patrol===true,
       vest:r==='city'&&m.pos.vest===true||undefined, // B1014: body armour
       // Passengers read the driver's speed before boarding; a passenger names the driver and seat.
-      speed:ride&&Number.isFinite(m.pos.speed)?Math.max(-40,Math.min(40,m.pos.speed)):undefined,
+      speed:ride&&Number.isFinite(m.pos.speed)?Math.max(-40,Math.min(onHorse(ride)?horseTop:40,m.pos.speed)):undefined,
       seat:ride?undefined:seatOf(m.pos)||undefined,
       rideKey:ride||m.pos.roll?validKey(m.pos.rideKey):undefined, // B1604, B1809 (jumped out, the car rolls on with them): passengers find this driver again by it after a reconnect
       // B905: the hitchhiker the driver picked up, drawn in that seat for everyone.

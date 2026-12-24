@@ -1,4 +1,5 @@
 // Vehicles and crates: parked rides, getting in and out, driving, stealing, the train.
+import {onHorse} from './riding-rules.js'
 import {remember} from './grudge.js'
 import {arrivalFade} from './arrival-fade.js'
 import {vehicle,breakage,brokenSamples,crate,dispose,thin,cycleParts} from './art.js'
@@ -202,6 +203,7 @@ export function unseat(){
 export function dismount(crash=false,water=false){
   if(cab.riding)return cab.leave()
   if(skiing(p.ride))return slope.off(crash)
+  if(onHorse(p.ride))return G.horseOff(crash) // B1800
   if(sinking)return
   sinking=water
   const v=entryOf()

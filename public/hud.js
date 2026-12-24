@@ -151,7 +151,8 @@ export function updateSpeed(p){
   }
   if(dial.hidden)dial.hidden=false
   // B1650: the scooter's battery is read here, not on the button that gets off.
-  const battery=typeof p.charge==='number'?charge(p.charge):''
+  // B1800: a horse's breath stands in the same place.
+  const battery=p.ride==='Horse'?'Hingamine '+Math.round((G.breath??1)*20)*5+' %':typeof p.charge==='number'?charge(p.charge):''
   if($('charge').textContent!==battery){$('charge').textContent=battery;$('charge').hidden=!battery}
   const value=String(Math.round(Math.hypot(p.speed||0,p.side||0)*3.6))
   if(dial.firstChild.textContent!==value)dial.firstChild.textContent=value
