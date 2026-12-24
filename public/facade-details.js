@@ -166,13 +166,14 @@ export function houseDetails(kits,h){
       low:floorAt(...point(front,front.len/2,twOut+.4))})
     doors.push({i:front.i,u:front.len/2,w:tw.w,top:Infinity,kind:free(x,z,[front.nx,front.nz])?'tower':'none',out:twOut,dw:.95,sw:tw.w,step,landing})
   }
-  // Wooden balcony stacks on a Tallinna maja's yard side: posts from the ground, a deck, boarded rail and cap a floor.
+  // Wooden balcony stacks on a Tallinna maja's yard side: posts from the ground up to their roof (B1965: they ended at the
+  // top rail and the roof hung loose), a deck, boarded rail and cap a floor.
   if(kit.woodStack&&back&&back.len>=9&&floors>=2){
     const n=[back.nx,back.nz],t=[n[1],-n[0]],bw=2.6,bd=1.25
     for(const u of back.len>=17?[back.len*.27,back.len*.73]:[back.len/2]){
-      const [x,z]=point(back,u),railTop=y+(floors-1)*rise+1
+      const [x,z]=point(back,u),top=roof-.1
       doors.push({i:back.i,u,w:bw,top:Infinity,kind:'stack'})
-      for(const s of [-1,1])kits.slab(x+t[0]*s*(bw/2-.07),(y+railTop)/2,z+t[1]*s*(bw/2-.07),n,.12,railTop-y,.12,PAINT.wood,{out:bd-.13})
+      for(const s of [-1,1])kits.slab(x+t[0]*s*(bw/2-.07),(y+top)/2,z+t[1]*s*(bw/2-.07),n,.12,top-y,.12,PAINT.wood,{out:bd-.13})
       for(let j=1;j<floors;j++){
         const f=y+j*rise
         kits.slab(x,f-.05,z,n,bw,.1,bd,PAINT.deck)
