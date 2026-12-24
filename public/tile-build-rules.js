@@ -26,6 +26,11 @@ export function choose(tiles,hand,x,z,X=x,Z=z,air=false,{vx=0,vz=0,done=1,late=f
   const drop=!!hand&&(hand.dirty||!tiles.includes(hand)||first&&(standing(next,x,z,40)||late&&done<.5&&!hand.spared&&way(next)<=REACH))
   return {next,drop}
 }
+// B1984: a tile whose own model (the Christmas market's, the ski lifts') is not here yet is not begun: one begun stands in
+// the way of all the others, as only one is built at a time, and a second half-built one would cost memory. After HELD ms
+// it is begun all the same and its part waits as before. lacks(t): whether the model is missing.
+export const HELD=10000
+export const begun=(t,lacks,now)=>!lacks(t)||now-(t.lacking??=now)>=HELD
 export const AHEAD=8 // seconds, for choose()
 export const REACH=30 // seconds: a tile the way leads into within them is on the way
 // B1837: seconds until one going vx,vz m/s straight on comes within 40 m of tile t: 0 if there, Infinity if never or when

@@ -134,7 +134,9 @@ export function casts(root){
 // Returns ready(); the count and the time go to the console.
 // B1837: a few programs at a time, the next only when the driver has built those: all at once (about 200) they filled
 // its queue for seconds, and whatever the picture itself needed meanwhile waited at the end of it with the frame.
-const batch=6,mostSteps=80
+// B1984: one at a time. Where the driver translates in the graphics process itself, six to nine at once held the picture
+// for up to a second each time (the light switched to another tier: 1.0 to 1.2 s before, 0.4 s after).
+const batch=1,mostSteps=160
 export function ahead(wanted=variants.filter(v=>!v.asked)){
   if(isWebGPU(renderer)||!wanted.length)return ()=>true
   const t0=performance.now(),before=renderer.info.programs.length
@@ -184,11 +186,11 @@ function some(seen,most,any){
     for(const m of Array.isArray(o.material)?o.material:[o.material]){const key=m.uuid+kind;if(!seen.has(key)){todo.push([o,key]);break}}
   })
   const n=renderer.info.programs.length
+  const full=()=>renderer.info.programs.length-n>=most
   let i=0
-  while(i<todo.length&&renderer.info.programs.length-n<most){
-    const part=todo.slice(i,i+=16)
-    renderer.compile({traverse:fn=>{for(const [o] of part)fn(o)},traverseVisible(){}},camera,scene)
-    for(const [,key] of part)seen.add(key)
+  while(i<todo.length&&!full()){
+    const end=Math.min(todo.length,i+16)
+    renderer.compile({traverse:fn=>{for(;i<end&&!full();i++){fn(todo[i][0]);seen.add(todo[i][1])}},traverseVisible(){}},camera,scene)
   }
   return i<todo.length
 }

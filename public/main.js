@@ -44,6 +44,7 @@ import './features.js'
 import {promptEvery} from './lod-rules.js'
 import {G,witness,cover,onFrame,onUi,afterUi,runFrame,runUi,runDrawn,runPrompt,testObject,runEvent,distance,floor,down,share,runSetup,copter,acts,talk} from './game.js'
 import {lights} from './view.js'
+import {headlamp} from './lamps.js'
 import {tone,rolloff} from './light-rules.js'
 import {patch} from './tone-rules.js'
 import {toneMapping} from './tone.js'
@@ -113,7 +114,7 @@ renderer.toneMapping=toneMapping();renderer.toneMappingExposure=tone.exposure //
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(59,1,.05,1100)
 scene.background=new T.Color(0x86d6ff);scene.fog=new T.Fog(0xcce6eb,58,365)
 share({canvas,renderer,scene,camera})
-const sun=lights()
+const sun=lights();headlamp()
 function size(){
   renderer.setPixelRatio(pixels()) // B1385: fewer on a slow graphics card, B1582: and within the pixel budget
   renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()

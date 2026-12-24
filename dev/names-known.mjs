@@ -16,7 +16,7 @@ export const page=words(everywhere+` window self document location history local
   KeyboardEvent PointerEvent MouseEvent ProgressEvent MutationObserver ResizeObserver Worker DOMParser prompt
   Option Image Audio ImageData ImageBitmap Path2D OffscreenCanvas createImageBitmap VideoFrame MediaStream RTCPeerConnection
   HTMLElement HTMLScriptElement HTMLCanvasElement HTMLImageElement HTMLVideoElement HTMLButtonElement CanvasRenderingContext2D OfflineAudioContext
-  WebGLRenderingContext WebGL2RenderingContext GPUBufferUsage GPUMapMode GPUTextureUsage GPUShaderStage
+  WebGLRenderingContext WebGL2RenderingContext WebGLProgram GPUBufferUsage GPUMapMode GPUTextureUsage GPUShaderStage
   XRWebGLBinding XRWebGLLayer XRRigidTransform __THREE_DEVTOOLS__`)
 export const worker=words(everywhere+` self postMessage onmessage location OffscreenCanvas createImageBitmap ImageData`)
 export const node=words(everywhere+` process Buffer setImmediate clearImmediate`)

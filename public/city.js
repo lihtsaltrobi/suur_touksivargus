@@ -52,12 +52,12 @@ import {spot,owns} from './venues.js'
 import {T,group,cyl,orb,sign,ink,batching,dispose} from './art.js'
 import {serials,changedBy,tileKey} from './standing.js'
 import {freeze,hold,clearOut} from './freeze.js'
-import {choose,standing,allowance,arrival,AHEAD,REACH} from './tile-build-rules.js'
+import {choose,begun,standing,allowance,arrival,AHEAD,REACH} from './tile-build-rules.js'
 import {plinthOf,footprintSamples} from './contact-rules.js'
 import {monument} from './dish.js'
 import {victory} from './victory.js'
 import {locomotive} from './loco.js'
-import {market} from './market.js'
+import {market,lacks as byMarket} from './market.js'
 import {storefronts} from './shop-art.js'
 import {hermann} from './flag.js'
 import {arch} from './run.js'
@@ -679,12 +679,14 @@ export function city(root,plugins,warm=()=>()=>true){
   let idle,sharing=false,rushing=false,settled=false,vx=0,vz=0,air=false
   // B1837: the ms a frame takes here and a tile's build has taken, for a build that keeps up with a drive (allowance()).
   let pace=16,frameAt=0,usual=600
+  const lacks=t=>byMarket(t)||byHills(t)&&!hillsReady() // B1984
   const rest=()=>building?Math.max(usual*.15,usual-building.ms):0
   function construct(x,z,slack){
+    const at=performance.now()
     const all=[...tiles.values()],s=air?Math.min(AHEAD,sky.aim/Math.hypot(vx,vz)):AHEAD,missing=air?[]:all.filter(t=>!t.built&&!t.failed).map(t=>({t,eta:arrival(t,x,z,vx,vz)})).filter(q=>q.eta>0&&q.eta<=REACH).sort((a,b)=>a.eta-b.eta)
     // What there is to do until the first missing tile on the way stands: the one in hand, then that one.
     const eta=missing[0]?.eta??Infinity,left=rest()+(missing[0]&&missing[0].t!==building?.t?usual:0)
-    const {next,drop:giveUp}=choose(all,building?.t,x,z,x+vx*s,z+vz*s,air,{vx,vz,done:building?building.ms/usual:1,late:left>eta*400})
+    const {next,drop:giveUp}=choose(all.filter(t=>t===building?.t||t.built&&!t.dirty||begun(t,lacks,at)),building?.t,x,z,x+vx*s,z+vz*s,air,{vx,vz,done:building?building.ms/usual:1,late:left>eta*400})
     if(giveUp){const {t}=building;drop();t.dirty=true;t.spared=true}
     if(!building&&next)building={t:next,work:null,ms:0}
     if(!building)return

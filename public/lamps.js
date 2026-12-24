@@ -119,16 +119,20 @@ export function lie(mesh,i,m,lift,height=groundAt){
     for(let k=0;k<=GRID;k++)a[i*4+k]=r[j*(GRID+1)+k]+lift/ny
   }
 }
-T.ShaderChunk.lights_fragment_begin=darkSpot(T.ShaderChunk.lights_fragment_begin)
-onSetup(()=>{
-  halos=layer(texture(64,64,(x,y)=>{const r=Math.hypot(x,y);return r>=1?0:Math.min(1,(1-r)**2.6*1.1+(r<.2?.6:0))}),shown*4,'Autotuled')
-  roads=layer(texture(64,128,(x,y)=>pool(x,(1-y)/2)),pools*2,'Valgusvihud',true)
+// B1984: main.js calls it before the welcome screen, so on the lower tiers (no sky probe, skylight.js) the
+// programs made there are the ones the game draws with.
+export function headlamp(){
   if(!matchMedia('(pointer:coarse)').matches){
     // Always in the scene and dark by day: adding a light later would rebuild every material at once. B1837: so would
     // taking it away, which a slow pace did: some 40 programs anew, several cores busy for ten seconds, on the very
     // computers that were slow. Now it stays there dark, and a dark one costs a pixel one comparison (darkSpot below).
     beam=new T.SpotLight(0xfff1cf,0,70,.6,.9,.35);scene.add(beam,beam.target)
   }
+}
+T.ShaderChunk.lights_fragment_begin=darkSpot(T.ShaderChunk.lights_fragment_begin)
+onSetup(()=>{
+  halos=layer(texture(64,64,(x,y)=>{const r=Math.hypot(x,y);return r>=1?0:Math.min(1,(1-r)**2.6*1.1+(r<.2?.6:0))}),shown*4,'Autotuled')
+  roads=layer(texture(64,128,(x,y)=>pool(x,(1-y)/2)),pools*2,'Valgusvihud',true)
 })
 // B1616: a taxi's lamps are where its own body has them.
 const kindOf=(type,police,taxi,color)=>police?type==='Van'?'PatrolVan':'Patrol':taxi&&type==='Car'&&cabBody(color)||type

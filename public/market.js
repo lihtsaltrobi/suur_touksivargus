@@ -107,6 +107,8 @@ function plain(t,y){
   }
   const g=group(t.g,square.x,y(square.x,square.z),square.z);for(const [w,q,v] of [[6,5,3.5],[4.6,4.4,6.5],[3,4,9.5]])spire(g,0x1d5a35,0,v,0,w,q,w)
 }
+// B1984: whether tile t's build would stand waiting for the market's file (city.js), which is asked for here.
+export const lacks=(t,now=Date.now())=>open(now)&&owns(t.x,t.z,square.x,square.z)&&(fetchModels(),loaded()===undefined)
 // Drawn by the tile the square stands in, while the market is open. Everything is in the frame of the square's middle.
 export function* market(t,solid,now=Date.now()){
   if(!open(now)||!owns(t.x,t.z,square.x,square.z))return
