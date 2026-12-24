@@ -93,7 +93,7 @@ const club={wed:[23,28],thu:[23,28],fri:[23,29]}
 export const hoursByKind={
   toitlustus:H([11,22]),majutus:H([0,24]),muuseum:H([10,18]),kultuurikeskus:H([9,21],[10,18],null),
   raamatukogu:H([10,19],[10,17],null),kino:H([11,24]),teater:H([11,23]),kontserdimaja:H([10,23]),pank:H([9,17],null,null),
-  post:H([9,18],[10,15],null),kool:H([7.5,17],null,null),kirik:H([10,17]),tootukassa:H([0,24]), // B1698: always, so that nobody misses a visit for the hour
+  post:H([9,18],[10,15],null),kool:H([7.5,17],null,null),kirik:H([10,17]),tootukassa:H([0,24]),peidik:H([0,24]), // B1698: always, so that nobody misses a visit for the hour
   apteek:H([9,20],[10,18],[10,16])
 }
 const dayKind=day=>day===6?'sat':day===7?'sun':day===5?'fri':'wk'

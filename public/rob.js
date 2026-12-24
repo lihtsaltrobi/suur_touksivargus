@@ -10,6 +10,7 @@ import {T,sign,dispose} from './art.js'
 import * as sound from './sound.js'
 import {G,onSetup,onPrompt,onFrame,ask,testApi,p,w,net,stats,scene,distance,down} from './game.js'
 import {earn} from './earn.js'
+import {mates} from './map-view.js'
 
 const give=pocket(),paid=new Set(),log=[],pops=[]
 // Players robbed lately (id → server time it ends), so the prompt skips them.
@@ -78,10 +79,10 @@ onSetup(()=>{
     if(v.done)settled(v.done)
   }
 })
-// After the vehicle, crate and animal prompts, before graffiti: the nearest player on foot.
+// After the vehicle, crate and animal prompts, before graffiti: the nearest player on foot. B1740: never one's own gang.
 onPrompt(196,()=>{
   if(w.game||p.ride||p.seat||p.carry||p.swimming||p.chill||down())return
-  const q=w.others.filter(o=>!o.ride&&!o.seat&&!o.bus&&!o.chill&&!o.away&&!(o.dead>0)&&!(resting.get(o.id)>net.now())&&distance(o)<=rob.range&&Math.abs((o.y??p.y)-p.y)<1.2)
+  const q=w.others.filter(o=>!o.ride&&!o.seat&&!o.bus&&!o.chill&&!o.away&&!(o.dead>0)&&!mates.of(o)&&!(resting.get(o.id)>net.now())&&distance(o)<=rob.range&&Math.abs((o.y??p.y)-p.y)<1.2)
     .sort((u,v)=>distance(u)-distance(v))[0]
   return q&&ask('E','Rööv · '+w.name(q.id),()=>attempt(q.id))
 })

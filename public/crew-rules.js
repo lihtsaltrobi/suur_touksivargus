@@ -78,14 +78,14 @@ export const validSign=s=>typeof s==='string'&&Object.hasOwn(signs,s)
 // ---- Hideouts: real houses on the map (a point in the house: places.js puts the door on its wall), free for one crew each.
 export const hideoutKind='peidik'
 export const hideouts=[
-  {id:-1740001,x:-4483.8,z:-2817,name:'Kopli laoruum',address:'Kopli',price:1200},
+  {id:-1740001,x:-4526.7,z:-3003.2,name:'Kopli laoruum',address:'Kopli',price:1200},
   {id:-1740002,x:5672.9,z:2019.1,name:'Sõjamäe garaaž',address:'Suur-Sõjamäe põik, Lasnamäe',price:1200},
   {id:-1740003,x:-4201,z:3507.2,name:'Kadaka töökoda',address:'Kadaka tee, Mustamäe',price:1200},
-  {id:-1740004,x:-2430.1,z:1686.8,name:'Artelli garaaž',address:'Artelli, Kristiine',price:1200},
-  {id:-1740005,x:806.6,z:-18.2,name:'Vene tänava kelder',address:'Vene, vanalinn',price:2000},
+  {id:-1740004,x:-2027.1,z:2818,name:'Mänsaku garaaž',address:'Mänsaku, Kristiine',price:1200},
+  {id:-1740005,x:1903.4,z:1085.1,name:'Gildi tagatuba',address:'Gildi, Kesklinn',price:2000},
   {id:-1740006,x:-905.4,z:8294.9,name:'Männiku kuur',address:'Männiku tee, Nõmme',price:900},
-  {id:-1740007,x:1627.8,z:1184.5,name:'Juhkentali tagaruum',address:'Juhkentali, Kesklinn',price:1500}
-].map(o=>({...o,kind:hideoutKind,type:'peidik',board:'EI OLE SIIN MIDAGI',sign:['#2b2f36','#c9ced6','box'],source:'OpenStreetMap',date:'2026-12-16'}))
+  {id:-1740007,x:5055.2,z:-3181.3,name:'Pirita paadikuur',address:'Purje, Pirita',price:1500}
+].map(o=>({...o,kind:hideoutKind,type:'Peidik',board:'EI OLE SIIN MIDAGI',sign:['#2b2f36','#c9ced6','box'],source:'OpenStreetMap',date:'2026-12-16'}))
 export const hideoutBy=id=>hideouts.find(h=>h.id===id)||null
 export const roomOf=id=>'place-'+id
 export const reach=45 // m from the hideout's point: its door is on the house's wall and the room is behind it

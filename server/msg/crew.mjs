@@ -198,7 +198,7 @@ export const crewField={
     if(o.job==='drop'){if(w.crewJobs.drop(id,p))showCrew(w,id,now,{did:'drop'});return}
   }
 }
-// Twice a second: the jobs. A won one pays everyone who took part, and the till, under the caps of 'crew-job'.
+// Twice a second: the jobs. A won one pays everyone who took part, and the till, under the caps of 'crewjob'.
 export function crewJobTick(w,now){
   if(!w.crewJobs.runs.size)return
   const players=new Map()
@@ -207,10 +207,10 @@ export function crewJobTick(w,now){
     if(o.won&&w.crews.get(o.id)){
       const s=o.run;s.paid=0
       for(const uid of o.won.who){
-        const st=w.crews.mine(uid)?.crew===o.id&&w.money.earn(uid,J.pay,now,'crew-job')
+        const st=w.crews.mine(uid)?.crew===o.id&&w.money.earn(uid,J.pay,now,'crewjob')
         if(st){tell(w,uid,st);s.paid=J.pay}
       }
-      s.till=w.crews.earn(o.id,J.till*o.won.who.length,now,'crew-job','Kast tagasi')
+      s.till=w.crews.income(o.id,J.till*o.won.who.length,now,true,'Kast tagasi')
       const first=o.won.who.find(u=>w.crews.mine(u)?.crew===o.id),r=first&&w.crews.deed(first,'job',o.won.d,now)
       showCrew(w,o.id,now,{...r&&{gain:{d:o.won.d,n:r.gain,kind:'job'}},did:'won'})
       if(r?.turned)everyone(w)

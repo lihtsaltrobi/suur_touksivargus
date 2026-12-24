@@ -384,6 +384,7 @@ kbd{display:inline-block;min-width:23px;padding:2px 6px;border-radius:6px;backgr
 /* B1650: every short message, the objective, the name of a place and the hint line are in #notes. On a computer each keeps
    its own place (a new objective is large for a moment, then smaller); on a phone they share one, see .touch #notes. */
 #notes,#tasks{display:contents}
+#crewJobBar{position:fixed;top:52px;left:50%;transform:translateX(-50%);z-index:5;background:#152032e6;color:#fff;border-left:4px solid #c97f3f;border-radius:8px;padding:6px 10px;font:700 14px DM,Arial;pointer-events:none;width:fit-content;max-width:90vw}#crewJobBar[hidden]{display:none!important}
 #goal{display:none}
 #objective{transition:font-size .25s,padding .25s}#objective.calm{font-size:14px;padding:5px 13px;background:#152032b8}
 /* B1887: a trick and its points on landing, the run's total, the hint when the skis go on (ski-play.js). */

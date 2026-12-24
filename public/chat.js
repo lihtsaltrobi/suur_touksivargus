@@ -41,12 +41,18 @@ function draw(){
     const li=document.createElement('li'),b=document.createElement('b'),span=document.createElement('span')
     b.textContent=l.name+':';span.textContent=' '+l.text
     if(l.by===net.id)li.className='me'
+    if(l.colour)b.style.color=l.colour
     li.style.opacity=open?1:Math.max(0,Math.min(1,(stay-(now-l.seen))/2000))
     li.append(b,span);return li
   }))
   log.hidden=!list.length
 }
 let n=0
+// B1740: a line of the player's own gang (crew.js), marked and in its colour; no bubble, others must not see it.
+export function crewLines(l,colour){
+  if(!log)return
+  lines.push({n:++n,by:l.by,name:'Jõuk · '+l.name,text:l.text,seen:Date.now(),colour});lines=lines.slice(-shown);draw()
+}
 function hear(c){
   if(c.error)return w.toast(c.error)
   if(typeof c.text!=='string'||typeof c.name!=='string')return
@@ -71,7 +77,7 @@ onSetup(()=>{
   form.onsubmit=e=>{
     e.preventDefault()
     const text=input.value.trim()
-    if(text){if(net.online)net.send({chat:text});else w.toast('Ühendus puudub')}
+    if(text){if(net.online)net.send(/^\/j(\s|$)/i.test(text)?{crew:{say:text.slice(2).trim()}}:{chat:text});else w.toast('Ühendus puudub')}
     input.value='';close()
   }
   input.onblur=close // a click back into the game ends typing

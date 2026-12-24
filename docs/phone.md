@@ -32,6 +32,7 @@ Then add an icon named `minu` to `icons` (24 px grid, one path, drawn as a line)
 | `actions`, `inline` | buttons side by side; a field with its buttons on one line |
 | `input`, `number`, `euros`, `select`, `textarea`, `field` | fields; each has a name, seen (`field`) or read out |
 | `segmented` | one of a few choices; `wrap` for many |
+| `swatches` | one of a few colours or pictures, each with a name that is read out |
 | `chip`, `bar`, `note`, `text`, `empty` | a state, a share, small print, body text, nothing here yet |
 
 ## Rules

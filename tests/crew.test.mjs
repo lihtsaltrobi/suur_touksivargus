@@ -222,7 +222,7 @@ for(const n of [1,2,4])test('the job for '+n+': guards by the number, the server
   assert.equal(g.money.state(tillOf(a.p.crew),g.now).cash-till,K.J.till*n)
   assert.equal(g.crews.view(a.p.crew,a.p.uid,g.now).infl[spot.d].n,C.deeds.job.n)
   g.now+=K.J.show+1;crewJobTick(g.w,g.now);assert.equal(a.ask({job:'start'}).jobError,'wait')
-  assert.ok(K.J.till*4<=capOf('crew-job').each)
+  assert.ok(K.J.till*4<=capOf('crewjob').each)
   g.done()
 })
 test('the job: who falls or goes drops the crate, time runs out, peaceful players are left alone',()=>{

@@ -63,6 +63,7 @@
 :is(#phone,#phoneApps *)[data-app=bourse]{--app:#5fd8c0}
 :is(#phone,#phoneApps *)[data-app=election]{--app:#6fd0ea}
 :is(#phone,#phoneApps *)[data-app=events]{--app:#ff9cc3}
+:is(#phone,#phoneApps *)[data-app=jouk]{--app:#ffa45c}
 :is(#phone,#phoneApps *)[data-app=insure]{--app:#9fc6ff}
 :is(#phone,#phoneApps *)[data-app=jasper]{--app:#ffa974}
 :is(#phone,#phoneApps *)[data-app=post]{--app:#ffa595}
@@ -220,6 +221,11 @@ button.ph-row:hover{background:var(--s2)}
 .ph-line path:first-child{fill:var(--app);stroke:none;opacity:.12}
 .party{--app:var(--party)}
 .party .ph-row>canvas,.party .ph-lead{flex:none;width:38px;height:38px}
+.ph-swatches{display:flex;flex-wrap:wrap;gap:8px}
+.ph-swatches button{display:grid;place-items:center;width:44px;height:44px;padding:0;border:2px solid transparent;border-radius:12px;background:var(--s2)}
+.ph-swatches button[aria-pressed=true]{border-color:var(--tx)}
+.ph-lineup{display:flex;align-items:center;gap:12px}.ph-lineup>div{display:grid}.ph-lineup small{color:var(--dim);font-size:var(--sm)}.ph-big{font-size:var(--lg)}
+.ph-said .ph-main small{white-space:normal;overflow-wrap:anywhere;font-size:var(--md);color:var(--tx)}
 .ph-swatch{flex:none;width:12px;height:38px;border-radius:6px;background:var(--party)}
 /* ---- Lugu: the chapters on one line down the page */
 .ph-step{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--s2);color:var(--dim);font-size:var(--sm);font-weight:650;font-variant-numeric:tabular-nums}

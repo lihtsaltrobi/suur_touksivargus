@@ -18,14 +18,17 @@ export const rivals='Kapsaste kamp' // invented
 export const names=['Kapsas','Kaalikas','Peet','Redis','Porgand']
 // Open ground in front of real houses (level, reached on foot), a district each.
 export const spots=[
-  {x:-3994.8,z:-2574.4,d:'pohja',name:'Kopli liinid'},
-  {x:5635,z:2005.5,d:'lasnamae',name:'Suur-Sõjamäe laod'},
-  {x:-4188,z:3472,d:'mustamae',name:'Kadaka laohoov'},
-  {x:-2122,z:2728,d:'kristiine',name:'Algi tänava hoov'},
-  {x:1614,z:1214.5,d:'kesklinn',name:'Staadioni tänava hoov'},
-  {x:-976,z:8286,d:'nomme',name:'Männiku laoplats'},
-  {x:5153,z:-3011,d:'pirita',name:'Pirita paadikuuride hoov'},
-  {x:-4095,z:6347.5,d:'nomme',name:'Hiiu tagahoov'}
+  {x:-3997.6,z:-2571.6,d:'pohja',name:'Kopli liinid'},
+  {x:5631.5,z:2004.7,d:'lasnamae',name:'Suur-Sõjamäe laod'},
+  {x:-3712.7,z:3092,d:'mustamae',name:'Laki tänava hoov'},
+  {x:-2127.8,z:1556.7,d:'kristiine',name:'Mureli tänava hoov'},
+  {x:1611,z:1214.5,d:'kesklinn',name:'Staadioni tänava hoov'},
+  {x:-972.4,z:8264,d:'nomme',name:'Männiku laoplats'},
+  {x:4964.8,z:-3013.3,d:'pirita',name:'Topi tänava hoov'},
+  {x:-3831.6,z:6911.9,d:'nomme',name:'Kivimäe tagahoov'},
+  {x:-3654,z:-2194.8,d:'pohja',name:'Kopli tagahoov'},
+  {x:-3994.6,z:-2092.4,d:'pohja',name:'Kopli ranna hoov'},
+  {x:4869.5,z:2444.3,d:'lasnamae',name:'Väike-Sõjamäe hoov'}
 ]
 // Which spot this time: one within reach, by r in [0,1), not the last one when there is another.
 export function pickSpot(home,r,last=-1){

@@ -23,6 +23,9 @@ const near=[],boxes=[],dir={},box={},nearest=(a,b)=>a.d-b.d
 export const mapMarks=[]
 // B1195: rings on the map, {x,z,r,color,fill} in metres (the police search, police-sight.js).
 export const mapAreas=[]
+// B1740: what other modules paint on the big map over its picture, under the roads and names: fn(c,X,Y,scale), X(x,z) and
+// Y(x,z) from metres to pixels; and the colour of a player who belongs with this one (mates.of(q) -> '#…' or '').
+export const mapPaint=[],mates={of:()=>'',tag:()=>''}
 // toast comes from hud.js, which imports this module.
 export function mapView(w,city,plugins,toast){
   const {p,net}=w
@@ -365,7 +368,8 @@ export function mapView(w,city,plugins,toast){
     if(large&&scale<.2&&w.trip){
       w.trip.country(c,{X:a=>X(a,z),Z:b=>Y(x,b),x,z,scale,W,H})
       w.coach?.map(c,X,Y,scale) // B1039
-      for(const q of net.players)if(q.id!==net.id&&!q.venue)dot(q.x,q.z,color(colors[q.look]??0x5cf5ff),w.name(q.id),7)
+      for(const paint of mapPaint)paint(c,X,Y,scale)
+      for(const q of net.players)if(q.id!==net.id&&!q.venue)dot(q.x,q.z,mates.of(q)||color(colors[q.look]??0x5cf5ff),w.name(q.id),7)
       return marks()
     }
     c.fillStyle='#729a76';c.fillRect(0,0,W,H)
@@ -392,6 +396,7 @@ export function mapView(w,city,plugins,toast){
         c.strokeText(name,X(u,v)+14,Y(u,v)+5);c.fillText(name,X(u,v)+14,Y(u,v)+5)
       }
     }
+    if(large)for(const paint of mapPaint)paint(c,X,Y,scale)
     // On the big map each venue on screen gets its name. Those off screen sit on the edge with an
     // arrow and their icon, slid apart along the edge; the list in the corner names them.
     let tags=0;const edge=[]
@@ -484,7 +489,7 @@ export function mapView(w,city,plugins,toast){
     let n=0,labels=0
     for(const q of net.players)if(q.id!==net.id){
       const marker=plugins.find(g=>g.id===q.room)
-      const pos=marker?local(...marker.manifest.at):q.venue||q,fill=colors[q.look]==null?'#5cf5ff':color(colors[q.look])
+      const pos=marker?local(...marker.manifest.at):q.venue||q,fill=mates.of(q)||(colors[q.look]==null?'#5cf5ff':color(colors[q.look]))
       if(large){dot(pos.x,pos.z,fill,w.name(q.id)+(marker?' · '+marker.manifest.name:''),9);continue}
       const s=near[n]||(near[n]={});n++
       s.id=q.id;s.x=pos.x;s.z=pos.z;s.d=Math.hypot(pos.x-x,pos.z-z);s.fill=fill

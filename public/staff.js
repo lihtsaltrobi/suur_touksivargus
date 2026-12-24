@@ -12,7 +12,7 @@ import {wardrobe} from './crowd.js'
 import {TOWEL} from './appearance.js'
 import {hash} from './chats-rules.js'
 import {bite} from './diners-rules.js'
-import {extras as placeExtras} from './places.js'
+import {extras as placeExtras,rooms} from './places.js'
 import {extras as shopExtras,chats} from './shops.js'
 import {roles,shopRoles,placeRole,placePlan,plans,shopSpots,clerkOf,customers,chatter,every,isSnelli,snelli,tourists,exchange,round,lobby,idOf,zoomer,deadpan,reaction} from './staff-rules.js'
 import {typeOf,plan as shopPlan,sizes} from './shop-room-rules.js'
@@ -236,6 +236,7 @@ chats.push(s=>{
 })
 // The places from the map. An eatery's guests are the diners (diners.js); others get customers of their own.
 placeExtras.push((w,place)=>{
+  if(rooms[place.kind])return null // B1740: a hideout has nobody at a counter
   // B1442: a shop from the map has the floor plan of its kind and room size (shop-room-rules.js), the talk at the till.
   const plan=typeOf(place)?shopPlan(place.shop,w.dims||sizes[0]):plans[placePlan(place)],id='place-'+place.id,seed=idOf(id),fi=isSnelli(place)
   const profile=fi?{...wardrobe(1525),model:1,hair:6,hairColor:2,skin:0}:wardrobe(seed%9973)

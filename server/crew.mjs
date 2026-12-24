@@ -155,10 +155,13 @@ export function crewStore(path,money){
       S.log.run(me.crew,uid,me.name,-n,'take',now)
       return {id:me.crew,money:r.to,n}
     },
-    // An earning the server decided for the till, under the caps of its reason.
-    earn(id,n,now,why,name){
+    // An earning the server decided for the till, the job's or the held districts' for a day, under the caps of its reason.
+    income(id,n,now,job,name){
+      let st=null
       cash(id,now)
-      if(!money.earn(tillOf(id),n,now,why))return 0
+      if(job)st=money.earn(tillOf(id),n,now,'crewjob')
+      else st=money.earn(tillOf(id),n,now,'crewday')
+      if(!st)return 0
       S.log.run(id,'',name,n,'earn',now);return n
     },
     // ---- The hideout.
@@ -217,7 +220,7 @@ export function crewStore(path,money){
       if(played){
         const held=S.holds.all().filter(h=>h.crew===id).map(h=>h.district)
         tx(()=>{for(const r of S.infl.all(id))if(r.day<c.day&&r.n>0)S.put.run(id,r.district,fade(r.n),r.day)})
-        if(held.length)out.paid=store.earn(id,held.length*R.daily,now,'crew-day',held.map(d=>districts[d].name).join(', '))
+        if(held.length)out.paid=store.income(id,held.length*R.daily,now,false,held.map(d=>districts[d].name).join(', '))
         for(const d of held)if(settle(d,now)){out.turned=true;out.lost.push(d)}
       }
       S.turn.run(day,id)

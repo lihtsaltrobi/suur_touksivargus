@@ -29,8 +29,10 @@ const pin={day:null,enforce:!testing}
 export const today=()=>pin.day??(net?.now?weekday(net.now(),net.epoch):3)
 export const minutes=()=>G.minutes??720
 // Whether a place lets people in now (interiors.js, prompts.js).
-export const openNow=place=>!pin.enforce||isOpen(place,minutes(),today())
-export const openText=place=>'suletud · avatud '+hoursText(place,today())
+// B1740: a kind of place with a keeper of its own instead of opening hours: {open(place), text(place)} (crew-hideout.js).
+export const keepers={}
+export const openNow=place=>keepers[place.kind]?keepers[place.kind].open(place):!pin.enforce||isOpen(place,minutes(),today())
+export const openText=place=>keepers[place.kind]?.text(place)??'suletud · avatud '+hoursText(place,today())
 
 // ---- The walkers' props, in the walker's own frame (a figure faces -z, about 2 units tall before its scale).
 const props={

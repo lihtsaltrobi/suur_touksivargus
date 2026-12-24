@@ -203,7 +203,10 @@ export const doorway=door=>door.info?'info':door.places.length>1?'choose':'enter
 
 // B1529: open, the room stands in its house in the city (interiors.js): the front wall has the street door's opening
 // instead of a painted door, the floor ends at the facade and the room is h metres tall, as low as the house allows.
+// B1740: a kind of place whose whole room another module builds: kind -> fn(w,place,{open,h}) (crew-hideout.js).
+export const rooms={}
 export function furnish(w,place,menu,{open=false,h=7,size}={}){
+  if(rooms[place.kind])return rooms[place.kind](w,place,{open,h})
   // B1442: a shop from the map has a room of its own kind and size (shop-room-art.js).
   if(typeOf(place))return shopRoom(w,place,{open,h,size})
   const g=w.root,kind=place.kind,club=kind==='ooklubi',dark=club||kind==='kino'

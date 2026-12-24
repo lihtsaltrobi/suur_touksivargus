@@ -45,6 +45,7 @@ import {setBehind} from './view-clock.js' // B1921
 import {turn as turnAbout} from './turn-about-rules.js'
 import {rank} from './stats-rules.js'
 import {drawWing} from './glider.js'
+import {mates} from './map-view.js'
 import {toward,rateOf} from './frame-rules.js'
 
 const {actors}=G
@@ -123,9 +124,10 @@ export function syncActors(dt){
     // B869: a knockout keeps the fallen pose for its whole length (q.ko from the server); B940: death until respawn.
     const down=fallen(q,net.now()),since=down?.since
     const label=q===p?'':(q.away&&!w.game?'💤 ':q.chill&&!w.game?'☮ ':'')+(q.name||'P'+id),falling=!!down&&!q.ride&&q.room==='city'
+    const crew=q!==p&&!w.game?mates.tag(q):'' // B1740: a player's gang: its colour on the name, a sign before it
     // B915: the reputation label under another player's name tag.
     const fame=q!==p&&!w.game&&Number.isInteger(q.rep)?rank(q.rep):null
-    const style=[q.look,JSON.stringify(q.profile),q.ride,q.color,q.cab,q.patrol,q.mupo,q.carry,q.wear||0,String(q.crush||''),q.glass||0,q.lamps||0,q.tyres||0,falling?since:0,q.weapon||0,!!q.vest,seatOf(q)?.with||0,label,fame?.[1],cuffed(q)||''].join(',')
+    const style=[q.look,JSON.stringify(q.profile),q.ride,q.color,q.cab,q.patrol,q.mupo,q.carry,q.wear||0,String(q.crush||''),q.glass||0,q.lamps||0,q.tyres||0,falling?since:0,q.weapon||0,!!q.vest,seatOf(q)?.with||0,label,crew,fame?.[1],cuffed(q)||''].join(',')
     if(o?.style!==style){
       const before=o
       if(o)dispose(o)
@@ -147,7 +149,7 @@ export function syncActors(dt){
       if(q.carry){o.load=crate(o);o.load.position.set(0,.76,-.88)}
       // The pill grows with the name up to 2.6 m; sign() squeezes anything longer to fit.
       if(label){
-        o.tag=sign(o,label,0,2.52,0,Math.min(2.6,Math.max(1.1,.4+[...label].length*.19)),.5,'#122c43','#75ffec',true)
+        o.tag=sign(o,crew?'◆ '+label:label,0,2.52,0,Math.min(2.6,Math.max(1.1,.4+[...label].length*.19+(crew?.3:0))),.5,'#122c43',crew||'#75ffec',true)
         o.bar=sign(o,'',0,2.17,0,1.35,.126,'#122c43','#fff',true,{own:true}) // redrawn by updateBar (B1706)
         if(fame)o.fame=sign(o,fame[1],0,1.99,0,Math.max(.7,.2+fame[1].length*.1),.17,'#122c43',fame[2],true)
       }
