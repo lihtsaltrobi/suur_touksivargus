@@ -1,12 +1,11 @@
 // B1534: node tools/pack-bridges.mjs. Tallinn city model, gis.tallinn.ee/linnamudel.
 // The BIM feature IDs below select structural members from the uncompressed leaves.
 // Leave out asphalt, aprons, bank walls, stairs and buried foundations. No photo atlas.
-import {readFileSync,writeFileSync} from 'node:fs'
+import {writeFileSync} from 'node:fs'
 import {gzipSync} from 'node:zlib'
-import {bridgeFrame,encodeTile,spans} from '../public/i3s-rules.js'
-import {scene} from './pack-i3s.mjs'
-
-const urls=readFileSync(new URL('./i3s-bridges.txt',import.meta.url),'utf8').trim().split(/\s+/)
+import {encodeTile,spans} from '../public/i3s-rules.js'
+import {source} from './bridge-source.mjs'
+import {fittings} from './fit-bridges.mjs'
 const concrete=0xaaa79c,shadow=0x777a76,stone=0xbcb4a2,steel=0x455b64,blue=0x427d91
 const between=(n,a,b)=>a<=n&&n<=b
 
@@ -86,44 +85,36 @@ function mesh(){
   }}
 }
 
-async function pack(key,id,angle,select){
-  const {info,nodes,get}=await scene(urls.find(u=>u.includes('/services/'+id+'_')))
-  if(info.spatialReference.wkid!==4326)throw Error('expected geographic coordinates')
-  const frame=bridgeFrame(nodes[0].obb.center,angle),parts=spans[key].map(mesh)
-  for(const n of nodes){
-    if(!n.mesh||n.children?.length)continue
-    const {resource,vertexCount,featureCount}=n.mesh.geometry
-    const g=await get('nodes/'+resource+'/geometries/0',true)
-    const vc=g.readUInt32LE(0),fc=g.readUInt32LE(4),end=g.length-16*fc
-    if(vc!==vertexCount||fc!==featureCount||vc%3||end<8+12*vc)throw Error('invalid geometry')
-    const point=(id,i)=>select(id,...frame(n.obb.center,g.readFloatLE(i),g.readFloatLE(i+4),g.readFloatLE(i+8)))
-    for(let k=0;k<fc;k++){
-      const fid=Number(g.readBigUInt64LE(end+8*k)),o=end+8*(fc+k)
-      const first=g.readUInt32LE(o),last=g.readUInt32LE(o+4)
-      if(first>last||last>=vc/3)throw Error('invalid face range')
-      for(let f=first;f<=last;f++){
-        const i=8+36*f,a=point(fid,i)
-        if(!a)break
-        const face=[a,point(fid,i+12),point(fid,i+24)]
-        if(!face.every(v=>v[0]===a[0]))throw Error('face crosses carriageways')
-        parts[a[0]].add(face)
-      }
-    }
-  }
-  const bytes=gzipSync(encodeTile(0,0,parts),{level:9})
-  console.log(key,bytes.length,'bytes',parts.map(p=>p.tris.length/3),'triangles')
-  if(parts.some(p=>!p.tris.length)||bytes.length>250000)throw Error('unexpected bridge size')
-  return bytes
-}
-
-const index={},data=[]
-let offset=0
+const tiles={},manifest={}
 for(const [key,id,angle,select] of [
   ['18,-10',1,-45.4,pirita],['23,-8',3,20.25,lukati],['23,-9',2,20,ski],['22,-1',8,67,varraku],
   ['13,2',28,18,pae]
 ]){
-  const buf=await pack(key,id,angle,select)
+  const {features}=await source(id,angle),parts=tiles[key]=spans[key].map(mesh)
+  for(const [fid,p] of features)for(let i=0;i<p.length;i+=3){
+    const a=select(fid,...p[i])
+    if(!a)break
+    const face=[a,select(fid,...p[i+1]),select(fid,...p[i+2])]
+    if(!face.every(v=>v[0]===a[0]))throw Error('face crosses carriageways')
+    parts[a[0]].add(face)
+  }
+}
+await fittings(key=>{
+  const part=mesh()
+  ;(tiles[key]??=[]).push(part)
+  return part
+})
+const index={},data=[]
+let offset=0
+for(const [key,parts] of Object.entries(tiles)){
+  const buf=gzipSync(encodeTile(0,0,parts,true),{level:9})
+  const triangles=parts.reduce((sum,p)=>sum+p.tris.length/3,0)
+  console.log(key,buf.length,'bytes',triangles,'triangles')
+  if(parts.some(p=>!p.tris.length)||buf.length>150000||triangles>35000)throw Error('unexpected bridge size')
+  if(parts[0].span)manifest[key]=parts.map(p=>p.span)
   index[key]=[offset,buf.length];offset+=buf.length;data.push(buf)
 }
+writeFileSync('public/bridge-fits.js','// B1534: deck matches from tools/pack-bridges.mjs. See i3s-rules.js.\nexport const matches={\n'+
+  Object.entries(manifest).map(([k,v])=>"  '"+k+"':"+JSON.stringify(v)).join(',\n')+'\n}\n')
 writeFileSync('server/citymodel-bridges.bin',Buffer.concat(data))
 writeFileSync('server/citymodel-bridges.json',JSON.stringify(index)+'\n')

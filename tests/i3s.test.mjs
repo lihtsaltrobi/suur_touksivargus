@@ -46,15 +46,16 @@ test('B1534: only fitted tiles at quality 0 or 1, each within the data and trian
     assert.equal(wanted(key,0),key!=='23,-9')
     assert.deepEqual([0,1,2,3,4].map(q=>wanted(key,q,true)),[true,true,false,false,false])
     const tile=model.tile(...key.split(',').map(Number))
-    assert.ok(tile.length<250000)
+    assert.ok(tile.length<=150000)
     const data=gunzipSync(tile),pieces=decodeTile(data.buffer.slice(data.byteOffset,data.byteOffset+data.length))
     assert.equal(pieces.length,spans[key].length)
     assert.ok(pieces.reduce((n,p)=>n+p.index.length/3,0)<35000)
     pieces.forEach(({cx,cz,base,positions,index},k)=>{
-      const [x,z,u,v,width]=spans[key][k]
+      const [x,z,u,v,width,kind,e0,e1]=spans[key][k]
+      const length=Math.hypot(u-x,v-z)+(kind==='rail'?e0+e1:0)
       assert.ok(index.length>0&&index.length%3===0&&index.every(i=>i<positions.length/3))
       for(let j=0;j<positions.length;j+=3){
-        assert.ok(Math.abs(cx+positions[j])<Math.hypot(u-x,v-z)/2+1)
+        assert.ok(Math.abs(cx+positions[j])<length/2+1)
         assert.ok(Math.abs(cz+positions[j+2])<width/2+3)
         assert.ok(Math.abs(base+positions[j+1])<(key==='13,2'?16:7))
       }

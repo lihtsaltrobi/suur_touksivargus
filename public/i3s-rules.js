@@ -4,6 +4,7 @@
 // from (cx, base, cz), Uint8 r,g,b per vertex, Uint16 or Uint32 indices (Uint32 when over 65535 vertices),
 // each piece's data padded to 4 bytes. Bridge coordinates are local to the deck (along, up, across).
 import {project} from './projection.js'
+import {matches} from './bridge-fits.js'
 
 // B1534: uncompressed 4326 positions are offsets in degrees and metres. The OBB quaternion
 // describes the bounds only. Rotate the projected metres into the bridge's own axes.
@@ -18,6 +19,7 @@ export function bridgeFrame(origin,angle){
 // B1534: one piece per way in pack order [x0,z0,x1,z1,width]. Match both ends
 // so a changed road gets the regular bridge. Each Pirita way has its own slope.
 export const spans={
+  ...matches,
   '18,-10':[[5464,-3066.4,5540.2,-3143.1,7],[5454.8,-3075.2,5530.4,-3153,7],
     [5468,-3061.9,5544.2,-3138.7,2],[5450.8,-3079.6,5526.4,-3156.3,2.9]],
   '23,-8':[[6810.5,-2548.5,6854.4,-2532.3,8]],
@@ -51,8 +53,10 @@ export function fitSpan([x,z,u,v],height){
   }
 }
 
-export function encodeTile(x0,z0,pieces){
-  const chunks=[],head=Buffer.alloc(4);head.writeUInt32LE(pieces.length);chunks.push(head)
+// B1534: for bridges the high bit selects successive differences modulo 65536.
+// Repeated pickets and posts then gzip well without losing a single centimetre.
+export function encodeTile(x0,z0,pieces,delta=false){
+  const chunks=[],head=Buffer.alloc(4);head.writeUInt32LE(pieces.length+(delta?2**31:0));chunks.push(head)
   for(const {verts,tris} of pieces){
     const xs=verts.map(v=>v[0]),zs=verts.map(v=>v[2]),cx=(Math.min(...xs)+Math.max(...xs))/2,cz=(Math.min(...zs)+Math.max(...zs))/2
     const base=Math.min(...verts.map(v=>v[1])),wide=verts.length>65535
@@ -61,6 +65,10 @@ export function encodeTile(x0,z0,pieces){
     const cm=v=>Math.round(v*100)
     verts.forEach((v,i)=>{p.writeInt16LE(cm(v[0]-cx),i*6);p.writeInt16LE(cm(v[1]-base),i*6+2);p.writeInt16LE(cm(v[2]-cz),i*6+4);c[i*3]=v[3];c[i*3+1]=v[4];c[i*3+2]=v[5]})
     tris.forEach((t,i)=>wide?ix.writeUInt32LE(t,i*4):ix.writeUInt16LE(t,i*2))
+    if(delta){
+      for(let i=p.length-2;i>=6;i-=2)p.writeUInt16LE((p.readUInt16LE(i)-p.readUInt16LE(i-6))&65535,i)
+      if(!wide)for(let i=ix.length-2;i>=2;i-=2)ix.writeUInt16LE((ix.readUInt16LE(i)-ix.readUInt16LE(i-2))&65535,i)
+    }
     const body=Buffer.concat([p,c,ix]),pad=Buffer.alloc((4-body.length%4)%4)
     chunks.push(h,body,pad)
   }
@@ -68,17 +76,22 @@ export function encodeTile(x0,z0,pieces){
 }
 // B1534: reject a truncated or mismatched pack before allocating the position buffers.
 export function decodeTile(buffer){
-  const d=new DataView(buffer),out=[]
+  const d=new DataView(buffer),out=[],delta=d.getInt32(0,true)<0
   let o=4
-  for(let n=d.getUint32(0,true);n>0;n--){
+  for(let n=d.getUint32(0,true)&0x7fffffff;n>0;n--){
     const cx=d.getFloat32(o,true),cz=d.getFloat32(o+4,true),base=d.getFloat32(o+8,true),vc=d.getUint32(o+12,true),ic=d.getUint32(o+16,true),wide=vc>65535
     o+=20
     if(!Number.isFinite(cx+cz+base)||!vc||!ic||ic%3||o+vc*9+ic*(wide?4:2)>buffer.byteLength)throw Error('invalid city model piece')
     const positions=new Float32Array(vc*3)
-    for(let i=0;i<vc*3;i++)positions[i]=d.getInt16(o+i*2,true)/100
+    const cm=new Int16Array(3)
+    for(let i=0;i<vc*3;i++){
+      cm[i%3]=(delta?cm[i%3]:0)+d.getInt16(o+i*2,true)
+      positions[i]=cm[i%3]/100
+    }
     o+=vc*6
     const colors=new Uint8Array(buffer,o,vc*3);o+=vc*3
     const index=wide?new Uint32Array(buffer.slice(o,o+ic*4)):new Uint16Array(buffer.slice(o,o+ic*2));o+=ic*(wide?4:2)
+    if(delta&&!wide)for(let i=1;i<ic;i++)index[i]+=index[i-1]
     if(index.some(i=>i>=vc))throw Error('invalid city model index')
     o+=(4-(vc*9+ic*(wide?4:2))%4)%4
     out.push({cx,cz,base,positions,colors,index})

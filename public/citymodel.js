@@ -2,7 +2,8 @@
 // Fetch only for surveyed spans. The visit owns the data and the tile owns the mesh.
 import {T} from './art.js'
 import {deck} from './streets.js'
-import {carrier} from './grades.js'
+import {bridges,carrier} from './grades.js'
+import {abutmentShift} from './piers.js'
 import {decodeTile,fitSpan,matchSpan,spans,wanted} from './i3s-rules.js'
 
 const material=new T.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:.84,side:T.DoubleSide})
@@ -31,14 +32,28 @@ export function attach(t,quality){
   const {pieces,key}=t.fittings,replace=new Set(),fits=[]
   let vc=0,ic=0
   for(const [k,q] of pieces.entries()){
-    const span=spans[key][k],w=matchSpan(t.ways,span)
+    const span=spans[key][k]
+    vc+=q.positions.length/3;ic+=q.index.length
+    if(span[5]==='rail'){
+      // B1534: match the actual bed including both lane clearance extensions.
+      const [x,z,u,v,width,,e0,e1,beams]=span
+      const b=bridges(t.grades||[]).find(b=>b.from[0]===x&&b.from[1]===z&&b.to[0]===u&&b.to[1]===v&&b.width===width)
+      if(!b||!Number.isFinite(b.y))return
+      const [a,c]=abutmentShift(t,b)
+      if(a!==e0||c!==e1)return
+      const l=Math.hypot(u-x,v-z),dx=(u-x)/l,dz=(v-z)/l
+      fits.push(fitSpan([x-dx*a,z-dz*a,u+dx*c,v+dz*c],()=>b.y))
+      replace.add(b.from)
+      if(beams)replace.add(b.to)
+      continue
+    }
+    const w=matchSpan(t.ways,span)
     if(!w)return
     const g=carrier(t.grades||[],w)
     if(key==='22,-1'?g?.id!=='laagna-varraku-bridge':g)return
     const fit=fitSpan(span,(x,z)=>deck(t,x,z,w))
     if(!fit)return
     replace.add(g||w);fits.push(fit)
-    vc+=q.positions.length/3;ic+=q.index.length
   }
   const pos=new Float32Array(vc*3),col=new Uint8Array(vc*4).fill(255),idx=vc>65535?new Uint32Array(ic):new Uint16Array(ic)
   let v=0,i=0

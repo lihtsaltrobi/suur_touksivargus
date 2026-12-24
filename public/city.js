@@ -611,7 +611,7 @@ export function city(root,plugins,warm=()=>()=>true){
     trails(t) // B1812
     for(const f of floors){const job=f(t);if(job?.next)yield* job} // B1802: a large one comes in steps
     yield
-    railBridges(t,solid)
+    railBridges(t,solid,fitted)
     skybridge(t)
     yield
     yield* roadDecks(t,fitted)

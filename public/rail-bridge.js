@@ -6,7 +6,7 @@ import {bridges} from './grades.js'
 import {abutmentShift} from './piers.js'
 
 const concrete=0x9c9a92,edge=0x7f7d77
-export function railBridges(t,solid){
+export function railBridges(t,solid,fitted){
   for(const b of bridges(t.grades||[])){
     const [[ax,az],[bx,bz]]=[b.from,b.to],mx=(ax+bx)/2,mz=(az+bz)/2
     // Drawn by the tile that holds the middle of the deck.
@@ -15,9 +15,11 @@ export function railBridges(t,solid){
     const [e0,e1]=abutmentShift(t,b),length=Math.hypot(bx-ax,bz-az)+e0+e1,a=Math.atan2(bx-ax,bz-az),{width,y}=b
     const shift=(e1-e0)/2,cx=mx+Math.sin(a)*shift,cz=mz+Math.cos(a)*shift
     const g=group(t.g,cx,y,cz,a)
-    box(g,concrete,0,-.72,0,width,1.4,length)
+    // B1534: the beams occupy the lower part of the slab. The solid stays full depth.
+    const depth=fitted?.has(b.to)?.46:1.4
+    box(g,concrete,0,-.02-depth/2,0,width,depth,length)
     for(const side of [-1,1]){
-      box(g,edge,side*(width/2-.15),.5,0,.3,1.1,length)
+      if(!fitted?.has(b.from))box(g,edge,side*(width/2-.15),.5,0,.3,1.1,length)
       box(g,concrete,0,-5,side*(length/2+.6),width+1,10,1.2)
     }
     t.solids.push({...solid(cx,cz,width,length,y,a),base:y-1.4})
