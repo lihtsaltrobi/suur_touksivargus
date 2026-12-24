@@ -3,6 +3,16 @@
 // drawn into the kept picture when it is new, else the kept picture into the map. One blit, no draw calls.
 import {T} from './art.js'
 
+// B1982: three.js draws a shadow map into a target with a colour picture too, four bytes a texel that nobody reads: only
+// the depth is. WebGL wants one there, so it gets the smallest, a byte a texel. three.js makes the target when it first
+// draws (and again when the size changes) and hands it to shadow.map, which is where it is caught, before it is used.
+export function slimColor(shadow){
+  let map=shadow.map
+  Object.defineProperty(shadow,'map',{configurable:true,enumerable:true,get:()=>map,set(v){
+    if(v?.depthTexture===null&&v.texture?.format===T.RGBAFormat)v.texture.format=T.RedFormat
+    map=v
+  }})
+}
 export function keptDepth(renderer){
   let store=null
   const fb=t=>t&&renderer.properties.get(t).__webglFramebuffer
@@ -12,7 +22,7 @@ export function keptDepth(renderer){
     if(ready(map))return
     store?.depthTexture?.dispose();store?.dispose()
     const d=map.depthTexture
-    store=new T.WebGLRenderTarget(map.width,map.height,{generateMipmaps:false})
+    store=new T.WebGLRenderTarget(map.width,map.height,{generateMipmaps:false,format:T.RedFormat})
     store.depthTexture=new T.DepthTexture(map.width,map.height,d.type)
     store.depthTexture.format=d.format;store.depthTexture.name='Varju paigalseisev osa'
     renderer.initRenderTarget(store)

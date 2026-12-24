@@ -13,7 +13,7 @@ import {level} from './quality.js'
 import {isWebGPU} from './renderer-rules.js'
 import {nearCasters,radiusOf,shown} from './nearcast.js'
 import {casting} from './tiny.js'
-import {keptDepth} from './kept-depth.js'
+import {keptDepth,slimColor} from './kept-depth.js'
 import {G,w,town,onFrame,testApi} from './game.js'
 
 const C=T.ShaderChunk
@@ -34,6 +34,7 @@ export function cascades(scene,sun,renderer){
   // WebGPURenderer never calls the drawing below (docs/webgpu-migration.md): a further light would only cost it samples.
   built=isWebGPU(renderer)?[near]:cascadesFor(level())
   sun.shadow.camera.userData.cascade=0
+  if(!isWebGPU(renderer))slimColor(sun.shadow) // B1982
   for(let i=1;i<built.length;i++){
     const s=built[i],light=new T.DirectionalLight(0x000000,0)
     light.name='Varjukaskaad '+i
@@ -41,6 +42,7 @@ export function cascades(scene,sun,renderer){
     light.shadow.mapSize.set(s.size,s.size);light.shadow.radius=s.radius
     Object.assign(light.shadow.camera,{left:-s.reach,right:s.reach,top:s.reach,bottom:-s.reach})
     light.shadow.camera.userData.cascade=i
+    slimColor(light.shadow)
     scene.add(light)
     parts.push({light,spec:s,last:null,on:false,list:[]})
     stats.cascades.push({calls:0,triangles:0,draws:0})
