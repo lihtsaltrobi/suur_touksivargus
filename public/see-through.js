@@ -4,7 +4,7 @@
 // A thing of its own (a group, a car) gets a see-through copy of each of its materials. One copy of a part batched with
 // many others (an instance) is put away while a see-through stand-in of that one copy is drawn in its place.
 import {T} from './art.js'
-import {G,onFrame,p,w,net,camera,copter,scene,town,testApi} from './game.js'
+import {G,onFrame,p,w,net,camera,copter,scene,town,outside,testApi} from './game.js'
 import {touched} from './freeze.js'
 import {drawable} from './precompile.js'
 import {together} from './seats.js'
@@ -39,6 +39,7 @@ function giveBack(c){
   spare.get(mat).push(c)
 }
 const fadeable=o=>o.isMesh&&!o.isInstancedMesh&&(!o.isSkinnedMesh||o.userData.figure)&&o.visible&&!Array.isArray(o.material)&&o.material&&!o.material.isShaderMaterial&&!(o.material.transparent&&o.material.opacity<.6)
+const shown=o=>{for(let q=o;q;q=q.parent)if(q===outside)return q.visible;return true}
 const attached=o=>{for(let q=o;q;q=q.parent)if(q===scene)return true;return false}
 // The rays of this look: from the camera to points over the player (or the ride).
 function aim(){
@@ -273,7 +274,7 @@ function look(){
   // What is already faded is looked at first, and always, so it does not blink when there is much to test.
   budget=Infinity
   for(const e of entries){
-    if(!e.on)continue
+    if(!e.on||!shown(e.src))continue
     if(e.inst){
       if(e.ready?!same(e):!still(e))continue
       world.multiplyMatrices(e.src.matrixWorld,e.local)
@@ -281,7 +282,9 @@ function look(){
     }else if(checked.get(e.unit)!==pass&&unitMeets(e.unit))fadeUnit(e.unit)
   }
   budget=cap;fresh=60
-  if(town?.tiles){
+  // B1941: in a room the city is put away, though its tiles still lie round the same coordinates: a hidden hoarding
+  // of theirs must not get a stand-in in the room.
+  if(town?.tiles&&outside.visible){
     for(const t of town.tiles.values()){
       if(t.g)containers.add(t.g)
       if(t.dynamic)containers.add(t.dynamic)

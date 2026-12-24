@@ -152,6 +152,7 @@ export function connect(player,event,onContact,notice){
     if(m.kevadtuli){net.kevadtuli=m.kevadtuli;net.onKevadtuli?.(m.kevadtuli)} // B883: the spring bonfire on Stroomi rand
     if(m.santa){if('lag' in m.santa)net.santa=m.santa;net.onSanta?.(m.santa)} // B1937: Santa's sleigh
     if(m.cityrun)net.onCityRun?.(m.cityrun) // B1942: the city run's starts, ghost and results (run.js)
+    if(m.blocks)net.onBlocks?.(m.blocks) // B1941: the match of Klotsisõda (plugins/blocks)
     if(m.gym)net.onGym?.(m.gym) // B1940: the gym's judge and its boards (plugins/gym)
     if(m.courier)net.onCourier?.(m.courier) // B1945: the courier job as the server keeps it (jobs.js)
     if(m.glider)net.onGlider?.(m.glider) // B1944: the points flight as the server judges it (glider-course.js)

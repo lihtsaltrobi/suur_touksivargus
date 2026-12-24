@@ -1,28 +1,20 @@
-import {box,sign,group,batch,bake,ink,figure,yellow} from '../../art.js'
+import {T,box,cyl,sign,group,batch,bake,ink,white,figure,yellow} from '../../art.js'
 import {solid,aside} from '../../city.js'
 import {along,spot} from '../../venues.js'
-import {shotLine} from '../../shot-line.js'
-import {earn} from '../../earn.js'
-import {prizes} from '../../earn-rules.js'
-import {GOAL} from './rules.js'
-import {toward,linearRate} from '../../frame-rules.js'
-// Balti Jaama Turg, in the courtyard in front of the market stalls.
-export const manifest={name:'Klotsisõda',at:along(-3.3,-253.5),icon:'■',color:0xffbc18}
-// Blocks are 1.5 m cubes: tall enough to stop a shot fired from the floor, low enough to jump onto.
-const S=1.5,HALF=S/2,REACH=1.7,EDGE=13
-const START=[[0,4.5],[-3.5,5],[3.5,5.5],[9.5,1],[6,10]].flatMap(([x,z])=>[[x,z],[-x,-z]])
-let w,team,round,held,busy,blocks,rects,dummy,hp,nextShot,nextSend,seenWin,slams,lastScore
-const teamOf=id=>w.state.teams?.[id]??w.members.indexOf(id)%2
-// Health carries across rooms, so only a knockout reset heals, not walking in.
-function respawn(heal){
-  team=teamOf(w.net.id)
-  w.warp(0,team?-10:10,team?Math.PI:0)
-  if(heal)w.stats.health=100
-  held=-1;hp=100;nextShot=w.now()+2500
-}
-// The complete moving block follows the existing interpolated centre.
-function cargo(x,z){
-  const g=group(w.root,x,HALF,z)
+import {earned} from '../../earn.js'
+import {toward} from '../../frame-rules.js'
+import * as sound from '../../sound.js'
+import * as R from './rules.js'
+// Balti Jaama Turg, in the courtyard in front of the market stalls. B1941: a canal divides the yard, and the blocks are the
+// bridge, the wall and the ram. The rules are in rules.js; the server keeps the match (server/blocks.mjs) and plays the
+// computer. This page moves its own player, sends the keys and draws.
+export const manifest={name:'Klotsisõda',at:along(-3.3,-253.5),icon:'■',color:0xffbc18,peaceful:true}
+const {S}=R,HALF=S/2,OFF=1e5,BLUE=0x438ab1,RED=0xdd6048,tones=[BLUE,RED]
+let w,st,meshes,rects,dummy,bot,places,mark,arrow,sand,foam,hud,mine,best,streak,done,drops,askAt,fallen,fell,overAt,round,boost,lastState
+const now=()=>w.now(),me=()=>w.net.id,myTeam=()=>st?.who.find(q=>q.id===me())?.team??0
+const who=id=>st?.who.find(q=>q.id===id)
+function cargo(){
+  const g=group(w.root)
   box(g,yellow,0,0,0,S,S,S)
   for(const d of [-1,1]){
     for(const s of [-1,1]){
@@ -36,204 +28,234 @@ function cargo(x,z){
   }
   return bake(g,'blocks-cargo')
 }
-export function enter(world){
-  w=world;round=-1;held=-1;busy=false;rects=[];slams=new Set();seenWin=w.state.won?.t;lastScore=0;nextSend=0
-  box(w.root,0xcdd3d6,0,-.12,0,27,.24,27)
-  for(let i=-12;i<=12;i+=3){box(w.root,0xb4bcc1,i,.005,0,.05,.01,26);box(w.root,0xb4bcc1,0,.005,i,26,.01,.05)}
-  const wall=(x,z,width,depth,h,c)=>{w.wall(x,z,width,depth,h,c);rects.push({x,z,w:width,d:depth,h})}
+function yard(){
+  const g=group(w.root),{x:ex,z:ez}=R.EDGE,cut=(R.WET[1]-R.WET[0]+1)*S/2,deep=ez-cut
   for(const s of [-1,1]){
-    w.wall(0,s*(EDGE+.25),27,.5,6,s===1?0x438ab1:0xdd6048)
-    w.wall(s*(EDGE+.25),0,.5,27,6,0xaab3b9)
-    wall(7*s,-3*s,4,3,1.5,0x8b98a1)
-    wall(-4*s,8*s,4,.6,2.4,0x6f7d87)
-    wall(9*s,7*s,.6,4,2.4,0x6f7d87)
-    wall(11*s,-10.5*s,3,3,4.5,0x8b98a1)
-    sign(w.root,s===1?'SININE':'PUNANE',0,4.4,s*(EDGE-.05),7,1.3).rotation.y=s===1?Math.PI:0
+    const c=s>0?BLUE:RED
+    box(g,0xcdd3d6,0,-.6,s*(cut+deep/2),2*ex,1.2,deep)
+    box(g,0x8f989e,0,-.09,s*(cut+.02),2*ex,.18,.1)
+    box(g,c,0,.006,s*(ez-2.2),2*ex,.012,4.4)
+    for(let i=1;i<R.COLS;i++)box(g,0xb4bcc1,(i-R.COLS/2)*S,.008,s*(cut+(deep-4.4)/2),.04,.012,deep-4.4)
+    box(g,c,0,1.5,s*(ez+.25),2*ex+1,3,.5)
+    box(g,0xaab3b9,s*(ex+.25),1.5,0,.5,3,2*ez)
+    box(g,ink,s*(ex+.25),3.03,0,.56,.1,2*ez)
+    // The flag of this side: whoever touches it from over the water has the point.
+    const z=R.flag(s>0?0:1).z
+    cyl(g,ink,0,.05,z,1.7,.1,1.7);cyl(g,white,0,.08,z,1.3,.1,1.3);cyl(g,white,0,1.6,z,.07,3.1,.07)
+    sign(w.root,s>0?'SININE':'PUNANE',0,2.3,s*(ez-.02),4.6,.9).rotation.y=s>0?Math.PI:0
   }
-  wall(0,0,3,3,3.2,0x55626c)
-  const trim=group(w.root)
-  for(const d of [-1,1]){
-    for(const y of [.3,2.868]){
-      box(trim,ink,0,y,d*1.501,3,.224,.036)
-      box(trim,ink,d*1.501,y,0,.036,.224,3)
-    }
-    for(let i=-2;i<=2;i++){
-      box(trim,yellow,i*.384,1.611,d*1.511,.165,.732,.049).rotation.z=-.42
-      box(trim,yellow,d*1.511,1.611,i*.384,.049,.732,.165).rotation.x=.42
-    }
+  box(g,0x2a5d74,0,-1.35,0,2*ex,.1,2*cut)
+  batch(g)
+  w.solids.push(solid(0,ez+.25,2*ex+1,.5,6),solid(0,-ez-.25,2*ex+1,.5,6),solid(ex+.25,0,.5,2*ez,6),solid(-ex-.25,0,.5,2*ez,6))
+  box(w.root,0x3a9cc4,0,-.46,0,2*ex,.04,2*cut)
+  foam=Array.from({length:14},(_,i)=>box(w.root,0xa9dcee,((i*37)%27)/2-6.5,-.435,((i*53)%22)/22*2*cut-cut+.4,.5+(i%3)*.3,.012,.07))
+  sand=[0,1,2].map(n=>[-1,1].map(s=>{const o=box(w.root,0xd9c08a,0,-.75,s*(cut-(n+.5)*S),2*ex,1.5,S);o.visible=false;return o}))
+}
+function cloth(team){
+  const g=group(w.root,0,2.75,R.flag(team).z);box(g,tones[team],.62,0,0,1.15,.7,.05);box(g,white,.62,0,.03,.4,.14,.02);box(g,white,.62,0,-.03,.4,.14,.02);return g
+}
+function panel(){
+  const d=document.createElement('div');d.id='blocks';d.lang='et'
+  d.innerHTML='<span class="us"></span><b></b><span class="them"></span><small></small>'
+  document.body.append(d);return d
+}
+const send=o=>w.net.send({blocks:o})
+export function enter(world){
+  w=world;st=lastState=null;done=null;best=null;streak=0;round='';fallen=0;overAt=0;askAt=0;drops=[];places=new Map();bot=null
+  yard();mine=[cloth(0),cloth(1)]
+  rects=R.spots.map(()=>{const b=solid(OFF,OFF,S,S,S);w.solids.push(b);return b})
+  meshes=R.spots.map(([c,r])=>{const g=cargo();g.position.set(R.cellX(c),HALF,R.cellZ(r));return g})
+  // Where the hand would work: a frame on the floor or round the block.
+  mark=group(w.root);for(const d of [-1,1]){box(mark,white,0,0,d*HALF,S+.1,.07,.1);box(mark,white,d*HALF,0,0,.1,.07,S+.1)}
+  arrow=group(w.root);const cone=new T.Mesh(new T.ConeGeometry(.32,.6,4),new T.MeshBasicMaterial({color:0xb6ff4a}));cone.rotation.x=Math.PI;arrow.add(cone);arrow.visible=false
+  dummy=figure(w.root,1);dummy.visible=false
+  sign(dummy,'ARVUTI',0,2.45,0,1.4,.36,'#ad3e36','#fff',true)
+  hud=panel()
+  // Legs only: a drink's speed waits outside.
+  boost=Math.max(0,(w.boostUntil||0)-performance.now());w.boostUntil=0
+  w.net.onBlocks=told;goHome();send({join:true});askAt=performance.now()+3000
+}
+function goHome(){
+  const h=R.home(myTeam()),n=st?st.who.filter(q=>q.team===myTeam()).findIndex(q=>q.id===me()):0
+  w.warp(h.x+[0,-2.2,2.2,-4.2,4.2][Math.max(0,n)%5],h.z,h.a);fallen=0;overAt=0
+}
+const unpack=a=>a.map(([c,r,h,by,c0,r0,t,ms],i)=>({i,c,r,h,by,s:t?{c:c0,r:r0,t,ms}:null}))
+const louder=(x,z)=>Math.hypot(w.p.x-x,w.p.z-z)<9
+function told(m){
+  if(!w)return
+  if('best' in m){best=m.best;streak=m.streak||0}
+  if(m.say)w.toast(m.say)
+  if(m.state){
+    const was=st,before=who(me())
+    st={...m.state,blocks:unpack(m.state.b)};lastState=now()
+    // A new round, a new team or the end of a fall: back to one's own flag.
+    const k=st.round+':'+myTeam()+':'+(st.phase==='ready')
+    if(st.phase==='ready'&&k!==round||before?.out&&!who(me())?.out)goHome()
+    round=k
+    if(st.phase!=='over')done=null
+    if(was)for(const [i,b] of st.blocks.entries())if(b.h===-1&&was.blocks[i].h!==-1)drops.push({b,at:b.s?b.s.t+b.s.ms:now()})
+    if(was&&st.dry>was.dry){w.toast('Mõõn: vesi taandub');sound.beep()}
   }
-  batch(w.root)
-  blocks=START.map(([x,z])=>{
-    const body=solid(x,z,S,S,S);w.solids.push(body)
-    return {x,z,body,mesh:cargo(x,z),live:null,owner:0,sliding:false}
+  if(m.bot){const [x,y,z,a,moving]=m.bot;bot??={x,y,z,a};bot.to={x,y,z,a,moving};if(Math.hypot(x-bot.x,z-bot.z)>4)Object.assign(bot,{x,y,z,a})}
+  for(const e of m.news||[]){
+    if(e.did==='took')sound.blip();else if(e.did)sound.thud(e.did==='shove'||e.did==='kick'?3:1)
+    if(e.did==='kick'&&e.id!==me())w.toast('Klots lükati sillast ära')
+    if(e.down!==undefined){
+      const name=e.down===me()?'':e.down<0?'Arvuti':w.name(e.down)
+      if(e.down===me())sound.thud(4)
+      else w.toast(name+(e.why==='hit'?' sai klotsiga pihta':' kukkus vette'))
+    }
+    if(e.point!==undefined){const us=e.point===myTeam();us?sound.ping():sound.thud(2);w.toast((us?'Punkt sulle':'Punkt vastasele')+' · '+score())}
+  }
+  if(m.done){
+    done=m.done;if(done.solo){streak=done.streak;best=done.best}
+    if(done.paid)earned(done.paid,'blocks')
+    if(done.won){sound.ping();setTimeout(()=>sound.ping(),180)}
+  }
+}
+const score=()=>st.score[myTeam()]+' : '+st.score[1-myTeam()]
+const inPlay=()=>st?.phase==='play'&&!who(me())?.out&&!fallen
+const carried=()=>st?.blocks.find(b=>b.by===me())
+function press(k){
+  if(k==='E'&&st?.phase==='over')return send({again:true})
+  if(!inPlay())return
+  w.net.update();send({key:k})
+}
+export function key(c){if(c==='KeyF')press('F');if(c==='KeyE')press('E')}
+
+// Whoever carries a block holds it over the head; who fell sinks or lies for a moment.
+export function pose(body,id){
+  const q=who(id),j=body.userData.joints
+  body.position.y=0;body.rotation.x=0;body.visible=true
+  places.set(id,body)
+  if(!q)return
+  const why=id===me()&&fallen?'water':q.out&&q.why
+  if(why)fall(body,j,why)
+  else if(st.blocks.some(b=>b.by===id))lift(j)
+}
+function lift(j){j.arms.forEach((a,n)=>{a.rotation.x=2.75;a.rotation.z=n?-.28:.28;j.forearms[n].rotation.x=.2})}
+function fall(body,j,why){
+  if(why==='water'){body.position.y=-1.25+.1*Math.sin(performance.now()/160);j.arms.forEach((a,n)=>{a.rotation.x=2.6+.4*Math.sin(performance.now()/90+n*2)})}
+  else{body.rotation.x=-1.45;body.position.y=.2;j.arms.forEach(a=>{a.rotation.x=1.2})}
+}
+const v=new T.Vector3()
+function over(id){
+  if(id<0)return bot?v.set(bot.x,bot.y,bot.z):null
+  const b=places.get(id)
+  if(b?.parent){b.getWorldPosition(v);return w.root.worldToLocal(v)}
+  const q=id===me()?w.p:w.others.find(q=>q.id===id);return q?v.set(q.x,q.y,q.z):null
+}
+function draw(dt){
+  const t=now(),f=toward(20,dt),{p}=w
+  st.blocks.forEach((b,i)=>{
+    const o=meshes[i],r=rects[i]
+    let x=R.cellX(b.c),z=R.cellZ(b.r),y=b.h===-1?-HALF:b.h===1?S+HALF:HALF,solidNow=b.h>=0&&!b.by
+    o.visible=b.h>-2
+    if(b.by){const q=over(b.by);if(q){o.position.set(q.x,q.y+2.42,q.z);o.scale.setScalar(.5)}r.x=r.z=OFF;return}
+    o.scale.setScalar(1)
+    if(b.s){
+      const u=Math.max(0,Math.min(1,(t-b.s.t)/b.s.ms)),fx=R.cellX(b.s.c),fz=R.cellZ(b.s.r)
+      if(u<1){x=fx+(x-fx)*u;z=fz+(z-fz)*u;y=HALF;solidNow=false;o.position.set(x,y,z)}
+    }
+    if(Math.hypot(o.position.x-x,o.position.z-z)>2.5)o.position.set(x,y,z)
+    o.position.x+=(x-o.position.x)*f;o.position.z+=(z-o.position.z)*f;o.position.y+=(y-o.position.y)*f
+    if(b.h===-1)o.position.y+=.012*Math.sin(t/500+i)
+    Object.assign(r,solidNow?{x,z,h:b.h===1?2*S:S}:{x:OFF,z:OFF})
+    // A block put down on somebody pushes them aside, so nobody is shut into it.
+    const dx=p.x-x,dz=p.z-z,k=HALF+.33
+    if(solidNow&&p.y<r.h-.32&&Math.abs(dx)<k-.02&&Math.abs(dz)<k-.02){if(Math.abs(dx)>Math.abs(dz))p.x=x+(dx<0?-k:k);else p.z=z+(dz<0?-k:k)}
   })
-  dummy=figure(w.root,1);dummy.position.set(0,.1,-11.5)
-  sign(dummy,'ARVUTI',0,2.6,0,1.4,.45,'#ad3e36','#fff',true)
-  respawn()
+  for(const d of [...drops])if(t>=d.at){drops.splice(drops.indexOf(d),1);if(louder(R.cellX(d.b.c),R.cellZ(d.b.r)))sound.thud(2)}
+  sand.forEach((l,n)=>l.forEach(o=>{o.visible=st.dry>n}))
+  foam.forEach((o,i)=>{o.position.x+=dt*(.25+(i%4)*.09);if(o.position.x>6.6)o.position.x=-6.6})
+  mine.forEach((g,i)=>{g.rotation.y=.18*Math.sin(t/420+i)})
+  if(bot?.to&&st.level!==null){
+    const g=toward(14,dt);for(const k of ['x','y','z'])bot[k]+=(bot.to[k]-bot[k])*g
+    bot.a+=Math.atan2(Math.sin(bot.to.a-bot.a),Math.cos(bot.to.a-bot.a))*g
+    const q=st.who.find(q=>q.id<0),j=dummy.userData.joints
+    dummy.visible=true;dummy.position.set(bot.x,bot.y,bot.z);dummy.rotation.set(0,bot.a,0)
+    dummy.userData.animate(t/1000,!!bot.to.moving&&bot.y<.2)
+    if(q?.out){if(q.why==='water'){dummy.position.y=-1.25;lift(j)}else{dummy.rotation.x=-1.45;dummy.position.y=.2}}
+    else if(st.blocks.some(b=>b.by===q?.id))lift(j)
+  }else dummy.visible=false
 }
-export function enemy(id){return teamOf(id)!==team}
-export function bot(){return dummy.visible?dummy.position:null}
-function finish(winner,r=round,tries=4){
-  const s=w.state
-  if((s.round||0)!==r)return
-  const scores=[...(s.scores||[0,0])],patch={round:r+1}
-  scores[winner]++
-  if(scores[winner]>=GOAL){patch.won={team:winner,t:w.now()};scores.fill(0)}
-  patch.scores=scores
-  START.forEach((_,i)=>patch['b'+i]=null)
-  w.change(patch,null,()=>tries&&setTimeout(()=>w&&finish(winner,r,tries-1),80))
+// What the keys would do now, shown in the yard and on the yellow button; returns what the hint needs.
+function hands(){
+  const {p}=w,b=carried();mark.visible=false
+  if(!inPlay())return {}
+  if(b){
+    const [c,r]=R.cellAhead(p),h=R.room(st.blocks,c,r,st.dry)
+    if(h!==null){mark.visible=true;mark.position.set(R.cellX(c),h===1?S+.05:h?-.02:.05,R.cellZ(r));w.prompt('F',h===-1?'Klots vette':h?'Klots peale':'Klots maha',()=>press('F'))}
+    else w.prompt('E','Lükka klots',()=>press('E'))
+    return {wall:h===0||h===1}
+  }
+  const q=R.handy(st.blocks,p)
+  if(!q||!R.near(p,q.c,q.r))return {}
+  mark.visible=true;mark.position.set(R.cellX(q.c),q.h===-1?.05:q.h*S+S+.04,R.cellZ(q.r))
+  w.prompt('F',q.h===-1?'Võta sillast':'Võta klots',()=>press('F'))
+  return {handy:q}
 }
-export function defeat(){finish(1-team);respawn()}
-export function hitBot(){hp-=25;w.toast('Pihtas · arvutil '+Math.max(0,hp)+' elu');if(hp<=0)finish(team)}
-export function receive(e,by){
-  const [i,x,z]=Array.isArray(e.k)?e.k:[]
-  if(blocks[i]&&w.state['b'+i]?.o===by&&Number.isFinite(x)&&Number.isFinite(z))blocks[i].live={x,z}
+// In the first matches an arrow hangs over what comes next.
+function teach(){
+  const {p}=w,t=myTeam();arrow.visible=false
+  if(!inPlay()||st.level!==0)return
+  const gap=c=>R.gaps(st.blocks,c,st.dry,t),cols=Array.from({length:R.COLS},(_,c)=>c).sort((a,b)=>gap(a).length-gap(b).length||Math.abs(R.cellX(a)-p.x)-Math.abs(R.cellX(b)-p.x))
+  let x,z,y=1.2
+  if(gap(cols[0]).length===0||R.side(t)*p.z<-6){const f=R.flag(1-t);x=f.x;z=f.z;y=4}
+  else if(carried()){x=R.cellX(cols[0]);z=R.cellZ(gap(cols[0])[0])}
+  else{
+    const b=st.blocks.filter(b=>R.lies(b)&&b.h>=0&&R.topOf(st.blocks,b.c,b.r)===b).sort((a,b)=>Math.hypot(R.cellX(a.c)-p.x,R.cellZ(a.r)-p.z)-Math.hypot(R.cellX(b.c)-p.x,R.cellZ(b.r)-p.z))[0]
+    if(!b)return
+    x=R.cellX(b.c);z=R.cellZ(b.r);y=2.1+b.h*S
+  }
+  arrow.visible=true;arrow.position.set(x,y+.15*Math.sin(performance.now()/200),z);arrow.rotation.y=performance.now()/600
 }
-// What stops block i from occupying x,z: true for walls and blocks, the player or bot when a body is in the way.
-function blocker(i,x,z){
-  if(Math.abs(x)>EDGE-HALF||Math.abs(z)>EDGE-HALF)return true
-  if(rects.some(r=>Math.abs(x-r.x)<HALF+r.w/2&&Math.abs(z-r.z)<HALF+r.d/2))return true
-  if(blocks.some((b,j)=>j!==i&&Math.abs(x-b.x)<S-.02&&Math.abs(z-b.z)<S-.02))return true
-  const bodies=[...w.others]
-  if(dummy.visible)bodies.push({id:'bot',...dummy.position})
-  return bodies.find(q=>q.y<S-.3&&Math.abs(x-q.x)<HALF+.38&&Math.abs(z-q.z)<HALF+.38)||null
+const clock=ms=>Math.max(0,Math.ceil(ms/1000))
+function board(){
+  const t=myTeam(),foe=st.level!==null?'ARVUTI':(st.who.find(q=>q.team!==t)?w.name(st.who.find(q=>q.team!==t).id):'VASTANE').toUpperCase().slice(0,12)
+  const [us,mid,them,small]=hud.children,put=(e,s)=>{if(e.textContent!==s)e.textContent=s}
+  hud.classList.toggle('red',t===1);hud.classList.toggle('end',!!done)
+  put(us,'SINA');put(them,foe);put(mid,score())
+  const age=st.phase==='play'?st.age+now()-lastState:0,next=R.time.limit[st.dry]
+  put(small,done?(done.won?'VÕIT!':'Seekord kaotus')+(done.solo?' · '+(done.won?'võite järjest '+done.streak+(done.first?' · SAALI REKORD!':done.record?' · uus rekord!':' · parim '+(done.best||0)):'parim rida '+(done.best||0)):'')+(done.paid?' · +'+done.paid+' €':'')
+    :st.phase==='ready'?'Algab '+Math.max(1,clock(st.left-(now()-lastState)))
+    :st.phase==='point'?(st.last===t?'Sinu punkt!':'Vastase punkt')
+    :(st.level!==null?'Arvuti tase '+(st.level+1)+' · ':'')+(next&&next-age<30000?'mõõn '+clock(next-age)+' s':'kes jõuab lipuni'))
 }
-function place(b,i,dt){
-  const st=w.state['b'+i],me=w.net.id
-  b.owner=st?.o&&w.members.includes(st.o)?st.o:0
-  b.sliding=false
-  if(held===i&&b.owner!==me&&!busy)held=-1
-  if(b.owner===me&&held!==i&&!busy){
-    // A stale claim, for example after rejoining the room.
-    busy=true;const free=()=>{busy=false}
-    w.change({['b'+i]:{x:st.x,z:st.z}},free,free)
+export function tick(dt=.016){
+  const p=w.p,t=performance.now()
+  // The connection may have been away: joining again only asks how things are.
+  if(t>askAt){askAt=t+4000;send({join:true})}
+  if(!st){hud.hidden=true;return 'Ootan väljakut · X välja'}
+  hud.hidden=false
+  const out=who(me())?.out
+  p.x=Math.max(.34-R.EDGE.x,Math.min(R.EDGE.x-.34,p.x));p.z=Math.max(.34-R.EDGE.z,Math.min(R.EDGE.z-.34,p.z))
+  if(st.phase==='ready'){const h=R.home(myTeam());if(Math.abs(p.z-h.z)>.4||p.y>.4)goHome();else p.z=h.z;p.moving=false}
+  else if(st.phase==='play'&&!out&&!fallen){
+    const c=R.colOf(p.x),r=R.rowOf(p.z)
+    if(!R.wet(r,st.dry)||R.bridged(st.blocks,c,r))overAt=0;else overAt||=t
+    // Slid blocks count once they have arrived.
+    if(R.sinks(st.blocks.filter(b=>!b.s||now()>b.s.t+b.s.ms-60),p.x,p.y,p.z,st.dry)||overAt&&t-overAt>1450){fallen=t;overAt=0;fell={x:p.x,z:p.z};sound.thud(3);w.net.update();send({fell:true})}
   }
-  if(b.owner&&b.owner!==me){
-    const at=b.live||st;b.x=at.x;b.z=at.z
-  }else if(held!==i){
-    // If the holder left before their release arrived, keep the last dragged position, not the grab spot.
-    if(!st?.o)b.live=null
-    const [x,z]=b.live?[b.live.x,b.live.z]:st?[st.x,st.z]:START[i]
-    const u=st?.t&&!b.live?Math.max(0,Math.min(1,(w.now()-st.t)/st.ms)):1
-    b.sliding=u<1
-    b.x=u<1?st.fx+(x-st.fx)*u:x;b.z=u<1?st.fz+(z-st.fz)*u:z
-  }
-  b.body.x=b.x;b.body.z=b.z
-  const f=held===i?1:toward(linearRate(20),dt) // B1052: alike at any frame rate
-  b.mesh.position.x+=(b.x-b.mesh.position.x)*f;b.mesh.position.z+=(b.z-b.mesh.position.z)*f
-  b.mesh.position.y=HALF+(b.owner?.06:0)
+  if(fallen||out){
+    // Held where it happened until the server lets them up again.
+    fell??={x:p.x,z:p.z};Object.assign(p,{x:fell.x,z:fell.z,moving:false})
+    if(fallen&&!out&&t-fallen>1200){fallen=0;goHome()}
+  }else fell=null
+  if(fallen&&out)fallen=0
+  draw(Math.min(.1,dt||.016))
+  const s=hands();teach()
+  if(st.phase==='over')w.prompt('E','Revanš',()=>press('E'))
+  board()
+  const line=st.phase==='over'?(done?.won?'E uuesti, arvuti on nüüd tugevam':'E uuesti'):R.hint({phase:st.phase,out:fallen?'water':out&&who(me()).why,carry:!!carried(),...s,team:myTeam(),p,blocks:st.blocks,dry:st.dry})
+  return (st.phase==='over'&&done&&!done.solo?'E uuesti':line)+' · X välja'
 }
-function grab(i){
-  if(busy)return
-  const b=blocks[i];busy=true
-  w.change({['b'+i]:{x:b.x,z:b.z,o:w.net.id}},()=>{busy=false;held=i},()=>{busy=false})
-}
-function drop(extra){
-  if(held<0||busy)return
-  const i=held,b=blocks[i];busy=true
-  w.change({['b'+i]:{x:b.x,z:b.z,...extra}},()=>{busy=false;held=-1},()=>{busy=false})
-}
-function drag(){
-  if(busy)return
-  const b=blocks[held],p=w.p
-  // Swing the block around the player instead of cutting straight through them.
-  let a=Math.atan2(b.x-p.x,b.z-p.z),r=Math.hypot(b.x-p.x,b.z-p.z)
-  let turn=p.a+Math.PI-a
-  turn=Math.atan2(Math.sin(turn),Math.cos(turn))
-  const n=Math.max(1,Math.ceil(Math.max(Math.abs(turn)*REACH,Math.abs(REACH-r))/.3))
-  for(let k=0;k<n;k++){
-    a+=turn/n;r+=(REACH-r)/(n-k)
-    const x=p.x+Math.sin(a)*r,z=p.z+Math.cos(a)*r
-    // Sliding along a wall must never pull the block into the holder, or the engine traps them.
-    const step=[[x,z],[x,b.z],[b.x,z]].find(([x,z])=>(Math.abs(x-p.x)>HALF+.4||Math.abs(z-p.z)>HALF+.4)&&!blocker(held,x,z))
-    if(!step)break
-    b.x=step[0];b.z=step[1]
-  }
-  // A jump keeps the block. Climbing onto a wall or pillar lets go.
-  if(Math.hypot(b.x-p.x,b.z-p.z)>3.2||p.y>S+.6)return drop()
-  if(w.now()>nextSend){w.emit({k:[held,b.x,b.z]});nextSend=w.now()+50}
-}
-function shove(){
-  if(held<0||busy)return
-  const i=held,b=blocks[i],dx=-Math.sin(w.p.a)*.1,dz=-Math.cos(w.p.a)*.1
-  let x=b.x,z=b.z,hit
-  for(let d=0;d<10;d+=.1){
-    const q=blocker(i,x+dx,z+dz)
-    if(q){hit=q.id;break}
-    x+=dx;z+=dz
-  }
-  const far=Math.hypot(x-b.x,z-b.z)
-  if(far<.4)return w.toast('Siin pole ruumi lükata')
-  // A slam needs a run-up, so walking a block into someone does nothing.
-  if(far<1.5||hit!=='bot'&&!(hit&&enemy(hit)))hit=undefined
-  const ms=Math.round(far/16*1000)
-  drop({x,z,fx:b.x,fz:b.z,t:w.now(),ms,by:w.net.id,hit})
-  if(hit==='bot')setTimeout(()=>w&&dummy.visible&&hitBot(),ms)
-}
-// Keys also work when the engine still shows the previous frame's prompt.
-export function key(k){if(k==='KeyF')drop();if(k==='KeyE')shove()}
-function sight(from,to){
-  const n=Math.ceil(Math.hypot(to.x-from.x,to.z-from.z)/.25)
-  for(let k=1;k<n;k++){
-    const f=k/n,x=from.x+(to.x-from.x)*f,z=from.z+(to.z-from.z)*f,y=1.25+from.y+(to.y-from.y)*f
-    if(rects.some(r=>r.h>y&&Math.abs(x-r.x)<r.w/2&&Math.abs(z-r.z)<r.d/2))return false
-    if(S>y&&blocks.some(b=>Math.abs(x-b.x)<HALF&&Math.abs(z-b.z)<HALF))return false
-  }
-  return true
-}
-export function tick(dt){
-  const s=w.state,players=w.members,me=w.net.id,p=w.p
-  if(players[0]===me&&players.some(id=>s.teams?.[id]===undefined)){
-    w.change({teams:Object.fromEntries(players.map((id,i)=>[id,i%2]))})
-  }
-  if(round!==(s.round||0)||s.teams?.[me]!==undefined&&team!==s.teams[me]){
-    // B1633: with the server's rules on (server/minigames.mjs) the server pays the prizes; else this page does.
-    if(round>=0&&s.scores?.[team]>lastScore){if(!w.net.games?.has('blocks'))earn(w.stats,prizes.blocks.point,'blocks');w.toast('Punkt · +'+prizes.blocks.point+' €')}
-    respawn(round>=0&&round!==(s.round||0));round=s.round||0;lastScore=s.scores?.[team]||0
-  }
-  if(s.won&&s.won.t!==seenWin){
-    seenWin=s.won.t
-    if(s.won.team===team&&!w.net.games?.has('blocks'))earn(w.stats,prizes.blocks.match,'blocks')
-    w.toast((s.won.team?'Punased':'Sinised')+' võitsid mängu'+(s.won.team===team?' · +'+prizes.blocks.match+' €':''))
-  }
-  blocks.forEach((b,i)=>place(b,i,dt))
-  if(held>=0)drag()
-  for(const [i,b] of blocks.entries()){
-    // A block moved by someone else can end up on top of us. Step out so the engine never traps the player.
-    const dx=p.x-b.x,dz=p.z-b.z,r=HALF+.33
-    if(i!==held&&p.y<S-.32&&Math.abs(dx)<r-.02&&Math.abs(dz)<r-.02){
-      if(Math.abs(dx)>Math.abs(dz))p.x=b.x+(dx<0?-r:r)
-      else p.z=b.z+(dz<0?-r:r)
-    }
-    const st=s['b'+i]
-    if(st?.hit===me&&!slams.has(st.t)&&w.now()>=st.t+st.ms){
-      slams.add(st.t)
-      if(w.now()<st.t+st.ms+2000){w.toast(w.name(st.by)+' lükkas klotsi sulle otsa');w.damage(25,st.by)}
-    }
-  }
-  if(Math.abs(p.x)>EDGE+.6||Math.abs(p.z)>EDGE+.6)w.warp(0,team?-10:10,team?Math.PI:0)
-  if(held>=0)w.prompt('E','Lükka klots hooga minema',shove)
-  else if(p.y<1){
-    const near=blocks.map((b,i)=>[w.distance(b),i,b]).filter(([d,,b])=>d<2.5&&!b.owner&&!b.sliding).sort((a,b)=>a[0]-b[0])[0]
-    if(near)w.prompt('F','Võta klotsist kinni',()=>grab(near[1]))
-  }
-  dummy.visible=players.length===1
-  if(dummy.visible){
-    const q=dummy.position
-    q.z=team?11.5:-11.5;q.x=Math.sin(w.now()/1100)*5
-    dummy.rotation.y=Math.atan2(q.x-p.x,q.z-p.z)
-    dummy.userData.animate(w.now()/1000,true)
-    if(w.now()>nextShot){
-      nextShot=w.now()+1500
-      if(sight(q,p)){shotLine(w.root,q,p);w.damage(10,null,'Arvuti')}
-    }
-  }
-  const score=(s.scores||[0,0]).join(' – ')
-  return (team?'Punased':'Sinised')+' · '+score+' · mäng '+GOAL+' punktini · '+(held>=0?'F lase lahti · E lükka':'F võta klots')+' · klõps tulistab · X lahku'
-}
+// For the browser check (dev/blocks-check.mjs).
+export const look=()=>st&&{...st,me:me(),team:myTeam(),out:who(me())?.out||0,fallen,carry:carried()?.i??null,done,best,streak,bot}
 export function exit(){
-  if(held>=0)w.change({['b'+held]:{x:blocks[held].x,z:blocks[held].z}})
-  w=dummy=blocks=rects=slams=null
+  if(w){send({leave:true});if(w.net.onBlocks===told)w.net.onBlocks=null;if(boost)w.boostUntil=performance.now()+boost}
+  for(const b of places?.values()||[])if(b?.position){b.position.y=0;b.rotation.x=0}
+  hud?.remove();w=st=meshes=rects=dummy=hud=places=bot=null
 }
 
 // B925: a small stack of the arena's yellow blocks beside the marker.

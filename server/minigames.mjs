@@ -36,11 +36,12 @@
 // The race needs the server's laps (LAPS_SERVER not off); without them it is off.
 import {knock,PAUSE,AFTER} from '../public/plugins/duel/rules.js'
 import {GOAL as flagGoal,RETURN,REACH,flag,stand} from '../public/plugins/ctf/rules.js'
-import {GOAL as blockGoal} from '../public/plugins/blocks/rules.js'
 import {track,rivals,pace,field} from '../public/plugins/race/laps.js'
 import {prizes} from '../public/earn-rules.js'
 import {log,throttle} from './log.mjs'
 
+// B1941: Klotsisõda's match is server/blocks.mjs now; a page from before keeps its old arena, to five points.
+export const blockGoal=5
 export const GAMES=['duel','arena','ctf','blocks','race']
 export const modeOf=v=>v==='on'||v==='off'?v:'shadow'
 export const modesOf=(env=process.env)=>Object.fromEntries(GAMES.map(g=>{

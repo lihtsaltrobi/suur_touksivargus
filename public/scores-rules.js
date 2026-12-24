@@ -22,6 +22,7 @@ export const games={
   'gym-bench':{name:'Jõusaal · rinnalt surumine',unit:'lift',min:40,max:231,plugin:'gym',server:true},
   'gym-curl':{name:'Jõusaal · biitseps',unit:'lift',min:8,max:47,plugin:'gym',server:true},
   'gym-run':{name:'Jõusaal · jooksulint',unit:'belt',min:8,max:28,plugin:'gym',server:true},
+  'blocks-streak':{name:'Klotsisõda · võite järjest',unit:'n',min:1,max:500,plugin:'blocks',server:true}, // B1941: counted by the server (server/blocks.mjs)
   eksam:{name:'Inimkonna viimane eksam',unit:'%',min:10,max:100},
   tiibvari:{name:'Tiibvari · punktilend',unit:'p',min:1,max:790,server:true}, // B1944: judged by the server (server/glider-course.mjs)
   kala:{name:'Kalapüük · suurim kala',unit:'kg',min:.01,max:50,server:true} // B1943: weighed by the server (server/msg/fishing.mjs)

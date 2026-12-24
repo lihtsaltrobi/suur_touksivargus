@@ -5,12 +5,11 @@ import {logged} from './helpers/inbox.mjs' // B1832
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {gamesKeeper,modesOf,GAMES,SLACK,GRACE,OWED,HIT} from '../server/minigames.mjs'
+import {gamesKeeper,modesOf,GAMES,SLACK,GRACE,OWED,HIT,blockGoal} from '../server/minigames.mjs'
 import {lapKeeper} from '../server/laps.mjs'
 import {moneyStore,start as startCash} from '../server/money.mjs'
 import {next,knock,PAUSE,AFTER} from '../public/plugins/duel/rules.js'
 import {touch,stand,GOAL as flagGoal} from '../public/plugins/ctf/rules.js'
-import {GOAL as blockGoal} from '../public/plugins/blocks/rules.js'
 import {tracks,gates,at,lapLength,gateCount,pace,rivals} from '../public/plugins/race/laps.js'
 import {prizes,caps} from '../public/earn-rules.js'
 
@@ -279,11 +278,13 @@ test('the pages drop their own prize when the server pays it, and say games:1',(
   const net=read('public/net.js')
   assert.match(net,/poker:1,games:1\}/)
   assert.match(net,/net\.games=new Set\(m\.games\.on\)/)
-  for(const [g,n] of [['duel',1],['arena',1],['ctf',2],['blocks',2],['race',1]]){
+  for(const [g,n] of [['duel',1],['arena',1],['ctf',2],['race',1]]){
     const page=read('public/plugins/'+g+'/index.js')
     assert.equal(page.match(/\bearn\(w\.stats/g).length,n,g)
     assert.equal(page.match(new RegExp("!w\\.net\\.games\\?\\.has\\('"+g+"'\\)\\)earn\\(","g")).length,n,g+': every earn is behind the server\'s word')
   }
+  // B1941: the match of Klotsisõda is the server's own (server/blocks.mjs), so its page pays itself nothing.
+  assert.doesNotMatch(read('public/plugins/blocks/index.js'),/\bearn\(/)
   const order=read('server.mjs').match(/const fieldOrder=\[([^\]]*)\]/)[1]
   assert.ok(order.indexOf("'games'")>0&&order.indexOf("'games'")<order.indexOf("'|'"))
 })

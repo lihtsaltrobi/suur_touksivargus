@@ -100,7 +100,7 @@ export const bindings=[
   {keys:['KeyU'],group:M,where:'abistamisülesandel',text:'Loobu ülesandest.'},
   {keys:['KeyB','Digit8'],short:['kiikar','kiikar'],group:M,where:'linnas ja paadis',text:'Kiikar: B või 8 avab ja sulgeb.'},
   {keys:['KeyB','KeyR','Delete','KeyZ','KeyQ','KeyE','Escape'],short:[null,null,'kustuta'],group:M,where:'Korter',text:'B kujundusvaade: klõps paneb, lohistus liigutab, R pöörab, Del kustutab, Z võtab tagasi, Q ja E pööravad vaadet, Esc või B tagasi kõndima.'},
-  {keys:['KeyF','KeyE'],group:M,where:'Klotsisõda',text:'F haarab või laseb klotsi lahti, E lükkab.'},
+  {keys:['KeyF','KeyE'],group:M,where:'Klotsisõda',text:'F võtab klotsi ja paneb maha või vette sillaks, E lükkab klotsi või silla otsa ära.'},
   {keys:['KeyF','KeyE','KeyT','KeyQ'],group:M,where:'Pokker',text:'F koputa või maksa, E tõsta (või istu lauda), T muuda tõstu suurust, Q loobu.'},
   {keys:['KeyF','KeyQ','KeyA','KeyD'],group:M,where:'Jääkeegel',text:'Hoia F ja lase lahti viskeks, Q keerutus, A ja D siht.'},
   {keys:['KeyF'],group:M,where:'Viis miinust',text:'Hoia F, et jõudu koguda, lase lahti rohelisel.'},
