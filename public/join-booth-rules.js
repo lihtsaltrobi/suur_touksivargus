@@ -79,3 +79,5 @@ export function licence(name){
   let h=62;for(const c of clean(name).toLowerCase())h=(h*31+c.codePointAt(0))%9973
   return 'TV-'+String(h).padStart(4,'0')
 }
+// B1982: a name for a player with only a game controller, no longer than the field takes.
+export const padName=(roll=Math.random)=>'Tõuksija '+(1000+Math.floor(roll()*9000))

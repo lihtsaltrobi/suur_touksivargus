@@ -37,5 +37,5 @@ test('B1614 the game: the window on top, its choices without the ×, the menu on
     "if(d.id==='phone'){send('Escape','keydown');send('Escape','keyup');return}","if(d.dispatchEvent(new Event('cancel',{cancelable:true})))d.close()",
     "const m=modal?none:riding?","if(!riding&&!modal&&!asked){","for(const i of [B.cross,B.square,B.circle])if(edge(i))menuPress(i)==='take'?take():back()"])
     assert.ok(src.includes(s),s)
-  assert.ok(readFileSync(new URL('../public/style.css',import.meta.url),'utf8').includes('body.padmenu dialog[open] :focus{outline:3px solid var(--gold)!important'))
+  assert.ok(readFileSync(new URL('../public/style.css',import.meta.url),'utf8').includes('body.padmenu :is(dialog[open],#join) :focus{outline:3px solid var(--gold)!important'))
 })

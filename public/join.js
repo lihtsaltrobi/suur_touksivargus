@@ -7,6 +7,7 @@ import {wearing,keepLook} from './season-wear.js'
 import {joinTabs} from './join-tabs.js'
 import {classic,visitor} from './join-booth-rules.js'
 import {openBooth} from './join-booth.js'
+import {joinPad} from './join-pad.js'
 import {plain} from './plain.js' // B1707: the preview keeps its smoothed edges
 
 // B1620: true when this browser had no look of its own and the player joined with the screen's defaults untouched:
@@ -47,6 +48,7 @@ export async function join({p,scene,town,renderer,camera,sun,skip}){
   const park=local(11.62,6.12)
   bolt.position.set(park.x,.09,park.z);bolt.rotation.y=-1.24
   let actor,frame,booth,turn=0
+  const pad=joinPad(form) // B1982
   const canvas=renderer.domElement,previewEvents=new AbortController()
   canvas.addEventListener('pointerdown',e=>{
     if(e.isPrimary&&e.button===0)canvas.setPointerCapture(e.pointerId)
@@ -75,6 +77,7 @@ export async function join({p,scene,town,renderer,camera,sun,skip}){
   sun.position.set(p.x+5,35,p.z+55)
   sun.target.position.copy(actor.position)
   const preview=now=>{
+    pad.frame(now)
     actor.userData.animate(now*.001,false,false,false)
     if(booth)booth.frame(now)
     else{
@@ -118,7 +121,7 @@ export async function join({p,scene,town,renderer,camera,sun,skip}){
       resolve()
     }
   })
-  previewEvents.abort();booth?.close()
+  previewEvents.abort();booth?.close();pad.close()
   cancelAnimationFrame(frame)
   dispose(stage);camera.clearViewOffset()
   start.apply(p)

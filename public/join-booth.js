@@ -102,7 +102,7 @@ export function openBooth({form,p,stage,camera,renderer,kind,actor,ride}){
   track.append(mass.el)
   track.onpointerdown=e=>{if(e.target===track){const r=track.getBoundingClientRect();set('mass',massAt((e.clientX-r.left-32)/(r.width-64)))}e.stopPropagation()}
   const spin=el('button','spin','↻',()=>{goal+=Math.PI/4});spin.setAttribute('aria-label','Pööra tegelast')
-  const hint=el('p','hint');hint.append(el('span','mouse','Klõpsa tegelasel või kasuta nooli · lohista, et pöörata'),el('span','touch','Puuduta tegelast · lohista, et pöörata'))
+  const hint=el('p','hint');hint.append(el('span','mouse','Klõpsa tegelasel või kasuta nooli · lohista, et pöörata'),el('span','touch','Puuduta tegelast · lohista, et pöörata'),el('span','xbox','A vali · B tagasi · X pööra · Y pikkus ja kaal'),el('span','ps','✕ vali · ○ tagasi · □ pööra · △ pikkus ja kaal'))
   place.append(rule,ring,bar,...arrows,tall.el,track,spin,hint)
 
   // --- the panel: the greeting, or what is chosen for the part picked

@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {classic,visitor,clean,parts,partAt,cycle,spread,framing,eye,fov,tallAt,massAt,nearest,randomLook,licence,reach} from '../public/join-booth-rules.js'
+import {classic,visitor,clean,parts,partAt,cycle,spread,framing,eye,fov,tallAt,massAt,nearest,randomLook,licence,reach,padName} from '../public/join-booth-rules.js'
 import {groups} from '../public/join-tabs-rules.js'
 import {appearance,statures,masses,wear,cuts,dyes,tops,bottoms,shoes,shades,shapes} from '../public/appearance.js'
 const src=f=>readFileSync(new URL('../'+f,import.meta.url),'utf8')
@@ -75,4 +75,9 @@ test('B1916: what the browser keeps is stored in one place, for the booth as for
 test('B1916: the salon changes all of the body, so the game offers what the welcome screen does',()=>{
   const hud=src('public/hud.js'),salon=hud.slice(hud.indexOf('barber(pay)'),hud.indexOf('preview(renderer)'))
   for(const k of ['hair','model','skin','tall','mass','shape'])assert.ok(salon.includes(`<select name="${k}">`),k)
+})
+test('B1982: a game controller can go through the welcome screen, and a player without a keyboard gets a name',()=>{
+  for(const r of [0,.5,.99999]){const n=padName(()=>r);assert.match(n,/^Tõuksija \d{4}$/);assert.equal(clean(n),n,'fits the field')}
+  const join=src('public/join.js');assert.match(join,/pad\.frame\(now\)/);assert.match(join,/pad\.close\(\)/)
+  assert.match(src('public/style.css'),/body\.padmenu :is\(dialog\[open\],#join\) :focus/)
 })
