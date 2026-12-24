@@ -6,6 +6,40 @@ import {lod2Elsewhere} from './lod2.mjs'
 
 const area=l=>l.reduce((s,p,k)=>k?s+l[k-1][0]*p[1]-p[0]*l[k-1][1]:0,0)/2
 
+// B1732: the courtyards of a house that can be ones. The source has rings of no width, and one house (Tallinn, 972,1166)
+// with 93 of them: one that runs back to the same corner some fifty times, and 91 inside another. Its roof took 150 ms.
+// sliver: under 1 m², or under 0.3 m wide on average.
+export const sliver=l=>{
+  const a=Math.abs(area(l)),round=l.reduce((s,p,k)=>k?s+Math.hypot(p[0]-l[k-1][0],p[1]-l[k-1][1]):0,0)
+  return a<1||2*a<.3*round
+}
+// A closed ring that comes back to a corner it has had is two rings that touch there: the larger one goes on.
+export function untangled(line){
+  let out=[]
+  for(const p of line.slice(0,-1)){
+    const k=out.findIndex(q=>q[0]===p[0]&&q[1]===p[1])
+    if(k<0){out.push(p);continue}
+    const loop=out.slice(k)
+    if(Math.abs(area([...loop,p]))>Math.abs(area([...out.slice(0,k+1),out[0]])))out=loop
+    else out.length=k+1
+  }
+  return out.length===line.length-1?line:[...out,out[0]]
+}
+// Each made one ring; no slivers; of those that lie one in another (more than half of it) the larger.
+export function courtyards(holes){
+  const kept=[]
+  for(const l of holes.map(untangled).filter(l=>!sliver(l)).sort((p,q)=>Math.abs(area(q))-Math.abs(area(p)))){
+    const xs=l.map(p=>p[0]),zs=l.map(p=>p[1]),x0=Math.min(...xs),z0=Math.min(...zs),dx=(Math.max(...xs)-x0)/16,dz=(Math.max(...zs)-z0)/16
+    let own=0;const shared=kept.map(()=>0)
+    if(kept.length)for(let i=0;i<16;i++)for(let j=0;j<16;j++){
+      const x=x0+(i+.5)*dx,z=z0+(j+.5)*dz
+      if(within(l,x,z)){own++;kept.forEach((k,n)=>{if(within(k,x,z))shared[n]++})}
+    }
+    if(!shared.some(n=>n>own/2))kept.push(l)
+  }
+  return holes.length===kept.length&&holes.every(h=>kept.includes(h))?holes:kept
+}
+
 // B1412: a LoD2 member's footprint and height from its faces. The faces carry no semantics, so a face
 // that looks down (positive area once projected, wall-steep faces aside) is the bottom, and the ground
 // is the level of the biggest one: a stray vertex 30 m underground (Rocca al Mare), a ramp or a Ferris wheel post
@@ -144,7 +178,8 @@ function steps(roofs,lines,ground,H){
   const used=new Set(lab.filter(l=>l>=0))
   if(used.size<2)return null
   const list=components()
-  return outlines(lab,comp,W,D,c,X,Z).map(([outer,...holes],id)=>{
+  return outlines(lab,comp,W,D,c,X,Z).map(([outer,...all],id)=>{
+    const holes=all.filter(l=>!sliver(l)) // before the edges are counted
     const b={line:outer,h:tops[lab[list[id][0]]]},cover=[]
     if(holes.length)b.holes=holes
     // Edges against another step, as runs [first edge, count, that step's height]; edges count on from the
@@ -304,6 +339,7 @@ export async function indexBuildings(input,E,N){
         const b=blocks.find(b=>within(b.line,...hole[0]))
         if(b)(b.holes||=[]).push(hole)
       }
+      if(!found.steps)for(const b of blocks)if(b.holes){b.holes=courtyards(b.holes);if(!b.holes.length)delete b.holes}
       const own=b=>b.line[0].map(x=>Math.round(x/300)).join(','),key=found.steps&&own(blocks[0])
       // B1413: the steps of one house go to one tile with one number there, so they load and stand together.
       if(key){const step=(counts.get(key)||0)+1;counts.set(key,step);for(const b of blocks)b.step=step}
