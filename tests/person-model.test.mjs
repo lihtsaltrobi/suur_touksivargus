@@ -94,6 +94,15 @@ test('only the clothes and the hair it covers; a hat takes the high locks off; t
   const wide=p=>{const o=dressed(p),b=new T.Box3();o.userData.joints.arms.forEach(a=>a.removeFromParent());b.setFromObject(o);return b.max.z-b.min.z}
   assert.ok(wide({...young,mass:19})>wide(young)*1.1)
 })
+test('B1965: under a hat the fringe lies against the head and does not stick out past the rim like a peak',()=>{
+  const far=geo=>{const a=geo.attributes.position.array;let r=0;for(let i=0;i<a.length;i+=3)if(a[i+1]>1.7)r=Math.max(r,Math.hypot(a[i],a[i+2]));return r}
+  for(const hair of [0,5])for(const gear of [1,3,5,6]){
+    const raw=made.pieces.get('hair'+hair)[0].parts.map(p=>p[1]),hats=new Set((made.pieces.get('gear'+gear)||[]).flatMap(q=>q.parts.map(p=>p[1].attributes.position.count))),sizes=new Set(raw.map(g=>g.attributes.position.count).filter(n=>!hats.has(n))),seen=[]
+    dressed({...young,hair,gear}).traverse(m=>{if(m.isMesh&&!raw.includes(m.geometry)&&sizes.has(m.geometry.attributes.position.count))seen.push(far(m.geometry))})
+    if(!hair)assert.ok(Math.max(...raw.map(far))>.25,'it stands out without one')
+    assert.ok(seen.length&&Math.max(...seen)<.25,'hair '+hair+' under hat '+gear+': '+seen)
+  }
+})
 test('without the file the hand-built figure stands in',async()=>{
   const {warn}=console;let said='';console.warn=(...a)=>said+=a.join(' ')
   try{assert.equal(await load(()=>Promise.reject(Error('http 404'))),null)}finally{console.warn=warn}

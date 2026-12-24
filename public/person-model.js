@@ -167,8 +167,13 @@ export function headOf(head,body,made,look,{style,gear,hood,jewel,wide}){
   const foot=wide&&{key:'foot'+wide.key,fn(v){if(v.y<1.42)wide.fn(v)}}
   for(const slot of ['head','neck','jaw'])hang(slot==='neck'?body:head,made,slot,look,0,slot==='neck'?chain(made.thin&&slim,foot,made.head):made.head)
   const face={},hung={face};hang(head,made,'face',look,0,made.head).forEach((m,i)=>{face[made.pieces.get(made.wear.face)[0].parts[i][0]]=m})
-  // The tips that reach above the line of a hat are pressed under it.
-  const press=hat&&(!style||style===5)&&{key:'press',fn(v){const top=1.782-.1*v.z;if(v.y>top)v.y=top+(v.y-top)*.12}}
+  // The tips that reach above the line of a hat are pressed under it, and (B1965) those that stand out past its rim are laid
+  // against the head: the swept fringe stuck out from under a knitted hat like the peak of a cap.
+  const press=hat&&(!style||style===5)&&{key:'press'+style,fn(v){
+    const top=1.782-.1*v.z,rim=(.214+.6*Math.max(0,1.7-v.y))*(loose[style]||1),r=Math.hypot(v.x,v.z)
+    if(r>rim){v.x*=rim/r;v.z*=rim/r}
+    if(v.y>top)v.y=top+(v.y-top)*.12
+  }}
   hung.hair=hang(head,made,'hair',look,0,chain(press,lie,made.head))
   if(!hat&&made.wear.high)hung.high=hang(head,made,'high',look,0,chain(lie,made.head))
   if(made.wear.knot)hang(head,made,'knot',look,0,chain(hat&&{key:'hat'+style,fn(v){if(style===3){v.y-=.235;v.z+=.150}else{v.y-=.215;v.z+=.10}}},made.head))
