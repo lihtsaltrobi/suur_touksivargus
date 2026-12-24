@@ -79,8 +79,9 @@ export function parking(g,wall){
   sign(g,'P',2.6,2.7,32.02,.9,.9,'#1767b1')
 }
 // The company name on the green band, like the lettering on the real house, and again to the railway.
-export function lettering(g){
+export function* lettering(g){ // B1732: the pause is between the two
   const front=group(g,7.5,level+pitch+.1,-6.5,Math.PI/2);sign(front,'INDUSTRY62',0,0,0,11,1.1,'#0f3d40','#f4fbf7')
+  yield
   const a=outline().reduce((p,q)=>Math.abs(q[1]+3)<Math.abs(p[1]+3)&&q[0]<0?q:p,[-9,99])
   const back=group(g,a[0]-.5,level+pitch+.1,-3,-Math.PI/2);sign(back,'INDUSTRY62',0,0,0,11,1.1,'#0f3d40','#f4fbf7')
 }

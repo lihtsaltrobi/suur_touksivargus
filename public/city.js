@@ -100,7 +100,7 @@ import {floors} from './clearings.js'
 import {nearArch,roads} from './road-art.js'
 import {labelsAt} from './areas.js'
 import {tagsOf} from './ads-rules.js'
-import {office} from './office-lot.js'
+import {building} from './office-lot.js'
 import {carParks} from './car-parks.js'
 import {streetAtms} from './street-atms.js' // B1909
 import {stood} from './parked-hours.js'
@@ -588,7 +588,7 @@ export function city(root,plugins,warm=()=>()=>true){
     yield
     platform(t,solid)
     yield
-    if(!t.x&&!t.z)office(t,plugins)
+    if(!t.x&&!t.z)yield* building(t,plugins)
     yield
     yield* markers(t,plugins)
     yield

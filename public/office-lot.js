@@ -13,6 +13,7 @@ import {solid,inside} from './shapes.js'
 import {moving} from './freeze.js'
 import {folk} from './folk.js'
 import {bossCar} from './bosscar-rules.js'
+import {late,finish} from './build-steps.js'
 
 const angle=-Math.PI/4
 export const local=(u,v)=>spot([u,v])
@@ -28,7 +29,9 @@ function shellSolids(tile,top){
   }
   part(([,v])=>v>18.2);part(([,v])=>v<-18.2);part(([u,v])=>u<-7&&Math.abs(v)<19.5)
 }
-export function office(tile,plugins){
+// B1732: in steps, as the rest of a tile is built (city.js); office() at once.
+export const office=(tile,plugins)=>finish(building(tile,plugins))
+export function* building(tile,plugins){
   const g=group(tile.g,0,0,0,angle)
   // B910: Toompuiestee 35 takes its height from the OSM block under its address point and its
   // palette from the address tags (office, material when mapped).
@@ -53,19 +56,19 @@ export function office(tile,plugins){
     tile.solids.push(solid(f.x,f.z,.45,16.2,top,angle))
     box(g,stone,6.9,2,d*9.9,.45,4,16.2)
   }
-  windows(g)
+  yield* windows(g)
   box(g,0xddbfa0,0,.025,0,14,.1,36)
   // Solid storeys: slab mass up to the 3rd floor (it is that floor) and the mass above it.
   tile.solids.push({...solid(0,0,14,36,level,angle),base:4},{...solid(0,0,14,36,top,angle),base:level+storey})
   const gap=local(6.9,0)
   tile.solids.push({...solid(gap.x,gap.z,.45,3.6,level+storey,angle),base:level-.3})
-  facade(g,real,wall)
+  yield;yield* facade(g,real,wall)
   // The whole glass body above the street level, as one collider per half so the office floor stays free.
   shellSolids(tile,top)
-  lobby(g,wall)
+  yield* lobby(g,wall);yield
   const up=group(g,0,level,0)
-  officeFloor(up,floorWall(up,level))
-  kitchen(up,floorWall(up,level))
+  yield* officeFloor(up,floorWall(up,level));yield
+  kitchen(up,floorWall(up,level));yield
   tile.officeRooms={g,level} // B1828: office-furniture.js furnishes them when somebody is near
   // Lokilind's first chair, where the E prompt is (prompts.js), with mirror, lights and pole; the chair is in office-furniture.js.
   const [u,v]=chair,red=0xc33548
@@ -78,11 +81,13 @@ export function office(tile,plugins){
   tile.solids.push(solid(barber.x,barber.z,.85,.96,1.52,angle))
   for(const [i,c] of [0x1183de,ink,white].entries())box(g,c,8.35,7.8-i*.44,-5,2.35,.44,.07)
   cyl(g,ink,7.4,6,-5,.085,4.2,.085)
+  if(late())yield
   // Paving, street furniture and vehicles are aligned to the office frontage.
   box(g,0xccc1ba,10,.012,0,9,.09,47)
   for(let i=-22;i<24;i+=2)box(g,0xb1ada4,11,.06,i,7,.009,.025)
   for(let i=8;i<15;i+=2)box(g,0xb1ada4,i,.061,0,.026,.008,46)
   for(let i=-21;i<23;i+=7){
+    if(late())yield
     box(g,0xe7ded0,14.45,.102,i,.27,.15,6.93)
     if(i===0||i===7)continue
     box(g,0x555663,13.43,.17,i,1.65,.28,1.7)
@@ -91,12 +96,14 @@ export function office(tile,plugins){
   // B1758: the one at 33.4 stood in the middle of the way out of the car park; it is beside it now, and the
   // two northernmost ones stood on the edge of the cycle lane, where the street bends towards the house.
   for(let k=0;k<8;k++){
+    if(late())yield
     const z=k===5?29.6:-51.61+17*k,u=[13.2,13.9][k]??15,at=local(u,z),head=local(u+1.95,z),from=g.children.length
     cyl(g,ink,u,2.9,z,.14,5.8,.14)
     box(g,ink,u+.95,5.8,z,2,.14,.15);box(g,white,u+1.95,5.7,z,.98,.14,.5)
     keep(stand(tile,thing('lamp',at.x,0,at.z),g.children.slice(from),post(at.x,at.z,.12,5.8)),tile.lamps,[head.x,5.6,head.z]) // B1384
   }
   // Small street details follow the office frontage and leave the entry clear.
+  yield
   sign(g,'KOHV',8.39,2.79,3.77,1.28,.6,'#a82639','#fff1d2')
   box(g,ink,8.39,3.19,3.76,.05,.39,.052)
   sign(g,'Toompuiestee',7.4,2.92,5.25,2.19,.435,'#14549b').rotation.y=Math.PI/2
@@ -105,6 +112,7 @@ export function office(tile,plugins){
     box(g,0x323441,8.15,.719,z,.99,.102,1.66)
     for(let i=-1;i<=1;i++)orb(g,i?0x80982f:0x9bbd35,8.15,.933,z+.44*i,.91,.737,.726)
   }
+  if(late())yield
   for(const z of [-18,-11,-4,3,10,17]){
     cyl(g,0x383949,14.06,.491,z,.143,.923,.143)
     cyl(g,white,14.06,.784,z,.151,.117,.151)
@@ -120,15 +128,19 @@ export function office(tile,plugins){
   const {u:bu,v:bv}=bossCar
   tile.rides.push({...local(bu,bv),a:bossCar.a+angle,type:bossCar.type,id:bossCar.id,color:bossCar.color})
   for(const d of [-1,1])box(g,yellow,bu,.066,bv+d*1.14,4.7,.014,.1)
+  if(late())yield
   sign(g,'ÜLEMUS',bu+3.3,.075,bv,2.1,.46,'#00000000','#ffd23a').rotation.set(-Math.PI/2,0,Math.PI/2) // reads from the lane
   sign(g,'ÜLEMUS',-7.9,2.3,bv,1.5,.44,'#ffd23a','#1a1d24').rotation.y=Math.PI/2
+  yield
   const skoda=octavia(g);skoda.position.set(-14,0,-6)
   sign(g,'ŠKODA',-14,.65,-3.716,1,.25,'#eff2ee','#131f26')
+  yield
   // B1920: he may fall, so he is not frozen with the lot.
   const man=moving(group(g,-14,0,-1)),khb=figure(man,3)
   folk(man,{name:'KHB',model:khb,lines:['Ilus Octavia, eks?','Üldiselt ma ei parkinud nii.']})
   sign(man,'KHB',0,2.46,0,1.1,.42,'#202838','#fff',true)
   for(const {manifest:m} of plugins){
+    if(late())yield
     // A door marker opens off the office's own walls; markers() draws the rest.
     const [x,z]=m.at
     if(m.door){

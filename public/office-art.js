@@ -4,15 +4,17 @@
 import {T,group,box,cyl,orb,sign,ink,white,yellow} from './art.js'
 import {level,storey,stair,salon} from './office-rules.js'
 import {shell,parking,lettering} from './office-shell.js'
+import {late} from './build-steps.js'
 
 const pink=0xc2457f,berry='#7a1f4d'
 // The glass body (office-shell.js) around the floors one can enter; the 3rd floor is open to the
 // street behind a see-through pane.
-export function facade(g,real,wall){
+// B1732: these four are steps of the tile build, a sign or two at a time: drawing one takes a few ms.
+export function* facade(g,real,wall){
   const {stone,floors}=real,last=floors.at(-1)
   box(g,stone,0,(4+level)/2,0,13.9,level-4,36)
   box(g,stone,-1.8,(level+storey+last)/2,0,10.3,last-level-storey,36);box(g,stone,5.1,level+storey+.1,0,3.7,.2,36)
-  shell(g,real);parking(g,wall);lettering(g)
+  yield;shell(g,real);yield;parking(g,wall);yield;yield* lettering(g);yield
   // 3rd floor: sill and lintel inside the open storey, the pane between them.
   box(g,stone,6.95,level+.4,0,.3,.8,36);box(g,stone,6.95,level+(2.75+storey)/2,0,.3,storey-2.75,36)
   const pane=new T.Mesh(new T.BoxGeometry(.05,1.95,35.6),new T.MeshStandardMaterial({color:0xa8cde6,transparent:true,opacity:.28,roughness:.1,depthWrite:false}))
@@ -20,18 +22,23 @@ export function facade(g,real,wall){
   // Entrance: canopy with the address, a lit underside, door frame and plates either side.
   box(g,ink,8.1,3.8,0,2.9,.3,7.5);box(g,0xfff1c4,8.1,3.63,0,2.5,.04,6.8)
   sign(g,'TOOMPUIESTEE 35',9.57,3.85,0,7.2,1,'#14549b').rotation.y=Math.PI/2
+  if(late())yield
   sign(g,'35',8.4,4.75,0,1.4,1.1,'#14549b').rotation.y=Math.PI/2
   sign(g,'35',7.95,3.8,3.77,2.58,.38,'#151e2f')
+  if(late())yield
   for(const d of [-1,1])box(g,ink,7,1.6,d*1.86,.36,3.2,.14)
   box(g,ink,7,3.28,0,.36,.16,3.86)
   sign(g,'35',7.14,2.75,2.5,.56,.56,'#14549b').rotation.y=Math.PI/2
   sign(g,'Industry62 · 3. korrus',7.14,1.75,2.5,1.15,.28,'#151e2f').rotation.y=Math.PI/2
+  if(late())yield
   sign(g,salon.name+' · 0. korrus',7.14,1.75,-2.5,1.15,.28,berry,'#ffe9f2').rotation.y=Math.PI/2
+  if(late())yield
   sign(g,salon.name.toUpperCase()+' · JUUKSUR',7.52,4.55,-10.4,6.2,.6,berry,'#ffe9f2').rotation.y=Math.PI/2
 }
 // Shop windows on the frontage: goods on the lobby side, styled heads on the salon side.
-export function windows(g){
+export function* windows(g){
   for(const d of [-1,1])for(let i=4.4;i<18;i+=2.9){
+    if(late())yield
     const z=d*i,hair=d<0
     box(g,ink,7.15,1.95,z,.105,2.77,2.39)
     box(g,0x364058,7.22,1.95,z,.055,2.58,2.24)
@@ -64,33 +71,41 @@ function door(g,y,v,label,face=0x8f9aa6){
 }
 // Street level: the lobby with the stairwell door and the floor board, and the salon behind a
 // low partition. The salon chair itself (and its collider) stays in city.js with `barber`.
-export function lobby(g,wall){
+export function* lobby(g,wall){
   door(g,0,stair.v,'TREPIKODA')
   sign(g,'0 · '+salon.name+' juuksur',-6.74,2.05,3.9,1.7,.3,berry,'#ffe9f2').rotation.y=Math.PI/2
+  if(late())yield
   sign(g,'3 · Industry62',-6.74,1.65,3.9,1.7,.3,'#151e2f').rotation.y=Math.PI/2
   wall(-1,10,3.6,.9,.45,null) // the benches; B1828: the furniture here and upstairs is drawn by office-furniture.js
   // Salon: partition, second station, wash basin, reception and a waiting sofa.
   wall(-3,-2.3,8,.15,1.1,0xe3c3d1)
+  if(late())yield
   sign(g,salon.name.toUpperCase(),-3,1.45,-2.21,2.6,.5,berry,'#ffe9f2')
+  if(late())yield
   sign(g,salon.name.toUpperCase()+' · juuksur',-6.73,3.04,salon.v,3.55,.69,berry,'#ffe9f2').rotation.y=Math.PI/2
   box(g,ink,-6.69,1.86,-10.6,.13,1.95,1.85);box(g,0x88cede,-6.61,1.86,-10.6,.05,1.8,1.69)
   wall(-5.3,-10.6,.85,.96,.9,null)
   wall(-6.3,-14.6,.9,1.2,.9,null)
   wall(1.8,-15.4,2.6,.8,1.05,null)
+  if(late())yield
   sign(g,'Soeng · €'+salon.fee,1.8,1.55,-14.95,1.4,.36,berry,'#ffe9f2')
   wall(4.6,-17.2,3,.8,.5,null)
+  if(late())yield
   for(let i=0;i<4;i++)for(let j=0;j<5;j++)cyl(g,[pink,white,0x2f7fd6,yellow][(i+j)%4],-3+j*.4,.9+i*.42,-17.65,.14,.3,.14)
   box(g,0x6b4a33,-2.2,1.5,-17.7,2.3,1.9,.2)
 }
 // The 3rd floor, drawn in `up` (a group at y=level): carpet, lights, the desks moved up from
 // street level, the stairwell door, a coffee corner and the welcome sign.
-export function officeFloor(up,wall){
+export function* officeFloor(up,wall){
   box(up,0x55657a,0,.02,0,13.4,.04,35.4)
   for(let v=-15;v<16;v+=6)box(up,0xfff6dc,-.5,storey-.05,v,6,.05,.5)
   door(up,0,stair.v,'TREPIKODA · 3. korrus')
   for(const d of [-1,1])for(let i=4;i<17;i+=4)wall(-1,d*i,3,1,.86,null)
   wall(-6.5,-3,.9,1.6,.95,null)
+  if(late())yield
   sign(up,'KOHV',-6.74,2.1,-3,1,.36,'#a82639','#fff1d2').rotation.y=Math.PI/2
+  if(late())yield
   sign(up,'Tere, Tallinn!',-6.75,2,-9.5,5,1,'#117468').rotation.y=Math.PI/2
+  if(late())yield
   sign(up,'Industry62',-6.75,2.1,7,3.2,.7,'#151e2f').rotation.y=Math.PI/2
 }
