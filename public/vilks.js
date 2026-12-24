@@ -180,13 +180,12 @@ async function show(v){
   phoneApp.mark('vilks',0)
   if(!line.length){line=feed(players(),seen);at=0}
   else{at=(at+1)%line.length} // open again: something new
-  ui.say.hidden=true
+  ui.say.textContent='Vilks ärkab…';ui.say.hidden=compiled // the first time its stage has to be fetched
   try{
     art??=await import('./vilks-art.js')
     if(!on)return
     if(!art.open(ui.live)){ui.say.textContent='See brauser ei jaksa praegu klippe näidata.';ui.say.hidden=false;return}
     if(!compiled){ // the first clip waits for its shaders without holding up the city
-      ui.say.textContent='Vilks ärkab…';ui.say.hidden=false
       if(mine.draft)preview();else put(line[at])
       const c=now,id=wanted;now=null;ui.live.hidden=true;await art.compile();compiled=true
       if(!on)return
