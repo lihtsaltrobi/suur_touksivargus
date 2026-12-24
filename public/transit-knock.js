@@ -9,7 +9,8 @@ onFrame(223,()=>{
   if(w.game||p.room!=='city'||!town.transit?.live)return
   for(const v of town.transit.live){
     if(v.k.rail||!(v.speed>1)||Math.abs(v.x-p.x)+Math.abs(v.z-p.z)>NEAR)continue
-    for(const b of v.boxes.slice(0,v.k.sections)){
+    for(let i=0;i<v.k.sections&&i<v.boxes.length;i++){
+      const b=v.boxes[i]
       const t=town.tiles.get(Math.round(b.x/TILE)+','+Math.round(b.z/TILE))
       if(!t?.things)continue
       for(const q of t.things){

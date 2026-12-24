@@ -13,7 +13,8 @@ import {range,SWAP} from './lod-rules.js'
 const most=320,mostWhole=160
 let close=null,whole=null,next=0,drawn=[],seenAt=null,over=new Set()
 const every=[],fading=[]
-// B1732: used again at each look, up to a few thousand entries five times a second and more.
+// B1732: used again at each look, up to a few thousand entries five times a second and more. Written by number and cut
+// to length at the end: a list emptied first loses its room and is grown anew.
 let all=[]
 const list=[],closest=[]
 const fresh=(v,i)=>v!==drawn[i]
@@ -59,7 +60,7 @@ onFrame(199.7,()=>{
   next=now+200;seenAt={x:cx,z:cz}
   const tall=renderer.domElement.height,upTo=range('parked',G.quality,tall,camera.fov),wholeTo=range('whole',G.quality,tall,camera.fov)
   const out=leave(upTo)
-  every.length=list.length=closest.length=all.length=0
+  let n=0,near=0,nearest1=0
   for(const t of town.tiles.values()){
     if(!t.standing?.length&&!t.decked?.length)continue
     const by=Math.max(Math.abs(t.x-p.x),Math.abs(t.z-p.z))<150+real[1],seen=Math.max(Math.abs(t.x-cx),Math.abs(t.z-cz))<150+out
@@ -73,14 +74,15 @@ onFrame(199.7,()=>{
         turn(t,q,to)
         if(fades(known,to,moved)){if(!q.was)fading.push(q);q.was=known;q.since=now}else q.was=null
       }
-      if(to==='whole'||q.was==='whole')closest.push(q)
-      if(to==='near'||q.was==='near')list.push(q)
-      every.push(q)
+      if(to==='whole'||q.was==='whole')closest[nearest1++]=q
+      if(to==='near'||q.was==='near')list[near++]=q
+      every[n++]=q
     }
   }
-  for(const q of closest)all.push(q)
-  all.push(null)
-  for(const q of list)all.push(q)
+  every.length=n;list.length=near;closest.length=nearest1;all.length=nearest1+1+near
+  for(let i=0;i<nearest1;i++)all[i]=closest[i]
+  all[nearest1]=null
+  for(let i=0;i<near;i++)all[nearest1+1+i]=list[i]
   if(all.length!==drawn.length||all.some(fresh)){
     // What the whole meshes have no room for takes the close shape, all of it; what those have none for the plain one.
     const more=new Set(whole.fill(nearest(closest,mostWhole),q=>part(q,'whole',now)))
