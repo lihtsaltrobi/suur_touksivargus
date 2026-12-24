@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="et">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="robots" content="noindex">
+<title>Mälu proov</title>
+<!-- B1982: how much memory a browser gives one page. Nobody publishes it for Edge on an Xbox, where the game was killed while
+loading, so this page takes 64 MB at a time until the browser ends it. The level is written down before each step, and the
+next visit shows it. Not linked from the game. ?max=MB stops earlier. -->
+<style>
+body{margin:0;padding:28px;background:#142039;color:#fff;font:22px/1.45 Arial,sans-serif}
+h1{margin:0 0 8px;font-size:34px}p{max-width:900px;margin:8px 0}
+button{font:700 24px Arial,sans-serif;padding:18px 26px;margin:14px 14px 14px 0;border:0;border-radius:12px;background:#ffd23f;color:#142039;cursor:pointer}
+button:disabled{opacity:.4}
+.big{font-size:32px;font-weight:700;color:#ffd23f}small{color:#b9c6e4;font-size:17px;word-break:break-word}
+</style>
+<h1>Kui palju mälu brauser lehele annab?</h1>
+<p>Vajuta nuppu ja oota. Leht võtab järjest mälu, kuni brauser selle kinni paneb. Siis ava sama leht uuesti: tulemus on siin kirjas.
+Arvutis salvesta enne muud tööd, sest arvuti võib vahepeal aeglaseks jääda.</p>
+<button id="page">1. Lehe mälu</button><button id="card">2. Graafikamälu</button>
+<p class="big" id="now" role="status"></p>
+<p class="big" id="results"></p>
+<small id="about"></small>
+<script type="module">
+const $=id=>document.getElementById(id),key='malu-proov',names={page:'Lehe mälu',card:'Graafikamälu'},step=64
+const most=Math.min(8192,Math.max(step,+new URLSearchParams(location.search).get('max')||8192))
+const read=()=>{try{return JSON.parse(localStorage.getItem(key))||{}}catch{return {}}}
+const write=(test,mb,end)=>{const all=read();all[test]={mb,end};try{localStorage.setItem(key,JSON.stringify(all))}catch{}}
+const ends={running:'brauser pani lehe kinni',refused:'brauser ei andnud rohkem',lost:'graafika võeti ära',most:'rohkem ei proovitud'}
+const show=()=>{const all=read();$('results').innerText=Object.keys(names).filter(t=>all[t]).map(t=>`${names[t]}: ${all[t].mb} MB (${ends[all[t].end]||all[t].end})`).join('\n')}
+const wait=ms=>new Promise(r=>setTimeout(r,ms))
+const held=[] // nothing may be let go while the test runs
+
+function pages(){
+  // Random bytes, so the system cannot squeeze the memory together.
+  const noise=new Uint8Array(65536);crypto.getRandomValues(noise)
+  return ()=>{
+    const a=new Uint8Array(step*1048576)
+    for(let i=0;i<a.length;i+=65536)a.set(noise,i)
+    held.push(a)
+  }
+}
+function textures(){
+  const gl=document.createElement('canvas').getContext('webgl2');if(!gl)throw Error('refused')
+  const frame=gl.createFramebuffer(),pixel=new Uint8Array(4);held.push(gl)
+  return ()=>{
+    const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texStorage2D(gl.TEXTURE_2D,1,gl.RGBA8,4096,4096)
+    // Painted and read back, so that the graphics card really has it.
+    gl.bindFramebuffer(gl.FRAMEBUFFER,frame);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0)
+    gl.clearColor(Math.random(),.5,.5,1);gl.clear(gl.COLOR_BUFFER_BIT);gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixel)
+    if(gl.isContextLost())throw Error('lost')
+    if(gl.getError())throw Error('refused')
+    held.push(t)
+  }
+}
+async function run(test){
+  $('page').disabled=$('card').disabled=true;$('results').innerText=''
+  let mb=0;write(test,0,'running')
+  try{
+    const more=test==='page'?pages():textures()
+    while(mb<most){
+      more();mb+=step;write(test,mb,'running');$('now').textContent=`${names[test]}: ${mb} MB`
+      await wait(120) // time for the level to reach the browser's own process
+    }
+    write(test,mb,'most')
+  }catch(e){write(test,mb,e.message==='lost'?'lost':'refused')}
+  held.length=0;$('now').textContent='Valmis. Teise proovi jaoks laadi leht uuesti.';show()
+}
+$('page').onclick=()=>run('page');$('card').onclick=()=>run('card')
+show()
+const gl=document.createElement('canvas').getContext('webgl2'),more=gl?.getExtension('WEBGL_debug_renderer_info')
+const heap=performance.memory?.jsHeapSizeLimit
+$('about').innerText=[`Ekraan ${innerWidth}×${innerHeight}, tihedus ${devicePixelRatio}`,`Tuumi ${navigator.hardwareConcurrency??'?'}, deviceMemory ${navigator.deviceMemory??'?'} GB`,
+  `JavaScripti mälu piir ${heap?Math.round(heap/1048576)+' MB':'teadmata'}`,`Graafika: ${gl?gl.getParameter(more?more.UNMASKED_RENDERER_WEBGL:gl.RENDERER):'WebGL2 puudub'}`,navigator.userAgent].join('\n')
+gl?.getExtension('WEBGL_lose_context')?.loseContext()
+</script>
+</html>
