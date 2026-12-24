@@ -7,8 +7,11 @@ import {fileURLToPath} from 'node:url'
 import {covers,kinds,spires,unpack,frontTone,roofTone} from '../public/oldtown-rules.js'
 import {packFar,NARROW} from '../public/oldtown-far-rules.js'
 import {DATUM} from '../public/skyline-rules.js'
+import {ARCH,arched,lining,runs,under} from './oldtown-arches.mjs'
 import {roofed,shell,surface,inside,at,areaOf,outline,RULES} from './oldtown-roofs.mjs'
 
+// The mapped paths by the houses whose plan is taken from their roof (tools/oldtown-ways.mjs writes them).
+export const mapped=()=>JSON.parse(readFileSync(new URL('./oldtown-ways.json',import.meta.url),'utf8')).ways
 const ringOf=f=>Array.from({length:f.length/2},(_,i)=>[f[i*2]/10,f[i*2+1]/10])
 const triangles=r=>Array.from({length:r.length/10},(_,i)=>[0,1,2].map(k=>r.slice(i*10+1+k*3,i*10+4+k*3).map(v=>v/10)))
 // Heights to the centimetre, places to the millimetre: rounded to a decimetre, a slope bent at every corner.
@@ -23,23 +26,28 @@ const nextOf=(all,o)=>(u,v)=>{
   return y
 }
 // tiles: the packed file's {tile: [house, …]}. Changes the houses' walls, gables and roofs in place. Returns what it did.
-export function tidy(tiles){
-  const redrawn=[]
+// ways: [{width, line}] in world metres: where one runs through a house whose plan is new here, the house has an arch over it.
+export function tidy(tiles,ways=mapped()){
+  const redrawn=[],flat=l=>(areaOf([l])>0?l:[...l].reverse()).flatMap(p=>p.map(v=>Math.round(v*10)))
   const all=Object.entries(tiles).flatMap(([tile,l])=>l.filter(h=>h[3]!==null).map(h=>[tile,h])).map(([tile,h])=>{
     const [kind,,x,floor,z,lines,holes,,,roofs]=h,tris=triangles(roofs)
     let plans=lines.map((f,i)=>[ringOf(f),...(holes[i]||[]).map(ringOf)])
     const planned=plans.reduce((s,p)=>s+Math.abs(areaOf([p[0]]))-p.slice(1).reduce((s,l)=>s+Math.abs(areaOf([l])),0),0)
     const covered=tris.reduce((s,[p,q,r])=>s+Math.abs((q[0]-p[0])*(r[2]-p[2])-(r[0]-p[0])*(q[2]-p[2]))/2,0)
+    let arches=null
     if(covered>planned*1.25&&covered>planned+15){ // the packed plan is a yard, not the house: take it from the roof
       const xs=tris.flat().map(p=>p[0]),zs=tris.flat().map(p=>p[2]),corners=[];for(let i=0;i<h[7].length;i+=7)if(h[7][i+4]<5||h[7][i+6])corners.push([h[7][i]/10,h[7][i+1]/10],[h[7][i+2]/10,h[7][i+3]/10])
       const loops=outline(surface(tris),[Math.min(...xs),Math.max(...xs),Math.min(...zs),Math.max(...zs)],corners),sign=Math.sign(areaOf([loops[0]]))
       plans=loops.filter(l=>areaOf([l])*sign>0).map(l=>[l,...loops.filter(o=>areaOf([o])*sign<0&&inside([l],...o[0]))])
-      const flat=l=>(areaOf([l])>0?l:[...l].reverse()).flatMap(p=>p.map(v=>Math.round(v*10)))
+      plans=plans.map(p=>p.map((l,i)=>areaOf([l])>0===!i?l:[...l].reverse()))
+      const near=ways.map(w=>({width:w.width,line:w.line.map(([u,v])=>[u-x,v-z])}));arches=plans.map(p=>arched(p,near))
       // It begins at a corner in the tile that holds the house.
-      for(const p of plans){const k=p[0].findIndex(c=>[c[0]+x,c[1]+z].map(v=>Math.round(v/300)).join()===tile);if(k>0)p[0]=[...p[0].slice(k),...p[0].slice(0,k)]}
-      h[5]=plans.map(p=>flat(p[0]));h[6]=plans.map(p=>p.slice(1).map(flat));redrawn.push([x|0,z|0,planned|0,covered|0])
+      const left=arches.flatMap(a=>a.plans),home=p=>p[0].findIndex(c=>[c[0]+x,c[1]+z].map(v=>Math.round(v/300)).join()===tile)
+      left.sort((p,q)=>(home(p)<0)-(home(q)<0));for(const p of left){const k=home(p);if(k>0)p[0]=[...p[0].slice(k),...p[0].slice(0,k)]}
+      h[5]=left.map(p=>flat(p[0]));h[6]=left.map(p=>p.slice(1).map(flat));h.whole=plans // (not packed: for far())
+      redrawn.push([x|0,z|0,planned|0,covered|0]);if(!arches.some(a=>a.open.length))arches=null
     }
-    const o={h,x,z,floor,plans,r:Math.max(...plans.flat(2).map(p=>Math.hypot(...p))),top:surface(tris)}
+    const o={h,x,z,floor,plans,arches,r:Math.max(...plans.flat(2).map(p=>Math.hypot(...p))),top:surface(tris)}
     const m=plans.map(p=>roofed(p,tris))
     // The towers of the wall are round and pointed: they stay as they are; its gatehouses and passages are houses.
     // So does what no few slopes describe (the domes of Nevski).
@@ -59,8 +67,19 @@ export function tidy(tiles){
     const low=Math.min(...o.models.flatMap(m=>m.parts.flatMap(p=>p.loops.flat().map(q=>at(p.plane,...q)))))
     // A church tower ends where its spire is turned on it (oldtown-rules.js).
     const caps=spires.filter(s=>s.cut&&Math.hypot(s.x-o.x,s.z-o.z)<o.r+20),top=(x,y,z)=>caps.reduce((y,s)=>Math.hypot(x+o.x-s.x,z+o.z-s.z)<s.clear?Math.min(y,s.cut):y,y)
+    const wall=(a,b,l,t,blind)=>walls.push(mm(a[0]*10),mm(a[1]*10),mm(b[0]*10),mm(b[1]*10),cm(l),cm(Math.min(top(a[0],t,a[1]),top(b[0],t,b[1]))),blind)
+    const open=(x,z)=>o.arches.some(a=>under(a,x,z))
+    if(o.arches)for(const a of o.arches){
+      const {sides,ceiling}=lining(a);for(const [p,q] of sides)wall(p,q,0,ARCH.high,1)
+      for(const t of ceiling)roofs.push(covers.flat,...t.flatMap(([x,z])=>[mm(x*10),ARCH.high*10,mm(z*10)]))
+    }
     o.models.forEach(m=>shell(m,over,{
-      wall:(a,b,l,t,blind)=>walls.push(mm(a[0]*10),mm(a[1]*10),mm(b[0]*10),mm(b[1]*10),cm(l),cm(Math.min(top(a[0],t,a[1]),top(b[0],t,b[1]))),blind),
+      wall(a,b,l,t,blind){
+        if(!o.arches||l>=ARCH.high)return wall(a,b,l,t,blind)
+        const L=Math.hypot(b[0]-a[0],b[1]-a[1]),n=[(b[1]-a[1])/L*.12,-(b[0]-a[0])/L*.12],at=k=>a.map((v,c)=>v+(b[c]-v)*k)
+        for(const [s,e,free] of runs(a,b,(x,z)=>open(x-n[0],z-n[1])||open(x+n[0],z+n[1])))if(!free)wall(at(s),at(e),l,t,blind);else if(t>ARCH.high+.2)wall(at(s),at(e),ARCH.high,t,blind)
+      },
+      step:(...t)=>roofs.push(main,...t.flatMap(([x,y,z])=>[mm(x*10),mm(top(x,y,z)*10),mm(z*10)])),
       gable:(...t)=>gables.push(...t.flatMap(([x,y,z])=>[mm(x*10),mm(top(x,y,z)*10),mm(z*10)])),
       roof:(flat,...t)=>roofs.push(flat?covers.flat:main,...t.flatMap(([x,y,z])=>[mm(x*10),mm(top(x,y,z)*10),mm(z*10)]))}))
     h[7]=walls;h[8]=gables;h[9]=roofs;o.low=low;count++
@@ -73,7 +92,7 @@ export function far(tiles){
   const off=(p,a,b)=>{const u=b[0]-a[0],v=b[1]-a[1],t=Math.max(0,Math.min(1,((p[0]-a[0])*u+(p[1]-a[1])*v)/(u*u+v*v||1)));return Math.hypot(p[0]-a[0]-t*u,p[1]-a[1]-t*v)}
   const plain=l=>{l=[...l];for(;l.length>4;){let k=-1,least=1.7;l.forEach((p,i)=>{const d=off(p,l.at(i-1),l[(i+1)%l.length]);if(d<least){least=d;k=i}});if(k<0)break;l.splice(k,1)}return l}
   const all=Object.values(tiles).flat().filter(h=>h[3]!==null).map(h=>{
-    const u=unpack(h),tris=triangles(h[9]),plans=h[5].map((f,i)=>[ringOf(f),...(h[6][i]||[]).map(ringOf).filter(l=>Math.abs(areaOf([l]))>40)].map(plain)).filter(p=>Math.abs(areaOf([p[0]]))>12)
+    const u=unpack(h),tris=triangles(h[9]),plans=(h.whole??h[5].map((f,i)=>[ringOf(f),...(h[6][i]||[]).map(ringOf)])).map(p=>p.filter((l,i)=>!i||Math.abs(areaOf([l]))>40).map(plain)).filter(p=>Math.abs(areaOf([p[0]]))>12)
     // A slim tall tower stays the pointed box it is in skyline.bin.
     if(!plans.length||h[0]===kinds.fort&&u.top>=NARROW)return null
     const top=surface(tris),models=plans.map(p=>roofed(p,tris,COARSE))
@@ -84,6 +103,7 @@ export function far(tiles){
     triangles(o.h[9]).forEach(([p,q,r],i)=>area[o.h[9][i*10]]+=Math.abs((q[0]-p[0])*(r[2]-p[2])-(r[0]-p[0])*(q[2]-p[2])))
     const main=[0,1,2].reduce((a,b)=>area[b]>area[a]?b:a,0),put={
       wall(a,b,l,h){if(h-l>.6){this.gable([a[0],l,a[1]],[b[0],l,b[1]],[b[0],h,b[1]]);this.gable([a[0],l,a[1]],[b[0],h,b[1]],[a[0],h,a[1]])}},
+      step(p,q,r){const u=q.map((v,k)=>v-p[k]),v=r.map((v,k)=>v-p[k]);if(Math.hypot(u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0])>=4)roofs.push([[p,q,r],false])},
       gable(p,q,r){
         const u=q.map((v,k)=>v-p[k]),v=r.map((v,k)=>v-p[k]),n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]]
         if(Math.hypot(...n)<4)return // a sliver nobody sees from there

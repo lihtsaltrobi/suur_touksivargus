@@ -4,6 +4,8 @@
 //   planes()  the slopes that carry most of the roof, turned to run square to the house's own walls, a pair of them equally steep
 //   split()   the plan cut by straight lines (a ridge, a hip, a valley where two planes meet, or a step along the walls) so that each
 //             part lies under one plane; a cut must save more error than it costs, so scraps and dormers go
+//   settle()  the slopes moved a little till those that nearly meet do
+//   steps()   where two parts meet at different heights
 //   shell()   the roofs of the parts and every upright wall between and round them: nothing overlaps, nothing is open
 // Pure; tools/pack-oldtown.mjs and tools/tidy-oldtown.mjs use it. Lists are metres here, [x,z] in plan, y up.
 import {ShapeUtils,Vector2} from '../public/vendor/three.module.min.js'
@@ -251,14 +253,34 @@ function strip(a,b,[l0,l1],[h0,h1],blind,put){
 const lerp=(a,b,t)=>a.map((v,k)=>v+(b[k]-v)*t)
 // How high a wall must be over a neighbour's or another part's roof to be drawn, and how far it goes down behind it.
 const OVER=.12,BEHIND=.3
+// Along each cut the two sides against each other: [{a,b,n,k,A,B,p,q,step,low}], from a to b, k the cut, A and B the two heights
+// at both ends, p and q the parts, step the mean height between them, low: a small one between two slopes (LOW).
+export const LOW=1
+export function steps({parts,cuts}){
+  const inner=cuts.map(()=>[]),out=[]
+  for(const part of parts)part.loops.forEach((l,k)=>l.forEach((p,i)=>{
+    const q=l[(i+1)%l.length],m=part.marks[k][i];if(m<0&&Math.hypot(p[0]-q[0],p[1]-q[1])>=.02)inner[-1-m].push({p,q,part,h:[at(part.plane,...p),at(part.plane,...q)]})
+  }))
+  inner.forEach((list,k)=>{
+    const {n}=cuts[k],s=p=>-p[0]*n[1]+p[1]*n[0],E=list.map(e=>{let a=s(e.p),b=s(e.q),[h,g]=e.h,flip=a>b;if(flip)[a,b,h,g]=[b,a,g,h];return {a,b,h,g,lo:flip,part:e.part,p:flip?e.q:e.p,q:flip?e.p:e.q}})
+    const marks=[...new Set(E.flatMap(e=>[e.a,e.b]))].sort((a,b)=>a-b).filter((v,i,l)=>!i||v-l[i-1]>.02)
+    for(let i=1;i<marks.length;i++){
+      const u=marks[i-1],v=marks[i],m=(u+v)/2,on=E.filter(e=>e.a<m&&e.b>m),A=on.find(e=>e.lo),B=on.find(e=>!e.lo);if(!A||!B)continue
+      const y=(e,t)=>e.h+(e.g-e.h)*(t-e.a)/(e.b-e.a),pt=t=>lerp(A.p,A.q,(t-A.a)/(A.b-A.a)),d=[y(A,u)-y(B,u),y(A,v)-y(B,v)],most=Math.max(...d.map(Math.abs))
+      const step=d[0]*d[1]<0?(d[0]**2+d[1]**2)/2/(Math.abs(d[0])+Math.abs(d[1])):Math.abs(d[0]+d[1])/2
+      out.push({a:pt(u),b:pt(v),len:v-u,n,k,A:[y(A,u),y(A,v)],B:[y(B,u),y(B,v)],p:A.part,q:B.part,step,low:!!A.part.plane.pitch&&!!B.part.plane.pitch&&step>.03&&most<LOW*1.5&&step<LOW})
+    }
+  })
+  return out
+}
 // The walls and roofs of a house cut into parts. next(x,z): the neighbour's roof height just outside, or undefined; floor: 0.
 export function shell({parts,cuts},next,put){
   // Outer walls, a whole side of the plan at a time.
-  const sides=new Map(),inner=cuts.map(()=>[])
+  const sides=new Map()
   for(const part of parts)part.loops.forEach((l,k)=>l.forEach((p,i)=>{
     const q=l[(i+1)%l.length],m=part.marks[k][i],e={p,q,part,h:[at(part.plane,...p),at(part.plane,...q)]}
     if(Math.hypot(p[0]-q[0],p[1]-q[1])<.02)return
-    if(m<0)inner[-1-m].push(e);else{const s=sides.get(m);if(s)s.push(e);else sides.set(m,[e])}
+    if(m>=0){const s=sides.get(m);if(s)s.push(e);else sides.set(m,[e])}
   }))
   for(const list of sides.values()){
     // In order along the side, then broken where the neighbour's cover begins or its roof bends.
@@ -298,23 +320,13 @@ export function shell({parts,cuts},next,put){
       i=j
     }
   }
-  // The steps between the parts: along each cut the two sides against each other.
-  inner.forEach((list,k)=>{
-    const {n}=cuts[k],s=p=>-p[0]*n[1]+p[1]*n[0],E=list.map(e=>{let a=s(e.p),b=s(e.q),[h,g]=e.h,flip=a>b;if(flip)[a,b,h,g]=[b,a,g,h];return {a,b,h,g,lo:flip,p:flip?e.q:e.p,q:flip?e.p:e.q}})
-    const marks=[...new Set(E.flatMap(e=>[e.a,e.b]))].sort((a,b)=>a-b).filter((v,i,l)=>!i||v-l[i-1]>.02)
-    const runs=[]
-    for(let i=1;i<marks.length;i++){
-      const u=marks[i-1],v=marks[i],m=(u+v)/2,on=E.filter(e=>e.a<m&&e.b>m),A=on.find(e=>e.lo),B=on.find(e=>!e.lo);if(!A||!B)continue
-      const y=(e,t)=>e.h+(e.g-e.h)*(t-e.a)/(e.b-e.a),pt=t=>lerp(A.p,A.q,(t-A.a)/(A.b-A.a))
-      runs.push({a:pt(u),b:pt(v),A:[y(A,u),y(A,v)],B:[y(B,u),y(B,v)]})
-    }
-    for(const r of runs){
-      const d=[r.A[0]-r.B[0],r.A[1]-r.B[1]]
-      const face=(a,b,p,q)=>{const up=p[0]+p[1]>q[0]+q[1],[hi,lo]=up?[p,q]:[q,p];if(Math.max(hi[0]-lo[0],hi[1]-lo[1])>.03)put.out=up?[-n[0],-n[1]]:n;strip(a,b,lo,hi,0,put)}
-      if(d[0]*d[1]<-1e-4){const t=d[0]/(d[0]-d[1]),m=lerp(r.a,r.b,t),y=r.A[0]+(r.A[1]-r.A[0])*t;face(r.a,m,[r.A[0],y],[r.B[0],y]);face(m,r.b,[y,r.A[1]],[y,r.B[1]])}
-      else face(r.a,r.b,r.A,r.B)
-    }
-  })
+  // The steps between the parts. A low one between two slopes is part of the roof and wears its tiles (put.step), any other is wall.
+  for(const r of steps({parts,cuts})){
+    const {n}=r,d=[r.A[0]-r.B[0],r.A[1]-r.B[1]],own=r.low&&put.step?{...put,gable:put.step,wall:(a,b,l,h)=>{put.step([a[0],l,a[1]],[b[0],l,b[1]],[b[0],h,b[1]]);put.step([a[0],l,a[1]],[b[0],h,b[1]],[a[0],h,a[1]])}}:put
+    const face=(a,b,p,q)=>{const up=p[0]+p[1]>q[0]+q[1],[hi,lo]=up?[p,q]:[q,p];if(Math.max(hi[0]-lo[0],hi[1]-lo[1])>.03)put.out=up?[-n[0],-n[1]]:n;strip(a,b,lo,hi,0,own)}
+    if(d[0]*d[1]<-1e-4){const t=d[0]/(d[0]-d[1]),m=lerp(r.a,r.b,t),y=r.A[0]+(r.A[1]-r.A[0])*t;face(r.a,m,[r.A[0],y],[r.B[0],y]);face(m,r.b,[y,r.A[1]],[y,r.B[1]])}
+    else face(r.a,r.b,r.A,r.B)
+  }
   // The roofs themselves.
   for(const part of parts){
     const V=l=>l.map(p=>new Vector2(...p)),big=area(part.loops.reduce((a,l)=>Math.abs(area(l))>Math.abs(area(a))?l:a)),sign=Math.sign(big)
@@ -325,6 +337,115 @@ export function shell({parts,cuts},next,put){
       for(const t of flat)put.roof(part.plane.pitch?0:1,...t.map(i=>[pts[i][0],at(part.plane,...pts[i]),pts[i][1]]))
     }
   }
+}
+
+// How far from the cut the two slopes of a step meet, if they do within REACH at both its ends: a ridge, a valley or a hip a little off its place.
+const REACH=1.5
+const tilt=(s,x)=>at(s.p.plane,...x)-at(s.q.plane,...x)
+function crossing(s,reach=REACH){
+  const g=Math.abs((s.p.plane.a-s.q.plane.a)*s.n[0]+(s.p.plane.b-s.q.plane.b)*s.n[1])
+  return g>.3&&[s.a,s.b].every(x=>Math.abs(tilt(s,x))/g<reach)
+}
+// Ridges, valleys and hips moved to where their slopes meet: the strip between the cut and that line goes under the other slope.
+// Further than REACH (up to FAR) only where the survey's own points (pts) say so.
+const FAR=4
+export function move(model,pts=[]){
+  const parts=[...model.parts],cuts=[...model.cuts],tried=new Set()
+  // A part cut in two by n·x = d.
+  const cut=(part,n,d)=>{
+    while(part.loops.some(l=>l.some(p=>Math.abs(p[0]*n[0]+p[1]*n[1]-d)<1e-4)))d+=2.3e-4
+    const mark=-1-cuts.length,[lo,hi]=[clip(part.loops,part.marks,n,d,mark),clip(part.loops,part.marks,[-n[0],-n[1]],-d,mark)]
+    if(!lo.loops.length||!hi.loops.length)return null
+    cuts.push({n,d});return [{...part,...lo},{...part,...hi}]
+  }
+  for(let round=0;round<400;round++){
+    const s=steps({parts,cuts}).find(s=>s.p.plane.pitch&&s.q.plane.pitch&&s.step>.03&&s.step<JOIN*1.4&&s.len>.3&&crossing(s,pts.length?FAR:REACH)&&!tried.has([s.k,...s.a,...s.b].map(v=>v.toFixed(2)).join()))
+    if(!s)break
+    tried.add([s.k,...s.a,...s.b].map(v=>v.toFixed(2)).join())
+    // Where the step changes sides each half is its own.
+    const e=[tilt(s,s.a),tilt(s,s.b)],mid=lerp(s.a,s.b,Math.abs(e[0])>Math.abs(e[1])?.02:.98),f=tilt(s,mid)
+    const a=s.p.plane.a-s.q.plane.a,b=s.p.plane.b-s.q.plane.b,c=s.p.plane.c-s.q.plane.c,m=Math.hypot(a,b),n=[a/m*Math.sign(f),b/m*Math.sign(f)],d=-c/m*Math.sign(f)
+    // The strip lies in the part into which the two come nearer.
+    const w=inside(s.p.loops,mid[0]+s.n[0]*.03,mid[1]+s.n[1]*.03)?1:-1,mine=(n[0]*s.n[0]+n[1]*s.n[1])*w<0?s.p:s.q,other=mine===s.p?s.q:s.p
+    const got=cut(mine,n,d);if(!got)continue
+    let [rest,strip]=got;const more=[rest],along=[-s.n[1],s.n[0]],t=x=>x[0]*along[0]+x[1]*along[1],[u,v]=[t(s.a),t(s.b)].sort((a,b)=>a-b)
+    // Only as far as the other slope lies along it.
+    for(const [n,d] of [[along,v],[along.map(k=>-k),-u]])if(strip&&strip.loops.some(l=>l.some(x=>x[0]*n[0]+x[1]*n[1]>d+.05))){const g=cut(strip,n,d);if(g){strip=g[0];more.push(g[1])}}
+    if(Math.abs(areaOf(strip.loops))<.02)continue
+    if(!crossing(s)){let was=0,now=0;for(const q of pts)if(inside(strip.loops,q[0],q[1])){was+=Math.abs(at(mine.plane,q[0],q[1])-q[2]);now+=Math.abs(at(other.plane,q[0],q[1])-q[2])}if(now>was)continue}
+    parts.splice(parts.indexOf(mine),1,...more,{...strip,plane:other.plane,k:other.k})
+  }
+  return merged({parts,cuts})
+}
+// Neighbouring parts of one slope are one part.
+export function merged({parts,cuts}){
+  parts=[...parts]
+  const key=p=>Math.round(p[0]*500)+','+Math.round(p[1]*500),size=p=>Math.abs(areaOf(p.loops)),tried=new Set(),name=new Map(),id=p=>{if(!name.has(p))name.set(p,name.size);return name.get(p)}
+  for(;;){
+    const s=steps({parts,cuts}).find(s=>s.p!==s.q&&!s.p.plane.pitch===!s.q.plane.pitch&&!tried.has(id(s.p)+' '+id(s.q))&&[s.p,s.q].every(p=>p.loops.every(l=>l.every(x=>Math.abs(tilt(s,x))<.02))))
+    if(!s)return {parts:parts.filter(p=>p.loops.length),cuts}
+    tried.add(id(s.p)+' '+id(s.q))
+    // Every edge broken at the corners of the other part on it; what both have, one each way, goes.
+    const all=[s.p,s.q].flatMap(p=>p.loops.flatMap((l,k)=>l.map((a,i)=>[a,l[(i+1)%l.length],p.marks[k][i]]))),corners=all.map(e=>e[0]),edges=new Map()
+    for(const [a,b,m] of all){
+      const L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L<.003)continue
+      const on=m<0?corners.map(c=>[((c[0]-a[0])*(b[0]-a[0])+(c[1]-a[1])*(b[1]-a[1]))/L/L,c]).filter(([t,c])=>t*L>.004&&(1-t)*L>.004&&Math.hypot(a[0]+(b[0]-a[0])*t-c[0],a[1]+(b[1]-a[1])*t-c[1])<.004).sort((p,q)=>p[0]-q[0]):[]
+      const line=[a,...on.map(o=>o[1]),b];for(let i=1;i<line.length;i++){const u=key(line[i-1]),v=key(line[i]);if(u===v)continue;if(edges.has(v+' '+u))edges.delete(v+' '+u);else edges.set(u+' '+v,[line[i-1],line[i],m,u,v])}
+    }
+    const from=new Map();for(const e of edges.values()){const l=from.get(e[3]);if(l)l.push(e);else from.set(e[3],[e])}
+    const loops=[],marks=[];let whole=true
+    for(const first of edges.values()){
+      if(first.done)continue
+      const l=[],m=[];let e=first;while(e&&!e.done){e.done=true;l.push(e);e=from.get(e[4])?.find(f=>!f.done)}
+      if(l.at(-1)[4]!==first[3]){whole=false;break}
+      // A corner in the middle of a straight cut goes.
+      for(let i=0;i<l.length&&l.length>3;i++){const a=l.at(i-1),b=l[i];if(a[2]===b[2]&&a[2]<0){const u=[a[1][0]-a[0][0],a[1][1]-a[0][1]],v=[b[1][0]-b[0][0],b[1][1]-b[0][1]];if(Math.abs(u[0]*v[1]-u[1]*v[0])<.002*Math.hypot(...u)*Math.hypot(...v)&&u[0]*v[0]+u[1]*v[1]>0){b[0]=a[0];b[3]=a[3];l.splice((i-1+l.length)%l.length,1);i--}}}
+      if(l.length>2){loops.push(l.map(e=>e[0]));marks.push(l.map(e=>e[2]))}
+    }
+    const [big,small]=size(s.p)>size(s.q)?[s.p,s.q]:[s.q,s.p]
+    if(!whole||!loops.length||Math.abs(Math.abs(areaOf(loops))-size(big)-size(small))>.03)continue
+    parts.splice(parts.indexOf(small),1);parts[parts.indexOf(big)]={...big,loops,marks}
+  }
+}
+// The slopes made to meet. split() judges a cut before it knows the parts that will lie along it, so the two slopes of a gable could
+// end up to a metre apart at their ridge. Here every slope may move up or down and grow a little steeper or flatter (never turn: the rows
+// of tiles stay along the eaves), the smaller the easier, till each step under JOIN between two slopes is gone. A step that the slopes
+// cannot close (they run at different angles along it) stays, so it does not bend the others.
+export const JOIN=1.2
+export function settle(model,pts,rules=RULES){
+  const parts=model.parts.filter(p=>p.plane.pitch),at0=new Map(parts.map((p,i)=>[p,i])),n=parts.length*2;if(n<4)return model
+  let pairs=steps(model).filter(s=>at0.has(s.p)&&at0.has(s.q)&&s.step<JOIN&&s.len>.3);if(!pairs.some(s=>s.step>.03))return model
+  const was=parts.map(p=>p.plane),cell=rules.grid**2,fall=was.map(p=>[-Math.cos(p.deg*R),-Math.sin(p.deg*R)])
+  const own=parts.map((p,i)=>{const s=pts.filter(q=>inside(p.loops,q[0],q[1])).map(q=>q[0]*fall[i][0]+q[1]*fall[i][1]);if(!s.length)for(const q of p.loops.flat())s.push(q[0]*fall[i][0]+q[1]*fall[i][1]);const m=s.reduce((a,b)=>a+b,0)/s.length;return {m,area:Math.max(1,s.length*cell),turn:Math.max(1,s.reduce((a,v)=>a+(v-m)**2,0)*cell)}})
+  const solve=()=>{
+    const M=Array.from({length:n},()=>new Float64Array(n+1));own.forEach((o,i)=>{M[2*i][2*i]=o.area;M[2*i+1][2*i+1]=o.turn*4})
+    for(const s of pairs)for(const e of [0,1]){
+      const x=e?s.b:s.a,i=at0.get(s.p),j=at0.get(s.q),w=s.len*200,c=[[2*i,1],[2*i+1,x[0]*fall[i][0]+x[1]*fall[i][1]-own[i].m],[2*j,-1],[2*j+1,own[j].m-x[0]*fall[j][0]-x[1]*fall[j][1]]],d=s.B[e]-s.A[e]
+      for(const [k,u] of c){for(const [l,v] of c)M[k][l]+=w*u*v;M[k][n]+=w*u*d}
+    }
+    for(let k=0;k<n;k++){
+      let r=k;for(let i=k+1;i<n;i++)if(Math.abs(M[i][k])>Math.abs(M[r][k]))r=i;[M[k],M[r]]=[M[r],M[k]]
+      for(let i=k+1;i<n;i++){const f=M[i][k]/M[k][k];if(f)for(let l=k;l<=n;l++)M[i][l]-=f*M[k][l]}
+    }
+    const v=new Float64Array(n);for(let k=n;k--;){let t=M[k][n];for(let l=k+1;l<n;l++)t-=M[k][l]*v[l];v[k]=t/M[k][k]}
+    parts.forEach((p,i)=>{
+      const o=was[i],t=Math.tan(o.pitch*R)+v[2*i+1],[a,b]=fall[i].map(u=>u*t)
+      p.plane={...o,a,b,c:o.c+v[2*i]-v[2*i+1]*own[i].m,pitch:Math.atan(t)/R}
+    })
+  }
+  // What meets already is to stay so; then one join at a time, ridges and the longest first, kept if it leaves less open.
+  const all=pairs.filter(s=>!crossing(s)),kind=s=>{const [p,q]=[s.p.plane,s.q.plane].map(o=>o.a*s.n[0]+o.b*s.n[1]);return p*q<-.02?2:Math.abs(p)>.1&&Math.abs(q)>.1?1:.6}
+  const open=()=>all.reduce((t,s)=>{const d=Math.max(...[s.a,s.b].map(x=>Math.abs(at(s.p.plane,...x)-at(s.q.plane,...x))));return t+s.weight*Math.min(1,Math.max(0,d-.03)/.12)},0)
+  const bent=()=>parts.some((p,i)=>p.plane.pitch<rules.flat/2||p.plane.pitch>rules.steep+3||Math.abs(p.plane.pitch-was[i].pitch)>9||p.loops.some(l=>l.some(c=>Math.abs(at(p.plane,...c)-at(was[i],...c))>JOIN)))
+  for(const s of all)s.weight=s.len*kind(s)
+  pairs=all.filter(s=>s.step<=.03);let least=open(),kept=was
+  const wait=all.filter(s=>s.step>.03).sort((a,b)=>b.weight-a.weight)
+  for(const s of wait){
+    if([s.a,s.b].every(x=>Math.abs(at(s.p.plane,...x)-at(s.q.plane,...x))<.03)){pairs.push(s);continue}
+    pairs.push(s);solve()
+    const now=open();if(now<least-.05&&!bent()){least=now;kept=parts.map(p=>p.plane)}else{pairs.pop();parts.forEach((p,i)=>p.plane=kept[i])}
+  }
+  return model
 }
 
 // The whole roof over one plan (loops: the outline and its yards, wound against each other).
@@ -341,5 +462,6 @@ export function roofed(loops,tris,rules=RULES){
     const next=split(loops,pts,more,walls,rules),now=off(next);if(sum(now)>sum(wrong)*.97)break
     list=more;model=next;wrong=now
   }
+  model=move(settle(model,pts,rules),pts);wrong=off(model)
   return {...model,planes:list,error:sum(wrong)/Math.max(1,pts.length)}
 }
