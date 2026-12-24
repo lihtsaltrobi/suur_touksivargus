@@ -7,6 +7,7 @@ import {T} from './art.js'
 import {G,onFrame,p,w,net,camera,copter,scene,town,outside,testApi} from './game.js'
 import {touched} from './freeze.js'
 import {drawable} from './precompile.js'
+import {copied} from './fade-art.js'
 import {together} from './seats.js'
 import {enclosed} from './physics.js'
 import {bulk} from './trucks-rules.js'
@@ -28,7 +29,7 @@ function copyOf(mat){
   const free=spare.get(mat)
   if(free?.length)return free.pop()
   let c
-  try{c=mat.clone()}catch{return null}
+  try{c=copied(mat)}catch{return null}
   c.onBeforeCompile=mat.onBeforeCompile;c.customProgramCacheKey=mat.customProgramCacheKey
   c.transparent=true;c.userData.seeThrough=mat;c.userData.base=mat.opacity
   return c
