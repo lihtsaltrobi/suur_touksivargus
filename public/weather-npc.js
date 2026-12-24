@@ -19,7 +19,7 @@ import {place,freeEnd,occupied,sitters} from './bench-rules.js'
 import {now} from './season.js'
 import {citySeconds,pinned} from './clock.js'
 import {forecast,weatherPeriod} from './weather.js'
-import {live,moodAt,density,shift,react,flip,benchUse,offView,sledgeLoop,frac} from './weather-npc-rules.js'
+import {live,moodAt,density,shift,react,flip,benchUse,offView,sledgeLoop,frac,canopy} from './weather-npc-rules.js'
 import {fall as goDown,awayFrom} from './falls.js' // B1810
 import {onFrame,testApi,w,p,net,town,outside,camera,floor} from './game.js'
 
@@ -37,10 +37,10 @@ function bakeOnce(key,make){
 // Inside out the canopy is a narrower cone opening upwards from the tip of the stick.
 export function umbrellaGeo(color,inverted){
   return bakeOnce('umbrella'+color+(inverted?'-out':''),g=>{
-    cyl(g,0x2a2a2a,0,.52,0,.024,1.05,.024)
+    cyl(g,0x2a2a2a,0,canopy.tip/2-.005,0,.024,canopy.tip,.024)
     cyl(g,0x5a3a24,0,.02,.04,.03,.06,.1)
     for(const k of [1,-1]){
-      const c=inverted?spire(g,color,0,1.2,0,.84*k,.3,.84):spire(g,color,0,.92,0,1.16*k,.26,1.16)
+      const c=inverted?spire(g,color,0,1.3,0,.84*k,.3,.84):spire(g,color,0,(canopy.rim+canopy.tip)/2,0,2*canopy.radius*k,canopy.tip-canopy.rim,2*canopy.radius)
       if(inverted)c.rotation.x=Math.PI
     }
   })
@@ -56,7 +56,7 @@ const meshOf=(geo,parent)=>{const m=new T.Mesh(geo,painted);m.castShadow=true;pa
 // B1475 draws the far walkers as plain standing figures (throng-art.js) without their own children, so the umbrella
 // of one held up in rain is drawn here instead: one instanced mesh for all of them (unseen.js fills it each picture),
 // the stick at the figure's right hand, raised so the canopy clears the head. White canopy, tinted per instance.
-const farLift=new T.Matrix4().makeTranslation(.22,1.02,-.08),farTint=new T.Color()
+const farLift=new T.Matrix4().makeTranslation(.22,.92,-.08),farTint=new T.Color()
 export function farUmbrellas(max=400){
   const mesh=new T.InstancedMesh(umbrellaGeo(0xffffff,false),painted,max)
   mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
@@ -115,7 +115,7 @@ function dress(o,dt,px,pz){
   // The umbrella opens over about half a second and closes again; out of reach it simply is (no prop built).
   const to=want.umbrella?1:0
   if(s.open!==to)s.open=close?Math.max(0,Math.min(1,s.open+(to?2:-2)*dt)):to
-  style.umbrella=s.open>.3&&!!s.umbrella
+  style.umbrella=s.open>canopy.up&&!!s.umbrella
   if(s.umbrella||(close&&s.open>0)){
     const u=umbrellaOf(o,s)
     u.hand.visible=s.open>0
@@ -123,8 +123,8 @@ function dress(o,dt,px,pz){
       // A gust turns it inside out and back (the geometry swaps at the middle of the flip).
       const f=live.mood.wind>.45?flip(o.id,live.seconds,live.mood.wind):0,out=f>.5
       if(out!==u.out){u.out=out;u.mesh.geometry=umbrellaGeo(s.color,out)}
-      const spread=(.15+.85*s.open)*(1-.6*Math.abs(Math.sin(Math.PI*f)))
-      u.mesh.scale.set(spread,.4+.6*s.open,spread)
+      const spread=canopy.spread(s.open)*(1-.6*Math.abs(Math.sin(Math.PI*f)))
+      u.mesh.scale.set(spread,1,spread)
       u.mesh.rotation.z=.35*f*Math.sin(live.seconds*14)
     }
   }

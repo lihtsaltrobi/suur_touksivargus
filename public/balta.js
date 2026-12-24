@@ -1,5 +1,6 @@
 import {group,box,cyl,orb,sign,ink,white,pedestrian} from './art.js'
 import {terrain} from './streets.js'
+import {sway} from './hinge.js'
 import {folk,isDown} from './folk.js'
 import {hall,front,gunStall,farmStall} from './market-front.js'
 import {gunStall as stallName,shops as brands} from './parody-names.js'
@@ -245,8 +246,8 @@ function locals(t,g,spots){
       if(sung){
         const {arms,forearms,body}=actor.userData.joints
         arms[1].rotation.set(.62,.35,-.12);forearms[1].rotation.set(1.75,0,-.95);arms[0].rotation.set(.1,0,.1);forearms[0].rotation.set(.35,0,0)
-        body.rotation.z=.035*Math.sin(since*2.2+i)
-      }else actor.userData.joints.body.rotation.z=0
+        sway(body,.035*Math.sin(since*2.2+i))
+      }else sway(actor.userData.joints.body,0)
     })
   }
 }

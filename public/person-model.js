@@ -7,6 +7,7 @@ import {GLTFLoader} from './vendor/GLTFLoader.js'
 import {piece} from './prims-art.js'
 import {vertexNormals} from './vertex-normals.js'
 import {finish} from './build-steps.js'
+import {ringsOf,ringsLike} from './shoulders.js'
 
 export const wanted=search=>!new URLSearchParams(search||'').has('oldfolk')
 // Each colour of the file: which of the figure's colours (or a fixed one) and how much of it (red, green and blue
@@ -59,7 +60,10 @@ async function bytes(){
 // One side of a piece: parts [[colour, geometry]] and its outline, made when somebody first wears it.
 class Piece{
   constructor(parts,edged){this.parts=parts;this.edged=edged}
-  get edge(){return this.rim??=this.edged?grown(this.parts.filter(q=>q[0]!=='skine').map(q=>q[1])):null} // without the hollow of the ear
+  get edge(){ // without the hollow of the ear
+    if(!this.rim&&this.edged){this.rim=grown(this.parts.filter(q=>q[0]!=='skine').map(q=>q[1]));if(this.parts[0][1].userData.rings)ringsLike(this.rim,this.parts)}
+    return this.rim??null
+  }
 }
 // The file keeps its corners as whole numbers (hand.py pack()).
 function plain({index,attributes:{position:p}}){
@@ -81,6 +85,7 @@ export async function load(read=bytes){
       pieces.get(name)[0].parts.push([what,ready(plain(o.geometry).applyMatrix4(o.matrixWorld))])
     })
     for(const [name,list] of pieces)if(sided.test(name))list.push(new Piece(list[0].parts.map(([what,geo])=>[what,ready(mirror(geo))]),list[0].edged))
+    for(const [name,list] of pieces)if(/^arm/.test(name))list.forEach((p,side)=>ringsOf(p.parts,side)) // B1962
     if(!pieces.has('head')||!at.eye)throw Error('no head in it')
     return {pieces,at}
   }catch(e){
@@ -140,6 +145,7 @@ function bentOf(geo,name,{key,fn}){
     const g=new T.BufferGeometry(),at=geo.attributes.position.array.slice(),v=new T.Vector3()
     for(let i=0;i<at.length;i+=3){v.x=at[i];v.y=at[i+1];v.z=at[i+2];fn(v);at[i]=v.x;at[i+1]=v.y;at[i+2]=v.z}
     g.setIndex(new T.BufferAttribute(geo.index.array.slice(),1));g.setAttribute('position',new T.BufferAttribute(at,3))
+    g.userData.rings=geo.userData.rings
     bent.set(key,ready(g));if(bent.size>most)bent.delete(bent.keys().next().value)
   }
   return bent.get(key)

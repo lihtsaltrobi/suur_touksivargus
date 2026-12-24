@@ -12,6 +12,8 @@ import {blue as finnBlue} from './parnu-rules.js'
 import {T,ink,yellow,white,colors,group,box,orb,cyl,spire,form,bake,bakedGeometry,wear,models,painted} from './prims-art.js'
 import {join as merge,lidPaint} from './weld.js'
 import {still} from './still.js'
+import {Shoulders} from './shoulders.js'
+import {hinge,hipHeight} from './hinge.js'
 import {folkFor,hang,headOf,gaze,earsAt,chain,faces} from './person-model.js'
 const outline=new T.MeshBasicMaterial({color:0x1e2332,side:T.BackSide,transparent:true,opacity:.66})
 // B1710: the figures and street walkers built here, for unseen.js: one out of the picture is drawn, and its matrices
@@ -37,7 +39,7 @@ export function pedestrian(g,look,profile={},single=true,ankles=false){
     // B1293: the marks of the face, whose joints are the head's while it is calm.
     // B1290: and of what hangs loose, whose joints are at rest those of the limb it hangs on.
     if(face)eyesIn(face)
-    const extras=[face,actor.userData.loose?.strands].filter(e=>e?.marks.length),bones=[...parts,...extras.flatMap(e=>e.limbs)],first=parts.length
+    const extras=[face,actor.userData.loose?.strands,actor.userData.shoulders].filter(e=>e?.marks.length),bones=[...parts,...extras.flatMap(e=>e.limbs)],first=parts.length
     parts.push(...extras.flatMap(e=>e.marks))
     // B1351: one draw for a street walker. Keep the existing joint hierarchy
     // and blinking eyelids. Only the geometry is shared between walkers.
@@ -57,16 +59,7 @@ export function pedestrian(g,look,profile={},single=true,ankles=false){
   feet.forEach((foot,i)=>shins[i].add(foot))
   return actor
 }
-// B1084: the torso group sits at the feet, but the legs hang from the hips at
-// .91 m. Shift it so a lean or a roll turns it about the hips and the waist stays
-// on the legs; the walk bob (position.y) is kept. Yaw alone moves nothing.
-export const hipHeight=.91
-export function hinge(body,h=hipHeight){
-  const {x,y,z,w}=body.quaternion
-  body.position.x=-h*2*(x*y-w*z)
-  body.position.z=-h*2*(y*z+w*x)
-  body.position.y+=h*2*(x*x+z*z)
-}
+export {hinge,hipHeight}
 const dark=c=>new T.Color(c).multiplyScalar(.72).getHex()
 // B1292, B1710: the lids of skin with their lashes, shown during a blink: one mesh (four pieces in a group before), the
 // same paint as the welded limbs. Made once for each skin and hair.
@@ -243,7 +236,7 @@ export function person(g,look=0,profile={},ankles=false,face=0){
   const tones={skin,hair,coat:topColor,low,shoe,hat:gear===5?0xa13d3f:gear===6?0xe2aa57:coat,band:coat,scarf:wool,scarfw:white,stripe:[yellow,0xf2c14e].includes(topColor)?0x333556:0xffcb32,sock:sockColors[profile.socks]?.[0],
     // Under a skirt the top of a leg, under a long one all of it to below the knee, is as the skirt.
     under:dress||top===9?topColor:low,upper:bottom===4&&!dress?low:skin}
-  const legs=[],arms=[],forearms=[],shins=[],flaps=[],shoes=[],body=group(o)
+  const legs=[],arms=[],forearms=[],shins=[],flaps=[],shoes=[],body=group(o),sleeves=[]
   const strands=new Strands(),loose={cloth:null,strands} // B1289: the springs of what hangs on this figure (loose.js), those it has
   for(const d of [-1,1]){
     const leg=group(o,d*.116,.91,0),side=d<0?0:1;legs.push(leg)
@@ -285,7 +278,7 @@ export function person(g,look=0,profile={},ankles=false,face=0){
     const fore=group(arm,0,-.31,0);forearms.push(fore)
     // The tee, the top and the dress have short sleeves, the tank none.
     if(folk){
-      hang(arm,folk,'arm',tones,side)
+      sleeves.push(hang(arm,folk,'arm',tones,side))
       for(const name of ['fore','hand'])hang(fore,folk,name,tones,side)
     }else if(top===1||top===2||top===3||dress){
       form(arm,skin,[[-.33,.16,.17,.02],[-.25,.17,.17,.03]])
@@ -313,6 +306,9 @@ export function person(g,look=0,profile={},ankles=false,face=0){
   if(folk){
     // The muscles, the weight and the shape widen the clothes as they do the torso above; the neck and what lies round it stay.
     const wide=chain(folk.body,wideOf(bulk,frame));const trunk=hang(body,folk,'torso',tones,0,wide)
+    // B1962: the arms begin inside it, whatever it is widened to.
+    const shoulders=o.userData.shoulders=new Shoulders(body,arms,wide)
+    sleeves.forEach((list,side)=>{for(const m of list)shoulders.put(m,side)})
     if(top===5)looseJacket(strands,body,trunk)
     if(folk.wear.waist)hang(body,folk,'waist',tones,0,wide)
     // Cloth over the legs is never narrower than the legs, which keep their width on a thin body.
@@ -535,7 +531,7 @@ export function person(g,look=0,profile={},ankles=false,face=0){
   const join=outline=>{
     // B1739: one mesh and one outline, turned by the joints (B1385 had one of each for a limb); the lids are their own.
     const skirts=o.children.filter(q=>q.userData.cloth||q.name==='dress-skirt'),loose=new Set([...arms,...forearms,...shins,...shoes,...pupils,lids,...flaps,head])
-    weld((folk?'folk '+(face||'')+' ':'')+(outline?'':'plain ')+(ankles?'ankles ':'')+JSON.stringify([look,profile]),o,[body,...head?[head]:[],...arms,...forearms,...legs,...shins,...shoes,...flaps,...skirts],loose,outline,hipHeight,pupils,[o.userData.face,strands].filter(e=>e?.marks.length))
+    weld((folk?'folk '+(face||'')+' ':'')+(outline?'':'plain ')+(ankles?'ankles ':'')+JSON.stringify([look,profile]),o,[body,...head?[head]:[],...arms,...forearms,...legs,...shins,...shoes,...flaps,...skirts],loose,outline,hipHeight,pupils,[o.userData.face,strands,o.userData.shoulders].filter(e=>e?.marks.length))
   }
   // One spring for the cloth, whether it hangs on the legs' joints or its own.
   if(loose.cloth)strands.springs.cloth=loose.cloth

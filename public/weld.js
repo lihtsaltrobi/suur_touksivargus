@@ -54,9 +54,10 @@ function boned(geo,list){
     const corners=m.geometry.attributes.position.count,count=m.geometry.index?.count??corners
     if(limbs.at(-1)?.bone!==bone)limbs.push({bone,from,count:0,box:new T.Box3()})
     const limb=limbs.at(-1);limb.count+=count;from+=count
-    for(const end=n+corners;n<end;n++){
+    for(const start=n,end=n+corners;n<end;n++){
       limb.box.expandByPoint(v.fromBufferAttribute(position,n))
-      bones[4*n]=hold?hold(v):bone;weights[4*n]=1
+      bones[4*n]=hold?hold(v,n-start,m.geometry):bone;weights[4*n]=1
+      if(m.userData?.moves)position.setXYZ(n,v.x,v.y,v.z) // B1962: into the space of the limb it hangs on
     }
   }
   geo.setAttribute('skinIndex',new T.BufferAttribute(bones,4));geo.setAttribute('skinWeight',new T.BufferAttribute(weights,4))
@@ -135,11 +136,11 @@ export function weld(name,root,limbs,loose,outline,y=0,own=[],extras=[]){
   if(extras.length)limbs=[...limbs,...extras.flatMap(e=>e.marks)]
   let made=kept.get(name)
   if(!made){
-    const list=limbs.flatMap((limb,bone)=>pieces(limb,loose).map(q=>({...q,bone,hold:q.m.userData.hold&&(v=>limbs.indexOf(q.m.userData.hold(v)))})))
+    const list=limbs.flatMap((limb,bone)=>pieces(limb,loose).map(q=>({...q,bone,hold:q.m.userData.hold&&((v,i,geo)=>limbs.indexOf(q.m.userData.hold(v,i,geo)))})))
     // B1823: a piece made in Blender brings its own outline (userData.edge), or null for none.
     const rim=outline?list.filter(({m})=>m.userData.edge!==undefined?m.userData.edge:m.scale.y>.12):[]
     own.forEach((m,i)=>list.push({m,matrix:same,bone:limbs.length+i}))
-    made={skin:join(list),rim:rim.length&&join(rim.map(q=>q.m.userData.edge?{...q,m:{geometry:q.m.userData.edge,material:q.m.material}}:{...q,matrix:q.matrix.clone().multiply(grown(q.m))}),false)}
+    made={skin:join(list),rim:rim.length&&join(rim.map(q=>q.m.userData.edge?{...q,m:{geometry:q.m.userData.edge,material:q.m.material,userData:q.m.userData}}:{...q,matrix:q.matrix.clone().multiply(grown(q.m))}),false)}
     kept.set(name,made)
     // Looks nobody has worn for long make room, on the graphics card too. A figure that still wears one simply keeps
     // its meshes, which are sent there once more.

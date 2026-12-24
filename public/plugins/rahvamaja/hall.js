@@ -1,5 +1,6 @@
 import {T,box,cyl,orb,group,sign,batch,figure,dispose,ink,white} from '../../art.js'
 import {solid} from '../../city.js'
+import {sway} from '../../hinge.js'
 import {wardrobe} from '../../crowd.js'
 import {standIns} from '../../throng-art.js'
 import {faceToward} from '../../facing.js'
@@ -213,15 +214,15 @@ export function moveStage(h,{t,dt,beat,mood,talking,leader,over,at}){
   arms[0].rotation.x=talking||on?1.15:.2;forearms[0].rotation.x=talking||on?1.35:.4;arms[0].rotation.z=.1
   // The free hand conducts, waves while he talks, and covers an ear when it all falls apart.
   arms[1].rotation.x=mood===0&&on?1.9:on?1.6+.5*Math.sin(b*Math.PI):talking?.7+.5*Math.sin(t*3.1):.1;arms[1].rotation.z=mood===0&&on?-.35:on?.35+.35*Math.cos(b*Math.PI):.3;forearms[1].rotation.x=mood===0&&on?2.2:.5
-  body.rotation.z=on?.05*Math.sin(b*Math.PI/2):0;legs.forEach((l,i)=>l.rotation.x=on?.12*Math.sin(b*Math.PI+i*Math.PI):0)
+  sway(body,on?.05*Math.sin(b*Math.PI/2):0);legs.forEach((l,i)=>l.rotation.x=on?.12*Math.sin(b*Math.PI+i*Math.PI):0)
   // The band. Out of tune the tuba looks for the noise in his horn.
   const pull=on?.5+.5*Math.sin(b*Math.PI/2):.15;a.folds.scale.x=.4*(.7+pull*.8);a.bag.rotation.y=on?.14*Math.sin(b*Math.PI/2):0
-  for(const [k,z] of [[a.accordion,.5],[a.tuba,.2]]){k.j.arms.forEach((m,i)=>{m.rotation.x=.75;m.rotation.z=(i?1:-1)*(.12+(k===a.accordion?.25*pull:0));k.j.forearms[i].rotation.x=1.25});k.j.body.rotation.z=on?.05*Math.sin(b*Math.PI/2+z):0}
+  for(const [k,z] of [[a.accordion,.5],[a.tuba,.2]]){k.j.arms.forEach((m,i)=>{m.rotation.x=.75;m.rotation.z=(i?1:-1)*(.12+(k===a.accordion?.25*pull:0));k.j.forearms[i].rotation.x=1.25});sway(k.j.body,on?.05*Math.sin(b*Math.PI/2+z):0)}
   a.horn.rotation.z=on&&mood===0?.6*Math.sin(t*2.2):0;a.tuba.j.body.rotation.x=on&&mood===0?-.18:0
   a.drums.j.arms.forEach((m,i)=>{m.rotation.x=on?.8+.35*Math.max(0,Math.cos(b*Math.PI+i*Math.PI)):.6;a.drums.j.forearms[i].rotation.x=.8})
   if(h.guest){
     const j=h.guest.j,s=on&&leader;j.arms[0].rotation.x=1.35;j.forearms[0].rotation.x=1.5;j.arms[1].rotation.x=s?.9+.5*Math.sin(b*Math.PI/2):.1;j.arms[1].rotation.z=s?.5:.1
-    j.body.rotation.z=on?.07*Math.sin(b*Math.PI/2):0
+    sway(j.body,on?.07*Math.sin(b*Math.PI/2):0)
   }
   const swing=on&&mood===0?.22:on&&mood===3?.03:0;h.swing=ease(h.swing||0,swing,Math.min(1,dt));h.lamp.rotation.z=h.swing*Math.sin(t*2.1);h.lamp.rotation.x=h.swing*.6*Math.cos(t*1.7)
   if(h.paper){

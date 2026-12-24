@@ -43,7 +43,8 @@ test('every profile the editor can give is built of the file, within the triangl
     assert.ok(folkFor({style:0,gear:0,top:0,bottom:0,feet:0,scarf:1}).wear.scarf)
   }finally{use(old)}
   sums.sort((a,b)=>a-b);const at=k=>sums[Math.floor(k*(sums.length-1))]
-  assert.ok(at(.5)<2400&&at(1)<=2800,`triangles: half ${at(.5)}, 99 % ${at(.99)}, most ${at(1)}`)
+  assert.ok(at(.5)<2400&&at(1)<=2820, // B1962: 2800 before the arms went on into the trunk
+    `triangles: half ${at(.5)}, 99 % ${at(.99)}, most ${at(1)}`)
 })
 test('a skirt and a long coat hang on the body and on both legs, whole at rest and round the legs in a stride',()=>{
   for(const fit of [[1,3,3,0,0,6],[1,3,4,0,2,6],[8,3,0,0,3,6],[9,3,0,1,2,6],[9,3,4,1,2,6]])for(const model of [0,1]){

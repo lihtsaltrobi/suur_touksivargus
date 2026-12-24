@@ -103,6 +103,9 @@ export function react(id,m,into={},mounted=false,officer=false){
   into.ice=free&&!into.umbrella&&m.sun>.5&&frac(id,'ice')<.12
   return into
 }
+// B1962: a walker's umbrella from the hand up: the rim, the tip and the radius of the canopy (10 cm higher than it was, over the
+// tallest hat), and how wide it is when open by k: folded until the arm is up (canopy.up), or it came up through the hat.
+export const canopy={rim:.89,tip:1.15,radius:.58,up:.3,spread:k=>.15+.85*Math.max(0,(k-.3)/.7)}
 // A gust turns the umbrella inside out now and then: every 8 s window each holder may flip once in strong wind, for
 // 1.8 s. Returns 0 (open as it should be) .. 1 (fully inside out), the same moment for every player.
 export const flipWindow=8,flipFor=1.8

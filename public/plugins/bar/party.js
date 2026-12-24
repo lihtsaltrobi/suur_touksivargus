@@ -3,6 +3,7 @@
 // (57°47'25.4"N 26°36'52.6"E), on the gravel lane that leaves the Rimmi–Keema road. The bar is the two-storey stone
 // house of the OSM footprint there (© OpenStreetMap contributors, ODbL 1.0); its door is on the east facade, to the lane.
 import {project} from '../../projection.js'
+import {sway} from '../../hinge.js'
 export const site=project([26.61461,57.79039])
 export const facade=[[113823.7,180764.7],[113824.3,180778.1]]
 const [[x0,z0],[x1,z1]]=facade,len=Math.hypot(x1-x0,z1-z0)
@@ -43,7 +44,7 @@ export const moves=['','Hüppa','Twist','Disko']
 const W=Math.PI
 export function dance({body,legs,shins,arms},move,beat){
   const b=beat*W,up=Math.abs(Math.sin(b))
-  body.rotation.x=0;body.rotation.z=0
+  body.rotation.x=0;sway(body,0)
   legs.forEach((l,i)=>{l.rotation.set(0,0,(i?1:-1)*.067);shins[i].rotation.x=-.055})
   arms.forEach(a=>a.rotation.set(0,0,0))
   if(move===1){
@@ -62,7 +63,7 @@ export function dance({body,legs,shins,arms},move,beat){
   }else if(move===3){
     // Disco: the right hand points up across, then down to the hip, two beats each.
     const high=Math.floor(beat/2)%2===0,s=Math.sin(b)
-    body.position.y=.03*up;body.rotation.y=.2*s;body.rotation.z=.06*s
+    body.position.y=.03*up;body.rotation.y=.2*s;sway(body,.06*s)
     arms[1].rotation.x=high?2.9:.5;arms[1].rotation.z=high?-.55:.35
     arms[0].rotation.x=.4;arms[0].rotation.z=-.3
     legs.forEach((l,i)=>{l.rotation.x=(i?1:-1)*.18*s;l.rotation.z=(i?1:-1)*(.1+.08*up)})

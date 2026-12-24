@@ -323,6 +323,7 @@ function flat(p){
 // Merge rigid parts and reuse their geometry across the city.
 // B1537: a part marked by car-shine.js lenses() keeps its kind in the red of its colour, which painted reads back.
 export const models=new Map(),painted=shine(new T.MeshStandardMaterial({vertexColors:true,flatShading:true}))
+const back=new T.Matrix4(),whole=new T.Matrix4()
 export function bakedGeometry(parts){
   // B1837: counted first and written straight into arrays: a walker's ten thousand numbers went one by one through
   // vectors and growing lists, a good part of the frame it came in.
@@ -344,12 +345,16 @@ export function bakedGeometry(parts){
   }
   const coords=new Float64Array(total*3),colors=new Float64Array(total*3)
   for(const {m,mat:e,from,count} of list){
-    const {index,attributes:{position}}=m.geometry,{r,g,b}=m.material.color,kind=m.userData.shine||0,hold=m.userData.hold
+    const {index,attributes:{position}}=m.geometry,{r,g,b}=m.material.color,kind=m.userData.shine||0,{hold,moves,matrixOf}=m.userData
     const p=position.isInterleavedBufferAttribute||position.normalized||position.itemSize!==3?null:position.array,ix=index?.array
     for(let i=0,k=from*3;i<count;i++,k+=3){
       const c=ix?ix[i]:i,x=p?p[c*3]:position.getX(c),y=p?p[c*3+1]:position.getY(c),z=p?p[c*3+2]:position.getZ(c)
       coords[k]=e[0]*x+e[4]*y+e[8]*z+e[12];coords[k+1]=e[1]*x+e[5]*y+e[9]*z+e[13];coords[k+2]=e[2]*x+e[6]*y+e[10]*z+e[14]
-      if(hold)held.push([from+i,parts.indexOf(hold(v.fromArray(coords,k)))]) // B1823, as in weld.js
+      if(moves){ // B1962 (shoulders.js): the corner goes into the space of the limb it hangs on; in a figure baked whole, where that limb has it now
+        const bone=hold(v.set(x,y,z).applyMatrix4(m.matrix),c,m.geometry),limb=parts.indexOf(bone)
+        if(limb<0||parts.length===1)v.applyMatrix4(matrixOf(bone)).applyMatrix4(back.copy(m.matrixWorld).multiply(whole.fromArray(e).invert()).invert()).toArray(coords,k)
+        else held.push([from+i,limb,v.x,v.y,v.z])
+      }else if(hold)held.push([from+i,parts.indexOf(hold(v.fromArray(coords,k)))]) // B1823, as in weld.js
       colors[k]=r+2*kind;colors[k+1]=g;colors[k+2]=b
     }
     if(kind===HEAD||kind===TAIL){lensCorners(coords,colors,from,from+count);lamps=true}
@@ -364,7 +369,7 @@ export function bakedGeometry(parts){
     const index=new Uint8Array(4*ends.at(-1)),weight=new Uint8Array(index.length)
     let k=0
     ends.forEach((end,i)=>{for(;k<end;k++){index[4*k]=i;weight[4*k]=1}})
-    for(const [k,i] of held)index[4*k]=i
+    for(const [k,i,x,y,z] of held){index[4*k]=i;if(x!==undefined){at[3*k]=x;at[3*k+1]=y;at[3*k+2]=z}}
     geo.setAttribute('skinIndex',new T.BufferAttribute(index,4))
     geo.setAttribute('skinWeight',new T.BufferAttribute(weight,4))
   }

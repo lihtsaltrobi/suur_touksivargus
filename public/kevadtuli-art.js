@@ -5,6 +5,7 @@
 // adds a light or makes a shader program during play. Colours: docs/art-direction.md.
 import {T,group,box,cyl,orb,spire,lit,sign,batch} from './art.js'
 import {LAMP} from './lit-rules.js'
+import {hinge} from './hinge.js'
 import {headingOf} from './facing.js'
 import {floors} from './clearings.js'
 import {solid} from './city.js'
@@ -186,7 +187,7 @@ export function load(parent,kind){
 // The ring dance: hands out to the neighbours, a step to the side and a hop on every beat (joints of person-art.js).
 export function ring({body,legs,shins,arms,forearms},beat,k=1){
   const b=beat*Math.PI,s=Math.sin(b),up=Math.abs(s)
-  body.position.y=.07*up*k;body.rotation.set(-.03*k,0,.05*s*k)
+  body.position.y=.07*up*k;body.rotation.set(-.03*k,0,.05*s*k);hinge(body)
   for(let i=0;i<2;i++){
     const side=i?1:-1,lift=Math.max(0,side*s)
     legs[i].rotation.set(.42*lift*k,0,side*(.067+.13*Math.abs(Math.cos(b))*k));shins[i].rotation.set(-.055-.75*lift*k,0,0)

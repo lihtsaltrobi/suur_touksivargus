@@ -2,6 +2,7 @@
 // guitar at a station square a few times an hour. Both run on the server clock, so everyone sees and
 // hears the same; both play through the stage bus (V, the music volume in H, N hushed).
 import {headingTo} from './facing.js'
+import {sway} from './hinge.js'
 import {T,box,cyl,orb,group,sign,pedestrian,ink,dispose} from './art.js'
 import {G,w,p,net,scene,town,stats,onFrame,onPrompt,testApi,ask,distance} from './game.js'
 import {toast} from './hud.js'
@@ -114,7 +115,7 @@ onFrame(338,()=>{
     const b=r.into*roamerBeats(),j=figure.j
     figure.g.position.y=town.height(r.x,r.z)
     figure.f.rotation.y=headingTo(r,p)
-    j.body.rotation.z=.04*Math.sin(b*Math.PI*2/3)
+    sway(j.body,.04*Math.sin(b*Math.PI*2/3))
     j.arms[1].rotation.set(.9+.25*Math.abs(Math.sin(b*Math.PI)),0,-.3);j.arms[0].rotation.set(1.1,0,.5)
   }
   // Players nearby hear that he has started.

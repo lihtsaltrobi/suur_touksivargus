@@ -63,7 +63,7 @@ export const crowd=6,rowGap=1.5
 export function dancers(seed=7,door={x:venue.x,z:venue.z,nx:0,nz:1}){
   const tx=-door.nz,tz=door.nx,out=[],a=headingOf(door.nx,door.nz)
   for(let i=0;i<crowd;i++){
-    const side=i%2?1:-1,along=side*(1.6+Math.floor(i/2)*rowGap),outward=.2+(i%3)*.35
+    const side=i%2?1:-1,along=side*(2.2+Math.floor(i/2)*rowGap),outward=.2+(i%3)*.35
     out.push({x:door.x+tx*along+door.nx*outward,z:door.z+tz*along+door.nz*outward,a,seed:seed*31+i*7,move:1+i%3,phase:i*.37})
   }
   return out

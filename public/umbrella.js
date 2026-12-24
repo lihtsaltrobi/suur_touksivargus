@@ -5,7 +5,7 @@
 // held before the shoulder on foot and on a scooter or bicycle, the stick upright from it whatever the body does, and
 // now and then a strong wind turns it, for all at the same moment (weather-npc-rules.js flip).
 import {T,group} from './art.js'
-import {kinds,known,stored,fits,fresh,step,press,HOLD,falling,opacity,levelOf,patter} from './umbrella-rules.js'
+import {kinds,known,stored,fits,fresh,step,press,HOLD,falling,opacity,levelOf,patter,held as grip,raised,spread} from './umbrella-rules.js'
 import {geometry,material,portrait,top} from './umbrella-art.js'
 import {lay} from './hand-place-rules.js'
 import {hand as palm} from './guns.js'
@@ -124,8 +124,7 @@ onUi(430,()=>{
 // ---- Everybody's umbrellas, by player: {open 0..1, kind, group, mesh, out}.
 const list=new Map(),far=110
 const shoulder=new T.Vector3(),at=new T.Vector3(),was=[new T.Quaternion(),new T.Quaternion()],up=new T.Quaternion(),turn=new T.Quaternion(),size=new T.Vector3(),e=new T.Euler(0,0,0,'YXZ')
-// Where the palm is held, from the right shoulder in the way the body faces, and how the stick leans back over the head.
-const hold=[.2,-.235,-.31],over=[.2,.12]
+const {palm:hold,lean:over}=grip
 function drop(id,u){u.g?.removeFromParent();list.delete(id)}
 function draw(id,o,q,dt){
   let u=list.get(id)
@@ -143,7 +142,7 @@ function draw(id,o,q,dt){
   if(!u.g.visible)return
   if(!u.mesh){u.mesh=new T.Mesh(geometry(u.kind),material(u.kind));u.mesh.name='umbrella';u.g.add(u.mesh)}
   // The arm: the palm goes before the shoulder, in the way the body faces, however the torso leans.
-  const arm=joints.arms[1],fore=joints.forearms[1],k=u.open*u.open*(3-2*u.open),yaw=o.rotation.y,C=Math.cos(yaw),S=Math.sin(yaw)
+  const arm=joints.arms[1],fore=joints.forearms[1],k=raised(u.open),yaw=o.rotation.y,C=Math.cos(yaw),S=Math.sin(yaw)
   o.updateWorldMatrix(true,true);o.body.getWorldScale(size)
   was[0].copy(arm.quaternion);was[1].copy(fore.quaternion)
   shoulder.copy(arm.position);arm.parent.localToWorld(shoulder)
@@ -156,13 +155,13 @@ function draw(id,o,q,dt){
   arm.updateWorldMatrix(false,true)
   // The stick stands up from the palm, leaning back over the head, forwards a little at speed and into the wind.
   const pace=q.ride?Math.min(1,Math.abs(q.speed||0)/6):Math.min(1,(o.pace||0)/6)
-  e.set(over[1]-.2*pace+.02*Math.sin(t*1.9+yaw)*(1+wind*2)+.1*shake,yaw,over[0]+.015*Math.sin(t*1.3)*(1+wind*2)+.12*shake)
+  e.set(over[1]-.2*pace*k+.02*Math.sin(t*1.9+yaw)*(1+wind*2)+.1*shake,yaw,over[0]+.015*Math.sin(t*1.3)*(1+wind*2)+.12*shake)
   up.setFromEuler(e)
   u.g.position.set(...palm);fore.localToWorld(u.g.position);u.g.quaternion.copy(up)
   const out=f>.5
   if(out!==u.out){u.out=out;if(want)gust(id,o,out)}
-  const spread=(.12+.88*k)*(1-.55*Math.abs(Math.sin(Math.PI*f)))
-  u.g.scale.set(size.y*spread,size.y*(.55+.45*k),size.y*spread)
+  const wide=size.y*spread(u.open)*(1-.55*Math.abs(Math.sin(Math.PI*f)))
+  u.g.scale.set(wide,size.y,wide)
   u.mesh.geometry=geometry(u.kind,out)
   // Near the camera, and between it and one's own back, it is see-through.
   const cx=u.g.position.x,cy=u.g.position.y+(top-.15)*size.y,cz=u.g.position.z,gap=Math.hypot(cx-eye.x,cy-eye.y,cz-eye.z)

@@ -2,11 +2,16 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {kinds,known,stored,fits,allowed,fresh,step,press,over,pause,opacity,levelOf,LEVELS,patter} from '../public/umbrella-rules.js'
-import {shape} from '../public/umbrella-art.js'
+import {kinds,known,stored,fits,allowed,fresh,step,press,over,pause,opacity,levelOf,LEVELS,patter,held,raised,spread} from '../public/umbrella-rules.js'
+import {shape,top,radius,deep} from '../public/umbrella-art.js'
+import {T} from '../public/art.js'
+import {person} from '../public/person-art.js'
+import {load,use} from '../public/person-model.js'
+import {lay} from '../public/hand-place-rules.js'
+import {holdArm,holdFore} from '../public/npc-motion.js'
 import {bindings,keyName} from '../public/controls-data.js'
 import {layout} from '../public/touch-rules.js'
-import {flip} from '../public/weather-npc-rules.js'
+import {flip,canopy} from '../public/weather-npc-rules.js'
 import {presence} from '../server/msg/position.mjs'
 
 const read=f=>readFileSync(new URL('../'+f,import.meta.url),'utf8')
@@ -83,4 +88,40 @@ test('a key of its own, in the controls list, and a touch button while it rains'
 })
 test('sounds go through the master, so the volume and the mute hold',()=>{
   const code=read('public/umbrella.js');assert.doesNotMatch(code,/ctx\.destination/);assert.match(code,/connect\(master\)/)
+})
+test('B1962: no hat and no hair comes through the canopy, open or opening, for a player and for a walker',async()=>{
+  const old=use(await load()),low=[],v=new T.Vector3(),stick=new T.Group(),inv=new T.Matrix4(),size=new T.Vector3(),p=new T.Vector3(),palm=[0,-.342,-.065]
+  try{
+    for(const build of [{},{tall:0,mass:19},{tall:9,mass:0}])for(const model of [0,1])for(let gear=0;gear<7;gear++)for(let hair=0;hair<8;hair++){
+      const g=new T.Group(),o=person(g,0,{model,skin:1,hair,hairColor:1,gear,bag:3,fit:[0,0,0,1,0,6],...build}),{arms,forearms,head,body}=o.userData.joints,arm=arms[1],fore=forearms[1]
+      g.updateMatrixWorld(true);body.getWorldScale(size)
+      const over=(name,wide,roof)=>{
+        g.updateMatrixWorld(true);stick.updateMatrixWorld(true);inv.copy(stick.matrixWorld).invert();let least=9
+        head.traverse(m=>{
+          if(!m.isMesh||!m.visible)return
+          const at=m.geometry.attributes.position
+          for(let i=0;i<at.count;i++){
+            v.fromBufferAttribute(at,i).applyMatrix4(m.matrixWorld).applyMatrix4(inv);const r=Math.hypot(v.x,v.z)
+            if(r<wide*.98)least=Math.min(least,roof(r/wide)-v.y)
+          }
+        })
+        if(least<.02)low.push([name,JSON.stringify(build),model,gear,hair,Math.round(least*1000)+' mm'].join(' '))
+      }
+      // A player's (umbrella.js draw), standing and at speed.
+      arm.parent.localToWorld(p.copy(arm.position));p.x+=held.palm[0]*size.x;p.y+=held.palm[1]*size.y;p.z+=held.palm[2]*size.z
+      arm.parent.worldToLocal(p).sub(arm.position);lay(arm,fore,p);g.updateMatrixWorld(true)
+      const up=[arm.quaternion.clone(),fore.quaternion.clone()],down=[new T.Quaternion().setFromEuler(new T.Euler(.03,0,.129)),new T.Quaternion()]
+      for(const pace of [0,1])for(const k of [.2,.4,.5,.6,.7,.8,.9,1]){
+        arm.quaternion.slerpQuaternions(down[0],up[0],raised(k));fore.quaternion.slerpQuaternions(down[1],up[1],raised(k));g.updateMatrixWorld(true)
+        fore.localToWorld(stick.position.set(...palm));stick.rotation.set(held.lean[1]-.2*pace*raised(k),0,held.lean[0],'YXZ');stick.scale.setScalar(size.y)
+        over('player '+pace+' '+k,radius*spread(k),q=>top-deep*q**1.75)
+      }
+      // A walker's (weather-npc.js umbrellaOf): in the hand of the raised forearm.
+      arm.rotation.set(holdArm,0,.05);fore.rotation.set(holdFore,0,0);g.updateMatrixWorld(true)
+      const hand=new T.Group();hand.position.set(0,-.27,-.02);hand.rotation.set(-(holdArm+holdFore),0,-.05);fore.add(hand);hand.updateMatrixWorld(true)
+      hand.matrixWorld.decompose(stick.position,stick.quaternion,stick.scale)
+      for(const k of [canopy.up+.01,.5,.7,1])over('walker '+k,canopy.radius*canopy.spread(k),q=>canopy.tip-(canopy.tip-canopy.rim)*q)
+    }
+  }finally{use(old)}
+  assert.deepEqual(low.slice(0,10),[],String(low.length))
 })

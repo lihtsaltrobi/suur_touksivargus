@@ -4,6 +4,7 @@ import {moving} from '../../freeze.js'
 import {along} from '../../venues.js'
 import {wardrobe} from '../../crowd.js'
 import {dance} from '../bar/party.js'
+import {hinge} from '../../hinge.js'
 import {stage,marker,deck,crowdZone,away,acts,show,beatOf,line,tap,fresh,hype,verdict,resultText,nextShow,clock,most,streak} from './rules.js'
 // B934: Elva hiphopifestival. An outdoor stage on the Elva station square; every quarter of an
 // hour (B968) three invented acts play for everyone at once. E at the marker, or anywhere in front of the stage while a
@@ -108,7 +109,7 @@ function paint(led,top,bottom,color,meter){
   }
   led.map.needsUpdate=true
 }
-const still=j=>{j.body.position.y=0;j.body.rotation.set(0,0,0);j.legs.forEach(l=>l.rotation.set(0,0,0));j.shins.forEach(s=>s.rotation.x=0);j.arms.forEach(a=>a.rotation.set(0,0,0))}
+const still=j=>{j.body.position.set(0,0,0);j.body.rotation.set(0,0,0);j.legs.forEach(l=>l.rotation.set(0,0,0));j.shins.forEach(s=>s.rotation.x=0);j.arms.forEach(a=>a.rotation.set(0,0,0))}
 // Called every frame near the stage, in the city and in the room: everyone sees the same act.
 export function animate(now){
   const q=live.parts
@@ -120,7 +121,7 @@ export function animate(now){
     dance(j,1+(i+Math.floor(b/16))%2,b+i*.5)
     j.arms[0].rotation.set(2.2,0,.25);j.forearms[0].rotation.x=1.3
   }))
-  if(on){dance(q.dj,0,b);q.dj.body.rotation.x=.15*Math.abs(Math.sin(b*Math.PI));q.dj.arms.forEach(a=>a.rotation.x=1.2)}else still(q.dj)
+  if(on){dance(q.dj,0,b);q.dj.body.rotation.x=.15*Math.abs(Math.sin(b*Math.PI));hinge(q.dj.body);q.dj.arms.forEach(a=>a.rotation.x=1.2)}else still(q.dj)
   q.fans.forEach(f=>on?dance(f.j,1+(f.seed+Math.floor(b/8))%3,b+f.seed*.13):still(f.j))
   const color=s?s.act.light:0x444455
   q.strip.material.color.setHex(color).multiplyScalar(on?.4+.6*pulse:.4)

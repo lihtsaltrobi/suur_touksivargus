@@ -6,6 +6,7 @@
 // it through places.js extras, Triinu baar (plugins/bar) through w.clubGirls, as minigames reach w.hire.
 import {headingTo,faceToward} from './facing.js'
 import {group,cyl,pedestrian} from './art.js'
+import {sway} from './hinge.js'
 import {wardrobe} from './crowd.js'
 import {extras as placeExtras} from './places.js'
 import {group as layout,seedOf,talk,say,near,stays,titles,prompt,buttons} from './club-girls-rules.js'
@@ -39,7 +40,7 @@ function pose(room,t){
     // Turned to the middle, the one who answers to the player; a slow sway, the glass up now and then.
     const to=room.talking===k?headingTo(q,me):q.a
     o.rotation.y=to+.08*Math.sin(t*.7+k*2)
-    j.body.rotation.z=.04*Math.sin(t*1.1+k)
+    sway(j.body,.04*Math.sin(t*1.1+k))
     j.arms[1].rotation.set(.75+(Math.sin(t*.4+k*1.9)>.85?.8:0),0,.12);j.forearms[1].rotation.set(1.1,0,0)
     j.arms[0].rotation.set(.2,0,-.12+.05*Math.sin(t*1.3+k));j.forearms[0].rotation.set(.3,0,0)
   })

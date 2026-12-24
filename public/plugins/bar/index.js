@@ -7,6 +7,7 @@ import {audio} from '../../sound.js'
 import {plate,dish} from '../../dish.js'
 import {hush,makeNoise,musicVolume} from '../../music.js'
 import {door,normal,marker,yard,bpm,beatAt,price,drinks,wobble,moves,dance,beat} from './party.js'
+import {hinge} from '../../hinge.js'
 import {place as piece,glossy} from '../../furniture-model.js'
 import {counter} from '../../furniture-set.js'
 // Triinu baar (B846): a roadside bar in Rimmi küla, Antsla vald (B1601), where the party never stops.
@@ -269,7 +270,7 @@ export function tick(){
   }
   // The DJ nods on the beat with a hand on the deck; the bartender polishes a glass.
   const dj=staff.dj.joints,bt=staff.bar.joints
-  dance(dj,0,b);dj.body.rotation.x=.12*Math.abs(Math.sin(b*Math.PI));dj.arms[0].rotation.x=1.2;dj.arms[1].rotation.x=b%8<1?2.8:1.1
+  dance(dj,0,b);dj.body.rotation.x=.12*Math.abs(Math.sin(b*Math.PI));hinge(dj.body);dj.arms[0].rotation.x=1.2;dj.arms[1].rotation.x=b%8<1?2.8:1.1
   dance(bt,0,b);bt.arms[0].rotation.x=1.3+.15*Math.sin(t*6);bt.arms[1].rotation.x=1.3+.15*Math.cos(t*6)
   girls?.tick()
   const {x,z}=w.p

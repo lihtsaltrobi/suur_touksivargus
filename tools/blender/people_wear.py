@@ -38,13 +38,17 @@ def hood(g):
     rows = [[(.076, 1.392, .128)]] + side + [back] + [flip(r) for r in reversed(side)] + [[(-.076, 1.392, .128)]]
     sweep(g, rows, ('coatd', 'coat', 'coat', 'coatd', 'coatd'))
 # Rings of six round a limb: front outer edge, outer side, back outer edge, back inner edge, inner side, front inner edge.
+# B1962: the first ring of every arm lies inside the trunk and stays with it, the second (the shoulder) turns half as far as the arm, the
+# rest turn with it (person-model.js ringsOf), so the arm meets the body at any angle.
+SOCKET = [(.125, 1.400, .036), (.130, 1.408, -.012), (.125, 1.400, -.062), (.115, 1.322, -.064), (.112, 1.312, -.012), (.115, 1.322, .046)]
+PIT = [(.194, 1.336, -.074), (.172, 1.316, -.012), (.194, 1.336, .052)]     # the inner half of the second ring, down in the armpit: it stands across the bend
 def arm():
     g = Geo()
-    sweep(g, [[(.262, 1.432, .032), (.276, 1.424, -.012), (.260, 1.433, -.060), (.200, 1.452, -.060), (.170, 1.452, -.012), (.200, 1.448, .036)],
-              [(.292, 1.372, .072), (.318, 1.362, -.015), (.286, 1.376, -.102), (.200, 1.390, -.112), (.150, 1.380, -.012), (.192, 1.372, .090)],
+    sweep(g, [SOCKET, [(.262, 1.432, .032), (.276, 1.424, -.012), (.260, 1.433, -.060)] + PIT,
+              [(.292, 1.372, .072), (.318, 1.362, -.015), (.286, 1.376, -.102), (.214, 1.345, -.112), (.206, 1.322, -.012), (.210, 1.338, .090)],
               [(.324, 1.216, .084), (.345, 1.222, -.025), (.308, 1.238, -.118), (.230, 1.225, -.116), (.188, 1.200, -.012), (.226, 1.166, .088)],
               [(.350, 1.142, .062), (.396, 1.146, -.036), (.346, 1.142, -.162), (.242, 1.142, -.146), (.198, 1.140, -.014), (.236, 1.138, .064)],
-              [(.348, 1.112, .052), (.374, 1.092, -.030), (.326, 1.088, -.106), (.250, 1.092, -.102), (.212, 1.108, -.012), (.240, 1.126, .060)]], 'coat', ('coat', 'coatd'))
+              [(.348, 1.112, .052), (.374, 1.092, -.030), (.326, 1.088, -.106), (.250, 1.092, -.102), (.212, 1.108, -.012), (.240, 1.126, .060)]], 'coat', (None, 'coatd'))
     return hang(g, SHOULDER, ARM)
 CUFF = [[(.392, .962, .086), (.422, .962, -.005), (.378, .952, -.096), (.286, .936, -.090), (.238, .930, .000), (.276, .945, .096)],
         [(.378, .908, .066), (.402, .912, .000), (.368, .902, -.066), (.302, .888, -.064), (.268, .884, .000), (.300, .890, .068)],
@@ -188,9 +192,9 @@ def scaled(c, wide, up=0): return [push(r, wide, up) for r in c]
 AXIS_ARM = lambda y: SHOULDER[0] + (SHOULDER[1] - y) * math.tan(ARM)
 def six(y, a, b, c=0, out=0, inn=0):
     x = AXIS_ARM(y); return [(x + .60 * a, y + out * .6, c + .92 * b), (x + a, y + out, c), (x + .60 * a, y + out * .6, c - .92 * b), (x - .60 * a, y + inn * .6, c - .92 * b), (x - a, y + inn, c), (x - .60 * a, y + inn * .6, c + .92 * b)]
-CAP = [(.262, 1.408, .040), (.282, 1.398, -.012), (.260, 1.408, -.064), (.200, 1.421, -.070), (.165, 1.421, -.012), (.200, 1.421, .048)]     # of a sleeve, in the yoke
-def upper(rows, mats='coat', caps=('coat', 'coatd'), cap=CAP):
-    g = Geo(); sweep(g, [cap] + [six(*r) for r in rows], mats, caps); return g
+CAP = [(.262, 1.408, .040), (.282, 1.398, -.012), (.260, 1.408, -.064)] + PIT     # of a sleeve, in the yoke
+def upper(rows, mats='coat', end='coatd'):
+    g = Geo(); sweep(g, [SOCKET, CAP] + [six(*rows[0], 0, -.040)] + [six(*r) for r in rows[1:]], (lambda k, i: mats(max(k - 1, 0), i)) if callable(mats) else mats, (None, end)); return g
 def lower(rows, mats='coat', caps=('coat', 'coatd')):
     g = Geo(); sweep(g, [six(*r) for r in rows], mats, caps); return g
 def bare(g, rows, caps=(None, 'skin')): sweep(g, [six(*r) for r in rows], 'skin', caps)
@@ -213,7 +217,7 @@ def tee_arm():
     g = upper([(1.360, .068, .104, -.004), (1.275, .089, .106, 0), (1.206, .092, .108, .002, .014, -.016), (1.200, .080, .094, .002, .014, -.016)], lambda k, i: 'coatd' if k == 3 else 'coat')
     bare(g, [(1.262, .070, .082), (1.145, .062, .070), (1.098, .050, .056)]); return arm_of(g)
 def bare_arm():
-    g = Geo(); sweep(g, [[(x, y + .006, z) for x, y, z in CAP], six(1.392, .072, .088, -.006), six(1.300, .080, .092, 0), six(1.200, .066, .078, 0), six(1.145, .062, .070, 0), six(1.098, .050, .056)], 'skin', ('skin', 'skin')); return arm_of(g)
+    g = Geo(); sweep(g, [SOCKET, [(x, y + .006, z) for x, y, z in CAP[:3]] + PIT, six(1.368, .074, .090, -.005, 0, -.044), six(1.300, .080, .092, 0), six(1.200, .066, .078, 0), six(1.145, .062, .070, 0), six(1.098, .050, .056)], 'skin', (None, 'skin')); return arm_of(g)
 def bare_fore():
     g = Geo(); bare(g, [(1.192, .050, .056), (1.145, .063, .071), (1.080, .072, .079, .008), (.960, .058, .064, .008), (.872, .046, .053, .004)], ('skin', None)); return fore_of(g)
 def vest():
@@ -239,8 +243,8 @@ def shirt():
     plate(g, 'coatm', [(.058, 1.280), (.060, 1.182), (.110, 1.168), (.158, 1.182), (.162, 1.280)], out, .010, 'coatd', open_=(4,)); plate(g, 'coatl', [(.050, 1.300), (.053, 1.254), (.166, 1.254), (.170, 1.300)], out, .020, 'coatd')
     turned(g, *COLLAR); return g
 def shirt_arm():
-    g = upper([(1.360, .068, .106, -.004), (1.245, .090, .108, .002), (1.206, .092, .108, .002)], 'coat', ('coat', None))
-    sweep(g, [six(1.217, .086, .100, .001, .016, -.010), six(1.212, .102, .118, .001, .016, -.010), six(1.140, .098, .112, 0, .018, -.012), six(1.138, .074, .084, 0, .018, -.012)], lambda k, i: 'coatl' if k == 1 else 'coatd')
+    g = upper([(1.360, .068, .106, -.004), (1.245, .090, .108, .002), (1.206, .092, .108, .002)], 'coat', None)
+    sweep(g, [six(1.217, .086, .100, .001, .016, -.010), six(1.212, .102, .118, .001, .016, -.010), six(1.140, .098, .112, 0, .018, -.012), six(1.138, .074, .084, 0, .018, -.012)], lambda k, i: 'coatl' if k == 1 else 'coatd', (None, 'coatd'))
     bare(g, [(1.180, .064, .074), (1.145, .060, .068), (1.104, .050, .056)]); return arm_of(g)
 def split(rows, edge, low={}):
     """A column of its own beside the front middle: the edge of an open neck (half widths), the corner of a front cut away below."""

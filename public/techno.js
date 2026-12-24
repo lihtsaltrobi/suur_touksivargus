@@ -38,11 +38,11 @@ function build(){
     cyl(door,0x2a2d33,d*1.3,.5,.66,.25,.02,.25).rotation.x=Math.PI/2
   }
   const people=dancers(7,spot).map(d=>{
-    const o=group(g,d.x,y,d.z,d.a),actor=pedestrian(o,d.seed%4,wardrobe(d.seed),true)
+    const o=group(g,d.x,floor(d.x,d.z)+.08,d.z,d.a),actor=pedestrian(o,d.seed%4,wardrobe(d.seed),true)
     folk(o,{name:'Tantsija',model:actor,lines:['Bass on hea, eks?','Tule tantsi ka!']}) // B1920
     return {o,actor,d}
   })
-  c={g,door,people,spot,y,beats:0}
+  c={g,door,people,spot,y,beats:0,turn:0}
 }
 function drop(){if(c){dispose(c.g);c=null}}
 
@@ -125,7 +125,10 @@ onFrame(346,dt=>{
   if(metres<reach.watch){
     const beats=t*bpm/60
     c.beats=beats
-    for(const {o,actor,d} of c.people){o.position.y=c.y;dance(actor.userData.joints,d.move,beats+d.phase)}
+    // B1962: each on the ground under their own feet (the pavement slopes, at the door's height half of them stood in it to
+    // the ankles); one of them looked up a frame. 8 cm: as road-art.js stands its walkers.
+    const next=c.people[c.turn=(c.turn+1)%c.people.length];next.o.position.y=floor(next.d.x,next.d.z)+.08
+    for(const {actor,d} of c.people){dance(actor.userData.joints,d.move,beats+d.phase)}
   }
   music(t,Math.hypot(spot.x-p.x,spot.z-p.z),spot.x,c.y+1.2,spot.z)
 })

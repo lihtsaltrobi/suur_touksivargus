@@ -43,6 +43,13 @@ export function step(s,{fall,free,fight},dt){
 export const press=(s,{fall,place})=>s.open?'close':!(fall>falling)?'dry':!place?'inside':'open'
 // Held this long the key opens the choice instead.
 export const HOLD=.4
+// B1962: where the palm is held, from the right shoulder in the way the body faces, how the stick leans (back over the head, to the
+// left). The palm is as high as the tallest hat and the fullest hair need. When it is open by k (0..1): raised, how far the hand
+// has come up, and spread, how wide the canopy is. The hand comes up first with the canopy folded, at its full height; it used to
+// grow up from the hand beside the head and came through the hat each time.
+export const held={palm:[.2,-.1,-.31],lean:[.16,.12]},folded=.12
+const eased=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)}
+export const raised=k=>eased(k/.6),spread=k=>folded+(1-folded)*eased((k-.5)/.5)
 // How opaque one is drawn. mine: the player's own, over their head and so in the way when the camera looks down on them;
 // d: metres from the camera to the canopy; down: how steeply the camera looks down on it (0 level .. 1 straight down).
 export const LEVELS=8 // one shared material for each level
