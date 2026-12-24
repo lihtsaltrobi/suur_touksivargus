@@ -16,7 +16,9 @@ const {actors}=G,v=window.__vt,fps=30,{max,min,abs,sin,cos,PI,hypot}=Math
 export const clamp=(x,a=0,b=1)=>max(a,min(b,x)),mix=(a,b,k)=>a+(b-a)*k
 export const smooth=x=>{x=clamp(x);return x*x*(3-2*x)}
 export const ease=x=>{x=clamp(x);return x<.5?2*x*x:1-2*(1-x)*(1-x)}
-export const y=(x,z,near)=>floor(x,z,near)
+// What the game's own people and parked rides stand on (movement.js, rides.js): the drawn road and pavement lie 6 to 9 cm
+// over the bare floor(). B1964: the shots used that, so scooters and shoes stood in the paving.
+export const y=(x,z,near)=>floor(x,z,near)+.09
 // A path of points: where one is after s metres, and the way it goes there. Corners are rounded by `soft` metres.
 export function path(points,soft=2){
   const at=[0];for(let i=1;i<points.length;i++)at.push(at[i-1]+hypot(points[i][0]-points[i-1][0],points[i][1]-points[i-1][1]))
@@ -40,7 +42,7 @@ export const seen=name=>actors.get(cast.get(name)?.id)
 export function along(name,way,s,o={}){
   const q=way.at(s),b=way.at(s+2),turn=Math.atan2(sin(b.a-q.a),cos(b.a-q.a)),side=o.side||0
   const {side:_,lift=0,...rest}=o,x=q.x+cos(q.a)*side,z=q.z-sin(q.a)*side
-  return actor(name,{x,z,a:q.a,y:floor(x,z,rest.near)+lift,moving:true,lean:clamp(turn*1.3,-.4,.4),...rest})
+  return actor(name,{x,z,a:q.a,y:y(x,z,rest.near)+lift,moving:true,lean:clamp(turn*1.3,-.4,.4),...rest})
 }
 export const dress=(seed,o={})=>({...wardrobe(seed),...o})
 // Anything of the game's art put in the world for this shot only.
