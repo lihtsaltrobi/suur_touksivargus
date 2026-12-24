@@ -6,6 +6,7 @@
 import {T} from './art.js'
 import {GLTFLoader} from './vendor/GLTFLoader.js'
 import {decal} from './road-layers.js'
+import {late} from './build-steps.js'
 import {strings,poles,huts,stage,carousel,train,tables,square,local} from './market-layout.js'
 
 // ---- The file: {model: {parts: [[look, corners of its triangles]], bulbs: [[x,y,z]], steam: [[x,y,z]]}}, or null.
@@ -72,7 +73,8 @@ const chunk=(p,n)=>{const c={p:new Float32Array(n*3),t:new Uint8Array(n*4),a:new
 const byte=v=>v<=0?0:v>=1?255:Math.round(v*255)
 // place: {x,y,z,a}; o.light: lamps [x,y,z,strength] in the model's own frame; o.wood; o.spin; o.reach: heaps of goods further
 // out than this are left out, o.back moves them; o.only(look) picks parts; o.recolour(look) gives other colours.
-export function put(into,parts,place,o={}){
+// B1732: as steps of the tile build: the tree, the stage and the wires took 10 to 25 ms each in one frame.
+export function* put(into,parts,place,o={}){
   const s=Math.sin(place.a||0),c=Math.cos(place.a||0),v=[0,0,0,0,0,0,0,0,0]
   for(const [look,src] of parts){
     if(o.only&&!o.only(look))continue
@@ -82,6 +84,7 @@ export function put(into,parts,place,o={}){
     if(!n)continue
     const out=chunk(into,n),r=Math.sqrt(rgb[0]),g=Math.sqrt(rgb[1]),b=Math.sqrt(rgb[2]);let k=0
     for(let i=0;i<src.length;i+=9){
+      if(i%288===0&&late())yield
       if(o.reach&&Math.abs(Math.round((src[i]+src[i+3]+src[i+6])/1.65))*.55>o.reach)continue
       for(let j=0;j<9;j++)v[j]=src[i+j]
       if(o.back)for(let j=2;j<9;j+=3)v[j]+=o.back
@@ -108,12 +111,20 @@ export function putFigure(into,geo,place,phase,light=0){
   }
   return n
 }
-const join=(list,n,size,Kind)=>{const a=new Kind(n*size);let i=0;for(const q of list){a.set(q,i);i+=q.length}return a}
-export function mesh(from,name,casts){
+function* join(list,n,size,Kind){const a=new Kind(n*size);let i=0;for(const q of list){if(late())yield;a.set(q,i);i+=q.length}return a}
+// What geometry.computeBoundingSphere() makes of the corners p, in steps.
+export function* sphere(p){
+  const low=new T.Vector3(Infinity,Infinity,Infinity),high=new T.Vector3(-Infinity,-Infinity,-Infinity),v=new T.Vector3()
+  for(let i=0;i<p.length;i+=3){if(i%3072===0&&late())yield;v.fromArray(p,i);low.min(v);high.max(v)}
+  const middle=low.add(high).multiplyScalar(.5);let far=0
+  for(let i=0;i<p.length;i+=3){if(i%3072===0&&late())yield;far=Math.max(far,middle.distanceToSquared(v.fromArray(p,i)))}
+  return new T.Sphere(middle,Math.sqrt(far))
+}
+export function* mesh(from,name,casts){
   const geo=new T.BufferGeometry()
-  geo.setAttribute('position',new T.BufferAttribute(join(from.at,from.n,3,Float32Array),3))
-  geo.setAttribute('tint',new T.BufferAttribute(join(from.tint,from.n,4,Uint8Array),4,true));geo.setAttribute('act',new T.BufferAttribute(join(from.act,from.n,4,Uint8Array),4,true))
-  geo.computeBoundingSphere();from.at=from.tint=from.act=null
+  geo.setAttribute('position',new T.BufferAttribute(yield* join(from.at,from.n,3,Float32Array),3))
+  geo.setAttribute('tint',new T.BufferAttribute(yield* join(from.tint,from.n,4,Uint8Array),4,true));geo.setAttribute('act',new T.BufferAttribute(yield* join(from.act,from.n,4,Uint8Array),4,true))
+  geo.boundingSphere=yield* sphere(geo.attributes.position.array);from.at=from.tint=from.act=null
   const m=new T.Mesh(geo,solid);m.name=name;m.castShadow=casts;m.receiveShadow=true;m.userData.tileGeometry=true
   return m
 }
@@ -184,6 +195,7 @@ export function* field(){
   for(const [a,b] of strings){const p=poles[a],q=b==='T'?[square.x,square.z]:poles[b],n=Math.ceil(Math.hypot(q[0]-p[0],q[1]-p[1])/2);for(let k=0;k<=n;k++)shine(p[0]+(q[0]-p[0])*k/n,p[1]+(q[1]-p[1])*k/n,3,.14,7)}
   yield
   for(let j=0;j<D;j++)for(let i=0;i<W;i++){
+    if(i%32===0&&late())yield
     const k=j*W+i,x=sheet.x0+i*sheet.step,z=sheet.z0+j*sheet.step,grain=noise(x*.8,z*.8)*.55+noise(x*2.6,z*2.6)*.45,edge=Math.min(i,j,W-1-i,D-1-j)*sheet.step
     data[k*4]=byte(Math.max(trod[k],near[k]*.42)*(.5+.75*grain));data[k*4+1]=byte((1-Math.exp(-lamp[k]))*(.88+.24*grain));data[k*4+2]=byte(near[k]*Math.min(1,edge/4));data[k*4+3]=byte(noise(x*4.1,z*4.1))
   }
