@@ -19,22 +19,22 @@ export async function render(){
   const out=ctx.createDynamicsCompressor();out.threshold.value=-9;out.ratio.value=5;out.attack.value=.004;out.release.value=.14;out.connect(ctx.destination)
   const music=gain(out,.9),world=gain(out,.8),talk=gain(out,1.5),room=ctx.createConvolver();room.buffer=hall;const wet=gain(out,.22);room.connect(wet)
   const send=(n,g)=>{const s=ctx.createGain();s.gain.value=g;n.connect(s);s.connect(room)}
-  const pump=gain(music,1),keys=gain(pump,1),drums=gain(music,1);send(keys,.5);send(world,.12)
+  const pump=gain(music,1),keys=gain(pump,2.7),drums=gain(music,1);send(keys,.5);send(world,.12)
   // Every sound is made just before it is due: thousands of waiting nodes would make the rendering crawl.
   const jobs=[],due=f=>(t,...rest)=>{jobs.push([t,()=>f(t,...rest)])}
   const note=(voice,n,t,long,level,to=keys)=>{jobs.push([t,()=>play({ctx},to,voice,n,t-ctx.currentTime,long,level)])}
   // ---- The drums.
-  const kick=due((t,g=1)=>{const o=ctx.createOscillator(),e=gain(drums,0);o.frequency.setValueAtTime(165,t);o.frequency.exponentialRampToValueAtTime(46,t+.09);e.gain.setValueAtTime(.95*g,t);e.gain.exponentialRampToValueAtTime(.001,t+.34);o.connect(e);o.start(t);o.stop(t+.36)
+  const kick=due((t,g=1)=>{const o=ctx.createOscillator(),e=gain(drums,0);o.frequency.setValueAtTime(165,t);o.frequency.exponentialRampToValueAtTime(46,t+.09);e.gain.setValueAtTime(.8*g,t);e.gain.exponentialRampToValueAtTime(.001,t+.34);o.connect(e);o.start(t);o.stop(t+.36)
     pump.gain.setValueAtTime(.35,t);pump.gain.linearRampToValueAtTime(1,t+.24)})
-  const hat=due((t,g,long=.05)=>{const e=gain(pan(drums,.2),0);e.gain.setValueAtTime(g,t);e.gain.exponentialRampToValueAtTime(.001,t+long);noise(filter(e,'highpass',7800),t,long)})
+  const hat=due((t,g,long=.05)=>{const e=gain(pan(drums,.2),0);e.gain.setValueAtTime(g*2,t);e.gain.exponentialRampToValueAtTime(.001,t+long);noise(filter(e,'highpass',7800),t,long)})
   const clap=due((t,g=.5)=>{for(const d of [0,.013,.027]){const e=gain(drums,0);e.gain.setValueAtTime(g*(d?1:.7),t+d);e.gain.exponentialRampToValueAtTime(.001,t+d+.15);noise(filter(e,'bandpass',1700,.9),t+d,.17)}})
   const boom=due((t,g=1)=>{const o=ctx.createOscillator(),e=gain(out,0);o.frequency.setValueAtTime(92,t);o.frequency.exponentialRampToValueAtTime(29,t+1.1);e.gain.setValueAtTime(.8*g,t);e.gain.exponentialRampToValueAtTime(.001,t+2);o.connect(e);o.start(t);o.stop(t+2.1)
     const n=gain(out,0);n.gain.setValueAtTime(.35*g,t);n.gain.exponentialRampToValueAtTime(.001,t+1.2);noise(filter(n,'lowpass',2400),t,1.3);send(n,.8)})
   const rise=due((t,long,g=.3)=>{const f=filter(gain(out,1),'bandpass',300,1.4),e=gain(f,0);f.frequency.setValueAtTime(250,t);f.frequency.exponentialRampToValueAtTime(7000,t+long);e.gain.setValueAtTime(.001,t);e.gain.exponentialRampToValueAtTime(g,t+long-.03);e.gain.linearRampToValueAtTime(0,t+long);noise(e,t,long)})
   const swish=due((t,g=.16)=>{const f=filter(out,'bandpass',900,1),e=gain(f,0);f.frequency.setValueAtTime(700,t-.14);f.frequency.exponentialRampToValueAtTime(3600,t+.12);e.gain.setValueAtTime(0,max(0,t-.14));e.gain.linearRampToValueAtTime(g,t);e.gain.linearRampToValueAtTime(0,t+.2);noise(e,max(0,t-.14),.36)})
   // The bass: a saw through a closing filter, driven.
-  const grit=ctx.createWaveShaper();grit.curve=drive(2.2);grit.connect(gain(pump,.42))
-  const bass=(n,t,long,open=700)=>{jobs.push([t,()=>{const o=ctx.createOscillator(),sub=ctx.createOscillator(),e=gain(grit,0),f=filter(e,'lowpass',open,5);o.type='sawtooth';o.frequency.value=freq(n);sub.frequency.value=freq(n);f.frequency.setValueAtTime(open,t);f.frequency.exponentialRampToValueAtTime(130,t+long);e.gain.setValueAtTime(0,t);e.gain.linearRampToValueAtTime(.6,t+.006);e.gain.setValueAtTime(.6,t+long*.7);e.gain.linearRampToValueAtTime(0,t+long);o.connect(f);sub.connect(e);o.start(t);sub.start(t);o.stop(t+long+.02);sub.stop(t+long+.02)}])}
+  const grit=ctx.createWaveShaper();grit.curve=drive(2.2);grit.connect(gain(pump,.24))
+  const bass=(n,t,long,open=700,loud=.6)=>{jobs.push([t,()=>{const o=ctx.createOscillator(),sub=ctx.createOscillator(),e=gain(grit,0),f=filter(e,'lowpass',open,5);o.type='sawtooth';o.frequency.value=freq(n);sub.frequency.value=freq(n);f.frequency.setValueAtTime(open,t);f.frequency.exponentialRampToValueAtTime(130,t+long);e.gain.setValueAtTime(0,t);e.gain.linearRampToValueAtTime(loud,t+.006);e.gain.setValueAtTime(loud,t+long*.7);e.gain.linearRampToValueAtTime(0,t+long);o.connect(f);sub.connect(e);o.start(t);sub.start(t);o.stop(t+long+.02);sub.stop(t+long+.02)}])}
   // ---- The tune: A minor, F, D minor, E; a bar is two seconds. An accordion dance over a techno beat.
   const chords=[[57,60,64],[53,57,60],[50,57,62],[52,56,59]],roots=[33,29,38,28]
   const riff=score('a4:.5 e5:.25 e5:.25 d5:.5 c5:.5 b4:.5 c5:.25 d5:.25 e5:1 | f5:.5 c5:.25 c5:.25 a4:.5 c5:.5 g5:.5 f5:.25 e5:.25 c5:1 | d5:.5 f5:.25 f5:.25 a5:.5 f5:.5 e5:.5 d5:.25 e5:.25 f5:1 | e5:.5 b4:.25 b4:.25 g#4:.5 b4:.5 d5:.5 c5:.25 b4:.25 g#4:1').notes
@@ -42,12 +42,12 @@ export async function render(){
   const phrase=(from,to,voice,level,up=0,t0=from)=>{for(let b=t0;b<to;b+=8)for(const n of riff){const t=b+n.at*.5;if(t>=from&&t<to-.01)note(voice,n.n+up,t,n.len*.5*.92,level)}}
   const pad=(from,to,level,voice='choir')=>{for(let t=from,i=0;t<to;t+=2,i++)for(const n of chords[i%4])note(voice,n,t,min(2.1,to-t),level)}
   // Quiet: a low note, a slow choir, a few keys.
-  for(let t=0;t<12;t+=4){note('choir',45,t,4.2,.09);note('choir',52,t,4.2,.06)}
-  pad(4,12,.035);for(const [t,n] of [[1,76],[2.5,72],[4.5,69],[6,71],[8.5,64],[10.5,68],[11.5,71]])note('keys',n,t,1.6,.09)
+  const calm=when('riik');for(let t=0;t<calm;t+=4){note('choir',45,t,min(4.2,calm-t),.05);note('choir',52,t,min(4.2,calm-t),.035)}
+  pad(6,calm,.022);for(const n of [57,64,69,71])note('keys',n,when('esitleb'),1.9,.05);for(const [t,n] of [[1,76],[2.5,72],[6.5,69],[8,71],[10.5,64],[12.5,68],[13.5,71]])note('keys',n,t,1.6,.05)
   boom(when('riik'),.8);boom(when('touks'),.8);boom(when('lukk'),.8)
   // The build.
-  for(let t=12,i=0;t<drop;t+=2,i++){const w=when('tuvid'),quiet=t>=w&&t<w+4?.55:1;for(let k=0;k<8;k++){bass(roots[i%4],t+k*.25,.2,260+i*60);if(t>=14)hat(t+k*.25+.125,.06*quiet)}}
-  phrase(12,when('lukk'),'accordion',.055,0,12);pad(12,drop-1,.03)
+  for(let t=calm,i=0;t<drop;t+=2,i++){const w=when('tuvid'),quiet=t>=w&&t<w+4?.55:1;for(let k=0;k<8;k++){bass(roots[i%4],t+k*.25,.2,260+i*60,.3);if(t>=calm+2)hat(t+k*.25+.125,.06*quiet)}}
+  phrase(calm,when('lukk'),'accordion',.055,0,calm);pad(calm,drop-1,.03)
   for(let i=0;i<16;i++){const t=drop-2+i*.125;clap(t,.08+.022*i)}rise(drop-3,3,.32)
   // The drop, and the ride through the town.
   const club=(from,to,hard=0)=>{for(let t=from,i=0;t<to-.01;t+=.5,i++){const bar=Math.floor(i/4)%4,r=roots[bar];kick(t);hat(t+.25,.2,.09);hat(t+.125,.08);hat(t+.375,.08);if(i%2)clap(t,.42)
@@ -69,15 +69,15 @@ export async function render(){
   const span=n=>{const q=line.find(q=>q.shot===n);return [q.at,q.secs]}
   const bed=(to,t,long,g,soft=.15)=>{const e=gain(to,0);e.gain.setValueAtTime(0,t);e.gain.linearRampToValueAtTime(g,t+soft);e.gain.setValueAtTime(g,t+long-soft);e.gain.linearRampToValueAtTime(0,t+long);return e}
   const sea=bed(filter(world,'lowpass',520),0,8,.3,.8);noise(sea,0,8)
-  for(const [t,p] of [[.4,.5],[2.1,-.4],[5.2,.6],[9.7,-.6],[18.2,.3]])gull(ctx,gain(pan(world,p),.17),t,rnd)
-  peal(ctx,gain(world,.12),3.6,1,3)
+  for(const [t,p] of [[.4,.5],[2.1,-.4],[7.2,.6],[11.9,-.6],[when('tuvid')+2.2,.3]])gull(ctx,gain(pan(world,p),.17),t,rnd)
+  peal(ctx,gain(world,.12),when('vana')+.1,1,3)
   const rain=(n,g=.2)=>{const [t,l]=span(n);noise(filter(bed(world,t,l,g,.05),'highpass',1400),t,l);noise(filter(bed(world,t,l,g*1.2,.05),'lowpass',420),t,l)}
   rain('limusiin',.1);rain('peatus',.13);rain('jaht3',.09);rain('kusimus',.17);rain('vastus',.17)
   const roll=when('kangelane')+3.7;noise(filter(bed(world,roll,2.2,.8,.5),'lowpass',110),roll,2.2) // thunder far off
   for(let i=0;i<14;i++){const e=gain(world,0),t=when('kangelane')+4+i*.07+rnd()*.05;e.gain.setValueAtTime(.09,t);e.gain.exponentialRampToValueAtTime(.001,t+.03);noise(filter(e,'highpass',3000),t,.04)}
   // An engine through a shot: its own wave from one pitch to another.
   const motor=(type,n,f0,f1,g,p=0)=>{const [t,l]=span(n),w=wave(type),o=ctx.createOscillator();o.setPeriodicWave(ctx.createPeriodicWave(Float32Array.from(w.real),Float32Array.from(w.imag)));o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+l);o.connect(filter(bed(pan(world,p),t,l,g,.07),'lowpass',1500));o.start(t);o.stop(t+l)}
-  motor('Bolt','vargus',210,760,.1);motor('Bolt','minek',620,840,.06);motor('Laada','kolimine',24,34,.3,.2);motor('Fantoom','limusiin',17,22,.3,-.2);motor('Tractor','sugis',11,14,.45);motor('Tank','kevad',9,13,.5)
+  for(let i=0;i<7;i++)note('guitar',[81,84,83,88,81,84,83][i],when('vargus')+.1+i*.25,.12,.05);motor('Bolt','minek',620,840,.06);motor('Laada','kolimine',24,34,.3,.2);motor('Fantoom','limusiin',17,22,.3,-.2);motor('Tractor','sugis',11,14,.45);motor('Tank','kevad',9,13,.5)
   for(const n of ['jaht1','jaht2','jaht3','kapijaht','paraad'])motor('Car',n,38,52,.17,-.2);motor('Bolt','jaht1',700,940,.05);motor('Bolt','hype',800,1150,.07);motor('Laada','kapijaht',33,42,.22,.3);motor('Tank','paraad',11,14,.28,.2)
   // Sirens: two tones that sway, the nearer the louder.
   const wail=(from,to,g,p,speed)=>{const o=ctx.createOscillator(),l=ctx.createOscillator(),d=gain(o.frequency,260);o.type='square';o.frequency.value=930;l.type='triangle';l.frequency.value=speed;l.connect(d);o.connect(filter(bed(pan(world,p),from,to-from,g,.1),'bandpass',1200,1));o.start(from);l.start(from);o.stop(to);l.stop(to)}

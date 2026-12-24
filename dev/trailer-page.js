@@ -107,6 +107,7 @@ export async function enter(){
     for(const [n,f] of figures)take(f,seen(n))
     shot.after?.(time);hush();road()
   })
+  hook(513,()=>shot.late?.(time)) // joints that the game's own gaze (eyes.js) would turn back
   hook(507,()=>{const me=actors.get('me');if(me)me.visible=!!shot.me})
 }
 export function leave(){alive=false;shot=null;clear()}
@@ -146,6 +147,7 @@ export async function film(name,{at=null,w:width=0,blur=0}={}){
   v.hold(true)
   debug.freeze({run:1e6,pace:1})
   if(s.before)await s.before()
+  if(s.settle)for(let i=0;i<90;i++){v.step(33);await rest(40)} // a season's ground and textures come over the net after the first look
   // A run-up, so the traffic, springs, cloth and eye are settled when the picture starts.
   const lead=s.lead??1.5
   if(s.warm)for(let i=0;i<s.warm*20;i++){time=-lead;v.step(50);if(i%10===0)await rest(0)}

@@ -16,16 +16,17 @@ export function cut({out,ff,draft=false}){
     else if(q.phone)run(['-i',src,'-loop','1','-framerate','30','-i',c('telefon'),'-filter_complex',`[0:v]split[a][b];[a]scale=1920:-2,crop=1920:1080,gblur=sigma=38,eq=brightness=-.12[bg];[b]scale=486:864[f];[bg][f]overlay=(W-w)/2:(H-h)/2[p];[p][1:v]overlay=0:0,scale=${w}:${h},format=yuv420p`,...enc])
     else if(q.over){
       const ins=q.over.flatMap(([n])=>['-loop','1','-framerate','30','-t',String(q.secs),'-i',c(n)]);let g=`[0:v]scale=1920:1080[v0]`
-      q.over.forEach(([,from,to],k)=>{g+=`;[${k+1}:v]format=rgba,fade=in:st=${from}:d=.12:alpha=1[t${k}];[v${k}][t${k}]overlay=0:0:enable='between(t,${from},${to})'[v${k+1}]`})
+      q.over.forEach(([,from,to],k)=>{g+=`;[${k+1}:v]format=rgba,fade=in:st=${from}:d=0.12:alpha=1[t${k}];[v${k}][t${k}]overlay=0:0:enable='between(t,${from},${to})'[v${k+1}]`})
       run(['-i',src,...ins,'-filter_complex',g+`;[v${q.over.length}]scale=${w}:${h},format=yuv420p`,...enc])
-    }else run(['-i',src,'-vf',`scale=${w}:${h},setsar=1,format=yuv420p`,...enc])
+    }else run(['-i',src,'-vf',`scale=${w}:${h},setsar=1${q.light?`,eq=gamma=${q.light}:saturation=1.06`:''},format=yuv420p`,...enc])
     list.push(`file '${file.replaceAll('\\','/')}'`)
   }
   const names=join(parts,'list.txt');writeFileSync(names,list.join('\n'))
-  // The loudness in two passes: measured, then set.
-  const wav=join(out,'sound.wav'),film=join(out,draft?'rough.mp4':'treiler.mp4'),aim='loudnorm=I=-14:TP=-1.5:LRA=11',m=JSON.parse(run(['-i',wav,'-af',aim+':print_format=json','-f','null','-'],false).match(/\{[^{}]*\}\s*$/)[0])
+  // The loudness: a plain gain up to -14 LUFS with a limiter over it, so the quiet scene stays quiet (loudnorm alone would lift it).
+  const wav=join(out,'sound.wav'),film=join(out,draft?'rough.mp4':'treiler.mp4'),meter=(src,af)=>+run(['-i',src,'-af',af+'ebur128','-f','null','-'],false).match(/Integrated loudness:\s+I:\s+(\S+) LUFS/)[1]
+  const shaped=db=>`volume=${db.toFixed(2)}dB,alimiter=limit=.8:attack=3:release=80:level=false,`;let up=-14-meter(wav,'');for(let i=0;i<3;i++)up+=-14-meter(wav,shaped(up))
   run(['-f','concat','-safe','0','-i',names,'-i',wav,'-map','0:v','-map','1:a','-vf','scale=out_range=tv:out_color_matrix=bt709,format=yuv420p','-c:v','libx264','-profile:v','high','-preset',draft?'veryfast':'slow',...(draft?['-crf','25']:['-crf','19','-maxrate','5M','-bufsize','10M']),'-color_primaries','bt709','-color_trc','bt709','-colorspace','bt709',
-    '-af',`${aim}:measured_I=${m.input_i}:measured_TP=${m.input_tp}:measured_LRA=${m.input_lra}:measured_thresh=${m.input_thresh}:offset=${m.target_offset}:linear=true,aresample=48000`,'-c:a','aac','-b:a','192k','-t',String(total),'-movflags','+faststart',film])
+    '-af',shaped(up)+'aresample=48000','-c:a','aac','-b:a','192k','-t',String(total),'-movflags','+faststart',film])
   rmSync(parts,{recursive:true,force:true})
   const after=run(['-i',film,'-map','0:a','-af','ebur128=peak=true','-f','null','-'],false),last=after.slice(after.lastIndexOf('Summary'))
   return [film,`${total} s, ${(statSync(film).size/1e6).toFixed(1)} MB, ${last.match(/I:\s+(\S+ LUFS)/)?.[1]}, peak ${last.match(/Peak:\s+(\S+ dBFS)/)?.[1]}`]
