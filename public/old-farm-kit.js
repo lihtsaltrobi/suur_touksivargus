@@ -77,7 +77,7 @@ export function wall(s,[u0,w0],[u1,w1],y0,y1,kind='log',paint=0){
   }else if(kind==='brick'){
     // Pale silicate brick: its joints as thin dark lines, a brick here and there of another tone.
     face(0,l,y0,y1,.05,.05,paint||0xcfc6b0,1)
-    for(let y=y0+.28;y<y1-.05;y+=.28)face(0,l,y,y+.02,.055,.055,paint||0xcfc6b0,.8)
+    for(let y=y0+.28;y<y1-.05;y+=.28)face(0,l,y,y+.03,.055,.055,paint||0xcfc6b0,.74)
     for(let i=0;i<l*(y1-y0)*.35;i++){const d=s.r()*(l-.55),y=y0+.03+.28*Math.floor(s.r()*((y1-y0)/.28-1));face(d,d+.5,y,y+.22,.056,.056,paint||0xcfc6b0,.86+.22*s.r())}
   }else{
     const n=Math.max(1,Math.round(l/.24)),w=l/n
@@ -102,10 +102,10 @@ export function opening(s,[u0,w0],[u1,w1],d,y,kind){
 }
 // ---- Roofs over L×D, the walls' top at y. hip: how far the ridge ends stand in from the gables, or [the -u one, the +u one]; 0: a gable there, which the
 // house closes. Thatch in rows, thick at the eaves; tone: its colour (old reed is grey).
-export function thatch(s,L,D,y,high,{over=.65,hip=D*.42,snow=false,tone:reed=colours.thatch}={}){
+export function thatch(s,L,D,y,high,{over=.65,hip=D*.42,snow=false,tone:reed=colours.thatch,moss=1}={}){
   const rows=Math.max(5,Math.round(Math.hypot(D/2,high)/.85)),half=[L/2+over,D/2+over],ends=(Array.isArray(hip)?hip:[hip,hip]).map(h=>h?Math.max(.3,L/2-h):L/2+over),foot=y-over*high/(D/2)*.8
   const ring=(t,up)=>{const v=half[0]+(ends[0]-half[0])*t,u=half[0]+(ends[1]-half[0])*t,w=half[1]+(.14-half[1])*t,h=foot+(y+high-foot)*(t-.035*Math.sin(Math.PI*t))+up;return [[-v,h,w],[u,h,w],[u,h,-w],[-v,h,-w]]}
-  const mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t),tone=(k,i)=>snow&&s.r()>.05?colours.snow:s.r()<(i===2?.20:.05)+(k<2?.05:0)?colours.moss:reed
+  const mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t),tone=(k,i)=>snow&&s.r()>.05?colours.snow:s.r()<((i===2?.20:.05)+(k<2?.05:0))*moss?colours.moss:reed
   for(let k=0;k<rows;k++){
     const low=ring(k/rows,.09),top=ring((k+1)/rows,0),under=ring(k/rows,k?-.02:-.24)
     for(let i=0;i<4;i++){
@@ -224,10 +224,10 @@ export function boardwalk(s,line,ground,up=.22){
   for(const p of along(line,3))for(const e of [-1,1]){const x=p.x-p.dz*e*.45,z=p.z+p.dx*e*.45;s.pole(colours.oldLog,[x,ground(x,z)-.4,z],[x,ground(x,z)+up,z],.06,4)}
 }
 // A trodden path: a little over the grass, its edges worn.
-export function path(s,line,ground,wide=.7,snow=false){
+export function path(s,line,ground,wide=.7,snow=false,tone=0x7d7055){
   s.frame();const P=[...along(line,1.6)],tail=line.at(-1);P.push({...P.at(-1),x:tail[0],z:tail[1]})
   const at=P.map((p,i)=>[-1,1].map(e=>{const o=e*wide*(i&&i<P.length-1?.75+.5*s.r():.45),x=p.x-p.dz*o,z=p.z+p.dx*o;return [x,ground(x,z)+.03,z]}))
-  for(let i=1;i<at.length;i++)s.quad(at[i-1][0],at[i-1][1],at[i][1],at[i][0],snow?0xdfe5ea:0x7d7055,.88+.2*s.r())
+  for(let i=1;i<at.length;i++)s.quad(at[i-1][0],at[i-1][1],at[i][1],at[i][0],snow?0xdfe5ea:tone,.88+.2*s.r())
 }
 // Rows on a field [x0,z0,x1,z1], along x: potatoes (ridges with tufts) or rye (dense stalks).
 export function field(s,[x0,z0,x1,z1],ground,kind,snow=false){

@@ -34,7 +34,7 @@ const at=(id,house,u,v,pose='',more={})=>({id,...V.by(house,u,v),pose,...more})
 export const cast=[
   {id:'endel',x:-5461.5,z:822.5,pose:'hips'},at('miina','sassi',3,9.5,'hips',{role:true}),at('leena','nuki',-2,5.2,'fold'),{id:'jaan',x:-5113.5,z:594,pose:'lean',role:true},
   at('madis','kolu',-4,5.2,'fold'),at('alma','lau',-.2,5.6,'hips'),at('villem','kool',5.6,7.8,'point'),at('raissa','roosta',4,7.5,'hips'),at('kusti','kolga',-6,7,'fold',{role:true}),
-  {id:'manni',x:-5860,z:105,pose:'hips'},{id:'toomas',x:-5714,z:226,pose:'point'},at('vaike','kolhoos',-3.5,8,'fold'),{id:'arvo',x:-5617,z:125.5,pose:'fold'},at('kaarel','sepakoda',-1.5,3.6,'hoe'),{id:'linda',x:-5405,z:207,pose:'hips'}
+  {id:'manni',x:-5855,z:109,pose:'hips'},{id:'toomas',x:-5714,z:226,pose:'point'},at('vaike','kolhoos',-3.5,8,'fold'),{id:'arvo',x:-5617,z:125.5,pose:'fold'},at('kaarel','sepakoda',-1.5,3.6,'hoe'),{id:'linda',x:-5405,z:207,pose:'hips'}
 ]
 export const here=new Map() // id -> person(), while one is near
 const close=62,far=85

@@ -57,7 +57,7 @@ export const houses=[
   row('kostriait','kostri',-5298.8,719.3,-.109,6.5,5,2.2,2.8,'ait2'),
   row('nuki','nuki',-5244,666.1,-.547,17.1,6.2,2,3.8,'none',{name:'Nuki suitsumaja',open:[['s',.12,'window'],['s',.33,'half'],['s',.52,'window'],['s',.8,'half'],['n',.3,'hatch']]}),
   // Põhja-Eesti.
-  row('harja','harja',-5166.2,574.2,-.11,14.4,10.6,3.2,3.7,'maja',{name:'Härjapea elumaja',walls:{all:'siding'},paint:OCHRE,trim:0x9db99a,roof:'shingle',tone:TILES,foot:.8,chimneys:[.35,.7],dormer:{at:.5,w:4,h:2.2},annex:{at:.5,w:5,d:2.6,h:2.5,rise:1.1,kind:'glass'},open:[['s',.12,'pane'],['s',.88,'pane'],['n',.2,'pane'],['n',.5,'pane'],['n',.8,'pane'],['w',.35,'pane'],['w',.65,'pane'],['e',.35,'pane'],['e',.65,'pane']]}),
+  row('harja','harja',-5166.2,574.8,-.11,14.4,10.4,3.2,3.7,'maja',{name:'Härjapea elumaja',walls:{all:'siding'},paint:OCHRE,trim:0x9db99a,roof:'shingle',tone:TILES,foot:.8,chimneys:[.35,.7],dormer:{at:.5,w:4,h:2.2},annex:{at:.5,w:5,d:2.1,h:2.5,rise:1.1,kind:'glass'},open:[['s',.12,'pane'],['s',.88,'pane'],['n',.2,'pane'],['n',.5,'pane'],['n',.8,'pane'],['w',.35,'pane'],['w',.65,'pane'],['e',.35,'pane'],['e',.65,'pane']]}),
   row('harjakivi','harja',-5195.7,547.2,-.603,10.9,9.4,3,3.4,'laut',{name:'Kutsari rehealune',walls:stone,roof:'shingle'}),
   row('harjaait','harja',-5217.3,561.5,1.229,16.1,7.7,2.4,3.8,'ait3'),
   row('harjalaut','harja',-5208,581.8,-.565,14.2,7,2.3,3.5,'laut'),
@@ -75,15 +75,15 @@ export const houses=[
   row('aartelaut','aarte',-5133.4,415.1,1.018,8.6,5.9,2.2,2.9,'laut'),
   row('eisma','aarte',-5176.5,378.5,.952,7.2,4.3,2,2.4,'kuur',{name:'Võrgukuurid',front:[-5190,382]}),
   row('vergi','aarte',-5170.9,386.6,.9,8.6,4.6,2,2.5,'kuur',{roof:'board',front:[-5190,396]}),
-  row('kahala','vesi',-5585,392.3,-.673,11.7,8.1,2.6,4.2,'none',{name:'Kahala vesiveski',walls:stone,upper:{h:1.1,kind:'log',out:0},front:[-5592,405],open:[['s',.75,'half'],['e',.5,'half'],['n',.3,'hatch'],['n',.7,'hatch'],['w',.5,'hatch']]}),
-  row('kool','kool',-5559.4,547.4,-.719,20.5,10.4,3,3.7,'none',{name:'Kuie koolimaja',walls:{all:'siding'},paint:RED,trim:0xf0ebe0,roof:'shingle',chimneys:[.55],annex:{at:.68,w:4.6,d:2.4,h:2.6,rise:1.2,kind:'porch'},open:[['s',.09,'pane'],['s',.23,'pane'],['s',.37,'pane'],['s',.68,'half'],['s',.9,'pane'],['n',.1,'pane'],['n',.25,'pane'],['n',.4,'pane'],['n',.6,'pane'],['n',.85,'pane'],['w',.3,'pane'],['w',.7,'pane'],['e',.3,'pane'],['e',.7,'pane']]}),
+  row('kahala','vesi',-5585,392.3,-.673,11.7,8.1,2.6,3.5,'none',{name:'Kahala vesiveski',hip:2,walls:stone,upper:{h:1.1,kind:'log',out:0},front:[-5592,405],open:[['s',.75,'half'],['e',.5,'half'],['n',.3,'hatch'],['n',.7,'hatch'],['w',.5,'hatch']]}),
+  row('kool','kool',-5559.4,547.4,-.719,20.5,10.4,3,3.7,'none',{name:'Kuie koolimaja',walls:{all:'siding'},paint:0x7d2723,trim:0xf0ebe0,roof:'shingle',stack:0xe2ddd0,chimneys:[.55],annex:{at:.68,w:4.6,d:2.4,h:2.6,rise:1.2,kind:'porch'},open:[['s',.09,'pane'],['s',.23,'pane'],['s',.37,'pane'],['s',.68,'half'],['s',.9,'pane'],['n',.1,'pane'],['n',.25,'pane'],['n',.4,'pane'],['n',.6,'pane'],['n',.85,'pane'],['w',.3,'pane'],['w',.7,'pane'],['e',.3,'pane'],['e',.7,'pane']]}),
   row('koolikuur','kool',-5573.9,534.9,.959,5.7,3.2,2.1,1.5,'kuur',{walls:board,roof:'board'}),
-  row('lau','pood',-5448.2,502.3,-.753,12.7,8.8,3,3.7,'none',{name:'Lau külapood',front:[-5462,518],walls:board,paint:WINE,trim:0xf0ebe0,roof:'shingle',chimneys:[.55],annex:{at:.7,w:3,d:1.9,h:2.5,rise:.9,kind:'glass',paint:0xa4483a},open:[['s',.17,'pane'],['s',.38,'half'],['s',.92,'pane'],['n',.2,'pane'],['n',.5,'pane'],['n',.8,'pane'],['w',.35,'pane'],['w',.65,'pane'],['e',.35,'pane'],['e',.65,'pane']]}),
+  row('lau','pood',-5448.2,502.3,-.753,12.7,8.8,3,3.7,'none',{name:'Lau külapood',front:[-5462,518],walls:board,paint:WINE,trim:0xf0ebe0,shutters:0x8f3529,gables:'siding',roof:'shingle',chimneys:[.55],annex:{at:.7,w:3,d:1.9,h:2.5,rise:.9,kind:'glass',paint:0xa4483a},open:[['s',.17,'pane'],['s',.38,'half'],['s',.92,'pane'],['n',.2,'pane'],['n',.5,'pane'],['n',.8,'pane'],['w',.35,'pane'],['w',.65,'pane'],['e',.35,'pane'],['e',.65,'pane']]}),
   row('pritsikuur','prits',-5480.9,474.6,.851,9.9,6.5,3,2.3,'none',{name:'Orgmetsa pritsikuur',front:[-5472,482],walls:board,paint:RED,trim:0xf0ebe0,roof:'shingle',open:[['s',.27,'gate'],['s',.73,'gate'],['w',.5,'window'],['e',.5,'window']]}),
   // The inn: the log end for the peasants, posts before the taps, the stone stable.
-  row('kolu','kolu',-5312.5,595.5,.95,33.4,12.9,2.6,6.6,'none',{name:'Kolu kõrts',front:[-5295,610],walls:{s:[[.24,'log'],[.4,'log',2.4],[.36,'stone']],n:[[.36,'stone'],[.64,'log']],e:'stone',w:'log'},chimneys:[.42],open:[['s',.07,'window'],['s',.17,'window'],['s',.33,'half'],['s',.45,'window'],['s',.56,'half'],['s',.83,'gate'],['w',.3,'window'],['w',.7,'window'],['n',.2,'gate'],['n',.7,'window'],['n',.9,'window']]}),
+  row('kolu','kolu',-5312.5,595.5,.95,33.4,12.9,2.6,6.6,'none',{name:'Kolu kõrts',front:[-5295,610],walls:{s:[[.24,'log'],[.4,'log',2.4],[.36,'field']],n:[[.36,'field'],[.64,'log']],e:'field',w:'log'},chimneys:[.42],open:[['s',.07,'window'],['s',.17,'window'],['s',.33,'half'],['s',.45,'window'],['s',.56,'half'],['s',.83,'hatch'],['e',.5,'gate'],['w',.3,'window'],['w',.7,'window'],['n',.2,'gate'],['n',.7,'window'],['n',.9,'window']]}),
   row('kolutiib','kolu',-5325,588,.95,13.4,7.4,2.4,3.3,'none',{front:[-5340,580],open:[['s',.3,'window'],['s',.7,'half']]}),
-  row('kabel','kabel',-5344.3,451.1,-.031,15,9.4,2.7,4.7,'none',{name:'Sutlepa kabel',front:[-5345,470],hip:[3.2,0],foot:.55,open:[['s',.2,'window'],['s',.36,'window'],['s',.62,'window'],['s',.82,'window'],['n',.2,'window'],['n',.36,'window'],['n',.62,'window'],['n',.82,'window'],['w',.5,'gate'],['e',.3,'window'],['e',.7,'window']]}),
+  row('kabel','kabel',-5344.3,451.1,-.031,15,9.4,2.6,5,'none',{name:'Sutlepa kabel',front:[-5345,470],hip:[3.2,0],foot:.55,open:[['s',.2,'window'],['s',.36,'window'],['s',.62,'window'],['s',.82,'window'],['n',.2,'window'],['n',.36,'window'],['n',.62,'window'],['n',.82,'window'],['w',.5,'gate'],['e',.3,'window'],['e',.7,'window']]}),
   // Rocca al Mare's own summer manor.
   row('villa','villa',-5396.3,405.4,1.366,17.4,11.6,5.6,3,'none',{name:'Šveitsi villa',front:[-5380,412],walls:{all:'log'},paint:0x4a332a,trim:ROSE,roof:'sheet',tone:TIN,foot:.6,chimneys:[.3,.7],dormer:{at:.5,w:3.2,h:1.7},balcony:{at:.5,w:6.2},open:[['s',.15,'pane'],['s',.36,'pane'],['s',.5,'half'],['s',.64,'pane'],['s',.86,'pane'],['s',.18,'pane2'],['s',.5,'pane2'],['s',.82,'pane2'],['n',.2,'pane'],['n',.5,'pane'],['n',.8,'pane'],['n',.2,'pane2'],['n',.5,'pane2'],['n',.8,'pane2'],['w',.35,'pane'],['w',.65,'pane'],['w',.5,'pane2'],['e',.35,'pane'],['e',.65,'pane'],['e',.5,'pane2']]}),
   row('villa2','villa',-5430.4,377.7,1.445,14.6,11.6,3.4,3,'maja',{paint:0x6a5140,trim:0xe8e2d2,roof:'sheet',tone:0xd4d9db,chimneys:[.5]}),
@@ -138,7 +138,7 @@ export const houses=[
   row('kerase','kerase',-5794.6,371.4,.007,15,8.6,2.8,4.2,'none',{name:'Kerase küün',front:[-5795,390],walls:{all:'log',e:'board',w:'board'},open:[['s',.5,'gate'],['s',.15,'hatch'],['s',.85,'hatch']]}),
   row('kuur7841','kerase',-5852.5,409,.237,12.8,6,2.5,2.4,'kuur',{walls:board,roof:'board',front:[-5850,398]}),
   // The collective farm's block of flats with its sheds, the factory-made house.
-  row('kolhoos','kolhoos',-5712.8,549.6,-.297,18.9,9.7,5.7,2.1,'none',{name:'Kolhoosi korterelamu',front:[-5716,562],walls:{all:'brick'},trim:0xf1f1ec,roof:'sheet',tone:0x8f908c,foot:1,chimneys:[.3,.7],annex:{at:.5,w:2.6,d:1.7,h:2.5,rise:.2,kind:'porch',paint:0x9b2a22},open:[['s',.1,'pane'],['s',.27,'pane'],['s',.5,'half'],['s',.73,'pane'],['s',.9,'pane'],['s',.1,'pane2'],['s',.27,'pane2'],['s',.5,'pane2'],['s',.73,'pane2'],['s',.9,'pane2'],['n',.1,'pane'],['n',.35,'pane'],['n',.65,'pane'],['n',.9,'pane'],['n',.1,'pane2'],['n',.35,'pane2'],['n',.65,'pane2'],['n',.9,'pane2'],['w',.5,'pane2'],['e',.5,'pane2']]}),
+  row('kolhoos','kolhoos',-5712.8,549.6,-.297,18.9,9.7,5.8,1.5,'none',{name:'Kolhoosi korterelamu',front:[-5716,562],walls:{all:'brick'},trim:0xf1f1ec,roof:'sheet',tone:0x77797a,edge:0xb8692c,foot:1,chimneys:[.32],annex:{at:.5,w:2.7,d:1.8,h:2.5,rise:0,kind:'box'},open:[['s',.11,'wide'],['s',.3,'wide'],['s',.5,'stair'],['s',.71,'wide'],['s',.9,'pane'],['s',.11,'wide2'],['s',.3,'wide2'],['s',.71,'wide2'],['s',.9,'pane2'],['s',.14,'cellar'],['s',.33,'cellar'],['s',.74,'cellar'],['n',.12,'wide'],['n',.37,'wide'],['n',.63,'wide'],['n',.88,'wide'],['n',.12,'wide2'],['n',.37,'wide2'],['n',.63,'wide2'],['n',.88,'wide2'],['w',.5,'pane'],['w',.5,'pane2'],['e',.5,'pane2']]}),
   row('kolhoosikuur','kolhoos',-5716.5,524.5,-.257,13.8,6.4,2.3,1.2,'ait4',{walls:{all:'brick'},roof:'sheet',tone:0x8f908c,front:[-5715,534]}),
   row('tehas','tehas',-5317,852,-.051,17,8.6,5.6,2.4,'none',{name:'Tehasemaja',front:[-5317,866],walls:board,paint:0x2f3133,trim:0xe9e3d4,roof:'sheet',tone:0x3a3d40,open:[['s',.12,'pane'],['s',.3,'pane'],['s',.5,'half'],['s',.72,'pane'],['s',.88,'pane'],['s',.2,'pane2'],['s',.5,'pane2'],['s',.8,'pane2'],['w',.5,'pane'],['e',.5,'pane'],['n',.2,'pane'],['n',.5,'pane'],['n',.8,'pane'],['n',.5,'pane2']]}),
   row('tehas2','tehas',-5298.8,843.3,1.529,16.1,4.8,2.7,.9,'none',{front:[-5308,845],walls:board,paint:0x8a6a48,roof:'sheet',tone:0x3a3d40,open:[['s',.2,'pane'],['s',.5,'gate'],['s',.8,'pane']]})
@@ -170,12 +170,12 @@ const roosta=[[-5561.6,222.4],[-5548.5,223.6],[-5531.9,221.6],[-5511,211.8],[-54
 export const stoneWalls=[roosta,juri,[[-5594,201.5],[-5584.4,213.9],[-5571.7,221],[-5561.6,222.4]],[[-5571.7,221],[-5577.5,229],[-5586.1,234.3],[-5594.1,236.5],[-5600.5,234.1],[-5603,236.1]],[[-5629.8,228.5],[-5623.2,249.1],[-5614.6,269.2],[-5609.6,281.3]]]
 export const poleFences=[
   [[-5400,720.5],[-5386,718],[-5404,750],[-5411,760]],[[-5437,762],[-5449,777],[-5468,764],[-5455,748]],
-  [[-5371,722],[-5350,737],[-5304,727]],[[-5279,716],[-5262,697],[-5279,680]],[[-5266,667],[-5244,684],[-5233,668]],
+  [[-5371,722],[-5350,737],[-5304,727]],[[-5279,716],[-5262,697],[-5279,680]],[[-5264,672],[-5247,689],[-5229,674]],
   [[-5135.4,596.5],[-5146,611.8],[-5141.5,616.5]],[[-5131,622.5],[-5109.6,606.1],[-5120.4,594.4],[-5124.5,598.4]],
   [[-5550.5,198.4],[-5548.4,214]],[[-5529.5,204.5],[-5531.3,200],[-5519.2,192.5],[-5516.5,200]],[[-5545.6,266],[-5536,265.6]],
   [[-5867,197],[-5857,208],[-5848,226],[-5829,252],[-5802,227],[-5779,215]],[[-5545,611],[-5533,632],[-5529,684],[-5546,685]]]
 export const lathFences=[
-  [[-5546,545],[-5538,537],[-5541.5,527],[-5556,517],[-5572,526]],[[-5463,494],[-5451,482],[-5434,498],[-5440,507]],[[-5183.5,571.5],[-5187.1,577.7],[-5175,582.7]],[[-5189.4,543.5],[-5185.9,540.1],[-5170.9,540.2],[-5176.6,552]],
+  [[-5538,537],[-5541.5,527],[-5556,517],[-5572,526]],[[-5463,494],[-5451,482],[-5434,498],[-5440,507]],[[-5183.5,571.5],[-5187.1,577.7],[-5175,582.7]],[[-5189.4,543.5],[-5185.9,540.1],[-5170.9,540.2],[-5176.6,552]],
   [[-5160,402],[-5159,421],[-5131,426],[-5119,408]],[[-5815,60],[-5814,96],[-5829,97],[-5829,79]],[[-5697,533],[-5692,560],[-5704,566]]]
 export const highFences=[[[-5880.4,100.6],[-5878,97.9],[-5876,95.6]],[[-5870.8,89.4],[-5868.8,86.5],[-5866.9,83.7]],[[-5857.3,112.4],[-5859.6,115.2]],[[-5848.3,102.6],[-5852.4,107.6]],[[-5866.5,121.6],[-5854,131],[-5842,116.5]]]
 export const gates=[[-5571.1,176.3,1.5],[-5531.9,221.6,1.5],[-5603,236.1,1.6],[-5643.6,166.9,1.7],[-5868.8,86.5,1.4],[-5878,97.9,1.4],[-5614.8,215,1.5],[-5456.1,829.7,3.4],[-5336.2,862.5,2],[-5418,752,2]]
@@ -187,13 +187,13 @@ export const cone={x:-5446.6,z:708.3,r:2.3,h:4.6} // the summer kitchen of leani
 export const tables=[[-5300.6,605,.95],[-5297.9,600.9,.95],[-5303.3,609.1,.95],[-5367,257,-.96],[-5371.4,251.2,-.96]]
 export const carts=[{x:-5296.7,z:588.6,a:.6},{x:-5437,z:741,a:.4},{x:-5563,z:195,a:1.2},{x:-5826,z:198,a:2}]
 export const woods=[{x:-5431,z:719,a:-.283,l:4},{x:-5305,z:697.5,a:-.541,l:3},{x:-5107,z:596,a:-.514,l:3.6},{x:-5724.6,z:531.4,a:-.257,l:3},{x:-5530.5,z:671,a:-1.279,l:3},{x:-5512,z:254.5,a:.041,l:3.2}]
-export const stacks=[[-5118,634,3],[-5394,735,3.2],[-5858,219.5,3],[-5598,262,2.9],[-5476,232,2.8]]
+export const stacks=[[-5118,634,3],[-5394,735,3.2],[-5862.5,221.5,3],[-5598,262,2.9],[-5476,232,2.8]]
 export const boats=[{x:-5632,z:112,a:.5},{x:-5613,z:107.5,a:.4},{x:-5583,z:112.5,a:.2},{x:-5185,z:372,a:.9}]
 export const nets=[[[-5650,113],[-5634,121]],[[-5632,130],[-5612,136.5]]]
 export const plots=[{x:-5116.5,z:602.2,a:-.78,l:8,d:5},{x:-5457,z:763,a:.7,l:9,d:7},{x:-5821.5,z:87.5,a:0,l:11,d:14},{x:-5841,z:176,a:.4,l:9,d:7},{x:-5845,z:121,a:-.72,l:9,d:4},{x:-5539,z:638,a:-.1,l:7,d:9},{x:-5700,z:556,a:-.3,l:6,d:5}]
 export const outhouses=[[-5464.2,195.7,1.077],[-5406.2,829.6,1.451],[-5326.5,634,.871],[-5592.5,675.1,-1.274],[-5113,514.6,.3],[-5536,666.6,2]]
 export const hives=[[-5174.6,597.7],[-5172.8,597.8],[-5170.6,597.7]]
-export const flume=[[-5597.5,399.5],[-5589.5,396.6]] // from the pond to the wheel
+export const flume=[[-5597.5,399.5],[-5589.5,396.6]] // the race from the pond to the wheel
 export const wheel={...by('kahala',-1.4,4.95),r:1.75,w:.95}
 export const shelterSeats=[...Array(5)].map((_,i)=>by('tantsulava',-9+i*4.5,4))
 export const planks={x:-5458.4,z:826.3,a:2.55} // the board with the plan, inside the gate
@@ -209,7 +209,7 @@ export const parts={laas:'Lääne-Eesti',pohja:'Põhja-Eesti',louna:'Lõuna-Eest
 export const sights=[
   sight('sassi','laas','Sassi-Jaani talu',P(-5421,727),'Õuelävel seisab püstkoda. See on kõige vanem köök, kus laud on alati põrandal.'),
   sight('kostriaseme','laas','Köstriaseme talu',P(-5301,703),'Siin elas kunagi köster. Seepärast tehti ka väike patt tubaselt, mitte õues.'),
-  sight('nuki','laas','Nuki saunikutalu',P(-5241.5,672.5),'Maja ilma korstnata. Suits läks uksest välja ja pere tuli uksest sisse, tavaliselt samal ajal.'),
+  sight('nuki','laas','Nuki saunikutalu',P(-5245.6,671.6),'Maja ilma korstnata. Suits läks uksest välja ja pere tuli uksest sisse, tavaliselt samal ajal.'),
   sight('natsi','laas','Nätsi pukktuulik',P(-5221,493),'Terve maja pöörab end tuulde. Mölder ei pidanud aknast välja vaatama, vaade tuli ise.'),
   sight('harjapea','pohja','Härjapea talu',P(-5170,566),'Kollane maja klaasverandaga. Veranda oli vanaaja sinine linnuke.'),
   sight('pulga','pohja','Pulga talu',P(-5117,592),'Paene rehealune ja kahekorruseline ait. Ülemisel korrusel magasid tüdrukud, redel oli isa voodi all.'),
@@ -235,7 +235,7 @@ export const sights=[
   sight('kiik','saared','Külakiik',P(-5406,216.5),'Suur kiik. Üle võlli on keelatud. Sellepärast kõik proovivadki.'),
   sight('kolu','maja','Kolu kõrts',P(-5299.5,602.5),'Söök ja kali. Hobune parkis vanasti kivist otsas, sees ja soojas.'),
   sight('kabel','maja','Sutlepa kabel',P(-5356,457.5),'Uksel on aasta 1699. Uksehinged on nooremad ja kurdavad rohkem.'),
-  sight('kool','maja','Kuie koolimaja',by('kool',3.7,8),'Kuuskümmend last, üks õpetaja ja üks nurk. Nurk oli alati kinni.'),
+  sight('kool','maja','Kuie koolimaja',by('kool',8.2,8.4),'Kuuskümmend last, üks õpetaja ja üks nurk. Nurk oli alati kinni.'),
   sight('lau','maja','Lau külapood',P(-5458,510.5),'Petrool, heeringas ja lõhnaseep ühel letil. Kõik lõhnasid heeringa järele.'),
   sight('pritsikuur','maja','Orgmetsa pritsikuur',P(-5474.5,480.5),'Võti oli naabri juures. Tuli teadis seda ka.'),
   sight('kolhoos','maja','Kolhoosi korterelamu',P(-5717.5,560.5),'Neli korterit, neli aega. Ühes neist on siiani lüpsiplaan täitmata.'),
@@ -250,6 +250,9 @@ export const clear=[
   ...carts.map(c=>[c.x,c.z,4]),...stacks.map(([x,z])=>[x,z,2.6]),...boats.map(b=>[b.x,b.z,3]),...nets.flatMap(l=>spread(l,3,2)),...plots.map(q=>[q.x,q.z,Math.max(q.l,q.d)*.65]),...outhouses.map(([x,z])=>[x,z,2.4]),...boardsAt.map(q=>[q.x,q.z,2.5]),...herds.map(h=>[h.x,h.z,h.r+1]),
   ...sights.map(s=>[s.x,s.z,3]),[-5592,248,16],[-5470,850,6]]
 export const pin={x:-5463,z:838}
+export const signs=[ // the way there for who drives; a: which way the board looks
+  {x:-5440.9,z:899,a:-1.74,text:'← Vabaõhumuuseum'},{x:-5380,z:891.6,a:1.4,text:'Vabaõhumuuseum →'},
+  {x:-5634.5,z:791.9,a:-2.18,text:'← Vabaõhumuuseum 250 m'},{x:-5165,z:910,a:1.51,text:'Vabaõhumuuseum 250 m →'}]
 export const entrance={x:-5457.4,z:828.7,a:-.594,w:9.4} // the beam over the way in
 // The board with a sight's name: at its place, a step aside from any way, towards the nearest one. turn: facing-rules.js headingTo.
 export function plate(q,ways,turn){

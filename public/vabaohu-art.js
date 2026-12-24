@@ -61,13 +61,13 @@ floors.push(function*(t){
     // Its windows glow in the evening.
     const g=group(t.g,h.x,up,h.z,h.a)
     h.open.forEach(([side,d,kind],i)=>{
-      if(!/^(window|pane)/.test(kind)||i%3===1)return
+      if(!/^(window|pane|wide)/.test(kind)||i%3===1)return
       const [a,b]=F.corners(h.l,h.d)[side],l=Math.hypot(b[0]-a[0],b[1]-a[1]),x=(b[0]-a[0])/l,z=(b[1]-a[1])/l,[W,H,lift]=K.sizes[kind],m=Math.max(W/2+.3,Math.min(l-W/2-.3,d)),far=kind==='window'?1:2
       if(side==='s'&&Array.isArray(h.walls.s)){let e=0;for(const [share,,back=0] of h.walls.s){e+=share*h.l;if(m<e){if(back)return;break}}}
       for(const e of [-1,1])for(let f=0;f<far;f++)lit(g,0x2d3b44,ROOM,a[0]+x*(m+e*W*.25)-z*.118,F0+lift+H*(f+.5)/far,a[1]+z*(m+e*W*.25)+x*.118,Math.abs(x)*(W*.44)+Math.abs(z)*.02,H*.9/far,Math.abs(z)*(W*.44)+Math.abs(x)*.02)
     })
     if(h.id==='pritsikuur')K.turret(s,0,up+h.h+h.rise-up,1.5,2.6,1.3,h.paint,'vane',snow)
-    if(h.id==='kabel')K.turret(s,-h.l/2+3.2,F0+h.h+h.rise,1.6,1.7,4.4,0x7a5a40,'cross',snow)
+    if(h.id==='kabel')K.turret(s,-h.l/2+3.2,F0+h.h+h.rise,1.75,2.1,1.7,0x6b4c36,'cross',snow)
     if(late())yield
   }
   // Fences are cut at the tile's edge, where a way goes through and at their gates.
@@ -95,9 +95,9 @@ floors.push(function*(t){
   }
   if(own(V.wheel.x,V.wheel.z)){
     const y=levels.get('kahala')+1.05;turning(t,'wheel',{...V.wheel,y},s=>K.waterwheel(s,V.wheel.r,V.wheel.w),0)
-    // The flume on its trestles, a beam at the far end of the axle.
-    const [a,b]=V.flume,top=y+V.wheel.r+.28;s.frame();for(const e of [-.42,.42])s.pole(F.colours.board,[a[0],top+.14,a[1]+e],[b[0],top,b[1]+e],.12,4);s.pole(0x3f5f63,[a[0],top+.02,a[1]],[b[0],top-.08,b[1]],.3,4)
-    for(const k of [.05,.4,.75])for(const e of [-.6,.6]){const x=a[0]+(b[0]-a[0])*k,z=a[1]+(b[1]-a[1])*k+e;s.pole(F.colours.oldLog,[x,ground(x,z)-.3,z],[x,top+.1,z],.1,5)}
+    // The race from the pond to the wheel: water between two boards, planks over it where one walks.
+    const [a,b]=V.flume,n=8,l=Math.hypot(b[0]-a[0],b[1]-a[1]),dx=(b[0]-a[0])/l,dz=(b[1]-a[1])/l,q=Array.from({length:n+1},(_,i)=>{const x=a[0]+dx*l*i/n,z=a[1]+dz*l*i/n;return [x,ground(x,z)+.09,z]});s.frame()
+    for(let i=1;i<=n;i++){const p=(k,o,up=0)=>[q[k][0]-dz*o,q[k][1]+up,q[k][2]+dx*o];s.quad(p(i-1,.6),p(i,.6),p(i,-.6),p(i-1,-.6),snow?0xc9dbe4:0x3f5f63,.95+.1*(i%2));for(const e of [-1,1]){s.pole(F.colours.board,p(i-1,e*.68,.06),p(i,e*.68,.06),.11,4)}if(open(q[i][0],q[i][2]))for(let k=0;k<4;k++){const t=(k+.5)/4;s.frame(q[i-1][0]+(q[i][0]-q[i-1][0])*t,q[i][1]+.16,q[i-1][2]+(q[i][2]-q[i-1][2])*t,Math.atan2(-dz,dx));s.box(F.colours.board,0,0,0,.24,.06,1.9,0,0,.85+.3*s.r());s.frame()}}
   }
   each([V.bigWell],(q,x,z,y,a)=>{const u=K.sweepWell(s,q);add(x,z,1,1,y+6,a);add(x+u*Math.cos(a),z-u*Math.sin(a),2.6,2.6,y+.95,a)})
   each(V.wells,(q,x,z,y,a)=>{F.well(s);add(x,z,1.4,1.4,y+.95,a)})
@@ -114,6 +114,12 @@ floors.push(function*(t){
   near(2.6,6.6,()=>{s.pole(F.colours.oldLog,[0,-.2,0],[0,1,0],.05,4);for(let i=0;i<4;i++)s.box([0x3f6f9a,0x3f6f9a,0x7a8a58,0x3f6f9a][i],-.5+i*.34,1.25,0,.3,.42,.14)})
   // Lattices and pickets, benches before the longer houses.
   for(const [id,u] of [['sassi',.2],['pulga',.3],['roosta',.1],['kolga',.12],['kostri',.12],['kool',-.1],['nuki',.2],['setu',-.1],['peipsi',.14],['ritsu',.1]]){const h=V.house(id),q=V.by(id,u*h.l,h.d/2+.75);if(own(q.x,q.z)){put(q.x,q.z,q.a);F.bench(s,2)}}
+  // Gravel before the inn, a rail for the horses at the shop and the inn, the shop's own board.
+  {const q=V.by('kolu',0,10.4);if(own(q.x,q.z))for(const v of [8.6,11.6])F.path(s,[-12,-6,0,6,12].map(u=>{const e=V.by('kolu',u,v);return [e.x,e.z]}),ground,1.75,snow,0xb09c7c)}
+  for(const [id,u,v] of [['lau',-2.6,6.1],['kolu',14,8]]){const q=V.by(id,u,v);if(own(q.x,q.z)){put(q.x,q.z,q.a);for(const e of [-1.2,1.2])s.pole(F.colours.oldLog,[e,-.3,0],[e,.85,0],.13,6);s.pole(F.colours.pole,[-1.6,.92,0],[1.6,.92,0],.12,6,1,true);t.props.push(post(q.x,q.z,.3,1))}}
+  {const h=V.house('lau'),q=V.by('lau',(.38-.5)*h.l,h.d/2+.13);if(own(q.x,q.z)){const f=group(t.g,q.x,levels.get('lau'),q.z,q.a);s.frame(q.x,levels.get('lau'),q.z,q.a);for(const e of [-1.1,1.1])s.box(F.colours.iron,e,2.66,.3,.03,.03,.6);s.box(0xf0ebe0,0,2.4,.6,2.7,.44,.06);sign(f,'KOLONIAALKAUP',0,2.4,.645,2.5,.36,'#f0ebe0','#2a1c1a')}}
+  // Road signs to the gate, the same brown boards as Vargamäe's.
+  for(const q of V.signs)if(own(q.x,q.z)){const y=ground(q.x,q.z),w=q.text.length*.2+.5;s.frame(q.x,y,q.z,q.a);for(const e of [-1,1])s.box(0x6b6e70,e*w*.36,1.15,-.04,.07,2.3,.07);s.box(0x6e4426,0,2,0,w,.56,.05);sign(group(t.g,q.x,y,q.z,q.a),q.text,0,2,.035,w-.1,.46,'#6e4426','#ffffff');t.props.push(post(q.x,q.z,.3,1.5))}
   // The gate: two posts, a beam, the name.
   const E=V.entrance
   if(own(E.x,E.z)){

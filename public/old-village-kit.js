@@ -3,7 +3,7 @@
 // great sweep well, a village swing, boats, nets, cheap long fences. Pure geometry, no three.js; tests/old-village-kit.test.mjs.
 import {colours,corners,wall,thatch,boards,along} from './old-farm-kit.js'
 
-const shingleTone=0x938b7f,dark=colours.dark
+const shingleTone=0x8b8780,reed=0x787268,dark=colours.dark
 // A stretch of wall as its own frame: P(metres along, height, metres out of it).
 function face([u0,w0],[u1,w1]){const l=Math.hypot(u1-u0,w1-w0),x=(u1-u0)/l,z=(w1-w0)/l;return {l,P:(d,y,o)=>[u0+x*d-z*o,y,w0+z*d+x*o]}}
 // On such a wall: a flat plate, and a thick one with its edges but without its back.
@@ -14,10 +14,11 @@ function slab(s,f,d0,d1,y0,y1,o0,o1,c,k=1){
   s.quad(P(d0,y0,o0),P(d0,y0,o1),P(d0,y1,o1),P(d0,y1,o0),c,k*.85);s.quad(P(d1,y0,o1),P(d1,y0,o0),P(d1,y1,o0),P(d1,y1,o1),c,k*.92)
 }
 // ---- What sits in a wall at d metres along it, the floor there at y.
-export const sizes={window:[.84,.78,.8],pane:[1,1.4,.85],pane2:[1,1.3,3.55],hatch:[.55,.36,1.15],half:[1.05,1.82,0],gate:[2.5,2.1,0],ticket:[2,1,1.05]}
-export function hole(s,f,d,y,kind,{trim=0,doors='',lace=false}={}){
+export const sizes={window:[.84,.78,.8],wide:[1.9,1.35,.85],wide2:[1.9,1.3,3.55],stair:[1.35,2.9,2.75],cellar:[.95,.42,-.72],pane:[1,1.4,.85],pane2:[1,1.3,3.55],hatch:[.55,.36,1.15],half:[1.05,1.82,0],gate:[2.5,2.1,0],ticket:[2,1,1.05]}
+export function hole(s,f,d,y,kind,{trim=0,doors='',lace=false,shutters=0}={}){
   const [W,H,up]=sizes[kind],a=d-W/2,b=d+W/2,q=y+up,t=trim||colours.oldLog
   if(kind==='hatch'){slab(s,f,a,b,q,q+H,.03,.1,colours.oldLog);plate(s,f,a+.07,b-.07,q+.06,q+H-.06,.104,dark);return}
+  if(kind==='cellar'){slab(s,f,a,b,q,q+H,.13,.16,0x9b2a22);plate(s,f,a+.07,b-.07,q+.06,q+H-.06,.165,dark);return}
   if(kind==='half'||kind==='gate'){
     // Planks with two iron bands between posts under a lintel, a flat stone before it.
     plate(s,f,a,b,y,q+H,.1,dark)
@@ -32,20 +33,23 @@ export function hole(s,f,d,y,kind,{trim=0,doors='',lace=false}={}){
   }
   slab(s,f,a-.09,b+.09,q-.09,q+H+.09,.02,.12,trim||colours.frame);plate(s,f,a,b,q,q+H,.123,colours.glass,.9+.3*s.r())
   if(kind==='ticket'){slab(s,f,a-.15,b+.15,q-.12,q-.04,.1,.5,colours.board);plate(s,f,d-.02,d+.02,q,q+H,.135,colours.frame);return}
-  plate(s,f,d-.025,d+.025,q,q+H,.135,trim||colours.frame);const bars=kind==='window'?[.5]:[.36,.7]
+  if(kind==='stair'){for(const e of [.33,.66])plate(s,f,a,b,q+H*e-.05,q+H*e+.05,.135,trim);return}
+  if(shutters&&kind==='pane')for(const [u,v] of [[a-.66,a-.12],[b+.12,b+.66]]){slab(s,f,u,v,q-.05,q+H+.05,.02,.09,shutters);plate(s,f,u+.09,v-.09,q+.1,q+H*.42,.095,shutters,.8);plate(s,f,u+.09,v-.09,q+H*.52,q+H-.08,.095,shutters,.8)}
+  for(const m of kind.startsWith('wide')?[a+W*.3,a+W*.62]:[d])plate(s,f,m-.025,m+.025,q,q+H,.135,trim||colours.frame);const bars=kind.startsWith('wide')?[]:kind==='window'?[.5]:[.36,.7]
   for(const e of bars)plate(s,f,a,b,q+H*e-.02,q+H*e+.02,.135,trim||colours.frame)
   // Carved boards of the lake shore: a pointed crown and a scalloped sill.
   if(lace){for(const e of [-1,1])s.tri(f.P(d-.62*e*(e<0?1:1),q+H+.08,.13),f.P(d+(e<0?-.62:.62)*(e<0?-1:0),q+H+.08,.13),f.P(d,q+H+.46,.13),trim);slab(s,f,a-.16,b+.16,q+H+.06,q+H+.16,.02,.2,trim);slab(s,f,a-.12,b+.12,q-.24,q-.08,.02,.16,trim)}
 }
 // ---- Roofs with two sides. The gables are closed in the walls' own kind.
 function gable(s,e,L,D,y,high,kind,paint){
+  if((kind==='board'||kind==='stone'||kind==='field')&&paint===tan)paint=0
   // e: -1 the -u end, 1 the +u end.
   const [a,b]=corners(L,D)[e>0?'e':'w'],f=face(a,b),n=kind==='log'||kind==='siding'?Math.max(3,Math.round(high/.28)):0,at=t=>[D/2*t,D-D/2*t]
   if(n)for(let i=0;i<n;i++){const [p,q]=at(i/n),[r,v]=at((i+1)/n),c=paint||colours.log;s.quad(f.P(p,y+high*i/n,.08),f.P(q,y+high*i/n,.08),f.P(v,y+high*(i+1)/n,.03),f.P(r,y+high*(i+1)/n,.03),c,.84+.24*s.r())}
   else{const m=Math.max(4,Math.round(D/.34)),top=d=>y+high*(1-Math.abs(d/D*2-1)),c=kind==='brick'?0x9a6f46:paint||colours.board;for(let i=0;i<m;i++){const p=D*i/m,q=D*(i+1)/m;s.quad(f.P(p,y,.07),f.P(q,y,.07),f.P(q,top(q),.07),f.P(p,top(p),.07),c,.8+.3*s.r())}}
 }
 // kind: shingle (rows of short split boards) or sheet (tin, eternite, tiles: long strips).
-export function gabled(s,L,D,y,high,{kind='shingle',tone=shingleTone,over=.45,ends=.4,snow=false}={}){
+export function gabled(s,L,D,y,high,{kind='shingle',tone=shingleTone,over=.45,ends=.4,snow=false,edge=0}={}){
   const w=D/2+over,foot=y-over*high/(D/2),l=L/2+ends,slope=Math.hypot(w,y+high-foot),c=snow?colours.snow:tone
   for(const e of [-1,1]){
     const P=(u,t,up=0)=>[u,foot+(y+high-foot)*t+up,e*w*(1-t)],Q=(a,b,d,g,k,cc=c)=>e>0?s.quad(a,b,d,g,cc,k):s.quad(b,a,g,d,cc,k)
@@ -56,17 +60,18 @@ export function gabled(s,L,D,y,high,{kind='shingle',tone=shingleTone,over=.45,en
       const n=Math.max(3,Math.round(2*l/.62));for(let j=0;j<n;j++){const a=-l+2*l*j/n,b=-l+2*l*(j+1)/n;Q(P(a,0,.05),P(b,0,.05),P(b,1,.05),P(a,1,.05),j%2?.93:1.05)}
     }
     // Its underside and its edges.
-    Q(P(l,0,-.06),P(-l,0,-.06),P(-l,1,-.06),P(l,1,-.06),1.5,dark);Q(P(-l,0,-.06),P(l,0,-.06),P(l,0,.06),P(-l,0,.06),.6)
-    for(const g of [-1,1]){const u=g*l,q=[P(u,0,-.16),P(u,0,.08),P(u,1,.08),P(u,1,-.16)];if(g*e>0)q.reverse();s.quad(...q,kind==='shingle'?colours.oldLog:tone,.8)}
+    Q(P(l,0,-.06),P(-l,0,-.06),P(-l,1,-.06),P(l,1,-.06),edge?.9:1.5,edge||dark);Q(P(-l,0,edge?-.22:-.06),P(l,0,edge?-.22:-.06),P(l,0,.06),P(-l,0,.06),edge?1:.6,edge||c)
+    for(const g of [-1,1]){const u=g*l,q=[P(u,0,-.16),P(u,0,.08),P(u,1,.08),P(u,1,-.16)];if(g*e>0)q.reverse();s.quad(...q,edge||(kind==='shingle'?colours.oldLog:tone),edge?1:.8)}
   }
   s.box(snow?colours.snow:kind==='shingle'?colours.oldLog:tone,0,y+high+.05,0,2*l,.09,.3,0,0,.9)
 }
 const pyramid=(s,c,r,y,h,k=1)=>{const q=[[-r,y,r],[r,y,r],[r,y,-r],[-r,y,-r]];for(let i=0;i<4;i++)s.tri(q[i],q[(i+1)%4],[0,y+h,0],c,k*(.8+.12*i));s.quad(q[3],q[2],q[1],q[0],dark,1.2)}
 // ---- A house. h: {l,d,h,rise,use,roof,walls,open:[[side,metres along,kind]],...}, its frame its middle at the height of the threshold; base: how far
 // its foot goes down. What else it may have is said where it is drawn.
+const tan=0x6d604f // logs that have stood a hundred years
 export const inset=h=>Math.max(0,...(Array.isArray(h.walls.s)?h.walls.s:[]).map(p=>p[2]||0))
 export function building(s,h,base=.6,snow=false){
-  const {l,d,rise}=h,F=h.foot||0,ends=corners(l,d),high=F+h.h+(h.upper?.h||0),kindOf=k=>{const w=h.walls[k]||h.walls.all||'log';return Array.isArray(w)?w[0][1]:w}
+  const {l,d,rise}=h,paint=h.paint||tan,F=h.foot||0,ends=corners(l,d),high=F+h.h+(h.upper?.h||0),kindOf=k=>{const w=h.walls[k]||h.walls.all||'log';return Array.isArray(w)?w[0][1]:w}
   if(h.shelter){for(let u=-l/2+.3;u<=l/2-.2;u+=(l-.6)/6)for(const e of [-1,1])s.box(colours.oldLog,u,(high-base)/2,e*(d/2-.3),.24,high+base,.24);for(const e of [-1,1])s.box(colours.oldLog,0,high-.1,e*(d/2-.3),l,.22,.22);s.box(colours.board,0,.06-base/2,0,l-.6,.16+base,d-.8,0,0,.95)}
   else{
     s.box(colours.field,0,(F-base)/2+.01,0,l+.24,base+F,d+.24,0,0,.9)
@@ -74,30 +79,30 @@ export function building(s,h,base=.6,snow=false){
       const [a,b]=ends[k],w=h.walls[k]||h.walls.all||'log',parts=Array.isArray(w)?w:[[1,w]],f=face(a,b);let t=0
       for(const [share,kind,back=0] of parts){
         const p=t*f.l,q=(t+share)*f.l,at=(m,o)=>{const v=f.P(m,0,o);return [v[0],v[2]]};t+=share
-        wall(s,at(p,-back),at(q,-back),F,F+h.h,kind,h.paint)
+        wall(s,at(p,-back),at(q,-back),F,F+h.h,kind,kind==='log'?paint:h.paint)
         if(back){
           // Set back under the roof behind a row of posts.
-          wall(s,at(p,0),at(p,-back),F,F+h.h,'log',h.paint);wall(s,at(q,-back),at(q,0),F,F+h.h,'log',h.paint);const n=Math.max(2,Math.round((q-p)/2.7))
+          wall(s,at(p,0),at(p,-back),F,F+h.h,'log',paint);wall(s,at(q,-back),at(q,0),F,F+h.h,'log',paint);const n=Math.max(2,Math.round((q-p)/2.7))
           for(let i=1;i<n;i++){const v=f.P(p+(q-p)*i/n,0,-.15);s.box(colours.oldLog,v[0],F+h.h/2,v[2],.22,h.h,.22)}
           const m=f.P((p+q)/2,0,-.15);s.box(colours.oldLog,m[0],F+h.h-.12,m[2],q-p,.24,.24);const g=f.P((p+q)/2,0,-back/2);s.box(colours.stone,g[0],F-.02,g[2],q-p,.12,back,0,0,.9)
         }
       }
       const cut=m=>{let t=0;for(const [share,,back=0] of parts){t+=share*f.l;if(m<t)return back}return 0}
-      const holes={trim:h.trim,doors:h.doors,lace:h.lace}
+      const holes={trim:h.trim,doors:h.doors,lace:h.lace,shutters:h.shutters}
       for(const [side,m,kind] of h.open)if(side===k){const o=cut(m);hole(s,o?{l:f.l,P:(x,y,z)=>f.P(x,y,z-o)}:f,Math.max(sizes[kind][0]/2+.3,Math.min(f.l-sizes[kind][0]/2-.3,m)),F,kind,holes)}
-      if(h.upper){const o=h.upper.out,[p,q]=corners(l+2*o,d+2*o)[k];wall(s,p,q,F+h.h,high,h.upper.kind,h.paint);if(o&&k==='s'){s.box(colours.board,0,F+h.h,0,l+2*o,.1,d+2*o);const g=face(p,q);hole(s,g,g.l/2,F+h.h+.05,'half',holes)}}
+      if(h.upper){const o=h.upper.out,[p,q]=corners(l+2*o,d+2*o)[k];wall(s,p,q,F+h.h,high,h.upper.kind,paint);if(o&&k==='s'){s.box(colours.board,0,F+h.h,0,l+2*o,.1,d+2*o);const g=face(p,q);hole(s,g,g.l/2,F+h.h+.05,'half',holes)}}
     }
   }
   const D=d+2*(h.upper?.out||0),L=l+2*(h.upper?.out||0)
   if(!h.roof){
-    const hips=h.hip===undefined?D*.42:h.hip,over=h.eaves||.6;thatch(s,L,D,high,rise,{hip:hips,over,snow,tone:h.reed||0x877f70})
-    if(Array.isArray(hips))hips.forEach((v,i)=>{if(!v){const e=i?1:-1;gable(s,e,L,D,high,rise,'log',h.paint);const w=D/2+over,foot=high-over*rise/(D/2)*.8,u=e*(L/2+over);for(const g of [-1,1]){const q=[[u,foot-.2,g*w],[u,foot+.08,g*w],[u,high+rise+.05,0],[u,high+rise-.3,0]],r=[[u,foot-.2,g*w],[u,high+rise-.3,0],[e*L/2,high+rise-.3,0],[e*L/2,foot-.2,g*w]];if(e*g>0)q.reverse();else r.reverse();s.quad(...q,h.reed||0x877f70,.7);s.quad(...r,dark,1.4)}}})
+    const hips=h.hip===undefined?D*.42:h.hip,over=h.eaves||.6;thatch(s,L,D,high,rise,{hip:hips,over,snow,tone:h.reed||reed,moss:.35})
+    if(Array.isArray(hips))hips.forEach((v,i)=>{if(!v){const e=i?1:-1;gable(s,e,L,D,high,rise,'log',paint);const w=D/2+over,foot=high-over*rise/(D/2)*.8,u=e*(L/2+over);for(const g of [-1,1]){const q=[[u,foot-.2,g*w],[u,foot+.08,g*w],[u,high+rise+.05,0],[u,high+rise-.3,0]],r=[[u,foot-.2,g*w],[u,high+rise-.3,0],[e*L/2,high+rise-.3,0],[e*L/2,foot-.2,g*w]];if(e*g>0)q.reverse();else r.reverse();s.quad(...q,h.reed||0x877f70,.7);s.quad(...r,dark,1.4)}}})
     if(h.eaves)for(const e of [-1,1])for(const g of [-1,1])s.box(colours.oldLog,e*(l/2+h.eaves-.3),high/2-.35,g*(d/2+h.eaves-.35),.15,high+.4,.15)
   }else if(h.roof==='board')boards(s,L,D,high,rise,{snow})
-  else{gabled(s,L,D,high,rise,{kind:h.roof,tone:h.tone||shingleTone,over:h.posts?1.5:.5,snow});if(!h.shelter)for(const e of [-1,1])gable(s,e,L,D,high,rise,kindOf(e>0?'e':'w'),h.paint)}
+  else{gabled(s,L,D,high,rise,{kind:h.roof,tone:h.tone||shingleTone,over:h.posts?1.5:h.edge?.8:.5,snow,edge:h.edge});if(!h.shelter)for(const e of [-1,1])gable(s,e,L,D,high,rise,h.gables||kindOf(e>0?'e':'w'),h.gables?colours.log:paint)}
   if(h.posts)for(let u=-l/2+.4;u<=l/2-.3;u+=(l-.8)/8)s.box(colours.oldLog,u,high/2-.45,d/2+1.2,.18,high-.7,.18)
   if(h.porch){const w=d/2+1.05;s.box(colours.board,0,.02,d/2+.6,l-.3,.12,1.2);for(let u=-l/2+.4;u<=l/2-.3;u+=(l-.8)/Math.max(2,Math.round(l/2.6)))s.box(colours.oldLog,u,h.h/2-.15,w,.16,h.h-.3,.16)}
-  for(const q of h.chimneys||[]){s.box(h.roof?0xa8583f:0xd8d2c4,(q-.5)*l,high+rise+.15,d*.06,.7,1.5,.7,0,0,.95);s.box(0x6f665a,(q-.5)*l,high+rise+.92,d*.06,.82,.12,.82)}
+  for(const q of h.chimneys||[]){s.box(h.stack||(h.roof?0xa8583f:0xd8d2c4),(q-.5)*l,high+rise+.15,d*.06,.7,1.5,.7,0,0,.95);s.box(0x6f665a,(q-.5)*l,high+rise+.92,d*.06,.82,.12,.82)}
   if(h.annex)annex(s,h,F,snow);if(h.dormer)dormer(s,h,high,snow)
   if(h.balcony){const u=(h.balcony.at-.5)*l,w=h.balcony.w,y=F+2.85;s.box(0xe9e6de,u,y,d/2+.75,w,.14,1.5);for(const [x,z,W,D2] of [[u,d/2+1.46,w,.07],[u-w/2,d/2+.75,.07,1.4],[u+w/2,d/2+.75,.07,1.4]])s.box(0xe9e6de,x,y+.55,z,W,.85,D2);for(const e of [-1,0,1])s.box(h.trim,u+e*(w/2-.2),F+1.4,d/2+1.35,.2,2.8,.2)}
 }
@@ -105,6 +110,7 @@ export function building(s,h,base=.6,snow=false){
 function annex(s,h,F,snow){
   const q=h.annex,u=(q.at-.5)*h.l,z=h.d/2,c=q.paint||h.paint||colours.board,t=h.trim||0xf0ebe0,y=F+q.h
   s.box(colours.field,u,F/2-.3,z+q.d/2,q.w,F+.62,q.d,0,0,.95)
+  if(q.kind==='box'){s.box(0xc9c0ae,u,F+q.h/2,z+q.d/2,q.w,q.h,q.d,0,0,.95);s.box(0x8f908c,u,y+.06,z+q.d/2,q.w+.4,.14,q.d+.5);const f=face([u-q.w/2,z+q.d],[u+q.w/2,z+q.d]);for(const [i,k] of [[.12,1],[.5,.85]])slab(s,f,q.w*i,q.w*(i+.36),F,F+2.1,.01,.05,0x9b2a22,k);plate(s,f,q.w*.56,q.w*.8,F+1.2,F+1.8,.055,colours.glass);for(const [i,k] of [[0,.5],[1,.25]])s.box(colours.stone,u,F*k-.05,z+q.d+.25+i*.35,q.w,F*k+.1,.36);return}
   if(q.kind==='glass'){
     // Low boards, then panes nearly to the roof.
     for(const [a,b,door] of [[[u-q.w/2,z],[u-q.w/2,z+q.d]],[[u-q.w/2,z+q.d],[u+q.w/2,z+q.d],1],[[u+q.w/2,z+q.d],[u+q.w/2,z]]]){
@@ -135,11 +141,12 @@ function dormer(s,h,high,snow){
 }
 // ---- Little towers on a ridge: the chapel's (a spire and its cross) and the fire shed's (louvres and a vane). y: the ridge.
 export function turret(s,u,y,w,h,spire,paint,kind='cross',snow=false){
+  const needle=kind==='cross'?3:1.5
   const r=w/2,q=[[u-r,r],[u+r,r],[u+r,-r],[u-r,-r]]
   for(let i=0;i<4;i++){const f=face(q[i],q[(i+1)%4]);wall(s,q[i],q[(i+1)%4],y-1.1,y+h,'board',paint);slab(s,f,w*.28,w*.72,y+h*.42,y+h*.82,.03,.1,dark);if(kind!=='cross')for(let k=0;k<3;k++)slab(s,f,w*.28,w*.72,y+h*(.46+k*.12),y+h*(.5+k*.12),.08,.16,0xf0ebe0)}
   const x=s.x,z=s.z;s.x=x+u*s.c;s.z=z-u*s.s;pyramid(s,snow?colours.snow:kind==='cross'?0x5a5046:shingleTone,r+.28,y+h,spire);s.x=x;s.z=z
-  s.pole(colours.iron,[u,y+h+spire-.3,0],[u,y+h+spire+1.5,0],.035,4)
-  if(kind==='cross'){s.lathe(0xb08a3a,u,0,[[y+h+spire+.35,.03],[y+h+spire+.47,.12],[y+h+spire+.6,.03]],6);s.box(colours.iron,u,y+h+spire+1.15,0,.5,.06,.05)}
+  s.pole(colours.iron,[u,y+h+spire-.3,0],[u,y+h+spire+needle,0],kind==='cross'?.055:.035,4)
+  if(kind==='cross'){s.lathe(0xb08a3a,u,0,[[y+h+spire+needle-.12,.03],[y+h+spire+needle,.13],[y+h+spire+needle+.14,.03]],6);s.box(colours.iron,u,y+h+spire+needle+.45,0,.3,.05,.04);s.box(colours.iron,u,y+h+spire+needle+.42,0,.05,.6,.04)}
   else s.box(0xb7bcc0,u+.3,y+h+spire+1.25,0,.62,.3,.03)
 }
 // ---- Mills. The frame is the mill's middle on the ground, its sails to -w. m: a row of vabaohu-place.js mills.
@@ -247,7 +254,7 @@ export function rails(s,line,ground,at=[.5,1],colour=colours.pole,step=2.8){
 }
 // A tall close fence of slanting poles.
 export function highFence(s,line,ground,high=1.9){
-  s.frame();for(const q of along(line,.16)){const y=ground(q.x,q.z),o=.55;s.pole(colours.pole,[q.x-q.dx*o,y,q.z-q.dz*o],[q.x+q.dx*o,y+high*(.95+.1*s.r()),q.z+q.dz*o],.045,3,.7+.45*s.r())}
+  s.frame();for(const q of along(line,.16)){const y=ground(q.x,q.z),o=1.5;s.pole(colours.pole,[q.x-q.dx*o,y,q.z-q.dz*o],[q.x+q.dx*o,y+high*(.95+.1*s.r()),q.z+q.dz*o],.045,3,.7+.45*s.r())}
   for(const q of along(line,2.2)){const y=ground(q.x,q.z);s.pole(colours.oldLog,[q.x,y-.3,q.z],[q.x,y+high+.35,q.z],.09,5)}
 }
 // ---- A pond: flat water in a ring of sod. top: its level.

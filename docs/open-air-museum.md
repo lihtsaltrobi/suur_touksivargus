@@ -11,7 +11,7 @@ How it is made:
 
 - `old-farm-kit.js` and `old-village-kit.js` are the kit: pure geometry, no three.js. `building(sheet, house)` makes a house from its row: walls by side and stretch (log, limestone, boulder, upright or flat boards, brick), roof (thatch, shingle, sheet, boards), openings, porch, dormer, gallery.
 - `vabaohu-art.js` puts all of a tile into one mesh with the shared painted material, in short steps. The sails and the water wheel are meshes of their own.
-- `vabaohu.js` is what goes on there, `vabaohu-rules.js` its rules, `vabaohu-talk.js` the words, `vabaohu-school.js` the lesson.
+- `vabaohu.js` is what goes on there, `vabaohu-rules.js` its rules, `vabaohu-talk.js` the words, `vabaohu-school.js` the lesson, `vabaohu-people.js` the guides, `vabaohu-plan.js` the plan (drawn from this table and the mapped ways in `vabaohu-ways.js`). The road signs to the gate are `signs` in the table.
 - The mapped houses at these places give way (`replaced()` in `city.js`). The museum's working yard west of x −5935 stays as mapped.
 
 To add a house: a row in `houses` with its place, turn, outline, height and use. `tests/vabaohu.test.mjs` says whether it stands on a way, in another house or in a pond.
@@ -42,7 +42,7 @@ West Estonia; at -5301, 703. Farm of a parish clerk: round yard, separate cattle
 
 ### Nuki saunikutalu
 
-West Estonia; at -5242, 673. Cottager's house without a chimney. Source: object page `nuki-saunikutalu`, OpenStreetMap.
+West Estonia; at -5246, 672. Cottager's house without a chimney. Source: object page `nuki-saunikutalu`, OpenStreetMap.
 
 | House | Place (x, z) | Outline, m | Walls | Roof | Height, m |
 |---|---|---|---|---|---|
@@ -62,7 +62,7 @@ North Estonia; at -5170, 566. Yellow boarded house of a well-off farm with a gla
 
 | House | Place (x, z) | Outline, m | Walls | Roof | Height, m |
 |---|---|---|---|---|---|
-| Härjapea elumaja | -5166.2, 574.2 | 14.4 × 10.6 | flat boards | shingle gable | 7.7 |
+| Härjapea elumaja | -5166.2, 574.8 | 14.4 × 10.4 | flat boards | shingle gable | 7.7 |
 | Kutsari rehealune | -5195.7, 547.2 | 10.9 × 9.4 | limestone | shingle gable | 6.4 |
 | harjaait | -5217.3, 561.5 | 16.1 × 7.7 | log | thatch, hipped | 6.2 |
 | harjalaut | -5208, 581.8 | 14.2 × 7 | log | thatch, hipped | 5.8 |
@@ -101,7 +101,7 @@ North Estonia; at -5594, 392. Watermill: limestone below, logs above, wheel and 
 
 | House | Place (x, z) | Outline, m | Walls | Roof | Height, m |
 |---|---|---|---|---|---|
-| Kahala vesiveski | -5585, 392.3 | 11.7 × 8.1 | limestone, logs above | thatch, hipped | 7.9 |
+| Kahala vesiveski | -5585, 392.3 | 11.7 × 8.1 | limestone, logs above | thatch, hipped | 7.2 |
 
 ### Ritsu talu
 
@@ -281,7 +281,7 @@ Single buildings; at -5300, 603. Roadside inn: log rooms, a gallery on posts, a 
 
 | House | Place (x, z) | Outline, m | Walls | Roof | Height, m |
 |---|---|---|---|---|---|
-| Kolu kõrts | -5312.5, 595.5 | 33.4 × 12.9 | log and limestone | thatch, hipped | 9.2 |
+| Kolu kõrts | -5312.5, 595.5 | 33.4 × 12.9 | log and boulder | thatch, hipped | 9.2 |
 | kolutiib | -5325, 588 | 13.4 × 7.4 | log | thatch, hipped | 5.7 |
 
 ### Sutlepa kabel
@@ -290,11 +290,11 @@ Single buildings; at -5356, 458. Log chapel of 1699 with a ridge turret. Source:
 
 | House | Place (x, z) | Outline, m | Walls | Roof | Height, m |
 |---|---|---|---|---|---|
-| Sutlepa kabel | -5344.3, 451.1 | 15 × 9.4 | log | thatch, gable at one end | 8.0 |
+| Sutlepa kabel | -5344.3, 451.1 | 15 × 9.4 | log | thatch, gable at one end | 8.2 |
 
 ### Kuie koolimaja
 
-Single buildings; at -5557, 539. Red village school with a lattice porch. Source: object page `kuie-koolimaja`, OpenStreetMap.
+Single buildings; at -5560, 536. Red village school with a lattice porch. Source: object page `kuie-koolimaja`, OpenStreetMap.
 
 | House | Place (x, z) | Outline, m | Walls | Roof | Height, m |
 |---|---|---|---|---|---|
@@ -323,7 +323,7 @@ Single buildings; at -5718, 561. Collective farm's block of four flats, silicate
 
 | House | Place (x, z) | Outline, m | Walls | Roof | Height, m |
 |---|---|---|---|---|---|
-| Kolhoosi korterelamu | -5712.8, 549.6 | 18.9 × 9.7 | silicate brick | sheet gable | 8.8 |
+| Kolhoosi korterelamu | -5712.8, 549.6 | 18.9 × 9.7 | silicate brick | sheet gable | 8.3 |
 | kolhoosikuur | -5716.5, 524.5 | 13.8 × 6.4 | silicate brick | sheet gable | 3.5 |
 
 ### Tehasemaja

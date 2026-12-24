@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import * as V from '../public/vabaohu-place.js'
 import {kinds} from '../public/herd-rules.js'
-import {ways} from './fixtures/vabaohu-ways.mjs'
+import {ways} from '../public/vabaohu-ways.js'
 
 const lines=ways.map(([w,...line])=>({w,line})),off=(line,x,z)=>{let b=Infinity;for(let i=1;i<line.length;i++){const [a,c]=line[i-1],[d,e]=line[i],k=Math.max(0,Math.min(1,((x-a)*(d-a)+(z-c)*(e-c))/((d-a)**2+(e-c)**2||1)));b=Math.min(b,Math.hypot(x-a-(d-a)*k,z-c-(e-c)*k))}return b}
 const inside=(h,x,z,r=0)=>{const c=Math.cos(h.a),s=Math.sin(h.a),dx=x-h.x,dz=z-h.z;return Math.abs(dx*c-dz*s)<h.l/2+r&&Math.abs(dx*s+dz*c)<h.d/2+r}
