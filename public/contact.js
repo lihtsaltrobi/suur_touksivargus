@@ -37,8 +37,9 @@ material.onBeforeCompile=s=>{
   contactShader(s,`vec2 size=vContactShape.yz,quad=vContactShape.x<.5?size+${f(blob)}:size+${f(reach)};
 	vec2 P=vContactAt*2.*quad;float dark=vContactShape.w,lit=uContactStrength+uContactLamp*vContactWheel.w;
 	if(vContactShape.x<.5){
-	  // A walker's feet or a bike's tyres: an oval, dark over its core and fading out round it.
-	  float r=length(P/max(size,vec2(.01))),away=max(0.,r-1.)*min(size.x,size.y)/${f(blob)};
+	  // A walker's feet or a bike's tyres: an oval, dark over its core and fading out round it. B1965: as far along it as
+	  // across, else a scooter's was cut off straight at both ends.
+	  float r=length(P/max(size,vec2(.01))),away=max(0.,1.-1./max(r,.001))*length(P)/${f(blob)};
 	  contactAlpha=dark*lit*contactProfile(away,uContactSoft);
 	}else{
 	  // Under the body, dark within its sills, fading out past them.
@@ -135,6 +136,15 @@ function skier(o){
   turn.setFromEuler(lean.set(-Math.atan((floor(x+dx,z+dz)-floor(x-dx,z-dz))/2),a,Math.atan((floor(x+dz,z-dx)-floor(x-dz,z+dx))/2)))
   put(x,y+.12,z,turn,0,.14,.6,KINDS.person.dark*(1-up/4),null)
 }
+// B1965: whoever flies or jumps: theirs stays on the ground below too, fainter the higher they are (it hung in the air under
+// a glider's feet). Whether they are off it.
+function aloft(q,o){
+  if(q.glide===undefined&&!q.jump)return false
+  const {x,y,z}=o.position,ground=floor(x,z,y)+.08,up=y-ground
+  if(up<.25)return false
+  if(up<4){turn.setFromEuler(lean.set(0,o.rotation.y,0));put(x,ground+.02,z,turn,0,KINDS.person.core,q.ride?.6:KINDS.person.core,KINDS.person.dark*(1-up/4),null)}
+  return true
+}
 function update(){
   n=0
   if(!mesh)return
@@ -156,8 +166,8 @@ function update(){
       if(!o?.visible||q.room&&q.room!=='city')continue
       if(skiing(q.ride))skier(o)
       else if(q.ride==='Horse'){if(!o.going?.aloft){const {x,y,z}=o.position,s=Math.sin(o.rotation.y)*.55,c=Math.cos(o.rotation.y)*.55;for(const d of [1,-1])person(x-s*d,y,z-c*d)}} // B1800: under its fore and its hind legs
-      else if(q.ride){car(shapeType(q.ride,q.cab,q.color),o);mirror.vehicle(q.ride,o.position.x,o.position.y,o.position.z,o.rotation.y,q.color);if(o.body?.visible)mirror.person(o,o.body,Math.max(0,o.body.position.y))}
-      else{person(o.position.x,o.position.y,o.position.z);mirror.person(o,o.body)}
+      else if(q.ride){if(!aloft(q,o))car(shapeType(q.ride,q.cab,q.color),o);mirror.vehicle(q.ride,o.position.x,o.position.y,o.position.z,o.rotation.y,q.color);if(o.body?.visible)mirror.person(o,o.body,Math.max(0,o.body.position.y))}
+      else{if(!aloft(q,o))person(o.position.x,o.position.y,o.position.z);mirror.person(o,o.body)}
     }
     const cx=camera.position.x,cz=camera.position.z,r2=range*range,near=(x,z)=>(x-cx)**2+(z-cz)**2<=r2
     for(const t of town.tiles.values()){
