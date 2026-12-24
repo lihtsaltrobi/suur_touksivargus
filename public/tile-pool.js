@@ -6,6 +6,8 @@ import {layerUrl} from './tile-prep-rules.js'
 const most=Math.max(1,Math.min(2,(globalThis.navigator?.hardwareConcurrency||2)-1))
 let workers=null,broken=typeof Worker==='undefined',next=0,ids=0
 const waiting=new Map()
+// B1985: fault-report.js hears an Error in the console; a worker's own says where only beside itself.
+const told=e=>console.warn('a tile worker stopped, the page does its work:',Object.assign(Error(e.message||'worker did not start'),e.filename&&{stack:e.filename+':'+e.lineno+':'+e.colno}))
 function start(){
   workers=[]
   for(let k=0;k<most;k++){
@@ -13,7 +15,7 @@ function start(){
     try{w=new Worker(new URL('./tile-worker.js',import.meta.url),{type:'module'})}catch{broken=true;return}
     w.onmessage=({data:m})=>{const p=waiting.get(m.id);if(p){waiting.delete(m.id);p.resolve(m)}}
     // A worker that cannot run (no module workers): every request still waiting goes to the page.
-    w.onerror=e=>{e.preventDefault?.();broken=true;for(const p of waiting.values())p.resolve(null);waiting.clear()}
+    w.onerror=e=>{e.preventDefault?.();told(e);broken=true;for(const p of waiting.values())p.resolve(null);waiting.clear()}
     workers.push(w)
   }
 }

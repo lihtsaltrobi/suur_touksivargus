@@ -11,7 +11,7 @@ import {createHash} from 'node:crypto'
 import {tmpdir} from 'node:os'
 import {pathToFileURL} from 'node:url'
 import {project} from '../public/projection.js'
-import {encodeTile} from '../public/i3s-rules.js'
+import {encodeTile} from './i3s-encode.mjs'
 import {inOldTown} from '../public/oldtown-rules.js'
 
 // DXT1/DXT5 DDS (gzip or plain) to RGB at a texture coordinate, from the full-size level.

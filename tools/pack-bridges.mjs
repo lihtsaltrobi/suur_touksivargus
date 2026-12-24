@@ -3,7 +3,8 @@
 // Leave out asphalt, aprons, bank walls, stairs and buried foundations. No photo atlas.
 import {writeFileSync} from 'node:fs'
 import {gzipSync} from 'node:zlib'
-import {encodeTile,spans} from '../public/i3s-rules.js'
+import {spans} from '../public/i3s-rules.js'
+import {encodeTile} from './i3s-encode.mjs'
 import {source} from './bridge-source.mjs'
 import {fittings} from './fit-bridges.mjs'
 const concrete=0xaaa79c,shadow=0x777a76,stone=0xbcb4a2,steel=0x455b64,blue=0x427d91

@@ -49,7 +49,7 @@ const lift=q=>town.height(q.x,q.z)
 function load(){
   if(P||loading||G.elapsed<failed)return
   loading=true
-  import('./favours-play.js').then(m=>{P=m;loading=false}).catch(e=>{loading=false;failed=G.elapsed+20;console.warn('The favours did not load:',e?.message||e)})
+  import('./favours-play.js').then(m=>{P=m;loading=false}).catch(e=>{loading=false;failed=G.elapsed+20;console.warn('The favours did not load:',e)})
 }
 // Anybody a favour needs: figure and its reactions (folk.js). Their place is the group's.
 function person(kind,who,at,a=0,more={}){

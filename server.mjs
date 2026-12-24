@@ -75,6 +75,7 @@ import {cityModel} from './server/citymodel.mjs'
 import {pace} from './server/msg/pace.mjs'
 import {paceBook} from './server/pace.mjs'
 import {bug} from './server/msg/bug.mjs'
+import {pageFaults,body as faultBody} from './server/page-faults.mjs'
 import {purse,dunRound} from './server/msg/money.mjs'
 import {thief} from './server/msg/thief.mjs'
 import {mobField} from './server/msg/mob.mjs'
@@ -208,6 +209,7 @@ const server=http.createServer(async(req,res)=>{
       return res.writeHead(200,{'Content-Type':'application/json'}).end(JSON.stringify(await debug.note(body)))
     }
     if(req.method==='POST'&&req.url==='/snaps')return await upload(req,res) // B923
+    if(req.method==='POST'&&req.url==='/fault')return await heard(req,res) // B1985
     if(!['GET','HEAD'].includes(req.method))throw status(405)
     if(req.url==='/districts')return res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'public,max-age=3600'}).end(districtMap) // B1740: the outlines of Tallinn's districts for the big map
     if(req.url==='/healthz')return res.writeHead(200,{'Content-Type':'text/plain','Cache-Control':'no-store'}).end(process.env.REVISION||'local')
@@ -312,13 +314,27 @@ const server=http.createServer(async(req,res)=>{
     res.writeHead(code,code===405?{Allow:'GET, HEAD, POST'}:{}).end()
   }
 })
+const ownPage=(from,req)=>origin?from===origin:!from||from==='http://'+req.headers.host||from==='https://'+req.headers.host
 const sockets=new WebSocketServer({server,path:'/',maxPayload:16384,verifyClient:({origin:from,req})=>{
   if(closing)return false // B1374: shutting down, the next task takes new players
   if(peers.size>=48){quiet.hit('warn','ws-rejected',{why:'full',ip:ipTag(req)},'ws full');return false}
-  const ok=origin?from===origin:!from||from==='http://'+req.headers.host||from==='https://'+req.headers.host
+  const ok=ownPage(from,req)
   if(!ok)quiet.hit('warn','ws-rejected',{why:'origin',origin:from,ip:ipTag(req)},'ws origin')
   return ok
 }})
+// B1985: a page tells of a fault in it. 204 whatever became of it, so that nobody can try out what is let through.
+const faults=pageFaults({path:process.env.GRAFFITI_DB})
+setInterval(()=>faults.sweep(),60000).unref()
+async function heard(req,res){
+  const wait=ownPage(req.headers.origin,req)?faults.admit(req):0
+  if(wait===null){
+    const parts=[];let size=0
+    for await(const c of req){size+=c.length;if(size>faultBody)throw status(413);parts.push(c)}
+    let o=null;try{o=JSON.parse(Buffer.concat(parts))}catch{}
+    await faults.take(o)
+  }
+  res.writeHead(204,{'Cache-Control':'no-store'}).end()
+}
 const paint=graffiti(process.env.GRAFFITI_DB)
 paint.prune(Date.now())
 setInterval(()=>paint.prune(Date.now()),30000).unref()
@@ -481,7 +497,7 @@ const skies=climateStore(process.env.GRAFFITI_DB) // B1727: the weather stations
 // B883: the spring bonfire on Stroomi rand; pallets for it are sold in the map's hardware shops.
 const fires=fireKeeper(process.env.GRAFFITI_DB,{shops:shopSource.shops.filter(s=>s.shop==='raud')})
 const sleigh=santaKeeper(process.env.GRAFFITI_DB,santaMode(process.env.SANTA),!!debug||testClock) // B1937
-const stores=[catches,tookassa,crews,skies,fires,sleigh,kept,progress,gearSaved,paint,wall,contest,board,builds,elect,flats,ids,texts,gifts,paces,bugs,money,desk,bourse,work,reps,garage,benchTale,insured,scores,plots,tales,trade,homes,locks,pals,vilks] // B1374: closed on shutdown
+const stores=[catches,tookassa,crews,skies,fires,sleigh,kept,progress,gearSaved,paint,wall,contest,board,builds,elect,flats,ids,texts,gifts,paces,bugs,faults,money,desk,bourse,work,reps,garage,benchTale,insured,scores,plots,tales,trade,homes,locks,pals,vilks] // B1374: closed on shutdown
 texts.prune(Date.now());setInterval(()=>texts.prune(Date.now()),3600000).unref()
 gifts.prune(Date.now());setInterval(()=>gifts.prune(Date.now()),3600000).unref()
 const loot=pickupLedger() // B906

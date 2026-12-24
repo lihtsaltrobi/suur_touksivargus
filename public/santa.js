@@ -104,7 +104,7 @@ function open(){
     // Shot or struck he only shakes his head; the shapes the guns look for stand where he sits.
     seat=group(m.sleigh,0,.55,.36);folk(seat,{name:S.name,talk:false,hit(){const text=S.lineOf('hurt',count++);say(text,5);quote(text)}})
     ys.length=0;lift=wanted()
-  }).catch(e=>{busy=false;failed=G.elapsed+20;console.warn('Santa’s sleigh did not load:',e?.message||e)})
+  }).catch(e=>{busy=false;failed=G.elapsed+20;console.warn('Santa’s sleigh did not load:',e)})
 }
 function close(){hush();for(const g of gifts.splice(0))dispose(g.g);if(m){dispose(m.o);m=null;seat=null}}
 function draw(dt){

@@ -36,7 +36,7 @@ const spotHere=()=>{const id=F.spotAt(p);return id&&free()&&level(id)?id:null}
 function load(){
   if(A||loading||G.elapsed<failed)return
   loading=true
-  import('./fishing-art.js').then(m=>{A=m;loading=false;look=0}).catch(e=>{loading=false;failed=G.elapsed+20;console.warn('The fishing things did not load:',e?.message||e)})
+  import('./fishing-art.js').then(m=>{A=m;loading=false;look=0}).catch(e=>{loading=false;failed=G.elapsed+20;console.warn('The fishing things did not load:',e)})
 }
 const steer=()=>pad.on&&Math.abs(pad.side)>.15?pad.side:(w.keys.has('KeyD')||w.keys.has('ArrowRight')?1:0)-(w.keys.has('KeyA')||w.keys.has('ArrowLeft')?1:0)
 const onTouch=()=>document.body.classList.contains('touch')

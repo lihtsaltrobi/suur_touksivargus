@@ -67,7 +67,7 @@ async function people(){
   }
   for(const [name,x,z,how,stand] of await a.evaluate(async()=>{
     const out=[],at=(n,q,how,s=0)=>q&&out.push([n,q.x+2-2*s,q.z+2-2*s,how,!!s]);const s=await import('./secret-rules.js'),j=await import('./jasper-rules.js'),k=await import('./kapajev-rules.js')
-    at(s.villem.name,s.villem.front,'digit',1);at('Jasper',j.spot||j.site||j.home||j.places?.[0],'arrows');at('Kapajev',k.spot||k.site,'x');return out
+    at(s.villem.name,s.villem.front,'digit',1);at('Jasper',j.spot,'arrows');at('Kapajev',k.spot,'x');return out
   })){
     if(!await meet(name,x,z,stand))continue
     if(o.before){await shot(a,name.split(' ')[0].toLowerCase()+'-enne');await key(a,'Escape');continue}
@@ -81,7 +81,7 @@ async function people(){
 }
 // The plane tickets: the first answer costs, so E alone buys nothing.
 async function cost(){
-  const a=await join('Rein'),d=await a.evaluate(async()=>{const m=await import('./flight-rules.js');return m.desk||m.kiosk});await go(a,d.x,d.z+5,[d.x,d.z])
+  const a=await join('Rein'),d=await a.evaluate(async()=>{const m=await import('./flight-rules.js');return m.desk});await go(a,d.x,d.z+5,[d.x,d.z])
   let q=null;for(let i=0;i<30&&!q;i++){q=await figure(a,'Piletimüüja');await sleep(500)}
   for(const side of [0,1,2,3]){await beside(a,q||d,2.2,side);if(/Lennupiletid/.test(await label(a)))break}
   await key(a,'e',400);if(o.before){await shot(a,'pilet-enne');return}

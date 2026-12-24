@@ -23,7 +23,7 @@ const {browser}=await launch()
 // name( -> timed; `into` marks everything called inside as door work.
 const timed={'places.js':['frontageFor','entrances','makeDoors'],'sign-atlas.js':['spot'],'prims-art.js':['batch','dispose','sign']}
 function boot(){
-  localStorage.setItem('graphics',GRAPHICS);localStorage.setItem('shaderChecks','off')
+  localStorage.setItem('graphics',window.__graphics);localStorage.setItem('shaderChecks','off')
   const now=performance.now.bind(performance),P={};window.__parts=P;window.__builds=[];window.__door=0;window.__painted=[0,0];window.__calls=[]
   const add=(k,ms)=>{if(!window.__rec)return;const q=P[k]??=[0,0,0];q[0]+=ms;q[1]++;if(ms>q[2])q[2]=ms}
   window.__t=(k,f,self,a)=>{
@@ -44,7 +44,7 @@ try{
   const page=await browser.newPage({viewport:{width:1280,height:720}})
   page.on('console',m=>/error|warn/.test(m.type())&&!/GL Driver|GPU stall|Failed to load resource|Info Log/.test(m.text())&&console.log(m.type(),m.text().slice(0,200)))
   page.on('pageerror',e=>console.log('page error',e.message.slice(0,200)))
-  await page.addInitScript({content:'const GRAPHICS='+JSON.stringify(o.graphics)+';('+boot+')()'})
+  await page.addInitScript({content:'window.__graphics='+JSON.stringify(o.graphics)+';('+boot+')()'})
   for(const [file,names] of Object.entries(timed))await page.route('**/'+file,async route=>{
     const r=await route.fetch();let s=await r.text()
     for(const n of names)if(s.includes('export function '+n+'('))s=s.replace('export function '+n+'(','function '+n+'_(')+`\nexport function ${n}(...a){return __t('${n}',${n}_,this,a)}`
