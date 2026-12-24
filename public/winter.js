@@ -279,10 +279,10 @@ const patches={
         float corner=min(abs(j1-${A.GRATE.corner}),abs(j2-${A.GRATE.corner}));bool atCorner=corner<1.2;
         if(atCorner)gp.x=corner;
         kerbed*=(atCorner?1.:step(${F(A.GRATE.clear)},min(j1,j2)))*strips*(1.-junction)*(1.-smoothstep(.3,.9,pix));
-        vec2 gd=abs(gp)-gHalf,gIn=1.-smoothstep(-gPix,gPix,gd),gSlot=1.-smoothstep(-gPix,gPix,gd+.045);
-        float grate=gIn.x*gIn.y*kerbed,bars=mix(.12,smoothstep(.16,.26,abs(fract(gp.x*15.)-.5)),1.-smoothstep(.012,.035,gPix.x));
+        vec2 gd=abs(gp)-gHalf,gIn=1.-smoothstep(-gPix,gPix,gd),gSlot=1.-smoothstep(-gPix,gPix,gd+.035);
+        float grate=gIn.x*gIn.y*kerbed,bars=mix(.15,smoothstep(.26,.34,abs(fract(gp.x*15.)-.5)),1.-smoothstep(.012,.035,gPix.x));
         bed.w=kerbed*(1.-smoothstep(0.,${A.GRATE.stain},length(max(gd,0.)*vec2(.45,1.))));
-        iron=mix(iron,vec4(mix(vec3(.27,.26,.24),mix(vec3(.002),vec3(.09,.085,.08),bars),gSlot.x*gSlot.y),1.),grate);
+        iron=mix(iron,vec4(mix(vec3(.25,.24,.22),mix(vec3(.001),vec3(.042,.04,.037),bars),gSlot.x*gSlot.y),1.),grate);
       }
       if(vPaving>.5){
         // B1411: what the road is made of (road-surface.js classes): 1 concrete, 2 pavers, 3 sett, 4 compacted,
@@ -610,7 +610,7 @@ const patches={
       normal=normalize(normal-(viewMatrix*vec4(roadBump.x,0.,roadBump.y,0.)).xyz);`)
     // B1668: the wheel tracks and the trodden lanes are wet: glossier.
     s.fragmentShader=s.fragmentShader.replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
-      roughnessFactor=mix(mix(roughnessFactor,${F(SNOW.gloss)},snowWet*uSnow),.72,iron.a);`)
+      roughnessFactor=mix(mix(roughnessFactor,${F(SNOW.gloss)},snowWet*uSnow),.8,iron.a);`)
     // B1249: what only lies there in winter is not even in the other seasons' program: fxc works it all out before it finds
     // out that it is multiplied by nought.
     if(!cover.snow.value)s.fragmentShader=s.fragmentShader.replace(/ *\/\/ <winter\n[^]*?\/\/ winter>\n/g,'')
