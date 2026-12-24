@@ -1,5 +1,6 @@
 // B986: a tile's streets from city.js: stand-in houses, the road surface, scooters, traffic, walkers and
 // their animals, signs and verges.
+import {part,steps,saved,fault} from './tile-guard.js'
 import {streetBins} from './street-bins.js'
 import {streetUtilities} from './street-utilities.js'
 import {streetStories} from './street-stories.js'
@@ -136,10 +137,10 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
   t.signals.push(...crossings.lights)
   settleLights([...lit,...crossings.lights],surface.under,crossings.walks) // B1767: the poles on free ground, one for each way in
   for(const s of t.signals)for(const arm of s.arms)for(const q of arm.points)q.y=terrain(t,q.x,q.z)+.08
-  lightArt(t.g,t.signals,(x,z)=>terrain(t,x,z)) // and the poles with their lamps
+  part(t,'valgusfoorid',()=>lightArt(t.g,t.signals,(x,z)=>terrain(t,x,z))) // and the poles with their lamps
   t.yields=crossings.yields
   for(const y of t.yields)for(const q of y.points)q.y=terrain(t,q.x,q.z)+.08
-  const zebraSigns=signArt(t.g,crossings.signs,(x,z)=>terrain(t,x,z))
+  const zebraSigns=part(t,'ülekäigu märgid',()=>signArt(t.g,crossings.signs,(x,z)=>terrain(t,x,z)))||null
   t.crossWalks=crossings.walks
   yield
   const walking=walkerWays(t) // B1778: where people may walk here
@@ -250,6 +251,8 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
         // B1192: each car with its k (jams-rules.js need): 0 the stretch's ordinary ones, 1 and 2 its rush hour ones.
         for(const [walk,need,k] of [...Array(open||roomy?carsOn(way.noise,index):0).fill([false,null,0]),...Array.from({length:rushing},(_,j)=>[false,null,j+1]),...people.map(n=>[true,n])]){
           yield
+          const back=saved(t),first=index // B1979: one that throws is left out (tile-guard.js), and the next is another
+          try{
           if(width<5&&!walk)continue
           const extra=walk&&(walked++>0||!open)
           const seed=index,police=!walk&&seed%8===5,step=gait(seed),id=[t.x,t.z,seed].join(',')
@@ -597,42 +600,43 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
               }else pet.position.y+=lift
             })
           }
+          }catch(e){back();if(index===first)index++;fault(t,walk?'jalakäija':'auto',e,{x:mid[0],z:mid[1]})}
         }
       }
     }
   }
   yield
-  yield* surface.build()
+  yield* steps(t,'teekate',surface.build(),{keep:true}) // B1979: each under a guard (tile-guard.js)
   yield
-  yield* streetSigns(t,inside,distance,streets)
+  yield* steps(t,'tänavasildid',streetSigns(t,inside,distance,streets))
   yield
   // B977: the traffic signs, clear of the street name posts and bus stops; the lamps and adverts below keep clear of them.
-  cameraArt(t,surface.under,inside,(x,z)=>terrain(t,x,z)) // B1695: before the signs, which keep clear of it
-  const poles=signPoles(t,junction.signs,crossings.signs,streets,surface.under,inside)
+  part(t,'kiiruskaamerad',()=>cameraArt(t,surface.under,inside,(x,z)=>terrain(t,x,z))) // B1695: before the signs, which keep clear of it
+  const poles=part(t,'märgipostid',()=>signPoles(t,junction.signs,crossings.signs,streets,surface.under,inside))||[]
   yield
-  roadSignArt(t,poles,(x,z)=>terrain(t,x,z))
+  part(t,'liiklusmärgid',()=>roadSignArt(t,poles,(x,z)=>terrain(t,x,z)))
   yield
-  yield* growVerge(t,sites,inside,distance,clearVerge)
-  yield* roadLamps(t,inside,distance) // B1539: after the verges' furniture, which keeps its spots
+  yield* steps(t,'teeääred',growVerge(t,sites,inside,distance,clearVerge))
+  yield* steps(t,'tänavalambid',roadLamps(t,inside,distance)) // B1539: after the verges' furniture, which keeps its spots
   yield
-  yield* platforms(t,distance)
+  yield* steps(t,'peatused',platforms(t,distance))
   yield
-  yield* adBoards(t,clearVerge,distance,inside) // B1457, clear of the furniture and shelters above; B1617 the other sites
-  yield* posters(t,distance,inside) // B1480: election posters on its lamp posts, shelters and walls
+  yield* steps(t,'reklaamid',adBoards(t,clearVerge,distance,inside)) // B1457, clear of the furniture and shelters above; B1617 the other sites
+  yield* steps(t,'valimisplakatid',posters(t,distance,inside)) // B1480: election posters on its lamp posts, shelters and walls
   yield
   // B1618: more bins and bollards, last, clear of all the rest; then a contact pad under everything that stands there,
   // the traffic lights' poles and the crossings' sign posts too: B1808: they are things like the rest, made solid here,
   // after all that keeps clear of things has found its place, so that nothing in the street moves for it.
-  yield* streetBins(t,inside)
+  yield* steps(t,'prügikastid',streetBins(t,inside))
   yield // B1734: each of these a step
-  yield* streetUtilities(t,inside,distance) // B1279: distribution cabinets and yard transformer houses, padded below too
+  yield* steps(t,'elektrikapid',streetUtilities(t,inside,distance)) // B1279: distribution cabinets and yard transformer houses, padded below too
   yield
-  yield* streetStories(t,inside,distance) // B1283: yards, bike racks, a cart, gloves on posts, bottle bags, leaf piles
+  yield* steps(t,'tänava pisiasjad',streetStories(t,inside,distance)) // B1283: yards, bike racks, a cart, gloves on posts, bottle bags, leaf piles
   yield
-  roadPosts(t,crossings.signs,zebraSigns,(x,z)=>terrain(t,x,z))
+  part(t,'postid',()=>roadPosts(t,crossings.signs,zebraSigns,(x,z)=>terrain(t,x,z)))
   yield
-  yield* contactPads(t)
+  yield* steps(t,'varjud asjade all',contactPads(t))
   yield
-  yield* decals(t,distance,inside) // B1240: oil, gum, chalk and paint on the ground, tags on walls, scraps on lamp posts
-  yield* litter(t) // B1267: fallen leaves under the trees, in the gutters and along the pavement's edge
+  yield* steps(t,'maalingud',decals(t,distance,inside)) // B1240: oil, gum, chalk and paint on the ground, tags on walls, scraps on lamp posts
+  yield* steps(t,'lehed ja praht',litter(t)) // B1267: fallen leaves under the trees, in the gutters and along the pavement's edge
 }

@@ -25,7 +25,9 @@ export const jump=150
 // A tile is ready when all its layers are in and it is built from all of them with no rebuild waiting.
 // Tiles from before B1493 (no layer list) count on being built alone.
 // With relaxed (past soft) only the core layers count.
+// B1979: nor is one waited for whose build failed as a whole (city.js): it is told, and there is nothing more to come.
 export function tileReady(t,relaxed=false){
+  if(t?.failed&&!t.dirty)return true
   return !!t&&!!t.built&&!t.dirty&&(!t.layers||t.layers.every(l=>t.arrived?.has(l)||relaxed&&!core.includes(l)))
 }
 // Every tile around the view (the 3×3 city.js keeps) is ready. dev/debug.js ready() is this plus its own landing.
@@ -41,7 +43,7 @@ export function progress(tiles){
   const list=[...tiles],waiting=new Set()
   let sum=0
   for(const t of list){
-    const layers=t.layers||[],got=layers.filter(l=>t.arrived?.has(l)).length,built=t.built&&!t.dirty?1:0
+    const layers=t.layers||[],got=layers.filter(l=>t.arrived?.has(l)).length,built=(t.built||t.failed)&&!t.dirty?1:0
     sum+=(got+built)/(layers.length+1)
     for(const l of layers)if(!t.arrived?.has(l))waiting.add(l)
     if(!built)waiting.add('build')

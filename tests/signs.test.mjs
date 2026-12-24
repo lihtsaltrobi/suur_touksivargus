@@ -200,7 +200,7 @@ test('B977: the junctions with lights (B1190) get no signs, and the art and the 
   assert.equal(junctionSigns(nodes,lit).signs.length,0)
   const art=read('public/road-art.js'),sig=read('public/signals.js'),geo=read('server/geo.mjs'),sp=read('public/speeding.js')
   assert.ok(art.includes('junctionSigns(streets,[...lit,...crossings.lights],ownTile,t.signs||[])'))
-  assert.ok(art.indexOf('roadSignArt(t,signPoles(')<art.indexOf('yield* roadLamps('),'before the lamps, which keep clear of them')
+  const first=art.indexOf('=>roadSignArt(t,poles'),lamps=art.indexOf(',roadLamps(t,');assert.ok(first>0&&first<lamps,'before the lamps, which keep clear of them')
   assert.ok(sig.includes('r.holding=signHolds(r,seen,time)'))
   assert.ok(geo.includes('tile.signs=signs')&&geo.includes('layLimits(noisy('))
   assert.ok(sp.includes('mapped:mappedNear(ways,p.x,p.z)'),'the fine reads the same limit')

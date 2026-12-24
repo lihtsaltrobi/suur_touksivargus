@@ -8,6 +8,7 @@ import {serves as ermServes} from './erm-rules.js'
 import {typeOf,sizes} from './shop-room-rules.js'
 import {shopRooming} from './shop-room-art.js'
 import {begin,finish} from './build-steps.js'
+import {part,fault} from './tile-guard.js'
 import {place as stand} from './furniture-model.js'
 import {counter,shelves,tone} from './furniture-set.js'
 import {cells} from './near-cells.js'
@@ -123,9 +124,11 @@ export function* hangDoors(g,plan){
     }
     shuts.push(d.info?null:shut)
     const place=d.places[0]
-    if(d.info)sign(at,'i',0,2,0,.6,.6,'#125967','#fff',true)
-    else brandSign(at,place,0,place.sign?2.86:2.75,-.81,3.8,place.sign?.74:.53,'#103b45','#b8fff0')
-    if(d.places.length>1)nameplates(at,d)
+    part({g:at},'ukse silt '+place.name,()=>{
+      if(d.info)sign(at,'i',0,2,0,.6,.6,'#125967','#fff',true)
+      else brandSign(at,place,0,place.sign?2.86:2.75,-.81,3.8,place.sign?.74:.53,'#103b45','#b8fff0')
+      if(d.places.length>1)nameplates(at,d)
+    },d)
     yield
   }
   yield* batching(g)
@@ -169,7 +172,7 @@ export function makeDoors(town){
       doorStats.steps++;doorStats.longest=Math.max(doorStats.longest,now-at);at=now
       if(done){job.done=true;job.made=value}
     }while(!job.done&&at-start<time)
-  }catch(e){console.warn('doors',e);job.t.doorSources=job.sources;drop()}
+  }catch(e){fault(job.t,'uksed',e);job.t.doorSources=job.sources;drop()}
 }
 // The new doors take the place of the old in the step that rooms, leaves and shutters look at them in (main.js onUi).
 function swap({t,made,sources}){

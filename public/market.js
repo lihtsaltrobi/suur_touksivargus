@@ -2,6 +2,7 @@ import {T,group,box,cyl,spire,orb,sign,person,bakedGeometry,dispose} from './art
 import {owns} from './venues.js'
 import {now as today} from './season.js'
 import {wardrobe} from './crowd.js'
+import {part} from './tile-guard.js'
 import {open,square,goods,shops,nearest,looking,buy,take,settle} from './market-rules.js'
 import {huts,shows,foodGoods,stage,carousel,train,poles,strings,tables,local,facing,taken} from './market-layout.js'
 import {fetchModels,loaded,shared,pot,put,putFigure,mesh,sparks,field,sheetMesh} from './market-art.js'
@@ -133,7 +134,7 @@ export function* market(t,solid,now=Date.now()){
     box(s,0x4a2a1a,0,e.y,e.z+.03,e.w+.1,.42,.04)
     sign(s,text,0,e.y,e.z,e.w,.34,'#5a1a1f','#ffe9b0').rotation.y=Math.PI
     yield
-    const o=seller(h.k,h),u=(h.k%3-1)*.35,q=local(h,u,h.kind==='Booth'?.1:0);putFigure(fine,o.geo,{...place(q.x,q.z,h.a),y:p.y+.1},.5+h.k*.137%1,.36)
+    const o=part(t,'jõuluturu müüja',()=>seller(h.k,h),h),u=(h.k%3-1)*.35,q=local(h,u,h.kind==='Booth'?.1:0);if(o)putFigure(fine,o.geo,{...place(q.x,q.z,h.a),y:p.y+.1},.5+h.k*.137%1,.36)
     yield
   }
   const c=place(square.x,square.z)
@@ -147,7 +148,8 @@ export function* market(t,solid,now=Date.now()){
   yield* put(big,M.Stage.parts,st,{light:[[-1.8,4,-1.4,1.8],[1.8,4,-1.4,1.8],[0,3.6,.8,1.6],[0,2,-3.6,.8],...[-1,0,1].flatMap(u=>[-1.6,1.6].map(v=>[u*2.8,6.4,v,.5])),[-4.8,3,-1,.6],[4.8,3,-1,.6]],only:all});spread(M.Stage.bulbs,lamps,st,.9)
   // The children's choir in white with candles.
   for(let k=0;k<5;k++){
-    const q=local(stage,(k-2)*.75,.1+Math.abs(k-2)*.22),o=posed(k%4,{model:1,skin:[0,2,0,3,2][k],hair:(k*3)%8,hairColor:k*2%7,gear:2,bag:3,jewel:0,fit:[8,4,3,4,2,2]},o=>{const {arms,forearms,body}=o.userData.joints;for(const s of [0,1]){arms[s].rotation.set(.75,0,(s?-1:1)*.28);forearms[s].rotation.set(1,0,0)}cyl(body,0xf4efe2,0,1.02,-.34,.05,.2,.05);cyl(body,0xf0b83c,0,1.93,0,.42,.05,.42);return null})
+    const q=local(stage,(k-2)*.75,.1+Math.abs(k-2)*.22),o=part(t,'jõuluturu laululaps',()=>posed(k%4,{model:1,skin:[0,2,0,3,2][k],hair:(k*3)%8,hairColor:k*2%7,gear:2,bag:3,jewel:0,fit:[8,4,3,4,2,2]},o=>{const {arms,forearms,body}=o.userData.joints;for(const s of [0,1]){arms[s].rotation.set(.75,0,(s?-1:1)*.28);forearms[s].rotation.set(1,0,0)}cyl(body,0xf4efe2,0,1.02,-.34,.05,.2,.05);cyl(body,0xf0b83c,0,1.93,0,.42,.05,.42);return null}),q)
+    if(!o)continue
     const at={...place(q.x,q.z,stage.a),y:st.y+1};putFigure(fine,o.geo,at,k*.21,.35);const w=local(stage,(k-2)*.75,.1+Math.abs(k-2)*.22-.34);lamps.push([w.x-square.x,at.y+1.18,w.z-square.z,1,0])
     yield
   }
@@ -168,7 +170,8 @@ export function* market(t,solid,now=Date.now()){
   yield
   const people=[]
   for(const q of crowd()){
-    const {geo,at}=shopper(q),p=place(q.x,q.z,q.a),from=folk.n,count=putFigure(folk,geo,p,q.seed*.137%1,.24)
+    const one=part(t,'jõuluturu külaline',()=>shopper(q),q);if(!one)continue
+    const {geo,at}=one,p=place(q.x,q.z,q.a),from=folk.n,count=putFigure(folk,geo,p,q.seed*.137%1,.24)
     people.push({...q,y:p.y+base,from,count})
     if(at){const s=Math.sin(q.a),c=Math.cos(q.a);steam.push([p.x+at[0]*c+at[2]*s,p.y+at[1]+.12,p.z-at[0]*s+at[2]*c,1,0])}
     yield

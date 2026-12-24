@@ -12,6 +12,8 @@ import {nearby,stops,platform} from './rail.js'
 import {decksOf} from './platform-rules.js'
 import {fineGround,terrain,road,footing,datum,railHeight,tramHeight,prepareKerbs} from './streets.js'
 import {begin,late} from './build-steps.js'
+import {part,steps,fault} from './tile-guard.js'
+import './tile-faults.js'
 import {prepare,underDeck,followStreets,nearest} from './grades.js'
 import {railBridges} from './rail-bridge.js'
 import {splitSkybridge} from './skybridge-rules.js'
@@ -143,7 +145,7 @@ const stands=(tile,b,streets)=>!dropped(tile,b,streets)
 // B1413: the steps of one LoD2 house stand on the ground under its first step, and hide the walls inside
 // each other only while all of them stand (a street may take a low wing).
 const sizeOf=l=>Math.abs(l.reduce((s,p,k)=>k?s+l[k-1][0]*p[1]-p[0]*l[k-1][1]:0,0))
-function steps(tile,blocks,streets){
+function stepped(tile,blocks,streets){
   const houses=new Map(),out=new Map()
   for(const b of blocks)if(b.step)(houses.get(b.step)||houses.set(b.step,[]).get(b.step)).push(b)
   for(const parts of houses.values()){
@@ -228,7 +230,7 @@ function* markers(t,plugins){
     if(m.door||!owns(t.x,t.z,x,z))continue
     yield
     t.keep.push([x,z,2.5])
-    game.scenery?.(t)
+    part(t,'mängu '+game.id+' koht',()=>game.scenery?.(t),{x,z})
     yield
     const g=group(t.g,x,t.height(x,z),z)
     cyl(g,m.color,0,.12,0,2.1,.08,2.1)
@@ -466,10 +468,11 @@ export function city(root,plugins,warm=()=>()=>true){
   }
   // B1385: builds a tile piece by piece. The tile keeps its former streets, houses and traffic until the new ones
   // are complete: those grow on `next`, which answers everything else from the tile itself.
+  function* until(ready){while(!ready())yield 'wait'}
   function* assemble(tile0){
     let t=tile0
     const {tile,streets,houses,oldtown,terrain:grid,cover,water}=t.pending
-    t.pending={};t.dirty=false
+    t.pending={};t.dirty=false;t.failed=null
     if(tile){
       for(const field of ['rails','trams','stops','labels','details','sea','places','areas','bans','gates','housing','kinds','fronts','crossings','signs','cameras','atms'])t[field]=tile[field]||[] // B978: crossings, B977: signs
       t.plaza=tile.plaza||null // B1481
@@ -584,42 +587,43 @@ export function city(root,plugins,warm=()=>()=>true){
     t.plates=[];t.numbered=[]
     const fitted=model.attach(t,G.quality) // B1534: only the visible bridge details change
     if(!t.painting?.sea)bay(t) // B1728: else once its shore comes with the ground's paint (painted())
-    yield* pondSteps(t);waterBridges(t,fitted) // B1500: a deck and railings for a bridge over water
+    yield* steps(t,'tiigid',pondSteps(t));part(t,'veesillad',()=>waterBridges(t,fitted)) // B1500: a deck and railings for a bridge over water
     yield
-    platform(t,solid)
+    part(t,'perroon',()=>platform(t,solid))
     yield
-    if(!t.x&&!t.z)yield* officeSteps(t,plugins)
+    if(!t.x&&!t.z)yield* steps(t,'kontor',officeSteps(t,plugins))
     yield
-    yield* markers(t,plugins)
+    yield* steps(t,'mängude kohad',markers(t,plugins))
     yield
-    hermann(t)
-    monument(t,solid);victory(t,solid);locomotive(t,solid) // B1451
-    yield* market(t,solid)
-    arch(t);grocery(t,solid);portals(t,solid);songArch(t,solid);pier(t,solid)
+    // B1979: each part under a guard (tile-guard.js): what throws is left out and told, the rest of the tile stands.
+    part(t,'Pikk Hermann',()=>hermann(t))
+    part(t,'monument',()=>monument(t,solid));part(t,'võidusammas',()=>victory(t,solid));part(t,'vedur',()=>locomotive(t,solid)) // B1451
+    yield* steps(t,'jõuluturg',market(t,solid))
+    part(t,'jooksu kaar',()=>arch(t));part(t,'toidupood',()=>grocery(t,solid));part(t,'tunneli suud',()=>portals(t,solid));part(t,'laulukaar',()=>songArch(t,solid));part(t,'kai',()=>pier(t,solid))
     yield
-    yield* balta(t)
-    yield* jogeva(t) // B1431
-    tartuJaam(t) // B1612
-    erm(t) // B1613
-    yield* landmarks(t) // B1414
+    yield* steps(t,'Balti jaam',balta(t))
+    yield* steps(t,'Jõgeva väljak',jogeva(t)) // B1431
+    part(t,'Tartu jaam',()=>tartuJaam(t)) // B1612
+    part(t,'ERM',()=>erm(t)) // B1613
+    yield* steps(t,'maamärgid',landmarks(t)) // B1414
     yield
-    serviceBuildings(t,solid)
+    part(t,'teenindusmajad',()=>serviceBuildings(t,solid))
     yield
-    if(byHills(t))while(!hillsReady())yield 'wait' // B1888: the lifts' models, asked for by a slope only
-    pistes(t,solid)
-    yield* hills(t,solid)
-    trails(t) // B1812
-    for(const f of floors){const job=f(t);if(job?.next)yield* job} // B1802: a large one comes in steps
+    if(byHills(t))yield* steps(t,'suusatõstukite mudelid',until(hillsReady)) // B1888: the lifts' models, asked for by a slope only
+    part(t,'suusanõlvad',()=>pistes(t,solid))
+    yield* steps(t,'suusamäed',hills(t,solid))
+    part(t,'suusarajad',()=>trails(t)) // B1812
+    for(const f of floors){const name='põrand '+(f.name||'?'),job=part(t,name,()=>f(t));if(job?.next)yield* steps(t,name,job)} // B1802: a large one comes in steps
     yield
-    railBridges(t,solid,fitted)
-    skybridge(t)
+    part(t,'raudteesillad',()=>railBridges(t,solid,fitted))
+    part(t,'galerii',()=>skybridge(t))
     yield
-    yield* roadDecks(t,fitted)
+    yield* steps(t,'sillatekid',roadDecks(t,fitted))
     yield
     const surfaceStreets=t.ways.filter(w=>w.passage===false)
     t.under=yield* planning((t.blocks||[]).filter(b=>!b.old),[...t.ways,...t.reach||[]]) // B1751
     yield
-    const stepped=steps(t,t.blocks||[],surfaceStreets)
+    const terraces=part(t,'majade astmed',()=>stepped(t,t.blocks||[],surfaceStreets))||new Map()
     yield
     t.house=housingTypes(t,(x,z)=>Math.min(60,...surfaceStreets.map(w=>distance(w.line,x,z,60)-w.width/2)))
     t.faces.grounds((x,z)=>terrain(t,x,z)) // B1284: the plinth's foot and the grime's follow the ground
@@ -628,27 +632,27 @@ export function city(root,plugins,warm=()=>()=>true){
     const carriageways=[...t.ways,...t.reach||[]].filter(w=>w.width>3&&!w.passage&&!w.tunnel&&!w.bridge)
     t.faces.pavements((x,z)=>Math.min(30,...carriageways.map(w=>distance(w.line,x,z,30)-w.width/2)),(x,z,y)=>footing(t,x,z,y))
     t.old.pavements((x,z,y)=>footing(t,x,z,y))
-    for(const b of t.blocks||[]){yield;yield* footprint(t,b,surfaceStreets,stepped.get(b))}
-    patkuli(t) // B1467, B1468: after the houses, for the passage through one
-    plaza(t) // B1481
+    for(const b of t.blocks||[]){yield;yield* steps(t,'maja',footprint(t,b,surfaceStreets,terraces.get(b)),{where:{x:b.line?.[0]?.[0],z:b.line?.[0]?.[1]}})}
+    part(t,'Patkuli trepp',()=>patkuli(t)) // B1467, B1468: after the houses, for the passage through one
+    part(t,'väljak',()=>plaza(t)) // B1481
     yield
-    yield* storefronts(t,solid,inside) // B909, after the footprints it may hang a front on
+    yield* steps(t,'poefassaadid',storefronts(t,solid,inside)) // B909, after the footprints it may hang a front on
     // Each station is drawn by the tile that holds its centre, unless a tall building stands there.
-    for(const f of t.fuel)if(Math.round(f[0]/300)*300===t.x&&Math.round(f[1]/300)*300===t.z&&!t.solids.some(b=>inside(b,f[0],f[1],2)))fuelStation(t,f,solid,burned,clock)
+    for(const f of t.fuel)if(Math.round(f[0]/300)*300===t.x&&Math.round(f[1]/300)*300===t.z&&!t.solids.some(b=>inside(b,f[0],f[1],2)))part(t,'tankla',()=>fuelStation(t,f,solid,burned,clock),{x:f[0],z:f[1]})
     yield
-    if(t.atms?.length){streetAtms(t);yield} // B1909: after what has walls, before the cars and the street's things, which make room
-    yield* carParks(t) // B959, B1443
+    if(t.atms?.length){part(t,'pangaautomaadid',()=>streetAtms(t));yield} // B1909: after what has walls, before the cars and the street's things, which make room
+    yield* steps(t,'parklad',carParks(t)) // B959, B1443
     yield
-    if(t.yards){yards(t);yield} // B1774
-    while(t.painting?.stone&&!painted(t))yield 'wait' // B1276: what grows by the streets keeps off the stone
-    yield* houseSigns(t);delete t.numbered;yield // B1763: before the posts, which stand where no house says the names
-    yield* roads(t,heightAt,stolen,fallen,walls,watched)
-    yield* t.faces.meshes(t.g);yield
-    yield* t.old.meshes(t.g);delete t.faces;delete t.old;yield
-    {const spots=t.keep.filter(k=>k[3]!=='car');t.kits.signs.finish(t.g,spots);yield;yield* t.kits.meshes(t.g,spots)} // B1964: a car at the kerb takes no door off the house behind it
+    if(t.yards){part(t,'tanklate õued',()=>yards(t));yield} // B1774
+    if(t.painting?.stone)yield* steps(t,'sillutis',until(()=>painted(t)),{keep:true}) // B1276: what grows by the streets keeps off the stone
+    yield* steps(t,'majanumbrid',houseSigns(t));delete t.numbered;yield // B1763: before the posts, which stand where no house says the names
+    yield* steps(t,'tänavad',roads(t,heightAt,stolen,fallen,walls,watched),{keep:true})
+    yield* steps(t,'fassaadid',t.faces.meshes(t.g),{keep:true});yield
+    yield* steps(t,'vanalinna majad',t.old.meshes(t.g),{keep:true});delete t.faces;delete t.old;yield
+    {const spots=t.keep.filter(k=>k[3]!=='car');part(t,'poesildid',()=>t.kits.signs.finish(t.g,spots));yield;yield* steps(t,'fassaadide detailid',t.kits.meshes(t.g,spots),{keep:true})} // B1964: a car at the kerb takes no door off the house behind it
     delete t.kits;yield
-    yield* batching(t.g,100,(x,z)=>terrain(t,x,z));yield // B1243: the things' grime is measured from the ground
-    while(!painted(t))yield 'wait' // B1728: the sea comes in here, before the tile is frozen
+    yield* steps(t,'ühendamine',batching(t.g,100,(x,z)=>terrain(t,x,z)),{keep:true});yield // B1243: the things' grime is measured from the ground
+    yield* steps(t,'maapinna värv',until(()=>painted(t)),{keep:true}) // B1728: the sea comes in here, before the tile is frozen
     freeze(t.g) // B1703: what is built does not move; its matrices are made once (freeze.js)
     clearOut(t.g) // B1837: and the holders the merging left empty are not walked each frame
     // B1836: behind the loading screen a tile no longer waits for its programs: they are started all the same, the
@@ -671,12 +675,13 @@ export function city(root,plugins,warm=()=>()=>true){
     if(building?.next)for(const g of [building.next.g,building.next.dynamic])g&&dispose(g)
     building=null
   }
+  const WAITS=30000
   let idle,sharing=false,rushing=false,settled=false,vx=0,vz=0,air=false
   // B1837: the ms a frame takes here and a tile's build has taken, for a build that keeps up with a drive (allowance()).
   let pace=16,frameAt=0,usual=600
   const rest=()=>building?Math.max(usual*.15,usual-building.ms):0
   function construct(x,z,slack){
-    const all=[...tiles.values()],s=air?Math.min(AHEAD,sky.aim/Math.hypot(vx,vz)):AHEAD,missing=air?[]:all.filter(t=>!t.built).map(t=>({t,eta:arrival(t,x,z,vx,vz)})).filter(q=>q.eta>0&&q.eta<=REACH).sort((a,b)=>a.eta-b.eta)
+    const all=[...tiles.values()],s=air?Math.min(AHEAD,sky.aim/Math.hypot(vx,vz)):AHEAD,missing=air?[]:all.filter(t=>!t.built&&!t.failed).map(t=>({t,eta:arrival(t,x,z,vx,vz)})).filter(q=>q.eta>0&&q.eta<=REACH).sort((a,b)=>a.eta-b.eta)
     // What there is to do until the first missing tile on the way stands: the one in hand, then that one.
     const eta=missing[0]?.eta??Infinity,left=rest()+(missing[0]&&missing[0].t!==building?.t?usual:0)
     const {next,drop:giveUp}=choose(all,building?.t,x,z,x+vx*s,z+vz*s,air,{vx,vz,done:building?building.ms/usual:1,late:left>eta*400})
@@ -690,8 +695,13 @@ export function city(root,plugins,warm=()=>()=>true){
     const budget=slack??allowance({under:!t.built&&standing(t,x,z,40),on:!t.built&&standing(t,x,z,8),pace,left,eta,soon:!t.built&&(air?Math.hypot(t.x-x,t.z-z)<sky.view:standing(t,x+vx*4,z+vz*4,40)),rushing,first:!settled,built,doors:sharing,air})
     try{
       for(let step=0;;step++){
+        // B1979: what a part waits for (a model, the ground's paint) may never come: past WAITS ms of it the part fails where
+        // it waits (tile-guard.js leaves it out) instead of holding this tile and all after it for good.
+        if(!building.waiting)building.waited=0
+        else if(step===0){building.waited+=Math.min(100,start-(building.at??start))}
+        building.at=start
         begin()
-        const {done:over,value}=building.work.next()
+        const {done:over,value}=building.waited>WAITS?(building.waited=0,building.work.throw(new Error('ootas üle '+WAITS/1000+' s'))):building.work.next()
         if(over){const took=building.t.buildMs=building.ms+performance.now()-start;usual+=(Math.min(6000,Math.max(100,took))-usual)*.4;building=null;return}
         // B1356: an urgent tile may finish geometry in one frame, but GPU
         // compilation needs the browser back. Never spin on an unready program.
@@ -699,7 +709,7 @@ export function city(root,plugins,warm=()=>()=>true){
         if(building.waiting||performance.now()-start>budget)break
       }
       building.ms+=performance.now()-start
-    }catch(e){console.warn('tile',e);drop()}
+    }catch(e){const {t}=building;t.failed=fault(t,'kogu ruut',e);drop()} // B1979: nobody waits for it at the loading screen (loading-rules.js)
   }
   const preview=previewTiles(),moving=velocity()
   let leadKept=null
@@ -723,6 +733,7 @@ export function city(root,plugins,warm=()=>()=>true){
   // Burned pump islands, by id, with the time they are back in service.
   const burned=new Map()
   let clock=0
+  const broken=new WeakSet()
   const pumps=id=>[...tiles.values()].flatMap(t=>t.pumps).filter(q=>q.id===id)
   // Whether a trolley wire runs within r metres of a point.
   const wires=(x,z,r)=>(current(x,z)?.details||[]).some(([kind,a,b,u,v])=>kind==='wire'&&distance([[a,b],[u,v]],x,z)<r)
@@ -822,7 +833,7 @@ export function city(root,plugins,warm=()=>()=>true){
       const boxes=transit.boxes()
       throngs(tiles.values(),time,x,z) // B1475: which street walkers are out now
       jams(tiles,time,x,z,obstacles,watched,boxes) // B1192: the red lights' stop lines, and which cars are out now; B1190: a siren's claim in boxes
-      for(const t of tiles.values())for(const fn of t.traffic)fn(time,x,z,obstacles,horn,boxes,players)
+      for(const t of tiles.values())for(const fn of t.traffic)if(!broken.has(fn))try{fn(time,x,z,obstacles,horn,boxes,players)}catch(e){broken.add(fn);fault(t,'liikleja',e)} // B1979: it stands still, the rest drive on
       obstacles.length=0
     }}
 }

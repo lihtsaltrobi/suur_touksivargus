@@ -4,6 +4,7 @@
 // back, rooftop units, a parking deck on a raised part and cars in the car parks. A handful of meshes a building:
 // walls, glass, trim and roofs are one sheet each, the boxes are batched with the tile.
 import {T,group,box,cyl,sign} from './art.js'
+import {part} from './tile-guard.js'
 import {paint,sheet} from './rita-art.js'
 import {within} from './roadway.js'
 import {parse,owner,bays,distance} from './landmark-rules.js'
@@ -175,8 +176,10 @@ export function* landmarks(t){
   for(const e of t.marks||[]){
     yield
     const [ox,oz]=owner(e.middle)
-    if(ox===t.x&&oz===t.z)(e.church?church:e.house?townhouse:building)(t,e) // B1456: a church has its own model, B1458: a street house too
-    if(ox===t.x&&oz===t.z&&e.fountain)kissFountain(t,e) // B1607
-    parked(t,e)
+    part(t,'maamärk '+(e.name||e.id||''),()=>{ // B1979
+      if(ox===t.x&&oz===t.z)(e.church?church:e.house?townhouse:building)(t,e) // B1456: a church has its own model, B1458: a street house too
+      if(ox===t.x&&oz===t.z&&e.fountain)kissFountain(t,e) // B1607
+      parked(t,e)
+    },{x:e.middle[0],z:e.middle[1]})
   }
 }

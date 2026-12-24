@@ -29,5 +29,5 @@ test('late() goes by the time since the step began, and a paused job done at onc
   assert.equal(finish(function*(){yield;yield;return 5}()),5)
 })
 test('the builder tells when each step begins',()=>{
-  assert.match(readFileSync(new URL('../public/city.js',import.meta.url),'utf8'),/begin\(\)\s+const \{done:over,value\}=building\.work\.next\(\)/)
+  assert.match(readFileSync(new URL('../public/city.js',import.meta.url),'utf8'),/begin\(\)\s+const \{done:over,value\}=.*building\.work\.next\(\)/)
 })

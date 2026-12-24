@@ -5,6 +5,7 @@ import {fakeCanvas} from './helpers/canvas.mjs'
 import {T} from '../public/art.js'
 import {market,built,solids,crowd} from '../public/market.js'
 import {looks,marketLight,fetchModels} from '../public/market-art.js'
+import {faults} from '../public/tile-guard.js'
 import {huts,shows,foodGoods,train,poles,tables} from '../public/market-layout.js'
 
 const tile=()=>({x:600,z:0,g:new T.Group(),height:()=>0,keep:[],solids:[]})
@@ -37,6 +38,19 @@ test('a tile builds the market in small steps and ends with a handful of meshes'
   for(const m of big)for(const v of m.geometry.attributes.position.array)if(!Number.isFinite(v))assert.fail(m.name)
 })
 
+// B1979: as B1962 did it, a seller throws.
+test('a seller that throws is left out and told, and the market stands',async t=>{
+  globalThis.document=fakeCanvas();t.mock.method(console,'error',()=>{})
+  const h=huts[2],{k}=h;let once=true
+  Object.defineProperty(h,'k',{configurable:true,get(){if(once){once=false;throw TypeError('matrixOf is not a function')}return k}})
+  t.after(()=>{delete globalThis.document;built.clear();Object.defineProperty(h,'k',{value:k,writable:true,enumerable:true,configurable:true});faults.length=0})
+  await fetchModels()
+  const area=tile(),steps=market(area,solid,winter);for(let r=steps.next();!r.done;r=steps.next());
+  assert.equal(faults.length,1);assert.equal(faults[0].part,'jõuluturu müüja');assert.deepEqual(faults[0].tile,[600,0]);assert.deepEqual([faults[0].x,faults[0].z],[Math.round(h.x),Math.round(h.z)])
+  assert.equal(console.error.mock.callCount(),1)
+  assert.ok(area.g.getObjectByName('Jõuluturu kaup')&&area.g.getObjectByName('Jõuluturu rahvas'))
+  assert.equal([...built][0].people.length,crowd().length)
+})
 test('closed markets and other tiles add no work to the build queue',()=>{
   for(const [area,time] of [[tile(),Date.parse('2026-07-01')],[{...tile(),x:0},winter]]){
     assert.equal(market(area,solid,time).next().done,true)
