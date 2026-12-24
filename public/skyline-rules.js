@@ -108,6 +108,9 @@ export function roofOf({w,d,h,tone}){
   const rise=point?Math.min(short*ROOF.point,h*ROOF.pointShare):Math.min(short*ROOF.slope,h*ROOF.share,10)
   return {eaves:h-rise,rise,point}
 }
+// B1963: whether an old town box is a house that oldtown-far.bin has by its own shape: a pitched one that is no slim tower, or a
+// block round a yard. The shafts under the spires and the pointed wall towers stay boxes.
+export const ownHouse=({w,d,h,tone},k)=>!!(tone[k]&PITCHED)&&!roofOf({w:w[k],d:d[k],h:h[k],tone:tone[k]})?.point
 // What a block becomes in the packed file, or null where something else stands for it. block: the box with its height
 // h; old: in the old town or on Toompea; church: on a mapped church; spires: the pointed tops with their cut (the
 // height the shaft under them ends at). The laser survey gives a church's tower as a block up to the spire's tip and
@@ -240,9 +243,10 @@ export const NEAREST=240
 const BITS=65536
 let keys=new Float64Array(0)
 const room=n=>keys.length<n?keys=new Float64Array(n):keys
-export function pick({boxes,spires},x,z,level=0,nearest=NEAREST){
+export function pick({boxes,spires},x,z,level=0,nearest=NEAREST,taken=null){
   const {max,angle,far}=budget(level),chosen=[],key=room(boxes.n)
   for(let k=0;k<boxes.n;k++){
+    if(taken?.[k])continue
     const dx=boxes.x[k]-x,dz=boxes.z[k]-z
     if(Math.abs(dx)>far||Math.abs(dz)>far)continue
     const d=Math.sqrt(dx*dx+dz*dz)
@@ -432,6 +436,19 @@ export const WINDOW={storey:3.1,bay:3.4,lit:.55,old:.6}
 export const windowDensity=({home=0,office=0}={})=>clamp(home*.6+office*.35,0,.5)
 
 const f=v=>(+v).toFixed(4)
+// B1963: by day too: dark glass, `GLASS_SHARE` of it, over the plaster. The colours are what the near houses' pictures come to on the
+// average (linear): red tiles with the shade between them, a pane with its bars.
+export const RED=[.40,.075,.035],GLASS=[.05,.065,.085],GLASS_SHARE=.8,OLD_WINDOW={storey:3.3,bay:2.9}
+// skyCell: a wall's place in bays and storeys. skyPane: how much of the pixel is window, 0-1: the pane's edges are as soft as a pixel is
+// wide, and where a bay is hardly a pixel wide the wall takes the windows' mean, so nothing flickers.
+export const panes=`
+vec2 skyCell(vec3 face){return face.xy/mix(vec2(${f(WINDOW.bay)},${f(WINDOW.storey)}),vec2(${f(OLD_WINDOW.bay)},${f(OLD_WINDOW.storey)}),step(1.5,face.z));}
+float skyBand(float v,float a,float b,float w){return clamp((min(v+w*.5,b)-max(v-w*.5,a))/w,0.,1.);}
+float skyPane(vec3 face){
+  float old=step(1.5,face.z);vec2 cell=skyCell(face),v=fract(cell),w=max(fwidth(cell),vec2(1e-3)),x=mix(vec2(.22,.78),vec2(.33,.67),old),y=mix(vec2(.3,.78),vec2(.26,.74),old);
+  float sharp=skyBand(v.x,x.x,x.y,w.x)*skyBand(v.y,y.x,y.y,w.y),mean=(x.y-x.x)*(y.y-y.x);
+  return mix(sharp,mean,smoothstep(.45,.95,max(w.x,w.y)));
+}`
 export const glsl=`
 uniform vec2 skyZone; // zone()
 uniform vec4 skyFrom,skyTo;uniform float skyTurn; // turn()
