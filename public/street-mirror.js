@@ -6,14 +6,16 @@
 import * as T from './vendor/three.module.min.js'
 import {cityMirror} from './city-mirror.js'
 import {hulls} from './thing-rules.js'
-import {BOXES,MOST,REACH,shelf,windows,walls} from './street-mirror-rules.js'
+import {BOXES,MOST,REACH,SIZE,FOLK,shelf,windows,walls} from './street-mirror-rules.js'
 
-export const street={...cityMirror,cityShare:{value:new T.Vector2(0,1)},boxes:{value:0},boxAt:{value:new Float32Array(BOXES*4)},boxTurn:{value:new Float32Array(BOXES*4)},boxLook:{value:new Float32Array(BOXES*4)}}
+export const street={...cityMirror,cityShare:{value:new T.Vector2(0,1)},boxes:{value:0},boxAt:{value:new Float32Array(BOXES*4)},boxTurn:{value:new Float32Array(BOXES*4)},boxLook:{value:new Float32Array(BOXES*4)},
+  folkAt:{value:new Float32Array(BOXES*4).fill(-1)},folkPose:{value:new Float32Array(BOXES*4)}} // B1961
+const figures=[] // B1961: the people handed in this frame, by the number their boxes keep
 const list=shelf(),paint=new T.Color(),state={on:true,cap:BOXES,open:false}
 let eye=null,fx=0,fz=0
 // A new frame: camera, whether the ground is wet, the quality level.
 export function begin(camera,wet,level,lit=0,day=1){
-  list.clear()
+  list.clear();figures.length=0
   state.cap=MOST[level]??0
   state.open=state.on&&wet&&state.cap>0&&cityMirror.cityOn.value>0
   if(!state.open)return
@@ -23,11 +25,11 @@ export function begin(camera,wet,level,lit=0,day=1){
 }
 // Called with the camera's place while the boxes are gathered.
 export const sources=[]
-function put(x,y,z,h,a,hw,hl,kind){
+function put(x,y,z,h,a,hw,hl,kind,who=-1){
   const dx=x-eye.x,dz=z-eye.z,d=Math.hypot(dx,dz)-Math.abs(hl)
   // What stands behind the camera is mirrored nowhere it looks.
   if(d>REACH||dx*fx+dz*fz<-Math.abs(hl)-4)return
-  list.put(x,y,z,h,a,hw,hl,paint.r,paint.g,paint.b,kind,d,state.cap)
+  list.put(x,y,z,h,a,hw,hl,paint.r,paint.g,paint.b,kind,d,state.cap,who)
 }
 export function vehicle(type,x,y,z,a,colour,length){
   if(!state.open)return
@@ -39,12 +41,27 @@ export function vehicle(type,x,y,z,a,colour,length){
 export function thing(x,y,z,h,a,hw,hl,colour,hangs=false){
   paint.set(colour);put(x,y,z,h,a,hw,hangs?-hl:hl,-1)
 }
-export function person(x,y,z){
+// o: where they stand and how they are turned; body: the figure itself (person-art.js), if it is not o. The wet road and the
+// water show them as a box in the colour of their clothes, a puddle in their shape.
+const plain=[0x2b2f3a,0xc58254,0x4a5568,0x2f3440],coat=new T.Color()
+export function person(o,body=o){
   if(!state.open)return
-  paint.setRGB(.13,.13,.16);put(x,y,z,1.72,0,.17,.17,-1)
+  const {x,y,z}=o.position,f=body.userData,scale=body.scale.y,[,,top,low]=f.palette||plain
+  paint.set(low).lerp(coat.set(top),.55)
+  // Lying after a fall: low and long.
+  if(Math.abs(o.rotation.x)+Math.abs(o.rotation.z)+Math.abs(body.rotation.x)+Math.abs(body.rotation.z)>.8)return put(x,y,z,.35,o.rotation.y,.25,.85,-1)
+  figures.push(f);put(x,y,z,FOLK.size*scale,o.rotation.y+(body===o?0:body.rotation.y),.2,.14,-1,figures.length-1)
 }
 export function end(){
   if(state.open)for(const f of sources)f(eye)
-  street.boxes.value=state.open?list.fill(street.boxAt.value,street.boxTurn.value,street.boxLook.value,state.cap):0
+  const n=street.boxes.value=state.open?list.fill(street.boxAt.value,street.boxTurn.value,street.boxLook.value,state.cap):0
+  const at=street.folkAt.value,pose=street.folkPose.value
+  for(let i=0,j=0;i<n;i++,j+=4){
+    const f=figures[list.data[i*SIZE+13]];at[j]=-1
+    if(!f)continue
+    const [hair,skin,top,low]=f.palette||plain,q=f.joints
+    at[j]=top;at[j+1]=low;at[j+2]=skin;at[j+3]=hair
+    pose[j]=q?.legs?.[0]?.rotation.x||0;pose[j+1]=q?.legs?.[1]?.rotation.x||0;pose[j+2]=q?.arms?.[0]?.rotation.x||0;pose[j+3]=q?.arms?.[1]?.rotation.x||0
+  }
 }
 export {state as mirrorState}

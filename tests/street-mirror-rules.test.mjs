@@ -3,10 +3,12 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {shelf,boxHit,mirrorGlsl,BOXES,MOST,REACH,FADE,SIZE,walls,windows} from '../public/street-mirror-rules.js'
 import {tierOf} from '../public/skylight-rules.js'
+import * as T from '../public/vendor/three.module.min.js'
 import {vehicle,person,begin,end,street} from '../public/street-mirror.js'
 
 const src=f=>readFileSync(new URL('../public/'+f,import.meta.url),'utf8')
 const unit=(x,y,z)=>{const l=Math.hypot(x,y,z);return {x:x/l,y:y/l,z:z/l}}
+const someone=(x,z,palette,joints)=>{const o=new T.Object3D();o.position.set(x,0,z);o.scale.setScalar(.9);Object.assign(o.userData,{palette,joints});return o}
 const car={x:0,y:0,z:-10,h:1.45,c:1,s:0,hw:.9,hl:2.2}
 test('B1249: the mirrored ray meets a car where the car is, and the sky over its roof',()=>{
   const from={x:0,y:0,z:0}
@@ -32,7 +34,7 @@ test('B1249: the nearest boxes are kept, and the last of them fade before anothe
 })
 test('B1249: only a wet ground on the tiers with the panorama gathers anything',()=>{
   const camera={position:{x:0,y:2,z:0},matrixWorld:{elements:[1,0,0,0,0,1,0,0,0,0,1,0,0,2,0,1]}}
-  const go=(wet,level)=>{begin(camera,wet,level);vehicle('Car',0,0,-9,0,'#ff0000');person(1,0,-5);vehicle('Bus',0,0,40,0,null,12);end();return street.boxes.value}
+  const go=(wet,level)=>{begin(camera,wet,level);vehicle('Car',0,0,-9,0,'#ff0000');person(someone(1,-5));vehicle('Bus',0,0,40,0,null,12);end();return street.boxes.value}
   street.cityOn.value=1
   assert.equal(go(true,0),2,'what is behind the camera is not mirrored before it');assert.equal(go(false,0),0);assert.equal(go(true,2),0)
   assert.ok(street.boxLook.value[3]<0&&street.boxLook.value[7]>0,'the person, then the car')
@@ -47,4 +49,21 @@ test('B1249: the wet ground and the puddles draw the same street, and a puddle h
 })
 test('B1249: at night the mirrored walls dim and the windows go out with the real ones',()=>{
   assert.equal(walls(1),1);assert.ok(walls(0)<.5&&walls(0)>.2);assert.equal(windows(0),0);assert.ok(windows(.1)<windows(.4)&&windows(.4)===windows(.7))
+})
+test('B1961: a person comes into a puddle in their shape: their clothes, how they stand and how they step',()=>{
+  const camera={position:{x:0,y:2,z:0},matrixWorld:{elements:[1,0,0,0,0,1,0,0,0,0,1,0,0,2,0,1]}}
+  const turn=x=>({rotation:{x}}),joints={legs:[turn(.4),turn(-.3)],arms:[turn(-.2),turn(.5)]},palette=[0x4b3120,0xffad73,0xffbc20,0x383563]
+  street.cityOn.value=1;begin(camera,true,0)
+  person(someone(1,-9,palette,joints));vehicle('Car',0,0,-5,0,'#ff0000');person(someone(0,-12))
+  const fallen=someone(-1,-15,palette,joints);fallen.rotation.x=1.5;person(fallen);end()
+  assert.equal(street.boxes.value,4)
+  const at=street.folkAt.value,pose=[...street.folkPose.value.slice(4,8)].map(v=>+v.toFixed(3))
+  assert.ok(at[0]<0,'the car, the nearest, is no person')
+  assert.deepEqual([...at.slice(4,8)],[0xffbc20,0x383563,0xffad73,0x4b3120],'top, bottom, skin, hair');assert.deepEqual(pose,[.4,-.3,-.2,.5])
+  assert.ok(Math.abs(street.boxAt.value[7]-1.764)<1e-3,'as tall as they are');assert.ok(at[8]>=0,'a figure without colours has plain ones')
+  assert.ok(at[12]<0&&street.boxAt.value[15]<.5,'somebody lying is a low box')
+  begin(camera,true,0);vehicle('Car',0,0,-5,0,'#ff0000');end();assert.ok(at[0]<0)
+  // Only the puddles pay for the shapes: the road's program is slow to build as it is (shader-cost.test.mjs).
+  assert.ok(mirrorGlsl({sharp:true,folk:true}).includes('streetPerson(o,d'));assert.ok(!mirrorGlsl({deck:true,sharp:true,foot:true}).includes('streetPerson'))
+  assert.match(src('puddle.js'),/mirrorGlsl\(\{sharp:true,folk:true\}\)/)
 })

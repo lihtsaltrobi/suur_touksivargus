@@ -1,6 +1,6 @@
 // B1261: puddles (puddle-rules.js). Around the camera every 5 m cell of paved ground may hold a hollow; after rain
 // it fills into a puddle that mirrors the sky, more so the flatter one looks across it, and shrinks as it dries.
-// B1249: and the houses, cars and people round it, sharp (street-mirror-rules.js).
+// B1249: and the houses, cars and people round it, sharp (street-mirror-rules.js), the people in their shape (B1961).
 // One instanced, soft-edged blob for all of them. None in snow or in the minigames.
 import {T} from './art.js'
 import {lift,decal} from './road-layers.js'
@@ -41,7 +41,7 @@ material.onBeforeCompile=s=>{
   Object.assign(s.uniforms,{puddleSky:sky,puddleZenith:zenith,puddleDeep:deep,puddleTime:tide},street,ringUniforms)
   s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute float edge;\nvarying float vEdge;\nvarying vec3 vPuddleView;\nvarying vec3 vPuddleAt;')
     .replace('#include <project_vertex>','#include <project_vertex>\n\tvEdge = edge;\n\tvPuddleView = - mvPosition.xyz;\n\tvPuddleAt = ( modelMatrix * instanceMatrix * vec4( transformed, 1.0 ) ).xyz;')
-  s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying float vEdge;\nvarying vec3 vPuddleView;\nvarying vec3 vPuddleAt;\nuniform vec3 puddleSky;\nuniform vec3 puddleZenith;\nuniform vec3 puddleDeep;\nuniform float puddleTime;\nuniform float waterRain;\n'+mirrorGlsl({sharp:true})+ringShader)
+  s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying float vEdge;\nvarying vec3 vPuddleView;\nvarying vec3 vPuddleAt;\nuniform vec3 puddleSky;\nuniform vec3 puddleZenith;\nuniform vec3 puddleDeep;\nuniform float puddleTime;\nuniform float waterRain;\n'+mirrorGlsl({sharp:true,folk:true})+ringShader)
     .replace('vec4 diffuseColor = vec4( diffuse, opacity );',`vec3 puddleUp = normalize( ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz );
 	float puddleFacing = clamp( dot( normalize( vPuddleView ), puddleUp ), 0.0, 1.0 );
 	// Looking down it mirrors the sky overhead, looking across it the horizon.

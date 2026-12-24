@@ -157,12 +157,12 @@ function update(){
       if(skiing(q.ride))skier(o)
       else if(q.ride==='Horse'){if(!o.going?.aloft){const {x,y,z}=o.position,s=Math.sin(o.rotation.y)*.55,c=Math.cos(o.rotation.y)*.55;for(const d of [1,-1])person(x-s*d,y,z-c*d)}} // B1800: under its fore and its hind legs
       else if(q.ride){car(shapeType(q.ride,q.cab,q.color),o);mirror.vehicle(q.ride,o.position.x,o.position.y,o.position.z,o.rotation.y,q.color)}
-      else{person(o.position.x,o.position.y,o.position.z);mirror.person(o.position.x,o.position.y,o.position.z)}
+      else{person(o.position.x,o.position.y,o.position.z);mirror.person(o,o.body)}
     }
     const cx=camera.position.x,cz=camera.position.z,r2=range*range,near=(x,z)=>(x-cx)**2+(z-cz)**2<=r2
     for(const t of town.tiles.values()){
       if(Math.abs(t.x-cx)>150+range||Math.abs(t.z-cz)>150+range)continue // a tile wholly out of reach
-      for(const rec of t.walkers){const a=rec.actor;if(a.visible&&!a.userData.unseen&&a.parent){person(a.position.x,a.position.y,a.position.z);mirror.person(a.position.x,a.position.y,a.position.z)}}
+      for(const rec of t.walkers){const a=rec.actor;if(a.visible&&!a.userData.unseen&&a.parent){person(a.position.x,a.position.y,a.position.z);mirror.person(a)}}
       for(const c of t.cars){const a=c.actor;if(a?.visible&&!a.userData.unseen&&a.parent){car(shapeType(c.type,c.taxi,c.color),a);mirror.vehicle(c.type,a.position.x,a.position.y,a.position.z,a.rotation.y,c.color)}}
       // Not yet sorted (undefined) draws as far (parked-real.js).
       if(tier.parked)for(const q of t.standing||[])if(q.is!=='real'&&q.is!=='taken'&&near(q.x,q.z)){

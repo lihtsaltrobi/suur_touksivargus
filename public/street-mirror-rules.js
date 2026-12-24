@@ -33,20 +33,21 @@ export const windows=share=>LAMP*clamp(share/.4)
 const smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t)}
 
 // The boxes worth showing, kept in one array of numbers: x, y (the foot), z, height, cos and sin of the turn, half
-// width, half length (below 0: a deck that hangs over the water, B1265), r, g, b, kind (1 a vehicle, -1 a person or thing), distance.
-export const SIZE=13
+// width, half length (below 0: a deck that hangs over the water, B1265), r, g, b, kind (1 a vehicle, -1 a person or thing), distance,
+// B1961: whose figure it is (its number in street-mirror.js, -1 none).
+export const SIZE=14
 export function shelf(most=BOXES){
   const data=new Float32Array((most+1)*SIZE),s={n:0,data}
   // Nearest first; one more than is shown, whose distance tells where the last one fades.
   s.clear=()=>{s.n=0}
-  s.put=(x,y,z,h,a,hw,hl,r,g,b,kind,d,cap=most)=>{
+  s.put=(x,y,z,h,a,hw,hl,r,g,b,kind,d,cap=most,who=-1)=>{
     let i=Math.min(s.n,cap)
     if(i===cap&&s.n>cap&&d>=data[cap*SIZE+12])return
     if(s.n<=cap)s.n++
     while(i>0&&data[(i-1)*SIZE+12]>d){data.copyWithin(i*SIZE,(i-1)*SIZE,i*SIZE);i--}
     const k=i*SIZE
     data[k]=x;data[k+1]=y;data[k+2]=z;data[k+3]=h;data[k+4]=Math.cos(a);data[k+5]=Math.sin(a);data[k+6]=hw;data[k+7]=hl
-    data[k+8]=r;data[k+9]=g;data[k+10]=b;data[k+11]=kind;data[k+12]=d
+    data[k+8]=r;data[k+9]=g;data[k+10]=b;data[k+11]=kind;data[k+12]=d;data[k+13]=who
   }
   // Into the shader's three arrays; how many there are.
   s.fill=(at,turn,look,cap=most)=>{
@@ -73,11 +74,50 @@ export function boxHit(from,d,{x,y,z,h,c=1,s=0,hw,hl},rough=0){
   return {share:smooth(0,3*soft,far-near)*(1-smooth(h-up,h+up,high)),high}
 }
 const F=v=>(+v).toFixed(4)
+// B1961: a person in a puddle is no box: legs, trunk, arms and head as flat shapes that face the mirrored ray, in the
+// colours of the clothes and in the stride of this moment. The metres are person-art.js's own; size: how tall the box of
+// such a figure is there. folkAt: top, bottom, skin and hair, each as 0xrrggbb (below 0: no person); folkPose: how far the
+// legs and the arms swing ahead (radians, left and right).
+export const FOLK={size:1.96,hip:[.116,.91],leg:[.8,.1],shoulder:[.27,1.42],arm:[.6,.075],trunk:[1,1.36,.17,.25],head:[1.75,.155]}
+const V=l=>`vec2(${l.map(F).join()})`
+const folkGlsl=`uniform vec4 folkAt[${BOXES}];
+uniform vec4 folkPose[${BOXES}];
+vec3 folkInk(float v){vec3 c=vec3(floor(v/65536.),floor(mod(v,65536.)/256.),mod(v,256.))/255.;return c*c;}
+float folkLimb(vec2 p,vec2 a,vec2 b,float r){vec2 q=p-a,e=b-a;return length(q-e*clamp(dot(q,e)/dot(e,e),0.,1.))-r;}
+vec4 streetPerson(vec3 o,vec3 d,vec2 turn,float tall,vec4 ink,vec4 pose){
+  float f=max(length(d.xz),1e-3),scale=${F(FOLK.size)}/tall;
+  vec2 g=d.xz/f,n=vec2(-g.y,g.x);
+  float t=-dot(o.xz,g);
+  vec2 q=vec2(dot(o.xz,n),o.y+d.y*t/f)*scale;
+  if(t<=0.||abs(q.x)>.8||q.y>2.)return vec4(0.);
+  // How much of the figure's own right and of its way ahead lies across the ray, and whether one sees its back.
+  float side=turn.x*n.x-turn.y*n.y,ahead=-(turn.y*n.x+turn.x*n.y),back=-(turn.y*g.x+turn.x*g.y),soft=.008+.002*t,w=0.;
+  vec3 c=vec3(0.),top=folkInk(ink.x),low=folkInk(ink.y),skin=folkInk(ink.z);
+  for(int i=0;i<2;i++){
+    float s=float(i)*2.-1.,a=i==0?pose.x:pose.y;
+    vec2 hip=vec2(s*${F(FOLK.hip[0])}*side,${F(FOLK.hip[1])}),foot=hip+vec2(sin(a)*ahead,-cos(a))*${F(FOLK.leg[0])};
+    float k=1.-smoothstep(-soft,soft,folkLimb(q,hip,foot,${F(FOLK.leg[1])}));
+    c=mix(c,mix(vec3(.04),low,smoothstep(-soft,soft,q.y-foot.y)),k);w=max(w,k);
+  }
+  float k=1.-smoothstep(-soft,soft,folkLimb(q,vec2(0.,${F(FOLK.trunk[0])}),vec2(0.,${F(FOLK.trunk[1])}),mix(${F(FOLK.trunk[2])},${F(FOLK.trunk[3])},abs(side))));
+  c=mix(c,top,k);w=max(w,k);
+  for(int i=0;i<2;i++){
+    float s=float(i)*2.-1.,a=i==0?pose.z:pose.w;
+    vec2 from=vec2(s*${F(FOLK.shoulder[0])}*side,${F(FOLK.shoulder[1])}),hand=from+vec2(sin(a)*ahead+s*.12*side,-cos(a))*${F(FOLK.arm[0])};
+    k=1.-smoothstep(-soft,soft,folkLimb(q,from,hand,${F(FOLK.arm[1])}));
+    // A little darker than the trunk, so an arm before it can be told.
+    c=mix(c,mix(skin,top*.8,smoothstep(-soft,soft,length(q-hand)-.1)),k);w=max(w,k);
+  }
+  k=1.-smoothstep(-soft,soft,length((q-vec2(0.,${F(FOLK.head[0])}))*vec2(1.,.85))-${F(FOLK.head[1])});
+  c=mix(c,mix(skin,folkInk(ink.w),smoothstep(-soft,soft,q.y-mix(1.8,1.66,step(0.,back)))),k);w=max(w,k);
+  return vec4(c,w);
+}
+`
 // streetMirror(at, d, rough): what the ray from the world point at along d meets of the street, its colour times how much of the ray (a)
 // it takes; the rest is the sky's. Both kinds of picture are blurred by the roughness.
 // Each surface has only the parts it can use, as the driver builds a big program slowly (tests/shader-cost.test.mjs):
-// deck: things that hang over the water, sharp: a picture without any blur, foot: what stands in the water (B1265).
-export const mirrorGlsl=({deck=false,sharp=false,foot=false}={})=>`uniform sampler2D cityWas;
+// deck: things that hang over the water, sharp: a picture without any blur, foot: what stands in the water (B1265), folk: people in their shape (B1961).
+export const mirrorGlsl=({deck=false,sharp=false,foot=false,folk=false}={})=>`uniform sampler2D cityWas;
 uniform sampler2D cityNow;
 uniform float cityMix;
 uniform float cityOn;
@@ -102,12 +142,17 @@ vec4 streetHouses(vec3 d,float rough){
   for(int i=0;i<4;i++){float v=up+s*(float(i)*.5-.75);if(v<1.)c+=streetTap(vec2(u,max(v,low)),lod)*.25;}
   return c;
 }
-vec4 streetBoxes(vec3 at,vec3 d,float rough){
+${folk?folkGlsl:''}vec4 streetBoxes(vec3 at,vec3 d,float rough){
   vec4 got=vec4(0.);
   for(int i=0;i<${BOXES};i++){
     if(float(i)>=boxes)break;
     vec4 A=boxAt[i],B=boxTurn[i],C=boxLook[i];
     vec3 o=at-A.xyz;
+    ${folk?`if(folkAt[i].x>=0.){
+      vec4 f=streetPerson(o,d,B.xy,A.w,folkAt[i],folkPose[i]);
+      got+=vec4(f.rgb*cityLight*cityShare.y*${F(LOOK.light)},1.)*(f.a*abs(C.w)*(1.-got.a));
+      continue;
+    }`:''}
     vec2 p=vec2(B.x*o.x-B.y*o.z,B.y*o.x+B.x*o.z),v=vec2(B.x*d.x-B.y*d.z,B.y*d.x+B.x*d.z);
     v+=step(abs(v),vec2(1e-4))*2e-4;
     float soft=${F(BLUR.edge)}+${F(BLUR.across)}*rough*length(o.xz);
