@@ -13,6 +13,7 @@ import {T} from './art.js'
 import {MOVERS} from './taa-movers-rules.js'
 import {movers} from './taa-movers.js'
 import {isWebGPU} from './renderer-rules.js'
+import {built} from './precompile-rules.js'
 import {wish,decide,leapt,rounds} from './between-rules.js'
 import {along,behind} from './slices-rules.js'
 import {cut} from './slices.js'
@@ -129,13 +130,26 @@ const size=new T.Vector2(),last={vp:new T.Matrix4(),inverse:new T.Matrix4(),at:n
 const seen=[]
 onSetup(()=>{
   stats.want=isWebGPU(renderer)?'off':wish(read(),location.search,navigator.userAgent)
-  canvas?.addEventListener('webglcontextrestored',()=>{kept=null;valid=false})
+  canvas?.addEventListener('webglcontextrestored',()=>{kept=program=null;valid=false})
+  if(stats.want!=='off')made()
 })
 // Whether the frames are halved: asked once a whole frame, with the work (ms) of the last.
 export function halving(work,now){
-  stats.on=G.halved=G.elapsed>8&&decide(state,work,now,stats.want)
+  const on=G.elapsed>8&&decide(state,work,now,stats.want)
+  stats.on=G.halved=on&&made(now)
   if(!stats.on&&kept)release()
   return stats.on
+}
+// This picture's program is a long one: made by the first frame that needed it, the graphics driver stood still for 0.8 s on
+// an AMD 780M, longer on an Xbox. It is made in the background, behind the loading screen where it is known to be needed
+// (loading.js waits for every program there is), and the frames are halved from when it is there. early: 0.3 s without a
+// question about it, for the answer waits for what is queued before it (precompile.js quiet).
+let program=null,early=0
+function made(now=performance.now()){
+  if(!program){
+    renderer.compile(flat,lens);program=renderer.properties.get(material).currentProgram;early=now+300
+  }
+  return now>=early&&built(program)
 }
 function release(){kept?.dispose();kept=null;depth=null;valid=false}
 // Set by bloom.js: the depth of the picture it is drawing.
