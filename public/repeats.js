@@ -24,15 +24,27 @@ function maps(u){
     send.call(u,gl,v,slots)
   }
 }
+// The same few lists go to every program (lights, shadow matrices), so a list is looked through once a picture: turn goes
+// up when it has changed since, and a program only asks whether it has that turn.
+const lists=new WeakMap()
+function turnOf(v,size){
+  let q=lists.get(v)
+  if(!q)lists.set(v,q={frame:-1,size:0,held:null,turn:0})
+  const frame=renderer.info.render.frame
+  if(q.frame===frame&&q.size===size)return q.turn
+  const n=flat(v,size,now)
+  if(n<0){q.frame=-1;return 0}
+  if(q.held?.length!==n||q.size!==size||!near(q.held,now,n)){q.held=now.slice(0,n);q.turn++}
+  q.frame=frame;q.size=size
+  return q.turn
+}
 function list(u){
   const send=u.setValue
-  let held=null
+  let had=null,at=0
   u.setValue=function(gl,v,textures){
-    const n=stats.on&&v?flat(v,u.size,now):-1
-    if(n<0){held=null;return send.call(u,gl,v,textures)}
-    if(held&&held.length===n&&near(held,now,n)){stats.kept++;return}
-    if(held?.length!==n)held=new Float32Array(n)
-    for(let i=0;i<n;i++)held[i]=now[i]
+    const turn=stats.on&&v&&typeof v==='object'?turnOf(v,u.size):0
+    if(turn&&had===v&&at===turn){stats.kept++;return}
+    had=turn?v:null;at=turn
     stats.sent++;send.call(u,gl,v,textures)
   }
 }

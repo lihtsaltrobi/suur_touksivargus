@@ -681,7 +681,8 @@ export function city(root,plugins,warm=()=>()=>true){
   let pace=16,frameAt=0,usual=600
   const lacks=t=>byMarket(t)||byHills(t)&&!hillsReady() // B1984
   const rest=()=>building?Math.max(usual*.15,usual-building.ms):0
-  function construct(x,z,slack){
+  let owed=false // B1982: this frame's share of the building is still to come (build())
+  function construct(x,z,slack,cap){
     const at=performance.now()
     const all=[...tiles.values()],s=air?Math.min(AHEAD,sky.aim/Math.hypot(vx,vz)):AHEAD,missing=air?[]:all.filter(t=>!t.built&&!t.failed).map(t=>({t,eta:arrival(t,x,z,vx,vz)})).filter(q=>q.eta>0&&q.eta<=REACH).sort((a,b)=>a.eta-b.eta)
     // What there is to do until the first missing tile on the way stands: the one in hand, then that one.
@@ -694,7 +695,7 @@ export function city(root,plugins,warm=()=>()=>true){
     // B1493: behind the loading screen the frame is the builder's, 40 ms of it.
     const start=performance.now(),{t}=building,built=all.filter(t=>t.built).length
     settled=built>=4||settled&&built>0 // B1735: else a game or a warp has just begun
-    const budget=slack??allowance({under:!t.built&&standing(t,x,z,40),on:!t.built&&standing(t,x,z,8),pace,left,eta,soon:!t.built&&(air?Math.hypot(t.x-x,t.z-z)<sky.view:standing(t,x+vx*4,z+vz*4,40)),rushing,first:!settled,built,doors:sharing,air})
+    const budget=slack??allowance({cap,under:!t.built&&standing(t,x,z,40),on:!t.built&&standing(t,x,z,8),pace,left,eta,soon:!t.built&&(air?Math.hypot(t.x-x,t.z-z)<sky.view:standing(t,x+vx*4,z+vz*4,40)),rushing,first:!settled,built,doors:sharing,air})
     try{
       for(let step=0;;step++){
         // B1979: what a part waits for (a model, the ground's paint) may never come: past WAITS ms of it the part fails where
@@ -745,7 +746,7 @@ export function city(root,plugins,warm=()=>()=>true){
   const tramAt=(x,z,y)=>{const t=current(x,z);return t?tramHeight(t,x,z,y)||0:0}
   const transit=fleet(root,heightAt,wires,railAt,tramAt)
   const movers=[]
-  return {root,tiles,current,transit,movers,get ground(){return walls.ground},seen:watched,rush(on){rushing=!!on},sharing(on){sharing=on;return !!building&&!building.waiting},water:(x,z,least)=>swims(current(x,z),x,z,least),waterAt:(x,z)=>waterLevel(current(x,z),x,z),height:(x,z,y)=>current(x,z)?.height(x,z,y)||0,
+  return {root,tiles,current,transit,movers,build(ms){if(owed){owed=false;construct(playerX,playerZ,undefined,ms)}},get ground(){return walls.ground},seen:watched,rush(on){rushing=!!on},sharing(on){sharing=on;return !!building&&!building.waiting},water:(x,z,least)=>swims(current(x,z),x,z,least),waterAt:(x,z)=>waterLevel(current(x,z),x,z),height:(x,z,y)=>current(x,z)?.height(x,z,y)||0,
     steal(id){
       stolen.add(id)
       for(const t of tiles.values())for(const car of t.cars)if(car.id===id&&!car.stolen){car.stolen=true;dispose(car.actor)}
@@ -813,7 +814,7 @@ export function city(root,plugins,warm=()=>()=>true){
       preview.follow(x,z,performance.now())
       // Coalesce responses and work on one tile at a time, nearest first.
       // Evicted tiles have already left the map, so stale work is never run.
-      construct(x,z)
+      if(G.halved&&settled)owed=true;else construct(x,z)
       // Between frames continue only this same build, leaving time for input.
       // Browsers without idle callbacks keep the regular frame budget.
       if(idle!==undefined){cancelIdleCallback(idle);idle=undefined}

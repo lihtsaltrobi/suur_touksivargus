@@ -99,3 +99,11 @@ test('B1837: a slow machine builds a share of its frame, more when the tile ahea
   assert.equal(allowance({...usual,pace:80,left:9000,eta:2}),60);assert.equal(allowance({...usual,soon:true,pace:80,left:9000,eta:2}),60)
   assert.equal(allowance({...usual,under:true,on:false}),250);assert.equal(allowance({...usual,under:true,on:true}),Infinity)
 })
+test('B1982: in a frame that shows a picture of its own the build takes what is left of it, a hurried one what it must',()=>{
+  const slow={pace:33,built:8}
+  assert.equal(allowance({...slow,cap:6}),6)
+  assert.equal(allowance({...slow,cap:-4}),3,'it never stands still')
+  assert.equal(allowance({...slow,cap:2,soon:true}),8)
+  assert.ok(allowance({...slow,cap:2,soon:true,left:900,eta:2})>15,'the street ahead must stand in time')
+  assert.equal(allowance({...slow,cap:2,under:true}),Infinity)
+})

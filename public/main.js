@@ -277,7 +277,13 @@ function loop(now){
   if(G.elapsed>=nextUI){runUi();nextUI=G.elapsed+.09}
   ui.preview(renderer)
   const before=sample&&performance.now()
-  if(halved){between();if(!(G.stop>now))plan();thought=performance.now()-start;return}
+  if(halved){
+    between()
+    if(!w.game)town?.build?.(10.5-(performance.now()-start)) // some 13 ms with the plan
+    if(!(G.stop>now))plan()
+    thought=performance.now()-start
+    return
+  }
   if(!(G.stop>now)){show(draw);runDrawn()} // loading.js holds the first frames; B1636: a hit-stop slows the game instead (slowmo.js)
   G.worked=G.spent=performance.now()-start // pace.js: the processor's share of the frame
   if(sample)sample(now,before-start,performance.now()-before,renderer.info.render)

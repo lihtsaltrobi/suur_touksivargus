@@ -61,12 +61,15 @@ export function arrival(t,x,z,vx,vz,r=40){
 // the way stands, and the seconds until one gets there: the share of the time that takes, up to 60 ms a frame.
 // under is a tile within 40 m; in one frame only when there is no way round it (on), else 250 ms a frame: half a second of
 // slow frames on those 40 m instead of a picture that stands for seconds.
-export function allowance({under,on=under,soon,rushing,first,built,doors,air,pace=16,left=0,eta=Infinity}){
+// B1982: cap: what is left of this frame, when it is one that shows a picture of its own (between.js): a build that is
+// in no hurry takes that, or 3 ms, and a hurried one what it must.
+export function allowance({under,on=under,soon,rushing,first,built,doors,air,pace=16,left=0,eta=Infinity,cap}){
   if(air&&!rushing)return (soon?8:4)-(doors?SHARE:0)
   if(under)return on?Infinity:250
   if(rushing)return 250 // B1836: behind the loading screen a frame may take long; 40 ms left the builder idle most of the time
   if(first)return 30
   const due=eta<Infinity?Math.min(60,left/(eta*1000)*pace*1.4):0
+  if(cap!==undefined)return Math.max(cap,soon?8:3,due)
   if(soon)return Math.max(20,due)
   return Math.max((built<4?8:3)-(doors?SHARE:0),Math.min(100,pace)*.1,due)
 }
