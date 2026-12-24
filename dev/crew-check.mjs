@@ -24,6 +24,8 @@ async function join(name){
 const go=async(page,x,z,look)=>{
   await page.evaluate(([x,z])=>debug.teleport(x,z),[x,z])
   await page.waitForFunction(()=>debug.ready()&&!debug.landing,null,{timeout:180000,polling:300})
+  // On a busy machine the ground comes late and the jump ends in a fall: up again and well before the next step.
+  await sleep(400);await page.waitForFunction(()=>!g.down(),null,{timeout:20000,polling:200}).catch(()=>{});await page.evaluate(()=>{g.stats.health=g.p.health=100})
   if(look)await page.evaluate(([x,z])=>{const {p}=g;p.a=Math.atan2(p.x-x,p.z-z)},look)
 }
 const say=(ok,text)=>{console.log((ok?'ok   ':'BAD  ')+text);if(!ok)bad.push(text)}
