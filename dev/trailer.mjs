@@ -94,7 +94,7 @@ async function serve(){
       for(const s of bySeason(list)){
         if(s.season!==season)await open(s.season)
         const t0=Date.now(),got=[];sink=b=>got.push(b)
-        const r=await page.evaluate(([n,at,w])=>page.film(n,{at,w}),[s.name,at,w]);sink=null
+        const r=await page.evaluate(([n,at,w,blur])=>page.film(n,{at,w,blur}),[s.name,at,w,+opt(l,'blur',0)||0]);sink=null
         got.forEach((b,i)=>writeFileSync(join(dir,`${s.name}-${i}.jpg`),b))
         for(let i=got.length;i<12;i++)rmSync(join(dir,`${s.name}-${i}.jpg`),{force:true})
         lines.push(`${s.name}: ${got.length} pictures, ${((Date.now()-t0)/1000).toFixed(1)} s ${r.note||''}`);s.n=got.length

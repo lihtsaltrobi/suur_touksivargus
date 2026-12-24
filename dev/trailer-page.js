@@ -1,6 +1,7 @@
 // B1960: plays the trailer's shots in the running game (dev/trailer.mjs). A shot moves everything by its own time t in
 // seconds: the camera, and the figures and vehicles it brings, who are made as other players are, so the game's own code
 // walks them, seats them and turns their wheels. The town's traffic, walkers, sea and clouds go by the game's clock.
+import {all as bystanders} from '/folk.js'
 import {G,onFrame,p,w,net,town,scene,camera,renderer,floor} from '/game.js'
 import {T} from '/art.js'
 import {headingOf} from '/facing.js'
@@ -48,7 +49,7 @@ export const dress=(seed,o={})=>({...wardrobe(seed),...o})
 // Anything of the game's art put in the world for this shot only.
 export function thing(name,make){
   let q=cast.get('#'+name);if(q)return q.g
-  const g=new T.Group();scene.add(g);make(g);g.traverse(m=>{if(m.isMesh){m.castShadow=m.receiveShadow=true}});cast.set('#'+name,{g});return g
+  const g=new T.Group();scene.add(g);make(g);g.traverse(m=>{if(m.isMesh&&!m.userData.flat){m.castShadow=m.receiveShadow=true}});cast.set('#'+name,{g});return g
 }
 // A pose of the Vilks clips on a figure of the town.
 const figures=new Map(),nums=new Float32Array(many)
@@ -64,7 +65,7 @@ const lit=new Set()
 export function sirens(name,on=true){const o=seen(name);if(o){if(!lit.has(o)){siren(o,on);lit.add(o)}}}
 function clear(){
   for(const [k,q] of cast)if(q.g)q.g.removeFromParent();else tracks.delete(q.id)
-  cast.clear();figures.clear();lit.clear();for(const f of free.splice(0))try{f()}catch(e){console.error(e)}
+  cast.clear();figures.clear();marks.clear();lit.clear();for(const f of free.splice(0))try{f()}catch(e){console.error(e)}
 }
 export const onLeave=f=>free.push(f)
 
@@ -79,18 +80,41 @@ function aim(){
 }
 // A move from one view to another; k already eased or not.
 export const between=(a,b,k)=>({at:a.at.map((q,i)=>mix(q,b.at[i],k)),look:a.look.map((q,i)=>mix(q,b.look[i],k)),fov:mix(a.fov||40,b.fov||40,k),roll:mix(a.roll||0,b.roll||0,k)})
-const wide=()=>{if(shot&&lens){camera.fov=lens.fov||40;camera.near=lens.near||.05;camera.updateProjectionMatrix()}}
-// Nobody's name or bubble in the picture.
+// nudge: the part of a pixel this sub-picture is moved by (B1965): laid over each other they have smooth edges, also where
+// nothing moves.
+let nudge=null
+const wide=()=>{
+  if(!shot||!lens)return
+  camera.fov=lens.fov||40;camera.near=lens.near||.05
+  if(nudge){const {width,height}=renderer.domElement;camera.setViewOffset(width,height,nudge[0],nudge[1],width,height)}else if(camera.view)camera.clearViewOffset()
+  camera.updateProjectionMatrix()
+}
+// Nobody's name, bubble or quest mark (a sprite with a sign's canvas) in the picture, nor the masked dealer or whom shot.hide names.
 let quietAt=0
+const marks=new Set()
+const masked=/Kahtlane|^Kuller|^Tantsija/,smoke='Suits ja tolm',unwanted=n=>n&&(masked.test(n)||shot?.hide?.test(n))
 function hush(){
   if(G.elapsed-quietAt<.2&&G.elapsed>=quietAt)return;quietAt=G.elapsed
-  scene.traverse(o=>{if(o.isSprite&&o.scale.x>o.scale.y*1.35&&!o.userData.keep)o.visible=false})
+  scene.traverse(o=>{
+    if(o.isSprite){if(!o.userData.keep&&(o.scale.x>o.scale.y*1.35||o.material.map?.isCanvasTexture&&o.scale.y>.3&&o.scale.y<1&&abs(o.scale.x/o.scale.y-.85)<.2)){o.visible=false;marks.add(o)}}
+    else if(o.name&&(o.type==='Group'?unwanted(o.name):o.name===smoke||shot?.hide?.test(o.name))){o.visible=false;marks.add(o)}
+  })
 }
 // The town's own cars where the shot's vehicles go: shot.empty is a list of [x,z,radius] or [path,half width].
 const onWay=(way,x,z,wide)=>{way.dots??=Array.from({length:Math.ceil(way.length/6)+1},(_,i)=>way.at(i*6));return way.dots.some(q=>hypot(q.x-x,q.z-z)<wide)}
+const spotted=new T.Vector3();let sky=0
 function road(){
+  for(const e of bystanders)if(unwanted(e.name))e.body.visible=false
   if(!shot?.empty)return
-  for(const t of town.tiles.values())for(const c of [...t.cars||[],...shot.alone?t.walkers||[]:[]]){const q=c.actor?.position;if(q&&shot.empty.some(e=>e.length===3?hypot(q.x-e[0],q.z-e[1])<e[2]:onWay(e[0],q.x,q.z,e[1])))c.actor.visible=false}
+  const taken=(x,z)=>shot.empty.some(e=>e.length===3?hypot(x-e[0],z-e[1])<e[2]:onWay(e[0],x,z,e[1]))
+  if(shot.alone)for(const e of bystanders)if(e.body?.visible){e.body.getWorldPosition(spotted);if(taken(spotted.x,spotted.z))e.body.visible=false}
+  for(const t of town.tiles.values())for(const c of [...t.cars||[],...shot.alone?t.walkers||[]:[]]){const q=c.actor?.position;if(q&&taken(q.x,q.z))c.actor.visible=false}
+}
+// How fast each rides: without it the game holds every one of them for standing, with the brake lamps lit.
+function pace(q){
+  const o=q.was,far=o?hypot(q.x-o.x,q.z-o.z):0,dt=o?time-o.t:0
+  if(q.ride&&dt>0&&dt<.2&&far<8)q.speed=far/dt
+  if(!o||dt)q.was={x:q.x,z:q.z,t:time}
 }
 let alive=true
 const hook=(n,f)=>onFrame(n,dt=>{if(alive&&shot)f(dt)})
@@ -99,7 +123,8 @@ export async function enter(){
   kept=net.players||[]
   Object.defineProperty(net,'players',{configurable:true,get:()=>shot?[...(mine?[mine]:[]),...[...cast.values()].filter(q=>!q.g)]:kept,set:q=>{kept=q}})
   hook(2,()=>{
-    if(v.on){shot.act?.(time,time/shot.secs);for(const q of cast.values())if(!q.g)q.t=net.clock()}
+    if(v.on){pinned.seconds=sky+time;shot.act?.(time,time/shot.secs); // the drops and the clouds go by the pinned weather's clock
+      for(const q of cast.values())if(!q.g){q.t=net.clock();pace(q)}}
   })
   // dev/debug.js holds the picture for a moment after a tile was built; here the clock has waited for it.
   hook(998,()=>{if(v.on&&debug.ready())G.stop=0})
@@ -109,8 +134,11 @@ export async function enter(){
     for(const [n,f] of figures)take(f,seen(n))
     shot.after?.(time);hush();road()
   })
+  // An umbrella still folded is so thin that its stick cannot be seen and the cloth hangs in the air: it shows when it opens.
+  // The splashes (509) show themselves again after 507.
+  hook(512,()=>{for(const o of marks)o.visible=false;for(const o of scene.children)if(o.name==='umbrella'&&o.scale.x<.3*o.scale.y)o.visible=false})
   hook(513,()=>shot.late?.(time)) // joints that the game's own gaze (eyes.js) would turn back
-  hook(507,()=>{road();const me=actors.get('me');if(me)me.visible=!!shot.me})
+  hook(507,()=>{road();for(const o of marks)o.visible=false;const me=actors.get('me');if(me)me.visible=!!shot.me})
 }
 export function leave(){alive=false;shot=null;clear()}
 
@@ -127,6 +155,22 @@ async function built(ms=60000){
   return false
 }
 const board=document.createElement('canvas'),pen=board.getContext('2d',{alpha:false})
+// The sub-pictures are summed as numbers: laid over each other with a growing alpha each step was rounded to 8 bits, and
+// with more than eight of them the last ones no longer counted.
+let sums=null
+const small=document.createElement('canvas'),glass=small.getContext('2d',{alpha:false,willReadFrequently:true})
+function lay(k){
+  const {width:W,height:H}=board;if(small.width!==W||small.height!==H){small.width=W;small.height=H}
+  glass.drawImage(renderer.domElement,0,0,W,H);const d=glass.getImageData(0,0,W,H).data
+  if(sums?.length!==W*H*3)sums=new Uint16Array(W*H*3)
+  if(k)for(let i=0,j=0;i<d.length;i+=4){sums[j++]+=d[i];sums[j++]+=d[i+1];sums[j++]+=d[i+2]}
+  else for(let i=0,j=0;i<d.length;i+=4){sums[j++]=d[i];sums[j++]=d[i+1];sums[j++]=d[i+2]}
+}
+function develop(n){
+  const img=pen.createImageData(board.width,board.height),d=img.data
+  for(let i=0,j=0;i<d.length;i+=4){d[i]=(sums[j++]+n/2)/n;d[i+1]=(sums[j++]+n/2)/n;d[i+2]=(sums[j++]+n/2)/n;d[i+3]=255}
+  pen.putImageData(img,0,0)
+}
 const send=(q=.94)=>new Promise(r=>board.toBlob(async b=>{const a=new Uint8Array(await b.arrayBuffer());let s='';for(let i=0;i<a.length;i+=32768)s+=String.fromCharCode.apply(null,a.subarray(i,i+32768));await window.__frame(btoa(s));r()},'image/jpeg',q))
 // name: the shot; at: only these parts of it (0..1); w: the picture's width, 0 the full one; blur: pictures laid over each
 // other within half a frame, as an open shutter does.
@@ -138,7 +182,9 @@ export async function film(name,{at=null,w:width=0,blur=0}={}){
   const big=s.over??1;renderer.setPixelRatio(1);renderer.setSize(size[0],size[1],false);camera.aspect=size[0]/size[1]
   if(s.stage||s.clip)return stage(s,at)
   shot=s;time=0;mine={id:net.id,room:'city',name:''}
+  if(test.dust)test.dust.on=false // specks of dust look like dead pixels in a still camera's picture
   debug.freeze({clock:s.time||'20:20',weather:s.weather||'clear'});if(s.sky!=null)pinned.seconds=s.sky
+  sky=pinned.seconds
   const here=s.player||[s.cam(0,0).at[0],s.cam(0,0).at[2]]
   aim();debug.flyMode(true,{x:debug.fly.x,y:debug.fly.y,z:debug.fly.z,yaw:debug.fly.yaw,pitch:debug.fly.pitch})
   // The town's tiles on the clock of this shot, and the player near it, out of the picture.
@@ -150,31 +196,39 @@ export async function film(name,{at=null,w:width=0,blur=0}={}){
   debug.freeze({run:1e6,pace:1})
   if(s.before)await s.before()
   if(s.settle)for(let i=0;i<90;i++){v.step(33);await rest(40)} // a season's ground and textures come over the net after the first look
+  // Once through in quarter seconds, so that every tile, street sign, picture and shader is there when it is needed.
+  for(let i=0;i<=s.secs*4;i++){time=i/4;v.step(50);await rest(25);for(let k=0;!debug.ready()&&k<150;k++){await rest(8);v.step(.01)}}
   // A run-up, so the traffic, springs, cloth and eye are settled when the picture starts.
   const lead=s.lead??1.5
   if(s.warm)for(let i=0;i<s.warm*20;i++){time=-lead;v.step(50);if(i%10===0)await rest(0)}
   for(let i=0;i<lead*fps;i++){time=i/fps-lead;v.step(1000/fps);if(i%5===0)await rest(0)}
-  const frames=Math.round(s.secs*fps),want=at&&new Set(at.map(k=>Math.min(frames-1,Math.round(k*frames)))),n=max(1,blur||s.blur||(at?1:3)),jobs=[]
+  const frames=Math.round(s.secs*fps),want=at&&new Set(at.map(k=>Math.min(frames-1,Math.round(k*frames)))),most=max(1,blur||(at?1:s.blur||8)),open=min(.5,s.shutter||.5)
+  // A tile that does not come at all is waited for once, not at every sub-picture.
+  let wait=800;const late=[]
   for(let i=0;i<frames;i++){
     if(want&&i>Math.max(...want))break
     const take=!want||want.has(i)
+    const n=take?most:1
     for(let k=0;k<n;k++){
-      // Half the frame open: n steps of 1/(2n), then the rest at once.
-      time=i/fps+(n>1?k/(2*n*fps):0)
+      // The shutter is open for half the frame or less (shot.shutter): n steps of open/n, then the rest at once.
+      time=i/fps+(n>1?k*open/(n*fps):0)
+      nudge=n>1?[(k*.7548776662)%1-.5,(k*.5698402910)%1-.5]:null
       let held=0,drawn=renderer.info.render.frame
-      v.step(k?1000/fps/2/n:n>1?1000/fps*(1-(n-1)/2/n):1000/fps)
+      v.step(k?1000/fps*open/n:1000/fps*(1-(n-1)*open/n))
       // Not before every tile is built and the game has really drawn: it skips a picture while it holds one.
-      while(!debug.ready()&&held++<800){await rest(8);v.step(.01);if(debug.ready())drawn=renderer.info.render.frame,v.step(.01)}
+      while(!debug.ready()&&held++<wait){await rest(8);v.step(.01);if(debug.ready())drawn=renderer.info.render.frame,v.step(.01)}
+      if(held>=wait&&wait>9){wait=2;late.push(time.toFixed(2)+' '+[...town.tiles.values()].filter(t=>!t.built).map(t=>t.x+','+t.z).join(' '))}else if(debug.ready())wait=800
       for(let i=0;i<40&&renderer.info.render.frame===drawn;i++){await rest(4);v.step(.01)}
       quiet()
-      if(take){pen.globalAlpha=1/(k+1);pen.drawImage(renderer.domElement,0,0,board.width,board.height)}
+      if(take)lay(k)
     }
-    pen.globalAlpha=1
-    if(take){s.paint?.(pen,board.width,board.height,time);await send()}else if(i%8===0)await rest(0)
+    if(take){
+      develop(n);s.paint?.(pen,board.width,board.height,time);await send()}else if(i%8===0)await rest(0)
   }
   const me=camera.position.y-floor(camera.position.x,camera.position.z)
-  v.hold(false);debug.freeze({clock:s.time||'20:20',weather:s.weather||'clear'});shot=null;clear()
-  return {frames,note:note+(me<.1?' camera '+me.toFixed(2)+' m over the ground':'')}
+  v.hold(false);debug.freeze({clock:s.time||'20:20',weather:s.weather||'clear'});shot=null;nudge=null;camera.clearViewOffset();clear()
+  if(test.dust)test.dust.on=true
+  return {frames,note:note+(late.length?' waited in vain at '+late.join('; '):'')+(me<.1?' camera '+me.toFixed(2)+' m over the ground':'')}
 }
 // A clip of the game's own Vilks app, drawn by its own renderer at the size given.
 async function stage(s,at){
@@ -186,7 +240,7 @@ async function stage(s,at){
   const frames=Math.round(s.secs*fps),list=at?at.map(k=>Math.min(frames-1,Math.round(k*frames))):Array.from({length:frames},(_,i)=>i)
   for(const i of list){
     const t=s.from+i/fps*(s.speed||1);art.draw(t);pen.drawImage(window.__stage,0,0)
-    const say=state(c.beats.filter(b=>b.say!==undefined),t)?.say;if(say){const px=Math.round(wide*.078);pen.font='900 '+px+'px DM';pen.textAlign='center';pen.lineJoin='round';say.split('\n').forEach((l,n)=>{pen.lineWidth=px*.28;pen.strokeStyle='#10131a';pen.strokeText(l,wide/2,high*.2+n*px*1.15);pen.fillStyle='#fff';pen.fillText(l,wide/2,high*.2+n*px*1.15)})}
+    const say=state(c.beats.filter(b=>b.say!==undefined),t)?.say;if(say){const px=Math.round(wide*.078);pen.font='900 '+px+'px DM';pen.textAlign='center';pen.lineJoin='round';say.split('\n').forEach((l,n)=>{pen.lineWidth=px*.28;pen.strokeStyle='#10131a';pen.strokeText(l,wide/2,high*(s.say??.2)+n*px*1.15);pen.fillStyle='#fff';pen.fillText(l,wide/2,high*(s.say??.2)+n*px*1.15)})}
     await send()
   }
   return {frames}
