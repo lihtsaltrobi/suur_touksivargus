@@ -183,7 +183,10 @@ const own=(w,tile,x,z)=>{
 const overhead=(tile,x,z)=>tile.grid&&tile.grades?.length?decks(tile.grades,x,z,under(tile,x,z),(g,u,v)=>onDeck(tile,g,u,v)):[]
 // A spot on the road or pavement of a way that rides a measured deck: only there does a fixed spot
 // stand on it, everything else under the deck keeps to the ground.
-const onDeckRoad=(tile,x,z)=>(tile.ways||[]).some(w=>carrier(tile.grades,w)&&nearest(w.line.map(([u,v])=>[u,v,0,0]),x,z)?.d<=w.width/2+3)
+// B1732: its line as nearest() takes it is kept; a copy of every such line was made for every height asked for there.
+const flats=new WeakMap()
+const flatOf=line=>{let l=flats.get(line);if(!l)flats.set(line,l=line.map(([u,v])=>[u,v,0,0]));return l}
+const onDeckRoad=(tile,x,z)=>(tile.ways||[]).some(w=>carrier(tile.grades,w)&&nearest(flatOf(w.line),x,z)?.d<=w.width/2+3)
 // With a way: B1419, only that way's own deck, so a road passing under a bridge keeps to the ground.
 export function deck(tile,x,z,way){
   if(way!==undefined){if(!way)return null;const h=measured(tile,way,x,z);return h!==undefined?h:way.bridge?span(way,tile,x,z,sides(way)):null}
