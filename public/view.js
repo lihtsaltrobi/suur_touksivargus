@@ -9,6 +9,8 @@ import {bulk} from './trucks-rules.js'
 import {frameShoulder,measureRoom,nearby} from './shoulder.js'
 import {zoomed,pull} from './aim.js'
 import {weather,today} from './weather.js'
+import {now as year} from './season.js'
+import {level} from './quality.js'
 import {walled} from './shelter-rules.js'
 import {coverGrid,refresh,topAt} from './roof-rules.js'
 import {daylightAt,sunWay,sunDisc,moonDisc,moonPhase,lightShare,roomWay,sunPower,citySeconds} from './clock.js'
@@ -164,6 +166,13 @@ export function drawCross(){
   if(size===ring)return
   ring=size
   cross.style.setProperty('--ring',size+'px');cross.classList.toggle('spread',size>0)
+}
+// B1989: the welcome screen (join.js) under the game's own fill and reflections of a clear noon: lit in a way of its own, its
+// programs were none of the game's, and all were made anew after joining. No houses in the glass there (no eye). quality:
+// the player's tier, which G.quality has only from the first frame of play; the wrong one would mean the other tier's programs.
+export function welcomeLight(){
+  const way=sun.position.clone().sub(sun.target.position).normalize()
+  skylit(sky,{day:1,snow:year.season==='winter',way,sun:sun.color.getHex(),power:sun.intensity,quality:level()})
 }
 export function view(minutes,dt){
   // B1222: a room inside its house has a light of its own (near-light.js), so the street keeps its hour. The halls without

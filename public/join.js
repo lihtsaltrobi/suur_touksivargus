@@ -8,6 +8,7 @@ import {joinTabs} from './join-tabs.js'
 import {classic,visitor} from './join-booth-rules.js'
 import {openBooth} from './join-booth.js'
 import {joinPad} from './join-pad.js'
+import {welcomeLight} from './view.js' // B1989
 import {plain} from './plain.js' // B1707: the preview keeps its smoothed edges
 
 // B1620: true when this browser had no look of its own and the player joined with the screen's defaults untouched:
@@ -92,7 +93,7 @@ export async function join({p,scene,town,renderer,camera,sun,skip}){
     town.update(p.x,p.z,now/1000)
     const labels=town.tiles.get('0,0')?.g?.getObjectsByProperty('isSprite',true).filter(o=>o.userData.marker)||[]
     for(const label of labels)label.visible=false
-    plain(renderer,scene,camera)
+    welcomeLight();plain(renderer,scene,camera)
     booth?.drawn()
     for(const label of labels)label.visible=true
     frame=requestAnimationFrame(preview)

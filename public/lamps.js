@@ -119,8 +119,8 @@ export function lie(mesh,i,m,lift,height=groundAt){
     for(let k=0;k<=GRID;k++)a[i*4+k]=r[j*(GRID+1)+k]+lift/ny
   }
 }
-// B1984: main.js calls it before the welcome screen, so on the lower tiers (no sky probe, skylight.js) the
-// programs made there are the ones the game draws with.
+// B1984: main.js calls it before the welcome screen, so the programs made there are
+// the ones the game draws with.
 export function headlamp(){
   if(!matchMedia('(pointer:coarse)').matches){
     // Always in the scene and dark by day: adding a light later would rebuild every material at once. B1837: so would

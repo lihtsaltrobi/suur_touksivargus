@@ -111,9 +111,9 @@ function draw(env){
 // B1686: and once the programs for it are built, in the background: the switch waits for them instead of stopping the frame.
 // B1982: they are made from here on, no longer at the loading screen for a switch that seldom comes (precompile.js prepare).
 let ready=null
-function pick(dt){
+function pick(dt,quality=level()){
   // B1673: the WebGL PMREMGenerator cannot draw for a WebGPURenderer; the hemisphere light only until row 4.
-  const want=isWebGPU(renderer)?'hemi':forced??tierOf(G.quality??level())
+  const want=isWebGPU(renderer)?'hemi':forced??tierOf(quality)
   if(tier===null){tier=want;return}
   if(want===tier){wanted=null;ready=null;return}
   if(want!==wanted){wanted=want;held=0;ready=null}
@@ -136,7 +136,8 @@ function lightAs(t){
 }
 // The other tier's programs, made when a switch is due.
 variant('skylight',()=>tier===null||isWebGPU(renderer)?null:lightAs(others(tier)[0]),{asked:true})
-// at: {day, dusk (light-rules.js afterglow), cloud, flash, snow, game, lit, way (clock.js sunWay), disc (sunDisc), sun (hex, the sun's colour)}, hemi the city's
+// at: {day, dusk (light-rules.js afterglow), cloud, flash, snow, game, lit, way (clock.js sunWay), disc (sunDisc), sun (hex, the sun's colour), quality (the tier, where G.quality is not
+// set yet: the welcome screen, B1989)}, hemi the city's
 // HemisphereLight.
 export function skylit(hemi,at){
   // A lost and restored context lost the map's pixels too.
@@ -144,7 +145,7 @@ export function skylit(hemi,at){
   sky=hemi
   const now=performance.now()
   const passed=frameAt?Math.min(1,(now-frameAt)/1000):0
-  pick(passed);frameAt=now;stats.tier=tier
+  pick(passed,at.quality??G.quality);frameAt=now;stats.tier=tier
   const ibl=tier==='ibl'
   const k=strength(at)
   hemi.intensity=k;probe.intensity=k;scene.environmentIntensity=mirrorStrength(at)
