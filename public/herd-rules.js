@@ -1,6 +1,7 @@
 // B1800: the cows, sheep and horses on the meadows and fields of the country, as pure numbers (tests/herd-rules.test.mjs). A herd's
 // place, kind and size come from a hash of its tile and the shared land cover, what each animal does from the shared clock, so
 // everybody sees the same ones do the same. herds.js draws them. Metres and seconds; an animal looks along (-sin a, -cos a).
+import {headingOf} from './facing.js'
 import {classAt,MEADOW,FIELD,OPEN} from './landcover-rules.js'
 
 export const TILE=300,HALF=150
@@ -80,8 +81,8 @@ export function animal(h,i,t,night,out){
   const k=kinds[h.kind],late=hash(h.i,h.j,24,i)*spell,s=Math.floor((t-late)/spell),u=(t-late)-s*spell
   spot(h,i,s-1,night,from);spot(h,i,s,night,to)
   const dx=to.x-from.x,dz=to.z-from.z,l=Math.hypot(dx,dz)
-  if(l>.3)out.a=Math.atan2(-dx,-dz)
-  else{spot(h,i,s-2,night,before);const bx=from.x-before.x,bz=from.z-before.z;out.a=Math.hypot(bx,bz)>.3?Math.atan2(-bx,-bz):hash(h.i,h.j,25,i)*2*Math.PI}
+  if(l>.3)out.a=headingOf(dx,dz)
+  else{spot(h,i,s-2,night,before);const bx=from.x-before.x,bz=from.z-before.z;out.a=Math.hypot(bx,bz)>.3?headingOf(bx,bz):hash(h.i,h.j,25,i)*2*Math.PI}
   out.v=0;out.way=0;out.x=to.x;out.z=to.z
   if(l>.05&&u*k.pace<l){const f=u*k.pace/l;out.x=from.x+dx*f;out.z=from.z+dz*f;out.does='walk';out.v=k.pace;out.way=f*l}
   else{

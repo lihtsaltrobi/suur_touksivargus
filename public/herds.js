@@ -2,6 +2,7 @@
 // the same for everybody; herds-art.js: how they look). Within `near` each has its own pose, further off all of a kind are one draw
 // of a plain shape. They step aside for people and cars and run from shots and horns; nobody can hurt them. Horses with a
 // saddle are riding.js's: it says which of them are out (hold) and draws the ones close by itself.
+import {headingOf} from './facing.js'
 import {T,group,box,batch} from './art.js'
 import {floors,kept} from './clearings.js'
 import {solid} from './city.js'
@@ -117,7 +118,7 @@ function draw(dt){
       if(q.on){
         q.on=settle(q,h,out.x,out.z,now,dt,kinds[h.kind].pace);const s=Math.hypot(q.vx,q.vz)
         out.x+=q.x;out.z+=q.z
-        if(s>.05){does='walk';v=s;q.way+=s*dt;way=q.way;a=Math.atan2(-q.vx,-q.vz)}else if(does!=='walk')does='stand',a=q.a??a
+        if(s>.05){does='walk';v=s;q.way+=s*dt;way=q.way;a=headingOf(q.vx,q.vz)}else if(does!=='walk')does='stand',a=q.a??a
       }
       q.a=q.a===null||!close?a:turned(q.a,a,Math.min(1,dt*(q.on?7:2.2)))
       if(!(Math.abs(q.px-out.x)+Math.abs(q.pz-out.z)<.12)){q.y=tile.height(out.x,out.z);q.px=out.x;q.pz=out.z}

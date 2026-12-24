@@ -37,6 +37,7 @@ const other={
   'farm-events.js':[1,'the boars look along +z'],
   'farm-animals.js':[1,'the hens, sheep and cows look along +z'],
   'gifts.js':[1,'the side the courier comes from'],
+  'herds.js':[1,'the slope of a fence rail'],'herd-rules.js':[1,'the rails of the fence'],
   'jasper-rules.js':[2,'the house and the way into it'],
   'kaarealune-rules.js':[1,'the house'],'kaarsild-rules.js':[1,'the way the bridge lies'],'kapajev-rules.js':[1,'the garage'],'vosu-rules.js':[1,'the house'],
   'laulasmaa-rules.js':[1,'the group he lies in'],
