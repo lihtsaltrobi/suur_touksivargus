@@ -25,7 +25,7 @@ export function cut({out,ff,draft=false}){
   // The loudness: a plain gain up to -14 LUFS with a limiter over it, so the quiet scene stays quiet (loudnorm alone would lift it).
   const wav=join(out,'sound.wav'),film=join(out,draft?'rough.mp4':'treiler.mp4'),meter=(src,af)=>+run(['-i',src,'-af',af+'ebur128','-f','null','-'],false).match(/Integrated loudness:\s+I:\s+(\S+) LUFS/)[1]
   const shaped=db=>`volume=${db.toFixed(2)}dB,alimiter=limit=.8:attack=3:release=80:level=false,`;let up=-14-meter(wav,'');for(let i=0;i<3;i++)up+=-14-meter(wav,shaped(up))
-  run(['-f','concat','-safe','0','-i',names,'-i',wav,'-map','0:v','-map','1:a','-vf','scale=out_range=tv:out_color_matrix=bt709,format=yuv420p','-c:v','libx264','-profile:v','high','-preset',draft?'veryfast':'slow',...(draft?['-crf','25']:['-crf','19','-maxrate','5M','-bufsize','10M']),'-color_primaries','bt709','-color_trc','bt709','-colorspace','bt709',
+  run(['-f','concat','-safe','0','-i',names,'-i',wav,'-map','0:v','-map','1:a','-vf','scale=out_range=tv:out_color_matrix=bt709,format=yuv420p','-c:v','libx264','-profile:v','high','-preset',draft?'veryfast':'slow',...(draft?['-crf','25']:['-crf','19','-maxrate','4M','-bufsize','8M']),'-color_primaries','bt709','-color_trc','bt709','-colorspace','bt709',
     '-af',shaped(up)+'aresample=48000','-c:a','aac','-b:a','192k','-t',String(total),'-movflags','+faststart',film])
   rmSync(parts,{recursive:true,force:true})
   const after=run(['-i',film,'-map','0:a','-af','ebur128=peak=true','-f','null','-'],false),last=after.slice(after.lastIndexOf('Summary'))

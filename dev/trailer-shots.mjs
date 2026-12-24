@@ -56,7 +56,7 @@ function puff(g){
 export const shots=[
 // ---- 1. Quiet.
 {name:'laht',secs:3.5,time:'20:38',cam:(t,k)=>({at:[1330-12*k,4.5,-1900+14*k],look:[1060-6*k,32,-900],fov:22}),
-  act(t){for(let i=0;i<4;i++){const g=thing('kajakas'+i,g=>gull(g,true)),u=t*5.5+i*5;g.position.set(1296+u-i*3,6.6+i*1.1+.3*sin(t*2+i),-1856-i*4+u*.2);g.rotation.y=headingOf(1,.2);g.userData.flap?.(t+i*.6,sin(t*1.3+i*2)>-.55)}}},
+  act(t){for(let i=0;i<4;i++){const g=thing('kajakas'+i,g=>gull(g,true)),u=t*5.5+i*5+6;g.position.set(1296+u-i*3,6.6+i*1.1+.3*sin(t*2+i),-1856-i*4+u*.2);g.rotation.y=headingOf(1,.2);g.userData.flap?.(t+i*.6,sin(t*1.3+i*2)>-.55)}}},
 {name:'vana',secs:3.5,time:'20:42',cam:(t,k)=>({at:[318-9*k,60+3*k,393+9*k],look:[640,38,100],fov:38})},
 {name:'kangelane',secs:5,time:'20:34',player:[330,-8],
   cam:(t,k)=>({at:[344.2+.25*k,y(349,-15.5)+1.62,-13.6-.15*k],look:[349.6,y(349,-15.5)+1.72,-16.9],fov:27}),
@@ -107,7 +107,7 @@ export const shots=[
   cam:(t,k)=>({at:[2700+3*k,y(2690,-106)+.8,-104.4],look:[2720,y(2715,-106)+1.3,-106],fov:36}),
   act(t){along('aino',path([[2801,-109],[2605,-105]]),84+t*6,{ride:'Tractor',color:0xd6402b,...aino})}},
 {name:'kevad',secs:1,settle:true,season:'spring',time:'20:20',player:[1475,122],empty:[[path([[1540,113],[1411,113]]),7]],
-  cam:(t,k)=>({at:[1462,y(1470,120)+.8,119.5],look:[1476-5*k,y(1470,113)+1.5,113],fov:34}),
+  cam:(t,k)=>({at:[1462,y(1470,120)+.8,119.5],look:[1478-5.5*k,y(1470,113)+1.5,113],fov:25}),
   act(t){along('tank',path([[1540,112.6],[1380,112.6]]),58+t*6,{ride:'Tank',color:0x4f6b3a,look:0,profile:{...folk.volta}})}},
 // ---- 4. The chase.
 {name:'politsei',secs:2.5,time:'20:50',player:[1400,-190],empty:[[ahtriback,12]],alone:true,lead:2,
@@ -151,8 +151,8 @@ export const shots=[
   late(t){const h=seen('rein')?.body?.userData.joints.head;if(h&&t>2.4)setHead(h,mix(h.rotation.y,1.25,smooth((t-2.45)/.25)-smooth((t-3.1)/.25)),0)}},
 // ---- 6. The title.
 {name:'loojang',secs:8,time:'20:42',player:[470,-710],empty:[[sooback,6]],
-  cam(t,k){const q=sooback.at(60+t*8);return {at:off(q,-.35,mix(.75,1.9,smooth(k)),-6-3*smooth(k)),look:off(q,.1,mix(1.5,3.1,smooth(k)),10),fov:42}},
-  act(t){along('rein',sooback,60+t*8+smooth(t/8)*5,{ride:'Bolt',color:green,side:.35*sin(t*.9),...rein,lean:.08*cos(t*.9)});patrol('p0',sooback,60+t*8+mix(-16,1.5,smooth((t-3.4)/2.6)),{side:2.4})},
+  cam(t,k){const q=sooback.at(60+t*8);return {at:off(q,.55,mix(.75,1.9,smooth(k)),-6-3*smooth(k)),look:off(q,.6,mix(1.5,3.1,smooth(k)),10),fov:42}},
+  act(t){along('rein',sooback,60+t*8+smooth(t/8)*5,{ride:'Bolt',color:green,side:.55+.3*sin(t*.9),...rein,lean:.08*cos(t*.9)});patrol('p0',sooback,60+t*8+mix(-16,1.5,smooth((t-3.4)/2.6)),{side:2.7})},
   after(t){if(t>5.5)blue(['p0'],t)}},
 // ---- The phone's films.
 {name:'klipp1',stage:'auguekskursioon',secs:3,from:5.6,size:[608,1080]},

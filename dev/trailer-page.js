@@ -108,7 +108,7 @@ export async function enter(){
     shot.after?.(time);hush();road()
   })
   hook(513,()=>shot.late?.(time)) // joints that the game's own gaze (eyes.js) would turn back
-  hook(507,()=>{const me=actors.get('me');if(me)me.visible=!!shot.me})
+  hook(507,()=>{road();const me=actors.get('me');if(me)me.visible=!!shot.me})
 }
 export function leave(){alive=false;shot=null;clear()}
 
