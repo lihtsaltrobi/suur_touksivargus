@@ -11,7 +11,7 @@ import {waveMap} from './waves.js'
 import {gustGlsl,windUniforms} from './wind-rules.js'
 import {street} from './street-mirror.js'
 import {mirrorGlsl} from './street-mirror-rules.js'
-import {shader as lookShader,AIR,BED,TAKES,DEPTH,SWAY,WIND,POND,encodeDepth} from './water-look-rules.js'
+import {shader as lookShader,farShader,FADE,AIR,BED,TAKES,DEPTH,SWAY,WIND,POND,encodeDepth} from './water-look-rules.js'
 import {shader as ringShader,ringUniforms,RAIN} from './ring-rules.js'
 import {SHORE,shoreField,shoreAt,softField,strips,encode} from './shore-rules.js'
 
@@ -86,7 +86,7 @@ export const waterbed=(tile,x,z)=>inBay(tile,x,z)||pond(tile,x,z,true)||!!tile?.
 export const tide={value:0}
 // B1726: shared with ponds and the open sea off Aegna. The tier is uniform across a draw, so
 // switching detail costs no shader compile. The light follows the dome and the weather in aerial.js.
-const waves={value:waveMap()}
+export const waves={value:waveMap()}
 export const waterLight={value:new T.Vector4()},waterState={value:new T.Vector4()},waterLamp={value:new T.Vector4()}
 // B1728: a tile's shore (shore-rules.js) as a two-channel map: the signed distance and how natural the shore is
 // (a beach 1, a harbour's quay 0).
@@ -115,6 +115,7 @@ const water=calm=>new T.ShaderMaterial({
     ${gustGlsl}
     ${mirrorGlsl({deck:true,sharp:true,foot:true})}
     ${lookShader}
+    ${farShader}
     uniform float waterRain;
     ${ringShader}
     // xy: slope, z: crest height. Rotate the slopes back from the patch's wind direction.
@@ -218,6 +219,10 @@ const water=calm=>new T.ShaderMaterial({
       // B1264: a wake's, in flecks.
       foam=max(foam,ringFoam*smoothstep(-.3,.28,w.z+.35*ringFoam));
       color=mix(color,vec3(.86,.92,.92)*(.03+.97*day)*(1.-.25*wet),foam);
+      // B1963: the waves give way to the far water before the fog and the far sea (skyline.js) take over, so no edge ends them.
+      #ifdef USE_FOG
+        color=mix(color,farWater(waves,world.xz,-eye,time,day,wet),smoothstep(fogNear*${F(FADE[0])},fogNear*${F(FADE[1])},vFogDepth));
+      #endif
       gl_FragColor=vec4(color,1.);
       #include <tonemapping_fragment> // B1303, B1304: the same curve and exposure as the shore around it
       #include <colorspace_fragment>

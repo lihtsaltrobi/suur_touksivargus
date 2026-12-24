@@ -14,13 +14,15 @@ import {T} from './art.js'
 import {G,onFrame,testApi,p,w,town,scene,camera} from './game.js'
 import {windows} from './lit-windows.js'
 import {cover} from './winter.js'
+import {waves,waterState,tide} from './sea.js'
+import {farShader} from './water-look-rules.js'
 import {noise,dither} from './fade-art.js'
 import {unpackFar,farOrder,FAR_TOWN} from './oldtown-far-rules.js'
 import {inOldTown} from './oldtown-rules.js'
 import {decode,pick,standing,budget,ownHouse,panes,RED,GLASS,GLASS_SHARE,REPICK,palette,COLOUR,RED_ROOF,OLD,BLIND,glsl,zone,turn,viewOf,SQUEEZE,BLUE,BLUE_OVER,HAZE,WINDOW,windowDensity,standingTiles,MASK,ALOFT,SEAM,seam,FINE,fineGround,NEAREST,groundIndex,COVER} from './skyline-rules.js'
 
 const F=v=>(+v).toFixed(4)
-const uniforms={skyNight:{value:0},skySnow:cover.snow,skyOrigin:{value:new T.Vector2()},skyRowsA:{value:new T.Vector4()},skyRowsB:{value:new T.Vector4()},skySeam:{value:new T.Vector2()},skyZone:{value:new T.Vector2(1e4,2e4)},skyFrom:{value:new T.Vector4()},skyTo:{value:new T.Vector4()},skyTurn:{value:1},fadeFrame:dither,skyGround:{value:budget(0).ground}}
+const uniforms={skyNight:{value:0},skySnow:cover.snow,skyOrigin:{value:new T.Vector2()},skyRowsA:{value:new T.Vector4()},skyRowsB:{value:new T.Vector4()},skySeam:{value:new T.Vector2()},skyZone:{value:new T.Vector2(1e4,2e4)},skyFrom:{value:new T.Vector4()},skyTo:{value:new T.Vector4()},skyTurn:{value:1},fadeFrame:dither,skyGround:{value:budget(0).ground},waves,waterState,time:tide}
 // kind: 'boxes' (with windows), 'points', 'ground' (vertex colours) or 'town' (the old town's houses: vertex colours and windows).
 function look(kind){
   const real=kind==='town',win=kind==='boxes'||real,flat=kind==='ground'
@@ -98,6 +100,9 @@ varying float vSkyDepth;varying float vSkyUp;varying float vSkyRoof;
 varying vec3 vSkyFace;varying float vSkySeed;
 ${panes}
 #endif
+#ifdef SKY_GROUND
+uniform sampler2D waves;uniform vec4 waterState;uniform float time;
+#endif
 varying vec2 vSkyAt;varying float vSkyTaken;
 ${glsl}`).replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
 	// In the built tiles the real houses and ground stand till the fog takes them; there these take over: the ground pixel
@@ -132,7 +137,12 @@ ${glsl}`).replace('#include <clipping_planes_fragment>',`#include <clipping_plan
 	// B1963: windows by day: dark glass in the wall, a pane as wide as its share of the pixel (skyline-rules.js panes).
 	else if(vSkyFace.z>.5)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(${GLASS.map(F).join(',')}),${F(GLASS_SHARE)}*skyPane(vSkyFace));
 #endif
-#endif`).replace('#include <fog_fragment>',`
+#endif`).replace('#include <opaque_fragment>',`#include <opaque_fragment>
+#if defined(SKY_GROUND)&&defined(USE_FOG)
+	// B1963: the far sea is water up to the shore, the sky in it, as the bay's own where its waves end (sea.js).
+	float skySea=smoothstep(.35,.65,vSkyRoof);
+	if(skySea>0.)gl_FragColor.rgb=mix(gl_FragColor.rgb,farWater(waves,vSkyAt,normalize(vAerialWay),time,waterState.x,waterState.y),skySea);
+#endif`).replace('#include <fog_pars_fragment>',kind==='ground'?'#include <fog_pars_fragment>\n'+farShader:'#include <fog_pars_fragment>').replace('#include <fog_fragment>',`
 	// B1715: the land and the sea only pale into the fog (darkened they made a dark band at the horizon); the boxes
 	// turn darker and bluer, the spires keep more of their colour.
 #if defined(SKY_GROUND)
@@ -228,7 +238,7 @@ async function loadTown(){
     geo.setAttribute('position',new T.BufferAttribute(far.position,3));geo.setAttribute('normal',new T.BufferAttribute(far.normal,4,true));geo.setAttribute('color',new T.BufferAttribute(far.tint,4,true))
     geo.setAttribute('skyHouse',new T.BufferAttribute(far.middle,3));geo.setAttribute('skyWall',new T.BufferAttribute(far.wall,3))
     geo.setIndex(new T.BufferAttribute(new Uint32Array(far.count),1).setUsage(T.DynamicDrawUsage));geo.computeBoundingSphere()
-    old=new T.Mesh(geo,look('town'));old.userData.houses=far.houses;old.castShadow=old.receiveShadow=false;old.name='Kauge vanalinn';old.visible=false
+    old=new T.Mesh(geo,look('town'));old.userData.houses=far.houses;old.frustumCulled=old.castShadow=old.receiveShadow=false;old.name='Kauge vanalinn';old.visible=false
     scene.add(old);at.level=-1
   }catch(e){console.warn('old town',e.message)}
 }
@@ -335,6 +345,8 @@ onFrame(506,()=>{
   const {near,far}=scene.fog
   if(near!==fogAt.near||far!==fogAt.far){fogAt.near=near;fogAt.far=far;uniforms.skyZone.value.fromArray(zone(near,far))}
   camera.getWorldDirection(way)
+  // The far plane lies nearer than the old town, so three.js would leave it out: it goes only where the camera looks away.
+  if(old?.visible)old.visible=(FAR_TOWN.x-c.x)*way.x+(FAR_TOWN.z-c.z)*way.z>-FAR_TOWN.half
   uniforms.skyTurn.value=turn(turning,viewOf(c.toArray(),way.toArray(),uniforms.skyZone.value.toArray()),c.toArray(),performance.now()/1000)
   uniforms.skyFrom.value.fromArray(turning.from);uniforms.skyTo.value.fromArray(turning.to)
   uniforms.skyNight.value=windowsOn?windowDensity({home:windows.home.value,office:windows.office.value}):0

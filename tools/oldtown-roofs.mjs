@@ -8,7 +8,7 @@
 // Pure; tools/pack-oldtown.mjs and tools/tidy-oldtown.mjs use it. Lists are metres here, [x,z] in plan, y up.
 import {ShapeUtils,Vector2} from '../public/vendor/three.module.min.js'
 
-export const RULES={grid:.5,near:.35,cap:2.5,cut:9,share:.012,ridge:.45,square:24,flat:9,steep:60,most:12,small:6}
+export const RULES={grid:.5,near:.35,cap:2.5,lie:.5,cut:9,wide:1.6,share:.012,ridge:.45,square:24,flat:6,steep:60,most:12,small:6}
 const R=Math.PI/180
 const area=l=>{let s=0;for(let i=0,j=l.length-1;i<l.length;j=i++)s+=l[j][0]*l[i][1]-l[i][0]*l[j][1];return s/2}
 export const areaOf=loops=>loops.reduce((s,l)=>s+area(l),0)
@@ -23,15 +23,18 @@ export const at=(p,x,z)=>p.a*x+p.b*z+p.c
 // The height of the packed triangles over a point.
 export function surface(tris){
   const list=tris.map(([p,q,r])=>({p,q,r,d:(q[2]-r[2])*(p[0]-r[0])+(r[0]-q[0])*(p[2]-r[2]),x0:Math.min(p[0],q[0],r[0]),x1:Math.max(p[0],q[0],r[0]),z0:Math.min(p[2],q[2],r[2]),z1:Math.max(p[2],q[2],r[2])})).filter(t=>Math.abs(t.d)>1e-6)
-  return (x,z)=>{
-    let top
-    for(const {p,q,r,d,x0,x1,z0,z1} of list){
+  // slope: also how it falls there, [y, dy/dx, dy/dz].
+  return (x,z,slope=false)=>{
+    let top,on
+    for(const t of list){const {p,q,r,d,x0,x1,z0,z1}=t
       if(x<x0||x>x1||z<z0||z>z1)continue
       const u=((q[2]-r[2])*(x-r[0])+(r[0]-q[0])*(z-r[2]))/d,v=((r[2]-p[2])*(x-r[0])+(p[0]-r[0])*(z-r[2]))/d
       if(u<-1e-6||v<-1e-6||u+v>1+1e-6)continue
-      const y=u*p[1]+v*q[1]+(1-u-v)*r[1];if(!(top>=y))top=y
+      const y=u*p[1]+v*q[1]+(1-u-v)*r[1];if(!(top>=y)){top=y;on=t}
     }
-    return top
+    if(!slope||!on)return top
+    const {p,q,r,d}=on
+    return [top,((p[1]-r[1])*(q[2]-r[2])-(q[1]-r[1])*(p[2]-r[2]))/d,((q[1]-r[1])*(p[0]-r[0])-(p[1]-r[1])*(q[0]-r[0]))/d]
   }
 }
 // The outline under a roof, for a house whose packed plan is not its own (the survey wound some the wrong way round, and the yard
@@ -58,8 +61,9 @@ export function outline(top,[x0,x1,z0,z1],corners,step=.25){
     let near=0;l.forEach((p,i)=>{if(Math.hypot(p[0]-l[far][0],p[1]-l[far][1])>Math.hypot(l[near][0]-l[far][0],l[near][1]-l[far][1]))near=i})
     const r=[...l.slice(near),...l.slice(0,near)],m=(far-near+l.length)%l.length
     const c=[...thin(r.slice(0,m+1),step*1.3).slice(0,-1),...thin([...r.slice(m),r[0]],step*1.3).slice(0,-1)]
-      .map(p=>{let best=null;for(const q of corners){const d=Math.hypot(p[0]-q[0],p[1]-q[1]);if(d<.75&&(!best||d<best.d))best={d,q}}return best?best.q:p})
-    return c.filter((p,i)=>p!==c[(i+1)%c.length])
+      .map(p=>{let best=null;for(const q of corners){const d=Math.hypot(p[0]-q[0],p[1]-q[1]);if(d<.6&&(!best||d<best.d))best={d,q}}return best?best.q:p})
+    for(;c.length>3;){let k=-1,least=.35;c.forEach((p,i)=>{const d=off(p,c.at(i-1),c[(i+1)%c.length]);if(d<least){least=d;k=i}});if(k<0)break;c.splice(k,1)}
+    return c
   }).filter(l=>l.length>2&&Math.abs(area(l))>3).sort((a,b)=>Math.abs(area(b))-Math.abs(area(a)))
 }
 // The ways the walls run, the longest first, each within 0-90° (a house is square to them), at most three.
@@ -78,10 +82,10 @@ export function ways(loops){
 const snap=(deg,list,most)=>{let best=null;for(const w of list)for(let k=0;k<4;k++){const d=Math.abs(((deg-w-k*90)%360+540)%360-180);if(d<=most&&(!best||d<best.d))best={d,a:w+k*90}}return best?best.a:deg}
 const median=l=>{const s=[...l].sort((a,b)=>a-b);return s.length?s[s.length>>1]:0}
 
-// The samples of a house: [x,z,y] on a grid inside its plan.
+// The samples of a house: [x, z, y, dy/dx, dy/dz] on a grid inside its plan.
 export function samples(loops,top,step=RULES.grid){
   const xs=loops.flat().map(p=>p[0]),zs=loops.flat().map(p=>p[1]),out=[]
-  for(let x=Math.min(...xs)+step/2;x<Math.max(...xs);x+=step)for(let z=Math.min(...zs)+step/2;z<Math.max(...zs);z+=step)if(inside(loops,x,z)){const y=top(x,z);if(y!==undefined)out.push([x,z,y])}
+  for(let x=Math.min(...xs)+step/2;x<Math.max(...xs);x+=step)for(let z=Math.min(...zs)+step/2;z<Math.max(...zs);z+=step)if(inside(loops,x,z)){const y=top(x,z,true);if(y!==undefined)out.push([x,z,...y])}
   return out
 }
 // The few planes that carry the roof. tris: the roof as it was.
@@ -102,7 +106,7 @@ export function planes(tris,pts,walls,rules=RULES){
     const d=snap(deg,walls,most),s=Math.tan(Math.min(pitch,rules.steep)*R),a=-Math.cos(d*R)*s,b=-Math.sin(d*R)*s
     return {a,b,c:y-a*x-b*z,pitch:Math.min(pitch,rules.steep),deg:d}
   }
-  const left=new Uint8Array(pts.length).fill(1),found=[],least=Math.max(rules.small,pts.length*cell*.035)
+  const left=new Uint8Array(pts.length).fill(1),found=[],least=Math.max(rules.small,Math.min(40,pts.length*cell*.035))
   // On a bent house a slope follows its own stretch of the wall: as it lies it needs a quarter more on it than square to the walls.
   const list=cands.flatMap(c=>{const p=make(c.deg,c.pitch,c.at),q=make(c.deg,c.pitch,c.at,0);return p.deg===q.deg?[{...p,like:1}]:[{...p,like:1},{...q,like:.8}]})
   while(found.length<rules.most&&list.length){
@@ -165,9 +169,10 @@ export function clip(loops,marks,n,d,mark){
 
 // The plan cut into parts, each under one plane: [{loops,marks,plane}], and the lines of the cuts.
 export function split(loops,pts,list,walls,rules=RULES){
-  const cell=rules.grid**2,P=list.length,E=pts.map(q=>Float32Array.from(list,p=>Math.min(rules.cap,Math.abs(at(p,q[0],q[1])-q[2]))*cell))
+  const cell=rules.grid**2,P=list.length,// Off by metres of height, and by lying the wrong way: a flat lid half way up a slope is no roof for it.
+    E=pts.map(q=>Float32Array.from(list,p=>(Math.min(rules.cap,Math.abs(at(p,q[0],q[1])-q[2]))+rules.lie*Math.min(1,Math.hypot(p.a-q[3],p.b-q[4])))*cell))
   const best=on=>{const s=new Float64Array(P);for(const i of on)for(let p=0;p<P;p++)s[p]+=E[i][p];let k=0;for(let p=1;p<P;p++)if(s[p]<s[k])k=p;return [s[k],k,s]}
-  const cuts=[],parts=[],cost=Math.max(rules.cut,pts.length*cell*rules.share)
+  const cuts=[],parts=[],cost=Math.max(rules.cut,Math.min(rules.cut*4,pts.length*cell*rules.share))
   const lines=[...new Set(walls.flatMap(w=>[w,w+90]))].map(w=>[Math.cos(w*R),Math.sin(w*R)])
   const go=(shape,on,depth)=>{
     const [err,plane,sum]=best(on)
@@ -179,18 +184,18 @@ export function split(loops,pts,list,walls,rules=RULES){
         const a=list[p].a-list[q].a,b=list[p].b-list[q].b,c=list[q].c-list[p].c,m=Math.hypot(a,b);if(m<.12)continue
         const n=[a/m,b/m],d=c/m;let lo=0,hi=0,l=0
         // Only the pair itself on the two sides: what a ridge or a valley is for.
-        let l1=0,h1=0
-        for(const i of on){if(pts[i][0]*n[0]+pts[i][1]*n[1]<d){lo+=E[i][p];l1+=E[i][q];l++}else{hi+=E[i][q];h1+=E[i][p]}}
-        if(l*cell<3||(on.length-l)*cell<3)continue
+        let l1=0,h1=0,u0=Infinity,u1=-Infinity
+        for(const i of on){const u=pts[i][0]*n[0]+pts[i][1]*n[1];if(u<u0)u0=u;if(u>u1)u1=u;if(u<d){lo+=E[i][p];l1+=E[i][q];l++}else{hi+=E[i][q];h1+=E[i][p]}}
+        if(l*cell<3||(on.length-l)*cell<3||d-u0<rules.wide||u1-d<rules.wide)continue
         offer(n,d,err-Math.min(lo+hi,l1+h1),true)
       }
       // A step along the walls: every place across the part.
       for(const n of lines){
         const bins=new Map();for(const i of on){const k=Math.floor((pts[i][0]*n[0]+pts[i][1]*n[1])/rules.grid);let s=bins.get(k);if(!s)bins.set(k,s=[new Float64Array(P),0]);for(let p=0;p<P;p++)s[0][p]+=E[i][p];s[1]++}
-        const run=new Float64Array(P);let count=0
-        for(const k of [...bins.keys()].sort((a,b)=>a-b)){
+        const run=new Float64Array(P),order=[...bins.keys()].sort((a,b)=>a-b);let count=0
+        for(const k of order){
           const [e,c]=bins.get(k);for(let p=0;p<P;p++)run[p]+=e[p];count+=c
-          if(count*cell<4||(on.length-count)*cell<4)continue
+          if(count*cell<4||(on.length-count)*cell<4||(k+1-order[0])*rules.grid<rules.wide||(order.at(-1)-k)*rules.grid<rules.wide)continue
           let lo=Infinity,hi=Infinity;for(let p=0;p<P;p++){lo=Math.min(lo,run[p]);hi=Math.min(hi,sum[p]-run[p])}
           offer(n,(k+1)*rules.grid,err-lo-hi,false)
         }
@@ -206,7 +211,11 @@ export function split(loops,pts,list,walls,rules=RULES){
         go(lo,l,depth+1);go(hi,h,depth+1);return
       }
     }
-    parts.push({...shape,plane:list[plane],k:plane})
+    // A slope carried on past what it was seen on may shoot up at a far corner, or run into the ground: the best plane that does neither.
+    let hi=-Infinity,low=1.8;for(const i of on){hi=Math.max(hi,pts[i][2]);low=Math.min(low,pts[i][2]-1)}
+    const calm=p=>shape.loops.every(l=>l.every(c=>{const y=at(p,...c);return y<hi+2&&y>low}))
+    const fit=on.length?[...list.keys()].sort((a,b)=>sum[a]-sum[b]).find(k=>calm(list[k])):undefined
+    parts.push({...shape,plane:fit===undefined?{a:0,b:0,c:on.length?median(on.map(i=>pts[i][2])):list[plane].c,pitch:0,deg:0}:list[fit],k:fit??-1})
   }
   let id=0
   go({loops,marks:loops.map(l=>l.map(()=>id++))},pts.map((_,i)=>i),0)

@@ -6,7 +6,7 @@
 //   u16 wall triangles, u16 roof triangles, u16 flat roof triangles (the last of them), and the corners: i16 x, y, z (dm from its middle and floor)
 export const NARROW=16 // a wall tower this high stays the skyline's pointed box
 // Its middle, and how far off it is still drawn.
-export const FAR_TOWN={x:570,z:10,reach:14000}
+export const FAR_TOWN={x:570,z:10,reach:14000,half:800}
 const HEAD=23,MAGIC=0x4f544631
 export function packFar(houses){
   let size=8,triangles=0

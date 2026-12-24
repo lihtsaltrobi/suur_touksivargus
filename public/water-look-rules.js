@@ -33,6 +33,21 @@ export const shift=(h,down)=>h*Math.sqrt(1-down*down)/down-h*under(down).across/
 export const height=power=>WIND.still+(1-WIND.still)*Math.min(WIND.full,Math.max(0,power)/.6)
 export const encodeDepth=m=>Math.round(255*clamp(m/DEPTH.full))
 
+// B1963: the water far out, for the bay past the waves (sea.js) and the far sea up to the shore (skyline.js): the sky's colour in its
+// direction, lifted by the waves nobody tells apart any more, over the dark water. FADE: from where to where the waves give way to it, in
+// shares of the fog's beginning. at: world metres, way: from the eye to it. Linear light.
+export const FADE=[.3,1.02]
+export const farShader=`
+vec3 farWater(sampler2D waves,vec2 at,vec3 way,float t,float day,float wet){
+  vec2 tilt=(texture2D(waves,at/47.-vec2(197.,15.)*(t/4096.)).xy-.5)*.34+(texture2D(waves,mat2(.8,-.6,.6,.8)*at/311.-vec2(31.,3.)*(t/4096.)).xy-.5)*.3;
+  vec3 n=normalize(vec3(tilt.x,1.,tilt.y)),r=reflect(way,n);
+  float edge=1.-clamp(dot(n,-way),0.,1.),seen=min(.62,.021+.979*edge*edge*edge*edge*edge);
+  vec3 sky=vec3(0.);
+  #ifdef USE_FOG
+    sky=aerialSkyLinear(normalize(vec3(r.x,abs(r.y)+.09,r.z)));
+  #endif
+  return mix(vec3(.012,.085,.1)*(.025+day*(.98-.43*wet)),sky,seen);
+}`
 export const shader=`
 float waterBed(float d,float soft){return mix(${F(BED.quay)},min(${F(BED.quay)},${F(BED.foot)}+d*(${F(BED.fall)}+${F(BED.curve)}*d)),soft);}
 // The bed itself at q (world metres): sand in ripples, darker weed and stones, and by day the sun's bright net on it.

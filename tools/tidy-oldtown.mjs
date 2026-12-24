@@ -31,7 +31,7 @@ export function tidy(tiles){
     const planned=plans.reduce((s,p)=>s+Math.abs(areaOf([p[0]]))-p.slice(1).reduce((s,l)=>s+Math.abs(areaOf([l])),0),0)
     const covered=tris.reduce((s,[p,q,r])=>s+Math.abs((q[0]-p[0])*(r[2]-p[2])-(r[0]-p[0])*(q[2]-p[2]))/2,0)
     if(covered>planned*1.25&&covered>planned+15){ // the packed plan is a yard, not the house: take it from the roof
-      const xs=tris.flat().map(p=>p[0]),zs=tris.flat().map(p=>p[2]),corners=[];for(let i=0;i<h[7].length;i+=7)corners.push([h[7][i]/10,h[7][i+1]/10],[h[7][i+2]/10,h[7][i+3]/10])
+      const xs=tris.flat().map(p=>p[0]),zs=tris.flat().map(p=>p[2]),corners=[];for(let i=0;i<h[7].length;i+=7)if(h[7][i+4]<5||h[7][i+6])corners.push([h[7][i]/10,h[7][i+1]/10],[h[7][i+2]/10,h[7][i+3]/10])
       const loops=outline(surface(tris),[Math.min(...xs),Math.max(...xs),Math.min(...zs),Math.max(...zs)],corners),sign=Math.sign(areaOf([loops[0]]))
       plans=loops.filter(l=>areaOf([l])*sign>0).map(l=>[l,...loops.filter(o=>areaOf([o])*sign<0&&inside([l],...o[0]))])
       const flat=l=>(areaOf([l])>0?l:[...l].reverse()).flatMap(p=>p.map(v=>Math.round(v*10)))
