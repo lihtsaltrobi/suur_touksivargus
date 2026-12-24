@@ -7,7 +7,7 @@ export const names=['bx','by','bz','dy','hx','hy','aL','oL','aR','oR','fL','fR',
 export const size=names.length
 const at=Object.fromEntries(names.map((n,i)=>[n,i]))
 const base=o=>{const v=new Float32Array(size);v[at.oL]=v[at.oR]=.13;v[at.loL]=v[at.loR]=.05;v[at.sL]=v[at.sR]=-.05;for(const k in o)v[at[k]]=o[k];return v}
-const {sin,cos,max,abs,PI}=Math
+const {sin,cos,min,max,abs,PI}=Math
 const {bx,by,bz,dy,hx,hy,aL,oL,aR,oR,fL,fR,lL,lR,sL,sR}=at
 // name: [the still pose, what moves in it at t seconds]
 const steps=(v,t,k,much)=>{const s=sin(t*k),c=cos(t*k);v[lL]=.1+much*s;v[lR]=.1-much*s;v[sL]=-1.3*much*max(0,c);v[sR]=-1.3*much*max(0,-c);v[aL]=-much*s;v[aR]=much*s;v[by]=.1*s;v[dy]=.02*cos(2*t*k)}
@@ -22,7 +22,7 @@ const list={
   talk:[base({aL:.5,aR:.6,fL:1.2,fR:1.2}),(v,t)=>{v[aR]=.6+.25*sin(t*5);v[aL]=.5+.2*sin(t*4+1);v[hx]=.06*sin(t*6);v[hy]=.15*sin(t*1.7)}],
   cheer:[base({oL:2.7,oR:2.7,fL:.2,fR:.2}),(v,t)=>{const u=abs(sin(t*7));v[dy]=.12*u;v[oL]=2.7+.2*sin(t*7);v[oR]=2.7-.2*sin(t*7)}],
   dance:[base({aL:1,aR:1,fL:1.5,fR:1.5,loL:.14,loR:.14}),(v,t)=>{const s=sin(t*7);v[bz]=.16*s;v[by]=.3*sin(t*3.5);v[aL]=1+.6*s;v[aR]=1-.6*s;v[dy]=-.04+.05*abs(s);v[sL]=-.3*max(0,s)-.1;v[sR]=-.3*max(0,-s)-.1;v[lL]=.25*max(0,s)+.05;v[lR]=.25*max(0,-s)+.05;v[hx]=.1*s}],
-  disco:[base({loL:.2,loR:.2}),(v,t)=>{const up=sin(t*4.4)>0?1:0,s=sin(t*8.8);v[oR]=up?2.5:.5;v[aR]=up?.3:.9;v[oL]=.75;v[aL]=-.35;v[fL]=1.3;v[bz]=(up?-.14:.14);v[dy]=-.03+.03*abs(s);v[hy]=up?-.5:.3;v[sL]=v[sR]=-.12-.12*abs(s);v[lL]=v[lR]=.1+.08*abs(s)}],
+  disco:[base({loL:.2,loR:.2}),(v,t)=>{const up=max(0,min(1,.5+2*sin(t*4.4))),s=sin(t*8.8);v[oR]=.5+2*up;v[aR]=.9-.6*up;v[oL]=.75;v[aL]=-.35;v[fL]=1.3;v[bz]=.14-.28*up;v[dy]=-.03+.03*abs(s);v[hy]=.3-.8*up;v[sL]=v[sR]=-.12-.12*abs(s);v[lL]=v[lR]=.1+.08*abs(s)}],
   sit:[base({dy:-.46,lL:1.5,lR:1.5,sL:-1.5,sR:-1.5,aL:.55,aR:.55,fL:.5,fR:.5}),(v,t)=>{v[hy]=.1*sin(t)}],
   sitwave:[base({dy:-.46,lL:1.5,lR:1.5,sL:-1.2,sR:-1.2,aL:.55,fL:.5,oR:2.5}),(v,t)=>{v[oR]=2.5+.3*sin(t*9)}],
   squat:[base({dy:-.42,bx:-.45,lL:1.75,lR:1.75,sL:-2.1,sR:-2.1,aL:1.1,aR:1.1,fL:.4,fR:.4}),()=>{}],
