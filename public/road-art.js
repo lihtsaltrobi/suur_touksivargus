@@ -303,7 +303,7 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
           // B1184: a walker's offset from its way to pass one in it (stepOff, eased to stepTo), and where it may not step.
           let stepOff=0,stepTo=0,stepAt=0,blockedAt=null,wallAt=null
           let held=0,last=null,honkAt=0,aside=0,turn=0,lane=null,dt=0,up,away=false
-          const bump=car.bump={x:0,z:0},footing=standing(heightAt),lies=walk?null:lying(groundLie) // B1735
+          const bump=car.bump={x:0,z:0},footing=standing(heightAt),lies=walk?null:lying(groundLie),wheelAt=(x,z)=>heightAt(x,z,up+1.5) // B1735
           const neighbors=[]
           const calm=patience(5+Math.abs(seed)%7),around=detour(4+Math.abs(seed)%3)
           const follower={wait:0},delay=react(seed) // B1192: how it follows the one ahead (jams-rules.js)
@@ -356,7 +356,7 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
             // B1475: indoors at this hour (throng.js): off the map, its route and its clock run on.
             if(walk&&rec.on===false&&!rec.talking){if(!away){away=true;actor.visible=false;actor.position.set(5e5,-60,0)}return}
             if(away){away=false;actor.visible=!!path}
-            if(walk&&planned!==walls.version&&!rec.talking){
+            if(walk&&planned!==walls.version&&walls.left>0&&!rec.talking){ // B1837: looked at only while a turn is left
               if(!walls.stale(legs,planned))planned=walls.version
               else if(walls.turn()){plan();actor.visible=!!path}
             }
@@ -515,12 +515,12 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
             // B1419: from the height it stood at, so traffic under a bridge stays on the road below. B958: starting out (or
             // back from a trip) on the deck it heads along, else on the ground, so none pops onto a viaduct it passes under.
             const slack=px===undefined?0:slackAt(Math.hypot(px-X,pz-Z))
-            up=footing(walls.ground,X,Z,up,heading,slack);actor.position.set(X,up+.08,Z)
+            up=footing(walls.raised.of(X,Z),X,Z,up,heading,slack);actor.position.set(X,up+.08,Z)
             const yaw=heading+Math.PI-(walk?0:turn+car.mv.yaw)
             if(rec.fright&&fright)actor.rotation.y=fright.look?facing(X,Z,fright.x,fright.z):fright.back?heading:yaw // B1180
             else if(walk||px!==undefined&&Math.hypot(px-X,pz-Z)>=160)actor.rotation.y=yaw
             // B1142: a car near the player stands on its four wheels, pitched and rolled with the ground (ground-contact-rules.js).
-            if(!walk&&(px===undefined||Math.hypot(px-X,pz-Z)<160)){const g=lies(walls.ground,type,X,Z,yaw,up,(x,z)=>heightAt(x,z,up+1.5),slack);car.pitch=easeTilt(car.pitch,g.pitch,dt);car.roll=easeTilt(car.roll,g.roll,dt);actor.rotation.set(car.pitch,yaw,car.roll,'YXZ')}
+            if(!walk&&(px===undefined||Math.hypot(px-X,pz-Z)<160)){const g=lies(walls.raised.of(X,Z),type,X,Z,yaw,up,wheelAt,slack);car.pitch=easeTilt(car.pitch,g.pitch,dt);car.roll=easeTilt(car.roll,g.roll,dt);actor.rotation.set(car.pitch,yaw,car.roll,'YXZ')}
             // B1176: stopped by its habit, as its role lets it (B1197 rec.role): a window on the houses' side, found once a stop.
             const pausing=walk&&!fright&&!rec.talking&&!rec.kerb?restInto(time,habit):-1,doing=pausing>=0?habitShown(habit.kind,rec.role):null
             if(doing==='window'){
@@ -557,7 +557,7 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
               // B1475: indoors with its walker.
               if(rec.on===false){if(!gone){gone=true;pet.visible=false;pet.position.set(5e5,-60,0)}return}
               if(gone){gone=false;pet.visible=!!trail}
-              if(known!==walls.version&&!walls.stale(legs,known))known=walls.version
+              if(known!==walls.version&&walls.left>0&&!walls.stale(legs,known))known=walls.version
               if(known!==walls.version&&walls.turn()){
                 known=walls.version;const o={wall:walls.along(legs),crossings:t.crossWalks,onRoad:surface.under},way=walking.plan(legs,{...o,extra:1.1})||walking.plan(legs,{...o,extra:.2})
                 trail=way&&sampler(way,pace);pet.visible=!!trail
@@ -583,7 +583,7 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
               const clock=time-friend.held-restedFor(time,manner)+friend.shift,dozing=!scared&&restingNow(time,manner)
               const {x:X,z:Z,heading}=trail.at(clock+offset/pace+40)
               // B1837: far off, the ground is asked for again only after a step or two, as for the walkers (standing.js).
-              low=stood(walls.ground,X,Z,low,undefined,px===undefined?0:slackAt(Math.hypot(px-X,pz-Z)))
+              low=stood(walls.raised.of(X,Z),X,Z,low,undefined,px===undefined?0:slackAt(Math.hypot(px-X,pz-Z)))
               pet.userData.ground=low+.02
               pet.position.set(X,pet.userData.ground,Z);pet.rotation.y=heading+(scared?.back?0:Math.PI)
               if(pet.userData.unseen)return // B1385

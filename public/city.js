@@ -48,6 +48,7 @@ import {onYard} from './fuel-yard-rules.js'
 import {fleet,platforms} from './buses.js'
 import {spot,owns} from './venues.js'
 import {T,group,cyl,orb,sign,ink,batching,dispose} from './art.js'
+import {serials,changedBy,tileKey} from './standing.js'
 import {freeze,hold,clearOut} from './freeze.js'
 import {choose,standing,allowance,arrival,AHEAD,REACH} from './tile-build-rules.js'
 import {plinthOf,footprintSamples} from './contact-rules.js'
@@ -340,12 +341,13 @@ export function city(root,plugins,warm=()=>()=>true){
   // not what hangs overhead. Only a few walkers a frame plan their way, so a new tile causes no hitch.
   // B1385: after a change only those near it plan again, and far fewer a frame once the game has got going.
   const calm=performance.now()+12000
-  const walls={version:0,ground:0,left:0,turn:()=>walls.left-->0,changes:[],
+  const walls={version:0,ground:0,left:0,turn:()=>walls.left-->0,changes:[],raised:serials(),
+  raise(t){walls.ground++;walls.raised.raise(t.x,t.z)}, // B1837: the ground of this tile is new
   changed(t){walls.version++;walls.changes.push([walls.version,t.x,t.z]);if(walls.changes.length>40)walls.changes.shift()},
   // Whether houses may have changed along these legs since that version.
   stale(legs,since){
     if(since<0||since<walls.version-walls.changes.length)return true
-    return walls.changes.some(([v,X,Z])=>v>since&&legs.some(({from,to})=>[from,to].some(([x,z])=>Math.abs(x-X)<270&&Math.abs(z-Z)<270)))
+    return changedBy(walls.changes,since,legs)
   },
   // B1016: whether a car can drive side metres to the right of a lane point for so many metres ahead.
   free({x,z},yaw,side,ahead){
@@ -519,7 +521,7 @@ export function city(root,plugins,warm=()=>()=>true){
         for(const b of house.blocks)t.blocks.push({...b,h:house.top,old:house})
       }
     }
-    walls.ground++ // B1735: its height, decks and water may be new
+    walls.raise(t) // B1735: its height, decks and water may be new
     yield
     // B1417: forks pushed apart and carriageways side by side found (road-joins.js), each in a frame of its own.
     // Kept as unjoined until done, so a dropped build still joins them when it starts again.
@@ -535,7 +537,7 @@ export function city(root,plugins,warm=()=>()=>true){
     if(!t.unjoined)onStreets(t)
     if(t.unjoined?.joined){
       const {joined}=t.unjoined;onStreets(joined);yield* prepareKerbs(Object.assign(Object.create(t),joined))
-      Object.assign(t,joined);delete t.unjoined;walls.ground++;yield
+      Object.assign(t,joined);delete t.unjoined;walls.raise(t);yield
     }
     if(t.unjoined){
       const {ways,n,beyond}=t.unjoined,j=pushApart(ways)
@@ -545,7 +547,7 @@ export function city(root,plugins,warm=()=>()=>true){
       const joined={ways:j.ways.slice(0,n),reach:j.ways.slice(n),beyond,forks:j.forks,medians}
       onStreets(joined);yield* prepareKerbs(Object.assign(Object.create(t),joined))
       Object.assign(t,joined)
-      delete t.unjoined;walls.ground++;yield
+      delete t.unjoined;walls.raise(t);yield
     }
     const parts=facadeKits() // B960: the walls' 3D parts, near the camera
     parts.signs=signQuads() // B1280: the texts of the shop signs, one mesh for the tile
@@ -654,7 +656,7 @@ export function city(root,plugins,warm=()=>()=>true){
     for(const key of Object.keys(t)){tile0[key]=t[key];delete t[key]}
     tile0.g.visible=tile0.dynamic.visible=true
     if(tile0.img&&!tile0.ground.map)paintGround(tile0) // its photo came while it was being built
-    tile0.built=performance.now();walls.changed(tile0);walls.ground++
+    tile0.built=performance.now();walls.changed(tile0);walls.raise(tile0)
   }
   // The tile under construction. Work on it goes on for a few milliseconds a frame. Only a tile the player could
   // step into before it is there, and the first ones of a game, are not allowed to take long.
@@ -702,11 +704,11 @@ export function city(root,plugins,warm=()=>()=>true){
       const h=footing(t,X,Z,y,heading)
       return kicks?h+raised(kicks,X,Z):h // B1887: a snow kicker is ground too
     }}
-    tiles.set(key,t);walls.ground++
+    tiles.set(key,t);walls.raise(t)
     streamTile(t,i,j,oldTile(i,j),paintGround,preview.take(i,j))
     model.request(t,i,j,G.quality)
   }
-  function current(x,z){return tiles.get([Math.round(x/300),Math.round(z/300)].join(','))}
+  function current(x,z){return tiles.get(tileKey(Math.round(x/300),Math.round(z/300)))}
   const passing=passingCars(root,watched)
   // Traffic cars taken by a player, by id, so they stay gone across tile rebuilds.
   const stolen=new Set()
@@ -783,7 +785,7 @@ export function city(root,plugins,warm=()=>()=>true){
       for(const [key,t] of tiles){
         if(!near(t,i,j)&&!near(t,li,lj)||air&&passed(t,x,z,vx,vz,sky.gone)){
           passing.move(t,current(x,z))
-          t.controller.abort();t.g&&dispose(t.g);t.dynamic&&dispose(t.dynamic);tiles.delete(key);walls.ground++
+          t.controller.abort();t.g&&dispose(t.g);t.dynamic&&dispose(t.dynamic);tiles.delete(key);walls.raise(t)
         }
       }
       for(const [a,b] of li===i&&lj===j?[[i,j]]:[[i,j],[li,lj]])for(const [u,v] of [[0,0],[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]]){
