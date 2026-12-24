@@ -80,15 +80,17 @@ function airCon(kits,s,u,yy){
   kits.slab(fx,yy,fz,n,A.fan,A.fan,.03,PAINTS.fan,{out:A.out+A.d,far:farOf(A.fan)})
   for(const k of [-1,1]){const [bx,bz]=at(s,u+k*A.w*.35);kits.slab(bx,yy-A.h/2-.03,bz,n,.04,.05,A.out+A.d,PAINTS.fan,{far:farOf(.05)})}
 }
-// A satellite dish at c=[x, y, z]: two crossed plates make its round face, looking south and up, with the arm and
-// head of its receiver.
+// A satellite dish at c=[x, y, z]: its face an even octagon of four crossed plates (B1965: two squares made a star), looking
+// south and up, with the arm and head of its receiver, which go together with the distance.
 export function dish(kits,c){
-  const {Z,X,Y}=dishAxes(),D=UTIL.dish.size,r=Math.SQRT1_2,far=farOf(D)
-  kits.solid(c,X,Y,Z,D,D,.05,PAINTS.dish,{far})
-  kits.solid(c,[(X[0]+Y[0])*r,(X[1]+Y[1])*r,(X[2]+Y[2])*r],[(Y[0]-X[0])*r,(Y[1]-X[1])*r,(Y[2]-X[2])*r],Z,D,D,.05,PAINTS.dish,{far})
+  const {Z,X,Y}=dishAxes(),D=UTIL.dish.size,far=farOf(D),near=farOf(.09)
+  for(let i=0;i<4;i++){
+    const a=i*Math.PI/4,u=Math.cos(a),v=Math.sin(a)
+    kits.solid(c,X.map((q,k)=>q*u+Y[k]*v),Y.map((q,k)=>q*u-X[k]*v),Z,D*1.06,D*.44,.05,PAINTS.dish,{far})
+  }
   const arm=[c[0]+Z[0]*.22,c[1]+Z[1]*.22-.12,c[2]+Z[2]*.22]
-  kits.solid(arm,X,Y,Z,.035,.035,.42,PAINTS.lnb,{far:farOf(.035)})
-  kits.solid([c[0]+Z[0]*.42,c[1]+Z[1]*.42-.12,c[2]+Z[2]*.42],X,Y,Z,.09,.09,.12,PAINTS.lnb,{far:farOf(.09)})
+  kits.solid(arm,X,Y,Z,.035,.035,.42,PAINTS.lnb,{far:near})
+  kits.solid([c[0]+Z[0]*.42,c[1]+Z[1]*.42-.12,c[2]+Z[2]*.42],X,Y,Z,.09,.09,.12,PAINTS.lnb,{far:near})
 }
 
 // The utilities of one house (facades.js add()). h: {look ({type} or {style, shop}), tag (its address's OSM building
