@@ -89,12 +89,12 @@ def main():
             # Now and then the model babbles on after a short line: far too long for its text, so it is said again (three
             # times at most, the shortest is kept).
             w = None
-            for _ in range(3):
-                wav, sr = tts.synth(row["text"], audio_prompt_path=voice_for(row))
+            for k in range(3):
+                wav, sr = tts.synth(row["text"], audio_prompt_path=voice_for(row), seed=7000 * k)  # synth sets its own seed: the same one gives the same clip
                 x = np.asarray(wav, dtype=np.float32).squeeze()
                 if w is None or len(x) < len(w):
                     w = x
-                if len(w) / sr <= 1.5 + 0.13 * len(row["text"]):
+                if len(w) / sr <= 1.5 + 0.13 * len(row["text"]) + 0.6 * sum(c in ".,!?…:" for c in row["text"]):
                     break
             rms = float(np.sqrt(np.mean(w ** 2)) + 1e-9)
             w = np.clip(w * min(10 ** (-18 / 20) / rms, 0.9 / (float(np.max(np.abs(w))) + 1e-9)), -1, 1)
