@@ -86,7 +86,7 @@ export function wall(s,[u0,w0],[u1,w1],y0,y1,kind='log',paint=0){
   }
 }
 // What sits in a wall: at d metres along the same stretch, its foot at y.
-export function opening(s,[u0,w0],[u1,w1],d,y,kind){
+export function opening(s,[u0,w0],[u1,w1],d,y,kind,top=9){
   const l=Math.hypot(u1-u0,w1-w0),x=(u1-u0)/l,z=(w1-w0)/l,nx=-z,nz=x,a=Math.atan2(-z,x),B=(c,dd,yy,o,W,H,D,k=1,tilt=0)=>s.box(c,u0+x*(d+dd)+nx*o,y+yy,w0+z*(d+dd)+nz*o,W,H,D,a,tilt,k)
   if(kind==='window'){
     B(colours.frame,0,.4,.10,.86,.86,.08);B(colours.glass,0,.4,.13,.7,.7,.06)
@@ -97,24 +97,31 @@ export function opening(s,[u0,w0],[u1,w1],d,y,kind){
   B(colours.dark,0,H/2,.09,W+.1,H+.06,.06)
   for(let i=0;i<n;i++)B(colours.door,(i+.5)*W/n-W/2,H/2,.13,W/n-.02,H,.05,.8+.35*s.r())
   for(const yy of [.3,H-.3])for(const e of kind==='gate'?[-1,1]:[0])B(colours.iron,e*W/4,yy,.165,kind==='gate'?W/2-.2:W-.2,.06,.02)
-  for(const e of [-1,1])B(colours.oldLog,e*(W/2+.09),H/2,.11,.17,H+.2,.14);B(colours.oldLog,0,H+.12,.12,W+.5,.2,.18)
+  const beam=H+.35<top,post=H+(beam?.1:-.2)
+  for(const e of [-1,1])B(colours.oldLog,e*(W/2+.09),post/2,.11,.17,post,.14);if(beam)B(colours.oldLog,0,H+.12,.12,W+.5,.2,.18) // B1964: under low eaves the beam stood out of the roof
   B(colours.stone,0,-.12,.55,W*.8,.2,.8)
 }
 // ---- Roofs over L×D, the walls' top at y. hip: how far the ridge ends stand in from the gables, or [the -u one, the +u one]; 0: a gable there, which the
 // house closes. Thatch in rows, thick at the eaves; tone: its colour (old reed is grey).
-export function thatch(s,L,D,y,high,{over=.65,hip=D*.42,snow=false,tone:reed=colours.thatch,moss=1}={}){
+// How far the thatch reaches over the wall, and how high over the threshold its lower edge hangs there.
+export const OVER=.65,eave=({d,h,rise},over=OVER)=>h-over*rise/(d/2)*.8
+// B1964: under snow the slopes are one even white with a thick edge, not patches of many greys.
+export function thatch(s,L,D,y,high,{over=OVER,hip=D*.42,snow=false,tone:reed=colours.thatch,moss=1}={}){
   const rows=Math.max(5,Math.round(Math.hypot(D/2,high)/.85)),half=[L/2+over,D/2+over],ends=(Array.isArray(hip)?hip:[hip,hip]).map(h=>h?Math.max(.3,L/2-h):L/2+over),foot=y-over*high/(D/2)*.8
   const ring=(t,up)=>{const v=half[0]+(ends[0]-half[0])*t,u=half[0]+(ends[1]-half[0])*t,w=half[1]+(.14-half[1])*t,h=foot+(y+high-foot)*(t-.035*Math.sin(Math.PI*t))+up;return [[-v,h,w],[u,h,w],[u,h,-w],[-v,h,-w]]}
-  const mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t),tone=(k,i)=>snow&&s.r()>.05?colours.snow:s.r()<((i===2?.20:.05)+(k<2?.05:0))*moss?colours.moss:reed
+  const mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t),tone=(k,i)=>snow?colours.snow:s.r()<((i===2?.20:.05)+(k<2?.05:0))*moss?colours.moss:reed
   for(let k=0;k<rows;k++){
-    const low=ring(k/rows,.09),top=ring((k+1)/rows,0),under=ring(k/rows,k?-.02:-.24)
+    const low=ring(k/rows,snow&&k?0:.09),top=ring((k+1)/rows,0),under=ring(k/rows,k?-.02:-.24)
     for(let i=0;i<4;i++){
       if(i%2&&!(Array.isArray(hip)?hip[i===3?0:1]:hip))continue // a gable
-      const j=(i+1)%4,l=Math.hypot(low[j][0]-low[i][0],low[j][2]-low[i][2]),n=Math.max(1,Math.round(l/1.5))
+      const j=(i+1)%4,l=Math.hypot(low[j][0]-low[i][0],low[j][2]-low[i][2]),n=snow?1:Math.max(1,Math.round(l/1.5))
       for(let q=0;q<n;q++){
-        const a=mix(low[i],low[j],q/n),b=mix(low[i],low[j],(q+1)/n),c=mix(top[i],top[j],(q+1)/n),d=mix(top[i],top[j],q/n),K=.84+.3*s.r()
+        const a=mix(low[i],low[j],q/n),b=mix(low[i],low[j],(q+1)/n),c=mix(top[i],top[j],(q+1)/n),d=mix(top[i],top[j],q/n),K=snow?.97+.05*s.r():.84+.3*s.r()
         s.quad(a,b,c,d,tone(k,i),K)
-        s.quad(mix(under[i],under[j],q/n),mix(under[i],under[j],(q+1)/n),b,a,reed,(k?.5:.66)*K)
+        if(snow&&k)continue
+        const e=mix(under[i],under[j],q/n),f=mix(under[i],under[j],(q+1)/n)
+        if(snow){const g=mix(e,a,.45),h=mix(f,b,.45);s.quad(e,f,h,g,reed,.6);s.quad(g,h,b,a,colours.snow,.84)}
+        else s.quad(e,f,b,a,reed,(k?.5:.66)*K)
       }
     }
   }
@@ -126,13 +133,21 @@ export function thatch(s,L,D,y,high,{over=.65,hip=D*.42,snow=false,tone:reed=col
 }
 // A gable roof of boards.
 export function boards(s,L,D,y,high,{over=.35,snow=false}={}){
-  const w=D/2+over,foot=y-over*high/(D/2)
-  for(const e of [-1,1])for(let u=-L/2-over;u<L/2+over-.05;u+=.32){
+  const w=D/2+over,foot=y-over*high/(D/2),l=L/2+over
+  // B1964: snow lies whole on the boards, a hand thick at the edges.
+  if(snow)for(const e of [-1,1]){
+    const P=(u,t,up)=>[u*e,foot+(y+high-foot)*t+up,e*w*(1-t)]
+    s.quad(P(-l,0,.1),P(l,0,.1),P(l,1,.1),P(-l,1,.1),colours.snow,1)
+    s.quad(P(-l,0,-.07),P(l,0,-.07),P(l,0,.1),P(-l,0,.1),colours.snow,.84)
+    s.quad(P(l,0,-.07),P(-l,0,-.07),P(-l,1,-.07),P(l,1,-.07),colours.dark,1.1)
+    s.quad(P(l,0,-.07),P(l,1,-.07),P(l,1,.1),P(l,0,.1),colours.snow,.88);s.quad(P(-l,1,-.07),P(-l,0,-.07),P(-l,0,.1),P(-l,1,.1),colours.snow,.88)
+  }
+  else for(const e of [-1,1])for(let u=-L/2-over;u<L/2+over-.05;u+=.32){
     const a=u+.015,b=u+.305,K=.74+.36*s.r(),q=[[a,foot,e*w],[b,foot,e*w],[b,y+high,0],[a,y+high,0]]
     if(e<0)q.reverse();s.quad(...q,snow?colours.snow:colours.board,K)
     const d=q.map(([x,yy,z])=>[x,yy-.07,z]).reverse();s.quad(...d,colours.dark,1.1)
   }
-  s.box(colours.oldLog,0,y+high+.03,0,L+2*over,.1,.24)
+  if(!snow)s.box(colours.oldLog,0,y+high+.03,0,L+2*over,.1,.24)
   for(const e of [-1,1]){const t=[[e*L/2,y,D/2*e],[e*L/2,y,-D/2*e],[e*L/2,y+high,0]];s.tri(...t,colours.board,.85)}
 }
 // A house: {l,d,h,rise,roof:'thatch'|'board',walls:{s,e,n,w} of 'log'|'stone'|'board' or [[share,kind],...],open:[[side,along,kind]]}. base: how far
@@ -145,7 +160,7 @@ export function house(s,o,base=.6,snow=false){
     const [a,b]=ends[k],w=o.walls?.[k]||o.walls?.all||'log',parts=Array.isArray(w)?w:[[1,w]];let t=0
     for(const [share,kind] of parts){const q=v=>[a[0]+(b[0]-a[0])*v,a[1]+(b[1]-a[1])*v];wall(s,q(t),q(t+share),0,h,kind);t+=share}
   }
-  for(const [side,along,kind] of o.open||[])opening(s,...ends[side],along,kind==='window'?.75:kind==='hatch'?1.1:0,kind)
+  for(const [side,along,kind] of o.open||[])opening(s,...ends[side],along,kind==='window'?.75:kind==='hatch'?1.1:0,kind,h)
   if(o.roof==='board')boards(s,l,d,h,rise,{snow});else thatch(s,l,d,h,rise,{hip:o.hip,snow})
   // A gallery along the front of a storehouse.
   if(o.porch){const w=d/2+1.05;s.box(colours.board,0,.02,d/2+.6,l-.3,.12,1.2);for(let u=-l/2+.4;u<=l/2-.3;u+=(l-.8)/Math.max(2,Math.round(l/2.6)))s.box(colours.oldLog,u,h/2,w,.16,h,.16);s.box(colours.oldLog,0,h-.08,w,l-.2,.18,.18)}

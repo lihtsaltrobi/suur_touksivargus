@@ -56,13 +56,13 @@ export function gabled(s,L,D,y,high,{kind='shingle',tone=shingleTone,over=.45,en
   for(const e of [-1,1]){
     const P=(u,t,up=0)=>[u,foot+(y+high-foot)*t+up,e*w*(1-t)],Q=(a,b,d,g,k,cc=c)=>e>0?s.quad(a,b,d,g,cc,k):s.quad(b,a,g,d,cc,k)
     if(kind==='shingle'){
-      const rows=Math.max(3,Math.round(slope/.62)),n=Math.max(2,Math.round(2*l/2.1))
-      for(let i=0;i<rows;i++)for(let j=0;j<n;j++){const a=-l+2*l*j/n,b=-l+2*l*(j+1)/n;Q(P(a,i/rows,.09),P(b,i/rows,.09),P(b,(i+1)/rows,.03),P(a,(i+1)/rows,.03),.8+.32*s.r());if(!snow)Q(P(a,i/rows,0),P(b,i/rows,0),P(b,i/rows,.09),P(a,i/rows,.09),.55)}
+      const rows=snow?1:Math.max(3,Math.round(slope/.62)),n=snow?1:Math.max(2,Math.round(2*l/2.1)) // B1964: snow lies whole
+      for(let i=0;i<rows;i++)for(let j=0;j<n;j++){const a=-l+2*l*j/n,b=-l+2*l*(j+1)/n;Q(P(a,i/rows,.09),P(b,i/rows,.09),P(b,(i+1)/rows,.03),P(a,(i+1)/rows,.03),snow?1:.8+.32*s.r());if(!snow)Q(P(a,i/rows,0),P(b,i/rows,0),P(b,i/rows,.09),P(a,i/rows,.09),.55)}
     }else{
-      const n=Math.max(3,Math.round(2*l/.62));for(let j=0;j<n;j++){const a=-l+2*l*j/n,b=-l+2*l*(j+1)/n;Q(P(a,0,.05),P(b,0,.05),P(b,1,.05),P(a,1,.05),j%2?.93:1.05)}
+      const n=Math.max(3,Math.round(2*l/.62));for(let j=0;j<n;j++){const a=-l+2*l*j/n,b=-l+2*l*(j+1)/n;Q(P(a,0,.05),P(b,0,.05),P(b,1,.05),P(a,1,.05),snow?1:j%2?.93:1.05)}
     }
     // Its underside and its edges.
-    Q(P(l,0,-.06),P(-l,0,-.06),P(-l,1,-.06),P(l,1,-.06),edge?.9:1.5,edge||dark);Q(P(-l,0,edge?-.22:-.06),P(l,0,edge?-.22:-.06),P(l,0,.06),P(-l,0,.06),edge?1:.6,edge||c)
+    Q(P(l,0,-.06),P(-l,0,-.06),P(-l,1,-.06),P(l,1,-.06),edge?.9:1.5,edge||dark);Q(P(-l,0,edge?-.22:-.06),P(l,0,edge?-.22:-.06),P(l,0,.06),P(-l,0,.06),edge?1:snow?.84:.6,edge||c)
     for(const g of [-1,1]){const u=g*l,q=[P(u,0,-.16),P(u,0,.08),P(u,1,.08),P(u,1,-.16)];if(g*e>0)q.reverse();s.quad(...q,edge||(kind==='shingle'?colours.oldLog:tone),edge?1:.8)}
   }
   s.box(snow?colours.snow:kind==='shingle'?colours.oldLog:tone,0,y+high+.05,0,2*l,.09,.3,0,0,.9)

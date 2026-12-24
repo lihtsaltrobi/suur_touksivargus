@@ -210,8 +210,8 @@ function creatures(dt){
   if(t>pecked)pecked=t+.5
   // Smoke seeps from the sauna's door and from under the eaves of the house, there being no chimneys.
   if((set.smoke-=dt)<0){
-    set.smoke=.34;const n=set.puffs=(set.puffs||0)+1,q=n%3?V.by('saun',-1.7,2.5):n%2?V.by('tagapere',6,5.6):V.by('eespere',-6,6.2)
-    if(Math.hypot(q.x-p.x,q.z-p.z)<170)puff(n%3?'fume':'steam',q.x,floor(q.x,q.z)+(n%3?1.9:2.6),q.z,0,0,n%3?1.15:.9)
+    set.smoke=.34;const n=set.puffs=(set.puffs||0)+1,q=n%3?V.seep('saun',n%3>1?1.5:-1.7):n%2?V.seep('tagapere',3.7):V.seep('eespere',-6.2)
+    if(Math.hypot(q.x-p.x,q.z-p.z)<170)puff(n%3?'fume':'steam',q.x,floor(q.x,q.z)+q.up,q.z,0,0,n%3?1.15:.9)
   }
   // The pig among the potatoes: it eats, and runs from whoever comes near; over the ditch it is Pearu's again.
   if(R.pig(state)&&!set.pig){const o=set.pig=makePig();o.x=49325;o.z=35534;say(set.men.pearu,R.says.shout.pig,4.5);toast('Pearu siga on kartulites')}

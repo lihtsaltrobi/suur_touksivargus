@@ -1,6 +1,7 @@
 // B1801: Vargamäe, where everything stands: the hill by Vetepere in Järva county where A. H. Tammsaare was born and where his "Tõde ja õigus"
 // is set. The houses stand on the outlines the real museum's have in OpenStreetMap (north the Eespere farm, south the Tagapere, west the cottage by the
 // bog), as they may have been about 1880; ditch, fences and fields between them are ours. Pure: vargamae-art.js draws it, tests/vargamae.test.mjs.
+import {OVER,eave} from './old-farm-kit.js'
 export const centre={x:49330,z:35540},reach=420
 export const TILE=300
 export const owns=(t,x,z)=>Math.round(x/TILE)*TILE===t.x&&Math.round(z/TILE)*TILE===t.z
@@ -38,6 +39,9 @@ export const houses=[
 export const house=id=>houses.find(h=>h.id===id)
 // Out of a house's front: v metres from its middle across the ridge (+ is its side s), u along it.
 export const by=(id,u,v)=>{const h=house(id),c=Math.cos(h.a),s=Math.sin(h.a);return {x:h.x+u*c+v*s,z:h.z-u*s+v*c,a:h.a}}
+// Where the smoke of a house without a chimney gets out: under the eaves over the door or the hatch u metres along its front, just clear of
+// the thatch's edge; up: over the threshold. B1964: from inside that edge it came through the middle of the roof.
+export const seep=(id,u)=>{const h=house(id);return {...by(id,u,h.d/2+OVER+.3),up:eave(h)-.3}}
 // ---- The border: the ditch from the road down to the bog, the fence beside it on Pearu's side.
 export const ditch=[[49386,35556.5],[49330,35555],[49262,35551],[49238,35541],[49216,35521],[49198,35509],[49182,35502.5]]
 export const length=line=>line.reduce((s,p,i)=>i?s+Math.hypot(p[0]-line[i-1][0],p[1]-line[i-1][1]):0,0)
