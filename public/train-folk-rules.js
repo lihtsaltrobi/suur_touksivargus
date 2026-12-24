@@ -28,7 +28,16 @@ export function platformAt(u,v,only=0){
 }
 // The doors of a standing train: two to a car (B1815: where the car's own doors are), all on one side: the one most of them face a platform
 // on (between two platforms that is the side that runs on to the concourse).
+// B1982: a standing train's stay as they are, so they are worked out once a stand, not in every frame.
+const known=new Map()
 export function doors(train){
+  if(!train.standing)return doorsOf(train)
+  const {track,way,kind,d}=train,key=track+way+kind+':'+d
+  let list=known.get(key)
+  if(!list){if(known.size>40)known.clear();known.set(key,list=doorsOf(train))}
+  return list
+}
+function doorsOf(train){
   const spots=cars(train).flatMap((c,i)=>kinds[train.kind].doors.map(x=>c.cab<0?-x:x).sort((a,b)=>a-b).map((off,j)=>{
     const [u,v]=local(f,c.x+Math.cos(c.a)*off,c.z-Math.sin(c.a)*off)
     return {car:i,door:j,u,v}

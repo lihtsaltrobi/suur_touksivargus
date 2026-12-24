@@ -70,9 +70,10 @@ function prop(g,role,ev){
   }
   return o
 }
-function build(ev){
+// B1982: one member of the cast a frame. The whole of it at once held a slow computer's frame up by 20 ms and more.
+function* building(ev){
   const g=group(root);g.name='Tänavasündmus · '+R.kinds[ev.kind].name
-  const objs=R.casts[ev.kind].map((role,n)=>{
+  const make=(role,n)=>{
     const seed=ev.seed+n*7
     let o
     if(role.kind==='van'){
@@ -92,7 +93,9 @@ function build(ev){
     else o=person(g,seed,role)
     o.visible=false
     return o
-  })
+  }
+  const objs=[],cast=R.casts[ev.kind]
+  for(let n=0;n<cast.length;n++){objs.push(make(cast[n],n));yield}
   // Lines said over and over, built once and shown in turn; a reaction's bubble is made when it is said.
   const main=objs[0]
   const lines={
@@ -102,6 +105,13 @@ function build(ev){
   const cue=sign(lines[1],lines[0],0,2.35,0,Math.min(3.6,.15*lines[0].length+.6),.32,'#ffffff','#172537',true);cue.visible=false
   return {ev,g,objs,main,cue,bubble:null,quiet:0,upset:0,near:0,caught:-1,shouted:0}
 }
+let making=null // {ev,work}: the one being built
+function further(){
+  const {work}=making;let q=null
+  try{q=work.next()}finally{if(!q||q.done)making=null} // one that failed is not gone on with
+  if(q.done)drawn.push(q.value)
+}
+const finish=()=>{while(making)further()}
 function drop(k){const v=drawn[k];dispose(v.g);drawn.splice(k,1)}
 function say(v,o,text){
   if(v.bubble)dispose(v.bubble)
@@ -118,10 +128,11 @@ function look(t){
     if(R.mustGo(R.stageAt(v.ev,t,st).stage,Math.hypot(v.ev.x-p.x,v.ev.z-p.z)))drop(k)
   }
   for(const ev of R.nearest(found,p.x,p.z)){
+    if(making)break // the next one at the next look
     if(drawn.length>=R.most||drawn.some(v=>v.ev.id===ev.id))continue
     const s=R.stageAt(ev,t,st)
     if(!R.mayShow(s.stage,s.f,Math.hypot(ev.x-p.x,ev.z-p.z)))continue
-    drawn.push(build(ev))
+    making={ev,work:building(ev)}
     if(!seen.has(ev.id)&&s.stage==='arrive'&&Math.hypot(ev.x-p.x,ev.z-p.z)<150){seen.add(ev.id);toast('📍 '+R.kinds[ev.kind].line)}
   }
 }
@@ -180,6 +191,7 @@ onFrame(327,()=>{
   if(!city)return
   const t=now()
   if(ms-lastLook>1000){lastLook=ms;look(t)}
+  if(making)further()
   for(let k=0;k<drawn.length;k++)step(drawn[k],t,ms/1000,dt)
 })
 
@@ -240,7 +252,7 @@ testApi({streetEvents:{
   skew(ms){skew=ms;lastLook=-1e9;return now()},
   // Holds this page's event clock at t (null: back to the shared clock), so two pages show the very same moment.
   pin(t){pinned=t==null?null:+t;lastLook=-1e9;return now()},
-  clear(){forced.length=0;while(drawn.length)drop(0);skew=0;pinned=null;done.clear()},
+  clear(){forced.length=0;finish();while(drawn.length)drop(0);skew=0;pinned=null;done.clear()},
   act(id){const v=drawn.find(v=>v.ev.id===id);return v?doAct(v):false},
   said:()=>last,
   get objects(){return root?root.children.length:0},
