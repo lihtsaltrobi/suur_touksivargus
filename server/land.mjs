@@ -13,28 +13,30 @@ export const sliver=l=>{
   const a=Math.abs(area(l)),round=l.reduce((s,p,k)=>k?s+Math.hypot(p[0]-l[k-1][0],p[1]-l[k-1][1]):0,0)
   return a<1||2*a<.3*round
 }
-// A closed ring that comes back to a corner it has had is two rings that touch there: the larger one goes on.
+// A closed ring that comes back to a corner it has had is two rings or more that touch there: the largest is kept.
 export function untangled(line){
-  let out=[]
+  let out=[],best=[]
+  const size=l=>l.length<3?0:Math.abs(area([...l,l[0]]))
   for(const p of line.slice(0,-1)){
     const k=out.findIndex(q=>q[0]===p[0]&&q[1]===p[1])
     if(k<0){out.push(p);continue}
-    const loop=out.slice(k)
-    if(Math.abs(area([...loop,p]))>Math.abs(area([...out.slice(0,k+1),out[0]])))out=loop
-    else out.length=k+1
+    const loop=out.splice(k,Infinity,p)
+    if(size(loop)>size(best))best=loop
   }
-  // An edge that crosses the next but one: of the two corners between them the one goes that leaves the ring larger.
+  if(size(best)>size(out))out=best
+  // An edge that crosses the next but one: the ring is cut where they cross, and the twisted bit between them goes.
   for(let i=0;i<out.length&&out.length>4;){
     const n=out.length,at=k=>out[(i+k)%n]
-    if(!crossed(at(0),at(1),at(2),at(3))){i++;continue}
-    const [p,q]=[1,2].map(k=>out.filter((_,j)=>j!==(i+k)%n))
-    out=Math.abs(area([...p,p[0]]))>=Math.abs(area([...q,q[0]]))?p:q;i=0
+    const x=crossing(at(0),at(1),at(2),at(3))
+    if(!x){i++;continue}
+    out=[x,...Array.from({length:n-2},(_,k)=>at(k+3))];i=0
   }
   return out.length===line.length-1?line:[...out,out[0]]
 }
-const crossed=(a,b,c,d)=>{
-  const side=(p,q,r)=>(q[0]-p[0])*(r[1]-p[1])-(q[1]-p[1])*(r[0]-p[0])
-  return side(a,b,c)*side(a,b,d)<0&&side(c,d,a)*side(c,d,b)<0
+// Where a-b and c-d cross, or null.
+const crossing=(a,b,c,d)=>{
+  const side=(p,q,r)=>(q[0]-p[0])*(r[1]-p[1])-(q[1]-p[1])*(r[0]-p[0]),s=side(c,d,a),t=side(c,d,b)
+  return side(a,b,c)*side(a,b,d)<0&&s*t<0?[0,1].map(k=>+(a[k]+(b[k]-a[k])*s/(s-t)).toFixed(2)):null
 }
 // Each made one ring; no slivers; of those that lie one in another (more than half of it) the larger.
 export function courtyards(holes){

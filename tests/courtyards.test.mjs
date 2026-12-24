@@ -27,8 +27,10 @@ test('a ring that runs back to one corner again and again keeps its outline',()=
   fan.push([0,1],[0,0])
   const clean=untangled(fan)
   assert.deepEqual(clean,[[0,0],[10,0],[10,10],[0,1],[0,0]])
-  // A spike back over its own edge goes with its corner.
-  assert.deepEqual(untangled([[0,0],[10,0],[10,10],[.5,6],[0,10],[1.2,5],[0,0]]),[[0,0],[10,0],[10,10],[0,10],[1.2,5],[0,0]])
+  // What follows a loop cut off belongs to the rest of the ring, not to the loop (a house in Räpina).
+  assert.deepEqual(untangled([[0,0],[13.29,-3.1],[13.07,-3.43],[26.85,-2.35],[21.88,-9.53],[13.07,-3.43],[0,0]]),[[13.07,-3.43],[26.85,-2.35],[21.88,-9.53],[13.07,-3.43]])
+  // A spike over the next edge but one is cut off where they cross.
+  assert.deepEqual(untangled([[0,0],[10,0],[10,10],[0,6],[0,10],[2,4],[0,0]]),[[1.18,6.47],[2,4],[0,0],[10,0],[10,10],[1.18,6.47]])
   // The larger loop goes on also when the small one comes first.
   assert.deepEqual(untangled([[0,0],[1,0],[0,0],[0,9],[9,9],[9,0],[0,0]]),[[0,0],[0,9],[9,9],[9,0],[0,0]])
 })
