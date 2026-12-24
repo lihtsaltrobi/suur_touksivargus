@@ -4,6 +4,7 @@ import {contact,vehicles,pressed} from '../../public/motion.js'
 import {bounded,validShots,allowGrenade,validParry} from '../state.mjs'
 import {weapons} from '../../public/weapons.js'
 import {tell} from './money.mjs'
+import {crewDeed} from './crew.mjs'
 import {blastHurt} from '../../public/health-rules.js'
 
 const CHASE=1000 // B1921: metres round a chased player within which others are told where its police are
@@ -22,6 +23,7 @@ export const hits={
           const t=w.money.rob(p.uid,q.uid,now),done=w.robs.answer(q.id,r.ask.id,t?.n||0)
           if(t?.n){tell(w,p.uid,t.robber);tell(w,q.uid,t.victim)}
           if(done)w.all({rob:{done:{...done,name:r.ask.name,paid:true,at:now,x:q.x,y:q.y,z:q.z}}})
+          if(done&&t?.n&&(!q.crew||q.crew!==p.crew))crewDeed(w,p,'rob',now) // B1740: not within the crew
           if(done&&t?.n)w.wanted?.guard(()=>w.wanted.seen(p,'robbery',now)) // B1628: a robbery the server settled
           // B1520: news with the amount the server itself moved.
           if(done&&t?.n)w.news?.('rob',{key:p.uid,by:p.name,on:q.name,n:t.n})

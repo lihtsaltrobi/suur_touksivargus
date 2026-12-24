@@ -5,6 +5,7 @@
 // takes {test:{event,fragile,turn}} for the next pick-up.
 import {tell} from './money.mjs'
 import {worked} from './tookassa.mjs'
+import {crewDeed} from './crew.mjs'
 
 const act=['pick','second','give','drop']
 export const courier={
@@ -29,7 +30,7 @@ export const courier={
     if(what!=='drop'&&w.leaps?.calm(c.leap,now))return answer({error:'Oota hetk'}) // B1369: not straight after a jump
     const r=parcels[what](p,now)
     answer(r)
-    if(r.did==='give')worked(w,p,'courier',now) // B1698
+    if(r.did==='give'){worked(w,p,'courier',now);crewDeed(w,p,'parcel',now)} // B1698, B1740
   }
 }
 function say(w,uid,o,now){

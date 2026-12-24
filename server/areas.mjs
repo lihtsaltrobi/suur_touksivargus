@@ -17,6 +17,23 @@ for(const [names,rings] of JSON.parse(gunzipSync(readFileSync(new URL('./areas.j
     rows.get(j).push(area)
   }
 }
+// B1740: the outlines of the areas that pass(names), thinned to eps metres, as flat rings [x,z,…] (the big map's districts).
+export function outlines(pass,eps=12){
+  const out=[]
+  for(const area of new Set([...rows.values()].flat()))if(pass(area.names))for(const ring of area.rings){
+    const n=ring.length/2,keep=new Uint8Array(n),todo=[[0,n>>1],[n>>1,n-1]]
+    keep[0]=keep[n>>1]=keep[n-1]=1
+    while(todo.length){
+      const [a,b]=todo.pop(),x=ring[a*2],z=ring[a*2+1],u=ring[b*2]-x,v=ring[b*2+1]-z,l=Math.hypot(u,v)||1
+      let far=eps,at=-1
+      for(let i=a+1;i<b;i++){const d=Math.abs((ring[i*2]-x)*v-(ring[i*2+1]-z)*u)/l;if(d>far){far=d;at=i}}
+      if(at>0){keep[at]=1;todo.push([a,at],[at,b])}
+    }
+    const flat=[];for(let i=0;i<n;i++)if(keep[i])flat.push(ring[i*2],ring[i*2+1])
+    if(flat.length>=8)out.push([area.names,flat])
+  }
+  return out
+}
 export function areasAt(i,j){
   const x=i*300,z=j*300,areas=[]
   for(const {names,rings,left,right} of rows.get(j)||[]){

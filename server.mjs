@@ -106,6 +106,7 @@ import {farmStore} from './server/farm.mjs'
 import {tradeStore} from './server/farm-trade.mjs' // B1564
 import {thiefRun} from './server/thief.mjs'
 import {mobRun} from './server/mob.mjs'
+import {den} from './public/mob-rules.js'
 import {daamRun} from './server/daam.mjs'
 import {fireKeeper} from './server/kevadtuli.mjs' // B883
 import {kevadtuli,kevadtuliTick} from './server/msg/kevadtuli.mjs' // B883
@@ -135,6 +136,11 @@ import {arrestField} from './server/msg/arrest.mjs'
 import {fineKeeper} from './server/fines.mjs' // B1695
 import {fineField} from './server/msg/fines.mjs'
 import {tookassaStore} from './server/tookassa.mjs' // B1698
+import {crewStore} from './server/crew.mjs' // B1740
+import {crewJobs} from './server/crew-job.mjs'
+import {crewField,crewDeed,crewTick,crewJobTick,crewPrune,crewGone} from './server/msg/crew.mjs'
+import {districtBy} from './public/crew-rules.js'
+import {outlines} from './server/areas.mjs'
 import {tookassaField,tookassaTick,tookassaGone} from './server/msg/tookassa.mjs'
 import {rideKeeper,modeOf as rideMode} from './server/rides.mjs'
 import {ridesField} from './server/msg/rides.mjs'
@@ -178,6 +184,7 @@ const server=http.createServer(async(req,res)=>{
     }
     if(req.method==='POST'&&req.url==='/snaps')return await upload(req,res) // B923
     if(!['GET','HEAD'].includes(req.method))throw status(405)
+    if(req.url==='/districts')return res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'public,max-age=3600'}).end(districtMap) // B1740: the outlines of Tallinn's districts for the big map
     if(req.url==='/healthz')return res.writeHead(200,{'Content-Type':'text/plain','Cache-Control':'no-store'}).end(process.env.REVISION||'local')
     res.setHeader('X-Content-Type-Options','nosniff')
     res.setHeader('Cache-Control','no-cache')
@@ -332,6 +339,7 @@ const sea=seaBoss()
 const gang=mobRun()
 setInterval(()=>{const now=Date.now();for(const o of gang.tick(now,[...peers.values()])){all({mob:o});if(o.ended&&o.view?.result==='won')payGang(now)}},500).unref()
 function payGang(now){
+  for(const q of peers.values())if(q.uid&&gang.payouts()[q.uid])crewDeed(w,q,'mob',now,den.x,den.z) // B1740
   for(const [uid,n] of Object.entries(gang.payouts())){
     const state=money.earn(uid,n,now)
     if(!state)continue
@@ -398,6 +406,16 @@ if(tookassa){
   setInterval(()=>keepWork(()=>tookassaTick(w,Date.now())),5000).unref()
   setInterval(()=>keepWork(()=>tookassa.save(Date.now())),30000).unref()
 }
+// B1740: players' own gangs: who is in one, its till, hideout, influence over Tallinn's districts and the job "Kast tagasi".
+// CREWS=off: none of this, nobody is told of any and p.crew stays unset; the tables keep what they have.
+const crews=process.env.CREWS==='off'?null:crewStore(process.env.GRAFFITI_DB,money)
+function keepCrew(fn){try{fn()}catch(e){quiet.hit('error','crew',fault(e),'crew')}}
+if(crews){
+  setTimeout(()=>keepCrew(()=>crewPrune(w,Date.now())),0);setInterval(()=>keepCrew(()=>crewPrune(w,Date.now())),600000).unref()
+  setInterval(()=>keepCrew(()=>crewTick(w,Date.now())),5000).unref()
+  setInterval(()=>keepCrew(()=>crewJobTick(w,Date.now())),500).unref()
+}
+const districtMap=JSON.stringify(outlines(names=>names[1]==='Tallinn'&&!!districtBy(names)&&!names[3]).reduce((o,[names,ring])=>{(o[districtBy(names)]??=[]).push(ring);return o},{}))
 const reps=repStore(process.env.GRAFFITI_DB) // B1590: street rep from Pudeli-Enn's handovers, per identity
 // B1569: the Börs, the share and the players' coins; a running pump's crypto bros buy every half minute.
 const bourse=investStore(process.env.GRAFFITI_DB,money)
@@ -433,7 +451,7 @@ const skies=climateStore(process.env.GRAFFITI_DB) // B1727: the weather stations
 // B883: the spring bonfire on Stroomi rand; pallets for it are sold in the map's hardware shops.
 const fires=fireKeeper(process.env.GRAFFITI_DB,{shops:shopSource.shops.filter(s=>s.shop==='raud')})
 const sleigh=santaKeeper(process.env.GRAFFITI_DB,santaMode(process.env.SANTA),!!debug||testClock) // B1937
-const stores=[tookassa,skies,fires,sleigh,kept,progress,gearSaved,paint,wall,contest,board,builds,elect,flats,ids,texts,gifts,paces,bugs,money,desk,bourse,work,reps,garage,insured,scores,plots,tales,trade,homes,locks,pals] // B1374: closed on shutdown
+const stores=[tookassa,crews,skies,fires,sleigh,kept,progress,gearSaved,paint,wall,contest,board,builds,elect,flats,ids,texts,gifts,paces,bugs,money,desk,bourse,work,reps,garage,insured,scores,plots,tales,trade,homes,locks,pals] // B1374: closed on shutdown
 texts.prune(Date.now());setInterval(()=>texts.prune(Date.now()),3600000).unref()
 gifts.prune(Date.now());setInterval(()=>gifts.prune(Date.now()),3600000).unref()
 const loot=pickupLedger() // B906
@@ -568,7 +586,7 @@ function room(key){
 // B989: the field handlers by domain (server/msg). One packet's fields run in this fixed order,
 // whatever order they arrive in; a handler returning true ends the packet, and '|' ends it for a visit.
 const w={peers,send,all,inRoom,some:broadcast,room,sendTags,venues,plugins,contest,awayAfter,testClock,loot,leaps,paint,wealth,memorial,board,sea,gang,insured,scores,elect,electNow,
-  setShift:v=>{shift=v},showElection,builds,wall,showWall,robs,texts,gifts,flats,ids,paces,bugs,money,keeper,progress,gear,thieves,ladies,fires,sleigh,parcels,runs,studio,reps,news,alarm,bourse,work,garage,farm:plots,story:tales,trade,homes,locks,pals,shots,health,wanted,arrests,fines:fineKeeper({money}),rides,poker,laps,games,climate:skies,folk:crowd(),tookassa,testState:!!debug||testClock,
+  setShift:v=>{shift=v},showElection,builds,wall,showWall,robs,texts,gifts,flats,ids,paces,bugs,money,keeper,progress,gear,thieves,ladies,fires,sleigh,parcels,runs,studio,reps,news,alarm,bourse,work,garage,farm:plots,story:tales,trade,homes,locks,pals,shots,health,wanted,arrests,fines:fineKeeper({money}),rides,poker,laps,games,climate:skies,folk:crowd(),tookassa,crews,crewJobs:crewJobs(),crewMade:new Map(),testState:!!debug||testClock,
   bags:process.env.BAGS==='off'?null:bagKeeper({money,gear}),connOf:p=>conns.get(p)}
 setInterval(()=>peopleTick(w,Date.now()),1000).unref() // B1922
 w.favours=favourDesk({folk:w.folk,climate:now=>skies.view(now),free:!!debug||testClock}) // B1795
@@ -578,10 +596,10 @@ setInterval(()=>w.favours.tick(Date.now()),60000).unref()
 setInterval(()=>bagsTick(w,Date.now()),1000).unref()
 function bagsBack(){try{for(const b of bagRecover(money,Date.now()))tellPurse(w,b.who,b.state)}catch(e){quiet.hit('error','bag-recover',fault(e),'bag-recover')}}
 setTimeout(bagsBack,0);setInterval(bagsBack,300000).unref()
-const fields={...presence,...world,...contests,...hits,...social,...pace,...bug,...purse,...thief,...mobField,...insureField,...scoresField,...daam,...kevadtuli,...santa,...courier,...cityrun,...tv,...taara,...invest,...deskField,...jasper,...estateField,...doorField,...sniper,...farmField,...voicechat,...cars,...people,...favours,...storyField,...friendsField,...progressField,...gearField,...healthField,...wantedField,...arrestField,...fineField,...tookassaField,...ridesField,...pokerField,...gamesField,...climateField,...bagField}
+const fields={...presence,...world,...contests,...hits,...social,...pace,...bug,...purse,...thief,...mobField,...insureField,...scoresField,...daam,...kevadtuli,...santa,...courier,...cityrun,...tv,...taara,...invest,...deskField,...jasper,...estateField,...doorField,...sniper,...farmField,...voicechat,...cars,...people,...favours,...storyField,...friendsField,...progressField,...gearField,...healthField,...wantedField,...arrestField,...fineField,...tookassaField,...crewField,...ridesField,...pokerField,...gamesField,...climateField,...bagField}
 // B1629: arrest before gear, money and crime, so a page's arrest is checked against the record, purse and chase from
 // before its own changes in the same packet.
-const fieldOrder=['ping','who','toggleChill','pos','air','arrest','fine','gear','pickup','bag','money','tookassa','crime','wealth','fallen','candle','math','gather','seaboss','mob','insure','scores','election','friends','build','like','pop','rob','thief','daam','kevadtuli','santa','courier','cityrun','tv','taara','invest','desk','jasper','estate','door','sniper','farm','voice','cars','people','favour','story','progress','bug','rides','poker','games','climate','|',
+const fieldOrder=['ping','who','toggleChill','pos','air','arrest','fine','gear','pickup','bag','money','tookassa','crew','crime','wealth','fallen','candle','math','gather','seaboss','mob','insure','scores','election','friends','build','like','pop','rob','thief','daam','kevadtuli','santa','courier','cityrun','tv','taara','invest','desk','jasper','estate','door','sniper','farm','voice','cars','people','favour','story','progress','bug','rides','poker','games','climate','|',
   'spray','contact','strike','change','phone','dm','gift','giftOpen','chat','apartment','event','ward','shots','health','pace']
 // B1365: a test server can make a handler throw, to check the error path and its log line.
 if(testClock){fields.fail=()=>{throw Error('forced by test')};fieldOrder.unshift('fail')}
@@ -651,7 +669,7 @@ sockets.on('connection',(s,req)=>{
     }
   })
   s.on('close',(code,reason)=>{
-    peers.delete(s);park(w,p);keepWork(()=>tookassaGone(w,p,Date.now()));leaveHome(w,p);fires.gone(p.id);sleigh.gone(p.id);runs.leave(p);keepPlayer(()=>keeper.leave(p,Date.now()));health?.guard(()=>health.leave(p,Date.now()));wanted?.guard(()=>wanted.leave(p,Date.now()));if(gear)keepGear(()=>gear.leave(p,Date.now()));leaveDiamond(w,p);perIp.release(ip);contest.forget(id);snapKeys.delete(snapKey);if(!peers.size){rooms.clear();rides?.clear()}
+    peers.delete(s);park(w,p);keepWork(()=>tookassaGone(w,p,Date.now()));keepCrew(()=>crewGone(w,p,Date.now()));leaveHome(w,p);fires.gone(p.id);sleigh.gone(p.id);runs.leave(p);keepPlayer(()=>keeper.leave(p,Date.now()));health?.guard(()=>health.leave(p,Date.now()));wanted?.guard(()=>wanted.leave(p,Date.now()));if(gear)keepGear(()=>gear.leave(p,Date.now()));leaveDiamond(w,p);perIp.release(ip);contest.forget(id);snapKeys.delete(snapKey);if(!peers.size){rooms.clear();rides?.clear()}
     // B1365: an abnormal close is logged with its code; a limit's flood of closes as one line a minute.
     quiet.end('bad '+id)
     const why=c.why||(c.error==='WS_ERR_UNSUPPORTED_MESSAGE_LENGTH'?'size-limit':c.error)

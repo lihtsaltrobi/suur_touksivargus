@@ -328,6 +328,33 @@ export function moneyStore(path=':memory:',env=process.env,free=false){
       if(out.error!=='bad'&&out.error!=='short')note(to,d,why(reason),!out.error,out.error,now)
       return out
     },
+    // B1740: the shared till of a players' gang is a row of its own (who 'crew:<id>'), made empty: no starting cash.
+    till(who,now){if(!getRow.get(who))insert.run(who,0,JSON.stringify(fresh()),now,now);return getRow.get(who).cash},
+    // B1740: a price the server decided, taken whole and logged, or null when the cash cannot cover it.
+    fee(who,n,now,reason){
+      const st=Number.isSafeInteger(n)&&n>0?this.adjust(who,-n,now):null
+      if(st)try{logRow.run(who,now,-n,why(reason),1,null)}catch(e){console.error('money_log',e.message)}
+      return st
+    },
+    // B1740: euros that change hands without being earned (a member's own money into the till, out of it): both rows in one
+    // transaction, logged on both sides, nothing made or lost. keep: what must stay with the payer; free: the payer may have
+    // no loan. Returns {from, to} or {error: 'short' | 'keep' | 'loan' | 'most' | 'bad'}.
+    shift(from,to,d,now,reason,{keep=0,free=false,top=most}={}){
+      if(from===to||!Number.isSafeInteger(d)||d<=0||d>most)return {error:'bad'}
+      const out=tx(()=>{
+        const a=load(from,now),b=load(to,now)
+        if(!a||!b)return {error:'bad'}
+        if(a.cash<d)return {error:'short'}
+        if(a.cash-d<keep)return {error:'keep'}
+        if(free&&a.a.loan)return {error:'loan'}
+        if(b.cash+d>top)return {error:'most'}
+        a.cash-=d;b.cash+=d
+        save(from,a,now);save(to,b,now)
+        return {from:view(a),to:view(b)}
+      })
+      if(!out.error)try{logRow.run(from,now,-d,why(reason),1,null);logRow.run(to,now,d,why(reason),1,null)}catch(e){console.error('money_log',e.message)}
+      return out
+    },
     // B1596: Võlakotkas OÜ's visit to an overdue debtor (bank-rules.js dun): how is 'caught' when the client's
     // collector reached the player (only ever takes the player's own money for the player's own debt, so a
     // forged catch gains nothing), 'self' from the server's own round. Null when he does not come now.

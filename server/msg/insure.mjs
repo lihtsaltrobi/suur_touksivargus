@@ -2,6 +2,7 @@
 // separate room, or in the city within 20 m of its door, where its room is built behind the door (B1529 interiors). {insure:{look:id}} tells the shop's state, {insure:{view:true}} the player's list.
 // A test server also takes {insure:{offer:id,test:true}} (the owner says yes) and {insure:{test:{days:n}}}.
 import {tell} from './money.mjs'
+import {crewDeed} from './crew.mjs'
 
 export const insureField={
   insure(m,{s,p,now,c,w}){
@@ -15,6 +16,7 @@ export const insureField={
     if(o.offer!==undefined){
       if(!inside(o.offer))return w.send(s,{insure:{error:'Mine poodi sisse'}})
       const r=insured.offer(p.uid,o.offer,now,!!testClock&&o.test===true)
+      if(r.result==='yes'||r.result==='renewed'){const at=insured.placeOf?.(o.offer);crewDeed(w,p,'insure',now,at?.x,at?.z)} // B1740
       return w.send(s,{insure:{...r,view:insured.view(p.uid,now),here:insured.here(p.uid,o.offer,now)}})
     }
     if(o.look!==undefined&&inside(o.look))return w.send(s,{insure:{here:insured.here(p.uid,o.look,now)}})

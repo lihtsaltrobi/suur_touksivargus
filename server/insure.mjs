@@ -50,6 +50,7 @@ export function insureStore(path=':memory:',money,shops=[]){
     here,view,
     // Whether x,z is in the shop's room built behind its door in the city (B1529 interiors): within r of the door.
     near(id,x,z,r=20){const d=byId.get(String(id))?.door;return !!d&&Number.isFinite(x)&&Number.isFinite(z)&&Math.hypot(x-d[0],z-d[1])<=r},
+    placeOf(id){const d=byId.get(String(id))?.door;return d?{x:d[0],z:d[1]}:null}, // B1740: where the shop is
     // An offer to the owner of shop id by identity who; force: a test server's yes.
     offer(who,id,now,force=false){
       const k=String(id),s=byId.get(k)

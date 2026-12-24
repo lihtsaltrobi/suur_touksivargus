@@ -14,6 +14,7 @@
 // change to every tab of the identity.
 import {createHash} from 'node:crypto'
 import {tell} from './money.mjs'
+import {crewDeed} from './crew.mjs'
 import {homeRooms,korter,validHome,nearDoor} from '../../public/homelock-rules.js'
 import {flatOf,reach,slack,cooldown,failCooldown,game,lootOf,findOf,restText} from '../../public/burglary-rules.js'
 
@@ -118,7 +119,7 @@ export const doorField={
       if(p.room!=='city'||Math.hypot(p.x-f.door.x,p.z-f.door.z)>reach+slack||took>game.maxMs)return no('Lukk jäi lahti muukimata')
       if(o.picked.ok===true&&took>=game.minMs){
         const r=Math.random(),n=lootOf(f,r),st=w.money?.earn(p.uid,n,now,'burglary')
-        if(st)tell(w,p.uid,st)
+        if(st){tell(w,p.uid,st);crewDeed(w,p,'burglary',now)} // B1740
         locks.rest(p.uid,f.id,now+cooldown)
         return w.send(s,{door:{loot:{id:f.id,n:st?n:0,find:findOf(f,r)}}})
       }

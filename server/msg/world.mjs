@@ -3,6 +3,7 @@ import {pickupAllowed,inReach} from '../../public/air-rules.js'
 import {popPoint,caught,recharge} from '../../public/pop-rules.js'
 import {validState} from '../state.mjs'
 import {advance,role,withBot,prize,botPrize} from '../../public/plugins/diamond/rules.js'
+import {crewDeed} from './crew.mjs'
 import {items} from '../../public/pickup-rules.js'
 
 // A disconnect or a trip back to the city releases both slots immediately.
@@ -73,6 +74,7 @@ export const world={
       const error=w.paint.spray(p,m.spray,now)
       if(error){w.send(s,{sprayResult:error});return true}
       c.nextSpray=now+10000
+      crewDeed(w,p,'spray',now) // B1740
       for(const [client,q] of w.peers)if(Math.hypot(q.x-p.x,q.z-p.z)<860)w.sendTags(client,q,now,true)
       w.send(s,{sprayResult:'Graffiti · 7 game days'})
     }
