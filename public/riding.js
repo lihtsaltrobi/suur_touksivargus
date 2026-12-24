@@ -50,6 +50,13 @@ function show(id,coat,q,dt){
 const how={graze:0,t:0},close=q=>Math.abs(q.x-camera.position.x)<range&&Math.abs(q.z-camera.position.z)<range
 // On its straight way home it is not seen going through a house.
 const housed=q=>nearby(G.walls,q.x,q.z,1).some(b=>b.h>floor(q.x,q.z)+1.6&&inside(b,q.x,q.z,.5))
+// The horses in the shared state. B1837: found again only when a new state has come (net.js puts a new object there), not
+// among every parked ride and thing of the city each frame.
+let state=null,keys=[]
+function roaming(){
+  if(net.state!==state){state=net.state;keys=Object.keys(state).filter(k=>k.startsWith('horse:'))}
+  return keys
+}
 let offer=null
 onFrame(478,dt=>{
   offer=null
@@ -63,7 +70,7 @@ onFrame(478,dt=>{
     }
     let own=null
     for(const f of singles){const q=f();if(!q)continue;own=q;if(out(q.id,at)===null)see(q.id,q.coat,q,q.h,q.offer,q.label)}
-    for(const k in net.state)if(k.startsWith('horse:')){const s=net.state[k],q=s&&out(s.id,at);if(q&&!(q.does==='walk'&&housed(q))){const single=s.id.startsWith('kuldar');see(s.id,s.coat,q,s.h,!single||s.id===own?.id&&own.offer,single?own?.label:'')}}
+    for(const k of roaming()){const s=net.state[k],q=s&&out(s.id,at);if(q&&!(q.does==='walk'&&housed(q))){const single=s.id.startsWith('kuldar');see(s.id,s.coat,q,s.h,!single||s.id===own?.id&&own.offer,single?own?.label:'')}}
   }
   for(const [id,f] of figures)if(!f.seen){f.o.removeFromParent();f.o.userData.horse.parts.length=0;f.o.userData.mesh.skeleton.dispose();figures.delete(id)}
   // Put on foot by something else (the hospital, an arrest): the horse stays where they parted.
