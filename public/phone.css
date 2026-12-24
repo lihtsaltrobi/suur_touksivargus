@@ -75,6 +75,7 @@
 :is(#phone,#phoneApps *)[data-app=towns]{--app:#98dd80}
 :is(#phone,#phoneApps *)[data-app=work]{--app:#74c0ff}
 :is(#phone,#phoneApps *)[data-app=jobs]{--app:#ffcf6b}
+:is(#phone,#phoneApps *)[data-app=tiksu]{--app:#7ff2c0}
 /* ---- B1799: in the hand (phone-view.js): the page lies on the glass of the 3D phone by a matrix; the messages and hints of
    the middle go into the free part of the screen beside it. The plain view above stays for small windows and touch. */
 #phone.in-hand{inset:0 auto auto 0;margin:0;width:372px;transform-origin:0 0;transition:none;opacity:1;translate:none;will-change:transform;box-shadow:inset 0 0 0 4px #11151d}
@@ -263,6 +264,30 @@ button.ph-row:hover{background:var(--s2)}
 #phone .food .band b{font-size:21px;font-weight:800;letter-spacing:-.03em}
 #phone .food .band small{font-size:var(--sm);font-weight:600;text-align:right}
 #phone .food button.ph-row[aria-pressed=true]{background:color-mix(in srgb,var(--brand) 16%,var(--s1));box-shadow:inset 3px 0 var(--brand)}
+/* ---- B1798: Tiksu: the clip fills the whole glass, under the status bar and the header; what is said about it lies on it. */
+#phone[data-app=tiksu] :is(.status,.top){position:relative;z-index:2}
+#phone[data-app=tiksu] #phoneHome{position:relative;z-index:4;margin-top:auto}
+#phone[data-app=tiksu] .top{--s1:#0b1220a6;text-shadow:0 1px 4px #000c}
+#phone[data-app=tiksu] .free{display:none}
+#phone #tiksuApp{position:absolute;inset:0;display:block;padding:0;overflow:hidden;background:#0b1220}
+.tk-glass,.tk-glass>canvas{position:absolute;inset:0;width:100%;height:100%}
+.tk-glass{overflow:hidden;cursor:pointer;touch-action:none;user-select:none}
+.tk-glass::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(#0b1220b3,#0b122000 17%,#0b122000 70%,#0b1220d9)}
+.tk-say{position:absolute;z-index:1;left:14px;right:14px;top:104px;text-align:center;font-size:24px;font-weight:800!important;line-height:1.16;white-space:pre-line;color:#fff;-webkit-text-stroke:5px #0b1220;paint-order:stroke fill;pointer-events:none}
+.tk-pause{position:absolute;z-index:1;left:calc(50% - 26px);top:calc(50% - 32px);width:52px;height:64px;border:solid #fffd;border-width:0 17px;pointer-events:none;filter:drop-shadow(0 1px 5px #0009)}
+.tk-side{--s1:#0b122099;--s2:#0b1220d9;position:absolute;right:8px;bottom:150px;display:flex;flex-direction:column;align-items:center;gap:12px}
+.tk-side>div{display:grid;justify-items:center;gap:2px;font-size:var(--xs);font-weight:700;text-shadow:0 0 4px #000,0 0 2px #000,0 1px 2px #000}
+.tk-side [aria-pressed=true]{color:#ff5f74}.tk-side [aria-pressed=true] path{fill:currentColor}
+.tk-who .ph-ava{background:var(--app);color:var(--on);box-shadow:0 0 0 2px #fff}
+.tk-low{position:absolute;left:14px;right:66px;bottom:34px;display:flex;flex-direction:column;gap:3px;text-shadow:0 0 5px #000c,0 1px 2px #000;pointer-events:none}
+.tk-low>b{font-size:var(--md);font-weight:750}.tk-low>p{font-size:var(--md);line-height:1.3;overflow-wrap:anywhere}.tk-low small{font-size:var(--sm)}
+.tk-sound::before{content:"♪ "}
+#tiksuApp.draft .tk-glass>canvas{top:-15%}
+.tk-offer{position:absolute;left:14px;bottom:134px}
+.tk-sheet,.tk-draft{position:absolute;z-index:3;left:0;right:0;bottom:0;display:flex;flex-direction:column;gap:12px;padding:8px 12px 30px;border-radius:var(--r3) var(--r3) 0 0;background:var(--bg)}
+.tk-sheet{max-height:66%;overflow:hidden auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#ffffff2e transparent}.tk-sheet>*{flex:none}
+.tk-draft{padding-top:14px;background:#0f1623eb}.tk-draft>b{font-size:var(--lg)}
+.tk-says{display:flex;flex-wrap:wrap;gap:6px}
 /* ---- Small screens: the phone fills the width (portrait) or the height (landscape). */
 @media(max-width:560px){#phone{inset:auto 0 calc(env(safe-area-inset-bottom) + 8px) 0;margin:0 auto;height:min(740px,calc(100dvh - 16px));padding:7px;border-radius:40px}#phone .screen{border-radius:33px}}
 @media(max-height:560px){
