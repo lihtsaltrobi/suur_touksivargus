@@ -10,6 +10,10 @@ function word(g,text,x,y,px,fill,{edge=.18,lean=-10,turn=-3,align='center',tight
 }
 const house=['#0f3d40','#f4fbf7'],plain={turn:0,lean:0,edge:0,tight:-.01,weight:800}
 const stripes=(g,x,y,w,h)=>{g.save();g.translate(x,y);g.rotate(-3*Math.PI/180);g.transform(1,0,Math.tan(-10*Math.PI/180),1,0,0);g.fillStyle=ink;g.fillRect(-7,-7,w+14,h+14);['#1f7fe0','#15181f','#fff'].forEach((c,i)=>{g.fillStyle=c;g.fillRect(0,h/3*i,w,h/3+.5)});g.restore()}
+// The game's name with its flag, its middle at x and the foot of its lower line at y; k: how much smaller than the film's.
+export function logo(g,x,y,k=1,o={}){
+  const px=250;g.save();g.translate(x,y);g.scale(k,k);word(g,'SUUR',-430,-225,px,gold,o);stripes(g,20,-347,190,112);word(g,'TÕUKSIVARGUS',0,0,px*.86,'#fff',o);g.restore()
+}
 const round=(g,x,y,w,h,r)=>{g.beginPath();g.roundRect(x,y,w,h,r)}
 export async function all(){
   await document.fonts.load('1000 100px DM','SUURTÕKIVAGÄ');await document.fonts.load('800 40px DM')
@@ -18,7 +22,7 @@ export async function all(){
     // The house's own card, lettered as the sign on the roof of its office in the game (office-shell.js).
     pic('esitleb',g=>{g.fillStyle=house[0];g.fillRect(0,0,W,H);word(g,'INDUSTRY62',W/2,H/2+40,170,house[1],plain);word(g,'esitleb',W/2,H/2+140,58,house[1]+'cc',{...plain,weight:500,tight:.02})}),
     card('riik','VÄIKE RIIK.'),card('touks','PALJU TÕUKSE.'),card('lukk','VÄHE LUKKE.'),
-    pic('logo',g=>{const px=250;word(g,'SUUR',W/2-430,315,px,gold);stripes(g,W/2+20,193,190,112);word(g,'TÕUKSIVARGUS',W/2,540,px*.86,'#fff')}),
+    pic('logo',g=>logo(g,W/2,540)),
     pic('aadress',g=>{word(g,'Mängi brauseris. Lukku pane ise.',W/2,955,62,'#fff',{turn:0,lean:0,weight:900,tight:-.02,edge:.13});word(g,'touks.tammeristi.ee',W/2,1040,72,gold,{turn:0,lean:0,weight:1000,tight:-.02,edge:.13})
       g.fillStyle=house[0];round(g,W-272,H-84,226,48,8);g.fill();word(g,'INDUSTRY62',W-159,H-49,32,house[1],plain)}),
     // The phone: its body with a hole of 486 × 864 where the film shows, and the app's marks at its side.

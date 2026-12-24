@@ -106,6 +106,21 @@ test('B1390: only published assets of this exact build are immutable', {timeout:
   assert.equal(health.headers.get('cache-control'),'no-store')
   assert.equal(await health.text(),rev)
 })
+test('B1987: the page names its cover picture by its whole address, and the picture is there', {timeout:15000}, async t=>{
+  const origin='https://game.example'
+  const server=spawn(process.execPath,['server.mjs'],{windowsHide:true,env:{
+    ...process.env,GRAFFITI_DB:':memory:',APARTMENT_DB:':memory:',HOST:'127.0.0.1',PORT:'0',OFFLINE:'1',PUBLIC_ORIGIN:origin
+  }})
+  t.after(()=>server.kill())
+  const url='http://127.0.0.1:'+String((await once(server.stdout,'data'))[0]).match(/localhost:(\d+)/)[1],html=await (await fetch(url)).text()
+  for(const name of ['property="og:image"','name="twitter:image"'])assert.ok(html.includes(`<meta ${name} content="${origin}/cover.jpg">`),name)
+  assert.ok(!html.includes('__ORIGIN__'))
+  const picture=await fetch(url+'/cover.jpg'),b=Buffer.from(await picture.arrayBuffer())
+  assert.equal(picture.headers.get('content-type'),'image/jpeg')
+  assert.ok(b.length<300*1024,b.length+' bytes')
+  let i=2;while(b[i+1]!==0xc0&&b[i+1]!==0xc2)i+=2+b.readUInt16BE(i+2) // the frame's header has its size
+  assert.deepEqual([b.readUInt16BE(i+7),b.readUInt16BE(i+5)],[1200,630])
+})
 test('B983: phone messages go to identities, wait for offline contacts and stay with the token', {timeout:15000}, async t=>{
   const server=spawn(process.execPath,['server.mjs'],{windowsHide:true,env:{...process.env,GRAFFITI_DB:':memory:',HOST:'127.0.0.1',PORT:'0',OFFLINE:'1'}})
   t.after(()=>server.kill())

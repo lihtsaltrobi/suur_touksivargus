@@ -38,6 +38,7 @@ export function actor(name,o={}){
   }
   return Object.assign(q,o)
 }
+export const known=()=>[...cast].map(([name,q])=>[name,q.g||actors.get(q.id)]) // whoever and whatever the shot brought
 export const seen=name=>actors.get(cast.get(name)?.id)
 // Along a path: s metres on it. lean: how much it banks into the bend.
 export function along(name,way,s,o={}){
@@ -51,12 +52,12 @@ export function thing(name,make){
   let q=cast.get('#'+name);if(q)return q.g
   const g=new T.Group();scene.add(g);make(g);g.traverse(m=>{if(m.isMesh&&!m.userData.flat){m.castShadow=m.receiveShadow=true}});cast.set('#'+name,{g});return g
 }
-// A pose of the Vilks clips on a figure of the town.
+// A pose of the Vilks clips on a figure of the town, or the twenty numbers of one (vilks-poses.js names).
 const figures=new Map(),nums=new Float32Array(many)
 export function strike(name,pose,t=v.at/1000,k=1){figures.set(name,{pose,t,k})}
 function take({pose,t,k},o){
   const j=o?.body?.userData.joints;if(!j)return
-  posed(pose,t,nums);const n=nums,set=(b,x,yy,z)=>{if(!b)return;if(x!=null)b.rotation.x=mix(b.rotation.x,x,k);if(yy!=null)b.rotation.y=mix(b.rotation.y,yy,k);if(z!=null)b.rotation.z=mix(b.rotation.z,z,k)}
+  if(typeof pose==='string')posed(pose,t,nums);else nums.set(pose);const n=nums,set=(b,x,yy,z)=>{if(!b)return;if(x!=null)b.rotation.x=mix(b.rotation.x,x,k);if(yy!=null)b.rotation.y=mix(b.rotation.y,yy,k);if(z!=null)b.rotation.z=mix(b.rotation.z,z,k)}
   set(j.body,n[0],n[1],n[2]);o.body.position.y+=n[3]*k;set(j.head,n[4],n[5])
   set(j.arms[0],n[6],0,-n[7]);set(j.arms[1],n[8],0,n[9]);set(j.forearms[0],n[10],0,-n[12]);set(j.forearms[1],n[11],0,n[13])
   if(!o.style?.ride){set(j.legs[0],n[14],0,-n[18]);set(j.legs[1],n[15],0,n[19]);set(j.shins[0],n[16]);set(j.shins[1],n[17])}

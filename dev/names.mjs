@@ -95,7 +95,7 @@ export async function check(root,{dirs,only,read=f=>readFileSync(f,'utf8')}={}){
     if(clean.startsWith('node:'))try{return {names:new Set(Object.keys(await import(clean)))}}catch{say(from,n,"no such module '"+spec+"'");return null}
     let f
     if(clean.startsWith('.')){f=resolve(onPage?inPublic:dirname(from),clean);if((pages.has(own(from))||mixed.has(own(from)))&&!existsSync(f))f=resolve(inPublic,clean);if(pages.has('dev/'+clean.slice(2))&&!existsSync(f))f=join(root,'dev',clean)}
-    else if(clean.startsWith('/__trailer/__V__-')){f=join(root,'dev',clean.replace('/__trailer/__V__','trailer'));if(!existsSync(f))f=f.replace(/js$/,'mjs')} // dev/trailer.mjs serves them so
+    else if(clean.startsWith('/__trailer/__V__-')){f=join(root,'dev',clean.replace('/__trailer/__V__-film','trailer-shots').replace('/__trailer/__V__-ink','cover-ink').replace('/__trailer/__V__','trailer'));if(!existsSync(f))f=f.replace(/js$/,'mjs')} // dev/trailer.mjs serves them so
     else if(clean.startsWith('/'))f=join(inPublic,clean)
     else{if(!packages.has(clean)&&!packages.has(own(from)+'>'+clean))say(from,n,"no such package '"+spec+"'");return null}
     if(!existsSync(f)){say(from,n,"no such file '"+spec+"'");return null}

@@ -173,3 +173,4 @@ export const shots=[
     const l=thing('tuli',g=>{const q=new T.PointLight(0xffa24a,26,11,1.6);q.position.set(0,1.6,0);g.add(q)});l.position.set(x-.1,y(x,z),z-1.9)
     for(let i=0;i<30;i++){const g=thing('aur'+i,puff),u=(t*.3+i*.31+9)%1,on=i%2;g.position.set(x+(on?1.35:0)+.28*sin(i*2.4+t*.6),y(x,z)+(on?.95:1.55)+u*1.5,z-.12+.1*cos(i*3));g.scale.setScalar(.3+u*.7);g.children[0].material.opacity=.17*sin(PI*u)}}},
 ]
+export {off,rein,cop,volta,green,scooter,patrol,blue,names,soo,narva,uus,laagna} // B1987: for the cover's pictures (cover-shots.mjs)

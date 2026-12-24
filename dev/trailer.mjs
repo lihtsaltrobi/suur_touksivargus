@@ -11,6 +11,7 @@
 //   node dev/trailer.mjs cut [--draft]                             the shots, texts and sound to <out>/treiler.mp4
 //   node dev/trailer.mjs kaadrid [--draft] [--every 0.5]            <out>/kaadrid.jpg, a picture a shot, or <out>/iga.jpg, one each so many seconds
 //   node dev/trailer.mjs close
+// serve --cover plays the pictures of the game's cover instead (dev/cover.mjs, docs/cover.md).
 import {createServer,request} from 'node:http'
 import {spawn,spawnSync} from 'node:child_process'
 import {randomBytes} from 'node:crypto'
@@ -61,7 +62,8 @@ async function serve(){
   const url=opt(argv,'url','http://127.0.0.1:8527').replace(/\/$/,''),token=randomBytes(16).toString('hex'),errors=[]
   const {browser,renderer}=await launch({});console.log(renderer)
   let page=null,season=null,version=0,sink=null
-  const files={'page.js':'trailer-page.js','shots.js':'trailer-shots.mjs','sound.js':'trailer-sound.js','cards.js':'trailer-cards.js','line.js':'trailer-line.mjs'}
+  const files={'page.js':'trailer-page.js','shots.js':'trailer-shots.mjs','sound.js':'trailer-sound.js','cards.js':'trailer-cards.js','line.js':'trailer-line.mjs','film.js':'trailer-shots.mjs','ink.js':'cover-ink.js'}
+  const cover=opt(argv,'cover');if(cover)files['shots.js']='cover-shots.mjs' // B1987
   async function open(want){
     if(page)await page.close()
     const ctx=await browser.newContext({viewport:{width:1920,height:1080},deviceScaleFactor:1})
@@ -142,6 +144,7 @@ async function serve(){
     },[data,cols]);await p.close();mkdirSync(dirname(file),{recursive:true});writeFileSync(file,Buffer.from(b,'base64'))
   }
   await open(String(opt(argv,'season','summer')))
+  if(cover)Object.assign(run,(await import('./cover.mjs')).commands({here,out,opt,names,bySeason,page:()=>page,season:()=>season,open,fresh,version:()=>version,take:f=>{sink=f}}))
   let queue=Promise.resolve()
   const server=createServer((req,res)=>{
     if(req.headers['x-token']!==token){res.writeHead(403).end();return}

@@ -24,7 +24,7 @@ export const node=words(everywhere+` process Buffer setImmediate clearImmediate`
 export const inPage=words(`evaluate evaluateHandle waitForFunction addInitScript $eval $$eval evaluateAll`)
 export const workers=words(`public/tile-worker.js`)
 // Scripts of dev/ that a page loads: they stand beside the game's own files there.
-export const pages=words(`dev/debug.js dev/debug-rules.js dev/trailer-cards.js dev/trailer-page.js dev/trailer-shots.mjs dev/trailer-sound.js`)
+export const pages=words(`dev/cover-ink.js dev/cover-shots.mjs dev/debug.js dev/debug-rules.js dev/trailer-cards.js dev/trailer-page.js dev/trailer-shots.mjs dev/trailer-sound.js`)
 // Scripts of Node that keep functions for the page in a list, as text or for another file: a name of either will do there.
 export const mixed=words(`dev/door-work.mjs dev/facing.mjs dev/live.mjs dev/stalls.mjs dev/zfight.mjs dev/zfight-walls.mjs`)
 // Not in the repo: the browser that dev/ and tools/ drive. file>package: only from there; three.tsl waits for row 3 of
