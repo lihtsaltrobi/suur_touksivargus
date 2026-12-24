@@ -1,0 +1,151 @@
+# What the player is asked, and where
+
+Since B1967 a question is not a card over the whole game but something that happens in the world. This is the list of every
+place that asks through `ui.choose` (119 calls in 61 modules when it was drawn up), of what kind it is, and of what is done.
+Whoever adds a question adds it here; `tests/question.test.mjs` fails when a module is missing.
+
+## The three kinds
+
+- **a, an answer to a person.** The words stand in a bubble over the speaker, the answers in a small list low on the screen,
+  nothing is covered or blurred, one may walk and look round (`public/question.js`). 64 calls.
+- **b, a thing one takes, points at or presses.** The thing itself stands there with its name over it
+  (`public/laid-out.js`). 33 calls.
+- **c, a screen or a paper**, because it is one: a form, a map, a letter, a timetable, the computer. It stays the card. 22 calls.
+
+The column *Now*: **done**; **at hand**: a thing or a board that is not drawn as one yet, but whose answers already stand
+low on the screen without the blur (`{here:true}`); **stays**: a card on purpose; **left**: still the card; **B1968**: doors and
+lifts, a row of their own. Done are 63 of a and 5 of b; at hand are 1 of a, 23 of b and 4 of c; 17 of c stay; 1 of c is left; 5 of b are B1968's.
+
+How often a usual player meets each is judged from where it lies (the office, the streets around it, the shops), not measured.
+
+## How to ask
+
+`ui.choose(title,text,[[label,run,disabled],…],how)` as ever; it returns the buttons.
+
+- Nothing more is needed when the speaker is a figure in the list of people (`folk.js`) within 8 m whose name stands in the
+  title before the first ` · `.
+- `how.who`: the speaker otherwise: a figure, a place `{x,y,z}` or a function that gives one of them.
+- `how.tale`: the text is told about somebody, not said by them: it stands over the answers instead of in the bubble. So does
+  every text over 230 letters.
+- `how.sudden`: it comes up by itself while the player's hands are busy. For 0.9 s no key answers it, and none is marked.
+- `how.here`: nobody asks, it is about something at hand: the answers alone.
+- `how.card`: always the card. The card also comes when the text is an element (a form, a table) or nobody is found.
+
+An answer with a price is never marked beforehand, so E, E buys nothing by itself: the first marks it, the second takes it.
+`ui.modal` is true while a question stands, as it was with the card; `ui.still` is true only while a card holds the player.
+
+## How to lay things out
+
+Call `offer(key,prompt,list,head)` from the prompt hook or the room's tick for as long as the player stands by them. `list()`
+gives `{id,name,line,at,off,costs,run}`; `at` is the thing's figure or a place. The one in front of the player, by a step or
+by a turn, is meant, and E takes it; what `costs` asks once more. A finger taps the name: once to mean it, again to take it.
+
+## Met by nearly everybody
+
+| Module | Calls | Where, and what one chooses | Kind | Now | Why |
+|---|---|---|---|---|---|
+| `shops` | 1 | a shop's counter: goods, a present, a talk | b | done | goods stand on a counter. Seven shops with a room of the plain kind have them laid out; kiosks, shops in houses and those from the map answer at hand (left) |
+| `staff` | 1 | the clerk of a shop or place: small talk | a | done | a person answers |
+| `office` | 1 | the office door: which floor | b | B1968 | one walks in and takes the lift |
+| `prompts` | 1 | a door that leads to several places | b | B1968 | the door plates and bells are there to be pressed |
+| `care` | 1 | a passer-by in need: help or not | a | done | a person asks |
+| `favours` | 1 | a passer-by's favour: take it or not | a | done | a person asks |
+| `favours-play` | 2 | the favour's own questions on the way | a | done | the giver or the person found speaks |
+| `favours-play` | 1 | the ringing phone in the hand: what to say | b | at hand | the phone is in the hand, not a face |
+| `rooms` | 1 | flat 62: own flat or a visit | b | B1968 | the door plates beside the door |
+| `busride` | 2 | a ticket on the Vikerrong, a tram or a bus | b | at hand | the validator by the door could be touched |
+| `rides` | 1 | the class of a train ticket | b | at hand | two buttons of the ticket machine |
+| `mall` | 2 | the lift's floor; which shop | b | B1968 | buttons in the lift |
+| `desk` | 6 | the computer at the office desk | c | stays | a screen (and B1908's file) |
+
+## Met now and then
+
+| Module | Calls | Where, and what one chooses | Kind | Now | Why |
+|---|---|---|---|---|---|
+| `crew-hideout` | 1 | the gang's table: which job | b | done | the jobs lie on the table: a crate, a sofa on a car, signs |
+| `shady` | 1 | the shady man who comes up | a | done | a person asks; came up by himself, so no key is marked |
+| `jasper` | 3 | Jasper: what he wants, where rarities are | a | done | a person |
+| `enn` | 2 | Pudeli-Enn and his bottles | a | done | a person |
+| `kapajev` | 1 | Kapajev: how his trade goes | a | done | a person |
+| `boats` | 1 | the quay: which boat | b | at hand | the boats lie there; at the Linnahall one already gets into the one beside; the other quays would need all three moored |
+| `flight` | 1 | the plane tickets | a | done | the clerk names the flights; every answer costs, so none is marked |
+| `trainride` | 2 | a full carriage: how to get a seat | b | at hand | one would point at the seat |
+| `errand` | 1 | the office fridge: take the list, hand over | b | at hand | the list on the fridge door |
+| `errand` | 1 | the till of the Toidupood | a | done | the cashier asks for the money |
+| `codriver` | 3 | Kaardi-Heldur the navigator | a | done | a person |
+| `gangs` | 1 | between two gangs of lads | a | done | a lad asks; came by itself |
+| `tookassa` | 5 | the Töötukassa adviser | a | done | a person at a counter |
+| `tv` | 2 | the reporter's questions | a | done | a person |
+| `canvass` | 1 | party people and fund sellers | a | done | a person |
+| `cider` | 4 | the colleague's home cider | a | done | a person |
+| `idavirumaa` | 1 | the works bus: which stop | c | at hand | a timetable |
+| `busstation-hall` | 1 | the coach station: departures | c | at hand | a timetable, on a machine or at the till |
+| `busstation-hall` | 1 | the coach station's kiosk | b | at hand | goods on a counter |
+| `gifts` | 1 | which Christmas present | b | at hand | presents on the counter |
+| `gifts` | 1 | who gets it | c | at hand | a list of contacts |
+| `market` | 1 | the Christmas market: pay or snatch | a | done | the seller stands behind the goods |
+
+## Met by who goes there
+
+| Module | Calls | Where, and what one chooses | Kind | Now | Why |
+|---|---|---|---|---|---|
+| `farm-trade` | 1 | another's farm stall: what to buy | b | done | the heaps on the counter |
+| `farm-trade` | 1 | one's own farm stall: put out, take back | b | at hand | the same heaps; needs room for what is not out yet |
+| `farm-trade` | 1 | the price list of Balti Jaama Turg | c | left | a price board with a table of nine rows |
+| `farm-animals` | 1 | Loomaturg: which animal | b | done | the animals stand on the counter in small |
+| `farm` | 1 | what to sow | b | at hand | sacks of seed beside the bed |
+| `farm` | 2 | one's own post: what the plot offers, giving it up | b | at hand | a post with signs |
+| `farm-events` | 1 | the PÕRIA application | c | stays | a form |
+| `garden` | 1 | the seedling stand | b | done | the pots stand on it |
+| `garden` | 2 | a bed: plant, water, fertilise, dig out | b | at hand | can, bag and spade beside the bed |
+| `cotton` | 1 | the loom | b | at hand | the loom itself could be worked |
+| `thief` | 1 | the pickpocket caught | a | done | the thief stands there; it is told, not said |
+| `motorcade` | 1 | the motorcade's guards | a | done | a guard asks; it is told |
+| `maestro` | 1 | the maestro on a pole | a | done | he waits for an answer; it is told |
+| `club-girls` | 5 | girls and the boyfriend in a club | a | done | persons |
+| `secret` | 3 | Vana Villem and Keldri-Kaarel | a | done | persons |
+| `smuggle` | 1 | Tamsalu: goods, quotes and dealers | a | done | dealers speak above their heads; the quote is a table and stays a card |
+| `horse-thief` | 1 | Vello, Heino and the police | a | done | persons; the creaking gate is at hand |
+| `vargamae` | 1 | Andres, Pearu and the parish court | a | done | persons; the court's long story stays a card |
+| `vabaohu` | 1 | the open-air museum's people and till | a | done | persons |
+| `vabaohu-school` | 2 | the schoolmaster's questions | a | done | a person |
+| `vabaohu-plan` | 2 | the museum's plan | c | stays | a map |
+| `laulasmaa` | 3 | the man in the pine | a | done | a person |
+| `kaarealune` | 2 | Geiro under the arch | a | done | a person |
+| `kilekott` | 2 | the people with plastic bags | a | done | persons |
+| `kilekott` | 2 | the bag found, the grave | b | at hand | a thing at one's feet |
+| `anne-beach` | 1 | the people on Anne beach | a | done | persons |
+| `piro` | 2 | a drinker's bottle | a | done | a person |
+| `varbola-court` | 2 | Varbola: Kaarel and Andrus | a | done | persons |
+| `vosu` | 2 | the band at Võsu, the rematch | a | done | persons |
+| `powers` | 1 | the coach's powder | a | done | a person sells; a price, so none is marked |
+| `health-point` | 1 | the first-aid point: ask for aid | a | at hand | a team without one face; the answers alone |
+| `kevadtuli` | 1 | the bonfire's board | c | at hand | a notice board |
+| `glider-course` | 1 | the paraglider: course or free flight | b | at hand | two gliders laid out |
+| `run` | 1 | the park run: join | b | at hand | the start line itself |
+| `cemetery` | 1 | the memorial: whose candle | b | at hand | candles on a ledge |
+| `plugins/band` | 1 | the band's name | b | at hand | a board on the wall of the rehearsal room |
+| `estate` | 1 | the estate agent's listings | c | stays | a listing |
+| `pets` | 1 | the shelter's form | c | stays | a form |
+| `employ` | 1 | the job notice at the office | c | stays | a notice, and the office front is B1908's |
+| `kutse` | 2 | the invitation to the camp | c | stays | a letter |
+| `leave` | 2 | leaving the game | c | stays | not of the world |
+| `skoorike` | 1 | the web page of scores | c | stays | a web page |
+
+## Asked without ui.choose
+
+| Where | What | Kind | Now |
+|---|---|---|---|
+| `hud.js` ui.mayor | the mayor of a town | a | done, through `ui.choose` |
+| `hud.js` ui.arms | the arms shop | b | left: guns on the wall and the counter, with their prices |
+| `hud.js` ui.train | the station: which train | c | stays: a timetable |
+| `hud.js` ui.barber | the barber: hair and colour | c | stays: a mirror, the figure is seen beside it |
+| `hud.js` ui.school | the school's course and exam | c | stays: a paper |
+| `hud.js` ui.purchase | flat 62 for sale | c | stays: a contract |
+
+## Rows of their own
+
+In the order of how often they are met: the counters of kiosks, of shops in houses and of those from the map
+(`shop-room-rules.js` plans; the bakery's and the kiosk's own goods already stand where the new ones would); a ticket on the
+validator and the ticket machine; the arms shop; the boats at every quay; the garden bed and the farm bed with tools and
+sacks beside them; the presents; one's own farm stall; the loom.
