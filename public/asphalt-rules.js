@@ -54,24 +54,27 @@ export const kerbsOf=edges=>(edges&4?1:0)|(edges&8?2:0)
 // plain asphalt without a street 0.
 // B981: and minus four times the edges that meet a fork partner's asphalt (overlap-rules.js; bit 1 the right, 2 the
 // left), where the shader draws no kerb bank and no dark edge, for they lie inside the fork's one surface.
-export const code=(w,kerbs=0,meets=0)=>-(1+kerbs+4*meets+clamp(w,.02,.96))
+// B1750: and minus sixteen on a bridge or a viaduct, which has no sewer under it, so no manhole covers.
+export const code=(w,kerbs=0,meets=0,high=false)=>-(1+kerbs+4*meets+(high?16:0)+clamp(w,.02,.96))
 export function decode(v){
   if(!(v<-.5))return null
   const c=-v-1,bits=Math.floor(c)
-  return {kerbs:bits&3,meets:bits>>2,wear:c-bits}
+  return {kerbs:bits&3,meets:bits>>2&3,high:bits>=16,wear:c-bits}
 }
 // Whether side (-1 right, +1 left) of a piece with these kerbs has one.
 export const kerbed=(kerbs,side)=>side<0?(kerbs&1)===1:(kerbs&2)===2
 
 // ---- What the shader draws, as numbers it is built with (winter.js) and the tests check.
 // The gutter: metres of concrete channel at the kerb. The white edge line (streets.js) lies clear of it.
-export const GUTTER=.3
-export const EDGE_LINE=.4 // its middle, metres from the kerb; .13 wide, so 3.5 cm of asphalt between
+export const GUTTER=.36
+export const EDGE_LINE=.46 // its middle, metres from the kerb; .13 wide, so 3.5 cm of asphalt between
 // Drain grates in the gutter: one every `every` metres along each kerb, the first `first` (right, left side) into
 // each piece of the street's line, a frame of `half` metres (along, across) whose middle lies `at` from the kerb.
 // And one `corner` metres past each junction's patch (junctions.js), just before its crossing, where the water runs.
 // The periodic ones keep `clear` metres from a junction's patch, off its crossing and stop line.
-export const GRATE={every:27,first:[-7,6.5],at:.15,half:[.25,.12],corner:1.6,clear:9}
+// B1750: 60 x 34 cm, black slots in a pale worn frame (it was 50 x 24 cm of dark on dark, and nobody saw it), and
+// a stain of damp silt on the asphalt and the gutter round it, `stain` metres wide.
+export const GRATE={every:27,first:[-7,6.5],at:.18,half:[.3,.17],corner:1.6,clear:9,stain:.55}
 // Grates along one kerb (side) of a piece from metre `from` to `to` of its line, junction patches [{at, r}] in metres
 // along the same line: the shader's rule, laid out.
 export function grates(from,to,side,junctions=[]){
@@ -83,15 +86,40 @@ export function grates(from,to,side,junctions=[]){
   for(const j of junctions)for(const k of [-1,1]){const s=j.at+k*(j.r*1.3+GRATE.corner);if(s>=from&&s<=to)out.push(s)}
   return out.sort((a,b)=>a-b)
 }
-// Manhole lids: at most one in each `lot` metre square of the world (at a random spot in its middle 60%), kept where
-// that spot falls in the middle of a lane (lanes of about `lane` metres) and `clear` metres past any junction's
-// patch, so never in a junction, on a zebra crossing or its stop line. `r` the lid's radius.
-export const LID={lot:21,chance:.55,lane:3.3,band:.24,clear:10,r:.33,ring:.7}
+// Manhole covers: at most one in each `lot` metre square of the world (at a random spot in its middle 60%), kept where
+// that spot falls near the middle of a lane (lanes of about `lane` metres, `band` of a lane to each side) and `clear`
+// metres past any junction's patch, so never on a zebra crossing or its stop line. `r` the cover's radius with its
+// frame, `iron` without; `ring` and `patch` the radius of the pale collar of mortar and the half side of the square of
+// newer asphalt it is set in, one or the other.
+// B1750: a street had one every 350 m (a square of 21 m, a band of half a lane, a chance of .55) and one drove past none.
+// Now one every 30-60 m, as over a Tallinn sewer: more on an old street (`wear`) and within `near` metres of a junction,
+// and most junctions one in the middle, where the sewers meet.
+export const LID={lot:10,chance:.6,wear:.25,by:.15,near:28,lane:3.3,band:.3,clear:8,r:.37,iron:.315,ring:.56,patch:.62}
+// The cover in a junction: the share of junctions with one, the least radius of the patch (metres), and how far from
+// its centre at most (shares of the radius, each way), where the asphalt has no paint and no corner of a pavement.
+export const HUB={chance:.75,least:3,off:.3}
+// A random value of a pair, as the shader's hash().
+const fract=v=>v-Math.floor(v)
+export const hash=(x,z)=>fract(52.982*fract(x*.06711+z*.00584))
 // Whether a lid whose middle lies `a` (0 the middle of the road, 1 its kerb) across a carriageway `half` metres wide
 // each way, and `junction` metres from the edge of the nearest junction patch, would be drawn.
 export function lidFits(a,half,junction=Infinity){
   const lanes=Math.max(1,Math.floor(half/LID.lane+.5)),f=(a*lanes)%1
   return a<.93&&Math.abs(f-.5)<LID.band&&junction>LID.clear
+}
+// How likely a lot's cover is there, by the street's wear and the metres to the nearest junction patch.
+export const lidChance=(wear,junction=Infinity)=>LID.chance+LID.wear*wear+(junction<LID.near?LID.by:0)
+// The cover of the lot round (x,z), on a strip whose slush there is s and grows by g ([x,z]) a metre, between junction
+// patches [[x,z,r]]: the shader's rule, laid out. bits: the code's whole part.
+export function lidOf(x,z,s,g,wear,meets=[],bits=0){
+  const i=Math.floor(x/LID.lot),j=Math.floor(z/LID.lot),cx=(i+.2+.6*hash(i+.5,j+.5))*LID.lot,cz=(j+.2+.6*hash(j+3.7,i+3.7))*LID.lot
+  const gap=Math.min(99,...meets.map(m=>Math.hypot(cx-m[0],cz-m[1])-m[2]*1.3)),a=Math.abs(s+g[0]*(cx-x)+g[1]*(cz-z))
+  return {x:cx,z:cz,fits:bits<16&&lidFits(a,1/Math.hypot(...g),gap)&&hash(i+9.1,j+9.1)<=lidChance(wear,gap)}
+}
+// The cover in the middle of a junction patch [x,z,r], or null.
+export function hubLid([x,z,r]){
+  if(r<HUB.least||hash(Math.floor(x)+2.3,Math.floor(z)+2.3)>HUB.chance)return null
+  return {x:x+(hash(Math.floor(x)+.7,Math.floor(z)+.7)*2-1)*HUB.off*r,z:z+(hash(Math.floor(z)+5.1,Math.floor(x)+5.1)*2-1)*HUB.off*r}
 }
 // The share of the street's pieces of 11 m with a small patch (a dug-up and filled cut), its 41 m stretches with
 // one lane resurfaced, its 53 m stretches with a trench across, its 6 m stretches with a crack across, and how much
@@ -111,7 +139,7 @@ export const chances=w=>({
   transverse:TRANSVERSE.most*smooth(TRANSVERSE.from,TRANSVERSE.to,w),
   alligator:smooth(ALLIGATOR.from,ALLIGATOR.to,w),
   network:1-clamp((NETWORK.at-NETWORK.wear*w-.5)/.5), // the rough share of the street the noise network reaches
-  ringed:smooth(.3,.7,w), // a lid in a ring of newer asphalt
+  squared:.2+.5*smooth(.3,.7,w), // a cover set in a square of newer asphalt, else in a pale collar
 })
 // A dropped kerb at a zebra crossing: from the carriageway's edge the granite runs flush for `flush` metres, then
 // `tactile` metres of warning tiles, over `long` metres along the street (the crossing's stripes and a margin).

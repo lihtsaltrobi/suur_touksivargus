@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {T} from '../public/art.js'
 import {pavement,terrain} from '../public/streets.js'
 import {rank,rankOf,lift} from '../public/road-layers.js'
-import {wear,code,decode,kerbsOf,kerbed,chances,grates,GRATE,lidFits,LID,GUTTER,EDGE_LINE,DROP,dropFits} from '../public/asphalt-rules.js'
+import {wear,code,decode,kerbsOf,kerbed,chances,grates,GRATE,lidFits,lidOf,lidChance,hubLid,LID,HUB,GUTTER,EDGE_LINE,DROP,dropFits} from '../public/asphalt-rules.js'
 import {pavementOf,COBBLES,bikeWidth} from '../public/ground-detail-rules.js'
 
 const at=(district,quarter)=>['Harju maakond','Tallinn',district,quarter]
@@ -37,7 +37,7 @@ test('B1278: a gutter only on the sides with a pavement, as streets.js add() dra
 })
 test('B1241: patches, frost cracks and alligator cracks grow with wear; a new street is clean',()=>{
   const ws=[.02,.2,.4,.6,.8,.96],c=ws.map(chances)
-  for(const k of ['patch','section','trench','transverse','alligator','network','ringed'])
+  for(const k of ['patch','section','trench','transverse','alligator','network','squared'])
     for(let i=1;i<c.length;i++)assert.ok(c[i][k]>=c[i-1][k],k+' at '+ws[i])
   const fresh=chances(.05),old=chances(.9)
   assert.ok(fresh.patch<.1&&fresh.transverse===0&&fresh.alligator===0&&fresh.section<.1)
@@ -65,6 +65,47 @@ test('B1278: lids lie in the middle of a lane, never in the gutter, on a lane li
   assert.ok(!lidFits(.97,3.5)&&!lidFits(.05,3.5)) // the gutter, the centre line
   assert.ok(lidFits(.25,7)&&lidFits(.75,7)&&!lidFits(.5,7)) // two lanes each way: not on the line between them
   assert.ok(!lidFits(.5,3.5,LID.clear-1)&&lidFits(.5,3.5,LID.clear+1)) // the crossing and stop line past the patch
+})
+// A street's covers, laid out as the shader does: ten straight streets of 400 m, `half` metres each way, along x, each
+// lying a metre further across the squares of the world, their middles told as if at z0.
+function covers(half,wear,{meets=[],bits=0,z0=700}={}){
+  const list=[],g=[0,1/half]
+  for(let k=0;k<10;k++){
+    const mid=z0+k,seen=new Set()
+    for(let x=1005;x<1400;x+=10)for(let z=mid-half-10;z<mid+half+10;z+=5){
+      const l=lidOf(x,z,(z-mid)/half,g,wear,meets,bits)
+      if(l.fits&&!seen.has(l.x+','+l.z)){seen.add(l.x+','+l.z);list.push({...l,off:l.z-mid})}
+    }
+  }
+  return list
+}
+test('B1750: a street has a cover every 30-60 m, more on an old one, none on a bridge',()=>{
+  const fresh=covers(3.5,.1),old=covers(3.5,.9),wide=covers(7,.3)
+  assert.ok(fresh.length/4>=15&&fresh.length/4<=35,'new street '+fresh.length/4+' a km')
+  assert.ok(old.length>fresh.length*1.2,'old street '+old.length/4+' a km')
+  assert.ok(wide.length/4>=25&&wide.length/4<=70,'wide street '+wide.length/4+' a km')
+  assert.equal(covers(3.5,.9,{bits:16}).length,0)
+  // Off the kerb by more than the square it is set in would need, and off the middle line.
+  for(const l of old){const a=Math.abs(l.off);assert.ok(a>LID.r&&3.5-a>LID.r+EDGE_LINE*.4,'at '+a)}
+  // The cover lies inside its own square of the world with its collar and its patch, or a neighbour's pixels would cut it.
+  assert.ok(.2*LID.lot>LID.patch+.12+.05&&LID.iron<LID.r&&LID.r<LID.ring)
+  assert.ok(lidChance(.9)<=1&&lidChance(.3,5)>lidChance(.3,LID.near+1))
+})
+test('B1750: covers keep off a junction\'s crossings; most junctions have one near the middle, the same for every street',()=>{
+  const j=[1200,705,5],at=covers(3.5,.5,{meets:[j]})
+  assert.ok(at.every(l=>Math.hypot(l.x-j[0],l.z-j[1])>j[2]*1.3+LID.clear))
+  let n=0;const all=400
+  for(let i=0;i<all;i++){
+    const m=[i*37.3-5000,i*91.7-9000,3+i%6],l=hubLid(m);if(!l)continue
+    n++;assert.ok(Math.hypot(l.x-m[0],l.z-m[1])+LID.r<m[2]*.6,'well inside the patch')
+  }
+  assert.ok(Math.abs(n/all-HUB.chance)<.1,'share '+n/all);assert.equal(hubLid([10,10,HUB.least-.1]),null)
+})
+test('B1750: a bridge is told by the code beside the kerbs, the fork\'s edges and the wear',()=>{
+  for(const kerbs of [0,1,2,3])for(const meets of [0,1,2,3])for(const w of [.02,.5,.96])for(const high of [false,true]){
+    const d=decode(Math.fround(code(w,kerbs,meets,high)))
+    assert.deepEqual([d.kerbs,d.meets,d.high],[kerbs,meets,high]);assert.ok(Math.abs(d.wear-w)<1e-4)
+  }
 })
 test('B1278: the dropped kerb is a surface piece of the road mesh on the ladder, between the kerb and the asphalt',()=>{
   assert.ok(dropFits())

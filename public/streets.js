@@ -604,7 +604,7 @@ export function pavement(t,{snow=seasonCover.snow.value>0}={}){
   const lookOf=way=>cobblesOf(way)&&look(way).lined?{...look(way),lined:false}:look(way)
   const codeOf=(way,kerbs=0,meets=0)=>{
     if(patternOf(way))return 0
-    return streetCode(known(way).wear,kerbs&~meets,meets)
+    return streetCode(known(way).wear,kerbs&~meets,meets,!!way&&!raised(way)) // B1750: no covers on a bridge
   }
   // B1646: a street's pavement W metres wide (side: -1 right, 1 left, 0 either): asphalt, split for bikes where it is
   // wide and the street has no cycle lanes and no cycle path beside it, cobbles by an old town's cobbled street.
