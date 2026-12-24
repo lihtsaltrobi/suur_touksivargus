@@ -32,8 +32,9 @@ test('wired: everything drawn straight to the screen goes through the 4× frameb
   for(const f of ['join.js','hair.js','taa.js','ao.js','volfog.js'])
     assert.deepEqual(src(f).match(/renderer\.render\((?!flat,lens)[^)]*\)/g)||[],[],f)
   // bloom.js: the city into its own picture, and under WebGPU straight to the screen (that canvas keeps its own).
-  assert.equal(bloom.match(/renderer\.render\((?!flat,lens)[^)]*\)/g).length,2)
-  assert.match(bloom,/renderer\.setRenderTarget\(city\)\r?\n\s*renderer\.render\(scene,camera\)/)
+  // B1982: or in pieces, into the same picture (slices.js).
+  assert.equal(bloom.match(/renderer\.render\((?!flat,lens)[^)]*\)/g).length,3)
+  assert.match(bloom,/renderer\.setRenderTarget\(city\)[^]*?inPieces\(\(\)=>renderer\.render\(scene,camera\)\);else renderer\.render\(scene,camera\)/)
   assert.match(bloom,/try\{renderer\.render\(scene,camera\)\}finally\{scene\.overrideMaterial=own\}/)
   // Drawn as the screen is (tone mapping, sRGB), resolved with one blit in the canvas's format, the bindings given back.
   assert.match(plain,/setRenderTargetFramebuffer\(t,s\.fb\)/)

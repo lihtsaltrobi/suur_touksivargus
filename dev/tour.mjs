@@ -42,7 +42,7 @@ async function join_(browser,server,part,rows){
   page.on('console',m=>{const k=m.type();if(k==='error'||k==='warning')hear(k,m.text())})
   page.on('response',r=>{if(r.status()>=400)hear('request','',{status:r.status(),path:new URL(r.url()).pathname})})
   if(part.at)await page.addInitScript(shiftDate,Date.parse(part.at))
-  await page.addInitScript(o=>{try{for(const [k,v] of Object.entries(o))if(v)localStorage.setItem(k,v)}catch{}},{season:part.season,'debug-clock':part.clock,'debug-weather':part.weather})
+  await page.addInitScript(o=>{try{for(const [k,v] of Object.entries(o))if(v)localStorage.setItem(k,v)}catch{}},{season:part.season,'debug-clock':part.clock,'debug-weather':part.weather,...argv.includes('--pieces')?{halves:'on',graphics:'low'}:{}})
   await page.goto(server.url+'/?test')
   await page.locator('#nickname').fill('Tuur');await page.keyboard.press('Enter')
   await page.waitForFunction(()=>window.test?.w?.net?.online,null,{timeout:60000})
