@@ -90,12 +90,16 @@ function loaded(key,grades,ways=[]){
 
 test('B1534: the Endla pier fits on the median, a new lane through it cancels the entire replacement',()=>{
   const key='-2,4',[[x,z,u,v,width],[px,pz,,,,,id]]=spans[key]
-  const rails=[{kind:'rail',id,width,line:[[x,z,8],[u,v,8]],bridge:[[x,z],[u,v]]}]
-  const t=loaded(key,rails)
-  assert.deepEqual(attach(t,0),new Set(rails[0].bridge))
+  const rail={kind:'rail',id,width,blend:0,line:[[x,z,8],[u,v,8]],bridge:[[x,z],[u,v]]}
+  const length=Math.hypot(u-x,v-z),dx=(u-x)/length,dz=(v-z)/length
+  const across=d=>[-35,35].map(s=>[px+dx*d-dz*s,pz+dz*d+dx*s])
+  const grades=[rail,{kind:'road',width:26,blend:0,line:across(0).map(([x,z])=>[x,z,0])}]
+  const lanes=[-7,7].map(d=>({width:8,line:across(d)}))
+  const t=loaded(key,grades,lanes)
+  assert.deepEqual(attach(t,0),new Set(rail.bridge))
   assert.equal(t.g.children.length,1)
   t.g.children[0].geometry.dispose()
-  const blocked=loaded(key,rails,[{width:7,line:[[px-30,pz],[px+30,pz]]}])
+  const blocked=loaded(key,grades,[...lanes,{width:3,line:across(0)}])
   assert.equal(attach(blocked,0),undefined)
   assert.equal(blocked.g.children.length,0)
 })
