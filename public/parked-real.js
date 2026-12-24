@@ -13,6 +13,10 @@ import {range,SWAP} from './lod-rules.js'
 const most=320,mostWhole=160
 let close=null,whole=null,next=0,drawn=[],seenAt=null,over=new Set()
 const every=[],fading=[]
+// B1732: used again at each look, up to a few thousand entries five times a second and more.
+let all=[]
+const list=[],closest=[]
+const fresh=(v,i)=>v!==drawn[i]
 onSetup(()=>{close=closeUps(town.root,most);whole=closeUps(town.root,mostWhole,wholeShape,'Pargitud autod terved')})
 const drop=(list,v)=>{const i=list.indexOf(v);if(i>=0)list.splice(i,1)}
 function turn(t,q,to){
@@ -54,8 +58,8 @@ onFrame(199.7,()=>{
   if(moved<1&&now<next)return
   next=now+200;seenAt={x:cx,z:cz}
   const tall=renderer.domElement.height,upTo=range('parked',G.quality,tall,camera.fov),wholeTo=range('whole',G.quality,tall,camera.fov)
-  const out=leave(upTo),list=[],closest=[]
-  every.length=0
+  const out=leave(upTo)
+  every.length=list.length=closest.length=all.length=0
   for(const t of town.tiles.values()){
     if(!t.standing?.length&&!t.decked?.length)continue
     const by=Math.max(Math.abs(t.x-p.x),Math.abs(t.z-p.z))<150+real[1],seen=Math.max(Math.abs(t.x-cx),Math.abs(t.z-cz))<150+out
@@ -64,7 +68,7 @@ onFrame(199.7,()=>{
       q.is||='far'
       q.seen=seen?Math.hypot(q.x-cx,q.z-cz):1e9
       const deck=set===t.decked
-      const to=swap(q.is,by&&!deck?Math.hypot(q.x-p.x,q.z-p.z):1e9,!deck&&(!!net.state['ride:'+q.id]||G.rideId===q.id),q.seen,upTo,wholeTo)
+      const to=swap(q.is,by&&!deck?Math.hypot(q.x-p.x,q.z-p.z):1e9,!deck&&(!!net.state[q.key??='ride:'+q.id]||G.rideId===q.id),q.seen,upTo,wholeTo)
       if(to!==q.is){
         turn(t,q,to)
         if(fades(known,to,moved)){if(!q.was)fading.push(q);q.was=known;q.since=now}else q.was=null
@@ -74,18 +78,17 @@ onFrame(199.7,()=>{
       every.push(q)
     }
   }
-  const all=[]
   for(const q of closest)all.push(q)
   all.push(null)
   for(const q of list)all.push(q)
-  if(all.length!==drawn.length||all.some((v,i)=>v!==drawn[i])){
+  if(all.length!==drawn.length||all.some(fresh)){
     // What the whole meshes have no room for takes the close shape, all of it; what those have none for the plain one.
     const more=new Set(whole.fill(nearest(closest,mostWhole),q=>part(q,'whole',now)))
     over=new Set(close.fill(nearest([...more,...list.filter(q=>!more.has(q))],most),q=>more.has(q)?0:part(q,'near',now)))
     // A car drawn in another shape than its own for want of room does not fade; one with its whole body needs no other.
     for(const q of more)q.was=null
     for(const q of over){if(q.is==='whole'&&!more.has(q)){whole.share(q,0);over.delete(q)}q.was=null}
-    drawn=all
+    [drawn,all]=[all,drawn]
   }
   // The plain shape in the tile's mesh: where the layers say, or all of it for a car the close meshes have no room for.
   for(const q of every){
