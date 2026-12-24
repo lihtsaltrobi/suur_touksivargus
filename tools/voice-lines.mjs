@@ -2,7 +2,7 @@
 // keeps those that read as spoken Estonian in a speech context (lines.js, say/shout/reply/talk… code) and writes
 // voice/lines.json: [{id,text,speaker,file}] and public/voice/ids.json, id = voiceId(text) as public/voice.js computes it. UI labels, signs, menus,
 // key hints, foreign lines and lines with {placeholders} or ${…} are left out. node tools/voice-lines.mjs [--print]
-// --add NAME (e.g. chats) only adds the lines of speakers NAME:… that the lists lack and leaves the rest as it is (B1936).
+// --add NAME (e.g. chats, standup) only adds the lines of speakers NAME:… that the lists lack and leaves the rest as it is (B1936).
 import {readFileSync,writeFileSync,readdirSync,mkdirSync} from 'node:fs'
 import {join,relative,basename,dirname} from 'node:path'
 import {fileURLToPath} from 'node:url'
@@ -10,6 +10,7 @@ import {voiceId,voiceText} from '../public/voice-rules.js'
 import {talks} from '../public/chats-talk.js'
 import {more as office} from '../public/office-talk-rules.js'
 import {voiced as laulasmaa} from '../public/laulasmaa-rules.js'
+import {voiced as standup} from '../public/standup-lines.js'
 import {voiced as piro} from '../public/piro-rules.js'
 import {voiced as clubGirls} from '../public/club-girls-rules.js'
 import {voiced as daam} from '../public/daam-rules.js'
@@ -112,6 +113,8 @@ export function collect(dir=join(root,'public')){
   for(const text of daam){const id=voiceId(text);if(!seen.has(id))seen.set(id,{id,text:voiceText(text),speaker:'daam',voice:'w',file:'public/daam-rules.js'})}
   // B1580: the students on Pirogovi plats, each line in its speaker's voice.
   for(const {voice,text} of piro){const id=voiceId(text);if(!seen.has(id))seen.set(id,{id,text:voiceText(text),speaker:'piro:'+voice,voice,file:'public/piro-rules.js'})}
+  // B1908: the morning ring in front of the office, each line in its speaker's voice.
+  for(const {voice,text} of standup){const id=voiceId(text);if(!seen.has(id))seen.set(id,{id,text:voiceText(text),speaker:'standup:'+voice,voice,file:'public/standup-lines.js'})}
   // B1576: the girls in the clubs (a woman's voice) and the boyfriend who turns up (a man's).
   for(const {text,voice} of clubGirls){const id=voiceId(text);if(!seen.has(id))seen.set(id,{id,text:voiceText(text),speaker:'club-girls:'+voice,voice,file:'public/club-girls-rules.js'})}
   // B1595: the band Pudelipost at Võsu, each line in its speaker's voice (Liis a woman's, the men m and m2).
@@ -141,7 +144,7 @@ if(process.argv[1]===fileURLToPath(import.meta.url)){
   const only=process.argv.includes('--add')&&process.argv[process.argv.indexOf('--add')+1]
   if(only){
     const old=JSON.parse(readFileSync(join(root,'voice','lines.json'),'utf8')),have=new Set(old.map(r=>r.id))
-    const add=all.filter(r=>r.speaker.startsWith(only+':')&&r.file.startsWith('public/'+only+'-talk.js:')&&!have.has(r.id))
+    const add=all.filter(r=>r.speaker.startsWith(only+':')&&['-talk.js:','-lines.js'].some(end=>r.file.startsWith('public/'+only+end))&&!have.has(r.id))
     console.log(add.length+' new lines, '+add.reduce((n,r)=>n+r.text.length,0)+' letters');all=[...old,...add]
   }
   else{

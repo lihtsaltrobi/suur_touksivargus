@@ -35,7 +35,7 @@ function bakeOnce(key,make){
 }
 // Its stick stands up from the hand; the canopy (an open cone, twice with the inside facing in) rides on top.
 // Inside out the canopy is a narrower cone opening upwards from the tip of the stick.
-function umbrellaGeo(color,inverted){
+export function umbrellaGeo(color,inverted){
   return bakeOnce('umbrella'+color+(inverted?'-out':''),g=>{
     cyl(g,0x2a2a2a,0,.52,0,.024,1.05,.024)
     cyl(g,0x5a3a24,0,.02,.04,.03,.06,.1)

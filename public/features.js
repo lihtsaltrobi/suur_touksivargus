@@ -275,6 +275,7 @@ import './parnu.js' // B1594
 import './daam.js' // B1598
 import './kevadtuli.js' // B883
 import './santa.js' // B1937
+import './standup.js' // B1908: the morning ring in front of the office
 import './courier-way.js' // B1945: the dog, the second parcel and the parcel's sounds
 import './umbrella.js' // B1787: the player's own umbrella in rain and snow
 import './phone-view.js' // B1799: one's own phone in 3D in the hand

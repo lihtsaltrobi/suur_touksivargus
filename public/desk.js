@@ -49,6 +49,7 @@ export function desk({w,toast,ui,sound,release,net,gate=(ui,toast,go)=>go(),play
       'Tase: '+l.name+' · lahendatud '+s.solved+' piletit'+(s.next!=null?' (järgmine tase '+s.next+' juures)':''),
       'Täna teenitud: '+euro(s.today)+' · pilet maksab nüüd '+euro(s.pay),
       'Luksuskorter ('+euro(flat)+') = '+Math.ceil(flat/s.pay)+' piletit sellel tasemel']
+    if(s.boss)lines.push(s.boss) // B1908: they were missed in the morning ring
     if(s.cool)lines.push('Paus pärast vale vastust: veel '+Math.ceil(s.cool/1000)+' s')
     if(a.ask)lines.push(a.name+' ootab sinu vastust!')
     else if(a.on)lines.push(a.name+' töötab · '+a.done+' piletit, '+euro(a.paid)+(a.wrong?' · '+a.wrong+' korda vahele jäänud':'')+' · järgmine '+Math.ceil(a.next/1000)+' s pärast')

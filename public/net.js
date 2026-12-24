@@ -150,6 +150,7 @@ export function connect(player,event,onContact,notice){
     if(m.scores)net.onScores?.(m.scores) // B966: the minigames' leaderboards
     if(m.thief){net.thief=m.thief;net.onThief?.(m.thief)} // B1521: the shared shoplifter
     if(m.kevadtuli){net.kevadtuli=m.kevadtuli;net.onKevadtuli?.(m.kevadtuli)} // B883: the spring bonfire on Stroomi rand
+    if(m.standup){if(m.standup.guests)net.standup=m.standup;net.onStandup?.(m.standup)} // B1908: the players' own standups in the morning ring
     if(m.santa){if('lag' in m.santa)net.santa=m.santa;net.onSanta?.(m.santa)} // B1937: Santa's sleigh
     if(m.cityrun)net.onCityRun?.(m.cityrun) // B1942: the city run's starts, ghost and results (run.js)
     if(m.blocks)net.onBlocks?.(m.blocks) // B1941: the match of Klotsisõda (plugins/blocks)

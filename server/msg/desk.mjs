@@ -22,7 +22,7 @@ export const desk={
     c.nextDesk=now+250
     if(!p.uid)return // who comes first
     const reply=(extra={})=>w.send(s,{desk:{...work.state(p.uid,now),...extra}})
-    if(o.hello===true){work.hello(p.uid,o.done,now);return reply({hello:true})}
+    if(o.hello===true){work.hello(p.uid,o.done,now);return reply({hello:true,boss:w.standup?.remark(p.uid,now)||undefined})}
     if(o.ai==='stop')return reply(work.recall(p.uid))
     if(w.testClock&&o.test==='ai'){work.hurry(p.uid);return deskTick(w,now)} // a test server need not wait 2 min a ticket
     if(!atDesk(p))return reply({error:far})

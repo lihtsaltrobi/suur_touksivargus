@@ -57,7 +57,7 @@ register({id:'leaflets',kind:'job',simple:true,title:byId.leaflets.title,line:'J
 register({id:'errand',kind:'job',title:'Poeskäik kontorile',line:'Osta kontorile toitu, kontor maksab kauba kinni.',needs:'raha kauba ostuks',
   at:{...spot([fridge.u+1.2,fridge.v]),label:'Industry62'},pay:()=>span([...errands,fruitDay].map(e=>e.pay)),earns:['errand'],
   steps:['Mine Industry62 majja','Mine trepikojast 3. korrusele ja võta külmkapilt nimekiri','Korja Toidupoest nimekirja kaubad','Maksa kassas','Vii kaubad 3. korrusele külmkapi juurde']})
-register({id:'desk',kind:'job',title:'Programmeerija',line:'Lahenda kontoris arvuti taga tööpileteid.',at:{...spot(desks[0]),label:'Industry62'},pay:()=>span(levels.map(l=>l.pay),' pilet'),earns:['desk'],
+register({id:'desk',kind:'job',title:'Programmeerija',line:'Lahenda kontoris arvuti taga tööpileteid.',at:{...spot(desks[0]),label:'Industry62'},pay:()=>span(levels.map(l=>l.pay),' pilet'),earns:['desk','standup'],
   steps:['Mine Industry62 majja','Mine trepikojast 3. korrusele arvuti taha','Võta tööpilet ja lahenda see']})
 register({id:'fishing',kind:'job',simple:true,title:'Kalapüük',line:'Püüa kala tiigist, merest või jõest. Loe vett, viska ja väsita.',at:Object.values(spots).map(s=>({x:s.x,z:s.z,label:s.name})),
   pay:()=>span([...fish.flatMap(n=>fishKinds[n].kg.map(kg=>payOf(n,kg,1e3))),...Object.keys(junk).map(n=>payOf(n))],' kala'),earns:['fishing'],

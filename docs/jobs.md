@@ -28,7 +28,7 @@ In the order of `job-list.js`. "Steps" means each step is followed; "place" mean
 | Aknapesija | Balti Jaama Turg | `work-rules.js` | rest between rounds | steps |
 | Flaierijagaja | Kalamaja park | `work-rules.js` | rest between rounds | steps |
 | Poeskäik kontorile | Industry62, Toidupood 62 | `errand-rules.js` | money for the goods | steps |
-| Programmeerija | Industry62, 3rd floor | `desk-rules.js` | | steps |
+| Programmeerija | Industry62, 3rd floor | `desk-rules.js`, `standup-rules.js` (the morning ring, B1908) | | steps |
 | Kalapüük | Šnelli tiik, the Linnahall quay, the Emajõgi in Tartu | `fish-rules.js` | | steps |
 | Abitöö külas | posts with "!" outside Tallinn, in the loaded tiles | `chores-rules.js` | | steps |
 | Sõida kaardilugejaga | the starts of the four roads | `codriver-rules.js` | a car | place |

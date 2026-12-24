@@ -111,6 +111,8 @@ import {mobRun} from './server/mob.mjs'
 import {den} from './public/mob-rules.js'
 import {daamRun} from './server/daam.mjs'
 import {fireKeeper} from './server/kevadtuli.mjs' // B883
+import {standupKeeper} from './server/standup.mjs' // B1908
+import {standupField,standupTick} from './server/msg/standup.mjs' // B1908
 import {kevadtuli,kevadtuliTick} from './server/msg/kevadtuli.mjs' // B883
 import {santaKeeper,modeOf as santaMode} from './server/santa.mjs' // B1937
 import {santa,santaTick} from './server/msg/santa.mjs' // B1937
@@ -664,6 +666,8 @@ const w={peers,send,all,inRoom,some:broadcast,room,sendTags,venues,plugins,conte
   bags:process.env.BAGS==='off'?null:bagKeeper({money,gear}),connOf:p=>conns.get(p)}
 setInterval(()=>peopleTick(w,Date.now()),1000).unref() // B1922
 w.kilekott=benchTale
+w.standup=standupKeeper() // B1908
+setInterval(()=>standupTick(w,Date.now()),5000).unref()
 w.fishery=fishery({book:catches,here:now=>nowAt(now,skies.view(now)),open:!!debug||testClock}) // B1943
 setInterval(()=>w.fishery.tick(Date.now()),60000).unref()
 w.favours=favourDesk({folk:w.folk,climate:now=>skies.view(now),free:!!debug||testClock}) // B1795
@@ -673,10 +677,10 @@ setInterval(()=>w.favours.tick(Date.now()),60000).unref()
 setInterval(()=>bagsTick(w,Date.now()),1000).unref()
 function bagsBack(){try{for(const b of bagRecover(money,Date.now()))tellPurse(w,b.who,b.state)}catch(e){quiet.hit('error','bag-recover',fault(e),'bag-recover')}}
 setTimeout(bagsBack,0);setInterval(bagsBack,300000).unref()
-const fields={...presence,...world,...contests,...hits,...social,...pace,...bug,...purse,...thief,...mobField,...insureField,...scoresField,...daam,...kevadtuli,...santa,...courier,...glider,...cityrun,...gymField,...blocksField,...singField,...tv,...taara,...invest,...deskField,...jasper,...kilekott,...estateField,...doorField,...sniper,...farmField,...voicechat,...cars,...people,...favours,...fishing,...storyField,...friendsField,...vilksField,...progressField,...gearField,...healthField,...wantedField,...arrestField,...fineField,...tookassaField,...crewField,...ridesField,...pokerField,...gamesField,...climateField,...bagField}
+const fields={...presence,...world,...contests,...hits,...social,...pace,...bug,...purse,...thief,...mobField,...insureField,...scoresField,...daam,...kevadtuli,...santa,...standupField,...courier,...glider,...cityrun,...gymField,...blocksField,...singField,...tv,...taara,...invest,...deskField,...jasper,...kilekott,...estateField,...doorField,...sniper,...farmField,...voicechat,...cars,...people,...favours,...fishing,...storyField,...friendsField,...vilksField,...progressField,...gearField,...healthField,...wantedField,...arrestField,...fineField,...tookassaField,...crewField,...ridesField,...pokerField,...gamesField,...climateField,...bagField}
 // B1629: arrest before gear, money and crime, so a page's arrest is checked against the record, purse and chase from
 // before its own changes in the same packet.
-const fieldOrder=['ping','who','toggleChill','pos','air','arrest','fine','gear','pickup','bag','money','tookassa','crew','crime','wealth','fallen','candle','math','gather','seaboss','mob','insure','scores','election','friends','vilks','build','like','pop','rob','thief','daam','kevadtuli','santa','courier','glider','cityrun','gym','blocks','sing','tv','taara','invest','desk','jasper','kilekott','estate','door','sniper','farm','voice','cars','people','favour','fish','story','progress','bug','rides','poker','games','climate','|',
+const fieldOrder=['ping','who','toggleChill','pos','air','arrest','fine','gear','pickup','bag','money','tookassa','crew','crime','wealth','fallen','candle','math','gather','seaboss','mob','insure','scores','election','friends','vilks','build','like','pop','rob','thief','daam','kevadtuli','santa','standup','courier','glider','cityrun','gym','blocks','sing','tv','taara','invest','desk','jasper','kilekott','estate','door','sniper','farm','voice','cars','people','favour','fish','story','progress','bug','rides','poker','games','climate','|',
   'spray','contact','strike','change','phone','dm','gift','giftOpen','chat','apartment','event','ward','shots','health','pace']
 // B1365: a test server can make a handler throw, to check the error path and its log line.
 if(testClock){fields.fail=()=>{throw Error('forced by test')};fieldOrder.unshift('fail')}
@@ -708,6 +712,7 @@ sockets.on('connection',(s,req)=>{
   send(s,{daam:ladies.view(Date.now())})
   send(s,{kevadtuli:fires.view(Date.now())}) // B883
   send(s,{santa:sleigh.view(Date.now())}) // B1937
+  send(s,{standup:w.standup.view(Date.now())}) // B1908
   send(s,{climate:{state:skies.view(Date.now())}}) // B1727
   // B989: this connection's own pace limits and state; the field handlers in server/msg read and change it.
   const c={thrown:[],chatAllow:chatLimiter(),attacked:0,trail:p,nextPop:0,nextAir:0,hasRadio:false,nextDrop:0,
