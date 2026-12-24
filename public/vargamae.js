@@ -5,6 +5,7 @@
 import {T,group,box,sign,dispose,figure,parts} from './art.js'
 import {folk,isDown} from './folk.js'
 import {animal} from './animals.js'
+import {headingOf} from './facing.js'
 import {puff} from './puffs.js'
 import {toast,mapMarks} from './hud.js'
 import * as sound from './sound.js'
@@ -220,7 +221,7 @@ function creatures(dt){
     let vx=0,vz=0
     if(o.off){vx=(set.men.pearu.g.position.x-o.x)*.2;vz=3.6;if((o.gone-=dt)<0){dispose(o.g);set.pig=null;return}}
     else if(d<6.5&&free()){const k=(7-d)*.95;vx=dx/d*k;vz=dz/d*k;if(o.x<49298&&vx<0||o.x>49345&&vx>0)vx=0;if(o.z<35524.5&&vz<0)vz=0;if(t>(o.oink||0)){o.oink=t+1.6;sound.munch()}}
-    const v=Math.hypot(vx,vz);o.x+=vx*dt;o.z+=vz*dt;if(v>.2)o.a+=Math.atan2(Math.sin(Math.atan2(-vx,-vz)-o.a),Math.cos(Math.atan2(-vx,-vz)-o.a))*Math.min(1,dt*8)
+    const v=Math.hypot(vx,vz);o.x+=vx*dt;o.z+=vz*dt;if(v>.2){const e=headingOf(vx,vz)-o.a;o.a+=Math.atan2(Math.sin(e),Math.cos(e))*Math.min(1,dt*8)}
     o.way=(o.way||0)+v*dt;o.g.position.set(o.x,floor(o.x,o.z)+Math.abs(Math.sin(o.way*4))*.09*Math.min(1,v),o.z);o.g.rotation.set(v>.2?0:-.14-.05*Math.sin(t*7),o.a,0)
     if(!o.off&&o.z>brim-1.2&&R.act(state,'pig')){o.off=true;o.gone=3.5;save();say(set.men.pearu,R.says.shout.pigOut,5);toast('Siga läks koju')}
   }

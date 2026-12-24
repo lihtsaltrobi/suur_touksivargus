@@ -51,6 +51,7 @@ const other={
   'talk.js':[1,'a compass word'],
   'techno-rules.js':[1,'the door'],'thief-rules.js':[1,'the shop door'],
   'treeman-rules.js':[1,'the crash site'],
+  'vargamae.js':[2,'the mud in the ditch and the boards of the dam'],
   'varbola-court-rules.js':[3,'the court, its lines and the parked cars'],
   'vilks-art.js':[1,'the barrier'],
   'vosu.js':[2,'the hand with the ball and the test cameras'],
