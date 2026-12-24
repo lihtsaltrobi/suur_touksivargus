@@ -204,6 +204,20 @@ function fogged(t,far){
 // is left out of the picture until it is ready, usually a few frames.
 export const warm=(...groups)=>finish(warming(...groups))
 const some=40 // the things compiled in one go: each go also walks the scene for its lights, 0.4 ms
+// B1982: and of those with a material no program was asked for yet, at most so many: making one takes milliseconds, and
+// forty at once held an Xbox's frame up for a tenth of a second.
+const fewNew=3
+const unmade=m=>Array.isArray(m)?m.some(unmade):!renderer.properties.get(m).currentProgram
+function goFrom(list,from,met){
+  let n=0,i=from
+  for(;i<list.length&&i<from+some;i++){
+    const m=list[i].material
+    if(met.has(m)||!unmade(m))continue
+    if(n===fewNew)break
+    met.add(m);n++
+  }
+  return i
+}
 // B1837: the same with pauses, for the tiles' builder: a new tile's things took up to 8 ms in one step.
 export function* warming(...groups){
   // B1673: under WebGPU nothing waits yet. r182's compileAsync() races the frame's own render of the same object (a
@@ -217,9 +231,11 @@ export function* warming(...groups){
     // itself, warmed in the first drawn frame) counted twice: 80 programs for six suns that nothing was ever drawn with, kept
     // for good, and the right ones still to be made in the frame.
     const lights=standsIn(g,scene)?()=>{}:fn=>g.traverseVisible(fn)
-    for(let i=0;i<list.length;i+=some){
+    const met=new Set()
+    for(let i=0,to;i<list.length;i=to){
       if(late())yield
-      const part=list.slice(i,i+some)
+      to=goFrom(list,i,met)
+      const part=list.slice(i,to)
       for(const m of renderer.compile({traverse:fn=>part.forEach(fn),traverseVisible:lights},camera,scene))materials.add(m)
     }
     if(late())yield

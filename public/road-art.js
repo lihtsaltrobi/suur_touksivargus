@@ -297,6 +297,7 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
             if(lv)actor.userData.stride=stride(id)
           }
           else t.cars.push(car)
+          if(late())yield // B1982: its figure and its way are two steps
           const offset=mate?(index++,mate.offset):index++*29,speed=mate?mate.speed:wheels?wheels.speed:walk?step.speed:7
           // Each actor follows its own route through the junctions, out and back.
           const home=edgeBetween(streets,[x,z],[u,v]),legs=walk&&(mate?mate.legs:route(streets,home,[x,z],seed,walking.fit,120))
@@ -548,6 +549,7 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
           // Every other walker shares its pavement with an animal closer to the walls (not the crowd's extra ones, B1594).
           if(walk&&seed%2===0&&!wheels&&!extra){
             // B1186: its own pace, boldness and rests (animal-ways-rules.js); a rest pitches it, so yaw first.
+            if(late())yield
             const kind=animalKind(seed>>1),manner=animalWays(kind,seed+t.x*.0137+t.z*.0291),pet=animal(t.dynamic,kind,seed),pace=kinds[kind].speed*(manner?.pace??1)
             pet.rotation.order='YXZ'
             let trail=null,known=-1,lift=0,gone=false,low,rested=0

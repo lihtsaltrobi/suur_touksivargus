@@ -596,14 +596,16 @@ export function city(root,plugins,warm=()=>()=>true){
     yield* steps(t,'mängude kohad',markers(t,plugins))
     yield
     // B1979: each part under a guard (tile-guard.js): what throws is left out and told, the rest of the tile stands.
-    part(t,'Pikk Hermann',()=>hermann(t))
-    part(t,'monument',()=>monument(t,solid));part(t,'võidusammas',()=>victory(t,solid));part(t,'vedur',()=>locomotive(t,solid)) // B1451
+    // B1982: a stop between them wherever the step has had its time.
+    part(t,'Pikk Hermann',()=>hermann(t));if(late())yield
+    part(t,'monument',()=>monument(t,solid));if(late())yield;part(t,'võidusammas',()=>victory(t,solid));if(late())yield;part(t,'vedur',()=>locomotive(t,solid)) // B1451
     yield* steps(t,'jõuluturg',market(t,solid))
-    part(t,'jooksu kaar',()=>arch(t));part(t,'toidupood',()=>grocery(t,solid));part(t,'tunneli suud',()=>portals(t,solid));part(t,'laulukaar',()=>songArch(t,solid));part(t,'kai',()=>pier(t,solid))
+    if(late())yield
+    part(t,'jooksu kaar',()=>arch(t));if(late())yield;part(t,'toidupood',()=>grocery(t,solid));if(late())yield;part(t,'tunneli suud',()=>portals(t,solid));if(late())yield;part(t,'laulukaar',()=>songArch(t,solid));if(late())yield;part(t,'kai',()=>pier(t,solid))
     yield
     yield* steps(t,'Balti jaam',balta(t))
     yield* steps(t,'Jõgeva väljak',jogeva(t)) // B1431
-    part(t,'Tartu jaam',()=>tartuJaam(t)) // B1612
+    part(t,'Tartu jaam',()=>tartuJaam(t));if(late())yield // B1612
     part(t,'ERM',()=>erm(t)) // B1613
     yield* steps(t,'maamärgid',landmarks(t)) // B1414
     yield
@@ -613,9 +615,9 @@ export function city(root,plugins,warm=()=>()=>true){
     part(t,'suusanõlvad',()=>pistes(t,solid))
     yield* steps(t,'suusamäed',hills(t,solid))
     part(t,'suusarajad',()=>trails(t)) // B1812
-    for(const f of floors){const name='põrand '+(f.name||'?'),job=part(t,name,()=>f(t));if(job?.next)yield* steps(t,name,job)} // B1802: a large one comes in steps
+    for(const f of floors){const name='põrand '+(f.name||'?'),job=part(t,name,()=>f(t));if(job?.next)yield* steps(t,name,job);if(late())yield} // B1802: a large one comes in steps
     yield
-    part(t,'raudteesillad',()=>railBridges(t,solid,fitted))
+    part(t,'raudteesillad',()=>railBridges(t,solid,fitted));if(late())yield
     part(t,'galerii',()=>skybridge(t))
     yield
     yield* steps(t,'sillatekid',roadDecks(t,fitted))
@@ -633,7 +635,8 @@ export function city(root,plugins,warm=()=>()=>true){
     t.faces.pavements((x,z)=>Math.min(30,...carriageways.map(w=>distance(w.line,x,z,30)-w.width/2)),(x,z,y)=>footing(t,x,z,y))
     t.old.pavements((x,z,y)=>footing(t,x,z,y))
     for(const b of t.blocks||[]){yield;yield* steps(t,'maja',footprint(t,b,surfaceStreets,terraces.get(b)),{where:{x:b.line?.[0]?.[0],z:b.line?.[0]?.[1]}})}
-    part(t,'Patkuli trepp',()=>patkuli(t)) // B1467, B1468: after the houses, for the passage through one
+    if(late())yield
+    part(t,'Patkuli trepp',()=>patkuli(t));if(late())yield // B1467, B1468: after the houses, for the passage through one
     part(t,'väljak',()=>plaza(t)) // B1481
     yield
     yield* steps(t,'poefassaadid',storefronts(t,solid,inside)) // B909, after the footprints it may hang a front on
