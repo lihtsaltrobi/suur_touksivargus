@@ -8,6 +8,7 @@ import {daylightAt} from './clock.js'
 import {today} from './weather.js'
 import {level} from './quality.js'
 import {roofAt} from './view.js'
+import {texture} from './lamps.js'
 import {onFrame,testApi,G,w,town,scene,camera} from './game.js'
 
 const glow={transparent:true,blending:T.AdditiveBlending,depthWrite:false}
@@ -16,8 +17,10 @@ rings.setColorAt(0,new T.Color(0,0,0));rings.count=0;rings.frustumCulled=false;r
 const geo=new T.BufferGeometry(),pos=new T.BufferAttribute(new Float32Array(most*droplets*3),3).setUsage(T.DynamicDrawUsage)
 const col=new T.BufferAttribute(new Float32Array(most*droplets*3),3).setUsage(T.DynamicDrawUsage)
 geo.setAttribute('position',pos);geo.setAttribute('color',col)
-const drops=new T.Points(geo,new T.PointsMaterial({size:.035,vertexColors:true,...glow}))
-drops.frustumCulled=false
+// B1965: round and soft; without a picture each was a hard white square.
+const round=typeof document==='undefined'?null:texture(32,32,(x,y)=>{const r=Math.hypot(x,y);return r>=1?0:(1-r*r)**1.5})
+const drops=new T.Points(geo,new T.PointsMaterial({size:.035,vertexColors:true,map:round,...glow}))
+drops.frustumCulled=false;drops.name='splash drops'
 const live=[],m=new T.Matrix4(),c=new T.Color(),tint=new T.Color(.72,.84,1),look=new T.Vector3()
 let rain,owed=0
 export const splashes={live,made:0,shine:0,on:true}
