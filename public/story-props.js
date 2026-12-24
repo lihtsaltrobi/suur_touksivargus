@@ -10,7 +10,7 @@
 // cart, rack and the washing line's poles) are solid (props-rules.js) with a contact pad; the rest is in nobody's way.
 import {now} from './season.js'
 import {SIGN,ROOM,LAMP} from './lit-rules.js'
-import {STORY,PAINTS,DOORS,amountsOf,leanOf,doorPlan,besideDoor,boardSpot,balconyPlan,windowsOf,windowPlan,lightsOf,
+import {STORY,PAINTS,DOORS,matDepth,amountsOf,leanOf,doorPlan,besideDoor,boardSpot,balconyPlan,windowsOf,windowPlan,lightsOf,
   laundryPieces,pickOf,farAt,hash} from './story-props-rules.js'
 
 // --- a frame to build in: origin o, right R, up U, forward F (F × R = U) -------------------------------------------
@@ -230,15 +230,17 @@ export function houseStories(kits,h,u,season=now.season){
     const s=u.sides.find(s=>s.i===d.i),w=s&&u.walls.get(s)
     if(!w||!DOORS.mat.has(d.kind))continue
     const n=[s.nx,s.nz],[ex,ez]=pt(s,d.u,(d.out||0)+.8)
-    const door={x:ex,z:ez,nx:n[0],nz:n[1],kind:d.kind}
+    const door={x:ex,z:ez,nx:n[0],nz:n[1],kind:d.kind,landing:d.landing}
     kits.entrances?.push(door)
     if(!A.door)continue
     const ds=Math.floor(hash(d.u+seed,d.i,110)*1e4),plan=doorPlan(d.kind,A.door,leanOf(tags,'door'),ds)
     door.plan=plan // for the debug inspector and the screenshots
     const [x,z]=pt(s,d.u)
-    if(plan.mat){
+    // B1964: the mat lies on the door's landing (matDepth), or is left out.
+    const deep=matDepth(d.landing)
+    if(plan.mat&&deep){
       const M=STORY.mat
-      kits.slab(x,y+(d.step||0)+M.h/2,z,n,Math.min(M.w,d.dw||M.w),M.h,M.d,pickOf(PAINTS.mats,hash(ds,4,123)),{out:(d.out||0)+M.out-M.d/2,...TINY})
+      kits.slab(x,y+(d.step||0)+M.h/2,z,n,Math.min(M.w,d.dw||M.w),M.h,deep,pickOf(PAINTS.mats,hash(ds,4,123)),{out:(d.out||0)+M.out-M.d/2,...TINY})
     }
     if(plan.mail){
       const M=STORY.mail,many=d.kind==='stair',cols=many?M.cols:1,rows=many?M.rows:1,bw=cols*M.w,bh=rows*M.h,colour=pickOf(PAINTS.mail,hash(ds,5,124))

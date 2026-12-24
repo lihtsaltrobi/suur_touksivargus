@@ -94,7 +94,9 @@ function* kerbside(t,built,present,clear){
   const others=[...t.ways,...t.reach||[]],loops=rings(t.ways),box=[t.x-150,t.z-150,t.x+150,t.z+150]
   const houses=t.solids.filter(b=>b.line)
   const front=(x,z,nx,nz)=>houses.some(b=>inside(b,x+nx*9,z+nz*9,9))
-  const free=(x,z)=>!onYard(t.yards,x,z)&&!built(x,z)&&!covered(x,z,2)&&!waterbed(t,x,z)&&!t.solids.some(b=>inside(b,x,z,1.2))&&!t.rides.some(v=>Math.hypot(v.x-x,v.z-z)<5)
+  // B1964: nor right before a door by a narrow pavement.
+  const doors=t.kits?.entrances||[]
+  const free=(x,z)=>!onYard(t.yards,x,z)&&!built(x,z)&&!covered(x,z,2)&&!waterbed(t,x,z)&&!t.solids.some(b=>inside(b,x,z,1.2))&&!t.rides.some(v=>Math.hypot(v.x-x,v.z-z)<5)&&!doors.some(d=>{const u=x-d.x,v=z-d.z;return u*d.nx+v*d.nz<1.4&&Math.abs(u*d.nz-v*d.nx)<2.9&&u*d.nx+v*d.nz>-3})
   // B1618: a car half on the pavement only where the street has one on that side (road-joins.js edges).
   const pavement=(way,s,side)=>(edges(way,s)&(side>0?4:8))!==0
   const spots=[],about={others,loops,crossings:t.crossings||[],stops:t.stops||[],trams:t.trams||[],front,free,pavement}
@@ -105,7 +107,7 @@ function* kerbside(t,built,present,clear){
     if(late())yield
     // B1618: one side up on the kerb: halfway between the heights under its two sides (standing() rolls it).
     car.y=(car.half?(t.height(car.x+car.nx*.8,car.z+car.nz*.8)+t.height(car.x-car.nx*.8,car.z-car.nz*.8))/2:t.height(car.x,car.z))+.09
-    for(const f of [-1.3,1.3])clear.push([car.x-Math.sin(car.a)*f,car.z-Math.cos(car.a)*f,1.1])
+    for(const f of [-1.3,1.3])clear.push([car.x-Math.sin(car.a)*f,car.z-Math.cos(car.a)*f,1.1,'car'])
   }
   return cars
 }

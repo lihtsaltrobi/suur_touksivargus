@@ -141,6 +141,10 @@ export const SLOTS={bike:5,oneWheel:1.3,lock:1,empty:3}
 // --- the doors --------------------------------------------------------------------------------------------------
 // Which kind of entrance (facade-details.js houseDetails doors: stair, tower, porch, lobby) gets which.
 export const DOORS={mat:new Set(['stair','tower','porch','lobby']),mail:new Set(['stair','tower','porch']),board:new Set(['stair','tower'])}
+// B1964: how deep a door's mat may be on a landing that reaches so far before the door (undefined: open ground), 0 where
+// less than MAT_LEAST of it would lie on the landing.
+const MAT_LEAST=.35
+export function matDepth(landing=Infinity){const M=STORY.mat,k=Math.min(M.d,landing-.04-(M.out-M.d/2));return k>=MAT_LEAST?k:0}
 export function doorPlan(kind,{mat=0,mail=0,board=0}={},lean=1,seed=0){
   return {
     mat:DOORS.mat.has(kind)&&hash(seed,1,93)<share(mat*lean,1),

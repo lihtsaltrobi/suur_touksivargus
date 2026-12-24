@@ -19,7 +19,8 @@ function upright(kits,x,y,z,[tx,tz],w,d,h,colour,opts={}){
 // Records a wall part for the tags (decals.js keeps them off it).
 const note=(kits,x,z,w,y0,y1)=>kits.wall?.push({x,z,w,y0,y1})
 
-// A downpipe from its funnel under the eaves (top) down the wall at x, z (facing n, t along the wall), its foot
+// A downpipe from its funnel under the eaves (top) down the wall at x, z (facing n, t along the wall) to the ground there
+// (y; B1964: not the house's own foot, which stands over the ground on a slope and under a raised pavement), its foot
 // turned out over a splash block; low parts give way to shop fronts (facade-kits.js finish).
 export function downpipe(kits,{x,z,n,y,top,colour,gutter=false}){
   const P=UTIL.pipe,far=farOf(P.w),foot=y+P.foot,mid=Math.min(top-.3,y+3)
@@ -42,11 +43,11 @@ function gutter(kits,a,b,n,y,colour){
   kits.slab((a[0]+b[0])/2,y-.07,(a[1]+b[1])/2,n,len+.1,.13,.15,colour,{out:.03,far:farOf(.13)})
 }
 // The gas pipe of wall s (utility-rules.js gasRoute r): its riser with the box, the level run, a valve before each
-// door and its end into the wall. y: the house's foot.
-function gasPipe(kits,s,r,y){
+// door and its end into the wall. y: the house's foot, low: the ground at the riser.
+function gasPipe(kits,s,r,y,low=y){
   const G=UTIL.gas,n=[s.nx,s.nz],far=farOf(G.w),c=PAINTS.gas,run=y+r.y
   const [rx,rz]=at(s,r.riser)
-  kits.slab(rx,(y+.05+run)/2,rz,n,G.w,run-y-.05,G.w,c,{out:G.out,far,low:true})
+  kits.slab(rx,(low+run)/2,rz,n,G.w,run-low,G.w,c,{out:G.out,far,low:true})
   kits.slab(rx,run,rz,n,.13,.13,.13,c,{out:G.out-.025,far:farOf(.13),low:true})
   kits.slab(rx,y+G.box.y+G.box.h/2,rz,n,G.box.w,G.box.h,G.box.d,PAINTS.gasBox,{out:.02,low:true})
   note(kits,rx,rz,G.box.w,y,run+.1)
@@ -65,11 +66,11 @@ function gasPipe(kits,s,r,y){
   kits.slab(ex,run,ez,n,.12,.12,.12,c,{out:.01,far:farOf(.12),low:true})
 }
 // The meter cabinet on wall s at u: a grey plastic box with its window and the conduit down into the ground.
-function meter(kits,s,u,y){
+function meter(kits,s,u,y,low=y){
   const M=UTIL.meter,n=[s.nx,s.nz],[x,z]=at(s,u)
   kits.slab(x,y+M.y+M.h/2,z,n,M.w,M.h,M.d,PAINTS.meter,{out:.01,low:true})
   kits.slab(x,y+M.y+M.h*.62,z,n,.18,.1,.02,PAINTS.fan,{out:M.d+.01,far:farOf(.1),low:true})
-  kits.slab(x,y+M.y/2,z,n,.07,M.y,.07,PAINTS.fan,{out:.04,far:farOf(.07),low:true})
+  kits.slab(x,(low+y+M.y)/2,z,n,.07,y+M.y-low,.07,PAINTS.fan,{out:.04,far:farOf(.07),low:true})
   note(kits,x,z,M.w,y,y+M.y+M.h)
 }
 // An air conditioner's outdoor unit on its brackets, its fan to one side.
@@ -99,7 +100,7 @@ export function dish(kits,c){
 export function houseUtilities(kits,h){
   const kind=utilityKind({...h.look,tag:h.tag}),A=amountsOf({...h.look,tag:h.tag})
   if(!A||kind==='none')return
-  const {plain,side,y,floors,rise,doors=[],ends=[],free=()=>true}=h
+  const {plain,side,y,floors,rise,doors=[],ends=[],free=()=>true,floorAt=()=>y}=h
   const sides=sidesOf(plain,side),{front,back,along}=fronts(sides,h.score)
   if(!front)return
   const seed=hash(plain[0][0],plain[0][1],70),wallTop=h.top-y
@@ -127,7 +128,7 @@ export function houseUtilities(kits,h){
     for(const u of spots){
       const [x,z]=at(s,u),n=[s.nx,s.nz]
       if(!free(x,z,n))continue
-      downpipe(kits,{x,z,n,y,top:y+top,colour,gutter:!h.flat})
+      downpipe(kits,{x,z,n,y:floorAt(x+n[0]*.25,z+n[1]*.25),top:y+top,colour,gutter:!h.flat})
       w.rects.push([u-.2,u+.2,0,top,'pipe'])
     }
     if(spots.length&&!h.flat)gutter(kits,at(s,0),at(s,s.len),[s.nx,s.nz],y+wallTop,colour)
@@ -138,7 +139,7 @@ export function houseUtilities(kits,h){
   if(A.gas&&hash(seed,1,73)<A.gas&&walls.get(gasWall)){
     const w=walls.get(gasWall),r=gasRoute(gasWall.len,w.rects,doors.filter(d=>d.i===gasWall.i),hash(seed,2,74)<.5?1:0)
     if(r&&free(...at(gasWall,r.riser),[gasWall.nx,gasWall.nz])){
-      gasPipe(kits,gasWall,r,y)
+      gasPipe(kits,gasWall,r,y,floorAt(...at(gasWall,r.riser,.15)))
       riser=r.riser
       w.rects.push([r.riser-.3,r.riser+.3,0,r.y+.1,'gas'],...r.segments.map(([a,b])=>[a,b,r.y-.1,r.y+.1,'gas']))
     }
@@ -151,7 +152,7 @@ export function houseUtilities(kits,h){
       if(u==null)continue
       const [x,z]=at(s,u)
       if(!free(x,z,[s.nx,s.nz]))continue
-      meter(kits,s,u,y)
+      meter(kits,s,u,y,Math.min(y,floorAt(...at(s,u,.1))))
       walls.get(s).rects.push([u-.4,u+.4,0,UTIL.meter.y+UTIL.meter.h,'meter'])
       break
     }
@@ -262,7 +263,7 @@ export function roofUtilities(kits,{look,tag,plain,inside,roof,vents=false,lifts
 
 // The Old Town's few: a downpipe at a corner of a share of its street walls (oldtown.js draw()). a, b the wall's
 // ends, n out of it, y its foot, rows [{low, high, row, bays}] its storeys over y.
-export function oldTownPipe(kits,{a,b,n,y,rows}){
+export function oldTownPipe(kits,{a,b,n,y,rows,ground=()=>y}){
   const len=Math.hypot(b[0]-a[0],b[1]-a[1])
   if(len<5||!rows.length||hash((a[0]+b[0])/2,(a[1]+b[1])/2,78)>=AMOUNTS.old.pipes)return
   const top=Math.max(...rows.map(r=>r.high))-.1,tx=(b[0]-a[0])/len,tz=(b[1]-a[1])/len
@@ -270,5 +271,5 @@ export function oldTownPipe(kits,{a,b,n,y,rows}){
   const spots=pipeSpots(len,rects,top),u=spots[hash(a[0],a[1],79)<.5?0:1]??spots[0]
   if(u===undefined)return
   const x=a[0]+tx*u,z=a[1]+tz*u
-  downpipe(kits,{x,z,n,y,top:y+top,colour:pipePaint('old',x,z),gutter:true})
+  downpipe(kits,{x,z,n,y:ground(x+n[0]*.25,z+n[1]*.25),top:y+top,colour:pipePaint('old',x,z),gutter:true})
 }

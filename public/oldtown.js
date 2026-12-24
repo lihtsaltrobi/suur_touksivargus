@@ -128,6 +128,7 @@ const build=()=>materials??=[
 // Collects the houses of one tile; finish() makes one mesh for the walls and one for each kind of roof.
 // B960: kits collects the 3D window reveals and doors (facade-kits.js), when given.
 export function oldTown(kits=null){
+  let floorAt=null
   const parts=[0,1,2].map(()=>({xyz:[],uv:[],tone:[],index:[],room:[],dirt:[],seed:[],wear:[]})),colour=new T.Color()
   // B1243: the walls' grime (grime.js): the house's ground height and its strength, the town wall's the strongest.
   // B1238: and the house's own seed (material-variety-rules.js), its tone, wear and gloss.
@@ -166,6 +167,7 @@ export function oldTown(kits=null){
         if(s.cross){turned(parts[2],s.x,y0,s.z,[[top,.1],[s.cross,.1]],gold,()=>[.5,.5],4);turned(parts[2],s.x,y0,s.z,[[s.cross-1.3,.8],[s.cross-1.1,.8]],gold,()=>[.5,.5],4)}
       }
     },
+    pavements(floor){floorAt=floor}, // B1964: the ground with its kerbs, for the pipes' feet
     // Returns the roof's height under a pair of feet, as facades.js does.
     draw(house){return finish(this.drawing(house))},
     *drawing(house){
@@ -185,7 +187,7 @@ export function oldTown(kits=null){
           if(n){kits.house(y0,grime,seed);wallDetails(kits,{a,b,low:y0+f.low,high:y0+f.high,strip:f.row,bays:f.bays,n,foot:y0,old:true,free:(x,z,m)=>clearOfPlaces(x,z,house.blocks[0]?.line||[],kits.places,within)&&!kits.blocked?.(x+m[0]*1.6,z+m[1]*1.6)})}
         }
         // B1279: a downpipe at a corner of a share of the walls, and nothing more in the Old Town.
-        if(n&&!blind&&low<.5)oldTownPipe(kits,{a,b,n,y:y0,rows})
+        if(n&&!blind&&low<.5)oldTownPipe(kits,{a,b,n,y:y0,rows,ground:floorAt?(x,z)=>floorAt(x,z,y0):undefined})
       }
       const plain=kind===kinds.fort?row.stone:row.plain,mid=1-(plain+.5)/rows
       for(let i=0;i<house.gables.length;i+=9){

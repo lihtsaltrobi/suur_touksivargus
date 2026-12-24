@@ -17,7 +17,7 @@ export {hash}
 // go (over the house number and the posters), its box on the riser; meter: the cabinet at a corner; ac: an outdoor
 // unit and its fan; dish: a dish's size and how far it looks up (radians, the satellites low in the south).
 export const UTIL={
-  pipe:{w:.12,out:.05,corner:.14,inner:.44,foot:.42},
+  pipe:{w:.12,out:.05,corner:.14,inner:.44,foot:.32},
   gas:{w:.08,out:.07,low:2.7,high:3.9,step:.1,riser:.5,box:{w:.42,h:.52,d:.2,y:.85},reach:.45},
   meter:{w:.5,h:.72,d:.2,y:.55,from:.45},
   ac:{w:.82,h:.56,d:.3,out:.1,fan:.4},

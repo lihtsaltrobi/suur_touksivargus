@@ -25,6 +25,13 @@ export const MOST=36000
 
 // A storey of an atlas strip is 128 px high and its quad shows v .02 to .98 of it (facades.js wall, oldtown.js quad).
 export const BAY=128
+// B1964: what stands out of a wall at a door ends on the pavement. space: metres from there to the nearest carriageway.
+// A stairwell leaves pass metres to walk by it, a step or a mat stays short of the kerb's stone; 0: no room for one.
+export const DOORSTEP={pass:1.2,least:.3,kerb:.2}
+export const stairOut=(space,out)=>Math.max(DOORSTEP.least,Math.min(out,space-DOORSTEP.pass))
+export const stepDepth=(space,d)=>{const k=Math.min(d,space-DOORSTEP.kerb);return k>=DOORSTEP.least?k:0}
+// The top of a landing on ground low at a house whose foot is y: a hand over y, or over a pavement that lies higher.
+export const stepTop=(y,low)=>Math.min(y+.16,Math.max(y+.1,low+.05))
 export const heightAt=(px,low,high)=>low+(high-low)*(125.44-px)/122.88
 
 // Frame kits: f the frame's face width, d how far it stands out of the wall (metres); a sill under it reaches

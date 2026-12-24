@@ -6,7 +6,7 @@ import {snowy} from './winter.js'
 import {maskFor,glowing} from './lit-windows.js'
 import {own,facadeRows} from './night-rules.js'
 import {roomRows,roomWith,goodsOf} from './room-rules.js'
-import {STRIP,publicKind} from './housing-rules.js'
+import {STRIP,publicKind,stairGable} from './housing-rules.js'
 import {hipped,inset} from './townhouse-rules.js'
 import {within} from './roadway.js'
 import {PASS,openings,open,pierced,lining} from './underpass-rules.js'
@@ -362,6 +362,8 @@ export function facades(kits=null){
   // metres to the nearest street (city.js), Infinity until it is known.
   // B1284: ground(x,z) the ground's height (city.js), so the grime and the plinth's foot follow a slope; null in tests.
   let foot=0,grime=0,near=()=>Infinity,ground=null
+  // B1964: the metres from a point to the nearest carriageway, and what a walker stands on there (given a height near it).
+  let space=()=>Infinity,footing=null
   // B1238: the house's own seed (material-variety-rules.js): its tone, wear and gloss, its roof's and its parts'.
   let seed=0
   // B1234: the house's kind of wear (wear-rules.js), the top of its walls (the eaves, or a parapet's top) and whether
@@ -478,6 +480,13 @@ export function facades(kits=null){
     if(ring!==line)flatRoof(line.slice(0,-1).map(([x,z])=>new T.Vector2(x,z)),[],y-.05,strip,tint)
     return (x,z)=>y+(within(ring,x,z)?Math.min(edgeDistance(ring,x,z),d)*k:0)
   }
+  // B1964: half a gable's triangle over a wall's top, from its foot at a up to the ridge over b, in the plain part of strip.
+  function gableWall(a,b,low,high,strip,tint){
+    const n=xyz.length/3,v=k=>1-(strip+.02+.96*GABLE.band[k])/STRIPS,wide=Math.hypot(b[0]-a[0],b[1]-a[1])
+    xyz.push(a[0],low,a[1],b[0],low,b[1],b[0],high,b[1]);uv.push(0,v(1),.125,v(1),.125,v(0))
+    for(let k=0;k<3;k++){tones.push(...tint);rooms.push(0);dirt.push(foot,grime);seeds.push(seed);wears.push(high,wearCode(wearKind,1,false,false),k?wide:0)}
+    indices.push(n,n+1,n+2)
+  }
   // A box of walls (no floor) from low to high on the ground plan a,b,c,d, each face one bay of strip.
   function boxWalls(corners,low,high,strip,tint,v0=0,v1=1,details=false){
     const cx=corners.reduce((s,p)=>s+p[0],0)/4,cz=corners.reduce((s,p)=>s+p[1],0)/4
@@ -509,7 +518,7 @@ export function facades(kits=null){
     }
   }
   // B1444: the balconies, stair tower, lift rooms and setback storey of a housing type.
-  function extras(house,outer,line,y,roof,floors,rise,side,tint,under){
+  function extras(house,outer,line,y,h,roof,parapet,roofAt,towerOut,floors,rise,side,tint,under){
     const n=outer.length,sides=[]
     for(let i=0;i<n;i++){
       const a=outer[i],b=outer[(i+1)%n],len=a.distanceTo(b)
@@ -544,16 +553,25 @@ export function facades(kits=null){
     }
     const tw=house.tower
     if(tw&&front.len>=tw.w+3&&!(under&&open(under.gaps,...at(front,front.len/2,0),tw.w/2+.3))){
-      // The stair tower out of the middle of the front wall, a little higher than the eaves, under a low pyramid.
-      const u=front.len/2,w=tw.w/2,c=[at(front,u-w,-.05),at(front,u+w,-.05),at(front,u+w,tw.out),at(front,u-w,tw.out)]
-      const top=roof+tw.lift,tint2=new T.Color(tw.tint).toArray()
+      // The stairwell out of the middle of the front wall, up to the eaves. B1964: it stood 2.5 m over them under a pyramid
+      // of its own, a row of towers down a wooden street; now a low gable runs back into the house's roof, and under a
+      // flat roof the stairwell ends with the parapet.
+      const u=front.len/2,w=tw.w/2,out=towerOut??tw.out,c=[at(front,u-w,-.05),at(front,u+w,-.05),at(front,u+w,out),at(front,u-w,out)]
+      const tint2=new T.Color(tw.tint).toArray(),r=house.roofTint,g=roofAt&&stairGable(tw,roof,y+h,d=>roofAt(...at(front,u,-d)))
       for(let i=0;i<4;i++)wall(c[i],c[(i+1)%4],y-4,y,7,1)
       // B960: the tower's windows framed from the first floor up; its door is at the foot (facade-details.js).
       for(let j=0;j<floors;j++)boxWalls(c,y+j*rise,y+(j+1)*rise,tw.strip,tint2,0,1,j>0)
-      boxWalls(c,roof,top,tw.strip,tint2,0,Math.min(1,tw.lift/rise*.3))
-      const apex=[at(front,u,tw.out/2)[0],top+1.1,at(front,u,tw.out/2)[1]],r=house.roofTint
-      for(let i=0;i<4;i++)face(house.roofStrip,r,[c[i][0],top,c[i][1]],[c[(i+1)%4][0],top,c[(i+1)%4][1]],apex)
-      house.solids=[[...c,c[0]]]
+      const lid=(q,e)=>[q[0],roof+e,q[1]]
+      if(g){
+        const tip=lid(at(front,u,out+EAVE),g.rise),back=lid(at(front,u,-g.back),g.rise),mid=at(front,u,out)
+        for(const s of [-1,1])face(house.roofStrip,r,lid(at(front,u+s*w,0),0),lid(at(front,u+s*w,out+EAVE),0),tip,back)
+        for(const s of [-1,1])gableWall(at(front,u+s*w,out),mid,roof,roof+g.rise,tw.strip,tint2)
+      }else{
+        boxWalls(c,roof,roof+parapet,tw.strip,tint2,0,.06)
+        face(house.roofStrip,r,...c.map(q=>lid(q,parapet)))
+      }
+      const half=(x,z)=>Math.abs((x-front.a.x)*front.tx+(z-front.a.y)*front.tz-u)/w
+      house.solids=[{line:[...c,c[0]],h:roof+(g?g.rise:parapet),roofAt:g?(x,z)=>roof+g.rise*Math.max(0,1-half(x,z)):undefined}]
     }
     if(house.machine){
       // Lift and machine rooms on the roof, one for each 26 m of the block along its middle.
@@ -575,6 +593,7 @@ export function facades(kits=null){
   return {
     streets(fn){near=fn},
     grounds(fn){ground=fn},
+    pavements(room,floor){space=room;footing=floor},
     get blank(){return blank},
     // B1280: the house added last: whether it is a shop and its storeys (city.js puts its corner plate by them).
     get last(){return last},
@@ -649,6 +668,7 @@ export function facades(kits=null){
       // frames leave their bays to them.
       const kit=kits&&!church?kitFor(kind):null,plain=outer.map(p=>[p.x,p.y]),sides=kit?sidesOf(plain,side):[]
       let skipOf=()=>null
+      const floor=(x,z)=>footing?footing(x,z,y):ground?ground(x,z):y // B1964
       // B1786, B1793: the entrance of a shop box or a school: on its biggest piece, on a long free wall near a street.
       let portal=null
       if(house?.hall&&(single||(look?look.main===line:!cover))){
@@ -660,7 +680,7 @@ export function facades(kits=null){
         free=(x,z,n)=>clearOfPlaces(x,z,closed,kits.places,within)&&!kits.blocked?.(x+n[0]*1.6,z+n[1]*1.6)&&!(under&&open(under.gaps,x,z,1.3))
         kits.house(y,strength(kind,Math.min(...sides.map(s=>near((s.a.x+s.b.x)/2,(s.a.y+s.b.y)/2)))),seed)
         if((single||portal)&&h>=2.6)skipOf=houseDetails(kits,{house,front:portal,kit,outer:plain,side,line:closed,y,rise,floors,roof,parapet,
-          tint,free,flat:!slope&&!hip,score:house?.front||(s=>near((s.a.x+s.b.x)/2+s.nx*4,(s.a.y+s.b.y)/2+s.nz*4))})
+          tint,free,space,floorAt:floor,flat:!slope&&!hip,score:house?.front||(s=>near((s.a.x+s.b.x)/2+s.nx*4,(s.a.y+s.b.y)/2+s.nz*4))})
       }
       if(late())yield
       bayed.length=0
@@ -750,7 +770,7 @@ export function facades(kits=null){
           const ridge=slope?[slope.triangles[1][2].x-slope.triangles[0][2].x,slope.triangles[1][2].y-slope.triangles[0][2].y]:null
           const hu={...util,plain,side,y,roof,top:roof+(slope||hip?0:parapet),flat:!slope&&!hip,
             ridge:ridge&&ridge.map(v=>v/(Math.hypot(...ridge)||1)),floors,rise,ground:shop?6:house?house.ground:style,fronts:shop?canopied:null,upper:style,style,
-            doors:skipOf.doors||[],ends,balconies:house?.balconies,free,score:house?.front||(s=>near((s.a.x+s.b.x)/2+s.nx*4,(s.a.y+s.b.y)/2+s.nz*4))}
+            doors:skipOf.doors||[],ends,balconies:house?.balconies,free,floorAt:floor,score:house?.front||(s=>near((s.a.x+s.b.x)/2+s.nx*4,(s.a.y+s.b.y)/2+s.nz*4))}
           // B1283: its doormat, mailboxes and notice board, the things on its balconies and in its windows (story-props.js).
           houseStories(kits,hu,walled=houseUtilities(kits,hu)) // B1280: the walls kept, for the shop signs
         }
@@ -786,7 +806,7 @@ export function facades(kits=null){
         facing=null
         roofAt=(x,z)=>within(back,x,z)?top:roof
       }
-      if(house&&single)extras(house,outer,line,y,roof,floors,rise,side,tint,under)
+      if(house&&single)extras(house,outer,line,y,h,roof,slope||hip?.09:parapet,roofAt,skipOf.out,floors,rise,side,tint,under)
       return roofAt
     },
     finish(root){finish(this.meshes(root))},
@@ -810,6 +830,7 @@ export function facades(kits=null){
     }
   }
 }
+const EAVE=.14 // B1964: how far a stairwell's gable stands out over its front
 // B1786: a shop box's cladding: the ribs of the works' strip over its windows, stretched from the ground to the roof.
 const CLAD=[.03,.16]
 // Its glass front: up to seven bays (one on a short wall) round the entrance in the wall's middle bay (houseDetails lobby).

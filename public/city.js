@@ -207,7 +207,7 @@ function* footprint(tile,b,streets,step){
     const lid={line,holes,kind:'',base:under.top,h:building.h,roofAt:building.roofAt,minX:building.minX,maxX:building.maxX,minZ:building.minZ,maxZ:building.maxZ}
     tile.lids.push(lid);tile.solids.push(lid,...under.pillars.map(q=>solid(...q)))
   }
-  for(const l of house?.solids||[])tile.solids.push({...bounds(l),h:y+h}) // a Tallinna maja's stair tower
+  for(const s of house?.solids||[])tile.solids.push({...bounds(s.line),h:s.h,roofAt:s.roofAt}) // a Tallinna maja's stairwell
   // B1763: its number and street go on its wall once all the houses stand (house-signs.js).
   if(address?.[3]&&h>2.6&&!(old&&(old.kind===kinds.fort||old.kind===kinds.church))){
     const last=old?null:tile.faces.last,face=building.face
@@ -624,6 +624,10 @@ export function city(root,plugins,warm=()=>()=>true){
     t.house=housingTypes(t,(x,z)=>Math.min(60,...surfaceStreets.map(w=>distance(w.line,x,z,60)-w.width/2)))
     t.faces.grounds((x,z)=>terrain(t,x,z)) // B1284: the plinth's foot and the grime's follow the ground
     t.faces.streets(cachedNear((x,z)=>Math.min(60,...surfaceStreets.map(w=>distance(w.line,x,z,60)-w.width/2)))) // B1243: grime by the road
+    // B1964: the carriageways a doorstep keeps off, to the centimetre, and the ground with its kerbs a pipe ends on.
+    const carriageways=[...t.ways,...t.reach||[]].filter(w=>w.width>3&&!w.passage&&!w.tunnel&&!w.bridge)
+    t.faces.pavements((x,z)=>Math.min(30,...carriageways.map(w=>distance(w.line,x,z,30)-w.width/2)),(x,z,y)=>footing(t,x,z,y))
+    t.old.pavements((x,z,y)=>footing(t,x,z,y))
     for(const b of t.blocks||[]){yield;yield* footprint(t,b,surfaceStreets,stepped.get(b))}
     patkuli(t) // B1467, B1468: after the houses, for the passage through one
     plaza(t) // B1481
@@ -641,7 +645,8 @@ export function city(root,plugins,warm=()=>()=>true){
     yield* roads(t,heightAt,stolen,fallen,walls,watched)
     yield* t.faces.meshes(t.g);yield
     yield* t.old.meshes(t.g);delete t.faces;delete t.old;yield
-    t.kits.signs.finish(t.g,t.keep);yield;yield* t.kits.meshes(t.g,t.keep);delete t.kits;yield
+    {const spots=t.keep.filter(k=>k[3]!=='car');t.kits.signs.finish(t.g,spots);yield;yield* t.kits.meshes(t.g,spots)} // B1964: a car at the kerb takes no door off the house behind it
+    delete t.kits;yield
     yield* batching(t.g,100,(x,z)=>terrain(t,x,z));yield // B1243: the things' grime is measured from the ground
     while(!painted(t))yield 'wait' // B1728: the sea comes in here, before the tile is frozen
     freeze(t.g) // B1703: what is built does not move; its matrices are made once (freeze.js)

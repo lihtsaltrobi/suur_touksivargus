@@ -21,8 +21,8 @@ export const ROOF={dark:7,red:14,green:15}
 
 // What each type looks like. storey: metres a floor; wall/ground: strips of the upper floors and the ground floor;
 // tints: wall colours, one per house (the strips are drawn pale so the tint shows); roof: flat, gable (low) or steep,
-// with its strips; balconies: a column every so many bays on the long walls from the first floor up; tower: the stair
-// tower in the middle of the long street wall; setback: the top floor stands this far in; machine: lift rooms on
+// with its strips; balconies: a column every so many bays on the long walls from the first floor up; tower: the stairwell
+// in the middle of the long street wall, gable the rise of its own low gable over the eaves (stairGable); setback: the top floor stands this far in; machine: lift rooms on
 // the roof.
 export const TYPES={
   khrushchovka:{name:'hruštšovka',storey:2.75,wall:STRIP.brick5,ground:STRIP.brick5,tints:['#f2f0ea','#dedad2','#ebe0c8','#cfcac0','#ece4bd','#d6dbd8'],
@@ -30,7 +30,7 @@ export const TYPES={
   panel9:{name:'üheksakordne paneelmaja',storey:2.8,wall:STRIP.panel9,ground:STRIP.panel9,tints:['#ebe8e1','#d8d5cd','#cdd1d4','#e6dece','#d9d2c3'],
     roof:'flat',roofs:[ROOF.dark],parapet:.6,balconies:{every:3,depth:1.15,width:3,rail:1.1,both:true},machine:true},
   tallinnamaja:{name:'Tallinna maja',storey:3.1,wall:STRIP.boards,ground:STRIP.stoneGround,tints:['#ead79c','#aac4a2','#a3bccd','#d9a57f','#e9e2d2','#cf9a76','#c7cfa0'],
-    groundTints:['#ddd7cb','#cfc3ab','#d6cdbd'],roof:'gable',roofs:[ROOF.dark,ROOF.green,ROOF.red],tower:{w:3.4,out:1.1,lift:1.4,strip:STRIP.stair,tint:'#d9d2c4'}},
+    groundTints:['#ddd7cb','#cfc3ab','#d6cdbd'],roof:'gable',roofs:[ROOF.dark,ROOF.green,ROOF.red],tower:{w:3.4,out:1.1,gable:.95,strip:STRIP.stair,tint:'#d9d2c4'}},
   woodhouse:{name:'puumaja',storey:2.9,wall:STRIP.battens,ground:STRIP.battens,tints:['#e7c973','#93b08d','#b7c9d8','#c9785a','#f0eadc','#aab68e','#d8b48c'],
     roof:'steep',roofs:[ROOF.red,ROOF.dark,ROOF.green]},
   functionalist:{name:'funktsionalistlik kivimaja',storey:3.2,wall:STRIP.plaster30,ground:STRIP.plaster30,tints:['#f3eee2','#ebdfc2','#dadcd6','#ecd5b6','#d3dbd1','#e9e4d6'],
@@ -161,6 +161,22 @@ export function look(type,seed){
   const pick=(list,k)=>list[(seed>>>k)%list.length]
   return {type,...t,tint:pick(t.tints,0),groundTint:t.groundTints?pick(t.groundTints,5):null,roofStrip:pick(t.roofs,9)}
 }
+// B1964: a Tallinna maja's stairwell ends at the eaves, under a low gable of its own whose ridge runs level back into the
+// house's roof. roofAt(d): the main roof's height d metres in from the front wall at the stairwell's middle, null where
+// there is none; eaves and top: that roof's lowest and highest. Returns {rise, back}: the gable's rise over the eaves and
+// how far in its ridge goes, or null under a flat roof.
+export function stairGable({gable},eaves,top,roofAt){
+  const rise=Math.min(gable,(top-eaves)*.8)
+  if(!(rise>=.25))return null
+  let low=eaves
+  for(let d=.15;d<=9;d+=.15){
+    const h=roofAt(d)
+    if(h==null)return null
+    if(h>=eaves+rise)return {rise,back:d-.15*(h-eaves-rise)/Math.max(h-low,1e-6)}
+    low=h
+  }
+  return null
+}
 // The seed facades.js architecture uses: from the plan's first corner.
 export const seedOf=([x,z])=>Math.abs(Math.imul(Math.round(x*10),73856093)^Math.imul(Math.round(z*10),19349663))
 
@@ -177,7 +193,7 @@ export function invalid(t){
   const b=t.balconies
   if(b&&!(Number.isInteger(b.every)&&b.every>=1&&b.depth>=.5&&b.depth<=2&&b.width>=1.2&&b.width<=3.3*b.every&&b.rail>=.8&&b.rail<=1.4))return 'balconies need every (bays), depth, width and rail in metres'
   const w=t.tower
-  if(w&&!(w.w>=2&&w.w<=6&&w.out>=.3&&w.out<=3&&w.lift>=0&&w.lift<=4&&strips.includes(w.strip)&&colour.test(w.tint)))return 'tower needs w, out, lift, strip and tint'
+  if(w&&!(w.w>=2&&w.w<=6&&w.out>=.3&&w.out<=3&&w.gable>=.3&&w.gable<=2&&strips.includes(w.strip)&&colour.test(w.tint)))return 'tower needs w, out, gable, strip and tint'
   const s=t.setback
   if(s&&!(s.d>=.8&&s.d<=5&&strips.includes(s.top)))return 'setback needs d 0.8-5 m and a top strip'
   return ''
