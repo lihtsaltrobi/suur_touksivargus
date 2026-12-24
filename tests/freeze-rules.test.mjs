@@ -43,7 +43,7 @@ test('a path names the objects from below the scene down',()=>{
 test('the tile freezes its static group after the batch, holds its dynamic group, and the scene and city root are held',()=>{
   const city=src('city.js'),main=src('main.js')
   assert.match(city,/dynamic:hold\(group\(root\)\)/)
-  assert.ok(city.indexOf('freeze(t.g)')>city.indexOf('batch(t.g,100'),'freeze after batch')
+  assert.ok(city.indexOf('freeze(t.g)')>city.indexOf('batching(t.g,100'),'freeze after batch')
   assert.ok(city.indexOf('freeze(t.g)')<city.indexOf('warm(t.g,t.dynamic)'),'freeze before the swap')
   assert.match(main,/const outside=hold\(group\(hold\(scene\)\)\)/)
 })

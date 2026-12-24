@@ -21,6 +21,7 @@ import {begin as beginTiny,end as endTiny} from './tiny.js'
 import {away} from './put-away.js'
 import {isWebGPU} from './renderer-rules.js'
 import {variant,quiet,drawable,casts} from './precompile.js'
+import {late,finish} from './build-steps.js'
 import {hasStandIn} from './stand-in.js'
 import {swaps} from './grove.js'
 import {people} from './person-art.js'
@@ -198,18 +199,35 @@ function fogged(t,far,low){
 // The first time a new kind of surface is drawn, the graphics driver has to translate its program, and the whole
 // game used to wait for that up to a third of a second. Now it does so in the background: whatever joins the scene
 // is left out of the picture until it is ready, usually a few frames.
-export function warm(...groups){
+export const warm=(...groups)=>finish(warming(...groups))
+const some=40 // the things compiled in one go: each go also walks the scene for its lights, 0.4 ms
+// B1837: the same with pauses, for the tiles' builder: a new tile's things took up to 8 ms in one step.
+export function* warming(...groups){
   // B1673: under WebGPU nothing waits yet. r182's compileAsync() races the frame's own render of the same object (a
   // pipeline still being made is drawn as undefined, the frame throws), so row 4 of docs/webgpu-migration.md decides.
   if(isWebGPU(renderer))return ()=>true
   // B1249: a road and the ground have a stand-in till theirs is ready (patient.js), so the houses do not wait for them.
-  const materials=groups.flatMap(g=>[...renderer.compile(g,camera,scene),...casts(g)]).filter(m=>!hasStandIn(m)),late=performance.now()+2000
+  const materials=new Set()
+  for(const g of groups){
+    const list=[];g.traverse(o=>{if(o.material)list.push(o)})
+    for(let i=0;i<list.length;i+=some){
+      if(late())yield
+      const part=list.slice(i,i+some)
+      for(const m of renderer.compile({traverse:fn=>part.forEach(fn),traverseVisible:fn=>g.traverseVisible(fn)},camera,scene))materials.add(m)
+    }
+    if(late())yield
+    for(const m of casts(g))materials.add(m)
+  }
+  return waitFor(materials)
+}
+function waitFor(all){
+  const materials=[...all].filter(m=>!hasStandIn(m)),until=performance.now()+2000
   return ()=>{
     while(materials.length){
       const program=renderer.properties.get(materials.at(-1)).currentProgram
       // A discarded tile may have released the underlying WebGL program.
       // Three clears .program on destroy, but isReady still closes over it.
-      if(program?.program&&performance.now()<late&&!program.isReady())return false
+      if(program?.program&&performance.now()<until&&!program.isReady())return false
       materials.pop()
     }
     return true
@@ -265,11 +283,23 @@ function prepare(){
   // Also what exists from the start but is seen much later, such as the flag on Pikk Hermann.
   if(!started){started=true;warm(scene)}
   if(back&&!w.game){back=false;rewarm()}
-  for(const o of fresh.splice(0))if(o.parent&&!o.userData.building){const ready=warm(o);if(!ready())waiting.push({o,ready})}
+  if(fresh.length)warmNew(fresh.splice(0).filter(o=>o.parent&&!o.userData.building))
   for(let i=waiting.length;i--;)if(!waiting[i].o.parent||waiting[i].ready())waiting.splice(i,1)
   unready.length=0
   for(const q of waiting)if(q.o.visible)unready.push(q)
   return unready
+}
+// B1837: what joined the scene in a frame is compiled in one go, however many things: each go walks the whole scene for
+// its lights. Each thing still waits for its own programs only.
+function warmNew(list){
+  if(!list.length||isWebGPU(renderer))return
+  renderer.compile({traverse:fn=>{for(const o of list)o.traverse(fn)},traverseVisible(){}},camera,scene)
+  for(const o of list){
+    const materials=new Set(casts(o))
+    o.traverse(q=>{if(q.material)for(const m of Array.isArray(q.material)?q.material:[q.material])materials.add(m)})
+    const ready=waitFor(materials)
+    if(!ready())waiting.push({o,ready})
+  }
 }
 const unready=[] // B1686: the same list each frame
 // B1686: the cross-fade copies (fade-art.js faded) whose program the driver has not built yet. The first fade of each

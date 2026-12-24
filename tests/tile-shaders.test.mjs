@@ -36,7 +36,7 @@ test('B1356 stop polling a shader whose underlying WebGL program has been delete
   let checks=0
   const currentProgram={program:{},isReady(){checks++;return false}}
   share({renderer:{compile:()=>new Set([{}]),properties:{get:()=>({currentProgram})}}})
-  const ready=warm(new T.Group())
+  const ready=warm(new T.Group().add(new T.Mesh()))
   assert.equal(ready(),false)
   currentProgram.program=undefined
   assert.ok(ready())

@@ -1,4 +1,4 @@
-import {T,box,cyl,orb,group,sign,batch,parts,dispose,ink,white} from './art.js'
+import {T,box,cyl,orb,group,sign,batch,batching,parts,dispose,ink,white} from './art.js'
 import {menuFor,meal,label,atCounter} from './eatery.js'
 import {looks,lies} from './food-art.js'
 import {gather} from './hand-model.js'
@@ -6,7 +6,8 @@ import {brandSign} from './brand-sign.js'
 import {museum} from './raeapteek-rules.js'
 import {serves as ermServes} from './erm-rules.js'
 import {typeOf,sizes} from './shop-room-rules.js'
-import {shopRoom} from './shop-room-art.js'
+import {shopRooming} from './shop-room-art.js'
+import {begin,finish} from './build-steps.js'
 import {place as stand} from './furniture-model.js'
 import {counter,shelves,tone} from './furniture-set.js'
 import {cells} from './near-cells.js'
@@ -105,7 +106,7 @@ export function* hangDoors(g,plan){
     else brandSign(at,place,0,place.sign?2.86:2.75,-.81,3.8,place.sign?.74:.53,'#103b45','#b8fff0')
     yield
   }
-  batch(g)
+  yield* batching(g)
   // What is left stands still: its matrices are made once. The holders of the merged signs go.
   for(const o of [...g.children])if(o.isGroup&&!o.children.length)o.removeFromParent()
   g.traverse(o=>{o.updateMatrix();o.matrixAutoUpdate=false})
@@ -142,7 +143,7 @@ export function makeDoors(town){
   let at=start
   try{
     do{
-      const {done,value}=job.work.next(),now=performance.now()
+      begin();const {done,value}=job.work.next(),now=performance.now()
       doorStats.steps++;doorStats.longest=Math.max(doorStats.longest,now-at);at=now
       if(done){job.done=true;job.made=value}
     }while(!job.done&&at-start<time)
@@ -205,10 +206,12 @@ export const doorway=door=>door.info?'info':door.places.length>1?'choose':'enter
 // instead of a painted door, the floor ends at the facade and the room is h metres tall, as low as the house allows.
 // B1740: a kind of place whose whole room another module builds: kind -> fn(w,place,{open,h}) (crew-hideout.js).
 export const rooms={}
-export function furnish(w,place,menu,{open=false,h=7,size}={}){
+export const furnish=(w,place,menu,how)=>finish(furnishing(w,place,menu,how))
+// B1837: the same with pauses, for a room built behind its door in the city (interiors.js).
+export function* furnishing(w,place,menu,{open=false,h=7,size}={}){
   if(rooms[place.kind])return rooms[place.kind](w,place,{open,h})
   // B1442: a shop from the map has a room of its own kind and size (shop-room-art.js).
-  if(typeOf(place))return shopRoom(w,place,{open,h,size})
+  if(typeOf(place))return yield* shopRooming(w,place,{open,h,size})
   const g=w.root,kind=place.kind,club=kind==='ooklubi',dark=club||kind==='kino'
   const office=kind==='tootukassa' // B1698: pale walls and a blue-grey trim
   const color=dark?0x342551:office?0xe8ebe6:0xe9ba83,trim=dark?0xe362b0:office?0x23475c:0x157679

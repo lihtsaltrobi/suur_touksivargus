@@ -5,6 +5,8 @@
 import * as T from './vendor/three.module.min.js'
 import {GLTFLoader} from './vendor/GLTFLoader.js'
 import {piece} from './prims-art.js'
+import {vertexNormals} from './vertex-normals.js'
+import {finish} from './build-steps.js'
 
 export const wanted=search=>!new URLSearchParams(search||'').has('oldfolk')
 // Each colour of the file: which of the figure's colours (or a fixed one) and how much of it (red, green and blue
@@ -37,7 +39,7 @@ function grown(parts){
     for(let k=0;k<i.length;k+=3){
       v.forEach((q,j)=>q.fromBufferAttribute(p,i[k+j]));n.subVectors(v[1],v[0]).cross(a.subVectors(v[2],v[0])).normalize()
       v.forEach((q,j)=>{
-        const key=q.toArray().map(x=>Math.round(x*2e4)).join()
+        const key=((Math.round(q.x*2e4)+65536)*131072+Math.round(q.y*2e4)+65536)*131072+Math.round(q.z*2e4)+65536
         if(!at.has(key)){at.set(key,points.length);points.push({q:q.clone(),n:new T.Vector3()})}
         const o=points[at.get(key)];index.push(at.get(key))
         o.n.addScaledVector(n,a.subVectors(v[(j+1)%3],q).angleTo(b.subVectors(v[(j+2)%3],q)))
@@ -65,7 +67,7 @@ function plain({index,attributes:{position:p}}){
   for(let i=0;i<p.count;i++){at[3*i]=p.getX(i);at[3*i+1]=p.getY(i);at[3*i+2]=p.getZ(i)}
   g.setIndex(new T.BufferAttribute(index.array.slice(),1));g.setAttribute('position',new T.BufferAttribute(at,3));return g
 }
-const ready=g=>{g.computeVertexNormals();g.computeBoundingBox();return g}
+const ready=g=>{finish(vertexNormals(g));g.computeBoundingBox();return g}
 // {pieces: Map(name → [his left or the only one, the mirrored one]), at}, null without the file.
 export async function load(read=bytes){
   try{
@@ -134,8 +136,10 @@ export function hang(g,made,slot,look,side=0,bend){
 function bentOf(geo,name,{key,fn}){
   key=name+key
   if(!bent.has(key)){
-    const g=geo.clone(),p=g.attributes.position,v=new T.Vector3()
-    for(let i=0;i<p.count;i++){fn(v.fromBufferAttribute(p,i));p.setXYZ(i,v.x,v.y,v.z)}
+    // B1837: the corners' numbers themselves; the normals are worked out anew, so the old ones are not copied.
+    const g=new T.BufferGeometry(),at=geo.attributes.position.array.slice(),v=new T.Vector3()
+    for(let i=0;i<at.length;i+=3){v.x=at[i];v.y=at[i+1];v.z=at[i+2];fn(v);at[i]=v.x;at[i+1]=v.y;at[i+2]=v.z}
+    g.setIndex(new T.BufferAttribute(geo.index.array.slice(),1));g.setAttribute('position',new T.BufferAttribute(at,3))
     bent.set(key,ready(g));if(bent.size>most)bent.delete(bent.keys().next().value)
   }
   return bent.get(key)

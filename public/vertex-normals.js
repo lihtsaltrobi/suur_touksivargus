@@ -1,4 +1,4 @@
-import {T} from './art.js'
+import * as T from './vendor/three.module.min.js'
 import {late} from './build-steps.js'
 
 // computeVertexNormals() of three.js to the bit (its sums are rounded to 32 bits at every step), on the arrays

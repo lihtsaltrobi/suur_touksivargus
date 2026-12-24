@@ -8,7 +8,8 @@
 // and every place whose room is not built yet, keep E at the door (prompts.js).
 import {group,box,orb,dispose,batch} from './art.js'
 import {solid,inside,distance} from './city.js'
-import {furnish,extras} from './places.js'
+import {furnishing,extras} from './places.js'
+import {begin} from './build-steps.js'
 import {menuFor,atCounter,label} from './eatery.js'
 import {clubId} from './concerts.js'
 import {frameOf,zone,depth,floorOf,fits,level,plan,cutOf,overlaps,front,samples,budget,room,door as gap,facade} from './interior-rules.js'
@@ -89,7 +90,7 @@ function* build(d){
   const v=Object.assign(Object.create(w),{root:g,solids:[],p:me,dims:size,later:[],
     wall(x,z,width,d,top,c){if(c!==null)box(g,c,x,top/2,z,width,top,d);const q=f.world(x,z);this.solids.push(solid(q.x,q.z,width,d,y0+top,f.a))},
     prompt(key,text,fn){if(G.indoor===rec&&rec.where==='room')w.prompt(key,text,fn)}})
-  furnish(v,place,menu,{open:true,h,size})
+  yield* furnishing(v,place,menu,{open:true,h,size})
   yield
   // The open door: a frame standing a hand out of the facade, the step in and the leaf on its hinge, opening inwards.
   // It stays drawn while the room behind is built; the room itself is drawn only while its door is open or the player
@@ -112,6 +113,7 @@ function* build(d){
   // materials with the city, and a different value there would switch those materials' programs every frame.
   for(const o of [g,entry])o.traverse(o=>{if(o.isMesh)o.castShadow=false})
   entry.visible=true
+  outside.add(g) // B1837: joins anew now that it is complete, so its programs are made before the door opens (unseen.js)
   const at=f.world(0,facade+.6)
   rec={door:d,place,f,y0,h,size,g,entry,v,hinge,open:0,more,menu,where:'',lit:0,text:'',at,
     seam,houses:seam.houses,solids:v.solids,cut:cutOf(f,Math.min(y0,seam.street)-1,Math.max(y0,seam.street)+gap.top),
@@ -164,7 +166,7 @@ onUi(101,()=>{
   for(const d of r.drop)release(d)
   if(!making)for(const d of r.build)making=build(d)
 })
-onFrame(298,()=>{if(making&&!w.game&&making.next().done)making=null})
+onFrame(298,()=>{if(!making||w.game)return;begin();if(making.next().done)making=null})
 // Where the player is: in a room, at its door or outside. Before objects() (rides.js, 200) picks the walls.
 onFrame(195,()=>{
   let now=null

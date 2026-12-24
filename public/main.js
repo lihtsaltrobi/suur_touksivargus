@@ -55,7 +55,7 @@ import {dismount} from './rides.js'
 import {seatJump} from './rollaway.js' // B1809
 import {damage} from './wounds.js'
 import {level,pixels,lost} from './quality.js'
-import {show,counts,warm} from './unseen.js'
+import {show,counts,warming} from './unseen.js'
 import {feelOf} from './town-lore-rules.js' // B941
 import {viewNow} from './view-clock.js' // B1635
 import {webgpu,choice as gpuChoice} from './renderer.js' // B1673
@@ -124,7 +124,7 @@ const p={...spawn,room:'city',look:0,name:'',ride:'',carry:false,moving:false,ge
 share({plugins,spawn,stats,p})
 // B1703: the scene and the city root stay put, so the walk recomposes only what moves inside them (freeze.js). A
 // minigame that shifts the city round its own floor calls outside.updateMatrix().
-const outside=hold(group(hold(scene))),town=city(outside,plugins,warm)
+const outside=hold(group(hold(scene))),town=city(outside,plugins,warming)
 const wreck=wrecks(outside,sound.thud,sound.boom)
 share({outside,town,wreck})
 const saved=load()

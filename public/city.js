@@ -11,7 +11,7 @@ import {jams} from './jams.js'
 import {nearby,stops,platform} from './rail.js'
 import {decksOf} from './platform-rules.js'
 import {fineGround,terrain,road,footing,datum,railHeight,tramHeight,prepareKerbs} from './streets.js'
-import {begin} from './build-steps.js'
+import {begin,late} from './build-steps.js'
 import {prepare,underDeck,followStreets,nearest} from './grades.js'
 import {railBridges} from './rail-bridge.js'
 import {splitSkybridge} from './skybridge-rules.js'
@@ -47,7 +47,7 @@ import {homeOf} from './depot-rules.js' // B1790
 import {onYard} from './fuel-yard-rules.js'
 import {fleet,platforms} from './buses.js'
 import {spot,owns} from './venues.js'
-import {T,group,cyl,orb,sign,ink,batch,dispose} from './art.js'
+import {T,group,cyl,orb,sign,ink,batching,dispose} from './art.js'
 import {freeze,hold,clearOut} from './freeze.js'
 import {choose,standing,allowance,arrival,AHEAD,REACH} from './tile-build-rules.js'
 import {plinthOf,footprintSamples} from './contact-rules.js'
@@ -84,7 +84,7 @@ import {erm} from './erm.js'
 import {landmarks,marks} from './landmark.js'
 import {replaces} from './landmark-rules.js'
 import {onRoad,within} from './roadway.js'
-import {planOf} from './underpass-rules.js'
+import {planning} from './underpass-rules.js'
 import {underneath,garage,ceilingLamps} from './underpass.js'
 import {houses as housingTypes,withUse} from './housing.js'
 import {shopsOf} from './shop-place-rules.js'
@@ -321,7 +321,8 @@ export function passingCars(root,watched){
   }
 }
 
-// warm(...groups) prepares what is needed to draw them and returns a function that says whether it is ready.
+// warm(...groups) prepares what is needed to draw them and returns a function that says whether it is ready, or a generator
+// that returns one (unseen.js warming).
 export function city(root,plugins,warm=()=>()=>true){
   const tiles=new Map(),obstacles=[],carPool=[]
   const view=new T.Frustum(),matrix=new T.Matrix4(),ball=new T.Sphere()
@@ -562,7 +563,7 @@ export function city(root,plugins,warm=()=>()=>true){
     const cells=fineGround(t)?96:16,plane=new T.PlaneGeometry(300,300,cells,cells).rotateX(-Math.PI/2)
     const pos=plane.attributes.position
     // The ground follows the elevation model and measured crossings; bridge decks only lift what stands on them.
-    for(let i=0;i<pos.count;i++)pos.setY(i,terrain(t,t.x+pos.getX(i),t.z+pos.getZ(i)))
+    for(let i=0;i<pos.count;i++){if(i%16===15&&late())yield;pos.setY(i,terrain(t,t.x+pos.getX(i),t.z+pos.getZ(i)))} // B1837: 9409 points, up to 67 ms in one go
     if(cells===16||groundLook.photo)plane.computeVertexNormals() // B1672: a fine ground's come with its paint
     const ground=new T.Mesh(plane,withStandIn(varied(wetted(snowy(new T.MeshStandardMaterial({color:0x94bb66}),'ground'),'ground'),'ground'),'ground')) // B1236: dry and lush patches
     ground.receiveShadow=true;ground.position.set(t.x,0,t.z);ground.userData.own=true;t.g.add(ground)
@@ -613,7 +614,7 @@ export function city(root,plugins,warm=()=>()=>true){
     yield* roadDecks(t,fitted)
     yield
     const surfaceStreets=t.ways.filter(w=>w.passage===false)
-    t.under=planOf((t.blocks||[]).filter(b=>!b.old),[...t.ways,...t.reach||[]]) // B1751
+    t.under=yield* planning((t.blocks||[]).filter(b=>!b.old),[...t.ways,...t.reach||[]]) // B1751
     yield
     const stepped=steps(t,t.blocks||[],surfaceStreets)
     yield
@@ -638,14 +639,14 @@ export function city(root,plugins,warm=()=>()=>true){
     yield* t.faces.meshes(t.g);yield
     yield* t.old.meshes(t.g);delete t.faces;delete t.old;yield
     t.kits.signs.finish(t.g,t.keep);yield;yield* t.kits.meshes(t.g,t.keep);delete t.kits;yield
-    batch(t.g,100,(x,z)=>terrain(t,x,z));yield // B1243: the things' grime is measured from the ground
+    yield* batching(t.g,100,(x,z)=>terrain(t,x,z));yield // B1243: the things' grime is measured from the ground
     while(!painted(t))yield 'wait' // B1728: the sea comes in here, before the tile is frozen
     freeze(t.g) // B1703: what is built does not move; its matrices are made once (freeze.js)
     clearOut(t.g) // B1837: and the holders the merging left empty are not walked each frame
     // B1836: behind the loading screen a tile no longer waits for its programs: they are started all the same, the
     // screen hides the frame that finishes them, and it draws a few frames underneath before it lifts (loading.js). The
     // tiles were built one after another, each waiting up to 2 s, so the screen stayed up twice as long as on 18.12.
-    const ready=warm(t.g,t.dynamic);while(!rushing&&!ready())yield 'wait'
+    let ready=warm(t.g,t.dynamic);if(ready.next)ready=yield* ready;while(!rushing&&!ready())yield 'wait'
     // The change happens between two frames. What was built asks the tile itself from here on.
     passing.move(tile0,t,true)
     if(tile0.entryGroup)t.dynamic.add(tile0.entryGroup) // B1737: its doors stand until new ones are made (places.js)

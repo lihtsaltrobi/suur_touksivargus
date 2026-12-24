@@ -2,7 +2,8 @@
 // fridges, racks, tables and buckets filled with made-up goods, the till and the shop's name on the back wall. Every
 // part is a shared box, ball or tube, batched at the end into one instanced mesh per shape (art.js batch), so a room
 // full of goods is a handful of draw calls. w is the room's world: root, wall(x,z,w,d,top,colour) for parts that block.
-import {box,cyl,sign,batch,ink} from './art.js'
+import {box,cyl,sign,batching,ink} from './art.js'
+import {late,finish} from './build-steps.js'
 import {brandSign} from './brand-sign.js'
 import {layout,sizes,typeOf,units,anchor} from './shop-room-rules.js'
 import {place,glossy} from './furniture-model.js'
@@ -17,7 +18,9 @@ const words={toit:['PIIM','LEIB','PUU- JA KÖÖGIVILI','KÜLMIK'],kiosk:['AJAKIR
 
 // B1248: the shops with a tiled floor, which mirrors softly; the others have wood, carpet or concrete.
 const tiled=new Set(['toit','kiosk','apteek','ilu','elektroonika','alko','pagar','keskus'])
-export function shopRoom(w,shop,{open=false,h=7,size}={}){
+export const shopRoom=(w,shop,how)=>finish(shopRooming(w,shop,how))
+// B1837: the same with pauses, for a room built behind its door in the city (interiors.js).
+export function* shopRooming(w,shop,{open=false,h=7,size}={}){
   const k=typeOf(shop)
   size??=(k.sizes||sizes)[0]
   const l=layout(shop.shop,size),{X,zb,zf}=l,g=w.root,r=seq(shop.id),pick=list=>list[Math.floor(r()*list.length)%list.length]
@@ -54,6 +57,7 @@ export function shopRoom(w,shop,{open=false,h=7,size}={}){
     :usual
   const pale=0xeae3d6
   for(const q of l.pieces){
+    if(late())yield
     const {t,x,z,w:W,d:D,h:H}=q,long=W>=D?'x':'z',a=(long==='x'?x-W/2:z-D/2),b=(long==='x'?x+W/2:z+D/2)
     const levels=[];for(let y=.4;y<H-.25;y+=.45)levels.push(y)
     if(t==='shelf'||t==='gondola'||t==='steps'){
@@ -153,5 +157,5 @@ export function shopRoom(w,shop,{open=false,h=7,size}={}){
       }
     }
   }
-  batch(g)
+  yield* batching(g)
 }

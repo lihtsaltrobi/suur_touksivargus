@@ -14,6 +14,7 @@ import {worn} from './wear.js'
 import {spot,quadOf,materialOf,hold as holdSpots,release as releaseSpots,take as takeSpots,spotsOf,spriteTexture,holdSprite,releaseSprite} from './sign-atlas.js'
 import {signPixels,inColour} from './sign-atlas-rules.js'
 import {together} from './batch-rules.js'
+import {late,finish} from './build-steps.js'
 export {T}
 export const ink=0x202838, yellow=0xffbc18, mint=0x0ae08b, white=0xfff9e9
 const boxGeo=new T.BoxGeometry(),ballGeo=new T.DodecahedronGeometry(.5),tube=new T.CylinderGeometry(.5,.5,1,12),cone=new T.ConeGeometry(.5,1,8)
@@ -67,7 +68,9 @@ const wearShapes=new Map([[boxGeo,1],[tube,2]])
 export const street={gather:null,fold:0}
 // B1828: and furniture-model.js its own: the furniture of a room (userData.kit) becomes one mesh.
 export const kit={gather:null,fold:0}
-export function batch(g,cell=0,ground=null,most){
+export function batch(g,cell,ground,most){return finish(batching(g,cell,ground,most))}
+// B1837: the same as steps of the tile build (build-steps.js), for a whole tile's things, which are not shown yet.
+export function* batching(g,cell=0,ground=null,most){
   g.updateWorldMatrix(true,true)
   // B1350: the 300 m city tiles are centred on multiples of 300. Centre
   // the 100 m cells too, so both tile edges are cuts instead of half cells.
@@ -94,7 +97,8 @@ export function batch(g,cell=0,ground=null,most){
     }
     return more
   }
-  if(models.length)street.gather(g,inv,models,along(street.fold),ground)
+  if(late())yield
+  if(models.length)yield* street.gather(g,inv,models,along(street.fold),ground)
   if(pieces.length)kit.gather(g,inv,pieces,along(kit.fold))
   const lists=[...bins].flatMap(([geo,cells])=>{
     const all=[...cells.values()]
@@ -116,7 +120,9 @@ export function batch(g,cell=0,ground=null,most){
       mesh.onAfterShadow=()=>{mesh.count=whole}
     }
     const foot=dirty&&new Float32Array(list.length*2),seeds=dirty&&new Float32Array(list.length)
-    list.forEach((o,i)=>{
+    for(let i=0;i<list.length;i++){
+      if(late())yield
+      const o=list[i]
       // The world height of the ground under the part's middle: the shader compares world heights.
       if(foot){const {12:x,14:z}=o.matrixWorld.elements;foot[2*i]=ground(x,z);foot[2*i+1]=THINGS}
       // B1238: the seed of the whole thing the part belongs to (the group under g), so a bench's slats share a tone.
@@ -124,12 +130,13 @@ export function batch(g,cell=0,ground=null,most){
       mesh.setMatrixAt(i,o.matrixWorld.premultiply(inv));mesh.setColorAt(i,geo===litGeo?tint.copy(o.material.color).setRGB(tint.r+2*(o.userData.lit||0),tint.g,tint.b):o.material.color)
       o.userData.thing?.parts.push({mesh,i}) // B1384: to find a lamp post again when a car hits it
       o.removeFromParent()
-    })
+    }
     if(foot)mesh.geometry.setAttribute('grime',new T.InstancedBufferAttribute(foot,2))
     if(seeds)mesh.geometry.setAttribute('variety',new T.InstancedBufferAttribute(seeds,1))
     if(dirty&&wearShapes.has(geo))mesh.geometry.setAttribute('wearShape',new T.Float32BufferAttribute(new Float32Array(geo.attributes.position.count).fill(wearShapes.get(geo)),1))
     g.add(mesh)
   }
+  if(late())yield
   mergeSigns(g,cell,inv)
 }
 // B1737: the instanced mesh batch() makes for n boxes or orbs, to be filled by whoever knows their places (places.js),
