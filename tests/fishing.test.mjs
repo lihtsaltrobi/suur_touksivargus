@@ -133,5 +133,5 @@ test('the old angler says what is true now and where to throw',()=>{
 })
 test('nothing is drawn or loaded far from the water, and the touch button can be held',()=>{
   const read=f=>readFileSync(new URL('../public/'+f,import.meta.url),'utf8'),s=read('city-fishing.js')
-  assert.match(s,/import\('\.\/fishing-art\.js'\)/);assert.doesNotMatch(s,/from '\.\/fishing-art/);assert.match(s,/if\(!near\)return\n/);assert.match(read('touch.js'),/data-press/)
+  assert.match(s,/import\('\.\/fishing-art\.js'\)/);assert.doesNotMatch(s,/from '\.\/fishing-art/);assert.match(s,/if\(!near\)return\r?\n/);assert.match(read('touch.js'),/data-press/)
 })
