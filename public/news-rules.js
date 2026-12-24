@@ -21,7 +21,7 @@ const cut=(s,n)=>{const c=[...String(s).replace(/\s+/g,' ').trim()];return c.len
 
 // The section shown above a story.
 export const sections={rob:'Krimi',ko:'Krimi',thief:'Krimi',escape:'Krimi',diamond:'Krimi',math:'Mõistus',vote:'Poliitika',bill:'Poliitika',
-  sea:'Meri',build:'Kodu',rich:'Raha',debt:'Raha',tv:'Teler',alarm:'Linn',world:'Linn',
+  sea:'Meri',build:'Kodu',rich:'Raha',debt:'Raha',tv:'Teler',alarm:'Linn',kilekott:'Linn',world:'Linn',
   sead:'Maa',rebane:'Maa',vargus:'Krimi',peletus:'Maa',talgud:'Maa',poria:'Maa',climate:'Ilm'}
 const euros=n=>n.toLocaleString('et-EE').replace(/\s/g,' ')+' €'
 
@@ -96,6 +96,14 @@ export const stories={
       o=>[o.by+' rääkis saate „'+show.name+'“ kaamera ees mullidest','Lugu Tervisekassa ukse eest on eetris '+show.air+'. Mulliveekraane ei leitud ka seekord.']
     ],
     again:[(o,n)=>[o.by+' jälle telekas! Intervjuu saatele „'+show.name+'“ juba '+n+'. korda',crew.reporter.name+' kaalub talle oma saadet.']]
+  },
+  // B913: somebody brought the paper a plastic bag (server/kilekott.mjs), once a player.
+  kilekott:{who:['by'],
+    fresh:[
+      o=>['Pink on olemas ainult paberil! Arve tõi toimetusse '+o.by,'Avamisele kulus 12 meetrit linti ja tort 40 inimesele. Pinke osteti 0 tükki. Arve on igaks juhuks kahes eksemplaris.'],
+      o=>[o.by+' leidis kilekotist linna kõige kallima pingi','Abilinnapea Velmar Pidulint: „Pink on lihtsalt väga tagasihoidlik.” Tunni pärast oli pink kohal.']
+    ],
+    again:[o=>['Pink on ikka alles, teatab '+o.by,'Istuda saab. Tort on otsas.']]
   },
   // B1525: the city-wide alert (alarm-rules.js) that the player's wild deed set off.
   alarm:{who:['by'],

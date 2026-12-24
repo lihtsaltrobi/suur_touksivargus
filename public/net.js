@@ -159,6 +159,7 @@ export function connect(player,event,onContact,notice){
     if(m.glider)net.onGlider?.(m.glider) // B1944: the points flight as the server judges it (glider-course.js)
     if(m.daam){net.daam=m.daam;net.onDaam?.(m.daam)} // B1598: Valge daam in Haapsalu
     if(m.climate){net.climate=m.climate;net.onClimate?.(m.climate)} // B1727: the weather stations' shared season and weather
+    if(m.kilekott)net.onKilekott?.(m.kilekott) // B913
     if(m.jasper)net.onJasper?.(m.jasper) // B1571: Jasper's list and sales
     if(m.estate)net.onEstate?.(m.estate) // B1559: Maakler Mõnus's homes, owned on the server
     if(m.door)net.onDoor?.(m.door) // B871: home locks, visits and break-ins (homelock.js, burglary.js)

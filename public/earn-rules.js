@@ -16,6 +16,7 @@ export const caps={
   codriver:{each:20,hour:120},   // B1953: a run with the co-driver, by its mark (codriver-rules.js pays)
   crewday:{each:240,hour:240}, // B1740: a day's payment of the held districts, to a crew's till (server/crew.mjs)
   crewjob:{each:160,hour:640}, // B1740: a crew's crate brought back, to each who was there and to the till (server/crew-job.mjs)
+  kilekott:{each:40,hour:40}, // B913: the cake shop's card out of the plastic bag, once (kilekott-rules.js)
   ctf:{each:40,hour:600},        // +10 a capture, +40 a round
   diamond:{each:45,hour:600},
   duel:{each:30,hour:600},

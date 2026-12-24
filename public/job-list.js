@@ -24,6 +24,7 @@ import {spot as thief,reward} from './thief-rules.js'
 import {yard,pay as daam} from './daam-rules.js'
 import {site as fire,place as firePlace,name as fireName,most as fireMost,pay as firePay,kinds as wood} from './kevadtuli-rules.js'
 import {door as tower,dayCap} from './sniper-rules.js'
+import {title as bench,places as benchAt} from './kilekott-rules.js'
 import {spot as jasper,list as wanted} from './jasper-rules.js'
 import {spot as kapajev,parts} from './kapajev-rules.js'
 import {colleague,pay as cider} from './cider-rules.js'
@@ -103,6 +104,8 @@ register({id:'sniper',kind:'side',title:'Õhupallid tornist',line:'Lase Pika Her
   steps:['Mine Pika Hermanni jalamile','Mine trepist üles ja võta relv riiulilt']})
 register({id:'jasper',kind:'side',title:'Jasperi nimekiri',line:'Too Jasperile autosid, mida ta otsib.',needs:'autot tema nimekirjast',at:{...jasper,label:'Jasperi töökoda'},near:18,pay:()=>span(wanted.map(q=>q.pay),' auto'),earns:['jasper'],
   steps:['Vii auto Jasperi töökotta','Pargi auto töökotta ja räägi Jasperiga']})
+register({id:'kilekott',kind:'side',title:bench,line:'Uuri, kuhu jäi Leili pink.',at:{...benchAt.leili,label:'Leili'},near:14,pay:()=>'oleneb valikust',earns:['kilekott'],hint:'Ühes pargis istub keegi pingil, mida pole.',
+  steps:['Mine Leili juurde','Küsi pingispetsialist Tempelilt','Otsusta, kes kilekoti saab']})
 register({id:'kapajev',kind:'side',title:'Kapajevi garaaž',line:'Võta Kapajeviga auto juppideks.',needs:'autot',at:{...kapajev,label:'Kapajevi garaaž'},near:18,pay:()=>span(Object.values(parts).map(q=>q.pay),' jupp'),earns:['kapajev'],
   hint:'Tartu garaažides räägitakse ühest osavast mehest.',steps:['Vii auto Tartusse Hiinalinna garaaži','Pargi auto boksi ja aita see lahti võtta']})
 register({id:'cider',kind:'side',title:'Omatehtud siider',line:'Tee kolleeg Kadrile siidrit.',at:{...spot([colleague.u,colleague.v]),label:'Industry62'},there:upstairsAt(spot([colleague.u,colleague.v]),3),pay:()=>range(cider),earns:['cider'],
