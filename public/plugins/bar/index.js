@@ -33,15 +33,16 @@ export function join(g){
   })
   g.add(all);return all
 }
-function neonSign(g,label,x,y,z,width,height,fg){
-  const s=sign(g,label,x,y,z,width,height,'#14061f',fg,false,{own:true}) // its own material, out of the fog (B1706)
+// Answers the whole sign, so that its halo and tubes turn along with it.
+function neonSign(root,label,x,y,z,width,height,fg){
+  const g=group(root,x,y,z),s=sign(g,label,0,0,0,width,height,'#14061f',fg,false,{own:true}) // its own material, out of the fog (B1706)
   s.material.fog=false
   // A halo behind the lettering pulses slowly, with the odd flicker of an old tube.
   const halo=new T.Mesh(new T.PlaneGeometry(width*1.25,height*1.7),new T.MeshBasicMaterial({color:fg,transparent:true,opacity:.25,blending:T.AdditiveBlending,depthWrite:false,fog:false}))
-  halo.userData.own=true;halo.position.set(x,y,z-.03);g.add(halo)
+  halo.userData.own=true;halo.position.set(0,0,-.03);g.add(halo)
   halo.onBeforeRender=()=>{const t=performance.now()/1000;halo.material.opacity=Math.sin(t*23)>.97?.05:.2+.08*Math.sin(t*2.4)}
-  for(const d of [-1,1]){glow(g,fg,x,y+d*(height/2+.05),z+.02,width+.1,.05,.05);glow(g,fg,x+d*(width/2+.05),y,z+.02,.05,height+.1,.05)}
-  return s
+  for(const d of [-1,1]){glow(g,fg,0,d*(height/2+.05),.02,width+.1,.05,.05);glow(g,fg,d*(width/2+.05),0,.02,.05,height+.1,.05)}
+  return g
 }
 // A small timber house with a gable roof: walls, a diamond box whose top half is the gable (squashed to the pitch)
 // and two roof slabs. The house's +z is its front.
