@@ -211,6 +211,7 @@ export function dispose(g){
       o.skeleton.dispose()
       if(!o.userData.off){o.userData.off=true;takeOff(o.geometry)} // B1837: once, however often it is thrown away
     }
+    if(o.userData.model&&!o.userData.off){o.userData.off=true;takeOff(o.userData.model)} // B1982: bake()'s, whatever shape it shows now
     if(o.userData.tileGeometry)o.geometry.dispose()
     // B1706: a sign of the atlas gives its spots back (their quad goes with the last); a shared sprite canvas likewise.
     releaseSpots(o)
@@ -376,27 +377,39 @@ export function bakedGeometry(parts){
   return geo
 }
 export function bake(o,key){
-  if(!models.has(key))models.set(key,bakedGeometry([o]))
+  const geo=wear(key,()=>bakedGeometry([o]))
   o.clear()
-  const mesh=new T.Mesh(models.get(key),painted)
+  const mesh=new T.Mesh(geo,painted);mesh.userData.model=geo
   if(mesh.geometry.userData.lamps)mesh.onBeforeRender=lampRow // B1772
   mesh.castShadow=mesh.receiveShadow=true;o.add(mesh);return o
 }
 // B1837: a street walker's shape is a third of a megabyte and there are thousands of looks, so a long drive kept hundreds
 // of megabytes of people nobody wears any more. Each shape counts its wearers; of those without one the last `idleShapes` stay,
 // for a walker who comes back, and the older ones go. dispose() gives a wearer back.
-export const idleShapes=60,unworn=new Map()
+// B1982: the same for whatever bake() makes: a car's body is 0.7 MB for each of its paints, and all that had ever driven by
+// were kept, in the page and again on the graphics card. The idle ones take `idleBytes` of the page at most, and nothing on
+// the card: one that is worn again is only sent there anew. A shape whose wearer was dropped without dispose() stays, as before.
+export const idleShapes=60,idleBytes=24*1048576,unworn=new Map()
+let idle=0
+const shapeBytes=geo=>{
+  let n=geo.index?.array.byteLength||0
+  for(const a of Object.values(geo.attributes))n+=a.array?.byteLength||0
+  return n+(geo.userData.lite?shapeBytes(geo.userData.lite):0)
+}
+const offCard=geo=>{geo.dispose();geo.userData.lite?.dispose()}
+const rest=(key,geo)=>{unworn.set(key,geo);idle+=geo.userData.bytes=shapeBytes(geo)}
+const rise=(key,geo)=>{if(unworn.delete(key))idle-=geo.userData.bytes}
 export function wear(key,make){
   let geo=models.get(key)
-  if(!geo){geo=make();geo.userData.wearers=0;geo.userData.key=key;models.set(key,geo)}
-  geo.userData.wearers++;unworn.delete(key)
+  if(!geo){geo=make();models.set(key,geo)}
+  geo.userData.key=key;geo.userData.wearers=(geo.userData.wearers||0)+1;rise(key,geo)
   return geo
 }
 export function takeOff(geo){
   const {key}=geo.userData
   if(key===undefined||models.get(key)!==geo||--geo.userData.wearers>0)return
-  geo.userData.wearers=0;unworn.set(key,geo)
-  while(unworn.size>idleShapes){const [old,g]=unworn.entries().next().value;unworn.delete(old);models.delete(old);g.dispose()}
+  geo.userData.wearers=0;rise(key,geo);rest(key,geo);offCard(geo)
+  while(unworn.size>idleShapes||idle>idleBytes&&unworn.size>1){const [old,g]=unworn.entries().next().value;rise(old,g);models.delete(old)}
 }
 // Live targets for shot rays. A model can be nested under the group being disposed.
 export const shells=new Set(),heldGuns=new Set()
