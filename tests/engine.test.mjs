@@ -55,3 +55,11 @@ test('through the sound module: the pedal down pulls, let go the engine falls ba
   update(1/60,{x:0,z:0,y:0,ride:''},true)
   assert.equal(status().engine,0)
 })
+
+test('skis, a snowboard and a horse have no engine, and the sound goes on (it stopped for the whole visit)',()=>{
+  for(const ride of ['Ski','Board','Horse']){
+    for(let i=0;i<5;i++)update(1/60,{x:i,z:0,ride,speed:8+i},true)
+    assert.equal(status().ride,ride);assert.equal(status().engine,0,ride)
+  }
+  update(1/60,{x:0,z:0,ride:'',speed:0},true)
+})

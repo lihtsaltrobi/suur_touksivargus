@@ -51,7 +51,8 @@ export const profiles={
   Tractor:{wave:'square',twin:.5,idle:24,top:52,gears:4,cutoff:320,quiet:.13,loud:.24} // B1563: a slow diesel
 }
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v))
-const share=(type,speed)=>clamp(Math.abs(speed||0)/vehicles[type].speed,0,1)
+// Skis and a horse are no vehicles: no top speed, no engine.
+const share=(type,speed)=>vehicles[type]?clamp(Math.abs(speed||0)/vehicles[type].speed,0,1):0
 // 0 at rest, 1 at the top of the last gear; each upshift drops back to 45 %.
 export function rpm(type,speed){
   if(!profiles[type])return 0
