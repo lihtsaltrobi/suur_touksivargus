@@ -57,6 +57,7 @@ export function cascades(scene,sun,renderer){
   const nearList=[],others=[],dueList=[],lit=[],moving=[],layer=keptDepth(renderer)
   sm.render=function(lights,root,camera){
     wholeScene() // B1982: three.js has found what is in the picture
+    if(!this.autoUpdate&&!this.needsUpdate)return // B1982: the rest of a picture (slices.js)
     if(root!==scene||!lights.length)return draw.call(this,lights,root,camera)
     nearList.length=dueList.length=0
     for(const l of lights)if(!l.shadow.camera.userData.cascade)nearList.push(l)

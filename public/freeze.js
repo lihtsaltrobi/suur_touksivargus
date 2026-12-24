@@ -76,6 +76,7 @@ export const layout={version:0}
 const dozing=new WeakSet()
 export function sleep(o,yes){if(yes)dozing.add(o);else if(dozing.has(o))dozing.delete(o)}
 function nap(o){
+  if(!o.parent)return // taken out of the city since the list was made
   if(o.updateMatrixWorld!==updateMatrixWorld){o.updateMatrixWorld(false);return}
   if(o.matrixAutoUpdate&&(o.updateMatrix!==plain||!stands(o))){o.updateMatrix();walks.made++}
   if(!o.matrixWorldNeedsUpdate)return

@@ -12,6 +12,7 @@ import {G,onSetup,renderer,scene,testApi} from './game.js'
 import {layout,sleep} from './freeze.js'
 import {away} from './put-away.js'
 import {isWebGPU} from './renderer-rules.js'
+import {cut} from './slices.js'
 import {again,room,asleep} from './draw-list-rules.js'
 
 const draws=o=>o.isMesh||o.isLine||o.isPoints
@@ -120,7 +121,8 @@ onSetup(()=>{
   scene.onBeforeRender=(r,s,camera)=>{
     whole()
     if(!stats.on||r!==renderer||camera.isArrayCamera)return
-    const list=pick(camera)
+    const list=cut.open&&cut.rest?cut.given:pick(camera)
+    if(cut.open&&!cut.rest)cut.given=list.slice()
     own=scene.children;scene.children=list
   }
 })

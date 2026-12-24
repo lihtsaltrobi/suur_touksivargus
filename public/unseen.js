@@ -20,6 +20,7 @@ import {farCarsCast,nearBox} from './shadow-rules.js'
 import {begin as beginTiny,end as endTiny} from './tiny.js'
 import {away} from './put-away.js'
 import {whole as wholeScene} from './draw-list.js'
+import {cut} from './slices.js'
 import {isWebGPU} from './renderer-rules.js'
 import {variant,quiet,drawable,casts} from './precompile.js'
 import {standsIn} from './precompile-rules.js' // B1982
@@ -418,7 +419,7 @@ export function show(render){
     for(let i=0;i<simple.length;i+=3){simple[i].children=simple[i+1];simple[i].matrixWorldNeedsUpdate=true}
     for(const {o} of unready)o.visible=true
     crowd.far=figures.mesh.count
-    unveil()
+    if(cut.open&&cut.rest)planned=sight;else unveil() // B1982: the rest of the picture goes by the same plan
   }
 }
 export const counts=()=>({all:counted,occluded,hidden:hidden.length,fogged:misty.length,waiting:waiting.length,people:left,tiles:gone,joined:join.stats})

@@ -1,7 +1,7 @@
 // B1982: twice the pictures from the same work, for a computer whose processor cannot think and draw within one frame of
-// the screen while its graphics card is idle (an Xbox: 11 ms and 14 ms). main.js then does the one in one frame and the
-// other in the next, and the frame that only thinks shows a picture between: the last one carried to where the camera is
-// half-way to its new place. It is the way from 30 to 60 pictures of Bowles et al., "Iterative Image Warping"
+// the screen while its graphics card is idle (an Xbox: 11 ms and 14 ms). main.js then does it in pieces over two frames
+// or more (slices.js), and each frame shows the last whole picture carried to where the camera is at that moment, between
+// the last two places thought out or a little past them. It is the way from 30 to 60 pictures of Bowles et al., "Iterative Image Warping"
 // (Eurographics 2012): for each pixel the point of the last picture that lands there is looked for by going round
 // "where would the one I hold land? move back by the miss", which needs no geometry, one triangle and the depth.
 // A near vehicle or player is carried by its own way, as in the TAA (taa-movers.js): the car one drives stays on the
@@ -14,6 +14,8 @@ import {MOVERS} from './taa-movers-rules.js'
 import {movers} from './taa-movers.js'
 import {isWebGPU} from './renderer-rules.js'
 import {wish,decide,leapt,rounds} from './between-rules.js'
+import {along,behind} from './slices-rules.js'
+import {cut} from './slices.js'
 import {G,w,p,renderer,camera,canvas,onSetup,testApi} from './game.js'
 
 const most=MOVERS.most,many=()=>Array.from({length:most},()=>new T.Matrix4())
@@ -90,7 +92,7 @@ const lens=new T.OrthographicCamera(-1,1,1,-1,0,1)
 
 const read=()=>{try{return localStorage.getItem('halves')}catch{return null}}
 const state={on:false},stats={want:'off',on:false,shown:0,held:0,reason:'',think:0,draw:0}
-let kept=null,depth=null,valid=false,before=0,room=''
+let kept=null,depth=null,coming=null,valid=false,room=''
 const size=new T.Vector2(),last={vp:new T.Matrix4(),inverse:new T.Matrix4(),at:new T.Vector3(),turn:new T.Quaternion(),fov:0}
 const seen=[]
 onSetup(()=>{
@@ -104,8 +106,8 @@ export function halving(work,now){
   return stats.on
 }
 function release(){kept?.dispose();kept=null;depth=null;valid=false}
-// Set by bloom.js: the depth of the picture it just drew.
-export function deepOf(texture){depth=texture}
+// Set by bloom.js: the depth of the picture it is drawing.
+export function deepOf(texture){coming=texture}
 function run(still){
   const u=material.uniforms,info=renderer.info.render,{calls,triangles,points,lines}=info,shadows=renderer.shadowMap.autoUpdate
   u.src.value=kept.texture;u.depthMap.value=depth;u.size.value.set(kept.width,kept.height);u.still.value=still?1:0
@@ -116,28 +118,44 @@ function run(still){
     Object.assign(info,{calls,triangles,points,lines})
   }
 }
-// The frame that draws: the city by draw() into the kept picture and from there to the screen.
+// Draws the city by draw() into the kept picture; false: only a piece of it (slices.js), the rest comes by the next call.
 export function picture(draw){
   renderer.getDrawingBufferSize(size)
   if(kept?.width!==size.x||kept?.height!==size.y){
     release()
     kept=new T.WebGLRenderTarget(size.x,size.y,{depthBuffer:false,generateMipmaps:false,minFilter:T.LinearFilter,magFilter:T.LinearFilter})
   }
-  depth=null;valid=false
-  renderer.setRenderTarget(kept)
-  try{draw()}finally{renderer.setRenderTarget(null)}
-  run(true)
-  if(!depth)return
+  coming=null
+  renderer.setRenderTarget(kept);cut.open=true
+  try{draw()}finally{renderer.setRenderTarget(null);cut.open=false}
+  if(cut.rest)return false
+  depth=coming;valid=!!depth
   last.vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);last.inverse.copy(last.vp).invert()
   last.at.setFromMatrixPosition(camera.matrixWorld);last.turn.setFromRotationMatrix(camera.matrixWorld);last.fov=camera.fov
-  room=w.game?'game':p.room
+  room=roomNow()
   let n=0
-  if(p.room==='city'&&!w.game)for(const q of movers()){
+  if(room==='city')for(const q of movers()){
     const s=seen[n]??={o:null,m:new T.Matrix4(),box:new T.Vector4(),d:0}
     s.o=q.o;s.m.copy(q.o.matrixWorld);s.box.set(q.box.x,q.box.floor,q.box.z,q.box.high);s.d=q.d;n++
   }
   for(let i=n;i<seen.length;i++)seen[i].o=null
-  valid=true
+  first=true;drawnFor=newer.t
+  return true
+}
+const roomNow=()=>w.game?'game':p.room
+// Where the camera and the near movers were when a picture was thought out: the last two such places.
+const place=()=>({t:NaN,at:new T.Vector3(),turn:new T.Quaternion(),fov:0,room:'',movers:new Map()})
+let older=place(),newer=place(),first=false,drawnFor=0,lag
+// The thinking for the moment t is done.
+export function thought(t){
+  [older,newer]=[newer,older]
+  camera.updateMatrixWorld()
+  newer.t=t;newer.at.copy(camera.position);newer.turn.copy(camera.quaternion);newer.fov=camera.fov;newer.room=roomNow()
+  newer.movers.clear()
+  if(newer.room==='city')for(const q of movers()){
+    // It, and a rider it hangs on, are otherwise not placed until they are drawn.
+    q.o.updateWorldMatrix(true,false);newer.movers.set(q.o,q.o.matrixWorld.clone())
+  }
 }
 // The part of the picture (0 to 1) a mover's box takes now, and how far its middle went there; false: beside the eye.
 const whole=new T.Matrix4(),corner=new T.Vector4()
@@ -160,40 +178,50 @@ function frame(about,by,box,toNow,toThen){
   about.x-=x;about.z+=x;about.y-=y;about.w+=y
   return true
 }
-const mid=new T.PerspectiveCamera(),turn=new T.Quaternion(),now=new T.Matrix4(),place=new T.Vector3(),place2=new T.Vector3(),turn2=new T.Quaternion(),one=new T.Vector3(),view=new T.Matrix4(),v=new T.Vector3()
-// The frame that thinks, after it has: the last picture as it looks half-way to the camera's new place. False: there is
-// nothing to go by, so the last picture stays (main.js).
-export function between(){
-  if(!valid||!kept||room!==(w.game?'game':p.room)){stats.held++;return false}
-  camera.updateMatrixWorld()
-  const {position:at,quaternion:q}=camera
-  if(leapt(at.distanceTo(last.at),q.angleTo(last.turn),Math.abs(camera.fov-last.fov))){stats.held++;stats.reason='leap';return false}
-  mid.position.copy(last.at).lerp(at,.5);mid.quaternion.copy(last.turn).slerp(q,.5)
-  mid.near=camera.near;mid.far=camera.far;mid.aspect=camera.aspect;mid.fov=(camera.fov+last.fov)/2
+const mid=new T.PerspectiveCamera(),now=new T.Matrix4(),view=new T.Matrix4(),v=new T.Vector3()
+const A={at:new T.Vector3(),turn:new T.Quaternion(),size:new T.Vector3()},B={at:new T.Vector3(),turn:new T.Quaternion(),size:new T.Vector3()}
+// A turn between two, or carried on past the second; they are at most a frame's worth apart.
+function turned(to,a,b,u){
+  const k=a.dot(b)<0?-u:u
+  return to.set(a.x*(1-u)+b.x*k,a.y*(1-u)+b.y*k,a.z*(1-u)+b.z*k,a.w*(1-u)+b.w*k).normalize()
+}
+// A frame of the screen at time t: the last whole picture as it looks from where the camera is at the moment shown.
+export function present(t){
+  if(!kept)return false
+  if(!valid||room!==roomNow()){stats.held++;run(true);return false}
+  if(first){first=false;lag=behind(lag,Math.min(120,t-drawnFor))}
+  // Not two places of one way (a leap, a room entered): the picture as it is.
+  const way=older.room===newer.room&&newer.room===room&&!leapt(newer.at.distanceTo(older.at),newer.turn.angleTo(older.turn),Math.abs(newer.fov-older.fov))
+  const u=way?along(t-lag,older.t,newer.t):1
+  if(!way&&drawnFor!==newer.t){stats.held++;stats.reason='leap';run(true);return false}
+  mid.position.copy(older.at).lerp(newer.at,u);turned(mid.quaternion,older.turn,newer.turn,u)
+  mid.near=camera.near;mid.far=camera.far;mid.aspect=camera.aspect;mid.fov=older.fov+(newer.fov-older.fov)*u
+  if(leapt(mid.position.distanceTo(last.at),mid.quaternion.angleTo(last.turn),Math.abs(mid.fov-last.fov))){stats.held++;stats.reason='far';run(true);return false}
   mid.updateProjectionMatrix();mid.updateMatrixWorld()
   view.multiplyMatrices(mid.projectionMatrix,mid.matrixWorldInverse)
-  const u=material.uniforms
-  u.carry.value.multiplyMatrices(view,last.inverse)
+  const m=material.uniforms
+  m.carry.value.multiplyMatrices(view,last.inverse)
+  // Seen from the same place, with nothing near moving: the picture as it is, to the pixel.
+  let still=mid.position.distanceTo(last.at)<1e-4&&mid.quaternion.angleTo(last.turn)<1e-4&&Math.abs(mid.fov-last.fov)<1e-4
   let n=0,reach=0
   for(const s of seen){
-    const o=s.o
-    if(!o?.parent||!o.visible)continue
-    // Where it is now: it, and a rider it hangs on, are otherwise not placed until they are drawn.
-    o.updateWorldMatrix(true,false);now.copy(o.matrixWorld)
-    s.m.decompose(place,turn,one);now.decompose(place2,turn2,one)
-    if(place.distanceTo(place2)>MOVERS.leap)continue
-    now.compose(place.lerp(place2,.5),turn.slerp(turn2,.5),one)
-    u.toLocal.value[n].copy(s.m).invert().multiply(last.inverse)
-    u.toMid.value[n].multiplyMatrices(view,now)
+    const o=s.o,a=older.movers.get(o),b=newer.movers.get(o)
+    if(!o?.parent||!o.visible||!a||!b||!way)continue
+    a.decompose(A.at,A.turn,A.size);b.decompose(B.at,B.turn,B.size)
+    if(A.at.distanceTo(B.at)>MOVERS.leap)continue
+    now.compose(A.at.lerp(B.at,u),turned(A.turn,A.turn,B.turn,u),B.size)
+    if(still){const x=now.elements,y=s.m.elements;for(let i=0;i<16&&still;i++)still=Math.abs(x[i]-y[i])<1e-3}
+    m.toLocal.value[n].copy(s.m).invert().multiply(last.inverse)
+    m.toMid.value[n].multiplyMatrices(view,now)
     // The road just under the soles stays the road's: nearer to it than in the TAA, or the soles stay behind.
-    u.hull.value[n].copy(s.box);u.hull.value[n].y=s.box.y*.4
+    m.hull.value[n].copy(s.box);m.hull.value[n].y=s.box.y*.4
     whole.multiplyMatrices(last.vp,s.m)
-    if(!frame(u.about.value[n],u.by.value[n],s.box,u.toMid.value[n],whole))continue
-    reach=Math.max(reach,s.d||s.m.elements&&v.setFromMatrixPosition(s.m).distanceTo(last.at));n++
+    if(!frame(m.about.value[n],m.by.value[n],s.box,m.toMid.value[n],whole))continue
+    reach=Math.max(reach,s.d||v.setFromMatrixPosition(s.m).distanceTo(last.at));n++
   }
-  u.movers.value=n;u.farthest.value=0
-  if(n){v.set(0,0,-1).applyQuaternion(last.turn).multiplyScalar(reach+8).add(last.at).applyMatrix4(last.vp);u.farthest.value=v.z*.5+.5}
-  run(false);stats.shown++
+  m.movers.value=n;m.farthest.value=0
+  if(n){v.set(0,0,-1).applyQuaternion(last.turn).multiplyScalar(reach+8).add(last.at).applyMatrix4(last.vp);m.farthest.value=v.z*.5+.5}
+  run(still);stats.shown++
   return true
 }
-testApi({halves:{stats,state,material,run,get kept(){return kept},get valid(){return valid},set want(v){stats.want=v;state.on=v==='on'}}})
+testApi({halves:{stats,state,material,run,get kept(){return kept},get valid(){return valid},get lag(){return lag},shown:mid,get places(){return [older,newer]},set want(v){stats.want=v;state.on=v==='on'}}})

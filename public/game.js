@@ -81,6 +81,22 @@ export function runFrame(dt){
   G.keys.endFrame()
   if(pendingUi){pendingUi=false;each(hooks.afterUi)}
 }
+// B1982: the same, as far as over() allows: false while hooks are left for the next call. What was pressed since it began
+// stays for the next frame, whose hooks have not seen it.
+let reached=-1,pressed=[]
+export function runSome(dt,over){
+  const list=hooks.frame
+  if(reached<0){reached=0;pressed=[...G.keys.taps||[]]}
+  while(reached<list.length){
+    const h=list[reached++]
+    if(!h.off)call(h,dt)
+    if(reached<list.length&&over())return false
+  }
+  reached=-1
+  for(const k of pressed)G.keys.taps?.delete(k)
+  if(pendingUi){pendingUi=false;each(hooks.afterUi)}
+  return true
+}
 export function runUi(){
   each(hooks.ui)
   pendingUi=true

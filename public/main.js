@@ -42,7 +42,7 @@ import {tell} from './wanted.js' // B1628: a witness's call reaches the server's
 import {covers} from './cover.js'
 import './features.js'
 import {promptEvery} from './lod-rules.js'
-import {G,witness,cover,onFrame,onUi,afterUi,runFrame,runUi,runDrawn,runPrompt,testObject,runEvent,distance,floor,down,share,runSetup,copter,acts,talk} from './game.js'
+import {G,witness,cover,onFrame,onUi,afterUi,runFrame,runSome,runUi,runDrawn,runPrompt,testObject,runEvent,distance,floor,down,share,runSetup,copter,acts,talk} from './game.js'
 import {lights} from './view.js'
 import {headlamp} from './lamps.js'
 import {tone,rolloff} from './light-rules.js'
@@ -57,7 +57,9 @@ import {seatJump} from './rollaway.js' // B1809
 import {damage} from './wounds.js'
 import {pixels,lost} from './quality.js'
 import {show,plan,counts,warming} from './unseen.js'
-import {halving,picture,between} from './between.js' // B1982
+import {halving,picture,thought,present} from './between.js' // B1982
+import {cut,forget} from './slices.js'
+import {piece,usual,fits} from './slices-rules.js'
 import {feelOf} from './town-lore-rules.js' // B941
 import {viewNow} from './view-clock.js' // B1635
 import {webgpu,choice as gpuChoice} from './renderer.js' // B1673
@@ -258,32 +260,60 @@ onUi(190,()=>showArea(w.game?null:town.current(p.x,p.z),p,G.elapsed))
 onUi(200,()=>{comments.tick(G.elapsed,w,town)})
 onUi(300,()=>{ui.update(actionHint(),G.objective,G.minutes,briefHint())})
 afterUi(300,()=>ui.updateMap())
-let last=performance.now(),nextUI=0,thought=0
+let last=performance.now(),nextUI=0
+// B1982: on a slow processor a picture's work is cut into pieces that fit the screen's frames (slices.js): this goes on
+// from where it stopped, until the frame's time is up. usually: what the steps that cannot be cut take.
+const usually={},turn={until:0,start:0}
+let going=null,spent=0,most=0,frames=0
+const over=()=>performance.now()>turn.until
+const room=step=>fits(performance.now()-turn.start,usually[step]??3)
+function timed(step,f){const t=performance.now();f();usually[step]=usual(usually[step],performance.now()-t)}
+function* oneByOne(now,dt){
+  while(!runSome(dt,over))yield
+  net.stamp=net.clock()
+  if(G.elapsed>=nextUI){
+    if(!room('ui'))yield
+    timed('ui',()=>{runUi();nextUI=G.elapsed+.09})
+  }
+  ui.preview(renderer)
+  thought(now)
+  if(!w.game)town?.build?.(turn.until-performance.now()-(usually.plan??3))
+  if(G.stop>now)return
+  if(!room('plan'))yield
+  timed('plan',plan)
+  if(!fits(performance.now()-turn.start,piece.least+3))yield
+  for(;;){
+    cut.until=turn.until
+    if(picture(()=>show(draw)))return
+    yield
+  }
+}
+function pieceOf(now,start){
+  if(!going){
+    if(!halving(G.worked||0,now))return false
+    const dt=Math.max(.001,Math.min(.075,(now-last)/1000))*(G.slow||1);last=now;G.elapsed+=dt
+    going=oneByOne(now,dt);spent=most=frames=0
+  }
+  turn.start=start;turn.until=start+piece.budget;frames++
+  let whole=true
+  try{whole=going.next().done}catch(e){going=null;forget();throw e}
+  present(now)
+  if(whole){going=null;if(!(G.stop>now))runDrawn()}
+  const took=performance.now()-start
+  spent+=took;most=Math.max(most,took)
+  if(whole){G.spent=most;G.worked=spent;G.frames=frames}
+  return true
+}
 function loop(now){
   requestAnimationFrame(loop) // B1372: first, so nothing below can end the loop
   const sample=window.test?.sample,start=performance.now()
-  // B1982: on a slow processor every other frame only draws what the one before it thought out (between.js).
-  if(thought){
-    if(!(G.stop>now)){picture(()=>show(draw));runDrawn()}
-    const drawing=performance.now()-start
-    G.spent=Math.max(thought,drawing);G.worked=thought+drawing;thought=0
-    if(sample)sample(now,0,drawing,renderer.info.render)
-    return
-  }
-  const halved=halving(G.worked||0,now)
+  if((going||G.elapsed>8)&&pieceOf(now,start)){if(sample)sample(now,0,performance.now()-start,renderer.info.render);return} // B1982
   const dt=Math.max(.001,Math.min(.075,(now-last)/1000))*(G.slow||1);last=now;G.elapsed+=dt // B1171: slowmo.js
   runFrame(dt)
   net.stamp=net.clock() // B1052: the time of the state the next position message carries (net.js update)
   if(G.elapsed>=nextUI){runUi();nextUI=G.elapsed+.09}
   ui.preview(renderer)
   const before=sample&&performance.now()
-  if(halved){
-    between()
-    if(!w.game)town?.build?.(10.5-(performance.now()-start)) // some 13 ms with the plan
-    if(!(G.stop>now))plan()
-    thought=performance.now()-start
-    return
-  }
   if(!(G.stop>now)){show(draw);runDrawn()} // loading.js holds the first frames; B1636: a hit-stop slows the game instead (slowmo.js)
   G.worked=G.spent=performance.now()-start // pace.js: the processor's share of the frame
   if(sample)sample(now,before-start,performance.now()-before,renderer.info.render)

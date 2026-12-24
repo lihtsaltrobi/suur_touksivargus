@@ -20,6 +20,7 @@
 // and the grade stay CSS on the canvas. Photos (snaps.js) are drawn with draw() too.
 import {modes,labels,known,active,storeKey,settings,levels,gate} from './bloom-rules.js'
 import {deepOf} from './between.js' // B1982
+import {cut,inPieces,forget} from './slices.js'
 import {T} from './art.js'
 import {level} from './quality.js'
 import {lightNow} from './view.js'
@@ -72,26 +73,27 @@ const flat=new T.Scene();flat.add(quad)
 const lens=new T.OrthographicCamera(-1,1,1,-1,0,1)
 
 // The targets: the city at full size, then the glow's levels (A going down, B coming back up).
-let city=null,downs=[],ups=[],size=new T.Vector2()
+let city=null,other=null,downs=[],ups=[],size=new T.Vector2()
 const stats={frame:0,calls:0,triangles:0,points:0,lines:0}
 const target=(w,h,type,samples=0,depthBuffer=false)=>new T.WebGLRenderTarget(w,h,{type,samples,depthBuffer,minFilter:T.LinearFilter,magFilter:T.LinearFilter,generateMipmaps:false})
 function release(){
-  city?.depthTexture?.dispose()
-  for(const t of [city,...downs,...ups])t?.dispose()
-  city=null;downs=[];ups=[]
+  for(const t of [city,other])t?.depthTexture?.dispose()
+  for(const t of [city,other,...downs,...ups])t?.dispose()
+  city=other=null;downs=[];ups=[]
 }
 // glow: the bloom's levels too; depth: the city's depth as a texture, for the ambient occlusion and the TAA;
 // samples: 4 (the canvas itself has none since B1707), 0 with TAA alone (B1315).
 function fit(width,height,glow,depth,samples=4){
-  if(city&&city.width===width&&city.height===height&&!!downs.length===glow&&!!city.depthTexture===depth&&city.samples===samples)return
-  release()
+  const suits=t=>!t||t.width===width&&t.height===height&&!!t.depthTexture===depth&&t.samples===samples
+  if(!suits(city)||!suits(other)||(city||other)&&!!downs.length!==glow)release()
+  if(city)return
   city=target(width,height,T.UnsignedByteType,samples,true)
   // Resolved from the multisampled depth with the colour (three.js blits both, resolveDepthBuffer).
   if(depth)city.depthTexture=new T.DepthTexture(width,height)
   // Drawn as the screen is: three.js tone maps and encodes sRGB only for the screen and XR targets (r182
   // WebGLPrograms/WebGLRenderer). RGBA8 storage, so the shader's sRGB bytes are stored as they are, not encoded twice.
   city.isXRRenderTarget=true;city.texture.colorSpace=T.SRGBColorSpace;city.texture.internalFormat='RGBA8'
-  if(!glow)return
+  if(!glow||downs.length)return
   const type=renderer.extensions.has('EXT_color_buffer_float')?T.HalfFloatType:T.UnsignedByteType
   for(const [w,h] of levels(width,height)){downs.push(target(w,h,type));ups.push(target(w,h,type))}
   ups.pop() // the coarsest level goes up as it is
@@ -117,6 +119,10 @@ export function draw(){
   const mode=bloomMode(),ao=aoMode(),aa=taaOn(),fog=fogLight.wanted() // B1256: the light in the mist (volfog.js)
   look.mode=mode;look.ao=ao;look.taa=aa;look.fog=fog
   const halved=!!G.halved // B1982: between.js wants the picture and its depth
+  // In pieces (slices.js) the last picture's depth is still read while this one is drawn: two take turns.
+  const going=cut.open&&cut.rest
+  if(!cut.open&&cut.rest)forget() // another picture (a photo) over a begun one: that is begun again
+  if(cut.open&&halved){if(!going)[city,other]=[other,city]}else if(other){other.depthTexture?.dispose();other.dispose();other=null}
   if(mode==='off'&&ao==='off'&&!aa&&!fog&&!halved){if(city)release();occlude(null);fogLight.scatter(null);idle();plain(renderer,scene,camera);return}
   letGo(renderer) // B1707: plain.js's 4× framebuffer is not needed while the city goes into its own picture
   const s=mode==='off'?null:settings(mode,lightNow.day,lightNow.room||!!w?.game)
@@ -129,8 +135,13 @@ export function draw(){
   const jittered=aa&&begin(size.x,size.y)
   try{
     renderer.setRenderTarget(city)
-    renderer.render(scene,camera)
-    Object.assign(stats,renderer.info.render) // the counts for the city, not the passes (pace.js, main.js sample)
+    // A scene with a colour behind it is cleared whatever autoClear says, but only of what these three allow.
+    if(going)renderer.autoClear=renderer.autoClearColor=renderer.autoClearDepth=renderer.autoClearStencil=false
+    if(cut.open&&!aa)inPieces(()=>renderer.render(scene,camera));else renderer.render(scene,camera)
+    // The counts for the city, not the passes (pace.js, main.js sample).
+    if(going)for(const k of ['calls','triangles','points','lines'])stats[k]+=renderer.info.render[k]
+    else Object.assign(stats,renderer.info.render)
+    if(cut.rest)return
     renderer.autoClear=false
     occlude(city,size.x,size.y)
     const lit=fogLight.scatter(city,size.x,size.y)
@@ -158,7 +169,7 @@ export function draw(){
     else run(join,before)
   }finally{
     unjitter()
-    renderer.autoClear=clear
+    renderer.autoClear=clear;renderer.autoClearColor=renderer.autoClearDepth=renderer.autoClearStencil=true
     renderer.setRenderTarget(before)
     Object.assign(renderer.info.render,stats)
   }
@@ -167,7 +178,7 @@ const row=()=>'<p class=bloom>Bloom: '+modes.map(m=>'<button data-bloom='+m+'>'+
 function mark(){const m=bloomMode();for(const b of document.querySelectorAll('[data-bloom]'))b.setAttribute('aria-pressed',String(b.dataset.bloom===m))}
 onSetup(()=>{
   // B1582: the targets belonged to the graphics the browser took away.
-  canvas?.addEventListener('webglcontextrestored',()=>{city=null;downs=[];ups=[]})
+  canvas?.addEventListener('webglcontextrestored',()=>{city=other=null;downs=[];ups=[]})
   document.addEventListener('click',e=>{
     const b=e.target.closest?.('[data-bloom]')
     if(b){choose(b.dataset.bloom);w?.toast?.('Bloom: '+labels[bloomMode()])}

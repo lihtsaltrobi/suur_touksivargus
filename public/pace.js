@@ -34,7 +34,7 @@ onFrame(2,()=>{
   const count=renderer.info.programs?.length||0,made=count-programs;programs=count
   if(now<sent||document.hidden)return
   stood.add(G.spent,made)
-  if(n<times.length){work[n]=G.spent;times[n++]=G.halved?ms/2:ms}
+  if(n<times.length){work[n]=G.spent;times[n++]=G.halved?ms/(G.frames||1):ms}
   if(now-sent>=every){sent=now;report()}
 })
 testApi({pace:{report,get last(){return last}}})
