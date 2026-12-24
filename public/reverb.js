@@ -17,8 +17,9 @@ function tail(ctx,key,seconds,hz){
   if(!kept.has(key))kept.set(key,impulse(ctx,seconds,hz))
   return kept.get(key)
 }
-// The city's kinds of space: the lengths of the streets' tails and the passage.
-const streets={s:.6,m:1.1,l:1.7},city=[...Object.entries(streets).map(([size,s])=>['street-'+size,s,5000]),['passage',spaces.passage.tail,spaces.passage.hz]]
+// The city's kinds of space: the lengths of the streets' tails.
+// B1982: a passage rings 1.2 s and just as dull as a middling street's 1.1 s, so it uses that convolver: 20 MB less.
+const streets={s:.6,m:1.1,l:1.7},city=Object.entries(streets).map(([size,s])=>['street-'+size,s,5000])
 function build(live){
   const {ctx,master,speech}=live,send=ctx.createGain(),air=ctx.createBiquadFilter(),out=ctx.createGain()
   // feed: what the convolvers hear, the mix and a share of the speech (talk), which goes past the wall's answer (B1776).
@@ -91,7 +92,8 @@ onFrame(479,dt=>{
   const s=glassed(sense(),p.room==='city'&&sound.heardFrom().amount)
   state=s
   // In the open there is too little echo to be worth a convolver.
-  use(s.wet>=.03?s.key:'',s.tail,s.hz)
+  const middling=s.key==='passage'
+  use(s.wet>=.03?middling?'street-m':s.key:'',middling?streets.m:s.tail,s.hz)
   // The others ahead of time, one each half second: the first ones come under the loading screen.
   const ahead=city.find(c=>!bus.kept.has(c[0]));if(ahead)keep(...ahead)
   const t=bus.ctx.currentTime

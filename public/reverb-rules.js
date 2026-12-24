@@ -78,19 +78,22 @@ export const under=(x,z,ways)=>ways.some(w=>{
 // Stereo noise falling 60 dB over `seconds`, its highs dying sooner. The same seed each time: the room does not
 // change its sound between visits. Each channel holds unit energy, so a convolver with normalize off gives back
 // the echo about as loud as the sound and `wet` alone sets how loud it is.
+// B1982: a convolver takes about 15 MB for each second of its tail, so the last part, fallen by over 42 dB (some 55 dB
+// under the sound itself), is left out: it is not heard. The part that stays is the same as before.
+export const heard=.7
 export function impulse(ctx,seconds,hz){
-  const rate=ctx.sampleRate,n=Math.max(64,Math.floor(rate*seconds)),buf=ctx.createBuffer(2,n,rate)
+  const rate=ctx.sampleRate,n=Math.max(64,Math.floor(rate*seconds)),kept=Math.max(64,Math.floor(n*heard)),buf=ctx.createBuffer(2,kept,rate)
   for(let c=0;c<2;c++){
     let seed=c?48271:16807,lp=0
     const d=buf.getChannelData(c)
-    for(let i=0;i<n;i++){
+    for(let i=0;i<kept;i++){
       seed=seed*16807%2147483647
       const f=i/n,k=1-Math.exp(-2*Math.PI*hz*(1-f*.75)/rate)
       lp+=(seed/1073741823.5-1-lp)*k
       d[i]=lp*Math.exp(-6.9*f)*Math.min(1,i/(rate*.004))
     }
-    let e=0;for(let i=0;i<n;i++)e+=d[i]*d[i]
-    const k=1/Math.sqrt(e||1);for(let i=0;i<n;i++)d[i]*=k
+    let e=0;for(let i=0;i<kept;i++)e+=d[i]*d[i]
+    const k=1/Math.sqrt(e||1);for(let i=0;i<kept;i++)d[i]*=k
   }
   return buf
 }
