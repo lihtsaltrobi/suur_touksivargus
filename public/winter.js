@@ -452,8 +452,10 @@ const patches={
         vec3 fN=normalize(cross(snowX,snowY));float lying=smoothstep(${F(SNOW.upright[0])},${F(SNOW.upright[1])},abs(fN.y));
         vec2 acrossW=rate>1e-4?grad/rate:vec2(0.),alongW=runRate>1e-4?runG/runRate:vec2(0.);
         if(vSlush<4.6&&from<.3){
-          float speck=grain(xz*140.),stone=1.-smoothstep(.08,.3,pix);
-          tone=.92+.1*(hash(vec2(floor(run),7.))-.5)*stone+(.2*step(.82,speck)-.22*step(speck,.16))*(1.-smoothstep(.0025,.007,pix));
+          // B1964: the upright face takes its grain along the kerb and up it: from above (x, z) every speck ran down it as a streak.
+          bool level=lying>.5;float fine=level?pix:max(pix,abs(snowX.y)+abs(snowY.y));
+          float speck=grain((level?xz:vec2(run,vSnowAt.y))*140.),stone=1.-smoothstep(.08,.3,pix);
+          tone=.92+.1*(hash(vec2(floor(run),7.))-.5)*stone+(.2*step(.82,speck)-.22*step(speck,.16))*(1.-smoothstep(.0025,.007,fine));
           tone*=(1.-.55*joint(.5-abs(fract(run)-.5),pix,.003,1.))*(1.-.4*(1.-smoothstep(.0,.04,from))*lying)*(1.+.08*smoothstep(.04,.07,from)*(1.-smoothstep(.22,.3,from)));
           tone*=mix(${F(KERB_LOOK.face)},${F(KERB_LOOK.top)},lying);
           // The arris rounds down to the road and catches the light.

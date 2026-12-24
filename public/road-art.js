@@ -164,6 +164,7 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
   const trims=yield* bends(t,surface)
   for(const f of t.forks||[])if(Math.max(Math.abs(f.at[0]-t.x),Math.abs(f.at[1]-t.z))<165){if(late())yield;surface.fork(f)}
   yield* surface.islands(t.medians?.islands) // B1746
+  yield* surface.corners((x,z)=>!waterbed(t,x,z)&&!t.solids.some(b=>inside(b,x,z,.4))) // B1964
   yield* surface.crossingSteps() // B1539: zebra crossings and stop lines at the junctions
   // Stand-in houses until the tile's buildings load, on its address points and free land (B951).
   if(!t.blocks){

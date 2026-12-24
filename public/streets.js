@@ -6,6 +6,7 @@ import {worn} from './wear.js'
 import {wetted} from './wet.js'
 import {stands} from './stand-in.js'
 import {junctionSteps,around} from './junctions.js'
+import {fillet,gaps as cornersOf} from './corner-rules.js'
 import {surface,shape,graded,carrier,abutment,common,decks,nearest,walks,deckAlong,yards} from './grades.js'
 import {deckHeight} from './platform-rules.js'
 import {look,pattern} from './road-surface.js'
@@ -852,6 +853,21 @@ export function pavement(t,{snow=seasonCover.snow.value>0}={}){
     for(let i=Math.floor(x0/20);i<=Math.floor(x1/20);i++)for(let j=Math.floor(z0/20);j<=Math.floor(z1/20);j++)for(const b of homes.get(i*65536+j)||[])out.add(b)
     return out
   }
+  // B1964: whether arm a of junction j has a pavement on the side of arm b, a few metres past b's edge.
+  const pavedSide=(a,b,j)=>{
+    const way=a.way
+    if(way.width<6||!look(way).paved)return false
+    let s=0,best=Infinity,at=0,sign=1
+    for(let k=1;k<way.line.length;k++){
+      const [x,z]=way.line[k-1],[u,v]=way.line[k],len=Math.hypot(u-x,v-z)
+      if(len<.1){s+=len;continue}
+      const dx=(u-x)/len,dz=(v-z)/len,f=Math.max(0,Math.min(len,(j.x-x)*dx+(j.z-z)*dz)),run=dx*a.dx+dz*a.dz,d=Math.hypot(x+dx*f-j.x,z+dz*f-j.z)+(1-Math.abs(run))
+      if(d<best){best=d;at=s+f;sign=run<0?-1:1}
+      s+=len
+    }
+    const side=(b.dx*a.dz-b.dz*a.dx)*sign>0?8:4
+    return (edgesAt(way,Math.max(0,Math.min(s,at+sign*(b.width/2+3))))&side)!==0
+  }
   const ownTile=([x,z])=>Math.round(x/300)*300===t.x&&Math.round(z/300)*300===t.z
   const lotAt=(x,z)=>(t.lots||[]).some(l=>l.ring&&inRing(l.ring,x,z))
   const trackNear=(x,z,r)=>[...t.rails||[],...t.trams||[]].some(l=>lineGap(l,x,z)<r)
@@ -1287,6 +1303,26 @@ export function pavement(t,{snow=seasonCover.snow.value>0}={}){
         }
         else area(poly,h,color,on(way),.5,touch)
         paving=street=0
+      }
+    },
+    // B1964: the corners of the junctions this tile owns, rounded with asphalt where neither road has a pavement there
+    // (corner-rules.js); a drive's own surface where the two differ. Not on a bridge or a deck, over water, in a fork's
+    // entry or into a house.
+    *corners(free=()=>true){
+      for(const j of near()){
+        if(!ownTile([j.x,j.z]))continue
+        if(late())yield
+        for(const [a,b] of cornersOf(j.arms||none)){
+          if(!raised(a.way)||!raised(b.way)||pavedSide(a,b,j)||pavedSide(b,a,j))continue
+          const f=fillet([j.x,j.z],a,b)
+          if(!f)continue
+          const [x,z]=f.arc[f.arc.length>>1]
+          if(!free(x,z))continue
+          const way=lookOf(a.way).color===lookOf(b.way).color?(a.width>=b.width?a.way:b.way):a.width<b.width||lookOf(b.way).lined?a.way:b.way
+          paving=patternOf(way);street=codeOf(way,0,3)
+          for(let i=1;i<f.arc.length;i++)area([f.tip,f.arc[i-1],f.arc[i]],.06,lookOf(way).color,on(way),.5,patches(around(near(),null,x,z,4)))
+          paving=street=0
+        }
       }
     },
     // B1447: what makes a piece of a path or a street one for cyclists: the red or grey half of a divided path, the
