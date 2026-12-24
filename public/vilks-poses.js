@@ -1,5 +1,5 @@
-// B1798: how a figure stands in a Tiksu clip: twenty numbers, the same ones a player's own clip keeps of each moment
-// (tiksu-tape-rules.js), so that a pose of the scripts and one that was really struck go through one hand (tiksu-art.js).
+// B1798: how a figure stands in a Vilks clip: twenty numbers, the same ones a player's own clip keeps of each moment
+// (vilks-tape-rules.js), so that a pose of the scripts and one that was really struck go through one hand (vilks-art.js).
 // Pure, and nothing here makes garbage: a pose writes into the numbers it is given.
 // bx by bz: the trunk (+x leans back); dy: the whole figure up; hx hy: the head (+x looks up); the arms forward (x) and
 // out to the side (o), left and right; the elbows (f, fo); the thighs forward (l) and apart (lo); the knees (s, back is -).

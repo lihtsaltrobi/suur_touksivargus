@@ -35,7 +35,7 @@ export const exempt={
   game:'an untagged change',server:'the friends of an MP have their own app',
   care:'a chance meeting on the street',favour:'a chance meeting on the street',event:'a chance street event',gang:'a chance clash on the road',hitch:'a chance hitchhiker',
   finns:'a chance meeting by the harbour',seaboss:'an event everyone is told about when it starts',canvass:'found on the street: the bus moves about',
-  clip:'others\' likes and views of one\'s clip, the app Tiksu tells of it',
+  clip:'others\' likes and views of one\'s clip, the app Vilks tells of it',
   crewday:'the held districts, to the till of a gang',crewjob:'started in the gang\'s hideout, the app Jõuk tells of it',
   burglary:'a crime, not a job',rob:'a crime, not a job',police:'what an officer drops',pickup:'things lying about',gift:'a present from a player',santa:'a present from Santa',exam:'a prize paid once in a life',benefit:'a visit to the Töötukassa',
   poker:'the stakes of the table',insurance:'has its own app',dividend:'has its own app'

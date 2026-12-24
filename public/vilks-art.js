@@ -1,16 +1,16 @@
-// B1798: draws a Tiksu clip: a small scene of the game's own people, animals, cars and food with a camera of its own, on a
+// B1798: draws a Vilks clip: a small scene of the game's own people, animals, cars and food with a camera of its own, on a
 // canvas of its own (a second, small WebGL renderer), so the city's picture gets no draw call, texture or shader program
 // from it. One clip stands at a time; what it had on the graphics card goes when the next one comes. Nothing here runs by
-// itself: tiksu.js calls draw() while the app is open and the phone is up.
+// itself: vilks.js calls draw() while the app is open and the phone is up.
 import {T,box,orb,cyl,spire,group,bake,bakedGeometry,painted,shells,dispose,person,vehicle,white,ink} from './art.js'
 import {hinge} from './person-art.js'
 import {setHead} from './head-turn-rules.js'
 import {animal,pigeon} from './animals.js'
 import {gull} from './favours-art.js'
 import {patrolCar} from './patrol.js'
-import {pose,mix,size as poseSize} from './tiksu-poses.js'
-import {script,value,state,camera as aim,sample,wide,col,kinds,R,length} from './tiksu-rules.js'
-import {folk} from './tiksu-clips.js'
+import {pose,mix,size as poseSize} from './vilks-poses.js'
+import {script,value,state,camera as aim,sample,wide,col,kinds,R,length} from './vilks-rules.js'
+import {folk} from './vilks-clips.js'
 import {skiing} from './ski.js'
 import {enclosed} from './physics.js'
 
@@ -72,7 +72,7 @@ function thing(g,name,color){
   if(name==='pigeon'){const o=group(g);pigeon(o);return o}
   if(name==='gull')return gull(g)
   const o=group(g);if(!pieces[name])throw Error('no such thing: '+name)
-  pieces[name](o,color);return bake(o,'tiksu:'+name+(color??''))
+  pieces[name](o,color);return bake(o,'vilks:'+name+(color??''))
 }
 
 // ---- The places: a sky, a floor and a few things far enough behind to read at once.
@@ -140,12 +140,12 @@ function own(root){
       if(!g.boundingSphere)g.computeBoundingSphere()
       v.boundingSphere=g.boundingSphere;v.boundingBox=g.boundingBox;views.set(g,v)
     }
-    m.userData.tiksu=m.geometry;m.geometry=v;m.frustumCulled=false
+    m.userData.vilks=m.geometry;m.geometry=v;m.frustumCulled=false
   })
 }
 export function clear(){
   if(!now)return
-  now.root.traverse(m=>{if(m.userData.tiksu){m.geometry=m.userData.tiksu;delete m.userData.tiksu}})
+  now.root.traverse(m=>{if(m.userData.vilks){m.geometry=m.userData.vilks;delete m.userData.vilks}})
   for(const v of views.values())v.dispose()
   views.clear();dispose(now.root);now=null
 }
@@ -153,7 +153,7 @@ export function clear(){
 // ---- A script of the house.
 function stage(s,root){
   const place=places[s.set];if(!place)throw Error('no such place: '+s.set)
-  const back=group(root);place.draw(back);bake(back,'tiksu:'+s.set)
+  const back=group(root);place.draw(back);bake(back,'vilks:'+s.set)
   const cast={}
   for(const [name,a] of Object.entries(s.cast)){
     const o=a.o,q=cast[name]={a,o},parent=o.in?cast[o.in].joints.forearms[1]:o.on?cast[o.on].g:root
@@ -274,7 +274,7 @@ export function open(c){
   try{renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance',stencil:false})}catch{return false}
   renderer.debug.checkShaderErrors=false
   renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.NoToneMapping
-  scene=new T.Scene();scene.name='Tiksu';scene.background=new T.Color(0xa9d8f2)
+  scene=new T.Scene();scene.name='Vilks';scene.background=new T.Color(0xa9d8f2)
   lens=new T.PerspectiveCamera(46,9/16,.1,160)
   scene.add(new T.HemisphereLight(0xf2f7ff,0xa99a88,2.1))
   const sun=new T.DirectionalLight(0xfff3dd,2.5);sun.position.set(3,6,5);scene.add(sun)

@@ -1,7 +1,7 @@
-// B1798: Tiksu's own clips, as scripts: data only, drawn by tiksu-art.js. Everything in them is made up: the makers, the
+// B1798: Vilks's own clips, as scripts: data only, drawn by vilks-art.js. Everything in them is made up: the makers, the
 // words and the sounds; nobody real is in them.
 //
-// set: the place (tiksu-sets in tiksu-art.js). secs: how long it is before it loops, punch: when the joke lands.
+// set: the place (vilks-sets in vilks-art.js). secs: how long it is before it loops, punch: when the joke lands.
 // cast: who and what is in it. {who:'aino'} a person of `folk`, {animal,seed}, {ride,color}, {prop}. at: [x, z, turn, y]: metres to
 // the right and towards the camera, degrees (0 looks at the camera, 90 to the right), height. in: in that person's right
 // hand; on: goes along with that one (then x and -z are to its right and ahead of it); show:false: comes in later; size.
@@ -73,7 +73,7 @@ export const clips=[
   beats:[{t:0,say:'Lõpuks rahu ja vaikus',cam:[0,1.55,4.3,0,1.35,0],l:{pose:'offer'}},{t:1.8,l:{pose:'eat',turn:-20,over:.3}},{t:2.6,say:'',g:{pose:'fly',x:.55,z:.35,y:1.35,over:1.1}},
     {t:3.7,p:{show:false},p2:{show:true},g:{x:-.8,y:2.35,z:.6,turn:-60,over:1.1},l:{pose:'scared',turn:0}},{t:4.9,l:{pose:'facepalm'},g:{x:-3.4,y:3,over:.8}},
     {t:5.9,l:{show:false},p2:{show:false},g:{pose:'stand',x:.1,y:0,z:1.5,turn:0,over:0},say:'Pirukas: 5 tärni.',cam:[.1,.75,3.5,.1,.42,1.5]},{t:7.2,say:'Pirukas: 5 tärni.\nTulen homme uuesti.'}]},
-{id:'ymberringi',by:'ott',cap:'See juhtub iga päev',sound:'♪ Oodates · Kell tiksub',set:'stop',secs:11,punch:8.6,likes:6120,
+{id:'ymberringi',by:'ott',cap:'See juhtub iga päev',sound:'♪ Oodates · Kell vilksb',set:'stop',secs:11,punch:8.6,likes:6120,
   cast:{o:{who:'ott',at:[-.5,.3]},v:{ride:'Van',color:0x2f8f4e,at:[8,-2.3,-90],size:1.15}},
   beats:[{t:0,say:'Buss tuleb 1 min pärast',cam:[0,1.6,5.4,0,1.25,0],o:{pose:'phone'}},{t:2,say:'20 minutit hiljem:\n1 min pärast',o:{pose:'shiver'}},{t:4,say:'40 minutit hiljem:\n1 min pärast',o:{pose:'facepalm'}},
     {t:5.6,say:'Aitab, lähen jala.',o:{pose:'walk',turn:-90,x:-.8,over:1.3}},{t:7,v:{x:-9,over:2.6}},{t:7.8,say:'Buss tuli.',o:{pose:'cheer',turn:90}},{t:9,say:'Buss tuli.\nBuss läks.',o:{pose:'facepalm',turn:0}}]},

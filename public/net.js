@@ -119,7 +119,7 @@ export function connect(player,event,onContact,notice){
     if(m.arrest){if(m.arrest.on===true)net.arrestOn=true;net.onArrest?.(m.arrest)}
     // B1740: the players' gangs (crew.js): everyone's names and districts, this player's own.
     if(m.crews||m.crew){if(net.onCrew){if(m.crews)net.onCrews(m.crews);if(m.crew)net.onCrew(m.crew)}else (net.crewEarly??=[]).push(m)}
-    if(m.tiksu)net.onTiksu?.(m.tiksu) // B1798: the short-video app (tiksu.js)
+    if(m.vilks)net.onVilks?.(m.vilks) // B1798: the short-video app (vilks.js)
     if(m.tookassa)net.onTookassa?.(m.tookassa) // B1698: the job and the health insurance (tookassa.js)
     if(m.fine)net.onFine?.(m.fine) // B1695: what a speeding fine took (fines.js)
     if(m.poker){if(m.poker.on===true)net.pokerOn=true;net.onPoker?.(m.poker)} // B1631: the server runs the poker table (plugins/poker)

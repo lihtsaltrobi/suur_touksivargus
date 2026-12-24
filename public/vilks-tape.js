@@ -1,18 +1,19 @@
-// B1798: what a player's own Tiksu clip is made of. Eight times a second the last seven seconds of what they did go into a
-// ring of whole numbers of a fixed size (tiksu-rules.js cols: where they are, how they stand, what they ride), over the
+// B1798: what a player's own Vilks clip is made of. Eight times a second the last seven seconds of what they did go into a
+// ring of whole numbers of a fixed size (vilks-rules.js cols: where they are, how they stand, what they ride), over the
 // oldest: no picture, no sound, nothing of anybody else, and it leaves the page only when they post it. After a trick, a
 // crash, a chase shaken off or a robbery the ring is copied once and offered: "Postita klipp" in the app.
-import {R,cols,wide,col,bound,scale,kinds} from './tiksu-rules.js'
-import {names as poseNames} from './tiksu-poses.js'
+import {R,cols,wide,col,bound,scale,kinds} from './vilks-rules.js'
+import {names as poseNames} from './vilks-poses.js'
 import {crimes} from './chase.js'
 import {skiing} from './ski.js'
+import {onHorse} from './riding-rules.js'
 import {toast} from './hud.js'
 import {G,onSetup,onFrame,testApi,p,w,phoneApp,copter,floor} from './game.js'
 
 const ring=new Int32Array(R.most*wide),rides=Array(R.most).fill(''),paints=new Int32Array(R.most),hip=.91
 let fell=false,head=0,kept=0,due=0,air=0,chased=0,caught=-1e9,pending=null,told=-1e9
 export const tape={draft:null,held:false,offered:0} // held: the app shows the draft, no other takes its place
-export const listeners=[] // fn(draft): tiksu.js shows it
+export const listeners=[] // fn(draft): vilks.js shows it
 // Numbers by their column, held within what the server takes. Angles come back into one turn.
 function set(o,i,v){
   if(!Number.isFinite(v))v=0
@@ -61,12 +62,13 @@ function cut(){
     f[k*wide]-=at[0];f[k*wide+1]-=at[1];f[k*wide+2]-=at[2];f[k*wide+col.g]-=at[1]
     if(rides[s]){ride=rides[s];color=paints[s]<0?null:paints[s]}
   }
+  if(onHorse(ride))return null // the stage has no horse yet
   return {kind,n,hit,ride,color,f,look:p.look&3,profile:p.profile?{...p.profile}:{},at:Date.now()}
 }
 function offer(){
   const d=cut();if(!d||tape.held)return
-  tape.draft=d;tape.offered++;phoneApp?.mark('tiksu',1);for(const fn of listeners)fn(d)
-  if(G.elapsed-told>75){told=G.elapsed;toast('Klipp valmis: '+kinds[d.kind].name+'. Postita klipp: telefon (O), äpp Tiksu')}
+  tape.draft=d;tape.offered++;phoneApp?.mark('vilks',1);for(const fn of listeners)fn(d)
+  if(G.elapsed-told>75){told=G.elapsed;toast('Klipp valmis: '+kinds[d.kind].name+'. Postita klipp: telefon (O), äpp Vilks')}
 }
 onFrame(598.4,dt=>{
   if((due-=dt)>0)return
@@ -95,4 +97,4 @@ onSetup(()=>w.events?.addEventListener('deed',({detail:d})=>{
   else if(d.kind==='arrest'||d.kind==='down')caught=G.elapsed
   else if(d.kind==='crime'&&d.crime===crimes.robbery)mark('rob')
 }))
-testApi({tiksuTape:{mark,clear,get draft(){return tape.draft},get kept(){return kept},get pending(){return pending},ring,cols,wide,get offered(){return tape.offered}}})
+testApi({vilksTape:{mark,clear,get draft(){return tape.draft},get kept(){return kept},get pending(){return pending},ring,cols,wide,get offered(){return tape.offered}}})

@@ -1,38 +1,38 @@
-// B1798: what the short-video app Tiksu keeps (rules: public/tiksu-rules.js; who may ask what: server/msg/tiksu.mjs): the
+// B1798: what the short-video app Vilks keeps (rules: public/vilks-rules.js; who may ask what: server/msg/vilks.mjs): the
 // players' clips (rows of whole numbers, no pictures), one like and one view of an identity (B1368) for a clip, ready
 // comments by their number, and what others' likes and views brought the maker. In its own tables of the shared database
 // file, so the nightly backup takes them along. An identity never goes out of here.
 import {DatabaseSync} from 'node:sqlite'
 import {migrate} from './migrate.mjs'
-import {R,kinds,capText,badTape,keyOf,own,theirs,validSay} from '../public/tiksu-rules.js'
+import {R,kinds,capText,badTape,keyOf,own,theirs,validSay} from '../public/vilks-rules.js'
 import {vehicles} from '../public/physics.js'
 import {skiing} from '../public/ski.js'
 import {validColor} from './state.mjs'
 
 export const dayOf=now=>Math.floor((now+2*3600e3)/864e5) // a real day in Tallinn, as crew.mjs has it
 const fail=error=>({error})
-export function tiksuStore(path,money=null){
+export function vilksStore(path,money=null){
   const db=new DatabaseSync(path||':memory:')
   db.exec('PRAGMA busy_timeout=2000')
-  migrate(db,'tiksu',[`
-    CREATE TABLE IF NOT EXISTS tiksu_clips(id INTEGER PRIMARY KEY AUTOINCREMENT, who TEXT NOT NULL, name TEXT NOT NULL, caption TEXT NOT NULL, kind TEXT NOT NULL, data TEXT NOT NULL, at INTEGER NOT NULL);
-    CREATE INDEX IF NOT EXISTS tiksu_clips_who ON tiksu_clips(who);
-    CREATE TABLE IF NOT EXISTS tiksu_likes(clip TEXT NOT NULL, who TEXT NOT NULL, live INTEGER NOT NULL, at INTEGER NOT NULL, PRIMARY KEY(clip,who));
-    CREATE TABLE IF NOT EXISTS tiksu_views(clip TEXT NOT NULL, who TEXT NOT NULL, PRIMARY KEY(clip,who));
-    CREATE TABLE IF NOT EXISTS tiksu_talk(id INTEGER PRIMARY KEY AUTOINCREMENT, clip TEXT NOT NULL, who TEXT NOT NULL, name TEXT NOT NULL, say INTEGER NOT NULL, at INTEGER NOT NULL, UNIQUE(clip,who,say));
-    CREATE TABLE IF NOT EXISTS tiksu_makers(who TEXT PRIMARY KEY, day INTEGER NOT NULL, posts INTEGER NOT NULL DEFAULT 0, last INTEGER NOT NULL DEFAULT 0, points INTEGER NOT NULL DEFAULT 0, paid INTEGER NOT NULL DEFAULT 0, likes INTEGER NOT NULL DEFAULT 0, fame INTEGER NOT NULL DEFAULT 0, owed INTEGER NOT NULL DEFAULT 0)`])
+  migrate(db,'vilks',[`
+    CREATE TABLE IF NOT EXISTS vilks_clips(id INTEGER PRIMARY KEY AUTOINCREMENT, who TEXT NOT NULL, name TEXT NOT NULL, caption TEXT NOT NULL, kind TEXT NOT NULL, data TEXT NOT NULL, at INTEGER NOT NULL);
+    CREATE INDEX IF NOT EXISTS vilks_clips_who ON vilks_clips(who);
+    CREATE TABLE IF NOT EXISTS vilks_likes(clip TEXT NOT NULL, who TEXT NOT NULL, live INTEGER NOT NULL, at INTEGER NOT NULL, PRIMARY KEY(clip,who));
+    CREATE TABLE IF NOT EXISTS vilks_views(clip TEXT NOT NULL, who TEXT NOT NULL, PRIMARY KEY(clip,who));
+    CREATE TABLE IF NOT EXISTS vilks_talk(id INTEGER PRIMARY KEY AUTOINCREMENT, clip TEXT NOT NULL, who TEXT NOT NULL, name TEXT NOT NULL, say INTEGER NOT NULL, at INTEGER NOT NULL, UNIQUE(clip,who,say));
+    CREATE TABLE IF NOT EXISTS vilks_makers(who TEXT PRIMARY KEY, day INTEGER NOT NULL, posts INTEGER NOT NULL DEFAULT 0, last INTEGER NOT NULL DEFAULT 0, points INTEGER NOT NULL DEFAULT 0, paid INTEGER NOT NULL DEFAULT 0, likes INTEGER NOT NULL DEFAULT 0, fame INTEGER NOT NULL DEFAULT 0, owed INTEGER NOT NULL DEFAULT 0)`])
   const q=s=>db.prepare(s),S={
-    clip:q('SELECT * FROM tiksu_clips WHERE id=?'),add:q('INSERT INTO tiksu_clips(who,name,caption,kind,data,at) VALUES (?,?,?,?,?,?)'),
-    list:q("SELECT id,who,name,caption,kind,at FROM tiksu_clips ORDER BY id DESC LIMIT ?"),ofWho:q('SELECT id FROM tiksu_clips WHERE who=? ORDER BY id'),all:q('SELECT id FROM tiksu_clips ORDER BY id'),
-    out:q('DELETE FROM tiksu_clips WHERE id=?'),noLikes:q('DELETE FROM tiksu_likes WHERE clip=?'),noViews:q('DELETE FROM tiksu_views WHERE clip=?'),noTalk:q('DELETE FROM tiksu_talk WHERE clip=?'),
-    likeOf:q('SELECT live FROM tiksu_likes WHERE clip=? AND who=?'),like:q('INSERT INTO tiksu_likes(clip,who,live,at) VALUES (?,?,1,?)'),live:q('UPDATE tiksu_likes SET live=? WHERE clip=? AND who=?'),
-    likes:q('SELECT COUNT(*) n FROM tiksu_likes WHERE clip=? AND live=1'),views:q('SELECT COUNT(*) n FROM tiksu_views WHERE clip=?'),talks:q('SELECT COUNT(*) n FROM tiksu_talk WHERE clip=?'),
-    allLikes:q('SELECT clip,COUNT(*) n FROM tiksu_likes WHERE live=1 GROUP BY clip'),allTalk:q('SELECT clip,COUNT(*) n FROM tiksu_talk GROUP BY clip'),allViews:q('SELECT clip,COUNT(*) n FROM tiksu_views GROUP BY clip'),mine:q('SELECT clip FROM tiksu_likes WHERE who=? AND live=1'),
-    view:q('INSERT OR IGNORE INTO tiksu_views(clip,who) VALUES (?,?)'),
-    say:q('INSERT OR IGNORE INTO tiksu_talk(clip,who,name,say,at) VALUES (?,?,?,?,?)'),said:q('SELECT COUNT(*) n FROM tiksu_talk WHERE clip=? AND who=?'),
-    talk:q('SELECT name,say,at FROM tiksu_talk WHERE clip=? ORDER BY id DESC LIMIT ?'),trim:q('DELETE FROM tiksu_talk WHERE clip=? AND id NOT IN (SELECT id FROM tiksu_talk WHERE clip=? ORDER BY id DESC LIMIT ?)'),
-    maker:q('SELECT * FROM tiksu_makers WHERE who=?'),made:q('INSERT INTO tiksu_makers(who,day) VALUES (?,?)'),
-    save:q('UPDATE tiksu_makers SET day=?,posts=?,last=?,points=?,paid=?,likes=?,fame=?,owed=? WHERE who=?')
+    clip:q('SELECT * FROM vilks_clips WHERE id=?'),add:q('INSERT INTO vilks_clips(who,name,caption,kind,data,at) VALUES (?,?,?,?,?,?)'),
+    list:q("SELECT id,who,name,caption,kind,at FROM vilks_clips ORDER BY id DESC LIMIT ?"),ofWho:q('SELECT id FROM vilks_clips WHERE who=? ORDER BY id'),all:q('SELECT id FROM vilks_clips ORDER BY id'),
+    out:q('DELETE FROM vilks_clips WHERE id=?'),noLikes:q('DELETE FROM vilks_likes WHERE clip=?'),noViews:q('DELETE FROM vilks_views WHERE clip=?'),noTalk:q('DELETE FROM vilks_talk WHERE clip=?'),
+    likeOf:q('SELECT live FROM vilks_likes WHERE clip=? AND who=?'),like:q('INSERT INTO vilks_likes(clip,who,live,at) VALUES (?,?,1,?)'),live:q('UPDATE vilks_likes SET live=? WHERE clip=? AND who=?'),
+    likes:q('SELECT COUNT(*) n FROM vilks_likes WHERE clip=? AND live=1'),views:q('SELECT COUNT(*) n FROM vilks_views WHERE clip=?'),talks:q('SELECT COUNT(*) n FROM vilks_talk WHERE clip=?'),
+    allLikes:q('SELECT clip,COUNT(*) n FROM vilks_likes WHERE live=1 GROUP BY clip'),allTalk:q('SELECT clip,COUNT(*) n FROM vilks_talk GROUP BY clip'),allViews:q('SELECT clip,COUNT(*) n FROM vilks_views GROUP BY clip'),mine:q('SELECT clip FROM vilks_likes WHERE who=? AND live=1'),
+    view:q('INSERT OR IGNORE INTO vilks_views(clip,who) VALUES (?,?)'),
+    say:q('INSERT OR IGNORE INTO vilks_talk(clip,who,name,say,at) VALUES (?,?,?,?,?)'),said:q('SELECT COUNT(*) n FROM vilks_talk WHERE clip=? AND who=?'),
+    talk:q('SELECT name,say,at FROM vilks_talk WHERE clip=? ORDER BY id DESC LIMIT ?'),trim:q('DELETE FROM vilks_talk WHERE clip=? AND id NOT IN (SELECT id FROM vilks_talk WHERE clip=? ORDER BY id DESC LIMIT ?)'),
+    maker:q('SELECT * FROM vilks_makers WHERE who=?'),made:q('INSERT INTO vilks_makers(who,day) VALUES (?,?)'),
+    save:q('UPDATE vilks_makers SET day=?,posts=?,last=?,points=?,paid=?,likes=?,fame=?,owed=? WHERE who=?')
   }
   const tx=fn=>{db.exec('BEGIN IMMEDIATE');try{const r=fn();db.exec('COMMIT');return r}catch(e){db.exec('ROLLBACK');throw e}}
   // The maker's row brought to today: a new day counts anew, what is still due stays.
@@ -66,7 +66,7 @@ export function tiksuStore(path,money=null){
   // The purse has a transaction of its own (another connection to the same file), so it is asked after ours.
   function pay(got,now){
     if(!got||!got.money)return got
-    try{got.state=money?.earn(got.who,got.money,now,'clip')??null}catch(e){console.error('tiksu pay',e.message)}
+    try{got.state=money?.earn(got.who,got.money,now,'clip')??null}catch(e){console.error('vilks pay',e.message)}
     if(!got.state)got.money=0
     return got
   }

@@ -1,15 +1,15 @@
-// B1798: Tiksu: the house's scripts, a player's tape, the store (limits, likes once, the day's money, restart) and what a
+// B1798: Vilks: the house's scripts, a player's tape, the store (limits, likes once, the day's money, restart) and what a
 // page may ask.
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {mkdtempSync,rmSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
-import * as Q from '../public/tiksu-rules.js'
-import {clips,makers,folk} from '../public/tiksu-clips.js'
-import {isPose,pose,mix,size,names} from '../public/tiksu-poses.js'
-import {tiksuStore,dayOf} from '../server/tiksu.mjs'
-import {tiksuField,tiksuHello} from '../server/msg/tiksu.mjs'
+import * as Q from '../public/vilks-rules.js'
+import {clips,makers,folk} from '../public/vilks-clips.js'
+import {isPose,pose,mix,size,names} from '../public/vilks-poses.js'
+import {vilksStore,dayOf} from '../server/vilks.mjs'
+import {vilksField,vilksHello} from '../server/msg/vilks.mjs'
 import {moneyStore,start} from '../server/money.mjs'
 import {capOf} from '../public/earn-rules.js'
 
@@ -78,14 +78,14 @@ test('a tape glides between samples and turns the short way',()=>{
 })
 
 function world(o={}){
-  const tmp=mkdtempSync(join(tmpdir(),'touks-tiksu-')),path=join(tmp,'g.sqlite'),g={path,now:T0,sent:[]}
-  g.open=()=>{g.money=moneyStore(path,{MONEY_EARN_BURST:'5000'});g.tiksu=tiksuStore(path,g.money);g.w={peers:g.w?.peers||new Map(),send:(s,m)=>g.sent.push([s.id,m]),money:g.money,tiksu:g.tiksu,...o}}
-  g.close=()=>{g.money.close();g.tiksu.close()}
+  const tmp=mkdtempSync(join(tmpdir(),'touks-vilks-')),path=join(tmp,'g.sqlite'),g={path,now:T0,sent:[]}
+  g.open=()=>{g.money=moneyStore(path,{MONEY_EARN_BURST:'5000'});g.vilks=vilksStore(path,g.money);g.w={peers:g.w?.peers||new Map(),send:(s,m)=>g.sent.push([s.id,m]),money:g.money,vilks:g.vilks,...o}}
+  g.close=()=>{g.money.close();g.vilks.close()}
   g.open()
   g.join=name=>{
     const id=g.w.peers.size+1,s={id,money:{tab:'tab-aaaaaaaa'}},p={id,uid:'u-'+name,name,look:1,profile:{hair:2}},c={credits:1000}
     g.money.open(p.uid,'tab-aaaaaaaa',T0);g.w.peers.set(s,p)
-    const ask=(q,gap=1000)=>{g.now+=gap;g.sent.length=0;tiksuField.tiksu({tiksu:q},{s,p,now:g.now,c,w:g.w});return g.sent.filter(([i,m])=>i===id&&m.tiksu).at(-1)?.[1].tiksu}
+    const ask=(q,gap=1000)=>{g.now+=gap;g.sent.length=0;vilksField.vilks({vilks:q},{s,p,now:g.now,c,w:g.w});return g.sent.filter(([i,m])=>i===id&&m.vilks).at(-1)?.[1].vilks}
     return {id,s,p,c,ask,cash:()=>g.money.state(p.uid,g.now).cash,post:(t=tape(),gap=R.gap)=>ask({post:t},gap)}
   }
   g.done=()=>{g.close();rmSync(tmp,{recursive:true,force:true})}
@@ -130,13 +130,13 @@ test('one like an identity; taken back and given again it pays once; not one\'s 
 })
 test('views: one an identity, one\'s own nothing, five a euro',()=>{
   const g=world(),a=g.join('Mari'),id=a.post().posted
-  a.ask({seen:id});assert.equal(g.tiksu.counts(id).views,0)
-  for(let i=0;i<5;i++){const b=g.join('V'+i);b.ask({seen:id});b.ask({seen:id});assert.equal(g.tiksu.counts(id).views,i+1);assert.equal(a.cash(),start+(i===4?1:0))}
+  a.ask({seen:id});assert.equal(g.vilks.counts(id).views,0)
+  for(let i=0;i<5;i++){const b=g.join('V'+i);b.ask({seen:id});b.ask({seen:id});assert.equal(g.vilks.counts(id).views,i+1);assert.equal(a.cash(),start+(i===4?1:0))}
   g.done()
 })
 test('no more than the day\'s money and reputation, whatever comes; the next day counts anew',()=>{
   const g=world(),a=g.join('Mari'),id=a.post().posted;let fame=0
-  const fans=(n,k,clip)=>{for(let i=0;i<n;i++){g.join(k+i).ask({like:clip},200);for(const [to,m] of g.sent)if(to===a.id&&m.tiksu?.paid)fame+=m.tiksu.paid.fame}}
+  const fans=(n,k,clip)=>{for(let i=0;i<n;i++){g.join(k+i).ask({like:clip},200);for(const [to,m] of g.sent)if(to===a.id&&m.vilks?.paid)fame+=m.vilks.paid.fame}}
   fans(30,'F',id);assert.equal(a.cash(),start+R.money);assert.equal(fame,R.fame);assert.equal(a.ask({feed:true}).feed.today.money,R.money)
   g.now+=day;fans(3,'G',id);assert.equal(a.cash(),start+R.money+6);assert.equal(fame,R.fame+1)
   assert.ok(capOf('clip').each<=R.money&&capOf('clip').hour>=R.money);assert.equal(dayOf(Date.UTC(2026,0,1,22)),dayOf(Date.UTC(2026,0,2,1)));g.done()
@@ -144,18 +144,18 @@ test('no more than the day\'s money and reputation, whatever comes; the next day
 test('the maker who is away: the money is in the purse, the reputation is told once at the next join',()=>{
   const g=world(),a=g.join('Mari'),id=a.post().posted;g.w.peers.delete(a.s)
   for(let i=0;i<R.likesPerFame;i++)g.join('F'+i).ask({like:id})
-  assert.equal(a.cash(),start+6);g.sent.length=0;tiksuHello(g.w,a.s,a.p,g.now);assert.equal(g.sent[0][1].tiksu.paid.fame,1)
-  g.sent.length=0;tiksuHello(g.w,a.s,a.p,g.now);assert.equal(g.sent.length,0);g.done()
+  assert.equal(a.cash(),start+6);g.sent.length=0;vilksHello(g.w,a.s,a.p,g.now);assert.equal(g.sent[0][1].vilks.paid.fame,1)
+  g.sent.length=0;vilksHello(g.w,a.s,a.p,g.now);assert.equal(g.sent.length,0);g.done()
 })
 test('comments: only ready ones, each once, three a player, the newest kept',()=>{
   const g=world(),a=g.join('Mari'),r=a.ask({say:{id:'s:kohuke',n:3}});assert.deepEqual(r.talk.list,[{name:'Mari',say:3}]);assert.equal(r.n.talk,1)
   assert.match(a.ask({say:{id:'s:kohuke',n:3}}).error,/juba/);a.ask({say:{id:'s:kohuke',n:4}});a.ask({say:{id:'s:kohuke',n:5}});assert.ok(a.ask({say:{id:'s:kohuke',n:6}}).error)
   for(let i=0;i<R.talk;i++)g.join('T'+i).ask({say:{id:'s:kohuke',n:i%Q.says.length}})
-  assert.equal(g.tiksu.talk('s:kohuke').list.length,R.talk);g.done()
+  assert.equal(g.vilks.talk('s:kohuke').list.length,R.talk);g.done()
 })
 test('a share reaches the one it was sent to, not too often, and only a clip that is there',()=>{
   const g=world(),a=g.join('Mari'),b=g.join('Jüri');g.join('Peeter')
-  assert.equal(a.ask({send:{id:'s:kohuke',to:b.id}},5000).sent.name,'Jüri');assert.deepEqual(g.sent.filter(([,m])=>m.tiksu.got).map(([i,m])=>[i,m.tiksu.got]),[[b.id,{id:'s:kohuke',by:'Mari'}]])
+  assert.equal(a.ask({send:{id:'s:kohuke',to:b.id}},5000).sent.name,'Jüri');assert.deepEqual(g.sent.filter(([,m])=>m.vilks.got).map(([i,m])=>[i,m.vilks.got]),[[b.id,{id:'s:kohuke',by:'Mari'}]])
   assert.match(a.ask({send:{id:'s:tuisk',to:b.id}},500).error,/Oota/);assert.match(a.ask({send:{id:'s:kohuke',to:b.id}},5000).error,/juba/)
   for(const to of [a.id,99,'2',null])assert.ok(a.ask({send:{id:'s:kohuke',to}},5000).error);assert.ok(a.ask({send:{id:'p:5',to:b.id}},5000).error);g.done()
 })

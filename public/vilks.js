@@ -1,10 +1,10 @@
-// B1798: Tiksu, the phone's short-video app. One clip fills the glass and loops; the next one slides up at a swipe, the
-// wheel or the arrow keys, a tap stops it. The clips are small scenes the game draws itself (tiksu-art.js): the house's are
-// scripts (tiksu-clips.js), a player's the numbers of what they did (tiksu-tape.js). While the app is not on the glass there
+// B1798: Vilks, the phone's short-video app. One clip fills the glass and loops; the next one slides up at a swipe, the
+// wheel or the arrow keys, a tap stops it. The clips are small scenes the game draws itself (vilks-art.js): the house's are
+// scripts (vilks-clips.js), a player's the numbers of what they did (vilks-tape.js). While the app is not on the glass there
 // is no timer, no hook and no drawing: show(false) stops the loop, throws the scene away and takes the picture off.
-import {R,says,kinds,capText,count,keyOf,own,feed,state,validSay} from './tiksu-rules.js'
-import {clips,clipBy,makers} from './tiksu-clips.js'
-import {tape as mine,listeners} from './tiksu-tape.js'
+import {R,says,kinds,capText,count,keyOf,own,feed,state,validSay} from './vilks-rules.js'
+import {clips,clipBy,makers} from './vilks-clips.js'
+import {tape as mine,listeners} from './vilks-tape.js'
 import {el,mount,button,iconButton,actions,input,heading,note,row,list,avatar,empty} from './phone-ui.js'
 import {toast} from './hud.js'
 import * as sound from './sound.js'
@@ -14,7 +14,7 @@ let box,art=null,on=false,raf=0,line=[],at=0,now=null,paused=false,t=0,last=0,dr
 let data={list:[],house:{},liked:[],today:null},talk={id:'',list:[]}
 const seen=new Set(),tapes=new Map(),ui={},still=matchMedia('(prefers-reduced-motion:reduce)'),rate=1000/30
 const players=()=>data.list.map(c=>c.id)
-const send=o=>net.online?net.send({tiksu:o}):toast('Pole ühendust')
+const send=o=>net.online?net.send({vilks:o}):toast('Pole ühendust')
 // Everything the overlay says about one clip.
 export function about(id){
   if(id==='draft'){const d=mine.draft;return {id,name:'Sina',cap:'',sound:'Eelvaade: '+kinds[d?.kind]?.name,likes:0,talk:0,draft:true}}
@@ -38,7 +38,7 @@ function tick(time){
   if(t>=now.secs){t%=now.secs}
   if(time-drawnAt<rate-4)return
   drawnAt=Math.max(time-rate,drawnAt+rate);art.draw(t);words()
-  if(seenFor>3&&!seen.has(wanted)){seen.add(wanted);const a=about(wanted);if(a&&!a.house&&!a.mine&&!a.draft&&net.online)net.send({tiksu:{seen:wanted}})}
+  if(seenFor>3&&!seen.has(wanted)){seen.add(wanted);const a=about(wanted);if(a&&!a.house&&!a.mine&&!a.draft&&net.online)net.send({vilks:{seen:wanted}})}
 }
 function words(){
   const s=state(now.said,t).text
@@ -58,9 +58,9 @@ function put(id,way=0){
     const s=ui.still;s.width=ui.live.width;s.height=ui.live.height;art.draw(tOld);s.getContext('2d').drawImage(ui.live,0,0);s.hidden=false
   }
   waiting=!c
-  if(!c){if(net.online)net.send({tiksu:{get:id}});ui.say.textContent='Laen…';ui.say.hidden=false;now=null;art.clear();ui.live.hidden=true}
+  if(!c){if(net.online)net.send({vilks:{get:id}});ui.say.textContent='Laen…';ui.say.hidden=false;now=null;art.clear();ui.live.hidden=true}
   else{
-    try{now=art.load(c)}catch(e){console.error('tiksu',id,e);now=null;return}
+    try{now=art.load(c)}catch(e){console.error('vilks',id,e);now=null;return}
     ui.live.hidden=false;fit();art.draw(0);words()
   }
   if(way&&!still.matches){
@@ -74,7 +74,7 @@ let tOld=0
 // The numbers of the next player's clip are asked for beforehand.
 function ahead(){
   const id=line[(at+1)%line.length],k=id&&keyOf(id)
-  if(k&&!k.own&&!tapes.has(id)&&net.online)net.send({tiksu:{get:id}})
+  if(k&&!k.own&&!tapes.has(id)&&net.online)net.send({vilks:{get:id}})
 }
 export function next(way){
   if(!on||!line.length||wanted==='draft'&&!way)return
@@ -129,7 +129,7 @@ function draftUi(){
     const d=mine.draft;if(!d||posting)return
     if(!net.online)return n.textContent='Pole ühendust'
     const {look,profile,at,...o}=d;posting=true;go.disabled=true;send({post:{...o,cap:capText(cap.value)}})
-  },'go','send'),away=button('Viska ära',()=>{mine.draft=null;phoneApp.mark('tiksu',0);put(line[at]??own(clips[0].id))})
+  },'go','send'),away=button('Viska ära',()=>{mine.draft=null;phoneApp.mark('vilks',0);put(line[at]??own(clips[0].id))})
   ui.draft=el('div','tk-draft',el('b','','Sinu klipp'),ideas,cap,actions(away,go),n);ui.draft.hidden=true
   Object.assign(ui,{caption:cap,ideas,go,note:n})
 }
@@ -151,7 +151,7 @@ function got(m){
   if(m.n){const c=data.list.find(q=>q.id===m.n.id);if(c)Object.assign(c,{likes:m.n.likes,talk:m.n.talk,views:m.n.views});else data.house[m.n.id]=[m.n.likes,m.n.talk]}
   if(m.talk){talk=m.talk;if(on&&sheet==='talk')drawSheet()}
   if(m.sent){toast('Klipp saadetud: '+m.sent.name);if(on)closeSheet()}
-  if(m.got){gift={id:m.got.id,by:m.got.by};phoneApp.mark('tiksu',1);sound.ping();toast(m.got.by+' saatis sulle klipi. Vaata: telefon (O), äpp Tiksu');if(on){send({feed:true})}}
+  if(m.got){gift={id:m.got.id,by:m.got.by};phoneApp.mark('vilks',1);sound.ping();toast(m.got.by+' saatis sulle klipi. Vaata: telefon (O), äpp Vilks');if(on){send({feed:true})}}
   if(m.posted){mine.draft=null;posting=false;drafted=false;toast('Klipp on üleval!');if(on){line=[m.posted,...line.filter(k=>k!==m.posted)];at=0;put(m.posted)}}
   if(m.gone&&on){line=line.filter(k=>k!==m.gone);at%=line.length;if(wanted===m.gone)put(line[at])}
   if(m.paid){for(let i=0;i<m.paid.fame;i++)deed('clip');const bits=[m.paid.money&&'+€'+m.paid.money,m.paid.fame&&'+'+m.paid.fame+' mainet'].filter(Boolean);if(bits.length)toast('Sinu klippi vaadatakse: '+bits.join(' · '))}
@@ -177,30 +177,30 @@ async function show(v){
     if(ui.live){ui.still.hidden=true;ui.still.width=ui.still.height=1;ui.live.hidden=true}
     closeSheet();art?.clear();return
   }
-  phoneApp.mark('tiksu',0)
+  phoneApp.mark('vilks',0)
   if(!line.length){line=feed(players(),seen);at=0}
   else{at=(at+1)%line.length} // open again: something new
   ui.say.hidden=true
   try{
-    art??=await import('./tiksu-art.js')
+    art??=await import('./vilks-art.js')
     if(!on)return
     if(!art.open(ui.live)){ui.say.textContent='See brauser ei jaksa praegu klippe näidata.';ui.say.hidden=false;return}
     if(!compiled){ // the first clip waits for its shaders without holding up the city
-      ui.say.textContent='Tiksu ärkab…';ui.say.hidden=false
+      ui.say.textContent='Vilks ärkab…';ui.say.hidden=false
       if(mine.draft)preview();else put(line[at])
       const c=now,id=wanted;now=null;ui.live.hidden=true;await art.compile();compiled=true
       if(!on)return
       if(c&&!now&&wanted===id){now=c;ui.live.hidden=false;said=null} // unless another was swiped to meanwhile
     }else if(mine.draft)preview();else put(line[at])
-  }catch(e){console.error('tiksu',e);return}
+  }catch(e){console.error('vilks',e);return}
   last=performance.now();drawnAt=0;if(!raf)raf=requestAnimationFrame(tick)
   if(net.online)send({feed:true})
 }
 let compiled=false
 
 onSetup(()=>{
-  ({box}=mount('tiksu','Tiksu'))
-  phoneApp.addApp('tiksu',{title:'Tiksu',el:box,show})
+  ({box}=mount('vilks','Vilks'))
+  phoneApp.addApp('vilks',{title:'Vilks',el:box,show})
   const live=el('canvas','tk-live'),old=el('canvas','tk-still');old.hidden=live.hidden=true
   const small=()=>el('small','');Object.assign(ui,{live,still:old,say:el('p','tk-say'),pause:el('span','tk-pause'),likes:small(),talks:small(),who:el('span','tk-who'),name:el('b'),cap:el('p'),sound:small(),views:small()})
   ui.like=iconButton('heart','Meeldib?',like);ui.like.setAttribute('aria-pressed',false)
@@ -222,18 +222,18 @@ onSetup(()=>{
   box.addEventListener('wheel',e=>{if(sheet&&ui.sheet.contains(e.target))return;e.preventDefault();const n=performance.now();if(wanted==='draft'||Math.abs(e.deltaY)<8||n-wheeled<420)return;wheeled=n;closeSheet();next(e.deltaY>0?1:-1)},{passive:false})
   box.addEventListener('keydown',e=>{if(keys(e)){e.preventDefault();e.stopPropagation()}})
   listeners.push(()=>{drafted=false;if(on&&wanted!=='draft')overlay()})
-  net.onTiksu=got
+  net.onVilks=got
 })
 // Arrows up and down and the space bar; W, A, S, D and the arrows left and right walk on (docs/phone.md).
 function keys(e){
-  if(!on||!phoneApp.open||phoneApp.app!=='tiksu'||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName))return false
+  if(!on||!phoneApp.open||phoneApp.app!=='vilks'||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName))return false
   if(e.code==='ArrowDown'||e.code==='ArrowUp'){if(!e.repeat&&wanted!=='draft'){closeSheet();next(e.code==='ArrowDown'?1:-1)}return true}
   if(e.code==='Space'&&e.target?.tagName!=='BUTTON'){if(!e.repeat)pause();return true}
   if(e.code==='Escape'&&sheet){closeSheet();return true}
   return false
 }
 onKey(9.7,e=>{if(!keys(e))return false;e.preventDefault();return true})
-testApi({tiksu:{get on(){return on},get wanted(){return wanted},get line(){return line},get data(){return data},get t(){return t},get paused(){return paused},get running(){return !!raf},get said(){return said},
+testApi({vilks:{get on(){return on},get wanted(){return wanted},get line(){return line},get data(){return data},get t(){return t},get paused(){return paused},get running(){return !!raf},get said(){return said},
   facts:()=>art?.facts()||null,next,pause,preview,about,
   // One clip held at one moment, for looking at it.
   hold(id,s){const i=line.indexOf(id);if(i>=0)at=i;put(id);t=s;paused=true;art.draw(s);words();return now?.secs},send}})

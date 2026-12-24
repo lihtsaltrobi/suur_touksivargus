@@ -1,8 +1,8 @@
-// B1798: Tiksu, the short-video app of the game's phone: the rules that the server, the page and the tests share. The clips
-// of the house are scripts (tiksu-clips.js); a player's clip is a tape: the numbers of the last seconds of what they did
-// (tiksu-tape.js), never a picture. Drawing: tiksu-art.js; the app: tiksu.js; what is kept: server/tiksu.mjs.
-import {clips,clipBy} from './tiksu-clips.js'
-import {names as poseNames} from './tiksu-poses.js'
+// B1798: Vilks, the short-video app of the game's phone: the rules that the server, the page and the tests share. The clips
+// of the house are scripts (vilks-clips.js); a player's clip is a tape: the numbers of the last seconds of what they did
+// (vilks-tape.js), never a picture. Drawing: vilks-art.js; the app: vilks.js; what is kept: server/vilks.mjs.
+import {clips,clipBy} from './vilks-clips.js'
+import {names as poseNames} from './vilks-poses.js'
 
 export const R={
   rate:8,secs:7,after:2.5,            // samples a second, how long a clip is and how much of that comes after the deed
@@ -17,7 +17,7 @@ export const R={
   likesPerFame:3,fame:3               // so many likes a point of reputation, so many of those a day
 }
 // The ready comments: nothing is ever written by hand, so there is nothing to moderate.
-export const says=['Naabrimees nuttis naerust','Sama asi juhtus mu onuga','Kes seda filmis?','Vaatasin 14 korda','Tõuks oli süütu','Politsei, palun reageerige','Mul on küsimusi','Ema, ma olen Tiksus!',
+export const says=['Naabrimees nuttis naerust','Sama asi juhtus mu onuga','Kes seda filmis?','Vaatasin 14 korda','Tõuks oli süütu','Politsei, palun reageerige','Mul on küsimusi','Ema, ma olen Vilksis!',
   '10/10, sööksin uuesti','Kus on teine osa?','Kass kiidab heaks','See on kunst','Ära tee seda kodus','Tee seda minu kodus','Saatsin vanaemale','Vanaema saatis tagasi','Füüsikaõpetaja lahkus vestlusest',
   'Kindlustus ei kata','Kajakas maksis selle kinni','Nii me siin elamegi','Täpselt nagu esmaspäev','Kohuke oleks aidanud','Ma ei maganud pärast seda','Eesti Vabariik 1918–alati']
 export const kinds={
@@ -40,7 +40,7 @@ export function keyOf(s){
 export const validSay=c=>Number.isInteger(c)&&c>=0&&c<says.length
 
 // ---- A tape. One sample is a row of whole numbers: where the ride or the walker is (cm from the first sample; hundredths of
-// a radian), the ground there, the figure on it and its pose (tiksu-poses.js), and whether it is riding.
+// a radian), the ground there, the figure on it and its pose (vilks-poses.js), and whether it is riding.
 export const cols=['x','y','z','a','rx','rz','bank','g','px','py','pz','prx','pry','prz',...poseNames,'on']
 export const wide=cols.length,col=Object.fromEntries(cols.map((n,i)=>[n,i]))
 const cm=new Set(['x','y','z','g','px','py','pz','dy']),far={x:90000,z:90000,y:20000,g:20000}
