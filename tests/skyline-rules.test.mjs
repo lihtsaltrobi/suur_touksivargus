@@ -356,3 +356,11 @@ test('skyline.js is a feature and adds four meshes, none casting shadows',()=>{
   assert.ok(!/castShadow\s*=\s*true|receiveShadow\s*=\s*true/.test(src))
   assert.match(src,/fetch\('\/skyline\.bin'\)/)
 })
+test('B1963: the bay comes into the far sea\'s haze by and by, and is as hazy as it where it takes over',async()=>{
+  const {bayHaze,ownHaze,seaHaze}=await import('../public/water-look-rules.js')
+  const [from]=zone(300,365);assert.ok(Math.abs(bayHaze(from,300,365)-haze(from+8,300,365,'ground'))<.06)
+  // Seen from 15 m over the water no step of a hundredth of the way down the picture takes on more than a twelfth of it.
+  let last=0;for(let y=.3;y>15/from;y-=.003){const h=bayHaze(15/y,300,365);assert.ok(h>=last-1e-9&&h-last<seaHaze(365)/6,(15/y).toFixed(0)+' m '+(h-last).toFixed(3));last=h}
+  assert.equal(bayHaze(80,300,365),0) // the waves close by keep their look
+  for(const d of [30,60,90])assert.ok(ownHaze(d,90,200)<.1) // in rain the fog is gradual by itself
+})

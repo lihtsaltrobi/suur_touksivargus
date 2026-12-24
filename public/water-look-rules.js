@@ -4,6 +4,8 @@
 // straight. The surface mirrors the houses of the panorama (mirror-rules.js) and the boats, posts and cars close by
 // (street-mirror-rules.js), torn by the waves: the calmer the water the clearer. One shader for the sea and the ponds
 // (sea.js), no second pass. Pure: the same numbers in the shader and in JS for the tests.
+import {HAZE,thick} from './skyline-rules.js'
+
 export const AIR=1/1.333
 // The bed at a natural shore: `foot` metres at the line, falling `fall` a metre and faster further out (`curve`); under
 // a quay it lies `quay` metres deep, where nothing of it is seen. show: deeper than this the bed is not worked out.
@@ -36,7 +38,23 @@ export const encodeDepth=m=>Math.round(255*clamp(m/DEPTH.full))
 // B1963: the water far out, for the bay past the waves (sea.js) and the far sea up to the shore (skyline.js): the sky's colour in its
 // direction, lifted by the waves nobody tells apart any more, over the dark water. FADE: from where to where the waves give way to it, in
 // shares of the fog's beginning. at: world metres, way: from the eye to it. Linear light.
-export const FADE=[.3,1.02]
+export const FADE=[.55,1.02]
+// The far sea lies in a steady haze (skyline-rules.js HAZE). Under the street fog alone the bay came into it between 300 and 330 m, two rows
+// of pixels from a boat: a hard line. So the waves take it on by and by from HAZY[0] to HAZY[1] of the fog's beginning, evenly in the
+// logarithm of the distance (evenly on the screen, about), less what the fog there does itself. seaHaze: the far sea's share.
+// In rain and mist the fog is a gradual one from near on, and does it alone.
+export const HAZY=[.3,1.07]
+const step=(a,b,v)=>{const t=clamp((v-a)/(b-a));return t*t*(3-2*t)}
+export const seaHaze=fogFar=>{const all=thick(fogFar);return all+HAZE.land*(1-all)}
+// What the waves' own shader adds, and both together, as shares of the sky's colour, d metres off.
+export const ownHaze=(d,near,far)=>step(HAZE.stormFar,HAZE.clearFar,far)*clamp(1-(1-seaHaze(far)*step(Math.log(HAZY[0]),Math.log(HAZY[1]),Math.log(Math.max(d,1)/near)))/Math.max(.02,1-step(near,far,d)))
+export const bayHaze=(d,near,far)=>1-(1-ownHaze(d,near,far))*(1-step(near,far,d))
+export const hazeShader=`
+float seaHaze(float d,float near,float end){
+  float clear=smoothstep(${F(HAZE.stormFar)},${F(HAZE.clearFar)},end),all=${F(HAZE.base)}+${F(+(HAZE.wet-HAZE.base).toFixed(4))}*(1.-clear);
+  float most=all+${F(HAZE.land)}*(1.-all);
+  return clear*clamp(1.-(1.-most*smoothstep(${F(+Math.log(HAZY[0]).toFixed(4))},${F(+Math.log(HAZY[1]).toFixed(4))},log(max(d,1.)/near)))/max(.02,1.-smoothstep(near,end,d)),0.,1.);
+}`
 export const farShader=`
 vec3 farWater(sampler2D waves,vec2 at,vec3 way,float t,float day,float wet){
   vec2 tilt=(texture2D(waves,at/47.-vec2(197.,15.)*(t/4096.)).xy-.5)*.34+(texture2D(waves,mat2(.8,-.6,.6,.8)*at/311.-vec2(31.,3.)*(t/4096.)).xy-.5)*.3;

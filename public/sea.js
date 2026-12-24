@@ -11,7 +11,7 @@ import {waveMap} from './waves.js'
 import {gustGlsl,windUniforms} from './wind-rules.js'
 import {street} from './street-mirror.js'
 import {mirrorGlsl} from './street-mirror-rules.js'
-import {shader as lookShader,farShader,FADE,AIR,BED,TAKES,DEPTH,SWAY,WIND,POND,encodeDepth} from './water-look-rules.js'
+import {shader as lookShader,farShader,hazeShader,FADE,AIR,BED,TAKES,DEPTH,SWAY,WIND,POND,encodeDepth} from './water-look-rules.js'
 import {shader as ringShader,ringUniforms,RAIN} from './ring-rules.js'
 import {SHORE,shoreField,shoreAt,softField,strips,encode} from './shore-rules.js'
 
@@ -116,6 +116,7 @@ const water=calm=>new T.ShaderMaterial({
     ${mirrorGlsl({deck:true,sharp:true,foot:true})}
     ${lookShader}
     ${farShader}
+    ${hazeShader}
     uniform float waterRain;
     ${ringShader}
     // xy: slope, z: crest height. Rotate the slopes back from the patch's wind direction.
@@ -227,6 +228,10 @@ const water=calm=>new T.ShaderMaterial({
       #include <tonemapping_fragment> // B1303, B1304: the same curve and exposure as the shore around it
       #include <colorspace_fragment>
       #include <fog_fragment>
+      ${calm?'':`// and the far sea's haze comes on by and by, not in the few rows of pixels where the fog begins.
+      #ifdef USE_FOG
+        gl_FragColor.rgb=mix(gl_FragColor.rgb,aerialTone.x>0.?aerialSky(vAerialWay):fogColor,seaHaze(vFogDepth,fogNear,fogFar));
+      #endif`}
     }`
 })
 export const seaMaterial=water(false)
