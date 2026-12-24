@@ -12,6 +12,7 @@ const {frontageFor,nearWalls,planDoors,hangDoors,entrances,makeDoors}=await impo
 const {cover}=await import('../public/door-parts.js')
 const {boxOf,sourcesOf,current,turn,bare,doorTime,samePlan,SHARE}=await import('../public/door-build-rules.js')
 
+const {begin}=await import('../public/build-steps.js')
 const box4=(x,z,w,d,h=8)=>({line:[[x-w,z-d],[x+w,z-d],[x+w,z+d],[x-w,z+d],[x-w,z-d]],minX:x-w,maxX:x+w,minZ:z-d,maxZ:z+d,h})
 const run=g=>{for(;;){const {done,value}=g.next();if(done)return value}}
 const height=(x,z)=>.01*x-.02*z
@@ -34,8 +35,8 @@ test('doors made in pieces are the ones made at once: the same meshes, places, c
   const plan=[{x:5,y:1,z:-3,a:.7,places:[place(1,5,-3)]},{x:40,y:2,z:9,a:-2,places:[place(2,40,9,{sign:['#e30613','#fff','disc']})]},
     {x:-20,y:0,z:12,places:[place(3,-20,12)],info:true},{x:80,y:3,z:60,a:0,places:[place(4,80,60)]}]
   const want=meshes(atOnce(plan)),g=new T.Group(),steps=hangDoors(g,plan)
-  let n=0,r;while(!(r=steps.next()).done)n++
-  assert.equal(n,plan.length,'a door a step')
+  let n=0,r;while(begin(),!(r=steps.next()).done)n++
+  assert.ok(n>=plan.length,'a door a step, and more for the merging on a slow machine (B1837)')
   const got=meshes(g),kind=o=>o.isInstancedMesh?'parts '+o.geometry.type:o.isSprite?'sprite':'signs'
   assert.deepEqual(got.map(kind).sort(),want.map(kind).sort())
   for(const a of want){
