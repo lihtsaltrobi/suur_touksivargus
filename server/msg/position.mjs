@@ -4,7 +4,7 @@
 import {leaveDiamond} from './world.mjs'
 import {mayEnter} from './crew.mjs'
 import {validBench} from '../../public/bench-rules.js'
-import viruMall from '../../public/viru-mall-data.js'
+import {malls as centres} from '../../public/malls.js'
 import {appearance} from '../../public/appearance.js'
 import {vehicles} from '../../public/motion.js'
 import {sentLean} from '../../public/cycle-lean-rules.js'
@@ -43,7 +43,7 @@ import {moved as movedHome} from './homelock.mjs'
 // B1389: the rooms behind shop doors (shops.js visit), so others see who is inside and how they are dressed.
 const shopRooms=shops.filter(s=>s.room).map(s=>'shop-'+s.id)
 // B1409: the shopping centres one walks through (mall.js); a bench in one is sat on as in the street.
-const malls=[viruMall.id]
+const malls=centres.map(m=>m.id)
 // B1634: the players whose newest snapshot has not gone out in a 66 ms broadcast yet. A newer one that comes
 // first keeps the older in p.was (public/interp.js missed), so the others still get every 60 ms step.
 const unsent=new WeakSet()

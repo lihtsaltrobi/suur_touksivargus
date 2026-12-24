@@ -9,6 +9,8 @@ import {local} from './office-lot.js'
 import {salon} from './office-rules.js'
 import {inside as build} from './office-core-art.js'
 import {car,core,wall,well,liftDoor,stairDoor,landing,heights,zone,floorNear,nearestFloor,stairAt,stairOver,walls,aside,inCar,lookedAt,usual,label,panel,buttons,storeys,small,neighbour,isHome} from './office-core-rules.js'
+import {room} from './lift-panel.js'
+import {onScreen,tapped} from './lift-play.js'
 import {lift as shared,ding,ride} from './lift.js'
 import {heightOf,seats,opened} from './lift-rules.js'
 import {stand} from './bystanders.js'
@@ -17,7 +19,7 @@ import {loading} from './loading.js'
 import {begin} from './build-steps.js'
 import * as sound from './sound.js'
 import {toast} from './hud.js'
-import {G,onFrame,onKey,onPrompt,onSetup,testApi,ask,p,w,net,town,camera,canvas,ui,down} from './game.js'
+import {G,onFrame,onKey,onPrompt,onSetup,testApi,ask,p,w,net,town,camera,ui,down} from './game.js'
 
 const NEAR=45,SHOWN=110,angle=-Math.PI/4,s2=Math.SQRT1_2
 // The office frame of a point, not rounded (venues.js along() is, to centimetres).
@@ -46,8 +48,7 @@ const rec={id:'toompuiestee-35',where:'',lit:0,y0:0,h:3,houses:new Set(),solids:
   // In the car the camera comes in too, so that the panel is seen and not the doorway: how far behind it has room.
   arm(at,vx,vz){
     if(!closer)return Infinity
-    const du=U(vx,vz),dv=V(vx,vz),u=U(at.x,at.z),v=V(at.x,at.z),room=(d,lo,hi,s)=>d>1e-3?(hi-s)/d:d<-1e-3?(lo-s)/d:9
-    return Math.max(.24,Math.min(room(du,car.u0+.14,car.u1-.14,u),room(dv,car.v0+.14,car.v1-.14,v)))+(1-closer)*3
+    return room(car,U(at.x,at.z),V(at.x,at.z),U(vx,vz),V(vx,vz))+(1-closer)*3
   },
   // The camera over the steps and under those above (view.js).
   within(x,z,h){
@@ -187,27 +188,10 @@ onKey(43,e=>{
   if(!q.moving)press(buttons.find(b=>b.to!==undefined&&lift.spec.floors[b.to].key===+n[1])||buttons.find(b=>b.said&&b.id===n[1]))
   return true
 })
-// A finger on a button: the nearest one to where it touched, unless it was turning the view.
-const spot=new T.Vector3()
-function onScreen(b,box=canvas.getBoundingClientRect()){
-  const a=local(panel.u,panel.v-b.v);spot.set(a.x,y+panel.y+b.y,a.z).project(camera)
-  return spot.z>1?null:{x:box.left+(spot.x+1)/2*box.width,y:box.top+(1-spot.y)/2*box.height}
-}
-onSetup(()=>{
-  let tap=null
-  // On the picture itself or on the thumb stick's half of it, not on a button of the page.
-  addEventListener('pointerdown',e=>{tap=e.pointerType==='touch'&&(e.target===canvas||e.target.classList?.contains('stick'))?{id:e.pointerId,x:e.clientX,y:e.clientY,t:performance.now()}:null})
-  addEventListener('pointerup',e=>{
-    if(!tap||tap.id!==e.pointerId||performance.now()-tap.t>450||Math.hypot(e.clientX-tap.x,e.clientY-tap.y)>14||!steady()||q.moving||ui.modal||down())return
-    const box=canvas.getBoundingClientRect();let best=null,d=44
-    for(const b of buttons){
-      const at=onScreen(b,box),far=at&&Math.hypot(at.x-e.clientX,at.y-e.clientY)
-      if(at&&far<d){d=far;best=b}
-    }
-    press(best)
-  })
-})
+// And a finger on a button.
+const seen=(b,box)=>{const a=local(panel.u,panel.v-b.v);return onScreen(a.x,y+panel.y+b.y,a.z,box)}
+onSetup(()=>tapped(()=>steady()&&!q.moving&&buttons,seen,press))
 testApi({core:{lift,stats,landing,stairDoor,liftDoor,salon,opened:()=>opened(lift.spec,lift.state),
   get me(){return {...me,y:+p.y.toFixed(2)}},get car(){return {y:+y.toFixed(2),...q,...lift.state}},get looked(){return looked?.id??null},get ready(){return !!made?.g.visible},get music(){return !!music},
   get street(){return made?.street.map(s=>+s.position.z.toFixed(2))},get leida(){return !!leida?.visible},
-  screen:id=>onScreen(buttons.find(b=>b.id===id)),press:id=>press(buttons.find(b=>b.id===id)),uv:(x=p.x,z=p.z)=>[+U(x,z).toFixed(2),+V(x,z).toFixed(2)]}})
+  screen:id=>seen(buttons.find(b=>b.id===id)),press:id=>press(buttons.find(b=>b.id===id)),uv:(x=p.x,z=p.z)=>[+U(x,z).toFixed(2),+V(x,z).toFixed(2)]}})

@@ -126,3 +126,10 @@ test('the nearest tile first, one without its doors by the player before all; th
   assert.ok(doorTime({building:true,gap:200})>20&&doorTime({near:true,gap:200})===50)
   assert.ok(samePlan([],[])&&!samePlan([],undefined))
 })
+test('B1969: a door that several places share has a plate for each beside it, on the sides without a wall',()=>{
+  const house=box4(0,0,10,5),inner=box4(-9,8,1,4),town={height},where=[place(1,0,4.5),place(2,.3,4.5,{name:'Pannkoogikohvik Looder'}),place(3,.6,4.5)]
+  const make=walls=>{const near=nearWalls([{solids:walls}]),plan=run(planDoors(town,where,near,inside)),g=new T.Group();run(hangDoors(g,plan));return {plan,g}}
+  const {plan,g}=make([house]);assert.equal(plan.length,1);assert.equal(plan[0].places.length,3);assert.deepEqual(plan[0].sides,[-1,1])
+  assert.ok(meshes(g).length<=6,'merged: '+meshes(g).length)
+  const one=make([house,{...box4(-2.4,7,.6,3)}]).plan[0];assert.equal(one.sides.length,1,JSON.stringify(one.sides))
+})

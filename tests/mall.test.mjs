@@ -151,7 +151,7 @@ test('shops have names of their own, made up, and a sign lists those of each flo
 })
 test('the server takes the centre as a room, so that others see one there',async()=>{
   const {readFileSync}=await import('node:fs'),text=readFileSync(new URL('../server/msg/position.mjs',import.meta.url),'utf8')
-  assert.match(text,/viru-mall-data\.js/);assert.match(text,/\.\.\.shopRooms,\.\.\.malls\]\.includes\(r\)/);assert.equal(data.id,'keskus-viru')
+  assert.match(text,/malls\.js/);assert.match(text,/\.\.\.shopRooms,\.\.\.malls\]\.includes\(r\)/);assert.equal(data.id,'keskus-viru')
 })
 test('a floor is some thirty meshes and its goods stay within the triangles of the brief',async t=>{
   globalThis.document=fakeCanvas()

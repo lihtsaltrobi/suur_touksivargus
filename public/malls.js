@@ -1,0 +1,4 @@
+// The shopping centres with floors one walks through (mall-rules.js), each a data file. B1969: their lifts are shared
+// ones (lift-rules.js), so the server knows the list too.
+import viru from './viru-mall-data.js'
+export const malls=[viru]

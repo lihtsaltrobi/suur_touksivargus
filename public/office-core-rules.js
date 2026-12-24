@@ -7,6 +7,7 @@
 //         │          │ S  → → → → → up  │  lane A
 //   u  -7 └─ door ───┴ door ────────────┘   the lobby's (3rd floor: the office's) side
 //          .35    2.85 3.3   4.8     7.8 9.1  v
+import {lookedOn} from './lift-panel.js'
 import {level,storey} from './office-rules.js'
 
 export const wall=-7,side=-6.75 // the middle of the back wall; its face to the lobby
@@ -93,15 +94,7 @@ export const buttons=[
   {id:'K',to:2,text:'Katus',v:-.44,y:.4},{id:'3',to:1,text:'Industry62',v:-.44,y:.16},
   {id:'2',said:'2. korrus: remont. Nupp on teibiga kinni.',text:'Remont',v:-.44,y:-.1},{id:'1',said:'1. korrus: arhiiv. Nupp on kapi taga.',text:'Arhiiv',v:-.44,y:-.36},
   {id:'0',to:0,text:'Fuajee',v:.12,y:.16},{id:'open',open:true,text:'Uksed lahti',v:.12,y:-.1},{id:'bell',bell:true,text:'Kelluke',v:.12,y:-.36}]
-export const reachOf=.2 // how near to a button's middle the look has to fall
-// The button the look falls on: from (u,v,y) in the direction (du,dv,dy), y above the car's floor.
-export function lookedAt(u,v,y,du,dv,dy){
-  if(du>-.05)return null
-  const t=(panel.u-u)/du,pv=v+dv*t-panel.v,py=y+dy*t-panel.y
-  let best=null,d=reachOf
-  for(const b of buttons){const e=Math.hypot(pv+b.v,py-b.y);if(e<d){d=e;best=b}} // facing the wall, right is towards -v
-  return best
-}
+export const lookedAt=(...look)=>lookedOn(panel,buttons,...look)
 // Without a look at one: up to the office from the street door's floor, else down to it.
 export const usual=n=>buttons.find(b=>b.to===(n===0?1:0))
 export const label=b=>b.to!==undefined?(b.id==='K'?'Katusele':b.id==='3'?'3. korrus · Industry62':'0. korrus · tänavale'):b.open?'Hoia uksi lahti':b.bell?'Helista kella':b.id+'. korrus'

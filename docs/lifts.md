@@ -8,6 +8,8 @@ Toompuiestee 35 has the first shared lift (B1968). What is general is apart from
 | `public/lift.js` | `lift(id)`: `pose()`, `state`, `call(n)`, `open()`, `lit(n)`, `tick(inside)`; `ding()`, `ride()` | yes |
 | `server/lift.mjs` | `places`: whether a player is in the car or by its doors | one function a lift |
 | `server/msg/house-lift.mjs` | the message `{houseLift:{id,call}}` or `{id,open:true}` and its tick | yes |
+| `public/lift-panel.js`, `lift-play.js` | which button is looked at, how far the camera may stand; a finger on a button | yes |
+| `public/lift-art.js` | the panel, buttons, lamps, leaves and the floor's number | yes |
 | `public/office-core-rules.js` | where the car, the doors, the walls, the stairs and the panel's buttons are | the house's |
 | `public/office-core-art.js`, `office-core.js` | drawing; the player's floor and walls, prompts, sounds | the house's |
 
@@ -20,11 +22,14 @@ Toompuiestee 35 has the first shared lift (B1968). What is general is apart from
 5. Somebody in the shaft without a car there (a saved place, a restarted server) is put before the doors of the nearest floor.
 6. In a house of the city the walls and the floor come through `G.indoor`; a separate room has its own `floor()` and `solids`.
 
-## Viru keskus
+## Shopping centres
 
-`public/mall.js` still has its own lift: each player has a car alone, it has no doors, and the floor is chosen in a window. It was left as it is in B1968, because the car is an open glass shaft without doors and `mall.js` moves the player, the floor and the drawn storeys by it. To change it over:
+Every centre of `public/malls.js` has a shared lift (B1969), under its room's id (`keskus-viru`) and with a floor for each of its levels. Another centre needs only its data file in that list: the floors in `lift-rules.js`, `places` in `server/lift.mjs`, the panel and the doors all come from `m.levels` and `m.lift`. (Viru keskus is the only one so far, and `mall.js` itself still opens the first of the list only. Kristiine keskus is one floor.)
 
-- a `viru` entry in `lifts` with floors −1 to 3, and `places.viru` for the room `viru` and `mall-rules.js` `inLift`;
-- in `mall.js` the own `world.lift` {y, to} becomes `lift('viru')`: `walls()`, `floor`, `show()` (which storeys are drawn) and `view()` read it;
-- `cabin()` in `mall-art.js` gets sliding doors on its open side at every floor, a call button and a panel (now it stands on the player's own floor, whoever else is where);
-- the players of the other floors are drawn at their own height already.
+- `public/mall-lift-rules.js`: the opening, the panel (a row a level), which floor E means when no button is looked at (the level with most street doors; from there one up), the keys (− is the floor below the street).
+- `public/mall-lift.js`: `mallLift(m,root)`, made and dropped by `mall.js` with the room: the floor and solids in the car, prompts, keys, touch, sounds, the others' figures (frame 478.7). `public/mall-lift-art.js` draws it.
+- The levels' own solids have the panes beside the opening; the shut doors are one solid more (`solids(level)`).
+
+A lift goes on after its caller has left the car, the centre or the game: where it is comes from the server's leg and the clock, not from a player.
+
+`dev/mall-lift-check.mjs` rides it with real keys (`--part two`, `phone`, `cost`), `dev/house-lift-check.mjs` the one at Toompuiestee 35.

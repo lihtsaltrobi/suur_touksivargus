@@ -4,6 +4,8 @@
 import {lifts,liftKeeper} from '../public/lift-rules.js'
 import {along} from '../public/venues.js'
 import {inCar,core,wall,liftDoor} from '../public/office-core-rules.js'
+import {malls} from '../public/malls.js'
+import {inCar as inMallCar,by} from '../public/mall-lift-rules.js'
 
 // Where a player is at a lift: 'in' the car, 'by' its doors, or ''.
 const places={
@@ -12,7 +14,12 @@ const places={
     const [u,v]=along(p.x,p.z)
     if(inCar(u,v))return 'in'
     return u>wall-.6&&u<wall+4.5&&Math.abs(v-liftDoor.v)<3.5?'by':u>core.u0&&u<wall+.1&&v>core.v0&&v<core.v1?'in':''
-  }
+  },
+  ...Object.fromEntries(malls.map(m=>[m.id,p=>{
+    if(p.room!==m.id)return ''
+    const u=p.x-m.lift.x,v=p.z-m.lift.z
+    return inMallCar(m,u,v)?'in':by(m,u,v)?'by':''
+  }]))
 }
 export function liftDesk(){
   const all=new Map(Object.entries(lifts).map(([id,spec])=>[id,{spec,keep:liftKeeper(spec)}]))

@@ -14,7 +14,7 @@ Whoever adds a question adds it here; `tests/question.test.mjs` fails when a mod
 
 The column *Now*: **done**; **at hand**: a thing or a board that is not drawn as one yet, but whose answers already stand
 low on the screen without the blur (`{here:true}`); **stays**: a card on purpose; **left**: still the card; **B1968**: doors and
-lifts, the kind of thing B1968 did at the office. Done are 63 of a and 6 of b; at hand are 1 of a, 23 of b and 4 of c; 17 of c stay; 1 of a and 1 of c are left; 4 of b are doors and lifts, left.
+lifts, the kind of thing B1968 did at the office. Done are 63 of a and 8 of b; at hand are 1 of a, 23 of b and 4 of c; 18 of c stay; 1 of a and 1 of c are left; 1 of b is a door (flat 62), left.
 
 How often a usual player meets each is judged from where it lies (the office, the streets around it, the shops), not measured.
 
@@ -47,7 +47,7 @@ by a turn, is meant, and E takes it; what `costs` asks once more. A finger taps 
 | `shops` | 1 | a shop's counter: goods, a present, a talk | b | done | goods stand on a counter. Seven shops with a room of the plain kind have them laid out; kiosks, shops in houses and those from the map answer at hand (left) |
 | `staff` | 1 | the clerk of a shop or place: small talk | a | done | a person answers |
 | `office` | 1 | the office door: which floor | b | done | gone since B1968: one walks in and takes the lift |
-| `prompts` | 1 | a door that leads to several places | b | B1968 | the door plates and bells are there to be pressed |
+| `prompts` | 1 | a door that leads to several places | b | done | gone since B1969: name plates beside the door, E at the one looked at (`door-plates.js`) |
 | `care` | 1 | a passer-by in need: help or not | a | done | a person asks |
 | `favours` | 1 | a passer-by's favour: take it or not | a | done | a person asks |
 | `favours-play` | 2 | the favour's own questions on the way | a | done | the giver or the person found speaks |
@@ -56,7 +56,8 @@ by a turn, is meant, and E takes it; what `costs` asks once more. A finger taps 
 | `rooms` | 1 | flat 62: own flat or a visit | b | B1968 | the door plates beside the door |
 | `busride` | 2 | a ticket on the Vikerrong, a tram or a bus | b | at hand | the validator by the door could be touched |
 | `rides` | 1 | the class of a train ticket | b | at hand | two buttons of the ticket machine |
-| `mall` | 2 | the lift's floor; which shop | b | B1968 | buttons in the lift |
+| `mall` | 1 | the lift's floor | b | done | gone since B1969: buttons in the lift |
+| `mall` | 1 | the plan of the floors on the board: only to read | c | stays | a text with one button |
 | `desk` | 6 | the computer at the office desk | c | stays | a screen (and B1908's file) |
 
 ## Met now and then

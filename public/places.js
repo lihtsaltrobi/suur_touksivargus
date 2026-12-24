@@ -12,6 +12,7 @@ import {place as stand} from './furniture-model.js'
 import {counter,shelves,tone} from './furniture-set.js'
 import {cells} from './near-cells.js'
 import {rehang} from './door-parts.js'
+import {plates,lines,sidesOf,board} from './door-plates-rules.js'
 import {REACH,boxOf,sourcesOf,current,bare,turn,doorTime,sameDoor,samePlan} from './door-build-rules.js'
 
 // Choose an exterior edge of the containing building, or the nearest
@@ -74,6 +75,11 @@ export function* planDoors(town,places,near,inside){
     else plan.push({x:place.x,y:town.height(place.x,place.z),z:place.z,places:[place],info:true})
     yield
   }
+  // B1969: on which sides of a shared door its places' name plates have room.
+  for(const d of plan)if(d.places.length>1){
+    d.sides=sidesOf(d,(x,z)=>near(x,z).some(b=>inside(b,x,z,.1))||plan.some(o=>o!==d&&Math.hypot(o.x-x,o.z-z)<1.5))
+    yield
+  }
   return plan
 }
 // The shut door's frame, leaf, window and knob, and an information post: [shape, colour, x,y,z, w,h,d] from the door's
@@ -82,6 +88,21 @@ const leaf=[['box',0x125967,0,1.22,-.97,1.56,2.44,.19],['box',0x56cabb,0,1.25,-.
   ['box',0x173b4d,0,1.73,-.81,1.06,.98,.06],['orb',0xffd57a,.41,.92,-.78,.17,.17,.17]]
 const post=[['box',ink,0,1,0,.09,2,.09]]
 const piece=new T.Object3D(),whole=new T.Matrix4(),tint=new T.Color()
+// B1969: the name plates of a door that several places share, on a board beside it (door-plates.js).
+function nameplates(at,d){
+  const list=plates(d.places.length,d.sides),rows=new Map()
+  for(const q of list)rows.set(q.side,(rows.get(q.side)||0)+1)
+  for(const [side,n] of rows){
+    const o=group(at,side*board.x,0,board.z,-side*board.turn),low=board.top-(n-1)*board.gap-.23
+    box(o,0x2a2f35,0,(low+board.top+.23)/2,-.05,board.w+.12,board.top+.23-low,.06)
+    for(const x of [-.5,.5])box(o,0x2a2f35,x,low/2,-.05,.06,low,.06)
+  }
+  list.forEach((q,i)=>{
+    const o=group(at,q.x,q.y,q.z,q.a),text=lines(d.places[i].name)
+    box(o,0x103b45,0,0,0,board.w,board.h,.03)
+    text.forEach((t,k)=>sign(o,t,0,text.length>1?.075-k*.15:0,.018,Math.min(board.w-.06,.3+t.length*.085),text.length>1?.145:.2,'#103b45','#b8fff0'))
+  })
+}
 // The still doors of a plan in one group, not in the scene yet, and for each its shut parts: a door a step, then the
 // signs' merging. The parts go straight into the two meshes batch() would make of them.
 export function* hangDoors(g,plan){
@@ -104,6 +125,7 @@ export function* hangDoors(g,plan){
     const place=d.places[0]
     if(d.info)sign(at,'i',0,2,0,.6,.6,'#125967','#fff',true)
     else brandSign(at,place,0,place.sign?2.86:2.75,-.81,3.8,place.sign?.74:.53,'#103b45','#b8fff0')
+    if(d.places.length>1)nameplates(at,d)
     yield
   }
   yield* batching(g)
@@ -157,7 +179,7 @@ function swap({t,made,sources}){
   t.doors=made.plan.map((d,i)=>{
     const was=old.get(d.x+','+d.z),shut=made.shuts[i]
     if(!was||!sameDoor(d,was))return d.info?d:{...d,shut}
-    was.places=d.places
+    was.places=d.places;was.sides=d.sides
     if(shut)rehang(was,shut)
     return was
   })
@@ -199,7 +221,7 @@ export function entrances(town,p,inside){
   return closest
 }
 // B1453: what E does at a door from entrances(). One place is entered at once, a door that
-// several places share asks which one, and an information post shows its record.
+// several places share has their name plates to look at (door-plates.js), and an information post shows its record.
 export const doorway=door=>door.info?'info':door.places.length>1?'choose':'enter'
 
 // B1529: open, the room stands in its house in the city (interiors.js): the front wall has the street door's opening

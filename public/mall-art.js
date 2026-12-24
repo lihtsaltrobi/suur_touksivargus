@@ -8,6 +8,8 @@ import {paint as tinted,place,glossy as polished} from './furniture-model.js'
 import {counter,tone} from './furniture-set.js'
 import {shopRoom} from './shop-room-art.js'
 import {types,front} from './shop-room-rules.js'
+import {half,high} from './mall-lift-rules.js'
+import {callPlate} from './lift-art.js'
 import {DEPTH,TALL,RAIL,yOf,along,rise,rails,open,directory} from './mall-rules.js'
 
 const glowing=new T.MeshBasicMaterial({vertexColors:true}),steel=0x3a4046,brushed=0x8b949a,pale=0xeceae5
@@ -244,7 +246,13 @@ export function* build(m,level,root){
     for(const [a,b,c,d] of [[x0,z0,x1,z0],[x0,z1,x1,z1],[x0,z0,x0,z1]])s.glass.quad([a,y,b],[c,y,d],[c,y+TALL,d],[a,y+TALL,b])
     for(const a of [x0,x1])for(const b of [z0,z1])bar(base,a,y+TALL/2,b,.12,TALL,.12)
     metal(base,x1,y+2.5,lift.z,.14,.5,lift.d)
-    const t=sign(base,'LIFT · '+level.n,x1+.09,y+2.5,lift.z,1.9,.36,'#12565a','#ffffff');t.rotation.y=Math.PI/2
+    // B1969: panes beside the opening, its frame, the plate of the call button.
+    for(const d of [-1,1]){
+      s.glass.quad([x1,y,lift.z+d*half],[x1,y,lift.z+d*lift.d/2],[x1,y+high,lift.z+d*lift.d/2],[x1,y+high,lift.z+d*half])
+      metal(base,x1,y+high/2,lift.z+d*(half+.03),.16,high,.06)
+    }
+    metal(base,x1-.06,y+.01,lift.z,.3,.02,2*half);callPlate(base,x1+.08,y+1.2,lift.z+.98)
+    const t=sign(base,'LIFT · '+level.n,x1+.09,y+2.5,lift.z-.3,1.5,.36,'#12565a','#ffffff');t.rotation.y=Math.PI/2
   }
   for(const t of level.things||[])thing(base,t,m,level,s)
   for(const k of m.links)if(k.from===level.n)linkArt(base,k,m,s)
@@ -328,13 +336,6 @@ export function escalators(m,root){
     }
     mesh.instanceMatrix.needsUpdate=true
   }}
-}
-// The floor and the roof of the lift's cabin, which stands on the player's own floor and goes with them.
-export function cabin(m,root){
-  const g=group(root,m.lift.x,0,m.lift.z),{w,d}=m.lift
-  box(g,0x6d757a,0,-.06,0,w-.1,.14,d-.1);box(g,0xd8dde0,0,2.95,0,w-.1,.12,d-.1);box(g,0xffffff,0,2.87,0,w-.7,.04,d-.7)
-  bar(g,-w/2+.12,1.2,0,.05,.5,.3);for(let i=0;i<5;i++)box(g,0xffd23f,-w/2+.16,1.02+i*.09,0,.03,.05,.05)
-  batch(g);g.traverse(o=>{if(o.isMesh)o.castShadow=false});return g
 }
 // A street door of the centre: a glass pair in a frame out of the wall, a canopy and the name; its front to +z, 1.1 m out.
 export function streetDoor(g,d,name){

@@ -16,6 +16,7 @@ import {frame} from './venues.js'
 import {solid,inside} from './shapes.js'
 import {layout,inner,front} from './shop-room-rules.js'
 import {shopWords,mallWords} from './parody-names.js'
+import {half} from './mall-lift-rules.js'
 
 export const DEPTH=3,WALL=.3,TALL=4.6 // of a shallow unit, of the walls, and from the floor to the ceiling
 export const RAIL=1.7,HOP=1.25 // a railing's height for the feet (its glass is lower) and the most one may be over a floor
@@ -143,7 +144,8 @@ export function solids(m,level){
     for(const q of layout(u.shop,u.size).pieces)if(q.t!=='mirror')wall(q.x,q.z,q.w,q.d,Math.max(1.1,q.h))
   }
   const {x,z,w,d}=m.lift
-  // The lift: glass on three sides, open towards +x.
+  // The lift: glass on three sides, towards +x an opening between two panes (its doors: mall-lift.js).
+  for(const s of [-1,1])put(x+w/2,z+s*(half+d/2)/2,.14,d/2-half,TALL)
   put(x,z-d/2,w,.14,TALL);put(x,z+d/2,w,.14,TALL);put(x-w/2,z,.14,d,TALL)
   for(const v of level.voids||[])for(const e of rails(m,level,v))put((e[0]+e[2])/2,(e[1]+e[3])/2,Math.max(.12,e[2]-e[0]),Math.max(.12,e[3]-e[1]),RAIL)
   for(const k of m.links){

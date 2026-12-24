@@ -8,6 +8,7 @@ import {buyRounds,buyWeapon,buyGrenade,buyDrone,buyBomb} from './weapons.js'
 import {gear} from './gear.js'
 import {statue,quips} from './dish.js'
 import {visit,doorway} from './places.js'
+import {choose} from './door-plates.js'
 import {openNow,openText} from './daypart.js' // B1197
 import {wallSpot} from './graffiti.js'
 import {toast} from './hud.js'
@@ -77,8 +78,12 @@ onPrompt(160,()=>{
   // B966: the game's leader on its shared board stands by the name.
   return ask('E',shut||game.manifest.name+doorLabel(game.id),()=>shut?toast(shut):game.manifest.door?visitHome(game):enter(game))&&mark(at)
 })
-// B1453: E at a place's door goes straight in. Only a door that several places share asks which
-// one, and an information post, which has no door, shows its record. B1529: a door with its room built behind it
+// B1969: a door that several places share has their name plates beside it: E goes into the one looked at.
+onPrompt(169,()=>{
+  const door=G.venueDoor
+  return !!door&&!door.live&&doorway(door)==='choose'&&distance(door)<2.4&&choose(door,place=>{if(!w.game&&distance(door)<2.4)enter(visit(place))})
+})
+// B1453: E at a place's door goes straight in, and an information post, which has no door, shows its record. B1529: a door with its room built behind it
 // (interiors.js) is walked through instead.
 onPrompt(170,()=>G.venueDoor&&!G.venueDoor.live&&distance(G.venueDoor)<2.4&&ask('E',G.venueDoor.places[0].name,()=>{
   const door=G.venueDoor
@@ -89,8 +94,7 @@ onPrompt(170,()=>G.venueDoor&&!G.venueDoor.live&&distance(G.venueDoor)<2.4&&ask(
   if(kind==='enter'&&!openNow(door.places[0]))return toast(door.places[0].name+': '+openText(door.places[0]))
   if(kind==='enter')return go(door.places[0])
   releaseMouse()
-  if(kind==='info')return ui.place(door.places)
-  ui.choose('Sisene','Vali, kuhu siseneda',door.places.map(place=>[place.name,()=>go(place)]))
+  ui.place(door.places)
 }))
 onPrompt(220,()=>{
   const spot=G.grounded&&net.online&&!G.indoor&&wallSpot(p,G.walls) // B1529: not on a room's walls inside a house

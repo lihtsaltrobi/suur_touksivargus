@@ -1,13 +1,14 @@
 // B1409: walking about in a shopping centre (mall-rules.js, viru-mall-data.js, drawn by mall-art.js): in by a door of its
-// house, up and down by escalators, stairs and the lift, into the shops, and out by any door to that side of the house.
+// house, up and down by escalators, stairs and the lift (B1969: mall-lift.js, the same one for everybody), into the shops, and out by any door to that side of the house.
 // The centre is a room of its own (rooms.js), so the city is not drawn meanwhile; who is in it sees the others there, each on
 // their floor. Built a stretch a frame, the floor one stands on first; drawn are that floor and, by the open wells, what
 // shows of the next ones.
 import {headingOf} from './facing.js'
 import {group,batch,dispose,pedestrian} from './art.js'
-import data from './viru-mall-data.js'
+import {malls} from './malls.js'
 import {plan,yOf,levelOf,numberAt,floorAt,linkAt,along,onFloor,roomAt,inLift,doorAt,directory,strollAt,HOP,TALL} from './mall-rules.js'
-import {build,escalators,cabin,streetDoor} from './mall-art.js'
+import {mallLift} from './mall-lift.js'
+import {build,escalators,streetDoor} from './mall-art.js'
 import {frontageFor,nearWalls,extras} from './places.js'
 import {wardrobe} from './crowd.js'
 import {menuFor,label} from './eatery.js'
@@ -19,7 +20,7 @@ import {G,onPrompt,onUi,testApi,ask,p,w,net,ui,town,outside,distance} from './ga
 import {want} from './furniture-model.js'
 import {releaseMouse} from './input.js'
 
-const PACE=.75,LIFT=2.4 // metres a second along an escalator and of the lift
+const [data]=malls,PACE=.75 // metres a second along an escalator
 const FAR=46 // from here on the goods behind a shop's glass are not drawn, only its lit walls
 let plans=null,world=null
 const mall=()=>plans??=plan(data)
@@ -138,20 +139,17 @@ function floorsText(m){
 const foods=['Burgerilett','Kohvik','Restoran']
 function room(door){
   const m=mall()
-  const go=n=>{ // the lift starts
-    if(world?.lift||!inLift(m,p.x,p.z))return
-    world.lift={y:yOf(m,world.n),to:yOf(m,n)}
-  }
   const r={id:data.id,manifest:{name:data.name,peaceful:true},
-    floor:(x,z,y)=>world?.lift&&inLift(m,x,z)?world.lift.y:floorAt(m,x,z,y),
+    lift:m.lift,arm:(...at)=>world?world.lift.arm(...at):Infinity,get carries(){return !!world?.lift.carries},
+    floor:(x,z,y)=>world?.lift.floor(x,z,y)??floorAt(m,x,z,y),
     canDress:()=>world?.shop?.shop==='riided',
     shop:id=>world?.levels.get(world.n)?.shops.some(s=>s.place.id===id&&s.u===world.shop),
     enter(v){
       const i=door.inside,root=v.root
-      world={going:false,n:door.level,lift:null,shop:null,bench:null,good:{x:i.x,z:i.z,y:i.y},levels:new Map(),work:null,steps:escalators(m,root),cab:cabin(m,root),left:true}
+      world={going:false,n:door.level,lift:mallLift(m,root),shop:null,bench:null,good:{x:i.x,z:i.z,y:i.y},levels:new Map(),work:null,steps:escalators(m,root),left:true}
       for(const l of m.levels)world.levels.set(l.n,{l,g:null,base:null,parts:[],people:[],seated:[],shops:[],work:null,
         text:data.name+' · '+l.n+'. korrus · '+l.title+' · lift, trepp ja eskalaatorid keskel · uksed viivad tänavale'})
-      v.warp(i.x,i.z,i.a);p.y=i.y+.09;v.solids=levelOf(m,door.level).solids
+      v.warp(i.x,i.z,i.a);p.y=i.y+.09;v.solids=world.lift.solids(levelOf(m,door.level))
       // The floor's shell and the stretches round the door stand before the first picture.
       const rec=world.levels.get(door.level);rec.work=raise(m,rec.l,root,rec)
       rec.work.next()
@@ -160,6 +158,7 @@ function room(door){
     tick(dt){
       raising(m)
       walls(m,dt)
+      world.lift.draw(dt,world.n)
       show(m)
       const t=net.now()/1000,rec=world.levels.get(world.n)
       world.steps.move(t,PACE)
@@ -169,22 +168,23 @@ function room(door){
         if(a.g.visible)a.g.userData.animate?.(t+a.seed,a.at.moving)
       }
       const d=doorAt(m,world.n,p.x,p.z)
-      if(d&&!world.lift){leave(d);return ''}
+      if(d){leave(d);return ''}
       return prompts(m,rec,t)
     },
     // The camera stays under the ceiling, except where the next floor's well is open over it.
     view(camera){
       const c=camera.position,above=m.levels[m.levels.findIndex(l=>l.n===world.n)+1],top=yOf(m,world.n)+TALL-.3
-      if(c.y>top&&!(above?.voids||[]).some(v=>c.x>v[0]+.2&&c.x<v[2]-.2&&c.z>v[1]+.2&&c.z<v[3]-.2)&&!inLift(m,c.x,c.z))c.y=world.lift?c.y:top
+      if(c.y>top&&!(above?.voids||[]).some(v=>c.x>v[0]+.2&&c.x<v[2]-.2&&c.z>v[1]+.2&&c.z<v[3]-.2)&&!inLift(m,c.x,c.z))c.y=top
+      if(world.lift.riding)c.y=Math.min(c.y,world.lift.y+2.7)
       return false
     },
     exit(){
       delete p.bench
       for(const q of world.levels.values())for(const s of q.shops)s.more.forEach(o=>o.exit?.())
+      world.lift.exit()
       world=null
     }
   }
-  r.go=go
   return r
 }
 // A step of the building a frame: this floor, then the next ones, then the rest.
@@ -198,18 +198,11 @@ function raising(m){
 }
 // What holds the player: the level's solids, the moving steps, the lift, and the last good spot if they ever got out.
 function walls(m,dt){
-  const lift=world.lift
-  if(lift){
-    const s=Math.sign(lift.to-lift.y),rest=Math.abs(lift.to-lift.y),v=Math.min(LIFT,.5+rest*1.2)
-    lift.y+=s*Math.min(rest,v*dt)
-    p.x=Math.max(m.lift.x-m.lift.w/2+.45,Math.min(m.lift.x+m.lift.w/2-.45,p.x));p.z=Math.max(m.lift.z-m.lift.d/2+.45,Math.min(m.lift.z+m.lift.d/2-.45,p.z))
-    p.y=lift.y+.09;G.vy=0
-    if(rest<.01)world.lift=null
-  }
+  world.lift.carry(dt)
   const n=numberAt(m,p.y)
   if(n!==world.n){world.n=n;delete p.bench;world.bench=null}
-  w.solids=levelOf(m,n).solids
-  if(lift)return
+  w.solids=world.lift.solids(levelOf(m,n))
+  if(world.lift.moving)return
   const k=linkAt(m,p.x,p.z,p.y)
   if(k){
     if(k.way&&p.y<floorAt(m,p.x,p.z,p.y)+.35){const {l}=along(k,k.foot[0],k.foot[1]),q=k.way*PACE*dt/l;p.x+=(k.top[0]-k.foot[0])*q;p.z+=(k.top[1]-k.foot[1])*q}
@@ -217,7 +210,7 @@ function walls(m,dt){
     p.x=world.good.x;p.z=world.good.z;p.y=world.good.y+.09;G.vy=G.kick=0
     world.saved=(world.saved||0)+1;return
   }
-  const y=floorAt(m,p.x,p.z,p.y)
+  const y=world.lift.floor(p.x,p.z,p.y)??floorAt(m,p.x,p.z,p.y)
   if(p.y>y+HOP){p.y=y+HOP;if(G.vy>0)G.vy=0}
   if(!k&&G.grounded&&p.y<y+.2){world.good.x=p.x;world.good.z=p.z;world.good.y=y}
   world.shop=roomAt(levelOf(m,n),p.x,p.z)
@@ -230,7 +223,6 @@ const near=(o,r)=>{
   return false
 }
 function show(m){
-  world.cab.position.y=world.lift?world.lift.y:yOf(m,world.n)
   if(!world.left&&world.shown===world.n&&Math.hypot(p.x-world.sx,p.z-world.sz)<.7)return
   world.shown=world.n;world.sx=p.x;world.sz=p.z
   const i=m.levels.findIndex(l=>l.n===world.n)
@@ -251,16 +243,12 @@ function prompts(m,rec,t){
     if(p.moving||p.jump||Math.hypot(p.x-world.bench.x,p.z-world.bench.z)>.5){world.bench=null;delete p.bench;net.update()}
     else{p.y=yOf(m,world.n)+.505;G.vy=0;G.grounded=true;w.prompt('E','Tõuse pingilt',()=>{const b=world.bench;world.bench=null;delete p.bench;p.x=b.x-Math.sin(p.a)*.75;p.z=b.z-Math.cos(p.a)*.75;p.y=yOf(m,world.n)+.09;net.update()});return 'E tõuse'}
   }
-  if(world.lift)return data.name+' · lift sõidab'
+  if(world.lift.prompt(world.n))return world.lift.moving?data.name+' · lift sõidab':rec.text
   if(world.shop){
     const s=rec.shops.find(s=>s.u===world.shop)
     if(s){const said=[];for(const o of s.more){const text=o.tick?.(t);if(text)said.push(text)}return [s.place.name,...said].join(' · ')}
   }else for(const s of rec.shops)if(Math.hypot(s.u.x-p.x,s.u.z-p.z)<14)for(const o of s.more)o.tick?.(t)
-  if(inLift(m,p.x,p.z))w.prompt('E','Lift · vali korrus',()=>{
-    releaseMouse()
-    ui.choose('Lift','Oled '+world.n+'. korrusel.',[...m.levels].reverse().map(q=>[q.n+'. korrus · '+q.title,()=>w.game?.go?.(q.n),q.n===world.n]))
-  })
-  else{
+  {
     for(const h of l.things||[]){
       const d=Math.hypot(h.x-p.x,h.z-p.z)
       if(h.t==='board'&&d<1.9){w.prompt('E','Korruste plaan',()=>{releaseMouse();ui.choose(data.name+' · korrused',floorsText(m),[['Selge',()=>{}]])});break}
@@ -282,6 +270,6 @@ function prompts(m,rec,t){
 }
 testApi({mall:{
   enter:id=>enter(room(mall().doors.find(d=>d.id===id)||mall().doors[0])),get doors(){return Object.fromEntries(doors)},get plan(){return mall()},
-  get state(){return world&&{n:world.n,lift:world.lift?.y??null,shop:world.shop?.name||null,bench:!!world.bench,saved:world.saved||0,built:[...world.levels.values()].filter(q=>q.work==='done').map(q=>q.l.n)}},
-  look(n,x,z,a,pitch){w.warp(x,z,a);p.y=yOf(mall(),n)+.09;if(world)world.n=n;if(pitch!=null)G.pitch=pitch},go:n=>w.game?.go?.(n)
+  get state(){return world&&{n:world.n,lift:world.lift.moving?world.lift.y:null,shop:world.shop?.name||null,bench:!!world.bench,saved:world.saved||0,built:[...world.levels.values()].filter(q=>q.work==='done').map(q=>q.l.n)}},
+  look(n,x,z,a,pitch){w.warp(x,z,a);p.y=yOf(mall(),n)+.09;if(world)world.n=n;if(pitch!=null)G.pitch=pitch},go:n=>world?.lift.press(world.lift.buttons.find(b=>b.id===String(n)))
 }})
