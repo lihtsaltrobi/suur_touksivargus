@@ -20,35 +20,65 @@ const most=MOVERS.most,many=()=>Array.from({length:most},()=>new T.Matrix4())
 const material=new T.ShaderMaterial({depthTest:false,depthWrite:false,toneMapped:false,
   vertexShader:'varying vec2 vUv;\nvoid main(){vUv=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}',
   uniforms:{src:{value:null},depthMap:{value:null},carry:{value:new T.Matrix4()},toLocal:{value:many()},toMid:{value:many()},
-    hull:{value:Array.from({length:most},()=>new T.Vector4())},movers:{value:0},farthest:{value:0},size:{value:new T.Vector2()},still:{value:1}},
-  fragmentShader:`uniform sampler2D src;uniform highp sampler2D depthMap;uniform mat4 carry,toLocal[${most}],toMid[${most}];uniform vec4 hull[${most}];
-uniform int movers;uniform float farthest;uniform vec2 size;uniform float still;varying vec2 vUv;
+    hull:{value:Array.from({length:most},()=>new T.Vector4())},about:{value:Array.from({length:most},()=>new T.Vector4())},by:{value:Array.from({length:most},()=>new T.Vector2())},movers:{value:0},farthest:{value:0},size:{value:new T.Vector2()},still:{value:1}},
+  fragmentShader:`uniform sampler2D src;uniform highp sampler2D depthMap;uniform mat4 carry,toLocal[${most}],toMid[${most}];uniform vec4 hull[${most}],about[${most}];
+uniform vec2 by[${most}];uniform int movers;uniform float farthest;uniform vec2 size;uniform float still;varying vec2 vUv;
 float deep(vec2 s){return texelFetch(depthMap,clamp(ivec2(s*size),ivec2(0),ivec2(size)-1),0).x;}
-// Where a point of the last picture is now.
-vec2 land(vec2 s,float d){
-  vec4 at=vec4(s*2.-1.,d*2.-1.,1.),q=carry*at;
+// Which mover a point of the last picture belongs to, -1: the world that stands.
+int whose(vec2 s,float d){
   if(d<farthest)for(int i=0;i<movers;i++){
-    vec4 l=toLocal[i]*at;l/=l.w;vec4 b=hull[i];
-    if(l.y>=b.y&&l.y<=b.w&&abs(l.x)<=b.x&&abs(l.z)<=b.z){q=toMid[i]*l;break;}
+    vec4 l=toLocal[i]*vec4(s*2.-1.,d*2.-1.,1.);l/=l.w;vec4 b=hull[i];
+    if(l.y>=b.y&&l.y<=b.w&&abs(l.x)<=b.x&&abs(l.z)<=b.z)return i;
   }
+  return -1;
+}
+// Whether a point is a mover's or beside one, where the smoothed edge has some of its colour.
+bool touched(vec2 s,float d){
+  if(whose(s,d)>=0)return true;
+  for(int i=0;i<4;i++){vec2 q=s+(i<2?vec2(float(i)*3.-1.5,0.):vec2(0.,float(i)*3.-7.5))/size;if(whose(q,deep(q))>=0)return true;}
+  return false;
+}
+// Where a point of the last picture is now, if it goes with mover i (-1: with the world).
+vec2 land(int i,vec2 s,float d){
+  vec4 at=vec4(s*2.-1.,d*2.-1.,1.),q;
+  if(i<0)q=carry*at;else{vec4 l=toLocal[i]*at;q=toMid[i]*l;}
   return q.xy/q.w*.5+.5;
 }
 void main(){
   if(still>.5){gl_FragColor=vec4(texture2D(src,vUv).rgb,1.);return;}
-  vec2 s=vUv;
-  for(int i=0;i<${rounds};i++)s-=land(s,deep(s))-vUv;
-  vec2 miss=(land(s,deep(s))-vUv)*size;
-  if(dot(miss,miss)>.5){
-    // An edge: the search jumps to and fro over it, or nothing of the last picture lands here. The nearest thing about,
-    // if it is what lands here by its own way; else the farthest, which a nearer one has just uncovered.
-    vec2 r=max(abs(s-vUv),2./size);float c=deep(vUv),lo=c,hi=c;vec2 a=vUv,b=vUv;
-    for(int i=0;i<16;i++){
-      float t=float(i)*.7854;vec2 q=vUv+vec2(cos(t),sin(t))*r*(i<8?1.:.5);float e=deep(q);
-      if(e<lo){lo=e;a=q;}
-      if(e>hi){hi=e;b=q;}
+  vec2 s=vUv,best=vUv;float near=2.;
+  // Each mover about here by its own way: what of it lands on this pixel is before the world, the nearest of two.
+  for(int i=0;i<movers;i++){
+    if(any(lessThan(vUv,about[i].xy))||any(greaterThan(vUv,about[i].zw)))continue;
+    s=vUv-by[i];
+    for(int k=0;k<${rounds};k++)s-=land(i,s,deep(s))-vUv;
+    float d=deep(s);vec2 miss=(land(i,s,d)-vUv)*size;
+    if(d<near&&dot(miss,miss)<1.&&whose(s,d)==i){near=d;best=s;}
+  }
+  if(near<2.)s=best;
+  else{
+    s=vUv;
+    for(int k=0;k<${rounds};k++)s-=land(-1,s,deep(s))-vUv;
+    float d=deep(s);vec2 miss=(land(-1,s,d)-vUv)*size;
+    bool close=false;vec2 wide=vec2(0.);
+    for(int i=0;i<movers;i++)if(all(greaterThan(vUv,about[i].xy))&&all(lessThan(vUv,about[i].zw))){close=true;wide=max(wide,abs(by[i])*1.2+4./size);}
+    if(dot(miss,miss)>.5||close&&touched(s,d)){
+      // An edge: the search jumps to and fro over it, or nothing of the last picture lands here. The nearest thing about,
+      // if it is what lands here by its own way; else the farthest, which a nearer one, or a mover, has just uncovered.
+      vec2 r=max(max(abs(s-vUv),2./size),wide);
+      float lo=2.,hi=-1.;vec2 a=vUv,b=vUv;
+      for(int i=0;i<24;i++){
+        float t=float(i)*.7854;vec2 q=vUv+vec2(cos(t),sin(t))*r*(i<8?1.:i<16?.5:2.);float e=deep(q);
+        if(i>=16&&hi>=0.)break;
+        if(close&&touched(q,e))continue;
+        if(e<lo){lo=e;a=q;}
+        if(e>hi){hi=e;b=q;}
+      }
+      if(hi>=0.){
+        vec2 n=vUv-(land(-1,a,lo)-a),f=vUv-(land(-1,b,hi)-b);float at=deep(n),af=deep(f);
+        s=abs(at-lo)<=(1.-lo)*.12&&!(close&&touched(n,at))?n:af>=hi-(1.-hi)*.5&&!(close&&touched(f,af))?f:b;
+      }
     }
-    vec2 n=vUv-(land(a,lo)-a),f=vUv-(land(b,hi)-b);float at=deep(n);
-    s=abs(at-lo)<=(1.-lo)*.12?n:deep(f)>=hi-(1.-hi)*.5?f:b;
   }
   gl_FragColor=vec4(texture2D(src,clamp(s,.5/size,1.-.5/size)).rgb,1.);
 }`})
@@ -109,6 +139,27 @@ export function picture(draw){
   for(let i=n;i<seen.length;i++)seen[i].o=null
   valid=true
 }
+// The part of the picture (0 to 1) a mover's box takes now, and how far its middle went there; false: beside the eye.
+const whole=new T.Matrix4(),corner=new T.Vector4()
+function frame(about,by,box,toNow,toThen){
+  about.set(2,2,-1,-1)
+  for(let i=0;i<8;i++){
+    corner.set(i&1?box.x:-box.x,i&2?box.w:0,i&4?box.z:-box.z,1).applyMatrix4(toNow)
+    if(corner.w<=.05){about.set(0,0,1,1);break}
+    const x=corner.x/corner.w*.5+.5,y=corner.y/corner.w*.5+.5
+    about.set(Math.min(about.x,x),Math.min(about.y,y),Math.max(about.z,x),Math.max(about.w,y))
+  }
+  corner.set(0,box.w/2,0,1).applyMatrix4(toNow)
+  if(corner.w<=0)return false
+  by.set(corner.x/corner.w,corner.y/corner.w)
+  corner.set(0,box.w/2,0,1).applyMatrix4(toThen)
+  if(corner.w<=0)return false
+  by.x=(by.x-corner.x/corner.w)/2;by.y=(by.y-corner.y/corner.w)/2
+  // What it uncovers is where it was, so that belongs to the part looked at with care too.
+  const x=Math.abs(by.x)*2+.004,y=Math.abs(by.y)*2+.004
+  about.x-=x;about.z+=x;about.y-=y;about.w+=y
+  return true
+}
 const mid=new T.PerspectiveCamera(),turn=new T.Quaternion(),now=new T.Matrix4(),place=new T.Vector3(),place2=new T.Vector3(),turn2=new T.Quaternion(),one=new T.Vector3(),view=new T.Matrix4(),v=new T.Vector3()
 // The frame that thinks, after it has: the last picture as it looks half-way to the camera's new place. False: there is
 // nothing to go by, so the last picture stays (main.js).
@@ -134,7 +185,10 @@ export function between(){
     now.compose(place.lerp(place2,.5),turn.slerp(turn2,.5),one)
     u.toLocal.value[n].copy(s.m).invert().multiply(last.inverse)
     u.toMid.value[n].multiplyMatrices(view,now)
-    u.hull.value[n].copy(s.box)
+    // The road just under the soles stays the road's: nearer to it than in the TAA, or the soles stay behind.
+    u.hull.value[n].copy(s.box);u.hull.value[n].y=s.box.y*.4
+    whole.multiplyMatrices(last.vp,s.m)
+    if(!frame(u.about.value[n],u.by.value[n],s.box,u.toMid.value[n],whole))continue
     reach=Math.max(reach,s.d||s.m.elements&&v.setFromMatrixPosition(s.m).distanceTo(last.at));n++
   }
   u.movers.value=n;u.farthest.value=0
