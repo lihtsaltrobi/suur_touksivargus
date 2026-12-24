@@ -148,11 +148,12 @@ export const crewField={
       return
     }
     if(o.kick!==undefined){
-      const r=crews.kick(uid,o.kick)
+      const r=crews.kick(uid,o.kick,now)
       if(!good(r))return
       mark(w,r.who);everyone(w)
-      for(const [t,q] of tabs(w,r.who))show(w,t,q,now,{text:'Sind visati jõugust välja',did:'leave'})
-      return showCrew(w,id,now,{text:r.name+' ei ole enam jõugus'})
+      if(r.theirs)tell(w,r.who,r.theirs)
+      for(const [t,q] of tabs(w,r.who))show(w,t,q,now,{text:'Sind visati jõugust välja'+(r.back?' · said tagasi €'+r.back:''),did:'leave'})
+      return showCrew(w,id,now,{text:r.name+' ei ole enam jõugus'+(r.back?' · sai tagasi oma €'+r.back:'')})
     }
     if(o.lead!==undefined){const r=crews.lead(uid,o.lead);if(good(r))showCrew(w,id,now,{text:'Uus juht on '+r.name});return}
     if(o.allow&&typeof o.allow==='object'){const r=crews.allow(uid,o.allow.m,o.allow.on===true);if(good(r))showCrew(w,id,now);return}

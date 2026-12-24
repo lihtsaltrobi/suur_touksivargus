@@ -163,14 +163,14 @@ function till(){
     note(!v.leader&&!v.members.find(m=>m.m===v.m)?.take?'Võtmiseks peab juht sulle loa andma.':h&&!inside?'Võtta saab ainult peidikus.':'Võtta saad täna veel €'+v.may+'.'))]
   if(h){
     const l=v.locker,spare=Math.max(0,stats.ammo-bag.rounds)
-    out.push(heading('Ühine kapp',inside?'':'ainult peidikus'),card(row({lead:'work',title:'Padrunid',sub:'kapis '+l.rounds+' · sul üle '+spare,value:inside&&actions(button('Pane 30',()=>send({store:{rounds:Math.min(30,spare)}}),'sm'),button('Võta 30',()=>send({fetch:{rounds:Math.min(30,l.rounds)}}),'sm'))||null}),
+    out.push(heading('Ühine kapp',inside?'':'ainult peidikus'),card(row({lead:'work',title:'Padrunid',sub:'kapis '+l.rounds+', sul '+spare,value:inside&&actions(button('Pane 30',()=>send({store:{rounds:Math.min(30,spare)}}),'sm'),button('Võta 30',()=>send({fetch:{rounds:Math.min(30,l.rounds)}}),'sm'))||null}),
       row({lead:'work',title:'Granaadid',sub:'kapis '+l.grenades+' · sul '+stats.grenades+'/'+grenade.max,value:inside&&actions(button('Pane',()=>send({store:{grenades:1}}),'sm'),button('Võta',()=>send({fetch:{grenades:1}}),'sm'))||null})))
     if(v.leader)out.push(actions(twice('sell','Anna peidik ära',()=>send({sell:true}),'Tagasi tuleb €'+Math.floor(h.price/2)+'. Vajuta uuesti')))
   }else out.push(heading('Peidikud'),list(...hideouts.map(q=>{
     const by=ownerOf(q.id)
     return row({lead:by?signLead(by):'house',title:q.name,sub:q.address+' · '+(by?'jõugu '+by.name+' oma':distanceText(distance(q))),value:by?null:actions(button('Tee',()=>way(q.name,q),'sm'),...(v.leader?[button('€'+q.price,()=>send({buy:q.id}),v.till>=q.price?'go sm':'sm')]:[chip('€'+q.price)]))})
   })))
-  const why={put:'pani',take:'võttis',home:'peidik',sell:'peidik tagasi',earn:'teeniti'}
+  const why={put:'pani',take:'võttis',home:'peidik',sell:'peidik tagasi',earn:'teeniti',back:'sai oma raha tagasi'}
   if(v.log.length)out.push(heading('Viimased kanded'),list(...v.log.map(o=>row({lead:o.d>0?'in':'out',title:(o.name||'Jõuk')+(o.why==='earn'?'':' · '+(why[o.why]||o.why)),sub:new Date(o.at).toLocaleString('et',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'}),value:(o.d>0?'+':'−')+'€'+Math.abs(o.d)}))))
   return out
 }

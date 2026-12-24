@@ -96,6 +96,15 @@ test('thrown out: the crew is gone for them at once',()=>{
   a.ask({kick:m});assert.equal(b.p.crew,undefined);assert.equal(b.ask({put:10}).why,'none')
   g.done()
 })
+test('thrown out: their own money comes back, never more than the till has, and only once',()=>{
+  const g=world(),[a,b]=together(g,2),id=a.p.crew,till=()=>g.money.state(tillOf(id),g.now).cash
+  const kick=()=>a.ask({kick:a.ask({see:true}).view.members.find(x=>x.name==='M1').m})
+  a.ask({put:300});b.ask({put:400});const had=b.cash()
+  kick();assert.equal(b.cash(),had+400);assert.equal(till(),300)
+  a.ask({invite:b.id},R.inviteLife+1);b.ask({yes:id});const again=b.cash()
+  kick();assert.equal(b.cash(),again,'nothing twice');assert.equal(till(),300)
+  g.done()
+})
 test('a full crew takes nobody more',()=>{
   const g=world(),all=together(g,R.most),x=g.join('Hilja')
   assert.equal(all[0].ask({see:true}).view.members.length,R.most)

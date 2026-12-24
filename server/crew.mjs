@@ -40,7 +40,7 @@ export function crewStore(path,money){
     did:q('INSERT INTO crew_deeds(crew,kind,day,n) VALUES (?,?,?,?) ON CONFLICT(crew,kind) DO UPDATE SET day=excluded.day,n=excluded.n'),
     holds:q('SELECT district,crew FROM crew_hold'),hold:q('INSERT INTO crew_hold(district,crew,since) VALUES (?,?,?) ON CONFLICT(district) DO UPDATE SET crew=excluded.crew,since=excluded.since'),free:q('DELETE FROM crew_hold WHERE district=?'),
     log:q('INSERT INTO crew_log(crew,who,name,d,why,at) VALUES (?,?,?,?,?,?)'),logs:q('SELECT name,d,why,at FROM crew_log WHERE crew=? ORDER BY id DESC LIMIT 20'),
-    taken:q("SELECT COALESCE(-SUM(d),0) n FROM crew_log WHERE who=? AND why='take' AND at>?"),prune:q('DELETE FROM crew_log WHERE at<?'),
+    taken:q("SELECT COALESCE(-SUM(d),0) n FROM crew_log WHERE who=? AND why='take' AND at>?"),own:q("SELECT COALESCE(SUM(d),0) n FROM crew_log WHERE crew=? AND who=? AND why IN ('put','take','back')"),prune:q('DELETE FROM crew_log WHERE at<?'),
     old:q('SELECT id FROM crew WHERE seen<?'),idle:q('SELECT id FROM crew WHERE seen<? AND hideout IS NOT NULL')
   }
   let closed=false
@@ -106,13 +106,17 @@ export function crewStore(path,money){
       tx(()=>{S.out.run(me.m);if(me.lead){lead=S.list.all(me.crew)[0];S.lead.run(1,lead.m)}})
       return {id:me.crew,lead:lead?.name}
     },
-    kick(uid,m){
+    // Thrown out: what they paid in and did not take out (of the log's 60 days) goes back, as far as the till has it, so
+    // a leader cannot throw everybody out and leave with their money.
+    kick(uid,m,now){
       const me=mine(uid)
       if(!me)return fail('none')
       if(!me.lead)return fail('leader')
       const t=Number.isSafeInteger(m)?S.mate.get(me.crew,m):null
       if(!t||t.who===uid)return fail(t?'self':'away')
-      S.out.run(t.m);return {id:me.crew,who:t.who,name:t.name}
+      const back=Math.min(S.own.get(me.crew,t.who).n,cash(me.crew,now)),r=back>0?money.shift(tillOf(me.crew),t.who,back,now,'crew-back'):null
+      if(r&&!r.error)S.log.run(me.crew,t.who,t.name,-back,'back',now)
+      S.out.run(t.m);return {id:me.crew,who:t.who,name:t.name,back:r&&!r.error?back:0,theirs:r?.to}
     },
     lead(uid,m){
       const me=mine(uid)
