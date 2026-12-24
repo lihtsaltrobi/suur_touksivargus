@@ -2,9 +2,24 @@
 import {spawnSync} from 'node:child_process'
 import {existsSync,mkdirSync,readFileSync,rmSync,writeFileSync,statSync} from 'node:fs'
 import {join} from 'node:path'
-import {line,total} from './trailer-line.mjs'
+import {line,total,spoken} from './trailer-line.mjs'
 
 const run=(args,quiet=true)=>{const r=spawnSync('ffmpeg',['-hide_banner','-y',...(quiet?['-loglevel','error']:[]),...args],{encoding:'utf8',maxBuffer:1e8});if(r.status)throw Error('ffmpeg: '+r.stderr.slice(-1500));return r.stderr}
+// The spoken lines as subtitles: ffmpeg's own text, each from a file, so no sign in it needs escaping. TRAILER_FONT: a bold ttf.
+const font=(process.env.TRAILER_FONT||'C:/Windows/Fonts/segoeuib.ttf').replace(':','\\\\:')
+function subtitles(dir,h){
+  mkdirSync(dir,{recursive:true})
+  return spoken.map((q,i)=>{
+    const f=join(dir,`text${i}.txt`);writeFileSync(f,q.text)
+    return `drawtext=fontfile=${font}:textfile=${f.replaceAll('\\','/').replace(':','\\\\:')}:fontsize=${Math.round(h*.044)}:fontcolor=white:borderw=${Math.round(h*.0045)}:bordercolor=black@.85:x=(w-tw)/2:y=h*.885:enable='between(t,${q.from.toFixed(2)},${q.to.toFixed(2)})'`
+  }).join()
+}
+// Only the subtitles, on a film that is cut already.
+export function subtitle(film,to){
+  const dir=film+'.parts'
+  run(['-i',film,'-vf',subtitles(dir,1080),'-c:v','libx264','-profile:v','high','-preset','slow','-crf','18','-maxrate','4.3M','-bufsize','8.6M','-pix_fmt','yuv420p','-c:a','copy','-movflags','+faststart',to])
+  rmSync(dir,{recursive:true,force:true});return to
+}
 // draft: from the quick pictures, half the size.
 export function cut({out,ff,draft=false}){
   const [w,h]=draft?[960,540]:[1920,1080],dir=join(out,draft?'draft':'shots'),parts=join(out,'parts'),c=n=>join(out,'cards',n+'.png');mkdirSync(parts,{recursive:true})
@@ -25,7 +40,7 @@ export function cut({out,ff,draft=false}){
   // The loudness: a plain gain up to -14 LUFS with a limiter over it, so the quiet scene stays quiet (loudnorm alone would lift it).
   const wav=join(out,'sound.wav'),film=join(out,draft?'rough.mp4':'treiler.mp4'),meter=(src,af)=>+run(['-i',src,'-af',af+'ebur128','-f','null','-'],false).match(/Integrated loudness:\s+I:\s+(\S+) LUFS/)[1]
   const shaped=db=>`volume=${db.toFixed(2)}dB,alimiter=limit=.8:attack=3:release=80:level=false,`;let up=-14-meter(wav,'');for(let i=0;i<3;i++)up+=-14-meter(wav,shaped(up))
-  run(['-f','concat','-safe','0','-i',names,'-i',wav,'-map','0:v','-map','1:a','-vf','scale=out_range=tv:out_color_matrix=bt709,format=yuv420p','-c:v','libx264','-profile:v','high','-preset',draft?'veryfast':'slow',...(draft?['-crf','25']:['-crf','19','-maxrate','4M','-bufsize','8M']),'-color_primaries','bt709','-color_trc','bt709','-colorspace','bt709',
+  run(['-f','concat','-safe','0','-i',names,'-i',wav,'-map','0:v','-map','1:a','-vf','scale=out_range=tv:out_color_matrix=bt709,format=yuv420p,'+subtitles(parts,h),'-c:v','libx264','-profile:v','high','-preset',draft?'veryfast':'slow',...(draft?['-crf','25']:['-crf','19','-maxrate','4M','-bufsize','8M']),'-color_primaries','bt709','-color_trc','bt709','-colorspace','bt709',
     '-af',shaped(up)+'aresample=48000','-c:a','aac','-b:a','192k','-t',String(total),'-movflags','+faststart',film])
   rmSync(parts,{recursive:true,force:true})
   const after=run(['-i',film,'-map','0:a','-af','ebur128=peak=true','-f','null','-'],false),last=after.slice(after.lastIndexOf('Summary'))

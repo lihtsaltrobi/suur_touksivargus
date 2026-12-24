@@ -53,4 +53,6 @@ node dev/trailer.mjs cut && node dev/trailer.mjs kaadrid   # treiler.mp4 ja kaad
 node dev/trailer.mjs close
 ```
 
+Subtiitrid (`spoken` failis `dev/trailer-line.mjs`) kirjutab `cut` pildi alla; teise kirjatüübi annab `TRAILER_FONT` (paks ttf).
+
 Kaust: `--out <kaust>` või `TRAILER_OUT`, muidu `.debug/trailer`. Kaadrid loetakse iga käsuga kettalt uuesti, lehte pole vaja laadida.
