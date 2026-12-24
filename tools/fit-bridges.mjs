@@ -44,9 +44,9 @@ export function survey({origin,features},{rails,surface}){
   // B1534: principal axis of the pooled within-side covariance.
   const a=Math.hypot(xx-zz,2*xz),dx=Math.sqrt((1+(xx-zz)/a)/2),dz=Math.sign(xz||1)*Math.sqrt((1-(xx-zz)/a)/2)
   const local=([x,h,z])=>[x*dx+z*dz,h,z*dx-x*dz]
-  const sides=pair.map(points=>{
+  const sides=pair.map((points,i)=>{
     const p=points.map(local)
-    return {p,s:coord(p,0),h:coord(p,1),u:coord(p,2)}
+    return {p,ids:rails[i],s:coord(p,0),h:coord(p,1),u:coord(p,2)}
   }).sort((a,b)=>a.u.mid-b.u.mid)
   const s=mean(sides.map(p=>p.s.mid)),u=mean(sides.map(p=>p.u.mid))
   const x=origin[0]+s*dx-u*dz,z=origin[1]+s*dz+u*dx
@@ -165,10 +165,20 @@ const blue=0x286e88,steel=0x405964,green=0x366b65
 const roadModels=[
   {id:4,rails:[[119,121],[126,127]],surface:17,beams:range(300,431),paint:steel,piers:range(168,278)},
   {id:32,rails:[[35,38,40],[36,37,39]],surface:5,paint:blue},
-  {id:14,rails:[[72,116],[73]],surface:16,beams:range(168,181),paint:blue},
+  {id:14,rails:[[72,116],[73]],bases:[[111,113],[112]],surface:16,beams:range(168,181),paint:blue},
   {id:39,rails:[[65],[77]],surface:20,beams:range(102,125),paint:steel,towers:[1,2,3,4],stays:range(187,194),edges:range(96,101)},
   {id:22,rails:[[30],[31]],surface:7,beams:[...range(87,105),121],paint:green},
-  {id:36,rails:[[225],[226]],surface:199,beams:range(400,409),paint:steel}
+  {id:36,rails:[[225],[226]],surface:199,beams:range(400,409),paint:steel},
+  {id:5,rails:[[90],[91]],surface:5,beams:range(331,358),paint:blue},
+  {id:5,rails:[[74],[77,78]],bases:[[73],[75]],surface:2,beams:range(325,330),paint:blue},
+  {id:6,rails:[[42],[40]],bases:[[36],[37]],surface:1,beams:[96,...range(99,105),114],paint:steel},
+  {id:10,rails:[[21],[22]],bases:[[30],[15]],surface:5,beams:range(60,74),paint:blue},
+  {id:11,rails:[[17,18],[19]],surface:6,beams:range(28,32),paint:green},
+  {id:12,rails:[[70],[71]],surface:15,paint:blue},
+  {id:13,rails:[[25],[23]],bases:[[13],[14]],surface:4,beams:range(90,103),paint:steel},
+  {id:19,rails:[[33],[34]],bases:[[32],[31]],surface:2,beams:range(101,112),paint:blue,half:1},
+  {id:19,rails:[[33],[34]],bases:[[32],[31]],surface:2,beams:range(113,124),paint:blue,half:-1},
+  {id:21,rails:[[33],[34]],surface:15,beams:range(69,86),paint:blue}
 ]
 
 // B1534: clip in station space before bending. Both ends of a skewed rail go
@@ -208,7 +218,16 @@ function profile({s,p}){
     const i=Math.round((x-s.lo)/2)
     if(!bins.has(i)||bins.get(i)[1]<h)bins.set(i,[x,h])
   }
-  const arr=[...bins.values()].sort((a,b)=>a[0]-b[0])
+  // B1534: bins containing just a post must not bend a long bar down.
+  const arr=[]
+  for(const p of [...bins.values()].sort((a,b)=>a[0]-b[0])){
+    while(arr.length>=2){
+      const [x,y]=arr.at(-2),[u,v]=arr.at(-1)
+      if((v-y)*(p[0]-u)>(p[1]-v)*(u-x))break
+      arr.pop()
+    }
+    arr.push(p)
+  }
   return x=>{
     let i=1
     while(i<arr.length-1&&arr[i][0]<x)i++
@@ -220,12 +239,27 @@ function profile({s,p}){
 function roadFit(q,entry,sections,sign,width){
   const start=sections[0].a,end=sections.at(-1).b,L=end-start,mid=(start+end)/2
   const top=q.sides.map(profile)
-  for(const [k,{p,s,u}] of q.sides.entries()){
+  for(const [k,{p,s,u,ids}] of q.sides.entries()){
     const side=sign*(k?-1:1),mask=side>0?1:2
-    const depth=coord(p.map(([x,h])=>[top[k](x)-h]),0).hi
-    const scale=1.2/Math.max(.5,depth)
-    lay(p,(x,y,z)=>[mid+sign*(x-s.mid)*L/s.size,1.15-(top[k](x)-y)*scale,
-      side*(width/2-.1)-sign*(z-u.mid)*Math.min(1,.24/u.size)],entry.paint,sections,mask)
+    const base=entry.bases?.[entry.rails.indexOf(ids)]
+    if(base){
+      const wall=q.points(base),a=coord(wall,0),b=coord(wall,2),h=coord(wall,1)
+      lay(wall,(x,y,z)=>[mid+sign*(x-a.mid)*L/a.size,-.16+1.01*(y-h.lo)/h.size,
+        side*(width/2-.1)-sign*(z-b.mid)*.26/b.size],0x99978f,sections,mask)
+    }
+    // B1534: measure typical post depth away from the much longer end anchors.
+    const feet=new Map()
+    for(const [x,h] of p){
+      const i=Math.floor((x-s.lo)/3)
+      feet.set(i,Math.max(feet.get(i)||0,top[k](x)-h))
+    }
+    const depth=[...feet.values()].sort((a,b)=>a-b)[Math.floor(feet.size*.6)]
+    const scale=(base?.54:1.2)/Math.max(.15,depth)
+    // B1534: weld fine facets of densely tessellated bars on a 3.5 cm grid
+    // before clipping. Station cuts and the mounting kerb keep full precision.
+    const snap=p.length>45000?v=>Math.round(v/.035)*.035:v=>v
+    lay(p,(x,y,z)=>[mid+sign*snap((x-s.mid)*L/s.size),Math.max(-.06,1.15-snap((top[k](x)-y)*scale)),
+      side*(width/2-.1)-sign*snap((z-u.mid)*Math.min(1,.24/u.size))],entry.paint,sections,mask)
     // B1534: narrow mounting kerb, just inside the 30 cm rim. Stop at every exit.
     for(const {a,b,bits,part,centre} of sections)if(bits&mask){
       const v=(x,o,y)=>[0,x-centre,y,side*(width/2+o),0xb4afa2]
@@ -266,11 +300,18 @@ function roadFit(q,entry,sections,sign,width){
 const widthOf=r=>(r.g||r.way).width
 async function roads(add){
   for(const entry of roadModels){
-    const q=survey(await source(entry.id),entry)
+    const keep=new Set([...entry.rails.flat(),...entry.bases?.flat()||[],entry.surface,...entry.beams||[],...entry.piers||[],
+      ...entry.towers||[],...entry.stays||[],...entry.edges||[]])
+    const q=survey(await source(entry.id,0,keep),entry)
+    // B1534: one BIM slab can correspond to two separate one-way decks.
+    if(entry.half){
+      q.x-=q.dz*q.width*entry.half/4
+      q.z+=q.dx*q.width*entry.half/4
+    }
     const t=await tile(tileAt(q.x,q.z))
     const choices=ribbons(t).filter(r=>!r.g?.ramp&&!r.g?.foot&&(!r.way||t.ways.includes(r.way)))
       .map(r=>({r,e:error(q,r.line,(x,z)=>r.at(x,z)+datum)}))
-      .filter(({e})=>e.angle<6&&e.d<12)
+      .filter(({e})=>e.angle<4&&e.d<4&&Math.abs(e.dh)<4.1)
       .sort((a,b)=>a.e.d-b.e.d)
     if(!choices.length)throw Error('missing road '+entry.id)
     const {r,e}=choices[0],width=widthOf(r)
@@ -303,7 +344,8 @@ async function roads(add){
       const gap=(a.y+b.y)/2-terrain(tt,(a.x+b.x)/2,(a.z+b.z)/2)
       if(!pieces&&gap<.15)continue
       const beam=entry.beams&&!piece?.wall&&gap>1&&(!piece||piece.slab>=1.2)
-      const bits=+railed(a,b,0)+2*railed(a,b,1)+(beam?4:0)
+      const outside=entry.half?entry.half===e.sign?2:1:3
+      const bits=(+railed(a,b,0)+2*railed(a,b,1)&outside)+(beam?4:0)
       if(bits){const sec={a:a.s,b:b.s,i,bits};list.push(sec);sections.push(sec)}
     }
     if(!sections.length)throw Error('no exposed span '+entry.id)
