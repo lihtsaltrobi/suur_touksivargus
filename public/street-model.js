@@ -12,6 +12,7 @@ import {varied} from './material-variety.js'
 import {seedOf} from './material-variety-rules.js'
 import {THINGS} from './grime-rules.js'
 import {bareMetal} from './car-shine.js'
+import {late,finish} from './build-steps.js'
 
 // The colour of each area of the models; a builder may give its own (place() colours): the paints of the benches and bins.
 export const looks={
@@ -104,7 +105,7 @@ export function place(g,name,{x=0,y=0,z=0,a=0,scale,colours=null,foot=null}={}){
 const v=new T.Vector3(),w=new T.Vector3(),turn=new T.Matrix3()
 // The items as one shape, their places counted from ox, oy, oz: {m: a model, or geometry and colour: a plain part;
 // matrix, ground, grime, seed}. Returns the shape, how many corners of the index cast, and each item's stretches.
-function merge(items,ox,oy,oz){
+function* merging(items,ox,oy,oz){
   let corners=0,cast=0,open=0
   for(const q of items){
     if(q.m){corners+=q.m.n;cast+=q.m.castFaces;open+=q.m.index.length-q.m.castFaces}
@@ -113,19 +114,23 @@ function merge(items,ox,oy,oz){
   const pos=new Float32Array(corners*3),way=new Int8Array(corners*4),tint=new Uint8Array(corners*4),dirt=new Float32Array(corners*2),seeds=new Float32Array(corners)
   const index=new (corners>65535?Uint32Array:Uint16Array)(cast+open),plates=[]
   let at=0,next=0,last=cast
+  // B1837: the colour of a corner goes in as one number, its place and heading without a vector of its own.
+  const whole=new Uint32Array(tint.buffer),four=new Uint8Array(4),one=new Uint32Array(four.buffer)
+  const fill=(c,from,to)=>{four.set(c);whole.fill(one[0],from,to)}
   for(const q of items){
+    if(late())yield
     const {m,geometry:g}=q,P=m?m.pos:g.attributes.position.array,N=m?m.way:g.attributes.normal.array,n=P.length/3,e=q.matrix.elements,from=at
-    turn.getNormalMatrix(q.matrix)
+    const s=turn.getNormalMatrix(q.matrix).elements
     const drop=q.foot?new Map(m.feet.map(i=>[i,q.foot(P[i*3],P[i*3+2])])):null
     for(let i=0;i<n;i++,at++){
       const X=P[i*3],Y=P[i*3+1]-(drop?.get(i)||0),Z=P[i*3+2]
       pos[at*3]=e[0]*X+e[4]*Y+e[8]*Z+e[12]-ox;pos[at*3+1]=e[1]*X+e[5]*Y+e[9]*Z+e[13]-oy;pos[at*3+2]=e[2]*X+e[6]*Y+e[10]*Z+e[14]-oz
-      w.set(N[i*3],N[i*3+1],N[i*3+2]).applyMatrix3(turn).normalize()
-      way[at*4]=Math.round(w.x*127);way[at*4+1]=Math.round(w.y*127);way[at*4+2]=Math.round(w.z*127)
+      const a=N[i*3],b=N[i*3+1],c=N[i*3+2],u=s[0]*a+s[3]*b+s[6]*c,h=s[1]*a+s[4]*b+s[7]*c,d=s[2]*a+s[5]*b+s[8]*c,l=1/(Math.sqrt(u*u+h*h+d*d)||1)
+      way[at*4]=Math.round(u*l*127);way[at*4+1]=Math.round(h*l*127);way[at*4+2]=Math.round(d*l*127)
       dirt[at*2]=q.ground;dirt[at*2+1]=q.grime;seeds[at]=q.seed
     }
-    if(m)for(const {name,from:f,count} of m.area){const c=bytes(q.colours?.[name]??looks[name],name==='glow'?0:name==='bolt'?128:255);for(let i=f;i<f+count;i++)tint.set(c,(from+i)*4)}
-    else{const c=bytes(q.colour);for(let i=0;i<n;i++)tint.set(c,(from+i)*4)}
+    if(m)for(const {name,from:f,count} of m.area){const c=bytes(q.colours?.[name]??looks[name],name==='glow'?0:name==='bolt'?128:255);fill(c,from+f,from+f+count)}
+    else fill(bytes(q.colour),from,from+n)
     // The faces: what casts first in the shape, the rest behind it.
     const list=m?m.index:g.index?.array,k=m?list.length:list?.length??n,solid=m?m.castFaces:q.casts?k:0,a=next,b=last
     for(let i=0;i<k;i++)index[i<solid?next++:last++]=from+(list?list[i]:i)
@@ -140,19 +145,22 @@ function merge(items,ox,oy,oz){
   geo.computeBoundingSphere()
   return {geometry:geo,cast,open,plates}
 }
+const merge=(...a)=>finish(merging(...a))
 // All the models in g (list) and the plain parts that go along (more) as one mesh of g; inv: from the world into g;
 // ground(x, z): the terrain, for the grime at their feet.
-function gather(g,inv,list,more,ground){
-  const items=[...list,...more].map(o=>{
+function* gather(g,inv,list,more,ground){
+  const items=[]
+  for(const o of [...list,...more]){
+    if(late())yield
     const s=o.userData.street,{12:x,14:z}=o.matrixWorld.elements
     // The seed of the whole thing the part belongs to, as in batch(): its tone and wear.
     let r=o;while(r.parent&&r.parent!==g)r=r.parent
     const q={matrix:new T.Matrix4().multiplyMatrices(inv,o.matrixWorld),ground:ground?ground(x,z):0,grime:ground?THINGS:0,seed:seedOf(r.matrixWorld.elements[12],r.matrixWorld.elements[14])}
-    return s?Object.assign(q,s):Object.assign(q,{geometry:o.geometry,colour:o.material.color.getHex(),casts:o.castShadow})
-  })
+    items.push(s?Object.assign(q,s):Object.assign(q,{geometry:o.geometry,colour:o.material.color.getHex(),casts:o.castShadow}))
+  }
   // Counted from their middle: far from the centre of the map a single number is too coarse for them.
   v.set(0,0,0);for(const q of items)v.add(w.setFromMatrixPosition(q.matrix));v.divideScalar(items.length)
-  const {x,y,z}=v,{geometry,cast,open,plates}=merge(items,x,y,z),mesh=new T.Mesh(geometry,paint)
+  const {x,y,z}=v,{geometry,cast,open,plates}=yield* merging(items,x,y,z),mesh=new T.Mesh(geometry,paint)
   mesh.position.set(x,y,z);mesh.name='Tänavamööbel';mesh.userData.tileGeometry=true;mesh.receiveShadow=true;mesh.castShadow=cast>0
   if(cast&&open){mesh.onBeforeShadow=()=>geometry.setDrawRange(0,cast);mesh.onAfterShadow=()=>geometry.setDrawRange(0,Infinity)}
   const parts=[...list,...more]

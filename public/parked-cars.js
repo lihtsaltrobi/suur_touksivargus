@@ -5,6 +5,7 @@
 import {T,ink,white,box,cyl,form,group,bakedGeometry} from './prims-art.js'
 import {wheelSpots} from './tyres.js'
 import {slab} from './props-rules.js'
+import {late,finish} from './build-steps.js'
 import {hulls} from './thing-rules.js'
 import {roadPitch} from './motion.js'
 import {roadRoll} from './ground-contact-rules.js'
@@ -177,10 +178,14 @@ export function seat(mesh){
   for(const q of mesh.userData.cars)if(!q.off){q.i=i++;show(q,q.farOn,q.farV);mesh.setColorAt(q.i,c.set(q.color))}
   mesh.count=i;mesh.instanceColor.needsUpdate=true
 }
+// B1142: how the cars of a list lean with the ground; B1837: as steps of the tile build (build-steps.js).
+export function* leaning(list,height){
+  for(const q of list){if(late())yield;q.tilt=roadPitch(q.type,q.x,q.z,q.a,height);q.roll=roadRoll(q.type,q.x,q.z,q.a,height)}
+}
 // list: [{x,y,z,a,type,color}] in the frame of g. Adds one mesh a style and notes in each car where it is drawn.
 // height: of the ground, when the cars should lean with it.
 export function standing(g,list,height=null){
-  if(height)for(const q of list){q.tilt=roadPitch(q.type,q.x,q.z,q.a,height);q.roll=roadRoll(q.type,q.x,q.z,q.a,height)} // B1142
+  if(height)finish(leaning(list,height))
   for(const type of styles){
     const cars=list.filter(q=>q.type===type);if(!cars.length)continue
     const geo=shapes.get(type)||shape(type,true);if(isIn(type))shapes.set(type,geo)

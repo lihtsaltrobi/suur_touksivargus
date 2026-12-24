@@ -321,7 +321,9 @@ function* levelWater(t){
     for(let e=0;e<n;e++)if(drowned(x+(u-x)*e/n,z+(v-z)*e/n))return true
     return false
   })
-  const cut=[...cuts([...t.ways||[],...t.reach||[]],box,w=>!!(t.grades?.length&&carrier(t.grades,w))).filter(low),...bridgeCuts(t)]
+  const cut=[]
+  for(const c of cuts([...t.ways||[],...t.reach||[]],box,w=>!!(t.grades?.length&&carrier(t.grades,w)))){if(late())yield;if(low(c))cut.push(c)}
+  cut.push(...bridgeCuts(t))
   yield
   for(const [b,level] of lie.levels.entries()){
     const rings=sheet(lie.wet,b,t.x,t.z)

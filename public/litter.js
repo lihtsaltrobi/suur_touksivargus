@@ -11,6 +11,7 @@ import {distance} from './shapes.js'
 import {decal} from './road-layers.js'
 import {wet} from './wet.js'
 import {now} from './season.js'
+import {late} from './build-steps.js'
 import {underTrees,alongKerbs,litterShare,wetDark,cellOf,LITTER,sheds} from './leaves-rules.js'
 
 // --- the atlas: four leaf shapes in a 2 × 2 grid, white with grey veins, the tip up. Tinted by vertex or instance colour.
@@ -89,7 +90,7 @@ export function* litter(t){
   const own=(x,z)=>Math.max(Math.abs(x-t.x),Math.abs(z-t.z))<150
   const trees=(t.g.userData.trunks||[]).filter(q=>own(q[0],q[1]))
   // The trees within 14 m of a point of the kerb, from a grid of 14 m squares.
-  const grid=new Map(),key=(i,j)=>i+','+j
+  const grid=new Map(),key=(i,j)=>i*1e6+j
   for(const q of trees){if(!sheds(q[3]))continue;const k=key(Math.floor(q[0]/14),Math.floor(q[1]/14));(grid.get(k)||grid.set(k,[]).get(k)).push(q)}
   const near=(x,z)=>{
     let n=0;const i=Math.floor(x/14),j=Math.floor(z/14)
@@ -100,9 +101,13 @@ export function* litter(t){
   // Not in the middle of a crossing street, where traffic sweeps it away.
   const clear=(x,z,own)=>!carriageways.some(v=>v!==own&&distance(v.line,x,z,v.width/2)<v.width/2-.6)
   const spots=[]
+  // B1837: a piece of the street at a time, a whole long one took up to 7 ms.
   for(const w of carriageways){
-    for(const s of alongKerbs([w],season,{walk:v=>k.width(v)||0,near,ok:(x,z)=>own(x,z)&&clear(x,z,w),most:LITTER.most-spots.length}))spots.push(s)
-    yield
+    const wide=k.width(w)||0,how={walk:()=>wide,near,ok:(x,z)=>own(x,z)&&clear(x,z,w)}
+    for(let i=1;i<w.line.length;i++){
+      if(late())yield
+      for(const s of alongKerbs([{width:w.width,line:[w.line[i-1],w.line[i]]}],season,{...how,most:LITTER.most-spots.length}))spots.push(s)
+    }
   }
   yield
   for(const s of underTrees(trees,season,own,LITTER.most-spots.length))spots.push(s)
@@ -122,7 +127,7 @@ export function* litter(t){
     uv.set([u0,v0,u0+.5,v0,u0,v0+.5,u0+.5,v0+.5],i*8)
     index.set([0,2,1,1,2,3].map(q=>q+i*4),i*6)
     const ck=cellOf(s.x,s.z);cells.set(ck,(cells.get(ck)||0)+1)
-    if(i%800===799)yield
+    if(i%16===15&&late())yield
   }
   const geo=new T.BufferGeometry()
   geo.setAttribute('position',new T.BufferAttribute(pos,3))

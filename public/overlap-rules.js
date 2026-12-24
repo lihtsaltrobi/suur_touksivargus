@@ -11,6 +11,7 @@
 //     cut off where it enters it.
 // Pure, for streets.js and the tests. Ways are {line:[[x,z]...],width}; metres.
 import {roadClass} from './jams-rules.js'
+import {late,finish} from './build-steps.js'
 
 // angle: the widest angle (degrees) between two carriageways that still makes a fork rather than a crossing;
 // length: how far (metres) their strips must overlap or touch for it to count, past what the junction patch covers;
@@ -80,7 +81,9 @@ export function overlapRuns(a,b,o=FORK){
 // Every carriageway (wider than 3 m) in a fork with another: way → the set of its partners. Only where the pieces of
 // a lie within `box` ([x0, z0, x1, z1], a tile and its margin), and a grid keeps it to the pieces near each one, so it
 // stays a few milliseconds for a tile.
-export function forkPairs(ways,o=FORK,box=[-Infinity,-Infinity,Infinity,Infinity]){
+export const forkPairs=(ways,o,box)=>finish(pairing(ways,o,box))
+// The same as steps of a build (build-steps.js).
+export function* pairing(ways,o=FORK,box=[-Infinity,-Infinity,Infinity,Infinity]){
   const roads=ways.filter(w=>w&&w.width>3&&w.line?.length>1&&!w.passage),C=25,grid=new Map(),pairs=new Map()
   let widest=0
   for(const w of roads){
@@ -97,6 +100,7 @@ export function forkPairs(ways,o=FORK,box=[-Infinity,-Infinity,Infinity,Infinity
     let s0=0
     // In chunks of about 20 m of a: the pieces of other carriageways near the chunk, then each sample along it.
     for(let k=1;k<a.line.length;){
+      if(late())yield
       let k1=k,x0=Infinity,z0=Infinity,x1=-Infinity,z1=-Infinity,chunk=0
       for(;k1<a.line.length&&(k1===k||chunk<20);k1++){
         const [x,z]=a.line[k1-1],[u,v]=a.line[k1]

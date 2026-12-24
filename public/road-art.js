@@ -24,7 +24,7 @@ import {terrain,pavement} from './streets.js'
 import {late} from './build-steps.js'
 import {mud} from './winter.js'
 import {now as today} from './season.js'
-import {network,edgeBetween,walk as route,drive,laneMarks,sampler,bodywork,country} from './traffic.js'
+import {networking,edgeBetween,walk as route,drive,laneMarks,sampler,bodywork,country} from './traffic.js'
 import {exotics} from './car-mix-rules.js' // B1884
 import {surveying} from './rounds.js'
 import {tyreEffect} from './tyres.js'
@@ -120,7 +120,7 @@ function stationStreet(t,streets){
   return best
 }
 export function* roads(t,heightAt,stolen,fallen,walls,watched){
-  const surface=pavement(t),sites=[],streets=network([...t.ways,...t.reach||[],...t.beyond||[]],t.bans||[]),loops=rings(t.ways)
+  const surface=pavement(t),sites=[],streets=yield* networking([...t.ways,...t.reach||[],...t.beyond||[]],t.bans||[]),loops=rings(t.ways)
   let index=0,crowdHere=0,left=0
   const begun=()=>t.traffic.length+left // B1921: walkers left out on a slower tier count as well
   const mupoNext=patrols(t.x,t.z) // B1463
@@ -149,7 +149,8 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
   const junction=junctionSigns(streets,[...lit,...crossings.lights],ownTile,t.signs||[])
   t.signRules=junction.rules
   for(const r of t.signRules)for(const q of r.points)q.y=terrain(t,q.x,q.z)+.08
-  laneIndex(t,streets) // B1191: where cars may change lanes (overtake.js)
+  yield
+  yield* laneIndex(t,streets) // B1191: where cars may change lanes (overtake.js)
   // B1361: many tracks converge by the station. Let the frame end between lines.
   for(const line of t.rails){yield;if(!stub(line))surface.rail(line)} // B1451: the locomotive's stub is on its plinth
   for(const line of t.trams){yield;surface.tram(line)}
@@ -159,6 +160,7 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
   // B959; B1538: and the kerbs and hedge strips of the car parks, as blocks of the surface.
   for(const {ring,row,blocks,lines,nose} of t.lots||[]){yield;if(ring)surface.lot(ring);else if(lines)surface.bays(lines,nose);else if(row)surface.bays(linesOf(row),row.nose);else for(const b of blocks)surface.block(...b)}
   yield
+  yield* surface.forks() // B1837: which streets run into which, before the first is laid
   const trims=yield* bends(t,surface)
   for(const f of t.forks||[])if(Math.max(Math.abs(f.at[0]-t.x),Math.abs(f.at[1]-t.z))<165){if(late())yield;surface.fork(f)}
   yield* surface.islands(t.medians?.islands) // B1746

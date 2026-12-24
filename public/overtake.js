@@ -11,8 +11,9 @@ export const overtakes={changes:0,passes:0,backs:0,aborts:0,cancels:0,refused:0}
 export {mover,moving}
 
 // A tile's index, after its lights (t.signals) are known. Zones a little past the tile, for cars looking ahead.
-export function laneIndex(t,streets){
+export function* laneIndex(t,streets){
   t.laneGrid=laneGrid(streets)
+  yield
   t.zones=zonesOf(streets,t.signals||[],(x,z)=>Math.abs(x-t.x)<220&&Math.abs(z-t.z)<220)
 }
 const tileAt=(x,z)=>{

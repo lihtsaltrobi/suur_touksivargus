@@ -101,10 +101,12 @@ export function spotOn(rects,len,{w,h},{want,ground=0,top=9,stray=SPOT.stray}){
   const S=SPOT,ideal=ground+S.ideal,a=S.edge,b=len-S.edge
   let best=null,cost=Infinity
   if(b-a<w)return null
-  for(let k=0;k<=24;k++)for(const s of k?[-1,1]:[1]){
+  // B1837: what lies along the wall at all, and in order, once for all the heights tried (up to 49).
+  const along=rects.filter(r=>r[1]>a&&r[0]<b).sort((p,q)=>p[0]-q[0])
+  for(let k=0;k<=24;k++)for(let s=k?-1:1;s<2;s+=2){
     const y=ideal+s*k*S.step,off=Math.abs(y-ideal)
     if(off*2>=cost||y-h/2<ground+S.low||y+h/2>Math.min(top-.1,ground+S.high))continue
-    for(const [p,q] of freeRuns(rects,a,b,y-h/2-S.gap,y+h/2+S.gap)){
+    for(const [p,q] of freeRuns(along,a,b,y-h/2-S.gap,y+h/2+S.gap,true)){
       const p0=p+(p>a?S.gap:0)+w/2,q0=q-(q<b?S.gap:0)-w/2
       if(p0>q0)continue
       const u=Math.max(p0,Math.min(q0,want)),d=Math.abs(u-want),c=d+off*2

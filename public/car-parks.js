@@ -3,7 +3,7 @@
 // B1538: kerbstones round them, and a kerbed strip with a low hedge between rows that stand nose to nose.
 import {outlines,rowsOf,places,parkedBeside,islands,hedges,rims,strip,rankOf,colorsOf} from './car-parks-rules.js'
 import {exoticPlace} from './car-mix-rules.js' // B1884
-import {standing,park} from './parked-cars.js'
+import {standing,leaning,park} from './parked-cars.js'
 import {useAt} from './parked-hours-rules.js'
 import {settle} from './parked-hours.js'
 import {covers as onLandmark} from './landmark-rules.js'
@@ -81,7 +81,10 @@ export function* carParks(t){
   list.push(...yield* kerbside(t,built,kinds,clear))
   t.keep.push(...clear)
   yield
-  park(t,standing(t.g,settle(t,list),(x,z)=>t.height(x,z)))
+  settle(t,list)
+  yield* leaning(list,(x,z)=>t.height(x,z))
+  yield
+  park(t,standing(t.g,list))
 }
 // A tile without a car park draws its kerb's cars in two styles, two meshes.
 const plain=['Car','Estate']

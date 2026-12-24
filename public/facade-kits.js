@@ -5,7 +5,7 @@
 // wall; towards the range they flatten into it and beyond it they are not drawn (unseen.js leaves out whole squares).
 // The material keeps the shared shader patches: snow on what faces up (winter.js), the grime band at the foot
 // (grime.js), doorways cut for rooms (lit-windows.js cuts) and the lit-box kinds after dark (lit-rules.js).
-import {late} from './build-steps.js'
+import {late,finish} from './build-steps.js'
 import {T,litLevel} from './art.js'
 import {snowy} from './winter.js'
 import {grimy} from './grime.js'
@@ -182,33 +182,40 @@ export function kits(){
     for(let i=0;i<=n;i++){const f=(i/n-.5)*sx;if(gone.at(o[0]+X[0]*f+Z[0]*sz/2,o[2]+X[2]*f+Z[2]*sz/2))return true}
     return false
   }
+  // The tile's low parts by squares of 8 m, for onWall(); B1837: as steps of the build (build-steps.js).
+  function* sorting(ground){
+    const grounds=new Map(),sorted={n:count,map:new Map()}
+    for(const lists of cells.values())for(let kind=0;kind<lists.length;kind++){
+      const l=lists[kind];if(!l)continue
+      for(let i=0;i<l.length;i+=STRIDE){
+        if(late())yield
+        // High over the street: the ground, taken once for each square.
+        const at=Math.floor(l[i+12]/8)*65536+Math.floor(l[i+14]/8)
+        if(!grounds.has(at))grounds.set(at,ground(l[i+12],l[i+14]))
+        if(l[i+13]-Math.abs(l[i+5])/2>grounds.get(at)+8)continue
+        const wide=Math.hypot(l[i],l[i+2])/2,k=Math.max(1,Math.ceil(wide/4))
+        // A long part (an awning, a pipe) lies in several squares.
+        for(let q=-k,was;q<=k;q++){
+          const key=Math.floor((l[i+12]+l[i]*q/k/2)/8)*65536+Math.floor((l[i+14]+l[i+2]*q/k/2)/8)
+          if(key===was)continue
+          was=key
+          if(!sorted.map.has(key))sorted.map.set(key,[])
+          sorted.map.get(key).push(l,i,kind)
+        }
+      }
+    }
+    squares=sorted
+  }
   const up=[0,1,0]
   return {
     clear(q){gone=q},
+    sorting,
     get count(){return count},
     // B1763: the parts on the stretch of wall from a along [tx, tz], len metres, facing [nx, nz], between the heights low
     // and high (house-signs.js keeps the street names off them), as [u0, u1, y0, y1]. The first call sorts the tile's
     // low parts (ground(x, z): the ground's height) into squares of 8 m, so it is asked once the houses are drawn.
     onWall({a,tx,tz,nx,nz,len},low,high,ground){
-      if(!squares||squares.n!==count){
-        const grounds=new Map()
-        squares={n:count,map:new Map()}
-        for(const lists of cells.values())lists.forEach((l,kind)=>{for(let i=0;i<l.length;i+=STRIDE){
-          // High over the street: the ground, taken once for each square.
-          const at=Math.floor(l[i+12]/8)*65536+Math.floor(l[i+14]/8)
-          if(!grounds.has(at))grounds.set(at,ground(l[i+12],l[i+14]))
-          if(l[i+13]-Math.abs(l[i+5])/2>grounds.get(at)+8)continue
-          const wide=Math.hypot(l[i],l[i+2])/2,k=Math.max(1,Math.ceil(wide/4))
-          // A long part (an awning, a pipe) lies in several squares.
-          for(let q=-k,was;q<=k;q++){
-            const key=Math.floor((l[i+12]+l[i]*q/k/2)/8)*65536+Math.floor((l[i+14]+l[i+2]*q/k/2)/8)
-            if(key===was)continue
-            was=key
-            if(!squares.map.has(key))squares.map.set(key,[])
-            squares.map.get(key).push(l,i,kind)
-          }
-        }})
-      }
+      if(squares?.n!==count)finish(sorting(ground))
       const seen=new Set(),out=[]
       for(let u=0;u<=len+4;u+=4)for(const o of [-4,0,4]){
         const x=a[0]+tx*Math.min(u,len)+nx*o,z=a[1]+tz*Math.min(u,len)+nz*o

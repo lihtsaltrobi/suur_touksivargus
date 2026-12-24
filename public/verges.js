@@ -4,6 +4,7 @@ import {KINDS,CLEAR,ROW,REACH,SHORE,LOT,CAP,sapling,choose,settingOf,placeOf,str
 import {tagsOf} from './ads-rules.js'
 import {labelsAt} from './areas.js'
 import {walkWidth} from './kerb-rules.js'
+import {late} from './build-steps.js'
 import {halfAt} from './street-edge-rules.js' // B1745
 import {now} from './season.js'
 import {box,cyl,orb,spire,group,sign} from './art.js'
@@ -221,7 +222,7 @@ export function* growVerge(t,sites,inside,distance,clearVerge){
     const [kind,X,Z,size,tag]=d
     if(kind!=='tree'&&kind!=='shrub')continue
     const cell=Math.floor(X/3)+','+Math.floor(Z/3)
-    if(cells.size%16===0)yield
+    if(late())yield
     if(cells.has(cell))continue
     const ours=d.toompark,road=ours?null:byRoad(X,Z),spot=road?streetSpot(X,Z,road.w.line,halfAt(road.w,X,Z),road.walk):{x:X,z:Z,street:false}
     if(!spot)continue // on the carriageway
@@ -245,7 +246,7 @@ export function* growVerge(t,sites,inside,distance,clearVerge){
   const mapped=new Set([...cells].map(k=>k.split(',').map(n=>Math.floor(n*3/10)).join(','))),grown=[],under=[]
   for(const p of plantings(t.cover,x0,z0)){
     const [x,z,kind,size,layer]=p,a=Math.floor(x/10),b=Math.floor(z/10)
-    if((grown.length+under.length)%32===0)yield
+    if(late())yield
     if(layer?cells.has(Math.floor(x/3)+','+Math.floor(z/3)):
       mapped.has(a+','+b)||mapped.has(a+1+','+b)||mapped.has(a+','+(b+1))||mapped.has(a-1+','+b)||mapped.has(a+','+(b-1)))continue
     if(Math.hypot(x,z)<29||stoneAt(t.stone,x,z)||used.some(([u,v])=>Math.hypot(x-u,z-v)<2.5))continue // B1276

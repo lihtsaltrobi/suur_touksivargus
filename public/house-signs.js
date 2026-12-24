@@ -53,6 +53,7 @@ export function* houseSigns(t){
     if(d)doors.push([d.x,d.z,2])
   }
   for(const k of t.keep||[])if(k[2]<=4.5)doors.push([k[0],k[1],Math.min(k[2],2.4)])
+  if(t.kits.sorting)yield* t.kits.sorting(t.height) // B1837: ahead, in steps
   for(const q of list){
     if(late())yield
     const {line,address:[ax,az,street,number],y}=q
@@ -86,9 +87,11 @@ export function* houseSigns(t){
       walls.set(e.i,w);return w
     }
     // The first of kinds that finds a place on wall e: near the corner, else beside the entrance or an end.
-    const put=(e,kinds,corner,text,stray)=>{
+    const put=function*(e,kinds,corner,text,stray){
+      if(late())yield
       const w=wallOf(e)
       for(const kind of kinds){
+        if(late())yield
         const s=sizeOf(kind,text,number)
         for(const want of wishes(e.len,s.w,{corner,doors:w.doors,x:line[0][0],z:line[0][1]})){
           const at=spotOn(w.rects,e.len,s,{want,ground:w.ground(want),top:q.top-y,stray})
@@ -105,7 +108,7 @@ export function* houseSigns(t){
     for(const [n,e] of fronts.slice(0,4).entries()){
       if(n&&e.cost>worst)break
       corner=cornerOf(e,street,about)
-      sign=(corner&&put(e,kindsFor(ax,az,true),corner.end,street,SPOT.stray))||put(e,kindsFor(ax,az,!!corner),null,street,SPOT.stray)||put(e,['number'],null,street,99)
+      sign=(corner&&(yield* put(e,kindsFor(ax,az,true),corner.end,street,SPOT.stray)))||(yield* put(e,kindsFor(ax,az,!!corner),null,street,SPOT.stray))||(yield* put(e,['number'],null,street,99))
       if(sign){at=e;break}
     }
     if(!sign){(t.unsigned??=[]).push([street+' '+number,ax,az,fronts.length,...fronts.slice(0,2).map(e=>[e.len,e.d,wallOf(e).rects.length])]);continue}
@@ -118,7 +121,7 @@ export function* houseSigns(t){
       const p=corner.end?at.b:at.a
       const side=frontsOf(line,corner.street,about.filter(w=>w.name===corner.street),(x,z)=>!inOther(x,z)).filter(e=>e.i!==at.i&&Math.abs(e.nx*at.nx+e.nz*at.nz)<.8&&Math.min(Math.hypot(e.a[0]-p[0],e.a[1]-p[1]),Math.hypot(e.b[0]-p[0],e.b[1]-p[1]))<4&&e.d<WALL.corner+4)[0]
       if(side){
-        const end=Math.hypot(side.a[0]-p[0],side.a[1]-p[1])<Math.hypot(side.b[0]-p[0],side.b[1]-p[1])?0:1,s=put(side,['name'],end,corner.street,SPOT.stray)
+        const end=Math.hypot(side.a[0]-p[0],side.a[1]-p[1])<Math.hypot(side.b[0]-p[0],side.b[1]-p[1])?0:1,s=yield* put(side,['name'],end,corner.street,SPOT.stray)
         if(s){near.push(s);t.plates.push(s)}
       }
     }

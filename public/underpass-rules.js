@@ -9,6 +9,7 @@
 //  ends    it stops inside (a car park, a yard's shed): the house stands, its wall gets a garage door
 //  touch   it only cuts a corner or grazes a wall: nothing is changed
 import {solid,carriageway,around} from './roadway.js'
+import {late,finish} from './build-steps.js'
 
 export const PASS={
   high:4.5,     // the opening over the street
@@ -95,15 +96,18 @@ function within(line,at,b,step=.5){
 }
 // What the streets do in the houses. Returns [{way, s0, s1, line, length, houses, kind}], one for each stretch of a
 // street under houses that stand together (steps of one house, houses wall to wall).
-export function survey(houses,ways){
+export const survey=(houses,ways)=>finish(surveying(houses,ways))
+// The same as steps of the tile build (build-steps.js), as planning() below.
+export function* surveying(houses,ways){
   const cars=ways.filter(candidate),runs=[],shared=new Map()
   for(const w of cars)for(const k of new Set(w.line.map(key)))shared.set(k,(shared.get(k)||0)+1)
   const boxed=new Map(),add=(w,b)=>{if(!boxed.has(w))boxed.set(w,[]);boxed.get(w).push(b)}
-  for(const b of houses)if(b.h>0&&b.line?.length>=4)for(const w of around(b,cars))add(w,b)
+  for(const b of houses)if(b.h>0&&b.line?.length>=4){if(late())yield;for(const w of around(b,cars))add(w,b)}
   for(const [way,near] of boxed){
     const {line}=way,at=lengths(line),total=at.at(-1)
     if(!(total>.5))continue
-    const of=near.map(b=>({b,list:within(line,at,b)})).filter(q=>q.list.length)
+    const of=[]
+    for(const b of near){if(late())yield;const list=within(line,at,b);if(list.length)of.push({b,list})}
     // Sorted and joined over the seams between houses that stand together.
     const all=of.flatMap(({b,list})=>list.map(([s0,s1])=>({b,s0,s1}))).sort((p,q)=>p.s0-q.s0),joined=[]
     for(const q of all){
@@ -171,9 +175,11 @@ function deep(r,mapped){
 }
 // The plan of a tile's houses: over, a map from a house's outline to its gaps [{line, half, high, width}], out, the
 // outlines left out because a street runs through a house too low, and ends, the streets that stop at a wall.
-export function planOf(houses,ways){
+export const planOf=(houses,ways)=>finish(planning(houses,ways))
+export function* planning(houses,ways){
   const over=new Map(),out=new Set(),ends=[]
-  for(const r of survey(houses,ways)){
+  for(const r of yield* surveying(houses,ways)){
+    if(late())yield
     if(r.kind==='low')for(const b of r.low)out.add(b.line)
     if(r.kind==='ends')ends.push(r)
     if(r.kind!=='pass'&&r.kind!=='low')continue

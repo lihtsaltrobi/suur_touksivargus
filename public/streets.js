@@ -24,7 +24,7 @@ import {bodyAt,levelAt as lieAt,wade} from './water-level-rules.js'
 import {wear as wearOf,code as streetCode,kerbsOf,EDGE_LINE,DROP} from './asphalt-rules.js'
 import {labelsAt} from './areas.js'
 import {gaps} from './pavement-gap-rules.js'
-import {forkPairs,priority,sides as edgeRuns,inside,clip as clipLine,MARGIN} from './overlap-rules.js'
+import {pairing,priority,sides as edgeRuns,inside,clip as clipLine,MARGIN} from './overlap-rules.js'
 import {onDeck} from './deck-ribbon.js'
 import {field as kerbField,walkWidth,KERB,frontage,wallAhead} from './kerb-rules.js'
 import {prewar,tallinnWood} from './housing-rules.js'
@@ -749,7 +749,8 @@ export function pavement(t,{snow=seasonCover.snow.value>0}={}){
   let entryPatch=false
   // The tile's forks: each carriageway with the others whose strip runs into its own at a sharp angle.
   let pairs
-  const partnersOf=way=>way?(pairs??=forkPairs([...t.ways||[],...t.reach||[]],undefined,[t.x-200,t.z-200,t.x+200,t.z+200])).get(way):undefined
+  const pairAll=()=>pairing([...t.ways||[],...t.reach||[]],undefined,[t.x-200,t.z-200,t.x+200,t.z+200])
+  const partnersOf=way=>way?(pairs??=finish(pairAll())).get(way):undefined
   // B1618: the junctions, asphalt and crossings round the tile and the kerb's lift, shared with footing() (kerbs()).
   const shared=kerbs(t),raiseAt=shared.raise
   const near=()=>shared.junctions
@@ -1235,11 +1236,12 @@ export function pavement(t,{snow=seasonCover.snow.value>0}={}){
         }
       }
     },
+    // B1837: the forks found ahead, in steps; else the first street laid finds them in one go.
+    *forks(){pairs??=yield* pairAll()},
     // B1746: the islands between the tile's carriageways (street-edge-rules.js islands): their kerbs, and the asphalt over
     // what is too narrow for one: under any other asphalt, and under the kerbs and pavements too in a street's corner (lay()).
     *islands(list){
       const box=[t.x-152,t.x+152,t.z-152,t.z+152],out=poly=>{const [x0,x1,z0,z1]=bounds(poly);return x0>box[1]||x1<box[0]||z0>box[3]||z1<box[2]}
-      let n=0
       for(const {way,inner,outer} of list?.rings||[]){
         const ground=on(way)
         street=codeOf(way)
@@ -1247,7 +1249,7 @@ export function pavement(t,{snow=seasonCover.snow.value>0}={}){
           const [x,z]=outer[i-1],[u,v]=outer[i],len=Math.hypot(u-x,v-z),from=run,poly=[outer[i-1],inner[i-1],inner[i],outer[i]]
           run+=len
           if(len<.005||out(poly))continue
-          if(++n%40===0&&late())yield
+          if(late())yield
           const dx=(u-x)/len,dz=(v-z)/len // the ground on its left
           const cover=(X,Z)=>4.05+Math.min(.5,Math.max(0,(Z-z)*dx-(X-x)*dz-ISLAND.under));cover.along=(X,Z)=>from+(X-x)*dx+(Z-z)*dz
           area(poly,.067,granite,ground,cover,away,raised(way))
@@ -1259,7 +1261,7 @@ export function pavement(t,{snow=seasonCover.snow.value>0}={}){
         const poly=[]
         for(let k=0;k<polys[i];k++)poly.push([polys[i+1+2*k],polys[i+2+2*k]])
         if(out(poly))continue
-        if(++n%40===0&&late())yield
+        if(late())yield
         const [x,z]=poly[0]
         paving=patternOf(way);street=codeOf(way,0,3)
         const h=top?.0705:.06,color=lookOf(way).color,touch=patches(around(near(),way,x,z,4))

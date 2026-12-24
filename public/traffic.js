@@ -1,6 +1,7 @@
 import {kindAt,centres,exoticAt} from './car-mix-rules.js'
 import {round,passage} from './rounds.js'
 import {lanePath} from './lane-path.js'
+import {late} from './build-steps.js'
 import {taken,seen} from './cycle-ways-rules.js'
 import {parkSeen,narrowed,HALF} from './half-parking-rules.js'
 
@@ -62,6 +63,13 @@ export function network(ways,bans=[],nodes=new Map()){
   }
   if(bans.length)nodes.bans=restrictions(nodes,bans)
   return nodes
+}
+// B1837: the same, some ways at a time, for the tile build: a dense tile's took up to 10 ms in one go.
+export function* networking(ways,bans=[]){
+  const nodes=new Map()
+  for(let i=0;i<ways.length;i+=8){if(late())yield;network(ways.slice(i,i+8),[],nodes)}
+  if(late())yield
+  return network([],bans,nodes)
 }
 // B1418: OSM turn restrictions (server/oneway.mjs KINDS) on the node within 2 m of each via point:
 // the heading in and out as unit vectors, and whether it is an only_ rule.

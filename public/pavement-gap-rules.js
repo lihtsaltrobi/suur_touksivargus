@@ -29,7 +29,7 @@ export function* gaps(pieces,{own=()=>true,late=()=>false}={}){
     for(let j=Math.max(0,Math.floor((z0-north)/CELL)),e=Math.min(deep-1,Math.floor((z1-north)/CELL));j<=e;j++)
       for(let i=Math.max(0,Math.floor((x0-west)/CELL)),e=Math.min(wide-1,Math.floor((x1-west)/CELL));i<=e;i++){list.push(n,head[j*wide+i]);head[j*wide+i]=list.length-2}
   }
-  pieces.forEach(put)
+  for(let n=0;n<pieces.length;n++){if(late())yield;put(pieces[n],n)}
   // Metres from x,z along nx,nz to the next piece on the level of piece n: 0 when one lies there, null when none is near.
   // Whether a piece of the filling lies there already.
   const paved=(x,z)=>{

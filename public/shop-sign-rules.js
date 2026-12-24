@@ -176,12 +176,17 @@ export function unitsOf(len,bays,seed,ends=[SIGN.margin,SIGN.margin]){
   return out.filter(o=>o.u1-o.u0>=1.8)
 }
 // Free stretches of [a, b] at heights y0..y1 among the rects (utility-rules.js keepClear), widest first.
-export function freeRuns(rects,a,b,y0,y1){
-  const cuts=rects.filter(r=>r[2]<y1&&r[3]>y0&&r[1]>a&&r[0]<b).map(r=>[r[0],r[1]]).sort((p,q)=>p[0]-q[0])
+// sorted: the rects come by their start already (B1837).
+export function freeRuns(rects,a,b,y0,y1,sorted=false){
+  const cuts=sorted?rects:rects.filter(r=>r[2]<y1&&r[3]>y0&&r[1]>a&&r[0]<b).sort((p,q)=>p[0]-q[0])
   const out=[];let at=a
-  for(const [c0,c1] of cuts){if(c0>at)out.push([at,c0]);at=Math.max(at,c1)}
-  if(b>at)out.push([at,b])
-  return out.filter(([p,q])=>q-p>.01).sort((p,q)=>(q[1]-q[0])-(p[1]-p[0]))
+  for(const r of cuts){
+    if(!(r[2]<y1&&r[3]>y0&&r[1]>a&&r[0]<b))continue
+    if(r[0]-at>.01)out.push([at,r[0]])
+    at=Math.max(at,r[1])
+  }
+  if(b-at>.01)out.push([at,b])
+  return out.length>1?out.sort((p,q)=>(q[1]-q[0])-(p[1]-p[0])):out
 }
 // The fascia of a unit: the board over the awning in the band between the shop's storey and the windows above,
 // clear of what is on the wall. rise: the shop storey; ratio: the text's width over its quad height (shop-signs.js

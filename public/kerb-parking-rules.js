@@ -56,11 +56,17 @@ const boxOf=line=>{
 // joining it, a path crossing it. A footway or a service road mapped alongside, which never touches the
 // carriageway, or the same street going on past a node (running along it) is none.
 function crossed(others,way,points,dx,dz){
+  // B1837: the box round the points: most of the other ways, and most pieces of the rest, come nowhere near it.
+  let x0=Infinity,x1=-Infinity,z0=Infinity,z1=-Infinity
+  for(const [x,z] of points){x0=Math.min(x0,x);x1=Math.max(x1,x);z0=Math.min(z0,z);z1=Math.max(z1,z)}
   for(const w of others){
     if(w===way)continue
-    const L=w.line,r=way.width/2+w.width/2+.3
+    const L=w.line,r=way.width/2+w.width/2+.3,q=boxOf(L)
+    if(q[0]>x1+r||q[2]<x0-r||q[1]>z1+r||q[3]<z0-r)continue
     for(let i=1;i<L.length;i++){
-      const [a,b]=L[i-1],[c,d]=L[i],ex=c-a,ez=d-b,len=Math.hypot(ex,ez)
+      const [a,b]=L[i-1],[c,d]=L[i]
+      if(a>x1+r&&c>x1+r||a<x0-r&&c<x0-r||b>z1+r&&d>z1+r||b<z0-r&&d<z0-r)continue
+      const ex=c-a,ez=d-b,len=Math.hypot(ex,ez)
       if(len<1e-3||Math.abs(ex*dx+ez*dz)/len>.94)continue
       if(points.some(([x,z])=>Math.min(a,c)<=x+r&&Math.max(a,c)>=x-r&&Math.min(b,d)<=z+r&&Math.max(b,d)>=z-r&&segDist(x,z,a,b,c,d)<r))return true
     }
