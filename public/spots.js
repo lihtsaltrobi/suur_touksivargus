@@ -38,7 +38,15 @@ export const kinds={
   atm:['€','#f2c94c','Sularaha'], // B1909
 }
 // plugins: the loaded games. badge:false leaves drawing to the marker the map already has.
+// B1732: the list is the same until another game is loaded or the market opens or shuts; the little map asked for a new
+// one (hundreds of objects) each time it was drawn.
+let kept=null
 export function spots(plugins,now=Date.now()){
+  const market=marketOpen(now)
+  if(kept?.plugins!==plugins||kept.n!==plugins.length||kept.market!==market)kept={plugins,n:plugins.length,market,list:listed(plugins,market)}
+  return kept.list
+}
+function listed(plugins,market){
   return [
     {kind:'job',name:'Poeskäik kontorile · 3. korrus',...spot([fridge.u+1.2,fridge.v])},
     {kind:'job',name:'Programmeerimistöö · 3. korrus',...spot(desks[0])},
@@ -48,7 +56,7 @@ export function spots(plugins,now=Date.now()){
     {kind:'shop',name:'Juuksur '+salon.name,x:barber.x,z:barber.z},
     ...turbo.map(b=>({kind:'shop',name:turboLabel(b),x:b.x,z:b.z})), // B1273
     ...shops.map(s=>({kind:'shop',name:s.name+' · '+s.kind,x:s.x,z:s.z})), // B909
-    ...marketOpen(now)?[{kind:'shop',name:'Jõuluturg',x:square.x,z:square.z,always:true}]:[],
+    ...market?[{kind:'shop',name:'Jõuluturg',x:square.x,z:square.z,always:true}]:[],
     {kind:'sight',name:column.name,x:column.x+Math.sin(column.a)*8,z:column.z+Math.cos(column.a)*8}, // B1004
     {kind:'sight',name:'Lõõtsamängija · ootepaviljoni ees',x:busker.x,z:busker.z}, // B1080
     {kind:'sight',name:'Rakvere ruupor · '+maestro,x:ruupor.x,z:ruupor.z}, // B1516
