@@ -4,6 +4,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {T} from '../public/art.js'
 import {person,pedestrian} from '../public/person-art.js'
+import {bakedGeometry} from '../public/prims-art.js'
 import {load,use} from '../public/person-model.js'
 import {tops} from '../public/appearance.js'
 import {cuffPose} from '../public/cuffs-pose.js'
@@ -115,4 +116,28 @@ test('in every dance the arms stay on the trunk, and the trunk on the hips',()=>
     }
   })
   none(wrong)
+})
+// A seller of the Christmas market is baked whole in one pose (market.js posed()), not hung on joints: its tile was never built when the
+// marks of the shoulders had no matrix to answer with, and the player stood before the loading screen.
+test('a figure baked whole in a pose has its arms where the jointed one has them',()=>{
+  const old=use(made)
+  try{
+    for(const top of [0,4,7,10])for(const model of [0,1])for(const turn of [[.75,0,.12],[2.6,0,-.3],[0,0,1.4]]){
+      const pose=o=>{const {arms,forearms}=o.userData.joints;for(const s of [0,1]){arms[s].rotation.set(turn[0],turn[1],s?-turn[2]:turn[2]);forearms[s].rotation.set(.6,0,0)}}
+      const root=new T.Group(),whole=person(root,0,look(model,top));whole.userData.eyes.lids.removeFromParent();pose(whole);root.updateMatrixWorld(true)
+      const p=bakedGeometry([root]).attributes.position,o=dressed(look(model,top)),cells=new Set(),key=(x,y,z)=>x+' '+y+' '+z,step=.02
+      for(let i=0;i<p.count;i++){const c=[p.getX(i),p.getY(i),p.getZ(i)];assert.ok(c.every(Number.isFinite));cells.add(key(...c.map(v=>Math.round(v/step))))}
+      pose(o);o.updateMatrixWorld(true)
+      const seen=(x,y,z)=>{for(const a of [-1,0,1])for(const b of [-1,0,1])for(const c of [-1,0,1])if(cells.has(key(x+a,y+b,z+c)))return true;return false}
+      const limbs=new Set([...o.userData.joints.arms,...o.userData.shoulders.joints]);let n=0
+      const m=skins(o).find(m=>m.geometry.attributes.color)??skins(o)[0];m.skeleton.update()
+      const {position,skinIndex}=m.geometry.attributes
+      for(let i=0;i<position.count;i++){
+        const bone=m.skeleton.bones[skinIndex.getX(i)];if(!limbs.has(bone))continue
+        v.fromBufferAttribute(position,i).applyMatrix4(bone.matrixWorld);n++
+        assert.ok(seen(...v.toArray().map(q=>Math.round(q/step))),`top ${top}, model ${model}, ${turn}: a corner of the arm at ${v.toArray().map(q=>q.toFixed(2))}`)
+      }
+      assert.ok(n>50)
+    }
+  }finally{use(old)}
 })

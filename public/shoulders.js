@@ -55,6 +55,7 @@ export class Shoulders{
     const {body,limbs,marks,wide}=this
     this.mids[side]??=m.geometry.userData.rings.mid.clone().applyQuaternion(rest[side])
     m.userData.moves=true
+    m.userData.matrixOf=bone=>this.matrixOf(bone) // for a figure baked whole (prims-art.js bakedGeometry): a seller, one in a crowd
     m.userData.hold=(v,i,geo)=>{
       const {of,home,mid}=geo.userData.rings
       if(of[i]===arm)return limbs[side]
