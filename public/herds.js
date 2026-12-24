@@ -12,7 +12,7 @@ import {distance as lineDistance} from './shapes.js'
 import {cityMinutes,daylightAt} from './clock.js'
 import {heard} from './animal-fear.js'
 import {G,scene,camera,onFrame,onSetup,testApi,p,w,net,town} from './game.js'
-import {herdAt,panels,animal,kinds,scares,louds,flee,settle,hash} from './herd-rules.js'
+import {herdAt,panels,gateOf,sides,animal,kinds,scares,louds,flee,settle,hash} from './herd-rules.js'
 import {pools,ready,step,sizeOf,tintOf} from './herds-art.js'
 import {calls} from './horse-sound.js'
 
@@ -48,6 +48,8 @@ floors.push(t=>{
     for(const up of [.95,.5]){const b=box(g,wood,q.x,(y0+y1)/2+up,q.z,.05,.11,Math.hypot(q.len,y1-y0));b.rotation.set(-tilt,q.a,0,'YXZ')}
     t.solids.push({...solid(q.x,q.z,.16,q.len,y+HIGH,q.a),paddock:h.id})
   }
+  // The gate of the one that can be shut (horse-thief.js moves it): its top goes down when it opens.
+  if(h.shut){const q=gateOf(h),y=t.height(q.x,q.z)+HIGH;t.herd.shutter={...solid(q.x,q.z,.16,2*h.r*Math.sin(Math.PI/sides(h.r)),y,-q.a),paddock:h.id,shut:y};t.solids.push(t.herd.shutter)}
   batch(g)
 })
 

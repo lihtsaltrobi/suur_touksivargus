@@ -1,4 +1,5 @@
 // B989: things in the shared world: the airlift radio, pickups, the pop, room state and graffiti.
+import {clear} from '../../public/riding-rules.js'
 import {pickupAllowed,inReach} from '../../public/air-rules.js'
 import {popPoint,caught,recharge} from '../../public/pop-rules.js'
 import {validState} from '../state.mjs'
@@ -97,6 +98,7 @@ export const world={
       if(game?.drop)return void w.send(s,{key:p.room,state,retry:m.seq})
       const was=state.values.g
       const values=p.room==='diamond'?advance(state.values,p,m.change.action,now,w.peers.values()):gone({...state.values,...rides?.change||m.change},p.room)
+      if(p.room==='city'&&values&&Object.keys(m.change||{}).some(k=>k.startsWith('horse:')))clear(values,now,id=>{for(const q of w.peers.values())if(q.id===id)return true;return false}) // B1800
       if(values && state.rev===m.rev && validState(p.room,values)){
         state.values=values
         state.rev++

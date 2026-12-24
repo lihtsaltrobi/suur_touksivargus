@@ -28,6 +28,7 @@ import {spot as kapajev,parts} from './kapajev-rules.js'
 import {colleague,pay as cider} from './cider-rules.js'
 import {view as seaView,pay as camp} from './kutse-rules.js'
 import {market as hidden} from './smuggle-rules.js'
+import {client as vello,pay as horsePay,feared as horseLess} from './horse-thief-rules.js'
 import {talkSpot as court,pay as lads} from './varbola-court-rules.js'
 import {world as vosu,pay as band} from './vosu-rules.js'
 import {title as story} from './story-rules.js'
@@ -103,6 +104,8 @@ register({id:'kutse',kind:'side',title:'Ootamatu kutse',line:'Käi ära metsalaa
   steps:['Mine Patarei merevaate juurde','Vaata terrassi postkasti']})
 register({id:'smuggle',kind:'side',title:'Tamsalu garaaž',line:'Osta kaup ja vii see rongiga teise linna.',needs:'raha kauba ostuks',at:{...hidden,label:'Tamsalu'},near:8,pay:'oleneb kaubast',earns:['smuggle'],
   steps:['Sõida Tamsallu garaaži juurde','Vali kaup ja sihtlinn']})
+register({id:'hobusevaras',kind:'side',title:'Hobusevaras',line:'Too Vellole naabri hobune.',at:{x:vello.x,z:vello.z,label:'Vello heinapall'},near:14,pay:()=>range(horseLess,horsePay),earns:['hobuvaras'],
+  hint:'Põldudel lõuna pool Tallinna otsitakse hobusetundjat.',steps:['Räägi Velloga heinapalli juures','Hiili Heino koplisse ja istu Kuldari selga','Vii Kuldar Vellole']})
 register({id:'varbola',kind:'side',title:'Varbola plats',line:'Kaarel ja Andrus kooli platsi pingil.',at:{...court,label:'Varbola'},near:18,pay:()=>range(Math.min(...Object.values(lads)),Math.max(...Object.values(lads))),earns:['varbola'],
   hint:'Varbolas otsib keegi abi.',steps:['Mine Varbola kooli platsile','Räägi pingil istujatega']})
 register({id:'vosu',kind:'side',title:'Bänd Võsul',line:'Kutsu Liis korvpalliplatsile.',at:{...vosu(-6,-2),label:'Võsu suvila'},near:22,pay:()=>range(band),earns:['vosu'],

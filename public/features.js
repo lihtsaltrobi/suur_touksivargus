@@ -258,6 +258,7 @@ import './farm-yard.js' // B1609
 import './farm-machines.js' // B1563
 import './herds.js' // B1800
 import './riding.js' // B1800
+import './horse-thief.js' // B1800
 import './farm-trade.js' // B1564
 import './farm-events.js' // B1565
 import './maapood.js' // B1565

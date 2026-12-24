@@ -15,7 +15,7 @@ import {vehicleSolids} from './rides.js'
 import {toast} from './hud.js'
 import {G,scene,camera,onFrame,onPrompt,testApi,ask,p,w,net,town,floor,roof,distance,down} from './game.js'
 
-const names=h=>h.names??=Array.from({length:h.n},(_,i)=>h.mission||h.id+'/'+i)
+const names=h=>h.names??=Array.from({length:h.n},(_,i)=>h.id+'/'+i)
 const online=by=>by===net.id||net.players.some(q=>q.id===by)
 const at={},home={x:0,z:0}
 let me=null // the one under me: {id, coat, h: [x,z] its home, s: the state of riding-rules.js}
@@ -28,6 +28,8 @@ function out(id,into){
   if(s.by!==undefined&&online(s.by))return s.by===net.id?null:false
   home.x=s.h[0];home.z=s.h[1];return wandering(s,home,net.now(),into)
 }
+// Horses of their own place, for one player alone (horse-thief.js): functions giving {id, coat, x, z, a, does, h, label, offer}.
+export const singles=[]
 // ---- The saddled ones close by, each a figure of its own with its tack; the herd leaves them out.
 const figures=new Map(),range=near-10
 hold((h,i)=>{
@@ -54,12 +56,14 @@ onFrame(478,dt=>{
   for(const f of figures.values())f.seen=false
   if(horses()&&!w.game&&p.room==='city'){
     let best=2.7
-    const see=(id,coat,q,h)=>{if(!close(q))return;show(id,coat,q,dt);const d=Math.hypot(q.x-p.x,q.z-p.z);if(d<best&&Math.abs(floor(q.x,q.z)-p.y)<2){best=d;offer={id,coat,h,x:q.x,z:q.z,a:figures.get(id).a}}}
+    const see=(id,coat,q,h,mine=true,label='')=>{if(!close(q))return;show(id,coat,q,dt);if(!mine)return;const d=Math.hypot(q.x-p.x,q.z-p.z);if(d<best&&Math.abs(floor(q.x,q.z)-p.y)<2){best=d;offer={id,coat,h,label,x:q.x,z:q.z,a:figures.get(id).a}}}
     for(const h of herds())if(h.saddles&&close(h))for(let i=0;i<h.saddles;i++){
       const id=names(h)[i],q=out(id,at);if(q!==null)continue
-      whereIs(h,i,at);if(at.does==='lie')at.does='stand';see(id,h.mission?3:tintOf(h,i),at,[h.x,h.z])
+      whereIs(h,i,at);if(at.does==='lie')at.does='stand';see(id,tintOf(h,i),at,[h.x,h.z])
     }
-    for(const k in net.state)if(k.startsWith('horse:')){const s=net.state[k],q=s&&out(s.id,at);if(q&&!(q.does==='walk'&&housed(q)))see(s.id,s.coat,q,s.h)}
+    let own=null
+    for(const f of singles){const q=f();if(!q)continue;own=q;if(out(q.id,at)===null)see(q.id,q.coat,q,q.h,q.offer,q.label)}
+    for(const k in net.state)if(k.startsWith('horse:')){const s=net.state[k],q=s&&out(s.id,at);if(q&&!(q.does==='walk'&&housed(q))){const single=s.id.startsWith('kuldar');see(s.id,s.coat,q,s.h,!single||s.id===own?.id&&own.offer,single?own?.label:'')}}
   }
   for(const [id,f] of figures)if(!f.seen){f.o.removeFromParent();f.o.userData.horse.parts.length=0;f.o.userData.mesh.skeleton.dispose();figures.delete(id)}
   // Put on foot by something else (the hospital, an arrest): the horse stays where they parted.
@@ -70,7 +74,7 @@ const free=()=>p.room==='city'&&!w.game&&!p.ride&&!p.seat&&!p.carry&&!p.swimming
 let asked=false
 export function mount(q){
   if(asked||!free()||!q)return
-  asked=true
+  asked=true;words.delete(q.id)
   net.change({[key(q.id)]:{id:q.id,x:q.x,z:q.z,a:q.a,at:Math.round(net.now()),by:net.id,coat:q.coat,h:q.h}},()=>{
     asked=false;if(!free())return release(q,q)
     const y=floor(q.x,q.z);me={id:q.id,coat:q.coat,h:q.h,s:fresh(q.x,y,q.z,q.a)};let_go=null
@@ -82,12 +86,23 @@ export function mount(q){
 }
 let told=false
 export const onMount=new Set(),onLeave=new Set()
-const release=(q,to)=>net.change({[key(q.id)]:{id:q.id,x:to.x,z:to.z,a:to.a,at:Math.round(net.now()),coat:q.coat,h:q.h}},null,()=>{})
+// Somebody else's change of the city may come first and then the server refuses mine: said again a few times, the last word for each horse.
+const words=new Map()
+function put(id,v){const busy=words.has(id);words.set(id,{v,tries:8});if(!busy)say(id)}
+function say(id){
+  const o=words.get(id);if(!o)return
+  net.change({[key(id)]:o.v},()=>{if(words.get(id)===o)words.delete(id);else say(id)},()=>{
+    if(words.get(id)===o&&--o.tries<=0)words.delete(id);else setTimeout(say,120+Math.random()*300,id)
+  })
+}
+const release=(q,to)=>put(q.id,{id:q.id,x:to.x,z:to.z,a:to.a,at:Math.round(net.now()),coat:q.coat,h:q.h})
 function leave(to){
   const q=me;me=null
   let_go={id:q.id,x:to.x,z:to.z,a:to.a,at:net.now(),h:q.h,coat:q.coat,until:G.elapsed+4}
   release(q,to);for(const f of onLeave)f(q.id,to)
 }
+// Straight back to where it lives (horse-thief.js).
+export function sendHome(id){if(let_go?.id===id)let_go=null;if(net.state[key(id)]||words.has(id))put(id,null)}
 // Off to the left, or where there is room (rides.js dismount calls it too).
 export function off(crash=false){
   if(!onHorse(p.ride))return
@@ -101,7 +116,7 @@ export function off(crash=false){
 }
 G.horseOff=off
 onPrompt(78.3,()=>onHorse(p.ride)&&(Math.abs(p.speed||0)<3?ask('E','Tule sadulast maha',()=>off(),true):true))
-onPrompt(179,()=>offer&&free()&&ask('E','Istu sadulasse · '+(offer.id==='kuldar'?'Kuldar':coats[offer.coat].name+' hobune'),()=>mount(offer)))
+onPrompt(179,()=>offer&&free()&&ask('E','Istu sadulasse · '+(offer.label||coats[offer.coat].name+' hobune'),()=>mount(offer)))
 // ---- Ridden: movement.js asks each frame with what the keys say.
 let walls=[],cars=[],told2=0
 const env={hard:false,
@@ -109,7 +124,8 @@ const env={hard:false,
   deep:(x,z)=>!!town.water(x,z,.5),
   blocked(x,z,y){
     for(const b of walls)if(!b.key&&b.h>y&&!(b.base>y+1.9)&&inside(b,x,z,.32)&&roof(b,x,z)>y)return true
-    for(const b of cars)if(b.h>y&&!(b.base>y+1.9)&&inside(b,x,z,.35))return true
+    // A car that has come over the horse holds nothing: it could never step out of it.
+    for(const b of cars)if(b.h>y&&!(b.base>y+1.9)&&inside(b,x,z,.35)&&!(me&&inside(b,me.s.x,me.s.z,.35)))return true
     return false
   }}
 G.horse=(dt,{forward,side,sprint,walk,jump,shut})=>{
@@ -132,4 +148,5 @@ G.horse=(dt,{forward,side,sprint,walk,jump,shut})=>{
 const input={},still={forward:0,side:0}
 export const riding=()=>me
 export const breath=()=>onHorse(p.ride)&&me?me.s.stamina:null
-testApi({riding:{get me(){return me&&{id:me.id,coat:me.coat,...me.s}},get offer(){return offer},mount:()=>mount(offer),off,figures:()=>[...figures.keys()],wind,out:id=>out(id,{})}})
+testApi({riding:{get me(){return me&&{id:me.id,coat:me.coat,...me.s}},get offer(){return offer},mount:()=>mount(offer),off,figures:()=>[...figures.keys()],wind,out:id=>out(id,{}),
+  near:()=>{const s=me?.s;return s&&{walls:walls.filter(b=>inside(b,s.x,s.z,1.6)).map(b=>({x:b.x,z:b.z,h:b.h,base:b.base,key:b.key})),cars:cars.filter(b=>inside(b,s.x,s.z,1.6)).map(b=>({x:b.x,z:b.z,h:b.h})),y:s.y}}}})

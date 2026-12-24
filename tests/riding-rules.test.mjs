@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {step,fresh,pace,wind,validHorse,key,wandering,homeAfter,alone,turnRate,astride,top} from '../public/riding-rules.js'
+import {step,fresh,pace,wind,validHorse,key,wandering,homeAfter,alone,turnRate,astride,top,clear} from '../public/riding-rules.js'
 import {validState} from '../server/state.mjs'
 import {topSpeed} from '../server/leap.mjs'
 import {vehicles} from '../public/motion.js'
@@ -44,4 +44,9 @@ test('B1800: the server knows the horse: its state is checked and its speed boun
 })
 test('B1800: the rider rises at the trot and leans at the gallop',()=>{
   const ups=[0,.25,.5,.75].map(p=>astride(.6,4,p).up);assert.ok(Math.max(...ups)-Math.min(...ups)>.05);assert.ok(astride(.6,11,0).body[0]<astride(.6,1,0).body[0]-.2)
+})
+test('B1800: a horse that is home again leaves the shared state, also when its rider went away',()=>{
+  const s={id:'1:1/0',x:100,z:0,a:0,at:1000,coat:1,h:[0,0]},late=1000+homeAfter(s,{x:0,z:0})*1e3+1,v=()=>({a:1,'horse:1:1/0':s,'horse:1:1/1':{...s,by:7},'horse:1:1/2':null})
+  assert.deepEqual(Object.keys(clear(v(),late,id=>id===7)),['a','horse:1:1/1']);assert.deepEqual(Object.keys(clear(v(),late,()=>false)),['a'])
+  assert.deepEqual(Object.keys(clear(v(),2000,()=>false)),['a','horse:1:1/0','horse:1:1/1'])
 })

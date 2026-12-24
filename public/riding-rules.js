@@ -64,10 +64,19 @@ export function wandering(s,home,now,out){
   const w=t*alone.pace;if(w>=l)return null
   out.x=s.x+dx*w/l;out.z=s.z+dz*w/l;out.a=Math.atan2(-dx,-dz);out.does='walk';out.way=w;return out
 }
+// B1800: the ones that are home again need no entry; on(id): is that player still here. The server calls it before it takes a new one, or
+// the sixty places would fill up with horses nobody rides.
+const seen={}
+export function clear(values,now,on){
+  for(const k in values)if(k.startsWith('horse:')){
+    const s=values[k];if(s===null||!(s.by!==undefined&&on(s.by))&&Array.isArray(s.h)&&wandering(s,{x:s.h[0],z:s.h[1]},now,seen)===null)delete values[k]
+  }
+  return values
+}
 // ---- The shared state 'horse:<id>' of one that is not at home (server/state.mjs): ridden (by) or left somewhere (at).
 export const key=id=>'horse:'+id
 export const most=60
-const id=/^(-?\d{1,5}:-?\d{1,5}\/[0-3]|kuldar)$/
+const id=/^(-?\d{1,5}:-?\d{1,5}\/[0-3]|kuldar-\d{1,9})$/
 // h: its home, where it walks back to.
 const fields=new Set(['id','x','z','a','at','by','coat','h']),spot=n=>Number.isFinite(n)&&Math.abs(n)<500000
 export const validHorse=(k,o)=>!!o&&k===key(o.id)&&id.test(o.id)&&Object.keys(o).every(f=>fields.has(f))&&[o.x,o.z,o.a].every(spot)&&Array.isArray(o.h)&&o.h.length===2&&o.h.every(spot)&&
