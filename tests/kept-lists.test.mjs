@@ -8,14 +8,14 @@ import {sphere} from '../public/market-art.js'
 import {finish} from '../public/build-steps.js'
 
 test("a stop's board asked for again is the one a fresh list of lines gives, also after a line is added",()=>{
-  const lines=[route([1,'17','Kopli',[0,0,100,0,0,50],[40,120]]),route([2,'3','Tondi',[0,300,100,0],[50,90]]),route([3,'4','Ülemiste',[0,5,100,0],[45,90]])]
+  const lines=[route([1,'17','Kopli',[0,0,100,0,0,50],[40,120]]),route([2,'3','Tondi',[0,300,100,0],[50,90]]),route([3,'4','Ülemiste',[0,-5,100,0],[45,90]])]
   for(const [x,z] of [[40,0],[50,300],[900,900]])for(const now of [1e6,1e6+30,1e6+4000]){
     const kept=board(lines,x,z,now)
     assert.deepEqual(kept,board([...lines],x,z,now)) // another list: nothing kept for it yet
     assert.deepEqual(kept,board(lines,x,z,now))
   }
   assert.equal(board(lines,40,0,1e6).length,2)
-  lines.push(route([4,'5','Kakumäe',[0,2,100,0],[42,90]]))
+  lines.push(route([4,'5','Kakumäe',[0,-2,100,0],[42,90]]))
   assert.equal(board(lines,40,0,1e6).length,3)
 })
 test('the places of the map are listed again with other games and when the market opens or shuts',()=>{
