@@ -27,17 +27,17 @@ const material=new T.ShaderMaterial({depthTest:false,depthWrite:false,toneMapped
 uniform vec2 by[${most}];uniform int movers;uniform float farthest;uniform vec2 size;uniform float still;varying vec2 vUv;
 float deep(vec2 s){return texelFetch(depthMap,clamp(ivec2(s*size),ivec2(0),ivec2(size)-1),0).x;}
 // Which mover a point of the last picture belongs to, -1: the world that stands.
-int whose(vec2 s,float d){
+int whose(vec2 s,float d,float low){
   if(d<farthest)for(int i=0;i<movers;i++){
     vec4 l=toLocal[i]*vec4(s*2.-1.,d*2.-1.,1.);l/=l.w;vec4 b=hull[i];
-    if(l.y>=b.y&&l.y<=b.w&&abs(l.x)<=b.x&&abs(l.z)<=b.z)return i;
+    if(l.y>=b.y*low&&l.y<=b.w&&abs(l.x)<=b.x&&abs(l.z)<=b.z)return i;
   }
   return -1;
 }
 // Whether a point is a mover's or beside one, where the smoothed edge has some of its colour.
 bool touched(vec2 s,float d){
-  if(whose(s,d)>=0)return true;
-  for(int i=0;i<4;i++){vec2 q=s+(i<2?vec2(float(i)*3.-1.5,0.):vec2(0.,float(i)*3.-7.5))/size;if(whose(q,deep(q))>=0)return true;}
+  if(whose(s,d,.25)>=0)return true;
+  for(int i=0;i<4;i++){vec2 q=s+(i<2?vec2(float(i)*3.-1.5,0.):vec2(0.,float(i)*3.-7.5))/size;if(whose(q,deep(q),.25)>=0)return true;}
   return false;
 }
 // Where a point of the last picture is now, if it goes with mover i (-1: with the world).
@@ -45,6 +45,32 @@ vec2 land(int i,vec2 s,float d){
   vec4 at=vec4(s*2.-1.,d*2.-1.,1.),q;
   if(i<0)q=carry*at;else{vec4 l=toLocal[i]*at;q=toMid[i]*l;}
   return q.xy/q.w*.5+.5;
+}
+// The ground a mover has just uncovered, which nothing in the last picture shows: from where it would be there, out to
+// what stands on every side of the mover, the nearer the more, so no outline of the mover is left on it.
+vec3 uncovered(float far){
+  vec3 sum=vec3(0.);float d=far;
+  for(int round=0;round<2;round++){
+    vec2 o=vUv-(land(-1,vUv,d)-vUv);o=vUv-(land(-1,o,d)-o);
+    sum=vec3(0.);float all=0.,dd=0.;
+    for(int i=0;i<12;i++){
+      float t=(float(i)+.5)*.5236,step=3.,go=2.;vec2 way=vec2(cos(t),sin(t));bool found=false;vec2 q=o;float e=1.;
+      for(int k=0;k<14;k++){
+        q=o+way*go/size;if(any(lessThan(q,vec2(0.)))||any(greaterThan(q,vec2(1.))))break;
+        e=deep(q);if(!touched(q,e)){found=true;break;}
+        go+=step;step*=1.32;
+      }
+      if(!found)continue;
+      // Back to the edge itself, to the pixel, or the steps show as rings.
+      float a=go-step/1.32,b=go;
+      for(int k=0;k<4;k++){float m=(a+b)*.5;vec2 z=o+way*m/size;if(touched(z,deep(z)))a=m;else b=m;}
+      q=o+way*(b+1.)/size;e=deep(q);
+      float weight=1./(b*b);sum+=texture2D(src,q).rgb*weight;dd+=e*weight;all+=weight;
+    }
+    if(all<=0.)return texture2D(src,vUv).rgb;
+    sum/=all;d=dd/all;
+  }
+  return sum;
 }
 void main(){
   if(still>.5){gl_FragColor=vec4(texture2D(src,vUv).rgb,1.);return;}
@@ -55,7 +81,7 @@ void main(){
     s=vUv-by[i];
     for(int k=0;k<${rounds};k++)s-=land(i,s,deep(s))-vUv;
     float d=deep(s);vec2 miss=(land(i,s,d)-vUv)*size;
-    if(d<near&&dot(miss,miss)<1.&&whose(s,d)==i){near=d;best=s;}
+    if(d<near&&dot(miss,miss)<1.&&whose(s,d,1.)==i){near=d;best=s;}
   }
   if(near<2.)s=best;
   else{
@@ -64,7 +90,8 @@ void main(){
     float d=deep(s);vec2 miss=(land(-1,s,d)-vUv)*size;
     bool close=false;vec2 wide=vec2(0.);
     for(int i=0;i<movers;i++)if(all(greaterThan(vUv,about[i].xy))&&all(lessThan(vUv,about[i].zw))){close=true;wide=max(wide,abs(by[i])*1.2+4./size);}
-    if(dot(miss,miss)>.5||close&&touched(s,d)){
+    if(close&&dot(miss,miss)<=.5&&touched(s,d)){gl_FragColor=vec4(uncovered(d),1.);return;}
+    if(dot(miss,miss)>.5){
       // An edge: the search jumps to and fro over it, or nothing of the last picture lands here. The nearest thing about,
       // if it is what lands here by its own way; else the farthest, which a nearer one, or a mover, has just uncovered.
       vec2 r=max(max(abs(s-vUv),2./size),wide);
@@ -78,7 +105,10 @@ void main(){
       }
       if(hi>=0.){
         vec2 n=vUv-(land(-1,a,lo)-a),f=vUv-(land(-1,b,hi)-b);float at=deep(n),af=deep(f);
-        s=abs(at-lo)<=(1.-lo)*.12&&!(close&&touched(n,at))?n:af>=hi-(1.-hi)*.5&&!(close&&touched(f,af))?f:b;
+        if(abs(at-lo)<=(1.-lo)*.12&&!(close&&touched(n,at)))s=n;
+        else if(af>=hi-(1.-hi)*.5&&!(close&&touched(f,af)))s=f;
+        else if(close){gl_FragColor=vec4(uncovered(hi),1.);return;}
+        else s=b;
       }
     }
   }
