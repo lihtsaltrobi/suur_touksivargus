@@ -263,7 +263,7 @@ import './farm-machines.js' // B1563
 import './herds.js' // B1800
 import './riding.js' // B1800
 import './horse-thief.js' // B1800
-import './vargamae-art.js' // B1801
+import './vargamae.js' // B1801: with vargamae-art.js
 import './farm-trade.js' // B1564
 import './farm-events.js' // B1565
 import './maapood.js' // B1565

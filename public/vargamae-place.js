@@ -41,11 +41,11 @@ export const by=(id,u,v)=>{const h=house(id),c=Math.cos(h.a),s=Math.sin(h.a);ret
 // ---- The border: the ditch from the road down to the bog, the fence beside it on Pearu's side.
 export const ditch=[[49386,35556.5],[49330,35555],[49262,35551],[49238,35541],[49216,35521],[49198,35509],[49182,35502.5]]
 export const length=line=>line.reduce((s,p,i)=>i?s+Math.hypot(p[0]-line[i-1][0],p[1]-line[i-1][1]):0,0)
-// The point s metres down a line: {x,z}, dx,dz: its way.
-export function at(line,s,side=0){
+// The point s metres down a line: {x,z}, dx,dz: its way. into: what to fill, for who asks every frame.
+export function at(line,s,side=0,into={}){
   for(let i=1;i<line.length;i++){
     const [a,b]=line[i-1],[c,d]=line[i],l=Math.hypot(c-a,d-b)
-    if(s<=l||i===line.length-1){const k=Math.max(0,Math.min(1,s/l)),dx=(c-a)/l,dz=(d-b)/l;return {x:a+(c-a)*k-dz*side,z:b+(d-b)*k+dx*side,dx,dz}}
+    if(s<=l||i===line.length-1){const k=Math.max(0,Math.min(1,s/l)),dx=(c-a)/l,dz=(d-b)/l;into.x=a+(c-a)*k-dz*side;into.z=b+(d-b)*k+dx*side;into.dx=dx;into.dz=dz;return into}
     s-=l
   }
 }
@@ -60,8 +60,8 @@ export const gap=[36.5,38.6] // where one steps over on two planks
 export const fences=[[0,gap[0]],[gap[1],panels.from],[panels.from+panels.each*panels.n,132],[136.5,176]]
 export const quarrel={andres:{...at(ditch,86,2.6)},pearu:{...at(ditch,86.6,-4.3)}}
 // The dam where the ditch goes through the old bank below Andres's meadow, and the meadow's water when it is shut. Level: metres over the ground at `low`.
-export const sluice={...at(ditch,long-17.3)},bank=[[49198,35438],[49197.5,35470],[49198,35506.6]],bank2=[[49198,35511.6],[49197,35524],[49200,35541]]
-export const flood={x0:49196.5,x1:49240,z0:35436,z1:35546,low:{x:49210,z:35492},deep:.62}
+export const sluice={...at(ditch,long-17.3)},bank=[[49199,35421],[49198,35438],[49197.5,35470],[49198,35506.6]],bank2=[[49198,35511.6],[49197,35524],[49200,35541]]
+export const flood={x0:49196.5,x1:49240,z0:35420,z1:35546,low:{x:49210,z:35492},deep:.62}
 export const planks={x:49214,z:35531} // Pearu's boards for the dam
 // ---- Fields and yards.
 export const potatoes=[49308,35524,49340,35546],rye=[49306,35565,49339,35588]
@@ -78,7 +78,7 @@ export const carts=[{x:49362,z:35503.5,a:.3},{x:49340.5,z:35656,a:1.5}],woods=[{
 export const troughs=[{x:49353.3,z:35487.6,a:.6},{x:49356.8,z:35624.5,a:.2}],ploughs=[{x:49346,z:35514,a:.7},{x:49334,z:35596,a:2}]
 export const paths=[[[49368,35481],[49361,35486],[49357,35492]],[[49357,35492],[49366,35489],[49372,35489]],[[49357,35492],[49349,35490],[49344,35484]],[[49357,35493],[49354,35503],[49349.5,35516],[49346.5,35530],[49346.4,35555],[49346.4,35562],[49350,35585],[49357,35594]],
   [[49363,35606],[49356,35614],[49353,35619]],[[49353,35621],[49362,35645],[49371,35657]],[[49353,35621],[49354,35650],[49353,35676]],[[49353,35621],[49342,35608],[49333,35626.5]],[[49212,35419],[49220,35426],[49232,35438]]]
-export const birches=[[49349,35470,1.15],[49351.5,35459,1],[49391.5,35499.5,1.1],[49354,35514,.95],[49338,35606,1.1],[49385.5,35609,1],[49340,35640,1.15],[49366,35636,.9],[49228,35409,1],[49206,35429,1.1],[49318,35478,1],[49386,35541,1.05]]
+export const birches=[[49349,35470,1.15],[49351.5,35459,1],[49391.5,35499.5,1.1],[49354,35514,.95],[49338,35606,1.1],[49340,35640,1.15],[49366,35636,.9],[49228,35409,1],[49206,35429,1.1],[49318,35478,1],[49386,35541,1.05]]
 // ---- The bog west of the bank: the boardwalk and its pools [x,z,radius].
 export const walk=[[49193,35531],[49178,35536],[49160,35530],[49143,35534],[49124,35527],[49108,35531]]
 export const pools=[[49168,35543,4.5],[49151,35523,5.5],[49133,35540,5],[49117,35519,4.4],[49140,35516,3]]
@@ -87,7 +87,7 @@ export const herds=[{id:'eesperelehmad',i:164,j:118,x:49284,z:35449,r:13,kind:'l
 // Kept clear of trees, herds, parked scooters: [x,z,r].
 export const clear=[
   ...houses.map(h=>[h.x,h.z,Math.hypot(h.l,h.d)/2+1.5]),...stretch(ditch,4,long,0,8).map(([x,z])=>[x,z,7]),[49324,35535,21],[49322,35577,22],[49300,35555,14],
-  [49214,35492,17],[49214,35462,17],[49214,35518,17],...walk.slice(0,-1).flatMap(([x,z],i)=>[0,.5].map(k=>[x+(walk[i+1][0]-x)*k,z+(walk[i+1][1]-z)*k,3])),[seat.x,seat.z,3.5],...pools.map(([x,z,r])=>[x,z,r+.5]),
+  [49214,35492,17],[49214,35462,17],[49208,35436,12],[49214,35518,17],...walk.slice(0,-1).flatMap(([x,z],i)=>[0,.5].map(k=>[x+(walk[i+1][0]-x)*k,z+(walk[i+1][1]-z)*k,3])),[seat.x,seat.z,3.5],...pools.map(([x,z,r])=>[x,z,r+.5]),
   ...paths.flatMap(l=>stretch(l,0,length(l),0,3).map(([x,z])=>[x,z,2])),...wells.map(w=>[w.x,w.z,5]),...stacks.map(([x,z])=>[x,z,2.6]),...carts.map(c=>[c.x,c.z,4]),[49385,35541,6],[49360,35630,14],[49355,35650,14],[49386,35600,7],[49388.5,35625,7],[49387,35645,7],[49400,35535,5],[49391,35572,6]]
 export const signs=[ // the way there for who drives; a: which way the board looks
   {x:49405.2,z:35481,a:0,text:'← Vargamäe'},{x:49405.2,z:35480.86,a:Math.PI,text:'Vargamäe →'},
