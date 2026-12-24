@@ -33,6 +33,9 @@ export function recall(text,now){
     return area>=floor&&area<budget&&now-at>=0&&now-at<keep?area:budget
   }catch{return budget}
 }
+// B1982: an Xbox (its browser, or the app that asks for ?few). There the game's own work holds the frames up while the
+// graphics card idles, so the picture stays sharp whatever the tier; the budget above still holds.
+export const strong=(query,agent)=>/(^|[?&])few(&|=|$)/.test(query||'')||/\bXbox\b/.test(agent||'')
 export const slow=23,quick=17.6,frames=40
 // B1669: the graphics setting in the Controls panel (H). Automaatne finds the tier from the frame times as before;
 // the others fix it: Kõrge the sharpest tier with every effect, Keskmine the middle one, Madal the lowest (fewer

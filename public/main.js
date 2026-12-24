@@ -63,6 +63,7 @@ import {webgpu,choice as gpuChoice} from './renderer.js' // B1673
 import {shaderChecks,canvasOptions,canvasAAKey} from './renderer-rules.js' // B1686, B1707
 import {sentBy} from './sign-atlas.js' // B1732
 import {refill} from './paper.js' // B1982
+import {pad,glyph} from './rumble.js' // B1982
 
 // B1673: WebGPU first when it is chosen (renderer-rules.js; auto only once it is ready), else or failing that WebGL as
 // before. A WebGPU attempt that failed after taking the canvas leaves a fresh canvas in its place.
@@ -150,7 +151,7 @@ const w={outside,p,stats,ground:({x,z})=>floor(x,z),boostUntil:0,fists:true,net,
   prompt(key,label,fn,brief=false){G.action={key,label,fn,brief}},
   wall(x,z,width,depth,h,c){if(c!==null)box(this.root,c,x,h/2,z,width,h,depth);this.solids.push(solid(x,z,width,depth,h))},
   get rounds(){return copter.flying?stats.bombs:G.rifle&&!this.game?'∞':roundsOf(stats,armed())}, // B1511: the tower rifle's own rounds
-  get weapon(){return copter.flying?'Droon · pommid':w.game?.manifest.peaceful?'':w.fists&&!w.game?'0 · Rusikad · 1–4 relv':(armed()+1)+' · '+gun().name+(w.game||!stats.grenades?'':' · Q granaat '+stats.grenades)+(w.game||!stats.drone?'':' · 6 droon')},
+  get weapon(){return copter.flying?'Droon · pommid':w.game?.manifest.peaceful?'':w.fists&&!w.game?(pad.on?'Rusikad · '+glyph('Weapon')+' relv':'0 · Rusikad · 1–4 relv'):(armed()+1)+' · '+gun().name+(w.game||!stats.grenades?'':' · Q granaat '+stats.grenades)+(w.game||!stats.drone?'':' · 6 droon')},
   warp(x,z,a=0){Object.assign(p,{x,z,a,y:0});G.vy=G.kick=0;G.pitch=.126},
   name:id=>net.players.find(q=>q.id===id)?.name||'P'+id,
   damage,shoot,events:new EventTarget()}

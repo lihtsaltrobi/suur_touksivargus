@@ -23,6 +23,13 @@ const desk=[
   'Kollane vihje näitab, mida saab teha · vajuta selle klahvi, nt E autosse',
   'Tab avab menüü: kaart, telefon, riietus, heli, juhtimine'
 ]
+// B1982: with a game controller, by gamepad-rules.js; the marks are an Xbox's or a PlayStation's.
+const pads=xbox=>[
+  `Vasak pulk liigub · parem pulk vaatab · ${xbox?'A':'✕'} hüppa · ${xbox?'LS':'L3'} jookse`,
+  `${xbox?'RT':'R2'} lööb või tulistab · ${xbox?'LT':'L2'} sihib · ${xbox?'LB':'L1'} vahetab relva`,
+  `Kollane vihje näitab, mida saab teha · vajuta seda nuppu, nt ${xbox?'X':'□'} autosse`,
+  `${xbox?'☰':'Options'} avab menüü: kaart, telefon, riietus, heli, juhtimine`
+]
 const thumbs=[
   'Vasak pöial liigub · paremal lohista, et ringi vaadata',
   'Paremal Löö ja Hüppa · relva nupp vahetab relva',
@@ -31,9 +38,9 @@ const thumbs=[
 ]
 // seconds: how long this browser has played with the hint on; null once it is done. B1650: on a phone each line goes
 // after a moment, so it does not cover the road for two minutes.
-export function tutorialLine(touch,seconds){
+export function tutorialLine(touch,seconds,pad=null){
   if(!(seconds>=0)||seconds>=TUTORIAL.seconds)return null
   if(touch&&seconds%TUTORIAL.step>=TUTORIAL.shown)return null
-  const lines=touch?thumbs:desk
+  const lines=pad?pads(pad==='xbox'):touch?thumbs:desk
   return lines[Math.floor(seconds/TUTORIAL.step)%lines.length]
 }

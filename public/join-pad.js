@@ -1,16 +1,19 @@
 // B1982: the welcome screen with a game controller, for a TV or a console without a mouse or a keyboard. The game's own
 // pad (gamepad.js) starts with the game; here the D-pad and the left stick move the focus over the panel, ✕ (A) takes and
-// ○ (B) goes back. On the round buttons beside the character up and down pick the place and left and right change it, as
-// the arrow keys do. □ (X) turns the character, △ (Y) goes to the height, the weight and back.
+// ○ (B) goes back. In the booth every button has one thing of its own, written on the screen (padKeys): up and down pick the
+// place on the character, left and right change it, L1 and R1 its colour, the right stick turns the character, △ (Y) gives
+// the arrows to the height and the weight, □ (X) is a random look, Options starts at once and ✕ (A) goes on.
 import {B,menuMove,stickDir,steps,nearest} from './gamepad-rules.js'
-import {padName} from './join-booth-rules.js'
+import {padName,padKeys} from './join-booth-rules.js'
 
 const keys={up:'ArrowUp',down:'ArrowDown',left:'ArrowLeft',right:'ArrowRight'}
 const press=(e,key)=>e.dispatchEvent(new KeyboardEvent('keydown',{key,bubbles:true,cancelable:true}))
 const seen=e=>!e.disabled&&e.getClientRects().length>0&&!e.closest('[hidden],[inert]')&&getComputedStyle(e).visibility!=='hidden'
 
+const kind=g=>/xbox|xinput|045e/i.test(g.id)?'xbox':'ps'
+
 export function joinPad(form){
-  let was=null,dir=null,held=0,last=0
+  let was=null,dir=null,held=0,last=0,fresh=true,written=''
   const stop=new AbortController(),at=()=>top().contains(document.activeElement)?document.activeElement:null
   // The chooser of the start place lies over the rest while it is open.
   const top=()=>form.classList.contains('places')?form.querySelector('#start'):form
@@ -23,9 +26,31 @@ export function joinPad(form){
   const using=on=>{
     if(on===document.body.classList.contains('padmenu'))return
     document.body.classList.toggle('padmenu',on)
-    if(on&&(!at()||at().matches('.mark')))go(main())
+    if(on&&!at())go(main())
   }
-  for(const k of ['pointerdown','keydown'])addEventListener(k,e=>{if(e.isTrusted)using(false)},{capture:true,signal:stop.signal})
+  // The booth (join-booth.js) with nothing over it: the buttons act by themselves, whatever has the focus.
+  const booth=()=>form.dataset.scene==='booth'&&!form.classList.contains('places')
+  const sizing=()=>!!at()?.matches('.knob')
+  const mark=()=>all('.mark.on')[0]
+  const click=s=>all(s)[0]?.click()
+  // What each button does here, as a line at the bottom and as a mark on the button of the screen that it presses.
+  const line=document.createElement('p');line.className='padkeys';form.append(line)
+  function write(){
+    const where=form.classList.contains('places')?'places':booth()?sizing()?'size':'booth':form.dataset.scene
+    const now=where+' '+form.dataset.pad+' '+!!all('.dot').length
+    if(now===written)return
+    written=now
+    const {keys:list,on}=padKeys(where,form.dataset.pad==='xbox',!!all('.dot').length)
+    line.replaceChildren(...list.map(([k,t])=>{const s=document.createElement('span'),b=document.createElement('kbd');b.textContent=k;s.append(b,' '+t);return s}))
+    for(const e of form.querySelectorAll('[data-padkey]'))delete e.dataset.padkey
+    for(const [s,k] of Object.entries(on)){const e=form.querySelector(s);if(e)e.dataset.padkey=k}
+  }
+  function colour(by){
+    const row=all('.row').find(r=>r.querySelector('.dot'));if(!row)return
+    const list=[...row.querySelectorAll('.dot')],i=list.findIndex(b=>b.getAttribute('aria-checked')==='true')
+    list[(Math.max(0,i)+by+list.length)%list.length].click()
+  }
+  for(const k of ['pointerdown','keydown'])addEventListener(k,e=>{if(e.isTrusted){fresh=false;using(false)}},{capture:true,signal:stop.signal})
   function choose(e,by){
     let i=e.selectedIndex
     do i+=by;while(e.options[i]&&(e.options[i].disabled||e.options[i].value==='map')) // a point on the map needs a pointer
@@ -33,6 +58,10 @@ export function joinPad(form){
   }
   function move(d){
     const e=at(),side=d==='left'||d==='right'
+    if(booth()){
+      if(!sizing()){const m=mark();if(m!==e)m?.focus();return press(m||form,keys[d])}
+      return press(form.querySelector(side?'.mass':'.tall'),keys[d])
+    }
     if(!e)return go(main())
     if(e.matches('.mark')||side&&e.matches('.knob'))return press(e,keys[d])
     if(side&&e.matches('select'))return choose(e,d==='left'?-1:1)
@@ -40,6 +69,7 @@ export function joinPad(form){
     go(list[nearest(box(e),list.map(box),d)])
   }
   function take(){
+    if(booth())return click('.shelf .go')
     const e=at()
     if(!e)return go(main())
     // No keyboard to write a name with: one is made up, to be changed later.
@@ -50,29 +80,42 @@ export function joinPad(form){
     else go(main())
   }
   function back(){
-    if(at()?.matches('.mark,.knob'))return go(main())
-    press(at()||form,'Escape');go(main())
+    if(booth()&&sizing())return go(mark())
+    press(at()||form,'Escape');go(booth()?mark():main())
   }
-  function sizes(){
-    const list=all('.knob'),i=list.indexOf(at())
-    go(list[i+1]||all('.mark.on')[0])
-  }
+  const sizes=()=>go(sizing()?mark():all('.knob')[0])
+  // No keyboard here: another made-up name for the licence.
+  function rename(){const n=form.elements.nickname;n.value=padName();n.dispatchEvent(new Event('input',{bubbles:true}))}
+  let scene=null
   return {
     frame(now){
       const dt=Math.min(.1,(now-last)/1000);last=now
       const g=[...(navigator.getGamepads?.()||[])].find(g=>g&&g.connected&&g.mapping==='standard')
       if(!g){was=null;return}
       const down=g.buttons.map(b=>b.pressed),edge=i=>!!(was&&down[i]&&!was[i])
+      // The page of a console begins with the pad: nothing else has been touched yet.
+      if(fresh){fresh=false;form.dataset.pad=kind(g);using(true)}
+      if(scene!==form.dataset.scene){scene=form.dataset.scene;if(document.body.classList.contains('padmenu'))go(booth()?mark():main())}
       const d=[B.up,B.down,B.left,B.right].map(i=>down[i]&&menuMove(i)).find(Boolean)||stickDir(g.axes[0],g.axes[1])
-      if(d||down.some((b,i)=>b&&edge(i))){form.dataset.pad=/xbox|xinput|045e/i.test(g.id)?'xbox':'ps';if(!document.body.classList.contains('padmenu')){using(true);was=down;dir=d;held=0;return}}
+      if(d||down.some((b,i)=>b&&edge(i))){form.dataset.pad=kind(g);if(!document.body.classList.contains('padmenu')){using(true);was=down;dir=d;held=0;return}}
       if(d!==dir){dir=d;held=0;if(d)move(d)}
       else if(d){const before=steps(held);held+=dt;if(steps(held)>before)move(d)}
       if(edge(B.cross))take()
       else if(edge(B.circle))back()
-      else if(edge(B.square))all('.spin')[0]?.click()
-      else if(edge(B.triangle))sizes()
+      else if(booth()){
+        if(edge(B.square))click('.pair .second')
+        else if(edge(B.triangle))sizes()
+        else if(edge(B.l1)||edge(B.r1))colour(edge(B.l1)?-1:1)
+        else if(edge(B.options))click('.pair .second+.second')
+      }else if(form.dataset.scene==='card'){
+        if(edge(B.square)&&top()===form)rename()
+        else if(edge(B.options))click('.desk>.go')
+      }
+      const rx=g.axes[2]||0
+      if(Math.abs(rx)>.2)form.dispatchEvent(new CustomEvent('padturn',{detail:rx*dt*3.2}))
+      write()
       was=down
     },
-    close(){stop.abort()}
+    close(){stop.abort();line.remove()}
   }
 }

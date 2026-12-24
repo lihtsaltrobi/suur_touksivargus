@@ -911,4 +911,11 @@ body.cutscene #codriver{visibility:hidden}
 .touch #fishing{top:18%;width:min(44vw,360px)}
 #fishing.bite div,#fishing.bite span{display:none}#fishing.bite b{background:#c02b38;font-size:18px;padding:6px 18px}.touch #fishCard{top:19%}
 @media (max-height:480px){#fishCard{padding:7px 18px}#fishCard strong{font-size:21px;line-height:25px}}
-body.padmenu #join.scene[data-pad] .hint{display:block}body.padmenu #join.scene[data-pad] .hint :is(.mouse,.touch){display:none}body.padmenu #join.scene[data-pad=xbox] .hint .xbox,body.padmenu #join.scene[data-pad=ps] .hint .ps{display:inline} /* B1982 */
+/* B1982: the welcome screen with a game controller */
+#join .padkeys,#join [data-padkey]:before{display:none}
+body.padmenu #join.scene[data-pad] :is(.hint,.spin){display:none}
+body.padmenu #join.scene[data-pad] .stage{margin-bottom:58px}
+body.padmenu #join.scene[data-pad] .padkeys{position:fixed;z-index:3;left:50%;transform:translateX(-50%);width:max-content;max-width:96vw;bottom:max(8px,env(safe-area-inset-bottom));margin:0;padding:7px 20px;border-radius:26px;background:#14203af2;display:flex;flex-wrap:wrap;justify-content:center;gap:6px 22px;font-size:17px;pointer-events:none}
+#join.scene .padkeys kbd,body.padmenu #join.scene[data-pad] [data-padkey]:before{display:inline-block;min-width:30px;padding:4px 8px;margin-right:4px;border-radius:15px;background:#fff;color:var(--ink);font:900 15px/22px DM,Arial;text-align:center;box-shadow:0 2px #0005}
+body.padmenu #join.scene[data-pad] [data-padkey]:before{content:attr(data-padkey);margin-right:10px}
+body.padmenu #mouseHint{display:none}

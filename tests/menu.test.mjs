@@ -38,6 +38,7 @@ test('the hint line steps through for the first minutes and then is gone',()=>{
   assert.ok([0,1,2,3].some(i=>/☰/.test(tutorialLine(true,i*TUTORIAL.step))))
   assert.equal(tutorialLine(false,TUTORIAL.seconds),null)
   assert.equal(tutorialLine(true,NaN),null)
+  for(let i=0;i<4;i++){assert.doesNotMatch(tutorialLine(false,i*TUTORIAL.step,'xbox'),/WASD|Klõps|Tab|hiir/);assert.doesNotMatch(tutorialLine(false,i*TUTORIAL.step,'ps'),/WASD|Klõps|Tab|hiir/)}
 })
 test('Tab is its own key hook, ahead of the window keys (20) that stop at an open dialog',async()=>{
   browser()

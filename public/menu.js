@@ -5,6 +5,7 @@ import {entries,entryFor,tutorialLine,TUTORIAL} from './menu-rules.js'
 import {G,onSetup,onKey,onUi,testApi,ui,w} from './game.js'
 import {releaseMouse} from './pointer.js'
 import {showActions} from './actions.js'
+import {pad,glyph} from './rumble.js'
 
 let menu,button,tip,played=0,saved=0
 const others=()=>[...document.querySelectorAll('dialog[open]')].some(d=>d!==menu)
@@ -58,10 +59,11 @@ onKey(19,e=>{
 // The hint line counts the time it was shown, so a reload goes on where it was.
 let last=0
 onUi(460,()=>{
+  const key=button?.querySelector('kbd'),mark=glyph('Tab');if(key&&key.textContent!==mark)key.textContent=mark // B1982
   if(!tip)return
   const now=G.elapsed,dt=Math.min(1,Math.max(0,now-last));last=now
   const touch=document.body.classList.contains('touch')
-  const line=w.game||ui.modal?null:tutorialLine(touch,played)
+  const line=w.game||ui.modal?null:tutorialLine(touch,played,pad.on?pad.xbox?'xbox':'ps':null)
   if(played<TUTORIAL.seconds&&!document.hidden)played+=dt
   if(played-saved>=5||played>=TUTORIAL.seconds&&saved<TUTORIAL.seconds){saved=played;try{localStorage.setItem('tutorial',String(Math.round(played)))}catch{}}
   if(tip.textContent!==(line||''))tip.textContent=line||''

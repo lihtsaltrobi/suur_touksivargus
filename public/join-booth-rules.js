@@ -81,3 +81,13 @@ export function licence(name){
 }
 // B1982: a name for a player with only a game controller, no longer than the field takes.
 export const padName=(roll=Math.random)=>'Tõuksija '+(1000+Math.floor(roll()*9000))
+// B1982: what a game controller's buttons do on the welcome screen, for the line at the bottom (keys) and on the buttons they
+// press (on, by selector). colours: the part picked has colours to choose from.
+export function padKeys(where,xbox,colours){
+  const [a,b,x,y,l,r,menu]=xbox?['A','B','X','Y','LB','RB','☰']:['✕','○','□','△','L1','R1','Options'],spin=['Parem pulk','keera']
+  if(where==='booth')return {keys:[['▲▼','vali koht'],['◀▶','muuda'],...(colours?[[l+' '+r,'värv']]:[]),spin,[y,'pikkus ja kaal']],on:{'.shelf .go':a,'.pair .second':x,'.pair .second+.second':menu}}
+  if(where==='size')return {keys:[['▲▼','pikkus'],['◀▶','kaal'],spin,[y,'valmis']],on:{'.shelf .go':a,'.pair .second':x,'.pair .second+.second':menu}}
+  if(where==='card')return {keys:[[x,'teine nimi'],[b,'tagasi']],on:{'.desk>.go':a}}
+  if(where==='places')return {keys:[['◀▶','muuda kohta'],[a,'vali'],[b,'tagasi']],on:{}}
+  return {keys:[['▲▼','liigu'],[a,'vali'],spin],on:{}}
+}

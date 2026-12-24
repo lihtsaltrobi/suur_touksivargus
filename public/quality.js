@@ -2,7 +2,7 @@
 // sharp, only the 3D picture gets softer. The sharpness found is remembered, so the next visit starts smoothly.
 // B1582: and never more pixels than the budget, which drops each time the browser takes the graphics away.
 // Rules: quality-rules.js. main.js asks pixels() whenever it sizes the picture.
-import {fit,fresh,judge,interrupt,telling,capped,shrink,remember,recall,ratio,presets,presetNames,readPreset,tierOf,pixelTier,leastFor} from './quality-rules.js'
+import {fit,fresh,judge,interrupt,telling,capped,shrink,remember,recall,ratio,presets,presetNames,readPreset,tierOf,pixelTier,leastFor,strong} from './quality-rules.js'
 import {G,w,onFrame,onSetup,testApi} from './game.js'
 
 const key='sharpness',drawn='sharpnessDrawn',gpu='gpuBudget',test=location.search==='?test'
@@ -15,7 +15,8 @@ const device=()=>capped(devicePixelRatio,innerWidth,innerHeight,area),floor=()=>
 // B1669: the player's graphics setting (quality-rules.js presets), kept; 'auto' finds the tier as before.
 let choice=(()=>{try{return readPreset(localStorage.getItem('graphics'))}catch{return 'auto'}})()
 export const level=()=>tierOf(choice,state.level)
-export const pixels=()=>presets[choice]==null?fit(state,device(),floor()):ratio(pixelTier(choice,state.level,device(),floor()),device(),floor())
+const sharp=strong(location.search,globalThis.navigator?.userAgent)
+export const pixels=()=>sharp&&presets[choice]==null?ratio(0,device(),floor()):presets[choice]==null?fit(state,device(),floor()):ratio(pixelTier(choice,state.level,device(),floor()),device(),floor())
 export function choose(c){
   choice=readPreset(c)
   try{localStorage.setItem('graphics',choice)}catch{}

@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {classic,visitor,clean,parts,partAt,cycle,spread,framing,eye,fov,tallAt,massAt,nearest,randomLook,licence,reach,padName} from '../public/join-booth-rules.js'
+import {classic,visitor,clean,parts,partAt,cycle,spread,framing,eye,fov,tallAt,massAt,nearest,randomLook,licence,reach,padName,padKeys} from '../public/join-booth-rules.js'
 import {groups} from '../public/join-tabs-rules.js'
 import {appearance,statures,masses,wear,cuts,dyes,tops,bottoms,shoes,shades,shapes} from '../public/appearance.js'
 const src=f=>readFileSync(new URL('../'+f,import.meta.url),'utf8')
@@ -80,4 +80,13 @@ test('B1982: a game controller can go through the welcome screen, and a player w
   for(const r of [0,.5,.99999]){const n=padName(()=>r);assert.match(n,/^Tõuksija \d{4}$/);assert.equal(clean(n),n,'fits the field')}
   const join=src('public/join.js');assert.match(join,/pad\.frame\(now\)/);assert.match(join,/pad\.close\(\)/)
   assert.match(src('public/style.css'),/body\.padmenu :is\(dialog\[open\],#join\) :focus/)
+  // Every scene says what the buttons do, in the pad's own marks, and names buttons that are there.
+  const booth=src('public/join-booth.js')
+  for(const xbox of [true,false])for(const where of ['booth','size','card','places','back']){
+    const {keys,on}=padKeys(where,xbox,true);assert.ok(keys.length>1,where)
+    for(const [k,t] of keys)assert.ok(k&&t,where)
+    assert.ok(!/[✕○□△]/.test(JSON.stringify([keys,on]))===xbox,where+xbox)
+  }
+  assert.ok(padKeys('booth',true,true).keys.some(k=>k[0]==='LB RB'));assert.ok(!padKeys('booth',true,false).keys.some(k=>k[0]==='LB RB'),'no colours, no colour buttons')
+  assert.match(booth,/pair\.append\(dice,quick\)/);assert.match(booth,/desk\.append\(card,submit,under\)/)
 })

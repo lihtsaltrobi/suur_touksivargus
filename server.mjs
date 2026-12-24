@@ -297,7 +297,10 @@ const server=http.createServer(async(req,res)=>{
     res.setHeader('Content-Type',mime[file.split('.').pop()]||'text/plain')
     if(file==='/index.html'){
       let html=await readFile('public/index.html','utf8')
-      if(few(req.url.split('?')[1],req.headers['user-agent']))html=html.replace(/<script type="module" src="\/updates\.js"><\/script>\s*/,'').replace('src="/main.js"','src="/few-at-once.js"') // B1982
+      if(few(req.url.split('?')[1],req.headers['user-agent'])){
+        res.setHeader('Document-Policy','js-profiling') // so that its own page can measure what is slow there
+        html=html.replace(/<script type="module" src="\/updates\.js"><\/script>\s*/,'').replace('src="/main.js"','src="/few-at-once.js"') // B1982
+      }
       if(assets)html=html.replace(/((?:src|href)=")\/(?=[\w.-]+\.(?:js|css)")/g,'$1'+assets)
       // B1987: links to pictures of a page (og:image) must be whole addresses; without a public origin they stay relative.
       return res.end(html.replaceAll('__ORIGIN__',origin||'').replace('__BUILD__',/^[\w.-]{1,64}$/.test(revision)?revision:'local'))

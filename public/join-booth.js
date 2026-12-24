@@ -102,7 +102,7 @@ export function openBooth({form,p,stage,camera,renderer,kind,actor,ride}){
   track.append(mass.el)
   track.onpointerdown=e=>{if(e.target===track){const r=track.getBoundingClientRect();set('mass',massAt((e.clientX-r.left-32)/(r.width-64)))}e.stopPropagation()}
   const spin=el('button','spin','↻',()=>{goal+=Math.PI/4});spin.setAttribute('aria-label','Pööra tegelast')
-  const hint=el('p','hint');hint.append(el('span','mouse','Klõpsa tegelasel või kasuta nooli · lohista, et pöörata'),el('span','touch','Puuduta tegelast · lohista, et pöörata'),el('span','xbox','A vali · B tagasi · X pööra · Y pikkus ja kaal'),el('span','ps','✕ vali · ○ tagasi · □ pööra · △ pikkus ja kaal'))
+  const hint=el('p','hint');hint.append(el('span','mouse','Klõpsa tegelasel või kasuta nooli · lohista, et pöörata'),el('span','touch','Puuduta tegelast · lohista, et pöörata'))
   place.append(rule,ring,bar,...arrows,tall.el,track,spin,hint)
 
   // --- the panel: the greeting, or what is chosen for the part picked
@@ -195,6 +195,7 @@ export function openBooth({form,p,stage,camera,renderer,kind,actor,ride}){
     tall.draw();mass.draw();cm.textContent=text('tall');number.textContent=licence(input.value);stale=true
   }
   form.addEventListener('change',()=>setTimeout(draw),{signal:stop.signal})
+  form.addEventListener('padturn',e=>{turn+=e.detail;goal=turn},{signal:stop.signal}) // B1982: the pad's right stick
 
   // --- the figure on the screen, and the buttons round it
   const grown=()=>{const f=frameOf(p.profile),[sx,sy]=baseScale[p.profile.model?1:0];return {x:sx*f.h*Math.max(1,f.girth),y:sy*f.h}}

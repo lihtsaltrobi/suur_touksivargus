@@ -171,3 +171,8 @@ test('B1837 a slow machine gets to the lowest tier on every screen', ()=>{
   assert.ok(r<.55&&Math.abs(drawn(2806,1670,r)-small)<4000,''+r)
   assert.equal(ratio(0,device,leastFor(2806,1670)),device)
 })
+test('B1982: an Xbox keeps its picture sharp; other browsers find the pixels as before',async()=>{
+  const {strong}=await import('../public/quality-rules.js')
+  assert.ok(strong('?few',''));assert.ok(strong('','Mozilla/5.0 (Windows NT 10.0; Win64; x64; Xbox; Xbox Series X)'))
+  assert.ok(!strong('?test','Mozilla/5.0 (Windows NT 10.0; Win64; x64)'));assert.ok(!strong(undefined,undefined))
+})
