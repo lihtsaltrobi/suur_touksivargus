@@ -45,6 +45,8 @@ function gable(s,e,L,D,y,high,kind,paint){
   if((kind==='board'||kind==='stone'||kind==='field')&&paint===tan)paint=0
   // e: -1 the -u end, 1 the +u end.
   const [a,b]=corners(L,D)[e>0?'e':'w'],f=face(a,b),n=kind==='log'||kind==='siding'?Math.max(3,Math.round(high/.28)):0,at=t=>[D/2*t,D-D/2*t]
+  // Behind the steps between its boards, and under the lowest one.
+  if(n){s.tri(f.P(0,y,.02),f.P(D,y,.02),f.P(D/2,y+high,.02),dark,1.2);s.quad(f.P(0,y,-.12),f.P(D,y,-.12),f.P(D,y,.08),f.P(0,y,.08),dark,1.2)}
   if(n)for(let i=0;i<n;i++){const [p,q]=at(i/n),[r,v]=at((i+1)/n),c=paint||colours.log;s.quad(f.P(p,y+high*i/n,.08),f.P(q,y+high*i/n,.08),f.P(v,y+high*(i+1)/n,.03),f.P(r,y+high*(i+1)/n,.03),c,.84+.24*s.r())}
   else{const m=Math.max(4,Math.round(D/.34)),top=d=>y+high*(1-Math.abs(d/D*2-1)),c=kind==='brick'?0x9a6f46:paint||colours.board;for(let i=0;i<m;i++){const p=D*i/m,q=D*(i+1)/m;s.quad(f.P(p,y,.07),f.P(q,y,.07),f.P(q,top(q),.07),f.P(p,top(p),.07),c,.8+.3*s.r())}}
 }
@@ -87,6 +89,9 @@ export function building(s,h,base=.6,snow=false){
           const m=f.P((p+q)/2,0,-.15);s.box(colours.oldLog,m[0],F+h.h-.12,m[2],q-p,.24,.24);const g=f.P((p+q)/2,0,-back/2);s.box(colours.stone,g[0],F-.02,g[2],q-p,.12,back,0,0,.9)
         }
       }
+      // Where two walls that are not of crossed logs meet, a corner board or stone closes the gap between their faces.
+      const own=parts.at(-1),next=h.walls[{s:'e',e:'n',n:'w',w:'s'}[k]]||h.walls.all||'log',other=Array.isArray(next)?next[0][1]:next
+      if(own[1]!=='log'&&other!=='log'&&!own[2]){const v=f.P(f.l,0,0);s.box(own[1]==='stone'?colours.stone:own[1]==='field'?0xa39c8c:own[1]==='brick'?h.paint||0xcfc6b0:h.paint||colours.board,v[0],F+h.h/2,v[2],own[1]==='siding'?.2:.13,h.h,own[1]==='siding'?.2:.13)}
       const cut=m=>{let t=0;for(const [share,,back=0] of parts){t+=share*f.l;if(m<t)return back}return 0}
       const holes={trim:h.trim,doors:h.doors,lace:h.lace,shutters:h.shutters}
       for(const [side,m,kind] of h.open)if(side===k){const o=cut(m);hole(s,o?{l:f.l,P:(x,y,z)=>f.P(x,y,z-o)}:f,Math.max(sizes[kind][0]/2+.3,Math.min(f.l-sizes[kind][0]/2-.3,m)),F,kind,holes)}
@@ -96,7 +101,7 @@ export function building(s,h,base=.6,snow=false){
   const D=d+2*(h.upper?.out||0),L=l+2*(h.upper?.out||0)
   if(!h.roof){
     const hips=h.hip===undefined?D*.42:h.hip,over=h.eaves||.6;thatch(s,L,D,high,rise,{hip:hips,over,snow,tone:h.reed||reed,moss:.35})
-    if(Array.isArray(hips))hips.forEach((v,i)=>{if(!v){const e=i?1:-1;gable(s,e,L,D,high,rise,'log',paint);const w=D/2+over,foot=high-over*rise/(D/2)*.8,u=e*(L/2+over);for(const g of [-1,1]){const q=[[u,foot-.2,g*w],[u,foot+.08,g*w],[u,high+rise+.05,0],[u,high+rise-.3,0]],r=[[u,foot-.2,g*w],[u,high+rise-.3,0],[e*L/2,high+rise-.3,0],[e*L/2,foot-.2,g*w]];if(e*g>0)q.reverse();else r.reverse();s.quad(...q,h.reed||0x877f70,.7);s.quad(...r,dark,1.4)}}})
+    if(Array.isArray(hips))hips.forEach((v,i)=>{if(!v){const e=i?1:-1;gable(s,e,L,D,high,rise,'log',paint);const w=D/2+over,foot=high-over*rise/(D/2)*.8,u=e*(L/2+over);for(const g of [-1,1]){const q=[[u,foot-.2,g*w],[u,foot+.08,g*w],[u,high+rise+.05,0],[u,high+rise-.3,0]],r=[[u,foot-.2,g*w],[u,high+rise-.3,0],[e*L/2,high+rise-.3,0],[e*L/2,foot-.2,g*w]];if(e*g>0){q.reverse();r.reverse()}s.quad(...q,h.reed||0x877f70,.7);s.quad(...r,dark,1.4)}}})
     if(h.eaves)for(const e of [-1,1])for(const g of [-1,1])s.box(colours.oldLog,e*(l/2+h.eaves-.3),high/2-.35,g*(d/2+h.eaves-.35),.15,high+.4,.15)
   }else if(h.roof==='board')boards(s,L,D,high,rise,{snow})
   else{gabled(s,L,D,high,rise,{kind:h.roof,tone:h.tone||shingleTone,over:h.posts?1.5:h.edge?.8:.5,snow,edge:h.edge});if(!h.shelter)for(const e of [-1,1])gable(s,e,L,D,high,rise,h.gables||kindOf(e>0?'e':'w'),h.gables?colours.log:paint)}
