@@ -1,6 +1,7 @@
 // B909: three small businesses with made-up names: a Kalamaja corner shop in the
 // retail house at Vabriku 7, the Purksikunn burger bar at Kopli 4 by Balti jaam and
 // the Pardiburger kiosk on the north shore of Šnelli tiik. Pure rules: places, menus, buying.
+import {tills} from './vabaohu-place.js'
 import {shops as names,iceTea} from './parody-names.js'
 import {frame} from './venues.js'
 import {frames,world} from './balta.js'
@@ -24,6 +25,7 @@ const pond=frame(92.3,67.2,.121) // the fishing jetty (fish-rules.js); -z is the
 // look: how food-art.js draws it in the hand.
 // curio: a thing for the player's curio shelf (raeapteek-rules.js), nothing to eat.
 // heal: health back; boost: seconds of faster sprint; stock: pantry ingredients (bake-rules.js).
+const {kolu,lau}=tills // B1802
 export const shops=[
   {id:'kribu',gifts:true,name:names.kribu,kind:'Nurgapood',address:'Vabriku 7, Kalamaja',x:-56.95,z:-418.4,a:-2.1,room:true,
     wall:0x2f7d6d,trim:0xf3e6c4,stripes:[0x2f7d6d,0xf3e6c4],bg:'#1f5a4e',fg:'#ffe9a8',line:'Kõik vajalik nurga peal. Ka kilu.',
@@ -184,6 +186,26 @@ export const shops=[
       {id:'lutsukomm',name:'Lutsukomm',price:1,heal:4,look:'sweets'},
       {id:'limps',name:'Nurgalimps',price:2,boost:20,look:'soda'},
       {id:'piim',name:'Pelgu piim',price:2,stock:{piim:1}},
+    ]},
+  // B1802: the inn and the village shop of the Open Air Museum (vabaohu.js serves them at their doors).
+  {id:'kolu',name:names.kolu,kind:'Söök ja kali',address:'Vabaõhumuuseum, Rocca al Mare',x:kolu.x,z:kolu.z,a:kolu.a,room:false,inside:'vabaohu',
+    wall:0x77705f,trim:0xd9d2c0,stripes:[0x77705f,0xd9d2c0],bg:'#4a4036',fg:'#efe9dc',line:'Hobune ette, mees taha. Süüa saavad mõlemad.',
+    menu:[
+      {id:'hernesupp',name:'Hernesupp suitsulihaga',price:4,heal:26,look:'bowl'},
+      {id:'mulgipuder',name:'Mulgipuder',price:3,heal:20,look:'plate'},
+      {id:'räim',name:'Räim leival',price:2,heal:13,look:'sandwich'},
+      {id:'kama',name:'Kama hapupiimaga',price:2,heal:8,boost:15,look:'cup'},
+      {id:'kali',name:'Kõrtsikali',price:2,boost:25,look:'glass'},
+    ]},
+  {id:'lau',name:names.lau,kind:'Kaup nagu vanasti',address:'Vabaõhumuuseum, Rocca al Mare',x:lau.x,z:lau.z,a:lau.a,room:false,inside:'vabaohu',
+    wall:0x5b2a27,trim:0xf0ebe0,stripes:[0x5b2a27,0xf0ebe0],bg:'#5b2a27',fg:'#f0ebe0',line:'Kõike on. Ühte korraga.',
+    menu:[
+      {id:'kringel',name:'Kringel nööri otsast',price:2,heal:10,look:'ring'},
+      {id:'lutsukas',name:'Suhkrukukk pulga otsas',price:1,heal:4,look:'sweets'},
+      {id:'heeringas',name:'Heeringas ajalehes',price:2,heal:14,look:'fish'},
+      {id:'selter',name:'Seltersivesi',price:1,boost:12,look:'soda'},
+      {id:'sigur',name:'Sigurikohv, päris oma maitsega',price:1,boost:14,look:'cup'},
+      {id:'jahu',name:'Jahu, naelad täis kaalutud',price:2,stock:{jahu:1}},
     ]},
 ]
 // B1442: what the shops from the map sell at the till, by their kind (shop-room-rules.js types), with the same kinds of

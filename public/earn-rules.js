@@ -31,6 +31,7 @@ export const caps={
   glider:{each:7,hour:60},       // B1944: a points flight, by its score (server/glider-course.mjs)
   hitch:{each:15,hour:400},
   hobuvaras:{each:30,hour:60},  // B1800: the neighbour's horse brought (horse-thief-rules.js)
+  vabaohu:{each:20,hour:40},    // B1802: the axe brought home 8, the whole museum seen 20, once (vabaohu-rules.js)
   vargamae:{each:10,hour:40},   // B1801: a job for Andres or Pearu, 5 for a witness (vargamae-rules.js)
   horse:{each:20,hour:200},      // B968: a game won in the room; 5 a basket at Varbola and Võsu
   jaakeegel:{each:15,hour:300},

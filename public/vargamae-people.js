@@ -10,12 +10,12 @@ import {model as farmAnimal} from './farm-animals.js'
 import {G,outside,floor} from './game.js'
 
 const straw=0xb89b62,felt=0x24211f,wood=0x8f7752
-function brim(head,color,tilt=0,crown=.13,wide=.68){
+export function brim(head,color,tilt=0,crown=.13,wide=.68){
   const h=group(head,0,1.905,.01);h.rotation.set(tilt?-.1:-.04,0,tilt)
   cyl(h,color,0,0,0,wide,.028,wide*1.04);cyl(h,color,0,crown/2,0,.33,crown,.35);cyl(h,0x5a4632,0,.03,0,.342,.045,.362);return h
 }
 const spade=s=>{cyl(s,wood,0,.05,0,.035,1.25,.035);box(s,0x55524e,0,-.68,0,.2,.27,.03);box(s,wood,0,.68,0,.17,.035,.035)}
-const looks={
+export const looks={
   andres:{look:2,at:{model:0,hair:0,hairColor:0,skin:0,gear:0,bag:3,tall:7,mass:13,fit:[4,7,1,10,2,2]},name:'Andres',
     dress({head,body,forearms},g){
       brim(head,felt)

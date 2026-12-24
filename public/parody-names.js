@@ -4,7 +4,7 @@
 // shop that Karl asked for after his own photos (B1402), and the plainly named roadside café at Vaimõisa (B1403).
 // B1414: a landmark building keeps its own name on its sign (Kristiine keskus); the shops inside get made-up ones.
 // B1473: so does Raeapteek, a historic place more than a brand.
-export const keep=['Bolt','Meie Toidukaubad','Puhvet 24h','Kristiine keskus','Viru keskus','Raeapteek']
+export const keep=['Bolt','Meie Toidukaubad','Puhvet 24h','Kristiine keskus','Viru keskus','Raeapteek','Kolu kõrts','Lau külapood']
 // Banks (bank-rules.js ids).
 export const banks={kalev:'Kalevipoja Pank',toomas:'Vana Toomase Hoius',veski:'Tuuleveski Krediit'}
 // Car makes by vehicle type, shown with the drive prompt (rides.js). B1904: rob chose these, two real words each, as in Põrsas Tšilli; the
@@ -13,7 +13,8 @@ export const cars={Car:'Rahvavagun Minigolf',Estate:'Volask V70',Wagon:'Kahju Ok
   Truck:'Koormakaru',Rig:'Maanteemammut',Timber:'Palgipõder',Dozer:'Mullamutt D6',Tank:'Kilpkonn KK-1',Tractor:'Vagur V-85'}
 // Shops and eateries (shop-rules.js ids).
 export const shops={kribu:'Kalamaja Kribu-Krabu',purks:'Purksikunn',part:'Pardiburger',alma:'Alma äri',kunn:'Burgerikunn',putka:'Tšeburekiputka',
-  kringel:'Kringliklubi',raim:'Räimeraudtee',soorik:'Sõõrikusaar',rita:'Meie Toidukaubad',puhvet:'Puhvet 24h',ootepaus:'Ootepaus',raeapteek:'Raeapteek',saun:'Kalamaja Leililaev',kolde:'Pelgu Poeke'}
+  kringel:'Kringliklubi',raim:'Räimeraudtee',soorik:'Sõõrikusaar',rita:'Meie Toidukaubad',puhvet:'Puhvet 24h',ootepaus:'Ootepaus',raeapteek:'Raeapteek',saun:'Kalamaja Leililaev',kolde:'Pelgu Poeke',
+  kolu:'Kolu kõrts',lau:'Lau külapood'} // B1802: houses of the Open Air Museum, as they are called there
 // B1449: the gun stall in Balti jaama turg (service-places.js), a counter of the Kopli Relvapood.
 export const gunStall='Padrunipunker'
 // B1486: the bottled lemon iced tea that Kaarel wants from the Puhvet 24h; a made-up brand, no real label.

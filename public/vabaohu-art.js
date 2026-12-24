@@ -46,7 +46,7 @@ floors.push(function*(t){
   if(!V.near(t))return
   t.keep.push(...V.clear.filter(([x,z,r])=>Math.abs(x-t.x)<150+r&&Math.abs(z-t.z)<150+r))
   const s=new F.Sheet(),ground=(x,z)=>t.height(x,z),own=(x,z)=>V.owns(t,x,z),snow=now.season==='winter'
-  const add=(x,z,w,d,top,a=0)=>t.solids.push(solid(x,z,w,d,top,a))
+  const add=(x,z,w,d,top,a=0)=>t.solids.push(Object.assign(solid(x,z,w,d,top,a),{free:true})) // a yard shuts nobody in (escape-rules.js)
   for(const h of V.houses){
     if(!own(h.x,h.z))continue
     const c=Math.cos(h.a),q=Math.sin(h.a),at=(u,v)=>[h.x+u*c+v*q,h.z-u*q+v*c],y=[[-1,-1],[1,-1],[1,1],[-1,1],[0,1],[0,-1]].map(([e,f])=>ground(...at(e*h.l/2,f*h.d/2))),up=Math.max(...y)+.12,F0=h.foot||0

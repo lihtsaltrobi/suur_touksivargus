@@ -33,6 +33,8 @@ import {market as hidden} from './smuggle-rules.js'
 import {client as vello,pay as horsePay,feared as horseLess} from './horse-thief-rules.js'
 import {pin as vargamae} from './vargamae-place.js'
 import {pay as farmPay,witness} from './vargamae-rules.js'
+import {pin as vabaohu} from './vabaohu-place.js'
+import {pay as axePay,prize as roundPay} from './vabaohu-rules.js'
 import {talkSpot as court,pay as lads} from './varbola-court-rules.js'
 import {world as vosu,pay as band} from './vosu-rules.js'
 import {box as glider,payFor as flightPay,most as flightMost} from './glider-course-rules.js'
@@ -118,6 +120,8 @@ register({id:'hobusevaras',kind:'side',title:'Hobusevaras',line:'Too Vellole naa
   hint:'Põldudel lõuna pool Tallinna otsitakse hobusetundjat.',steps:['Räägi Velloga heinapalli juures','Hiili Heino koplisse ja istu Kuldari selga','Vii Kuldar Vellole']})
 register({id:'vargamae',kind:'side',title:'Vargamäe',line:'Aita Andrest või Pearut piiritülis.',at:{...vargamae,label:'Vargamäe'},near:120,pay:()=>range(witness,farmPay),earns:['vargamae'],
   hint:'Järvamaal Vetepere kandis riidlevad kaks naabrit ühe kraavi pärast.',steps:['Sõida Vargamäele ja räägi Andrese või Pearuga','Tee töö ära','Räägi oma peremehega']})
+register({id:'vabaohu',kind:'side',title:'Kusti kirves',line:'Too Vabaõhumuuseumis laenatud kirves koju.',at:{...vabaohu,label:'Eesti Vabaõhumuuseum'},near:60,pay:()=>range(axePay,roundPay),earns:['vabaohu'],
+  hint:'Rocca al Mares otsib üks hiidlane oma kirvest.',steps:['Räägi Kolga taluõuel Kustiga ja küsi kirvest Pulga Jaanilt','Küsi kirvest Sassi-Jaani Miinalt','Vii kirves Kolga Kustile']})
 register({id:'varbola',kind:'side',title:'Varbola plats',line:'Kaarel ja Andrus kooli platsi pingil.',at:{...court,label:'Varbola'},near:18,pay:()=>range(Math.min(...Object.values(lads)),Math.max(...Object.values(lads))),earns:['varbola'],
   hint:'Varbolas otsib keegi abi.',steps:['Mine Varbola kooli platsile','Räägi pingil istujatega']})
 register({id:'vosu',kind:'side',title:'Bänd Võsul',line:'Kutsu Liis korvpalliplatsile.',at:{...vosu(-6,-2),label:'Võsu suvila'},near:22,pay:()=>range(band),earns:['vosu'],
