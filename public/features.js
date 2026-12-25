@@ -304,3 +304,4 @@ import './contact.js' // B1284, B1212: contact shadows of what moves, and the li
 import './back-light.js' // B1220, B1251
 import './debug-gate.js' // debug tools, DEBUG=1 servers only
 import './talk-focus.js' // B1312: the soft background in a talk
+import './speed-blur.js' // B1311: motion blur at speed

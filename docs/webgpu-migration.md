@@ -209,6 +209,7 @@ Seen next to WebGL at the same frozen moment, in summer and winter, clear and in
 | `ao.js` | pass: ambient occlusion | row 4 |
 | `bloom.js` | pass: bloom | row 4 |
 | `focus.js` | passes: depth of field (B1312) of the phone's camera and, asked for by `talk-focus.js`, of a talk; off under WebGPU, its button and its setting hidden. Names and bubbles then mark themselves in the picture's alpha (`words` in `prims-art.js`), WebGL only | row 4 |
+| `speed-blur.js` | pass: motion blur at speed (B1311); off under WebGPU, its setting hidden | row 4 |
 | `taa.js` | pass: smoothing over time | row 4 |
 | `volfog.js` | pass: light in the mist | row 4 |
 | `between.js` | pass: the pictures between two drawn ones | row 4 |

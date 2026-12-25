@@ -41,7 +41,7 @@ test('lamps open up more by night than under a white sky, never without bound',(
   assert.ok(lift(0)>lift(1));assert.ok(lift(0)<1&&lift(1)>0)
 })
 test('wired: names and bubbles are marked, both ends of the frame hand the marks over',()=>{
-  assert.equal(file('bloom.js').match(/lensBlur\.apply\(city\.depthTexture,before,city\.texture\)/g).length,2)
+  assert.equal(file('bloom.js').match(/soft\.apply\(city\.depthTexture,before,city\.texture\)/g).length,2)
   assert.equal(file('prims-art.js').match(/new T\.Sprite\(words\(/g).length,2)
   assert.match(file('features.js'),/talk-focus\.js/)
   assert.match(file('talk-focus.js'),/Teravussügavus/)
