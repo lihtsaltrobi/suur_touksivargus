@@ -114,6 +114,13 @@ function pick(camera){
   stats.given=out.length
   return out
 }
+// B1982: only what lights the city, for the piece of a picture that draws the shadows (slices.js).
+function lights(){
+  if(laid!==layout.version)lay()
+  out.length=0
+  for(let i=0;i<all.length;i++)if(all[i].isLight&&all[i].visible&&shown(all[i],parents[i]))out.push(all[i])
+  return out
+}
 // The scene as it is, for whatever comes after three.js's search.
 export function whole(){if(own){scene.children=own;own=null}}
 onSetup(()=>{
@@ -121,8 +128,8 @@ onSetup(()=>{
   scene.onBeforeRender=(r,s,camera)=>{
     whole()
     if(!stats.on||r!==renderer||camera.isArrayCamera)return
-    const list=cut.open&&cut.rest?cut.given:pick(camera)
-    if(cut.open&&!cut.rest)cut.given=list.slice()
+    const list=cut.open&&cut.shading?lights():cut.open&&cut.rest&&!cut.fresh?cut.given:pick(camera)
+    if(cut.open&&!cut.shading&&(!cut.rest||cut.fresh))cut.given=list.slice()
     own=scene.children;scene.children=list
   }
 })

@@ -394,9 +394,17 @@ export function plan(){
   sight.game=w.game;sight.at.copy(camera.position);sight.turn.copy(camera.quaternion);sight.fov=camera.fov;planned=sight
 }
 const holds=q=>q&&q.game===w.game&&q.fov===camera.fov&&q.at.equals(camera.position)&&q.turn.equals(camera.quaternion)
+// B1982: in the scene from the start, so the loading screen makes their programs with the rest (precompile.js current()).
+// They came with the first picture, whose drawing then stood still until the driver had built them, 2 s on a computer.
+function farOnes(){
+  if(figures)return
+  figures=standIns();umbrellas=farUmbrellas();cars=carStandIns()
+  scene.add(figures.mesh,umbrellas.mesh,cars.mesh)
+}
+onSetup(farOnes)
 function make(){
   hidden.length=kids.length=simple.length=misty.length=quarters.length=joined.length=fading.length=put.length=counted=occluded=left=gone=0
-  if(!figures){figures=standIns();scene.add(figures.mesh);umbrellas=farUmbrellas();scene.add(umbrellas.mesh);cars=carStandIns();scene.add(cars.mesh)}
+  farOnes()
   figures.clear();umbrellas.clear();cars.clear();cars.casts(farCarsCast(G.quality))
   if(!w.game){
     camera.updateMatrixWorld()

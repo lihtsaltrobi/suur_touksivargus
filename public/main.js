@@ -268,7 +268,7 @@ let last=performance.now(),nextUI=0
 // from where it stopped, until the frame's time is up. usually: what the steps that cannot be cut take.
 const usually={},turn={until:0,start:0}
 let going=null,spent=0,most=0,frames=0
-const over=()=>performance.now()>turn.until
+const over=need=>!fits(performance.now()-turn.start,need)
 const room=step=>fits(performance.now()-turn.start,usually[step]??3)
 function timed(step,f){const t=performance.now();f();usually[step]=usual(usually[step],performance.now()-t)}
 function* oneByOne(now,dt){
@@ -286,11 +286,19 @@ function* oneByOne(now,dt){
   if(G.stop>now)return
   if(!room('plan'))yield
   timed('plan',plan)
-  if(!fits(performance.now()-turn.start,piece.least+3))yield
+  // The shadows, the first things drawn after them, the rest: each begins where what it usually takes fits.
   for(;;){
+    const step=!cut.rest?'shadows':cut.fresh?'first':'more',least=piece.least+3
+    if(!fits(performance.now()-turn.start,step==='shadows'?Math.max(least,usually.shadows??0):step==='first'?Math.max(least,usually.first??0):least))yield
     cut.until=turn.until
-    if(picture(()=>show(draw)))return
-    yield
+    let whole
+    if(step==='shadows')timed(step,()=>{whole=picture(()=>show(draw))})
+    else{
+      whole=picture(()=>show(draw))
+      if(step==='first')usually.first=usual(usually.first,cut.found+piece.least)
+    }
+    if(whole)return
+    if(step!=='shadows')yield
   }
 }
 function pieceOf(now,start){

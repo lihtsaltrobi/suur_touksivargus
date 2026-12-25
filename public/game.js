@@ -5,6 +5,7 @@
 // never at import time. Mutable state the features pass around lives on G.
 import {DirectionKeys} from './direction-keys.js'
 import {knocked} from './fists.js'
+import {usual} from './slices-rules.js'
 export let p,stats,w,net,town,spawn,scene,camera,renderer,canvas,outside,plugins,ui,wreck,
   bubbles,drawTags,damageMarks,comments,skids,cab,help,jobs,fares,phoneApp,seats,slope,acts,talk,thrown,copter,pad,touch,cover,witness
 export function share(o){
@@ -81,20 +82,26 @@ export function runFrame(dt){
   G.keys.endFrame()
   if(pendingUi){pendingUi=false;each(hooks.afterUi)}
 }
-// B1982: the same, as far as over() allows: false while hooks are left for the next call. What was pressed since it began
-// stays for the next frame, whose hooks have not seen it.
-let reached=-1,pressed=[]
+// B1982: the same, as far as over(ms) allows, which says whether that much more is too much: false while hooks are left for
+// the next call. A long hook (the town's traffic, the small map) is not begun late in a frame it would run out of: what it
+// usually takes is asked for first. What was pressed since it began stays for the next frame, whose hooks have not seen it.
+const long=1.5
+let reached=-1,pressed=[],mapTakes
 export function runSome(dt,over){
   const list=hooks.frame
   if(reached<0){reached=0;pressed=[...G.keys.taps||[]]}
   while(reached<list.length){
-    const h=list[reached++]
-    if(!h.off)call(h,dt)
-    if(reached<list.length&&over())return false
+    const h=list[reached]
+    if(!h.off){
+      if(h.takes>long&&over(h.takes))return false
+      const t=performance.now();call(h,dt);h.takes=usual(h.takes,performance.now()-t)
+    }
+    if(++reached<list.length&&over(0))return false
   }
+  if(pendingUi&&mapTakes>long&&over(mapTakes))return false
   reached=-1
   for(const k of pressed)G.keys.taps?.delete(k)
-  if(pendingUi){pendingUi=false;each(hooks.afterUi)}
+  if(pendingUi){const t=performance.now();pendingUi=false;each(hooks.afterUi);mapTakes=usual(mapTakes,performance.now()-t)}
   return true
 }
 export function runUi(){

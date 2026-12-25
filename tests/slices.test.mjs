@@ -42,6 +42,15 @@ test('B1982: thinking stops between two hooks and goes on with the next, a key p
   assert.deepEqual([...G.keys.taps],[])
   assert.deepEqual(seen,[1,2,3,1,2,3])
 })
+test('B1982: a long step is not begun where it would run past the frame, and has the next one to itself',()=>{
+  const seen=[];let heavy=true
+  onFrame(9010,()=>{seen.push('long');if(heavy)for(const t=performance.now();performance.now()-t<6;);})
+  assert.equal(runSome(.016,()=>false),true)
+  const asked=[];let late=true
+  assert.equal(runSome(.016,need=>{asked.push(need);return late&&need>3}),false)
+  assert.deepEqual(seen,['long']);assert.ok(asked.at(-1)>3)
+  late=heavy=false;assert.equal(runSome(.016,()=>false),true);assert.deepEqual(seen,['long','long'])
+})
 test('B1982: the rest of a picture is drawn over the first piece, not over a cleared one',()=>{
   const bloom=readFileSync(new URL('../public/bloom.js',import.meta.url),'utf8')
   assert.match(bloom,/if\(going\)renderer\.autoClear=renderer\.autoClearColor=renderer\.autoClearDepth=renderer\.autoClearStencil=false/)
