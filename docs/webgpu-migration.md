@@ -191,7 +191,7 @@ translates, but nobody has compared it.
 | `facade-kits.js` | 3D window surrounds stretched in the vertex shader (also its depth material) | ported |
 | `fade-art.js` | screen-door cross-fade between a model and its stand-in, instanced turn (also depth material) | ported |
 | `arrival-fade.js` | fade-in of things that arrive | drawn, not checked (translated in the tests) |
-| `see-through.js` | trees, poles, parked cars between camera and player go see-through (copies the patch) | drawn, not checked |
+| `see-through.js` | trees, poles, parked cars between camera and player go see-through (copies the patch) | ported (a spruce before the camera at 0.3, 25.12) |
 | `throng-art.js` | far street walkers in one instanced draw, their look in the shader | ported |
 | `ski-model.js` | skiers of the slopes in one instanced draw, each with the colours of their own | ported |
 | `grove.js` | one instanced draw per tree species, its sway and fade (`treeFade` Int8 attribute) | ported |
@@ -200,7 +200,7 @@ translates, but nobody has compared it.
 | `contact.js` | contact shadows of what moves | ported |
 | `contact-pads.js` | contact pads of a tile's street things | ported |
 | `decals.js` | oil, gum, chalk, paint and tags on the ground and garage boxes | ported |
-| `stickers.js` | stickers on the backs of cars | drawn, not checked |
+| `stickers.js` | stickers on the backs of cars | ported (a parked car's rear window from 1.3 m, 25.12) |
 | `shop-signs.js` | shop front boards and blades | ported |
 | `sign-atlas.js` | small text signs from one two-channel atlas | ported |
 | `market-art.js` | the Christmas market's lamplight, lamps and trodden snow (B1688) | ported |
@@ -209,7 +209,7 @@ translates, but nobody has compared it.
 | `puddle.js` | puddles in paved 5 m cells after rain | ported (compared in B1675) |
 | `puffs.js` | tyre smoke, dust, snow and water puffs | ported (compared in B1675) |
 | `skids.js` | skid marks | ported (compared in B1675) |
-| `leaves.js` | falling leaves near the camera | drawn, not checked |
+| `leaves.js` | falling leaves near the camera | ported (leaves on the ground from 0.8 m; not the same leaves in both, 25.12) |
 | `litter.js` | fallen leaves on the ground (also: byte normals/colours widened to floats under WebGPU, B1673) | ported (compared in B1675) |
 | `surface.js` | footprints in the snow | ported (compared in B1675) |
 | `prims-art.js` | `litMat`, the shared lit material of every model | ported |
