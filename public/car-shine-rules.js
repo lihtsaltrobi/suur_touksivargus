@@ -49,6 +49,35 @@ export function lensCorners(coords,colors,from,to){
     colors[i*3+1]+=2*step(coords[i*3],b[0],b[1]);colors[i*3+2]+=2*step(coords[i*3+1],b[2],b[3])
   }
 }
+// B1245: the inside of a car seen through its glass (car-shine.js cabinFragment). The shader has to know where the windows
+// begin and end: the box of all the car's glass goes into the green and blue of the glass's own colour, whole steps of 2 as
+// above: green belt + 64 × top (steps of 5 cm above the road), blue front + 128 × back (steps of 10 cm along the car, from
+// `ahead` before its middle) + 16384 when there is a window behind. A shape whose glass is no cabin (a motorbike's screen, a tram's driver's window) gets none.
+// near, far: where the inside gives way to the plain dark glass of before; through: how much light two panes let by;
+// glass: what the pane mirrors straight on once one sees into it (mirror-rules.js PANE.car: when not); flat: what is left
+// of the even blue shine then; seat: the backs, high over the belt line, half as wide and thick as this, the middles of a pair this far
+// from the car's middle; rows: where they stand along the glass, and short: a cab shorter than this has one row, at cab.
+export const CABIN={step:.05,along:.1,ahead:6.3,wide:.5,near:16,far:30,through:.42,glass:.1,flat:.25,
+  seat:{high:.08,wide:.25,thick:.08,out:.37},head:{high:.26,wide:.12,thick:.05},rows:[.43,.74],short:2.1,cab:.66,
+  colour:{seat:[.075,.075,.085],trim:[.03,.03,.034],roof:[.16,.155,.15]}}
+export const cabinOn=level=>(level??0)<1 // the sharpest tier only (quality-rules.js: Kõrge)
+export function cabinBox(coords,ranges){
+  const b=[Infinity,-Infinity,Infinity,-Infinity];let wide=0
+  for(const [from,to] of ranges)for(let i=from;i<to;i++){
+    const y=coords[i*3+1],z=coords[i*3+2];wide=Math.max(wide,Math.abs(coords[i*3]))
+    b[0]=Math.min(b[0],y);b[1]=Math.max(b[1],y);b[2]=Math.min(b[2],z);b[3]=Math.max(b[3],z)
+  }
+  // A lorry's or a van's cab has a wall behind it: a back window has corners near the car's middle.
+  let open=0;for(const [from,to] of ranges)for(let i=from;i<to;i++)if(coords[i*3+2]>b[3]-.6&&Math.abs(coords[i*3])<wide*.8&&b[3]-b[2]>1)open=1
+  const [low,high]=[b[0],b[1]].map(v=>Math.round(v/CABIN.step)),[front,back]=[b[2],b[3]].map(v=>Math.round((v+CABIN.ahead)/CABIN.along))
+  if(wide<CABIN.wide||low<1||high>63||high-low<4||front<0||back>127||back-front<6)return null
+  return [low+64*high,front+128*back+16384*open]
+}
+export function cabinCorners(coords,colors,ranges){
+  const box=ranges.length&&cabinBox(coords,ranges)
+  if(box)for(const [from,to] of ranges)for(let i=from;i<to;i++){colors[i*3+1]+=2*box[0];colors[i*3+2]+=2*box[1]}
+  return !!box
+}
 // B1716: the light people, cars and animals keep of their own in the deep night (light-rules.js deep, 0-1), when the sky's
 // fill hardly lights them: flat, this share of their own colour, and rim, a cool edge of the night sky where a
 // surface turns away from the eye. So a walker or a patrol car off the lamps' pools still stands out from the road.

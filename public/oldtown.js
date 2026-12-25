@@ -8,6 +8,7 @@ import {snowy} from './winter.js'
 import {within} from './roadway.js'
 import {maskFor,glowing} from './lit-windows.js'
 import {own,HOME,SHOP} from './night-rules.js'
+import {oldTownRooms} from './room-rules.js'
 import {roofHeight,kinds,covers,fronts,row,roofTone,frontTone,spires,toomas,toomasAt,toomasTurn} from './oldtown-rules.js'
 import {wind} from './grove.js'
 import {grimy} from './grime.js'
@@ -123,7 +124,9 @@ function toomasVane(root,x,y,z){
   g.add(figure,new T.Mesh(vane.pin,vane.copper));root.add(moving(g)) // B1703: it turns inside the frozen tile (freeze.js)
   figure.onBeforeRender=()=>{g.rotation.y=toomasTurn(wind.time.value,wind.power.value)}
 }
-const walled=([map,panes])=>relieved(worn(varied(wetted(grimy(glowing(new T.MeshStandardMaterial({map,side:T.DoubleSide,flatShading:true,vertexColors:true,roughness:.95}),panes,Array.from({length:rows},(_,k)=>k===row.shop?SHOP:k===row.gothic?[0,0,.35,1]:HOME))),'building'),'building'),'oldwall',rows),RELIEF,rows) // B1229: stone courses and lime plaster in relief; B1244, B1238; B1234: streaks, moss
+// B1245: rooms behind their windows too.
+const lights=Array.from({length:rows},(_,k)=>k===row.shop?SHOP:k===row.gothic?[0,0,.35,1]:HOME)
+const walled=([map,panes])=>relieved(worn(varied(wetted(grimy(glowing(new T.MeshStandardMaterial({map,side:T.DoubleSide,flatShading:true,vertexColors:true,roughness:.95}),panes,lights,oldTownRooms(Object.keys(row),lights))),'building'),'building'),'oldwall',rows),RELIEF,rows) // B1229: stone courses and lime plaster in relief; B1244, B1238; B1234: streaks, moss
 const build=()=>materials??=[
   walled(wallAtlas()),
   varied(wetted(snowy(new T.MeshStandardMaterial({map:roofTexture(true),side:T.DoubleSide,flatShading:true,vertexColors:true,roughness:.9}),'tiles'),'building'),'building'),

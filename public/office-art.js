@@ -5,6 +5,7 @@ import {T,group,box,cyl,orb,sign,ink,white,yellow} from './art.js'
 import {level,storey,salon} from './office-rules.js'
 import {shell,parking,lettering} from './office-shell.js'
 import {late} from './build-steps.js'
+import {clearGlass,ORDER} from './clear-glass.js' // B1245
 
 const pink=0xc2457f,berry='#7a1f4d'
 // The glass body (office-shell.js) around the floors one can enter; the 3rd floor is open to the
@@ -17,8 +18,8 @@ export function* facade(g,real,wall){
   yield;shell(g,real);yield;parking(g,wall);yield;yield* lettering(g);yield
   // 3rd floor: sill and lintel inside the open storey, the pane between them.
   box(g,stone,6.95,level+.4,0,.3,.8,36);box(g,stone,6.95,level+(2.75+storey)/2,0,.3,storey-2.75,36)
-  const pane=new T.Mesh(new T.BoxGeometry(.05,1.95,35.6),new T.MeshStandardMaterial({color:0xa8cde6,transparent:true,opacity:.28,roughness:.1,depthWrite:false}))
-  pane.position.set(7.02,level+1.775,0);pane.userData.own=true;g.add(pane)
+  const pane=new T.Mesh(new T.BoxGeometry(.05,1.95,35.6),clearGlass());pane.renderOrder=ORDER
+  pane.position.set(7.02,level+1.775,0);pane.userData.tileGeometry=true;g.add(pane)
   // Entrance: canopy with the address, a lit underside, door frame and plates either side.
   box(g,ink,8.1,3.8,0,2.9,.3,7.5);box(g,0xfff1c4,8.1,3.63,0,2.5,.04,6.8)
   sign(g,'TOOMPUIESTEE 35',9.57,3.85,0,7.2,1,'#14549b').rotation.y=Math.PI/2

@@ -66,15 +66,15 @@ test('a tile\'s things are one mesh, and each knows its own corners and faces th
   }
   const o=group(g,20,1,-20,0);place(o,'shelter');cyl(o,0x112233,3,1,0,.1,2,.1);list.push(stand(t,thing('shelter',20,1,-20),[o]))
   const before=triangles(g);batch(g,100,()=>1)
-  assert.equal(g.children.filter(o=>o.isMesh).length,1,'the odd post goes along');const [mesh]=street(g),geo=mesh.geometry,{position,color,normal,grime}=geo.attributes
-  assert.equal(geo.index.count/3,before);assert.ok(mesh.userData.tileGeometry&&mesh.castShadow&&mesh.receiveShadow)
+  assert.equal(g.children.filter(o=>o.isMesh).length,2,'the odd post goes along; B1245: the glass is a mesh of its own');const [mesh]=street(g),geo=mesh.geometry,pane=g.children.find(o=>o.name==='Tänavaklaas'),solid=geo.index.count-pane.geometry.index.count,{position,color,normal,grime}=geo.attributes
+  assert.equal(geo.index.count/3,before);assert.equal(geo.drawRange.count,solid);assert.equal(pane.geometry.attributes.position,position);assert.ok(mesh.userData.tileGeometry&&mesh.castShadow&&mesh.receiveShadow)
   let faces=0
   for(const q of list){
     assert.equal(q.meshes.length,0);assert.equal(q.parts.length,0);assert.ok(q.plates.length)
     const b=new T.Box3()
     for(const p of q.plates){
-      assert.equal(p.mesh,mesh);faces+=p.faces[1]
-      for(let i=p.faces[0];i<p.faces[0]+p.faces[1];i++)assert.ok(geo.index.getX(i)>=p.from&&geo.index.getX(i)<p.from+p.count)
+      assert.ok(p.mesh===mesh||p.mesh===pane);faces+=p.faces[1];const ix=p.mesh.geometry.index
+      for(let i=p.faces[0];i<p.faces[0]+p.faces[1];i++)assert.ok(ix.getX(i)>=p.from&&ix.getX(i)<p.from+p.count)
       for(let i=p.from;i<p.from+p.count;i++)b.expandByPoint(new T.Vector3().fromBufferAttribute(position,i).add(mesh.position))
     }
     near(b.min.y,1,1e-3);assert.ok(b.distanceToPoint(new T.Vector3(q.x,1.5,q.z))<1.9,q.kind)
@@ -84,8 +84,8 @@ test('a tile\'s things are one mesh, and each knows its own corners and faces th
   for(let i=0;i<normal.count;i++)near(new T.Vector3().fromBufferAttribute(normal,i).length(),1,.02)
   assert.equal(grime.getX(0),1);assert.ok(grime.getY(0)>0)
   // The glass is behind the faces that cast, and left out of the shadow map.
-  const glass=list[4].plates.find(p=>p.count===model('shelter').n-model('shelter').cast)
-  mesh.onBeforeShadow();assert.equal(geo.drawRange.count,glass.faces[0]);mesh.onAfterShadow();assert.equal(geo.drawRange.count,Infinity)
+  assert.ok(list[4].plates.some(p=>p.mesh===pane&&p.count===model('shelter').n-model('shelter').cast))
+  assert.equal(pane.castShadow,false);mesh.onBeforeShadow?.();assert.equal(geo.drawRange.count,solid);mesh.onAfterShadow?.();assert.equal(geo.drawRange.count,solid)
   let freed=0;geo.addEventListener('dispose',()=>freed++);dispose(g);assert.equal(freed,1)
 })
 test('many posts left over keep their own instances',()=>{

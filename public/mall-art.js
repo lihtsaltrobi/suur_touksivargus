@@ -11,12 +11,12 @@ import {types,front} from './shop-room-rules.js'
 import {half,high} from './mall-lift-rules.js'
 import {callPlate} from './lift-art.js'
 import {DEPTH,TALL,RAIL,yOf,along,rise,rails,open,directory} from './mall-rules.js'
+import {clearGlass,ORDER} from './clear-glass.js' // B1245
 
 const glowing=new T.MeshBasicMaterial({vertexColors:true}),steel=0x3a4046,brushed=0x8b949a,pale=0xeceae5
 // B1248: the painted steel of frames, and bare brushed steel.
 const bar=(g,...at)=>polished(box(g,steel,...at),'enamel'),metal=(g,...at)=>polished(box(g,brushed,...at),'steel')
 const looks={}
-const glassy=()=>looks.glass??=new T.MeshStandardMaterial({color:0xcfe3ec,transparent:true,opacity:.2,roughness:.1,depthWrite:false,side:T.DoubleSide})
 // Large light tiles with a darker one here and there, 2.4 m to the repeat; polished stone, so the lamps and the shop
 // fronts show in it softly (B1248, room-mirror.js).
 const slab=()=>looks.slab??=new T.MeshStandardMaterial({roughness:.12,metalness:.12,map:paint(256,256,(c,w)=>{
@@ -58,7 +58,7 @@ function panes(){
   const pos=[],idx=[]
   return {
     quad(...p){const i=pos.length/3;for(const q of p)pos.push(...q);idx.push(i,i+1,i+2,i,i+2,i+3)},
-    mesh(){if(!idx.length)return null;const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();const m=new T.Mesh(g,glassy());m.userData.tileGeometry=true;m.renderOrder=2;m.name='klaas';return m}
+    mesh(){if(!idx.length)return null;const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();const m=new T.Mesh(g,clearGlass(true));m.userData.tileGeometry=true;m.renderOrder=ORDER;m.name='klaas';return m}
   }
 }
 const seq=text=>{let s=[...text].reduce((h,c)=>(h*31+c.charCodeAt(0))%2147483646,7)+1;return ()=>(s=s*16807%2147483647)/2147483647}

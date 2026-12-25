@@ -17,15 +17,14 @@ import {G,onPrompt,testApi,ask,p,w,ui,town,distance} from './game.js'
 import {releaseMouse} from './input.js'
 import {place} from './furniture-model.js'
 import {counter,shelves,wares} from './furniture-set.js'
+import {clearGlass,ORDER} from './clear-glass.js' // B1245
 
 const ID='busstation-hall',orange=0xf2601b,black=0x1c1f22,frame=0x2a2f35,render=0xeceae4
 let world=null,drawn='',boardMap=null
 const bayLabel=b=>'PERROONID '+b.join('–')
 // Glass of its own, see-through: batch() would merge a box into the opaque instanced parts.
-let glassMat=null
 function pane(g,x,y,z,w,h,d){
-  glassMat=glassMat||new T.MeshStandardMaterial({color:0xcfe3ec,transparent:true,opacity:.22,roughness:.1,depthWrite:false})
-  const m=new T.Mesh(new T.BoxGeometry(w,h,d),glassMat);m.position.set(x,y,z);m.userData.tileGeometry=true;g.add(m);return m
+  const m=new T.Mesh(new T.BoxGeometry(w,h,d),clearGlass());m.renderOrder=ORDER;m.position.set(x,y,z);m.userData.tileGeometry=true;g.add(m);return m
 }
 // The tiles of the floor and the light grey ceiling, drawn once.
 let floorMap=null

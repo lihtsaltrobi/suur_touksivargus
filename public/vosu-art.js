@@ -7,6 +7,7 @@ import {T,group,box,cyl,orb,sign,batch} from './art.js'
 import {floors} from './clearings.js'
 import {solid} from './city.js'
 import {frame,world,owns,clear,house,window_ as win,door,studio,table,bottles,crate,pole,reachOut,rimHeight,band,vodka} from './vosu-rules.js'
+import {clearGlass,ORDER} from './clear-glass.js' // B1245
 
 const red=0x8e3428,trim=0xf1ede4,roofGrey=0x4a4f55,foam=0x2b2b31,foam2=0x34343b,wood=0x8a6440,floorWood=0x9a7650,
   chrome=0xc9cbcf,shell=0x8c1c2c,brass=0xc9a64a,black=0x18181b,pole_=0x2d3034,orange=0xd8551f,white=0xf2f2ee,crateBlue=0x2f6fae
@@ -139,9 +140,9 @@ floors.push(t=>{
   }
   batch(g)
   // The glass, the lamps: their own materials, after the batch.
-  const glass=own(g,new T.BoxGeometry(win.u1-win.u0,win.y1-win.y0,.02),new T.MeshStandardMaterial({color:0xbfd8e6,transparent:true,opacity:.18,roughness:.1,depthWrite:false}),
+  const glass=own(g,new T.BoxGeometry(win.u1-win.u0,win.y1-win.y0,.02),clearGlass(),
     (win.u0+win.u1)/2,f+(win.y0+win.y1)/2,v0+.05)
-  glass.renderOrder=2
+  glass.renderOrder=ORDER;glass.userData.own=false;glass.userData.tileGeometry=true
   own(g,ball,glow(0xffd88a),11,f+h-.3,6.2,.09)
   own(g,ball,new T.MeshBasicMaterial({color:0xffc35a,transparent:true,opacity:.08,depthWrite:false}),11,f+h-.3,6.2,.9)
   own(g,new T.BoxGeometry(.5,.36,.02),glow(0x5fa8ff),studio.desk.u,f+1.08,studio.desk.v+.225)

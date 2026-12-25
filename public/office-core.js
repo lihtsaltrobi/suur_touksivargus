@@ -20,6 +20,7 @@ import {begin} from './build-steps.js'
 import * as sound from './sound.js'
 import {toast} from './hud.js'
 import {G,onFrame,onKey,onPrompt,onSetup,testApi,ask,p,w,net,town,camera,ui,down} from './game.js'
+import {clearGlass} from './clear-glass.js' // B1245
 
 const NEAR=45,SHOWN=110,angle=-Math.PI/4,s2=Math.SQRT1_2
 // The office frame of a point, not rounded (venues.js along() is, to centimetres).
@@ -101,7 +102,6 @@ onFrame(478.6,()=>{
 })
 
 // ---- What there is to see and to hear.
-const glass=new T.MeshStandardMaterial({color:0xa8cde6,transparent:true,opacity:.3,roughness:.1,depthWrite:false})
 let making=null
 function visitor(g){
   const {at}=neighbour,o=stand(pedestrian(g,1,{model:1,skin:0,hair:4,hairColor:7,gear:0,fit:[5,6,3,2,1,2],bag:1,jewel:3},true))
@@ -116,7 +116,7 @@ onFrame(490.4,dt=>{
   const far=Math.hypot(p.x,p.z)
   if(!c.made){
     if(far>NEAR){return}
-    if(making?.of!==c)making={of:c,job:build(r.g,c.top,glass)}
+    if(making?.of!==c)making={of:c,job:build(r.g,c.top,clearGlass())}
     begin();const s=making.job.next();if(!s.done)return
     c.made=s.value;making=null
   }

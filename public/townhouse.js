@@ -7,6 +7,7 @@ import {T,group,box,cyl,orb,spire} from './art.js'
 import {snowy} from './winter.js'
 import {maskFor,glowing} from './lit-windows.js'
 import {own,HOME,SHOP} from './night-rules.js'
+import {roomOf,kindOf,NO_ROOM} from './room-rules.js'
 import {distance} from './landmark-rules.js'
 import {roofRise,inset,columnsOf,gableTop,piers,wallParts} from './townhouse-rules.js'
 import {within} from './roadway.js'
@@ -64,6 +65,16 @@ function pane(g,light,x,y,w,h,look,lit){
   light.pane(x,y,w,h,bars)
   if(look.round){g.restore();light.g.restore();rect(shade(look.trim,.04),x-f-2,y+h+f,w+2*f+4,.1*px)}
 }
+// B1245: the room behind the windows of such a wall (room-rules.js), from the same places as its picture below.
+function roomBehind(look,kind,height,row){
+  if(kind==='plain')return NO_ROOM
+  const bay=look.bay,k=128/bay,v=128/height,q=(x,y,w,h,more)=>roomOf(kindOf(row),[x*k,w*k,y*v,h*v],{bay,storey:height,margin:0,...more})
+  if(look.material==='glass')return roomOf(kindOf(row),[0,128/row[3],0,128],{perBay:row[3],cells:1,bay,storey:height,margin:0})
+  if(kind==='shop'){const w=Math.min(bay-.5,bay*.82);return q((bay-w)/2,.55,w,height-1.05)}
+  const [w,h]=kind==='attic'?[Math.min(1,look.window[0]),Math.min(.8,height*.45)]:look.window
+  if(look.material==='ribbon')return q(0,Math.max(.15,(height-h)*.55),bay,h)
+  return q((bay-w)/2,height-Math.min(.85,Math.max(.25,height-h-.35))-h,w,h)
+}
 // A wall texture four bays wide and one storey high: kind 'window', 'plain', 'shop' or 'attic'.
 function wallMaterial(look,kind,height){
   const key=[kind,look.material,look.wall,look.frame,look.trim,look.window,look.bay,height.toFixed(2),look.surround,look.round].join('|')
@@ -108,7 +119,8 @@ function wallMaterial(look,kind,height){
     paint()
     const map=new T.CanvasTexture(c),glow=light.texture();map.wrapS=T.RepeatWrapping;map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
     brief([map,glow],()=>{light.blank();paint()}) // B1982
-    return varied(wetted(grimy(glowing(new T.MeshStandardMaterial({map,side:T.DoubleSide,roughness:look.material==='glass'?.25:.9,metalness:look.material==='glass'?.25:0}),glow,[glassy?[.4,0,.6,Math.max(1,Math.round(look.bay/1.5))]:kind==='shop'?SHOP:HOME])),'building'),'building') // B1244, B1238: each townhouse its own (its group's place)
+    const row=glassy?[.4,0,.6,Math.max(1,Math.round(look.bay/1.5))]:kind==='shop'?SHOP:HOME
+    return varied(wetted(grimy(glowing(new T.MeshStandardMaterial({map,side:T.DoubleSide,roughness:look.material==='glass'?.25:.9,metalness:look.material==='glass'?.25:0}),glow,[row],[roomBehind(look,kind,height,row)],-1,{live:true,margin:0})),'building'),'building') // B1244, B1238: each townhouse its own (its group's place)
   })
 }
 const flat=(c,kind)=>once('flat'+c+kind,()=>{const m=new T.MeshStandardMaterial({color:c,roughness:.85,side:T.DoubleSide});return varied(wetted(grimy(kind?snowy(m,kind):m),'building'),'building')})

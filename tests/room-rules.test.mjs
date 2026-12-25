@@ -139,7 +139,7 @@ test('B1282 the walls\' patch puts the room before the glow, wires its switch an
   assert.equal(f.split('texture2D(uPanes').length,2,'the panes are read once');assert.ok(f.indexOf('vec4 paneAt=texture2D(uPanes')<f.indexOf('B1282: the room'),'and outside any branch')
   assert.ok(balanced(f))
   assert.match(m.customProgramCacheKey(),/^b1814b1282/)
-  // Without rooms (the Old Town's and the townhouses' walls) the glass stays painted.
+  // Without rooms the glass stays painted.
   const plain=new T.MeshStandardMaterial()
   glowing(plain,null,[HOME_ROW])
   const p=physical();plain.onBeforeCompile(p)

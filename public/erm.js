@@ -13,6 +13,7 @@ import {slab} from './props-rules.js'
 import {solid} from './shapes.js'
 import {grounds} from './clearings.js'
 import {LAMP,ROOM} from './lit-rules.js'
+import {clearGlass} from './clear-glass.js' // B1245
 import {frame,world,local,ring,open,stores,yards,canopy,roofAt,ceilingAt,doors,walls,isFront,halls,partitionWalls,partitions,aisle,
   panels,pieces,owner,clears,runway,threshold,east,zone,ground,thick} from './erm-rules.js'
 
@@ -45,7 +46,7 @@ function looks(){
     floor:new T.MeshStandardMaterial({color:0xb7b3aa,roughness:.32,side:T.DoubleSide}),
     gravel:new T.MeshStandardMaterial({color:0xa49d8f,roughness:1,side:T.DoubleSide}),
     inner:new T.MeshStandardMaterial({color:0xeeeae2,roughness:.9,side:T.DoubleSide}),
-    vitrine:new T.MeshStandardMaterial({color:0xe2f2fa,roughness:.05,metalness:.1,transparent:true,opacity:.22,depthWrite:false,side:T.DoubleSide}),
+    vitrine:clearGlass(true),
     texts:new T.MeshBasicMaterial({map:atlas()}),
     // The runway: worn concrete in 7.5 m slabs with dark joints, laid over the ground.
     concrete:new T.MeshStandardMaterial({roughness:.95,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,map:paint(128,128,(c,w,h)=>{

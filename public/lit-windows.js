@@ -45,13 +45,15 @@ export function maskFor(canvas){
 // stays as painted.
 const f=v=>(+v).toFixed(3)
 // B1251: cloth, the row of the awnings' stripes: their cloth lets the sun behind it through (back-light-rules.js).
-export function glowing(material,mask,rows,roomRows=null,cloth=-1){
+// B1245: look (room-rules.js roomGlsl): {live: the rooms' sizes as uniforms, margin}.
+export function glowing(material,mask,rows,roomRows=null,cloth=-1,look={}){
   const before=material.onBeforeCompile,key=material.customProgramCacheKey(),n=rows.length
-  const room=roomRows?roomGlsl(roomRows):{head:'',body:'vec3 roomGlow=vec3(1.);float roomPainted=dot(diffuseColor.rgb,vec3(.3,.59,.11));'}
+  const room=roomRows?roomGlsl(roomRows,look):{head:'',body:'vec3 roomGlow=vec3(1.);float roomPainted=dot(diffuseColor.rgb,vec3(.3,.59,.11));'}
+  const vec=list=>({value:list.map(v=>new T.Vector4(...v))}),sizes=roomRows&&look.live?{uRoomA:vec(roomRows.map(r=>r.room)),uRoomB:vec(roomRows.map(r=>r.glass))}:null
   const table=`const vec4 uWindowRows[${n}]=vec4[${n}](${rows.map(r=>`vec4(${f(r[0])},${f(r[1])},${f(r[2])},${f(r[3]??1)})`).join(',')});`
   material.onBeforeCompile=function(s,renderer){
     before.call(this,s,renderer)
-    Object.assign(s.uniforms,cityMirror,{uPanes:{value:mask},uHome:windows.home,uShop:windows.shop,uOffice:windows.office,uCutN:cuts.n,uCutA:cuts.a,uCutB:cuts.b,uRoomsOn:rooms.on})
+    Object.assign(s.uniforms,cityMirror,{uPanes:{value:mask},uHome:windows.home,uShop:windows.shop,uOffice:windows.office,uCutN:cuts.n,uCutA:cuts.a,uCutB:cuts.b,uRoomsOn:rooms.on},sizes)
     s.vertexShader='attribute float room;varying float vRoom;varying vec3 vCut;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvRoom=room;\n#ifdef USE_INSTANCING\nvCut=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;\n#else\nvCut=(modelMatrix*vec4(transformed,1.)).xyz;\n#endif')
     s.fragmentShader=cityShader+`uniform sampler2D uPanes;uniform float uHome;uniform float uShop;uniform float uOffice;varying float vRoom;
       ${table}
@@ -108,6 +110,6 @@ export function glowing(material,mask,rows,roomRows=null,cloth=-1){
       #endif`)
     if(cloth>=0)backLit(s,{thin:`vRoom<.5&&abs((1.-vMapUv.y)*${n}.-${cloth}.5)<.5?1.:0.`})
   }
-  material.customProgramCacheKey=()=>'b1814'+(cloth>=0?'b1251':'')+(roomRows?'b1282':'')+table+key
+  material.customProgramCacheKey=()=>'b1814'+(cloth>=0?'b1251':'')+(roomRows?'b1282':'')+(look.live?'live':'')+table+key
   return material
 }

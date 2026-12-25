@@ -390,7 +390,7 @@ function tramStop(t){
     const f=group(g,-4,0,s*5.4,s>0?0:Math.PI)
     for(const x of [-3,3])for(const z of [-.7,.7])box(f,steel,x,1.3,z,.12,2.6,.12)
     box(f,0x2c3440,0,2.66,0,6.6,.14,1.9);cover(t,'tram',-4,s*5.4,6.6,1.9,g.position.y+2.73)
-    box(f,0xa6c7d6,0,1.45,.68,6,2.1,.05)
+    box(f,0xa6c7d6,0,1.45,.68,6,2.1,.05).userData.glass=true // B1245
     box(f,wood,0,.5,.45,5,.1,.45)
     sign(f,'Balti jaam',0,2.86,-.96,3.6,.5,'#163c78','#ffffff').rotation.y=Math.PI
     cyl(g,steel,9,1.6,s*5.2,.12,3.2,.12)

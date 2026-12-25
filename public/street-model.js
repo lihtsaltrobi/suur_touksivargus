@@ -13,6 +13,7 @@ import {seedOf} from './material-variety-rules.js'
 import {THINGS} from './grime-rules.js'
 import {bareMetal} from './car-shine.js'
 import {late,finish} from './build-steps.js'
+import {clearGlass,ORDER} from './clear-glass.js'
 
 // The colour of each area of the models; a builder may give its own (place() colours): the paints of the benches and bins.
 export const looks={
@@ -106,14 +107,14 @@ const v=new T.Vector3(),w=new T.Vector3(),turn=new T.Matrix3()
 // The items as one shape, their places counted from ox, oy, oz: {m: a model, or geometry and colour: a plain part;
 // matrix, ground, grime, seed}. Returns the shape, how many corners of the index cast, and each item's stretches.
 function* merging(items,ox,oy,oz){
-  let corners=0,cast=0,open=0
+  let corners=0,cast=0,open=0,clear=0
   for(const q of items){
-    if(q.m){corners+=q.m.n;cast+=q.m.castFaces;open+=q.m.index.length-q.m.castFaces}
-    else{const n=q.geometry.attributes.position.count,f=q.geometry.index?.count??n;corners+=n;if(q.casts)cast+=f;else open+=f}
+    if(q.m){corners+=q.m.n;cast+=q.m.castFaces;clear+=q.m.index.length-q.m.castFaces}
+    else{const n=q.geometry.attributes.position.count,f=q.geometry.index?.count??n;corners+=n;if(q.glass)clear+=f;else if(q.casts)cast+=f;else open+=f}
   }
   const pos=new Float32Array(corners*3),way=new Int8Array(corners*4),tint=new Uint8Array(corners*4),dirt=new Float32Array(corners*2),seeds=new Float32Array(corners)
-  const index=new (corners>65535?Uint32Array:Uint16Array)(cast+open),plates=[]
-  let at=0,next=0,last=cast
+  const index=new (corners>65535?Uint32Array:Uint16Array)(cast+open+clear),plates=[]
+  let at=0,next=0,last=cast,pane=cast+open
   // B1837: the colour of a corner goes in as one number, its place and heading without a vector of its own.
   const whole=new Uint32Array(tint.buffer),four=new Uint8Array(4),one=new Uint32Array(four.buffer)
   const fill=(c,from,to)=>{four.set(c);whole.fill(one[0],from,to)}
@@ -131,19 +132,19 @@ function* merging(items,ox,oy,oz){
     }
     if(m)for(const {name,from:f,count} of m.area){const c=bytes(q.colours?.[name]??looks[name],name==='glow'?0:name==='bolt'?128:255);fill(c,from+f,from+f+count)}
     else fill(bytes(q.colour),from,from+n)
-    // The faces: what casts first in the shape, the rest behind it.
-    const list=m?m.index:g.index?.array,k=m?list.length:list?.length??n,solid=m?m.castFaces:q.casts?k:0,a=next,b=last
-    for(let i=0;i<k;i++)index[i<solid?next++:last++]=from+(list?list[i]:i)
+    // The faces: what casts first in the shape, the rest behind it, B1245: the glass last.
+    const see=!!m||q.glass,list=m?m.index:g.index?.array,k=m?list.length:list?.length??n,solid=m?m.castFaces:q.casts&&!q.glass?k:0,a=next,b=see?pane:last
+    for(let i=0;i<k;i++)index[i<solid?next++:see?pane++:last++]=from+(list?list[i]:i)
     const own=[]
     if(solid)own.push({from,count:m?m.cast:n,faces:[a,solid]})
-    if(solid<k)own.push({from:from+(m?m.cast:0),count:m?n-m.cast:n,faces:[b,k-solid]})
+    if(solid<k)own.push({from:from+(m?m.cast:0),count:m?n-m.cast:n,faces:[b,k-solid],glass:see})
     plates.push(own)
   }
   const geo=new T.BufferGeometry();geo.setIndex(new T.BufferAttribute(index,1))
   geo.setAttribute('position',new T.BufferAttribute(pos,3));geo.setAttribute('normal',new T.BufferAttribute(way,4,true));geo.setAttribute('color',new T.BufferAttribute(tint,4,true))
   geo.setAttribute('grime',new T.BufferAttribute(dirt,2));geo.setAttribute('variety',new T.BufferAttribute(seeds,1))
   geo.computeBoundingSphere()
-  return {geometry:geo,cast,open,plates}
+  return {geometry:geo,cast,open,clear,plates}
 }
 const merge=(...a)=>finish(merging(...a))
 // All the models in g (list) and the plain parts that go along (more) as one mesh of g; inv: from the world into g;
@@ -156,13 +157,16 @@ function* gather(g,inv,list,more,ground){
     // The seed of the whole thing the part belongs to, as in batch(): its tone and wear.
     let r=o;while(r.parent&&r.parent!==g)r=r.parent
     const q={matrix:new T.Matrix4().multiplyMatrices(inv,o.matrixWorld),ground:ground?ground(x,z):0,grime:ground?THINGS:0,seed:seedOf(r.matrixWorld.elements[12],r.matrixWorld.elements[14])}
-    items.push(s?Object.assign(q,s):Object.assign(q,{geometry:o.geometry,colour:o.material.color.getHex(),casts:o.castShadow}))
+    items.push(s?Object.assign(q,s):Object.assign(q,{geometry:o.geometry,colour:o.material.color.getHex(),casts:o.castShadow,glass:!!o.userData.glass}))
   }
   // Counted from their middle: far from the centre of the map a single number is too coarse for them.
   v.set(0,0,0);for(const q of items)v.add(w.setFromMatrixPosition(q.matrix));v.divideScalar(items.length)
-  const {x,y,z}=v,{geometry,cast,open,plates}=yield* merging(items,x,y,z),mesh=new T.Mesh(geometry,paint)
+  const {x,y,z}=v,{geometry,cast,open,clear,plates}=yield* merging(items,x,y,z),mesh=new T.Mesh(geometry,paint)
   mesh.position.set(x,y,z);mesh.name='Tänavamööbel';mesh.userData.tileGeometry=true;mesh.receiveShadow=true;mesh.castShadow=cast>0
-  if(cast&&open){mesh.onBeforeShadow=()=>geometry.setDrawRange(0,cast);mesh.onAfterShadow=()=>geometry.setDrawRange(0,Infinity)}
+  const solid=cast+open
+  if(clear)geometry.setDrawRange(0,solid)
+  if(cast&&open){mesh.onBeforeShadow=()=>geometry.setDrawRange(0,cast);mesh.onAfterShadow=()=>geometry.setDrawRange(0,clear?solid:Infinity)}
+  const glass=clear?panes(mesh,solid,clear):null
   const parts=[...list,...more]
   parts.forEach((o,i)=>{
     const thing=o.userData.thing
@@ -170,14 +174,27 @@ function* gather(g,inv,list,more,ground){
       thing.meshes=thing.meshes.filter(q=>q!==o);thing.plates??=[]
       for(const p of plates[i]){
         // The parts of one thing lie side by side: one stretch of the shape.
+        const {glass:see,...own}=p,on=see?glass:mesh
+        if(see)own.faces=[p.faces[0]-solid,p.faces[1]]
         const was=thing.plates.at(-1)
-        if(was?.mesh===mesh&&was.from+was.count===p.from&&was.faces[0]+was.faces[1]===p.faces[0]){was.count+=p.count;was.faces[1]+=p.faces[1]}
-        else thing.plates.push({mesh,...p})
+        if(was?.mesh===on&&on===mesh&&was.from+was.count===p.from&&was.faces[0]+was.faces[1]===p.faces[0]){was.count+=p.count;was.faces[1]+=p.faces[1]}
+        else thing.plates.push({mesh:on,...own})
       }
     }
     o.removeFromParent()
   })
-  g.add(mesh)
+  g.add(mesh);if(glass)g.add(glass)
   return mesh
+}
+// B1245: the glass of the shape as a mesh of its own, seen through (clear-glass.js), with the same corners: what things.js takes
+// out of them is gone from both.
+function panes(mesh,from,count){
+  const whole=mesh.geometry,geo=new T.BufferGeometry(),index=whole.index.array.slice(from,from+count),{array}=whole.attributes.position,box=new T.Box3()
+  for(const [name,a] of Object.entries(whole.attributes))if(name==='position'||name==='normal')geo.setAttribute(name,a)
+  geo.setIndex(new T.BufferAttribute(index,1))
+  for(const i of index)box.expandByPoint(v.fromArray(array,i*3))
+  geo.boundingBox=box;geo.boundingSphere=box.getBoundingSphere(new T.Sphere())
+  const o=new T.Mesh(geo,clearGlass());o.position.copy(mesh.position);o.name='Tänavaklaas';o.userData.tileGeometry=true;o.renderOrder=ORDER
+  return o
 }
 street.gather=gather;street.fold=FOLD

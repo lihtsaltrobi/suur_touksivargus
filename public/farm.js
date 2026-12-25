@@ -13,6 +13,7 @@ import {toast,mapMarks} from './hud.js'
 import * as sound from './sound.js'
 import {G,onPrompt,onFrame,onSetup,testApi,ask,p,w,net,ui,town,outside,distance,floor} from './game.js'
 import {releaseMouse} from './input.js'
+import {clearGlass,ORDER} from './clear-glass.js' // B1245
 
 // No benches or scooters on the beds, and no trees: every tile the cleared circle touches keeps it.
 const clear=[middle.x,middle.z,24] // B1562: wide enough for the paddock, the barn and the Loomaturg stall
@@ -71,10 +72,8 @@ function plants(k,s,w,d){
 // ---- The farm: field beds with posts, the glasshouse with its benches, the name board. Plants are rebuilt when a
 // bed's look changes.
 const wood=0x8b6a43,soilWet=0x3d2a1e,soilDry=0x7a5a3c,grass=0x6f9a45,white=0xe8ecef
-let glassMat=null
 function pane(g,x,y,z,w,h,a=0,tilt=0){
-  glassMat??=new T.MeshStandardMaterial({color:0xd6eef2,transparent:true,opacity:.22,roughness:.1,depthWrite:false,side:T.DoubleSide})
-  const m=new T.Mesh(new T.PlaneGeometry(w,h),glassMat)
+  const m=new T.Mesh(new T.PlaneGeometry(w,h),clearGlass(true));m.renderOrder=ORDER
   m.position.set(x,y,z);m.rotation.set(tilt,a,0,'YXZ');g.add(m);return m
 }
 function house(g){
@@ -92,7 +91,7 @@ function house(g){
   for(const x of [x0,x1])for(const s of [-1,1])pane(gh,x,h/2,zc+s*(door+side)/2,side,h,Math.PI/2)
   for(const s of [-1,1])pane(gh,xc,(h+ridge)/2,zc+s*D/4,W,slope,0,-s*(Math.PI/2-tilt))
   const tri=new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute([0,h,z0,0,h,z1,0,ridge,zc],3));tri.computeVertexNormals()
-  for(const x of [x0,x1]){const m=new T.Mesh(tri,glassMat);m.position.x=x;gh.add(m)}
+  for(const x of [x0,x1]){const m=new T.Mesh(tri,clearGlass(true));m.renderOrder=ORDER;m.position.x=x;gh.add(m)}
   // The benches along the north and south walls.
   for(const z of [z0+.8,z1-.8]){
     box(gh,wood,xc,.78,z,W-1.2,.08,1.2)

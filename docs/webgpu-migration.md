@@ -138,6 +138,7 @@ translates, but nobody has compared it.
 | `furniture-model.js` | the gloss of glass, metal, tiles and counter tops in the rooms' furniture (B1248) | drawn, not checked (its reflections need the environment map, row 4) |
 | `winter.js` | the season on the ground and cars (snow, slush), several patch kinds | ported |
 | `lit-windows.js` | windows lighting up one by one from a second picture in the wall texture | ported |
+| `clear-glass.js` | the glass one sees through, denser and mirroring at a slant (B1245) | drawn, not checked (its reflections need the environment map, row 4) |
 | `facade-kits.js` | 3D window surrounds stretched in the vertex shader (also its depth material) | ported |
 | `fade-art.js` | screen-door cross-fade between a model and its stand-in, instanced turn (also depth material) | ported |
 | `arrival-fade.js` | fade-in of things that arrive | drawn, not checked (translated in the tests) |

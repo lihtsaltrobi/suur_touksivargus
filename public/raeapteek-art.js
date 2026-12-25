@@ -4,9 +4,9 @@ import {T,group,box,orb,cyl,sign,batch} from './art.js'
 import {door} from './raeapteek-rules.js'
 import {place} from './furniture-model.js'
 import {counter,shelves as rack} from './furniture-set.js'
+import {clearGlass,ORDER} from './clear-glass.js' // B1245
 
 const oak=0x3a2516,darkOak=0x2a1a10,stone=0xd2c7ab,brass=0xc9a45a,plaster=0xe9dfc6,hide=0x6b6436,belly=0x9a9058
-const glass=()=>new T.MeshStandardMaterial({color:0xd8eef2,transparent:true,opacity:.2,roughness:.08,metalness:.1,depthWrite:false})
 // A dried crocodile, nose to local +z, about 1.8 m long at s=1: knobbly back, splayed legs, a tapering tail.
 export function crocodile(g,x,y,z,a,s=1){
   const c=group(g,x,y,z,a);c.scale.setScalar(s)
@@ -113,5 +113,5 @@ export function raeapteekRoom(w,s,solid){
   for(const [x,z] of [[-2.6,-2],[2.6,-2],[-2.6,2.4],[2.6,2.4]]){cyl(g,0x1c1c1c,x,3.65,z,.02,.7,.02);orb(g,0xffd58a,x,3.25,z,.26,.32,.26)}
   batch(g)
   // The case's glass goes in after batching, so it stays see-through.
-  const pane=new T.Mesh(new T.BoxGeometry(1.06,.78,2.36),glass());pane.position.set(cx,1.28,cz);pane.renderOrder=2;g.add(pane)
+  const pane=new T.Mesh(new T.BoxGeometry(1.06,.78,2.36),clearGlass());pane.position.set(cx,1.28,cz);pane.renderOrder=ORDER;g.add(pane)
 }

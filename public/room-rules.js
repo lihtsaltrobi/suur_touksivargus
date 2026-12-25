@@ -7,6 +7,7 @@
 import {facadeRows,windowSeed} from './night-rules.js'
 import {STRIP} from './housing-rules.js'
 import {PAIR} from './facade-kits-rules.js'
+import {BEND} from './mirror-rules.js'
 
 export const NONE=0,HOME=1,SHOP=2,OFFICE=3
 // What a row of the atlas holds behind its glass, from its night-light weights [home, shop, office, windows a bay]:
@@ -53,13 +54,23 @@ export const MARGIN=.02
 // (facade-kits-rules.js PAIR). Churches (strip 16) and the unlit rows (plinth, roofs, balcony fronts) have none.
 export function roomRow(strip,row){
   const kind=strip===16?NONE:kindOf(row),px=windowPixels(strip)
-  if(!kind||!px)return {room:[0,1,1,1],glass:[0,1,0,1],shift:0}
-  const perBay=row[3]||1,cells=OPEN.has(strip)?1:perBay,slot=128/perBay,depth=DEPTH[kind]
-  const [x,w,y,h]=px,f=v=>+v.toFixed(4)
-  const up=py=>(128*(1-MARGIN)-py)/(128*(1-2*MARGIN))
-  return {room:[kind,cells,f(depth/(BAY/cells)),f(depth/storeyOf(strip))],
-    glass:[f((x%slot)/slot),f(((x%slot)+w)/slot),f(Math.max(0,up(y+h))),f(Math.min(1,up(y)))],shift:perBay===1?f((PAIR[strip]||0)/slot):0}
+  if(!kind||!px)return NO_ROOM
+  const perBay=row[3]||1
+  return roomOf(kind,px,{perBay,cells:OPEN.has(strip)?1:perBay,storey:storeyOf(strip),shift:perBay===1?(PAIR[strip]||0)*perBay/128:0})
 }
+export const NO_ROOM={room:[0,1,1,1],glass:[0,1,0,1],shift:0}
+// B1245: the same for any wall picture: px as windowPixels in a bay of 128 px, bay and storey in metres, margin the share of
+// the row left out above and below the storey.
+export function roomOf(kind,[x,w,y,h],{perBay=1,cells=perBay,bay=BAY,storey=3.35,shift=0,margin=MARGIN}={}){
+  if(!kind)return NO_ROOM
+  const slot=128/perBay,depth=DEPTH[kind],f=v=>+v.toFixed(4),up=py=>(128*(1-margin)-py)/(128*(1-2*margin))
+  return {room:[kind,cells,f(depth/(bay/cells)),f(depth/storey)],
+    glass:[f((x%slot)/slot),f(((x%slot)+w)/slot),f(Math.max(0,up(y+h))),f(Math.min(1,up(y)))],shift:f(shift)}
+}
+// B1245: the rows of the Old Town's wall picture (oldtown.js paintWalls), by the names of oldtown-rules.js row: the glass of a
+// 128 px bay, in houses of 2.9 m bays and 3.3 m storeys. A row not named here (a church, a loft, plain wall) has no rooms.
+const OLD={sash:[45,38,30,66],hood:[44,40,28,72],cross:[42,44,37,50],shutter:[50,28,34,58],door:[46,36,43,50],shop:[20,88,30,74]}
+export const oldTownRooms=(names,weights)=>names.map((name,k)=>OLD[name]?roomOf(kindOf(weights[k]),OLD[name],{bay:2.9,storey:3.3}):NO_ROOM)
 export const roomRows=strips=>facadeRows(strips).map((row,k)=>roomRow(k,row))
 
 // Rooms show near by and fade to the painted window between FADE.near and FADE.far metres, where a room would be a few
@@ -73,6 +84,15 @@ export const roomsOn=level=>!((level??0)>=2)
 // An office's glass is coated and mirrors more of the sky (office: its base).
 export const FRESNEL={base:.24,office:.42,power:3}
 export const reflection=(cos,kind=HOME)=>{const b=kind===OFFICE?FRESNEL.office:FRESNEL.base;return b+(1-b)*(1-clamp(cos))**FRESNEL.power}
+// B1245: the glass bends the look into the room (mirror-rules.js BEND). How far the back wall of a room, depth metres behind the glass, seems moved along the wall by that, for the angle's cosine.
+export function bendShift(cos,depth=1){
+  const sin=Math.sqrt(1-cos*cos),inside=sin/BEND
+  return depth*(sin/Math.max(cos,1e-4)-inside/Math.sqrt(1-inside*inside))
+}
+// The shelves along a shop's side walls: up to high of the storey, from so far behind the glass on, rows and columns of goods.
+export const SIDE={high:.62,from:.16,rows:3,columns:11}
+// The painted glass near by, where a room shows: what an orange "lit" pane becomes by day.
+export const PANE_TONE=[.2,.27,.34]
 // By day a room is darker than the street: the face it shows keeps DIM of its colour, less at the back.
 export const DIM={front:.5,back:.24}
 
@@ -162,12 +182,13 @@ const arr=(type,name,list)=>`const ${type} ${name}[${list.length}]=${type}[${lis
 const kinds=[HOME,SHOP,OFFICE,FOOD,CHEMIST,CLOTHES,BOOKS,EATING,FLOWERS]
 // rows: roomRows(strips). Returns the declarations (after lit-windows.js's windowSeed) and the lines that run in the
 // glass before the glow: they change diffuseColor and set roomGlow, the light pattern the lit window's glow takes.
-export function roomGlsl(rows){
+// B1245: live: the rows come as uniforms (lit-windows.js) and not as constants, so walls whose windows differ in size share one
+// program; margin as in roomOf.
+export function roomGlsl(rows,{live=false,margin=MARGIN}={}){
   const n=rows.length,f=v=>(+v).toFixed(4)
   const head=[
     'uniform float uRoomsOn;',
-    arr('vec4','uRoomA',rows.map(r=>n4(r.room))),
-    arr('vec4','uRoomB',rows.map(r=>n4(r.glass))),
+    live?`uniform vec4 uRoomA[${n}];uniform vec4 uRoomB[${n}];`:arr('vec4','uRoomA',rows.map(r=>n4(r.room)))+'\n'+arr('vec4','uRoomB',rows.map(r=>n4(r.glass))),
     arr('float','uRoomShift',rows.map(r=>f(r.shift||0))),
     arr('vec3','uRoomWall',kinds.flatMap(k=>LOOKS[k].walls.map(c=>n3(lin(c))))),
     arr('vec4','uRoomFloor',kinds.flatMap(k=>LOOKS[k].floors.map(([c,p])=>n4([...lin(c),p])))),
@@ -190,13 +211,14 @@ export function roomGlsl(rows){
           if(rGlass>0.){
             vec4 rb=uRoomB[ri];float rPer=uWindowRows[ri].w,rId=floor(vRoom+.5);int rk=int(ra.x+.5)-1;
             int goods=int(max(vRoom-rId,0.)*${GOODS}.+.5);if(rk==1&&goods>3)rk=goods-1; // B1281
-            float fy=clamp((1.-fract(rRow)-${f(MARGIN)})/${f(1-2*MARGIN)},0.,1.),cu=vMapUv.x*4.*ra.y;
+            float fy=clamp((1.-fract(rRow)-${f(margin)})/${f(1-2*margin)},0.,1.),cu=vMapUv.x*4.*ra.y;
             // The wall's frame in view space: its normal towards the eye, up, and along it the way its u grows.
             vec3 V=normalize(rP),N=normalize(cross(rDx,rDy));N=dot(N,V)>0.?-N:N;
             vec3 up=(viewMatrix*vec4(0.,1.,0.,0.)).xyz,B=normalize(up-N*dot(up,N)),Tu=cross(B,N);
             Tu*=dot(Tu,rDx)*rUx.x+dot(Tu,rDy)*rUy.x<0.?-1.:1.;
-            // The ray in the room's own units: x a room's width, y a storey, z the depth (1 the back wall).
-            vec3 rd=vec3(dot(V,Tu)*ra.z,dot(V,B)*ra.w,-dot(V,N)),rs=step(0.,rd),ir=(rs*2.-1.)/max(abs(rd),vec3(1e-4));
+            // B1245: bent by the glass. The ray in the room's own units: x a room's width, y a storey, z the depth (1 the back wall).
+            vec3 along=(V-N*dot(V,N))*${f(1/BEND)};
+            vec3 rd=vec3(dot(along,Tu)*ra.z,dot(along,B)*ra.w,sqrt(1.-dot(along,along))),rs=step(0.,rd),ir=(rs*2.-1.)/max(abs(rd),vec3(1e-4));
             vec3 p0=vec3(fract(cu),fy,0.),tw=(rs-p0)*ir;float t=min(min(tw.x,tw.y),tw.z);vec3 h=p0+rd*t;
             float a=windowSeed(floor(cu)+5003.,rId);
             vec3 wallC=uRoomWall[rk*8+int(roomNib(a,1.))%8];vec4 floorC=uRoomFloor[rk*4+int(roomNib(a,16.))%4];
@@ -212,6 +234,10 @@ export function roomGlsl(rows){
             }else if(tw.y<=t+1e-5){
               if(rd.y<0.)alb=floorC.rgb*(1.-.14*floorC.w*step(.5,fract(h.x*7.)));
               else{alb=vec3(.78,.77,.74);if(rk==2&&abs(h.x-.5)<.3&&abs(h.z-.45)<.18){alb=vec3(.95);lamp=1.;}}
+            }else if((rk==1||rk>2&&rk!=7)&&h.y<${f(SIDE.high)}&&h.z>${f(SIDE.from)}){
+              // B1245: a shop has its goods along the side walls too: they are what one sees at a slant.
+              float up=h.y*${f(SIDE.rows/SIDE.high)},shelf=floor(up);
+              alb=fract(up)<.16?stuff*.6:uRoomStuff[rk*8+int(floor(h.z*${f(SIDE.columns)})+shelf*3.+roomNib(a,1048576.)+rs.x*5.)%8]*.85;
             }
             // One piece of furniture: a box from the floor, its faces shaded apart; shelves carry goods or books.
             vec3 b0=ba.xyz,ta=(b0-p0)*ir,tb=(bb-p0)*ir,tn3=min(ta,tb),tf3=max(ta,tb);
@@ -243,7 +269,8 @@ export function roomGlsl(rows){
             float rCos=abs(dot(V,N)),rBase=rk==2?${f(FRESNEL.office)}:${f(FRESNEL.base)},refl=rBase+(1.-rBase)*pow(1.-rCos,${f(FRESNEL.power)});
             float show=rGlass*rFade;
             // A shop of a known kind: the goods painted on the glass for afar give way to its own.
-            if(goods>3&&rk>2){diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.2,.27,.34),show);roomPainted=mix(roomPainted,.36,show);}
+            // B1245: and so does the orange paint of a "lit" pane, which by day hid the room it stood for.
+            if((goods>3&&rk>2)||diffuseColor.r>diffuseColor.b){diffuseColor.rgb=mix(diffuseColor.rgb,${n3(PANE_TONE)},show);roomPainted=mix(roomPainted,.36,show);}
             diffuseColor.rgb=mix(diffuseColor.rgb,roomDay,show*(1.-refl));
             roomGlow=mix(vec3(1.),roomNight,show*(1.-.5*refl));
           }

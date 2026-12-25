@@ -4,7 +4,7 @@ import * as T from './vendor/three.module.min.js'
 import {releaseMaterial} from './material-release.js'
 import {speak} from './voice-rules.js'
 import {shine,lampRow} from './car-shine.js'
-import {HEAD,TAIL,lensCorners} from './car-shine-rules.js'
+import {HEAD,TAIL,GLASS,lensCorners,cabinCorners} from './car-shine-rules.js'
 import {gain,roomLight,ROOM} from './lit-rules.js'
 import {grimy} from './grime.js'
 import {varied} from './material-variety.js'
@@ -75,11 +75,12 @@ export function* batching(g,cell=0,ground=null,most){
   // B1350: the 300 m city tiles are centred on multiples of 300. Centre
   // the 100 m cells too, so both tile edges are cuts instead of half cells.
   const half=cell/2
-  const inv=g.matrixWorld.clone().invert(),bins=new Map(),models=[],pieces=[]
+  const inv=g.matrixWorld.clone().invert(),bins=new Map(),models=[],pieces=[],clear=[]
   g.traverse(o=>{
     if(o.userData.street){models.push(o);return}
     if(o.userData.kit)pieces.push(o)
     if(!o.isMesh||o.isInstancedMesh||![boxGeo,ballGeo,tube,cone,litGeo].includes(o.geometry))return
+    if(o.userData.glass&&street.gather){clear.push(o);return} // B1245: panes one sees through go into the models' mesh, whose glass is one
     const {12:x,14:z}=o.matrixWorld.elements,i=cell?Math.floor((x+half)/cell):0,j=cell?Math.floor((z+half)/cell):0
     if(!bins.has(o.geometry))bins.set(o.geometry,new Map())
     const cells=bins.get(o.geometry),key=i+','+j
@@ -98,7 +99,7 @@ export function* batching(g,cell=0,ground=null,most){
     return more
   }
   if(late())yield
-  if(models.length)yield* street.gather(g,inv,models,along(street.fold),ground)
+  if(models.length||clear.length)yield* street.gather(g,inv,models,[...models.length?along(street.fold):[],...clear],ground)
   if(pieces.length)kit.gather(g,inv,pieces,along(kit.fold))
   const lists=[...bins].flatMap(([geo,cells])=>{
     const all=[...cells.values()]
@@ -329,6 +330,7 @@ export function bakedGeometry(parts){
   // B1837: counted first and written straight into arrays: a walker's ten thousand numbers went one by one through
   // vectors and growing lists, a good part of the frame it came in.
   const list=[],pieces=[],ends=[],held=[],v=new T.Vector3()
+  const panes=[]
   let lamps=false,total=0
   for(const o of parts){
     o.updateMatrixWorld()
@@ -359,7 +361,9 @@ export function bakedGeometry(parts){
       colors[k]=r+2*kind;colors[k+1]=g;colors[k+2]=b
     }
     if(kind===HEAD||kind===TAIL){lensCorners(coords,colors,from,from+count);lamps=true}
+    if(kind===GLASS)panes.push([from,from+count])
   }
+  if(parts.length<2)cabinCorners(coords,colors,panes) // B1245
   const geo=new T.BufferGeometry(),at=new Float32Array(coords)
   geo.setAttribute('position',new T.BufferAttribute(at,3))
   geo.setAttribute('color',new T.BufferAttribute(new Float32Array(colors),3));geo.setAttribute('normal',new T.BufferAttribute(flat(at),3))

@@ -108,4 +108,8 @@ vec3 cityMirror( vec3 sky, vec3 toEye, vec3 n, float rough ) {
 // The glass of the houses' windows (lit-windows.js): how smooth it is, how much it mirrors seen straight on (coated
 // office glass more), and how far a pane hangs out of true (radians), so a wall of windows is no single mirror.
 // car: of a car's window; sky: what is left there of the hand-made streak of sky (car-shine.js) beside the real one.
-export const PANE={car:.3,sky:.4,rough:.09,home:.1,office:.24,tilt:.014}
+export const PANE={top:TOP,car:.3,sky:.4,rough:.09,home:.1,office:.24,tilt:.014}
+// B1245: the glass bends the look into a room or a car by Snell's law, as if all of it were filled with something BEND times
+// denser than the air: nothing straight on, more and more towards a slant, where one sees deeper in and not only the near side
+// wall. Real panes hardly bend at all; real glass (1.5) through a whole room would be a funhouse.
+export const BEND=1.16

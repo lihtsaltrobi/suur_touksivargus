@@ -349,8 +349,7 @@ export function* platforms(t,distance){
       if(!place(g,'shelter',{foot:(u,v)=>{const q=at(u,v),drop=y-t.height(q.x,q.z);return drop>FOOT?drop:0}})){
       box(g,0x3d4a55,0,2.52,-1.1,3.3,.1,1.6)
       for(const d of [-1.55,1.55])box(g,0x3d4a55,d,1.25,-1.8,.08,2.5,.08)
-      const glass=box(g,0xa9d4e4,0,1.35,-1.82,3,1.8,.05);glass.castShadow=false
-      box(g,0xa9d4e4,-1.55,1.35,-1.2,.05,1.8,1.1).castShadow=false
+      for(const glass of [box(g,0xa9d4e4,0,1.35,-1.82,3,1.8,.05),box(g,0xa9d4e4,-1.55,1.35,-1.2,.05,1.8,1.1)]){glass.castShadow=false;glass.userData.glass=true}
       // Mullions, safety dots and a timetable behind the bench.
       box(g,0x19584c,0,2.55,-.29,3.38,.16,.12)
       for(const x of [-.55,.55])box(g,0x234f51,x,1.38,-1.78,.045,2.2,.04)
