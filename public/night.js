@@ -196,13 +196,10 @@ function street(minutes){
   under.looped=shineAround(minutes,cam)&&!under.canopy
 }
 // The pool laid by m, stretched along the line from it to the camera and moved towards it (wet-rules.js pool).
-// B1982: that line in steps of five degrees: a pool is laid on the ground anew (lamps.js lie) only when it turns, and not
-// each of them in every picture of a ride.
-const turns=36/Math.PI
 const stretched=new T.Matrix4(),moved=new T.Matrix4()
 let sheen=pool(0)
 function drawn(m,cam,{stretch,shift}){
-  const e=m.elements,cx=e[12],cz=e[14],way=Math.round(Math.atan2(cam.x-cx,cam.z-cz)*turns)/turns,u=Math.sin(way),v=Math.cos(way),k=stretch-1
+  const e=m.elements,cx=e[12],cz=e[14],dx=cam.x-cx,dz=cam.z-cz,l=Math.hypot(dx,dz)||1,u=dx/l,v=dz/l,k=stretch-1
   // Scale by stretch along (u,v) about the pool's centre, then move it shift metres towards the camera.
   stretched.set(1+k*u*u,0,k*u*v,0, 0,1,0,0, k*u*v,0,1+k*v*v,0, 0,0,0,1)
   moved.makeTranslation(cx+u*shift,0,cz+v*shift).multiply(stretched)
