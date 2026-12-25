@@ -45,6 +45,21 @@ export function picturesOf(uniforms,gone=()=>false){
   return {of:out,key}
 }
 
+// three.js asks at every drawing of a scene (some twenty in a picture) whether the lights are still the ones its programs were
+// made for, and goes through all of their nodes for it. Only the lights themselves can make another key of it: their ids, who
+// casts, a lamp's picture (LightsNode's own part of the key), so while that part stands the whole one does.
+export function quickLights(LightsNode){
+  const p=LightsNode.prototype,full=p.getCacheKey
+  if(full.quick)return
+  p.getCacheKey=function(force,seen){
+    const own=this.customCacheKey()
+    if(own===this._ownKey&&this._cacheKey!==null&&this._cacheKeyVersion===this.version)return this._cacheKey
+    this._ownKey=own
+    return full.call(this,force,seen)
+  }
+  p.getCacheKey.quick=true
+}
+
 // ---- the text ----
 // What stands in for three.js's chunks between the hooks; a chunk not named here is three.js's own business (or, like
 // the maps, already in the numbers the nodes hand over) and leaves nothing.
@@ -753,6 +768,7 @@ export function install(W,renderer){
   // So nothing is left for three.js's pass over the whole picture, nor for the half-float picture it reads.
   renderer._getFrameBufferTarget=()=>null
   Object.defineProperty(renderer,'needsFrameBufferTarget',{get:()=>false})
+  quickLights(W.LightsNode)
   // Another curve, or a render target in the canvas's place, is another program.
   const nodes=renderer._nodes,cacheKey=nodes.getCacheKey
   nodes.getCacheKey=function(scene,lights){return cacheKey.call(this,scene,lights)+(onScreen()?1+renderer.toneMapping:0)}
