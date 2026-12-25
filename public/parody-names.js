@@ -15,6 +15,9 @@ export const cars={Car:'Rahvavagun Minigolf',Estate:'Volask V70',Wagon:'Kahju Ok
 export const shops={kribu:'Kalamaja Kribu-Krabu',purks:'Purksikunn',part:'Pardiburger',alma:'Alma äri',kunn:'Burgerikunn',putka:'Tšeburekiputka',
   kringel:'Kringliklubi',raim:'Räimeraudtee',soorik:'Sõõrikusaar',rita:'Meie Toidukaubad',puhvet:'Puhvet 24h',ootepaus:'Ootepaus',raeapteek:'Raeapteek',saun:'Kalamaja Leililaev',kolde:'Pelgu Poeke',
   kolu:'Kolu kõrts',lau:'Lau külapood'} // B1802: houses of the Open Air Museum, as they are called there
+// B2004: the big buildings with a model of their own (landmark-models.js): the malls under made-up names, the public ones by
+// what they are.
+export const landmarkSigns={t1:'RATAS',ulemiste:'ÜLEÜLDSE',rocca:'ROKAMERI',solaris:'SOLAARIUM',estonia:'OOPER',kumu:'KUNST',airport:'LENNUJAAM',viruhotell:'HOTELL',lennusadam:'VESILENNUKID'}
 // B1449: the gun stall in Balti jaama turg (service-places.js), a counter of the Kopli Relvapood.
 export const gunStall='Padrunipunker'
 // B1486: the bottled lemon iced tea that Kaarel wants from the Puhvet 24h; a made-up brand, no real label.

@@ -17,6 +17,7 @@ import {church} from './church.js'
 import {townhouse} from './townhouse.js'
 import {kissFountain} from './kiss-fountain.js'
 import {linnahall} from './linnahall.js'
+import {landmarkModel} from './landmark-models.js'
 
 const px=32,mats=new Map()
 const once=(key,make)=>mats.get(key)||mats.set(key,make()).get(key)
@@ -172,12 +173,13 @@ function parked(t,e){
   park(t,standing(t.g,settle(t,list)))
 }
 // The landmarks a tile's data carries (server/geo.mjs); each building is built by the tile holding its middle.
-export function marks(tile){return tile?.landmarks?parse(tile.landmarks):[]}
+export function marks(tile){return tile?.landmarks?parse(tile.landmarks).map(e=>tile.shapes?.[e.id]?{...e,shape:tile.shapes[e.id]}:e):[]} // B2004: shapes, of those this tile draws
 export function* landmarks(t){
   for(const e of t.marks||[]){
     yield
     const [ox,oz]=owner(e.middle)
     if(e.model==='linnahall'&&ox===t.x&&oz===t.z)yield* steps(t,'Linnahall',linnahall(t)) // B2001: a model of its own, built in steps
+    else if(e.model&&ox===t.x&&oz===t.z)yield* steps(t,e.name,landmarkModel(t,e)) // B2004
     part(t,'maamärk '+(e.name||e.id||''),()=>{ // B1979
       if(ox===t.x&&oz===t.z&&!e.model)(e.church?church:e.house?townhouse:building)(t,e) // B1456: a church has its own model, B1458: a street house too
       if(ox===t.x&&oz===t.z&&e.fountain)kissFountain(t,e) // B1607

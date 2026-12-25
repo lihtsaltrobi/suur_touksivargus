@@ -121,6 +121,9 @@ const listed=q=>[q.name,Math.round(q.x),Math.round(q.z),...q.kind==='pood'||q.ki
 // B1414: big buildings with a look of their own; a broken entry stops the server here, not a player's tile.
 export const landmarkSource=JSON.parse(readFileSync(new URL('./landmarks.json',import.meta.url)))
 export const landmarks=parseLandmarks(landmarkSource)
+// B2004: the measured walls and roofs of those that have a model (tools/bake-landmark-shapes.mjs), sent with the tile that draws them.
+const shapeFile=new URL('./landmark-shapes.json.gz',import.meta.url)
+export const landmarkShapes=existsSync(shapeFile)?JSON.parse(gunzipSync(readFileSync(shapeFile))):{}
 const stationTiles=new Map(Object.values(stationData.stations).map(s=>[s.tile,s]))
 const stationBlocks=stationData.blocks||{}
 // B1431: heights the bundled archive took from an OSM typo (tools/pack-stations.mjs, heightFixes).
@@ -344,6 +347,14 @@ function archived(i,j){
   const key=i+','+j,extra=beltIndex[key]&&(!index[key]||Math.hypot(i,j)*300>=10500)
   return extra?[beltIndex[key],belt,i,j]:index[key]&&[index[key],cities,i,j]
 }
+// B2004: the houses mapped as multipolygons (tools/fetch-building-relations.mjs), which no archive holds.
+const relationFile=new URL('./building-relations.json.gz',import.meta.url)
+const relationHouses=existsSync(relationFile)?JSON.parse(gunzipSync(readFileSync(relationFile))).tiles:{}
+// The houses an archive itself holds in a tile (tools/fetch-building-relations.mjs).
+export async function archiveBlocks(i,j){
+  const entry=archived(i,j),own=entry&&(await cityTile(...entry)).blocks||[],more=relationHouses[i+','+j]
+  return more?own.filter(b=>!more.includes(b)):own
+}
 async function cityTile([offset,size],file=cities,i,j){
   const tile=JSON.parse(inflateRawSync(await readAt(file,offset,size)))
   const out=file===rural?decode(i,j,tile,ruralNames):tile
@@ -354,6 +365,7 @@ async function cityTile([offset,size],file=cities,i,j){
   }
   out.ways=parted(out.ways) // B1782: Kaarsild's two walkways
   if(i!==undefined)out.ways=withAccess(i,j,out.ways) // B1889: the access roads of the ski slopes
+  if(relationHouses[i+','+j])out.blocks=[...out.blocks||[],...relationHouses[i+','+j]] // B2004
   if(i!==undefined)out.blocks=withoutStations(i,j,out.blocks) // B1888: the map's lift houses, where the game's stations stand
   return out
 }
@@ -595,6 +607,8 @@ export async function data(type,i,j){
     // B1548: the mapped churches as landmarks too, where no hand-made one stands.
     const churches=churchesNear(i,j,c=>!!landmarkSource[c.id]||landmarkReplaces(landmarks,c.line))
     if(marks||Object.keys(churches).length)tile.landmarks={...churches,...marks}
+    const own=landmarks.filter(e=>marks?.[e.id]&&landmarkShapes[e.id]&&Math.round(e.middle[0]/300)===i&&Math.round(e.middle[1]/300)===j)
+    if(own.length)tile.shapes=Object.fromEntries(own.map(e=>[e.id,landmarkShapes[e.id]]))
     tile.sea=coast[i+','+j]||[]
     // B1728: the neighbours' strips near the seam, so both tiles draw one smooth shore across it (shore-rules.js).
     tile.seaNear=nearStrips(coast,i,j)

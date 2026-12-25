@@ -7,6 +7,8 @@
 import {within} from './roadway.js'
 import {house} from './townhouse-rules.js'
 
+// B2001, B2004: buildings with a model of their own; `linnahall` is linnahall.js, the others landmark-models.js.
+export const models=['linnahall','lennusadam','estonia','kumu','airport','viru','viruhotell','solaris','t1','ulemiste','rocca']
 const colour=/^#[0-9a-f]{6}$/i,num=v=>typeof v==='number'&&Number.isFinite(v)
 const fail=(id,what)=>{throw Error('landmarks.json '+id+': '+what)}
 const area=l=>l.reduce((s,p,k)=>k?s+l[k-1][0]*p[1]-p[0]*l[k-1][1]:0,0)/2
@@ -84,7 +86,7 @@ export function entry(id,e){
     docks:onWall(e.docks,'dock',(f,s,k)=>({doors:Math.max(1,Math.min(8,f.doors|0||2)),truck:!!f.truck})),
     units:Math.max(0,Math.min(60,e.roof?.units|0)),
     parking:(e.parking||[]).map((p,k)=>({line:ring(id,p.line,'parking '+k),aisles:(p.aisles||[]).filter(a=>a.length>1),roof:p.roof===true,share:num(p.share)?p.share:.55})),
-    model:e.model===undefined||e.model==='linnahall'?e.model||null:fail(id,'model is no model of ours'), // B2001: drawn by a file of its own (linnahall.js)
+    model:e.model===undefined||models.includes(e.model)?e.model||null:fail(id,'model is no model of ours'), // B2001: drawn by a file of its own (linnahall.js), B2004: landmark-models.js
     view:e.view?point(id,e.view,'view'):null,
     church:e.church?church(id,e.church):null,
     fountain:e.fountain?fountain(id,e.fountain,outline):null, // B1607
