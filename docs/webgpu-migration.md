@@ -403,7 +403,9 @@ shared block (above), not in each thing's own.
 
 - **Who**: what stands and is opaque in the city's scene, each `renderOrder` in recordings of its own, played in that order. Not:
   batched meshes, things with their own `onBeforeRender` (but one marked `.place=true`, which only writes into the mesh's matrix, as
-  the cars' lamps do, is run here) or a stencil. The transparent and the passes go three.js's way.
+  the cars' lamps do, is run here) or a stencil. The passes go three.js's way.
+- **What is seen through** is drawn from far to near, so none of it is recorded; each is asked in every picture (it fades) and drawn
+  without three.js's search. Sprites, points and what is drawn in two halves go three.js's way, in their turn.
 - **What moves** is sent and drawn without three.js's search for it; people always, for their bones. A mover with nothing but
   its place in its own block (`placeOf()`: cars, wheels, doors) has just that written, 64 bytes; every sixteenth time all of it is looked at.
 - **What changes**: another place, geometry, material, version or number of instances shows in the same frame. The rest (a material's

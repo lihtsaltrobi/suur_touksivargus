@@ -191,7 +191,8 @@ export function bundles(renderer,scene,{commons,plain,packed=()=>-1}){
   const rest=[],play=[],follow=[]
   renderer._renderObjects=function(list,camera,from,lights,pass=null){
     if(from.isShadowStage&&pass===null&&stats.on)return shadows(list,camera,from,lights)
-    if(from!==scene||pass!==null||!stats.on||!list.length||list[0].material.transparent||scene.overrideMaterial||camera.isArrayCamera)return objects.call(this,list,camera,from,lights,pass)
+    if(from!==scene||pass!==null||!stats.on||!list.length||scene.overrideMaterial||camera.isArrayCamera)return objects.call(this,list,camera,from,lights,pass)
+    if(list[0].material.transparent)return clear(list,camera,from,lights)
     const ctx=this._currentRenderContext,k=fresh(ctx),told=commons.epoch
     // Another target, another shared texture, another fog: everything asked and recorded anew.
     if(ctx!==context||k!==key||told!==epoch||scene.fogNode!==fog){context=ctx;key=k;epoch=told;fog=scene.fogNode;forget();all=frame+1}
@@ -205,6 +206,28 @@ export function bundles(renderer,scene,{commons,plain,packed=()=>-1}){
       stretch(list,i,j,groupOrder*1e3+renderOrder,camera,from,lights,ctx)
     }}finally{ours=false;for(const cell of used)cell.now.length=0}
     stats.normal=normal;stats.followed=followed;stats.straight=straight;stats.squares=squares
+  }
+  // What is seen through is drawn from the far to the near, one after the other, so nothing of it is recorded. It often fades:
+  // each is asked in every picture whether it has changed, but three.js need not search for what belongs to it.
+  function clear(list,camera,from,lights){
+    const ctx=renderer._currentRenderContext,flush=()=>{if(rest.length){objects.call(renderer,rest,camera,from,lights,null);rest.length=0}}
+    rest.length=0;ours=true;stats.clear=list.length;stats.clearNormal=0
+    try{
+      for(const item of list){
+        const {object,geometry,material}=item
+        // (Its far side first, then the near one: two draws. Sprites and points have more of their own.)
+        const s=item.group||object.isSprite||object.isPoints||material.side===2&&!material.forceSinglePass?null:stateOf(object,geometry,item.groupOrder*1e3+item.renderOrder)
+        if(s?.hook)object.onBeforeRender()
+        const is=s?look(s,object,material,geometry):OTHER
+        if(s&&is===OTHER){s.o=null;s.kept=0}
+        if(!s||s.odd||!s.o||s.o.context!==ctx||frame===all||++s.kept<SETTLE){rest.push(item);stats.clearNormal++;continue}
+        flush()
+        const {o}=s
+        if(is===MOVED||needs.call(nodes,o))update(o)
+        draw.call(backend,o,renderer.info)
+      }
+      flush()
+    }finally{ours=false;rest.length=0}
   }
   let asked=false,straight=0,normal=0,followed=0,squares=0
   function stretch(list,i,j,order,camera,from,lights,ctx){

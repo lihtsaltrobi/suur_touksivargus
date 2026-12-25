@@ -94,3 +94,13 @@ test('a lit car, one with bones and corners packed together need not go three.js
   lit=1e-9;assert.ok(draw(all).includes('car'),'its lamps went on');kit.geometry.written=1;assert.ok(draw(all).includes('kit'))
   car.onBeforeRender=()=>{};const other=thing('other');other.onBeforeRender=()=>{};for(let i=0;i<9;i++)draw([...all,other]);assert.equal(stats.normal,1,'any other hook is three.js\'s to run')
 })
+test('what is seen through keeps its order from far to near, whichever way each goes, and fades at once',()=>{
+  const {draw,thing,dirty,stats,renderer}=stage(),glass=(name,more)=>{const o=thing(name);o.material=Object.assign(new T.MeshBasicMaterial({transparent:true}),more);return o}
+  const all=[glass('far'),glass('both',{side:T.DoubleSide,forceSinglePass:false}),glass('mid'),glass('near')],sprite=glass('sprite');sprite.isSprite=true;all.splice(3,0,sprite)
+  let updates=0;const send=renderer._bindings.updateForRender;renderer._bindings.updateForRender=function(...a){updates++;return send.apply(this,a)}
+  const house=[thing('house')];draw(house);draw(house) // (the city comes first in each picture)
+  for(let i=0;i<30;i++)assert.deepEqual(draw(all),['far','both','mid','sprite','near'])
+  assert.equal(stats.clear,5);assert.equal(stats.clearNormal,2,'the one drawn twice and the sprite')
+  const was=updates;dirty.add(all[2]);draw(all);assert.ok(updates>was);assert.equal(dirty.size,0,'in the same picture')
+  all.reverse();assert.deepEqual(draw(all),['near','sprite','mid','both','far'])
+})
