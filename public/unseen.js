@@ -216,6 +216,15 @@ function goFrom(list,from,met){
   }
   return i
 }
+// B1982: renderer.compile(part,camera,scene) looks for the lights through the whole scene, some 2000 things, for each few
+// of a tile's. Here they are looked for once a frame.
+let lit=[],litAt=-1
+function compileIn(part,lights){
+  const now=renderer.info.render.frame
+  if(litAt!==now){lit=[];scene.traverseVisible(o=>{if(o.isLight)lit.push(o)});litAt=now}
+  scene.traverseVisible=fn=>lit.forEach(fn)
+  try{return renderer.compile({traverse:fn=>part.forEach(fn),traverseVisible:lights},camera,scene)}finally{delete scene.traverseVisible}
+}
 // B1837: the same with pauses, for the tiles' builder: a new tile's things took up to 8 ms in one step.
 export function* warming(...groups){
   // B1673: under WebGPU nothing waits yet. r182's compileAsync() races the frame's own render of the same object (a
@@ -225,6 +234,12 @@ export function* warming(...groups){
   const materials=new Set()
   for(const g of groups){
     const list=[];g.traverse(o=>{if(o.material)list.push(o)})
+    // B1982: how far each still thing reaches, asked for all at once by the first picture it could be in (a tile's roads have
+    // 80 000 corners). Not of the instanced: their count may still change.
+    for(const o of list)if(o.geometry&&!o.isInstancedMesh&&!o.isSkinnedMesh&&!o.isSprite&&!o.geometry.boundingSphere&&o.geometry.attributes.position){
+      if(late())yield
+      o.geometry.computeBoundingSphere()
+    }
     // B1982: three.js adds the lights of what it is given to the scene's. Those of a thing already in the scene (the scene
     // itself, warmed in the first drawn frame) counted twice: 80 programs for six suns that nothing was ever drawn with, kept
     // for good, and the right ones still to be made in the frame.
@@ -234,7 +249,7 @@ export function* warming(...groups){
       if(late())yield
       to=goFrom(list,i,met)
       const part=list.slice(i,to)
-      for(const m of renderer.compile({traverse:fn=>part.forEach(fn),traverseVisible:lights},camera,scene))materials.add(m)
+      for(const m of compileIn(part,lights))materials.add(m)
     }
     if(late())yield
     for(const m of casts(g))materials.add(m)

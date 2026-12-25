@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {city} from '../public/city.js'
 import {T} from '../public/art.js'
 import {warm} from '../public/unseen.js'
-import {share,renderer} from '../public/game.js'
+import {share,renderer,scene} from '../public/game.js'
 
 test('B1356 even the tile underfoot yields a frame to pending shaders and compiles only once',t=>{
   t.mock.method(globalThis,'fetch',async()=>({ok:false}))
@@ -31,11 +31,11 @@ test('B1356 even the tile underfoot yields a frame to pending shaders and compil
 })
 
 test('B1356 stop polling a shader whose underlying WebGL program has been deleted',t=>{
-  const saved=renderer
-  t.after(()=>share({renderer:saved??null}))
+  const saved=renderer,city0=scene
+  t.after(()=>share({renderer:saved??null,scene:city0??null}))
   let checks=0
   const currentProgram={program:{},isReady(){checks++;return false}}
-  share({renderer:{compile:()=>new Set([{}]),properties:{get:()=>({currentProgram})}}})
+  share({scene:new T.Scene(),renderer:{info:{render:{frame:1}},compile:()=>new Set([{}]),properties:{get:()=>({currentProgram})}}})
   const ready=warm(new T.Group().add(new T.Mesh()))
   assert.equal(ready(),false)
   currentProgram.program=undefined

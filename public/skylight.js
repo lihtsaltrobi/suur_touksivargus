@@ -76,7 +76,6 @@ function generator(){
 // B1248: scene.environment holds two such maps side by side, the sky's on the left and a room's on the right (read by
 // near-light-rules.js textureCubeUV). Each is drawn into the generator's target and copied over, on the graphics card.
 let both=null
-const corner=new T.Vector2()
 function drawInto(from,right){
   const g=generator()
   g.fromScene(from,0,.1,100,{size:SIZE})
@@ -87,7 +86,13 @@ function drawInto(from,right){
     both.texture.mapping=t.mapping;both.texture.name='Peegeldused'
   }
   renderer.initRenderTarget(both)
-  renderer.copyTextureToTexture(target.texture,both.texture,null,corner.set(right?target.width:0,0))
+  // B1982: not three.js's copyTextureToTexture(): it asks the card for five settings first, and the answer waits for everything
+  // queued before it (40 ms in a ride here).
+  const gl=renderer.getContext(),state=renderer.state,of=o=>renderer.properties.get(o)
+  state.bindFramebuffer(gl.READ_FRAMEBUFFER,of(target).__webglFramebuffer)
+  state.bindTexture(gl.TEXTURE_2D,of(both.texture).__webglTexture)
+  gl.copyTexSubImage2D(gl.TEXTURE_2D,0,right?target.width:0,0,0,0,target.width,target.height)
+  state.unbindTexture();state.bindFramebuffer(gl.READ_FRAMEBUFFER,null)
 }
 // The picture of a room: roomLook's numbers.
 export function roomPicture(q){

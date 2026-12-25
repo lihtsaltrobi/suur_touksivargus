@@ -203,10 +203,9 @@ function some(seen,most,any){
   const n=renderer.info.programs.length
   const full=()=>renderer.info.programs.length-n>=most
   let i=0
-  while(i<todo.length&&!full()){
-    const end=Math.min(todo.length,i+16)
-    renderer.compile({traverse:fn=>{for(;i<end&&!full();i++){fn(todo[i][0]);seen.add(todo[i][1])}},traverseVisible(){}},camera,scene)
-  }
+  // B1982: in one call. Each looks for the lights through the whole scene, and one call for every 16 things took up to
+  // 0.15 s in a ride here.
+  if(todo.length)renderer.compile({traverse:fn=>{for(;i<todo.length&&!full();i++){fn(todo[i][0]);seen.add(todo[i][1])}},traverseVisible(){}},camera,scene)
   return i<todo.length
 }
 testApi({precompile:{stats,ahead,get variants(){return variants.map(v=>v.name)}}})
