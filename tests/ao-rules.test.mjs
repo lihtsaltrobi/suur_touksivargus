@@ -148,7 +148,7 @@ test('ao.js: row in the Controls panel, the rules wired into its shaders and blo
   assert.match(bloom,/DepthTexture/)
   assert.match(bloom,/occlude\(city/)
   // Both off: straight to the screen as before (B1982: unless between.js halves the frames and wants the depth).
-  assert.match(bloom,/mode==='off'&&ao==='off'&&!aa&&!fog&&!halved\)\{[^}]*plain\(renderer,scene,camera\)/)
+  assert.match(bloom,/mode==='off'&&ao==='off'&&!aa&&!fog&&!halved&&!soft\)\{[^}]*plain\(renderer,scene,camera\)/)
 })
 
 test('B1769: shade is darker deep in it, brighter by the sun, about as bright on the whole',()=>{

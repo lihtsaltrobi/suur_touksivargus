@@ -103,6 +103,7 @@ body.phone-in-hand #area{right:auto;left:var(--phone-mid);transform:translateX(-
 .ph-btn{display:flex;align-items:center;justify-content:center;gap:8px;min-width:0;min-height:var(--tap);padding:8px 14px;border-radius:var(--r2);background:var(--s2);color:var(--tx);font-size:var(--md);font-weight:650;line-height:1.2;text-align:center;font-variant-numeric:tabular-nums}
 .ph-btn:hover{background:var(--s3)}
 .ph-btn .ph-i{width:18px;height:18px}
+#phone .ph-btn[aria-pressed=true]:not(.like){background:var(--app);color:var(--on)}
 #phone .ph-btn.go{background:var(--app);color:var(--on)}
 .ph-btn.go:hover{filter:brightness(1.07)}
 #phone .ph-btn.bad{background:var(--badbg);color:var(--bad)}
@@ -204,6 +205,9 @@ button.ph-row:hover{background:var(--s2)}
 /* ---- Kaamera, Pildisein */
 #shutter{align-self:center;width:64px;height:64px;margin:4px;border-radius:50%;background:#fff;box-shadow:0 0 0 3px var(--bg),0 0 0 6px #fff}
 #shutter:active{scale:.94}
+/* B1312: where the camera was told to focus */
+.focus-ring{position:fixed;width:64px;height:64px;margin:-32px 0 0 -32px;border:2px solid #ffd88a;border-radius:10px;pointer-events:none;animation:focus-ring .9s ease-out forwards}
+@keyframes focus-ring{0%{scale:1.5;opacity:0}25%{scale:1;opacity:1}75%{opacity:1}100%{opacity:0}}
 #shot{width:100%;max-height:280px;object-fit:cover;border-radius:var(--r3)}
 #photoWall{display:flex;flex-direction:column;gap:12px}
 #photoWall .ph-card{padding:0;gap:0;overflow:hidden}

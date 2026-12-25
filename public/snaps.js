@@ -8,6 +8,7 @@ import {statue} from './dish.js'
 import {photo,parties,partyOf,caption} from './photo-rules.js'
 import {toast} from './hud.js'
 import {draw} from './bloom.js'
+import {able,choose} from './focus.js' // B1312
 import {el,button,row,empty} from './phone-ui.js'
 import {G,onSetup,onFrame,onUi,testApi,p,w,net,scene,camera,renderer,outside,phoneApp,town,distance,floor} from './game.js'
 
@@ -50,6 +51,12 @@ function mode(on){
   selfie=on
   for(const b of document.querySelectorAll('#cameraApp .modes button'))b.setAttribute('aria-pressed',(b.dataset.mode==='selfie')===on)
 }
+// B1312: the background blurred, and a tap on the view picks what is sharp (focus.js).
+function blur(on){
+  const was=$('snapBlur').getAttribute('aria-pressed')==='true';on=choose(on)
+  $('snapBlur').setAttribute('aria-pressed',String(on))
+  if(on||was)$('snapNote').textContent=on?'Vajuta pildil sinna, mis peab terav olema':'Pildistab ainult mängu vaadet'
+}
 function drawWall(force){
   const key=JSON.stringify(view)
   if(!force&&key===drawn)return
@@ -70,9 +77,10 @@ function drawWall(force){
 onSetup(()=>{
   $('snapParty').append(el('option','','Tavaline foto'),...parties.map(q=>Object.assign(el('option','','Valimisreklaam · '+q.name),{value:q.id})))
   $('snapParty').firstChild.value=''
-  phoneApp.addApp('camera',{title:'Kaamera',el:$('cameraApp'),show:on=>{if(!on)mode(false)}})
+  phoneApp.addApp('camera',{title:'Kaamera',el:$('cameraApp'),show:on=>{if(!on){mode(false);blur(false)}else $('snapBlur').hidden=!able()}})
   phoneApp.addApp('wall',{title:'Pildisein',el:$('wallApp'),show:on=>on&&drawWall(true)})
   $('cameraApp').querySelector('.modes').onclick=e=>{const b=e.target.closest('button');if(b)mode(b.dataset.mode==='selfie')}
+  $('snapBlur').onclick=()=>blur($('snapBlur').getAttribute('aria-pressed')!=='true')
   $('shutter').onclick=take
   $('snapShare').onclick=share
   const got=v=>{

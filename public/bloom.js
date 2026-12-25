@@ -16,6 +16,8 @@
 // history onto the screen. All three off: straight to the screen, as before.
 // B1256: with the light in the mist on (volfog.js, only in mist, rain or snow) the city goes into the same picture with its
 // depth too, and step 4 adds that light.
+// B1312: with the phone camera's depth of field on (focus.js) the city goes into the same picture with its depth, and the
+// finished one, after the TAA, into another, which focus.js blurs onto the screen.
 // The HUD is HTML over the canvas and untouched; the exposure (B1307) reads the canvas after step 4, the sharpening
 // and the grade stay CSS on the canvas. Photos (snaps.js) are drawn with draw() too.
 import {modes,labels,known,active,storeKey,settings,levels,gate} from './bloom-rules.js'
@@ -35,6 +37,9 @@ import {G,onSetup,testApi,renderer,scene,camera,canvas,w} from './game.js'
 // B1256: the light in the mist (volfog.js, which fills these in): wanted() whether it is drawn this frame, scatter()
 // draws it from the city's picture and depth after the occlusion, and the last pass adds it (volfog-rules.js joinGlsl).
 export const fogLight={wanted:()=>false,scatter:()=>false,passes:()=>[],uniforms:{volMap:{value:null},volOn:{value:0},volSize:{value:new T.Vector2(1,1)}}}
+// B1312: the phone camera's depth of field (focus.js, which fills these in): wanted() whether it is on, target() the picture
+// the others end in then, apply() draws it blurred by the city's depth to where they would have ended.
+export const lensBlur={wanted:()=>false,target:()=>null,apply:()=>{}}
 
 let choice=null
 try{choice=known(localStorage.getItem(storeKey))}catch{}
@@ -130,6 +135,7 @@ export function draw(){
     return
   }
   const mode=bloomMode(),ao=aoMode(),aa=taaOn(),fog=fogLight.wanted() // B1256: the light in the mist (volfog.js)
+  const soft=lensBlur.wanted() // B1312
   if(cut.rest&&look.taa!==aa)forget() // B1982: switched in the middle of a picture: it is begun again
   look.mode=mode;look.ao=ao;look.taa=aa;look.fog=fog
   const halved=!!G.halved // B1982: between.js wants the picture and its depth
@@ -137,14 +143,14 @@ export function draw(){
   const going=cut.open&&cut.rest
   if(!cut.open&&cut.rest)forget() // another picture (a photo) over a begun one: that is begun again
   if(cut.open&&halved){if(!going)[city,other]=[other,city]}else if(other){other.depthTexture?.dispose();other.dispose();other=null}
-  if(mode==='off'&&ao==='off'&&!aa&&!fog&&!halved){if(city)release();occlude(null);fogLight.scatter(null);idle();plain(renderer,scene,camera);return}
+  if(mode==='off'&&ao==='off'&&!aa&&!fog&&!halved&&!soft){if(city)release();occlude(null);fogLight.scatter(null);idle();plain(renderer,scene,camera);return}
   letGo(renderer) // B1707: plain.js's 4× framebuffer is not needed while the city goes into its own picture
   const s=mode==='off'?null:settings(mode,lightNow.day,lightNow.room||!!w?.game)
   if(s)look.settings=s
   renderer.getDrawingBufferSize(size)
-  fit(size.x,size.y,!!s,ao!=='off'||aa||fog||halved,aa?aaSamples():4)
+  fit(size.x,size.y,!!s,ao!=='off'||aa||fog||halved||soft,aa?aaSamples():4)
   if(halved)deepOf(city.depthTexture)
-  const before=renderer.getRenderTarget(),clear=renderer.autoClear
+  const before=renderer.getRenderTarget(),clear=renderer.autoClear,to=soft?lensBlur.target(size.x,size.y):before
   if(!aa)idle()
   const jittered=aa&&(going?again():begin(size.x,size.y))
   try{
@@ -161,7 +167,7 @@ export function draw(){
     const lit=fogLight.scatter(city,size.x,size.y)
     unjitter()
     // B1315: with bloom, occlusion and the light in the mist off the TAA takes the city's picture as it is.
-    if(jittered&&!s&&ao==='off'&&!lit){resolve(city.texture,city.depthTexture,before);return}
+    if(jittered&&!s&&ao==='off'&&!lit){resolve(city.texture,city.depthTexture,to);if(soft)lensBlur.apply(city.depthTexture,before);return}
     if(s){
       bright.uniforms.src.value=city.texture;bright.uniforms.texel.value.set(1/size.x,1/size.y)
       bright.uniforms.threshold.value=s.threshold;bright.uniforms.knee.value=s.knee;bright.uniforms.colour.value=s.colour
@@ -179,8 +185,9 @@ export function draw(){
     }
     join.uniforms.src.value=city.texture;join.uniforms.glow.value=s?(ups[0]||downs[0]).texture:null
     join.uniforms.strength.value=s?s.strength/Math.max(1,downs.length):0
-    if(jittered){const end=composite(size.x,size.y);run(join,end);resolve(end.texture,city.depthTexture,before)}
-    else run(join,before)
+    if(jittered){const end=composite(size.x,size.y);run(join,end);resolve(end.texture,city.depthTexture,to)}
+    else run(join,to)
+    if(soft)lensBlur.apply(city.depthTexture,before)
   }finally{
     unjitter()
     renderer.autoClear=clear;renderer.autoClearColor=renderer.autoClearDepth=renderer.autoClearStencil=true
