@@ -213,6 +213,7 @@ let modules=null
 const debug=process.env.DEBUG&&!process.env.REVISION?await import('./dev/debug-server.mjs'):null
 const server=http.createServer(async(req,res)=>{
   const where=String(req.url).split('?')[0].slice(0,100)
+  debug?.likeLive(req,res) // B1674: the live page's Content-Security-Policy
   try{
     if(debug&&req.method==='POST'&&req.url==='/debug/note'){ // a finding with its screenshot, local only
       let body='';for await(const c of req){body+=c;if(body.length>2e7)throw status(413)}

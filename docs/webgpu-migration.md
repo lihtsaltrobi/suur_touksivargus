@@ -394,6 +394,17 @@ One earlier run of the new code had a standstill of 3.5 s in the drive, while 57
 seven others and its cause is not known. What is left of the page's work in a frame, by a CPU profile (12 ms, 13 with one submit alone):
 some 4.5 three.js's drawing (1.2 of them the shadow map), the rest the game's own, the same under WebGL.
 
+## The live page's Content-Security-Policy (B1674)
+
+The live page may run no code made from text (`Function()`, `eval`) and no inline script. A local server sent no such header, so a fault of
+that kind in the bridge showed on the live page only (25 December). A `DEBUG=1` server now sends the headers of `deploy/Caddyfile`,
+read from that file (`dev/debug-server.mjs` `likeLive`), with the live address turned into the request's. What the page breaks is in the
+console, and so in the output of `dev/live.mjs status` and the JSON of `dev/shots.mjs`. A server without `DEBUG` sends none itself, as before.
+
+For scripts that drive the page: `page.evaluate()`, also with text, and `waitForFunction()` with a function work as before. Forbidden are
+`waitForFunction()` with text, and `new Function` in the page after an `await`. Do not use `bypassCSP`: it takes the policy from the game's
+own scripts as well.
+
 ## Headless checking
 
 Playwright's Chromium on this machine gets a WebGPU adapter with `--enable-unsafe-webgpu`, but `requestDevice()`

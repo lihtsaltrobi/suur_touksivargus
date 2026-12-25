@@ -9,6 +9,23 @@ import {fuelChains} from '../public/parody-names.js'
 import {bit} from '../public/fuel.js'
 export {tileOrigin}
 
+// B1674: the headers the live page has from its proxy (deploy/Caddyfile), read from there and nowhere else, so that a DEBUG
+// server's page is under the same Content-Security-Policy: what it forbids (code made from text, inline scripts) used to fail
+// on the live page only. The live address becomes that of the request.
+export function liveHeaders(caddyfile){
+  const site=/^\s*([\w.-]+)\s*\{/.exec(caddyfile)?.[1],block=/\bheader\s*\{([^}]*)\}/.exec(caddyfile)?.[1]
+  const rows=[...(block??'').matchAll(/^[ \t]*([A-Z][\w-]*)[ \t]+(?:"([^"]*)"|(\S+))[ \t]*\r?$/gm)].map(m=>[m[1],m[2]??m[3]])
+  if(!site||!rows.some(([n])=>n==='Content-Security-Policy'))throw Error('deploy/Caddyfile: no Content-Security-Policy in its header block')
+  return {site,rows}
+}
+export function headersAt({site,rows},host){
+  const at=/^[\w.:[\]-]{1,100}$/.test(host||'')?host:'localhost'
+  // The page talks to the socket of its own address, without TLS here (or with it, behind a tunnel).
+  return rows.map(([name,value])=>[name,value.replaceAll('wss://'+site,`ws://${at} wss://${at}`).replaceAll(site,at)])
+}
+const live=liveHeaders(readFileSync(new URL('../deploy/Caddyfile',import.meta.url),'utf8'))
+export function likeLive(req,res){for(const [name,value] of headersAt(live,req.headers.host))res.setHeader(name,value)}
+
 const r1=v=>Math.round(v*10)/10,r2=v=>Math.round(v*100)/100
 // The game's heading for a walk along (dx,dz): the camera looks down -z turned by a (view.js).
 export const heading=(dx,dz)=>Math.atan2(-dx,-dz)

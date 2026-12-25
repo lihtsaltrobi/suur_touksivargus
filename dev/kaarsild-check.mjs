@@ -36,7 +36,12 @@ async function watch(page,fn){
   await page.evaluate(()=>{window.track=[];const step=()=>{if(!window.track)return;const l=K.local(g.p.x,g.p.z);track.push([performance.now(),l.s,l.v,g.p.y,g.p.swimming?1:0]);requestAnimationFrame(step)};step()})
   await fn();return page.evaluate(()=>{const t=window.track;window.track=null;return t})
 }
-const until=(page,code,ms)=>page.waitForFunction(code,null,{timeout:ms,polling:50}).then(()=>true,()=>false)
+// A question written as text is asked anew each time: the page itself may run no code made from text (Content-Security-Policy).
+const until=async(page,code,ms)=>{
+  if(typeof code!=='string')return page.waitForFunction(code,null,{timeout:ms,polling:50}).then(()=>true,()=>false)
+  for(const end=Date.now()+ms;Date.now()<end;await sleep(50))if(await page.evaluate(code).catch(()=>false))return true
+  return false
+}
 const down=async(page,...keys)=>{for(const k of keys)await page.keyboard.down(k)},up=async(page,...keys)=>{for(const k of keys)await page.keyboard.up(k)}
 const H=y=>y+datum
 try{

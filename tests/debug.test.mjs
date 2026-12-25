@@ -1,10 +1,21 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {rank,parseAt,formatAt,withAt,nudge,aim,viewpoint,pick,orbit,clockMinutes,verdicts,weathers} from '../dev/debug-rules.js'
-import {bridges,edges,chain,heading,stations,crossings,landmarkRows} from '../dev/debug-server.mjs'
+import {bridges,edges,chain,heading,stations,crossings,landmarkRows,liveHeaders,headersAt} from '../dev/debug-server.mjs'
 import {readFileSync} from 'node:fs'
 import {landmarks} from '../server/geo.mjs'
 
+test('B1674: a DEBUG page is under the live page\'s Content-Security-Policy, read from the proxy\'s own file',()=>{
+  const file=readFileSync(new URL('../deploy/Caddyfile',import.meta.url),'utf8'),live=liveHeaders(file),at=Object.fromEntries(headersAt(live,'127.0.0.1:8552'))
+  const policy=at['Content-Security-Policy'],own=/Content-Security-Policy "([^"]*)"/.exec(file)[1]
+  assert.equal(policy.replace(' ws://127.0.0.1:8552 wss://127.0.0.1:8552',' wss://'+live.site),own,'nothing but the address differs')
+  assert.match(policy,/default-src 'self'/);assert.doesNotMatch(policy,/unsafe-eval/)
+  assert.doesNotMatch(policy.replace(/style-src[^;]*/,''),/unsafe-inline/);assert.equal(at['Referrer-Policy'],'same-origin')
+  // A made-up Host writes nothing into the header.
+  assert.ok(!headersAt(live,"x; script-src *").some(([,v])=>v.includes('script-src *')))
+  assert.throws(()=>liveHeaders('a.b {\n}'),/Content-Security-Policy/)
+  const server=readFileSync(new URL('../server.mjs',import.meta.url),'utf8');assert.match(server,/debug\?\.likeLive\(req,res\)/);assert.doesNotMatch(server,/default-src/)
+})
 test('search ranks whole name, then start, then word start, ignoring case and diacritics',()=>{
   const rows=[['Vana-Tallinn'],['Tallinna sild'],['Pärnu mnt'],['Kesk-Pärnu']].map(r=>[r[0],0,0,0])
   assert.deepEqual(rank(rows,'parnu').map(r=>r[0]),['Pärnu mnt','Kesk-Pärnu'])
