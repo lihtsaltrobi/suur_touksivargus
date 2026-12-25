@@ -10,7 +10,7 @@
 import {patience} from './patient-rules.js'
 import {standIn,hasStandIn} from './stand-in.js'
 
-const made={count:0,waiting:0} // pipelines asked for since the page began, and those of them not there yet
+export const made={count:0,waiting:0} // pipelines asked for since the page began, and those of them not there yet
 
 export function gpuPatient(renderer,scene,shadows,stats){
   const {backend}=renderer,make=backend.createRenderPipeline,draw=backend.draw,shown=new WeakMap()

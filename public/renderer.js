@@ -70,7 +70,7 @@ export async function webgpu(canvas,options){
   if(out.renderer){
     (await import('./webgpu-patch.js')).install(W,renderer)
     renderer.oneSubmit=(await import('./webgpu-queue.js')).oneSubmit(renderer.backend.device) // B2002
-    guard.watch(renderer.backend.device)
+    guard.watch(renderer.backend.device,choice.adapter)
   }
   if(!out.renderer&&renderer){
     try{renderer.dispose()}catch{}

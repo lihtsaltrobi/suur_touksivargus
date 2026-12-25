@@ -2,7 +2,7 @@
 // Loaded by renderer.js when the panel is first opened or there is something to say. The row is there only when the browser gives
 // a WebGPU adapter; renderer.js does not ask at all on an Xbox (its graphics process crashes with WebGPU).
 import {choice} from './renderer.js'
-import {storeKey,startKey,backKey,withRenderer} from './renderer-rules.js'
+import {storeKey,startKey,backKey,withRenderer,faultKey,faultLine} from './renderer-rules.js'
 import {beforeReload} from './resume.js'
 import {toast} from './hud.js'
 import {G,onUi} from './game.js'
@@ -16,6 +16,8 @@ export async function show(){
   if(!box||box.querySelector('.drawer'))return
   const p=document.createElement('p');p.className='drawer';p.lang='et'
   p.innerHTML='Joonistaja: '+Object.keys(names).map(k=>'<button data-drawer='+k+' aria-pressed='+(k===choice.use)+'>'+names[k]+'</button>').join(' ')+' <small>WebGPU on katseline. Valik laeb mängu uuesti.</small>'
+  let fault='';try{fault=faultLine(JSON.parse(localStorage.getItem(faultKey)||'null'))}catch{}
+  if(fault){const s=document.createElement('small');s.style.display='block';s.style.userSelect='text';s.textContent=fault;p.append(s)}
   p.addEventListener('click',e=>{const k=e.target.closest('[data-drawer]')?.dataset.drawer;if(k)choose(k)})
   const after=box.querySelector('.gfx')
   if(after)after.after(p);else box.prepend(p)

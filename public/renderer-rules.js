@@ -42,7 +42,18 @@ export const readStart=text=>{try{const m=JSON.parse(text);return m&&typeof m===
 export const unfinished=m=>!!m&&(!m.away||m.left>=2)
 // This tab went back to WebGL after losing the card (sessionStorage): 'new' until the player has been told.
 export const backKey='rendererBack'
+// B1674: a phone's driver may turn down every program without a word; then nothing is drawn and the player stands in the dark
+// (rob's phone, 25 December). Whether a small copy of the picture (rgba bytes) is all black: the darkest night has its sky.
+export const blackPicture=bytes=>{for(let i=0;i<bytes.length;i++)if(i%4!==3&&bytes[i]>2)return false;return bytes.length>0}
+// What the card said, kept in this browser (faultKey) and shown under the setting, for whoever can mend it.
+export const faultKey='renderer-fault'
+export function faultLine(f){
+  if(!f||typeof f!=='object')return ''
+  const card=[f.vendor,f.architecture].filter(Boolean).join(' '),said=(f.said||[]).map(s=>String(s).replace(/\s+/g,' ').slice(0,220))
+  return `WebGPU viimati siin: ${f.why||'katkes'}. ${card?`Kaart: ${card}. `:''}Programme ${f.asked||0}, ebaõnnestus ${f.failed||0}, ootel ${f.waiting||0}.${said.length?' '+said.join(' | '):''}`
+}
 export const notices={
+  black:'WebGPU jättis pildi mustaks. Mäng joonistab nüüd jälle tavalise joonistajaga.',
   lost:'WebGPU katkes. Mäng joonistab nüüd jälle tavalise joonistajaga.',
   start:'WebGPU ei läinud käima. Mäng joonistab tavalise joonistajaga.',
   none:'WebGPU ei ole selles brauseris saadaval, mäng joonistab WebGL-iga.'
@@ -50,7 +61,7 @@ export const notices={
 // How a page starts. start: the mark above. Returns {mode, keep, notice}: keep, when not null, is the choice to keep.
 export function opening({search='',stored=null,start=null,back=null,rule=null}={}){
   const failed=unfinished(start),mode=chosen(search,failed?'webgl':stored,{rule,back:!!back})
-  return {mode,keep:failed?'webgl':null,notice:back==='new'?'lost':failed&&mode==='webgl'?'start':null}
+  return {mode,keep:failed?'webgl':null,notice:back==='new'?'lost':back==='black'?'black':failed&&mode==='webgl'?'start':null}
 }
 // After a start that decide() below turned down (why): the choice to keep and the notice. A module that did not come is the
 // network's fault, so the choice stays.

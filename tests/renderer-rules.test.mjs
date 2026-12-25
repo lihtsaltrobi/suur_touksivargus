@@ -134,11 +134,20 @@ test('B2007: no reload loop: a card that is lost every time starts WebGPU once, 
   assert.ok(runs>0)
   const g=src('renderer-guard.js')
   assert.equal(g.match(/location\.reload\(\)/g).length,1);assert.match(g,/if\(over\)return\n  over=true/)
-  assert.ok(g.indexOf("sessionStorage.setItem(backKey,'new')")<g.indexOf('location.reload()'))
+  assert.ok(g.indexOf("sessionStorage.setItem(backKey,back)")<g.indexOf('location.reload()'))
 })
 test('B2007: a WebGL player loads neither the guard nor the setting at the start', () => {
   const r=src('renderer.js')
   assert.doesNotMatch(r,/^import .*renderer-(guard|row)/m);assert.doesNotMatch(src('main.js'),/renderer-(guard|row)/)
   assert.ok(r.indexOf('if(!wantsWebGPU(mode))return done()')<r.indexOf("import('./renderer-guard.js')"))
   assert.match(src('renderer-row.js'),/WebGPU \(katseline\)/)
+})
+test('B1674: a black picture is told apart from a dark one, and what the card said is one short line',async()=>{
+  const {blackPicture,faultLine,opening,notices}=await import('../public/renderer-rules.js')
+  const px=new Uint8ClampedArray(16*16*4);for(let i=3;i<px.length;i+=4)px[i]=255
+  assert.equal(blackPicture(px),true);px[4*40+2]=9;assert.equal(blackPicture(px),false);assert.equal(blackPicture([]),false)
+  assert.equal(opening({stored:'webgl',back:'black'}).notice,'black');assert.match(notices.black,/must/)
+  assert.equal(faultLine(null),'')
+  const line=faultLine({why:'pilt jäi mustaks',vendor:'arm',architecture:'valhall',asked:80,failed:80,waiting:0,said:['internal\n  error','x'.repeat(900)]})
+  assert.match(line,/Kaart: arm valhall\. Programme 80, ebaõnnestus 80, ootel 0\. internal error \| x+$/);assert.ok(line.length<500)
 })
