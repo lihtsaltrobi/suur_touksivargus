@@ -71,7 +71,8 @@ export function settled(cell,frame,same=SAME){
 // commons: webgpu-commons.js. plain: what a thing's own hooks are when it has none.
 // packed(geometry): whether its corners' packed copies (webgpu-patch.js) are as they were (0), were written anew (1), or must be
 // made by three.js's way (-1).
-export function bundles(renderer,scene,{commons,plain,packed=()=>-1}){
+// depth: webgpu-depth.js.
+export function bundles(renderer,scene,{commons,plain,packed=()=>-1,depth=null}){
   const {backend}=renderer,nodes=renderer._nodes,states=new WeakMap(),cells=new Map(),used=[],stats={on:true,normal:0,straight:0,played:0,recorded:0,squares:0,changed:0,quickly:true,quick:0,slow:0,cast:0,castStraight:0}
   let frame=0,epoch=-1,context=null,key='',fog=null,slots=0,ours=false,all=0
   const needs=nodes.needsRefresh,draw=backend.draw,objects=renderer._renderObjects
@@ -96,7 +97,7 @@ export function bundles(renderer,scene,{commons,plain,packed=()=>-1}){
     return draw.call(this,o,info)
   }
   const fresh=ctx=>{const u=backend.utils;return [u.getSampleCountRenderContext(ctx),u.getCurrentDepthStencilFormat(ctx),u.getCurrentColorFormats(ctx)].join()}
-  function forget(){for(const c of cells.values()){c.bundle=null;c.same=0}}
+  function forget(){for(const c of cells.values()){c.bundle=c.depth=null;c.same=0}}
   // A hook that does no more than write into the thing's own place (car-shine.js lampRow) is run here, before the look at it.
   const hook=o=>o.onBeforeRender.place===true
   function stateOf(object,geometry,order){
@@ -104,7 +105,7 @@ export function bundles(renderer,scene,{commons,plain,packed=()=>-1}){
     if(s&&s.order===order)return s
     const ball=geometry.boundingSphere,e=object.matrixWorld.elements,c=ball?.center??{x:0,y:0,z:0}
     const at=squareOf(e[0]*c.x+e[4]*c.y+e[8]*c.z+e[12],e[2]*c.x+e[6]*c.y+e[10]*c.z+e[14])+order*1e9
-    let cell=cells.get(at);if(!cell)cells.set(at,cell={bundle:null,recorded:0,now:[],before:0,frame:-1,same:0,calls:0,triangles:0})
+    let cell=cells.get(at);if(!cell)cells.set(at,cell={bundle:null,depth:null,recorded:0,now:[],before:0,frame:-1,same:0,calls:0,triangles:0})
     states.set(object,s={cell,order,hook:hook(object),bones:!!object.isSkinnedMesh,slot:slots++%TURNS,o:null,age:0,kept:0,is:OTHER,need:SETTLE,calm:false,bundle:null,seen:-1,material:null,geometry:null,odd:object.onBeforeRender!==plain.onBeforeRender&&!hook(object)||object.onAfterRender!==plain.onAfterRender||!!object.isBatchedMesh})
     return s
   }
@@ -142,7 +143,7 @@ export function bundles(renderer,scene,{commons,plain,packed=()=>-1}){
     const {info}=renderer,r=info.render,a=r.drawCalls,t=r.triangles
     backend.beginBundle(ctx)
     try{for(const s of cell.now)draw.call(backend,s.o,info)}finally{backend.finishBundle(ctx,cell)}
-    cell.bundle=backend.get(cell).bundleGPU;cell.recorded=cell.now.length
+    cell.depth=null;cell.bundle=backend.get(cell).bundleGPU;cell.recorded=cell.now.length
     cell.calls=r.drawCalls-a;cell.triangles=r.triangles-t;r.drawCalls=a;r.triangles=t
     for(const s of cell.now)s.bundle=cell.bundle
     stats.recorded++
@@ -188,7 +189,7 @@ export function bundles(renderer,scene,{commons,plain,packed=()=>-1}){
     for(const o of still)draw.call(backend,o,renderer.info)
     stats.cast+=asks.length;stats.castStraight+=still.length
   }
-  const rest=[],play=[],follow=[]
+  const rest=[],play=[],follow=[],first=[]
   renderer._renderObjects=function(list,camera,from,lights,pass=null){
     if(from.isShadowStage&&pass===null&&stats.on)return shadows(list,camera,from,lights)
     if(from!==scene||pass!==null||!stats.on||!list.length||scene.overrideMaterial||camera.isArrayCamera)return objects.call(this,list,camera,from,lights,pass)
@@ -257,6 +258,14 @@ export function bundles(renderer,scene,{commons,plain,packed=()=>-1}){
       if(cell.bundle){play.push(cell.bundle);r.drawCalls+=cell.calls;r.triangles+=cell.triangles;stats.played+=cell.now.length}
     }
     if(play.length){
+      if(depth?.able(ctx)){
+        first.length=0
+        for(const cell of used)if(cell.bundle){
+          cell.depth??=depth.record(cell.now,ctx)
+          if(cell.depth)first.push(cell.depth)
+        }
+        if(first.length)depth.play(first,ctx)
+      }
       at.currentPass.executeBundles(play)
       // The pass knows nothing of what a bundle has set.
       at.currentSets={attributes:{},bindingGroups:[],pipeline:null,index:null}

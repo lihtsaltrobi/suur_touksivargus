@@ -406,6 +406,12 @@ shared block (above), not in each thing's own.
   the cars' lamps do, is run here) or a stencil. The passes go three.js's way.
 - **What is seen through** is drawn from far to near, so none of it is recorded; each is asked in every picture (it fades) and drawn
   without three.js's search. Sprites, points and what is drawn in two halves go three.js's way, in their turn.
+- **Depth first** (`webgpu-depth.js`): each recorded square has a second recording with its corners only, played in a pass of its own
+  before the picture goes on, so the card lights only what is seen. A program that leaves pixels out (an arch, a fade) is cut off
+  after its last `discard`. Not with several samples a pixel (MSAA). Narva mnt standing, 1920x1080, laptop: the card's work a picture
+  17.8 -> 13.5 ms, 44 -> 52 pictures/s; panel blocks 11.5 -> 11.0 ms. `renderer.depthFirst.stats.on=false` turns it off.
+- **Measuring on the laptop**: processor and graphics card share the power. More work for the card slows the processor's clock, and all
+  JS with it (the game's own functions ran 1.2-1.4x slower under WebGPU at 1920x1080 and alike at 640x360).
 - **What moves** is sent and drawn without three.js's search for it; people always, for their bones. A mover with nothing but
   its place in its own block (`placeOf()`: cars, wheels, doors) has just that written, 64 bytes; every sixteenth time all of it is looked at.
 - **What changes**: another place, geometry, material, version or number of instances shows in the same frame. The rest (a material's

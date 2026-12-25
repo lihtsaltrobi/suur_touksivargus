@@ -20,6 +20,7 @@ import {backEdges} from './webgpu-edges.js'
 import {squares} from './webgpu-points.js'
 import {backLight} from './back-light-rules.js'
 import {bundles} from './webgpu-bundles.js'
+import {depthFirst} from './webgpu-depth.js'
 
 const library={MeshStandardMaterial:'standard',MeshPhysicalMaterial:'physical',MeshLambertMaterial:'lambert',MeshPhongMaterial:'phong',MeshBasicMaterial:'basic',MeshDepthMaterial:'depth'}
 export const canPatch=type=>type in library
@@ -559,11 +560,12 @@ export function install(W,renderer){
     passes:b=>!b.material||b.material.isShadowPassMaterial===true||!!b.material._patch?.pictures||b.camera?.isPerspectiveCamera!==true})
   renderer.commons=common
   // What stands still in the city is played back from recorded commands.
-  renderer.standing=city=>{renderer.bundles=bundles(renderer,city,{commons:common,plain:T.Object3D.prototype,packed:g=>g.packedAt!==count(g)?-1:refit(g)?1:0})}
+  const depth=depthFirst(renderer.backend,{phone:!!globalThis.matchMedia?.('(pointer:coarse)').matches})
+  renderer.standing=city=>{renderer.depthFirst=depth;renderer.bundles=bundles(renderer,city,{commons:common,depth,plain:T.Object3D.prototype,packed:g=>g.packedAt!==count(g)?-1:refit(g)?1:0})}
   const makeBuilder=renderer.backend.createNodeBuilder
   renderer.backend.createNodeBuilder=function(...of){
     const b=common.join(makeBuilder.apply(this,of)),build=b.build
-    b.build=function(...how){const r=build.apply(this,how);this.vertexShader=plainNames(this.vertexShader);this.fragmentShader=plainNames(this.fragmentShader);return r}
+    b.build=function(...how){const r=build.apply(this,how);this.vertexShader=plainNames(this.vertexShader).replace(/(?<!@invariant )@builtin\(\s*position\s*\)/,'@invariant @builtin( position )');this.fragmentShader=plainNames(this.fragmentShader);return r}
     return b
   }
   // B1674: what the text of a program does not depend on is no reason to put it together again (10 ms each, in the frame that
