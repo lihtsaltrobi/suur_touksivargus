@@ -26,7 +26,7 @@ import {T} from './art.js'
 import {level} from './quality.js'
 import {lightNow} from './view.js'
 import {aoMode,occlude,uniforms as aoUniforms,glsl as aoGlsl} from './ao.js'
-import {taaOn,aaSamples,begin,unjitter,resolve,composite,idle} from './taa.js'
+import {taaOn,aaSamples,begin,again,unjitter,resolve,composite,idle} from './taa.js'
 import {joinGlsl as volGlsl} from './volfog-rules.js'
 import {isWebGPU} from './renderer-rules.js'
 import {plain,letGo} from './plain.js' // B1707: the plain draw, still 4× multisampled (the canvas has none)
@@ -120,6 +120,7 @@ export function draw(){
     return
   }
   const mode=bloomMode(),ao=aoMode(),aa=taaOn(),fog=fogLight.wanted() // B1256: the light in the mist (volfog.js)
+  if(cut.rest&&look.taa!==aa)forget() // B1982: switched in the middle of a picture: it is begun again
   look.mode=mode;look.ao=ao;look.taa=aa;look.fog=fog
   const halved=!!G.halved // B1982: between.js wants the picture and its depth
   // In pieces (slices.js) the last picture's depth is still read while this one is drawn: two take turns.
@@ -135,12 +136,12 @@ export function draw(){
   if(halved)deepOf(city.depthTexture)
   const before=renderer.getRenderTarget(),clear=renderer.autoClear
   if(!aa)idle()
-  const jittered=aa&&begin(size.x,size.y)
+  const jittered=aa&&(going?again():begin(size.x,size.y))
   try{
     renderer.setRenderTarget(city)
     // A scene with a colour behind it is cleared whatever autoClear says, but only of what these three allow.
     if(going)renderer.autoClear=renderer.autoClearColor=renderer.autoClearDepth=renderer.autoClearStencil=false
-    if(cut.open&&!aa)inPieces(()=>renderer.render(scene,camera));else renderer.render(scene,camera)
+    if(cut.open)inPieces(()=>renderer.render(scene,camera));else renderer.render(scene,camera)
     // The counts for the city, not the passes (pace.js, main.js sample).
     if(going)for(const k of ['calls','triangles','points','lines'])stats[k]+=renderer.info.render[k]
     else Object.assign(stats,renderer.info.render)

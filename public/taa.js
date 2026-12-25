@@ -133,7 +133,7 @@ export function composite(width,height){
 }
 
 const state={frame:0,reason:'',resets:0,valid:false,mode:'msaa',last:null,jitter:[0,0]}
-const curVP=new T.Matrix4(),prevVP=new T.Matrix4(),lastVP=new T.Matrix4(),inverse=new T.Matrix4(),saved=new T.Matrix4(),savedInverse=new T.Matrix4(),dir=new T.Vector3()
+const curVP=new T.Matrix4(),prevVP=new T.Matrix4(),lastVP=new T.Matrix4(),inverse=new T.Matrix4(),saved=new T.Matrix4(),savedInverse=new T.Matrix4(),nudged=new T.Matrix4(),dir=new T.Vector3()
 let jittered=false
 // Before the city is drawn into a width×height picture: false (and the fades' pattern standing still) when TAA is
 // off, else the projection nudged and the history judged.
@@ -165,10 +165,17 @@ export function begin(width,height){
   saved.copy(camera.projectionMatrix);savedInverse.copy(camera.projectionMatrixInverse)
   // The third column times the view depth (-w): moves every point by (nx, ny) on the screen.
   e[8]-=nx;e[9]-=ny
-  camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert()
+  camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();nudged.copy(camera.projectionMatrix)
   jittered=true
   dither.value=ditherFrame(state.frame,true)
   return true
+}
+// B1982: the rest of a picture drawn in pieces (slices.js): the projection nudged as begin() did for its first one.
+export function again(){
+  if(!history.length)return false
+  saved.copy(camera.projectionMatrix);savedInverse.copy(camera.projectionMatrixInverse)
+  camera.projectionMatrix.copy(nudged);camera.projectionMatrixInverse.copy(nudged).invert()
+  return jittered=true
 }
 // The projection as it was before begin().
 export function unjitter(){
