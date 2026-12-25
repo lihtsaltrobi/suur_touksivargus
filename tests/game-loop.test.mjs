@@ -132,5 +132,5 @@ test('B1052 the frame loop clamps a long frame and a background tab to 75 ms and
   const main=read('main.js')
   assert.ok(main.includes('const dt=Math.max(.001,Math.min(.075,(now-last)/1000))*(G.slow||1)'))
   // The foot clock and the vehicles take the same cap and step at most 1/120 s (B1113, B1341).
-  assert.ok(read('foot-clock.js').includes('left+=Math.min(.075,Math.max(0,dt))'))
+  assert.ok(read('foot-clock.js').includes('left+=Math.min(.1,Math.max(0,dt))'))
 })

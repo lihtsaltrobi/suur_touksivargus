@@ -293,7 +293,9 @@ function* oneByOne(now,dt){
 function pieceOf(now,start){
   if(!going){
     if(!halving(G.worked||0,now))return false
-    const dt=Math.max(.001,Math.min(.075,(now-last)/1000))*(G.slow||1);last=now;G.elapsed+=dt
+    // A picture's work takes several frames here, on a slow computer up to 0.1 s: cut at 0.075 s as below, the city went by in
+    // slow motion. Walking and driving go in steps of 1/120 s whatever this is.
+    const dt=Math.max(.001,Math.min(.1,(now-last)/1000))*(G.slow||1);last=now;G.elapsed+=dt
     going=oneByOne(now,dt);spent=most=frames=0
   }
   turn.start=start;turn.until=start+piece.budget;frames++

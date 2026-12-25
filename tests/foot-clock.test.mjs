@@ -53,7 +53,7 @@ test('B1341 a sub-tick tap responds now without adding time, and pauses stay bou
   assert.equal(clock.ticks(step/2),0)
   assert.equal(clock.ticks(step/2),0)
   assert.equal(clock.ticks(step/2),1)
-  assert.equal(clock.ticks(20),9)
+  assert.equal(clock.ticks(20),12)
   clock.ticks(step*.9)
   clock.reset()
   assert.equal(clock.ticks(step*.2),0)

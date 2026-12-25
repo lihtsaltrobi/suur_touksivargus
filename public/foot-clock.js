@@ -26,7 +26,7 @@ export function footClock(){
       return drawn
     },
     ticks(dt,tap=false){
-      left+=Math.min(.075,Math.max(0,dt))
+      left+=Math.min(.1,Math.max(0,dt))
       let n=Math.max(0,Math.floor(left/step+1e-9))
       if(!n&&tap&&left>1e-10)n=1
       left-=n*step
