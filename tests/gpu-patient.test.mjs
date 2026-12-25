@@ -7,7 +7,7 @@ import {patience} from '../public/patient-rules.js'
 const src=readFileSync(new URL('../public/gpu-patient.js',import.meta.url),'utf8')
 // The module with the stand-ins of the test: the real ones need the game's page.
 const load=async(kinds=new Map())=>{
-  globalThis.__standins={standIn:m=>kinds.get(m)??null,hasStandIn:m=>kinds.has(m)}
+  globalThis.__standins={asked:[],standIn(m,frame){globalThis.__standins.asked.push(frame);return kinds.get(m)??null},hasStandIn:m=>kinds.has(m)}
   const text=src.replace("import {patience} from './patient-rules.js'",`import {patience} from '${new URL('../public/patient-rules.js',import.meta.url)}'`).replace("import {standIn,hasStandIn} from './stand-in.js'",'const {standIn,hasStandIn}=globalThis.__standins')
   return (await import('data:text/javascript,'+encodeURIComponent(text+'\n//'+Math.random()))).gpuPatient
 }
@@ -19,7 +19,7 @@ async function stage(kinds){
     createRenderPipeline(o,promises){const q=this.get(o.pipeline);if(!promises){q.pipeline='now';return}promises.push(new Promise(r=>pending.push(ok=>{if(ok)q.pipeline='later';r()})))},
     draw(o){drawn.push([o.object,o.material])},
   }
-  const renderer={backend,info:{render:{frame:1}},_renderObjectDirect(object,material,scene,camera){show({object,material,scene,camera,pipeline:{}})}}
+  const renderer={backend,info:{frame:7,render:{calls:0}},_renderObjectDirect(object,material,scene,camera){show({object,material,scene,camera,pipeline:{}})}}
   const show=o=>{if(!data.has(o.pipeline))backend.createRenderPipeline(o,null);backend.draw(o,{})}
   ;(await load(kinds))(renderer,scene,()=>shadows++,stats)
   return {show,drawn,stats,done:async(ok=true)=>{pending.splice(0).forEach(f=>f(ok));await new Promise(r=>setTimeout(r))},shadows:()=>shadows}
@@ -45,6 +45,8 @@ test('a shadow waits by itself, and the kept maps are drawn anew when it is read
 test('a road is drawn with its stand-in meanwhile, which itself never waits',async()=>{
   const road={},plain={},s=await stage(new Map([[road,plain]])),o=thing({material:road})
   s.show(o);assert.deepEqual(s.drawn,[[o.object,plain]]);assert.equal(s.stats.stood,1)
+  // By this number it follows the light: without one the grass kept a day's brightness into the night.
+  assert.deepEqual(globalThis.__standins.asked,[7])
   await s.done();s.show(o);assert.equal(s.drawn[1][1],road)
 })
 test('full-screen passes and all behind the loading screen are made at once',async()=>{
@@ -57,5 +59,5 @@ test('a pipeline that failed is not asked for again and does not stop the frame'
 })
 test('the vendored three.js still has what this leans on',()=>{
   const three=readFileSync(new URL('../public/vendor/three.webgpu.min.js',import.meta.url),'utf8')
-  assert.match(three,/createRenderPipeline\(e,t\)\{/);assert.match(three,/_renderObjectDirect\(e,t,r,s,i,n,a,o\)\{/);assert.match(three,/draw\(e,t\)\{const\{object:r,material:s,context:i,pipeline:n\}=e/)
+  assert.match(three,/createRenderPipeline\(e,t\)\{/);assert.match(three,/_renderObjectDirect\(e,t,r,s,i,n,a,o\)\{/);assert.match(three,/draw\(e,t\)\{const\{object:r,material:s,context:i,pipeline:n\}=e/);assert.match(three,/this\.info\.frame=this\.nodes\.nodeFrame\.frameId/)
 })

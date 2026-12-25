@@ -28,7 +28,9 @@ export function gpuPatient(renderer,scene,shadows,stats){
     }
     stats.held++
     if(standing||pass(o)===2||!hasStandIn(o.material))return
-    const plain=standIn(o.material,renderer.info.render.frame)
+    // info.frame: under WebGPU info.render.frame stays 0, and by that the stand-in kept its first light, a day's
+    // grass by night.
+    const plain=standIn(o.material,renderer.info.frame)
     if(!plain)return
     standing=true
     try{renderer._renderObjectDirect(o.object,plain,o.scene,o.camera,o.lightsNode,o.group,o.clippingContext,o.passId);stats.stood++}finally{standing=false}
