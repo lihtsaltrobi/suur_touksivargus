@@ -19,6 +19,7 @@ import {commons} from './webgpu-commons.js'
 import {backEdges} from './webgpu-edges.js'
 import {squares} from './webgpu-points.js'
 import {backLight} from './back-light-rules.js'
+import {bundles} from './webgpu-bundles.js'
 
 const library={MeshStandardMaterial:'standard',MeshPhysicalMaterial:'physical',MeshLambertMaterial:'lambert',MeshPhongMaterial:'phong',MeshBasicMaterial:'basic',MeshDepthMaterial:'depth'}
 export const canPatch=type=>type in library
@@ -539,6 +540,8 @@ export function install(W,renderer){
   const common=commons(W,renderer,{known:n=>n instanceof Shared?n.known:null,shared:n=>n instanceof SharedArray,picture:n=>n instanceof SharedTexture,idle:n=>n instanceof InstanceNode,
     passes:b=>!b.material||b.material.isShadowPassMaterial===true||!!b.material._patch?.pictures||b.camera?.isPerspectiveCamera!==true})
   renderer.commons=common
+  // What stands still in the city is played back from recorded commands.
+  renderer.standing=city=>{renderer.bundles=bundles(renderer,city,{commons:common,plain:T.Object3D.prototype})}
   const makeBuilder=renderer.backend.createNodeBuilder
   renderer.backend.createNodeBuilder=function(...of){
     const b=common.join(makeBuilder.apply(this,of)),build=b.build

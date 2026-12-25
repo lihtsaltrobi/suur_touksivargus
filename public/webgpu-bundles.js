@@ -1,0 +1,131 @@
+// B1674: the standing city as recorded commands (WebGPU render bundles). three.js goes over every thing in the picture in every
+// frame: is its material as it was, its buffers, its textures; then it sets each of them and draws. For a house that has not
+// changed since the last frame the answers and the commands are the same. Here such things are drawn in one of three ways:
+// - as three.js does it, while anything about them is new or changing;
+// - straight: the commands without the questions, once nothing has changed for some frames;
+// - recorded: those of one square of the city, once the same ones have been in the picture for some frames, are recorded
+//   into one bundle, which is played back whole. The camera and the light are in the shared block (webgpu-commons.js), so
+//   a recording holds from any place.
+// Most changes show at once (another place, geometry, material, number of instances). The rest is asked three.js's way for a
+// sixteenth of them in each frame, and what keeps changing is left out for ever longer.
+export const SQUARE=80,TURNS=16,SETTLE=4,SAME=3,MOST=4096
+
+// What tells without asking three.js that a thing is not as it was.
+export function stamp(s,o,material,geometry){
+  const m=o.instanceMatrix,c=o.instanceColor,d=geometry.drawRange
+  const e=o.matrixWorld.elements,at=s.at??=new Float64Array(16);let stood=true
+  for(let i=0;i<16;i++)if(at[i]!==e[i]){at[i]=e[i];stood=false}
+  const same=stood&&s.material===material&&s.geometry===geometry&&s.version===material.version&&s.count===o.count&&s.from===d.start&&s.range===d.count&&s.placed===(m?m.version:0)&&s.coloured===(c?c.version:0)
+  if(!same){s.material=material;s.geometry=geometry;s.version=material.version;s.count=o.count;s.from=d.start;s.range=d.count;s.placed=m?m.version:0;s.coloured=c?c.version:0}
+  return same
+}
+// A thing's square, by the middle of what it draws.
+export function squareOf(x,z,size=SQUARE){return Math.floor(x/size)*8192+Math.floor(z/size)}
+// A square's recording holds when exactly the things in it are to be drawn. now: this frame's (each knows its recording).
+export function holds(cell){
+  if(!cell.bundle||cell.now.length!==cell.recorded)return false
+  for(const s of cell.now)if(s.bundle!==cell.bundle)return false
+  return true
+}
+// Whether the square has shown the same things for long enough to be recorded.
+export function settled(cell,frame,same=SAME){
+  let all=cell.now.length===cell.before&&cell.frame===frame-1
+  for(const s of cell.now){if(s.seen!==frame-1)all=false;s.seen=frame}
+  cell.before=cell.now.length;cell.frame=frame;cell.same=all?cell.same+1:0
+  return cell.same>=same
+}
+
+// commons: webgpu-commons.js. plain: what a thing's own hooks are when it has none.
+export function bundles(renderer,scene,{commons,plain}){
+  const {backend}=renderer,nodes=renderer._nodes,states=new WeakMap(),cells=new Map(),used=[],stats={on:true,normal:0,straight:0,played:0,recorded:0,squares:0,changed:0}
+  let frame=0,epoch=-1,context=null,key='',fog=null,slots=0,ours=false,all=0
+  const needs=nodes.needsRefresh,draw=backend.draw,objects=renderer._renderObjects
+  nodes.needsRefresh=function(o){
+    const changed=needs.call(this,o)
+    if(changed&&ours&&o.scene===scene){const s=states.get(o.object);if(s&&s.o===o){s.age=0;s.bundle=null;stats.changed++}}
+    return changed
+  }
+  backend.draw=function(o,info){
+    if(ours&&o.scene===scene){const s=states.get(o.object);if(s&&s.o!==o&&o.material===s.material&&this.get(o.pipeline).pipeline){s.o=o;s.age=0;s.bundle=null;s.calm=commons.calm(o)}}
+    return draw.call(this,o,info)
+  }
+  const fresh=ctx=>{const u=backend.utils;return [u.getSampleCountRenderContext(ctx),u.getCurrentDepthStencilFormat(ctx),u.getCurrentColorFormats(ctx)].join()}
+  function forget(){for(const c of cells.values()){c.bundle=null;c.same=0}}
+  function stateOf(object,geometry){
+    let s=states.get(object)
+    if(s)return s
+    const ball=geometry.boundingSphere,e=object.matrixWorld.elements,c=ball?.center??{x:0,y:0,z:0}
+    const at=squareOf(e[0]*c.x+e[4]*c.y+e[8]*c.z+e[12],e[2]*c.x+e[6]*c.y+e[10]*c.z+e[14])
+    let cell=cells.get(at);if(!cell)cells.set(at,cell={bundle:null,recorded:0,now:[],before:0,frame:-1,same:0,calls:0,triangles:0})
+    states.set(object,s={cell,slot:slots++%TURNS,o:null,age:0,need:SETTLE,calm:false,bundle:null,seen:-1,material:null,geometry:null,odd:object.onBeforeRender!==plain.onBeforeRender||object.onAfterRender!==plain.onAfterRender||!!object.isBatchedMesh||!!object.isSkinnedMesh})
+    return s
+  }
+  // Asks three.js about one thing; what has changed is sent, and it is drawn the usual way for a while, longer each time.
+  function ask(s){
+    const {o}=s
+    if(!needs.call(nodes,o))return
+    nodes.updateBefore(o);renderer._geometries.updateForRender(o);nodes.updateForRender(o);renderer._bindings.updateForRender(o);nodes.updateAfter(o)
+    s.age=0;s.bundle=null;s.need=Math.min(s.need*4,MOST);stats.changed++
+  }
+  function record(cell,ctx){
+    const {info}=renderer,r=info.render,a=r.drawCalls,t=r.triangles
+    backend.beginBundle(ctx)
+    try{for(const s of cell.now)draw.call(backend,s.o,info)}finally{backend.finishBundle(ctx,cell)}
+    cell.bundle=backend.get(cell).bundleGPU;cell.recorded=cell.now.length
+    cell.calls=r.drawCalls-a;cell.triangles=r.triangles-t;r.drawCalls=a;r.triangles=t
+    for(const s of cell.now)s.bundle=cell.bundle
+    stats.recorded++
+  }
+  // For a look from outside: what each thing drawn the usual way lacks.
+  function why({object:o,geometry:g,material:m,renderOrder,groupOrder,group},ctx){
+    const s=states.get(o),t=renderOrder||groupOrder?'order':group?'group':g.packed?'packed':m.stencilWrite?'stencil':!s?'new':s.odd?'odd':!s.o?'not drawn yet':!s.calm?'not calm':s.o.context!==ctx?'context':s.age<s.need?s.age<2?'moves':'young':''
+    if(t)(stats.why[t]??=[]).push((o.name||o.parent?.name||o.type)+'/'+(m.name||m.type)+(t==='young'?' '+s.need:''))
+  }
+  const first=[],rest=[],play=[]
+  renderer._renderObjects=function(list,camera,from,lights,pass=null){
+    if(from!==scene||pass!==null||!stats.on||!list.length||list[0].material.transparent||scene.overrideMaterial||camera.isArrayCamera)return objects.call(this,list,camera,from,lights,pass)
+    const ctx=this._currentRenderContext,k=fresh(ctx),told=commons.epoch
+    // Another target, another shared texture, another fog: everything asked and recorded anew.
+    if(ctx!==context||k!==key||told!==epoch||scene.fogNode!==fog){context=ctx;key=k;epoch=told;fog=scene.fogNode;forget();all=frame+1}
+    frame++;first.length=rest.length=play.length=used.length=0
+    let asked=false,straight=0
+    for(const item of list){
+      const {object,geometry,material}=item
+      if(stats.why)why(item,ctx)
+      if(item.groupOrder<0||item.renderOrder<0){first.push(item);continue}
+      if(item.groupOrder||item.renderOrder||item.group||geometry.packed||material.stencilWrite){rest.push(item);continue}
+      const s=stateOf(object,geometry)
+      if(!stamp(s,object,material,geometry)){s.age=0;s.o=s.bundle=null}
+      if(s.odd||!s.o||!s.calm||s.o.context!==ctx||frame===all||++s.age<s.need){rest.push(item);continue}
+      // The first of a picture also has the shared block sent (webgpu-commons.js).
+      if(!asked||(frame+s.slot)%TURNS===0){asked=true;ask(s);if(!s.age){rest.push(item);continue}}
+      if(!s.cell.now.length)used.push(s.cell)
+      s.cell.now.push(s)
+    }
+    ours=true
+    try{
+      if(first.length)objects.call(this,first,camera,from,lights,pass)
+      const at=backend.get(ctx),r=this.info.render
+      for(const cell of used){
+        const still=settled(cell,frame)
+        if(!holds(cell)){
+          cell.bundle=null
+          if(still)record(cell,ctx)
+        }
+        if(cell.bundle){play.push(cell.bundle);r.drawCalls+=cell.calls;r.triangles+=cell.triangles;stats.played+=cell.now.length}
+      }
+      if(play.length){
+        at.currentPass.executeBundles(play)
+        // The pass knows nothing of what a bundle has set.
+        at.currentSets={attributes:{},bindingGroups:[],pipeline:null,index:null}
+      }
+      for(const cell of used){
+        if(!cell.bundle)for(const s of cell.now){draw.call(backend,s.o,this.info);straight++}
+        cell.now.length=0
+      }
+      if(rest.length)objects.call(this,rest,camera,from,lights,pass)
+    }finally{ours=false;for(const cell of used)cell.now.length=0}
+    stats.normal=first.length+rest.length;stats.straight=straight;stats.squares=play.length
+  }
+  return stats
+}

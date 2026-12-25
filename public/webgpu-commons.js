@@ -145,5 +145,5 @@ export function commons(W,renderer,{known,shared,picture,idle,passes}){
       if(kept){data.set(kept);last=was;fresh=true;send(0,ROOM*4)}else if(!depth)fresh=false
     }
   }
-  return {join,stats,data,places}
+  return {join,stats,data,places,calm:o=>calm.has(o.getMonitor()),get epoch(){return epoch}}
 }

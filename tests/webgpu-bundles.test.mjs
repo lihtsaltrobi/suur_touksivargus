@@ -1,0 +1,61 @@
+// B1674: the standing city as recorded commands (webgpu-bundles.js).
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import * as T from '../public/vendor/three.module.min.js'
+import {stamp,squareOf,holds,settled,bundles,SETTLE,SAME} from '../public/webgpu-bundles.js'
+
+test('a thing that moved, or has another geometry, material or number of instances, is not as it was',()=>{
+  const m=new T.MeshBasicMaterial(),g=new T.BoxGeometry(),o=new T.InstancedMesh(g,m,4),s={},same=(mat=m,geo=g)=>stamp(s,o,mat,geo)
+  same();assert.ok(same())
+  o.matrixWorld.elements[12]=1;assert.ok(!same());assert.ok(same())
+  o.count=3;assert.ok(!same());assert.ok(same())
+  o.instanceMatrix.needsUpdate=true;assert.ok(!same());assert.ok(same())
+  m.needsUpdate=true;assert.ok(!same());assert.ok(same())
+  g.setDrawRange(0,6);assert.ok(!same());assert.ok(same())
+  assert.ok(!same(new T.MeshBasicMaterial()));assert.ok(!same())
+})
+test('squares lie side by side on both sides of the middle',()=>{
+  assert.notEqual(squareOf(1,1),squareOf(-1,1));assert.notEqual(squareOf(1,1),squareOf(1,-1));assert.equal(squareOf(1,1),squareOf(79,79))
+})
+test('a recording holds for the very same things only, and is made of what has been there for some frames',()=>{
+  const b={},a={bundle:b},c={bundle:b},cell={bundle:b,recorded:2,now:[a,c],before:0,frame:-1,same:0}
+  assert.ok(holds(cell));cell.now=[a];assert.ok(!holds(cell));cell.now=[a,{bundle:null}];assert.ok(!holds(cell))
+  const k={now:[{seen:-1},{seen:-1}],before:0,frame:-1,same:0};let f=0;while(!settled(k,++f)&&f<50);assert.equal(f,SAME+1)
+  k.now=[k.now[0]];assert.ok(!settled(k,++f),'one fewer');k.now.push({seen:-1});assert.ok(!settled(k,++f),'another one')
+})
+// A renderer of the few parts that the module touches: what it draws, and by which way, is written down.
+function stage(){
+  const log=[],data=new WeakMap(),get=o=>{let d=data.get(o);if(!d)data.set(o,d={});return d},scene={fogNode:null,overrideMaterial:null},ctx={}
+  const pass={executeBundles:l=>{for(const b of l)log.push(...b.map(n=>'played '+n))}};let tape=null;get(ctx).currentPass=pass
+  const objects=new Map(),dirty=new Set(),none=()=>{}
+  const renderer={
+    info:{render:{drawCalls:0,triangles:0}},_currentRenderContext:ctx,
+    backend:{get,utils:{getSampleCountRenderContext:()=>4,getCurrentDepthStencilFormat:()=>'d',getCurrentColorFormats:()=>['c']},
+      beginBundle(){tape=[]},finishBundle(c,to){get(to).bundleGPU=tape;tape=null},
+      draw(o,info){info.render.drawCalls++;if(tape)tape.push(o.object.name);else log.push(o.object.name)}},
+    _nodes:{needsRefresh:o=>dirty.delete(o.object),updateBefore:none,updateForRender:none,updateAfter:none},_geometries:{updateForRender:none},_bindings:{updateForRender:none},
+    _renderObjects(list,camera,from){for(const {object,material} of list){let o=objects.get(object);if(!o){objects.set(object,o={object,material,scene:from,context:ctx,pipeline:{}});get(o.pipeline).pipeline={}}this._nodes.needsRefresh(o);this.backend.draw(o,this.info)}}
+  }
+  const commons={epoch:0,calm:()=>true},stats=bundles(renderer,scene,{commons,plain:T.Object3D.prototype}),g=new T.BoxGeometry(),m=new T.MeshBasicMaterial();g.computeBoundingSphere()
+  const thing=(name,x=0)=>{const o=new T.Mesh(g,m);o.name=name;o.position.x=x;o.updateMatrixWorld();return o}
+  const draw=things=>{log.length=0;renderer._renderObjects(things.map(object=>({object,geometry:object.geometry,material:object.material,groupOrder:0,renderOrder:object.renderOrder,group:null})),{},scene,null,null);return [...log]}
+  return {draw,thing,dirty,commons,stats,renderer}
+}
+test('whatever the way, each thing is drawn exactly once in each frame, and a standing one is played back in the end',()=>{
+  const {draw,thing,renderer}=stage(),a=thing('a'),b=thing('b'),far=thing('far',500),walker=thing('walker'),over=thing('over');over.renderOrder=1
+  const names=l=>l.map(n=>n.replace('played ','')).sort().join(),all=[a,b,far,walker,over]
+  let last;for(let i=0;i<40;i++){walker.position.x+=.1;walker.updateMatrixWorld();const was=renderer.info.render.drawCalls;last=draw(all);assert.equal(names(last),'a,b,far,over,walker');assert.equal(renderer.info.render.drawCalls-was,5)}
+  assert.deepEqual(last.filter(n=>n.startsWith('played')).sort(),['played a','played b','played far'])
+  assert.equal(last.at(-1),'over','a later order stays last')
+  assert.equal(names(draw([a,far,walker])),'a,far,walker','b went out of the picture: the recording with it is not played')
+  assert.equal(names(draw(all)),'a,b,far,over,walker')
+})
+test('a changed thing is seen: at once by its place, in some frames by its colour; another shared texture renews all',()=>{
+  const {draw,thing,dirty,commons,stats}=stage(),a=thing('a'),b=thing('b'),run=n=>{let l;for(let i=0;i<n;i++)l=draw([a,b]);return l}
+  assert.ok(run(30).every(n=>n.startsWith('played')))
+  a.position.x=2;a.updateMatrixWorld();assert.ok(run(1).includes('a'))
+  assert.ok(run(30).every(n=>n.startsWith('played')))
+  dirty.add(b);const was=stats.changed;run(17);assert.equal(stats.changed,was+1);assert.equal(dirty.size,0)
+  run(60);commons.epoch++;assert.deepEqual(run(1).sort(),['a','b'],'drawn three.js\'s way, which binds the new one')
+  assert.ok(run(30+SETTLE).every(n=>n.startsWith('played')))
+})

@@ -80,7 +80,7 @@ function shown(o,parent){
 }
 function pick(camera){
   if(laid!==layout.version||--left<=0)lay()
-  frustum.setFromProjectionMatrix(view.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
+  frustum.setFromProjectionMatrix(view.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse),camera.coordinateSystem,camera.reversedDepth)
   for(let i=0;i<6;i++){const p=frustum.planes[i];planes[i*4]=p.normal.x;planes[i*4+1]=p.normal.y;planes[i*4+2]=p.normal.z;planes[i*4+3]=p.constant}
   const c=camera.matrixWorld.elements
   out.length=0;turn++
@@ -114,6 +114,29 @@ function pick(camera){
   stats.given=out.length
   return out
 }
+// B1674: three.js's search below one thing, by its own rules, for what the game has.
+const middle=new T.Vector4()
+function hand(o,camera,order,to,clip){
+  if(!o.visible)return
+  if(o.layers.test(camera.layers)){
+    if(o.isGroup)order=o.renderOrder
+    else if(o.isLight)to.pushLight(o)
+    else if(o.isSprite){
+      if(!o.frustumCulled||frustum.intersectsSprite(o)){
+        middle.setFromMatrixPosition(o.matrixWorld).applyMatrix4(view)
+        if(o.material.visible)to.push(o,o.geometry,o.material,order,middle.z,null,clip)
+      }
+    }else if(draws(o)&&(!o.frustumCulled||frustum.intersectsObject(o))){
+      const {geometry,material}=o
+      if(!geometry.boundingSphere)geometry.computeBoundingSphere()
+      const c=geometry.boundingSphere.center;middle.set(c.x,c.y,c.z,1).applyMatrix4(o.matrixWorld).applyMatrix4(view)
+      if(Array.isArray(material))for(const g of geometry.groups){const m=material[g.materialIndex];if(m&&m.visible)to.push(o,geometry,m,order,middle.z,g,clip)}
+      else if(material.visible)to.push(o,geometry,material,order,middle.z,null,clip)
+    }
+  }
+  const kids=o.children
+  for(let i=0;i<kids.length;i++)hand(kids[i],camera,order,to,clip)
+}
 // B1982: only what lights the city, for the piece of a picture that draws the shadows (slices.js).
 function lights(){
   if(laid!==layout.version)lay()
@@ -124,7 +147,20 @@ function lights(){
 // The scene as it is, for whatever comes after three.js's search.
 export function whole(){if(own){scene.children=own;own=null}}
 onSetup(()=>{
-  if(isWebGPU(renderer)||!scene.onBeforeRender)return
+  if(!scene.onBeforeRender)return
+  if(isWebGPU(renderer)){
+    // B1674: here three.js's search is a method, so it is given the list itself and the scene is left as it is. The sun's maps
+    // are drawn from scenes of their own (webgpu-shadows.js) before it.
+    const search=renderer._projectObject
+    if(!search)return
+    renderer._projectObject=function(o,camera,order,to,clip){
+      if(o!==scene||!stats.on||camera.isArrayCamera)return search.call(this,o,camera,order,to,clip)
+      const list=pick(camera)
+      for(let i=0;i<list.length;i++)hand(list[i],camera,0,to,clip)
+    }
+    renderer.standing?.(scene) // webgpu-bundles.js
+    return
+  }
   scene.onBeforeRender=(r,s,camera)=>{
     whole()
     if(!stats.on||r!==renderer||camera.isArrayCamera)return

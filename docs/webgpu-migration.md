@@ -394,6 +394,27 @@ One earlier run of the new code had a standstill of 3.5 s in the drive, while 57
 seven others and its cause is not known. What is left of the page's work in a frame, by a CPU profile (12 ms, 13 with one submit alone):
 some 4.5 three.js's drawing (1.2 of them the shadow map), the rest the game's own, the same under WebGL.
 
+## The standing city as recorded commands (B1674)
+
+`webgpu-bundles.js`. three.js goes over every thing in the picture in every frame and sets its program, buffers and textures anew.
+For a house that has not changed the commands are the same, so those of one 80 m square of the city, once it has shown the same things
+for some frames, are recorded into a `GPURenderBundle` and played back whole. This works because the camera and the light are in the
+shared block (above), not in each thing's own.
+
+- **Who**: what stands and is opaque in the city's scene. Not: people (skinned), batched meshes, things with their own
+  `onBeforeRender`, a `renderOrder` or a stencil. The transparent, the shadow maps and the passes go three.js's way.
+- **What changes**: another place, geometry, material, version or number of instances shows in the same frame. The rest (a material's
+  own uniforms, a buffer's contents) is asked for a sixteenth of the things in each frame, so it can come up to 16 frames late;
+  what changes again and again is left to three.js, for four times as long each time. **A thing whose uniform must follow
+  every frame at once has to put it in the shared block, or be new to `stamp()` when it changes.**
+- **All anew** after another size or format of the picture, other fog, or another texture in the shared block (`commons.epoch`).
+- `renderer.bundles.on=false` in the console draws everything three.js's way; `played`, `normal` and `changed` count.
+
+The picture with and without the recordings at eight places, times and weathers differs no more than two pictures without them do.
+Standing at `chase-narva` on a busy computer the drawing of a frame took 11.5 ms instead of 14.3 (medians, one run with turns).
+
+The scene is searched by `draw-list.js` under WebGPU too: the same list of what stands as in WebGL.
+
 ## The live page's Content-Security-Policy (B1674)
 
 The live page may run no code made from text (`Function()`, `eval`) and no inline script. A local server sent no such header, so a fault of
