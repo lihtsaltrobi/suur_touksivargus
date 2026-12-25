@@ -367,7 +367,7 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
             }
             if(!path){actor.position.set(5e5,-60,0);return} // no room to walk here
             // B1837: out of the picture and away from the player, on a slow tier: moved on every few frames.
-            if(last!==null&&px!==undefined&&!rec.talking&&rests(G.quality,actor.userData.unseen,(actor.position.x-px)**2+(actor.position.z-pz)**2,time-last,skipped)){skipped++;return}
+            if(last!==null&&px!==undefined&&!rec.talking&&rests(G.quality,actor.userData.unseen,(actor.position.x-px)**2+(actor.position.z-pz)**2,time-last,skipped,G.halved)){skipped++;return}
             skipped=0
             // B1176: a stop of its habit in this frame's time; whatever else holds it still uses it up first.
             let restLeft=habit&&last!==null?restedFor(time,habit)-restedFor(last,habit):0,heldWas=held // B1183: held grows below when it waits itself
@@ -570,7 +570,7 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
               }
               if(!trail){pet.position.set(5e5,-60,0);return}
               // B1837: as its walker does: out of the picture and away from the player it is moved on every few frames.
-              if(friend.last!==null&&px!==undefined&&rests(G.quality,pet.userData.unseen,(pet.position.x-px)**2+(pet.position.z-pz)**2,time-friend.last,rested)){rested++;return}
+              if(friend.last!==null&&px!==undefined&&rests(G.quality,pet.userData.unseen,(pet.position.x-px)**2+(pet.position.z-pz)**2,time-friend.last,rested,G.halved)){rested++;return}
               rested=0
               // Petted, it stands still; a rest in that time stood it still already (B1186).
               if(friend.last!==null){const e=Math.min(time,friend.until),s=friend.last;if(e>s)friend.held+=Math.max(0,e-s-(restedFor(e,manner)-restedFor(s,manner)))}

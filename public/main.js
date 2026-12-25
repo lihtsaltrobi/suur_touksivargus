@@ -235,7 +235,7 @@ let shown=null,promptAs=null
 function prompts(){
   const now=performance.now(),as=p.ride||p.seat||G.passenger||G.indoor||p.room
   if(now<G.promptAt&&as===promptAs){G.action??=shown;return}
-  promptAs=as;G.promptAt=now+promptEvery(G.quality);runPrompt();shown=G.action
+  promptAs=as;G.promptAt=now+promptEvery(G.quality,G.halved);runPrompt();shown=G.action
 }
 onFrame(300,dt=>{
   if(w.game)G.objective=w.game.tick?.(dt)||'X · Return to Tallinn'

@@ -35,6 +35,10 @@ test('traffic rests on every tier, only out of the picture, away from the player
   const far=(RESTFAR+1)**2
   for(let l=0;l<5;l++){assert.ok(rests(l,true,far,1/60),'tier '+l);assert.ok(REST[l]<.1&&promptEvery(l)<90)}
   assert.equal(rests(0,true,far,1/25),true);assert.equal(rests(0,true,far,3/60),false,'on the sharp tiers every third frame of 60, every second of 25')
+  // B1982: with a picture's work over several frames they come 0.05 to 0.07 s apart: every second one is left out.
+  for(const gap of [.045,.05,.066]){assert.equal(rests(0,true,far,gap,0,true),true);assert.equal(rests(0,true,far,gap*2,1,true),false)}
+  assert.equal(rests(0,false,far,.05,0,true),false,'one in the picture never waits');assert.equal(rests(0,true,100,.05,0,true),false)
+  assert.ok(promptEvery(0,true)<90)
   assert.equal(rests(4,true,far,0,RESTS),false,'never for ever on a clock that stands')
   for(const [unseen,d2,since] of [[false,far,.02],[undefined,far,.02],[true,100,.02],[true,far,REST[4]],[true,far,-1]])assert.equal(rests(4,unseen,d2,since),false)
 })
