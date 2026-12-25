@@ -277,6 +277,8 @@ E in the ring lets the player speak too: three choices each for yesterday, today
 
 **The cover** (B1987; `node dev/cover.mjs`, [docs/cover.md](docs/cover.md)): the comic-panel cover picture, tall and wide, made anew from the running game; the wide one is `public/cover.jpg`, named in `index.html` as the picture of links to the game (`og:image`, with the address from `PUBLIC_ORIGIN`).
 
+**The main story, planned** (B2010; [docs/story.md](docs/story.md), in Estonian): the film's plot as 24 missions and 18 side missions all over Estonia for one to six players, with what exists, what is missing and the order of work. Nothing of it is in the game yet.
+
 **The film** (B1999; `dev/film/`, `node dev/trailer.mjs serve --film`, [docs/film.md](docs/film.md)): a story film shot in the running game with the trailer's camera: people of a cast who walk, talk and look at each other, scooters with numbers, synthetic voices, its own music and subtitles. A chapter is plain data (`dev/film/ptk/01.js`) and its staging (`01-kaadrid.js`); the screenplay, the voices and the videos stay outside the repo.
 
 **The tour** (B1979; `node dev/tour.mjs`, [docs/tour.md](docs/tour.md)): goes round the towns, the named spots, the days with something of their own, the rooms and the starts of the missions, and lists every error with its place. `--quick` takes a minute and a half and is for everybody before a merge.
