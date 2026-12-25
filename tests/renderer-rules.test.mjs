@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {WEBGPU_DEFAULT_READY,modes,fallback,storeKey,known,chosen,wantsWebGPU,decide,isWebGPU,fitVertex,opening,turnedDown,unfinished,readStart,withRenderer,platformOf,rendererFor} from '../public/renderer-rules.js'
 
-const src=name=>readFileSync(new URL('../public/'+name,import.meta.url),'utf8')
+const src=name=>readFileSync(new URL('../public/'+name,import.meta.url),'utf8').replaceAll('\r\n','\n') // a Windows checkout
 const all={gpu:true,adapter:true,loaded:true,init:true,backend:true}
 
 test('the modes, auto by default, and WebGPU not yet the default', () => {
