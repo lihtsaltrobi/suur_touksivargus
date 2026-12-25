@@ -116,7 +116,17 @@ const seed=h=>Math.abs(Math.imul(Math.round(h.x*10),73856093)^Math.imul(Math.rou
 // Lime plaster in the colours of Pikk, Lai and Vene streets.
 const plasters=[0xf1e6c8,0xe9cf9a,0xe6bd8d,0xdda68f,0xc9d3c2,0xb9c9cf,0xefe9dc,0xe6c7b5,0xdcd0a6,0xd3bf9b,0xe8d9b4,0xd8b2a0]
 const tiles=[0xc4573a,0xb84a32,0xcf6a45,0xa8452f,0xc96541]
+// B1998: the houses on the edge of Toompea begin low on its slope, so windows went down the whole rock wall under them, and
+// the castle's west side was six rows of the same window: a block of flats. foot: metres of limestone wall over the floor, with
+// no window in it. The castle: a high wall with slits, over it two tall storeys, each wing in a plaster of its own.
+const LIMESTONE=0xe6dcc6
+const CLIFF=new Map(Object.entries({
+  '208,169':{foot:15,tone:0xecd6a6},'175,199':{foot:11,tone:0xe2bda2},'180,301':{foot:17,tone:0xefe2c4}, // the castle
+  '431,105':{foot:12.6},'368,210':{foot:10.8},'398,151':{foot:5.3},'448,47':{foot:5.1},'334,213':{foot:3.1},'391,190':{foot:2.6}}))
+export const slopeOf=h=>CLIFF.get(Math.round(h.x)+','+Math.round(h.z))
+export const stoneTone=(h,strip)=>slopeOf(h)&&(strip===row.stone||strip===row.slit)?LIMESTONE:frontTone(h)
 export function frontTone(h){
+  const own=slopeOf(h)?.tone;if(own)return own
   if(h.kind===kinds.fort||h.kind===kinds.hall)return 0xe6dcc6
   const c=h.colour,light=c<0?0:(.3*(c>>16)+.59*(c>>8&255)+.11*(c&255))
   return light>110?c:h.kind===1?0xf0e9da:plasters[seed(h)%plasters.length]
@@ -132,6 +142,13 @@ export function fronts(h,width,low,high,blind){
     return Array.from({length:n},(_,i)=>({low:low+i*d,high:low+(i+1)*d,row:pick(i,n),bays}))
   }
   if(h.kind===kinds.fort)return split(5,i=>i%2||low>1?row.slit:row.stone,Math.max(1,Math.round(width/3)))
+  const slope=slopeOf(h)
+  if(slope&&low<slope.foot-.5){
+    const top=high-slope.foot<2.4?high:slope.foot,n=Math.max(1,Math.round((top-low)/5)),d=(top-low)/n,bays=Math.max(1,Math.round(width/3))
+    const wall=Array.from({length:n},(_,i)=>({low:low+i*d,high:low+(i+1)*d,row:slope.tone&&i===n-1&&n>1?row.slit:row.stone,bays}))
+    return top===high?wall:[...wall,...fronts(h,width,top,high)]
+  }
+  if(slope?.tone)return split(4.4,()=>row.hood,Math.max(1,Math.round(width/4.4)))
   if(h.kind===kinds.church){
     if(tall<4||width<3)return [{low,high,row:row.plain,bays:1}]
     return tall<17?[{low,high,row:row.gothic,bays:Math.max(1,Math.round(width/4.5))}]:split(10,(i,n)=>i===n-1?row.belfry:i?row.plain:row.gothic,Math.max(1,Math.round(width/4.5)))

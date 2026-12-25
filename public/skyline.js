@@ -19,7 +19,7 @@ import {farShader} from './water-look-rules.js'
 import {noise,dither} from './fade-art.js'
 import {unpackFar,farOrder,FAR_TOWN} from './oldtown-far-rules.js'
 import {inOldTown} from './oldtown-rules.js'
-import {decode,pick,standing,budget,ownHouse,panes,RED,GLASS,GLASS_SHARE,REPICK,palette,COLOUR,RED_ROOF,OLD,BLIND,glsl,zone,turn,viewOf,SQUEEZE,BLUE,BLUE_OVER,HAZE,WINDOW,windowDensity,standingTiles,MASK,ALOFT,SEAM,seam,FINE,fineGround,NEAREST,groundIndex,COVER} from './skyline-rules.js'
+import {decode,pick,standing,budget,ownHouse,panes,RED,GLASS,GLASS_SHARE,ROCK,REPICK,palette,COLOUR,RED_ROOF,OLD,BLIND,glsl,zone,turn,viewOf,SQUEEZE,BLUE,BLUE_OVER,HAZE,WINDOW,windowDensity,standingTiles,MASK,ALOFT,SEAM,seam,FINE,fineGround,NEAREST,groundIndex,COVER} from './skyline-rules.js'
 
 const F=v=>(+v).toFixed(4)
 const uniforms={skyNight:{value:0},skySnow:cover.snow,skyOrigin:{value:new T.Vector2()},skyRowsA:{value:new T.Vector4()},skyRowsB:{value:new T.Vector4()},skySeam:{value:new T.Vector2()},skyZone:{value:new T.Vector2(1e4,2e4)},skyFrom:{value:new T.Vector4()},skyTo:{value:new T.Vector4()},skyTurn:{value:1},fadeFrame:dither,skyGround:{value:budget(0).ground},waves,waterState,time:tide}
@@ -135,6 +135,7 @@ ${glsl}`).replace('#include <clipping_planes_fragment>',`#include <clipping_plan
 	}
 #ifdef SKY_WINDOWS
 	// B1963: windows by day: dark glass in the wall, a pane as wide as its share of the pixel (skyline-rules.js panes).
+	else if(vSkyFace.z>.5&&vSkyFace.y<0.)diffuseColor.rgb=vec3(${ROCK.map(F).join(',')}); // B1998: the rock wall under it
 	else if(vSkyFace.z>.5)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(${GLASS.map(F).join(',')}),${F(GLASS_SHARE)}*skyPane(vSkyFace));
 #endif
 #endif`).replace('#include <opaque_fragment>',`#include <opaque_fragment>
@@ -173,12 +174,12 @@ ${glsl}`).replace('#include <clipping_planes_fragment>',`#include <clipping_plan
 		// B1744: in the old town few, small and warm ones.
 		float old=step(1.5,vSkyFace.z),lit=skyNight*mix(1.,${F(WINDOW.old)},old);
 		// A window smaller than a pixel would flicker: far off the wall glows with the share lit instead.
-		float on=mix(step(skyHash(vec3(id,vSkySeed)),lit)*step(.5,id.y),lit*.85,smoothstep(.3,.8,max(fwidth(cell.x),fwidth(cell.y))))*skyPane(vSkyFace);
+		float on=mix(step(skyHash(vec3(id,vSkySeed)),lit)*step(.5,id.y),lit*.85,smoothstep(.3,.8,max(fwidth(cell.x),fwidth(cell.y))))*skyPane(vSkyFace)*step(0.,vSkyFace.y);
 		gl_FragColor.rgb+=mix(vec3(1.,.74,.42),vec3(1.,.62,.28),old)*on*${F(WINDOW.lit)}*(1.-.7*skyLit*skyLit); // B1715: lights carry through the thinner part of the haze
 	}
 #endif`)
   }
-  m.customProgramCacheKey=()=>'b1963-skyline-'+kind
+  m.customProgramCacheKey=()=>'b1998-skyline-'+kind
   return m
 }
 // A unit box standing on its base, without the bottom; an eight-sided point on its base, open below.

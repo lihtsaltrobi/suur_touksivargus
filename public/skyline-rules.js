@@ -438,7 +438,7 @@ export const windowDensity=({home=0,office=0}={})=>clamp(home*.6+office*.35,0,.5
 const f=v=>(+v).toFixed(4)
 // B1963: by day too: dark glass, `GLASS_SHARE` of it, over the plaster. The colours are what the near houses' pictures come to on the
 // average (linear): red tiles with the shade between them, a pane with its bars.
-export const RED=[.40,.075,.035],GLASS=[.05,.065,.085],GLASS_SHARE=.8,OLD_WINDOW={storey:3.3,bay:2.9}
+export const RED=[.40,.075,.035],ROCK=[.36,.29,.19],GLASS=[.05,.065,.085],GLASS_SHARE=.8,OLD_WINDOW={storey:3.3,bay:2.9}
 // skyCell: a wall's place in bays and storeys. skyPane: how much of the pixel is window, 0-1: the pane's edges are as soft as a pixel is
 // wide, and where a bay is hardly a pixel wide the wall takes the windows' mean, so nothing flickers.
 export const panes=`

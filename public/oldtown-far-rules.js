@@ -4,6 +4,7 @@
 // (public/oldtown-far.bin, gzip) and the order they are drawn in.
 //   'OTF1', u32 houses, then per house: i32 x, i32 z (dm), i16 ground (dm, the game's height), u8 kind, 3 × u8 wall, 3 × u8 roof colour,
 //   u16 wall triangles, u16 roof triangles, u16 flat roof triangles (the last of them), and the corners: i16 x, y, z (dm from its middle and floor)
+import {slopeOf} from './oldtown-rules.js'
 export const NARROW=16 // a wall tower this high stays the skyline's pointed box
 // Its middle, and how far off it is still drawn.
 export const FAR_TOWN={x:570,z:10,reach:14000,half:800}
@@ -22,7 +23,8 @@ export function packFar(houses){
   return {bytes:new Uint8Array(v.buffer),triangles}
 }
 // Into the attributes of one mesh, three corners a triangle: position; normal and tint (bytes, four each: that is what the GPU reads); middle: the house's middle and floor (it takes over from its
-// real house as a whole); wall: metres along the wall and up from the floor, what it is (1 a house's wall with windows, 0 a wall without,
+// real house as a whole); wall: metres along the wall and up from the floor (on the edge of Toompea from the top of the rock wall, below
+// it negative: stone, no windows; the castle's in steps as wide as the others', B1998), what it is (1 a house's wall with windows, 0 a wall without,
 // -1 a tiled or metal roof, -2 a flat one). houses: {x, z, first, count} in corners.
 export function unpackFar(bytes){
   const v=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength)
@@ -36,6 +38,8 @@ export function unpackFar(bytes){
     const x=v.getInt32(o,true)/10,z=v.getInt32(o+4,true)/10,y=v.getInt16(o+8,true)/10,kind=v.getUint8(o+10),paint=[11,14].map(a=>[0,1,2].map(c=>v.getUint8(o+a+c)))
     const walls=v.getUint16(o+17,true),roofs=v.getUint16(o+19,true),flat=v.getUint16(o+21,true);o+=HEAD
     houses.push({x,z,first:i,count:(walls+roofs)*3})
+    const slope=slopeOf({x,z}),wide=slope?.tone?2.9/4.4:1,tall=slope?.tone?3.3/4.4:1
+    if(slope?.tone)paint[0]=[slope.tone>>16,slope.tone>>8&255,slope.tone&255]
     for(let t=0;t<walls+roofs;t++){
       const at=i*3,roof=t>=walls,level=t>=walls+roofs-flat
       for(let c=0;c<3;c++,i++,o+=6){
@@ -43,7 +47,7 @@ export function unpackFar(bytes){
         position[i*3]=x+p[0];position[i*3+1]=y+p[1];position[i*3+2]=z+p[2]
         middle[i*3]=x;middle[i*3+1]=y;middle[i*3+2]=z
         const q=level?[119,117,122]:paint[roof?1:0],light=paler[roof&&!level?1:0];tint[i*4]=light[q[0]];tint[i*4+1]=light[q[1]];tint[i*4+2]=light[q[2]];tint[i*4+3]=255
-        wall[i*3+1]=p[1];wall[i*3+2]=roof?level?-2:-1:kind?0:1
+        wall[i*3+1]=(p[1]-(slope?.foot??0))*tall;wall[i*3+2]=roof?level?-2:-1:kind?0:1
       }
       const e=[0,1,2].map(c=>position[at+3+c]-position[at+c]),f=[0,1,2].map(c=>position[at+6+c]-position[at+c]),m=[e[1]*f[2]-e[2]*f[1],e[2]*f[0]-e[0]*f[2],e[0]*f[1]-e[1]*f[0]],l=Math.hypot(...m)||1
       for(let c=0;c<3;c++)for(let q=0;q<3;q++)normal[(i-3+c)*4+q]=Math.round(m[q]/l*127)
@@ -51,6 +55,7 @@ export function unpackFar(bytes){
         const u=position[at+6]-position[at],w=position[at+8]-position[at+2],u2=position[at+3]-position[at],w2=position[at+5]-position[at+2]
         let [a,b]=u*u+w*w>u2*u2+w2*w2?[u,w]:[u2,w2];const l=Math.hypot(a,b)||1;a/=l;b/=l;if(a<0||a===0&&b<0){a=-a;b=-b}
         for(let c=0;c<3;c++)wall[at+c*3]=(position[at+c*3]-x)*a+(position[at+c*3+2]-z)*b
+        if(wide!==1)for(let c=0;c<3;c++)wall[at+c*3]*=wide
       }
     }
   }

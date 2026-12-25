@@ -9,7 +9,7 @@ import {within} from './roadway.js'
 import {maskFor,glowing} from './lit-windows.js'
 import {own,HOME,SHOP} from './night-rules.js'
 import {oldTownRooms} from './room-rules.js'
-import {roofHeight,kinds,covers,fronts,row,roofTone,frontTone,spires,toomas,toomasAt,toomasTurn} from './oldtown-rules.js'
+import {roofHeight,kinds,covers,fronts,row,roofTone,frontTone,slopeOf,stoneTone,spires,toomas,toomasAt,toomasTurn} from './oldtown-rules.js'
 import {wind} from './grove.js'
 import {grimy} from './grime.js'
 import {wetted} from './wet.js'
@@ -179,7 +179,7 @@ export function oldTown(kits=null){
     // Returns the roof's height under a pair of feet, as facades.js does.
     draw(house){return finish(this.drawing(house))},
     *drawing(house){
-      const {x:ox,z:oz,kind}=house,y0=house.ground,paint=tone(frontTone(house))
+      const {x:ox,z:oz,kind}=house,y0=house.ground,paint=tone(frontTone(house)),slope=slopeOf(house),rock=slope&&tone(stoneTone(house,row.stone))
       foot=y0;grime=kind===kinds.fort?OLD_TOWN.fort:OLD_TOWN.house;seed=seedOf(ox,oz)
       wearKind=kindIndex(kind===kinds.fort?OLD_TOWN_KIND.fort:OLD_TOWN_KIND.house);wc=wearCode(wearKind);wearTop=y0
       for(let i=5;i<house.walls.length;i+=7)wearTop=Math.max(wearTop,y0+house.walls[i]/10)
@@ -187,11 +187,11 @@ export function oldTown(kits=null){
         if(late())yield
         const [ax,az,bx,bz,low,high,blind]=house.walls.slice(i,i+7).map((v,k)=>k<6?v/10:v)
         const a=[ox+ax,oz+az],b=[ox+bx,oz+bz],width=Math.hypot(ax-bx,az-bz)
-        if(low<.5)quad(a,b,y0-4,y0+low,kind===kinds.fort?row.stone:row.plain,1,paint,true)
+        if(low<.5)quad(a,b,y0-4,y0+low,kind===kinds.fort||slope?row.stone:row.plain,1,slope?rock:paint,true)
         const n=kits&&kind!==kinds.fort&&kind!==kinds.church?outward(house,a,b,width):null
         const rows=fronts(house,width,low,high,blind)
         for(const f of rows){
-          quad(a,b,y0+f.low,y0+f.high,f.row,f.bays,paint,f.low<.5)
+          quad(a,b,y0+f.low,y0+f.high,f.row,f.bays,slope&&(f.row===row.stone||f.row===row.slit)?rock:paint,f.low<.5)
           if(n){kits.house(y0,grime,seed);wallDetails(kits,{a,b,low:y0+f.low,high:y0+f.high,strip:f.row,bays:f.bays,n,foot:y0,old:true,free:(x,z,m)=>clearOfPlaces(x,z,house.blocks[0]?.line||[],kits.places,within)&&!kits.blocked?.(x+m[0]*1.6,z+m[1]*1.6)})}
         }
         // B1279: a downpipe at a corner of a share of the walls, and nothing more in the Old Town.

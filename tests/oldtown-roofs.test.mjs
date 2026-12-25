@@ -7,7 +7,7 @@ import {roofed,shell,steps,clip,inside,areaOf,at,outline,surface,ways} from '../
 import {ARCH,arched,lining} from '../tools/oldtown-arches.mjs'
 import {mapped} from '../tools/tidy-oldtown.mjs'
 import {packFar,unpackFar,farOrder} from '../public/oldtown-far-rules.js'
-import {unpack,covers} from '../public/oldtown-rules.js'
+import {unpack,covers,fronts,row,slopeOf,stoneTone,frontTone} from '../public/oldtown-rules.js'
 import {ownHouse,PITCHED,panes} from '../public/skyline-rules.js'
 
 const box=(x0,z0,x1,z1)=>[[x0,z0],[x1,z0],[x1,z1],[x0,z1]]
@@ -159,4 +159,19 @@ test('B1963: the packed far town is small, stands where the houses stand and has
   // A wall tower and a spire's shaft stay the skyline's own.
   const b={w:[8,20,9],d:[8,12,9],h:[24,12,40],tone:[PITCHED,PITCHED,0]};assert.deepEqual([0,1,2].map(k=>ownHouse(b,k)),[false,true,false])
   assert.match(panes,/float skyPane\(vec3 face\)/)
+})
+test('B1998: a house on the edge of Toompea has a rock wall without windows under it, near and far off',()=>{
+  const real=houses.map(unpack),edge=real.filter(slopeOf),blank=[row.stone,row.slit]
+  assert.equal(edge.length,9) // every one named in the table stands in the town
+  const f=unpackFar(new Uint8Array(gunzipSync(readFileSync(new URL('../public/oldtown-far.bin',import.meta.url)))))
+  for(const h of edge){
+    const {foot}=slopeOf(h),rows=fronts(h,20,0,h.top,0)
+    assert.equal(rows[0].low,0);assert.ok(Math.abs(rows.at(-1).high-h.top)<1e-9);rows.slice(1).forEach((r,i)=>assert.ok(Math.abs(r.low-rows[i].high)<1e-9,'no gap'))
+    for(const r of rows)assert.equal(blank.includes(r.row),r.high<foot+.01,r.low+' to '+r.high+' of '+foot)
+    assert.notEqual(stoneTone(h,row.stone),frontTone(h))
+    const far=f.houses.find(o=>slopeOf(o)===slopeOf(h));assert.ok(far)
+    let low=Infinity;for(let i=far.first;i<far.first+far.count;i++)if(f.wall[i*3+2]===1)low=Math.min(low,f.wall[i*3+1])
+    assert.ok(low<-2,'the far one has the wall too: '+low)
+  }
+  const other=real.find(h=>!slopeOf(h)&&!h.kind);assert.ok(!blank.includes(fronts(other,20,0,12,0)[0].row))
 })
