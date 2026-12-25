@@ -128,6 +128,8 @@ const state={on:false},stats={want:'off',on:false,shown:0,held:0,reason:'',think
 let kept=null,depth=null,coming=null,valid=false,room=''
 const size=new T.Vector2(),last={vp:new T.Matrix4(),inverse:new T.Matrix4(),at:new T.Vector3(),turn:new T.Quaternion(),fov:0}
 const seen=[]
+// Whether the pictures may be halved here at all.
+export const mayHalve=()=>stats.want!=='off'
 onSetup(()=>{
   stats.want=isWebGPU(renderer)?'off':wish(read(),location.search,navigator.userAgent)
   canvas?.addEventListener('webglcontextrestored',()=>{kept=program=null;valid=false})

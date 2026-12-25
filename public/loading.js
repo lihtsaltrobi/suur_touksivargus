@@ -7,6 +7,7 @@
 import {onSetup,onFrame,onUi,onKey,testApi,G,p,w,town} from './game.js'
 import {cityReady,progress,start,step,shown,caption,jumped,relaxed,pictureWait} from './loading-rules.js'
 import {ahead,current} from './precompile.js'
+import {first} from './portions.js'
 import {patience} from './patient-rules.js'
 
 let el=null,state=null,last=null
@@ -65,6 +66,12 @@ onFrame(101,()=>{
       if(now-okAt<pictureWait&&!pictured.ready()){show();G.stop=Math.max(G.stop||0,performance.now());return}
       drawable=true
     }
+    // B1982: then the picture itself, a portion at a time (portions.js), and the screen lifts after it.
+    if(ok&&!whole){
+      const {draw,done}=first(now)
+      whole=done
+      if(!done){show();if(!draw)G.stop=Math.max(G.stop||0,now);return}
+    }
   }
   // Ready on the first look: no screen at all.
   if(!state.visible&&ok)return end()
@@ -75,7 +82,7 @@ onFrame(101,()=>{
   if(!state.ready)G.stop=Math.max(G.stop||0,performance.now())
 })
 const show=()=>{if(!state.visible){state.visible=true;screen().hidden=false;draw()}}
-let made=null,pictured=null,seen=-1,okAt=0,drawable=false
+let made=null,pictured=null,seen=-1,okAt=0,drawable=false,whole=false
 onUi(5,()=>{if(state?.visible)draw()})
 // Keys wait too, so nothing starts behind the screen; F2 (bugs.js, 5) still reports a bug.
 onKey(6,()=>loading())

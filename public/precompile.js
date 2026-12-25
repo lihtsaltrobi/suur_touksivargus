@@ -7,7 +7,7 @@
 // scene back; the driver then builds the programs in the background (KHR_parallel_shader_compile), and three.js keeps
 // them by key, so the switch later finds them made. ahead() does all the variants once the loading screen has
 // lifted (loading.js); a switch during play also waits for its programs before it happens (skylight.js).
-import {WebGLRenderTarget} from './vendor/three.module.min.js'
+import {WebGLRenderTarget,MeshDepthMaterial} from './vendor/three.module.min.js'
 import {renderer,scene,camera,testApi} from './game.js'
 import {isWebGPU} from './renderer-rules.js'
 import {pending,settled,built,combos,kindOf,relit,meet,castSide} from './precompile-rules.js'
@@ -87,15 +87,25 @@ export function drawable(pairs,late=20000){
 // empty shader cache it stood still for up to 10 s. add() makes those of what has come since; ready() is true once the
 // driver has built every program made so far and each has had its first questions (precompile-rules.js meet).
 const met=new WeakSet()
+// B1982: programs that no mesh of the scene has and play needs within seconds: the passes over the picture, the hand with the
+// phone. make() asks for them (renderer.compile); off(make) with a picture as the target, which is part of the program:
+// it is given other colours than the screen.
+const passes=[]
+export const early=make=>{passes.push(make)}
+export function off(make){
+  const target=renderer.getRenderTarget()
+  renderer.setRenderTarget(map??=new WebGLRenderTarget(1,1))
+  try{make()}finally{renderer.setRenderTarget(target)}
+}
 export function current(){
   if(isWebGPU(renderer))return {add(){},ready:()=>true}
   let from=0,soon=false
   const make=f=>{const n=renderer.info.programs.length;f();if(renderer.info.programs.length>n)from=performance.now()+quiet}
   // The states met within seconds of play in the light in use (the cross-fade of the figures and the cars), once the
   // rest is built.
-  const near=()=>{for(const v of variants)if(v.alone)compileAs(v.apply)}
+  const near=()=>{for(const v of variants)if(v.alone)compileAs(v.apply);for(const make of passes)make()}
   return {
-    add(){make(()=>renderer.compile(scene,camera))},
+    add(){make(()=>{renderer.compile(scene,camera);casts(scene)})},
     ready:()=>performance.now()>=from&&renderer.info.programs.every(built)&&(soon||(soon=true,make(near),performance.now()>=from))&&meet(renderer.info.programs,met,q=>{q.getUniforms();q.getAttributes();stats.met++}),
   }
 }
@@ -104,15 +114,19 @@ export function current(){
 // the shadow map had its made in the frame, 0.05 to 0.5 s. Made here for what is under root, one of each kind; returns
 // the materials to wait for (unseen.js warm). The shadow pass draws without a scene (no fog, no environment) and into a map:
 // another colour space and no tone mapping, so a target is set here too.
-const cast=new WeakMap()
+// B1982: and those of all the rest. three.js draws them with a depth material of its own (WebGLShadowMap, a plain
+// MeshDepthMaterial with the thing's side; its picture only where that cuts holes, patient.js); one just like it here has
+// the same programs.
+const cast=new WeakMap(),simple=new MeshDepthMaterial()
 let bare=null,map=null
 export function casts(root){
   if(isWebGPU(renderer))return []
   const fresh=[]
   root.traverse(o=>{
-    const m=o.customDepthMaterial
-    if(!m||!o.castShadow||!o.material||Array.isArray(o.material))return
-    const side=castSide(o.material),kind=kindOf(o)+side
+    if(!o.castShadow||!o.material||!(o.isMesh||o.isPoints||o.isLine)||Array.isArray(o.material))return
+    const m=o.customDepthMaterial||simple,q=o.material
+    if(m===simple&&(q.displacementMap||q.clipShadows))return
+    const side=castSide(q),kind=kindOf(o)+side+(m===simple?[q.alphaTest>0&&!!q.map&&q.map.channel,q.alphaTest>0&&!!q.alphaMap&&q.alphaMap.channel,q.alphaTest>0]:'')
     if(!cast.has(m))cast.set(m,new Set())
     if(cast.get(m).has(kind))return
     cast.get(m).add(kind);fresh.push([o,m,side])
@@ -125,7 +139,8 @@ export function casts(root){
     for(const [o,m,side] of fresh){
       const material=o.material,own=m.side
       o.material=m;m.side=side
-      try{renderer.compile({traverse:fn=>fn(o),traverseVisible(){}},camera,bare)}finally{o.material=material;m.side=own}
+      if(m===simple&&material.alphaTest>0){m.map=material.map;m.alphaMap=material.alphaMap;m.alphaTest=material.alphaTest}
+      try{renderer.compile({traverse:fn=>fn(o),traverseVisible(){}},camera,bare)}finally{o.material=material;m.side=own;if(m===simple){m.map=m.alphaMap=null;m.alphaTest=0}}
     }
   }finally{renderer.setRenderTarget(target)}
   return [...new Set(fresh.map(([,m])=>m))]

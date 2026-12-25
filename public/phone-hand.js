@@ -10,6 +10,7 @@ import {colors} from './art.js'
 import {fitOf,kits,shades} from './appearance.js'
 import {skinTones} from './join-tabs-rules.js'
 import {perMetre,wide,eye} from './phone-view-rules.js'
+import {built} from './precompile-rules.js'
 
 // ---- The colours: as person-art.js dresses the figure. sleeve null: a bare arm.
 export function lookOf(look=0,profile={}){
@@ -138,6 +139,18 @@ export function draw(renderer,{width,height},rect){
     over.uniforms.map.value=target.texture;over.uniforms.at.value.set(x0/width*2-1,1-y1/height*2,x1/width*2-1,1-y0/height*2)
     renderer.setRenderTarget(before);renderer.render(flat,lens);count()
   }finally{renderer.setRenderTarget(before);renderer.setClearColor(old,alpha);renderer.autoClear=auto;Object.assign(renderer.info.render,info)}
+}
+// B1982: whether the two small shaders are built, asked for by the first call: the first drawing of the hand stopped the
+// frame for them. After dress().
+let asked=0
+export function prepared(renderer){
+  if(!asked){
+    asked=performance.now()+300 // no question before that: the answer waits for all that is queued (precompile.js quiet)
+    const before=renderer.getRenderTarget(),small=new T.WebGLRenderTarget(1,1)
+    try{renderer.setRenderTarget(small);renderer.compile(scene,view);renderer.setRenderTarget(null);renderer.compile(flat,lens)}
+    finally{renderer.setRenderTarget(before);small.dispose()}
+  }
+  return performance.now()>=asked&&[skin,over].every(m=>built(renderer.properties.get(m).currentProgram))
 }
 export function free(){target?.dispose();target=null;drawn=''}
 export const facts=()=>({...held,target:target&&[target.width,target.height],corners:mesh?.geometry.attributes.position.count||0})

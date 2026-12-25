@@ -19,7 +19,8 @@
 // The HUD is HTML over the canvas and untouched; the exposure (B1307) reads the canvas after step 4, the sharpening
 // and the grade stay CSS on the canvas. Photos (snaps.js) are drawn with draw() too.
 import {modes,labels,known,active,storeKey,settings,levels,gate} from './bloom-rules.js'
-import {deepOf} from './between.js' // B1982
+import {deepOf,mayHalve} from './between.js' // B1982
+import {early,off} from './precompile.js'
 import {cut,inPieces,forget} from './slices.js'
 import {T} from './art.js'
 import {level} from './quality.js'
@@ -104,6 +105,8 @@ function run(material,to){
   renderer.render(flat,lens)
 }
 const look={mode:'off',ao:'off',taa:false,fog:false,settings:null}
+// B1982: the last pass into the picture between.js keeps: made by the first one that was drawn, 0.1 s in the middle of play.
+early(()=>{if(mayHalve())off(()=>{quad.material=join;renderer.compile(flat,lens)})})
 // The city drawn to the screen, with the bloom when it is on (main.js via unseen.js show(), snaps.js).
 export function draw(){
   // B1673: these passes are WebGL render targets and GLSL; under WebGPU the city goes straight to the screen until

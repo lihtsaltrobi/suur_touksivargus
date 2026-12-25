@@ -104,6 +104,7 @@ onSetup(()=>{
       if(!list&&!isWebGPU(renderer))return setTimeout(early,10000) // a slow start: once more
       if(!list||isWebGPU(renderer)||at)return
       hand.dress(hand.lookOf(p.look,p.profile||{}),Math.min(720,innerHeight-110),lightNow)
+      if(!hand.prepared(renderer))return setTimeout(early,400)
       hand.rig.position.set(0,-9999,0);hand.draw(renderer,{width:innerWidth,height:innerHeight},[0,0,8,8]);hand.free()
     })
   }
