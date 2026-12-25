@@ -83,7 +83,7 @@ ${glsl}`).replace('#include <beginnormal_vertex>',`#include <beginnormal_vertex>
 	vSkyAt=(modelMatrix*vec4(transformed,1.)).xz;vSkyTaken=0.;
 #endif
 #ifdef SKY_TOWN
-	vSkyUp=step(skyWall.z,-.5);
+	vSkyUp=step(skyWall.z,-.5)*(skyWall.z>-1.5?.7:1.); // B2006: the slopes hold less snow than a flat roof, as near by (winter.js tiles)
 	vSkyFace=vec3(skyWall.xy,skyWall.z>.5?2.:0.);
 	vSkySeed=fract(skyHouse.x*.01371+skyHouse.z*.02913)*61.+floor(normal.x*2.+.5)*2.+floor(normal.z*2.+.5);
 #elif defined(SKY_WINDOWS)
@@ -131,7 +131,7 @@ ${glsl}`).replace('#include <clipping_planes_fragment>',`#include <clipping_plan
 #ifndef SKY_TOWN
 		diffuseColor.rgb=vSkyRoof>.5?vec3(${RED.map(F).join(',')}):diffuseColor.rgb*.62;
 #endif
-		diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.8,.84,.9),skySnow*.85);
+		diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.8,.84,.9),skySnow*.85*vSkyUp);
 	}
 #ifdef SKY_WINDOWS
 	// B1963: windows by day: dark glass in the wall, a pane as wide as its share of the pixel (skyline-rules.js panes).
@@ -179,7 +179,7 @@ ${glsl}`).replace('#include <clipping_planes_fragment>',`#include <clipping_plan
 	}
 #endif`)
   }
-  m.customProgramCacheKey=()=>'b1998-skyline-'+kind
+  m.customProgramCacheKey=()=>'b2006-skyline-'+kind
   return m
 }
 // A unit box standing on its base, without the bottom; an eight-sided point on its base, open below.

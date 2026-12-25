@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {T,dispose} from '../public/art.js'
 import {KINDS,evergreen,form,fromTags,placeOf,settingOf,choose,rowKind,limit,most,grove as groveField,parkShare,CLEARING,
-  understory,sapling,CAP,isFill,CLEAR,ROW,streetSpot,rowSeed,look,crownColour,autumn,leafColour,browned,bushColours,SNOW} from '../public/tree-rules.js'
+  understory,sapling,CAP,isFill,CLEAR,ROW,streetSpot,rowSeed,look,crownColour,autumn,leafColour,browned} from '../public/tree-rules.js'
 import {tagsOf} from '../public/ads-rules.js'
 import {plantings,SIDE,FOREST,PARK} from '../public/landcover-rules.js'
 import {fill} from '../tools/greenery.mjs'
@@ -216,7 +216,6 @@ test('B1277: autumn crowns in the species\' colours, bare broadleaf trees with s
     assert.ok(dark.length>=40,kind+' far silhouette '+dark.length);assert.ok(dark.filter(v=>v<.3).length>dark.length/2,kind+' dark twig mass far off')
     dispose(w.g)
   }
-  assert.deepEqual(bushColours([1,2],'winter'),[0x5e4c40,SNOW]);assert.deepEqual(bushColours([1,2],'summer'),[1,2])
 })
 
 test('B1277: leaves and litter match the crowns: birch and linden yellow, maple red, pine sheds none',()=>{

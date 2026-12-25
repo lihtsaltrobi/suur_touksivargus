@@ -106,12 +106,16 @@ export function nearStrips(coast,i,j){
 // [x0,z0,x1,z1] in world metres, the quays from Kalasadam past Linnahall to the Old Harbour, Noblessner with
 // Lennusadam (tools/pack-harbour.mjs) and Pirita's yacht harbour with its quay down to the river; feather: metres over which a harbour's edge fades.
 export const HARBOURS={feather:15,boxes:[[700,-1300,2500,-300],[-450,-1950,320,-1450],[4700,-3690,5010,-2950]]}
+// B2006: a stretch inside a harbour's box that is no quay: the point east of Linnahall between its basin and the Old Harbour, a
+// bank of boulders dumped along the water (Maa-amet's aerial photo), waste ground with scrub behind it. boulders.js lays the stones.
+export const STONY=[[1150,-1290,1490,-1040]]
+const inBox=([x0,z0,x1,z1],x,z)=>Math.min(1,Math.max(0,Math.min(x-x0,x1-x,z-z0,z1-z)/HARBOURS.feather+.5))
 export function softAt(x,z){
   let hard=0
-  for(const [x0,z0,x1,z1] of HARBOURS.boxes){
-    const inside=Math.min(x-x0,x1-x,z-z0,z1-z)/HARBOURS.feather
-    hard=Math.max(hard,Math.min(1,Math.max(0,inside+.5)))
+  for(const b of HARBOURS.boxes){
+    hard=Math.max(hard,inBox(b,x,z))
   }
+  for(const b of STONY)hard=Math.min(hard,1-inBox(b,x,z))
   return 1-hard
 }
 // The shader's second channel: for land, its own softness; for water, that of the nearest land, smoothed along the

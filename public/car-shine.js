@@ -3,7 +3,7 @@
 // bakedGeometry) and shine() teaches a material to read it: dark glossy glass with a streak of the sky, lamps that
 // glow by their own colour from dusk on (lamps.js sets the level every frame) and paint with a little gloss.
 import * as T from './vendor/three.module.min.js'
-import {kindOf,lensGlow,skyIn,FIGURE,LENS,OFF,METAL,bare,CABIN} from './car-shine-rules.js'
+import {kindOf,lensGlow,skyIn,FIGURE,LENS,OFF,METAL,bare,CABIN,DRIVER} from './car-shine-rules.js'
 import {deep} from './light-rules.js'
 import {ENV_CLASS} from './skylight-rules.js'
 import {cityShader,PANE,BEND} from './mirror-rules.js'
@@ -94,11 +94,29 @@ float cabinSeats(vec3 p,vec3 i,float belt,float z){
   return min(min(cabinBlock(p,i,vec3(${g1(seat.out)},y,z),back),cabinBlock(p,i,vec3(${g1(-seat.out)},y,z),back)),
     min(cabinBlock(p,i,vec3(${g1(seat.out)},h,z),rest),cabinBlock(p,i,vec3(${g1(-seat.out)},h,z),rest)));
 }
+// B2006: a round thing of half sizes r at m: how upright its surface is where the ray meets it, and how far along that is.
+vec2 cabinRound(vec3 p,vec3 d,vec3 m,vec3 r){
+  vec3 o=(p-m)/r,e=d/r;float a=dot(e,e),b=dot(o,e),h=b*b-a*(dot(o,o)-1.);
+  if(h<0.)return vec2(0.,99.);
+  float t=(-b-sqrt(h))/a;return t<0.?vec2(0.,99.):vec2(normalize((o+e*t)/r).y,t);
+}
+// The driver of a tram and what stands round them, before the walls at a distance of far: the colour, and how far away it is.
+vec4 cabinDriver(vec3 p,vec3 d,vec3 i,float belt,float front,float back,float far){
+  vec4 seen=vec4(0.,0.,0.,far);float z=back-${g1(DRIVER.at.back)},y=mix(belt+${g1(DRIVER.at.belt)},${g1(DRIVER.at.high)},.5);
+  float t=cabinBlock(p,i,vec3(0.,belt-${g1(DRIVER.desk)},front+.4),vec3(1.1,.3,.24));if(t<seen.w)seen=vec4(${g3(DRIVER.colour.desk)},t);
+  t=cabinBlock(p,i,vec3(0.,y-.5,z+.24),vec3(.25,.42,.05));if(t<seen.w)seen=vec4(${g3(DRIVER.colour.seat)},t);
+  vec2 q=cabinRound(p,d,vec3(0.,y-.5,z+.03),${g3(DRIVER.body)});if(q.y<seen.w)seen=vec4(${g3(DRIVER.colour.coat)}*(.7+.5*q.x),q.y);
+  for(float s=-1.;s<2.;s+=2.){q=cabinRound(p,d,vec3(s*.25,y-.42,z-.2),${g3(DRIVER.arm)});if(q.y<seen.w)seen=vec4(${g3(DRIVER.colour.coat)}*(.75+.5*q.x),q.y);}
+  q=cabinRound(p,d,vec3(0.,y,z),${g3(DRIVER.head)});
+  if(q.y<seen.w)seen=vec4((q.x>.3||p.z+d.z*q.y>z+.04?${g3(DRIVER.colour.hair)}:${g3(DRIVER.colour.skin)})*(.8+.35*q.x),q.y);
+  return seen;
+}
 `
 const cabinFragment=`
 vec3 cabX=dFdx(vSpot),cabY=dFdy(vSpot),eyeX=dFdx(vViewPosition),eyeY=dFdy(vViewPosition),cabOut=vec3(0.);float cabShow=0.;
 if(carCabin>0.&&vShine>.5&&vShine<1.5&&vLens.x>.5){
-  cabShow=carCabin*(1.-smoothstep(${g1(CABIN.near)},${g1(CABIN.far)},length(vViewPosition)));
+  float cabDriver=step(${DRIVER.flag-.5},vLens.y);
+  cabShow=carCabin*(1.-smoothstep(mix(${g1(CABIN.near)},${g1(DRIVER.near)},cabDriver),mix(${g1(CABIN.far)},${g1(DRIVER.far)},cabDriver),length(vViewPosition)));
   if(cabShow>0.){
     vec3 en=cross(eyeX,eyeY),cn=normalize(cross(cabX,cabY));float det=max(dot(en,en),1e-24);
     vec3 d=normalize(dot(cross(eyeY,en),vViewPosition)/det*cabX+dot(cross(en,eyeX),vViewPosition)/det*cabY-dot(en,vViewPosition)/det*cross(cabX,cabY));
@@ -106,17 +124,25 @@ if(carCabin>0.&&vShine>.5&&vShine<1.5&&vLens.x>.5){
     vec2 box=floor(vLens.xy+.5);
     float belt=mod(box.x,64.)*${CABIN.step},top=floor(box.x/64.)*${CABIN.step},front=mod(box.y,128.)*${CABIN.along}-${CABIN.ahead},back=mod(floor(box.y/128.),128.)*${CABIN.along}-${CABIN.ahead},len=back-front;
     vec3 way=step(0.,d)*2.-1.,i=way/max(abs(d),vec3(1e-4)),p=vSpot;
-    float side=max(abs(p.x),.62);
+    float side=max(abs(p.x),mix(.62,${g1(DRIVER.side)},cabDriver));
     vec3 t=vec3(way.x*side-p.x,(way.y>0.?top+.02:belt-.8)-p.y,(way.z>0.?back:front)-p.z)*i;
     float far=max(min(min(t.x,t.y),t.z),0.),y=p.y+d.y*far;
     vec3 seen=t.y<=far&&way.y>0.?${g3(colour.roof)}:${g3(colour.trim)};
     // Out through the glass on the other side, or its frame.
     float open=t.y<=far?0.:smoothstep(belt+.02,belt+.05,y)*(1.-smoothstep(top-.09,top-.06,y));
+    if(cabDriver>.5){
+      // B2006: the wall to the saloon with its glass door, lit from the saloon after dark, and the driver before it.
+      vec2 on=p.xy+d.xy*far;float pane=step(abs(on.x),.38)*step(1.2,on.y)*step(on.y,2.25);
+      bool wall=way.z>0.&&t.z<=far;if(wall){open=0.;seen=mix(${g3(DRIVER.colour.wall)},${g3(DRIVER.colour.door)},pane);}
+      vec4 who=cabinDriver(p,d,i,belt,front,back,far);if(who.w<far){seen=who.rgb;open=0.;wall=false;}
+      cabOut=(seen*${g1(DRIVER.night)}+(wall?pane*.5:0.))*${g3(DRIVER.colour.lamp)}*carLamps.y*cabShow;
+    }else{
     if(way.z>0.&&t.z<=far)open*=step(16383.5,box.y);
     float sit=len<${g1(CABIN.short)}?cabinSeats(p,i,belt,front+${g1(CABIN.cab)}*len):min(cabinSeats(p,i,belt,front+${g1(CABIN.rows[0])}*len),cabinSeats(p,i,belt,front+${g1(CABIN.rows[1])}*len));
     if(sit<far){seen=${g3(colour.seat)};open=0.;}
-    cabOut=cabinOutside(normalize((vec4(-vViewPosition,0.)*viewMatrix).xyz))*open*${g1(CABIN.through)}*cabShow;
-    diffuseColor.rgb=mix(diffuseColor.rgb,seen*2.,cabShow);
+    }
+    cabOut+=cabinOutside(normalize((vec4(-vViewPosition,0.)*viewMatrix).xyz))*open*${g1(CABIN.through)}*cabShow;
+    diffuseColor.rgb=mix(diffuseColor.rgb,seen*(2.+1.4*cabDriver),cabShow); // B2006: a cab has glass all round, so more daylight in it
   }
 }`
 const lensLight=lampsOff=>`

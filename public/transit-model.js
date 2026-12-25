@@ -8,13 +8,14 @@ import {bytes} from './sport-model.js'
 import {group,wheel,box,bake,models as baked,bakedGeometry} from './art.js'
 import {shapes} from './transit-kinds-rules.js'
 import {PLAIN,GLASS,HEAD,TAIL,PAINT,LIT} from './car-shine-rules.js'
+import {tramCabs} from './tram-cab-rules.js'
 
 const files={bus:'bus.glb',tram:'tram.glb',coach:'coach.glb',train:'train.glb'},parts={}
 // The colours of the city's lines; trim: the belt under the windows.
 export const paints={1:{color:0x1f9e89,trim:0xf3efe2},2:{color:0x2d6fc8,trim:0xf3efe2},4:{color:0xd8432b,trim:0xf6d64a},old:{color:0xd8432b,trim:0xf3efe2}}
 // What each part is: its colour and its kind for the shared car material (car-shine-rules.js).
 const looks={
-  glass:[0x305477,LIT],screen:[0x1b2735,GLASS],head:[0xfff9e9,HEAD],tail:[0xff3638,TAIL],black:[0x1a1f28,PLAIN],dark:[0x3a4048,PLAIN],
+  glass:[0x305477,LIT],screen:[0x1b2735,GLASS],cabscreen:[0x1b2735,GLASS],cabside:[0x1b2735,GLASS],head:[0xfff9e9,HEAD],tail:[0xff3638,TAIL],black:[0x1a1f28,PLAIN],dark:[0x3a4048,PLAIN],
   grey:[0x8d949c,PLAIN],chrome:[0xdce9f6,PLAIN],white:[0xfff9e9,PLAIN],amber:[0xffad29,PLAIN],yellow:[0xffcb32,PLAIN],seam:[0x59636e,PLAIN],
   roof:[0xe9e5d8,PLAIN],well:[0x16171a,PLAIN],fold:[0x5f666e,PLAIN],fold2:[0x959ba2,PLAIN],tyre:[0x202329,PLAIN],rim:[0xc6ced6,PLAIN],hub:[0x59626c,PLAIN],
   lamp:[0xffffff,PLAIN],red:[0xd3202c,PLAIN],teal:[0x2fa9a8,PLAIN],door:[0xd8dad6,PLAIN]
@@ -28,11 +29,23 @@ const bodies={
   16:{file:'train'},32:{file:'train'} // trains-art.js puts these together
 }
 const wipes={1:[1.42,-6,.153,.85],2:[1.42,-6,.153,.85],long:[1.42,-4.4,.153,.85],4:[1.25,-4.71,.47,.62],old:[1.21,-4.43,.24,.58],8:[1.5,-6.8,.17,.95]}
+// B2006: the panes round a tram's driver as parts of their own (cabscreen, cabside), so that the shared car material shows the
+// cab and the driver in them (car-shine.js) and not a saloon's lit window. tram.py has the side ones among the saloon's glass:
+// the triangles before the cab's own back edge.
+function cabPanes(name,g){
+  const [,section,lod='',what]=/^(\w+?)_(lod\d_)?(\w+)$/.exec(name)||[],cab=tramCabs[section]
+  if(!cab||what!=='screen'&&what!=='glass')return [[name,g]]
+  if(what==='screen')return [[section+'_'+lod+'cabscreen',g]]
+  const flat=g.index?g.toNonIndexed():g,p=flat.attributes.position,rest=[],side=[]
+  for(let i=0;i<p.count;i+=3)(Math.max(p.getZ(i),p.getZ(i+1),p.getZ(i+2))<cab.side?side:rest).push(...p.array.slice(i*3,i*3+9))
+  const shape=list=>new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(list,3))
+  return [[name,rest],[section+'_'+lod+'cabside',side]].filter(([,l])=>l.length).map(([n,l])=>[n,shape(l)])
+}
 async function load(file){
   try{
     const {scene}=await new GLTFLoader().parseAsync(await bytes(files[file]),''),own=new Map()
     scene.updateMatrixWorld(true)
-    scene.traverse(m=>{if(m.isMesh){const g=m.geometry.clone().applyMatrix4(m.matrixWorld);g.deleteAttribute('normal');own.set(m.name,g)}})
+    scene.traverse(m=>{if(m.isMesh){const g=m.geometry.clone().applyMatrix4(m.matrixWorld);g.deleteAttribute('normal');for(const [name,shape] of cabPanes(m.name,g))own.set(name,shape)}})
     parts[file]=own;came.set(file,++models.count)
   }catch(e){console.warn('A Blender model ('+files[file]+') did not load, the hand-built one stands in:',e?.message||e)}
 }
@@ -47,7 +60,7 @@ export function add(o,file,prefix,own){
     if(!name.startsWith(prefix))continue
     const what=name.slice(prefix.length);if(what.includes('_'))continue
     const [colour,kind]=looks[what]||[0,PLAIN],m=new T.Mesh(geo,material(own?.[what]??colour))
-    m.userData.kind=what==='paint'?PAINT:kind;m.userData.shine=m.userData.kind;o.add(m)
+    m.userData.kind=what==='paint'?PAINT:kind;m.userData.shine=m.userData.kind;if(what==='cabscreen'||what==='cabside')m.userData.cab=tramCabs[prefix.split('_')[0]].box;o.add(m)
   }
   return o
 }

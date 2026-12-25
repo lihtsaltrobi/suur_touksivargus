@@ -247,11 +247,23 @@ export const browned=(c,share=.28)=>{
   const mix=(s,d)=>Math.round(s+(d-s)*share)
   return mix(c>>16&255,0x6a)<<16|mix(c>>8&255,0x4a)<<8|mix(c&255,0x28)
 }
-// A mapped shrub (verges.js: two balls, low and high, of bushLooks colours) by the season: autumn its turned
-// colours, winter bare twigs under snow, spring a fresher green.
-export function bushColours([low,high],season,v=0){
-  if(season==='autumn'){const list=autumn.bush;return [browned(list[v%5],.2),list[(v+2)%5]]}
-  if(season==='winter')return [0x5e4c40,SNOW]
-  if(season==='spring'){const s=SPRING.colour,mix=(c,d,f)=>Math.round(c+(d-c)*f),fresh=(c,f)=>mix(c>>16&255,s>>16&255,f)<<16|mix(c>>8&255,s>>8&255,f)<<8|mix(c&255,s&255,f);return [fresh(low,.2),fresh(high,.3)]}
-  return [low,high]
+// B2006: the mapped shrubs of a tile ([x,z] each) as bushes [x,z,'bush',size] of grove.js. Before, each was two balls, which in
+// winter, brown with a white side, read as boulders. tools/pack-verges.mjs fills a scrub area with one point every 10 m in even
+// rows, which looked like stones laid out on a field: there they now stand in thickets with open ground between, each
+// off its row (scatter), two together in the middle of a thicket. A point without a neighbour at that step (a single
+// shrub, the hedges of the city's register, every 5 m) stays where it is, a trimmed bush.
+export const SCRUB={step:10,off:4.4,scale:26,open:.42,thick:.6,size:[.6,1.25],pair:2.6,trimmed:[.55,.75]}
+export function shrubs(points){
+  const key=(x,z)=>Math.round(x*10)+','+Math.round(z*10),at=new Set(points.map(([x,z])=>key(x,z))),out=[]
+  const beside=(x,z,d)=>[-1,0,1].some(e=>at.has(key(x+d+e*.1,z))||at.has(key(x-d+e*.1,z)))
+  const between=([a,b],r)=>a+(b-a)*r
+  for(const [x,z] of points){
+    if(!beside(x,z,SCRUB.step)||beside(x,z,SCRUB.step/2)){out.push([x,z,'bush',between(SCRUB.trimmed,unit(x,z,51))]);continue}
+    const thick=grove(x,z,SCRUB.scale)
+    if(thick<SCRUB.open)continue
+    const u=x+(unit(x,z,52)*2-1)*SCRUB.off,v=z+(unit(x,z,53)*2-1)*SCRUB.off
+    out.push([u,v,'bush',between(SCRUB.size,unit(x,z,54))])
+    if(thick>SCRUB.thick){const a=unit(x,z,55)*Math.PI*2;out.push([u+Math.sin(a)*SCRUB.pair,v+Math.cos(a)*SCRUB.pair,'bush',between(SCRUB.size,unit(x,z,56))])}
+  }
+  return out
 }

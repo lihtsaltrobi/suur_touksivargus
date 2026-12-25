@@ -603,18 +603,20 @@ const patches={
     // out that it is multiplied by nought.
     if(!cover.snow.value)s.fragmentShader=s.fragmentShader.replace(/ *\/\/ <winter\n[^]*?\/\/ winter>\n/g,'')
   },
-  // Faces turned to the sky: flat and pitched roofs.
+  // Faces turned to the sky: flat and pitched roofs. B2006: after the corners' colour: laid under it the snow was multiplied by
+  // the roof's own tone, so on red tiles it was as red as they are.
   roof(s){
     head(s,'varying float vUp;','vUp=normalize(mat3(modelMatrix)*objectNormal).y;','varying float vUp;')
-    s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+    s.fragmentShader=s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
       diffuseColor.rgb=mix(diffuseColor.rgb,snowWhite,uSnow*.9*smoothstep(.55,.8,vUp));`)
   },
-  // B1012: the old town's steep tiles keep their red in winter; the snow lies on them in patches.
+  // B1012: the old town's steep tiles keep some of their red in winter; the snow lies on them in patches, B2006: over most of
+  // a gentle slope, less the steeper it is.
   tiles(s){
     head(s,'varying float vUp;varying vec3 vSnowAt;','vUp=normalize(mat3(modelMatrix)*objectNormal).y;vSnowAt=(modelMatrix*vec4(transformed,1.)).xyz;','varying float vUp;varying vec3 vSnowAt;')
-    s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
-      float drift=slushNoise(vSnowAt.xz*.21)*.65+slushNoise(vSnowAt.xz*1.1)*.35;
-      diffuseColor.rgb=mix(diffuseColor.rgb,snowWhite,uSnow*.8*smoothstep(.56,.72,drift)*smoothstep(.45,.85,vUp));`)
+    s.fragmentShader=s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+      float drift=slushNoise(vSnowAt.xz*.21)*.55+slushNoise(vSnowAt.xz*1.1)*.3+slushNoise(vSnowAt.xz*3.7)*.15,bare=mix(.66,.36,smoothstep(.4,.85,vUp));
+      diffuseColor.rgb=mix(diffuseColor.rgb,snowWhite,uSnow*.94*smoothstep(bare,bare+.08,drift)*smoothstep(.3,.5,vUp));`)
   }
 }
 function head(s,vertexHead,vertexBody,fragmentHead=vertexHead.replace(/attribute[^;]*;/,'')){

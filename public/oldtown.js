@@ -208,13 +208,15 @@ export function oldTown(kits=null){
         if(late())yield
         const cover=house.roofs[i],part=parts[cover===covers.tiles?1:2]
         p.forEach((q,k)=>q.fromArray(house.roofs,i+1+k*3).multiplyScalar(.1))
-        n.subVectors(p[1],p[0]).cross(e.subVectors(p[2],p[0])).normalize();if(n.y<0)n.negate()
+        n.subVectors(p[1],p[0]).cross(e.subVectors(p[2],p[0])).normalize();const down=n.y<0;if(down)n.negate()
         // u runs along the eaves and v down the slope, so the rows of tiles lie level.
         if(n.y>.995)e.set(1,0,0);else e.set(n.z,0,-n.x).normalize()
         s.crossVectors(n,e)
         const t=tone(roofTone(house,cover)),at=part.xyz.length/3
         for(const q of p)put(part,ox+q.x,y0+q.y,oz+q.z,q.dot(e)/3,q.dot(s)/3,t)
-        part.index.push(at,at+1,at+2)
+        // B2006: wound so that the slope looks up: the data winds most of them the other way, and the snow (winter.js) and the
+        // rain (wet.js), which go by the corners' normal, then took the roofs for ceilings.
+        if(down)part.index.push(at,at+2,at+1);else part.index.push(at,at+1,at+2)
       }
       this.crown(house)
       const height=roofHeight(house)

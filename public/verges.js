@@ -1,19 +1,19 @@
 import {grove,species,quarter} from './grove.js'
 import {plantings,roadside,classAt,FOREST,PARK} from './landcover-rules.js'
-import {KINDS,CLEAR,ROW,REACH,SHORE,LOT,CAP,sapling,choose,settingOf,placeOf,streetSpot,rowSeed,isFill,parkShare,limit,bushColours} from './tree-rules.js'
+import {KINDS,CLEAR,ROW,REACH,SHORE,LOT,CAP,sapling,choose,settingOf,placeOf,streetSpot,rowSeed,isFill,parkShare,limit,shrubs} from './tree-rules.js'
 import {tagsOf} from './ads-rules.js'
 import {labelsAt} from './areas.js'
 import {walkWidth} from './kerb-rules.js'
 import {late} from './build-steps.js'
 import {halfAt} from './street-edge-rules.js' // B1745
 import {now} from './season.js'
-import {box,cyl,orb,spire,group,sign} from './art.js'
+import {box,cyl,spire,group,sign} from './art.js'
 import {waterbed} from './sea.js'
 import {post,slab,toWorld} from './props-rules.js'
 import {seat} from './bench-rules.js'
 import {thing,stand,keep,chance} from './thing-rules.js'
 import {strewn} from './breakables-rules.js'
-import {benchLooks,binLooks,bushLooks,furnitureLook,furnitureReach,nudge,apart} from './repeat-rules.js'
+import {benchLooks,binLooks,furnitureLook,furnitureReach,nudge} from './repeat-rules.js'
 import {levelOn,benchFeet,FOOT} from './contact-rules.js'
 import {place,shaft,modelled} from './street-model.js' // B1825
 import {stoneAt,pit} from './stone-ground-rules.js'
@@ -222,24 +222,33 @@ export function* growVerge(t,sites,inside,distance,clearVerge){
     t.rails.some(l=>distance(l,x,z,c.rail)<c.rail))
   for(const d of t.details){
     const [kind,X,Z,size,tag]=d
-    if(kind!=='tree'&&kind!=='shrub')continue
+    if(kind!=='tree')continue
     const cell=Math.floor(X/3)+','+Math.floor(Z/3)
     if(late())yield
     if(cells.has(cell))continue
     const ours=d.toompark,road=ours?null:byRoad(X,Z),spot=road?streetSpot(X,Z,road.w.line,halfAt(road.w,X,Z),road.walk):{x:X,z:Z,street:false}
     if(!spot)continue // on the carriageway
-    const c=kind==='shrub'?CLEAR.bush:CLEAR.mapped
     // B1287: a mapped tree a little off its spot (a measured crown and a street's row stay put), where that is open too.
     let [x,z]=size||spot.street||ours?[spot.x,spot.z]:nudge(X,Z)
-    if(!open(x,z,c)){if(x===spot.x&&z===spot.z||!open(spot.x,spot.z,c))continue;x=spot.x;z=spot.z}
+    if(!open(x,z)){if(x===spot.x&&z===spot.z||!open(spot.x,spot.z))continue;x=spot.x;z=spot.z}
     const cover=coverAt(x,z)
-    if(kind==='tree'&&cover===PARK&&!spot.street&&!ours&&isFill(X,Z)&&!parkShare(X,Z))continue // a park's clearing
+    if(cover===PARK&&!spot.street&&!ours&&isFill(X,Z)&&!parkShare(X,Z))continue // a park's clearing
     cells.add(cell)
-    if(kind==='shrub'){if(!stoneAt(t.stone,x,z))plants.shrub.push([x,z]);continue} // B1276: nothing grows through the stone
     const base=species(x,z),osm=KINDS.includes(tag)||tag==='needle'||tag==='broad'?tag:null
     const setting=settingOf({cover,street:spot.street,shore:!spot.street&&shore(x,z)})
     const k=ours?base:choose(base,{setting,place:placeAt(x,z),osm,x,z,row:spot.street?rowSeed(road.w.line):0})
     plants.tree.push([x,z,k,size||undefined]) // B1549: a measured crown has its size
+  }
+  yield
+  // B2006: the shrubs after them, scrub in thickets and not in the rows it was packed in (tree-rules.js shrubs).
+  for(const [X,Z,kind,size] of shrubs(t.details.filter(d=>d[0]==='shrub').map(d=>[d[1],d[2]]))){
+    const cell=Math.floor(X/3)+','+Math.floor(Z/3)
+    if(late())yield
+    if(cells.has(cell))continue
+    const road=byRoad(X,Z),spot=road?streetSpot(X,Z,road.w.line,halfAt(road.w,X,Z),road.walk):{x:X,z:Z}
+    if(!spot||!open(spot.x,spot.z,CLEAR.bush))continue
+    cells.add(cell)
+    if(!stoneAt(t.stone,spot.x,spot.z))plants.shrub.push([spot.x,spot.z,kind,size]) // B1276: nothing grows through the stone
   }
   yield
   // B1401: woods, scrub and lone verge trees from the land cover, where no mapped tree stands within a cell
@@ -263,19 +272,13 @@ export function* growVerge(t,sites,inside,distance,clearVerge){
     if(!layer)grown.push([x,z,k,size])
     else{const young=sapling(k,now.season,place,x,z);if(young)under.push([x,z,young,size])}
   }
-  const trees=limit([...thin(plants.tree,450),...thin(grown,CAP.canopy),...thin(under,CAP.under)],quarter),bushes=thin(plants.shrub,60)
+  const trees=limit([...thin(plants.tree,450),...thin(grown,CAP.canopy),...thin(under,CAP.under)],quarter),bushes=thin(plants.shrub,120)
   // B1538: and the few in the hedge strips of the car parks (car-parks.js), of a kind with a high crown that already
   // grows in that quarter of the tile, so they add no wood of their own to draw.
   const grows=new Set(trees.map(([x,z,k])=>species(x,z,k)+','+quarter(x,z)))
   for(const [x,z] of t.lotTrees||[]){const k=LOT.find(k=>grows.has(k+','+quarter(x,z)));if(k)trees.push([x,z,k])}
   // B1276: a tree in an old town's stone stands in a round of soil, in the ground's own map (city.js uploads it later).
   for(const [x,z] of trees)if(stoneAt(t.stone,x,z))pit(t.stone,x,z)
-  grove(t.g,trees,ground,(x,z,top)=>t.props?.push(post(x,z,.3,top)))
-  const shades=apart(bushes,bushLooks.length,8,41),season=now.season // B1287
-  bushes.forEach(([x,z],i)=>{
-    const y=ground(x,z),[low,high]=bushColours(bushLooks[shades[i]],season,shades[i]) // B1277: by the season
-    orb(t.g,low,x,y+.51,z,1.87,1.33,1.88)
-    orb(t.g,high,x+.54,y+.64,z-.15,1.1,.96,1.2)
-  })
+  grove(t.g,[...trees,...bushes],ground,(x,z,top)=>t.props?.push(post(x,z,.3,top)))
   t.greens={trees:trees.length,bushes:bushes.length,cover:grown.length,at:trees}
 }

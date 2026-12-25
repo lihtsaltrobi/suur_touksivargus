@@ -365,7 +365,8 @@ export function bakedGeometry(parts){
       colors[k]=r+2*kind;colors[k+1]=g;colors[k+2]=b
     }
     if(kind===HEAD||kind===TAIL){lensCorners(coords,colors,from,from+count);lamps=true}
-    if(kind===GLASS)panes.push([from,from+count])
+    if(kind===GLASS&&m.userData.cab)for(let i=from;i<from+count;i++){colors[i*3+1]+=2*m.userData.cab[0];colors[i*3+2]+=2*m.userData.cab[1]} // B2006
+    else if(kind===GLASS)panes.push([from,from+count])
   }
   if(parts.length<2)cabinCorners(coords,colors,panes) // B1245
   const geo=new T.BufferGeometry(),at=new Float32Array(coords)

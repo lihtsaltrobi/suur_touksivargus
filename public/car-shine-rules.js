@@ -60,6 +60,16 @@ export function lensCorners(coords,colors,from,to){
 export const CABIN={step:.05,along:.1,ahead:6.3,wide:.5,near:16,far:30,through:.42,glass:.1,flat:.25,
   seat:{high:.08,wide:.25,thick:.08,out:.37},head:{high:.26,wide:.12,thick:.05},rows:[.43,.74],short:2.1,cab:.66,
   colour:{seat:[.075,.075,.085],trim:[.03,.03,.034],roof:[.16,.155,.15]}}
+// B2006: a tram's cab in the same two numbers: driver (one flag more) says that what stands in it is not seats but a driver
+// at a desk with the saloon's wall and its glass door behind (car-shine.js cabinDriver). near, far: seen from further than a car's inside,
+// as its screen is as big as a car. Metres: at.head over the belt and at.back before the wall, r the half sizes of what is round.
+export const DRIVER={flag:32768,near:32,far:55,side:1.16,desk:.34,at:{back:.62,high:1.72,belt:.5},
+  head:[.105,.14,.12],body:[.25,.36,.17],arm:[.075,.09,.25],night:.32,
+  colour:{skin:[.78,.52,.36],hair:[.03,.022,.018],coat:[.022,.055,.15],seat:[.03,.032,.04],desk:[.028,.03,.036],wall:[.15,.158,.166],door:[.045,.06,.07],lamp:[1,.78,.46]}}
+export const cabBox=({belt,top,front,back})=>{
+  const [low,high]=[belt,top].map(v=>Math.round(v/CABIN.step)),[from,to]=[front,back].map(v=>Math.round((v+CABIN.ahead)/CABIN.along))
+  return [low+64*high,from+128*to+DRIVER.flag]
+}
 export const cabinOn=level=>(level??0)<1 // the sharpest tier only (quality-rules.js: Kõrge)
 export function cabinBox(coords,ranges){
   const b=[Infinity,-Infinity,Infinity,-Infinity];let wide=0

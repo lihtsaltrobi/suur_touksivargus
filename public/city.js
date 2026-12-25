@@ -106,6 +106,8 @@ import {tagsOf} from './ads-rules.js'
 import {officeSteps} from './office-lot.js'
 import {carParks} from './car-parks.js'
 import {streetAtms} from './street-atms.js' // B1909
+import {bank as stoneBank} from './boulders.js' // B2006
+import {stony} from './boulders-rules.js'
 import {stood} from './parked-hours.js'
 import {cells} from './near-cells.js'
 export {solid,inside,distance} from './shapes.js'
@@ -655,6 +657,7 @@ export function city(root,plugins,warm=()=>()=>true){
     yield* steps(t,'vanalinna majad',t.old.meshes(t.g),{keep:true});delete t.faces;delete t.old;yield
     {const spots=t.keep.filter(k=>k[3]!=='car');part(t,'poesildid',()=>t.kits.signs.finish(t.g,spots));yield;yield* steps(t,'fassaadide detailid',t.kits.meshes(t.g,spots),{keep:true})} // B1964: a car at the kerb takes no door off the house behind it
     delete t.kits;yield
+    if(stony(t.x-150,t.z-150)){yield* steps(t,'rannajoon',until(()=>painted(t)),{keep:true});yield* steps(t,'rannakivid',stoneBank(t,(x,z)=>terrain(t,x,z),distance))} // B2006
     yield* steps(t,'ühendamine',batching(t.g,100,(x,z)=>terrain(t,x,z)),{keep:true});yield // B1243: the things' grime is measured from the ground
     yield* steps(t,'maapinna värv',until(()=>painted(t)),{keep:true}) // B1728: the sea comes in here, before the tile is frozen
     freeze(t.g) // B1703: what is built does not move; its matrices are made once (freeze.js)
