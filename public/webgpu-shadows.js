@@ -21,7 +21,7 @@ export function sunShadows(W,renderer,parts){
   const sun=parts[0].light,n=parts.length
   const uniforms={csmMatrix:{value:parts.map(()=>new T.Matrix4())},csmSet:{value:parts.map(()=>new T.Vector4())},csmWay:{value:new T.Vector3(0,1,0)}}
   // What is drawn stands in this scene for as long as it is drawn. It has no lights and no fog.
-  const stage=new T.Scene();stage.matrixWorldAutoUpdate=false
+  const stage=new T.Scene();stage.matrixWorldAutoUpdate=false;stage.isShadowStage=true
   const own=stage.children,nodes=new Map()
   let over=false // drawn over what the map holds
   parts.forEach(({light,spec},i)=>{

@@ -6,17 +6,18 @@
 // - recorded: those of one square of the city, once the same ones have been in the picture for some frames, are recorded
 //   into one bundle, which is played back whole. The camera and the light are in the shared block (webgpu-commons.js), so
 //   a recording holds from any place.
-// Most changes show at once (another place, geometry, material, number of instances). The rest is asked three.js's way for a
+// Most changes show at once (another place, geometry, corners, material, number of instances). The rest is asked three.js's way for a
 // sixteenth of them in each frame, and what keeps changing is left out for ever longer.
 export const SQUARE=80,TURNS=16,SETTLE=4,SAME=3,MOST=4096
 
 // What tells without asking three.js that a thing is not as it was.
 export function stamp(s,o,material,geometry){
-  const m=o.instanceMatrix,c=o.instanceColor,d=geometry.drawRange
+  const m=o.instanceMatrix,c=o.instanceColor,d=geometry.drawRange,p=geometry.attributes.position,x=geometry.index
   const e=o.matrixWorld.elements,at=s.at??=new Float64Array(16);let stood=true
   for(let i=0;i<16;i++)if(at[i]!==e[i]){at[i]=e[i];stood=false}
   const same=stood&&s.material===material&&s.geometry===geometry&&s.version===material.version&&s.count===o.count&&s.from===d.start&&s.range===d.count&&s.placed===(m?m.version:0)&&s.coloured===(c?c.version:0)
-  if(!same){s.material=material;s.geometry=geometry;s.version=material.version;s.count=o.count;s.from=d.start;s.range=d.count;s.placed=m?m.version:0;s.coloured=c?c.version:0}
+    &&s.points===p&&s.pointed===p?.version&&s.index===x&&s.indexed===x?.version
+  if(!same){s.material=material;s.geometry=geometry;s.version=material.version;s.count=o.count;s.from=d.start;s.range=d.count;s.placed=m?m.version:0;s.coloured=c?c.version:0;s.points=p;s.pointed=p?.version;s.index=x;s.indexed=x?.version}
   return same
 }
 // A thing's square, by the middle of what it draws.
@@ -37,15 +38,26 @@ export function settled(cell,frame,same=SAME){
 
 // commons: webgpu-commons.js. plain: what a thing's own hooks are when it has none.
 export function bundles(renderer,scene,{commons,plain}){
-  const {backend}=renderer,nodes=renderer._nodes,states=new WeakMap(),cells=new Map(),used=[],stats={on:true,normal:0,straight:0,played:0,recorded:0,squares:0,changed:0}
+  const {backend}=renderer,nodes=renderer._nodes,states=new WeakMap(),cells=new Map(),used=[],stats={on:true,normal:0,straight:0,played:0,recorded:0,squares:0,changed:0,cast:0,castStraight:0}
   let frame=0,epoch=-1,context=null,key='',fog=null,slots=0,ours=false,all=0
   const needs=nodes.needsRefresh,draw=backend.draw,objects=renderer._renderObjects
   nodes.needsRefresh=function(o){
+    if(casting){
+      const first=o.getMonitor().renderId!==this.getNodeFrameForRender(o).renderId,changed=needs.call(this,o),s=casts.get(o)
+      if(s&&!first){if(changed)s.age=0;else s.age++}
+      return changed
+    }
     const changed=needs.call(this,o)
     if(changed&&ours&&o.scene===scene){const s=states.get(o.object);if(s&&s.o===o){s.age=0;s.bundle=null;stats.changed++}}
     return changed
   }
   backend.draw=function(o,info){
+    if(casting){
+      const s=castOf(o.object,o.context)
+      if(s.drawn===pass)s.odd=true // more than one draw for it: three.js's way
+      s.drawn=pass
+      if(s.o!==o&&this.get(o.pipeline).pipeline){s.o=o;s.age=0;casts.set(o,s)}
+    }
     if(ours&&o.scene===scene){const s=states.get(o.object);if(s&&s.o!==o&&o.material===s.material&&this.get(o.pipeline).pipeline){s.o=o;s.age=0;s.bundle=null;s.calm=commons.calm(o)}}
     return draw.call(this,o,info)
   }
@@ -60,11 +72,12 @@ export function bundles(renderer,scene,{commons,plain}){
     states.set(object,s={cell,slot:slots++%TURNS,o:null,age:0,need:SETTLE,calm:false,bundle:null,seen:-1,material:null,geometry:null,odd:object.onBeforeRender!==plain.onBeforeRender||object.onAfterRender!==plain.onAfterRender||!!object.isBatchedMesh||!!object.isSkinnedMesh})
     return s
   }
+  function update(o){nodes.updateBefore(o);renderer._geometries.updateForRender(o);nodes.updateForRender(o);renderer._bindings.updateForRender(o);nodes.updateAfter(o)}
   // Asks three.js about one thing; what has changed is sent, and it is drawn the usual way for a while, longer each time.
   function ask(s){
     const {o}=s
     if(!needs.call(nodes,o))return
-    nodes.updateBefore(o);renderer._geometries.updateForRender(o);nodes.updateForRender(o);renderer._bindings.updateForRender(o);nodes.updateAfter(o)
+    update(o)
     s.age=0;s.bundle=null;s.need=Math.min(s.need*4,MOST);stats.changed++
   }
   function record(cell,ctx){
@@ -81,8 +94,38 @@ export function bundles(renderer,scene,{commons,plain}){
     const s=states.get(o),t=renderOrder||groupOrder?'order':group?'group':g.packed?'packed':m.stencilWrite?'stencil':!s?'new':s.odd?'odd':!s.o?'not drawn yet':!s.calm?'not calm':s.o.context!==ctx?'context':s.age<s.need?s.age<2?'moves':'young':''
     if(t)(stats.why[t]??=[]).push((o.name||o.parent?.name||o.type)+'/'+(m.name||m.type)+(t==='young'?' '+s.need:''))
   }
+  // The sun's maps (webgpu-shadows.js). Each has its own camera, which the programs of the shadows read from a buffer of their
+  // own: the first thing of each program is asked in each map, which sends it. The others that stand are drawn straight once
+  // three.js has answered SETTLE times that nothing about them has changed.
+  const casts=new WeakMap(),castsOf=new WeakMap(),still=[],asks=[]
+  let casting=false,pass=0
+  function castOf(object,ctx){
+    let all=castsOf.get(object);if(!all)castsOf.set(object,all=[])
+    for(let i=0;i<all.length;i++)if(all[i].ctx===ctx)return all[i]
+    const s={ctx,slot:slots++%TURNS,o:null,age:0,drawn:-1,material:null,geometry:null,odd:object.onBeforeShadow!==plain.onBeforeShadow||object.onAfterShadow!==plain.onAfterShadow||!!object.isBatchedMesh||!!object.isSkinnedMesh}
+    all.push(s);return s
+  }
+  function shadows(list,camera,from,lights){
+    const ctx=renderer._currentRenderContext;let id=-1;pass++;still.length=asks.length=0
+    for(const item of list){
+      const {object,geometry,material}=item
+      if(!object.castShadow)continue // three.js looks at it only when it is about to draw it
+      const s=castOf(object,ctx)
+      if(!stamp(s,object,material,geometry))s.age=0
+      if(s.odd||!s.o||s.age<SETTLE||item.group||geometry.packed){asks.push(item);continue}
+      const {o}=s;if(id<0)id=nodes.getNodeFrameForRender(o).renderId
+      const first=o.getMonitor().renderId!==id
+      if((first||(pass+s.slot)%TURNS===0)&&needs.call(nodes,o)){update(o);if(!first)s.age=0}
+      still.push(o)
+    }
+    casting=true
+    try{if(asks.length)objects.call(renderer,asks,camera,from,lights,null)}finally{casting=false}
+    for(const o of still)draw.call(backend,o,renderer.info)
+    stats.cast+=asks.length;stats.castStraight+=still.length
+  }
   const first=[],rest=[],play=[]
   renderer._renderObjects=function(list,camera,from,lights,pass=null){
+    if(from.isShadowStage&&pass===null&&stats.on)return shadows(list,camera,from,lights)
     if(from!==scene||pass!==null||!stats.on||!list.length||list[0].material.transparent||scene.overrideMaterial||camera.isArrayCamera)return objects.call(this,list,camera,from,lights,pass)
     const ctx=this._currentRenderContext,k=fresh(ctx),told=commons.epoch
     // Another target, another shared texture, another fog: everything asked and recorded anew.

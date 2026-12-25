@@ -413,6 +413,10 @@ shared block (above), not in each thing's own.
 The picture with and without the recordings at eight places, times and weathers differs no more than two pictures without them do.
 Standing at `chase-narva` on a busy computer the drawing of a frame took 11.5 ms instead of 14.3 (medians, one run with turns).
 
+**The sun's maps** go the same way as far as "straight": what stands and casts is drawn into each map without three.js's questions, once it
+has answered four times that nothing has changed; the first thing of each program is asked in each map, which sends the map's
+camera. Things with an `onBeforeShadow` (trees, street furniture) and people are left to three.js.
+
 The scene is searched by `draw-list.js` under WebGPU too: the same list of what stands as in WebGL.
 
 ## The live page's Content-Security-Policy (B1674)
