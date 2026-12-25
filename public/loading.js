@@ -36,9 +36,9 @@ function end(){
   if(state.visible)log.push({reason:state.reason,ms,ready:state.ready?Math.round(state.ready-state.since):null,timedOut:!state.ready})
   // B1686: the programs of the states the game switches to while playing, made from here on. Once a page.
   if(state.reason==='join')made??=ahead()
-  drawWhole()
   state=null;town.rush(false);patience.on=true
   G.begun=true // B1982: from here on the frames may be halved (between.js)
+  drawWhole()
   if(el)el.hidden=true
 }
 function draw(){
