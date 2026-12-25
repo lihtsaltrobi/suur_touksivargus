@@ -1,7 +1,7 @@
 // B864: the community garden "Aed" in Toompark below Toompea, about 210 m from the office on
 // flat open grass. Six beds and a seedling stand: plant, water, fertilise and pick; the crops
 // go to the B862 pantry. Kept per player name in localStorage, so plants grow on offline.
-import {T,box,cyl,orb,spire,group,sign,dispose} from './art.js'
+import {T,box,cyl,orb,spire,group,sign,dispose,bake,batch} from './art.js'
 import {minute,plants,stages,feedPrice,beds,fresh,revive,stepAll,stageOf,ripe,dry,share,buy,plant,water,feed,harvest,clear,bedAt,bedNear,stand,garden,near} from './garden-rules.js'
 import {stock} from './pantry.js'
 import {ingredients} from './bake-rules.js'
@@ -87,13 +87,14 @@ function build(){
   // B1967: a pot of each plant and a bag of fertiliser, chosen by looking at it (laid-out.js).
   goods.forEach((k,i)=>{
     const o=group(s,spots[i],1,.15);o.name='Istik '+k
-    if(k==='väetis'){box(o,0x6a4a86,0,.14,0,.2,.28,.12);box(o,0xf4ead4,0,.15,.062,.14,.1,.004);return}
-    cyl(o,0x9a5a3a,0,.08,0,.2,.16,.2);const m=model(k,k==='maasikas'?2:1);m.scale.setScalar(k==='maasikas'?.2:.24);m.position.y=.15;o.add(m)
+    if(k==='väetis'){box(o,0x6a4a86,0,.14,0,.2,.28,.12);box(o,0xf4ead4,0,.15,.062,.14,.1,.004);bake(o,'istik '+k);return}
+    cyl(o,0x9a5a3a,0,.08,0,.2,.16,.2);const m=model(k,k==='maasikas'?2:1);m.scale.setScalar(k==='maasikas'?.2:.24);m.position.y=.15;o.add(m);bake(o,'istik '+k)
   })
   sign(s,'Aiataimed',0,2.25,.32,1.8,.36,'#2f7d4a','#f4ffe8')
   for(const x of [-.9,.9])box(g,0x6b4c2e,x,1,-4.6,.1,2,.1)
   sign(g,'Aed · Toompark',0,1.7,-4.6,2.2,.5,'#2f5d33','#f4ffe8')
   sign(g,'Aed',0,4.2,0,1.2,.5,'#2f7d4a','#f4ffe8',true)
+  batch(g) // B1982: the rest of it; a pot is one draw (it rises when looked at, laid-out.js)
   return g
 }
 // Wet soil is dark, dry soil pale; the plant model follows the stage.
@@ -106,7 +107,7 @@ function show(){
     const b=root.getObjectByName('Peenar'+i)
     for(const name of ['Muld','Taim'])b.getObjectByName(name)&&dispose(b.getObjectByName(name))
     box(b,q&&!dry(q,t)?0x3d2a1e:0x8a6c4c,0,.1,0,2.3,.2,2.2).name='Muld'
-    if(q){const m=model(q.k,stageOf(q));m.position.y=.2;m.name='Taim';b.add(m)}
+    if(q){const m=model(q.k,stageOf(q));batch(m);m.position.y=.2;m.name='Taim';b.add(m)}
   }
 }
 const pct=q=>Math.round(share(q)*100)+' %'

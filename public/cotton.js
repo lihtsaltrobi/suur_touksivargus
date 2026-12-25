@@ -1,7 +1,7 @@
 // B874: a small cotton field on the open grass south of the Toompark garden (B864) and the
 // "Ketrus · Kangasteljed" shed beside it. Pick ripe bolls with E, weave 5 cotton into 1 Kangas.
 // The stores ('varud') are kept per player name in localStorage like the pantry, and shown in it.
-import {box,cyl,orb,group,sign} from './art.js'
+import {box,cyl,orb,group,sign,batch} from './art.js'
 import {goods,weaves,plants,regrow,field,plantAt,loom,fresh,revive,ripe,pick,canMake,make,label,near,plantNear} from './cotton-rules.js'
 import {shelves} from './pantry.js'
 import {toast} from './hud.js'
@@ -35,6 +35,7 @@ function bush(g,i){
   for(let j=0;j<7;j++){const a=j*.9+.4,r=.2+(j%2)*.15;orb(bolls,0xfbfaf4,Math.sin(a)*r,.75+(j%3)*.16,Math.cos(a)*r,.22,.2,.22)}
   const buds=group(b);buds.name='Pungad'
   for(let j=0;j<4;j++){const a=j*1.6;orb(buds,0x7fae4a,Math.sin(a)*.22,.8+(j%2)*.12,Math.cos(a)*.22,.09,.1,.09)}
+  batch(bolls);batch(buds) // B1982: one draw a bush each, of which one is seen
   b.name='Puuvill'+i
 }
 function build(){
@@ -54,6 +55,7 @@ function build(){
   for(const x of [.4,1.5])box(s,0x6b4c2e,x,.7,-.3,.08,1.4,.6)
   box(s,0x6b4c2e,.95,1.35,-.3,1.2,.08,.08);box(s,0xe9dfc6,.95,.95,-.3,1,.6,.03)
   sign(s,'Ketrus · Kangasteljed',0,2.15,1.25,2.6,.36,'#6d5a2f','#fffbe8')
+  batch(g) // B1982: the field stood in the picture as 180 draws
   return g
 }
 function show(){
