@@ -122,7 +122,10 @@ They reach only WebGL programs by themselves. For each the way into node materia
   240. One run each, headless Chromium, which compiles with FXC here (see "Headless checking"); DXC was not measured.
 - **Riding** 20 s at 50 km/h, 1440×810, two runs each in turns: 31 to 33 frames a second, before 7; the longest standstill 0.3 to 0.6 s,
   before 4 to 6 s. Standing, the page's own work a frame is 16 to 17 ms, before 19 to 21 (WebGL 9, with its post-processing).
-- Nothing waits for a program yet: `unseen.js`, row 5. The building of the nodes is not shared (`builds`, some 8 ms each).
+- No frame waits for a pipeline (`gpu-patient.js`): a new thing is left out of the picture, and its shadow out of the map, until its
+  pipeline is made beside the game; a road and the ground wear their stand-in. A drive of 10 s along Narva mnt on an AMD 780M: 39 and 54
+  frames before, 256 and 236 after; the slowest twentieth 1031 and 971 ms before, 65 and 66 after. Behind the loading screen they are made one
+  by one as before (`unseen.js`, row 5). The building of the nodes is not shared (`builds`, some 8 ms each).
 - **Memory**: the packed attributes are copies beside the originals.
 
 ### The files
@@ -134,7 +137,7 @@ translates, but nobody has compared it.
 | --- | --- | --- |
 | `material-variety.js` | patches, roofs, asphalt of other years, grass variety, no visible map repeat on the shared materials | ported |
 | `wear.js` | natural wear and worn edges in the shared materials | ported |
-| `stand-in.js` | the plain look of the roads and the ground till their program is built (B1249) | left: nothing waits for a program under WebGPU yet (`patient.js`), so it is never asked for |
+| `stand-in.js` | the plain look of the roads and the ground till their program is built (B1249) | ported: drawn by `gpu-patient.js` while the road's or the ground's pipeline is made |
 | `relief.js` | joints, boards, seams and grain of the walls in relief | drawn, not checked |
 | `wet.js` | wet streets, roofs and wall feet in the shared materials | ported; the mirror of the sky on wet streets needs the environment map (row 5) |
 | `grime.js` | the grime band at the foot of walls | ported |
@@ -253,7 +256,7 @@ are not in the vendored module and would give another picture and a second copy 
 | `between.js`, `slices.js` | halved frames | left off: they cut a frame's draw calls in two through WebGLRenderer's inner lists; the pass itself translates by the same rules |
 | `skylight.js` | environment map, light probe | left: `PMREMGenerator` of the WebGPU module |
 | `near-light.js` | rooms' lamps and near street lamps | left: its lighting chunks need a light node like `Sun` |
-| `unseen.js`, `precompile.js` | waiting for programs | left: r182 `compileAsync()` raced the frame's render of the same object |
+| `unseen.js`, `precompile.js` | waiting for programs | left: made in the frame behind the loading screen; in play `gpu-patient.js` keeps the frame from waiting. `compileAsync()` no longer throws when it races the frame (a thing without a pipeline is not drawn), so it can be tried again |
 | `material-release.js` | waits for programs before disposing | disposes at once: right, since nothing is waited for |
 | `main.js` | the lost graphics card (B1383, B1582) | left: `device.lost` is not wired |
 | `pace.js` | the card's maker, draw calls | works |

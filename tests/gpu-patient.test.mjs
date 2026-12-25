@@ -1,0 +1,61 @@
+// B1674: under WebGPU no frame waits for a render pipeline (public/gpu-patient.js), on a backend of the test's own.
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+import {patience} from '../public/patient-rules.js'
+
+const src=readFileSync(new URL('../public/gpu-patient.js',import.meta.url),'utf8')
+// The module with the stand-ins of the test: the real ones need the game's page.
+const load=async(kinds=new Map())=>{
+  globalThis.__standins={standIn:m=>kinds.get(m)??null,hasStandIn:m=>kinds.has(m)}
+  const text=src.replace("import {patience} from './patient-rules.js'",`import {patience} from '${new URL('../public/patient-rules.js',import.meta.url)}'`).replace("import {standIn,hasStandIn} from './stand-in.js'",'const {standIn,hasStandIn}=globalThis.__standins')
+  return (await import('data:text/javascript,'+encodeURIComponent(text+'\n//'+Math.random()))).gpuPatient
+}
+const scene={},view={},sun={isOrthographicCamera:true}
+async function stage(kinds){
+  const data=new Map(),drawn=[],pending=[],stats={programs:0,held:0,stood:0};let shadows=0
+  const backend={
+    get(k){if(!data.has(k))data.set(k,{});return data.get(k)},
+    createRenderPipeline(o,promises){const q=this.get(o.pipeline);if(!promises){q.pipeline='now';return}promises.push(new Promise(r=>pending.push(ok=>{if(ok)q.pipeline='later';r()})))},
+    draw(o){drawn.push([o.object,o.material])},
+  }
+  const renderer={backend,info:{render:{frame:1}},_renderObjectDirect(object,material,scene,camera){show({object,material,scene,camera,pipeline:{}})}}
+  const show=o=>{if(!data.has(o.pipeline))backend.createRenderPipeline(o,null);backend.draw(o,{})}
+  ;(await load(kinds))(renderer,scene,()=>shadows++,stats)
+  return {show,drawn,stats,done:async(ok=true)=>{pending.splice(0).forEach(f=>f(ok));await new Promise(r=>setTimeout(r))},shadows:()=>shadows}
+}
+const thing=(o={})=>({object:{},material:{},scene,camera:view,pipeline:{},...o})
+
+test('a new thing is left out until its pipeline is there, then drawn',async()=>{
+  const s=await stage(),o=thing()
+  s.show(o);assert.equal(s.drawn.length,0);assert.equal(s.stats.held,1)
+  await s.done();s.show(o);assert.equal(s.drawn.length,1);assert.equal(s.stats.waiting,0)
+})
+test('what was in the picture and got another program is not taken out of it',async()=>{
+  const s=await stage(),o=thing()
+  s.show(o);await s.done();s.show(o)
+  s.show({...o,pipeline:{}});assert.equal(s.drawn.length,2)
+})
+test('a shadow waits by itself, and the kept maps are drawn anew when it is ready',async()=>{
+  const s=await stage(),o=thing()
+  s.show(o);await s.done();s.show(o);assert.equal(s.shadows(),0)
+  const shade={...o,camera:sun,pipeline:{}}
+  s.show(shade);assert.equal(s.drawn.length,1);await s.done();assert.equal(s.shadows(),1);s.show(shade);assert.equal(s.drawn.length,2)
+})
+test('a road is drawn with its stand-in meanwhile, which itself never waits',async()=>{
+  const road={},plain={},s=await stage(new Map([[road,plain]])),o=thing({material:road})
+  s.show(o);assert.deepEqual(s.drawn,[[o.object,plain]]);assert.equal(s.stats.stood,1)
+  await s.done();s.show(o);assert.equal(s.drawn[1][1],road)
+})
+test('full-screen passes and all behind the loading screen are made at once',async()=>{
+  const s=await stage();s.show(thing({scene:{}}));assert.equal(s.drawn.length,1)
+  patience.on=false;try{s.show(thing())}finally{patience.on=true}
+  assert.equal(s.drawn.length,2)
+})
+test('a pipeline that failed is not asked for again and does not stop the frame',async()=>{
+  const s=await stage(),o=thing();s.show(o);await s.done(false);s.show(o);s.show(o);assert.equal(s.stats.programs,1)
+})
+test('the vendored three.js still has what this leans on',()=>{
+  const three=readFileSync(new URL('../public/vendor/three.webgpu.min.js',import.meta.url),'utf8')
+  assert.match(three,/createRenderPipeline\(e,t\)\{/);assert.match(three,/_renderObjectDirect\(e,t,r,s,i,n,a,o\)\{/);assert.match(three,/draw\(e,t\)\{const\{object:r,material:s,context:i,pipeline:n\}=e/)
+})
