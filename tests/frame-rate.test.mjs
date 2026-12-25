@@ -18,7 +18,7 @@ test('B1113 cars, two-wheelers and boards turn and speed alike at 30, 60 and 240
     const slow=heading(ride,30),quick=heading(ride,240),mid=heading(ride,60)
     for(const r of [slow,mid])assert.ok(Math.abs(r.a-quick.a)<.01&&Math.abs(r.speed-quick.speed)<.1,ride+' '+r.a.toFixed(4)+' vs '+quick.a.toFixed(4))
   }
-  assert.ok(read('motion.js').includes('if(dt>step+1e-9){const n=Math.ceil(dt/step-1e-9)'))
+  assert.ok(/if\(dt>step\+1e-9\)\{\s*const n=Math\.ceil\(dt\/step-1e-9\)/.test(read('motion.js')))
 })
 
 test('B1113 on foot the same 120 ticks a second come at any frame rate', () => {

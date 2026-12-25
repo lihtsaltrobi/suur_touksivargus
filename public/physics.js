@@ -1,3 +1,4 @@
+import {landing} from './cycle-skid-rules.js'
 import {T} from './art.js'
 import {inside,solid} from './city.js'
 
@@ -54,6 +55,15 @@ function overlap(p,q){
     if(Math.hypot(p.x-Math.sin(p.a)*a.length*i-q.x+Math.sin(q.a||0)*b.length*j,p.z-Math.cos(p.a)*a.length*i-q.z+Math.cos(q.a||0)*b.length*j)<near)return true
   return false
 }
+// B1997: the rear wheel went from under the rider (motion.js, cycle-skid-rules.js): they go down and slide on the way they were
+// going, and the ride with them. Answers the blow.
+function spilled(p){
+  const v=p.spill,a=p.a-p.slip
+  delete p.spill;delete p.move
+  p.hurl={speed:v*.7,a,at:Date.now(),x:p.x,z:p.z}
+  p.speed=p.side=p.drift=p.skid=p.slip=0
+  return landing(v)
+}
 // Sweep the body in small steps so a fast car cannot cross a thin wall.
 // Sample the turn as well as the translation, including the rear overhang.
 export function drive(p,throttle,dt,walls,nearby,options={}){
@@ -63,6 +73,7 @@ export function drive(p,throttle,dt,walls,nearby,options={}){
   // Cars report the path they slid along this frame (forward and sideways
   // from the heading they started with); two-wheelers go along the nose.
   const [X,Y]=p.move||[p.speed*dt,0]
+  if(p.spill){const down=spilled(p);if(down)return down}
   const travel=Math.hypot(X,Y),steps=Math.ceil((travel+length*Math.abs(turn))/.18)
   if(!steps)return 0
   walls=sweepWalls(p,walls,travel,length,r)
@@ -135,6 +146,7 @@ export function drive(p,throttle,dt,walls,nearby,options={}){
           if(more>1e-6||Math.hypot(mx-oldX,mz-oldZ)<Math.hypot(rx-oldX,rz-oldZ))[n,rx,rz]=[m,mx,mz]
         }
         const {normal,along,into}=split(speed,ux,uz,n)
+        if(p.slip&&twoWheels(p.ride)){p.speed=back*speed;p.side=p.drift=p.slip=0} // B1997: a wall ends its skid
         // B1147: a car, van or lorry that meets another vehicle shares the blow by weight (collide-rules.js): both
         // move on, each dented by its own share. shove() moves the other one and says whether it could.
         if(b.ride&&options.shove&&!twoWheels(p.ride)){

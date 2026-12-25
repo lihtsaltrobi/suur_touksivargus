@@ -21,7 +21,8 @@ test('a cargo bike starts slowly, leans slowly and needs room to turn',()=>{
 })
 test('a quad bike is open and quick, stays level and holds on ice far better than a motorbike',()=>{
   assert.ok(!enclosed('Quad'));const p=run('Quad',20);assert.ok(p.speed>18&&p.speed<=22);assert.ok(!run('Quad',4,1).lean)
-  const kept=type=>{const q=hold=>{const p={ride:type,speed:15,steer:1};let t=0;for(let i=0;i<60;i++)t+=controls(p,0,1,false,1/60,0,1,hold);return t};return q(.3)/q(1)}
+  // The turn of its way: a motorbike's nose may point further in than it goes (B1997).
+  const kept=type=>{const q=hold=>{const p={ride:type,speed:15,steer:1};let t=0;for(let i=0;i<60;i++)t+=controls(p,0,1,false,1/60,0,1,hold);return t-(p.slip||0)};return q(.3)/q(1)}
   assert.ok(kept('Quad')>kept('Moto')*1.8,kept('Quad')+' '+kept('Moto'))
   // It drives into a wall and stops there.
   const q={ride:'Quad',x:0,y:0,z:0,a:0,speed:0},wall={line:[[-5,-12],[5,-12],[5,-11],[-5,-11],[-5,-12]],holes:[],h:4,minX:-5,maxX:5,minZ:-12,maxZ:-11}

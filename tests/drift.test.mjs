@@ -17,10 +17,10 @@ test('the handbrake with steering at speed swings the rear out, and letting go s
   assert.ok(car.skid<.1)
 })
 
-test('a scooter or a motorbike never drifts, and neither does a slow car',()=>{
-  for(const ride of ['Bolt','Moto']){
-    const bike=run({ride,x:0,y:0,z:0,a:0,speed:9},.5,{steer:1,brake:true})
-    assert.ok(Math.abs(bike.drift||0)<1e-9,ride+' drifted')
+test('a board never drifts (two-wheelers: cycle-skid.test.mjs, B1997), and neither does a slow car',()=>{
+  for(const ride of ['Skate','Quad']){
+    const board=run({ride,x:0,y:0,z:0,a:0,speed:6},.5,{steer:1,brake:true})
+    assert.ok(Math.abs(board.drift||0)<1e-9,ride+' drifted')
   }
   const slow=run({ride:'Car',x:0,y:0,z:0,a:0,speed:3},.5,{steer:1,brake:true})
   assert.ok(Math.abs(slow.drift||0)<1e-9)

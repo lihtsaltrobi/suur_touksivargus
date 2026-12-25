@@ -195,7 +195,9 @@ meetable((list,x,z,far)=>{
 // B1997: a scooter whose rider was thrown off goes on without them, falls over to the side it leaned to, and lies there.
 function dropped(v){
   const h=p.hurl,speed=Math.min(fall.speed,h?.speed??Math.abs(p.speed||0))*.6,a=h?.a??p.a,side=p.lean>0||!p.lean&&Math.random()<.5?1:-1
-  const b=solidRide(v,0,{moving:true,v:[-Math.sin(a)*speed,.4,-Math.cos(a)*speed],w:[-Math.sin(v.a)*side*-2.2,side*.6,-Math.cos(v.a)*side*-2.2]})
+  // As it leaned: its heading, rolled by the lean.
+  const form=rideForm(v.type),l=(p.lean||0)/2,y=yawed(v.a),q=[y[1]*Math.sin(l),y[1]*Math.cos(l),y[3]*Math.sin(l),y[3]*Math.cos(l)]
+  const b=solidRide(v,0,{q,at:[v.x,floor(v.x,v.z)+.09+rise(form.points,q),v.z],moving:true,v:[-Math.sin(a)*speed,.4,-Math.cos(a)*speed],w:[-Math.sin(v.a)*side*-2.2,side*.6,-Math.cos(v.a)*side*-2.2]})
   for(const o of tumble([b],b.ref))if(o!==b)o.done()
   tell()
   Object.assign(v,b.fields(0));playing.set(v.id,{at:v.fell.at,from:net.now()})
@@ -296,7 +298,7 @@ export const entryOf=()=>({type:p.ride,id:G.rideId,x:p.x,z:p.z,a:p.a,wear:p.wear
 // The player no longer drives it.
 export function unseat(){
   sinking=false;trip=null
-  p.ride='';G.rideId='';p.turbo=p.cab=p.patrol=false;p.mupo=undefined;p.speed=p.wear=p.dirt=p.tyres=p.steer=p.lean=p.drift=p.side=p.yaw=p.skid=p.rpm=p.ax=p.shift=p.wobble=p.shimmy=G.vehicleLook=0;delete p.gear;delete p.move;delete p.color;delete p.charge;delete p.power;delete p.crush;delete p.glass;delete p.lamps
+  p.ride='';G.rideId='';p.turbo=p.cab=p.patrol=false;p.mupo=undefined;p.speed=p.wear=p.dirt=p.tyres=p.steer=p.lean=p.drift=p.slip=p.side=p.yaw=p.skid=p.rpm=p.ax=p.shift=p.wobble=p.shimmy=G.vehicleLook=0;delete p.gear;delete p.move;delete p.color;delete p.charge;delete p.power;delete p.crush;delete p.glass;delete p.lamps
 }
 export function dismount(crash=false,water=false){
   if(cab.riding)return cab.leave()

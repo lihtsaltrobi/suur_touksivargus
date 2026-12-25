@@ -1,5 +1,6 @@
 import {leans} from './cycle-rules.js'
 import {banking,bankOfYaw,rollToward,pullOf} from './cycle-lean-rules.js'
+import {skids,skid as rear,over,slipAfter,heard,lost} from './cycle-skid-rules.js' // B1997
 // Shared by the game and the multiplayer relay. Distances are in metres.
 // Cars, vans, SUVs and the sports car also carry a simplified driving model:
 // mass in kg, peak engine power in kW, cg the height of the centre of mass,
@@ -271,13 +272,24 @@ export function controls(p,throttle,steer,brake,dt,grade=0,surface=1,hold=1){
   if(spec.mass)return car(p,throttle,steer,brake,dt,grade,surface,hold)
   // B1113 (M031): the two-wheelers, boards and quads take the same steps of at most 1/120 s as the cars, so a slow
   // frame turns and speeds them as far as several quick ones.
-  if(dt>step+1e-9){const n=Math.ceil(dt/step-1e-9);let turn=0;for(let i=0;i<n;i++)turn+=controls(p,throttle,steer,brake,dt/n,grade,surface,hold);return turn}
+  if(dt>step+1e-9){
+    const n=Math.ceil(dt/step-1e-9),h=dt/n;let turn=0,X=0,Y=0,slid=false
+    for(let i=0;i<n;i++){
+      const c=Math.cos(turn),s=Math.sin(turn)
+      turn+=controls(p,throttle,steer,brake,h,grade,surface,hold)
+      const x=p.move?p.move[0]:p.speed*h,y=p.move?p.move[1]:0
+      slid||=!!p.move;X+=x*c-y*s;Y+=x*s+y*c
+    }
+    if(slid)p.move=[X,Y] // B1997: a skidding one goes where it slides, not where it points
+    return turn
+  }
   if(spec.knobs)hold=1-(1-hold)*.4
-  let v=p.speed||0
+  const was=p.slip||0
+  let v=was?Math.sign(p.speed||1)*Math.hypot(p.speed,p.side||0):p.speed||0
   const limit=spec.speed*(1-(p.wear||0)*.24)*surface*(p.power??1) // B1028: an empty scooter crawls
   const braking=brake||throttle*v<0
   if(braking||!throttle){
-    const drag=(braking?(spec.brake||10)*hold:1.1+.003*v*v)*(2-surface)
+    const drag=(braking?(spec.brake||10)*hold*(1-rear.drag*Math.min(1,Math.abs(was)/.4)):1.1+.003*v*v)*(2-surface)
     v=Math.sign(v)*Math.max(0,Math.abs(v)-dt*drag)
   }else{
     v+=held(1,p.steer,Math.abs(v),true,0)*throttle*spec.accel*(p.turbo?1.35:1)*surface*dt*(1-.48*Math.abs(v)/limit)
@@ -291,18 +303,38 @@ export function controls(p,throttle,steer,brake,dt,grade=0,surface=1,hold=1){
   // Kinematic bicycle: yaw rate = v tan(delta) / wheelbase, capped by grip below.
   const yaw=p.speed*Math.tan(p.steer*lockAngle(spec))/spec.wheelbase
   const grip=(spec.side||8)*hold/Math.max(1,Math.abs(p.speed))
+  let turn
   if(leans(p.ride)){
     // Bank into the turn, then derive curvature from the lateral acceleration. B1151: the bank is v·yaw/g, as steep
     // as the kind allows, and rolls in and back up over its own time (cycle-lean-rules.js).
     p.lean=rollToward(p.ride,p.lean,bankOfYaw(p.ride,p.speed,clamp(yaw,-grip,grip)),dt)
-    if(Math.abs(p.speed)<.1)return 0
     const limit=Math.min(grip,Math.abs(p.speed)*Math.tan(lockAngle(spec))/spec.wheelbase)
-    return clamp(pullOf(p.lean)/p.speed,-limit,limit)*dt
+    turn=Math.abs(p.speed)<.1?0:clamp(pullOf(p.lean)/p.speed,-limit,limit)*dt
+  }else{
+    turn=clamp(yaw,-grip,grip)
+    // B1151: a kick scooter turns as it steers, and its rider banks with the bend it takes.
+    if(banking(p.ride))p.lean=rollToward(p.ride,p.lean,bankOfYaw(p.ride,p.speed,turn),dt)
+    turn*=dt
   }
-  const turn=clamp(yaw,-grip,grip)
-  // B1151: a kick scooter turns as it steers, and its rider banks with the bend it takes.
-  if(banking(p.ride))p.lean=rollToward(p.ride,p.lean,bankOfYaw(p.ride,p.speed,turn),dt)
-  return turn*dt
+  if(!skids(p.ride)||p.wear>=3){p.slip=0;return turn}
+  // B1997: the rear wheel steps out (cycle-skid-rules.js).
+  const go=p.speed,side=spec.side||8,hand=!!brake&&go>rear.from
+  let b=was
+  if(b||go>rear.from&&(hand||hold<rear.loose[0]))
+    b=slipAfter(was,{v:Math.max(0,go),bars:p.steer,hand,gas:braking?0:Math.max(0,throttle),hold,more:over(Math.min(side,Math.abs(go*yaw)),braking?0:Math.max(0,throttle)*Math.min(5,spec.accel),side,hold)},dt)
+  p.slip=b
+  if(hand)p.skid=heard(b,go,true)
+  else if(p.skid)p.skid=0
+  if(!b&&!was)return turn
+  // The nose swings by what the slide grows; as it comes back, the way bends after the nose for a part of it, as far as the road holds.
+  const less=was*b>=0&&Math.abs(b)<Math.abs(was)?was-b:0,path=clamp(less*rear.bend,-grip*dt,grip*dt)
+  p.skid=heard(b,go,hand)
+  p.speed=go*Math.cos(b);p.side=-go*Math.sin(b);p.drift=b
+  // Slid along the way in the middle of the step, seen from the nose at its start.
+  const at=turn/2-was
+  p.move=[go*Math.cos(at)*dt,go*Math.sin(at)*dt]
+  if(lost(b,go))p.spill=go
+  return turn+path+b-was
 }
 // Diameter in metres of the circle the vehicle's centre drives with W and A
 // held from rest (or kept at a steady speed), measured over its second lap.

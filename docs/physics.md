@@ -10,7 +10,15 @@ The blow (dents, sound, glass, police) is the speed into the wall where it was t
 
 ## A scooter, a bicycle, a motorbike
 
-They have no sideways slide. Up to 65° from along the wall, the wall turns the wheel at 9 rad/s and the ride loses speed by how far it is turned. More squarely it springs back. A blow over 6 m/s throws the rider off as before (B1536).
+Up to 65° from along the wall, the wall turns the wheel at 9 rad/s and the ride loses speed by how far it is turned. More squarely it springs back. A blow over 6 m/s throws the rider off as before (B1536).
+
+**The rear wheel steps out** (B1997, `public/cycle-skid-rules.js`; scooter, bicycle, cargo bike and motorbike). `p.slip` is the angle between the nose and the way it goes. It is 0 while the tyre holds, and then a ride is the same to the last bit as before.
+
+- **Hand brake with the bars turned**, from 3.2 m/s, on any road: the rear swings round at 2 rad/s, past 30° slower. Let go, it comes back in about a second and the way bends after the nose, so a short pull turns the ride sharply. Straight on it only stops.
+- **A bend taken harder than the road holds**, only where it holds less than dry asphalt (wet, gravel, slush, snow, ice): the rear hangs out by a certain angle and no farther: about 6° on a wet road, 8–11° with the throttle open, 25–30° on snow and ice. The bend itself is as wide as it was.
+- **Catching it**: steer against it (3.4 rad/s) or just let go.
+- **A fall** only past 62° and over 5 m/s: hand brake and bars held for about a second. A scooter or a bicycle on dry asphalt stops before that, a scooter on a wet road too. The rider slides on the way they went and loses 4–19 points of health. On snow a motorbike with full throttle and full bars held for 6–7 s goes down as well.
+- One hears it, and it smokes and dusts like a car's slide. Others see it, as the heading and the place they are sent differ.
 
 ## On foot
 
