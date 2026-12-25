@@ -4,7 +4,6 @@
 // (phone-view-rules.js layout).
 import {layout,aside,cornerMatrix,css,finer,rest,step,below,fresh,sway,walkKeys,wide,eyesUp} from './phone-view-rules.js'
 import * as hand from './phone-hand.js'
-import {isWebGPU} from './renderer-rules.js'
 import {loading} from './loading.js'
 import {lightNow} from './view.js'
 import {throughEyes} from './first-person.js'
@@ -23,7 +22,7 @@ function hud(){
 const driving=()=>!!p.ride||!!p.seat||!!cab.riding
 // Puts the page on the glass or back into the plain view.
 function place(){
-  const space=hud();at=layout({width:innerWidth,height:innerHeight,hud:space,driving:driving(),touch:touch?.on,able:!off&&hand.ready()&&!isWebGPU(renderer)})
+  const space=hud();at=layout({width:innerWidth,height:innerHeight,hud:space,driving:driving(),touch:touch?.on,able:!off&&hand.ready()})
   fine=at&&!coarse?finer(devicePixelRatio):1;box.style.zoom=fine===1?'':fine;box.classList.toggle('finer',fine>1)
   box.classList.toggle('in-hand',!!at);document.body.classList.toggle('phone-in-hand',!!at&&box.open);last=''
   if(!at){box.style.transform=box.style.height='';return false}
@@ -54,7 +53,7 @@ function late(){const mine=timing;hand.load().then(list=>{if(list&&up&&!at&&timi
 let ride=false
 function show(){
   timing={from:performance.now()};up=true;ride=driving()
-  if(!place()){t=0;if(!hand.ready()&&!isWebGPU(renderer))late();return}
+  if(!place()){t=0;if(!hand.ready())late();return}
   if(still.matches)t=1
   dress();pose()
   const q=lay();if(fine>1)check(q)
@@ -101,8 +100,8 @@ onSetup(()=>{
   const early=()=>{
     if(loading()||document.hidden)return setTimeout(early,1000)
     hand.load().then(list=>{
-      if(!list&&!isWebGPU(renderer))return setTimeout(early,10000) // a slow start: once more
-      if(!list||isWebGPU(renderer)||at)return
+      if(!list)return setTimeout(early,10000) // a slow start: once more
+      if(at)return
       hand.dress(hand.lookOf(p.look,p.profile||{}),Math.min(720,innerHeight-110),lightNow)
       if(!hand.prepared(renderer))return setTimeout(early,400)
       hand.rig.position.set(0,-9999,0);hand.draw(renderer,{width:innerWidth,height:innerHeight},[0,0,8,8]);hand.free()

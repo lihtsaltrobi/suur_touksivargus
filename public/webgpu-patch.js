@@ -21,9 +21,9 @@ const typeOf=m=>m.patchType??m.type
 export const isPatched=m=>m.onBeforeCompile!==plainPatch&&canPatch(typeOf(m))
 // B1675: a ShaderMaterial of ours is written whole, and goes the same way whole (wholeText, Whole below).
 const isWhole=m=>m.isShaderMaterial===true&&!m.isNodeMaterial
-// B1676: a pass over the whole picture (bloom.js, taa.js, ao.js, volfog.js, focus.js, speed-blur.js): one triangle straight on
+// B1676: a pass over the whole picture (bloom.js, taa.js, ao.js, volfog.js, focus.js, speed-blur.js) or a part of it (phone-hand.js), straight on
 // the screen. What it reads is a picture drawn before, never one of the world's textures.
-export const isPass=m=>isWhole(m)&&!m.depthTest&&!m.depthWrite&&/gl_Position=vec4\(position\.xy,0\.,1\.\)/.test(m.vertexShader)
+export const isPass=m=>isWhole(m)&&!m.depthTest&&!m.depthWrite&&/gl_Position=vec4\([^;]*,0\.,1\.\)/.test(m.vertexShader)
 // How it reads each of them: {name:'picture'|'depth'}, and as text, by which its program is known. No picture yet: one to come.
 // gone(texture): it was never drawn or was given back; a pass whose effect is off may still hold it.
 export function picturesOf(uniforms,gone=()=>false){
@@ -164,10 +164,10 @@ export function endWgsl(fog,look){
 // ---- the vertex buffers ----
 // A WebGPU device takes 8 vertex buffers, one per attribute; the roads have more. Theirs with one or two numbers go
 // together, four numbers to a buffer (geometry.packed says where); the arrays the game keeps stay as they are. So does
-// one whose step is not a multiple of 4 bytes (grove.js treeFade), which WebGPU cannot read at all. B1675: where that is not enough (the
+// one whose step is not a multiple of 4 bytes (grove.js treeFade, the colours of phone-hand.js), which WebGPU cannot read at all. B1675: where that is not enough (the
 // streaks on the wet road: seven of four numbers for each), those of four numbers per instance share one buffer, side by side.
 const count=g=>{let n=0;for(const _ in g.attributes)n++;return n}
-const odd=a=>!a.isInterleavedBufferAttribute&&a.itemSize<3&&a.array.BYTES_PER_ELEMENT*a.itemSize%4!==0
+const odd=a=>!a.isInterleavedBufferAttribute&&a.itemSize<4&&a.array.BYTES_PER_ELEMENT*a.itemSize%4!==0
 export function fit(g,room){
   for(const n in g.attributes)if(n.startsWith('pack'))delete g.attributes[n]
   g.packed=null;g.packedAt=count(g);g.packedFor=room
@@ -175,9 +175,9 @@ export function fit(g,room){
   // Per corner and per instance apart: a buffer steps by the one or the other.
   const p={};let first=0
   for(const each of [false,true]){
-    const small=Object.keys(g.attributes).filter(n=>{const a=g.attributes[n];return (tight||odd(a))&&!!a.isInstancedBufferAttribute===each&&!a.isInterleavedBufferAttribute&&a.itemSize<3&&n!=='uv'&&!n.startsWith('pack')}).sort((a,b)=>g.attributes[b].itemSize-g.attributes[a].itemSize||(a<b?-1:1))
+    const small=Object.keys(g.attributes).filter(n=>{const a=g.attributes[n];return (tight||odd(a))&&!!a.isInstancedBufferAttribute===each&&!a.isInterleavedBufferAttribute&&(a.itemSize<3||odd(a))&&!['uv','position','normal'].includes(n)&&!n.startsWith('pack')}).sort((a,b)=>g.attributes[b].itemSize-g.attributes[a].itemSize||(a<b?-1:1))
     if(small.length<2&&!small.some(n=>odd(g.attributes[n])))continue
-    const {slots,list}=packVaryings(small.map(n=>[n,g.attributes[n].itemSize===2?'vec2':'float'])),points=g.attributes[small[0]].count
+    const {slots,list}=packVaryings(small.map(n=>[n,['float','vec2','vec3'][g.attributes[n].itemSize-1]])),points=g.attributes[small[0]].count
     const arrays=Array.from({length:slots},()=>new Float32Array(points*4))
     for(const {name,slot,at,size} of list){
       const a=g.attributes[name],to=arrays[slot];for(let i=0;i<a.count;i++)for(let k=0;k<size;k++)to[4*i+at+k]=a.getComponent(i,k)

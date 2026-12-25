@@ -85,6 +85,9 @@ test('a mesh with more attributes than the device has buffers gets its small one
   // A step of 1 byte cannot be read: always packed, as the number it stands for.
   const tree=new T.PlaneGeometry();tree.setAttribute('treeFade',new T.Int8BufferAttribute([127,-127,0,127],1,true));fit(tree,8)
   assert.deepEqual([0,1,2].map(i=>tree.attributes.pack0.getX(i)),[1,-1,0]);assert.deepEqual(Object.keys(tree.packed),['treeFade'])
+  // B1676: nor one of 3 bytes: the colours of the hand with the phone.
+  const hand=new T.PlaneGeometry();hand.setAttribute('color',new T.Uint8BufferAttribute([255,0,51,0,255,0,0,0,255,255,255,255],3,true));fit(hand,8)
+  assert.deepEqual(Object.keys(hand.packed),['color']);assert.equal(hand.packed.color.size,3);assert.deepEqual([0,1,2].map(k=>+hand.attributes.pack0.getComponent(0,k).toFixed(2)),[1,0,.2])
 })
 test('patches on one material keep their order and their uniforms',()=>{
   const level={value:1},m=new T.MeshStandardMaterial()

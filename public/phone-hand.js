@@ -144,6 +144,7 @@ export function draw(renderer,{width,height},rect){
 // frame for them. After dress().
 let asked=0
 export function prepared(renderer){
+  if(renderer.isWebGPURenderer)return true // B1676: there a program is made by its first drawing
   if(!asked){
     asked=performance.now()+300 // no question before that: the answer waits for all that is queued (precompile.js quiet)
     const before=renderer.getRenderTarget(),small=new T.WebGLRenderTarget(1,1)
