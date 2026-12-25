@@ -8,6 +8,8 @@ import * as A from './asphalt-rules.js'
 import {creaseOn} from './grime.js'
 import {CREASE} from './contact-rules.js'
 import {detail} from './ground-detail.js'
+import {cobbleGLSL} from './cobble-rules.js'
+import {reliefOn} from './relief.js'
 import {DETAIL,PAVING,PAVEMENT,SPLIT,COBBLES,KERB_LOOK,SNOW,pulseGLSL,laidGLSL} from './ground-detail-rules.js'
 import {LAWN} from './landcover-rules.js'
 import {PAINT,groundLook} from './ground-paint-rules.js'
@@ -46,8 +48,8 @@ const stoned=`
       // Where two walls' flags would meet (the way runs from one's to the other's) lie cobbles.
       float gOne=1.-smoothstep(.15,.5,fwidth(gTurn)/max(gPix,1e-4));
       if(gStone>.001){
-        vec2 xz=vSnowAt.xz;float n=slushNoise(xz*.8),gap;
-        vec3 stone=cobbles(xz/${F(PAVING.cobbles.size)},gPix/${F(PAVING.cobbles.size)},gTilt,gap)*(.92+.16*n);
+        vec2 xz=vSnowAt.xz;float n=slushNoise(xz*.8),gap;vec3 gEye=(vec4(vViewPosition,0.)*viewMatrix).xyz;
+        vec3 stone=cobbles(xz/${F(PAVING.cobbles.size)},gPix/${F(PAVING.cobbles.size)},gEye.xz*(-uDeep*(1.-.7*uSnow)/max(gEye.y,.02)),gTilt,gap)*(.92+.16*n);
         float inner=smoothstep(${F(STONE.reach-.6)},${F(STONE.reach-.1)},gDeep),band=inner*gOne*smoothstep(-.4,-.2,gWall)*(1.-smoothstep(${F(flags.band)}-gPix*.5,${F(flags.band)}+gPix*.5,gWall));
         float row=floor(gLaid.y),run=gLaid.x+.5*row,near=1.-smoothstep(.2,.7,max(gLaidW.x,gLaidW.y));
         float seam=max(pulse(run,gLaidW.x,${F(+(flags.joint/flags.long).toFixed(4))}),pulse(gLaid.y,gLaidW.y,${F(+(flags.joint/flags.deep).toFixed(4))}));
@@ -75,27 +77,6 @@ const noise=`float slushNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f)
   h.xy=mix(h.xy,h.zw,f.y);return mix(h.x,h.y,f.x);}
 const vec3 snowWhite=vec3(.80,.84,.90);`
 const grainGLSL='float grain(vec2 p){return fract(sin(dot(mod(floor(p),1024.),vec2(127.1,311.7)))*43758.5);}'
-// The cobbles of the streets and, B1276, of the ground between the houses of an old town.
-const cobbleGLSL=`// B1646: cobbles, p in stones: rounded stones on a jittered grid (seed of the stone, its distance to the joint in
-      // stones, the offset from its middle).
-      vec4 cobble(vec2 p){vec2 ip=floor(p),fp=fract(p),r1=vec2(0.),c1=vec2(0.);float d1=9.,d2=9.;
-        for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++){vec2 o=vec2(float(i),float(j)),c=ip+o;
-          vec2 r=o+.5+.4*(vec2(grain(c+.5),grain(c+vec2(51.5,29.5)))-.5)-fp;float d=dot(r,r);
-          if(d<d1){d2=d1;d1=d;r1=r;c1=c;}else if(d<d2)d2=d;}
-        return vec4(grain(c1+vec2(7.5,3.5)),.5*(sqrt(d2)-sqrt(d1)),-r1);}
-      // A cobbled surface at p (stones), a the stones a pixel spans: its colour, how its domed stones tilt the light
-      // (along p's axes) and the share of joint; far off the stones' mean with their joints.
-      vec3 cobbles(vec2 p,float a,out vec2 tilt,out float gap){
-        vec3 grey=vec3(${PAVING.cobbles.grey.map(F).join(',')}),brown=vec3(${PAVING.cobbles.brown.map(F).join(',')}),gaps=vec3(${PAVING.cobbles.gaps.map(F).join(',')});
-        float near=1.-smoothstep(.12,.4,a),share=${F(Math.min(.5,PAVING.cobbles.gap*1.9))};
-        vec3 far=mix(mix(grey,brown,.4),gaps,share);tilt=vec2(0.);gap=share;
-        if(near<.001)return far;
-        vec4 c=cobble(p);float h=c.x,h2=fract(h*7.13+.21),g=${F(PAVING.cobbles.gap/2)},aa=max(a,.002);
-        gap=1.-smoothstep(g-aa,g+aa,c.y);
-        float rim=.72+.28*smoothstep(0.,.16,c.y-g);
-        vec3 stone=mix(grey,brown,h2*h2)*(1.+${F(PAVING.cobbles.tone)}*(h-.5))*rim*(1.-.25*dot(c.zw,c.zw));
-        tilt=c.zw*2.*${F(PAVING.cobbles.dome)}*near*(1.-gap);
-        return mix(far,mix(stone,gaps,gap),near);}`
 // Each kind keeps one function, so every tile's ground shares one compiled program.
 const patches={
   // The ground (painted from the land cover, B1714, or the aerial photo) under a snow cover that keeps a hint of its
@@ -104,8 +85,8 @@ const patches={
     // B1644: the detail map's place, from the tile's own corner (DETAIL.period divides a tile), so it stays precise
     // far from the world's origin. B1775: laid in patches, each turned its own way (ground-detail-rules.js laidGLSL).
     head(s,'varying vec3 vSnowAt;varying vec2 vDetailAt;',`vSnowAt=(modelMatrix*vec4(transformed,1.)).xyz;vDetailAt=transformed.xz+mod(modelMatrix[3].xz,${F(DETAIL.period)});`,
-      'varying vec3 vSnowAt;varying vec2 vDetailAt;uniform sampler2D uDetail;uniform float uStone;'+laidGLSL+grainGLSL+cobbleGLSL+pulseGLSL+stoneNoise)
-    s.uniforms.uDetail=detail
+      'varying vec3 vSnowAt;varying vec2 vDetailAt;uniform sampler2D uDetail;uniform float uStone,uDeep;'+laidGLSL+grainGLSL+cobbleGLSL+pulseGLSL+stoneNoise)
+    s.uniforms.uDetail=detail;s.uniforms.uDeep=reliefOn // B1231: how deep the cobbles' joints look, by the graphics tier
     // B1276: 1 on a tile whose map has stone in it (city.js paintCover), a value of each material's own.
     s.uniforms.uStone={value:this?.userData?.stone?1:0}
     const photo=groundLook.photo
@@ -183,6 +164,7 @@ const patches={
       ${pulseGLSL}
       // A stone's rounded edges, e cells wide, as a tilt towards its joints (-1..1 each axis), gone once under a pixel.
       vec2 bevel(vec2 p,vec2 e,vec2 a){vec2 q=p-.5;return sign(q)*smoothstep(.5-e,vec2(.5),abs(q))*(1.-smoothstep(e,3.*e,a));}
+      uniform float uDeep;
       ${cobbleGLSL}
       // slushNoise and how fast it changes along x and y: the width of a pixel in a noise without a screen gradient.
       vec3 slushSlope(vec2 p){vec2 i=floor(p),f=fract(p),u=f*f*(3.-2.*f),d=6.*f*(1.-f);const vec2 k=vec2(127.1,311.7);
@@ -198,6 +180,7 @@ const patches={
         return tone*(1.-${F(PAVING.asphalt.crack)}*(.4+.6*wear)*crack)*(1.-.16*patched)*(1.-.3*seal);}`)
     s.uniforms.uCrease=creaseOn // B1284
     s.uniforms.uDetail=detail // B1644
+    s.uniforms.uDeep=reliefOn // B1231
     s.fragmentShader='uniform float uCrease;uniform sampler2D uDetail;'+laidGLSL+'\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
       // B1645: the world's slope (x, z) the stones' edges, a heaved slab and the kerb's arris tilt the light by.
       vec2 roadBump=vec2(0.);
@@ -226,7 +209,10 @@ const patches={
       vec2 walkAt=framed?vec2(run,walkOut):xz,walkPix=framed?vec2(abs(strip.z)+abs(strip.w),(abs(strip.x)+abs(strip.y))*10.):fw,stoneTilt=vec2(0.),chips=vec2(0.);
       vec3 stones=vec3(0.);float crack=0.,tarTone=1.;
       if(vPaving>=${F(COBBLES-.5)}||onWalk&&abs(walkKind-${F(PAVEMENT.cobbles)})<.5){
-        float gap;stones=cobbles(walkAt/${F(PAVING.cobbles.size)},max(walkPix.x,walkPix.y)/${F(PAVING.cobbles.size)},stoneTilt,gap)*(.92+.16*n);
+        // B1231: the ground the look covers for each metre down, on the world's axes or a pavement's.
+        vec3 eye=(vec4(vViewPosition,0.)*viewMatrix).xyz;vec2 way=eye.xz*(-uDeep*(1.-.7*uSnow)/max(eye.y,.02));
+        if(framed)way=vec2(dot(way,runG),dot(way,grad)*10.);
+        float gap;stones=cobbles(walkAt/${F(PAVING.cobbles.size)},max(walkPix.x,walkPix.y)/${F(PAVING.cobbles.size)},way,stoneTilt,gap)*(.92+.16*n);
       }else if(street||onWalk&&(framed||abs(walkKind-${F(PAVEMENT.pavers)})>=.5)){
         float wear=mix(street?${A.BASE.street}:${F(PAVING.base)},worn01,known),wide=street?.31:.45,fine=street?4.3:5.1;
         chips=vec2(step(.86,grain(xz*95.)),step(grain(mat2(.8,.6,-.6,.8)*xz*120.),.18))*(1.-smoothstep(.0035,.01,pix));
