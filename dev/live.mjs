@@ -2,7 +2,7 @@
 // command goes to the same page (docs/screenshots.md). One browser a worktree, headless, muted, on the real graphics
 // card; it draws only while a command runs, and closes itself after 20 minutes without one.
 //   node dev/live.mjs open --url http://127.0.0.1:8252 [--before baseline|URL] [--time 13:00] [--season summer]
-//        [--weather clear] [--size 960x600] [--hud] [--no-freeze] [--renderer webgpu] [--idle 20]
+//        [--weather clear] [--size 960x600] [--hud] [--no-freeze] [--renderer webgpu|webgl,webgpu] [--idle 20]
 //   node dev/live.mjs shot [name] [--spots a,b | --at x,z[,dist,heading,pitch] | --cam x,y,z,yaw,pitch] [--time] [--crop]
 //        a picture of that place, or of what is on the screen now; with --before a before|after sheet too
 //   node dev/live.mjs go --spots a | --at … | --cam … | --player x,z[,heading]      move there and wait until it is built
@@ -92,9 +92,9 @@ async function serve(argv){
   mkdirSync(dir,{recursive:true})
   let before=o.before
   if(before==='baseline'){const {ensure}=await import('./baseline.mjs');before=(await ensure({})).url}
-  const {browser,renderer,gpu}=await launch({soft:!!o.swiftshader,webgpu:o.renderer==='webgpu'})
+  const {browser,renderer,gpu}=await launch({soft:!!o.swiftshader,webgpu:[o.renderer,o.rendererBefore].includes('webgpu')})
   const sides=[before&&{name:'before',url:before},{name:'after',url:o.url}].filter(Boolean)
-  const join1=async side=>{const old=side.page;Object.assign(side,await open(browser,side.url,o,side.name));await side.page.evaluate(()=>window.__hold(true));await old?.close()} // held at once: the other page may still be loading
+  const join1=async side=>{const old=side.page;Object.assign(side,await open(browser,side.url,side.name==='before'?{...o,renderer:o.rendererBefore}:o,side.name));await side.page.evaluate(()=>window.__hold(true));await old?.close()} // held at once: the other page may still be loading
   const hold=on=>Promise.all(sides.map(s=>s.page.evaluate(on=>window.__hold(on),on).catch(()=>{})))
   let quitting=false
   const quit=async code=>{if(quitting)return;quitting=true;dropState(token);await browser.close().catch(()=>{});process.exit(code)}
@@ -114,7 +114,8 @@ async function serve(argv){
   }))
   const stamp=()=>new Date().toISOString().slice(11,19).replace(/:/g,'')
   const run={
-    status:async()=>({lines:sides.map(s=>`${s.name}: ${s.url}, ${s.at?'frozen at '+s.at:'not frozen at a set moment'}`)}),
+    // B1675: with the console's warnings and errors so far (WebGPU says only there what it refuses).
+    status:async()=>({lines:sides.flatMap(s=>[`${s.name}: ${s.url}, ${s.info?.renderer}, ${s.at?'frozen at '+s.at:'not frozen at a set moment'}`,...[...s.logs].map(([t,n])=>`  console ×${n}: ${t.slice(0,700)}`),...s.errors.map(e=>'  page error: '+e)])}),
     reload:async()=>{await Promise.all(sides.map(join1));return {lines:['loaded again']}},
     eval:async p=>{
       const side=sides.find(s=>s.name===(p.side||'after'));if(!side)throw Error('no '+p.side+' page is open')

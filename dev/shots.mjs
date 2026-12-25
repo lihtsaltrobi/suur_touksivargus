@@ -4,7 +4,7 @@
 // (dev/debug.js freeze) at one clock time and season, so before and after show the same moment.
 //   node dev/shots.mjs --spots parnu-zebra,panel-block --after http://127.0.0.1:8252 [--before baseline|URL]
 //        [--time 13:00] [--season summer] [--weather clear] [--size 960x600] [--name b1234] [--out .debug/shots]
-//        [--crop x,y,w,h] [--rows 6] [--hud] [--no-freeze] [--swiftshader] [--renderer webgpu]
+//        [--crop x,y,w,h] [--rows 6] [--hud] [--no-freeze] [--swiftshader] [--renderer webgpu|webgl,webgpu]
 //   node dev/shots.mjs --at x,z[,dist,heading,pitch] --after URL      an unnamed spot, to find a view
 //   node dev/shots.mjs --list
 //   node dev/shots.mjs --add name (--at x,z,dist,heading,pitch | --cam x,y,z,yaw,pitch | --link 'URL?at=…')
@@ -243,12 +243,12 @@ async function main(){
   }
   const tag=o.name||new Date().toISOString().slice(0,16).replace(/[-:T]/g,''),dir=resolve(o.out)
   mkdirSync(dir,{recursive:true})
-  const {browser,renderer,gpu}=await launch({soft:!!o.swiftshader,webgpu:o.renderer==='webgpu'})
+  const {browser,renderer,gpu}=await launch({soft:!!o.swiftshader,webgpu:[o.renderer,o.rendererBefore].includes('webgpu')})
   try{
     const sides=[before&&{name:'before',url:before},o.after&&{name:'after',url:o.after}].filter(Boolean)
     // Both servers at once, each in its own page.
     const results=await Promise.all(sides.map(async side=>{
-      const opened=await open(browser,side.url,o,side.name)
+      const opened=await open(browser,side.url,side.name==='before'?{...o,renderer:o.rendererBefore}:o,side.name)
       Object.assign(side,opened)
       const rows=await shoot(side,spots,o,tag,dir)
       await side.page.close()

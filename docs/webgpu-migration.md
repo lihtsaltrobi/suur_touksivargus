@@ -25,11 +25,11 @@ game goes through `isWebGPU(renderer)`.
 Seen at `parnu-crossing-lights`, `chase-narva`, `kalamaja-side` and `kadriorg-park` at noon, at 23:00, in rain and in
 winter, next to WebGL (`dev/shots.mjs --renderer webgpu`, B1674; the same headless Chromium and AMD card as below):
 
-- **The sea, ponds and canals are flat and nearly black**, the light streaks on wet roads and the cover shield are gone
-  (row 3).
 - **No bloom, ambient occlusion, TAA or light in the mist**, **no environment map** (surfaces out of the sun are a little
   flatter and warmer; wet streets and roofs do not mirror the sky), **no auto exposure**, **no sun flare** (row 4).
   Without TAA the edges and the screen-door fades show their dots.
+- **Single light dots along the seams of the ground** (seen on Tehnika tn in rain, Pärnu mnt): gaps under a pixel wide, which TAA
+  hides in WebGL.
 - **Dotted soft shadow edges**: three.js's own shadow node still turns its samples by a noise at every pixel; the even kernel of
   B1318 (`shadow-rules.js` `patchSoft`) is GLSL.
 - **No shadows beyond the near map** (`csm.js`): see row 2's table of the shader chunks.
@@ -154,14 +154,14 @@ translates, but nobody has compared it.
 | `shop-signs.js` | shop front boards and blades | ported |
 | `sign-atlas.js` | small text signs from one two-channel atlas | ported |
 | `market-art.js` | the Christmas market's lamplight, lamps and trodden snow (B1688) | ported |
-| `ads.js` | advert boards | drawn, not checked |
+| `ads.js` | advert boards | ported (compared in B1675) |
 | `skyline.js` | the far skyline beyond the 3×3 tiles | ported |
-| `puddle.js` | puddles in paved 5 m cells after rain | drawn, not checked |
-| `puffs.js` | tyre smoke, dust, snow and water puffs | drawn, not checked |
-| `skids.js` | skid marks | drawn, not checked |
+| `puddle.js` | puddles in paved 5 m cells after rain | ported (compared in B1675) |
+| `puffs.js` | tyre smoke, dust, snow and water puffs | ported (compared in B1675) |
+| `skids.js` | skid marks | ported (compared in B1675) |
 | `leaves.js` | falling leaves near the camera | drawn, not checked |
-| `litter.js` | fallen leaves on the ground (also: byte normals/colours widened to floats under WebGPU, B1673) | drawn, not checked |
-| `surface.js` | footprints in the snow | drawn, not checked |
+| `litter.js` | fallen leaves on the ground (also: byte normals/colours widened to floats under WebGPU, B1673) | ported (compared in B1675) |
+| `surface.js` | footprints in the snow | ported (compared in B1675) |
 | `prims-art.js` | `litMat`, the shared lit material of every model | ported |
 | `office-core-art.js` | the lamplight of the lobby, the lift and the stairs of Toompuiestee 35 (B1968) | drawn, not checked |
 | `view.js` | the clouds' material | ported |
@@ -169,24 +169,55 @@ translates, but nobody has compared it.
 Known gaps: `wet.js` does not ask the sun's shadow map while a street dries (it dries evenly, as in full sun); screen-space
 patterns count pixel rows from the top instead of the bottom.
 
-## Row 3 — `ShaderMaterial` → TSL
+## Row 3 — the game's own `ShaderMaterial`s (B1675)
 
-`grep "ShaderMaterial(" public/*.js`: **9**. Four are the post-processing passes (row 4); five draw in the scene or
-for it. Under WebGPU each logs `NodeMaterial: Material "ShaderMaterial" is not compatible` and draws with a default
-node material.
+The row's text said TSL. They go through the bridge of row 2 instead, for the same reason: the sea alone is some 300 lines
+of GLSL shared with the puddles, the wet road and the far skyline (`water-look-rules.js`, `street-mirror-rules.js`,
+`ring-rules.js`, `aerial-rules.js`), and WebGL needs that text as long as it is the fallback. In TSL each line would stand
+twice and drift apart. Not one shader was changed.
 
-| File | What it does | Looks |
+- `wholeText()` fills three.js's chunks (as the game patched them) into the material's two shaders, `wgslOf()` translates
+  both, and `Whole`, a `NodeMaterial`, calls the vertex `main()` as `vertexNode` and the fragment `main()` as
+  `fragmentNode`. Nothing of three.js's own comes between. Blending, sides, depth and polygon offset are the material's.
+- **The end** is the text's own: `tonemapping_fragment`, `colorspace_fragment` and `fog_fragment` where the shader includes
+  them, with the curve in use; into a render target linear, as in WebGL.
+- **Depth**: the shaders count in GLSL's −w..w and `WholeVertex` turns it over at the end, so `gl_Position.z = gl_Position.w`
+  puts the sky at the very back here, too.
+- **Uniforms** are shared by their `{value}` object. A material whose `uniforms` inherit another's (`Object.create`, `sea.js`:
+  each tile's own shore) keeps one program with its siblings; only what it holds itself is set for each object. A uniform
+  the material lacks but a chunk reads is 0, as in WebGL.
+- **Vertex buffers**: the streaks on the wet road have seven attributes of four numbers for each instance. `fit()` puts such
+  ones side by side in one interleaved buffer when the device has too few.
+- The houses' panorama (`skylight.js` `houses()`) is now drawn under WebGPU as well, though the environment map is not: the
+  water and the wet ground read it directly.
+
+Seen next to WebGL at the same frozen moment, in summer and winter, clear and in rain, at noon, 21:00, 23:00–24:00:
+
+| File | What it does | Under WebGPU |
 | --- | --- | --- |
-| `view.js:82` | the sky dome (zenith, horizon, sun glow) | medium |
-| `sea.js:37` | the sea and pond water | medium |
-| `wet-reflect.js:66` | lights mirrored as streaks in the wet road | medium |
-| `cover.js:10` | the protection shield round a new player | easy |
-| `skylight.js:24` | the sky drawn into the environment map (only with IBL, see row 4) | easy |
-| `ao.js`, `bloom.js`, `taa.js`, `volfog.js` | the passes, see row 4 | — |
+| `view.js` | the sky dome (zenith, horizon, sun, moon, glow) | ported |
+| `sea.js` | the sea, ponds, canals: waves, bed, surf, mirrored houses, posts and boats, sun and moon glitter | ported |
+| `wet-reflect.js` | lights mirrored as streaks in the wet road | ported |
+| `cover.js` | the protection shield round a new player | ported |
+| `skylight.js` | the sky and a room drawn into the environment map | row 4: translated in the tests, not drawn (`PMREMGenerator`) |
+| `phone-hand.js` | the hand with the phone (its own small render target) | row 4: switched off in `phone-view.js`, the plain phone stands in; its picture will need turning over (see row 4) |
+| `ao.js` | pass: ambient occlusion | row 4 |
+| `bloom.js` | pass: bloom | row 4 |
+| `taa.js` | pass: smoothing over time | row 4 |
+| `volfog.js` | pass: light in the mist | row 4 |
+| `between.js` | pass: the pictures between two drawn ones | row 4 |
+
+What still looks different on them is not theirs: no TAA, so thin foam lines and far streaks are harder-edged; no auto
+exposure (snow by the sea is brighter); the wet asphalt itself is darker and the ice on Šnelli tiik greyer without the
+environment map.
 
 ## Row 4 — post-processing and direct GL
 
 Off under WebGPU in B1673; `bloom.js draw()` sends the city straight to the screen.
+
+Since row 3 a `ShaderMaterial` in GLSL draws under WebGPU, so the passes' shaders may well go through the bridge, too. What it
+does not do yet: a picture drawn into a render target lies the other way up in WebGPU (its first row is the top one), so a
+shader that reads one has to turn `uv.y` over, and `gl_FragCoord.y` counts from the top.
 
 | Where | What | Under WebGPU now | Looks |
 | --- | --- | --- | --- |
@@ -194,7 +225,7 @@ Off under WebGPU in B1673; `bloom.js draw()` sends the city straight to the scre
 | `ao.js` (`WebGLRenderTarget`, GLSL) | ambient occlusion | off (`able()` false: no `renderer.extensions`) | medium (TSL `ao()` / GTAO node) |
 | `taa.js` (`WebGLRenderTarget`, GLSL) | temporal anti-aliasing | off (canvas MSAA only) | medium (TSL `traa()` node) |
 | `volfog.js` (`WebGLRenderTarget`, GLSL) | light in the mist | off (`able()` false) | hard |
-| `skylight.js` (`PMREMGenerator`, `gl.readPixels` :92) | IBL environment map and light probe | hemisphere tier only | medium (WebGPU `PMREMGenerator`) |
+| `skylight.js` (`PMREMGenerator`, `gl.readPixels` :92) | IBL environment map and light probe | hemisphere tier only (the houses' panorama is drawn, B1675) | medium (WebGPU `PMREMGenerator`) |
 | `exposure.js` (`gl.readPixels` + fence) | metered exposure (B1307) | off by its own WebGL2 check | medium (`readRenderTargetPixelsAsync`) |
 | `flare.js` (`gl.readPixels` + fence) | sun flare occlusion | off by its own WebGL2 check | medium |
 | `unseen.js` (`renderer.compile`, `renderer.properties…currentProgram` :81–84) | hides new things until their programs are ready | nothing waits | medium: r182 `compileAsync()` raced the frame's render of the same object (undefined pipeline, the frame threw and left the shadow pass's `overrideMaterial` on the scene — an empty picture from then on); `bloom.js` now restores it |

@@ -13,7 +13,7 @@ The command writes the following files to `.debug/shots/`:
 * `b1234-grid.jpg`, a labelled before|after sheet at most 1800 px wide and under 5 MB, ready to upload. More than `--rows` spots (default 6) make several sheets.
 * `b1234-shots.json`, with the draw calls and triangles of each picture, the renderer used and the server errors.
 
-Options: `--time 13:00`, `--season summer|winter|spring|autumn`, `--weather clear|rain|snow`, `--size 960x600`, `--crop x,y,w,h` for a close-up (fractions or pixels), `--hud` to keep the HUD, `--no-freeze`, `--out dir`, `--renderer webgpu` (both sides drawn by `WebGPURenderer`, see `webgpu-migration.md`; the first join takes a minute or more). Five spots take about a minute for both servers.
+Options: `--time 13:00`, `--season summer|winter|spring|autumn`, `--weather clear|rain|snow`, `--size 960x600`, `--crop x,y,w,h` for a close-up (fractions or pixels), `--hud` to keep the HUD, `--no-freeze`, `--out dir`, `--renderer webgl,webgpu` (the before side by WebGL and the after side by WebGPU, B1675), `--renderer webgpu` (both sides drawn by `WebGPURenderer`, see `webgpu-migration.md`; the first join takes a minute or more). Five spots take about a minute for both servers.
 
 ## A browser that stays open
 

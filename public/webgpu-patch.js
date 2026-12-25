@@ -19,6 +19,8 @@ const plainPatch=T.Material.prototype.onBeforeCompile
 // patchType: the shadow pass's stand-in for a MeshDepthMaterial (shadeOf below).
 const typeOf=m=>m.patchType??m.type
 export const isPatched=m=>m.onBeforeCompile!==plainPatch&&canPatch(typeOf(m))
+// B1675: a ShaderMaterial of ours is written whole, and goes the same way whole (wholeText, Whole below).
+const isWhole=m=>m.isShaderMaterial===true&&!m.isNodeMaterial
 
 // ---- the text ----
 // What stands in for three.js's chunks between the hooks; a chunk not named here is three.js's own business (or, like
@@ -93,6 +95,11 @@ export function patchText(material,renderer=null){
   return {vertex,fragment:fill(fragment,fc),uniforms:s.uniforms,late:lit}
 }
 
+// A ShaderMaterial's own two shaders, with three.js's chunks (as the game patched them) filled in.
+export function wholeText(material){
+  const full=s=>s.replace(include,(_,n)=>full(fragmentChunks[n]??T.ShaderChunk[n]??(()=>{throw new Error('no chunk '+n)})()))
+  return {vertex:full(material.vertexShader),fragment:full(material.fragmentShader),uniforms:material.uniforms,late:true,whole:true}
+}
 // The defines three.js would set for this material on this mesh.
 export function definesOf(material,object,scene){
   const d={...material.defines},color=object.geometry.attributes.color,vertexColors=!!material.vertexColors&&!!color
@@ -109,6 +116,8 @@ export function definesOf(material,object,scene){
 }
 const vertexGlobals={position:'vec3',normal:'vec3',uv:'vec2',instanceMatrix:'mat4',instanceColor:'vec3',modelMatrix:'mat4',modelViewMatrix:'mat4',viewMatrix:'mat4',projectionMatrix:'mat4',normalMatrix:'mat3',cameraPosition:'vec3',mvPosition:'vec4',gl_Position:'vec4'}
 const fragmentGlobals={diffuse:'vec3',opacity:'float',emissive:'vec3',roughness:'float',metalness:'float',alphaTest:'float',normalInput:'vec3',vNormal:'vec3',vViewPosition:'vec3',mvPosition:'vec4',viewMatrix:'mat4',cameraPosition:'vec3',gl_FragCoord:'vec4',gl_FrontFacing:'bool',gl_FragColor:'vec4',outgoingInput:'vec3'}
+// What three.js declares for a ShaderMaterial; all else it brings itself.
+const {mvPosition:_,...wholeVertex}=vertexGlobals,wholeFragment=Object.fromEntries(['viewMatrix','cameraPosition','gl_FragCoord','gl_FrontFacing','gl_FragColor'].map(n=>[n,fragmentGlobals[n]]))
 // The picture's end on the screen. look: '' into a render target (linear, no curve), 'linear' for a material that is not
 // tone mapped, or the name of the curve, taken from three.js's chunk as main.js left it (light-rules.js, tone-rules.js).
 const encode='vec4 linearToOutputTexel(vec4 c){return vec4(mix(pow(max(c.rgb,vec3(0.)),vec3(.41666))*1.055-vec3(.055),c.rgb*12.92,step(c.rgb,vec3(.0031308))),c.a);}\n'
@@ -122,10 +131,11 @@ const lookDefines=look=>!look?{}:look==='linear'?{SCREEN:''}:{SCREEN:'',TONE_MAP
 // The patches of a material as WGSL. text: patchText(); near: which of its textures have no smooth sampling.
 export function wgslOf(text,defines,near=[],look=''){
   if(!text.late)look=''
-  const f=translate(preprocess(lookHead(look)+text.fragment,{...defines,...lookDefines(look),...(('USE_INSTANCING_COLOR' in defines)?{USE_COLOR:''}:{})}),{stage:'fragment',globals:fragmentGlobals,near})
-  const v=translate(preprocess(text.vertex,defines),{stage:'vertex',globals:{...vertexGlobals,color:'USE_COLOR_ALPHA' in defines?'vec4':'vec3'},near})
+  const ofVertex=text.whole?wholeVertex:vertexGlobals,ofFragment=text.whole?wholeFragment:fragmentGlobals
+  const f=translate(preprocess(lookHead(look)+text.fragment,{...defines,...lookDefines(look),...(('USE_INSTANCING_COLOR' in defines)?{USE_COLOR:''}:{})}),{stage:'fragment',globals:ofFragment,near})
+  const v=translate(preprocess(text.vertex,defines),{stage:'vertex',globals:{...ofVertex,color:'USE_COLOR_ALPHA' in defines?'vec4':'vec3'},near})
   // Only what the fragment shader reads crosses over.
-  const cross=Object.entries(f.varyings).filter(([n])=>f.used.has(n)&&!f.written.has(n)&&!(n in fragmentGlobals))
+  const cross=Object.entries(f.varyings).filter(([n])=>f.used.has(n)&&!f.written.has(n)&&!(n in ofFragment))
   for(const [n] of cross)if(!(n in v.varyings))throw new Error('the vertex shader has no varying '+n)
   return {vertex:v,fragment:f,pack:packVaryings(cross)}
 }
@@ -139,7 +149,8 @@ export function endWgsl(fog,look){
 // ---- the vertex buffers ----
 // A WebGPU device takes 8 vertex buffers, one per attribute; the roads have more. Theirs with one or two numbers go
 // together, four numbers to a buffer (geometry.packed says where); the arrays the game keeps stay as they are. So does
-// one whose step is not a multiple of 4 bytes (grove.js treeFade), which WebGPU cannot read at all.
+// one whose step is not a multiple of 4 bytes (grove.js treeFade), which WebGPU cannot read at all. B1675: where that is not enough (the
+// streaks on the wet road: seven of four numbers for each), those of four numbers per instance share one buffer, side by side.
 const count=g=>{let n=0;for(const _ in g.attributes)n++;return n}
 const odd=a=>!a.isInterleavedBufferAttribute&&a.itemSize<3&&a.array.BYTES_PER_ELEMENT*a.itemSize%4!==0
 export function fit(g,room){
@@ -160,13 +171,23 @@ export function fit(g,room){
     arrays.forEach((a,i)=>g.setAttribute('pack'+(first+i),each?new T.InstancedBufferAttribute(a,4):new T.BufferAttribute(a,4)))
     first+=slots
   }
-  if(first){g.packed=p;g.packedAt=count(g)}
+  // Still too many: those with four numbers per instance side by side in one buffer.
+  const wide=Object.keys(g.attributes).filter(n=>{const a=g.attributes[n];return a.isInstancedBufferAttribute&&a.itemSize===4&&a.array instanceof Float32Array&&!n.startsWith('pack')})
+  if(g.packedAt-Object.keys(p).length+first>room&&wide.length>1){
+    const all=new T.InstancedInterleavedBuffer(new Float32Array(g.attributes[wide[0]].count*4*wide.length),4*wide.length,1)
+    wide.forEach((n,i)=>{
+      p[n]={slot:first+i,at:0,size:4,fields:'xyzw',of:null,version:-1}
+      g.setAttribute('pack'+(first+i),new T.InterleavedBufferAttribute(all,4,4*i))
+    })
+    first+=wide.length
+  }
+  if(first){g.packed=p;g.packedAt=count(g);refit(g)}
 }
 export function refit(g){
   for(const n in g.packed){
     const p=g.packed[n],a=g.attributes[n];if(!a||a===p.of&&a.version===p.version)continue
-    const to=g.attributes['pack'+p.slot];p.of=a;p.version=a.version
-    for(let i=0;i<a.count;i++)for(let k=0;k<p.size;k++)to.array[4*i+p.at+k]=a.getComponent(i,k)
+    const to=g.attributes['pack'+p.slot],step=to.data?.stride??4,from=(to.offset??0)+p.at;p.of=a;p.version=a.version
+    for(let i=0;i<a.count;i++)for(let k=0;k<p.size;k++)to.array[step*i+from+k]=a.getComponent(i,k)
     to.needsUpdate=true
   }
 }
@@ -217,10 +238,12 @@ export function install(W,renderer){
     getUpdateType(){return NodeUpdateType.OBJECT}
   }
   const blank=new T.Texture(),sharedNodes=new WeakMap()
+  const nothing={float:{value:0},vec2:{value:new T.Vector2()},vec3:{value:new T.Vector3()},vec4:{value:new T.Vector4(0,0,0,0)},sampler2D:{value:null}}
   function uniformNode(patch,name,type){
-    const w=patch.uniforms[name],array=/^(\w+)\[/.exec(type)
+    // A ShaderMaterial may lack one its chunks read (the ponds have no heightFog, mist.js): 0, as in WebGL.
+    const lacks=patch.text?.whole&&!patch.uniforms[name],w=lacks?nothing[type]:patch.uniforms[name],array=/^(\w+)\[/.exec(type)
     if(!w)throw new Error('no uniform '+name)
-    const kind=w.value?.isColor?'color':type,key=patch.shared[name]
+    const kind=w.value?.isColor?'color':type,key=lacks?w:patch.shared[name]
     if(!key)return type==='sampler2D'?new OwnTexture(name,w.value??blank):new Own(name,w.value,kind)
     let node=sharedNodes.get(key)
     if(!node)sharedNodes.set(key,node=type==='sampler2D'?new SharedTexture(w):array?new SharedArray(w,array[1]):new Shared(w,kind))
@@ -229,6 +252,7 @@ export function install(W,renderer){
 
   // ---- a material's patches, run once per version ----
   function patchOf(m){
+    if(isWhole(m))return wholeOf(m)
     const run=patchText(m,renderer),again=patchText(m,renderer),uniforms=run.uniforms,shared={},ids=[]
     if(m.map!==undefined){uniforms.map={get value(){return m.map}};uniforms.mapTransform={get value(){const t=m.map;if(t?.matrixAutoUpdate)t.updateMatrix();return t?.matrix}}}
     if(run.late)Object.assign(uniforms,sceneLook)
@@ -242,6 +266,16 @@ export function install(W,renderer){
     // Read by RenderObject.getMaterialCacheKey(): two materials share a program only if they share these uniforms.
     m.patchedWith=ids.join()
     return m._patch=p
+  }
+  // B1675: a ShaderMaterial. Its {value} objects are shared; only a copy that inherits another's uniforms (sea.js: each
+  // tile's own shore) has values of its own under the same program: those it holds itself. The fog and the exposure are the renderer's.
+  function wholeOf(m){
+    const uniforms={},shared={},ids=[],copy=Object.getPrototypeOf(m.uniforms)!==Object.prototype
+    for(const n in m.uniforms){uniforms[n]=m.uniforms[n];if(!copy||!Object.hasOwn(m.uniforms,n))shared[n]=uniforms[n]}
+    Object.assign(uniforms,sceneLook);Object.assign(shared,sceneLook)
+    for(const n in shared)ids.push(n+idOf(shared[n]))
+    m.patchedWith=ids.join()
+    return m._patch={version:m.version,text:{...wholeText(m),uniforms},uniforms,shared,programs:new Map(),refresh:Object.keys(uniforms).some(n=>!shared[n])}
   }
   const programs=new Map() // by the text itself: materials with one key have one text
   function program(material,object,scene){
@@ -275,6 +309,14 @@ export function install(W,renderer){
       if(this.after2)b.addLineFlowCode(this.after2,this)
     }
   }
+  // The varyings over to the fragment shader, packed, and there under their names.
+  function carry(b,part,q,slots){
+    for(const {name,slot,at,size} of q.pack.list){
+      const v=slots[slot].build(b,'vec4')
+      for(let k=0;k<size;k++)b.addLineFlowCode(`${v}.${'xyzw'[at+k]} = g_${name}${size>1?'.'+'xyzw'[k]:''}`,part)
+    }
+  }
+  const crossed=(q,slots)=>q.pack.list.map(({name,slot,at,size})=>[name,['','float','vec2','vec3','vec4'][size],slots[slot]['xyzw'.slice(at,at+size)]])
   // The end of the vertex shader: the second part, the varyings packed, and the place on the screen. GLSL's depth runs
   // -w..w and WebGPU's 0..w: what a patch adds to gl_Position.z counts half.
   class Place extends Part{
@@ -286,10 +328,7 @@ export function install(W,renderer){
       if(moves)b.addLineFlowCode(`g_gl_Position = ${at}; g_gl_Position.z = g_gl_Position.z * 2. - g_gl_Position.w`,this)
       if(t.parts[1])b.addLineFlowCode('patch_1()',this)
       if(moves)b.addLineFlowCode('g_gl_Position.z = ( g_gl_Position.z + g_gl_Position.w ) * .5',this)
-      for(const {name,slot,at,size} of this.program.pack.list){
-        const v=this.slots[slot].build(b,'vec4')
-        for(let k=0;k<size;k++)b.addLineFlowCode(`${v}.${'xyzw'[at+k]} = g_${name}${size>1?'.'+'xyzw'[k]:''}`,this)
-      }
+      carry(b,this,this.program,this.slots)
       return moves?'g_gl_Position':at
     }
   }
@@ -358,30 +397,31 @@ export function install(W,renderer){
 
   // The patches count in GLSL's depth (Place turns it back), so their projection has to as well: z' = 2z - w.
   const glDepth=TSL.mat4(vec4(1,0,0,0),vec4(0,1,0,0),vec4(0,0,2,0),vec4(0,0,-1,1))
+  // What a material of ours starts from: its program, its uniforms and all that its vertex shader may read.
+  function begin(own,b){
+    const {object,geometry,scene}=b,m=b.material,patch=own.patch=m._patch??patchOf(m),q=own.q=program(m,object,scene)
+    const nodes=own.uniformNodes={}
+    for(const [n,type] of Object.entries({...q.vertex.uniforms,...q.fragment.uniforms}))nodes[n]=uniformNode(patch,n,type)
+    own.slots=Array.from({length:q.pack.slots},(_,i)=>varyingProperty('vec4','vPatch'+i))
+    own.instances=object.isInstancedMesh?new Instances(object):null
+    const attributes={}
+    // What a mesh does not have reads as 0, as in WebGL.
+    for(const [n,type] of Object.entries({...q.vertex.attributes,uv:'vec2',...(m.vertexColors?{color:'USE_COLOR_ALPHA' in definesOf(m,object,scene)?'vec4':'vec3'}:{})})){
+      const at=geometry.packed?.[n]
+      if(at)attributes[n]=[type,()=>attribute('pack'+at.slot,'vec4')[at.fields]]
+      else if(geometry.hasAttribute(n))attributes[n]=[type,()=>attribute(n,type)]
+    }
+    own.vertexInputs={...attributes,position:['vec3',positionGeometry],normal:['vec3',()=>geometry.hasAttribute('normal')&&normalGeometry],
+      instanceMatrix:['mat4',()=>own.instances?.instanceMatrixNode],instanceColor:['vec3',()=>own.instances?.tint],
+      modelMatrix:['mat4',modelWorldMatrix],modelViewMatrix:['mat4',modelViewMatrix],viewMatrix:['mat4',cameraViewMatrix],projectionMatrix:['mat4',()=>glDepth.mul(cameraProjectionMatrix)],
+      normalMatrix:['mat3',()=>mat3(cameraViewMatrix).mul(modelNormalMatrix)],cameraPosition:['vec3',cameraPosition]}
+  }
   const patchedClass=new Map()
   function classFor(type,Base){
     let C=patchedClass.get(type)
     if(!C)patchedClass.set(type,C=class extends Base{
       static get type(){return Base.type}
-      begin(b){
-        const {object,geometry,scene}=b,m=b.material,patch=this.patch=m._patch??patchOf(m),q=this.q=program(m,object,scene)
-        const nodes=this.uniformNodes={}
-        for(const [n,type] of Object.entries({...q.vertex.uniforms,...q.fragment.uniforms}))nodes[n]=uniformNode(patch,n,type)
-        this.slots=Array.from({length:q.pack.slots},(_,i)=>varyingProperty('vec4','vPatch'+i))
-        this.instances=object.isInstancedMesh?new Instances(object):null
-        const attributes={}
-        // What a mesh does not have reads as 0, as in WebGL.
-        for(const [n,type] of Object.entries({...q.vertex.attributes,uv:'vec2',...(m.vertexColors?{color:'USE_COLOR_ALPHA' in definesOf(m,object,scene)?'vec4':'vec3'}:{})})){
-          const at=geometry.packed?.[n]
-          if(at)attributes[n]=[type,()=>attribute('pack'+at.slot,'vec4')[at.fields]]
-          else if(geometry.hasAttribute(n))attributes[n]=[type,()=>attribute(n,type)]
-        }
-        this.vertexInputs={...attributes,position:['vec3',positionGeometry],normal:['vec3',()=>geometry.hasAttribute('normal')&&normalGeometry],
-          instanceMatrix:['mat4',()=>this.instances?.instanceMatrixNode],instanceColor:['vec3',()=>this.instances?.tint],
-          modelMatrix:['mat4',modelWorldMatrix],modelViewMatrix:['mat4',modelViewMatrix],viewMatrix:['mat4',cameraViewMatrix],projectionMatrix:['mat4',()=>glDepth.mul(cameraProjectionMatrix)],
-          normalMatrix:['mat3',()=>mat3(cameraViewMatrix).mul(modelNormalMatrix)],cameraPosition:['vec3',cameraPosition]}
-      }
-      setup(b){this.begin(b);super.setup(b)}
+      setup(b){begin(this,b);super.setup(b)}
       setupPosition(b){
         const q=this.q,t=q.vertex
         b.stack.addToStack(new Part(q,'vertex',[0],pick(t,this.vertexInputs),this.patch,this.uniformNodes))
@@ -402,8 +442,7 @@ export function install(W,renderer){
         const inputs=pick(t,{diffuse:['vec3',()=>m.color?materialReference('color','color'):vec3(1)],opacity:['float',()=>materialOpacity],emissive:['vec3',()=>materialEmissive],roughness:['float',()=>materialRoughness],metalness:['float',()=>materialMetalness],
           alphaTest:['float',()=>materialAlphaTest],normalInput:['vec3',()=>subBuild(materialNormal,'NORMAL','vec3')],vNormal:['vec3',()=>normalViewGeometry],vViewPosition:['vec3',()=>positionView.negate()],mvPosition:['vec4',()=>vec4(positionView,1)],
           viewMatrix:['mat4',cameraViewMatrix],cameraPosition:['vec3',cameraPosition],gl_FragCoord:['vec4',()=>vec4(screenCoordinate,0,1)],gl_FrontFacing:['bool',()=>frontFacing]})
-        const names=q.pack.list.map(({name,slot,at,size})=>[name,['','float','vec2','vec3','vec4'][size],this.slots[slot]['xyzw'.slice(at,at+size)]])
-        b.stack.addToStack(new Part(q,'fragment',[0],[...inputs,...names],this.patch,this.uniformNodes))
+        b.stack.addToStack(new Part(q,'fragment',[0],[...inputs,...crossed(q,this.slots)],this.patch,this.uniformNodes))
         const code=t.parts.join('')
         if(depth){super.setupDiffuseColor(b);return}
         diffuseColor.assign(expression('g_diffuseColor','vec4'))
@@ -423,6 +462,34 @@ export function install(W,renderer){
       setupObserver(b){const o=super.setupObserver(b);o.hasNode=this.patch.refresh;return o}
     })
     return C
+  }
+
+  // ---- a ShaderMaterial, whole (B1675) ----
+  // The vertex shader's main(), then its varyings packed and its GLSL depth (-w..w) turned into WebGPU's (0..w).
+  class WholeVertex extends Part{
+    constructor(q,inputs,patch,nodes,slots){super(q,'vertex',[0],inputs,patch,nodes);this.slots=slots;this.nodeType='vec4'}
+    generate(b){
+      super.generate(b)
+      carry(b,this,this.program,this.slots)
+      b.addLineFlowCode('g_gl_Position.z = ( g_gl_Position.z + g_gl_Position.w ) * .5',this)
+      return 'g_gl_Position'
+    }
+  }
+  class WholeFragment extends Part{
+    constructor(q,inputs,patch,nodes){super(q,'fragment',[0],inputs,patch,nodes);this.nodeType='vec4'}
+    generate(b){super.generate(b);return 'g_gl_FragColor'}
+  }
+  class Whole extends W.NodeMaterial{
+    setup(b){
+      begin(this,b);const {q,patch,uniformNodes:nodes,slots}=this
+      this.vertexNode=TSL.nodeObject(new WholeVertex(q,pick(q.vertex,this.vertexInputs),patch,nodes,slots))
+      this.fragmentNode=TSL.nodeObject(new WholeFragment(q,[...pick(q.fragment,{viewMatrix:['mat4',cameraViewMatrix],cameraPosition:['vec3',cameraPosition],gl_FragCoord:['vec4',()=>vec4(screenCoordinate,0,1)],gl_FrontFacing:['bool',()=>frontFacing]}),...crossed(q,slots)],patch,nodes))
+      super.setup(b)
+    }
+    setupVertex(){return this.vertexNode}
+    // Its text ends as the game wrote it: curve, sRGB and fog are in it.
+    finish(b,out){return out}
+    setupObserver(b){const o=super.setupObserver(b);o.hasNode=this.patch.refresh;return o}
   }
 
   // ---- the renderer's side ----
@@ -476,9 +543,10 @@ export function install(W,renderer){
   }
   const plain=renderer.library.fromMaterial.bind(renderer.library),fromMaterial=m=>{const n=plain(m);return n&&!m.isNodeMaterial?watched(n):n}
   renderer.library.fromMaterial=material=>{
-    if(material.isNodeMaterial||!isPatched(material))return fromMaterial(material)
-    const Base=renderer.library.getMaterialNodeClass(material.type);if(!Base)return fromMaterial(material)
-    const n=new (classFor(material.type,Base))
+    const whole=isWhole(material)
+    if(material.isNodeMaterial||!whole&&!isPatched(material))return fromMaterial(material)
+    const Base=whole?null:renderer.library.getMaterialNodeClass(material.type);if(!whole&&!Base)return fromMaterial(material)
+    const n=new (whole?Whole:classFor(material.type,Base))
     for(const key in material)if(key!=='_patch')n[key]=material[key]
     const setup=n.setup
     n.setup=b=>{
@@ -510,8 +578,8 @@ export function install(W,renderer){
   let lookNow=null,endNow=null // no key to build for every object
   renderer.renderObject=function(object,scene,camera,geometry,material,group,lights,clipping,pass){
     if(scene.fog)fogOf=scene.fog
-    // For what WebGPU cannot draw yet (B1675): three.js's empty material in its place goes into the haze, too.
     const look=lookOf(null);if(look!==lookNow){lookNow=look;endNow=endOf(true,look)}
+    // The fog's node is ours as well, else three.js makes one of its own for every scene.
     const end=scene.fog?endNow:null;if(scene.fogNode!==end)scene.fogNode=end
     if(material.shadowSide===null)material.shadowSide=cast[material.side]
     const free=room(object)
@@ -525,7 +593,7 @@ export function install(W,renderer){
       }
     }else{
       const p=material._patch
-      if(p===undefined?isPatched(material):p!==null&&p.version!==material.version)try{patchOf(material)}catch(e){material._patch=null;console.error('[webgpu-patch] '+(material.name||material.type)+': '+e.message)}
+      if(p===undefined?isPatched(material)||isWhole(material):p!==null&&p.version!==material.version)try{patchOf(material)}catch(e){material._patch=null;console.error('[webgpu-patch] '+(material.name||material.type)+': '+e.message)}
     }
     return renderObject.call(this,object,scene,camera,geometry,material,group,lights,clipping,pass)
   }

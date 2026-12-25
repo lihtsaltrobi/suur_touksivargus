@@ -152,7 +152,8 @@ export function skylit(hemi,at){
   wet.mirror.value=fakeMirror(ibl);mirrored.k=wet.mirror.value*(ibl?PANE.sky:1);wet.env.value=wetEnv(at.day)
   // The pause between maps is in real seconds: it bounds the cost, and a frozen or slowed clock still catches up.
   const key=keyOf(at)
-  if(ibl)houses(at,Math.min(.1,passed));else m.cityOn.value=0
+  // B1675: under WebGPU without the map (row 4) too: the water and the wet ground read the houses' panorama itself.
+  if(ibl||isWebGPU(renderer)&&tierOf(at.quality??G.quality)==='ibl')houses(at,Math.min(.1,passed));else m.cityOn.value=0
   if(needsRegen(last,key,(now-drawnAt)/1000)){
     const s=skylight(at)
     // B1814: a wall in the mirror under the same fill and sun as the wall itself; its lit windows by night.

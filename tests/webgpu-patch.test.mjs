@@ -3,7 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync,readdirSync} from 'node:fs'
 import {preprocess,translate,packVaryings,tokens,wgslType,SPLIT} from '../public/glsl-wgsl.js'
-import {patchText,wgslOf,definesOf,isPatched,endWgsl,fit,refit} from '../public/webgpu-patch.js'
+import {patchText,wholeText,wgslOf,definesOf,isPatched,endWgsl,fit,refit} from '../public/webgpu-patch.js'
 import {T,batch,box,vehicle} from '../public/art.js'
 import {fadeByInstance,fadeDepth,faded} from '../public/fade-art.js'
 import {standIns} from '../public/throng-art.js'
@@ -14,6 +14,15 @@ import {grimy} from '../public/grime.js'
 import {worn} from '../public/wear.js'
 import {wetted} from '../public/wet.js'
 import {skinPaint} from '../public/weld.js'
+import {seaMaterial,pondMaterial} from '../public/sea.js'
+import {covers} from '../public/cover.js'
+import {chunks as hazeChunks,patchFog} from '../public/aerial-rules.js'
+import {skyShader,bodiesShader} from '../public/sky-rules.js'
+import {envShader} from '../public/skylight-rules.js'
+import {roomShader} from '../public/room-mirror-rules.js'
+import {glsl as wetGlsl} from '../public/wet-rules.js'
+import * as streaks from '../public/wet-reflect-rules.js'
+import {decal} from '../public/road-layers.js'
 
 const public_=new URL('../public/',import.meta.url),read=f=>readFileSync(new URL(f,import.meta.url),'utf8')
 const run=(src,o)=>translate(preprocess(src,o?.defines),o)
@@ -137,6 +146,53 @@ test('the end of a material is WebGL\'s: the curve, sRGB, then the fog',()=>{
 test('every file with a patch is in the table of docs/webgpu-migration.md',()=>{
   const doc=read('../docs/webgpu-migration.md'),files=readdirSync(public_).filter(f=>f.endsWith('.js')&&!/^(webgpu-patch|glsl-wgsl|renderer-rules)\.js$/.test(f)&&/onBeforeCompile/.test(readFileSync(new URL(f,public_),'utf8')))
   for(const f of files)assert.match(doc,new RegExp('^\\| `'+f.replace('.','\\.')+'` \\|.*\\| (ported|drawn, not checked|left)[^|]*\\|$','m'),f)
+})
+// B1675: the ShaderMaterials. Those of files that need a page (view.js, skylight.js, wet-reflect.js) are made here from the files' own text.
+const madeIn=(file,names)=>{
+  const s=read('../public/'+file),out=[]
+  for(let at=s.indexOf('new T.ShaderMaterial({');at>=0;at=s.indexOf('new T.ShaderMaterial({',at+9)){
+    let end=at,open=0,quoted=false
+    do{const c=s[end++];if(c==='`')quoted=!quoted;else if(!quoted&&c==='(')open++;else if(!quoted&&c===')')open--;if(end>s.length)throw Error(file)}while(quoted||open||s[end-1]!==')')
+    out.push(Function(...Object.keys(names),'return '+s.slice(at,end))(...Object.values(names)))
+  }
+  return out
+}
+const shieldOf=()=>{const o=new T.Object3D();covers({p:{},net:{send(){},now:()=>0},toast(){},w:{},resumed:true}).draw(o,{room:'city',safe:9000});return o.bubble}
+function worldShaders(){
+  const [dome]=madeIn('view.js',{T,skyShader,bodiesShader,skyUniforms:{},bodyUniforms:{}})
+  const envScene={children:[{material:{vertexShader:'varying vec3 vWay;void main(){vWay=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}'}}]}
+  const [sky,room]=madeIn('skylight.js',{T,skyShader,envShader,roomShader,envScene,u:{},r:{}})
+  const {glsl,ROWS}=streaks,[streak]=madeIn('wet-reflect.js',{T,uniforms:{},decal,wetGlsl,glsl,ROWS})
+  const plane=new T.PlaneGeometry(),road=many(streak,plane.clone())
+  for(const n of ['shape','form','street','nearer','farther','rise0','rise1'])road.geometry.setAttribute(n,new T.InstancedBufferAttribute(new Float32Array(8),4))
+  return {sea:mesh(seaMaterial,plane),pond:mesh(pondMaterial,plane),dome:mesh(dome,plane),shield:shieldOf(),streak:road,skyMap:mesh(sky,plane),roomMap:mesh(room,plane)}
+}
+function hazy(run){
+  const C=T.ShaderChunk,names=['fog_pars_vertex','fog_vertex','fog_pars_fragment','fog_fragment'],before=names.map(n=>C[n])
+  C.fog_pars_vertex+=hazeChunks.parsVertex;C.fog_vertex+=hazeChunks.vertex;C.fog_pars_fragment+=hazeChunks.parsFragment;C.fog_fragment=patchFog(C.fog_fragment)
+  try{return run()}finally{names.forEach((n,i)=>C[n]=before[i])}
+}
+test('B1675: every ShaderMaterial of the world translates whole, on the screen and into a render target',()=>hazy(()=>{
+  for(const [n,o] of Object.entries(worldShaders()))for(const look of ['','linear','ACESFilmicToneMapping']){
+    const m=o.material,w=wgslOf(wholeText(m),definesOf(m,o,{fog:{}}),[],look)
+    assert.equal(w.vertex.parts.length,1);assert.ok(w.vertex.written.has('gl_Position'),n);assert.ok(w.fragment.written.has('gl_FragColor'),n)
+    assert.ok(w.pack.slots<=8,n+' '+w.pack.slots);assert.ok(!/undefined|NaN/.test(w.vertex.code+w.fragment.code+w.vertex.parts+w.fragment.parts),n)
+    const encodes=/linearToOutputTexel\(/.test(w.fragment.parts[0]);assert.equal(encodes,look!==''&&/colorspace_fragment/.test(m.fragmentShader),n+' '+look)
+  }
+}))
+test('B1675: every file with a ShaderMaterial is in the table, and the world\'s are ported',()=>{
+  const doc=read('../docs/webgpu-migration.md'),files=readdirSync(public_).filter(f=>f.endsWith('.js')&&/new T\.ShaderMaterial\(/.test(readFileSync(new URL(f,public_),'utf8')))
+  for(const f of files)assert.ok(new RegExp('^\\| `'+f.replace('.','\\.')+'` \\|.*\\| (ported|row 4)[^|]*\\|$','m').test(doc),f)
+  assert.throws(()=>wholeText(new T.ShaderMaterial({fragmentShader:'#include <no_such_chunk>'})),/no chunk no_such_chunk/)
+})
+test('B1675: seven attributes of four numbers for each instance share one buffer (the streaks on the wet road)',()=>{
+  const {streak}=worldShaders(),g=streak.geometry,names=['shape','form','street','nearer','farther','rise0','rise1']
+  names.forEach((n,k)=>{for(let i=0;i<8;i++)g.attributes[n].array[i]=100*k+i})
+  fit(g,7);assert.deepEqual(Object.keys(g.packed).sort(),[...names].sort())
+  const buffers=new Set(names.map(n=>g.attributes['pack'+g.packed[n].slot].data));assert.equal(buffers.size,1);assert.equal([...buffers][0].isInstancedInterleavedBuffer,true)
+  const same=()=>names.forEach(n=>{for(let i=0;i<2;i++)for(let k=0;k<4;k++)assert.equal(g.attributes['pack'+g.packed[n].slot].getComponent(i,k),g.attributes[n].getComponent(i,k),n)})
+  same();const [data]=buffers,v=data.version;refit(g);assert.equal(data.version,v)
+  g.attributes.nearer.setX(1,77);g.attributes.nearer.needsUpdate=true;refit(g);same();assert.equal(data.version,v+1)
 })
 test('WebGL never loads the bridge',()=>{
   const all=readdirSync(public_).filter(f=>f.endsWith('.js'))

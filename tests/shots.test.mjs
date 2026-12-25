@@ -38,6 +38,7 @@ test('spot checks catch duplicates, bad poses and unknown fields',()=>{
 test('B1674: WebGL unless WebGPU is asked for, and that only on the graphics card',()=>{
   assert.equal(parseArgs(['--spots','a','--after','u']).renderer,'webgl')
   assert.equal(parseArgs(['--spots','a','--after','u','--renderer','webgpu']).renderer,'webgpu')
+  const two=parseArgs(['--spots','a','--after','u','--renderer','webgl,webgpu']);assert.deepEqual([two.rendererBefore,two.renderer],['webgl','webgpu'])
   assert.throws(()=>parseArgs(['--spots','a','--after','u','--renderer','vulkan']),/webgl\|webgpu/)
   assert.throws(()=>parseArgs(['--spots','a','--after','u','--renderer','webgpu','--swiftshader']),/graphics card/)
 })

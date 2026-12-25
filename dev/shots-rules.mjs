@@ -27,8 +27,10 @@ export function parseArgs(argv){
   if(!/^\d{1,2}:\d{2}$/.test(o.time)||+o.time.split(':')[0]>23||+o.time.split(':')[1]>59)throw Error('--time HH:MM')
   if(!seasons.includes(o.season))throw Error('--season '+seasons.join('|'))
   if(!weathers.includes(o.weather))throw Error('--weather '+weathers.join('|'))
-  if(!renderers.includes(o.renderer))throw Error('--renderer '+renderers.join('|'))
-  if(o.renderer==='webgpu'&&o.swiftshader)throw Error('--renderer webgpu needs the graphics card, not --swiftshader')
+  // One for both sides, or before's and after's: webgl,webgpu.
+  const [first,second=first,...more]=o.renderer.split(',');o.renderer=second;o.rendererBefore=first
+  if(more.length||!renderers.includes(first)||!renderers.includes(second))throw Error('--renderer '+renderers.join('|')+', or two of them for before,after')
+  if([first,second].includes('webgpu')&&o.swiftshader)throw Error('--renderer webgpu needs the graphics card, not --swiftshader')
   if(o.weather==='snow'&&o.season!=='winter')throw Error('snow falls only in winter (--season winter)')
   if(typeof o.size==='string'){const m=/^(\d{3,4})x(\d{3,4})$/.exec(o.size);if(!m)throw Error('--size WxH, e.g. 960x600');o.size=[+m[1],+m[2]]}
   if(typeof o.crop==='string')o.crop=cropOf(o.crop)
