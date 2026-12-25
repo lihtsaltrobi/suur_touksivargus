@@ -8,6 +8,8 @@ Each of the car's circles (nose, middle, tail) that touches a wall gets an impul
 
 The blow (dents, sound, glass, police) is the speed into the wall where it was touched, so a first hit dents as it did before. Against a vehicle that cannot be shoved (a bus, a player at peace) only the difference counts when that one drives on ahead.
 
+**Brakes of the lorries** (B1997): from 80 km/h a lorry stops in 42 m and one with a trailer or timber in 45 (32 and 34 before; 0.60 and 0.56 g).
+
 ## A scooter, a bicycle, a motorbike
 
 Up to 65° from along the wall, the wall turns the wheel at 9 rad/s and the ride loses speed by how far it is turned. More squarely it springs back. A blow over 6 m/s throws the rider off as before (B1536).
