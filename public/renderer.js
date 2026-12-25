@@ -34,7 +34,8 @@ export async function webgpu(canvas,options){
   try{W=await import('./vendor/three.webgpu.min.js');facts.loaded=true}catch(e){console.warn('[renderer]',e);return done()}
   let renderer=null
   try{
-    renderer=new W.WebGPURenderer({canvas,...options})
+    // alpha: as the WebGL canvas, which has none: the page never shines through (B1676: names mark themselves in it, prims-art.js).
+    renderer=new W.WebGPURenderer({canvas,alpha:false,...options})
     await renderer.init()
     facts.init=true
     facts.backend=!!renderer.backend?.isWebGPUBackend

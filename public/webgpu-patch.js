@@ -21,6 +21,21 @@ const typeOf=m=>m.patchType??m.type
 export const isPatched=m=>m.onBeforeCompile!==plainPatch&&canPatch(typeOf(m))
 // B1675: a ShaderMaterial of ours is written whole, and goes the same way whole (wholeText, Whole below).
 const isWhole=m=>m.isShaderMaterial===true&&!m.isNodeMaterial
+// B1676: a pass over the whole picture (bloom.js, taa.js, ao.js, volfog.js, focus.js, speed-blur.js): one triangle straight on
+// the screen. What it reads is a picture drawn before, never one of the world's textures.
+export const isPass=m=>isWhole(m)&&!m.depthTest&&!m.depthWrite&&/gl_Position=vec4\(position\.xy,0\.,1\.\)/.test(m.vertexShader)
+// How it reads each of them: {name:'picture'|'depth'}, and as text, by which its program is known. No picture yet: one to come.
+// gone(texture): it was never drawn or was given back; a pass whose effect is off may still hold it.
+export function picturesOf(uniforms,gone=()=>false){
+  const out={};let key=''
+  for(const n in uniforms){
+    let v=uniforms[n].value;if(v!==null&&!v?.isTexture||v?.compareFunction)continue
+    if(v&&gone(v))v=null
+    out[n]=v?.isDepthTexture?'depth':'picture'
+    key+=out[n]+(v&&(v.minFilter===T.NearestFilter&&v.magFilter===T.NearestFilter||v.type===T.FloatType)?'-':'+')+(v?.isDepthTexture&&v.renderTarget?.samples||'')
+  }
+  return {of:out,key}
+}
 
 // ---- the text ----
 // What stands in for three.js's chunks between the hooks; a chunk not named here is three.js's own business (or, like
@@ -129,10 +144,10 @@ export function curveText(name){
 const lookHead=look=>!look?'':encode+(look==='linear'?'':`uniform float toneMappingExposure;\n${curveText(look)}vec3 toneMapping(vec3 c){return ${look}(c);}\n`)
 const lookDefines=look=>!look?{}:look==='linear'?{SCREEN:''}:{SCREEN:'',TONE_MAPPING:''}
 // The patches of a material as WGSL. text: patchText(); near: which of its textures have no smooth sampling.
-export function wgslOf(text,defines,near=[],look=''){
-  if(!text.late)look=''
+export function wgslOf(text,defines,near=[],look='',pictures={}){
+  if(!text.late||text.pass)look=''
   const ofVertex=text.whole?wholeVertex:vertexGlobals,ofFragment=text.whole?wholeFragment:fragmentGlobals
-  const f=translate(preprocess(lookHead(look)+text.fragment,{...defines,...lookDefines(look),...(('USE_INSTANCING_COLOR' in defines)?{USE_COLOR:''}:{})}),{stage:'fragment',globals:ofFragment,near})
+  const f=translate(preprocess(lookHead(look)+text.fragment,{...defines,...lookDefines(look),...(('USE_INSTANCING_COLOR' in defines)?{USE_COLOR:''}:{})}),{stage:'fragment',globals:ofFragment,near,pictures})
   const v=translate(preprocess(text.vertex,defines),{stage:'vertex',globals:{...ofVertex,color:'USE_COLOR_ALPHA' in defines?'vec4':'vec3'},near})
   // Only what the fragment shader reads crosses over.
   const cross=Object.entries(f.varyings).filter(([n])=>f.used.has(n)&&!f.written.has(n)&&!(n in ofFragment))
@@ -207,7 +222,9 @@ const idOf=o=>{let i=identity.get(o);if(!i)identity.set(o,i=++identities);return
 
 export function install(W,renderer){
   const {Node,UniformNode,TextureNode,UniformArrayNode,InstanceNode,NodeUpdateType,TSL}=W
-  const {attribute,expression,varyingProperty,subBuild,positionLocal,normalLocal,positionView,positionGeometry,normalGeometry,normalViewGeometry,cameraViewMatrix,cameraProjectionMatrix,cameraPosition,modelWorldMatrix,modelViewMatrix,modelNormalMatrix,modelViewProjection,materialReference,materialOpacity,materialEmissive,materialRoughness,materialMetalness,materialAlphaTest,materialNormal,diffuseColor,output,mat3,vec2,vec3,vec4,renderGroup,buffer,instanceIndex,instancedBufferAttribute,instancedDynamicBufferAttribute,transformNormal,screenCoordinate,frontFacing}=TSL
+  const {attribute,expression,varyingProperty,subBuild,positionLocal,normalLocal,positionView,positionGeometry,normalGeometry,normalViewGeometry,cameraViewMatrix,cameraProjectionMatrix,cameraPosition,modelWorldMatrix,modelViewMatrix,modelNormalMatrix,modelViewProjection,materialReference,materialOpacity,materialEmissive,materialRoughness,materialMetalness,materialAlphaTest,materialNormal,diffuseColor,output,mat3,vec2,vec3,vec4,renderGroup,buffer,instanceIndex,instancedBufferAttribute,instancedDynamicBufferAttribute,transformNormal,screenCoordinate,screenSize,frontFacing}=TSL
+  // GLSL counts the rows of the screen from the bottom.
+  const fragCoord=()=>vec4(screenCoordinate.x,screenSize.y.sub(screenCoordinate.y),0,1)
 
   // ---- uniforms: the patches' own {value} objects ----
   // Read when the group is written, once a render, for all the materials that share them.
@@ -218,7 +235,7 @@ export function install(W,renderer){
   }
   class SharedTexture extends TextureNode{
     constructor(w){super(w.value??undefined,vec2(0));this.wrapper=w;this.setGroup(renderGroup)}
-    get value(){return this.wrapper?.value??blank}
+    get value(){const t=this.wrapper?.value;return t&&!gone(t)?t:blank}
     set value(v){}
     // Not by the texture: two uniforms may hold the same one (or none yet).
     getUniformHash(b){return this.getHash(b)}
@@ -246,6 +263,8 @@ export function install(W,renderer){
     // one's picture. Once that tile was unloaded its texture was gone and the whole frame came out black.
     getUpdateType(){return NodeUpdateType.OBJECT}
   }
+  // B1676: WebGL reads a picture that was given back as black; WebGPU refuses the whole frame.
+  const gone=t=>(t.isRenderTargetTexture===true||t.isDepthTexture===true&&!t.compareFunction)&&!renderer._textures.has(t)
   const blank=new T.Texture(),sharedNodes=new WeakMap()
   const nothing={float:{value:0},vec2:{value:new T.Vector2()},vec3:{value:new T.Vector3()},vec4:{value:new T.Vector4(0,0,0,0)},sampler2D:{value:null}}
   function uniformNode(patch,name,type){
@@ -253,9 +272,9 @@ export function install(W,renderer){
     const lacks=patch.text?.whole&&!patch.uniforms[name],w=lacks?nothing[type]:patch.uniforms[name],array=/^(\w+)\[/.exec(type)
     if(!w)throw new Error('no uniform '+name)
     const kind=w.value?.isColor?'color':type,key=lacks?w:patch.shared[name]
-    if(!key)return type==='sampler2D'?new OwnTexture(name,w.value??blank):new Own(name,w.value,kind)
+    if(!key)return /^sampler2D/.test(type)?new OwnTexture(name,w.value??blank):new Own(name,w.value,kind)
     let node=sharedNodes.get(key)
-    if(!node)sharedNodes.set(key,node=type==='sampler2D'?new SharedTexture(w):array?new SharedArray(w,array[1]):new Shared(w,kind))
+    if(!node)sharedNodes.set(key,node=/^sampler2D/.test(type)?new SharedTexture(w):array?new SharedArray(w,array[1]):new Shared(w,kind))
     return node
   }
 
@@ -283,16 +302,17 @@ export function install(W,renderer){
     for(const n in m.uniforms){uniforms[n]=m.uniforms[n];if(!copy||!Object.hasOwn(m.uniforms,n))shared[n]=uniforms[n]}
     Object.assign(uniforms,sceneLook);Object.assign(shared,sceneLook)
     for(const n in shared)ids.push(n+idOf(shared[n]))
-    m.patchedWith=ids.join()
-    return m._patch={version:m.version,text:{...wholeText(m),uniforms},uniforms,shared,programs:new Map(),refresh:Object.keys(uniforms).some(n=>!shared[n])}
+    const pictures=isPass(m)?picturesOf(m.uniforms,gone):null
+    m.patchedWith=ids.join()+(pictures?.key??'')
+    return m._patch={version:m.version,pictures,text:{...wholeText(m),uniforms,pass:!!pictures},uniforms,shared,programs:new Map(),refresh:Object.keys(uniforms).some(n=>!shared[n])}
   }
   const programs=new Map() // by the text itself: materials with one key have one text
   function program(material,object,scene){
     const p=material._patch??patchOf(material),defines=definesOf(material,object,scene)
-    const near=Object.keys(p.uniforms).filter(n=>{const t=p.uniforms[n].value;return t?.isTexture&&(t.magFilter===T.NearestFilter&&t.minFilter===T.NearestFilter||t.isDataTexture&&t.type===T.FloatType&&!renderer.hasFeature('float32-filterable'))})
-    const look=p.text.late?lookOf(material):'',key=JSON.stringify([defines,near,look])+p.text.vertex+p.text.fragment
+    const near=Object.keys(p.uniforms).filter(n=>{const t=p.uniforms[n].value;return t?.isTexture&&!t.compareFunction&&(t.magFilter===T.NearestFilter&&t.minFilter===T.NearestFilter||(t.isDataTexture||t.isRenderTargetTexture)&&t.type===T.FloatType&&!renderer.hasFeature('float32-filterable'))})
+    const look=p.text.late&&!p.pictures?lookOf(material):'',key=JSON.stringify([defines,near,look,p.pictures])+p.text.vertex+p.text.fragment
     let q=programs.get(key)
-    if(!q)programs.set(key,q=wgslOf(p.text,defines,near,look))
+    if(!q)programs.set(key,q=wgslOf(p.text,defines,near,look,p.pictures?.of))
     return q
   }
 
@@ -343,7 +363,8 @@ export function install(W,renderer){
   }
   // The end of every material that has no patch there: the curve, sRGB, and the fog with the haze, the mist and its patches.
   const curves={[T.CustomToneMapping]:'CustomToneMapping',[T.AgXToneMapping]:'AgXToneMapping',[T.ACESFilmicToneMapping]:'ACESFilmicToneMapping'}
-  const onScreen=()=>renderer.getRenderTarget()===null
+  // asScreen (bloom.js): a picture that is drawn as the screen is, for the passes to finish.
+  const onScreen=()=>{const to=renderer.getRenderTarget();return to===null||to.asScreen===true}
   const lookOf=m=>onScreen()?m?.toneMapped!==false&&curves[renderer.toneMapping]||'linear':''
   class End extends Node{
     constructor(fog,look){
@@ -466,7 +487,7 @@ export function install(W,renderer){
         // The plain colour: materialColor has the map in it already, and the patches' text multiplies by the map itself.
         const inputs=pick(t,{diffuse:['vec3',()=>m.color?materialReference('color','color'):vec3(1)],opacity:['float',()=>materialOpacity],emissive:['vec3',()=>materialEmissive],roughness:['float',()=>materialRoughness],metalness:['float',()=>materialMetalness],
           alphaTest:['float',()=>materialAlphaTest],normalInput:['vec3',()=>subBuild(materialNormal,'NORMAL','vec3')],vNormal:['vec3',()=>normalViewGeometry],vViewPosition:['vec3',()=>positionView.negate()],mvPosition:['vec4',()=>vec4(positionView,1)],
-          viewMatrix:['mat4',cameraViewMatrix],cameraPosition:['vec3',cameraPosition],gl_FragCoord:['vec4',()=>vec4(screenCoordinate,0,1)],gl_FrontFacing:['bool',()=>frontFacing]})
+          viewMatrix:['mat4',cameraViewMatrix],cameraPosition:['vec3',cameraPosition],gl_FragCoord:['vec4',fragCoord],gl_FrontFacing:['bool',()=>frontFacing]})
         b.stack.addToStack(new Part(q,'fragment',[0],[...inputs,...crossed(q,this.slots)],this.patch,this.uniformNodes))
         const code=t.parts.join('')
         if(depth){super.setupDiffuseColor(b);return}
@@ -508,7 +529,7 @@ export function install(W,renderer){
     setup(b){
       begin(this,b);const {q,patch,uniformNodes:nodes,slots}=this
       this.vertexNode=TSL.nodeObject(new WholeVertex(q,pick(q.vertex,this.vertexInputs),patch,nodes,slots))
-      this.fragmentNode=TSL.nodeObject(new WholeFragment(q,[...pick(q.fragment,{viewMatrix:['mat4',cameraViewMatrix],cameraPosition:['vec3',cameraPosition],gl_FragCoord:['vec4',()=>vec4(screenCoordinate,0,1)],gl_FrontFacing:['bool',()=>frontFacing]}),...crossed(q,slots)],patch,nodes))
+      this.fragmentNode=TSL.nodeObject(new WholeFragment(q,[...pick(q.fragment,{viewMatrix:['mat4',cameraViewMatrix],cameraPosition:['vec3',cameraPosition],gl_FragCoord:['vec4',fragCoord],gl_FrontFacing:['bool',()=>frontFacing]}),...crossed(q,slots)],patch,nodes))
       super.setup(b)
     }
     setupVertex(){return this.vertexNode}
@@ -619,9 +640,16 @@ export function install(W,renderer){
       }
     }else{
       const p=material._patch
+      // A pass that reads another kind of picture than before (multisampled, sharp) is another program.
+      if(p?.pictures&&p.pictures.key!==picturesOf(material.uniforms,gone).key)material.needsUpdate=true
       if(p===undefined?isPatched(material)||isWhole(material):p!==null&&p.version!==material.version)try{patchOf(material)}catch(e){material._patch=null;console.error('[webgpu-patch] '+(material.name||material.type)+': '+e.message)}
     }
     return renderObject.call(this,object,scene,camera,geometry,material,group,lights,clipping,pass)
   }
+  // B1676: the canvas smoothed (4×) and with a depth, for a scene drawn straight to it, or plain, for a last pass that only
+  // fills it (bloom.js, plain.js). three.js makes the canvas's buffers anew when this changes.
+  renderer.smoothCanvas=on=>{renderer._samples=on?4:0;renderer.depth=on}
+  // GLSL's depth for the passes that go from the picture back into the world (taa.js, speed-blur.js): z -w..w.
+  renderer.glDepth=new T.Matrix4().set(1,0,0,0,0,1,0,0,0,0,2,-1,0,0,0,1)
   return {programs}
 }

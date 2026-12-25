@@ -30,7 +30,7 @@ import {lightNow} from './view.js'
 import {aoMode,occlude,passes as aoPasses,uniforms as aoUniforms,glsl as aoGlsl} from './ao.js'
 import {taaOn,passes as taaPasses,aaSamples,begin,again,unjitter,resolve,composite,idle} from './taa.js'
 import {joinGlsl as volGlsl} from './volfog-rules.js'
-import {isWebGPU} from './renderer-rules.js'
+import {isWebGPU,drawsFloats} from './renderer-rules.js'
 import {plain,letGo} from './plain.js' // B1707: the plain draw, still 4× multisampled (the canvas has none)
 import {G,onSetup,testApi,renderer,scene,camera,canvas,w} from './game.js'
 
@@ -100,9 +100,11 @@ function fit(width,height,glow,depth,samples=4){
   if(depth)city.depthTexture=new T.DepthTexture(width,height)
   // Drawn as the screen is: three.js tone maps and encodes sRGB only for the screen and XR targets (r182
   // WebGLPrograms/WebGLRenderer). RGBA8 storage, so the shader's sRGB bytes are stored as they are, not encoded twice.
-  city.isXRRenderTarget=true;city.texture.colorSpace=T.SRGBColorSpace;city.texture.internalFormat='RGBA8'
+  // B1676: WebGPU: webgpu-patch.js ends the materials the same way for it, and the picture itself is told nothing of sRGB.
+  if(isWebGPU(renderer))city.asScreen=true
+  else{city.isXRRenderTarget=true;city.texture.colorSpace=T.SRGBColorSpace;city.texture.internalFormat='RGBA8'}
   if(!glow||downs.length)return
-  const type=renderer.extensions.has('EXT_color_buffer_float')?T.HalfFloatType:T.UnsignedByteType
+  const type=drawsFloats(renderer)?T.HalfFloatType:T.UnsignedByteType
   for(const [w,h] of levels(width,height)){downs.push(target(w,h,type));ups.push(target(w,h,type))}
   ups.pop() // the coarsest level goes up as it is
 }
@@ -125,17 +127,15 @@ early(()=>{
   try{make(all.at(-1))}finally{renderer.setRenderTarget(own)}
 })
 // The city drawn to the screen, with the bloom when it is on (main.js via unseen.js show(), snaps.js).
+// B1676: under WebGPU the same passes run, their GLSL translated by webgpu-patch.js.
 export function draw(){
-  // B1673: these passes are WebGL render targets and GLSL; under WebGPU the city goes straight to the screen until
-  // row 4 of docs/webgpu-migration.md brings them over.
+  if(!isWebGPU(renderer))return drawAll()
   // A WebGPU frame that throws half-way (a pipeline it could not make) can leave the shadow pass's depth material as
   // the scene's overrideMaterial, and then every later frame is empty; the scene gets its own back.
-  if(isWebGPU(renderer)){
-    look.mode=look.ao='off';look.taa=look.fog=false
-    const own=scene.overrideMaterial
-    try{renderer.render(scene,camera)}finally{scene.overrideMaterial=own}
-    return
-  }
+  const own=scene.overrideMaterial
+  try{drawAll()}finally{scene.overrideMaterial=own}
+}
+function drawAll(){
   const mode=bloomMode(),ao=aoMode(),aa=taaOn(),fog=fogLight.wanted() // B1256: the light in the mist (volfog.js)
   const soft=lensBlur.wanted()?lensBlur:speedBlur.wanted()?speedBlur:null // B1312, B1311
   if(cut.rest&&look.taa!==aa)forget() // B1982: switched in the middle of a picture: it is begun again
@@ -146,6 +146,7 @@ export function draw(){
   if(!cut.open&&cut.rest)forget() // another picture (a photo) over a begun one: that is begun again
   if(cut.open&&halved){if(!going)[city,other]=[other,city]}else if(other){other.depthTexture?.dispose();other.dispose();other=null}
   if(mode==='off'&&ao==='off'&&!aa&&!fog&&!halved&&!soft){if(city)release();occlude(null);fogLight.scatter(null);idle();plain(renderer,scene,camera);return}
+  renderer.smoothCanvas?.(false) // B1676: WebGPU: the last pass only fills the canvas
   letGo(renderer) // B1707: plain.js's 4× framebuffer is not needed while the city goes into its own picture
   const s=mode==='off'?null:settings(mode,lightNow.day,lightNow.room||!!w?.game)
   if(s)look.settings=s

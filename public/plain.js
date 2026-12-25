@@ -87,9 +87,11 @@ const parts=[]
 export function plain(renderer,scene,camera,rect=null){
   const s=stateOf(renderer)
   if(!s||!fit(renderer,s)){
+    renderer.smoothCanvas?.(true) // B1676: WebGPU
     if(!rect)return renderer.render(scene,camera)
     const ratio=renderer.getPixelRatio(),c=renderer.domElement
-    renderer.setViewport(rect[0]/ratio,rect[1]/ratio,rect[2]/ratio,rect[3]/ratio)
+    // WebGPU counts the rows from the top.
+    renderer.setViewport(rect[0]/ratio,(renderer.isWebGPURenderer?c.height-rect[1]-rect[3]:rect[1])/ratio,rect[2]/ratio,rect[3]/ratio)
     renderer.render(scene,camera)
     renderer.setViewport(0,0,c.width/ratio,c.height/ratio)
     return

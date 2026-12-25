@@ -22,7 +22,7 @@ export function wgslType(t){
   if(t==='sampler2D')return 'texture_2d<f32>'
   throw new Error('GLSL type '+t)
 }
-const types=new Set(['void','float','int','uint','bool','vec2','vec3','vec4','ivec2','ivec3','ivec4','uvec2','uvec3','uvec4','bvec2','bvec3','bvec4','mat2','mat3','mat4','sampler2D'])
+const types=new Set(['void','float','int','uint','bool','vec2','vec3','vec4','ivec2','ivec3','ivec4','uvec2','uvec3','uvec4','bvec2','bvec3','bvec4','mat2','mat3','mat4','sampler2D','sampler2DShadow'])
 const skipWords=new Set(['highp','mediump','lowp','precise'])
 
 // #define, #ifdef, #ifndef, #if, #elif, #else, #endif, with the defines three.js sets for the material.
@@ -79,12 +79,19 @@ const helpers={
   // WGSL leaves smoothstep with falling edges undefined; the patches use it, as every GLSL driver computes it.
   smoothstep:(t,G)=>`fn ${G}l_smoothstep_${t}(a:${wgslType(t)},b:${wgslType(t)},x:${wgslType(t)})->${wgslType(t)}{let t=clamp((x-a)/(b-a),${wgslType(t)}(0.),${wgslType(t)}(1.));return t*t*(3.-2.*t);}`,
   mat3of4:(_,G)=>`fn ${G}l_mat3of4(m:mat4x4<f32>)->mat3x3<f32>{return mat3x3<f32>(m[0].xyz,m[1].xyz,m[2].xyz);}`,
+  // B1676: a picture drawn into a render target has its top row first in WebGPU, its bottom row in GLSL.
+  up:(_,G)=>`fn ${G}l_up(uv:vec2<f32>)->vec2<f32>{return vec2<f32>(uv.x,1.-uv.y);}`,
+  row:(_,G)=>`fn ${G}l_row(p:vec2<i32>,s:vec2<u32>)->vec2<i32>{return vec2<i32>(p.x,i32(s.y)-1-p.y);}`,
+  dot:(_,G)=>`fn ${G}l_dot(uv:vec2<f32>,s:vec2<u32>)->vec2<i32>{let z=vec2<f32>(s);return vec2<i32>(clamp(floor(vec2<f32>(uv.x,1.-uv.y)*z),vec2<f32>(0.),z-1.));}`,
+  lit:(_,G)=>`fn ${G}l_lit(t:texture_depth_2d,s:sampler_comparison,p:vec3<f32>)->f32{return textureSampleCompareLevel(t,s,vec2<f32>(p.x,1.-p.y),p.z);}`,
   near:(_,G)=>`fn ${G}l_near(t:texture_2d<f32>,uv:vec2<f32>)->vec4<f32>{let s=vec2<f32>(textureDimensions(t));return textureLoad(t,vec2<i32>(min(fract(uv)*s,s-1.)),0);}`
 }
 
 // src: preprocessed GLSL with one void main(). stage: 'vertex' or 'fragment'. globals: {name:type} the bridge fills or
 // reads (attributes, gl_ names, three.js's own variables). near: textures without a sampler (nearest both ways).
-export function translate(src,{stage='fragment',globals={},near=[],prefix='g'}={}){
+// pictures (B1676): what a full-screen pass reads: {name:'picture'|'depth'}, drawn into a render target, so the other way up;
+// a depth has one number and no sampler. A sampler2DShadow is always such a one, compared by its sampler.
+export function translate(src,{stage='fragment',globals={},near=[],pictures={},prefix='g'}={}){
   const G=prefix+'_'
   const tk=tokens(src),uniforms={},attributes={},varyings={},used=new Set(),written=new Set(),moduleOut=[],needs=new Map(),functions=new Map()
   let p=0,temp=0,depth=0,inMain=false,before=[],after=[]
@@ -124,8 +131,13 @@ export function translate(src,{stage='fragment',globals={},near=[],prefix='g'}={
     return {c:`${W}(${c.join(',')})`,t}
   }
   const sampler=e=>e.sampler??fail('a texture is wanted')
+  const seen=(picture,c)=>({c:picture==='depth'?`vec4<f32>(${c},0.,0.,1.)`:c,t:'vec4'})
   function sample(name,a){
-    const {t,s,near:plain}=sampler(a[0]),uv=a[1].c
+    const {t,s,near:plain,picture,shadow}=sampler(a[0]),uv=a[1].c
+    if(shadow){need('lit');return {c:`${prefix}l_lit(${t},${s},${uv})`,t:'float'}}
+    if(picture&&(plain||picture==='depth')){need('dot');return seen(picture,`textureLoad(${t},${prefix}l_dot(${uv},textureDimensions(${t})),0)`)}
+    // No mipmaps, so no slope either: WGSL lets nobody ask for it within a branch.
+    if(picture){need('up');return {c:`textureSampleLevel(${t},${s},${prefix}l_up(${uv}),0.)`,t:'vec4'}}
     if(plain){need('near');return {c:`${prefix}l_near(${t},${uv})`,t:'vec4'}}
     if(name==='textureGrad')return {c:`textureSampleGrad(${t},${s},${uv},${a[2].c},${a[3].c})`,t:'vec4'}
     if(/Lod/.test(name)||stage==='vertex')return {c:`textureSampleLevel(${t},${s},${uv},${a[2]?.c??'0.'})`,t:'vec4'}
@@ -138,7 +150,7 @@ export function translate(src,{stage='fragment',globals={},near=[],prefix='g'}={
     if(list){
       const f=list.find(f=>f.params.length===a.length&&f.params.every((q,i)=>q.t===a[i].t));if(!f)fail(`no ${name}(${a.map(e=>e.t)})`)
       const args=f.params.flatMap((q,i)=>{
-        if(q.t==='sampler2D'){const s=sampler(a[i]);if(s.near)fail('a nearest texture as an argument');return [s.t,s.s]}
+        if(q.t==='sampler2D'){const s=sampler(a[i]);if(s.near||s.picture||s.shadow)fail('a nearest texture or a picture as an argument');return [s.t,s.s]}
         if(!q.out)return [a[i].c]
         const tmp='o_'+ ++temp;before.push(`var ${tmp}:${wgslType(q.t)}=${a[i].c};`);after.push(store(a[i],tmp));return ['&'+tmp]
       })
@@ -160,9 +172,13 @@ export function translate(src,{stage='fragment',globals={},near=[],prefix='g'}={
     if(name==='cross'||name==='reflect'||name==='refract')return {c:`${name}(${a.map(e=>e.c).join(',')})`,t}
     if(name==='inversesqrt')return {c:`inverseSqrt(${a[0].c})`,t}
     if(name==='dFdx'||name==='dFdy'||name==='fwidth'){if(stage==='vertex')fail(name+' in a vertex shader');return {c:name==='dFdx'?`dpdx(${a[0].c})`:name==='dFdy'?`(-dpdy(${a[0].c}))`:`fwidth(${a[0].c})`,t}}
+    if(name==='packHalf2x16')return {c:`pack2x16float(${a[0].c})`,t:'uint'}
+    if(name==='unpackHalf2x16')return {c:`unpack2x16float(${a[0].c})`,t:'vec2'}
     if(name==='floatBitsToUint')return {c:`bitcast<${wgslType(vecOf('uint',n))}>(${a[0].c})`,t:vecOf('uint',n)}
     if(/^texture(2D|Lod|Grad|2DLodEXT)?$/.test(name))return sample(name,a)
+    if(name==='texelFetch'&&sampler(a[0]).picture){const {t,picture}=sampler(a[0]);need('row');return seen(picture,`textureLoad(${t},${prefix}l_row(${a[1].c},textureDimensions(${t})),0)`)}
     if(name==='texelFetch')return {c:`textureLoad(${sampler(a[0]).t},${a[1].c},${a[2].c})`,t:'vec4'}
+    if(name==='textureSize'&&sampler(a[0]).picture)return {c:`vec2<i32>(textureDimensions(${sampler(a[0]).t}))`,t:'ivec2'}
     if(name==='textureSize')return {c:`vec2<i32>(textureDimensions(${sampler(a[0]).t},${a[1].c}))`,t:'ivec2'}
     // Into a render target the picture stays linear; on the screen the text brings its own (webgpu-patch.js encode).
     if(name==='linearToOutputTexel')return a[0]
@@ -188,7 +204,7 @@ export function translate(src,{stage='fragment',globals={},near=[],prefix='g'}={
     if(is('(')&&!(v&&v.kind!=='const'))return call(t.v,args())
     if(!v)fail('unknown name '+t.v)
     if(v.kind==='global')used.add(v.n)
-    if(v.t==='sampler2D')return {c:t.v,t:'sampler2D',sampler:v.sampler}
+    if(v.sampler)return {c:t.v,t:v.t,sampler:v.sampler}
     return {c:v.c,t:v.t,root:v,pad:v.kind==='uniform'&&arrayOf.test(v.t)}
   }
   function postfix(){
@@ -228,6 +244,8 @@ export function translate(src,{stage='fragment',globals={},near=[],prefix='g'}={
       if(base(a.t)!==base(b.t))fail(`${a.t} ${o} ${b.t}`)
       if(size(a.t)>1&&size(b.t)>1&&a.t!==b.t)fail(`${a.t} ${o} ${b.t}`)
       t=size(a.t)>=size(b.t)?a.t:b.t
+      // WGSL has no bits of a vector with those of one number.
+      if('&|^'.includes(o)&&size(a.t)!==size(b.t))return {c:`(${widen(a,size(t))}${o}${widen(b,size(t))})`,t}
     }
     return {c:`(${a.c}${o}${b.c})`,t}
   }
@@ -346,7 +364,7 @@ export function translate(src,{stage='fragment',globals={},near=[],prefix='g'}={
         const n=take();let type=t;if(maybe('[')){const e=expression();type=`${t}[${Function('return '+e.c)()}]`;take(']')}
         if(w==='uniform'){
           uniforms[n]=type
-          top.set(n,t==='sampler2D'?{t,kind:'uniform',sampler:{t:`@t{${n}}`,s:`@s{${n}}`,near:near.includes(n)}}:{c:`@u{${n}}`,t:type,kind:'uniform'})
+          top.set(n,t==='sampler2D'||t==='sampler2DShadow'?{t,kind:'uniform',sampler:{t:`@t{${n}}`,s:`@s{${n}}`,near:near.includes(n),picture:pictures[n],shadow:t==='sampler2DShadow'}}:{c:`@u{${n}}`,t:type,kind:'uniform'})
         }else{
           const kind=w==='varying'||w===(stage==='fragment'?'in':'out')?varyings:attributes;kind[n]=type
           if(top.get(n)?.kind!=='global')top.set(n,{c:G+n,t:type,kind:'global',n}),names.add(G+n)

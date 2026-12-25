@@ -36,6 +36,9 @@ export function decide({mode=fallback,ready=WEBGPU_DEFAULT_READY,gpu=false,adapt
 
 // The renderer is a WebGPURenderer (the game never keeps one on its WebGL2 backend: decide() above).
 export const isWebGPU=renderer=>!!renderer?.isWebGPURenderer
+// B1676: whether pictures of floating-point numbers can be drawn into: always under WebGPU (half floats, blended and read
+// smoothly), under WebGL 2 with this extension. The passes after the picture (ao.js, taa.js, bloom.js…) ask it.
+export const drawsFloats=renderer=>isWebGPU(renderer)||!!renderer?.extensions?.has('EXT_color_buffer_float')
 // B1686: whether three.js checks each new shader program (renderer.debug.checkShaderErrors). The check asks the driver
 // for the program's and both shaders' logs on its first use, and each ask waits until the driver has built it, which
 // undoes the background compile (KHR_parallel_shader_compile). So off for players; on in tests (?test) and on a DEBUG

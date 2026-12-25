@@ -17,6 +17,7 @@
 // (taa-rules.js reset). The HUD is HTML over the canvas and untouched.
 import {modes,labels,known,active,storeKey,temporal,samplesFor,jitter,ndc,ditherFrame,blend,steady,SAMPLES,clamp,sharpen,reset} from './taa-rules.js'
 import {T} from './art.js'
+import {isWebGPU} from './renderer-rules.js'
 import {MOVERS} from './taa-movers-rules.js'
 import {uniforms as movers,track} from './taa-movers.js'
 import {level} from './quality.js'
@@ -26,7 +27,7 @@ import {onSetup,testApi,renderer,camera,canvas,w,p} from './game.js'
 let choice=null
 try{choice=known(localStorage.getItem(storeKey))}catch{}
 export const aaMode=()=>active(choice,level())
-export const taaOn=()=>temporal(aaMode())
+export const taaOn=()=>!isWebGPU(renderer)&&temporal(aaMode())
 // The samples of bloom.js's picture of the city: none with TAA alone.
 export const aaSamples=()=>samplesFor(aaMode())
 export function choose(m){
