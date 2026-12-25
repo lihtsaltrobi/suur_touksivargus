@@ -17,6 +17,7 @@ import {benchLooks,binLooks,bushLooks,furnitureLook,furnitureReach,nudge,apart} 
 import {levelOn,benchFeet,FOOT} from './contact-rules.js'
 import {place,shaft,modelled} from './street-model.js' // B1825
 import {stoneAt,pit} from './stone-ground-rules.js'
+import {among} from './roadway.js'
 
 // An even share of a list, so a full tile thins out instead of leaving its last areas bare.
 export const thin=(list,cap)=>list.length<=cap?list:Array.from({length:cap},(_,i)=>list[Math.floor(i*list.length/cap)])
@@ -213,9 +214,10 @@ export function* growVerge(t,sites,inside,distance,clearVerge){
     for(const r of roads){const half=halfAt(r.w,x,z),d=distance(r.w.line,x,z,half+r.walk+gap)-half-r.walk;if(d<gap){gap=d;best=r}}
     return best
   }
+  const standing=(x,z)=>{for(let i=0;i<used.length;i++)if(Math.hypot(x-used[i][0],z-used[i][1])<1.9)return true;return false}
   // Off every carriageway's pavement (plus `pave`), every path by c.path, a house by c.house and the rails by c.rail.
-  const open=(x,z,c=CLEAR.mapped,pave=.5)=>!(Math.hypot(x,z)<29||used.some(([u,v])=>Math.hypot(x-u,z-v)<1.9)||
-    t.keep?.some(([u,v,r])=>Math.hypot(x-u,z-v)<r)||waterbed(t,x,z)||
+  const open=(x,z,c=CLEAR.mapped,pave=.5)=>!(Math.hypot(x,z)<29||standing(x,z)||
+    among(t.keep,x,z)||waterbed(t,x,z)||
     t.solids.some(o=>inside(o,x,z,c.house))||t.ways.some(w=>{const r=halfAt(w,x,z)+(w.width>=4?(walkOf.get(w)??0)+pave:c.path);return distance(w.line,x,z,r)<r})||
     t.rails.some(l=>distance(l,x,z,c.rail)<c.rail))
   for(const d of t.details){

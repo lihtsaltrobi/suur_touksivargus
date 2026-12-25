@@ -114,11 +114,19 @@ export function putFigure(into,geo,place,phase,light=0){
 function* join(list,n,size,Kind){const a=new Kind(n*size);let i=0;for(const q of list){if(late())yield;a.set(q,i);i+=q.length}return a}
 // What geometry.computeBoundingSphere() makes of the corners p, in steps.
 export function* sphere(p){
-  const low=new T.Vector3(Infinity,Infinity,Infinity),high=new T.Vector3(-Infinity,-Infinity,-Infinity),v=new T.Vector3()
-  for(let i=0;i<p.length;i+=3){if(i%3072===0&&late())yield;v.fromArray(p,i);low.min(v);high.max(v)}
-  const middle=low.add(high).multiplyScalar(.5);let far=0
-  for(let i=0;i<p.length;i+=3){if(i%3072===0&&late())yield;far=Math.max(far,middle.distanceToSquared(v.fromArray(p,i)))}
-  return new T.Sphere(middle,Math.sqrt(far))
+  let x0=Infinity,y0=Infinity,z0=Infinity,x1=-Infinity,y1=-Infinity,z1=-Infinity,far=0
+  for(let i=0;i<p.length;i+=3){
+    if(i%3072===0&&late())yield
+    const x=p[i],y=p[i+1],z=p[i+2]
+    if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;if(z<z0)z0=z;if(z>z1)z1=z
+  }
+  const x=(x0+x1)*.5,y=(y0+y1)*.5,z=(z0+z1)*.5
+  for(let i=0;i<p.length;i+=3){
+    if(i%3072===0&&late())yield
+    const u=x-p[i],v=y-p[i+1],w=z-p[i+2],d=u*u+v*v+w*w
+    if(d>far)far=d
+  }
+  return new T.Sphere(new T.Vector3(x,y,z),Math.sqrt(far))
 }
 export function* mesh(from,name,casts){
   const geo=new T.BufferGeometry()

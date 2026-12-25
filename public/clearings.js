@@ -3,6 +3,7 @@ import {covered} from './balta.js'
 import {waterbed} from './sea.js'
 import {covers as onLandmark} from './landmark-rules.js'
 import {inside,distance} from './shapes.js'
+import {among} from './roadway.js'
 
 // Leave space for the whole clump, including on the far side of a junction.
 // Markers and their scenery keep street furniture and trees off their ground.
@@ -12,7 +13,7 @@ export const clearings=[]
 export const grounds=[]
 // B1395: what features lay on the ground of a tile while it is built, as functions (tile).
 export const floors=[]
-export const kept=(t,x,z)=>grounds.some(f=>f(x,z))||!!t.marks?.length&&onLandmark(t.marks,x,z)||t.keep?.some(([u,v,r])=>Math.hypot(x-u,z-v)<r)||clearings.some(([u,v,r])=>Math.hypot(x-u,z-v)<r)
+export const kept=(t,x,z)=>grounds.some(f=>f(x,z))||!!t.marks?.length&&onLandmark(t.marks,x,z)||among(t.keep,x,z)||among(clearings,x,z)
 export function clearVerge(t,x,z){
   return Math.max(Math.abs(x-t.x),Math.abs(z-t.z))<148 && Math.hypot(x,z)>31 && !covered(x,z,1.35) &&
     !t.solids.some(b=>inside(b,x,z,1.35)) &&

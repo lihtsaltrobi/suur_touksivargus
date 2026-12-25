@@ -11,17 +11,17 @@ export function* gaps(pieces,{own=()=>true,late=()=>false}={}){
   const out=[],planes=[],boxes=[]
   // The pieces by square cells: head, the last put in each, and from it to the ones before (list: piece, next).
   let west=Infinity,east=-Infinity,north=Infinity,south=-Infinity
-  for(const {poly} of pieces)for(const [x,z] of poly){west=Math.min(west,x);east=Math.max(east,x);north=Math.min(north,z);south=Math.max(south,z)}
+  for(const {poly} of pieces)for(let k=0;k<poly.length;k++){const x=poly[k][0],z=poly[k][1];west=Math.min(west,x);east=Math.max(east,x);north=Math.min(north,z);south=Math.max(south,z)}
   if(!pieces.length)return out
   west-=1;north-=1
   const wide=Math.floor((east+1-west)/CELL)+1,deep=Math.floor((south+1-north)/CELL)+1,head=new Int32Array(wide*deep).fill(-1),list=[]
   const cell=(x,z)=>Math.floor((z-north)/CELL)*wide+Math.floor((x-west)/CELL)
   const all=[...pieces],put=({poly},n)=>{
     let turn=0,x0=Infinity,x1=-Infinity,z0=Infinity,z1=-Infinity
-    poly.forEach(([x,z],k)=>{const q=poly[(k+1)%poly.length];turn+=x*q[1]-q[0]*z;x0=Math.min(x0,x);x1=Math.max(x1,x);z0=Math.min(z0,z);z1=Math.max(z1,z)})
+    for(let k=0;k<poly.length;k++){const x=poly[k][0],z=poly[k][1],q=poly[(k+1)%poly.length];turn+=x*q[1]-q[0]*z;x0=Math.min(x0,x);x1=Math.max(x1,x);z0=Math.min(z0,z);z1=Math.max(z1,z)}
     const p=[] // its sides as [nx, nz, c]: nx x + nz z + c > 0 outside
     for(let k=0;k<poly.length;k++){
-      const [x,z]=poly[k],[u,v]=poly[(k+1)%poly.length],l=Math.hypot(u-x,v-z)
+      const g=poly[k],q=poly[(k+1)%poly.length],x=g[0],z=g[1],u=q[0],v=q[1],l=Math.hypot(u-x,v-z)
       if(l<1e-4)continue
       const s=turn>0?1:-1,nx=s*(v-z)/l,nz=-s*(u-x)/l;p.push(nx,nz,-nx*x-nz*z)
     }
@@ -65,7 +65,7 @@ export function* gaps(pieces,{own=()=>true,late=()=>false}={}){
     if(late())yield
     const {poly}=all[n],p=planes[n]
     for(let k=0,q=0;k<poly.length;k++){
-      const [x,z]=poly[k],[u,v]=poly[(k+1)%poly.length],l=Math.hypot(u-x,v-z)
+      const g=poly[k],h=poly[(k+1)%poly.length],x=g[0],z=g[1],u=h[0],v=h[1],l=Math.hypot(u-x,v-z)
       if(l<1e-4)continue
       const nx=p[q],nz=p[q+1];q+=3
       if(n>=pieces.length&&k%2===0)continue // a filling's ends lie under the pieces it was made for

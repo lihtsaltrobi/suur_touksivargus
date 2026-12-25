@@ -57,6 +57,11 @@ export function path(d,spread=0){
   let length=0;for(let i=1;i<pts.length;i++)length+=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1])
   return {pts,length}
 }
+// How long path() is, without making it: this is asked for everyone at every door, most of whom are not on their way.
+export function lengthOf(d,spread=0){
+  const l=d.lane+d.side*spread,far=Math.max(d.u,46),step=d.edge+d.side*doorStep
+  return Math.abs(step-(d.v+d.side*1))+Math.abs(l-step)+Math.abs(far-d.u)+Math.abs(concourse-far)
+}
 function at({pts},s){
   for(let i=1;i<pts.length;i++){
     const [a,b]=pts[i-1],[c,e]=pts[i],l=Math.hypot(c-a,e-b)
@@ -74,12 +79,12 @@ export function passengers(time){
       for(const way of [0,1]){
         const count=(way?1:2)+Math.floor(hash(seedOf(train.id,d.car,d.door,9,way))*(way?3:4))
         for(let k=0;k<count;k++){
-          const seed=seedOf(train.id,d.car,d.door,k,way),r=hash(seed),route=path(d,(hash(seed+2)-.5)*1.1),speed=walk+r*.35,takes=route.length/speed
+          const seed=seedOf(train.id,d.car,d.door,k,way),r=hash(seed),spread=(hash(seed+2)-.5)*1.1,length=lengthOf(d,spread),speed=walk+r*.35,takes=length/speed
           // Off: out of the door one after another once it opens. On: in at the door some time before departure.
           const start=way?stay-closes-hash(seed+1)*60-k*1.5-takes:opens+r*6+k*1.6
           const s=(since-start)*speed
-          if(s<0||s>route.length)continue
-          const q=at(route,way?route.length-s:s),[x,z]=world(f,q.u,q.v)
+          if(s<0||s>length)continue
+          const q=at(path(d,spread),way?length-s:s),[x,z]=world(f,q.u,q.v)
           const [dx,dz]=world({x:0,z:0,a:f.a},way?-q.du:q.du,way?-q.dv:q.dv)
           out.push({id:`${train.id}:${d.car}:${d.door}:${way}:${k}`,seed,x,z,a:headingOf(dx,dz),way:way?'on':'off'})
         }

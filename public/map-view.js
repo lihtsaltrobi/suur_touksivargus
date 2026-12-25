@@ -446,8 +446,11 @@ export function mapView(w,city,plugins,toast){
     // Bus, trolleybus and tram stops from the bundled OSM network, named on hover or when close by.
     const stopFill={1:'#1f9e89',2:'#2d6fc8',3:'#2a7fa8',4:'#d8432b',5:'#a8582b',8:'#7a4fc4'}
     const reach=W/2/scale+20,size=large?Math.min(9,2+scale*1.6):4,named=[]
-    for(const [u,v,name,mode] of city.transit.network.stops){
+    const stops=city.transit.network.stops
+    for(let i=0;i<stops.length;i++){ // B1982: the whole country's, eleven times a second
+      const u=stops[i][0],v=stops[i][1]
       if(Math.abs(u-x)>reach||Math.abs(v-z)>reach)continue
+      const name=stops[i][2],mode=stops[i][3]
       const cx=X(u,v),cy=Y(u,v)
       c.fillStyle=stopFill[mode]||stopFill[1];c.strokeStyle='#fff';c.lineWidth=size>5?2:1.5
       c.beginPath();c.roundRect(cx-size,cy-size,size*2,size*2,size*.4);c.fill();c.stroke()

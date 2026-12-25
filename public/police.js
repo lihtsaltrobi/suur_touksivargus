@@ -78,12 +78,15 @@ export function lineOfSight(from,to,walls){
 // The walls taller than y whose bounding box overlaps the box around a and b.
 export function crossing(walls,a,b,y=-Infinity){
   const x0=Math.min(a.x,b.x)-.05,x1=Math.max(a.x,b.x)+.05,z0=Math.min(a.z,b.z)-.05,z1=Math.max(a.z,b.z)+.05
-  return walls.filter(w=>{
-    if(!(w.h>y))return false
-    if(w.line)return w.maxX>=x0&&w.minX<=x1&&w.maxZ>=z0&&w.minZ<=z1
+  const out=[]
+  for(let i=0;i<walls.length;i++){
+    const w=walls[i]
+    if(!(w.h>y))continue
+    if(w.line){if(w.maxX>=x0&&w.minX<=x1&&w.maxZ>=z0&&w.minZ<=z1)out.push(w);continue}
     const r=Math.hypot(w.w,w.d)/2
-    return w.x+r>=x0&&w.x-r<=x1&&w.z+r>=z0&&w.z-r<=z1
-  })
+    if(w.x+r>=x0&&w.x-r<=x1&&w.z+r>=z0&&w.z-r<=z1)out.push(w)
+  }
+  return out
 }
 
 // One step towards the player that respects walls: straight ahead when
