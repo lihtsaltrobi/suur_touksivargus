@@ -141,27 +141,5 @@ export const hurt=(q,blow)=>q.left=Math.max(0,(q.left??things[q.kind].holds)-Mat
 export const whole=q=>(q.left??things[q.kind].holds)/things[q.kind].holds
 export const crashBlow=(kind,kj)=>kj*things[kind].holds/masses[kind].strength
 
-const g=9.81
 // A number from 0 to 1 that is the same on every player's computer.
 export const chance=(x,z,n=0)=>{const s=Math.sin(Math.round(x)*12.9898+Math.round(z)*78.233+n*37.719)*43758.5453;return s-Math.floor(s)}
-// The way of one piece through the air. kg is its weight, high and lie how far its middle is above the ground
-// when it stands and when it has come to rest, tall whether it has to fall over for that.
-export function flight({kg,speed,high,lie,tall,luck=.5}){
-  const v=Math.min(30,speed*(.95+.4*luck)*Math.min(1.15,(60/kg)**.15)+.8)
-  const u=Math.min(9.5,(.6+speed*.3)*(.75+.5*luck)*Math.min(1.2,(60/kg)**.2))
-  const fall=(u+Math.sqrt(u*u+2*g*Math.max(0,high-lie)))/g,u2=u*.3,hop=2*u2/g
-  // A slow car pushes it over forwards. A fast one kicks the foot away, so the top comes down towards the car.
-  const halves=Math.floor(speed/(tall?13:5)+luck*.7)
-  const turn=speed<5?(tall?-.5:0):(tall?.5:0)+halves
-  return {v,u,fall,hop,u2,high,lie,turn:turn*Math.PI,time:fall+hop+.5}
-}
-// out: an object to fill instead of a new one, so a frame of many flying things makes no garbage (B1200).
-export function pose(f,t,out={}){
-  t=Math.max(0,Math.min(f.time,t))
-  const air=Math.min(t,f.fall),second=Math.max(0,Math.min(f.hop,t-f.fall)),drag=Math.max(0,t-f.fall-f.hop)/.5
-  const go=f.v*air+f.v*.45*second+f.v*.45*.25*(1-(1-drag)**2)
-  const up=t<f.fall?f.high+f.u*t-g*t*t/2:f.lie+f.u2*second-g*second*second/2
-  const done=Math.min(1,t/(f.fall+f.hop))
-  out.go=go;out.up=Math.max(f.lie*.5,up);out.turn=f.turn*(1-(1-done)**1.35)
-  return out
-}

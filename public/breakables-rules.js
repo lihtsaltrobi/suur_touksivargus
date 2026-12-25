@@ -5,6 +5,7 @@
 import {things,mended,chance} from './thing-rules.js'
 import {masses,impact} from './mass-rules.js'
 import {maxWanted} from './chase.js'
+import {validWay} from './topple-rules.js'
 
 export const loose=Object.keys(things).filter(k=>things[k].loose)
 
@@ -55,14 +56,17 @@ export const throwSpeed=kind=>Math.max(3.5,Math.min(6,5.5*Math.sqrt(4/things[kin
 export const hands=(p,a)=>({x:p.x-Math.sin(a)*.45,y:p.y+1.05,z:p.z-Math.cos(a)*.45})
 
 // The room state keeps what is broken, so that one who comes later sees it too: one entry a thing, at most MOST.
-// k the kind, x,z its place, a and v how it flew off, until when it is put back (seconds of net.now()).
+// k the kind, x,z its place, a and v how it flew off, until when it is put back (seconds of net.now()). B1997: end is how each
+// of its pieces came to lie (topple-rules.js endOf), one after another.
 export const MOST=40
 export const keyOf=(k,x,z)=>'broke:'+k+':'+Math.round(x)+':'+Math.round(z)
 export function validBroke(key,o){
   return !!o&&typeof o==='object'&&typeof o.k==='string'&&Object.hasOwn(things,o.k)&&key===keyOf(o.k,o.x,o.z)&&
     [o.x,o.z,o.a,o.v,o.until].every(Number.isFinite)&&o.v>=0&&o.v<=60&&o.until>0&&
-    Object.keys(o).every(k=>['k','x','z','a','v','until','h'].includes(k))&&(o.h===undefined||o.h===true)
+    Object.keys(o).every(k=>['k','x','z','a','v','until','h','end'].includes(k))&&(o.h===undefined||o.h===true)&&(o.end===undefined||validWay(o.end,12,true))
 }
+// B1997: lying things a tumble pushed on, in an event: [kind, x, z, which piece, its way].
+export const validPushed=l=>Array.isArray(l)&&l.length>0&&l.length<=5&&l.every(o=>Array.isArray(o)&&o.length===5&&Object.hasOwn(things,o[0])&&Number.isFinite(o[1])&&Number.isFinite(o[2])&&Number.isInteger(o[3])&&validWay(o[4]))
 // A thrown thing in an event: where it was taken from (k,x,z) and where it leaves the hands (X,Y,Z), way a, speed v.
 // B1159: u its speed up; a dragged bin let go too (v 0, grab-rules.js classOf), and a drop with no speed at all.
 export const validToss=o=>!!o&&typeof o==='object'&&Object.hasOwn(things,o.k)&&(liftable(o.k)||o.k==='bin')&&

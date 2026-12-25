@@ -123,7 +123,8 @@ function car(type,o,dark=KINDS.body.dark,length){
   const s=shapeOf(type,length)
   // A bike, a scooter or a board: an oval along it.
   if(!(hulls[type]?.size?.[0]>=1.1)&&type!=='Bus'&&type!=='Tram'){
-    const h=hulls[type]?.size||[.5,1.5]
+    const h=hulls[type]?.size||[.5,1.5],l=o.lies
+    if(l){turn.setFromEuler(lean.set(0,l.a,0));return put(l.x,l.y+.03,l.z,turn,0,.34,h[1]*.4,KINDS.person.dark,null)} // B1997: it lies on its side (rides.js)
     turn.setFromEuler(lean.set(0,o.rotation.y,0))
     return put(o.position.x,o.position.y+.02,o.position.z,turn,0,h[0]*.25,h[1]*.42,KINDS.person.dark,null)
   }
@@ -189,7 +190,7 @@ function update(){
       }
     }
     for(const v of town.transit?.live||[])for(const o of v.parts)if(o.visible!==false&&o.parent){car(v.k.rail?'Tram':'Bus',o,KINDS.body.dark,v.k.length);mirror.vehicle(v.k.rail?'Tram':'Bus',o.position.x,o.position.y,o.position.z,o.rotation.y,v.k.color,v.k.length)}
-    if(tier.parked)for(const [id,o] of G.parked){const v=net.state['ride:'+id];if(v?.type&&o.visible&&o.parent){car(shapeType(v.type,v.taxi,v.color),o);mirror.vehicle(v.type,o.position.x,o.position.y,o.position.z,o.rotation.y,v.color)}}
+    if(tier.parked)for(const [id,o] of G.parked){const v=net.state['ride:'+id];if(v?.type&&o.visible&&o.parent){car(shapeType(v.type,v.taxi,v.color),o);if(!o.lies)mirror.vehicle(v.type,o.position.x,o.position.y,o.position.z,o.rotation.y,v.color)}}
   }
   mirror.end()
   mesh.count=n;state.count=n

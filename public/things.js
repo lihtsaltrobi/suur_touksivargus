@@ -3,12 +3,15 @@
 // dents it (mass-rules.js). Everybody nearby sees the same flight. After a few minutes a new one stands in its
 // place. Weights: mass-rules.js, flights: thing-rules.js. B1200: the loose ones too (cones, boxes, crates, café chairs),
 // lifted and thrown (breakables.js); what is broken is kept in the room state for those who come later, and the
-// splinters and bodies are capped (breakables-rules.js).
+// splinters and bodies are capped (breakables-rules.js). B1997: they tumble, bounce off walls and push each other
+// (topple-rules.js): the page of the one who hit it works the way out, every page plays the same.
 import {T,box,dispose,group} from './art.js'
 import {join,paint} from './weld.js'
-import {things,mended,clear,restore,same,weight,lean,hurt,whole,crashBlow,chance,flight,pose} from './thing-rules.js'
-import {impact} from './mass-rules.js'
-import {bitsOf,debris,sets,bodies as most,due,MOST,keyOf,validBroke,validToss,hands,resetAfter} from './breakables-rules.js'
+import {things,mended,clear,restore,same,weight,lean,hurt,whole,crashBlow,chance} from './thing-rules.js'
+import {impact,masses} from './mass-rules.js'
+import {body as solidBody,strike,forms,outline,yawed,decode,sample,pose,atRest,endOf,validWay,size as poseSize,limits} from './topple-rules.js'
+import {tumble,meetable} from './topple.js'
+import {bitsOf,debris,sets,bodies as most,due,MOST,keyOf,validBroke,validToss,hands,resetAfter,validPushed} from './breakables-rules.js'
 import {classOf,holdAt,arc,arcAt,meets,keyOf as movedKey,entry as movedEntry,validMoved,change as movedChange} from './grab-rules.js'
 import {startle} from './startle.js'
 import {enclosed,vehicles,slide} from './physics.js'
@@ -30,6 +33,8 @@ const platesOf=q=>q.plate?[q.plate,...q.plates||[]]:q.plates||[]
 // The drawn pieces of a thing with their places in the world, taken before it disappears.
 function pieces(q){
   const list=[],m=new T.Matrix4()
+  // B1997: a thing that was never drawn yet (a tile just built) has no place in the world worked out: its shape would be nonsense.
+  for(const o of [...q.parts.map(x=>x.mesh),...q.meshes,...platesOf(q).map(x=>x.mesh)])o?.updateWorldMatrix(true,false)
   const looks=[] // B1808: a part with its own picture (whole: a crossing sign) flies as it is, not as plain paint
   q.parts.forEach(({mesh,i,colour,whole},k)=>{
     // Taken out of the tile already (lifted, B1200): where it stood.
@@ -83,32 +88,32 @@ function mend(q){
   for(const plate of platesOf(q))if(plate.was){const a=plate.mesh.geometry.attributes.position;a.array.set(plate.was,plate.from*3);sent(a,plate.from,plate.count)}
   delete q.was;restore(q)
 }
-// One flying body out of some pieces: its own middle is the origin and the way it flies is -z.
-function body(list,plates,q,angle,speed,n,count){
-  const g=group(outside,q.x,q.y,q.z,angle),spin=group(g);g.name='Lendav asi'
+// One body out of some pieces, n of the thing's `count`: its own middle is the origin. Lifted by hand (angle: the way it is
+// held) it is turned to that and goes by an arc; else it is a solid of topple-rules.js, turned as the thing stood.
+const turnedAs=q=>q.solids[0]?.a||0
+function body(list,plates,q,n,count,angle){
+  const byHand=angle!==undefined,g=group(outside,q.x,q.y,q.z,byHand?angle:turnedAs(q)),spin=group(g);g.name='Lendav asi'
   g.updateWorldMatrix(true,true)
-  const inv=g.matrixWorld.clone().invert(),bounds=new T.Box3()
+  const inv=g.matrixWorld.clone().invert(),bounds=new T.Box3(),corners=[]
+  const reach=(geometry,matrix)=>{const at=geometry.attributes.position,v=new T.Vector3();for(let i=0;i<at.count;i++){v.fromBufferAttribute(at,i);if(matrix)v.applyMatrix4(matrix);bounds.expandByPoint(v);corners.push(v.x,v.y,v.z)}}
   if(list.length){
     const geometry=join(list.map(({m,matrix})=>({m,matrix:inv.clone().multiply(matrix)})))
     const mesh=new T.Mesh(geometry,paint);mesh.castShadow=mesh.receiveShadow=true;mesh.userData.tileGeometry=true;spin.add(mesh)
-    geometry.computeBoundingBox();bounds.union(geometry.boundingBox)
+    reach(geometry)
   }
   for(const {geometry,material,matrix,own} of plates){
     const mesh=new T.Mesh(geometry,material);mesh.matrixAutoUpdate=false;mesh.matrix.copy(inv).multiply(matrix)
     mesh.userData.tileGeometry=!!own;spin.add(mesh)
-    // B1825: corner by corner for a piece of the tile's mesh: its own box lies square to the map, not to the flight.
-    if(own){const at=geometry.attributes.position,v=new T.Vector3();for(let i=0;i<at.count;i++)bounds.expandByPoint(v.fromBufferAttribute(at,i).applyMatrix4(mesh.matrix))}
-    else{geometry.computeBoundingBox();bounds.union(geometry.boundingBox.clone().applyMatrix4(mesh.matrix))}
+    reach(geometry,mesh.matrix) // corner by corner: the box of a turned piece is larger than it
   }
   const middle=bounds.getCenter(new T.Vector3()),size=bounds.getSize(new T.Vector3()).multiplyScalar(.5)
+  // The heavy foot of a cone and the full bottom of a bin: its weight lies lower than its middle.
+  if(!byHand&&count===1&&forms[q.kind])middle.set(0,forms[q.kind].com,0)
   const turned=new T.Group();turned.add(...spin.children);turned.position.copy(middle).negate();spin.add(turned)
   const start=middle.clone().applyMatrix4(g.matrixWorld)
-  const tall=size.y>size.z*1.2,lie=Math.max(.04,tall?size.z:size.y)
-  const f=flight({kg:things[q.kind].kg/count,speed,high:middle.y,lie,tall,luck:chance(q.x,q.z,n)})
-  // A wall stops it. The pieces of a bench part a little on their way.
-  const away=angle+(chance(q.x,q.z,n+40)-.5)*(count>1?.9:.35)
-  const reach=pose(f,f.time).go,end=slide({x:start.x,y:start.y,z:start.z},away,reach,G.walls)
-  const b={g,spin,f,q,start,away,angle,size,lie,far:Math.hypot(end.x-start.x,end.z-start.z),since:G.elapsed,yaw:(chance(q.x,q.z,n+80)-.5)*(tall?.8:5)}
+  g.position.copy(start)
+  const form=byHand?null:{com:middle.y,half:[size.x,size.y,size.z].map(v=>Math.max(.03,v)),points:outline(corners,[middle.x,middle.y,middle.z])}
+  const b={g,spin,q,n,count,form,start,angle,size,way:null,at:pose(),since:G.elapsed,seen:0,yaw:0}
   bodies.push(b)
   return b
 }
@@ -137,9 +142,10 @@ function cut(o,list){
   geometry.setIndex(list.map(n=>to.get(n)))
   return {geometry,material:o.material,matrix:o.matrix,own:true}
 }
-function fly(q,angle,speed){
+function fly(q){
   const {list,plates:whole}=pieces(q),{apart}=things[q.kind],plates=apart?whole.flatMap(split):whole
-  if(!apart)body(list,plates,q,angle,speed,0,1)
+  let made
+  if(!apart)made=[body(list,plates,q,0,1)]
   else{
     // The long boards and panes go each their own way, the small iron stays with one of the two ends.
     const size=new T.Vector3(),at=new T.Vector3(),ends=[[],[]],long=[],end=(x,z)=>(x-q.x)*Math.cos(q.a||0)-(z-q.z)*Math.sin(q.a||0)>0?0:1
@@ -156,11 +162,46 @@ function fly(q,angle,speed){
     }
     const ironOf=k=>[...rest[k]].map(([o,list])=>cut(o,list))
     const groups=[...long.map(part=>[[part],[]]),...flat.map(o=>[[],[o]]),...ends.map((l,k)=>[l,ironOf(k)]).filter(([l,o])=>l.length+o.length)]
-    groups.forEach(([l,o],n)=>body(l,o,q,angle,speed,n,groups.length))
+    made=groups.map(([l,o],n)=>body(l,o,q,n,groups.length))
   }
   // The oldest wreckage makes room; never what is in the hands.
   while(bodies.length>most){const i=bodies.findIndex(b=>b!==held);dispose(bodies[i].g);bodies.splice(i,1)}
+  return made
 }
+// B1997: the solid of a body as it is now, for a tumble. Its done() plays the way and tells it to the others.
+const solidOf=(b,moving={})=>{
+  const s=solidBody({kind:b.q.kind,kg:things[b.q.kind].kg/b.count,form:b.form,at:b.g.position.toArray(),q:b.g.quaternion.toArray(),way:b.rest?null:b.way,since:G.elapsed-b.since,group:b.q,ref:b.q,...moving})
+  s.done=()=>{play(b,s.way,s.code);told.push(b)}
+  return s
+}
+function play(b,way,code){b.way=way;b.code=code;b.since=G.elapsed;b.seen=0;b.rest=false}
+// Bodies whose ways are not told yet (told), and standing things a tumble knocked over (fresh).
+const told=[],fresh=[]
+// The blow that broke it sends its pieces off: a bumper meets it half a metre up, low things at half their height; whoever
+// only leans on it or kicks it pushes high, so it falls over.
+function launch(made,q,angle,speed,own=true){
+  const moving=made.map(b=>{
+    const luck=chance(q.x,q.z,b.n),tall=b.start.y-q.y+b.size.y,high=speed<5?Math.min(1.1,tall*.8):Math.min(.5,tall*.5),s=solidOf(b)
+    // The pieces of a bench part a little on their way.
+    const part=b.count>1?(chance(q.x,q.z,b.n+40)-.5)*.9:0
+    return strike(s,angle+part,speed*(b.count>1?.7+.5*chance(q.x,q.z,b.n+20):1),b.count>1?s.p[1]-q.y+(luck-.5)*b.size.y:high,q.y,luck)
+  })
+  for(const s of tumble(moving,q,keysFor(made.length)))if(own||moving.includes(s))s.done()
+}
+// Ten pieces of a shelter go into one message (server/msg/hits.mjs takes 2 KB): the more pieces, the fewer poses of each.
+const keysFor=n=>Math.max(4,Math.min(limits.keys,Math.floor(1500/n/poseSize)))
+// What a tumble may meet of the street: what lies about or flies, and the loose things and bins that stand.
+meetable((list,x,z,far)=>{
+  for(const b of bodies)if(b.way&&!b.held&&Math.hypot(b.g.position.x-x,b.g.position.z-z)<far)list.push(solidOf(b))
+  for(const t of town.tiles.values()){
+    if(!t.things||Math.abs(t.x-x)>150+far||Math.abs(t.z-z)>150+far)continue
+    for(const q of t.things){
+      const form=forms[q.kind];if(!form||q.was||Math.hypot(q.x-x,q.z-z)>far)continue
+      const m=masses[q.kind],s=solidBody({kind:q.kind,form,at:[q.x,q.y+form.com,q.z],q:yawed(turnedAs(q)),free:!m.fixed,holds:m.strength*whole(q),ref:q})
+      s.done=()=>fresh.push([q,s]);list.push(s)
+    }
+  }
+})
 // Splinters of glass from a lamp or a pane, paper and cups out of a bin.
 // B1200: wooden splinters of a crate; how many of them all: breakables-rules.js debris().
 const bits={glass:[0xd8f3f6,0xb5dde5,0xffe9a8],litter:[0xf4efe2,0xd9603b,0x4c8bb8,0xc9a15d],splinters:[0x8e6034,0x6a4424,0xc89a62]}
@@ -183,7 +224,7 @@ const find=(kind,x,z)=>{
 }
 // The thing at this place breaks, for everyone. Wherever it is not drawn yet it is at least remembered.
 // B1200: old, from the room state: it broke a while ago, so it is only gone (or lies there, if near); h: lifted.
-function smash({k,x,z,a,v,h,until},old=false){
+function smash({k,x,z,a,v,h,until,way,end},old=false,own=false){
   if(broken.some(b=>same(b,k,x,z)))return
   const q=find(k,x,z)
   broken.push({kind:k,x,z,until:until??net.now()/1000+mended})
@@ -191,10 +232,15 @@ function smash({k,x,z,a,v,h,until},old=false){
   const d=distance(q)
   if(h){hide(q);return d<24&&sound.thud(2-d*.1)}
   if(d<sight){
-    fly(q,a,old?0:v)
+    const made=fly(q)
+    // B1997: as the page that hit it says; without its word (an older page) by this page's own reckoning.
+    const ways=way||end&&Array.from({length:end.length/poseSize},(_,i)=>end.slice(i*poseSize,(i+1)*poseSize))
+    if(ways?.length===made.length)made.forEach((b,i)=>play(b,(old?atRest:decode)(ways[i],q),ways[i]))
+    else if(!own){hide(q);launch(made,q,a,v,false);told.length=0}
     // Seen long after: it lies where it came to rest.
-    if(old){for(const b of bodies)if(b.q===q)b.since=-1e9}
+    if(old)for(const b of made)b.since=-1e9
     else scatter(q,a,v)
+    q.made=made
   }
   hide(q)
   if(old)return
@@ -222,12 +268,43 @@ export function knock(q,speed,angle,dt,by){
 }
 // Breaks a thing for everyone and sends it off that way. Angles as for people: 0 looks along -z. B1919: quiet when the
 // player had no part in it (a bus drove over it), so nobody is wanted for it.
+const round=n=>Math.round(n*100)/100
 export function fell(q,angle,speed,h=false,quiet=false){
-  const round=n=>Math.round(n*100)/100
   const e={k:q.kind,x:round(q.x),z:round(q.z),a:round(angle),v:h?0:round(Math.max(speed,1.5)),...h&&{h:true}}
-  smash(e);net.emit({broke:e});share(e)
+  const been=broken.length;smash(e,false,!h)
+  if(!h&&broken.length>been&&q.was&&q.made)launch(q.made,q,angle,e.v)
+  tell(e,q)
   if(!quiet)on.broke?.(q,e)
 }
+const waysOf=q=>{const l=q.made;return l?.length&&l.every(b=>b.code)?l.map(b=>b.code):null}
+// B1997: one tumble to the others: the thing that was hit, the standing ones it knocked over and the lying ones it pushed.
+export function tell(e,q){
+  const events=[],own=new Set()
+  if(e){const way=waysOf(q);events.push({broke:way?{...e,way}:e});own.add(q);share(e)}
+  for(const [o,s] of fresh.splice(0)){
+    const a=round(Math.atan2(-s.v[0],-s.v[2])||0),f={k:o.kind,x:round(o.x),z:round(o.z),a,v:1.5}
+    smash({...f,way:[s.code]});events.push({broke:{...f,way:[s.code]}});own.add(o);share(f)
+  }
+  const lay=new Set(told.splice(0).filter(b=>!own.has(b.q))),pushed=[...lay].map(b=>[b.q.kind,round(b.q.x),round(b.q.z),b.n,b.code])
+  for(let i=0;i<pushed.length;i+=5)events.push({pushed:pushed.slice(i,i+5)})
+  for(const o of events)net.emit(o)
+  for(const b of lay)owed.set(keyOf(b.q.kind,b.q.x,b.q.z),{q:b.q,at:G.elapsed+.3,tries:4})
+}
+// A lying one was pushed: its new end into the entry of the room state, a moment later, as more pushes may follow.
+const owed=new Map()
+function settleUp(){
+  let change=null
+  for(const [key,o] of owed){
+    if(G.elapsed<o.at)continue
+    owed.delete(key)
+    const e=net.state[key],end=endsOf(o.q)
+    if(w.game||p.room!=='city'||!e||!end||e.end===end)continue
+    (change??={})[key]={...e,end}
+    if(o.tries-->1){o.at=G.elapsed+.4+Math.random()*.4;owed.set(key,o)} // looked at again: a change may lose a race
+  }
+  if(change&&net.online)net.change(change,null,()=>{})
+}
+const endsOf=q=>{const l=waysOf(q);return l&&l.length<=12?l.map(endOf).join(''):null}
 // B1200: into the room state, unless it is full (then only those here now saw it).
 // A change that lost a race with another one (two things broken in one moment) is sent again.
 function share(e,tries=4){
@@ -237,7 +314,8 @@ function share(e,tries=4){
   if(n>=MOST)return
   const b=broken.find(b=>same(b,e.k,e.x,e.z))
   if(!b)return
-  net.change({[key]:{...e,until:Math.round(b.until)}},null,()=>{if(tries>1&&net.online)setTimeout(()=>share(e,tries-1),300+Math.random()*400)})
+  const q=find(e.k,e.x,e.z),end=q&&!e.h&&endsOf(q)
+  net.change({[key]:{...e,until:Math.round(b.until),...end&&{end}}},null,()=>{if(tries>1&&net.online)setTimeout(()=>share(e,tries-1),300+Math.random()*400)})
 }
 // B1200: a loose thing into the player's hands, for everyone gone from its place.
 // B1159: a wheelie bin too, dragged along the ground (grab-rules.js classOf); held.mode is 'carry' or 'drag'.
@@ -246,7 +324,7 @@ export function lift(q){
   if(held||q.was||!mode)return false
   fell(q,p.a,0,true)
   const {list,plates}=pieces(q)
-  held=body(list,plates,q,p.a,0,0,1);held.held=true;held.mode=mode
+  held=body(list,plates,q,0,1,p.a);held.held=true;held.mode=mode
   return true
 }
 // B1159: what lies at rest after a throw or a drop can be grabbed again (grab.js): {kind,x,y,z,body}.
@@ -273,10 +351,10 @@ function toss(e,mine=false){
   if(!b){
     const q=find(e.k,e.x,e.z)
     if(!q||!q.was||distance(q)>sight)return
-    const {list,plates}=pieces(q);b=body(list,plates,q,e.a,0,0,1)
+    const {list,plates}=pieces(q);b=body(list,plates,q,0,1,e.a)
   }
   b.held=false;b.rest=false;b.since=G.elapsed;b.away=b.angle=e.a;b.yaw=(chance(e.X,e.Z,9)-.5)*(e.v>.5?4:0)
-  b.mine=mine;b.met=false;b.shared=false;b.arc=true
+  b.mine=mine;b.met=false;b.shared=false;b.arc=true;b.way=null
   b.start.set(e.X,e.Y,e.Z)
   // B1159: a thrown or dropped thing flies a ballistic arc with a bounce (grab-rules.js arc); it turns over once in
   // the air when thrown hard, and lands the right way up.
@@ -293,7 +371,7 @@ function rest(o){
   if(!b){
     const q=find(o.k,o.x,o.z)
     if(!q||!q.was||Math.hypot(o.X-p.x,o.Z-p.z)>sight)return
-    const {list,plates}=pieces(q);b=body(list,plates,q,o.a,0,0,1)
+    const {list,plates}=pieces(q);b=body(list,plates,q,0,1,o.a)
   }
   b.rest=true;b.held=false
   b.g.position.set(o.X,town.height(o.X,o.Z)+b.size.y,o.Z);b.g.rotation.y=o.a;b.spin.rotation.set(0,0,0)
@@ -327,7 +405,8 @@ function struck(b,at,v){
 }
 onEvent(122,e=>{
   const b=e.broke
-  if(!w.game&&b&&typeof b==='object'&&Object.hasOwn(things,b.k)&&[b.x,b.z,b.a,b.v].every(Number.isFinite))smash({k:b.k,x:b.x,z:b.z,a:b.a,v:b.h?0:Math.max(1,Math.min(60,b.v)),h:b.h===true})
+  if(!w.game&&b&&typeof b==='object'&&Object.hasOwn(things,b.k)&&[b.x,b.z,b.a,b.v].every(Number.isFinite))smash({k:b.k,x:b.x,z:b.z,a:b.a,v:b.h?0:Math.max(1,Math.min(60,b.v)),h:b.h===true,way:Array.isArray(b.way)&&b.way.length<=12&&b.way.every(s=>validWay(s))?b.way:undefined})
+  if(!w.game&&validPushed(e.pushed))for(const [k,x,z,n,way] of e.pushed){const o=bodies.find(b=>b.n===n&&b.way&&same(b.q,k,x,z));if(o)play(o,decode(way,o.q),way)}
   if(!w.game&&validToss(e.toss))toss(e.toss)
 })
 // B1200: what others broke before we came, from the room state; and what nobody has put back for long, out of it.
@@ -344,7 +423,11 @@ onUi(141,()=>{
     if(now>o.until+resetAfter+30){if(now>tidied){tidied=now+3;rev=-1;net.change({[key]:null},null,()=>{})}continue}
     // A fresh one comes as an event too, with its flight: wait for that a moment.
     if(now<o.until&&now<o.until-mended+2)rev=-1
-    else if(now<o.until)smash(o,true)
+    else if(now<o.until){
+      smash(o,true)
+      // B1997: pushed on since, and this page did not see it: there now.
+      if(o.end&&!owed.has(key))for(const b of bodies)if(b.rest&&b.way&&b.code&&same(b.q,o.k,o.x,o.z)){const code=o.end.slice(b.n*poseSize,(b.n+1)*poseSize);if(code!==endOf(b.code)){play(b,atRest(code,b.q),code);b.since=-1e9}}
+    }
   }
   // B1159: those that were moved lie where they came to rest.
   for(const key in room.values){
@@ -353,9 +436,10 @@ onUi(141,()=>{
     if(validMoved(key,o)&&now<o.until)rest(o)
   }
 })
-const turn=new T.Euler(),at={go:0,up:0,turn:0}
+const at={go:0,up:0}
 onFrame(206,dt=>{
   if(w.game)return
+  if(owed.size)settleUp()
   // A tile that was built anew: what is broken there stays broken.
   if(broken.length)for(const t of town.tiles.values())if(t.things&&seen.get(t)!==t.built){
     seen.set(t,t.built)
@@ -395,14 +479,12 @@ onFrame(206,dt=>{
       if(a.done){b.rest=true;if(b.mine&&!b.shared)landed(b)}
       continue
     }
-    const {go,up,turn:pitch}=pose(b.f,t,at),far=Math.min(go,b.far)
-    const x=b.start.x-Math.sin(b.away)*far,z=b.start.z-Math.cos(b.away)*far
-    // Neither end digs into the ground while it turns over.
-    const low=b.size.y*Math.abs(Math.cos(pitch))+b.size.z*Math.abs(Math.sin(pitch))
-    b.g.position.set(x,town.height(x,z)+Math.max(up,low),z)
-    b.g.rotation.y=b.angle+b.yaw*Math.min(1,t/b.f.time)
-    b.spin.setRotationFromEuler(turn.set(pitch,0,0))
-    if(t>=b.f.time)b.rest=true
+    if(!b.way){b.rest=true;continue}
+    // B1997: the tumble as it was worked out at the hit; it is heard where it lands hard.
+    const {p:q,q:o,hit,done}=sample(b.way,t,b.at,b.seen);b.seen=t
+    b.g.position.set(q[0],q[1],q[2]);b.g.quaternion.set(o[0],o[1],o[2],o[3])
+    if(hit>1.6){const d=distance(b.g.position);if(d<30)sound.thud(Math.min(5,hit*.55)*Math.min(1.4,.7+things[b.q.kind].kg/60)-d*.12)}
+    if(done)b.rest=true
   }
   for(let i=shards.length;i--;){
     const s=shards[i],t=G.elapsed-s.since

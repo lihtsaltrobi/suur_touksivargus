@@ -9,6 +9,7 @@ import {validDeck} from '../public/ferry-rules.js'
 import {validTow} from '../public/farm-machines-rules.js'
 import {validHorse,most as horsesOut} from '../public/riding-rules.js'
 import {validSlid} from '../public/shoved-rules.js' // B1996
+import {validFell} from '../public/topple-rules.js' // B1997
 import {validCrash,MOST as crashes} from '../public/accident-rules.js'
 import {validBroke,MOST as brokenMost} from '../public/breakables-rules.js'
 import {validDoor,MOST as doorsMost} from '../public/door-rules.js'
@@ -101,7 +102,7 @@ export function validState(room,v){
     key.startsWith('horse:')?validHorse(key,o): // B1800: a horse ridden or left somewhere
     key.startsWith('tow:')?validTow(key,o): // B1563: Lapitalu's trailer and cultivator where they were left // B933, B1395, B1572: the parked helicopters and planes and their pilots
     key.startsWith('ride:')&&typeof o.id==='string'&&key==='ride:'+o.id&&typeof o.type==='string'&&Object.hasOwn(vehicles,o.type)&&
-      (o.sank===undefined||Number.isFinite(o.sank))&&(o.turbo===undefined||typeof o.turbo==='boolean')&&(o.taxi===undefined||o.taxi===true)&&(o.police===undefined||o.police===true)&&(o.mupo===undefined||o.mupo===true)&&(o.crush===undefined||validCrush(o.crush))&&(o.slid===undefined||validSlid(o.slid,o))&&(o.glass===undefined||validGlass(o.glass))&&(o.lamps===undefined||validLamps(o.lamps))&&(o.wear===undefined||Number.isFinite(o.wear)&&o.wear>=0&&o.wear<=3)&&(o.tyres===undefined||validTyres(o.tyres))&&(o.color===undefined||validColor(o.color))&&
+      (o.sank===undefined||Number.isFinite(o.sank))&&(o.turbo===undefined||typeof o.turbo==='boolean')&&(o.taxi===undefined||o.taxi===true)&&(o.police===undefined||o.police===true)&&(o.mupo===undefined||o.mupo===true)&&(o.crush===undefined||validCrush(o.crush))&&(o.slid===undefined||validSlid(o.slid,o))&&(o.fell===undefined||validFell(o.fell,o))&&(o.glass===undefined||validGlass(o.glass))&&(o.lamps===undefined||validLamps(o.lamps))&&(o.wear===undefined||Number.isFinite(o.wear)&&o.wear>=0&&o.wear<=3)&&(o.tyres===undefined||validTyres(o.tyres))&&(o.color===undefined||validColor(o.color))&&
       (o.charge===undefined||Number.isFinite(o.charge)&&o.charge>=0&&o.charge<=1)&&(o.parked===undefined||Number.isFinite(o.parked))&&(o.deck===undefined||validDeck(o.deck))&&Number.isFinite(o.a))) // B1512: on a ferry's deck // B1028: scooter battery
   if(room==='arena')return (v.scores===undefined||Array.isArray(v.scores)&&v.scores.length===2&&v.scores.every(Number.isSafeInteger))&&
     (v.teams===undefined||v.teams&&Object.values(v.teams).every(t=>t===0||t===1))&&Number.isFinite(v.end)&&

@@ -1,7 +1,7 @@
 // B1384: the light things of the street give way to a car. B1546: a lamp post stops one at town speed and dents it.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {things,thing,stand,keep,clear,restore,same,weight,energy,lean,hurt,whole,crashBlow,flight,pose,hulls,takes,force,felt,worn,firm,wearAfter,health,crossing,nearest} from '../public/thing-rules.js'
+import {things,thing,stand,keep,clear,restore,same,weight,energy,lean,hurt,whole,crashBlow,hulls,takes,force,felt,worn,firm,wearAfter,health,crossing,nearest} from '../public/thing-rules.js'
 import {impact,masses} from '../public/mass-rules.js'
 import {post} from '../public/props-rules.js'
 import {vehicles,drive} from '../public/physics.js'
@@ -59,19 +59,6 @@ test('what hangs on a thing goes and comes back with it',()=>{
   restore(q);restore(q);assert.deepEqual([t.props.length,lamps.length,q.left],[1,2,undefined])
   assert.ok(same(q,'lamp',5.4,5.2)&&!same(q,'bin',5,5)&&!same(q,'lamp',8,5))
 })
-test('a piece flies forward, stays above the ground and comes to rest lying down',()=>{
-  for(const speed of [1,4,9,14,33])for(const [kg,high,lie,tall] of [[90,2.8,.2,true],[30,.5,.3,true],[8,.6,.05,false]]){
-    const f=flight({kg,speed,high,lie,tall,luck:.4})
-    let last=0
-    assert.ok(Math.abs(pose(f,0).up-high)<1e-9&&pose(f,0).go===0&&pose(f,0).turn===0)
-    for(let t=0;t<=f.time+.1;t+=.02){const {go,up}=pose(f,t);assert.ok(go>=last-1e-9&&up>0&&Number.isFinite(go));last=go}
-    const end=pose(f,f.time),halves=end.turn/Math.PI
-    assert.ok(Math.abs(end.up-lie)<1e-6)
-    assert.ok(Math.abs(halves*2%2)===(tall?1:0),'lies flat: '+halves)
-    if(speed===14)assert.ok(last>8,'out of the way')
-  }
-})
-
 test('B1398: every thing and vehicle is in the one table, with a material the table knows',()=>{
   assert.deepEqual(Object.keys(hulls).sort(),Object.keys(vehicles).sort())
   for(const q of [...Object.values(things),...Object.values(hulls)]){

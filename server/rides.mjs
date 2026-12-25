@@ -37,7 +37,7 @@
 //             and the writer within 60 m of it: allowed; the writer becomes driver and keeper. Driven by someone
 //             else: refused ('driven').
 //   damage    anyone, on a car nobody drives: only damage fields, and only up (wear, tyre bits, panes, lamps, dents,
-//             flattened, sunk) and how it slid (slid, B1996: shoved-rules.js); with a move of at most 20 m (a knock or shove), by a writer within 60 m of it.
+//             flattened, sunk) and how it slid (slid, B1996: shoved-rules.js) or fell over (fell, B1997: topple-rules.js); with a move of at most 20 m (a knock or shove), by a writer within 60 m of it.
 //   repair    anyone, on a wreck (wear 3): wear and tyres to 0, glass and lamps whole, nothing else.
 //   home      anyone: the boss's car and the Varbola lads' cars, exactly as their rules park them at home.
 //   kapajev   anyone within 15 m: a car standing in Kapajev's box keeps its place and only its wear and tyres
@@ -55,6 +55,7 @@
 // A summary of the counters (ride-shadow) every 10 minutes and at shutdown; a test server tells them
 // ({rides:{test:'counts'}} -> {ridesTest:{counts}}, server/msg/rides.mjs).
 import {validSlid} from '../public/shoved-rules.js'
+import {validFell} from '../public/topple-rules.js'
 import {log,throttle} from './log.mjs'
 import {bossCar,parked as bossParked} from '../public/bosscar-rules.js'
 import {cars as lads,parked as ladParked} from '../public/varbola-court-rules.js'
@@ -75,7 +76,7 @@ const up={
   sank:(a,b)=>!a||a===b
 }
 // Whether field k only went up from was to v. Dents count from 0 again on a car with almost no wear (crushAdd).
-const rises=(k,was,v)=>k==='slid'?v.slid==null||validSlid(v.slid,v)&&Math.hypot(v.slid.way[0][0]-(was.x||0),v.slid.way[0][1]-(was.z||0))<=20:DAMAGE.has(k)&&(k==='crush'?(was.wear||0)<.5||!Array.isArray(was.crush)||Array.isArray(v.crush)&&was.crush.every((x,i)=>v.crush[i]>=x):
+const rises=(k,was,v)=>k==='fell'?v.fell==null||validFell(v.fell,v)&&Math.hypot(v.fell.from[0]-(was.x||0),v.fell.from[2]-(was.z||0))<=20:k==='slid'?v.slid==null||validSlid(v.slid,v)&&Math.hypot(v.slid.way[0][0]-(was.x||0),v.slid.way[0][1]-(was.z||0))<=20:DAMAGE.has(k)&&(k==='crush'?(was.wear||0)<.5||!Array.isArray(was.crush)||Array.isArray(v.crush)&&was.crush.every((x,i)=>v.crush[i]>=x):
   up[k](was[k],v[k]))
 const blank=v=>v===undefined||v===null||v===0||v===false||Array.isArray(v)&&v.every(x=>x===0)
 const same=(a,b)=>a===b||blank(a)&&blank(b)||JSON.stringify(a)===JSON.stringify(b)

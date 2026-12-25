@@ -3,9 +3,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {loose,breakSpeed,slowdown,resetAfter,watch,due,most,sets,bodies,bitsOf,debris,property,policeReach,vandalism,bumpGap,
-  reach,kick,kickable,liftable,throwSpeed,hands,MOST,keyOf,validBroke,validToss,strewn} from '../public/breakables-rules.js'
-import {things,thing,stand,hurt,whole,crashBlow,lean,clear,weight,flight,pose,felt} from '../public/thing-rules.js'
+  reach,kick,kickable,liftable,throwSpeed,hands,MOST,keyOf,validBroke,validToss,validPushed,strewn} from '../public/breakables-rules.js'
+import {things,thing,stand,hurt,whole,crashBlow,lean,clear,weight,felt} from '../public/thing-rules.js'
 import {impact,masses} from '../public/mass-rules.js'
+import {encode} from '../public/topple-rules.js'
 import {post,slab} from '../public/props-rules.js'
 import {vehicles,drive} from '../public/physics.js'
 import {escalate,crimes,maxWanted} from '../public/chase.js'
@@ -98,10 +99,6 @@ test('lifting and throwing: from the chest ahead, the lighter the faster',()=>{
   assert.ok(throwSpeed('box')>=throwSpeed('crate'))
   const h=hands({x:10,y:2,z:10},0);assert.ok(Math.abs(h.x-10)<1e-9&&h.z<10&&h.y>2.8&&h.y<3.3)
   assert.ok(reach>1&&reach<2.5&&kick>2)
-  // A throw of a box flies some metres and comes to rest on the ground.
-  const f=flight({kg:things.box.kg,speed:throwSpeed('box'),high:1.05,lie:.2,tall:false,luck:.5})
-  const end=pose(f,f.time);assert.ok(end.go>3&&end.go<12&&Math.abs(end.up-.2)<1e-6,'went '+end.go)
-  const out={};assert.equal(pose(f,.3,out),out,'no new object a frame')
 })
 test('the room state entry: checked on the server, at most MOST of them',()=>{
   const o={k:'bin',x:120.5,z:-33.2,a:1.2,v:15,until:1.7e9}
@@ -111,6 +108,10 @@ test('the room state entry: checked on the server, at most MOST of them',()=>{
   assert.ok(!validBroke(keyOf('car',1,1),{...o,k:'car',x:1,z:1}),'not a thing')
   assert.ok(!validBroke(key,{...o,v:99}));assert.ok(!validBroke(key,{...o,h:1}));assert.ok(!validBroke(key,{...o,more:'x'}))
   assert.ok(!validBroke(key,{...o,until:NaN}))
+  // B1997: how its pieces came to lie, a pose of 18 characters each.
+  const end=encode([[0,120.5,.2,-33,0,0,0,1,0,0]],{x:120.5,y:0,z:-33.2})
+  assert.ok(validBroke(key,{...o,end})&&validBroke(key,{...o,end:end.repeat(12)})&&!validBroke(key,{...o,end:end.repeat(13)})&&!validBroke(key,{...o,end:end.slice(1)}))
+  assert.ok(validPushed([['bin',1,2,0,end]])&&!validPushed([['bin',1,2,0,'x']])&&!validPushed([['house',1,2,0,end]])&&!validPushed([]))
   const many=n=>Object.fromEntries(Array.from({length:n},(_,i)=>{const e={k:'cone',x:i*3,z:5,a:0,v:3,until:9}; return [keyOf('cone',e.x,e.z),e]}))
   assert.ok(validState('city',many(MOST)));assert.ok(!validState('city',many(MOST+1)))
   assert.ok(!validState('city',{[key]:{...o,k:'lamp'}}))

@@ -1,4 +1,4 @@
-# Physics: walls (B956), flight and shoves (B1996)
+# Physics: walls (B956), flight and shoves (B1996), things knocked about (B1997)
 
 What happens when something runs into a wall. The rules are in `public/wall-hit-rules.js` and have no game state; `physics.js` `drive()` uses them for vehicles and `movement.js` for the player on foot. The tyres, gears and weight of a car are in `motion.js` (B767), two vehicles that meet are in `collide-rules.js` (B1147), and what gives way is in `mass-rules.js` (B1546).
 
@@ -60,11 +60,31 @@ Limits against pushing somebody about (`ram` in the rules):
 
 A scooter or bicycle rider is still knocked off as before (B1546), and a two-wheeler does not shove a car.
 
+## A thing knocked about (B1997)
+
+Bins, benches, cones, signs, crates, café chairs and parked scooters used to follow a fixed curve with one hop: through walls, through each other, and a scooter stood upright again at its new place. The rules are now in `public/topple-rules.js` (pure), the street's side in `public/topple.js`, `things.js` and `rides.js`.
+
+**Worked out once.** The page that saw the hit works out the whole tumble in that frame, at most 4 s of it: gravity, contact impulses at the thing's corners with bounce and friction (`stuff`: by material), the ground's height every 30 cm, walls, posts, and each other. That is not an engine that runs along; until something is hit nothing is computed at all. The first blow is the car's speed, less what crumples over 8 m/s, at bumper height; a kick or a slow push goes high up, so the thing falls over.
+
+**Told as a way.** The tumble is cut down to at most 14 poses (between them a parabola in the air, a line on the ground), 18 characters each, and every page plays that one string, also the page that worked it out. So everybody sees the same tumble and the same end. A thing goes with the event it always had (`broke: {..., way}`); others it knocked over or pushed go with it. The room state keeps only the last pose (`end`) for those who come later. A parked scooter has its way on its entry (`fell: {at, from, way}`), as a shoved car has. The server checks the form and the length of every way (`validWay`, `validFell`), and that a parked ride moves no more than 20 m.
+
+**They push each other.** What stands loose or lies within 24 m may be met: cones, crates, boxes, chairs, bins (when the blow is stronger than their bolts), lying things and parked two-wheelers. At most 12 move in one tumble; the rest stands like a wall. Pieces of one thing (a bench falls apart) do not push each other.
+
+**At rest** it lies on at least three points of its own shape on the ground's slope. A thing that would slide or roll on for long is braked more the farther it has come and from 2 s on, so it ends within 22 m (a scooter within 17) and in 4 s also on a steep street.
+
+**A thrown rider's scooter** goes on without them at 0.6 of the speed, falls to the side it leaned to and lies there. Whoever gets on picks it up.
+
+Not changed: things thrown or put down by hand keep their arc (`grab-rules.js`), and a vehicle drives over what already lies.
+
+Cost: 0.3–3 ms for one thing, once, at the hit; 5–20 ms for a pile of several. The first tumbles of a page would take several times as long until the browser has compiled them, so eight tiny ones that nobody sees are worked out in the first seconds. Playing a way makes no garbage.
+
 ## Where the method comes from
 
 Impulses with restitution and Coulomb friction: Chris Hecker, "Rigid Body Dynamics, part 3: Collision Response" (Game Developer, 1997), and the idea of Box2D-Lite (Erin Catto, GDC 2006, MIT licence). No code was copied.
 
 ## Checking it
+
+`node dev/topple-check.mjs --url … [--before …] [--film]` (B1997): a car through a row of things, things against a wall, parked scooters, a rider against a post, in two pages: how far apart both have everything at the end, and with `--late` what a third page finds that joins afterwards.
 
 `tests/wall-hit.test.mjs` drives vehicles and a walker at walls by a fixed simulation: at every angle, at 14 to 144 frames a second, at pieces of a house front side by side, in corners, and against thin walls at top speed.
 
