@@ -2,6 +2,7 @@
 // apples from the Toompark garden (B864) go into a jug in the flat's kitchen (B862 pantry
 // panel), it ferments in game time, gets bottled and handed over at the office. The step
 // shows on the HUD objective line, the kitchen shelf and as a map pin. Kept per player name.
+import {follow} from './mission-starts.js'
 import {headingTo} from './facing.js'
 import {group,cyl,orb,sign,figure,T} from './art.js'
 import {seated,typing} from './desk-pose.js'
@@ -136,5 +137,6 @@ onPrompt(214,()=>{
   return ask('E',colleague.name+(s==='deliver'?' · anna siider üle':s==='idle'?' · omatehtud siider':''),talk)
 })
 onSetup(()=>load())
+follow('cider',{done(){load();return state.done>0}}) // B2024: the start on the map
 testApi({cider:{load,get state(){load();return state},step,text:()=>text(state,have(),now()),desk,mark,
   skip(min){skew+=min*minute},save,apples:n=>stock('õunad',n),get jug(){return !!jug?.parent}}})

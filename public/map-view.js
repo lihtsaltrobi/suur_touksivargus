@@ -12,6 +12,9 @@ import {colors} from './art.js'
 import {camera,testApi} from './game.js'
 import {short,bearing,beside,fit,rim,viewHeading,projection} from './minimap.js'
 import {straight,distanceText as metres,farText} from './distance-rules.js'
+import {badge} from './trip.js'
+import {guides,seen} from './map-guides.js'
+import {pad as connected} from './rumble.js'
 import {scaled,fromCentre,panStep,wheelShift,legendRow,northBadge} from './map-rules.js'
 import {autoZoom,scaleFor,photoScale,picture,nextScale,due,spare as spareMetres,roadBlocks} from './minimap-zoom-rules.js'
 const $=id=>document.getElementById(id)
@@ -53,8 +56,10 @@ export function mapView(w,city,plugins,toast){
   atlas.onclose=()=>{photos.clear();touches.clear()}
   function map(){
     if(atlas.open)return atlas.close()
-    panel.close();dx=dz=0;note='';scaleBy(0);w.trip?.open();atlas.showModal()
+    panel.close();dx=dz=0;note='';aim=document.body.classList.contains('padmenu');scaleBy(0);w.trip?.open();atlas.showModal();big.focus({preventScroll:true})
   }
+  // B2024: a cross in the middle once keys or a pad move the map: Enter, L or the pad's buttons put a point there.
+  let aim=false
   $('openMap').onclick=$('mapButton').onclick=map
   // Zoom for the wheel, buttons, keys and pinch (scaled in map-rules.js). Factor 0 resets it.
   const big=$('big'),touches=new Map()
@@ -66,7 +71,24 @@ export function mapView(w,city,plugins,toast){
     const u=fromCentre(e.offsetX,big.width,big.clientWidth),v=fromCentre(e.offsetY,big.height,big.clientHeight),old=zoom
     scaleBy(Math.exp(-e.deltaY*.002));dx+=wheelShift(u,old,zoom);dz+=wheelShift(v,old,zoom)
   }
-  w.map={view(x,z,scale){const c=center();dx=x-c.x;dz=z-c.z;zoom=scale;scaleBy(1)},at(){const c=center();return {x:c.x+dx,z:c.z+dz,zoom}}}
+  w.map={view(x,z,scale){const c=center();dx=x-c.x;dz=z-c.z;zoom=scale;scaleBy(1)},at(){const c=center();return {x:c.x+dx,z:c.z+dz,zoom}},
+    // The point in the middle: the destination, or with more one more at the end of the way.
+    mark(more){if(!w.trip)return;aim=true;note='';const q=w.map.at();w.trip.tap(q.x,q.z,zoom,more)},
+    // The pad: the right stick moves the map, the triggers zoom (gamepad.js, every frame while the map is on top).
+    push(x,y,zoomBy,dt){
+      if(x||y){aim=true;const f=panStep(big.clientWidth,zoom)*big.clientWidth*.9*dt;dx+=x*f;dz+=y*f}
+      if(zoomBy){aim=true;scaleBy(Math.exp(zoomBy*1.6*dt))}
+    }}
+  // The pad's ✕ on the map itself comes as a click no finger or mouse made.
+  big.onclick=e=>{if(!e.isTrusted&&!e.detail)w.map.mark(false)}
+  // The point of the way whose pin is under the pointer, or -1; a finger needs more room than a mouse.
+  function pinAt(e){
+    const r=big.getBoundingClientRect(),f=big.width/r.width,at=w.map.at(),u=(e.clientX-r.left)*f,v=(e.clientY-r.top)*f
+    let best=-1,near=(e.pointerType==='touch'?26:16)*f
+    ;(w.trip?.points||[]).forEach((q,i)=>{const d=Math.hypot(big.width/2+(q.x-at.x)*zoom-u,big.height/2+(q.z-at.z)*zoom-16-v);if(d<near){near=d;best=i}})
+    return best
+  }
+  const placeAt=e=>{const r=big.getBoundingClientRect(),at=w.map.at();return [at.x+fromCentre(e.clientX-r.left,big.width,r.width)/zoom,at.z+fromCentre(e.clientY-r.top,big.height,r.height)/zoom]}
   $('zoomIn').onclick=()=>scaleBy(1.5)
   $('zoomOut').onclick=()=>scaleBy(1/1.5)
   // Pointer events drag with a mouse or one finger and pinch with two.
@@ -75,22 +97,30 @@ export function mapView(w,city,plugins,toast){
     if(g){
       const pos=local(...g.manifest.at),c=center();dx=pos.x-c.x;dz=pos.z-c.z;return
     }
-    if(e.button===0){touches.set(e.pointerId,{x:e.clientX,y:e.clientY});big.setPointerCapture(e.pointerId)}}
+    aim=false
+    if(e.button===0){touches.set(e.pointerId,{x:e.clientX,y:e.clientY,pin:pinAt(e)});if(touches.size>1)w.trip?.unhold();big.setPointerCapture(e.pointerId)}}
   big.onpointermove=e=>{
     const t=touches.get(e.pointerId)
     if(!t)return
     const other=[...touches].find(([id])=>id!==e.pointerId)?.[1],x=e.clientX-t.x,y=e.clientY-t.y
+    if(!other&&t.pin>=0){ // a point is dragged, not the map
+      t.moved=(t.moved||0)+Math.abs(x)+Math.abs(y);t.x=e.clientX;t.y=e.clientY
+      if(t.moved>6)w.trip.hold(t.pin,...placeAt(e))
+      return
+    }
     if(other)scaleBy(Math.hypot(e.clientX-other.x,e.clientY-other.y)/(Math.hypot(t.x-other.x,t.y-other.y)||1))
     pan(other?x/2:x,other?y/2:y);t.x=e.clientX;t.y=e.clientY;t.moved=(t.moved||0)+Math.abs(x)+Math.abs(y)
   }
   // A tap without dragging picks the destination there, for the route and for a taxi.
   big.onpointerup=e=>{
     const t=touches.get(e.pointerId)
+    if(w.trip?.held){note='';return w.trip.release(zoom)}
     if(!t||touches.size>1||t.moved>6||!w.taxi)return
     note=''
-    const r=big.getBoundingClientRect(),base=center()
-    const x=base.x+dx+fromCentre(e.clientX-r.left,big.width,r.width)/zoom,z=base.z+dz+fromCentre(e.clientY-r.top,big.height,r.height)/zoom
-    w.trip?w.trip.tap(x,z,zoom):w.taxi.set(x,z,base)
+    const [x,z]=placeAt(e)
+    if(t.pin>=0&&w.trip.points.length>1)return w.trip.pick(w.trip.points[t.pin])
+    // Ctrl (Cmd, Alt) puts one more point at the end; Shift is the debug teleport's.
+    w.trip?w.trip.tap(x,z,zoom,e.ctrlKey||e.metaKey||e.altKey):w.taxi.set(x,z,center())
   }
   function order(){
     const why=w.taxi?.order()
@@ -99,7 +129,8 @@ export function mapView(w,city,plugins,toast){
     atlas.close();toast(why||'Taxi ordered · it is on its way')
   }
   $('taxi').onclick=order
-  big.onlostpointercapture=e=>touches.delete(e.pointerId)
+  big.onlostpointercapture=e=>{touches.delete(e.pointerId);w.trip?.unhold()}
+  big.oncontextmenu=e=>{if(e.ctrlKey)e.preventDefault()} // Ctrl + click on a Mac
   // The pointer over the big map in canvas pixels names the stop under it.
   let hover=null
   big.addEventListener('pointermove',e=>{const r=big.getBoundingClientRect();hover={x:(e.clientX-r.left)*big.width/r.width,y:(e.clientY-r.top)*big.height/r.height}})
@@ -110,9 +141,14 @@ export function mapView(w,city,plugins,toast){
     const step=big.clientWidth/8,zoomKey={'+':1.5,'=':1.5,'-':1/1.5,'_':1/1.5}[e.key]||{NumpadAdd:1.5,NumpadSubtract:1/1.5}[e.code]
     const arrow={ArrowLeft:[step,0],ArrowRight:[-step,0],ArrowUp:[0,step],ArrowDown:[0,-step]}[e.code]
     if(e.code==='KeyT'){e.preventDefault();e.stopPropagation();return order()}
+    const free=!(document.activeElement instanceof HTMLButtonElement)
+    if(e.code==='KeyL'||free&&(e.code==='Enter'||e.code==='NumpadEnter')){
+      e.preventDefault();e.stopPropagation();if(!e.repeat)w.map.mark(e.code==='KeyL')
+      return
+    }
     if(!zoomKey&&!arrow)return
     e.preventDefault();e.stopPropagation()
-    if(zoomKey)scaleBy(zoomKey);else pan(...arrow)
+    aim=true;if(zoomKey)scaleBy(zoomKey);else pan(...arrow)
   })
   function pin(c,u,v,m,name,r,left=false,dy=0){
     c.fillStyle=color(m.color);c.strokeStyle='#152033';c.lineWidth=3
@@ -466,10 +502,11 @@ export function mapView(w,city,plugins,toast){
     for(const t of shown)for(const d of t.doors||[]){
       if(large||scale>=1.2&&Math.hypot(d.x-x,d.z-z)<70)dot(d.x,d.z,'#55e1bd',large&&zoom>=5?d.places[0].name:'',large?5:6)
     }
-    w.trip?.badges(c,X,Y,large,x,z)
+    w.trip?.badges(c,X,Y,large,x,z,scale)
     for(const a of mapAreas){c.beginPath();c.arc(X(a.x,a.z),Y(a.x,a.z),a.r*scale,0,Math.PI*2);c.fillStyle=a.fill;c.fill();c.strokeStyle=a.color;c.lineWidth=2;c.stroke()}
     // B932: local tasks in the settlements (chores.js), as small pins.
     for(const m of mapMarks)if(large?Math.abs(X(m.x,m.z)-W/2)<W/2+20&&Math.abs(Y(m.x,m.z)-H/2)<H/2+20:Math.hypot(m.x-x,m.z-z)<W/2/scale)pin(c,X(m.x,m.z),Y(m.x,m.z),m,large&&zoom>=2?m.label:'',large?8:7)
+    w.trip?.stories(c,large) // over the marks of those who stand there
     // B1909: the country's cash machines, small and only on the big map, named under the pointer or close by.
     if(large)for(const [u,v,k] of w.trip?.data?.atms||[]){
       if(Math.abs(u-x)>reach||Math.abs(v-z)>H/2/scale+20)continue
@@ -540,16 +577,57 @@ export function mapView(w,city,plugins,toast){
     marks()
     // The chosen destination is blue, an ordered taxi's pin green, a taxi job's fare or destination yellow.
     function marks(){
-    for(const [pin,fill] of [[w.taxi?.phase&&w.taxi.pin,'#27c46f'],[!w.game&&w.trip?.pin,'#2f8bff'],[!w.game&&w.fares?.pin,'#ffcf21'],[!w.game&&w.run?.pin,'#ff5fa2'],[!w.game&&w.errand?.pin,'#3ddc97'],[!w.game&&w.prangli?.pin,'#c8402e']])if(pin){
+    const list=!w.game&&w.trip?.points||[],held=large?w.trip?.held:null
+    // B2024: a round mark on the small map's edge with an arrow the way to go, or in its place when it is on the map.
+    const edge=(q,fill,icon)=>{
+      let u=X(q.x,q.z),v=Y(q.x,q.z);const du=u-W/2,dv=v-H/2,off=Math.hypot(du,dv),R=(W/2-34)*(large?1:1-.32*Math.max(0,dv/(off||1))**3),out=!large&&off>R
+      if(out){u=W/2+du*R/off;v=H/2+dv*R/off}
+      c.save();c.translate(u,v)
+      if(out){c.save();c.rotate(Math.atan2(dv,du));c.fillStyle=fill;c.strokeStyle='#152033';c.lineWidth=4;c.beginPath();c.moveTo(31,0);c.lineTo(15,-12);c.lineTo(15,12);c.closePath();c.stroke();c.fill();c.restore()}
+      icon();c.restore()
+    }
+    // The points of others in the party (map-guides.js), small, in their colours, and where the mission on now leads.
+    for(const o of seen())o.points.forEach((q,i)=>{
+      const u=X(q.x,q.z),v=Y(q.x,q.z);if(!large&&Math.hypot(u-W/2,v-H/2)>W/2-16)return
+      disc(u,v,o.color,i+1,large?8:10)
+    })
+    if(guides.target&&!w.game){const g=guides.target,fill=g.color||'#c2255c';edge(g,fill,()=>{
+      c.fillStyle=fill;c.strokeStyle='#fff';c.lineWidth=3;c.beginPath();c.arc(0,0,large?11:15,0,Math.PI*2);c.fill();c.stroke()
+      c.fillStyle='#fff';c.beginPath();c.arc(0,0,large?4:5,0,Math.PI*2);c.fill()
+      if(large&&g.name){c.font='900 16px DM';c.strokeStyle='#152033';c.lineWidth=4;c.strokeText(g.name,17,6);c.fillText(g.name,17,6)}
+    })}
+    function disc(u,v,fill,n,r){
+      c.fillStyle=fill;c.strokeStyle='#152033';c.lineWidth=3;c.beginPath();c.arc(u,v,r,0,Math.PI*2);c.fill();c.stroke()
+      c.fillStyle='#152033';c.font='900 '+Math.round(r*1.4)+'px DM';c.textAlign='center';c.textBaseline='middle';c.fillText(n,u,v+1);c.textAlign='start';c.textBaseline='alphabetic'
+    }
+    // The way's points after the next one: numbered pins on the big map, small numbers on the small one.
+    for(let i=list.length-1;i>0;i--){
+      const q=held?.i===i?held:list[i],u=X(q.x,q.z),v=Y(q.x,q.z)
+      if(large)drop(u,v,'#5b9dff',11,i+1,list[i]===w.trip.chosen);else if(Math.hypot(u-W/2,v-H/2)<W/2-16)disc(u,v,'#8fc1ff',i+1,12)
+    }
+    function drop(u,v,fill,r,n,on){
+      c.fillStyle=fill;c.strokeStyle=on?'#ffd21f':'#152033';c.lineWidth=on?6:4
+      c.beginPath();c.moveTo(u,v);c.arc(u,v-r*2,r,Math.PI*.8,Math.PI*.2);c.closePath();c.stroke();c.fill()
+      c.fillStyle='#fff'
+      if(n){c.font='900 '+Math.round(r*1.5)+'px DM';c.textAlign='center';c.textBaseline='middle';c.fillText(n,u,v-r*2+1);c.textAlign='start';c.textBaseline='alphabetic'}
+      else{c.beginPath();c.arc(u,v-r*2,r*.4,0,Math.PI*2);c.fill()}
+    }
+    const next=held?.i===0?held:list[0]
+    // A story's start one is led to waits on the small map's edge as its own mark with an arrow.
+    const start=!large&&next?.kind==='story'
+    if(start)edge(next,'#2f8bff',()=>badge(c,0,0,'story',14,next))
+    for(const [pin,fill] of [[w.taxi?.phase&&w.taxi.pin,'#27c46f'],[!start&&next,'#2f8bff'],[!w.game&&w.fares?.pin,'#ffcf21'],[!w.game&&w.run?.pin,'#ff5fa2'],[!w.game&&w.errand?.pin,'#3ddc97'],[!w.game&&w.prangli?.pin,'#c8402e']])if(pin){
       // Off the minimap the pin waits on its rim, in the direction to go.
       let u=X(pin.x,pin.z),v=Y(pin.x,pin.z)
       const R=W/2-22,off=Math.hypot(u-W/2,v-H/2)
       const r=large?11:15
       if(!large&&off>R){u=W/2+(u-W/2)*R/off;v=H/2+(v-H/2)*R/off}
       if(large){u=Math.max(r+4,Math.min(W-r-4,u));v=Math.max(r*3+4,Math.min(H-4,v))}
-      c.fillStyle=fill;c.strokeStyle='#152033';c.lineWidth=4
-      c.beginPath();c.moveTo(u,v);c.arc(u,v-r*2,r,Math.PI*.8,Math.PI*.2);c.closePath();c.stroke();c.fill()
-      c.fillStyle='#fff';c.beginPath();c.arc(u,v-r*2,r*.4,0,Math.PI*2);c.fill()
+      drop(u,v,fill,r,pin===next&&list.length>1?1:0,large&&pin===next&&list.length>1&&list[0]===w.trip.chosen)
+    }
+    if(large&&aim){
+      const u=W/2,v=H/2
+      for(const [color,width] of [['#152033',6],['#ffd21f',3]]){c.strokeStyle=color;c.lineWidth=width;c.beginPath();for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){c.moveTo(u+a*6,v+b*6);c.lineTo(u+a*20,v+b*20)}c.stroke()}
     }
     c.save();c.translate(X(base.x,base.z),Y(base.x,base.z));c.rotate(angle-(base.a||0))
     c.fillStyle='#fff';c.strokeStyle='#152033';c.lineWidth=4
@@ -561,6 +639,8 @@ export function mapView(w,city,plugins,toast){
     draw($('mini'),false)
     if(atlas.open){
       draw($('big'),true);w.trip?.panel()
+      const pad=document.body.classList.contains('padmenu'),x=connected.xbox,keys=!aim?'':pad?(x?'Y':'△')+' paneb punkti ristile · '+(x?'RB':'R1')+' lisab järgmise · parem pulk liigutab · '+(x?'LT ja RT':'L2 ja R2')+' suumivad':'Enter paneb punkti ristile · L lisab järgmise · nooled liigutavad'
+      if($('mapKeys').textContent!==keys){$('mapKeys').textContent=keys;$('mapKeys').hidden=!keys}
       const cab=w.taxi,away=cab?.pin&&straight(cab.pin,center())
       $('taxi').lastChild.textContent=cab?.phase?' Cancel taxi':' Order taxi'
       $('taxi').disabled=cab?.riding

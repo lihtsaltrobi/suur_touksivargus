@@ -1,6 +1,7 @@
 // B1802: the Open Air Museum alive (vabaohu-place.js: where, vabaohu-art.js: what stands there, vabaohu-rules.js: the rules): the ticket
 // window and the guard, the plan, the round of the things to see, the mills and the wheel that turn, smoke, hens, the inn and the
 // shop, the axe between the farms, the village swing and the school's door. Only while one is near; the swing and the axe are one's own.
+import {follow} from './mission-starts.js'
 import {group,dispose} from './art.js'
 import {animal} from './animals.js'
 import {puff} from './puffs.js'
@@ -37,7 +38,7 @@ const valid=()=>R.valid(state,seconds())
 // ---- The plan and the way.
 export function plan(){Plan.open({seen:state.seen,goal,go:lead,stop(){lose();toast('Teejuhatus lõpetatud')}})}
 function lead(id){const s=V.sights.find(q=>q.id===id);if(!s)return;goal=id;if(w.trip?.choose)w.trip.choose({kind:'place',name:s.name,x:s.x,z:s.z,reach:8});else w.destination={x:s.x,z:s.z};toast('Tee kohani · '+s.name)}
-function lose(){const s=V.sights.find(q=>q.id===goal);goal='';const g=w.trip?.goal;if(s&&g&&Math.hypot(g.x-s.x,g.z-s.z)<1)w.trip.clear?.();w.destination=null}
+function lose(){const s=V.sights.find(q=>q.id===goal);goal='';const g=w.trip?.goal;if(s&&g&&Math.hypot(g.x-s.x,g.z-s.z)<1)w.trip.letGo(g);w.destination=null}
 // ---- The ticket.
 function sell(more=0,then){
   const r=R.buy(stats,state,seconds(),more);toast(r.text);if(!r.ok)return false
@@ -179,5 +180,6 @@ onPrompt(227.41,()=>{
   return !!spot&&valid()&&ask('E','Vaata plaani',plan,true)
 })
 track('vabaohu',{step(){const q=target();return q?{i:state.step-1,at:{x:q.x,z:q.z}}:null},stop(){if(R.drop(state)){save();w.destination=null;toast('Kirves jäi sinna, kus ta on')}}})
+follow('vabaohu',{done(){load();return state.axes>0}}) // B2024: the start on the map
 testApi({vabaohu:{get state(){return state},get set(){return set},get said(){return said},get ride(){return ride},get goal(){return goal},get guard(){return guard},here,school,load,save,plan,lead,talk,mount,push,leave,valid,
   put(o){state=R.revive(o);save()},window:window_}})

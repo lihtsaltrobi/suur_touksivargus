@@ -77,7 +77,7 @@ export const bindings=[
   {keys:['KeyT'],short:'grafiti',group:U,where:'seina ees',text:'Kirjuta seinale grafitit, vali värv, Enter pihustab, Esc tühistab.'},
   {keys:['Digit7'],short:'lemmik',group:U,where:'linnas',text:'Jaluta oma kassi või koera. Võta loom Varjupaigast kontori kõrval.'},
   // Kaart ja telefon
-  {keys:['KeyM'],short:'kaart',group:K,where:'kõikjal',text:'Kaart: sihtkoht, minimängud ja kohad. Klõps nimekirjas tsentreerib kaardi.'},
+  {keys:['KeyM'],short:'kaart',group:K,where:'kõikjal',text:'Kaart: sihtkoht, kuni 8 punktiga tee, lood, mängud ja kohad. Ctrl + klõps või L lisab teele punkti.'},
   {keys:['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Equal','Minus'],group:K,where:'kaardil',text:'Nooled liigutavad, + ja − suumivad (ka ratas, näpuga või nuppudega).'},
   {keys:['KeyT'],group:K,where:'kaardil',text:'Telli takso kaardile pandud nööpnõela juurde. T tühistab ka ootava takso.'},
   {keys:['KeyK'],group:S,where:'tellitud taksos',text:'Kiirkeri sihtkohta ja maksa sõidu hind. Takso telefonis (O) otsib aadressi, linna või koha.'},

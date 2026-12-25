@@ -2,6 +2,7 @@
 // a dark silo, a passenger nobody may look at, two gentlemen with a form, three borrowed things and a departure. The rules are in
 // zurr-rules.js, the words in zurr-lines.js, the places in zurr-place.js, the looks in zurr-art.js, the silo in zurr-silo.js, the drives in
 // zurr-ride.js. Everybody in it is the player's own: nobody else sees them or is held up. Nothing is built until one is near.
+import {follow} from './mission-starts.js'
 import {T,group} from './art.js'
 import {toast,mapMarks} from './hud.js'
 import * as sound from './sound.js'
@@ -542,7 +543,8 @@ onPrompt(78.4,()=>{
 
 track('udunefoto',{
   step(){return R.over(state)||!state.part&&run.phase==='start'?null:{i:state.part,at:target()||{x:P.photo.x,z:P.photo.z},text:line()||undefined}},
-  start(){load();return true},stop(){run=newRun();if(w.trip?.goal?.kind==='job')w.trip.clear?.()}
+  start(){load();return true},stop(){run=newRun();if(w.trip?.goal?.kind==='job')w.trip.letGo(w.trip.goal)}
 })
+follow('udunefoto',{done(){load();return R.over(state)}}) // B2024: the start on the map
 testApi({zurr:{get state(){return state},get run(){return run},get here(){return here},get zurr(){return zurr},get cast(){return cast},get words(){return words},get flying(){return flying},get grey(){return grey},get over(){return over},P,R,line,converse,act,target,
-  get silo(){return Silo.live},set(o){Object.assign(state,R.revive({...state,...o}));save();run=newRun();if(w.trip?.goal?.kind==='job')w.trip.clear?.();if(here){drop()}clear(true)}}})
+  get silo(){return Silo.live},set(o){Object.assign(state,R.revive({...state,...o}));save();run=newRun();if(w.trip?.goal?.kind==='job')w.trip.letGo(w.trip.goal);if(here){drop()}clear(true)}}})

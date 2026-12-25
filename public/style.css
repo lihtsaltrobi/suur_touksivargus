@@ -486,6 +486,29 @@ section i{display:block;width:58px;height:56px;border-radius:8px}
 #tripResults[hidden]{display:none}
 #tripResults small{opacity:.7}
 #tripResults button{max-width:100%;overflow:hidden}
+/* B2024: the points of the way, one more point, a story's start */
+#big:focus{outline:none}
+#trip .acts{flex-wrap:wrap}
+#tripAdd i{background:#8fc1ff}
+#trip #tripAdd[aria-pressed=true]{background:#2f8bff}
+#trip button:disabled{opacity:.4}
+#trip [hidden]{display:none}
+#trip button.done{opacity:.6}
+#tripPoints{display:flex;gap:6px;overflow-x:auto;scrollbar-width:thin;margin-top:6px;padding:3px}
+#tripPoints button{flex:none;max-width:170px;overflow:hidden}
+#tripPoints i{flex:none;border-radius:50%;background:#8fc1ff}
+#tripPoints button:first-child i{background:#2f8bff;color:#fff}
+#tripEdit b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:700px),(max-height:560px){#trip .acts #tripInfo{flex-basis:100%}}
+#tripCard{position:relative;margin-bottom:8px;padding:10px 12px;border-left:5px solid #c2255c;border-radius:10px;background:#ffffff14;font-weight:500}
+#tripCard b{font:900 17px DM}
+#tripCard em{margin-left:10px;color:#9fd8b0;font-style:normal;font-weight:700}
+#tripCard p{margin:3px 0}
+#tripCard small{display:block;font-size:13px;color:#c5d2e0}
+#tripCard .acts{display:flex;gap:8px;margin-top:8px}
+#tripCard .acts button:first-child:not(:last-child){background:#2f8bff}
+#mapKeys{display:block;margin-top:5px;color:#ffdc73;font-size:12px}
+@media(pointer:coarse){#trip button{min-height:40px}}
 @media(max-width:700px),(max-height:560px){
   #atlas{overflow-y:auto}
   #trip{height:auto}
@@ -494,6 +517,17 @@ section i{display:block;width:58px;height:56px;border-radius:8px}
   #tripSearch{flex-basis:150px}
 }
 @media(max-height:560px){#big{width:auto;height:52vh;margin:auto}}
+/* B2024: a phone held sideways: the map on the left, all of its height, and what one does with it beside it. */
+@media(max-height:560px) and (min-width:640px){
+  #atlas[open]{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:repeat(4,max-content) 1fr;width:96vw;max-width:none;height:94vh;max-height:none}
+  #atlas>*{grid-column:2}
+  #big{grid-area:1/1/6/2;width:auto;height:min(94vh,43.5vw);margin:0;position:sticky;top:0}
+  #atlas>#zoom{grid-area:1/1/2/2;position:sticky;top:10px;right:auto;justify-self:end;align-self:start;margin:10px 10px 0 0;z-index:1;height:0;overflow:visible}
+  #zoom button{flex:none}
+  #atlas>.close{grid-area:1/2/2/3;position:sticky;top:10px;right:auto;justify-self:end;align-self:start;margin:10px 13px 0 0;z-index:2}
+  #trip{order:0;grid-row:1;padding-right:44px}
+  #atlas>#ride{grid-row:2}#atlas #who{grid-row:3}#atlas>#sources{grid-row:4}
+}
 #miniZoom{display:none;position:absolute;z-index:1;top:52px;left:calc(max(10px,env(safe-area-inset-left)) + 112px);flex-direction:column;gap:6px}
 /* B1650: no + and − on a phone: a tap on the minimap opens the big map, which zooms with two fingers. */
 #miniZoom button{width:36px;height:36px;margin:0;padding:0;border-radius:50%;background:var(--ink);color:#fff;font-size:22px}

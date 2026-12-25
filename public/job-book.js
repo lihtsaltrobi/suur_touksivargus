@@ -3,6 +3,7 @@
 // on the screen, step by step, until the work is paid, given up or cancelled. One at a time. The entries are in
 // job-list.js, the rules in job-registry.js; the book pays nothing itself. The list is worked out only while the app is
 // open, the step twice a second while something is on.
+import {follow} from './mission-starts.js'
 import {mount,card,row,facts,button,actions,note,heading,list,empty} from './phone-ui.js'
 import {job,jobs,track,tracker,rows,placeOf,payOf,rumour,discovered,first,plain,lead,gap,fresh,revive} from './job-registry.js'
 import './job-list.js'
@@ -28,11 +29,13 @@ const save=()=>named.save(store,owner,state)
 const here=()=>p.room==='city'?p:w.back||p
 const place=id=>{const m=plugins.find(g=>g.id===id)?.manifest;return m?{...local(...m.at),label:m.name}:null}
 
+// B2024: on the map a side mission has no name until one has been there; one begun has been.
+for(const j of jobs())if(j.kind==='side')follow(j.id,{found(){load();return state.found.includes(j.id)}})
 track('jaakeegel',{note:()=>season.season==='winter'?'':'ainult talvel'}) // B892: the pond is frozen in winter only
 
 // ---- The guidance. on: {def, i, text, of, mine (our destination), pin (a moving one), muted, there (since when)}
 function release(){
-  if(on?.mine&&w.trip?.goal===on.mine)w.trip.clear()
+  if(on?.mine)w.trip?.letGo(on.mine)
   if(on?.pin&&w.destination===on.pin)w.destination=null
   if(on)on.mine=on.pin=null
 }
@@ -80,10 +83,10 @@ function way({at,move}){
   const trip=w.trip,to=move?null:at
   if(!trip||w.taxi?.phase||w.taxi?.riding)return
   const what=lead({mine:on.mine,goal:trip.goal,muted:on.muted,at:to,d:to?gap(to,p):Infinity})
-  if(what==='clear'){trip.clear();on.mine=null}
+  if(what==='clear'){trip.letGo(on.mine);on.mine=null}
   else if(what==='mute'){on.mine=null;on.muted=true}
   else if(what==='yield'||what==='arrived')on.mine=null
-  else if(what==='set'){trip.choose({kind:'job',name:to.label||on.def.title,x:to.x,z:to.z,reach:12});on.mine=trip.goal}
+  else if(what==='set'){trip.swap(on.mine,{kind:'job',name:to.label||on.def.title,x:to.x,z:to.z,reach:12});on.mine=trip.goal}
 }
 onEarned((n,why)=>{
   if(!on?.def.earns.includes(why))return

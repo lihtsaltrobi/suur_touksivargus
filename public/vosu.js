@@ -5,6 +5,7 @@
 // (voiced when the clip exists, a bubble only otherwise). E by the yard: challenge Liis at "viis miinust" on the rules
 // and keys of the Varbola court (horse-court.js). A win pays once a city day and puts your name in their song; a loss
 // and they laugh and offer a rematch. Local to each browser; the song and the breaks run on the server clock.
+import {follow} from './mission-starts.js'
 import {headingTo} from './facing.js'
 import './vosu-art.js'
 import {lamps} from './vosu-art.js'
@@ -226,6 +227,7 @@ n=Math.floor(Math.random()*members.length*3)
 // Where the check stands to look at the studio window and over the yard: {x,z,a}, a facing the target.
 const view=(u,v,tu,tv)=>{const q=world(u,v),t=world(tu,tv);return {...q,a:Math.atan2(q.x-t.x,q.z-t.z)}}
 const views={studio:view((window_.u0+window_.u1)/2,house.v0-5,(window_.u0+window_.u1)/2,house.v0),yard:view(-3,-10,-3,0)}
+follow('vosu',{done(){return paid(load(),day())}}) // B2024: the start on the map: done for today
 testApi({vosu:{middle,rim,talkSpot,waitSpot,door,window:windowAt,views,spots:match.spots,get state(){return load()},get game(){return court.game},
   phase:()=>phaseNow(),force(kind,ago=0){forced=kind?{kind,start:now()-ago}:null},
   people:()=>Object.fromEntries(Object.entries(people).map(([k,q])=>[k,{where:q.where,mode:q.mode,x:q.at.x,z:q.at.z,visible:q.g.visible}])),

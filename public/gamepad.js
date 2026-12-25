@@ -52,6 +52,8 @@ function move(dir){
     dir==='right'?a.stepUp():a.stepDown();a.dispatchEvent(new Event('input',{bubbles:true}));a.dispatchEvent(new Event('change',{bubbles:true}));return
   }
   const list=choices(d),box=e=>{const r=e.getBoundingClientRect();return {x:r.left,y:r.top,w:r.width,h:r.height}},at=list.indexOf(a)
+  // B2024: from the map itself down to the points of the way, or to the kinds of places.
+  if(at<0&&d.id==='atlas'){const one=list.find(e=>e.closest('#tripPoints'))||list.find(e=>e.closest('#tripKinds'));if(one)return show(one)}
   const i=nearest(at>=0?box(a):null,list.map(box),dir)
   if(i>=0)show(list[i])
 }
@@ -100,7 +102,7 @@ onFrame(165,dt=>{
   const riding=!!(p.ride&&!G.passenger)
   const zone=deadZone() // B1175
   // B1614: in a menu the left stick moves the focus (menu), so it neither walks nor drives.
-  const modal=!!ui.still,asked=!modal&&asking(),none={forward:0,side:0,amount:0,sprint:false}
+  const modal=!!ui.still,onMap=modal&&!!w.map&&top()?.id==='atlas',asked=!modal&&asking(),none={forward:0,side:0,amount:0,sprint:false}
   const m=modal?none:riding?{...skiing(p.ride)?skis(value(B.r2),value(B.l2),lx||0,ly||0,zone):drive(value(B.r2),value(B.l2),lx||0,zone),amount:1,sprint:false}:stick(lx||0,ly||0,zone)
   const moving=Math.abs(m.forward)+Math.abs(m.side)>0
   if(moving){pad.on=true;pad.forward=m.forward;pad.side=m.side;pad.amount=m.amount;pad.sprint=m.sprint;using=true}
@@ -123,6 +125,11 @@ onFrame(165,dt=>{
     if(fired){trigger(false);fired=false}
     if(aimed){aim(false);aimed=false}
     menu(g,down,dt)
+    // B2024: on the big map the right stick moves it, the triggers zoom, △ puts the destination in the middle and R1 adds a point.
+    if(onMap){
+      const s=stick(rx||0,ry||0,zone);w.map.push(s.side,-s.forward,value(B.r2)-value(B.l2),dt)
+      if(edge(B.triangle))w.map.mark(false);if(edge(B.r1))w.map.mark(true)
+    }
     for(const i of [B.cross,B.square,B.circle])if(edge(i))menuPress(i)==='take'?take():back()
   }else{way.dir=null;shown=null}
   // B1967: asked something in the world: up and down mark an answer, ✕ or □ takes it, ○ is a no; the sticks walk and look.
@@ -134,7 +141,7 @@ onFrame(165,dt=>{
   }
   // Every other button holds its key.
   for(let i=0;i<down.length;i++){
-    if(edge(i)){const code=keyOf(i,{modal,grab:!!G.grabNear,driving:riding,cruise:!!G.cruise,ski:riding&&skiing(p.ride)});if(code){held.set(i,code);send(code,'keydown')}}
+    if(edge(i)){const code=keyOf(i,{modal,map:onMap,grab:!!G.grabNear,driving:riding,cruise:!!G.cruise,ski:riding&&skiing(p.ride)});if(code){held.set(i,code);send(code,'keydown')}}
     else if(up(i)&&held.has(i)){send(held.get(i),'keyup');held.delete(i)}
   }
   was=down

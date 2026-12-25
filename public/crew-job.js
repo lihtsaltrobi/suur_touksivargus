@@ -1,6 +1,7 @@
 // B1740, B913: the gangs' jobs on the page (rules: crew-jobs.js, judged by server/crew-job.mjs): the way there, the words, the
 // line over the small map, what E does, and a scene (crew-job-art.js) for the own gang's run and for each run of others near
 // by, which the server tells about only while the player is there. The page only asks; the server says what came of it.
+import {follow} from './mission-starts.js'
 import {toast,mapMarks} from './hud.js'
 import {damage} from './wounds.js'
 import {shielded} from './takecover-rules.js'
@@ -99,6 +100,7 @@ const kinds={
   }
 }
 
+follow('joukutoo',{open:()=>!!home()&&!running(),at:()=>home()}) // B2024: the start on the map: the hideout's table
 // ---- What the server says.
 function refused(j,why){
   if(why==='wait')return waitText(view?.jobWait||0)

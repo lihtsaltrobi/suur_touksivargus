@@ -3,6 +3,7 @@
 // (the intro at the first join, a chapter's start near its contact, its end right after the job) and tells the
 // server each scene played or skipped, so none plays twice. Kapajev's work is in this browser only, so its chapter is
 // claimed from here (kapajev.js fires a 'story' event on w.events). The phone's 📖 Lugu shows the chapters.
+import {follow} from './mission-starts.js'
 import {el,icon,mount,card,figure,bar,note,heading,row,list as rows,empty} from './phone-ui.js'
 import {cutscenes,characters,chapters,anchors,title,tidy,see,due,current,finished,started,summary,anchorOf,chapter} from './story-rules.js'
 import {play,active,situation} from './cutscene.js'
@@ -69,6 +70,12 @@ onUi(395,()=>{
 track('story',{
   note:()=>finished(mine)?'läbi':started(mine)?'':'algab varsti',
   step(){const c=current(mine);return c&&{i:mine.step,of:chapters.length,text:c.goal.replace(/\.$/,''),at:{x:anchors[c.start.split('-')[0]].x,z:anchors[c.start.split('-')[0]].z,label:c.title}}}
+})
+// B2024: the start on the map: the contact of the chapter one is at.
+follow('story',{
+  at(){const c=current(mine)||chapters.at(-1),a=anchors[c.start.split('-')[0]];return {x:a.x,z:a.z,label:c.title}},
+  line(){const c=current(mine);return c?'Peatükk „'+c.title+'“ · '+c.goal:'Kuldne Tõuks on leitud (umbes).'},
+  open:()=>got&&started(mine),done:()=>finished(mine)
 })
 // ---- The phone.
 const open=()=>phoneApp?.open&&phoneApp.app==='story'

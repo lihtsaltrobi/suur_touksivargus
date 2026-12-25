@@ -2,6 +2,7 @@
 // server/kilekott.mjs). Leili sits on a bench that is not there, the official leaves a plastic bag, the deputy mayor and the
 // paper both want it. What the player chose stands at the bench's place from then on, in their own game. Nothing is built or
 // drawn away from the park.
+import {follow} from './mission-starts.js'
 import {group,box,cyl,orb,sign,figure,batch,dispose} from './art.js'
 import {folk,isDown} from './folk.js'
 import {S,people,places,words,title,near} from './kilekott-rules.js'
@@ -90,6 +91,7 @@ onPrompt(71.5,()=>{
   if(state.choice&&by('pidulint'))return ask('E','Räägi abilinnapeaga',()=>say('Pidulint: '+words.pidulintNow[state.choice]))
   return false
 })
+function look(){if(!state&&net.online&&net.now()>asked){asked=net.now()+8000;net.send({kilekott:{view:true}})}}
 function receive(m){
   const was=state
   state={step:m.step|0,choice:m.choice||''};shown='?' // the scene of the new part
@@ -106,12 +108,17 @@ track('kilekott',{
   step:()=>!state||state.choice?null:{i:state.step,at:{...places[['leili','tempel','pidulint'][state.step]],label:words.goal[state.step]}},
   note:()=>state?.choice?'Pingi lugu on läbi':''
 })
+// B2024: the start on the map: whoever it waits for now. The server's word is asked for when the map wants it.
+follow('kilekott',{
+  at(){look();const k=['leili','tempel','pidulint'][state&&!state.choice?state.step:0]||'leili';return places[k]},
+  done:()=>!!state?.choice
+})
 onSetup(()=>{net.onKilekott=receive})
 onFrame(66.5,()=>{
   if(net.now()<next)return
   next=net.now()+500
   const d=distance(places.bench)
-  if(!state){if(d<S.far*1.5&&net.online&&net.now()>asked){asked=net.now()+8000;net.send({kilekott:{view:true}})}return}
+  if(!state){if(d<S.far*1.5)look();return}
   if(w.destination?.kilekott&&distance(w.destination)<6&&state.choice)forget()
   draw();level()
 })

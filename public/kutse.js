@@ -3,6 +3,7 @@
 // a made-up call-up letter to a voluntary forest camp arrives in the phone's Post app (or from the
 // terrace mailbox); a yes takes the bus to the camp: sticks, fire, tent, water, then a compass leg
 // against the clock. 'Tagasi linna' at the camp drives back to Patarei at any time. Kept per name.
+import {follow} from './mission-starts.js'
 import {group,box,cyl,orb,dispose,sign,batch,white,ink} from './art.js'
 import {setExtras} from './props-rules.js'
 import {seat,setBenches} from './bench-rules.js'
@@ -254,6 +255,7 @@ onSetup(()=>{
   const {box}=mount('post','Post');el=box
   phoneApp.addApp('post',{title:'Post',el:box,show:on=>{if(on)draw(true)}})
 })
+follow('kutse',{done(){load();return state.done>0}}) // B2024: the start on the map
 testApi({kutse:{load,get state(){load();return state},step,K,accept,decline,read,toCamp,toCity,pick,finish,save,
   letter(){load();state.letter=true;state.next=0;save()},
   act:k=>act({light:K.light,pitch:K.pitch,drink:K.drink,start:K.start}[k],k),

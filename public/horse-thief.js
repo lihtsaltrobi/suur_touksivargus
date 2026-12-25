@@ -1,6 +1,7 @@
 // B1800: "Hobusevaras", a silly job in the fields south of Tallinn (horse-thief-rules.js): Pajuvarre Vello pays for the neighbour's horse.
 // One walks up to the paddock past the dog and the creaking gate, rides Kuldar away with the neighbour after one on his tractor, and explains to a
 // patrol why a horse has no inspection. Each player has a Kuldar of their own (riding.js singles), so it works alone and beside others.
+import {follow} from './mission-starts.js'
 import {group,box,sign,figure,vehicle,dispose} from './art.js'
 import {animal} from './animals.js'
 import {patrolCar,flash,dress} from './patrol.js'
@@ -199,4 +200,5 @@ track('hobusevaras',{
   step(){return state.step==='idle'?null:state.step==='go'?{i:1,at:{x:R.paddock.x,z:R.paddock.z}}:{i:2,at:{x:R.client.x,z:R.client.z}}},
   stop(){quit()}
 })
+follow('hobusevaras',{done(){load();return state.runs>0}}) // B2024: the start on the map
 testApi({horseThief:{get state(){return state},get run(){return run},get set(){return set},get said(){return said},load,save,quit,talk,line,openGate,reset(){state=R.fresh();run=R.newRun();save()}}})

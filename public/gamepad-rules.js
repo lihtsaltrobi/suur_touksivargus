@@ -8,10 +8,11 @@ export const B={cross:0,circle:1,square:2,triangle:3,l1:4,r1:5,l2:6,r2:7,create:
 // hold no key: gamepad.js moves the focus and presses with them (menuMove, menuPress). Options opens the ☰ menu (Tab).
 // B1159: grab (a thing within reach or in the hands): □ is F, grabbing and letting go (grab.js); △ stays E.
 // B1694: driving, L1 switches the cruise control (C); while it is on the D-pad up and down change its speed (] and [).
-export function keyOf(i,{modal=false,grab=false,driving=false,cruise=false,ski=false}={}){
+export function keyOf(i,{modal=false,grab=false,driving=false,cruise=false,ski=false,map=false}={}){
   // B1614 (after 72c0775, which sent the arrows and Enter here): the menu buttons are gamepad.js's own in a window,
   // and △ (E) holds nothing there either, so it never presses an answer twice (B1155 takes E as well).
   if(modal&&(menuMove(i)||menuPress(i)||i===B.triangle))return null
+  if(map&&(i===B.l1||i===B.r1||i===B.l3||i===B.r3))return null // B2024: the big map takes these itself (gamepad.js)
   if(ski&&(i===B.l1||i===B.r1))return i===B.l1?'KeyQ':'KeyF' // B1887: the grabs of a trick in the air
   if(driving&&i===B.l1)return 'KeyC'
   if(driving&&cruise&&i===B.up)return 'BracketRight'

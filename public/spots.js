@@ -32,6 +32,7 @@ import {world as anne} from './anne-beach-rules.js'
 
 // [badge, colour, name of the kind, badge ink where it is not the default]
 export const kinds={
+  story:['?','#c2255c','Lugu','#ffffff'], // B2024: mission-starts.js
   job:['!','#ffcf21','Tööd'],game:['◆','#8f7bff','Mängud'],shop:['€','#3ddc97','Poed'],home:['⌂','#bb7eff','Kodud'],
   station:['R','#ff7827','Jaamad'],sight:['★','#ff9a3c','Vaated'],town:['●','#ffffff','Linnad'],hospital:['+','#ffffff','Haiglad','#d5262b'],
   health:['+','#1f8a80','Tervisepunktid','#ffffff'],place:['·','#55e1bd','Kohad'],

@@ -2,6 +2,7 @@
 // Krõõt, the farm hand, hens, a pig and the smoke of the sauna; and what a player does for either side. Water, mud, stones, the panels of the
 // fence and the boards of the dam are this player's own: one mesh made anew when something changed, and a flood that rises and falls. The
 // quarrel follows the shared clock and is the same for everybody.
+import {follow} from './mission-starts.js'
 import {T,group,box,sign,dispose,figure,parts} from './art.js'
 import {folk,isDown} from './folk.js'
 import {animal} from './animals.js'
@@ -266,4 +267,5 @@ track('vargamae',{
   step(){if(state.step==='idle')return null;const g=R.done(state)?set?.men[R.side(state.step)].g.position||V.pin:goal();return {i:R.done(state)?2:1,at:{x:g.x,z:g.z}}},
   stop(){quit()}
 })
+follow('vargamae',{done(){load();return state.court>0}}) // B2024: the start on the map
 testApi({vargamae:{get state(){return state},get set(){return set},get said(){return said},get carry(){return carry},load,save,quit,talk,start,trial,goal,redraw(){if(set)redraw()},put(o){state=R.revive(o);put();save()},word:()=>Talk.now(seconds())}})

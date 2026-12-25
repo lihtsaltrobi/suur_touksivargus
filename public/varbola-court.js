@@ -4,6 +4,7 @@
 // verge of the school road; whoever takes one is shot at with pistols until 120 m away or both cars are back (30 s
 // after being left), and the lads will not talk for a few minutes. Local like the other street people; rules in
 // varbola-court-rules.js, the court in varbola-court-art.js.
+import {follow} from './mission-starts.js'
 import {headingTo} from './facing.js'
 import './varbola-court-art.js'
 import {group,sign,figure,dispose} from './art.js'
@@ -214,6 +215,7 @@ onPrompt(174,()=>{
   return ask('E',k==='errand'&&sealed(stats.snack,full())?'Kaarel · anna jäätee üle':'Kaarel ja Andrus',talk)
 })
 onSetup(()=>load())
+follow('varbola',{done(){return load().hoops===day()}}) // B2024: the start on the map: done for today
 testApi({varbola:{lads,cars,spots,rim,talkSpot,get state(){return load()},get game(){return court.game},get angry(){return angry},get shots(){return {shots,hits}},
   people:()=>Object.fromEntries(Object.entries(people).map(([k,q])=>[k,{mode:q.mode,x:q.at.x,z:q.at.z,gun:!!q.gun}])),
   start:startGame_,take,stop,

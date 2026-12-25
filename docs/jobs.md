@@ -5,7 +5,7 @@ The phone's **Tööotsad** app shows what one can do near by, leads there and sa
 ## Rules
 
 * The list goes by distance only. Never sort, mark or describe work by how much it brings, here, in the code or on the screen.
-* A side mission is not listed before the player has been there (`near`, or `there(p)`). Random events are in no list at all. The one line "Kuuldus" may hint at an undiscovered one, without its name.
+* A side mission is not listed before the player has been there (`near`, or `there(p)`). Random events are in no list at all. The one line "Kuuldus" may hint at an undiscovered one, without its name. The map (B2024) shows where the story-like ones start, but as a "?" with the rumour, never with the name.
 * Pay is a text made from the job's own rules, never a number typed in again.
 * One thing is guided at a time. The way is the map's own destination (`trip.js`). A destination the player sets later wins, one the player removes stays removed for that step, and work with its own marks keeps them.
 
@@ -16,6 +16,12 @@ The phone's **Tööotsad** app shows what one can do near by, leads there and sa
 3. For guidance beyond the way there, call `track(id, {step, at, note, start, stop, tick})` in the module that runs it. `step()` returns `{i, at, text}`: the step's number, where to (null while the work shows its own way) and a sentence in place of the step's own. The guidance ends when the pay with one of its `earns` arrives; pay the server puts in the purse itself is told with `earned(sum, 'reason')` (`earn.js`).
 
 `tests/job-book.test.mjs` fails when a reason of pay in `public/` or `server/` is in neither place. `node dev/jobs-check.mjs URL` plays the whole thing in a browser in about 45 s.
+
+## Add a mission's start to the map (B2024)
+
+1. One line in `public/mission-list.js`, or `mission({id, name, kind, at, line, minutes, players, gets, again})` from a module of your own. The fields are described at the top of `public/mission-starts.js`. Only stories and missions belong there; small and repeated work stays under Tööd.
+2. In the module that runs it: `follow(id, {open, done, found, at})`, each a function, all optional. What is not open is not shown.
+3. While a mission is on, `leadTo({x, z, name})` of `public/map-guides.js` marks its target on both maps, on the small one's edge as an arrow, and `leadTo(null)` takes it off. It never touches the player's own destination. `share(id, {name, color, points})` does the same for the points of another party member, `hide(id)` hides them. `w.trip.changed.push(fn)` tells of the player's own points.
 
 ## What pays
 
