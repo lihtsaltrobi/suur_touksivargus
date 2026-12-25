@@ -19,6 +19,7 @@
 // Needs float colour targets (EXT_color_buffer_float, as on all WebGL2 desktops); without them it stays off.
 import {modes,labels,known,active,storeKey,look,far,falloff,most,least,half,shield,glow,edge,bias,low,lum,DEPTH,sunny} from './ao-rules.js'
 import {T} from './art.js'
+import {drawsFloats} from './renderer-rules.js'
 import {level} from './quality.js'
 import {lightNow} from './view.js'
 import {farthest} from './csm.js'
@@ -27,7 +28,7 @@ import {onSetup,testApi,renderer,scene,camera,canvas,w} from './game.js'
 
 let choice=null
 try{choice=known(localStorage.getItem(storeKey))}catch{}
-const able=()=>!!renderer?.extensions?.has('EXT_color_buffer_float') // B1673: a WebGPURenderer has none: off
+const able=()=>drawsFloats(renderer)
 export const aoMode=()=>able()?active(choice,level()):'off'
 export function choose(m){
   choice=known(m)
