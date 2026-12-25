@@ -30,6 +30,7 @@ import {swaps} from './grove.js'
 import {people} from './person-art.js'
 import {wholeOf} from './animals.js'
 import {hiddenMark} from './hatch-art.js'
+import {BELOW} from './traffic-turns.js'
 
 const view=new T.Frustum(),light=new T.Frustum(),m=new T.Matrix4(),ball=new T.Sphere(),way=new T.Vector3(),none=[]
 // Room around an actor: how far its parts reach from the middle, and how high that is above its feet.
@@ -40,7 +41,8 @@ let pictures=0,clock=0 // B1773: the pictures drawn so far, and the real time of
 let counted=0,occluded=0,sun=null,figures=null,umbrellas=null,cars=null
 function look(actor,room,far){
   const r=room[0],h=room[1],{x,y,z}=actor.position;ball.center.set(x,y+h,z);ball.radius=r
-  const deep=(x-camera.position.x)*way.x+(y-camera.position.y)*way.y+(z-camera.position.z)*way.z-r>far
+  // B1674: off the map (road-art.js: far away below the ground) there is nothing to ask.
+  const deep=y<BELOW||(x-camera.position.x)*way.x+(y-camera.position.y)*way.y+(z-camera.position.z)*way.z-r>far
   let out=deep
   if(!out&&!light.intersectsSphere(ball)){
     if(!view.intersectsSphere(ball))out=true
@@ -454,7 +456,8 @@ export function show(render){
     away.clear()
     restore(undo)
     // Marked: what they get back has not followed them meanwhile (freeze.js step()).
-    for(let i=0;i<hidden.length;i++){hidden[i].children=kids[i];hidden[i].matrixWorldNeedsUpdate=true}
+    // B1674: not one off the map: it comes back somewhere else, which makes its matrices and its parts' anew by itself.
+    for(let i=0;i<hidden.length;i++){const o=hidden[i];o.children=kids[i];if(!(o.position.y<BELOW))o.matrixWorldNeedsUpdate=true}
     for(let i=0;i<simple.length;i+=3){simple[i].children=simple[i+1];simple[i].matrixWorldNeedsUpdate=true}
     for(const {o} of unready)o.visible=true
     crowd.far=figures.mesh.count

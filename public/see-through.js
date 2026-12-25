@@ -3,6 +3,7 @@
 // middle); what they meet fades. Local only: nothing is sent over the network.
 // A thing of its own (a group, a car) gets a see-through copy of each of its materials. One copy of a part batched with
 // many others (an instance) is put away while a see-through stand-in of that one copy is drawn in its place.
+import {BELOW} from './traffic-turns.js'
 import {T} from './art.js'
 import {G,onFrame,p,w,net,camera,copter,scene,town,outside,testApi} from './game.js'
 import {touched} from './freeze.js'
@@ -293,7 +294,7 @@ function look(){
     for(const t of town.tiles.values()){
       if(!t.g?.visible||Math.abs(t.x-eye.x)>170||Math.abs(t.z-eye.z)>170)continue
       for(const o of t.g.children)if(budget>0)unit(o,0)
-      if(t.dynamic)for(const o of t.dynamic.children)if(budget>0)unit(o,0)
+      if(t.dynamic)for(const o of t.dynamic.children)if(budget>0&&!(o.position.y<BELOW))unit(o,0) // B1674: not who is off the map
     }
     if(town.root)for(const o of town.root.children)if(budget>0)unit(o,0)
   }

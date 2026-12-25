@@ -73,8 +73,9 @@ export function touched(){stale=true}
 // B1982: goes up when something is put into a kept thing or changes its parent, so draw-list.js lays its list out anew.
 export const layout={version:0}
 // Something that moves, far off and out of the picture (draw-list.js): it is placed itself, its parts now and then only.
-const dozing=new WeakSet()
-export function sleep(o,yes){if(yes)dozing.add(o);else if(dozing.has(o))dozing.delete(o)}
+// B1674: dozers: how many; under WebGPU nobody lays that list, and all that move were asked in vain, 0.4 ms a picture.
+const dozing=new WeakSet();let dozers=0
+export function sleep(o,yes){if(yes){if(!dozing.has(o)){dozing.add(o);dozers++}}else if(dozers&&dozing.delete(o))dozers--}
 function nap(o){
   if(!o.parent)return // taken out of the city since the list was made
   if(o.updateMatrixWorld!==updateMatrixWorld){o.updateMatrixWorld(false);return}
@@ -167,7 +168,8 @@ export function listed(root){
     }
     walks.listed++
     const turn=walks.listed%wake
-    for(let i=0;i<live.length;i++)if(i%wake!==turn&&dozing.has(live[i])){walks.naps++;nap(live[i])}else step(live[i],false)
+    if(!dozers)for(let i=0;i<live.length;i++)step(live[i],false)
+    else for(let i=0;i<live.length;i++)if(i%wake!==turn&&dozing.has(live[i])){walks.naps++;nap(live[i])}else step(live[i],false)
   }
   return root
 }
