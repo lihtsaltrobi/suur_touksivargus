@@ -24,10 +24,11 @@ export function seconds(file){
 }
 if(cmd==='lines'){
   const c=await load(ptk),voices={};mkdirSync(dir,{recursive:true})
-  writeFileSync(join(dir,'lines.json'),JSON.stringify(Object.entries(c.lines).map(([id,l])=>({id,...l})),null,1))
-  for(const id in c.lines){const f=join(dir,'voices',id+'.wav');if(existsSync(f))voices[id]={secs:+seconds(f).toFixed(3)}}
+  for(const id in c.lines){const f=join(dir,'voices',id+'.wav');if(existsSync(f)){const m=join(dir,'voices',id+'.json');voices[id]={secs:+seconds(f).toFixed(3),...existsSync(m)?{mouth:(({hz,open,wide})=>({hz,open,wide}))(JSON.parse(readFileSync(m,'utf8')))}:{}}}}
   writeFileSync(join(dir,'voices.json'),JSON.stringify(voices))
   const {shots,total}=plan(c),said=spoken(c,voices)
+  const when=Object.fromEntries(said.filter(l=>l.first).map(l=>[l.id,[+l.at.toFixed(3),+(l.at+l.dur).toFixed(3)]]))
+  writeFileSync(join(dir,'lines.json'),JSON.stringify(Object.entries(c.lines).map(([id,l])=>({id,...l,when:when[id]})),null,1)) // when: for voice.py mix
   for(const q of shots)console.log(q.at.toFixed(1).padStart(6),String(q.secs).padStart(5),q.name.padEnd(12),said.filter(l=>l.first&&l.shot===q.name).map(l=>`${l.id} ${l.from}–${(l.from+l.dur).toFixed(1)}`).join(', '))
   console.log(`${Object.keys(c.lines).length} lines, ${Object.keys(voices).length} spoken, ${Object.values(voices).reduce((n,v)=>n+v.secs,0).toFixed(0)} s; ${shots.length} shots, ${total.toFixed(1)} s`)
 }else if(cmd==='cut'||cmd==='sheet'){

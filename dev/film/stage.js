@@ -5,7 +5,9 @@ import {T,box,cyl,orb,vehicle} from '/art.js'
 import {G,scene,camera} from '/game.js'
 import {headingOf} from '/facing.js'
 import {setHead} from '/head-turn-rules.js'
-import {express,say} from '/face-art.js'
+import {express} from '/face-art.js'
+import {keys,moods,MOST} from '/face-rules.js'
+import {mouthAt} from '/__trailer/__V__-time.js'
 import {studio} from '/buses.js'
 import {actor as cast_,along as along_,strike,seen,known,thing as thing_,path,mix,smooth,ease,clamp,between,y,dress} from '/__trailer/__V__-page.js'
 import {cast,dressUp} from '/__trailer/__V__-cast.js'
@@ -65,6 +67,9 @@ const own={
   work:t=>({dy:-.42,bx:-.45,lL:1.75,lR:1.75,sL:-2.1,sR:-2.1,aL:1.05+.05*sin(t*3),aR:1.05+.09*sin(t*4.1),fL:.35,fR:.4+.1*sin(t*4.1),hx:-.18}), // squats over a small thing
   cold:t=>({aL:.62,aR:.66,oL:-.2,oR:-.2,fL:1.3,fR:1.25,bx:-.06,bz:.012*sin(t*21),dy:-.01+.01*sin(t*6)}), // arms round oneself
   haul:t=>({bx:.22,aL:1.05,aR:1.15,oL:.02,oR:.02,fL:.2,fR:.15,lL:.3*sin(t*5),lR:-.3*sin(t*5),sL:-.3*max(0,cos(t*5)),sR:-.3*max(0,-cos(t*5))}),
+  hush:t=>({aR:1.3,oR:.6,fR:.06,hx:-.12,hy:-.25,bx:-.05,bz:-.03}), // lays a hand on a lamp beside
+  greet:t=>({aR:.6,oR:.85,fR:1.9,foR:.1+.16*sin(t*6.5),hx:.02}), // half a wave, at the shoulder
+  heart:t=>({aR:.42,oR:.12,fR:1.75,foR:-1.0,aL:.5,oL:-.2,fL:1.35,bx:-.03+.012*sin(t*1.6),hx:-.06}), // a hand on the heart
   pocket:()=>({aL:.12,aR:.12,oL:.2,oR:.2,fL:.85,fR:.85,foL:-.35,foR:-.35}), // hands in the pockets
   pull:t=>({aR:2.45,oR:.12,fR:.35,bx:.04,hx:.12}), // a cord overhead
   still:t=>({bx:.012*sin(t*1.5),aL:.06,aR:.06,fL:.16,fR:.16}),
@@ -86,7 +91,7 @@ function soft(){if(steam)return steam;const c=document.createElement('canvas');c
 export const sprite=(g,color,opacity=0,add=false)=>{const o=new T.Sprite(new T.SpriteMaterial({map:soft(),color,transparent:true,depthWrite:false,opacity,fog:false,blending:add?T.AdditiveBlending:T.NormalBlending}));o.userData.keep=true;g.add(o);return o}
 const world=new T.Vector3(),ahead=new T.Vector3()
 export function posed(cold){
-  for(const [name,e] of eyes){const o=seen(name),q=cast[name.split(' ')[0]];if(o?.body&&q)dressUp(q,o);if(o&&e.mood)express(o,e.mood);if(o&&lips&&e.s>.5)say(o,.15)}
+  for(const [name,e] of eyes){const o=seen(name),q=cast[name.split(' ')[0]];if(o?.body&&q)dressUp(q,o);if(o&&e.mood)express(o,e.mood)}
   if(cold)for(const [name,e] of eyes){
     const o=seen(name);if(!o?.body||!e.breath)continue
     const g=thing('aur '+name,g=>{for(let i=0;i<7;i++)sprite(g,0xdfe6f2).userData.i=i}),h=o.body.userData.joints.head
@@ -108,6 +113,25 @@ export function heads(){
     const was=turned.get(name),dt=was?e.t-was.t:-1,k=was&&was.o===o&&dt>=0&&dt<.3?1-Math.exp(-7*dt):1
     const now={o,t:e.t,yaw:mix(was?.yaw??yaw,yaw,k),pitch:mix(was?.pitch??pitch,pitch,k)};turned.set(name,now)
     setHead(h,now.yaw+(g?.05*wave(e.t,.8,name.length):0)+e.s*.07*sin(e.t*2.9),now.pitch+e.tilt+e.s*.05*sin(e.t*5.3))
+  }
+}
+// ---- Moods of the film's own: the game's are made to be read across a street, from an arm's length less says more.
+const part=(a,k,o={})=>keys.map((q,i)=>o[q]??mix(moods.calm[i],moods[a][i],k))
+Object.assign(moods,{smile:part('happy',.5,{high:.86,open:.15,even:1,half:.05,corner:.011}),worry:part('fear',.5,{open:.1,even:1,half:.034,corner:-.005}),sad:part('hurt',.5,{high:.8,open:.1,even:1,half:.036,corner:-.007}),shock:part('fear',.85,{open:.7,even:1,half:.03})})
+// ---- Mouths. The game's own talking is five syllables a second whatever is said; here the mouth has the shape of the letter that is
+// heard (voice.py's marks), and is shut in every pause. After the game's faces (faces.js), so for the picture at hand only.
+const M=Object.fromEntries(keys.map((k,i)=>[k,i])),mouthed=new Set(),taller=new T.Matrix4()
+export function talk(){
+  if(!lips)return
+  for(const [name,e] of eyes){
+    const f=seen(name)?.body?.userData.face,l=lines.find(l=>l.shot===now&&l.who===name&&!l.off&&e.t>l.from-.12&&e.t<l.from+l.dur+.12);if(!f?.skeleton)continue
+    if(!l){if(mouthed.delete(name)&&!e.mood)f.show(false);continue}
+    const m=mouthAt(l,e.t-l.from)||{open:0,wide:0},k=smooth((e.t-l.from+.12)/.12)*smooth((l.from+l.dur+.12-e.t)/.12),was=f.now,n=[...was]
+    n[M.even]=mix(n[M.even],1,k);n[M.half]=mix(n[M.half],(e.mood?n[M.half]:.04)*(1+(m.wide>0?.22:.42)*m.wide),k)
+    n[M.open]=mix(n[M.open],min(MOST,.12+2.6*m.open),k);n[M.down]+=.006*m.open*k;n[M.brow]+=.004*e.s*max(0,wave(e.t,2.1,name.length))
+    f.now=n;f.said=0;f.show(true)
+    if(f.on){f.pose();const h=1+.8*m.open*k,y0=f.rest.mouth[2].y+.003;for(let i=2;i<7;i++)f.joints[i].local.premultiply(taller.set(1,0,0,0,0,h,0,y0*(1-h),0,0,1,0,0,0,0,1))} // a jaw that drops: wider open than the game's own faces go
+    f.now=was;mouthed.add(name)
   }
 }
 export const wipe=()=>{here.clear();eyes.clear();places.clear();dark()}

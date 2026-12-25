@@ -29,7 +29,7 @@ const tauri=(t,{lit=1,...o}={})=>{ice(QX,QZ-300,{size:1400,level:I});person('tau
 // ---- The tram's stop at Suur Rannavärav.
 const rails=path([[825,-583],[867,-567],[910,-549],[925,-540],[939,-530]]),P=rails.at(88)
 const stop=(cam,act,o={})=>({player:[900,-540],empty:[[path([[850,-560],[905,-543],[950,-520]]),26]],alone:true,cam,act,...o})
-const R0=by(P,9.5,-3.5),K0=by(P,9.05,-2.5)
+const R0=by(P,9.42,-3.28),K0=by(P,9.05,-2.5)
 const varjus=(t,o={},lamp=0)=>{person('rasmus',t,{...R0,to:[P.x,P.z],pose:'still',...o});scooter('0471',{...K0,a:P.a+PI/2-.5,n:'0471',snow:.3,lamp})}
 const old=s=>{tram('tramm',rails,s,{kind:'old',ref:'2',dest:'Kopli'});const q=rails.at(s-6);light(off(q,3.2,2.2,0),0xffdf9e,5,13)}
 const arrive=t=>mix(28,92,1-(1-clamp(t/8))**2)
@@ -66,14 +66,14 @@ export const scenes={
   meri4:kai(t=>hand({at:at(-1.7,1.75,2.1),look:at(1.1,1.35,-3.2),fov:36},t,.5),t=>tauri(t,{lit:.3,phone:t<4,gaze:at(2,1.2,-9)})),
   meri5:kai(t=>hand({at:at(-1,1.6,-1.45),look:at(.03,1.55,0),fov:27},t,.4),t=>tauri(t)),
   meri6:kai(t=>hand({at:at(.62,1.62,mix(-1.75,-1.35,t/6)),look:at(-.02,1.57,0),fov:26},t,.4),t=>tauri(t,{gaze:t>4.6?at(1.4,.4,-3):null})),
-  vaikus:kai(t=>({at:at(.12,1.6,mix(-1.6,-1.28,smooth(t/6.4))),look:at(0,1.57,0),fov:25}),t=>tauri(t,{breath:t<1?1:.25,gaze:t>3.2?at(.9,1.35,-5):null})),
+  vaikus:kai(t=>({at:at(.12,1.6,mix(-1.6,-1.28,smooth(t/6.4))),look:at(0,1.57,0),fov:25}),t=>tauri(t,{breath:t<1?1:.25,mood:t<.9?'stern':t<3.9?'shock':'stern',gaze:t>3.2?at(.9,1.35,-5):null})),
   // ==== 2. The wrong scooter
   rida:street(t=>hand(frame(S,[6.35,1.5,mix(-4.6,-3.9,smooth(t/4.6))],[5.05,.95,2.6],34),t,.8),t=>{rida(t);const k=t<1.6;person('rasmus',t,{...by(S,5.2,mix(5.4,3.45,smooth(t/1.6))),a:west,moving:k,pose:k?'stand':'brush',k:smooth((t-1.6)/.5),gaze:k?null:off(S,5.15,.4,2.55)});pool(4.4,1.5,11)}),
   nr0417:street(t=>frame(S,[5.75,.62,3.75],[5.25,.27,2.6],mix(26,24,t/2.4)),t=>{rida(t);person('rasmus',t,{...by(S,5,3.6),a:west,pose:'brush'});pool(5.6,4.6,4,0xffd9a8,1.4)
     const k=smooth((t-.2)/1),g=thing('lumelapp',g=>{for(let i=0;i<7;i++)orb(g,0xeef3fa,0,.012*sin(i*3),(i-3)*.045,.028,.055+.008*sin(i*5),.045)}),q=by(S,5.15,2.55);g.position.set(q.x,y(q.x,q.z)+.235,q.z);g.rotation.y=S.a+PI/2+.35;g.children.forEach((m,i)=>{const u=clamp(k*2.2-i*.18);m.position.x=.125;m.userData.s??=m.scale.clone();m.scale.copy(m.userData.s).multiplyScalar(max(.001,1-u))})}),
   surnud:street(t=>hand(frame(S,[4.75,1.72,.75],[5.3,1.4,4.2],37),t,.8),t=>{rida(t,{clean:1});const press=max(0,1-Math.abs(t-.75)/.25)+max(0,1-Math.abs(t-1.75)/.25);person('rasmus',t,{...by(S,5.3,3.45),a:west,pose:'reach',tilt:-.05*press,gaze:t<4.2?off(S,5,1.15,2.4):off(S,4.7,1.25,.4),k:1-.75*smooth((t-4.4)/.8),mood:t>2.4?'stern':null});pool(4.2,1.2,8)}),
-  syttib:street(t=>hand(frame(S,[4.75,1.72,.75],[5.3,1.4,4.2],37),t+7,.8),t=>{const k=t<1.2?0:t<1.32?.5:t<1.42?.1:1;rida(t,{clean:1,lamp:k});const turn=smooth((t-2)/.8);person('rasmus',t,{...by(S,5.3,3.45+.25*turn),a:west+PI*turn*.96,pose:'still',gaze:t>1.45&&t<2.5?off(S,home.right,1.2,home.ahead):null,moving:t>2&&t<2.7});pool(4.2,1.2,8);glow(off(S,5.3,1.2,3.4),k)}),
-  tere:street(t=>hand(frame(S,[5.05,1.62,8.0],[5.08,1.28,4.2],38),t,.8),t=>{rida(t,{clean:1,lamp:1});const w=smooth(t/1.4);person('rasmus',t,{...by(S,5,mix(3.6,4.7,w)),a:S.a,moving:t<1.3,gaze:off(S,home.right,1.15,home.ahead),pose:'still'});glow(off(S,5,1.2,4));pool(4.2,3.4,6)}),
+  syttib:street(t=>hand(frame(S,[4.75,1.72,.75],[5.3,1.4,4.2],37),t+7.2,.8),t=>{const k=t<1.2?0:t<1.32?.5:t<1.42?.1:1;rida(t,{clean:1,lamp:k});const turn=smooth((t-2)/.8);person('rasmus',t,{...by(S,5.3,3.45+.25*turn),a:west+PI*turn*.96,pose:'still',gaze:t>1.45&&t<2.5?off(S,home.right,1.2,home.ahead):null,moving:t>2&&t<2.7});pool(4.2,1.2,8);glow(off(S,5.3,1.2,3.4),k)}),
+  tere:street(t=>hand(frame(S,[5.05,1.62,8.0],[5.08,1.28,4.2],38),t,.8),t=>{rida(t,{clean:1,lamp:1});const w=smooth(t/1.4);person('rasmus',t,{mood:'smile',...by(S,5,mix(3.6,4.7,w)),a:S.a,moving:t<1.3,gaze:off(S,home.right,1.15,home.ahead),pose:'still'});glow(off(S,5,1.2,4));pool(4.2,3.4,6)}),
   nr0471:street(t=>frame(S,[5.02,1.24,home.ahead-1.35],[5.33,1.1,home.ahead-.5],mix(27,24,t/2.7)),t=>{wrong(t,{lamp:.55});light(off(S,4.8,1.5,home.ahead-1.6),0xffe0b0,1.6,4)}),
   loeb:street(t=>hand(frame(S,[4.5,1.3,home.ahead+.75],[5.05,1.36,home.ahead-1.6],33),t,.8),t=>{rida(t,{clean:1,lamp:1});person('rasmus',t,{...by(S,5,home.ahead-1.55),a:S.a-.12,pose:'stoop',k:1-smooth((t-2.4)/.9),gaze:off(S,home.right,1.1,home.ahead-.5)});glow(off(S,5,1.2,3.9),.8);pool(4.2,3.4,6)}),
   uks:street(t=>hand(frame(S,[4.15,1.66,3.3],[5.35,1.25,8.5],33),t,.8),t=>linda(t,{open:smooth(t/.7)})),
@@ -89,7 +89,7 @@ function esik(open){const g=thing('esik',g=>{const m=new T.Mesh(new T.PlaneGeome
 function linda(t,{open=1,gone=false,looks=false,soft=false,rasmus={}}={}){
   if(!gone)rida(t,{clean:1,lamp:1})
   const D=by(S,5.38,8.5);esik(open)
-  if(!gone||open>.05)person('linda',t,{...D,to:'rasmus',gaze:soft&&t>2.4&&t<4.3?off(S,home.right,.9,home.ahead):'rasmus',pose:'cold',talk:soft?'':'point',much:.6})
+  if(!gone||open>.05)person('linda',t,{...D,to:'rasmus',gaze:soft&&t>2.4&&t<4.3?off(S,home.right,.9,home.ahead):'rasmus',pose:soft?'heart':'cold',k:soft?.35+.65*smooth((t-1.9)/.8):1,mood:soft&&t>1.9?'sad':null,talk:soft?'':'point',much:.6})
   person('rasmus',t,{...by(S,4.85,4.75),to:gone?null:'linda',...(gone?{a:S.a-.5}:{}),gaze:looks&&t<.5?off(S,home.right,1,home.ahead):gone?null:'linda',pose:'still',talk:'shrug',much:.8,...rasmus})
   light(off(S,5.0,2.1,7.7),0xffcf8c,4.5*open,7);pool(4.2,3.6,5);glow(off(S,4.9,1.0,4.6),.4)
 }
@@ -103,21 +103,21 @@ Object.assign(scenes,{
     ;[0,1,2,3].forEach(i=>{const p=back.at(b(232)+4+i*6.5);scooter('ootab'+i,{...by(p,4.4,0),a:p.a-PI/2-.3,n:'0'+(712+i*13),snow:1,lamp:s>b(232)+4+i*6.5+1?1:0})})}),
   // ==== 4. Mother's tram
   peatus:stop(t=>hand(frame(P,[13,1.9,-9.5],[2.5,1.7,4],42),t,.7),t=>{walkin(t,smooth(t/1.9));old(arrive(t+.6))}),
-  ema1:stop(t=>hand(frame(P,[6.5,1.45,-1.7],[9.35,1.14,-3.0],30),t,.7),t=>{varjus(t,{gaze:t<2.9?off(P,0,2.2,-6):t<4.6?[K0.x,y(K0.x,K0.z)+1.2,K0.z]:t<6.9?[K0.x,y(K0.x,K0.z)+1.2,K0.z]:off(P,0,2,2)},t<3.5?1:0);if(t<3.5)light(off({...K0,a:P.a},0,1.35,.6),0xfff0cc,2.2,4);old(arrive(t+4.6));light(off(P,6,2.6,-1),0xffdf9e,6,9)}),
+  ema1:stop(t=>hand(frame(P,[6.5,1.45,-1.7],[9.35,1.14,-3.0],30),t,.7),t=>{varjus(t,{pose:'hush',k:smooth((t-2.8)/.8)*(1-smooth((t-5)/.8)),talk:'',mood:t>3.8?'smile':null,gaze:t<2.9?off(P,0,2.2,-6):t<4.6?[K0.x,y(K0.x,K0.z)+1.2,K0.z]:t<6.9?[K0.x,y(K0.x,K0.z)+1.2,K0.z]:off(P,0,2,2)},t<3.7?1:0);if(t<3.7)light(off({...K0,a:P.a},0,1.35,.6),0xfff0cc,2.2,4);old(arrive(t+4.6));light(off(P,6,2.6,-1),0xffdf9e,6,9)}),
   kabiin:stop(t=>hand({at:off(P,.75,2.95,3.1),look:off(P,.04,2.72,0),fov:29},t,.5),t=>kabiin(t)),
   kell1:stop(t=>hand(frame(P,[10.6,1.75,-6.2],[2.2,1.8,2.2],40),t,.7),t=>{varjus(t,{gaze:off(P,0,2,4)});old(92+max(0,t-3.4)**2*.9)}),
-  kell2:stop(t=>hand(frame(P,[7.35,1.55,mix(-1.9,-2.2,t/8)],[9.6,1.5,-3.35],28),t,.6),t=>{varjus(t,{gaze:off(P,-1,2,6+4*t),talk:''});old(99+4.2*t);light(off(P,6.5,2.6,-1),0xffdf9e,6*(1-.6*smooth(t/4)),9)}),
+  kell2:stop(t=>hand(frame(P,[7.35,1.55,mix(-1.9,-2.2,t/8)],[9.6,1.5,-3.35],28),t,.6),t=>{varjus(t,{gaze:t<6.3?off(P,-1,2,6+4*t):off(P,5,.8,3),talk:'',pose:'greet',k:smooth(t/.6)*(1-smooth((t-2.1)/1.3)),mood:t<3.4?'smile':'sad'});old(99+4.2*t);light(off(P,6.5,2.6,-1),0xffdf9e,6*(1-.6*smooth(t/4)),9)}),
   // ==== 5. The silence
   latern1:under(t=>hand(frame(L,[1.9,1.5,-4.6],[-.35,1.2,0],36),t,.7),t=>latern(t)),
-  latern2:under(t=>hand(frame(L,[.7,1.58,mix(-2.1,-1.8,t/6)],[-.08,1.52,0],29),t,.6),t=>latern(t,{gaze:t>2.2&&t<4?off(L,-.95,1.1,.35):null})),
-  latern3:under(t=>hand(frame(L,[-.55,1.58,-1.75],[.05,1.54,0],28),t,.6),t=>latern(t,{mood:t>1.4?'stern':null})),
-  miks:under(t=>hand(frame(L,[.35,1.58,-1.4],[-.02,1.56,0],27),t,.6),t=>latern(t,{mood:'stern',gaze:t>.9?off(L,.9,1.5,-4):null})),
+  latern2:under(t=>hand(frame(L,[.7,1.58,mix(-2.1,-1.8,t/6)],[-.08,1.52,0],29),t,.6),t=>latern(t,{mood:'smile',gaze:t>2.2&&t<4?off(L,-.95,1.1,.35):null})),
+  latern3:under(t=>hand(frame(L,[-.55,1.58,-1.75],[.05,1.54,0],28),t,.6),t=>latern(t,{mood:t>2.8?'worry':'smile'})),
+  miks:under(t=>hand(frame(L,[.35,1.58,-1.4],[-.02,1.56,0],27),t,.6),t=>latern(t,{mood:'worry',gaze:t>.9?off(L,.9,1.5,-4):null})),
   latern4:under(t=>hand(frame(L,[1.35,1.56,1.35],[-.35,1.45,-1.1],36),t,.7),t=>latern(t)),
-  latern5:under(t=>hand(frame(L,[-1.15,1.5,-2.5],[-.4,1.2,0],31),t,.6),t=>latern(t,{phone:t<3.3,gaze:t>2.1?off(L,-.95,.6,.5):null,tilt:t>3.3?-.1:0})),
+  latern5:under(t=>hand(frame(L,[-1.15,1.5,-2.5],[-.4,1.2,0],31),t,.6),t=>latern(t,{mood:'worry',phone:t<3.4,gaze:t>2.3?off(L,-.95,.6,.5):null,tilt:t>3.4?-.1:0})),
   // ==== 6. Under the lid
   hoov:yard(t=>hand(frame(H,[3.6-.12*t,1.55,3.4],[0,.7,.3],38),t,.7),t=>hoov(t,{gaze:off(H,.05,.4,.75)},t>3.3?1:0)),
   kaas:yard(t=>frame(H,[.32,mix(1.35,1.08,smooth(t/4)),1.95],[.03,.33,.9],mix(34,21,smooth(t/4))),t=>hoov(t,{gaze:off(H,.05,.4,.75)})),
-  neelas:yard(t=>hand(frame(H,[.62,.78,2.1],[.02,.98,-.1],30),t,.6),t=>hoov(t,{gaze:t<.5?off(H,.05,.4,.95):off(H,-.55,1.25,1.1),tilt:.1})),
+  neelas:yard(t=>hand(frame(H,[.62,.78,2.1],[.02,.98,-.1],30),t,.6),t=>hoov(t,{gaze:t<.5?off(H,.05,.4,.95):off(H,-.55,1.25,1.1),tilt:.1,mood:t>2.4?'smile':'worry'})),
   linda3:street(t=>hand(frame(S,[3.95,2.15,.4],[5.6,.8,6.4],40),t,.7),t=>{
     row.forEach((a,i)=>scooter('rida'+i,{...by(S,5.15+.05*sin(i*7),a),a:S.a+PI/2+.35+.05*sin(i*5),n:'0'+(388+i*7),snow:1}))
     const k=clamp((t-1.5)/3.7),u=smooth(k/.72),in_=smooth((k-.7)/.3),z=mix(3.6,8.5,u),X=mix(5.5,6.7,in_),turn=smooth((k-.62)/.16)

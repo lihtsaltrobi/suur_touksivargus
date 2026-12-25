@@ -14,7 +14,9 @@ need on kaustas, mille annab `--out`. 24 pilti sekundis, 1920 × 1080, kvaliteet
   sumin; kõrvuti kaadrites jätkub sama heli õmbluseta), `sfx: [[heli, sekund, {g, pan, …}]]`, `words` (kiri pildis), `black`, `fadein`, `hard`
   (heli lõigatakse, mitte ei tuhmu), `stop` (mitu sekundit enne kaadri lõppu taust vaikib), `light` (gamma lõikusel; peatüki oma kehtib kõigile).
 - `music`: lugu failist `score.js`, algus ja lõpp kaadri nime järgi. `mix`: muusika ja linna valjus kõne suhtes detsibellides.
-- `lips: true` paneb suud mängu enda näoga kaasa liikuma. Praegu on see väljas: kõnelejat näitavad hingeaur, pea ja käed.
+- `lips: true`: suud liiguvad selle järgi, mida päriselt kuulda on (`stage.js` `talk`). `voice.py` otsib igale tähele helis koha ja märgib
+  50 korda sekundis, kui lahti ja kui lai või ümar suu on; pausis ning m, b ja p ajal on see kinni. Ilma selleta on suud kinni.
+- Tujud: mängu omad (`stern`, `fear`, `hurt`, `happy`) ja filmi vaiksemad `smile`, `worry`, `sad`, `shock`.
 
 `dev/film/ptk/<nr>-kaadrid.js` on lavastus: iga kaadri nimega `{cam(t), act(t), player, empty, alone, …}`. Kõik abilised on failis
 `stage.js`: `person` (koht, kelle poole seisab, keda vaatab, poos, tuju, telefon), `walk`, `ride`, `scooter` (number, lamp, lumi), `tram`,
@@ -38,22 +40,25 @@ node dev/film/film.mjs sheet 01 --out $F [--every 2]        # kaadrid.jpg või i
 node dev/trailer.mjs close
 ```
 
-**Hääled.** `voice.py` räägib iga repliigi viis korda Chatterboxi eesti mudeliga ja mängu enda sünteeshäältega (ühegi päris inimese häält ei
+**Hääled.** `voice.py` räägib iga repliigi neli korda Chatterboxi eesti mudeliga ja mängu enda sünteeshäältega (ühegi muu inimese häält ei
 jäljendata), viskab ära liiga pikad ja tummad katsed ning laseb eesti kõnetuvastusel (`FILM_HEARER`, vaikimisi TalTechNLP whisper) ülejäänud
-üles kirjutada. Alles jääb katse, mille sõnad on repliigile kõige lähemal. Ühesõnalised repliigid („Miks?“) ei õnnestu: kirjuta neile kaaslane.
-`voices` hoiab sel ajal kõiki brauserite pilusid, alla kolme minuti korraga.
+üles kirjutada. Alles jääb katse, mille sõnad on repliigile kõige lähemal ja mis ei veni. Vaikus repliigi sees tõmmatakse kokku. Ühesõnalised
+repliigid („Miks?“, „Tauri?“) ei õnnestu: kirjuta neile kaaslane. `voices` hoiab sel ajal kõiki brauserite pilusid, alla kolme minuti korraga.
+
+Uue tegelase tegemiseks nihutatakse häälenäidist **enne**, kui mudel seda kuuleb (`VOICES`): siis muutuvad nii kõrgus kui ka kurk ja kõne jääb puhtaks.
+`voice.py - <kaust> apart` mõõdab, kui erinevad kõnelejad on: Rasmus ja Tauri 118 ja 88 Hz, sarnasus 0,51 (sama inimene 0,86; esimeses versioonis
+99 ja 89 Hz, 0,65). `voice.py <lines.json> <kaust> mix <sound.wav>` kontrollib, kas iga repliik on ka valmis helist aru saada (1. peatükk: 0,986).
 
 **Heli.** Kõik tehakse lehes ostsillaatoritest ja mürast (`sound.js`, `score.js`); võõrast muusikat ei ole. Kõne, maailm ja muusika
 arvutatakse eraldi, viiakse mõõdetud valjuseni ja viimased kaks tõmbuvad iga repliigi all tagasi. Valmis film on −16 LUFS.
 Joosepi viis (`joosep`) on filmi põhimeloodia; üks selle noot on alati veerandtooni madal, sest 7. peatükis tuntakse vile selle järgi ära.
 
-**Aeg.** Mõõdetud 1. peatükil (RTX 3070, 1920 × 1080, 24 pilti, 6 alampilti, 50 kaadrit): üks filmiminut võtab 6 minutit, sellest umbes 9 s iga
+**Aeg.** Mõõdetud 1. peatükil (RTX 3070, 1920 × 1080, 24 pilti, 6 alampilti, 50 kaadrit): üks filmiminut võtab 6 minutit (liikuvate suudega sama palju), sellest umbes 9 s iga
 kaadri ettevalmistus. Üks minut on kaadritena 59 MB ja parimas lõikes 48 MB.
 
 ## Mida tasub teada
 
-- **Kõrgused.** Pane serverile `ELEVATION_DB=<fail väljaspool repot>`: `GRAFFITI_DB=:memory:` korral küsitakse maapinna kõrgused iga kord uuesti ja kui
-  Maa-ameti esimene vastus ebaõnnestub, jääb linn selle serveri elu lõpuni lamedaks (kõik nullkõrgusel, meri üle kaldapealse).
+- **Kõrgused.** Pane serverile `ELEVATION_DB=<fail väljaspool repot>`: `GRAFFITI_DB=:memory:` korral küsitakse maapinna kõrgused iga kord uuesti.
 - **Linnahall** on päris hoone (B2001): Tauri seisab kai ülemisel astmel, koht tuleb `linnahall-rules.js`-i `world()`-ist. Jää on meie kate mere peal.
 - **Must algus.** Kui käsk ütleb „waited in vain at 0.00“, on kaadri algus must: ruut ei saanud valmis. Tavaliselt aitab, kui kaader ei alga täpselt
   300-meetrise ruudu piiril. „without … houses“ tähendab ainult seda, et välisteenus (majade kõrgused) ei vastanud; pilt on korras.

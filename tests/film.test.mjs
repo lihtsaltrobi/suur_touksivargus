@@ -3,7 +3,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync,readdirSync} from 'node:fs'
-import {plan,spoken} from '../dev/film/time.js'
+import {plan,spoken,mouthAt} from '../dev/film/time.js'
 import {rows,subtitles} from '../dev/film/cut.mjs'
 
 const dir=new URL('../dev/film/',import.meta.url),read=f=>readFileSync(new URL(f,dir),'utf8')
@@ -32,4 +32,9 @@ test('film: a line that runs over a cut is known in the next shot too',()=>{
   const c={lines:{a:{who:'x',text:'Tere'}},shots:[{name:'p',secs:2,say:[['a',1]]},{name:'q',secs:3}]},l=spoken(c,{a:{secs:2.5}})
   assert.deepEqual(l.map(q=>[q.shot,q.from,q.at,!!q.first]),[['p',1,1,true],['q',-1,1,false]])
   assert.equal(rows('Lühike.'),'Lühike.');assert.equal(rows('Ta vilgub mul juba teist nädalat magamistuppa.').split('\n').length,2)
+})
+test('film: a mouth follows its marks and is nobody\'s business before and after the line',()=>{
+  const l={dur:.06,mouth:{hz:50,open:[0,99,0],wide:[99,99,0]}}
+  assert.deepEqual(mouthAt(l,.02),{open:1,wide:1});assert.ok(Math.abs(mouthAt(l,.03).open-.5)<1e-9)
+  assert.equal(mouthAt(l,-.1),null);assert.equal(mouthAt(l,.1),null);assert.equal(mouthAt({dur:1},.5),null)
 })
