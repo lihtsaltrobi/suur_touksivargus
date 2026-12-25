@@ -34,6 +34,7 @@ export function lampRow(){
   let o=this;while(o&&!o.userData.shineLamps)o=o.parent
   this.matrixWorld.elements[3]=o?lampsNow(o)*UNIT:0
 }
+lampRow.place=true // B1674: it writes into the mesh's place only (webgpu-bundles.js)
 // The kind from the colour of a baked vertex: its own colour back in vColor, the kind in vShine.
 const plain='vShine=floor(color.r*.5);vColor.r-=2.*vShine;'
 const ownLamps=`floor(modelMatrix[0][3]*${1/UNIT}.+.5)`

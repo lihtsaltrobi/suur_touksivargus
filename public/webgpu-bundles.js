@@ -22,9 +22,36 @@ export function stamp(s,o,material,geometry){
   const same=s.material===material&&s.geometry===geometry&&s.version===material.version&&s.points===p&&s.index===x&&s.takes===o.receiveShadow
   if(!same){s.material=material;s.geometry=geometry;s.version=material.version;s.points=p;s.index=x;s.takes=o.receiveShadow}
   const still=stood&&s.count===o.count&&s.from===d.start&&s.range===d.count&&s.placed===(m?m.version:0)&&s.coloured===(c?c.version:0)&&s.pointed===p?.version&&s.indexed===x?.version
+  s.only=!stood&&s.count===o.count&&s.from===d.start&&s.range===d.count&&s.placed===(m?m.version:0)&&s.coloured===(c?c.version:0)&&s.pointed===p?.version&&s.indexed===x?.version // only its place is another
   if(!still){s.count=o.count;s.from=d.start;s.range=d.count;s.placed=m?m.version:0;s.coloured=c?c.version:0;s.pointed=p?.version;s.indexed=x?.version}
   return same?still?STANDS:MOVED:OTHER
 }
+// The numbers of its own that a thing has on the card. Most movers (a car's body, a wheel, a door) have a block with nothing
+// but their place in it: that is written there straight, and three.js's round (fetch every number of the thing's nodes,
+// compare them, look at its corners and its pictures) is left for each TURNSth time. What else it has (its material's colours)
+// must have stood still for `need` such rounds, more each time it did not.
+export function placeOf(o){
+  const state=o.getNodeBuilderState();let place=null;const others=[]
+  if(state.updateBeforeNodes?.length||state.updateAfterNodes?.length)return null
+  for(const g of o.getBindings()){
+    if(g.name==='render')continue
+    for(const b of g.bindings){
+      if(b.isUniformsGroup){if(b.uniforms.length===1&&b.uniforms[0].isMatrix4Uniform&&!place)place=b;else others.push(b)}
+      else if(b.isUniformBuffer)return null // bones
+    }
+  }
+  return place&&{o,place,others,seen:0,since:0,need:SETTLE,mark:NaN}
+}
+// After three.js's round: whether the block holds the thing's place, and the rest is as it was the last time.
+export function learn(q,e){
+  const v=q.place.values;let mark=0,own=true
+  for(let i=0;i<16;i++)if(v[i]!==e[i]){own=false;break}
+  for(const b of q.others){const w=b.values;for(let i=0;i<w.length;i++)mark+=(w[i]||0)*(i+1.37)}
+  if(own&&mark===q.mark)q.seen++
+  else{if(q.mark===q.mark)q.need=Math.min(q.need*4,MOST);q.seen=0}
+  q.mark=mark;q.since=0
+}
+export const ready=q=>q.seen>=q.need&&++q.since<TURNS
 // A thing's square, by the middle of what it draws.
 export function squareOf(x,z,size=SQUARE){return Math.floor(x/size)*8192+Math.floor(z/size)}
 // A square's recording holds when exactly the things in it are to be drawn. now: this frame's (each knows its recording).
@@ -42,8 +69,10 @@ export function settled(cell,frame,same=SAME){
 }
 
 // commons: webgpu-commons.js. plain: what a thing's own hooks are when it has none.
-export function bundles(renderer,scene,{commons,plain}){
-  const {backend}=renderer,nodes=renderer._nodes,states=new WeakMap(),cells=new Map(),used=[],stats={on:true,normal:0,straight:0,played:0,recorded:0,squares:0,changed:0,cast:0,castStraight:0}
+// packed(geometry): whether its corners' packed copies (webgpu-patch.js) are as they were (0), were written anew (1), or must be
+// made by three.js's way (-1).
+export function bundles(renderer,scene,{commons,plain,packed=()=>-1}){
+  const {backend}=renderer,nodes=renderer._nodes,states=new WeakMap(),cells=new Map(),used=[],stats={on:true,normal:0,straight:0,played:0,recorded:0,squares:0,changed:0,quickly:true,quick:0,slow:0,cast:0,castStraight:0}
   let frame=0,epoch=-1,context=null,key='',fog=null,slots=0,ours=false,all=0
   const needs=nodes.needsRefresh,draw=backend.draw,objects=renderer._renderObjects
   nodes.needsRefresh=function(o){
@@ -68,16 +97,40 @@ export function bundles(renderer,scene,{commons,plain}){
   }
   const fresh=ctx=>{const u=backend.utils;return [u.getSampleCountRenderContext(ctx),u.getCurrentDepthStencilFormat(ctx),u.getCurrentColorFormats(ctx)].join()}
   function forget(){for(const c of cells.values()){c.bundle=null;c.same=0}}
-  function stateOf(object,geometry){
+  // A hook that does no more than write into the thing's own place (car-shine.js lampRow) is run here, before the look at it.
+  const hook=o=>o.onBeforeRender.place===true
+  function stateOf(object,geometry,order){
     let s=states.get(object)
-    if(s)return s
+    if(s&&s.order===order)return s
     const ball=geometry.boundingSphere,e=object.matrixWorld.elements,c=ball?.center??{x:0,y:0,z:0}
-    const at=squareOf(e[0]*c.x+e[4]*c.y+e[8]*c.z+e[12],e[2]*c.x+e[6]*c.y+e[10]*c.z+e[14])
+    const at=squareOf(e[0]*c.x+e[4]*c.y+e[8]*c.z+e[12],e[2]*c.x+e[6]*c.y+e[10]*c.z+e[14])+order*1e9
     let cell=cells.get(at);if(!cell)cells.set(at,cell={bundle:null,recorded:0,now:[],before:0,frame:-1,same:0,calls:0,triangles:0})
-    states.set(object,s={cell,slot:slots++%TURNS,o:null,age:0,kept:0,is:OTHER,need:SETTLE,calm:false,bundle:null,seen:-1,material:null,geometry:null,odd:object.onBeforeRender!==plain.onBeforeRender||object.onAfterRender!==plain.onAfterRender||!!object.isBatchedMesh||!!object.isSkinnedMesh})
+    states.set(object,s={cell,order,hook:hook(object),bones:!!object.isSkinnedMesh,slot:slots++%TURNS,o:null,age:0,kept:0,is:OTHER,need:SETTLE,calm:false,bundle:null,seen:-1,material:null,geometry:null,odd:object.onBeforeRender!==plain.onBeforeRender&&!hook(object)||object.onAfterRender!==plain.onAfterRender||!!object.isBatchedMesh})
     return s
   }
   function update(o){nodes.updateBefore(o);renderer._geometries.updateForRender(o);nodes.updateForRender(o);renderer._bindings.updateForRender(o);nodes.updateAfter(o)}
+  // stamp(), and what it cannot see: bones, and corners packed together.
+  function look(s,object,material,geometry){
+    const is=stamp(s,object,material,geometry),p=geometry.packed?packed(geometry):0
+    if(p<0)return OTHER
+    if(!p&&!s.bones||is===OTHER)return is
+    s.only=false;return MOVED
+  }
+  // Sends a mover. sent: what all things of its program read (the camera) is on the card for this picture.
+  function send(s,sent){
+    const {o}=s,e=o.object.matrixWorld.elements
+    if(s.q?.o!==o)s.q=stats.quickly?placeOf(o)??{o,place:null}:null
+    const q=s.q,b=q?.place
+    if(b&&sent&&s.only&&stats.quickly&&ready(q)){
+      const gpu=backend.get(b).buffer
+      if(gpu){
+        const d=b.buffer,v=b.values;for(let i=0;i<16;i++)d[i]=v[i]=e[i]
+        backend.device.queue.writeBuffer(gpu,0,d,0,16);stats.quick++;return
+      }
+    }
+    update(o);stats.slow++
+    if(b)learn(q,e)
+  }
   // Asks three.js about one thing; what has changed is sent, and it is drawn the usual way for a while, longer each time.
   function ask(s){
     const {o}=s
@@ -96,7 +149,7 @@ export function bundles(renderer,scene,{commons,plain}){
   }
   // For a look from outside: what each thing drawn the usual way lacks.
   function why({object:o,geometry:g,material:m,renderOrder,groupOrder,group},ctx){
-    const s=states.get(o),t=renderOrder||groupOrder?'order':group?'group':g.packed?'packed':m.stencilWrite?'stencil':!s?'new':s.odd?'odd':!s.o?'not drawn yet':!s.calm?'not calm':s.o.context!==ctx?'context':s.age<s.need?s.age<2?'moves':'young':''
+    const s=states.get(o),t=group?'group':m.stencilWrite?'stencil':!s?'new':s.odd?'odd':!s.o?'not drawn yet':!s.calm?'not calm':s.o.context!==ctx?'context':s.age<s.need?s.age<2?'moves':'young':''
     if(t)(stats.why[t]??=[]).push((o.name||o.parent?.name||o.type)+'/'+(m.name||m.type)+(t==='young'?' '+s.need:''))
   }
   // The sun's maps (webgpu-shadows.js). Each has its own camera, which the programs of the shadows read from a buffer of their
@@ -107,7 +160,7 @@ export function bundles(renderer,scene,{commons,plain}){
   function castOf(object,ctx){
     let all=castsOf.get(object);if(!all)castsOf.set(object,all=[])
     for(let i=0;i<all.length;i++)if(all[i].ctx===ctx)return all[i]
-    const s={ctx,slot:slots++%TURNS,o:null,age:0,kept:0,drawn:-1,material:null,geometry:null,odd:object.onBeforeShadow!==plain.onBeforeShadow||object.onAfterShadow!==plain.onAfterShadow||!!object.isBatchedMesh}
+    const s={ctx,bones:!!object.isSkinnedMesh,slot:slots++%TURNS,o:null,age:0,kept:0,drawn:-1,material:null,geometry:null,odd:object.onBeforeShadow!==plain.onBeforeShadow||object.onAfterShadow!==plain.onAfterShadow||!!object.isBatchedMesh}
     all.push(s);return s
   }
   function shadows(list,camera,from,lights){
@@ -116,13 +169,13 @@ export function bundles(renderer,scene,{commons,plain}){
       const {object,geometry,material}=item
       if(!object.castShadow)continue // three.js looks at it only when it is about to draw it
       const s=castOf(object,ctx)
-      const is=stamp(s,object,material,geometry)
+      const is=look(s,object,material,geometry)
       if(is!==STANDS){s.age=0;if(is===OTHER){s.o=null;s.kept=0}}
-      if(s.odd||!s.o||++s.kept<SETTLE||item.group||geometry.packed){asks.push(item);continue}
+      if(s.odd||!s.o||++s.kept<SETTLE||item.group){asks.push(item);continue}
       const {o}=s;still.push(o)
       // three.js has one material for all shadows and hands it these of each thing's own before it draws it.
       if(o.material===over){over.alphaTest=material.alphaTest;over.alphaMap=material.alphaMap}
-      if(is===MOVED){update(o);continue}
+      if(is===MOVED){const m=o.getMonitor();send(s,m.sent===pass);m.sent=pass;continue}
       if(id<0)id=nodes.getNodeFrameForRender(o).renderId
       const first=o.getMonitor().renderId!==id
       if(first||s.age<SETTLE||(pass+s.slot)%TURNS===0){
@@ -135,22 +188,34 @@ export function bundles(renderer,scene,{commons,plain}){
     for(const o of still)draw.call(backend,o,renderer.info)
     stats.cast+=asks.length;stats.castStraight+=still.length
   }
-  const first=[],rest=[],play=[],follow=[]
+  const rest=[],play=[],follow=[]
   renderer._renderObjects=function(list,camera,from,lights,pass=null){
     if(from.isShadowStage&&pass===null&&stats.on)return shadows(list,camera,from,lights)
     if(from!==scene||pass!==null||!stats.on||!list.length||list[0].material.transparent||scene.overrideMaterial||camera.isArrayCamera)return objects.call(this,list,camera,from,lights,pass)
     const ctx=this._currentRenderContext,k=fresh(ctx),told=commons.epoch
     // Another target, another shared texture, another fog: everything asked and recorded anew.
     if(ctx!==context||k!==key||told!==epoch||scene.fogNode!==fog){context=ctx;key=k;epoch=told;fog=scene.fogNode;forget();all=frame+1}
-    frame++;first.length=rest.length=play.length=used.length=follow.length=0
-    let asked=false,straight=0
-    for(const item of list){
-      const {object,geometry,material}=item
+    frame++
+    asked=false;straight=normal=followed=squares=0
+    ours=true
+    // three.js has sorted them by their order: those of one order after the other, each in its own recordings.
+    try{for(let i=0,j;i<list.length;i=j){
+      const {groupOrder,renderOrder}=list[i]
+      for(j=i+1;j<list.length&&list[j].groupOrder===groupOrder&&list[j].renderOrder===renderOrder;)j++
+      stretch(list,i,j,groupOrder*1e3+renderOrder,camera,from,lights,ctx)
+    }}finally{ours=false;for(const cell of used)cell.now.length=0}
+    stats.normal=normal;stats.followed=followed;stats.straight=straight;stats.squares=squares
+  }
+  let asked=false,straight=0,normal=0,followed=0,squares=0
+  function stretch(list,i,j,order,camera,from,lights,ctx){
+    rest.length=play.length=used.length=follow.length=0
+    for(;i<j;i++){
+      const item=list[i],{object,geometry,material}=item
       if(stats.why)why(item,ctx)
-      if(item.groupOrder<0||item.renderOrder<0){first.push(item);continue}
-      if(item.groupOrder||item.renderOrder||item.group||geometry.packed||material.stencilWrite){rest.push(item);continue}
-      const s=stateOf(object,geometry)
-      const is=stamp(s,object,material,geometry)
+      if(item.group||material.stencilWrite){rest.push(item);continue}
+      const s=stateOf(object,geometry,order)
+      if(s.hook)object.onBeforeRender()
+      const is=look(s,object,material,geometry)
       if(is!==STANDS){s.age=0;s.bundle=null;if(is===OTHER){s.o=null;s.kept=0}}
       if(s.odd||!s.o||s.o.context!==ctx||frame===all||++s.kept<SETTLE){rest.push(item);continue}
       if(is===MOVED||!s.calm||++s.age<s.need){follow.push(s);s.is=is;continue}
@@ -159,37 +224,33 @@ export function bundles(renderer,scene,{commons,plain}){
       if(!s.cell.now.length)used.push(s.cell)
       s.cell.now.push(s)
     }
-    ours=true
-    try{
-      if(first.length)objects.call(this,first,camera,from,lights,pass)
-      const at=backend.get(ctx),r=this.info.render
-      for(const cell of used){
-        const still=settled(cell,frame)
-        if(!holds(cell)){
-          cell.bundle=null
-          if(still)record(cell,ctx)
-        }
-        if(cell.bundle){play.push(cell.bundle);r.drawCalls+=cell.calls;r.triangles+=cell.triangles;stats.played+=cell.now.length}
+    const at=backend.get(ctx),r=renderer.info.render
+    for(const cell of used){
+      const still=settled(cell,frame)
+      if(!holds(cell)){
+        cell.bundle=null
+        if(still)record(cell,ctx)
       }
-      if(play.length){
-        at.currentPass.executeBundles(play)
-        // The pass knows nothing of what a bundle has set.
-        at.currentSets={attributes:{},bindingGroups:[],pipeline:null,index:null}
-      }
-      for(const cell of used){
-        if(!cell.bundle)for(const s of cell.now){draw.call(backend,s.o,this.info);straight++}
-        cell.now.length=0
-      }
-      // (A mover is sent as it is; one that stood is asked, as three.js would.)
-      for(const s of follow){
-        const {o}=s
-        if(s.is===MOVED)update(o)
-        else if(needs.call(nodes,o)){update(o);s.age=0}
-        draw.call(backend,o,this.info)
-      }
-      if(rest.length)objects.call(this,rest,camera,from,lights,pass)
-    }finally{ours=false;for(const cell of used)cell.now.length=0}
-    stats.normal=first.length+rest.length;stats.followed=follow.length;stats.straight=straight;stats.squares=play.length
+      if(cell.bundle){play.push(cell.bundle);r.drawCalls+=cell.calls;r.triangles+=cell.triangles;stats.played+=cell.now.length}
+    }
+    if(play.length){
+      at.currentPass.executeBundles(play)
+      // The pass knows nothing of what a bundle has set.
+      at.currentSets={attributes:{},bindingGroups:[],pipeline:null,index:null}
+    }
+    for(const cell of used){
+      if(!cell.bundle)for(const s of cell.now){draw.call(backend,s.o,renderer.info);straight++}
+      cell.now.length=0
+    }
+    // (A mover is sent as it is; one that stood is asked, as three.js would.)
+    for(const s of follow){
+      const {o}=s
+      if(s.is===MOVED)send(s,asked&&s.calm)
+      else if(needs.call(nodes,o)){update(o);s.age=0}
+      draw.call(backend,o,renderer.info)
+    }
+    if(rest.length)objects.call(renderer,rest,camera,from,lights,null)
+    normal+=rest.length;followed+=follow.length;squares+=play.length
   }
   return stats
 }

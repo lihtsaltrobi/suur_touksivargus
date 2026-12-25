@@ -224,13 +224,16 @@ export function fit(g,room){
   }
   if(first){g.packed=p;g.packedAt=count(g);refit(g)}
 }
+// Whether something had changed.
 export function refit(g){
+  let any=false
   for(const n in g.packed){
     const p=g.packed[n],a=g.attributes[n];if(!a||a===p.of&&a.version===p.version)continue
     const to=g.attributes['pack'+p.slot],step=to.data?.stride??4,from=(to.offset??0)+p.at;p.of=a;p.version=a.version
     for(let i=0;i<a.count;i++)for(let k=0;k<p.size;k++)to.array[step*i+from+k]=a.getComponent(i,k)
-    to.needsUpdate=true
+    to.needsUpdate=any=true
   }
+  return any
 }
 
 // three.js puts a running number into the names of its buffers (NodeBuffer_1234), so two programs that do the same never had
@@ -556,7 +559,7 @@ export function install(W,renderer){
     passes:b=>!b.material||b.material.isShadowPassMaterial===true||!!b.material._patch?.pictures||b.camera?.isPerspectiveCamera!==true})
   renderer.commons=common
   // What stands still in the city is played back from recorded commands.
-  renderer.standing=city=>{renderer.bundles=bundles(renderer,city,{commons:common,plain:T.Object3D.prototype})}
+  renderer.standing=city=>{renderer.bundles=bundles(renderer,city,{commons:common,plain:T.Object3D.prototype,packed:g=>g.packedAt!==count(g)?-1:refit(g)?1:0})}
   const makeBuilder=renderer.backend.createNodeBuilder
   renderer.backend.createNodeBuilder=function(...of){
     const b=common.join(makeBuilder.apply(this,of)),build=b.build

@@ -401,8 +401,11 @@ For a house that has not changed the commands are the same, so those of one 80 m
 for some frames, are recorded into a `GPURenderBundle` and played back whole. This works because the camera and the light are in the
 shared block (above), not in each thing's own.
 
-- **Who**: what stands and is opaque in the city's scene. Not: people (skinned), batched meshes, things with their own
-  `onBeforeRender`, a `renderOrder` or a stencil. The transparent, the shadow maps and the passes go three.js's way.
+- **Who**: what stands and is opaque in the city's scene, each `renderOrder` in recordings of its own, played in that order. Not:
+  batched meshes, things with their own `onBeforeRender` (but one marked `.place=true`, which only writes into the mesh's matrix, as
+  the cars' lamps do, is run here) or a stencil. The transparent and the passes go three.js's way.
+- **What moves** is sent and drawn without three.js's search for it; people always, for their bones. A mover with nothing but
+  its place in its own block (`placeOf()`: cars, wheels, doors) has just that written, 64 bytes; every sixteenth time all of it is looked at.
 - **What changes**: another place, geometry, material, version or number of instances shows in the same frame. The rest (a material's
   own uniforms, a buffer's contents) is asked for a sixteenth of the things in each frame, so it can come up to 16 frames late;
   what changes again and again is left to three.js, for four times as long each time. **A thing whose uniform must follow

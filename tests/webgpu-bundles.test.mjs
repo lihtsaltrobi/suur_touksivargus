@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from '../public/vendor/three.module.min.js'
-import {stamp,OTHER,MOVED,STANDS,squareOf,holds,settled,bundles,SETTLE,SAME} from '../public/webgpu-bundles.js'
+import {stamp,OTHER,MOVED,STANDS,squareOf,holds,settled,bundles,placeOf,learn,ready,TURNS,SETTLE,SAME} from '../public/webgpu-bundles.js'
 
 test('a thing at another place is followed; one with another geometry or material is another',()=>{
   const m=new T.MeshBasicMaterial(),g=new T.BoxGeometry(),o=new T.InstancedMesh(g,m,4),s={},is=(mat=m,geo=g)=>stamp(s,o,mat,geo)
@@ -38,9 +38,9 @@ function stage(){
       beginBundle(){tape=[]},finishBundle(c,to){get(to).bundleGPU=tape;tape=null},
       draw(o,info){info.render.drawCalls++;if(tape)tape.push(o.object.name);else log.push(o.object.name)}},
     _nodes:{needsRefresh:o=>{const first=monitor.renderId!==frame.renderId;monitor.renderId=frame.renderId;return dirty.delete(o.object)||first},getNodeFrameForRender:()=>frame,updateBefore:none,updateForRender:none,updateAfter:none},_geometries:{updateForRender:none},_bindings:{updateForRender:none},
-    _renderObjects(list,camera,from){for(const {object,material} of list){let o=objects.get(object);if(!o){objects.set(object,o={object,material,scene:from,context:ctx,pipeline:{},getMonitor:()=>monitor});get(o.pipeline).pipeline={}}this._nodes.needsRefresh(o);this.backend.draw(o,this.info)}}
+    _renderObjects(list,camera,from){for(const {object,material} of list){let o=objects.get(object);if(!o){objects.set(object,o={object,material,scene:from,context:ctx,pipeline:{},getMonitor:()=>monitor,getNodeBuilderState:()=>({}),getBindings:()=>object.blocks??[]});get(o.pipeline).pipeline={}}this._nodes.needsRefresh(o);this.backend.draw(o,this.info)}}
   }
-  const commons={epoch:0,calm:()=>true},stats=bundles(renderer,scene,{commons,plain:T.Object3D.prototype}),g=new T.BoxGeometry(),m=new T.MeshBasicMaterial();g.computeBoundingSphere()
+  const commons={epoch:0,calm:()=>true},stats=bundles(renderer,scene,{commons,plain:T.Object3D.prototype,packed:g=>g.written?(g.written=0,1):0}),g=new T.BoxGeometry(),m=new T.MeshBasicMaterial();g.computeBoundingSphere()
   const thing=(name,x=0)=>{const o=new T.Mesh(g,m);o.name=name;o.position.x=x;o.updateMatrixWorld();return o}
   const draw=things=>{log.length=0;renderer._renderObjects(things.map(object=>({object,geometry:object.geometry,material:object.material,groupOrder:0,renderOrder:object.renderOrder,group:null})),{},scene,null,null);return [...log]}
   return {draw,thing,dirty,commons,stats,renderer,frame}
@@ -49,8 +49,8 @@ test('whatever the way, each thing is drawn exactly once in each frame, and a st
   const {draw,thing,renderer}=stage(),a=thing('a'),b=thing('b'),far=thing('far',500),walker=thing('walker'),over=thing('over');over.renderOrder=1
   const names=l=>l.map(n=>n.replace('played ','')).sort().join(),all=[a,b,far,walker,over]
   let last;for(let i=0;i<40;i++){walker.position.x+=.1;walker.updateMatrixWorld();const was=renderer.info.render.drawCalls;last=draw(all);assert.equal(names(last),'a,b,far,over,walker');assert.equal(renderer.info.render.drawCalls-was,5)}
-  assert.deepEqual(last.filter(n=>n.startsWith('played')).sort(),['played a','played b','played far'])
-  assert.equal(last.at(-1),'over','a later order stays last')
+  assert.deepEqual(last.filter(n=>n.startsWith('played')).sort(),['played a','played b','played far','played over'])
+  assert.equal(last.at(-1),'played over','a later order stays last')
   assert.equal(names(draw([a,far,walker])),'a,far,walker','b went out of the picture: the recording with it is not played')
   assert.equal(names(draw(all)),'a,b,far,over,walker')
 })
@@ -71,4 +71,26 @@ test('into a map of the sun goes each caster once, one that stands without the q
   assert.deepEqual(map(),[3,0,3]);for(let i=0;i<40;i++)assert.equal(map()[2],3)
   assert.deepEqual(map(),[0,3,3]);assert.ok(dirty.has(car),'the mover is sent and drawn without a question')
   a.material=new T.MeshBasicMaterial();list[0].material=a.material;assert.deepEqual(map(),[1,2,3],'another material')
+})
+// A thing's own block on the card with one matrix, and one with its material's numbers.
+const block=(n,matrix)=>({isUniformsGroup:true,uniforms:[{isMatrix4Uniform:matrix}],values:Array(n).fill(0),buffer:new Float32Array(n)})
+const drawn=(place,colour,more={})=>({object:null,getNodeBuilderState:()=>({}),getBindings:()=>[{name:'render',bindings:[block(4,true)]},{name:'object',bindings:[colour,place]}],...more})
+test('a block with nothing but the place is written straight once three.js has filled it so for some rounds, and asked again now and then',()=>{
+  const place=block(16,true),colour=block(4,false),q=placeOf(drawn(place,colour)),e=new T.Matrix4().makeTranslation(3,0,0).elements
+  assert.equal(q.place,place);assert.deepEqual(q.others,[colour])
+  learn(q,e);assert.ok(!ready(q),'the block holds something else')
+  place.values.splice(0,16,...e);for(let i=0;i<=SETTLE;i++)learn(q,e)
+  let n=0;while(ready(q))n++;assert.equal(n,TURNS-1);learn(q,e);assert.ok(ready(q))
+  colour.values[1]=.5;learn(q,e);assert.ok(!ready(q),'its colour changes: every time by three.js');for(let i=0;i<SETTLE;i++)learn(q,e);assert.ok(!ready(q),'and for longer than at first')
+  assert.equal(placeOf(drawn(place,{isUniformBuffer:true})),null,'bones')
+  assert.equal(placeOf({...drawn(place,colour),getNodeBuilderState:()=>({updateBeforeNodes:[1]})}),null)
+})
+test('a lit car, one with bones and corners packed together need not go three.js\'s way',()=>{
+  const {draw,thing,stats}=stage(),car=thing('car'),man=thing('man'),kit=thing('kit',500),all=[car,man,kit];let lit=0
+  car.onBeforeRender=()=>{car.matrixWorld.elements[3]=lit};car.onBeforeRender.place=true
+  man.isSkinnedMesh=true;kit.geometry=kit.geometry.clone();kit.geometry.packed={}
+  let l;for(let i=0;i<40;i++)l=draw(all)
+  assert.equal(stats.normal,0);assert.deepEqual(l.sort(),['man','played car','played kit'],'bones are sent in every frame')
+  lit=1e-9;assert.ok(draw(all).includes('car'),'its lamps went on');kit.geometry.written=1;assert.ok(draw(all).includes('kit'))
+  car.onBeforeRender=()=>{};const other=thing('other');other.onBeforeRender=()=>{};for(let i=0;i<9;i++)draw([...all,other]);assert.equal(stats.normal,1,'any other hook is three.js\'s to run')
 })
