@@ -175,6 +175,7 @@ Robi soov (#23484): missioonide eest saab raha ja mõnel harval juhul püsiva li
 
 - **Teine tee on grind** (Robi täpsustus #23486): samad lisavõimed saab ka ilma vastava missioonita, aga pika tööga pärast lugu, näiteks Salme supi 40 öövahetusega. Missioon on alati palju kiirem. Telefonis on näha, kui palju on tehtud.
 - Mängijate omavahelises kakluses lisavõimed ei loe, et uued tulijad ei jääks alla.
+- **Tasakaal** (Robi soov #23488): iga lisavõime muudab üht asja ja kuni umbes 15%. Sama asja mõjutavad lisavõimed ei liitu (loeb suurem, ka Treener Välgu joogiga koos). Ükski ei tee raha juurde ega löö kõvemini. Arvud on ühes reeglifailis. Enne mängu viimist mõõdetakse sama missioon kõigi viiega ja ilma: vahe kestuses ja kukkumistes peab jääma alla 15%, muidu vähendatakse arvu.
 - **Asjad**: brigaadi vest, number 0417, Helve trammikell, Liisi punane mantel.
 
 ## Järjekord
