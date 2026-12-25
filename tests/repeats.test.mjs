@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from '../public/vendor/three.module.min.js'
-import {numbers,near,flat,slack} from '../public/repeats-rules.js'
+import {numbers,near,flat,slack,shared} from '../public/repeats-rules.js'
 
 test('B1982: the numbers of a value, whatever holds them',()=>{
   const o=[]
@@ -26,4 +26,10 @@ test('B1982: lists are laid out as three.js sends them',()=>{
   assert.equal(flat([new T.Vector4(1,2,3,4)],1,out),4);assert.deepEqual([...out.slice(0,4)],[1,2,3,4])
   assert.equal(flat([1,2,3],3,out),3)
   assert.equal(flat([],2,out),-1);assert.equal(flat(m,3,out),-1,'shorter than the program wants');assert.equal(flat(new Float32Array(99),99,out),-1)
+})
+test('B1982: what every material shares by reference is found, what three.js copies is not',()=>{
+  const v={x:1,y:2,z:3},q=shared([{a:{value:v},b:{value:new T.Vector3()},c:{value:2},d:{value:[]},e:{value:null}},{f:{value:{x:0,y:0}},g:{value:new T.Color()}}])
+  assert.deepEqual([...q.keys()],['a','f']);assert.equal(q.get('a').value,v)
+  assert.equal(T.UniformsUtils.clone({a:{value:v}}).a.value,v,'three.js still hands a plain object on as it is')
+  assert.ok(!near(q.get('a').held,[1,2,3],3),'sent the first time')
 })

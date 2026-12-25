@@ -4,8 +4,11 @@
 //   never matched what the program had: four textures and a list sent each time. The second is dropped.
 // - Lists (the shadow matrices, the near lights) are never compared with what the program holds. Now they are.
 // - What drifts with the hour is sent when it has moved by something one could see (slack).
+// - The haze, the mist and the clouds' shade are the same thirteen values in every material: they are looked through once
+//   a picture, and a program that has them as they are passes over all of them at once (common).
 // Hooked in as each program first tells its uniforms, as patient.js does; nothing of three.js itself is changed.
-import {slack,numbers,near,flat} from './repeats-rules.js'
+import {T} from './art.js'
+import {slack,numbers,near,flat,shared} from './repeats-rules.js'
 import {isWebGPU} from './renderer-rules.js'
 import {onSetup,renderer,testApi} from './game.js'
 
@@ -59,9 +62,40 @@ function drift(u,[rel,abs]){
     stats.sent++;send.call(u,gl,v,textures)
   }
 }
+// The values three.js hands to every material by reference (aerial.js, mist.js, volfog.js, cloudshade.js): name -> the
+// object, what was held when it last moved, and the turn that goes up when any of them moves.
+let common=null,commonAt=-1,commonTurn=0
+function turnOfCommon(){
+  const frame=renderer.info.render.frame
+  if(commonAt===frame)return commonTurn
+  commonAt=frame
+  let moved=false
+  for(const q of common.values()){
+    const n=numbers(q.value,now),[rel,abs]=slack[q.id]||[0,0]
+    if(!near(q.held,now,n,rel,abs)){moved=true;for(let i=0;i<n;i++)q.held[i]=now[i]}
+  }
+  if(moved)commonTurn++
+  return commonTurn
+}
+// Not for the game's own shaders, which may take only some of them.
+function group(seq){
+  common??=shared([T.UniformsLib.fog,T.UniformsLib.lights])
+  const mine=seq.filter(u=>common.has(u.id))
+  if(mine.length<2)return
+  let had=-1
+  // Stands in the program's list for all of them, under the first one's name.
+  const one={id:mine[0].id,addr:null,type:0,setValue(gl,v,textures){
+    const turn=turnOfCommon()
+    if(stats.on&&had===turn){stats.kept+=mine.length;return}
+    had=turn;stats.sent+=mine.length
+    for(const u of mine)u.setValue(gl,common.get(u.id).value,textures)
+  }}
+  seq.splice(0,seq.length,one,...seq.filter(u=>!common.has(u.id)))
+}
 const samplers=new Set([0x8b5e,0x8b5f,0x8b60,0x8b62,0x8dc1,0x8dc4,0x8dc5])
 function visit(seq){
   for(const u of seq){
+    if(u.addr===null)continue // the group
     if(u.seq){visit(u.seq);continue}
     if(u.id===MAPS){maps(u);continue}
     if(samplers.has(u.type))continue
@@ -77,7 +111,7 @@ function spare(program){
   let seen=false
   program.getUniforms=function(){
     const uniforms=get.call(this)
-    if(!seen){seen=true;stats.programs++;visit(uniforms.seq)}
+    if(!seen){seen=true;stats.programs++;if(program.type!=='ShaderMaterial')group(uniforms.seq);visit(uniforms.seq)}
     return uniforms
   }
 }

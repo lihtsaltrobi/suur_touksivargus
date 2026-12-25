@@ -19,6 +19,16 @@ export function numbers(v,out){
   if(v.w===undefined)return 3
   out[3]=v.w;return 4
 }
+// Of three.js's shared lists of uniforms, those whose value is a plain object: it copies such a one as it is, so every
+// material has the very same (mist.js). name -> {id,value,held}.
+export function shared(libs){
+  const out=new Map()
+  for(const lib of libs)for(const [id,u] of Object.entries(lib)){
+    const v=u?.value
+    if(v&&Object.getPrototypeOf(v)===Object.prototype&&typeof v.x==='number')out.set(id,{id,value:v,held:[NaN,NaN,NaN,NaN]})
+  }
+  return out
+}
 // held: what the program has.
 export function near(held,now,n,rel=0,abs=0){
   for(let i=0;i<n;i++)if(!(Math.abs(held[i]-now[i])<=Math.max(abs[i]??abs,rel*Math.abs(held[i]))))return false
