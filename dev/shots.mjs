@@ -45,7 +45,10 @@ const probe=async browser=>{
 export async function launch({soft=false,webgpu=false}={}){
   const {chromium}=await playwright()
   if(!soft){
-    const browser=await chromium.launch({headless:true,args:[...gpuArgs,...webgpu?webgpuArgs:[],...common]})
+    // CHANNEL=chrome: the installed one, which compiles WebGPU's programs as a player's does (the bundled one takes many times
+    // longer); an empty profile, no window.
+    const channel=process.env.CHANNEL||undefined
+    const browser=await chromium.launch({headless:true,channel,args:channel&&webgpu?['--mute-audio',...common]:[...gpuArgs,...webgpu?webgpuArgs:[],...common]})
     const renderer=await probe(browser)
     if(renderer&&!/swiftshader|llvmpipe|software/i.test(renderer)){log('renderer (GPU):',renderer);return {browser,renderer,gpu:true}}
     log('no GPU context ('+(renderer||'none')+'), falling back to SwiftShader');await browser.close()

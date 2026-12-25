@@ -445,3 +445,10 @@ device work. The full set used: `--use-angle=d3d11 --enable-gpu --ignore-gpu-blo
 empty profile). With FXC a large material took 5 to 23 s to compile and the picture stood still for 10 s and more after the loading
 screen in about one start in ten; in Chrome, which compiles with DXC, the longest took 3 to 5 s, all within the loading screen, and
 no picture stood still in eight starts. `playwright.chromium.launch({channel:'chrome'})` without `--disable-dawn-features`.
+
+`CHANNEL=chrome node dev/tour.mjs --quick --renderer webgpu` goes round in the installed Chrome. In the bundled browser a far jump
+can take longer than the tour's 20 s for a square, only because of its compiler.
+
+**A thing's own pictures come first** (`ownPictures`, webgpu-commons.js). Things that share a program share its bindings, which began
+with the pictures of whoever the program was made for. three.js took those to the card again even when their square of the city was
+gone, and never let go of them; where paper.js had emptied the canvas the browser said "fails extracting valid resource".

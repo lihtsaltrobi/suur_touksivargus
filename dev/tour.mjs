@@ -6,7 +6,7 @@
 //   node dev/tour.mjs --part linnad-1    one part (or several: --part linnad,aeg)
 //   node dev/tour.mjs                    all of them, and a table
 //   … --online                        with the web's data too (heights, live streets and houses): slower, and it may be down
-//   … --renderer webgpu               the same with WebGPU (B1674)
+//   … --renderer webgpu               the same with WebGPU (B1674); CHANNEL=chrome before it: in the installed Chrome
 //   … --root <worktree>                  another copy of the game; --json file: the results as data
 // It ends with 1 when it heard an error: a page error, a broken part of a tile (public/tile-guard.js), a tile that never
 // stood, a hook that threw, a failed request. Warnings are listed only.

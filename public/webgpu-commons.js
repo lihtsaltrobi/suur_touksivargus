@@ -37,6 +37,20 @@ export function put(data,at,type,v){
   return changed
 }
 
+// A thing drawn for the first time shares its program with others, and its pictures began as those of whoever the program was
+// made for: three.js took them to the card, bound them, and only then looked which ones the thing itself has. The first
+// owner may be long gone, with its square of the city: its picture was made on the card once more and never let go (or
+// refused, where paper.js had emptied its canvas). So the thing's own are put in place before.
+export function ownPictures(bindings,textures){
+  const init=bindings._init
+  bindings._init=function(group){
+    const other=group.bindings.filter(b=>b.textureNode&&b.texture!==b.textureNode.value)
+    for(const b of other)b.texture=b.textureNode.value
+    init.call(this,group)
+    for(const b of other){b.version=b.texture.version;b.generation=textures.get(b.texture).generation}
+  }
+}
+
 // known(node): the name of a number that all programs share, or null. shared(node): an array that they share.
 // picture(node): a texture that they share. idle(node): an update that has nothing to do for a thing that has not changed.
 export function commons(W,renderer,{known,shared,picture,idle,passes}){
@@ -122,6 +136,7 @@ export function commons(W,renderer,{known,shared,picture,idle,passes}){
     if((nodes.getNodeFrameForRender(o).renderId!==last||had!==stats.numbers)&&users.has(o.getNodeBuilderState().updateNodes)){this.getForRender(o);refresh(o)}
     return update.call(this,o)
   }
+  ownPictures(bindings,renderer._textures)
   const needs=nodes.needsRefresh
   nodes.needsRefresh=function(o){
     const m=o.getMonitor()
