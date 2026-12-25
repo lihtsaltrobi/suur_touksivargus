@@ -144,6 +144,10 @@ Robi soov (#23482): kui põhilugu on läbi, läheb mäng edasi nagu GTA Online. 
 
 Vabad tegevused on avatud ka neile, kelle lugu on pooleli, välja arvatud kohad, mis loo lõpu ära räägiksid. 12 tundi seda ei sisalda.
 
+## Kui mehaanika on valimata
+
+Robi juhis (#23493): eeskujuks sobivad GTA ja Red Dead Redemption. Võtame sealt mängimise loogika (kuidas missioon algab, kontrollpunktid, vestlus sõidu ajal, varjumine, rööv ettevalmistusega, juhuslikud kohtumised tee ääres), mitte nimesid, tegelasi, teksti, muusikat ega kujundust.
+
 ## Kaart
 
 Robi soov (#23492).
