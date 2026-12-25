@@ -72,9 +72,6 @@ winter, next to WebGL (`dev/shots.mjs --renderer webgpu`, B1674; the same headle
 
 - **No environment map** (surfaces out of the sun and glass are darker and bluer; wet streets and roofs do not mirror the sky).
   By day and by night this is now the largest difference.
-- **Dotted soft shadow edges**: three.js's own shadow node still turns its samples by a noise at every pixel; the even kernel of
-  B1318 (`shadow-rules.js` `patchSoft`) is GLSL.
-- **No shadows beyond the near map** (`csm.js`): see row 2's table of the shader chunks.
 - **The first picture takes much longer**: see "The cost" in row 2.
 - **Motes and splashes are one pixel** (`motes.js`, `splash.js`, the bar's bubbles): WebGPU has no `gl_PointSize`.
 
@@ -151,7 +148,7 @@ They reach only WebGL programs by themselves. For each the way into node materia
 | `main.js`, `tone.js` (`tone-rules.js`) | the roll-off and the other curves | **works**: the bridge takes the curve in use out of the chunk. Another choice in the Controls panel builds the programs anew, as in WebGL. Neutral, the stand-in of B1673, had made every shaded place nearly black |
 | `cloudshade.js` | cloud shadows on the sun's light | **works**: a light node of our own (`Sun`) multiplies the sun by the same map |
 | `back-light-rules.js` | the lit edge and the glow of thin things against the sun (its hooks: `back-light.js`) | left: its light chunk is not taken over, so the materials look as they did without it; a light node beside `Sun` could add it |
-| `csm.js` | the further shadow cascades | left: three.js's `CSMShadowNode` on `light.shadow.shadowNode`, or the same three maps in one shadow node; the wrapped `shadowMap.render` does nothing under WebGPU |
+| `csm.js` | the sun's shadow maps | **works** (`webgpu-shadows.js`): `csm.js` decides for both renderers what goes into which map and when (near map with its kept still part, further maps); under WebGPU they are drawn before the scene's first picture of a frame, and one text (`shadow-rules.js` `nodeGlsl`, the same `csmShadow` as in WebGL) reads them. No light stands in the scene for a further map |
 | `skylight.js` | the environment map | left for row 5 (`PMREMGenerator`) |
 
 ### The cost
@@ -294,7 +291,7 @@ are not in the vendored module and would give another picture and a second copy 
 | --- | --- | --- |
 | `bloom.js` | bloom, the tone and colour of the picture | ported |
 | `taa.js` | smoothing over time, alone or with MSAA | ported |
-| `ao.js` | ambient occlusion | ported (without the open-sky shade of the far shadow maps, as they are not there) |
+| `ao.js` | ambient occlusion | ported |
 | `volfog.js` | light and sun shafts in the mist | ported |
 | `exposure.js`, `flare.js` | metered exposure, the sun flare's sight of the sun | ported |
 | `focus.js`, `talk-focus.js` | depth of field | ported |
@@ -335,7 +332,7 @@ ones; B2002 below solves that). How much a submit costs on a player's own driver
 
 ### Left for row 5 (B1677)
 
-In this order: the environment map; the far shadow maps and the lit edges (`csm.js`,
+In this order: the environment map; the lit edges (
 `back-light.js`); halved frames; points larger than a pixel;
 and a check on real computers (AMD, Intel, a Mac, a phone): everything here was seen on one card in headless Chromium.
 

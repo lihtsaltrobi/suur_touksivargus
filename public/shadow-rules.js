@@ -309,6 +309,46 @@ const swap=(chunk,a,b)=>{
   if(!chunk.includes(a))throw Error('B1805: three.js shadow chunk changed: '+a)
   return chunk.replace(a,()=>b)
 }
+// B1674: the same under WebGPU, whose lighting is three.js's nodes and not these chunks (webgpu-shadows.js): one text, with
+// a function of its own for each map, as WGSL hands no depth texture round the way GLSL does. csmSet: a map's normal bias, bias,
+// radius and strength. specs: the cascades in use, the near one first.
+export function nodeGlsl(specs){
+  let s=pars
+  const put=(from,to,some=true)=>{if(some&&!s.includes(from))throw new Error('csm: '+from);s=s.replaceAll(from,to)}
+  put('uniform mat4 directionalShadowMatrix[ NUM_DIR_LIGHT_SHADOWS ];','')
+  put('directionalShadowMatrix[','csmMatrix[');put('vDirectionalShadowCoord[ 0 ]','csmAt')
+  put('DirectionalLightShadow csmS','vec4 csmS');put('directionalLightShadows[','csmSet[')
+  put('dot( directionalLights[ 0 ].direction, viewMatrix[ 1 ].xyz )','csmWay.y')
+  for(let i=0;i<4;i++){
+    put(`getShadow( directionalShadowMap[ ${i} ], csmS.shadowMapSize, csmS.shadowIntensity, csmS.shadowBias, csmS.shadowRadius, csmC )`,`csmShade${i}( csmC )`)
+    put(`texture( directionalShadowMap[ ${i} ], csmC.xyz / csmC.w + vec3( 0.0, 0.0, csmS.shadowBias ) )`,`textureLod( csmMap${i}, csmC.xyz / csmC.w + vec3( 0.0, 0.0, csmS.y ), 0.0 )`,i>0)
+  }
+  put('csmS.shadowNormalBias','csmS.x');put('csmS.shadowRadius','csmS.z');put('csmS.shadowIntensity','csmS.w')
+  const maps=specs.map(({size},i)=>`uniform sampler2DShadow csmMap${i};
+float csmTap${i}( vec2 at, vec2 by, vec4 c ) { return textureLod( csmMap${i}, vec3( at + by, c.z + dot( csmLean, at + by - c.xy ) ), 0.0 ); }
+float csmShade${i}( vec4 c ) {
+	vec4 own = csmSet[ ${i} ], shadowCoord = vec4( c.xyz / c.w, 1.0 );
+	shadowCoord.z += own.y;
+	float shadow = 1.0, shadowRadius = own.z;
+	vec2 shadowMapSize = vec2( ${size.toFixed(1)} );
+	if ( shadowCoord.x >= 0.0 && shadowCoord.x <= 1.0 && shadowCoord.y >= 0.0 && shadowCoord.y <= 1.0 && shadowCoord.z <= 1.0 ) {
+		${soft.replaceAll('csmTap( shadowMap, ',`csmTap${i}( `)}
+	}
+	return mix( 1.0, shadow, own.w );
+}`).join('\n')
+  return `uniform mat4 csmMatrix[ ${specs.length} ];
+uniform vec4 csmSet[ ${specs.length} ];
+uniform vec3 csmWay;
+vec2 csmLean = vec2( 0.0 );
+vec4 csmAt = vec4( 0.0 );
+float csmLit = 1.0;
+${maps}
+${s}
+void main() {
+	csmAt = csmMatrix[ 0 ] * vec4( cameraPosition + ( vec4( geometryPosition + geometryNormal * csmSet[ 0 ].x, 0.0 ) * viewMatrix ).xyz, 1.0 );
+	csmLit = csmShadow( geometryPosition, geometryNormal, dot( geometryNormal, ( viewMatrix * vec4( csmWay, 0.0 ) ).xyz ) );
+}`
+}
 export const patchPars=chunk=>chunk.includes('csmShadow')?chunk:patchSoft(swap(chunk,carried,one))+pars
 export const patchVertexPars=chunk=>swap(chunk,carried,one)
 const each=`			shadowWorldPosition = worldPosition + vec4( shadowWorldNormal * directionalLightShadows[ i ].shadowNormalBias, 0 );

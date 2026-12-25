@@ -33,10 +33,10 @@ let whole=(()=>{try{return fullScene(localStorage.getItem('nearShadow'),location
 // Makes the cascades the tier the game starts on asks for, behind the sun, and takes over the drawing of the shadow
 // maps of the scene. Returns the cascades' lights.
 export function cascades(scene,sun,renderer){
-  // WebGPURenderer never calls the drawing below (docs/webgpu-migration.md): a further light would only cost it samples.
-  built=isWebGPU(renderer)?[near]:cascadesFor(level())
+  const gpu=isWebGPU(renderer)
+  built=cascadesFor(level())
   sun.shadow.camera.userData.cascade=0
-  if(!isWebGPU(renderer))slimColor(sun.shadow) // B1982
+  if(!gpu)slimColor(sun.shadow) // B1982
   for(let i=1;i<built.length;i++){
     const s=built[i],light=new T.DirectionalLight(0x000000,0)
     light.name='Varjukaskaad '+i
@@ -44,25 +44,38 @@ export function cascades(scene,sun,renderer){
     light.shadow.mapSize.set(s.size,s.size);light.shadow.radius=s.radius
     Object.assign(light.shadow.camera,{left:-s.reach,right:s.reach,top:s.reach,bottom:-s.reach})
     light.shadow.camera.userData.cascade=i
-    slimColor(light.shadow)
-    scene.add(light)
+    if(!gpu){slimColor(light.shadow);scene.add(light)} // B1674: WebGPU reads the further maps without a light in the scene
     parts.push({light,spec:s,last:null,on:false,list:[]})
     stats.cascades.push({calls:0,triangles:0,draws:0})
   }
-  const sm=renderer.shadowMap,draw=sm.render,info=renderer.info.render
+  // B1674: what differs between the two: how a map is drawn from a list, and how the kept picture is laid under it.
+  const own=gpu?renderer.sunShadows([{light:sun,spec:near},...parts]):null
+  const sm=renderer.shadowMap,render=sm.render,info=renderer.info.render
+  const draw=own?own.draw:(lights,root,camera)=>render.call(sm,lights,root,camera)
   // The far maps are drawn from this stand-in for the scene, holding only their casters.
   const only={visible:true,layers:new T.Layers(),children:[],traverse:f=>scene.traverse(f)}
   const casters=nearOf=nearCasters(scene)
   stats.near.casters=casters.stats
   let found=[],foundAt=-gather,placed=-1
-  const nearList=[],others=[],dueList=[],lit=[],moving=[],layer=keptDepth(renderer)
-  sm.render=function(lights,root,camera){
+  const nearList=[],others=[],dueList=[],lit=[],moving=[],layer=own?own.layer:keptDepth(renderer)
+  if(own){
+    // The maps are drawn once a frame, before the first picture of the scene in it.
+    const all=[sun,...parts.map(p=>p.light)];let at=-1
+    scene.onBeforeRender=(r,s,camera)=>{
+      if(renderer.info.frame===at||!sm.enabled||!sun.castShadow)return
+      at=renderer.info.frame;maps(all,camera);own.tell()
+    }
+  }else sm.render=function(lights,root,camera){
     wholeScene() // B1982: three.js has found what is in the picture
     if(!this.autoUpdate&&!this.needsUpdate)return // B1982: the rest of a picture (slices.js)
-    if(root!==scene||!lights.length)return draw.call(this,lights,root,camera)
+    if(root!==scene||!lights.length)return draw(lights,root,camera)
+    maps(lights,camera)
+  }
+  function maps(lights,camera){
+    const root=scene
     nearList.length=dueList.length=0
     for(const l of lights)if(!l.shadow.camera.userData.cascade)nearList.push(l)
-    const keep=!whole&&!w?.game&&!isWebGPU(renderer)?keptFor(G.quality):null
+    const keep=!whole&&!w?.game?keptFor(G.quality):null
     if(parts.length){
       snapSun(sun)
       if(keep)anchor(sun,keep,layer.ready(sun.shadow.map))
@@ -71,8 +84,8 @@ export function cascades(scene,sun,renderer){
     }
     let a=info.calls,t=info.triangles
     // The sun's own map from its casters; any other light that casts (none now) by the whole scene.
-    const idle=!this.enabled||!this.autoUpdate&&!this.needsUpdate||!sun.shadow.autoUpdate&&!sun.shadow.needsUpdate
-    if(whole||idle||!nearList.includes(sun))draw.call(this,nearList,root,camera)
+    const idle=!sm.enabled||!gpu&&!sm.autoUpdate&&!sm.needsUpdate||!sun.shadow.autoUpdate&&!sun.shadow.needsUpdate
+    if(whole||idle||!nearList.includes(sun))draw(nearList,root,camera)
     else{
       others.length=0
       for(const l of nearList)if(l!==sun)others.push(l)
@@ -84,13 +97,13 @@ export function cascades(scene,sun,renderer){
         const stand=casters.list(sun,frame,moving,held.renew),list=stand.children
         if(held.renew){
           if(!kitsCast(G.quality)){let n=0;for(const o of list)if(!o.userData.facadeKit)list[n++]=o;list.length=n}
-          draw.call(this,[sun],stand,camera)
+          draw([sun],stand,camera)
         }
         list.length=0;for(const o of moving)list.push(o)
-        layer.under(sun.shadow.map,held.renew,()=>draw.call(this,[sun],stand,camera))
+        layer.under(sun.shadow.map,held.renew,()=>draw([sun],stand,camera))
       })
-      else draw.call(this,[sun],casters.list(sun,frame),camera)
-      if(others.length)draw.call(this,others,root,camera)
+      else draw([sun],casters.list(sun,frame),camera)
+      if(others.length)draw(others,root,camera)
     }
     stats.near.calls=info.calls-a;stats.near.triangles=info.triangles-t
     if(dueList.length){
@@ -102,7 +115,7 @@ export function cascades(scene,sun,renderer){
         // What casts only far off (trees with none near) casts here.
         for(const o of list)if(!o.castShadow){o.castShadow=true;lit.push(o)}
         a=info.calls;t=info.triangles
-        try{draw.call(this,[part.light],only,camera)}
+        try{draw([part.light],only,camera)}
         finally{for(const o of lit)o.castShadow=false;lit.length=0}
         const s=stats.cascades[parts.indexOf(part)];s.calls=info.calls-a;s.triangles=info.triangles-t;s.draws++
         list.length=0

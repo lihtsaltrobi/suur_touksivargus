@@ -12,6 +12,7 @@
 import * as T from './vendor/three.module.min.js'
 import {preprocess,translate,packVaryings,SPLIT} from './glsl-wgsl.js'
 import {top} from './cloudshade-rules.js'
+import {sunShadows} from './webgpu-shadows.js'
 
 const library={MeshStandardMaterial:'standard',MeshPhysicalMaterial:'physical',MeshLambertMaterial:'lambert',MeshPhongMaterial:'phong',MeshBasicMaterial:'basic',MeshDepthMaterial:'depth'}
 export const canPatch=type=>type in library
@@ -390,7 +391,26 @@ export function install(W,renderer){
   const endOf=(fog,look)=>{const k=fog+look;let n=ends.get(k);if(!n)ends.set(k,n=new End(fog,look));return n}
   // The clouds' shadows on the sun's light (cloudshade.js, whose own lines sit in WebGL's light chunk): its map and
   // numbers, read from the same objects. Only the sun and its (black) cascades cast shadows.
+  // B1674: the city's sun is shaded by csm.js's maps (webgpu-shadows.js), read by a text of ours that stands before the light.
+  class Shade extends Part{
+    static get type(){return 'ShadePart'}
+    get prefix(){return 'c'}
+    get part(){return 'shade'}
+  }
+  let shade=null,shadeNodes=null
+  renderer.sunShadows=parts=>{
+    shade=sunShadows(W,renderer,parts);shadeNodes={}
+    const t=shade.program.fragment;for(const n in t.uniforms)shadeNodes[n]=uniformNode({uniforms:shade.uniforms,shared:shade.uniforms},n,t.uniforms[n])
+    return shade
+  }
   class Sun extends W.DirectionalLightNode{
+    setupShadow(b){
+      if(this.light!==shade?.sun)return super.setupShadow(b)
+      if(!b.renderer.shadowMap.enabled)return
+      b.stack.addToStack(new Shade(shade.program,'fragment',[0],pick(shade.program.fragment,{geometryPosition:['vec3',positionView],geometryNormal:['vec3',TSL.normalView],viewMatrix:['mat4',cameraViewMatrix],cameraPosition:['vec3',cameraPosition]}),null,shadeNodes))
+      this.baseColorNode??=this.colorNode
+      this.colorNode=this.baseColorNode.mul(expression('c_csmLit','float'))
+    }
     setupDirect(b){
       const d=super.setupDirect(b),{cloudMap,cloudShade}=T.UniformsLib.lights,lightColor=T.ShaderChunk.near_lights?d.lightColor.mul(expression('n_roomIn','float').oneMinus()):d.lightColor
       if(!cloudMap||!this.light.castShadow)return {...d,lightColor}
