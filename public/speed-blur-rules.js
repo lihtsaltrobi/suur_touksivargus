@@ -15,7 +15,7 @@ export const EASE=.08 // seconds the speed is smoothed over
 export const FADE=.25 // seconds in and out when something else than the speed switches it
 export const TAPS=9
 export const LONGEST=.035 // of the picture's height: no streak is longer
-export const MOST=6 // boxes that go their own way
+export const MOST=8 // boxes: what one is in (up to four) and the nearest others
 export const HOLD=10 // seconds its picture is kept after the last use: a stop at the lights does not make it anew
 
 export const strength=v=>{const t=Math.max(0,Math.min(1,(v-SLOW)/(FULL-SLOW)));return t*t*(3-2*t)}
@@ -24,11 +24,12 @@ export const fits=({carried,city,game,scene,modal,phone,flying,aiming,down,far})
   !!carried&&!!city&&!game&&!scene&&!modal&&!phone&&!flying&&!aiming&&!down&&!(far>30)
 export const step=(t,on,dt)=>Math.max(0,Math.min(1,t+(on?dt:-dt)/FADE))
 // The velocity v {x,y,z} of what was at `at` and is now at (x,y,z), smoothed; false: a leap, and it starts from rest.
-export function follow(v,at,x,y,z,dt){
+// known false: seen for the second time only, so its speed is taken as it is.
+export function follow(v,at,x,y,z,dt,known=true){
   const dx=x-at.x,dy=y-at.y,dz=z-at.z;at.x=x;at.y=y;at.z=z
   if(!(dt>0))return true
   if(!(Math.hypot(dx,dy,dz)<=LEAP*dt)){v.x=v.y=v.z=0;return false}
-  const k=1-Math.exp(-dt/EASE)
+  const k=known?1-Math.exp(-dt/EASE):1
   v.x+=(dx/dt-v.x)*k;v.y+=(dy/dt-v.y)*k;v.z+=(dz/dt-v.z)*k
   return true
 }

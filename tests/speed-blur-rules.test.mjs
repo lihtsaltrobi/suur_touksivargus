@@ -37,6 +37,12 @@ test('the speed is the same at any frame rate, and a leap leaves nothing',()=>{
 // A camera at the origin that looks along -z: clip x = X/tan/aspect, y = Y/tan, w = -Z.
 const W=1920,H=1080,tan=Math.tan(30*Math.PI/180),aspect=W/H
 const seen=(X,Y,Z,v)=>{const w=-Z;return streak([X/tan/aspect/w,Y/tan/w],w,[v[0]*SHUTTER/tan/aspect,v[1]*SHUTTER/tan,-v[2]*SHUTTER],W,H)}
+test('B1310: who is seen for the second time has its speed at once; the car ahead at one\'s own speed is sharp, an oncoming one streaks more',()=>{
+  const v={x:0,y:0,z:0};follow(v,{x:0,y:0,z:0},0,0,-.25,1/60,false);near(v.z,-15,1e-9)
+  const by=(mine,other)=>Math.hypot(...seen(2.5,-1,-12,[0,0,mine-other]))
+  assert.equal(by(-20,-20),0);assert.ok(by(-20,14)>by(-20,0)*1.4);assert.ok(by(-20,-14)<by(-20,0)*.5)
+  assert.match(file('speed-blur.js'),/other>=0&&other!=own/) // none runs into the road or into another
+})
 test('driving ahead: the edges streak away from the middle, the road ahead and the far houses hardly move',()=>{
   const v=[0,0,-20]
   const [x,y]=seen(5,-2,-8,v);assert.ok(x>10&&y<-4) // the kerb beside, outward and down

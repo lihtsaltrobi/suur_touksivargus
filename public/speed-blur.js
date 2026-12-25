@@ -4,12 +4,14 @@
 // One full-screen pass after the TAA (bloom.js hands over the finished picture and the city's depth as it does to focus.js):
 // from a pixel's distance and the vehicle's way in SHUTTER seconds follows how far that point streaks. Under a pixel it is
 // left as it is; else a few taps along the streak, without those that lie on what is sharp, so no halo of the own vehicle
-// runs into the road. On foot, at rest, slow, aiming, in a menu, a scene of the story or with the phone's camera open nothing is
+// runs into the road. B1310: the nearest vehicles streak by their own way less one's own: the car ahead that keeps one's speed
+// stays sharp, an oncoming one streaks twice as far as a parked one, and none of them runs into the road either. On foot, at rest, slow, aiming, in a menu, a scene of the story or with the phone's camera open nothing is
 // drawn and the picture ends where it did before.
 import {T} from './art.js'
 import {modes,labels,known,active,storeKey,SHUTTER,TAPS,MOST,HOLD,strength,fits,step,follow,roomOf,glsl} from './speed-blur-rules.js'
 import {speedBlur} from './bloom.js'
 import {boxOf} from './taa-movers-rules.js'
+import {movers} from './taa-movers.js'
 import {able} from './focus.js'
 import {level} from './quality.js'
 import {early,off} from './precompile.js'
@@ -32,13 +34,14 @@ const many=make=>Array.from({length:MOST},make)
 const material=new T.ShaderMaterial({depthTest:false,depthWrite:false,toneMapped:false,
   vertexShader:'void main(){gl_Position=vec4(position.xy,0.,1.);}',
   uniforms:{src:{value:null},depthMap:{value:null},marks:{value:null},size:{value:new T.Vector2()},clip:{value:new T.Vector2()},world:{value:new T.Vector3()},
-    boxes:{value:0},toLocal:{value:many(()=>new T.Matrix4())},hull:{value:many(()=>new T.Vector4())},farthest:{value:0}},
+    boxes:{value:0},toLocal:{value:many(()=>new T.Matrix4())},hull:{value:many(()=>new T.Vector4())},about:{value:many(()=>new T.Vector4())},go:{value:many(()=>new T.Vector3())},farthest:{value:0}},
   fragmentShader:`uniform sampler2D src,marks;uniform highp sampler2D depthMap;uniform vec2 size,clip;uniform vec3 world;
-uniform int boxes;uniform mat4 toLocal[${MOST}];uniform vec4 hull[${MOST}];uniform float farthest;
+uniform int boxes;uniform mat4 toLocal[${MOST}];uniform vec4 hull[${MOST}],about[${MOST}];uniform vec3 go[${MOST}];uniform float farthest;
 ${glsl}
 // Which box a point lies in, -1: it stands in the world.
 int whose(vec2 at,float d){
   if(d<farthest)for(int i=0;i<boxes;i++){
+    if(any(lessThan(at,about[i].xy))||any(greaterThan(at,about[i].zw)))continue;
     vec4 l=toLocal[i]*vec4(at,d*2.-1.,1.);l/=l.w;vec4 b=hull[i];
     if(l.y>=b.y&&l.y<=b.w&&abs(l.x)<=b.x&&abs(l.z)<=b.z)return i;
   }
@@ -46,16 +49,24 @@ int whose(vec2 at,float d){
 }
 void main(){
   ivec2 p=ivec2(gl_FragCoord.xy),hi=ivec2(size)-1;vec4 c=vec4(texelFetch(src,p,0).rgb,1.);gl_FragColor=c;
-  float d=texelFetch(depthMap,p,0).x;vec2 at=gl_FragCoord.xy/size*2.-1.;
-  vec2 v=streak(at,along(d),world);
+  // The nearest of the pixel and its four neighbours: the smoothed edge of a post has the post's colour over the sky's
+  // depth, and left as it was it stood as a thin sharp line round the streak.
+  float d=texelFetch(depthMap,p,0).x;
+  for(int i=0;i<4;i++)d=min(d,texelFetch(depthMap,clamp(p+(i<2?ivec2(i*2-1,0):ivec2(0,i*2-5)),ivec2(0),hi),0).x);
+  vec2 at=gl_FragCoord.xy/size*2.-1.;
+  int own=whose(at,d);vec2 v=streak(at,along(d),own<0?world:go[own]);
   // Names and bubbles leave a mark in the alpha of the city's picture (prims-art.js words).
-  if(dot(v,v)<1.||texelFetch(marks,p,0).a<.75||whose(at,d)>=0)return;
+  if(dot(v,v)<1.||texelFetch(marks,p,0).a<.75)return;
+  // Whether a box lies on the way at all: most of the picture asks no further.
+  bool near=false;vec2 wide=abs(v)/size;
+  for(int i=0;i<boxes;i++)near=near||all(greaterThan(at+wide,about[i].xy))&&all(lessThan(at-wide,about[i].zw));
   float turn=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
   // As light, near enough (a lamp streaks bright, not grey).
   vec3 sum=c.rgb*c.rgb;float n=1.;
   for(int i=0;i<${TAPS};i++){
     vec2 q=gl_FragCoord.xy+v*((float(i)+turn)/${TAPS}.-.5);ivec2 t=clamp(ivec2(q),ivec2(0),hi);
-    if(texelFetch(marks,t,0).a<.75||whose(q/size*2.-1.,texelFetch(depthMap,t,0).x)>=0)continue;
+    int other=near?whose(q/size*2.-1.,texelFetch(depthMap,t,0).x):-1;
+    if(other>=0&&other!=own||texelFetch(marks,t,0).a<.75)continue;
     vec3 s=textureLod(src,q/size,0.).rgb;sum+=s*s;n+=1.;
   }
   gl_FragColor=vec4(sqrt(sum/n),1.);
@@ -91,25 +102,55 @@ onFrame(598.2,dt=>{
 })
 
 const vp=new T.Matrix4(),inverse=new T.Matrix4(),at=new T.Matrix4(),v=new T.Vector4(),ahead=new T.Vector3()
-// The boxes of what the player is in, which stays sharp: the vehicle with who rides it, the sections of a bus or a train,
-// the trailer. A matrix each, from the picture into the thing's own frame.
-function add(world,box){
+// A box: a matrix from the picture into the thing's own frame, the part of the picture it takes, and the way go it streaks
+// (none: what the player is in, which stays sharp).
+const corner=new T.Vector4(),whole=new T.Matrix4()
+function add(world,box,go){
   const u=material.uniforms,n=u.boxes.value;if(n>=MOST)return
   u.toLocal.value[n].copy(world).invert().multiply(inverse);u.hull.value[n].set(box.x,box.floor,box.z,box.high)
+  if(go)u.go.value[n].copy(go);else u.go.value[n].set(0,0,0)
+  const f=u.about.value[n].set(2,2,-2,-2);whole.multiplyMatrices(vp,world)
+  for(let i=0;i<8;i++){
+    corner.set(i&1?box.x:-box.x,i&2?box.high:box.floor,i&4?box.z:-box.z,1).applyMatrix4(whole)
+    if(corner.w<=.05){f.set(-2,-2,2,2);break}
+    const x=corner.x/corner.w,y=corner.y/corner.w;f.set(Math.min(f.x,x),Math.min(f.y,y),Math.max(f.z,x),Math.max(f.w,y))
+  }
+  if(f.x>1||f.y>1||f.z<-1||f.w<-1)return
   const e=world.elements,reach=Math.hypot(e[12]-camera.position.x,e[13]-camera.position.y,e[14]-camera.position.z)+Math.hypot(box.x,box.z,box.high)
   state.reach=Math.max(state.reach,reach);u.boxes.value=n+1
 }
-const placed=(x,y,z,a)=>at.makeRotationY(a).setPosition(x,y,z)
+// What the player is in: the vehicle with who rides it, the sections of a bus or a train, the trailer.
+const mine=new Set(),placed=(x,y,z,a)=>at.makeRotationY(a).setPosition(x,y,z)
 function own(){
+  mine.clear()
   const v=G.passenger
   if(v){
+    for(const o of v.parts)mine.add(o)
     const near=v.parts.map(o=>({o,d:Math.hypot(o.position.x-camera.position.x,o.position.z-camera.position.z)})).sort((a,b)=>a.d-b.d)
     for(const {o} of near.slice(0,4))add(o.matrixWorld,{x:1.72,floor:.06,z:v.k.length/2+.45,high:4.4})
     return
   }
   const id=p.seat?p.seat.with:'me',o=G.actors.get(id),type=p.seat?w.others.find(q=>q.id===id)?.ride||'Car':p.ride
+  if(o)mine.add(o).add(o.bike||o)
   if(o)add((o.bike||o).matrixWorld,roomOf(boxOf(type),!enclosed(type)))
   for(const q of G.trailers||[])if(q.mine)add(placed(q.box.x,q.pieces[0]?.y??p.y,q.box.z,q.box.a),{x:q.box.w/2+.2,floor:.06,z:q.box.d/2+.3,high:4.3})
+}
+// B1310: the others near by (taa-movers.js: the nearest ones, with their boxes), each followed from picture to picture.
+const ways=new WeakMap(),go=new T.Vector3()
+let turn=0
+function others(s){
+  const now=G.elapsed
+  turn++
+  for(const q of movers()){
+    if(mine.has(q.o))continue
+    const e=q.o.matrixWorld.elements,w=ways.get(q.o)
+    if(!w||w.turn<turn-1&&now-w.t>.2){ways.set(q.o,{at:{x:e[12],y:e[13],z:e[14]},v:{x:0,y:0,z:0},t:now,turn,known:false});continue}
+    if(now>w.t){w.known=follow(w.v,w.at,e[12],e[13],e[14],now-w.t,w.known);w.t=now}
+    w.turn=turn
+    if(!w.known)continue
+    v.set((state.v.x-w.v.x)*s,(state.v.y-w.v.y)*s,(state.v.z-w.v.z)*s,0).applyMatrix4(vp)
+    add(q.o.matrixWorld,q.box,go.set(v.x,v.y,v.w))
+  }
 }
 speedBlur.wanted=()=>state.amount>0
 speedBlur.target=(width,height)=>{
@@ -124,7 +165,7 @@ speedBlur.apply=(depth,to,city)=>{
   vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);inverse.copy(vp).invert()
   u.src.value=pic.texture;u.depthMap.value=depth;u.marks.value=city;u.size.value.set(pic.width,pic.height);u.clip.value.set(camera.near,camera.far)
   v.set(state.v.x*s,state.v.y*s,state.v.z*s,0).applyMatrix4(vp);u.world.value.set(v.x,v.y,v.w)
-  u.boxes.value=0;state.reach=0;own();state.boxes=u.boxes.value
+  u.boxes.value=0;state.reach=0;own();others(s);state.boxes=u.boxes.value
   // The depth of the picture past which no box reaches.
   camera.getWorldDirection(ahead).multiplyScalar(state.reach+1).add(camera.position).applyMatrix4(vp);u.farthest.value=ahead.z*.5+.5
   renderer.setRenderTarget(to);renderer.render(flat,eye)
