@@ -10,6 +10,7 @@
 import {T} from './art.js'
 import {modes,labels,known,active,storeKey,SHUTTER,TAPS,MOST,HOLD,strength,fits,step,follow,roomOf,glsl} from './speed-blur-rules.js'
 import {speedBlur} from './bloom.js'
+import {isWebGPU} from './renderer-rules.js'
 import {boxOf} from './taa-movers-rules.js'
 import {movers} from './taa-movers.js'
 import {able} from './focus.js'
@@ -81,6 +82,7 @@ let pic=null,used=0
 function release(){pic?.dispose();pic=null}
 // Its program behind the loading screen, for the screen and for a picture (between.js), not in the first fast second.
 function prepare(){
+  if(isWebGPU(renderer))return // B1676: there a program is made by its first drawing
   const own=renderer.getRenderTarget()
   off(()=>renderer.compile(flat,eye))
   renderer.setRenderTarget(null)
@@ -162,7 +164,9 @@ speedBlur.target=(width,height)=>{
 }
 speedBlur.apply=(depth,to,city)=>{
   const u=material.uniforms,s=SHUTTER*state.amount
-  vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);inverse.copy(vp).invert()
+  vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
+  if(renderer.glDepth)vp.premultiply(renderer.glDepth) // B1676: WebGPU: the pass counts in GLSL's depth
+  inverse.copy(vp).invert()
   u.src.value=pic.texture;u.depthMap.value=depth;u.marks.value=city;u.size.value.set(pic.width,pic.height);u.clip.value.set(camera.near,camera.far)
   v.set(state.v.x*s,state.v.y*s,state.v.z*s,0).applyMatrix4(vp);u.world.value.set(v.x,v.y,v.w)
   u.boxes.value=0;state.reach=0;own();others(s);state.boxes=u.boxes.value
