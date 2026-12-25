@@ -24,7 +24,10 @@ export function bubble(actor,text,long=2.4,owner=actor,voiced=false){
   if(list.length>=most)return false
   const el=element();el.textContent=text;el.hidden=true
   // As wide as its rows need: about 32 letters to a row, so a short line leaves no empty sides.
-  el.style.width=text.length>30?(text.length/Math.ceil(text.length/32)*.57+3.1).toFixed(1)+'em':''
+  // Rows of its own (the verses of rap.js) stay whole where the screen has room.
+  const rows=text.split('\n'),longest=Math.max(...rows.map(r=>r.length))
+  el.classList.toggle('rows',rows.length>1)
+  el.style.width=rows.length>1?(longest*.57+3.1).toFixed(1)+'em':text.length>30?(text.length/Math.ceil(text.length/32)*.57+3.1).toFixed(1)+'em':''
   list.push({el,actor,owner,until:performance.now()/1000+long,w:0,h:0,at:''})
   if(voiced)speak(text,actor)
   return true

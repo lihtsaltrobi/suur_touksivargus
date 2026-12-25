@@ -151,6 +151,7 @@ export function connect(player,event,onContact,notice){
     if(m.thief){net.thief=m.thief;net.onThief?.(m.thief)} // B1521: the shared shoplifter
     if(m.kevadtuli){net.kevadtuli=m.kevadtuli;net.onKevadtuli?.(m.kevadtuli)} // B883: the spring bonfire on Stroomi rand
     if(m.standup){if(m.standup.guests)net.standup=m.standup;net.onStandup?.(m.standup)} // B1908: the players' own standups in the morning ring
+    if(m.rap){if(m.rap.votes)net.rap=m.rap;net.onRap?.(m.rap)} // B1654: the rap battle's votes and who is on its stage
     if(m.houseLift){Object.assign(net.houseLift??={},m.houseLift);net.onHouseLift?.(m.houseLift)} // B1968: the shared lifts
     if(m.santa){if('lag' in m.santa)net.santa=m.santa;net.onSanta?.(m.santa)} // B1937: Santa's sleigh
     if(m.cityrun)net.onCityRun?.(m.cityrun) // B1942: the city run's starts, ghost and results (run.js)

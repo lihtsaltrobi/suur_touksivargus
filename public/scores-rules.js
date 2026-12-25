@@ -25,6 +25,7 @@ export const games={
   'blocks-streak':{name:'Klotsisõda · võite järjest',unit:'n',min:1,max:500,plugin:'blocks',server:true}, // B1941: counted by the server (server/blocks.mjs)
   eksam:{name:'Inimkonna viimane eksam',unit:'%',min:10,max:100},
   singalong:{name:'Kõik koos ja mööda · hääli saalis',unit:'n',min:10,max:200,plugin:'rahvamaja',server:true}, // B1928: judged by the server (server/singalong.mjs)
+  rap:{name:'Räpilahing · võite',unit:'n',min:1,max:100000,server:true}, // B1654: counted by the server (server/msg/rap.mjs)
   tiibvari:{name:'Tiibvari · punktilend',unit:'p',min:1,max:790,server:true}, // B1944: judged by the server (server/glider-course.mjs)
   kala:{name:'Kalapüük · suurim kala',unit:'kg',min:.01,max:50,server:true} // B1943: weighed by the server (server/msg/fishing.mjs)
 }

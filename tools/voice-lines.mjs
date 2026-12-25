@@ -11,6 +11,7 @@ import {talks} from '../public/chats-talk.js'
 import {more as office} from '../public/office-talk-rules.js'
 import {voiced as laulasmaa} from '../public/laulasmaa-rules.js'
 import {voiced as standup} from '../public/standup-lines.js'
+import {voiced as rap} from '../public/rap-lines.js'
 import {voiced as piro} from '../public/piro-rules.js'
 import {voiced as clubGirls} from '../public/club-girls-rules.js'
 import {voiced as daam} from '../public/daam-rules.js'
@@ -116,6 +117,8 @@ export function collect(dir=join(root,'public')){
   for(const {voice,text} of piro){const id=voiceId(text);if(!seen.has(id))seen.set(id,{id,text:voiceText(text),speaker:'piro:'+voice,voice,file:'public/piro-rules.js'})}
   // B1908: the morning ring in front of the office, each line in its speaker's voice.
   for(const {voice,text} of standup){const id=voiceId(text);if(!seen.has(id))seen.set(id,{id,text:voiceText(text),speaker:'standup:'+voice,voice,file:'public/standup-lines.js'})}
+  // B1654: long: the seconds of a rapper's bar, which a recording has to fit.
+  for(const {voice,text,long} of rap){const id=voiceId(text);if(!seen.has(id))seen.set(id,{id,text:voiceText(text),speaker:'rap:'+voice,voice,file:'public/rap-lines.js',...long&&{long}})}
   // B1576: the girls in the clubs (a woman's voice) and the boyfriend who turns up (a man's).
   for(const {text,voice} of clubGirls){const id=voiceId(text);if(!seen.has(id))seen.set(id,{id,text:voiceText(text),speaker:'club-girls:'+voice,voice,file:'public/club-girls-rules.js'})}
   // B1595: the band Pudelipost at Võsu, each line in its speaker's voice (Liis a woman's, the men m and m2).

@@ -32,6 +32,7 @@ export const job=id=>all.get(id)||null
 // Reasons of an earning that are not work to go to: why each is not in the book. tests/job-book.test.mjs fails for a reason
 // that is neither here nor in an entry's earns.
 export const exempt={
+  rap:'a few euros for a turn on the stage of the rap battle, once a show (B1654)',
   game:'an untagged change',server:'the friends of an MP have their own app',
   care:'a chance meeting on the street',favour:'a chance meeting on the street',event:'a chance street event',gang:'a chance clash on the road',hitch:'a chance hitchhiker',
   finns:'a chance meeting by the harbour',seaboss:'an event everyone is told about when it starts',canvass:'found on the street: the bus moves about',

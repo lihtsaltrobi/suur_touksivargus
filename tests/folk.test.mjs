@@ -36,6 +36,7 @@ const exceptions={
   'mob.js':[1,'the boss and his men go through one enlist()'],
   'parnu.js':[1,'the ice cream seller stands closed in behind the dark window of the kiosk and is never seen'],
   'police-play.js':[3,'officers have their own hits (hitOfficer)'],
+  'rap-art.js':[1,'the crowd of the rap battle, which rap.js hands over once it is sewn together'],
   'road-art.js':[1,'the passers-by themselves (weapons-play.js, melee.js, rides.js)'],
   'staff.js':[1,room],
   'sync.js':[1,'the players'],

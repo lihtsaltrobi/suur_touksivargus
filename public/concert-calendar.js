@@ -7,6 +7,7 @@ import {stage as elva,acts,show as elvaShow,nextShow as elvaNext} from './plugin
 import {name as fireName,place as firePlace,site as fireSite,at as fireAt,upcoming as fireNext} from './kevadtuli-rules.js' // B883
 import {name as stadiumName,band,middle as stadiumMiddle,evening as noepEvening,concertOn,nextShow as stadiumNext,price} from './stadium-rules.js'
 import {show as evening,hall,marker as hallAt,startsAt as hallHour,showAt,nextShow as hallNext} from './plugins/rahvamaja/rules.js' // B1928
+import {middle as rapAt,moment as rapNow,times as rapTimes,nextStart as rapNext} from './rap-rules.js' // B1654
 
 export const regulars=[
   {id:'singalong',who:evening+' · laula kaasa',where:hall,icon:'🎙',x:hallAt.x,z:hallAt.z,when:'iga linnaõhtu '+hallHour/60+'.00 · tasuta',
@@ -19,6 +20,8 @@ export const regulars=[
     on:ms=>!!elvaShow(ms/1000)?.live,open:ms=>!!elvaShow(ms/1000),next:ms=>elvaNext(ms/1000)*1000},
   {id:'kevadtuli',who:fireName+' · lõke, ringtants ja vorst',where:firePlace,icon:'🔥',x:fireSite.x,z:fireSite.z,when:'iga tund :26 · too puid',
     on:ms=>fireAt(ms).phase!=='rest',open:ms=>fireAt(ms).phase!=='rest',next:ms=>fireNext(ms)},
+  {id:'rap',who:'Räpilahing · Killustik ja Trahvi-Triinu',where:'Linnahalli esine',icon:'🎤',x:rapAt.x,z:rapAt.z,when:'iga linnapäev 15.00 ja 21.00 · tasuta',
+    on:ms=>rapNow(ms)?.t>=0&&rapNow(ms).t<rapTimes.free,open:ms=>!!rapNow(ms),next:ms=>rapNext(ms)},
 ]
 // What plays at ms, for a list of "now on".
 export const playing=ms=>regulars.filter(r=>r.on(ms))

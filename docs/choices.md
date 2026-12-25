@@ -83,6 +83,7 @@ the last line of each names the answers that were not given. On a phone six or m
 | `favours` | 1 | a passer-by's favour: take it or not | a | done | a person asks |
 | `favours-play` | 2 | the favour's own questions on the way | a | done | the giver or the person found speaks |
 | `favours-play` | 1 | the ringing phone in the hand: what to say | b | at hand | the phone is in the hand, not a face |
+| `rap` | 2 | the rap battle: whose side one's hands are on; the answer to a rapper, four a round | a | done | the host and the rapper ask (B1654); by the clock, the city goes on |
 | `standup` | 1 | the morning standup: what one says | a | done | Tabeli-Tiiu asks (B1972); the ring is seen all the while |
 | `rooms` | 1 | flat 62: own flat or a visit | b | B1968 | the door plates beside the door |
 | `busride` | 2 | a ticket on the Vikerrong, a tram or a bus | b | at hand | the validator by the door could be touched |
