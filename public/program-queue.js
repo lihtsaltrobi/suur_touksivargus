@@ -3,24 +3,32 @@
 // waits for that one, and with it everything that is drawn, the game too; but it came after all of the game's that were
 // asked for before it. At the start of play those are nearly two hundred: 0.8 s of standstill on a computer, and on an Xbox,
 // it seems, the ten seconds after which the browser takes the graphics process for hung and ends it.
-// So the rest wait here for their turn and some of the threads stay free. three.js asks a program whether it is built (KHR_
+// So the large ones (the lit materials, up to 5 s of a thread each) wait here for their turn and some of the threads stay
+// free; the small ones are soon done and go straight on: kept back too, they made the loading a third longer. three.js asks a program whether it is built (KHR_
 // parallel_shader_compile) and is told no meanwhile; any other question, or a drawing, sends it off at once as before.
+// Only on an Xbox (main.js): elsewhere that standstill passes unseen behind the loading screen, and with fewer threads at
+// it the first start at full graphics takes 15 -> 21 s.
 const COMPLETION=0x91B1
-export const room=threads=>Math.max(2,Math.floor((threads||4)/2))
+export const large=25000 // letters of its two shaders
+export const room=threads=>Math.max(2,(threads||4)-3)
 export function queue(gl,most=room(globalThis.navigator?.hardwareConcurrency),later=f=>setTimeout(f,40)){
   if(!gl?.linkProgram||!gl.getExtension?.('KHR_parallel_shader_compile'))return null
   const waiting=new Set(),busy=new Set(),stats={most,held:0,longest:0,hurried:0}
-  const link=gl.linkProgram,ask=gl.getProgramParameter
+  const link=gl.linkProgram,ask=gl.getProgramParameter,source=gl.shaderSource,attach=gl.attachShader
+  const letters=new WeakMap(),size=new WeakMap()
+  gl.shaderSource=(shader,text)=>{letters.set(shader,text.length);source.call(gl,shader,text)}
+  gl.attachShader=(p,shader)=>{size.set(p,(size.get(p)||0)+(letters.get(shader)||0));attach.call(gl,p,shader)}
   let due=false
   const send=p=>{waiting.delete(p);busy.add(p);link.call(gl,p)}
-  // Asks the oldest first and no further than the first that is not built: each question waits for its answer.
+  // All that are there are asked: a slow one in front must not keep the free places from the rest.
   const turn=()=>{
     if(gl.isContextLost()){waiting.clear();busy.clear();return}
-    for(const p of busy){if(!ask.call(gl,p,COMPLETION))break;busy.delete(p)}
+    for(const p of busy)if(ask.call(gl,p,COMPLETION))busy.delete(p)
     for(const p of waiting){if(busy.size>=most)break;send(p)}
   }
   const wake=()=>{if(due||!waiting.size)return;due=true;later(()=>{due=false;turn();wake()})}
   gl.linkProgram=p=>{
+    if((size.get(p)||0)<large)return link.call(gl,p)
     if(busy.size<most&&!waiting.size)return send(p)
     waiting.add(p);stats.held++;stats.longest=Math.max(stats.longest,waiting.size);wake()
   }

@@ -65,6 +65,7 @@ import {viewNow} from './view-clock.js' // B1635
 import {webgpu,choice as gpuChoice} from './renderer.js' // B1673
 import {shaderChecks,canvasOptions,canvasAAKey,isWebGPU} from './renderer-rules.js' // B1686, B1707
 import {queue} from './program-queue.js'
+import {strong} from './quality-rules.js'
 import {sentBy} from './sign-atlas.js' // B1732
 import {refill} from './paper.js' // B1982
 import {pad,glyph} from './rumble.js' // B1982
@@ -106,7 +107,7 @@ let renderer=gpuTry.renderer
 // B1707: no multisampling nor depth on the canvas itself; the picture comes to it already smoothed (renderer-rules.js).
 if(!renderer)try{renderer=new T.WebGLRenderer({canvas,...canvasOptions((()=>{try{return localStorage.getItem(canvasAAKey)}catch{return null}})()),powerPreference:'high-performance'})}
 catch(e){gpuNote('Brauser ei luba praegu 3D-graafikat. Sulge teised mänguga vahelehed või taaskäivita brauser ja proovi uuesti.');throw e}
-if(!isWebGPU(renderer))queue(renderer.getContext()) // B1982: only so many at the driver at once
+if(!isWebGPU(renderer)&&strong(location.search,navigator.userAgent))queue(renderer.getContext()) // B1982: an Xbox: only so many at the driver at once
 share({canvas,renderer});sentBy(renderer) // tone.js toneMapping() below asks which renderer it is
 // B1686: no synchronous shader log reads for players (renderer-rules.js shaderChecks); debug-gate.js turns them on.
 if(renderer.debug)renderer.debug.checkShaderErrors=shaderChecks(location.search,(()=>{try{return localStorage.getItem('shaderChecks')}catch{return null}})())
