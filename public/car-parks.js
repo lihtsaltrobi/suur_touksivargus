@@ -12,6 +12,7 @@ import {onYard} from './fuel-yard-rules.js'
 import {covered} from './balta.js'
 import {waterbed} from './sea.js'
 import {inside,distance} from './shapes.js'
+import {within} from './roadway.js'
 import {parkingHouses} from './parking-house.js'
 import {layDepots} from './depot-yard.js' // B1790
 import {terrain} from './streets.js'
@@ -28,12 +29,17 @@ const middle=r=>[r.reduce((s,p)=>s+p[0],0)/r.length,r.reduce((s,p)=>s+p[1],0)/r.
 const granite=0xa8a7a2,mulch=0x4f4132,leaves=0x3b7031
 // Built after the houses and before the streets, so that trees and lamps keep off the places.
 export function* carParks(t){
-  parkingHouses(t)
+  const floors=parkingHouses(t)
   const built=(x,z)=>Math.hypot(x,z)<40&&grounds(...along(x,z))||kept(t,x,z)&&!onLandmark(t.marks||[],x,z)
   t.lots=[];t.lotTrees=[]
+  // B2009: in an open car park a car stands under the storeys (parkHouse), clear of the posts.
+  const walled=(x,z,r)=>t.solids.some(b=>!b.parkHouse&&inside(b,x,z,r))
   // A feature with a yard of its own there has laid its ground already.
   const rings=outlines(t.parking,t.x,t.z).filter(ring=>!built(...middle(ring))),ways=[...t.ways,...t.reach||[]]
   for(const ring of rings)t.lots.push({ring})
+  // B2009: the floor of an open car park, also the part of one that reaches in from the next tile: each lays its own half.
+  for(const b of t.solids)if(b.beyond&&b.parkHouse)floors.push(b.line)
+  for(const ring of floors)if(!rings.some(r=>within([...r,r[0]],...middle(ring))))t.lots.push({ring:ring.slice(0,-1)})
   layDepots(t) // B1790
   // B1758: the asphalt and the lines under the columns of Toompuiestee 35; its cars are the tile's rides (office-lot.js).
   if(!t.x&&!t.z){
@@ -52,7 +58,7 @@ export function* carParks(t){
       // B1287: not the same body and paint as the car in the bay before. B1538: the car of the place as it was
       // before its row stepped back for a hedge, so the same cars stand there.
       const home=r.back?{...q,x:q.x+r.nose[0]*r.back,z:q.z+r.nose[1]*r.back}:q
-      const car=parkedBeside(home,before);if(!car||t.solids.some(b=>inside(b,q.x,q.z,1.7))||t.rides.some(v=>Math.hypot(v.x-q.x,v.z-q.z)<4))continue
+      const car=parkedBeside(home,before);if(!car||walled(q.x,q.z,1.7)||t.rides.some(v=>Math.hypot(v.x-q.x,v.z-q.z)<4))continue
       if(r.back){car.x-=r.nose[0]*r.back;car.z-=r.nose[1]*r.back}
       car.use=use;car.rank=rankOf(home.x,home.z) // B1693
       car.y=t.height(car.x,car.z)+.09;list.push(prev=car)
@@ -92,7 +98,7 @@ const plain=['Car','Estate']
 // the features' ground and the cars already there; each keeps the verges' trees and lamps off its place (clear).
 function* kerbside(t,built,present,clear){
   const others=[...t.ways,...t.reach||[]],loops=rings(t.ways),box=[t.x-150,t.z-150,t.x+150,t.z+150]
-  const houses=t.solids.filter(b=>b.line)
+  const houses=t.solids.filter(b=>b.line&&!b.beyond)
   const front=(x,z,nx,nz)=>houses.some(b=>inside(b,x+nx*9,z+nz*9,9))
   // B1964: nor right before a door by a narrow pavement.
   const doors=t.kits?.entrances||[]

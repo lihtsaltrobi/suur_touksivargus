@@ -105,6 +105,9 @@ import {labelsAt} from './areas.js'
 import {tagsOf} from './ads-rules.js'
 import {officeSteps} from './office-lot.js'
 import {carParks} from './car-parks.js'
+import {join,nextDoor,part as apart} from './next-door.js' // B2009
+import {openHouse} from './parking-house-rules.js'
+import {ownShelter} from './stop-spots.js'
 import {streetAtms} from './street-atms.js' // B1909
 import {bank as stoneBank} from './boulders.js' // B2006
 import {stony} from './boulders-rules.js'
@@ -117,7 +120,8 @@ export {local,barber} from './office-lot.js'
 // Where the ambulance brings a knocked-out player: in front of the hospital door.
 export {hospital} from './service-places.js'
 // B1416: why a mapped block does not stand, or '' when it does (the debug inspector shows the reason).
-export function dropped(tile,{line,h,holes},streets){
+export function dropped(tile,b,streets,asPark=false){
+  let {line,h,holes}=b
   if(line.length<4||h<=0)return 'pole kuju ega kõrgust'
   if(nearArch(tile,{line,holes}))return 'laulukaar on peal (B1469)'
   // B951: the road wins over a mapped house a street runs through, where the live map says that
@@ -142,6 +146,8 @@ export function dropped(tile,{line,h,holes},streets){
     const u=line.reduce((a,p)=>a+p[0],0)/line.length,v=line.reduce((a,p)=>a+p[1],0)/line.length
     if(tile.fuel.some(f=>covers(f,u,v)))return 'tankla plats'
   }
+  if(!asPark&&openHouse(tile,b))return 'avatud parkimismaja (B2009)' // parking-house.js draws it
+  if(!b.beyond&&ownShelter(tile,b))return 'bussiootekoda ise (B2009)'
   return ''
 }
 const stands=(tile,b,streets)=>!dropped(tile,b,streets)
@@ -176,7 +182,10 @@ function churchOf(tile,line){
 }
 function* footprint(tile,b,streets,step){
   let {line,h,holes,old,cover}=b
-  if(!stands(tile,{line,h,holes},streets))return
+  if(!stands(tile,b,streets)){
+    if(openHouse(tile,b)&&!dropped(tile,b,streets,true))tile.openParks.push(b) // B2009
+    return
+  }
   let [x,z]=line[0]
   h=castleHeight(line,h)
   // B1284: a house on sloping ground stands on its uphill side (contact-rules.js plinthOf); facades.js draws the plinth
@@ -489,7 +498,7 @@ export function city(root,plugins,warm=()=>()=>true){
       t.depots=tile.depots?.map(homeOf)||[] // B1790
       t.marks=marks(tile) // B1414: big buildings drawn from landmarks.json
       t.parking=tile.parking // B959
-      t.station=tile.station;t.sources.tile=tile.blocks;t.sources.ways=tile.ways
+      t.station=tile.station;t.sources.tile=tile.blocks;t.sources.over=tile.over;t.sources.ways=tile.ways
       // B1037: rounded street bends. The streets just past the tile (reach) come along, so the join keeps
       // shared nodes put and the traffic network runs on across the seam.
       // B1670: a tile worker has joined them already (tile-prep-rules.js), where the browser has workers.
@@ -587,7 +596,7 @@ export function city(root,plugins,warm=()=>()=>true){
     t.kits.ways=[...t.ways,...t.reach||[]].filter(w=>w.name) // B1763: the streets, for the corner a shop's boards leave to their names
     const tagged=new Map()
     t.kits.tags=(x,z)=>{const k=Math.floor(x/30)+','+Math.floor(z/30);if(!tagged.has(k))tagged.set(k,tagsOf(labelsAt(t.areas||[],x,z)));return tagged.get(k)} // B1283
-    t.plates=[];t.numbered=[]
+    t.plates=[];t.numbered=[];t.openParks=[]
     const fitted=model.attach(t,G.quality) // B1534: only the visible bridge details change
     if(!t.painting?.sea)bay(t) // B1728: else once its shore comes with the ground's paint (painted())
     yield* steps(t,'tiigid',pondSteps(t));part(t,'veesillad',()=>waterBridges(t,fitted)) // B1500: a deck and railings for a bridge over water
@@ -647,12 +656,13 @@ export function city(root,plugins,warm=()=>()=>true){
     for(const f of t.fuel)if(Math.round(f[0]/300)*300===t.x&&Math.round(f[1]/300)*300===t.z&&!t.solids.some(b=>inside(b,f[0],f[1],2)))part(t,'tankla',()=>fuelStation(t,f,solid,burned,clock),{x:f[0],z:f[1]})
     yield
     if(t.atms?.length){part(t,'pangaautomaadid',()=>streetAtms(t));yield} // B1909: after what has walls, before the cars and the street's things, which make room
-    yield* steps(t,'parklad',carParks(t)) // B959, B1443
+    const beside=part(t,'naaberruutude majad',()=>nextDoor(t,mergeBlocks,dropped))||[];yield // B2009: so that no car or post stands in a house of the next tile
+    join(t,beside);yield* steps(t,'parklad',carParks(t));apart(t) // B959, B1443
     yield
     if(t.yards){part(t,'tanklate õued',()=>yards(t));yield} // B1774
     if(t.painting?.stone)yield* steps(t,'sillutis',until(()=>painted(t)),{keep:true}) // B1276: what grows by the streets keeps off the stone
     yield* steps(t,'majanumbrid',houseSigns(t));delete t.numbered;yield // B1763: before the posts, which stand where no house says the names
-    yield* steps(t,'tänavad',roads(t,heightAt,stolen,fallen,walls,watched),{keep:true})
+    join(t,beside);yield* steps(t,'tänavad',roads(t,heightAt,stolen,fallen,walls,watched),{keep:true});apart(t)
     yield* steps(t,'fassaadid',t.faces.meshes(t.g),{keep:true});yield
     yield* steps(t,'vanalinna majad',t.old.meshes(t.g),{keep:true});delete t.faces;delete t.old;yield
     {const spots=t.keep.filter(k=>k[3]!=='car');part(t,'poesildid',()=>t.kits.signs.finish(t.g,spots));yield;yield* steps(t,'fassaadide detailid',t.kits.meshes(t.g,spots),{keep:true})} // B1964: a car at the kerb takes no door off the house behind it

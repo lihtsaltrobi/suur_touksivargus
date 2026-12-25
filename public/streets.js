@@ -847,7 +847,7 @@ export function pavement(t,{snow=seasonCover.snow.value>0}={}){
   const housesNear=(x0,z0,x1,z1)=>{
     if(!homes){
       homes=new Map()
-      for(const b of t.solids||[])if(b.line?.length>2&&b.minX!=null)for(let i=Math.floor(b.minX/20);i<=Math.floor(b.maxX/20);i++)for(let j=Math.floor(b.minZ/20);j<=Math.floor(b.maxZ/20);j++){const k=i*65536+j;if(!homes.has(k))homes.set(k,[]);homes.get(k).push(b)}
+      for(const b of t.solids||[])if(b.line?.length>2&&b.minX!=null&&!b.beyond&&!b.parkHouse)for(let i=Math.floor(b.minX/20);i<=Math.floor(b.maxX/20);i++)for(let j=Math.floor(b.minZ/20);j<=Math.floor(b.maxZ/20);j++){const k=i*65536+j;if(!homes.has(k))homes.set(k,[]);homes.get(k).push(b)}
     }
     const out=new Set()
     for(let i=Math.floor(x0/20);i<=Math.floor(x1/20);i++)for(let j=Math.floor(z0/20);j<=Math.floor(z1/20);j++)for(const b of homes.get(i*65536+j)||[])out.add(b)

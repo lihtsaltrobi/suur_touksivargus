@@ -140,6 +140,8 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
   part(t,'valgusfoorid',()=>lightArt(t.g,t.signals,(x,z)=>terrain(t,x,z))) // and the poles with their lamps
   t.yields=crossings.yields
   for(const y of t.yields)for(const q of y.points)q.y=terrain(t,q.x,q.z)+.08
+  // B2009: a zebra on a floor of a car park house has no sign: it would stand in the solid house.
+  crossings.signs=crossings.signs.filter(q=>!t.solids.some(b=>b.line&&inside(b,q.x,q.z,.1)))
   const zebraSigns=part(t,'ülekäigu märgid',()=>signArt(t.g,crossings.signs,(x,z)=>terrain(t,x,z)))||null
   t.crossWalks=crossings.walks
   yield

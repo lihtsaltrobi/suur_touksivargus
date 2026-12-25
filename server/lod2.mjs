@@ -94,7 +94,7 @@ export async function lod2Elsewhere(i,j,E,N,get){
   if(!db)useLod2Cache()
   const ok=await Promise.all(zips.map(z=>ensure(z,E,N,get)))
   if(!ok.some(Boolean))return null
-  const lists=zips.map((z,n)=>ok[n]?JSON.parse(read.get(z+'|'+i+','+j)?.blocks??'[]'):[])
+  const lists=zips.map((z,n)=>ok[n]?rowOf(z,i,j)||[]:[])
   const blocks=withoutStations(i,j,mergeAreas(lists)) // B1888: no lift house where the game's ski lift stands
   return blocks.length?blocks:null
 }
@@ -102,6 +102,19 @@ export async function lod2Elsewhere(i,j,E,N,get){
 export async function lod2Tile(zip,i,j,E,N,get){
   if(!db)useLod2Cache()
   if(!await ensure(zip,E,N,get))return null
-  const row=read.get(zip+'|'+i+','+j)
-  return row?JSON.parse(row.blocks):null
+  return rowOf(zip,i,j)
+}
+// B2009: a house that reaches in from another tile is a bare outline in the table (land.mjs reaches()): its height (top) and
+// courtyards come from the row of the tile that has it, for what must keep out of it (public/next-door.js).
+function rowOf(zip,i,j){
+  const row=read.get(zip+'|'+i+','+j);if(!row)return null
+  const blocks=JSON.parse(row.blocks),rows=new Map(),same=(a,b)=>a.length===b.length&&a[0][0]===b[0][0]&&a[0][1]===b[0][1]&&a[1][0]===b[1][0]&&a[1][1]===b[1][1]
+  const home=(u,v)=>{const k=u+','+v;if(!rows.has(k)){const r=read.get(zip+'|'+k);rows.set(k,r?JSON.parse(r.blocks).filter(b=>!b.beyond):[])}return rows.get(k)}
+  return blocks.map(b=>{
+    if(!b.beyond)return b
+    const [u,v]=b.line[0].map(x=>Math.round(x/300));let own=home(u,v).find(o=>same(o.line,b.line))
+    // The steps of one house are all in the tile of the first of them.
+    for(let p=-1;p<=1&&!own;p++)for(let q=-1;q<=1&&!own;q++)own=home(u+p,v+q).find(o=>same(o.line,b.line))
+    return own?{...b,top:own.h,...own.holes&&{holes:own.holes},...own.step&&{step:own.step}}:b
+  })
 }

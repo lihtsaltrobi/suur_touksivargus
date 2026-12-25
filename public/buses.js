@@ -12,6 +12,7 @@ import {reach,claim,claimBoxes} from './transit-yield.js'
 import {kind as intercity} from './coach-art.js'
 import {trainKinds} from './trainride-art.js'
 import {covers as onLandmark} from './landmark-rules.js'
+import {stopSpot,clearStop} from './stop-spots.js'
 import {spot,quadOf,materialOf,hold} from './sign-atlas.js'
 import {signPixels} from './sign-atlas-rules.js'
 import {visit} from './flags-rules.js'
@@ -299,36 +300,10 @@ const badge={8:['KAUGLIIN','#3a2563'],1:['BUSS','#1f9e89'],2:['TROLL','#2d6fc8']
 // Each turns its sign to the nearest street and steps off the carriageway onto the pavement.
 export function* platforms(t,distance){
   t.platforms=[]
-  for(const [sx,sz,name,mode,shelter] of t.stops){
+  for(const [sx,sz,name,mode,mapped] of t.stops){
     if(late())yield
-    // B1454: a stop mapped inside a landmark (Taksopark in Kristiine keskus) looks up to 70 m for a street
-    // whose pavement, on either side, is clear of the mall and its car parks.
-    const walled=!!t.marks?.length&&onLandmark(t.marks,sx,sz),near=[]
-    for(const w of t.ways){
-      if(w.width<4)continue
-      const {line}=w
-      let best=walled?70:24,dir=null
-      for(let i=1;i<line.length;i++){
-        const [a,b]=line[i-1],dx=line[i][0]-a,dz=line[i][1]-b,len=Math.hypot(dx,dz)
-        if(len<.5)continue
-        const f=Math.max(0,Math.min(1,((sx-a)*dx+(sz-b)*dz)/len/len)),px=a+dx*f,pz=b+dz*f,d=Math.hypot(sx-px,sz-pz)
-        if(d<best){best=d;dir={dx:dx/len,dz:dz/len,px,pz,width:w.width,d}}
-      }
-      if(dir)near.push(dir)
-    }
-    near.sort((p,q)=>p.d-q.d)
-    let x=sx,z=sz,a=0
-    for(const dir of walled?near:near.slice(0,1)){
-      // Away from the road centre, at least to the kerb plus a metre.
-      let nx=-dir.dz,nz=dir.dx
-      if((sx-dir.px)*nx+(sz-dir.pz)*nz<0){nx=-nx;nz=-nz}
-      const out=walled?dir.width/2+1.3:Math.max(dir.d,dir.width/2+1.3)
-      const clear=(u,v)=>!walled||!onLandmark(t.marks,dir.px+u*out,dir.pz+v*out)
-      if(!clear(nx,nz)){nx=-nx;nz=-nz}
-      if(!clear(nx,nz))continue
-      x=dir.px+nx*out;z=dir.pz+nz*out;a=Math.atan2(-nx,-nz)
-      break
-    }
+    const q0=clearStop(t,stopSpot(t,[sx,sz]),!!mapped);if(!q0)continue // B2009: never in a house
+    const {x,z,a,shelter}=q0
     if(t.platforms.some(p=>Math.hypot(p.x-x,p.z-z)<4))continue
     if(t.marks?.length&&onLandmark(t.marks,x,z))continue // B1454: never a pole inside a mall's walls
     const g=group(t.g,x,t.height(x,z),z,a),[label,colour]=/^Suusabuss/.test(name)?['SUUSABUSS','#c2570f']:badge[mode]||badge[1]

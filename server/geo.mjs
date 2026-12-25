@@ -554,6 +554,22 @@ const mappedAt=latest(300,async(i,j)=>{
   const roads=approaches(await ownWays(i,j))
   return {roads:[...roads,...tracksAt(i,j).filter(l=>!(l.bridge&&l.bridge!=='no')).map(l=>[l.line||l,2.2]),...(trams.get(key)||[]).map(l=>[l.line||l,1.6])],houses:(tile.blocks||[]).map(b=>b.line)}
 })
+// B2009: the bundled houses of the eight tiles round a tile that reach into it (a house is in the tile of its first corner),
+// for the cars and street things of this one to keep out of (public/next-door.js).
+const housesAt=latest(300,async(i,j)=>{
+  const entry=archived(i,j),key=i+','+j;let blocks=entry&&(await cityTile(...entry)).blocks||[]
+  if(stationBlocks[key])blocks=[...blocks,...stationBlocks[key]]
+  if(stationHeights[key])blocks=fixHeights(blocks,stationHeights[key])
+  if(canopy.heights[key])blocks=fixHeights(blocks,canopy.heights[key])
+  return blocks.map(b=>{let [a,c,d,e]=[Infinity,Infinity,-Infinity,-Infinity];for(const [x,z] of b.line){a=Math.min(a,x);c=Math.min(c,z);d=Math.max(d,x);e=Math.max(e,z)}return {b,a,c,d,e}})
+})
+const REACH=2 // metres past the seam: a car by it is that wide
+async function reachingIn(i,j){
+  const x=i*300,z=j*300,out=[]
+  for(let u=-1;u<=1;u++)for(let v=-1;v<=1;v++)if(u||v)for(const {b,a,c,d,e} of await housesAt(i+u,j+v))
+    if(a<x+150+REACH&&d>x-150-REACH&&c<z+150+REACH&&e>z-150-REACH)out.push({line:b.line,h:b.h,...b.holes&&{holes:b.holes}})
+  return out
+}
 async function keptGround(i,j){
   const list=(await Promise.all([-1,0,1].flatMap(u=>[-1,0,1].map(v=>mappedAt(i+u,j+v))))).filter(Boolean),x=i*300,z=j*300
   const by=(line,r)=>{let [a,b,c,d]=[Infinity,Infinity,-Infinity,-Infinity];for(const [u,v] of line){a=Math.min(a,u);b=Math.min(b,v);c=Math.max(c,u);d=Math.max(d,v)}return a<x+150+r&&c>x-150-r&&b<z+150+r&&d>z-150-r}
@@ -603,6 +619,7 @@ export async function data(type,i,j){
     if(stationHeights[i+','+j])tile.blocks=fixHeights(tile.blocks,stationHeights[i+','+j])
     if(canopy.heights[i+','+j])tile.blocks=fixHeights(tile.blocks,canopy.heights[i+','+j])
     if(carParks[i+','+j])tile.parking=carParks[i+','+j]
+    const over=await reachingIn(i,j);if(over.length)tile.over=over // B2009
     const marks=landmarksNear(landmarkSource,landmarks,x,z)
     // B1548: the mapped churches as landmarks too, where no hand-made one stands.
     const churches=churchesNear(i,j,c=>!!landmarkSource[c.id]||landmarkReplaces(landmarks,c.line))

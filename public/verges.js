@@ -117,7 +117,7 @@ export function* growVerge(t,sites,inside,distance,clearVerge){
     if(kind==='school'){
       // Map a school or campus boundary to an accessible wall in this tile.
       let nearest=45,door
-      for(const b of t.solids)if(b.line&&b.h>ground(x,z)+3){
+      for(const b of t.solids)if(b.line&&!b.beyond&&!b.parkHouse&&b.h>ground(x,z)+3){
         const line=b.line
         for(let i=1;i<line.length;i++){
           const [a,c]=line[i-1],[d,e]=line[i],len=Math.hypot(d-a,e-c)
@@ -162,15 +162,20 @@ export function* growVerge(t,sites,inside,distance,clearVerge){
       }
     }
   }
+  const theirs=t.solids.filter(b=>b.beyond),mine=theirs.length?Object.create(t,{solids:{value:t.solids.filter(b=>!b.beyond)}}):t
   for(const [x,z,road] of sites){
     if(used.length>=24)break
     yield
     if(used.some(([u,v])=>Math.hypot(x-u,z-v)<12)||posts.some(([u,v])=>Math.hypot(x-u,z-v)<2))continue
-    if(!clearVerge(t,x,z)||t.rails.some(l=>distance(l,x,z,3)<3))continue
+    if(t.rails.some(l=>distance(l,x,z,3)<3))continue
+    // B2009: a place taken by a house of the next tile still counts, so that the lamps, benches and bins after it stay
+    // what and where they are.
+    const lost=!clearVerge(t,x,z);if(lost&&!(theirs.some(b=>inside(b,x,z,3))&&clearVerge(mine,x,z)))continue
     const kind=used.length%3
     // B1287: a bench or bin not in the paint of the nearest of its kind, and not quite square to the street.
     const taken=looks.filter(([k,u,v])=>k===kind&&Math.hypot(x-u,z-v)<furnitureReach).map(l=>l[3])
     const {look,turn}=furnitureLook(kind,x,z,taken),a=road+turn
+    if(lost){used.push([x,z]);looks.push([kind,x,z,look]);continue}
     // B1284: a bench or bin on a slope stands level on its highest foot; the others reach down to the ground.
     const feet=kind===1?benchFeet:kind===2?[[.27,0],[-.27,0],[0,.27],[0,-.27]]:[[0,0]]
     const level=levelOn(feet.map(([u,v])=>{const q=toWorld(x,z,a,u,v);return ground(q.x,q.z)}))
