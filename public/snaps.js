@@ -19,6 +19,7 @@ const filming=()=>phoneApp.open&&phoneApp.app==='camera'
 // Draw the rendered frame into a 480 px canvas and shrink the JPEG until it fits the limit.
 export function shoot(){
   draw() // B1309: with the bloom when it is on; the drawing buffer is fresh in this task, no preserveDrawingBuffer needed
+  renderer.oneSubmit?.send() // B2002: WebGPU: drawn now, not at the end of the frame
   const src=renderer.domElement,c=document.createElement('canvas')
   c.width=photo.width;c.height=Math.round(photo.width*src.height/src.width)
   c.getContext('2d').drawImage(src,0,0,c.width,c.height)

@@ -67,6 +67,7 @@ export function mirror(canvas,look,profile,renderer,full=false){
   const w=Math.floor(canvas.width*scale),h=Math.floor(canvas.height*scale)
   // B1707: in the bottom left corner of the game's canvas, 4× multisampled as the canvas itself no longer is (plain.js).
   plain(renderer,scene,camera,[0,0,w,h])
+  renderer.oneSubmit?.send() // B2002: WebGPU: drawn now, not at the end of the frame
   canvas.getContext('2d').drawImage(src,0,src.height-h,w,h,0,0,canvas.width,canvas.height)
   dispose(scene)
 }

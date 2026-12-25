@@ -42,7 +42,10 @@ export async function webgpu(canvas,options){
   }catch(e){console.warn('[renderer] WebGPURenderer init():',e)}
   const out=done(renderer)
   // B1674: the game's material patches (GLSL) reach the node materials through this. Never under WebGL.
-  if(out.renderer)(await import('./webgpu-patch.js')).install(W,renderer)
+  if(out.renderer){
+    (await import('./webgpu-patch.js')).install(W,renderer)
+    renderer.oneSubmit=(await import('./webgpu-queue.js')).oneSubmit(renderer.backend.device) // B2002
+  }
   if(!out.renderer&&renderer){
     try{renderer.dispose()}catch{}
     out.canvas=fresh(canvas)
