@@ -8,8 +8,9 @@ export function trafficObstacles(out,pool,players,tiles){
   for(const p of players)out.push(p)
   let n=0
   for(const t of tiles){
-    for(let i=0;i<t.walkers.length;i++)out.push(t.walkers[i].actor.position)
-    for(let i=0;i<t.cars.length;i++)if(!t.cars[i].stolen){
+    // B1674: nobody meets who is off the map (road-art.js puts them far away below the ground): over half of them all.
+    for(let i=0;i<t.walkers.length;i++){const q=t.walkers[i].actor.position;if(!(q.y<-50))out.push(q)}
+    for(let i=0;i<t.cars.length;i++)if(!t.cars[i].stolen&&!t.cars[i].off){
       const {actor,type,crash,speed,queued,mv}=t.cars[i],{x,y,z}=actor.position
       const car=pool[n++]??={ride:true,flow:true,x:.5,y:.5,z:.5,a:.5,v:.5,queued:false,tx:undefined,tz:undefined,hard:undefined,half:undefined}
       car.x=x;car.y=y;car.z=z;car.a=actor.rotation.y

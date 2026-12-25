@@ -130,8 +130,7 @@ export function contacts(){
   if(p.ride||p.seat||down()||G.push||aboard||climbing)return
   // Ambient traffic is simulated locally. The player's fall then travels
   // through the normal player snapshot, just like a fall from a roof.
-  for(const t of town.tiles.values())for(let i=0;i<t.cars.length;i++){
-    const {actor,type,stolen,speed,pursuit}=t.cars[i]
+  for(const {actor,type,stolen,speed,pursuit} of town.about.cars){
     if(stolen||Math.abs(actor.position.x-p.x)>3)continue
     if(distance(actor.position)>3)continue
     const impact=contact({...actor.position,a:actor.rotation.y,ride:type,speed:pursuit?7:speed},p)
@@ -527,23 +526,22 @@ export function spacePeople(){
   for(const chase of chases.values())for(const o of chase.officers)if(distance(o.position)<65)others.push(o.position)
   const people=[]
   for(const o of G.officers)if(distance(o.position)<65)people.push(o.position)
-  for(const t of town.tiles.values())for(let i=0;i<t.walkers.length;i++){
-    const {actor,id}=t.walkers[i]
+  for(const {actor,id} of town.about.walkers)
     if(Math.abs(actor.position.x-p.x)<65&&!reactions.has(id)&&distance(actor.position)<65)people.push(actor.position)
-  }
   const free=(q,r=.3)=>(x,z)=>G.walls.some(b=>b.h>q.y+.32&&inside(b,x,z,r)&&roof(b,x,z)>q.y+.32)||G.props.some(b=>b.h>q.y+.32&&inside(b,x,z,r))
   if(!p.ride&&!p.seat&&!down()){
     const blocked=free(p,WALL)
     for(const q of others)separate(p,q,blocked,net.id<q.id?-1:1)
     // B1554: a passer-by reeling from a blow and the local characters (local-npcs.js) do not step aside,
     // so the player stops against them instead of walking through.
-    for(const t of town.tiles.values())for(const {actor,id} of t.walkers)if(reactions.has(id)&&actor.visible&&distance(actor.position)<3)separate(p,actor.position,blocked)
+    if(reactions.size)for(const {actor,id} of town.about.walkers)if(reactions.has(id)&&actor.visible&&distance(actor.position)<3)separate(p,actor.position,blocked)
     for(const o of standing())if(!o.actor.carried&&distance(o.actor.position)<3)separate(p,o.actor.position,blocked)
     others.push(p)
   }
+  // B1674: the walls round one are asked about only when he stands too close to somebody (separate() asks the distance itself).
   for(const q of people){
-    const blocked=free(q)
-    for(const other of others)separate(q,other,blocked)
+    let blocked=null
+    for(const other of others){const x=q.x-other.x,z=q.z-other.z;if(x*x+z*z<.72*.72)separate(q,other,blocked??=free(q))}
     others.push(q)
   }
 }

@@ -80,7 +80,7 @@ onFrame(474,dt=>{
     if(!q||q.ride||q.seat||q.bus||q.swimming||q.heli||q.boat||o.pose||!close(o)||id==='me'&&!G.grounded)continue
     tread(id,o,dt)
   }
-  for(const t of town.tiles.values())for(const {actor,id} of t.walkers)if(actor.visible&&close(actor))tread('w'+id,actor,dt,.08)
+  for(const {actor,id} of town.about.walkers)if(actor.visible&&close(actor))tread('w'+id,actor,dt,.08)
   for(const [id,s] of walkers)if(s.frame!==G.elapsed)walkers.delete(id)
 })
 testApi({surface:{at:surfaceAt,get kind(){return ground.kind},get prints(){return laid},get shown(){return mesh?.count}}})

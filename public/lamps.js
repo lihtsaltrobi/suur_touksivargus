@@ -138,8 +138,8 @@ onSetup(()=>{
 const kindOf=(type,police,taxi,color)=>police?type==='Van'?'PatrolVan':'Patrol':taxi&&type==='Car'&&cabBody(color)||type
 // Everything with an engine running: {id, o the drawn group at pos, back its last section, kind, speed, wear}.
 // B1730: one list and its records, filled anew by each call, so read it at once and keep neither.
-// B1837: eight modules ask each frame: it is made for the first of them, again once the actors have moved (471), and for
-// one that asks for it `anew`. Between two frames it is the last one's.
+// B1837: eight modules ask each frame: it is made for the first of them that comes after the actors have moved (471) and
+// serves until then in the next frame. B1674: also the resolve of the picture (taa-movers.js) and lately() use that one.
 let madeAt=-1
 onFrame(471,()=>{madeAt=-1})
 const running=[],engines=[]
@@ -148,13 +148,13 @@ function engine(id,type,o,pos,kind,speed,wear,lamps,me,player,back,half){
   v.id=id;v.type=type;v.o=o;v.pos=pos;v.kind=kind;v.speed=speed;v.wear=wear;v.lamps=lamps;v.me=me;v.player=player;v.back=back;v.half=half
   running.push(v)
 }
-export function driven(anew=false){
-  if(!anew&&madeAt===G.elapsed)return running
+export function driven(){
+  if(madeAt===G.elapsed)return running
   madeAt=G.elapsed
   running.length=0
-  for(const t of town.tiles.values())for(const c of t.cars)if(!c.stolen&&c.actor.visible&&c.actor.position.y>-50)
+  for(const c of town.about.cars)if(!c.stolen&&c.actor.visible&&c.actor.position.y>-50)
     engine(c.id,c.type,c.actor,c.actor.position,kindOf(c.type,c.police||c.mupo,c.taxi,c.color),c.speed,0,c.lamps||0)
-  for(const t of town.tiles.values())for(const o of t.walkers)if(o.mount&&o.actor.visible&&!o.actor.userData.unseen) // B1393
+  for(const o of town.about.walkers)if(o.mount&&o.actor.visible&&!o.actor.userData.unseen) // B1393
     engine(o.id,o.mount.type,o.actor,o.actor.position,o.mount.type,o.mount.speed,0)
   for(const [id,o] of G.actors){
     const q=id==='me'?p:w.others.find(q=>q.id===id)
@@ -167,6 +167,9 @@ export function driven(anew=false){
   for(let i=running.length;i<engines.length&&engines[i].o;i++)engines[i].o=engines[i].pos=engines[i].back=null
   return running
 }
+// B1674: the last frame's list, for one that comes before the actors have moved and goes by where things were drawn last
+// anyway (skids.js); a new one when there was none a moment ago.
+export const lately=()=>madeAt>=0&&G.elapsed-madeAt<.2?running:driven()
 let bent=null;const moved=[0,0,0] // B1783: the dents of the car in turn: its lamps went in with its nose
 function halo(o,x,y,z,level,scale,color,grow=HEAD.grow){
   if(level<=0||count>=shown*4)return

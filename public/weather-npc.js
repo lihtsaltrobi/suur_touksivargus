@@ -234,7 +234,7 @@ onFrame(97,dt=>{
   }
   if(p.room!=='city'||!town?.tiles)return
   const px=p.x,pz=p.z,step=Math.min(dt,.1)
-  for(const t of town.tiles.values())for(const o of t.walkers){
+  for(const o of town.about.walkers){
     if(o.on===false||!o.actor.visible){if(o.weather?.umbrella)o.weather.umbrella.hand.visible=false;continue}
     dress(o,step,px,pz)
   }

@@ -2,7 +2,7 @@ import {T} from './art.js'
 import {lift,decal} from './road-layers.js'
 import {wheelSpots} from './tyres.js'
 import {shapeType} from './cab-body.js'
-import {driven} from './lamps.js'
+import {lately} from './lamps.js'
 import {surfaceAt} from './surface.js'
 import {wetness,hold} from './grip-rules.js'
 import {citySeconds} from './clock.js'
@@ -116,7 +116,7 @@ export function skidMarks(parent,count=most){
       }else forget(me)
       if(city){
         const cam=camera.position
-        for(const v of driven()){
+        for(const v of lately()){
           if(v.me||!wheelSpots[v.type]||Math.abs(v.pos.x-cam.x)>near||Math.abs(v.pos.z-cam.z)>near)continue
           const {t,place}=seen(v,dt)
           if(v.player&&G.actors.get(v.id)?.aloft){forget(t);continue}

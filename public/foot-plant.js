@@ -37,7 +37,7 @@ onFrame(474,()=>{
     const r=stand(o.body.userData.joints,o.position.x,o.position.y,o.position.z,o.rotation.y+(o.match?.on?o.body.rotation.y:0),o.match?.on)
     if(r){o.body.position.y=-r.drop;if(id==='me')mine=r}
   }
-  for(const t of town.tiles.values())for(const rec of t.walkers){
+  for(const rec of town.about.walkers){
     const o=rec.actor
     if(!o?.visible||rec.mount||o.position.distanceTo(camera.position)>near)continue
     const r=stand(o.userData.joints,o.position.x,o.position.y,o.position.z,o.rotation.y)

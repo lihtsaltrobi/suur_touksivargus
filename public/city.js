@@ -8,6 +8,7 @@ import {pushApart,streetEdges,splitLevels} from './road-joins.js'
 import {trafficObstacles} from './spacing.js'
 import {throngs} from './throng.js'
 import {jams} from './jams.js'
+import {turns,onMap} from './traffic-turns.js' // B1674
 import {nearby,stops,platform} from './rail.js'
 import {decksOf} from './platform-rules.js'
 import {fineGround,terrain,road,footing,datum,railHeight,tramHeight,prepareKerbs} from './streets.js'
@@ -753,7 +754,7 @@ export function city(root,plugins,warm=()=>()=>true){
   // Burned pump islands, by id, with the time they are back in service.
   const burned=new Map()
   let clock=0
-  const broken=new WeakSet()
+  const traffic=turns((t,e)=>fault(t,'liikleja',e)),about={walkers:[],cars:[]} // B1674
   const pumps=id=>[...tiles.values()].flatMap(t=>t.pumps).filter(q=>q.id===id)
   // Whether a trolley wire runs within r metres of a point.
   const wires=(x,z,r)=>(current(x,z)?.details||[]).some(([kind,a,b,u,v])=>kind==='wire'&&distance([[a,b],[u,v]],x,z)<r)
@@ -763,7 +764,7 @@ export function city(root,plugins,warm=()=>()=>true){
   const tramAt=(x,z,y)=>{const t=current(x,z);return t?tramHeight(t,x,z,y)||0:0}
   const transit=fleet(root,heightAt,wires,railAt,tramAt)
   const movers=[]
-  return {root,tiles,current,transit,movers,build(ms){if(owed){owed=false;construct(playerX,playerZ,undefined,ms)}},get ground(){return walls.ground},seen:watched,rush(on){rushing=!!on},sharing(on){sharing=on;return !!building&&!building.waiting},water:(x,z,least)=>swims(current(x,z),x,z,least),waterAt:(x,z)=>waterLevel(current(x,z),x,z),height:(x,z,y)=>current(x,z)?.height(x,z,y)||0,
+  return {root,tiles,current,transit,movers,about,build(ms){if(owed){owed=false;construct(playerX,playerZ,undefined,ms)}},get ground(){return walls.ground},seen:watched,rush(on){rushing=!!on},sharing(on){sharing=on;return !!building&&!building.waiting},water:(x,z,least)=>swims(current(x,z),x,z,least),waterAt:(x,z)=>waterLevel(current(x,z),x,z),height:(x,z,y)=>current(x,z)?.height(x,z,y)||0,
     steal(id){
       stolen.add(id)
       for(const t of tiles.values())for(const car of t.cars)if(car.id===id&&!car.stolen){car.stolen=true;dispose(car.actor)}
@@ -853,7 +854,8 @@ export function city(root,plugins,warm=()=>()=>true){
       const boxes=transit.boxes()
       throngs(tiles.values(),time,x,z) // B1475: which street walkers are out now
       jams(tiles,time,x,z,obstacles,watched,boxes) // B1192: the red lights' stop lines, and which cars are out now; B1190: a siren's claim in boxes
-      for(const t of tiles.values())for(const fn of t.traffic)if(!broken.has(fn))try{fn(time,x,z,obstacles,horn,boxes,players)}catch(e){broken.add(fn);fault(t,'liikleja',e)} // B1979: it stands still, the rest drive on
+      traffic.next();for(const t of tiles.values())traffic.run(t,time,x,z,obstacles,horn,boxes,players)
+      onMap(tiles.values(),about)
       obstacles.length=0
     }}
 }

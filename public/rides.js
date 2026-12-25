@@ -564,8 +564,7 @@ export function vehicleSolids(){
   for(const v of G.rides)if(Math.abs(v.x-p.x)<16&&Math.abs(v.z-p.z)<16)add(v.x,parked.get(v.id)?.position.y??floor(v.x,v.z),v.z,shapeType(v.type,v.taxi,v.color),v.a,undefined,'ride:'+v.id)
   for(const q of w.others)if(q.ride&&distance(q)<30)add(q.x,q.y,q.z,shapeType(q.ride,q.cab,q.color),q.a,undefined,'player:'+q.id)
   for(const [,{o,r}] of G.rolled)if(distance(o.position)<16)add(o.position.x,o.position.y,o.position.z,shapeType(r.type,r.taxi,r.color),o.rotation.y,undefined,'ride:'+r.id) // B1809
-  for(const t of town.tiles.values())for(let i=0;i<t.cars.length;i++){
-    const {actor,type,stolen,taxi,color}=t.cars[i]
+  for(const {actor,type,stolen,taxi,color} of town.about.cars){
     if(stolen||Math.abs(actor.position.x-p.x)>16)continue
     if(distance(actor.position)<16)add(actor.position.x,actor.position.y,actor.position.z,shapeType(type,taxi,color),actor.rotation.y,undefined,actor)
   }

@@ -28,7 +28,7 @@ onFrame(481,dt=>{
   if(w.game)return
   const now=G.elapsed,city=p.room==='city'&&!p.ride&&Number.isFinite(p.x)
   if(city){speed=was?paced(speed,Math.hypot(p.x-was.x,p.z-was.z),dt):0;was={x:p.x,z:p.z}}else was=null
-  for(const t of town.tiles.values())for(const o of t.walkers){
+  for(const o of town.about.walkers){
     if(!o.actor.visible||o.talking)continue
     const v=o.actor.position
     const near=city&&Math.abs(v.x-p.x)<greetNear&&Math.abs(v.z-p.z)<greetNear

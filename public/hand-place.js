@@ -30,7 +30,7 @@ onFrame(475,()=>{
     if(q.carry&&o.load)hold(o,o,o.body.userData.joints,'crate')
     else if(q.ride&&spot(q.ride,1))hold(o,o.bike||o,o.body.userData.joints,q.ride)
   }
-  for(const t of town.tiles.values())for(const rec of t.walkers){
+  for(const rec of town.about.walkers){
     const o=rec.actor
     if(rec.mount&&spot(rec.mount.type,1)&&o?.visible&&!o.userData.unseen&&close(o))hold(o,o,o.userData.joints,rec.mount.type)
   }

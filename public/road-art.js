@@ -353,7 +353,7 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
             if(car.crash){last=null;return}
             // B1192: off the road at this hour (jams.js): off the map while its route's clock runs on; it comes back
             // only where its route has it out of sight.
-            if(!walk&&car.on===false){if(!car.off){car.off=true;car.speed=0;car.queued=false;settle(car);actor.position.set(5e5,-60,0)}last=null;return}
+            if(!walk&&car.on===false){if(!car.off){car.off=true;car.speed=0;car.queued=false;settle(car);actor.position.set(5e5,-60,0)}last=null;return true} // B1674: true: nothing to do till it is sent out (traffic-turns.js)
             if(car.off){car.off=false;car.entering=!car.led?.show}
             // A shot walker lies as a body for a while and is hidden here meanwhile.
             if(walk&&fallen.has(id)){
@@ -361,13 +361,13 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
               fallen.delete(id);actor.visible=!!path
             }
             // B1475: indoors at this hour (throng.js): off the map, its route and its clock run on.
-            if(walk&&rec.on===false&&!rec.talking){if(!away){away=true;actor.visible=false;actor.position.set(5e5,-60,0)}return}
+            if(walk&&rec.on===false&&!rec.talking){if(!away){away=true;actor.visible=false;actor.position.set(5e5,-60,0)}return true}
             if(away){away=false;actor.visible=!!path}
             if(walk&&planned!==walls.version&&walls.left>0&&!rec.talking){ // B1837: looked at only while a turn is left
               if(!walls.stale(legs,planned))planned=walls.version
               else if(walls.turn()){plan();actor.visible=!!path}
             }
-            if(!path){actor.position.set(5e5,-60,0);return} // no room to walk here
+            if(!path){actor.position.set(5e5,-60,0);return true} // no room to walk here
             // B1837: out of the picture and away from the player, on a slow tier: moved on every few frames.
             if(last!==null&&px!==undefined&&!rec.talking&&rests(G.quality,actor.userData.unseen,(actor.position.x-px)**2+(actor.position.z-pz)**2,time-last,skipped,G.halved)){skipped++;return}
             skipped=0
@@ -563,14 +563,14 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
             t.animals.push(friend)
             t.traffic.push((time,px,pz,obstacles,horn,boxes,players)=>{
               // B1475: indoors with its walker.
-              if(rec.on===false){if(!gone){gone=true;pet.visible=false;pet.position.set(5e5,-60,0)}return}
+              if(rec.on===false){if(!gone){gone=true;pet.visible=false;pet.position.set(5e5,-60,0)}return true}
               if(gone){gone=false;pet.visible=!!trail}
               if(known!==walls.version&&walls.left>0&&!walls.stale(legs,known))known=walls.version
               if(known!==walls.version&&walls.turn()){
                 known=walls.version;const o={wall:walls.along(legs),crossings:t.crossWalks,onRoad:surface.under},way=walking.plan(legs,{...o,extra:1.1})||walking.plan(legs,{...o,extra:.2})
                 trail=way&&sampler(way,pace);pet.visible=!!trail
               }
-              if(!trail){pet.position.set(5e5,-60,0);return}
+              if(!trail){pet.position.set(5e5,-60,0);return true}
               // B1837: as its walker does: out of the picture and away from the player it is moved on every few frames.
               if(friend.last!==null&&px!==undefined&&rests(G.quality,pet.userData.unseen,(pet.position.x-px)**2+(pet.position.z-pz)**2,time-friend.last,rested,G.halved)){rested++;return}
               rested=0
