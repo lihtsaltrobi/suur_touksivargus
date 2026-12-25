@@ -25,6 +25,32 @@ export function wgslType(t){
 const types=new Set(['void','float','int','uint','bool','vec2','vec3','vec4','ivec2','ivec3','ivec4','uvec2','uvec3','uvec4','bvec2','bvec3','bvec4','mat2','mat3','mat4','sampler2D','sampler2DShadow'])
 const skipWords=new Set(['highp','mediump','lowp','precise'])
 
+// The value of a constant expression in numbers: '1&&(3>=2)'. Worked out here: the game's own page may not run code made
+// from text (Content-Security-Policy in deploy/Caddyfile), so Function() failed there, and only there (rob's phone, 25 December).
+const ranks=[['||'],['&&'],['==','!='],['<=','>=','<','>'],['+','-'],['*','/','%']]
+const does={'||':(a,b)=>+(!!a||!!b),'&&':(a,b)=>+(!!a&&!!b),'==':(a,b)=>+(a===b),'!=':(a,b)=>+(a!==b),'<=':(a,b)=>+(a<=b),'>=':(a,b)=>+(a>=b),'<':(a,b)=>+(a<b),'>':(a,b)=>+(a>b),'+':(a,b)=>a+b,'-':(a,b)=>a-b,'*':(a,b)=>a*b,'/':(a,b)=>a/b,'%':(a,b)=>a%b}
+export function sum(text){
+  const t=text.match(/\d+\.?\d*|\.\d+|&&|\|\||[=!<>]=|[-+*/%<>!()]|\S/g)||[];let at=0
+  const wrong=()=>{throw new Error('not a constant: '+text)}
+  const one=()=>{
+    const w=t[at++]
+    if(w==='!')return +!one()
+    if(w==='-')return -one()
+    if(w==='+')return one()
+    if(w==='('){const v=level(0);if(t[at++]!==')')wrong();return v}
+    const n=Number(w);if(w===undefined||Number.isNaN(n))wrong()
+    return n
+  }
+  const level=k=>{
+    if(k===ranks.length)return one()
+    let v=level(k+1)
+    while(ranks[k].includes(t[at])){const f=does[t[at++]];v=f(v,level(k+1))}
+    return v
+  }
+  const v=level(0);if(at<t.length)wrong()
+  return v
+}
+
 // #define, #ifdef, #ifndef, #if, #elif, #else, #endif, with the defines three.js sets for the material.
 export function preprocess(src,defines={}){
   const d=new Map(Object.entries(defines).map(([k,v])=>[k,String(v===true||v===undefined?'':v)])),out=[],stack=[]
@@ -32,8 +58,7 @@ export function preprocess(src,defines={}){
   const test=e=>{
     let s=e.replace(/defined\s*\(\s*(\w+)\s*\)|defined\s+(\w+)/g,(_,a,b)=>d.has(a??b)?'1':'0')
     for(let i=0;i<4;i++)s=s.replace(/[A-Za-z_]\w*/g,n=>d.has(n)?d.get(n)||'0':'0')
-    if(!/^[\d\s.()!&|<>=+\-*/%]*$/.test(s))throw new Error('#if '+e)
-    return !!Function('return ('+s+')')()
+    return !!sum(s)
   }
   for(const line of src.replace(/\/\*[^]*?\*\//g,' ').split('\n')){
     const m=/^\s*#\s*(\w+)\s*(.*?)\s*$/.exec(line.replace(/\/\/.*$/,''))
@@ -361,7 +386,7 @@ export function translate(src,{stage='fragment',globals={},near=[],pictures={},p
     if(w==='uniform'||w==='attribute'||w==='varying'||w==='in'||w==='out'){
       take();const t=take()
       do{
-        const n=take();let type=t;if(maybe('[')){const e=expression();type=`${t}[${Function('return '+e.c)()}]`;take(']')}
+        const n=take();let type=t;if(maybe('[')){const e=expression();type=`${t}[${sum(e.c)}]`;take(']')}
         if(w==='uniform'){
           uniforms[n]=type
           top.set(n,t==='sampler2D'||t==='sampler2DShadow'?{t,kind:'uniform',sampler:{t:`@t{${n}}`,s:`@s{${n}}`,near:near.includes(n),picture:pictures[n],shadow:t==='sampler2DShadow'}}:{c:`@u{${n}}`,t:type,kind:'uniform'})

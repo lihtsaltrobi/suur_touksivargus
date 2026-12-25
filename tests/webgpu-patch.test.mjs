@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync,readdirSync} from 'node:fs'
-import {preprocess,translate,packVaryings,tokens,wgslType,SPLIT} from '../public/glsl-wgsl.js'
+import {preprocess,translate,packVaryings,tokens,wgslType,sum,SPLIT} from '../public/glsl-wgsl.js'
 import {patchText,wholeText,wgslOf,definesOf,isPatched,endWgsl,fit,refit,plainNames} from '../public/webgpu-patch.js'
 import {T,batch,box,vehicle} from '../public/art.js'
 import {fadeByInstance,fadeDepth,faded} from '../public/fade-art.js'
@@ -253,4 +253,13 @@ test('B1674: what the bridge changes to share a program between instanced meshes
   assert.match(three,/this\.attribute=t,this\.isStorageBuffer=!0/);assert.match(three,/n>0&&"buffer"===i\.type\?", "\+n:""/)
   // The pipeline's key asks the object for its geometry's part.
   assert.match(three,/getPrimitiveTopology\(t,r\),e\.getGeometryCacheKey\(\),e\.clippingContextCacheKey\]\.join\(\)/)
+})
+test('constants are worked out without running code made from text, which the live page forbids',()=>{
+  for(const [t,v] of [['1',1],['1&&0',0],['0||(3>=2)',1],['!0',1],['!(1&&1)||0',0],['2+3*4',14],['(2+3)*4',20],['-1<0',1],['7%4==3',1],['1 - 1',0],['.5+.5',1],['4!=4',0],['8/2-1',3]])assert.equal(sum(t),v,t)
+  for(const t of ['','a','1+','(1','1 2','alert(1)'])assert.throws(()=>sum(t),/not a constant/,t)
+  const own=(dir,at='')=>readdirSync(new URL(at,dir),{withFileTypes:true}).flatMap(f=>f.isDirectory()?f.name==='vendor'?[]:own(dir,at+f.name+'/'):f.name.endsWith('.js')?[at+f.name]:[])
+  for(const f of own(public_)){
+    const s=readFileSync(new URL(f,public_),'utf8').replace(/\/\*[^]*?\*\/|^\s*\/\/.*$/gm,'')
+    assert.ok(!/(?<![\w.$'"`])(?:new\s+Function|Function|eval)\s*\(/.test(s.replace(/ \/\/ .*$/gm,'')),f+' runs code made from text')
+  }
 })
