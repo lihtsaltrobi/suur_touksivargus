@@ -13,12 +13,57 @@ How to choose by hand (development and checking):
 | `webgpu` | `?renderer=webgpu`, or `localStorage.renderer='webgpu'` | WebGPU if the browser has it, else WebGL (console warning and a toast say why) |
 | `webgl` | `?renderer=webgl`, or `localStorage.renderer='webgl'` | always WebGL |
 
-The address wins over the kept choice. Row 5 also adds the Automaatne / WebGPU / WebGL row to the H panel.
+The address wins over the kept choice. Players choose in the Controls panel (H): "Joonistaja: tavaline / WebGPU
+(katseline)" (B2007, next section).
 
 Code: `public/renderer-rules.js` (pure: modes, `decide()`, `isWebGPU()`, `fitVertex()`; tests in
 `tests/renderer-rules.test.mjs`), `public/renderer.js` (the dynamic import, adapter, `init()`, fallback to a fresh
 canvas), `public/main.js` (asks `renderer.js` first, else `new T.WebGLRenderer` as before). Every WebGPU guard in the
 game goes through `isWebGPU(renderer)`.
+
+## WebGPU as a choice, and the way back (B2007)
+
+`WEBGPU_DEFAULT_READY` is still false: everybody has WebGL until they choose otherwise.
+
+**The setting** (`public/renderer-row.js`) keeps `localStorage.renderer` and loads the page again as the update button does. It is
+loaded only when the Controls panel is first opened, and asks for the adapter only then; without one there is no row.
+
+**The platforms' rule** is one table in `renderer-rules.js`, `platforms` (platform → renderer), asked through
+`rendererFor(platformOf(search, agent))`. Its only entry is `xbox: 'webgl'`: the graphics process crashes there with WebGPU, so
+neither the kept choice nor a later default starts it, there is no setting and the adapter is never asked for; only
+`?renderer=webgpu` does (for developers). An entry `'webgpu'` would make it that platform's default: the player's own choice and
+an earlier failure win over it. A new platform needs a line in `platformOf` and one in the table.
+
+**When it fails** (`public/renderer-guard.js`, loaded only when a page starts with WebGPU):
+
+| What happens | What the game does | Kept choice |
+| --- | --- | --- |
+| no `navigator.gpu`, no adapter, no answer to the adapter in 20 s | WebGL on the same load, a notice | back to `auto` |
+| the module does not load (network) | WebGL on the same load, a notice | stays |
+| `init()` fails or does not answer in 20 s, or three.js falls back to its WebGL2 | WebGL on the same load, a notice | `webgl` |
+| the browser crashed or hung during the start | WebGL on the next visit, a notice | `webgl` |
+| `device.lost` in play, for any reason | saves the spot, loads the page again once with WebGL, a notice | `webgl` |
+
+The start is known by a mark, `localStorage.rendererStart`: written before the adapter is asked for, taken away when the device is
+there, written again at the first frame and taken away once 30 pictures have been drawn after the loading screen and the card has
+finished them. Leaving or hiding the page within 30 s of a start is forgiven once in a row, not twice. Two tabs opened at the
+same moment share the mark, so the second one may take the first one's start for a failed one and draw with WebGL.
+
+**No reload loop.** The page loads itself again only on `device.lost`, once a page. Before that it writes
+`sessionStorage.rendererBack`, and while that stands no reload of the tab starts WebGPU, whatever the address says (an address
+opened anew does); a browser without sessionStorage gets `renderer=webgl` in the address instead (then without the notice). A
+unit test runs a card that is lost every time through every address, kept choice, storage and platform rule.
+
+**What a loss keeps** is what the update button keeps (`resume.js`): the spot, health, weapons and ammunition, the wanted level, a
+bus seat; money and a courier's parcel are the server's. A car is parked where it was and the player stands beside it (seen with
+somebody else online; a player alone in the city finds it empty, as the server clears it when the last one leaves). Not kept,
+as on any reload: the driver's seat, the destination set on the map, a minigame's round (the player is back in the city).
+
+The page's own request can wait behind six slow map requests over HTTP/1.1 (30 s seen), so `window.stop()` lets them go first.
+
+`node dev/renderer-check.mjs --url … [--shots dir] [--only walk]` tries all this in the running game: the setting there and back,
+`device.destroy()` while walking and in a car, an adapter that never answers, the mark of a crash, an insisting address, an Xbox's
+name. A real driver reset, and a real Xbox, were not tried.
 
 ## What would look different if the default flipped today
 
@@ -258,7 +303,7 @@ are not in the vendored module and would give another picture and a second copy 
 | `near-light.js` | rooms' lamps and near street lamps | ported (B2002, below) |
 | `unseen.js`, `precompile.js` | waiting for programs | left: made in the frame behind the loading screen; in play `gpu-patient.js` keeps the frame from waiting. `compileAsync()` no longer throws when it races the frame (a thing without a pipeline is not drawn), so it can be tried again |
 | `material-release.js` | waits for programs before disposing | disposes at once: right, since nothing is waited for |
-| `main.js` | the lost graphics card (B1383, B1582) | left: `device.lost` is not wired |
+| `main.js` | the lost graphics card (B1383, B1582) | WebGPU's `device.lost`: `renderer-guard.js` (B2007) |
 | `pace.js` | the card's maker, draw calls | works |
 | Vertex formats | steps of a multiple of 4 bytes | `fit()` in `webgpu-patch.js`, since B1676 also three bytes |
 
@@ -288,7 +333,7 @@ ones; B2002 below solves that). How much a submit costs on a player's own driver
 ### Left for row 5 (B1677)
 
 In this order: the environment map; the far shadow maps and the lit edges (`csm.js`,
-`back-light.js`); `device.lost`; halved frames; points larger than a pixel;
+`back-light.js`); halved frames; points larger than a pixel;
 and a check on real computers (AMD, Intel, a Mac, a phone): everything here was seen on one card in headless Chromium.
 
 ## The lamps near by and one submit a frame (B2002)
