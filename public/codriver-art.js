@@ -2,6 +2,7 @@
 // of him, so it costs no draw call of its own. In the seat he holds it before him, and his arms show his mood.
 import {T,box,person,faceOf} from './art.js'
 import {look} from './codriver-rules.js'
+import {setHead} from './head-turn-rules.js'
 
 const paper=0xf3ead2
 export function navigator(g){
@@ -25,11 +26,11 @@ export function pose(o,mood,t,speaking,seated=true){
   if(mood>=3){
     for(const i of [0,1]){const s=i?-1:1;arms[i].rotation.set(.62,0,s*.28);forearms[i].rotation.set(.75,0,s*1.15)}
     if(seated)body.rotation.y=-.35
-    if(head)head.rotation.y=-.75
+    if(head)setHead(head,-.75,0)
     return
   }
   for(const i of [0,1]){const s=i?-1:1;arms[i].rotation.set(.78,0,s*.05);forearms[i].rotation.set(.72,0,s*.12)}
   if(wave||mood===2&&speaking){arms[0].rotation.set(1.75+wave*.3,0,-.35);forearms[0].rotation.set(.5+wave*.25,0,0)}
   body.rotation.z=mood&&speaking?Math.sin(t*9)*.03*mood:0
-  if(head){head.rotation.y=speaking?.55+(mood===1?Math.sin(t*6)*.18:0):Math.sin(t*.7)*.12;head.rotation.x=speaking?0:-.22}
+  if(head)setHead(head,speaking?.55+(mood===1?Math.sin(t*6)*.18:0):Math.sin(t*.7)*.12,speaking?0:-.22) // about the neck: the joint stands at the feet
 }

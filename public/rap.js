@@ -18,6 +18,7 @@ import {releaseMouse} from './input.js'
 import {toast} from './hud.js'
 import {earned} from './earn.js'
 import * as sound from './sound.js'
+import {setHead} from './head-turn-rules.js'
 import {people,clips,host} from './rap-lines.js'
 import {recorded} from './voice.js'
 import {voiceId} from './voice-rules.js'
@@ -125,9 +126,9 @@ function rapper(who,m,t,l,s,i,b){
     // Waiting: arms folded or a hand waved off, the head to the beat.
     right.rotation.set(.12,0,.16);j.forearms[1].rotation.set(.35,0,0)
     const off=Math.max(0,Math.sin(b*Math.PI/6+i*2)-.75)*4;left.rotation.set(.15+off*.9,0,-.16-off*.3);j.forearms[0].rotation.x=.3+off*.7
-    if(j.head)j.head.rotation.x=-.05-.09*beatUp
+    if(j.head)setHead(j.head,j.head.rotation.y,-.05-.09*beatUp)
   }
-  if(j.head&&speaks)j.head.rotation.x=-.04*beatUp
+  if(j.head&&speaks)setHead(j.head,j.head.rotation.y,-.04*beatUp)
   hinge(j.body);hand(i,a)
 }
 function hand(i,a){
@@ -148,7 +149,7 @@ function spectators(m,t,b){
     const j=a.userData.joints,late=b-(i%5)*.035,down=Math.abs(Math.sin(late*Math.PI)),nod=o.nod*(.6+.4*Math.sin(i*3.1))
     const asks=o.for,yes=asks?(asks.for==='g'?rank(m.id,i)<asks.hands:R.handUp(m.id,i,asks.for)):false
     const up=asks?(yes?Math.min(1,(m.t-asks.at)/.5,(asks.at+asks.long-m.t)/.4):0):Math.max(0,Math.min(1,(o.up-(i*7%17)/17*.9)*6)),both=!asks&&i%3!==1
-    if(j.head)j.head.rotation.x=-.13*nod*down+.1*up
+    if(j.head)setHead(j.head,j.head.rotation.y,-.13*nod*down+.1*up)
     j.body.rotation.x-=.045*nod*down;j.body.rotation.y+=.05*Math.sin(late*Math.PI/2+i);j.body.position.y+=.05*up*down
     j.legs.forEach((k,n)=>{k.rotation.x+=.05*down*(n===i%2?1:0)})
     for(const n of [0,1]){

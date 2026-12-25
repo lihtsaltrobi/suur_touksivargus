@@ -62,3 +62,11 @@ test('players, officers and walkers of Blender have the joint; the face goes wit
   }
   }finally{use(old)}
 })
+
+// B2003: the map reader's head floated before his neck: the joint stands at the feet, so whoever tips it does it with setHead.
+test('nobody tips a person\'s head joint without setHead',async()=>{
+  const {readdirSync,readFileSync}=await import('node:fs'),dir=new URL('../public/',import.meta.url)
+  const own=new Set(['head-turn-rules.js','kaarsild-pair.js','animal-model.js','farm-events.js','horse-model.js','santa-art.js']) // moved with it, or heads of their own
+  const bad=readdirSync(dir).filter(f=>f.endsWith('.js')&&!own.has(f)&&/\bhead\.rotation\.(x\s*[-+]?=[^=]|set\()/.test(readFileSync(new URL(f,dir),'utf8')))
+  assert.deepEqual(bad,[])
+})
