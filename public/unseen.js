@@ -125,8 +125,8 @@ function distantPet(a,at){
 let kitRange=Infinity,tall=0,woodsNear=105,sunlit=null // sunlit: B1986, the near shadow map's box, for the trees that cast into it
 // B1708: the standing cars and the far trees of all the tiles, a draw a shape.
 const join=tileJoin()
-// B1837: from tier 2 a tile neither in the picture nor in the near shadow map is not looked through at all (three.js
-// asked about each of its hundred meshes), and its small things that are one mesh for the tile only come within their
+// B1837: a tile neither in the picture nor in the near shadow map is not looked through at all (three.js
+// asked about each of its hundred meshes; B1982: on every tier), and from tier 2 its small things that are one mesh for the tile only come within their
 // range (lod-rules.js LAYERS). What a tile holds is kept a while: its instances, those layers with their balls, those the
 // joined meshes take (tile-join.js), and the box round it all; open: something in it has no bounds, so it always stays.
 // waits: the shapes whose own box is still to be measured. Their balls serve until then; the sheet used to be made anew for
@@ -176,16 +176,14 @@ let measured=-1
 function fogged(t,far){
   if(!t.g?.visible)return
   let list=t.g.children
-  if(G.quality>=2){
-    const s=sheetOf(t.g)
-    if(!s.open&&!view.intersectsBox(s.box)&&!light.intersectsBox(s.box)){put.push(t.g);gone++;list=s.joins}
-    else{
-      list=s.all
-      for(const q of s.layers){
-        const d=off(q.center)-q.radius,to=layerRange(q.list,G.quality)
-        q.out=d>to+(q.out?-3:3)
-        if(q.out&&q.o.visible){q.o.visible=false;misty.push(q.o)}
-      }
+  const s=sheetOf(t.g)
+  if(!s.open&&!view.intersectsBox(s.box)&&!light.intersectsBox(s.box)){put.push(t.g);gone++;list=s.joins}
+  else{
+    list=s.all
+    if(G.quality>=2)for(const q of s.layers){
+      const d=off(q.center)-q.radius,to=layerRange(q.list,G.quality)
+      q.out=d>to+(q.out?-3:3)
+      if(q.out&&q.o.visible){q.o.visible=false;misty.push(q.o)}
     }
   }
   for(const o of list){

@@ -1,5 +1,5 @@
 // B1837: what the lower graphics tiers leave out or do less often to spare the processor (lod-rules.js, shadow-rules.js,
-// freeze.js listed(), tiny.js). Tiers 0 and 1 stay as they were.
+// freeze.js listed(), tiny.js). On tiers 0 and 1 only what cannot be seen (B1982).
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
@@ -11,7 +11,7 @@ import {begin,end,casting} from '../public/tiny.js'
 const src=f=>readFileSync(new URL('../public/'+f,import.meta.url),'utf8')
 test('the two best tiers leave nothing out',()=>{
   for(const level of [0,1]){
-    assert.equal(tinyPx(level),0);assert.equal(castLeast(level),0);assert.equal(keptFor(level),null)
+    assert.equal(tinyPx(level),0);assert.equal(castLeast(level),0);assert.ok(keptFor(level).every<keptFor(2).every&&keptFor(level).stride<keptFor(2).stride)
     assert.ok(kitsCast(level)&&farCarsCast(level))
     for(const list of Object.values(LAYERS))assert.equal(layerRange(list,level),Infinity)
   }
@@ -34,7 +34,7 @@ test('names of the tile layers: the street name plates of any tile, not the shop
 test('traffic rests on every tier, only out of the picture, away from the player and shorter than a step may be',()=>{
   const far=(RESTFAR+1)**2
   for(let l=0;l<5;l++){assert.ok(rests(l,true,far,1/60),'tier '+l);assert.ok(REST[l]<.1&&promptEvery(l)<90)}
-  assert.equal(rests(0,true,far,2/60),false,'on the sharp tiers every second frame of 60')
+  assert.equal(rests(0,true,far,1/25),true);assert.equal(rests(0,true,far,3/60),false,'on the sharp tiers every third frame of 60, every second of 25')
   assert.equal(rests(4,true,far,0,RESTS),false,'never for ever on a clock that stands')
   for(const [unseen,d2,since] of [[false,far,.02],[undefined,far,.02],[true,100,.02],[true,far,REST[4]],[true,far,-1]])assert.equal(rests(4,unseen,d2,since),false)
 })

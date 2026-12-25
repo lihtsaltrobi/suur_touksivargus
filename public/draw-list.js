@@ -105,7 +105,7 @@ function pick(camera){
       else if(q.at===turn%again&&q.far!==Infinity)q.far=farthest(o,q.far)
       if(q.far!==Infinity&&q.far>=0){
         const r=room(q.far),x=m[12],y=m[13],z=m[14],off=outside(x,y,z,r)
-        sleep(o,off&&G.quality>=2&&asleep(Math.hypot(x-c[12],y-c[13],z-c[14])-r))
+        sleep(o,off&&asleep(Math.hypot(x-c[12],y-c[13],z-c[14])-r))
         if(off)continue
       }else sleep(o,false)
     }

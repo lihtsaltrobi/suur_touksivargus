@@ -16,6 +16,7 @@ import {casting} from './tiny.js'
 import {keptDepth,slimColor} from './kept-depth.js'
 import {G,w,town,onFrame,testApi} from './game.js'
 import {whole as wholeScene} from './draw-list.js'
+import {away} from './put-away.js'
 
 const C=T.ShaderChunk
 C.shadowmap_pars_fragment=patchPars(C.shadowmap_pars_fragment)
@@ -184,7 +185,7 @@ function collect(scene,least){
       if(!instanced&&flag==null)radius=radiusOf(o)
       if(caster({flag,instanced,radius},least)){out.push({o,radius:flag===true?Infinity:radius});return}
     }
-    for(const c of o.children)walk(c)
+    for(const c of away.get(o)||o.children)walk(c) // B1982: a tile left out of the picture still casts into it
   }
   walk(scene)
   return out
