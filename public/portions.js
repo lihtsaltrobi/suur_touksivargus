@@ -45,4 +45,11 @@ export function first(now=performance.now()){
   on=false;redraw();stats.ms=Math.round(now-run.state.since);stats.rounds=run.state.rounds
   return {draw:true,done:true}
 }
+// The loading screen has gone before that (a jump, a page that opens in a game of its own): the rest is drawn at once.
+// Without this most of the city stayed out of the picture for good.
+export function whole(){
+  if(!on)return
+  if(fence){gl.deleteSync(fence);fence=null}
+  run.state.over=true;on=false;redraw()
+}
 testApi({portions:{stats,get state(){return run.state}}})

@@ -32,3 +32,8 @@ test('B1982 while the card is busy nothing is drawn, and the wait ends',()=>{
   assert.equal(q.may(1001+longest,true),true);assert.equal(q.state.over,true)
   for(let i=0;i<500;i++)assert.equal(q.take(),true,'then the rest comes at once')
 })
+test('B1982 the loading screen gone early draws the rest at once',async()=>{
+  const {readFileSync}=await import('node:fs'),read=f=>readFileSync(new URL('../public/'+f,import.meta.url),'utf8')
+  assert.match(read('loading.js'),/function end\(\)\{[^}]*\}\)[^}]*drawWhole\(\)/)
+  assert.match(read('portions.js'),/export function whole\(\)\{\s*if\(!on\)return[^}]*\}\s*run\.state\.over=true;on=false;redraw\(\)/)
+})
