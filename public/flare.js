@@ -5,7 +5,7 @@
 import {T} from './art.js'
 import {pieces,at,inView,strength,seenIn,ease} from './flare-rules.js'
 import {sunDisc,daylightAt} from './clock.js'
-import {readback,webgl2} from './readback.js'
+import {readback,surface} from './readback.js'
 import {onFrame,onDrawn,onSetup,testApi,G,p,camera,renderer} from './game.js'
 
 const layer=typeof document!=='undefined'?document.getElementById('flare'):null
@@ -34,7 +34,7 @@ onFrame(522,dt=>{
 onSetup(()=>renderer.domElement.addEventListener('webglcontextrestored',()=>{gl=null;pixels.forget()}))
 onDrawn(510,()=>{
   if(v.off||!v.sun||!inView(v.sun))return
-  if(!gl&&!(gl=webgl2(renderer))){v.off='no WebGL2';return}
+  if(!gl&&!(gl=surface(renderer))){v.off='no WebGL2';return}
   if(pixels.busy){
     const bytes=pixels.take()
     if(bytes){v.seen=seenIn(bytes);v.reads++}

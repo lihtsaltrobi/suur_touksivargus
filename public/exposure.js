@@ -6,7 +6,7 @@
 import {luma,adapt,exposure,patches,gain,bare} from './exposure-rules.js'
 import {deep} from './light-rules.js'
 import {lightNow} from './view.js'
-import {readback,webgl2} from './readback.js'
+import {readback,surface} from './readback.js'
 import {G,onFrame,onDrawn,onSetup,testApi,renderer,canvas,p} from './game.js'
 
 const v={luma:NaN,eye:NaN,shown:1,reads:0,off:''}
@@ -17,7 +17,7 @@ let gl=null,last=-1,at=[],wide=0,high=0,drawnWith=1
 onSetup(()=>canvas.addEventListener('webglcontextrestored',()=>{gl=null;pixels.forget()}))
 onDrawn(500,()=>{
   if(v.off||!canvas)return
-  if(!gl&&!(gl=webgl2(renderer))){v.off='no WebGL2';return}
+  if(!gl&&!(gl=surface(renderer))){v.off='no WebGL2';return}
   if(pixels.busy){
     const bytes=pixels.take()
     if(bytes){v.luma=bare(luma(bytes),drawnWith);v.reads++}
