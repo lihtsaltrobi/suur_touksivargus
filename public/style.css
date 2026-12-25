@@ -818,6 +818,7 @@ body.cinema :is(#cross,#scope){visibility:hidden}
 /* B1303, B1304: the tone mapping row, like the hit effects */
 .tone button[aria-pressed=true]{outline:2px solid #ffd21f}#controlsSettings .tone button{margin:0 2px;padding:3px 9px;font-size:13px}
 /* B1309: the bloom row, like the tone mapping */
+.dof button[aria-pressed=true]{outline:2px solid #ffd21f}#controlsSettings .dof button{margin:0 2px;padding:3px 9px;font-size:13px}
 .bloom button[aria-pressed=true]{outline:2px solid #ffd21f}#controlsSettings .bloom button{margin:0 2px;padding:3px 9px;font-size:13px}
 /* B1213: the ambient occlusion row (ao.js), like the bloom */
 .ao button[aria-pressed=true]{outline:2px solid #ffd21f}#controlsSettings .ao button{margin:0 2px;padding:3px 9px;font-size:13px}

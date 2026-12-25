@@ -16,7 +16,7 @@
 // history onto the screen. All three off: straight to the screen, as before.
 // B1256: with the light in the mist on (volfog.js, only in mist, rain or snow) the city goes into the same picture with its
 // depth too, and step 4 adds that light.
-// B1312: with the phone camera's depth of field on (focus.js) the city goes into the same picture with its depth, and the
+// B1312: with the depth of field of the phone's camera or of a talk on (focus.js) the city goes into the same picture with its depth, and the
 // finished one, after the TAA, into another, which focus.js blurs onto the screen.
 // The HUD is HTML over the canvas and untouched; the exposure (B1307) reads the canvas after step 4, the sharpening
 // and the grade stay CSS on the canvas. Photos (snaps.js) are drawn with draw() too.
@@ -167,7 +167,7 @@ export function draw(){
     const lit=fogLight.scatter(city,size.x,size.y)
     unjitter()
     // B1315: with bloom, occlusion and the light in the mist off the TAA takes the city's picture as it is.
-    if(jittered&&!s&&ao==='off'&&!lit){resolve(city.texture,city.depthTexture,to);if(soft)lensBlur.apply(city.depthTexture,before);return}
+    if(jittered&&!s&&ao==='off'&&!lit){resolve(city.texture,city.depthTexture,to);if(soft)lensBlur.apply(city.depthTexture,before,city.texture);return}
     if(s){
       bright.uniforms.src.value=city.texture;bright.uniforms.texel.value.set(1/size.x,1/size.y)
       bright.uniforms.threshold.value=s.threshold;bright.uniforms.knee.value=s.knee;bright.uniforms.colour.value=s.colour
@@ -187,7 +187,7 @@ export function draw(){
     join.uniforms.strength.value=s?s.strength/Math.max(1,downs.length):0
     if(jittered){const end=composite(size.x,size.y);run(join,end);resolve(end.texture,city.depthTexture,to)}
     else run(join,to)
-    if(soft)lensBlur.apply(city.depthTexture,before)
+    if(soft)lensBlur.apply(city.depthTexture,before,city.texture)
   }finally{
     unjitter()
     renderer.autoClear=clear;renderer.autoClearColor=renderer.autoClearDepth=renderer.autoClearStencil=true

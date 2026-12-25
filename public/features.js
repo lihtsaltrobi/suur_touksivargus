@@ -303,3 +303,4 @@ import './slowmo.js' // B1171: a moment of slow motion on a hard crash, a blast 
 import './contact.js' // B1284, B1212: contact shadows of what moves, and the light of them all
 import './back-light.js' // B1220, B1251
 import './debug-gate.js' // debug tools, DEBUG=1 servers only
+import './talk-focus.js' // B1312: the soft background in a talk

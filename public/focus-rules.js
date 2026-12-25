@@ -11,12 +11,15 @@ export const FAR=2000
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v))
 
 // How blurred a thing z metres off is with the lens at f metres: 0 sharp, 1 fully behind it, -1 fully in front of it.
-export function blurOf(z,f){
-  const s=1-f/z,off=Math.abs(s)-BAND
+// front: where the sharp part begins when it is not all at f (a talk: from the player to the other one).
+export function blurOf(z,f,front=f){
+  const s=z>f?1-f/z:z<front?1-front/z:0,off=Math.abs(s)-BAND
   return off<=0?0:clamp(Math.sign(s)*off*clamp(NEAR/f,LEAST,1)*1.6,-1,1)
 }
 // The share of the way to the new focus after dt seconds.
 export const eased=dt=>1-Math.exp(-clamp(dt,0,1)/EASE)
+// How far a colour near full is opened up before the blur (rise in focus.js), by night more than under a white sky.
+export const lift=day=>.92-.37*clamp(day,0,1)
 // The place of tap i in the disc (a sunflower: as many everywhere), radius 0..1.
 export const tap=i=>{const r=Math.sqrt((i+.5)/TAPS),a=i*2.39996323;return [Math.cos(a)*r,Math.sin(a)*r]}
 // Where on the picture (0..1, from the lower left corner) a click at x, y on a w×h page is.
@@ -24,8 +27,8 @@ export const pointOf=(x,y,w,h)=>[clamp(x/w,0,1),clamp(1-y/h,0,1)]
 
 const n=v=>Number.isInteger(v)?v+'.':String(v)
 export const glsl={
-  // inv: 1/distance of the thing; focus: 1/distance of what is sharp.
-  blur:`float blurOf(float inv,float focus){float s=1.-inv/focus;
-return clamp(sign(s)*max(abs(s)-${n(BAND)},0.)*clamp(${n(NEAR)}*focus,${n(LEAST)},1.)*1.6,-1.,1.);}\n`,
+  // inv: 1/distance of the thing; focus: 1/distance of what is sharp, its far and its near end.
+  blur:`float blurOf(float inv,vec2 focus){float s=inv<focus.x?1.-inv/focus.x:inv>focus.y?1.-inv/focus.y:0.;
+return clamp(sign(s)*max(abs(s)-${n(BAND)},0.)*clamp(${n(NEAR)}*focus.x,${n(LEAST)},1.)*1.6,-1.,1.);}\n`,
   ahead:'uniform vec2 clip;\nfloat nearness(float d){return (clip.y-(clip.y-clip.x)*d)/(clip.x*clip.y);}\n',
 }

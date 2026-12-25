@@ -29,6 +29,8 @@ function at(who){
   if(head){head.updateWorldMatrix(true,false);v.set(0,1.65,0).applyMatrix4(head.matrixWorld);r.top={x:v.x,y:v.y+.4,z:v.z}}
   return r
 }
+// B1312: where the one who asks stands (talk-focus.js); null when nobody does (a ticket, a tale).
+export const asked=()=>q&&!says.hidden?at(q.who):null
 // B1972: what floats over the speaker already (their name, their last remark) steps aside for the bubble; the sprites keep
 // their own visible flag, which their makers go on setting.
 const aside=new Map()

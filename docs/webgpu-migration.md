@@ -204,7 +204,7 @@ Seen next to WebGL at the same frozen moment, in summer and winter, clear and in
 | `phone-hand.js` | the hand with the phone (its own small render target) | row 4: switched off in `phone-view.js`, the plain phone stands in; its picture will need turning over (see row 4) |
 | `ao.js` | pass: ambient occlusion | row 4 |
 | `bloom.js` | pass: bloom | row 4 |
-| `focus.js` | passes: the phone camera's depth of field (B1312); its button is hidden under WebGPU | row 4 |
+| `focus.js` | passes: depth of field (B1312) of the phone's camera and, asked for by `talk-focus.js`, of a talk; off under WebGPU, its button and its setting hidden. Names and bubbles then mark themselves in the picture's alpha (`words` in `prims-art.js`), WebGL only | row 4 |
 | `taa.js` | pass: smoothing over time | row 4 |
 | `volfog.js` | pass: light in the mist | row 4 |
 | `between.js` | pass: the pictures between two drawn ones | row 4 |
