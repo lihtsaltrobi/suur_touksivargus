@@ -329,7 +329,9 @@ function prepare(){
 // its lights. Each thing still waits for its own programs only.
 function warmNew(list){
   if(!list.length||isWebGPU(renderer))return
-  renderer.compile({traverse:fn=>{for(const o of list)o.traverse(fn)},traverseVisible(){}},camera,scene)
+  // B1982: with the lights looked for once a frame: each go walked the whole scene for them.
+  const all=[];for(const o of list)o.traverse(q=>{if(q.material)all.push(q)})
+  if(all.length)compileIn(all,()=>{})
   for(const o of list){
     const materials=new Set(casts(o))
     o.traverse(q=>{if(q.material)for(const m of Array.isArray(q.material)?q.material:[q.material])materials.add(m)})
