@@ -15,7 +15,7 @@ import * as sound from './sound.js'
 import {onSetup,onUi,testApi,w,net,phoneApp,distance} from './game.js'
 
 export let view=null
-let box=null,asks=[],drawn='',sure=0
+let box=null,tile=null,asks=[],drawn='',sure=0
 const asked=new Map(),said=[],say=t=>{said.push(t);if(said.length>20)said.shift();toast(t)}
 export const send=o=>net.online?net.send({party:o}):toast('Pole ühendust')
 const open=()=>phoneApp?.open&&phoneApp.app==='brigaad'
@@ -79,11 +79,13 @@ function draw(force){
   box.scrollTop=y
 }
 onSetup(()=>{
-  ({box}=mount('brigaad','Brigaad'))
+  ({box,tile}=mount('brigaad','Brigaad'));tile.hidden=true
   phoneApp.addApp('brigaad',{title:'Brigaad',el:box,show:on=>{if(on){phoneApp.mark('brigaad',0);draw(true)}}})
   net.onParty=got;for(const m of net.partyEarly||[])got(m);net.partyEarly=null
   told.push(()=>draw(true));mine.changed.push(()=>draw(true))
 })
 let next=0
-onUi(620.6,()=>{const t=performance.now();if(t<next)return;next=t+1000;draw(false)})
+onUi(620.6,()=>{const t=performance.now();if(t<next)return;next=t+1000
+  tile.hidden=!shown(now.debug).length&&!view&&!asks.length // nothing to do together before the first mission is there
+  draw(false)})
 testApi({party:{get view(){return view},get asks(){return asks},send,said:()=>[...said],app:()=>box?.innerText||'',show(){if(!phoneApp.open)phoneApp.toggle?.();phoneApp.use('brigaad')}}})
