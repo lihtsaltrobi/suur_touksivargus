@@ -1,0 +1,66 @@
+# Film „Viimane laeng“ (B1999)
+
+Täispikk mängufilm, mille iga pilt tuleb töötavast mängust. Kaamera ja salvestaja on treileri omad (`dev/trailer.mjs`, `docs/trailer.md`),
+film lisab neile inimesed, kes räägivad, kõnnivad ja vaatavad üksteisele otsa. Stsenaarium, hääled ja videod ei ole repos:
+need on kaustas, mille annab `--out`. 24 pilti sekundis, 1920 × 1080, kvaliteet „Kõrge“.
+
+## Üks peatükk on kaks faili
+
+`dev/film/ptk/<nr>.js` on puhas tabel, mida loevad nii Node kui ka leht:
+
+- `lines`: kes ütleb ja mida. `read`: kuidas hääl seda loeb, kui subtiiter on teine; `mood: 'low' | 'loud'`; `seed`: teised katsed;
+  `take`: kindel katse, kui kõrv valib teisiti kui kõnetuvastus.
+- `shots` järjekorras: `name`, `secs`, `say: [[repliik, sekund kaadris, {phone, over, far, pan, g}]]`, `amb` (tuul, linn, laht, laterna
+  sumin; kõrvuti kaadrites jätkub sama heli õmbluseta), `sfx: [[heli, sekund, {g, pan, …}]]`, `words` (kiri pildis), `black`, `fadein`, `hard`
+  (heli lõigatakse, mitte ei tuhmu), `stop` (mitu sekundit enne kaadri lõppu taust vaikib), `light` (gamma lõikusel; peatüki oma kehtib kõigile).
+- `music`: lugu failist `score.js`, algus ja lõpp kaadri nime järgi. `mix`: muusika ja linna valjus kõne suhtes detsibellides.
+- `lips: true` paneb suud mängu enda näoga kaasa liikuma. Praegu on see väljas: kõnelejat näitavad hingeaur, pea ja käed.
+
+`dev/film/ptk/<nr>-kaadrid.js` on lavastus: iga kaadri nimega `{cam(t), act(t), player, empty, alone, …}`. Kõik abilised on failis
+`stage.js`: `person` (koht, kelle poole seisab, keda vaatab, poos, tuju, telefon), `walk`, `ride`, `scooter` (number, lamp, lumi), `tram`,
+`ice`, `flurry`, `light` ja `beam`, `frame` ja `hand` (kaamera kellegi kõrval, käes hoitud). Inimeste välimus on failis `cast.js`.
+
+Repliik, mis kestab üle lõike, jätkub järgmises kaadris: kõneleja liigutab käsi edasi, ka kui ta tuleb pilti alles siis.
+
+## Tegemine
+
+```
+F=/kuhugi/mujale/film
+node dev/film/film.mjs lines 01 --out $F                    # repliikide nimekiri, ajad ja mis läheb üle kaadri
+dev/film/voices 01 $F                                       # hääled (graafikakaart; oma brauser enne kinni)
+DEBUG=1 PORT=8870 node server.mjs
+node dev/trailer.mjs serve --film --url http://127.0.0.1:8870 --season winter --out $F
+node dev/trailer.mjs still soo,meri1 --ptk 01 --at 0.1,0.9  # pildid enne filmimist
+node dev/trailer.mjs film all --ptk 01 [--draft]            # kaadrid; --draft: poole väiksemalt, ilma liikumisuduta
+node dev/trailer.mjs sound --ptk 01                         # kõne, helid ja muusika, umbes pool minutit
+node dev/film/film.mjs cut 01 --out $F [--draft]            # parim ilma tekstita + .srt, subtiitritega, vestlusesse alla 50 MB
+node dev/film/film.mjs sheet 01 --out $F [--every 2]        # kaadrid.jpg või iga.jpg
+node dev/trailer.mjs close
+```
+
+**Hääled.** `voice.py` räägib iga repliigi viis korda Chatterboxi eesti mudeliga ja mängu enda sünteeshäältega (ühegi päris inimese häält ei
+jäljendata), viskab ära liiga pikad ja tummad katsed ning laseb eesti kõnetuvastusel (`FILM_HEARER`, vaikimisi TalTechNLP whisper) ülejäänud
+üles kirjutada. Alles jääb katse, mille sõnad on repliigile kõige lähemal. Ühesõnalised repliigid („Miks?“) ei õnnestu: kirjuta neile kaaslane.
+`voices` hoiab sel ajal kõiki brauserite pilusid, alla kolme minuti korraga.
+
+**Heli.** Kõik tehakse lehes ostsillaatoritest ja mürast (`sound.js`, `score.js`); võõrast muusikat ei ole. Kõne, maailm ja muusika
+arvutatakse eraldi, viiakse mõõdetud valjuseni ja viimased kaks tõmbuvad iga repliigi all tagasi. Valmis film on −16 LUFS.
+Joosepi viis (`joosep`) on filmi põhimeloodia; üks selle noot on alati veerandtooni madal, sest 7. peatükis tuntakse vile selle järgi ära.
+
+**Aeg.** Mõõdetud 1. peatükil (RTX 3070, 1920 × 1080, 24 pilti, 6 alampilti, 50 kaadrit): üks filmiminut võtab 6 minutit, sellest umbes 9 s iga
+kaadri ettevalmistus. Üks minut on kaadritena 59 MB ja parimas lõikes 48 MB.
+
+## Mida tasub teada
+
+- **Kõrgused.** Pane serverile `ELEVATION_DB=<fail väljaspool repot>`: `GRAFFITI_DB=:memory:` korral küsitakse maapinna kõrgused iga kord uuesti ja kui
+  Maa-ameti esimene vastus ebaõnnestub, jääb linn selle serveri elu lõpuni lamedaks (kõik nullkõrgusel, meri üle kaldapealse).
+- **Linnahall** on päris hoone (B2001): Tauri seisab kai ülemisel astmel, koht tuleb `linnahall-rules.js`-i `world()`-ist. Jää on meie kate mere peal.
+- **Must algus.** Kui käsk ütleb „waited in vain at 0.00“, on kaadri algus must: ruut ei saanud valmis. Tavaliselt aitab, kui kaader ei alga täpselt
+  300-meetrise ruudu piiril. „without … houses“ tähendab ainult seda, et välisteenus (majade kõrgused) ei vastanud; pilt on korras.
+
+- **Tuled.** Mängu ei tohi filmi ajal päris valgusteid lisada ega ära võtta: siis kaovad maad ja majad järgmistest kaadritest. `stage.js` hoiab
+  nelja lampi ja kahte kiirt kogu aeg stseenis ning muudab ainult nende kohta ja tugevust. Rohkem ühes kaadris ei saa.
+- **Talv.** Mängus laht ei jäätu; `ice` laotab jää mere kohale. Poosid, mida mängul ei ole (lume pühkimine, kükitamine, külmetamine),
+  on `stage.js` tabelis `own`.
+- **Pargitud autod** jäävad `empty` peale vaatamata tänavale. Kaamera koht tuleb pildilt järele vaadata.
+- **Kindad.** Tegelase keha on üks võrk (`weld.js`), seepärast värvib `dressUp` käed selle sees, mitte ei pane midagi peale.

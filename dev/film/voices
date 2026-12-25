@@ -1,0 +1,19 @@
+#!/bin/bash
+# B1999: speaks a chapter's lines on the graphics card (dev/film/voice.py), with every slot of the browsers' queue taken so
+# that speech and browsers never run at once, in batches under three minutes with a pause between them for the others.
+# usage: dev/film/voices <chapter> [out folder]     your own film browser must be closed first (trailer.mjs close)
+H=$(cd "$(dirname "$0")" && pwd); O=${2:-/home/karl/touks-shots/film}/ptk$1; S=/home/karl/touks-factory/slots; C=/home/karl/tts-compare
+node "$H/film.mjs" lines "$1" --out "${2:-/home/karl/touks-shots/film}" || exit 1
+export PYTHONUTF8=1 HF_HOME=${FILM_HF:-$C/hf-cache} LD_LIBRARY_PATH=/usr/lib/wsl/lib
+exec 8>"$S/voice"; flock 8
+for n in $(seq 20); do
+  exec 11>"$S/1" 12>"$S/2" 13>"$S/3"; flock 11; flock 12; flock 13
+  nice -n 10 timeout 230 $C/chatterbox/venv-gpu/bin/python "$H/voice.py" "$O/lines.json" "$O/voices" 120 11>&- 12>&- 13>&- 8>&- 2>"$O/voices.err" | tee "$O/voices.last"
+  exec 11>&- 12>&- 13>&-
+  tail -1 "$O/voices.last" | grep -q " left$" && ! grep -q "nothing left" "$O/voices.last" || break
+  sleep 90
+done
+exec 11>"$S/1" 12>"$S/2" 13>"$S/3"; flock 11; flock 12; flock 13
+nice -n 10 timeout 290 $C/chatterbox/venv-gpu/bin/python "$H/voice.py" "$O/lines.json" "$O/voices" hear 11>&- 12>&- 13>&- 8>&- 2>>"$O/voices.err" | tee "$O/heard.txt"
+exec 11>&- 12>&- 13>&-
+node "$H/film.mjs" lines "$1" --out "${2:-/home/karl/touks-shots/film}"

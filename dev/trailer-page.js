@@ -10,9 +10,10 @@ import {pose as posed,size as many} from '/vilks-poses.js'
 import {pinned} from '/clock.js'
 import {wardrobe} from '/crowd.js'
 import {siren} from '/callout.js'
+import {core} from '/loading-rules.js'
 
 export const shots={}
-const {actors}=G,v=window.__vt,fps=30,{max,min,abs,sin,cos,PI,hypot}=Math
+const {actors}=G,v=window.__vt,fps=window.__fps||30,{max,min,abs,sin,cos,PI,hypot}=Math
 // ---- Small sums for the shots.
 export const clamp=(x,a=0,b=1)=>max(a,min(b,x)),mix=(a,b,k)=>a+(b-a)*k
 export const smooth=x=>{x=clamp(x);return x*x*(3-2*x)}
@@ -109,6 +110,7 @@ function road(){
   if(!shot?.empty)return
   const taken=(x,z)=>shot.empty.some(e=>e.length===3?hypot(x-e[0],z-e[1])<e[2]:onWay(e[0],x,z,e[1]))
   if(shot.alone)for(const e of bystanders)if(e.body?.visible){e.body.getWorldPosition(spotted);if(taken(spotted.x,spotted.z))e.body.visible=false}
+  if(shot.alone)for(const v of town.transit?.live||[])if(v.parts.some(o=>taken(o.getWorldPosition(spotted).x,spotted.z)))v.g.visible=false // B1999: nor a tram or bus of the timetable
   for(const t of town.tiles.values())for(const c of [...t.cars||[],...shot.alone?t.walkers||[]:[]]){const q=c.actor?.position;if(q&&taken(q.x,q.z))c.actor.visible=false}
 }
 // How fast each rides: without it the game holds every one of them for standing, with the brake lamps lit.
@@ -155,22 +157,38 @@ async function built(ms=60000){
   }
   return false
 }
+// B1999: a layer from an outside service (loading-rules.js words) that has not come by now is not waited for: as long as one
+// is missing dev/debug.js holds the picture, and a shot began with black. Gives what was let go.
+const forgive=()=>[...town.tiles.values()].flatMap(t=>(t.layers||[]).filter(l=>!t.arrived?.has(l)&&!core.includes(l)).map(l=>(t.arrived?.add(l),t.x+','+t.z+' '+l)))
 const board=document.createElement('canvas'),pen=board.getContext('2d',{alpha:false})
 // The sub-pictures are summed as numbers: laid over each other with a growing alpha each step was rounded to 8 bits, and
-// with more than eight of them the last ones no longer counted.
-let sums=null
-const small=document.createElement('canvas'),glass=small.getContext('2d',{alpha:false,willReadFrequently:true})
+// with more than eight of them the last ones no longer counted. B1999: on the graphics card, in a context of our own that
+// adds each picture into half floats; fetching every one of them to the processor took longer than drawing it.
+let adder=null
+function sum(W,H){
+  if(adder?.W===W&&adder.H===H)return adder
+  const c=adder?.c||document.createElement('canvas'),gl=adder?.gl||c.getContext('webgl2',{alpha:false,antialias:false,preserveDrawingBuffer:true});c.width=W;c.height=H
+  if(!gl.getExtension('EXT_color_buffer_float'))throw Error('no float pictures')
+  const program=(body)=>{const q=gl.createProgram();for(const [type,src] of [[gl.VERTEX_SHADER,'#version 300 es\nout vec2 at;void main(){vec2 p=vec2(gl_VertexID&1,gl_VertexID>>1)*2.;at=p;gl_Position=vec4(p*2.-1.,0,1);}'],[gl.FRAGMENT_SHADER,'#version 300 es\nprecision highp float;in vec2 at;out vec4 o;uniform sampler2D m;uniform float k;void main(){'+body+'}']]){const h=gl.createShader(type);gl.shaderSource(h,src);gl.compileShader(h);if(!gl.getShaderParameter(h,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(h));gl.attachShader(q,h)}
+    gl.linkProgram(q);return {q,k:gl.getUniformLocation(q,'k')}}
+  const texture=()=>{const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);for(const [a,b] of [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,a,b);return t}
+  const sheet=texture();gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA16F,W,H,0,gl.RGBA,gl.HALF_FLOAT,null)
+  const into=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,into);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,sheet,0)
+  if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error('no half float sheet')
+  const picture=adder?.picture||texture(),add=adder?.add||program('o=vec4(texture(m,at).rgb,1.);'),show=adder?.show||program('o=vec4(texture(m,at).rgb*k,1.);')
+  gl.viewport(0,0,W,H);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true)
+  return adder={c,gl,W,H,sheet,into,picture,add,show}
+}
 function lay(k){
-  const {width:W,height:H}=board;if(small.width!==W||small.height!==H){small.width=W;small.height=H}
-  glass.drawImage(renderer.domElement,0,0,W,H);const d=glass.getImageData(0,0,W,H).data
-  if(sums?.length!==W*H*3)sums=new Uint16Array(W*H*3)
-  if(k)for(let i=0,j=0;i<d.length;i+=4){sums[j++]+=d[i];sums[j++]+=d[i+1];sums[j++]+=d[i+2]}
-  else for(let i=0,j=0;i<d.length;i+=4){sums[j++]=d[i];sums[j++]=d[i+1];sums[j++]=d[i+2]}
+  const {gl,into,picture,add}=sum(board.width,board.height)
+  gl.bindTexture(gl.TEXTURE_2D,picture);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,renderer.domElement)
+  gl.bindFramebuffer(gl.FRAMEBUFFER,into);if(!k){gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT)}
+  gl.useProgram(add.q);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);gl.drawArrays(gl.TRIANGLES,0,3)
 }
 function develop(n){
-  const img=pen.createImageData(board.width,board.height),d=img.data
-  for(let i=0,j=0;i<d.length;i+=4){d[i]=(sums[j++]+n/2)/n;d[i+1]=(sums[j++]+n/2)/n;d[i+2]=(sums[j++]+n/2)/n;d[i+3]=255}
-  pen.putImageData(img,0,0)
+  const {gl,sheet,show,c}=adder
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.disable(gl.BLEND);gl.bindTexture(gl.TEXTURE_2D,sheet);gl.useProgram(show.q);gl.uniform1f(show.k,1/n);gl.drawArrays(gl.TRIANGLES,0,3)
+  pen.drawImage(c,0,0)
 }
 const send=(q=.94)=>new Promise(r=>board.toBlob(async b=>{const a=new Uint8Array(await b.arrayBuffer());let s='';for(let i=0;i<a.length;i+=32768)s+=String.fromCharCode.apply(null,a.subarray(i,i+32768));await window.__frame(btoa(s));r()},'image/jpeg',q))
 // name: the shot; at: only these parts of it (0..1); w: the picture's width, 0 the full one; blur: pictures laid over each
@@ -190,15 +208,16 @@ export async function film(name,{at=null,w:width=0,blur=0}={}){
   aim();debug.flyMode(true,{x:debug.fly.x,y:debug.fly.y,z:debug.fly.z,yaw:debug.fly.yaw,pitch:debug.fly.pitch})
   // The town's tiles on the clock of this shot, and the player near it, out of the picture.
   const far=!s.near;if(far){const f={...debug.fly};shot=null;debug.flyMode(true,{x:f.x,y:400,z:f.z-6000,yaw:0,pitch:0});for(let i=0;i<4;i++)await frame();shot=s;aim();debug.flyMode(true,{...debug.fly})}
-  let ok=await built()
-  debug.teleport(here[0],here[1],0);await frame();ok=await built()&&ok
-  const note=ok?'':'NOT built: '+[...town.tiles.values()].filter(t=>!t.built).length
+  let ok=await built(s.wait)
+  debug.teleport(here[0],here[1],0);await frame();ok=await built(s.wait)&&ok
+  const owed=ok?[]:forgive()
+  if(owed.length)ok=await built(s.wait)
   v.hold(true)
   debug.freeze({run:1e6,pace:1})
   if(s.before)await s.before()
   if(s.settle)for(let i=0;i<90;i++){v.step(33);await rest(40)} // a season's ground and textures come over the net after the first look
   // Once through in quarter seconds, so that every tile, street sign, picture and shader is there when it is needed.
-  for(let i=0;i<=s.secs*4;i++){time=i/4;v.step(50);await rest(25);for(let k=0;!debug.ready()&&k<150;k++){await rest(8);v.step(.01)}}
+  for(let i=0;i<=s.secs*4;i++){time=i/4;v.step(50);await rest(25);for(let k=0;!debug.ready()&&k<150;k++){if(k===75)owed.push(...forgive());await rest(8);v.step(.01)}}
   // A run-up, so the traffic, springs, cloth and eye are settled when the picture starts.
   const lead=s.lead??1.5
   if(s.warm)for(let i=0;i<s.warm*20;i++){time=-lead;v.step(50);if(i%10===0)await rest(0)}
@@ -226,10 +245,11 @@ export async function film(name,{at=null,w:width=0,blur=0}={}){
     if(take){
       develop(n);s.paint?.(pen,board.width,board.height,time);await send()}else if(i%8===0)await rest(0)
   }
+  const note=()=>(ok?'':'NOT built: '+(debug.landing?'landing, ':'')+[...town.tiles.values()].filter(t=>!t.built||t.dirty).map(t=>t.x+','+t.z).join(' '))+(owed.length?' without '+owed.join('; '):'')
   const me=camera.position.y-floor(camera.position.x,camera.position.z)
   v.hold(false);debug.freeze({clock:s.time||'20:20',weather:s.weather||'clear'});shot=null;nudge=null;camera.clearViewOffset();clear()
   if(test.dust)test.dust.on=true
-  return {frames,note:note+(late.length?' waited in vain at '+late.join('; '):'')+(me<.1?' camera '+me.toFixed(2)+' m over the ground':'')}
+  return {frames,note:note()+(late.length?' waited in vain at '+late.join('; '):'')+(me<.1?' camera '+me.toFixed(2)+' m over the ground':'')}
 }
 // A clip of the game's own Vilks app, drawn by its own renderer at the size given.
 async function stage(s,at){

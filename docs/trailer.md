@@ -76,3 +76,5 @@ node dev/trailer.mjs close
 Subtiitrid (`spoken` failis `dev/trailer-line.mjs`) kirjutab `cut` pildi alla; teise kirjatüübi annab `TRAILER_FONT` (paks ttf).
 
 Kaust: `--out <kaust>` või `TRAILER_OUT`, muidu `.debug/trailer`. Kaadrid loetakse iga käsuga kettalt uuesti, lehte pole vaja laadida.
+
+Sama kaamera teeb ka filmi „Viimane laeng“: `serve --film`, `docs/film.md` (B1999). Sellest ajast liidetakse alampildid graafikakaardil.

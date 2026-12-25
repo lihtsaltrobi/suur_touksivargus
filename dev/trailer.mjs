@@ -11,7 +11,8 @@
 //   node dev/trailer.mjs cut [--draft]                             the shots, texts and sound to <out>/treiler.mp4
 //   node dev/trailer.mjs kaadrid [--draft] [--every 0.5]            <out>/kaadrid.jpg, a picture a shot, or <out>/iga.jpg, one each so many seconds
 //   node dev/trailer.mjs close
-// serve --cover plays the pictures of the game's cover instead (dev/cover.mjs, docs/cover.md).
+// serve --cover plays the pictures of the game's cover instead (dev/cover.mjs, docs/cover.md), serve --film the chapters of
+// the film (dev/film/film.mjs, docs/film.md).
 import {createServer,request} from 'node:http'
 import {spawn,spawnSync} from 'node:child_process'
 import {randomBytes} from 'node:crypto'
@@ -25,7 +26,7 @@ const argv=process.argv.slice(2),cmd=argv[0]
 const opt=(l,n,d)=>{const i=l.indexOf('--'+n);return i<0?d:l[i+1]===undefined||l[i+1].startsWith('--')?true:l[i+1]}
 const out=resolve(opt(argv,'out',process.env.TRAILER_OUT||join(root,'.debug','trailer')))
 const sleep=ms=>new Promise(r=>setTimeout(r,ms))
-const fps=30
+const film=argv.includes('--film'),fps=film?24:30 // B1999
 
 // ---- The page's clock: goes on by itself, or only as step() says.
 const clock=()=>{
@@ -64,16 +65,18 @@ async function serve(){
   let page=null,season=null,version=0,sink=null
   const files={'page.js':'trailer-page.js','shots.js':'trailer-shots.mjs','sound.js':'trailer-sound.js','cards.js':'trailer-cards.js','line.js':'trailer-line.mjs','film.js':'trailer-shots.mjs','ink.js':'cover-ink.js'}
   const cover=opt(argv,'cover');if(cover)files['shots.js']='cover-shots.mjs' // B1987
+  const reel=film?(await import('./film/serve.mjs')).reel({here,files,out,ptk:opt(argv,'ptk','01')}):null // B1999: which chapter, its voices and its folder
   async function open(want){
     if(page)await page.close()
     const ctx=await browser.newContext({viewport:{width:1920,height:1080},deviceScaleFactor:1})
     page=await ctx.newPage();page.setDefaultTimeout(180000)
     page.on('pageerror',e=>errors.push(e.message.slice(0,300)));page.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,300))})
-    await page.addInitScript(clock)
+    await page.addInitScript(clock);await page.addInitScript(n=>{window.__fps=n},fps)
     await page.addInitScript(s=>{try{localStorage.setItem('season',s);localStorage.setItem('graphics','high');localStorage.setItem('debug-open','0');localStorage.setItem('music','off')}catch{}},want)
     await page.route('**/__trailer/**',r=>{const n=r.request().url().split('/__trailer/')[1].split('?')[0],f=files[n.split('-').pop()]
+      if(reel?.voice(n))return r.fulfill(reel.voice(n))
       if(/^voice-\d\d\.ogg$/.test(n))return r.fulfill({contentType:'audio/ogg',body:readFileSync(join(here,'trailer-voice',n.slice(6)))}) // B1988
-      return f?r.fulfill({contentType:'text/javascript',body:readFileSync(join(here,f),'utf8').replaceAll('__V__',String(version))}):r.abort()})
+      return f&&existsSync(resolve(here,f))?r.fulfill({contentType:'text/javascript',body:readFileSync(resolve(here,f),'utf8').replaceAll('__V__',String(version))}):r.abort()})
     await page.exposeBinding('__frame',(_,b)=>sink?.(Buffer.from(b,'base64')))
     for(let tries=3;;){
       await page.goto(url+'/?test');await page.locator('#nickname').fill('Treiler');await page.locator('#join button[type=submit]').click()
@@ -87,13 +90,14 @@ async function serve(){
     version++
     return page.evaluate(async v=>{window.page?.leave?.();window.page=await import('/__trailer/'+v+'-page.js');await window.page.enter();return Object.values(window.page.shots).map(({name,season='summer',secs})=>({name,season,secs}))},version)
   }
+  const dirOf=()=>reel?reel.dir():out
   const names=async word=>{const all=await fresh();return !word||word==='all'?all:word.split(',').map(n=>all.find(s=>s.name===n)||(()=>{throw Error('no shot '+n)})())}
   const bySeason=l=>[...l].sort((a,b)=>(a.season!==season)-(b.season!==season)||a.season.localeCompare(b.season))
   const run={
     async eval(l){await fresh();const f=opt(l,'file'),src=f?readFileSync(f,'utf8'):l[1];return {value:await page.evaluate(`(async()=>{${/\breturn\b|;|\n/.test(src)?src:'return ('+src+')'}})()`)??null}},
     async season(l){await open(l[1]);return {lines:[l[1]]}},
     async still(l){
-      const list=await names(l[1]),at=String(opt(l,'at','0.05,0.5,0.95')).split(',').map(Number),w=+opt(l,'w',640),dir=join(out,'stills'),lines=[];mkdirSync(dir,{recursive:true})
+      const list=await names(l[1]),at=String(opt(l,'at','0.05,0.5,0.95')).split(',').map(Number),w=+opt(l,'w',640),dir=join(dirOf(),'stills'),lines=[];mkdirSync(dir,{recursive:true})
       for(const s of bySeason(list)){
         if(s.season!==season)await open(s.season)
         const t0=Date.now(),got=[];sink=b=>got.push(b)
@@ -106,7 +110,7 @@ async function serve(){
       await sheet(rows,Math.max(...rows.map(r=>r.files.length)),file);lines.push(file);return {lines}
     },
     async film(l){
-      const list=await names(l[1]),draft=!!opt(l,'draft'),blur=+opt(l,'blur',draft?1:0)||0,dir=join(out,draft?'draft':'shots'),lines=[];mkdirSync(dir,{recursive:true})
+      const list=await names(l[1]),draft=!!opt(l,'draft'),blur=+opt(l,'blur',draft?1:0)||0,dir=join(dirOf(),draft?'draft':'shots'),lines=[];mkdirSync(dir,{recursive:true})
       for(const s of bySeason(list)){
         if(s.season!==season)await open(s.season)
         const t0=Date.now(),file=join(dir,s.name+'.mp4')
@@ -122,7 +126,7 @@ async function serve(){
     async sound(){
       await fresh();const parts=[];sink=b=>parts.push(b)
       const r=await page.evaluate(async v=>(await import('/__trailer/'+v+'-sound.js')).render(),version);sink=null
-      mkdirSync(out,{recursive:true});writeFileSync(join(out,'sound.wav'),Buffer.concat(parts));return {lines:[JSON.stringify(r)]}
+      mkdirSync(dirOf(),{recursive:true});writeFileSync(join(dirOf(),'sound.wav'),Buffer.concat(parts));return {lines:[JSON.stringify(r)]}
     },
     async cards(l){ // the texts and the phone's frame as pictures with alpha, one folder
       await fresh();const dir=join(out,'cards');mkdirSync(dir,{recursive:true})
@@ -151,7 +155,7 @@ async function serve(){
     if(req.headers['x-token']!==token){res.writeHead(403).end();return}
     let body='';req.on('data',d=>body+=d).on('end',()=>{queue=queue.then(async()=>{
       errors.length=0;let a
-      try{const l=JSON.parse(body);if(!run[l[0]])throw Error('no command '+l[0]);a={ok:true,...await run[l[0]](l)}}catch(e){a={ok:false,error:String(e.stack||e).slice(0,1500)}}
+      try{const l=JSON.parse(body);reel?.take(l);if(!run[l[0]])throw Error('no command '+l[0]);a={ok:true,...await run[l[0]](l)}}catch(e){a={ok:false,error:String(e.stack||e).slice(0,1500)}}
       a.errors=[...new Set(errors)].slice(0,6);res.end(JSON.stringify(a))
     })})
   })
