@@ -265,9 +265,9 @@ test('wired: csm.js draws the sun from the list unless the fallback is on, other
   // B1805: the cheap map's casters come with the near map's walk; a tile built has both gathered anew.
   assert.match(csm,/part\.spec\.still&&!whole\?casters\.far:found/)
   assert.match(csm,/if\(mark!==marked\)\{marked=mark;nearOf\?\.forget\(\)\}/)
-  assert.match(csm,/draw\.call\(this,\[sun\],casters\.list\(sun,frame\),camera\)/)
-  assert.match(csm,/if\(whole\|\|idle\|\|!nearList\.includes\(sun\)\)draw\.call\(this,nearList,root,camera\)/)
-  assert.match(csm,/if\(others\.length\)draw\.call\(this,others,root,camera\)/)
+  assert.match(csm,/draw\(\[sun\],casters\.list\(sun,frame\),camera\)/)
+  assert.match(csm,/if\(whole\|\|idle\|\|!nearList\.includes\(sun\)\)draw\(nearList,root,camera\)/)
+  assert.match(csm,/if\(others\.length\)draw\(others,root,camera\)/)
   // The stand-in walks like the scene for three.js: shown, its own layers, the scene's traverse for material updates.
   assert.match(cast,/stand=\{visible:true,layers:new T\.Layers\(\),children:\[\],traverse:f=>scene\.traverse\(f\)\}/)
 })

@@ -199,7 +199,7 @@ test('B1675: seven attributes of four numbers for each instance share one buffer
 })
 test('WebGL never loads the bridge',()=>{
   const all=readdirSync(public_).filter(f=>f.endsWith('.js'))
-  for(const f of all){const s=readFileSync(new URL(f,public_),'utf8');if(f!=='webgpu-patch.js')assert.ok(!/from\s*['"]\.\/(webgpu-patch|glsl-wgsl|webgpu-queue)\.js/.test(s),f)}
+  for(const f of all){const s=readFileSync(new URL(f,public_),'utf8');if(f!=='webgpu-patch.js')assert.ok(!(f==='webgpu-shadows.js'?/from\s*['"]\.\/(webgpu-patch|webgpu-queue)\.js/:/from\s*['"]\.\/(webgpu-patch|webgpu-shadows|glsl-wgsl|webgpu-queue)\.js/).test(s),f)}
   const r=read('../public/renderer.js');assert.match(r,/if\(out\.renderer\)\{\s*\(await import\('\.\/webgpu-patch\.js'\)\)\.install\(W,renderer\)\s*renderer\.oneSubmit=\(await import\('\.\/webgpu-queue\.js'\)\)/)
 })
 
