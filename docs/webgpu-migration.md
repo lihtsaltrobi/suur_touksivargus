@@ -26,9 +26,7 @@ Seen at `parnu-crossing-lights`, `chase-narva`, `kalamaja-side` and `kadriorg-pa
 winter, next to WebGL (`dev/shots.mjs --renderer webgpu`, B1674; the same headless Chromium and AMD card as below):
 
 - **No environment map** (surfaces out of the sun and glass are darker and bluer; wet streets and roofs do not mirror the sky).
-  By day this is now the largest difference.
-- **No light of the lamps on what stands near them** (`near-light.js`): rooms are dim and violet, a street under a lamp is colder.
-  Indoors and at night the largest difference.
+  By day and by night this is now the largest difference.
 - **Dotted soft shadow edges**: three.js's own shadow node still turns its samples by a noise at every pixel; the even kernel of
   B1318 (`shadow-rules.js` `patchSoft`) is GLSL.
 - **No shadows beyond the near map** (`csm.js`): see row 2's table of the shader chunks.
@@ -252,10 +250,10 @@ are not in the vendored module and would give another picture and a second copy 
 | `focus.js`, `talk-focus.js` | depth of field | ported |
 | `speed-blur.js` | motion blur | ported |
 | `phone-hand.js` | the hand with the phone | ported |
-| `hair.js`, `snaps.js` | hair preview, phone camera photos (`drawImage` of the canvas) | checked, work as they are |
+| `hair.js`, `snaps.js` | hair preview, phone camera photos (`drawImage` of the canvas) | work; since B2002 they call `renderer.oneSubmit?.send()` first |
 | `between.js`, `slices.js` | halved frames | left off: they cut a frame's draw calls in two through WebGLRenderer's inner lists; the pass itself translates by the same rules |
 | `skylight.js` | environment map, light probe | left: `PMREMGenerator` of the WebGPU module |
-| `near-light.js` | rooms' lamps and near street lamps | left: its lighting chunks need a light node like `Sun` |
+| `near-light.js` | rooms' lamps and near street lamps | ported (B2002, below) |
 | `unseen.js`, `precompile.js` | waiting for programs | left: made in the frame behind the loading screen; in play `gpu-patient.js` keeps the frame from waiting. `compileAsync()` no longer throws when it races the frame (a thing without a pipeline is not drawn), so it can be tried again |
 | `material-release.js` | waits for programs before disposing | disposes at once: right, since nothing is waited for |
 | `main.js` | the lost graphics card (B1383, B1582) | left: `device.lost` is not wired |
@@ -283,13 +281,53 @@ into the city's picture is another pipeline than the same one drawn on the canva
 some 6 are bloom's ten small passes. Not the passes themselves but handing them over: three.js submits every render by
 itself, and with a frame's submits held together the same frame took 16 instead of 26 ms (tried in the page, not in the code:
 the numbers a pass is given are written before the held passes run, so passes sharing a buffer would all get the last
-ones). How much a submit costs on a player's own driver was not measured.
+ones; B2002 below solves that). How much a submit costs on a player's own driver was not measured.
 
 ### Left for row 5 (B1677)
 
-In this order: the environment map; the lamps near by and in rooms; the far shadow maps and the lit edges (`csm.js`,
-`back-light.js`); stalls while new programs are made (`unseen.js`); fewer submits a frame; `device.lost`; halved frames; points larger than a pixel;
+In this order: the environment map; the far shadow maps and the lit edges (`csm.js`,
+`back-light.js`); `device.lost`; halved frames; points larger than a pixel;
 and a check on real computers (AMD, Intel, a Mac, a phone): everything here was seen on one card in headless Chromium.
+
+## The lamps near by and one submit a frame (B2002)
+
+**The lamps and the rooms.** `near-light-rules.js` has the text once. WebGL gets it in three.js's light chunks as before (the
+chunks are the same to the letter); `nearGlsl()` gives the same lines as two parts, with plain names where three.js's struct for
+the surface stood. `webgpu-patch.js` (`Near`) translates them under the names `n_…` and sets the first before three.js's lights
+(where the point is, how far inside a room; `Sun` gives nothing in there) and the second after them (the room's light in the
+sky's place, the nearest lamps). The table of the sheen of rough surfaces is three.js's own. Lambert's materials take the lamps'
+light without a glint; one with a clear coat or sheen would get the plain surface's glint (the game has none). What smooth
+things mirror of a room (`lights_fragment_maps`) waits for the environment map.
+
+**One submit.** `webgpu-queue.js` holds the frame's command lists and hands them over together, in the order they came. The
+trouble was `queue.writeBuffer()`, which works at once, before every command submitted later: passes that share a buffer would
+all see the last numbers. While commands wait, a write waits with them: its bytes go into a buffer of ours, and a copy to the right
+place stands between the commands before and after it. All goes out at the end of the frame's own work (a microtask, before the
+canvas is shown), and earlier before what must not overtake it: a picture written from outside, a buffer or texture destroyed,
+`mapAsync` (the readback), a write over 1 MB. **Whoever copies the canvas (`drawImage`) calls `renderer.oneSubmit?.send()`
+first.** If the device ever refuses a submit, each render goes out by itself again, with a line in the console.
+`test.renderer.oneSubmit.on=false` switches it off, `.stats` counts. `gpu-patient.js` goes with it: with pipelines made to
+come 6 s late, 1400 stand-ins were drawn inside held passes, everything came in afterwards, and the device had no complaint.
+
+**What has not changed is not sent.** three.js sent every attribute marked as dynamic, whole, for each render that drew it, and
+an instanced mesh's matrices once for every material: 2.7 MB a frame at `parnu-crossing-lights`, now 0.4. The buffers go by the
+version the game gives them (`needsUpdate`, as WebGL needs it), small uniform arrays by what is in them.
+
+25 December, 1920×1080, Kõrge, 13:00, headless Chromium with an RTX 3070 (WebGPU over Mesa's D3D12 layer, not a player's driver),
+other work on the same machine; the screen holds the frames at 60 a second at most (16.7 ms). WebGPU before (main with
+`gpu-patient.js`) and after in turns, three times; WebGL three times in the hour before, one of them on a busier machine:
+
+| | WebGL | WebGPU before | WebGPU after |
+| --- | --- | --- | --- |
+| a frame, standing, ms | 16.7–23.2 | 26.1–31.9 | 16.8–17.2 |
+| a frame, driving at 50 km/h, ms | 17.1–29.6 | 30.7–33.1 | 17.0–17.1 |
+| the page's own work a frame, standing, ms | 8.8–19.2 | 9.8–12.2 | 8.1–8.5 |
+| the page's own work a frame, driving, ms | 10.7–26.4 | 15.4–18.0 | 10.5–11.4 |
+| the slowest twentieth, driving, ms | 24–65 | 60–133 | 24–26 |
+
+One earlier run of the new code had a standstill of 3.5 s in the drive, while 57 pipelines were made; it did not come again in
+seven others and its cause is not known. What is left of the page's work in a frame, by a CPU profile (12 ms, 13 with one submit alone):
+some 4.5 three.js's drawing (1.2 of them the shadow map), the rest the game's own, the same under WebGL.
 
 ## Headless checking
 
