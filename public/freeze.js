@@ -10,6 +10,7 @@ import {onUi,onSetup,net,scene,testApi} from './game.js'
 import {EVERY,NAMED,moved,freezes,checking,path} from './freeze-rules.js'
 import {kept} from './still.js'
 import {wake} from './draw-list-rules.js'
+import {BELOW,RESTS} from './traffic-turns.js'
 
 const frozen=new WeakSet(),movers=new WeakSet()
 // Marks a mover inside a subtree that is frozen later: it and what hangs on it keep composing their matrices.
@@ -67,13 +68,14 @@ testApi({frozen:check})
 // walked as before, the rest left alone. A kept object whose matrix is made again (updateMatrix) and anything added to
 // a kept one have the whole scene walked once, as before, and the list made anew; so does every WHOLE-th picture, for
 // what sets a kept matrix by itself without touched().
-const live=[],walks={full:0,listed:0,live:0,made:0,naps:0},WHOLE=16
+// B1674: below: which of them were off the map (traffic-turns.js) when last walked: those are walked every RESTS-th time.
+const live=[],below=[],walks={full:0,listed:0,live:0,made:0,naps:0},WHOLE=16
 let stale=true,left=0
 export function touched(){stale=true}
 // B1982: goes up when something is put into a kept thing or changes its parent, so draw-list.js lays its list out anew.
 export const layout={version:0}
 // Something that moves, far off and out of the picture (draw-list.js): it is placed itself, its parts now and then only.
-// B1674: dozers: how many; under WebGPU nobody lays that list, and all that move were asked in vain, 0.4 ms a picture.
+// B1674: dozers: how many, so that nobody is asked when nobody dozes.
 const dozing=new WeakSet();let dozers=0
 export function sleep(o,yes){if(yes){if(!dozing.has(o)){dozing.add(o);dozers++}}else if(dozers&&dozing.delete(o))dozers--}
 function nap(o){
@@ -163,13 +165,17 @@ export function listed(root){
   root.updateMatrixWorld=function(force){
     if(force||stale||--left<=0||this.matrixAutoUpdate||this.matrixWorldNeedsUpdate){
       stale=false;left=WHOLE;walks.full++
-      live.length=0;find(this);walks.live=live.length
+      live.length=below.length=0;find(this);walks.live=live.length
       return walk.call(this,force)
     }
     walks.listed++
-    const turn=walks.listed%wake
-    if(!dozers)for(let i=0;i<live.length;i++)step(live[i],false)
-    else for(let i=0;i<live.length;i++)if(i%wake!==turn&&dozing.has(live[i])){walks.naps++;nap(live[i])}else step(live[i],false)
+    const turn=walks.listed%wake,round=walks.listed%RESTS
+    for(let i=0;i<live.length;i++){
+      const o=live[i]
+      if(below[i]&&i%RESTS!==round)continue
+      if(dozers&&i%wake!==turn&&dozing.has(o)){walks.naps++;nap(o)}else step(o,false)
+      below[i]=o.position.y<BELOW
+    }
   }
   return root
 }

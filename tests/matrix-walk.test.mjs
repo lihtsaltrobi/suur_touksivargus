@@ -3,6 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {T} from '../public/art.js'
 import {freeze,hold,listed,lift,touched,clearOut} from '../public/freeze.js'
+import {RESTS} from '../public/traffic-turns.js'
 
 const at=o=>o.matrixWorld.elements.slice(12,15).map(v=>+v.toFixed(6))
 test('movers, lifted things, new ones and flagged ones all follow at once',()=>{
@@ -61,4 +62,16 @@ test('a skirt or a coat, whose matrix comes from the legs, follows them in every
   skirt.updateMatrix=function(){this.matrix.makeTranslation(leg.position.x*2,0,0);this.matrixWorldNeedsUpdate=true}
   scene.add(body);body.add(leg,skirt);skirt.add(hem);scene.updateMatrixWorld()
   for(const x of [1,2,3]){leg.position.x=x;scene.updateMatrixWorld();assert.deepEqual(at(hem),[2*x,0,0])}
+})
+test('B1674: what is off the map is walked every few pictures only, and stands right within them once it is back',()=>{
+  const scene=listed(hold(new T.Scene())),car=new T.Group(),wheel=new T.Mesh(),other=new T.Group()
+  wheel.position.z=2;car.add(wheel);scene.add(car);scene.add(other);scene.updateMatrixWorld()
+  for(let start=0;start<RESTS;start++){
+    car.position.set(5e5,-60,0);for(let i=0;i<RESTS+start;i++)scene.updateMatrixWorld()
+    assert.deepEqual(at(wheel),[5e5,-60,2])
+    car.position.set(7+start,0,0);let n=0
+    do{scene.updateMatrixWorld();n++;assert.ok(n<=RESTS)}while(at(wheel)[0]!==7+start)
+    // Back on the map it follows in every picture again.
+    for(let i=0;i<5;i++){car.position.x+=1;scene.updateMatrixWorld();assert.deepEqual(at(wheel),[car.position.x,0,2])}
+  }
 })
