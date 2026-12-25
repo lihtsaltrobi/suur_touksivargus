@@ -78,6 +78,7 @@ export const gear=makeGear()
 export function bindNet(net,{stats,purse,resumed}){
   gear.bind({send:o=>net.send(o),online:()=>net.online},{stats,purse,resumed})
   net.onGear=o=>gear.receive(o)
+  net.resumed=resumed // B2008: net.js tells the server that this page holds a state from before
   setInterval(()=>gear.report(),1500)
   globalThis.addEventListener?.('pagehide',()=>gear.report())
   globalThis.document?.addEventListener?.('visibilitychange',()=>{if(globalThis.document.visibilityState==='hidden')gear.report()})

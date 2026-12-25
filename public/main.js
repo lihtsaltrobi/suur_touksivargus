@@ -10,7 +10,7 @@ import {wallet,bindNet,purse} from './purse.js'
 import {bindNet as bindProgress} from './progress.js'
 import {bindNet as bindGear} from './gear.js'
 import {acting} from './acts.js'
-import {join,blank} from './join.js'
+import {join,blank,untouched} from './join.js'
 import {connect} from './net.js'
 import {entrances,makeDoors} from './places.js'
 import {areaBanner} from './areas.js'
@@ -195,7 +195,8 @@ net.onResume=r=>{
   if(offered)return
   offered=true
   const k=kept(r)
-  if(k?.look&&blank){
+  if(net.moved&&untouched&&r?.name)try{localStorage.setItem('name',p.name=r.name)}catch{} // B2008
+  if(k?.look&&(blank||net.moved&&untouched)){
     p.look=k.look.look;p.profile={...k.look.profile};keepLook(p.profile)
     try{localStorage.setItem('look',String(p.look))}catch{}
   }

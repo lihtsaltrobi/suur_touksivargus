@@ -58,6 +58,14 @@ export function messageStore(path=':memory:'){
     q.add.run(id,tokenKey(fresh),name,now)
     return {id,name,token:fresh}
   }
+  // B2008: an identity that a player already holds (server/identity.mjs held), without its token; null when it is gone.
+  function known(id,name,now){
+    name=playerName(name)
+    const o=name&&q.byId.get(id)
+    if(!o||o.name.toLowerCase()!==name.toLowerCase())return null
+    q.seen.run(now,name,id);return {id,name}
+  }
+  const owner=token=>validToken(token)&&q.byKey.get(tokenKey(token))||null
   // Anyone online can be messaged; an offline identity only by someone it has talked with.
   function send(from,to,text,now,online){
     text=messageText(text)
@@ -82,7 +90,7 @@ export function messageStore(path=':memory:'){
     })
   }
   return {
-    identify,send,history,
+    identify,known,owner,send,history,
     name:id=>q.byId.get(id)?.name,
     remove:(owner,n)=>Number.isSafeInteger(n)&&q.remove.run(n,owner).changes>0,
     read:(owner,peer)=>q.read.run(owner,peer).changes,

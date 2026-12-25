@@ -14,6 +14,8 @@ import {plain} from './plain.js' // B1707: the preview keeps its smoothed edges
 // B1620: true when this browser had no look of its own and the player joined with the screen's defaults untouched:
 // then the look the server kept for this identity (main.js, resume.js kept) is taken instead.
 export let blank=false
+// B2008: the player went on without changing the name or the look: then another device's newer ones are taken.
+export let untouched=false
 // The actual world and models double as the character preview. Only connect
 // the WebSocket once the player confirms, so previews never occupy a slot.
 export async function join({p,scene,town,renderer,camera,sun,skip}){
@@ -111,7 +113,7 @@ export async function join({p,scene,town,renderer,camera,sun,skip}){
         input.reportValidity()
         return
       }
-      p.name=name
+      p.name=name;untouched=name===saved&&JSON.stringify([p.look,p.profile])===first
       blank=!own&&JSON.stringify([p.look,p.profile])===first // B1620: before keepLook stores this look
       try{
         localStorage.setItem('name',name)

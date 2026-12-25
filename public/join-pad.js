@@ -16,7 +16,9 @@ export function joinPad(form){
   let was=null,dir=null,held=0,last=0,fresh=true,written=''
   const stop=new AbortController(),at=()=>top().contains(document.activeElement)?document.activeElement:null
   // The chooser of the start place lies over the rest while it is open.
-  const top=()=>form.classList.contains('places')?form.querySelector('#start'):form
+  // B2008: so does the window for linking devices, a dialog of its own.
+  const linking=()=>document.querySelector('#link[open]')
+  const top=()=>linking()||(form.classList.contains('places')?form.querySelector('#start'):form)
   const all=s=>[...top().querySelectorAll(s)].filter(seen)
   // What the focus steps over: the panel's buttons and fields, and the round buttons as one more column.
   const choices=()=>all('button,select,input:not([type=radio],[type=search])').filter(e=>!e.matches('.arrow,.spin,.bases button'))
@@ -29,14 +31,14 @@ export function joinPad(form){
     if(on&&!at())go(main())
   }
   // The booth (join-booth.js) with nothing over it: the buttons act by themselves, whatever has the focus.
-  const booth=()=>form.dataset.scene==='booth'&&!form.classList.contains('places')
+  const booth=()=>form.dataset.scene==='booth'&&!linking()&&!form.classList.contains('places')
   const sizing=()=>!!at()?.matches('.knob')
   const mark=()=>all('.mark.on')[0]
   const click=s=>all(s)[0]?.click()
   // What each button does here, as a line at the bottom and as a mark on the button of the screen that it presses.
   const line=document.createElement('p');line.className='padkeys';form.append(line)
   function write(){
-    const where=form.classList.contains('places')?'places':booth()?sizing()?'size':'booth':form.dataset.scene
+    const where=linking()?'link':form.classList.contains('places')?'places':booth()?sizing()?'size':'booth':form.dataset.scene
     const now=where+' '+form.dataset.pad+' '+!!all('.dot').length
     if(now===written)return
     written=now
@@ -80,6 +82,7 @@ export function joinPad(form){
     else go(main())
   }
   function back(){
+    if(linking())return linking().querySelector('.close').click()
     if(booth()&&sizing())return go(mark())
     press(at()||form,'Escape');go(booth()?mark():main())
   }

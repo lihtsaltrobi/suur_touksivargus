@@ -3,6 +3,7 @@ import {believes} from './away-rules.js'
 import {retryDelay,restarting} from './reconnect-rules.js'
 import {PROTOCOL,verdict,PATIENCE} from './protocol.js'
 import {clockSync} from './clock-sync.js'
+import {deviceName} from './link-rules.js'
 
 export function connect(player,event,onContact,notice){
   let socket,next=0,offset=0
@@ -103,10 +104,12 @@ export function connect(player,event,onContact,notice){
     if(net.restarted){net.restarted=false;dispatchEvent(new Event('touks-back'))}} // updates.js asks for the new version now
     if(m.who?.id){ // B1368: the server's identity for this browser, the same under every name
       if(m.who.token)try{localStorage.setItem('playerToken',m.who.token)}catch{} // blocked storage: a new identity each visit
-      net.uid=m.who.id
-      net.onResume?.(m.resume||null) // B1620: where this identity last stood and how it looked (main.js, resume.js kept)
+      net.uid=m.who.id;net.moved=m.moved===true // B2008: another device of this player played last
+      if(!m.idle)net.onResume?.(m.resume||null) // B1620: where this identity last stood and how it looked (main.js, resume.js kept)
       net.onWho?.() // B1496: the purse says hello for this identity (purse.js)
     }
+    // B2008: another device of this player plays now (taken), did meanwhile (reload), was linked or this one removed (link-live.js).
+    if(m.taken||m.reload||m.unlinked||m.linked)import('./link-live.js').then(l=>l.device(m,net))
     if(m.money)net.onMoney?.(m.money)
     if(m.progress)net.onProgress?.(m.progress) // B1622: this identity's progress (progress.js)
     if(m.gear)net.onGear?.(m.gear) // B1623: this identity's gear and purchase answers (gear.js)
@@ -215,7 +218,7 @@ export function connect(player,event,onContact,notice){
     dispatchEvent(new CustomEvent('touks-outdated',{detail:{to,notice}}))
   }
   // B1368: votes, plots, events and the Prangli house belong to this token's identity, not the name.
-  function sayWho(){let token=null;try{token=localStorage.getItem('playerToken')}catch{};net.send({bag:1,who:token,playerRows:1,hurt:1,wanted:1,arrest:1,poker:1,games:1})}
+  function sayWho(){let token=null;try{token=localStorage.getItem('playerToken')}catch{};net.send({dev:deviceName(navigator.userAgent,navigator.maxTouchPoints),again:!!net.uid,fresh:!net.uid&&!net.resumed?.(),bag:1,who:token,playerRows:1,hurt:1,wanted:1,arrest:1,poker:1,games:1})}
   const ping=()=>net.send({ping:Date.now()})
   open();setInterval(()=>net.update(net.stamp),60);setInterval(ping,2000);setTimeout(ping,300);return net
 }

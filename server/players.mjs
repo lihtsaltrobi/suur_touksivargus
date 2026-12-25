@@ -109,7 +109,7 @@ export function playerKeeper(store){
   function save(players,now){
     const rows=[]
     for(const p of players){
-      if(!validUid(p?.uid))continue
+      if(!validUid(p?.uid)||p.stale)continue // B2008: another device of this player plays now
       const r=rowOf(p),m=mark(r)
       if(!r.spot&&!r.profile||last.get(p.uid)===m)continue
       last.set(p.uid,m);rows.push(r)
@@ -119,6 +119,7 @@ export function playerKeeper(store){
   return {
     save,
     chill:(uid,now)=>store.chill(uid,now),
+    named:(uid,now)=>store.load(uid,now)?.name, // B2008
     setChill:(uid,on,now)=>store.setChill(uid,on,now),
     // A connection closes: its state is written now (unless unchanged) and forgotten.
     leave(p,now){const n=save([p],now);if(p?.uid)last.delete(p.uid);return n},
@@ -127,7 +128,7 @@ export function playerKeeper(store){
     load(uid,now,online=[]){
       const r=store.load(uid,now)
       let tab=null
-      for(const q of online)if(q.uid===uid&&q.spot&&q.spot.t>(tab?.spot.t??r?.t??-1))tab=q
+      for(const q of online)if(q.uid===uid&&!q.stale&&q.spot&&q.spot.t>(tab?.spot.t??r?.t??-1))tab=q
       if(!r&&!tab)return null
       const out={...r}
       delete out.name

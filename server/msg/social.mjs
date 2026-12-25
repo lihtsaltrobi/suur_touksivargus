@@ -11,6 +11,7 @@ import {PROTOCOL} from '../../public/protocol.js'
 import {tookassaHello} from './tookassa.mjs'
 import {crewHello} from './crew.mjs'
 import {vilksHello} from './vilks.mjs'
+import {arrive,expel,phoneKind} from './link.mjs'
 
 export const social={
   // B1368: the player's identity (server/identity.mjs). The first token a connection shows, or a
@@ -19,9 +20,13 @@ export const social={
   who(m,{s,p,now,c,w}){
     c.credits-=2
     if(p.uid)return
-    const me=w.ids.claim(m.who,now)
+    const me=w.ids.claim(m.who,now,m.dev)
+    if(me.gone)return expel(w,s) // B2008: this device was removed from its player
     s.playerRows=m.playerRows===1 // B1427: only peers opting in understand compact snapshots
     Object.defineProperty(p,'uid',{value:me.id,enumerable:false})
+    // B2008: one device of a player plays at a time, the newest. A page that may not play on only settles its purse.
+    const {stop,moved}=arrive(w,s,p,me,m,now)
+    if(stop)return w.send(s,{who:me,proto:PROTOCOL,idle:true})
     // B1620: where this identity last stood on foot and how it looked (server/players.mjs); a client from before ignores it.
     // The leap guard lets this connection go there once, within a minute, without the held jump's wait. A failed read
     // only leaves it out: the identity reply itself must always go.
@@ -30,7 +35,8 @@ export const social={
     let back=null
     try{back=w.keeper?.load(me.id,now,[...w.peers.values()].filter(q=>q!==p))}catch{}
     if(back?.t!=null)(c.leap??={}).home={x:back.x,z:back.z,until:now+60000}
-    w.send(s,back?{who:me,proto:PROTOCOL,resume:back}:{who:me,proto:PROTOCOL}) // B1621: the protocol this server speaks
+    if(moved&&back)try{back.name=w.keeper.named(me.id,now)}catch{}
+    w.send(s,{who:me,proto:PROTOCOL,...back&&{resume:back},...moved&&{moved:true}}) // B1621: the protocol this server speaks
     w.send(s,{election:w.elect.view(p,w.electNow())});w.send(s,{photos:w.wall.view(now,p)})
     if(w.reps)w.send(s,{taara:w.reps.view(me.id)}) // B1590: this identity's street rep (server/rep.mjs)
     // B1622: this identity's progress (server/progress.mjs); a failed read leaves it out, the page keeps its own copy.
@@ -73,7 +79,10 @@ export const social={
       const o=m.phone,{texts}=w
       c.credits-=2
       if(o.hello&&!p.pid){
-        const me=texts.identify(o.hello.token,o.hello.name,now,c.made.may) // B1377: new IDs are capped
+        // B2008: the player holds the phone number, whichever of its devices calls.
+        const kind=phoneKind(o.hello.name),held=p.uid&&w.ids?.held(p.uid,kind)
+        const me=held&&texts.known(held,o.hello.name,now)||texts.identify(o.hello.token,o.hello.name,now,c.made.may) // B1377: new IDs are capped
+        if(me?.id&&p.uid&&held!==me.id)w.ids?.hold(p.uid,kind,me.id)
         if(me?.refused)w.send(s,{phone:{error:'Too many new phone numbers · try again later'}})
         else if(me){p.pid=me.id;w.send(s,{phone:{me,threads:texts.history(me.id,now)}});const waiting=w.gifts.pending(me.id,now);if(waiting.length)w.send(s,{gifts:waiting})}
       }else if(p.pid&&Number.isSafeInteger(o.del))texts.remove(p.pid,o.del)
@@ -145,7 +154,11 @@ export const social={
       const {open,buy,save}=m.apartment,{flats}=w
       c.credits-=3
       if(open!==undefined&&!validKey(open)){w.send(s,{apartment:{op:'error',error:'No key'}});return true}
-      if(open){c.owner=hashKey(open);p.flat=flatId(c.owner)}
+      if(open){
+        const held=p.uid&&w.ids?.held(p.uid,'flat') // B2008: the player's flat, on every device
+        c.owner=held||hashKey(open);p.flat=flatId(c.owner)
+        if(p.uid&&!held&&flats.get(c.owner))w.ids?.hold(p.uid,'flat',c.owner)
+      }
       if(!c.owner){w.send(s,{apartment:{op:'error',error:'No key'}});return true}
       if(!buy&&!save){w.send(s,{apartment:{op:'open',flat:p.flat,layout:flats.get(c.owner)}});return true}
       const op=buy?'buy':'save'
@@ -155,6 +168,7 @@ export const social={
       const paid=fee?w.money.adjust(p.uid,-fee,now):null
       const {layout,error}=fee&&!paid?{error:'Korteri jaoks on vaja €'+fee}:buy?flats.buy(c.owner,now,c.made.may):flats.save(c.owner,save,now)
       if(paid)tell(w,p.uid,error?w.money.adjust(p.uid,fee,now):paid)
+      if(buy&&p.uid&&!error&&!w.ids?.held(p.uid,'flat'))w.ids?.hold(p.uid,'flat',c.owner)
       w.send(s,{apartment:{op,flat:p.flat,error,layout:buy?layout:undefined}})
       return true
     }

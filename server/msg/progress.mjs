@@ -11,7 +11,7 @@ export const progressField={
     const o=m.progress,{progress:store}=w
     if(!o||typeof o!=='object'||!store)return
     c.credits-=1
-    if(!p.uid)return // who comes first
+    if(!p.uid||p.stale===2)return // who comes first; B2008: a page with an old state
     if(o.migrate&&typeof o.migrate==='object'){
       c.credits-=1
       if(o.first===true)c.move={conflict:0,refused:[]}

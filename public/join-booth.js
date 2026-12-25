@@ -5,6 +5,7 @@
 import {T,group} from './art.js'
 import {frameOf,baseScale,statures,masses} from './appearance.js'
 import {swatches,hex,iconOf,stepped} from './join-tabs-rules.js'
+import {openLink} from './link.js'
 import {parts,partAt,cycle,spread,framing,eye,fov,tallAt,massAt,randomLook,licence,clean,reach} from './join-booth-rules.js'
 
 const calm=()=>matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -111,7 +112,7 @@ export function openBooth({form,p,stage,camera,renderer,kind,actor,ride}){
   const link=(t,fn)=>el('button','link',t,fn)
   const whereTo=[link('',e=>places(true,e.currentTarget)),link('',e=>places(true,e.currentTarget))]
   hello.append(el('p','','Tere tagasi,'),el('h1','',clean(input.value)+'!'),go,links)
-  links.append(link('Muuda välimust',()=>{kept=look();show('booth')}),link('Uus nimi',()=>shoot()),whereTo[0])
+  links.append(link('Muuda välimust',()=>{kept=look();show('booth')}),link('Uus nimi',()=>shoot()),whereTo[0],link('Seo teine seade',()=>openLink()))
   const what=el('div','what'),value=el('div','value'),rows=el('div','rows')
   value.setAttribute('aria-live','polite');value.append(el('b'),el('span'))
   what.append(arrow(-1,'step'),value,arrow(1,'step'))
@@ -122,6 +123,7 @@ export function openBooth({form,p,stage,camera,renderer,kind,actor,ride}){
   })
   const snap=el('button','go','Pildista 📸',()=>shoot()),pair=el('div','pair');pair.append(dice,quick)
   shelf.append(el('h1','',kind==='back'?'Uus välimus':'Kes sa oled?'),what,rows,pair,snap)
+  if(kind!=='back')shelf.append(link('Mul on juba mängija teises seadmes',()=>openLink('enter'))) // B2008
   side.append(logo,hello,shelf)
 
   // --- the licence, an invention: no arms, no flag, nothing of a real card's layout

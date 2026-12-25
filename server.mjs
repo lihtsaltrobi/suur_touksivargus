@@ -28,6 +28,8 @@ import {log,fault,throttle,ipTag} from './server/log.mjs'
 import {uploadLimit} from './server/upload-limit.mjs'
 import {createLimit} from './server/create-limit.mjs'
 import {identities} from './server/identity.mjs'
+import {linkDesk} from './server/link.mjs' // B2008
+import {isLink,linkSocket,gone as deviceGone} from './server/msg/link.mjs'
 import {moneyStore} from './server/money.mjs'
 import {playerStore,playerKeeper} from './server/players.mjs'
 import {progressStore} from './server/progress.mjs'
@@ -698,6 +700,10 @@ const w={peers,send,all,inRoom,some:broadcast,room,sendTags,venues,plugins,conte
   bags:process.env.BAGS==='off'?null:bagKeeper({money,gear}),connOf:p=>conns.get(p)}
 setInterval(()=>peopleTick(w,Date.now()),1000).unref() // B1922
 w.kilekott=benchTale
+// B2008: the codes that tie another device to a player. LINK_LIFE shortens them on a test server only.
+w.links=linkDesk({life:testClock&&+process.env.LINK_LIFE||undefined})
+w.linkFault=e=>quiet.hit('error','link',fault(e),'link')
+setInterval(()=>w.links.sweep(Date.now()),60000).unref()
 w.standup=standupKeeper() // B1908
 setInterval(()=>standupTick(w,Date.now()),5000).unref()
 w.rap=rapKeeper() // B1654
@@ -728,6 +734,7 @@ sockets.on('connection',(s,req)=>{
   // B1370: over the address's cap the socket opens only to say why, so the browser can show it and wait.
   const {ip,why:over}=perIp.admit(req)
   if(over){quiet.hit('warn','ws-rejected',{why:over,ip:ipTag(req)},'ws '+over);return s.close(1008,over)}
+  if(isLink(req.url))return linkSocket(s,ip,w,()=>perIp.release(ip)) // B2008: the window for linking devices, no player
   const id=++serial,opened=Date.now()
   const p={id,room:'city',x:0,y:0,z:0,a:0,look:0,name:''}
   // B1081: when the player last did something themselves; kept off the wire.
@@ -789,7 +796,7 @@ sockets.on('connection',(s,req)=>{
     }
   })
   s.on('close',(code,reason)=>{
-    peers.delete(s);park(w,p);keepWork(()=>tookassaGone(w,p,Date.now()));keepCrew(()=>crewGone(w,p,Date.now()));leaveHome(w,p);fires.gone(p.id);sleigh.gone(p.id);gliders.leave(p);runs.leave(p);gym.leave(p,Date.now());klotsid.leave(p,Date.now());singing.leave(p);keepPlayer(()=>keeper.leave(p,Date.now()));health?.guard(()=>health.leave(p,Date.now()));wanted?.guard(()=>wanted.leave(p,Date.now()));if(gear)keepGear(()=>gear.leave(p,Date.now()));leaveDiamond(w,p);perIp.release(ip);contest.forget(id);snapKeys.delete(snapKey);if(!peers.size){rooms.clear();rides?.clear()}
+    peers.delete(s);keepPlayer(()=>deviceGone(w,p,Date.now()));park(w,p);keepWork(()=>tookassaGone(w,p,Date.now()));keepCrew(()=>crewGone(w,p,Date.now()));leaveHome(w,p);fires.gone(p.id);sleigh.gone(p.id);gliders.leave(p);runs.leave(p);gym.leave(p,Date.now());klotsid.leave(p,Date.now());singing.leave(p);keepPlayer(()=>keeper.leave(p,Date.now()));health?.guard(()=>health.leave(p,Date.now()));wanted?.guard(()=>wanted.leave(p,Date.now()));if(gear&&p.stale!==2)keepGear(()=>gear.leave(p,Date.now()));leaveDiamond(w,p);perIp.release(ip);contest.forget(id);snapKeys.delete(snapKey);if(!peers.size){rooms.clear();rides?.clear()}
     // B1365: an abnormal close is logged with its code; a limit's flood of closes as one line a minute.
     quiet.end('bad '+id)
     const why=c.why||(c.error==='WS_ERR_UNSUPPORTED_MESSAGE_LENGTH'?'size-limit':c.error)

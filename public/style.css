@@ -920,3 +920,29 @@ body.padmenu #join.scene[data-pad] .padkeys{position:fixed;z-index:3;left:50%;tr
 #join.scene .padkeys kbd,body.padmenu #join.scene[data-pad] [data-padkey]:before{display:inline-block;min-width:30px;padding:4px 8px;margin-right:4px;border-radius:15px;background:#fff;color:var(--ink);font:900 15px/22px DM,Arial;text-align:center;box-shadow:0 2px #0005}
 body.padmenu #join.scene[data-pad] [data-padkey]:before{content:attr(data-padkey);margin-right:10px}
 body.padmenu #mouseHint{display:none}
+/* B2008: the window for linking another device (link.js) and the notice that another one plays now (link-live.js). */
+.joining>#link[open]{display:block}
+#link{width:min(520px,96vw);max-height:96dvh;overflow:auto;padding:22px;touch-action:manipulation;overscroll-behavior:contain}
+#link :is(h2,h3),#taken h2{margin:0 44px 10px 0;font-size:24px;line-height:1.15}#link h3{margin:18px 0 6px;font-size:16px;color:#dfe6f0}
+#link p,#taken p{margin:0 0 12px;font-size:15px;font-weight:600;line-height:1.4;color:#dfe6f0}#link strong{color:#fff;font-weight:900;overflow-wrap:anywhere}
+#link section button,#taken button{min-height:48px;margin:0 8px 8px 0;padding:10px 18px;border-radius:14px;background:#ffffff1c;color:white;font:800 16px DM,Arial}
+#link section button:is(:hover,:focus-visible),#taken button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#link section button.go,#taken button.go{display:block;width:100%;margin:0 0 10px;background:var(--gold);color:var(--ink);font-size:18px}
+#link section button.bad{background:#ff7166;color:var(--ink)}
+#link>.close{width:48px;height:48px}#link .say:empty{display:none}#link .say.bad{padding:10px 12px;border-radius:12px;background:#ff716630;color:#fff}
+#link .devices{list-style:none;margin:0 0 8px;padding:0}#link .devices li{display:flex;align-items:center;gap:8px;min-height:56px;padding:4px 0;border-top:1px solid #ffffff24}
+#link .devices span{flex:1;min-width:0}#link .devices small{display:block;font-size:13px;font-weight:600;color:#c2cede}#link .devices button{margin:0;padding:8px 14px}
+#link canvas{display:block;width:min(300px,72vw,52dvh);height:auto;margin:0 auto 12px;border-radius:12px;background:#fff;image-rendering:pixelated}
+#link .code{display:block;margin:4px 0 8px;text-align:center;font:900 clamp(34px,10vw,52px)/1.1 ui-monospace,Consolas,monospace;letter-spacing:.04em;color:var(--gold);user-select:text;white-space:nowrap}
+#link .left{text-align:center}
+#link form{display:flex;gap:8px;margin-bottom:10px}#link input{flex:1;min-width:0;min-height:54px;padding:8px 14px;border:0;border-radius:14px;background:#fff;color:var(--ink);font:800 24px ui-monospace,Consolas,monospace;text-transform:uppercase}
+#link input::placeholder{color:#7a8596}#link input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+#link section form button.go{width:auto;margin:0}
+#link .who{padding:12px;border-radius:14px;background:#ffffff14;text-align:center;font-size:28px;font-weight:900;color:var(--gold);overflow-wrap:anywhere}
+#link .pad{display:none}.padmenu #link .pad{display:grid;grid-template-columns:repeat(8,1fr);gap:6px}#link section .pad button{min-width:0;margin:0;padding:0}
+@media(orientation:landscape) and (max-height:560px){
+  #link{width:min(760px,96vw);padding:14px 18px}
+  #link .show{display:grid;grid-template-columns:auto 1fr;gap:0 18px;align-items:start}#link .show>:is(h2,.say){grid-column:1/-1}#link .show canvas{width:min(270px,68dvh);margin:0}#link .show>button{grid-column:2;justify-self:start}
+}
+#taken{width:min(440px,94vw)}
+#safety{flex-wrap:wrap}#safety p{flex:1 1 100%}#safety button{flex:1;min-height:44px;white-space:nowrap}

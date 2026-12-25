@@ -10,7 +10,7 @@ export const gearField={
     const o=m.gear,{gear}=w
     if(!o||typeof o!=='object'||!gear)return
     c.credits-=1
-    if(!p.uid)return // who comes first
+    if(!p.uid||p.stale)return // who comes first; B2008: another device plays now, and its gear is the newer one
     gear.select(c,o.sel)
     // B1626: the shots seen since the last record are held against the report first (server/shot-check.mjs kept).
     if(o.have!==undefined){w.shots?.guard(()=>w.shots.report(c,p,o.have));gear.report(c,p,o.have,now)}
