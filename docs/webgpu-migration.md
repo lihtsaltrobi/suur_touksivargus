@@ -71,7 +71,6 @@ Seen at `parnu-crossing-lights`, `chase-narva`, `kalamaja-side` and `kadriorg-pa
 winter, next to WebGL (`dev/shots.mjs --renderer webgpu`, B1674; the same headless Chromium and AMD card as below):
 
 - **The first picture takes much longer**: see "The cost" in row 2.
-- **Motes and splashes are one pixel** (`motes.js`, `splash.js`, the bar's bubbles): WebGPU has no `gl_PointSize`.
 
 Bloom, smoothing over time, occlusion, light in the mist, exposure, sun flare, depth of field and motion blur came with row 4 (B1676).
 
@@ -257,6 +256,12 @@ Seen next to WebGL at the same frozen moment, in summer and winter, clear and in
 | `taa.js` | pass: smoothing over time | ported (B1676) |
 | `volfog.js` | pass: light in the mist | ported (B1676) |
 | `between.js` | pass: the pictures between two drawn ones | left off (row 4) |
+| `webgpu-points.js` | `T.Points` as squares (below); WebGPU only | ported |
+
+**Points** (`T.Points` with a `PointsMaterial`: the motes of `motes.js`, the rain's droplets of `splash.js`, the light specks of the
+bar's mirror ball). WebGPU has no `gl_PointSize`: each was one pixel. `webgpu-points.js` draws such a cloud as one instanced draw of
+squares that face the camera, read from the points' own arrays, as large as WebGL draws them and never under a pixel. Nothing changes in the
+game's code; a new cloud of points is drawn right by itself, and the clouds share their programs.
 
 ## Row 4 — post-processing and direct GL (B1676)
 
@@ -326,7 +331,7 @@ ones; B2002 below solves that). How much a submit costs on a player's own driver
 
 ### Left for row 5 (B1677)
 
-In this order: points larger than a pixel; halved frames;
+What is left: halved frames (`between.js`, only consoles have them, and an Xbox keeps WebGL), speed next to WebGL,
 and a check on real computers (AMD, Intel, a Mac, a phone): everything here was seen on one card in headless Chromium.
 
 ## The lamps near by and one submit a frame (B2002)

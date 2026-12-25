@@ -17,6 +17,7 @@ import {top} from './cloudshade-rules.js'
 import {sunShadows} from './webgpu-shadows.js'
 import {commons} from './webgpu-commons.js'
 import {backEdges} from './webgpu-edges.js'
+import {squares} from './webgpu-points.js'
 import {backLight} from './back-light-rules.js'
 
 const library={MeshStandardMaterial:'standard',MeshPhysicalMaterial:'physical',MeshLambertMaterial:'lambert',MeshPhongMaterial:'phong',MeshBasicMaterial:'basic',MeshDepthMaterial:'depth'}
@@ -793,9 +794,10 @@ export function install(W,renderer){
   // WebGLRenderer draws the far sides of a one-sided mesh into the shadow map, so its lit sides do not shade themselves;
   // WebGPURenderer draws the near ones unless the material says otherwise. Said once per material, before its program.
   const cast={[T.FrontSide]:T.BackSide,[T.BackSide]:T.FrontSide,[T.DoubleSide]:T.DoubleSide}
-  const renderObject=renderer.renderObject
+  const renderObject=renderer.renderObject,canvasSize=new T.Vector2(),square=squares(()=>renderer.getRenderTarget()?.height??renderer.getDrawingBufferSize(canvasSize).y,()=>renderer.getPixelRatio())
   let lookNow=null,endNow=null // no key to build for every object
   renderer.renderObject=function(object,scene,camera,geometry,material,group,lights,clipping,pass){
+    if(object.isPoints&&material.isPointsMaterial){object=square(object);geometry=object.geometry;material=object.material}
     if(scene.fog)fogOf=scene.fog
     const look=lookOf(null);if(look!==lookNow){lookNow=look;endNow=endOf(true,look)}
     // The fog's node is ours as well, else three.js makes one of its own for every scene.
