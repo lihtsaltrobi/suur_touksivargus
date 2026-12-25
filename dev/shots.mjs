@@ -105,15 +105,16 @@ export async function open(browser,url,o,label){
 }
 
 // Until the tiles round the camera are built from all their data with no rebuild waiting (debug.ready), no loading
-// screen, fonts in, and the renderer's geometries, textures and programs unchanged for `frames` frames running.
+// screen, fonts in, and the renderer's geometries, textures and programs unchanged for `frames` frames running, no program still being made
+// (WebGPU leaves out what waits for one, gpu-patient.js).
 const steady=(page,hud,frames=15,timeout=90000)=>page.evaluate(async([hud,frames,timeout])=>{
   const t0=performance.now(),r=test.renderer;let same=0,prev=''
   while(performance.now()-t0<timeout){
     await new Promise(f=>requestAnimationFrame(f))
     if(window.__cut?.active())window.__cut.stop('shots')
     const m=r.info.memory,here=test.town.current(debug.fly.x,debug.fly.z)
-    const ok=!!here?.built&&debug.ready()&&!debug.landing&&(!hud||!test.loading.active)&&document.fonts.status==='loaded'
-    const sig=[m.geometries,m.textures,r.info.programs?.length,...[...test.town.tiles.values()].map(t=>t.built||0)].join()
+    const ok=!!here?.built&&debug.ready()&&!debug.landing&&!test.patient?.waiting&&(!hud||!test.loading.active)&&document.fonts.status==='loaded'
+    const sig=[m.geometries,m.textures,r.info.programs?.length,test.patient?.programs,...[...test.town.tiles.values()].map(t=>t.built||0)].join()
     same=ok&&sig===prev?same+1:0;prev=sig
     if(same>=frames)return {ok:true,ms:Math.round(performance.now()-t0)}
   }

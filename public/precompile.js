@@ -99,6 +99,8 @@ export function off(make){
   renderer.setRenderTarget(map??=new WebGLRenderTarget(1,1))
   try{make()}finally{renderer.setRenderTarget(target)}
 }
+// B1674: the same for where a jump lands; WebGL needs none (null): the things of a new place have programs made before.
+export const elsewhere=()=>isWebGPU(renderer)?firstPicture():null
 export function current(){
   if(isWebGPU(renderer))return firstPicture()
   let from=0,soon=false

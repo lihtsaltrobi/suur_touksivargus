@@ -172,7 +172,7 @@ They reach only WebGL programs by themselves. For each the way into node materia
   is the same (`getForRenderCacheKey` in `webgpu-patch.js`; three.js built it anew for every instanced mesh): 122 builds in the first 24 s of
   standing after the loading screen, now 35. The matrices of a mesh with no vertex
   buffer free (the facade kits) come from a storage buffer: as a uniform their number stood in the text, a program for every house. A pipeline's
-  key has only what its program reads of the geometry. The first picture's pipelines are made behind the loading screen (`firstPicture`). A drive
+  key has only what its program reads of the geometry. The first picture's pipelines are made behind the loading screen (`firstPicture`), those of a place that a jump lands in as well. A drive
   of 10 s then makes 10 to 12 pipelines, not 42 to 46: 28 to 30 ms a frame, before 37 to 38 (Radeon 780M, 1920×1080).
 - **Memory**: the packed attributes are copies beside the originals.
 

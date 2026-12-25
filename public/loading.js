@@ -6,7 +6,7 @@
 // Under ?test only joining shows it, unless a page opts in with sessionStorage 'loading-test' (check.mjs warps a lot).
 import {onSetup,onFrame,onUi,onKey,testApi,G,p,w,town} from './game.js'
 import {cityReady,progress,start,step,shown,caption,jumped,relaxed,pictureWait} from './loading-rules.js'
-import {ahead,current} from './precompile.js'
+import {ahead,current,elsewhere} from './precompile.js'
 import {first} from './portions.js'
 import {patience} from './patient-rules.js'
 
@@ -28,6 +28,7 @@ function screen(){
 }
 function begin(reason){
   state={...start(performance.now()),reason,visible:false}
+  landing=reason==='join'?null:elsewhere();seenThere=-1
   town.rush(true);patience.on=false
 }
 function end(){
@@ -76,6 +77,13 @@ onFrame(101,()=>{
       if(!done){show();if(!draw)G.stop=Math.max(G.stop||0,now);return}
     }
   }
+  // B1674: under WebGPU the picture of where a jump lands is made whole behind the screen as well.
+  if(landing&&(state.visible||!ok)){
+    const n=[...town.tiles.values()].filter(t=>t.built).length
+    if(n!==seenThere){seenThere=n;landing.add()}
+    if(!ok)draws=landing.draws()
+    else if(!landing.ready()&&now-(state.okAt||=now)<pictureWait){show();if(!landing.draws())G.stop=Math.max(G.stop||0,now);return}
+  }
   // Ready on the first look: no screen at all.
   if(!state.visible&&ok)return end()
   if(!step(state,ok,now))return end()
@@ -85,7 +93,7 @@ onFrame(101,()=>{
   if(!state.ready&&!draws)G.stop=Math.max(G.stop||0,performance.now())
 })
 const show=()=>{if(!state.visible){state.visible=true;screen().hidden=false;draw()}}
-let made=null,pictured=null,seen=-1,okAt=0,drawable=false,whole=false
+let made=null,pictured=null,seen=-1,landing=null,seenThere=-1,okAt=0,drawable=false,whole=false
 onUi(5,()=>{if(state?.visible)draw()})
 // Keys wait too, so nothing starts behind the screen; F2 (bugs.js, 5) still reports a bug.
 onKey(6,()=>loading())
