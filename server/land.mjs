@@ -2,7 +2,7 @@ import {createInflateRaw,inflateSync} from 'node:zlib'
 import {Readable} from 'node:stream'
 import {existsSync,createReadStream} from 'node:fs'
 import {within} from '../public/roadway.js'
-import {lod2Elsewhere} from './lod2.mjs'
+import {lod2Elsewhere,lod2Tile} from './lod2.mjs'
 
 const area=l=>l.reduce((s,p,k)=>k?s+l[k-1][0]*p[1]-p[0]*l[k-1][1]:0,0)/2
 
@@ -372,7 +372,6 @@ export async function indexBuildings(input,E,N){
 }
 
 let index
-const lod2Url=name=>'https://geoportaal.maaruum.ee/index.php?andmetyyp=hooned_lod2&dl=1&f=hooned_lod2-'+encodeURIComponent(name)+'-citygml.zip&lang_id=2&page_id=837&plugin_act=otsing'
 // The first CityGML file of a municipal LoD2 zip, indexed by tile.
 export function indexZip(buf,E,N){
   let off=buf.lastIndexOf(Buffer.from([80,75,5,6]))
@@ -390,15 +389,13 @@ export function indexZip(buf,E,N){
   }
   throw Error('Missing CityGML')
 }
-async function load(E,N,get){
-  if(existsSync('buildings.gml'))return indexBuildings(createReadStream('buildings.gml'),E,N)
-  return indexZip(Buffer.from(await (await get(lod2Url('Tallinn'),90000)).arrayBuffer()),E,N)
-}
-// Tallinn's tiles: the city archive indexed in memory on first use (or a local buildings.gml for any area).
+// Tallinn's tiles come from the disk cache like every other municipality's (B2005: the city's archive used to be fetched
+// and indexed again at every start, and until then, up to minutes after each release, its houses were the map's plain
+// boxes and T1 and Ülemiste were not there at all). A local buildings.gml stands in for any area.
 export const inTallinn=(i,j)=>existsSync('buildings.gml')||Math.abs(i)<=60&&Math.abs(j)<=40
 export async function houses(i,j,E,N,get){
-  if(!inTallinn(i,j))return lod2Elsewhere(i,j,E,N,get)
-  index??=load(E,N,get).catch(()=>{setTimeout(()=>{index=null},120000).unref();return null})
+  if(!existsSync('buildings.gml'))return inTallinn(i,j)?lod2Tile('Tallinn',i,j,E,N,get):lod2Elsewhere(i,j,E,N,get)
+  index??=indexBuildings(createReadStream('buildings.gml'),E,N).catch(()=>{setTimeout(()=>{index=null},120000).unref();return null})
   return (await index)?.get([i,j].join(','))||null
 }
 

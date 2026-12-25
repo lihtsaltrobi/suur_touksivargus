@@ -98,3 +98,10 @@ export async function lod2Elsewhere(i,j,E,N,get){
   const blocks=withoutStations(i,j,mergeAreas(lists)) // B1888: no lift house where the game's ski lift stands
   return blocks.length?blocks:null
 }
+// B2005: one tile of one municipality as it was indexed, or null.
+export async function lod2Tile(zip,i,j,E,N,get){
+  if(!db)useLod2Cache()
+  if(!await ensure(zip,E,N,get))return null
+  const row=read.get(zip+'|'+i+','+j)
+  return row?JSON.parse(row.blocks):null
+}
