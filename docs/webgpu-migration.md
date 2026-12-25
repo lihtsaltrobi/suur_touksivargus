@@ -123,7 +123,9 @@ They reach only WebGL programs by themselves. For each the way into node materia
 - No frame waits for a pipeline (`gpu-patient.js`): a new thing is left out of the picture, and its shadow out of the map, until its
   pipeline is made beside the game; a road and the ground wear their stand-in. A drive of 10 s along Narva mnt on an AMD 780M: 39 and 54
   frames before, 256 and 236 after; the slowest twentieth 1031 and 971 ms before, 65 and 66 after. Behind the loading screen they are made one
-  by one as before (`unseen.js`, row 5). The building of the nodes is not shared (`builds`, some 8 ms each).
+  by one as before (`unseen.js`, row 5). The building of the nodes is shared by things whose text
+  is the same (`getForRenderCacheKey` in `webgpu-patch.js`; three.js built it anew for every instanced mesh): 122 builds in the first 24 s of
+  standing after the loading screen, now 35. A drive takes as long as before (33 to 37 ms a frame): there the 43 to 49 new pipelines of 10 s hold it up.
 - **Memory**: the packed attributes are copies beside the originals.
 
 ### The files

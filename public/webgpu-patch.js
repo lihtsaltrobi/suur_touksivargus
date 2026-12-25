@@ -449,13 +449,14 @@ export function install(W,renderer){
   const buffers=new WeakMap()
   function bufferOf(a,make){
     let b=buffers.get(a)
-    if(!b){buffers.set(a,b=make(a));Object.defineProperty(b,'version',{get:()=>a.version,set(){}})}
+    if(!b){buffers.set(a,b=make(a));Object.defineProperty(b,'version',{get(){if(a.updateRanges.length)a.clearUpdateRanges();return a.version},set(){}})}
     return b
   }
-  const tintOf=c=>(c.usage===T.DynamicDrawUsage?instancedDynamicBufferAttribute:instancedBufferAttribute)(bufferOf(c,c=>new T.InstancedBufferAttribute(c.array,3)),'vec3',3,0)
+  const matricesOf=a=>bufferOf(a,a=>new T.InstancedInterleavedBuffer(a.array,16,1)),tintsOf=c=>bufferOf(c,c=>new T.InstancedBufferAttribute(c.array,3))
+  const tintOf=c=>(c.usage===T.DynamicDrawUsage?instancedDynamicBufferAttribute:instancedBufferAttribute)(tintsOf(c),'vec3',3,0)
   function placed(node,a){
     if(crowded.has(a)&&a.count<=1000){sources.set(a.array,a);return buffer(a.array,'mat4',Math.max(a.count,1)).element(instanceIndex)}
-    const all=node.buffer=bufferOf(a,a=>new T.InstancedInterleavedBuffer(a.array,16,1)),f=a.usage===T.DynamicDrawUsage?instancedDynamicBufferAttribute:instancedBufferAttribute
+    const all=node.buffer=matricesOf(a),f=a.usage===T.DynamicDrawUsage?instancedDynamicBufferAttribute:instancedBufferAttribute
     return TSL.mat4(f(all,'vec4',16,0),f(all,'vec4',16,4),f(all,'vec4',16,8),f(all,'vec4',16,12))
   }
   const setInstances=InstanceNode.prototype.setup
@@ -490,6 +491,44 @@ export function install(W,renderer){
     const b=makeBuilder.apply(this,of),build=b.build
     b.build=function(...how){const r=build.apply(this,how);this.vertexShader=plainNames(this.vertexShader);this.fragmentShader=plainNames(this.fragmentShader);return r}
     return b
+  }
+  // B1674: what the text of a program does not depend on is no reason to put it together again (10 ms each, in the frame that
+  // first draws the thing): which instanced mesh it is, and whether its corners go by an index. three.js asks for both, so
+  // each tile's trees had theirs built anew, over and over in a drive. The instances' own buffers are put in per mesh below.
+  const builds=renderer._nodes,buildOf=builds.getForRender,keys=new WeakMap(),makers=new WeakMap(),views=new WeakMap()
+  const alike=o=>o.isInstancedMesh&&!crowded.has(o.instanceMatrix)&&!o.instanceMatrix.isStorageInstancedBufferAttribute&&!o.instanceColor?.isStorageInstancedBufferAttribute&&!o.morphTexture&&!Array.isArray(o.morphTargetInfluences)
+  builds.getForRenderCacheKey=function(o){
+    let key=keys.get(o)
+    if(key===undefined){
+      const {object}=o,uuid=object.uuid
+      o.getGeometryCacheKey=()=>Object.getPrototypeOf(o).getGeometryCacheKey.call(o).replace(/index,$/,'')
+      if(alike(object))object.uuid=object.instanceColor?'instances, coloured':'instances'
+      try{key=o.getCacheKey()}finally{object.uuid=uuid;delete o.getGeometryCacheKey}
+      keys.set(o,key)
+    }
+    return key
+  }
+  // The same place in this mesh's buffer as `of` has in another's.
+  function viewOf(all,of){
+    let q=views.get(all);if(!q)views.set(all,q=new Map())
+    let a=q.get(of.offset)
+    if(!a){q.set(of.offset,a=new T.InterleavedBufferAttribute(all,of.itemSize,of.offset,of.normalized));a.isInstancedBufferAttribute=true}
+    return a
+  }
+  builds.getForRender=function(o){
+    const q=this.get(o),had=q.nodeBuilderState,state=buildOf.call(this,o),{object}=o
+    if(had||!alike(object))return state
+    const {instanceMatrix,instanceColor}=object,maker=makers.get(state)
+    if(!maker){makers.set(state,{instanceMatrix,instanceColor});return state}
+    if(maker.instanceMatrix===instanceMatrix&&maker.instanceColor===instanceColor)return state
+    const matrices=buffers.get(maker.instanceMatrix),tints=maker.instanceColor&&buffers.get(maker.instanceColor)
+    const own=Object.create(state,{usedTimes:{get:()=>state.usedTimes,set(n){state.usedTimes=n}}})
+    own.nodeAttributes=state.nodeAttributes.map(n=>{
+      const a=n.node?.attribute;if(!a)return n
+      const attribute=a.data&&a.data===matrices?viewOf(matricesOf(instanceMatrix),a):a===tints?tintsOf(instanceColor):null
+      return attribute?{...n,node:{attribute}}:n
+    })
+    return q.nodeBuilderState=own
   }
   // three.js's instancing with the matrix within reach and without its colour (the patches' vColor has that).
   class Instances extends InstanceNode{

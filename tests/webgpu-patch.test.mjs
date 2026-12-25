@@ -239,3 +239,13 @@ test('B2002: the rooms and lamps of near-light.js are WGSL too, from the text We
   const near=read('../public/near-light.js'),view=read('../public/view.js')
   assert.doesNotMatch(near+view.split('\n').filter(l=>/G\.indoor/.test(l)).join(),/isWebGPU/)
 })
+test('B1674: what the bridge changes to share a program between instanced meshes is still so in three.js',()=>{
+  const three=readFileSync(new URL('../public/vendor/three.webgpu.min.js',import.meta.url),'utf8')
+  // The key it caches by has the mesh's uuid for instances, and ends the geometry's part with "index,".
+  assert.match(three,/getForRenderCacheKey\(e\)\{return e\.initialCacheKey\}/)
+  assert.match(three,/\(e\.isInstancedMesh\|\|e\.count>1\|\|Array\.isArray\(e\.morphTargetInfluences\)\)&&\(s\+=e\.uuid\+","\)/)
+  assert.match(three,/return e\.index&&\(t\+="index,"\),t\}getMaterialCacheKey/)
+  // A state is counted by usedTimes, and a mesh's buffers are read from its nodeAttributes.
+  assert.match(three,/r\.usedTimes\+\+,t\.nodeBuilderState=r/);assert.match(three,/t\.usedTimes--,0===t\.usedTimes/)
+  assert.match(three,/n\.node&&n\.node\.attribute\?e=n\.node\.attribute/)
+})
