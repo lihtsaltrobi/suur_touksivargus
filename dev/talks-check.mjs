@@ -98,6 +98,15 @@ care2:{area:[688,1300],areas:[[688,1300],[488,1500],[888,1300],[688,1500],[488,1
     till:{area:"(await import('./vabaohu-place.js')).till",at:"(await import('./vabaohu-place.js')).till",e:/Osta pilet/,back:true,runs:2,path:[1],card:true,after:"test.vabaohu.valid()"},
     kusti:{area:"(await import('./vabaohu-people.js')).placeOf('kusti')",at:"(await import('./vabaohu-people.js')).placeOf('kusti')",e:/Räägi · Kolga/,free:/^Toon/,path:['last','last']},
     miina:{area:"(await import('./vabaohu-people.js')).placeOf('miina')",at:"(await import('./vabaohu-people.js')).placeOf('miina')",e:/Räägi · Sassi/,path:['last']}
+  },
+  // B1781: the first talk of each part of „Udune foto“; dev/zurr-check.mjs plays the whole of it.
+  zurr:{
+    uloPhoto:{area:"(await import('./zurr-place.js')).ulo",before:"test.zurr.set({part:0,have:[],choice:'',runs:0})",at:"test.zurr.cast.get('ulo')?.g.position",e:/Räägi · Ülo/,path:[1,1,1,1,1],state:"test.zurr.state"},
+    hilveRing:{area:"(await import('./zurr-place.js')).hilve",before:"test.zurr.set({part:1,have:[],choice:'',runs:0})",at:"test.zurr.cast.get('hilve')?.g.position",e:/Räägi · Hilve/,path:[1,2,1],state:"test.zurr.state"},
+    hilveHat:{area:"(await import('./zurr-place.js')).yard",before:"test.zurr.set({part:3,have:[],choice:'',runs:0})",at:"test.zurr.cast.get('hilve')?.g.position",e:/Räägi · Hilve/,path:[1,1,2,1],state:"test.zurr.state"},
+    zurrCellar:{area:"(await import('./zurr-place.js')).cellar",before:"test.zurr.set({part:4,have:[],choice:'',runs:0})",at:"test.zurr.zurr?.g.position",e:/Räägi · Zurr/,path:[1,1,2,1,1],state:"test.zurr.state"},
+    zurrShip:{area:"(await import('./zurr-place.js')).ship",before:"test.zurr.set({part:5,have:[],choice:'',runs:0})",at:"test.zurr.zurr?.g.position",e:/Räägi · Zurr/,path:[1,1,1],state:"test.zurr.state"},
+    uloAfter:{area:"(await import('./zurr-place.js')).ulo",before:"test.zurr.set({part:7,have:[],choice:'stays',runs:1})",at:"test.zurr.cast.get('ulo')?.g.position",e:/Räägi · Ülo/,path:[1],state:"test.zurr.state"}
   }
 }
 const names=o.only.split(',').filter(Boolean),run=names.length?names:Object.keys(S)

@@ -18,6 +18,7 @@ import {voiced as vosu} from '../public/vosu-rules.js'
 import {voiced as jasper} from '../public/jasper-rules.js'
 import {voiced as inkasso} from '../public/inkasso-rules.js'
 import {voiced as codriver} from '../public/codriver-lines.js'
+import {voiced as zurr} from '../public/zurr-lines.js'
 import {voiced as favours} from '../public/favours-rules.js'
 import {voiced as anglers} from '../public/fish-rules.js'
 import {voiced as leopold} from '../public/plugins/rahvamaja/talk.js'
@@ -125,6 +126,8 @@ export function collect(dir=join(root,'public')){
   for(const text of inkasso){const id=voiceId(text);if(!seen.has(id))seen.set(id,{id,text:voiceText(text),speaker:'inkasso',voice:'m',file:'public/inkasso-rules.js'})}
   // B1953: Kaardi-Heldur in the passenger seat, an older man's voice; mood 0 calm to 2 shouting, 3 sulking, for the reader.
   for(const {text,mood} of codriver){const id=voiceId(text);if(!seen.has(id))seen.set(id,{id,text:voiceText(text),speaker:'codriver',voice:'m2',mood,file:'public/codriver-lines.js'})}
+  // B1781: the story of the blurry photo.
+  for(const {who,voice,text} of zurr){const id=voiceId(text);if(!seen.has(id))seen.set(id,{id,text:voiceText(text),speaker:'zurr:'+who,voice,file:'public/zurr-lines.js'})}
   // B1795: the favours for passers-by, each line in its speaker's voice.
   for(const {who,voice,text} of favours){const id=voiceId(text);if(!seen.has(id))seen.set(id,{id,text:voiceText(text),speaker:'favours:'+who,voice,file:'public/favours-rules.js'})}
   // B1943: the old anglers at the three waters, an older man's voice.

@@ -146,6 +146,7 @@ export const presence={
     if(p.roll!==rolled)c.rolledAt=now
     p.stand=standOf(p.bus,m.pos.stand,transitLines) // B1362: standing inside it, clamped to the cabin
     p.umbrella=umbrellaOf(m.pos.umbrella,p,now) // B1787: a known umbrella, only where one can be held
+    p.zurrHat=m.pos.zurrHat===true&&r==='city'||undefined // B1781: the hat from the story of the blurry photo
     p.phone=phoneOf(m.pos.phone,p,now) // B1799: looking at the phone, only with a free hand (after the umbrella)
     unsent.add(p)
     // B1631: the race's gates and lap time on the server's clock (server/laps.mjs), from the positions let through above.

@@ -31,6 +31,8 @@ import {colleague,pay as cider} from './cider-rules.js'
 import {view as seaView,pay as camp} from './kutse-rules.js'
 import {market as hidden} from './smuggle-rules.js'
 import {client as vello,pay as horsePay,feared as horseLess} from './horse-thief-rules.js'
+import {title as photo,parts as photoParts} from './zurr-rules.js'
+import {stop as photoStop} from './zurr-place.js'
 import {pin as vargamae} from './vargamae-place.js'
 import {pay as farmPay,witness} from './vargamae-rules.js'
 import {pin as vabaohu} from './vabaohu-place.js'
@@ -118,6 +120,8 @@ register({id:'smuggle',kind:'side',title:'Tamsalu garaaž',line:'Osta kaup ja vi
   steps:['Sõida Tamsallu garaaži juurde','Vali kaup ja sihtlinn']})
 register({id:'hobusevaras',kind:'side',title:'Hobusevaras',line:'Too Vellole naabri hobune.',at:{x:vello.x,z:vello.z,label:'Vello heinapall'},near:14,pay:()=>range(horseLess,horsePay),earns:['hobuvaras'],
   hint:'Põldudel lõuna pool Tallinna otsitakse hobusetundjat.',steps:['Räägi Velloga heinapalli juures','Hiili Heino koplisse ja istu Kuldari selga','Vii Kuldar Vellole']})
+register({id:'udunefoto',kind:'side',title:photo,line:'Ülo on kindel, et naabri silos elab tulnukas.',at:{x:photoStop.x,z:photoStop.z,label:'Põllu bussipeatus'},near:40,pay:'€0 ja Zurri müts',earns:[],
+  hint:'Raplamaal ootab keegi bussi, mis ei tule. Tal on pilt kaasas.',steps:photoParts.map(q=>q.steps)})
 register({id:'vargamae',kind:'side',title:'Vargamäe',line:'Aita Andrest või Pearut piiritülis.',at:{...vargamae,label:'Vargamäe'},near:120,pay:()=>range(witness,farmPay),earns:['vargamae'],
   hint:'Järvamaal Vetepere kandis riidlevad kaks naabrit ühe kraavi pärast.',steps:['Sõida Vargamäele ja räägi Andrese või Pearuga','Tee töö ära','Räägi oma peremehega']})
 register({id:'vabaohu',kind:'side',title:'Kusti kirves',line:'Too Vabaõhumuuseumis laenatud kirves koju.',at:{...vabaohu,label:'Eesti Vabaõhumuuseum'},near:60,pay:()=>range(axePay,roundPay),earns:['vabaohu'],

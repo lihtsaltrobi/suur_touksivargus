@@ -268,6 +268,7 @@ import './riding.js' // B1800
 import './horse-thief.js' // B1800
 import './vargamae.js' // B1801: with vargamae-art.js
 import './vabaohu.js' // B1802: with vabaohu-art.js
+import './zurr.js' // B1781: the story of Ülo's blurry photo
 import './farm-trade.js' // B1564
 import './farm-events.js' // B1565
 import './maapood.js' // B1565

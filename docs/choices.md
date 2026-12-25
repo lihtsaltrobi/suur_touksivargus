@@ -150,6 +150,7 @@ the last line of each names the answers that were not given. On a phone six or m
 | `anne-beach` | 1 | the people on Anne beach | a | done | persons |
 | `piro` | 2 | a drinker's bottle | a | done | a person |
 | `varbola-court` | 2 | Varbola: Kaarel and Andrus | a | done | persons |
+| `zurr` | 2 | Ülo, Hilve, Kalju, Aino, Zurr and the two officials (B1781); what may take the dish's place lies on a bench | a, b | done | persons, things |
 | `vosu` | 2 | the band at Võsu, the rematch | a | done | persons |
 | `powers` | 1 | the coach's powder | a | done | a person sells; a price, so none is marked |
 | `health-point` | 1 | the first-aid point: ask for aid | a | at hand | a team without one face; the answers alone |

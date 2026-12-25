@@ -54,6 +54,7 @@ const other={
   'vargamae.js':[2,'the mud in the ditch and the boards of the dam'],
   'varbola-court-rules.js':[3,'the court, its lines and the parked cars'],
   'vilks-art.js':[1,'the barrier'],
+  'zurr-rules.js':[1,'how far round the ring one has walked'],'zurr-art.js':[1,'the straw pressed down along the ring'],
   'vosu.js':[2,'the hand with the ball and the test cameras'],
 }
 function byHand(){

@@ -205,6 +205,12 @@
     {"name":"fuel-olirex","town":"Tallinn","look":[1437,-154,30,340,9],"lift":1.5,"shows":"B1774 Olirex with two drives laid to the street"},
     {"name":"fuel-olirex-above","town":"Tallinn","look":[1437,-154,70,0,55],"shows":"B1774 the same from above"},
     {"name":"fuel-lone","town":"Läänemaa","look":[-70324,25661,45,100,12],"lift":1.5,"shows":"B1774 a country station whose two long drives cross the grass to the road"},
-    {"name":"fuel-lone-above","town":"Läänemaa","look":[-70335,25661,85,90,55],"shows":"B1774 the same from above"}
+    {"name":"fuel-lone-above","town":"Läänemaa","look":[-70335,25661,85,90,55],"shows":"B1774 the same from above"},
+    {"name":"zurr-stop","town":"Raplamaa","look":[3398,45845,14,200,12],"player":[3392,45850],"shows":"B1781 the bus stop where Ülo waits with his blurry photo"},
+    {"name":"zurr-field","town":"Raplamaa","look":[3614,45934,45,340,40],"player":[3580,45900],"shows":"B1781 the ring in the corner of grain Kalju left standing (the player within 330 m)"},
+    {"name":"zurr-silo","town":"Raplamaa","look":[3440,45978,30,270,12],"player":[3460,45990],"shows":"B1781 Kalju's silo, the barn, the tractor and the bales, one of them a ship"},
+    {"name":"zurr-house","town":"Raplamaa","look":[3415,45880,16,200,14],"player":[3425,45870],"shows":"B1781 Ülo's cabin with the dish on its roof and the bench before it"},
+    {"name":"zurr-pickles","town":"Raplamaa","look":[3994,47821,12,250,12],"player":[4000,47835],"shows":"B1781 Aino's pickles by Tallinna maantee in Rapla"},
+    {"name":"zurr-cellar","town":"Raplamaa","look":[4030,47998,24,160,14],"player":[4025,47990],"shows":"B1781 Hilve's cellar in the park by the river in Rapla"}
   ]
 }
