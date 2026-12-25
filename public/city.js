@@ -25,6 +25,7 @@ import {scenery as hills,wants as byHills,ready as hillsReady} from './ski-hills
 import {kickersAt,raised} from './ski-kickers.js'
 import {snowy} from './winter.js'
 import {varied} from './material-variety.js'
+import {floorAt as onLinnahall} from './linnahall-rules.js'
 import {filtering} from './ground-detail.js'
 import {classAt,ground as coverColor} from './landcover-rules.js'
 import {groundLook,PAINT} from './ground-paint-rules.js'
@@ -724,7 +725,7 @@ export function city(root,plugins,warm=()=>()=>true){
     const kicks=kickersAt(x,z)
     const t={x,z,initial,requested:performance.now(),ways:[],rails:[],trams:[],stops:[],platforms:[],fuel:[],pumps:[],labels:[],names:[],places:[],sea:[],ponds:[],details:[],schools:[],traffic:[],cars:[],walkers:[],animals:[],solids:[],rides:[],sources:{},pending:{},controller:new AbortController(),height(X,Z,y,heading){
       const h=footing(t,X,Z,y,heading)
-      return kicks?h+raised(kicks,X,Z):h // B1887: a snow kicker is ground too
+      return onLinnahall(X,Z,y,heading,kicks?h+raised(kicks,X,Z):h,!!t.grid) // B1887: a snow kicker is ground too; B2001
     }}
     tiles.set(key,t);walls.raise(t)
     streamTile(t,i,j,oldTile(i,j),paintGround,preview.take(i,j))

@@ -4,7 +4,7 @@
 // back, rooftop units, a parking deck on a raised part and cars in the car parks. A handful of meshes a building:
 // walls, glass, trim and roofs are one sheet each, the boxes are batched with the tile.
 import {T,group,box,cyl,sign} from './art.js'
-import {part} from './tile-guard.js'
+import {part,steps} from './tile-guard.js'
 import {paint,sheet} from './rita-art.js'
 import {within} from './roadway.js'
 import {parse,owner,bays,distance} from './landmark-rules.js'
@@ -16,6 +16,7 @@ import {settle} from './parked-hours.js'
 import {church} from './church.js'
 import {townhouse} from './townhouse.js'
 import {kissFountain} from './kiss-fountain.js'
+import {linnahall} from './linnahall.js'
 
 const px=32,mats=new Map()
 const once=(key,make)=>mats.get(key)||mats.set(key,make()).get(key)
@@ -176,8 +177,9 @@ export function* landmarks(t){
   for(const e of t.marks||[]){
     yield
     const [ox,oz]=owner(e.middle)
+    if(e.model==='linnahall'&&ox===t.x&&oz===t.z)yield* steps(t,'Linnahall',linnahall(t)) // B2001: a model of its own, built in steps
     part(t,'maamärk '+(e.name||e.id||''),()=>{ // B1979
-      if(ox===t.x&&oz===t.z)(e.church?church:e.house?townhouse:building)(t,e) // B1456: a church has its own model, B1458: a street house too
+      if(ox===t.x&&oz===t.z&&!e.model)(e.church?church:e.house?townhouse:building)(t,e) // B1456: a church has its own model, B1458: a street house too
       if(ox===t.x&&oz===t.z&&e.fountain)kissFountain(t,e) // B1607
       parked(t,e)
     },{x:e.middle[0],z:e.middle[1]})

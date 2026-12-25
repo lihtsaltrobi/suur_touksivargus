@@ -84,6 +84,7 @@ export function entry(id,e){
     docks:onWall(e.docks,'dock',(f,s,k)=>({doors:Math.max(1,Math.min(8,f.doors|0||2)),truck:!!f.truck})),
     units:Math.max(0,Math.min(60,e.roof?.units|0)),
     parking:(e.parking||[]).map((p,k)=>({line:ring(id,p.line,'parking '+k),aisles:(p.aisles||[]).filter(a=>a.length>1),roof:p.roof===true,share:num(p.share)?p.share:.55})),
+    model:e.model===undefined||e.model==='linnahall'?e.model||null:fail(id,'model is no model of ours'), // B2001: drawn by a file of its own (linnahall.js)
     view:e.view?point(id,e.view,'view'):null,
     church:e.church?church(id,e.church):null,
     fountain:e.fountain?fountain(id,e.fountain,outline):null, // B1607

@@ -68,6 +68,7 @@ import {deckOf,onBoard} from './ferry-rules.js'
 import {damage} from './wounds.js'
 import {standing,grown} from './local-npcs.js'
 import {cruisePedal,cruiseAfter,cruiseOff} from './cruise.js' // B1694
+import {onSteps} from './linnahall-rules.js'
 // B1396: from how far one can get into a vehicle, from its middle, and how far beside it one steps out.
 const reach=type=>enclosed(type)?Math.max(3,hulls[type].size[1]/2+.9):2.55,beside=type=>Math.max(1.5,(hulls[type]?.size[0]||0)/2+.6)
 const {parked,blocks,chases,reactions}=G
@@ -511,6 +512,7 @@ export function ride(dt,forward,steer,brake){
   trip?.move(Math.hypot(p.x-oldX,p.z-oldZ),p.speed,impact)
   cruiseAfter(dt,impact,p.a-heading)
   G.rough=w.game||air?0:rumble(made||(road?'asphalt':'grass'),p.speed) // B1128: ride-camera.js trembles the view with it
+  if(!w.game&&!air&&onSteps(p.x,p.z,p.y,!!town.current(p.x,p.z)?.grid))G.rough=.055*Math.min(1,Math.abs(p.speed)/5) // B2001: harder on a stair
   if(typeof p.charge==='number')use(Math.hypot(p.x-oldX,p.z-oldZ))
   sound.thud(impact)
   const pump=!w.game&&rammed(p,[...town.tiles.values()].flatMap(t=>t.pumps),impact,town.burned,net.now()/1000)
