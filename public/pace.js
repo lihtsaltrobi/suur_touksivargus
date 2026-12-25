@@ -15,7 +15,7 @@ function report(lost){
   if(!s&&!lost)return
   const {render,memory}=renderer.info
   last={...s,...held,cpu,card:maker,sharp:level(),w:innerWidth,h:innerHeight,dpr:devicePixelRatio,
-    calls:render.calls,tri:render.triangles,tex:memory.textures,geo:memory.geometries,heap:(performance.memory?.usedJSHeapSize||0)/1048576,
+    calls:render.drawCalls??render.calls,tri:render.triangles,tex:memory.textures,geo:memory.geometries,heap:(performance.memory?.usedJSHeapSize||0)/1048576,
     cores:navigator.hardwareConcurrency||0,near:w.others.length,x:round(p.x),z:round(p.z),room:w.game?1:0,build:document.body.dataset.build||'local',...lost?{lost:1}:{}}
   net.send({pace:last})
 }

@@ -185,7 +185,7 @@ test('B1675: every ShaderMaterial of the world translates whole, on the screen a
 }))
 test('B1675: every file with a ShaderMaterial is in the table, and the world\'s are ported',()=>{
   const doc=read('../docs/webgpu-migration.md'),files=readdirSync(public_).filter(f=>f.endsWith('.js')&&/new T\.ShaderMaterial\(/.test(readFileSync(new URL(f,public_),'utf8')))
-  for(const f of files)assert.ok(new RegExp('^\\| `'+f.replace('.','\\.')+'` \\|.*\\| (ported|row 4)[^|]*\\|$','m').test(doc),f)
+  for(const f of files)assert.ok(new RegExp('^\\| `'+f.replace('.','\\.')+'` \\|.*\\| (ported|left)[^|]*\\|$','m').test(doc),f)
   assert.throws(()=>wholeText(new T.ShaderMaterial({fragmentShader:'#include <no_such_chunk>'})),/no chunk no_such_chunk/)
 })
 test('B1675: seven attributes of four numbers for each instance share one buffer (the streaks on the wet road)',()=>{

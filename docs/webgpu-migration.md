@@ -25,17 +25,17 @@ game goes through `isWebGPU(renderer)`.
 Seen at `parnu-crossing-lights`, `chase-narva`, `kalamaja-side` and `kadriorg-park` at noon, at 23:00, in rain and in
 winter, next to WebGL (`dev/shots.mjs --renderer webgpu`, B1674; the same headless Chromium and AMD card as below):
 
-- **No bloom, ambient occlusion, TAA or light in the mist**, **no environment map** (surfaces out of the sun are a little
-  flatter and warmer; wet streets and roofs do not mirror the sky), **no auto exposure**, **no sun flare** (row 4).
-  Without TAA the edges and the screen-door fades show their dots.
-- **Single light dots along the seams of the ground** (seen on Tehnika tn in rain, Pärnu mnt): gaps under a pixel wide, which TAA
-  hides in WebGL.
+- **No environment map** (surfaces out of the sun and glass are darker and bluer; wet streets and roofs do not mirror the sky).
+  By day this is now the largest difference.
+- **No light of the lamps on what stands near them** (`near-light.js`): rooms are dim and violet, a street under a lamp is colder.
+  Indoors and at night the largest difference.
 - **Dotted soft shadow edges**: three.js's own shadow node still turns its samples by a noise at every pixel; the even kernel of
   B1318 (`shadow-rules.js` `patchSoft`) is GLSL.
 - **No shadows beyond the near map** (`csm.js`): see row 2's table of the shader chunks.
 - **The first picture takes much longer**: see "The cost" in row 2.
-- The appearance editor's hair preview and the phone camera photos copy the canvas with `drawImage`; not yet checked
-  under WebGPU (row 4).
+- **Motes and splashes are one pixel** (`motes.js`, `splash.js`, the bar's bubbles): WebGPU has no `gl_PointSize`.
+
+Bloom, smoothing over time, occlusion, light in the mist, exposure, sun flare, depth of field and motion blur came with row 4 (B1676).
 
 What B1673 saw as missing roads, cars and people was covered, not missing. Two things came together. The server had no
 ground heights (`elevation.sqlite` is empty in a new worktree and the height service did not answer), so the town stood
@@ -76,7 +76,7 @@ written a second time in TSL. They stay in GLSL, in one place, and a bridge brin
    onto the canvas (`End` in `webgpu-patch.js`). `WebGPURenderer` would draw all of it in linear light and turn the whole
    picture over at the end; haze and glass come out paler that way, and it costs a pass and a half-float picture. The
    bridge switches that pass off (`renderer._getFrameBufferTarget`). Into a render target a material stays linear, as in
-   WebGL. For row 4 this means the passes after the picture find the same colours as their WebGL versions.
+   WebGL. So the passes after the picture find the same colours as their WebGL versions.
 6. **What a new patch has to mind.** Hook on the chunk names listed in `webgpu-patch.js`; do not touch the lighting
    chunks (a patch within them is refused with an error in the console, not dropped); after a change run
    `tests/webgpu-patch.test.mjs`. `#ifdef USE_…` works for the defines in `definesOf()`.
@@ -109,7 +109,7 @@ They reach only WebGL programs by themselves. For each the way into node materia
 | `cloudshade.js` | cloud shadows on the sun's light | **works**: a light node of our own (`Sun`) multiplies the sun by the same map |
 | `back-light-rules.js` | the lit edge and the glow of thin things against the sun (its hooks: `back-light.js`) | left: its light chunk is not taken over, so the materials look as they did without it; a light node beside `Sun` could add it |
 | `csm.js` | the further shadow cascades | left: three.js's `CSMShadowNode` on `light.shadow.shadowNode`, or the same three maps in one shadow node; the wrapped `shadowMap.render` does nothing under WebGPU |
-| `skylight.js` | the environment map | left, needs row 4's `PMREMGenerator` |
+| `skylight.js` | the environment map | left for row 5 (`PMREMGenerator`) |
 
 ### The cost
 
@@ -122,7 +122,7 @@ They reach only WebGL programs by themselves. For each the way into node materia
   240. One run each, headless Chromium, which compiles with FXC here (see "Headless checking"); DXC was not measured.
 - **Riding** 20 s at 50 km/h, 1440×810, two runs each in turns: 31 to 33 frames a second, before 7; the longest standstill 0.3 to 0.6 s,
   before 4 to 6 s. Standing, the page's own work a frame is 16 to 17 ms, before 19 to 21 (WebGL 9, with its post-processing).
-- Nothing waits for a program yet: `unseen.js`, row 4. The building of the nodes is not shared (`builds`, some 8 ms each).
+- Nothing waits for a program yet: `unseen.js`, row 5. The building of the nodes is not shared (`builds`, some 8 ms each).
 - **Memory**: the packed attributes are copies beside the originals.
 
 ### The files
@@ -136,13 +136,13 @@ translates, but nobody has compared it.
 | `wear.js` | natural wear and worn edges in the shared materials | ported |
 | `stand-in.js` | the plain look of the roads and the ground till their program is built (B1249) | left: nothing waits for a program under WebGPU yet (`patient.js`), so it is never asked for |
 | `relief.js` | joints, boards, seams and grain of the walls in relief | drawn, not checked |
-| `wet.js` | wet streets, roofs and wall feet in the shared materials | ported; the mirror of the sky on wet streets needs the environment map (row 4) |
+| `wet.js` | wet streets, roofs and wall feet in the shared materials | ported; the mirror of the sky on wet streets needs the environment map (row 5) |
 | `grime.js` | the grime band at the foot of walls | ported |
 | `street-model.js` | the street furniture's own colours, the lit panes of the lamps after dark (B1825) | ported |
-| `furniture-model.js` | the gloss of glass, metal, tiles and counter tops in the rooms' furniture (B1248) | drawn, not checked (its reflections need the environment map, row 4) |
+| `furniture-model.js` | the gloss of glass, metal, tiles and counter tops in the rooms' furniture (B1248) | drawn, not checked (its reflections need the environment map, row 5) |
 | `winter.js` | the season on the ground and cars (snow, slush), several patch kinds | ported |
 | `lit-windows.js` | windows lighting up one by one from a second picture in the wall texture | ported |
-| `clear-glass.js` | the glass one sees through, denser and mirroring at a slant (B1245) | drawn, not checked (its reflections need the environment map, row 4) |
+| `clear-glass.js` | the glass one sees through, denser and mirroring at a slant (B1245) | drawn, not checked (its reflections need the environment map, row 5) |
 | `facade-kits.js` | 3D window surrounds stretched in the vertex shader (also its depth material) | ported |
 | `fade-art.js` | screen-door cross-fade between a model and its stand-in, instanced turn (also depth material) | ported |
 | `arrival-fade.js` | fade-in of things that arrive | drawn, not checked (translated in the tests) |
@@ -150,8 +150,8 @@ translates, but nobody has compared it.
 | `throng-art.js` | far street walkers in one instanced draw, their look in the shader | ported |
 | `ski-model.js` | skiers of the slopes in one instanced draw, each with the colours of their own | ported |
 | `grove.js` | one instanced draw per tree species, its sway and fade (`treeFade` Int8 attribute) | ported |
-| `car-shine.js` | car windows, lamps and paint without extra draw calls | ported; its reflections need the environment map (row 4) |
-| `lamps.js` | head/tail/brake lamps and their pool of light | ported; without bloom the halos are smaller (row 4) |
+| `car-shine.js` | car windows, lamps and paint without extra draw calls | ported; its reflections need the environment map (B1677) |
+| `lamps.js` | head/tail/brake lamps and their pool of light | ported; halos by bloom (B1676) |
 | `contact.js` | contact shadows of what moves | ported |
 | `contact-pads.js` | contact pads of a tile's street things | ported |
 | `decals.js` | oil, gum, chalk, paint and tags on the ground and garage boxes | ported |
@@ -171,8 +171,7 @@ translates, but nobody has compared it.
 | `office-core-art.js` | the lamplight of the lobby, the lift and the stairs of Toompuiestee 35 (B1968) | drawn, not checked |
 | `view.js` | the clouds' material | ported |
 
-Known gaps: `wet.js` does not ask the sun's shadow map while a street dries (it dries evenly, as in full sun); screen-space
-patterns count pixel rows from the top instead of the bottom.
+Known gaps: `wet.js` does not ask the sun's shadow map while a street dries (it dries evenly, as in full sun).
 
 ## Row 3 — the game's own `ShaderMaterial`s (B1675)
 
@@ -204,44 +203,90 @@ Seen next to WebGL at the same frozen moment, in summer and winter, clear and in
 | `sea.js` | the sea, ponds, canals: waves, bed, surf, mirrored houses, posts and boats, sun and moon glitter | ported |
 | `wet-reflect.js` | lights mirrored as streaks in the wet road | ported |
 | `cover.js` | the protection shield round a new player | ported |
-| `skylight.js` | the sky and a room drawn into the environment map | row 4: translated in the tests, not drawn (`PMREMGenerator`) |
-| `phone-hand.js` | the hand with the phone (its own small render target) | row 4: switched off in `phone-view.js`, the plain phone stands in; its picture will need turning over (see row 4) |
-| `ao.js` | pass: ambient occlusion | row 4 |
-| `bloom.js` | pass: bloom | row 4 |
-| `focus.js` | passes: depth of field (B1312) of the phone's camera and, asked for by `talk-focus.js`, of a talk; off under WebGPU, its button and its setting hidden. Names and bubbles then mark themselves in the picture's alpha (`words` in `prims-art.js`), WebGL only | row 4 |
-| `speed-blur.js` | pass: motion blur at speed (B1311); off under WebGPU, its setting hidden | row 4 |
-| `taa.js` | pass: smoothing over time | row 4 |
-| `volfog.js` | pass: light in the mist | row 4 |
-| `between.js` | pass: the pictures between two drawn ones | row 4 |
+| `skylight.js` | the sky and a room drawn into the environment map | left for row 5: translated in the tests, not drawn (`PMREMGenerator`) |
+| `phone-hand.js` | the hand with the phone (its own small render target) | ported (B1676) |
+| `ao.js` | pass: ambient occlusion | ported (B1676) |
+| `bloom.js` | pass: bloom | ported (B1676) |
+| `focus.js` | passes: depth of field (B1312) of the phone's camera and, asked for by `talk-focus.js`, of a talk. Names and bubbles mark themselves in the picture's alpha (`words` in `prims-art.js`) | ported (B1676) |
+| `speed-blur.js` | pass: motion blur at speed (B1311) | ported (B1676) |
+| `taa.js` | pass: smoothing over time | ported (B1676) |
+| `volfog.js` | pass: light in the mist | ported (B1676) |
+| `between.js` | pass: the pictures between two drawn ones | left off (row 4) |
 
-What still looks different on them is not theirs: no TAA, so thin foam lines and far streaks are harder-edged; no auto
-exposure (snow by the sea is brighter); the wet asphalt itself is darker and the ice on Šnelli tiik greyer without the
+What still looks different on them is not theirs: the wet asphalt itself is darker and the ice on Šnelli tiik greyer without the
 environment map.
 
-## Row 4 — post-processing and direct GL
+## Row 4 — post-processing and direct GL (B1676)
 
-Off under WebGPU in B1673; `bloom.js draw()` sends the city straight to the screen.
+The passes are the game's own GLSL, sent through the bridge of rows 2 and 3; three.js's TSL nodes (`bloom()`, `ao()`, `traa()`)
+are not in the vendored module and would give another picture and a second copy of every rule. No pass's shader was changed.
 
-Since row 3 a `ShaderMaterial` in GLSL draws under WebGPU, so the passes' shaders may well go through the bridge, too. What it
-does not do yet: a picture drawn into a render target lies the other way up in WebGPU (its first row is the top one), so a
-shader that reads one has to turn `uv.y` over, and `gl_FragCoord.y` counts from the top.
+- **What a pass is**: a `ShaderMaterial` whose vertex shader puts a flat shape straight on the screen (`isPass()` in
+  `webgpu-patch.js`). `picturesOf()` finds the pictures it reads. WebGPU's drawn pictures have their top row first; for these the
+  bridge turns `texture2D`, `texelFetch` and `gl_FragCoord` over, so the text goes on counting from the bottom, as in GL. That also
+  mended the screen-space patterns of rows 2 and 3.
+- **Depth** is read dot by dot (`textureLoad`), also from a multisampled picture (its first sample). A pass gets another program
+  when it reads another kind of picture (depth or colour, smooth or not, samples), and a picture given back is read as black:
+  WebGL does that by itself, WebGPU refuses the whole frame.
+- **The city's picture** (`bloom.js`) is an ordinary render target marked `asScreen`: its materials end with the tone curve and
+  sRGB there, as `isXRRenderTarget` does in WebGL. `renderer.smoothCanvas()` takes the canvas's own multisampling
+  and depth away while the passes draw the last picture, and gives them back for a plain frame (Madal, `plain.js`).
+- **Clip depth** is 0..1; `renderer.glDepth` turns a camera's matrix to −1..1 where a pass works places out from it (`taa.js`,
+  `speed-blur.js`).
+- **Alpha**: the canvas is opaque (`renderer.js`) as in WebGL, so the marks of names in the alpha do not show the page through.
+- **Reading back** (`readback.js`): `copyTextureToBuffer` from the canvas's picture right after the frame, `mapAsync`, the bytes
+  some frames later in the same order as from WebGL. `surface()` stands in for the context in `exposure.js` and `flare.js`.
+- **To compare**: `dev/live.mjs open --renderer webgl,webgpu` has both pages at the same frozen moment. What eases with time
+  (exposure, haze) stands still at different values in a frozen world: `debug.freeze({run:4})` first.
 
-| Where | What | Under WebGPU now | Looks |
+| Where | What | Under WebGPU |
+| --- | --- | --- |
+| `bloom.js` | bloom, the tone and colour of the picture | ported |
+| `taa.js` | smoothing over time, alone or with MSAA | ported |
+| `ao.js` | ambient occlusion | ported (without the open-sky shade of the far shadow maps, as they are not there) |
+| `volfog.js` | light and sun shafts in the mist | ported |
+| `exposure.js`, `flare.js` | metered exposure, the sun flare's sight of the sun | ported |
+| `focus.js`, `talk-focus.js` | depth of field | ported |
+| `speed-blur.js` | motion blur | ported |
+| `phone-hand.js` | the hand with the phone | ported |
+| `hair.js`, `snaps.js` | hair preview, phone camera photos (`drawImage` of the canvas) | checked, work as they are |
+| `between.js`, `slices.js` | halved frames | left off: they cut a frame's draw calls in two through WebGLRenderer's inner lists; the pass itself translates by the same rules |
+| `skylight.js` | environment map, light probe | left: `PMREMGenerator` of the WebGPU module |
+| `near-light.js` | rooms' lamps and near street lamps | left: its lighting chunks need a light node like `Sun` |
+| `unseen.js`, `precompile.js` | waiting for programs | left: r182 `compileAsync()` raced the frame's render of the same object |
+| `material-release.js` | waits for programs before disposing | disposes at once: right, since nothing is waited for |
+| `main.js` | the lost graphics card (B1383, B1582) | left: `device.lost` is not wired |
+| `pace.js` | the card's maker, draw calls | works |
+| Vertex formats | steps of a multiple of 4 bytes | `fit()` in `webgpu-patch.js`, since B1676 also three bytes |
+
+### The cost of row 4
+
+25 December, 1920×1080, Kõrge, 13:00, headless Chromium with an RTX 3070 (WebGPU over Mesa's Vulkan-on-D3D12 layer, not a
+player's driver), other work on the same machine; the screen holds the frames at 60 a second at most. Each number is one run:
+
+| | WebGL (main and this row, 8 runs) | WebGPU before row 4 (3 runs) | WebGPU with row 4 (3 runs) |
 | --- | --- | --- | --- |
-| `bloom.js` (`WebGLRenderTarget`, 5 GLSL passes, `renderer.extensions` :92) | bloom, and the shared picture the other passes use | off | hard (TSL `pass()` + `bloom()` node) |
-| `ao.js` (`WebGLRenderTarget`, GLSL) | ambient occlusion | off (`able()` false: no `renderer.extensions`) | medium (TSL `ao()` / GTAO node) |
-| `taa.js` (`WebGLRenderTarget`, GLSL) | temporal anti-aliasing | off (canvas MSAA only) | medium (TSL `traa()` node) |
-| `volfog.js` (`WebGLRenderTarget`, GLSL) | light in the mist | off (`able()` false) | hard |
-| `skylight.js` (`PMREMGenerator`, `gl.readPixels` :92) | IBL environment map and light probe | hemisphere tier only (the houses' panorama is drawn, B1675) | medium (WebGPU `PMREMGenerator`) |
-| `exposure.js` (`gl.readPixels` + fence) | metered exposure (B1307) | off by its own WebGL2 check | medium (`readRenderTargetPixelsAsync`) |
-| `flare.js` (`gl.readPixels` + fence) | sun flare occlusion | off by its own WebGL2 check | medium |
-| `unseen.js` (`renderer.compile`, `renderer.properties…currentProgram` :81–84) | hides new things until their programs are ready | nothing waits | medium: r182 `compileAsync()` raced the frame's render of the same object (undefined pipeline, the frame threw and left the shadow pass's `overrideMaterial` on the scene — an empty picture from then on); `bloom.js` now restores it |
-| `material-release.js` (`renderer.properties`, `getContext().isContextLost()` :15) | waits for programs before disposing | disposes at once | easy |
-| `pace.js` (`WEBGL_debug_renderer_info` :20, `webglcontextlost`) | the graphics card's maker for /pace | from the adapter info | done |
-| `main.js` (`webglcontextlost`/`restored`) | lost-GPU note and reload (B1383, B1582) | not wired; WebGPU has `device.lost` | medium |
-| `hair.js:69`, `snaps.js:20` | copy the canvas with `drawImage` after a render | unchecked | easy–medium |
-| `dev/shots.mjs` | screenshot tool | done: `--renderer webgpu` (B1674) |  — |
-| Vertex formats | WebGPU strides must be multiples of 4 bytes | done: `litter.js` with `fitVertex()`, the attributes of one and two numbers in `webgpu-patch.js` `fit()` | — |
+| frames a second, standing | 30–60 | 58–60 | 20–38 |
+| frames a second, driving at 50 km/h | 16–56 | 44–59 | 25–35 |
+| the page's own work a frame, standing / driving, ms | 7–14 / 8–27 | 7–8 / 8–9 | 8–9 / 11–16 |
+| longest standstill, driving, s | 0.2–1.2 | 0.3–2.3 | 0.1–1.2 |
+| programs made, start and drive | 115–167 | 137–148 | 266–323 |
+| from opening the page until the town stands, s | 45–97 | 27–94 | 55–94 |
+
+The start is mostly the server's tiles, so it says little about the renderer. The programs double because a material drawn
+into the city's picture is another pipeline than the same one drawn on the canvas, which the first frames use.
+
+30 frames drawn without a pause, one frame's share: WebGL 9 ms, WebGPU 21 ms (without any effect 8 and 13). Of WebGPU's 21
+some 6 are bloom's ten small passes. Not the passes themselves but handing them over: three.js submits every render by
+itself, and with a frame's submits held together the same frame took 16 instead of 26 ms (tried in the page, not in the code:
+the numbers a pass is given are written before the held passes run, so passes sharing a buffer would all get the last
+ones). How much a submit costs on a player's own driver was not measured.
+
+### Left for row 5 (B1677)
+
+In this order: the environment map; the lamps near by and in rooms; the far shadow maps and the lit edges (`csm.js`,
+`back-light.js`); stalls while new programs are made (`unseen.js`); fewer submits a frame; `device.lost`; halved frames; points larger than a pixel;
+and a check on real computers (AMD, Intel, a Mac, a phone): everything here was seen on one card in headless Chromium.
 
 ## Headless checking
 
