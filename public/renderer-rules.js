@@ -5,7 +5,9 @@
 //           even downloaded.
 //   webgpu  WebGPU whenever the browser has it (for development and checking), else WebGL.
 //   webgl   always WebGL.
-// ?renderer=webgpu|webgl|auto in the address wins over the choice kept in this browser (localStorage 'renderer').
+// ?renderer=webgpu|webgl|auto in the address wins over the choice kept in this browser (localStorage 'renderer'), which
+// the Controls panel sets (renderer-row.js, B2007).
+import {strong} from './quality-rules.js'
 
 // Rows 2–4 of the WebGPU work (onBeforeCompile and ShaderMaterials in TSL, post-processing and the direct GL) make the
 // picture right under WebGPU; row 5 sets this to true, and from then auto picks WebGPU where the browser has it.
@@ -15,11 +17,53 @@ export const fallback='auto'
 export const storeKey='renderer'
 export const known=v=>modes.includes(v)?v:null
 
-// The mode asked for: the address first, then the kept choice, else auto.
-export function chosen(search,stored){
+// B2007: the rule of each platform, here only: platform -> renderer. 'webgl': WebGPU never starts there by itself and there is
+// no setting (an Xbox's graphics process crashes with it). 'webgpu': its default, where the player has not chosen
+// and it has not failed. No entry: auto.
+const platforms={xbox:'webgl'}
+export const platformOf=(search,agent)=>strong(search,agent)?'xbox':null
+export const rendererFor=platform=>platforms[platform]??null
+// The mode asked for: the address first, then the platform's 'webgl', the kept choice, the platform's 'webgpu', else auto.
+// back: this tab lost the graphics card under WebGPU, so its reloads stay on WebGL whatever the address says.
+export function chosen(search,stored,{rule=null,back=false}={}){
+  if(back)return 'webgl'
   let asked=null
-  try{asked=new URLSearchParams(search||'').get('renderer')}catch{}
-  return known(asked)||known(stored)||fallback
+  try{asked=known(new URLSearchParams(search||'').get('renderer'))}catch{}
+  if(asked&&asked!==fallback)return asked
+  if(rule==='webgl')return rule
+  const own=asked?null:known(stored)
+  return own&&own!==fallback?own:rule||fallback
+}
+// B2007: what is kept of a start with WebGPU while it lasts (localStorage, renderer-guard.js): left: how many starts in
+// a row the player left before the picture came; away: left just now (or the tab is hidden). A mark still there at
+// the next start and not away is a browser that crashed or hung. Leaving early once is only impatience, twice is not.
+export const startKey='rendererStart'
+export const readStart=text=>{try{const m=JSON.parse(text);return m&&typeof m==='object'?{left:Number.isInteger(m.left)&&m.left>0?m.left:0,away:m.away===true}:null}catch{return null}}
+export const unfinished=m=>!!m&&(!m.away||m.left>=2)
+// This tab went back to WebGL after losing the card (sessionStorage): 'new' until the player has been told.
+export const backKey='rendererBack'
+export const notices={
+  lost:'WebGPU katkes. Mäng joonistab nüüd jälle tavalise joonistajaga.',
+  start:'WebGPU ei läinud käima. Mäng joonistab tavalise joonistajaga.',
+  none:'WebGPU ei ole selles brauseris saadaval, mäng joonistab WebGL-iga.'
+}
+// How a page starts. start: the mark above. Returns {mode, keep, notice}: keep, when not null, is the choice to keep.
+export function opening({search='',stored=null,start=null,back=null,rule=null}={}){
+  const failed=unfinished(start),mode=chosen(search,failed?'webgl':stored,{rule,back:!!back})
+  return {mode,keep:failed?'webgl':null,notice:back==='new'?'lost':failed&&mode==='webgl'?'start':null}
+}
+// After a start that decide() below turned down (why): the choice to keep and the notice. A module that did not come is the
+// network's fault, so the choice stays.
+export function turnedDown(why,mode,stored){
+  if(!why)return {keep:null,notice:null}
+  const missing=/^no /.test(why),net=/did not load/.test(why)
+  return {keep:net?null:missing?stored==='webgpu'?'auto':null:'webgl',notice:mode!=='webgpu'?null:missing?'none':'start'}
+}
+// The address's query with renderer=mode, or without any (null); the rest stays to the letter.
+export function withRenderer(search,mode=null){
+  const parts=String(search||'').replace(/^\?/,'').split('&').filter(p=>p&&!/^renderer(=|$)/.test(p))
+  if(mode)parts.push('renderer='+mode)
+  return parts.length?'?'+parts.join('&'):''
 }
 // Whether this mode tries WebGPU at all (and so loads the WebGPU module).
 export const wantsWebGPU=(mode,ready=WEBGPU_DEFAULT_READY)=>mode==='webgpu'||(mode==='auto'&&!!ready)

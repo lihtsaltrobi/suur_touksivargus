@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {WEBGPU_DEFAULT_READY,modes,fallback,storeKey,known,chosen,wantsWebGPU,decide,isWebGPU,fitVertex} from '../public/renderer-rules.js'
+import {WEBGPU_DEFAULT_READY,modes,fallback,storeKey,known,chosen,wantsWebGPU,decide,isWebGPU,fitVertex,opening,turnedDown,unfinished,readStart,withRenderer,platformOf,rendererFor} from '../public/renderer-rules.js'
 
 const src=name=>readFileSync(new URL('../public/'+name,import.meta.url),'utf8')
 const all={gpu:true,adapter:true,loaded:true,init:true,backend:true}
@@ -67,9 +67,78 @@ test('wired: WebGPU is loaded only on demand, and WebGL stays as it was', () => 
   assert.match(r,/await import\('\.\/vendor\/three\.webgpu\.min\.js'\)/)
   assert.match(r,/if\(!wantsWebGPU\(mode\)\)return done\(\)/)
   assert.ok(r.indexOf('wantsWebGPU(mode)')<r.indexOf("import('./vendor/three.webgpu"),'decided before the module is asked for')
-  assert.match(r,/await renderer\.init\(\)/)
+  assert.match(r,/await guard\.within\(renderer\.init\(\)\)/)
   assert.match(main,/if\(!renderer\)try\{renderer=new T\.WebGLRenderer\(\{canvas,\.\.\.canvasOptions\(/) // B1707
   assert.match(src('vendor/three.webgpu.min.js'),/from"\.\/three\.core\.min\.js"/)
   // The guards: one helper, in every module that touches WebGL directly.
   for(const f of ['bloom.js','unseen.js','material-release.js','pace.js','skylight.js'])assert.match(src(f),/isWebGPU\(renderer\)/,f)
+})
+
+// ---- B2007: WebGPU as a choice, and the way back.
+test('B2007: on an Xbox only the address starts WebGPU, not the kept choice nor the default', () => {
+  const rule=rendererFor(platformOf('','Mozilla/5.0 (Windows NT 10.0; Win64; x64; Xbox; Xbox Series X) Edg/150'))
+  assert.equal(rule,'webgl');assert.equal(rendererFor(platformOf('?few','')),'webgl');assert.equal(rendererFor(platformOf('','Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/150')),null)
+  assert.equal(chosen('','webgpu',{rule}),'webgl');assert.equal(chosen('?few','auto',{rule}),'webgl');assert.equal(chosen('?renderer=auto','webgpu',{rule}),'webgl')
+  assert.equal(chosen('?renderer=webgpu',null,{rule}),'webgpu');assert.equal(chosen('?renderer=webgl','webgpu',{rule}),'webgl')
+  assert.equal(opening({stored:'webgpu',rule}).mode,'webgl')
+  // The existing detection, asked before the adapter and before the setting.
+  const r=src('renderer.js');assert.match(r,/rendererFor\(platformOf\(search,globalThis\.navigator\?\.userAgent\)\)/);assert.match(r,/navigator\?\.gpu&&rule!=='webgl'\)document\.addEventListener/)
+  // A platform whose rule is WebGPU: its default only.
+  const gpu={rule:'webgpu'};assert.equal(chosen('',null,gpu),'webgpu');assert.equal(chosen('','auto',gpu),'webgpu');assert.equal(chosen('','webgl',gpu),'webgl');assert.equal(chosen('?renderer=webgl',null,gpu),'webgl')
+})
+test('B2007: a tab that lost the card stays on WebGL through its reloads, whatever the address says', () => {
+  for(const search of ['','?renderer=webgpu','?renderer=auto'])for(const back of ['new','told'])assert.equal(opening({search,stored:'webgpu',back}).mode,'webgl')
+  assert.equal(opening({back:'new'}).notice,'lost');assert.equal(opening({back:'told'}).notice,null)
+})
+test('B2007: a start that never ended puts the choice back; leaving early once does not', () => {
+  assert.equal(readStart(null),null);assert.equal(readStart('x'),null);assert.equal(readStart('3'),null)
+  assert.deepEqual(readStart('{"left":-2,"away":1}'),{left:0,away:false})
+  assert.equal(unfinished(null),false);assert.equal(unfinished({left:0,away:false}),true)
+  assert.equal(unfinished({left:1,away:true}),false);assert.equal(unfinished({left:2,away:true}),true)
+  assert.deepEqual(opening({stored:'webgpu',start:{left:0,away:false}}),{mode:'webgl',keep:'webgl',notice:'start'})
+  assert.deepEqual(opening({stored:'webgpu',start:{left:1,away:true}}),{mode:'webgpu',keep:null,notice:null})
+  // A developer's address still tries, and the kept choice is ordinary all the same.
+  assert.deepEqual(opening({search:'?renderer=webgpu',stored:'webgpu',start:{left:0,away:false}}),{mode:'webgpu',keep:'webgl',notice:null})
+})
+test('B2007: a start that failed: what is kept and what is said', () => {
+  const why=facts=>decide({mode:'webgpu',...all,...facts}).why
+  assert.deepEqual(turnedDown(null,'webgpu','webgpu'),{keep:null,notice:null})
+  assert.deepEqual(turnedDown(why({gpu:false}),'webgpu','webgpu'),{keep:'auto',notice:'none'})
+  assert.deepEqual(turnedDown(why({adapter:false}),'webgpu',null),{keep:null,notice:'none'})
+  assert.deepEqual(turnedDown(why({loaded:false}),'webgpu','webgpu'),{keep:null,notice:'start'},'the network: the choice stays')
+  for(const f of [{init:false},{backend:false}])assert.deepEqual(turnedDown(why(f),'webgpu','webgpu'),{keep:'webgl',notice:'start'})
+  assert.equal(turnedDown(why({gpu:false}),'auto','auto').notice,null)
+})
+test('B2007: the address without its renderer, the rest to the letter', () => {
+  assert.equal(withRenderer('?test'),'?test');assert.equal(withRenderer('?renderer=webgpu'),'');assert.equal(withRenderer(''),'')
+  assert.equal(withRenderer('?test&renderer=webgpu&at=1,2'),'?test&at=1,2');assert.equal(withRenderer('?rendererX=1&renderer','webgl'),'?rendererX=1&renderer=webgl')
+})
+test('B2007: no reload loop: a card that is lost every time starts WebGPU once, with every address, choice and storage', () => {
+  let runs=0
+  for(const search of ['','?renderer=webgpu','?test&renderer=webgpu','?renderer=auto'])for(const stored of [null,'auto','webgpu'])
+  for(const local of [true,false])for(const session of [true,false])for(const ready of [true,false])for(const rule of [null,'webgl','webgpu']){
+    // One tab; every load that starts WebGPU loses the device, every WebGL one loses its context too (main.js reloads then).
+    const page={search,stored:local?stored:null,back:null};let starts=0
+    for(let load=0;load<12;load++){
+      const o=opening({search:page.search,stored:page.stored,back:page.back,rule})
+      if(page.back)page.back='told'
+      if(!wantsWebGPU(o.mode,ready))continue
+      starts++
+      if(local)page.stored='webgl'
+      if(session)page.back='new';else page.search=withRenderer(page.search,'webgl')
+    }
+    assert.ok(starts<=1,JSON.stringify({search,stored,local,session,ready,rule,starts}));runs+=starts
+    // The next visit of the same browser, without the address asking: not again.
+    if(local&&starts)assert.equal(wantsWebGPU(opening({stored:page.stored,rule}).mode,ready),false)
+  }
+  assert.ok(runs>0)
+  const g=src('renderer-guard.js')
+  assert.equal(g.match(/location\.reload\(\)/g).length,1);assert.match(g,/if\(over\)return\n  over=true/)
+  assert.ok(g.indexOf("sessionStorage.setItem(backKey,'new')")<g.indexOf('location.reload()'))
+})
+test('B2007: a WebGL player loads neither the guard nor the setting at the start', () => {
+  const r=src('renderer.js')
+  assert.doesNotMatch(r,/^import .*renderer-(guard|row)/m);assert.doesNotMatch(src('main.js'),/renderer-(guard|row)/)
+  assert.ok(r.indexOf('if(!wantsWebGPU(mode))return done()')<r.indexOf("import('./renderer-guard.js')"))
+  assert.match(src('renderer-row.js'),/WebGPU \(katseline\)/)
 })

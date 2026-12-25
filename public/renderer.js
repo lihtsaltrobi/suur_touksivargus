@@ -2,11 +2,23 @@
 // (WebGL chosen, or auto before WEBGPU_DEFAULT_READY) nothing is loaded and main.js makes its WebGLRenderer as before.
 // When it is wanted but the browser cannot give it, main.js falls back to the WebGLRenderer too and the console says why
 // once. A canvas that WebGPU already took a context from cannot give WebGL one, so then a fresh canvas takes its place.
-import {chosen,decide,wantsWebGPU,storeKey} from './renderer-rules.js'
+// B2007: renderer-guard.js (only with WebGPU) watches the start and the device, renderer-row.js (only once the Controls
+// panel is opened) is the setting: a WebGL player downloads neither.
+import {decide,wantsWebGPU,storeKey,startKey,backKey,readStart,opening,platformOf,rendererFor,turnedDown,notices} from './renderer-rules.js'
 
-export const choice={mode:'webgl',use:'webgl',why:null,adapter:null}
+export const choice={mode:'webgl',use:'webgl',why:null,adapter:null,notice:null}
 
-function kept(){try{return localStorage.getItem(storeKey)}catch{return null}}
+const read=(store,key)=>{try{return globalThis[store].getItem(key)}catch{return null}}
+const keep=(store,key,v)=>{try{if(v==null)globalThis[store].removeItem(key);else globalThis[store].setItem(key,v)}catch{}}
+// Whether this tab went back to WebGL by itself. Only its reloads count; an address opened anew starts afresh.
+function wentBack(){
+  const back=read('sessionStorage',backKey)
+  if(!back)return null
+  const again=globalThis.performance?.getEntriesByType?.('navigation')[0]?.type==='reload'
+  keep('sessionStorage',backKey,again?'told':null)
+  return again?back:null
+}
+const row=()=>import('./renderer-row.js').catch(e=>console.warn('[renderer]',e))
 function fresh(canvas){
   const c=canvas.cloneNode(false)
   canvas.replaceWith(c)
@@ -15,18 +27,31 @@ function fresh(canvas){
 
 // Returns {canvas, renderer}: renderer is a ready WebGPURenderer, or null for main.js to make the WebGLRenderer on canvas.
 export async function webgpu(canvas,options){
-  const mode=choice.mode=chosen(globalThis.location?.search,kept())
+  const search=globalThis.location?.search,stored=read('localStorage',storeKey),start=readStart(read('localStorage',startKey))
+  const rule=rendererFor(platformOf(search,globalThis.navigator?.userAgent))
+  const o=opening({search,stored,start,back:wentBack(),rule}),mode=choice.mode=o.mode
+  if(o.keep){keep('localStorage',storeKey,o.keep);keep('localStorage',startKey,null)}
+  if(globalThis.navigator?.gpu&&rule!=='webgl')document.addEventListener('click',e=>{if(e.target.closest?.('#keys'))row().then(m=>m?.show())})
+  const say=n=>{if(n){choice.notice=notices[n];row().then(m=>m?.say(choice.notice))}}
+  say(o.notice)
   const facts={mode}
+  let guard=null
   const done=(renderer=null)=>{
     const d=decide(facts)
     Object.assign(choice,d)
+    const t=turnedDown(d.why,mode,stored)
+    if(t.keep)keep('localStorage',storeKey,t.keep)
+    say(t.notice)
+    if(d.why)guard?.settled()
     if(d.why)console.warn('[renderer] WebGPU asked for ('+mode+') but not used: '+d.why+'. Drawing with WebGL.')
     return {canvas,renderer:d.use==='webgpu'?renderer:null}
   }
   if(!wantsWebGPU(mode))return done()
   facts.gpu=!!globalThis.navigator?.gpu
   if(!facts.gpu)return done()
-  const adapter=await navigator.gpu.requestAdapter({powerPreference:options?.powerPreference}).catch(()=>null)
+  try{guard=await import('./renderer-guard.js')}catch(e){facts.adapter=true;console.warn('[renderer]',e);return done()}
+  guard.begin(o.keep?null:start)
+  const adapter=await guard.within(navigator.gpu.requestAdapter({powerPreference:options?.powerPreference})).catch(()=>null)
   facts.adapter=!!adapter
   if(!adapter)return done()
   choice.adapter=adapter.info?{vendor:adapter.info.vendor,architecture:adapter.info.architecture,description:adapter.info.description}:{}
@@ -36,7 +61,7 @@ export async function webgpu(canvas,options){
   try{
     // alpha: as the WebGL canvas, which has none: the page never shines through (B1676: names mark themselves in it, prims-art.js).
     renderer=new W.WebGPURenderer({canvas,alpha:false,...options})
-    await renderer.init()
+    await guard.within(renderer.init())
     facts.init=true
     facts.backend=!!renderer.backend?.isWebGPUBackend
   }catch(e){console.warn('[renderer] WebGPURenderer init():',e)}
@@ -45,6 +70,7 @@ export async function webgpu(canvas,options){
   if(out.renderer){
     (await import('./webgpu-patch.js')).install(W,renderer)
     renderer.oneSubmit=(await import('./webgpu-queue.js')).oneSubmit(renderer.backend.device) // B2002
+    guard.watch(renderer.backend.device)
   }
   if(!out.renderer&&renderer){
     try{renderer.dispose()}catch{}

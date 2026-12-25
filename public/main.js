@@ -167,7 +167,6 @@ const cab=w.taxi=taxis({p,stats,town,floor,root:outside,toast,
 share({cab})
 const ui=hud(w,town,plugins)
 const help=airlift(w)
-if(gpuChoice.why&&gpuChoice.mode==='webgpu')toast('WebGPU ei ole selles brauseris saadaval, mäng joonistab WebGL-iga.')
 const jobs=courier(w)
 share({ui,help,jobs})
 // A stolen Takso can take fares (fares.js). p.cab draws it as a taxi for everyone: B1616 a ride-hailing car or the green
