@@ -95,8 +95,8 @@ test('driving: a car passes a parked scooter that flies off, and stops against a
   assert.deepEqual(bolt.seen,['Bolt','knocked']);assert.ok(bolt.worst<scrape&&crashWear(0,bolt.worst)===0)
   assert.ok(bolt.p.z<-12&&bolt.p.speed>12.5,'hardly slower: '+bolt.p.speed)
   // One that cannot be moved from here (a car in the traffic) stops the car as before.
-  const held=go('Bolt',false);assert.ok(held.worst>13&&held.p.speed===0)
-  const van=go('Van',true);assert.deepEqual(van.seen,[]);assert.ok(van.worst>13&&van.p.speed===0)
+  const held=go('Bolt',false);assert.ok(held.worst>13&&Math.abs(held.p.speed)<2)
+  const van=go('Van',true);assert.deepEqual(van.seen,[]);assert.ok(van.worst>13&&Math.abs(van.p.speed)<2) // B956: a little rebound
 })
 
 test('B1648: a car that drives into a bollard bends it over and keeps going, hardly dented even fast', () => {

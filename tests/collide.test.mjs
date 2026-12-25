@@ -94,8 +94,8 @@ test('drive(): a car shoves a parked one when the game lets it (shove), and stop
   assert.ok(q.speed>v*.8&&blow<3,'lorry '+q.speed+' '+blow)
   // Without shove (tests, other callers): as before, it stands like a wall.
   const r={ride:'Car',x:0,y:0,z:0,a:0,speed:v}
-  for(let i=0;i<30&&r.speed;i++)drive(r,0,1/60,[],[{type:'Car',x:0,z:-6,a:0}])
-  assert.equal(r.speed,0)
+  for(let i=0;i<30&&r.speed>0;i++)drive(r,0,1/60,[],[{type:'Car',x:0,z:-6,a:0}])
+  assert.ok(r.speed<=0&&r.speed>-2,'B956: it stops, or springs back a little: '+r.speed)
 })
 
 test('drive(): a lorry shoves a parked car too, it does not knock it away like a scooter',()=>{

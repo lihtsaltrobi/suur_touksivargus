@@ -21,6 +21,8 @@ import {separate} from './spacing.js'
 import {WALL} from './jostle-rules.js'
 import {standing} from './local-npcs.js'
 import {stops} from './props-rules.js'
+import {slideAlong} from './wall-hit-rules.js' // B956
+import {normalAt} from './crash.js'
 import * as sound from './sound.js'
 import {seatOf} from './seats.js'
 import {holding,checkLanding,sincePlaced} from './resume.js'
@@ -291,6 +293,16 @@ function tryVault(){
 }
 // Something standing in the landing spot: a wall, a prop or a vehicle higher than a step over the ground there.
 const walled=(x,z,y,boxes)=>blocked(x,z,y)||boxes.some(b=>b.h>y+.32&&!(b.base>y+1.8)&&inside(b,x,z,.32))
+// B956: what stops a step from x0,z0 to x1,z1 at the player's height: a wall, a vehicle or a prop. No arrows: it is asked
+// at every one of the 120 steps a second.
+const way={walls:null,cars:null,y:0,wall:null}
+function inWay(x0,z0,x1,z1){
+  const {walls,cars,y}=way
+  for(let i=0;i<walls.length;i++){const b=walls[i];if(b.h>y+.32&&inside(b,x1,z1,.32)&&roof(b,x1,z1)>y+.32)return way.wall=b}
+  for(let i=0;i<cars.length;i++)if(bumps(cars[i],x0,z0,x1,z1,y))return way.wall=cars[i]
+  // B936: a tree or a lamp post stops the step but is nothing to climb.
+  return stops(G.props,inside,x0,z0,x1,z1,y)
+}
 function advance(dt,ahead,across,speed,jump,walls,cars,water,v){
   const f=((v?v[0]:ahead*speed)-G.kick)*dt,l=p.ride?0:(v?v[1]:across*speed)*dt
   p.moving=!!(f||l||p.speed);G.kick=Math.max(0,G.kick-dt*21)
@@ -328,14 +340,10 @@ function advance(dt,ahead,across,speed,jump,walls,cars,water,v){
     // B1104: in the air at a wall (Space let go of on the way up, a jump or a fall) the hands catch its edge.
     if(G.wall&&!jump&&!p.carry&&ahead>0&&G.grounded===false&&catches(roof(G.wall,x,z)-p.y,G.vy)&&room(roof(G.wall,x,z)))return grab(roof(G.wall,x,z),'air')
   }
-  for(const [axis,delta] of [['x',l*cos-f*sin],['z',-l*sin-f*cos]]){
-    if(!delta)continue
-    p[axis]+=delta
-    const b=walls.find(b=>b.h>p.y+.32&&inside(b,p.x,p.z,.32)&&roof(b,p.x,p.z)>p.y+.32)||cars.find(b=>bumps(b,axis==='x'?p.x-delta:p.x,axis==='z'?p.z-delta:p.z,p.x,p.z,p.y))
-    if(b){G.wall=b;p[axis]-=delta}
-    // B936: a tree or a lamp post stops the step but is nothing to climb.
-    else if(stops(G.props,inside,axis==='x'?p.x-delta:p.x,axis==='z'?p.z-delta:p.z,p.x,p.z,p.y))p[axis]-=delta
-  }
+  // B956: what stands in the way takes only the part of the step that goes into it; he slides on along it.
+  way.walls=walls;way.cars=cars;way.y=p.y;way.wall=null
+  slideAlong(p,l*cos-f*sin,-l*sin-f*cos,inWay,normalAt)
+  if(way.wall)G.wall=way.wall
   let y=floor(p.x,p.z,p.y)+.09
   for(const b of walls)if((b.roofAt||b.h<=p.y+.32)&&inside(b,p.x,p.z)){
     const top=roof(b,p.x,p.z)

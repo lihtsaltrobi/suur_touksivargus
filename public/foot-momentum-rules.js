@@ -18,9 +18,9 @@ export function glide([f,l],[wf,wl],dt,grounded=true){
 }
 // A wall that stops the player dead stops that part of their velocity too, so they turn away from it at once.
 // moved: how far they really went this tick, in the same frame, over the tick's length. A slope or a glancing slide
-// that only slows them keeps it.
+// that only slows them keeps it (B956: up to some 70° from along the wall; .25 stopped a player at 60).
 export function stopped(v,moved){
-  return v.map((c,i)=>!c||Math.sign(c)*moved[i]>=.25*Math.abs(c)?c:Math.sign(c)*Math.max(0,Math.sign(c)*moved[i]))
+  return v.map((c,i)=>!c||Math.sign(c)*moved[i]>=.1*Math.abs(c)?c:Math.sign(c)*Math.max(0,Math.sign(c)*moved[i]))
 }
 // The velocity kept from the last frame, or standing still after a ride, a seat, a fall or a warp in between.
 export const kept=(s,now)=>s&&now-s.at<stale?s.v:[0,0]

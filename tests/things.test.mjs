@@ -28,7 +28,7 @@ const lamp=()=>{const t={props:[],things:[]},q=stand(t,thing('lamp',0,0,-6),[],p
 test('B1546: a lamp post stops a car at town speed and dents it; a fast car breaks it and is dented all the same',()=>{
   let q=lamp(),{p,worst}=road(q,14)
   assert.equal(q.list.length,1);assert.ok(worst>13,'the whole speed: '+worst);assert.ok(crashWear(0,worst)>.5)
-  assert.equal(p.speed,0);assert.ok(p.z>-6)
+  assert.ok(Math.abs(p.speed)<.1||p.speed<0,'B956: it stopped, or springs back a little: '+p.speed);assert.ok(p.z>-6)
   q=lamp();({p,worst}=road(q,25))
   assert.equal(q.list.length,0);assert.ok(crashWear(0,worst)>crashWear(0,14),'more than at town speed: '+worst)
   assert.ok(p.z<-12);assert.ok(p.speed>5&&p.speed<25,'slower: '+p.speed)

@@ -12,14 +12,22 @@ export const throwTime=.3,throwCap=9
 // Unit normal of solid b facing the point x,z (the side it was hit from).
 export function normalAt(b,x,z){
   if(b.line){
-    let best=Infinity,n=[0,1]
-    for(let i=1;i<b.line.length;i++){
-      const [a,c]=b.line[i-1],dx=b.line[i][0]-a,dz=b.line[i][1]-c
-      const f=Math.max(0,Math.min(1,((x-a)*dx+(z-c)*dz)/(dx*dx+dz*dz||1)))
-      const ex=x-a-dx*f,ez=z-c-dz*f,d=Math.hypot(ex,ez)
-      if(d<best){best=d;n=d>1e-6?[ex/d,ez/d]:[-dz,dx].map(v=>v/(Math.hypot(dx,dz)||1))}
+    // B956: a courtyard's own walls (holes) count too, or a wall inside would push towards the street.
+    let best=Infinity,nx=0,nz=1
+    const holes=b.holes,count=1+(holes?holes.length:0)
+    for(let k=0;k<count;k++){
+      const line=k?holes[k-1]:b.line
+      for(let i=1;i<line.length;i++){
+        const a=line[i-1][0],c=line[i-1][1],dx=line[i][0]-a,dz=line[i][1]-c
+        const f=Math.max(0,Math.min(1,((x-a)*dx+(z-c)*dz)/(dx*dx+dz*dz||1)))
+        const ex=x-a-dx*f,ez=z-c-dz*f,d=Math.hypot(ex,ez)
+        if(d>=best)continue
+        const l=Math.hypot(dx,dz)||1
+        best=d
+        if(d>1e-6){nx=ex/d;nz=ez/d}else{nx=-dz/l;nz=dx/l}
+      }
     }
-    return n
+    return [nx,nz]
   }
   // Box frame as in city.js inside(): u across the width, v along the depth.
   const c=b.c??Math.cos(b.a||0),s=b.s??Math.sin(b.a||0),X=x-b.x,Z=z-b.z

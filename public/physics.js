@@ -9,6 +9,7 @@ import {impact as crashRule,weight} from './mass-rules.js'
 import {threshold} from './crash-rules.js'
 import {body,collide,own} from './collide-rules.js'
 import {coming} from './police-ram-rules.js' // B1807
+import {rebound,touching,springy,blowFrom,deflect} from './wall-hit-rules.js' // B956
 export {crashWear} from './crash.js'
 const twoWheels=type=>!enclosed(type)
 // B1297: the last hit, for the sparks (sparks.js): where (x, z, inside the solid), the solid's normal towards the
@@ -59,9 +60,11 @@ export function drive(p,throttle,dt,walls,nearby,options={}){
   // B1396: a lorry is too long for three probes.
   const probes=length>2?[length,length/2,0,-length/2,-length]:[length,0,-length]
   const s0=Math.sin(p.a),c0=Math.cos(p.a)
-  const stepX=(-s0*X-c0*Y)/steps,stepZ=(-c0*X+s0*Y)/steps
+  // B956: a wall changes them on the way (below), and the rest of the frame goes on from there.
+  let stepX=(-s0*X-c0*Y)/steps,stepZ=(-c0*X+s0*Y)/steps,stepA=turn/steps,met=0,stood=null
+  if(p.touch>dt)p.touch-=dt;else delete p.touch
   step:for(let i=0;i<steps;i++){
-    const a=p.a+turn/steps,dx=-Math.sin(a),dz=-Math.cos(a)
+    const a=p.a+stepA,dx=-Math.sin(a),dz=-Math.cos(a)
     const x=p.x+stepX,z=p.z+stepZ
     for(const offset of probes){
       const u=x+dx*offset,v=z+dz*offset
@@ -77,7 +80,7 @@ export function drive(p,throttle,dt,walls,nearby,options={}){
         // B1147: one vehicle on another is the shove below, even a lorry on a car, not a light thing knocked away
         // (another player's car still gets bump(), which tells them).
         const meets=b.ride&&options.shove&&!twoWheels(p.ride)&&enclosed(b.ride.type)&&typeof b.ride.ride!=='string'
-        const o=b.thing?options.knock?.(b.thing,speed,angle):b.ride&&speed&&!meets?crashRule(weight(p.ride),speed,b.ride.type,weight(b.ride.type,!!b.ride.ride)):null
+        const o=b.thing?b.thing!==stood&&options.knock?.(b.thing,speed,angle):b.ride&&speed&&!meets?crashRule(weight(p.ride),speed,b.ride.type,weight(b.ride.type,!!b.ride.ride)):null
         if(o&&o.gives!=='stops'&&(b.thing||options.bump?.(b.ride,o,angle))){
           if(b.thing)walls=walls.filter(w=>w.thing!==b.thing)
           else obstacles=obstacles.filter(s=>s!==b)
@@ -92,8 +95,19 @@ export function drive(p,throttle,dt,walls,nearby,options={}){
           }
           i--;continue step
         }
+        if(b.thing)stood=b.thing // B956: asked once a frame, though it may touch it more than once
         const ux=go?stepX/go:-Math.sin(p.a)*back,uz=go?stepZ/go:-Math.cos(p.a)*back
-        const n=normalAt(b,oldX,oldZ),{normal,along,into}=split(speed,ux,uz,n)
+        let n=normalAt(b,oldX,oldZ),[rx,rz]=touching(b,oldX,oldZ,n,r)
+        // B956: a house front of many pieces: the narrow end of the next piece is no wall. Of the walls met at once the
+        // one that is met most from along it comes first, of two in one line the nearer; a real corner's other wall is
+        // met right after.
+        if(!b.ride)for(const q of walls)if(q!==b&&hit(q)){
+          const m=normalAt(q,oldX,oldZ),more=ux*m[0]+uz*m[1]-ux*n[0]-uz*n[1]
+          if(more<-1e-6||ux*m[0]+uz*m[1]>-1e-6)continue
+          const [mx,mz]=touching(q,oldX,oldZ,m,r)
+          if(more>1e-6||Math.hypot(mx-oldX,mz-oldZ)<Math.hypot(rx-oldX,rz-oldZ))[n,rx,rz]=[m,mx,mz]
+        }
+        const {normal,along,into}=split(speed,ux,uz,n)
         // B1147: a car, van or lorry that meets another vehicle shares the blow by weight (collide-rules.js): both
         // move on, each dented by its own share. shove() moves the other one and says whether it could.
         if(b.ride&&options.shove&&!twoWheels(p.ride)){
@@ -108,19 +122,49 @@ export function drive(p,throttle,dt,walls,nearby,options={}){
             return Math.max(felt,hit.a.blow)
           }
         }
-        const heading=Math.atan2(-(ux+into*n[0])*back,-(uz+into*n[1])*back)
-        // Turning must not swing the nose or tail into a solid.
-        const clear=[length,0,-length].every(o=>!walls.concat(obstacles).some(s=>s.h>p.y+.32&&inside(s,p.x-Math.sin(heading)*o,p.z-Math.cos(heading)*o,r)))
-        if(into<.5&&along>1&&clear){p.a=heading;p.speed=along*.85*back}
-        else p.speed=0
-        p.side=p.yaw=0;delete p.move
+        // How fast what it met comes along the normal: a car that drives on ahead (below 0) is only caught up with.
+        const other=b.ride?.speed||0,wall=!b.ride,theirs=other?coming(other,b.ride.a,n[0],n[1]):0
+        const left=(steps-i)*dt/steps // the time still to go this frame
+        let mine=normal,held=++met>12
+        if(!twoWheels(p.ride)){
+          // B956: the wall pushes back where it was touched (wall-hit-rules.js): off it, along it and round.
+          const sa=Math.sin(p.a),ca=Math.cos(p.a),side=p.side||0
+          const o=rebound(p.ride,p.x,p.z,-sa*p.speed-ca*side,-ca*p.speed+sa*side,p.yaw||0,rx,rz,n[0],n[1],-Math.sin(b.ride?.a||0)*other,-Math.cos(b.ride?.a||0)*other)
+          mine=o.closing-theirs
+          p.speed=-sa*o.vx-ca*o.vz;p.side=-ca*o.vx+sa*o.vz;p.yaw=o.w
+          stepX=o.vx*left/(steps-i);stepZ=o.vz*left/(steps-i);stepA=o.w*left/(steps-i)
+        }else if(into<Math.sin(deflect.most)&&along>.3&&speed){
+          // The wall turns the wheel: the ride goes on along it while its heading comes round.
+          const tx=(ux+into*n[0])*speed/along,tz=(uz+into*n[1])*speed/along
+          const want=Math.atan2(-tx*back,-tz*back)-p.a,off=Math.atan2(Math.sin(want),Math.cos(want))
+          const da=Math.sign(off)*Math.min(Math.abs(off),deflect.turn*left)
+          p.speed*=Math.exp(-deflect.loss*Math.abs(da))
+          const go=Math.abs(p.speed)*left/(steps-i)
+          stepX=tx*go;stepZ=tz*go;stepA=da/(steps-i)
+        }else{
+          const closing=Math.max(0,normal+theirs)
+          p.speed=back*(Math.max(0,-theirs)-springy(closing)*closing)
+          stepX=stepZ=stepA=0
+        }
+        // Touching again though it now only slides along the wall: a hair off it.
+        stepX+=n[0]*.004*(met-1)/(steps-i);stepZ+=n[1]*.004*(met-1)/(steps-i)
+        delete p.move
+        // The blow is its own speed into it, as before, less what the other one drives on ahead.
+        const blow=Math.max(0,mine+Math.min(0,theirs))
+        // It touches still: only a new blow counts (sound, dent, a rider thrown), a scrape goes on quietly.
+        const fresh=blow>=blowFrom&&!(twoWheels(p.ride)&&p.touch>0&&blow<threshold)
+        p.touch=.15
+        // Wedged between two walls: no farther this frame.
+        if(held){p.speed*=.5;p.side*=.5;p.yaw*=.5;stepX=stepZ=stepA=0}
         // A rider flies on over a vehicle, but off a wall only along it, with a little bounce.
-        if(twoWheels(p.ride)&&normal>0){
-          const wall=walls.includes(b),bounce=.25*normal,k=wall?into+bounce/speed:0
+        if(twoWheels(p.ride)&&fresh){
+          const bounce=.25*normal,k=wall?into+bounce/speed:0
           p.hurl={speed:wall?Math.hypot(along,bounce):speed,a:Math.atan2(-ux-n[0]*k,-uz-n[1]*k),at:Date.now(),x:p.x,z:p.z}
         }
-        Object.assign(lastHit,{n:lastHit.n+1,x:u,z:v,nx:n[0],nz:n[1],ux,uz,normal,along,other:null,hit:null,met:b.ride||null,mine:normal,theirs:b.ride?coming(b.ride.speed,b.ride.a,n[0],n[1]):0})
-        return Math.max(normal,felt)
+        if(fresh||along>3)Object.assign(lastHit,{n:lastHit.n+1,x:u,z:v,nx:n[0],nz:n[1],ux,uz,normal:blow,along,other:null,hit:null,met:b.ride||null,mine,theirs})
+        if(fresh)felt=Math.max(felt,blow)
+        if(!stepX&&!stepZ&&!stepA)return felt
+        i--;continue step
       }
     }
     p.x=x;p.z=z;p.a=a

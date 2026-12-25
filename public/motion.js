@@ -228,7 +228,8 @@ function car(p,throttle,steer,brake,dt,grade,surface,hold){
     // the tyre slip model takes over smoothly.
     // B742: a reversing car turning hard has sideways speed at its centre,
     // so test the rear axle's, or full lock in reverse spun it on the spot.
-    const k=vx<-.5&&Math.abs(vy-b*r)<1.5?0:clamp((Math.hypot(vx,vy)-3)/2,0,1)
+    // B956: with a wall at its side (physics.js drive() sets touch) the nose slides on it, so the tyres do not only roll.
+    const k=p.touch>0&&vx>=0?1:vx<-.5&&Math.abs(vy-b*r)<1.5?0:clamp((Math.hypot(vx,vy)-3)/2,0,1)
     let nvx=vx+h*(Fx/m+vy*r)
     let nvy=vy+h*(Fy/m-vx*r),nr=r+h*(a*fyf*cos+a*fxf*sin-b*fyr)/Iz
     if(k<1){
