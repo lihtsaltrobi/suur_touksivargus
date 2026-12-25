@@ -161,6 +161,9 @@ export function endWgsl(fog,look){
   return translate(preprocess(src,{...(fog?{USE_FOG:''}:{}),...lookDefines(look)}),{globals:{...fragmentGlobals,litInput:'vec4'},prefix:'f'})
 }
 
+// B2002: near-light.js's text; it stands beside a material's patches in one shader, so its names begin with n_.
+export const nearWgsl=(text,defines)=>translate(preprocess(text,defines),{prefix:'n',globals:{geometryPosition:'vec3',geometryNormal:'vec3',geometryViewDir:'vec3',viewMatrix:'mat4',cameraPosition:'vec3',nearColour:'vec3',nearRough:'float',nearSpecular:'vec3',nearF90:'float'}})
+
 // ---- the vertex buffers ----
 // A WebGPU device takes 8 vertex buffers, one per attribute; the roads have more. Theirs with one or two numbers go
 // together, four numbers to a buffer (geometry.packed says where); the arrays the game keeps stay as they are. So does
@@ -327,15 +330,17 @@ export function install(W,renderer){
       super('void');this.program=q;this.stage=stage;this.calls=calls;this.patch=patch;this.names=inputs.map(i=>i[0]);this.kinds=inputs.map(i=>i[1]);this.inputs=inputs.map(i=>i[2]);this.nodes=nodes;this.before2=before;this.after2=after
     }
     static get type(){return 'PatchPart'}
+    get prefix(){return 'g'} // of the translation's names
+    get part(){return 'patch'}
     generate(b){
-      const t=this.program[this.stage],lines=this.inputs.map((n,i)=>`g_${this.names[i]} = ${n.build(b,this.kinds[i])}`)
+      const t=this.program[this.stage],lines=this.inputs.map((n,i)=>`${this.prefix}_${this.names[i]} = ${n.build(b,this.kinds[i])}`)
       if(this.calls.includes(0)){
-        const parts=t.parts.map((p,i)=>`fn patch_${i}(){${p}}`).join('\n')
+        const parts=t.parts.map((p,i)=>`fn ${this.part}_${i}(){${p}}`).join('\n')
         b.getCodeFromNode(this,'void').code=named(b,t.code+'\n'+parts,t.uniforms,this.nodes)
       }
       for(const l of lines)b.addLineFlowCode(l,this)
       if(this.before2)b.addLineFlowCode(this.before2,this)
-      for(const i of this.calls)if(t.parts[i])b.addLineFlowCode(`patch_${i}()`,this)
+      for(const i of this.calls)if(t.parts[i])b.addLineFlowCode(`${this.part}_${i}()`,this)
       if(this.after2)b.addLineFlowCode(this.after2,this)
     }
   }
@@ -387,14 +392,45 @@ export function install(W,renderer){
   // numbers, read from the same objects. Only the sun and its (black) cascades cast shadows.
   class Sun extends W.DirectionalLightNode{
     setupDirect(b){
-      const d=super.setupDirect(b),{cloudMap,cloudShade}=T.UniformsLib.lights
-      if(!cloudMap||!this.light.castShadow)return d
+      const d=super.setupDirect(b),{cloudMap,cloudShade}=T.UniformsLib.lights,lightColor=T.ShaderChunk.near_lights?d.lightColor.mul(expression('n_roomIn','float').oneMinus()):d.lightColor
+      if(!cloudMap||!this.light.castShadow)return {...d,lightColor}
       const s=TSL.nodeObject(uniformNode({uniforms:{cloudShade},shared:{cloudShade}},'cloudShade','vec4')),{positionWorld}=TSL
       const dark=TSL.texture(cloudMap.value,positionWorld.xz.add(s.xy).mul(s.w)).r.mul(s.z)
-      return {...d,lightColor:d.lightColor.mul(TSL.select(positionWorld.y.lessThan(top),dark,0).oneMinus())}
+      return {...d,lightColor:lightColor.mul(TSL.select(positionWorld.y.lessThan(top),dark,0).oneMinus())}
     }
   }
   renderer.library.lightNodes.set(T.DirectionalLight,Sun)
+  // B2002: the rooms' own light and the nearest lamps (near-light.js): its text in two parts, before three.js's lights
+  // (where the point is and how far inside a room) and after them (the room's light in the sky's place, and the lamps).
+  class Near extends Part{
+    static get type(){return 'NearPart'}
+    get prefix(){return 'n'}
+    get part(){return 'near'}
+  }
+  const nearPrograms=new Map()
+  let nearNodes=null
+  function nearOf(defines){
+    const text=T.ShaderChunk.near_lights,key=JSON.stringify(defines)
+    let q=nearPrograms.get(key)
+    if(!q)nearPrograms.set(key,q={fragment:nearWgsl(text,defines)})
+    // three.js's own table of the sheen of rough surfaces, the one its nodes read.
+    nearNodes??={nearLights:uniformNode({uniforms:T.UniformsLib.lights,shared:T.UniformsLib.lights},'nearLights',q.fragment.uniforms.nearLights),
+      dfgLUT:new TextureNode(TSL.DFGLUT.shaderNode.jsFunc({roughness:TSL.float(0),dotNV:TSL.float(0)}).node.value,vec2(0))}
+    return q
+  }
+  const setLights=W.LightsNode.prototype.setupLights
+  W.LightsNode.prototype.setupLights=function(b,lights){
+    const {lightingModel,reflectedLight,irradiance}=b.context
+    if(!T.ShaderChunk.near_lights||!reflectedLight||b.shaderStage==='vertex')return setLights.call(this,b,lights)
+    const standard=lightingModel instanceof W.PhysicalLightingModel,q=nearOf({RE_Direct:'',...(standard?{STANDARD:''}:{}),...(/#define NEAR_OUTSIDE/.test(b.material._patch?.text.fragment)?{NEAR_OUTSIDE:''}:{})})
+    const {normalView,positionViewDirection,roughness,specularColorBlended,specularF90,diffuseContribution}=TSL
+    b.stack.addToStack(new Near(q,'fragment',[0],pick(q.fragment,{geometryPosition:['vec3',positionView],geometryNormal:['vec3',normalView],viewMatrix:['mat4',cameraViewMatrix],cameraPosition:['vec3',cameraPosition]}),null,nearNodes))
+    setLights.call(this,b,lights)
+    b.stack.addToStack(new Near(q,'fragment',[1],pick(q.fragment,{geometryViewDir:['vec3',positionViewDirection],nearColour:['vec3',standard?diffuseContribution:diffuseColor.rgb],nearRough:['float',roughness],nearSpecular:['vec3',specularColorBlended],nearF90:['float',specularF90]}),null,nearNodes))
+    reflectedLight.directDiffuse.addAssign(expression('n_nearLit','vec3'))
+    if(standard)reflectedLight.directSpecular.addAssign(expression('n_nearShine','vec3'))
+    irradiance.assign(irradiance.mul(TSL.mix(1,expression('n_roomDay','float'),expression('n_roomIn','float'))).add(expression('n_roomLamps','vec3')))
+  }
   // three.js does not pass on the version of matrices marked as dynamic, and above 1000 instances (a buffer of their own)
   // a mesh filled anew after a move kept old ones: the skyline at kadriorg-park lacked most of its houses. Whole buffers
   // go out, not ranges: the shadow map's copy and the picture's do not see the same frames, and nobody else empties the

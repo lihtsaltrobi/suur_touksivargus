@@ -2,10 +2,9 @@
 // part): those built inside their houses whose door is open or who hold the player, and a place's separate room.
 // B1210, B1221, B1226: and the street lamps, lit signs and adverts nearest the camera, which night.js offers each frame.
 import {T} from './art.js'
-import {ROOMS,PER_ROOM,LAMPS,lightRoom,pack,packCover,openness,roomGlsl,boxGlsl,patchChunks,nearest,lampsFor,shareAt,packLamp} from './near-light-rules.js'
+import {ROOMS,PER_ROOM,LAMPS,lightRoom,pack,packCover,openness,roomGlsl,boxGlsl,patchChunks,nearGlsl,nearest,lampsFor,shareAt,packLamp} from './near-light-rules.js'
 import {rooms} from './interiors.js'
 import {openNow} from './daypart.js'
-import {isWebGPU} from './renderer-rules.js'
 import {G,onFrame,testApi,w,renderer} from './game.js'
 
 // [0]: the number of lamps, that of rooms, how much a hall's picture shows (B1248), -; then the rooms, then the lamps. One array for every material: three.js keeps a typed array as it
@@ -16,6 +15,7 @@ const C=T.ShaderChunk
 Object.assign(C,patchChunks(C,head+roomGlsl(FIRST),LIT))
 for(const s of Object.values(T.ShaderLib))if(s.uniforms?.directionalLights)s.uniforms.nearLights=nearLights
 T.UniformsLib.lights.nearLights=nearLights
+C.near_lights=nearGlsl(head+roomGlsl(FIRST),LIT,'SECTION_SPLIT') // B2002: no shader of WebGL's includes it; webgpu-patch.js puts it round three.js's lights
 
 // A room's numbers are worked out once: interiors.js makes a new record for a new room.
 const known=new WeakMap()
@@ -44,14 +44,14 @@ onFrame(503,()=>{
     if(rec.g.visible||q.open>0)put(q)
   }
   if(!w.game)for(const q of covers)if(count<ROOMS&&q.mirror>0)packCover(list,FIRST+PER_ROOM*count++,q)
-  list[1]=isWebGPU(renderer)?0:count
+  list[1]=count
 })
-// night.js: start() with the frame's first lamp (whether there are any this frame: the tier, no minigame, WebGL), then
+// night.js: start() with the frame's first lamp (whether there are any this frame: the tier, no minigame), then
 // near.offer(distance) for each light, then lampsDone().
 const near=nearest()
 export const offer=near.offer
 export function lampsStart(on){
-  const most=on&&!isWebGPU(renderer)?lampsFor(G.quality):0
+  const most=on?lampsFor(G.quality):0
   near.start(most);return most>0
 }
 export function lampsDone(){

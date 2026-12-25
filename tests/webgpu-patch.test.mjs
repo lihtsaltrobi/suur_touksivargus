@@ -223,3 +223,19 @@ test('B1674: two programs that differ only in the running numbers of their buffe
   assert.match(plainNames(text(812,9)),/^struct NodeBuffer_0Struct .*\nvar<uniform> NodeBuffer_0 : NodeBuffer_0Struct;\nvar<uniform> NodeBuffer_1 : X; let q = NodeBuffer_0\.value\[0\] \+ nodeUniform12;$/)
   assert.equal(plainNames(null),null)
 })
+test('B2002: the rooms and lamps of near-light.js are WGSL too, from the text WebGL has',async()=>{
+  const {nearGlsl,roomGlsl,patchChunks}=await import('../public/near-light-rules.js'),{nearWgsl}=await import('../public/webgpu-patch.js')
+  const head='uniform vec4 nearLights[29];\n'+roomGlsl(1),text=nearGlsl(head,13,'SECTION_SPLIT')
+  for(const defines of [{RE_Direct:'',STANDARD:'on'},{RE_Direct:''},{RE_Direct:'',STANDARD:'on',NEAR_OUTSIDE:''}]){
+    const t=nearWgsl(text,defines),all=t.code+t.parts.join('')
+    assert.equal(t.parts.length,2);assert.match(t.parts[0],/n_nearRooms\(/);assert.match(t.parts[1],/n_nearLit/)
+    for(const n of ['roomIn','roomDay','roomLamps','nearLit','nearShine'])assert.match(t.code,new RegExp(`var<private> n_${n}:`),n)
+    assert.equal(!!t.uniforms.dfgLUT,'STANDARD' in defines,'only a surface with a sheen reads the table')
+    assert.doesNotMatch(all,/material|reflectedLight|directLight|RE_Direct/)
+  }
+  // WebGL's own chunk still holds the same lines and asks nobody for the split.
+  const begin=patchChunks(T.ShaderChunk,head,13).lights_fragment_begin
+  assert.match(begin,/RE_Direct\( directLight, geometryPosition/);assert.doesNotMatch(begin,/SECTION_SPLIT|nearLit/)
+  const near=read('../public/near-light.js'),view=read('../public/view.js')
+  assert.doesNotMatch(near+view.split('\n').filter(l=>/G\.indoor/.test(l)).join(),/isWebGPU/)
+})

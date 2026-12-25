@@ -26,7 +26,6 @@ import {skyAt,cloudsAt,bodiesAt,skyShader,bodiesShader} from './sky-rules.js'
 import {skylit,stats as skyStats} from './skylight.js'
 import {wallLit} from './wall-light.js'
 import * as sound from './sound.js'
-import {isWebGPU} from './renderer-rules.js'
 import {G,onFrame,testApi,p,w,net,scene,camera,copter,floor,roof,renderer} from './game.js'
 import {aiming,steady,gun,strayNow,coneNow,sightFov} from './weapons-play.js'
 import {aboard,looking} from './input.js'
@@ -178,7 +177,7 @@ export function view(minutes,dt){
   // B1222: a room inside its house has a light of its own (near-light.js), so the street keeps its hour. The halls without
   // one (erm-hall.js, tartu-jaam-hall.js: they have no frame f) still get noon's light, eased in through the door.
   // seen: how light it is round the player, for the exposure and what goes by it.
-  const within=G.indoor&&!w.game?G.indoor.lit:0,lit=G.indoor?.f&&!isWebGPU(renderer)?0:within,outdoors=w.game?1:daylightAt(minutes)
+  const within=G.indoor&&!w.game?G.indoor.lit:0,lit=G.indoor?.f?0:within,outdoors=w.game?1:daylightAt(minutes)
   const day=outdoors+(1-outdoors)*lit,seen=outdoors+(1-outdoors)*within
   const twilight=4*day*(1-day)
   // B1573: in the city a stronger, golden-afternoon sun as the key and a weaker sky as the fill (light-rules.js);

@@ -360,13 +360,27 @@ const skyGlsl=`	#ifdef STANDARD
 		return vec4( mix( textureLod( envMap, vec2( x.x, y.x ), 0.0 ).rgb, textureLod( envMap, vec2( x.y, y.y ), 0.0 ).rgb, fract( mip ) ), 1.0 );
 	}
 #endif`
+// Where the point is and which way it faces, in the world's axes, and the rooms' part for it.
+const roomAt=`
+vec3 nearAt = ( vec4( geometryPosition, 0.0 ) * viewMatrix ).xyz, nearNormal = ( vec4( geometryNormal, 0.0 ) * viewMatrix ).xyz;
+if ( nearLights[ 0 ].y > 0.0 ) nearRooms( nearAt, nearNormal );`
+// B2002: the same under WebGPU, whose lighting is three.js's nodes and not these chunks: webgpu-patch.js translates this
+// text and sets its first part before the lights and its second one after them (split stands between). What stands in
+// three.js's struct for the surface are plain names here: near…; nearLit, nearShine: what the lamps add.
+export function nearGlsl(glsl,lamps,split){
+  let s=lampGlsl(lamps)
+  const put=(from,to)=>{if(!s.includes(from))throw new Error('near-light: '+from);s=s.replaceAll(from,to)}
+  put(s.slice(s.indexOf('directLight.color'),s.indexOf('\n\t\t\t#endif',s.indexOf('RE_Direct( directLight'))),'nearLit += b.rgb * w * k * RECIPROCAL_PI * nearColour;')
+  put('reflectedLight.directDiffuse','nearLit');put('reflectedLight.directSpecular','nearShine')
+  put('BRDF_Lambert( material.diffuseContribution )','RECIPROCAL_PI * nearColour')
+  put('material.roughness','nearRough');put('material.specularColorBlended','nearSpecular');put('material.specularF90','nearF90')
+  return `${glsl}uniform sampler2D dfgLUT;\nvec3 nearLit=vec3(0.),nearShine=vec3(0.);\nvoid main(){${roomAt}\n${split};\n${s}}`
+}
 // three.js's light chunks with the rooms' and the lamps' light in them. lamps: where the lamps begin in the list. Each place must be there: a newer three.js says so at once.
 export function patchChunks(c,glsl,lamps){
   const put=(s,from,to)=>{if(!s.includes(from))throw new Error('near-light: three.js shader chunks changed: '+from);return s.replace(from,to)}
   const at='IncidentLight directLight;',sun='getDirectionalLightInfo( directionalLight, directLight );',spec='#if defined( RE_IndirectSpecular )\n\tvec3 radiance'
-  let begin=put(c.lights_fragment_begin,at,at+`
-vec3 nearAt = ( vec4( geometryPosition, 0.0 ) * viewMatrix ).xyz, nearNormal = ( vec4( geometryNormal, 0.0 ) * viewMatrix ).xyz;
-if ( nearLights[ 0 ].y > 0.0 ) nearRooms( nearAt, nearNormal );`)
+  let begin=put(c.lights_fragment_begin,at,at+roomAt)
   begin=put(begin,sun,sun+'\n\t\tdirectLight.color *= 1.0 - roomIn;')
   begin=put(begin,spec,lampGlsl(lamps)+`#if defined( RE_IndirectDiffuse )
 	irradiance = irradiance * mix( 1.0, roomDay, roomIn ) + roomLamps;
