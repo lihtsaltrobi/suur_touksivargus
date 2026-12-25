@@ -16,6 +16,8 @@ import {preprocess,translate,packVaryings,SPLIT} from './glsl-wgsl.js'
 import {top} from './cloudshade-rules.js'
 import {sunShadows} from './webgpu-shadows.js'
 import {commons} from './webgpu-commons.js'
+import {backEdges} from './webgpu-edges.js'
+import {backLight} from './back-light-rules.js'
 
 const library={MeshStandardMaterial:'standard',MeshPhysicalMaterial:'physical',MeshLambertMaterial:'lambert',MeshPhongMaterial:'phong',MeshBasicMaterial:'basic',MeshDepthMaterial:'depth'}
 export const canPatch=type=>type in library
@@ -447,6 +449,7 @@ export function install(W,renderer){
     }
     return q
   }
+  const edges=backEdges(TSL,renderer,T.UniformsLib.lights,backLight,{Part,uniformNode,pick:(...a)=>pick(...a)}) // the light from behind, after the others
   const setLights=W.LightsNode.prototype.setupLights
   W.LightsNode.prototype.setupLights=function(b,lights){
     const {lightingModel,reflectedLight,irradiance,iblIrradiance,radiance}=b.context
@@ -460,6 +463,7 @@ export function install(W,renderer){
       metalnessFactor:['float',metalness],diffuseColor:['vec4',diffuseColor],...Object.fromEntries(Object.entries(ownMirror).map(([n,t])=>[n,[t,()=>expression('g_'+n,t)]]))}),null,q.nodes))
     reflectedLight.directDiffuse.addAssign(expression('n_nearLit','vec3'))
     if(standard)reflectedLight.directSpecular.addAssign(expression('n_nearShine','vec3'))
+    edges(b,lights,shade)
     const fill=sky?irradiance.add(expression('n_skyLit','vec3')):irradiance
     irradiance.assign(fill.mul(TSL.mix(1,expression('n_roomDay','float'),expression('n_roomIn','float'))).add(expression('n_roomLamps','vec3')))
     if(!mirror)return

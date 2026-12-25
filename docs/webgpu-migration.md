@@ -145,7 +145,7 @@ They reach only WebGL programs by themselves. For each the way into node materia
 | `aerial.js`, `mist.js`, `volfog.js` (its fog part) | haze, low mist and mist patches in the fog chunks | **works**: the patched fog chunks are translated once and end every material |
 | `main.js`, `tone.js` (`tone-rules.js`) | the roll-off and the other curves | **works**: the bridge takes the curve in use out of the chunk. Another choice in the Controls panel builds the programs anew, as in WebGL. Neutral, the stand-in of B1673, had made every shaded place nearly black |
 | `cloudshade.js` | cloud shadows on the sun's light | **works**: a light node of our own (`Sun`) multiplies the sun by the same map |
-| `back-light-rules.js` | the lit edge and the glow of thin things against the sun (its hooks: `back-light.js`) | left: its light chunk is not taken over, so the materials look as they did without it; a light node beside `Sun` could add it |
+| `back-light-rules.js` | the lit edge and the glow of thin things against the sun (its hooks: `back-light.js`) | ported (`webgpu-edges.js`): the same text with the names of the sun's maps as `webgpu-shadows.js` keeps them, after three.js's lights, only in the programs of materials that ask for it (`BACK_LIT`); its numbers are in the shared block, so it adds no program |
 | `csm.js` | the sun's shadow maps | **works** (`webgpu-shadows.js`): `csm.js` decides for both renderers what goes into which map and when (near map with its kept still part, further maps); under WebGPU they are drawn before the scene's first picture of a frame, and one text (`shadow-rules.js` `nodeGlsl`, the same `csmShadow` as in WebGL) reads them. No light stands in the scene for a further map |
 | `skylight.js` | the environment map and the fill from the sky | ported (`sky-mirror-rules.js`, below) |
 
@@ -326,7 +326,7 @@ ones; B2002 below solves that). How much a submit costs on a player's own driver
 
 ### Left for row 5 (B1677)
 
-In this order: the lit edges (`back-light.js`); points larger than a pixel; halved frames;
+In this order: points larger than a pixel; halved frames;
 and a check on real computers (AMD, Intel, a Mac, a phone): everything here was seen on one card in headless Chromium.
 
 ## The lamps near by and one submit a frame (B2002)
