@@ -217,6 +217,7 @@ export function plainNames(code){
 }
 
 // ---- the bridge ----
+const SMALL=1024 // numbers of a uniform array that are compared with those sent last
 const identity=new WeakMap();let identities=0
 const idOf=o=>{let i=identity.get(o);if(!i)identity.set(o,i=++identities);return i}
 
@@ -400,8 +401,6 @@ export function install(W,renderer){
   // ranges here.
   InstanceNode.prototype.update=function(){
     const {instanceMatrix:m,instanceColor:c}=this
-    if(this.buffer)this.buffer.version=m.version
-    if(c&&this.bufferColor)this.bufferColor.version=c.version
     if(m.updateRanges.length)m.clearUpdateRanges()
     if(c?.updateRanges.length)c.clearUpdateRanges()
   }
@@ -409,15 +408,46 @@ export function install(W,renderer){
   // a uniform whose length stands in the program's text (a program for every number of instances), sent whole for every draw.
   // crowded: the matrices of a mesh whose geometry leaves no buffer free (see room below) stay such a uniform.
   const crowded=new WeakSet()
+  // B2002: one buffer for the matrices (or colours) of a mesh, whichever of its materials and shadows draws with them. Its version
+  // is theirs, so it goes out once when they have changed, not again for every render and every material.
+  const buffers=new WeakMap()
+  function bufferOf(a,make){
+    let b=buffers.get(a)
+    if(!b){buffers.set(a,b=make(a));Object.defineProperty(b,'version',{get:()=>a.version,set(){}})}
+    return b
+  }
+  const tintOf=c=>(c.usage===T.DynamicDrawUsage?instancedDynamicBufferAttribute:instancedBufferAttribute)(bufferOf(c,c=>new T.InstancedBufferAttribute(c.array,3)),'vec3',3,0)
   function placed(node,a){
-    if(crowded.has(a)&&a.count<=1000)return buffer(a.array,'mat4',Math.max(a.count,1)).element(instanceIndex)
-    const all=node.buffer=new T.InstancedInterleavedBuffer(a.array,16,1),f=a.usage===T.DynamicDrawUsage?instancedDynamicBufferAttribute:instancedBufferAttribute
+    if(crowded.has(a)&&a.count<=1000){sources.set(a.array,a);return buffer(a.array,'mat4',Math.max(a.count,1)).element(instanceIndex)}
+    const all=node.buffer=bufferOf(a,a=>new T.InstancedInterleavedBuffer(a.array,16,1)),f=a.usage===T.DynamicDrawUsage?instancedDynamicBufferAttribute:instancedBufferAttribute
     return TSL.mat4(f(all,'vec4',16,0),f(all,'vec4',16,4),f(all,'vec4',16,8),f(all,'vec4',16,12))
   }
   const setInstances=InstanceNode.prototype.setup
   InstanceNode.prototype.setup=function(b){
     if(this.instanceMatrixNode===null&&!this.isStorageMatrix)this.instanceMatrixNode=placed(this,this.instanceMatrix)
+    if(this.instanceColor&&this.instanceColorNode===null&&!this.isStorageColor)this.instanceColorNode=TSL.vec3(tintOf(this.instanceColor))
     return setInstances.call(this,b)
+  }
+  // B2002: what has not changed is not sent again. three.js sends every attribute marked as dynamic anew for each render that
+  // draws it (three times a frame: the city, its shadows…); the game marks each change itself (needsUpdate), as WebGL needs it.
+  const attributes=renderer._attributes,sendAttribute=attributes.update
+  attributes.update=function(attribute,type){
+    const a=attribute.isInterleavedBufferAttribute?attribute.data:attribute,had=this.get(attribute).version
+    if(had!==undefined&&had>=a.version)return
+    return sendAttribute.call(this,attribute,type)
+  }
+  // And every array of uniforms, for each object that reads it. Matrices of instances (sources) go by their version, small
+  // arrays by what is in them, larger ones go out each time.
+  const sources=new WeakMap(),sent=new WeakMap(),backend=renderer.backend,sendBinding=backend.updateBinding
+  backend.updateBinding=function(binding){
+    if(!binding.isNodeUniformBuffer||binding.updateRanges.length)return sendBinding.call(this,binding)
+    const array=binding.buffer,to=this.get(binding).buffer,of=sources.get(array),last=sent.get(to)
+    if(of){if(last===of.version)return;sent.set(to,of.version)}
+    else if(array.length<=SMALL){
+      if(last?.length===array.length){let i=0;while(i<array.length&&last[i]===array[i])i++;if(i===array.length)return;last.set(array)}
+      else sent.set(to,array.slice())
+    }
+    return sendBinding.call(this,binding)
   }
   const makeBuilder=renderer.backend.createNodeBuilder
   renderer.backend.createNodeBuilder=function(...of){
@@ -429,9 +459,8 @@ export function install(W,renderer){
   class Instances extends InstanceNode{
     constructor(o){
       super(o.instanceMatrix.count,o.instanceMatrix,o.instanceColor)
-      const fast=u=>u.usage===T.DynamicDrawUsage?instancedDynamicBufferAttribute:instancedBufferAttribute
       this.instanceMatrixNode=placed(this,o.instanceMatrix)
-      if(o.instanceColor){this.bufferColor=new T.InstancedBufferAttribute(o.instanceColor.array,3);this.tint=fast(o.instanceColor)(this.bufferColor,'vec3',3,0)}
+      if(o.instanceColor)this.tint=tintOf(o.instanceColor)
     }
     static get type(){return 'PatchInstances'}
     setup(b){
@@ -550,15 +579,11 @@ export function install(W,renderer){
     n.setupObserver=function(b){
       const o=observe.call(this,b)
       if(b.object.isInstancedMesh){
-        // The matrices are a vertex buffer, and three.js marks it as changed only after this frame's
-        // buffers went out: ours is marked here, at once; three.js's own gets a second frame.
         const needs=o.needsRefresh,seen=new WeakMap()
         o.needsRefresh=function(r,frame){
           const {instanceMatrix:m,instanceColor:c}=r.object,version=m.version+(c?.version??0),refresh=needs.call(this,r,frame)
-          let s=seen.get(r);if(!s)seen.set(r,s={version:-1,again:false})
-          if(s.version!==version){s.version=version;n.instances?.update(frame);s.again=!n.instances;return true}
-          if(s.again){s.again=false;return true}
-          return refresh
+          if(seen.get(r)===version)return refresh
+          seen.set(r,version);return true
         }
       }
       return o
