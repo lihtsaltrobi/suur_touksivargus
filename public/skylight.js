@@ -19,6 +19,7 @@ import {isWebGPU} from './renderer-rules.js'
 import {variant,prepare} from './precompile.js'
 import {others} from './precompile-rules.js'
 import {roomShader} from './room-mirror-rules.js'
+import {MAP,bakeShader,bakeVertex} from './sky-mirror-rules.js'
 
 // A standard material with the map takes its fill from it instead of the hemisphere, and reflects by its class.
 Object.assign(T.ShaderChunk,patchChunks(T.ShaderChunk))
@@ -76,7 +77,28 @@ function generator(){
 // B1248: scene.environment holds two such maps side by side, the sky's on the left and a room's on the right (read by
 // near-light-rules.js textureCubeUV). Each is drawn into the generator's target and copied over, on the graphics card.
 let both=null
+// B1674: WebGPU: each half of the map in one pass, straight from the formulas (sky-mirror-rules.js). skyFill: the light probe's
+// numbers times its strength. The materials read all of it by itself (webgpu-patch.js): there is neither a probe nor an
+// environment in the scene, so nothing there is built anew when the tier changes.
+let gpu=null
+function onCard(){
+  const pass=(uniforms,text,looks)=>new T.ShaderMaterial({uniforms,vertexShader:bakeVertex,fragmentShader:bakeShader(text,looks),depthTest:false,depthWrite:false,toneMapped:false,fog:false,blending:T.NoBlending})
+  both=new T.RenderTarget(MAP.wide*2,MAP.high,{magFilter:T.LinearFilter,minFilter:T.LinearFilter,generateMipmaps:false,type:T.HalfFloatType,format:T.RGBAFormat,colorSpace:T.LinearSRGBColorSpace,depthBuffer:false})
+  both.texture.name='Peegeldused'
+  const quad=new T.Mesh(new T.PlaneGeometry(2,2));quad.frustumCulled=false
+  const flat=new T.Scene();flat.add(quad)
+  gpu={quad,flat,lens:new T.OrthographicCamera(-1,1,1,-1,0,1),sky:pass(u,skyShader+'\n'+envShader,64),room:pass(r,roomShader,128),strength:{value:1},fill:{value:Array.from({length:9},()=>new T.Vector3())}}
+  T.UniformsLib.skylight={envMap:{value:both.texture},envMapIntensity:gpu.strength,skyFill:gpu.fill,...cityMirror}
+  scene.userData.skylight=true
+}
+function bake(right){
+  const to=renderer.getRenderTarget(),clear=renderer.autoClear
+  gpu.quad.material=right?gpu.room:gpu.sky
+  both.viewport.set(right?MAP.wide:0,0,MAP.wide,MAP.high);renderer.autoClear=false
+  try{renderer.setRenderTarget(both);renderer.render(gpu.flat,gpu.lens)}finally{renderer.setRenderTarget(to);renderer.autoClear=clear}
+}
 function drawInto(from,right){
+  if(gpu)return bake(right)
   const g=generator()
   g.fromScene(from,0,.1,100,{size:SIZE})
   if(!both){
@@ -110,15 +132,14 @@ function draw(env){
   drawInto(envScene,false)
   const ms=performance.now()-t0
   stats.regens++;stats.ms=+ms.toFixed(2);stats.maxMs=Math.max(stats.maxMs,stats.ms)
-  stats.bytes=target?target.width*target.height*8*4:0 // half-float RGBA: the generator's two targets and the pair (B1248)
+  stats.bytes=gpu?both.width*both.height*8:target?target.width*target.height*8*4:0 // half-float RGBA: the generator's two targets and the pair (B1248)
 }
 // The tier in use: a new one only after it held SWITCH real seconds, as it recompiles the standard materials.
 // B1686: and once the programs for it are built, in the background: the switch waits for them instead of stopping the frame.
 // B1982: they are made from here on, no longer at the loading screen for a switch that seldom comes (precompile.js prepare).
 let ready=null
 function pick(dt,quality=level()){
-  // B1673: the WebGL PMREMGenerator cannot draw for a WebGPURenderer; the hemisphere light only until row 4.
-  const want=isWebGPU(renderer)?'hemi':forced??tierOf(quality)
+  const want=gpu?'ibl':forced??tierOf(quality)
   if(tier===null){tier=want;return}
   if(want===tier){wanted=null;ready=null;return}
   if(want!==wanted){wanted=want;held=0;ready=null}
@@ -147,6 +168,7 @@ variant('skylight',()=>tier===null||isWebGPU(renderer)?null:lightAs(others(tier)
 export function skylit(hemi,at){
   // A lost and restored context lost the map's pixels too.
   if(!sky)renderer.domElement.addEventListener('webglcontextrestored',()=>{last=null})
+  if(isWebGPU(renderer)&&!gpu){onCard();hemi.userData.skylight=true}
   sky=hemi
   const now=performance.now()
   const passed=frameAt?Math.min(1,(now-frameAt)/1000):0
@@ -157,8 +179,8 @@ export function skylit(hemi,at){
   wet.mirror.value=fakeMirror(ibl);mirrored.k=wet.mirror.value*(ibl?PANE.sky:1);wet.env.value=wetEnv(at.day)
   // The pause between maps is in real seconds: it bounds the cost, and a frozen or slowed clock still catches up.
   const key=keyOf(at)
-  // B1675: under WebGPU without the map (row 4) too: the water and the wet ground read the houses' panorama itself.
-  if(ibl||isWebGPU(renderer)&&tierOf(at.quality??G.quality)==='ibl')houses(at,Math.min(.1,passed));else m.cityOn.value=0
+  // Under WebGPU every tier has the map, the houses in it only the better ones (they cost the processor).
+  if(gpu?tierOf(at.quality??G.quality)==='ibl':ibl)houses(at,Math.min(.1,passed));else m.cityOn.value=0
   if(needsRegen(last,key,(now-drawnAt)/1000)){
     const s=skylight(at)
     // B1814: a wall in the mirror under the same fill and sun as the wall itself; its lit windows by night.
@@ -170,6 +192,7 @@ export function skylit(hemi,at){
     if(ibl)draw(s.env)
     last=key;drawnAt=now
   }
+  if(gpu){gpu.strength.value=scene.environmentIntensity;probe.sh.coefficients.forEach((c,i)=>gpu.fill.value[i].copy(c).multiplyScalar(k));return}
   // Adding or taking away the probe and the map recompiles the lit materials, so only on a change of tier.
   if(ibl!==(probe.parent===scene)){if(ibl)scene.add(probe);else probe.removeFromParent()}
   const env=ibl&&both?both.texture:null

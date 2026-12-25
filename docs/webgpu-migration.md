@@ -70,8 +70,6 @@ name. A real driver reset, and a real Xbox, were not tried.
 Seen at `parnu-crossing-lights`, `chase-narva`, `kalamaja-side` and `kadriorg-park` at noon, at 23:00, in rain and in
 winter, next to WebGL (`dev/shots.mjs --renderer webgpu`, B1674; the same headless Chromium and AMD card as below):
 
-- **No environment map** (surfaces out of the sun and glass are darker and bluer; wet streets and roofs do not mirror the sky).
-  By day and by night this is now the largest difference.
 - **The first picture takes much longer**: see "The cost" in row 2.
 - **Motes and splashes are one pixel** (`motes.js`, `splash.js`, the bar's bubbles): WebGPU has no `gl_PointSize`.
 
@@ -149,7 +147,7 @@ They reach only WebGL programs by themselves. For each the way into node materia
 | `cloudshade.js` | cloud shadows on the sun's light | **works**: a light node of our own (`Sun`) multiplies the sun by the same map |
 | `back-light-rules.js` | the lit edge and the glow of thin things against the sun (its hooks: `back-light.js`) | left: its light chunk is not taken over, so the materials look as they did without it; a light node beside `Sun` could add it |
 | `csm.js` | the sun's shadow maps | **works** (`webgpu-shadows.js`): `csm.js` decides for both renderers what goes into which map and when (near map with its kept still part, further maps); under WebGPU they are drawn before the scene's first picture of a frame, and one text (`shadow-rules.js` `nodeGlsl`, the same `csmShadow` as in WebGL) reads them. No light stands in the scene for a further map |
-| `skylight.js` | the environment map | left for row 5 (`PMREMGenerator`) |
+| `skylight.js` | the environment map and the fill from the sky | ported (`sky-mirror-rules.js`, below) |
 
 ### The cost
 
@@ -184,13 +182,13 @@ translates, but nobody has compared it.
 | `wear.js` | natural wear and worn edges in the shared materials | ported |
 | `stand-in.js` | the plain look of the roads and the ground till their program is built (B1249) | ported: drawn by `gpu-patient.js` while the road's or the ground's pipeline is made |
 | `relief.js` | joints, boards, seams and grain of the walls in relief | drawn, not checked |
-| `wet.js` | wet streets, roofs and wall feet in the shared materials | ported; the mirror of the sky on wet streets needs the environment map (row 5) |
+| `wet.js` | wet streets, roofs and wall feet in the shared materials | ported, with the mirror of the sky |
 | `grime.js` | the grime band at the foot of walls | ported |
 | `street-model.js` | the street furniture's own colours, the lit panes of the lamps after dark (B1825) | ported |
-| `furniture-model.js` | the gloss of glass, metal, tiles and counter tops in the rooms' furniture (B1248) | drawn, not checked (its reflections need the environment map, row 5) |
+| `furniture-model.js` | the gloss of glass, metal, tiles and counter tops in the rooms' furniture (B1248) | ported, with its reflections |
 | `winter.js` | the season on the ground and cars (snow, slush), several patch kinds | ported |
 | `lit-windows.js` | windows lighting up one by one from a second picture in the wall texture | ported |
-| `clear-glass.js` | the glass one sees through, denser and mirroring at a slant (B1245) | drawn, not checked (its reflections need the environment map, row 5) |
+| `clear-glass.js` | the glass one sees through, denser and mirroring at a slant (B1245) | ported, with its reflections |
 | `facade-kits.js` | 3D window surrounds stretched in the vertex shader (also its depth material) | ported |
 | `fade-art.js` | screen-door cross-fade between a model and its stand-in, instanced turn (also depth material) | ported |
 | `arrival-fade.js` | fade-in of things that arrive | drawn, not checked (translated in the tests) |
@@ -198,7 +196,7 @@ translates, but nobody has compared it.
 | `throng-art.js` | far street walkers in one instanced draw, their look in the shader | ported |
 | `ski-model.js` | skiers of the slopes in one instanced draw, each with the colours of their own | ported |
 | `grove.js` | one instanced draw per tree species, its sway and fade (`treeFade` Int8 attribute) | ported |
-| `car-shine.js` | car windows, lamps and paint without extra draw calls | ported; its reflections need the environment map (B1677) |
+| `car-shine.js` | car windows, lamps and paint without extra draw calls | ported, with its reflections |
 | `lamps.js` | head/tail/brake lamps and their pool of light | ported; halos by bloom (B1676) |
 | `contact.js` | contact shadows of what moves | ported |
 | `contact-pads.js` | contact pads of a tile's street things | ported |
@@ -240,8 +238,7 @@ twice and drift apart. Not one shader was changed.
   the material lacks but a chunk reads is 0, as in WebGL.
 - **Vertex buffers**: the streaks on the wet road have seven attributes of four numbers for each instance. `fit()` puts such
   ones side by side in one interleaved buffer when the device has too few.
-- The houses' panorama (`skylight.js` `houses()`) is now drawn under WebGPU as well, though the environment map is not: the
-  water and the wet ground read it directly.
+- The houses' panorama (`skylight.js` `houses()`) is drawn under WebGPU as well; the water and the wet ground read it directly.
 
 Seen next to WebGL at the same frozen moment, in summer and winter, clear and in rain, at noon, 21:00, 23:00–24:00:
 
@@ -251,7 +248,7 @@ Seen next to WebGL at the same frozen moment, in summer and winter, clear and in
 | `sea.js` | the sea, ponds, canals: waves, bed, surf, mirrored houses, posts and boats, sun and moon glitter | ported |
 | `wet-reflect.js` | lights mirrored as streaks in the wet road | ported |
 | `cover.js` | the protection shield round a new player | ported |
-| `skylight.js` | the sky and a room drawn into the environment map | left for row 5: translated in the tests, not drawn (`PMREMGenerator`) |
+| `skylight.js` | the sky and a room drawn into the environment map | ported: one pass each (`sky-mirror-rules.js`) |
 | `phone-hand.js` | the hand with the phone (its own small render target) | ported (B1676) |
 | `ao.js` | pass: ambient occlusion | ported (B1676) |
 | `bloom.js` | pass: bloom | ported (B1676) |
@@ -260,9 +257,6 @@ Seen next to WebGL at the same frozen moment, in summer and winter, clear and in
 | `taa.js` | pass: smoothing over time | ported (B1676) |
 | `volfog.js` | pass: light in the mist | ported (B1676) |
 | `between.js` | pass: the pictures between two drawn ones | left off (row 4) |
-
-What still looks different on them is not theirs: the wet asphalt itself is darker and the ice on Šnelli tiik greyer without the
-environment map.
 
 ## Row 4 — post-processing and direct GL (B1676)
 
@@ -299,7 +293,7 @@ are not in the vendored module and would give another picture and a second copy 
 | `phone-hand.js` | the hand with the phone | ported |
 | `hair.js`, `snaps.js` | hair preview, phone camera photos (`drawImage` of the canvas) | work; since B2002 they call `renderer.oneSubmit?.send()` first |
 | `between.js`, `slices.js` | halved frames | left off: they cut a frame's draw calls in two through WebGLRenderer's inner lists; the pass itself translates by the same rules |
-| `skylight.js` | environment map, light probe | left: `PMREMGenerator` of the WebGPU module |
+| `skylight.js` | environment map, light probe | ported another way (`sky-mirror-rules.js`) |
 | `near-light.js` | rooms' lamps and near street lamps | ported (B2002, below) |
 | `unseen.js`, `precompile.js` | waiting for programs | left: made in the frame behind the loading screen; in play `gpu-patient.js` keeps the frame from waiting. `compileAsync()` no longer throws when it races the frame (a thing without a pipeline is not drawn), so it can be tried again |
 | `material-release.js` | waits for programs before disposing | disposes at once: right, since nothing is waited for |
@@ -332,8 +326,7 @@ ones; B2002 below solves that). How much a submit costs on a player's own driver
 
 ### Left for row 5 (B1677)
 
-In this order: the environment map; the lit edges (
-`back-light.js`); halved frames; points larger than a pixel;
+In this order: the lit edges (`back-light.js`); points larger than a pixel; halved frames;
 and a check on real computers (AMD, Intel, a Mac, a phone): everything here was seen on one card in headless Chromium.
 
 ## The lamps near by and one submit a frame (B2002)
@@ -344,7 +337,27 @@ the surface stood. `webgpu-patch.js` (`Near`) translates them under the names `n
 (where the point is, how far inside a room; `Sun` gives nothing in there) and the second after them (the room's light in the
 sky's place, the nearest lamps). The table of the sheen of rough surfaces is three.js's own. Lambert's materials take the lamps'
 light without a glint; one with a clear coat or sheen would get the plain surface's glint (the game has none). What smooth
-things mirror of a room (`lights_fragment_maps`) waits for the environment map.
+things mirror of a room (`lights_fragment_maps`) comes with the sky's part, below.
+
+## What the city mirrors, and the fill from the sky (B1674)
+
+Not a copy of WebGL's way. There three.js's `PMREMGenerator` draws the sky on a cube and blurs it in some twenty passes, and the
+light of the sky is a light probe and `scene.environment`, which only the better tiers have: a change of tier compiles every lit
+material again. Under WebGPU (`sky-mirror-rules.js`, `skylight.js` `onCard`):
+
+- **One pass** writes the whole map. The sky and a room are formulas, so each texel asks the formula itself, in as many
+  directions as its roughness wants (64 for the sky, 128 for a room). The layout is three.js's, so the same text reads it.
+- **Every tier has it**; only the houses' panorama, which costs the processor, stays with the better ones. Nothing is compiled
+  anew when the tier changes.
+- **The fill** is nine numbers (`skyFill`) that every lit material reads; the hemisphere light, marked `userData.skylight`, is
+  passed over. A scene without that light (the welcome screen, the vilks) keeps its own lights.
+- `webgpu-patch.js` sets this text after the lights together with the lamps' (`skyGlsl`), so what a wet street, a car, a window
+  or a room's glass mirrors comes from the lines that WebGL's chunks have. `asks()` reads from a material's patch which it wants.
+
+## One block for what everybody reads (B1674)
+
+`webgpu-commons.js` keeps the camera and the uniforms that all materials share in one block, written once a frame. three.js
+wrote them again for every object. A thing whose own numbers have not changed is passed over altogether.
 
 **One submit.** `webgpu-queue.js` holds the frame's command lists and hands them over together, in the order they came. The
 trouble was `queue.writeBuffer()`, which works at once, before every command submitted later: passes that share a buffer would

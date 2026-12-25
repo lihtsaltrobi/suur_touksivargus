@@ -9,6 +9,8 @@
 // shadows stay three.js's. A uniform keeps its {value}: both renderers read the same object.
 // The end of every material is as in WebGL too: tone curve, sRGB, then the fog, then the blending, straight onto the
 // canvas. three.js's own way (all in linear light, then a pass over the whole picture) gives paler haze and glass.
+import {asks,own as ownMirror,skyGlsl} from './sky-mirror-rules.js'
+import {cityShader} from './mirror-rules.js'
 import * as T from './vendor/three.module.min.js'
 import {preprocess,translate,packVaryings,SPLIT} from './glsl-wgsl.js'
 import {top} from './cloudshade-rules.js'
@@ -120,7 +122,7 @@ export function wholeText(material){
 // The defines three.js would set for this material on this mesh.
 export function definesOf(material,object,scene){
   const d={...material.defines},color=object.geometry.attributes.color,vertexColors=!!material.vertexColors&&!!color
-  if(material.type==='MeshStandardMaterial'||material.type==='MeshPhysicalMaterial')d.STANDARD=''
+  if(material.type==='MeshStandardMaterial'||material.type==='MeshPhysicalMaterial'){d.STANDARD='';if(scene?.userData?.skylight)d.USE_ENVMAP=''} // B1674: the city's mirror (skylight.js)
   if(material.map)d.USE_MAP=''
   if(vertexColors){d.USE_COLOR='';if(color.itemSize===4)d.USE_COLOR_ALPHA=''}
   if(object.isInstancedMesh){d.USE_INSTANCING='';if(object.instanceColor)d.USE_INSTANCING_COLOR=''}
@@ -164,7 +166,7 @@ export function endWgsl(fog,look){
 }
 
 // B2002: near-light.js's text; it stands beside a material's patches in one shader, so its names begin with n_.
-export const nearWgsl=(text,defines)=>translate(preprocess(text,defines),{prefix:'n',globals:{geometryPosition:'vec3',geometryNormal:'vec3',geometryViewDir:'vec3',viewMatrix:'mat4',cameraPosition:'vec3',nearColour:'vec3',nearRough:'float',nearSpecular:'vec3',nearF90:'float'}})
+export const nearWgsl=(text,defines)=>translate(preprocess(text,defines),{prefix:'n',globals:{geometryPosition:'vec3',geometryNormal:'vec3',geometryViewDir:'vec3',viewMatrix:'mat4',cameraPosition:'vec3',nearColour:'vec3',nearRough:'float',nearSpecular:'vec3',nearF90:'float',metalnessFactor:'float',diffuseColor:'vec4',...ownMirror}})
 
 // ---- the vertex buffers ----
 // A WebGPU device takes 8 vertex buffers, one per attribute; the roads have more. Theirs with one or two numbers go
@@ -428,29 +430,43 @@ export function install(W,renderer){
     get prefix(){return 'n'}
     get part(){return 'near'}
   }
-  const nearPrograms=new Map()
-  let nearNodes=null
-  function nearOf(defines){
-    const text=T.ShaderChunk.near_lights,key=JSON.stringify(defines)
+  // B1674: in the city the sky's part comes with it (sky-mirror-rules.js): its fill in place of the hemisphere light, and what the
+  // surface mirrors of it. T.UniformsLib.skylight: its numbers and its map (skylight.js).
+  const nearPrograms=new Map(),nearNodes=new Map()
+  let skyText=null
+  function nearOf(defines,sky){
+    const text=sky?skyText??=skyGlsl(T.ShaderChunk.near_lights,T.ShaderChunk,cityShader):T.ShaderChunk.near_lights,key=sky+JSON.stringify(defines)
     let q=nearPrograms.get(key)
-    if(!q)nearPrograms.set(key,q={fragment:nearWgsl(text,defines)})
-    // three.js's own table of the sheen of rough surfaces, the one its nodes read.
-    nearNodes??={nearLights:uniformNode({uniforms:T.UniformsLib.lights,shared:T.UniformsLib.lights},'nearLights',q.fragment.uniforms.nearLights),
-      dfgLUT:new TextureNode(TSL.DFGLUT.shaderNode.jsFunc({roughness:TSL.float(0),dotNV:TSL.float(0)}).node.value,vec2(0))}
+    if(q)return q
+    nearPrograms.set(key,q={fragment:nearWgsl(text,defines),nodes:{}})
+    const all={...T.UniformsLib.lights,...T.UniformsLib.skylight}
+    for(const [n,type] of Object.entries(q.fragment.uniforms)){
+      // three.js's own table of the sheen of rough surfaces, the one its nodes read.
+      if(!nearNodes.has(n))nearNodes.set(n,n==='dfgLUT'?new TextureNode(TSL.DFGLUT.shaderNode.jsFunc({roughness:TSL.float(0),dotNV:TSL.float(0)}).node.value,vec2(0)):uniformNode({uniforms:all,shared:all},n,type))
+      q.nodes[n]=nearNodes.get(n)
+    }
     return q
   }
   const setLights=W.LightsNode.prototype.setupLights
   W.LightsNode.prototype.setupLights=function(b,lights){
-    const {lightingModel,reflectedLight,irradiance}=b.context
+    const {lightingModel,reflectedLight,irradiance,iblIrradiance,radiance}=b.context
     if(!T.ShaderChunk.near_lights||!reflectedLight||b.shaderStage==='vertex')return setLights.call(this,b,lights)
-    const standard=lightingModel instanceof W.PhysicalLightingModel,q=nearOf({RE_Direct:'',...(standard?{STANDARD:''}:{}),...(/#define NEAR_OUTSIDE/.test(b.material._patch?.text.fragment)?{NEAR_OUTSIDE:''}:{})})
-    const {normalView,positionViewDirection,roughness,specularColorBlended,specularF90,diffuseContribution}=TSL
-    b.stack.addToStack(new Near(q,'fragment',[0],pick(q.fragment,{geometryPosition:['vec3',positionView],geometryNormal:['vec3',normalView],viewMatrix:['mat4',cameraViewMatrix],cameraPosition:['vec3',cameraPosition]}),null,nearNodes))
-    setLights.call(this,b,lights)
-    b.stack.addToStack(new Near(q,'fragment',[1],pick(q.fragment,{geometryViewDir:['vec3',positionViewDirection],nearColour:['vec3',standard?diffuseContribution:diffuseColor.rgb],nearRough:['float',roughness],nearSpecular:['vec3',specularColorBlended],nearF90:['float',specularF90]}),null,nearNodes))
+    const standard=lightingModel instanceof W.PhysicalLightingModel,own=b.material._patch?.text.fragment??'',hemi=T.UniformsLib.skylight&&lights.find(n=>n.light?.userData.skylight),sky=!!hemi,mirror=sky&&standard
+    const defines={RE_Direct:'',...(standard?{STANDARD:''}:{}),...(/#define NEAR_OUTSIDE/.test(own)?{NEAR_OUTSIDE:''}:{}),...(mirror?asks(own):{})},q=nearOf(defines,sky)
+    const {normalView,positionViewDirection,roughness,metalness,specularColor,specularColorBlended,specularF90,diffuseContribution}=TSL
+    b.stack.addToStack(new Near(q,'fragment',[0],pick(q.fragment,{geometryPosition:['vec3',positionView],geometryNormal:['vec3',normalView],viewMatrix:['mat4',cameraViewMatrix],cameraPosition:['vec3',cameraPosition]}),null,q.nodes))
+    setLights.call(this,b,sky?lights.filter(n=>n!==hemi):lights)
+    b.stack.addToStack(new Near(q,'fragment',[1],pick(q.fragment,{geometryViewDir:['vec3',positionViewDirection],nearColour:['vec3',standard?diffuseContribution:diffuseColor.rgb],nearRough:['float',roughness],nearSpecular:['vec3',specularColorBlended],nearF90:['float',specularF90],
+      metalnessFactor:['float',metalness],diffuseColor:['vec4',diffuseColor],...Object.fromEntries(Object.entries(ownMirror).map(([n,t])=>[n,[t,()=>expression('g_'+n,t)]]))}),null,q.nodes))
     reflectedLight.directDiffuse.addAssign(expression('n_nearLit','vec3'))
     if(standard)reflectedLight.directSpecular.addAssign(expression('n_nearShine','vec3'))
-    irradiance.assign(irradiance.mul(TSL.mix(1,expression('n_roomDay','float'),expression('n_roomIn','float'))).add(expression('n_roomLamps','vec3')))
+    const fill=sky?irradiance.add(expression('n_skyLit','vec3')):irradiance
+    irradiance.assign(fill.mul(TSL.mix(1,expression('n_roomDay','float'),expression('n_roomIn','float'))).add(expression('n_roomLamps','vec3')))
+    if(!mirror)return
+    // As in skylight-rules.js: the fill is shared between the surface's own colour and its gloss.
+    iblIrradiance.addAssign(irradiance);irradiance.assign(vec3(0));radiance.addAssign(expression('n_radiance','vec3'))
+    if('SKY_ENV_WET' in defines)roughness.assign(expression('n_nearRough','float'))
+    if('CITY' in defines)specularColor.assign(expression('n_nearSpecular','vec3'))
   }
   // three.js does not pass on the version of matrices marked as dynamic, and above 1000 instances (a buffer of their own)
   // a mesh filled anew after a move kept old ones: the skyline at kadriorg-park lacked most of its houses. Whole buffers

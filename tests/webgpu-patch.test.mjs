@@ -3,6 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync,readdirSync} from 'node:fs'
 import {preprocess,translate,packVaryings,tokens,wgslType,sum,SPLIT} from '../public/glsl-wgsl.js'
+import {bakeShader,bakeVertex} from '../public/sky-mirror-rules.js'
 import {patchText,wholeText,wgslOf,definesOf,isPatched,endWgsl,fit,refit,plainNames} from '../public/webgpu-patch.js'
 import {T,batch,box,vehicle} from '../public/art.js'
 import {fadeByInstance,fadeDepth,faded} from '../public/fade-art.js'
@@ -164,11 +165,11 @@ const shieldOf=()=>{const o=new T.Object3D();covers({p:{},net:{send(){},now:()=>
 function worldShaders(){
   const [dome]=madeIn('view.js',{T,skyShader,bodiesShader,skyUniforms:{},bodyUniforms:{}})
   const envScene={children:[{material:{vertexShader:'varying vec3 vWay;void main(){vWay=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}'}}]}
-  const [sky,room]=madeIn('skylight.js',{T,skyShader,envShader,roomShader,envScene,u:{},r:{}})
+  const [sky,room,baked]=madeIn('skylight.js',{T,skyShader,envShader,roomShader,envScene,u:{},r:{},bakeShader,bakeVertex,uniforms:{},text:skyShader+'\n'+envShader,looks:64})
   const {glsl,ROWS}=streaks,[streak]=madeIn('wet-reflect.js',{T,uniforms:{},decal,wetGlsl,glsl,ROWS})
   const plane=new T.PlaneGeometry(),road=many(streak,plane.clone())
   for(const n of ['shape','form','street','nearer','farther','rise0','rise1'])road.geometry.setAttribute(n,new T.InstancedBufferAttribute(new Float32Array(8),4))
-  return {sea:mesh(seaMaterial,plane),pond:mesh(pondMaterial,plane),dome:mesh(dome,plane),shield:shieldOf(),streak:road,skyMap:mesh(sky,plane),roomMap:mesh(room,plane)}
+  return {sea:mesh(seaMaterial,plane),pond:mesh(pondMaterial,plane),dome:mesh(dome,plane),shield:shieldOf(),streak:road,skyMap:mesh(sky,plane),roomMap:mesh(room,plane),bakedMap:mesh(baked,plane)}
 }
 function hazy(run){
   const C=T.ShaderChunk,names=['fog_pars_vertex','fog_vertex','fog_pars_fragment','fog_fragment'],before=names.map(n=>C[n])
