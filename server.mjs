@@ -163,6 +163,10 @@ import {tookassaStore} from './server/tookassa.mjs' // B1698
 import {crewStore} from './server/crew.mjs' // B1740
 import {crewJobs} from './server/crew-job.mjs'
 import {crewField,crewDeed,crewTick,crewJobTick,crewPrune,crewGone} from './server/msg/crew.mjs'
+import {missionBook} from './server/mission-book.mjs' // B2011
+import {partyDesk} from './server/party.mjs'
+import {missionEngine} from './server/mission.mjs'
+import {missionField,missionTick,missionGone,harmed,gainOf} from './server/msg/mission.mjs'
 import {districtBy,courierPay} from './public/crew-rules.js'
 import {vilksStore} from './server/vilks.mjs' // B1798
 import {vilksField} from './server/msg/vilks.mjs'
@@ -513,7 +517,14 @@ const skies=climateStore(process.env.GRAFFITI_DB) // B1727: the weather stations
 // B883: the spring bonfire on Stroomi rand; pallets for it are sold in the map's hardware shops.
 const fires=fireKeeper(process.env.GRAFFITI_DB,{shops:shopSource.shops.filter(s=>s.shop==='raud')})
 const sleigh=santaKeeper(process.env.GRAFFITI_DB,santaMode(process.env.SANTA),!!debug||testClock) // B1937
-const stores=[catches,tookassa,crews,skies,fires,sleigh,kept,progress,gearSaved,paint,wall,contest,board,builds,elect,flats,ids,texts,gifts,paces,bugs,faults,money,desk,bourse,work,reps,garage,benchTale,insured,scores,plots,tales,trade,homes,locks,pals,vilks] // B1374: closed on shutdown
+// B2011: the parties, the missions and what they leave behind (server/party.mjs, mission.mjs, mission-book.mjs).
+const missionLog=missionBook(process.env.GRAFFITI_DB)
+const missions=missionEngine({keep:(who,id,o,now)=>missionLog.keep(who,id,o,now),batch:missionLog.batch})
+const parties=partyDesk({book:missionLog,pack:o=>missions.pack(o),unpack:(r,o,now)=>missions.unpack(r,o,now)})
+function keepMission(fn){try{fn()}catch(e){quiet.hit('error','mission',fault(e),'mission')}}
+missionLog.prune(Date.now());setInterval(()=>keepMission(()=>missionLog.prune(Date.now())),3600000).unref()
+setInterval(()=>keepMission(()=>missionTick(w,Date.now())),250).unref()
+const stores=[missionLog,catches,tookassa,crews,skies,fires,sleigh,kept,progress,gearSaved,paint,wall,contest,board,builds,elect,flats,ids,texts,gifts,paces,bugs,faults,money,desk,bourse,work,reps,garage,benchTale,insured,scores,plots,tales,trade,homes,locks,pals,vilks] // B1374: closed on shutdown
 texts.prune(Date.now());setInterval(()=>texts.prune(Date.now()),3600000).unref()
 gifts.prune(Date.now());setInterval(()=>gifts.prune(Date.now()),3600000).unref()
 const loot=pickupLedger() // B906
@@ -615,6 +626,7 @@ const conns=new WeakMap()
 const sockOf=p=>{for(const [s,q] of peers)if(q===p)return s}
 const health=healthMode(process.env.HEALTH_SERVER)==='off'?null:healthKeeper({mode:healthMode(process.env.HEALTH_SERVER),
   send:(p,o)=>{const s=sockOf(p);if(s)send(s,o)},
+  harmed:(by,q,now)=>harmed(w,by,q,now),gain:(p,now)=>gainOf(w,p,now), // B2011
   feed:(p,f)=>inRoom('city',{event:{feed:f},by:p.id,key:'city'},false),
   gearOf:p=>{const c=conns.get(p);return c?.gear?.most||c?.gear?.base||null},
   wear:(p,n,now)=>gear?.wear(conns.get(p),p,n,now)||null})
@@ -696,7 +708,7 @@ function room(key){
 // B989: the field handlers by domain (server/msg). One packet's fields run in this fixed order,
 // whatever order they arrive in; a handler returning true ends the packet, and '|' ends it for a visit.
 const w={peers,send,all,inRoom,some:broadcast,room,sendTags,venues,plugins,contest,awayAfter,testClock,loot,leaps,paint,wealth,memorial,board,sea,gang,insured,scores,elect,electNow,
-  setShift:v=>{shift=v},showElection,builds,wall,showWall,robs,texts,gifts,flats,ids,paces,bugs,money,keeper,progress,gear,thieves,ladies,fires,sleigh,parcels,gliders,runs,gym,klotsid,singing,studio,reps,news,alarm,bourse,work,garage,farm:plots,story:tales,trade,homes,locks,pals,vilks,shots,health,wanted,arrests,fines:fineKeeper({money}),rides,poker,laps,games,climate:skies,folk:crowd(),tookassa,crews,crewJobs:crewJobs(),crewMade:new Map(),testState:!!debug||testClock,
+  setShift:v=>{shift=v},showElection,builds,wall,showWall,robs,texts,gifts,flats,ids,paces,bugs,money,keeper,progress,gear,thieves,ladies,fires,sleigh,parcels,gliders,runs,gym,klotsid,singing,studio,reps,news,alarm,bourse,work,garage,farm:plots,story:tales,trade,homes,locks,pals,vilks,shots,health,wanted,arrests,fines:fineKeeper({money}),rides,poker,laps,games,climate:skies,folk:crowd(),tookassa,crews,crewJobs:crewJobs(),crewMade:new Map(),parties,missions,missionLog,quietPerks:new Map(),testState:!!debug||testClock,
   bags:process.env.BAGS==='off'?null:bagKeeper({money,gear}),connOf:p=>conns.get(p)}
 setInterval(()=>peopleTick(w,Date.now()),1000).unref() // B1922
 w.kilekott=benchTale
@@ -719,10 +731,10 @@ setInterval(()=>w.favours.tick(Date.now()),60000).unref()
 setInterval(()=>bagsTick(w,Date.now()),1000).unref()
 function bagsBack(){try{for(const b of bagRecover(money,Date.now()))tellPurse(w,b.who,b.state)}catch(e){quiet.hit('error','bag-recover',fault(e),'bag-recover')}}
 setTimeout(bagsBack,0);setInterval(bagsBack,300000).unref()
-const fields={...presence,...world,...contests,...hits,...social,...pace,...bug,...purse,...thief,...mobField,...insureField,...scoresField,...daam,...kevadtuli,...santa,...standupField,...rapField,...houseLiftField,...courier,...glider,...cityrun,...gymField,...blocksField,...singField,...tv,...taara,...invest,...deskField,...jasper,...kilekott,...estateField,...doorField,...sniper,...farmField,...voicechat,...cars,...people,...favours,...fishing,...storyField,...friendsField,...vilksField,...progressField,...gearField,...healthField,...wantedField,...arrestField,...fineField,...tookassaField,...crewField,...ridesField,...pokerField,...gamesField,...climateField,...bagField}
+const fields={...presence,...world,...contests,...hits,...social,...pace,...bug,...purse,...thief,...mobField,...insureField,...scoresField,...daam,...kevadtuli,...santa,...standupField,...rapField,...houseLiftField,...courier,...glider,...cityrun,...gymField,...blocksField,...singField,...tv,...taara,...invest,...deskField,...jasper,...kilekott,...estateField,...doorField,...sniper,...farmField,...voicechat,...cars,...people,...favours,...fishing,...storyField,...friendsField,...vilksField,...progressField,...gearField,...healthField,...wantedField,...arrestField,...fineField,...tookassaField,...crewField,...missionField,...ridesField,...pokerField,...gamesField,...climateField,...bagField}
 // B1629: arrest before gear, money and crime, so a page's arrest is checked against the record, purse and chase from
 // before its own changes in the same packet.
-const fieldOrder=['ping','who','toggleChill','pos','air','arrest','fine','gear','pickup','bag','money','tookassa','crew','crime','wealth','fallen','candle','math','gather','seaboss','mob','insure','scores','election','friends','vilks','build','like','pop','rob','thief','daam','kevadtuli','santa','standup','rap','houseLift','courier','glider','cityrun','gym','blocks','sing','tv','taara','invest','desk','jasper','kilekott','estate','door','sniper','farm','voice','cars','people','favour','fish','story','progress','bug','rides','poker','games','climate','|',
+const fieldOrder=['ping','who','toggleChill','pos','air','arrest','fine','gear','pickup','bag','money','tookassa','crew','party','mission','perk','crime','wealth','fallen','candle','math','gather','seaboss','mob','insure','scores','election','friends','vilks','build','like','pop','rob','thief','daam','kevadtuli','santa','standup','rap','houseLift','courier','glider','cityrun','gym','blocks','sing','tv','taara','invest','desk','jasper','kilekott','estate','door','sniper','farm','voice','cars','people','favour','fish','story','progress','bug','rides','poker','games','climate','|',
   'spray','contact','strike','change','phone','dm','gift','giftOpen','chat','apartment','event','ward','shots','health','pace']
 // B1365: a test server can make a handler throw, to check the error path and its log line.
 if(testClock){fields.fail=()=>{throw Error('forced by test')};fieldOrder.unshift('fail')}
@@ -796,7 +808,7 @@ sockets.on('connection',(s,req)=>{
     }
   })
   s.on('close',(code,reason)=>{
-    peers.delete(s);keepPlayer(()=>deviceGone(w,p,Date.now()));park(w,p);keepWork(()=>tookassaGone(w,p,Date.now()));keepCrew(()=>crewGone(w,p,Date.now()));leaveHome(w,p);fires.gone(p.id);sleigh.gone(p.id);gliders.leave(p);runs.leave(p);gym.leave(p,Date.now());klotsid.leave(p,Date.now());singing.leave(p);keepPlayer(()=>keeper.leave(p,Date.now()));health?.guard(()=>health.leave(p,Date.now()));wanted?.guard(()=>wanted.leave(p,Date.now()));if(gear&&p.stale!==2)keepGear(()=>gear.leave(p,Date.now()));leaveDiamond(w,p);perIp.release(ip);contest.forget(id);snapKeys.delete(snapKey);if(!peers.size){rooms.clear();rides?.clear()}
+    peers.delete(s);keepPlayer(()=>deviceGone(w,p,Date.now()));park(w,p);keepWork(()=>tookassaGone(w,p,Date.now()));keepCrew(()=>crewGone(w,p,Date.now()));keepMission(()=>missionGone(w,p,Date.now()));leaveHome(w,p);fires.gone(p.id);sleigh.gone(p.id);gliders.leave(p);runs.leave(p);gym.leave(p,Date.now());klotsid.leave(p,Date.now());singing.leave(p);keepPlayer(()=>keeper.leave(p,Date.now()));health?.guard(()=>health.leave(p,Date.now()));wanted?.guard(()=>wanted.leave(p,Date.now()));if(gear&&p.stale!==2)keepGear(()=>gear.leave(p,Date.now()));leaveDiamond(w,p);perIp.release(ip);contest.forget(id);snapKeys.delete(snapKey);if(!peers.size){rooms.clear();rides?.clear()}
     // B1365: an abnormal close is logged with its code; a limit's flood of closes as one line a minute.
     quiet.end('bad '+id)
     const why=c.why||(c.error==='WS_ERR_UNSUPPORTED_MESSAGE_LENGTH'?'size-limit':c.error)
@@ -836,6 +848,7 @@ function shutdown(signal){
   closing=true
   log('notice','stop',{signal,players:peers.size})
   keepPlayer(()=>keeper.save(peers.values(),Date.now())) // B1620: everyone's spot before the sockets go
+  keepMission(()=>parties.saveAll(Date.now())) // B2011: the parties and the step their mission is at
   bagsClose(w,Date.now()) // B1917: what lies in bags back to its owners, before the gear is saved
   if(gear){keepGear(()=>gear.save(Date.now()));gear.summary()} // B1623: and their gear
   if(shots){shots.summary();leaps.summary()} // B1626: the shot and jump counters

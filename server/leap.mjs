@@ -23,8 +23,8 @@ export function topSpeed(s){
 }
 // The reasons a jump is granted: free (a debug or test server), door (out of a room near where one went in or near its
 // door), landing (fast travel, respawn, release spots), home (the spot the who reply gave back), line (off a timetabled
-// vehicle near its line), lift (back up for a points flight, B1944), settle (unexplained, but the client stayed there for leap.settle ms).
-export const reasons=['free','door','landing','home','line','lift','settle']
+// vehicle near its line), mission (to a checkpoint, B2011), lift (back up for a points flight, B1944), settle (unexplained, but the client stayed there for leap.settle ms).
+export const reasons=['free','door','landing','home','line','lift','mission','settle']
 // free: grant every jump (debug and test servers); landings: [{x,z}] fast-travel and respawn
 // spots; onLine(bus,x,z): whether a rider of that timetabled vehicle may step off there.
 // log: a throttle (log.mjs) for the grant lines, or null for counters only (SHOT_CHECK=off, the pure tests).
@@ -46,7 +46,7 @@ export function leapGuard({free=false,landings=[],onLine=()=>false,log=null}={})
     return 'jump'
   }
   // B1620: the spot the server itself gave back in the who reply (server/players.mjs, g.home), once, within a minute.
-  // B1944: g.lift is the same for the glider's start in the air.
+  // B1944: g.lift is the same for the glider's start in the air. B2011: g.mission for a mission's checkpoint.
   const home=(g,x,z,now,k='home')=>{
     const h=g[k]
     if(!h||now>h.until||Math.hypot(x-h.x,z-h.z)>leap.land)return false
@@ -75,7 +75,7 @@ export function leapGuard({free=false,landings=[],onLine=()=>false,log=null}={})
           g.bank=Math.max(-leap.grace,g.bank-d/top);g.pend=null
           return 'ok'
         }
-        const why=free?'free':landed(next.x,next.z)?'landing':home(g,next.x,next.z,now)?'home':home(g,next.x,next.z,now,'lift')?'lift':[prev.bus,next.bus].some(b=>b&&onLine(b,next.x,next.z))?'line':null
+        const why=free?'free':landed(next.x,next.z)?'landing':home(g,next.x,next.z,now)?'home':home(g,next.x,next.z,now,'lift')?'lift':home(g,next.x,next.z,now,'mission')?'mission':[prev.bus,next.bus].some(b=>b&&onLine(b,next.x,next.z))?'line':null
         if(why)return grant(g,now,why,prev,d)
       }
       // Unexplained: others keep seeing the old spot until the client stays at the new one.

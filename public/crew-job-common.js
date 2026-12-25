@@ -9,6 +9,7 @@
 //   left(s, q)                 q is gone: whatever they held lies where they were
 //   view(s)                    what the page hears; places(s): where there is something to see; district(s)
 // Nothing here is kept on disk: a restart lets a run go, and a run holds no money.
+import {headingOf} from './facing.js'
 export const common={
   most:4,near:45,          // members at the hideout who count at the start; metres from its point
   wait:20*60e3,show:12e3,  // the rest until the next one of any kind; how long the end stays on the screen
@@ -18,6 +19,12 @@ export const common={
 }
 export const rivals='Kapsaste kamp' // invented
 export const clampPlayers=n=>Math.max(1,Math.min(common.most,n))
+// Guard i of n paces round (o.x, o.z), t seconds after the start (also the waves of the missions, B2011).
+export function pace(o,i,n,t){
+  const u=i*2*Math.PI/n+.6*Math.sin(t*.22+i*1.3),r=3.4+.8*Math.sin(t*.35+i)
+  const du=.132*Math.cos(t*.22+i*1.3),dr=.28*Math.cos(t*.35+i)
+  return {x:o.x+Math.cos(u)*r,z:o.z+Math.sin(u)*r,a:headingOf(dr*Math.cos(u)-r*du*Math.sin(u),dr*Math.sin(u)+r*du*Math.cos(u))}
+}
 // On foot with free hands, in the city and up.
 export const onFoot=q=>q.room==='city'&&!(q.dead>0)&&!q.ride&&!q.seat&&!q.bus&&!q.heli&&!q.boat&&!q.swimming&&!q.carry
 export const gap=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)

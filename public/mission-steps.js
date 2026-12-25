@@ -1,0 +1,210 @@
+// B2011: the kinds of work a mission's step is made of. Pure: the server's engine (server/mission.mjs) runs them and is the
+// only judge, the page draws them (mission.js, mission-art.js). A new kind is one entry here, one in mission-art.js and one in
+// mission.js (does). In a kind d is the part as the mission file has it, s its state (plain data), q a player:
+//   {m: their number in the party, id, x,y,z, room, ride, …, up: on their feet, near: at the mission}
+//   faults(d)                 what is missing in a definition
+//   danger(d)                 where opponents are, kept away from checkpoints
+//   begin(d, {players, now})  the state; players sets how many opponents and places, never how tough one is
+//   act(s, d, q, o, now)      a page asks: 'ok' or a word of mission-rules.js words. o.do, o.i, o.k are the page's own words
+//   tick(s, d, list, now, dt) four times a second (dt in seconds). Out: nothing, or {news: true, done: true, shots: [{to: m, i, dmg}]}
+//   left(s, d, q)             q is down or gone; true when something changed
+//   places(s, d)              where to go: [{x,z,r?}]; foes(s, d, now) where opponents are now
+//   view(s, d)                what the pages hear
+import {gap,onFoot,pace} from './crew-job-common.js'
+import {J} from './crew-job-rules.js'
+const slack=2.5,r1=n=>Math.round(n*10)/10
+const count=(n,players)=>Array.isArray(n)?n[0]+Math.floor(n[1]*(Math.max(1,players)-1)):n||1
+const at=q=>Number.isFinite(q?.x)&&Number.isFinite(q?.z)
+const spotsBad=(list,n)=>!Array.isArray(list)||!list.every(at)?'places':list.length<count(n,6)?'places for six: '+list.length+' of '+count(n,6):''
+const some=(...l)=>l.filter(Boolean)
+const swap=(s,k,v)=>s[k]===v||JSON.stringify(s[k])===JSON.stringify(v)?false:(s[k]=v,true)
+
+// Somebody (or with all: everybody at the mission) gets to a place. {at:{x,z}, r, all?}
+const reach={
+  faults:d=>some(!at(d.at)&&'at',!(d.r>=3)&&'r'),
+  begin:()=>({in:[]}),
+  tick(s,d,list){
+    const up=list.filter(q=>q.up),there=up.filter(q=>gap(q,d.at)<=d.r).map(q=>q.m),news=swap(s,'in',there)
+    return {news,done:there.length>0&&(!d.all||up.filter(q=>q.near).every(q=>there.includes(q.m)))}
+  },
+  places:(s,d)=>[{...d.at,r:d.r}],view:s=>({in:s.in})
+}
+// Things picked up and brought to a place; without `to` picking up is all. {items:[{x,z}], n?, to?:{x,z,r}, thing, name}
+const carry={
+  faults:d=>some(spotsBad(d.items,d.n),d.to&&!(at(d.to)&&d.to.r>=3)&&'to',!d.name&&'name'),
+  begin:(d,{players})=>({items:d.items.slice(0,count(d.n,players)).map(({x,z})=>({x,z,by:0,home:false}))}),
+  act(s,d,q,o){
+    const mine=s.items.find(t=>t.by===q.m)
+    if(o.do==='drop'){if(!mine)return 'none';lay(mine,q);return 'ok'}
+    if(o.do!=='take')return 'none'
+    const t=Number.isInteger(o.i)?s.items[o.i]:null
+    if(!t||t.home||mine)return 'none'
+    if(t.by)return 'taken'
+    if(!onFoot(q))return 'foot'
+    if(gap(q,t)>J.lift+slack)return 'far'
+    if(d.to)t.by=q.m;else t.home=true
+    return 'ok'
+  },
+  tick(s,d,list){
+    let news=false
+    s.items.forEach((t,i)=>{
+      if(!t.by)return
+      const q=list.find(q=>q.m===t.by)
+      if(!q?.up||q.heli||q.glide||q.swimming){lay(t,q&&!q.swimming?q:d.items[i]);news=true;return}
+      // Carried away from the mission it is back where it was, so that nobody can take it from the others.
+      if(!q.near){lay(t,d.items[i]);news=true;return}
+      t.x=q.x;t.z=q.z
+      if(gap(q,d.to)<=d.to.r){t.by=0;t.home=true;news=true}
+    })
+    return {news,done:s.items.every(t=>t.home)}
+  },
+  left(s,d,q){const t=s.items.find(t=>t.by===q.m);if(!t)return false;lay(t,q);return true},
+  // Where the ones that lie about are; when all are carried, where they go.
+  places:(s,d)=>{const l=s.items.filter(t=>!t.home&&!t.by);return l.length?l.map(({x,z})=>({x,z})):d.to?[{...d.to}]:[]},
+  view:s=>({items:s.items.map(t=>[r1(t.x),r1(t.z),t.by,t.home?1:0])})
+}
+function lay(t,q){t.by=0;t.x=q.x;t.z=q.z}
+// Places held for a time, counted here; one that nobody stands on waits. {spots:[{x,z}], n?, r, secs}
+const hold={
+  faults:d=>some(spotsBad(d.spots,d.n),!(d.r>=3)&&'r',!(d.secs>=3&&d.secs<=240)&&'secs'),
+  begin:(d,{players})=>({ms:Array(count(d.n,players)).fill(0),on:Array(count(d.n,players)).fill(0),at:0}),
+  tick(s,d,list,now,dt){
+    const full=d.secs*1000,free=list.filter(q=>q.up),on=s.ms.map((ms,i)=>{
+      const k=ms>=full?-1:free.findIndex(q=>gap(q,d.spots[i])<=d.r)
+      return k<0?0:free.splice(k,1)[0].m // one player holds one place
+    })
+    let news=swap(s,'on',on)
+    s.ms=s.ms.map((ms,i)=>{const n=on[i]?Math.min(full,ms+dt*1000):ms;if(n>=full&&ms<full)news=true;return n})
+    s.at=now // the page counts on from here
+    return {news,done:s.ms.every(ms=>ms>=full)}
+  },
+  places:(s,d)=>s.ms.map((ms,i)=>ms<d.secs*1000&&{...d.spots[i],r:d.r}).filter(Boolean),
+  view:(s,d)=>({ms:s.ms.map(Math.round),on:s.on,at:s.at,full:d.secs*1000})
+}
+// Opponents who guard a place, as in the gangs' job "Kast tagasi": more of them for more players. {at:{x,z}, n, name?}
+export const wave={
+  faults:d=>some(!at(d.at)&&'at',!(count(d.n,6)<=14)&&'n'),
+  danger:d=>[d.at],
+  begin:(d,{players,now})=>({hp:Array(count(d.n,players)).fill(J.hp),t0:now,fires:now+J.fire.gap,last:{}}),
+  act(s,d,q,o,now){
+    if(o.do!=='hit')return 'none'
+    const k=Object.hasOwn(J.kinds,o.k)?J.kinds[o.k]:null
+    if(!k||!Number.isInteger(o.i)||!(s.hp[o.i]>0))return 'none'
+    if(q.chill)return 'calm'
+    if(gap(q,wave.place(s,d,o.i,now))>k.range+(o.k==='shot'?15:4))return 'far'
+    const tag=o.k+'#'+q.m
+    if(now-(s.last[tag]??-Infinity)<k.gap*.85)return 'wait'
+    s.last[tag]=now;s.hp[o.i]=Math.max(0,s.hp[o.i]-k.dmg)
+    return 'ok'
+  },
+  tick(s,d,list,now){
+    if(s.hp.every(h=>h<=0))return {news:true,done:true}
+    if(now<s.fires)return {}
+    s.fires=now+J.fire.gap
+    const shots=[],hit=new Set()
+    s.hp.forEach((h,i)=>{
+      if(!(h>0)||shots.length>=J.fire.max)return
+      const o=wave.place(s,d,i,now),q=list.filter(q=>aimed(q,now)&&!hit.has(q.m)&&gap(q,o)<J.fire.range).sort((a,b)=>gap(a,o)-gap(b,o))[0]
+      if(q){hit.add(q.m);shots.push({to:q.m,i,dmg:J.fire.dmg})}
+    })
+    return {shots}
+  },
+  place:(s,d,i,now)=>pace(d.at,i,s.hp.length,Math.max(0,now-s.t0)/1000),
+  places:(s,d)=>[{x:d.at.x,z:d.at.z}],
+  foes:(s,d,now)=>s.hp.map((h,i)=>h>0&&wave.place(s,d,i,now)).filter(Boolean),
+  view:s=>({hp:s.hp,t0:s.t0})
+}
+const aimed=(q,now)=>q.up&&!q.chill&&!(q.safe>now)&&!q.away
+// Pursuers who run after the players, along the way these went, so never through a house. Over when nobody of them has been
+// within `gap` m of anybody for `secs`, or everybody is at `to`. They tire, so it ends. {from:{x,z}, n, speed?, gap?, secs?, to?:{x,z,r}}
+const E={speed:6.3,gap:38,least:8e3,secs:4,touch:1.9,dmg:9,every:1400,tire:25,step:1}
+const escape={
+  faults:d=>some(!at(d.from)&&'from',!(count(d.n,6)<=10)&&'n',!((d.speed??E.speed)<8)&&'speed',d.to&&!(at(d.to)&&d.to.r>=3)&&'to'),
+  danger:d=>[d.from],
+  begin:(d,{players,now})=>({t0:now,free:0,tell:0,ways:{},foes:Array.from({length:count(d.n,players)},(_,i)=>({x:d.from.x+(i%4)*1.3,z:d.from.z+Math.floor(i/4)*1.3,m:0,k:0,hit:0}))}),
+  tick(s,d,list,now,dt){
+    const up=list.filter(q=>q.up&&q.near),tired=Math.max(0,(now-s.t0)/1000-E.tire),speed=(d.speed??E.speed)*Math.max(.3,1-tired*.02),shots=[]
+    for(const m in s.ways)if(!up.some(q=>q.m===+m))delete s.ways[m]
+    for(const q of up){ // the last hundred steps of each, k0: how many were let go of before them
+      const w=s.ways[q.m]??={k0:0,at:[]},e=w.at.at(-1)
+      if(!e||Math.hypot(e[0]-q.x,e[1]-q.z)>=E.step)w.at.push([q.x,q.z])
+      while(w.at.length>100){w.at.shift();w.k0++}
+    }
+    for(const [i,f] of s.foes.entries()){
+      let q=up.find(q=>q.m===f.m)
+      if(!q){
+        q=[...up].sort((a,b)=>gap(a,f)-gap(b,f))[i%Math.max(1,up.length)]
+        if(!q){f.m=0;continue}
+        const w=s.ways[q.m];let best=Infinity
+        w.at.forEach(([x,z],k)=>{const g=Math.hypot(x-f.x,z-f.z);if(g<best){best=g;f.k=w.k0+k}})
+        f.m=q.m
+      }
+      const w=s.ways[q.m];let left=speed*(1-i*.03)*dt
+      while(left>0&&gap(f,q)>E.touch*.7){
+        f.k=Math.max(f.k,w.k0)
+        const [x,z]=w.at[f.k-w.k0]||[q.x,q.z],g=Math.hypot(x-f.x,z-f.z)
+        if(g>left){f.x+=(x-f.x)/g*left;f.z+=(z-f.z)/g*left;break}
+        f.x=x;f.z=z;left-=g
+        if(f.k-w.k0>=w.at.length)break
+        f.k++
+      }
+      if(gap(f,q)<=E.touch&&now-f.hit>=E.every&&aimed(q,now)){f.hit=now;shots.push({to:q.m,i,dmg:E.dmg})}
+    }
+    const clear=up.length>0&&up.every(q=>s.foes.every(f=>gap(f,q)>(d.gap??E.gap)))
+    const was=s.free;s.free=clear?s.free||now:0
+    const news=now>=s.tell||!was!==!s.free;if(news)s.tell=now+500
+    return {news,shots,done:clear&&now-s.t0>=E.least&&now-s.free>=(d.secs??E.secs)*1000||!!d.to&&up.length>0&&up.every(q=>gap(q,d.to)<=d.to.r)}
+  },
+  places:(s,d)=>d.to?[{...d.to}]:[],
+  foes:s=>s.foes.map(({x,z})=>({x,z})),
+  view:(s,d)=>({foes:s.foes.map(f=>[r1(f.x),r1(f.z)]),free:s.free,secs:d.secs??E.secs,gap:d.gap??E.gap})
+}
+// Things one works at: E, then staying there for a while. {spots:[{x,z}], n?, r?, secs, verb, name}
+const use={
+  faults:d=>some(spotsBad(d.spots,d.n),!(d.secs>=0&&d.secs<=60)&&'secs',!d.verb&&'verb'),
+  begin:(d,{players})=>({spots:Array.from({length:count(d.n,players)},()=>({by:0,at:0,done:false}))}),
+  act(s,d,q,o,now){
+    const t=Number.isInteger(o.i)?s.spots[o.i]:null
+    if(o.do!=='use'||!t||t.done||s.spots.some(t=>t.by===q.m))return 'none'
+    if(t.by)return 'taken'
+    if(!onFoot(q))return 'foot'
+    if(gap(q,d.spots[o.i])>(d.r??2.5)+slack)return 'far'
+    t.by=q.m;t.at=now
+    return 'ok'
+  },
+  tick(s,d,list,now){
+    let news=false
+    s.spots.forEach((t,i)=>{
+      if(!t.by)return
+      const q=list.find(q=>q.m===t.by)
+      if(!q?.up||!onFoot(q)||gap(q,d.spots[i])>(d.r??2.5)+slack){t.by=0;news=true}
+      else if(now-t.at>=d.secs*1000){t.by=0;t.done=true;news=true}
+    })
+    return {news,done:s.spots.every(t=>t.done)}
+  },
+  left(s,d,q){const t=s.spots.find(t=>t.by===q.m);if(!t)return false;t.by=0;return true},
+  places:(s,d)=>s.spots.map((t,i)=>!t.done&&{x:d.spots[i].x,z:d.spots[i].z}).filter(Boolean),
+  view:s=>({spots:s.spots.map(t=>[t.by,t.at,t.done?1:0])})
+}
+// Everybody says one; most voices win, between equals the one chosen first. The first voice starts the clock. The answer is
+// in chose under the part's id. {id, options:[{id,text}], secs?}
+const choose={
+  faults:d=>some(!d.id&&'id',!(d.options?.length>=2&&d.options.length<=4&&d.options.every(o=>o.id&&o.text))&&'options'),
+  begin:()=>({votes:{},until:0,order:[]}),
+  act(s,d,q,o,now){
+    if(o.do!=='choose'||!Number.isInteger(o.i)||!d.options[o.i]||!q.near)return 'none'
+    if(s.votes[q.m]===o.i)return 'none'
+    s.votes[q.m]=o.i;if(!s.order.includes(o.i))s.order.push(o.i)
+    s.until||=now+(d.secs??20)*1000
+    return 'ok'
+  },
+  tick(s,d,list,now){
+    const here=list.filter(q=>q.near).map(q=>String(q.m)),said=Object.keys(s.votes)
+    if(!said.length||!(now>=s.until||here.length&&here.every(m=>said.includes(m))))return {}
+    const n=i=>Object.values(s.votes).filter(v=>v===i).length
+    return {news:true,done:true,pick:d.options[[...s.order].sort((a,b)=>n(b)-n(a)||s.order.indexOf(a)-s.order.indexOf(b))[0]].id}
+  },
+  left(s,d,q){if(!(q.m in s.votes))return false;delete s.votes[q.m];return true},
+  places:()=>[],view:s=>({votes:s.votes,until:s.until})
+}
+export const kinds={reach,carry,hold,wave,escape,use,choose}

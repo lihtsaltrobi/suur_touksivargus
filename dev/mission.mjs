@@ -1,0 +1,138 @@
+// B2011: plays a mission: some of the party on real pages, the rest as connections (mission-client.mjs). The pages walk
+// there, press E and answer with the game's own buttons; the place to go comes from the mission's own words (mission-bot.mjs).
+//   node dev/mission.mjs --url http://127.0.0.1:8890 [--mission proov] [--players 1] [--pages 1] [--phone] [--shots dir]
+//        [--story]    also: join midway, helped up, everybody down, a reload in the middle (two players or more)
+//        [--step 2]   begins at a later step, to look at that one only
+// The server: DEBUG=1 GRAFFITI_DB=:memory: APARTMENT_DB=:memory:. --phone: the first page is a 390x844 touch screen.
+import {parseArgs} from 'node:util'
+import {mkdirSync} from 'node:fs'
+import {launch,open} from './shots.mjs'
+import {next} from './mission-bot.mjs'
+import {client} from './mission-client.mjs'
+import {missionOf} from '../public/missions.js'
+import {cpOf} from '../public/mission-rules.js'
+const {values:o}=parseArgs({options:{url:{type:'string'},mission:{type:'string',default:'proov'},players:{type:'string',default:'1'},pages:{type:'string',default:'1'},phone:{type:'boolean'},shots:{type:'string'},story:{type:'boolean'},step:{type:'string'}}})
+const sleep=ms=>new Promise(r=>setTimeout(r,ms)),tag=Date.now().toString(36).slice(-3),def=missionOf(o.mission),n=+o.players,real=Math.min(n,3,+o.pages)
+if(!def)throw Error('no mission '+o.mission)
+if(o.shots)mkdirSync(o.shots,{recursive:true})
+const {browser}=real?await launch():{},errors=[],bad=[],names=['Mari','Jaan','Liis','Peeter','Kati','Uku']
+const say=(ok,text)=>{console.log((ok?'ok   ':'BAD  ')+text);if(!ok)bad.push(text);return ok}
+let shot=0
+const picture=async(name,...who)=>{if(o.shots)for(const q of who){await q.page.bringToFront();await sleep(300);await q.page.screenshot({path:`${o.shots}/${String(++shot).padStart(2,'0')}-${name}-${q.small?'telefon':'arvuti'}.jpg`,type:'jpeg',quality:90})}}
+
+async function page(i){
+  const name=names[i]+tag,small=!!o.phone&&!i,wrap={newPage:async a=>(await browser.newContext(small?{...a,hasTouch:true,isMobile:true}:a)).newPage()}
+  const {page}=await open(wrap,o.url,{size:small?[390,844]:[1200,760],season:'summer',time:'13:00',weather:'clear','no-freeze':true,hud:true},name)
+  const me={name,page,small,bot:false}
+  page.on('console',m=>{if(m.type()==='error'&&!/404|Failed to load/.test(m.text()))errors.push(name+': '+m.text().slice(0,300))});page.on('pageerror',e=>errors.push(name+': '+e.message))
+  me.setup=()=>page.evaluate(async name=>{
+    window.g=await import('./game.js');const c=await import('./cutscene.js')
+    setInterval(()=>{if(c.active())c.stop('shots');g.p.input=g.net.now();g.p.name=name},300)
+    // Walks to window.goal in a straight line, as fast as one runs.
+    let last=performance.now(),hp=100;window.goal=null;window.lost=[]
+    setInterval(()=>{const h=g.stats.health;if(h<hp-1)window.lost.push(Math.round(hp-h)+' at '+[g.p.x,g.p.y,g.p.z].map(Math.round)+' '+test.mission.line());hp=h},30)
+    setInterval(()=>{
+      const t=performance.now(),dt=Math.min(.3,(t-last)/1000),q=window.goal;last=t
+      if(!q||g.down()||g.ui.modal&&!document.body.classList.contains('asking'))return
+      const x=q.x-g.p.x,z=q.z-g.p.z,l=Math.hypot(x,z);if(l<=q.near)return
+      const k=Math.min(1,7*dt/l);g.p.x+=x*k;g.p.z+=z*k;g.p.a=Math.atan2(-x,-z)
+    },16)
+  },name)
+  await me.setup()
+  me.go=async q=>{await page.evaluate(([x,z])=>debug.teleport(x,z),[q.x,q.z]);await page.waitForFunction(()=>debug.ready()&&!debug.landing,null,{timeout:180000,polling:300});await sleep(500);await page.evaluate(([x,z,a])=>{g.stats.health=100;g.p.dead=0;if(Number.isFinite(a))g.p.a=a},[q.x,q.z,q.a])}
+  me.state=()=>page.evaluate(()=>({view:test.mission.view,end:test.mission.end,m:test.party.view?.m||0,members:test.party.view?.members||[],asks:test.party.asks,x:g.p.x,z:g.p.z,dead:g.p.dead,hp:g.stats.health,now:g.net.now(),line:test.mission.line(),others:g.w.others.map(q=>[q.id,q.x,q.z]),id:g.net.id,cash:g.stats.money}))
+  me.press=()=>page.evaluate(()=>{g.G.promptAt=0;g.runPrompt();const t=g.G.action?.label;g.G.action?.fn();return t})
+  me.offer=()=>page.evaluate(()=>{g.G.promptAt=0;g.runPrompt();return g.G.action?.label})
+  // One turn: where to go, and what the mission wants pressed, through E and the answers of the game.
+  me.turn=async()=>{
+    const s=await me.state()
+    if(!s.view||!me.bot)return s
+    const mates=new Map(s.members.map(q=>[q.m,s.others.find(o=>o[0]===q.id)]).filter(q=>q[1]).map(([m,[,x,z]])=>[m,{x,z}])),t=next(s.view,s.m,s,mates,s.now)
+    await page.evaluate(q=>{window.goal=q},t.to?{...t.to,near:t.near||.5}:null)
+    if(!t.act)return s
+    if(t.act.do==='hit')await page.evaluate(a=>test.mission.hit(a.i,a.k),t.act)
+    else if(t.act.do==='choose')await page.evaluate(()=>document.querySelector('#askMenu:not([hidden]) li button')?.click())
+    else await me.press()
+    return s
+  }
+  return me
+}
+const until=async(what,fn,ms=20000)=>{for(const end=Date.now()+ms;Date.now()<end;){if(await fn())return say(true,what);await sleep(100)}return say(false,what)}
+const pages=[],bots=[];let failed=false
+try{
+  for(let i=0;i<real;i++)pages.push(await page(i))
+  const at=def.start
+  for(const [i,q] of pages.entries())await q.go({x:at.x+i*1.5,z:at.z,a:at.a||0})
+  const late=o.story&&n>1?1:0
+  const y=pages[0]?await pages[0].page.evaluate(()=>g.p.y):0 // connections know nothing of the ground
+  for(let i=real;i<n;i++)bots.push(await client(o.url,names[i]+tag,{x:at.x+(i%3),z:at.z+1+(i>>1),y}))
+  const lead=pages[0]||null,first=lead?await lead.state():null
+  // The party: asked from the phone of the first, answered on the phone of the second.
+  if(lead){
+    for(const q of pages.slice(1)){
+      await lead.page.evaluate(()=>test.party.show());await sleep(1300)
+      if(!shot)await picture('kutsu',lead)
+      const id=(await q.state()).id;await lead.page.evaluate(id=>test.party.send({invite:id}),id)
+      await until(q.name+' is asked',async()=>(await q.state()).asks.length>0);await q.page.evaluate(()=>test.party.show());await sleep(500);await picture('kutse',q)
+      await q.page.locator('#brigaadApp button',{hasText:'Tulen'}).first().click();await until(q.name+' is in the party',async()=>(await q.state()).members.length>1);await sleep(1600)
+    }
+    for(const q of bots){await lead.page.evaluate(id=>test.party.send({invite:id}),q.id);await until(q.name+' is asked',()=>q.asks.length>0);q.send({party:{yes:q.asks[0].id}});await until(q.name+' is in the party',()=>!!q.party);await sleep(1400)}
+    if(n>2)await picture('brigaad',lead)
+    if(late&&pages[1])await pages[1].go({x:at.x+3000,z:at.z+2600})
+    for(const q of pages)await q.page.evaluate(()=>{if(g.phoneApp.open)g.phoneApp.toggle?.()})
+    await sleep(500);say(/^Alusta: /.test(await lead.offer()||''),'at its place E says: '+await lead.offer());await lead.press()
+    await until('the mission is on',async()=>!!(await lead.state()).view);await sleep(1500);await picture('rida',lead)
+    const v=(await lead.state()).view;say(v.players===(late&&pages[1]?n-1:n),'begun for '+v.players)
+    if(o.step)await lead.page.evaluate(i=>test.mission.send({test:{step:+i}}),o.step)
+  }else{
+    for(const q of bots.slice(1)){bots[0].send({party:{invite:q.id}});await until(q.name+' is asked',()=>q.asks.length>0);q.send({party:{yes:q.asks[0].id}});await sleep(1700)}
+    bots[0].send({mission:{start:def.id}});await until('the mission is on',()=>!!bots[0].view)
+  }
+  const view=async()=>lead?(await lead.state()).view:bots[0].view
+  if(late&&pages[1]){
+    const q=pages[1];await until('the other one reads one line',async()=>/^Brigaad: /.test((await q.state()).line));await sleep(1000);await picture('liitu',q)
+    await q.page.evaluate(()=>{const b=document.querySelector('#missionLine button');b.click()});const cp=cpOf(def,(await view()).step)
+    await until('the button brings them to the checkpoint',async()=>{const s=await q.state();return Math.hypot(s.x-cp.x,s.z-cp.z)<6&&s.view.who.find(q=>q.m===s.m)?.in})
+    await q.page.waitForFunction(()=>debug.ready(),null,{timeout:120000,polling:300});await sleep(1500);await picture('kohal',q)
+    // Down, and helped up by the first page.
+    await q.page.evaluate(()=>{test.w.damage?.(1e3)??0});if(!(await q.state()).dead)await q.page.evaluate(async()=>(await import('./wounds.js')).damage(1000,null,'Kukkumine'))
+    await until('one is down, for the mission',async()=>{const s=await lead.state();return !!s.view.who.find(q=>q.m===2)?.down});await sleep(1200);say(!(await q.page.evaluate(()=>!!g.G.rescue)),'no ambulance for them');await picture('maas',q)
+    const s=await q.state();await lead.page.evaluate(q=>{window.goal={...q,near:1.6}},{x:s.x,z:s.z});await until('E offers to help',async()=>/^Aita püsti/.test(await lead.offer()||''));await picture('aita',lead)
+    await lead.press();await sleep(1200);await picture('aitab',lead);await until('up again with some health, on the spot',async()=>{const t=await q.state();return !t.dead&&t.hp>=45&&t.hp<80&&Math.hypot(t.x-s.x,t.z-s.z)<2})
+    // The page loaded anew: the same place in the mission.
+    await q.page.bringToFront();await q.page.evaluate(()=>sessionStorage.setItem('resume-test','1'));await q.page.addInitScript(()=>{history.replaceState=()=>{}});await q.page.goto(o.url+'/?test',{waitUntil:'commit'}) // in front, or it gets no frames; the debug layer's at= in the address would leave window.test out
+    for(const end=Date.now()+180e3;Date.now()<end;){ // the welcome screen may ask first
+      const on=await q.page.evaluate(n=>{if(window.test?.w?.net?.online&&window.debug?.ready?.())return true;const b=document.querySelector('.hello .go'),i=document.querySelector('#join:not([hidden]) #nickname');if(b?.offsetParent)b.click();else if(i?.offsetParent&&!window.joined){window.joined=1;i.value=n;i.form.requestSubmit()}return false},q.name).catch(()=>false)
+      if(on)break
+      await sleep(500)
+    }
+    await sleep(1000);await q.setup();await until('a page loaded anew is in it again',async()=>{const t=await q.state();return t.view?.who.find(q=>q.m===2)?.in&&!t.dead})
+  }
+  if(o.story&&lead){
+    const was=(await view()).try;for(const q of bots){q.bot=false;q.fall()}
+    for(const q of pages)await q.page.evaluate(async()=>(await import('./wounds.js')).damage(1000,null,'Kukkumine'))
+    await until('everybody down: the step again',async()=>(await view()).try===was+1,15000);await until('all up at the checkpoint',async()=>(await view()).who.every(q=>!q.down));for(const q of bots)q.bot=true
+    await sleep(1500);await picture('uuesti',lead)
+  }
+  // On to the end.
+  for(const q of pages)q.bot=true
+  let seen='',result='';const t0=Date.now()
+  while(Date.now()-t0<360e3){
+    const s=(await Promise.all(pages.map(q=>q.turn())))[0]||{view:bots[0].view,line:''},v=s.view
+    if(!v)break
+    const k=v.step+'/'+v.part
+    if(v.result){result=v.result;break}
+    if(k!==seen){seen=k;const d=def.steps[v.step].do[v.part];console.log('     '+((Date.now()-t0)/1000).toFixed(0)+' s  '+def.steps[v.step].id+' '+d.kind+' '+s.line);if(lead&&o.shots){const q=pages[shot%pages.length];await sleep(d.kind==='wave'||d.kind==='escape'?1500:700);if(d.at||d.from)await q.page.evaluate(()=>{const c=test.mission.cast()[0];if(c)g.p.a=Math.atan2(g.p.x-c.x,g.p.z-c.z)});await picture(d.kind,q)}}
+    await sleep(120)
+  }
+  say(result==='won','played to the end: '+(result||'no'))
+  await sleep(1300);for(const q of pages)await picture('tulemus',q)
+  for(const q of pages){const s=await q.state();say(s.end?.done&&s.end.euros===def.pay,q.name+': '+JSON.stringify(s.end)+' · '+s.line)}
+  for(const q of bots)say(q.ends.length===1&&q.ends[0].euros===def.pay,q.name+': '+JSON.stringify(q.ends))
+  for(const q of pages)console.log('     '+q.name+' lost health: '+((await q.page.evaluate(()=>window.lost)).join(' | ')||'none'))
+  if(lead){say((await lead.state()).cash-first.cash===def.pay,'in the purse €'+((await lead.state()).cash-first.cash));await lead.page.evaluate(()=>test.party.show());await sleep(900);await lead.page.evaluate(()=>{const b=document.getElementById('brigaadApp');b.scrollTop=b.scrollHeight});await sleep(300);await picture('oskus',lead);const f=await lead.page.evaluate(()=>test.perks.factor('regen'));if(def.perk==='soup')say(f===1.15,'Salme supp works: ×'+f)}
+}catch(e){console.log('BAD  '+e.stack);failed=true}
+for(const q of bots)q.close()
+await browser?.close()
+if(errors.length)console.log('page errors:\n'+[...new Set(errors)].join('\n'))
+console.log(failed||bad.length||errors.length?'VIGU '+(bad.length+errors.length+(failed?1:0)):'KORRAS');process.exit(failed||bad.length||errors.length?1:0)

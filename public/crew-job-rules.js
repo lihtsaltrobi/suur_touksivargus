@@ -2,8 +2,7 @@
 // shared by the server (server/crew-job.mjs), the page (crew-job.js) and the tests. One to four of the crew: the ones who
 // stand at the hideout when it starts set how many guards wait.
 // The definition the server's engine runs is job, at the end (crew-job-common.js says what it has).
-import {headingOf} from './facing.js'
-import {common,rivals,clampPlayers,pickNear} from './crew-job-common.js'
+import {common,rivals,clampPlayers,pickNear,pace} from './crew-job-common.js'
 export {rivals}
 export const J={...common,
   len:12*60e3,             // the whole job
@@ -46,11 +45,7 @@ export const begin=(id,players,spot,now)=>({id,spot,start:now,end:now+J.len,play
 export const standing=s=>s.hp.filter(h=>h>0).length
 export const phase=s=>s.result?'over':standing(s)?'guards':s.by?'carry':'crate'
 // Where guard i is: they pace round the place where the crate was.
-export function at(s,i,now){
-  const o=spots[s.spot],n=s.hp.length,t=Math.max(0,now-s.start)/1000,u=i*2*Math.PI/n+.6*Math.sin(t*.22+i*1.3),r=3.4+.8*Math.sin(t*.35+i)
-  const du=.132*Math.cos(t*.22+i*1.3),dr=.28*Math.cos(t*.35+i)
-  return {x:o.x+Math.cos(u)*r,z:o.z+Math.sin(u)*r,a:headingOf(dr*Math.cos(u)-r*du*Math.sin(u),dr*Math.sin(u)+r*du*Math.cos(u))}
-}
+export const at=(s,i,now)=>pace(spots[s.spot],i,s.hp.length,Math.max(0,now-s.start)/1000)
 // A hit judged here: the damage is by the kind, never the page's word. The damage, or why not.
 export function hit(s,q,i,kind,now){
   if(!s||s.result)return 'over'

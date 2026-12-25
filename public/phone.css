@@ -64,6 +64,7 @@
 :is(#phone,#phoneApps *)[data-app=election]{--app:#6fd0ea}
 :is(#phone,#phoneApps *)[data-app=events]{--app:#ff9cc3}
 :is(#phone,#phoneApps *)[data-app=jouk]{--app:#ffa45c}
+:is(#phone,#phoneApps *)[data-app=brigaad]{--app:#ffd34d}
 :is(#phone,#phoneApps *)[data-app=insure]{--app:#9fc6ff}
 :is(#phone,#phoneApps *)[data-app=jasper]{--app:#ffa974}
 :is(#phone,#phoneApps *)[data-app=post]{--app:#ffa595}
@@ -81,8 +82,8 @@
    the middle go into the free part of the screen beside it. The plain view above stays for small windows and touch. */
 #phone.in-hand{inset:0 auto auto 0;margin:0;width:372px;transform-origin:0 0;transition:none;opacity:1;translate:none;will-change:transform;box-shadow:inset 0 0 0 4px #11151d}
 #phone.finer .ph-input option{font-size:11px} /* the browser's own list is drawn 1.5 times as large */
-body.phone-in-hand :is(#jobStep,#care,#pet,#busride,#tip,#prompt,#objective,#toast,#ski,#flightsay,#talkMenu,#talking,#alert){left:var(--phone-mid);max-width:var(--phone-room)}
-body.phone-in-hand :is(#jobStep,#care,#pet,#busride,#tip,#prompt,#objective,#toast,#talkMenu){width:max-content}
+body.phone-in-hand :is(#missionLine,#jobStep,#care,#pet,#busride,#tip,#prompt,#objective,#toast,#ski,#flightsay,#talkMenu,#talking,#alert){left:var(--phone-mid);max-width:var(--phone-room)}
+body.phone-in-hand :is(#missionLine,#jobStep,#care,#pet,#busride,#tip,#prompt,#objective,#toast,#talkMenu){width:max-content}
 body.phone-in-hand :is(#jobStep,#care,#pet,#busride){flex-wrap:wrap;justify-content:center;white-space:normal}
 body.phone-in-hand #area{right:auto;left:var(--phone-mid);transform:translateX(-50%);max-width:var(--phone-room)}
 /* ---- The parts (phone-ui.js). */

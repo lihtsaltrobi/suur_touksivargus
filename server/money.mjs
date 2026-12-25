@@ -48,7 +48,9 @@ export function moneyStore(path=':memory:',env=process.env,free=false){
     CREATE TABLE IF NOT EXISTS money_log(who TEXT NOT NULL, at INTEGER NOT NULL, d INTEGER NOT NULL, why TEXT NOT NULL, ok INTEGER NOT NULL, note TEXT);
     CREATE INDEX IF NOT EXISTS money_log_who ON money_log(who,at)`, // B1621: step 1 is the schema from before the ledger
     // B1631: step 2, chips a player has at a server-run game table (poker), per server process (host), so a crash returns them.
-    `CREATE TABLE IF NOT EXISTS chips_held(who TEXT NOT NULL, game TEXT NOT NULL, host TEXT NOT NULL, chips INTEGER NOT NULL, at INTEGER NOT NULL, PRIMARY KEY(who,game,host))`])
+    `CREATE TABLE IF NOT EXISTS chips_held(who TEXT NOT NULL, game TEXT NOT NULL, host TEXT NOT NULL, chips INTEGER NOT NULL, at INTEGER NOT NULL, PRIMARY KEY(who,game,host))`,
+    // B2011: step 3, what was paid once and never again (a mission's run to a player), in the purse's own transaction.
+    `CREATE TABLE money_once(who TEXT NOT NULL, key TEXT NOT NULL, d INTEGER NOT NULL, at INTEGER NOT NULL, PRIMARY KEY(who,key))`])
   const getRow=db.prepare('SELECT cash,account,rev FROM money WHERE who=?')
   const insert=db.prepare('INSERT INTO money(who,cash,account,rev,made,updated) VALUES (?,?,?,0,?,?)')
   const update=db.prepare('UPDATE money SET cash=?,account=?,rev=?,updated=? WHERE who=?')
@@ -63,6 +65,7 @@ export function moneyStore(path=':memory:',env=process.env,free=false){
   const heldPut=db.prepare('INSERT INTO chips_held(who,game,host,chips,at) VALUES (?,?,?,?,?) ON CONFLICT(who,game,host) DO UPDATE SET chips=excluded.chips,at=excluded.at')
   const heldDel=db.prepare('DELETE FROM chips_held WHERE who=? AND game=? AND host=?')
   const heldOld=db.prepare('SELECT who,host,chips FROM chips_held WHERE game=? AND at<?')
+  const onceOf=db.prepare('SELECT d FROM money_once WHERE who=? AND key=?'),oncePut=db.prepare('INSERT INTO money_once(who,key,d,at) VALUES (?,?,?,?)')
   let logPruned=0
   function note(who,d,reason,ok,why2,now){
     if(!Number.isSafeInteger(d)||ok&&d<=0)return // a malformed change is refused unlogged
@@ -97,9 +100,11 @@ export function moneyStore(path=':memory:',env=process.env,free=false){
     if(cap)n=Math.min(n,cap.each,kinds.get(who+'\n'+why)?.level(now)??cap.hour)
     return Math.max(0,Math.floor(n))
   }
+  let within=false // B2011: several payments that belong together are one write to the disk (batch)
   const tx=fn=>{
-    db.exec('BEGIN IMMEDIATE')
-    try{const r=fn();db.exec('COMMIT');return r}catch(e){db.exec('ROLLBACK');throw e}
+    if(within)return fn()
+    db.exec('BEGIN IMMEDIATE');within=true
+    try{const r=fn();db.exec('COMMIT');return r}catch(e){db.exec('ROLLBACK');throw e}finally{within=false}
   }
   // A record with its interest brought up to now (written back with the change that follows).
   function load(who,now){
@@ -310,6 +315,26 @@ export function moneyStore(path=':memory:',env=process.env,free=false){
       })
       note(who,d,why(reason),!!st,st?null:'earn',now)
       return st
+    },
+    // B2011: an earning that is paid once for its key, whatever happens between two tries (a crash, two servers on the file, a
+    // second device): the key and the euros go into the file together. What the caps let through is paid. {n, state} or, when
+    // the key is there already, {n, again:true}; null without a record.
+    batch:tx,
+    once(who,key,d,now,reason){
+      if(!Number.isSafeInteger(d)||d<0||typeof key!=='string'||!key)return null
+      const out=tx(()=>{
+        const r=load(who,now)
+        if(!r)return null
+        const had=onceOf.get(who,key)
+        if(had)return {n:had.d,again:true}
+        let n=room(who,d,now,why(reason))
+        if(n>0&&!may(who,n,now,why(reason)))n=0
+        oncePut.run(who,key,n,now)
+        if(n>0){r.cash=Math.min(most,r.cash+n);earned(r.a,n,now);save(who,r,now)}
+        return {n,state:view(r)}
+      })
+      if(out&&!out.again&&d>0){if(out.n)note(who,out.n,why(reason),true,null,now);if(out.n<d)note(who,d-out.n,why(reason),false,'earn',now)}
+      return out
     },
     // B1564: one identity pays another a sum the server decided (a farm stall's sale): both purses in one transaction,
     // the payee's side an earning under the same caps (it may be offline: its record changes all the same).

@@ -154,6 +154,7 @@ the last line of each names the answers that were not given. On a phone six or m
 | `zurr` | 2 | Ülo, Hilve, Kalju, Aino, Zurr and the two officials (B1781); what may take the dish's place lies on a bench | a, b | done | persons, things |
 | `vosu` | 2 | the band at Võsu, the rematch | a | done | persons |
 | `powers` | 1 | the coach's powder | a | done | a person sells; a price, so none is marked |
+| `mission` | 1 | a mission's choice, each of the party votes | b | at hand | the party talks among itself; the answers alone |
 | `health-point` | 1 | the first-aid point: ask for aid | a | at hand | a team without one face; the answers alone |
 | `kevadtuli` | 1 | the bonfire's board | c | at hand | a notice board |
 | `glider-course` | 1 | the paraglider: course or free flight | b | at hand | two gliders laid out |

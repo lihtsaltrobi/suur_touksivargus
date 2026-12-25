@@ -38,6 +38,7 @@ import {allowed as umbrellaOf} from '../../public/umbrella-rules.js' // B1787
 import {allowed as phoneOf} from '../../public/phone-view-rules.js' // B1799
 import {validBail,rollOf,left} from '../../public/rollaway-rules.js'
 import {fell} from './bags.mjs'
+import {missionFell} from './mission.mjs'
 import {moved as movedHome} from './homelock.mjs'
 
 // B1389: the rooms behind shop doors (shops.js visit), so others see who is inside and how they are dressed.
@@ -159,7 +160,8 @@ export const presence={
     // server's number (a lower report is taken, a higher one only as an allowed heal) and its death.
     const held=w.health?.guard(()=>w.health.report(p,p.health,p.dead,now))
     if(held){p.health=held.hp;if(held.dead)p.dead=held.dead}
-    if(p.dead&&!lay)fell(p,{s,c,w,now}) // B1917: a death just now leaves a bag
+    // B1917: a death just now leaves a bag. B2011: not in a mission, where the party helps one up.
+    if(p.dead&&p.dead!==lay&&!missionFell(w,p,now)&&!lay)fell(p,{s,c,w,now})
     // B1628: the page's wanted level against the server's (server/wanted.mjs), and the stars everyone sees: the server's
     // with WANTED_SERVER=on, else what the page says. Only in the city; none with WANTED_SERVER=off.
     if(w.wanted){

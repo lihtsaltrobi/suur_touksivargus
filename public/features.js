@@ -91,6 +91,9 @@ import './job-book.js' // B1881: Tööotsad, the paid jobs and missions with gui
 import './crew.js' // B1740: players' own gangs: the phone app, the chat, the map
 import './crew-hideout.js' // B1740: their hideouts, the signs on doors and walls
 import './crew-job.js' // B1740, B913: the gangs' jobs
+import './perks.js' // B2011: the lasting perks of the missions
+import './mission.js' // B2011: the missions of the main story
+import './party.js' // B2011: the party that plays them, with its phone app
 import './tookassa.js' // B1698: health insurance by work, the Töötukassa
 import './club-girls.js' // B1576
 import './concerts-play.js'

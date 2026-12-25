@@ -1,0 +1,41 @@
+// B2011: a player who is only a connection: joins, walks and plays a mission by mission-bot.mjs. For dev/mission.mjs.
+import {next} from './mission-bot.mjs'
+const sleep=ms=>new Promise(r=>setTimeout(r,ms))
+export async function client(url,name,at,{token=null}={}){
+  const me={name,at:{...at},id:0,uid:'',token,view:null,party:null,asks:[],ends:[],errors:[],hp:100,dead:0,skew:0,bot:true,bytes:0,players:new Map(),mates:new Map()}
+  const ws=new WebSocket(url.replace(/^http/,'ws')),send=o=>ws.readyState===1&&ws.send(JSON.stringify(o))
+  me.send=send;me.now=()=>Date.now()+me.skew
+  await new Promise((ok,no)=>{ws.onopen=ok;ws.onerror=()=>no(Error(name+': no connection'))})
+  me.pos=()=>({room:'city',x:me.at.x,y:at.y||0,z:me.at.z,a:me.at.a||0,look:me.id%4,carry:false,moving:!!me.moving,name,health:me.hp,t:me.now(),input:me.now(),...me.dead&&{dead:me.dead,fall:me.dead}})
+  ws.onmessage=e=>{
+    me.bytes+=e.data.length
+    const m=JSON.parse(e.data)
+    if(m.id&&!me.id)me.id=m.id
+    if(m.who){me.uid=m.who.id;me.token=m.who.token||me.token}
+    if(m.time)me.skew=m.time-Date.now()
+    if(m.players)for(const q of m.players){const [id,x,z]=Array.isArray(q)?[q[0]]:[q.id,q.x,q.z];if(x!==undefined)me.players.set(id,{x,z})}
+    if(m.party){if('view' in m.party)me.party=m.party.view;if(m.party.asks)me.asks=m.party.asks;if(m.party.error)me.errors.push(m.party.error)}
+    const o=m.mission
+    if(!o)return
+    if('view' in o)me.view=o.view
+    if(o.error)me.errors.push(o.error)
+    if(o.end)me.ends.push(o.end)
+    if(o.up){if(o.up.hp){me.dead=0;me.hp=o.up.hp}if(o.up.x!==undefined)me.at={x:o.up.x,z:o.up.z,a:o.up.a};send({pos:me.pos()})}
+    if(o.shot?.to===me.id&&!me.dead&&me.bot)me.hp-=o.shot.dmg
+  }
+  send({who:token});send({money:{hello:{tab:'tab-'+name.toLowerCase().padEnd(8,'x').replace(/[^a-z0-9]/g,'x')}}});send({pos:me.pos()})
+  me.fall=()=>{me.dead=me.now();me.hp=0;send({pos:me.pos()})}
+  const timer=setInterval(()=>{
+    if(me.hp<=0&&!me.dead)me.fall()
+    me.moving=false
+    let act
+    if(me.bot&&!me.dead&&me.party&&me.view){
+      const mates=new Map(me.party.members.map(q=>[q.m,me.players.get(q.id)]).filter(q=>q[1])),n=next(me.view,me.party.m,me.at,mates,me.now())
+      if(n.to){const d=Math.hypot(n.to.x-me.at.x,n.to.z-me.at.z);if(d>(n.near||.5)){const k=Math.min(1,.7/d);me.at={x:me.at.x+(n.to.x-me.at.x)*k,z:me.at.z+(n.to.z-me.at.z)*k,a:Math.atan2(me.at.x-n.to.x,me.at.z-n.to.z)};me.moving=true}}
+      if(n.act&&(me.next||0)<Date.now()){act=n.act;me.next=Date.now()+300}
+    }
+    send({pos:me.pos(),...act&&{mission:{act}}})
+  },100)
+  me.close=()=>{clearInterval(timer);ws.close()}
+  await sleep(400);return me
+}

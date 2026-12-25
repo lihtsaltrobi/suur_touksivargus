@@ -165,7 +165,7 @@ test('leaps: each grant counted by its reason; the lines say why, how far, and h
   const p=me(0,0),u={}
   const v=run(u,p,[city(0,0),...Array.from({length:Math.ceil(leap.settle/60)+2},()=>city(800,0))])
   assert.deepEqual([v.filter(x=>x==='held').length,v.filter(x=>x==='jump').length],[Math.ceil(leap.settle/60),1])
-  assert.deepEqual(guard.counts,{free:0,door:1,landing:1,home:1,line:1,lift:0,settle:1,held:1})
+  assert.deepEqual(guard.counts,{free:0,door:1,landing:1,home:1,line:1,lift:0,mission:0,settle:1,held:1})
   const lines=log.calls.map(([level,event,f,key])=>[level,event,f.why,key])
   assert.deepEqual(lines,[['info','leap','landing','leap:landing'],['info','leap','line','leap:line'],['info','leap','home','leap:home'],
     ['info','leap','door','leap:door'],['warn','leap-settle',undefined,'leap-settle:3']])

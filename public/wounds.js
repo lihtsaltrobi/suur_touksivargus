@@ -50,7 +50,7 @@ function die(by,source,head,tell){
   p.dead=p.fall=net.now();w.wanted=0;w.crime='';G.vy=0
   gear.report() // B1917: the server counts what goes into the bag from the gear as it is now
   net.update();say()
-  callAmbulance()
+  if(!w.missionFell?.())callAmbulance() // B2011: in a mission the party helps one up, or the checkpoint does
 }
 // A fallen copy of a character stays where they went down, newest few only.
 // B1810: it goes down there within a second (falls.js) by the clock everybody shares; before, it lay flat in the first
@@ -134,5 +134,5 @@ onEvent(70,(e,by)=>{
 onEvent(100,e=>{if(e.body)placeBody(e.body)})
 onFrame(440,()=>ambulance())
 // B1664: out of a fight health comes back on its own, slowly (health-rules.js regen); not down, not in a minigame.
-onFrame(441,dt=>{if(!w.game&&!(p.dead>0)&&!G.rescue)stats.health=regained(stats.health,performance.now()-hurtAt,Math.min(dt,.5))})
+onFrame(441,dt=>{if(!w.game&&!(p.dead>0)&&!G.rescue)stats.health=regained(stats.health,performance.now()-hurtAt,Math.min(dt,.5)*(w.perk?.('regen')??1))}) // B2011: Salme supp
 onFrame(450,()=>tidyBodies())

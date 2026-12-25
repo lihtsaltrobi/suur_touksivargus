@@ -40,6 +40,7 @@ export const caps={
   kutse:{each:35,hour:200},
   laulupidu:{each:30,hour:100},
   lembitu:{each:30,hour:600},
+  mission:{each:300,hour:900},   // B2011: a mission of the main story, by the server, once for each run (mission-rules.js payFor)
   parcel:{each:150,hour:1200},
   pickup:{each:30,hour:600},
   police:{each:3,hour:200},

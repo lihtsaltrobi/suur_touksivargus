@@ -65,7 +65,7 @@ export const spared=(q,now)=>q.room!=='city'||!!q.chill||!!q.away||covered(q,now
 // send(p, msg) to that player's socket; feed(victim, {by, head, fists}) tells the room the kill line;
 // gearOf(p) the victim's gear record (server/gear.mjs) or null; wear(p, armour, now) writes the armour back to it and
 // returns the new record.
-export function healthKeeper({mode='shadow',send=()=>{},feed=()=>{},gearOf=()=>null,wear=()=>null,diffLog=throttle(60000)}={}){
+export function healthKeeper({mode='shadow',send=()=>{},feed=()=>{},harmed=()=>{},gain=()=>1,gearOf=()=>null,wear=()=>null,diffLog=throttle(60000)}={}){
   const recs=new WeakMap(),pending=[],memory=new Map()
   const counts={mode,hurts:{shot:0,blow:0,blast:0,ko:0},dmg:0,deaths:0,agree:0,diffs:{},held:0,heals:{known:0,food:0,free:0,room:0,respawn:0,regen:0},
     answers:{took:0,dodged:0,parry:0,shelter:0,timeout:0},refused:{dodged:0,parry:0},ghosts:0,late:0,reports:0,skipped:0,errors:0}
@@ -97,6 +97,7 @@ export function healthKeeper({mode='shadow',send=()=>{},feed=()=>{},gearOf=()=>n
     setArmour(q,r,t.armour,now)
     const before=r.hp
     r.hp=Math.max(0,r.hp-t.dmg);r.at=now;r.kind=kind
+    if(by&&by!==q)harmed(by,q,now)
     counts.hurts[kind]++;counts.dmg=r2(counts.dmg+before-r.hp)
     const o={by:by?.id,dmg:r2(before-r.hp),hp:r2(r.hp),armour:t.armour,kind,...extra}
     if(r.hp<=0){
@@ -193,6 +194,7 @@ export function healthKeeper({mode='shadow',send=()=>{},feed=()=>{},gearOf=()=>n
       const r=rec(target)
       if(r.dead||target.room!=='city'){counts.skipped++;return null}
       const before=r.hp
+      harmed(by,target,now)
       r.hp=koHealth(r.hp);r.at=now;r.kind='ko';counts.hurts.ko++;counts.dmg=r2(counts.dmg+before-r.hp)
       const o={by:by.id,dmg:r2(before-r.hp),hp:r2(r.hp),kind:'ko'}
       if(auth(target))send(target,{hurt:o})
@@ -235,6 +237,9 @@ export function healthKeeper({mode='shadow',send=()=>{},feed=()=>{},gearOf=()=>n
       const r=rec(p)
       r.known=(r.knownUntil>now?r.known:0)+n;r.knownUntil=now+tol.known
     },
+    // B2011: up again where the server says so, not at a hospital (a mission: server/mission.mjs). What the page still says
+    // about that death before it has heard of this is old news.
+    raise(p,hp,now){const r=rec(p);r.dead=0;r.hp=hp;r.at=-Infinity;r.ghosted=false;r.raised=now},
     // Kilbinahk bought (a purse change with why 'power-shield'): a minute of less harm, as powers.js.
     power(p,kind,now){if(kind==='shield')rec(p).power=now+coach.seconds*1000},
     // A position report's health (and dead stamp). Returns {hp, dead} for the snapshot when the server's number
@@ -247,6 +252,7 @@ export function healthKeeper({mode='shadow',send=()=>{},feed=()=>{},gearOf=()=>n
       const hp=Number.isFinite(claim)?Math.max(0,Math.min(100,claim)):100
       const down=deadClaim>0||hp<=0
       const out=()=>on?{hp:Math.round(r.hp),dead:r.dead||undefined}:null
+      if(down&&r.raised&&now-r.raised<3000&&!(deadClaim>r.raised))return out()
       if(r.dead){
         if(down){if(r.by!=null&&!r.ghosted&&r.hp<=0&&!on){r.ghosted=true;counts.agree++}return out()}
         if(now-r.dead<tol.respawn)return out()
@@ -278,7 +284,7 @@ export function healthKeeper({mode='shadow',send=()=>{},feed=()=>{},gearOf=()=>n
       if(known){r.known-=known;up-=known;counts.heals.known++}
       if(up>0&&now-r.roomAt<tol.room){counts.heals.room++;r.hp=hp;return out()}
       // B1664: what the page regained on its own since the last report, out of a fight (health-rules.js regen).
-      const allowed=regenAllowed(from,now,r.at),back=allowed>0?Math.min(up,allowed+.05):0
+      const allowed=regenAllowed(from,now,r.at)*gain(p,now),back=allowed>0?Math.min(up,allowed+.05):0
       if(back>0){up-=back;counts.heals.regen++}
       const food=Math.min(up,foodLeft(r,now))
       if(food>0){r.food=foodLeft(r,now)-food;r.foodAt=now;up-=food;counts.heals.food++}

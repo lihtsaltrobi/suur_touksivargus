@@ -1,0 +1,205 @@
+// B2011: a mission on the page: the line of what is to be done now, the marks on the map, what E does, being down and helped
+// up, the result. The server runs it (server/mission.mjs); this asks {mission:{…}} and shows what it hears. How a kind of
+// work looks in the street is mission-art.js; the party itself and the list of missions are party.js. For what comes later:
+// told (fn(view, was)) hears of every change: the shared scenes, a step's `scene`, hang on it.
+import {toast,mapMarks} from './hud.js'
+import {damage,callAmbulance} from './wounds.js'
+import {shielded} from './takecover-rules.js'
+import {shotLine} from './shot-line.js'
+import {onFoot} from './crew-job-common.js'
+import {M,offWay,cpOf} from './mission-rules.js'
+import {missionOf,shown} from './missions.js'
+import {perks,things} from './perk-rules.js'
+import {arts} from './mission-art.js'
+import {place} from './resume.js'
+import * as sound from './sound.js'
+import {G,p,w,net,ui,town,stats,outside,cover,distance,floor,down,ask,onPrompt,onFrame,onSetup,onUi,testApi} from './game.js'
+
+export const now={view:null,debug:false,end:null}
+export const told=[]
+let m=0,mates=[],scene=null,sceneOf='',bar=null,words=null,button=null,since=0,joinAt=0,fallen=0,asked='',calm=0
+const said=[],say=t=>{if(!t)return;said.push(t);if(said.length>30)said.shift();toast(t)}
+export const def=()=>now.view&&missionOf(now.view.id)
+const part=()=>{const v=now.view;return v&&!v.result&&v.s?def().steps[v.step].do[v.part]:null}
+export const running=()=>!!now.view&&!now.view.result
+const rec=n=>now.view?.who.find(q=>q.m===n)
+export const inside=()=>running()&&!!rec(m)?.in
+export const send=o=>net.online?net.send({pos:p,mission:o}):toast('Pole ühendust')
+const act=o=>{const v=now.view;if(v)send({act:{run:v.run,step:v.step,part:v.part,...o}})}
+// The party tells whose number is whose (party.js).
+export function team(mine,list){m=mine;mates=list}
+export const nameOf=n=>n===m?'sina':mates.find(q=>q.m===n)?.name||'kaaslane'
+const mate=n=>{const id=mates.find(q=>q.m===n)?.id;return id?w.others.find(q=>q.id===id):null}
+const free=()=>!w.game&&onFoot(p)&&!G.heli&&!G.boat&&!down()
+export const join=()=>send({join:true}),leave=()=>send({out:true})
+export const start=id=>send({start:id})
+
+// ---- What each kind says and what E does in it. line: after the part's own words; prompt: true when it asked for something.
+const near=(list,r)=>{let best=-1;list.forEach((o,i)=>{if(!o)return;const d=distance(o);if(d<=r){r=d;best=i}});return best}
+const secs=ms=>Math.max(0,Math.ceil(ms/1000))+' s'
+const does={
+  reach:{line:(s,d)=>d.all&&s.in.length?s.in.length+' kohal':''},
+  carry:{
+    line:s=>s.items.length>1?s.items.filter(t=>t[3]).length+'/'+s.items.length:'',
+    prompt(s,d){
+      if(s.items.some(t=>t[2]===m))return false
+      const i=near(s.items.map(([x,z,by,home])=>by||home?null:{x,z}),3)
+      return i>=0&&ask('E','Võta '+d.name,()=>act({do:'take',i}))
+    }
+  },
+  hold:{line(s,d){const on=s.on.indexOf(m),left=i=>secs(s.full-s.ms[i]-(s.on[i]?net.now()-s.at:0));return on>=0?left(on):s.ms.length>1?s.ms.filter(ms=>ms>=s.full).length+'/'+s.ms.length:secs(s.full-s.ms[0])}},
+  wave:{line:s=>'püsti '+s.hp.filter(h=>h>0).length+'/'+s.hp.length},
+  escape:{line:s=>s.free?'veel '+secs(s.secs*1000-(net.now()-s.free)):''},
+  use:{
+    line:s=>{const t=s.spots.find(t=>t[0]===m);return t?'käib':s.spots.length>1?s.spots.filter(t=>t[2]).length+'/'+s.spots.length:''},
+    prompt(s,d){
+      if(s.spots.some(t=>t[0]===m))return false
+      const i=near(s.spots.map(([by,,done],i)=>by||done?null:d.spots[i]),d.r??2.5)
+      return i>=0&&ask('E',d.verb,()=>act({do:'use',i}))
+    }
+  },
+  choose:{
+    line:s=>s.until?secs(s.until-net.now()):'',
+    prompt:(s,d)=>ask('E',s.votes[m]===undefined?'Vali':'Muuda valikut',()=>vote(d))
+  }
+}
+function vote(d,sudden=false){
+  const v=now.view,here=()=>now.view?.run===v.run&&part()===d
+  ui.choose(def().title,d.text,d.options.map((o,i)=>[o.text,()=>{if(here())act({do:'choose',i})}]),{here:true,sudden})
+}
+
+// ---- What the server says.
+function got(o){
+  if('debug' in o)now.debug=o.debug
+  if(o.up)up(o.up)
+  if('view' in o)changed(o.view)
+  if(o.error)say(o.error)
+  if(o.shot)shot(o.shot)
+  if(o.end){now.end=o.end;sound.ping()}
+}
+function changed(v){
+  const was=now.view;now.view=v
+  if(v&&v.run!==was?.run)now.end=null
+  if(running()&&!rec(m)?.in&&(!was||was.run!==v.run||was.who.find(q=>q.m===m)?.in))joinAt=performance.now()
+  const key=v&&!v.result?v.run+'/'+v.step+'/'+v.part+'/'+v.try:''
+  if(key!==sceneOf){
+    scene?.clear();scene=null;sceneOf=key;since=performance.now()
+    if(inside()&&was){if(v.run===was.run&&v.try>was.try)say('Kõik said pikali. Sama samm uuesti.');sound.blip()}
+  }
+  const me=rec(m)
+  if(me?.down&&!p.dead&&!w.game&&p.room==='city'){p.dead=p.fall=me.down;stats.health=0} // a page loaded anew still lies there
+  if(me?.down)fallen=0
+  if(me?.help&&!was?.who.find(q=>q.m===m)?.help)say((nameOf(me.help.by))+' aitab su püsti')
+  aim();pins()
+  for(const fn of told)fn(v,was)
+}
+// On their feet again, here or at the checkpoint, or brought to it.
+function up(o){
+  fallen=0
+  if(o.hp){p.dead=p.fall=0;stats.health=o.hp;G.rescue=null}
+  if(Number.isFinite(o.x)){
+    Object.assign(p,{x:o.x,z:o.z,a:o.a||0,y:floor(o.x,o.z)+.1});G.vy=0
+    town.update(p.x,p.z,net.now()/1000);place()
+  }
+  net.update()
+}
+// 0 health in the city (wounds.js): true when the mission takes care of it. If its server does not agree soon, the
+// ambulance comes after all.
+const lay=()=>{
+  if(!inside()||!now.view.s)return false
+  const cp=cpOf(def(),now.view.step),far=[...now.view.go.map(([x,z])=>({x,z})),cp].every(o=>offWay(p,cp,o)>M.reach)
+  if(far)return false
+  fallen=performance.now();return true
+}
+function shot(o){
+  const from=scene?.from?.(o.i),q=o.to===net.id?p:w.others.find(q=>q.id===o.to),d=part()
+  if(!q||!d||p.room!=='city'||w.game)return
+  if(d.kind==='wave'&&from){shotLine(outside,{x:from.x,y:from.y+1.4,z:from.z},{x:q.x,y:(q.y||0)+1.1,z:q.z},90);sound.shot(distance(from))}
+  else sound.thud(5)
+  if(q===p&&!p.chill&&!cover.on&&!(d.kind==='wave'&&from&&shielded(p.hide,p,from)))damage(o.dmg,null,d.name||'Vastane')
+}
+const hit=(i,k)=>{
+  if(!inside())return
+  if(p.chill){if(performance.now()-calm>4000){calm=performance.now();say('Rahulikus režiimis ei saa lüüa. Vajuta P.')}return}
+  act({do:'hit',i,k})
+}
+
+// ---- Where to go: the nearest of the places is the goal, all of them are marks.
+const marks=[]
+function pins(){
+  const v=now.view,list=!inside()?[]:(v.go||[]).map(([x,z])=>({x,z}))
+  while(marks.length>list.length){const i=mapMarks.indexOf(marks.pop());if(i>=0)mapMarks.splice(i,1)}
+  list.forEach((q,i)=>{if(!marks[i]){marks[i]={color:0xffd34d,icon:'★',label:''};mapMarks.push(marks[i])}Object.assign(marks[i],q,{label:def().title})})
+}
+function aim(){
+  if(w.game)return
+  const l=inside()&&!rec(m).down?(now.view.go||[]).map(([x,z])=>({x,z})):[],mine=w.destination?.mission,s=now.view?.s
+  const d=part();if(d?.kind==='carry'&&d.to&&s.items.some(t=>t[2]===m))l.splice(0,l.length,d.to)
+  const o=l.sort((a,b)=>distance(a)-distance(b))[0]
+  if(!o){if(mine)w.destination=null;return}
+  if(mine&&w.destination.x===o.x&&w.destination.z===o.z)return
+  if(!w.destination||mine||performance.now()-since<100)w.destination={x:o.x,z:o.z,label:def().title,mission:true}
+}
+
+// ---- The one line. A button only where there is something to press: coming along.
+export const joinText='Mine brigaadi juurde'
+function line(){
+  const v=now.view
+  if(!v)return ''
+  if(v.result){
+    const e=now.end
+    if(v.result!=='won')return def().title+' · jäi pooleli'
+    if(!e)return def().title+' · tehtud'
+    return def().title+(e.done?' · tehtud':' · osaliselt tehtud')+(e.euros?' · €'+e.euros:'')+(e.ahead?' · sinul ette tehtud':'')+(e.perk?' · uus oskus: '+perks[e.perk].name:'')+(e.thing?' · said: '+things[e.thing]?.name:'')
+  }
+  const me=rec(m)
+  if(!me?.in)return 'Brigaad: '+def().steps[v.step].text
+  if(me.down)return me.help?nameOf(me.help.by)+' aitab su püsti':v.again?'Kõik on maas · samm algab uuesti':'Oled maas · '+(mates.some(q=>q.m!==m&&q.id)?'kaaslane saab aidata ':'')+secs(me.down+M.down-net.now())
+  const helped=v.who.find(q=>q.help?.by===m)
+  if(helped)return 'Aitad: '+nameOf(helped.m)+' · jää lähedale'
+  const lies=v.who.find(q=>q.down&&!q.help)
+  if(lies)return nameOf(lies.m)+' on maas · aita '+secs(lies.down+M.down-net.now())
+  const d=part()
+  if(!d)return def().title
+  const more=does[d.kind].line(v.s,d)
+  return d.text+(more?' · '+more:'')
+}
+function hud(){
+  if(!bar)return
+  if(fallen&&performance.now()-fallen>1500){fallen=0;if(p.dead>0&&!rec(m)?.down)callAmbulance()}
+  const text=w.game?'':line();if(bar.hidden!==!text)bar.hidden=!text
+  if(!text)return
+  if(words.textContent!==text)words.textContent=text
+  const b=running()&&!rec(m)?.in;if(button.hidden!==!b)button.hidden=!b
+  aim()
+  // The choice comes up by itself once; put aside, E brings it back.
+  const d=part()
+  if(d?.kind==='choose'&&inside()&&free()&&!ui.modal&&asked!==sceneOf&&now.view.s.votes[m]===undefined&&performance.now()-since>600){asked=sceneOf;vote(d,true)}
+}
+onSetup(()=>{
+  w.missionFell=lay
+  bar=document.createElement('div');bar.id='missionLine';bar.hidden=true;bar.lang='et';bar.setAttribute('role','status')
+  words=document.createElement('span');button=document.createElement('button');button.type='button';button.textContent='Mine juurde';button.title=joinText;button.onclick=()=>{button.blur();join()}
+  bar.append(words,button);document.getElementById('tasks').append(bar)
+  net.onMission=got;for(const o of net.missionEarly||[])got(o);net.missionEarly=null
+})
+onFrame(485.4,()=>{
+  const d=part(),v=now.view
+  if(!d||w.game||p.room!=='city'){if(scene){scene.clear();scene=null}return}
+  (scene??=arts[d.kind]({d,hit,inside,m:()=>m,mate})).draw(v.s,net.now(),performance.now()/1000,v)
+})
+onUi(461.6,()=>hud())
+// Before the gangs' jobs (75.6): a mate who lies there first of all.
+onPrompt(75.4,()=>{
+  if(!inside()||!free())return false
+  const v=now.view
+  for(const q of v.who)if(q.down&&q.m!==m){const o=mate(q.m);if(o&&distance(o)<=M.arm)return q.help?ask('E',q.help.by===m?'Aitad, jää lähedale':nameOf(q.help.by)+' juba aitab',()=>{}):ask('E','Aita püsti: '+nameOf(q.m),()=>act({help:q.m}))}
+  const d=part();return !!d&&(does[d.kind].prompt?.(v.s,d)||false)
+})
+onPrompt(75.45,()=>{
+  if(now.view||!free())return false
+  const d=shown(now.debug).find(d=>distance(d.start)<=M.start);return !!d&&ask('E','Alusta: '+d.title,()=>start(d.id))
+})
+// The same as the button of the line, for a gamepad and the keyboard: the last of all, for half a minute, not at once.
+onPrompt(262,()=>{const t=performance.now()-joinAt;return running()&&!rec(m)?.in&&free()&&t>900&&t<30e3&&ask('E',joinText,join)})
+testApi({mission:{get view(){return now.view},get end(){return now.end},get debug(){return now.debug},get m(){return m},inside,start,join,leave,act,hit,send,said:()=>[...said],line:()=>bar.hidden?'':words.textContent,cast:()=>scene?.cast?.()||[]}})
