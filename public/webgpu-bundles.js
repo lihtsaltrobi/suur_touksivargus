@@ -1,7 +1,9 @@
 // B1674: the standing city as recorded commands (WebGPU render bundles). three.js goes over every thing in the picture in every
 // frame: is its material as it was, its buffers, its textures; then it sets each of them and draws. For a house that has not
-// changed since the last frame the answers and the commands are the same. Here such things are drawn in one of three ways:
+// changed since the last frame the answers and the commands are the same. Here such things are drawn in one of four ways:
 // - as three.js does it, while anything about them is new or changing;
+// - followed: a thing three.js has drawn some times, that moves: its own numbers are sent and it is drawn, without the search for
+//   what belongs to it and whether it still does;
 // - straight: the commands without the questions, once nothing has changed for some frames;
 // - recorded: those of one square of the city, once the same ones have been in the picture for some frames, are recorded
 //   into one bundle, which is played back whole. The camera and the light are in the shared block (webgpu-commons.js), so
@@ -10,15 +12,18 @@
 // sixteenth of them in each frame, and what keeps changing is left out for ever longer.
 export const SQUARE=80,TURNS=16,SETTLE=4,SAME=3,MOST=4096
 
-// What tells without asking three.js that a thing is not as it was.
+// What tells without asking three.js how a thing is to the last time: as it was (STANDS), the same thing at another place or with
+// other instances or another part of its corners (MOVED), or another thing to draw (OTHER).
+export const OTHER=0,MOVED=1,STANDS=2
 export function stamp(s,o,material,geometry){
   const m=o.instanceMatrix,c=o.instanceColor,d=geometry.drawRange,p=geometry.attributes.position,x=geometry.index
   const e=o.matrixWorld.elements,at=s.at??=new Float64Array(16);let stood=true
   for(let i=0;i<16;i++)if(at[i]!==e[i]){at[i]=e[i];stood=false}
-  const same=stood&&s.material===material&&s.geometry===geometry&&s.version===material.version&&s.count===o.count&&s.from===d.start&&s.range===d.count&&s.placed===(m?m.version:0)&&s.coloured===(c?c.version:0)
-    &&s.points===p&&s.pointed===p?.version&&s.index===x&&s.indexed===x?.version
-  if(!same){s.material=material;s.geometry=geometry;s.version=material.version;s.count=o.count;s.from=d.start;s.range=d.count;s.placed=m?m.version:0;s.coloured=c?c.version:0;s.points=p;s.pointed=p?.version;s.index=x;s.indexed=x?.version}
-  return same
+  const same=s.material===material&&s.geometry===geometry&&s.version===material.version&&s.points===p&&s.index===x&&s.takes===o.receiveShadow
+  if(!same){s.material=material;s.geometry=geometry;s.version=material.version;s.points=p;s.index=x;s.takes=o.receiveShadow}
+  const still=stood&&s.count===o.count&&s.from===d.start&&s.range===d.count&&s.placed===(m?m.version:0)&&s.coloured===(c?c.version:0)&&s.pointed===p?.version&&s.indexed===x?.version
+  if(!still){s.count=o.count;s.from=d.start;s.range=d.count;s.placed=m?m.version:0;s.coloured=c?c.version:0;s.pointed=p?.version;s.indexed=x?.version}
+  return same?still?STANDS:MOVED:OTHER
 }
 // A thing's square, by the middle of what it draws.
 export function squareOf(x,z,size=SQUARE){return Math.floor(x/size)*8192+Math.floor(z/size)}
@@ -56,9 +61,9 @@ export function bundles(renderer,scene,{commons,plain}){
       const s=castOf(o.object,o.context)
       if(s.drawn===pass)s.odd=true // more than one draw for it: three.js's way
       s.drawn=pass
-      if(s.o!==o&&this.get(o.pipeline).pipeline){s.o=o;s.age=0;casts.set(o,s)}
+      if(s.o!==o&&this.get(o.pipeline).pipeline){s.o=o;s.age=s.kept=0;casts.set(o,s)}
     }
-    if(ours&&o.scene===scene){const s=states.get(o.object);if(s&&s.o!==o&&o.material===s.material&&this.get(o.pipeline).pipeline){s.o=o;s.age=0;s.bundle=null;s.calm=commons.calm(o)}}
+    if(ours&&o.scene===scene){const s=states.get(o.object);if(s&&s.o!==o&&o.material===s.material&&this.get(o.pipeline).pipeline){s.o=o;s.age=s.kept=0;s.bundle=null;s.calm=commons.calm(o)}}
     return draw.call(this,o,info)
   }
   const fresh=ctx=>{const u=backend.utils;return [u.getSampleCountRenderContext(ctx),u.getCurrentDepthStencilFormat(ctx),u.getCurrentColorFormats(ctx)].join()}
@@ -69,7 +74,7 @@ export function bundles(renderer,scene,{commons,plain}){
     const ball=geometry.boundingSphere,e=object.matrixWorld.elements,c=ball?.center??{x:0,y:0,z:0}
     const at=squareOf(e[0]*c.x+e[4]*c.y+e[8]*c.z+e[12],e[2]*c.x+e[6]*c.y+e[10]*c.z+e[14])
     let cell=cells.get(at);if(!cell)cells.set(at,cell={bundle:null,recorded:0,now:[],before:0,frame:-1,same:0,calls:0,triangles:0})
-    states.set(object,s={cell,slot:slots++%TURNS,o:null,age:0,need:SETTLE,calm:false,bundle:null,seen:-1,material:null,geometry:null,odd:object.onBeforeRender!==plain.onBeforeRender||object.onAfterRender!==plain.onAfterRender||!!object.isBatchedMesh||!!object.isSkinnedMesh})
+    states.set(object,s={cell,slot:slots++%TURNS,o:null,age:0,kept:0,is:OTHER,need:SETTLE,calm:false,bundle:null,seen:-1,material:null,geometry:null,odd:object.onBeforeRender!==plain.onBeforeRender||object.onAfterRender!==plain.onAfterRender||!!object.isBatchedMesh||!!object.isSkinnedMesh})
     return s
   }
   function update(o){nodes.updateBefore(o);renderer._geometries.updateForRender(o);nodes.updateForRender(o);renderer._bindings.updateForRender(o);nodes.updateAfter(o)}
@@ -96,41 +101,48 @@ export function bundles(renderer,scene,{commons,plain}){
   }
   // The sun's maps (webgpu-shadows.js). Each has its own camera, which the programs of the shadows read from a buffer of their
   // own: the first thing of each program is asked in each map, which sends it. The others that stand are drawn straight once
-  // three.js has answered SETTLE times that nothing about them has changed.
+  // three.js has answered SETTLE times that nothing about them has changed, and those that move are followed.
   const casts=new WeakMap(),castsOf=new WeakMap(),still=[],asks=[]
   let casting=false,pass=0
   function castOf(object,ctx){
     let all=castsOf.get(object);if(!all)castsOf.set(object,all=[])
     for(let i=0;i<all.length;i++)if(all[i].ctx===ctx)return all[i]
-    const s={ctx,slot:slots++%TURNS,o:null,age:0,drawn:-1,material:null,geometry:null,odd:object.onBeforeShadow!==plain.onBeforeShadow||object.onAfterShadow!==plain.onAfterShadow||!!object.isBatchedMesh||!!object.isSkinnedMesh}
+    const s={ctx,slot:slots++%TURNS,o:null,age:0,kept:0,drawn:-1,material:null,geometry:null,odd:object.onBeforeShadow!==plain.onBeforeShadow||object.onAfterShadow!==plain.onAfterShadow||!!object.isBatchedMesh}
     all.push(s);return s
   }
   function shadows(list,camera,from,lights){
-    const ctx=renderer._currentRenderContext;let id=-1;pass++;still.length=asks.length=0
+    const ctx=renderer._currentRenderContext,over=from.overrideMaterial;let id=-1;pass++;still.length=asks.length=0
     for(const item of list){
       const {object,geometry,material}=item
       if(!object.castShadow)continue // three.js looks at it only when it is about to draw it
       const s=castOf(object,ctx)
-      if(!stamp(s,object,material,geometry))s.age=0
-      if(s.odd||!s.o||s.age<SETTLE||item.group||geometry.packed){asks.push(item);continue}
-      const {o}=s;if(id<0)id=nodes.getNodeFrameForRender(o).renderId
+      const is=stamp(s,object,material,geometry)
+      if(is!==STANDS){s.age=0;if(is===OTHER){s.o=null;s.kept=0}}
+      if(s.odd||!s.o||++s.kept<SETTLE||item.group||geometry.packed){asks.push(item);continue}
+      const {o}=s;still.push(o)
+      // three.js has one material for all shadows and hands it these of each thing's own before it draws it.
+      if(o.material===over){over.alphaTest=material.alphaTest;over.alphaMap=material.alphaMap}
+      if(is===MOVED){update(o);continue}
+      if(id<0)id=nodes.getNodeFrameForRender(o).renderId
       const first=o.getMonitor().renderId!==id
-      if((first||(pass+s.slot)%TURNS===0)&&needs.call(nodes,o)){update(o);if(!first)s.age=0}
-      still.push(o)
+      if(first||s.age<SETTLE||(pass+s.slot)%TURNS===0){
+        if(!needs.call(nodes,o))s.age++
+        else{update(o);if(!first)s.age=0}
+      }
     }
     casting=true
     try{if(asks.length)objects.call(renderer,asks,camera,from,lights,null)}finally{casting=false}
     for(const o of still)draw.call(backend,o,renderer.info)
     stats.cast+=asks.length;stats.castStraight+=still.length
   }
-  const first=[],rest=[],play=[]
+  const first=[],rest=[],play=[],follow=[]
   renderer._renderObjects=function(list,camera,from,lights,pass=null){
     if(from.isShadowStage&&pass===null&&stats.on)return shadows(list,camera,from,lights)
     if(from!==scene||pass!==null||!stats.on||!list.length||list[0].material.transparent||scene.overrideMaterial||camera.isArrayCamera)return objects.call(this,list,camera,from,lights,pass)
     const ctx=this._currentRenderContext,k=fresh(ctx),told=commons.epoch
     // Another target, another shared texture, another fog: everything asked and recorded anew.
     if(ctx!==context||k!==key||told!==epoch||scene.fogNode!==fog){context=ctx;key=k;epoch=told;fog=scene.fogNode;forget();all=frame+1}
-    frame++;first.length=rest.length=play.length=used.length=0
+    frame++;first.length=rest.length=play.length=used.length=follow.length=0
     let asked=false,straight=0
     for(const item of list){
       const {object,geometry,material}=item
@@ -138,10 +150,12 @@ export function bundles(renderer,scene,{commons,plain}){
       if(item.groupOrder<0||item.renderOrder<0){first.push(item);continue}
       if(item.groupOrder||item.renderOrder||item.group||geometry.packed||material.stencilWrite){rest.push(item);continue}
       const s=stateOf(object,geometry)
-      if(!stamp(s,object,material,geometry)){s.age=0;s.o=s.bundle=null}
-      if(s.odd||!s.o||!s.calm||s.o.context!==ctx||frame===all||++s.age<s.need){rest.push(item);continue}
+      const is=stamp(s,object,material,geometry)
+      if(is!==STANDS){s.age=0;s.bundle=null;if(is===OTHER){s.o=null;s.kept=0}}
+      if(s.odd||!s.o||s.o.context!==ctx||frame===all||++s.kept<SETTLE){rest.push(item);continue}
+      if(is===MOVED||!s.calm||++s.age<s.need){follow.push(s);s.is=is;continue}
       // The first of a picture also has the shared block sent (webgpu-commons.js).
-      if(!asked||(frame+s.slot)%TURNS===0){asked=true;ask(s);if(!s.age){rest.push(item);continue}}
+      if(!asked||(frame+s.slot)%TURNS===0){asked=true;ask(s);if(!s.age){follow.push(s);s.is=MOVED;continue}}
       if(!s.cell.now.length)used.push(s.cell)
       s.cell.now.push(s)
     }
@@ -166,9 +180,16 @@ export function bundles(renderer,scene,{commons,plain}){
         if(!cell.bundle)for(const s of cell.now){draw.call(backend,s.o,this.info);straight++}
         cell.now.length=0
       }
+      // (A mover is sent as it is; one that stood is asked, as three.js would.)
+      for(const s of follow){
+        const {o}=s
+        if(s.is===MOVED)update(o)
+        else if(needs.call(nodes,o)){update(o);s.age=0}
+        draw.call(backend,o,this.info)
+      }
       if(rest.length)objects.call(this,rest,camera,from,lights,pass)
     }finally{ours=false;for(const cell of used)cell.now.length=0}
-    stats.normal=first.length+rest.length;stats.straight=straight;stats.squares=play.length
+    stats.normal=first.length+rest.length;stats.followed=follow.length;stats.straight=straight;stats.squares=play.length
   }
   return stats
 }

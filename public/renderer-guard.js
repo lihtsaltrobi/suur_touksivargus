@@ -50,7 +50,8 @@ function watchPicture(){
     if(now-at<every)return
     at=now;left--
     try{renderer.oneSubmit?.send();g.drawImage(renderer.domElement,0,0,16,16)}catch{return}
-    if(!blackPicture(g.getImageData(0,0,16,16).data)){black=0;return}
+    // Each look waits for the card, some 40 ms: a picture seen twice is enough.
+    if(!blackPicture(g.getImageData(0,0,16,16).data)){black=0;left=Math.min(left,1);return}
     if(++black>=3)lost({reason:'black',message:'the picture is black'},'black')
   })
 }

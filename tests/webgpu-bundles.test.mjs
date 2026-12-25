@@ -2,19 +2,21 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from '../public/vendor/three.module.min.js'
-import {stamp,squareOf,holds,settled,bundles,SETTLE,SAME} from '../public/webgpu-bundles.js'
+import {stamp,OTHER,MOVED,STANDS,squareOf,holds,settled,bundles,SETTLE,SAME} from '../public/webgpu-bundles.js'
 
-test('a thing that moved, or has another geometry, material or number of instances, is not as it was',()=>{
-  const m=new T.MeshBasicMaterial(),g=new T.BoxGeometry(),o=new T.InstancedMesh(g,m,4),s={},same=(mat=m,geo=g)=>stamp(s,o,mat,geo)
-  same();assert.ok(same())
-  o.matrixWorld.elements[12]=1;assert.ok(!same());assert.ok(same())
-  o.count=3;assert.ok(!same());assert.ok(same())
-  o.instanceMatrix.needsUpdate=true;assert.ok(!same());assert.ok(same())
-  m.needsUpdate=true;assert.ok(!same());assert.ok(same())
-  g.attributes.position.needsUpdate=true;assert.ok(!same());assert.ok(same())
-  g.setAttribute('position',g.attributes.position.clone());assert.ok(!same());assert.ok(same())
-  g.setDrawRange(0,6);assert.ok(!same());assert.ok(same())
-  assert.ok(!same(new T.MeshBasicMaterial()));assert.ok(!same())
+test('a thing at another place is followed; one with another geometry or material is another',()=>{
+  const m=new T.MeshBasicMaterial(),g=new T.BoxGeometry(),o=new T.InstancedMesh(g,m,4),s={},is=(mat=m,geo=g)=>stamp(s,o,mat,geo)
+  assert.equal(is(),OTHER);assert.equal(is(),STANDS)
+  const then=(want,...of)=>{assert.equal(is(...of),want);assert.equal(is(...of),STANDS)}
+  o.matrixWorld.elements[12]=1;then(MOVED)
+  o.count=3;then(MOVED)
+  o.instanceMatrix.needsUpdate=true;then(MOVED)
+  g.setDrawRange(0,6);then(MOVED)
+  g.attributes.position.needsUpdate=true;then(MOVED)
+  g.setAttribute('position',g.attributes.position.clone());then(OTHER)
+  m.needsUpdate=true;then(OTHER)
+  o.receiveShadow=true;then(OTHER)
+  then(OTHER,new T.MeshBasicMaterial());then(OTHER)
 })
 test('squares lie side by side on both sides of the middle',()=>{
   assert.notEqual(squareOf(1,1),squareOf(-1,1));assert.notEqual(squareOf(1,1),squareOf(1,-1));assert.equal(squareOf(1,1),squareOf(79,79))
@@ -67,6 +69,6 @@ test('into a map of the sun goes each caster once, one that stands without the q
   const list=[a,b,car,flat].map(object=>({object,geometry:object.geometry,material:object.material,groupOrder:0,renderOrder:0,group:null}))
   const map=()=>{frame.renderId++;car.position.x+=1;car.updateMatrixWorld();dirty.add(car);const was=[stats.cast,stats.castStraight,renderer.info.render.drawCalls];renderer._renderObjects(list,{},sun,null,null);return [stats.cast-was[0],stats.castStraight-was[1],renderer.info.render.drawCalls-was[2]]}
   assert.deepEqual(map(),[3,0,3]);for(let i=0;i<40;i++)assert.equal(map()[2],3)
-  assert.deepEqual(map(),[1,2,3])
-  a.position.x=5;a.updateMatrixWorld();assert.deepEqual(map(),[2,1,3],'it moved')
+  assert.deepEqual(map(),[0,3,3]);assert.ok(dirty.has(car),'the mover is sent and drawn without a question')
+  a.material=new T.MeshBasicMaterial();list[0].material=a.material;assert.deepEqual(map(),[1,2,3],'another material')
 })

@@ -417,6 +417,10 @@ Standing at `chase-narva` on a busy computer the drawing of a frame took 11.5 ms
 has answered four times that nothing has changed; the first thing of each program is asked in each map, which sends the map's
 camera. Things with an `onBeforeShadow` (trees, street furniture) and people are left to three.js.
 
+**What moves** (cars, a flag, people into the sun's maps) is *followed* once three.js has drawn it a few times: its own numbers are
+sent and it is drawn, without the search for what belongs to it. In the city's picture what stands but is not ripe for a recording
+is asked as three.js would, and drawn the same short way.
+
 The scene is searched by `draw-list.js` under WebGPU too: the same list of what stands as in WebGL.
 
 ## The live page's Content-Security-Policy (B1674)
@@ -436,3 +440,8 @@ Playwright's Chromium on this machine gets a WebGPU adapter with `--enable-unsaf
 fails (`dxil.dll` missing from the bundled browser). `--disable-dawn-features=use_dxc` (FXC instead of DXC) makes the
 device work. The full set used: `--use-angle=d3d11 --enable-gpu --ignore-gpu-blocklist --enable-unsafe-webgpu
 --disable-dawn-features=use_dxc`.
+
+**Speed and first visits are measured in an installed Chrome, not in Playwright's Chromium** (25 December, Chrome 159, AMD card, headless, an
+empty profile). With FXC a large material took 5 to 23 s to compile and the picture stood still for 10 s and more after the loading
+screen in about one start in ten; in Chrome, which compiles with DXC, the longest took 3 to 5 s, all within the loading screen, and
+no picture stood still in eight starts. `playwright.chromium.launch({channel:'chrome'})` without `--disable-dawn-features`.
