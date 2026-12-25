@@ -50,6 +50,12 @@ export function fadeDepth(){
   }
   return depth
 }
+// B1982: material.clone() writes userData out as text and reads it back, the pictures in it as data addresses: 7 ms a second
+// of a ride went into it, in single long frames. The copy has the same things in a list of its own.
+export function copied(material){
+  const own=material.userData;material.userData={}
+  try{const c=material.clone();c.userData={...own};return c}finally{material.userData=own}
+}
 // A copy of material drawing the share v (a step of lod-rules.js stepped), made once a step and freed with it.
 const copies=new WeakMap()
 export function faded(material,v){
@@ -63,7 +69,7 @@ export function faded(material,v){
   if(!copy){
     const before=material.onBeforeCompile,key=material.customProgramCacheKey.call(material)
     // A material that cannot be copied (odd userData) is drawn whole.
-    try{copy=material.clone()}catch{return material}
+    try{copy=copied(material)}catch{return material}
     copy.onBeforeCompile=(s,r)=>{
       before.call(material,s,r)
       s.uniforms.standFade={value:v}
