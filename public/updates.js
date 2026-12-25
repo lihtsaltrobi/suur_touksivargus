@@ -18,7 +18,7 @@ async function check(){
   }finally{pending=false}
 }
 // Save the session first so the reloaded game continues from the same spot (resume.js).
-document.getElementById('refresh').onclick=async()=>{await beforeReload();location.reload()}
+document.getElementById('refresh').onclick=async()=>{await beforeReload();window.stop();location.reload()}
 document.getElementById('later').onclick=()=>{dismissed=banner.dataset.revision;banner.hidden=true}
 document.addEventListener('visibilitychange',check)
 window.addEventListener('online',check)
@@ -47,5 +47,6 @@ addEventListener('touks-outdated',async({detail})=>{
   reloading=true
   say('Mäng uuenes, laen uuesti…')
   await beforeReload()
+  window.stop() // B2007: six slow map requests fill every connection to an HTTP/1.1 server, and the new page waited behind them
   location.reload()
 })
