@@ -5,6 +5,7 @@ import assert from 'node:assert/strict'
 import {mkdtempSync,writeFileSync,readFileSync,readdirSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
+import {fileURLToPath} from 'node:url'
 import {problems,alive,age,dateAt,told,rows,turn,between,pickNews,recall,idOf,life,voices,clipName} from '../public/news-talk-rules.js'
 import {newsEdition} from '../server/news-talk.mjs'
 import {clean,read,leftOut,candidates,darkWord,personIn,overlap,copied,inspect,sweep,inside} from '../tools/news-talk.mjs'
@@ -125,7 +126,7 @@ test('the readers’ list: a gone edition takes its rows and clips along, others
   const o=sweep([other,...old],[fresh])
   assert.deepEqual(o.lines[0],other);assert.equal(o.lines.length,1+rows(fresh).length)
   const live=new Set(rows(fresh).map(r=>r.id));assert.ok(o.gone.length&&o.gone.every(id=>!live.has(id)&&id!==other.id));assert.equal(o.gone.length,old.filter(r=>!live.has(r.id)).length)
-  assert.deepEqual(sweep([other,...old],[]).lines,[other]);assert.ok(inside(new URL('../public/x.json',import.meta.url).pathname));assert.ok(!inside(tmpdir()))
+  assert.deepEqual(sweep([other,...old],[]).lines,[other]);assert.ok(inside(fileURLToPath(new URL('../public/x.json',import.meta.url))));assert.ok(!inside(tmpdir()))
 })
 
 test('the editions in the repo are whole, named by their date and have their rows on the list',()=>{
