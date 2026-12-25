@@ -144,6 +144,15 @@ Robi soov (#23482): kui põhilugu on läbi, läheb mäng edasi nagu GTA Online. 
 
 Vabad tegevused on avatud ka neile, kelle lugu on pooleli, välja arvatud kohad, mis loo lõpu ära räägiksid. 12 tundi seda ei sisalda.
 
+## Kaart
+
+Robi soov (#23492).
+
+- **Suur kaart (M):** missioonide algused oma märgi ja liigiga „Lugu“: põhimissioon, kõrvalmissioon, brigaadi töö. Näha on ainult need, mis on avatud. Tehtud missioonid on tuhmid ja neid saab sealt uuesti valida. Vajutades tuleb nimi, kestus, mitmele see sobib ja tasu.
+- **Väike kaart:** missiooni algus ilmub, kui oled lähedal (umbes 300 m). Käimasoleva missiooni siht on alati näha, ka serval noolena.
+- **Teekonnapunktid:** kaardile saab panna kuni 8 punkti, tee läheb neist järjest läbi. Punkti saab lohistada, eemaldada ja järjekorda muuta. Läbitud punkt kaob ise.
+- **Brigaadile ühised:** brigaadi liikme punkt on tema värviga ka teiste kaardil. Igaüks saab enda omad peita.
+
 ## Mis on olemas ja mis puudub
 
 | Vaja | Olemas | Puudub |
