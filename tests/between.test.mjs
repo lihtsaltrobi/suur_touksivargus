@@ -14,10 +14,10 @@ test('B1982: a console halves its frames by itself, others only when asked to',(
 test('B1982: halved while a whole frame is more than the screen gives, whole again only when there is plenty',()=>{
   const s={on:false};let t=0
   const run=(work,ms)=>{for(const end=t+ms;t<end;t+=16)decide(s,work,t,'auto');return s.on}
-  assert.equal(run(25,3000),false,'not in the first seconds')
+  assert.equal(run(25,16),true,'from the first frame: judged first, a console went through its first seconds with 15 pictures a second')
   assert.equal(run(25,5000),true)
   assert.equal(run((limits.from+limits.to)/2,30000),true,'in between it stays as it is')
-  assert.equal(run(6,20000),false)
+  assert.equal(run(6,20000),false,'a computer that has plenty draws every picture')
   assert.equal(run((limits.from+limits.to)/2,30000),false)
   assert.equal(decide({on:false},99,0,'off'),false)
 })

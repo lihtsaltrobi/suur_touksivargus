@@ -7,10 +7,12 @@ export const limits={from:13.5,to:10,dwell:6000,share:.04}
 // B1982: 'on' and 'off' from this browser's storage (halves); else by itself on a console, whose processor is what holds
 // the game up while its graphics card is idle.
 export const wish=(stored,query,agent)=>stored==='on'||stored==='off'?stored:strong(query,agent)?'auto':'off'
+// They start halved: judged by its first seconds, a console went through those with 15 pictures a second.
 export function decide(s,work,now,want){
   if(want!=='auto')return s.on=want==='on'
+  if(s.at===undefined){s.at=now;s.on=true}
   s.mean=s.mean===undefined?work:s.mean+(work-s.mean)*limits.share
-  if(now-(s.at??=now)<limits.dwell)return s.on
+  if(now-s.at<limits.dwell)return s.on
   if(s.on?s.mean<limits.to:s.mean>limits.from){s.on=!s.on;s.at=now}
   return s.on
 }

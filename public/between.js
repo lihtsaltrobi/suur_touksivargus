@@ -137,7 +137,7 @@ onSetup(()=>{
 })
 // Whether the frames are halved: asked once a whole frame, with the work (ms) of the last.
 export function halving(work,now){
-  const on=G.elapsed>8&&decide(state,work,now,stats.want)
+  const on=!!G.begun&&decide(state,work,now,stats.want)
   stats.on=G.halved=on&&made(now)
   if(!stats.on&&kept)release()
   return stats.on
