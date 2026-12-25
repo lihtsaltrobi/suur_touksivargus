@@ -30,3 +30,20 @@ export function tileList(name){
     return list
   }
 }
+// B1674: of a list of solids those that stand on the ground (no base) or begin below a height. The answer is kept while the
+// list is the same and the height has passed none of their feet; it is not to be changed.
+export function above(){
+  let from=null,size=-1,low=0,high=0,kept=[]
+  return (solids,height)=>{
+    if(solids!==from||size!==solids.length||!(height>low&&height<=high)){
+      from=solids;size=solids.length;low=-Infinity;high=Infinity
+      kept=solids.filter(b=>{
+        if(!b.base)return true
+        if(height>b.base){if(b.base>low)low=b.base;return true}
+        if(b.base<high)high=b.base
+        return false
+      })
+    }
+    return kept
+  }
+}
