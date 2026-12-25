@@ -163,19 +163,30 @@ Talv: missioonid 12, 13, 22 ja 23 peavad töötama ka suvel. Udu, jää ja lumi 
 Robi soov (#23484): missioonide eest saab raha ja mõnel harval juhul püsiva lisavõime.
 
 - **Raha** iga missiooni eest, igale osalejale, esimesel korral täies mahus. Uuesti mängides vähem, et üks missioon ei muutuks rahamasinaks. Server maksab, summad on teiste töödega samas suurusjärgus ja pannakse paika pärast I vaatuse proovimängu.
-- **Püsivad lisavõimed**, kogu loo peale viis, igaüks väike ja üks kord inimese kohta:
+- **Püsivad lisavõimed**, kokku 16 (Robi soov #23490), igaüks väike ja üks kord inimese kohta. Kaasas saab korraga olla **neli**, vahetada saab brigaadi ruumis ja kodus. Nii tekivad eri rollid ja brigaad jagab need omavahel ära:
 
-| Kust | Lisavõime |
-|---|---|
-| 6. Viis minutit vanaema juures | **Salme supp**: elu taastub rahulikus kohas veidi kiiremini |
-| 13. Kakssada meetrit | **Jää kõrv**: jääl ei libise, hoiatav oige on varem kuulda |
-| 16. Pukkide ema | **Rulaadikindel**: kukud löögist harvemini pikali |
-| 24. Kakssada tundi | **0471**: oma tõuks, mille aku kestab kauem ja mis tuleb kutsumise peale |
-| Kõik Salme palved | **Salme kindad**: külmas ei jää aeglasemaks |
+| Roll | Lisavõime | Mida teeb | Kust |
+|---|---|---|---|
+| Vastupidav | Salme supp | elu taastub rahulikus kohas kiiremini | 6. Viis minutit vanaema juures |
+| | Rulaadikindel | kukud löögist harvemini pikali | 16. Pukkide ema |
+| | Salme kindad | külmas ei jää aeglasemaks | kõik Salme palved |
+| | Kipsjalg | kukkumine kõrgelt teeb vähem viga | 11. Kauri lugu |
+| Sõitja | Mehaaniku käsi | tõuksi aku kestab kauem | 1. Öövahetus, kõik akud ajaga |
+| | Kaardi-Helduri rahu | auto püsib libedal paremini teel | 9. Tagasi tuleb kiiresti |
+| | Traktorist | rasked masinad kiirendavad paremini | 19. Vanaema teab |
+| | 0471 | oma tõuks, mis tuleb kutsumise peale | 24. Kakssada tundi |
+| Hiilija | Muuseuminukk | paigal seistes märgatakse hiljem | 8. Öö muuseumis |
+| | Viisakas varas | politsei kaotab jälje kiiremini | 3. Pool linna |
+| | Jää kõrv | jääl ei libise, hoiatus on varem kuulda | 13. Kakssada meetrit |
+| | Aeglane vaatamine | kaaslased näevad, keda sina märkasid | Hando toimikud |
+| Abiline | Viimane reisija | tõstad kaaslase kiiremini üles | 5. Viimane reisija |
+| | Trammikell | hüüe annab lähedal kaaslastele hetkeks hoogu | 22. Viimane laeng |
+| | Diivanikandja | raskete asjadega kõnnid kiiremini | Pukkide pooltööd |
+| | Talgud | brigaadiga koos töötades lähevad ühised tööd kiiremini | 23. Kett, esimese katsega |
 
 - **Teine tee on grind** (Robi täpsustus #23486): samad lisavõimed saab ka ilma vastava missioonita, aga pika tööga pärast lugu, näiteks Salme supi 40 öövahetusega. Missioon on alati palju kiirem. Telefonis on näha, kui palju on tehtud.
 - Mängijate omavahelises kakluses lisavõimed ei loe, et uued tulijad ei jääks alla.
-- **Tasakaal** (Robi soov #23488): iga lisavõime muudab üht asja ja kuni umbes 15%. Sama asja mõjutavad lisavõimed ei liitu (loeb suurem, ka Treener Välgu joogiga koos). Ükski ei tee raha juurde ega löö kõvemini. Arvud on ühes reeglifailis. Enne mängu viimist mõõdetakse sama missioon kõigi viiega ja ilma: vahe kestuses ja kukkumistes peab jääma alla 15%, muidu vähendatakse arvu.
+- **Tasakaal** (Robi soov #23488): kaasas on kuni neli. Iga lisavõime muudab üht asja ja kuni umbes 15%. Sama asja mõjutavad lisavõimed ei liitu (loeb suurem, ka Treener Välgu joogiga koos). Ükski ei tee raha juurde ega löö kõvemini. Arvud on ühes reeglifailis. Enne mängu viimist mõõdetakse sama missioon iga rolli nelja lisavõimega ja ilma: vahe kestuses ja kukkumistes peab jääma alla 15%, muidu vähendatakse arvu.
 - **Asjad**: brigaadi vest, number 0417, Helve trammikell, Liisi punane mantel.
 
 ## Järjekord
