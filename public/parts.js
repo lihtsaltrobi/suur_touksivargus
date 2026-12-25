@@ -7,7 +7,7 @@ import {detailRange,start,follow,steered,roll,blurred,wipe,wipes,sweep} from './
 import {driven} from './lamps.js'
 import {vehicles,lockAngle} from './motion.js'
 import {today} from './weather.js'
-import {G,onFrame,testApi,p,w,camera,renderer,floor} from './game.js'
+import {G,onFrame,testApi,p,w,camera,renderer,floor,town} from './game.js'
 import {thin,cycleParts} from './vehicles-art.js'
 import {travels,follow as spring} from './wheel-travel-rules.js'
 import {wheelSpots} from './tyres.js'
@@ -57,6 +57,7 @@ function move(id,v,o,dt,range,steer=true){
   // B1822: a scooter, a bicycle or a motorbike under way turns its bar as little as the bend asks for, the rest is its lean.
   if(v.me&&spec&&!(v.type in cycleParts&&v.type!=='Quad'&&Math.abs(p.speed||0)>1))s.turn=steered(p.steer||0,Math.abs(p.speed||0),lockAngle(spec))
   s.wipe=wipe(s.wipe,wet,dt,s.own)
+  if(o.userData.unseen)return // B1674: nobody sees its wheels nor their shadow (unseen.js); how it goes is followed all the same
   const arm=sweep(s.wipe)
   const most=v.type==='Moto'?.3:.4,bar=s.bar?Math.max(-most,Math.min(most,s.turn)):s.turn // as far as the arms reach
   if(s.bar)o.userData.steered=bar // the rider's hands go with it (hand-place.js)
@@ -74,6 +75,11 @@ function move(id,v,o,dt,range,steer=true){
   }
   if(wheelSpots[v.type])springs(s,dt)
 }
+// B1674: the ground under a wheel that stands (at a red light, parked) is asked for once, till the wheel or the ground moves.
+function groundOf(q,{x,y,z}){
+  if(G.indoor||q.sx!==x||q.sy!==y||q.sz!==z||q.of!==town.ground){q.under=floor(x,z,y+1);q.sx=x;q.sy=y;q.sz=z;q.of=town.ground}
+  return q.under
+}
 // B1140: each wheel up or down on its own spring, to its own ground under the leaning body (wheel-travel-rules.js).
 function springs(s,dt){
   const shown=s.hold.parent,still=shown.userData.shell?shown:shown.parent,wheels=s.pieces.filter(q=>q.kind==='wheel')
@@ -81,7 +87,7 @@ function springs(s,dt){
   shown.updateWorldMatrix(true,false)
   const at=q=>spot.set(q.home.x,q.home.y-q.radius,q.home.z),a=[],b=[],g=[]
   for(const q of wheels){
-    at(q).applyMatrix4(still.matrixWorld);a.push(spot.y);g.push(floor(spot.x,spot.z,spot.y+1))
+    at(q).applyMatrix4(still.matrixWorld);a.push(spot.y);g.push(groundOf(q,spot))
     at(q).applyMatrix4(shown.matrixWorld);b.push(spot.y)
   }
   const want=travels(a,b,g)
