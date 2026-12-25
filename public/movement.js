@@ -30,7 +30,8 @@ import {freeLanding} from './resume-spot.js'
 import {loading} from './loading.js'
 import {G,onFrame,onKey,ask,onPrompt,testApi,p,w,net,town,ui,slope,acts,copter,pad,distance,floor,roof,down,cab,cover,phoneApp} from './game.js'
 import {aiming,tiltTo} from './weapons-play.js'
-import {carry,dismount,ride,vehicleSolids} from './rides.js'
+import {carry,dismount,rammedBy,ride,touchdown,vehicleSolids} from './rides.js'
+import {height,probe} from './airborne.js' // B1996
 import {damage} from './wounds.js'
 import {groundBy} from './falls.js' // B1810
 import {fallDamage,settling} from './fall-rules.js'
@@ -67,6 +68,7 @@ export function learnSprint(){
   toast('Kool läbitud · jooks +10%')
 }
 export function receiveContact(hit){
+  if(hit.ram)return void(!w.game&&rammedBy(hit.ram)) // B1996: a car against this player's car
   if(w.game||net.now()-hit.at>1000)return
   const hard=hit.strength>=3
   const duration=hard?.62:.35
@@ -344,11 +346,12 @@ function advance(dt,ahead,across,speed,jump,walls,cars,water,v){
   way.walls=walls;way.cars=cars;way.y=p.y;way.wall=null
   slideAlong(p,l*cos-f*sin,-l*sin-f*cos,inWay,normalAt)
   if(way.wall)G.wall=way.wall
-  let y=floor(p.x,p.z,p.y)+.09
+  let y=floor(p.x,p.z,probe())+.09
   for(const b of walls)if((b.roofAt||b.h<=p.y+.32)&&inside(b,p.x,p.z)){
     const top=roof(b,p.x,p.z)
     if(top<=p.y+.32)y=Math.max(y,top)
   }
+  if(p.ride){const hit=height(y,dt);if(hit)touchdown(hit);return} // B1996: what one drives leaves the ground over a crest
   // B1527: a vehicle's roof, bonnet or boot holds one up like any roof.
   const held=support(cars,p.x,p.z,p.y)
   under=held&&held.y>y?held.b:null

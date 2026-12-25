@@ -7,6 +7,7 @@ import {mkdirSync,writeFileSync} from 'node:fs'
 import {join} from 'node:path'
 import {spawnSync} from 'node:child_process'
 import {launch,open} from './shots.mjs'
+import {clock,held} from './held-clock.mjs'
 
 const args=process.argv.slice(2),opt=(n,d)=>{const i=args.indexOf('--'+n);return i<0?d:args[i+1]===undefined||args[i+1].startsWith('--')?true:args[i+1]}
 const out=String(opt('out','.debug/physics')),film=!!opt('film'),at=opt('at'),only=opt('only')
@@ -21,15 +22,6 @@ const scenes=[
   {name:'auto60',text:'auto 40 km/h, 60°',ride:'Car',deg:60,speed:11.1,back:12,secs:3},
   {name:'auto90',text:'auto 40 km/h, otse',ride:'Car',deg:90,speed:11.1,back:12,secs:2.5}
 ]
-const clock=()=>{
-  const now=performance.now.bind(performance),raf=window.requestAnimationFrame.bind(window),born=Date.now()-now()
-  const v=window.__pc={on:false,at:0,skew:0,frames:[],
-    hold(on){if(on===v.on)return;if(on){v.at=now()-v.skew;v.on=true}else{v.on=false;v.skew=now()-v.at;const f=v.frames;v.frames=[];for(const g of f)window.requestAnimationFrame(g)}},
-    step(ms){v.at+=ms;const f=v.frames;v.frames=[];for(const g of f)g(v.at)}}
-  performance.now=()=>v.on?v.at:now()-v.skew
-  Date.now=()=>Math.round(born+performance.now())
-  window.requestAnimationFrame=f=>v.on?(v.frames.push(f),v.frames.length):raf(()=>f(performance.now()))
-}
 // In the page: a wall at least 26 m long with free, level ground in front, as far off the map's axes as there is one.
 const wall=async at=>{
   const {G,p,floor,town}=await import('./game.js'),{inside}=await import('./city.js'),found=[]
@@ -95,7 +87,7 @@ for(const [label,url] of sides){
   for(const s of scenes){
     if(only&&!String(only).split(',').includes(s.name))continue
     for(const fps of film?[60]:[30,60,144]){
-      await page.evaluate(()=>window.__pc.hold(true));await page.evaluate(stage,[q,s]);await page.waitForTimeout(400)
+      await held(page);await page.evaluate(stage,[q,s]);await page.waitForTimeout(400)
       const path=[],n=Math.round(s.secs*fps),dir=join(out,s.name+'-'+label);if(film)mkdirSync(dir,{recursive:true})
       let pic=0
       for(let i=0;i<n;i++){path.push(await page.evaluate(run,[1000/fps,!!s.key]));if(film&&i%2===0)await page.screenshot({path:join(dir,String(pic++).padStart(4,'0')+'.jpg'),type:'jpeg',quality:92})}

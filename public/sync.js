@@ -26,6 +26,8 @@ import {onHorse} from './riding-rules.js'
 import {saddle,ride as rideHorse} from './horse-rider.js' // B1800
 import {G,onFrame,onSetup,testApi,p,w,net,town,scene,slope,acts,copter,distance,cover,floor,camera} from './game.js'
 import {roadPitch} from './motion.js'
+import {pitching,climbing,above,standing} from './airborne-rules.js' // B1996
+import {foresee} from './ramming.js'
 import {roadRoll,settle as tiltTo} from './ground-contact-rules.js'
 import {banking,follow,riderLean} from './cycle-lean-rules.js'
 import {rider} from './scooter-pose.js'
@@ -71,7 +73,7 @@ function smoothed(q){
 const poses=new Map()
 onFrame(290,dt=>{
   frame=dt;poses.clear()
-  for(const q of w.others)poses.set(q.id,smoothed(q))
+  for(const q of w.others)poses.set(q.id,foresee(q.id,smoothed(q))) // B1996: foresee
 })
 export const drawn=id=>poses.get(id)||null
 setBehind(()=>p.seat?.with&&!p.seat.roll&&remote.on&&tracks.get(p.seat.with)?.behind||0) // B1921
@@ -188,9 +190,12 @@ export function syncActors(dt){
       if(stars)o.stars=sign(o,'★'.repeat(stars),0,starsAt+(o.lift||0),0,.3+stars*.2,.3,'#122c43','#ffd23f',true)
     }
     if(q.ride&&q.room==='city'&&!skiing(q.ride)&&!onHorse(q.ride)){
-      const pitch=roadPitch(q.ride,o.position.x,o.position.z,a,floor)
+      // B1996: off the ground its nose follows the way it flies. Another player's flight is seen from the height sent.
+      const {x,y,z}=o.position,fly=o.fly??={pitch:NaN,up:false,y,climb:0}
+      const up=o.aloft=q===p?G.grounded===false:above(y-floor(x,z,y-.9)),climb=q===p?G.vy:climbing(fly,y,dt)
+      const pitch=pitching(fly,up,fly.road=standing(q.ride,x,z,a,floor,roadPitch(q.ride,x,z,a,floor)),climb,q.speed||0,dt)
       // B1142: and rolled with the ground across, eased over a kerb (ground-contact-rules.js).
-      o.roll=tiltTo(o.roll,roadRoll(q.ride,o.position.x,o.position.z,a,floor),dt)
+      if(!up)o.roll=tiltTo(o.roll,roadRoll(q.ride,o.position.x,o.position.z,a,floor),dt)
       o.rotation.set(pitch,a,o.roll,'YXZ')
     }
     if(o.pose)o.pose(o.body,down?.age??0)

@@ -1,6 +1,7 @@
 // B989: player against player: robberies, ramming, fists and the shot/grenade events.
 import {moves,judge,reach,lagSlack,parry,special,judgeSpecial,charge,knock,judgeKnockout} from '../../public/fists.js'
 import {contact,vehicles,pressed} from '../../public/motion.js'
+import {ram,judge as judgeRam,believed,ledger} from '../../public/shoved-rules.js'
 import {bounded,validShots,allowGrenade,validParry} from '../state.mjs'
 import {weapons} from '../../public/weapons.js'
 import {tell} from './money.mjs'
@@ -43,7 +44,22 @@ export const hits={
   },
   // Derive direction and force from the same position snapshot used for
   // movement. A report cannot select a distant player or override the impulse.
-  contact(m,{p,now,c,w}){
+  contact(m,{s,p,now,c,w}){
+    // B1996: a car driven into another player's car. The server works out the blow from the two snapshots (shoved-rules.js
+    // judge) and tells the one who was hit; that page alone moves the car. Too much of it, and the car stands like a wall.
+    if(m.contact?.ram){
+      if(!m.pos||p.room!=='city'||w.leaps.calm(c.leap,now))return
+      const [to,q]=[...w.peers].find(([,q])=>q.id===m.contact.id&&q!==p&&q.room==='city')||[]
+      if(!q)return
+      const old=w.connOf?.(q)?.leap
+      const a={...p,speed:believed(p.speed||0,c.marked||c.mark,p,now)},hit=old&&w.leaps.calm(old,now)?{why:'calm'}:judgeRam(a,q,m.contact.ram)
+      const may=hit.why||(w.rams??=ledger()).may(p.id,q.id,now)
+      if(may==='soon')return
+      if(may!=='ok')return void w.send(s,{contact:{ram:{by:q.id,no:may}}})
+      w.rams.give(p.id,q.id,Math.min(ram.most,Math.hypot(hit.dx,hit.dz)),now)
+      w.send(to,{contact:{ram:{by:p.id,at:now,...hit}}})
+      return
+    }
     if(m.contact&&m.pos&&p.room==='city'&&(m.contact.roll?p.roll:p.ride)&&!p.chill&&now>=c.nextContact&&!w.leaps.calm(c.leap,now)){
       const {id}=m.contact
       const npc=typeof id==='string'&&/^-?\d+,-?\d+,\d{1,2}$/.test(id)

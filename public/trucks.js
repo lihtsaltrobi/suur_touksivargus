@@ -1,5 +1,6 @@
 // B1396: what the lorries pull and what the bulldozer pushes. The bodies are in trucks-art.js, the rules in
 // trucks-rules.js; lorries drive in the traffic (city.js) and are driven and stolen like any car (rides.js).
+import {above} from './airborne-rules.js' // B1996: off the ground the lorry lifts the trailer's nose with it
 import {T,vehicle,group,dispose} from './art.js'
 import {lettering,firms} from './trucks-art.js'
 import {tow,follow,boxOf,pieces,shoved,yards,heavy} from './trucks-rules.js'
@@ -33,7 +34,7 @@ onFrame(474,()=>{
     const d=Math.hypot(camera.position.x-at.x,camera.position.z-at.z);if(d>(G.bino?1200:300))continue
     let o=held.get(id)
     if(!o||o.type!==type||o.color!==color){if(o)dispose(o.g);o={type,color,s:o?.s,g:build(id,type,color)};held.set(id,o)}
-    const s=o.s=follow(o.s,type,at.x,at.z,a),{reach}=tow[type],y=floor(s.x,s.z,at.y),back=floor(s.x+Math.sin(s.a)*reach,s.z+Math.cos(s.a)*reach,at.y)
+    const s=o.s=follow(o.s,type,at.x,at.z,a),{reach}=tow[type],up=mine===undefined?0:at.y-.09-floor(at.x,at.z,at.y-.9),y=floor(s.x,s.z,at.y)+(above(up)?up:0),back=floor(s.x+Math.sin(s.a)*reach,s.z+Math.cos(s.a)*reach,at.y)
     o.g.position.set(s.x,y+.08,s.z);o.g.rotation.set(Math.max(-.4,Math.min(.4,Math.atan2(y-back,reach))),s.a,0);o.seen=G.elapsed
     if(d<90)G.trailers.push({id,mine:!!mine,box:boxOf(type,s),pieces:pieces(type,s,y+.08)})
   }
@@ -65,7 +66,7 @@ onFrame(199.5,()=>{
 function tell(end){
   if(!moved.size||!end&&G.elapsed-told<.35)return
   told=G.elapsed;const change={}
-  for(const [id,{v,far}] of moved)change['ride:'+id]={...v,wear:Math.max(v.wear||0,Math.min(2.4,Math.round(((v.wear||0)+far*.06)*10)/10))} // B1630: a push never mends
+  for(const [id,{v,far}] of moved)change['ride:'+id]={...v,slid:undefined,wear:Math.max(v.wear||0,Math.min(2.4,Math.round(((v.wear||0)+far*.06)*10)/10))} // B1630: a push never mends
   moved.clear();net.change(change,null,()=>{})
 }
 // ---- Where lorries and bulldozers stand.

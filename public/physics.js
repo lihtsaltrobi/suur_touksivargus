@@ -4,6 +4,7 @@ import {inside,solid} from './city.js'
 export const enclosed=type=>Object.hasOwn(vehicles,type)&&!!vehicles[type].mass
 export {vehicles} from './motion.js'
 import {vehicles,controls,contact} from './motion.js'
+import {drift} from './airborne-rules.js' // B1996
 import {normalAt,split,throwDistance} from './crash.js'
 import {impact as crashRule,weight} from './mass-rules.js'
 import {threshold} from './crash-rules.js'
@@ -36,11 +37,29 @@ export function sweepWalls(p,walls,travel,length,r){
   })
 }
 
+// B1147: p's vehicle (body A) and the vehicle ride (body B) share the blow at cx,cz, nx,nz the normal there towards A. Answers
+// p's own share, or -1 when they do not close in or the other one does not give way (shove).
+function share(p,A,B,ride,cx,cz,nx,nz,ux,uz,along,shove){
+  const hit=collide(A,B,cx,cz,nx,nz),theirs=B.vx*nx+B.vz*nz
+  if(!hit.j||!shove(ride,hit,B,{x:cx,z:cz,nx,nz}))return -1
+  const after=own(A,hit.a.vx,hit.a.vz)
+  p.speed=after.speed;p.side=after.side;p.yaw=hit.a.w;delete p.move
+  Object.assign(lastHit,{n:lastHit.n+1,x:cx,z:cz,nx,nz,ux,uz,normal:hit.closing,along,other:ride,hit,met:ride,mine:hit.closing-theirs,theirs})
+  return hit.a.blow
+}
+// Whether p's vehicle stands in the vehicle q: any of its circles in any of the other's.
+function overlap(p,q){
+  const a=vehicles[p.ride],b=vehicles[q.type],near=(a.r+b.r)*.9
+  for(let i=-1;i<2;i++)for(let j=-1;j<2;j++)
+    if(Math.hypot(p.x-Math.sin(p.a)*a.length*i-q.x+Math.sin(q.a||0)*b.length*j,p.z-Math.cos(p.a)*a.length*i-q.z+Math.cos(q.a||0)*b.length*j)<near)return true
+  return false
+}
 // Sweep the body in small steps so a fast car cannot cross a thin wall.
 // Sample the turn as well as the translation, including the rear overhang.
 export function drive(p,throttle,dt,walls,nearby,options={}){
   const {r,length}=vehicles[p.ride]
-  const turn=controls(p,throttle,options.steer||0,options.brake,dt,options.grade,options.surface,options.hold)
+  // B1996: options.air: off the ground nothing the driver does moves it.
+  const turn=options.air?drift(p,throttle,options.steer||0,dt):controls(p,throttle,options.steer||0,options.brake,dt,options.grade,options.surface,options.hold)
   // Cars report the path they slid along this frame (forward and sideways
   // from the heading they started with); two-wheelers go along the nose.
   const [X,Y]=p.move||[p.speed*dt,0]
@@ -63,6 +82,14 @@ export function drive(p,throttle,dt,walls,nearby,options={}){
   // B956: a wall changes them on the way (below), and the rest of the frame goes on from there.
   let stepX=(-s0*X-c0*Y)/steps,stepZ=(-c0*X+s0*Y)/steps,stepA=turn/steps,met=0,stood=null
   if(p.touch>dt)p.touch-=dt;else delete p.touch
+  // B1996: another player's car comes by snapshots and may stand right in this one from one frame to the next.
+  if(options.shove&&!twoWheels(p.ride))for(const {ride:q} of obstacles)if(typeof q.ride==='string'&&enclosed(q.type)){
+    const dx=p.x-q.x,dz=p.z-q.z,d=Math.hypot(dx,dz)
+    if(d<.1||d>length+r+vehicles[q.type].length+vehicles[q.type].r||!overlap(p,q))continue
+    const A=body(p.ride,{x:p.x,z:p.z,a:p.a,speed:p.speed,side:p.side||0,yaw:p.yaw||0}),B=body(q.type,{x:q.x,z:q.z,a:q.a||0,speed:q.speed||0}),go=Math.hypot(A.vx,A.vz)||1
+    const blow=share(p,A,B,q,(p.x+q.x)/2,(p.z+q.z)/2,dx/d,dz/d,A.vx/go,A.vz/go,0,options.shove)
+    if(blow>=0)return blow
+  }
   step:for(let i=0;i<steps;i++){
     const a=p.a+stepA,dx=-Math.sin(a),dz=-Math.cos(a)
     const x=p.x+stepX,z=p.z+stepZ
@@ -78,8 +105,8 @@ export function drive(p,throttle,dt,walls,nearby,options={}){
         // B1384, B1546: what a lamp post, a bench or a parked scooter does is the one crash rule of mass-rules.js.
         // knock() breaks the thing, bump() sends the light vehicle flying; one that stands stops the car like a wall.
         // B1147: one vehicle on another is the shove below, even a lorry on a car, not a light thing knocked away
-        // (another player's car still gets bump(), which tells them).
-        const meets=b.ride&&options.shove&&!twoWheels(p.ride)&&enclosed(b.ride.type)&&typeof b.ride.ride!=='string'
+        // (B1996: another player's car too, ramming.js).
+        const meets=b.ride&&options.shove&&!twoWheels(p.ride)&&enclosed(b.ride.type)
         const o=b.thing?b.thing!==stood&&options.knock?.(b.thing,speed,angle):b.ride&&speed&&!meets?crashRule(weight(p.ride),speed,b.ride.type,weight(b.ride.type,!!b.ride.ride)):null
         if(o&&o.gives!=='stops'&&(b.thing||options.bump?.(b.ride,o,angle))){
           if(b.thing)walls=walls.filter(w=>w.thing!==b.thing)
@@ -114,13 +141,8 @@ export function drive(p,throttle,dt,walls,nearby,options={}){
           const moving=sliding.get(b.ride)||b.ride.car&&sliding.get(b.ride.car),B=body(b.ride.type,{x:b.ride.x,z:b.ride.z,a:b.ride.a||0,speed:b.ride.speed||0,kg:b.ride.kg,ridden:!!b.ride.ride})
           if(moving)Object.assign(B,moving)
           const A=body(p.ride,{x:p.x,z:p.z,a:p.a,speed:p.speed,side:p.side||0,yaw:p.yaw||0})
-          const cx=u-n[0]*r,cz=v-n[1]*r,hit=collide(A,B,cx,cz,n[0],n[1]),theirs=B.vx*n[0]+B.vz*n[1]
-          if(hit.j&&options.shove(b.ride,hit,B,{x:cx,z:cz,nx:n[0],nz:n[1]})){
-            const after=own(A,hit.a.vx,hit.a.vz)
-            p.speed=after.speed;p.side=after.side;p.yaw=hit.a.w;delete p.move
-            Object.assign(lastHit,{n:lastHit.n+1,x:cx,z:cz,nx:n[0],nz:n[1],ux,uz,normal:hit.closing,along,other:b.ride,hit,met:b.ride,mine:hit.closing-theirs,theirs})
-            return Math.max(felt,hit.a.blow)
-          }
+          const blow=share(p,A,B,b.ride,u-n[0]*r,v-n[1]*r,n[0],n[1],ux,uz,along,options.shove)
+          if(blow>=0)return Math.max(felt,blow)
         }
         // How fast what it met comes along the normal: a car that drives on ahead (below 0) is only caught up with.
         const other=b.ride?.speed||0,wall=!b.ride,theirs=other?coming(other,b.ride.a,n[0],n[1]):0

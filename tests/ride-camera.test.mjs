@@ -48,7 +48,7 @@ test('B1128 rough surfaces tremble from low speeds, smooth asphalt only when fas
 test('B1128-B1130 view.js, rides.js and features.js are wired to the chase camera', () => {
   const view=read('view.js'),rides=read('rides.js')
   assert.ok(view.includes('const chase=p.ride&&!riding?G.rideCam:null')&&view.includes('if(chase)d+=chase.back')&&view.includes('camera.rotation.z=levelHorizon()?0:chase.roll'))
-  assert.ok(rides.includes("G.rough=w.game?0:rumble(made||(road?'asphalt':'grass'),p.speed)")&&!rides.includes('G.shake=Math.max(G.shake,rumble('))
+  assert.ok(rides.includes("G.rough=w.game||air?0:rumble(made||(road?'asphalt':'grass'),p.speed)")&&!rides.includes('G.shake=Math.max(G.shake,rumble('))
   assert.match(read('features.js'),/import '\.\/ride-camera\.js' \/\/ B1128-B1130\r?\n/)
   assert.ok(read('ride-camera.js').includes('prefers-reduced-motion'))
 })

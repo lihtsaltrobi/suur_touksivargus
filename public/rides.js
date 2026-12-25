@@ -11,7 +11,9 @@ import {fare,between,classes} from './train-fare-rules.js'
 import {offRoad,roadPitch,pressed} from './motion.js'
 import {roadRoll} from './ground-contact-rules.js'
 import {drive,enclosed,vehicles,crashWear,fling,slide,lastHit,sliding} from './physics.js'
-import {rest} from './collide-rules.js'
+import {course,along} from './shoved-rules.js' // B1996
+import {ram,struckBy,foresee,braced} from './ramming.js'
+import {landed} from './airborne-rules.js' // B1996
 import {shove as shoveTraffic} from './accident.js'
 import {crushSide,crushAdd} from './crush-rules.js'
 import {crashed,gone} from './glass-rules.js'
@@ -82,6 +84,7 @@ const sharedRides=sharedList('ride:'),tileSolids=tileList('solids'),tileCovers=t
 const taken=new Set(),live=new Set(),rolling=new Set(),crateList=Object.entries(starter)
 export function objects(){
   // B1546: once a knocked ride has landed and everyone has its new place, it is in the way again.
+  for(const [id,q] of playing)if(net.now()-q.at>6000)playing.delete(id)
   for(const [id,k] of knocked)if(G.elapsed-k.t>(k.time||0)+1.5)knocked.delete(id)
   // B1055: all of them stay in G.solids, so the weather sees the storeys overhead.
   G.solids=w.game?[...w.solids]:tileSolids(town.tiles.values())
@@ -109,6 +112,7 @@ export function objects(){
       if(!v.sank)G.rides.push(v)
       live.add(v.id)
       const flying=knocked.get(v.id);if(flying)flown(v,flying)
+      else if(v.slid||shoving.has(v.id))glide(v) // B1996
       const was=parked.get(v.id)
       if(was?.wear!==(v.wear||0)||was.crush!==String(v.crush||'')||was.broken!==(v.glass||0)*16+(v.lamps||0)||was.tyres!==(v.tyres||0)||was.color!==v.color||was.taxi!==!!v.taxi||was.police!==!!v.police||was.mupo!==!!v.mupo){
         const before=was?.glass // B1149: a pane that went since flies in shards
@@ -124,6 +128,7 @@ export function objects(){
     }
     for(const t of town.tiles.values())for(const v of t.rides)if(!taken.has(v.id)){taken.add(v.id);place(v)}
     for(const v of shared)place(v)
+    if(shoving.size)tellShoved()
     for(const [id,o] of parked)if(!live.has(id)){dispose(o);parked.delete(id)}
     for(const [key,base] of crateList){
       const b=net.state[key]||base
@@ -155,37 +160,69 @@ export function bump(v,o,angle,rolled=false){
   return true
 }
 // B1147: a parked car, van or lorry the player's vehicle meets is shoved by the share of the blow its weight gives
-// (collide-rules.js): it slides on its locked tyres and turns, stops at a wall, and then stands there for everybody
-// (one change of the room state when it has stopped), dented, crushed and cracked on the side it was hit by its own
-// blow. It stays in the way while it slides: the car that shoved it can meet it again. A car of the traffic is shoved
-// by accident.js; another player's car stands like a wall as before.
+// (collide-rules.js): it slides on its locked tyres and turns, and then stands there for everybody, dented, crushed and
+// cracked on the side it was hit by its own blow. It stays in the way while it slides: the car that shoved it can meet it
+// again. A car of the traffic is shoved by accident.js, another player's by ramming.js.
+// B1996: a wall throws it back (shoved-rules.js course), and the whole slide goes into the room state at the hit
+// (slid on its entry), so the others see it slide too and not jump when it has stopped.
+const shoving=new Map() // id → {slid, mine: the fields the shove changed, due: when to send, tries}: not yet in the state
 export function shove(v,hit,B,c){
   if(v.car)return !w.game&&shoveTraffic(v.car,hit,B,c)
-  if(typeof v.ride==='string'||v.flow||w.game||!G.rides.includes(v)||!hulls[v.type])return false
-  const r=rest(hit.b,B.size),end=slide({x:v.x,y:p.y,z:v.z},r.angle,r.far,G.walls)
-  // Stopped short by a wall: it turns only as far as it got.
-  const got=r.far?Math.hypot(end.x-v.x,end.z-v.z)/r.far:1
-  const was=knocked.get(v.id),wear0=was?.kept?was.wear:v.wear||0,wear=crashWear(wear0,hit.b.blow,firm(v.type))
-  const side=crushSide(-c.nx,-c.nz,v.a||0),marks={crush:crushAdd(was?.marks?.crush??v.crush,wear0,wear-wear0,side)}
+  if(typeof v.ride==='string')return ram(v,hit,B,c)
+  if(v.flow||v.deck||w.game||!G.rides.includes(v)||!hulls[v.type])return false
+  const way=course(v.type,v.x,v.z,v.a||0,hit.b,G.walls.filter(b=>b.h>p.y+.32),inside),end=along(way,99),slid={at:net.now(),way}
+  const wear0=v.wear||0,wear=crashWear(wear0,hit.b.blow,firm(v.type)),side=crushSide(-c.nx,-c.nz,v.a||0)
+  const mine={wear,crush:crushAdd(v.crush,wear0,wear-wear0,side),slid,x:end.x,z:end.z,a:end.a}
   if(wheelSpots[v.type]){
-    const before={glass:was?.marks?.glass??v.glass??0,lamps:was?.marks?.lamps??v.lamps??0},after=crashed(before,side,wear-wear0)
-    Object.assign(marks,after)
+    const before={glass:v.glass??0,lamps:v.lamps??0},after=crashed(before,side,wear-wear0)
+    Object.assign(mine,after)
     for(const i of gone(before.glass,after.glass))shards({type:v.type,x:v.x,y:p.y,z:v.z,a:v.a||0},i)
   }
-  knocked.set(v.id,{X:v.x,Z:v.z,A:v.a||0,to:end,turn:r.turn*got,t:G.elapsed,lift:0,sent:false,kept:true,
-    vx:hit.b.vx,vz:hit.b.vz,w:hit.b.w,wear,marks,time:Math.max(.15,r.time*Math.sqrt(got))})
+  // At once here; to the others at once too, but while it is pushed on and on four times a second.
+  const was=shoving.get(v.id)
+  shoving.set(v.id,{slid,mine,due:Math.max(G.elapsed,(was?.sentAt??-9)+.25),sentAt:was?.sentAt,tries:3})
+  playing.set(v.id,{at:slid.at,from:net.now()});glide(v)
   sound.thud(Math.min(6,1+hit.b.blow*.3))
   return true
+}
+// Where a shoved car is now. Another page's slide begins here when it is first seen, up to 0.4 s late: whoever shoved it is
+// drawn that much behind too (interp.js), and the car does not jump into the middle of its way.
+const playing=new Map(),spot={} // id → {at: of which slide, from: when it began here}
+function glide(v){
+  const mine=shoving.get(v.id)
+  if(mine&&v.slid!==mine.slid){
+    if(v.slid?.at>mine.slid.at)shoving.delete(v.id) // somebody else shoved it after that
+    else Object.assign(v,mine.mine)
+  }
+  // Long over: the entry's own place counts, wherever it was taken since.
+  if(!v.slid||net.now()-v.slid.at>5000){sliding.delete(v);return}
+  let q=playing.get(v.id)
+  if(q?.at!==v.slid.at){
+    const late=net.now()-v.slid.at
+    playing.set(v.id,q={at:v.slid.at,from:late<1500?net.now()-Math.max(0,late-400):v.slid.at})
+  }
+  along(v.slid.way,(net.now()-q.from)/1000,spot)
+  v.x=spot.x;v.z=spot.z;v.a=spot.a
+  if(spot.done)sliding.delete(v)
+  else sliding.set(v,{vx:spot.vx,vz:spot.vz,w:spot.w}) // B1147: how fast it still slides, for a second hit (physics.js drive())
+}
+function tellShoved(){
+  for(const [id,o] of shoving){
+    if(o.asked||G.elapsed<o.due)continue
+    const v=G.rides.find(v=>v.id===id)
+    if(!v||!o.tries--){shoving.delete(id);continue}
+    o.asked=true;o.sentAt=G.elapsed
+    const {owner,...rest}=v
+    net.change({['ride:'+id]:{...rest,...o.mine}},()=>{if(shoving.get(id)===o)shoving.delete(id)},()=>{o.asked=false;o.due=G.elapsed+.15}) // the state moved on meanwhile: again on the new one
+  }
 }
 function flown(v,k){
   if(!k.to)return
   const f=Math.min(1,(G.elapsed-k.t)/k.time),e=1-(1-f)**2
-  v.x=k.X+(k.to.x-k.X)*e;v.z=k.Z+(k.to.z-k.Z)*e;v.a=k.A+k.turn*e;k.lift=k.kept?0:Math.sin(f*Math.PI)*Math.min(.8,k.time*.9)
-  // B1147: how fast it still slides, for a second hit (physics.js drive()).
-  if(k.kept){if(f<1)sliding.set(v,{vx:k.vx*(1-f),vz:k.vz*(1-f),w:k.w*(1-f)});else sliding.delete(v)}
+  v.x=k.X+(k.to.x-k.X)*e;v.z=k.Z+(k.to.z-k.Z)*e;v.a=k.A+k.turn*e;k.lift=Math.sin(f*Math.PI)*Math.min(.8,k.time*.9)
   if(f<1||k.sent)return
   k.sent=true
-  net.change({['ride:'+v.id]:{...v,wear:k.wear,...k.marks}},null,()=>{})
+  net.change({['ride:'+v.id]:{...v,wear:k.wear}},null,()=>{})
 }
 // Riding along in a bus or tram: stand in the middle until the passenger leaves (busride.js), then step out of the doors.
 // B1362: a standing passenger walks in the cabin (buswalk.js) and steps out beside the nearest door.
@@ -352,13 +389,13 @@ export function around(p,peace){
   for(const o of standing())if(near(o.actor.position,p,9))walkers.push({local:o,...o.actor.position}) // B1504
   for(const [owner,mirror] of chases)for(const o of mirror.officers)if(near(o.position,p,9))walkers.push({mirror:{owner,id:o.userData.target.id},...o.position})
   for(const q of w.others){
-    if(vehicles[q.ride]){if(!knocked.has(q.id))traffic.push({...q,type:q.ride})}
+    if(vehicles[q.ride]){if(!knocked.has(q.id))traffic.push(foresee(q.id,{...q,type:q.ride},true))}
     else if(!q.ride&&!q.heli&&!peace&&!q.chill&&!seatOf(q)&&!(q.dead>0)&&(!q.fall||net.now()-q.fall>=1650))walkers.push(q)
   }
   return {traffic,walkers}
 }
 // The parked vehicles in its way: not the ones the bulldozer pushes nor the light ones flying.
-export const standingRides=()=>G.pushed.size||knocked.size?G.rides.filter(v=>!G.pushed.has(v.id)&&!(knocked.has(v.id)&&!knocked.get(v.id).kept)):G.rides
+export const standingRides=()=>G.pushed.size||knocked.size?G.rides.filter(v=>!G.pushed.has(v.id)&&!knocked.has(v.id)):G.rides
 export const reporting=()=>G.elapsed>=nextReport
 // Somebody met the front of the vehicle p (drive() onContact); rolled: it has no driver any more.
 export function struck(p,{id,x,y,z,officer,mirror,local},hit,rolled=false){
@@ -395,16 +432,17 @@ export function battered(p,impact){
 }
 export function ride(dt,forward,steer,brake){
   forward=cruisePedal(dt,forward,brake) // B1694: cruise control presses the throttle (cruise.js)
-  const heading=p.a
+  const heading=p.a,air=G.grounded===false // B1996
+  brake=braced(forward,steer,brake) // B1996
   sound.pedal(forward) // B1327: the engine's load
   const {traffic,walkers}=around(p,p.chill)
   const grade=floor(p.x-Math.sin(p.a),p.z-Math.cos(p.a))-floor(p.x,p.z)
   const oldX=p.x,oldZ=p.z,car=enclosed(p.ride),road=w.game||town.onRoad(p.x,p.z)||stony(p.x,p.z) // B1276: an old town's stone yard is no lawn
   // B1411: cobbles and gravel hold less than asphalt, and shake the view a little.
   const made=road&&!w.game?paving(p.x,p.z):null
-  const impact=drive(p,forward,dt,G.props.length?G.walls.concat(G.props):G.walls,standingRides().concat(traffic),{ // B936: props count as walls
+  const impact=drive(p,forward,dt,G.props.length?G.walls.concat(G.props):G.walls,(air?standingRides().filter(v=>Math.abs((parked.get(v.id)?.position.y??p.y)-p.y)<1.6):standingRides()).concat(traffic),{ // B936: props count as walls
     // Scooters and motorbikes ride pavements too, so only cars and vans slow down off the road.
-    steer,brake,grade,surface:road||!car?1:vehicles[p.ride].offRoad||offRoad,hold:w.game?1:holdAt(p,road,made),walkers:G.elapsed>=nextReport?walkers:[],
+    air,steer,brake,grade,surface:road||!car?1:vehicles[p.ride].offRoad||offRoad,hold:w.game?1:holdAt(p,road,made),walkers:G.elapsed>=nextReport?walkers:[],
     knock:(thing,speed,angle)=>knock(thing,speed,angle,dt), // B1384
     bump, // B1546
     shove, // B1147
@@ -418,25 +456,43 @@ export function ride(dt,forward,steer,brake){
   })
   trip?.move(Math.hypot(p.x-oldX,p.z-oldZ),p.speed,impact)
   cruiseAfter(dt,impact,p.a-heading)
-  G.rough=w.game?0:rumble(made||(road?'asphalt':'grass'),p.speed) // B1128: ride-camera.js trembles the view with it
+  G.rough=w.game||air?0:rumble(made||(road?'asphalt':'grass'),p.speed) // B1128: ride-camera.js trembles the view with it
   if(typeof p.charge==='number')use(Math.hypot(p.x-oldX,p.z-oldZ))
   sound.thud(impact)
   const pump=!w.game&&rammed(p,[...town.tiles.values()].flatMap(t=>t.pumps),impact,town.burned,net.now()/1000)
   if(pump)return fuelBlast(pump,net.id)
-  if(impact>6){
-    w.slowmo?.('crash',impact) // B1171
-    if(!enclosed(p.ride)){
-      // B1536: the ride keeps the damage when it is left lying, and the rider takes the blow.
-      p.wear=crashWear(p.wear||0,impact,firm(p.ride))
-      dismount(true)
-      if(!w.game){const hurt=riderHurt(impact);if(hurt)damage(hurt,null,'Crash');deed('crash')}
-    }
-    else{
-      battered(p,impact)
-      if(!w.game)deed('crash')
-      if(p.wear===3)toast(WRECKED) // B1651: the dents and the smoke tell the rest
-    }
+  if(impact>6)wrecking(impact)
+}
+// What a hard hit does to the vehicle and its rider, off a wall or out of the air.
+function wrecking(impact){
+  w.slowmo?.('crash',impact) // B1171
+  if(!enclosed(p.ride)){
+    // B1536: the ride keeps the damage when it is left lying, and the rider takes the blow.
+    p.wear=crashWear(p.wear||0,impact,firm(p.ride))
+    dismount(true)
+    if(!w.game){const hurt=riderHurt(impact);if(hurt)damage(hurt,null,'Crash');deed('crash')}
   }
+  else{
+    battered(p,impact)
+    if(!w.game)deed('crash')
+    if(p.wear===3)toast(WRECKED) // B1651: the dents and the smoke tell the rest
+  }
+}
+// B1996: another player drove into this one's car (ramming.js): his car is thrown and dented as by a hit of its own.
+export function rammedBy(o){
+  const blow=struckBy(o)
+  if(!blow)return
+  sound.thud(blow);cruiseOff('crash')
+  if(blow>6){w.slowmo?.('crash',blow);battered(p,blow);if(p.wear===3)toast(WRECKED)}
+}
+// B1996: down after a flight, at hit m/s into the ground (airborne.js). The springs sound (suspension.js) and the dust flies
+// (puffs.js) by themselves; what they cannot take dents the car, nose first, or throws a rider off along his way.
+export function touchdown(hit){
+  const blow=landed(p.ride,hit)
+  if(blow<=6)return
+  if(!enclosed(p.ride))p.hurl={speed:Math.abs(p.speed),a:p.a+(p.speed<0?Math.PI:0),at:Date.now(),x:p.x,z:p.z}
+  sound.thud(blow);trip?.contact();cruiseOff('crash')
+  wrecking(blow)
 }
 // Footprints of the vehicles, width by length in metres, for a walker to bump into.
 export const footprint=Object.fromEntries(Object.entries(hulls).map(([type,h])=>[type,h.size])) // B1398
@@ -503,7 +559,7 @@ onPrompt(180,()=>{
   })
   // B909: made-up makes (parody-names.js), Bolt stays Bolt.
   if(v)return ask('E',v.taxi?'Drive '+cabName(true,v.color)+' · L for fares':v.police?'Drive police car':v.mupo?'Drive MUPO car':(isBoss(v)?'Võta ülemuse auto':vehicles[v.type].label)+(rareName(v.id)||cars[v.type]?' · '+(rareName(v.id)||cars[v.type]):'')+(v.type==='Bolt'?' · '+label(charged(v,net.now())):''),()=>{
-    net.change({['ride:'+v.id]:{...v,owner:net.id}},()=>{
+    net.change({['ride:'+v.id]:{...v,slid:undefined,owner:net.id}},()=>{
       trip=v.type==='Bolt'?carefulTrip():null
       p.ride=v.type;G.rideId=v.id;Object.assign(p,{x:v.x,z:v.z,a:v.a,wear:v.wear||0,crush:v.crush,glass:v.glass||0,lamps:v.lamps||0,dirt:v.dirt||0,tyres:v.tyres||0,speed:0,turbo:!!v.turbo,color:v.color,cab:!!v.taxi,patrol:!!v.police,mupo:v.mupo||undefined})
       if(v.type==='Bolt'){p.charge=charged(v,net.now());p.power=power(p.charge)}

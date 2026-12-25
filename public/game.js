@@ -16,7 +16,7 @@ export function share(o){
 export const G={
   walls:[],props:[],rides:[],officers:[],rideId:'',bodies:[],rescue:null,passenger:null,
   // Body: vertical speed, footing, time in the air, the wall ahead, the wall-jump kick, a shove.
-  vy:0,grounded:true,air:0,wall:null,kick:0,push:null,
+  vy:0,grounded:true,air:0,hit:0,wall:null,kick:0,push:null,
   // Camera tilt, the free look from a vehicle, the right offset at the crosshair, screen shake.
   pitch:.126,vehicleLook:0,aimSide:0,shake:0,
   // Weapon: chosen slot, trigger and aim buttons, zoom 0…1, heat, recoil still to settle, sight line.

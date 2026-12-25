@@ -145,6 +145,13 @@ function aloft(q,o){
   if(up<4){turn.setFromEuler(lean.set(0,o.rotation.y,0));put(x,ground+.02,z,turn,0,KINDS.person.core,q.ride?.6:KINDS.person.core,KINDS.person.dark*(1-up/4),null)}
   return true
 }
+// B1996: a vehicle in the middle of a jump: the same on the road under it, without its tyres.
+function under(type,o){
+  const {x,y,z}=o.position,ground=floor(x,z,y-.9)+.09,up=y-ground,s=shapeOf(type)
+  if(up>4)return
+  turn.setFromEuler(lean.set(o.fly.road,o.rotation.y,0))
+  put(x,ground+.05,z,turn,1,s.w,s.l,KINDS.body.dark*(1-up/4),null)
+}
 function update(){
   n=0
   if(!mesh)return
@@ -166,7 +173,7 @@ function update(){
       if(!o?.visible||q.room&&q.room!=='city')continue
       if(skiing(q.ride))skier(o)
       else if(q.ride==='Horse'){if(!o.going?.aloft){const {x,y,z}=o.position,s=Math.sin(o.rotation.y)*.55,c=Math.cos(o.rotation.y)*.55;for(const d of [1,-1])person(x-s*d,y,z-c*d)}} // B1800: under its fore and its hind legs
-      else if(q.ride){if(!aloft(q,o))car(shapeType(q.ride,q.cab,q.color),o);mirror.vehicle(q.ride,o.position.x,o.position.y,o.position.z,o.rotation.y,q.color);if(o.body?.visible)mirror.person(o,o.body,Math.max(0,o.body.position.y))}
+      else if(q.ride){if(o.aloft)under(shapeType(q.ride,q.cab,q.color),o);else if(!aloft(q,o))car(shapeType(q.ride,q.cab,q.color),o);mirror.vehicle(q.ride,o.position.x,o.position.y,o.position.z,o.rotation.y,q.color);if(o.body?.visible)mirror.person(o,o.body,Math.max(0,o.body.position.y))}
       else{if(!aloft(q,o))person(o.position.x,o.position.y,o.position.z);mirror.person(o,o.body)}
     }
     const cx=camera.position.x,cz=camera.position.z,r2=range*range,near=(x,z)=>(x-cx)**2+(z-cz)**2<=r2

@@ -108,7 +108,7 @@ export function skidMarks(parent,count=most){
       if(Math.abs(G.elapsed-wetAt)>.5){wetAt=G.elapsed;wet=wetness(citySeconds(net.now(),net.epoch),now.season)}
       clock.value+=dt*wash(today.rain,today.snow)
       const city=p.room==='city',me=track('me'),grip=hold(wet)
-      if(enclosed&&city){
+      if(enclosed&&city&&G.grounded!==false){ // B1996: none in the air
         const s=Math.sin(p.a),c=Math.cos(p.a),y=p.y||0,dir=(p.speed||0)<0?-1:1
         // p.ax is the smoothed acceleration along the nose: braking a car that goes forward makes it negative.
         const state={skid:p.skid||0,decel:-(p.ax||0)*dir,speed:Math.hypot(p.speed||0,p.side||0),grip}
@@ -119,6 +119,7 @@ export function skidMarks(parent,count=most){
         for(const v of driven()){
           if(v.me||!wheelSpots[v.type]||Math.abs(v.pos.x-cam.x)>near||Math.abs(v.pos.z-cam.z)>near)continue
           const {t,place}=seen(v,dt)
+          if(v.player&&G.actors.get(v.id)?.aloft){forget(t);continue}
           wheels(t,place,wheelSpots[v.kind]||wheelSpots[v.type],v.player?(was,look)=>marks({...fromTrack(t),grip:grip*look.grip},was,look.min):(was,look)=>traffic(t.slowing,t.along,look.min))
         }
       }

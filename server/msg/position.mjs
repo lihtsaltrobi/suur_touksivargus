@@ -79,6 +79,7 @@ export const presence={
     venue=w.venues.get(r)
     p.venue=venue?{x:venue.x,z:venue.z}:undefined
     const active=activity(p.active,m.pos,c.trail,now);if(active>p.active||Math.hypot(x-c.trail.x,z-c.trail.z)>1)c.trail={x,z}
+    if(!c.mark||now-c.mark.t>600||was!==r){c.marked=was===r?c.mark:null;c.mark={x,z,t:now}} // B1996: how fast they really went (hits.mjs)
     p.active=active;p.away=r==='city'&&isAway(active,now,w.awayAfter)||undefined
     const t=Number.isFinite(m.pos.t)&&Math.abs(now-m.pos.t)<30000?m.pos.t:undefined
     const kept=unsent.has(p)&&p.room===r&&t!==undefined?missed(p.was,p,{t,x,y,z,a}):undefined

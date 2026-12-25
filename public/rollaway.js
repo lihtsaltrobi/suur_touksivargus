@@ -68,6 +68,7 @@ function throwOut(v,d,own){
 // E at the wheel (dismount.js getOut): true when it was a jump, false leaves it to the ordinary way out.
 function leap(){
   const type=p.ride,{speed}=going(p)
+  if(type&&G.grounded===false)return true // B1996: not in the middle of a flight
   if(w.game||p.room!=='city'||!jumps(type,speed)||!(p.wear<3||!p.wear)||p.tow||p.dead>0)return false
   if(!net.online){toast('Praegu ei saa väljuda · proovi uuesti');return true}
   if(car)park(car) // one at a time: the one before stops where it is

@@ -50,13 +50,15 @@ export const stride=1.15
 // a step the road's own climb and its bends (BEND, metres up per metre along) do not explain. s.fall is the fastest it
 // came down in the fall that now ends (the frame of the landing itself is only part fall).
 const BEND=.22,STEP=.06
-export function jolt(s,y,speed,dt){
-  if(!(dt>0)||s.y==null||Math.abs(y-s.y)>1){s.y=y;s.vy=s.fall=0;return 0}
-  const was=s.vy||0,step=y-s.y-was*dt,v=Math.abs(speed),vy=(y-s.y)/dt
-  s.y=y;s.vy=vy
+// up (B1996): it is in the air now; the frame it no longer is, it has come down, on whatever slope.
+export function jolt(s,y,speed,dt,up=false){
+  if(!(dt>0)||s.y==null||Math.abs(y-s.y)>1){s.y=y;s.vy=s.fall=0;s.up=up;return 0}
+  const flew=s.up&&!up,was=s.vy||0,step=y-s.y-was*dt,v=Math.abs(speed),vy=(y-s.y)/dt
+  s.y=y;s.vy=vy;s.up=up
   const fall=s.fall=Math.min(s.fall||0,vy)
   if(vy>-1)s.fall=0
-  if(v<3||dt>.12)return 0
+  if(v<3||dt>.12||up)return 0
+  if(flew){s.vy=s.fall=0;return clamp((-fall-.5)/5)}
   if(fall<-Math.max(2.5,BEND*v))return vy>-1?clamp((-fall-1.5)/6):0
   return Math.abs(step)>Math.max(STEP,BEND*v*dt)&&Math.abs(was)<2.5?clamp((v-1)/12)*clamp(Math.abs(step)/.14):0
 }

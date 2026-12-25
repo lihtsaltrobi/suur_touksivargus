@@ -12,8 +12,9 @@ import {wheelSpots} from './tyres.js'
 import {wardrobe} from './crowd.js'
 import {stepNpc} from './npc-motion.js'
 import {hulls} from './thing-rules.js'
-import {lastHit,slide,sliding} from './physics.js'
-import {rest} from './collide-rules.js'
+import {lastHit,sliding} from './physics.js'
+import {course,along,lasts} from './shoved-rules.js' // B1996
+import {inside} from './city.js'
 import {crimes} from './chase.js'
 import {tell} from './wanted.js' // B1628: the server keeps the level too
 import {stand} from './bystanders.js'
@@ -116,9 +117,8 @@ export function shove(car,hit,B,c){
   const h=accident(hit.b.blow)
   let rec=car.crash
   if(rec?(!rec.mine||rec.phase!=='stand'||!rec.o):!h)return false
-  const q=car.actor.position,a=car.actor.rotation.y,r=rest(hit.b,B.size),end=slide({x:q.x,y:q.y,z:q.z},r.angle,r.far,G.walls)
-  const got=r.far?Math.hypot(end.x-q.x,end.z-q.z)/r.far:1
-  const move={from:[+q.x.toFixed(2),+q.z.toFixed(2),+a.toFixed(3)],x:end.x,z:end.z,a:a+r.turn*got,slide:+Math.max(.15,r.time*Math.sqrt(got)).toFixed(2),shoved:now()}
+  const q=car.actor.position,a=car.actor.rotation.y,way=course(car.type,q.x,q.z,a,hit.b,G.walls.filter(b=>b.h>q.y+.32),inside),end=along(way,99) // B1996: off a wall too
+  const move={from:[+q.x.toFixed(2),+q.z.toFixed(2),+a.toFixed(3)],x:end.x,z:end.z,a:end.a,slide:+Math.min(3,lasts(way)).toFixed(2),way,shoved:now()}
   if(!rec)return !!crash(car,h.hard,net.id,move,cop)
   const o={...rec.o,...move,hard:rec.o.hard||!!h?.hard}
   Object.assign(rec,move,{hard:o.hard});rec.o=o
@@ -175,7 +175,7 @@ onUi(140,()=>{
     if(!rec)continue
     rec.shared=true
     if(Number.isFinite(o.called))rec.called=o.called
-    if(o.shoved&&o.shoved!==rec.shoved)Object.assign(rec,{from:o.from,x:o.x,z:o.z,a:o.a,slide:o.slide,shoved:o.shoved}) // B1147: shoved on
+    if(o.shoved&&o.shoved!==rec.shoved)Object.assign(rec,{from:o.from,x:o.x,z:o.z,a:o.a,slide:o.slide,way:o.way,shoved:o.shoved}) // B1147: shoved on
   }
   for(const rec of wrecks.values()){
     if(rec.shared&&!state['crash:'+rec.id])rec.phase==='stand'&&(rec.phase='leave')
@@ -264,7 +264,14 @@ function drive(rec,dt){
   if(!town.seen(q))finish(rec)
 }
 
+const spot={}
 function slid(rec,car){
+  if(rec.way){
+    const q=car.actor.position;along(rec.way,(shownNow()-(rec.shoved||rec.at))/1000,spot)
+    q.x=spot.x;q.z=spot.z;q.y=town.height(q.x,q.z,q.y)+.08;car.actor.rotation.y=spot.a
+    if(spot.done)sliding.delete(car);else sliding.set(car,{vx:spot.vx,vz:spot.vz,w:spot.w})
+    return
+  }
   const T=Math.max(.05,rec.slide||0),f=Math.min(1,Math.max(0,(shownNow()-(rec.shoved||rec.at))/1000/T)),e=1-(1-f)**2
   const [X,Z,A]=rec.from,q=car.actor.position
   q.x=X+(rec.x-X)*e;q.z=Z+(rec.z-Z)*e;q.y=town.height(q.x,q.z,q.y)+.08;car.actor.rotation.y=A+(rec.a-A)*e
@@ -279,7 +286,7 @@ onFrame(105,()=>{
   for(const [id,o] of coming)if(Math.max(o.at,o.shoved||0)<=shownNow()){
     coming.delete(id);const rec=wrecks.get(id)
     if(!rec&&!done.has(id+'@'+o.at))add(o,false)
-    else if(rec&&o.shoved&&o.shoved!==rec.shoved)Object.assign(rec,{from:o.from,x:o.x,z:o.z,a:o.a,slide:o.slide,shoved:o.shoved})
+    else if(rec&&o.shoved&&o.shoved!==rec.shoved)Object.assign(rec,{from:o.from,x:o.x,z:o.z,a:o.a,slide:o.slide,way:o.way,shoved:o.shoved})
   }
   if(!wrecks.size&&!lookers.size)return
   if(!city())return

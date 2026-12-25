@@ -81,14 +81,14 @@ onFrame(253,dt=>{
   if(!a||!driving){drop();was=null;heard.rattle=0;return}
   if(bus?.ctx!==a.ctx){drop();bus=build(a)}
   const speed=p.speed||0,v=dt>0&&was?(p.y-was.y)/dt:0,heavy=heft(p.ride)
-  const now={y:p.y,v,air:G.air||0,vy:G.vy||0,lean:lean(speed,p.yaw,p.ax)}
+  const now={y:p.y,v,air:G.air||0,lean:lean(speed,p.yaw,p.ax)}
   if(was){
-    // Off the ground and back: the fastest fall while in the air is the landing speed.
-    if(was.air>.08&&now.air===0){const l=landing(-Math.min(was.fall??0,was.vy),heavy);if(l)thump(l)}
+    // B1996: G.hit is that against the slope it comes down on (airborne.js).
+    if(was.air>.08&&now.air===0){const l=landing(G.hit,heavy);if(l)thump(l)}
     // The frame after a landing still carries the fall in its vertical speed: no kerb there.
     else if(now.air===0&&was.air===0&&!was.landed){const k=kerb(v-was.v,p.y-was.y,speed);if(k)knock(k)}
     if(creaks(was.lean,now.lean))creak(heavy)
-    now.fall=now.air>0?Math.min(was.fall??0,now.vy):0;now.landed=was.air>0&&now.air===0
+    now.landed=was.air>0&&now.air===0
   }
   was=now
   const road=w.game?null:paving(p.x,p.z),shake=(surfaces[road]||{shake:0}).shake

@@ -53,14 +53,14 @@ function motion(id,o,dt){
   return s
 }
 function ride(v,d,dt,slow){
-  const e=v.o.matrixWorld.elements,s=motion(v.id,{x:e[12],z:e[14],e8:e[8],e10:e[10]},dt)
+  const e=v.o.matrixWorld.elements,up=v.player&&!!G.actors.get(v.id)?.aloft,s=motion(v.id,{x:e[12],z:e[14],e8:e[8],e10:e[10]},dt)
   const skid=v.me?Math.max(p.skid||0,0):wheelSpots[v.type]&&v.player?sliding(s.side,s.along,s.slowing):0
   // The tram runs on rails and throws nothing up.
   const spot=wheelSpots[v.kind]||wheelSpots[v.type],pair=spot?[spot[0],spot[2]]:single[v.type]
   if(!pair)return
   const snow=now.season==='winter',rain=today.snow?0:today.rain
   // B1717: up or down a kerb, or down from a leap.
-  const bang=knocked(jolt(s,e[13],s.along,dt),{snow,rain,road:s.road&&!s.loose})
+  const bang=knocked(jolt(s,e[13],s.along,dt,up),{snow,rain,road:s.road&&!s.loose})
   if(bang&&G.elapsed>(s.banged||0)){
     s.banged=G.elapsed+.18
     for(let i=0,n=Math.ceil(bang[1]*share(d,slow));i<n;i++){
@@ -68,6 +68,7 @@ function ride(v,d,dt,slow){
       puff(bang[0],e[12]+e[0]*side+e[8]*lz,e[13]+e[1]*side+e[9]*lz,e[14]+e[2]*side+e[10]*lz,-e[8]*s.along*.16+e[0]*out,-e[10]*s.along*.16+e[2]*out,bang[2]*(pair[0]?1:.7))
     }
   }
+  if(up)return // B1996: off the ground they throw up nothing
   const list=wheels({skid,speed:Math.hypot(s.along,s.side),road:s.road,loose:s.loose,snow,rain,pull:s.slowing})
   for(const [kind,rate] of list){
     const due=(s[kind]||0)+rate*share(d,slow)*dt*(pair[0]?2:1),n=Math.min(4,Math.floor(due));s[kind]=due-n
