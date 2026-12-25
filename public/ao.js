@@ -212,6 +212,8 @@ function lights(){
     sun=scene.children.find(o=>o.isDirectionalLight&&o.castShadow)||null
   }
 }
+// B1982: the passes this mode draws, for bloom.js to have their programs made behind the loading screen.
+export const passes=()=>{const mode=aoMode();return look(mode)?[program(mode),blur]:[]}
 // The occlusion of the city just drawn into `city` (with its depth texture) at this size, for the last pass. bloom.js
 // calls it after drawing the city and before its own passes; false when it is off (the last pass then skips it).
 export function occlude(city,width,height){

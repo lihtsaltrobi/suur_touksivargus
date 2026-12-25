@@ -25,8 +25,8 @@ import {cut,inPieces,forget} from './slices.js'
 import {T} from './art.js'
 import {level} from './quality.js'
 import {lightNow} from './view.js'
-import {aoMode,occlude,uniforms as aoUniforms,glsl as aoGlsl} from './ao.js'
-import {taaOn,aaSamples,begin,again,unjitter,resolve,composite,idle} from './taa.js'
+import {aoMode,occlude,passes as aoPasses,uniforms as aoUniforms,glsl as aoGlsl} from './ao.js'
+import {taaOn,passes as taaPasses,aaSamples,begin,again,unjitter,resolve,composite,idle} from './taa.js'
 import {joinGlsl as volGlsl} from './volfog-rules.js'
 import {isWebGPU} from './renderer-rules.js'
 import {plain,letGo} from './plain.js' // B1707: the plain draw, still 4× multisampled (the canvas has none)
@@ -34,7 +34,7 @@ import {G,onSetup,testApi,renderer,scene,camera,canvas,w} from './game.js'
 
 // B1256: the light in the mist (volfog.js, which fills these in): wanted() whether it is drawn this frame, scatter()
 // draws it from the city's picture and depth after the occlusion, and the last pass adds it (volfog-rules.js joinGlsl).
-export const fogLight={wanted:()=>false,scatter:()=>false,uniforms:{volMap:{value:null},volOn:{value:0},volSize:{value:new T.Vector2(1,1)}}}
+export const fogLight={wanted:()=>false,scatter:()=>false,passes:()=>[],uniforms:{volMap:{value:null},volOn:{value:0},volSize:{value:new T.Vector2(1,1)}}}
 
 let choice=null
 try{choice=known(localStorage.getItem(storeKey))}catch{}
@@ -106,7 +106,17 @@ function run(material,to){
 }
 const look={mode:'off',ao:'off',taa:false,fog:false,settings:null}
 // B1982: the last pass into the picture between.js keeps: made by the first one that was drawn, 0.1 s in the middle of play.
-early(()=>{if(mayHalve())off(()=>{quad.material=join;renderer.compile(flat,lens)})})
+// And those of every effect the tier has, nine at full graphics, which the first picture used to ask for all at once. The
+// last pass also ends on the screen itself, whose colours make another program of it.
+early(()=>{
+  if(isWebGPU(renderer))return
+  const smooth=taaPasses(),effects=[...aoPasses(),...fogLight.passes(),...bloomMode()==='off'?[]:[bright,down,up]]
+  const all=[...effects,...effects.length||smooth.length||mayHalve()?[join]:[],...smooth],make=m=>{quad.material=m;renderer.compile(flat,lens)}
+  if(!all.length)return
+  off(()=>{for(const m of new Set(all))make(m)})
+  const own=renderer.getRenderTarget();renderer.setRenderTarget(null)
+  try{make(all.at(-1))}finally{renderer.setRenderTarget(own)}
+})
 // The city drawn to the screen, with the bloom when it is on (main.js via unseen.js show(), snaps.js).
 export function draw(){
   // B1673: these passes are WebGL render targets and GLSL; under WebGPU the city goes straight to the screen until

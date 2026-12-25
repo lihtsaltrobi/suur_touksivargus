@@ -113,6 +113,8 @@ const flat=new T.Scene();flat.add(quad)
 const lens=new T.OrthographicCamera(-1,1,1,-1,0,1)
 function run(material,to){quad.material=material;renderer.setRenderTarget(to);renderer.render(flat,lens)}
 
+// B1982: its passes, the last of them the one that ends on the screen (bloom.js makes them ahead).
+export const passes=()=>taaOn()?[resolver,output]:[]
 // The history (two, read last frame's and write this one's) and, when bloom.js has passes of its own, the picture
 // they end in.
 let history=[],current=null

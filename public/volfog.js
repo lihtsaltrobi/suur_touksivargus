@@ -106,6 +106,8 @@ function sunNow(){
   if(sun?.parent!==scene)sun=scene.children.find(o=>o.isDirectionalLight&&o.castShadow)||null
   return sun
 }
+// B1982: the passes it may draw on this tier, with the sun's shafts and without (bloom.js makes them ahead).
+const passes=()=>{const plan=volfog.on&&able()&&planFor(volfog.tier);return plan?[program(plan),program({...plan,steps:0}),blur]:[]}
 // The light in the air for the city just drawn into `city` (with its depth texture) at this size. bloom.js calls it
 // after the occlusion and before its own passes; false when there is none (the last pass then skips it). volfog.view
 // shows the light alone, for checking it: grey for none, four times its size.
@@ -142,7 +144,7 @@ export function scatter(city,width,height){
   volfog.drawn=true;volfog.ms=performance.now()-t0
   return true
 }
-Object.assign(fogLight,{wanted,scatter})
+Object.assign(fogLight,{wanted,scatter,passes})
 onSetup(()=>{canvas?.addEventListener('webglcontextrestored',()=>{raw=soft=null})})
 testApi({volfog:{state:volfog,wanted,get targets(){return raw?[[raw.width,raw.height]]:[]},get count(){return count},
   get lights(){return Array.from({length:count},(_,i)=>({at:at[i].toArray(),way:way[i].toArray(),colour:colour[i].toArray()}))}}})

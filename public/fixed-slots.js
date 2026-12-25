@@ -48,6 +48,9 @@ function store(){
   const send=gl.pixelStorei.bind(gl),had=new Map()
   gl.pixelStorei=(name,value)=>{if(had.get(name)===value)return;had.set(name,value);send(name,value)}
   renderer.domElement.addEventListener('webglcontextrestored',()=>had.clear())
+  // The later pieces of a picture (slices.js) wipe nothing, but three.js still gives the order.
+  const wipe=gl.clear.bind(gl)
+  gl.clear=mask=>{if(mask)wipe(mask)}
 }
 onSetup(()=>{
   if(isWebGPU(renderer))return
