@@ -13,6 +13,7 @@ import * as T from './vendor/three.module.min.js'
 import {preprocess,translate,packVaryings,SPLIT} from './glsl-wgsl.js'
 import {top} from './cloudshade-rules.js'
 import {sunShadows} from './webgpu-shadows.js'
+import {commons} from './webgpu-commons.js'
 
 const library={MeshStandardMaterial:'standard',MeshPhysicalMaterial:'physical',MeshLambertMaterial:'lambert',MeshPhongMaterial:'phong',MeshBasicMaterial:'basic',MeshDepthMaterial:'depth'}
 export const canPatch=type=>type in library
@@ -234,7 +235,7 @@ export function install(W,renderer){
   // ---- uniforms: the patches' own {value} objects ----
   // Read when the group is written, once a render, for all the materials that share them.
   class Shared extends UniformNode{
-    constructor(w,type){super(w.value,type);this.wrapper=w;this.setGroup(renderGroup)}
+    constructor(w,type,known){super(w.value,type);this.wrapper=w;this.known=known;this.setGroup(renderGroup)}
     get value(){return this.wrapper?.value}
     set value(v){}
   }
@@ -279,7 +280,7 @@ export function install(W,renderer){
     const kind=w.value?.isColor?'color':type,key=lacks?w:patch.shared[name]
     if(!key)return /^sampler2D/.test(type)?new OwnTexture(name,w.value??blank):new Own(name,w.value,kind)
     let node=sharedNodes.get(key)
-    if(!node)sharedNodes.set(key,node=/^sampler2D/.test(type)?new SharedTexture(w):array?new SharedArray(w,array[1]):new Shared(w,kind))
+    if(!node)sharedNodes.set(key,node=/^sampler2D/.test(type)?new SharedTexture(w):array?new SharedArray(w,array[1]):new Shared(w,kind,name))
     return node
   }
 
@@ -513,9 +514,13 @@ export function install(W,renderer){
     }
     return sendBinding.call(this,binding)
   }
+  // The programs of the shadows and of the passes over the whole picture have cameras and few numbers of their own.
+  const common=commons(W,renderer,{known:n=>n instanceof Shared?n.known:null,shared:n=>n instanceof SharedArray,picture:n=>n instanceof SharedTexture,idle:n=>n instanceof InstanceNode,
+    passes:b=>!b.material||b.material.isShadowPassMaterial===true||!!b.material._patch?.pictures||b.camera?.isPerspectiveCamera!==true})
+  renderer.commons=common
   const makeBuilder=renderer.backend.createNodeBuilder
   renderer.backend.createNodeBuilder=function(...of){
-    const b=makeBuilder.apply(this,of),build=b.build
+    const b=common.join(makeBuilder.apply(this,of)),build=b.build
     b.build=function(...how){const r=build.apply(this,how);this.vertexShader=plainNames(this.vertexShader);this.fragmentShader=plainNames(this.fragmentShader);return r}
     return b
   }
@@ -688,19 +693,28 @@ export function install(W,renderer){
   const black=new T.Color(0),told=new Set()
   // three.js sends an object's buffers only when it sees a change, and does not look at the matrices and colours of an
   // instanced mesh (far figures and cars, trees): so they are looked at here.
+  function counted(o){
+    const needs=o.needsRefresh,seen=new WeakMap()
+    o.needsRefresh=function(r,frame){
+      const {instanceMatrix:m,instanceColor:c}=r.object,version=m.version+(c?.version??0),refresh=needs.call(this,r,frame)
+      if(seen.get(r)===version)return refresh
+      seen.set(r,version);return true
+    }
+    return o
+  }
+  // three.js's own shadow material has a node for its colour, a constant, and for that it went over every thing in the
+  // shadow maps in every picture. One with a picture to cut holes by keeps to it.
+  const observeShade=W.NodeMaterial.prototype.setupObserver
+  W.NodeMaterial.prototype.setupObserver=function(b){
+    const o=observeShade.call(this,b),m=b.material
+    if(!m.isShadowPassMaterial||m._patch||m.map||m.alphaMap||m.alphaTest||b.object.material?.isNodeMaterial||b.object.isSkinnedMesh||b.object.morphTargetInfluences)return o
+    o.hasNode=false
+    return b.object.isInstancedMesh?counted(o):o
+  }
   function watched(n){
     const observe=n.setupObserver
     n.setupObserver=function(b){
-      const o=observe.call(this,b)
-      if(b.object.isInstancedMesh){
-        const needs=o.needsRefresh,seen=new WeakMap()
-        o.needsRefresh=function(r,frame){
-          const {instanceMatrix:m,instanceColor:c}=r.object,version=m.version+(c?.version??0),refresh=needs.call(this,r,frame)
-          if(seen.get(r)===version)return refresh
-          seen.set(r,version);return true
-        }
-      }
-      return o
+      return b.object.isInstancedMesh?counted(observe.call(this,b)):observe.call(this,b)
     }
     n.setupOutput=function(b,out){
       if(this.patch?.text.late)out=this.finish(b,out)

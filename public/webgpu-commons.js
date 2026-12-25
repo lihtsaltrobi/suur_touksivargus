@@ -1,0 +1,149 @@
+// B1674: the numbers that every program of the city reads (the camera, the sun, the fog, the haze, the wet, the season…), once.
+// three.js gives each program its own copy of them, one for the corners and one for the pixels: 42 programs in the centre
+// kept some 32 numbers each up to date and sent them anew in every picture, 88 buffers, a third of the time the city's
+// drawing took. Here they stand in one block of 512 × 4 numbers. Each has its place in it (placeOf), the programs read it
+// there, and what has changed goes to the card in one piece, once for each picture drawn.
+// So nothing of a program itself is left to look after ("calm"): three.js went over the first thing of each program in every
+// picture for its sake, all its numbers, buffers and textures. Now only a thing that has changed itself is gone over.
+export const ROOM=512
+const SIZE={float:1,vec2:1,vec3:1,vec4:1,color:1,mat4:4}
+const CAMERA={
+  cameraViewMatrix:c=>c.matrixWorldInverse,cameraProjectionMatrix:c=>c.projectionMatrix,
+  cameraPosition:(c,v)=>v.setFromMatrixPosition(c.matrixWorld),
+}
+const NAMES=Object.keys(CAMERA)
+
+// Where a number stands goes by its name, not by who came first: the programs' texts are then the same on each visit, and the
+// browser finds those it compiled the last time.
+export function hash(name){let h=2166136261;for(let i=0;i<name.length;i++)h=Math.imul(h^name.charCodeAt(i),16777619);return h>>>0}
+export function table(room=ROOM,fixed=12){
+  const held=new Array(room).fill(false);held.fill(true,0,fixed)
+  return name=>{for(let k=0,at=hash(name);k<room;k++,at++)if(!held[at%room]){held[at%room]=true;return at%room}return -1}
+}
+// How a program reads it. text: the block's name there.
+export function read(text,at,type){
+  if(type==='mat4')return `mat4x4<f32>(${[0,1,2,3].map(i=>`${text}[${at+i}]`).join()})`
+  return `${text}[${at}]${{float:'.x',vec2:'.xy',vec3:'.xyz',color:'.xyz',vec4:''}[type]}`
+}
+// Writes a value to its place; false when nothing changed.
+export function put(data,at,type,v){
+  let i=at*4,changed=false
+  const set=n=>{n=Math.fround(n);if(data[i]!==n&&n===n){data[i]=n;changed=true}i++}
+  if(v===undefined||v===null)return false
+  if(type==='float')set(+v)
+  else if(type==='mat4'){const e=v.elements;for(let k=0;k<16;k++)set(e[k])}
+  else if(v.isColor){set(v.r);set(v.g);set(v.b)}
+  else{set(v.x);set(v.y);if(type!=='vec2')set(v.z);if(type==='vec4')set(v.w)}
+  return changed
+}
+
+// known(node): the name of a number that all programs share, or null. shared(node): an array that they share.
+// picture(node): a texture that they share. idle(node): an update that has nothing to do for a thing that has not changed.
+export function commons(W,renderer,{known,shared,picture,idle,passes}){
+  const nodes=renderer._nodes,bindings=renderer._bindings,{backend}=renderer
+  const data=new Float32Array(ROOM*4),block=new W.BufferNode(data,'vec4',ROOM).setGroup(W.TSL.renderGroup)
+  const place=table(),places=new Map(),read1=[],run=new Set(),users=new WeakSet(),seen=new WeakSet(),buffers=new WeakMap()
+  const eye=new W.Vector3(),stats={numbers:0,sends:0,floats:0,pictures:0,calm:0}
+  const calm=new WeakSet(),pictures=new Map()
+  let epoch=0,last=-1,had=0,depth=0,fresh=false,first=null,others=0
+  const cameraAt=node=>node.groupNode?.name===W.TSL.renderGroup.name?NAMES.indexOf(node.name):-1
+  function placeOf(node,type){
+    if(!SIZE[type])return -1
+    const c=cameraAt(node)
+    if(c>=0)return c*4
+    let at=places.get(node)
+    if(at!==undefined)return at
+    if(node.groupNode?.name!==W.TSL.renderGroup.name)return -1
+    let name=known(node)
+    // One of three.js's own (a light's colour): shared when a second program asks for it.
+    if(!name){if(!seen.has(node)){seen.add(node);return -1}name='own '+type+' '+others++}
+    if(type==='mat4')return -1
+    at=place(name);places.set(node,at)
+    if(at>=0){read1.push({node,at,type});stats.numbers++}
+    return at
+  }
+  // A builder of one of the city's programs reads the block instead of numbers of its own.
+  function join(b){
+    const uniform=b.getUniformFromNode,name=b.getPropertyName,ends=b.buildUpdateNodes,data1=b.getSharedDataFromNode
+    let used=false,apart
+    b.getSharedDataFromNode=function(node){
+      if(node!==block&&!shared(node))return data1.call(this,node)
+      let d=buffers.get(node);if(!d)buffers.set(node,d={});return d
+    }
+    b.getUniformFromNode=function(node,type,stage=this.shaderStage,own=null){
+      // (three.js tells the builder its material and camera only after it is made.)
+      apart??=passes(this)
+      const at=!apart&&node.isUniformNode&&!node.isBufferNode&&!node.isTextureNode?placeOf(node,type):-1
+      if(at<0)return uniform.call(this,node,type,stage,own)
+      used=true
+      return {isNodeUniform:true,common:read(name.call(this,uniform.call(this,block,'buffer',stage),stage),at,type)}
+    }
+    b.getPropertyName=function(node,...of){return node.common??name.call(this,node,...of)}
+    b.buildUpdateNodes=function(){
+      ends.call(this)
+      if(!used)return
+      this.updateNodes=this.updateNodes.filter(n=>{
+        if(places.get(n)>=0||n.isUniformNode&&cameraAt(n)>=0){if(places.has(n))run.add(n);return false}
+        if(shared(n)||n.isAnalyticLightNode||n.constructor.type==='ScreenNode'){run.add(n);return false}
+        return true
+      })
+      users.add(this.updateNodes)
+      for(const n of this.nodes)if(picture(n)&&!pictures.has(n))pictures.set(n,{})
+      if(this.updateNodes.every(n=>n.getUpdateType()===W.NodeUpdateType.OBJECT||idle(n))&&!this.updateBeforeNodes.length&&!this.updateAfterNodes.length)calm.add(this.observer)
+    }
+    return b
+  }
+  function send(from,to){
+    const gpu=backend.get(buffers.get(block).buffer).buffer
+    if(gpu!==first){first=gpu;from=0;to=ROOM*4}
+    if(to<=from)return
+    stats.sends++;stats.floats+=to-from
+    backend.device.queue.writeBuffer(gpu,from*4,data,from,to-from)
+  }
+  function refresh(o){
+    const frame=nodes.getNodeFrameForRender(o),{camera}=frame
+    last=frame.renderId;had=stats.numbers;fresh=true;stats.pictures++
+    for(const n of run)frame.updateNode(n)
+    let from=ROOM*4,to=0
+    const write=(at,type,v)=>{if(put(data,at,type,v)){from=Math.min(from,at*4);to=Math.max(to,(at+SIZE[type])*4)}}
+    for(let i=0;i<NAMES.length;i++)write(i*4,NAMES[i]==='cameraPosition'?'vec3':'mat4',CAMERA[NAMES[i]](camera,eye))
+    for(let i=0;i<read1.length;i++){const r=read1[i];write(r.at,r.type,r.node.value)}
+    send(from,to)
+    for(const n of run)if(shared(n)){const {buffer}=buffers.get(n)??{};if(buffer&&backend.get(buffer).buffer)backend.updateBinding(buffer)}
+    // Another texture in a shared one's place, or the same made anew: every program has to be told.
+    for(const [n,was] of pictures){
+      const t=n.value,generation=renderer._textures.get(t).generation
+      if(was.t!==t||was.version!==t.version||was.generation!==generation){was.t=t;was.version=t.version;was.generation=generation;epoch++}
+    }
+  }
+  const update=bindings.updateForRender
+  bindings.updateForRender=function(o){
+    // Again too when a program made in this picture has brought new numbers. getForRender: the buffer is there.
+    if((nodes.getNodeFrameForRender(o).renderId!==last||had!==stats.numbers)&&users.has(o.getNodeBuilderState().updateNodes)){this.getForRender(o);refresh(o)}
+    return update.call(this,o)
+  }
+  const needs=nodes.needsRefresh
+  nodes.needsRefresh=function(o){
+    const m=o.getMonitor()
+    if(calm.has(m)&&m.renderObjects.has(o)){
+      const {renderId}=this.getNodeFrameForRender(o)
+      if(renderId!==last||had!==stats.numbers)refresh(o)
+      if(m.epoch===epoch){m.renderId=renderId;stats.calm++}else m.epoch=epoch
+    }
+    return needs.call(this,o)
+  }
+  // The block itself is sent above.
+  const group=nodes.updateGroup
+  nodes.updateGroup=function(u){return u.nodeUniform===block?false:group.call(this,u)}
+  // A picture drawn in the middle of another one (a mirror) leaves the block as the outer one needs it.
+  const render=renderer.render
+  renderer.render=function(...of){
+    const kept=depth&&fresh?data.slice():null,was=last
+    depth++;if(!kept)fresh=false
+    try{return render.apply(this,of)}finally{
+      depth--
+      if(kept){data.set(kept);last=was;fresh=true;send(0,ROOM*4)}else if(!depth)fresh=false
+    }
+  }
+  return {join,stats,data,places}
+}
