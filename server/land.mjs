@@ -433,9 +433,10 @@ let coverage
 export async function heights(bbox,get){
   coverage??=get(wcs+'GetCapabilities').then(r=>r.text()).then(xml=>{
     const names=[...xml.matchAll(/<(?:\w+:)?CoverageOfferingBrief\b[\s\S]*?<(?:\w+:)?name>([^<]+)/gi)].map(m=>m[1])
+    if(!names.length)throw Error('No coverages')
     return names.find(s=>/dtm-10$/i.test(s))||names[0]
-  })
-  const name=await coverage.catch(()=>null)
+  }).catch(()=>{setTimeout(()=>{coverage=null},30000).unref();return null}) // asked again soon: a failure used to last until the restart
+  const name=await coverage
   const box=bbox.map((n,i)=>n+(i<2?-1:1)*300/32)
   if(name)try{
     const response=await get(wcs+'GetCoverage&COVERAGE='+encodeURIComponent(name)+'&CRS=EPSG:3301&BBOX='+box+'&WIDTH=17&HEIGHT=17&FORMAT=GTiff')
