@@ -236,7 +236,7 @@ are not in the vendored module and would give another picture and a second copy 
 - **Alpha**: the canvas is opaque (`renderer.js`) as in WebGL, so the marks of names in the alpha do not show the page through.
 - **Reading back** (`readback.js`): `copyTextureToBuffer` from the canvas's picture right after the frame, `mapAsync`, the bytes
   some frames later in the same order as from WebGL. `surface()` stands in for the context in `exposure.js` and `flare.js`.
-- **To compare**: `dev/live.mjs open --renderer webgl,webgpu` has both pages at the same frozen moment. What eases with time
+- **To compare**: `dev/live.mjs open --url U --before U --renderer webgl,webgpu` has both pages at the same frozen moment. What eases with time
   (exposure, haze) stands still at different values in a frozen world: `debug.freeze({run:4})` first.
 
 | Where | What | Under WebGPU |
