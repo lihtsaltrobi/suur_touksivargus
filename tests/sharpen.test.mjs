@@ -22,5 +22,5 @@ test('the filter is in the page and comes first on the canvas only', () => {
   const html=readFileSync(new URL('../public/index.html',import.meta.url),'utf8')
   assert.match(html,/<filter id="sharpen" color-interpolation-filters="sRGB"><feConvolveMatrix order="3" kernelMatrix="0 0 0 0 1 0 0 0 0" preserveAlpha="true"\/><\/filter>/)
   const grading=readFileSync(new URL('../public/grading.js',import.meta.url),'utf8')
-  assert.match(grading,/\[sharpening\.filter,bright\(exposed\.shown\),filter\(v\.now\)\]/)
+  assert.match(grading,/\[sharpening\.filter,filter\(v\.now\)\]/)
 })

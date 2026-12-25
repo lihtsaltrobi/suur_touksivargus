@@ -57,7 +57,7 @@ These exist and must stay readable: skid marks (`skids.js`), sparks (`sparks.js`
 
 ## Post-processing and grade
 
-Keep tone mapping before brightness-based bloom. Preserve wet glints, health feedback and the direct-render fallback (all post off). Fix colour in the palette and materials first; trial a per-time-of-day LUT only if the existing grade (`grading.js`) cannot hit the approved frames, and measure its GPU cost on the 780M. Never push saturation above the palette.
+Keep tone mapping before brightness-based bloom, and the exposure before the tone mapping (B1209: `exposure.js` through `view.js`), never as a CSS brightness over the finished picture, which greys burnt-out whites instead of bringing out what is on them. Preserve wet glints, health feedback and the direct-render fallback (all post off). Fix colour in the palette and materials first; trial a per-time-of-day LUT only if the existing grade (`grading.js`) cannot hit the approved frames, and measure its GPU cost on the 780M. Never push saturation above the palette.
 
 ## Checklist before posting a graphics row's before/after
 

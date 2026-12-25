@@ -1,8 +1,7 @@
 // B1303 + B1304: the tone mapping (tone-rules.js) as a row in the Controls panel (H), like the hit effects: Tavaline
 // (B1573's roll-off, the default), Filmic (AgX), ACES or Väljas. Kept in this browser and applied at once: three.js
 // builds the shaders anew for the new curve, so the picture may stop for a moment. view.js takes the exposure for
-// the chosen curve each frame (exposureFor); the HUD, the exposure (B1307) and the grade (B1305) are CSS over the
-// canvas and stay as they are.
+// the chosen curve each frame (exposureFor); the HUD and the grade (B1305) are CSS over the canvas and stay as they are.
 import {modes,labels,known,mappings,storeKey} from './tone-rules.js'
 import {T} from './art.js'
 import {onSetup,testApi,renderer,w} from './game.js'

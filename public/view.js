@@ -53,7 +53,7 @@ const cloudUniforms={cloudTop:{value:new T.Color()},cloudSide:{value:new T.Color
 const bodyUniforms={sunAt:{value:new T.Vector4(0,1,0,0)},sunDisc:{value:new T.Vector4()},moonAt:{value:new T.Vector4(0,1,0,0)},moonLook:{value:new T.Vector3(0,1,0)}}
 export const skyNow={zenith:skyUniforms.skyZenith.value}
 // B1309: this frame's daylight (1 noon, 0 night, a room's own light mixed in) and whether it is a room, for bloom.js.
-export const lightNow={day:1,sky:1,room:false}
+export const lightNow={day:1,sky:1,room:false,eye:1}
 const cloudMaterial=new T.MeshBasicMaterial({fog:false,toneMapped:false})
 cloudMaterial.onBeforeCompile=s=>{
   Object.assign(s.uniforms,skyUniforms,cloudUniforms)
@@ -185,7 +185,7 @@ export function view(minutes,dt){
   // the rooms keep the light and exposure they were made for.
   const room=!!w.game
   lightNow.day=seen;lightNow.sky=day;lightNow.room=room
-  renderer.toneMappingExposure=exposureFor(toneMode(),seen,room) // B1303, B1304: for the chosen curve (tone.js)
+  renderer.toneMappingExposure=exposureFor(toneMode(),seen,room)*lightNow.eye // B1303, B1304: for the chosen curve (tone.js); B1209: what the eye is used to (exposure.js)
   // B1206: the light dies away as it passes from the sun to the moon (clock.js handover); a lit room keeps its own.
   sun.intensity=sunPower(day)*(room?1:key(day)*(1+(evening(sunWay(minutes).y)-1)*day*(1-lit))*moonlight(day)*(1-(1-lightShare(minutes))*(1-lit)))
   sun.color.set(room?0xffdfb1:sunColor(minutes,day)).lerp(twilightSun,twilight)

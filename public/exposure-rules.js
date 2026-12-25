@@ -31,8 +31,12 @@ export function adapt(eye,l,dt){
 // What is shown is the exposure for what the eye is used to: out of the dark into the bright it is still high, so
 // the view glares for a moment; into the dark it is still low, so the view is too dark at first.
 export const exposure=(eye,night=0)=>+settle(eye,night).toFixed(3)
-// The canvas filter for an exposure: none at 1, so an ordinary view costs nothing.
-export const filter=e=>Math.abs(e-1)<.005?'':`brightness(${e.toFixed(3)})`
+// B1209: what that is in light (linear), for the tone mapping: it works on the light itself, before the bright end is
+// pressed into what a screen can show. As a filter over the finished picture, which it was, a darker exposure only made a
+// burnt-out wall grey; now what is on the wall comes out, and of two lamps the brighter one still is.
+export const gain=e=>Math.abs(e-1)<.005?1:e**2.2
+// The luma the view would have without the exposure it was drawn with, so the eye does not follow itself.
+export const bare=(l,e)=>e>0?Math.min(1,l/e):l
 // Where to meter: a 3 × 3 grid of patches over the middle 60 % of the view, each w × h pixels (WebGL rows count
 // from the bottom).
 export function patches(width,height,w=16,h=12){
