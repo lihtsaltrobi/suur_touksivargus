@@ -9,6 +9,7 @@
 //     in the fog chunks every lit, basic and sprite material and the sea share (as the mist and the aerial haze).
 // Only when the weather or a low sun calls for it: on a clear day about noon the amounts are 0 and the pass is not drawn. Off indoors and in the minigames (w.game), and from quality tier 2 (quality.js) on.
 import {T} from './art.js'
+import {drawsFloats} from './renderer-rules.js'
 import {CLEAR,planFor,amountsAt,active,least,MAX_LIGHTS,MEDIUM,LAMP,BEAM,PHASE,PATCH,RAYS,pick,drift,ease,patchChunks,patchMist,passGlsl} from './volfog-rules.js'
 import {fogLight} from './bloom.js'
 import {mist} from './mist.js'
@@ -34,7 +35,7 @@ for(const s of Object.values(T.ShaderLib))if(s.uniforms?.fogColor)Object.assign(
 Object.assign(T.UniformsLib.fog,fogUniforms)
 for(const m of [seaMaterial,pondMaterial])Object.assign(m.uniforms,fogUniforms)
 
-const able=()=>!!renderer?.extensions?.has('EXT_color_buffer_float')
+const able=()=>drawsFloats(renderer)
 export const volfog={on:true,tier:0,want:null,now:{halos:0,rays:0,density:0,patches:0,clear:0},drift:[0,0],lights:0,drawn:false,ms:0,view:false}
 const lamp=new T.Color(0xffc37a),white=new T.Color(0xfff1cf),c=new T.Color()
 const N=MAX_LIGHTS,at=[],way=[],colour=[]
