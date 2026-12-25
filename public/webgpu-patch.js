@@ -192,6 +192,15 @@ export function refit(g){
   }
 }
 
+// three.js puts a running number into the names of its buffers (NodeBuffer_1234), so two programs that do the same never had
+// the same text, and each was compiled anew. Counted from 0 in each text they are found again. WebGPU goes by the place of a
+// binding, never by its name.
+export function plainNames(code){
+  if(!code)return code
+  const seen=new Map()
+  return code.replace(/\bNodeBuffer_(\d+)/g,(_,n)=>{let i=seen.get(n);if(i===undefined)seen.set(n,i=seen.size);return 'NodeBuffer_'+i})
+}
+
 // ---- the bridge ----
 const identity=new WeakMap();let identities=0
 const idOf=o=>{let i=identity.get(o);if(!i)identity.set(o,i=++identities);return i}
@@ -375,16 +384,32 @@ export function install(W,renderer){
     if(m.updateRanges.length)m.clearUpdateRanges()
     if(c?.updateRanges.length)c.clearUpdateRanges()
   }
+  // An instanced mesh's matrices as a vertex buffer of their own. three.js does so above 1000 instances only; below, they are
+  // a uniform whose length stands in the program's text (a program for every number of instances), sent whole for every draw.
+  // crowded: the matrices of a mesh whose geometry leaves no buffer free (see room below) stay such a uniform.
+  const crowded=new WeakSet()
+  function placed(node,a){
+    if(crowded.has(a)&&a.count<=1000)return buffer(a.array,'mat4',Math.max(a.count,1)).element(instanceIndex)
+    const all=node.buffer=new T.InstancedInterleavedBuffer(a.array,16,1),f=a.usage===T.DynamicDrawUsage?instancedDynamicBufferAttribute:instancedBufferAttribute
+    return TSL.mat4(f(all,'vec4',16,0),f(all,'vec4',16,4),f(all,'vec4',16,8),f(all,'vec4',16,12))
+  }
+  const setInstances=InstanceNode.prototype.setup
+  InstanceNode.prototype.setup=function(b){
+    if(this.instanceMatrixNode===null&&!this.isStorageMatrix)this.instanceMatrixNode=placed(this,this.instanceMatrix)
+    return setInstances.call(this,b)
+  }
+  const makeBuilder=renderer.backend.createNodeBuilder
+  renderer.backend.createNodeBuilder=function(...of){
+    const b=makeBuilder.apply(this,of),build=b.build
+    b.build=function(...how){const r=build.apply(this,how);this.vertexShader=plainNames(this.vertexShader);this.fragmentShader=plainNames(this.fragmentShader);return r}
+    return b
+  }
   // three.js's instancing with the matrix within reach and without its colour (the patches' vColor has that).
   class Instances extends InstanceNode{
     constructor(o){
       super(o.instanceMatrix.count,o.instanceMatrix,o.instanceColor)
-      const a=o.instanceMatrix,fast=u=>u.usage===T.DynamicDrawUsage?instancedDynamicBufferAttribute:instancedBufferAttribute
-      if(a.count<=1000)this.instanceMatrixNode=buffer(a.array,'mat4',Math.max(a.count,1)).element(instanceIndex)
-      else{
-        const all=this.buffer=new T.InstancedInterleavedBuffer(a.array,16,1),f=fast(a)
-        this.instanceMatrixNode=TSL.mat4(f(all,'vec4',16,0),f(all,'vec4',16,4),f(all,'vec4',16,8),f(all,'vec4',16,12))
-      }
+      const fast=u=>u.usage===T.DynamicDrawUsage?instancedDynamicBufferAttribute:instancedBufferAttribute
+      this.instanceMatrixNode=placed(this,o.instanceMatrix)
       if(o.instanceColor){this.bufferColor=new T.InstancedBufferAttribute(o.instanceColor.array,3);this.tint=fast(o.instanceColor)(this.bufferColor,'vec3',3,0)}
     }
     static get type(){return 'PatchInstances'}
@@ -504,7 +529,7 @@ export function install(W,renderer){
     n.setupObserver=function(b){
       const o=observe.call(this,b)
       if(b.object.isInstancedMesh){
-        // Above 1000 instances the matrices are a vertex buffer, and three.js marks it as changed only after this frame's
+        // The matrices are a vertex buffer, and three.js marks it as changed only after this frame's
         // buffers went out: ours is marked here, at once; three.js's own gets a second frame.
         const needs=o.needsRefresh,seen=new WeakMap()
         o.needsRefresh=function(r,frame){
@@ -558,8 +583,8 @@ export function install(W,renderer){
     return watched(n)
   }
   const most=renderer.backend.device?.limits?.maxVertexBuffers??8
-  // An instanced mesh needs up to two of them for itself; a mesh may be given its normals later, so it is counted again.
-  const room=o=>o.isInstancedMesh?most-(o.instanceColor?1:0)-(o.instanceMatrix.count>1000?1:0):most
+  // An instanced mesh needs one or two of them for itself; a mesh may be given its normals later, so it is counted again.
+  const room=o=>o.isInstancedMesh?most-(o.instanceColor?1:0)-1:most
   // Shadows of a mesh with a depth material of its own (customDepthMaterial, which WebGPURenderer does not know).
   const shades=new WeakMap()
   function shadeOf(depth,like){
@@ -584,6 +609,7 @@ export function install(W,renderer){
     if(material.shadowSide===null)material.shadowSide=cast[material.side]
     const free=room(object)
     if(geometry.packed===undefined||geometry.packedAt!==count(geometry)||free<geometry.packedFor)fit(geometry,free);else if(geometry.packed)refit(geometry)
+    if(object.isInstancedMesh&&geometry.packedAt>free&&!crowded.has(object.instanceMatrix))crowded.add(object.instanceMatrix)
     const over=scene.overrideMaterial
     if(over!==null&&over!==undefined){
       const depth=object.customDepthMaterial

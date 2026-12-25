@@ -3,7 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync,readdirSync} from 'node:fs'
 import {preprocess,translate,packVaryings,tokens,wgslType,SPLIT} from '../public/glsl-wgsl.js'
-import {patchText,wholeText,wgslOf,definesOf,isPatched,endWgsl,fit,refit} from '../public/webgpu-patch.js'
+import {patchText,wholeText,wgslOf,definesOf,isPatched,endWgsl,fit,refit,plainNames} from '../public/webgpu-patch.js'
 import {T,batch,box,vehicle} from '../public/art.js'
 import {fadeByInstance,fadeDepth,faded} from '../public/fade-art.js'
 import {standIns} from '../public/throng-art.js'
@@ -213,4 +213,10 @@ test('B1879: the far skyline\'s own lines are WGSL too',async()=>{
     const t=run(`${glsl}\nvarying vec2 vAt;void main(){float a=skyStands(vAt)*skyHaze(1.,2.,3.,0.,0.);}`,{stage})
     assert.match(t.code,/fn g_skyStands/);assert.equal(t.uniforms.skyRowsA,'vec4')
   }
+})
+test('B1674: two programs that differ only in the running numbers of their buffers have one text',()=>{
+  const text=(a,b)=>`struct NodeBuffer_${a}Struct { value : array< vec4<f32>, 8 > };\nvar<uniform> NodeBuffer_${a} : NodeBuffer_${a}Struct;\nvar<uniform> NodeBuffer_${b} : X; let q = NodeBuffer_${a}.value[0] + nodeUniform12;`
+  assert.equal(plainNames(text(812,9)),plainNames(text(5,1044)))
+  assert.match(plainNames(text(812,9)),/^struct NodeBuffer_0Struct .*\nvar<uniform> NodeBuffer_0 : NodeBuffer_0Struct;\nvar<uniform> NodeBuffer_1 : X; let q = NodeBuffer_0\.value\[0\] \+ nodeUniform12;$/)
+  assert.equal(plainNames(null),null)
 })

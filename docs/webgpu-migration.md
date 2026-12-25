@@ -113,12 +113,16 @@ They reach only WebGL programs by themselves. For each the way into node materia
 
 ### The cost
 
-- **The first picture**: from the join until the tiles stand, 72 s with the patches and 10 s without them (one run each, a
-  busy machine, headless). The page's own processor is idle nearly all that time (75 s of 90 s) and the bridge does not
-  show among the costly functions, so the wait is most likely for the pipelines (not measured inside the driver). Headless Chromium compiles them with FXC here (see
-  "Headless checking"); a real browser's DXC was not measured. Nothing waits for a program yet: `unseen.js`, row 4.
-- **Programs**: three.js builds one per instanced mesh, as its matrices are part of the program. The text is translated
-  once per text (about 3 ms in Node for a house wall with four patches), the building of the nodes is not shared.
+- **Programs are shared by their text** (25 December). three.js puts a running number into the names of its buffers
+  (`NodeBuffer_1234`) and the number of instances into the text of a mesh with up to 1000 of them, so hardly two programs had the
+  same text and every one was compiled anew, also for every new tile. `plainNames` counts the names from 0 in each text, and the
+  matrices of an instanced mesh are always a vertex buffer (`placed`), which also goes out only when it has changed.
+  A mesh whose geometry leaves none of the 8 vertex buffers free (`crowded`: facade kits, far walkers) keeps the uniform.
+- **The first picture**: from the join until the town stands 14 s, before 22 s (WebGL 17 s in the same hour); 107 pipelines, before
+  240. One run each, headless Chromium, which compiles with FXC here (see "Headless checking"); DXC was not measured.
+- **Riding** 20 s at 50 km/h, 1440×810, two runs each in turns: 31 to 33 frames a second, before 7; the longest standstill 0.3 to 0.6 s,
+  before 4 to 6 s. Standing, the page's own work a frame is 16 to 17 ms, before 19 to 21 (WebGL 9, with its post-processing).
+- Nothing waits for a program yet: `unseen.js`, row 4. The building of the nodes is not shared (`builds`, some 8 ms each).
 - **Memory**: the packed attributes are copies beside the originals.
 
 ### The files
