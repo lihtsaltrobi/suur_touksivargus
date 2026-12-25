@@ -442,7 +442,8 @@ export function install(W,renderer){
   }
   // An instanced mesh's matrices as a vertex buffer of their own. three.js does so above 1000 instances only; below, they are
   // a uniform whose length stands in the program's text (a program for every number of instances), sent whole for every draw.
-  // crowded: the matrices of a mesh whose geometry leaves no buffer free (see room below) stay such a uniform.
+  // crowded: a mesh whose geometry leaves no vertex buffer free (see room below) reads them from a storage buffer: no length
+  // in the text either. As such a uniform every house's facade kits had programs of their own, half of all that a drive made.
   const crowded=new WeakSet()
   // B2002: one buffer for the matrices (or colours) of a mesh, whichever of its materials and shadows draws with them. Its version
   // is theirs, so it goes out once when they have changed, not again for every render and every material.
@@ -452,10 +453,16 @@ export function install(W,renderer){
     if(!b){buffers.set(a,b=make(a));Object.defineProperty(b,'version',{get(){if(a.updateRanges.length)a.clearUpdateRanges();return a.version},set(){}})}
     return b
   }
+  const stores=new WeakMap()
+  function storedOf(a){
+    let b=stores.get(a)
+    if(!b){stores.set(a,b=new W.StorageInstancedBufferAttribute(a.array,16));Object.defineProperty(b,'version',{get(){if(a.updateRanges.length)a.clearUpdateRanges();return a.version},set(){}})}
+    return b
+  }
   const matricesOf=a=>bufferOf(a,a=>new T.InstancedInterleavedBuffer(a.array,16,1)),tintsOf=c=>bufferOf(c,c=>new T.InstancedBufferAttribute(c.array,3))
   const tintOf=c=>(c.usage===T.DynamicDrawUsage?instancedDynamicBufferAttribute:instancedBufferAttribute)(tintsOf(c),'vec3',3,0)
   function placed(node,a){
-    if(crowded.has(a)&&a.count<=1000){sources.set(a.array,a);return buffer(a.array,'mat4',Math.max(a.count,1)).element(instanceIndex)}
+    if(crowded.has(a))return TSL.storage(storedOf(a),'mat4',0).toReadOnly().element(instanceIndex)
     const all=node.buffer=matricesOf(a),f=a.usage===T.DynamicDrawUsage?instancedDynamicBufferAttribute:instancedBufferAttribute
     return TSL.mat4(f(all,'vec4',16,0),f(all,'vec4',16,4),f(all,'vec4',16,8),f(all,'vec4',16,12))
   }
@@ -496,17 +503,24 @@ export function install(W,renderer){
   // first draws the thing): which instanced mesh it is, and whether its corners go by an index. three.js asks for both, so
   // each tile's trees had theirs built anew, over and over in a drive. The instances' own buffers are put in per mesh below.
   const builds=renderer._nodes,buildOf=builds.getForRender,keys=new WeakMap(),makers=new WeakMap(),views=new WeakMap()
-  const alike=o=>o.isInstancedMesh&&!crowded.has(o.instanceMatrix)&&!o.instanceMatrix.isStorageInstancedBufferAttribute&&!o.instanceColor?.isStorageInstancedBufferAttribute&&!o.morphTexture&&!Array.isArray(o.morphTargetInfluences)
+  const alike=o=>o.isInstancedMesh&&!o.instanceMatrix.isStorageInstancedBufferAttribute&&!o.instanceColor?.isStorageInstancedBufferAttribute&&!o.morphTexture&&!Array.isArray(o.morphTargetInfluences)
   builds.getForRenderCacheKey=function(o){
     let key=keys.get(o)
     if(key===undefined){
       const {object}=o,uuid=object.uuid
       o.getGeometryCacheKey=()=>Object.getPrototypeOf(o).getGeometryCacheKey.call(o).replace(/index,$/,'')
-      if(alike(object))object.uuid=object.instanceColor?'instances, coloured':'instances'
+      if(alike(object))object.uuid='instances'+(object.instanceColor?', coloured':'')+(crowded.has(object.instanceMatrix)?', stored':'')
       try{key=o.getCacheKey()}finally{object.uuid=uuid;delete o.getGeometryCacheKey}
       keys.set(o,key)
     }
     return key
+  }
+  // A pipeline depends on how the corners' numbers that its program reads lie in their buffers, not on the rest of the
+  // geometry (an index, a uv that nothing reads).
+  const pipeKey=renderer.backend.getRenderCacheKey,lie=a=>{const d=a.isInterleavedBufferAttribute?a.data:a;return [d.array.constructor.name,a.itemSize,a.normalized,a.offset??0,d.stride??0,!!(d.isInstancedBufferAttribute||d.isInstancedInterleavedBuffer)].join(':')}
+  renderer.backend.getRenderCacheKey=function(o){
+    o.getGeometryCacheKey=()=>o.getAttributes().map(lie).join()
+    try{return pipeKey.call(this,o)}finally{delete o.getGeometryCacheKey}
   }
   // The same place in this mesh's buffer as `of` has in another's.
   function viewOf(all,of){
@@ -521,13 +535,18 @@ export function install(W,renderer){
     const {instanceMatrix,instanceColor}=object,maker=makers.get(state)
     if(!maker){makers.set(state,{instanceMatrix,instanceColor});return state}
     if(maker.instanceMatrix===instanceMatrix&&maker.instanceColor===instanceColor)return state
-    const matrices=buffers.get(maker.instanceMatrix),tints=maker.instanceColor&&buffers.get(maker.instanceColor)
+    const matrices=buffers.get(maker.instanceMatrix),stored=stores.get(maker.instanceMatrix),tints=maker.instanceColor&&buffers.get(maker.instanceColor)
     const own=Object.create(state,{usedTimes:{get:()=>state.usedTimes,set(n){state.usedTimes=n}}})
     own.nodeAttributes=state.nodeAttributes.map(n=>{
       const a=n.node?.attribute;if(!a)return n
       const attribute=a.data&&a.data===matrices?viewOf(matricesOf(instanceMatrix),a):a===tints?tintsOf(instanceColor):null
       return attribute?{...n,node:{attribute}}:n
     })
+    if(stored)own.createBindings=()=>{
+      const all=state.createBindings()
+      for(const group of all)for(const b of group.bindings)if(b.isStorageBuffer&&b.attribute===stored)b.attribute=storedOf(instanceMatrix)
+      return all
+    }
     return q.nodeBuilderState=own
   }
   // three.js's instancing with the matrix within reach and without its colour (the patches' vColor has that).
@@ -712,7 +731,7 @@ export function install(W,renderer){
     let s=shades.get(depth)
     if(!s){
       s=new (classFor('shadow',W.NodeMaterial));s.patchType='MeshDepthMaterial';s.colorNode=vec4(0,0,0,1);s.isShadowPassMaterial=true;s.name='ShadowMaterial';s.blending=T.NoBlending;s.fog=false
-      s.onBeforeCompile=depth.onBeforeCompile.bind(depth);s.customProgramCacheKey=()=>'shade'+depth.customProgramCacheKey()+W.NodeMaterial.prototype.customProgramCacheKey.call(s);s.map=depth.map
+      s.onBeforeCompile=depth.onBeforeCompile.bind(depth);s.customProgramCacheKey=()=>'shade'+depth.customProgramCacheKey();s.map=depth.map
       shades.set(depth,s);patchOf(s)
     }
     return s

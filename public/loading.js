@@ -55,6 +55,7 @@ onFrame(101,()=>{
   if(!state)return
   // B1523: past soft only the map tile and the ground are awaited; slow outside services fill in during play.
   const now=performance.now(),ok=cityReady(town.tiles.values(),relaxed(state,now))
+  let draws=false // B1674: this frame draws although the city is not all there yet (precompile.js)
   // B1837: the programs of the first picture, made as the tiles come in; the picture is held back for them.
   if(state.reason==='join'){
     // B1982: not in the very first frame: the sky's light (view.js, later in it) is not in the scene yet, and every program
@@ -62,9 +63,10 @@ onFrame(101,()=>{
     if(!pictured){pictured=current();G.stop=Math.max(G.stop||0,performance.now());return}
     const n=[...town.tiles.values()].filter(t=>t.built).length
     if(n!==seen){seen=n;pictured.add()}
+    if(!ok)draws=pictured.draws()
     if(ok&&!drawable){
       okAt||=now
-      if(now-okAt<pictureWait&&!pictured.ready()){show();G.stop=Math.max(G.stop||0,performance.now());return}
+      if(now-okAt<pictureWait&&!pictured.ready()){show();if(!pictured.draws())G.stop=Math.max(G.stop||0,performance.now());return}
       drawable=true
     }
     // B1982: then the picture itself, a portion at a time (portions.js), and the screen lifts after it.
@@ -80,7 +82,7 @@ onFrame(101,()=>{
   show()
   // The screen covers the view: skip drawing it (main.js, like a hit-stop) until all is built, then draw the
   // last moments underneath so textures and shadows are up before it lifts.
-  if(!state.ready)G.stop=Math.max(G.stop||0,performance.now())
+  if(!state.ready&&!draws)G.stop=Math.max(G.stop||0,performance.now())
 })
 const show=()=>{if(!state.visible){state.visible=true;screen().hidden=false;draw()}}
 let made=null,pictured=null,seen=-1,okAt=0,drawable=false,whole=false

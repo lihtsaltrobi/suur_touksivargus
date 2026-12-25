@@ -10,6 +10,7 @@
 import {WebGLRenderTarget,MeshDepthMaterial} from './vendor/three.module.min.js'
 import {renderer,scene,camera,testApi} from './game.js'
 import {isWebGPU} from './renderer-rules.js'
+import {firstPicture} from './gpu-patient.js'
 import {pending,settled,built,combos,kindOf,relit,meet,castSide} from './precompile-rules.js'
 
 const variants=[]
@@ -86,6 +87,7 @@ export function drawable(pairs,late=20000){
 // The first drawn frame used to ask for all of them at once, after the variants had filled the driver's queue: with an
 // empty shader cache it stood still for up to 10 s. add() makes those of what has come since; ready() is true once the
 // driver has built every program made so far and each has had its first questions (precompile-rules.js meet).
+// B1674: under WebGPU they are made by drawing it (gpu-patient.js); draws(): whether this frame should.
 const met=new WeakSet()
 // B1982: programs that no mesh of the scene has and play needs within seconds: the passes over the picture, the hand with the
 // phone. make() asks for them (renderer.compile); off(make) with a picture as the target, which is part of the program:
@@ -98,13 +100,14 @@ export function off(make){
   try{make()}finally{renderer.setRenderTarget(target)}
 }
 export function current(){
-  if(isWebGPU(renderer))return {add(){},ready:()=>true}
+  if(isWebGPU(renderer))return firstPicture()
   let from=0,soon=false
   const make=f=>{const n=renderer.info.programs.length;f();if(renderer.info.programs.length>n)from=performance.now()+quiet}
   // The states met within seconds of play in the light in use (the cross-fade of the figures and the cars), once the
   // rest is built.
   const near=()=>{for(const v of variants)if(v.alone)compileAs(v.apply);for(const make of passes)make()}
   return {
+    draws:()=>false,
     add(){make(()=>{renderer.compile(scene,camera);casts(scene)})},
     ready:()=>performance.now()>=from&&renderer.info.programs.every(built)&&(soon||(soon=true,make(near),performance.now()>=from))&&meet(renderer.info.programs,met,q=>{q.getUniforms();q.getAttributes();stats.met++}),
   }

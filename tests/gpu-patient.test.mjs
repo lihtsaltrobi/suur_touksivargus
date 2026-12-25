@@ -9,8 +9,9 @@ const src=readFileSync(new URL('../public/gpu-patient.js',import.meta.url),'utf8
 const load=async(kinds=new Map())=>{
   globalThis.__standins={asked:[],standIn(m,frame){globalThis.__standins.asked.push(frame);return kinds.get(m)??null},hasStandIn:m=>kinds.has(m)}
   const text=src.replace("import {patience} from './patient-rules.js'",`import {patience} from '${new URL('../public/patient-rules.js',import.meta.url)}'`).replace("import {standIn,hasStandIn} from './stand-in.js'",'const {standIn,hasStandIn}=globalThis.__standins')
-  return (await import('data:text/javascript,'+encodeURIComponent(text+'\n//'+Math.random()))).gpuPatient
+  return (await import('data:text/javascript,'+encodeURIComponent(text+'\n//'+Math.random())))
 }
+load.whole=load
 const scene={},view={},sun={isOrthographicCamera:true}
 async function stage(kinds){
   const data=new Map(),drawn=[],pending=[],stats={programs:0,held:0,stood:0};let shadows=0
@@ -21,7 +22,7 @@ async function stage(kinds){
   }
   const renderer={backend,info:{frame:7,render:{calls:0}},_renderObjectDirect(object,material,scene,camera){show({object,material,scene,camera,pipeline:{}})}}
   const show=o=>{if(!data.has(o.pipeline))backend.createRenderPipeline(o,null);backend.draw(o,{})}
-  ;(await load(kinds))(renderer,scene,()=>shadows++,stats)
+  ;(await load(kinds)).gpuPatient(renderer,scene,()=>shadows++,stats)
   return {show,drawn,stats,done:async(ok=true)=>{pending.splice(0).forEach(f=>f(ok));await new Promise(r=>setTimeout(r))},shadows:()=>shadows}
 }
 const thing=(o={})=>({object:{},material:{},scene,camera:view,pipeline:{},...o})
@@ -49,10 +50,18 @@ test('a road is drawn with its stand-in meanwhile, which itself never waits',asy
   assert.deepEqual(globalThis.__standins.asked,[7])
   await s.done();s.show(o);assert.equal(s.drawn[1][1],road)
 })
-test('full-screen passes and all behind the loading screen are made at once',async()=>{
-  const s=await stage();s.show(thing({scene:{}}));assert.equal(s.drawn.length,1)
-  patience.on=false;try{s.show(thing())}finally{patience.on=true}
-  assert.equal(s.drawn.length,2)
+test('full-screen passes are made at once in play; behind the loading screen nothing is waited for, a road has no stand-in',async()=>{
+  const road={},s=await stage(new Map([[road,{}]]));s.show(thing({scene:{}}));assert.equal(s.drawn.length,1)
+  patience.on=false;try{s.show(thing({scene:{}}));s.show(thing({material:road}))}finally{patience.on=true}
+  assert.equal(s.drawn.length,1);assert.equal(s.stats.waiting,2);assert.equal(s.stats.stood,0)
+})
+test('the first picture is drawn until it asks for hardly a new pipeline and has them',async()=>{
+  await stage();const m={count:0,waiting:0},q=(await load.whole()).firstPicture(m,3)
+  assert.equal(q.ready(),false);assert.equal(q.draws(),true)
+  m.count=49;m.waiting=49;assert.equal(q.draws(),false);assert.equal(q.ready(),false)
+  m.waiting=0;assert.equal(q.ready(),false);assert.equal(q.draws(),true)
+  m.count=51;m.waiting=2;assert.equal(q.ready(),true) // two more walked in: they come during play
+  q.add();assert.equal(q.ready(),false);assert.equal(q.draws(),true);assert.equal(q.ready(),true);assert.equal(q.draws(),false)
 })
 test('a pipeline that failed is not asked for again and does not stop the frame',async()=>{
   const s=await stage(),o=thing();s.show(o);await s.done(false);s.show(o);s.show(o);assert.equal(s.stats.programs,1)

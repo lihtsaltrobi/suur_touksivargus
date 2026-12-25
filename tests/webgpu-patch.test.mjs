@@ -248,4 +248,9 @@ test('B1674: what the bridge changes to share a program between instanced meshes
   // A state is counted by usedTimes, and a mesh's buffers are read from its nodeAttributes.
   assert.match(three,/r\.usedTimes\+\+,t\.nodeBuilderState=r/);assert.match(three,/t\.usedTimes--,0===t\.usedTimes/)
   assert.match(three,/n\.node&&n\.node\.attribute\?e=n\.node\.attribute/)
+  // The storage buffer of a crowded mesh's matrices: known by .attribute on a copy of the binding, its length not in the text.
+  assert.match(three,/for\(const e of t\.bindings\)r\.bindings\.push\(e\.clone\(\)\)/)
+  assert.match(three,/this\.attribute=t,this\.isStorageBuffer=!0/);assert.match(three,/n>0&&"buffer"===i\.type\?", "\+n:""/)
+  // The pipeline's key asks the object for its geometry's part.
+  assert.match(three,/getPrimitiveTopology\(t,r\),e\.getGeometryCacheKey\(\),e\.clippingContextCacheKey\]\.join\(\)/)
 })
