@@ -11,7 +11,7 @@
 // The HUD and the phone are HTML over the canvas and untouched.
 import {T} from './art.js'
 import {lensBlur} from './bloom.js'
-import {isWebGPU} from './renderer-rules.js'
+import {isWebGPU,drawsFloats} from './renderer-rules.js'
 import {active as scene} from './cutscene.js'
 import {off} from './precompile.js'
 import {lightNow} from './view.js'
@@ -93,7 +93,7 @@ const target=(w,h,type,filter=T.LinearFilter)=>new T.WebGLRenderTarget(w,h,{type
 let pic=null,small=null,wide=null,rings=[],fresh=true,at=0
 function release(){for(const t of [pic,small,wide,...rings])t?.dispose();pic=small=wide=null;rings=[];fresh=true}
 const state={on:false,point:null}
-export const able=()=>!!renderer?.extensions?.has('EXT_color_buffer_float')&&!isWebGPU(renderer)
+export const able=()=>drawsFloats(renderer)
 const filming=()=>phoneApp.open&&phoneApp.app==='camera'
 // Not over a scene of the story, which has a camera and people of its own.
 export const blurring=()=>state.on&&filming()&&!scene()
@@ -101,6 +101,7 @@ export const blurring=()=>state.on&&filming()&&!scene()
 export const soft={amount:0,near:1,far:1}
 // Its four programs at once: those of the passes in between for a picture, the last one for the screen as well.
 export function prepare(){
+  if(isWebGPU(renderer))return // B1676: there a program is made by its first drawing
   const make=m=>{quad.material=m;renderer.compile(flat,eye)},own=renderer.getRenderTarget()
   off(()=>{for(const m of passes)make(m)})
   renderer.setRenderTarget(null)

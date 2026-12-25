@@ -15,8 +15,6 @@ import {spot,quadOf,materialOf,hold as holdSpots,release as releaseSpots,take as
 import {signPixels,inColour} from './sign-atlas-rules.js'
 import {together} from './batch-rules.js'
 import {late,finish} from './build-steps.js'
-import {isWebGPU} from './renderer-rules.js'
-import {renderer} from './game.js'
 export {T}
 export const ink=0x202838, yellow=0xffbc18, mint=0x0ae08b, white=0xfff9e9
 const boxGeo=new T.BoxGeometry(),ballGeo=new T.DodecahedronGeometry(.5),tube=new T.CylinderGeometry(.5,.5,1,12),cone=new T.ConeGeometry(.5,1,8)
@@ -228,8 +226,8 @@ export function dispose(g){
 }
 // B1312: a text that faces the camera (names, bubbles) takes the picture's alpha away where it lies, by which the depth of field
 // (focus.js) leaves it sharp; its colours blend as ever. Its empty corners are left out, or they would hold a depth of their
-// own. The WebGL canvas has no alpha; that of WebGPU has one, so not there.
-const words=map=>new T.SpriteMaterial({map,...isWebGPU(renderer)?{}:{alphaTest:.02,blending:T.CustomBlending,blendSrc:T.SrcAlphaFactor,blendDst:T.OneMinusSrcAlphaFactor,blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.OneMinusSrcAlphaFactor}})
+// own. The canvas has no alpha (renderer.js).
+const words=map=>new T.SpriteMaterial({map,alphaTest:.02,blending:T.CustomBlending,blendSrc:T.SrcAlphaFactor,blendDst:T.OneMinusSrcAlphaFactor,blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.OneMinusSrcAlphaFactor})
 // A text sign of w × h metres: a plane, or with sprite a pill that always faces the camera. B1706: the plane is a spot
 // of the shared sign atlas (sign-atlas.js) and the sprite's canvas is shared by equal sprites, both sized by the
 // sign's size in the world (sign-atlas-rules.js). own: a canvas, texture and material of its own, as every sign had
