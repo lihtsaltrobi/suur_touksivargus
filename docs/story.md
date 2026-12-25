@@ -139,7 +139,7 @@ Robi soov (#23482): kui põhilugu on läbi, läheb mäng edasi nagu GTA Online. 
 - **Suured tööd** (30–40 min, 2–6 inimest): ettevalmistus kolmes osas, siis töö ise. Alguses kolm: praam, kaevandus ja laulukaar uute reeglitega ja raskemalt.
 - **Nädala töö**: kõigile sama, ühine edetabel, vahetub esmaspäeval.
 - **Brigaad brigaadi vastu**: tõuksijaht (ühed viivad, teised püüavad) ja olemasolevad võistlused (lipuvõistlus, kihutamine, köievedu jääl).
-- **Brigaadi asjad**: kaubik, mida saab koos kujundada, ruum, mis täitub mälestusesemetega, tasemed ja vestid. Müügis on ainult välimus, mitte jõud.
+- **Brigaadi asjad**: kaubik, mida saab koos kujundada, ruum, mis täitub mälestusesemetega, tasemed ja vestid. Müügis on ainult välimus; püsivad lisavõimed saab ainult missioonidest.
 - **Kõik missioonid uuesti**, ka raskemalt, ja kaasa saab võtta inimese, kes alles alustab.
 
 Vabad tegevused on avatud ka neile, kelle lugu on pooleli, välja arvatud kohad, mis loo lõpu ära räägiksid. 12 tundi seda ei sisalda.
@@ -160,7 +160,21 @@ Talv: missioonid 12, 13, 22 ja 23 peavad töötama ka suvel. Udu, jää ja lumi 
 
 ## Tasu
 
-Raha tuleb nagu teistest töödest, väikestes summades ja üks kord inimese kohta. Peamine tasu on asjad: brigaadi vest, number 0417, Helve trammikell, Liisi punane mantel, Salme kindad, ja lõpus 0471 oma tõuksina, kes vilgub, kui sulle helistatakse.
+Robi soov (#23484): missioonide eest saab raha ja mõnel harval juhul püsiva lisavõime.
+
+- **Raha** iga missiooni eest, igale osalejale, esimesel korral täies mahus. Uuesti mängides vähem, et üks missioon ei muutuks rahamasinaks. Server maksab, summad on teiste töödega samas suurusjärgus ja pannakse paika pärast I vaatuse proovimängu.
+- **Püsivad lisavõimed**, kogu loo peale viis, igaüks väike ja üks kord inimese kohta:
+
+| Kust | Lisavõime |
+|---|---|
+| 6. Viis minutit vanaema juures | **Salme supp**: elu taastub rahulikus kohas veidi kiiremini |
+| 13. Kakssada meetrit | **Jää kõrv**: jääl ei libise, hoiatav oige on varem kuulda |
+| 16. Pukkide ema | **Rulaadikindel**: kukud löögist harvemini pikali |
+| 24. Kakssada tundi | **0471**: oma tõuks, mille aku kestab kauem ja mis tuleb kutsumise peale |
+| Kõik Salme palved | **Salme kindad**: külmas ei jää aeglasemaks |
+
+- Mängijate omavahelises kakluses lisavõimed ei loe, et uued tulijad ei jääks alla.
+- **Asjad**: brigaadi vest, number 0417, Helve trammikell, Liisi punane mantel.
 
 ## Järjekord
 
