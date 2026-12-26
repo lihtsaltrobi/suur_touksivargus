@@ -7,5 +7,7 @@ export const SHORT=1 // ms a step may have run before late() says so
 let start=0
 export const begin=()=>{start=performance.now()} // before every step (construct())
 export const late=()=>performance.now()-start>SHORT
+// In a worker nobody waits for the thread: a job's steps run on to its end.
+export const whole=()=>{start=Infinity}
 // A paused job done at once, for whoever needs its result now.
 export function finish(job){for(;;){const {done,value}=job.next();if(done)return value}}

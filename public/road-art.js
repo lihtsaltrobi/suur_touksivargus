@@ -18,15 +18,15 @@ import {habit as walkerHabit,shown as habitShown,pose as habitPose,into as restI
 import {joins as joinsGroup,outward as awayFromRoad,swing as companySwing,spot as companySpot,pull as companyPull,towards as companyEase,every as companyEvery} from './company-rules.js'
 import {waterbed} from './sea.js'
 import {growVerge} from './verges.js'
-import {edges} from './road-joins.js'
 import {flareAt} from './street-edge-rules.js' // B1746
 import {nearbyTraffic,nearbyPeople,clearance,sidestep,patience,detour,ahead} from './spacing.js'
 import {nearby} from './rail.js'
-import {terrain,pavement} from './streets.js'
+import {terrain,crossingsAt} from './streets.js'
+import {laying,laid} from './road-mesh.js' // B1982
 import {late} from './build-steps.js'
 import {mud} from './winter.js'
 import {now as today} from './season.js'
-import {networking,edgeBetween,walk as route,drive,laneMarks,sampler,bodywork,country} from './traffic.js'
+import {networking,edgeBetween,walk as route,drive,sampler,bodywork,country} from './traffic.js'
 import {exotics} from './car-mix-rules.js' // B1884
 import {surveying} from './rounds.js'
 import {tyreEffect} from './tyres.js'
@@ -56,7 +56,6 @@ import {onLot as puhvetYard} from './puhvet-rules.js'
 import {onSquare} from './jogeva-rules.js'
 import {covers as onLandmark} from './landmark-rules.js'
 import {rings,parkable} from './parking.js'
-import {linesOf} from './car-parks-rules.js'
 import {fillers} from './roadway.js'
 import {roadLamps} from './road-lamps.js'
 import {hulls} from './thing-rules.js'
@@ -65,7 +64,6 @@ import {mount,parkedAs} from './cycle-rules.js'
 import {roll} from './cycle-pose.js'
 import {solid,inside,distance} from './shapes.js'
 import {kept,clearVerge} from './clearings.js'
-import {bends} from './road-bends.js'
 import {carsOn} from './busy-rules.js'
 import {adBoards} from './ads.js'
 import {posters} from './posters.js'
@@ -122,7 +120,10 @@ function stationStreet(t,streets){
   return best
 }
 export function* roads(t,heightAt,stolen,fallen,walls,watched){
-  const surface=pavement(t),sites=[],streets=yield* networking([...t.ways,...t.reach||[],...t.beyond||[]],t.bans||[]),loops=rings(t.ways)
+  // B1982: the streets' surface is laid by a tile worker meanwhile, and put up below (road-mesh.js).
+  // B1451: the locomotive's stub is on its plinth, not on the ground.
+  const paved=yield* laying(t,t.rails.filter(line=>!stub(line)),(x,z)=>!waterbed(t,x,z)&&!t.solids.some(b=>inside(b,x,z,.4)))
+  const surface=crossingsAt(t),sites=[],streets=yield* networking([...t.ways,...t.reach||[],...t.beyond||[]],t.bans||[]),loops=rings(t.ways)
   let index=0,crowdHere=0,left=0
   const begun=()=>t.traffic.length+left // B1921: walkers left out on a slower tier count as well
   const mupoNext=patrols(t.x,t.z) // B1463
@@ -155,21 +156,8 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
   for(const r of t.signRules)for(const q of r.points)q.y=terrain(t,q.x,q.z)+.08
   yield
   yield* laneIndex(t,streets) // B1191: where cars may change lanes (overtake.js)
-  // B1361: many tracks converge by the station. Let the frame end between lines.
-  for(const line of t.rails){yield;if(!stub(line))yield* surface.rail(line)} // B1451: the locomotive's stub is on its plinth
-  for(const line of t.trams){yield;yield* surface.tram(line)}
-  yield
   if(t.ways.some(w=>w.width>=5))yield* surveying(streets,5) // B1441: the rounds cars can drive
   yield
-  // B959; B1538: and the kerbs and hedge strips of the car parks, as blocks of the surface.
-  for(const {ring,row,blocks,lines,nose} of t.lots||[]){yield;if(ring)surface.lot(ring);else if(lines)surface.bays(lines,nose);else if(row)surface.bays(linesOf(row),row.nose);else for(const b of blocks)surface.block(...b)}
-  yield
-  yield* surface.forks() // B1837: which streets run into which, before the first is laid
-  const trims=yield* bends(t,surface)
-  for(const f of t.forks||[])if(Math.max(Math.abs(f.at[0]-t.x),Math.abs(f.at[1]-t.z))<165){if(late())yield;surface.fork(f)}
-  yield* surface.islands(t.medians?.islands) // B1746
-  yield* surface.corners((x,z)=>!waterbed(t,x,z)&&!t.solids.some(b=>inside(b,x,z,.4))) // B1964
-  yield* surface.crossingSteps() // B1539: zebra crossings and stop lines at the junctions
   // Stand-in houses until the tile's buildings load, on its address points and free land (B951).
   if(!t.blocks){
     const own=(x,z)=>Math.round(x/300)*300===t.x&&Math.round(z/300)*300===t.z
@@ -191,12 +179,9 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
   }
   for(const way of t.ways){
     yield
-    const {line,width}=way,marks=laneMarks(way),cls=roadClass(way) // B1192
+    const {line,width}=way,cls=roadClass(way) // B1192
     // Scooters stand every 45 m or so along a street, however its line is cut up.
     let along=0,nextBolt=20,run=0
-    const [trimStart,trimEnd]=trims.get(way)||[0,0],total=line.reduce((s,p,k)=>k?s+Math.hypot(p[0]-line[k-1][0],p[1]-line[k-1][1]):0,0)
-    surface.arrows(way,trimStart,total-trimEnd) // B1418
-    let laid=0
     for(let k=1;k<line.length;k++){
       const [x,z]=line[k-1],[u,v]=line[k],len=Math.hypot(u-x,v-z)
       if(len<.1)continue
@@ -208,10 +193,8 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
         const d=len/count*(j+.5),p=point(d)
         const [X,Z]=p
         if(Math.max(Math.abs(X-t.x),Math.abs(Z-t.z))>165)continue
-        if(++laid%6===0)yield // B1730: a long street with its pavements took 10 ms in one go
-        surface.add(point,d,len/count,width,trimStart-along,total-trimEnd-along,way,marks,edges(way,along+d),along)
-        surface.cycle(point,d,len/count,way,along+d,trimStart-along,total-trimEnd-along,edges(way,along+d)) // B1447
         if(!own(p))continue
+        if(late())yield
         if(width>=3&&sites.length<240){
           const side=(Math.floor(X+Z)&1)?1:-1
           sites.push([...point(d,side*(width/2+(width>=6?4.25:2.4))),a])
@@ -623,7 +606,7 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
     }
   }
   yield
-  yield* steps(t,'teekate',surface.build(),{keep:true}) // B1979: each under a guard (tile-guard.js)
+  yield* steps(t,'teekate',laid(t,paved),{keep:true}) // B1979: each under a guard (tile-guard.js)
   yield
   yield* steps(t,'tänavasildid',streetSigns(t,inside,distance,streets))
   yield

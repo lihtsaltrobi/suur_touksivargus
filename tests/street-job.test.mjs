@@ -1,0 +1,101 @@
+// B1982: a tile's streets laid as a job of plain data (street-job-rules.js): the same arrays after the copy to a tile
+// worker as on the page, all it imports free of three.js, and the mesh put up from what a worker or the page laid.
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+import {T} from '../public/art.js'
+import {shade,clamp,smoothstep} from '../public/plain-math.js'
+import {joinStreets} from '../public/tile-prep-rules.js'
+import {prepare,followStreets,carrier} from '../public/grades.js'
+import {streetData,layStreets,buffersOf} from '../public/street-job-rules.js'
+import {laying,laid} from '../public/road-mesh.js'
+import {streets} from '../public/tile-pool.js'
+import {finish} from '../public/build-steps.js'
+import {now} from '../public/season.js'
+
+const way=(line,width,more={})=>({line,width,name:'Proovi',surface:'asphalt',...more})
+function tile(){
+  const ways=[way([[-150,0],[-20,4],[150,0]],9),way([[0,-150],[0,150]],7),way([[-150,40],[-60,44],[40,60]],2.4),way([[60,-150],[80,-20],[150,60]],5,{oneway:true}),
+    way([[-150,-60],[150,-60]],9,{bridge:true})]
+  const t={x:0,z:0,...joinStreets([...ways,way([[150,0],[300,-20]],9)],ways.length,[],[0,0]),grid:Array.from({length:289},(_,i)=>16+Math.sin(i/9)*2)}
+  t.grades=prepare([{kind:'deck',line:[[-150,-60,24],[0,-60,25],[150,-60,24]],width:12}],14.8)
+  for(const k of ['areas','crossings','ponds'])t[k]=[]
+  Object.assign(t,{rails:[[[-150,100],[150,110]]],trams:[[[-150,1],[-20,5],[150,1]]],stops:[[30,8]],decks:[],lie:null,props:[],g:new T.Group()})
+  t.solids=[{line:[[20,9],[40,9],[40,25],[20,25],[20,9]],minX:20,maxX:40,minZ:9,maxZ:25,kind:'woodhouse',h:9,roofAt:()=>9},{x:1,z:2,w:1,d:1,h:3,a:0,c:1,s:0}]
+  t.lots=[{ring:[[-100,70],[-60,70],[-60,95],[-100,95]]},{row:{x:-95,z:75,a:0,n:4,pitch:2.5,tail:false,along:[1,0],nose:[0,-1]}},{blocks:[[-80,72,1,.14,.2,4,0,0xa8a7a2,.8]]}]
+  return t
+}
+const triangulate=ring=>T.ShapeUtils.triangulateShape(ring.map(([x,z])=>new T.Vector2(x,z)),[])
+const data=(t,season='summer')=>finish(streetData(t,{free:x=>x<50,triangulate,snow:season==='winter',season}))
+const arrays=s=>[...s.attributes.map(a=>a[2]),s.index,s.normals]
+
+test('B1982 the streets come out the same after the copy to a worker, in summer and in winter',()=>{
+  const seasons=[]
+  for(const season of ['summer','winter']){
+    const job=data(tile(),season),here=finish(layStreets(job)),there=finish(layStreets(structuredClone(job)))
+    assert.ok(here.surface.attributes[0][2].length>9000)
+    assert.deepEqual(there,here)
+    assert.equal(new Set(buffersOf(here)).size,10)
+    seasons.push(here.surface.attributes[0][2].length)
+  }
+  assert.notEqual(seasons[0],seasons[1],'the plough\'s banks')
+  now.season='summer'
+})
+test('B1982 the worker answers a streets message with the arrays, handed over and not copied',async()=>{
+  const sent=[]
+  globalThis.self={postMessage:(m,transfer)=>sent.push([m,transfer])}
+  try{
+    await import('../public/tile-worker.js')
+    const job=data(tile())
+    await self.onmessage({data:structuredClone({id:7,streets:job})})
+    const [[m,transfer]]=sent
+    assert.equal(m.id,7);assert.equal(m.error,undefined)
+    assert.deepEqual(arrays(m.data.surface),arrays(finish(layStreets(job)).surface))
+    assert.deepEqual(new Set(transfer),new Set(arrays(m.data.surface).map(a=>a.buffer)))
+    await self.onmessage({data:{id:8,streets:{}}})
+    assert.equal(sent[1][0].id,8);assert.ok(sent[1][0].error);assert.equal(sent[1][0].data,undefined)
+  }finally{delete globalThis.self}
+})
+test('B1982 without a worker, or when it failed, the page lays the streets itself and puts the one mesh up',()=>{
+  const t=tile(),work=finish(laying(t,t.rails,()=>true))
+  assert.ok(work.done);assert.equal(work.data,null) // Node has no Worker
+  finish(laid(t,work))
+  assert.equal(t.g.children.length,1)
+  const geo=t.g.children[0].geometry,want=finish(layStreets(work.job))
+  for(const [name,size,array] of want.surface.attributes){assert.deepEqual(geo.attributes[name].array,array);assert.equal(geo.attributes[name].itemSize,size)}
+  assert.deepEqual(geo.index.array,want.surface.index)
+  assert.deepEqual(t.props,want.props)
+  // What a worker brought is put up as it is.
+  const u=tile();finish(laid(u,{done:true,data:want}))
+  assert.equal(u.g.children[0].geometry.attributes.position.array,want.surface.attributes[0][2])
+  assert.ok(streets({}).done)
+})
+test('B1982 the page waits for a worker at work, and no longer than its time',()=>{
+  const t=tile(),job=data(t),work={done:false,data:null,job,late:performance.now()+1e6},steps=laid(t,work)
+  assert.equal(steps.next().value,'wait');assert.equal(steps.next().value,'wait')
+  work.late=0
+  finish(steps)
+  assert.equal(t.g.children.length,1)
+})
+test('B1982 a ramp that followed its street is still made for it where nobody asked before the copy',()=>{
+  const street=way([[0,0],[40,0],[80,0]],7),grades=prepare([{kind:'deck',ramp:true,line:[[0,0,20],[40,0,18],[80,0,16]],width:9}],14.8)
+  const moved={...street,line:[[0,3],[40,3],[80,3]],mapped:street.line}
+  followStreets(grades,[moved])
+  assert.ok(Math.abs(grades[0].line[0][1]-3)<1e-9)
+  assert.ok(carrier(grades,moved))
+  const copy=structuredClone({grades,moved})
+  assert.equal(carrier(copy.grades,copy.moved),copy.grades[0])
+})
+test('B1982 colours and clamps are three.js\'s own to the bit',()=>{
+  for(let k=0;k<3000;k++){const hex=k*5591&0xffffff,{r,g,b}=new T.Color(hex);assert.deepEqual(shade(hex),{r,g,b})}
+  for(const x of [-3,0,.2,.5,.99,1,4]){assert.equal(clamp(x,0,1),T.MathUtils.clamp(x,0,1));assert.equal(smoothstep(x,.1,.9),T.MathUtils.smoothstep(x,.1,.9))}
+})
+test('B1982 the tile worker loads neither three.js nor anything that needs the page',()=>{
+  const seen=new Set(),queue=[new URL('../public/tile-worker.js',import.meta.url).href]
+  while(queue.length){
+    const f=queue.pop();if(seen.has(f))continue;seen.add(f)
+    assert.doesNotMatch(f,/vendor|\/art\.js|\/game\.js/)
+    for(const m of readFileSync(new URL(f),'utf8').matchAll(/^(?:import|export)[^\n]*?from\s*'([^']+)'|^import\s*'([^']+)'/gm))queue.push(new URL(m[1]||m[2],f).href)
+  }
+  assert.ok(seen.size>40)
+})

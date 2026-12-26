@@ -6,7 +6,7 @@ import {gunzipSync} from 'node:zlib'
 import {layout,rows as pack,clash} from '../tools/parking-layout.mjs'
 import {rowsOf,places,linesOf,islands,strip,hedges,rims} from '../public/car-parks-rules.js'
 import {T} from '../public/art.js'
-import {pavement} from '../public/streets.js'
+import {pavement} from '../public/road-mesh.js'
 
 const square=(w,d,x=0,z=0)=>[[x,z],[x+w,z],[x+w,z+d],[x,z+d],[x,z]]
 const turned=(ring,a)=>ring.map(([x,z])=>[x*Math.cos(a)-z*Math.sin(a),x*Math.sin(a)+z*Math.cos(a)])

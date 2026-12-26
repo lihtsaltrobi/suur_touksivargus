@@ -1,0 +1,72 @@
+// B1982: a tile's streets, its rails and car parks laid as one job of plain data: the road surface with its kerbs, paint
+// and pavements (streets.js streetSurface) as finished vertex arrays. It was over half of what a tile's build takes of
+// the page's thread. A tile worker does it (tile-worker.js) while the page makes the cars and walkers; without workers
+// the page does the same, in steps (road-mesh.js laid()).
+import {streetSurface,cornerFans,footing} from './streets.js'
+import {bends} from './road-bends.js'
+import {edges} from './road-joins.js'
+import {laneMarks} from './traffic.js'
+import {linesOf} from './car-parks-rules.js'
+import {floorAt} from './linnahall-rules.js'
+import {now as season} from './season.js'
+import {late} from './build-steps.js'
+
+// What the surface is laid from. Everything goes in one message, so what is one object here is one there as well (a fork's
+// way, a crossing's). A house only by its outline: the rest of it has functions.
+const plan=b=>({line:b.line,minX:b.minX,maxX:b.maxX,minZ:b.minZ,maxZ:b.maxZ,kind:b.kind})
+export function* streetData(t,{rails=t.rails||[],free,triangulate,snow,season}){
+  const data={snow,season,tracks:rails}
+  for(const key of ['x','z','ways','reach','forks','areas','grades','grid','lie','ponds','decks','crossings','stops','rails','trams','fine','fineOf','fineFor','fineBy'])data[key]=t[key]
+  if(t.medians)data.medians={islands:t.medians.islands} // not its index: the surface asks nothing of it, and it is the heaviest to send
+  yield
+  data.solids=(t.solids||[]).filter(b=>b.line?.length>2&&b.minX!=null&&!b.beyond&&!b.parkHouse).map(plan)
+  data.lots=[]
+  for(const l of t.lots||[]){if(late())yield;data.lots.push(l.ring?{ring:l.ring,triangles:triangulate(l.ring)}:l.lines?{lines:l.lines,nose:l.nose}:l.row?{lines:linesOf(l.row),nose:l.row.nose}:{blocks:l.blocks})}
+  // Whether each corner may be rounded: the page knows the water and all that stands there.
+  data.free=[]
+  for(const {at} of yield* cornerFans(t)){if(late())yield;data.free.push(free(...at))}
+  yield
+  return data
+}
+// {surface: streets.js build(), props: what the gardens put up}
+export function* layStreets(data){
+  // A worker has no season of its own.
+  if(season.season!==data.season)season.season=data.season
+  // B2001: Linnahall is ground too, under a tram. No snow kicker lies on a track.
+  const t={...data,props:[],height(x,z,y,heading){return floorAt(x,z,y,heading,footing(this,x,z,y,heading),!!this.grid)}}
+  const surface=streetSurface(t,{snow:data.snow})
+  for(const line of data.tracks){yield;yield* surface.rail(line)}
+  for(const line of t.trams||[]){yield;yield* surface.tram(line)}
+  // B959; B1538: and the kerbs and hedge strips of the car parks, as blocks of the surface.
+  for(const {ring,triangles,blocks,lines,nose} of t.lots){yield;if(ring)surface.lot(ring,triangles);else if(lines)surface.bays(lines,nose);else for(const b of blocks)surface.block(...b)}
+  yield
+  yield* surface.forks() // B1837: which streets run into which, before the first is laid
+  const trims=yield* bends(t,surface)
+  for(const f of t.forks||[])if(Math.max(Math.abs(f.at[0]-t.x),Math.abs(f.at[1]-t.z))<165){if(late())yield;surface.fork(f)}
+  yield* surface.islands(t.medians?.islands) // B1746
+  yield* surface.corners((x,z,k)=>data.free[k]) // B1964
+  yield* surface.crossingSteps() // B1539: zebra crossings and stop lines at the junctions
+  for(const way of t.ways){
+    yield
+    const {line,width}=way,marks=laneMarks(way),[trimStart,trimEnd]=trims.get(way)||[0,0],total=line.reduce((s,p,k)=>k?s+Math.hypot(p[0]-line[k-1][0],p[1]-line[k-1][1]):0,0)
+    surface.arrows(way,trimStart,total-trimEnd) // B1418
+    let along=0
+    for(let k=1;k<line.length;k++){
+      const [x,z]=line[k-1],[u,v]=line[k],len=Math.hypot(u-x,v-z)
+      if(len<.1)continue
+      const dx=(u-x)/len,dz=(v-z)/len,point=(d,side=0)=>[x+dx*d+dz*side,z+dz*d-dx*side],count=Math.ceil(len/10)
+      for(let j=0;j<count;j++){
+        const d=len/count*(j+.5),p=point(d)
+        if(Math.max(Math.abs(p[0]-t.x),Math.abs(p[1]-t.z))>165)continue
+        if(late())yield // B1730: a long street with its pavements took 10 ms in one go
+        surface.add(point,d,len/count,width,trimStart-along,total-trimEnd-along,way,marks,edges(way,along+d),along)
+        surface.cycle(point,d,len/count,way,along+d,trimStart-along,total-trimEnd-along,edges(way,along+d)) // B1447
+      }
+      along+=len
+    }
+  }
+  yield
+  return {surface:yield* surface.build(),props:t.props}
+}
+// The buffers of what a job gives, to be handed over instead of copied.
+export const buffersOf=({surface})=>surface?[...surface.attributes.map(a=>a[2].buffer),surface.index.buffer,surface.normals.buffer]:[]

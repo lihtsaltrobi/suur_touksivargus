@@ -164,5 +164,5 @@ test('B1234, B1235 the shared wall, street-thing, facade-part and street materia
   assert.match(src('prims-art.js'),/worn\(grimed,'thing'\)/)
   assert.match(src('prims-art.js'),/setAttribute\('wearShape'/)
   assert.match(src('facade-kits.js'),/worn\(varied\(wetted\(grimy\(m\),'building'\),'building'\),'kit'\)/)
-  assert.match(src('streets.js'),/worn\(varied\(roadPaint,'road'\),'road'\)/)
+  assert.match(src('road-mesh.js'),/worn\(varied\(roadPaint,'road'\),'road'\)/)
 })

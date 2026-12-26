@@ -2,7 +2,8 @@
 // walls, each 2 m piece from below the lower ground to the coping on the higher one, with a railing and a collider
 // where the drop is over 1.2 m (the sunken ramp down to the Kaarli pst underpass).
 import {box} from './art.js'
-import {pavement,datum} from './streets.js'
+import {datum} from './streets.js'
+import {pavement} from './road-mesh.js'
 import {solid} from './shapes.js'
 
 // Grey granite setts, darker down the sunken ramp (the last ring).

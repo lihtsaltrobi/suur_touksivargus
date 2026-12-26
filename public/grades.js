@@ -310,7 +310,7 @@ export function madeFor(g,way){
   let is=ways.get(way)
   if(is===undefined){
     const line=(way.mapped||way.line||[]).map(([x,z])=>[x,z,0,0])
-    ways.set(way,is=way.width>=4&&!way.bridge&&!way.passage&&g.line.every(([x,z])=>nearest(line,x,z)?.d<1.2))
+    ways.set(way,is=way.width>=4&&!way.bridge&&!way.passage&&(g.planned||g.line).every(([x,z])=>nearest(line,x,z)?.d<1.2))
   }
   return is
 }
@@ -328,7 +328,7 @@ export function followStreets(grades,ways){
     if(Math.abs(b-a)<total*.7||Math.abs(b-a)>total*1.4)continue
     const at=(l,v)=>{let k=1;while(k<l.length-1&&l[k][3]<v)k++;const [p,q]=[l[k-1],l[k]],f=q[3]>p[3]?(v-p[3])/(q[3]-p[3]):0;return p.map((e,i)=>e+(q[i]-e)*f)}
     const f=[...old.map(p=>p[3]/total),...line.map(p=>(p[3]-a)/(b-a)).filter(v=>v>0&&v<1)].sort((p,q)=>p-q).filter((v,k,l)=>!k||v-l[k-1]>.2/total)
-    s=0
+    s=0;g.planned=old // B1982: madeFor() goes by it, also in a tile worker, which has not asked before
     g.line=f.map(v=>{const [x,z]=at(line,a+(b-a)*v);return [x,z,at(old,v*total)[2],0]}).map((p,k,l)=>{if(k)s+=Math.hypot(p[0]-l[k-1][0],p[1]-l[k-1][1]);p[3]=s;return p})
     g.length=s;g.abut=[s+1,s+1]
     const xs=g.line.map(p=>p[0]),zs=g.line.map(p=>p[1]);g.box=[Math.min(...xs),Math.min(...zs),Math.max(...xs),Math.max(...zs)]

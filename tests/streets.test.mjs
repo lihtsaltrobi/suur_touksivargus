@@ -1,7 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {T,dispose} from '../public/art.js'
-import {terrain,pavement,within} from '../public/streets.js'
+import {terrain,within} from '../public/streets.js'
+import {pavement} from '../public/road-mesh.js'
 
 function tile(x){
   const t={x,z:0,g:new T.Group(),

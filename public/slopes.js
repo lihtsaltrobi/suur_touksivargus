@@ -1,7 +1,7 @@
 // The ski slopes in the world (B845): snow on the real pistes, lifts, a rental hut,
 // and the player's skis, snowboard and lift rides. The rules live in ski.js.
 import {box,cyl,group,sign,ink} from './art.js'
-import {pavement} from './streets.js'
+import {pavement} from './road-mesh.js'
 import {T} from './art.js'
 import {areas,along,liftAt,seat,station,onSnow,nearestArea,glide,skiing,fresh,surfaceAt} from './ski.js'
 import {pack,unpack,poseAt} from './ski-tricks-rules.js'

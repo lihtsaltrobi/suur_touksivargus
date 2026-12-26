@@ -10,7 +10,7 @@ export function season(date=new Date()){
 // and a weather station may change (climate.js). Node tests see open water unless they say otherwise.
 // B891: localStorage.season (a test override) forces one, as checks of winter streets need.
 // The Christmas market and gifts go by the real date all the same (market-rules.js).
-const forced=typeof document==='undefined'?'summer':localStorage.getItem('season')
+const forced=typeof document==='undefined'?'summer':globalThis.localStorage.getItem('season')
 export const now={season:seasons[forced]?forced:seasonAt(Date.now())}
 // B1727: the server's shared climate (weather stations, server/climate.mjs) changes it while the game runs. Each of
 // onSeason's functions hears the new season after now.season holds it (snow, ice, trees: winter.js, climate.js).

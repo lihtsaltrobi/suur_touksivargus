@@ -1,7 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {T} from '../public/art.js'
-import {pavement,datum} from '../public/streets.js'
+import {datum} from '../public/streets.js'
+import {pavement} from '../public/road-mesh.js'
 import {kinds} from '../public/cycle-ways-rules.js'
 
 function areas(roads,tile={}){

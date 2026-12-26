@@ -1,10 +1,6 @@
-import {T} from './art.js'
-import {snowy,cover as seasonCover} from './winter.js'
+// B1982: pure since then: a tile worker lays a tile's streets with it (street-job-rules.js); their mesh is made in road-mesh.js.
+import {clamp,smoothstep,shade} from './plain-math.js'
 import {bankSections,bankMesh,BANK} from './snow-bank-rules.js'
-import {varied} from './material-variety.js'
-import {worn} from './wear.js'
-import {wetted} from './wet.js'
-import {stands} from './stand-in.js'
 import {junctionSteps,around} from './junctions.js'
 import {fillet,gaps as cornersOf} from './corner-rules.js'
 import {surface,shape,graded,carrier,abutment,common,decks,nearest,walks,deckAlong,yards} from './grades.js'
@@ -33,7 +29,7 @@ import {onCanal} from './anne-beach-rules.js'
 import {oldTownAt,cobbled,pavementKind,footwayKind,pavementCode,bikeWidth,COBBLES,PAVING} from './ground-detail-rules.js'
 import {slab} from './props-rules.js'
 import {late,finish} from './build-steps.js'
-import {vertexNormals} from './vertex-normals.js'
+import {normalsOf} from './vertex-normals-rules.js'
 
 const step=300/16,coarse=step
 export const datum=14.8 // Toompuiestee DTM at the office, in metres above sea level.
@@ -43,7 +39,7 @@ export function terrain(tile,x,z){
   // A tile with a measured crossing or water (B1743): its finer ground mesh (city.js), shaped at each vertex, so what
   // is laid on the ground meets the mesh between vertices too.
   if(tile.fineOf!==tile.grid||tile.fineFor!==tile.grades||tile.fineBy!==tile.lie)Object.assign(tile,{fine:new Float32Array(97*97).fill(NaN),fineOf:tile.grid,fineFor:tile.grades,fineBy:tile.lie})
-  const u=T.MathUtils.clamp((x-tile.x+150)/fine,0,96),v=T.MathUtils.clamp((z-tile.z+150)/fine,0,96)
+  const u=clamp((x-tile.x+150)/fine,0,96),v=clamp((z-tile.z+150)/fine,0,96)
   const i=Math.min(95,Math.floor(u)),j=Math.min(95,Math.floor(v)),a=u-i,b=v-j
   return a+b<=1 ? shaped(tile,i,j)*(1-a-b)+shaped(tile,i+1,j)*a+shaped(tile,i,j+1)*b
     : shaped(tile,i+1,j+1)*(a+b-1)+shaped(tile,i+1,j)*(1-b)+shaped(tile,i,j+1)*(1-a)
@@ -91,7 +87,7 @@ export const railHeight=(tile,x,z)=>{
 // The elevation model alone.
 function model(tile,x,z){
   if(!tile.grid)return 0
-  const u=T.MathUtils.clamp((x-tile.x+150)/step,0,16),v=T.MathUtils.clamp((z-tile.z+150)/step,0,16)
+  const u=clamp((x-tile.x+150)/step,0,16),v=clamp((z-tile.z+150)/step,0,16)
   const i=Math.min(15,Math.floor(u)),j=Math.min(15,Math.floor(v)),a=u-i,b=v-j
   // Match PlaneGeometry's diagonal exactly, including slopes at the plaza.
   return a+b<=1 ? level(tile,i,j)*(1-a-b)+level(tile,i+1,j)*a+level(tile,i,j+1)*b
@@ -100,7 +96,7 @@ function model(tile,x,z){
 // The model's height at a node of its grid, flat round the plaza.
 function level(tile,i,j){
   const x=tile.x-150+i*step,z=tile.z-150+j*step,h=tile.grid[j*17+i]-datum
-  return x>=90||x<=-90||z>=90||z<=-90?h:h*T.MathUtils.smoothstep(Math.hypot(x,z),32,90)
+  return x>=90||x<=-90||z>=90||z<=-90?h:h*smoothstep(Math.hypot(x,z),32,90)
 }
 
 // The height of a bridge deck at a point, or null off every bridge. A deck
@@ -131,7 +127,7 @@ function span(way,tile,x,z,reach=way.width/2+.8){
   for(let i=1;i<line.length;i++){
     const [ax,az]=line[i-1],[bx,bz]=line[i],dx=bx-ax,dz=bz-az,len2=dx*dx+dz*dz
     if(len2<.01)continue
-    const f=T.MathUtils.clamp(((x-ax)*dx+(z-az)*dz)/len2,0,1),d=Math.hypot(x-ax-dx*f,z-az-dz*f)
+    const f=clamp(((x-ax)*dx+(z-az)*dz)/len2,0,1),d=Math.hypot(x-ax-dx*f,z-az-dz*f)
     if(d<best||d===best&&s<0){best=d;s=cum[i-1]+(cum[i]-cum[i-1])*f}
   }
   if(s<0)return null
@@ -311,6 +307,13 @@ export function tramHeight(tile,x,z,y){
   return footing(tile,x,z,y)
 }
 
+// B978: every crossing round the tile (crossings-rules.js merge), by way, with its middle and heading, for the lights, the
+// signs, the walkers and the traffic that gives way (road-art.js); and the carriageways' asphalt (asphalt()).
+export function crossingsAt(t){
+  const {under,zebras}=kerbs(t)
+  return {zebras(){const by=new Map();for(const z of zebras){const l=by.get(z.way);if(l)l.push(z);else by.set(z.way,[z])}return [...by.values()].flat()},under:(x,z,self,margin,skip)=>under(x,z,self,margin,skip)}
+}
+
 // Cut a strip at the same grid edges as the terrain. No flat highway slabs
 // floating above steep streets or disappearing inside a hill.
 function clip(poly,distance){
@@ -415,8 +418,6 @@ export function mitre([x,z],from,to,r1,r2){
   if(!r1)return [[[x,z],at(n1,r2),at(nb,r2*m),at(n2,r2)]]
   return [[at(n1,r1),at(n1,r2),at(nb,r2*m),at(nb,r1*m)],[at(nb,r1*m),at(nb,r2*m),at(n2,r2),at(n2,r1)]]
 }
-const roadPaint=wetted(snowy(new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,flatShading:true}),'road'),'road') // B1244: wet after rain
-stands(worn(varied(roadPaint,'road'),'road'),'road') // B1236, B1237: asphalt and paving laid in other years; B1234, B1235: wheel tracks, worn kerbs
 // B891: what winter does to each vertex: -1..1 across a carriageway (wheel tracks, kerb banks),
 // 3 a marking under slush, 5 a pavement under light snow, 9 untouched (rails, pistes).
 // 3.5 is paint that covers the surface under it and 7 a swept cycle path (B1447).
@@ -500,6 +501,38 @@ export function arrowShape(letters){
   }
   return out
 }
+// B1618: whether a way's pavements and kerbs stand on the kerb's lift: not a bridge's, nor a measured deck's (B958).
+const raisedOn=t=>{const onGrades=t.grid&&t.grades?.length?t.grades:null;return way=>!!way&&!way.bridge&&!(onGrades&&carrier(onGrades,way))}
+// B1964: whether arm a of junction j has a pavement on the side of arm b, a few metres past b's edge.
+const pavedSide=(a,b,j)=>{
+  const way=a.way
+  if(way.width<6||!look(way).paved)return false
+  let s=0,best=Infinity,at=0,sign=1
+  for(let k=1;k<way.line.length;k++){
+    const [x,z]=way.line[k-1],[u,v]=way.line[k],len=Math.hypot(u-x,v-z)
+    if(len<.1){s+=len;continue}
+    const dx=(u-x)/len,dz=(v-z)/len,f=Math.max(0,Math.min(len,(j.x-x)*dx+(j.z-z)*dz)),run=dx*a.dx+dz*a.dz,d=Math.hypot(x+dx*f-j.x,z+dz*f-j.z)+(1-Math.abs(run))
+    if(d<best){best=d;at=s+f;sign=run<0?-1:1}
+    s+=len
+  }
+  const side=(b.dx*a.dz-b.dz*a.dx)*sign>0?8:4
+  return (edgesAt(way,Math.max(0,Math.min(s,at+sign*(b.width/2+3))))&side)!==0
+}
+// B1964: the corners of the junctions this tile owns that are rounded with asphalt, neither road having a pavement there
+// (corner-rules.js): {j, a, b, f: the fillet, at: the middle of its arc}. Not on a bridge or a deck, or in a fork's entry.
+export function* cornerFans(t){
+  const raised=raisedOn(t),out=[]
+  for(const j of kerbs(t).junctions){
+    if(Math.round(j.x/300)*300!==t.x||Math.round(j.z/300)*300!==t.z)continue
+    if(late())yield
+    for(const [a,b] of cornersOf(j.arms||none)){
+      if(!raised(a.way)||!raised(b.way)||pavedSide(a,b,j)||pavedSide(b,a,j))continue
+      const f=fillet([j.x,j.z],a,b)
+      if(f)out.push({j,a,b,f,at:f.arc[f.arc.length>>1]})
+    }
+  }
+  return out
+}
 // How high over the ground a ramp's side is taken for a wall, not an open span, metres.
 const RAMP=4.5
 // The part of a convex polygon that lies inside, cut along the edge itself: [polygons]. Halved first where the edge runs
@@ -526,7 +559,8 @@ export function within(poly,inside,least=.5){
 // B957: the centres and radii of up to two junction patches a piece of road lies in (radius 0: none).
 const away=[0,0,0,0,0,0],patches=hits=>[...hits[0]||[0,0,0],...hits[1]||[0,0,0]]
 // B1668: snow: whether the plough's banks are laid along the kerbs (winter; the season is set once at load, season.js).
-export function pavement(t,{snow=seasonCover.snow.value>0}={}){
+// triangulate(ring): the triangles of a ring as its corners' numbers, for whoever lays a lot or a field (road-mesh.js).
+export function streetSurface(t,{snow=false,triangulate}={}){
   // Each vertex: position 3, colour 3, slush, meet 4, reach 2, kind, run, rank. row: one of them, filled again and again.
   const faces=[],mesh=vertexList([3,3,1,4,2,1,1,1]),row=new Float64Array(16)
   const layers=new Map(),grids=new Map()
@@ -814,11 +848,10 @@ export function pavement(t,{snow=seasonCover.snow.value>0}={}){
   const on=way=>Object.assign((u,v)=>deck(t,u,v,way)??road(t,u,v)??terrain(t,u,v),{fine:!!way?.bridge&&overWater(t,way).lift>0,high:!!way&&!raised(way)})
   // B1618: a pavement strip's inner edge, metres from its carriageway (its slush counts from there).
   let walkFrom=0
-  // Whether a way's pavements and kerbs stand on the kerb's lift: not a bridge's, nor a measured deck's (B958).
-  const onGrades=t.grid&&t.grades?.length?t.grades:null,raised=way=>!!way&&!way.bridge&&!(onGrades&&carrier(onGrades,way))
+  const raised=raisedOn(t)
   // B1618: the granite face of a raised kerb from a to b (points on the carriageway's edge), from under the asphalt's
   // edge up to the kerb's top; run: metres along the kerb at each end, for its stones. Triangles of the same mesh.
-  const face=new T.Color(granite)
+  const face=shade(granite)
   function wall(a,b,runA,runB,ground){
     const ra=raiseAt(...a),rb=raiseAt(...b)
     if(ra<.004&&rb<.004)return
@@ -852,21 +885,6 @@ export function pavement(t,{snow=seasonCover.snow.value>0}={}){
     const out=new Set()
     for(let i=Math.floor(x0/20);i<=Math.floor(x1/20);i++)for(let j=Math.floor(z0/20);j<=Math.floor(z1/20);j++)for(const b of homes.get(i*65536+j)||[])out.add(b)
     return out
-  }
-  // B1964: whether arm a of junction j has a pavement on the side of arm b, a few metres past b's edge.
-  const pavedSide=(a,b,j)=>{
-    const way=a.way
-    if(way.width<6||!look(way).paved)return false
-    let s=0,best=Infinity,at=0,sign=1
-    for(let k=1;k<way.line.length;k++){
-      const [x,z]=way.line[k-1],[u,v]=way.line[k],len=Math.hypot(u-x,v-z)
-      if(len<.1){s+=len;continue}
-      const dx=(u-x)/len,dz=(v-z)/len,f=Math.max(0,Math.min(len,(j.x-x)*dx+(j.z-z)*dz)),run=dx*a.dx+dz*a.dz,d=Math.hypot(x+dx*f-j.x,z+dz*f-j.z)+(1-Math.abs(run))
-      if(d<best){best=d;at=s+f;sign=run<0?-1:1}
-      s+=len
-    }
-    const side=(b.dx*a.dz-b.dz*a.dx)*sign>0?8:4
-    return (edgesAt(way,Math.max(0,Math.min(s,at+sign*(b.width/2+3))))&side)!==0
   }
   const ownTile=([x,z])=>Math.round(x/300)*300===t.x&&Math.round(z/300)*300===t.z
   const lotAt=(x,z)=>(t.lots||[]).some(l=>l.ring&&inRing(l.ring,x,z))
@@ -932,7 +950,7 @@ export function pavement(t,{snow=seasonCover.snow.value>0}={}){
   // heap laid into this mesh like the blocks (no draw call of its own), each face by the tile its middle lies in. Cut
   // at crossings (painted or not), where another way comes across, by bus and tram stops; narrower on a narrow pavement.
   // Its vertices: slush 10 + the share across the heap (0 the road's foot), meet.x the share of the crest's height.
-  const snowPaint=new T.Color(0xeef1f4)
+  const snowPaint=shade(0xeef1f4)
   function bank(point,a,b,side,half,room,way,ground,lifted){
     const [x0,z0]=point(a,0),[x1,z1]=point(a+1,0),dx=x1-x0,dz=z1-z0
     const stops=t.stops||[],zebras=zebrasOf(way)
@@ -1007,7 +1025,7 @@ export function pavement(t,{snow=seasonCover.snow.value>0}={}){
   // B1925: the pavements and footpaths laid, for what is left between them (slits()).
   let walked=[],whole=false
   function area(poly,h,color,ground=false,cover=bare,touch=away,lifted=false){
-    const paint=new T.Color(color),[x0,x1,z0,z1]=bounds(poly)
+    const paint=shade(color),[x0,x1,z0,z1]=bounds(poly)
     if(walked&&cover!==bare&&cover!==marking&&!roadway&&x1>t.x-151&&x0<t.x+151&&z1>t.z-151&&z0<t.z+151){
       const v=typeof cover==='function'?cover(...poly[0]):cover
       if(v>=walkway&&v<6)walked.push({poly,h,color,ground,cover,touch,lifted,paving,street,y:typeof ground==='function'?ground:null,high:ground.high})
@@ -1094,7 +1112,7 @@ export function pavement(t,{snow=seasonCover.snow.value>0}={}){
     }
   }
   function block(x,z,y,w,h,d,a,color,taper=1){
-    const paint=new T.Color(color),c=Math.cos(a),s=Math.sin(a)
+    const paint=shade(color),c=Math.cos(a),s=Math.sin(a)
     const p=(i,j,k)=>{const f=j?taper:1;return [x+(c*i*w+s*k*d)*f/2,y+j*h,z+(c*k*d-s*i*w)*f/2]}
     // Each face turned out (counter-clockwise seen from outside), so the flat shading lights it from its side.
     const face=(q,out)=>{
@@ -1177,9 +1195,9 @@ export function pavement(t,{snow=seasonCover.snow.value>0}={}){
       }
     },
     // B959: the asphalt of a car park, just under the lanes that run through it, and the lines between the cars.
-    lot(ring){
-      const pts=ring.map(([x,z])=>new T.Vector2(x,z)),{color}=look()
-      for(const tri of T.ShapeUtils.triangulateShape(pts,[]))area(tri.map(i=>ring[i]),.045,color,(u,v)=>terrain(t,u,v),.5)
+    lot(ring,triangles=triangulate(ring)){
+      const {color}=look()
+      for(const tri of triangles)area(tri.map(i=>ring[i]),.045,color,(u,v)=>terrain(t,u,v),.5)
     },
     // B1538: clear white, as fresh paint is in a shopping centre's car park.
     bays(lines,[dx,dz]){
@@ -1188,8 +1206,7 @@ export function pavement(t,{snow=seasonCover.snow.value>0}={}){
     },
     // Any polygon on the bare terrain, such as an apron (B1395).
     field(ring,h,color){
-      const pts=ring.map(([x,z])=>new T.Vector2(x,z))
-      for(const tri of T.ShapeUtils.triangulateShape(pts,[]))area(tri.map(i=>ring[i]),h,color,true)
+      for(const tri of triangulate(ring))area(tri.map(i=>ring[i]),h,color,true)
     },
     // Lane markings only run between `from` and `to`, so a side street's
     // lines stop at the edge of the road it joins.
@@ -1307,24 +1324,18 @@ export function pavement(t,{snow=seasonCover.snow.value>0}={}){
         paving=street=0
       }
     },
-    // B1964: the corners of the junctions this tile owns, rounded with asphalt where neither road has a pavement there
-    // (corner-rules.js); a drive's own surface where the two differ. Not on a bridge or a deck, over water, in a fork's
-    // entry or into a house.
+    // B1964: the rounded corners (cornerFans()), a drive's own surface where the two differ. free(x,z,k): whether the k-th
+    // may lie there: not over water or into a house.
     *corners(free=()=>true){
-      for(const j of near()){
-        if(!ownTile([j.x,j.z]))continue
+      const fans=yield* cornerFans(t)
+      for(let k=0;k<fans.length;k++){
         if(late())yield
-        for(const [a,b] of cornersOf(j.arms||none)){
-          if(!raised(a.way)||!raised(b.way)||pavedSide(a,b,j)||pavedSide(b,a,j))continue
-          const f=fillet([j.x,j.z],a,b)
-          if(!f)continue
-          const [x,z]=f.arc[f.arc.length>>1]
-          if(!free(x,z))continue
-          const way=lookOf(a.way).color===lookOf(b.way).color?(a.width>=b.width?a.way:b.way):a.width<b.width||lookOf(b.way).lined?a.way:b.way
-          paving=patternOf(way);street=codeOf(way,0,3);whole=true
-          for(const piece of f.fan)area(piece,.056,lookOf(way).color,on(way),.5,patches(around(near(),null,x,z,4)))
-          paving=street=0;whole=false
-        }
+        const {a,b,f,at:[x,z]}=fans[k]
+        if(!free(x,z,k))continue
+        const way=lookOf(a.way).color===lookOf(b.way).color?(a.width>=b.width?a.way:b.way):a.width<b.width||lookOf(b.way).lined?a.way:b.way
+        paving=patternOf(way);street=codeOf(way,0,3);whole=true
+        for(const piece of f.fan)area(piece,.056,lookOf(way).color,on(way),.5,patches(around(near(),null,x,z,4)))
+        paving=street=0;whole=false
       }
     },
     // B1447: what makes a piece of a path or a street one for cyclists: the red or grey half of a divided path, the
@@ -1403,10 +1414,7 @@ export function pavement(t,{snow=seasonCover.snow.value>0}={}){
         drop(z,ground)
       }
     },
-    // B978: every crossing round the tile (crossings-rules.js merge), with its middle and heading, for the lights,
-    // the signs, the walkers and the traffic that gives way (road-art.js); and the carriageways' asphalt.
-    zebras(){zebrasOf(null);return [...crossed.values()].flat()},
-    under,
+    ...crossingsAt(t),
     // A fork's entry (road-joins.js): the asphalt from the stem's end out to both branches, kerb lines and
     // pavement along its outer sides, and the line between the branches, solid between opposite traffic.
     fork({patch,kerbs,centre,solid,a,b}){
@@ -1510,7 +1518,7 @@ export function pavement(t,{snow=seasonCover.snow.value>0}={}){
         if(up)for(const p of wedge)wall(p[0],p[3],kerbside.along(...p[0]),kerbside.along(...p[3]),ground)
       }
     },
-    finish(){finish(this.build())},
+    // What was laid as plain arrays: {attributes: [name, numbers a vertex, array], index, normals}, or null for nothing.
     *build(){
       yield* slits()
       // B1729: a coarse cell with pieces cut on both grids is laid as one group, so they are cut against each other:
@@ -1525,23 +1533,18 @@ export function pavement(t,{snow=seasonCover.snow.value>0}={}){
       grids.clear()
       for(const cell of layers.values())yield* lay(cell)
       layers.clear()
-      if(!faces.length)return
+      if(!faces.length)return null
       yield // B1734: the arrays, then the normals
-      const geo=new T.BufferGeometry()
-      geo.setAttribute('position',new T.BufferAttribute(mesh.take(0),3))
-      geo.setAttribute('color',new T.BufferAttribute(mesh.take(1),3))
-      geo.setAttribute('slush',new T.BufferAttribute(mesh.take(2),1))
+      const attributes=[]
+      for(const [k,[name,size]] of [['position',3],['color',3],['slush',1],['meet',4],['reach',2],['paving',1],['along',1],['rank',1]].entries()){ // B1610: rank: road-layers.js
+        if(k===3||k===6)yield
+        attributes.push([name,size,mesh.take(k)])
+      }
       yield
-      geo.setAttribute('meet',new T.BufferAttribute(mesh.take(3),4))
-      geo.setAttribute('reach',new T.BufferAttribute(mesh.take(4),2))
-      geo.setAttribute('paving',new T.BufferAttribute(mesh.take(5),1))
-      geo.setAttribute('along',new T.BufferAttribute(mesh.take(6),1))
-      geo.setAttribute('rank',new T.BufferAttribute(mesh.take(7),1)) // B1610: road-layers.js
-      yield
-      geo.setIndex(faces);faces.length=0;mesh.drop();yield* vertexNormals(geo)
-      const m=new T.Mesh(geo,roadPaint)
-      m.renderOrder=.5 // B1385: after the houses in front of it, before the ground under it
-      m.receiveShadow=m.userData.tileGeometry=true;t.g.add(m)
+      // As three.js picks them: 16 bits where they do.
+      const index=mesh.count>65535?Uint32Array.from(faces):Uint16Array.from(faces)
+      faces.length=0;mesh.drop()
+      return {attributes,index,normals:yield* normalsOf(attributes[0][2],index)}
     }
   }
 }

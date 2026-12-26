@@ -10,7 +10,7 @@ import {resolve} from 'node:path'
 const opt=(k,d)=>{const i=process.argv.indexOf('--'+k);return i<0?d:process.argv[i+1]}
 const map=opt('map',null)?.split(',').map(Number),[i0,j0,i1,j1]=map?[0,1,0,1].map(k=>Math.round(map[k]/300)):opt('box','-14,-8,14,11').split(',').map(Number)
 const every=+opt('every',1),top=+opt('top',12),root=resolve(opt('from','.')),from=f=>import(pathToFileURL(root+'/'+f).href)
-const {data}=await from('server/geo.mjs'),{T}=await from('public/art.js'),{pavement,kerbs}=await from('public/streets.js'),{bends}=await from('public/road-bends.js')
+const {data}=await from('server/geo.mjs'),{T}=await from('public/art.js'),{kerbs}=await from('public/streets.js'),{pavement}=await from('public/road-mesh.js'),{bends}=await from('public/road-bends.js')
 const {pavementKind}=await from('public/ground-detail-rules.js')
 const {joinStreets}=await from('public/tile-prep-rules.js'),{edges}=await from('public/road-joins.js'),{finish}=await from('public/build-steps.js'),{look}=await from('public/road-surface.js')
 const {hypot,floor,ceil,min,max,abs}=Math,STEP=.125,key=p=>p[0].toFixed(1)+','+p[1].toFixed(1)

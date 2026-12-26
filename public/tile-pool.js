@@ -38,14 +38,23 @@ export async function layer(name,i,j,signal){
   if(m.status===0)throw new Error(m.error||'network')
   return {ok:m.status>=200&&m.status<300,status:m.status,data:m.data}
 }
-// B1672: a tile's ground job (ground-job-rules.js) from a worker. Answers {done:false} at once, to be asked again:
-// done turns true with its data. Without workers, or if the worker fails or takes over 2 s, take() does it here.
-export function ground(job){
-  const out={done:false,data:null,take(){return this.data||(this.done=true,this.data=groundJob(job))},late:performance.now()+2000}
+// One job of plain data from a worker, under its name there: {done, data, late}. done turns true with its data, or without
+// where there is no worker or it failed: whoever asked does the job then, or once it is past `late`.
+function ask(name,job,ms){
+  const out={done:false,data:null,job,late:performance.now()+ms}
   if(!broken&&!workers)start()
   if(broken){out.done=true;return out}
   const id=++ids,w=workers[next++%workers.length]
-  waiting.set(id,{resolve:m=>{if(m?.data)out.data??=m.data;out.done=true}})
-  w.postMessage({id,ground:job})
+  waiting.set(id,{resolve:m=>{
+    if(m?.error)console.warn('a tile worker could not do its '+name+', the page does:',m.error)
+    if(m?.data)out.data??=m.data
+    out.done=true
+  }})
+  w.postMessage({id,[name]:job})
   return out
 }
+// B1672: a tile's ground job (ground-job-rules.js) from a worker. Answers {done:false} at once, to be asked again:
+// done turns true with its data. Without workers, or if the worker fails or takes over 2 s, take() does it here.
+export const ground=job=>Object.assign(ask('ground',job,2000),{take(){return this.data||(this.done=true,this.data=groundJob(job))}})
+// B1982: a tile's streets (street-job-rules.js); road-mesh.js laid() lays them on the page when no worker did.
+export const streets=job=>ask('streets',job,4000)

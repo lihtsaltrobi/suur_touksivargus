@@ -1,5 +1,5 @@
 // B986: footprint and line tests shared by city.js, road-art.js, office-lot.js and the features (via city.js).
-import {T} from './art.js'
+import {clamp} from './plain-math.js'
 import {within} from './roadway.js'
 
 export function solid(x,z,w,d,h,a=0){
@@ -39,7 +39,7 @@ export function distance(line,x,z,limit=0){
   let best=Infinity
   for(let i=1;i<line.length;i++){
     const p=line[i-1],a=p[0],b=p[1],dx=line[i][0]-a,dz=line[i][1]-b
-    const f=T.MathUtils.clamp(((x-a)*dx+(z-b)*dz)/(dx*dx+dz*dz||1),0,1)
+    const f=clamp(((x-a)*dx+(z-b)*dz)/(dx*dx+dz*dz||1),0,1)
     best=Math.min(best,(x-a-dx*f)**2+(z-b-dz*f)**2)
   }
   return Math.sqrt(best)

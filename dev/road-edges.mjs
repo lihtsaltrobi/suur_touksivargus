@@ -13,7 +13,7 @@ const argv=process.argv.slice(2),opt=(k,d)=>{const i=argv.indexOf('--'+k);return
 const map=opt('map',null)?.split(',').map(Number)
 const [i0,j0,i1,j1]=map?[0,1,0,1].map(k=>Math.round(map[k]/300)):opt('box','-12,-8,14,8').split(',').map(Number),top=+opt('top',15),every=+opt('every',1),root=resolve(opt('from','.'))
 const from=f=>import(pathToFileURL(root+'/'+f).href)
-const {data}=await from('server/geo.mjs'),{T}=await from('public/art.js'),{pavement}=await from('public/streets.js'),{bends}=await from('public/road-bends.js')
+const {data}=await from('server/geo.mjs'),{T}=await from('public/art.js'),{pavement}=await from('public/road-mesh.js'),{bends}=await from('public/road-bends.js')
 const {joinStreets}=await from('public/tile-prep-rules.js'),{edges}=await from('public/road-joins.js'),{finish}=await from('public/build-steps.js')
 const STEP=.25,N=1200,{hypot,floor,ceil,min,max,abs}=Math
 

@@ -1,6 +1,6 @@
 // B1395: the ground of Tallinn airport in the tiles: the runway with its markings, the taxiways and the aprons.
 // The outlines are in airport-data.js; nothing grows or stands there (city.js `grounds`).
-import {pavement} from './streets.js'
+import {pavement} from './road-mesh.js'
 import {grounds,floors} from './city.js'
 import {runway,taxiways,aprons,airside,width} from './airport-rules.js'
 
