@@ -26,7 +26,7 @@ import {laying,laid} from './road-mesh.js' // B1982
 import {late} from './build-steps.js'
 import {mud} from './winter.js'
 import {now as today} from './season.js'
-import {networking,edgeBetween,walk as route,drive,sampler,bodywork,country} from './traffic.js'
+import {networking,edgeBetween,walk as route,driving,sampler,bodywork,country} from './traffic.js'
 import {exotics} from './car-mix-rules.js' // B1884
 import {surveying} from './rounds.js'
 import {tyreEffect} from './tyres.js'
@@ -290,7 +290,7 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
           if(!walk){yield* surveying(streets,least(type));yield}
           // B1790: a patrol car of a tile with a police station starts its round on the street the station's yard leads to.
           const base=police?stationStreet(t,streets):null
-          let path=walk?null:drive(streets,base?.e||home,base?.from||[x,z],seed,least(type),320,speed),planned=-1
+          let path=walk?null:yield* driving(streets,base?.e||home,base?.from||[x,z],seed,least(type),320,speed),planned=-1
           // B1184: a walker's offset from its way to pass one in it (stepOff, eased to stepTo), and where it may not step.
           let stepOff=0,stepTo=0,stepAt=0,blockedAt=null,wallAt=null
           let held=0,last=null,honkAt=0,aside=0,turn=0,lane=null,dt=0,up,away=false

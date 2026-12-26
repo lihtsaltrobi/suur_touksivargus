@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {network,edgeBetween,drive} from '../public/traffic.js'
+import {network,edgeBetween,drive,driving} from '../public/traffic.js'
 import {onward,heading,survey,round,passage,pack,unpack} from '../public/rounds.js'
 import {lanePath,thin} from '../public/lane-path.js'
 
@@ -96,4 +96,17 @@ test('streets past the tile come as rows of numbers and join the tile exactly',(
   assert.deepEqual(unpack(JSON.parse(JSON.stringify(pack(way)))),way)
   const bow=Array.from({length:41},(_,i)=>[i,Math.sin(i/13)*8]),few=thin(bow,p=>p===bow[20])
   assert.ok(few.length<14&&few.includes(bow[20])&&few[0]===bow[0]&&few.at(-1)===bow[40])
+})
+test('B1982 a car\'s way found in steps, others searching between them, is the one found at once',()=>{
+  const nodes=network(grid(9,60)),street=nodes.values().next().value[0]
+  let steps=0,disturbed=0
+  for(const seed of [3,8,17,42]){
+    const want=drive(nodes,street,street.a,seed,4,900,7),job=driving(nodes,street,street.a,seed,4,900,7)
+    let r=job.next()
+    // No step of a build has begun here, so it stops wherever it may.
+    while(!r.done){steps++;if(steps%5===0&&disturbed++<12)drive(nodes,street,street.a,seed+1,4,900,7);r=job.next()}
+    assert.equal(r.value.seconds,want.seconds)
+    for(let s=0;s<want.seconds;s+=want.seconds/40)assert.deepEqual(r.value.peek(s),want.peek(s))
+  }
+  assert.ok(steps>20,steps+' steps')
 })

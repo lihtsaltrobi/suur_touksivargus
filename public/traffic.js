@@ -1,7 +1,7 @@
 import {kindAt,centres,exoticAt} from './car-mix-rules.js'
-import {round,passage} from './rounds.js'
+import {rounding,passage} from './rounds.js'
 import {lanePath} from './lane-path.js'
-import {late} from './build-steps.js'
+import {late,finish} from './build-steps.js'
 import {taken,seen} from './cycle-ways-rules.js'
 import {parkSeen,narrowed,HALF} from './half-parking-rules.js'
 
@@ -180,13 +180,22 @@ export function lanePlan(nodes,legs,pick,closed=false){
 // Where one traffic car drives at any time. B1441: a round through the streets that never turns right back
 // (rounds.js). Where the streets allow none, from one end of the road to the other: there, after a few seconds out
 // of sight (gone), the car starts over. fit: the least width it needs, or a function of the street.
-export function drive(nodes,first,from,seed,fit,maxLength,speed){
+export const drive=(...a)=>finish(driving(...a))
+// B1982: the same in steps, for a tile being built: the round searched for, its lanes and its line took up to 20 ms together.
+export function* driving(nodes,first,from,seed,fit,maxLength,speed){
   // B1418: each leg in the lane its next turn needs, else in the car's own.
-  const pick=seed*7+3>>2,path=(legs,closed)=>{const ks=lanePlan(nodes,legs,pick,closed);return sampler(lanePath(legs,l=>laneOffset(l,ks.get(l)??pick),closed),speed)}
-  const legs=round(nodes,first,from,seed,fit,maxLength*(1+Math.abs(seed)%3/2))
-  if(legs)return path(legs,true)
+  const pick=seed*7+3>>2,path=function*(legs,closed){
+    if(late())yield
+    const ks=lanePlan(nodes,legs,pick,closed)
+    if(late())yield
+    const line=lanePath(legs,l=>laneOffset(l,ks.get(l)??pick),closed)
+    if(late())yield
+    return sampler(line,speed)
+  }
+  const legs=yield* rounding(nodes,first,from,seed,fit,maxLength*(1+Math.abs(seed)%3/2))
+  if(legs)return yield* path(legs,true)
   const way=passage(nodes,first,from,seed,fit)||[{from,to:key(first.a)===key(from)?first.b:first.a,width:first.width,len:first.len,oneway:first.oneway,lanes:first.lanes,cycle:seen(first,from),park:parkSeen(first,from)}]
-  const trip=path(way,false)
+  const trip=yield* path(way,false)
   const seconds=trip.seconds+6,start=trip.at(0),end=trip.at(trip.seconds-1e-6)
   let previous,phase
   // B1921: phase: where on the trip it is; peek: where it would be at a time, without going there.

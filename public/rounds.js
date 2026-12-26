@@ -6,6 +6,7 @@
 import {seen} from './cycle-ways-rules.js'
 import {parkSeen} from './half-parking-rules.js'
 import {choose} from './busy-rules.js'
+import {late,finish} from './build-steps.js'
 const key=([x,z])=>x+','+z
 const gap=(a,b)=>Math.hypot(b[0]-a[0],b[1]-a[1])
 const dirOf=(a,b)=>{const l=gap(a,b)||1;return [(b[0]-a[0])/l,(b[1]-a[1])/l]}
@@ -150,9 +151,13 @@ const leg=({e,p,q})=>({from:p,to:q,width:e.width,len:e.len,oneway:e.oneway,lanes
 // a state's cost, so nothing is filled anew; the heap is a pair of arrays, the cost and the state.
 let best=new Float64Array(0),back=new Int32Array(0),seenBy=new Int32Array(0),search=0
 const costs=[],states=[]
-function way(list,from,done,cost,limit=Infinity,inside){
+// B1982: a search stops now and then when its time is up. Should another one be asked for meanwhile, that one has taken the
+// buffers over (search tells), and this one begins again: its answer does not depend on when it was found.
+function* way(...a){for(;;){const trip=yield* wayOnce(...a);if(trip!==undefined)return trip}}
+function* wayOnce(list,from,done,cost,limit=Infinity,inside){
   if(best.length<list.length){best=new Float64Array(list.length*2);back=new Int32Array(list.length*2);seenBy=new Int32Array(list.length*2);search=0}
-  search++
+  const mine=++search,its=best
+  let popped=0
   let size=0
   const push=(c,i)=>{
     let k=size++
@@ -183,6 +188,7 @@ function way(list,from,done,cost,limit=Infinity,inside){
   }
   go(0,from)
   while(size){
+    if(++popped%64===0&&late()){yield;if(search!==mine||best!==its)return undefined}
     const c=costs[0],i=states[0]
     drop()
     if(c>best[i])continue
@@ -196,17 +202,19 @@ const ends=(first,from,seed)=>{const other=key(first.a)===key(from)?first.b:firs
 // The round of one car from the street `first`, or from the nearest one ahead of it that lies on a round: some way out,
 // over streets it has not driven yet where it can, then home by the shortest way over others. The last leg leads back
 // into the first. null where the streets allow no round.
-export function round(nodes,first,from,seed,fit,length){
+export const round=(...a)=>finish(rounding(...a))
+export function* rounding(nodes,first,from,seed,fit,length){
   const s=survey(nodes,fit),both=ends(first,from,seed).map(end=>s.along(first,end))
   let start=null
   for(const there of both)start??=there.find(q=>q.home)
-  for(const there of both)if(!start&&there.length)start=way(s.list,there[0].i,q=>q.home,q=>q.e.len,400)?.at(-1)
+  for(const there of both)if(!start&&there.length)start=(yield* way(s.list,there[0].i,q=>q.home,q=>q.e.len,400))?.at(-1)
   if(!start)return null
   // Shorter trips out are tried too, the first round that is not long is taken, and streets far from home count as
   // longer: the cars of a tile stay near it.
   let best=null,low=Infinity
   const [sx,sz]=start.p,far=({q:[x,z]})=>1+Math.max(0,Math.sqrt((x-sx)*(x-sx)+(z-sz)*(z-sz))-220)/120
   for(const out of [length,length*.5,length*.2,0]){
+    if(late())yield
     const trip=[start],used=new Set([start.e]);let total=start.e.len,at=start
     while(total<out&&(at!==start||trip.length<2)){
       const on=at.next.map(i=>s.list[i]).filter(q=>q.comp===start.comp),fresh=on.filter(q=>!used.has(q.e)),pick=fresh.length?fresh:on
@@ -214,7 +222,7 @@ export function round(nodes,first,from,seed,fit,length){
       if(at===start)break
       trip.push(at);used.add(at.e);total+=at.e.len
     }
-    const home=at===start&&trip.length>1?[]:way(s.list,at.i,q=>q===start,q=>q.e.len*(used.has(q.e)?2:1)*far(q),Infinity,q=>q.comp===start.comp)
+    const home=at===start&&trip.length>1?[]:yield* way(s.list,at.i,q=>q===start,q=>q.e.len*(used.has(q.e)?2:1)*far(q),Infinity,q=>q.comp===start.comp)
     if(!home)continue
     const all=[...trip,...home.slice(1,-1)],sum=all.reduce((m,q)=>m+q.e.len,0)
     // Not a lap of one roundabout either.
