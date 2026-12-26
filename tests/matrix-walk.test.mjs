@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {T} from '../public/art.js'
-import {freeze,hold,listed,lift,touched,clearOut} from '../public/freeze.js'
+import {freeze,hold,listed,lift,touched,clearOut,moving,walks} from '../public/freeze.js'
 import {RESTS} from '../public/traffic-turns.js'
 
 const at=o=>o.matrixWorld.elements.slice(12,15).map(v=>+v.toFixed(6))
@@ -74,4 +74,22 @@ test('B1674: what is off the map is walked every few pictures only, and stands r
     // Back on the map it follows in every picture again.
     for(let i=0;i<5;i++){car.position.x+=1;scene.updateMatrixWorld();assert.deepEqual(at(wheel),[car.position.x,0,2])}
   }
+})
+test('B1982: what is put in, taken over or marked follows without a walk of the whole scene; what says nothing is found within some pictures',()=>{
+  const scene=listed(hold(new T.Scene())),town=freeze(new T.Group());scene.add(town);scene.updateMatrixWorld()
+  const {full}=walks,all=[];let n=3;const rnd=()=>(n=n*16807%2147483647)/2147483647
+  for(let i=0;i<300;i++){
+    const g=new T.Group(),still=new T.Mesh(),car=new T.Group(),wheel=new T.Mesh();g.position.x=rnd()*100;still.position.y=1;g.add(still,moving(car));car.add(wheel);wheel.position.z=2;freeze(g);town.add(g);all.push({g,still,car,wheel})
+    for(const q of all)if(rnd()<.1)q.car.position.x+=rnd()
+    if(i%5===0)lift(all[i>>1].g,rnd()*9)
+    if(i%9===0){const q=all[i>>2];q.g.matrix.setPosition(7,7,7);q.g.matrixWorldNeedsUpdate=true;touched(q.g)}
+    if(i%11===0)town.remove(all[i>>1].g);if(i%22===0)town.add(all[i>>1].g)
+    scene.updateMatrixWorld()
+    for(const q of all)if(q.g.parent){const w=new T.Matrix4().multiplyMatrices(q.g.matrix,q.car.matrix).multiply(q.wheel.matrix);assert.deepEqual(at(q.wheel),w.elements.slice(12,15).map(v=>+v.toFixed(6)));assert.equal(at(q.still)[1],+(q.g.matrix.elements[13]+1).toFixed(6))}
+  }
+  assert.equal(walks.full,full)
+  // No word: a kept matrix set by hand, and a mover pushed in past add().
+  const {g,still}=all.at(-1),lone=new T.Mesh();lone.parent=town;town.children.push(lone);g.matrix.setPosition(1,2,3);g.matrixWorldNeedsUpdate=true
+  for(let i=0;i<40;i++)scene.updateMatrixWorld()
+  assert.deepEqual(at(still),[1,3,3]);lone.position.x=4;scene.updateMatrixWorld();assert.deepEqual(at(lone),[4,0,0])
 })

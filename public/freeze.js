@@ -11,6 +11,7 @@ import {EVERY,NAMED,moved,freezes,checking,path} from './freeze-rules.js'
 import {kept} from './still.js'
 import {wake} from './draw-list-rules.js'
 import {BELOW,RESTS} from './traffic-turns.js'
+import {away} from './put-away.js'
 
 const frozen=new WeakSet(),movers=new WeakSet()
 // Marks a mover inside a subtree that is frozen later: it and what hangs on it keep composing their matrices.
@@ -69,12 +70,20 @@ testApi({frozen:check})
 // a kept one have the whole scene walked once, as before, and the list made anew; so does every WHOLE-th picture, for
 // what sets a kept matrix by itself without touched().
 // B1674: below: which of them were off the map (traffic-turns.js) when last walked: those are walked every RESTS-th time.
-const live=[],below=[],WHOLE=16
-export const walks={full:0,listed:0,live:0,made:0,naps:0}
-let stale=true,left=0
-export function touched(){stale=true}
-// B1982: goes up when something is put into a kept thing or changes its parent, so draw-list.js lays its list out anew.
-export const layout={version:0}
+// B1982: while tiles were built, and as long as a see-through ghost was about, the whole scene was walked for every picture, and
+// else every WHOLEth picture took as much longer. Now what is new or made again (late) is walked by itself at once, and
+// the look at all the rest (sweep) goes on a part at a time, so that it is round in WHOLE pictures.
+let live=[],below=[],known=new Set() // known: what is in live
+const WHOLE=16,MOST=500,late=[],joined=[] // joined: those that were put in: they had no place in the world before
+// turned: goes up when a kept thing may have another place in the world.
+export const walks={full:0,listed:0,live:0,made:0,naps:0,turned:0,late:0,sweeps:0}
+let stale=true
+// o: the kept thing whose matrix was set by hand; without it the whole scene is walked.
+export function touched(o){if(!o)stale=true;else if(!stale)soon(o)}
+function soon(o,list=late){if(list.length<MOST)list.push(o);else stale=true}
+// B1982: goes up when a thing changes its parent, so draw-list.js lays its list out anew. added: what was put into kept things since
+// it looked last.
+export const layout={version:0,added:[]}
 // Something that moves, far off and out of the picture (draw-list.js): it is placed itself, its parts now and then only.
 // B1674: dozers: how many, so that nobody is asked when nobody dozes.
 let dozers=0
@@ -93,6 +102,7 @@ function nap(o){
 const {updateMatrix,updateMatrixWorld,add,attach}=T.Object3D.prototype
 // Whether o hangs on kept ones alone up to the walked root: else its mover's own walk reaches it, or it is not shown yet.
 let top=null
+const inside=o=>{for(;o&&o!==top;o=o.parent);return !!o}
 const apart=o=>{for(;o&&o!==top;o=o.parent)if(o.matrixAutoUpdate)return false;return !!o}
 // B1837: of the things that may move (some 1200 in the centre: parked rides, sellers, boats, the traffic's holders) three
 // in four stand still in any one picture, yet each had its matrix composed and its and all its parts' world matrices
@@ -128,7 +138,7 @@ T.Object3D.prototype.updateMatrix=function(){
   updateMatrix.call(this)
   const k=this.madeOf
   if(k)note(this,k)
-  if(!this.matrixAutoUpdate&&!stale&&apart(this))stale=true
+  if(!this.matrixAutoUpdate&&!stale&&late[late.length-1]!==this&&apart(this))soon(this)
 }
 const plain=T.Object3D.prototype.updateMatrix
 // B1982: a branch marked as holding nothing that draws (gathered.js) may hold something now, and so may all it hangs on.
@@ -137,12 +147,13 @@ T.Object3D.prototype.attach=function(o){bears(this);return attach.call(this,o)}
 T.Object3D.prototype.add=function(...list){
   if(this.barren)bears(this)
   if(aside.has(this)){aside.delete(this);bears(this.parent);this.parent?.children.push(this)}
-  if(!this.matrixAutoUpdate){layout.version++;if(!stale&&apart(this))stale=true}
+  const hung=!this.matrixAutoUpdate&&apart(this)
   for(let i=0;i<list.length;i++){
     const o=list[i]
     if(!o?.isObject3D)continue
     o.matrixWorldNeedsUpdate=true
-    if(o.parent)layout.version++
+    if(o.parent&&inside(o))layout.version++
+    if(hung){if(layout.added.length<MOST)layout.added.push(o);else{layout.version++;layout.added.length=0}if(!stale)soon(o,joined)}
     if(o.parent&&aside.has(o))aside.delete(o) // it has a new parent, in the ordinary way
   }
   return add.apply(this,list)
@@ -160,20 +171,50 @@ export function clearOut(g){
   return gone
 }
 function find(o){
-  if(o.matrixAutoUpdate){live.push(o);return}
-  const list=o.children
+  if(o.matrixAutoUpdate){if(!known.has(o)){known.add(o);live.push(o)}if(stack.length&&!met.has(o)){met.add(o);found.push(o)}return}
+  const list=away.get(o)||o.children
   for(let i=0;i<list.length;i++)find(list[i])
+}
+// One that was put in, made again or marked: it and what hangs on it follow, and what moves in it is listed.
+function follow(list,had){
+  walks.late+=list.length
+  for(let i=0;i<list.length;i++){
+    const o=list[i];if(!o.parent||!apart(o.parent))continue
+    if(!o.matrixAutoUpdate){if(had&&o.matrixWorldNeedsUpdate)walks.turned++;step(o,false)}
+    find(o)
+  }
+  list.length=0
+}
+// The look at the rest, for what set a kept matrix without a word, began or ended to move: stack holds what is still to be looked
+// at, found what was found to move.
+let found=[],met=new Set(),looked=0,size=0
+const stack=[]
+function begin(root){found=[];met.clear();stack.length=looked=0;for(let i=root.children.length;i--;)stack.push(root.children[i])}
+function sweep(root){
+  for(let n=Math.ceil(Math.max(size,WHOLE)/WHOLE);n--&&stack.length;){
+    const o=stack.pop();looked++
+    if(!o.parent)continue
+    if(o.matrixAutoUpdate){if(!met.has(o)){met.add(o);found.push(o)}continue}
+    if(o.matrixWorldNeedsUpdate||o.updateMatrixWorld!==updateMatrixWorld){if(o.matrixWorldNeedsUpdate)walks.turned++;step(o,false)}
+    const list=away.get(o)||o.children
+    for(let i=list.length;i--;)stack.push(list[i])
+  }
+  if(stack.length)return
+  live=found;below=[];const was=known;known=met;met=was;size=looked;walks.live=live.length;walks.sweeps++;begin(root)
 }
 export function listed(root){
   const walk=root.updateMatrixWorld
-  top=root
+  top=root;stale=true
   root.updateMatrixWorld=function(force){
-    if(force||stale||--left<=0||this.matrixAutoUpdate||this.matrixWorldNeedsUpdate){
-      stale=false;left=WHOLE;walks.full++
-      live.length=below.length=0;find(this);walks.live=live.length
+    if(force||stale||this.matrixAutoUpdate||this.matrixWorldNeedsUpdate){
+      stale=false;walks.full++;walks.turned++
+      live=[];below=[];known.clear();late.length=joined.length=stack.length=0;find(this);walks.live=live.length;size=Math.max(size,3000);begin(this)
       return walk.call(this,force)
     }
     walks.listed++
+    if(joined.length)follow(joined,false)
+    if(late.length)follow(late,true)
+    sweep(this)
     const turn=walks.listed%wake,round=walks.listed%RESTS
     for(let i=0;i<live.length;i++){
       const o=live[i]

@@ -6,7 +6,9 @@
 // same order, as the scene's children: it asks its own questions about those as ever, so the picture is the same.
 // The list is handed over between the scene's onBeforeRender (its matrices are made by then) and the shadow maps
 // (csm.js), which walk the real scene, so nothing but three.js's own search sees it.
-// It is laid out anew when something was added to a kept thing (freeze.js layout) and every so many pictures.
+// It is laid out anew when something changed its parent (freeze.js layout). What is put into a kept thing is only added to it, and the
+// look at the whole scene for what else has changed is taken a part at a time, round every so many pictures: while tiles were built
+// it was laid out for every fourth picture of a drive, in one go.
 import {T} from './art.js'
 import {G,canvas,onSetup,renderer,scene,testApi} from './game.js'
 import {layout,sleep,walks} from './freeze.js'
@@ -20,18 +22,20 @@ import {settled,note,sortOut,enter,forget} from './gathered.js'
 const draws=o=>o.isMesh||o.isLine||o.isPoints
 // what: 0 a still thing that draws, 1 always handed over, 2 a group (or thing) that moves, 3 still instances, whose ball changes
 // with them. 4: a group that moves and draws nothing itself.
-const all=[],what=[],parents=[],marks=[],sure=[], // sure: whether pick() has found this very thing in the picture
+let all=[],what=[],parents=[],marks=[],inside=new Set() // inside: what is in the list
+const sure=[], // sure: whether pick() has found this very thing in the picture
   reach=new WeakMap(),out=[]
 // B1982: the balls of the still things in the world, four numbers each: some 1500, and only the few in the picture are looked
-// at themselves. Measured anew after each walk of the whole scene (freeze.js: that is when a kept thing's place in the
-// world can have changed, and every so many pictures) and when any shape's ball was.
-let balls=new Float64Array(0),balled=-1,measured=0
+// at themselves. Measured anew when a kept thing may have another place in the world (freeze.js turned), a part of them in each
+// picture in any case, and those of a shape whose own ball was.
+let balls=new Float64Array(0),balled=-1,look=0
+const measured=new Set()
 const {computeBoundingSphere}=T.BufferGeometry.prototype
-T.BufferGeometry.prototype.computeBoundingSphere=function(){measured++;return computeBoundingSphere.call(this)}
+T.BufferGeometry.prototype.computeBoundingSphere=function(){measured.add(this);return computeBoundingSphere.call(this)}
 const begun=new WeakSet()
 const planes=new Float64Array(24),view=new T.Matrix4(),frustum=new T.Frustum()
-const stats={on:true,spread:true,all:0,given:0,laid:0,balls:0,direct:0,rest:0}
-let laid=-1,left=0,own=null,turn=0
+export const stats={on:true,spread:true,all:0,given:0,laid:0,balls:0,added:0,direct:0,rest:0}
+let laid=-1,own=null,turn=0
 
 function ballOf(o){
   if(o.boundingSphere!==undefined){if(o.boundingSphere===null)o.computeBoundingSphere?.();return o.boundingSphere}
@@ -39,25 +43,57 @@ function ballOf(o){
   if(g&&!g.boundingSphere)g.computeBoundingSphere()
   return g?g.boundingSphere:null
 }
-function lay(){
-  all.length=what.length=parents.length=marks.length=0;balled=-1
-  const put=(o,k)=>{all.push(o);what.push(k);parents.push(o.parent)}
-  const walk=o=>{
-    const list=away.get(o)||o.children
-    for(let i=0;i<list.length;i++){
-      const c=list[i]
-      if(c.isLight){put(c,1);continue}
-      if(c.matrixAutoUpdate){put(c,c.geometry||c.isLOD?2:4);continue}
-      const kids=away.get(c)||c.children
-      // With things hung on it three.js goes on to those by itself; a group's own order holds for all in it.
-      if((draws(c)||c.isSprite)&&(kids.length||!c.frustumCulled||c.isSprite)||c.isLOD||c.isGroup&&c.renderOrder){put(c,1);continue}
-      if(draws(c)){put(c,c.isInstancedMesh||c.isBatchedMesh?3:0);continue}
-      if(kids.length)walk(c)
-    }
+// One thing of the scene into a list; whether what hangs on it is to be looked at one by one.
+function sort(c,to){
+  const put=k=>{to.all.push(c);to.what.push(k);to.parents.push(c.parent);to.inside.add(c);return false}
+  if(c.isLight)return put(1)
+  if(c.matrixAutoUpdate)return put(c.geometry||c.isLOD?2:4)
+  const kids=away.get(c)||c.children
+  // With things hung on it three.js goes on to those by itself; a group's own order holds for all in it.
+  if((draws(c)||c.isSprite)&&(kids.length||!c.frustumCulled||c.isSprite)||c.isLOD||c.isGroup&&c.renderOrder)return put(1)
+  if(draws(c))return put(c.isInstancedMesh||c.isBatchedMesh?3:0)
+  return kids.length>0
+}
+const list=()=>({all:[],what:[],parents:[],inside:new Set(),stack:[],looked:0})
+function use(to){({all,what,parents,inside}=to);marks=[];balled=-1;stats.all=all.length;if(balls.length<all.length*4)balls=new Float64Array(all.length*5)}
+let coming=null,size=3000 // the list that is being made for later, and how many things the last one looked at
+function go(to,n){
+  const {stack}=to
+  while(n--&&stack.length){
+    const c=stack.pop();to.looked++
+    if(!c.parent||to.inside.has(c)||!sort(c,to))continue
+    const kids=away.get(c)||c.children;for(let i=kids.length;i--;)stack.push(kids[i])
   }
-  walk(scene)
-  if(balls.length<all.length*4)balls=new Float64Array(all.length*5)
-  laid=layout.version;left=again;stats.laid++;stats.all=all.length
+  return !stack.length
+}
+function begin(){const to=list();for(let i=scene.children.length;i--;)to.stack.push(scene.children[i]);return to}
+function lay(){
+  const to=begin();go(to,Infinity);use(to);size=to.looked
+  laid=layout.version;layout.added.length=0;coming=null;stats.laid++
+}
+// What was put into kept things since the last picture goes to the end of the list (three.js sorts by order, depth and number, not by
+// who came first). false: it changes more than that: it hangs on something that is handed over whole, was here before or is a light.
+function add(){
+  const {added}=layout,to={all,what,parents,inside,stack:[],looked:0}
+  for(const o of added){
+    let q=o.parent
+    if(!q)continue
+    for(;q&&q!==scene;q=q.parent)if(q.matrixAutoUpdate||q.isSprite||q.isLOD||draws(q)||q.isGroup&&q.renderOrder)return false
+    if(!q)continue
+    let ok=true
+    const seek=c=>{if(c.isLight||inside.has(c)){ok=false;return}if(c.matrixAutoUpdate)return;const kids=away.get(c)||c.children;for(let i=0;i<kids.length&&ok;i++)seek(kids[i])}
+    // (One that moves is handed over whole, its lights with it.)
+    seek(o);if(o.matrixAutoUpdate)o.traverse(c=>{if(c.isLight)ok=false})
+    if(!ok)return false
+    const n=all.length
+    to.stack.push(o);go(to,Infinity)
+    if(balls.length<all.length*4){const more=new Float64Array(all.length*5);more.set(balls);balls=more}
+    for(let i=n;i<all.length;i++)if(what[i]===0){ballOf(all[i]);ballAt(i)}
+    // Also into the one being made: it may have been past this place already.
+    if(coming){coming.stack.push(o);go(coming,0)}
+  }
+  stats.added+=added.length;added.length=0;stats.all=all.length
+  return true
 }
 // The farthest a part of a moving thing has been from its origin in metres; Infinity when that cannot be told.
 function farthest(o,known){
@@ -80,18 +116,24 @@ function farthest(o,known){
   walk(o)
   return far
 }
+function ballAt(i){
+  const o=all[i],s=ballOf(o),k=i*4
+  if(!s){balls[k]=balls[k+1]=balls[k+2]=0;balls[k+3]=Infinity;return}
+  const m=o.matrixWorld.elements,q=s.center
+  balls[k]=m[0]*q.x+m[4]*q.y+m[8]*q.z+m[12];balls[k+1]=m[1]*q.x+m[5]*q.y+m[9]*q.z+m[13];balls[k+2]=m[2]*q.x+m[6]*q.y+m[10]*q.z+m[14]
+  balls[k+3]=s.radius*Math.sqrt(Math.max(m[0]*m[0]+m[1]*m[1]+m[2]*m[2],m[4]*m[4]+m[5]*m[5]+m[6]*m[6],m[8]*m[8]+m[9]*m[9]+m[10]*m[10]))
+}
 function ballsOf(){
-  // First the shapes that have none yet: those count as measured too.
-  for(let i=0;i<all.length;i++)if(what[i]===0)ballOf(all[i])
-  for(let i=0,k=0;i<all.length;i++,k+=4){
-    if(what[i])continue
-    const o=all[i],s=ballOf(o)
-    if(!s){balls[k]=balls[k+1]=balls[k+2]=0;balls[k+3]=Infinity;continue}
-    const m=o.matrixWorld.elements,q=s.center
-    balls[k]=m[0]*q.x+m[4]*q.y+m[8]*q.z+m[12];balls[k+1]=m[1]*q.x+m[5]*q.y+m[9]*q.z+m[13];balls[k+2]=m[2]*q.x+m[6]*q.y+m[10]*q.z+m[14]
-    balls[k+3]=s.radius*Math.sqrt(Math.max(m[0]*m[0]+m[1]*m[1]+m[2]*m[2],m[4]*m[4]+m[5]*m[5]+m[6]*m[6],m[8]*m[8]+m[9]*m[9]+m[10]*m[10]))
+  if(balled!==walks.turned){
+    for(let i=0;i<all.length;i++)if(what[i]===0)ballAt(i)
+    measured.clear();balled=walks.turned;stats.balls++
+    return
   }
-  balled=walks.full+measured;stats.balls++
+  if(measured.size){
+    for(let i=0;i<all.length;i++)if(what[i]===0&&measured.has(all[i].geometry))ballAt(i)
+    measured.clear()
+  }
+  for(let n=Math.ceil(all.length/16);n--;){if(++look>=all.length)look=0;if(what[look]===0)ballAt(look)}
 }
 const outside=(x,y,z,r)=>{
   for(let i=0;i<24;i+=4)if(planes[i]*x+planes[i+1]*y+planes[i+2]*z+planes[i+3]<-r)return true
@@ -104,10 +146,11 @@ function shown(o,parent){
   return false
 }
 function pick(camera){
-  if(laid!==layout.version||--left<=0)lay()
+  if(laid!==layout.version||layout.added.length&&!add())lay()
+  if(go(coming??=begin(),Math.ceil(size/again))){size=coming.looked;use(coming);coming=null}
   frustum.setFromProjectionMatrix(view.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse),camera.coordinateSystem,camera.reversedDepth)
   for(let i=0;i<6;i++){const p=frustum.planes[i];planes[i*4]=p.normal.x;planes[i*4+1]=p.normal.y;planes[i*4+2]=p.normal.z;planes[i*4+3]=p.constant}
-  if(balled!==walks.full+measured)ballsOf()
+  ballsOf()
   const c=camera.matrixWorld.elements
   out.length=sure.length=0;turn++
   for(let i=0;i<all.length;i++){
@@ -178,7 +221,7 @@ function throws(o,camera,to,clip){
 }
 // B1982: only what lights the city, for the piece of a picture that draws the shadows (slices.js).
 function lights(){
-  if(laid!==layout.version)lay()
+  if(laid!==layout.version||layout.added.length&&!add())lay()
   out.length=0
   for(let i=0;i<all.length;i++)if(all[i].isLight&&all[i].visible&&shown(all[i],parents[i]))out.push(all[i])
   return out

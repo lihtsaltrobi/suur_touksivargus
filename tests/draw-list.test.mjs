@@ -4,8 +4,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {T} from '../public/art.js'
 import {share,runSetup,w as had} from '../public/game.js'
-import {hold,freeze,lift} from '../public/freeze.js'
-import {whole} from '../public/draw-list.js'
+import {hold,freeze,lift,moving} from '../public/freeze.js'
+import {whole,stats as drawList} from '../public/draw-list.js'
 
 const scene=hold(new T.Scene()),camera=new T.PerspectiveCamera(60,1.6,.1,300),canvas={addEventListener(){}},gl={getParameter:()=>32,pixelStorei(){},clear(){}}
 const straight=[],list={init(){},push:o=>straight.push(o.id)}
@@ -46,4 +46,16 @@ test('the picture is whole as the camera turns and things move, are lifted, hidd
 test('a shape whose ball is measured anew counts at once',()=>{
   const g=new T.BoxGeometry(1,1,1),o=new T.Mesh(g);o.position.set(0,0,60);town.add(freeze(o));camera.position.set(0,0,0);camera.rotation.set(0,0,0);look();look()
   assert.ok(!look().includes(o.id));g.translate(0,0,-100);g.computeBoundingSphere();assert.ok(look().includes(o.id))
+})
+test('B1982: what is put into the city while it is built joins the list without laying it all out again',()=>{
+  camera.position.set(0,2,0);camera.rotation.set(0,0,0);look();const {laid}=drawList
+  for(let i=0;i<120;i++){
+    const g=new T.Group();for(let k=0;k<4;k++){const o=new T.Mesh(box);o.position.set(near(200),0,near(200));g.add(k%2?o:moving(o))}
+    town.add(freeze(g));if(i%3===0)g.children[1].geometry=new T.BoxGeometry(9,9,9)
+    camera.rotation.y=rnd()*6;look()
+  }
+  assert.equal(drawList.laid,laid)
+  // One that was taken out and is put back, a lamp, one hung on something handed over whole: laid out anew, still right.
+  const o=still[20];town.remove(o);look();town.add(o);look();town.add(freeze(new T.PointLight()));look();const hat=new T.Mesh(box);still[21].add(freeze(hat));look()
+  still[22].add(still[23]);look();assert.ok(drawList.laid>laid)
 })
