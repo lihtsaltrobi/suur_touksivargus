@@ -17,6 +17,7 @@ import {decal,lift} from './road-layers.js'
 import {wet} from './wet.js'
 import {glsl as wetGlsl} from './wet-rules.js'
 import {glsl,mirror,streak,worth,pick,facing,strength,street,part,rises,nearHalf,farHalf,pack,tame,SURFACE,ROWS,REACH,CAP} from './wet-reflect-rules.js'
+import {memo} from './ground-memo.js'
 import {daylightAt} from './clock.js'
 import {today} from './weather.js'
 import {soaked} from './grip-rules.js'
@@ -39,25 +40,15 @@ export function glint(x,y,z,ground,c,k){
   given[i]=x;given[i+1]=y;given[i+2]=z;given[i+3]=ground??NaN;given[i+4]=c.r*k;given[i+5]=c.g*k;given[i+6]=c.b*k
 }
 
-// The ground's height, asked once per metre square and kept a while (town.height is slow).
-const heights=new Map()
-let heightsAt=0
-function ground(x,z,near){
-  const key=Math.round(x)*1e6+Math.round(z)
-  let h=heights.get(key)
-  if(h===undefined){h=town.height(x,z,near);heights.set(key,h)}
-  return h
-}
+// The ground's height, asked once per metre square and kept a while (town.height is slow). B1982: ground-memo.js, not a Map
+// forgotten as a whole every 5 s.
+let clock=0
+const heights=memo(8,4,(x,z,near)=>town.height(x,z,near)),ground=(x,z,near)=>heights(Math.round(x),Math.round(z),clock,x,z,near)
 // B1642: the street there (wet-reflect-rules.js street: its line, half width and code), asked once per 4 m square;
 // null off the streets and on gravel, dirt and grass, which mirror nothing. The office plaza is asphalt (surface.js).
-const paved=new Map(),PLAZA={nx:1,nz:0,c:0,hw:1e5,code:0}
+const PLAZA={nx:1,nz:0,c:0,hw:1e5,code:0}
 const tileAt=(x,z)=>{for(const t of town.tiles.values())if(Math.abs(t.x-x)<=150&&Math.abs(t.z-z)<=150)return t}
-function streetAt(x,z){
-  const key=Math.round(x/4)*1e6+Math.round(z/4)
-  let v=paved.get(key)
-  if(v===undefined){v=Math.hypot(x,z)<36?PLAZA:street(tileAt(x,z)?.ways,x,z);paved.set(key,v)}
-  return v
-}
+const paved=memo(7,4,(x,z)=>Math.hypot(x,z)<36?PLAZA:street(tileAt(x,z)?.ways,x,z)),streetAt=(x,z)=>paved(Math.round(x/4),Math.round(z/4),clock,x,z)
 
 const uniforms={
   ...T.UniformsUtils.clone(T.UniformsLib.fog),
@@ -227,8 +218,8 @@ function lay(cam,wetNow,rain){
     if(!s)continue
     const own=tame(Math.max(given[j+4],given[j+5],given[j+6])),r=given[j+4]*own,gg=given[j+5]*own,b=given[j+6]*own,v=worth(s.gain,Math.max(r,gg,b),s.a)
     if(v<.004)continue
-    const o=pool[live.length]||(pool[live.length]={})
-    Object.assign(o,{x,z,g,r,gg,b,s,m,st,worth:v});live.push(o)
+    const o=pool[live.length]??={x:.5,z:.5,g:.5,r:.5,gg:.5,b:.5,s:null,m:null,st:null,worth:.5}
+    o.x=x;o.z=z;o.g=g;o.r=r;o.gg=gg;o.b=b;o.s=s;o.m=m;o.st=st;o.worth=v;live.push(o)
   }
   wanted=live.length
   pick(live,CAP)
@@ -270,7 +261,7 @@ onFrame(507,()=>{
     handed=n
     const rain=Math.min(1,today.rain/soaked)
     uniforms.uRain.value=rain;uniforms.uTime.value=G.elapsed
-    if(now-heightsAt>5||heights.size>30000){heightsAt=now;heights.clear();paved.clear()}
+    clock=now
     shown=lay(cam,strength(wetNow,daylightAt(G.minutes)),rain) // B1641: a gentler curve (wet-reflect-rules.js)
   }
   mesh.count=shown;mesh.visible=shown>0

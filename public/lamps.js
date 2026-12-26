@@ -18,7 +18,9 @@ import {bend} from './dent-rules.js'
 import {wet} from './wet.js'
 import {pool as wetPool} from './wet-rules.js'
 import {glint} from './wet-reflect.js'
+import {billboards} from './billboard-rules.js'
 
+const facers=billboards()
 const white=new T.Color(0xfff1cf),red=new T.Color(0xff2a1c),paint=new T.Color()
 const m4=new T.Matrix4(),at=new T.Vector3(),out=new T.Vector3(),size=new T.Vector3(),turn=new T.Quaternion(),flat=new T.Euler(0,0,0,'YXZ')
 // B1256: the headlights of the nearest vehicles this frame, {x, y, z between the front lamps, dx, dy, dz ahead, level,
@@ -200,8 +202,7 @@ function halo(o,x,y,z,level,scale,color,grow=HEAD.grow){
   glint(at.x,at.y,at.z,road,color,k) // B1262: its streak on a wet road, over the road the vehicle stands on
   // A far lamp keeps a visible size, as a point of light does.
   const s=scale*(1+d*grow)*(z<0?nearGlow(d):1)
-  m4.compose(at.addScaledVector(out,.06),camera.quaternion,size.set(s,s,s))
-  halos.setMatrixAt(count,m4);halos.setColorAt(count++,paint.copy(color).multiplyScalar(k))
+  at.addScaledVector(out,.06);facers.put(halos.instanceMatrix.array,count,at.x,at.y,at.z,s);halos.setColorAt(count++,paint.copy(color).multiplyScalar(k))
 }
 function puddle(o,z,long,wide,level,color,keep){
   level=beamLevel(level,cover.snow.value)*beamGain(deep(1-night),cover.snow.value) // B1641: less on snow (lamp-rules.js BEAM)
@@ -219,7 +220,7 @@ function puddle(o,z,long,wide,level,color,keep){
 // After the traffic, the actors and the camera of this frame.
 onFrame(505,dt=>{
   if(!halos)return
-  mean=pace(mean,dt)
+  mean=pace(mean,dt);facers.turn(camera.quaternion)
   if(mean>sluggish&&!document.hidden)tired=true
   count=puddles=0;beams.length=0;night=w.game||p.room!=='city'?0:1-daylightAt(G.minutes)
   // B1537: the lamps glow on the cars' own bodies. B1772: of those with somebody at the wheel only (noteLamps).

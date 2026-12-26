@@ -17,8 +17,9 @@ export function visiblePlanes(view,mesh,attributes){
     bounds.radius=.5*Math.sqrt(a[j]**2+a[j+1]**2+a[j+2]**2+a[j+4]**2+a[j+5]**2+a[j+6]**2)+.01
     if(!view.intersectsSphere(bounds))continue
     if(n!==i)for(const attr of attributes){
-      const size=attr.itemSize
-      attr.array.copyWithin(n*size,i*size,(i+1)*size)
+      // B1982: a few numbers each, moved one by one: a call of copyWithin costs more than what it moves.
+      const size=attr.itemSize,b=attr.array
+      for(let k=0,to=n*size,from=i*size;k<size;k++)b[to+k]=b[from+k]
     }
     n++
   }

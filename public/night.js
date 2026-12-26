@@ -16,6 +16,7 @@ import {forecast} from './weather.js'
 import {now} from './season.js'
 import {citySeconds,daylightAt} from './clock.js'
 import {own,lampLevel,lampsOut,windowsLit,townGlow,rise,HALO,poolLevel,poolSize,alone,crowd,twinOf,firstOf,FRONT,glowLevel} from './night-rules.js'
+import {billboards} from './billboard-rules.js'
 import {deep} from './light-rules.js'
 import {cover} from './winter.js'
 import {adClock} from './ads.js'
@@ -36,7 +37,7 @@ const towns=[['Tallinn',24.75,59.43,9000,1],['Maardu',25.02,59.47,3000,.3],['Tar
 ].map(([name,lon,lat,r,power])=>[name,...project([lon,lat]),r,power])
 const warm=new T.Color(0xffc37a),sodium=new T.Color(0xffb45e),cool=new T.Color(0xfff0d6),flat=new T.Euler(0,0,0,'YXZ'),paint=new T.Color(),m4=new T.Matrix4(),at=new T.Vector3(),size=new T.Vector3(),turn=new T.Quaternion()
 const glowColor=new T.Color(0xffb766),pools=160,bulbs=160,far=230
-const laid=new WeakMap()
+const laid=new WeakMap(),facers=billboards()
 // B1210: looped: that lamp is among those that light everything round them (near-light.js), so it borrows nothing;
 // canopy: it is a petrol station's roof and no lamp.
 const under={at:new T.Vector3(),level:0,looped:false,canopy:false}
@@ -94,7 +95,7 @@ function shineAround(minutes,cam){
   if(!lampsStart(close.length>0||litLevel.value>0)){lampsDone();return false}
   let n=0
   for(let i=0;i<close.length&&n<12;i++){
-    const {l,d}=close[i],level=lampLevel(minutes,own(l[0],l[2]))
+    const {l,d,seed}=close[i],level=lampLevel(minutes,seed)
     if(level<=0)continue
     const lay=laid.get(l)
     if(!lay)continue
@@ -160,7 +161,7 @@ function lampsAbout(cam){
   const reach=far+STRAY*1.5
   for(const t of town.tiles.values())if(t.lamps&&Math.abs(t.x-p.x)<150+far&&Math.abs(t.z-p.z)<150+far)for(let i=0;i<t.lamps.length;i++){
     const l=t.lamps[i],x=l[0]-cam.x,z=l[2]-cam.z,d=x*x+z*z
-    if(d<reach*reach){const o=spare[about.length]??={l:null,d:.5};o.l=l;o.d=Math.sqrt(d);about.push(o)}
+    if(d<reach*reach){const o=spare[about.length]??={l:null,d:.5,seed:.5};o.l=l;o.seed=own(l[0],l[2]);o.d=Math.sqrt(d);about.push(o)}
   }
 }
 function street(minutes){
@@ -174,10 +175,11 @@ function street(minutes){
     about.sort((a,b)=>a.d-b.d) // nearly in order from the last picture
     for(let i=0;i<about.length&&about[i].d<far;i++)list.push(about[i])
   }
+  facers.turn(camera.quaternion)
   let nearest=9
   for(let i=0;i<list.length;i++){
     const l=list[i].l,x=l[0]-p.x,z=l[2]-p.z,d=Math.sqrt(x*x+z*z)
-    if(d<nearest){nearest=d;under.at.set(l[0],l[1],l[2]);under.level=lampLevel(minutes,own(l[0],l[2]))*Math.min(1,(9-d)/3)}
+    if(d<nearest){nearest=d;under.at.set(l[0],l[1],l[2]);under.level=lampLevel(minutes,list[i].seed)*Math.min(1,(9-d)/3)}
   }
   G.streetLight=under
   const most=(simple()?28:56)*(dark>.02?2:1),g=wet.gloss.value
@@ -186,13 +188,12 @@ function street(minutes){
   const glowing=poolLevel(cover.snow.value,dark) // B1641: milder on snow (night-rules.js)
   forecourts(litAt(minutes),cam,most)
   for(let i=0;i<list.length;i++){
-    const {l,d}=list[i],x=l[0],y=l[1],z=l[2],level=lampLevel(minutes,own(x,z))
+    const {l,d,seed}=list[i],x=l[0],y=l[1],z=l[2],level=lampLevel(minutes,seed)
     if(level<=0||count>=bulbs)continue
     const fade=Math.min(1,(far-d)/60),s=HALO.size*(1+d*HALO.grow)
     const out=(l[4]||0)/Math.max(1,d) // B1736: a path's lantern glows through its glass, before it
-    m4.compose(at.set(x+(cam.x-x)*out,y-.02,z+(cam.z-z)*out),camera.quaternion,size.set(s,s,s))
-    heads.setMatrixAt(count,m4);heads.setColorAt(count++,paint.copy(warm).multiplyScalar(level*fade*HALO.level))
-    if(nearLamps.length<glows.length)nearLamps.push(Object.assign(glows[nearLamps.length],{x,y,z,level,d}))
+    facers.put(heads.instanceMatrix.array,count,x+(cam.x-x)*out,y-.02,z+(cam.z-z)*out,s);heads.setColorAt(count++,paint.copy(warm).multiplyScalar(level*fade*HALO.level))
+    if(nearLamps.length<glows.length){const g=glows[nearLamps.length];g.x=x;g.y=y;g.z=z;g.level=level;g.d=d;nearLamps.push(g)}
     glint(x,y,z,undefined,warm,level) // B1262: its streak on a wet road
     if(lit>=most||d>150)continue
     // Laid on the slope of the ground under the lamp.
