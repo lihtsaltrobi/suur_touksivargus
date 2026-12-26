@@ -9,8 +9,9 @@ import {still as unmoved,lift,freeOf} from './loose-rules.js'
 import {ears as earColors,earInside,socks as sockColors} from './devs-rules.js'
 import {carmine} from './valka-rules.js'
 import {blue as finnBlue} from './parnu-rules.js'
-import {T,ink,yellow,white,colors,group,box,orb,cyl,spire,form,bake,bakedGeometry,wear,models,painted} from './prims-art.js'
+import {T,ink,yellow,white,colors,group,box,orb,cyl,spire,form,bake,baking,wearing as worn,models,painted} from './prims-art.js'
 import {join as merge,lidPaint} from './weld.js'
+import {late,finish} from './build-steps.js'
 import {still} from './still.js'
 import {Shoulders} from './shoulders.js'
 import {hinge,hipHeight} from './hinge.js'
@@ -24,10 +25,15 @@ export const loosely=new Set() // B1289: those with something loose on them, as 
 export const figureSamples=()=>samples(outline) // B1739
 // B1385: anybody who is neither a player nor a walker: officers, sellers, passengers. person() alone stays in some
 // sixty pieces, each an order of its own to the graphics card, twice with its shadow. Here it is one (B1739).
-export function figure(g,look,profile,ankles){const o=person(g,look,profile,ankles,faceOf(look,profile));o.userData.join();people.add(new WeakRef(o));return o}
-export function pedestrian(g,look,profile={},single=true,ankles=false){
+export const figure=(g,look,profile,ankles)=>finish(figureSteps(g,look,profile,ankles))
+// B1982: a new look takes some milliseconds: whoever can wait makes it in steps (build-steps.js) in a group that is not in the
+// scene, or not shown, and hangs it up once it is done.
+export function* figureSteps(g,look,profile,ankles){const o=yield* personSteps(g,look,profile,ankles,faceOf(look,profile));if(late())yield;o.userData.join();people.add(new WeakRef(o));return o}
+export const pedestrian=(g,look,profile,single,ankles)=>finish(walkerSteps(g,look,profile,single,ankles))
+export function* walkerSteps(g,look,profile={},single=true,ankles=false){
   // Merge each rigid body part separately. Keep the joints for walking and falls.
-  const actor=person(g,look,profile,ankles,faceOf(look,profile))
+  const actor=yield* personSteps(g,look,profile,ankles,faceOf(look,profile))
+  if(late())yield
   people.add(new WeakRef(actor))
   const {body,arms,forearms,legs,shins,flaps,head,feet=[]}=actor.userData.joints,{eyes,face}=actor.userData,own=head?[head]:[]
   eyes.lids.removeFromParent();body.remove(...arms,...flaps,...own);eyes.look=null // the pupils are baked into the head
@@ -43,7 +49,7 @@ export function pedestrian(g,look,profile={},single=true,ankles=false){
     parts.push(...extras.flatMap(e=>e.marks))
     // B1351: one draw for a street walker. Keep the existing joint hierarchy
     // and blinking eyelids. Only the geometry is shared between walkers.
-    const geo=wear(key,()=>bakedGeometry(parts))
+    const geo=yield* worn(key,()=>baking(parts))
     for(const part of parts)part.clear()
     const mesh=still(new T.SkinnedMesh(geo,painted))
     const joints=new Limbs(bones);wearing(joints,first,extras)
@@ -213,7 +219,8 @@ export function faceOf(look,profile={}){
   let h=17;for(const v of [look,skin,hair,hairColor,...fitOf(profile)])h=(h*31+(v??0)+7)%9973
   return h%n
 }
-export function person(g,look=0,profile={},ankles=false,face=0){
+export const person=(g,look,profile,ankles,face)=>finish(personSteps(g,look,profile,ankles,face))
+function* personSteps(g,look=0,profile={},ankles=false,face=0){
   const woman=profile.model===1,style=profile.hair??0,gear=profile.gear??look
   // B863: gym clothes replace the outfit, and workouts fill out the arms and chest.
   const kit=kits[profile.kit]?.[1]!=null?kits[profile.kit]:null,tank=!!kit?.[3],bulk=brawn(profile.gym)
@@ -239,6 +246,7 @@ export function person(g,look=0,profile={},ankles=false,face=0){
   const legs=[],arms=[],forearms=[],shins=[],flaps=[],shoes=[],body=group(o),sleeves=[]
   const strands=new Strands(),loose={cloth:null,strands} // B1289: the springs of what hangs on this figure (loose.js), those it has
   for(const d of [-1,1]){
+    if(late())yield
     const leg=group(o,d*.116,.91,0),side=d<0?0:1;legs.push(leg)
     if(folk)hang(leg,folk,'thigh',tones,side)
     else if(dress)form(leg,topColor,[[-.42,.181,.18],[-.24,.218,.204],[-.04,.214,.22]])
@@ -299,6 +307,7 @@ export function person(g,look=0,profile={},ankles=false,face=0){
     if(bulk>1)for(const m of [...arm.children,...fore.children])if(m.isMesh){m.scale.x*=bulk;m.scale.z*=bulk}
     if(!folk)orb(body,skin,d*.156,1.733,0,.07,.111,.084)
   }
+  if(late())yield
   const torso=(woman?[[.81,.61,.397],[.895,.634,.41],[1.025,.573,.39],[1.16,.5,.36],[1.36,.573,.385],[1.455,.599,.36],[1.55,.416,.31]]:[[.821,.574,.367],[.9,.567,.372],[.945,.61,.41],[1.025,.552,.349],[1.265,.54,.36],[1.445,.641,.386],[1.55,.429,.31]])
     .map(([y,w,d])=>y>1.2?[y,w*bulk,d*(1+(bulk-1)*.7)]:[y,w,d])
     // B1074, B1078: the weight widens the torso (deeper than wide, as a belly does), the shape moves it.
@@ -367,6 +376,7 @@ export function person(g,look=0,profile={},ankles=false,face=0){
   }),10)
   else if(top>8)box(body,suit?trim:0x2b2433,0,1,0,woman?.6:.58,.06,woman?.42:.4)
   if(suit&&!folk)for(const y of [1.12,1.27,1.42])orb(body,ink,0,y,-.19,.03,.03,.02)
+  if(late())yield
   // B1109: the head of the new figure is a joint of its own (head-turn-rules.js); the neck stays with the body.
   const head=folk?group(body):null,onHead=head||body
   const hung=folk&&headOf(head,body,folk,tones,{style,gear,jewel,hood:hoodie,wide:chain(folk.body,wideOf(bulk,frame))})
@@ -377,6 +387,7 @@ export function person(g,look=0,profile={},ankles=false,face=0){
   }
   // B1292: whites, pupils that move and lids of skin that show during a blink.
   // B1710: the pupils keep their matrices between looks (look() below makes them again); the lids are one mesh.
+  if(late())yield
   const pupils=[],lids=eyelids(onHead,skin,hair,folk)
   if(folk)for(const name of ['iris','pupil'])for(const side of [0,1])for(const m of hang(head,folk,name,tones,side)){gaze(folk,side,0,0,m);pupils.push(still(m))}
   else for(const d of [-1,1]){

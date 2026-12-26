@@ -45,7 +45,7 @@ const exceptions={
   'train-crowd.js':[2,'inside the train the player rides in, where no weapon works'],
   'wounds.js':[1,'a body that lies already'],
 }
-const makers={art:['figure','pedestrian','person'],'person-art':['figure','pedestrian','person'],'care-art':['resident'],'police-ram':['officer']}
+const makers={art:['figure','pedestrian','person','walkerSteps','figureSteps'],'person-art':['figure','pedestrian','person','walkerSteps','figureSteps'],'care-art':['resident'],'police-ram':['officer']}
 const count=(s,names)=>names.length?(s.match(new RegExp('(?<![.\\w])(?:'+names.join('|')+')\\(','g'))||[]).length:0
 function read(f){
   const src=readFileSync(new URL('../public/'+f,import.meta.url),'utf8')

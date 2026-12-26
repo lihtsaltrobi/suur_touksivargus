@@ -1,7 +1,8 @@
 // B1638: people getting off and on the buses, trolleybuses, trams, coaches and regional trains near the player, and the
 // foot passengers of a ferry at its quay. Who walks where is in transit-folk-rules.js; a walker's look follows from its
 // seed, so every player sees the same person.
-import {group,pedestrian,dispose} from './art.js'
+import {T,group,walkerSteps,dispose} from './art.js'
+import {begin} from './build-steps.js'
 import {stand} from './bystanders.js'
 import {folk,isDown} from './folk.js'
 import {wardrobe} from './crowd.js'
@@ -12,7 +13,7 @@ import {walkOn} from './platform-rules.js'
 import {onFrame,testApi,p,w,net,town,outside,distance,floor} from './game.js'
 
 const sight=160,poles=new Map()
-let crowd=null,list=[]
+let crowd=null,list=[],making=null
 // The pole of stop i of line r, if its tile is in and has one within 18 m of the doors.
 function pole(r,i){
   const key=r.index+':'+i
@@ -38,14 +39,19 @@ function gather(){
 }
 function draw(t){
   list=gather()
-  const seen=new Set()
+  const seen=new Set();let made=false
+  if(making&&!list.some(q=>q.id===making.id))making=null
   for(const q of list){
     if(seen.has(q.id))continue
     seen.add(q.id)
     let o=crowd.people.get(q.id)
     if(!o){
-      const look=q.seed%48,profile=wardrobe(look)
-      o={actor:stand(pedestrian(crowd.g,look%4,profile,true)),posed:null}
+      // B1982: one at a time, a millisecond a frame, out of the scene: a stop's ten were all made in the frame it came near.
+      if(made||making&&making.id!==q.id)continue
+      made=true
+      if(!making){const look=q.seed%48;making={id:q.id,steps:walkerSteps(new T.Group(),look%4,wardrobe(look),true)}}
+      begin();const {done,value}=making.steps.next();if(!done)continue
+      making=null;crowd.g.add(value);o={actor:stand(value),posed:null}
       folk(o.actor,{name:'Reisija',lines:['Buss jäi jälle hiljaks.','Kas sul pilet on ostetud?']}) // B1920
       crowd.people.set(q.id,o)
     }
@@ -62,7 +68,7 @@ function draw(t){
 onFrame(342.6,()=>{
   const on=p.room==='city'&&!w.game&&!!town
   if(on&&!crowd)crowd={g:group(outside),people:new Map()}
-  if(crowd&&!on){dispose(crowd.g);crowd=null;list=[];return}
+  if(crowd&&!on){dispose(crowd.g);crowd=making=null;list=[];return}
   if(crowd)draw(net.now()/1000)
   if(poles.size>4000)poles.clear()
 })

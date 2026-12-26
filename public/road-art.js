@@ -39,7 +39,7 @@ import {taxiPaint} from './bolt-rules.js'
 import {patrolCar,patrolPaint,patrolType,radarUnit} from './patrol.js'
 import {mupoCar,uniform} from './mupo.js'
 import {patrols,uniform as uniformed} from './mupo-rules.js'
-import {group,box,vehicle,ink,white,pedestrian} from './art.js'
+import {group,box,vehicle,ink,white,walkerSteps} from './art.js'
 import {wardrobe,gait} from './crowd.js'
 import {isDev,dev} from './devs-rules.js'
 import {visitor,stride,scarf} from './valka-rules.js'
@@ -279,7 +279,7 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
           const taxi=!walk&&!police&&!mupo&&style.type==='Car'&&seed%5===3
           const type=style.type,color=police||mupo?patrolPaint:taxi?taxiPaint(id):style.color??paint[seed%6]
           // Each walker gets their own look, build and pace from the seed.
-          const actor=walk?pedestrian(t.dynamic,officer?3:seed%4,look,true):police?patrolCar(t.dynamic,0,0,type):mupo?mupoCar(t.dynamic):taxi?cab(t.dynamic,0,0,undefined,color):vehicle(t.dynamic,type,color)
+          const actor=walk?yield* walkerSteps(t.dynamic,officer?3:seed%4,look,true):police?patrolCar(t.dynamic,0,0,type):mupo?mupoCar(t.dynamic):taxi?cab(t.dynamic,0,0,undefined,color):vehicle(t.dynamic,type,color)
           // The build scales the 1.8 m person (person() sets its own scale), it does not replace it.
           if(walk)actor.scale.multiply({x:step.width,y:step.height,z:step.width})
           if(officer)uniform(actor)

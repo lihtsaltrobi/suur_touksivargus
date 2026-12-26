@@ -330,7 +330,9 @@ function flat(p){
 // B1537: a part marked by car-shine.js lenses() keeps its kind in the red of its colour, which painted reads back.
 export const models=new Map(),painted=shine(new T.MeshStandardMaterial({vertexColors:true,flatShading:true}))
 const back=new T.Matrix4(),whole=new T.Matrix4()
-export function bakedGeometry(parts){
+export const bakedGeometry=parts=>finish(baking(parts))
+// B1982: in steps (build-steps.js) for a figure that is not needed at once (person-art.js walkerSteps). The parts stay as they are meanwhile.
+export function* baking(parts){
   // B1837: counted first and written straight into arrays: a walker's ten thousand numbers went one by one through
   // vectors and growing lists, a good part of the frame it came in.
   const list=[],pieces=[],ends=[],held=[],v=new T.Vector3()
@@ -352,6 +354,7 @@ export function bakedGeometry(parts){
   }
   const coords=new Float64Array(total*3),colors=new Float64Array(total*3)
   for(const {m,mat:e,from,count} of list){
+    if(late())yield
     const {index,attributes:{position}}=m.geometry,{r,g,b}=m.material.color,kind=m.userData.shine||0,{hold,moves,matrixOf}=m.userData
     const p=position.isInterleavedBufferAttribute||position.normalized||position.itemSize!==3?null:position.array,ix=index?.array
     for(let i=0,k=from*3;i<count;i++,k+=3){
@@ -369,12 +372,14 @@ export function bakedGeometry(parts){
     else if(kind===GLASS)panes.push([from,from+count])
   }
   if(parts.length<2)cabinCorners(coords,colors,panes) // B1245
+  if(late())yield
   const geo=new T.BufferGeometry(),at=new Float32Array(coords)
   geo.setAttribute('position',new T.BufferAttribute(at,3))
   geo.setAttribute('color',new T.BufferAttribute(new Float32Array(colors),3));geo.setAttribute('normal',new T.BufferAttribute(flat(at),3))
   if(lamps)geo.userData.lamps=true
   if(pieces.length)geo.userData.pieces=pieces.map(({group,...piece})=>piece)
   if(parts.length>1){
+    if(late())yield
     // Each vertex belongs to just one rigid limb, in that limb's local space.
     const index=new Uint8Array(4*ends.at(-1)),weight=new Uint8Array(index.length)
     let k=0
@@ -413,6 +418,11 @@ export function wear(key,make){
   if(!geo){geo=make();models.set(key,geo)}
   geo.userData.key=key;geo.userData.wearers=(geo.userData.wearers||0)+1;rise(key,geo)
   return geo
+}
+// The same for a shape made in steps: job() is asked for them only when nobody has it yet.
+export function* wearing(key,job){
+  if(!models.has(key)){const geo=yield* job();if(models.has(key))geo.dispose();else models.set(key,geo)}
+  return wear(key)
 }
 export function takeOff(geo){
   const {key}=geo.userData

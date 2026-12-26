@@ -5,7 +5,8 @@
 // B1936: an Estonian pair tells one talk at a time, chosen as it begins (chats-talk.js choose: what the player has not
 // heard, for this place, hour and moment); every line also stands over its speaker as text, so a line without a clip,
 // or a game with the sound off, still has its joke.
-import {T,group,pedestrian,dispose} from './art.js'
+import {T,group,walkerSteps,dispose} from './art.js'
+import {begin as stepped} from './build-steps.js'
 import {stand} from './bystanders.js' // B1528
 import {wardrobe} from './crowd.js'
 import {poseNpc,stepNpc} from './npc-motion.js'
@@ -65,13 +66,13 @@ function around(){
   }
   return out.sort((a,b)=>a.d-b.d).slice(0,most).map(o=>o.s)
 }
-// B1731: a person a frame; the pair shows and is counted once both stand there.
+// B1731: a person a frame at most, B1982: in steps of a millisecond; the pair shows and is counted once both stand there.
 let making=null
 function* build(s){
   const g=group(outside),people=[];g.visible=false
   for(const [k,m] of members(s).entries()){
     // B1594: a Finnish pair in a cap or bobble hat.
-    const seed=s.seed%9973*2+k,profile=s.lang==='fi'?dress(wardrobe(seed),'pair:'+seed,today.season):wardrobe(seed),actor=stand(pedestrian(g,seed%4,profile,true))
+    const seed=s.seed%9973*2+k,profile=s.lang==='fi'?dress(wardrobe(seed),'pair:'+seed,today.season):wardrobe(seed),actor=stand(yield* walkerSteps(g,seed%4,profile,true))
     actor.position.set(m.x,floor(m.x,m.z),m.z);actor.rotation.y=m.a
     people.push({actor,woman:profile.model===1,at:m});yield
   }
@@ -302,6 +303,7 @@ function talk(t){
 let lookAt=0 // B1837: who should stand where is asked five times a second; one being made goes on every frame
 onFrame(343,()=>{
   const t=now(),city=p.room==='city',ms=performance.now()
+  if(making)stepped()
   if(city&&making?.next().done)making=null
   if(city&&ms>=lookAt){
     lookAt=ms+200;watch(ms/1000)

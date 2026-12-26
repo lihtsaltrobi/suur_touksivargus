@@ -7,7 +7,8 @@
 // him leave or fall (shared-people.js). Whoever has had one is left alone for as long as before (B1711).
 import {headingTo,headingOf} from './facing.js'
 import {stepNpc} from './npc-motion.js'
-import {box,group,sign,figure,dispose} from './art.js'
+import {T,box,group,sign,figureSteps,dispose} from './art.js'
+import {begin,late,finish as whole} from './build-steps.js'
 import {rate,every,kindOf,names,calls,answers,outcome,step,parting,parted,shout} from './shady-rules.js'
 import {nearest,along,pace} from './canvass-rules.js'
 import {labelsAt} from './areas.js'
@@ -22,6 +23,7 @@ import {onFrame,onPrompt,testApi,ask,p,w,stats,ui,net,town,outside,floor,down,G,
 import {releaseMouse} from './input.js'
 
 const see=95,keepTo=130,lies=20
+let casting=null // the square whose figure is in the making: {k,steps}
 let own=null,nextAt=0,speed=0,lx=0,lz=0,last='',look=0
 const cast=new Map() // by key; null where nobody stands
 const free=()=>p.room==='city'&&!w.game&&!p.ride&&!p.seat&&!ui.modal&&!down()&&!p.chill&&!(p.dead>0)
@@ -48,17 +50,22 @@ function spot(seed,q,tile){
   return null
 }
 // Who stands in the square of this key: undefined while its tile is not ready, null for nobody.
-function cast1(k){
+function* cast1(k){
   const seed=seedOf(k),{cx,cz}=parse(k),q=middle('s',cx,cz),tile=tileAt(q.x,q.z)
   if(!tile)return
   const often=rate(labels(q.x,q.z),q.x),at=often&&present(seed,often===every.hot?HOT:TOWN)&&spot(seed,q,tile)
-  return at?build(k,seed,at):null
+  if(!at)return null
+  if(late())yield
+  return yield* build(k,seed,at)
 }
 // A hooded figure in dark clothes with the name above the head.
-function build(k,seed,q,kind=kindOf(seed>>>3)){
+// B1982: he and his name in steps, out of the scene till he is done (gather()).
+function* build(k,seed,q,kind=kindOf(seed>>>3)){
+  const actor=yield* figureSteps(new T.Group(),seed%4,{model:0,hair:seed%8,hairColor:(seed>>>2)%10,skin:seed%4,gear:1,fit:[0,2,1,5,0,2],bag:0,jewel:0})
+  if(late())yield
   const name=names[(seed>>>5)%names.length]
   const g=group(outside,q.x,floor(q.x,q.z),q.z,headingOf(Math.sin(q.a),Math.cos(q.a)));g.name='Kahtlane tüüp'
-  const actor=figure(g,seed%4,{model:0,hair:seed%8,hairColor:(seed>>>2)%10,skin:seed%4,gear:1,fit:[0,2,1,5,0,2],bag:0,jewel:0})
+  g.add(actor)
   box(actor.userData.joints.head||actor.userData.joints.body,0x1d1f24,0,1.62,-.08,.42,.34,.3) // the hood, on the body so it falls with him
   const tag=sign(g,name,0,2.15,0,1.2,.28,'#3a3d44','#f2f2f2',true)
   // B1504: shots, blows and cars hit him like a passer-by; he goes down and stays down.
@@ -102,7 +109,8 @@ function gather(){
   for(const [k,c] of cast)if(!here.has(k)&&(!c||c!==own&&Math.hypot(c.x-p.x,c.z-p.z)>keepTo)){if(c)clear(c);cast.delete(k)}
   for(const k of here)if(!cast.has(k)){
     const r=noteOf(k);if(r?.gone&&net.now()-r.gone>lies*1000)continue
-    const c=cast1(k);if(c!==undefined){cast.set(k,c);look=0;break} // B1732: one square a frame
+    const {cx,cz}=parse(k),q=middle('s',cx,cz);if(!tileAt(q.x,q.z))continue
+    casting={k,steps:cast1(k)};break // B1732: one square a frame
   }
 }
 onFrame(321,dt=>{
@@ -110,11 +118,17 @@ onFrame(321,dt=>{
   speed=v>30?0:speed*.6+v*.4;lx=p.x;lz=p.z
   if(p.room!=='city'||w.game){
     if(own)letGo(own.k,own)
+    casting=null
     for(const [k,c] of cast){if(c)clear(c);cast.delete(k)}
     return
   }
   if(!nextAt)nextAt=net.now()+wait()/2
-  if(G.elapsed>=look){look=G.elapsed+.5;gather()}
+  // B1982: one begun is finished first.
+  if(!casting&&G.elapsed>=look){look=G.elapsed+.5;gather()}
+  if(casting){
+    begin();const {done,value}=casting.steps.next()
+    if(done){if(value!==undefined){cast.set(casting.k,value);look=0}casting=null}
+  }
   for(const c of cast.values())if(c)live(c,dt)
 })
 function live(c,dt){
@@ -177,7 +191,7 @@ testApi({shady:{get guy(){return show(own||nearestOne())},get list(){return [...
   spawn(seed=7,kind){
     this.drop();const k=keysHere('s',1)[0],t=town.current(p.x,p.z),{cx,cz}=parse(k),at=t&&spot(seed,middle('s',cx,cz),t)
     if(cast.get(k))clear(cast.get(k))
-    if(at)cast.set(k,build(k,seed,at,kind));return !!at},
+    if(at)cast.set(k,whole(build(k,seed,at,kind)));return !!at},
   drop(){for(const [k,c] of cast){if(c)clear(c);cast.delete(k)}},
   answer(id){const c=own||nearestOne();if(!c)return;const go=()=>{c.talked=true;settle(c,id)};own===c?go():pick(c,go)},
   talk(){const c=own||nearestOne();if(c)own===c?talk(c):pick(c,()=>talk(c))}}})
