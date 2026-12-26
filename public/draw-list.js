@@ -8,13 +8,14 @@
 // (csm.js), which walk the real scene, so nothing but three.js's own search sees it.
 // It is laid out anew when something was added to a kept thing (freeze.js layout) and every so many pictures.
 import {T} from './art.js'
-import {G,onSetup,renderer,scene,testApi} from './game.js'
+import {G,canvas,onSetup,renderer,scene,testApi} from './game.js'
 import {layout,sleep,walks} from './freeze.js'
 import {away} from './put-away.js'
 import {isWebGPU} from './renderer-rules.js'
 import {cut} from './slices.js'
 import {again,room,asleep} from './draw-list-rules.js'
 import {sized} from './tiny.js'
+import {settled,note,sortOut,enter,forget} from './gathered.js'
 
 const draws=o=>o.isMesh||o.isLine||o.isPoints
 // what: 0 a still thing that draws, 1 always handed over, 2 a group (or thing) that moves, 3 still instances, whose ball changes
@@ -27,8 +28,9 @@ const all=[],what=[],parents=[],marks=[],sure=[], // sure: whether pick() has fo
 let balls=new Float64Array(0),balled=-1,measured=0
 const {computeBoundingSphere}=T.BufferGeometry.prototype
 T.BufferGeometry.prototype.computeBoundingSphere=function(){measured++;return computeBoundingSphere.call(this)}
+const begun=new WeakSet()
 const planes=new Float64Array(24),view=new T.Matrix4(),frustum=new T.Frustum()
-const stats={on:true,all:0,given:0,laid:0,balls:0}
+const stats={on:true,spread:true,all:0,given:0,laid:0,balls:0,direct:0,rest:0}
 let laid=-1,left=0,own=null,turn=0
 
 function ballOf(o){
@@ -181,6 +183,26 @@ function lights(){
   for(let i=0;i<all.length;i++)if(all[i].isLight&&all[i].visible&&shown(all[i],parents[i]))out.push(all[i])
   return out
 }
+// B1982: WebGL: the things handed over, in two: those three.js's list of the picture takes as they are (ready, put in when
+// it begins the list), and those it is to search through itself (gathered.js). found: of what pick() gave, the still things
+// it found in the picture itself, also for the later pieces of a picture (slices.js).
+const ready=[],rest=[],found=new Set(),direct=o=>{ready.push(o)}
+function spread(list,camera){
+  ready.length=rest.length=0
+  if(!stats.spread||sized())return list
+  frustum.setFromProjectionMatrix(view.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse),camera.coordinateSystem,camera.reversedDepth)
+  for(let i=0;i<list.length;i++){
+    const o=list[i]
+    if(o.matrixAutoUpdate)sortOut(o,frustum,camera,direct,rest)
+    else if(!draws(o)||o.children.length)rest.push(o)
+    else if(o.layers.test(camera.layers)){
+      if(settled(o)&&(found.has(o)||!o.frustumCulled||frustum.intersectsObject(o)))ready.push(o)
+      else if(!o.frustumCulled||frustum.intersectsObject(o)){note(o);rest.push(o)}
+    }
+  }
+  stats.direct=ready.length;stats.rest=rest.length
+  return rest
+}
 // The scene as it is, for whatever comes after three.js's search.
 export function whole(){if(own){scene.children=own;own=null}}
 onSetup(()=>{
@@ -206,9 +228,23 @@ onSetup(()=>{
   scene.onBeforeRender=(r,s,camera)=>{
     whole()
     if(!stats.on||r!==renderer||camera.isArrayCamera)return
+    const picking=!(cut.open&&(cut.shading||cut.rest&&!cut.fresh))
     const list=cut.open&&cut.shading?lights():cut.open&&cut.rest&&!cut.fresh?cut.given:pick(camera)
     if(cut.open&&!cut.shading&&(!cut.rest||cut.fresh))cut.given=list.slice()
-    own=scene.children;scene.children=list
+    if(picking){found.clear();for(let i=0;i<list.length;i++)if(sure[i])found.add(list[i])}
+    own=scene.children;scene.children=cut.open&&cut.shading?list:spread(list,camera)
+  }
+  canvas?.addEventListener?.('webglcontextrestored',forget)
+  const {renderLists}=renderer,get=renderLists?.get
+  if(get)renderLists.get=function(root,depth){
+    const list=get.call(this,root,depth)
+    if(root===scene&&!begun.has(list)){
+      begun.add(list)
+      const init=list.init
+      // three.js empties the list just before it searches the scene.
+      list.init=function(){init.call(this);for(let i=0;i<ready.length;i++)enter(ready[i],list,view.elements);ready.length=0}
+    }
+    return list
   }
 })
 testApi({drawList:stats})

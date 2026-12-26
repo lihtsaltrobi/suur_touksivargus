@@ -99,3 +99,11 @@ export function same(way,cache,v){
     default:return cache[0]===v.x&&cache[1]===v.y&&cache[2]===v.z&&cache[3]===v.w
   }
 }
+// Puts a matrix's n numbers into held (32 bits each, as the graphics card has them). Whether any was another.
+export function settle(held,e,n){
+  let i=0
+  while(i<n&&held[i]===Math.fround(e[i]))i++
+  if(i===n)return false
+  for(;i<n;i++)held[i]=e[i]
+  return true
+}

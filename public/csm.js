@@ -16,6 +16,7 @@ import {casting} from './tiny.js'
 import {keptDepth,slimColor} from './kept-depth.js'
 import {G,w,town,onFrame,testApi} from './game.js'
 import {whole as wholeScene} from './draw-list.js'
+import {casting as casts} from './gathered.js'
 import {away} from './put-away.js'
 
 const C=T.ShaderChunk
@@ -99,7 +100,7 @@ export function cascades(scene,sun,renderer){
           if(!kitsCast(G.quality)){let n=0;for(const o of list)if(!o.userData.facadeKit)list[n++]=o;list.length=n}
           draw([sun],stand,camera)
         }
-        list.length=0;for(const o of moving)list.push(o)
+        list.length=0;for(const o of moving)casts(o,list) // B1982: only what casts of them
         layer.under(sun.shadow.map,held.renew,()=>draw([sun],stand,camera))
       })
       else draw([sun],casters.list(sun,frame),camera)

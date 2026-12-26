@@ -90,7 +90,7 @@ function nap(o){
   const list=o.children
   for(let i=0;i<list.length;i++)list[i].matrixWorldNeedsUpdate=true
 }
-const {updateMatrix,updateMatrixWorld,add}=T.Object3D.prototype
+const {updateMatrix,updateMatrixWorld,add,attach}=T.Object3D.prototype
 // Whether o hangs on kept ones alone up to the walked root: else its mover's own walk reaches it, or it is not shown yet.
 let top=null
 const apart=o=>{for(;o&&o!==top;o=o.parent)if(o.matrixAutoUpdate)return false;return !!o}
@@ -131,8 +131,12 @@ T.Object3D.prototype.updateMatrix=function(){
   if(!this.matrixAutoUpdate&&!stale&&apart(this))stale=true
 }
 const plain=T.Object3D.prototype.updateMatrix
+// B1982: a branch marked as holding nothing that draws (gathered.js) may hold something now, and so may all it hangs on.
+const bears=o=>{for(;o&&o.barren;o=o.parent)o.barren=false}
+T.Object3D.prototype.attach=function(o){bears(this);return attach.call(this,o)}
 T.Object3D.prototype.add=function(...list){
-  if(aside.has(this)){aside.delete(this);this.parent?.children.push(this)}
+  if(this.barren)bears(this)
+  if(aside.has(this)){aside.delete(this);bears(this.parent);this.parent?.children.push(this)}
   if(!this.matrixAutoUpdate){layout.version++;if(!stale&&apart(this))stale=true}
   for(let i=0;i<list.length;i++){
     const o=list[i]

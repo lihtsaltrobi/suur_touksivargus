@@ -18,7 +18,7 @@ import {kitView} from './facade-kits.js'
 import {range,simpler,layerOf,layerRange} from './lod-rules.js'
 import {farCarsCast,nearBox} from './shadow-rules.js'
 import {begin as beginTiny,end as endTiny} from './tiny.js'
-import {away} from './put-away.js'
+import {away,none} from './put-away.js'
 import {whole as wholeScene} from './draw-list.js'
 import {cut} from './slices.js'
 import {isWebGPU} from './renderer-rules.js'
@@ -32,7 +32,7 @@ import {wholeOf} from './animals.js'
 import {hiddenMark} from './hatch-art.js'
 import {BELOW} from './traffic-turns.js'
 
-const view=new T.Frustum(),light=new T.Frustum(),m=new T.Matrix4(),ball=new T.Sphere(),way=new T.Vector3(),none=[]
+const view=new T.Frustum(),light=new T.Frustum(),m=new T.Matrix4(),ball=new T.Sphere(),way=new T.Vector3()
 // Room around an actor: how far its parts reach from the middle, and how high that is above its feet.
 const person=[2.4,1],car=[5,1.2],animal=[1.6,.4]
 const hidden=[],kids=[],simple=[],misty=[],quarters=[],joined=[],fading=[],undo=[]

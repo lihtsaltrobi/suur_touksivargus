@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from '../public/vendor/three.module.min.js'
-import {numbers,near,flat,slack,shared,lamps,ways,same} from '../public/repeats-rules.js'
+import {numbers,near,flat,slack,shared,lamps,ways,same,settle} from '../public/repeats-rules.js'
 import {pack} from '../public/repeats.js'
 
 test('B1982: the numbers of a value, whatever holds them',()=>{
@@ -63,4 +63,10 @@ test('B1982: how a picture lies on its material is worked out again whenever it 
   check();check();t.offset.x=.3;check();t.repeat.set(2,3);check();t.rotation=1;check();t.center.set(.5,.5);check()
   const u=new T.Texture();u.offset.x=.3;t.copy(u);check();t.matrix.identity();check()
   const m=new T.Matrix4();for(const e of [new T.Euler(),new T.Euler(1,0,0),new T.Euler(-0,0,0)])assert.ok(m.makeRotationFromEuler(e).equals(new T.Matrix4().makeRotationFromQuaternion(new T.Quaternion().setFromEuler(e)))||e.x===1)
+})
+test('B1982: a matrix is sent when a number of it is another to the graphics card',()=>{
+  const held=new Float32Array(16).fill(NaN),m=new T.Matrix4().makeTranslation(.1,.2,.3)
+  assert.ok(settle(held,m.elements,16));assert.deepEqual([...held],m.elements.map(Math.fround));assert.ok(!settle(held,m.elements,16))
+  m.elements[12]+=1e-12;assert.ok(!settle(held,m.elements,16),'the same in 32 bits');m.elements[15]=2;assert.ok(settle(held,m.elements,16));assert.equal(held[15],2)
+  m.elements[0]=5;m.elements[15]=1;settle(held,m.elements,16);assert.equal(held[0],5);assert.equal(held[15],1)
 })

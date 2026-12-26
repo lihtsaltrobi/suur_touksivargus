@@ -6,19 +6,13 @@
 // What is needed of a shape is noted when three.js has drawn the thing (note), and used again only while all of it is the
 // same: the program, the shape and its lists (stamp), its instances. Everything else goes three.js's own way, which
 // finds the card as it left it: the shape it believes in place is put back first (leave).
-import {T} from './art.js'
+import './stamps.js'
 import {order,span,mirrors} from './straight-rules.js'
 import {joints} from './fixed-slots.js'
 import {pack} from './repeats.js'
 import {testApi} from './game.js'
 
 const stats={on:true,sorts:true,short:0,long:0}
-// A list of numbers put into a shape, taken off it, or the shape thrown away: what was noted of it no longer holds.
-const shape=T.BufferGeometry.prototype
-for(const name of ['setIndex','setAttribute','deleteAttribute','dispose']){
-  const own=shape[name]
-  shape[name]=function(...q){this.stamp=(this.stamp||0)+1;return own.apply(this,q)}
-}
 export function straight(renderer){
   const gl=renderer.getContext(),{info,properties}=renderer,draw=renderer.renderBufferDirect
   const lit=new WeakMap(),shade=new WeakMap(),cells=new WeakMap(),words=new WeakMap(),range=[0,0]

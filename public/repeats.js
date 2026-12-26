@@ -11,7 +11,7 @@
 //   are looked through in one go, and only one that has goes three.js's way (pack).
 // Hooked in as each program first tells its uniforms, as patient.js does; nothing of three.js itself is changed.
 import {T} from './art.js'
-import {slack,numbers,near,flat,shared,lamps,ways,same} from './repeats-rules.js'
+import {slack,numbers,near,flat,shared,lamps,ways,same,settle} from './repeats-rules.js'
 import {isWebGPU} from './renderer-rules.js'
 import {pin,slotOf,giver} from './fixed-slots.js'
 import {onSetup,renderer,scene,testApi} from './game.js'
@@ -66,7 +66,7 @@ function struct(u){
   u.setValue=function(gl,v,textures){
     let turn=0
     if(stats.on&&stats.packs&&Array.isArray(v)){
-      if(had!==v){book=books.get(v);if(!book)books.set(v,book=lamps())}
+      if(had!==v||!book){book=books.get(v);if(!book)books.set(v,book=lamps())}
       turn=book.turn(v,renderer.info.render.frame)
     }
     if(turn&&had===v&&at===turn){stats.kept++;return}
@@ -129,6 +129,16 @@ function dark(q){
     had=false;send.call(q,gl,v,textures)
   }
 }
+// A thing's place in the world and before the eye, some five hundred a picture: compared, laid out and noted in one go, in the
+// very numbers the card gets, where three.js goes through all sixteen three times.
+function matrix(u){
+  const send=u.setValue,n=u.type===0x8b5c?16:9,held=new Float32Array(n).fill(NaN),word=n===16?'uniformMatrix4fv':'uniformMatrix3fv'
+  u.setValue=function(gl,v,textures){
+    const e=stats.on&&stats.packs&&v?.elements
+    if(!e){held[0]=NaN;u.cache.length=0;return send.call(u,gl,v,textures)}
+    if(settle(held,e,n))gl[word](u.addr,false,held)
+  }
+}
 const samplers=new Set([0x8b5e,0x8b5f,0x8b60,0x8b62,0x8dc1,0x8dc4,0x8dc5])
 function visit(seq){
   for(const u of seq){
@@ -138,6 +148,7 @@ function visit(seq){
     if(u.id===MAPS){maps(u);continue}
     if(samplers.has(u.type)){pin(u);continue}
     if(u.size!==undefined)list(u)
+    else if((u.type===0x8b5c||u.type===0x8b5b)&&u.cache)matrix(u)
     else if(Object.hasOwn(slack,u.id))drift(u,slack[u.id])
   }
 }
