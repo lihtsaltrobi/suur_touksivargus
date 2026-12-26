@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {choose,standing,arrival,allowance} from '../public/tile-build-rules.js'
+import {choose,standing,arrival,allowance,spareIn} from '../public/tile-build-rules.js'
 
 const tile=(i,j,o={})=>({x:i*300,z:j*300,dirty:true,built:0,...o})
 // The builder of city.js in short: a tile takes `frames` frames, one given up starts again. at(n) is where the player
@@ -97,7 +97,7 @@ test('B1837: a slow machine builds a share of its frame, more when the tile ahea
   assert.equal(allowance({...usual,pace:16,left:600,eta:20}),3,'a quick machine has time enough')
   const due=allowance({...usual,pace:80,left:2700,eta:8});assert.ok(due>30&&due<45,due+'')
   assert.equal(allowance({...usual,pace:80,left:9000,eta:2}),60);assert.equal(allowance({...usual,soon:true,pace:80,left:9000,eta:2}),60)
-  assert.equal(allowance({...usual,under:true,on:false}),250);assert.equal(allowance({...usual,under:true,on:true}),Infinity)
+  assert.equal(allowance({...usual,under:true,on:false}),30);assert.equal(allowance({...usual,under:true,on:true}),Infinity)
 })
 test('B1982: in a frame that shows a picture of its own the build takes what is left of it, a hurried one what it must',()=>{
   const slow={pace:33,built:8}
@@ -106,4 +106,41 @@ test('B1982: in a frame that shows a picture of its own the build takes what is 
   assert.equal(allowance({...slow,cap:2,soon:true}),8)
   assert.ok(allowance({...slow,cap:2,soon:true,left:900,eta:2})>15,'the street ahead must stand in time')
   assert.equal(allowance({...slow,cap:2,under:true}),Infinity)
+})
+test('B1982: what is not needed soon takes only what the frame has left, and what is needed takes what gets it done in time',()=>{
+  const calm={under:false,soon:false,rushing:false,first:false,built:9,pace:17}
+  assert.equal(allowance({...calm,spare:spareIn(9)}),3);assert.equal(allowance({...calm,built:2,spare:5}),5);assert.equal(allowance({...calm,spare:spareIn(20)}),2)
+  assert.equal(allowance({...calm,pace:80,spare:-60}),8,'a slow phone goes on as before')
+  assert.equal(allowance({...calm,soon:true,spare:-5}),4);assert.ok(allowance({...calm,soon:true,spare:-5,left:900,eta:1.5})>10)
+  assert.equal(allowance({...calm,under:true,on:false,rushing:true}),250,'behind the loading screen');assert.equal(allowance({...calm,under:true,on:false,left:300,edge:2.2}),12)
+  assert.ok(allowance({...calm,under:true,on:false,left:900,edge:.5})>50,'late: it must stand before one is there')
+})
+// A straight drive over 40 tiles: three new ones every 300 m, of `cost` ms each; work: the other ms of a frame.
+// seen: from how many metres off a tile's data is here.
+function drive({cost,work,speed,seen=900}){
+  const tiles=new Map(),pace={ms:Math.max(16.6,work+2)};let usual=600,hand=null,x=0,longest=0,holes=0,frames=0,over=0
+  while(x<12000){
+    const i=Math.round(x/300);for(const a of [-1,0,1,2])for(const b of [-1,0,1]){const k=(i+a)+','+b;if(!tiles.has(k)&&(i+a)*300-x<seen)tiles.set(k,tile(i+a,b,{done:x<300?cost:0,built:x<300?1:0,dirty:x>=300}))}
+    for(const [k,t] of tiles)if(t.x<x-460)tiles.delete(k)
+    const all=[...tiles.values()],wait=all.filter(t=>!t.built).map(t=>({t,eta:arrival(t,x,0,speed,0)})).filter(q=>q.eta>0&&q.eta<=30).sort((a,b)=>a.eta-b.eta),rest=hand?Math.max(usual*.15,usual-hand.done):0
+    const {next,drop}=choose(all,hand||undefined,x,0,x+speed*8,0,false,{vx:speed,vz:0,done:hand?hand.done/usual:1,late:rest>(wait[0]?.eta??Infinity)*400})
+    if(drop&&hand){hand.done=0;hand.dirty=hand.spared=true;hand=null}
+    if(!hand&&next){hand=next;hand.dirty=false}
+    let took=0
+    if(hand){
+      const t=hand,near=standing(t,x,0,8),left=Math.max(usual*.15,usual-t.done)+(wait[0]&&wait[0].t!==t?usual:0)
+      const ms=allowance({under:standing(t,x,0,40),on:near,soon:standing(t,x+speed*4,0,40),built:all.filter(t=>t.built).length,pace:pace.ms,left,eta:wait[0]?.eta??Infinity,edge:arrival(t,x,0,speed,0,8),spare:spareIn(work)})
+      while(took<=ms&&t.done<cost){took++;t.done++}
+      if(t.done>=cost){t.built=1;usual+=(cost-usual)*.4;hand=null}
+    }
+    const frame=Math.max(16.6,work+took);pace.ms+=(frame-pace.ms)*.1;x+=speed*frame/1000;frames++
+    if(x>900){longest=Math.max(longest,took);if(took>4)over++;if(all.some(t=>!t.built&&standing(t,x,0,8)))holes++}
+  }
+  return {longest,holes,over:over/frames}
+}
+test('B1982: on a drive the streets are there in time without one long frame',()=>{
+  for(const [cost,work,speed,seen] of [[600,9,14],[1200,14,14],[1200,20,14],[1200,14,25],[2500,14,14],[600,12,14,250],[400,12,14,215]]){
+    const r=drive({cost,work,speed,seen}),what=[cost,work,speed,seen].join(' ')+': '+JSON.stringify(r)
+    assert.equal(r.holes,0,what);assert.ok(r.longest<=13,what)
+  }
 })

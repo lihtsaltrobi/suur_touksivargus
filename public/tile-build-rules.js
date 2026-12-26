@@ -63,13 +63,20 @@ export function arrival(t,x,z,vx,vz,r=40){
 // slow frames on those 40 m instead of a picture that stands for seconds.
 // B1982: cap: what is left of this frame, when it is one that shows a picture of its own (between.js): a build that is
 // in no hurry takes that, or 3 ms, and a hurried one what it must.
-export function allowance({under,on=under,soon,rushing,first,built,doors,air,pace=16,left=0,eta=Infinity,cap}){
+// B1982: every picture whole and in time: spare: the ms this frame has left when all but the build is done (spareIn()). What is in
+// no hurry takes no more than that, though never under 2 ms, or a tenth of the frame where it is over 33 ms anyway: a phone that
+// is always late would never get its city. One that is needed soon took 20 ms of each frame and one within 40 m 250, however
+// little was left to do: now what gets it done in the time there is, twice over. edge: seconds until one stands at its edge.
+export const FRAME=16.6
+export const spareIn=others=>FRAME-.6-others
+export function allowance({under,on=under,soon,rushing,first,built,doors,air,pace=16,left=0,eta=Infinity,edge=Infinity,spare=Infinity,cap}){
   if(air&&!rushing)return (soon?8:4)-(doors?SHARE:0)
-  if(under)return on?Infinity:250
+  if(under&&(on||rushing))return on?Infinity:250
+  if(under)return Math.min(250,Math.max(edge<Infinity?12:30,edge<Infinity?left/(Math.max(.1,edge)*1000)*pace*2:0))
   if(rushing)return 250 // B1836: behind the loading screen a frame may take long; 40 ms left the builder idle most of the time
   if(first)return 30
   const due=eta<Infinity?Math.min(60,left/(eta*1000)*pace*1.4):0
   if(cap!==undefined)return Math.max(cap,soon?8:3,due)
-  if(soon)return Math.max(20,due)
-  return Math.max((built<4?8:3)-(doors?SHARE:0),Math.min(100,pace)*.1,due)
+  if(soon)return Math.max(4,Math.min(8,spare),due)
+  return Math.max(Math.min((built<4?8:3)-(doors?SHARE:0),Math.max(2,spare)),pace>33?Math.min(100,pace)*.1:0,due)
 }

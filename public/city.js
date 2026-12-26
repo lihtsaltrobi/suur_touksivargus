@@ -54,7 +54,7 @@ import {spot,owns} from './venues.js'
 import {T,group,cyl,orb,sign,ink,batching,dispose} from './art.js'
 import {serials,changedBy,tileKey,recent} from './standing.js'
 import {freeze,hold,clearOut} from './freeze.js'
-import {choose,begun,standing,allowance,arrival,AHEAD,REACH} from './tile-build-rules.js'
+import {choose,begun,standing,allowance,spareIn,arrival,AHEAD,REACH} from './tile-build-rules.js'
 import {plinthOf,footprintSamples} from './contact-rules.js'
 import {monument} from './dish.js'
 import {victory} from './victory.js'
@@ -698,6 +698,7 @@ export function city(root,plugins,warm=()=>()=>true){
   let idle,sharing=false,rushing=false,settled=false,vx=0,vz=0,air=false
   // B1837: the ms a frame takes here and a tile's build has taken, for a build that keeps up with a drive (allowance()).
   let pace=16,frameAt=0,usual=600
+  let others=8,builtFor=0 // B1982: the ms of a frame's work without the build, and what the build took in this frame
   const lacks=t=>byMarket(t)||byHills(t)&&!hillsReady() // B1984
   const rest=()=>building?Math.max(usual*.15,usual-building.ms):0
   let owed=false // B1982: this frame's share of the building is still to come (build())
@@ -714,7 +715,7 @@ export function city(root,plugins,warm=()=>()=>true){
     // B1493: behind the loading screen the frame is the builder's, 40 ms of it.
     const start=performance.now(),{t}=building,built=all.filter(t=>t.built).length
     settled=built>=4||settled&&built>0 // B1735: else a game or a warp has just begun
-    const budget=slack??allowance({cap,under:!t.built&&standing(t,x,z,40),on:!t.built&&standing(t,x,z,8),pace,left,eta,soon:!t.built&&(air?Math.hypot(t.x-x,t.z-z)<sky.view:standing(t,x+vx*4,z+vz*4,40)),rushing,first:!settled,built,doors:sharing,air})
+    const budget=slack??allowance({cap,spare:spareIn(others),edge:arrival(t,x,z,vx,vz,8),under:!t.built&&standing(t,x,z,40),on:!t.built&&standing(t,x,z,8),pace,left,eta,soon:!t.built&&(air?Math.hypot(t.x-x,t.z-z)<sky.view:standing(t,x+vx*4,z+vz*4,40)),rushing,first:!settled,built,doors:sharing,air})
     try{
       for(let step=0;;step++){
         // B1979: what a part waits for (a model, the ground's paint) may never come: past WAITS ms of it the part fails where
@@ -812,6 +813,8 @@ export function city(root,plugins,warm=()=>()=>true){
       // B1669: the tiles round a point ahead too (tile-ahead.js leadPoint), so they are built before one gets there.
       ;[vx,vz]=moving(x,z,performance.now())
       const now=performance.now();if(frameAt)pace+=(Math.min(250,now-frameAt)-pace)*.1
+      if(G.worked>0)others+=(Math.max(0,Math.min(100,G.worked)-builtFor)-others)*.1
+      builtFor=0
       frameAt=now
       // B1879: high up and fast a longer way ahead, and nothing behind. The camera's height: it is over the plane, the drone
       // and the debug flight alike.
@@ -834,7 +837,7 @@ export function city(root,plugins,warm=()=>()=>true){
       preview.follow(x,z,performance.now())
       // Coalesce responses and work on one tile at a time, nearest first.
       // Evicted tiles have already left the map, so stale work is never run.
-      if(G.halved&&settled)owed=true;else construct(x,z)
+      if(G.halved&&settled)owed=true;else{const at=performance.now();construct(x,z);builtFor=performance.now()-at}
       // Between frames continue only this same build, leaving time for input.
       // Browsers without idle callbacks keep the regular frame budget.
       if(idle!==undefined){cancelIdleCallback(idle);idle=undefined}
