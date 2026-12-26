@@ -42,7 +42,7 @@ import {tell} from './wanted.js' // B1628: a witness's call reaches the server's
 import {covers} from './cover.js'
 import './features.js'
 import {promptEvery} from './lod-rules.js'
-import {G,witness,cover,onFrame,onUi,afterUi,runFrame,runSome,runUi,runDrawn,runPrompt,testObject,runEvent,distance,floor,down,share,runSetup,copter,acts,talk} from './game.js'
+import {G,witness,cover,onFrame,onUi,afterUi,runFrame,runSome,runUi,runDrawn,runPrompt,mapDue,testObject,runEvent,distance,floor,down,share,runSetup,copter,acts,talk} from './game.js'
 import {lights} from './view.js'
 import {headlamp} from './lamps.js'
 import {tone,rolloff} from './light-rules.js'
@@ -237,7 +237,9 @@ onFrame(260,dt=>{skids.update(p,!w.game&&enclosed(p.ride),dt)})
 let shown=null,promptAs=null
 function prompts(){
   const now=performance.now(),as=p.ride||p.seat||G.passenger||G.indoor||p.room
-  if(now<G.promptAt&&as===promptAs){G.action??=shown;return}
+  // B1982: not in the frame that draws the small map, but in the next: the two together made it 1.5 ms longer. A key or getting in
+  // or out of something still asks at once.
+  if(as===promptAs&&(now<G.promptAt||G.promptAt&&mapDue()&&now<G.promptAt+40)){G.action??=shown;return}
   promptAs=as;G.promptAt=now+promptEvery(G.quality,G.halved);runPrompt();shown=G.action
 }
 onFrame(300,dt=>{

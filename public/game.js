@@ -77,6 +77,7 @@ export const runPrompt=()=>chain(hooks.prompt)
 // HUD fades it after a few seconds (hud-rules.js hints); the key works on.
 export const ask=(key,label,fn,brief)=>{w.prompt(key,label,fn,brief);return true}
 let pendingUi=false
+export const mapDue=()=>pendingUi // B1982: the small map is drawn at the end of this frame
 export function runFrame(dt){
   each(hooks.frame,dt)
   G.keys.endFrame()
