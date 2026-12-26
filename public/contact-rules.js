@@ -12,20 +12,22 @@ const clamp=v=>Math.max(0,Math.min(1,v)),smooth=(a,b,x)=>{const t=clamp((x-a)/(b
 
 // The shadow under each kind of thing: how dark at its foot (alpha), the full-dark radius in metres (core, round
 // ones; a box pad is dark over its footprint) and how far it fades out at most, at dusk (fade, metres).
+// B1674 (rob: "tumedad plönnid"): half as dark as they were. They only close the gap to the sun's shadow, so none is
+// darker than that shadow itself; the foot ring adds to them.
 export const KINDS={
-  lamp:{dark:.44},sign:{dark:.38},stop:{dark:.38},pole:{dark:.4},bench:{dark:.48},bin:{dark:.5},bollard:{dark:.42},
-  trafficLight:{dark:.4},walkLight:{dark:.38},wirePost:{dark:.44}, // B1808
-  shelter:{dark:.4},adBig:{dark:.38},adSmall:{dark:.38},
-  cabinet:{dark:.5},substation:{dark:.42}, // B1279: the street's utilities (street-utilities.js)
-  tree:{dark:.5,core:.2},
-  person:{dark:.55,core:.16,fade:.34},
+  lamp:{dark:.2},sign:{dark:.18},stop:{dark:.18},pole:{dark:.19},bench:{dark:.28},bin:{dark:.27},bollard:{dark:.2},
+  trafficLight:{dark:.19},walkLight:{dark:.18},wirePost:{dark:.2}, // B1808
+  shelter:{dark:.26},adBig:{dark:.24},adSmall:{dark:.24},
+  cabinet:{dark:.28},substation:{dark:.26}, // B1279: the street's utilities (street-utilities.js)
+  tree:{dark:.24,core:.2},
+  person:{dark:.3,core:.14,fade:.26},
   body:{dark:.42,fade:.55}, // under a vehicle's body, past its sills
-  wheel:{dark:.66,fade:.32} // where a tyre stands on the road
+  wheel:{dark:.52,fade:.32} // where a tyre stands on the road
 }
 // The farthest a pad fades out (at dusk); by day it ends at DAY_END of that, see profile().
-export const FADE=.6,DAY_END=.5,MOST=.75
+export const FADE=.42,DAY_END=.5,MOST=.75
 // A ring of ambient occlusion right at the foot of a post or trunk, whatever the light (off on the low setting).
-export const RING={dark:.26,width:.22}
+export const RING={dark:.14,width:.16}
 
 // The light the contact shadows follow. day: daylight 0..1 (clock.js daylightAt), cloud 0..1 (weather.js today.cloud).
 // strength: the share of each kind's dark; soft: 0 a sharp, tight edge .. 1 the widest, softest fade; lamp: the extra

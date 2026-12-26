@@ -17,6 +17,16 @@ import {G,p,w,net,town,outside,distance,onFrame,onSetup,testApi} from './game.js
 
 const glow=new T.MeshBasicMaterial({color:0xffd996}),white=new T.MeshBasicMaterial({color:0xfff6dc}),red=new T.MeshBasicMaterial({color:0xe8202a})
 const drawn=new Map(),sight=300
+// B1674: a train's cars by its id, worked out anew only when it has moved: most of them stand at a platform for minutes.
+const placed=new Map()
+function carsOf(train){
+  let q=placed.get(train.id)
+  if(!q||q.d!==train.d||q.way!==train.way){
+    if(placed.size>40)placed.clear()
+    placed.set(train.id,q={d:train.d,way:train.way,cars:cars(train)})
+  }
+  return q.cars
+}
 let list=[],near=[],struck=-9,gates=[]
 // The track bed, also on a bridge; nothing where the town is not loaded yet.
 function bed([x,z]){const t=town.current(x,z);return t?.g?railHeight(t,x,z)??terrain(t,x,z):undefined}
@@ -44,7 +54,7 @@ onFrame(202,()=>{
   if(w.game||!town){if(drawn.size)clear();return}
   list=trains(net.now()/1000)
   const lit=daylightAt(G.minutes)<.6
-  for(const train of list)cars(train).forEach((c,i)=>{
+  for(const train of list)carsOf(train).forEach((c,i)=>{
     const d=distance(c)
     if(d>sight)return
     c.y=c.ends.map(bed)
