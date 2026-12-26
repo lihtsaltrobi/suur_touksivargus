@@ -69,7 +69,8 @@ testApi({frozen:check})
 // a kept one have the whole scene walked once, as before, and the list made anew; so does every WHOLE-th picture, for
 // what sets a kept matrix by itself without touched().
 // B1674: below: which of them were off the map (traffic-turns.js) when last walked: those are walked every RESTS-th time.
-const live=[],below=[],walks={full:0,listed:0,live:0,made:0,naps:0},WHOLE=16
+const live=[],below=[],WHOLE=16
+export const walks={full:0,listed:0,live:0,made:0,naps:0}
 let stale=true,left=0
 export function touched(){stale=true}
 // B1982: goes up when something is put into a kept thing or changes its parent, so draw-list.js lays its list out anew.

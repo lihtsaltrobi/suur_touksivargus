@@ -9,7 +9,7 @@
 // It is laid out anew when something was added to a kept thing (freeze.js layout) and every so many pictures.
 import {T} from './art.js'
 import {G,onSetup,renderer,scene,testApi} from './game.js'
-import {layout,sleep} from './freeze.js'
+import {layout,sleep,walks} from './freeze.js'
 import {away} from './put-away.js'
 import {isWebGPU} from './renderer-rules.js'
 import {cut} from './slices.js'
@@ -17,11 +17,18 @@ import {again,room,asleep} from './draw-list-rules.js'
 import {sized} from './tiny.js'
 
 const draws=o=>o.isMesh||o.isLine||o.isPoints
-// what: 0 a still thing that draws, 1 always handed over, 2 a group (or thing) that moves.
-const all=[],what=[],parents=[],sure=[], // sure: whether pick() has found this very thing in the picture
+// what: 0 a still thing that draws, 1 always handed over, 2 a group (or thing) that moves, 3 still instances, whose ball changes
+// with them.
+const all=[],what=[],parents=[],marks=[],sure=[], // sure: whether pick() has found this very thing in the picture
   reach=new WeakMap(),out=[]
+// B1982: the balls of the still things in the world, four numbers each: some 1500, and only the few in the picture are looked
+// at themselves. Measured anew after each walk of the whole scene (freeze.js: that is when a kept thing's place in the
+// world can have changed, and every so many pictures) and when any shape's ball was.
+let balls=new Float64Array(0),balled=-1,measured=0
+const {computeBoundingSphere}=T.BufferGeometry.prototype
+T.BufferGeometry.prototype.computeBoundingSphere=function(){measured++;return computeBoundingSphere.call(this)}
 const planes=new Float64Array(24),view=new T.Matrix4(),frustum=new T.Frustum()
-const stats={on:true,all:0,given:0,laid:0}
+const stats={on:true,all:0,given:0,laid:0,balls:0}
 let laid=-1,left=0,own=null,turn=0
 
 function ballOf(o){
@@ -31,7 +38,7 @@ function ballOf(o){
   return g?g.boundingSphere:null
 }
 function lay(){
-  all.length=what.length=parents.length=0
+  all.length=what.length=parents.length=marks.length=0;balled=-1
   const put=(o,k)=>{all.push(o);what.push(k);parents.push(o.parent)}
   const walk=o=>{
     const list=away.get(o)||o.children
@@ -42,11 +49,12 @@ function lay(){
       const kids=away.get(c)||c.children
       // With things hung on it three.js goes on to those by itself; a group's own order holds for all in it.
       if((draws(c)||c.isSprite)&&(kids.length||!c.frustumCulled||c.isSprite)||c.isLOD||c.isGroup&&c.renderOrder){put(c,1);continue}
-      if(draws(c)){put(c,0);continue}
+      if(draws(c)){put(c,c.isInstancedMesh||c.isBatchedMesh?3:0);continue}
       if(kids.length)walk(c)
     }
   }
   walk(scene)
+  if(balls.length<all.length*4)balls=new Float64Array(all.length*5)
   laid=layout.version;left=again;stats.laid++;stats.all=all.length
 }
 // The farthest a part of a moving thing has been from its origin in metres; Infinity when that cannot be told.
@@ -70,6 +78,19 @@ function farthest(o,known){
   walk(o)
   return far
 }
+function ballsOf(){
+  // First the shapes that have none yet: those count as measured too.
+  for(let i=0;i<all.length;i++)if(what[i]===0)ballOf(all[i])
+  for(let i=0,k=0;i<all.length;i++,k+=4){
+    if(what[i])continue
+    const o=all[i],s=ballOf(o)
+    if(!s){balls[k]=balls[k+1]=balls[k+2]=0;balls[k+3]=Infinity;continue}
+    const m=o.matrixWorld.elements,q=s.center
+    balls[k]=m[0]*q.x+m[4]*q.y+m[8]*q.z+m[12];balls[k+1]=m[1]*q.x+m[5]*q.y+m[9]*q.z+m[13];balls[k+2]=m[2]*q.x+m[6]*q.y+m[10]*q.z+m[14]
+    balls[k+3]=s.radius*Math.sqrt(Math.max(m[0]*m[0]+m[1]*m[1]+m[2]*m[2],m[4]*m[4]+m[5]*m[5]+m[6]*m[6],m[8]*m[8]+m[9]*m[9]+m[10]*m[10]))
+  }
+  balled=walks.full+measured;stats.balls++
+}
 const outside=(x,y,z,r)=>{
   for(let i=0;i<24;i+=4)if(planes[i]*x+planes[i+1]*y+planes[i+2]*z+planes[i+3]<-r)return true
   return false
@@ -84,12 +105,15 @@ function pick(camera){
   if(laid!==layout.version||--left<=0)lay()
   frustum.setFromProjectionMatrix(view.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse),camera.coordinateSystem,camera.reversedDepth)
   for(let i=0;i<6;i++){const p=frustum.planes[i];planes[i*4]=p.normal.x;planes[i*4+1]=p.normal.y;planes[i*4+2]=p.normal.z;planes[i*4+3]=p.constant}
+  if(balled!==walks.full+measured)ballsOf()
   const c=camera.matrixWorld.elements
   out.length=sure.length=0;turn++
   for(let i=0;i<all.length;i++){
-    const o=all[i],k=what[i]
+    const k=what[i]
+    if(k===0){const j=i*4;if(outside(balls[j],balls[j+1],balls[j+2],balls[j+3]))continue}
+    const o=all[i]
     if(!o.visible)continue
-    if(k===0){
+    if(k===3){
       if(o.isInstancedMesh&&!o.count)continue
       const s=o.frustumCulled?ballOf(o):null
       if(s){
@@ -101,9 +125,9 @@ function pick(camera){
       // An actor unseen.js has put away for this picture has nothing to draw.
       if(!o.children.length&&!draws(o)&&!o.isSprite)continue
       const m=o.matrixWorld.elements
-      let q=reach.get(o)
+      let q=marks[i]??=reach.get(o)
       // Measured when first seen, and again now and then: it keeps the farthest it has been.
-      if(!q)reach.set(o,q={far:farthest(o,-1),at:turn%again})
+      if(!q)reach.set(o,marks[i]=q={far:farthest(o,-1),at:turn%again})
       else if(q.at===turn%again&&q.far!==Infinity)q.far=farthest(o,q.far)
       if(q.far!==Infinity&&q.far>=0){
         const r=room(q.far),x=m[12],y=m[13],z=m[14],off=outside(x,y,z,r)
@@ -111,7 +135,7 @@ function pick(camera){
         if(off)continue
       }else sleep(o,false)
     }
-    if(shown(o,parents[i])){out.push(o);sure.push(k===0)}
+    if(shown(o,parents[i])){out.push(o);sure.push(k===0||k===3)}
   }
   stats.given=out.length
   return out
