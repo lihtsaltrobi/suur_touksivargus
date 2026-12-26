@@ -50,7 +50,7 @@ export function gpuPatient(renderer,scene,shadows,stats){
     if(spent>=FIRST&&(!seen&&pass(o)===1||!written(object,m,from,camera,lights,clipping,id))){
       stats.later=(stats.later||0)+1
       if(pass(o)===2){if(!due){due=true;setTimeout(()=>{due=false;shadows()})}}
-      else if(before)stand(o,before)
+      else if(before)again(o,before)
       return
     }
     const t=performance.now()
@@ -89,21 +89,24 @@ export function gpuPatient(renderer,scene,shadows,stats){
     stats.held++
     if(standing||!patience.on||pass(o)===2)return
     const before=city(o)?last(o):null
-    if(before)return stand(o,before)
+    if(before)return again(o,before)
     if(!hasStandIn(o.material))return
     // info.frame: under WebGPU info.render.frame stays 0, and by that the stand-in kept its first light, a day's
     // grass by night.
     const plain=standIn(o.material,renderer.info.frame)
     if(plain)stand(o,plain)
   }
-  // B1982: whether the thing's corners have all that the program of its earlier material reads: a thing given another shape along with
-  // another material (a mesh joined anew) has not, and three.js then failed in the middle of the picture.
+  // B1982: whether the thing can be drawn with its earlier material: with that program's text there already, and corners that have all it
+  // reads. A thing given another shape along with another material (see-through.js, a mesh joined anew) has neither: three.js then made
+  // a program that nobody wants in the middle of the picture, or failed there.
   function wears(o,m){
-    const q=renderer._objects?.get(o.object,m,o.scene,o.camera,o.lightsNode,renderer._currentRenderContext,o.clippingContext,o.passId),read=q&&renderer._nodes?.get(q)?.nodeBuilderState?.nodeAttributes
-    return !read||read.every(n=>n.node?.attribute||o.object.geometry.getAttribute(n.name)!==undefined)
+    const get=renderer._objects?.get;if(!get)return true
+    const {object}=o,q=get.call(renderer._objects,object,m,o.scene,o.camera,o.lightsNode,renderer._currentRenderContext,o.clippingContext,o.passId),nodes=renderer._nodes
+    const state=nodes.get(q).nodeBuilderState??nodes.nodeBuilderCache.get?.(nodes.getForRenderCacheKey(q))
+    return state?!state.nodeAttributes||state.nodeAttributes.every(n=>n.node?.attribute||object.geometry.getAttribute(n.name)!==undefined):nodes.nodeBuilderCache.has(nodes.getForRenderCacheKey(q))
   }
+  function again(o,m){if(wears(o,m))stand(o,m);else stats.unfit=(stats.unfit||0)+1}
   function stand(o,m){
-    if(!wears(o,m)){(stats.unfit??=new Set()).add(o.object.name+'/'+m.name);return}
     standing=true
     try{renderer._renderObjectDirect(o.object,m,o.scene,o.camera,o.lightsNode,o.group,o.clippingContext,o.passId);stats.stood++}finally{standing=false}
   }
