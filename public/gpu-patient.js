@@ -96,7 +96,14 @@ export function gpuPatient(renderer,scene,shadows,stats){
     const plain=standIn(o.material,renderer.info.frame)
     if(plain)stand(o,plain)
   }
+  // B1982: whether the thing's corners have all that the program of its earlier material reads: a thing given another shape along with
+  // another material (a mesh joined anew) has not, and three.js then failed in the middle of the picture.
+  function wears(o,m){
+    const q=renderer._objects?.get(o.object,m,o.scene,o.camera,o.lightsNode,renderer._currentRenderContext,o.clippingContext,o.passId),read=q&&renderer._nodes?.get(q)?.nodeBuilderState?.nodeAttributes
+    return !read||read.every(n=>n.node?.attribute||o.object.geometry.getAttribute(n.name)!==undefined)
+  }
   function stand(o,m){
+    if(!wears(o,m)){(stats.unfit??=new Set()).add(o.object.name+'/'+m.name);return}
     standing=true
     try{renderer._renderObjectDirect(o.object,m,o.scene,o.camera,o.lightsNode,o.group,o.clippingContext,o.passId);stats.stood++}finally{standing=false}
   }
