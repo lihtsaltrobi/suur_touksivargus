@@ -18,6 +18,7 @@ import {aims,looks,blocks,touches,sizeOf,step,opacity,wanted,due,margin,cap,part
 const rc=new T.Raycaster(),hits=[],probe=new T.Mesh(),m=new T.Matrix4(),world=new T.Matrix4(),box=new T.Box3(),ball=new T.Sphere(),inv=new T.Matrix4()
 const heights=[],rays=Array.from({length:3},()=>({x:0,y:0,z:0,ex:0,ey:0,ez:0,way:new T.Vector3(),far:0}))
 const eye=new T.Vector3()
+const MEASURE=1
 let off=false,fresh=0,rayCount=0,spread=0,kind='',budget=0,pass=0,clock=0,wait=0,me=null,crewed=new Set(),looked=0,tested=0
 // Faded things: a mesh of its own with its see-through material, or one instance with its stand-in. ready (B1837): the
 // program of its see-through material is still being made; until then the thing is drawn as it was.
@@ -85,8 +86,9 @@ function meets(geometry,material,matrix){
 function sphereOf(o){
   let b=bounds.get(o)
   if(!b||b.n!==o.children.length){
-    // A first sight costs a walk through the whole thing: only so many per look.
-    if(fresh--<=0)return false
+    // A first sight costs a walk through the whole thing: MEASURE ms of them per look, the rest at the next ones. B1674: by
+    // the clock, not 60 of them: on coming to a new square those took up to 11 ms of one picture.
+    if(performance.now()>fresh)return false
     // B1730: a figure is left out before it is measured: every point of its skin took 24 ms. B1739: not a welded one
     // (a player, an officer), which knows its limbs' boxes.
     let skinned=false;o.traverse(q=>{if(q.isSkinnedMesh&&!q.userData.figure||q.userData.walker)skinned=true})
@@ -283,7 +285,7 @@ function look(){
       if(meets(e.src.geometry,e.orig,world)){e.missed=0;e.seenAt=clock}
     }else if(checked.get(e.unit)!==pass&&unitMeets(e.unit))fadeUnit(e.unit)
   }
-  budget=cap;fresh=60
+  budget=cap;fresh=performance.now()+MEASURE
   // B1941: in a room the city is put away, though its tiles still lie round the same coordinates: a hidden hoarding
   // of theirs must not get a stand-in in the room.
   if(town?.tiles&&outside.visible){

@@ -30,12 +30,13 @@ export function tumble(moving,not=null,keys){
   return r.moved
 }
 // The first tumbles of a page would take ten times as long as later ones, until the browser has compiled them, in the very
-// moment of the hit: so a few that nobody sees are worked out soon after the page has begun, one at a time.
+// moment of the hit: so a few that nobody sees are worked out, one a frame behind the loading screen (B1674: in play each
+// of them made one picture up to 17 ms longer), and what is left of them soon after.
 let warm=8,next=8
 onUi(142,()=>{
-  if(!warm||G.elapsed<next||!town.tiles.size)return
+  if(!warm||G.begun&&G.elapsed<next||!town.tiles.size)return
   warm--;next=G.elapsed+.5
   const at=i=>[0,forms.cone.com,-i*.4],all=[0,1,2,3].map(i=>body({kind:'cone',form:forms.cone,at:at(i)}))
   strike(all[0],warm*.1,6,.3,0,warm/8);settle(all,{height:()=>0,inside,normalAt})
 })
-testApi({topple:{last}})
+testApi({topple:{last,get warm(){return warm}}})
