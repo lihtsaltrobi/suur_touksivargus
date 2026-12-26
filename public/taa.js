@@ -17,7 +17,7 @@
 // (taa-rules.js reset). The HUD is HTML over the canvas and untouched.
 import {modes,labels,known,active,storeKey,temporal,samplesFor,jitter,ndc,ditherFrame,blend,steady,SAMPLES,clamp,sharpen,reset} from './taa-rules.js'
 import {T} from './art.js'
-import {drawsFloats} from './renderer-rules.js'
+import {drawsFloats,isWebGPU} from './renderer-rules.js'
 import {MOVERS} from './taa-movers-rules.js'
 import {uniforms as movers,track} from './taa-movers.js'
 import {level} from './quality.js'
@@ -26,7 +26,10 @@ import {onSetup,testApi,renderer,camera,canvas,w,p} from './game.js'
 
 let choice=null
 try{choice=known(localStorage.getItem(storeKey))}catch{}
-export const aaMode=()=>active(choice,level())
+// B1674: under WebGPU another number of samples is another pipeline for everything in the picture: 0.3 to 8 s of standstill in
+// the middle of play, just when it was slow enough for a lower tier. There it stays as the page began; only the row changes it.
+let began=null
+export const aaMode=()=>choice||!isWebGPU(renderer)?active(choice,level()):began??=active(null,level())
 export const taaOn=()=>temporal(aaMode())
 // The samples of bloom.js's picture of the city: none with TAA alone.
 export const aaSamples=()=>samplesFor(aaMode())

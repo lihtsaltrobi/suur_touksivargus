@@ -4,6 +4,7 @@
 // Rules: quality-rules.js. main.js asks pixels() whenever it sizes the picture.
 import {fit,fresh,judge,interrupt,telling,capped,shrink,remember,recall,ratio,presets,presetNames,readPreset,tierOf,pixelTier,leastFor,strong} from './quality-rules.js'
 import {G,w,onFrame,onSetup,testApi} from './game.js'
+import {patience} from './patient-rules.js'
 
 const key='sharpness',drawn='sharpnessDrawn',gpu='gpuBudget',test=location.search==='?test'
 const read=k=>{try{return test?null:localStorage.getItem(k)}catch{return null}}
@@ -36,6 +37,7 @@ document.addEventListener('visibilitychange',()=>{
 // The very first hook, so it sees the whole time from frame to frame.
 onFrame(1,()=>{
   const now=performance.now(),ms=now-before;before=now
+  if(!G.begun||!patience.on)begun=0 // B1674: the loading screen's pace says nothing either: it lowered the tier as play began
   begun||=now
   G.quality=level() // B1475: the street crowd's cap follows the tier (throng.js); B1669: or the player's setting
   // While the city is still being built around a newcomer the pace says nothing about the graphics card, nor in a

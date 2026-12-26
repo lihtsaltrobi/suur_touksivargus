@@ -156,7 +156,8 @@ function drawAll(){
   const going=cut.open&&cut.rest
   if(!cut.open&&cut.rest)forget() // another picture (a photo) over a begun one: that is begun again
   if(cut.open&&halved){if(!going)[city,other]=[other,city]}else if(other){other.depthTexture?.dispose();other.dispose();other=null}
-  if(mode==='off'&&ao==='off'&&!aa&&!fog&&!halved&&!soft){if(city)release();occlude(null);fogLight.scatter(null);idle();plain(renderer,scene,camera);return}
+  // B1674: WebGPU: never straight to the canvas: that is another kind of picture, with a pipeline of its own for everything.
+  if(mode==='off'&&ao==='off'&&!aa&&!fog&&!halved&&!soft&&!isWebGPU(renderer)){if(city)release();occlude(null);fogLight.scatter(null);idle();plain(renderer,scene,camera);return}
   renderer.smoothCanvas?.(false) // B1676: WebGPU: the last pass only fills the canvas
   letGo(renderer) // B1707: plain.js's 4× framebuffer is not needed while the city goes into its own picture
   const s=mode==='off'?null:settings(mode,lightNow.day,lightNow.room||!!w?.game)

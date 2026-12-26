@@ -489,3 +489,9 @@ on one `createRenderPipeline`; that was what made one drive in four much slower 
 - behind the loading screen the ground's and road's stand-ins are made, and the last pass into the picture between.js keeps (`meet()`, bloom.js);
 - the hand with the phone asks for its two with `ask()`.
 In four drives of 30 s none was made at once any more. A new one shows up as a call of `createRenderPipeline` (not `Async`) on the device.
+
+**No long picture as play begins or a square of the city comes** (gpu-patient.js `FIRST`, taa.js, quality.js, bloom.js): a frame
+spends at most 8 ms on things drawn for the first time (putting a program's text together takes 10 ms each for a house's windows),
+the rest come in the next frames; it was one frame of 0.24 s about 3 s into play. The graphics tier no longer changes the
+anti-aliasing under WebGPU (another number of samples is another pipeline for everything: 0.3 s, and 5 to 8 s in a browser that
+has none of them kept), and the loading screen's pace no longer counts for the tier.

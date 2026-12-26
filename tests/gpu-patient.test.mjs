@@ -98,3 +98,22 @@ test('the vendored three.js still has what this leans on',()=>{
   const three=readFileSync(new URL('../public/vendor/three.webgpu.min.js',import.meta.url),'utf8')
   assert.match(three,/createRenderPipeline\(e,t\)\{/);assert.match(three,/_renderObjectDirect\(e,t,r,s,i,n,a,o\)\{/);assert.match(three,/draw\(e,t\)\{const\{object:r,material:s,context:i,pipeline:n\}=e/);assert.match(three,/this\.info\.frame=this\.nodes\.nodeFrame\.frameId/)
 })
+test('a frame spends only so long on what it draws for the first time; the rest comes in the next ones',async()=>{
+  const built=new Set(),drawn=[],data=new Map(),info={frame:1};let shadows=0
+  const slow=(object,material,from,camera)=>{const t=performance.now();while(!built.has(material)&&performance.now()-t<5);built.add(material);drawn.push([object,material]);renderer.backend.draw({object,material,scene:from,camera,pipeline:'p'},info)}
+  const renderer={info,backend:{get(k){if(!data.has(k))data.set(k,{pipeline:'now'});return data.get(k)},createRenderPipeline(){},draw(){}},_renderObjectDirect:slow,_handleObjectFunction:slow,
+    _objects:{get:(object,material)=>({material})},_nodes:{get:()=>({}),nodeBuilderCache:built,getForRenderCacheKey:o=>o.material}}
+  const stats={};(await load()).gpuPatient(renderer,scene,()=>shadows++,stats)
+  const show=(o,camera=view,from=scene)=>renderer._handleObjectFunction(o.object,o.material,from,camera,null,null,null,undefined)
+  const things=Array.from({length:6},()=>({object:{},material:own()}))
+  for(const o of things)show(o)
+  const first=drawn.length;assert.ok(first>=2&&first<6);assert.equal(stats.later,6-first)
+  for(let i=0;i<6&&built.size<6;i++){info.frame++;for(const o of things)show(o)}
+  assert.equal(built.size,6)
+  // What was drawn before is never left out; with a new material it keeps the old one meanwhile.
+  info.frame++;const more=Array.from({length:3},()=>({object:{},material:own()}));for(const o of more)show(o)
+  const from=drawn.length,faded={object:things[0].object,material:own()};show(things[1]);show(faded)
+  assert.deepEqual(drawn.slice(from).map(q=>q[1]),[things[1].material,things[0].material])
+  // A shadow that was put off has the kept maps drawn again.
+  show({object:{},material:own()},sun,{isShadowStage:true});assert.equal(shadows,0);await new Promise(r=>setTimeout(r,5));assert.equal(shadows,1)
+})

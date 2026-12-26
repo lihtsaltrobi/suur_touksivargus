@@ -22,6 +22,9 @@ export function ask(f){
   try{f()}finally{patience.on=on;batch=outer}
   return Promise.all(mine)
 }
+// What a frame may spend, in ms, on things drawn for the first time: the text of a program is put together in the page (10 ms
+// each for a house's windows), and a square of the city that came whole held one frame for 0.24 s. The rest wait for the next one.
+export const FIRST=8
 export function gpuPatient(renderer,scene,shadows,stats){
   const {backend}=renderer,make=backend.createRenderPipeline,draw=backend.draw,shown=new WeakMap()
   const pass=o=>o.camera.isOrthographicCamera?2:1,was=o=>((shown.get(o.object)??0)&pass(o))>0
@@ -30,6 +33,29 @@ export function gpuPatient(renderer,scene,shadows,stats){
   const keep=o=>{const m=o.material;had.set(o.object,m);if(!living.has(m)&&m.addEventListener){living.add(m);m.addEventListener('dispose',gone)}}
   const last=o=>{if(o.group||pass(o)===2)return null;const m=had.get(o.object);return m&&m!==o.material&&living.has(m)?m:null}
   const moves=o=>pass(o)===2&&!!(o.object.isSkinnedMesh||o.object.isInstancedMesh)
+  const direct=renderer._renderObjectDirect
+  let at=-1,spent=0,due=false
+  // Whether three.js has the text of this thing's program already.
+  const written=(object,m,scene,camera,lights,clipping,id)=>{
+    const nodes=renderer._nodes,o=renderer._objects.get(object,m,scene,camera,lights,renderer._currentRenderContext,clipping,id)
+    return nodes.get(o).nodeBuilderState!==undefined||nodes.nodeBuilderCache.has(nodes.getForRenderCacheKey(o))
+  }
+  renderer._renderObjectDirect=function(object,m,from,camera,lights,group,clipping,id){
+    if(standing||!patience.on||!city({scene:from}))return direct.call(this,object,m,from,camera,lights,group,clipping,id)
+    const o={object,material:m,scene:from,camera,lightsNode:lights,group,clippingContext:clipping,passId:id},seen=was(o),before=seen?last(o):null
+    if(seen&&!before&&!moves(o))return direct.call(this,object,m,from,camera,lights,group,clipping,id)
+    const {frame}=renderer.info;if(frame!==at){at=frame;spent=0}
+    // (A shadow whose text is there costs little, and leaving it out has the kept maps drawn anew.)
+    if(spent>=FIRST&&(!seen&&pass(o)===1||!written(object,m,from,camera,lights,clipping,id))){
+      stats.later=(stats.later||0)+1
+      if(pass(o)===2){if(!due){due=true;setTimeout(()=>{due=false;shadows()})}}
+      else if(before)stand(o,before)
+      return
+    }
+    const t=performance.now()
+    try{return direct.call(this,object,m,from,camera,lights,group,clipping,id)}finally{spent+=performance.now()-t}
+  }
+  if(renderer._handleObjectFunction===direct)renderer._handleObjectFunction=renderer._renderObjectDirect // (three.js has it by this name too)
   const warm=new Set()
   let standing=false
   // The city's picture and the sun's maps of it, which have a stage of their own (webgpu-shadows.js).
