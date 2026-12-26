@@ -86,11 +86,11 @@ export const layerOf=name=>LAYERS[name]||(/^street.*signs$/.test(name)?LAYERS['s
 export const layerRange=(list,level)=>tierOf(list,level)
 // Whether a car or walker out of the picture waits a few frames before it is moved on along its way (road-art.js): on every
 // tier, since nobody sees it, never one near the player (d2: metres squared), and at most `REST` seconds by tier (every
-// third frame of 60 on the sharp ones, every second of 25 (B1982), so that one coming into the picture is no more than a step late; under the 0.1 s
+// fifth frame of 60, every third of 40 (B1674: the sharp ones too), every second of 25 (B1982), so that one coming into the picture is no more than a step late; under the 0.1 s
 // a step may take on all) and RESTS frames (skipped: how many it has waited), so none waits for ever where the clock
 // hardly moves. slow (B1982, G.halved): a picture's work takes several frames, so they are 0.05 to 0.07 s apart and REST never
 // left one out where it was needed most: there every second picture, on every tier.
-export const REST=[.05,.05,.07,.07,.07],SLOWREST=.09,RESTFAR=45,RESTS=4
+export const REST=[.07,.07,.07,.07,.07],SLOWREST=.09,RESTFAR=45,RESTS=4
 export const rests=(level,unseen,d2,since,skipped=0,slow=false)=>unseen===true&&skipped<RESTS&&since>=0&&since<(slow?SLOWREST:tierOf(REST,level))&&d2>RESTFAR*RESTFAR
 // How often (ms) the prompts are looked for (main.js): a little oftener than the HUD shows them (every 90 ms).
 export const promptEvery=(level,slow=false)=>slow?85:level>=2?80:50

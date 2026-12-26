@@ -33,7 +33,52 @@ export function prepare(grades,datum){
 
 // The closest point of a line: distance, height and distance along it.
 // B1686: one object for the answer, not one for each nearer segment on the way (the most garbage of a tile's build).
+// B1674: a road's line has over a hundred points, asked for ten thousand times a second in a drive: a long one is looked
+// through by its boxes of RUN pieces (runsOf), the same answer to the last bit. A line is never changed once it is asked about.
+const RUN=8,LONG=2*RUN,runs=new WeakMap()
+function runsOf(line){
+  let r=runs.get(line);if(r)return r
+  const box=[],n=line.length
+  for(let i=1;i<n;i+=RUN){
+    let a=Infinity,b=Infinity,c=-Infinity,d=-Infinity,px=NaN,pz=NaN
+    for(let k=i;k<Math.min(n,i+RUN);k++){
+      const [p,q]=line[k-1],[u,v]=line[k]
+      if((u-p)*(u-p)+(v-q)*(v-q)<1e-4)continue
+      if(px!==px){px=p;pz=q}
+      a=Math.min(a,p,u);b=Math.min(b,q,v);c=Math.max(c,p,u);d=Math.max(d,q,v)
+    }
+    box.push(a,b,c,d,px,pz)
+  }
+  runs.set(line,r=Float64Array.from(box));return r
+}
+let away=new Float64Array(64)
+function nearestLong(line,x,z){
+  const box=runsOf(line),n=box.length/6
+  if(away.length<n)away=new Float64Array(n*2)
+  let most=Infinity // some piece is as near as this
+  for(let k=0,j=0;k<n;k++,j+=6){
+    const px=box[j+4]
+    if(px!==px){away[k]=Infinity;continue}
+    const u=x<box[j]?box[j]-x:x>box[j+2]?x-box[j+2]:0,v=z<box[j+1]?box[j+1]-z:z>box[j+3]?z-box[j+3]:0,p=x-px,q=z-box[j+5],m=p*p+q*q
+    away[k]=u*u+v*v;if(m<most)most=m
+  }
+  let bd=Infinity,bu=0,bv=0,bf=0,at=0
+  for(let k=0;k<n;k++){
+    if(away[k]===Infinity||away[k]>most+1e-6)continue
+    for(let i=k*RUN+1,to=Math.min(line.length,i+RUN);i<to;i++){
+      const a=line[i-1],b=line[i],ax=a[0],az=a[1],dx=b[0]-ax,dz=b[1]-az,len2=dx*dx+dz*dz
+      if(len2<1e-4)continue
+      const f=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/len2)),u=x-ax-dx*f,v=z-az-dz*f,d=u*u+v*v
+      if(d<bd){bd=d;bu=u;bv=v;bf=f;at=i}
+    }
+    if(bd<most)most=bd
+  }
+  if(!at)return null
+  const a=line[at-1],b=line[at]
+  return {d:Math.hypot(bu,bv),h:a[2]+(b[2]-a[2])*bf,s:a[3]+(b[3]-a[3])*bf}
+}
 export function nearest(line,x,z){
+  if(line.length>LONG&&x===x&&z===z)return nearestLong(line,x,z)
   let bd=Infinity,bu=0,bv=0,bh=0,bs=0,found=false // bd: squared, Math.hypot only for the answer (B1771)
   for(let i=1;i<line.length;i++){
     const a=line[i-1],b=line[i],ax=a[0],az=a[1],dx=b[0]-ax,dz=b[1]-az,len2=dx*dx+dz*dz

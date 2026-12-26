@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {prepare,surface,shape,bridges,carrier,decks,underDeck} from '../public/grades.js'
+import {prepare,surface,shape,bridges,carrier,decks,underDeck,nearest} from '../public/grades.js'
 import {terrain,road,railHeight,datum,deck,footing} from '../public/streets.js'
 import {gradeTiles,data} from '../server/geo.mjs'
 
@@ -246,4 +246,32 @@ test('the Ülemiste interchange reaches its tiles and clears the roads under it'
   // The measured rail lines replace the B1415 default decks at both rail sites.
   const {railDefaults}=await import('../server/geo.mjs')
   for(const [x,z] of [[3008,1658],[1732,2135]])assert.ok(!railDefaults.some(c=>c.under.some(([u,v])=>Math.hypot(u-x,v-z)<60)),'no default deck at '+x+','+z)
+})
+
+test('B1674: a long line looked through by its boxes gives the very answer of one looked through piece by piece',()=>{
+  const plain=(line,x,z)=>{
+    let bd=Infinity,r=null
+    for(let i=1;i<line.length;i++){
+      const a=line[i-1],b=line[i],dx=b[0]-a[0],dz=b[1]-a[1],len2=dx*dx+dz*dz
+      if(len2<1e-4)continue
+      const f=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/len2)),u=x-a[0]-dx*f,v=z-a[1]-dz*f,d=u*u+v*v
+      if(!r||d<bd){bd=d;r={d:Math.hypot(u,v),h:a[2]+(b[2]-a[2])*f,s:a[3]+(b[3]-a[3])*f}}
+    }
+    return r
+  }
+  let seed=5;const rnd=()=>(seed=seed*16807%2147483647)/2147483647
+  for(let n=0;n<60;n++){
+    let x=rnd()*300,z=rnd()*300,way=rnd()*6,s=0
+    const line=[[x,z,rnd()*9,0]],count=17+Math.floor(rnd()*160)
+    // Bends, points that lie on one another, right angles on whole metres (ties) and a loop back over itself.
+    while(line.length<count){
+      const step=rnd()<.1?0:n%3?rnd()*6:Math.ceil(rnd()*3);way+=n%3?(rnd()-.5)*.8:Math.floor(rnd()*3-1)*Math.PI/2
+      const u=x+Math.cos(way)*step,v=z+Math.sin(way)*step,a=n%3?u:Math.round(u),b=n%3?v:Math.round(v);s+=Math.hypot(a-x,b-z);x=a;z=b;line.push([x,z,rnd()*9,s])
+    }
+    for(let k=0;k<200;k++){
+      const p=line[Math.floor(rnd()*line.length)],far=k%4?rnd()*20:rnd()*400,at=[p[0]+(k%5?(rnd()-.5)*far:0),p[1]+(k%5?(rnd()-.5)*far:0)]
+      assert.deepEqual(nearest(line,...at),plain(line,...at))
+    }
+  }
+  assert.equal(nearest(Array.from({length:40},()=>[1,1,2,0]),3,3),null)
 })
