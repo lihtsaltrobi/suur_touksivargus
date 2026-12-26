@@ -253,6 +253,7 @@ onFrame(490,()=>{seats.update()})
 onFrame(510,dt=>{talk.update(dt)})
 onFrame(512,dt=>{witness.update(dt)})
 onFrame(514,()=>{cover.update()})
+onFrame(516,()=>{if(!mapDue())ui.betweenMaps()})
 onUi(100,()=>{
   if(w.game)return
   drawTags(p,G.cityWalls||G.walls);damageMarks.trim(G.elapsed,G.cityWalls||G.walls)

@@ -336,8 +336,11 @@ export function mapView(w,city,plugins,toast){
   // B1731: where the browser paints a canvas on the processor, a whole picture takes 6 to 18 ms. So the next one is
   // made in good time, a band a frame, and shown once it is complete; the old one serves until then. One begun is
   // always finished, and what changed meanwhile starts another. Only a jump out of the picture (or a new step chosen by
-  // hand) draws it all at once.
-  const BANDS=6,SIZE=2*picture.half
+  // hand) draws it all at once. B1982: small bands, in the frames between two draws of the map (every 90 ms) instead of one of six
+  // with each: on the Xbox a sixth took 7 to 13 ms, in the frame of the draw. `each`: what a band takes here; several of them where
+  // that is quick.
+  const BANDS=24,SHARE=2;let each=1
+  const SIZE=2*picture.half
   let spare=null,next=null,fade=0,looked=0 // the canvas not shown, the picture being made on it, draws left of a change of kind, the last look for news
   const canvasOf=()=>typeof OffscreenCanvas=='function'?new OffscreenCanvas(SIZE,SIZE):Object.assign(document.createElement('canvas'),{width:SIZE,height:SIZE})
   const flush=Object.assign(document.createElement('canvas'),{width:1,height:1}).getContext('2d')
@@ -345,7 +348,7 @@ export function mapView(w,city,plugins,toast){
     const r=picture.half/scale,around=isPhoto(scale)?[]:near9(x,z,r)
     if(scale<2)askPhotos(x,z,r)
     if(isPhoto(scale))askRoads(x,z,r)
-    next={x,z,r,scale,around,key:contents(x,z,r,scale),asked:performance.now(),band:0}
+    next={x,z,r,scale,around,key:contents(x,z,r,scale),asked:performance.now(),band:0,go:false}
   }
   // A picture waits a moment for its photos and streets while the old one still serves.
   function waits(){
@@ -375,11 +378,16 @@ export function mapView(w,city,plugins,toast){
     fade=old&&count<BANDS&&isPhoto(cache.scale)!==isPhoto(scale)?6:0;cache.old=old
     Object.assign(cache,{canvas:spare,x,z,r,scale,key,at:performance.now()});cache.draws++;spare=old?.canvas;next=null
   }
+  function between(){
+    if(!next?.go)return
+    const n=Math.min(BANDS-next.band,Math.max(1,Math.min(4,Math.floor(SHARE/each)))),at=performance.now()
+    paint(n);each+=((performance.now()-at)/n-each)*.3
+  }
   function ground(c,x,z,scale){
     const goal=goalScale(),u=x-cache.x,v=z-cache.z,off=Math.max(Math.abs(u),Math.abs(v))
     const need=cache.canvas?due(cache.scale,scale,goal,off,auto.steady):'now'
     if(need==='now'){begin(x,z,auto.steady?scale:nextScale(scale,goal));paint(BANDS)}
-    else if(next){if(!waits())paint(1)}
+    else if(next)next.go||=!waits()
     else if(fade);
     else if(need)begin(x+u*.6,z+v*.6,auto.steady?scale:nextScale(scale,goal)) // a way ahead of the player, so it serves longer
     else if(performance.now()-looked>400){
@@ -648,5 +656,5 @@ export function mapView(w,city,plugins,toast){
       $('sources').textContent='Tallinna linn HHHIS · © OpenStreetMap contributors · '+(tile?.osm?'Live streets':tile?.blocks?'Bundled city streets':'Bundled main roads')+' · '+(tile?.img?'Orthophoto':'Schematic map')+' · '+(tile?.grid?'DTM':'Flat terrain')+' · '+(tile?.lod?'LoD2':tile?.blocks?'OSM buildings':'Generated buildings')+' · Maa- ja Ruumiamet '+new Date().getFullYear()
     }
   }
-  return {open:map,center,update}
+  return {open:map,center,update,between}
 }

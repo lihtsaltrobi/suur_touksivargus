@@ -458,5 +458,6 @@ export function hud(w,city,plugins){
     updateMap(){
       const pos=center()
       view.update(city.current(pos.x,pos.z))
-    }}
+    },
+    betweenMaps(){view.between()}} // B1982: a frame that does not draw the map paints some of its next ground
 }
