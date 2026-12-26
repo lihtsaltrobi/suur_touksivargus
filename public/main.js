@@ -268,7 +268,7 @@ let last=performance.now(),nextUI=0
 // from where it stopped, until the frame's time is up. usually: what the steps that cannot be cut take.
 const usually={},turn={until:0,start:0}
 let going=null,spent=0,most=0,frames=0
-const over=need=>!fits(performance.now()-turn.start,need)
+const over=(need,now=performance.now())=>!fits(now-turn.start,need)
 const room=step=>fits(performance.now()-turn.start,usually[step]??3)
 function timed(step,f){const t=performance.now();f();usually[step]=usual(usually[step],performance.now()-t)}
 function* oneByOne(now,dt){

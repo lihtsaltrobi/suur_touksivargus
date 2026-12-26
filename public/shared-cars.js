@@ -38,6 +38,7 @@ function hear(m){
       if(!yields(net.id,claim(p,s.x,s.z),m.by,claim(q,o.x,o.z),true))continue
     }
     car.leads=false;car.sent=null
+    any=true
     const led=car.led??={by:0,rows:[],row:null,on:false,since:row.t,show:false}
     if(led.hush){led.hush=false;led.row=null}
     led.by=m.by
@@ -51,13 +52,18 @@ onSetup(()=>{net.onCars=hear})
 
 // The word on a car is too old, or its leader is gone: from here on its own waiting goes on from where it is.
 function drop(car){car.led=null}
+// B1982: whether any car may be led by another page now, and when all were last looked through: with none, and no driver beside
+// one, the hook below has nothing to do, and going through some 300 cars for it was among the dearest of the small hooks.
+let any=true,through=-1
 onFrame(99,()=>{
   if(!city())return
   const time=viewNow()/1000,seat=p.seat?.with||0
   if(seat!==state.seat){state.seat=seat;state.since=time}
-  let following=0,hushed=0
+  let following=0,hushed=0,left=false
   // Beside a driver whose word has come for a while: a car near by it has never mentioned is not on its street.
   const told=seat&&G.elapsed-(heard.get(seat)??-99)<1&&time-state.since>AGAIN*2+1
+  if(!any&&!told&&G.elapsed-through<1){shared.following=shared.hushed=0;return}
+  through=G.elapsed
   for(const car of cars()){
     let led=car.led
     if(!plain(car)){if(led)drop(car);continue}
@@ -69,7 +75,7 @@ onFrame(99,()=>{
     const row=led.row
     if(led.hush){if(seat&&seat===led.by)row.t=time;hushed++}
     if(time-row.t>KEEP||!player(led.by)){drop(car);continue}
-    following++
+    following++;left=true
     led.aboard=!!seat;led.hid=!!(row.f&HID)
     // Off and on the road as its leader has it: seen only where it is not in the picture, or beside the driver at once.
     if(led.hid===(car.on!==false)){
@@ -78,7 +84,7 @@ onFrame(99,()=>{
       if(seat||time-led.turn>8||!town.seen(at)){car.on=!led.hid;led.show=!led.hid;led.turn=null}
     }else led.turn=null
   }
-  shared.following=following;shared.hushed=hushed
+  any=left;shared.following=following;shared.hushed=hushed
 })
 
 const rivals=[]

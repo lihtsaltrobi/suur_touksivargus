@@ -87,16 +87,17 @@ export function runFrame(dt){
 // usually takes is asked for first. What was pressed since it began stays for the next frame, whose hooks have not seen it.
 const long=1.5
 let reached=-1,pressed=[],mapTakes
-export function runSome(dt,over){
+export function runSome(dt,over){ // over(need,now): now: performance.now(), where it is at hand
   const list=hooks.frame
+  let t=performance.now() // B1982: read once between two hooks: the end of the one is the beginning of the next
   if(reached<0){reached=0;pressed=[...G.keys.taps||[]]}
   while(reached<list.length){
     const h=list[reached]
     if(!h.off){
-      if(h.takes>long&&over(h.takes))return false
-      const t=performance.now();call(h,dt);h.takes=usual(h.takes,performance.now()-t)
+      if(h.takes>long&&over(h.takes,t))return false
+      call(h,dt);const end=performance.now();h.takes=usual(h.takes,end-t);t=end
     }
-    if(++reached<list.length&&over(0))return false
+    if(++reached<list.length&&over(0,t))return false
   }
   if(pendingUi&&mapTakes>long&&over(mapTakes))return false
   reached=-1
