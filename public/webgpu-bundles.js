@@ -211,7 +211,7 @@ export function bundles(renderer,scene,{commons,plain,packed=()=>-1,depth=null,l
         stats.quick++;return
       }
     }
-    update(o);stats.slow++
+    update(o);stats.slow++;if(stats.why){const t='sent whole: '+(!b?'no place':!sent?'first of its program':q.seen<q.need?'numbers change, '+q.need:q.since>=TURNS?'its turn':'not on the card');(stats.why[t]??=[]).push((o.object.name||o.object.parent?.name||o.object.type)+'/'+(o.material.name||o.material.type))}
     if(b)learn(q,e)
   }
   // Asks three.js about one thing; what has changed is sent, and it is drawn the usual way for a while, longer each time.
