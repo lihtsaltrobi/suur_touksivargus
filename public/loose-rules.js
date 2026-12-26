@@ -4,6 +4,8 @@
 // loose-art.js (the joints) and loose.js (who, when). Angles as the limbs' own: p + forward, r + to the figure's right
 // (+x), t + turned left about the upright.
 export const most=10,near=14 // figures that move so, the nearest to the camera, and how far that goes (m)
+// How many of `size` figures are looked at in a frame, so that all of them are in a dozen, however few there are.
+export const portion=size=>Math.max(16,Math.ceil((size+1)/12))
 // w: how quick (radians a second), z: how damped; push: radians a second for each m/s of a change of speed; turn: how much of
 // a turn it stays behind; arm: metres it hangs behind the axis it turns about; drag: radians back for each m/s of going;
 // wind: radians in a wind of strength 1; max, side, spin: the limits.

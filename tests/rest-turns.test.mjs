@@ -35,3 +35,7 @@ test('B1982: one in the picture, near or without turns goes by the old rule',()=
   assert.equal(restTurns(16.7),5);assert.equal(restTurns(24),3);assert.equal(restTurns(200),1)
   assert.equal(restTurns(23.5,4),3);assert.equal(restTurns(23.2,3),3,'a pace on the edge does not go to and fro');assert.equal(restTurns(16.7,3),5)
 })
+test('B1982: all figures are looked at for swinging hair and cloth within a dozen frames',async()=>{
+  const {portion}=await import('../public/loose-rules.js')
+  for(const n of [0,1,15,16,100,191,192,500,3000]){assert.ok(portion(n)*12>=n+1,n+'');assert.ok(portion(n)<=Math.max(16,n/12+2))}
+})
