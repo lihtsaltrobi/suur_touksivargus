@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {streamTile} from '../public/tile-stream.js'
+import {streamTile,MAP} from '../public/tile-stream.js'
 
 const flush=()=>new Promise(resolve=>setImmediate(resolve))
 const tile=()=>({controller:new AbortController(),pending:{}})
@@ -66,7 +66,7 @@ test('B1353 re-entering the same tile rejects old layers and releases a late pho
 
 test('B1353 elevation timeout allows a first build and a late elevation refresh',async t=>{
   let finish
-  start(t,async path=>path.startsWith('/terrain/')?new Promise(r=>finish=r):{ok:false})
+  start(t,async path=>path.startsWith('/terrain/')?new Promise(r=>finish=r):path.startsWith('/tile/')?response({ways:[1]}):{ok:false})
   const a=tile()
   streamTile(a,-3,2,false,assert.fail)
   t.mock.timers.tick(1499)
@@ -111,4 +111,52 @@ test('B1743 water without its levels yet is shown once and asked for again; the 
   await after(6000);assert.equal(asked,2);assert.equal(a.pending.water,undefined)
   await after(12000);assert.equal(asked,3);assert.deepEqual(a.pending.water.levels,[1])
   await after(60000);assert.equal(asked,3)
+})
+const steps=async(t,ms)=>{for(let left=ms;left>0;left-=250){t.mock.timers.tick(Math.min(250,left));for(let k=0;k<6;k++)await flush()}}
+test('B1982 a tile is not built before its map is in: from the elevation alone it stood without a street',async t=>{
+  let map
+  start(t,async path=>path.startsWith('/tile/')?new Promise(r=>map=r):path.startsWith('/terrain/')?response([7]):{ok:false})
+  const a=tile()
+  streamTile(a,2,3,false,()=>{})
+  await steps(t,4000)
+  assert.ok(a.arrived.has('terrain')&&!a.arrived.has('tile'))
+  assert.ok(!a.ready&&!a.dirty,'the elevation is in, and its 1.5 s are over')
+  map(response({ways:[1]}));await steps(t,250)
+  assert.ok(a.ready&&a.dirty);assert.deepEqual(a.pending.tile,{ways:[1]})
+  a.dirty=false;await steps(t,2*MAP)
+  assert.ok(!a.dirty,'built once')
+  a.controller.abort()
+})
+test('B1982 a map that hangs holds the ground back only so long, and then brings its streets all the same',async t=>{
+  let map
+  start(t,async path=>path.startsWith('/tile/')?new Promise(r=>map=r):path.startsWith('/terrain/')?response([7]):{ok:false})
+  const a=tile()
+  streamTile(a,2,3,false,()=>{})
+  await steps(t,MAP-250);assert.ok(!a.ready)
+  await steps(t,250);assert.ok(a.ready&&a.dirty)
+  a.dirty=false;map(response({ways:[1]}));await steps(t,250)
+  assert.ok(a.dirty);assert.deepEqual(a.pending.tile,{ways:[1]})
+  a.controller.abort()
+})
+test('B1982 a map that failed is asked for again until it comes, and no more once the tile is left',async t=>{
+  let asked=0,good=3
+  start(t,async path=>{
+    if(!path.startsWith('/tile/'))return path.startsWith('/terrain/')?response([7]):{ok:false}
+    asked++
+    if(asked===1)throw Error('network')
+    return asked<good?{ok:false,status:500}:response({ways:[asked]})
+  })
+  t.mock.method(console,'warn',()=>{})
+  const a=tile()
+  streamTile(a,2,3,false,()=>{})
+  await steps(t,500);assert.equal(asked,1);assert.ok(!a.arrived.has('tile'))
+  await steps(t,1000);assert.equal(asked,2);assert.ok(a.arrived.has('tile'),'the loading screen waits no more');assert.ok(!a.ready)
+  await steps(t,5000);assert.equal(asked,3);assert.ok(a.ready&&a.dirty);assert.deepEqual(a.pending.tile,{ways:[3]})
+  await steps(t,60000);assert.equal(asked,3)
+  a.controller.abort()
+  asked=0;good=1e9
+  const b=tile()
+  streamTile(b,2,3,false,()=>{})
+  await steps(t,25000);const n=asked;assert.ok(n>=4&&b.ready)
+  b.controller.abort();await steps(t,60000);assert.equal(asked,n)
 })

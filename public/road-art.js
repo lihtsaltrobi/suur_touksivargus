@@ -120,10 +120,24 @@ function stationStreet(t,streets){
   }
   return best
 }
-export function* roads(t,heightAt,stolen,fallen,walls,watched){
+export function* roads(t,...rest){
+  const street={work:null}
+  // Whatever breaks on the way, a tile is never left without its streets.
+  try{yield* along(t,street,...rest)}finally{yield* pave(t,street)}
+}
+// The streets' own mesh and the lakes, from the worker or laid here (road-mesh.js), once.
+function* pave(t,street){
+  const {work}=street
+  if(!work)return
+  street.work=null
+  let water
+  yield* steps(t,'teekate',(function*(){water=yield* laid(t,work)})(),{keep:true}) // B1979: each under a guard (tile-guard.js)
+  yield* steps(t,'tiigid',pondSteps(t,water))
+}
+function* along(t,street,heightAt,stolen,fallen,walls,watched){
   // B1982: the streets' surface is laid by a tile worker meanwhile, and put up below (road-mesh.js).
   // B1451: the locomotive's stub is on its plinth, not on the ground.
-  const paved=yield* laying(t,t.rails.filter(line=>!stub(line)),(x,z)=>!waterbed(t,x,z)&&!t.solids.some(b=>inside(b,x,z,.4)))
+  street.work=yield* laying(t,t.rails.filter(line=>!stub(line)),(x,z)=>!waterbed(t,x,z)&&!t.solids.some(b=>inside(b,x,z,.4)))
   const surface=crossingsAt(t),sites=[],streets=yield* networking([...t.ways,...t.reach||[],...t.beyond||[]],t.bans||[]),loops=rings(t.ways)
   let index=0,crowdHere=0,left=0
   const begun=()=>t.traffic.length+left // B1921: walkers left out on a slower tier count as well
@@ -607,9 +621,7 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
     }
   }
   yield
-  let water
-  yield* steps(t,'teekate',(function*(){water=yield* laid(t,paved)})(),{keep:true}) // B1979: each under a guard (tile-guard.js)
-  yield* steps(t,'tiigid',pondSteps(t,water))
+  yield* pave(t,street)
   yield
   yield* steps(t,'tänavasildid',streetSigns(t,inside,distance,streets))
   yield

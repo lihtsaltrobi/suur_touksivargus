@@ -130,3 +130,22 @@ test('B1982 the tile worker loads neither three.js nor anything that needs the p
   }
   assert.ok(seen.size>40)
 })
+test('B1982 whatever breaks while the streets are filled, their surface is still laid, once',async()=>{
+  const {roads}=await import('../public/road-art.js')
+  const t=tile();Object.defineProperty(t,'bans',{get(){throw Error('broken')}})
+  assert.throws(()=>finish(roads(t,()=>0,new Set(),new Map(),null,{})),/broken/) // city.js tells it (tile-guard.js)
+  assert.equal(t.g.children.filter(o=>o.geometry.attributes.slush).length,1)
+})
+test('B1982 a job whose first part got lost is answered as failed, so that the page lays it',async()=>{
+  const sent=[];globalThis.self={postMessage:m=>sent.push(m)}
+  try{
+    await import('../public/tile-worker.js?lost')
+    const {solids,lots,...rest}=data(tile())
+    await self.onmessage({data:structuredClone({id:1,part:{solids,lots}})})
+    await self.onmessage({data:structuredClone({id:2,part:{solids,lots}})}) // another build begun: the first one's part goes
+    await self.onmessage({data:structuredClone({id:1,streets:rest})})
+    assert.ok(sent[0].error);assert.equal(sent[0].data,undefined)
+    await self.onmessage({data:structuredClone({id:2,streets:rest})})
+    assert.ok(sent[1].data.surface)
+  }finally{delete globalThis.self}
+})
