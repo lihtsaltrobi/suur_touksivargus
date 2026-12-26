@@ -49,6 +49,24 @@ export function nearest(line,x,z){
   }
   return {s,d:best,length:run}
 }
+// The best street for a place q {name,x,z} among the tiles' ways, or null. none: the lists of ways that had nothing for it (their
+// length then): B1982: only those that are new or longer are gone through again. All of them were, for every place without a
+// street yet, in one picture each second.
+export function streetBy(q,tiles,none=new WeakMap()){
+  let best=null
+  for(const {ways} of tiles){
+    if(!ways||none.get(ways)===ways.length)continue
+    let any=false
+    for(const way of ways){
+      if(way.width<(way.name===q.name?2:4)||way.line.length<2)continue
+      const n=nearest(way.line,q.x,q.z)
+      const score=n.d-way.width*3-(way.name===q.name?60:0) // a square's own paving is the best stage
+      if(n.d<90){any=true;if(!best||score<best.score)best={way,n,score}}
+    }
+    if(!any)none.set(ways,ways.length)
+  }
+  return best
+}
 export function along(line,s){
   let run=0
   for(let i=1;i<line.length;i++){

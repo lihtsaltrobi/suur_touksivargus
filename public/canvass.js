@@ -7,7 +7,7 @@ import {headingTo} from './facing.js'
 import {box,cyl,spire,group,sign,figure,dispose,ink} from './art.js'
 import {folk,isDown} from './folk.js'
 import {stand} from './bystanders.js' // B1528
-import {busAt,fundAt,crawl,squares,spots,nearest,along,slogans,calls,canvasser,step,talked,fresh,revive,tally,counter,keep,dayOf,goal,prize} from './canvass-rules.js'
+import {busAt,fundAt,crawl,squares,spots,streetBy,along,slogans,calls,canvasser,step,talked,fresh,revive,tally,counter,keep,dayOf,goal,prize} from './canvass-rules.js'
 import {toast,mapMarks} from './hud.js'
 import * as sound from './sound.js'
 import {onFrame,onPrompt,testApi,ask,p,w,G,stats,ui,net,town,outside,distance,floor,down} from './game.js'
@@ -37,14 +37,8 @@ function road(q){
   const had=roads.get(q),t=performance.now()
   if(had?.way)return had
   if(had&&t<had.retry)return null // not loaded yet: look again in a second, not every frame
-  let best=null
-  for(const t of town.tiles.values())for(const way of t.ways||[]){
-    if(way.width<(way.name===q.name?2:4)||way.line.length<2)continue
-    const n=nearest(way.line,q.x,q.z)
-    const score=n.d-way.width*3-(way.name===q.name?60:0) // a square's own paving is the best stage
-    if(n.d<90&&(!best||score<best.score))best={way,n,score}
-  }
-  roads.set(q,best||{retry:t+1000})
+  const none=had?.none||new WeakMap(),best=streetBy(q,town.tiles.values(),none)
+  roads.set(q,best||{retry:t+1000,none})
   return best
 }
 // Pose on the road beside place q, offset metres along it; side>0 steps onto the pavement.
