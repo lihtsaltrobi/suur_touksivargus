@@ -66,6 +66,16 @@ export function anew(t,was,textures){
   return other
 }
 
+// B1982: whether a thing's geometry has other corners than when it was drawn last. three.js asks for the versions only: a longer set
+// put in the place of the old one (both of version 0) was taken for the same, so the old buffers stayed bound and the number of
+// corners was the new set's: the card refused the whole picture. o: three.js's render object; its lists are made again.
+export function otherCorners(o){
+  const {geometry}=o,p=geometry.attributes.position,x=geometry.index
+  if(o.drawnPoints===p&&o.drawnIndex===x)return false
+  o.drawnPoints=p;o.drawnIndex=x;o.attributes=o.attributesId=o.vertexBuffers=null
+  return true
+}
+
 // known(node): the name of a number that all programs share, or null. shared(node): an array that they share.
 // picture(node): a texture that they share. idle(node): an update that has nothing to do for a thing that has not changed.
 export function commons(W,renderer,{known,shared,picture,idle,passes}){
@@ -151,13 +161,13 @@ export function commons(W,renderer,{known,shared,picture,idle,passes}){
   ownPictures(bindings,renderer._textures)
   const needs=nodes.needsRefresh
   nodes.needsRefresh=function(o){
-    const m=o.getMonitor()
+    const m=o.getMonitor(),other=otherCorners(o)
     if(calm.has(m)&&m.renderObjects.has(o)){
       const {renderId}=this.getNodeFrameForRender(o)
       if(renderId!==last||had!==stats.numbers)refresh(o)
       if(m.epoch===epoch){m.renderId=renderId;stats.calm++}else m.epoch=epoch
     }
-    return needs.call(this,o)
+    return needs.call(this,o)||other
   }
   // The block itself is sent above.
   const group=nodes.updateGroup

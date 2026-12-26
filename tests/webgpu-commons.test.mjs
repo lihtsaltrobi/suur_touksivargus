@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {table,read,put,hash,anew,ROOM} from '../public/webgpu-commons.js'
+import {table,read,put,hash,anew,ROOM,otherCorners} from '../public/webgpu-commons.js'
 import * as T from '../public/vendor/three.module.min.js'
 
 const src=readFileSync(new URL('../public/webgpu-commons.js',import.meta.url),'utf8')
@@ -58,4 +58,15 @@ test('the light of the sunlit walls (wall-light.js) is in the sky\'s part, but n
   assert.match(text('sky-mirror-rules.js'),/#ifndef NO_WALL_LIGHT\n\tvec3 wallP = cameraPosition \+ nearAt;/)
   assert.match(text('webgpu-patch.js'),/'NO_WALL_LIGHT' in b\.material\.defines/)
   const d=new Float32Array(4);assert.equal(put(d,0,'color',{r:1,g:2,b:3}),true);assert.deepEqual([...d],[1,2,3,0])
+})
+test('B1982: longer corners of the same version put into the same geometry are seen, in the picture and in the shadow maps',()=>{
+  const g=new T.BufferGeometry(),set=n=>{for(const k of ['position','normal','color'])g.setAttribute(k,new T.BufferAttribute(new Float32Array(n*3),3))}
+  // Two render objects of one geometry, as three.js keeps them: one for the picture and one for a map of the sun's.
+  const make=()=>({geometry:g,attributes:null,vertexBuffers:null,getVertexBuffers(){return this.vertexBuffers??=(this.attributes=Object.values(g.attributes))}})
+  set(1410);const both=[make(),make()]
+  for(const o of both){assert.equal(otherCorners(o),true);o.getVertexBuffers();assert.equal(otherCorners(o),false);assert.equal(o.vertexBuffers[0].count,1410)}
+  set(1890)
+  for(const o of both){assert.equal(g.attributes.position.version,0);assert.equal(otherCorners(o),true,'each of them sees it');assert.ok(o.getVertexBuffers().every(a=>a.count===1890));assert.equal(otherCorners(o),false)}
+  g.setIndex([0,1,2]);for(const o of both)assert.equal(otherCorners(o),true,'another index')
+  assert.match(src,/return needs\.call\(this,o\)\|\|other/)
 })
