@@ -11,6 +11,7 @@
 // Most changes show at once (another place, geometry, corners, material, number of instances). The rest is asked three.js's way for a
 // sixteenth of them in each frame, and what keeps changing is left out for ever longer.
 export const SQUARE=80,TURNS=16,SETTLE=4,SAME=3,MOST=4096
+export const HIDES=5 // m: the radius from which a thing drawn by itself has its depth drawn beforehand
 
 // What tells without asking three.js how a thing is to the last time: as it was (STANDS), the same thing at another place or with
 // other instances or another part of its corners (MOVED), or another thing to draw (OTHER).
@@ -189,7 +190,7 @@ export function bundles(renderer,scene,{commons,plain,packed=()=>-1,depth=null})
     for(const o of still)draw.call(backend,o,renderer.info)
     stats.cast+=asks.length;stats.castStraight+=still.length
   }
-  const rest=[],play=[],follow=[],first=[]
+  const rest=[]
   renderer._renderObjects=function(list,camera,from,lights,pass=null){
     if(from.isShadowStage&&pass===null&&stats.on)return shadows(list,camera,from,lights)
     if(from!==scene||pass!==null||!stats.on||!list.length||scene.overrideMaterial||camera.isArrayCamera)return objects.call(this,list,camera,from,lights,pass)
@@ -199,13 +200,28 @@ export function bundles(renderer,scene,{commons,plain,packed=()=>-1,depth=null})
     if(ctx!==context||k!==key||told!==epoch||scene.fogNode!==fog){context=ctx;key=k;epoch=told;fog=scene.fogNode;forget();all=frame+1}
     frame++
     asked=false;straight=normal=followed=squares=0
-    ours=true
-    // three.js has sorted them by their order: those of one order after the other, each in its own recordings.
-    try{for(let i=0,j;i<list.length;i=j){
-      const {groupOrder,renderOrder}=list[i]
-      for(j=i+1;j<list.length&&list[j].groupOrder===groupOrder&&list[j].renderOrder===renderOrder;)j++
-      stretch(list,i,j,groupOrder*1e3+renderOrder,camera,from,lights,ctx)
-    }}finally{ours=false;for(const cell of used)cell.now.length=0}
+    ours=true;let n=0
+    // three.js has sorted them by their order: those of one order after the other, each in its own recordings. All are looked at
+    // before the first is drawn, so that the depth of the whole city can come first.
+    try{
+      for(let i=0,j;i<list.length;i=j){
+        const {groupOrder,renderOrder}=list[i]
+        for(j=i+1;j<list.length&&list[j].groupOrder===groupOrder&&list[j].renderOrder===renderOrder;)j++
+        gather(rounds[n++]??={rest:[],follow:[],used:[],play:[]},list,i,j,groupOrder*1e3+renderOrder,ctx)
+      }
+      if(depth?.able(ctx)){
+        first.length=alone.length=0
+        for(let i=0;i<n;i++)for(const cell of rounds[i].used){
+          if(cell.bundle){if((cell.depth??=depth.record(cell.now,ctx)))first.push(cell.depth)}
+          else for(const s of cell.now)if(hides(s))alone.push(s)
+        }
+        if(first.length||alone.length)depth.play(first,ctx,alone)
+      }
+      for(let i=0;i<n;i++)show(rounds[i],camera,from,lights,ctx)
+    }finally{
+      ours=false
+      for(let i=0;i<n;i++){const r=rounds[i];for(const cell of r.used)cell.now.length=0;r.rest.length=r.follow.length=r.used.length=r.play.length=0}
+    }
     stats.normal=normal;stats.followed=followed;stats.straight=straight;stats.squares=squares
   }
   // What is seen through is drawn from the far to the near, one after the other, so nothing of it is recorded. It often fades:
@@ -231,8 +247,11 @@ export function bundles(renderer,scene,{commons,plain,packed=()=>-1,depth=null})
     }finally{ours=false;rest.length=0}
   }
   let asked=false,straight=0,normal=0,followed=0,squares=0
-  function stretch(list,i,j,order,camera,from,lights,ctx){
-    rest.length=play.length=used.length=follow.length=0
+  const rounds=[],first=[],alone=[]
+  // Whether a thing outside the recordings is large enough to hide others behind it.
+  const hides=s=>{const b=s.geometry?.boundingSphere;return !!b&&b.radius>=HIDES}
+  // Which way each thing of one order goes. What has changed is sent here, before anything is drawn.
+  function gather({rest,follow,used,play},list,i,j,order,ctx){
     for(;i<j;i++){
       const item=list[i],{object,geometry,material}=item
       if(stats.why)why(item,ctx)
@@ -248,31 +267,25 @@ export function bundles(renderer,scene,{commons,plain,packed=()=>-1,depth=null})
       if(!s.cell.now.length)used.push(s.cell)
       s.cell.now.push(s)
     }
-    const at=backend.get(ctx),r=renderer.info.render
     for(const cell of used){
       const still=settled(cell,frame)
       if(!holds(cell)){
         cell.bundle=null
         if(still)record(cell,ctx)
       }
-      if(cell.bundle){play.push(cell.bundle);r.drawCalls+=cell.calls;r.triangles+=cell.triangles;stats.played+=cell.now.length}
+      if(cell.bundle)play.push(cell.bundle)
     }
+  }
+  function show({rest,follow,used,play},camera,from,lights,ctx){
+    const at=backend.get(ctx),r=renderer.info.render
     if(play.length){
-      if(depth?.able(ctx)){
-        first.length=0
-        for(const cell of used)if(cell.bundle){
-          cell.depth??=depth.record(cell.now,ctx)
-          if(cell.depth)first.push(cell.depth)
-        }
-        if(first.length)depth.play(first,ctx)
-      }
       at.currentPass.executeBundles(play)
       // The pass knows nothing of what a bundle has set.
       at.currentSets={attributes:{},bindingGroups:[],pipeline:null,index:null}
     }
     for(const cell of used){
-      if(!cell.bundle)for(const s of cell.now){draw.call(backend,s.o,renderer.info);straight++}
-      cell.now.length=0
+      if(cell.bundle){r.drawCalls+=cell.calls;r.triangles+=cell.triangles;stats.played+=cell.now.length}
+      else for(const s of cell.now){draw.call(backend,s.o,renderer.info);straight++}
     }
     // (A mover is sent as it is; one that stood is asked, as three.js would.)
     for(const s of follow){

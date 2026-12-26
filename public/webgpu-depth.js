@@ -50,7 +50,7 @@ export function holesOnly(code){
 
 export function depthFirst(backend,{phone=false}={}){
   const {device,pipelineUtils}=backend,make=pipelineUtils.createRenderPipeline
-  const made=new WeakMap(),halves=new WeakMap(),stats={on:!phone,pipelines:0,waiting:0,played:0}
+  const made=new WeakMap(),halves=new WeakMap(),stats={on:!phone,pipelines:0,waiting:0,played:0,alone:0}
   // What three.js asks the browser for, kept beside the pipeline.
   pipelineUtils.createRenderPipeline=function(o,promises){
     const one=device.createRenderPipeline,later=device.createRenderPipelineAsync,keep=d=>made.set(o.pipeline,d)
@@ -80,13 +80,7 @@ export function depthFirst(backend,{phone=false}={}){
       .then(x=>{h.pipeline=x},()=>{h.pipeline=null}).finally(()=>{stats.waiting--})
     return undefined
   }
-  // Records the corners of these things. null: some pipeline is not there yet; false: there is nothing to record.
-  function record(things,ctx){
-    let n=0,late=false
-    for(const s of things){const h=half(s.o);if(h===undefined)late=true;else if(h)n++}
-    if(late)return null
-    if(!n)return false
-    const e=device.createRenderBundleEncoder({label:'depth',colorFormats:[],depthStencilFormat:backend.utils.getCurrentDepthStencilFormat(ctx)})
+  function put(e,things){
     let pipeline=null,index=null;const groups=[],corners=[]
     for(const {o} of things){
       const h=half(o),p=h&&o.getDrawParameters()
@@ -100,21 +94,31 @@ export function depthFirst(backend,{phone=false}={}){
         e.drawIndexed(p.vertexCount,p.instanceCount,p.firstVertex,0,0)
       }else e.draw(p.vertexCount,p.instanceCount,p.firstVertex,0)
     }
+  }
+  // Records the corners of these things. null: some pipeline is not there yet; false: there is nothing to record.
+  function record(things,ctx){
+    let n=0,late=false
+    for(const s of things){const h=half(s.o);if(h===undefined)late=true;else if(h)n++}
+    if(late)return null
+    if(!n)return false
+    const e=device.createRenderBundleEncoder({label:'depth',colorFormats:[],depthStencilFormat:backend.utils.getCurrentDepthStencilFormat(ctx)})
+    put(e,things)
     const bundle=e.finish();bundle.things=n
     return bundle
   }
   // Plays them: the picture's own pass is ended, theirs comes between, and the picture goes on over what is there.
-  function play(bundles,ctx){
+  // alone: things without a recording.
+  function play(bundles,ctx,alone=[]){
     const at=backend.get(ctx),d=at.descriptor,z=d.depthStencilAttachment
     at.currentPass.end()
     const over={view:z.view,depthLoadOp:'load',depthStoreOp:'store'}
     if(z.stencilLoadOp){over.stencilLoadOp='load';over.stencilStoreOp='store'}
     const pass=at.encoder.beginRenderPass({label:'depth first',colorAttachments:[],depthStencilAttachment:over})
-    view(pass,ctx);pass.executeBundles(bundles);pass.end()
+    view(pass,ctx);if(bundles.length)pass.executeBundles(bundles);if(alone.length)put(pass,alone);pass.end()
     at.currentPass=at.encoder.beginRenderPass({...d,label:'the city',timestampWrites:undefined,colorAttachments:d.colorAttachments.map(a=>({...a,loadOp:'load'})),depthStencilAttachment:{...z,...over}})
     view(at.currentPass,ctx)
     at.currentSets={attributes:{},bindingGroups:[],pipeline:null,index:null}
-    stats.played=bundles.length
+    stats.played=bundles.length;stats.alone=alone.length
   }
   function view(pass,ctx){
     if(ctx.viewport){const v=ctx.viewportValue;pass.setViewport(v.x,v.y,v.width,v.height,v.minDepth,v.maxDepth)}

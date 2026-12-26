@@ -77,3 +77,10 @@ test('not with several samples a pixel, not without a depth, and not on a phone'
   assert.ok(!depthFirst(backend,{phone:true}).able({depth:true}))
   assert.ok(depth.able({depth:true}));assert.ok(!depth.able({depth:true,samples:4}));assert.ok(!depth.able({depth:false}))
 })
+test('a thing without a recording is drawn into the same pass, after the recordings',async()=>{
+  const {log,backend,thing,pass,depth}=stage(),ctx={},at=backend.get(ctx),wall=thing('wall')
+  backend.pipelineUtils.createRenderPipeline(wall.o);depth.record([wall],{});await soon();log.length=0
+  at.descriptor={colorAttachments:[],depthStencilAttachment:{view:2}};at.currentPass=pass('first');at.encoder={beginRenderPass:d=>pass(d.label)}
+  depth.play([{}],ctx,[wall])
+  assert.deepEqual(log,['first ends','depth first plays 1','depth first pipeline depth of wall','depth first draw 4','depth first ends'])
+})
