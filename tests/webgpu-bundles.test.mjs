@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from '../public/vendor/three.module.min.js'
-import {stamp,OTHER,MOVED,STANDS,squareOf,holds,settled,bundles,placeOf,learn,ready,put,TURNS,SETTLE,SAME} from '../public/webgpu-bundles.js'
+import {stamp,OTHER,MOVED,STANDS,squareOf,cellOf,arrange,union,bundles,placeOf,learn,ready,put,TURNS,SETTLE,SAME} from '../public/webgpu-bundles.js'
 
 test('a thing at another place is followed; one with another geometry or material is another',()=>{
   const m=new T.MeshBasicMaterial(),g=new T.BoxGeometry(),o=new T.InstancedMesh(g,m,4),s={},is=(mat=m,geo=g)=>stamp(s,o,mat,geo)
@@ -21,11 +21,20 @@ test('a thing at another place is followed; one with another geometry or materia
 test('squares lie side by side on both sides of the middle',()=>{
   assert.notEqual(squareOf(1,1),squareOf(-1,1));assert.notEqual(squareOf(1,1),squareOf(1,-1));assert.equal(squareOf(1,1),squareOf(79,79))
 })
-test('a recording holds for the very same things only, and is made of what has been there for some frames',()=>{
-  const b={},a={bundle:b},c={bundle:b},cell={bundle:b,recorded:2,now:[a,c],before:0,frame:-1,same:0}
-  assert.ok(holds(cell));cell.now=[a];assert.ok(!holds(cell));cell.now=[a,{bundle:null}];assert.ok(!holds(cell))
-  const k={now:[{seen:-1},{seen:-1}],before:0,frame:-1,same:0};let f=0;while(!settled(k,++f)&&f<50);assert.equal(f,SAME+1)
-  k.now=[k.now[0]];assert.ok(!settled(k,++f),'one fewer');k.now.push({seen:-1});assert.ok(!settled(k,++f),'another one')
+test('a recording is made of what has been there for some frames, and holds while the rest of it is only out of the picture',()=>{
+  const a={was:-1},c={was:-1},d={was:-1},cell=cellOf(),none=()=>false,away=()=>true
+  const go=(now,gone=none)=>{cell.now=now;return arrange(cell,gone)},record=()=>{cell.members=union(cell);cell.bundle={};for(const s of cell.members)s.bundle=cell.bundle;cell.loose.length=0}
+  let n=1;while(!go([a,c])&&n<50)n++
+  assert.equal(n,SAME+1);assert.equal(cell.loose.length,2);record()
+  assert.ok(!go([a,c]));assert.equal(cell.loose.length,0)
+  assert.ok(!go([a],away));assert.ok(cell.bundle,'one out of the picture');assert.equal(cell.loose.length,0)
+  // One more comes: drawn beside the recording till it has stayed; the one outside goes into the next recording too.
+  n=1;while(!go([a,d],away)&&n<50){assert.deepEqual(cell.loose,[d]);n++}
+  assert.equal(n,SAME+1);record();assert.equal(cell.members.length,3)
+  // One is missing and not outside: the recording is of no use, and the others have been there long enough for the next.
+  assert.ok(go([a,d]));assert.equal(cell.bundle,null);assert.deepEqual(cell.loose,[a,d]);record();assert.deepEqual(cell.members,[a,d])
+  // One of them has changed.
+  a.bundle=null;assert.ok(go([d],away));assert.equal(cell.bundle,null)
 })
 // A renderer of the few parts that the module touches: what it draws, and by which way, is written down.
 function stage(){
@@ -41,9 +50,10 @@ function stage(){
     _renderObjects(list,camera,from){for(const {object,material} of list){let o=objects.get(object);if(!o){objects.set(object,o={object,material,scene:from,context:ctx,pipeline:{},getMonitor:()=>monitor,getNodeBuilderState:()=>({}),getBindings:()=>object.blocks??[]});get(o.pipeline).pipeline={}}this._nodes.needsRefresh(o);this.backend.draw(o,this.info)}}
   }
   const commons={epoch:0,calm:()=>true},stats=bundles(renderer,scene,{commons,plain:T.Object3D.prototype,packed:g=>g.written?(g.written=0,1):0}),g=new T.BoxGeometry(),m=new T.MeshBasicMaterial();g.computeBoundingSphere()
+  const eye=new T.PerspectiveCamera(60,1,1,1000);eye.position.z=50;eye.updateMatrixWorld()
   const thing=(name,x=0)=>{const o=new T.Mesh(g,m);o.name=name;o.position.x=x;o.updateMatrixWorld();return o}
-  const draw=things=>{log.length=0;renderer._renderObjects(things.map(object=>({object,geometry:object.geometry,material:object.material,groupOrder:0,renderOrder:object.renderOrder,group:null})),{},scene,null,null);return [...log]}
-  return {draw,thing,dirty,commons,stats,renderer,frame}
+  const draw=things=>{log.length=0;renderer._renderObjects(things.map(object=>({object,geometry:object.geometry,material:object.material,groupOrder:0,renderOrder:object.renderOrder,group:null})),eye,scene,null,null);return [...log]}
+  return {eye,scene,draw,thing,dirty,commons,stats,renderer,frame}
 }
 test('whatever the way, each thing is drawn exactly once in each frame, and a standing one is played back in the end',()=>{
   const {draw,thing,renderer}=stage(),a=thing('a'),b=thing('b'),far=thing('far',500),walker=thing('walker'),over=thing('over');over.renderOrder=1
@@ -53,6 +63,17 @@ test('whatever the way, each thing is drawn exactly once in each frame, and a st
   assert.equal(last.at(-1),'played over','a later order stays last')
   assert.equal(names(draw([a,far,walker])),'a,far,walker','b went out of the picture: the recording with it is not played')
   assert.equal(names(draw(all)),'a,b,far,over,walker')
+})
+test('a thing that is only outside the picture leaves the recording in use, one that comes is drawn beside it',()=>{
+  const {draw,thing,scene,stats,renderer}=stage(),a=thing('a'),out=thing('out',79),c=thing('c');for(const o of [a,out,c])o.parent=scene
+  for(let i=0;i<20;i++)draw([a,out])
+  const made=stats.recorded,was=renderer.info.render.drawCalls
+  for(let i=0;i<5;i++)assert.deepEqual(draw([a]).sort(),['played a','played out'])
+  assert.equal(stats.recorded,made);assert.ok(renderer.info.render.drawCalls>was)
+  assert.deepEqual(draw([a,c]).sort(),['c','played a','played out'])
+  for(let i=0;i<20;i++)draw([a,c]);assert.deepEqual(draw([a,c]).sort(),['played a','played c','played out']);assert.equal(stats.recorded,made+1)
+  out.matrixWorld.setPosition(0,0,0);assert.deepEqual(draw([a,c]).sort(),['played a','played c'],'it has moved into the picture, yet nobody asks for it')
+  out.matrixWorld.setPosition(79,0,0);for(let i=0;i<99;i++)draw([a,out,c]);out.parent=null;assert.deepEqual(draw([a,c]).sort(),['played a','played c'],'taken out of the city')
 })
 test('a changed thing is seen: at once by its place, in some frames by its colour; another shared texture renews all',()=>{
   const {draw,thing,dirty,commons,stats}=stage(),a=thing('a'),b=thing('b'),run=n=>{let l;for(let i=0;i<n;i++)l=draw([a,b]);return l}
@@ -64,22 +85,22 @@ test('a changed thing is seen: at once by its place, in some frames by its colou
   assert.ok(run(30+SETTLE).every(n=>n.startsWith('played')))
 })
 test('into a map of the sun goes each caster once, one that stands without the questions, and what casts nothing not at all',()=>{
-  const {thing,renderer,stats,frame,dirty}=stage(),sun={isShadowStage:true},[a,b,car,flat]=['a','b','car','flat'].map(n=>thing(n))
+  const {thing,renderer,stats,frame,dirty,eye}=stage(),sun={isShadowStage:true},[a,b,car,flat]=['a','b','car','flat'].map(n=>thing(n))
   for(const o of [a,b,car])o.castShadow=true
   const list=[a,b,car,flat].map(object=>({object,geometry:object.geometry,material:object.material,groupOrder:0,renderOrder:0,group:null}))
-  const map=()=>{frame.renderId++;car.position.x+=1;car.updateMatrixWorld();dirty.add(car);const was=[stats.cast,stats.castStraight,renderer.info.render.drawCalls];renderer._renderObjects(list,{},sun,null,null);return [stats.cast-was[0],stats.castStraight-was[1],renderer.info.render.drawCalls-was[2]]}
+  const map=()=>{frame.renderId++;car.position.x+=1;car.updateMatrixWorld();dirty.add(car);const was=[stats.cast,stats.castStraight,renderer.info.render.drawCalls];renderer._renderObjects(list,eye,sun,null,null);return [stats.cast-was[0],stats.castStraight-was[1],renderer.info.render.drawCalls-was[2]]}
   assert.deepEqual(map(),[3,0,3]);for(let i=0;i<40;i++)assert.equal(map()[2],3)
   assert.deepEqual(map(),[0,3,3]);assert.ok(dirty.has(car),'the mover is sent and drawn without a question')
   a.material=new T.MeshBasicMaterial();list[0].material=a.material;assert.deepEqual(map(),[1,2,3],'another material')
 })
 test('a tree that draws less of itself into a map does so on the short way too, and is whole again after it',()=>{
-  const {thing,renderer,stats,frame}=stage(),sun={isShadowStage:true},tree=thing('tree'),seen=[];tree.castShadow=true;tree.count=9
-  tree.onBeforeShadow=(r,o,c,light)=>{tree.count=light.far?9:2};tree.onAfterShadow=()=>{tree.count=9}
+  const {thing,renderer,stats,frame,eye}=stage(),sun={isShadowStage:true},tree=thing('tree'),seen=[];tree.castShadow=true;tree.count=9
+  tree.onBeforeShadow=(r,o,c,light)=>{tree.count=light.wide?9:2};tree.onAfterShadow=()=>{tree.count=9}
   Object.defineProperty(tree,'name',{get(){seen.push(tree.count);return 'tree'}}) // (read when it is drawn)
   const list=[{object:tree,geometry:tree.geometry,material:tree.material,groupOrder:0,renderOrder:0,group:null}]
-  const map=(camera={})=>{frame.renderId++;renderer._renderObjects(list,camera,sun,null,null);assert.equal(tree.count,9)}
+  const map=(camera=eye)=>{frame.renderId++;renderer._renderObjects(list,camera,sun,null,null);assert.equal(tree.count,9)}
   for(let i=0;i<20;i++)map()
-  assert.ok(stats.castStraight>10);assert.equal(seen.at(-1),2);map({far:true});assert.equal(seen.at(-1),9)
+  assert.ok(stats.castStraight>10);assert.ok(stats.castPlayed>5);assert.equal(seen.at(-1),2,'recorded so, too');map(Object.assign(eye.clone(),{wide:true}));assert.equal(seen.at(-1),9)
 })
 // A thing's own block on the card with one matrix, and one with its material's numbers.
 const block=(n,matrix)=>({isUniformsGroup:true,uniforms:[{isMatrix4Uniform:matrix}],values:Array(n).fill(0),buffer:new Float32Array(n)})

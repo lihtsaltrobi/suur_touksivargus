@@ -10,7 +10,9 @@
 //   a recording holds from any place.
 // Most changes show at once (another place, geometry, corners, material, number of instances). The rest is asked three.js's way for a
 // sixteenth of them in each frame, and what keeps changing is left out for ever longer.
+import {Frustum,Matrix4,Sphere} from './vendor/three.module.min.js'
 export const SQUARE=80,TURNS=16,SETTLE=4,SAME=3,MOST=4096
+export const AT_ONCE=4 // recordings made in one picture at the most
 export const HIDES=5 // m: the radius from which a thing drawn by itself has its depth drawn beforehand
 
 // What tells without asking three.js how a thing is to the last time: as it was (STANDS), the same thing at another place or with
@@ -79,18 +81,30 @@ export function put(q,e){
 }
 // A thing's square, by the middle of what it draws.
 export function squareOf(x,z,size=SQUARE){return Math.floor(x/size)*8192+Math.floor(z/size)}
-// A square's recording holds when exactly the things in it are to be drawn. now: this frame's (each knows its recording).
-export function holds(cell){
-  if(!cell.bundle||cell.now.length!==cell.recorded)return false
-  for(const s of cell.now)if(s.bundle!==cell.bundle)return false
-  return true
+// B1982: a square's things and its recording. Of a drive's pictures every other one had some square whose things were others than
+// those recorded: one more had come into the picture at its edge, or one had left it. The recording was thrown away and all of the square
+// drawn one by one until it had stood for some frames again. Now a recording is played on while those of its things that are not asked for
+// are only outside the picture (gone), where the card draws nothing of them, and what has come is drawn beside it until it has been
+// there for some frames.
+export const cellOf=()=>({bundle:null,depth:null,members:[],now:[],loose:[],uses:0,seen:0,calls:0,triangles:0})
+export const PATIENT=4,LEFT=60 // how many times SAME the first comer waits for those after it; a thing not asked for so many times is not recorded again
+export function arrange(cell,gone,same=SAME){
+  const u=++cell.uses,{now,loose,members,bundle}=cell;loose.length=0
+  for(const s of now){if(s.was!==u-1)s.came=u;s.was=u;if(!bundle||s.bundle!==bundle)loose.push(s)}
+  if(bundle&&now.length-loose.length<members.length)for(const s of members)if(s.was!==u&&!(s.bundle===bundle&&gone(s))){
+    cell.bundle=cell.depth=null;loose.length=0;for(const q of now)loose.push(q)
+    break
+  }
+  if(!loose.length)return false
+  let first=0,last=Infinity
+  for(const s of loose){const n=u-s.came;if(n>first)first=n;if(n<last)last=n}
+  return last>=same||first>=same*PATIENT
 }
-// Whether the square has shown the same things for long enough to be recorded.
-export function settled(cell,frame,same=SAME){
-  let all=cell.now.length===cell.before&&cell.frame===frame-1
-  for(const s of cell.now){if(s.seen!==frame-1)all=false;s.seen=frame}
-  cell.before=cell.now.length;cell.frame=frame;cell.same=all?cell.same+1:0
-  return cell.same>=same
+// What is recorded: what is there, and what the recording had that may come back.
+export function union(cell){
+  const u=cell.uses,list=cell.now.slice()
+  if(cell.bundle)for(const s of cell.members)if(s.was!==u&&u-s.was<LEFT)list.push(s)
+  return list
 }
 
 // commons: webgpu-commons.js. plain: what a thing's own hooks are when it has none.
@@ -98,7 +112,7 @@ export function settled(cell,frame,same=SAME){
 // made by three.js's way (-1).
 // depth: webgpu-depth.js. lean: webgpu-lean.js: {places, groups}, where the numbers of what moves lie side by side.
 export function bundles(renderer,scene,{commons,plain,packed=()=>-1,depth=null,lean=null}){
-  const {backend}=renderer,nodes=renderer._nodes,states=new WeakMap(),cells=new Map(),used=[],stats={on:true,normal:0,straight:0,played:0,recorded:0,squares:0,changed:0,quickly:true,quick:0,slow:0,cast:0,castStraight:0}
+  const {backend}=renderer,nodes=renderer._nodes,states=new WeakMap(),cells=new Map(),used=[],stats={on:true,normal:0,straight:0,played:0,recorded:0,squares:0,changed:0,quickly:true,quick:0,slow:0,cast:0,castStraight:0,castPlayed:0}
   let frame=0,epoch=-1,context=null,key='',fog=null,slots=0,ours=false,all=0
   const needs=nodes.needsRefresh,draw=backend.draw,objects=renderer._renderObjects
   nodes.needsRefresh=function(o){
@@ -122,7 +136,36 @@ export function bundles(renderer,scene,{commons,plain,packed=()=>-1,depth=null,l
     return draw.call(this,o,info)
   }
   const fresh=ctx=>{const u=backend.utils;return [u.getSampleCountRenderContext(ctx),u.getCurrentDepthStencilFormat(ctx),u.getCurrentColorFormats(ctx)].join()}
-  function forget(){for(const c of cells.values()){c.bundle=c.depth=null;c.same=0}}
+  const drop=c=>{c.bundle=c.depth=null;c.uses++}
+  function forget(){for(const c of cells.values())drop(c)}
+  // Whether a recorded thing that is not asked for is as it was, still in the city, and not asked for because it is outside this picture.
+  const frustum=new Frustum(),view=new Matrix4(),ball=new Sphere();let seenBy=null,left=AT_ONCE
+  function seeing(camera){
+    if(seenBy===camera)return
+    seenBy=camera;frustum.setFromProjectionMatrix(view.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse),camera.coordinateSystem,camera.reversedDepth)
+  }
+  function gone(s){
+    const {object}=s;if(!object.frustumCulled)return false
+    for(let o=object;o!==scene;o=o.parent)if(!o)return false
+    const around=object.boundingSphere!==undefined?object.boundingSphere:object.geometry.boundingSphere
+    if(!around||frustum.intersectsSphere(ball.copy(around).applyMatrix4(object.matrixWorld)))return false
+    if(s.hook)object.onBeforeRender()
+    if(s.lends)object.onBeforeShadow(renderer,object,s.by,s.by,object.geometry,s.o.material,null)
+    const is=look(s,object,object.material,object.geometry);let stands=is===STANDS
+    if(s.lends)object.onAfterShadow(renderer,object,s.by,s.by,object.geometry,s.o.material,null)
+    // (In a map, what a program shares must have been sent first.)
+    if(stands&&(frame+s.slot)%TURNS===0&&(!s.ctx||s.o.getMonitor().renderId===nodes.getNodeFrameForRender(s.o).renderId)&&needs.call(nodes,s.o)){update(s.o);stands=false}
+    if(!stands){s.age=s.still=0;s.bundle=null;if(is===OTHER){s.o=null;s.kept=0}}
+    return stands
+  }
+  // A square's things in one of its orders, or of one of the sun's maps. Those of a square long left are let go.
+  const every=[];let round=0
+  function cellAt(all,key){let c=all.get(key);if(!c){all.set(key,c=cellOf());every.push(c)}return c}
+  function clean(){
+    if(!every.length)return
+    const c=every[++round%every.length]
+    if(c.bundle&&renderer.info.frame-c.seen>900){drop(c);c.members.length=0}
+  }
   // A hook that does no more than write into the thing's own place (car-shine.js lampRow) is run here, before the look at it.
   const hook=o=>o.onBeforeRender.place===true
   function stateOf(object,geometry,order){
@@ -130,8 +173,7 @@ export function bundles(renderer,scene,{commons,plain,packed=()=>-1,depth=null,l
     if(s&&s.order===order)return s
     const ball=geometry.boundingSphere,e=object.matrixWorld.elements,c=ball?.center??{x:0,y:0,z:0}
     const at=squareOf(e[0]*c.x+e[4]*c.y+e[8]*c.z+e[12],e[2]*c.x+e[6]*c.y+e[10]*c.z+e[14])+order*1e9
-    let cell=cells.get(at);if(!cell)cells.set(at,cell={bundle:null,depth:null,recorded:0,now:[],before:0,frame:-1,same:0,calls:0,triangles:0})
-    states.set(object,s={cell,order,hook:hook(object),bones:!!object.isSkinnedMesh,slot:slots++%TURNS,o:null,age:0,kept:0,is:OTHER,need:SETTLE,calm:false,bundle:null,seen:-1,material:null,geometry:null,odd:object.onBeforeRender!==plain.onBeforeRender&&!hook(object)||object.onAfterRender!==plain.onAfterRender||!!object.isBatchedMesh})
+    states.set(object,s={object,cell:cellAt(cells,at),order,was:-1,came:0,hook:hook(object),bones:!!object.isSkinnedMesh,slot:slots++%TURNS,o:null,age:0,kept:0,is:OTHER,need:SETTLE,calm:false,bundle:null,material:null,geometry:null,odd:object.onBeforeRender!==plain.onBeforeRender&&!hook(object)||object.onAfterRender!==plain.onAfterRender||!!object.isBatchedMesh})
     return s
   }
   function update(o){nodes.updateBefore(o);renderer._geometries.updateForRender(o);nodes.updateForRender(o);renderer._bindings.updateForRender(o);nodes.updateAfter(o)}
@@ -180,13 +222,26 @@ export function bundles(renderer,scene,{commons,plain,packed=()=>-1,depth=null,l
     s.age=0;s.bundle=null;s.need=Math.min(s.need*4,MOST);stats.changed++
   }
   function record(cell,ctx){
-    const {info}=renderer,r=info.render,a=r.drawCalls,t=r.triangles
+    const {info}=renderer,r=info.render,a=r.drawCalls,t=r.triangles,list=union(cell)
     backend.beginBundle(ctx)
-    try{for(const s of cell.now)draw.call(backend,s.o,info)}finally{backend.finishBundle(ctx,cell)}
-    cell.depth=null;cell.bundle=backend.get(cell).bundleGPU;cell.recorded=cell.now.length
+    try{
+      for(const s of list){
+        const {object}=s
+        if(s.lends)object.onBeforeShadow(renderer,object,s.by,s.by,object.geometry,s.o.material,null)
+        draw.call(backend,s.o,info)
+        if(s.lends)object.onAfterShadow(renderer,object,s.by,s.by,object.geometry,s.o.material,null)
+      }
+    }finally{backend.finishBundle(ctx,cell)}
+    cell.depth=null;cell.bundle=backend.get(cell).bundleGPU;cell.members=list;cell.loose.length=0
     cell.calls=r.drawCalls-a;cell.triangles=r.triangles-t;r.drawCalls=a;r.triangles=t
-    for(const s of cell.now)s.bundle=cell.bundle
+    for(const s of list)s.bundle=cell.bundle
     stats.recorded++
+  }
+  // Settles what of a square is played and what is drawn by itself.
+  function settle(cell,ctx,play){
+    cell.seen=renderer.info.frame
+    if(arrange(cell,gone)&&left>0){left--;record(cell,ctx)}
+    if(cell.bundle)play.push(cell.bundle)
   }
   // For a look from outside: what each thing drawn the usual way lacks.
   function why({object:o,geometry:g,material:m,renderOrder,groupOrder,group},ctx){
@@ -197,15 +252,27 @@ export function bundles(renderer,scene,{commons,plain,packed=()=>-1,depth=null,l
   // own: the first thing of each program is asked in each map, which sends it. The others that stand are drawn straight once
   // three.js has answered SETTLE times that nothing about them has changed, and those that move are followed.
   const casts=new WeakMap(),castsOf=new WeakMap(),asks=[]
+  const castCells=new Map(),middle={x:0,y:0,z:0},castUsed=[],castPlay=[]
   let casting=false,pass=0
   function castOf(object,ctx){
     let all=castsOf.get(object);if(!all)castsOf.set(object,all=[])
     for(let i=0;i<all.length;i++)if(all[i].ctx===ctx)return all[i]
-    const s={ctx,bones:!!object.isSkinnedMesh,slot:slots++%TURNS,o:null,age:0,kept:0,drawn:-1,material:null,geometry:null,odd:!!object.isBatchedMesh}
+    const {boundingSphere:q}=object.geometry,c=q?.center??middle,e=object.matrixWorld.elements
+    let maps=castCells.get(ctx);if(!maps)castCells.set(ctx,maps=new Map())
+    // (What is drawn over the kept part of a map is a picture of its own.)
+    const cell=cellAt(maps,squareOf(e[0]*c.x+e[4]*c.y+e[8]*c.z+e[12],e[2]*c.x+e[6]*c.y+e[10]*c.z+e[14])+(renderer.autoClear===false?1e9:0))
+    const s={ctx,object,cell,was:-1,came:0,bundle:null,lends:false,by:null,need:SETTLE,still:0,bones:!!object.isSkinnedMesh,slot:slots++%TURNS,o:null,age:0,kept:0,drawn:-1,material:null,geometry:null,odd:!!object.isBatchedMesh}
     all.push(s);return s
   }
+  // Whether what the things of a program share (the map's camera) is bound as another set than the last time.
+  const sets=new WeakMap()
+  function other(o){
+    const m=o.getMonitor();let was=sets.get(m),is=false;if(!was)sets.set(m,was=[])
+    for(const g of o.getBindings())if(g.name==='render'){const now=backend.get(g).group;if(was[g.index]!==now){is=was[g.index]!==undefined;was[g.index]=now}}
+    return is
+  }
   function shadows(list,camera,from,lights){
-    const ctx=renderer._currentRenderContext,over=from.overrideMaterial;let id=-1;pass++;asks.length=0;let still=0
+    const ctx=renderer._currentRenderContext,over=from.overrideMaterial;let id=-1;pass++;asks.length=castUsed.length=castPlay.length=0;let still=0;seenBy=null;seeing(camera)
     for(const item of list){
       const {object,geometry,material}=item
       if(!object.castShadow)continue // three.js looks at it only when it is about to draw it
@@ -214,8 +281,8 @@ export function bundles(renderer,scene,{commons,plain,packed=()=>-1,depth=null,l
       const s=castOf(object,ctx),own=hooks&&!s.odd&&!item.group
       if(own)object.onBeforeShadow(renderer,object,camera,camera,geometry,over,null)
       const is=look(s,object,material,geometry)
-      if(is!==STANDS){s.age=0;if(is===OTHER){s.o=null;s.kept=0}}
-      if(s.odd||!s.o||++s.kept<SETTLE||item.group){if(own)object.onAfterShadow(renderer,object,camera,camera,geometry,over,null);asks.push(item);continue}
+      if(is!==STANDS){s.age=s.still=0;if(s.bundle){s.bundle=null;s.need=Math.min(s.need*4,MOST)}if(is===OTHER){s.o=null;s.kept=0}}
+      if(s.odd||!s.o||++s.kept<SETTLE||item.group){s.bundle=null;if(own)object.onAfterShadow(renderer,object,camera,camera,geometry,over,null);asks.push(item);continue}
       const {o}=s;still++
       // three.js has one material for all shadows and hands it these of each thing's own before it draws it.
       if(o.material===over){over.alphaTest=material.alphaTest;over.alphaMap=material.alphaMap}
@@ -225,11 +292,35 @@ export function bundles(renderer,scene,{commons,plain,packed=()=>-1,depth=null,l
         const first=o.getMonitor().renderId!==id
         if(first||s.age<SETTLE||(pass+s.slot)%TURNS===0){
           if(!needs.call(nodes,o))s.age++
-          else{update(o);if(!first)s.age=0}
+          else{update(o);if(!first){s.age=s.still=0;s.bundle=null}else if(other(o))for(const c of castCells.get(ctx).values())drop(c)}
+        }
+        if(++s.still>=s.need){
+          s.lends=own;s.by=camera
+          if(!s.cell.now.length)castUsed.push(s.cell)
+          s.cell.now.push(s)
+          if(own)object.onAfterShadow(renderer,object,camera,camera,geometry,over,null)
+          continue
         }
       }
       draw.call(backend,o,renderer.info)
       if(own)object.onAfterShadow(renderer,object,camera,camera,geometry,over,null)
+    }
+    if(castUsed.length){
+      const at=backend.get(ctx),r=renderer.info.render
+      for(const cell of castUsed)settle(cell,ctx,castPlay)
+      if(castPlay.length){
+        at.currentPass.executeBundles(castPlay)
+        at.currentSets={attributes:{},bindingGroups:[],pipeline:null,index:null}
+      }
+      for(const cell of castUsed){
+        if(cell.bundle){r.drawCalls+=cell.calls;r.triangles+=cell.triangles}
+        for(const {o,object,lends} of cell.loose){
+          if(lends)object.onBeforeShadow(renderer,object,camera,camera,object.geometry,over,null)
+          draw.call(backend,o,renderer.info)
+          if(lends)object.onAfterShadow(renderer,object,camera,camera,object.geometry,over,null)
+        }
+        stats.castPlayed+=cell.now.length-cell.loose.length;cell.now.length=0
+      }
     }
     casting=true
     try{if(asks.length)objects.call(renderer,asks,camera,from,lights,null)}finally{casting=false}
@@ -243,7 +334,7 @@ export function bundles(renderer,scene,{commons,plain,packed=()=>-1,depth=null,l
     const ctx=this._currentRenderContext,k=fresh(ctx),told=commons.epoch
     // Another target, another shared texture, another fog: everything asked and recorded anew.
     if(ctx!==context||k!==key||told!==epoch||scene.fogNode!==fog){context=ctx;key=k;epoch=told;fog=scene.fogNode;forget();all=frame+1}
-    frame++
+    frame++;seenBy=null;seeing(camera);left=AT_ONCE;clean()
     asked=false;straight=normal=followed=squares=0
     ours=true;let n=0
     // three.js has sorted them by their order: those of one order after the other, each in its own recordings. All are looked at
@@ -257,8 +348,8 @@ export function bundles(renderer,scene,{commons,plain,packed=()=>-1,depth=null,l
       if(depth?.able(ctx)){
         first.length=alone.length=0
         for(let i=0;i<n;i++)for(const cell of rounds[i].used){
-          if(cell.bundle){if((cell.depth??=depth.record(cell.now,ctx)))first.push(cell.depth)}
-          else for(const s of cell.now)if(hides(s))alone.push(s)
+          if(cell.bundle&&(cell.depth??=depth.record(cell.members,ctx)))first.push(cell.depth)
+          for(const s of cell.loose)if(hides(s))alone.push(s)
         }
         if(first.length||alone.length)depth.play(first,ctx,alone)
       }
@@ -268,6 +359,15 @@ export function bundles(renderer,scene,{commons,plain,packed=()=>-1,depth=null,l
       for(let i=0;i<n;i++){const r=rounds[i];for(const cell of r.used)cell.now.length=0;r.rest.length=r.follow.length=r.used.length=r.play.length=0}
     }
     stats.normal=normal;stats.followed=followed;stats.straight=straight;stats.squares=squares
+  }
+  // Whether what a material fades and glows by is other than the last time this thing was drawn.
+  const tints=m=>[m.opacity,m.alphaTest,m.emissiveIntensity??0,m.color?.r??0,m.color?.g??0,m.color?.b??0,m.emissive?.r??0,m.emissive?.g??0,m.emissive?.b??0,m.roughness??0,m.metalness??0]
+  function tinted(s,m){
+    const t=s.tint
+    if(!t){s.tint=Float64Array.from(tints(m));return true}
+    const c=m.color,e=m.emissive
+    if(t[0]===m.opacity&&t[1]===m.alphaTest&&t[2]===(m.emissiveIntensity??0)&&(!c||t[3]===c.r&&t[4]===c.g&&t[5]===c.b)&&(!e||t[6]===e.r&&t[7]===e.g&&t[8]===e.b)&&t[9]===(m.roughness??0)&&t[10]===(m.metalness??0))return false
+    t.set(tints(m));return true
   }
   // What is seen through is drawn from the far to the near, one after the other, so nothing of it is recorded. It often fades:
   // each is asked in every picture whether it has changed, but three.js need not search for what belongs to it.
@@ -284,8 +384,13 @@ export function bundles(renderer,scene,{commons,plain,packed=()=>-1,depth=null,l
         if(s&&is===OTHER){s.o=null;s.kept=0}
         if(!s||s.odd||!s.o||s.o.context!==ctx||frame===all||++s.kept<SETTLE){rest.push(item);stats.clearNormal++;continue}
         flush()
-        const {o}=s
-        if(is===MOVED||needs.call(nodes,o))update(o)
+        const {o}=s,tint=tinted(s,material)
+        // B1982: that it fades is seen by its material's own numbers; the rest is asked by turns, as of what is not seen through.
+        if(asked&&s.calm&&!tint&&s.age>=SETTLE&&!material.isShaderMaterial){
+          if(is===MOVED)send(s,true)
+          else if((frame+s.slot)%TURNS===0&&needs.call(nodes,o)){update(o);s.age=0}
+        }else if(is===MOVED||needs.call(nodes,o)){update(o);s.age=is===MOVED&&!tint?s.age+1:0}
+        else s.age++
         draw.call(backend,o,renderer.info)
       }
       flush()
@@ -312,14 +417,7 @@ export function bundles(renderer,scene,{commons,plain,packed=()=>-1,depth=null,l
       if(!s.cell.now.length)used.push(s.cell)
       s.cell.now.push(s)
     }
-    for(const cell of used){
-      const still=settled(cell,frame)
-      if(!holds(cell)){
-        cell.bundle=null
-        if(still)record(cell,ctx)
-      }
-      if(cell.bundle)play.push(cell.bundle)
-    }
+    for(const cell of used)settle(cell,ctx,play)
   }
   function show({rest,follow,used,play},camera,from,lights,ctx){
     const at=backend.get(ctx),r=renderer.info.render
@@ -329,8 +427,8 @@ export function bundles(renderer,scene,{commons,plain,packed=()=>-1,depth=null,l
       at.currentSets={attributes:{},bindingGroups:[],pipeline:null,index:null}
     }
     for(const cell of used){
-      if(cell.bundle){r.drawCalls+=cell.calls;r.triangles+=cell.triangles;stats.played+=cell.now.length}
-      else for(const s of cell.now){draw.call(backend,s.o,renderer.info);straight++}
+      if(cell.bundle){r.drawCalls+=cell.calls;r.triangles+=cell.triangles;stats.played+=cell.now.length-cell.loose.length}
+      for(const s of cell.loose){draw.call(backend,s.o,renderer.info);straight++}
     }
     // (A mover is sent as it is; one that stood is asked, as three.js would.)
     for(const s of follow){
