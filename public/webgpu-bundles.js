@@ -110,9 +110,11 @@ export function union(cell){
 // commons: webgpu-commons.js. plain: what a thing's own hooks are when it has none.
 // packed(geometry): whether its corners' packed copies (webgpu-patch.js) are as they were (0), were written anew (1), or must be
 // made by three.js's way (-1).
+// stats.lasting: B1982's three savings (recordings that outlast what leaves the picture, those of the sun's maps, see-through things asked
+// by turns), to be turned off for a comparison in one page.
 // depth: webgpu-depth.js. lean: webgpu-lean.js: {places, groups}, where the numbers of what moves lie side by side.
 export function bundles(renderer,scene,{commons,plain,packed=()=>-1,depth=null,lean=null}){
-  const {backend}=renderer,nodes=renderer._nodes,states=new WeakMap(),cells=new Map(),used=[],stats={on:true,normal:0,straight:0,played:0,recorded:0,squares:0,changed:0,quickly:true,quick:0,slow:0,cast:0,castStraight:0,castPlayed:0}
+  const {backend}=renderer,nodes=renderer._nodes,states=new WeakMap(),cells=new Map(),used=[],stats={on:true,lasting:true,normal:0,straight:0,played:0,recorded:0,squares:0,changed:0,quickly:true,quick:0,slow:0,cast:0,castStraight:0,castPlayed:0}
   let frame=0,epoch=-1,context=null,key='',fog=null,slots=0,ours=false,all=0
   const needs=nodes.needsRefresh,draw=backend.draw,objects=renderer._renderObjects
   nodes.needsRefresh=function(o){
@@ -145,7 +147,7 @@ export function bundles(renderer,scene,{commons,plain,packed=()=>-1,depth=null,l
     seenBy=camera;frustum.setFromProjectionMatrix(view.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse),camera.coordinateSystem,camera.reversedDepth)
   }
   function gone(s){
-    const {object}=s;if(!object.frustumCulled)return false
+    const {object}=s;if(!stats.lasting||!object.frustumCulled)return false
     for(let o=object;o!==scene;o=o.parent)if(!o)return false
     const around=object.boundingSphere!==undefined?object.boundingSphere:object.geometry.boundingSphere
     if(!around||frustum.intersectsSphere(ball.copy(around).applyMatrix4(object.matrixWorld)))return false
@@ -164,7 +166,7 @@ export function bundles(renderer,scene,{commons,plain,packed=()=>-1,depth=null,l
   function clean(){
     if(!every.length)return
     const c=every[++round%every.length]
-    if(c.bundle&&renderer.info.frame-c.seen>900){drop(c);c.members.length=0}
+    if((c.members.length||c.loose.length)&&renderer.info.frame-c.seen>900){drop(c);c.members.length=c.loose.length=0} // (else they hold on to a tile taken down)
   }
   // A hook that does no more than write into the thing's own place (car-shine.js lampRow) is run here, before the look at it.
   const hook=o=>o.onBeforeRender.place===true
@@ -294,7 +296,7 @@ export function bundles(renderer,scene,{commons,plain,packed=()=>-1,depth=null,l
           if(!needs.call(nodes,o))s.age++
           else{update(o);if(!first){s.age=s.still=0;s.bundle=null}else if(other(o))for(const c of castCells.get(ctx).values())drop(c)}
         }
-        if(++s.still>=s.need){
+        if(++s.still>=s.need&&stats.lasting){
           s.lends=own;s.by=camera
           if(!s.cell.now.length)castUsed.push(s.cell)
           s.cell.now.push(s)
@@ -386,7 +388,7 @@ export function bundles(renderer,scene,{commons,plain,packed=()=>-1,depth=null,l
         flush()
         const {o}=s,tint=tinted(s,material)
         // B1982: that it fades is seen by its material's own numbers; the rest is asked by turns, as of what is not seen through.
-        if(asked&&s.calm&&!tint&&s.age>=SETTLE&&!material.isShaderMaterial){
+        if(stats.lasting&&asked&&s.calm&&!tint&&s.age>=SETTLE&&!material.isShaderMaterial){
           if(is===MOVED)send(s,true)
           else if((frame+s.slot)%TURNS===0&&needs.call(nodes,o)){update(o);s.age=0}
         }else if(is===MOVED||needs.call(nodes,o)){update(o);s.age=is===MOVED&&!tint?s.age+1:0}
