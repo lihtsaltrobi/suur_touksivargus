@@ -17,7 +17,8 @@ self.onmessage=async({data:m})=>{
     self.postMessage({id:m.id,data,error},data?[data.data.buffer,...data.normals?[data.normals.buffer]:[],...data.shore?[data.shore.data.buffer,data.soft.buffer]:[]]:[])
     return
   }
-  if(m.part){parts.set(m.id,{...parts.get(m.id),...m.part});return}
+  // One tile is built at a time: the parts of another are of a build given up.
+  if(m.part){const had=parts.get(m.id);parts.clear();parts.set(m.id,{...had,...m.part});return}
   if(m.streets){
     let data,error
     const job={...parts.get(m.id),...m.streets};parts.delete(m.id)

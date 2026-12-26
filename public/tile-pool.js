@@ -8,7 +8,7 @@ const most=Math.max(1,Math.min(2,(globalThis.navigator?.hardwareConcurrency||2)-
 let workers=null,broken=typeof Worker==='undefined',ids=0
 const waiting=new Map()
 // B1982: a tile's streets take a worker some tenths of a second, so the next request goes to the one with the least to do.
-const pick=()=>{const w=workers.reduce((a,b)=>b.jobs<a.jobs?b:a);w.jobs++;return w}
+const pick=()=>workers.reduce((a,b)=>b.jobs<a.jobs?b:a)
 // B1985: fault-report.js hears an Error in the console; a worker's own says where only beside itself.
 const told=e=>console.warn('a tile worker stopped, the page does its work:',Object.assign(Error(e.message||'worker did not start'),e.filename&&{stack:e.filename+':'+e.lineno+':'+e.colno}))
 function start(){
@@ -32,6 +32,7 @@ export async function layer(name,i,j,signal){
   if(broken)return direct(name,i,j,signal)
   if(signal?.aborted)throw new DOMException('aborted','AbortError')
   const id=++ids,w=pick()
+  w.jobs++
   const m=await new Promise(resolve=>{
     waiting.set(id,{resolve})
     w.postMessage({id,layer:name,i,j})
@@ -49,21 +50,22 @@ function* asking(name,job,ms,parts=[]){
   const out={done:false,data:null,job,late:performance.now()+ms}
   if(!broken&&!workers)start()
   if(broken){out.done=true;return out}
-  const id=++ids,w=pick(),rest={...job}
-  waiting.set(id,{resolve:m=>{
+  const id=++ids,w=pick(),rest={...job},got={resolve:m=>{
     if(m?.error)console.warn('a tile worker could not do its '+name+', the page does:',m.error)
     if(m?.data)out.data??=m.data
     out.done=true
-  }})
-  // What cannot be copied (a function got into it) is the page's to do.
+  }}
+  // A build may be given up between the parts: only the last one counts. What cannot be copied (a function got into it) is
+  // the page's to do.
   try{
     for(const keys of parts){
       const part={}
       for(const k of keys){part[k]=rest[k];delete rest[k]}
       w.postMessage({id,part});yield
     }
-    if(!out.done)w.postMessage({id,[name]:rest})
-  }catch(e){waiting.delete(id);w.jobs--;out.done=true;console.warn('a tile worker cannot take '+name+':',e)}
+    if(broken){out.done=true;return out}
+    w.postMessage({id,[name]:rest});waiting.set(id,got);w.jobs++
+  }catch(e){out.done=true;console.warn('a tile worker cannot take '+name+':',e)}
   return out
 }
 // B1672: a tile's ground job (ground-job-rules.js) from a worker. Answers {done:false} at once, to be asked again:

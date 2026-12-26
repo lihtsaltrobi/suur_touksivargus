@@ -65,9 +65,11 @@ test('B1982 the worker answers a streets message with the arrays, handed over an
 test('B1982 without a worker, or when it failed, the page lays the streets itself and puts the meshes up',()=>{
   const t=tile(),work=finish(laying(t,t.rails,()=>true))
   assert.ok(work.done);assert.equal(work.data,null) // Node has no Worker
+  const job=work.job
   finish(laid(t,work))
+  assert.equal(work.job,null)
   assert.deepEqual(t.g.children.map(o=>o.name),['','Tiigid'])
-  const geo=t.g.children[0].geometry,want=finish(layStreets(work.job))
+  const geo=t.g.children[0].geometry,want=finish(layStreets(job))
   for(const [name,size,array] of want.surface.attributes){assert.deepEqual(geo.attributes[name].array,array);assert.equal(geo.attributes[name].itemSize,size)}
   assert.deepEqual(geo.index.array,want.surface.index)
   assert.deepEqual(t.props,want.props)
@@ -76,6 +78,27 @@ test('B1982 without a worker, or when it failed, the page lays the streets itsel
   const u=tile();finish(laid(u,{done:true,data:want}))
   assert.equal(u.g.children[0].geometry.attributes.position.array,want.surface.attributes[0][2])
   assert.ok(finish(streets({})).done)
+})
+test('B1982 the pool sends the streets in two parts to the worker with the least to do, and leaves what cannot be copied to the page',async()=>{
+  const made=[]
+  globalThis.Worker=class{constructor(){this.sent=[];made.push(this)}postMessage(m){this.sent.push(structuredClone(m))}}
+  try{
+    const pool=await import('../public/tile-pool.js?workers')
+    const send=job=>{const steps=pool.streets(job);let n=0,r;while(!(r=steps.next()).done)n++;return [r.value,n]}
+    const [a,yields]=send({x:1,solids:[1],lots:[]})
+    assert.equal(yields,1);assert.equal(a.done,false)
+    const w=made.find(w=>w.sent.length),[first,second]=w.sent
+    assert.deepEqual(first.part.solids,[1]);assert.equal(first.id,second.id);assert.deepEqual(second.streets,{x:1})
+    const given=pool.streets({x:2});given.next() // given up between the parts
+    const [b]=send({x:3,solids:[]})
+    if(made.length>1)assert.ok(!w.sent.some(m=>m.streets?.x===3),'the other worker')
+    w.onmessage({data:{id:first.id,data:{surface:null}}})
+    assert.ok(a.done);assert.deepEqual(a.data,{surface:null});assert.equal(b.done,false)
+    const [c]=send({x:4,bad:()=>1})
+    assert.ok(c.done);assert.equal(c.data,null)
+    made.forEach(w=>w.onerror({message:'gone'}))
+    assert.ok(b.done);assert.equal(b.data,null)
+  }finally{delete globalThis.Worker}
 })
 test('B1982 the page waits for a worker at work, and no longer than its time',()=>{
   const t=tile(),job=data(t),work={done:false,data:null,job,late:performance.now()+1e6},steps=laid(t,work)
