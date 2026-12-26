@@ -139,6 +139,8 @@ export function wholeText(material){
   const full=s=>s.replace(include,(_,n)=>full(fragmentChunks[n]??T.ShaderChunk[n]??(()=>{throw new Error('no chunk '+n)})()))
   return {vertex:full(material.vertexShader),fragment:full(material.fragmentShader),uniforms:material.uniforms,late:true,whole:true}
 }
+// For how many bones a program has room, whose figure has n.
+export const boneRoom=n=>Math.ceil(n/32)*32
 // The defines three.js would set for this material on this mesh.
 export function definesOf(material,object,scene){
   const d={...material.defines},color=object.geometry.attributes.color,vertexColors=!!material.vertexColors&&!!color
@@ -573,13 +575,22 @@ export function install(W,renderer){
   // each tile's trees had theirs built anew, over and over in a drive. The instances' own buffers are put in per mesh below.
   const builds=renderer._nodes,buildOf=builds.getForRender,keys=new WeakMap(),makers=new WeakMap(),views=new WeakMap()
   const alike=o=>o.isInstancedMesh&&!o.instanceMatrix.isStorageInstancedBufferAttribute&&!o.instanceColor?.isStorageInstancedBufferAttribute&&!o.morphTexture&&!Array.isArray(o.morphTargetInfluences)
+  // Nor how many bones a figure has: the walkers have 21, 23, 27..., and each number of them had programs of its own, made when the
+  // first such walker came near. All have room for as many (boneRoom). Returns what puts the figure's own bones back.
+  function roomy(skeleton){
+    const {bones,boneMatrices:own}=skeleton,room=boneRoom(bones.length)
+    if(own.length<room*16){skeleton.boneMatrices=new Float32Array(room*16);skeleton.boneMatrices.set(own)}
+    skeleton.bones=Array(room)
+    return ()=>{skeleton.bones=bones}
+  }
   builds.getForRenderCacheKey=function(o){
     let key=keys.get(o)
     if(key===undefined){
       const {object}=o,uuid=object.uuid
       o.getGeometryCacheKey=()=>Object.getPrototypeOf(o).getGeometryCacheKey.call(o).replace(/index,$/,'')
+      const lean=object.isSkinnedMesh?roomy(object.skeleton):null
       if(alike(object))object.uuid='instances'+(object.instanceColor?', coloured':'')+(crowded.has(object.instanceMatrix)?', stored':'')
-      try{key=o.getCacheKey()}finally{object.uuid=uuid;delete o.getGeometryCacheKey}
+      try{key=o.getCacheKey()}finally{object.uuid=uuid;delete o.getGeometryCacheKey;lean?.()}
       keys.set(o,key)
     }
     return key
@@ -599,7 +610,8 @@ export function install(W,renderer){
     return a
   }
   builds.getForRender=function(o){
-    const q=this.get(o),had=q.nodeBuilderState,state=buildOf.call(this,o),{object}=o
+    const {object}=o,q=this.get(o),had=q.nodeBuilderState,lean=!had&&object.isSkinnedMesh?roomy(object.skeleton):null
+    let state;try{state=buildOf.call(this,o)}finally{lean?.()}
     if(had||!alike(object))return state
     const {instanceMatrix,instanceColor}=object,maker=makers.get(state)
     if(!maker){makers.set(state,{instanceMatrix,instanceColor});return state}

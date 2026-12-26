@@ -130,8 +130,7 @@ function hand(o,camera,order,to,clip,seen=false){
       }
     }else if(draws(o)&&(seen||!o.frustumCulled||frustum.intersectsObject(o))){
       const {geometry,material}=o
-      if(!geometry.boundingSphere)geometry.computeBoundingSphere()
-      const c=geometry.boundingSphere.center,m=o.matrixWorld.elements,v=view.elements
+      const c=ballOf(o)?.center??middle.set(0,0,0),m=o.matrixWorld.elements,v=view.elements
       const deep=v[2]*(m[0]*c.x+m[4]*c.y+m[8]*c.z+m[12])+v[6]*(m[1]*c.x+m[5]*c.y+m[9]*c.z+m[13])+v[10]*(m[2]*c.x+m[6]*c.y+m[10]*c.z+m[14])+v[14]
       if(Array.isArray(material))for(const g of geometry.groups){const m=material[g.materialIndex];if(m&&m.visible)to.push(o,geometry,m,order,deep,g,clip)}
       else if(material.visible)to.push(o,geometry,material,order,deep,null,clip)

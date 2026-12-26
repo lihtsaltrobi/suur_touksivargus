@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import {readFileSync,readdirSync} from 'node:fs'
 import {preprocess,translate,packVaryings,tokens,wgslType,sum,SPLIT} from '../public/glsl-wgsl.js'
 import {bakeShader,bakeVertex} from '../public/sky-mirror-rules.js'
-import {patchText,wholeText,wgslOf,definesOf,isPatched,endWgsl,fit,refit,plainNames} from '../public/webgpu-patch.js'
+import {patchText,wholeText,wgslOf,definesOf,isPatched,endWgsl,fit,refit,plainNames,boneRoom} from '../public/webgpu-patch.js'
 import {T,batch,box,vehicle} from '../public/art.js'
 import {fadeByInstance,fadeDepth,faded} from '../public/fade-art.js'
 import {standIns} from '../public/throng-art.js'
@@ -263,4 +263,10 @@ test('constants are worked out without running code made from text, which the li
     const s=readFileSync(new URL(f,public_),'utf8').replace(/\/\*[^]*?\*\/|^\s*\/\/.*$/gm,'')
     assert.ok(!/(?<![\w.$'"`])(?:new\s+Function|Function|eval)\s*\(/.test(s.replace(/ \/\/ .*$/gm,'')),f+' runs code made from text')
   }
+})
+test('figures with other numbers of bones share their programs',()=>{
+  assert.deepEqual([4,21,27,32,33].map(boneRoom),[32,32,32,32,64])
+  const src=readFileSync(new URL('../public/webgpu-patch.js',import.meta.url),'utf8'),three=readFileSync(new URL('../public/vendor/three.webgpu.min.js',import.meta.url),'utf8')
+  assert.equal(src.match(/roomy\(object\.skeleton\)/g).length,2,'when its key is made and when its program is')
+  assert.match(three,/"skeleton\.boneMatrices","mat4",\w+\.skeleton\.bones\.length/)
 })
