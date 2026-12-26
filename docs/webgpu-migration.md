@@ -418,6 +418,11 @@ shared block (above), not in each thing's own.
   JS with it (the game's own functions ran 1.2-1.4x slower under WebGPU at 1920x1080 and alike at 640x360).
 - **What moves** is sent and drawn without three.js's search for it; people always, for their bones. A mover with nothing but
   its place in its own block (`placeOf()`: cars, wheels, doors) has just that written, 64 bytes; every sixteenth time all of it is looked at.
+- **People, the crowd and cars** (26.12) go the same short way: only the place, the matrices a figure was bound by, its joints and
+  the instances are sent; the rest is looked at every sixteenth time. The joints are worked out once a frame, for the skin, the
+  outline and the shadows. In a drive on Narva mnt 12 things a frame go three.js's way instead of some 30, 0.5 ms less.
+- **All figures share their programs**, however many bones they have (room for 32).
+- **A new tile is measured while it is built** (`unseen.js warming`), not in the first picture that it could be in (0.3 ms a frame).
 - **What changes**: another place, geometry, material, version or number of instances shows in the same frame. The rest (a material's
   own uniforms, a buffer's contents) is asked for a sixteenth of the things in each frame, so it can come up to 16 frames late;
   what changes again and again is left to three.js, for four times as long each time. **A thing whose uniform must follow

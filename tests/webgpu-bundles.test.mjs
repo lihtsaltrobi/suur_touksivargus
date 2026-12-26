@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from '../public/vendor/three.module.min.js'
-import {stamp,OTHER,MOVED,STANDS,squareOf,holds,settled,bundles,placeOf,learn,ready,TURNS,SETTLE,SAME} from '../public/webgpu-bundles.js'
+import {stamp,OTHER,MOVED,STANDS,squareOf,holds,settled,bundles,placeOf,learn,ready,put,TURNS,SETTLE,SAME} from '../public/webgpu-bundles.js'
 
 test('a thing at another place is followed; one with another geometry or material is another',()=>{
   const m=new T.MeshBasicMaterial(),g=new T.BoxGeometry(),o=new T.InstancedMesh(g,m,4),s={},is=(mat=m,geo=g)=>stamp(s,o,mat,geo)
@@ -84,6 +84,20 @@ test('a block with nothing but the place is written straight once three.js has f
   colour.values[1]=.5;learn(q,e);assert.ok(!ready(q),'its colour changes: every time by three.js');for(let i=0;i<SETTLE;i++)learn(q,e);assert.ok(!ready(q),'and for longer than at first')
   assert.equal(placeOf(drawn(place,{isUniformBuffer:true})),null,'bones')
   assert.equal(placeOf({...drawn(place,colour),getNodeBuilderState:()=>({updateBeforeNodes:[1]})}),null)
+})
+test('of a figure its place, the two matrices it was bound by and its bones are followed; while two of them are alike it goes three.js\'s way',()=>{
+  const o=new T.Object3D();Object.assign(o,{isSkinnedMesh:true,bindMatrix:new T.Matrix4(),bindMatrixInverse:new T.Matrix4()})
+  const place={isUniformsGroup:true,uniforms:[0,16,32].map(offset=>({isMatrix4Uniform:true,offset})),values:Array(48).fill(0),buffer:new Float32Array(48)},bones={isUniformBuffer:true}
+  const q=placeOf({...drawn(place,bones),object:o}),e=o.matrixWorld.elements
+  assert.equal(q.bones,bones)
+  const fill=()=>[o.bindMatrix,o.matrixWorld,o.bindMatrixInverse].forEach((m,i)=>place.values.splice(i*16,16,...m.elements))
+  const walk=x=>{o.position.x=x;o.updateMatrixWorld();o.bindMatrixInverse.copy(o.matrixWorld).invert()}
+  walk(0);fill();for(let i=0;i<=SETTLE;i++)learn(q,e)
+  assert.ok(ready(q));assert.equal(put(q,e),0);walk(3);assert.equal(put(q,e),-1,'all three were alike: which is which?')
+  fill();learn(q,e);assert.ok(ready(q),'that something moved is no reason to wait')
+  walk(5);assert.equal(put(q,e),1)
+  const now=[...place.buffer];fill();assert.deepEqual(place.values.slice(16),now.slice(16),'what three.js would have written')
+  assert.equal(put(q,e),0)
 })
 test('a lit car, one with bones and corners packed together need not go three.js\'s way',()=>{
   const {draw,thing,stats}=stage(),car=thing('car'),man=thing('man'),kit=thing('kit',500),all=[car,man,kit];let lit=0

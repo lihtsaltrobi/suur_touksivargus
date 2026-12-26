@@ -27,32 +27,56 @@ export function stamp(s,o,material,geometry){
   if(!still){s.count=o.count;s.from=d.start;s.range=d.count;s.placed=m?m.version:0;s.coloured=c?c.version:0;s.pointed=p?.version;s.indexed=x?.version}
   return same?still?STANDS:MOVED:OTHER
 }
-// The numbers of its own that a thing has on the card. Most movers (a car's body, a wheel, a door) have a block with nothing
-// but their place in it: that is written there straight, and three.js's round (fetch every number of the thing's nodes,
-// compare them, look at its corners and its pictures) is left for each TURNSth time. What else it has (its material's colours)
-// must have stood still for `need` such rounds, more each time it did not.
+// The numbers of its own that a thing has on the card. Of a mover (a car's body, a wheel, a figure, the crowd) only its place
+// changes, its bones and its instances: those are written straight, and three.js's round (fetch every number of the thing's
+// nodes, compare them, look at its corners and its pictures) is left for each TURNSth time. What else it has (its material's
+// colours) must have stood still for `need` such rounds, more each time it did not.
+// place: the block with its place; slots: its matrices, where in it and which of the thing's own each may be (a figure also has the
+// two it was bound by, one of which may go with its place; more than one while they hold the same numbers); bones: their buffer.
+const world=o=>o.matrixWorld.elements,bound=[world,o=>o.bindMatrix.elements,o=>o.bindMatrixInverse.elements]
 export function placeOf(o){
-  const state=o.getNodeBuilderState();let place=null;const others=[]
+  const state=o.getNodeBuilderState();let place=null,slots=null,bones=null,store=false;const others=[]
   if(state.updateBeforeNodes?.length||state.updateAfterNodes?.length)return null
   for(const g of o.getBindings()){
     if(g.name==='render')continue
     for(const b of g.bindings){
-      if(b.isUniformsGroup){if(b.uniforms.length===1&&b.uniforms[0].isMatrix4Uniform&&!place)place=b;else others.push(b)}
-      else if(b.isUniformBuffer)return null // bones
+      if(b.isUniformsGroup){const m=b.uniforms.filter(u=>u.isMatrix4Uniform);if(m.length&&!place){place=b;slots=m.map(u=>({at:u.offset||0,of:o.object?.isSkinnedMesh?bound:[world]}))}else others.push(b)}
+      else if(b.isUniformBuffer){if(bones||!o.object?.isSkinnedMesh)return null;bones=b}
+      else if(b.isStorageBuffer)store=true
     }
   }
-  return place&&{o,place,others,seen:0,since:0,need:SETTLE,mark:NaN}
+  return place&&{o,place,slots,bones,store,others,seen:0,since:0,need:SETTLE,mark:NaN}
 }
+const same=(v,at,e)=>{for(let i=0;i<16;i++)if(v[at+i]!==e[i])return false;return true}
 // After three.js's round: whether the block holds the thing's place, and the rest is as it was the last time.
 export function learn(q,e){
-  const v=q.place.values;let mark=0,own=true
-  for(let i=0;i<16;i++)if(v[i]!==e[i]){own=false;break}
+  const v=q.place.values,{object}=q.o;let mark=0,own=false,n=0
+  const now=q.slots.map(({at,of})=>of.filter(f=>same(v,at,f===world?e:f(object))))
+  if(now.some(of=>of.includes(world))){
+    own=true
+    for(let i=0;i<now.length;i++)if(now[i].length)q.slots[n++]={at:q.slots[i].at,of:now[i]} // (the others never change, or it is not ready)
+    q.slots.length=n
+    for(let i=0;i<v.length;i++)if(!q.slots.some(({at})=>i>=at&&i<at+16))mark+=(v[i]||0)*(i+1.37)
+  }
   for(const b of q.others){const w=b.values;for(let i=0;i<w.length;i++)mark+=(w[i]||0)*(i+1.37)}
   if(own&&mark===q.mark)q.seen++
   else{if(q.mark===q.mark)q.need=Math.min(q.need*4,MOST);q.seen=0}
   q.mark=mark;q.since=0
 }
 export const ready=q=>q.seen>=q.need&&++q.since<TURNS
+// The thing's matrices into its block. -1: it is not known which of its own goes where; 0: they stood; 1: something is new.
+export function put(q,e){
+  const v=q.place.values,d=q.place.buffer,{object}=q.o;let fresh=0
+  for(const {at,of} of q.slots)if(of.length>1){
+    const a=of[0]===world?e:of[0](object)
+    for(let k=1;k<of.length;k++){const b=of[k](object);if(b!==a)for(let i=0;i<16;i++)if(a[i]!==b[i])return -1}
+  }
+  for(const {at,of} of q.slots){
+    const m=of[0]===world?e:of[0](object)
+    if(!same(v,at,m)){fresh=1;for(let i=0;i<16;i++)d[at+i]=v[at+i]=m[i]}
+  }
+  return fresh
+}
 // A thing's square, by the middle of what it draws.
 export function squareOf(x,z,size=SQUARE){return Math.floor(x/size)*8192+Math.floor(z/size)}
 // A square's recording holds when exactly the things in it are to be drawn. now: this frame's (each knows its recording).
@@ -116,18 +140,29 @@ export function bundles(renderer,scene,{commons,plain,packed=()=>-1,depth=null})
     const is=stamp(s,object,material,geometry),p=geometry.packed?packed(geometry):0
     if(p<0)return OTHER
     if(!p&&!s.bones||is===OTHER)return is
-    s.only=false;return MOVED
+    if(p)s.only=false;else if(is===STANDS)s.only=true // its bones alone
+    return MOVED
+  }
+  // A figure's joints, asked once a frame for all that is drawn with them (its skin, its outline, its shadows).
+  const jointed=new WeakMap()
+  function jointsOf(skeleton){
+    const now=renderer.info.frame
+    if(jointed.get(skeleton)!==now){jointed.set(skeleton,now);skeleton.update()}
+    return skeleton.boneMatrices
   }
   // Sends a mover. sent: what all things of its program read (the camera) is on the card for this picture.
   function send(s,sent){
     const {o}=s,e=o.object.matrixWorld.elements
     if(s.q?.o!==o)s.q=stats.quickly?placeOf(o)??{o,place:null}:null
     const q=s.q,b=q?.place
-    if(b&&sent&&s.only&&stats.quickly&&ready(q)){
-      const gpu=backend.get(b).buffer
-      if(gpu){
-        const d=b.buffer,v=b.values;for(let i=0;i<16;i++)d[i]=v[i]=e[i]
-        backend.device.queue.writeBuffer(gpu,0,d,0,16);stats.quick++;return
+    if(b&&sent&&stats.quickly&&(s.only||!q.store)&&ready(q)){
+      const gpu=backend.get(b).buffer,limbs=q.bones&&backend.get(q.bones).buffer,fresh=gpu&&(limbs||!q.bones)?put(q,e):-1
+      if(fresh>=0){
+        const {queue}=backend.device
+        if(fresh)queue.writeBuffer(gpu,0,b.buffer)
+        if(limbs)queue.writeBuffer(limbs,0,jointsOf(o.object.skeleton))
+        if(!s.only)renderer._geometries.updateForRender(o) // its instances, its corners
+        stats.quick++;return
       }
     }
     update(o);stats.slow++

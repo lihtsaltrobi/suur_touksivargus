@@ -229,9 +229,6 @@ function compileIn(part,lights){
 }
 // B1837: the same with pauses, for the tiles' builder: a new tile's things took up to 8 ms in one step.
 export function* warming(...groups){
-  // B1673: under WebGPU nothing waits yet. r182's compileAsync() races the frame's own render of the same object (a
-  // pipeline still being made is drawn as undefined, the frame throws), so row 4 of docs/webgpu-migration.md decides.
-  if(isWebGPU(renderer))return ()=>true
   // B1249: a road and the ground have a stand-in till theirs is ready (patient.js), so the houses do not wait for them.
   const materials=new Set()
   for(const g of groups){
@@ -242,6 +239,8 @@ export function* warming(...groups){
       if(late())yield
       o.geometry.computeBoundingSphere()
     }
+    // B1674: under WebGPU the programs are made beside the picture that first asks for them (gpu-patient.js).
+    if(isWebGPU(renderer))continue
     // B1982: three.js adds the lights of what it is given to the scene's. Those of a thing already in the scene (the scene
     // itself, warmed in the first drawn frame) counted twice: 80 programs for six suns that nothing was ever drawn with, kept
     // for good, and the right ones still to be made in the frame.
