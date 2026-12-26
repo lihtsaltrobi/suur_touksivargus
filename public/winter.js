@@ -629,23 +629,27 @@ function head(s,vertexHead,vertexBody,fragmentHead=vertexHead.replace(/attribute
 // and the autumn in it the road's took the driver 9 to 17 s on an AMD 780M, by itself longer than all the others, and the
 // first picture waited for it; without them 2.5 s. A change of season in play has the seasonal materials made again.
 export const seasonGLSL=(snow,autumn)=>`const float uSnow=${F(snow)};const float uAutumn=${F(autumn)};\n`
-const seasonal=[],bases=new WeakMap()
+const seasonal=[]
+// B2025: how the key says it. Spring and summer have the same programs, so nothing is made between those two.
+const look=()=>'|s'+cover.snow.value+cover.autumn.value
 // Gives every seasonal material its key and its program for the season now: those snowy() has seen and their copies in
-// the scene (marked by the b891 in their key; what has wrapped the key since is kept in front).
-function reseason(root){
-  const all=new Set()
+// the scene (marked by the b891 in their key; what has wrapped the key since is kept in front). undo: takes how each
+// was, for dressed().
+function reseason(root,undo){
+  const all=new Set(),own=look()
   for(let i=seasonal.length;i--;){const m=seasonal[i].deref();if(m)all.add(m);else seasonal.splice(i,1)}
   root?.traverse(o=>{for(const m of Array.isArray(o.material)?o.material:[o.material])if(m)all.add(m)})
   for(const m of all){
-    const key=bases.get(m)??m.customProgramCacheKey()
+    const was=m.customProgramCacheKey,key=was.call(m)
     if(!key.includes('b891'))continue
-    bases.set(m,key);const own=key+'|'+now.season
-    m.customProgramCacheKey=()=>own;m.needsUpdate=true
+    const next=key.replace(/(b891[a-z]+)\|s\d\d/g,'$1'+own)
+    undo?.push(()=>{m.customProgramCacheKey=was;m.needsUpdate=true})
+    m.customProgramCacheKey=()=>next;m.needsUpdate=true
   }
 }
 function patch(material,kind,wrapped=false){
   // What was put on a waiting material since (the lit windows, the wet) stays on it, after the season's.
-  const later=wrapped&&material.onBeforeCompile,key='b891'+kind+now.season+(wrapped?material.customProgramCacheKey():'')
+  const later=wrapped&&material.onBeforeCompile,key='b891'+kind+look()+(wrapped?material.customProgramCacheKey():'')
   material.onBeforeCompile=later?(s,r)=>{patches[kind](s,r);later.call(material,s,r)}:patches[kind]
   material.customProgramCacheKey=()=>key
   seasonal.push(new WeakRef(material))
@@ -663,6 +667,23 @@ export function wintry(root){
   reseason(root)
   if(!active())return
   for(const [material,kind] of plain.splice(0)){patch(material,kind,true);material.needsUpdate=true}
+}
+// B2025: the root's materials as they are in another season, for a compile ahead only (precompile.js); returns the undo.
+export function dressed(root,season){
+  const was=now.season,snow=cover.snow.value,autumn=cover.autumn.value,undo=[],waiting=plain.slice()
+  now.season=season;cover.snow.value=season==='winter'?1:0;cover.autumn.value=season==='autumn'?1:0
+  reseason(root,undo)
+  const known=seasonal.slice()
+  if(active())for(const [m,kind] of plain.splice(0)){
+    const own=Object.hasOwn(m,'onBeforeCompile'),make=m.onBeforeCompile,key=m.customProgramCacheKey,had=Object.hasOwn(m,'customProgramCacheKey')
+    undo.push(()=>{if(own)m.onBeforeCompile=make;else delete m.onBeforeCompile;if(had)m.customProgramCacheKey=key;else delete m.customProgramCacheKey;m.needsUpdate=true})
+    patch(m,kind,true);m.needsUpdate=true
+  }
+  return ()=>{
+    now.season=was;cover.snow.value=snow;cover.autumn.value=autumn
+    for(const f of undo.reverse())f()
+    seasonal.splice(0,seasonal.length,...known);plain.splice(0,plain.length,...waiting)
+  }
 }
 
 // Dirty cars: a shared haze box per level, sized to each car type once.

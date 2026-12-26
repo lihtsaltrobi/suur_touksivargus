@@ -18,7 +18,7 @@ import {fieldMiddle,serverChaseReach,shotReach} from '../../public/farm-events-r
 import {tractor,baleWorld,baleReach,bales} from '../../public/farm-machines-rules.js'
 import {tell} from './money.mjs'
 import {sets} from '../../public/farm-rules.js'
-import {season} from '../../public/season.js'
+import {seasonAt} from '../../public/calendar-rules.js'
 import {market,stallWorld,serverReach,isItem,validCount} from '../../public/farm-trade-rules.js'
 
 // Every player in the city gets the sets, each with their own set marked.
@@ -111,7 +111,7 @@ export const farm={
 // {put:k, n, price} and {back:k} at the sender's own farm stall; {buy:k, slot, n?} at another set's stall. A changed
 // stall goes to everyone in the city; a sale on a stall to the holder's tabs if online (their cash changes anyway).
 // A test server may give produce: {test:{k, n}} ({gave} tells the client to put it in the pantry or stores).
-const ctxOf=(w,now)=>({season:season(new Date(now)),party:w.elect?.view({},w.electNow?.()??now)?.policy??null})
+const ctxOf=(w,now)=>({season:w.climate?.view(now).season||seasonAt(now),party:w.elect?.view({},w.electNow?.()??now)?.policy??null})
 const holdersOf=(w,now)=>Array.from({length:sets},(_,i)=>w.farm.holder(i,now))
 const near=(p,q)=>p.room==='city'&&Number.isFinite(p.x)&&Number.isFinite(p.z)&&Math.hypot(p.x-q.x,p.z-q.z)<=serverReach
 function trade(o,{s,p,now,c,w}){

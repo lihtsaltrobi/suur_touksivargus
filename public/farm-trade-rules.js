@@ -29,7 +29,7 @@ export const produce={
 export const items=Object.keys(produce)
 export const isItem=k=>typeof k==='string'&&Object.hasOwn(produce,k)
 
-// The season (season.js, by the real date in Tallinn): fresh vegetables are dear in winter and cheap at harvest time.
+// The season (the one the game shows, server/climate.mjs): fresh vegetables are dear in winter and cheap at harvest time.
 export const seasonFx={
   winter:{field:1.25,glass:1.4,animal:1.1,wool:1.3},
   spring:{field:1.15,glass:1.1,animal:1,wool:1},

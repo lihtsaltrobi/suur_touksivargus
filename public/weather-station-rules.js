@@ -5,6 +5,7 @@
 import {project} from './projection.js'
 import {stationList} from './weather-station-list.js'
 import {seasons} from './season.js'
+import {shownSeason} from './calendar-rules.js'
 
 // [place, lon, lat] > {id, name, x, z}: the id is the index in the list, which the server checks positions against.
 export const stations=stationList.map(([name,lon,lat],id)=>{const [x,z]=project([lon,lat]);return {id,name,x,z}})
@@ -20,6 +21,8 @@ export const price={season:40,weather:15}
 export const wait={season:20*60e3,weather:4*60e3}
 // How long a chosen weather holds before the shared cycle (weather.js) takes over again, and how long it blends in.
 export const hold=12*60e3,blend=30
+// B2025: how long a chosen season holds before the game's calendar (calendar-rules.js) takes over again.
+export const holdSeason=60*60e3
 // The weathers to pick: label, and what the shared cycle's forecast becomes (cloud, rain, thunder). In winter rain is
 // snow (weather.js forecast names it).
 export const weathers={
@@ -36,8 +39,11 @@ export function wish(o){
   if(typeof o.weather==='string'&&Object.hasOwn(weathers,o.weather))return {kind:'weather',value:o.weather,at:o.at}
   return null
 }
-// The shared climate: {season, weather:{kind, until}|null, next:{season, weather}} (next: when each may change again).
-export const fresh=season=>({season,weather:null,next:{season:0,weather:0}})
+// The shared climate: {season, chosen:{season, until}|null, weather:{kind, until}|null, next:{season, weather}} (season: the
+// one shown; chosen: the one set at a station; next: when each may change again).
+export const fresh=season=>({season,chosen:null,weather:null,next:{season:0,weather:0}})
+// The climate as it is at a moment: what was chosen and is over falls away, and the season is the calendar's again.
+export const current=(state,now)=>({...state,season:shownSeason(state,now),chosen:state.chosen?.until>now?state.chosen:null,weather:state.weather?.until>now?state.weather:null})
 // Whether the wish may be done now: '' or why not (for the player).
 export function refuse(state,w,now){
   if(!w)return 'Seda ei saa'
@@ -50,7 +56,7 @@ export function refuse(state,w,now){
 // The climate after the wish.
 export function apply(state,w,now){
   const next={...state.next,[w.kind]:now+wait[w.kind]}
-  if(w.kind==='season')return {...state,season:w.value,next}
+  if(w.kind==='season')return {...state,season:w.value,chosen:{season:w.value,until:now+holdSeason},next}
   return {...state,weather:{kind:w.value,until:now+hold},next}
 }
 // The forecast of weather.js (f, at the shared clock's seconds) steered by a chosen weather: mix (0..1) of the way to it.

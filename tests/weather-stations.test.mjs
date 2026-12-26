@@ -9,6 +9,7 @@ import {write} from '../public/news-rules.js'
 import {forecast,chosenWeather} from '../public/weather.js'
 import {now as calendar,setSeason,onSeason} from '../public/season.js'
 
+// 1e12, the moment these tests are at, is in spring by the game's calendar (B2025).
 const feature=(nimi,prog,lon=24,lat=59)=>({properties:{nimi,prog_keht:prog},geometry:{coordinates:[lon,lat]}})
 
 test('the packer keeps the WFS stations with a weather programme, one a place, by their place names',()=>{
@@ -77,7 +78,7 @@ test('the season changes in play and tells who listens; a forced test season sta
 
 test('the server keeps one climate, checks the station and the wait, and keeps it over a restart',()=>{
   const t=1e12,s=stations[7],p={room:'city',x:s.x+3,z:s.z-2}
-  const c=climateStore(':memory:',{start:'spring'})
+  const c=climateStore(':memory:')
   assert.deepEqual(c.view(t),fresh('spring'))
   assert.deepEqual(c.check({at:7,season:'winter'},{...p,x:s.x+serverReach+1},t),{error:'Mine ilmajaama juurde'})
   assert.deepEqual(c.check({at:7,season:'winter'},{...p,room:'place-1'},t),{error:'Mine ilmajaama juurde'})
@@ -94,8 +95,8 @@ test('the store reads its row back',async()=>{
   const {mkdtempSync,rmSync}=await import('node:fs'),{join}=await import('node:path'),{tmpdir}=await import('node:os')
   const dir=mkdtempSync(join(tmpdir(),'climate-')),file=join(dir,'g.db'),t=1e12
   try{
-    const a=climateStore(file,{start:'spring'});a.done({kind:'season',value:'autumn',at:1},t);a.close()
-    const b=climateStore(file,{start:'spring'})
+    const a=climateStore(file);a.done({kind:'season',value:'autumn',at:1},t);a.close()
+    const b=climateStore(file)
     assert.equal(b.view(t).season,'autumn');assert.equal(b.view(t).next.season,t+wait.season)
     b.close()
   }finally{rmSync(dir,{recursive:true,force:true})}
@@ -106,7 +107,7 @@ function world({cash=100}={}){
   const me={id:'me'},other={id:'other'}
   const s=stations[4],p={uid:'u1',name:'Mari',room:'city',x:s.x,z:s.z}
   peers.set(me,p);peers.set(other,{uid:'u2',name:'Jüri',room:'city',x:0,z:0})
-  const w={peers,climate:climateStore(':memory:',{start:'spring'}),send:(t,o)=>sent.push([t.id,o]),news:(k,o)=>stories.push([k,o]),
+  const w={peers,climate:climateStore(':memory:'),send:(t,o)=>sent.push([t.id,o]),news:(k,o)=>stories.push([k,o]),
     money:{adjust:(who,d)=>purse.cash+d<0?null:{cash:purse.cash+=d},ack:()=>0}}
   return {w,me,p,sent,stories,purse,c:{},run:(o,now=1e12,c={})=>climateField.climate({climate:o},{s:me,p,now,c,w})}
 }

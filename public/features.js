@@ -287,6 +287,7 @@ import './umbrella.js' // B1787: the player's own umbrella in rain and snow
 import './phone-view.js' // B1799: one's own phone in 3D in the hand
 import './phone-hold.js' // B1799: figures in the street hold theirs
 import './climate.js' // B1727: weather stations set the season and the weather
+import './calendar.js' // B2025: the game's date
 import './ski-music.js' // B1065: a quiet song on the ski slopes (media/ski.mp3)
 import './ski-play.js' // B1887: tricks on the slopes: points, hints, snow spray
 import './ski-crowd.js' // B1888: chairs, bars and skiers moving on the slopes, snow guns, the slalom's clock
