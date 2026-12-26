@@ -110,6 +110,12 @@ uniform vec3 wallSun;
 #endif
 `
 const probe='irradiance += getLightProbeIrradiance( lightProbe, geometryNormal );'
+// The same for WebGPU (sky-mirror-rules.js), at a point (a name) and its normal in the world, added to `to`.
+export const wallGlsl=(at,normal,to)=>`	vec2 wallQ = ( ${at}.xz + ${normal}.xz * ${WALL.ahead.toFixed(1)} - wallAt.xy ) * ${(1/(SIZE*CELL)).toFixed(8)};
+	vec4 wallC = textureLod( wallLight, wallQ, 0.0 );
+	wallQ = abs( wallQ - 0.5 );
+	${to} += wallC.rgb * wallC.rgb * wallSun * ( ( 1.0 - smoothstep( 0.32, 0.47, max( wallQ.x, wallQ.y ) ) ) * saturate( ( wallC.a * ${TALL.toFixed(1)} + wallAt.z - ${at}.y ) * 0.3 + 0.7 ) );
+`
 export function patchLights(chunk){
   if(!chunk.includes(probe))throw new Error('wall-light: three.js shader chunk changed')
   return chunk.replace(probe,probe+`

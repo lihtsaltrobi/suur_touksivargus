@@ -476,7 +476,7 @@ export function install(W,renderer){
     const {lightingModel,reflectedLight,irradiance,iblIrradiance,radiance}=b.context
     if(!T.ShaderChunk.near_lights||!reflectedLight||b.shaderStage==='vertex')return setLights.call(this,b,lights)
     const standard=lightingModel instanceof W.PhysicalLightingModel,own=b.material._patch?.text.fragment??'',hemi=T.UniformsLib.skylight&&lights.find(n=>n.light?.userData.skylight),sky=!!hemi,mirror=sky&&standard
-    const defines={RE_Direct:'',...(standard?{STANDARD:''}:{}),...(/#define NEAR_OUTSIDE/.test(own)?{NEAR_OUTSIDE:''}:{}),...(mirror?asks(own):{})},q=nearOf(defines,sky)
+    const defines={RE_Direct:'',...(standard?{STANDARD:''}:{}),...(/#define NEAR_OUTSIDE/.test(own)?{NEAR_OUTSIDE:''}:{}),...(mirror?asks(own):{}),...(sky&&b.material.defines&&'NO_WALL_LIGHT' in b.material.defines?{NO_WALL_LIGHT:''}:{})},q=nearOf(defines,sky)
     const {normalView,positionViewDirection,roughness,metalness,specularColor,specularColorBlended,specularF90,diffuseContribution}=TSL
     b.stack.addToStack(new Near(q,'fragment',[0],pick(q.fragment,{geometryPosition:['vec3',positionView],geometryNormal:['vec3',normalView],viewMatrix:['mat4',cameraViewMatrix],cameraPosition:['vec3',cameraPosition]}),null,q.nodes))
     setLights.call(this,b,sky?lights.filter(n=>n!==hemi):lights)

@@ -37,9 +37,18 @@ function newPage(){
 }
 // The page's pixels go to the graphics card at most five times a second: a tile adds its signs over many frames and
 // each time the page's mipmaps are made anew. B1732: only what has changed goes (4 MB before, for every few signs).
-let card=null
-export function sentBy(renderer){card=renderer?.isWebGLRenderer?renderer:null} // main.js; without it, or in WebGPU, whole pages
+let card=null,board=null // WebGL's renderer, or WebGPU's
+export function sentBy(renderer){card=renderer?.isWebGLRenderer?renderer:null;board=renderer?.isWebGPURenderer?renderer:null} // main.js; without it whole pages
+// B1674: the same under WebGPU.
+export function sendParts({backend,_textures:kept},{tex,news,data}){
+  const {texture}=backend.get(tex)
+  if(!texture||kept.get(tex).version!==tex.version){tex.needsUpdate=true;news.length=0;return}
+  if(!news.length)return
+  for(const {x,y,w,h} of news)backend.device.queue.writeTexture({texture,origin:[x,y]},data,{offset:(y*PAGE.w+x)*2,bytesPerRow:PAGE.w*2},[w,h])
+  backend.generateMipmaps(tex);news.length=0
+}
 function send(page){
+  if(board)return sendParts(board,page)
   const {tex,news}=page,there=card?.properties.get(tex)
   // Never drawn yet, or lost with the card's context: all of it goes when it is.
   if(!there?.__webglTexture||there.__version!==tex.version){if(!card)tex.needsUpdate=true;news.length=0;return}

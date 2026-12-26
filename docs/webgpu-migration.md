@@ -354,6 +354,9 @@ material again. Under WebGPU (`sky-mirror-rules.js`, `skylight.js` `onCard`):
   directions as its roughness wants (64 for the sky, 128 for a room). The layout is three.js's, so the same text reads it.
 - **Every tier has it**; only the houses' panorama, which costs the processor, stays with the better ones. Nothing is compiled
   anew when the tier changes.
+- **The light of the sunlit walls** on the street beside them (`wall-light.js`) is added to that fill, but not for the walls
+  themselves (`NO_WALL_LIGHT`). Its map changes in most pictures of a drive: new content in a shared texture is only taken to the card
+  (`webgpu-commons.js` `anew`), nothing is bound or recorded anew for it.
 - **The fill** is nine numbers (`skyFill`) that every lit material reads; the hemisphere light, marked `userData.skylight`, is
   passed over. A scene without that light (the welcome screen, the vilks) keeps its own lights.
 - `webgpu-patch.js` sets this text after the lights together with the lamps' (`skyGlsl`), so what a wet street, a car, a window

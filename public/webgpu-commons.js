@@ -32,7 +32,7 @@ export function put(data,at,type,v){
   if(v===undefined||v===null)return false
   if(type==='float')set(+v)
   else if(type==='mat4'){const e=v.elements;for(let k=0;k<16;k++)set(e[k])}
-  else if(v.isColor){set(v.r);set(v.g);set(v.b)}
+  else if(v.isColor||v.r!==undefined){set(v.r);set(v.g);set(v.b)}
   else{set(v.x);set(v.y);if(type!=='vec2')set(v.z);if(type==='vec4')set(v.w)}
   return changed
 }
@@ -49,6 +49,21 @@ export function ownPictures(bindings,textures){
     init.call(this,group)
     for(const b of other){b.version=b.texture.version;b.generation=textures.get(b.texture).generation}
   }
+}
+
+// Whether the programs that read this texture have to bind another one than the last time (was: what is kept of it). New content
+// in the same texture (the walls' light, the sheet of the signs: some times a second in a drive) is only taken to the card:
+// what is bound stays, and so do the recordings of the whole city (webgpu-bundles.js).
+const way=t=>[t.magFilter,t.minFilter,t.wrapS,t.wrapT,t.anisotropy,t.compareFunction].join()
+export function anew(t,was,textures){
+  const target=t.isRenderTargetTexture||t.isDepthTexture||t.isFramebufferTexture||t.isStorageTexture
+  let other=was.t!==t
+  if(!other&&was.version===t.version&&was.generation===textures.get(t).generation)return false
+  const now=way(t)
+  if(was.version!==t.version){if(target||was.way!==now)other=true;else if(!other)textures.updateTexture(t)}
+  const {generation}=textures.get(t);if(was.generation!==generation)other=true
+  was.t=t;was.version=t.version;was.generation=generation;was.way=now
+  return other
 }
 
 // known(node): the name of a number that all programs share, or null. shared(node): an array that they share.
@@ -125,10 +140,7 @@ export function commons(W,renderer,{known,shared,picture,idle,passes}){
     send(from,to)
     for(const n of run)if(shared(n)){const {buffer}=buffers.get(n)??{};if(buffer&&backend.get(buffer).buffer)backend.updateBinding(buffer)}
     // Another texture in a shared one's place, or the same made anew: every program has to be told.
-    for(const [n,was] of pictures){
-      const t=n.value,generation=renderer._textures.get(t).generation
-      if(was.t!==t||was.version!==t.version||was.generation!==generation){was.t=t;was.version=t.version;was.generation=generation;epoch++}
-    }
+    for(const [n,was] of pictures)if(anew(n.value,was,renderer._textures))epoch++
   }
   const update=bindings.updateForRender
   bindings.updateForRender=function(o){

@@ -6,6 +6,7 @@
 // there wants. The map is laid out as three.js's (faces of 64 px, then smaller and rougher), the sky's half on the left and a
 // room's on the right, and read with the same text, so both renderers mirror alike. And there is one kind of light, not two: every
 // tier has the map, a change of tier builds no program anew.
+import {wallGlsl} from './wall-light-rules.js'
 export const MAP={face:64,wide:336,high:256} // of one half
 // How wide each of its nine levels looks round (the GGX alpha): what three.js's blurring of blurred pictures comes to in the end.
 export const LOBES=(()=>{
@@ -65,6 +66,11 @@ export const bakeVertex='varying vec2 vAt;\nvoid main() {\n\tvAt = uv;\n\tgl_Pos
 // skylight-rules.js and near-light-rules.js left it for WebGL (chunks: T.ShaderChunk), with plain names for its struct.
 // skyLit: the fill from the sky (nine harmonics) on this surface; radiance: what it mirrors.
 const HEAD=`uniform vec3 skyFill[9];
+#ifndef NO_WALL_LIGHT
+uniform sampler2D wallLight;
+uniform vec4 wallAt;
+uniform vec3 wallSun;
+#endif
 vec3 skyLit = vec3( 0.0 );
 #ifdef STANDARD
 #define USE_ENVMAP
@@ -87,6 +93,9 @@ const FILL=`{
 	vec3 q = nearNormal;
 	skyLit = max( vec3( 0.0 ), skyFill[ 0 ] * 0.886227 + skyFill[ 1 ] * 1.023328 * q.y + skyFill[ 2 ] * 1.023328 * q.z + skyFill[ 3 ] * 1.023328 * q.x + skyFill[ 4 ] * 0.858086 * q.x * q.y
 		+ skyFill[ 5 ] * 0.858086 * q.y * q.z + skyFill[ 6 ] * ( 0.743125 * q.z * q.z - 0.247708 ) + skyFill[ 7 ] * 0.858086 * q.x * q.z + skyFill[ 8 ] * 0.429043 * ( q.x * q.x - q.y * q.y ) );
+#ifndef NO_WALL_LIGHT
+	vec3 wallP = cameraPosition + nearAt;
+${wallGlsl('wallP','q','skyLit')}#endif
 }
 `
 export function skyGlsl(near,chunks,city){

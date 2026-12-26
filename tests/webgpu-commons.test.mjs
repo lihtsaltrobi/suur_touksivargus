@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {table,read,put,hash,ROOM} from '../public/webgpu-commons.js'
+import {table,read,put,hash,anew,ROOM} from '../public/webgpu-commons.js'
 import * as T from '../public/vendor/three.module.min.js'
 
 const src=readFileSync(new URL('../public/webgpu-commons.js',import.meta.url),'utf8')
@@ -31,4 +31,31 @@ test('wired: a thing seen for the first time is always gone over, and a changed 
   assert.match(src,/calm\.has\(m\)&&m\.renderObjects\.has\(o\)/)
   assert.match(src,/if\(m\.epoch===epoch\)\{m\.renderId=renderId/)
   assert.match(readFileSync(new URL('../public/webgpu-patch.js',import.meta.url),'utf8'),/isShadowPassMaterial===true\|\|!!b\.material\._patch\?\.pictures/)
+})
+test('new content in a shared texture is taken to the card and nothing else; another texture is told to all',()=>{
+  const data=new Map(),sent=[],textures={get:t=>data.get(t)??data.set(t,{}).get(t),updateTexture(t){sent.push(t);const d=this.get(t);if(d.size!==t.size){d.size=t.size;d.generation=t.version}d.version=t.version}}
+  const t={version:1,size:8,minFilter:1},was={};textures.updateTexture(t);sent.length=0
+  assert.equal(anew(t,was,textures),true,'seen for the first time');assert.equal(anew(t,was,textures),false)
+  t.version++;assert.equal(anew(t,was,textures),false);assert.deepEqual(sent,[t]);assert.equal(anew(t,was,textures),false);assert.equal(sent.length,1)
+  t.version++;t.size=16;assert.equal(anew(t,was,textures),true,'made anew on the card')
+  t.version++;t.minFilter=2;assert.equal(anew(t,was,textures),true,'read another way')
+  assert.equal(anew({...t},was,textures),true,'another one')
+  const map={isDepthTexture:true,version:1},had={};anew(map,had,textures);sent.length=0;map.version++;assert.equal(anew(map,had,textures),true);assert.equal(sent.length,0,'a target is made where it is drawn into')
+})
+test('of a sheet of signs under WebGPU only the new ones go to the card, once it is there',async()=>{
+  const {sendParts}=await import('../public/sign-atlas.js').catch(()=>({}))
+  if(!sendParts)return
+  const log=[],tex={version:3},data=new Uint8Array(8),news=[{x:4,y:2,w:16,h:8}],kept={version:3},there={}
+  const board={backend:{get:()=>there,device:{queue:{writeTexture:(to,d,how,size)=>log.push([to.origin,how.offset%how.bytesPerRow,size])}},generateMipmaps:()=>log.push('mips')},_textures:{get:()=>kept}}
+  sendParts(board,{tex,news,data});assert.equal(tex.needsUpdate,true);assert.equal(log.length,0);assert.equal(news.length,0)
+  there.texture={};news.push({x:4,y:2,w:16,h:8});sendParts(board,{tex,news,data});assert.deepEqual(log,[[[4,2],8,[16,8]],'mips']);assert.equal(news.length,0)
+  sendParts(board,{tex,news,data});assert.equal(log.length,2)
+})
+test('the light of the sunlit walls (wall-light.js) is in the sky\'s part, but not for the walls themselves',async()=>{
+  const {readFileSync:read1}=await import('node:fs'),text=f=>read1(new URL('../public/'+f,import.meta.url),'utf8')
+  const {wallGlsl,patchLights}=await import('../public/wall-light-rules.js'),line=s=>/wallC\.rgb \* [^;]*;/.exec(s)[0]
+  assert.equal(line(wallGlsl('wallP','q','skyLit')),line(patchLights('irradiance += getLightProbeIrradiance( lightProbe, geometryNormal );')),'as in WebGL')
+  assert.match(text('sky-mirror-rules.js'),/#ifndef NO_WALL_LIGHT\n\tvec3 wallP = cameraPosition \+ nearAt;/)
+  assert.match(text('webgpu-patch.js'),/'NO_WALL_LIGHT' in b\.material\.defines/)
+  const d=new Float32Array(4);assert.equal(put(d,0,'color',{r:1,g:2,b:3}),true);assert.deepEqual([...d],[1,2,3,0])
 })
