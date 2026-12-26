@@ -422,6 +422,10 @@ shared block (above), not in each thing's own.
   the instances are sent; the rest is looked at every sixteenth time. The joints are worked out once a frame, for the skin, the
   outline and the shadows. In a drive on Narva mnt 12 things a frame go three.js's way instead of some 30, 0.5 ms less.
 - **All figures share their programs**, however many bones they have (room for 32).
+- **What draws less of itself into a map of the sun** (trees, roofs, bridges: `onBeforeShadow`) goes the short way too, its hook run
+  around it: 17 trees a frame at the panel blocks used to go three.js's way.
+- **A material's own number that never changes** is marked `still:true` where a patch makes it (`uStone`, winter.js). Without that
+  three.js's round comes in every picture and the thing is never recorded, as with every piece of ground until 26.12.
 - **A new tile is measured while it is built** (`unseen.js warming`), not in the first picture that it could be in (0.3 ms a frame).
 - **What changes**: another place, geometry, material, version or number of instances shows in the same frame. The rest (a material's
   own uniforms, a buffer's contents) is asked for a sixteenth of the things in each frame, so it can come up to 16 frames late;

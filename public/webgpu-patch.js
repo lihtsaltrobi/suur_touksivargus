@@ -323,7 +323,7 @@ export function install(W,renderer){
       const k=again.uniforms[n]===w||w===sceneLook[n]?w:w.value&&typeof w.value==='object'&&w.value===again.uniforms[n]?.value?w.value:null
       if(k){shared[n]=k;ids.push(idOf(k))}
     }
-    const p={version:m.version,text:run,uniforms,shared,programs:new Map(),refresh:Object.keys(uniforms).some(n=>!shared[n]&&n!=='map'&&n!=='mapTransform')}
+    const p={version:m.version,text:run,uniforms,shared,programs:new Map(),refresh:Object.keys(uniforms).some(n=>!shared[n]&&!uniforms[n].still&&n!=='map'&&n!=='mapTransform')} // still: its own, but never another once made
     // Read by RenderObject.getMaterialCacheKey(): two materials share a program only if they share these uniforms.
     m.patchedWith=ids.join()
     return m._patch=p

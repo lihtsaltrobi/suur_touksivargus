@@ -88,7 +88,7 @@ const patches={
       'varying vec3 vSnowAt;varying vec2 vDetailAt;uniform sampler2D uDetail;uniform float uStone,uDeep;'+laidGLSL+grainGLSL+cobbleGLSL+pulseGLSL+stoneNoise)
     s.uniforms.uDetail=detail;s.uniforms.uDeep=reliefOn // B1231: how deep the cobbles' joints look, by the graphics tier
     // B1276: 1 on a tile whose map has stone in it (city.js paintCover), a value of each material's own.
-    s.uniforms.uStone={value:this?.userData?.stone?1:0}
+    s.uniforms.uStone={value:this?.userData?.stone?1:0,still:true}
     const photo=groundLook.photo
     s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
       float gStone=0.,gDeep=-${F(STONE.reach)};vec3 gCode=vec3(0.);

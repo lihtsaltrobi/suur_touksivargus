@@ -270,3 +270,8 @@ test('figures with other numbers of bones share their programs',()=>{
   assert.equal(src.match(/roomy\(object\.skeleton\)/g).length,2,'when its key is made and when its program is')
   assert.match(three,/"skeleton\.boneMatrices","mat4",\w+\.skeleton\.bones\.length/)
 })
+test('the ground is not sent anew in every picture for a number of its own that never changes',()=>{
+  const read=f=>readFileSync(new URL('../public/'+f,import.meta.url),'utf8')
+  assert.match(read('winter.js'),/uStone=\{value:[^}]*,still:true\}/)
+  assert.match(read('webgpu-patch.js'),/refresh:Object\.keys\(uniforms\)\.some\(n=>!shared\[n\]&&!uniforms\[n\]\.still/)
+})

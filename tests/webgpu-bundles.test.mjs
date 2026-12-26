@@ -72,6 +72,15 @@ test('into a map of the sun goes each caster once, one that stands without the q
   assert.deepEqual(map(),[0,3,3]);assert.ok(dirty.has(car),'the mover is sent and drawn without a question')
   a.material=new T.MeshBasicMaterial();list[0].material=a.material;assert.deepEqual(map(),[1,2,3],'another material')
 })
+test('a tree that draws less of itself into a map does so on the short way too, and is whole again after it',()=>{
+  const {thing,renderer,stats,frame}=stage(),sun={isShadowStage:true},tree=thing('tree'),seen=[];tree.castShadow=true;tree.count=9
+  tree.onBeforeShadow=(r,o,c,light)=>{tree.count=light.far?9:2};tree.onAfterShadow=()=>{tree.count=9}
+  Object.defineProperty(tree,'name',{get(){seen.push(tree.count);return 'tree'}}) // (read when it is drawn)
+  const list=[{object:tree,geometry:tree.geometry,material:tree.material,groupOrder:0,renderOrder:0,group:null}]
+  const map=(camera={})=>{frame.renderId++;renderer._renderObjects(list,camera,sun,null,null);assert.equal(tree.count,9)}
+  for(let i=0;i<20;i++)map()
+  assert.ok(stats.castStraight>10);assert.equal(seen.at(-1),2);map({far:true});assert.equal(seen.at(-1),9)
+})
 // A thing's own block on the card with one matrix, and one with its material's numbers.
 const block=(n,matrix)=>({isUniformsGroup:true,uniforms:[{isMatrix4Uniform:matrix}],values:Array(n).fill(0),buffer:new Float32Array(n)})
 const drawn=(place,colour,more={})=>({object:null,getNodeBuilderState:()=>({}),getBindings:()=>[{name:'render',bindings:[block(4,true)]},{name:'object',bindings:[colour,place]}],...more})

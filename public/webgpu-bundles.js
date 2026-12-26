@@ -192,38 +192,44 @@ export function bundles(renderer,scene,{commons,plain,packed=()=>-1,depth=null})
   // The sun's maps (webgpu-shadows.js). Each has its own camera, which the programs of the shadows read from a buffer of their
   // own: the first thing of each program is asked in each map, which sends it. The others that stand are drawn straight once
   // three.js has answered SETTLE times that nothing about them has changed, and those that move are followed.
-  const casts=new WeakMap(),castsOf=new WeakMap(),still=[],asks=[]
+  const casts=new WeakMap(),castsOf=new WeakMap(),asks=[]
   let casting=false,pass=0
   function castOf(object,ctx){
     let all=castsOf.get(object);if(!all)castsOf.set(object,all=[])
     for(let i=0;i<all.length;i++)if(all[i].ctx===ctx)return all[i]
-    const s={ctx,bones:!!object.isSkinnedMesh,slot:slots++%TURNS,o:null,age:0,kept:0,drawn:-1,material:null,geometry:null,odd:object.onBeforeShadow!==plain.onBeforeShadow||object.onAfterShadow!==plain.onAfterShadow||!!object.isBatchedMesh}
+    const s={ctx,bones:!!object.isSkinnedMesh,slot:slots++%TURNS,o:null,age:0,kept:0,drawn:-1,material:null,geometry:null,odd:!!object.isBatchedMesh}
     all.push(s);return s
   }
   function shadows(list,camera,from,lights){
-    const ctx=renderer._currentRenderContext,over=from.overrideMaterial;let id=-1;pass++;still.length=asks.length=0
+    const ctx=renderer._currentRenderContext,over=from.overrideMaterial;let id=-1;pass++;asks.length=0;let still=0
     for(const item of list){
       const {object,geometry,material}=item
       if(!object.castShadow)continue // three.js looks at it only when it is about to draw it
-      const s=castOf(object,ctx)
+      // Some draw less of themselves into a map (a tree far off, a roof): a hook sets that and another puts it back.
+      const hooks=object.onBeforeShadow!==plain.onBeforeShadow||object.onAfterShadow!==plain.onAfterShadow
+      const s=castOf(object,ctx),own=hooks&&!s.odd&&!item.group
+      if(own)object.onBeforeShadow(renderer,object,camera,camera,geometry,over,null)
       const is=look(s,object,material,geometry)
       if(is!==STANDS){s.age=0;if(is===OTHER){s.o=null;s.kept=0}}
-      if(s.odd||!s.o||++s.kept<SETTLE||item.group){asks.push(item);continue}
-      const {o}=s;still.push(o)
+      if(s.odd||!s.o||++s.kept<SETTLE||item.group){if(own)object.onAfterShadow(renderer,object,camera,camera,geometry,over,null);asks.push(item);continue}
+      const {o}=s;still++
       // three.js has one material for all shadows and hands it these of each thing's own before it draws it.
       if(o.material===over){over.alphaTest=material.alphaTest;over.alphaMap=material.alphaMap}
-      if(is===MOVED){const m=o.getMonitor();send(s,m.sent===pass);m.sent=pass;continue}
-      if(id<0)id=nodes.getNodeFrameForRender(o).renderId
-      const first=o.getMonitor().renderId!==id
-      if(first||s.age<SETTLE||(pass+s.slot)%TURNS===0){
-        if(!needs.call(nodes,o))s.age++
-        else{update(o);if(!first)s.age=0}
+      if(is===MOVED){const m=o.getMonitor();send(s,m.sent===pass);m.sent=pass}
+      else{
+        if(id<0)id=nodes.getNodeFrameForRender(o).renderId
+        const first=o.getMonitor().renderId!==id
+        if(first||s.age<SETTLE||(pass+s.slot)%TURNS===0){
+          if(!needs.call(nodes,o))s.age++
+          else{update(o);if(!first)s.age=0}
+        }
       }
+      draw.call(backend,o,renderer.info)
+      if(own)object.onAfterShadow(renderer,object,camera,camera,geometry,over,null)
     }
     casting=true
     try{if(asks.length)objects.call(renderer,asks,camera,from,lights,null)}finally{casting=false}
-    for(const o of still)draw.call(backend,o,renderer.info)
-    stats.cast+=asks.length;stats.castStraight+=still.length
+    stats.cast+=asks.length;stats.castStraight+=still
   }
   const rest=[]
   renderer._renderObjects=function(list,camera,from,lights,pass=null){
