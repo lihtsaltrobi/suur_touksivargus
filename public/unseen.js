@@ -243,6 +243,11 @@ export function* warming(...groups){
       if(late())yield
       o.geometry.computeBoundingSphere()
     }
+    // B1982: and its box (sheetOf), else measured in the picture, one a picture: up to 5 ms for a tile's roads.
+    for(const o of list)if((o.isMesh||o.isLine||o.isPoints)&&!o.isSkinnedMesh&&!o.geometry.boundingBox&&o.geometry.attributes.position){
+      if(late())yield
+      o.geometry.computeBoundingBox()
+    }
     // B1674: under WebGPU the programs are made beside the picture that first asks for them (gpu-patient.js).
     if(isWebGPU(renderer))continue
     // B1982: three.js adds the lights of what it is given to the scene's. Those of a thing already in the scene (the scene

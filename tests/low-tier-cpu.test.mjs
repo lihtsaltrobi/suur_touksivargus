@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {T} from '../public/art.js'
 import {span,tiny,tinyPx,castLeast,LAYERS,layerOf,layerRange,rests,REST,RESTFAR,RESTS,promptEvery} from '../public/lod-rules.js'
-import {keptFor,renew,kitsCast,farCarsCast,near} from '../public/shadow-rules.js'
+import {keptFor,renew,kitsCast,farCarsCast,near,cascadesFor} from '../public/shadow-rules.js'
 import {begin,end,casting} from '../public/tiny.js'
 
 const src=f=>readFileSync(new URL('../public/'+f,import.meta.url),'utf8')
@@ -43,11 +43,16 @@ test('traffic rests on every tier, only out of the picture, away from the player
   for(const [unseen,d2,since] of [[false,far,.02],[undefined,far,.02],[true,100,.02],[true,far,REST[4]],[true,far,-1]])assert.equal(rests(4,unseen,d2,since),false)
 })
 test('the still part of the near shadow map is drawn anew after its frames, its metres or a turn of the sun',()=>{
-  const k=keptFor(4),way={x:0,y:1,z:0},at={x:0,y:0,z:0},last={at,way,frame:10}
+  const k=keptFor(4),way={x:0,y:1,z:0},at={x:0,y:0,z:0},last={at,way,frame:8}
   assert.equal(renew(k,11,null,{at,way}),true);assert.equal(renew(k,11,last,{at,way}),false)
-  assert.equal(renew(k,10+k.every,last,{at,way}),true);assert.equal(renew(k,9,last,{at,way}),true)
+  assert.equal(renew(k,8+k.every,last,{at,way}),true);assert.equal(renew(k,7,last,{at,way}),true)
   assert.equal(renew(k,11,last,{at:{x:k.stride+.1,y:0,z:0},way}),true)
   assert.equal(renew(k,11,last,{at,way:{x:Math.sin(.01),y:Math.cos(.01),z:0}}),true)
+  // B1982: by its time alone it comes in a frame in which no further map is due, a few frames late at the most.
+  for(const tier of [0,4])for(let from=0;from<4;from++){
+    const q=keptFor(tier);let prev={at,way,frame:from}
+    for(let f=from+1;f<from+60;f++)if(renew(q,f,prev,{at,way})){assert.equal(f%4,0);assert.ok(f-prev.frame<q.every+4);prev={at,way,frame:f};for(const c of cascadesFor(tier).slice(1))assert.notEqual((f+c.phase)%c.every,0)}
+  }
   assert.ok(k.stride<near.reach*.1,'the map still holds what is round the player')
 })
 test('the frustum asks for the size only while the picture is drawn, and never drops what glows',()=>{

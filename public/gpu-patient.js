@@ -24,7 +24,8 @@ export function ask(f){
 }
 // What a frame may spend, in ms, on things drawn for the first time: the text of a program is put together in the page (10 ms
 // each for a house's windows), and a square of the city that came whole held one frame for 0.24 s. The rest wait for the next one.
-export const FIRST=8
+// B1982: 4, not 8: of a drive's longest pictures this was the largest part of the drawing.
+export const FIRST=4
 export function gpuPatient(renderer,scene,shadows,stats){
   const {backend}=renderer,make=backend.createRenderPipeline,draw=backend.draw,shown=new WeakMap()
   const pass=o=>o.camera.isOrthographicCamera?2:1,was=o=>((shown.get(o.object)??0)&pass(o))>0

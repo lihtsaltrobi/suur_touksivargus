@@ -107,7 +107,7 @@ test('a frame spends only so long on what it draws for the first time; the rest 
   const show=(o,camera=view,from=scene)=>renderer._handleObjectFunction(o.object,o.material,from,camera,null,null,null,undefined)
   const things=Array.from({length:6},()=>({object:{},material:own()}))
   for(const o of things)show(o)
-  const first=drawn.length;assert.ok(first>=2&&first<6);assert.equal(stats.later,6-first)
+  const first=drawn.length;assert.ok(first>=1&&first<6);assert.equal(stats.later,6-first)
   for(let i=0;i<6&&built.size<6;i++){info.frame++;for(const o of things)show(o)}
   assert.equal(built.size,6)
   // What was drawn before is never left out; with a new material it keeps the old one meanwhile.

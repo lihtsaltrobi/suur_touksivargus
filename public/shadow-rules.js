@@ -379,9 +379,12 @@ const byTier=(list,tier)=>list[Math.max(0,Math.min(list.length-1,Math.trunc(tier
 export const keptFor=tier=>byTier(keptBy,tier)
 // B1982: whether what moves keeps the shadow of the last frame in this one (csm.js; not when the kept part is due).
 export const rests=(tier,frame)=>tier>=3&&frame%2===1
+// B1982: when only its time has come it waits for its beat: the further maps are drawn in the frames between (mid in the odd ones, far
+// in the 2nd of 4), and all three in one frame made every fourth picture the longest: 88, 21, 45, 21 things, now 45, 64, 45, 21.
+const beat=4
 // last, now: {at, way}, last with its frame. Whether the still things are drawn again.
 export function renew(k,frame,last,now){
-  if(!last||frame<last.frame||frame-last.frame>=k.every)return true
+  if(!last||frame<last.frame||frame-last.frame>=k.every&&(frame%beat===0||frame-last.frame>=k.every+beat-1))return true
   const a=last.at,b=now.at
   return Math.hypot(b.x-a.x,b.y-a.y,b.z-a.z)>k.stride||dot(last.way,now.way)<Math.cos(turned*2)
 }
