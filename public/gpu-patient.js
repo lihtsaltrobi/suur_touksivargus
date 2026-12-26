@@ -4,6 +4,8 @@
 // shadow out of the map, until it is there. The same things as under WebGL do wait: what was in the picture before (it
 // would vanish) and the effects' full-screen passes (a scene of their own). A road and the ground are drawn with their
 // stand-in meanwhile (stand-in.js).
+// A thing of the picture that changes its material (a cross-fade's copy, fade-art.js; it was made in the frame, two at once
+// took 0.65 s) is drawn with the one it had until the new one's pipeline is there; a moving thing's shadow is left out.
 // Behind the loading screen nothing waits, the passes neither: nobody sees what is left out. firstPicture() below draws
 // there until nothing is, and only then the screen lifts: the 49 pipelines of the first picture used to be asked for in
 // its last frame, and the game then stood still for 6 s.
@@ -12,34 +14,64 @@ import {standIn,hasStandIn} from './stand-in.js'
 
 export const made={count:0,waiting:0} // pipelines asked for since the page began, and those of them not there yet
 
+// Asks for the pipelines of what f draws, without waiting; the promise is kept once they are all there.
+let batch=null
+export function ask(f){
+  const on=patience.on,outer=batch,mine=batch=[]
+  patience.on=false
+  try{f()}finally{patience.on=on;batch=outer}
+  return Promise.all(mine)
+}
 export function gpuPatient(renderer,scene,shadows,stats){
   const {backend}=renderer,make=backend.createRenderPipeline,draw=backend.draw,shown=new WeakMap()
   const pass=o=>o.camera.isOrthographicCamera?2:1,was=o=>((shown.get(o.object)??0)&pass(o))>0
+  // What each thing of the picture was last drawn with, while that material lives.
+  const had=new WeakMap(),living=new WeakSet(),gone=e=>living.delete(e.target)
+  const keep=o=>{const m=o.material;had.set(o.object,m);if(!living.has(m)&&m.addEventListener){living.add(m);m.addEventListener('dispose',gone)}}
+  const last=o=>{if(o.group||pass(o)===2)return null;const m=had.get(o.object);return m&&m!==o.material&&living.has(m)?m:null}
+  const moves=o=>pass(o)===2&&!!(o.object.isSkinnedMesh||o.object.isInstancedMesh)
+  const warm=new Set()
   let standing=false
+  // The city's picture and the sun's maps of it, which have a stage of their own (webgpu-shadows.js).
+  const city=o=>o.scene===scene||o.scene.isShadowStage===true
   backend.createRenderPipeline=function(o,promises){
     stats.programs++
     made.count++
-    if(promises||patience.on&&(o.scene!==scene||standing||was(o)))return make.call(this,o,promises)
+    if(promises||patience.on&&(!city(o)||standing||was(o)&&!last(o)&&!moves(o)))return make.call(this,o,promises)
     const promised=[],shade=pass(o)===2,q=this.get(o.pipeline)
     make.call(this,o,promised)
     stats.waiting=++made.waiting
     // One that failed stays without a pipeline and is never drawn, as three.js does with an error of its own.
-    Promise.all(promised).then(()=>{stats.waiting=--made.waiting;if(!q.pipeline)q.error=true;else if(shade)shadows()})
+    const there=Promise.all(promised).then(()=>{stats.waiting=--made.waiting;if(!q.pipeline)q.error=true;else if(shade)shadows()})
+    batch?.push(there)
   }
   backend.draw=function(o,info){
     const q=this.get(o.pipeline)
     if(q.pipeline||q.error){
-      if(o.scene===scene&&!standing)shown.set(o.object,(shown.get(o.object)??0)|pass(o))
+      if(!standing&&city(o)){
+        shown.set(o.object,(shown.get(o.object)??0)|pass(o))
+        if(pass(o)===1&&!o.group)keep(o)
+        // The stand-in's own pipeline, under the thing itself, behind the loading screen.
+        if(!patience.on&&pass(o)===1&&hasStandIn(o.material)){
+          const plain=standIn(o.material,renderer.info.frame),kind=plain&&plain.name+!!plain.map+Object.keys(o.geometry?.attributes??{})
+          if(plain&&!warm.has(kind)){warm.add(kind);stand(o,plain)}
+        }
+      }
       return draw.call(this,o,info)
     }
     stats.held++
-    if(standing||!patience.on||pass(o)===2||!hasStandIn(o.material))return
+    if(standing||!patience.on||pass(o)===2)return
+    const before=city(o)?last(o):null
+    if(before)return stand(o,before)
+    if(!hasStandIn(o.material))return
     // info.frame: under WebGPU info.render.frame stays 0, and by that the stand-in kept its first light, a day's
     // grass by night.
     const plain=standIn(o.material,renderer.info.frame)
-    if(!plain)return
+    if(plain)stand(o,plain)
+  }
+  function stand(o,m){
     standing=true
-    try{renderer._renderObjectDirect(o.object,plain,o.scene,o.camera,o.lightsNode,o.group,o.clippingContext,o.passId);stats.stood++}finally{standing=false}
+    try{renderer._renderObjectDirect(o.object,m,o.scene,o.camera,o.lightsNode,o.group,o.clippingContext,o.passId);stats.stood++}finally{standing=false}
   }
 }
 // The first picture, drawn again and again behind the loading screen until it asks for hardly a new pipeline and has them.

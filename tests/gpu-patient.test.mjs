@@ -22,8 +22,8 @@ async function stage(kinds){
   }
   const renderer={backend,info:{frame:7,render:{calls:0}},_renderObjectDirect(object,material,scene,camera){show({object,material,scene,camera,pipeline:{}})}}
   const show=o=>{if(!data.has(o.pipeline))backend.createRenderPipeline(o,null);backend.draw(o,{})}
-  ;(await load(kinds)).gpuPatient(renderer,scene,()=>shadows++,stats)
-  return {show,drawn,stats,done:async(ok=true)=>{pending.splice(0).forEach(f=>f(ok));await new Promise(r=>setTimeout(r))},shadows:()=>shadows}
+  const module=await load(kinds);module.gpuPatient(renderer,scene,()=>shadows++,stats)
+  return {ask:module.ask,show,drawn,stats,done:async(ok=true)=>{pending.splice(0).forEach(f=>f(ok));await new Promise(r=>setTimeout(r))},shadows:()=>shadows}
 }
 const thing=(o={})=>({object:{},material:{},scene,camera:view,pipeline:{},...o})
 
@@ -37,10 +37,27 @@ test('what was in the picture and got another program is not taken out of it',as
   s.show(o);await s.done();s.show(o)
   s.show({...o,pipeline:{}});assert.equal(s.drawn.length,2)
 })
+const own=()=>({at:[],addEventListener(k,f){this.at.push(f)},dispose(){for(const f of this.at)f({target:this})}})
+test('what changes its material keeps the one it had until the new pipeline is there',async()=>{
+  const s=await stage(),plain=own(),faded=own(),o=thing({material:plain})
+  s.show(o);await s.done();s.show(o)
+  const other={...o,material:faded,pipeline:{}}
+  s.show(other);assert.deepEqual(s.drawn.map(q=>q[1]),[plain,plain]);assert.equal(s.stats.waiting,1)
+  await s.done();s.show(other);assert.equal(s.drawn[2][1],faded)
+  // One that was thrown away cannot be drawn with: the new one is made at once.
+  faded.dispose();s.show({...o,material:own(),pipeline:{}});assert.equal(s.drawn.length,4);assert.equal(s.stats.waiting,0)
+})
+test('the shadow of a walker waits for another pipeline too, that of a house does not',async()=>{
+  const s=await stage()
+  for(const [object,n] of [[{isSkinnedMesh:true},1],[{},2]]){
+    const o=thing({object,camera:sun}),from=s.drawn.length
+    s.show(o);await s.done();s.show(o);s.show({...o,pipeline:{}});assert.equal(s.drawn.length-from,n);await s.done()
+  }
+})
 test('a shadow waits by itself, and the kept maps are drawn anew when it is ready',async()=>{
   const s=await stage(),o=thing()
   s.show(o);await s.done();s.show(o);assert.equal(s.shadows(),0)
-  const shade={...o,camera:sun,pipeline:{}}
+  const shade={...o,scene:{isShadowStage:true},camera:sun,pipeline:{}}
   s.show(shade);assert.equal(s.drawn.length,1);await s.done();assert.equal(s.shadows(),1);s.show(shade);assert.equal(s.drawn.length,2)
 })
 test('a road is drawn with its stand-in meanwhile, which itself never waits',async()=>{
@@ -54,6 +71,17 @@ test('full-screen passes are made at once in play; behind the loading screen not
   const road={},s=await stage(new Map([[road,{}]]));s.show(thing({scene:{}}));assert.equal(s.drawn.length,1)
   patience.on=false;try{s.show(thing({scene:{}}));s.show(thing({material:road}))}finally{patience.on=true}
   assert.equal(s.drawn.length,1);assert.equal(s.stats.waiting,2);assert.equal(s.stats.stood,0)
+})
+test('behind the loading screen the stand-in is made too, once a kind',async()=>{
+  const road={},s=await stage(new Map([[road,{name:'plain'}]])),o=thing({material:road})
+  patience.on=false
+  try{s.show(o);await s.done();s.show(o);assert.equal(s.stats.stood,1);assert.equal(s.stats.waiting,1);s.show(thing({material:road,pipeline:o.pipeline}));assert.equal(s.stats.stood,1)}finally{patience.on=true}
+})
+test('ask() makes what is drawn by it without waiting, and tells when it is there',async()=>{
+  const s=await stage();let there=false
+  const m=await import('../public/patient-rules.js');assert.equal(m.patience.on,true)
+  s.ask(()=>s.show(thing({scene:{}}))).then(()=>{there=true})
+  assert.equal(patience.on,true);assert.equal(s.drawn.length,0);await s.done();assert.equal(there,true)
 })
 test('the first picture is drawn until it asks for hardly a new pipeline and has them',async()=>{
   await stage();const m={count:0,waiting:0},q=(await load.whole()).firstPicture(m,3)

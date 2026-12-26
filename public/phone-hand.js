@@ -11,6 +11,7 @@ import {fitOf,kits,shades} from './appearance.js'
 import {skinTones} from './join-tabs-rules.js'
 import {perMetre,wide,eye} from './phone-view-rules.js'
 import {built} from './precompile-rules.js'
+import {ask} from './gpu-patient.js'
 
 // ---- The colours: as person-art.js dresses the figure. sleeve null: a bare arm.
 export function lookOf(look=0,profile={}){
@@ -144,7 +145,11 @@ export function draw(renderer,{width,height},rect){
 // frame for them. After dress().
 let asked=0
 export function prepared(renderer){
-  if(renderer.isWebGPURenderer)return true // B1676: there a program is made by its first drawing
+  // B1674: under WebGPU a program is made by drawing with it: once, off the screen, without waiting (gpu-patient.js).
+  if(renderer.isWebGPURenderer){
+    if(!asked){asked=1;const y=rig.position.y;rig.position.y=-9999;ask(()=>draw(renderer,{width:innerWidth,height:innerHeight},[0,0,8,8])).then(()=>{asked=2});rig.position.y=y;drawn=''}
+    return asked===2
+  }
   if(!asked){
     asked=performance.now()+300 // no question before that: the answer waits for all that is queued (precompile.js quiet)
     const before=renderer.getRenderTarget(),small=new T.WebGLRenderTarget(1,1)

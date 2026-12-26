@@ -24,6 +24,7 @@ import {modes,labels,known,active,storeKey,settings,levels,gate} from './bloom-r
 import {deepOf,mayHalve} from './between.js' // B1982
 import {early,off} from './precompile.js'
 import {cut,inPieces,forget} from './slices.js'
+import {patience} from './patient-rules.js'
 import {T} from './art.js'
 import {level} from './quality.js'
 import {lightNow} from './view.js'
@@ -134,6 +135,16 @@ export function draw(){
   // the scene's overrideMaterial, and then every later frame is empty; the scene gets its own back.
   const own=scene.overrideMaterial
   try{drawAll()}finally{scene.overrideMaterial=own}
+  if(!patience.on&&!met)meet(own)
+}
+// B1674: the last pass into the picture between.js keeps, which the first halved frame of play made at once: drawn behind
+// the loading screen, into a picture of the same kind.
+let met=false
+function meet(cover){
+  met=true
+  const own=renderer.getRenderTarget(),kept=new T.WebGLRenderTarget(1,1,{depthBuffer:false,generateMipmaps:false,minFilter:T.LinearFilter,magFilter:T.LinearFilter})
+  renderer.setRenderTarget(kept)
+  try{drawAll()}finally{renderer.setRenderTarget(own);scene.overrideMaterial=cover;kept.dispose()}
 }
 function drawAll(){
   const mode=bloomMode(),ao=aoMode(),aa=taaOn(),fog=fogLight.wanted() // B1256: the light in the mist (volfog.js)

@@ -481,3 +481,11 @@ gone, and never let go of them; where paper.js had emptied the canvas the browse
 close meshes stand (`matrixAutoUpdate=false`), so they are in the kept part, drawn every fourth picture. The far cars and far
 walkers cast into it only when one of a mesh can shade what the map holds (`shades()` with the map's box, `casts()` in
 far-cars.js and throng-art.js): with the sun up none does. 1.01 → 0.80 ms a picture on Narva maantee, 0.64 → 0.41 at the panel blocks.
+
+**No pipeline is made inside a picture** (gpu-patient.js). A trace showed the browser's graphics process standing still for 40 to 650 ms
+on one `createRenderPipeline`; that was what made one drive in four much slower than the others. What still made them so, and what happens now:
+- a thing that changes its material (the cross-fade's copy, fade-art.js) is drawn with the one it had until the new one is there;
+- the sun's maps are drawn from a stage of their own (`isShadowStage`), which was taken for a full-screen pass: their programs wait too;
+- behind the loading screen the ground's and road's stand-ins are made, and the last pass into the picture between.js keeps (`meet()`, bloom.js);
+- the hand with the phone asks for its two with `ask()`.
+In four drives of 30 s none was made at once any more. A new one shows up as a call of `createRenderPipeline` (not `Async`) on the device.
