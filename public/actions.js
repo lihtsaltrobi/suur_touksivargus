@@ -1,5 +1,7 @@
 // B1439. Resolve only on E or a HUD update. One local action needs no menu.
 // Shortcuts still follow the ordinary key hooks, including their eligibility checks.
+import {pad} from './rumble.js'
+import {padRows} from './pad-rules.js'
 import {G,w,p,stats,jobs,fares,help,copter,cab,down,runKey,onKey,onFrame} from './game.js'
 import {releaseMouse} from './pointer.js'
 import {getOut} from './dismount.js'
@@ -64,6 +66,7 @@ function perform(code){
   if(code==='local')return G.action?.fn()
   if(code==='cancel')return jobs.cancel()
   if(code==='exit')return getOut()
+  if(padList().some(r=>r.code===code)){for(const type of ['keydown','keyup'])document.body.dispatchEvent(new KeyboardEvent(type,{code,key:'',bubbles:true,cancelable:true}));return}
   runKey(new KeyboardEvent('keydown',{code}))
   G.keys.delete(code)
 }
@@ -100,7 +103,7 @@ function open(rows){
     button.onclick=()=>{
       menu.close()
       // The bus may have left or arrived, or the player may have moved.
-      if(valid()&&[...current(),...gunRow()].some(r=>r.code===code&&r.label===label))perform(code)
+      if(valid()&&[...current(),...gunRow(),...padList()].some(r=>r.code===code&&r.label===label))perform(code)
     }
     box.append(button)
   }
@@ -109,9 +112,12 @@ function open(rows){
 }
 // B1650: a phone shows no weapon button in a car or a seat with bare hands; the gun is drawn from this list.
 const gunRow=()=>(p.ride||p.seat)&&w.fists&&!w.game&&!down()&&stats.owned.length?[{code:'Digit0',label:'Võta relv kätte'}]:[]
+// B1982: with a controller, also what has no button on it.
+const padList=()=>!pad.on||w.game||down()||copter.flying||G.rescue?[]:padRows({foot:!p.ride&&!p.seat&&!p.carry&&!p.swimming&&!G.passenger,
+  ride:!!p.ride,fists:!!w.fists,drone:!!stats.drone,umbrella:G.umbrella||null,listed:current().map(r=>r.code)})
 // B1574: ☰ → Tegevused lists what can be done here, a single choice too, and never runs it unasked.
 export function showActions(){
-  const rows=[...current(),...gunRow()]
+  const rows=[...current(),...gunRow(),...padList()]
   if(!rows.length)return w.toast('Siin pole praegu midagi teha')
   open(rows)
 }

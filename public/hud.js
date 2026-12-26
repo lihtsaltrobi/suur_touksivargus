@@ -1,6 +1,7 @@
 import {weapons,grenade,drone} from './weapons.js'
 import {exam,invitation} from './exam.js' // B1946
-import {glyph} from './rumble.js'
+import {glyph,pad} from './rumble.js'
+import {forPad} from './pad-rules.js'
 import {stops} from './rail.js'
 import {hairFields,mirror} from './hair.js'
 import {outfitFields,saveOutfit} from './outfit.js'
@@ -64,7 +65,7 @@ const notes=notices(),fresh=goals(),secs=()=>performance.now()/1000
 const touch=()=>document.body.classList.contains('touch')
 // Letters that are buttons on a phone now: a room's own chips, or the ball game's in Varbola.
 const letters=()=>world?.game?roomKeys[world.p.room]??['E','F']:G.courtKeys||[]
-export const plain=text=>touch()?forTouch(text,letters()):text
+export const plain=text=>touch()?forTouch(text,letters()):pad.on&&pad.room?forPad(text,pad.room,pad.xbox):text
 let area=null,goal='',open=false
 function draw(){
   clearTimeout(timer)

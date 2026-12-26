@@ -1,6 +1,7 @@
-// B1591: the connected game controller (gamepad.js) as other modules need it, with no imports of its own so any
+// B1591: the connected game controller (gamepad.js) as other modules need it, importing only tables, so any
 // module can use it: a short rumble, and the pad's own mark for a key in the prompts.
-export const pad={on:false,xbox:false}
+import {roomMark} from './pad-rules.js'
+export const pad={on:false,xbox:false,room:''} // room: the mini-game the player is in
 const first=()=>[...(globalThis.navigator?.getGamepads?.()||[])].find(g=>g&&g.connected&&g.mapping==='standard')||null
 export function rumble(strength=.5,ms=120){
   if(!pad.on)return
@@ -9,4 +10,4 @@ export function rumble(strength=.5,ms=120){
 // The button for a keyboard key (gamepad-rules.js keyOf), PlayStation or Xbox marks; the key itself without a pad.
 const ps={E:'□',Space:'✕',X:'○',M:'Touchpad',O:'Create',B:'D-pad ▲',R:'D-pad ▼',Q:'D-pad ◀',Z:'D-pad ▶',Shift:'L3',Esc:'Options',Tab:'Options',Weapon:'L1'}
 const xbox={E:'X',Space:'A',X:'B',M:'View',O:'View',B:'D-pad ▲',R:'D-pad ▼',Q:'D-pad ◀',Z:'D-pad ▶',Shift:'LS',Esc:'Menu',Tab:'☰',Weapon:'LB'}
-export const glyph=key=>pad.on&&typeof key==='string'?(pad.xbox?xbox:ps)[key]??key:key
+export const glyph=key=>pad.on&&typeof key==='string'?roomMark(pad.room,key,pad.xbox)??(pad.xbox?xbox:ps)[key]??key:key

@@ -15,6 +15,7 @@ import {speak} from './voice-rules.js'
 import {say} from './face-art.js'
 import {releaseMouse} from './pointer.js'
 import {loading} from './loading.js'
+import {pad as gamepad,glyph} from './rumble.js'
 import {G,onFrame,onSetup,testApi,p,w,ui,cab,copter,pad,camera,outside,down,floor,roof} from './game.js'
 
 let run=null,el=null,held=null,played=0
@@ -72,6 +73,7 @@ function pose(o,t,talking){
 export function play(script,anchor,characters,onEnd=()=>{}){
   if(run||!canPlay(situation()))return false
   screen()
+  el.querySelector('.skip span').textContent=gamepad.on?'Hoia '+glyph('Space')+': jäta vahele':'Hoia Esc või tühikut: jäta vahele'
   releaseMouse();G.keys.clear();G.fireHeld=G.aimHeld=false
   if(pad){pad.forward=pad.side=0}
   anchor=roomFor(script,anchor)

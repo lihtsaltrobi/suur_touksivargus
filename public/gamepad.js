@@ -4,6 +4,7 @@
 // touch buttons send theirs. A short rumble on a hit, where the pad can.
 import {skiing} from './ski.js'
 import {B,keyOf,stick,turn,drive,skis,menuMove,menuPress,stickDir,steps,nearest} from './gamepad-rules.js'
+import {roomKey,MAP_HOLD} from './pad-rules.js'
 import {inertia} from './camera-follow-rules.js'
 import {deadZone} from './camera-settings.js'
 import {look,trigger,aim,nextWeapon} from './input.js'
@@ -13,6 +14,7 @@ import {pad as connected,rumble} from './rumble.js'
 import {onFrame,onSetup,testApi,pad,p,w,ui,G} from './game.js'
 
 const held=new Map() // button index -> key code held for it
+let viewAt=null // B1982: since when View (Create) is down, until it has opened something
 let was=[],using=false,name='',fired=false,aimed=false
 const swing=[0,0] // B1127: the eased turn of the right stick, per second
 // B1614: with a menu or panel open the key goes to its focused element, so the dialog's own key handler hears it
@@ -93,7 +95,7 @@ function release(){
 }
 onFrame(165,dt=>{
   const g=first()
-  connected.on=!!g;connected.xbox=!!g&&/xbox|xinput|045e/i.test(g.id)
+  connected.on=!!g;connected.room=w.game?.manifest.id||'';connected.xbox=!!g&&/xbox|xinput|045e/i.test(g.id)
   if(!g){if(using||held.size)release();was=[];return}
   if(g.id!==name){name=g.id;toast('🎮 Pult ühendatud')}
   const down=g.buttons.map(b=>b.pressed),value=i=>g.buttons[i]?.value||0,[lx,ly,rx,ry]=g.axes
@@ -114,13 +116,15 @@ onFrame(165,dt=>{
   if(!modal&&(swing[0]||swing[1]))look(swing[0]*dt,swing[1]*dt,'pad')
   // Fire and aim on foot.
   if(!riding&&!modal&&!asked){
-    if(edge(B.r2)){trigger(true);fired=true}else if(up(B.r2)&&fired){trigger(false);fired=false}
-    if(edge(B.l2)){aim(true);aimed=true}else if(up(B.l2)&&aimed){aim(false);aimed=false}
+    const own=i=>!!roomKey(connected.room,i) // a room may use the triggers as keys
+    if(edge(B.r2)&&!own(B.r2)){trigger(true);fired=true}else if(up(B.r2)&&fired){trigger(false);fired=false}
+    if(edge(B.l2)&&!own(B.l2)){aim(true);aimed=true}else if(up(B.l2)&&aimed){aim(false);aimed=false}
     if(edge(B.l1)&&!w.game)nextWeapon(1) // B1170: R1 takes cover (gamepad-rules.js)
   }
   // In a menu: the D-pad and the stick move the focus, ✕ and □ take, ○ goes back.
   if(down.some((b,i)=>b&&!was[i]))document.body.classList.add('padmenu') // the pad is in use: its focus ring shows
   if(modal){
+    viewAt=null
     // B1164: a window lets go of R2 and L2, so neither shoots nor aims by itself once it closes.
     if(fired){trigger(false);fired=false}
     if(aimed){aim(false);aimed=false}
@@ -141,7 +145,14 @@ onFrame(165,dt=>{
   }
   // Every other button holds its key.
   for(let i=0;i<down.length;i++){
-    if(edge(i)){const code=keyOf(i,{modal,map:onMap,grab:!!G.grabNear,driving:riding,cruise:!!G.cruise,ski:riding&&skiing(p.ride)});if(code){held.set(i,code);send(code,'keydown')}}
+    if(i===B.create&&!modal){
+      // B1982: a short press is the phone, a long one the map.
+      if(edge(i))viewAt=0
+      else if(viewAt!=null&&down[i]&&(viewAt+=dt)>=MAP_HOLD){viewAt=null;send('KeyM','keydown');send('KeyM','keyup')}
+      else if(up(i)&&viewAt!=null){viewAt=null;send('KeyO','keydown');send('KeyO','keyup')}
+      continue
+    }
+    if(edge(i)){const code=(modal?null:roomKey(connected.room,i))||keyOf(i,{modal,map:onMap,grab:!!G.grabNear,driving:riding,cruise:!!G.cruise,ski:riding&&skiing(p.ride)});if(code){held.set(i,code);send(code,'keydown')}}
     else if(up(i)&&held.has(i)){send(held.get(i),'keyup');held.delete(i)}
   }
   was=down
