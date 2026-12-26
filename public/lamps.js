@@ -75,12 +75,15 @@ export function layer(map,max,name,offset){
 // every second or so one frame of the night asked for the ground 19000 times. Now it is looked at every 5 s whether the
 // city's ground has changed (city.js walls.ground) or the player went into or out of a house (floor()); then the pools
 // already laid are laid anew a few a frame (RELAY) and keep their old rises until their turn.
-const heights=memory(20000)
+// B1982: a table of 256 by 256 metre squares, the square x,z in the place of its last eight bits each: every car's pool asks
+// for some 200 squares in every picture, and looking each up in a Map took longer than all the rest of laying it.
+const SIDE=256,NONE=-0x80000000,squares=new Int32Array(SIDE*SIDE*2).fill(NONE),heights=new Float64Array(SIDE*SIDE)
 let heightsAt=0,ground,indoor,age=0,relaid=0,relaidAt=-1
 function groundAt(x,z){
-  const key=Math.round(x)*1e6+Math.round(z)
-  let h=heights.get(key)
-  if(h===undefined){h=floor(x,z);heights.set(key,h)}
+  const i=Math.round(x),j=Math.round(z),k=(i&SIDE-1)*SIDE+(j&SIDE-1)
+  if(squares[k*2]===i&&squares[k*2+1]===j)return heights[k]
+  const h=heights[k]=floor(x,z)
+  squares[k*2]=i;squares[k*2+1]=j
   return h
 }
 // B1643: the corner rises of a pool already laid with the same matrix on the cached ground (a street lamp's pool
@@ -90,18 +93,27 @@ const same=(a,b)=>{for(let k=0;k<16;k++)if(a[k]!==b[k])return false;return true}
 // B1641: lays pool i of mesh (a layer() with offset), placed by matrix m, on the ground: each grid corner rises or
 // sinks to lift metres over the ground under it (height(x,z), the ground by default).
 // B1643: over the highest ground anywhere in its cells, not only at its corners (lamp-rules.js overGround).
-export function lie(mesh,i,m,lift,height=groundAt){
+// B1982: keep: a record of the caller's own for this one pool (keeper()), instead of a place in the memory of them all, which
+// a moving car's pool filled with lays nobody asked for again. keep.fixed: m is untouched since the last time.
+export const keeper=()=>({r:null,at:new Float64Array(16).fill(NaN),age:-1,fixed:false})
+export function lie(mesh,i,m,lift,height=groundAt,keep=null){
   const now=performance.now()
   if(now-heightsAt>5000){
     heightsAt=now
-    if(ground!==town?.ground||indoor!==G.indoor){ground=town?.ground;indoor=G.indoor;age++;heights.clear()}
+    if(ground!==town?.ground||indoor!==G.indoor){ground=town?.ground;indoor=G.indoor;age++;squares.fill(NONE)}
   }
   const lies=mesh.userData.lies,e=m.elements
   const ny=e[9] // a unit along local z moves a corner this much up
   if(Math.abs(ny)<=.2){for(let j=0;j<=GRID;j++)lies[j].array.fill(0,i*4,i*4+GRID+1);return}
-  const su=samples(Math.hypot(e[0],e[1],e[2])),sv=samples(Math.hypot(e[4],e[5],e[6]))
   let key=null,r=null
-  if(height===groundAt){
+  if(keep){
+    let kept=!!keep.r
+    if(!kept||!keep.fixed)for(let k=0;k<16;k++){const v=Math.round(e[k]*100);if(keep.at[k]!==v){keep.at[k]=v;kept=false}}
+    if(kept){
+      if(relaidAt!==G.elapsed){relaidAt=G.elapsed;relaid=0}
+      if(keep.age===age||relaid++>=RELAY)r=keep.r
+    }
+  }else if(height===groundAt){
     // B1730: a number made of the matrix's hundredths finds the pool, and they themselves tell whether it is that one.
     key=0;for(let k=0;k<16;k++){const v=hundredths[k]=Math.round(e[k]*100);key=Math.imul(key,31)+v|0}
     const kept=covered.get(key)
@@ -111,13 +123,14 @@ export function lie(mesh,i,m,lift,height=groundAt){
     }
   }
   if(!r){
-    const W=GRID*su+1,H=GRID*sv+1
+    const su=samples(Math.hypot(e[0],e[1],e[2])),sv=samples(Math.hypot(e[4],e[5],e[6])),W=GRID*su+1,H=GRID*sv+1
     for(let row=0;row<H;row++)for(let col=0;col<W;col++){
       const x=col/(W-1)-.5,y=row/(H-1)-.5,wx=e[0]*x+e[4]*y+e[12],wy=e[1]*x+e[5]*y+e[13],wz=e[2]*x+e[6]*y+e[14]
       rises[row*W+col]=(height(wx,wz)-wy)/ny
     }
     r=overGround(rises,su,sv)
-    if(key!==null)covered.set(key,{at:hundredths.slice(),r,age})
+    if(keep){keep.r=r;keep.age=age}
+    else if(key!==null)covered.set(key,{at:hundredths.slice(),r,age})
   }
   for(let j=0;j<=GRID;j++){
     const a=lies[j].array
@@ -190,7 +203,7 @@ function halo(o,x,y,z,level,scale,color,grow=HEAD.grow){
   m4.compose(at.addScaledVector(out,.06),camera.quaternion,size.set(s,s,s))
   halos.setMatrixAt(count,m4);halos.setColorAt(count++,paint.copy(color).multiplyScalar(k))
 }
-function puddle(o,z,long,wide,level,color){
+function puddle(o,z,long,wide,level,color,keep){
   level=beamLevel(level,cover.snow.value)*beamGain(deep(1-night),cover.snow.value) // B1641: less on snow (lamp-rules.js BEAM)
   if(level<.02||puddles>=pools*2)return
   // Laid on the slope of the ground between its two ends.
@@ -200,7 +213,7 @@ function puddle(o,z,long,wide,level,color){
   m4.compose(at.set((x0+x1)/2,(h0+h1)/2+.13,(z0+z1)/2),turn.setFromEuler(flat),size.set(wide,long,1))
   // B1244: brighter on a wet road (wet-rules.js pool).
   const g=wet.gloss.value
-  lie(roads,puddles,m4,.13)
+  lie(roads,puddles,m4,.13,undefined,keep)
   roads.setMatrixAt(puddles,m4);roads.setColorAt(puddles++,paint.copy(color).multiplyScalar(level*wetPool(wet.state.value.x*Math.min(g.x,g.y)).boost))
 }
 // After the traffic, the actors and the camera of this frame.
@@ -236,8 +249,8 @@ onFrame(505,dt=>{
       for(const q of sides)if(!(out>>(q>0?1:0)&1)||!f[0])halo(v.o,q*f[0],f[1],f[2]-h,(q>0?g.front:g.other)*(f[0]?1:ahead)*head.level,head.size*FRONT_GLOW*small,white,head.grow)
       for(const q of r[0]?[1,-1]:[1])if(!(out>>(q>0?3:2)&1)||!r[0])halo(v.back||v.o,q*r[0],r[1],r[2]+h,g.rear*(r[0]?1:behind),tailSize(on,night)*small,red)
       if(night>.05&&puddles<pools*2-1&&d<110){
-        if(ahead)puddle(v.o,f[2]-h,f[0]?BEAM.long:BEAM.smallLong,f[0]?BEAM.wide:BEAM.smallWide,g.road*BEAM.level*(v.me&&beam&&!tired?.82:1)*small*ahead,white)
-        if(behind)puddle(v.back||v.o,r[2]+h,BEAM.rearLong,BEAM.rearWide,g.red*BEAM.rear*behind,red)
+        if(ahead)puddle(v.o,f[2]-h,f[0]?BEAM.long:BEAM.smallLong,f[0]?BEAM.wide:BEAM.smallWide,g.road*BEAM.level*(v.me&&beam&&!tired?.82:1)*small*ahead,white,s.front??=keeper())
+        if(behind)puddle(v.back||v.o,r[2]+h,BEAM.rearLong,BEAM.rearWide,g.red*BEAM.rear*behind,red,s.rear??=keeper())
       }
       if(v.me&&beam&&!tired){
         const e=v.o.matrixWorld

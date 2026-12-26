@@ -57,8 +57,8 @@ test('B1641 a car\'s headlight pool is a patch of beam in front of it, never a w
   assert.doesNotMatch(lamps,/polygonOffsetFactor:-4/)
   assert.match(lamps,/new T\.PlaneGeometry\(1,1,GRID,GRID\)/)
   assert.match(lamps,/registerEffects\(mesh,\.\.\.lies\)/)
-  assert.match(lamps,/lie\(roads,puddles,m4,\.13\)/)
-  assert.match(src('night.js'),/lie\(grounds,lit,m,\.14\)/)
+  assert.match(lamps,/lie\(roads,puddles,m4,\.13,undefined,keep\)/)
+  assert.match(src('night.js'),/lie\(grounds,lit,m,\.14,undefined,lay\.keep\)/)
 })
 
 // B1643: a pool's grid corners alone let a pavement on its kerb's lift between them rise through the pool, and the

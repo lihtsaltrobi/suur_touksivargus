@@ -11,7 +11,7 @@ import {windows,rooms} from './lit-windows.js'
 import {roomsOn} from './room-rules.js'
 import {carLight} from './car-shine.js'
 import {cabinOn} from './car-shine-rules.js'
-import {layer,texture,glowTexture,simple,lie} from './lamps.js'
+import {layer,texture,glowTexture,simple,lie,keeper} from './lamps.js'
 import {forecast} from './weather.js'
 import {now} from './season.js'
 import {citySeconds,daylightAt} from './clock.js'
@@ -148,16 +148,32 @@ function shopFronts(cam){
   }
 }
 const clear=(s,cam)=>Math.max(0,Math.min(1,(FRONT.far-Math.hypot(s.x-cam.x,s.z-cam.z))/30))*(1-.6*cover.snow.value)
+// B1982: the lamps that can be within `far` before the camera has gone STRAY metres: all of nine tiles' were measured for
+// every picture. Looked up anew twice a second, or once the lamps themselves are others.
+const STRAY=12,about=[]
+let aboutAt=-1,aboutOf=-1,camX=NaN,camZ=NaN,meX=NaN,meZ=NaN
+function lampsAbout(cam){
+  let n=town.ground||0
+  for(const t of town.tiles.values())if(t.lamps)n+=t.lamps.length
+  if(n===aboutOf&&G.elapsed>=aboutAt&&G.elapsed<aboutAt+.5&&Math.abs(cam.x-camX)<STRAY&&Math.abs(cam.z-camZ)<STRAY&&Math.abs(p.x-meX)<STRAY&&Math.abs(p.z-meZ)<STRAY)return
+  aboutOf=n;aboutAt=G.elapsed;camX=cam.x;camZ=cam.z;meX=p.x;meZ=p.z;about.length=0
+  const reach=far+STRAY*1.5
+  for(const t of town.tiles.values())if(t.lamps&&Math.abs(t.x-p.x)<150+far&&Math.abs(t.z-p.z)<150+far)for(let i=0;i<t.lamps.length;i++){
+    const l=t.lamps[i],x=l[0]-cam.x,z=l[2]-cam.z,d=x*x+z*z
+    if(d<reach*reach){const o=spare[about.length]??={l:null,d:.5};o.l=l;o.d=Math.sqrt(d);about.push(o)}
+  }
+}
 function street(minutes){
   dark=deep(daylightAt(minutes))
   count=lit=0;under.level=0;under.canopy=false;nearLamps.length=0
   const list=close,cam=camera.position
   list.length=0
-  if(!lampsOut(minutes))for(const t of town.tiles.values())if(t.lamps&&Math.abs(t.x-p.x)<150+far&&Math.abs(t.z-p.z)<150+far)for(let i=0;i<t.lamps.length;i++){
-    const l=t.lamps[i],x=l[0]-cam.x,z=l[2]-cam.z,d=Math.sqrt(x*x+z*z)
-    if(d<far){const o=spare[list.length]??={l:null,d:.5};o.l=l;o.d=d;list.push(o)}
+  if(!lampsOut(minutes)){
+    lampsAbout(cam)
+    for(let i=0;i<about.length;i++){const o=about[i],x=o.l[0]-cam.x,z=o.l[2]-cam.z;o.d=Math.sqrt(x*x+z*z)}
+    about.sort((a,b)=>a.d-b.d) // nearly in order from the last picture
+    for(let i=0;i<about.length&&about[i].d<far;i++)list.push(about[i])
   }
-  list.sort((a,b)=>a.d-b.d)
   let nearest=9
   for(let i=0;i<list.length;i++){
     const l=list[i].l,x=l[0]-p.x,z=l[2]-p.z,d=Math.sqrt(x*x+z*z)
@@ -185,12 +201,20 @@ function street(minutes){
     if(!lay||G.elapsed>lay.until){
       const r=5,ex=(floor(x+r,z)-floor(x-r,z))/(2*r),ez=(floor(x,z+r)-floor(x,z-r))/(2*r)
       size.set(-ex,1,-ez).normalize();turn.setFromUnitVectors(at.set(0,0,1),size)
-      lay={m:new T.Matrix4().compose(at.set(x,floor(x,z)+.14,z),turn,size.set(poolSize(dark,l[3]),poolSize(dark,l[3]),1)),share:alone(list.filter(o=>o.l!==l&&Math.abs(o.l[1]-y)<4).map(o=>Math.hypot(o.l[0]-x,o.l[2]-z)).filter(d=>d<crowd(l[3])),crowd(l[3])),until:G.elapsed+4+own(z,x)*3};laid.set(l,lay)
+      lay={m:new T.Matrix4().compose(at.set(x,floor(x,z)+.14,z),turn,size.set(poolSize(dark,l[3]),poolSize(dark,l[3]),1)),share:alone(list.filter(o=>o.l!==l&&Math.abs(o.l[1]-y)<4).map(o=>Math.hypot(o.l[0]-x,o.l[2]-z)).filter(d=>d<crowd(l[3])),crowd(l[3])),until:G.elapsed+4+own(z,x)*3,keep:lay?.keep??keeper(),wet:lay?.wet,way:NaN,stretch:0,shift:0};lay.keep.fixed=false;laid.set(l,lay)
     }
     if(l[5])continue // B1782: over a bridge's narrow deck a pool would hang in shreds; the lamp still lights what is round it
     const mine=x===under.at.x&&z===under.at.z&&!simple()&&!under.looped?1-.45*under.level:1
-    const m=sheen.stretch>1.01?drawn(lay.m,cam,sheen):lay.m
-    lie(grounds,lit,m,.14) // B1641: on the ground corner by corner (lamps.js)
+    let m=lay.m
+    if(sheen.stretch>1.01){
+      const way=turned(m,cam)
+      if(way!==lay.way||sheen.stretch!==lay.stretch||sheen.shift!==lay.shift){
+        (lay.wet??=new T.Matrix4()).copy(drawn(m,way,sheen));lay.way=way;lay.stretch=sheen.stretch;lay.shift=sheen.shift;lay.keep.fixed=false
+      }
+      m=lay.wet
+    }else if(lay.way===lay.way){lay.way=NaN;lay.keep.fixed=false}
+    lie(grounds,lit,m,.14,undefined,lay.keep) // B1641: on the ground corner by corner (lamps.js)
+    lay.keep.fixed=true
     grounds.setMatrixAt(lit,m);grounds.setColorAt(lit++,paint.copy(warm).lerp(sodium,dark).multiplyScalar(level*Math.min(1,(150-d)/40)*glowing*mine*sheen.boost*(1-(1-firstOf(lay.share))*dark)))
     twin(m,paint,lay.share)
   }
@@ -203,8 +227,9 @@ function street(minutes){
 const turns=36/Math.PI
 const stretched=new T.Matrix4(),moved=new T.Matrix4()
 let sheen=pool(0)
-function drawn(m,cam,{stretch,shift}){
-  const e=m.elements,cx=e[12],cz=e[14],way=Math.round(Math.atan2(cam.x-cx,cam.z-cz)*turns)/turns,u=Math.sin(way),v=Math.cos(way),k=stretch-1
+const turned=(m,cam)=>Math.round(Math.atan2(cam.x-m.elements[12],cam.z-m.elements[14])*turns)/turns
+function drawn(m,way,{stretch,shift}){
+  const e=m.elements,cx=e[12],cz=e[14],u=Math.sin(way),v=Math.cos(way),k=stretch-1
   // Scale by stretch along (u,v) about the pool's centre, then move it shift metres towards the camera.
   stretched.set(1+k*u*u,0,k*u*v,0, 0,1,0,0, k*u*v,0,1+k*v*v,0, 0,0,0,1)
   moved.makeTranslation(cx+u*shift,0,cz+v*shift).multiply(stretched)
