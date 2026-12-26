@@ -3,7 +3,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {T} from '../public/art.js'
-import {sortOut,casting,settled,note,enter,forget} from '../public/gathered.js'
+import {sortOut,casting,settled,note,enter,forget,inRuns} from '../public/gathered.js'
 import '../public/freeze.js'
 import {none} from '../public/put-away.js'
 
@@ -48,4 +48,14 @@ test('the depth in the list is three.js\'s own, each part of a thing with its ma
   const o=new T.Mesh(new T.BoxGeometry(),Array.from({length:6},(_,i)=>new T.MeshBasicMaterial({visible:i!==2})));o.position.set(1,2,-20);o.rotation.y=1;o.updateMatrixWorld()
   const got=[],e=m.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse),z=new T.Vector4(0,0,0,1).applyMatrix4(o.matrixWorld).applyMatrix4(e).z
   enter(o,{push:(...q)=>got.push(q)},e.elements);assert.equal(got.length,5);assert.ok(got.every(q=>q[0]===o&&q[2].visible&&q[3]===0&&Math.abs(q[4]-z)<1e-9&&q[5].count===6))
+})
+test('what casts comes in runs of one program, all of it and in the same order within a run',()=>{
+  const plain=new T.MeshStandardMaterial(),both=new T.MeshStandardMaterial({side:T.DoubleSide}),leaf=new T.MeshStandardMaterial({alphaTest:.5})
+  const make=(m,how)=>how==='S'?new T.SkinnedMesh(box,m):how==='I'?new T.InstancedMesh(box,m,1):new T.Mesh(box,m)
+  const list=[make(plain),make(plain,'S'),make(plain),make(leaf,'I'),make(plain,'S'),make(both),make(plain,'I'),make([plain,both]),make(plain),make(both)],was=[...list]
+  const word=o=>[o.isSkinnedMesh?'S':o.isInstancedMesh?'I':'-',Array.isArray(o.material)?0:o.material.side,Array.isArray(o.material)?0:o.material.alphaTest].join()
+  assert.equal(inRuns(list),list);assert.deepEqual(new Set(list),new Set(was));assert.equal(list.length,was.length)
+  assert.equal(list.filter((o,i)=>!i||word(o)!==word(list[i-1])).length,new Set(was.map(word)).size)
+  assert.deepEqual(list.filter(o=>word(o)===word(was[0])),was.filter(o=>word(o)===word(was[0])))
+  assert.deepEqual(inRuns([]),[])
 })

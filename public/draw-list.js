@@ -19,7 +19,7 @@ import {settled,note,sortOut,enter,forget} from './gathered.js'
 
 const draws=o=>o.isMesh||o.isLine||o.isPoints
 // what: 0 a still thing that draws, 1 always handed over, 2 a group (or thing) that moves, 3 still instances, whose ball changes
-// with them.
+// with them. 4: a group that moves and draws nothing itself.
 const all=[],what=[],parents=[],marks=[],sure=[], // sure: whether pick() has found this very thing in the picture
   reach=new WeakMap(),out=[]
 // B1982: the balls of the still things in the world, four numbers each: some 1500, and only the few in the picture are looked
@@ -47,7 +47,7 @@ function lay(){
     for(let i=0;i<list.length;i++){
       const c=list[i]
       if(c.isLight){put(c,1);continue}
-      if(c.matrixAutoUpdate){put(c,2);continue}
+      if(c.matrixAutoUpdate){put(c,c.geometry||c.isLOD?2:4);continue}
       const kids=away.get(c)||c.children
       // With things hung on it three.js goes on to those by itself; a group's own order holds for all in it.
       if((draws(c)||c.isSprite)&&(kids.length||!c.frustumCulled||c.isSprite)||c.isLOD||c.isGroup&&c.renderOrder){put(c,1);continue}
@@ -123,9 +123,9 @@ function pick(camera){
         const r=s.radius*Math.sqrt(Math.max(m[0]*m[0]+m[1]*m[1]+m[2]*m[2],m[4]*m[4]+m[5]*m[5]+m[6]*m[6],m[8]*m[8]+m[9]*m[9]+m[10]*m[10]))
         if(outside(m[0]*q.x+m[4]*q.y+m[8]*q.z+m[12],m[1]*q.x+m[5]*q.y+m[9]*q.z+m[13],m[2]*q.x+m[6]*q.y+m[10]*q.z+m[14],r))continue
       }
-    }else if(k===2){
+    }else if(k===2||k===4){
       // An actor unseen.js has put away for this picture has nothing to draw.
-      if(!o.children.length&&!draws(o)&&!o.isSprite)continue
+      if(!o.children.length&&(k===4||!draws(o)&&!o.isSprite))continue
       const m=o.matrixWorld.elements
       let q=marks[i]??=reach.get(o)
       // Measured when first seen, and again now and then: it keeps the farthest it has been.

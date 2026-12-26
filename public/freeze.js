@@ -77,8 +77,8 @@ export function touched(){stale=true}
 export const layout={version:0}
 // Something that moves, far off and out of the picture (draw-list.js): it is placed itself, its parts now and then only.
 // B1674: dozers: how many, so that nobody is asked when nobody dozes.
-const dozing=new WeakSet();let dozers=0
-export function sleep(o,yes){if(yes){if(!dozing.has(o)){dozing.add(o);dozers++}}else if(dozers&&dozing.delete(o))dozers--}
+let dozers=0
+export function sleep(o,yes){if(yes!==(o.dozing===true)){o.dozing=yes;dozers+=yes?1:-1}}
 function nap(o){
   if(!o.parent)return // taken out of the city since the list was made
   if(o.updateMatrixWorld!==updateMatrixWorld){o.updateMatrixWorld(false);return}
@@ -178,7 +178,7 @@ export function listed(root){
     for(let i=0;i<live.length;i++){
       const o=live[i]
       if(below[i]&&i%RESTS!==round)continue
-      if(dozers&&i%wake!==turn&&dozing.has(o)){walks.naps++;nap(o)}else step(o,false)
+      if(dozers&&i%wake!==turn&&o.dozing===true){walks.naps++;nap(o)}else step(o,false)
       below[i]=o.position.y<BELOW
     }
   }

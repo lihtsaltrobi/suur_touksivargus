@@ -9,6 +9,7 @@
 import {T} from './art.js'
 import {none} from './put-away.js'
 import './stamps.js'
+import {kind} from './straight-rules.js'
 
 const draws=o=>o.isMesh||o.isLine||o.isPoints
 let known=new WeakMap()
@@ -43,7 +44,7 @@ export function sortOut(o,frustum,camera,direct,rest){
   if(o.isLight||o.isSprite||o.isLOD||o.isGroup&&o.renderOrder){rest.push(o);return true}
   const {children}=o
   let some=children===none
-  if(draws(o)){
+  if(o.geometry&&draws(o)){
     some=true
     if(o.layers.test(camera.layers)&&(!o.frustumCulled||frustum.intersectsObject(o))){
       if(settled(o))direct(o)
@@ -60,13 +61,26 @@ export function casting(o,list){
   if(!o.visible)return true
   const {children}=o
   let some=children===none||!!(o.isLight||o.isSprite||o.isLOD)
-  if(draws(o)){
+  if(o.geometry&&draws(o)){
     if(children.length||o.castShadow)list.push(o) // with what hangs on it
     return true
   }
   for(let i=0;i<children.length;i++)if(casting(children[i],list))some=true
   if(!some&&o.parent)o.barren=true
   return some
+}
+// Puts those that cast in runs of one program (straight-rules.js kind, the sides drawn, whether holes are cut into it): figures
+// and plain things came by turns, each with a change of program. A map has only the nearest depth, whatever comes first.
+const heaps=[]
+export function inRuns(list){
+  if(list.length<3)return list
+  for(let i=0;i<list.length;i++){
+    const o=list[i],{material:m}=o,k=kind(o)+(m&&!Array.isArray(m)?4*(m.shadowSide??m.side)+(m.alphaTest>0?12:0):0);
+    (heaps[k]??=[]).push(o)
+  }
+  let n=0
+  for(let k=0;k<heaps.length;k++){const h=heaps[k];if(h){for(let i=0;i<h.length;i++)list[n++]=h[i];h.length=0}}
+  return list
 }
 // Puts o into three.js's list of the picture as its own search does; e: the numbers of camera.projection × camera.inverse.
 export function enter(o,to,e){

@@ -16,7 +16,7 @@ import {casting} from './tiny.js'
 import {keptDepth,slimColor} from './kept-depth.js'
 import {G,w,town,onFrame,testApi} from './game.js'
 import {whole as wholeScene} from './draw-list.js'
-import {casting as casts} from './gathered.js'
+import {casting as casts,inRuns} from './gathered.js'
 import {away} from './put-away.js'
 
 const C=T.ShaderChunk
@@ -98,9 +98,10 @@ export function cascades(scene,sun,renderer){
         const stand=casters.list(sun,frame,moving,held.renew),list=stand.children
         if(held.renew){
           if(!kitsCast(G.quality)){let n=0;for(const o of list)if(!o.userData.facadeKit)list[n++]=o;list.length=n}
-          draw([sun],stand,camera)
+          inRuns(list);draw([sun],stand,camera)
         }
         list.length=0;for(const o of moving)casts(o,list) // B1982: only what casts of them
+        inRuns(list)
         layer.under(sun.shadow.map,held.renew,()=>draw([sun],stand,camera))
       })
       else draw([sun],casters.list(sun,frame),camera)
@@ -115,7 +116,7 @@ export function cascades(scene,sun,renderer){
         for(const f of part.spec.still&&!whole?casters.far:found)if(f.radius>=part.spec.least&&shown(f.o,scene))list.push(f.o)
         // What casts only far off (trees with none near) casts here.
         for(const o of list)if(!o.castShadow){o.castShadow=true;lit.push(o)}
-        a=info.calls;t=info.triangles
+        inRuns(list);a=info.calls;t=info.triangles
         try{draw([part.light],only,camera)}
         finally{for(const o of lit)o.castShadow=false;lit.length=0}
         const s=stats.cascades[parts.indexOf(part)];s.calls=info.calls-a;s.triangles=info.triangles-t;s.draws++

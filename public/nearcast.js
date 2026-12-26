@@ -160,7 +160,8 @@ export function nearCasters(scene){
     if(regather(rule,frame,last,now)){gather(frustum);last={...now,frame}}
     const out=stand.children
     out.length=0
-    for(let i=0;i<watched.length;i++){
+    // B1982: only for a map that takes what stands still: a change is as good to see then.
+    if(standing)for(let i=0;i<watched.length;i++){
       const w=watched[i]
       if(!changed(w))continue
       // Changed: in the larger box it is listed from now on, else watched as it is now.
