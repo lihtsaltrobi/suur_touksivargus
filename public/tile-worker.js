@@ -1,14 +1,14 @@
 // B1670: a module worker that fetches a tile's layers, parses them and does their street work (tile-prep-rules.js)
 // off the page's thread. Messages: {id,layer,i,j} fetches, {abort:id} cancels. Answers {id,status,data}: status 0 for
 // a network failure, data only for an ok answer. B1672: {id,ground} does a ground job (ground-job-rules.js),
-// B1982: {id,streets} lays a tile's streets (street-job-rules.js).
+// B1982: {id,streets} lays a tile's streets (street-job-rules.js), {id,part} the first part of its data.
 // tile-pool.js is its other side.
 import {prepLayer,layerUrl} from './tile-prep-rules.js'
 import {groundJob} from './ground-job-rules.js'
 import {layStreets,buffersOf} from './street-job-rules.js'
 import {finish,whole} from './build-steps.js'
 
-const running=new Map()
+const running=new Map(),parts=new Map()
 self.onmessage=async({data:m})=>{
   if(m.abort!==undefined){running.get(m.abort)?.abort();running.delete(m.abort);return}
   if(m.ground){
@@ -17,9 +17,11 @@ self.onmessage=async({data:m})=>{
     self.postMessage({id:m.id,data,error},data?[data.data.buffer,...data.normals?[data.normals.buffer]:[],...data.shore?[data.shore.data.buffer,data.soft.buffer]:[]]:[])
     return
   }
+  if(m.part){parts.set(m.id,{...parts.get(m.id),...m.part});return}
   if(m.streets){
     let data,error
-    try{whole();data=finish(layStreets(m.streets))}catch(e){error=e.message}
+    const job={...parts.get(m.id),...m.streets};parts.delete(m.id)
+    try{whole();data=finish(layStreets(job))}catch(e){error=e.message}
     self.postMessage({id:m.id,data,error},data?buffersOf(data):[])
     return
   }

@@ -2,7 +2,7 @@ import {camera,scene,G} from './game.js'
 import {exotics} from './car-mix-rules.js' // B1884
 import {previewTiles,leadPoint,velocity,airborne,passed,sky} from './tile-ahead.js'
 import {streamTile} from './tile-stream.js'
-import {bay,pondSteps,tide,swims,waterLevel,knownShore,seaOf,adoptShore} from './sea.js'
+import {bay,tide,swims,waterLevel,knownShore,seaOf,adoptShore} from './sea.js'
 import {smoothWays} from './smooth-rules.js'
 import {pushApart,streetEdges,splitLevels} from './road-joins.js'
 import {trafficObstacles} from './spacing.js'
@@ -601,7 +601,7 @@ export function city(root,plugins,warm=()=>()=>true){
     t.plates=[];t.numbered=[];t.openParks=[]
     const fitted=model.attach(t,G.quality) // B1534: only the visible bridge details change
     if(!t.painting?.sea)bay(t) // B1728: else once its shore comes with the ground's paint (painted())
-    yield* steps(t,'tiigid',pondSteps(t));part(t,'veesillad',()=>waterBridges(t,fitted)) // B1500: a deck and railings for a bridge over water
+    part(t,'veesillad',()=>waterBridges(t,fitted)) // B1500: a deck and railings for a bridge over water
     yield
     part(t,'perroon',()=>platform(t,solid))
     yield

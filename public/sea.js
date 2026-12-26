@@ -1,17 +1,17 @@
 import {T} from './art.js'
-import {datum,terrain,deck,overWater,waterLevel,surfaceOf,fineGround,iced,freezes} from './streets.js'
-import {crosses,coverSteps,cuts,rise,clearOf,shoulder} from './water-rules.js'
-import {sheet,levelAt,wade} from './water-level-rules.js'
-import {carrier} from './grades.js'
-import {late,finish} from './build-steps.js'
-import {vertexNormals} from './vertex-normals.js'
+import {waterLaid,frozen,bridgeCuts} from './water-mesh-rules.js'
+export {bridgeCuts}
+import {terrain,deck,waterLevel,fineGround,iced} from './streets.js'
+import {crosses,rise} from './water-rules.js'
+import {wade} from './water-level-rules.js'
+import {finish} from './build-steps.js'
 import {now} from './season.js'
 import {onJetty} from './fish-rules.js'
 import {waveMap} from './waves.js'
 import {gustGlsl,windUniforms} from './wind-rules.js'
 import {street} from './street-mirror.js'
 import {mirrorGlsl} from './street-mirror-rules.js'
-import {shader as lookShader,farShader,hazeShader,FADE,AIR,BED,TAKES,DEPTH,SWAY,WIND,POND,encodeDepth} from './water-look-rules.js'
+import {shader as lookShader,farShader,hazeShader,FADE,AIR,BED,TAKES,DEPTH,SWAY,WIND,POND} from './water-look-rules.js'
 import {shader as ringShader,ringUniforms,RAIN} from './ring-rules.js'
 import {SHORE,shoreField,shoreAt,softField,strips,encode} from './shore-rules.js'
 
@@ -61,7 +61,7 @@ function onWay(tile,x,z){
   return false
 }
 // B892: in winter Šnelli tiik is frozen, and the Anne canal in Tartu (B1785). Its ice is ground to walk on, never water to swim in.
-export const frozen=poly=>now.season==='winter'&&poly[0].every((v,i,ring)=>i%2||freezes(v,ring[i+1]))
+export {frozen}
 // B1743: where the water's level is known, it is where the surface lies over the ground; else inside its outline.
 const pond=(tile,x,z,ice)=>{
   const level=waterLevel(tile,x,z),known=level!==null&&tile.lie.known
@@ -252,15 +252,9 @@ function seaFor(field,soft){
   m.addEventListener('dispose',()=>map.dispose())
   return m
 }
-// B1265: the lakes, ponds and rivers of a tile whose level is known: how deep they are, a texel every 3.125 m as the
-// ground's own mesh, made once with the tile.
-function* pondFor(t){
-  const N=DEPTH.size,step=300/(N-1),data=new Uint8Array(N*N)
-  for(let j=0;j<N;j++){
-    if(late())yield
-    for(let i=0;i<N;i++){const x=t.x-150+i*step,z=t.z-150+j*step,level=waterLevel(t,x,z);if(level!==null)data[j*N+i]=encodeDepth(level-terrain(t,x,z))}
-  }
-  const map=new T.DataTexture(data,N,N,T.RedFormat)
+// B1265: a tile's own copy of the ponds' material: how deep its water of known level is (water-mesh-rules.js depths()).
+function pondFor(t,data){
+  const N=DEPTH.size,step=300/(N-1),map=new T.DataTexture(data,N,N,T.RedFormat)
   map.unpackAlignment=1;map.magFilter=map.minFilter=T.LinearFilter;map.generateMipmaps=false;map.needsUpdate=true
   const m=new T.ShaderMaterial({vertexShader:pondMaterial.vertexShader,fragmentShader:pondMaterial.fragmentShader,fog:true,side:T.DoubleSide})
   m.uniforms=Object.create(pondMaterial.uniforms)
@@ -309,94 +303,18 @@ let ice
 const iceMaterial=()=>ice||=new T.MeshStandardMaterial({color:0xd3ebf5,roughness:.28,flatShading:true,side:T.DoubleSide})
 // Ponds use the bay's surface. Inland water (B860) is flat [x,z,...] rings, the outline first and any islands after
 // it, even-odd over all rings (water-rules.js), so islands and clipped seams stay dry.
-// B1734: pondSteps() is the same with pauses, for the tile build.
+// B1734: pondSteps() is the same with pauses, for the tile build. B1982: laid: what a tile worker laid of it already
+// (street-job-rules.js), as water-mesh-rules.js waterLaid() gives it.
 export const ponds=t=>finish(pondSteps(t))
-export function* pondSteps(t){
-  yield* levelWater(t)
-  const rest=t.grid&&t.lie?t.ponds.filter((_,k)=>!t.lie.known[k]):t.ponds||[],solid=rest.filter(frozen),open=rest.filter(p=>!solid.includes(p))
-  yield* surface(t,open,rise,pondMaterial,'Tiigid')
-  // Ice lies just over the ground that people walk on.
-  if(solid.length){const ice=yield* surface(t,solid,.07,iceMaterial(),'Jää');if(ice)ice.receiveShadow=true}
-}
-// B1743: the water whose level is known, a sheet that lies level (a river's falls evenly along it) over every cell of the
-// ground's mesh it reaches: the ground comes down through it, so the shore is where the two meet. One mesh for all of it.
-function* levelWater(t){
-  const lie=t.grid&&t.lie
-  if(!lie)return
-  const cell=300/16,box=[t.x-150,t.z-150,t.x+150,t.z+150],open=[],solid=[]
-  // A road keeps its ground, over the water nearly everywhere: only where it lies as low as the water is that cut away.
-  const drowned=(x,z)=>{const level=waterLevel(t,x,z);return level!==null&&terrain(t,x,z)<level+.05}
-  const low=c=>c.some(([x,z],k)=>{
-    const [u,v]=c[(k+1)%c.length],n=Math.ceil(Math.hypot(u-x,v-z)/3)||1
-    for(let e=0;e<n;e++)if(drowned(x+(u-x)*e/n,z+(v-z)*e/n))return true
-    return false
-  })
-  const cut=[]
-  for(const c of cuts([...t.ways||[],...t.reach||[]],box,w=>!!(t.grades?.length&&carrier(t.grades,w)))){if(late())yield;if(low(c))cut.push(c)}
-  cut.push(...bridgeCuts(t))
-  yield
-  for(const [b,level] of lie.levels.entries()){
-    const rings=sheet(lie.wet,b,t.x,t.z)
-    if(!rings.length)continue
-    yield
-    const [x0,z0]=rings[0],points=iced(x0+1,z0+1)?solid:open
-    for(const [p,q,r] of yield* coverSteps(rings,box,cut,cell)){
-      if(late())yield
-      for(const [x,z] of [p,q,r])points.push(x,levelAt(level,t.x,t.z,x,z)-datum,z)
-    }
+export function* pondSteps(t,laid=null){
+  for(const {ice,position,normals,depth} of laid||(yield* waterLaid(t))){
+    const geo=new T.BufferGeometry()
+    geo.setAttribute('position',new T.BufferAttribute(position,3));geo.setAttribute('normal',new T.BufferAttribute(normals,3))
+    const mesh=new T.Mesh(geo,ice?iceMaterial():depth?pondFor(t,depth):pondMaterial)
+    mesh.name=ice?'Jää':'Tiigid';mesh.userData.tileGeometry=true;t.g.add(mesh)
+    if(ice)mesh.receiveShadow=true // Ice lies just over the ground that people walk on.
+    if(depth)mesh.userData.own=true
   }
-  if(open.length){const mesh=yield* waterMesh(t,open,yield* pondFor(t),'Tiigid');mesh.userData.own=true}
-  const ice=yield* waterMesh(t,solid,iceMaterial(),'Jää');if(ice)ice.receiveShadow=true
-}
-// B1500: the water of the tile's own square, out of the roads over it, on the ground mesh's own grid (water-rules.js
-// cover): the old ear-cut triangles split at their middles left cracks and slivers, and the seams overlapped.
-function* surface(t,polys,height,material,name){
-  if(!polys.length)return
-  const box=[t.x-150,t.z-150,t.x+150,t.z+150],cell=fineGround(t)?300/96:300/48
-  const skip=w=>!!(t.grades?.length&&carrier(t.grades,w))
-  const cut=[...cuts([...t.ways||[],...t.reach||[]],box,skip),...bridgeCuts(t)]
-  yield
-  const nodes=new Map(),node=(i,j)=>{const k=i*1e6+j;let h=nodes.get(k);if(h===undefined)nodes.set(k,h=terrain(t,i*cell,j*cell)+height);return h}
-  const points=[]
-  for(const poly of polys)for(const [a,b,c,col,row,upper] of yield* coverSteps(poly,box,cut,cell)){
-    if(late())yield
-    for(const [x,z] of [a,b,c]){
-      // Linear in the ground mesh's triangle, so pieces meet without a step and a crack between them.
-      const u=x/cell-col,v=z/cell-row
-      points.push(x,upper?node(col+1,row+1)*(u+v-1)+node(col+1,row)*(1-v)+node(col,row+1)*(1-u):node(col,row)*(1-u-v)+node(col+1,row)*u+node(col,row+1)*v,z)
-    }
-  }
-  return yield* waterMesh(t,points,material,name)
-}
-function* waterMesh(t,points,material,name){
-  if(!points.length)return
-  const geo=new T.BufferGeometry()
-  geo.setAttribute('position',new T.Float32BufferAttribute(points,3));yield* vertexNormals(geo)
-  const mesh=new T.Mesh(geo,material)
-  mesh.name=name;mesh.userData.tileGeometry=true;t.g.add(mesh);return mesh
-}
-// B1500: where an OSM bridge over water stays under clearance over it (by its ends, where the hump of overWater
-// eases into the road), the water is cut under it like under a road, a metre at a time.
-export function bridgeCuts(t){
-  const out=[]
-  for(const w of t.ways||[]){
-    // B1606: a bridge on a measured deck over water (bridge-decks.json) too, by its ends where it eases into the bank.
-    if(!w.bridge||!overWater(t,w).over&&!(t.grades?.length&&carrier(t.grades,w)?.water))continue
-    const r=w.width/2+shoulder(w)
-    for(let i=1;i<w.line.length;i++){
-      const [ax,az]=w.line[i-1],[bx,bz]=w.line[i],l=Math.hypot(bx-ax,bz-az),n=Math.ceil(l)
-      if(l<.1)continue
-      const ux=(bx-ax)/l,uz=(bz-az)/l
-      for(let k=0;k<=n;k++){
-        const s=l*k/n,x=ax+ux*s,z=az+uz*s
-        if(Math.abs(x-t.x)>151+r||Math.abs(z-t.z)>151+r)continue // B1606: only what reaches the tile's own water
-        if(deck(t,x,z,w)>=surfaceOf(t,x,z)+clearOf(w.width<4)-.05)continue
-        const s0=Math.max(0,s-.6),s1=Math.min(l,s+.6),nx=-uz*r,nz=ux*r
-        out.push([[ax+ux*s0+nx,az+uz*s0+nz],[ax+ux*s1+nx,az+uz*s1+nz],[ax+ux*s1-nx,az+uz*s1-nz],[ax+ux*s0-nx,az+uz*s0-nz]])
-      }
-    }
-  }
-  return out
 }
 
 // base: where the body hangs under the ground one swims over; 0 where that ground is the float itself (B1743, streets.js afloat).

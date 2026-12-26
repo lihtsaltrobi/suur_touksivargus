@@ -1,8 +1,9 @@
-// B1982: a tile's streets, its rails and car parks laid as one job of plain data: the road surface with its kerbs, paint
+// B1982: a tile's streets, its rails, car parks and lakes laid as one job of plain data: the road surface with its kerbs, paint
 // and pavements (streets.js streetSurface) as finished vertex arrays. It was over half of what a tile's build takes of
 // the page's thread. A tile worker does it (tile-worker.js) while the page makes the cars and walkers; without workers
 // the page does the same, in steps (road-mesh.js laid()).
 import {streetSurface,cornerFans,footing} from './streets.js'
+import {waterLaid} from './water-mesh-rules.js'
 import {bends} from './road-bends.js'
 import {edges} from './road-joins.js'
 import {laneMarks} from './traffic.js'
@@ -28,7 +29,7 @@ export function* streetData(t,{rails=t.rails||[],free,triangulate,snow,season}){
   yield
   return data
 }
-// {surface: streets.js build(), props: what the gardens put up}
+// {surface: streets.js build(), props: what the gardens put up, water: water-mesh-rules.js waterLaid()}
 export function* layStreets(data){
   // A worker has no season of its own.
   if(season.season!==data.season)season.season=data.season
@@ -66,7 +67,12 @@ export function* layStreets(data){
     }
   }
   yield
-  return {surface:yield* surface.build(),props:t.props}
+  const laid=yield* surface.build()
+  yield
+  let water=null
+  try{water=yield* waterLaid(t)}catch{} // the page tries it, and tells what is wrong with it
+  return {surface:laid,props:t.props,water}
 }
 // The buffers of what a job gives, to be handed over instead of copied.
-export const buffersOf=({surface})=>surface?[...surface.attributes.map(a=>a[2].buffer),surface.index.buffer,surface.normals.buffer]:[]
+export const buffersOf=({surface,water})=>[...surface?[...surface.attributes.map(a=>a[2].buffer),surface.index.buffer,surface.normals.buffer]:[],
+  ...(water||[]).flatMap(w=>[w.position.buffer,w.normals.buffer,...w.depth?[w.depth.buffer]:[]])]
