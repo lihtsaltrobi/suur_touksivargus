@@ -6,14 +6,17 @@
 // - What drifts with the hour is sent when it has moved by something one could see (slack).
 // - The haze, the mist and the clouds' shade are the same thirteen values in every material: they are looked through once
 //   a picture, and a program that has them as they are passes over all of them at once (common).
+// - The lamps and suns, a dozen values each and the same for every program, the same way (structs).
+// - A material's own values: three.js asked each of some fifty through a call of its own whether it had changed. Now they
+//   are looked through in one go, and only one that has goes three.js's way (pack).
 // Hooked in as each program first tells its uniforms, as patient.js does; nothing of three.js itself is changed.
 import {T} from './art.js'
-import {slack,numbers,near,flat,shared} from './repeats-rules.js'
+import {slack,numbers,near,flat,shared,lamps,ways,same,settle} from './repeats-rules.js'
 import {isWebGPU} from './renderer-rules.js'
 import {pin,slotOf,giver} from './fixed-slots.js'
-import {onSetup,renderer,testApi} from './game.js'
+import {onSetup,renderer,scene,testApi} from './game.js'
 
-const stats={on:true,programs:0,sent:0,kept:0}
+const stats={on:true,packs:true,programs:0,sent:0,kept:0,packed:0}
 const now=new Float32Array(1024),MAPS='directionalShadowMap'
 function maps(u){
   const send=u.setValue
@@ -54,13 +57,30 @@ function list(u){
     stats.sent++;send.call(u,gl,v,textures)
   }
 }
+// three.js's list of the suns, of their shadows or of the lamps: one value of its own for each thing about each of them.
+const books=new WeakMap()
+let whole=false // all of it goes, whatever little it moved: what a program has is then never farther off than slack says
+function struct(u){
+  const send=u.setValue
+  let had=null,at=0,book=null
+  u.setValue=function(gl,v,textures){
+    let turn=0
+    if(stats.on&&stats.packs&&Array.isArray(v)){
+      if(had!==v||!book){book=books.get(v);if(!book)books.set(v,book=lamps())}
+      turn=book.turn(v,renderer.info.render.frame)
+    }
+    if(turn&&had===v&&at===turn){stats.kept++;return}
+    had=v;at=turn;whole=turn>0
+    try{send.call(u,gl,v,textures)}finally{whole=false}
+  }
+}
 function drift(u,[rel,abs]){
   const send=u.setValue,held=new Float32Array(4)
   let known=0
   u.setValue=function(gl,v,textures){
     const n=stats.on?numbers(v,now):-1
     if(n<0){known=0;return send.call(u,gl,v,textures)}
-    if(known===n&&near(held,now,n,rel,abs)){stats.kept++;return}
+    if(!whole&&known===n&&near(held,now,n,rel,abs)){stats.kept++;return}
     known=n;for(let i=0;i<n;i++)held[i]=now[i]
     stats.sent++;send.call(u,gl,v,textures)
   }
@@ -109,16 +129,63 @@ function dark(q){
     had=false;send.call(q,gl,v,textures)
   }
 }
+// A thing's place in the world and before the eye, some five hundred a picture: compared, laid out and noted in one go, in the
+// very numbers the card gets, where three.js goes through all sixteen three times.
+function matrix(u){
+  const send=u.setValue,n=u.type===0x8b5c?16:9,held=new Float32Array(n).fill(NaN),word=n===16?'uniformMatrix4fv':'uniformMatrix3fv'
+  u.setValue=function(gl,v,textures){
+    const e=stats.on&&stats.packs&&v?.elements
+    if(!e){held[0]=NaN;u.cache.length=0;return send.call(u,gl,v,textures)}
+    if(settle(held,e,n))gl[word](u.addr,false,held)
+  }
+}
 const samplers=new Set([0x8b5e,0x8b5f,0x8b60,0x8b62,0x8dc1,0x8dc4,0x8dc5])
 function visit(seq){
   for(const u of seq){
     if(u.addr===null)continue // the group
     if(u.id==='directionalLights'||u.id==='spotLights')for(const q of u.seq)if(q.seq)dark(q)
-    if(u.seq){visit(u.seq);continue}
+    if(u.seq){visit(u.seq);if(/Lights$|LightShadows$/.test(u.id))struct(u);continue} // within a list u.id is a number
     if(u.id===MAPS){maps(u);continue}
     if(samplers.has(u.type)){pin(u);continue}
     if(u.size!==undefined)list(u)
+    else if((u.type===0x8b5c||u.type===0x8b5b)&&u.cache)matrix(u)
     else if(Object.hasOwn(slack,u.id))drift(u,slack[u.id])
+  }
+}
+// The list of a material's own values (three.js uniformsList), as three.js has just made it, in one piece. What each value was
+// sent as last is in its uniform's own cache, which three.js keeps too, whatever material it came from.
+const flagged=/Lights$|LightShadows$|^ambientLightColor$|^lightProbe$/ // three.js says itself whether these are to be sent
+export function pack(list,uniforms){
+  list.packed=true
+  const first=list.find(u=>!flagged.test(u.id))
+  if(!first||list.length<4)return
+  const steps=list.map(u=>({u,cache:u.cache,holder:uniforms[u.id],way:u.cache&&!flagged.test(u.id)?ways(u.type,uniforms[u.id].value):0}))
+  stats.packed++;list.length=0
+  list.push({id:first.id,setValue(gl,v,textures){
+    for(let i=0;i<steps.length;i++){
+      const {u,cache,holder,way}=steps[i],value=holder.value
+      if(way&&stats.packs?!same(way,cache,value):holder.needsUpdate!==false)u.setValue(gl,value,textures)
+    }
+  }})
+}
+// Sines and cosines worked out again for each material: how a picture lies on it (the same as the last time), and how the sky
+// it mirrors is turned (not at all).
+const {updateMatrix}=T.Texture.prototype,{makeRotationFromEuler}=T.Matrix4.prototype
+T.Texture.prototype.updateMatrix=function(){
+  const {offset:o,repeat:p,center:c,rotation}=this,e=this.matrix.elements,k=this.laid
+  if(k&&k[0]===o.x&&k[1]===o.y&&k[2]===p.x&&k[3]===p.y&&k[4]===c.x&&k[5]===c.y&&k[6]===rotation&&k[7]===e[0]&&k[8]===e[4]&&k[9]===e[6]&&k[10]===e[7])return
+  updateMatrix.call(this)
+  this.laid=[o.x,o.y,p.x,p.y,c.x,c.y,rotation,e[0],e[4],e[6],e[7]]
+}
+T.Matrix4.prototype.makeRotationFromEuler=function(q){return q.x===0&&q.y===0&&q.z===0?this.identity():makeRotationFromEuler.call(this,q)}
+// The haze's colour is turned into the screen's for each material too.
+function haze(c){
+  const {getRGB}=c,had=new T.Color()
+  let r=NaN,g=0,b=0,space
+  c.getRGB=function(to,s){
+    if(this.r!==r||this.g!==g||this.b!==b||s!==space){getRGB.call(this,had,s);({r,g,b}=this);space=s}
+    to.r=had.r;to.g=had.g;to.b=had.b
+    return to
   }
 }
 const done=new WeakSet()
@@ -143,7 +210,7 @@ function hook(){
 }
 onSetup(()=>{
   if(isWebGPU(renderer))return
-  hook()
+  hook();if(scene.fog)haze(scene.fog.color)
   // A new list comes with a restored context (patient.js).
   renderer.domElement.addEventListener('webglcontextrestored',()=>setTimeout(hook))
 })

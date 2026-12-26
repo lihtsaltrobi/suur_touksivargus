@@ -18,7 +18,7 @@ import {kitView} from './facade-kits.js'
 import {range,simpler,layerOf,layerRange} from './lod-rules.js'
 import {farCarsCast,nearBox} from './shadow-rules.js'
 import {begin as beginTiny,end as endTiny} from './tiny.js'
-import {away} from './put-away.js'
+import {away,none} from './put-away.js'
 import {whole as wholeScene} from './draw-list.js'
 import {cut} from './slices.js'
 import {isWebGPU} from './renderer-rules.js'
@@ -31,8 +31,9 @@ import {people} from './person-art.js'
 import {wholeOf} from './animals.js'
 import {hiddenMark} from './hatch-art.js'
 import {BELOW} from './traffic-turns.js'
+import {again} from './draw-list-rules.js'
 
-const view=new T.Frustum(),light=new T.Frustum(),m=new T.Matrix4(),ball=new T.Sphere(),way=new T.Vector3(),none=[]
+const view=new T.Frustum(),light=new T.Frustum(),m=new T.Matrix4(),ball=new T.Sphere(),way=new T.Vector3()
 // Room around an actor: how far its parts reach from the middle, and how high that is above its feet.
 const person=[2.4,1],car=[5,1.2],animal=[1.6,.4]
 const hidden=[],kids=[],simple=[],misty=[],quarters=[],joined=[],fading=[],undo=[]
@@ -58,8 +59,11 @@ function look(actor,room,far){
 // marked on it: the modules that pose a figure go on as before. A street walker has been looked at above.
 const room=person[0]+1,placed=new WeakSet()
 let left=0
+// B1982: the street's own walkers, two thirds of all the figures, are looked at above and stay so: they are left off the list.
+let folk=[],folkOf=-1,folkAt=0
 function lookPeople(far){
-  for(const ref of people){
+  if(folkOf!==people.size||--folkAt<=0){folk=[];for(const ref of people)if(ref.deref()?.userData.unseen===undefined)folk.push(ref);folkOf=people.size;folkAt=again}
+  for(const ref of folk){
     const o=ref.deref()
     if(!o){people.delete(ref);continue}
     if(o.userData.unseen!==undefined||o.children===none)continue

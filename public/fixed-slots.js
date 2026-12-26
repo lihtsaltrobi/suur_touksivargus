@@ -10,6 +10,8 @@ const FIRST=16,stats={on:true,pinned:0,joints:0}
 // name -> its first slot; the shadow maps are up to four.
 const slots={directionalShadowMap:16,cloudMap:20,dfgLUT:21,uGrain:22,uDetail:23,boneTexture:24}
 let gl=null,able=false
+// What three.js gives a uniform its pictures by, once a figure's joints have been sent to their own slot (straight.js).
+export const joints={textures:null}
 export const slotOf=id=>able&&stats.on?slots[id]:undefined
 // Stands in for three.js's giver of slots while one uniform is set.
 export function giver(first){
@@ -34,13 +36,13 @@ function numbers(t,slot){
 }
 export function pin(u){
   if(!Object.hasOwn(slots,u.id)||u.id==='directionalShadowMap')return // repeats.js sees to the shadow maps
-  const send=u.setValue,slot=slots[u.id],give=giver(slot),joints=u.id==='boneTexture'
+  const send=u.setValue,slot=slots[u.id],give=giver(slot),bones=u.id==='boneTexture'
   stats.pinned++
   u.setValue=function(g,v,textures){
-    if(!able||!stats.on||!v)return send.call(u,g,v,textures)
-    if(joints)numbers(v,slot)
+    if(!able||!stats.on||!v){if(bones)joints.textures=null;return send.call(u,g,v,textures)}
+    if(bones){numbers(v,slot);joints.textures=textures}
     send.call(u,g,v,give.from(textures))
-    if(joints)renderer.properties.get(v).jointsWide=v.image.width
+    if(bones)renderer.properties.get(v).jointsWide=v.image.width
   }
 }
 // The settings for sending pixels are told again before each picture sent, though they hardly ever change.

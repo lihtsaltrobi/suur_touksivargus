@@ -69,15 +69,16 @@ testApi({frozen:check})
 // a kept one have the whole scene walked once, as before, and the list made anew; so does every WHOLE-th picture, for
 // what sets a kept matrix by itself without touched().
 // B1674: below: which of them were off the map (traffic-turns.js) when last walked: those are walked every RESTS-th time.
-const live=[],below=[],walks={full:0,listed:0,live:0,made:0,naps:0},WHOLE=16
+const live=[],below=[],WHOLE=16
+export const walks={full:0,listed:0,live:0,made:0,naps:0}
 let stale=true,left=0
 export function touched(){stale=true}
 // B1982: goes up when something is put into a kept thing or changes its parent, so draw-list.js lays its list out anew.
 export const layout={version:0}
 // Something that moves, far off and out of the picture (draw-list.js): it is placed itself, its parts now and then only.
 // B1674: dozers: how many, so that nobody is asked when nobody dozes.
-const dozing=new WeakSet();let dozers=0
-export function sleep(o,yes){if(yes){if(!dozing.has(o)){dozing.add(o);dozers++}}else if(dozers&&dozing.delete(o))dozers--}
+let dozers=0
+export function sleep(o,yes){if(yes!==(o.dozing===true)){o.dozing=yes;dozers+=yes?1:-1}}
 function nap(o){
   if(!o.parent)return // taken out of the city since the list was made
   if(o.updateMatrixWorld!==updateMatrixWorld){o.updateMatrixWorld(false);return}
@@ -89,7 +90,7 @@ function nap(o){
   const list=o.children
   for(let i=0;i<list.length;i++)list[i].matrixWorldNeedsUpdate=true
 }
-const {updateMatrix,updateMatrixWorld,add}=T.Object3D.prototype
+const {updateMatrix,updateMatrixWorld,add,attach}=T.Object3D.prototype
 // Whether o hangs on kept ones alone up to the walked root: else its mover's own walk reaches it, or it is not shown yet.
 let top=null
 const apart=o=>{for(;o&&o!==top;o=o.parent)if(o.matrixAutoUpdate)return false;return !!o}
@@ -130,8 +131,12 @@ T.Object3D.prototype.updateMatrix=function(){
   if(!this.matrixAutoUpdate&&!stale&&apart(this))stale=true
 }
 const plain=T.Object3D.prototype.updateMatrix
+// B1982: a branch marked as holding nothing that draws (gathered.js) may hold something now, and so may all it hangs on.
+const bears=o=>{for(;o&&o.barren;o=o.parent)o.barren=false}
+T.Object3D.prototype.attach=function(o){bears(this);return attach.call(this,o)}
 T.Object3D.prototype.add=function(...list){
-  if(aside.has(this)){aside.delete(this);this.parent?.children.push(this)}
+  if(this.barren)bears(this)
+  if(aside.has(this)){aside.delete(this);bears(this.parent);this.parent?.children.push(this)}
   if(!this.matrixAutoUpdate){layout.version++;if(!stale&&apart(this))stale=true}
   for(let i=0;i<list.length;i++){
     const o=list[i]
@@ -173,7 +178,7 @@ export function listed(root){
     for(let i=0;i<live.length;i++){
       const o=live[i]
       if(below[i]&&i%RESTS!==round)continue
-      if(dozers&&i%wake!==turn&&dozing.has(o)){walks.naps++;nap(o)}else step(o,false)
+      if(dozers&&i%wake!==turn&&o.dozing===true){walks.naps++;nap(o)}else step(o,false)
       below[i]=o.position.y<BELOW
     }
   }

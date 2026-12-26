@@ -57,3 +57,53 @@ export function flat(list,size,out){
   }
   return k
 }
+// One of three.js's lists of lights ({direction,color,...} each), asked once a picture whether anything in it has moved by half
+// of what slack allows; a program that has its turn needs none of it, and is off by no more than slack. turn(): 0 when
+// something in it is no number. A light that gives none (black) counts by its colour alone (repeats.js dark).
+export function lamps(){
+  const held=[],fresh=[],one=[0,0,0,0]
+  let frame=-1,size=-1,turn=0
+  return {turn(list,now){
+    if(now===frame)return turn
+    let n=0,moved=false
+    for(let i=0;i<list.length;i++){
+      const q=list[i],c=q.color,black=!!c&&c.r===0&&c.g===0&&c.b===0
+      fresh[n]=i;if(held[n]!==i)moved=true;n++
+      for(const id in q){
+        if(black&&id!=='color')continue
+        const k=numbers(q[id],one),rule=slack[id],rel=rule?rule[0]/2:0,abs=rule?rule[1]/2:0
+        if(k<0)return 0
+        for(let j=0;j<k;j++,n++){fresh[n]=one[j];if(!(Math.abs(held[n]-one[j])<=Math.max(abs,rel*Math.abs(held[n]))))moved=true}
+      }
+    }
+    if(moved||n!==size){turn++;size=n;for(let i=0;i<n;i++)held[i]=fresh[i]}
+    frame=now
+    return turn
+  }}
+}
+// How one value of a material is compared with what was sent (same): 1 a number, 2 a colour, 3 to 5 two to four numbers;
+// 0: three.js sees to it (pictures, lists, matrices).
+export function ways(type,v){
+  if(type===0x1406||type===0x1404||type===0x8b56)return 1
+  if(!v)return 0
+  if(type===0x8b51)return v.r!==undefined?2:v.z!==undefined?4:0
+  if(type===0x8b50)return v.x!==undefined?3:0
+  return type===0x8b52&&v.w!==undefined?5:0
+}
+export function same(way,cache,v){
+  switch(way){
+    case 1:return cache[0]===v
+    case 2:return cache[0]===v.r&&cache[1]===v.g&&cache[2]===v.b
+    case 3:return cache[0]===v.x&&cache[1]===v.y
+    case 4:return cache[0]===v.x&&cache[1]===v.y&&cache[2]===v.z
+    default:return cache[0]===v.x&&cache[1]===v.y&&cache[2]===v.z&&cache[3]===v.w
+  }
+}
+// Puts a matrix's n numbers into held (32 bits each, as the graphics card has them). Whether any was another.
+export function settle(held,e,n){
+  let i=0
+  while(i<n&&held[i]===Math.fround(e[i]))i++
+  if(i===n)return false
+  for(;i<n;i++)held[i]=e[i]
+  return true
+}
