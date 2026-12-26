@@ -99,7 +99,8 @@ export function nearBox(at,way,distance,far,whole=false,last=null){
 }
 // Whether something standing at dx, dy, dz from the box's middle (its foot), h metres high and r round, can shade what the
 // near map has to show. room: how far the middle may go before this is asked again.
-export function shades(b,dx,dy,dz,h,r,room=4){
+// whole: as if there were no further maps (they do not hold the far cars and walkers).
+export function shades(b,dx,dy,dz,h,r,room=4,whole=b.whole){
   const side=near.reach+r+room,{x,y,z}=b
   if(Math.abs(dx*x.x+dy*x.y+dz*x.z)>side)return false
   const up=dx*y.x+dy*y.y+dz*y.z
@@ -107,7 +108,7 @@ export function shades(b,dx,dy,dz,h,r,room=4){
   const foot=b.distance-(dx*z.x+dy*z.y+dz*z.z)
   if(foot-h*z.y-r-room>b.far||foot+r+room<0)return false
   // The tip of its shadow on level ground, as deep as any of it goes.
-  return b.whole||(foot+h/z.y-h*z.y+r+room)*z.y>cut[0]
+  return whole||(foot+h/z.y-h*z.y+r+room)*z.y>cut[0]
 }
 // The biases: the near map keeps its own (normalBias .025 m, bias -.00015 of 159 m of depth). The far ones, whose
 // texels are many centimetres wide, lift the point mostly towards the light (`deep` texels) and only a little along

@@ -476,3 +476,8 @@ can take longer than the tour's 20 s for a square, only because of its compiler.
 **A thing's own pictures come first** (`ownPictures`, webgpu-commons.js). Things that share a program share its bindings, which began
 with the pictures of whoever the program was made for. three.js took those to the card again even when their square of the city was
 gone, and never let go of them; where paper.js had emptied the canvas the browser said "fails extracting valid resource".
+
+**What is drawn into the sun's near map in every picture** (both renderers): only what moves near the player. The parked cars'
+close meshes stand (`matrixAutoUpdate=false`), so they are in the kept part, drawn every fourth picture. The far cars and far
+walkers cast into it only when one of a mesh can shade what the map holds (`shades()` with the map's box, `casts()` in
+far-cars.js and throng-art.js): with the sun up none does. 1.01 → 0.80 ms a picture on Narva maantee, 0.64 → 0.41 at the panel blocks.

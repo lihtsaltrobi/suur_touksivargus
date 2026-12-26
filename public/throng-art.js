@@ -5,6 +5,7 @@
 import {T} from './art.js'
 import {sendUsed} from './effect-view.js'
 import {fadeByInstance,fadeAttribute,fadeDepth} from './fade-art.js'
+import {shades} from './shadow-rules.js'
 
 // The figure in the walker's own frame (person-art.js: hips at .91, shoulders at 1.455, facing -z), as boxes:
 // [part, x, y, z, width, height, depth, foot, top]; part 0 hair, 1 skin, 2 top, 3 bottom. foot and top: how wide its
@@ -51,8 +52,11 @@ export function standIns(max=640,list=boxes){
   mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
   mesh.count=0;mesh.visible=false;mesh.frustumCulled=false;mesh.castShadow=mesh.receiveShadow=true;mesh.name='far walkers'
   const c=new T.Color()
+  let box=null,mid=null
   return {mesh,max,
-    clear(){mesh.count=0;mesh.visible=false},
+    // B1674: given the near shadow map's box round `at` (nearBox), it casts only when somebody in it can shade what the map holds.
+    casts(lit,at){box=lit;mid=at;mesh.castShadow=!box||mesh.count>0},
+    clear(){mesh.count=0;mesh.visible=false;if(box)mesh.castShadow=false},
     // Places the walker's figure (an actor whose world matrix is its own: its parent stands at the origin) with the
     // share v of its pixels (fade-art.js). False when full, so the caller draws the walker itself.
     add(actor,v=0){
@@ -60,6 +64,7 @@ export function standIns(max=640,list=boxes){
       if(!palette||i>=max)return false
       actor.updateMatrix()
       mesh.setMatrixAt(i,actor.matrix)
+      if(box&&!mesh.castShadow){const e=actor.matrix.elements;mesh.castShadow=shades(box,e[12]-mid.x,e[13]-mid.y,e[14]-mid.z,2.2,1.2,4,true)}
       for(let k=0;k<4;k++){c.setHex(palette[k]);colors[k].setXYZ(i,c.r,c.g,c.b)}
       fade.setX(i,v)
       mesh.count=i+1;mesh.visible=true

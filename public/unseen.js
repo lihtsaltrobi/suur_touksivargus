@@ -408,7 +408,7 @@ onSetup(farOnes)
 function make(){
   hidden.length=kids.length=simple.length=misty.length=quarters.length=joined.length=fading.length=put.length=counted=occluded=left=gone=0
   farOnes()
-  figures.clear();umbrellas.clear();cars.clear();cars.casts(farCarsCast(G.quality))
+  figures.clear();umbrellas.clear();cars.clear()
   if(!w.game){
     camera.updateMatrixWorld()
     view.setFromProjectionMatrix(m.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
@@ -420,6 +420,7 @@ function make(){
     way.subVectors(sun.position,sun.target.position)
     const from=way.length()
     sunlit=nearBox(sun.target.position,way.divideScalar(from),from,sun.shadow.camera.far,isWebGPU(renderer),sunlit)
+    figures.casts(sunlit,sun.target.position);cars.casts(farCarsCast(G.quality),sunlit,sun.target.position)
     camera.getWorldDirection(way)
     kitRange=kitView(camera.position,G.quality)
     // B1640: the far stand-ins come where they are small in this picture (lod-rules.js).

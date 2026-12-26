@@ -5,6 +5,7 @@ import assert from 'node:assert/strict'
 import {spot,density,throng,peak,walkersFor,need,gate,cap,caps,extraFor,top,centres,simple,farFor,slack,hours} from '../public/throng-rules.js'
 import {spots,out,share,more} from '../public/chats-rules.js'
 import {standIns,figureGeometry} from '../public/throng-art.js'
+import {nearBox,sunBox} from '../public/shadow-rules.js'
 import {T,pedestrian,dispose} from '../public/art.js'
 import {wardrobe} from '../public/crowd.js'
 import {stepNpc} from '../public/npc-motion.js'
@@ -124,6 +125,18 @@ test('far walkers are drawn as plain figures in their own colours, with hysteres
   assert.equal(arm.rotation.x,0)
   actor.userData.far=false;actor.position.x+=.3
   assert.equal(stepNpc(actor,1.2),true)
+  dispose(root)
+})
+
+test('a far walker is drawn into the near shadow map only when it can shade what that holds',()=>{
+  const root=new T.Group(),actor=pedestrian(root,1,wardrobe(15),true),figures=standIns(4),at=new T.Vector3()
+  const put=(x,z,h)=>{const way=new T.Vector3(0,h,-Math.sqrt(1-h*h)),b=sunBox(h);figures.casts(nearBox(at,way,b.distance,b.far),at);figures.clear();actor.position.set(x,0,z);figures.add(actor);return figures.mesh.castShadow}
+  figures.add(actor);assert.equal(figures.mesh.castShadow,true,'without a box as before');figures.clear()
+  assert.equal(put(0,-60,.8),false,'the sun is high: 60 m off it shades nothing near')
+  assert.equal(put(0,-20,.8),true)
+  assert.equal(put(60,0,.2),false,'beside the light')
+  assert.equal(put(0,-60,.2),true,'towards a low sun its shadow may reach the map')
+  figures.add(actor);assert.equal(figures.mesh.count,2)
   dispose(root)
 })
 
