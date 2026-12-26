@@ -33,7 +33,7 @@ function collect(){
   }
   for(const o of G.officers)fixed(o)
   for(const chase of chases.values())for(const o of chase.officers)fixed(o)
-  for(const o of standing())fixed(o.actor)
+  for(const o of standing(p.x,p.z,SCAN))fixed(o.actor)
   for(const b of bystanders){
     if(!attached(b.actor)){bystanders.delete(b);continue}
     if(b.actor.visible&&!b.actor.userData.laid)fixed(b.actor,b.quiet?null:b.actor)

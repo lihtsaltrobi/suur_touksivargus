@@ -30,7 +30,7 @@ export function chooser(name){
         if(same&&Math.hypot(same.x-p.x,same.z-p.z)<=reach)return same
       }
       k.at=t;k.picked++
-      const c=choose(list,{x:p.x,z:p.z,a:p.a},k.prev,{hit:walls?hitter():null,reach:Math.min(reach,range)})
+      const c=choose(list,{x:p.x,z:p.z,a:p.a},k.prev,{hit:walls&&list.length?hitter():null,reach:Math.min(reach,range)})
       const key=c?keyOf(c):null
       if(key!==k.prev&&key!=null&&k.prev!=null)k.changes++
       k.prev=key

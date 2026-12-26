@@ -446,7 +446,7 @@ export function around(p,peace){
   for(const [,{o,r}] of G.rolled)if(r.id!==p.id&&near(o.position,p,14))traffic.push({type:r.type,x:o.position.x,y:o.position.y,z:o.position.z,a:o.rotation.y,speed:r.v}) // B1809
   // Officers of this chase and the mirrors of other players' chases can be run over too.
   for(const o of allOfficers())if(near(o.position,p,9)&&!o.userData.knock)walkers.push({officer:o,...o.position})
-  for(const o of standing())if(near(o.actor.position,p,9))walkers.push({local:o,...o.actor.position}) // B1504
+  for(const o of standing(p.x,p.z,9))if(near(o.actor.position,p,9))walkers.push({local:o,...o.actor.position}) // B1504
   for(const [owner,mirror] of chases)for(const o of mirror.officers)if(near(o.position,p,9))walkers.push({mirror:{owner,id:o.userData.target.id},...o.position})
   for(const q of w.others){
     if(vehicles[q.ride]){if(!knocked.has(q.id))traffic.push(foresee(q.id,{...q,type:q.ride},true))}

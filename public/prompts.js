@@ -1,6 +1,7 @@
 // The E/F prompts the player sees in the city, and graffiti.
 import {local,barber} from './city.js'
 import {nearby} from './rail.js'
+import {nearby as wallsBy} from './shoulder.js'
 import {DRINKS,drinkUntil} from './boost.js'
 import {price} from './policy.js'
 import {gunShops} from './service-places.js'
@@ -97,7 +98,7 @@ onPrompt(170,()=>G.venueDoor&&!G.venueDoor.live&&distance(G.venueDoor)<2.4&&ask(
   ui.place(door.places)
 }))
 onPrompt(220,()=>{
-  const spot=G.grounded&&net.online&&!G.indoor&&wallSpot(p,G.walls) // B1529: not on a room's walls inside a house
+  const spot=G.grounded&&net.online&&!G.indoor&&wallSpot(p,wallsBy(G.walls,p.x,p.z,3.1)) // B1529: not on a room's walls inside a house
   if(spot)return ask('T',G.wall?'Graffiti · hoia Space, et ronida':'Graffiti',()=>{
     releaseMouse()
     ui.graffiti((text,color)=>{

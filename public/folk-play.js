@@ -100,11 +100,15 @@ function say(e){
   return text
 }
 let near=null,look=0,tidy=0
-const away=e=>{const q=e.actor.position;return Math.abs(q.y-p.y)<1.8?Math.hypot(q.x-p.x,q.z-p.z):Infinity}
+const away=e=>{
+  const q=e.actor.position
+  if(e.seen&&e.body)q.setFromMatrixPosition(e.body.matrixWorld) // B1982: nobody else may have asked about them in this frame
+  return Math.abs(q.y-p.y)<1.8?Math.hypot(q.x-p.x,q.z-p.z):Infinity
+}
 function nearest(){
   let best=reach;near=null
   for(const e of all){
-    if(e.talk===false||e.down||!shown(e))continue
+    if(e.talk===false||e.down||e.away(p.x,p.z,reach)||!shown(e))continue
     const d=away(e)
     if(d<best){best=d;near=e}
   }

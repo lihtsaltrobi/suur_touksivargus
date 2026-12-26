@@ -535,7 +535,7 @@ export function spacePeople(){
     // B1554: a passer-by reeling from a blow and the local characters (local-npcs.js) do not step aside,
     // so the player stops against them instead of walking through.
     if(reactions.size)for(const {actor,id} of town.about.walkers)if(reactions.has(id)&&actor.visible&&distance(actor.position)<3)separate(p,actor.position,blocked)
-    for(const o of standing())if(!o.actor.carried&&distance(o.actor.position)<3)separate(p,o.actor.position,blocked)
+    for(const o of standing(p.x,p.z,3))if(!o.actor.carried&&distance(o.actor.position)<3)separate(p,o.actor.position,blocked)
     others.push(p)
   }
   // B1674: the walls round one are asked about only when he stands too close to somebody (separate() asks the distance itself).

@@ -35,6 +35,9 @@ export function folk(actor,options={}){
   const e={name:'Möödakäija',back,talk:true,...options,body:actor,model:options.model||actor,down:false,seen:false,born:performance.now(),n:0,seed:serial++*7,hurt:-Infinity}
   e.actor={position:new Vector3(),get matrixWorld(){return actor.matrixWorld},get visible(){return shown(e)},
     get carried(){return !!actor.userData.carried}} // B1922: on somebody's back (care.js): pushes nobody
+  // B1982: whether they were over r metres from x, z in the last picture, where shown() puts them too. Not before the first time
+  // they are shown (seen).
+  e.away=(x,z,r)=>{if(!e.seen)return false;const m=e.body.matrixWorld.elements;return Math.abs(m[12]-x)>r||Math.abs(m[14]-z)>r}
   e.hit=(kind,from)=>{
     if(options.hit)return options.hit(kind,from)
     knockDown(actor,{how:kind,from,loud:true})

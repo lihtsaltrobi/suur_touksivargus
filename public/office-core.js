@@ -145,7 +145,8 @@ function someone(){
   const at=(x,z,h)=>h<3&&Math.abs(U(x,z)-6.9)<3.2&&Math.abs(V(x,z))<2.6
   if(here()&&at(p.x,p.z,p.y))return true
   for(const o of net.players)if(o.room==='city'&&at(o.x,o.z,o.y))return true
-  for(const o of people){const a=o.actor.position;if(at(a.x,a.z,a.y)&&o.actor.visible)return true}
+  // B1982: where the last picture had them: their actor's place is brought up to date only when somebody asks whether they are shown.
+  for(const o of people){const m=o.seen?o.body.matrixWorld.elements:null,a=o.actor.position;if((m?at(m[12],m[14],m[13]):at(a.x,a.z,a.y))&&o.actor.visible)return true}
   return false
 }
 const ray=new T.Vector3()

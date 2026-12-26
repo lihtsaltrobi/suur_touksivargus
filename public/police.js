@@ -1,5 +1,6 @@
 import {inside} from './city.js'
 import {slide} from './physics.js'
+import {among} from './wall-grid.js'
 
 // B1758: the station that serves until the server's list of the real ones is in: Kesklinna politseijaoskond on Kolde pst
 // (server/police.json), whose yard holds its patrol cars (server/depots.json). There is none at the office.
@@ -78,9 +79,9 @@ export function lineOfSight(from,to,walls){
 // The walls taller than y whose bounding box overlaps the box around a and b.
 export function crossing(walls,a,b,y=-Infinity){
   const x0=Math.min(a.x,b.x)-.05,x1=Math.max(a.x,b.x)+.05,z0=Math.min(a.z,b.z)-.05,z1=Math.max(a.z,b.z)+.05
-  const out=[]
-  for(let i=0;i<walls.length;i++){
-    const w=walls[i]
+  const out=[],found=among(walls,x0,x1,z0,z1),n=found?found.length:0,from=found?walls.kept.length:0 // B1982: by the grid
+  for(let k=0,all=n+walls.length-from;k<all;k++){
+    const w=walls[k<n?found[k]:from+k-n]
     if(!(w.h>y))continue
     if(w.line){if(w.maxX>=x0&&w.minX<=x1&&w.maxZ>=z0&&w.minZ<=z1)out.push(w);continue}
     const r=Math.hypot(w.w,w.d)/2
