@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from '../public/vendor/three.module.min.js'
-import {SIZE,CELL,HALF,WALL,corner,moved,view,shaded,light,shifted,strength,patchLights} from '../public/wall-light-rules.js'
+import {due,AGAIN,SIZE,CELL,HALF,WALL,corner,moved,view,shaded,light,shifted,strength,patchLights} from '../public/wall-light-rules.js'
 import {sunDisc,sunWay} from '../public/clock.js'
 
 const box=(x,z,w,d,h,tint='#ff0000',flip)=>{const line=[[x-w/2,z-d/2],[x+w/2,z-d/2],[x+w/2,z+d/2],[x-w/2,z+d/2]];if(flip)line.reverse();return {line,h,face:{y:0,tint},minX:x-w/2,maxX:x+w/2,minZ:z-d/2,maxZ:z+d/2}}
@@ -39,4 +39,11 @@ test('the map moves by whole cells and keeps what both see',()=>{
 test('nothing at night, and the shader part goes in once behind its switch',()=>{
   assert.equal(strength(3,sunDisc(60).y),0);assert.equal(strength(2,sunDisc(780).y),2*WALL.gain)
   const s=patchLights(T.ShaderChunk.lights_fragment_begin);assert.equal(s.split('textureLod( wallLight').length,2);assert.ok(!/NaN|undefined/.test(s));assert.throws(()=>patchLights(''))
+})
+test('the fade is over in its time and takes a third of the sendings at most',()=>{
+  for(const dt of [1/120,1/60,1/38,1/10]){
+    let fade=0,waited=0,t=0,sent=0
+    while(fade<1&&t<3){t+=dt;waited+=dt;if(!due(waited,(1-fade)*AGAIN.fade))continue;fade=Math.min(1,fade+waited/AGAIN.fade+1e-9);waited=0;sent++}
+    assert.ok(t<=AGAIN.fade+dt*1.01,dt+' took '+t);assert.ok(sent<=Math.ceil(AGAIN.fade/AGAIN.step)+1,dt+' sent '+sent)
+  }
 })

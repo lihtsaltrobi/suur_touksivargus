@@ -11,7 +11,9 @@ export const SIZE=64,CELL=1.5,HALF=SIZE*CELL/2
 // far off its surface a pixel reads; sun: metres a house may stand towards the sun and still shade a wall.
 export const WALL={reach:12,part:3,high:12,behind:3,ahead:2.5,sun:90,gain:.75}
 // A new map after the player moved this far (metres) or the sun turned this much (degrees); it fades in over fade seconds.
-export const AGAIN={far:6,sun:2,fade:.8}
+export const AGAIN={far:6,sun:2,fade:.8,step:.06}
+// The fade goes in steps: the map is mixed and sent to the card for each, and a drive fades most of the time.
+export const due=(waited,left)=>waited>=AGAIN.step||waited>=left
 const TALL=64 // metres of height the fourth channel spans, from its base
 
 export const corner=(x,z)=>[Math.round(x/CELL)*CELL-HALF,Math.round(z/CELL)*CELL-HALF]

@@ -2,7 +2,7 @@
 // calls wallLit() every frame. The map is made on the processor, a little a frame, and goes into every lit material but
 // the walls' own: one read a pixel, no light, no pass and no draw call.
 import {T} from './art.js'
-import {SIZE,AGAIN,corner,moved,light,shifted,strength,head,patchLights} from './wall-light-rules.js'
+import {SIZE,AGAIN,due,corner,moved,light,shifted,strength,head,patchLights} from './wall-light-rules.js'
 import {G,testApi} from './game.js'
 
 const N=SIZE*SIZE*4,shown=new Uint8Array(N),was=new Uint8Array(N),next=new Uint8Array(N),sum=new Float32Array(SIZE*SIZE*5)
@@ -21,14 +21,16 @@ const at={on:true,job:null,last:null,next:null,fade:1,drawn:0,maxMs:0,ms:0,map:s
 // o: {way (clock.js sunWay), disc (sunDisc), sun (hex), power, game}, tier: 'ibl' or 'hemi' (skylight.js), eye: the camera's
 // place. The fade is in real seconds, as skylight.js has it.
 const now={x:0,z:0,way:null}
-let before=0
+let before=0,waited=0
 export function wallLit(o,tier,eye){
   const t0=performance.now(),dt=Math.min(.1,(t0-before)/1000);before=t0
   const k=at.on&&tier==='ibl'&&!o.game&&G.solids?.length?strength(o.power,o.disc.y):0
   colour.setHex(o.sun);wallSun.value.r=colour.r*k;wallSun.value.g=colour.g*k;wallSun.value.b=colour.b*k
   if(!k){at.job=at.last=null;return}
   if(at.fade<1){
-    at.fade=Math.min(1,at.fade+dt/AGAIN.fade)
+    waited+=dt
+    if(!due(waited,(1-at.fade)*AGAIN.fade))return
+    at.fade=Math.min(1,at.fade+waited/AGAIN.fade);waited=0
     for(let i=0;i<N;i++)shown[i]=was[i]+(next[i]-was[i])*at.fade
     map.needsUpdate=true;return
   }
@@ -44,6 +46,6 @@ export function wallLit(o,tier,eye){
   const [x,z]=corner(at.next.x,at.next.z)
   if(at.last)shifted(shown,corner(at.last.x,at.last.z),[x,z],was);else was.fill(0)
   shown.set(was);map.needsUpdate=true;wallAt.value.x=x;wallAt.value.y=z;wallAt.value.z=at.next.base
-  at.drawn++;at.job=null;at.last=at.next;at.fade=0
+  at.drawn++;at.job=null;at.last=at.next;at.fade=0;waited=0
 }
 testApi({wallLight:at})
