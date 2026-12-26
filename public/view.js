@@ -156,11 +156,13 @@ export const twilightSun=new T.Color(0xffad74)
 const tint=new T.Color()
 // The ring around the crosshair shows how far a shot may stray. It closes while aiming.
 export const cross=document.querySelector('#cross')
-let ring=-1
+let ring=-1,flies=null,scopes=null
 export function drawCross(){
   const exact=steady(),spread=w.game?.manifest.peaceful?0:strayNow(exact)+coneNow(exact)
-  document.body.classList.toggle('flying',copter.flying)
-  document.body.classList.toggle('scoped',exact&&!!gun().scope)
+  // B1982: written only when they change, here and in the hooks like it: the app's own page model works each write out anew.
+  const flying=!!copter.flying,scoped=!!exact&&!!gun().scope
+  if(flying!==flies)document.body.classList.toggle('flying',flies=flying)
+  if(scoped!==scopes)document.body.classList.toggle('scoped',scopes=scoped)
   const size=Math.round(spread/Math.tan(camera.fov*Math.PI/360)*innerHeight/2)
   if(size===ring)return
   ring=size
@@ -194,7 +196,7 @@ export function view(minutes,dt){
   // B1055: no snow or rain where the camera is inside a building (last frame's camera).
   // B1083: and in the coach's window seat, which sits under the coach's own roof.
   // B1465: under a roof, canopy or upper storey only the drops below it go, so it still rains past the edge.
-  const c=camera.position,sheltered=!!G.cabin||walled(G.solids||G.walls,c.x,c.y,c.z,inside)
+  const c=camera.position,sheltered=!!G.cabin||walled(nearby(G.solids||G.walls,c.x,c.z,1),c.x,c.y,c.z,inside)
   if(!w.game)refresh(roofs,[G.solids||G.walls,G.covers],c.x,c.z,time/1000)
   w.weather=updateWeather(seconds,p,!!w.game,sheltered,dt,c,roofAt)
   // Shadows fall where the camera is, and on the ground below a flying drone.

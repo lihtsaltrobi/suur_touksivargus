@@ -98,7 +98,9 @@ export function objects(){
   // B1465: canopies, awnings and shelter roofs one walks under; only rain and snow look at them.
   G.covers=w.game?[]:tileCovers(town.tiles.values())
   G.lids=w.game?[]:tileLids(town.tiles.values()) // B1751: the houses over a street, for the camera (view.js)
-  G.walls=wallsAt(G.solids,p.y+1.9).slice() // the others below add the ships' and gates' walls of this frame to it
+  const standing=wallsAt(G.solids,p.y+1.9)
+  G.walls=standing.slice() // the others below add the ships' and gates' walls of this frame to it
+  if(!w.game){G.walls.kept=standing;G.solids.kept=G.solids} // B1982: for shoulder.js nearby
   // B1529: in a room inside a house, or at its door, the houses round it give way to the room's own walls (interiors.js).
   // The facades keep their graffiti and bullet marks meanwhile (main.js): those look at the city's walls.
   G.cityWalls=G.walls

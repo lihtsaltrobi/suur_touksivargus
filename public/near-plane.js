@@ -3,6 +3,7 @@
 // the projection of the same frame. After every module has placed the camera (camera-blend.js 595), before the drawing.
 import {G,onFrame,testApi,p,w,camera,copter} from './game.js'
 import {inside} from './shapes.js'
+import {nearby} from './shoulder.js'
 import {firstPerson} from './first-person.js'
 import {active} from './cutscene.js'
 import {NEAR,nearFor} from './near-plane-rules.js'
@@ -10,6 +11,7 @@ import {NEAR,nearFor} from './near-plane-rules.js'
 const state={since:0},look={inside:true,body:0,blocked:false}
 function against(list,c){
   const {x,y,z}=c,r=NEAR.room
+  if(list?.kept)list=nearby(list,x,z,r*3) // B1982
   if(list)for(let i=0;i<list.length;i++){
     const b=list[i]
     // B1732: by its box or the circle round it first; only what is that near is measured.
