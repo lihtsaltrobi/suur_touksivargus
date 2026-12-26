@@ -63,3 +63,21 @@ test('B1016: on foot the way is the shortest one, over footpaths and against one
   assert.equal(Math.round(roadRoute(n,{x:900,z:0},{x:100,z:0},true).metres),800)
   assert.ok(ways[0].oneway,'the streets themselves stay one-way')
 })
+test('B1982: the street graph made in steps is the one made at once, and the nearest street the first of the nearest',async()=>{
+  const {graphing,nearest,plan}=await import('../public/taxi.js'),{joining,networking}=await import('../public/trip-rules.js'),{begin}=await import('../public/build-steps.js')
+  const ways=[];let seed=7;const r=n=>(seed=seed*16807%2147483647)%n
+  for(let i=0;i<900;i++){const x=r(40)*25,z=r(40)*25;ways.push({line:[[x,z],[x+25,z],[x+25,z+25*(r(3)-1)]],width:1+r(8),oneway:r(4)===0})}
+  const steps=job=>{let n=0;for(;;){begin();const {done,value}=job.next();n++;if(done)return [value,n]}}
+  const flat=g=>g.segments.map(s=>[s.a.x,s.a.z,s.b.x,s.b.z,s.oneway,s.len])
+  const [g]=steps(graphing(ways,.5)),once=graph(ways,.5);assert.deepEqual(flat(g),flat(once));assert.ok(g.segments.length>500)
+  assert.deepEqual(flat(steps(joining(g))[0]),flat(joined(once)))
+  // No street twice between the same two corners, whichever way it was sent.
+  const pairs=g.segments.map(s=>[[s.a.x,s.a.z].join(),[s.b.x,s.b.z].join()].sort().join('|'));assert.equal(new Set(pairs).size,pairs.length)
+  for(let i=0;i<200;i++){
+    const x=r(1000)+.3,z=r(1000)+.7,n=nearest(g,x,z);let least=Infinity,first=null
+    for(const s of g.segments){const dx=s.b.x-s.a.x,dz=s.b.z-s.a.z,f=Math.max(0,Math.min(1,((x-s.a.x)*dx+(z-s.a.z)*dz)/(s.len*s.len))),d=Math.hypot(x-(s.a.x+dx*f),z-(s.a.z+dz*f));if(d<least){least=d;first=s}}
+    assert.equal(n.s,first);assert.equal(n.d,least)
+  }
+  assert.deepEqual(plan(g,{x:10,z:10},{x:800,z:700})?.points,plan(once,{x:10,z:10},{x:800,z:700})?.points)
+  assert.equal(steps(networking(data))[0].edges.length,net.edges.length)
+})

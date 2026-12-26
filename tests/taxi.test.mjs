@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {fare,graph,nearest,plan,offset,follower,pace,depot,cruise,ride,charge,lane,touches,room,speedTo,unstick} from '../public/taxi.js'
+import {fare,graph,nearest,plan,offset,follower,pace,depot,cruise,ride,charge,lane,touches,room,speedTo,unstick,nodeKey} from '../public/taxi.js'
 
 // A square block with a long way round, a footpath shortcut and a cul-de-sac.
 const ways=[
@@ -17,8 +17,8 @@ test('fares start at €3 and add €1 per full 100 m',()=>{
 
 test('the street graph joins shared vertices and skips footpaths',()=>{
   const g=graph(ways)
-  assert.equal(g.nodes.get('0,0').links.length,2)
-  assert.equal(g.nodes.get('100,0').links.length,3)
+  assert.equal(g.nodes.get(nodeKey(0,0)).links.length,2)
+  assert.equal(g.nodes.get(nodeKey(100,0)).links.length,3)
   // The same way sent by two tiles adds no second edge, and near-equal vertices snap together.
   const twice=graph([...ways,{line:[[0,0],[100.04,0]],width:7}])
   assert.equal(twice.segments.length,g.segments.length)

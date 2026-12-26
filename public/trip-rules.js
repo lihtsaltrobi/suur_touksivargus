@@ -2,6 +2,7 @@
 // Pure geometry and search, tested in trip.test.mjs. Metres, world +z points south.
 
 import {plan} from './taxi.js'
+import {late,finish} from './build-steps.js'
 import {distanceText,farText} from './distance-rules.js'
 
 // Trunk, primary, secondary, tertiary, ferry: how much longer a metre feels.
@@ -13,13 +14,18 @@ const cell=2000
 export const unpack=flat=>{const line=[];let x=0,z=0;for(let i=0;i<flat.length;i+=2)line.push([x+=flat[i],z+=flat[i+1]]);return line}
 
 // data comes from /country, see tools/pack-country.mjs.
-export function network(data){
-  const links=[],grid=new Map(),edges=data.roads.map(([c,one,a,b,...flat])=>{
+export const network=data=>finish(networking(data))
+// B1982: in steps (build-steps.js): the whole country's roads took 75 ms in one frame.
+export function* networking(data){
+  const links=[],grid=new Map(),edges=[]
+  for(const [c,one,a,b,...flat] of data.roads){
     const line=unpack(flat);let len=0
     for(let i=1;i<line.length;i++)len+=Math.hypot(line[i][0]-line[i-1][0],line[i][1]-line[i-1][1])
-    return {c,one:!!one,a,b,line,len}
-  })
+    edges.push({c,one:!!one,a,b,line,len})
+    if(late())yield
+  }
   for(const e of edges){
+    if(late())yield
     (links[e.a]||=[]).push({e,to:e.b,ahead:true});(links[e.b]||=[]).push({e,to:e.a,ahead:false,more:against(e)})
     if(e.c===4)continue
     for(let i=1;i<e.line.length;i++){
@@ -139,14 +145,22 @@ export function wayTo({streets,net,loaded,foot=false,roads=null},at,goal){
 export const walks=ways=>ways.map(w=>w.oneway?{...w,oneway:false}:w)
 // The part of a street graph that hangs together: a courtyard path that joins nothing is no place to
 // start or end a walk.
-export function joined(g){
+export const joined=g=>finish(joining(g))
+// B1982: in steps, as taxi.js graphing().
+export function* joining(g){
   const part=new Map(),size=[]
   for(const n of g.nodes.values())if(!part.has(n)){
     const id=size.push(0)-1,todo=[n];part.set(n,id)
-    while(todo.length)for(const {to} of todo.pop().links)if(!part.has(to)){part.set(to,id);todo.push(to)}
+    while(todo.length){
+      if(late())yield
+      for(const {to} of todo.pop().links)if(!part.has(to)){part.set(to,id);todo.push(to)}
+    }
   }
+  yield
   for(const s of g.segments)size[part.get(s.a)]+=s.len
-  const main=size.indexOf(Math.max(...size))
+  yield
+  let main=0
+  for(let i=1;i<size.length;i++)if(size[i]>size[main])main=i
   return {nodes:g.nodes,segments:g.segments.filter(s=>part.get(s.a)===main)}
 }
 

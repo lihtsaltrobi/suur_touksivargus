@@ -5,6 +5,7 @@ import {takso,isBolt,taxiPaint,cabName,brand} from './bolt-rules.js'
 import {hailCar} from './hatch-art.js'
 import {dentTrim} from './dents.js'
 import {classicBody} from './cab-body.js'
+import {late,finish} from './build-steps.js'
 
 export const green=takso,lane=1.52,cruise=15
 // €3 to get in and €1 for every full 100 m driven. B1460: past 5 km the long-distance rate, €0.70 a km
@@ -13,20 +14,25 @@ export const fare=metres=>{const m=Math.max(0,metres);return m<=5000?3+Math.floo
 
 // Car-worthy streets as a graph. Vertices closer than a few centimetres are
 // one node, so the same street sent with two neighbouring tiles joins up.
-const snap=v=>Math.round(v*4)/4
-export function graph(ways,minWidth=4){
-  const nodes=new Map(),segments=[],seen=new Set()
+// B1982: the key is a number (a quarter of a metre a step), and whether two nodes are joined already is seen from their
+// links: the texts for both took most of the 40 ms the streets of nine tiles and the kilometre round them need.
+export const nodeKey=(x,z)=>Math.round(x*4)*16777216+Math.round(z*4)
+export const graph=(ways,minWidth=4)=>finish(graphing(ways,minWidth))
+// The same in steps (build-steps.js), for one that is not needed at once.
+export function* graphing(ways,minWidth=4){
+  const nodes=new Map(),segments=[]
   const node=([x,z])=>{
-    const k=snap(x)+','+snap(z)
-    if(!nodes.has(k))nodes.set(k,{k,x,z,links:[]})
-    return nodes.get(k)
+    const k=nodeKey(x,z);let n=nodes.get(k)
+    if(!n)nodes.set(k,n={x,z,links:[]})
+    return n
   }
+  const joined=(a,b)=>{for(const l of a.links)if(l.to===b)return true;return false}
   for(const {line,width,oneway} of ways){
     if(!(width>=minWidth))continue
+    if(late())yield
     for(let i=1;i<line.length;i++){
       const a=node(line[i-1]),b=node(line[i])
-      if(a===b||seen.has(a.k+'|'+b.k)||seen.has(b.k+'|'+a.k))continue
-      seen.add(a.k+'|'+b.k)
+      if(a===b||joined(a,b))continue
       const len=Math.hypot(b.x-a.x,b.z-a.z)
       a.links.push({to:b,len,one:!!oneway});b.links.push({to:a,len,one:!!oneway,wrong:!!oneway});segments.push({a,b,len,oneway:!!oneway})
     }
@@ -35,8 +41,15 @@ export function graph(ways,minWidth=4){
 }
 // The closest point on any street, with how far along its segment it lies.
 export function nearest({segments},x,z){
-  let best=null
-  for(const q of streetPoints(segments,x,z))if(!best||q.d<best.d)best=q
+  // B1982: numbers only till the nearest is known: there are ten to twenty thousand to go through.
+  let best=null,least=Infinity,near=Infinity
+  for(let i=0;i<segments.length;i++){
+    const s=segments[i],{a,b,len}=s,dx=b.x-a.x,dz=b.z-a.z
+    const f=Math.max(0,Math.min(1,((x-a.x)*dx+(z-a.z)*dz)/(len*len))),X=a.x+dx*f,Z=a.z+dz*f
+    if((x-X)*(x-X)+(z-Z)*(z-Z)>near)continue
+    const d=Math.hypot(x-X,z-Z) // as streetPoints: of two that meet at a corner the same one
+    if(d<least){least=d;near=d*d*1.000001+1e-9;best={s,f,x:X,z:Z,d}}
+  }
   return best
 }
 function* streetPoints(segments,x,z){
