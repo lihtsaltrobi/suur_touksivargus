@@ -13,6 +13,7 @@ import {gate,most,patience,shadeKind} from './patient-rules.js'
 import {isWebGPU} from './renderer-rules.js'
 import {gpuPatient} from './gpu-patient.js'
 import {standIn,hasStandIn} from './stand-in.js'
+import {straight} from './straight.js'
 import {G,testApi} from './game.js'
 
 const refused={},shown=new WeakSet()
@@ -35,6 +36,7 @@ function shader(material,object,geometry){
 // shadows(): called when a shadow left out earlier can be drawn, for the maps that are kept (csm.js).
 export function patient(renderer,scene,shadows=()=>{}){
   if(isWebGPU(renderer))return gpuPatient(renderer,scene,shadows,stats)
+  straight(renderer) // B1982: innermost: what comes here is drawn
   const gates=gate(),draw=renderer.renderBufferDirect
   let asking=false,shade=false,hooked=null,frame=-1,fresh=0,again=false
   // Every program three.js makes goes on this list; after a lost context there is a new list.
