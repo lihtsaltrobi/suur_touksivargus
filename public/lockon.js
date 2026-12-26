@@ -105,10 +105,10 @@ onFrame(166,dt=>{
 // The marker: four corners round the target's chest, drawn after the frame so it sits where the target is drawn.
 onDrawn(520,()=>{
   if(!marker)return
-  if(!lock||suspended||ui.modal){marker.hidden=true;return}
+  if(!lock||suspended||ui.modal){if(!marker.hidden)marker.hidden=true;return}
   v.set(lock.x,lock.y+1.1,lock.z).project(camera)
-  if(v.z>1){marker.hidden=true;return}
-  marker.hidden=false
+  if(v.z>1){if(!marker.hidden)marker.hidden=true;return}
+  if(marker.hidden)marker.hidden=false
   marker.dataset.level=level
   const size=Math.max(22,Math.min(64,900/Math.max(lock.d,1)))
   marker.style.width=marker.style.height=size.toFixed(0)+'px'

@@ -438,7 +438,7 @@ export function mapView(w,city,plugins,toast){
     let tags=0;const edge=[]
     for(const {manifest:m} of plugins){
       const pos=local(...m.at),u=X(pos.x,pos.z),v=Y(pos.x,pos.z)
-      if(!large){pin(c,u,v,m,'',13);continue}
+      if(!large){if(u>-20&&u<W+20&&v>-20&&v<H+20)pin(c,u,v,m,'',13);continue} // B1982: most are kilometres off the minimap
       const e=rim(u-W/2,v-H/2,W/2-34,H/2-34,box)
       if(e.inside){
         c.font='900 16px DM';const tw=c.measureText(m.name).width+8,left=u>W*.75,lx=left?u-20-tw/2:u+20+tw/2

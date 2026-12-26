@@ -111,7 +111,7 @@ function say(words,cls=''){
 }
 function guide(){
   if(!strip){strip=make('gliderStrip');strip.innerHTML='<i aria-hidden="true">➤</i><span></span><b></b>'}
-  const on=!!mine?.was;strip.hidden=!on
+  const on=!!mine?.was;if(strip.hidden===on)strip.hidden=!on
   if(!on)return
   const run=mine.run,last=run.next>=R.gates.length,q=last?R.mark:R.gates[run.next][0],[i,s,b]=strip.children
   const want=Math.atan2(p.x-q.x,p.z-q.z),turn=Math.atan2(Math.sin(want-p.a),Math.cos(want-p.a)),far=Math.round(Math.hypot(q.x-p.x,q.z-p.z))

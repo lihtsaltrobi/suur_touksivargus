@@ -35,7 +35,7 @@ test('B1174 only real key presses pass through the scheme, before every other li
   assert.match(k,/for\(const type of \['keydown','keyup'\]\)window\.addEventListener\(type,e=>\{\r?\n  if\(!e\.isTrusted\|\|/)
   assert.ok(k.indexOf("window.addEventListener(type")<k.indexOf('onSetup(()=>'),'added as the module loads, before onSetup listeners')
   assert.ok(f.indexOf("import './key-scheme.js'")>0)
-  assert.ok(read('hud.js').includes('const g=glyph(prompt?.[0]);kbd.textContent=g!==prompt?.[0]?g:shown(g)'))
+  assert.ok(read('hud.js').includes("const g=glyph(prompt?.[0]),mark=prompt?String(g!==prompt[0]?g:shown(g)):''"))
   const c=read('controls.js')
   assert.ok(c.includes('map.get(logical(scheme.map,code))')&&c.includes('physical(scheme.map,k0)||k0')&&c.includes('export function redraw()'))
 })

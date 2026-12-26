@@ -96,12 +96,15 @@ export function announce({title,line='',city=''}){
 }
 // The objective: open for a moment when it is new, then a chip beside the minimap on a phone (a tap opens it again)
 // and a smaller line on a computer. Something to do at once stays open.
+// B1982: a property of an element, written only when it is another: this runs eleven times a second.
+const put=(el,name,v)=>{if(el[name]!==v)el[name]=v}
 function drawGoal(n=notes.shown){
   const el=$('objective'),small=$('goal'),phone=touch(),now=urgent(goal)
   open=phone?n?.kind==='goal'||now&&!n:open
-  el.hidden=!goal||phone&&!open
-  el.classList.toggle('calm',!phone&&!open&&!now)
-  small.hidden=!goal||!phone||open
+  put(el,'hidden',!goal||!!phone&&!open)
+  const quiet=!phone&&!open&&!now
+  if(el.classList.contains('calm')!==quiet)el.classList.toggle('calm',quiet)
+  put(small,'hidden',!goal||!phone||!!open)
   const short=chip(goal)
   if(small.textContent!==short)small.textContent=short
 }
@@ -223,6 +226,7 @@ export function hud(w,city,plugins){
   }
   // B1967: a window over the game; a question asked in the world is none: one walks and looks on.
   const still=()=>{for(const d of dialogs)if(d.open)return true;return false}
+  let asked=[null,null],online=null // what the prompt and the light last said
   return {key(k){if(!still()&&answerKey(k))return true;if(choosing(k))return true;if(k==='KeyM')view.open();if(k==='KeyC')$('looks').click();if(k==='KeyH')$('keys').click();if(k==='KeyV')toggle();if(k==='KeyN')music.cycle()},
     get modal(){return still()||asking()},
     get still(){return still()},
@@ -420,7 +424,7 @@ export function hud(w,city,plugins){
     },
     update(prompt,objective,minutes,brief){
       const time=clockText(minutes)
-      $('clock').title=w.game?'City time':w.weather
+      put($('clock'),'title',String(w.game?'City time':w.weather))
       if($('clock').textContent!==time)$('clock').textContent=time
       label('cash','€ '+(purse.ready||!w.net?.online?stats.money:'…')) // B1496: until the server's purse arrives
       label('health',Math.floor(stats.health)) // B1664: the slow heal on its own is fractional
@@ -436,14 +440,19 @@ export function hud(w,city,plugins){
       const boost=boostLeft(w.boostUntil,performance.now()),boostText=boost?'⚡ '+boost+' s':''
       if($('boost').textContent!==boostText){$('boost').textContent=boostText;$('boost').hidden=!boost}
       label('mode',w.game?.manifest.name||(p.changing?'☮ '+Math.max(0,Math.ceil((p.changing-net.now())/1000))+' s':p.chill?'☮ Rahulik':'Free roam'))
-      $('light').style.background=net.online?'#59f7ac':'#ff7166'
+      if(online!==net.online)$('light').style.background=(online=net.online)?'#59f7ac':'#ff7166'
       label('online',net.online?(net.players.length||1)+' online':'Reconnecting')
       const pos=center()
       label('street',city.street(pos.x,pos.z))
       // Plugin labels may contain player names, so build the prompt from text nodes.
-      const kbd=document.createElement('kbd');const g=glyph(prompt?.[0]);kbd.textContent=g!==prompt?.[0]?g:shown(g) // B1591: the pad's mark while one is connected; B1174: else the player's own key
-      $('prompt').replaceChildren(...prompt?[kbd,' '+prompt[1]]:[])
-      $('prompt').classList.toggle('gone',!!prompt&&!hinted(prompt,brief,performance.now()/1000)) // B1759
+      const g=glyph(prompt?.[0]),mark=prompt?String(g!==prompt[0]?g:shown(g)):'',said=prompt?' '+prompt[1]:'' // B1591: the pad's mark while one is connected; B1174: else the player's own key
+      if(asked[0]!==mark||asked[1]!==said){
+        asked=[mark,said]
+        const kbd=document.createElement('kbd');kbd.textContent=mark
+        $('prompt').replaceChildren(...prompt?[kbd,said]:[])
+      }
+      const gone=!!prompt&&!hinted(prompt,brief,performance.now()/1000) // B1759
+      if($('prompt').classList.contains('gone')!==gone)$('prompt').classList.toggle('gone',gone)
       showGoal(objective)
     },
     updateMap(){

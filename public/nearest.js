@@ -53,10 +53,10 @@ onSetup(()=>{
 onDrawn(521,()=>{
   if(!marker)return
   const m=marked
-  if(!m||!G.action||m.action!==G.action||w.game||ui.modal){marker.hidden=true;return}
+  if(!m||!G.action||m.action!==G.action||w.game||ui.modal){if(!marker.hidden)marker.hidden=true;return}
   const q=v.set(m.x,m.y+.6,m.z).project(camera)
-  if(q.z>1){marker.hidden=true;return}
-  marker.hidden=false
+  if(q.z>1){if(!marker.hidden)marker.hidden=true;return}
+  if(marker.hidden)marker.hidden=false
   const d=Math.hypot(m.x-p.x,m.z-p.z),size=Math.max(18,Math.min(48,520/Math.max(d,1)))
   marker.style.width=marker.style.height=size.toFixed(0)+'px'
   marker.style.transform='translate('+((q.x+1)/2*innerWidth).toFixed(1)+'px,'+((1-q.y)/2*innerHeight).toFixed(1)+'px) translate(-50%,-50%)'
