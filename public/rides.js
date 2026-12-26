@@ -429,16 +429,15 @@ const near=(o,p,d)=>distance(o,p)<d
 // rolling on without them (B1809, rollaway.js).
 export function around(p,peace){
   const traffic=[],walkers=[]
-  for(const t of town.tiles.values()){
-    for(const car of t.cars){
-      const {actor,type,stolen}=car
-      if(stolen||Math.abs(actor.position.x-p.x)>=10)continue // B1732: most of them, before anything is measured
-      if(near(actor.position,p,10))traffic.push({type,...actor.position,a:actor.rotation.y,speed:car.crash?0:car.speed||0,car}) // B1147: car, to shove it
-    }
-    for(const o of t.walkers){
-      const {actor,id}=o,at=talk.where(o) // B1811: one who stopped (talk.js) is hit where they stand
-      if(Math.abs(at.x-p.x)<9&&near(at,p,9)&&!reactions.get(id)?.hard&&actor.visible&&grown(o))walkers.push({id,x:at.x,y:at.y,z:at.z})
-    }
+  // B1982: those on the map (traffic-turns.js), not all of the tiles': the others wait far away.
+  for(const car of town.about.cars){
+    const {actor,type,stolen}=car
+    if(stolen||Math.abs(actor.position.x-p.x)>=10)continue // B1732: most of them, before anything is measured
+    if(near(actor.position,p,10))traffic.push({type,...actor.position,a:actor.rotation.y,speed:car.crash?0:car.speed||0,car}) // B1147: car, to shove it
+  }
+  for(const o of town.about.walkers){
+    const {actor,id}=o,at=talk.where(o) // B1811: one who stopped (talk.js) is hit where they stand
+    if(Math.abs(at.x-p.x)<9&&near(at,p,9)&&!reactions.get(id)?.hard&&actor.visible&&grown(o))walkers.push({id,x:at.x,y:at.y,z:at.z})
   }
   for(const piece of town.transit.pieces())if(near(piece,p,10))traffic.push(piece)
   for(const {o,type,speed} of motorcadeCars())if(near(o.position,p,10))traffic.push({type,...o.position,a:o.rotation.y,speed}) // B1918

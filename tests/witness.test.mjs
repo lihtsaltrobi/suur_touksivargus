@@ -52,6 +52,6 @@ test('a car that keeps driving at somebody it bumped knocks them down, a single 
 test('a car hits one who stopped where they stand, not on the route they left (B1811)',()=>{
   const read=f=>readFileSync(new URL('../public/'+f,import.meta.url),'utf8')
   assert.ok(read('talk.js').includes('h.at={x:q.x,y:a.position.y,z:q.z}'))
-  assert.ok(read('talk.js').includes('where(o){return held.get(o.id)?.at||o.actor.position}'))
+  assert.ok(read('talk.js').includes('where(o){return held.size?held.get(o.id)?.at||o.actor.position:o.actor.position}'))
   assert.ok(read('rides.js').includes('at=talk.where(o)'))
 })

@@ -8,7 +8,7 @@ test('B1837 the stop lines and the sirens\' boxes of the last look go to every f
   const body=src.slice(src.indexOf('  if(time<litAt'),src.indexOf('  if(time<next&&time>next-2)return'))
   assert.ok(body.length>100)
   let looks=0
-  const run=new Function('S','time','obstacles','boxes','lights','signal','jam',`const {lines,claims}=S,LIT=.1,tiles=null,minutesAt=null,weekend=false,from=obstacles.length;let litAt=S.litAt
+  const run=new Function('S','time','obstacles','boxes','lights','signal','jam',`const {lines,claims}=S,LIT=.1,tiles=null,about=null,minutesAt=null,weekend=false,from=obstacles.length;let litAt=S.litAt
 ${body}
 S.litAt=litAt`)
   const S={litAt:-1,lines:[],claims:[]},signal={lights:1},jam={}

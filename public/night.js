@@ -164,6 +164,16 @@ function lampsAbout(cam){
     if(d<reach*reach){const o=spare[about.length]??={l:null,d:.5,seed:.5};o.l=l;o.seed=own(l[0],l[2]);o.d=Math.sqrt(d);about.push(o)}
   }
 }
+// How far the other lamps of the list within reach of lamp l are, those over or under it left out.
+const gaps=[],LAYS=2
+function others(list,l,reach){
+  gaps.length=0
+  for(let i=0;i<list.length;i++){
+    const o=list[i].l;if(o===l||Math.abs(o[1]-l[1])>=4)continue
+    const d=Math.hypot(o[0]-l[0],o[2]-l[2]);if(d<reach)gaps.push(d)
+  }
+  return gaps
+}
 function street(minutes){
   dark=deep(daylightAt(minutes))
   count=lit=0;under.level=0;under.canopy=false;nearLamps.length=0
@@ -176,7 +186,7 @@ function street(minutes){
     for(let i=0;i<about.length&&about[i].d<far;i++)list.push(about[i])
   }
   facers.turn(camera.quaternion)
-  let nearest=9
+  let nearest=9,fresh=0
   for(let i=0;i<list.length;i++){
     const l=list[i].l,x=l[0]-p.x,z=l[2]-p.z,d=Math.sqrt(x*x+z*z)
     if(d<nearest){nearest=d;under.at.set(l[0],l[1],l[2]);under.level=lampLevel(minutes,list[i].seed)*Math.min(1,(9-d)/3)}
@@ -199,11 +209,15 @@ function street(minutes){
     // Laid on the slope of the ground under the lamp.
     // Asking for the ground is slow, so each lamp remembers it for a few seconds.
     let lay=laid.get(l)
-    if(!lay||G.elapsed>lay.until){
+    // B1982: a few in a picture, the nearest first: driving, several came within reach at once and their ground cost 3 ms. One
+    // whose turn it is not yet keeps the pool it has; a new one over 60 m off lights the ground a few pictures later.
+    if((!lay||G.elapsed>lay.until)&&(fresh<LAYS||!lay&&d<60)){
+      fresh++
       const r=5,ex=(floor(x+r,z)-floor(x-r,z))/(2*r),ez=(floor(x,z+r)-floor(x,z-r))/(2*r)
       size.set(-ex,1,-ez).normalize();turn.setFromUnitVectors(at.set(0,0,1),size)
-      lay={m:new T.Matrix4().compose(at.set(x,floor(x,z)+.14,z),turn,size.set(poolSize(dark,l[3]),poolSize(dark,l[3]),1)),share:alone(list.filter(o=>o.l!==l&&Math.abs(o.l[1]-y)<4).map(o=>Math.hypot(o.l[0]-x,o.l[2]-z)).filter(d=>d<crowd(l[3])),crowd(l[3])),until:G.elapsed+4+own(z,x)*3,keep:lay?.keep??keeper(),wet:lay?.wet,way:NaN,stretch:0,shift:0};lay.keep.fixed=false;laid.set(l,lay)
+      lay={m:new T.Matrix4().compose(at.set(x,floor(x,z)+.14,z),turn,size.set(poolSize(dark,l[3]),poolSize(dark,l[3]),1)),share:alone(others(list,l,crowd(l[3])),crowd(l[3])),until:G.elapsed+4+own(z,x)*3,keep:lay?.keep??keeper(),wet:lay?.wet,way:NaN,stretch:0,shift:0};lay.keep.fixed=false;laid.set(l,lay)
     }
+    if(!lay)continue
     if(l[5])continue // B1782: over a bridge's narrow deck a pool would hang in shreds; the lamp still lights what is round it
     const mine=x===under.at.x&&z===under.at.z&&!simple()&&!under.looped?1-.45*under.level:1
     let m=lay.m

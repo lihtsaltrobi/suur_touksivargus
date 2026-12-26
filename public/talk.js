@@ -237,7 +237,7 @@ export function talker({w,town,camera,reactions,markers=[],ui}){
     },
     // B1811: where walker o stands as everyone sees it. Until update() has run in a frame, the actor of one stopped here
     // is back on its shared route (city.js), metres away, so a car drove straight through it.
-    where(o){return held.get(o.id)?.at||o.actor.position},
+    where(o){return held.size?held.get(o.id)?.at||o.actor.position:o.actor.position},
     get chat(){return chat},get ended(){return ended},choose,held
   }
   if(globalThis.location?.search==='?test')globalThis.talk=api
