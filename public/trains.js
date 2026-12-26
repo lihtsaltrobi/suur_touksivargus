@@ -57,7 +57,8 @@ onFrame(202,()=>{
   for(const train of list)carsOf(train).forEach((c,i)=>{
     const d=distance(c)
     if(d>sight)return
-    c.y=c.ends.map(bed)
+    // B1982: the bed under a car that stands is asked for once a second, or when the ground is another.
+    if(!c.y||c.of!==town.ground||!(G.elapsed-c.asked<1)||c.y.includes(undefined)){c.y=c.ends.map(bed);c.of=town.ground;c.asked=G.elapsed}
     if(c.y.includes(undefined))return
     draw(train.id+':'+i,train,c,lit,d)
     if(d<70){

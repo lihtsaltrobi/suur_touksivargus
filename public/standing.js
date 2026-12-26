@@ -39,6 +39,25 @@ export function standing(heightAt){
     return height
   }
 }
+// B1982: the heights last asked for, by the exact spot and height they were asked from: a dozen modules ask for the ground
+// under the player in every frame, and whoever stands still asks the same again in the next. ask(x,z,y): the height;
+// ground(): the count that is another one once any tile's ground is; forget(): all of them, now and then (city.js).
+const SLOTS=1024,ANY=-1e300 // ANY: asked without a height of one's own
+export function recent(ask,ground){
+  const kept=new Float64Array(SLOTS*4).fill(NaN)
+  let count=NaN
+  const height=(x,z,y)=>{
+    const now=ground(),from=y??ANY
+    if(now!==count){count=now;kept.fill(NaN)}
+    const i=((Math.imul(x*512|0,73856093)^Math.imul(z*512|0,19349663)^Math.imul(from*64|0,83492791))>>>9&SLOTS-1)*4
+    if(kept[i]===x&&kept[i+1]===z&&kept[i+2]===from)return kept[i+3]
+    const h=ask(x,z,y)
+    kept[i]=x;kept[i+1]=z;kept[i+2]=from;kept[i+3]=h
+    return h
+  }
+  height.forget=()=>{count=NaN}
+  return height
+}
 // How it lies there (ground-contact-rules.js lie), from the four heights under it: at(x,z) asks one.
 export function lying(lie){
   let ground=-1,x=NaN,z=NaN,yaw=NaN,from=NaN,lies=null

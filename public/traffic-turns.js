@@ -31,8 +31,9 @@ export const BELOW=-50
 export function onMap(tiles,out){
   const {walkers,cars}=out;walkers.length=cars.length=0
   for(const t of tiles){
-    for(let i=0;i<t.walkers.length;i++){const o=t.walkers[i];if(!(o.actor.position.y<BELOW))walkers.push(o)}
-    for(let i=0;i<t.cars.length;i++){const c=t.cars[i];if(!(c.actor.position.y<BELOW))cars.push(c)}
+    // B1982: hid, off (road-art.js): put there by their step; over half of them all, not looked up one by one.
+    for(let i=0;i<t.walkers.length;i++){const o=t.walkers[i];if(!o.hid&&!(o.actor.position.y<BELOW))walkers.push(o)}
+    for(let i=0;i<t.cars.length;i++){const c=t.cars[i];if(!(c.off&&!c.pursuit&&!c.crash)&&!(c.actor.position.y<BELOW))cars.push(c)}
   }
   return out
 }

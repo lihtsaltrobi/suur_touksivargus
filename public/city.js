@@ -52,7 +52,7 @@ import {onYard} from './fuel-yard-rules.js'
 import {fleet,platforms} from './buses.js'
 import {spot,owns} from './venues.js'
 import {T,group,cyl,orb,sign,ink,batching,dispose} from './art.js'
-import {serials,changedBy,tileKey} from './standing.js'
+import {serials,changedBy,tileKey,recent} from './standing.js'
 import {freeze,hold,clearOut} from './freeze.js'
 import {choose,begun,standing,allowance,arrival,AHEAD,REACH} from './tile-build-rules.js'
 import {plinthOf,footprintSamples} from './contact-rules.js'
@@ -352,7 +352,8 @@ export function city(root,plugins,warm=()=>()=>true){
     return view.intersectsSphere(ball)
   }
   // Routes may leave their own tile, so traffic asks whichever tile is under it.
-  const heightAt=(x,z,y,heading)=>current(x,z)?.height(x,z,y,heading)||0 // B958: a heading where it starts out
+  const lately=recent((x,z,y)=>current(x,z)?.height(x,z,y)||0,()=>walls.ground) // B1982
+  const heightAt=(x,z,y,heading)=>heading===undefined?lately(x,z,y):current(x,z)?.height(x,z,y,heading)||0 // B958: a heading where it starts out
   // B1010: what a walker cannot pass: the houses, fences and stalls of every loaded tile, not posts and
   // not what hangs overhead. Only a few walkers a frame plan their way, so a new tile causes no hitch.
   // B1385: after a change only those near it plan again, and far fewer a frame once the game has got going.
@@ -753,8 +754,8 @@ export function city(root,plugins,warm=()=>()=>true){
   const fallen=new Map()
   // Burned pump islands, by id, with the time they are back in service.
   const burned=new Map()
-  let clock=0
-  const traffic=turns((t,e)=>fault(t,'liikleja',e)),about={walkers:[],cars:[]} // B1674
+  let clock=0,forgot=NaN
+  const traffic=turns((t,e)=>fault(t,'liikleja',e)),about={walkers:[],cars:[]},here=[about] // B1674
   const pumps=id=>[...tiles.values()].flatMap(t=>t.pumps).filter(q=>q.id===id)
   // Whether a trolley wire runs within r metres of a point.
   const wires=(x,z,r)=>(current(x,z)?.details||[]).some(([kind,a,b,u,v])=>kind==='wire'&&distance([[a,b],[u,v]],x,z)<r)
@@ -764,7 +765,7 @@ export function city(root,plugins,warm=()=>()=>true){
   const tramAt=(x,z,y)=>{const t=current(x,z);return t?tramHeight(t,x,z,y)||0:0}
   const transit=fleet(root,heightAt,wires,railAt,tramAt)
   const movers=[]
-  return {root,tiles,current,transit,movers,about,build(ms){if(owed){owed=false;construct(playerX,playerZ,undefined,ms)}},get ground(){return walls.ground},seen:watched,rush(on){rushing=!!on},sharing(on){sharing=on;return !!building&&!building.waiting},water:(x,z,least)=>swims(current(x,z),x,z,least),waterAt:(x,z)=>waterLevel(current(x,z),x,z),height:(x,z,y)=>current(x,z)?.height(x,z,y)||0,
+  return {root,tiles,current,transit,movers,about,build(ms){if(owed){owed=false;construct(playerX,playerZ,undefined,ms)}},get ground(){return walls.ground},seen:watched,rush(on){rushing=!!on},sharing(on){sharing=on;return !!building&&!building.waiting},water:(x,z,least)=>swims(current(x,z),x,z,least),waterAt:(x,z)=>waterLevel(current(x,z),x,z),height:lately,
     steal(id){
       stolen.add(id)
       for(const t of tiles.values())for(const car of t.cars)if(car.id===id&&!car.stolen){car.stolen=true;dispose(car.actor)}
@@ -801,6 +802,7 @@ export function city(root,plugins,warm=()=>()=>true){
       const i=Math.round(x/300),j=Math.round(z/300)
       const initial=!tiles.size
       clock=time;playerX=x;playerZ=z
+      if(!(Math.abs(time-forgot)<.5)){forgot=time;lately.forget()} // what may change the ground without a word: the season's ice
       if(camera?.isPerspectiveCamera){
         camera.updateMatrixWorld()
         view.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
@@ -845,7 +847,7 @@ export function city(root,plugins,warm=()=>()=>true){
         })
       }
       walls.left=performance.now()<calm?4:1
-      trafficObstacles(obstacles,carPool,players,tiles.values())
+      trafficObstacles(obstacles,carPool,players,here) // B1982: who was on the map after the last frame's moves, not all of the tiles' again
       // Buses and trams first, so traffic makes room for where they are this frame (B1001).
       transit.update(x,z,time)
       for(const v of transit.live)v.g.visible=!!v.rider||!!current(v.x,v.z)?.built // B1879: no bus before its street

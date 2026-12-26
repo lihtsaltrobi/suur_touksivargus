@@ -46,7 +46,7 @@ import {walkers as crowdOn,busy as tileBusy,finn as finnish,dress as finnLook,in
 import {spot as busyAt,peak,walkersFor,extraFor} from './throng-rules.js'
 import {crowd} from './throng.js'
 import {G} from './game.js'
-import {rests} from './lod-rules.js'
+import {rests,RESTFAR} from './lod-rules.js'
 import {archLot,place as archSite} from './song-arch.js'
 import {covered} from './balta.js'
 import {stub} from './loco.js'
@@ -337,7 +337,7 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
           const crossSeed=mate?mate.seed:seed
           const plan=()=>{planned=walls.version;const wall=wallAt=walls.along(legs);blockedAt=walking.guard(legs,wall,t.crossWalks);const way=walking.plan(legs,{wall,crossings:t.crossWalks,seed:crossSeed,onRoad:surface.under});path=way&&sampler(way,speed)}
           if(walk)actor.visible=false
-          let skipped=0
+          let skipped=0,afar=false // afar: over RESTFAR and a little more from the player when it last moved on (B1982)
           // B1921: for shared-cars.js: where the car is on its own route, in seconds along it, how far beside its lane, and
           // how fast; now(t) what this page's own simulation has, spot(t) the place of one that is off the road.
           const clockAt=time=>time-held+offset/speed
@@ -347,6 +347,8 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
               return {t:time,u:((u%path.seconds)+path.seconds)%path.seconds,v,l:aside+(car.mv.shift||0),f:(off?HID:0)|(car.mv.sig<0?LEFT:car.mv.sig>0?RIGHT:0)}
             }}
           const tick=(time,px,pz,obstacles,horn,boxes,players)=>{
+            // B1982: most of the traffic is out of the picture and rests: asked first, of nothing but itself.
+            if(afar&&last!==null&&actor.userData.unseen===true&&rests(G.quality,true,Infinity,time-last,skipped,G.halved)){skipped++;return}
             if(car.pursuit||car.stolen)return
             // B1193: a car in an accident stands where accident.js puts it, and comes back into the traffic out of view.
             if(car.crash&&(car.mv.sig||car.mv.shift))settle(car) // B1191: no blinking, back in its lane
@@ -356,13 +358,13 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
             if(!walk&&car.on===false){if(!car.off){car.off=true;car.speed=0;car.queued=false;settle(car);actor.position.set(5e5,-60,0)}last=null;return true} // B1674: true: nothing to do till it is sent out (traffic-turns.js)
             if(car.off){car.off=false;car.entering=!car.led?.show}
             // A shot walker lies as a body for a while and is hidden here meanwhile.
-            if(walk&&fallen.has(id)){
+            if(walk&&fallen.size&&fallen.has(id)){
               if(time<fallen.get(id)){actor.visible=false;return}
               fallen.delete(id);actor.visible=!!path
             }
             // B1475: indoors at this hour (throng.js): off the map, its route and its clock run on.
-            if(walk&&rec.on===false&&!rec.talking){if(!away){away=true;actor.visible=false;actor.position.set(5e5,-60,0)}return true}
-            if(away){away=false;actor.visible=!!path}
+            if(walk&&rec.on===false&&!rec.talking){if(!away){away=rec.hid=true;actor.visible=false;actor.position.set(5e5,-60,0)}return true}
+            if(away){away=rec.hid=false;actor.visible=!!path}
             if(walk&&planned!==walls.version&&walls.left>0&&!rec.talking){ // B1837: looked at only while a turn is left
               if(!walls.stale(legs,planned))planned=walls.version
               else if(walls.turn()){plan();actor.visible=!!path}
@@ -518,16 +520,19 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
             }
             // A car between two trips waits far off the map, where nobody can meet or steal it, and
             // does not start again in front of the player.
+            const metres=px===undefined?0:Math.hypot(px-X,pz-Z) // B1982: from the player, once for all below
+            afar=!rec.talking&&(gone||metres>RESTFAR+5)
             if(gone){up=-Infinity;if(!walk)settle(car);actor.position.set(X+5e5,-60,Z);return}
             // B1419: from the height it stood at, so traffic under a bridge stays on the road below. B958: starting out (or
             // back from a trip) on the deck it heads along, else on the ground, so none pops onto a viaduct it passes under.
-            const slack=px===undefined?0:slackAt(Math.hypot(px-X,pz-Z))
+            // B1982: out of the picture there it stands on one answer as long as one far off.
+            const slack=afar&&actor.userData.unseen===true?1.2:slackAt(metres)
             up=footing(walls.raised.of(X,Z),X,Z,up,heading,slack);actor.position.set(X,up+.08,Z)
             const yaw=heading+Math.PI-(walk?0:turn+car.mv.yaw)
             if(rec.fright&&fright)actor.rotation.y=fright.look?facing(X,Z,fright.x,fright.z):fright.back?heading:yaw // B1180
-            else if(walk||px!==undefined&&Math.hypot(px-X,pz-Z)>=160)actor.rotation.y=yaw
+            else if(walk||metres>=160)actor.rotation.y=yaw
             // B1142: a car near the player stands on its four wheels, pitched and rolled with the ground (ground-contact-rules.js).
-            if(!walk&&(px===undefined||Math.hypot(px-X,pz-Z)<160)){const g=lies(walls.raised.of(X,Z),type,X,Z,yaw,up,wheelAt,slack);car.pitch=easeTilt(car.pitch,g.pitch,dt);car.roll=easeTilt(car.roll,g.roll,dt);actor.rotation.set(car.pitch,yaw,car.roll,'YXZ')}
+            if(!walk&&metres<160){const g=lies(walls.raised.of(X,Z),type,X,Z,yaw,up,wheelAt,slack);car.pitch=easeTilt(car.pitch,g.pitch,dt);car.roll=easeTilt(car.roll,g.roll,dt);actor.rotation.set(car.pitch,yaw,car.roll,'YXZ')}
             // B1176: stopped by its habit, as its role lets it (B1197 rec.role): a window on the houses' side, found once a stop.
             const pausing=walk&&!fright&&!rec.talking&&!rec.kerb?restInto(time,habit):-1,doing=pausing>=0?habitShown(habit.kind,rec.role):null
             if(doing==='window'){
