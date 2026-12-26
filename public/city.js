@@ -856,7 +856,7 @@ export function city(root,plugins,warm=()=>()=>true){
       const boxes=transit.boxes()
       throngs(tiles.values(),time,x,z) // B1475: which street walkers are out now
       jams(tiles,time,x,z,obstacles,watched,boxes) // B1192: the red lights' stop lines, and which cars are out now; B1190: a siren's claim in boxes
-      traffic.next();for(const t of tiles.values())traffic.run(t,time,x,z,obstacles,horn,boxes,players)
+      traffic.next(pace);for(const t of tiles.values())traffic.run(t,time,x,z,obstacles,horn,boxes,players)
       onMap(tiles.values(),about)
       obstacles.length=0
     }}

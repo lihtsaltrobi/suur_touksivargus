@@ -4,12 +4,19 @@
 // them all cost more than what they answered. A step (road-art.js) that has nothing to do until something sends it out
 // answers true; it is asked again every RESTS-th frame only. It moves by the shared clock, so coming out a few frames
 // later it is where it would have been.
+import {restTurns} from './lod-rules.js'
 export const RESTS=4
+// B1982: the turns of those who rest out of the picture (lod-rules.js rests): which picture this is, and how many share them.
+// Everybody who may rest has a seat of their own (seat()), one kind's one after another, so each picture moves as many of them.
+const beat={frame:0,turns:1}
+const seats={}
+export const seat=(kind='')=>seats[kind]=(seats[kind]??-1)+1
+export const myTurn=n=>(n+beat.frame)%beat.turns===0
 // fault(t,e): a step that throws is told of once and never asked again (B1979): it stands still, the rest drive on.
 export function turns(fault){
   const broken=new WeakSet();let faults=0,turn=0
   return {
-    next(){turn=(turn+1)%RESTS},
+    next(ms=0){turn=(turn+1)%RESTS;beat.frame++;beat.turns=ms>0?restTurns(ms,beat.turns):1}, // ms: how long a picture takes now
     run(t,time,x,z,obstacles,horn,boxes,players){
       const list=t.traffic,idle=t.idle??=[]
       // Somebody came or went: the places no longer fit, so everybody is asked.

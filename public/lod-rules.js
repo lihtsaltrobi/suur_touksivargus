@@ -91,6 +91,15 @@ export const layerRange=(list,level)=>tierOf(list,level)
 // hardly moves. slow (B1982, G.halved): a picture's work takes several frames, so they are 0.05 to 0.07 s apart and REST never
 // left one out where it was needed most: there every second picture, on every tier.
 export const REST=[.07,.07,.07,.07,.07],SLOWREST=.09,RESTFAR=45,RESTS=4
-export const rests=(level,unseen,d2,since,skipped=0,slow=false)=>unseen===true&&skipped<RESTS&&since>=0&&since<(slow?SLOWREST:tierOf(REST,level))&&d2>RESTFAR*RESTFAR
+// turn (B1982): whether this is its own turn to move on (traffic-turns.js myTurn), where there are turns: by the time alone all
+// of them had come to wait for the same picture, and every third one took 3 to 4 ms longer than the two before it. Then its
+// turn ends the wait, and the time only where the turns are late (SLOWREST).
+export const rests=(level,unseen,d2,since,skipped=0,slow=false,turn)=>unseen===true&&turn!==true&&skipped<RESTS&&since>=0&&since<(slow||turn===false?SLOWREST:tierOf(REST,level))&&d2>RESTFAR*RESTFAR
+// How many pictures those out of sight share their turns over, at `ms` a picture: as many as REST let one wait. was: how many
+// now: fewer are kept until the pictures come clearly faster, never more than the pace asks for, so none waits longer.
+export function restTurns(ms,was=0){
+  const n=k=>Math.max(1,Math.min(RESTS+1,Math.ceil(REST[0]*1000/(ms*k))))
+  return was&&was>=n(1.16)&&was<=n(1)?was:n(1)
+}
 // How often (ms) the prompts are looked for (main.js): a little oftener than the HUD shows them (every 90 ms).
 export const promptEvery=(level,slow=false)=>slow?85:level>=2?80:50

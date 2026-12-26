@@ -9,6 +9,7 @@ import {roadPosts} from './road-posts.js'
 import {stepNpc,poseDue} from './npc-motion.js'
 import {lie as groundLie,settle as easeTilt} from './ground-contact-rules.js'
 import {standing,lying,slackAt} from './standing.js'
+import {seat,myTurn} from './traffic-turns.js'
 import {rate as fleeRate,over as calmed,onward,facing} from './startle-rules.js'
 import {scamper} from './animal-fear-rules.js'
 import {ways as animalWays,rested as restedFor,resting as restingNow} from './animal-ways-rules.js'
@@ -337,6 +338,7 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
           const crossSeed=mate?mate.seed:seed
           const plan=()=>{planned=walls.version;const wall=wallAt=walls.along(legs);blockedAt=walking.guard(legs,wall,t.crossWalks);const way=walking.plan(legs,{wall,crossings:t.crossWalks,seed:crossSeed,onRoad:surface.under});path=way&&sampler(way,speed)}
           if(walk)actor.visible=false
+          const place=seat(walk?'walker':'car') // B1982: its turn among those who rest
           let skipped=0,afar=false // afar: over RESTFAR and a little more from the player when it last moved on (B1982)
           // B1921: for shared-cars.js: where the car is on its own route, in seconds along it, how far beside its lane, and
           // how fast; now(t) what this page's own simulation has, spot(t) the place of one that is off the road.
@@ -348,7 +350,7 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
             }}
           const tick=(time,px,pz,obstacles,horn,boxes,players)=>{
             // B1982: most of the traffic is out of the picture and rests: asked first, of nothing but itself.
-            if(afar&&last!==null&&actor.userData.unseen===true&&rests(G.quality,true,Infinity,time-last,skipped,G.halved)){skipped++;return}
+            if(afar&&last!==null&&actor.userData.unseen===true&&rests(G.quality,true,Infinity,time-last,skipped,G.halved,myTurn(place))){skipped++;return}
             if(car.pursuit||car.stolen)return
             // B1193: a car in an accident stands where accident.js puts it, and comes back into the traffic out of view.
             if(car.crash&&(car.mv.sig||car.mv.shift))settle(car) // B1191: no blinking, back in its lane
@@ -371,7 +373,7 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
             }
             if(!path){actor.position.set(5e5,-60,0);return true} // no room to walk here
             // B1837: out of the picture and away from the player, on a slow tier: moved on every few frames.
-            if(last!==null&&px!==undefined&&!rec.talking&&rests(G.quality,actor.userData.unseen,(actor.position.x-px)**2+(actor.position.z-pz)**2,time-last,skipped,G.halved)){skipped++;return}
+            if(last!==null&&px!==undefined&&!rec.talking&&rests(G.quality,actor.userData.unseen,(actor.position.x-px)**2+(actor.position.z-pz)**2,time-last,skipped,G.halved,myTurn(place))){skipped++;return}
             skipped=0
             // B1176: a stop of its habit in this frame's time; whatever else holds it still uses it up first.
             let restLeft=habit&&last!==null?restedFor(time,habit)-restedFor(last,habit):0,heldWas=held // B1183: held grows below when it waits itself
@@ -560,6 +562,7 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
             const kind=animalKind(seed>>1),manner=animalWays(kind,seed+t.x*.0137+t.z*.0291),pet=animal(t.dynamic,kind,seed),pace=kinds[kind].speed*(manner?.pace??1)
             pet.rotation.order='YXZ'
             let trail=null,known=-1,lift=0,gone=false,low,rested=0
+            const place=seat('animal')
             const stood=standing(heightAt)
             pet.visible=false
             // A petted animal stops until `until` and wriggles instead of walking.
@@ -577,7 +580,7 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
               }
               if(!trail){pet.position.set(5e5,-60,0);return true}
               // B1837: as its walker does: out of the picture and away from the player it is moved on every few frames.
-              if(friend.last!==null&&px!==undefined&&rests(G.quality,pet.userData.unseen,(pet.position.x-px)**2+(pet.position.z-pz)**2,time-friend.last,rested,G.halved)){rested++;return}
+              if(friend.last!==null&&px!==undefined&&rests(G.quality,pet.userData.unseen,(pet.position.x-px)**2+(pet.position.z-pz)**2,time-friend.last,rested,G.halved,myTurn(place))){rested++;return}
               rested=0
               // Petted, it stands still; a rest in that time stood it still already (B1186).
               if(friend.last!==null){const e=Math.min(time,friend.until),s=friend.last;if(e>s)friend.held+=Math.max(0,e-s-(restedFor(e,manner)-restedFor(s,manner)))}
