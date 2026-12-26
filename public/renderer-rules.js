@@ -1,17 +1,16 @@
 // B1673: which renderer draws the game, WebGPU (three.js WebGPURenderer) or WebGL (WebGLRenderer). Pure, for renderer.js,
 // the modules that guard what WebGPU cannot do yet, and the tests. docs/webgpu-migration.md has the plan.
-//   auto    the default: WebGPU where the browser has it (navigator.gpu, an adapter, init() succeeds), else WebGL;
-//           but only once WEBGPU_DEFAULT_READY is true. Until then auto is plain WebGL, and the WebGPU module is not
-//           even downloaded.
+//   auto    the default: WebGPU where it has been tried (startsWebGPU() below: a computer with Chrome, Edge or another
+//           Chromium) and the browser has it (navigator.gpu, an adapter, init() succeeds), else WebGL, and then the WebGPU
+//           module is not even downloaded.
 //   webgpu  WebGPU whenever the browser has it (for development and checking), else WebGL.
 //   webgl   always WebGL.
 // ?renderer=webgpu|webgl|auto in the address wins over the choice kept in this browser (localStorage 'renderer'), which
 // the Controls panel sets (renderer-row.js, B2007).
 import {strong} from './quality-rules.js'
 
-// Rows 2–4 of the WebGPU work (onBeforeCompile and ShaderMaterials in TSL, post-processing and the direct GL) make the
-// picture right under WebGPU; row 5 sets this to true, and from then auto picks WebGPU where the browser has it.
-export const WEBGPU_DEFAULT_READY=false
+// B1677: auto picks WebGPU. False brings WebGL back to everybody who has not chosen.
+export const WEBGPU_DEFAULT_READY=true
 export const modes=['auto','webgpu','webgl']
 export const fallback='auto'
 export const storeKey='renderer'
@@ -22,6 +21,9 @@ export const known=v=>modes.includes(v)?v:null
 // and it has not failed. No entry: auto.
 const platforms={xbox:'webgl'}
 export const platformOf=(search,agent)=>strong(search,agent)?'xbox':null
+// B1677: where auto starts WebGPU. Phones and tablets have many kinds of drivers and the speed there is not measured; Firefox's and
+// Safari's WebGPU has not been tried. They have it in the settings.
+export const startsWebGPU=agent=>WEBGPU_DEFAULT_READY&&/Chrome\/\d/.test(agent||'')&&!/Android|Mobile|iPhone|iPad/.test(agent)
 export const rendererFor=platform=>platforms[platform]??null
 // The mode asked for: the address first, then the platform's 'webgl', the kept choice, the platform's 'webgpu', else auto.
 // back: this tab lost the graphics card under WebGPU, so its reloads stay on WebGL whatever the address says.
@@ -53,9 +55,9 @@ export function faultLine(f){
   return `WebGPU viimati siin: ${f.why||'katkes'}. ${card?`Kaart: ${card}. `:''}Programme ${f.asked||0}, ebaõnnestus ${f.failed||0}, ootel ${f.waiting||0}.${said.length?' '+said.join(' | '):''}`
 }
 export const notices={
-  black:'WebGPU jättis pildi mustaks. Mäng joonistab nüüd jälle tavalise joonistajaga.',
-  lost:'WebGPU katkes. Mäng joonistab nüüd jälle tavalise joonistajaga.',
-  start:'WebGPU ei läinud käima. Mäng joonistab tavalise joonistajaga.',
+  black:'WebGPU jättis pildi mustaks. Mäng joonistab nüüd jälle WebGL-iga.',
+  lost:'WebGPU katkes. Mäng joonistab nüüd jälle WebGL-iga.',
+  start:'WebGPU ei läinud käima. Mäng joonistab WebGL-iga.',
   none:'WebGPU ei ole selles brauseris saadaval, mäng joonistab WebGL-iga.'
 }
 // How a page starts. start: the mark above. Returns {mode, keep, notice}: keep, when not null, is the choice to keep.

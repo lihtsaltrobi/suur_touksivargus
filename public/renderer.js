@@ -1,10 +1,10 @@
 // B1673: the WebGPU side of the renderer choice (renderer-rules.js). main.js asks here first; when WebGPU is not wanted
-// (WebGL chosen, or auto before WEBGPU_DEFAULT_READY) nothing is loaded and main.js makes its WebGLRenderer as before.
+// (WebGL chosen, or auto where startsWebGPU() says no) nothing is loaded and main.js makes its WebGLRenderer as before.
 // When it is wanted but the browser cannot give it, main.js falls back to the WebGLRenderer too and the console says why
 // once. A canvas that WebGPU already took a context from cannot give WebGL one, so then a fresh canvas takes its place.
 // B2007: renderer-guard.js (only with WebGPU) watches the start and the device, renderer-row.js (only once the Controls
 // panel is opened) is the setting: a WebGL player downloads neither.
-import {decide,wantsWebGPU,storeKey,startKey,backKey,readStart,opening,platformOf,rendererFor,turnedDown,notices} from './renderer-rules.js'
+import {decide,wantsWebGPU,storeKey,startKey,backKey,readStart,opening,platformOf,rendererFor,startsWebGPU,turnedDown,notices} from './renderer-rules.js'
 
 export const choice={mode:'webgl',use:'webgl',why:null,adapter:null,notice:null}
 
@@ -34,7 +34,7 @@ export async function webgpu(canvas,options){
   if(globalThis.navigator?.gpu&&rule!=='webgl')document.addEventListener('click',e=>{if(e.target.closest?.('#keys'))row().then(m=>m?.show())})
   const say=n=>{if(n){choice.notice=notices[n];row().then(m=>m?.say(choice.notice))}}
   say(o.notice)
-  const facts={mode}
+  const ready=startsWebGPU(globalThis.navigator?.userAgent),facts={mode,ready}
   let guard=null
   const done=(renderer=null)=>{
     const d=decide(facts)
@@ -43,10 +43,11 @@ export async function webgpu(canvas,options){
     if(t.keep)keep('localStorage',storeKey,t.keep)
     say(t.notice)
     if(d.why)guard?.settled()
-    if(d.why)console.warn('[renderer] WebGPU asked for ('+mode+') but not used: '+d.why+'. Drawing with WebGL.')
+    // (By default a browser without it is nothing to warn of.)
+    if(d.why)console[mode==='auto'?'info':'warn']('[renderer] WebGPU asked for ('+mode+') but not used: '+d.why+'. Drawing with WebGL.')
     return {canvas,renderer:d.use==='webgpu'?renderer:null}
   }
-  if(!wantsWebGPU(mode))return done()
+  if(!wantsWebGPU(mode,ready))return done()
   facts.gpu=!!globalThis.navigator?.gpu
   if(!facts.gpu)return done()
   try{guard=await import('./renderer-guard.js')}catch(e){facts.adapter=true;console.warn('[renderer]',e);return done()}

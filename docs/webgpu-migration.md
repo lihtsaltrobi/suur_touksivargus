@@ -1,20 +1,27 @@
 # WebGPU migration (B1673 and the rows after it)
 
-**The default flips as soon as rows 2–4 are done.** Row 5 sets `WEBGPU_DEFAULT_READY = true` in
-`public/renderer-rules.js`; from then on the default mode `auto` draws with three.js `WebGPURenderer` wherever the
-browser has WebGPU (`navigator.gpu`, an adapter, `init()` succeeds on the WebGPU backend) and with `WebGLRenderer`
-everywhere else. Until then `auto` is plain WebGL and the 600 kB WebGPU module is not even downloaded.
+**WebGPU is the default on computers (B1677, 26 December 2026).** `WEBGPU_DEFAULT_READY` in `public/renderer-rules.js` is true:
+the default mode `auto` draws with three.js `WebGPURenderer` in Chrome, Edge and other Chromium browsers on a computer
+(`startsWebGPU(agent)`), if the browser has WebGPU (`navigator.gpu`, an adapter, `init()` succeeds on the WebGPU backend), and with
+`WebGLRenderer` everywhere else; there the 600 kB WebGPU module is not even downloaded. Phones and tablets, Firefox and Safari have it as
+a choice in the settings: the speed there has not been measured and their drivers have not been tried. An Xbox never starts it.
+`/pace` tells the two apart (`gpu`: 1 WebGPU, 0 WebGL). To bring WebGL back to everybody who has not chosen: set it to false.
+
+Measured on rob's computer (Radeon 780M, 1920×1080, full graphics, four pairs in balanced order): driving 40.2 pictures a second on
+Narva maantee against WebGL's 39.4, and 50.5 against 50.1 at the panel blocks; standing 58.4 against 51.3, and 70.5 against 65.3. From
+"join" to the city: 10 s against 20 in a new browser, 10 against 8 in one that has been there.
 
 How to choose by hand (development and checking):
 
 | Mode | How | Result |
 | --- | --- | --- |
-| `auto` (default) | nothing, `?renderer=auto` | WebGL while `WEBGPU_DEFAULT_READY` is false; then WebGPU if the browser has it, else WebGL |
+| `auto` (default) | nothing, `?renderer=auto` | WebGPU in a Chromium browser on a computer if it has it, else WebGL |
 | `webgpu` | `?renderer=webgpu`, or `localStorage.renderer='webgpu'` | WebGPU if the browser has it, else WebGL (console warning and a toast say why) |
 | `webgl` | `?renderer=webgl`, or `localStorage.renderer='webgl'` | always WebGL |
 
-The address wins over the kept choice. Players choose in the Controls panel (H): "Joonistaja: tavaline / WebGPU
-(katseline)" (B2007, next section).
+The address wins over the kept choice. Players choose in the Controls panel (H): "Joonistaja: WebGPU / WebGL"
+(B2007, next section). Checks and pictures that do not ask for a renderer are drawn with WebGL: `launch()` in `dev/shots.mjs` starts
+the browser without WebGPU then.
 
 Code: `public/renderer-rules.js` (pure: modes, `decide()`, `isWebGPU()`, `fitVertex()`; tests in
 `tests/renderer-rules.test.mjs`), `public/renderer.js` (the dynamic import, adapter, `init()`, fallback to a fresh
@@ -22,8 +29,6 @@ canvas), `public/main.js` (asks `renderer.js` first, else `new T.WebGLRenderer` 
 game goes through `isWebGPU(renderer)`.
 
 ## WebGPU as a choice, and the way back (B2007)
-
-`WEBGPU_DEFAULT_READY` is still false: everybody has WebGL until they choose otherwise.
 
 **The setting** (`public/renderer-row.js`) keeps `localStorage.renderer` and loads the page again as the update button does. It is
 loaded only when the Controls panel is first opened, and asks for the adapter only then; without one there is no row.
@@ -65,12 +70,10 @@ The page's own request can wait behind six slow map requests over HTTP/1.1 (30 s
 `device.destroy()` while walking and in a car, an adapter that never answers, the mark of a crash, an insisting address, an Xbox's
 name. A real driver reset, and a real Xbox, were not tried.
 
-## What would look different if the default flipped today
+## What looked different before the default flipped
 
 Seen at `parnu-crossing-lights`, `chase-narva`, `kalamaja-side` and `kadriorg-park` at noon, at 23:00, in rain and in
 winter, next to WebGL (`dev/shots.mjs --renderer webgpu`, B1674; the same headless Chromium and AMD card as below):
-
-- **The first picture takes much longer**: see "The cost" in row 2.
 
 Bloom, smoothing over time, occlusion, light in the mist, exposure, sun flare, depth of field and motion blur came with row 4 (B1676).
 
@@ -329,10 +332,10 @@ itself, and with a frame's submits held together the same frame took 16 instead 
 the numbers a pass is given are written before the held passes run, so passes sharing a buffer would all get the last
 ones; B2002 below solves that). How much a submit costs on a player's own driver was not measured.
 
-### Left for row 5 (B1677)
+### Left after the default (B1677)
 
-What is left: halved frames (`between.js`, only consoles have them, and an Xbox keeps WebGL), speed next to WebGL,
-and a check on real computers (AMD, Intel, a Mac, a phone): everything here was seen on one card in headless Chromium.
+Halved frames (`between.js`, only consoles have them, and an Xbox keeps WebGL); a check on other cards than an AMD one, a Mac and
+phones: `/pace` shows how the players' own do.
 
 ## The lamps near by and one submit a frame (B2002)
 

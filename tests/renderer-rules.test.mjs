@@ -2,14 +2,13 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {WEBGPU_DEFAULT_READY,modes,fallback,storeKey,known,chosen,wantsWebGPU,decide,isWebGPU,fitVertex,opening,turnedDown,unfinished,readStart,withRenderer,platformOf,rendererFor} from '../public/renderer-rules.js'
+import {WEBGPU_DEFAULT_READY,modes,fallback,storeKey,known,chosen,wantsWebGPU,decide,isWebGPU,fitVertex,opening,turnedDown,unfinished,readStart,withRenderer,platformOf,rendererFor,startsWebGPU} from '../public/renderer-rules.js'
 
 const src=name=>readFileSync(new URL('../public/'+name,import.meta.url),'utf8').replaceAll('\r\n','\n') // a Windows checkout
 const all={gpu:true,adapter:true,loaded:true,init:true,backend:true}
 
-test('the modes, auto by default, and WebGPU not yet the default', () => {
+test('the modes, auto by default', () => {
   assert.deepEqual(modes,['auto','webgpu','webgl']);assert.equal(fallback,'auto');assert.equal(storeKey,'renderer')
-  assert.equal(WEBGPU_DEFAULT_READY,false,'row 5 of docs/webgpu-migration.md flips it')
   assert.equal(known('webgpu'),'webgpu');assert.equal(known('WebGPU'),null);assert.equal(known(null),null)
 })
 
@@ -23,6 +22,16 @@ test('the address wins over the kept choice, which wins over auto', () => {
   assert.equal(chosen('?renderer=vulkan','webgl'),'webgl');assert.equal(chosen('?renderer=vulkan','metal'),'auto')
 })
 
+test('B1677: auto starts WebGPU in a Chromium on a computer; a phone, Firefox and Safari have it as a choice', () => {
+  assert.equal(WEBGPU_DEFAULT_READY,true)
+  const chrome='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36'
+  for(const a of [chrome,chrome+' Edg/143.0.0.0',chrome.replace('Windows NT 10.0; Win64; x64','Macintosh; Intel Mac OS X 10_15_7'),chrome.replace('Chrome','HeadlessChrome')])assert.equal(startsWebGPU(a),true,a)
+  for(const a of ['','Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36','Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36',
+    'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:145.0) Gecko/20100101 Firefox/145.0','Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15','Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/143.0 Mobile/15E148 Safari/604.1'])assert.equal(startsWebGPU(a),false,a)
+  // The Xbox's rule comes first: its agent is a computer's Edge.
+  const xbox=chrome.replace('x64','x64; Xbox; Xbox Series X')+' Edg/143.0.0.0';assert.equal(wantsWebGPU(opening({rule:rendererFor(platformOf('',xbox))}).mode,startsWebGPU(xbox)),false)
+  const r=src('renderer.js');assert.match(r,/ready=startsWebGPU\(globalThis\.navigator\?\.userAgent\),facts=\{mode,ready\}/)
+})
 test('auto stays WebGL while WebGPU is not ready, explicit webgpu tries it anyway', () => {
   assert.equal(wantsWebGPU('auto',false),false);assert.equal(wantsWebGPU('auto',true),true)
   assert.equal(wantsWebGPU('webgpu',false),true);assert.equal(wantsWebGPU('webgl',true),false)
@@ -31,7 +40,7 @@ test('auto stays WebGL while WebGPU is not ready, explicit webgpu tries it anywa
   assert.deepEqual(decide({mode:'auto',ready:true,...all}),{use:'webgpu',why:null})
   assert.deepEqual(decide({mode:'webgpu',ready:false,...all}),{use:'webgpu',why:null})
   assert.deepEqual(decide({mode:'webgl',ready:true,...all}),{use:'webgl',why:null})
-  assert.deepEqual(decide(),{use:'webgl',why:null})
+  assert.deepEqual(decide({ready:false}),{use:'webgl',why:null});assert.equal(decide().use,'webgl')
 })
 
 test('any missing step falls back to WebGL, and says which', () => {
@@ -65,8 +74,8 @@ test('wired: WebGPU is loaded only on demand, and WebGL stays as it was', () => 
   const main=src('main.js'),r=src('renderer.js')
   assert.doesNotMatch(main,/three\.webgpu/);assert.doesNotMatch(r,/^import .*three\.webgpu/m)
   assert.match(r,/await import\('\.\/vendor\/three\.webgpu\.min\.js'\)/)
-  assert.match(r,/if\(!wantsWebGPU\(mode\)\)return done\(\)/)
-  assert.ok(r.indexOf('wantsWebGPU(mode)')<r.indexOf("import('./vendor/three.webgpu"),'decided before the module is asked for')
+  assert.match(r,/if\(!wantsWebGPU\(mode,ready\)\)return done\(\)/)
+  assert.ok(r.indexOf('wantsWebGPU(mode,ready)')<r.indexOf("import('./vendor/three.webgpu"),'decided before the module is asked for')
   assert.match(r,/await guard\.within\(renderer\.init\(\)\)/)
   assert.match(main,/if\(!renderer\)try\{renderer=new T\.WebGLRenderer\(\{canvas,\.\.\.canvasOptions\(/) // B1707
   assert.match(src('vendor/three.webgpu.min.js'),/from"\.\/three\.core\.min\.js"/)
@@ -139,8 +148,7 @@ test('B2007: no reload loop: a card that is lost every time starts WebGPU once, 
 test('B2007: a WebGL player loads neither the guard nor the setting at the start', () => {
   const r=src('renderer.js')
   assert.doesNotMatch(r,/^import .*renderer-(guard|row)/m);assert.doesNotMatch(src('main.js'),/renderer-(guard|row)/)
-  assert.ok(r.indexOf('if(!wantsWebGPU(mode))return done()')<r.indexOf("import('./renderer-guard.js')"))
-  assert.match(src('renderer-row.js'),/WebGPU \(katseline\)/)
+  assert.ok(r.indexOf('if(!wantsWebGPU(mode,ready))return done()')<r.indexOf("import('./renderer-guard.js')"))
 })
 test('B1674: a black picture is told apart from a dark one, and what the card said is one short line',async()=>{
   const {blackPicture,faultLine,opening,notices}=await import('../public/renderer-rules.js')

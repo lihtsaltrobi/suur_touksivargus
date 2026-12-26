@@ -25,6 +25,8 @@ export const gpuArgs=['--mute-audio','--use-angle=d3d11','--enable-gpu','--ignor
 // B1674: WebGPU in Playwright's Chromium (docs/webgpu-migration.md): its bundled browser lacks dxil.dll, so FXC compiles.
 export const webgpuArgs=['--enable-unsafe-webgpu','--disable-dawn-features=use_dxc']
 export const softArgs=['--mute-audio','--enable-unsafe-swiftshader','--use-angle=swiftshader']
+// B1677: the game takes WebGPU by itself where the browser has it; a check that did not ask for it is to be drawn with WebGL.
+const noWebgpu=['--disable-blink-features=WebGPU','--disable-features=WebGPUService']
 const common=['--disable-background-timer-throttling','--disable-renderer-backgrounding','--disable-backgrounding-occluded-windows']
 
 export async function playwright(){
@@ -48,12 +50,12 @@ export async function launch({soft=false,webgpu=false}={}){
     // CHANNEL=chrome: the installed one, which compiles WebGPU's programs as a player's does (the bundled one takes many times
     // longer); an empty profile, no window.
     const channel=process.env.CHANNEL||undefined
-    const browser=await chromium.launch({headless:true,channel,args:channel&&webgpu?['--mute-audio',...common]:[...gpuArgs,...webgpu?webgpuArgs:[],...common]})
+    const browser=await chromium.launch({headless:true,channel,args:channel&&webgpu?['--mute-audio',...common]:[...gpuArgs,...webgpu?webgpuArgs:noWebgpu,...common]})
     const renderer=await probe(browser)
     if(renderer&&!/swiftshader|llvmpipe|software/i.test(renderer)){log('renderer (GPU):',renderer);return {browser,renderer,gpu:true}}
     log('no GPU context ('+(renderer||'none')+'), falling back to SwiftShader');await browser.close()
   }
-  const browser=await chromium.launch({headless:true,args:[...softArgs,...common]})
+  const browser=await chromium.launch({headless:true,args:[...softArgs,...noWebgpu,...common]})
   const renderer=await probe(browser)
   log('renderer (software):',renderer);return {browser,renderer,gpu:false}
 }

@@ -7,7 +7,7 @@ import {beforeReload} from './resume.js'
 import {toast} from './hud.js'
 import {G,onUi} from './game.js'
 
-const names={webgl:'tavaline',webgpu:'WebGPU (katseline)'}
+const names={webgpu:'WebGPU',webgl:'WebGL'}
 let given=null,busy=false
 const adapter=()=>given??=choice.use==='webgpu'?Promise.resolve(true):navigator.gpu.requestAdapter({powerPreference:'high-performance'}).then(a=>!!a,()=>false)
 export async function show(){
@@ -15,7 +15,7 @@ export async function show(){
   const box=document.querySelector('#panel[open] #controlsSettings')
   if(!box||box.querySelector('.drawer'))return
   const p=document.createElement('p');p.className='drawer';p.lang='et'
-  p.innerHTML='Joonistaja: '+Object.keys(names).map(k=>'<button data-drawer='+k+' aria-pressed='+(k===choice.use)+'>'+names[k]+'</button>').join(' ')+' <small>WebGPU on katseline. Valik laeb mängu uuesti.</small>'
+  p.innerHTML='Joonistaja: '+Object.keys(names).map(k=>'<button data-drawer='+k+' aria-pressed='+(k===choice.use)+'>'+names[k]+'</button>').join(' ')+' <small>Kui pilt on vigane või mäng hakib, proovi teist. Valik laeb mängu uuesti.</small>'
   let fault='';try{fault=faultLine(JSON.parse(localStorage.getItem(faultKey)||'null'))}catch{}
   if(fault){const s=document.createElement('small');s.style.display='block';s.style.userSelect='text';s.textContent=fault;p.append(s)}
   p.addEventListener('click',e=>{const k=e.target.closest('[data-drawer]')?.dataset.drawer;if(k)choose(k)})

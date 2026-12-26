@@ -1,7 +1,7 @@
 // B2007: WebGPU as a choice and the safe way back, in the running game (docs/webgpu-migration.md): the setting in the
 // Controls panel, the device taken away on purpose while walking and in a car (beside an ordinary reload in the same
 // state, so it shows what a reload keeps), a start that hangs or crashed, an address that insists, an Xbox.
-//   node dev/renderer-check.mjs --url http://127.0.0.1:8860 [--shots dir] [--only setting,walk,car,hang,crash,address,xbox]
+//   node dev/renderer-check.mjs --url http://127.0.0.1:8860 [--shots dir] [--only setting,phone,none,walk,car,hang,crash,address,xbox]
 // Needs a DEBUG=1 server and a browser with WebGPU (PLAYWRIGHT_PATH).
 import {parseArgs} from 'node:util'
 import {mkdirSync} from 'node:fs'
@@ -60,14 +60,26 @@ const unmarked=page=>page.waitForFunction(()=>localStorage.getItem('rendererStar
 const parts={
   async setting(){
     const t=await tab('setting');await join(t);const {page}=t
-    let s=await state(page);say(s.use==='webgl'&&t.modules===0&&await page.evaluate(()=>window.asked)===0,'an ordinary start: WebGL, the module not loaded, no adapter asked for')
+    let s=await state(page);say(s.gpu&&s.kept===null&&t.modules===1&&t.loads===1,'an ordinary start on a computer: WebGPU, nothing kept');say(await unmarked(page),'the start is over: its mark is gone')
     await settings(page);await page.locator('.drawer').waitFor({timeout:15000})
-    say(/^Joonistaja: tavaline WebGPU \(katseline\) WebGPU on katseline\. Valik laeb mängu uuesti\.$/.test(await page.locator('.drawer').innerText()),await page.locator('.drawer').innerText());await picture(page,'setting-webgl')
-    await page.locator('[data-drawer=webgpu]').click();await page.waitForEvent('load');await playing(page)
-    s=await state(page);say(s.gpu&&s.kept==='webgpu'&&t.loads===2,'chosen: WebGPU after one reload');say(await unmarked(page),'the start is over: its mark is gone')
-    await settings(page);await page.locator('.drawer').waitFor({timeout:15000});await picture(page,'setting-webgpu')
+    say(/^Joonistaja: WebGPU WebGL Kui pilt on vigane või mäng hakib, proovi teist\. Valik laeb mängu uuesti\.$/.test(await page.locator('.drawer').innerText()),await page.locator('.drawer').innerText());await picture(page,'setting-webgl')
+    await picture(page,'setting-webgpu')
     await page.locator('[data-drawer=webgl]').click();await page.waitForEvent('load');await playing(page)
-    s=await state(page);say(!s.gpu&&s.kept==='webgl'&&t.loads===3,'and back to WebGL');return t
+    s=await state(page);say(!s.gpu&&s.kept==='webgl'&&t.loads===2,'chosen: WebGL after one reload')
+    await page.reload();await playing(page);say(!(await state(page)).gpu,'and on the next visit')
+    await settings(page);await page.locator('.drawer').waitFor({timeout:15000})
+    await page.locator('[data-drawer=webgpu]').click();await page.waitForEvent('load');await playing(page)
+    s=await state(page);say(s.gpu&&s.kept==='webgpu'&&t.loads===4,'and back to WebGPU');return t
+  },
+  // Where WebGPU has not been tried it does not start by itself.
+  async phone(){
+    const t=await tab('phone',{},{agent:'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36'});await join(t)
+    const s=await state(t.page);say(!s.gpu&&t.modules===0&&await t.page.evaluate(()=>window.asked)===0,'a phone: WebGL, the module not loaded, no adapter asked for');return t
+  },
+  // A computer whose browser gives no adapter: WebGL without a word.
+  async none(){
+    const t=await tab('none',{},{init:()=>{if(navigator.gpu)navigator.gpu.requestAdapter=async()=>null}});await join(t)
+    const s=await state(t.page);say(!s.gpu&&s.kept===null&&s.mark===null&&t.loads===1&&!await t.page.evaluate(()=>/WebGPU/.test(document.querySelector('#toast')?.textContent||'')),'no adapter: WebGL on the same load, nothing kept, nothing said');return t
   },
   async walk(){return lose('walk',false)},
   async car(){return lose('car',true)},
