@@ -5,6 +5,7 @@
 // the arrows to the height and the weight, □ (X) is a random look, Options starts at once and ✕ (A) goes on.
 import {B,menuMove,stickDir,steps,nearest} from './gamepad-rules.js'
 import {padName,padKeys} from './join-booth-rules.js'
+import {write as letters,writes,writing,quick} from './pad-write.js'
 
 const keys={up:'ArrowUp',down:'ArrowDown',left:'ArrowLeft',right:'ArrowRight'}
 const press=(e,key)=>e.dispatchEvent(new KeyboardEvent('keydown',{key,bubbles:true,cancelable:true}))
@@ -17,7 +18,7 @@ export function joinPad(form){
   const stop=new AbortController(),at=()=>top().contains(document.activeElement)?document.activeElement:null
   // The chooser of the start place lies over the rest while it is open.
   // B2008: so does the window for linking devices, a dialog of its own.
-  const linking=()=>document.querySelector('#link[open]')
+  const linking=()=>writing()||document.querySelector('#link[open]')
   const top=()=>linking()||(form.classList.contains('places')?form.querySelector('#start'):form)
   const all=s=>[...top().querySelectorAll(s)].filter(seen)
   // What the focus steps over: the panel's buttons and fields, and the round buttons as one more column.
@@ -74,10 +75,9 @@ export function joinPad(form){
     if(booth())return click('.shelf .go')
     const e=at()
     if(!e)return go(main())
-    // No keyboard to write a name with: one is made up, to be changed later.
-    const name=form.elements.nickname
-    if(e.type==='submit'&&!name.value.trim()){name.value=padName();name.dispatchEvent(new Event('input',{bubbles:true}))}
+    if(e.type==='submit')named()
     if(e.matches('select'))choose(e,1)
+    else if(writes(e))letters(e,form.dataset.pad==='xbox')
     else if(e.matches('button'))e.click()
     else go(main())
   }
@@ -87,9 +87,10 @@ export function joinPad(form){
     press(at()||form,'Escape');go(booth()?mark():main())
   }
   const sizes=()=>go(sizing()?mark():all('.knob')[0])
-  // No keyboard here: another made-up name for the licence.
+  // Without a name one is made up, to be changed later.
+  function named(){if(!form.elements.nickname.value.trim())rename()}
   function rename(){const n=form.elements.nickname;n.value=padName();n.dispatchEvent(new Event('input',{bubbles:true}))}
-  let scene=null
+  let scene=null,settled=0
   return {
     frame(now){
       const dt=Math.min(.1,(now-last)/1000);last=now
@@ -98,11 +99,17 @@ export function joinPad(form){
       const down=g.buttons.map(b=>b.pressed),edge=i=>!!(was&&down[i]&&!was[i])
       // The page of a console begins with the pad: nothing else has been touched yet.
       if(fresh){fresh=false;form.dataset.pad=kind(g);using(true)}
-      if(scene!==form.dataset.scene){scene=form.dataset.scene;if(document.body.classList.contains('padmenu'))go(booth()?mark():main())}
+      // A new scene begins on its main button; looked at again for a moment, for an app may learn a little late what lies where.
+      if(scene!==form.dataset.scene){scene=form.dataset.scene;settled=now+600}
+      if(now<settled){
+        if(down.some((b,i)=>edge(i)))settled=0
+        else if(document.body.classList.contains('padmenu')&&top()===form){const e=booth()?mark():main();if(e&&e!==at())go(e)}
+      }
       const d=[B.up,B.down,B.left,B.right].map(i=>down[i]&&menuMove(i)).find(Boolean)||stickDir(g.axes[0],g.axes[1])
       if(d||down.some((b,i)=>b&&edge(i))){form.dataset.pad=kind(g);if(!document.body.classList.contains('padmenu')){using(true);was=down;dir=d;held=0;return}}
       if(d!==dir){dir=d;held=0;if(d)move(d)}
       else if(d){const before=steps(held);held+=dt;if(steps(held)>before)move(d)}
+      if(writing()&&[B.square,B.triangle,B.l1,B.r1,B.options,B.circle].some(i=>edge(i)&&quick(i))){was=down;return}
       if(edge(B.cross))take()
       else if(edge(B.circle))back()
       else if(booth()){
@@ -112,7 +119,8 @@ export function joinPad(form){
         else if(edge(B.options))click('.pair .second+.second')
       }else if(form.dataset.scene==='card'){
         if(edge(B.square)&&top()===form)rename()
-        else if(edge(B.options))click('.desk>.go')
+        else if(edge(B.triangle)&&top()===form)letters(form.elements.nickname,form.dataset.pad==='xbox')
+        else if(edge(B.options)){named();click('.desk>.go')}
       }
       const rx=g.axes[2]||0
       if(Math.abs(rx)>.2)form.dispatchEvent(new CustomEvent('padturn',{detail:rx*dt*3.2}))

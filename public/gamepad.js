@@ -9,6 +9,7 @@ import {inertia} from './camera-follow-rules.js'
 import {deadZone} from './camera-settings.js'
 import {look,trigger,aim,nextWeapon} from './input.js'
 import {toast} from './hud.js'
+import {write as letters,writes,quick} from './pad-write.js'
 import {asking,key as answerKey,move as move1} from './question.js'
 import {pad as connected,rumble} from './rumble.js'
 import {onFrame,onSetup,testApi,pad,p,w,ui,G} from './game.js'
@@ -63,7 +64,7 @@ function take(){
   const d=top(),a=document.activeElement;if(!d)return
   if(a===d||!d.contains(a)){const one=choices(d)[0];if(one)show(one);return}
   if(a.matches('select')){a.selectedIndex=(a.selectedIndex+1)%a.options.length;a.dispatchEvent(new Event('change',{bubbles:true}));return}
-  if(a.matches('textarea,input:not([type=checkbox],[type=radio],[type=button],[type=submit],[type=color])'))return
+  if(writes(a))return letters(a,connected.xbox) // B1982: no keyboard on a console
   a.click()
 }
 function back(){
@@ -128,6 +129,7 @@ onFrame(165,dt=>{
     // B1164: a window lets go of R2 and L2, so neither shoots nor aims by itself once it closes.
     if(fired){trigger(false);fired=false}
     if(aimed){aim(false);aimed=false}
+    if(down.some((b,i)=>edge(i)&&quick(i))){was=down;return} // B1982: the letters
     menu(g,down,dt)
     // B2024: on the big map the right stick moves it, the triggers zoom, △ puts the destination in the middle and R1 adds a point.
     if(onMap){

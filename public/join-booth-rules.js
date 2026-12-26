@@ -87,7 +87,7 @@ export function padKeys(where,xbox,colours){
   const [a,b,x,y,l,r,menu]=xbox?['A','B','X','Y','LB','RB','☰']:['✕','○','□','△','L1','R1','Options'],spin=['Parem pulk','keera']
   if(where==='booth')return {keys:[['▲▼','vali koht'],['◀▶','muuda'],...(colours?[[l+' '+r,'värv']]:[]),spin,[y,'pikkus ja kaal']],on:{'.shelf .go':a,'.pair .second':x,'.pair .second+.second':menu}}
   if(where==='size')return {keys:[['▲▼','pikkus'],['◀▶','kaal'],spin,[y,'valmis']],on:{'.shelf .go':a,'.pair .second':x,'.pair .second+.second':menu}}
-  if(where==='card')return {keys:[[x,'teine nimi'],[b,'tagasi']],on:{'.desk>.go':a}}
+  if(where==='card')return {keys:[['▲▼','liigu'],[a,'vali'],[y,'kirjuta nimi'],[x,'juhuslik nimi'],[b,'tagasi']],on:{'.desk>.go':menu}}
   if(where==='places')return {keys:[['◀▶','muuda kohta'],[a,'vali'],[b,'tagasi']],on:{}}
   return {keys:[['▲▼','liigu'],[a,'vali'],spin],on:{}}
 }

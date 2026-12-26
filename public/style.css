@@ -409,7 +409,7 @@ kbd{display:inline-block;min-width:23px;padding:2px 6px;border-radius:6px;backgr
 #area[data-city="Pärnu"]{--accent:#66ffdf}
 #area .feel{display:block;width:max-content;max-width:min(40vw,480px);margin:6px 0 0 auto;text-align:right;background:var(--ink);border-right:4px solid var(--accent);border-radius:8px 0 0 8px;padding:4px 10px;font:700 clamp(11px,1vw,15px)/1.3 DM,Arial;font-style:normal;color:#fff} /* B941 */
 #area .feel[hidden]{display:none}
-body.padmenu :is(dialog[open],#join) :focus{outline:3px solid var(--gold)!important;outline-offset:2px} /* B1614: the pad's focus in a menu */
+body.padmenu :is(dialog[open],#join) :focus{outline:4px solid var(--gold)!important;outline-offset:4px!important;box-shadow:0 0 0 4px var(--ink)!important} /* B1614: the pad's focus in a menu; B1982: a dark edge inside, to be seen on a golden button too */
 #area strong{display:block;font:1000 italic clamp(26px,3.8vw,60px)/1.08 DM,Arial;letter-spacing:-.04em;paint-order:stroke fill;-webkit-text-stroke:.13em var(--ink);text-shadow:0 .085em var(--ink);overflow-wrap:anywhere}
 @media(max-width:760px){#area{bottom:42%;max-width:72vw}}
 #knockout{position:absolute;inset:0;pointer-events:none;z-index:2;background:radial-gradient(ellipse,transparent 48%,#b025394d)}
@@ -963,7 +963,7 @@ body.padmenu #join.scene[data-pad] .padkeys{position:fixed;z-index:3;left:50%;tr
 body.padmenu #join.scene[data-pad] [data-padkey]:before{content:attr(data-padkey);margin-right:10px}
 body.padmenu #mouseHint{display:none}
 /* B2008: the window for linking another device (link.js) and the notice that another one plays now (link-live.js). */
-.joining>#link[open]{display:block}
+.joining>:is(#link,#padwrite)[open]{display:block}
 #link{width:min(520px,96vw);max-height:96dvh;overflow:auto;padding:22px;touch-action:manipulation;overscroll-behavior:contain}
 #link :is(h2,h3),#taken h2{margin:0 44px 10px 0;font-size:24px;line-height:1.15}#link h3{margin:18px 0 6px;font-size:16px;color:#dfe6f0}
 #link p,#taken p{margin:0 0 12px;font-size:15px;font-weight:600;line-height:1.4;color:#dfe6f0}#link strong{color:#fff;font-weight:900;overflow-wrap:anywhere}
@@ -988,3 +988,13 @@ body.padmenu #mouseHint{display:none}
 }
 #taken{width:min(440px,94vw)}
 #safety{flex-wrap:wrap}#safety p{flex:1 1 100%}#safety button{flex:1;min-height:44px;white-space:nowrap}
+/* B1982: letters for writing with a pad (pad-write.js) */
+#padwrite{width:min(760px,96vw);padding:18px 20px 20px;border:0;border-radius:20px;background:var(--ink);color:#fff;text-align:center}
+#padwrite p{margin:0 0 6px;font-size:14px;color:#acb9ce}
+#padwrite output{display:block;min-height:46px;margin-bottom:12px;padding:6px 14px;border-radius:12px;background:#fffaf0;color:var(--ink);font:800 26px/34px DM,Arial;white-space:pre;overflow:hidden}
+#padwrite .keys{display:grid;grid-template-columns:repeat(11,1fr);gap:6px}
+#padwrite .acts{display:grid;grid-template-columns:1fr 2fr 1.5fr 1.5fr;gap:6px;margin-top:10px}
+#padwrite button{height:46px;padding:0;border:0;border-radius:10px;background:#2a3b5c;color:#fff;font:800 20px DM,Arial}
+#padwrite .acts button{font-size:16px}
+#padwrite [data-padkey]:before{content:attr(data-padkey);display:inline-block;min-width:24px;margin-right:8px;padding:2px 6px;border-radius:12px;background:#fff;color:var(--ink);font-size:13px}
+#padwrite button:focus{background:var(--gold);color:var(--ink)}
