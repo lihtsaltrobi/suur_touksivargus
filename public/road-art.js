@@ -1,3 +1,4 @@
+import {pondSteps} from './sea.js'
 // B986: a tile's streets from city.js: stand-in houses, the road surface, scooters, traffic, walkers and
 // their animals, signs and verges.
 import {part,steps,saved,fault} from './tile-guard.js'
@@ -606,7 +607,9 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
     }
   }
   yield
-  yield* steps(t,'teekate',laid(t,paved),{keep:true}) // B1979: each under a guard (tile-guard.js)
+  let water
+  yield* steps(t,'teekate',(function*(){water=yield* laid(t,paved)})(),{keep:true}) // B1979: each under a guard (tile-guard.js)
+  yield* steps(t,'tiigid',pondSteps(t,water))
   yield
   yield* steps(t,'tänavasildid',streetSigns(t,inside,distance,streets))
   yield

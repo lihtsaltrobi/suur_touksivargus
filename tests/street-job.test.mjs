@@ -2,6 +2,7 @@
 // worker as on the page, all it imports free of three.js, and the mesh put up from what a worker or the page laid.
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {pondSteps} from '../public/sea.js'
 import {readFileSync} from 'node:fs'
 import {T} from '../public/art.js'
 import {shade,clamp,smoothstep} from '../public/plain-math.js'
@@ -66,7 +67,7 @@ test('B1982 without a worker, or when it failed, the page lays the streets itsel
   const t=tile(),work=finish(laying(t,t.rails,()=>true))
   assert.ok(work.done);assert.equal(work.data,null) // Node has no Worker
   const job=work.job
-  finish(laid(t,work))
+  finish(pondSteps(t,finish(laid(t,work))))
   assert.equal(work.job,null)
   assert.deepEqual(t.g.children.map(o=>o.name),['','Tiigid'])
   const geo=t.g.children[0].geometry,want=finish(layStreets(job))
@@ -104,8 +105,8 @@ test('B1982 the page waits for a worker at work, and no longer than its time',()
   const t=tile(),job=data(t),work={done:false,data:null,job,late:performance.now()+1e6},steps=laid(t,work)
   assert.equal(steps.next().value,'wait');assert.equal(steps.next().value,'wait')
   work.late=0
-  finish(steps)
-  assert.equal(t.g.children.length,2)
+  assert.equal(finish(steps).length,1)
+  assert.equal(t.g.children.length,1)
 })
 test('B1982 a ramp that followed its street is still made for it where nobody asked before the copy',()=>{
   const street=way([[0,0],[40,0],[80,0]],7),grades=prepare([{kind:'deck',ramp:true,line:[[0,0,20],[40,0,18],[80,0,16]],width:9}],14.8)

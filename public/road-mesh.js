@@ -11,8 +11,6 @@ import {streetData,layStreets} from './street-job-rules.js'
 import {streets as streetWork} from './tile-pool.js'
 import {finish} from './build-steps.js'
 import {now as season} from './season.js'
-import {pondSteps} from './sea.js'
-import {steps} from './tile-guard.js'
 
 const roadPaint=wetted(snowy(new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,flatShading:true}),'road'),'road') // B1244: wet after rain
 stands(worn(varied(roadPaint,'road'),'road'),'road') // B1236, B1237: asphalt and paving laid in other years; B1234, B1235: wheel tracks, worn kerbs
@@ -36,7 +34,8 @@ export function pavement(t,{snow=snowNow()}={}){
 }
 // A tile's streets, asked of a worker. free(x,z): whether a junction's rounded corner may lie there (B1964).
 export function* laying(t,rails,free){return yield* streetWork(yield* streetData(t,{rails,free,triangulate,snow:snowNow(),season:season.season}))}
-// Their mesh and the lakes', once the worker has laid them; else, or if it takes too long, they are laid here.
+// Their mesh, once the worker has laid them; else, or if it takes too long, they are laid here. Returns the lakes' arrays,
+// for sea.js pondSteps().
 export function* laid(t,work){
   while(!work.done&&performance.now()<work.late)yield 'wait'
   const {surface,props,water}=work.data||(yield* layStreets(work.job))
@@ -44,6 +43,5 @@ export function* laid(t,work){
   t.props?.push(...props)
   yield
   put(t,surface)
-  yield
-  yield* steps(t,'tiigid',pondSteps(t,water))
+  return water
 }

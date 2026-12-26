@@ -4,6 +4,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {statSync} from 'node:fs'
 import {fakeCanvas} from './helpers/canvas.mjs'
+import '../public/art.js' // before there is a document: the figures' model is not loaded then
 import data from '../public/viru-mall-data.js'
 import {plan,yOf,levelOf,numberAt,floorAt,linkAt,along,rise,open,onFloor,within,roomAt,inLift,doorAt,rails,reach,spotIn,strollAt,directory,plain,DEPTH,HOP,RAIL,TALL} from '../public/mall-rules.js'
 import {layout} from '../public/shop-room-rules.js'
