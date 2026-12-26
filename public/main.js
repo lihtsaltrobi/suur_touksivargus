@@ -282,7 +282,7 @@ function* oneByOne(now,dt){
   thought(now)
   // Building goes with the plan: after a long thinking both wait for the next frame, instead of only the plan.
   if(!fits(performance.now()-turn.start,(usually.plan??3)+1.5))yield
-  if(!w.game)town?.build?.(turn.until-performance.now()-(usually.plan??3))
+  if(!w.game)town?.build?.(Math.min(piece.build,turn.until-performance.now()-(usually.plan??3)))
   if(G.stop>now)return
   if(!room('plan'))yield
   timed('plan',plan)

@@ -1,8 +1,9 @@
 // B1982: how the work of one picture is cut into pieces that fit between two frames of the screen, and which moment each
 // frame shows; pure, for slices.js, between.js and the tests.
 // budget: work of ours in a frame (ms): the screen's 16.7 less what the browser needs. least: a drawing piece shorter than
-// this is not begun. ahead: how far past the last known place a view is carried on (ms).
-export const piece={budget:12.5,least:4.5,ahead:36,ease:.12,hitch:110}
+// this is not begun. build: the most a tile's building gets of a frame, for who draws whole pictures here and shows those
+// between them on another thread (the Xbox app). ahead: how far past the last known place a view is carried on (ms).
+export const piece={budget:12.5,least:4.5,build:Infinity,ahead:36,ease:.12,hitch:110}
 // The usual length of a step (ms): grows at once, shrinks slowly, one hitch does not count.
 export const usual=(was,took)=>was===undefined?Math.min(took,12):took>was?was+(Math.min(took,was*2+2)-was)*.4:was+(took-was)*.08
 // Whether a step that usually takes `need` still fits. A frame that has done nothing yet begins anything.
