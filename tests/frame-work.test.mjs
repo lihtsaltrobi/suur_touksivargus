@@ -3,7 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {browser} from './helpers/browser.mjs'
 import {recent} from '../public/standing.js'
-import {onMap} from '../public/traffic-turns.js'
+import {turns} from '../public/traffic-turns.js'
 
 browser()
 const {T}=await import('../public/art.js'),{share,G}=await import('../public/game.js')
@@ -66,6 +66,7 @@ test('a pool with a record of its own is laid as one without, moving, standing a
 test('who has been put off the map is left out of its list, but not a car a chase or an accident has taken',()=>{
   const at=(y,o)=>({actor:{position:{x:0,y,z:0}},...o})
   const walkers=[at(0),at(-60,{hid:true}),at(-60)],cars=[at(0),at(-60,{off:true}),at(0,{off:true,pursuit:{}}),at(0,{off:true,crash:{}})]
-  const list=onMap([{walkers,cars}],{walkers:[],cars:[]})
+  const seated=(walks,list)=>list.map(is=>Object.assign(()=>{},{seated:{is,walks,actor:is.actor,seat:0}}))
+  const list={walkers:[],cars:[]},run=turns(assert.fail);run.next(0,list);run.run({traffic:[...seated(true,walkers),...seated(false,cars)]},0,0,0,[],null,[],[],list)
   assert.deepEqual(list.walkers,[walkers[0]]);assert.deepEqual(list.cars,[cars[0],cars[2],cars[3]])
 })

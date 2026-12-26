@@ -26,7 +26,7 @@ const ratios=[]
 // B1884: a moped car on a fast road, asked once a car.
 const atHome=(t,car)=>slow(car.type)&&(car.housed??=housed(car.type,car.cls,mappedNear(t.ways,car.home.x,car.home.z)))
 // tiles: the Map of loaded tiles (its values are walked more than once).
-export function jams(tiles,time,px,pz,obstacles,watched,boxes){
+export function jams(tiles,time,px,pz,obstacles,watched,boxes,about){
   // B1190: the lights react (signals.js): each junction's cycle takes its split from the hour, flashes at night, has
   // walk heads, runners, turning cars that wait and the siren's claim. The stop lines at amber and red go among the
   // obstacles there.
@@ -36,7 +36,7 @@ export function jams(tiles,time,px,pz,obstacles,watched,boxes){
     if(boxes)for(const b of claims)boxes.push(b)
   }else{
     const taken=boxes?.length||0
-    lights(tiles,time,obstacles,boxes,minutesAt,weekend);litAt=time+LIT
+    lights(tiles,time,obstacles,boxes,minutesAt,weekend,about);litAt=time+LIT
     let stops=0
     lines.length=claims.length=0
     if(boxes)for(let i=taken;i<boxes.length;i++)claims.push(boxes[i])

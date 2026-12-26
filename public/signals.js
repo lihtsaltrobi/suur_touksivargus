@@ -82,7 +82,8 @@ function sortOut(t,obstacles,boxes){
   for(let i=0;i<t.walkers.length;i++){const rec=t.walkers[i],q=rec.actor.position;if(q.y>-50)into(walkersBy,q.x,q.z,rec)}
   return sirens
 }
-export function lights(tiles,time,obstacles,boxes,minutesAt,weekend){
+// about: lists of the cars and walkers on the map (B1982: city.js has them from the last frame), or else the tiles' own.
+export function lights(tiles,time,obstacles,boxes,minutesAt,weekend,about=tiles.values()){
   const dt=before==null?0:Math.max(0,Math.min(.1,time-before));before=time
   for(const [car,v] of held)if(car.slow===v)car.slow=0
   held.clear()
@@ -95,7 +96,7 @@ export function lights(tiles,time,obstacles,boxes,minutesAt,weekend){
   if(cars.size>64)cars.clear()
   if(walkers.size>64)walkers.clear()
   pooled=0;round++
-  for(const t of tiles.values())sirens+=sortOut(t,obstacles,boxes)
+  for(const t of about)sirens+=sortOut(t,obstacles,boxes)
   // A car keeps its whole tile in memory (its tick), so nothing here may outlive the tile: the records left over from
   // a busier frame let go of their cars, and a car that no tile has any more is not turning.
   for(let i=pooled;i<carPool.length&&carPool[i].car;i++)carPool[i].car=null

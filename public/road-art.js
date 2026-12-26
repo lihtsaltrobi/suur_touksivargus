@@ -9,7 +9,7 @@ import {roadPosts} from './road-posts.js'
 import {stepNpc,poseDue} from './npc-motion.js'
 import {lie as groundLie,settle as easeTilt} from './ground-contact-rules.js'
 import {standing,lying,slackAt} from './standing.js'
-import {seat,myTurn} from './traffic-turns.js'
+import {seat,myTurn,AFAR} from './traffic-turns.js'
 import {rate as fleeRate,over as calmed,onward,facing} from './startle-rules.js'
 import {scamper} from './animal-fear-rules.js'
 import {ways as animalWays,rested as restedFor,resting as restingNow} from './animal-ways-rules.js'
@@ -524,7 +524,7 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
             // does not start again in front of the player.
             const metres=px===undefined?0:Math.hypot(px-X,pz-Z) // B1982: from the player, once for all below
             afar=!rec.talking&&(gone||metres>RESTFAR+5)
-            if(gone){up=-Infinity;if(!walk)settle(car);actor.position.set(X+5e5,-60,Z);return}
+            if(gone){up=-Infinity;if(!walk)settle(car);actor.position.set(X+5e5,-60,Z);return afar?AFAR:undefined}
             // B1419: from the height it stood at, so traffic under a bridge stays on the road below. B958: starting out (or
             // back from a trip) on the deck it heads along, else on the ground, so none pops onto a viaduct it passes under.
             // B1982: out of the picture there it stands on one answer as long as one far off.
@@ -549,7 +549,9 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
               else if(!actor.userData.unseen){roll(actor,actor,wheels.type,speed,time);crowd.frame.posed++}
               else crowd.frame.simple++
             }
+            return afar?AFAR:undefined // B1982: left till its turn while out of the picture (traffic-turns.js)
           }
+          tick.seated={is:walk?rec:car,walks:!!walk,actor,seat:place}
           t.traffic.push(tick)
           if(!walk){
             car.tick=tick;car.entering=!t.initial||!!t.built
@@ -569,7 +571,7 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
             // B1187: shift moves it along its trail while it runs from a fright (animal-fear.js sets fright).
             const friend={actor:pet,kind,until:0,held:0,last:null,shift:0,fright:null,ways:manner}
             t.animals.push(friend)
-            t.traffic.push((time,px,pz,obstacles,horn,boxes,players)=>{
+            const roam=(time,px,pz,obstacles,horn,boxes,players)=>{
               // B1475: indoors with its walker.
               if(rec.on===false){if(!gone){gone=true;pet.visible=false;pet.position.set(5e5,-60,0)}return true}
               if(gone){gone=false;pet.visible=!!trail}
@@ -599,10 +601,11 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
               const clock=time-friend.held-restedFor(time,manner)+friend.shift,dozing=!scared&&restingNow(time,manner)
               const {x:X,z:Z,heading}=trail.at(clock+offset/pace+40)
               // B1837: far off, the ground is asked for again only after a step or two, as for the walkers (standing.js).
-              low=stood(walls.raised.of(X,Z),X,Z,low,undefined,px===undefined?0:slackAt(Math.hypot(px-X,pz-Z)))
+              const metres=px===undefined?0:Math.hypot(px-X,pz-Z)
+              low=stood(walls.raised.of(X,Z),X,Z,low,undefined,slackAt(metres))
               pet.userData.ground=low+.02
               pet.position.set(X,pet.userData.ground,Z);pet.rotation.y=heading+(scared?.back?0:Math.PI)
-              if(pet.userData.unseen)return // B1385
+              if(pet.userData.unseen)return metres>RESTFAR+5?AFAR:undefined // B1385
               if(time<friend.until&&pet.userData.pleased){pet.userData.pleased(time);lift=0}
               else if(scared||prev<friend.until||poseDue(time,prev,seed+7,X,Z,px,pz,players)){
                 pet.userData.calm?.()
@@ -610,7 +613,9 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
                 else pet.userData.animate(scared?time*pace*6*scared.run:clock*pace*6)
                 lift=pet.position.y-pet.userData.ground
               }else pet.position.y+=lift
-            })
+            }
+            roam.seated={is:null,walks:false,actor:pet,seat:place}
+            t.traffic.push(roam)
           }
           }catch(e){back();if(index===first)index++;fault(t,walk?'jalakäija':'auto',e,{x:mid[0],z:mid[1]})}
         }

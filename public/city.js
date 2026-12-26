@@ -8,7 +8,7 @@ import {pushApart,streetEdges,splitLevels} from './road-joins.js'
 import {trafficObstacles} from './spacing.js'
 import {throngs} from './throng.js'
 import {jams} from './jams.js'
-import {turns,onMap} from './traffic-turns.js' // B1674
+import {turns} from './traffic-turns.js' // B1674
 import {nearby,stops,platform} from './rail.js'
 import {decksOf} from './platform-rules.js'
 import {fineGround,terrain,road,footing,datum,railHeight,tramHeight,prepareKerbs} from './streets.js'
@@ -858,9 +858,8 @@ export function city(root,plugins,warm=()=>()=>true){
       for(const f of movers)obstacles.push(...f()) // B1391: what features want the traffic to wait for
       const boxes=transit.boxes()
       throngs(tiles.values(),time,x,z) // B1475: which street walkers are out now
-      jams(tiles,time,x,z,obstacles,watched,boxes) // B1192: the red lights' stop lines, and which cars are out now; B1190: a siren's claim in boxes
-      traffic.next(pace);for(const t of tiles.values())traffic.run(t,time,x,z,obstacles,horn,boxes,players)
-      onMap(tiles.values(),about)
+      jams(tiles,time,x,z,obstacles,watched,boxes,here) // B1192: the red lights' stop lines, and which cars are out now; B1190: a siren's claim in boxes
+      traffic.next(pace,about);for(const t of tiles.values())traffic.run(t,time,x,z,obstacles,horn,boxes,players,about)
       obstacles.length=0
     }}
 }

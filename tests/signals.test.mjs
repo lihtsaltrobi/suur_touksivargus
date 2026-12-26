@@ -159,9 +159,9 @@ test('the player who crosses a stop line at red in front of police gets the spee
 
 test('wired: jams.js runs lights() from the shared clock, the walkers wait in road-art.js, city.js hands in the boxes',()=>{
   const read=f=>readFileSync(new URL('../public/'+f,import.meta.url),'utf8')
-  assert.match(read('jams.js'),/lights\(tiles,time,obstacles,boxes,minutesAt,weekend\)/)
+  assert.match(read('jams.js'),/lights\(tiles,time,obstacles,boxes,minutesAt,weekend,about\)/)
   assert.match(read('jams.js'),/cityMinutes\(t\*1000,net\?\.epoch\)/)
   assert.match(read('road-art.js'),/rec\.kerb&&!rec\.talking&&last!==null\)\{?held\+=time-last/) // B1176 takes a habit's stop off it
-  assert.match(read('city.js'),/jams\(tiles,time,x,z,obstacles,watched,boxes\)/)
+  assert.match(read('city.js'),/jams\(tiles,time,x,z,obstacles,watched,boxes,here\)/)
   assert.match(read('features.js'),/import '\.\/signals-play\.js'/)
 })
