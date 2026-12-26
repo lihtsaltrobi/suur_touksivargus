@@ -67,7 +67,12 @@ function fail(h,e){
 // Fixed arity and index loops: no allocation per frame. A throw counts as "not handled".
 function call(h,a,b){try{const r=h.fn(a,b);h.fails=0;return r}catch(e){fail(h,e);return false}}
 const chain=(list,a,b)=>{for(let i=0;i<list.length;i++){const h=list[i];if(!h.off&&call(h,a,b))return true}return false}
-const each=(list,a)=>{for(let i=0;i<list.length;i++){const h=list[i];if(!h.off)call(h,a)}}
+// B1982: one try round them all, gone on with after the one that threw: some 400 hooks run in every frame.
+function each(list,a){
+  for(let i=0;i<list.length;i++)try{
+    for(;i<list.length;i++){const h=list[i];if(!h.off){h.fn(a);if(h.fails)h.fails=0}}
+  }catch(e){fail(list[i],e)}
+}
 testApi({hooks:{get failed(){return health.failed},get disabled(){return health.disabled},
   chain:kind=>hooks[kind].map(({order,at,fn})=>({order,at,fn}))}})
 export const runKey=e=>{G.promptAt=0;return chain(hooks.key,e)}
