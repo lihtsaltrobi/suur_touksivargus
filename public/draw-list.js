@@ -14,10 +14,12 @@ import {away} from './put-away.js'
 import {isWebGPU} from './renderer-rules.js'
 import {cut} from './slices.js'
 import {again,room,asleep} from './draw-list-rules.js'
+import {sized} from './tiny.js'
 
 const draws=o=>o.isMesh||o.isLine||o.isPoints
 // what: 0 a still thing that draws, 1 always handed over, 2 a group (or thing) that moves.
-const all=[],what=[],parents=[],reach=new WeakMap(),out=[]
+const all=[],what=[],parents=[],sure=[], // sure: whether pick() has found this very thing in the picture
+  reach=new WeakMap(),out=[]
 const planes=new Float64Array(24),view=new T.Matrix4(),frustum=new T.Frustum()
 const stats={on:true,all:0,given:0,laid:0}
 let laid=-1,left=0,own=null,turn=0
@@ -83,7 +85,7 @@ function pick(camera){
   frustum.setFromProjectionMatrix(view.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse),camera.coordinateSystem,camera.reversedDepth)
   for(let i=0;i<6;i++){const p=frustum.planes[i];planes[i*4]=p.normal.x;planes[i*4+1]=p.normal.y;planes[i*4+2]=p.normal.z;planes[i*4+3]=p.constant}
   const c=camera.matrixWorld.elements
-  out.length=0;turn++
+  out.length=sure.length=0;turn++
   for(let i=0;i<all.length;i++){
     const o=all[i],k=what[i]
     if(!o.visible)continue
@@ -109,14 +111,14 @@ function pick(camera){
         if(off)continue
       }else sleep(o,false)
     }
-    if(shown(o,parents[i]))out.push(o)
+    if(shown(o,parents[i])){out.push(o);sure.push(k===0)}
   }
   stats.given=out.length
   return out
 }
 // B1674: three.js's search below one thing, by its own rules, for what the game has.
 const middle=new T.Vector4()
-function hand(o,camera,order,to,clip){
+function hand(o,camera,order,to,clip,seen=false){
   if(!o.visible)return
   if(o.layers.test(camera.layers)){
     if(o.isGroup)order=o.renderOrder
@@ -126,16 +128,28 @@ function hand(o,camera,order,to,clip){
         middle.setFromMatrixPosition(o.matrixWorld).applyMatrix4(view)
         if(o.material.visible)to.push(o,o.geometry,o.material,order,middle.z,null,clip)
       }
-    }else if(draws(o)&&(!o.frustumCulled||frustum.intersectsObject(o))){
+    }else if(draws(o)&&(seen||!o.frustumCulled||frustum.intersectsObject(o))){
       const {geometry,material}=o
       if(!geometry.boundingSphere)geometry.computeBoundingSphere()
-      const c=geometry.boundingSphere.center;middle.set(c.x,c.y,c.z,1).applyMatrix4(o.matrixWorld).applyMatrix4(view)
-      if(Array.isArray(material))for(const g of geometry.groups){const m=material[g.materialIndex];if(m&&m.visible)to.push(o,geometry,m,order,middle.z,g,clip)}
-      else if(material.visible)to.push(o,geometry,material,order,middle.z,null,clip)
+      const c=geometry.boundingSphere.center,m=o.matrixWorld.elements,v=view.elements
+      const deep=v[2]*(m[0]*c.x+m[4]*c.y+m[8]*c.z+m[12])+v[6]*(m[1]*c.x+m[5]*c.y+m[9]*c.z+m[13])+v[10]*(m[2]*c.x+m[6]*c.y+m[10]*c.z+m[14])+v[14]
+      if(Array.isArray(material))for(const g of geometry.groups){const m=material[g.materialIndex];if(m&&m.visible)to.push(o,geometry,m,order,deep,g,clip)}
+      else if(material.visible)to.push(o,geometry,material,order,deep,null,clip)
     }
   }
   const kids=o.children
   for(let i=0;i<kids.length;i++)hand(kids[i],camera,order,to,clip)
+}
+// The same for a map of the sun's: only what casts, and in no order (a map has only the nearest depth).
+function throws(o,camera,to,clip){
+  if(!o.visible)return
+  if(o.castShadow&&draws(o)&&o.layers.test(camera.layers)&&(!o.frustumCulled||frustum.intersectsObject(o))){
+    const {geometry,material}=o
+    if(Array.isArray(material))for(const g of geometry.groups){const m=material[g.materialIndex];if(m&&m.visible)to.push(o,geometry,m,0,0,g,clip)}
+    else if(material.visible)to.push(o,geometry,material,0,0,null,clip)
+  }
+  const kids=o.children
+  for(let i=0;i<kids.length;i++)throws(kids[i],camera,to,clip)
 }
 // B1982: only what lights the city, for the piece of a picture that draws the shadows (slices.js).
 function lights(){
@@ -154,9 +168,14 @@ onSetup(()=>{
     const search=renderer._projectObject
     if(!search)return
     renderer._projectObject=function(o,camera,order,to,clip){
-      if(o!==scene||!stats.on||camera.isArrayCamera)return search.call(this,o,camera,order,to,clip)
-      const list=pick(camera)
-      for(let i=0;i<list.length;i++)hand(list[i],camera,0,to,clip)
+      if(!stats.on||camera.isArrayCamera||o!==scene&&!o.isShadowStage)return search.call(this,o,camera,order,to,clip)
+      if(o!==scene){
+        frustum.setFromProjectionMatrix(view.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse),camera.coordinateSystem,camera.reversedDepth)
+        for(let i=0;i<o.children.length;i++)throws(o.children[i],camera,to,clip)
+        return
+      }
+      const list=pick(camera),size=sized()
+      for(let i=0;i<list.length;i++)hand(list[i],camera,0,to,clip,!size&&sure[i])
     }
     renderer.standing?.(scene) // webgpu-bundles.js
     return

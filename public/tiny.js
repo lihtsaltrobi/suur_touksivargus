@@ -30,6 +30,8 @@ export function begin(level,camera,height){
   px=tinyPx(level);per=span(1,1,height,camera.fov);({x,y,z}=camera.position);stats.left=0
 }
 export function end(){px=0}
+// Whether size counts now; if not, a ball in the picture is all there is to ask.
+export const sized=()=>px>0||least>0
 // Draws a shadow map with only the casters large enough for this tier.
 export function casting(level,draw){
   const was=px;px=0;least=castLeast(level)
