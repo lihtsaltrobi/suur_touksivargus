@@ -21,6 +21,7 @@ import {squares} from './webgpu-points.js'
 import {backLight} from './back-light-rules.js'
 import {bundles} from './webgpu-bundles.js'
 import {depthFirst} from './webgpu-depth.js'
+import {slots,groups,draws} from './webgpu-lean.js'
 
 const library={MeshStandardMaterial:'standard',MeshPhysicalMaterial:'physical',MeshLambertMaterial:'lambert',MeshPhongMaterial:'phong',MeshBasicMaterial:'basic',MeshDepthMaterial:'depth'}
 export const canPatch=type=>type in library
@@ -548,7 +549,7 @@ export function install(W,renderer){
   // arrays by what is in them, larger ones go out each time.
   const sources=new WeakMap(),sent=new WeakMap(),backend=renderer.backend,sendBinding=backend.updateBinding
   backend.updateBinding=function(binding){
-    if(!binding.isNodeUniformBuffer||binding.updateRanges.length)return sendBinding.call(this,binding)
+    if(!binding.isNodeUniformBuffer||this.get(binding).slot||binding.updateRanges.length)return sendBinding.call(this,binding)
     const array=binding.buffer,to=this.get(binding).buffer,of=sources.get(array),last=sent.get(to)
     if(of){if(last===of.version)return;sent.set(to,of.version)}
     else if(array.length<=SMALL){
@@ -563,7 +564,11 @@ export function install(W,renderer){
   renderer.commons=common
   // What stands still in the city is played back from recorded commands.
   const depth=depthFirst(renderer.backend,{phone:!!globalThis.matchMedia?.('(pointer:coarse)').matches})
-  renderer.standing=city=>{renderer.depthFirst=depth;renderer.bundles=bundles(renderer,city,{commons:common,depth,plain:T.Object3D.prototype,packed:g=>g.packedAt!==count(g)?-1:refit(g)?1:0})}
+  draws(renderer)
+  renderer.standing=city=>{
+    const places=slots(renderer.backend.device),lean=renderer.lean={places,groups:groups(renderer.backend,places)}
+    renderer.depthFirst=depth;renderer.bundles=bundles(renderer,city,{commons:common,depth,lean,plain:T.Object3D.prototype,packed:g=>g.packedAt!==count(g)?-1:refit(g)?1:0})
+  }
   const makeBuilder=renderer.backend.createNodeBuilder
   renderer.backend.createNodeBuilder=function(...of){
     const b=common.join(makeBuilder.apply(this,of)),build=b.build

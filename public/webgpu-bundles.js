@@ -96,8 +96,8 @@ export function settled(cell,frame,same=SAME){
 // commons: webgpu-commons.js. plain: what a thing's own hooks are when it has none.
 // packed(geometry): whether its corners' packed copies (webgpu-patch.js) are as they were (0), were written anew (1), or must be
 // made by three.js's way (-1).
-// depth: webgpu-depth.js.
-export function bundles(renderer,scene,{commons,plain,packed=()=>-1,depth=null}){
+// depth: webgpu-depth.js. lean: webgpu-lean.js: {places, groups}, where the numbers of what moves lie side by side.
+export function bundles(renderer,scene,{commons,plain,packed=()=>-1,depth=null,lean=null}){
   const {backend}=renderer,nodes=renderer._nodes,states=new WeakMap(),cells=new Map(),used=[],stats={on:true,normal:0,straight:0,played:0,recorded:0,squares:0,changed:0,quickly:true,quick:0,slow:0,cast:0,castStraight:0}
   let frame=0,epoch=-1,context=null,key='',fog=null,slots=0,ours=false,all=0
   const needs=nodes.needsRefresh,draw=backend.draw,objects=renderer._renderObjects
@@ -156,11 +156,15 @@ export function bundles(renderer,scene,{commons,plain,packed=()=>-1,depth=null})
     if(s.q?.o!==o)s.q=stats.quickly?placeOf(o)??{o,place:null}:null
     const q=s.q,b=q?.place
     if(b&&sent&&stats.quickly&&(s.only||!q.store)&&ready(q)){
-      const gpu=backend.get(b).buffer,limbs=q.bones&&backend.get(q.bones).buffer,fresh=gpu&&(limbs||!q.bones)?put(q,e):-1
+      if(lean&&!q.moved&&backend.get(b).buffer){q.moved=true;lean.groups.adopt(o,q.bones?[[b,b],[q.bones,o.object.skeleton]]:[[b,b]])}
+      const at=backend.get(b),bones=q.bones&&backend.get(q.bones),gpu=at.buffer,limbs=bones?.buffer,fresh=gpu&&(limbs||!q.bones)?put(q,e):-1
       if(fresh>=0){
         const {queue}=backend.device
-        if(fresh)queue.writeBuffer(gpu,0,b.buffer)
-        if(limbs)queue.writeBuffer(limbs,0,jointsOf(o.object.skeleton))
+        if(fresh){if(at.slot)lean.places.put(at.slot,b.buffer);else queue.writeBuffer(gpu,0,b.buffer)}
+        if(bones?.slot){
+          const now=renderer.info.frame // once a frame for all that share them
+          if(bones.slot.frame!==now){lean.places.put(bones.slot,jointsOf(o.object.skeleton));bones.slot.frame=now}
+        }else if(limbs)queue.writeBuffer(limbs,0,jointsOf(o.object.skeleton))
         if(!s.only)renderer._geometries.updateForRender(o) // its instances, its corners
         stats.quick++;return
       }
