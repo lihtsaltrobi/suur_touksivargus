@@ -32,7 +32,9 @@ export function reach(rails,{x,z,a},want){
   return 16
 }
 export const toWorld=({x,z,a},u,v)=>[x+u*Math.cos(a)+v*Math.sin(a),z-u*Math.sin(a)+v*Math.cos(a)]
-export const toLocal=({x,z,a},X,Z)=>{const dx=X-x,dz=Z-z;return [dx*Math.cos(a)-dz*Math.sin(a),dx*Math.sin(a)+dz*Math.cos(a)]}
+// B1982: every height asked for near a station goes through all of its platforms, which lie the same way: one turn is kept.
+let turned=NaN,cosine=1,sine=0
+export const toLocal=({x,z,a},X,Z)=>{if(a!==turned){turned=a;cosine=Math.cos(a);sine=Math.sin(a)}const dx=X-x,dz=Z-z;return [dx*cosine-dz*sine,dx*sine+dz*cosine]}
 
 // Balti jaam in its station frame (balta.js frames.jaam): tracks 3 to 9 and the platforms between them [u0,u1,v0,v1], as
 // in OpenStreetMap.

@@ -3,6 +3,7 @@ import {lines,point,pose,trip,start,running,vehicleId,parseId,laneSide,doorsOpen
 import {G,camera} from './game.js'
 import {post,slab,toWorld} from './props-rules.js'
 import {seat} from './bench-rules.js'
+import {standing,slackAt} from './standing.js'
 import {gap,shapes,bodyOf} from './transit-kinds-rules.js'
 import {bays} from './bus-cabin-rules.js'
 import {cabins} from './buswalk-rules.js'
@@ -160,10 +161,11 @@ const long3=[-3.6,0,3.6],short2=[-2.4,2.4] // where the van sized pieces stand a
 // they are comes from the shared timetable (transit.js trip()) and the server clock, so every
 // player sees the same bus at the same place; only the nearest few are built as models.
 // B1438: railAt(x,z) is the rail top, for the trains. B1545: tramAt(x,z,y) where a tram stands, on the deck its track rides.
-export function fleet(root,heightAt,wires,railAt=heightAt,tramAt=heightAt){
+// ground(): a count that is another one once the ground under them is (city.js).
+export function fleet(root,heightAt,wires,railAt=heightAt,tramAt=heightAt,ground=()=>0){
   const net={stops:[],routes:[]},live=[]
   fetch('/transit').then(r=>r.json()).then(d=>{net.stops=d.stops;net.routes=lines(d.routes);for(const i in d.busLanes||{}){const r=net.routes[i];if(r)r.lanes=d.busLanes[i].map(([a,b,s])=>[r.moved?.(a)??a,r.moved?.(b)??b,s])}}).catch(()=>{})
-  let near=[],seen=null,nextLook=0,now=0,guest=null,nextVisit=0
+  let near=[],seen=null,nextLook=0,now=0,guest=null,nextVisit=0,meX,meZ
   function make(r,dep){
     const body=bodyOf(r,dep),k=r.company?{...kinds[body],name:r.company}:kinds[body],g=group(root),parts=[] // B1404: the operator's name on the ticket
     for(let i=0;i<k.sections;i++)parts.push(k.build?k.build(g,r.ref,r.to,i):coach(g,body,r.ref,r.to,i===0,i===k.sections-1))
@@ -212,7 +214,10 @@ export function fleet(root,heightAt,wires,railAt=heightAt,tramAt=heightAt){
     for(let i=0;i<k.sections;i++){
       // A train car stands on its two bogies, a road vehicle on axles 7 m apart.
       const front=v.d-i*(k.length+gap),c=k.rail?pose(r,front-k.length*.16,k.length*.68):pose(r,front-k.length/2+3.5,7,lane),o=v.parts[i]
-      const y=k.rail?railAt(c.x,c.z)+.04:(r.mode===4?tramAt:heightAt)(c.x,c.z,placed?o.position.y-.02:undefined)
+      // B1982: one far off stands on one answer for a metre or so, as the cars do (standing.js slackAt).
+      const slack=placed&&meX!==undefined?slackAt(Math.hypot(meX-c.x,meZ-c.z)):0,at=(v.stood??=[])[i]??={y:0,ask:standing(k.rail?railAt:r.mode===4?tramAt:heightAt)}
+      at.y=at.ask(ground(),c.x,c.z,placed?at.y:undefined,undefined,slack)
+      const y=at.y+(k.rail?.04:0)
       o.position.set(c.x,y+.02,c.z);o.rotation.y=c.a
       if(!i){v.x=c.x;v.z=c.z;v.a=c.a;v.y=y}
       v.boxes.push({x:c.x,y,z:c.z,a:c.a,hl:k.length/2,hw:1.27})
@@ -260,7 +265,7 @@ export function fleet(root,heightAt,wires,railAt=heightAt,tramAt=heightAt){
       return v
     },
     update(px,pz,time){
-      now=this.clock?.()??time
+      now=this.clock?.()??time;meX=px;meZ=pz
       if(net.routes.length&&(now>=nextLook||now<nextLook-5)){nextLook=now+1;look(px,pz)}
       for(let i=live.length-1;i>=0;i--){
         const v=live[i]

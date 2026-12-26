@@ -71,15 +71,15 @@ export function sit(m,t,wave,look,ho){
   m.head.rotation.set(-.05+.05*ho*Math.sin(t*16),look,0)
   m.santa.scale.y=1+.012*Math.sin(t*2)+.02*ho*Math.sin(t*16)
 }
-const a=new T.Vector3(),b=new T.Vector3()
+const a=new T.Vector3(),b=new T.Vector3(),into=new T.Matrix4()
 function strap(g,o,from,fv,to,tv,fat=1){
-  a.set(...fv).applyMatrix4(from.matrixWorld);b.set(...tv).applyMatrix4(to.matrixWorld);o.worldToLocal(a);o.worldToLocal(b)
+  a.set(...fv).applyMatrix4(from.matrixWorld);b.set(...tv).applyMatrix4(to.matrixWorld);a.applyMatrix4(into);b.applyMatrix4(into)
   g.position.copy(a);b.sub(a);const l=b.length()||.01
   g.rotation.set(Math.asin(b.y/l),Math.atan2(-b.x,-b.z),0);g.scale.set(fat,fat,l)
 }
 // The reins and traces, once everything stands where it does.
 export function harness(m){
-  m.o.updateWorldMatrix(true,true)
+  m.o.updateWorldMatrix(true,true);into.copy(m.o.matrixWorld).invert() // B1982: once for all the straps
   const [l,r,L,R]=m.deer.map(d=>d.trunk),h=m.arms[1],hand=[.03,-.42,-.33]
   strap(m.straps[0],m.o,h,hand,l,[.17,1.27,-.68]);strap(m.straps[1],m.o,h,hand,r,[-.17,1.27,-.68])
   strap(m.straps[2],m.o,l,[.17,1.27,-.68],L,[.17,1.27,-.68]);strap(m.straps[3],m.o,r,[-.17,1.27,-.68],R,[-.17,1.27,-.68])

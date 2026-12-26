@@ -81,7 +81,7 @@ function wanted(){
   if(p.ride)car(p,p.ride,Math.min(6,Math.abs(p.speed||0)*.5))
   // Cars standing in his way (a red light); those behind him wait for him themselves.
   const s=Math.sin(spot.a),c=Math.cos(spot.a)
-  for(const t of town.tiles.values())for(const {actor:{position,rotation},stolen,type} of t.cars){
+  for(const {actor:{position,rotation},stolen,type} of town.about.cars){ // B1982: those on the map (traffic-turns.js), not all of the tiles'
     if(stolen||Math.abs(position.x-spot.x)>20||Math.abs(position.z-spot.z)>20)continue
     if((position.x-spot.x)*-s+(position.z-spot.z)*-c>1)car({x:position.x,z:position.z,a:rotation.y},type,-1.5)
   }

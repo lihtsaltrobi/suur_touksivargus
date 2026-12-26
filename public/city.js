@@ -763,7 +763,7 @@ export function city(root,plugins,warm=()=>()=>true){
   const railAt=(x,z)=>{const t=current(x,z);return t?.grid?railHeight(t,x,z)??terrain(t,x,z):heightAt(x,z)}
   // B1545: trams on the deck their track rides, so none drives under a viaduct it should cross.
   const tramAt=(x,z,y)=>{const t=current(x,z);return t?tramHeight(t,x,z,y)||0:0}
-  const transit=fleet(root,heightAt,wires,railAt,tramAt)
+  const transit=fleet(root,heightAt,wires,railAt,tramAt,()=>walls.ground)
   const movers=[]
   return {root,tiles,current,transit,movers,about,build(ms){if(owed){owed=false;construct(playerX,playerZ,undefined,ms)}},get ground(){return walls.ground},seen:watched,rush(on){rushing=!!on},sharing(on){sharing=on;return !!building&&!building.waiting},water:(x,z,least)=>swims(current(x,z),x,z,least),waterAt:(x,z)=>waterLevel(current(x,z),x,z),height:lately,
     steal(id){

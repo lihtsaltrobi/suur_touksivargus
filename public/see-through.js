@@ -168,9 +168,10 @@ function unitMeets(o){
   return false
 }
 function unit(o,depth){
-  if(!o.visible||o===me||crewed.has(o)||o===ghosts||o.userData.building||o.isLight||o.isPoints||o.isLine||o.isSprite||containers.has(o))return
-  if(o.isInstancedMesh){instances(o);return}
-  if(checked.get(o)===pass||!sphereOf(o)||!near(ball))return
+  if(!o.visible)return
+  if(o.isInstancedMesh){if(!o.userData.building)instances(o);return}
+  if(o===me||crewed.size&&crewed.has(o)||o===ghosts||o.userData.building||o.isLight||o.isPoints||o.isLine||o.isSprite||!o.isMesh&&containers.has(o))return
+  if(!sphereOf(o)||!near(ball)||checked.get(o)===pass)return // B1982: what is out of the way, nearly all of them, is not looked up in checked
   if(sizeOf(ball.radius)==='open'){
     if(depth<2&&!o.isMesh)for(const k of o.children)if(budget>0)unit(k,depth+1)
     return

@@ -52,18 +52,19 @@ export function weather(scene,sky,sun,clouds,rumble){
     rain.material.opacity=f.rain*open*(winter?.95:.65)
     const count=Math.floor(900*f.rain),e=eye
     // Rain is anchored to world space so turning does not drag it along.
-    const wrap=v=>v-32*Math.floor((v+16)/32)
     // B1258: it falls slanting along the wind: a drop has gone the further that way the lower it is. No drift is added up
     // over time, so a turning wind only leans the rain over.
     const lean=slant(strength(f),fall),sx=air.x*lean,sz=air.z*lean
     let k=0
     for(let i=0;i<count;i++){
       const sway=winter?Math.sin(time*.9+i)*.6:0
-      const up=wrap(i*6.073-time*fall-e.y)+10,y=e.y+up
-      const x=e.x+wrap(i*17.14159+sway-e.x)-sx*up,z=e.z+wrap(i*9.237-e.z)-sz*up
+      const u=i*6.073-time*fall-e.y,v=i*17.14159+sway-e.x,q=i*9.237-e.z // each wrapped into -16…16 round the eye
+      const up=u-32*Math.floor((u+16)/32)+10,y=e.y+up
+      const x=e.x+(v-32*Math.floor((v+16)/32))-sx*up,z=e.z+(q-32*Math.floor((q+16)/32))-sz*up
       // The streak's foot must be clear of any roof, or it pokes through.
       if(roofAt&&y-len<roofAt(x,z))continue
-      position.setXYZ(k*2,x,y,z);position.setXYZ(k*2+1,x+len*sx,y-len,z+len*sz);k++
+      const o=k++*6
+      data[o]=x;data[o+1]=y;data[o+2]=z;data[o+3]=x+len*sx;data[o+4]=y-len;data[o+5]=z+len*sz
     }
     geo.setDrawRange(0,k*2)
     position.needsUpdate=true

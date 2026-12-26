@@ -69,26 +69,39 @@ function at({pts},s){
     s-=l
   }
 }
+// B1982: everyone a standing train brings and takes, with when each sets off (start, seconds after the stand): worked out once a
+// stand, not for some hundred people in every frame, most of whom are not on their way.
+const groups=new Map()
+function groupOf(train){
+  const stay=train.since+train.leaves,list=doors(train) // B1875: some stand longer
+  let g=groups.get(train.id)
+  if(g&&g.doors===list&&Math.abs(g.stay-stay)<1e-3)return g.people
+  if(groups.size>40)groups.clear()
+  groups.set(train.id,g={doors:list,stay,people:[]})
+  for(const d of list){
+    for(const way of [0,1]){
+      const count=(way?1:2)+Math.floor(hash(seedOf(train.id,d.car,d.door,9,way))*(way?3:4))
+      for(let k=0;k<count;k++){
+        const seed=seedOf(train.id,d.car,d.door,k,way),r=hash(seed),spread=(hash(seed+2)-.5)*1.1,length=lengthOf(d,spread),speed=walk+r*.35,takes=length/speed
+        // Off: out of the door one after another once it opens. On: in at the door some time before departure.
+        const start=way?stay-closes-hash(seed+1)*60-k*1.5-takes:opens+r*6+k*1.6
+        g.people.push({id:`${train.id}:${d.car}:${d.door}:${way}:${k}`,seed,way,start,speed,length,d,spread,path:null})
+      }
+    }
+  }
+  return g.people
+}
 // Everyone getting off or on at this time: {id, seed, x, z, a (heading as for an actor), way 'off'|'on'}.
 export function passengers(time){
   const out=[]
   for(const train of trains(time)){
     if(!train.standing)continue
-    const {since}=train,stay=since+train.leaves // B1875: some stand longer
-    for(const d of doors(train)){
-      for(const way of [0,1]){
-        const count=(way?1:2)+Math.floor(hash(seedOf(train.id,d.car,d.door,9,way))*(way?3:4))
-        for(let k=0;k<count;k++){
-          const seed=seedOf(train.id,d.car,d.door,k,way),r=hash(seed),spread=(hash(seed+2)-.5)*1.1,length=lengthOf(d,spread),speed=walk+r*.35,takes=length/speed
-          // Off: out of the door one after another once it opens. On: in at the door some time before departure.
-          const start=way?stay-closes-hash(seed+1)*60-k*1.5-takes:opens+r*6+k*1.6
-          const s=(since-start)*speed
-          if(s<0||s>length)continue
-          const q=at(path(d,spread),way?length-s:s),[x,z]=world(f,q.u,q.v)
-          const [dx,dz]=world({x:0,z:0,a:f.a},way?-q.du:q.du,way?-q.dv:q.dv)
-          out.push({id:`${train.id}:${d.car}:${d.door}:${way}:${k}`,seed,x,z,a:headingOf(dx,dz),way:way?'on':'off'})
-        }
-      }
+    for(const o of groupOf(train)){
+      const s=(train.since-o.start)*o.speed
+      if(s<0||s>o.length)continue
+      const {way}=o,q=at(o.path??=path(o.d,o.spread),way?o.length-s:s),[x,z]=world(f,q.u,q.v)
+      const [dx,dz]=world({x:0,z:0,a:f.a},way?-q.du:q.du,way?-q.dv:q.dv)
+      out.push({id:o.id,seed:o.seed,x,z,a:headingOf(dx,dz),way:way?'on':'off'})
     }
   }
   return out
