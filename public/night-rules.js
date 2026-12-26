@@ -7,7 +7,7 @@ const clamp=v=>Math.max(0,Math.min(1,v)),smooth=v=>{v=clamp(v);return v*v*(3-2*v
 // The glow round a lit lamp's head (night.js): size metres across close by, growing by grow per metre away so a far
 // lamp keeps a visible point, and level its brightness against the lamp's warm colour. B1641: was 1.5 m and .9; at
 // .9 its middle reached the screen's full and the bloom (bloom-rules.js) spread a wide halo round every lamp at dusk.
-export const HALO={size:1.25,grow:.012,level:.72}
+export const HALO={size:1.35,grow:.02,level:.8}
 // The pool of light a lamp lays on the ground (night.js), against its warm colour: level, and on snow (winter.js
 // cover 0..1) only snow of it. B1641/B1642: snow scatters the light it gets every way, a soft lit pool and no
 // mirror (wet-reflect-rules.js SURFACE). Since B1641 the pool lights what it falls on (lamps.js layer: × 1 + pool)

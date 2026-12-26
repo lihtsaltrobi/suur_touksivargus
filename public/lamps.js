@@ -6,7 +6,7 @@ import {registerEffects} from './effect-view.js'
 import {setLight,noteLamps,lampClock} from './car-shine.js'
 import {lampState} from './car-shine-rules.js'
 import {daylightAt} from './clock.js'
-import {spots,shown,pools,far,fresh,brake,glow,facing,pool,sluggish,pace,darkSpot,BEAM,beamLevel,beamGain,headGlow,HEAD,nearGlow,GRID,COVER,samples,overGround,memory,RELAY} from './lamp-rules.js'
+import {spots,shown,pools,far,fresh,brake,glow,facing,pool,sluggish,pace,darkSpot,BEAM,beamLevel,beamGain,headGlow,HEAD,nearGlow,glare,tailSize,FRONT_GLOW,GRID,COVER,samples,overGround,memory,RELAY} from './lamp-rules.js'
 import {cabBody} from './cab-body.js'
 import {deep} from './light-rules.js'
 import {cover} from './winter.js'
@@ -36,6 +36,11 @@ export function texture(width,height,value){
   }
   ctx.putImageData(img,0,0)
   return new T.CanvasTexture(c)
+}
+// A lamp's glow: its brightness as seen on the screen, so the picture is sRGB (lamp-rules.js glare).
+export function glowTexture(size=128,q){
+  const map=texture(size,size,(x,y)=>glare(Math.hypot(x,y),q));map.colorSpace=T.SRGBColorSpace
+  return map
 }
 // A glow (offset false): added to what is behind it, so it lightens the sky, the road and fog alike and never darkens.
 // A pool of light on the ground (offset true, B1641): what is under it is multiplied by 1 + the pool, so it is lit as
@@ -131,7 +136,7 @@ export function headlamp(){
 }
 T.ShaderChunk.lights_fragment_begin=darkSpot(T.ShaderChunk.lights_fragment_begin)
 onSetup(()=>{
-  halos=layer(texture(64,64,(x,y)=>{const r=Math.hypot(x,y);return r>=1?0:Math.min(1,(1-r)**2.6*1.1+(r<.2?.6:0))}),shown*4,'Autotuled')
+  halos=layer(glowTexture(),shown*4,'Autotuled')
   roads=layer(texture(64,128,(x,y)=>pool(x,(1-y)/2)),pools*2,'Valgusvihud',true)
 })
 // B1616: a taxi's lamps are where its own body has them.
@@ -228,8 +233,8 @@ onFrame(505,dt=>{
         beams.push(Object.assign(ways[beams.length],{x:e[4]*y+e[8]*z+e[12],y:e[5]*y+e[9]*z+e[13],z:e[6]*y+e[10]*z+e[14],
           dx:e[8]*k,dy:e[9]*k,dz:e[10]*k,level:g.road*ahead*small,d}))
       }
-      for(const q of sides)if(!(out>>(q>0?1:0)&1)||!f[0])halo(v.o,q*f[0],f[1],f[2]-h,(q>0?g.front:g.other)*(f[0]?1:ahead)*head.level,head.size*small,white,head.grow)
-      for(const q of r[0]?[1,-1]:[1])if(!(out>>(q>0?3:2)&1)||!r[0])halo(v.back||v.o,q*r[0],r[1],r[2]+h,g.rear*(r[0]?1:behind),(on?.75:.42)*(1+.35*night)*small,red)
+      for(const q of sides)if(!(out>>(q>0?1:0)&1)||!f[0])halo(v.o,q*f[0],f[1],f[2]-h,(q>0?g.front:g.other)*(f[0]?1:ahead)*head.level,head.size*FRONT_GLOW*small,white,head.grow)
+      for(const q of r[0]?[1,-1]:[1])if(!(out>>(q>0?3:2)&1)||!r[0])halo(v.back||v.o,q*r[0],r[1],r[2]+h,g.rear*(r[0]?1:behind),tailSize(on,night)*small,red)
       if(night>.05&&puddles<pools*2-1&&d<110){
         if(ahead)puddle(v.o,f[2]-h,f[0]?BEAM.long:BEAM.smallLong,f[0]?BEAM.wide:BEAM.smallWide,g.road*BEAM.level*(v.me&&beam&&!tired?.82:1)*small*ahead,white)
         if(behind)puddle(v.back||v.o,r[2]+h,BEAM.rearLong,BEAM.rearWide,g.red*BEAM.rear*behind,red)

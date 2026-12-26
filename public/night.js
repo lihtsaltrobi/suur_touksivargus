@@ -11,7 +11,7 @@ import {windows,rooms} from './lit-windows.js'
 import {roomsOn} from './room-rules.js'
 import {carLight} from './car-shine.js'
 import {cabinOn} from './car-shine-rules.js'
-import {layer,texture,simple,lie} from './lamps.js'
+import {layer,texture,glowTexture,simple,lie} from './lamps.js'
 import {forecast} from './weather.js'
 import {now} from './season.js'
 import {citySeconds,daylightAt} from './clock.js'
@@ -46,7 +46,7 @@ const glows=Array.from({length:24},()=>({x:0,y:0,z:0,level:0,d:0}))
 let grounds=null,heads=null,sky=null,count=0,lit=0,next=0,strength=0
 onSetup(()=>{
   grounds=layer(texture(64,64,(x,y)=>{const r=Math.hypot(x,y);return r>=1?0:(1-r*r)**2.2}),pools,'Laternate valgus',true)
-  heads=layer(texture(64,64,(x,y)=>{const r=Math.hypot(x,y);return r>=1?0:Math.min(1,(1-r)**2.8+(r<.16?.6:0))}),bulbs,'Laternad')
+  heads=layer(glowTexture(),bulbs,'Laternad')
   const geo=new T.SphereGeometry(660,40,10,0,Math.PI*2,Math.PI/2-.62,.74)
   geo.setAttribute('color',new T.BufferAttribute(new Float32Array(geo.attributes.position.count*3),3).setUsage(T.DynamicDrawUsage))
   sky=new T.Mesh(geo,new T.MeshBasicMaterial({vertexColors:true,side:T.BackSide,blending:T.AdditiveBlending,transparent:true,depthWrite:false,fog:false}))

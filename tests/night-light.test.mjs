@@ -7,7 +7,7 @@ import {strength} from '../public/skylight-rules.js'
 import {daylightAt} from '../public/clock.js'
 import {settle,usual} from '../public/exposure-rules.js'
 import {POOL,poolLevel,poolSize,GLOW,glowLevel,FRONT,CROWD,crowd,alone,twinOf,firstOf,lampsOut,lampLevel} from '../public/night-rules.js'
-import {HEAD,HEAD_NEAR,headLeast,nearGlow,headGlow,BEAM,beamGain,beamLevel,spots} from '../public/lamp-rules.js'
+import {HEAD,HEAD_NEAR,headLeast,nearGlow,headGlow,glare,TAIL,tailSize,FRONT_GLOW,BEAM,beamGain,beamLevel,spots} from '../public/lamp-rules.js'
 import {FIGURE} from '../public/car-shine-rules.js'
 import {carLight,setLight} from '../public/car-shine.js'
 import {paint,skinPaint} from '../public/weld.js'
@@ -78,4 +78,14 @@ test('B1318: close by a headlight\'s glow stays on the lamp, not over the car\'s
   for(let d=0;d<60;d++)assert.ok(nearGlow(d+1)>=nearGlow(d))
   // At dusk, seen from 6 m: under 60 cm across (it was 1.4 m, over half the car's width).
   const h=headGlow(1,0);assert.ok(h.size*(1+6*h.grow)*nearGlow(6)<.6)
+})
+
+// rob (26.12): the lamps' glow was an even disc with an edge. The picture holds what the screen shows (sRGB).
+test('a lamp glows from a small burnt-out middle and is gone long before the edge',()=>{
+  assert.equal(glare(0),1);assert.ok(glare(.05)>.95)
+  for(let r=.1;r<1;r+=.02)assert.ok(glare(r+.02)<=glare(r)+1e-9)
+  assert.ok(glare(.3)<.25,'no disc');assert.ok(glare(.6)<.04);assert.ok(glare(.95)<.002,'no edge');assert.equal(glare(1),0)
+})
+test('a tail lamp glows little until the car brakes',()=>{
+  assert.ok(tailSize(true,1)>tailSize(false,1)*1.4);assert.ok(tailSize(false,1)<.5);assert.ok(FRONT_GLOW>1)
 })

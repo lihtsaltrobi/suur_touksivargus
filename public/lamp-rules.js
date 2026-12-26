@@ -74,6 +74,19 @@ export function headGlow(night,deep=0,out={}){
   out.size=dusk+(HEAD.deep-dusk)*k;out.grow=HEAD.grow+(HEAD.deepGrow-HEAD.grow)*k;out.level=1+(HEAD.deepLevel-1)*k
   return out
 }
+// The glow of a lamp r 0..1 from its middle, as the screen shows it (lamps.js glowTexture: the picture is sRGB). rob
+// (26.12): the old one faded in linear light only, and the screen's encoding lifted its faint skirt into an even disc
+// with an edge. A small burnt-out core and a haze that is gone long before the edge.
+export const GLARE={core:.13,skirt:.21,haze:.75}
+export function glare(r,q=GLARE){
+  if(r>=1)return 0
+  return Math.min(1,(1.15*Math.exp(-((r/q.core)**2))+q.haze*Math.exp(-r/q.skirt))*(1-r*r)**2)
+}
+// The tail lamps: a lit red lens and little round it; braking wider (and brighter, glow()). Metres across.
+export const TAIL={size:.36,brakeSize:.6,night:.2}
+// The headlights' glow is that much wider than headGlow says: most of what is seen of it is its middle.
+export const FRONT_GLOW=1.7
+export const tailSize=(braked,night)=>(braked?TAIL.brakeSize:TAIL.size)*(1+TAIL.night*clamp(night))
 // B1318: close by the glow is smaller: turned to the camera it stood in front of the car's own bonnet and grille (the
 // player's own car is seen from 4-8 m) and burnt them white. From HEAD_NEAR[1] metres on it is as large as ever.
 export const HEAD_NEAR=[8,35],headLeast=.42
