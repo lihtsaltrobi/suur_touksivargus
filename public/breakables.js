@@ -3,7 +3,7 @@
 // wanted level a little. Driving into them and shooting them is things.js and blows.js; the rules are in
 // breakables-rules.js.
 import {things,thing,stand} from './thing-rules.js'
-import {post} from './props-rules.js'
+import {post,thingsNear} from './props-rules.js'
 import {reach,kick,kickable,liftable,throwSpeed,property,policeReach,vandalism,bumpGap} from './breakables-rules.js'
 import {fell,lift,hurl,holding,on} from './things.js'
 import {furnish,strew} from './verges.js'
@@ -23,10 +23,11 @@ const free=()=>!w.game&&p.room==='city'&&!p.ride&&!p.seat&&!p.carry&&!p.swimming
 // held (nearest.js).
 const picks=chooser('kick')
 function nearest(ok){
-  const list=[]
+  const list=[],by=[]
   for(const t of town.tiles.values()){
     if(Math.abs(t.x-p.x)>152||Math.abs(t.z-p.z)>152||!t.things)continue
-    for(const q of t.things){
+    by.length=0;thingsNear(t,p.x,p.z,reach,by)
+    for(const q of by){
       if(q.was||!ok(q.kind)||Math.abs(q.y-p.y)>1.2||Math.abs(q.x-p.x)>reach||Math.abs(q.z-p.z)>reach)continue
       list.push(q)
     }

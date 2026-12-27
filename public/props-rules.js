@@ -21,6 +21,14 @@ export function near(g,x,z,R,out=[]){
   for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){const l=g.map.get(keyOf(i,j));if(l)for(let n=0;n<l.length;n++)out.push(l[n])}
   return out
 }
+// B1982: a tile's street things (t.things: they stay where they are, a tile only adds to them) by their squares, so that who
+// looks for one within reach does not go through all of its some hundred in every picture. As near(): whole cells.
+export function thingsNear(t,x,z,R,out=[]){
+  const list=t.things
+  if(!list?.length)return out
+  if(t.thingGrid?.list!==list||t.thingGrid.n!==list.length)t.thingGrid=grid(list)
+  return near(t.thingGrid,x,z,R,out)
+}
 // The prop that stops a body of radius r stepping from (x0,z0) to (x1,z1) at height y.
 // A body already overlapping one (spawned there, landed on a bench) may still step away from it.
 export function stops(list,inside,x0,z0,x1,z1,y,r=.32){

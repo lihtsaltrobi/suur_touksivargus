@@ -49,3 +49,17 @@ test('a car driven into a tree stops with crash impact, like into a wall',()=>{
   for(let i=0;i<60&&!hit;i++)hit=drive(bike,1,.05,[post(0,-4,.12,6)],[])
   assert.ok(hit>0&&bike.z>-4&&bike.hurl)
 })
+
+test('B1982 the things of a tile near a place: none missed, new ones and a tile made anew are seen',async()=>{
+  const {thingsNear}=await import('../public/props-rules.js')
+  let seed=3;const r=(a,b)=>a+(b-a)*((seed=seed*16807%2147483647)/2147483647)
+  const t={things:Array.from({length:300},(_,i)=>({i,x:r(-160,160),z:r(-160,160)}))}
+  for(let k=0;k<200;k++){
+    const x=r(-150,150),z=r(-150,150),R=r(1,9),got=new Set(thingsNear(t,x,z,R))
+    for(const q of t.things)if(Math.abs(q.x-x)<=R&&Math.abs(q.z-z)<=R)assert.ok(got.has(q))
+    assert.ok(got.size<60)
+  }
+  const q={x:1,z:1};t.things.push(q);assert.ok(thingsNear(t,1,1,1).includes(q))
+  const child=Object.create(t);child.things=[{x:1,z:1}];assert.deepEqual(thingsNear(child,1,1,1),child.things);assert.ok(thingsNear(t,1,1,1).includes(q))
+  assert.deepEqual(thingsNear({},1,1,1),[]);assert.deepEqual(thingsNear({things:[]},1,1,1),[])
+})

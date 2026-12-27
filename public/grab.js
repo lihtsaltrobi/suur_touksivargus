@@ -3,6 +3,7 @@
 // slower walk. F again lets it go with the player's own speed; fire (click, R2) while carrying throws it the way one
 // aims. The holding, the flight and the shared rest spot are things.js (lift, hurl), the E prompts breakables.js.
 // A menu drops nothing, and the key or click that closed it does nothing for a moment (door-rules.js calm).
+import {thingsNear} from './props-rules.js'
 import {things} from './thing-rules.js'
 import {classOf,free,throwOf,dropOf,burden,settled,grabbable,reach,step} from './grab-rules.js'
 import {chooser} from './nearest.js'
@@ -20,10 +21,11 @@ const calm=()=>!ui.modal&&!wasModal&&settled(calmFrom,clock())
 // A crate of rides.js (the big ones by the start) keeps its own F.
 const crateNear=()=>p.carry||[...G.blocks.values()].some(o=>Math.hypot(o.position.x-p.x,o.position.z-p.z)<2.7)
 function candidates(){
-  const out=[]
+  const out=[],by=[]
   for(const t of town.tiles.values()){
     if(!t.things||Math.abs(t.x-p.x)>152||Math.abs(t.z-p.z)>152)continue
-    for(const q of t.things)if(Math.abs(q.x-p.x)<3&&Math.abs(q.z-p.z)<3)out.push(q)
+    by.length=0;thingsNear(t,p.x,p.z,3,by)
+    for(const q of by)if(Math.abs(q.x-p.x)<3&&Math.abs(q.z-p.z)<3)out.push(q)
   }
   // Again: what lies where it was dropped or thrown.
   for(const o of lying())if(Math.abs(o.x-p.x)<3&&Math.abs(o.z-p.z)<3)out.push(o)
