@@ -3,6 +3,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
+import {finish} from '../public/build-steps.js'
 import {onToompea} from '../public/oldtown-rules.js'
 import {wall,thick,paths,pathWidth,furniture,size,head,trees,owns,square,touches,normals,lengths,lerp,clip,section,strip,cut,keeps}
   from '../public/toompark-rules.js'
@@ -173,7 +174,8 @@ test('B1602 a tile builds its pieces: the wall on the ground with a solid, the p
   const ground=(x,z)=>Math.max(0,Math.min(31,31-.6*(200+.6*z-x)))
   const tile=(i,j)=>({x:i*300,z:j*300,g:new T.Group(),height:ground,keep:[],solids:[],props:[],things:[],lamps:[],benches:[],details:[['tree',1,2]]})
   const all=[tile(0,0),tile(1,0),tile(0,1),tile(1,1)],far=tile(5,5)
-  for(const t of [...all,far])for(const f of floors)f(t)
+  const build=t=>{for(const f of floors){const job=f(t);if(job?.next)finish(job)}} // as city.js
+  for(const t of [...all,far])build(t)
   assert.equal(far.g.children.length,0);assert.equal(far.keep.length,0);assert.equal(far.toompark,undefined)
   const sum=k=>all.reduce((s,t)=>s+t.toompark[k],0)
   assert.ok(Math.abs(sum('wall')-lengths(W).at(-1))<.01,'the whole wall, once')
@@ -195,6 +197,6 @@ test('B1602 a tile builds its pieces: the wall on the ground with a solid, the p
   for(const [x,y,z] of lamps)assert.ok(Math.abs(y-ground(x,z)-5.13)<.7)
   assert.equal(all.flatMap(t=>t.benches).length,furniture.filter(q=>q.kind==='bench').length)
   // The trees join the tile's own; building again does not plant them twice.
-  const t=all[1],n=t.details.length;for(const f of floors)f(t);assert.equal(t.details.length,n)
+  const t=all[1],n=t.details.length;build(t);assert.equal(t.details.length,n)
   assert.ok(t.details.some(d=>d[0]==='tree'&&d[1]===1),'the tile keeps its own trees')
 })

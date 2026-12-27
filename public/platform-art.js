@@ -2,6 +2,7 @@
 // edge, the yellow safety line and the ribbed tactile strip along every track side, ramps at the ends and stairs down the
 // back with handrails. Its solids block the edge for whoever walks beside it; on top one stands at the plane's height.
 import {T,painted} from './art.js'
+import {late,finish} from './build-steps.js'
 import {topAt,groundAt,nearAt,farAt,rampAt,stairAt,toWorld,STAIR} from './platform-rules.js'
 
 const C={slab:0xaeaaa2,joint:0x9d9990,coping:0xd7d3c9,line:0xffbd22,rib:0xefe3b4,groove:0xb9ad84,wall:0x8f8c85,rail:0x59636d}
@@ -10,7 +11,9 @@ const strips=[[.32,C.coping],[.62,C.slab],[.74,C.line],[.88,C.slab],[.93,C.rib],
 // On a narrow island between two tracks: only the coping and the line.
 const few=[[.12,C.coping],[.24,C.slab],[.34,C.line]]
 const colour=new T.Color()
-export function platformMesh(decks,ox,oy,oz){
+export const platformMesh=(...a)=>finish(layingPlatforms(...a))
+// B1982: a piece at a time, for the tile build: the six of Balti jaam took over 20 ms in one go.
+function* layingPlatforms(decks,ox,oy,oz){
   const at=[],tint=[]
   // A quad by its corners in the deck's own (u, height, v), counterclockwise seen from outside.
   const quad=(d,c,...q)=>{
@@ -37,6 +40,7 @@ export function platformMesh(decks,ox,oy,oz){
   for(const d of decks){
     const n=d.near.length-1,U=i=>d.u0+(d.u1-d.u0)*i/n,h=u=>topAt(d,u),foot=u=>groundAt(d,u)-.6,both=d.sides.length>1,lines=both&&Math.min(...d.far.map((v,i)=>v-d.near[i]))<3?few:strips
     for(let i=0;i<n;i++){
+      if(late())yield
       const u0=U(i),u1=U(i+1),a=[d.near[i],d.near[i+1]],b=[d.far[i],d.far[i+1]];let x=0,y=0
       for(const [m,c] of lines){flat(d,c,u0,u1,[a[0]+x,a[0]+m],[a[1]+x,a[1]+m],h);x=m}
       if(both)for(const [m,c] of lines){flat(d,c,u0,u1,[b[0]-m,b[0]-y],[b[1]-m,b[1]-y],h);y=m}
@@ -46,6 +50,7 @@ export function platformMesh(decks,ox,oy,oz){
     }
     wall(d,C.wall,d.u0,d.near[0],d.u0,d.far[0],h,foot);wall(d,C.wall,d.u1,d.far.at(-1),d.u1,d.near.at(-1),h,foot)
     for(const r of d.ramps){
+      if(late())yield
       const y=u=>rampAt(d,r,u);flat(d,C.slab,r.u0,r.u1,[r.v0,r.v1],[r.v0,r.v1],y)
       // The ribs across its top and its foot.
       for(const [e,f] of [[r.s<0?r.u1-.4:r.u0+.05,.35],[r.s<0?r.u0+.05:r.u1-.4,.35]])flat(d,C.rib,e,e+f,[r.v0+.1,r.v1-.1],[r.v0+.1,r.v1-.1],u=>y(u)+.006)
@@ -54,17 +59,21 @@ export function platformMesh(decks,ox,oy,oz){
       for(const v of both?[r.v0+.06,r.v1-.06]:[r.v1-.06])rail(d,r.u0+.1,v,r.u1-.1,v,y)
     }
     for(const q of d.stairs){
+      if(late())yield
       const len=(q.sv?q.v1-q.v0:q.u1-q.u0)/STAIR.n
       for(let k=0;k<STAIR.n;k++){
         const [a,b,e,f]=q.sv?[q.u0,q.u1,q.v0+k*len,q.v0+(k+1)*len]:q.su>0?[q.u0+k*len,q.u0+(k+1)*len,q.v0,q.v1]:[q.u1-(k+1)*len,q.u1-k*len,q.v0,q.v1]
         const y=u=>stairAt(d,q,q.sv?u:(a+b)/2,(e+f)/2)
         flat(d,C.coping,a,b,[e,f],[e,f],y);wall(d,C.wall,a,f,b,f,y,foot);wall(d,C.wall,b,e,a,e,y,foot);wall(d,C.wall,a,e,a,f,y,foot);wall(d,C.wall,b,f,b,e,y,foot)
       }
+      if(late())yield
       if(q.sv)for(const u of [q.u0+.05,q.u1-.05])rail(d,u,q.v0-.1,u,q.v1-.1,(u,v)=>topAt(d,u)-(topAt(d,u)-groundAt(d,u))*Math.max(0,(v-q.v0)/(q.v1-q.v0))*.75)
     }
   }
+  if(late())yield
   const geo=new T.BufferGeometry()
   geo.setAttribute('position',new T.Float32BufferAttribute(at,3));geo.setAttribute('color',new T.Float32BufferAttribute(tint,3))
+  if(late())yield
   geo.computeVertexNormals();geo.computeBoundingSphere()
   const mesh=new T.Mesh(geo,painted);mesh.name='raudteeperroon';mesh.castShadow=mesh.receiveShadow=true;mesh.userData.tileGeometry=true
   return mesh
@@ -77,9 +86,10 @@ export function platformSolids(t,d){
   for(const r of d.ramps)put(r.u0,r.u1,r.v0,r.v1,u=>rampAt(d,r,u))
   for(const q of d.stairs)put(q.u0,q.u1,q.v0,q.v1,(u,v)=>stairAt(d,q,u,v))
 }
-export function platforms(t,decks){
+export const platforms=(t,decks)=>finish(platformSteps(t,decks))
+export function* platformSteps(t,decks){
   if(!decks.length)return null
-  const d=decks[0],mesh=platformMesh(decks,d.x,d.y,d.z);mesh.position.set(d.x,d.y,d.z);t.g.add(mesh)
+  const d=decks[0],mesh=yield* layingPlatforms(decks,d.x,d.y,d.z);mesh.position.set(d.x,d.y,d.z);t.g.add(mesh)
   for(const d of decks)platformSolids(t,d)
   return mesh
 }

@@ -3,14 +3,15 @@
 // passage under the house from the platform on to Rahukohtu is open, an arched gateway at each wall.
 import {box} from './art.js'
 import {terrain} from './streets.js'
+import {late} from './build-steps.js'
 import {along,treads,flights,crossings,reach} from './patkuli-rules.js'
 
 const stone=0xa9a294,edge=0x8e877a,iron=0x2d3034,dark=0x15171a,plaster=0xd9d0bd,sett=0x7d7870
-export function patkuli(t){
-  for(const g of t.grades||[])if(g.steps)flight(t,g);else if(g.walk)landing(t,g)
-  for(const gate of t.gates||[])for(const b of t.solids)if(b.gaps?.some(q=>q.gate===gate))passage(t,gate,b)
+export function* patkuli(t){ // B1982: a flight at a time
+  for(const g of t.grades||[]){if(late())yield;if(g.steps)yield* flight(t,g);else if(g.walk)landing(t,g)}
+  for(const gate of t.gates||[]){if(late())yield;for(const b of t.solids)if(b.gaps?.some(q=>q.gate===gate))passage(t,gate,b)}
 }
-function flight(t,g){
+function* flight(t,g){
   // B1901: a deck with steps is a stair that stands free: no pier under every tread but a leg under its landings, and
   // each tile it lies in draws its own part.
   const {line,length,steps}=g,wide=g.width-.3,free=g.kind==='deck',here=p=>!free||Math.round(p.x/300)*300===t.x&&Math.round(p.z/300)*300===t.z
@@ -18,6 +19,7 @@ function flight(t,g){
     // Down to the ground under it: where a switchback climbs over its own landing, a stone pier holds it up.
     const p=along(line,q.s)
     if(!here(p))continue
+    if(late())yield
     const deep=free?q.rise+.45:Math.max(q.rise+.45,q.top-terrain(t,p.x,p.z)+.3)
     if(free&&(q.flat&&q.depth>1.5||q.mid)){const low=terrain(t,p.x,p.z)-.3,high=q.top-deep+.05;if(high-low>1)box(t.g,stone,p.x,(low+high)/2,p.z,.4,high-low,wide*.6).rotation.y=-Math.atan2(p.dz,p.dx)}
     box(t.g,stone,p.x,q.top-deep/2,p.z,q.depth+.02,deep,wide).rotation.y=-Math.atan2(p.dz,p.dx)
@@ -29,6 +31,7 @@ function flight(t,g){
   for(const side of [-1,1]){
     let last=null
     for(let i=0;i<=posts;i++){
+      if(i%8===7&&late())yield
       const p=along(line,length*i/posts),x=p.x-p.dz*side*wide/2,z=p.z+p.dx*side*wide/2,y=p.h+.9
       if(here({x,z}))box(t.g,iron,x,y-.45,z,.05,.95,.05)
       if(last&&here({x,z})){const l=Math.hypot(x-last.x,z-last.z),rise=y-last.y;box(t.g,iron,(x+last.x)/2,(y+last.y)/2,(z+last.z)/2,Math.hypot(l,rise)+.04,.05,.05).rotation.set(0,-Math.atan2(z-last.z,x-last.x),Math.atan2(rise,l))}

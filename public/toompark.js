@@ -5,8 +5,9 @@
 // along the park side of Toompuiestee plus planters with a bush (one instanced mesh a shape a tile; they can be
 // knocked over, sat on, and the lamps light up at night like the others), and more trees and firs on the slope (the
 // tile's own trees, so they cost no draw of their own).
-import {T,group,box,orb,batch} from './art.js'
+import {T,group,box,orb,batching} from './art.js'
 import {floors} from './clearings.js'
+import {late} from './build-steps.js'
 import {solid} from './shapes.js'
 import {furnish} from './verges.js'
 import {post,slab} from './props-rules.js'
@@ -126,10 +127,11 @@ function buildWall(t,ground){
   const m=mesh(out.pos,out.uv,out.col,stone);m.name='Toompea müür';m.castShadow=m.receiveShadow=true;t.g.add(m)
   return metres
 }
-function buildPaths(t,ground){
+function* buildPaths(t,ground){
   const out={pos:[],uv:[],col:[]},box=square(t)
   let area=0
   for(const line of paths)for(const q of strip(line,pathWidth)){
+    if(late())yield
     const poly=cut(q,box)
     if(poly.length<3)continue
     const sand=sandOf(),v=poly.map(([x,z,a])=>{const k=Math.abs(a);return {x,z,y:ground(x,z)+pathLift,c:sand[0].map((c,j)=>c+(sand[1][j]-c)*k*k)}})
@@ -153,11 +155,12 @@ function planter(g){
   orb(g,0x4f8a3a,0,1.12,0,1.15,.95,1.15)
   orb(g,0x6fa848,.22,1.38,-.12,.72,.6,.72)
 }
-function buildFurniture(t,ground){
+function* buildFurniture(t,ground){
   const mine=furniture.filter(q=>owns(t,q.x,q.z))
   if(!mine.length)return 0
   const all=group(t.g);all.name='Toompea pargimööbel'
   for(const q of mine){
+    if(late())yield
     const y=ground(q.x,q.z),g=group(all,q.x,y,q.z,q.a)
     if(q.kind==='planter'){planter(g);t.props.push(slab(q.x,q.z,1.4,1.4,y+.7,q.a));continue}
     const kind=['lamp','bench','bin'].indexOf(q.kind)
@@ -169,7 +172,7 @@ function buildFurniture(t,ground){
     if(kind===1)keep(it,t.benches??=[],seat(q.x,q.z,q.a,0,0,y+.555,1.82,Math.PI/2))
   }
   // One instanced mesh a shape for the whole row (the tile's own cells would make a few for every 100 m).
-  batch(all)
+  yield* batching(all)
   return mine.length
 }
 // The tile's own trees (verges.js and grove.js) take these too: details marked as ours, replaced on every build.
@@ -179,13 +182,17 @@ function plant(t){
   return own.length
 }
 const keepList=keeps()
-floors.push(t=>{
+floors.push(function*(t){ // B1982: the wall, the paths, the furniture and the trees are a step each
   const box=square(t)
   if(!touches(box))return
   for(const k of keepList)if(owns(t,k[0],k[1]))t.keep.push(k)
   materials()
   const ground=(x,z)=>t.height(x,z)
-  t.toompark={wall:buildWall(t,ground),path:buildPaths(t,ground),furniture:buildFurniture(t,ground),trees:plant(t)}
+  if(late())yield
+  const wall=buildWall(t,ground);if(late())yield
+  const path=yield* buildPaths(t,ground);if(late())yield
+  const furniture=yield* buildFurniture(t,ground);if(late())yield
+  t.toompark={wall,path,furniture,trees:plant(t)}
 })
 testApi({toompark:{wall,paths,furniture,trees,
   stats(){

@@ -562,7 +562,7 @@ export function city(root,plugins,warm=()=>()=>true){
     yield
     yield* steps(t,'majad',housesOf(t,surfaceStreets))
     if(late())yield
-    part(t,'Patkuli trepp',()=>patkuli(t));if(late())yield // B1467, B1468: after the houses, for the passage through one
+    yield* steps(t,'Patkuli trepp',patkuli(t));if(late())yield // B1467, B1468: after the houses, for the passage through one
     yield* steps(t,'väljak',plaza(t)) // B1481
     yield
     yield* steps(t,'poefassaadid',storefronts(t,solid,inside)) // B909, after the footprints it may hang a front on

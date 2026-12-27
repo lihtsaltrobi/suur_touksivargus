@@ -9,6 +9,7 @@ import {prepare,carrier,nearest} from '../public/grades.js'
 import {datum,deck,road,terrain} from '../public/streets.js'
 import {flights} from '../public/patkuli-rules.js'
 import {patkuli} from '../public/patkuli.js'
+import {finish} from '../public/build-steps.js'
 
 const fixes=JSON.parse(readFileSync(new URL('../server/grades.json',import.meta.url))).fixes,tiles=gradeTiles(fixes)
 // The tile with its measured lines on a flat model, as the elevation model rounds the cuttings off there.
@@ -41,8 +42,8 @@ test('B1901: the two stairs of Pae sild meet its deck and the ground, and are dr
   // The path under the south stair stays on the ground.
   const under=t.ways.find(w=>!w.bridge&&w.line.some(p=>Math.hypot(p[0]-4739.7,p[1]+106.1)<.2))
   assert.equal(deck(t,4739.7,-106.1,under),null)
-  patkuli(t);assert.ok(t.g.children.length>80)
-  const other={...t,x:t.x+300,g:new T.Group()};patkuli(other);assert.equal(other.g.children.length,0)
+  finish(patkuli(t));assert.ok(t.g.children.length>80)
+  const other={...t,x:t.x+300,g:new T.Group()};finish(patkuli(other));assert.equal(other.g.children.length,0)
 })
 test('B1901: the steps of a stair are shared out over its slopes, a landing is one slab',()=>{
   const list=flights([[0,0,10,0],[4,0,10,4],[14,0,6,14],[16,0,6,16],[21,0,4,21]],30)

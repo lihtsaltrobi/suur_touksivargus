@@ -30,23 +30,27 @@ export function around(w,x,z,r=70){
 const at=(q,u,v)=>{const s=Math.sin(q.a),c=Math.cos(q.a);return [q.x+u*c+v*s,q.z-u*s+v*c]} // u to its side, v out of its front
 const body=[-1,0,1].flatMap(i=>[-size.back,.04,size.front].map(v=>[i*size.half,v]))
 const user=[[-.4,size.front+STAND],[0,size.front+STAND],[.4,size.front+STAND],[0,size.front+.5]]
-// Every rule the machine {x, z, a} breaks in world w (around()): [] when it stands well.
-export function broken(w,q){
+// Every rule the machine {x, z, a} breaks in world w (around()): [] when it stands well. first: one is enough (B1982: a wall
+// has some hundred places to try).
+export function broken(w,q,first=false){
   const more=w.more||0 // the first search keeps a little further off, for the rounding of what it finds
   const out=new Set(),pts=body.map(([u,v])=>at(q,u,v)),feet=user.map(([u,v])=>at(q,u,v))
   for(const h of w.houses){
     if(pts.some(([x,z])=>inside(h,x,z,.005)))out.add('house')
     if(feet.some(([x,z])=>inside(h,x,z,.2)))out.add('front')
   }
+  if(first&&out.size)return [...out]
   for(const b of w.boxes){
     if(pts.some(([x,z])=>inside(b,x,z,.02)))out.add('thing')
     if(feet.some(([x,z])=>inside(b,x,z,.15)))out.add('front')
   }
+  if(first&&out.size)return [...out]
   for(const o of w.ways){
     const r=o.width/2
     if(o.width>=ROAD){if([...pts,...feet].some(([x,z])=>distance(o.line,x,z,r+1)<r+.05+more))out.add('road')}
     else if(distance(o.line,q.x,q.z,3)<Math.min(r,.6)+.5+more)out.add('path') // not in the middle of a footpath
   }
+  if(first&&out.size)return [...out]
   for(const l of w.tracks)if([...pts,...feet].some(([x,z])=>distance(l,x,z,6)<TRACK))out.add('rails')
   if([...pts,...feet].some(([x,z])=>w.wet(x,z)))out.add('water')
   // On a car park or a forecourt only along a wall of a house, and in no parking place, nor the one who uses it.
@@ -103,7 +107,7 @@ export function atWall(w,{x,z,a},reach=12){
   list.sort((p,q)=>p.s-q.s)
   for(const {q,wall} of list){
     const [u,v]=at(q,0,-size.back-.4)
-    if(inside(wall,u,v,0)&&!broken(w,q).length)return q // a wall behind it, not a passage's opening
+    if(inside(wall,u,v,0)&&!broken(w,q,true).length)return q // a wall behind it, not a passage's opening
   }
   return null
 }
@@ -115,7 +119,7 @@ export function onPavement(w,{x,z,a},reach=30){
     if(s.d<40)list.push({q:{x:u,z:v,a:r||a===undefined?s.a:a},s:r+.5*Math.abs(s.d-1.8)})
   }
   list.sort((p,q)=>p.s-q.s)
-  return list.find(({q})=>!broken(w,q).length)?.q||null
+  return list.find(({q})=>!broken(w,q,true).length)?.q||null
 }
 // The first time (tools/pack-atms.mjs): {x, z, a, free} for a mapped point, or null where nothing fits.
 export function find(world,x,z){
@@ -131,7 +135,7 @@ export function settle(world,q){
   const w=around(world,q.x,q.z,30),near=p=>p&&Math.hypot(p.x-q.x,p.z-q.z)<=slack?p:null
   const wall=q.free?null:near(atWall(w,q,5))
   if(wall)return {...wall,free:false}
-  if(!broken(w,q).length)return {x:q.x,z:q.z,a:q.a,free:true}
+  if(!broken(w,q,true).length)return {x:q.x,z:q.z,a:q.a,free:true}
   const next=near(atWall(w,q,slack-1))
   if(next)return {...next,free:false}
   const free=near(onPavement(w,q,slack-1))
