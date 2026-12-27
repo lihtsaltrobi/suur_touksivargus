@@ -3,14 +3,21 @@
 // The things that need another program of the same material: with joints, with instances, with instances of their own
 // colours. three.js puts a picture's things in the order of their materials, and within one by how far they are.
 export const kind=o=>o.isSkinnedMesh?3:o.isInstancedMesh?o.instanceColor?2:1:0
-// three.js's own order (r182 painterSortStable) with the kind before the distance: what a paint's plain things and its
+// B1982: which paints share a program: the number of the first paint seen with it, by kind (told by straight.js, which sees the program). Paints
+// of one program follow each other: in their own order a third of the changes of program went back to one that had been in place before.
+export function runs(material,object,program){
+  const k=kind(object),first=program.first??=material.id;(material.runs??=[0,0,0,0])[k]=first
+}
+const runOf=(m,k)=>m.runs?.[k]||m.id
+// three.js's own order (r182 painterSortStable) with the program first and the kind before the distance: what a paint's plain things and its
 // people have to be told of was told some thirty times a picture, as they came by turns.
 export function order(a,b){
   if(a.groupOrder!==b.groupOrder)return a.groupOrder-b.groupOrder
   if(a.renderOrder!==b.renderOrder)return a.renderOrder-b.renderOrder
+  const ka=kind(a.object),kb=kind(b.object),run=runOf(a.material,ka)-runOf(b.material,kb)
+  if(run)return run
   if(a.material.id!==b.material.id)return a.material.id-b.material.id
-  const k=kind(a.object)-kind(b.object)
-  if(k)return k
+  if(ka!==kb)return ka-kb
   return a.z<b.z?-1:a.z>b.z?1:a.id-b.id // (a sign: a difference is an object of its own each time)
 }
 // The same for the see-through ones, the farthest first (reversePainterSortStable).

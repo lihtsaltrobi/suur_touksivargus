@@ -7,7 +7,7 @@
 // same: the program, the shape and its lists (stamp), its instances. Everything else goes three.js's own way, which
 // finds the card as it left it: the shape it believes in place is put back first (leave).
 import './stamps.js'
-import {order,behind,span,mirrors} from './straight-rules.js'
+import {order,behind,span,mirrors,runs} from './straight-rules.js'
 import {turns} from './turns.js'
 import {joints} from './fixed-slots.js'
 import {pack} from './repeats.js'
@@ -37,6 +37,7 @@ export function straight(renderer){
     const own=properties.get(material),program=own.currentProgram,list=own.uniformsList
     if(list&&!list.packed)pack(list,own.uniforms)
     now.material=material;now.version=material.version;now.side=material.side;now.flip=mirrors(object.matrixWorld.elements)
+    if(root!==null)runs(material,object,program)
     now.camera=camera;now.root=root;now.program=program;now.own=own;now.u=wordsOf(program)
     const {morphAttributes:m,index}=geometry
     if(!believed||!object.isMesh||object.isBatchedMesh||group||geometry.isInstancedBufferGeometry||m.position||m.normal||m.color)return

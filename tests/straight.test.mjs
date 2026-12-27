@@ -3,7 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {T} from '../public/art.js'
-import {kind,order,span,mirrors} from '../public/straight-rules.js'
+import {kind,order,span,mirrors,runs} from '../public/straight-rules.js'
 import {straight} from '../public/straight.js'
 
 const src=f=>readFileSync(new URL('../public/'+f,import.meta.url),'utf8')
@@ -86,4 +86,10 @@ test('it stands under the waiting for programs, and three.js still works as it e
   const three=src('vendor/three.module.min.js')
   assert.match(three,/groupOrder!==\w+\.groupOrder\?\w+\.groupOrder-\w+\.groupOrder:\w+\.renderOrder!==\w+\.renderOrder\?\w+\.renderOrder-\w+\.renderOrder:\w+\.material\.id!==\w+\.material\.id\?\w+\.material\.id-\w+\.material\.id:\w+\.z!==\w+\.z\?(\w+)\.z-\w+\.z/)
   assert.match(three,/uniformsList=Rr\.seqWithValue|uniformsList=\w+\.seqWithValue/)
+})
+test('B1982: paints of one program follow each other, those never drawn yet where they were',()=>{
+  const paint=id=>({id}),one={},two={},a=paint(1),b=paint(2),c=paint(3),d=paint(4),plain={},many={isInstancedMesh:true}
+  runs(a,plain,one);runs(b,plain,two);runs(c,plain,one);runs(a,many,two)
+  const list=[[d,plain],[c,plain],[a,many],[b,plain],[a,plain]].map(([material,object],id)=>({material,object,id,z:0,groupOrder:0,renderOrder:0}))
+  assert.deepEqual(list.sort(order).map(q=>q.id),[4,1,2,3,0])
 })
