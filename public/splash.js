@@ -54,7 +54,7 @@ onFrame(509,dt=>{
     }
   }
   rings.count=n;if(n)sendUsed(n,rings.instanceMatrix,rings.instanceColor)
-  geo.setDrawRange(0,k);pos.needsUpdate=col.needsUpdate=true
+  geo.setDrawRange(0,k);if(k)sendUsed(k,pos,col)
   rings.visible=n>0;drops.visible=k>0
 })
 testApi({splashes})

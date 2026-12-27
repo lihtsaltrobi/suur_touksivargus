@@ -1,4 +1,5 @@
 import {T} from './art.js'
+import {sendUsed} from './effect-view.js'
 import {now} from './season.js'
 import {exposure} from './shelter-rules.js'
 import {air,strength,slant} from './wind-rules.js'
@@ -67,7 +68,7 @@ export function weather(scene,sky,sun,clouds,rumble){
       data[o]=x;data[o+1]=y;data[o+2]=z;data[o+3]=x+len*sx;data[o+4]=y-len;data[o+5]=z+len*sz
     }
     geo.setDrawRange(0,k*2)
-    position.needsUpdate=true
+    if(k)sendUsed(k*2,position)
     return f.name
   }
 }
