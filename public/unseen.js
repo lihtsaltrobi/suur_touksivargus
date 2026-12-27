@@ -32,6 +32,7 @@ import {wholeOf} from './animals.js'
 import {hiddenMark} from './hatch-art.js'
 import {BELOW} from './traffic-turns.js'
 import {again} from './draw-list-rules.js'
+import {keep,choose,forget,nearest,Wide,BEYOND,BEAT} from './keep-rules.js'
 
 const view=new T.Frustum(),light=new T.Frustum(),m=new T.Matrix4(),ball=new T.Sphere(),way=new T.Vector3()
 // Room around an actor: how far its parts reach from the middle, and how high that is above its feet.
@@ -195,21 +196,31 @@ const kitsOf=s=>{
   return {at,seats,rest:s.all.filter(o=>!list.includes(o))}
 }
 let dim=new Int32Array(1024),dims=0
-function dimmed({at,seats},far){
-  const {x:cx,y:cy,z:cz}=camera.position
+function dimmed({at,seats},far,spare){
+  const {x:cx,y:cy,z:cz}=camera.position,range=kitRange+spare
   if(dims+seats.length>dim.length){const more=new Int32Array((dims+seats.length)*2);more.set(dim);dim=more}
   for(let i=0,k=0;i<seats.length;i++,k+=4){
     const x=at[k]-cx,y=at[k+1]-cy,z=at[k+2]-cz,r=at[k+3]
-    if(Math.sqrt(x*x+y*y+z*z)-r>kitRange||x*way.x+y*way.y+z*way.z-r>far)dim[dims++]=seats[i]
+    const d=Math.sqrt(x*x+y*y+z*z),deep=x*way.x+y*way.y+z*way.z
+    if(d-r>range||(spare?nearest(deep,d):deep)-r>far)dim[dims++]=seats[i]
   }
 }
-function fogged(t,far){
+// B1982: the woods that are looked at in the pictures between two choices too: those that are just changing their shape, and all of them
+// when the sun's near map is about to take them (its beat: shadow-rules.js renew).
+const woodlands=[],wideView=new Wide()
+const rangeOf=o=>o.userData.treeRange(sun.target.position,sunlit,camera.fov<55,woodsNear,clock)
+function rangeOn(){
+  const all=keep.frame%BEAT===0
+  for(let i=0;i<woodlands.length;i++){const o=woodlands[i];if(o.visible&&(all||o.geometry.attributes.treeFade))rangeOf(o)}
+}
+// from: the picture's planes, with room for the pictures after this one where they go by the same choice (keep-rules.js).
+function fogged(t,far,from,spare){
   if(!t.g?.visible)return
   let list=t.g.children
   const s=sheetOf(t.g)
-  if(!s.open&&!view.intersectsBox(s.box)&&!light.intersectsBox(s.box)){put.push(t.g);gone++;list=s.joins}
+  if(!s.open&&!from.intersectsBox(s.box)&&!light.intersectsBox(s.box)){put.push(t.g);gone++;list=s.joins}
   else{
-    if(isWebGPU(renderer)&&spots.on){const q=s.kits??=kitsOf(s);dimmed(q,far);list=q.rest}
+    if(isWebGPU(renderer)&&spots.on){const q=s.kits??=kitsOf(s);dimmed(q,far,spare);list=q.rest}
     else list=s.all
     if(G.quality>=2)for(const q of s.layers){
       const d=off(q.center)-q.radius,to=layerRange(q.list,G.quality)
@@ -221,9 +232,10 @@ function fogged(t,far){
     if(!o.isInstancedMesh||!o.visible)continue
     if(!o.boundingSphere)o.computeBoundingSphere()
     const {center,radius}=o.boundingSphere,{x,y,z}=center
-    if(o.userData.facadeKit&&off(center)-radius>kitRange){o.visible=false;misty.push(o);continue}
-    if((x-camera.position.x)*way.x+(y-camera.position.y)*way.y+(z-camera.position.z)*way.z-radius>far){o.visible=false;misty.push(o)}
-    else o.userData.treeRange?.(sun.target.position,sunlit,camera.fov<55,woodsNear,clock)
+    if(o.userData.facadeKit&&off(center)-radius>kitRange+spare){o.visible=false;misty.push(o);continue}
+    const deep=(x-camera.position.x)*way.x+(y-camera.position.y)*way.y+(z-camera.position.z)*way.z
+    if((spare?nearest(deep,off(center)):deep)-radius>far){o.visible=false;misty.push(o)}
+    else if(o.userData.treeRange){rangeOf(o);if(spare)woodlands.push(o)}
     const {join:shape,treeRange,distant}=o.userData
     if(shape&&(!treeRange||distant))join.offer(treeRange?'trees':'cars',shape,o)
   }
@@ -425,7 +437,7 @@ function unveil(){
   for(const o of joined)o.visible=false
 }
 export function plan(){
-  if(planned)unveil()
+  if(planned){unveil();forget()}
   planned=null
   make()
   sight.game=w.game;sight.at.copy(camera.position);sight.turn.copy(camera.quaternion);sight.fov=camera.fov;planned=sight
@@ -439,9 +451,17 @@ function farOnes(){
   scene.add(figures.mesh,umbrellas.mesh,cars.mesh)
 }
 onSetup(farOnes)
+function out(list){let n=0;for(const o of list)if(o.visible){o.visible=false;list[n++]=o}list.length=n}
 function make(){
-  hidden.length=kids.length=simple.length=misty.length=quarters.length=joined.length=fading.length=put.length=counted=occluded=left=gone=dims=0
+  hidden.length=kids.length=simple.length=fading.length=counted=occluded=left=0
   farOnes()
+  const {position:at,quaternion:turn}=camera
+  // B1982: whether what stands still is chosen anew for this picture, with room to spare, or is as it was.
+  const how=choose(!w.game&&G.quality<2&&isWebGPU(renderer)&&spots.on,{x:at.x,y:at.y,z:at.z,qx:turn.x,qy:turn.y,qz:turn.z,qw:turn.w,fov:camera.fov,aspect:camera.aspect})
+  if(how===2){
+    // Out of the picture as they were. (One hidden by somebody else meanwhile is not ours to show again.)
+    out(misty);out(quarters);for(const o of joined)o.visible=true
+  }else misty.length=quarters.length=joined.length=put.length=woodlands.length=gone=dims=0
   figures.clear();umbrellas.clear();cars.clear()
   if(!w.game){
     camera.updateMatrixWorld()
@@ -463,18 +483,20 @@ function make(){
     crowd.far=0;pictures++;clock=performance.now()/1000
     walls.prepare(town.tiles,camera,way)
     const far=scene.fog.far,petRange=range('animal',G.quality,tall,camera.fov)
+    const spare=how===1?BEYOND:0,planes=spare?wideView.take(view,camera.position):view
+    if(how===2)rangeOn()
     for(const t of town.tiles.values()){
-      fogged(t,far)
+      if(how!==2)fogged(t,far,planes,spare)
       for(const rec of t.walkers){look(rec.actor,person,far);distant(rec)}
       for(const c of t.cars){const {actor,type}=c;look(actor,type==='Rig'||type==='Timber'?trailer:type==='Truck'?lorry:car,far);distantCar(c)}
       for(const {actor} of t.animals){look(actor,animal,far);distantPet(actor,petRange)}
     }
-    join.draw(view,quarters,joined)
+    if(how!==2)join.draw(planes,quarters,joined)
     lookPeople(far)
   }
 }
 export function show(render){
-  if(!holds(planned)){if(planned)unveil();make()}
+  if(!holds(planned)){if(planned){unveil();forget()}make()}
   planned=null
   const unready=prepare()
   spots.turn++
@@ -493,7 +515,7 @@ export function show(render){
   for(const o of quarters)spots.gone[spotOf(o)]=spots.turn
   if(!w.game)beginTiny(G.quality,camera,tall)
   try{render()}finally{
-    endTiny();wholeScene() // B1982: also when the picture failed half-way
+    keep.mode=0;endTiny();wholeScene() // B1982: also when the picture failed half-way
     spots.turn++ // they get their parts back: the walk is to look at them again
     for(const [g,list] of away)g.children=list
     away.clear()

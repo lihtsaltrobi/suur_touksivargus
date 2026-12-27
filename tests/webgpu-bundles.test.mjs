@@ -192,3 +192,32 @@ test('B1982: instances that only fade are sent at once and stay in the recording
   for(let i=0;i<5;i++){fade.needsUpdate=true;assert.ok(go().includes('played cars'));assert.equal(sent,i+1)}
   assert.equal(stats.recorded,recorded);go();assert.equal(sent,5)
 })
+test('what stands is chosen once in some pictures, in parts: a kept part is played unasked, in its order, until something of it changes',()=>{
+  const still=new Map(),settled=new Set(),keep={now:1,fresh:[1,1],stale:[0,0],ids:[1,1],part:o=>still.get(o),stands:o=>still.has(o),settle:o=>settled.add(o)}
+  const {draw,thing,scene,stats,commons,renderer}=stage({keep}),[a,b,over,late,car,far]=['a','b','over','late','car','far'].map(n=>thing(n));over.renderOrder=1;late.renderOrder=2
+  far.position.x=300;far.updateMatrixWorld()
+  for(const o of [a,b,over,far]){o.parent=scene;o.matrixAutoUpdate=false}
+  for(const [o,p] of [[a,0],[b,0],[over,0],[far,1]])still.set(o,p)
+  const names=l=>l.map(n=>n.replace('played ','')).sort().join(),every=[a,b,car,far,over,late]
+  // The parts that are chosen anew are handed over whole, of the others only what no recording has.
+  const picture=(...fresh)=>{
+    keep.stale=[0,0];assert.ok(stats.steady(keep.stale));keep.fresh=keep.stale.map((v,p)=>v||+fresh.includes(p));car.position.x+=.1;car.updateMatrixWorld()
+    const list=every.filter(o=>{if(!o.visible)return false;const p=still.get(o);if(p===undefined)return true;if(keep.fresh[p]){settled.delete(o);return true}return !settled.has(o)})
+    const was=renderer.info.render.drawCalls,out=draw(list);assert.equal(renderer.info.render.drawCalls-was,every.filter(o=>o.visible).length);return out
+  }
+  keep.fresh=[1,1];draw(every)
+  for(let k=0;k<60;k++)assert.equal(names(picture(k%8===0?0:k%8===4?1:-1)),'a,b,car,far,late,over')
+  assert.equal(settled.size,4);assert.equal(stats.looked,2,'only the car and what always goes by itself')
+  const l=picture();assert.ok(l.indexOf('played over')>l.indexOf('played a')&&l.indexOf('played over')<l.findIndex(n=>n.endsWith('late')),'in its order')
+  // One is hidden, by itself or with what it hangs on: only its own part is chosen anew.
+  b.visible=false;assert.equal(names(picture()),'a,car,far,late,over');assert.deepEqual(keep.fresh,[1,0]);b.visible=true;still.set(b,0)
+  for(let k=0;k<20;k++)picture(k%2);assert.ok(settled.has(b))
+  // Another material: it goes its own way from now on.
+  b.material=new T.MeshBasicMaterial();assert.equal(names(picture()),'a,b,car,far,late,over');for(let k=0;k<60;k++)assert.equal(names(picture(k%2)),'a,b,car,far,late,over')
+  assert.ok(!settled.has(b)&&settled.has(a))
+  // Another shared texture after the parts were found to be good: all is listed after all, once.
+  keep.stale=[0,0];assert.ok(stats.steady(keep.stale));keep.fresh=[0,0];commons.epoch++;assert.equal(names(draw(every.filter(o=>!settled.has(o)))),'a,b,car,far,late,over');assert.deepEqual(keep.stale,[1,1]);assert.ok(stats.steady(keep.stale))
+  // One that lay outside the picture is taken out of the city: the recording with it is not played again.
+  keep.fresh=[1,1];settled.clear();draw(every);for(let k=0;k<40;k++)picture(k%2)
+  a.position.x=0;keep.stale=[0,0];a.parent=null;assert.ok(stats.steady(keep.stale));assert.deepEqual(keep.stale,[1,0])
+})

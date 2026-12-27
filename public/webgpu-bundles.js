@@ -13,6 +13,7 @@
 import {Frustum,Matrix3,Matrix4,Sphere} from './vendor/three.module.min.js'
 export const SQUARE=80,TURNS=16,SETTLE=4,SAME=3,MOST=4096
 export const AT_ONCE=4 // recordings made in one picture at the most
+export const ROUND=32 // of what is played as it was, a part so small is asked in each picture
 export const HIDES=5 // m: the radius from which a thing drawn by itself has its depth drawn beforehand
 
 // What tells without asking three.js how a thing is to the last time: as it was (STANDS), the same thing at another place or with
@@ -93,8 +94,9 @@ export function squareOf(x,z,size=SQUARE){return Math.floor(x/size)*8192+Math.fl
 // drawn one by one until it had stood for some frames again. Now a recording is played on while those of its things that are not asked for
 // are only outside the picture (gone), where the card draws nothing of them, and what has come is drawn beside it until it has been
 // there for some frames.
-export const cellOf=()=>({bundle:null,depth:null,members:[],now:[],loose:[],uses:0,seen:0,calls:0,triangles:0})
-export const PATIENT=4,LEFT=60 // how many times SAME the first comer waits for those after it; a thing not asked for so many times is not recorded again
+export const cellOf=()=>({still:false,part:-1,bundle:null,depth:null,members:[],now:[],loose:[],uses:0,seen:0,calls:0,triangles:0})
+export const PATIENT=4,LEFT=60,KEPT=32 // how many times SAME the first comer waits for those after it; a thing not asked for so many times is not recorded again
+// (KEPT: of a square of things that are chosen once in some pictures, keep-rules.js: what lies outside costs the card next to nothing)
 export function arrange(cell,gone,same=SAME){
   const u=++cell.uses,{now,loose,members,bundle}=cell;loose.length=0
   for(const s of now){if(s.was!==u-1)s.came=u;s.was=u;if(!bundle||s.bundle!==bundle)loose.push(s)}
@@ -108,9 +110,9 @@ export function arrange(cell,gone,same=SAME){
   return last>=same||first>=same*PATIENT
 }
 // What is recorded: what is there, and what the recording had that may come back.
-export function union(cell){
+export function union(cell,left=LEFT){
   const u=cell.uses,list=cell.now.slice()
-  if(cell.bundle)for(const s of cell.members)if(s.was!==u&&u-s.was<LEFT)list.push(s)
+  if(cell.bundle)for(const s of cell.members)if(s.was!==u&&u-s.was<left)list.push(s)
   return list
 }
 
@@ -119,9 +121,9 @@ export function union(cell){
 // made by three.js's way (-1).
 // stats.sharing: share() below. stats.lasting: B1982's three savings (recordings that outlast what leaves the picture, those of the sun's maps, see-through things asked
 // by turns), to be turned off for a comparison in one page.
-// depth: webgpu-depth.js. lean: webgpu-lean.js: {places, groups}, where the numbers of what moves lie side by side.
-export function bundles(renderer,scene,{commons,plain,packed=()=>-1,depth=null,lean=null}){
-  const {backend}=renderer,nodes=renderer._nodes,states=new WeakMap(),cells=new Map(),used=[],stats={on:true,lasting:true,sharing:true,shared:0,normal:0,straight:0,played:0,recorded:0,squares:0,changed:0,quickly:true,quick:0,slow:0,cast:0,castStraight:0,castPlayed:0}
+// depth: webgpu-depth.js. lean: webgpu-lean.js: {places, groups}, where the numbers of what moves lie side by side. keep: keep-rules.js.
+export function bundles(renderer,scene,{commons,plain,packed=()=>-1,depth=null,lean=null,keep=null}){
+  const {backend}=renderer,nodes=renderer._nodes,states=new WeakMap(),cells=new Map(),used=[],stats={on:true,lasting:true,sharing:true,shared:0,normal:0,straight:0,played:0,recorded:0,squares:0,changed:0,quickly:true,quick:0,slow:0,cast:0,castStraight:0,castPlayed:0,looked:0,kept:0}
   let frame=0,epoch=-1,context=null,key='',fog=null,slots=0,ours=false,all=0
   const needs=nodes.needsRefresh,draw=backend.draw,objects=renderer._renderObjects
   nodes.needsRefresh=function(o){
@@ -183,8 +185,64 @@ export function bundles(renderer,scene,{commons,plain,packed=()=>-1,depth=null,l
     if(s&&s.order===order)return s
     const ball=geometry.boundingSphere,e=object.matrixWorld.elements,c=ball?.center??{x:0,y:0,z:0}
     const at=squareOf(e[0]*c.x+e[4]*c.y+e[8]*c.z+e[12],e[2]*c.x+e[6]*c.y+e[10]*c.z+e[14])+order*1e9
-    states.set(object,s={object,cell:cellAt(cells,at),order,was:-1,came:0,hook:hook(object),bones:!!object.isSkinnedMesh,slot:slots++%TURNS,o:null,age:0,is:OTHER,need:SETTLE,calm:false,bundle:null,material:null,geometry:null,odd:object.onBeforeRender!==plain.onBeforeRender&&!hook(object)||object.onAfterRender!==plain.onAfterRender||!!object.isBatchedMesh})
+    states.set(object,s={object,square:at,part:-1,restless:false,cell:cellAt(cells,at),order,was:-1,came:0,hook:hook(object),bones:!!object.isSkinnedMesh,slot:slots++%TURNS,o:null,age:0,is:OTHER,need:SETTLE,calm:false,bundle:null,material:null,geometry:null,odd:object.onBeforeRender!==plain.onBeforeRender&&!hook(object)||object.onAfterRender!==plain.onAfterRender||!!object.isBatchedMesh})
     return s
+  }
+  // B1982: what stands still and is chosen once in some pictures (keep-rules.js) is recorded apart from what moves, or has shown that it
+  // changes (restless): each part's squares by themselves. part: -1 of what goes by the picture.
+  function seat(s,part){
+    s.part=part;s.bundle=null;s.was=-1;const c=s.cell=cellAt(cells,s.square+(part+1)/16);c.part=part;c.still=part>=0
+  }
+  // By part: the recordings of its last choice, by their order, to be played as they are, and all that has to be as it was for that:
+  // held: of each thing in them (out: it lay outside the picture, and need only still be there), above: what they hang on.
+  const kept=Array.from({length:keep?keep.ids.length:0},()=>({back:[],held:[],above:[]}));let askPart=0,askAt=0
+  const lists=[] // the parts' recordings together, by order
+  function hold(n){
+    for(let p=0;p<kept.length;p++)if(keep.fresh[p]){const k=kept[p];k.back.length=k.held.length=k.above.length=0;k.known=new Map()}
+    for(let i=0;i<n;i++){
+      const {order,groupOrder,renderOrder,used}=rounds[i]
+      for(const cell of used){
+        if(!cell.still||!cell.bundle)continue
+        const {back,held,above,known}=kept[cell.part];let b=back.at(-1)
+        if(b?.order!==order)back.push(b={order,groupOrder,renderOrder,part:cell.part,play:[],depth:[],calls:0,triangles:0})
+        b.play.push(cell.bundle);if(cell.depth)b.depth.push(cell.depth);b.calls+=cell.calls;b.triangles+=cell.triangles
+        for(const s of cell.members){
+          const {object:o}=s,g=o.geometry,f=o.isInstancedMesh?g.attributes.standFade:undefined,out=s.was!==cell.uses
+          held.push({s,o,out,on:o.parent,material:o.material,geometry:g,count:o.count,m:o.instanceMatrix??null,placed:o.instanceMatrix?.version,f,faded:f?.version,groupOrder,renderOrder})
+          if(!out)keep.settle(o)
+          for(let a=o.parent;a&&a!==scene;a=a.parent){const q=known.get(a);if(q){if(out||q.seen)break;q.seen=true}else{const q={a,on:a.parent,seen:!out};known.set(a,q);above.push(q)}}
+        }
+      }
+    }
+    lists.length=0;stats.kept=0
+    for(const k of kept){stats.kept+=k.held.length;for(const b of k.back)lists.push(b)}
+    lists.sort((a,b)=>a.order-b.order)
+  }
+  // (One that is let move again is in the list as a mover from then on.)
+  // Which parts' things no longer stand, are not shown or look otherwise: a few numbers of each. One that has changed goes its own way
+  // from now on. False: none of them is of use.
+  stats.steady=stale=>{
+    if(!stats.on||!context||scene.fogNode!==fog||commons.epoch!==epoch)return false
+    for(let p=0;p<kept.length;p++){
+      const {held,above}=kept[p]
+      for(let i=0;i<above.length;i++){const {a,on,seen}=above[i];if(a.parent!==on||a.matrixAutoUpdate||seen&&!a.visible){stale[p]=1;break}}
+      for(let i=0;i<held.length;i++){
+        const h=held[i],{o}=h
+        if(o.parent!==h.on||o.matrixAutoUpdate||!h.out&&!o.visible)stale[p]=1
+        else if(o.material!==h.material||o.geometry!==h.geometry||o.count!==h.count||h.m&&(o.instanceMatrix!==h.m||h.m.version!==h.placed)||h.f&&h.f.version!==h.faded){h.s.restless=true;stale[p]=1}
+      }
+    }
+    return true
+  }
+  stats.one=to=>{for(const {held} of kept)for(const h of held)if(!h.out){to.push(h.o,h.geometry,h.material,h.groupOrder,0,null,null);return}}
+  // All of them as a list after all: the picture goes elsewhere than the last one.
+  function listed(list){
+    const all=list.slice(),there=new Set(list.map(i=>i.object))
+    for(let p=0;p<kept.length;p++){
+      if(!keep.fresh[p])for(const {o,out,geometry,material,groupOrder,renderOrder} of kept[p].held)if(!out&&!there.has(o))all.push({id:o.id,object:o,geometry,material,groupOrder,renderOrder,z:0,group:null,clippingContext:null})
+      keep.fresh[p]=keep.stale[p]=1
+    }
+    return all.sort((a,b)=>a.groupOrder-b.groupOrder||a.renderOrder-b.renderOrder)
   }
   function update(o){nodes.updateBefore(o);renderer._geometries.updateForRender(o);nodes.updateForRender(o);renderer._bindings.updateForRender(o);nodes.updateAfter(o)}
   // B1982: what all things of a program read in a map (its camera, the wind), without the thing's own: the first of each program had all of
@@ -264,7 +322,7 @@ export function bundles(renderer,scene,{commons,plain,packed=()=>-1,depth=null,l
     s.age=0;s.bundle=null;s.need=Math.min(s.need*4,MOST);stats.changed++
   }
   function record(cell,ctx){
-    const {info}=renderer,r=info.render,a=r.drawCalls,t=r.triangles,list=union(cell)
+    const {info}=renderer,r=info.render,a=r.drawCalls,t=r.triangles,list=union(cell,cell.still?KEPT:LEFT)
     backend.beginBundle(ctx)
     try{
       for(const s of list){
@@ -282,7 +340,7 @@ export function bundles(renderer,scene,{commons,plain,packed=()=>-1,depth=null,l
   // Settles what of a square is played and what is drawn by itself.
   function settle(cell,ctx,play){
     cell.seen=renderer.info.frame
-    if(arrange(cell,gone)&&left>0){left--;record(cell,ctx)}
+    if(arrange(cell,gone,cell.still?0:SAME)&&left>0){left--;record(cell,ctx)}
     if(cell.bundle)play.push(cell.bundle)
   }
   // For a look from outside: what each thing drawn the usual way lacks.
@@ -377,30 +435,49 @@ export function bundles(renderer,scene,{commons,plain,packed=()=>-1,depth=null,l
     if(list[0].material.transparent)return clear(list,camera,from,lights)
     const ctx=this._currentRenderContext,k=fresh(ctx),told=commons.epoch
     // Another target, another shared texture, another fog: everything asked and recorded anew.
-    if(ctx!==context||k!==key||told!==epoch||scene.fogNode!==fog){context=ctx;key=k;epoch=told;fog=scene.fogNode;forget();all=frame+1}
+    const keeps=keep!==null&&keep.now===1
+    if(ctx!==context||k!==key||told!==epoch||scene.fogNode!==fog){if(keeps)list=listed(list);context=ctx;key=k;epoch=told;fog=scene.fogNode;forget();all=frame+1}
     frame++;seenBy=null;seeing(camera);left=AT_ONCE;clean()
     asked=false;straight=normal=followed=squares=0
-    ours=true;let n=0
+    ours=true;let n=0;stats.looked=list.length
+    // What is played as it was is asked by turns as well, some in each picture; the first also has the shared block sent.
+    if(keeps)for(let q=Math.ceil(stats.kept/ROUND);q--;){
+      for(let k=0;k<kept.length&&(askAt>=kept[askPart].held.length||keep.fresh[askPart]);k++){askPart=(askPart+1)%kept.length;askAt=0}
+      const h=kept[askPart].held[askAt++]
+      if(!h||keep.fresh[askPart])break
+      if(h.out||h.s.bundle===null)continue
+      asked=true;ask(h.s);if(!h.s.age){h.s.restless=true;keep.stale[askPart]=1}
+    }
     // three.js has sorted them by their order: those of one order after the other, each in its own recordings. All are looked at
     // before the first is drawn, so that the depth of the whole city can come first.
     try{
-      for(let i=0,j;i<list.length;i=j){
-        const {groupOrder,renderOrder}=list[i]
-        for(j=i+1;j<list.length&&list[j].groupOrder===groupOrder&&list[j].renderOrder===renderOrder;)j++
-        gather(rounds[n++]??={rest:[],follow:[],used:[],play:[]},list,i,j,groupOrder*1e3+renderOrder,ctx)
+      const behind=keeps?lists:none;let b=0
+      for(let i=0,j;i<list.length||b<behind.length;i=j){
+        const here=i<list.length?list[i].groupOrder*1e3+list[i].renderOrder:Infinity,there=b<behind.length?behind[b].order:Infinity
+        const {groupOrder,renderOrder}=here<=there?list[i]:behind[b],r=rounds[n++]??={rest:[],follow:[],used:[],play:[],alone:[],back:[]}
+        r.order=Math.min(here,there);r.groupOrder=groupOrder;r.renderOrder=renderOrder
+        for(;b<behind.length&&behind[b].order===r.order;b++)if(!keep.fresh[behind[b].part])r.back.push(behind[b])
+        for(j=i;j<list.length&&list[j].groupOrder===groupOrder&&list[j].renderOrder===renderOrder;)j++
+        gather(r,list,i,j,r.order,ctx,keeps)
       }
       if(depth?.able(ctx)){
         first.length=alone.length=0
-        for(let i=0;i<n;i++)for(const cell of rounds[i].used){
-          if(cell.bundle&&(cell.depth??=depth.record(cell.members,ctx)))first.push(cell.depth)
-          for(const s of cell.loose)if(hides(s))alone.push(s)
+        for(let i=0;i<n;i++){
+          const r=rounds[i]
+          for(const b of r.back)for(const d of b.depth)first.push(d)
+          for(const cell of r.used){
+            if(cell.bundle&&(cell.depth??=depth.record(cell.members,ctx)))first.push(cell.depth)
+            for(const s of cell.loose)if(hides(s))alone.push(s)
+          }
+          for(const s of r.alone)if(hides(s))alone.push(s)
         }
         if(first.length||alone.length)depth.play(first,ctx,alone)
       }
       for(let i=0;i<n;i++)show(rounds[i],camera,from,lights,ctx)
+      if(keeps)hold(n)
     }finally{
       ours=false
-      for(let i=0;i<n;i++){const r=rounds[i];for(const cell of r.used)cell.now.length=0;r.rest.length=r.follow.length=r.used.length=r.play.length=0}
+      for(let i=0;i<n;i++){const r=rounds[i];for(const cell of r.used)cell.now.length=0;r.rest.length=r.follow.length=r.used.length=r.play.length=r.alone.length=r.back.length=0}
     }
     stats.normal=normal;stats.followed=followed;stats.straight=straight;stats.squares=squares
   }
@@ -442,32 +519,36 @@ export function bundles(renderer,scene,{commons,plain,packed=()=>-1,depth=null,l
     }finally{ours=false;rest.length=0}
   }
   let asked=false,straight=0,normal=0,followed=0,squares=0
-  const rounds=[],first=[],alone=[]
+  const rounds=[],first=[],alone=[],none=[]
   // Whether a thing outside the recordings is large enough to hide others behind it.
   const hides=s=>{const b=s.geometry?.boundingSphere;return !!b&&b.radius>=HIDES}
   // B1982: from the second picture on a thing goes the short way, not from the fifth: it is asked there in every picture too until it has
   // stood for some, and in a drive a dozen new ones a picture went through all of three.js's search.
   // Which way each thing of one order goes. What has changed is sent here, before anything is drawn.
-  function gather({rest,follow,used,play},list,i,j,order,ctx){
+  function gather({rest,follow,used,play,alone},list,i,j,order,ctx,keeps){
     for(;i<j;i++){
       const item=list[i],{object,geometry,material}=item
       if(stats.why)why(item,ctx)
       if(item.group||material.stencilWrite){rest.push(item);continue}
-      const s=stateOf(object,geometry,order)
+      const s=stateOf(object,geometry,order),part=keeps&&!s.restless&&!s.hook&&!s.bones&&!s.odd&&keep.stands(object)?keep.part(object):-1
+      if(s.part!==part&&(keeps||part>=0))seat(s,part)
       if(s.hook)object.onBeforeRender()
       const is=look(s,object,material,geometry)
-      if(is!==STANDS){s.age=0;s.bundle=null;if(is===OTHER)s.o=null}
+      if(is!==STANDS){if(s.bundle&&part>=0)s.restless=true;s.age=0;s.bundle=null;if(is===OTHER)s.o=null}
       if(s.odd||!s.o||s.o.context!==ctx||frame===all){rest.push(item);continue}
       if(is===MOVED||!s.calm||++s.age<s.need){follow.push(s);s.is=is;continue}
       // The first of a picture also has the shared block sent (webgpu-commons.js).
       if(!asked||(frame+s.slot)%TURNS===0){asked=true;ask(s);if(!s.age){follow.push(s);s.is=MOVED;continue}}
+      // (Of a part that is kept, the others of its square are not here.)
+      if(part>=0&&!keep.fresh[part]){alone.push(s);continue}
       if(!s.cell.now.length)used.push(s.cell)
       s.cell.now.push(s)
     }
     for(const cell of used)settle(cell,ctx,play)
   }
-  function show({rest,follow,used,play},camera,from,lights,ctx){
+  function show({rest,follow,used,play,alone,back},camera,from,lights,ctx){
     const at=backend.get(ctx),r=renderer.info.render
+    for(const b of back){for(let i=0;i<b.play.length;i++)play.push(b.play[i]);r.drawCalls+=b.calls;r.triangles+=b.triangles}
     if(play.length){
       at.currentPass.executeBundles(play)
       // The pass knows nothing of what a bundle has set.
@@ -477,6 +558,7 @@ export function bundles(renderer,scene,{commons,plain,packed=()=>-1,depth=null,l
       if(cell.bundle){r.drawCalls+=cell.calls;r.triangles+=cell.triangles;stats.played+=cell.now.length-cell.loose.length}
       for(const s of cell.loose){draw.call(backend,s.o,renderer.info);straight++}
     }
+    for(const s of alone){draw.call(backend,s.o,renderer.info);straight++}
     // (A mover is sent as it is; one that stood is asked, as three.js would.)
     for(const s of follow){
       const {o}=s

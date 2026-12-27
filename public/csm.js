@@ -18,6 +18,7 @@ import {G,w,town,onFrame,testApi} from './game.js'
 import {whole as wholeScene} from './draw-list.js'
 import {casting as casts,inRuns} from './gathered.js'
 import {away} from './put-away.js'
+import {keep as kept} from './keep-rules.js'
 
 const C=T.ShaderChunk
 C.shadowmap_pars_fragment=patchPars(C.shadowmap_pars_fragment)
@@ -27,7 +28,7 @@ C.lights_fragment_begin=patchLights(C.lights_fragment_begin)
 const outside=new T.Matrix4().set(...off),look=new T.Vector3(),way=new T.Vector3(),offset=new T.Vector3()
 const parts=[],stats={near:{calls:0,triangles:0},cascades:[],rest:true}
 let frame=0,built=[near],nearOf=null
-onFrame(600,()=>{frame++})
+onFrame(600,()=>{kept.frame=++frame})
 
 // B1705: the near map drawn from a list of its casters (nearcast.js); with this on, the whole scene as before.
 let whole=(()=>{try{return fullScene(localStorage.getItem('nearShadow'),location.search)}catch{return false}})()

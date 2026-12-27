@@ -7,8 +7,9 @@
 // and it would need shader programs of its own.
 import * as T from './vendor/three.module.min.js'
 import {margin,room,due} from './tile-join-rules.js'
+import {Wide} from './keep-rules.js'
 
-const wide=Object.fromEntries(Object.keys(margin).map(k=>[k,new T.Frustum()]))
+const wide=Object.fromEntries(Object.keys(margin).map(k=>[k,[new T.Frustum(),new Wide()]]))
 // The per-instance numbers of a mesh: its places and colours, and what its shape carries for each instance (standFade).
 const lists=o=>[o.instanceMatrix,o.instanceColor,...Object.values(o.geometry.attributes).filter(a=>a.isInstancedBufferAttribute)]
 const version=o=>{
@@ -50,10 +51,10 @@ export function tileJoin(){
     for(const a of lists(mesh))a.ranged=true // (effect-view.js sendUsed)
     set.size=size;group.add(mesh)
   }
-  function fill(set){
+  function fill(set,wide){
     const held=set.held
     held.clear();let n=0
-    for(const {o} of set.parts)if(o.visible&&wide[set.kind].intersectsObject(o)){held.set(o,{from:n,count:o.count,version:version(o)});n+=o.count}
+    for(const {o} of set.parts)if(o.visible&&wide.intersectsObject(o)){held.set(o,{from:n,count:o.count,version:version(o)});n+=o.count}
     stats.fills++
     if(!n){if(set.mesh)set.mesh.count=0;return}
     const anew=!set.mesh||set.size<n
@@ -74,7 +75,9 @@ export function tileJoin(){
     // Before the picture: hides the parts the shared meshes stand for (onto hidden, to be shown again after it) and
     // shows those (onto shown, to be hidden).
     draw(view,hidden,shown){
-      for(const k in wide){wide[k].copy(view);for(const side of wide[k].planes)side.constant+=margin[k]}
+      // (With room for the pictures after this one: keep-rules.js.)
+      const kind=view.isWide?1:0
+      for(const k in wide){wide[k][kind].copy(view);for(const side of wide[k][kind].planes)side.constant+=margin[k]}
       stats.parts=0
       for(const set of sets.values()){
         const {parts,held}=set;let any=false
@@ -84,7 +87,7 @@ export function tileJoin(){
           q.seen=see&&q.o.visible&&view.intersectsObject(q.o);any||=q.seen
         }
         const what=due(parts,held.size)
-        if(what==='fill')fill(set)
+        if(what==='fill')fill(set,wide[set.kind][kind])
         // With none of them in the picture three.js leaves the parts out by itself; the trees still cast far shadows.
         const on=!!set.mesh?.count&&(any||!!set.mesh.userData.farShadow)
         if(on&&what==='patch'){

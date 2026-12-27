@@ -98,17 +98,18 @@ export const laze=(o,yes)=>spots.laze(spotOf(o),yes)
 // of which 50 to 100 are drawn), side by side in plain numbers. The walk writes them as it goes by each, right before the others ask, so
 // that only what may be drawn is looked at itself: fetching a thing costs more than all that is worked out about it.
 // at: the walk that wrote it last (now: the last one); home: what it hung on; gone: the picture unseen.js put it away in
-// (turn; -turn: it casts no shadow either). on: for a comparison in one page.
+// (turn; -turn: it casts no shadow either); part: of the standing things (keep-rules.js), still: the choice of it that the thing is in,
+// settled: and in a recording of webgpu-bundles.js that is played for it, listed: the last laying out of the list that had it. on: for a comparison in one page.
 export const SEEN=1,KIDS=2,AWAY=4
 const DOZES=1,LAZES=2
-export const spots={on:true,now:1,turn:1,n:0,x:new Float64Array(2048),y:new Float64Array(2048),z:new Float64Array(2048),is:new Uint8Array(2048),rest:new Uint8Array(2048),at:new Int32Array(2048),gone:new Int32Array(2048),home:[],
+export const spots={on:true,now:1,turn:1,n:0,x:new Float64Array(2048),y:new Float64Array(2048),z:new Float64Array(2048),is:new Uint8Array(2048),rest:new Uint8Array(2048),at:new Int32Array(2048),gone:new Int32Array(2048),still:new Int32Array(2048),settled:new Int32Array(2048),part:new Int32Array(2048),listed:new Int32Array(2048),home:[],
   sleep(s,yes){const r=this.rest[s];if(yes!==((r&DOZES)!==0)){this.rest[s]=r^DOZES;dozers+=yes?1:-1}},
   laze(s,yes){this.sleep(s,false);this.rest[s]=yes?LAZES:0},
 }
 export function spotOf(o){
   if(o.spot!==undefined)return o.spot
   const s=o.spot=spots.n++
-  if(s>=spots.is.length)for(const k of ['x','y','z','is','rest','at','gone']){const was=spots[k];spots[k]=new was.constructor(was.length*2);spots[k].set(was)}
+  if(s>=spots.is.length)for(const k of ['x','y','z','is','rest','at','gone','still','settled','part','listed']){const was=spots[k];spots[k]=new was.constructor(was.length*2);spots[k].set(was)}
   spots.home[s]=null
   return s
 }
