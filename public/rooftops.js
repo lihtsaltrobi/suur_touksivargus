@@ -5,7 +5,7 @@ import {stageBus} from './stage-audio.js'
 import {musicVolume} from './music.js'
 import {audio} from './sound.js'
 import {toast} from './hud.js'
-import {G,onSetup,onFrame,testApi,p,w,net,town,down} from './game.js'
+import {G,onSetup,onFrame,testApi,p,w,net,town,down,seldom} from './game.js'
 
 const bus=stageBus('rooftops',.5),song={key:'rooftops',from:0,step,events}
 const loud=.4 // a recorded song is mastered far louder than the game's own sounds
@@ -64,6 +64,7 @@ onFrame(640,dt=>{
   if(file&&(file===own||file.ready)){if(bus.gain)bus.quiet();playFile(file)}
   else if(level>0)bus.play(song,level,net.now()/1000)
   else if(bus.gain)bus.quiet()
+  if(level<=0&&!afoot)return seldom
 })
 // The row in the H panel: pick a file, or go back to the game's tune.
 export function chooser(box){

@@ -15,7 +15,7 @@ import {clearFar} from './weather.js'
 import {binoculars} from './boat-rules.js'
 import {mapMarks,toast} from './hud.js'
 import * as sound from './sound.js'
-import {G,p,w,net,town,outside,camera,distance,floor,stats,down,ask,onFrame,onPrompt,onKey,onUi,testApi} from './game.js'
+import {G,p,w,net,town,outside,camera,distance,floor,stats,down,ask,onFrame,onPrompt,onKey,onUi,testApi,seldom} from './game.js'
 import {viewNow} from './view-clock.js'
 
 const glow=new T.MeshBasicMaterial({color:0xffdf9e}),drawn=new Map(),seas=new Map(),boards=new Map(),last=new Map()
@@ -259,7 +259,8 @@ onFrame(306.5,()=>{
   if(s?.doing==='merel')line='⛴ '+s.name+' → '+harbours[lines[s.line].ends[s.to]].name+' · kohal '+clock(net.now()/1000+s.arrives)+' · K kiirkeri'
   else if(s?.doing==='kai')line='⛴ '+s.name+' → '+harbours[lines[s.line].ends[1-s.at]].name+' · väljub '+clock(s.departs)
   else for(const b of berths)if(Math.hypot(p.x-b.shore[0],p.z-b.shore[1])<35){line='⛴ '+nextText(lines[b.line],b.end,net.now()/1000)+' · jalgsi €'+fares.foot+', sõidukiga €'+fares.car;break}
-  if(line)G.objective=G.objective?line+' · '+G.objective:line
+  if(!line)return seldom
+  G.objective=G.objective?line+' · '+G.objective:line
 })
 const marks=berths.map(b=>({x:b.x,z:b.z,color:0x1d3a6e,icon:'⛴',label:company+' · '+b.name+' → '+harbours[lines[b.line].ends[1-b.end]].name}))
 onUi(465,()=>{for(const m of marks)if(!mapMarks.includes(m))mapMarks.push(m)})

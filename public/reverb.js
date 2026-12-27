@@ -8,9 +8,9 @@ import {spaces,roomSpace,speechShare,slapStep,rays,reach,hit,street,under,glasse
 import {inside} from './hush-rules.js'
 import {enclosure} from './propagation-rules.js'
 import * as sound from './sound.js'
-import {onFrame,testApi,p,w,town} from './game.js'
+import {onFrame,testApi,p,w,town,seldom,inTime,G} from './game.js'
 
-let bus=null,state=null,since=1,room=''
+let bus=null,state=null,since=-1,room=''
 const tails=new WeakMap()
 function tail(ctx,key,seconds,hz){
   let kept=tails.get(ctx);if(!kept)tails.set(ctx,kept=new Map())
@@ -81,14 +81,13 @@ export function sense(){
   const s=street(hits),size=s.tail<.8?'s':s.tail<1.3?'m':'l'
   return {kind:'street',key:'street-'+size,...s,tail:streets[size],hits,closed:enclosure(hits)} // B1201: closed, for the check
 }
-onFrame(479,dt=>{
+onFrame(479,()=>{
   const live=sound.audio()
-  if(!live){drop();state=null;return}
+  if(!live){drop();state=null;return seldom}
   if(bus&&bus.ctx!==live.ctx)drop()
-  if(!bus)bus=build(live),since=1
-  since+=dt
-  if(since<.5&&room===p.room)return
-  since=0;room=p.room
+  if(!bus)bus=build(live),since=-1
+  if(G.elapsed-since<.5&&room===p.room)return inTime(.5+since-G.elapsed)
+  since=G.elapsed;room=p.room
   const s=glassed(sense(),p.room==='city'&&sound.heardFrom().amount)
   state=s
   // In the open there is too little echo to be worth a convolver.

@@ -2,7 +2,7 @@
 // Shortcuts still follow the ordinary key hooks, including their eligibility checks.
 import {pad} from './rumble.js'
 import {padRows} from './pad-rules.js'
-import {G,w,p,stats,jobs,fares,help,copter,cab,down,runKey,onKey,onFrame} from './game.js'
+import {G,w,p,stats,jobs,fares,help,copter,cab,down,runKey,onKey,onFrame,seldom} from './game.js'
 import {releaseMouse} from './pointer.js'
 import {getOut} from './dismount.js'
 import {cabin} from './buswalk-rules.js'
@@ -121,7 +121,7 @@ export function showActions(){
   if(!rows.length)return w.toast('Siin pole praegu midagi teha')
   open(rows)
 }
-onFrame(309,()=>{if(menu?.open&&!valid())menu.close()})
+onFrame(309,()=>{if(!menu?.open)return seldom;if(!valid())menu.close()})
 onKey(33,e=>{
   if(e.code!=='KeyE')return
   const rows=plain(current())

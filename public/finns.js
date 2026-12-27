@@ -15,7 +15,7 @@ import {toast} from './hud.js'
 import * as sound from './sound.js'
 import {karaoke,isKaraoke,crowdSize,listeners,member,pole,local,spot,said,toasting,grumble,lines,brands,
   routes,pullers,shout,fallen,helpReach,helpFor,stray,tip} from './finns-rules.js'
-import {G,onFrame,onPrompt,testApi,ask,p,w,net,stats,outside,floor} from './game.js'
+import {G,onFrame,onPrompt,testApi,ask,p,w,net,stats,outside,floor,seldom} from './game.js'
 import {earn} from './earn.js'
 
 const near=150,gone=170,most=6
@@ -259,6 +259,7 @@ onFrame(345,()=>{
   if(front&&(!city||d>gone)){dispose(front.g);front=null}
   if(front)poseFront(t)
   trolleys(t)
+  if(!front&&!live.size&&!helping)return seldom
 })
 
 // ---- Inside: a small stage by the left wall, a microphone on a stand, the singer, the words on a screen on the

@@ -8,7 +8,7 @@ import {patrolCar,bulbs} from './patrol.js'
 import {ambulanceCar} from './van-art.js'
 import {slab} from './props-rules.js'
 import {homeOf,nearestOf,sizes} from './depot-rules.js'
-import {onFrame,onSetup,testApi,G,p,w,town,outside,floor} from './game.js'
+import {onFrame,onSetup,testApi,G,p,w,town,outside,floor,seldom} from './game.js'
 
 let homes=[]
 onSetup(()=>{fetch('/depots').then(r=>r.json()).then(list=>{homes=list.map(homeOf)}).catch(()=>{})})
@@ -67,9 +67,10 @@ const lower=(t,s)=>{for(const q of s.list)dispose(q.g);stood.delete(t)}
 let next=0
 onFrame(487.9,()=>{
   for(const [t,s] of stood)if(town.current(t.x,t.z)!==t||t.built!==s.built)lower(t,s)
-  if(p.room!=='city'||w.game)return
+  if(p.room!=='city'||w.game)return seldom
   for(const t of town.tiles.values())if(t.built&&t.depots?.length&&!stood.has(t))raise(t)
-  if(!out.size||G.elapsed<next)return
+  if(!out.size)return seldom // a tile that comes or goes wakes it
+  if(G.elapsed<next)return
   next=G.elapsed+.4
   const here=new Map()
   for(const s of stood.values())for(const q of s.list)here.set(key(q.b),q)

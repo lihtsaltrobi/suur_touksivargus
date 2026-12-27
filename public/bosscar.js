@@ -1,6 +1,6 @@
 // B1479: the boss's Põrsas Tšilli in front of the office. Anyone may drive it off, but whoever does is fired
 // (employ.js), and once it is left standing anywhere else it is back in its bay half a minute later, for everybody.
-import {G,net,p,w,onFrame,testApi,distance} from './game.js'
+import {G,net,p,w,onFrame,testApi,distance,inTime} from './game.js'
 import {toast} from './hud.js'
 import * as sound from './sound.js'
 import {bossCar,home,rest,astray,parked,fires,blocked} from './bosscar-rules.js'
@@ -15,7 +15,7 @@ onFrame(205,()=>{
     else toast('Ülemuse auto jälle · vallandatud oled niikuinii')
   }
   was=G.rideId
-  if(G.elapsed<next||w.game||p.room!=='city')return
+  if(G.elapsed<next||w.game||p.room!=='city')return inTime(next-G.elapsed)
   next=G.elapsed+1
   const v=net.state[key],driven=G.rideId===bossCar.id||!!v?.owner&&net.players.some(q=>q.id===v.owner)
   if(!astray(v,driven)){since=0;return}

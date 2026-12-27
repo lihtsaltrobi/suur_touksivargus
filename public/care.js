@@ -17,7 +17,7 @@ import {noteOf,mine,busy,known,keysHere,lateFor,tellTaken,whereIs,take,update,le
 import {ping,blip} from './sound.js'
 import {toast} from './hud.js'
 import {releaseMouse} from './input.js'
-import {G,p,w,ui,stats,net,town,outside,onSetup,onFrame,onUi,onKey,onPrompt,ask,testApi,distance,down,groundUnder} from './game.js'
+import {G,p,w,ui,stats,net,town,outside,onSetup,onFrame,onUi,onKey,onPrompt,ask,testApi,distance,down,groundUnder,inTime,seldom} from './game.js'
 import {earn} from './earn.js'
 
 // see: metres they are drawn from, keep: until they are let go of; most: how many at once (more than ever stand so near, so that no page leaves out one another page has); rest: s between two helped.
@@ -166,7 +166,9 @@ onFrame(246,dt=>{
     return
   }
   if(G.elapsed>=look){look=G.elapsed+.5;gather()}
-  for(const c of cast.values())if(c)live(c,dt)
+  let any=false
+  for(const c of cast.values())if(c){any=true;live(c,dt)}
+  if(!any)return inTime(look-G.elapsed)
 },{turn:()=>!own&&apart(cast.values(),p.x,p.z)})
 function live(c,dt){
   const r=noteOf(c.k),fig=c.fig,was={...c.at}
@@ -236,7 +238,7 @@ function nearest(at){
   return best
 }
 // B1797: a little slower with him on the back (after uphill.js 223, powers.js 224 and grab.js 225).
-onFrame(226,()=>{if(t?.carried)G.pace=(G.pace??1)*piggy.pace})
+onFrame(226,()=>{if(!t?.carried)return seldom;G.pace=(G.pace??1)*piggy.pace})
 onUi(310,()=>{
   if(!line)return
   const text=w.game?'':status(t,p)

@@ -12,14 +12,27 @@ export const rest=i=>LEAST+(i*5&7)
 export const MARGIN=60
 export const afar=(metres,reach)=>metres>reach+MARGIN?seldom:undefined
 
-// Whether everybody is to be asked again: another room, minigame, vehicle or seat, or the player put elsewhere in one picture.
+// One that looks at things every so often says when it is next due: inTime(seconds) leaves it out until then, for MOST
+// pictures at the longest, and is nothing when that is now. pictures: how long one lasts, as the last ones did.
+let pace=1/60,left=0
+export const paced=dt=>{if(dt>0)pace=dt}
+export function inTime(seconds){
+  const n=Math.min(MOST,Math.ceil(seconds/pace)-1)
+  if(!(n>0))return
+  left=n;return seldom
+}
+// For how many pictures the one that has just said `seldom` is left out.
+export function pause(i){if(!left)return rest(i);const n=left;left=0;return n}
+
+// Whether everybody is to be asked again: another room, minigame, vehicle or seat, the player put elsewhere in one picture,
+// or a tile of the city that has come, gone or been built (town.changes, city.js).
 export const JUMP=12
 export function watch(){
-  let room,game,ride,dead,seat,craft,boat,vehicle,x=NaN,z=NaN
-  return (p,g,on)=>{ // on: {heli,boat,passenger} of game.js's G
+  let room,game,ride,dead,seat,craft,boat,vehicle,built,x=NaN,z=NaN
+  return (p,g,on,tiles)=>{ // on: {heli,boat,passenger} of game.js's G
     if(!p)return false
-    const other=p.room!==room||g!==game||p.ride!==ride||p.dead!==dead||p.seat!==seat||on.heli!==craft||on.boat!==boat||on.passenger!==vehicle||!(Math.abs(p.x-x)<JUMP&&Math.abs(p.z-z)<JUMP)
-    room=p.room;game=g;ride=p.ride;dead=p.dead;seat=p.seat;craft=on.heli;boat=on.boat;vehicle=on.passenger;x=p.x;z=p.z
+    const other=p.room!==room||g!==game||p.ride!==ride||p.dead!==dead||p.seat!==seat||on.heli!==craft||on.boat!==boat||on.passenger!==vehicle||tiles!==built||!(Math.abs(p.x-x)<JUMP&&Math.abs(p.z-z)<JUMP)
+    room=p.room;game=g;ride=p.ride;dead=p.dead;seat=p.seat;craft=on.heli;boat=on.boat;vehicle=on.passenger;built=tiles;x=p.x;z=p.z
     return other
   }
 }

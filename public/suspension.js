@@ -6,7 +6,7 @@ import {dealer} from './variety-rules.js'
 import {surfaces} from './road-surface.js'
 import {paving} from './surface.js'
 import * as sound from './sound.js'
-import {G,onFrame,testApi,p,w} from './game.js'
+import {G,onFrame,testApi,p,w,seldom} from './game.js'
 
 let bus=null,was=null,heard={thumps:0,knocks:0,creaks:0,rattle:0}
 const deal=dealer() // B1335: no two thumps, knocks or creaks alike
@@ -78,7 +78,7 @@ function creak(heavy){
 }
 onFrame(253,dt=>{
   const a=sound.audio(),driving=sprung(p.ride)&&!p.seat
-  if(!a||!driving){drop();was=null;heard.rattle=0;return}
+  if(!a||!driving){drop();was=null;heard.rattle=0;return driving?undefined:seldom}
   if(bus?.ctx!==a.ctx){drop();bus=build(a)}
   const speed=p.speed||0,v=dt>0&&was?(p.y-was.y)/dt:0,heavy=heft(p.ride)
   const now={y:p.y,v,air:G.air||0,lean:lean(speed,p.yaw,p.ax)}

@@ -16,7 +16,7 @@ import {dismount} from './dismount.js'
 import {enclosed} from './physics.js'
 import {toast} from './hud.js'
 import * as sound from './sound.js'
-import {onFrame,onSetup,testApi,p,w,G,net,outside,floor} from './game.js'
+import {onFrame,onSetup,testApi,p,w,G,net,outside,floor,seldom} from './game.js'
 
 const clock=()=>net?.now?net.now():Date.now() // the server's clock, which set the due time
 let me=null,mode='',until=0,pending=0,said='',quiet=0,n=0,lost=0,visits=0,last=null
@@ -75,10 +75,10 @@ onFrame(346.2,dt=>{
   const note=notice(l,now,seen)
   if(note){toast(note);sound.ping?.()}
   const city=p.room==='city'&&!w.game,due=!!l&&now>=l.due
-  if(!city){if(me)remove();return}
+  if(!city){if(me)remove();return seldom}
   if(due&&!me){appear();say(lines.hello,7000)}
   if(!due&&me&&mode!=='leave'){say(lines.bye,6000);mode='leave';until=now+8000} // paid back in the app
-  if(!me)return
+  if(!me)return seldom
   if(mode==='leave'&&now>until)return remove()
   if(isDown(me.o)){until=Math.max(until,now+2000);return} // B1920: nobody is dunned from the ground
   const t=now/1000,target={x:p.x,z:p.z}

@@ -20,7 +20,7 @@ import {weekday} from './piro-rules.js'
 import * as sound from './sound.js'
 import {isOpen,roleFor,contextAt,roles,chairs,music,taxis,delivery,daypart,hoursText,slotOf,nightGroup} from './daypart-rules.js'
 import {inside,distance} from './shapes.js'
-import {G,onFrame,onSetup,testApi,p,w,net,town,outside,camera} from './game.js'
+import {G,onFrame,onSetup,testApi,p,w,net,town,outside,camera,seldom,inTime} from './game.js'
 
 // The test hook pins the weekday; with ?test the opening hours hold only once pinned, so other checks can still walk
 // into any shop at any hour.
@@ -299,9 +299,9 @@ let next=0,list=[]
 onSetup(()=>{town.movers.push(()=>obstacles)})
 onFrame(346,()=>{
   const city=p.room==='city'&&!w.game
-  if(!city){for(const door of [...dressed.keys()])undress(door);for(const q of parked.values())dispose(q.g);parked.clear();obstacles.length=0;play(0);return}
+  if(!city){for(const door of [...dressed.keys()])undress(door);for(const q of parked.values())dispose(q.g);parked.clear();obstacles.length=0;play(0);return seldom}
   const now=performance.now()
-  if(now<next)return
+  if(now<next)return inTime((next-now)/1000)
   next=now+500
   const m=minutes(),day=today(),slot=slotOf(m)
   state.part=daypart(m,day,state.part||{})

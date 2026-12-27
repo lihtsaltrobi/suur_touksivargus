@@ -73,7 +73,8 @@ function control(v,chance){
 }
 onFrame(109,()=>{
   const v=G.passenger
-  if(!v||w.game||v.r.fare)return
+  if(!v)return seldom
+  if(w.game||v.r.fare)return
   if(v.next>v.checked){if(v.next>v.boarded)control(v,check);v.checked=v.next}
 })
 // B999: like the train, skip the ride: only this passenger moves to the chosen stop after a short
@@ -172,7 +173,7 @@ const finds=onFrame(108,()=>{
   toast('Sõit jätkub · '+v.k.name+' '+v.r.ref+' → '+v.r.to)
 })
 // The snapshot names the vehicle (line:departure) so others draw the rider inside it (sync.js).
-onFrame(225,()=>{p.bus=G.passenger&&!w.game?G.passenger.id:undefined})
+onFrame(225,()=>{p.bus=G.passenger&&!w.game?G.passenger.id:undefined;if(!G.passenger)return seldom})
 // Line → terminus, the next stop and how many to the chosen one.
 onUi(462,()=>{
   const v=G.passenger

@@ -6,7 +6,7 @@
 import {sign,dispose} from './art.js'
 import {preview} from './phone.js'
 import {say} from './face-art.js'
-import {G,onKey,onFrame,onUi,onSetup,testApi,net,w} from './game.js'
+import {G,onKey,onFrame,onUi,onSetup,testApi,net,w,seldom} from './game.js'
 
 const keep=15000,shown=8,said=6000
 let box,log,form,input,button,lines=[],drawn=''
@@ -93,6 +93,7 @@ onKey(25.5,e=>{
 onUi(500,draw)
 // A short bubble over the sender's head; a rebuilt actor (new ride, new clothes) gets it again.
 onFrame(480,()=>{
+  if(!bubbles.size)return seldom
   const now=Date.now()
   for(const [id,b] of bubbles){
     const o=G.actors.get(id)

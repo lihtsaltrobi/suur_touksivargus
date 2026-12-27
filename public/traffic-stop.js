@@ -115,7 +115,7 @@ const stops=onFrame(398,dt=>{
 })
 const mayWait=()=>!(w.wanted>0)&&!p.chill&&p.room==='city'&&!w.game&&!down()
 // The line at the top while it lasts.
-onFrame(309.5,()=>{if(stop?.s&&!w.game)G.objective=stop.s.phase==='follow'?words.goal(stop.kmh,stop.limit):words.wait})
+onFrame(309.5,()=>{if(!stop?.s)return seldom;if(!w.game)G.objective=stop.s.phase==='follow'?words.goal(stop.kmh,stop.limit):words.wait})
 // Before getting out of the vehicle (80): the ticket at once, without the talk.
 const accept=()=>{if(stop?.officer)finish('fine')}
 onPrompt(28,()=>stop?.officer&&stop.s.phase!=='follow'&&distance(stop.officer.position)<14&&ask('E',words.take(judge(stop.kmh,stop.limit).fine),accept))

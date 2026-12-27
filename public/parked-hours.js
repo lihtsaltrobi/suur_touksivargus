@@ -1,7 +1,7 @@
 // B1693: the cars of the car parks come and go with the hour (parked-hours-rules.js). A tile is built with the cars of
 // the hour; when the clock turns, each car that should have come or gone does so once it is behind the camera's back
 // (unseen()), so nothing pops in the picture. A tile built again keeps the cars it had.
-import {G,net,town,p,w,camera,onFrame,testApi} from './game.js'
+import {G,net,town,p,w,camera,onFrame,testApi,seldom,inTime} from './game.js'
 import {T} from './prims-art.js'
 import {cityMinutes} from './clock.js'
 import {weekday} from './piro-rules.js'
@@ -29,7 +29,8 @@ export function settle(t,list){
 let next=0
 const way=new T.Vector3()
 onFrame(199.6,()=>{
-  if(!town||w.game||p.room!=='city'||performance.now()<next)return
+  if(!town||w.game||p.room!=='city')return seldom
+  if(performance.now()<next)return inTime((next-performance.now())/1000)
   next=performance.now()+500
   const at=now();camera.getWorldDirection(way)
   for(const t of town.tiles.values()){

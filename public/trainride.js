@@ -14,7 +14,7 @@ import {dispose} from './art.js'
 import {running,trip,start,point} from './transit.js'
 import {daylightAt} from './clock.js'
 import {toast} from './hud.js'
-import {G,onKey,onFrame,onPrompt,onUi,onSetup,ask,testApi,p,w,net,town,camera,ui,seldom} from './game.js'
+import {G,onKey,onFrame,onPrompt,onUi,onSetup,ask,testApi,p,w,net,town,camera,ui,seldom,afar} from './game.js'
 import {clear,cleared} from './train-fare-rules.js'
 import {seatPeople,businessPeople,leave,nearest,bottle,speaker,party} from './train-crowd.js'
 import {temperature,degrees,kmh,line,pause} from './train-inside-rules.js'
@@ -215,11 +215,14 @@ onFrame(505,()=>{
 })
 // Pedestrians bump into a train's cars instead of walking through them.
 onFrame(203,()=>{
-  if(w.game)return
+  if(w.game)return seldom
+  let least=Infinity
   for(const v of town.transit.live)if(isTrain(v.kind)&&v!==G.passenger)for(const b of v.boxes.slice(0,v.k.sections)){
-    if(Math.hypot(b.x-p.x,b.z-p.z)>60)continue
+    const d=Math.hypot(b.x-p.x,b.z-p.z);if(d<least)least=d
+    if(d>60)continue
     G.walls.push({x:b.x,z:b.z,w:2.86,d:v.k.length,h:b.y+4.1,a:b.a,c:Math.cos(b.a),s:Math.sin(b.a)})
   }
+  return afar(least,60)
 })
 onSetup(()=>{
   const hud=document.getElementById('busride')

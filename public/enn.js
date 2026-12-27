@@ -13,7 +13,7 @@ import {load,save,stale} from './name-store.js'
 import {toast} from './hud.js'
 import * as sound from './sound.js'
 import {enn,machine,where,said,lines,litter,lying,pick,drained,hand,revive,words,reach,bag,validView,title} from './enn-rules.js'
-import {onFrame,onPrompt,onSetup,testApi,ask,p,w,ui,net,outside,floor,down,deed} from './game.js'
+import {onFrame,onPrompt,onSetup,testApi,ask,p,w,ui,net,outside,floor,down,deed,seldom,afar} from './game.js'
 
 const store='taara'
 const now=()=>net.now()
@@ -159,9 +159,9 @@ onFrame(345.5,()=>{
   if(city&&dm<400&&!booth)buildMachine()
   if(booth&&(!city||dm>450)){dispose(booth);booth=null}
   if(booth)booth.position.y=floor(machine.x,machine.z) // B1914: the ground may come in later than the machine
-  const e=mine()
+  const e=mine();let least=dm
   litter.forEach((q,i)=>{
-    const d=Math.hypot(q.x-p.x,q.z-p.z),g=shown.get(i)
+    const d=Math.hypot(q.x-p.x,q.z-p.z),g=shown.get(i);least=Math.min(least,d)
     if(city&&d<reach.build&&!g)shown.set(i,buildLitter(i))
     else if(g&&(!city||d>reach.drop)){dispose(g);shown.delete(i)}
     const h=shown.get(i)
@@ -171,7 +171,7 @@ onFrame(345.5,()=>{
   const q=city?where(t,net.epoch):null,d=q?Math.hypot(q.x-p.x,q.z-p.z):Infinity
   if(q&&d<reach.build&&!me)build()
   if(me&&(!q||d>reach.drop)){if(me.bubble)dispose(me.bubble);dispose(me.g);me=null}
-  if(!me)return
+  if(!me)return booth||shown.size?undefined:city?afar(Math.min(least,d),Math.max(400,reach.build)):seldom
   const o=me.o,s=t/1000
   o.position.set(q.x,floor(q.x,q.z),q.z);o.rotation.y=q.a
   if(q.walking)stepNpc(o,s,1590)

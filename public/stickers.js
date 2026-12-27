@@ -6,7 +6,7 @@
 // They lie a centimetre off the surface with a polygon offset, fade out from 30 m and go with the car: none on a
 // wreck, on a stolen traffic car's empty place or on police, MUPO and taxis.
 import {sendUsed} from './effect-view.js'
-import {G,p,w,net,town,scene,camera,onFrame,onSetup,testApi,everybody} from './game.js'
+import {G,p,w,net,town,scene,camera,onFrame,onSetup,testApi,everybody,inTime,seldom} from './game.js'
 import {T,models} from './art.js'
 import {bodyShape,wholeShape} from './parked-cars.js'
 import {stickers,sizes,cells,uvOf,stickersOf,rearView,spotOn,kindsOf,fadeAt,fade} from './stickers-rules.js'
@@ -149,7 +149,7 @@ function put(list,world,d){
 onFrame(585,()=>{
   if(!mesh)return
   mesh.count=0
-  if(w.game||p.room!=='city'||!town){mesh.visible=false;return}
+  if(w.game||p.room!=='city'||!town){mesh.visible=false;return seldom}
   const e=camera.matrixWorld.elements,cx=e[12],cy=e[13],cz=e[14],far=fade[1]
   if(G.elapsed>=next||G.elapsed<next-1){next=G.elapsed+.25;gather(cx,cz)}
   const away=(x,y,z)=>Math.hypot(x-cx,y-cy,z-cz)
@@ -178,6 +178,7 @@ onFrame(585,()=>{
     }
   }
   mesh.visible=mesh.count>0
+  if(!near.length)return inTime(next-G.elapsed)
   if(mesh.count)sendUsed(mesh.count,mesh.instanceMatrix,cell,shade)
 })
 // For the checks: the stickers drawn now and the atlas.

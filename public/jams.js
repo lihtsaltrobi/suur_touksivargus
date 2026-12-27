@@ -12,7 +12,7 @@ import {weekday} from './piro-rules.js'
 import {weekendDay} from './throng-rules.js'
 import {housed,slow} from './car-mix-rules.js'
 import {mappedNear} from './speeding-rules.js'
-import {G,net,town,onFrame,testApi} from './game.js'
+import {G,net,town,onFrame,testApi,seldom} from './game.js'
 
 // out: cars out; loaded: all the tiles' cars that have a need; lights: loaded junctions with lights; stops: stop line
 // points standing at red or amber in the last frame; scale: the cap's share (1 while under it).
@@ -73,7 +73,7 @@ export function jams(tiles,time,px,pz,obstacles,watched,boxes,about){
   Object.assign(jam,{out,loaded:ratios.length,cap:most,scale})
 }
 // The test hook pins the city clock (as dev/debug.js does), and may weigh the cars again at once, also in sight.
-onFrame(312,()=>{if(pin!=null)G.minutes=pin})
+onFrame(312,()=>{if(pin==null)return seldom;G.minutes=pin})
 // Cars on near a point and how they move: count, standing, waiting in a queue, mean speed (m/s); per light within r,
 // the cars queued within 70 m of it.
 function stats(x,z,r=120){

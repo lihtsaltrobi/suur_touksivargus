@@ -17,7 +17,7 @@ import {setCuts} from './lit-windows.js'
 import {sizes,typeOf} from './shop-room-rules.js'
 import {doorways} from './occlusion.js'
 import {cover as hideParts} from './door-parts.js' // B1160
-import {G,onUi,onFrame,onPrompt,testApi,p,w,net,town,outside,witness,cover} from './game.js'
+import {G,onUi,onFrame,onPrompt,testApi,p,w,net,town,outside,witness,cover,seldom} from './game.js'
 
 const live=new Map() // door (places.js entrances) -> the built room
 // B1442: the built rooms, for the shops' tills (shop-rooms.js).
@@ -198,7 +198,7 @@ onFrame(299,dt=>{
 })
 // The counter's or the staff's prompt set above wins over the city's own ones inside the room.
 onPrompt(46,()=>!!(G.indoor?.where==='room'&&G.action))
-onFrame(306,()=>{if(G.indoor?.where==='room'&&!w.game)G.objective=witness.status()||cover.status()||G.indoor.text})
+onFrame(306,()=>{if(G.indoor?.where!=='room')return seldom;if(!w.game)G.objective=witness.status()||cover.status()||G.indoor.text})
 
 testApi({interiors:{
   get live(){return live.size},

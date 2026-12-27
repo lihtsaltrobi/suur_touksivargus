@@ -24,7 +24,7 @@ import {holdGun,raiseArms} from './guns.js'
 import {shotLine} from './shot-line.js'
 import {lineOfSight} from './police.js'
 import {fireEvery,hitChance,shotDamage} from './varbola-court-rules.js'
-import {G,onFrame,onPrompt,testApi,ask,p,w,ui,net,town,outside,floor,down} from './game.js'
+import {G,onFrame,onPrompt,testApi,ask,p,w,ui,net,town,outside,floor,down,seldom,inTime} from './game.js'
 import {releaseMouse} from './input.js'
 
 let line=null,nextAt=0,seen=null,last=''
@@ -146,7 +146,7 @@ function gather(v){
   }
 }
 onFrame(325,()=>{
-  if(p.room!=='city'||w.game){if(line)line.g.visible=false;return}
+  if(p.room!=='city'||w.game){if(line)line.g.visible=false;return seldom}
   const now=net.now()
   if(!line&&G.elapsed>=look&&(inCentre(p.x,p.z)||known('m').length)){
     look=G.elapsed+.5
@@ -162,7 +162,7 @@ onFrame(325,()=>{
     }
   }
   const c=line,r=c&&noteOf(c.k)
-  if(!c)return
+  if(!c)return G.elapsed<look?inTime(look-G.elapsed):seldom
   if(!r?.h||over(r,c.length))return drop()
   c.g.visible=true;c.head=rolled(r.h,now)
   const lies=c.beaten

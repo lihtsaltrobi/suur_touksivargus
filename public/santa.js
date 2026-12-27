@@ -14,7 +14,7 @@ import {heard as through} from './hush.js'
 import {hulls} from './thing-rules.js'
 import {toast,mapMarks} from './hud.js'
 import * as sound from './sound.js'
-import {G,onSetup,onFrame,onPrompt,testApi,ask,p,w,net,town,outside,floor,down} from './game.js'
+import {G,onSetup,onFrame,onPrompt,testApi,ask,p,w,net,town,outside,floor,down,seldom} from './game.js'
 
 const seen=300,gone=360 // metres he is drawn within, and kept until
 const at={s:0,v:0,rest:0,at:-1},spot={x:0,z:0,a:0},q={x:0,z:0,a:0}
@@ -169,7 +169,7 @@ function news(metres){
 onFrame(326.5,dt=>{ // before the camera and the figures of the players
   const time=now(),about=active(time)
   if(about!==on){on=about;show(on);if(!on)close()}
-  if(!on)return
+  if(!on)return seldom
   S.place(time,state(),at);S.pose(at.s,1.2,spot);mark.x=spot.x;mark.z=spot.z
   if(p.room!=='city'||w.game){if(m)close();return}
   const d=Math.hypot(spot.x-p.x,spot.z-p.z);news(d)

@@ -16,7 +16,7 @@ import {cabPaint} from './bolt-rules.js'
 import {toast} from './hud.js'
 import * as sound from './sound.js'
 import {WRECKED,state} from './hud-rules.js'
-import {G,w,p,net,town,wreck,cab,distance,floor,onFrame,onEvent,testApi} from './game.js'
+import {G,w,p,net,town,wreck,cab,distance,floor,onFrame,onEvent,testApi,seldom} from './game.js'
 
 // What a shooter has done to a parked vehicle and not told the others yet: a burst of fire is one message.
 const pending=new Map(),parts=new Map(),told=new Map() // B1149: id -> {glass, lamps} not told yet, and last told
@@ -54,7 +54,7 @@ function wear(o,more){
   if(o.ride){
     const id=o.ride.id,was=(o.ride.wear||0)+(pending.get(id)||0)
     if(was>=3)return
-    pending.set(id,(pending.get(id)||0)+more)
+    pending.set(id,(pending.get(id)||0)+more);flushing()
     const now=wearAfter(was,more)
     if(now===3){flush(id);bang(o.at)}
     return now
@@ -87,8 +87,9 @@ function flush(id){
     if(broke)parts.set(id,merge(broke,parts.get(id)))
   })
 }
-onFrame(207,()=>{
-  if(!pending.size&&!parts.size||G.elapsed-checked<.4)return
+const flushing=onFrame(207,()=>{
+  if(!pending.size&&!parts.size)return seldom
+  if(G.elapsed-checked<.4)return
   checked=G.elapsed
   for(const id of new Set([...pending.keys(),...parts.keys()]))flush(id)
 })
@@ -107,7 +108,7 @@ function breakParts(o,codes){
   const now=codes.reduce(struck,was)
   if(now.glass===was.glass&&now.lamps===was.lamps)return
   // A parked ride's shards fly on every client when its new state comes (rides.js), this one's too.
-  if(o.ride)return parts.set(id,now)
+  if(o.ride){flushing();return parts.set(id,now)}
   for(const i of gone(was.glass,now.glass))shards({type:o.kind,...o.at,a:o.a},i)
   Object.assign(o.car,now);breakage(o.car.actor,now.glass,now.lamps)
 }

@@ -11,7 +11,7 @@ import {stepNpc,poseDue} from './npc-motion.js'
 import {atStop,stopsOf,doorsAt,atBerth} from './transit-folk-rules.js'
 import {seaLevel,ships} from './ferry.js'
 import {walkOn} from './platform-rules.js'
-import {onFrame,testApi,p,w,net,town,outside,distance,floor} from './game.js'
+import {onFrame,testApi,p,w,net,town,outside,distance,floor,seldom} from './game.js'
 
 const sight=160,poles=new Map()
 let crowd=null,list=[],making=null
@@ -69,7 +69,7 @@ function draw(t){
 onFrame(342.6,()=>{
   const on=p.room==='city'&&!w.game&&!!town
   if(on&&!crowd)crowd={g:group(outside),people:new Map()}
-  if(crowd&&!on){dispose(crowd.g);crowd=making=null;list=[];return}
+  if(crowd&&!on){dispose(crowd.g);crowd=making=null;list=[];return seldom}
   if(crowd)draw(net.now()/1000)
   if(poles.size>4000)poles.clear()
 },{turn:()=>apart(list,p.x,p.z)}) // B1982: near the player they walk in every picture

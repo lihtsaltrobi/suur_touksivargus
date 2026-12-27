@@ -14,7 +14,7 @@ import {level,upstairs} from './office-rules.js'
 import {toast,mapMarks} from './hud.js'
 import {folk,isDown} from './folk.js'
 import * as sound from './sound.js'
-import {G,onPrompt,onFrame,onUi,onSetup,testApi,ask,p,w,ui,outside,distance,deed,afar} from './game.js'
+import {G,onPrompt,onFrame,onUi,onSetup,testApi,ask,p,w,ui,outside,distance,deed,afar,seldom} from './game.js'
 import {releaseMouse} from './input.js'
 import * as named from './name-store.js'
 
@@ -116,15 +116,15 @@ onUi(458,()=>{
   }
   showJug()
 })
-// Chores (247) rebuild the map pins; ours goes back in the same frame.
 onFrame(248,()=>{
   const i=mapMarks.indexOf(mark)
   if(state.on&&i<0)mapMarks.push(mark)
   if(!state.on&&i>=0)mapMarks.splice(i,1)
+  return seldom
 },{turn:true})
-onFrame(304,()=>{if(state.on&&!w.game&&!G.objective)G.objective=text(state,have(),now())})
+onFrame(304,()=>{if(!state.on)return seldom;if(!w.game&&!G.objective)G.objective=text(state,have(),now())})
 onFrame(488,()=>{
-  if(p.room!=='city'){if(npc)npc.visible=false;return}
+  if(p.room!=='city'){if(npc)npc.visible=false;return seldom}
   npc??=build()
   npc.visible=distance(desk)<120
   if(!npc.visible)return afar(distance(desk),120)

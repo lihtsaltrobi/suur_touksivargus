@@ -8,7 +8,7 @@ import {looks,serve} from './food-art.js'
 import {boostUntil} from './shop-rules.js'
 import {toast} from './hud.js'
 import * as sound from './sound.js'
-import {G,onKey,onFrame,testApi,p,stats,w,net,ui,down} from './game.js'
+import {G,onKey,onFrame,testApi,p,stats,w,net,ui,down,seldom} from './game.js'
 
 // Hands the food over; the gun goes to the belt so that the hand is free.
 export function give(key){
@@ -38,7 +38,8 @@ onKey(59,e=>{
 onFrame(308,()=>{
   if(p.dead>0)stats.snack=null
   p.food=stats.snack||undefined
-  if(!stats.snack||!free())return
+  if(!stats.snack)return seldom
+  if(!free())return
   const food=foodOf(stats.snack.k)
   if(food)G.objective=(G.objective?G.objective+' · ':'')+'F '+(food.drink?'lonks':'amps')+' · '+food.name+' · '+stats.snack.left+' jäänud'
 })

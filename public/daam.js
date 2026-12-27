@@ -11,7 +11,7 @@ import * as sound from './sound.js'
 import {toward,linearRate} from './frame-rules.js'
 // B1636: her dodge eases at the rate of the old min(1,dt*3) at 60 Hz, alike at any frame rate.
 const dodging=linearRate(3)
-import {G,onFrame,onSetup,testApi,p,w,net,outside,floor,down} from './game.js'
+import {G,onFrame,onSetup,testApi,p,w,net,outside,floor,down,seldom,afar} from './game.js'
 
 const seen=320 // drawn within this of the player
 let lady=null,view=null,bubble=null,said='',quiet=0,n=Math.floor(Math.random()*haunts.length),tauntAt=0
@@ -102,7 +102,7 @@ onFrame(212,dt=>{
   // She fades in and out; caught, she melts away over a second and a half while her bubble stays.
   fade=Math.max(0,Math.min(1,fade+(show?dt:-dt/1.6)))
   if(!here&&bubble){dispose(bubble);bubble=null}
-  if(fade<=0&&!bubble){if(lady)lady.g.visible=false;return}
+  if(fade<=0&&!bubble){if(lady)lady.g.visible=false;return here||spit.length?undefined:p.room==='city'&&!w.game?afar(far,seen):seldom}
   if(!lady)lady=build()
   lady.g.visible=true
   // The local dodge: up and aside from whoever comes close; it eases in and out.

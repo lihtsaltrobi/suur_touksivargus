@@ -15,7 +15,7 @@ import {damage} from './wounds.js'
 import {shielded} from './takecover-rules.js' // B1170
 import {mob,lads,den,at,standing,results} from './mob-rules.js'
 import {fall as goDown} from './falls.js' // B1810
-import {G,onFrame,onSetup,onUi,testApi,p,w,net,outside,cover,distance,floor} from './game.js'
+import {G,onFrame,onSetup,onUi,testApi,p,w,net,outside,cover,distance,floor,seldom} from './game.js'
 
 let s=null,next=0,bar=null,said=[],cast=[]
 const nylon=0xb48c6c,boss=lads.length
@@ -90,7 +90,7 @@ function shoot(o){
 // ---- Drawing: the lads while the gang stands, then the boss; down ones stay where they fell.
 function draw(){
   const on=s&&!s.result&&p.room==='city'&&!w.game
-  if(!on){if(cast.length&&(!s||p.room!=='city'||w.game))clear();return}
+  if(!on){if(cast.length&&(!s||p.room!=='city'||w.game))clear();return cast.length?undefined:seldom}
   const now=net.now(),time=performance.now()/1000,show=distance(den)<600
   const want=s.phase==='boss'?[boss]:lads.map((_,i)=>i)
   for(const i of want)if(!cast[i]){i===boss?chief():lad(i);enlist(cast[i])}

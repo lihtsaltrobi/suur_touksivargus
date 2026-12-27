@@ -7,7 +7,7 @@ import {tumble,stance} from './physics.js'
 import {all,shown,played} from './folk.js'
 import {reach,lying,rising,lineOf,downNote,stageOf} from './folk-rules.js'
 import * as sound from './sound.js'
-import {onFrame,onPrompt,testApi,ask,p,w,net,floor,down as playerDown} from './game.js'
+import {onFrame,onPrompt,testApi,ask,p,w,net,floor,down as playerDown,seldom,inTime} from './game.js'
 
 // On demand: modules that build the town (balta.js, mayors.js) make people too, and their tests have no page for the HUD.
 const toast=text=>import('./hud.js').then(m=>m.toast(text)).catch(()=>{})
@@ -48,7 +48,7 @@ function fall(e,{how='shot',from=null,since=net.now(),stay,loud,way=e&&from&&awa
     home:body.position.clone(),turn:body.rotation.clone(),wrote:body.position.clone(),wroteTurn:body.rotation.y}
   e.down=true;e.hurt=net.now();body.userData.laid=model.userData.laid=true
   if(e.bubble)hush(e)
-  fallen.add(f);e.onDown?.(how,from);draw(f)
+  fallen.add(f);awake();e.onDown?.(how,from);draw(f)
   return true
 }
 const ease=k=>1-(1-k)*(1-k)
@@ -96,7 +96,7 @@ function say(e){
   hush(e);sound.blip()
   const text=lineOf(e.lines,e.seed??=serial++*7,e.n=(e.n??-1)+1,(net.now()-(e.hurt??-Infinity))/1000)
   e.bubble=sign(e.body||e.actor,text,0,2.7,0,Math.min(4.6,.15*text.length+.6),.34,'#ffffff','#172537',true)
-  e.until=net.now()+4000;speaking.add(e)
+  e.until=net.now()+4000;speaking.add(e);awake()
   return text
 }
 let near=null,look=0,tidy=0
@@ -120,12 +120,12 @@ function nearest(){
   }
 }
 // After every module that places or poses people (the last at 505), before the picture.
-onFrame(506,()=>{
+const awake=onFrame(506,()=>{
   const now=net.now()
   for(const f of fallen)draw(f)
   for(const e of speaking)if(now>e.until||e.down)hush(e)
   const clock=performance.now()
-  if(clock<tidy)return
+  if(clock<tidy)return fallen.size||speaking.size?undefined:inTime((tidy-clock)/1000)
   tidy=clock+2000
   // Thrown away with their module's group; one whose tile is still being built has not been in the scene yet.
   for(const e of all)if(!inScene(e.body)&&(e.seen||clock-e.born>120e3)){all.delete(e);locals.delete(e);speaking.delete(e)}

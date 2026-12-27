@@ -5,7 +5,7 @@ import {T} from './art.js'
 import {board as departures} from './transit.js'
 import {dayMs,clockText} from './clock.js'
 import {span,realTime,operator} from './coach-rules.js'
-import {G,p,w,town,outside,distance,onFrame,onPrompt,onUi,ask,testApi} from './game.js'
+import {G,p,w,town,outside,distance,onFrame,onPrompt,onUi,ask,testApi,seldom} from './game.js'
 import {releaseMouse} from './input.js'
 
 // B1404: a coach goes by its operator's icon and name (coach-rules.js).
@@ -65,7 +65,7 @@ const safe=fn=>(...a)=>{if(failed)return false;try{return fn(...a)}catch(e){fail
 onFrame(520,safe(()=>{
   if(p.room!=='city'||!town?.transit){if(board)board.visible=false;return}
   const s=nearestStop(45)
-  if(!s){if(board)board.visible=false;at=null;return}
+  if(!s){if(board)board.visible=false;at=null;return seldom}
   if(!board)build()
   if(board.parent!==outside)outside.add(board)
   if(s!==at){

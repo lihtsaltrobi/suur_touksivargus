@@ -9,7 +9,7 @@ import {toast,mapMarks} from './hud.js'
 import * as sound from './sound.js'
 import {damage} from './wounds.js'
 import {boss,meet,bossAt,results,who} from './seaboss-rules.js'
-import {G,onFrame,onSetup,onUi,testApi,p,w,stats,net,outside,cover,distance} from './game.js'
+import {G,onFrame,onSetup,onUi,testApi,p,w,stats,net,outside,cover,distance,seldom} from './game.js'
 import {earn} from './earn.js'
 
 let s=null,next=0,model=null,bar=null,lastRam=-9,shots=[],said=[]
@@ -139,6 +139,7 @@ function ram(){
 
 // ---- Drawing: his boat, the balls in flight, the splashes, the bar.
 function draw(dt){
+  if(!s&&!model&&!shots.length)return seldom
   const on=s&&!s.result&&p.room==='city'&&!w.game
   if(on){
     model??=bossModel()

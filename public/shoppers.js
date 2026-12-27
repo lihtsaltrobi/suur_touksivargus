@@ -12,7 +12,7 @@ import {spot} from './throng-rules.js'
 import {at as hour} from './throng.js'
 import {people,near,gone,mostFor} from './shoppers-rules.js'
 import {inside,distance} from './shapes.js'
-import {onFrame,testApi,p,w,town,outside,floor,G} from './game.js'
+import {onFrame,testApi,p,w,town,outside,floor,G,seldom,inTime} from './game.js'
 
 const built=new Map(),decided=new Map()
 let next=0
@@ -40,10 +40,10 @@ const leave=()=>{if(making)dispose(making.g);making=null}
 function drop(id){dispose(built.get(id).g);built.delete(id)}
 onFrame(344,()=>{
   const city=p.room==='city'&&!w.game
-  if(!city){for(const id of [...built.keys()])drop(id);decided.clear();leave();return}
+  if(!city){for(const id of [...built.keys()])drop(id);decided.clear();leave();return seldom}
   if(making)further()
   const now=performance.now()
-  if(now<next)return
+  if(now<next)return making?undefined:inTime((next-now)/1000)
   next=now+400
   const doors=[]
   for(const t of town.tiles.values()){

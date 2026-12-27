@@ -5,7 +5,7 @@ import {T,group,sign,dispose} from './art.js'
 import {toast} from './hud.js'
 import {earned} from './earn.js'
 import * as sound from './sound.js'
-import {G,onSetup,onFrame,onPrompt,ask,testApi,p,w,ui,net,town,stats,outside,floor,down} from './game.js'
+import {G,onSetup,onFrame,onPrompt,ask,testApi,p,w,ui,net,town,stats,outside,floor,down,seldom} from './game.js'
 import {fee,spots} from './glider-rules.js'
 import {flight,launch,free,high} from './glider.js'
 import * as R from './glider-course-rules.js'
@@ -186,6 +186,6 @@ onFrame(221,dt=>{
   show(city&&(!!mine||flight.flying()&&R.offMark(p)<260||nearBox()),dt)
   guide()
 })
-onFrame(308,()=>{if(mine)G.objective=''})
+onFrame(308,()=>{if(!mine)return seldom;G.objective=''})
 testApi({course:{get mine(){return mine&&{next:mine.run.next,got:[...mine.run.got],over:!!mine.over}},get card(){return card&&!card.hidden?card.innerText:''},get strip(){return strip&&!strip.hidden?strip.innerText:''},
   get built(){return !!air},get mark(){return !!mark},rules:R}})

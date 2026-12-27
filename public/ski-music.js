@@ -5,7 +5,7 @@
 import {skiing,song as tune,songLevel as fadeTo} from './ski.js'
 import {musicVolume} from './music.js'
 import * as sound from './sound.js'
-import {onFrame,testApi,p,w} from './game.js'
+import {onFrame,testApi,p,w,seldom} from './game.js'
 
 const music={state:'idle',buffer:null,ctx:null,src:null,gain:null,level:0}
 function load(ctx){
@@ -23,7 +23,7 @@ onFrame(641,dt=>{
   const on=p.room==='city'&&!w.game&&skiing(p.ride)
   music.level=fadeTo(music.level,on,Math.min(dt,.5))
   const live=sound.outside()
-  if(!live||music.level<=0){stop();return}
+  if(!live||music.level<=0){stop();return on?undefined:seldom}
   if(music.state==='idle')load(live.ctx)
   if(music.state!=='ready')return
   if(music.src&&music.ctx!==live.ctx)stop()

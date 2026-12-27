@@ -5,7 +5,7 @@ import {lore,towns,townOf,say,lineFor} from './town-lore-rules.js'
 import {labelsAt} from './areas.js'
 import {bubble} from './valka.js'
 import {el,mount,icon,lead,note} from './phone-ui.js'
-import {onFrame,onSetup,testApi,p,net,town,phoneApp} from './game.js'
+import {onFrame,onSetup,testApi,p,net,town,phoneApp,seldom,inTime} from './game.js'
 
 const said=[]
 let next=0,n=0,box=null
@@ -13,7 +13,8 @@ let next=0,n=0,box=null
 export function here(){const t=town.current?.(p.x,p.z);return t?.areas?townOf(labelsAt(t.areas,p.x,p.z)):null}
 onFrame(346,()=>{
   const now=net.now()/1000
-  if(p.room!=='city'||p.ride||now<next)return
+  if(p.room!=='city'||p.ride)return seldom
+  if(now<next)return inTime(next-now)
   next=now+2
   const name=here()
   if(!name)return

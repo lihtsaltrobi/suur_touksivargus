@@ -19,7 +19,7 @@ import {loading} from './loading.js'
 import {begin} from './build-steps.js'
 import * as sound from './sound.js'
 import {toast} from './hud.js'
-import {G,onFrame,onKey,onPrompt,onSetup,testApi,ask,p,w,net,town,camera,ui,down} from './game.js'
+import {G,onFrame,onKey,onPrompt,onSetup,testApi,ask,p,w,net,town,camera,ui,down,afar} from './game.js'
 import {clearGlass} from './clear-glass.js' // B1245
 
 const NEAR=45,SHOWN=110,angle=-Math.PI/4,s2=Math.SQRT1_2
@@ -62,7 +62,7 @@ const riders=()=>{let n=0;for(const o of net.players)if(o.id!==net.id&&o.room===
 onFrame(198,()=>{
   me.u=U(p.x,p.z);me.v=V(p.x,p.z)
   const t=Math.abs(p.x)<60&&Math.abs(p.z)<60&&town.current(0,0),c=t?.officeCore
-  if(!c||!here()){me.where='';if(G.indoor===rec)G.indoor=null;rec.where='';return}
+  if(!c||!here()){me.where='';if(G.indoor===rec)G.indoor=null;rec.where='';return afar(Math.hypot(p.x,p.z),85)}
   if(top!==c.top){top=c.top;ys=heights(top)}
   q=lift.pose();y=heightOf(lift.state,q,ys)
   me.where=G.indoor&&G.indoor!==rec?'':zone(me.u,me.v,p.y,top)
@@ -78,7 +78,7 @@ onFrame(198,()=>{
 })
 // After walking: the car takes along whoever stands in it, dead or alive; nobody stays in the shaft or between the doors.
 onFrame(221.4,dt=>{
-  if(!me.where||!here())return
+  if(!me.where||!here())return afar(Math.hypot(p.x,p.z),85)
   me.u=U(p.x,p.z);me.v=V(p.x,p.z);me.where=zone(me.u,me.v,p.y,top)
   if(me.where==='car'){
     if(Math.abs(p.y-y)>1.7){ // no car here: a saved place in the shaft, a restarted server
@@ -93,7 +93,8 @@ onFrame(221.4,dt=>{
 })
 // Everybody in the car stands on its floor, whatever their last message said (sync.js places them at 470).
 onFrame(478.6,()=>{
-  if(!made?.g.visible||!q.moving)return
+  if(!made?.g.visible)return afar(Math.hypot(p.x,p.z),SHOWN)
+  if(!q.moving)return
   for(const o of net.players){
     if(o.id===net.id||o.room!=='city')continue
     const a=G.actors.get(o.id)
@@ -112,16 +113,16 @@ onFrame(490.4,dt=>{
   // On a phone the line of the work at hand would lie over the panel's buttons.
   if(aboard!==(me.where==='car')){aboard=!aboard;document.body.classList.toggle('inLift',aboard)}
   const t=p.room==='city'&&!loading()&&town.current(0,0),c=t?.officeCore,r=t?.officeRooms
-  if(!c||!r){music?.stop();music=null;return}
   const far=Math.hypot(p.x,p.z)
+  if(!c||!r){music?.stop();music=null;return afar(far,SHOWN)}
   if(!c.made){
-    if(far>NEAR){return}
+    if(far>NEAR)return afar(far,NEAR)
     if(making?.of!==c)making={of:c,job:build(r.g,c.top,clearGlass())}
     begin();const s=making.job.next();if(!s.done)return
     c.made=s.value;making=null
   }
   made=c.made;made.g.visible=far<SHOWN
-  if(!made.g.visible)return
+  if(!made.g.visible)return afar(far,SHOWN)
   const from=performance.now()
   top=c.top;ys=heights(top);q=lift.pose();y=heightOf(lift.state,q,ys)
   const inside=steady()&&here()

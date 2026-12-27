@@ -15,7 +15,7 @@ import {headingOf} from './facing.js'
 import {kiosk} from './shops.js'
 import {shopOf} from './shop-rules.js'
 import {isDown} from './folk.js'
-import {G,onFrame,onPrompt,onKey,testApi,ask,p,w,net,stats,ui,outside,town,distance,floor,down} from './game.js'
+import {G,onFrame,onPrompt,onKey,testApi,ask,p,w,net,stats,ui,outside,town,distance,floor,down,seldom,afar} from './game.js'
 import {Sheet} from './old-farm-kit.js'
 import {swingBoard,rope,axle} from './old-village-kit.js'
 import {sheetMesh} from './vargamae-art.js'
@@ -144,8 +144,8 @@ function drop(){if(!set)return;if(ride){ride=null;G.busyHands=false}home();empty
 // ---- Every frame.
 onFrame(492.6,dt=>{
   if(!mapMarks.includes(pin))mapMarks.push(pin)
-  if(p.room!=='city'||w.game){if(p.room!=='kuie-kool')drop();return}
-  const d=distance(V.centre);if(!set){if(d>V.reach||!town.current(p.x,p.z)?.built)return;load();build()}else if(d>V.reach+80)return drop()
+  if(p.room!=='city'||w.game){if(p.room!=='kuie-kool')drop();return seldom}
+  const d=distance(V.centre);if(!set){if(d>V.reach||!town.current(p.x,p.z)?.built)return afar(d,V.reach);load();build()}else if(d>V.reach+80)return drop()
   load();dt=Math.min(dt,.1);watchman(dt)
   crowd(dt,(q,o,plan)=>{
     if(q.id==='endel'&&set.guard){plan.to=distance(o.g.position)>1.6?p:null;plan.see=p;plan.speed=R.guard.speed;plan.pose='fist';if(G.elapsed>(set.shout||0)){set.shout=G.elapsed+6;say(o,Talk.said.fence,3)}}
@@ -161,7 +161,7 @@ onFrame(492.6,dt=>{
     else if(!near)spot=null
   }
 })
-onFrame(493.4,()=>posture())
+onFrame(493.4,()=>ride?posture():seldom)
 // ---- E.
 onPrompt(2.9,()=>!!ride&&ask('E','Astu kiigelt maha',()=>leave(false)))
 // Doors and windows before the walls they are in (a wall offers its paint at 220).

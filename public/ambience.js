@@ -13,7 +13,7 @@ import {pan,behind,random} from './tourists-rules.js'
 import {hear,species,ringing,far,most,each} from './ambience-rules.js'
 import {songs,gull,crow,owl,woodpecker,dog,peal,zvon,beds,noises} from './ambience-voices.js'
 import {heard as through} from './hush.js'
-import {G,onFrame,testApi,p,w,town,camera} from './game.js'
+import {G,onFrame,testApi,p,w,town,camera,inTime} from './game.js'
 import {T} from './art.js'
 
 const facing=new T.Vector3(),rnd=random(Math.floor(Math.random()*1e9))
@@ -81,10 +81,9 @@ function bells(){
   }
 }
 
-onFrame(478,dt=>{
-  last+=dt
-  if(last<.2)return
-  const step=last;last=0
+onFrame(478,()=>{
+  const step=Math.min(1,G.elapsed-last);if(step<.2)return inTime(.2-step)
+  last=G.elapsed
   const live=sound.audio()
   if(!live||p.room!=='city'||w.game){close();clock=null;return}
   if(bus?.ctx!==live.ctx){close();open(live)}

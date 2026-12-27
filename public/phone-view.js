@@ -9,7 +9,7 @@ import {lightNow} from './view.js'
 import {throughEyes} from './first-person.js'
 import {active as film} from './cutscene.js'
 import {aboard} from './input.js'
-import {G,onFrame,onDrawn,onSetup,testApi,phoneApp,renderer,camera,touch,copter,cab,down as fallen,p,w} from './game.js'
+import {G,onFrame,onDrawn,onSetup,testApi,phoneApp,renderer,camera,touch,copter,cab,down as fallen,p,w,seldom} from './game.js'
 
 const box=document.getElementById('phone'),root=document.documentElement,still=matchMedia('(prefers-reduced-motion:reduce)')
 let at=null,fine=1,coarse=false,off=false,up=false,t=0,last='',pressed=-1e9,down=false,timing=null
@@ -52,7 +52,7 @@ function check(q){
 function late(){const mine=timing;hand.load().then(list=>{if(list&&up&&!at&&timing===mine&&performance.now()-mine.from<1500&&!typing())show()})}
 let ride=false
 function show(){
-  timing={from:performance.now()};up=true;ride=driving()
+  timing={from:performance.now()};up=true;ride=driving();raise()
   if(!place()){t=0;if(!hand.ready())late();return}
   if(still.matches)t=1
   dress();pose()
@@ -66,8 +66,8 @@ let was=null
 // B1958: through one's own eyes while the phone is in the hand; before the camera is placed (view.js 500).
 onFrame(499,()=>throughEyes(eyesUp({open:box.open,tilted:up&&!!at,app:phoneApp.app,down:fallen()||!!G.rescue,caught:!!G.pinned,hanging:!!(p.climb||p.hang),
   film:film(),aboard:aboard(),craft:!!(G.heli||G.boat||G.cabin),drone:copter.flying,bino:!!G.bino})))
-onFrame(597,dt=>{ // after the camera has its last word
-  if(!up&&!t){was=null;return}
+const raise=onFrame(597,dt=>{ // after the camera has its last word
+  if(!up&&!t){was=null;return seldom}
   if(up&&ride!==driving()){ride=driving();place()}
   if(!at){t=0;clear();return}
   t=step(t,up,dt,still.matches)

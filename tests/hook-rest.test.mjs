@@ -3,10 +3,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync,readdirSync} from 'node:fs'
-import {onFrame,runFrame,runSome,runKey,share,testObject,seldom,afar,G,LIMIT} from '../public/game.js'
-import {LEAST,MOST,MARGIN,JUMP,rest} from '../public/rest-rules.js'
+import {onFrame,runFrame,runSome,runKey,share,testObject,seldom,afar,inTime,G,LIMIT} from '../public/game.js'
+import {LEAST,MOST,MARGIN,JUMP,rest,pause} from '../public/rest-rules.js'
 
-const p={x:0,z:0,room:'city',ride:''},w={game:null};share({p,w})
+const p={x:0,z:0,room:'city',ride:''},w={game:null},town={changes:0};share({p,w,town})
 const n={idle:0,busy:0,turn:0},told=[];let on=false,throwing=false
 const wake=onFrame(1,()=>{n.idle++;return on?undefined:seldom})
 onFrame(2,()=>{n.busy++})
@@ -22,7 +22,7 @@ test('one with nothing to do is asked every so many pictures, the rest in each',
 })
 test('another room, game, ride, seat, craft, a key or being put elsewhere asks it in that very picture',()=>{
   const at={x:0,z:0}
-  for(const change of [()=>p.room='mall',()=>w.game={},()=>p.ride='Car',()=>p.seat={with:3},()=>G.heli={},()=>G.boat={},()=>G.passenger={},()=>p.x+=JUMP+1,()=>p.z-=JUMP+1,()=>p.dead=5,()=>runKey({code:'KeyE'}),wake]){
+  for(const change of [()=>p.room='mall',()=>w.game={},()=>p.ride='Car',()=>p.seat={with:3},()=>G.heli={},()=>G.boat={},()=>G.passenger={},()=>p.x+=JUMP+1,()=>p.z-=JUMP+1,()=>p.dead=5,()=>town.changes++,()=>runKey({code:'KeyE'}),wake]){
     go(1);if(n.idle===0)go(MOST+1);reset();go(1);reset();change();go(1);assert.equal(n.idle,1,String(change))
   }
   go(1);reset();p.x+=JUMP-1;runKey({code:'KeyW',repeat:true});go(1);assert.equal(n.idle,0,'driving on, or a key held, wakes nobody')
@@ -44,10 +44,19 @@ test('far enough away means that nobody is there before it is asked again',()=>{
   assert.equal(afar(100+MARGIN+1,100),seldom);assert.equal(afar(100+MARGIN-1,100),undefined);assert.equal(afar(NaN,100),undefined)
   assert.ok(MARGIN>50*.05*MOST) // metres at 50 m/s in pictures of 50 ms
 })
+test('one that looks now and then is asked when it is due, not before and not long after',()=>{
+  let t=0,next=0;const looks=[],asked=[]
+  onFrame(5,dt=>{t+=0;asked.push(t);if(t<next)return inTime(next-t);looks.push(t);next=t+.5;return inTime(.5)})
+  for(let i=0;i<240;i++){t+=1/60;runFrame(1/60)}
+  for(let i=1;i<looks.length;i++){const gap=looks[i]-looks[i-1];assert.ok(gap>=.5-1e-9&&gap<.5+2/60,gap)}
+  assert.ok(looks.length>=7,looks.length);assert.ok(asked.length<=looks.length*6,'some four times a half second, not thirty: '+asked.length)
+  assert.equal(inTime(0),undefined);assert.equal(inTime(-3),undefined);assert.equal(inTime(NaN),undefined)
+  assert.equal(inTime(9),seldom);assert.equal(pause(0),MOST);assert.equal(pause(3),rest(3),'said once, meant once')
+})
 test('whoever says so has the words for it',()=>{
   const dir=new URL('../public/',import.meta.url);let n=0
   for(const f of readdirSync(dir).filter(f=>f.endsWith('.js')&&!['game.js','rest-rules.js'].includes(f))){
-    const s=readFileSync(new URL(f,dir),'utf8').replace(/\/\/[^\n]*/g,''),uses=['seldom','afar'].filter(k=>new RegExp('\\b'+k+'\\b').test(s))
+    const s=readFileSync(new URL(f,dir),'utf8').replace(/\/\/[^\n]*/g,''),uses=['seldom','afar','inTime'].filter(k=>new RegExp('\\b'+k+'\\b').test(s))
     if(!uses.length||!/onFrame\(/.test(s))continue
     n++;const from=s.match(/import \{([^}]*)\} from '\.\/game\.js'/)?.[1].split(',').map(q=>q.trim())||[]
     for(const k of uses)assert.ok(from.includes(k),f+' has no '+k)

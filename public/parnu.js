@@ -19,7 +19,7 @@ import * as sound from './sound.js'
 import {now as today} from './season.js'
 import {inParnu,zones,crowd,finnShare,pairShare,promenade,toLine,shore,length,sand,sunbathers,towels,kiosk,kioskOpen,
   owners,moan,lines,chatLines,dress} from './parnu-rules.js'
-import {G,onFrame,testApi,p,w,net,town,outside,floor,talk} from './game.js'
+import {G,onFrame,testApi,p,w,net,town,outside,floor,talk,afar} from './game.js'
 
 const now=()=>net.now()/1000
 const reach=100,most=36,perFrame=3,sandNear=320,sandGone=420,chunk=60
@@ -221,6 +221,7 @@ onFrame(346,()=>{
   restaurants(t)
   hellos(t)
   listen()
+  if(!standing.size&&!inParnu(p.x,p.z))return afar(toLine(promenade,p.x,p.z).d,Math.max(sandGone,reach+sand[1]+40,180))
 })
 
 // For the checks: what is built here, and a few things on demand.

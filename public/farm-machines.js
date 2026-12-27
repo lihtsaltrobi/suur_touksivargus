@@ -125,7 +125,7 @@ onFrame(475,()=>{
   for(const [id,o] of drawn)if(o.seen!==G.elapsed){dispose(o.g);drawn.delete(id)}
   // The bales on the meadow, under the farm (shown with it), each on the ground under it.
   const root=farm.root
-  if(!root?.visible)return
+  if(!root?.visible)return drawn.size||hitched?undefined:seldom
   if(G.elapsed>asked){asked=G.elapsed+30;farm.look()} // the bales are back on a new game day
   if(!baleRoot){baleRoot=new T.Group();baleRoot.name='Heinapallid';root.add(baleRoot);for(let j=0;j<bales;j++){const q=baleAt(j),b=bale(baleRoot);b.position.set(q.x,0,q.z);b.rotation.y=q.a;b.name='Pall'+j}}
   if(performance.now()-settled>1000){

@@ -28,7 +28,7 @@ import {releaseMouse} from './input.js'
 import * as sound from './sound.js'
 import {toast,mapMarks} from './hud.js'
 import {track} from './job-registry.js'
-import {G,onSetup,onFrame,onPrompt,testApi,ask,deed,p,w,stats,net,ui,town,outside,camera,floor,down,distance} from './game.js'
+import {G,onSetup,onFrame,onPrompt,testApi,ask,deed,p,w,stats,net,ui,town,outside,camera,floor,down,distance,seldom,afar} from './game.js'
 
 // A polka in G written for this fire, eight bars played twice.
 const polka=tune(126,[
@@ -237,7 +237,8 @@ function roasting(){
 }
 
 onFrame(226,dt=>{ // after the benches (225): before the camera and the others hear where the player is
-  if(view?.ring.length)dancing(dt)
+  if(!view?.ring.length)return seldom
+  dancing(dt)
 })
 onFrame(343,dt=>{
   secs+=dt;clock=now()/1000;K.at(now(),c)
@@ -254,7 +255,7 @@ onFrame(343,dt=>{
   if(net.uid&&looked!==net.uid+':'+net.id&&metres<K.reach.seen){looked=net.uid+':'+net.id;net.send({kevadtuli:{look:true}})}
   const built=metres<K.reach.seen&&!!town.current?.(K.site.x,K.site.z)?.built
   if(built){if(metres<120)notice()}else if(board&&metres>K.reach.gone){dispose(board);board=null}
-  if(c.phase==='rest'||metres>K.reach.gone||!city){if(fest)close();music(1e9);return}
+  if(c.phase==='rest'||metres>K.reach.gone||!city){if(fest)close();music(1e9);return board?undefined:afar(metres,K.reach.gone)}
   if(!fest){if(!built)return;drift=K.sizeOf(wood(),c.t);open()}
   things(dt,metres);people(dt);music(Math.hypot(K.stage.x-p.x,K.stage.z-p.z))
   if(roast)roasting()
@@ -267,12 +268,13 @@ onFrame(343,dt=>{
 })
 // The figures of the players: the ring's step over the walk (470) and the hands (475); what is carried goes along.
 onFrame(476,()=>{
-  if(p.room!=='city'||w.game||!view)return
+  if(p.room!=='city'||w.game||!view)return seldom
   if(view.ring.length&&c.phase==='burn'&&distance(K.site)<120)for(let i=0;i<view.ring.length;i++){
     const id=view.ring[i];if(!id||id===net.id&&performance.now()<leaving)continue
     const o=G.actors.get(id===net.id?'me':id);if(o?.body&&!o.pose&&!o.act)ring(o.body.userData.joints,beatOf(c.t)+i)
   }
   if(loads.size||Object.keys(view.carry).length)carried()
+  else if(!view.ring.length)return seldom
 })
 
 // ---- E.

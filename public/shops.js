@@ -14,7 +14,7 @@ import {lay} from './counter-goods.js'
 import {offer as offer_} from './laid-out.js'
 import {toast} from './hud.js'
 import * as sound from './sound.js'
-import {G,onPrompt,onFrame,testApi,ask,p,w,stats,net,ui,distance,outside,floor} from './game.js'
+import {G,onPrompt,onFrame,testApi,ask,p,w,stats,net,ui,distance,outside,floor,inTime} from './game.js'
 import {group,dispose,box} from './art.js'
 import {tills} from './vabaohu-place.js'
 import {TOWEL} from './appearance.js'
@@ -130,7 +130,7 @@ function onHatch(s){
 }
 let looked=0
 onFrame(343.7,()=>{
-  if(G.elapsed<looked)return
+  if(G.elapsed<looked)return inTime(looked-G.elapsed)
   looked=G.elapsed+.5
   for(const id in hatches){
     const f=hatches[id].at||fronts[id],o=set.get(id),d=f&&p.room==='city'&&!w.game?distance(f):Infinity

@@ -8,7 +8,7 @@ import {items,cityPickups,officerLoot,apply,reach,respawn,stepReach,useful,afoot
 import * as sound from './sound.js'
 import {weapons,grenade} from './weapons.js'
 import {gear as kit} from './gear.js'
-import {G,p,w,net,stats,town,copter,outside,down,onSetup,onFrame,onUi,onPrompt,ask,testApi,distance} from './game.js'
+import {G,p,w,net,stats,town,copter,outside,down,onSetup,onFrame,onUi,onPrompt,ask,testApi,distance,inTime} from './game.js'
 import {spawnSquad,hitOfficer} from './police-play.js'
 import {onOfficerDown} from './officers.js'
 
@@ -128,7 +128,8 @@ onSetup(()=>{
   net.early=[]
 })
 onFrame(310,dt=>{
-  if((scan-=dt)<=0){scan=.5;refresh()}
+  if(G.elapsed>=scan){scan=G.elapsed+.5;refresh()}
+  if(!shown.size)return inTime(scan-G.elapsed)
   for(const [id,o] of shown){
     if(o.userData.gone&&G.elapsed>o.userData.gone){dispose(o);shown.delete(id);continue}
     const q=o.userData.q

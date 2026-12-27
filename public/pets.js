@@ -14,7 +14,7 @@ import {toast} from './hud.js'
 import {ping,bark} from './sound.js'
 import {releaseMouse} from './input.js'
 import * as named from './name-store.js'
-import {G,p,w,ui,scene,outside,town,copter,onSetup,onFrame,onUi,onKey,onPrompt,ask,testApi,distance,floor,roof} from './game.js'
+import {G,p,w,ui,scene,outside,town,copter,onSetup,onFrame,onUi,onKey,onPrompt,ask,testApi,distance,floor,roof,seldom} from './game.js'
 import {toward,rateOf} from './frame-rules.js'
 import {track,alongside} from './interp.js'
 import {tracks} from './sync.js'
@@ -141,7 +141,7 @@ onFrame(244,dt=>{
   if(owner!==p.name||named.stale(store))load()
   // Off the street (rides, rooms, games, the helicopter) the pet waits and reappears beside you.
   const off=!pet?.walk||w.game||p.room!=='city'||p.ride||p.seat||G.passenger||copter?.flying
-  if(off){if(mine||p.pet)hide();return}
+  if(off){if(mine||p.pet)hide();return pet?.walk&&!p.ride?undefined:seldom}
   if(!mine){mine=build(outside,pet.k,pet.b,pet.n,pet.m);away=true;cheer()}
   // B1064: a stairwell door or a warp lifts the owner to another floor; the pet comes along.
   if(moved(ownerY,p.y))away=true

@@ -19,7 +19,7 @@ import {addHerd,herds} from './herds.js'
 import {gateOf} from './herd-rules.js'
 import {off,riding,singles,onMount,sendHome} from './riding.js'
 import {daylightAt} from './clock.js'
-import {G,onFrame,onPrompt,testApi,ask,p,w,net,stats,ui,outside,distance,floor,down} from './game.js'
+import {G,onFrame,onPrompt,testApi,ask,p,w,net,stats,ui,outside,distance,floor,down,seldom,afar} from './game.js'
 import * as R from './horse-thief-rules.js'
 
 addHerd({...R.paddock,mission:true})
@@ -104,12 +104,12 @@ let looked=0
 onFrame(491,dt=>{
   load()
   if(!mapMarks.includes(pin))mapMarks.push(pin)
-  if(w.game||p.room!=='city'){if(set)drop();return}
+  if(w.game||p.room!=='city'){if(set)drop();return seldom}
   const d=Math.min(distance(R.client),distance(R.paddock))
   if(d<near)set??=build();else if(d>near+60)drop()
   if(state.step==='ride'&&d>1500&&!mounted()){R.next(state,'lost');save();run=R.newRun()}
   if(!w.game&&state.step!=='idle'&&!G.objective)G.objective=line()
-  if(!set)return
+  if(!set)return state.step==='idle'?afar(d,near):undefined
   dt=Math.min(dt,.1);const now=G.elapsed,man=set.vello
   if(now>looked){looked=now+1;for(const o of [man,set.cabin,set.house,set.dog,set.leaf,set.hay])o.position.y=floor(o.position.x,o.position.z)}
   if(distance(R.client)<9&&!isDown(man.children[0]))faceToward(man,p.x,p.z)

@@ -11,7 +11,7 @@ import {stand} from './bystanders.js' // B1528
 import {busAt,fundAt,crawl,squares,spots,streetSteps,along,slogans,calls,canvasser,step,talked,fresh,revive,tally,counter,keep,dayOf,goal,prize} from './canvass-rules.js'
 import {toast,mapMarks} from './hud.js'
 import * as sound from './sound.js'
-import {onFrame,onPrompt,testApi,ask,p,w,G,stats,ui,net,town,outside,distance,floor,down} from './game.js'
+import {onFrame,onPrompt,testApi,ask,p,w,G,stats,ui,net,town,outside,distance,floor,down,seldom,afar} from './game.js'
 import {releaseMouse} from './input.js'
 import {policy} from './policy.js'
 import {platforms,partyOf} from './election-rules.js'
@@ -177,7 +177,7 @@ onFrame(320,dt=>{
   if(!mapMarks.includes(mark)&&bus)mapMarks.push(mark)
   // Canvassers: built once the roads are known, only while you are near one of their places.
   const busy=close||spots.some(s=>distance(s)<near)
-  if(!busy){if(crew.length)clear();return}
+  if(!busy){if(crew.length)clear();return bus?.visible||making?undefined:afar(Math.min(distance(b.square),...spots.map(distance)),near)}
   if(crewN!==b.n){clear();crewN=b.n}
   if(built.size<1+spots.length)waiting.push(...staff(b))
   if(!coming&&waiting.length)coming=buildPerson(waiting.shift()) // B1731: one at a time
@@ -199,7 +199,11 @@ onFrame(320,dt=>{
   }
 })
 // The side task counter on the objective line while a streak is going.
-onFrame(305,()=>{if(!w.game&&!G.objective){load();const t=counter(state,day());if(t)G.objective=t}})
+onFrame(305,()=>{
+  if(w.game||G.objective)return
+  load();const t=counter(state,day());if(!t)return seldom
+  G.objective=t
+})
 onPrompt(226.5,()=>{
   if(p.room!=='city'||w.game||p.ride||p.carry)return false
   for(const c of crew)if(!isDown(c.g)&&Math.hypot(c.x-p.x,c.z-p.z)<2.5)return ask('E',c.name+' · '+(c.kind==='party'?c.party.name:c.fund.name)+' · kuula juttu',()=>chat(c))

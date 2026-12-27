@@ -8,7 +8,7 @@ import {counter} from './furniture-set.js'
 import {fridge} from './errand-rules.js'
 import {level} from './office-rules.js'
 import {loading} from './loading.js'
-import {onFrame,town,p} from './game.js'
+import {onFrame,town,p,afar} from './game.js'
 
 export const NEAR=45,SHOWN=110 // metres from the middle of the house: when it is furnished, how far it is drawn
 const quarter=Math.PI/2,pink=0xc2457f
@@ -42,8 +42,9 @@ export function furnish(g){
 }
 onFrame(490,()=>{
   const t=p.room==='city'&&!loading()&&town.current(0,0),r=t?.officeRooms
-  if(!r)return
   const far=Math.hypot(p.x,p.z)
+  if(!r)return afar(far,SHOWN)
   if(!r.furniture&&far<NEAR)r.furniture=furnish(r.g)
   if(r.furniture)r.furniture.visible=far<SHOWN
+  return afar(far,SHOWN)
 },{turn:true})

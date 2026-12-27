@@ -16,7 +16,7 @@ import {cityMinutes} from './clock.js'
 import {toast,mapMarks} from './hud.js'
 import * as sound from './sound.js'
 import {mount,card,figure as number,bar,note,heading,row,list as rows,empty} from './phone-ui.js'
-import {G,onPrompt,onFrame,onSetup,testApi,ask,p,w,net,ui,town,outside,distance,floor,down,deed,phoneApp} from './game.js'
+import {G,onPrompt,onFrame,onSetup,testApi,ask,p,w,net,ui,town,outside,distance,floor,down,deed,phoneApp,seldom,afar,inTime} from './game.js'
 import {releaseMouse} from './input.js'
 import {sharedList} from './shared-list.js' // B1732
 
@@ -147,7 +147,7 @@ onFrame(208.4,()=>{
   if(G.elapsed>=spawnAt&&p.room==='city'&&!w.game){spawnAt=G.elapsed+1;rares()}
   const on=here()
   if(site)site.visible=on
-  if(!on){if(bubble){dispose(bubble);bubble=null};return}
+  if(!on){if(bubble){dispose(bubble);bubble=null};return p.room!=='city'||w.game?seldom:afar(distance(middle),200)&&inTime(spawnAt-G.elapsed)}
   if(!site)build()
   if(!got)ask_()
   if(G.elapsed>=next){next=G.elapsed+.25;car=bayCar();site.position.y=floor(middle.x,middle.z)} // the ground, once its tile is in
@@ -172,7 +172,8 @@ onFrame(304.7,()=>{
   if(car&&!p.ride&&distance(middle)<30){const s=match(car,mine.done);line=s?'Auto on Jasperi boksis · E Jasperi juures: müü '+s.name+' · €'+s.pay:'Jasperi boksis on auto, mida tal nimekirjas pole'}
   else if(q&&inBay({x:p.x,z:p.z,a:p.a}))line='Jasperi boksis · astu autost välja ja räägi Jasperiga'
   else if(q)line='Jasper ostab selle auto · '+q.name+' · €'+q.pay+' · Laki tn töökoda, Tallinn · '+far(distance(door))
-  if(line)G.objective=G.objective?line+' · '+G.objective:line
+  if(!line)return seldom
+  G.objective=G.objective?line+' · '+G.objective:line
 })
 onPrompt(174.4,()=>{
   if(p.room!=='city'||w.game||p.ride||p.carry||!man||!site?.visible||isDown(man))return false

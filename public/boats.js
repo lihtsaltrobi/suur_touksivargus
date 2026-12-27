@@ -562,10 +562,11 @@ testApi({boats:{get at(){return b},hoist,berths,wind:()=>windNow(),get sailing()
 // Prison walls and towers are solid on whichever tile holds them.
 const seen=new WeakSet()
 onFrame(105,()=>{
-  if(w.game||!solids.length)return
+  if(w.game||!solids.length)return seldom
   for(const t of town.tiles.values()){
     if(seen.has(t))continue
     seen.add(t)
     for(const s of solids)if(Math.round(s.x/300)*300===t.x&&Math.round(s.z/300)*300===t.z)t.solids.push(s)
   }
+  return seldom // the next tile wakes it
 })

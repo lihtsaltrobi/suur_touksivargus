@@ -15,7 +15,7 @@ import {dismount} from './rides.js'
 import {hideoutBy,districts} from './crew-rules.js'
 import {view,heard,send} from './crew.js'
 import * as sound from './sound.js'
-import {G,p,w,net,outside,cover,distance,down,ask,onPrompt,onFrame,onSetup,onUi,testApi} from './game.js'
+import {G,p,w,net,outside,cover,distance,down,ask,onPrompt,onFrame,onSetup,onUi,testApi,seldom} from './game.js'
 
 let scene=null,id=0,bar=null,last=null,calm=0,loaded=0
 const others=new Map() // run id -> {j, scene}: the jobs of other gangs near by
@@ -153,7 +153,7 @@ function pins(list){
 let pinned=null
 function draw(){
   const j=run()
-  if(!j&&!others.size)return
+  if(!j&&!others.size)return seldom
   const now=net.now(),time=performance.now()/1000,here=p.room==='city'&&!w.game
   if(j&&!j.result){
     if(here){(scene??=arts[j.kind]({mine:true,crew:view.id,hit:blow})).draw(j,now,time)}

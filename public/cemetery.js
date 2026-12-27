@@ -6,7 +6,7 @@ import {inside,hospital} from './city.js'
 import {cemeteries,memorials,stones,fence,gates,within,nearMemorial,burning} from './cemetery-rules.js'
 import {toast} from './hud.js'
 import {freeze,lift} from './freeze.js'
-import {G,onSetup,onFrame,onUi,onPrompt,ask,testApi,p,w,net,town,outside,ui,distance,floor} from './game.js'
+import {G,onSetup,onFrame,onUi,onPrompt,ask,testApi,p,w,net,town,outside,ui,distance,floor,seldom,afar} from './game.js'
 
 const plans=cemeteries.map(c=>({c,box:bounds(c)})),built=new Map()
 let marks=null,lit='',flames=[]
@@ -89,12 +89,13 @@ onSetup(()=>{
   net.onMemorial=m=>{if(m.error)toast(m.error)}
 })
 onFrame(486,dt=>{
-  if(p.room!=='city')return
+  if(p.room!=='city')return seldom
   marks??=memorials.map(m=>freeze(stoneAt(m))) // B1703: the candles are new objects, their flames move
   for(const [key,b] of built)if(town.tiles.get(key)?.built!==b.built){dispose(b.g);built.delete(key)}
   for(const [key,t] of town.tiles)if(t.built&&!built.has(key))built.set(key,{built:t.built,g:build(t)})
   marks.forEach((g,i)=>{const m=memorials[i];g.visible=distance(m)<350;if(g.visible)lift(g,floor(m.x,m.z))})
   for(const f of flames)f.scale.y=1+Math.sin(performance.now()*.02+f.position.x*9)*.25
+  return afar(Math.min(...memorials.map(distance)),350)
 })
 onUi(486,()=>{if(marks)candles()})
 onPrompt(258,()=>{

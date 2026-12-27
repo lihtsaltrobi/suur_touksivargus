@@ -10,7 +10,7 @@ import {daylightAt} from './clock.js'
 import {built,dressed} from './market.js'
 import {shared,marketLight} from './market-art.js'
 import {square} from './market-layout.js'
-import {G,onFrame,testApi,p,w,net,outside} from './game.js'
+import {G,onFrame,testApi,p,w,net,outside,seldom} from './game.js'
 
 const near=55,downFor=30000,round=26 // m from the square, ms on the ground, s for a turn of the carousel
 let on=null
@@ -44,7 +44,7 @@ function open(m){
 function close(){for(const e of on.list){rise(on.m,e);locals.delete(e);e.actor.removeFromParent()}on=null}
 const inScene=o=>{while(o.parent)o=o.parent;return !!o.isScene}
 onFrame(505,()=>{
-  if(!built.size)return
+  if(!built.size)return seldom // the tile it stands on wakes it
   let m=null
   for(const o of built){if(!inScene(o.g))built.delete(o);else m=o}
   if(on&&(on.m!==m||w.game||p.room!=='city'||Math.hypot(p.x-square.x,p.z-square.z)>near+15))close()

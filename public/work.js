@@ -12,7 +12,7 @@ import {terrain} from './streets.js'
 import {toast,mapMarks} from './hud.js'
 import {ping,blip} from './sound.js'
 import {el as make,mount,button,actions,card,facts,note,chip,row} from './phone-ui.js'
-import {G,onSetup,onFrame,onUi,onKey,onPrompt,ask,testApi,p,w,stats,town,outside,phoneApp,distance,floor,seldom} from './game.js'
+import {G,onSetup,onFrame,onUi,onKey,onPrompt,ask,testApi,p,w,stats,town,outside,phoneApp,distance,floor,seldom,afar} from './game.js'
 import * as named from './name-store.js'
 import {earn} from './earn.js'
 import {track} from './job-registry.js'
@@ -153,16 +153,16 @@ onPrompt(79,()=>{
   const left=wait(state,id,Date.now())
   return ask('E',byId[id].title+' · '+(left?'järgmine ring '+waitText(left)+' pärast':payText(id)+perkLine(id)),()=>start(id))
 })
-// After chores (247), which clears the map pins.
 onFrame(248,dt=>{
   for(const m of marks)if(!mapMarks.includes(m))mapMarks.push(m)
+  let least=Infinity
   for(const id in posts){
-    const near=p.room==='city'&&distance(posts[id])<250
+    const d=p.room==='city'?distance(posts[id]):Infinity,near=d<250;least=Math.min(least,d)
     if(near&&!signs.has(id))signs.set(id,post(id))
     if(near)signs.get(id).position.y=floor(posts[id].x,posts[id].z)
     if(!near&&signs.has(id)){dispose(signs.get(id));signs.delete(id)}
   }
-  if(!run)return
+  if(!run)return afar(least,250)
   if(w.game||p.room!=='city')return stop()
   if(run.id==='windows'){
     const tile=town.current(hall.x,hall.z)

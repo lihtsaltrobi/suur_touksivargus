@@ -19,7 +19,7 @@ import * as sound from './sound.js'
 import {toward,linearRate} from './frame-rules.js'
 // B1636: an animal turns at the rate of the old min(1,dt*4) at 60 Hz, alike at any frame rate.
 const turning=linearRate(4)
-import {G,onPrompt,onFrame,testApi,ask,p,w,stats,distance,floor} from './game.js'
+import {G,onPrompt,onFrame,testApi,ask,p,w,stats,distance,floor,seldom} from './game.js'
 
 const wood=0x8b6a43,red=0x9b2d24,trim=0xece6da,roof=0x5a4a42,hay=0xd9be5c
 const tags=[0xffbc18,0x4988ff,0xff5469,0x13d09e] // each set's ear tag colour
@@ -209,7 +209,7 @@ function step(){
 
 onFrame(487.7,dt=>{
   const base=farm.root
-  if(!base?.visible)return
+  if(!base?.visible)return seldom
   root??=build(base)
   const t=farm.now()
   animate(Math.min(dt||.016,.1),t)

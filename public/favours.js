@@ -18,7 +18,7 @@ import {earned} from './earn.js'
 import {ping,blip} from './sound.js'
 import {toast,mapMarks} from './hud.js'
 import {releaseMouse} from './input.js'
-import {G,p,w,ui,net,town,outside,onSetup,onFrame,onUi,onKey,onPrompt,ask,testApi,distance,down,groundUnder} from './game.js'
+import {G,p,w,ui,net,town,outside,onSetup,onFrame,onUi,onKey,onPrompt,ask,testApi,distance,down,groundUnder,inTime} from './game.js'
 
 // see: metres they are drawn from, keepTo: until they are let go of, pin: the small mark on the map; most: at once.
 const see=110,keepTo=150,pinned=70,most=6,WAIT=5
@@ -234,7 +234,9 @@ onFrame(246.5,dt=>{
     return
   }
   if(G.elapsed>=look){look=G.elapsed+.5;gather();empty=false}
-  for(const c of cast.values())if(c)live(c,dt)
+  let any=false
+  for(const c of cast.values())if(c){any=true;live(c,dt)}
+  if(!any&&!own&&!wish&&!run)return inTime(look-G.elapsed)
 },{turn:()=>!own&&!wish&&apart(cast.values(),p.x,p.z)})
 function live(c,dt){
   const r=noteOf(c.k),{fig}=c

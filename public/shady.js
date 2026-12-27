@@ -20,7 +20,7 @@ import * as sound from './sound.js'
 import {folk,isDown} from './folk.js'
 import {HOT,TOWN,OFF,dice,present,seedOf,parse,middle,strolled} from './shared-people-rules.js'
 import {noteOf,mine,busy,known,keysHere,lateFor,tellTaken,whereIs,take,update,letGo,finish,hitBy,lay,tileAt} from './shared-people.js'
-import {onFrame,onPrompt,testApi,ask,p,w,stats,ui,net,town,outside,floor,down,G,groundUnder} from './game.js'
+import {onFrame,onPrompt,testApi,ask,p,w,stats,ui,net,town,outside,floor,down,G,groundUnder,inTime} from './game.js'
 import {releaseMouse} from './input.js'
 
 const see=95,keepTo=130,lies=20
@@ -130,7 +130,9 @@ onFrame(321,dt=>{
     begin();const {done,value}=casting.steps.next()
     if(done){if(value!==undefined){cast.set(casting.k,value);look=0}casting=null}
   }
-  for(const c of cast.values())if(c)live(c,dt)
+  let any=false
+  for(const c of cast.values())if(c){any=true;live(c,dt)}
+  if(!any&&!casting)return inTime(look-G.elapsed)
 },{turn:()=>!own&&apart(cast.values(),p.x,p.z)})
 function live(c,dt){
   const now=net.now(),r=noteOf(c.k),q=r?.by&&!r.gone&&whereIs(r.by),was={x:c.x,z:c.z}

@@ -7,7 +7,7 @@ import {toast} from './hud.js'
 import {folk,isDown} from './folk.js'
 import * as sound from './sound.js'
 import {coach,spots,kinds,power,on,left} from './powers-rules.js'
-import {G,onFrame,onPrompt,testApi,ask,p,w,stats,ui,outside,distance,floor} from './game.js'
+import {G,onFrame,onPrompt,testApi,ask,p,w,stats,ui,outside,distance,floor,afar} from './game.js'
 import {purse} from './purse.js'
 
 const built=new Map()
@@ -22,15 +22,16 @@ function build(s){
 }
 onFrame(224,()=>{
   // Build the coach near the player, take him away far off.
+  let least=Infinity
   for(const s of spots){
-    const d=Math.hypot(p.x-s.x,p.z-s.z),b=built.get(s.id)
+    const d=Math.hypot(p.x-s.x,p.z-s.z),b=built.get(s.id);least=Math.min(least,d)
     if(d<coach.near&&!b&&p.room==='city')built.set(s.id,build(s))
     else if(b&&(d>coach.near+30||p.room!=='city')){dispose(b.g);built.delete(s.id)}
     else if(b)b.g.position.y=floor(s.x,s.z)
   }
   const t=now()
   if(mine&&t>=mine.until){toast('⚡ '+kinds[mine.kind].name+' sai otsa');mine=null;G.toughness=undefined}
-  if(!mine||w.game){G.toughness=undefined;return}
+  if(!mine||w.game){G.toughness=undefined;return mine||built.size?undefined:afar(least,coach.near)}
   if(!warned&&left(mine,t)<=10){warned=true;toast('⚡ '+kinds[mine.kind].name+' · veel 10 s')}
   if(on(mine,'jump',t)&&p.jump&&p.jump!==lastJump&&G.vy>0){lastJump=p.jump;G.vy+=lift*(kinds.jump.jump-1)}
   if(on(mine,'speed',t))G.pace=(G.pace??1)*kinds.speed.pace

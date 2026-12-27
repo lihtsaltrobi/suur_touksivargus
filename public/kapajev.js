@@ -17,7 +17,7 @@ import {crimes} from './chase.js'
 import {offend} from './police-play.js'
 import {toast,mapMarks} from './hud.js'
 import * as sound from './sound.js'
-import {G,onPrompt,onFrame,testApi,ask,p,w,net,ui,stats,outside,distance,floor,down,deed,everybody} from './game.js'
+import {G,onPrompt,onFrame,testApi,ask,p,w,net,ui,stats,outside,distance,floor,down,deed,everybody,seldom,afar} from './game.js'
 import {releaseMouse} from './input.js'
 import {happened} from './shared-people-rules.js'
 import {noteOf,mine,busy as other,tellTaken,whereIs,take,letGo,update,report,hitBy,lay} from './shared-people.js'
@@ -163,7 +163,7 @@ function place(t){
 onFrame(208.3,()=>{
   const here=p.room==='city'&&!w.game&&distance(middle)<180
   if(man){man.visible=here;rack.visible=here}
-  if(!here){if(busy()||mine(K))quit('Töö jäi pooleli');return}
+  if(!here){if(busy()||mine(K))quit('Töö jäi pooleli');return p.room==='city'&&!w.game?afar(distance(middle),180):seldom}
   if(!man)build()
   const now=Date.now()
   if(G.elapsed>=next){
@@ -192,7 +192,8 @@ onFrame(304.6,()=>{
   else if(job&&!done(job)&&car)line='Kapajevi boksis · E võtab maha: '+parts[current(job).part].name+' · €'+price(current(job).part,job.type,job.wear)
   else if(car&&!p.ride&&distance(middle)<30)line='Auto on Kapajevi boksis · mine auto juurde, E alustab'
   else if(stolenCar()&&distance(middle)<1500)line='Kapajev ostab selle auto · sõida see tema boksi, Hiinalinn · '+far(distance(door))
-  if(line)G.objective=G.objective?line+' · '+G.objective:line
+  if(!line)return seldom
+  G.objective=G.objective?line+' · '+G.objective:line
 })
 onPrompt(174.3,()=>{
   if(p.room!=='city'||w.game||p.ride||p.carry||!man||isDown(man)||distance(middle)>12)return false

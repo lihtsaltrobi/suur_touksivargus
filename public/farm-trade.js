@@ -14,7 +14,7 @@ import {varud,save as saveVarud} from './cotton.js'
 import {most} from './bake-rules.js'
 import {toast,mapMarks} from './hud.js'
 import * as sound from './sound.js'
-import {G,onPrompt,onFrame,testApi,ask,p,w,net,ui,stats,distance} from './game.js'
+import {G,onPrompt,onFrame,testApi,ask,p,w,net,ui,stats,distance,afar} from './game.js'
 import {releaseMouse} from './input.js'
 
 mapMarks.push({x:market.x,z:market.z,color:0x3f5d2a,icon:'T',label:market.name+' · müü talukaupa'})
@@ -142,6 +142,7 @@ onFrame(487.8,()=>{
     if(distance(middle)<60)look()
     if(performance.now()-(root.userData.at||0)>1000){root.userData.at=performance.now();show()}
   }else if(p.room==='city'&&distance(market)<40)look()
+  else return afar(distance(market),40)
 })
 onPrompt(259.59,()=>{
   if(!free())return false

@@ -7,7 +7,7 @@
 // position (p.roll, about 16 times a second); the others draw it at the time they draw that player (interp.js), carrying
 // on from where they saw the car drive. The room state's entry keeps its owner until the car stands, so nobody sees a
 // second one or gets into it while it rolls. If the page goes away first, the server leaves the car where it was.
-import {G,onFrame,onSetup,testApi,p,w,net,town,distance,floor,everybody} from './game.js'
+import {G,onFrame,onSetup,testApi,p,w,net,town,distance,floor,everybody,seldom} from './game.js'
 import {dispose} from './art.js'
 import {inside} from './city.js'
 import {drive} from './physics.js'
@@ -133,11 +133,12 @@ function roll(dt){
   p.roll=pack(c)
   if(c.sank||c.still>stood)park(c)
 }
-onFrame(225,roll)
+const rolling=onFrame(225,dt=>car?roll(dt):seldom)
 // ---- What everybody sees of them.
 const looks=r=>[r.type,r.color,r.wear,r.crush,r.glass,r.lamps,r.tyres,!!r.taxi,!!r.police,!!r.mupo].join()
+const seen=new Set()
 function draw(dt){
-  const seen=new Set()
+  seen.clear()
   if(!w.game&&p.room==='city')for(const q of everybody()){
     const r=q.roll,me=q===p,id=me?'me':q.id
     if(!r||!Number.isFinite(r.x))continue

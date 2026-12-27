@@ -12,7 +12,7 @@ import {openAt} from './trainride-rules.js'
 import {names} from './busride.js'
 import {daylightAt} from './clock.js'
 import {toast} from './hud.js'
-import {G,onKey,onPrompt,onFrame,ask,testApi,p,w,net,ui,pad,camera} from './game.js'
+import {G,onKey,onPrompt,onFrame,ask,testApi,p,w,net,ui,pad,camera,seldom} from './game.js'
 
 let stand=null,room=null,seated=null,chair=null
 // B1438: the train seat you sit in (trainride.js sets it), in the cabin frame; null in a bus or standing.
@@ -113,6 +113,7 @@ export function doorOut(v){
 }
 // Before view.js reads it: a ride that ended or a reload (busride.js reseat) leaves you seated.
 onFrame(107,()=>{
+  if(!G.passenger&&!stand&&!chair&&!room)return seldom
   const v=(stand||chair)?.v
   if(v&&(G.passenger!==v||w.game)){stand=chair=null;unfurnish()}else if(room&&(!G.passenger||G.passenger!==room.v))unfurnish()
 })
@@ -126,6 +127,7 @@ onFrame(226,()=>{
 onFrame(506,()=>{
   const v=G.passenger,c=local(),me=G.actors.get('me')
   shell(!!(stand||chair)&&!!c)
+  if(!G.passenger&&!stand&&!chair)return seldom
   if(!c||!(stand||chair))return
   if(stand){
     const e=eye(c,stand,G.pitch),at=toWorld(c,v.boxes,e.x,e.z)

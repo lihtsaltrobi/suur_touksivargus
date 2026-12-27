@@ -22,7 +22,7 @@ import {horseCourt} from './horse-court.js'
 import {toast,mapMarks} from './hud.js'
 import * as sound from './sound.js'
 import * as named from './name-store.js'
-import {G,onPrompt,onFrame,onSetup,testApi,ask,p,w,net,ui,stats,outside,distance,floor,deed} from './game.js'
+import {G,onPrompt,onFrame,onSetup,testApi,ask,p,w,net,ui,stats,outside,distance,floor,deed,seldom,afar} from './game.js'
 import {releaseMouse} from './input.js'
 
 const store='varbola'
@@ -165,10 +165,10 @@ function fire(q,t){
 }
 
 onFrame(207,dt=>{
-  if(p.room!=='city'){for(const q of Object.values(people))q.g.visible=false;return}
+  if(p.room!=='city'){for(const q of Object.values(people))q.g.visible=false;return seldom}
   cars_()
   const near=distance(middle)<160
-  if(!near&&!angry&&!court.game){for(const q of Object.values(people))q.g.visible=false;return}
+  if(!near&&!angry&&!court.game){for(const q of Object.values(people))q.g.visible=false;return afar(distance(middle),160)}
   if(!people.andrus)build()
   const t=G.elapsed,shooting=anger(t)
   play(dt)
@@ -193,6 +193,7 @@ onFrame(249,()=>{
   if(on&&i<0)mapMarks.push(mark)
   if(!on&&i>=0)mapMarks.splice(i,1)
   if(!w.game&&p.room==='city'){if(on&&!w.destination)w.destination=pin;if(!on&&w.destination===pin)w.destination=null}
+  return seldom
 })
 const far=m=>m<1000?Math.round(m)+' m':(m/1000).toFixed(1)+' km'
 onFrame(304,()=>{
@@ -204,7 +205,8 @@ onFrame(304,()=>{
     const hand=sealed(stats.snack,full())
     line=hand?'Vii jäätee Kaarlile · Varbola kooli korvpalliplats · '+far(distance(talkSpot)):'Too Kaarlile sidruni jäätee · Puhvet 24h, Vaimõisa · '+far(distance(puhvet))
   }
-  if(line)G.objective=G.objective?line+' · '+G.objective:line
+  if(!line)return seldom
+  G.objective=G.objective?line+' · '+G.objective:line
 })
 onPrompt(174,()=>{
   if(p.room!=='city'||w.game||p.ride||p.carry||angry)return false

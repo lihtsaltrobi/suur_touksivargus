@@ -16,7 +16,7 @@ import {earn} from './earn.js'
 import {track} from './job-registry.js'
 import {daylightAt} from './clock.js'
 import {now as season} from './season.js'
-import {G,onFrame,onPrompt,testApi,ask,p,w,net,stats,ui,outside,town,distance,floor,down} from './game.js'
+import {G,onFrame,onPrompt,testApi,ask,p,w,net,stats,ui,outside,town,distance,floor,down,seldom,afar} from './game.js'
 import * as K from './old-farm-kit.js'
 import {sheetMesh} from './vargamae-art.js'
 import {person,drop as gone,say,live,pig as makePig,hen} from './vargamae-people.js'
@@ -134,9 +134,9 @@ const plan=()=>{go.to=null;go.see=null;go.speed=1.3;go.pose='';go.talk=false;go.
 const post=(o,q)=>{if(Math.hypot(o.g.position.x-q.x,o.g.position.z-q.z)>.2){go.to=q;return true}return false}
 onFrame(492,dt=>{
   load();if(!mapMarks.includes(pin))mapMarks.push(pin)
-  if(w.game||p.room!=='city'){drop();return}
+  if(w.game||p.room!=='city'){drop();return seldom}
   const d=distance(V.centre)
-  if(!set){if(d>near||!town.current(p.x,p.z)?.built)return;if(R.answer(state,seconds()))save();build()}else if(d>near+60)return drop()
+  if(!set){if(d>near||!town.current(p.x,p.z)?.built)return afar(d,near);if(R.answer(state,seconds()))save();build()}else if(d>near+60)return drop()
   if(state.step!=='idle'&&!G.objective)G.objective=R.done(state)?'Vargamäe · '+(R.side(state.step)==='andres'?'räägi Andresega':'räägi Pearuga'):R.line(state)
   dt=Math.min(dt,.1);if(set.stale)redraw()
   waters(dt);people(dt);creatures(dt);hands(dt)

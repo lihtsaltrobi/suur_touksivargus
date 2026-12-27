@@ -7,7 +7,7 @@ import {sign,dispose} from './art.js'
 import {toast} from './hud.js'
 import {gather} from './jostle-rules.js'
 import {inValga,share,say,notice,line,greets,hash,spell} from './valka-rules.js'
-import {onFrame,testApi,p,w,net,town,talk} from './game.js'
+import {onFrame,testApi,p,w,net,town,talk,seldom} from './game.js'
 
 const REACH=28,MEET=3.2,PASS=2.6,EVERY=.33,MOST=4,LAST=2.4
 const bubbles=[],later=[],log=[],hailed=new Set(),seen=new Set(),found=[]
@@ -65,7 +65,7 @@ function look(now){
 onFrame(345,()=>{
   const now=net.now()/1000
   if(bubbles.length||later.length)fade(now)
-  if(p.room!=='city'||w.game||!inValga(p.x,p.z))return
+  if(p.room!=='city'||w.game||!inValga(p.x,p.z))return bubbles.length||later.length?undefined:seldom
   if(talk?.chat?.person?.lang==='lv')met()
   const clock=performance.now()/1000
   if(clock<next)return

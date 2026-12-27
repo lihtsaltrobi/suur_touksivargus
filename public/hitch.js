@@ -9,7 +9,7 @@ import {tartu,canPick,arrived,tip,goalFor,roadside,freeSeat,left,hitchOf} from '
 import {toast} from './hud.js'
 import {folk,isDown} from './folk.js'
 import {inside} from './city.js'
-import {G,onFrame,onPrompt,ask,testApi,deed,p,w,net,town,scene,stats,outside,distance,everybody} from './game.js'
+import {G,onFrame,onPrompt,ask,testApi,deed,p,w,net,town,scene,stats,outside,distance,everybody,seldom} from './game.js'
 import {earn} from './earn.js'
 
 const every=18,wait=150
@@ -114,7 +114,7 @@ function marker(){
   return g
 }
 onFrame(302,()=>{
-  if(w.game||phase!=='ride')return
+  if(w.game||phase!=='ride')return seldom
   const d=distance(goal)
   G.objective='Hääletaja · '+goal.name+' · '+(d<1000?Math.round(d)+' m':(d/1000).toFixed(1)+' km')+' · E peatusel maha'
 })

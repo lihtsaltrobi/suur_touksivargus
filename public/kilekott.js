@@ -11,7 +11,7 @@ import {track} from './job-registry.js'
 import {releaseMouse} from './input.js'
 import {toast} from './hud.js'
 import * as sound from './sound.js'
-import {G,onPrompt,onFrame,onSetup,testApi,ask,p,w,net,ui,outside,town,distance,deed} from './game.js'
+import {G,onPrompt,onFrame,onSetup,testApi,ask,p,w,net,ui,outside,town,distance,deed,inTime} from './game.js'
 
 let state=null,asked=0,cast={},things=null,shown='',next=0,said=[]
 const looks={leili:[1,{model:1,hair:3,hairColor:3,skin:0,gear:0,fit:[4,2,1,1,1,1],bag:0,jewel:0}],tempel:[2,{model:0,hair:1,hairColor:2,skin:1,gear:0,fit:[3,3,1,1,1,1],bag:2,jewel:0}],
@@ -115,7 +115,7 @@ follow('kilekott',{
 })
 onSetup(()=>{net.onKilekott=receive})
 onFrame(66.5,()=>{
-  if(net.now()<next)return
+  if(net.now()<next)return inTime((next-net.now())/1000)
   next=net.now()+500
   const d=distance(places.bench)
   if(!state){if(d<S.far*1.5)look();return}

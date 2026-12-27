@@ -49,6 +49,7 @@ onFrame(304,()=>{
 })
 onFrame(342,()=>{
   if(step&&(p.dead>0||distance(men)>1500))drop('Suitsupakk jäi viimata')
+  if(!step&&choir.at==null&&!bus)return seldom
   const t=age()
   if(choir.at!=null&&!singing(t)){
     choir.at=null

@@ -13,7 +13,7 @@ import {perks,things} from './perk-rules.js'
 import {arts} from './mission-art.js'
 import {place} from './resume.js'
 import * as sound from './sound.js'
-import {G,p,w,net,ui,town,stats,outside,cover,distance,floor,down,ask,onPrompt,onFrame,onSetup,onUi,testApi} from './game.js'
+import {G,p,w,net,ui,town,stats,outside,cover,distance,floor,down,ask,onPrompt,onFrame,onSetup,onUi,testApi,seldom} from './game.js'
 
 export const now={view:null,debug:false,end:null}
 export const told=[]
@@ -185,7 +185,7 @@ onSetup(()=>{
 })
 onFrame(485.4,()=>{
   const d=part(),v=now.view
-  if(!d||w.game||p.room!=='city'){if(scene){scene.clear();scene=null}return}
+  if(!d||w.game||p.room!=='city'){if(scene){scene.clear();scene=null}return seldom}
   (scene??=arts[d.kind]({d,hit,inside,m:()=>m,mate})).draw(v.s,net.now(),performance.now()/1000,v)
 })
 onUi(461.6,()=>hud())

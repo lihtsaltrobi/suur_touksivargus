@@ -5,7 +5,7 @@ import {stand} from './bystanders.js'
 import {folk as real} from './folk.js'
 import {near,snowy} from './trails.js'
 import {folk,seen,speed,kit,boasts,pace,pointAt,length,facing} from './trail-folk-rules.js'
-import {onFrame,testApi,p,w,net,outside,floor} from './game.js'
+import {onFrame,testApi,p,w,net,outside,floor,seldom} from './game.js'
 
 let crowd=[],where=null,season=null,said=0
 function clear(){for(const c of crowd)dispose(c.g);crowd=[];where=null}
@@ -29,11 +29,11 @@ function make(list,winter){
 }
 onFrame(327.5,dt=>{
   const out=p.room!=='city'||!!w.game
-  if(out){if(crowd.length)clear();return}
+  if(out){if(crowd.length)clear();return seldom}
   const winter=snowy(),list=near(p.x,p.z)
   if(where&&(Math.hypot(where.x-p.x,where.z-p.z)>seen||season!==winter))clear()
   if(!where){
-    if(!list.length)return
+    if(!list.length)return seldom
     where={x:p.x,z:p.z};season=winter
     make(list.map(t=>t.line),winter)
   }

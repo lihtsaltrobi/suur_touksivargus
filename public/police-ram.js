@@ -13,7 +13,7 @@ import {uniform} from './mupo.js'
 import {offend,officerAt,stall} from './police-play.js'
 import {verdict,counts,minds,say} from './police-ram-rules.js'
 import * as sound from './sound.js'
-import {G,p,w,outside,distance,floor,onFrame,testApi} from './game.js'
+import {G,p,w,outside,distance,floor,onFrame,testApi,seldom} from './game.js'
 
 const last=new Map() // car → the last blow it minded
 let bubble=null,guard=null,said=0
@@ -22,7 +22,7 @@ export const officer=(root,mupo)=>{const o=figure(root,3);if(mupo)uniform(o);els
 function shout(text,at,high,seconds=2.6){
   if(bubble)dispose(bubble.o)
   bubble={o:sign(outside,text,0,0,0,Math.min(4.2,.17*text.length+.6),.42,'#ffffff','#1851a9',true),at,high,until:G.elapsed+seconds}
-  place()
+  place();awake()
 }
 function place(){const q=bubble.at();bubble.o.position.set(q.x,(q.y??floor(q.x,q.z))+bubble.high,q.z)}
 
@@ -48,12 +48,12 @@ export function react(met,mine,theirs){
   }
   return kind
 }
-onFrame(107,dt=>{
+const awake=onFrame(107,dt=>{
   if(bubble){
     if(G.elapsed>=bubble.until||w.game){dispose(bubble.o);bubble=null}
     else place()
   }
-  if(!guard)return
+  if(!guard)return bubble?undefined:seldom
   const {o,home}=guard,q=o.position,left=Math.hypot(home.x-q.x,home.z-q.z)
   if(isDown(o)&&!w.game&&distance(q)<=60)return
   if(w.game||w.wanted>0||distance(q)>60||G.elapsed>=guard.until&&left<.3){dispose(o);guard=null;return}

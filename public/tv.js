@@ -12,7 +12,7 @@ import {folk,isDown} from './folk.js'
 import {wardrobe} from './crowd.js'
 import {show,crew,spots,reach,pace,wait,lines,interview,visitors,visitorRoute,routeAt,facing,react,canAsk,inShot,crossing,pick,shown,ending} from './tv-rules.js'
 import {toast,mapMarks} from './hud.js'
-import {onFrame,onPrompt,onSetup,testApi,ask,p,w,ui,net,town,outside,floor,down} from './game.js'
+import {onFrame,onPrompt,onSetup,testApi,ask,p,w,ui,net,town,outside,floor,down,seldom,afar} from './game.js'
 import {releaseMouse} from './input.js'
 
 let me=null,speed=0,lx=0,lz=0,last='',aired=null
@@ -129,7 +129,7 @@ onFrame(344,dt=>{
   const v=dt>0?Math.hypot(p.x-lx,p.z-lz)/dt:0
   speed=v>30?0:speed*.6+v*.4;lx=p.x;lz=p.z
   const city=p.room==='city'&&!w.game,far=Math.hypot(p.x-home.x,p.z-home.z)
-  if(!city||far>reach.drop){if(me)drop();return}
+  if(!city||far>reach.drop){if(me)drop();return city?afar(far,reach.drop):seldom}
   if(!me){if(far>reach.build)return;me=build()}
   const c=me,r=c.r,now=net.now()
   visit(now,dt)

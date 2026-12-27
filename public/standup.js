@@ -21,7 +21,7 @@ import {upstairs} from './office-rules.js'
 import {done} from './standup-own.js'
 import {people,mute} from './standup-lines.js'
 import {moment,plan,crew,stand,lineAt,told,skyOf,idle,talkingFor,dogAt,choices,questions,centre,reach,guestSpots,setting,over,oneLeg,length} from './standup-rules.js'
-import {G,onSetup,onFrame,onPrompt,testApi,ask,p,w,net,ui,outside,floor,down,afar} from './game.js'
+import {G,onSetup,onFrame,onPrompt,testApi,ask,p,w,net,ui,outside,floor,down,afar,seldom} from './game.js'
 
 const near=60,gone=75,heard=22
 // Their clothes (appearance.js): fit = top, its colour, bottom, its colour, shoes, their colour.
@@ -151,7 +151,7 @@ function step(day){
   const part=i=>{releaseMouse();ui.choose(people.T.name+' · '+(i+1)+'/3',questions[i],parts[i].map(o=>[o.text,()=>{said.push(o.id);if(i<2)part(i+1);else send(said)}]),{who:actorOf('T')||centre})}
   part(0)
 }
-function nod(){sound.tick();nodding=performance.now()}
+function nod(){sound.tick();nodding=performance.now();bowing()}
 function send(say){
   if(!net.online)return toast('Levi pole')
   asked=performance.now();net.send({standup:{say}})
@@ -183,9 +183,10 @@ onFrame(342.3,dt=>{
   const from=performance.now();draw(day,t,d);stats.ms+=performance.now()-from;stats.frames++
 })
 // The nod, on top of what sync.js (470) has the player's figure do.
-onFrame(477.2,()=>{
+const bowing=onFrame(477.2,()=>{
   const n=(performance.now()-nodding)/1000,me=n<1.2&&G.actors.get('me')?.body?.userData.joints
   if(me){me.body.rotation.x-=.17*Math.max(0,Math.sin(n*10.5));hinge(me.body)}
+  else if(!(n<1.2))return seldom
 })
 // Before another player in the ring (rob.js, 196) and the seats and rides round about.
 onPrompt(128,()=>{

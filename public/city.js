@@ -342,6 +342,7 @@ export function passingCars(root,watched){
 // that returns one (unseen.js warming).
 export function city(root,plugins,warm=()=>()=>true){
   const tiles=new Map(),obstacles=[],carPool=[]
+  let changes=0 // B1982: counted up whenever a tile comes, goes or has been built (rest-rules.js)
   const view=new T.Frustum(),matrix=new T.Matrix4(),ball=new T.Sphere()
   let playerX,playerZ
   function watched({x,z}){
@@ -677,7 +678,7 @@ export function city(root,plugins,warm=()=>()=>true){
     for(const key of Object.keys(t)){tile0[key]=t[key];delete t[key]}
     tile0.g.visible=tile0.dynamic.visible=true
     if(tile0.img&&!tile0.ground.map)paintGround(tile0) // its photo came while it was being built
-    tile0.built=performance.now();walls.changed(tile0);walls.raise(tile0)
+    tile0.built=performance.now();changes++;walls.changed(tile0);walls.raise(tile0)
   }
   // The tile under construction. Work on it goes on for a few milliseconds a frame. Only a tile the player could
   // step into before it is there, and the first ones of a game, are not allowed to take long.
@@ -735,7 +736,7 @@ export function city(root,plugins,warm=()=>()=>true){
       const h=footing(t,X,Z,y,heading)
       return onLinnahall(X,Z,y,heading,kicks?h+raised(kicks,X,Z):h,!!t.grid) // B1887: a snow kicker is ground too; B2001
     }}
-    tiles.set(key,t);walls.raise(t)
+    tiles.set(key,t);changes++;walls.raise(t)
     streamTile(t,i,j,oldTile(i,j),paintGround,preview.take(i,j))
     model.request(t,i,j,G.quality)
   }
@@ -758,7 +759,7 @@ export function city(root,plugins,warm=()=>()=>true){
   const tramAt=(x,z,y)=>{const t=current(x,z);return t?tramHeight(t,x,z,y)||0:0}
   const transit=fleet(root,heightAt,wires,railAt,tramAt,()=>walls.ground)
   const movers=[]
-  const own={root,tiles,current,transit,movers,about,build(ms){if(owed){owed=false;construct(playerX,playerZ,undefined,ms)}},get ground(){return walls.ground},seen:watched,rush(on){rushing=!!on},sharing(on){sharing=on;return !!building&&!building.waiting},water:(x,z,least)=>swims(current(x,z),x,z,least),waterAt:(x,z)=>waterLevel(current(x,z),x,z),height:lately,
+  const own={root,tiles,current,get changes(){return changes},transit,movers,about,build(ms){if(owed){owed=false;construct(playerX,playerZ,undefined,ms)}},get ground(){return walls.ground},seen:watched,rush(on){rushing=!!on},sharing(on){sharing=on;return !!building&&!building.waiting},water:(x,z,least)=>swims(current(x,z),x,z,least),waterAt:(x,z)=>waterLevel(current(x,z),x,z),height:lately,
     steal(id){
       stolen.add(id)
       for(const t of tiles.values())for(const car of t.cars)if(car.id===id&&!car.stolen){car.stolen=true;dispose(car.actor)}
@@ -821,7 +822,7 @@ export function city(root,plugins,warm=()=>()=>true){
       for(const [key,t] of tiles){
         if(!near(t,i,j)&&!near(t,li,lj)||air&&passed(t,x,z,vx,vz,sky.gone)){
           passing.move(t,current(x,z))
-          t.controller.abort();t.g&&leave(t.g);t.dynamic&&leave(t.dynamic);tiles.delete(key);walls.raise(t)
+          t.controller.abort();t.g&&leave(t.g);t.dynamic&&leave(t.dynamic);tiles.delete(key);changes++;walls.raise(t)
         }
       }
       for(const [a,b] of li===i&&lj===j?[[i,j]]:[[i,j],[li,lj]])for(const [u,v] of [[0,0],[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]]){

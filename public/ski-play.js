@@ -5,7 +5,7 @@ import {skiing,nearestArea,atBottom} from './ski.js'
 import {run,add,landing,summary} from './ski-tricks-rules.js'
 import {puff} from './puffs.js'
 import {thud,blip} from './sound.js'
-import {G,onSetup,onFrame,testApi,p,w,slope,touch,camera,floor} from './game.js'
+import {G,onSetup,onFrame,testApi,p,w,slope,touch,camera,floor,seldom} from './game.js'
 import {pad} from './rumble.js'
 
 let box=null,until=0,now=run(),over=false,asked=0,last=null
@@ -57,7 +57,7 @@ function spray(id,o,q,dt){
 onFrame(505,dt=>{
   if(until&&G.elapsed>until)hide()
   const city=!w.game&&p.room==='city'
-  if(!city){if(until)hide();return}
+  if(!city){if(until)hide();return seldom}
   const mine=skiing(p.ride)&&!slope.lifting
   if(mine){
     const o=G.actors.get('me');if(o)spray('me',o,p,dt)
@@ -66,9 +66,11 @@ onFrame(505,dt=>{
       if(atBottom(nearestArea(p.x,p.z),p.x,p.z)&&!(until&&!box.classList.contains('hint'))){over=true;show(summary(now),7,'total')}
     }
   }
+  let any=mine||until
   for(const q of w.others)if(skiing(q.ride)&&q.room==='city'){
-    const o=G.actors.get(q.id)
+    any=true;const o=G.actors.get(q.id)
     if(o&&o.position.distanceTo(camera.position)<70)spray(q.id,o,q,dt)
   }
+  if(!any)return seldom
 })
 testApi({ski:{get run(){return {...now,over}},get last(){return last},get state(){return slope.state},get text(){return box&&!box.hidden?[...box.children].map(e=>e.textContent):null}}})

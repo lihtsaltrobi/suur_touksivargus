@@ -16,7 +16,7 @@ import {toast} from './hud.js'
 import {blip} from './sound.js'
 import {now as season} from './season.js'
 import {loading} from './loading.js'
-import {G,onSetup,onFrame,onUi,testApi,p,w,net,ui,cab,plugins,phoneApp} from './game.js'
+import {G,onSetup,onFrame,onUi,testApi,p,w,net,ui,cab,plugins,phoneApp,inTime} from './game.js'
 
 const store='tooraamat',few=6
 let state=fresh(),owner,box=null,line=null,on=null,opened='',more=false,sig='',offer=null,offerAt=0,wait=0,look=0,since=0,drawAt=0
@@ -175,7 +175,7 @@ onSetup(()=>{
 // After trip.js (518) has moved the way along.
 onFrame(519,()=>{
   const t=performance.now() // the wall clock: G.elapsed runs slower than it when frames are few
-  if(t<wait)return
+  if(t<wait)return inTime((wait-t)/1000)
   wait=t+500;load();guide()
   if(offer&&G.elapsed-offerAt>40)closeOffer()
   if(line&&(on||offer)&&line.hidden!==!!w.game)line.hidden=!!w.game

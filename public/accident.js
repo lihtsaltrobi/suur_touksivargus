@@ -25,7 +25,7 @@ import {official,verdict,say as copSays,STUN} from './police-ram-rules.js'
 import {takeUp} from './police-play.js'
 import {accident,clearTime,clearing,stage,blink,smoke as smokeOf,dents,calls,report,passSpeed,relative,queued,past,hornGap,
   onlooker,line,follow,offset,leaveSpeed,OUT,CALL,MOST} from './accident-rules.js'
-import {G,p,w,net,town,talk,deed,onFrame,onUi,testApi,seldom,everybody} from './game.js'
+import {G,p,w,net,town,talk,deed,onFrame,onUi,testApi,seldom,everybody,inTime} from './game.js'
 import {seatLag} from './view-clock.js'
 
 const wrecks=new Map(),lookers=new Map(),flagged=new Set(),done=new Set()
@@ -325,7 +325,7 @@ onFrame(105,()=>{
 // Five times a second: who passes slowly, who queues and honks, who got round, who stops to look.
 onFrame(106,()=>{
   const clock=performance.now()/1000
-  if(clock<scan)return
+  if(clock<scan)return inTime(scan-clock)
   scan=clock+.2
   for(const car of flagged){car.slow=0;car.jam=0}
   flagged.clear()

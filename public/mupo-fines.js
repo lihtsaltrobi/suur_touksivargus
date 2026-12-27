@@ -6,7 +6,7 @@ import {distance as lineDistance} from './city.js'
 import {scooter,sight,again,pavementSpeed,onPavement} from './mupo-rules.js'
 import {toast} from './hud.js'
 import * as sound from './sound.js'
-import {onFrame,testApi,p,w,stats,net,town} from './game.js'
+import {onFrame,testApi,p,w,stats,net,town,seldom} from './game.js'
 
 let next=0,said=null,saidUntil=0,last=''
 // The nearest MUPO officer on foot within sight, shown on the street.
@@ -23,6 +23,7 @@ const pavement=()=>onPavement(town.current(p.x,p.z)?.ways||[],p.x,p.z,lineDistan
 onFrame(322,()=>{
   const now=net.now()
   if(said&&now>saidUntil){dispose(said);said=null}
+  if(p.ride!=='Bolt'&&!said)return seldom
   if(p.ride!=='Bolt'||p.room!=='city'||w.game||p.chill||now<next||Math.abs(p.speed||0)<pavementSpeed)return
   if(!pavement())return
   const o=officer()

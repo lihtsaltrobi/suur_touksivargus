@@ -7,7 +7,7 @@ import {cityMinutes,dayMs} from './clock.js'
 import {regulars,when} from './concert-calendar.js'
 import {toast,mapMarks} from './hud.js'
 import {el,mount,button,actions,input,select,textarea,field as fieldOf,card,heading,text,facts,note as small,chip,row,list as rows,empty} from './phone-ui.js'
-import {onSetup,onFrame,onUi,testApi,p,w,net,phoneApp} from './game.js'
+import {onSetup,onFrame,onUi,testApi,p,w,net,phoneApp,seldom} from './game.js'
 
 const errors={'Pick a name first':'Vali enne nimi','Not signed in':'Ühendus alles loob · proovi uuesti','Unknown type':'Vali sündmuse liik','Title missing':'Pealkiri puudub','Title too long':'Pealkiri on liiga pikk (kuni 40)','Description too long':'Kirjeldus on liiga pikk (kuni 140)','Not in the city':'„Siin“ töötab ainult linnas','Unknown place':'Vali koht','Start within the next 24 h':'Algus peab olema järgmise 24 h sees','Bad length':'Vali kestus','Bad city time':'Vigane linna aeg','Too many events':'Sul on juba 3 sündmust','Calendar full':'Kalender on täis','Wait a moment':'Oota minut enne järgmist','Event gone':'Sündmus on läbi','Cancelled':'Tühistatud','You host it':'Sa oled korraldaja','Only the organiser can cancel':'Tühistada saab ainult korraldaja','Bad request':'Vigane päring'}
 let f={},list,note,preview,drawn='',ideaN=-1,pending=null,before=new Map(),marks=[]
@@ -130,6 +130,7 @@ onFrame(249,()=>{
     if(on&&i<0)mapMarks.push(m)
     if(!on&&i>=0)mapMarks.splice(i,1)
   }
+  return seldom
 },{turn:true})
 testApi({events:{
   open:()=>{if(!phoneApp.open)phoneApp.toggle();phoneApp.use('events')},

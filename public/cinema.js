@@ -8,7 +8,7 @@ import {nearby} from './shoulder.js'
 import {inside} from './city.js'
 import {aiming} from './weapons-play.js'
 import {active as film} from './cutscene.js'
-import {G,onFrame,p,w,camera,copter,floor,roof,testApi} from './game.js'
+import {G,onFrame,p,w,camera,copter,floor,roof,testApi,seldom} from './game.js'
 
 let shot=null,age=0,last='',looked=0,bars=null
 export const filming=()=>!!shot
@@ -42,7 +42,7 @@ function frame(on){
   bars.classList.toggle('on',on);document.body.classList.toggle('cinema',on)
 }
 onFrame(590,dt=>{
-  if(!allowed()){if(shot){shot=null;frame(false)}return}
+  if(!allowed()){if(shot){shot=null;frame(false)}return seldom}
   const t=target()
   age+=dt;looked+=dt
   const c0=shot&&where(shot,t,age)

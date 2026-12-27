@@ -4,7 +4,7 @@
 import {outside} from './sound.js'
 import {citySeconds} from './clock.js'
 import {JINGLE,jingleLevel,singing,SCREEN} from './ads-rules.js'
-import {onFrame,p,net,town} from './game.js'
+import {onFrame,p,net,town,seldom,inTime} from './game.js'
 
 let last=-1,next=0
 function sing(level){
@@ -21,7 +21,8 @@ function sing(level){
   setTimeout(()=>bus.disconnect(),2600)
 }
 onFrame(519,()=>{
-  if(p.room!=='city'||performance.now()<next)return
+  if(p.room!=='city')return seldom
+  if(performance.now()<next)return inTime((next-performance.now())/1000)
   next=performance.now()+250
   const seconds=citySeconds(net.now(),net.epoch)
   let best=null,d=JINGLE.reach

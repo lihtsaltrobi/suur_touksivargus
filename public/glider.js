@@ -12,7 +12,7 @@ import {damage} from './wounds.js'
 import {now} from './season.js'
 import {citySeconds} from './clock.js'
 import * as sound from './sound.js'
-import {G,onFrame,onKey,onPrompt,ask,testApi,p,w,net,town,stats,outside,floor,roof,down,distance} from './game.js'
+import {G,onFrame,onKey,onPrompt,ask,testApi,p,w,net,town,stats,outside,floor,roof,down,distance,seldom} from './game.js'
 import {spots,fee,canOpen,windAt,open,fly,hitWall,land,said} from './glider-rules.js'
 import {airAt,lee} from './glider-course-rules.js'
 
@@ -42,6 +42,7 @@ onFrame(216,()=>{
     if(!at||had&&Math.abs(had.position.y-at.y)<.05)continue
     had?.removeFromParent();built.set(s.id,kiosk(s,at))
   }
+  return seldom
 })
 export const free=()=>p.room==='city'&&!w.game&&!p.ride&&!p.seat&&!p.carry&&!G.passenger&&!G.heli&&!G.boat&&!down()
 function take(){
@@ -128,7 +129,7 @@ G.glide=(dt,{forward,side,arrow})=>{
   return true
 }
 // Cut away when something else takes the pilot (a knockout, a car, a minigame, a room).
-onFrame(219,()=>{if(wing&&(!free()||p.room!=='city'))close()})
+onFrame(219,()=>{if(!wing)return seldom;if(!free()||p.room!=='city')close()})
 
 // The canopy over a pilot, for every player whose snapshot has the bank (sync.js).
 // B1944: no depth: with it TAA (taa.js) carried all that is seen between the lines along with the pilot, and tore it.

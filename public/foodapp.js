@@ -16,7 +16,7 @@ import {purse} from './purse.js'
 import {toast,mapMarks} from './hud.js'
 import * as sound from './sound.js'
 import {el,mount,button as make,label,card,facts,note,row,list as rows,empty} from './phone-ui.js'
-import {G,p,w,net,town,stats,phoneApp,onSetup,onFrame,onUi,testApi} from './game.js'
+import {G,p,w,net,town,stats,phoneApp,onSetup,onFrame,onUi,testApi,seldom} from './game.js'
 
 const kitchens={pizza:'pitsa',burger:'burgerid',sushi:'sushi',kebab:'kebab',asian:'Aasia köök',home:'kodune toit',cafe:'kohvik',pub:'pubitoit'}
 const metres=d=>d<20?Math.round(d)+' m':d<1000?Math.round(d/10)*10+' m':(d/1000).toFixed(1).replace('.',',')+' km'
@@ -90,7 +90,7 @@ function free(x,z,u,v){
 const at={}
 function step(dt){
   const o=current
-  if(!o)return
+  if(!o)return seldom
   const now=net.now(),b=brands[o.brand],time=now/1000
   if(lies(o.slot))return // B1920: on the ground with the bicycle; the food comes a little later
   if(reachable())o.seen={x:p.x,z:p.z}
@@ -230,7 +230,7 @@ onSetup(()=>{
 })
 onFrame(473,dt=>step(dt))
 // The objective line when nothing else needs it, and the open app's status without rebuilding it (the focus stays).
-onFrame(474,()=>{if(current&&!w.game&&!G.objective)G.objective=brands[current.brand].food+' · '+status(current,net.now())})
+onFrame(474,()=>{if(!current)return seldom;if(!w.game&&!G.objective)G.objective=brands[current.brand].food+' · '+status(current,net.now())})
 onUi(313,()=>{
   if(!phoneApp.open||!current||phoneApp.app!=='food-'+current.brand)return
   if(line?.isConnected)line.textContent=status(current,net.now())

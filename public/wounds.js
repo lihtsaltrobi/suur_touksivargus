@@ -8,7 +8,7 @@ import {keepRecent,sweep} from './bodies.js'
 import {fall} from './falls.js'
 import {taken,regained} from './health-rules.js'
 import {toast,knockout,feed,hurt,ko} from './hud.js'
-import {G,onFrame,onEvent,onSetup,p,stats,w,net,town,outside,seats,distance,floor,cover,deed} from './game.js'
+import {G,onFrame,onEvent,onSetup,p,stats,w,net,town,outside,seats,distance,floor,cover,deed,seldom} from './game.js'
 import {dismount} from './dismount.js'
 import {purse} from './purse.js'
 import {gear} from './gear.js'
@@ -132,7 +132,12 @@ onEvent(70,(e,by)=>{
   }
 })
 onEvent(100,e=>{if(e.body)placeBody(e.body)})
-onFrame(440,()=>ambulance())
+onFrame(440,()=>G.rescue?ambulance():seldom)
 // B1664: out of a fight health comes back on its own, slowly (health-rules.js regen); not down, not in a minigame.
-onFrame(441,dt=>{if(!w.game&&!(p.dead>0)&&!G.rescue)stats.health=regained(stats.health,performance.now()-hurtAt,Math.min(dt,.5)*(w.perk?.('regen')??1))}) // B2011: Salme supp
-onFrame(450,()=>tidyBodies())
+onFrame(441,dt=>{
+  if(w.game||p.dead>0||G.rescue)return
+  const had=stats.health
+  stats.health=regained(stats.health,performance.now()-hurtAt,Math.min(dt,.5)*(w.perk?.('regen')??1)) // B2011: Salme supp
+  if(stats.health===had)return seldom // hurt lately, or as well as it gets on its own
+})
+onFrame(450,()=>G.bodies.length?tidyBodies():seldom)

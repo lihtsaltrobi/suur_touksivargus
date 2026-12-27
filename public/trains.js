@@ -13,7 +13,7 @@ import {batter} from './blows.js'
 import {enclosed} from './physics.js'
 import {toast} from './hud.js'
 import * as sound from './sound.js'
-import {G,p,w,net,town,outside,distance,onFrame,onSetup,testApi} from './game.js'
+import {G,p,w,net,town,outside,distance,onFrame,onSetup,testApi,seldom,afar} from './game.js'
 
 const glow=new T.MeshBasicMaterial({color:0xffd996}),white=new T.MeshBasicMaterial({color:0xfff6dc}),red=new T.MeshBasicMaterial({color:0xe8202a})
 const drawn=new Map(),sight=300
@@ -51,11 +51,12 @@ function draw(key,train,c,lit,d){
 }
 onFrame(202,()=>{
   near=[]
-  if(w.game||!town){if(drawn.size)clear();return}
+  if(w.game||!town){if(drawn.size)clear();return seldom}
+  let least=Infinity
   list=trains(net.now()/1000)
   const lit=daylightAt(G.minutes)<.6
   for(const train of list)carsOf(train).forEach((c,i)=>{
-    const d=distance(c)
+    const d=distance(c);if(d<least)least=d
     if(d>sight)return
     // B1982: the bed under a car that stands is asked for once a second, or when the ground is another.
     if(!c.y||c.of!==town.ground||!(G.elapsed-c.asked<1)||c.y.includes(undefined)){c.y=c.ends.map(bed);c.of=town.ground;c.asked=G.elapsed}
@@ -67,6 +68,7 @@ onFrame(202,()=>{
     }
   })
   for(const [key,o] of drawn)if(o.seen!==G.elapsed){o.g.removeFromParent();drawn.delete(key)}
+  return afar(least,sight)
 })
 function clear(){for(const o of drawn.values())o.g.removeFromParent();drawn.clear()}
 // Whoever stands on the track is thrown off it to the nearer side. At speed it hurts.

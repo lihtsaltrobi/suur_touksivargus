@@ -14,7 +14,7 @@ import {toast} from './hud.js'
 import * as sound from './sound.js'
 import {crimes} from './chase.js'
 import {offend} from './police-play.js'
-import {G,onPrompt,onFrame,onSetup,testApi,testObject,ask,p,w,net,ui,stats,distance,floor} from './game.js'
+import {G,onPrompt,onFrame,onSetup,testApi,testObject,ask,p,w,net,ui,stats,distance,floor,seldom} from './game.js'
 import {releaseMouse} from './input.js'
 import {cityEpoch} from './clock.js'
 
@@ -180,7 +180,7 @@ onSetup(()=>w.events.addEventListener('deed',e=>{
 
 onFrame(487.65,dt=>{
   const base=farm.root
-  if(!base?.visible)return
+  if(!base?.visible)return seldom
   if(!root){root=group(base,0,0,0);root.name='Talulood'}
   const t=farm.now()
   animate(Math.min(dt||.016,.1),t)

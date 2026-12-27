@@ -9,7 +9,7 @@ import {setExtras} from './props-rules.js'
 import {seat,setBenches} from './bench-rules.js'
 import {buildCamp} from './camp.js'
 import {cover} from './winter.js'
-import {scene,afar} from './game.js'
+import {scene,afar,seldom} from './game.js'
 import * as K from './kutse-rules.js'
 import {aegna} from './boat-rules.js'
 import {binocular} from './boats.js'
@@ -108,7 +108,7 @@ function showCamp(){
 }
 // Weather sets the base fog each frame. Fade into a closer tree line only here.
 onFrame(501,()=>{
-  if(!camp)return
+  if(!camp)return seldom
   const depth=Math.max(0,Math.min(1,(320-distance(K.camp))/100))
   const scale=1-.62*depth
   scene.fog.near*=scale;scene.fog.far*=scale
@@ -185,6 +185,7 @@ onFrame(248,()=>{
   const i=mapMarks.indexOf(marks.camp)
   if(state.on&&i<0)mapMarks.push(marks.camp)
   if(!state.on&&i>=0)mapMarks.splice(i,1)
+  return seldom
 },{turn:true})
 
 // ---- Frame work: draw what is near, keep the floors at ground height, run the compass leg.
@@ -206,10 +207,12 @@ onFrame(492,()=>{
   if(near){view??=buildView();view.visible=true;view.position.y=ground}else if(view)view.visible=false
   if(city&&distance(K.camp)<450)showCamp()
   else if(camp){dispose(camp);camp=null;setExtras('kutse',[]);setBenches('kutse',[]);Object.keys(parts).forEach(k=>delete parts[k])}
+  return city?afar(Math.min(distance(K.terrace),distance(K.camp)),700):seldom
 })
 onFrame(303,()=>{
   if(w.game)return
   load()
+  if(!state.on&&!state.letter)return seldom
   if(state.on&&state.run&&p.room==='city'){
     const r=K.check(state,p,now())
     if(r==='late'){save();sound.thud?.(1);toast('Aeg sai otsa · alusta uuesti kompassipostist')}

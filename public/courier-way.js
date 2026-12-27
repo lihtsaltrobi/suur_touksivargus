@@ -9,7 +9,7 @@ import {toward} from './frame-rules.js'
 import {headingOf} from './facing.js'
 import * as sound from './sound.js'
 import {mapMarks} from './hud.js'
-import {onFrame,testApi,G,p,outside,distance,floor} from './game.js'
+import {onFrame,testApi,G,p,outside,distance,floor,seldom} from './game.js'
 
 let dog=null,mark=null,heard='',rattled=0
 const pin={x:0,z:0,color:0xffce36,icon:'+',label:'Teine pakk'}
@@ -57,5 +57,6 @@ function other(at){
 onFrame(303,dt=>{
   const run=p.room==='city'?live.run:null
   chase(run?.dog,Math.min(dt,.1));other(run?.second)
+  if(!run)return seldom
 })
 testApi({courier:{get run(){return live.run},get dog(){return dog&&{x:dog.position.x,z:dog.position.z}},get heard(){return heard},get rattled(){return rattled}}})

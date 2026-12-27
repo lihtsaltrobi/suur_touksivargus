@@ -4,7 +4,7 @@
 import {puff} from './puffs.js'
 import {burning,douse} from './blaze.js'
 import {toast} from './hud.js'
-import {G,onFrame,testApi,p,w,net,floor} from './game.js'
+import {G,onFrame,testApi,p,w,net,floor,seldom} from './game.js'
 import {wants,lead,patience,reach,spray,jet,along,drift,out,most} from './rescue-rules.js'
 import {live,send} from './callout.js'
 import {mine} from './callout-rules.js'
@@ -13,7 +13,7 @@ const v={sent:0,doused:0,drops:0,get engines(){return live().filter(c=>c.kind===
 let next=0
 onFrame(507,dt=>{
   const fires=burning()
-  if(!fires.length)return
+  if(!fires.length)return seldom
   const now=G.elapsed,engines=live().filter(c=>c.kind==='fire')
   for(const c of engines){
     if(!c.fire){

@@ -7,8 +7,8 @@ import {DirectionKeys} from './direction-keys.js'
 import {knocked} from './fists.js'
 import {usual} from './slices-rules.js'
 import {judge,sides,TIMED,EVERY} from './turn-rules.js'
-import {seldom,rest,watch} from './rest-rules.js'
-export {seldom,afar} from './rest-rules.js'
+import {seldom,pause,paced,watch} from './rest-rules.js'
+export {seldom,afar,inTime} from './rest-rules.js'
 export let p,stats,w,net,town,spawn,scene,camera,renderer,canvas,outside,plugins,ui,wreck,
   bubbles,drawTags,damageMarks,comments,skids,cab,help,jobs,fares,phoneApp,seats,slope,acts,talk,thrown,copter,pad,touch,cover,witness
 export function share(o){
@@ -61,7 +61,7 @@ export const onKey=(order,fn)=>add(hooks.key,order,fn)
 // whether now): where the computer cannot hold sixty pictures a second
 // (turn-rules.js) every second one is enough, with the time of both: for what looks, counts, fades or decides, and sets
 // nothing near the camera in its place. between: dt=>{} runs in the pictures between.
-// B1982: one that finds it has nothing to do where the player is returns `seldom` (rest-rules.js), or afar(metres, reach),
+// B1982: one that finds it has nothing to do where the player is returns `seldom` (rest-rules.js), afar(metres, reach) or inTime(seconds),
 // and is then left out for some ten pictures: until the room, the minigame or the ride changes, a key is pressed, the player is put elsewhere,
 // or somebody calls the wake() that onFrame gives back.
 export const onFrame=(order,fn,how)=>{const h=add(hooks.frame,order,fn,how);return ()=>{const i=h.i;if(i>=0&&row[i]===h)naps[i]=0}}
@@ -114,12 +114,13 @@ function lay(){
 function frames(dt){
   if(!row)lay()
   const list=row,nap=naps,plain=fns,on=beat.on,side=beat.n&1,timed=beat.timing>0,n=list.length
-  if(moved(p,w?.game,G))nap.fill(0)
+  if(moved(p,w?.game,G,town?.changes))nap.fill(0)
+  paced(dt)
   for(let i=0;i<n;i++)try{
     for(;i<n;i++){
       if(nap[i]){nap[i]--;continue}
       const f=plain[i]
-      if(f){if(f(dt)===seldom)nap[i]=rest(i);continue}
+      if(f){if(f(dt)===seldom)nap[i]=pause(i);continue}
       const h=list[i];if(h.off)continue
       let r
       if(!h.turn){
@@ -132,7 +133,7 @@ function frames(dt){
         if(timed){const t=performance.now();r=h.fn(all);cost(h,t)}
         else r=h.fn(all)
       }
-      if(r===seldom)nap[i]=rest(i)
+      if(r===seldom)nap[i]=pause(i)
       if(h.fails){h.fails=0;if(!h.turn&&!h.split)plain[i]=h.fn}
     }
   }catch(e){plain[i]=null;fail(list[i],e)}

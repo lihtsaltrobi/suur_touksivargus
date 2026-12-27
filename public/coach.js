@@ -1,7 +1,7 @@
 // B1039: riding the Kiirtigu coach Tallinn–Tartu (B1404: and Rannakajakas Tallinn–Pärnu). Boarding, stops, the ticket and fast-forward are
 // the city bus ride (busride.js); this adds the window seat view, the arrival time and the line on
 // the map. C switches between the seat and the view from outside.
-import {G,onFrame,onKey,onUi,onSetup,testApi,w,town,camera} from './game.js'
+import {G,onFrame,onKey,onUi,onSetup,testApi,w,town,camera,seldom} from './game.js'
 import {seatView,until,span,duration,terminals,realTime,operator} from './coach-rules.js'
 import './busride.js' // first: its bar is what the setup below adds to
 import {upcoming} from './busride-rules.js'
@@ -13,7 +13,7 @@ const coaches=()=>town.transit.network.routes.filter(r=>r.mode===8)
 // After view.js (500): the camera sits in the window seat and turns with the free look.
 onFrame(505,()=>{
   G.cabin=riding()&&!outside // B1083: no snow or rain inside the cabin (view.js)
-  if(!G.cabin)return
+  if(!G.cabin)return seldom
   const s=seatView(G.passenger,G.vehicleLook,G.pitch)
   camera.position.set(s.x,s.y,s.z);camera.rotation.set(s.pitch,s.yaw,0,'YXZ')
 })

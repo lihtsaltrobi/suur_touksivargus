@@ -17,7 +17,7 @@ import {piers as piersOf} from './posters-rules.js'
 import {inside as inHouse} from './city.js'
 import {toast} from './hud.js'
 import {offer} from './laid-out.js'
-import {G,p,w,town,outside,onFrame,testApi} from './game.js'
+import {G,p,w,town,outside,onFrame,testApi,inTime} from './game.js'
 
 // B1967: the jobs lie on the table as things (laid-out.js), each with its own line over it; which one is E's is the one
 // looked at. Before, a list on a card over the whole game (B913).
@@ -245,7 +245,7 @@ function spray(){
 let next=0
 onFrame(506.6,()=>{
   const t=performance.now()
-  if(t<next||w.game)return
+  if(t<next||w.game)return inTime((next-t)/1000)
   next=t+1500
   hang();spray()
 })

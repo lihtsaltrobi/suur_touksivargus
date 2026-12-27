@@ -4,7 +4,7 @@ import {dateAt,dateText} from './calendar-rules.js'
 import {onSeason} from './season.js'
 import {sets,wearing} from './season-wear.js'
 import {clothesOf} from './season-wear-rules.js'
-import {onSetup,onFrame,testApi,p,net} from './game.js'
+import {onSetup,onFrame,testApi,p,net,inTime} from './game.js'
 
 const make=(id,before)=>{const el=document.createElement('time');el.id=id;before.before(el);return el}
 let bar=null,own=null,second=0
@@ -14,7 +14,7 @@ onSetup(()=>{
   if(phone){own=document.createElement('small');own.id='phoneDate';own.lang='et';const cell=document.createElement('span');phone.before(cell);cell.append(phone,own)} // one cell of the status row
 })
 onFrame(311,()=>{
-  const s=Math.floor(net.now()/1000);if(s===second)return
+  const now=net.now()/1000,s=Math.floor(now);if(s===second)return inTime(s+1-now)
   second=s
   const text=dateText(dateAt(s*1000))
   for(const el of [bar,own])if(el&&el.textContent!==text)el.textContent=text

@@ -6,7 +6,7 @@ import {hulls} from './thing-rules.js'
 import {wheelSpots} from './tyres.js'
 import {paneSpot} from './glass-rules.js'
 import {count,piece,fling,glass,life as lying} from './crash-bits-rules.js'
-import {onSetup,onFrame,testApi,scene,floor} from './game.js'
+import {onSetup,onFrame,testApi,scene,floor,seldom} from './game.js'
 
 const pool=150,each=12,life=1.6,live=[],o=new T.Object3D(),paint=new T.Color()
 // The paved ground is drawn up to this much over floor(): what lies there lies on it, not in it.
@@ -29,7 +29,7 @@ export function shards(v,side){
     q.age=0;q.life=life;q.size=1;q.color=glass;q.x=x+(Math.random()-.5)*.6*(1-Math.abs(dx));q.z=z+(Math.random()-.5)*.6*(1-Math.abs(dz));q.y=base+ly+(Math.random()-.5)*.3
     q.vx=dx*out-dz*across;q.vz=dz*out+dx*across;q.vy=.6+Math.random()*1.6;q.spin=Math.random()*6;q.ground=floor(q.x,q.z)+over
   }
-  thrown+=each
+  thrown+=each;flying()
 }
 // The bits of a hit h (physics.js lastHit, with the height y) of a vehicle of this type and paint.
 export function crashBits(h,type,colour){
@@ -39,10 +39,10 @@ export function crashBits(h,type,colour){
     Object.assign(q,fling(h,Math.random),{age:0,life:lying*(.7+Math.random()*.6),size:k.size*(.7+Math.random()*.7),color:k.color,spin:Math.random()*6})
     q.ground=floor(q.x,q.z,h.y)+over
   }
-  thrown+=n
+  thrown+=n;flying()
 }
-onFrame(508,dt=>{
-  if(!mesh)return
+const flying=onFrame(508,dt=>{
+  if(!mesh)return seldom
   let k=0
   for(const q of live){
     if(q.age>=q.life)continue
@@ -57,6 +57,7 @@ onFrame(508,dt=>{
     mesh.setColorAt(k,paint.setHex(q.color));mesh.setMatrixAt(k++,o.matrix)
   }
   mesh.count=k;mesh.visible=k>0
-  if(k)mesh.instanceMatrix.needsUpdate=mesh.instanceColor.needsUpdate=true
+  if(!k)return seldom
+  mesh.instanceMatrix.needsUpdate=mesh.instanceColor.needsUpdate=true
 })
 testApi({shards:{get live(){return live.filter(q=>q.age<q.life).length},get thrown(){return thrown},shards,crashBits}})

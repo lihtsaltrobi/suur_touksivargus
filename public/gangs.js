@@ -21,7 +21,7 @@ import {noteOf,mine,busy,known,keysHere,lateFor,tellTaken,take,letGo,report,tile
 import {damage} from './wounds.js'
 import {toast} from './hud.js'
 import * as sound from './sound.js'
-import {G,onFrame,onPrompt,testApi,ask,p,w,stats,ui,net,town,outside,floor,down} from './game.js'
+import {G,onFrame,onPrompt,testApi,ask,p,w,stats,ui,net,town,outside,floor,down,seldom,inTime} from './game.js'
 import {releaseMouse} from './input.js'
 import {earn} from './earn.js'
 
@@ -145,10 +145,10 @@ function gather(){
   }
 }
 onFrame(324,()=>{
-  if(p.room!=='city'||w.game){drop();return}
+  if(p.room!=='city'||w.game){drop();return seldom}
   if(G.elapsed>=look){look=G.elapsed+.5;if(none.size>200||spots.size>200){none.clear();spots.clear()}gather()}
   const c=clash
-  if(!c)return
+  if(!c)return inTime(look-G.elapsed)
   c.g.position.y=floor(c.x,c.z) // B1914: the ground may come in later than they do
   const now=net.now(),t=secs(c,now),d=off(c),s0=c.sim.winner
   for(const e of follow(c,t))if(d<25)sound.thud((e.kind==='down'?4:e.kind==='hit'?2:1)*(1-d/25))

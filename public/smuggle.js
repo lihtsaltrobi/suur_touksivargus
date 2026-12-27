@@ -8,7 +8,7 @@ import {stops} from './rail.js'
 import {toast,mapMarks} from './hud.js'
 import {folk,isDown} from './folk.js'
 import * as sound from './sound.js'
-import {onPrompt,onUi,onFrame,testApi,ask,p,w,G,stats,ui,net,outside,distance,floor} from './game.js'
+import {onPrompt,onUi,onFrame,testApi,ask,p,w,G,stats,ui,net,outside,distance,floor,seldom,afar} from './game.js'
 import {releaseMouse} from './input.js'
 import * as named from './name-store.js'
 import {earn} from './earn.js'
@@ -125,17 +125,18 @@ function dealerPanel(town){
 onUi(460,()=>{load();if(marker)marker.visible=knows(state)})
 onFrame(490,dt=>{
   load()
-  // chores.js rebuilds the map pins a few times a second, so put ours back when it is missing.
   if(knows(state)&&!mapMarks.includes(pin))mapMarks.push(pin)
   if(state.run&&!w.game&&!G.objective){const m=left(state.run,now());G.objective='Salavedu · '+cargo()+' · '+(m>0?mins(m)+' jäänud':'hilinenud')}
-  if(p.room!=='city'){if(shed)shed.visible=false;for(const h of Object.values(huts))h.visible=false;return}
-  if(distance(market)<300){shed??=buildShed();shed.visible=true;shed.position.y=floor(market.x,market.z)}else if(shed)shed.visible=false
+  if(p.room!=='city'){if(shed)shed.visible=false;for(const h of Object.values(huts))h.visible=false;return state.run?undefined:seldom}
+  let least=distance(market)
+  if(least<300){shed??=buildShed();shed.visible=true;shed.position.y=floor(market.x,market.z)}else if(shed)shed.visible=false
   for(const t in dealers){
-    const near=distance(dealers[t])<250
+    const d=distance(dealers[t]),near=d<250;least=Math.min(least,d)
     if(near)huts[t]??=buildHut(t)
     if(huts[t]){huts[t].visible=near;huts[t].position.y=floor(dealers[t].x,dealers[t].z)}
   }
   if(marker?.visible)marker.rotation.y+=dt*2
+  return state.run?undefined:afar(least,300)
 })
 onPrompt(227,()=>{
   if(!free())return false

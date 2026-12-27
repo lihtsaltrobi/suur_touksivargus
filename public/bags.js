@@ -10,7 +10,7 @@ import {gearOf} from './gear-rules.js'
 import {gear as kit} from './gear.js'
 import {report} from './bank.js'
 import * as sound from './sound.js'
-import {G,p,w,net,stats,town,outside,down,onSetup,onFrame,onPrompt,ask,testApi,distance} from './game.js'
+import {G,p,w,net,stats,town,outside,down,onSetup,onFrame,onPrompt,ask,testApi,distance,inTime} from './game.js'
 
 const bags=new Map(),shown=new Map(),applied=new Set(),said=[]
 let listedOnce=false,scan=0,asked=-9
@@ -96,9 +96,9 @@ onSetup(()=>{
   for(const m of net.bagsEarly||[])receive(m)
   net.bagsEarly=[]
 })
-onFrame(312,dt=>{
-  if((scan-=dt)>0)return
-  scan=.5
+onFrame(312,()=>{
+  if(G.elapsed<scan)return inTime(scan-G.elapsed)
+  scan=G.elapsed+.5
   const here=!w.game&&p.room==='city'
   for(const [id,b] of bags){
     if(b.until+5000<net.now()){drop(id);continue} // the server's word did not come

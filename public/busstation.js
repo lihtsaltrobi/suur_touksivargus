@@ -13,7 +13,7 @@ import {seat,setBenches} from './bench-rules.js'
 import {departuresAt} from './transit.js'
 import {realTime,operator,isCoach} from './coach-rules.js'
 import {clearings,solid} from './city.js'
-import {onFrame,onUi,testApi,p,town,outside} from './game.js'
+import {onFrame,onUi,testApi,p,town,outside,seldom} from './game.js'
 
 const render=0xeceae4,glass=0x2c3f4e,frame=0x23282d,black=0x1c1f22,orange=0xf2601b,wood=0xb07a45,roofGrey=0x5d6166
 const xs=ground.map(q=>q[0]),zs=ground.map(q=>q[1])
@@ -259,15 +259,15 @@ function stamp(){
   return s
 }
 onFrame(488,()=>{
-  if(p.room!=='city')return
+  if(p.room!=='city')return seldom
   const s=stamp()
   if(built&&built.stamp===s){
     const t=town.tiles.get(keys[0])
     if(!t.solids.includes(built.solids[0]))t.solids.push(...built.solids)
-    return
+    return seldom // a tile that comes, goes or is built wakes it
   }
   if(built){dispose(built.g);setExtras('busstation',[]);setBenches('busstation',[]);built=null;station.y=null}
-  if(!s)return
+  if(!s)return seldom
   // Level on the lowest ground under the house, so nothing floats; walls and plates reach below.
   const y=Math.min(...[...house,...canopy].map(([x,z])=>town.height(x,z)))
   built={stamp:s,...build(y)};station.y=y

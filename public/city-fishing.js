@@ -6,7 +6,7 @@ import {T,group,sign,dispose} from './art.js'
 import {catchFish} from './animals.js'
 import {poseResident} from './care-art.js'
 import {folk,isDown} from './folk.js'
-import {G,p,w,ui,net,town,outside,distance,onFrame,onPrompt,onKey,onUi,onSetup,ask,testApi,pad} from './game.js'
+import {G,p,w,ui,net,town,outside,distance,onFrame,onPrompt,onKey,onUi,onSetup,ask,testApi,pad,seldom,inTime} from './game.js'
 import {toast} from './hud.js'
 import {now as calendar} from './season.js'
 import {shared as climate} from './climate.js'
@@ -275,7 +275,7 @@ function gather(){
 onFrame(331,dt=>{
   if(G.elapsed>=look){look=G.elapsed+1;gather()}
   if(own)mineAt(dt)
-  if(!near)return
+  if(!near)return own?undefined:inTime(look-G.elapsed)
   for(const m of signed.values())m.userData.animate(G.elapsed)
   if(place){
     if(Math.abs(place.y-grade(place.id))>.05)look=0
@@ -288,6 +288,7 @@ onFrame(485.6,()=>{
   if(own&&A)drawMine()
   if(marks.size)for(const [id,o] of marks)if(A)drawOther(id,o)
   if(shows.size)for(const c of shows)moveCatch(c)
+  if(!own&&!marks.size&&!shows.size)return seldom
 })
 const held=()=>{G.action.held=true;return true}
 // The prompt's own key goes no further than its action (actions.js), so what is held is noted here; its keyup lets it go.

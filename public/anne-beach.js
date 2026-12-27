@@ -21,7 +21,7 @@ import {now as season} from './season.js'
 import {load,crocodile,snake,strands,joints,gap} from './anne-beach-art.js'
 import {origin,world,near,cast,guard,guardAt,queue,stage,ashore,crocAt,boaWay,hole,tub,lineAt,blows,questions,hello,reach,patCroc,patBoa,
   nipHurts,hug,scares,under,hideFor,downFor,name} from './anne-beach-rules.js'
-import {G,onFrame,onPrompt,testApi,ask,p,w,ui,net,town,stats,outside,distance,floor,down,acts,afar} from './game.js'
+import {G,onFrame,onPrompt,testApi,ask,p,w,ui,net,town,stats,outside,distance,floor,down,acts,afar,seldom} from './game.js'
 
 let on=null,wanted=false,ready=false,scared=-1e9,talks={uudo:0,miralda:0},patted={},held=null,shown='',bubble=null,quiet=0,force=null,last=''
 const seconds=()=>force??net.now()/1000
@@ -299,7 +299,7 @@ onFrame(485.5,dt=>{
 })
 // The arm with the snake is held out, after the walk and the fight have posed it.
 onFrame(485.4,()=>{
-  if(!held||!on)return
+  if(!held||!on)return seldom
   const s=G.elapsed-held.at,j=G.actors.get('me')?.body?.userData.joints
   if(s>hug||p.ride||down()||!j||Math.hypot(on.croc_.x-p.x,on.croc_.z-p.z)>30)return letGo()
   const k=smooth(Math.min(1,s/.5))*smooth(Math.min(1,(hug-s)/.5))
