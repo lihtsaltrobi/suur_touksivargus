@@ -57,12 +57,14 @@ test('new content in a shared texture is taken to the card and nothing else; ano
   const map={isDepthTexture:true,version:1},had={};anew(map,had,textures);sent.length=0;map.version++;assert.equal(anew(map,had,textures),true);assert.equal(sent.length,0,'a target is made where it is drawn into')
 })
 test('of a sheet of signs under WebGPU only the new ones go to the card, once it is there',async()=>{
-  const {sendParts}=await import('../public/sign-atlas.js').catch(()=>({}))
+  const {sendParts}=await import('../public/sign-atlas.js').catch(()=>({})),{PAGE}=await import('../public/sign-atlas-rules.js')
   if(!sendParts)return
-  const log=[],tex={version:3},data=new Uint8Array(8),news=[{x:4,y:2,w:16,h:8}],kept={version:3},there={}
-  const board={backend:{get:()=>there,device:{queue:{writeTexture:(to,d,how,size)=>log.push([to.origin,how.offset%how.bytesPerRow,size])}},generateMipmaps:()=>log.push('mips')},_textures:{get:()=>kept}}
+  const log=[],tex={version:3},data=Uint8Array.from({length:PAGE.w*2*12},(_,i)=>(i%2?i>>12:i>>1)&255),news=[{x:4,y:2,w:16,h:8}],kept={version:3},there={};let sent=null
+  const board={backend:{get:()=>there,device:{queue:{writeTexture:(to,d,how,size)=>{log.push([to.origin,d.byteLength,how.offset??0,how.bytesPerRow,size]);sent=d}}},generateMipmaps:()=>log.push('mips')},_textures:{get:()=>kept}}
   sendParts(board,{tex,news,data});assert.equal(tex.needsUpdate,true);assert.equal(log.length,0);assert.equal(news.length,0)
-  there.texture={};news.push({x:4,y:2,w:16,h:8});sendParts(board,{tex,news,data});assert.deepEqual(log,[[[4,2],8,[16,8]],'mips']);assert.equal(news.length,0)
+  there.texture={};news.push({x:4,y:2,w:16,h:8});sendParts(board,{tex,news,data});assert.deepEqual(log,[[[4,2],16*8*2,0,32,[16,8]],'mips'],'its own rows, not the page')
+  for(let j=0;j<8;j++)for(let i=0;i<32;i++)assert.equal(sent[j*32+i],data[((j+2)*PAGE.w+4)*2+i],'row '+j)
+  assert.equal(news.length,0)
   sendParts(board,{tex,news,data});assert.equal(log.length,2)
 })
 test('the light of the sunlit walls (wall-light.js) is in the sky\'s part, but not for the walls themselves',async()=>{
