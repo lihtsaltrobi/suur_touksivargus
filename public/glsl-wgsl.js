@@ -7,6 +7,7 @@
 // variables of main() become module variables: the parts of main (see SPLIT) and the nodes around them share them.
 // A uniform is written @u{name}, a texture @t{name}, its sampler @s{name}; the bridge puts three.js's names there.
 
+import {finish} from './build-steps.js'
 export const SPLIT='SECTION_SPLIT'
 const vec=/^([biu]?)vec([234])$/,mat=/^mat([234])$/
 const baseOf={'':'float',b:'bool',i:'int',u:'uint'},scalarW={float:'f32',int:'i32',uint:'u32',bool:'bool'}
@@ -116,7 +117,10 @@ const helpers={
 // reads (attributes, gl_ names, three.js's own variables). near: textures without a sampler (nearest both ways).
 // pictures (B1676): what a full-screen pass reads: {name:'picture'|'depth'}, drawn into a render target, so the other way up;
 // a depth has one number and no sampler. A sampler2DShadow is always such a one, compared by its sampler.
-export function translate(src,{stage='fragment',globals={},near=[],pictures={},prefix='g'}={}){
+// B1982: translating(): the same by one declaration, or one statement of main(), after the other, with a pause after each: the text of a
+// house's wall takes 4 to 14 ms.
+export const translate=(...of)=>finish(translating(...of))
+export function* translating(src,{stage='fragment',globals={},near=[],pictures={},prefix='g'}={}){
   const G=prefix+'_'
   const tk=tokens(src),uniforms={},attributes={},varyings={},used=new Set(),written=new Set(),moduleOut=[],needs=new Map(),functions=new Map()
   let p=0,temp=0,depth=0,inMain=false,before=[],after=[]
@@ -378,7 +382,7 @@ export function translate(src,{stage='fragment',globals={},near=[],pictures={},p
   }
   // A parameter handed on as an out argument has to be a variable as well.
   const outArgument=(name,q,end)=>{for(let i=q;i<end;i++)if(functions.get(tk[i].v)?.some(f=>f.params.some(x=>x.out))&&tk.slice(i,Math.min(end,i+60)).some(t=>t.v===name))return true;return false}
-  function outside(){
+  function* outside(){
     if(maybe(';'))return
     if(is('precision')){while(!maybe(';'))p++;return}
     while(['flat','smooth','centroid'].includes(peek()))take()
@@ -401,14 +405,15 @@ export function translate(src,{stage='fragment',globals={},near=[],pictures={},p
     if(types.has(w)&&tk[p+1]?.k==='w'&&tk[p+2]?.v==='('){
       const t=take(),n=take()
       if(n!=='main'){functionOf(t,n);return}
-      take('(');maybe('void');take(')');inMain=true;parts.push('');const s=block();inMain=false
+      take('(');maybe('void');take(')');inMain=true;parts.push('')
+      let s='';take('{');scopes.push(new Map());depth++;while(!is('}')){s+=statement()+'\n';yield}take('}');scopes.pop();depth--;inMain=false // block()
       // The first part sits before the first mark, and so on.
-      const cut=s.slice(1,-1).split('\u0000');cut.forEach((c,i)=>parts[i]=c.trim());return
+      const cut=s.split('\u0000');cut.forEach((c,i)=>parts[i]=c.trim());return
     }
     if(types.has(w)){declare();take(';');return}
     fail('at the top')
   }
-  while(p<tk.length)outside()
+  yield;while(p<tk.length){yield* outside();yield}
   // The globals that are used, or that a varying or an attribute declares.
   const all={...globals,...attributes,...varyings},declared=[...used].filter(n=>all[n])
   const code=[...declared.map(n=>`var<private> ${G}${n}:${wgslType(all[n])};`),...needs.values(),...moduleOut].join('\n')

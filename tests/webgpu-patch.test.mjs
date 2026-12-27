@@ -302,3 +302,22 @@ test('B1982: of places written with their ranges only those go to the card, of o
   let two=false;const e=following(new T.InstancedInterleavedBuffer(a.array,16,1),a,()=>two)
   sendUsed(2,a);assert.equal(e.updateRanges.length,1);two=true;assert.equal(e.updateRanges.length,0)
 })
+test('B1982: the translation of a wall pauses between its statements and comes out the same',async()=>{
+  const {translate,translating,preprocess}=await import('../public/glsl-wgsl.js'),{wgslSteps,wgslOf}=await import('../public/webgpu-patch.js')
+  const src='uniform vec3 a;float f(in vec3 q,out float r){r=q.x;return r;}\nvoid main(){float z;vec3 k=a;z=f(k,z);\nSECTION_SPLIT;\nk.z=z;if(z>1.)k=vec3(0.);}'
+  let n=0,r;for(const s=translating(src);;){r=s.next();if(r.done)break;n++}
+  assert.ok(n>=7,'steps '+n);assert.deepEqual(r.value,translate(src));assert.equal(r.value.parts.length,2)
+  const text={vertex:'varying vec2 at;void main(){at=vec2(1.);}',fragment:'varying vec2 at;void main(){vec2 q=at;q.x+=1.;}'},all=[...wgslSteps(text,{})]
+  assert.ok(all.length>4);assert.match(wgslOf(text,{}).fragment.parts[0],/g_q=g_at;/)
+})
+test('B1982: three.js still has the light of a surface where its text is cut (webgpu-patch.js outerLight)',()=>{
+  const three=readFileSync(new URL('../public/vendor/three.webgpu.min.js',import.meta.url),'utf8'),src=readFileSync(new URL('../public/webgpu-patch.js',import.meta.url),'utf8')
+  // The light's stack hangs in a bypass of LightsNode's outcome; its things are gone through once more in the second stage.
+  assert.match(three,/static get type\(\)\{return"LightsNode"\}/);assert.match(three,/const o=e\.addStack\(\);n\.nodes=o\.nodes,i\.start\(e\)/);assert.match(three,/i\.finish\(e\),r=r\.bypass\(e\.removeStack\(\)\)/)
+  assert.match(three,/analyze\(e\)\{const t=e\.getNodeProperties\(this\);for\(const r of t\.nodes\)r\.build\(e\);t\.outputNode\.build\(e\)\}/)
+  assert.match(three,/this\.isBypassNode=!0,this\.outputNode=e,this\.callNode=t/);assert.match(three,/addChain\(e\)\{this\.chaining\.push\(e\)\}/)
+  assert.match(three,/addContext\(e\)\{const t=this\.getContext\(\);return this\.setContext\(\{\.\.\.this\.context,\.\.\.e\}\),t\}/)
+  assert.match(three,/build\(e,\.\.\.t\)\{const r=\w+\(\),s=e\.buildStage;\w+\(this\),e\.setActiveStack\(this\)/)
+  // Another thing goes on with a text while the first wears something else: it is lent what it had, not begun anew.
+  assert.match(src,/const back=lent\(j\)[^]*?lean\?\.\(\);back\?\.\(\)/);assert.doesNotMatch(src,/j\.again/)
+})

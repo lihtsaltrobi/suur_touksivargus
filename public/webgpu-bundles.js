@@ -11,6 +11,8 @@
 // Most changes show at once (another place, geometry, corners, material, number of instances). The rest is asked three.js's way for a
 // sixteenth of them in each frame, and what keeps changing is left out for ever longer.
 import {Frustum,Matrix3,Matrix4,Sphere} from './vendor/three.module.min.js'
+import {ahead,orderOf} from './webgpu-ahead.js'
+import {caster} from './shadow-rules.js'
 export const SQUARE=80,TURNS=16,SETTLE=4,SAME=3,MOST=4096
 export const AT_ONCE=4 // recordings made in one picture at the most
 export const ROUND=32 // of what is played as it was, a part so small is asked in each picture
@@ -479,6 +481,56 @@ export function bundles(renderer,scene,{commons,plain,packed=()=>-1,depth=null,l
     casting=true
     try{if(asks.length)objects.call(renderer,asks,camera,from,lights,null)}finally{casting=false}
     stats.cast+=asks.length;stats.castStraight+=still
+    readyMap(ctx,camera,from,lights)
+  }
+  // B1982: a new tile's things go through their first drawing before the tile is shown (webgpu-ahead.js), at the end of the city's picture
+  // and of each map of the sun, where three.js has all it asks for: the target, the camera, the lights. After that they are known here
+  // as well, and go the short way from their first picture on.
+  const early=renderer.firsts?ahead(renderer.firsts):null,item={object:null,geometry:null,material:null,group:null,clippingContext:null},one=[item]
+  stats.ahead=early
+  function readied(o,camera,from,lights){
+    if(!within(o))return false // its tile is taken down
+    item.object=o;item.geometry=o.geometry;item.material=o.material
+    try{objects.call(renderer,one,camera,from,lights,null)}finally{item.object=item.geometry=item.material=null}
+  }
+  function readyPicture(camera,from,lights){
+    if(!early?.busy)return
+    ours=true
+    try{
+      early.picture(o=>{
+        if(o.object){ // what it will look like in a moment: it is not known here so before that
+          const {object:q,material,geometry}=o,was=q.material,had=q.geometry
+          q.material=material;q.geometry=geometry
+          try{return readied(q,camera,from,lights)}finally{q.material=was;q.geometry=had}
+        }
+        const m=o.material
+        if(!(m.transparent&&m.side===2&&!m.forceSinglePass))look(stateOf(o,o.geometry,orderOf(o)),o,m,o.geometry)
+        return readied(o,camera,from,lights)
+      })
+    }finally{ours=false}
+  }
+  // (What stands goes into the kept part of the near map, which is drawn with autoClear on: castOf.)
+  function readyMap(ctx,camera,from,lights){
+    if(!early?.busy)return
+    const {autoClear}=renderer,far=camera.userData.cascade>0
+    seeing(camera);renderer.autoClear=casting=true
+    try{
+      early.map(camera,o=>{
+        const flag=o.userData.farShadow,{boundingSphere:q}=o.geometry
+        if(o.matrixAutoUpdate||o.material.transparent&&!o.castShadow)return false
+        if(far?!caster({flag:flag??(o.castShadow?undefined:false),instanced:!!o.isInstancedMesh,radius:q?.radius??0},2):!o.castShadow)return false
+        const around=o.boundingSphere??q
+        return !around||frustum.intersectsSphere(ball.copy(around).applyMatrix4(o.matrixWorld))
+      },o=>{
+        const s=castOf(o,ctx),{castShadow}=o,over=from.overrideMaterial;o.castShadow=true
+        try{
+          if(o.onBeforeShadow!==plain.onBeforeShadow)o.onBeforeShadow(renderer,o,camera,camera,o.geometry,over,null)
+          look(s,o,o.material,o.geometry);s.drawn=-1
+          readied(o,camera,from,lights)
+          if(o.onAfterShadow!==plain.onAfterShadow)o.onAfterShadow(renderer,o,camera,camera,o.geometry,over,null)
+        }finally{o.castShadow=castShadow}
+      })
+    }finally{casting=false;renderer.autoClear=autoClear;seenBy=null}
   }
   const rest=[]
   renderer._renderObjects=function(list,camera,from,lights,pass=null){
@@ -531,6 +583,7 @@ export function bundles(renderer,scene,{commons,plain,packed=()=>-1,depth=null,l
       ours=false
       for(let i=0;i<n;i++){const r=rounds[i];for(const cell of r.used)cell.now.length=0;r.rest.length=r.follow.length=r.used.length=r.play.length=r.alone.length=r.back.length=0}
     }
+    readyPicture(camera,from,lights)
     stats.normal=normal;stats.followed=followed;stats.straight=straight;stats.squares=squares
   }
   // Whether what a material fades and glows by is other than the last time this thing was drawn.

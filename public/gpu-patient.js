@@ -24,8 +24,9 @@ export function ask(f){
 }
 // What a frame may spend, in ms, on things drawn for the first time: the text of a program is put together in the page (10 ms
 // each for a house's windows), and a square of the city that came whole held one frame for 0.24 s. The rest wait for the next one.
-// B1982: 4, not 8: of a drive's longest pictures this was the largest part of the drawing.
-export const FIRST=4
+// B1982: 3, not 8: of a drive's longest pictures this was the largest part of the drawing. By the clock, with what goes before three.js's
+// own part of it (webgpu-patch.js), and what a new tile has made ready ahead of time (webgpu-ahead.js) in what is left of it.
+export const FIRST=3
 export function gpuPatient(renderer,scene,shadows,stats){
   const {backend}=renderer,make=backend.createRenderPipeline,draw=backend.draw,shown=new WeakMap()
   const pass=o=>o.camera.isOrthographicCamera?2:1,was=o=>((shown.get(o.object)??0)&pass(o))>0
@@ -35,7 +36,24 @@ export function gpuPatient(renderer,scene,shadows,stats){
   const last=o=>{if(o.group||pass(o)===2)return null;const m=had.get(o.object);return m&&m!==o.material&&living.has(m)?m:null}
   const moves=o=>pass(o)===2&&!!(o.object.isSkinnedMesh||o.object.isInstancedMesh)
   const direct=renderer._renderObjectDirect
-  let at=-1,spent=0,due=false
+  let at=-1,spent=0,due=false,drew=false
+  const today=()=>{const {frame}=renderer.info;if(frame!==at){at=frame;spent=0}}
+  renderer.firsts={
+    left:share=>{today();return FIRST*share-spent},
+    spend(ms){today();spent+=ms},
+    // Whether a thing is not even looked at in this picture: never drawn, and the time is up. (A road and the ground have stand-ins.)
+    skips(object,from,camera,material){
+      if(standing||renderer.quiet||!patience.on||from!==scene||camera.isOrthographicCamera||((shown.get(object)??0)&1)>0||hasStandIn(material))return false
+      today();if(spent<FIRST)return false
+      stats.later=(stats.later||0)+1;return true
+    },
+    // Draws without a command to the card. All of it counts, once. True: it could have been drawn, its program is there.
+    quietly(f){
+      today();const had=spent,t=performance.now();renderer.quiet=true;drew=false
+      try{f()}finally{renderer.quiet=false;spent=had+performance.now()-t}
+      return drew
+    },
+  }
   // Whether three.js has the text of this thing's program already.
   const renderOf=(object,m,scene,camera,lights,clipping,id)=>renderer._objects.get(object,m,scene,camera,lights,renderer._currentRenderContext,clipping,id)
   const written=(...of)=>{
@@ -44,6 +62,7 @@ export function gpuPatient(renderer,scene,shadows,stats){
   }
   // Left for a later picture: a shadow out of its map, a thing with the material it had or, a road and the ground, with the stand-in.
   function wait(o,before){
+    if(renderer.quiet)return
     stats.later=(stats.later||0)+1
     if(pass(o)===2){if(!due){due=true;setTimeout(()=>{due=false;shadows()})}return}
     if(before)return again(o,before)
@@ -53,8 +72,8 @@ export function gpuPatient(renderer,scene,shadows,stats){
   renderer._renderObjectDirect=function(object,m,from,camera,lights,group,clipping,id){
     if(standing||!patience.on||!city({scene:from}))return direct.call(this,object,m,from,camera,lights,group,clipping,id)
     const o={object,material:m,scene:from,camera,lightsNode:lights,group,clippingContext:clipping,passId:id},seen=was(o),before=seen?last(o):null
-    if(seen&&!before&&!moves(o))return direct.call(this,object,m,from,camera,lights,group,clipping,id)
-    const {frame}=renderer.info;if(frame!==at){at=frame;spent=0}
+    if(seen&&!before&&!moves(o)&&!renderer.quiet)return direct.call(this,object,m,from,camera,lights,group,clipping,id)
+    today()
     // (A shadow whose text is there costs little, and leaving it out has the kept maps drawn anew.)
     if(spent>=FIRST&&(!seen&&pass(o)===1||!written(object,m,from,camera,lights,clipping,id)))return wait(o,before)
     // B1982: the text of a picture's program is made in parts over several pictures, not in the one that wants it: that took 10 to 40 ms.
@@ -75,7 +94,7 @@ export function gpuPatient(renderer,scene,shadows,stats){
   backend.createRenderPipeline=function(o,promises){
     stats.programs++
     made.count++
-    if(promises||patience.on&&(!city(o)||standing||was(o)&&!last(o)&&!moves(o)))return make.call(this,o,promises)
+    if(promises||patience.on&&(!city(o)||standing||was(o)&&!last(o)&&!moves(o)&&!renderer.quiet))return make.call(this,o,promises)
     const promised=[],shade=pass(o)===2,q=this.get(o.pipeline)
     make.call(this,o,promised)
     stats.waiting=++made.waiting
@@ -88,7 +107,8 @@ export function gpuPatient(renderer,scene,shadows,stats){
     if(q.pipeline||q.error){
       if(!standing&&city(o)){
         shown.set(o.object,(shown.get(o.object)??0)|pass(o))
-        if(pass(o)===1&&!o.group)keep(o)
+        drew=true
+        if(pass(o)===1&&!o.group&&!renderer.quiet)keep(o)
         // The stand-in's own pipeline, under the thing itself, behind the loading screen.
         if(!patience.on&&pass(o)===1&&hasStandIn(o.material)){
           const plain=standIn(o.material,renderer.info.frame),kind=plain&&plain.name+!!plain.map+Object.keys(o.geometry?.attributes??{})
@@ -98,6 +118,7 @@ export function gpuPatient(renderer,scene,shadows,stats){
       return draw.call(this,o,info)
     }
     stats.held++
+    if(renderer.quiet)return
     if(standing||!patience.on||pass(o)===2)return
     const before=city(o)?last(o):null
     if(before)return again(o,before)

@@ -23,7 +23,7 @@ async function stage(kinds){
   const renderer={backend,info:{frame:7,render:{calls:0}},_renderObjectDirect(object,material,scene,camera){show({object,material,scene,camera,pipeline:{}})}}
   const show=o=>{if(!data.has(o.pipeline))backend.createRenderPipeline(o,null);backend.draw(o,{})}
   const module=await load(kinds);module.gpuPatient(renderer,scene,()=>shadows++,stats)
-  return {ask:module.ask,show,drawn,stats,done:async(ok=true)=>{pending.splice(0).forEach(f=>f(ok));await new Promise(r=>setTimeout(r))},shadows:()=>shadows}
+  return {renderer,ask:module.ask,show,drawn,stats,done:async(ok=true)=>{pending.splice(0).forEach(f=>f(ok));await new Promise(r=>setTimeout(r))},shadows:()=>shadows}
 }
 const thing=(o={})=>({object:{},material:{},scene,camera:view,pipeline:{},...o})
 
@@ -131,4 +131,24 @@ test('the text of a program is made in parts; meanwhile the thing keeps what it 
   const faded={object:one.object,material:own()}
   for(let i=0;i<3;i++){show(faded);info.frame++}
   assert.deepEqual(drawn.slice(1).map(q=>q[1]),[one.material,one.material,faded.material])
+})
+test('what is made ready beforehand leaves no trace in what a thing was last drawn with, and never waits for the driver',async()=>{
+  const s=await stage(),plain=own(),faded=own(),o=thing({material:plain}),{firsts}=s.renderer
+  s.show(o);await s.done();s.show(o)
+  const other={...o,material:faded,pipeline:{}}
+  assert.equal(firsts.quietly(()=>s.show(other)),false);assert.equal(s.stats.waiting,1);assert.equal(s.renderer.quiet,false)
+  await s.done();assert.equal(firsts.quietly(()=>s.show(other)),true)
+  // Its next material still finds the one it was really seen in.
+  const n=s.drawn.length;s.show({...o,material:own(),pipeline:{}});assert.deepEqual(s.drawn.slice(n).map(q=>q[1]),[plain])
+  // A disposed one and all: beside the picture there is no reason to make it at once.
+  const p=await stage(),q=thing();p.show(q);await p.done();p.show(q);assert.equal(p.renderer.firsts.quietly(()=>p.show({...q,pipeline:{}})),false);assert.equal(p.stats.waiting,1)
+})
+test('a new thing is not even looked at once the time of a picture is spent, but the ground is, and what was seen',async()=>{
+  const road={},s=await stage(new Map([[road,{}]])),{firsts}=s.renderer,o=thing();s.show(o);await s.done();s.show(o)
+  const skips=(q,camera=view)=>firsts.skips(q.object,q.scene,camera,q.material)
+  assert.equal(skips(thing()),false);firsts.spend(50)
+  assert.equal(skips(thing()),true);assert.equal(skips(o),false);assert.equal(skips(thing({material:road})),false)
+  assert.equal(skips(thing(),sun),false);assert.equal(skips(thing({scene:{}})),false)
+  patience.on=false;try{assert.equal(skips(thing()),false)}finally{patience.on=true}
+  s.renderer.info.frame++;assert.equal(skips(thing()),false)
 })

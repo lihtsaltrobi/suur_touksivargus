@@ -56,6 +56,9 @@ export const quiet=300
 // an AMD 780M. drawable(pairs), of [mesh, the material it will have], has the programs made in the background and
 // returns ready(): until it says true the mesh keeps what it has. Null when nothing has to be waited for: a copy
 // (userData.seeThrough: its original) of a kind made before shares that one's program.
+// B1982: under WebGPU the same: [mesh, material, geometry it will have], drawn beforehand without a trace (webgpu-ahead.js). A tree that
+// turned see-through was gone until its copy had a program, whose text was put together in one picture (23 ms).
+export const readied=pairs=>renderer.bundles?.ahead?.add(pairs.map(([object,material,geometry=object.geometry])=>({object,material,geometry})),undefined,undefined,true)??null
 const made=new WeakMap() // original material -> kind of mesh -> ready(), null once its program is there
 export function drawable(pairs,late=20000){
   if(isWebGPU(renderer))return null

@@ -12,7 +12,7 @@
 import {asks,own as ownMirror,skyGlsl} from './sky-mirror-rules.js'
 import {cityShader} from './mirror-rules.js'
 import * as T from './vendor/three.module.min.js'
-import {preprocess,translate,packVaryings,SPLIT} from './glsl-wgsl.js'
+import {preprocess,translate,translating,packVaryings,SPLIT} from './glsl-wgsl.js'
 import {top} from './cloudshade-rules.js'
 import {sunShadows} from './webgpu-shadows.js'
 import {commons} from './webgpu-commons.js'
@@ -23,6 +23,7 @@ import {bundles} from './webgpu-bundles.js'
 import {depthFirst} from './webgpu-depth.js'
 import {slots,groups,draws,passes} from './webgpu-lean.js'
 import {loosen} from './webgpu-loose.js'
+import {finish} from './build-steps.js'
 
 const library={MeshStandardMaterial:'standard',MeshPhysicalMaterial:'physical',MeshLambertMaterial:'lambert',MeshPhongMaterial:'phong',MeshBasicMaterial:'basic',MeshDepthMaterial:'depth'}
 export const canPatch=type=>type in library
@@ -180,11 +181,15 @@ export function curveText(name){
 const lookHead=look=>!look?'':encode+(look==='linear'?'':`uniform float toneMappingExposure;\n${curveText(look)}vec3 toneMapping(vec3 c){return ${look}(c);}\n`)
 const lookDefines=look=>!look?{}:look==='linear'?{SCREEN:''}:{SCREEN:'',TONE_MAPPING:''}
 // The patches of a material as WGSL. text: patchText(); near: which of its textures have no smooth sampling.
-export function wgslOf(text,defines,near=[],look='',pictures={}){
+export const wgslOf=(...of)=>finish(wgslSteps(...of))
+// B1982: in steps, for a text that is made beside the pictures: a house's took one of them 5 to 14 ms.
+export function* wgslSteps(text,defines,near=[],look='',pictures={}){
   if(!text.late||text.pass)look=''
   const ofVertex=text.whole?wholeVertex:vertexGlobals,ofFragment=text.whole?wholeFragment:fragmentGlobals
-  const f=translate(preprocess(lookHead(look)+text.fragment,{...defines,...lookDefines(look),...(('USE_INSTANCING_COLOR' in defines)?{USE_COLOR:''}:{})}),{stage:'fragment',globals:ofFragment,near,pictures})
-  const v=translate(preprocess(text.vertex,defines),{stage:'vertex',globals:{...ofVertex,color:'USE_COLOR_ALPHA' in defines?'vec4':'vec3'},near})
+  const lines=preprocess(lookHead(look)+text.fragment,{...defines,...lookDefines(look),...(('USE_INSTANCING_COLOR' in defines)?{USE_COLOR:''}:{})});yield
+  const f=yield* translating(lines,{stage:'fragment',globals:ofFragment,near,pictures});yield
+  const above=preprocess(text.vertex,defines);yield
+  const v=yield* translating(above,{stage:'vertex',globals:{...ofVertex,color:'USE_COLOR_ALPHA' in defines?'vec4':'vec3'},near})
   // Only what the fragment shader reads crosses over.
   const cross=Object.entries(f.varyings).filter(([n])=>f.used.has(n)&&!f.written.has(n)&&!(n in ofFragment))
   for(const [n] of cross)if(!(n in v.varyings))throw new Error('the vertex shader has no varying '+n)
@@ -357,12 +362,13 @@ export function install(W,renderer){
     return m._patch={version:m.version,pictures,text:{...wholeText(m),uniforms,pass:!!pictures},uniforms,shared,programs:new Map(),refresh:Object.keys(uniforms).some(n=>!shared[n])}
   }
   const programs=new Map() // by the text itself: materials with one key have one text
-  function program(material,object,scene){
+  const program=(material,object,scene)=>finish(programSteps(material,object,scene))
+  function* programSteps(material,object,scene){
     const p=material._patch??patchOf(material),defines=definesOf(material,object,scene)
     const near=Object.keys(p.uniforms).filter(n=>{const t=p.uniforms[n].value;return t?.isTexture&&!t.compareFunction&&(t.magFilter===T.NearestFilter&&t.minFilter===T.NearestFilter||(t.isDataTexture||t.isRenderTargetTexture)&&t.type===T.FloatType&&!renderer.hasFeature('float32-filterable'))})
     const look=p.text.late&&!p.pictures?lookOf(material):'',key=JSON.stringify([defines,near,look,p.pictures])+p.text.vertex+p.text.fragment
     let q=programs.get(key)
-    if(!q)programs.set(key,q=wgslOf(p.text,defines,near,look,p.pictures?.of))
+    if(!q)programs.set(key,q=yield* wgslSteps(p.text,defines,near,look,p.pictures?.of))
     return q
   }
 
@@ -658,34 +664,90 @@ export function install(W,renderer){
   // B1982: three.js's NodeBuilder.build() in parts, for a thing that can wait for its program (gpu-patient.js): whole it takes 10 to 40 ms
   // of the picture that first draws the thing. What a part leaves is all in the builder, so other programs may be made in between.
   // The two long ones (a material's whole surface: StackNode.build() and flowNode() of three.js) by what they consist of.
+  // The light of a surface is one thing of its stack, with a stack of its own inside (LightsNode.setup(): i.start(), then r.bypass()): half of all
+  // the time, 5 to 12 ms in each stage. So its things are built one by one as well. Which stack that is, is seen in the first stage: it
+  // is passed over there and built after the rest, where the order is no matter; in the last one, which writes the text, before it.
+  function outerLight(n,build){
+    const kind=n.constructor.prototype,was=kind.build;let found=null
+    kind.build=function(q,...a){
+      const up=q.chaining,by=up.at(-1),lights=up.at(-2)
+      if(found||this===n||!by?.isBypassNode||by.callNode!==this||lights?.constructor.type!=='LightsNode')return was.call(this,q,...a)
+      found={stack:this,lights,around:up.filter(c=>c.isContextNode).map(c=>c.value)};return ''
+    }
+    try{build()}finally{kind.build=was}
+    return found
+  }
+  const lightOf=new WeakMap() // by the thing in the outer stack: {of: the builder, stack, lights, around: the values of the contexts about it}
+  // Each of a stack's things, as StackNode.build() does it.
+  function step(b,n,c,stage){
+    n._currentNode=c
+    try{
+      if(stage==='setup')return c.build(b)
+      if(stage!=='generate')return c.build(b,n)
+      const made=b.getDataFromNode(c,'any').stages?.[b.shaderStage]
+      if(!(c.isVarNode&&made?.length===1&&made[0]?.isStackNode))c.build(b,'void')
+    }finally{n._currentNode=null}
+  }
+  const passed=(b,c)=>!c||c.isVarNode&&c.isIntent(b)&&c.isAssign(b)!==true
+  function* lit(b,{stack:n,lights,around},stage,loose){
+    // All that a part needs around it, put there for that part only.
+    const within=f=>{
+      const context=b.context,outer=TSL.getCurrentStack()
+      for(const v of around)b.addContext(v)
+      TSL.setCurrentStack(n);b.setActiveStack(n)
+      try{return f()}finally{b.removeActiveStack(n);TSL.setCurrentStack(outer);b.setContext(context)}
+    }
+    for(const c of loose){within(()=>c.build(b));yield}
+    const list=[...n.nodes],first=list.length
+    for(let i=0;i<=list.length;i++){
+      if(i===first)for(const q of n.nodes)if(!list.includes(q))list.push(q)
+      const c=list[i];if(passed(b,c))continue
+      within(()=>step(b,n,c,stage));yield
+    }
+  }
+  // Its own end, once its things are built: three.js's, with nothing to go through.
+  function ended(n,build){const all=n.nodes;n.nodes=[];try{return build()}finally{n.nodes=all}}
   function* stack(b,n,stage){
     const text=stage==='generate',type=text?n.getNodeType(b):null,flow=b.flow,own={code:''}
     if(text)b.flow=own
     let outer=TSL.getCurrentStack()
     const enter=()=>{outer=TSL.getCurrentStack();TSL.setCurrentStack(n)},leave=()=>TSL.setCurrentStack(outer)
+    // One of its things, and if the light is in it, that piece by piece.
+    function* deep(c,build){
+      const at=lightOf.get(c),light=at?.of===b?at:null
+      if(!light&&stage!=='setup'){enter();try{build()}finally{leave()}return}
+      if(text){
+        yield* lit(b,light,stage,[])
+        enter();try{ended(light.stack,build)}finally{leave()}
+        return
+      }
+      // (The lights go through these by themselves, in the second stage.)
+      const loose=light?b.getNodeProperties(light.lights):null,all=loose?.nodes;let found
+      enter();if(loose)loose.nodes=[]
+      try{found=outerLight(n,build)}finally{if(loose)loose.nodes=all;leave()}
+      if(!found)return
+      found.of=b;lightOf.set(c,found);yield
+      yield* lit(b,found,stage,all??[])
+      const {stack:q}=found,context=b.context
+      enter();for(const v of found.around)b.addContext(v)
+      try{ended(q,()=>stage==='setup'?q.build(b):q.build(b,null))}finally{b.setContext(context);leave()}
+    }
     b.setActiveStack(n)
     const list=[...n.nodes],first=list.length
     for(let i=0;i<=list.length;i++){
       // What came into it meanwhile comes after the rest, as there; what comes with that is left.
       if(i===first)for(const q of n.nodes)if(!list.includes(q))list.push(q)
-      const c=list[i];if(!c||c.isVarNode&&c.isIntent(b)&&c.isAssign(b)!==true)continue
-      enter()
-      try{
-        n._currentNode=c
-        if(stage==='setup')c.build(b)
-        else if(!text)c.build(b,n)
-        else{
-          const made=b.getDataFromNode(c,'any').stages?.[b.shaderStage]
-          if(!(c.isVarNode&&made?.length===1&&made[0]?.isStackNode))c.build(b,'void')
-        }
-      }finally{n._currentNode=null;leave()}
+      const c=list[i];if(passed(b,c))continue
+      yield* deep(c,()=>step(b,n,c,stage))
       yield
     }
-    enter()
-    try{const r=text?n.outputNode.build(b,type):n.outputNode.build(b);if(text)own.result=r}finally{leave();b.removeActiveStack(n)}
+    // (A material of three.js's own has its light in what comes out.)
+    yield* deep(n.outputNode,()=>{const r=text?n.outputNode.build(b,type):n.outputNode.build(b);if(text)own.result=r})
+    b.removeActiveStack(n)
     if(text){b.flow=flow;b.flowsData.set(n,own)}
   }
   function* parts(b){
+    const m=b.material;if(!m.isNodeMaterial&&(isWhole(m)||isPatched(m))){yield* programSteps(m,b.object,b.scene);yield} // it finds it there
     renderer.library.fromMaterial(b.material).build(b);yield
     for(const stage of ['setup','analyze','generate']){
       b.setBuildStage(stage)
@@ -699,6 +761,7 @@ export function install(W,renderer){
     }
     b.setBuildStage(null);b.setShaderStage(null);b.buildCode();b.buildUpdateNodes();tidy(b)
   }
+  builds.inParts=o=>{const {b,run}=start(o);let longest=0,n=0,where='';for(;;){const at=b.buildStage,t=performance.now(),{done}=run.next(),d=performance.now()-t;n++;if(d>longest){longest=d;where=at+' > '+b.buildStage+' '+b.shaderStage+' '+n}if(done)return {b,longest,n,where}}} // for a comparison with three.js's own
   const begun=new Map(),whole=new Set(),JOBS=48 // programs in the making, by key; those that failed in parts and are left to three.js
   // As getForRender() of three.js makes one.
   function start(o){
@@ -707,26 +770,31 @@ export function install(W,renderer){
     b.context.material=o.material
     return {b,object,geometry:object.geometry,material:object.material,takes:object.receiveShadow,matrices:object.instanceMatrix,tints:object.instanceColor,run:parts(b)}
   }
-  const same=(j,o)=>j.geometry===o.geometry&&j.material===o.material&&j.takes===o.receiveShadow&&j.matrices===o.instanceMatrix&&j.tints===o.instanceColor
+  // The thing as it was when its text was begun, for one step: another that shares the text may go on with it, while this one wears
+  // something else (what is about to turn see-through does so only while it is made ready). It was begun anew then, and made whole in the end.
+  function lent(j){
+    const {object:o}=j,{material,geometry,receiveShadow,instanceMatrix,instanceColor}=o
+    if(material===j.material&&geometry===j.geometry&&receiveShadow===j.takes&&instanceMatrix===j.matrices&&instanceColor===j.tints)return null
+    const put=(m,g,r,p,c)=>{o.material=m;o.geometry=g;o.receiveShadow=r;if(o.isInstancedMesh){o.instanceMatrix=p;o.instanceColor=c}}
+    put(j.material,j.geometry,j.takes,j.matrices,j.tints)
+    return ()=>put(material,geometry,receiveShadow,instanceMatrix,instanceColor)
+  }
   // Goes on with the text of this thing's program until the clock says `until`. True: it is there, or three.js has to make it.
   builds.advance=function(o,until){
     const key=this.getForRenderCacheKey(o)
     if(this.get(o).nodeBuilderState!==undefined||this.nodeBuilderCache.has(key)||whole.has(key)||renderer.getOutputRenderTarget()?.multiview)return true
     let j=begun.get(key)
-    if(j&&!same(j,j.object)&&++j.again>2){begun.delete(key);whole.add(key);return true} // one that changes all the time would never get it
-    if(!j||!same(j,j.object)){
-      const again=j?.again??0
-      if(j)begun.delete(key)
-      else if(begun.size>=JOBS)begun.delete(begun.keys().next().value)
-      begun.set(key,j=start(o));j.again=again
-    }else{begun.delete(key);begun.set(key,j)} // the one not asked for the longest goes first
+    if(j)begun.delete(key) // the one not asked for the longest goes first
+    else{if(begun.size>=JOBS)begun.delete(begun.keys().next().value);j=start(o)}
+    begun.set(key,j)
+    const back=lent(j)
     const lean=j.object.isSkinnedMesh?roomy(j.object.skeleton):null
     try{
       while(!j.run.next().done)if(performance.now()>=until)return false
       const state=this._createNodeBuilderState(j.b)
       this.nodeBuilderCache.set(key,state)
       if(alike(j.object))makers.set(state,{instanceMatrix:j.matrices,instanceColor:j.tints})
-    }catch(e){whole.add(key);console.warn('B1982 a program in parts:',e)}finally{lean?.()}
+    }catch(e){whole.add(key);console.warn('B1982 a program in parts:',e)}finally{lean?.();back?.()}
     begun.delete(key)
     return true
   }
@@ -950,8 +1018,10 @@ export function install(W,renderer){
     // The fog's node is ours as well, else three.js makes one of its own for every scene.
     const end=scene.fog?endNow:null;if(scene.fogNode!==end)scene.fogNode=end
     if(material.shadowSide===null)material.shadowSide=cast[material.side]
+    // B1982: a new thing's corners and texts are made here, before three.js's part: both count in the picture's time for first drawings.
+    if(renderer.firsts?.skips(object,scene,camera,material))return
     const free=room(object)
-    if(geometry.packed===undefined||geometry.packedAt!==count(geometry)||free<geometry.packedFor)fit(geometry,free);else if(geometry.packed)refit(geometry)
+    if(geometry.packed===undefined||geometry.packedAt!==count(geometry)||free<geometry.packedFor){const t=performance.now();fit(geometry,free);renderer.firsts?.spend(performance.now()-t)}else if(geometry.packed)refit(geometry)
     if(object.isInstancedMesh&&geometry.packedAt>free&&!crowded.has(object.instanceMatrix))crowded.add(object.instanceMatrix)
     const over=scene.overrideMaterial
     if(over!==null&&over!==undefined){
@@ -964,7 +1034,11 @@ export function install(W,renderer){
       const p=material._patch
       // A pass that reads another kind of picture than before (multisampled, sharp) is another program.
       if(p?.pictures&&p.pictures.key!==picturesOf(material.uniforms,gone).key)material.needsUpdate=true
-      if(p===undefined?isPatched(material)||isWhole(material):p!==null&&p.version!==material.version)try{patchOf(material)}catch(e){material._patch=null;console.error('[webgpu-patch] '+(material.name||material.type)+': '+e.message)}
+      if(p===undefined?isPatched(material)||isWhole(material):p!==null&&p.version!==material.version){
+        const t=performance.now()
+        try{patchOf(material)}catch(e){material._patch=null;console.error('[webgpu-patch] '+(material.name||material.type)+': '+e.message)}
+        renderer.firsts?.spend(performance.now()-t)
+      }
     }
     return renderObject.call(this,object,scene,camera,geometry,material,group,lights,clipping,pass)
   }

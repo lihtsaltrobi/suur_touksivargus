@@ -5,9 +5,10 @@
 // many others (an instance) is put away while a see-through stand-in of that one copy is drawn in its place.
 import {BELOW} from './traffic-turns.js'
 import {T} from './art.js'
-import {G,onFrame,p,w,net,camera,copter,scene,town,outside,testApi} from './game.js'
+import {G,onFrame,p,w,net,camera,copter,renderer,scene,town,outside,testApi} from './game.js'
+import {isWebGPU} from './renderer-rules.js'
 import {touched} from './freeze.js'
-import {drawable} from './precompile.js'
+import {drawable,readied} from './precompile.js'
 import {copied} from './fade-art.js'
 import {together} from './seats.js'
 import {enclosed} from './physics.js'
@@ -232,7 +233,7 @@ function fadeInstance(mesh,i,local){
 // B1837: the things this look added: their see-through programs are made in the background, and each turns when ready.
 function start(){
   if(!starting.length)return
-  const ready=drawable(starting.map(e=>[e.ghost||e.src,e.mat]))
+  const pairs=starting.map(e=>[e.ghost||e.src,e.mat]),ready=isWebGPU(renderer)?readied(pairs):drawable(pairs)
   for(const e of starting)if(ready)e.ready=ready;else turn(e)
   starting.length=0
 }

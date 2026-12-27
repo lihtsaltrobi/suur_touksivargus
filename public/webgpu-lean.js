@@ -120,6 +120,7 @@ export function groups(backend,places,common=()=>false){
 export function draws(renderer){
   const {backend}=renderer,full=backend.draw,{pipelineUtils}=backend,told=new WeakSet()
   backend.draw=function(o,info){
+    if(renderer.quiet)return // webgpu-ahead.js
     const {object,context,material}=o,at=this.get(context),pass=at.currentPass
     if(!pass||at.occlusionQuerySet!==undefined||o.camera.isArrayCamera||object.isBatchedMesh||context.stencil&&material.stencilWrite||o.geometry.indirect){
       if(pass){pipelineUtils._activePipelines.delete(pass);at.currentSets.pipeline=null}

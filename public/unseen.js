@@ -22,7 +22,7 @@ import {away,none} from './put-away.js'
 import {whole as wholeScene} from './draw-list.js'
 import {cut} from './slices.js'
 import {isWebGPU} from './renderer-rules.js'
-import {variant,quiet,drawable,casts} from './precompile.js'
+import {variant,quiet,drawable,readied,casts} from './precompile.js'
 import {standsIn} from './precompile-rules.js' // B1982
 import {late,finish} from './build-steps.js'
 import {hasStandIn} from './stand-in.js'
@@ -275,7 +275,7 @@ export function* warming(...groups){
       o.geometry.computeBoundingBox()
     }
     // B1674: under WebGPU the programs are made beside the picture that first asks for them (gpu-patient.js).
-    if(isWebGPU(renderer))continue
+    if(isWebGPU(renderer))continue // B1982: all of them below
     // B1982: three.js adds the lights of what it is given to the scene's. Those of a thing already in the scene (the scene
     // itself, warmed in the first drawn frame) counted twice: 80 programs for six suns that nothing was ever drawn with, kept
     // for good, and the right ones still to be made in the frame.
@@ -290,7 +290,30 @@ export function* warming(...groups){
     if(late())yield
     for(const m of casts(g))materials.add(m)
   }
+  if(isWebGPU(renderer)){const ready=yield* readying(groups);if(ready)return ready}
   return waitFor(materials)
+}
+// B1982: under WebGPU a tile's things have their buffers, bind groups and programs made in the pictures before it is shown, the nearest
+// and those ahead first (webgpu-ahead.js). Not those that would be drawn far off only, or in another way: they come when they are near.
+const reach=new T.Sphere()
+function* readying(groups){
+  const early=renderer.bundles?.ahead,{x,z}=camera.position,list=[],deep=scene.fog?.far??Infinity
+  if(!early||!sun||w.game||!groups.every(g=>g.parent&&!g.visible))return null
+  for(const g of groups)for(const o of early.things(g)){
+    if(late())yield
+    const {join:shape,treeRange,facadeKit}=o.userData
+    if(treeRange)rangeOf(o)
+    if(shape&&(!treeRange||o.userData.distant))continue // tile-join.js draws it
+    if(o.isInstancedMesh&&!o.boundingSphere)o.computeBoundingSphere()
+    const {center:q,radius}=reach.copy(o.boundingSphere??o.geometry.boundingSphere).applyMatrix4(o.matrixWorld),d=off(q)-radius
+    if(d>deep+20||facadeKit&&d>kitRange+20)continue
+    list.push([Math.max(0,d)+((q.x-x)*way.x+(q.z-z)*way.z+radius<0?100:0),o])
+  }
+  list.sort((a,b)=>a[0]-b[0])
+  // Somebody close to a tile that is not there at all waits for the ground, not for the houses' smoothness.
+  let bare=false
+  for(const t of town.tiles.values())if(!t.built&&!t.failed&&Math.hypot(Math.max(0,Math.abs(t.x-x)-150),Math.max(0,Math.abs(t.z-z)-150))<80)bare=true
+  return early.add(list.map(q=>q[1]),bare?early.HURRY:undefined,()=>groups.every(g=>g.parent&&!g.visible))
 }
 function waitFor(all){
   const materials=[...all].filter(m=>!hasStandIn(m)),until=performance.now()+2000
@@ -338,7 +361,8 @@ variant('woods',()=>{
   }
   return null
 },{alone:true})
-swaps.ready=(mesh,paint)=>{
+swaps.ready=(mesh,paint,geometry)=>{
+  if(woods!==true&&isWebGPU(renderer)){woods??=readied([[mesh,paint,geometry]])??true;if(woods!==true&&woods())woods=true;return woods===true} // B1982
   if(woods!==true){woods??=drawable([[mesh,paint]])||true;if(woods!==true&&woods())woods=true}
   return woods===true
 }

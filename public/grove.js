@@ -389,7 +389,7 @@ function treeRange(mesh,season){
         pair??=paired(full,simple)
         swaps.paint()
         // Not ready yet: this once the wood swaps at once.
-        if(swaps.ready&&!swaps.ready(mesh,fadePaint)){mesh.geometry=far?simple:full;mesh.userData.distant=far;return}
+        if(swaps.ready&&!swaps.ready(mesh,fadePaint,pair)){mesh.geometry=far?simple:full;mesh.userData.distant=far;return}
         const fade=pair.attributes.treeFade
         const share=Math.round(f*127)
         if(fade.array[0]!==share){
