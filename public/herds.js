@@ -12,7 +12,7 @@ import {within} from './roadway.js'
 import {distance as lineDistance} from './shapes.js'
 import {cityMinutes,daylightAt} from './clock.js'
 import {heard} from './animal-fear.js'
-import {G,scene,camera,onFrame,onSetup,testApi,p,w,net,town} from './game.js'
+import {G,scene,camera,onFrame,onSetup,testApi,p,w,net,town,everybody} from './game.js'
 import {herdAt,panels,gateOf,sides,animal,kinds,scares,louds,flee,settle,hash} from './herd-rules.js'
 import {pools,ready,step,sizeOf,tintOf} from './herds-art.js'
 import {calls} from './horse-sound.js'
@@ -67,7 +67,7 @@ const turned=(a,b,k)=>a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*k
 let look=0,call=0
 function threats(){
   movers.length=0
-  for(const q of [p,...w.others]){
+  for(const q of everybody()){
     if(!Number.isFinite(q.x)||q.room!=='city')continue
     const v=Math.abs(q.speed||0),horse=q.ride==='Horse',kind=horse?'horse':q.ride?v>1.5?'car':'walk':q.moving&&q===p&&G.sprint?'fast':'walk'
     movers.push({x:q.x,z:q.z,a:q.a,v:q.ride?v:0,r:scares[kind]})

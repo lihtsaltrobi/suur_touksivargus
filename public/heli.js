@@ -9,7 +9,7 @@ import {inside} from './city.js'
 import {toast,mapMarks} from './hud.js'
 import * as sound from './sound.js'
 import {helipad,pads,craft,stepHeli,canLeave,tilt,heli} from './heli-rules.js'
-import {G,onFrame,onUi,onKey,onPrompt,ask,testApi,p,w,net,outside,camera,copter,pad,ui,wreck,distance,floor,roof,seldom} from './game.js'
+import {G,onFrame,onUi,onKey,onPrompt,ask,testApi,p,w,net,outside,camera,copter,pad,ui,wreck,distance,floor,roof,seldom,everybody} from './game.js'
 
 const {keys,actors}=G
 const body=0x1d8a99,stripe=0xffc21a
@@ -96,7 +96,7 @@ function draw(dt){
   for(const q of stands)stand(q,dt)
   // Every pilot, this player included, sits in a craft drawn around the actor.
   let loud=0
-  for(const q of [p,...w.others]){
+  for(const q of everybody()){
     const o=actors.get(q===p?'me':q.id)
     if(!o)continue
     if(!q.heli||q.heli.k){if(o.heli){dispose(o.heli);o.heli=null;if(o.body)o.body.position.z=0}continue}

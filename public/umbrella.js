@@ -15,7 +15,7 @@ import {inside} from './city.js'
 import {audio} from './sound.js'
 import {physical,scheme} from './key-scheme-rules.js'
 import {keyName} from './controls-data.js'
-import {G,onKey,onFrame,onUi,onSetup,testApi,p,w,net,ui,cab,copter,camera,scene,touch,down} from './game.js'
+import {G,onKey,onFrame,onUi,onSetup,testApi,p,w,net,ui,cab,copter,camera,scene,touch,down,playerOf} from './game.js'
 import {releaseMouse} from './pointer.js'
 
 const KEY='Slash',me=fresh()
@@ -170,7 +170,7 @@ function draw(id,o,q,dt){
 onFrame(476,dt=>{
   if(!w.game){
     for(const [id,o] of G.actors){
-      const q=id==='me'?p:w.others.find(x=>x.id===id)
+      const q=playerOf(id)
       if(q&&(q.umbrella||list.has(id)))draw(id,o,q,dt)
     }
   }

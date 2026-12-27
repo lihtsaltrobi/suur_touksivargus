@@ -16,7 +16,7 @@ import {standing} from './local-npcs.js'
 import {cars} from './parody-names.js'
 import {toast} from './hud.js'
 import * as sound from './sound.js'
-import {G,onFrame,onKey,testApi,p,w,net,town,outside,wreck,distance,floor,deed,seldom} from './game.js'
+import {G,onFrame,onKey,testApi,p,w,net,town,outside,wreck,distance,floor,deed,seldom,everybody} from './game.js'
 
 let look=0,fired=-1e9,crushed=0
 const passing=new Map() // flattened ride ids → when, so the tracks roll on over them
@@ -56,7 +56,7 @@ onFrame(472,dt=>{
     if(v.crushed&&o)o.scale.y=.35
     if(v.type===tank.type&&o)mount(o)
   }
-  for(const q of [p,...w.others]){
+  for(const q of everybody()){
     if(q.ride!==tank.type)continue
     const o=G.actors.get(q===p?'me':q.id)
     if(!o)continue

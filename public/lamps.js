@@ -10,7 +10,7 @@ import {spots,shown,pools,far,fresh,brake,glow,facing,pool,sluggish,pace,darkSpo
 import {cabBody} from './cab-body.js'
 import {deep} from './light-rules.js'
 import {cover} from './winter.js'
-import {G,onFrame,onSetup,testApi,p,w,town,scene,camera,floor} from './game.js'
+import {G,onFrame,onSetup,testApi,p,w,town,scene,camera,floor,playerOf} from './game.js'
 import {decal} from './road-layers.js'
 import {lit} from './glass-rules.js'
 import {dentsOf} from './dents.js'
@@ -177,7 +177,7 @@ export function driven(){
   for(const o of town.about.walkers)if(o.mount&&o.actor.visible&&!o.actor.userData.unseen) // B1393
     engine(o.id,o.mount.type,o.actor,o.actor.position,o.mount.type,o.mount.speed,0)
   for(const [id,o] of G.actors){
-    const q=id==='me'?p:w.others.find(q=>q.id===id)
+    const q=playerOf(id)
     if(q?.ride&&q.room==='city'&&spots[q.ride])engine(id,q.ride,o.bike||o,o.position,kindOf(q.ride,q.patrol||q.mupo,q.cab,q.color),q.speed||0,q.wear||0,q.lamps||0,id==='me',true)
   }
   for(const [id,{o,r}] of G.rolled)if(spots[r.type])engine('roll:'+id,r.type,o,o.position,kindOf(r.type,r.police||r.mupo,r.taxi,r.color),r.v,r.wear||0,r.lamps||0) // B1809

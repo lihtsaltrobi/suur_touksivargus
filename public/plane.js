@@ -12,7 +12,7 @@ import {inside} from './city.js'
 import {toast,mapMarks} from './hud.js'
 import * as sound from './sound.js'
 import {hangar,hangars,craft,stepPlane,canLeave} from './plane-rules.js'
-import {G,onFrame,onUi,onKey,onPrompt,ask,testApi,p,w,net,town,outside,camera,copter,pad,ui,wreck,distance,floor,roof,seldom} from './game.js'
+import {G,onFrame,onUi,onKey,onPrompt,ask,testApi,p,w,net,town,outside,camera,copter,pad,ui,wreck,distance,floor,roof,seldom,everybody} from './game.js'
 
 const {keys,actors}=G,pivot=1.2
 const looks={1:swallow,2:kajakas}
@@ -87,7 +87,7 @@ onFrame(483,dt=>{
     fetch(q)
   }
   let loud=0
-  for(const q of [p,...w.others]){
+  for(const q of everybody()){
     const o=actors.get(q===p?'me':q.id)
     if(!o)continue
     const k=q.heli?.k===1||q.heli?.k===2?q.heli.k:0 // B1653: k 3 is the jetpack (jetpack.js)

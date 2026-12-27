@@ -15,7 +15,7 @@ import {breeze} from './puffs.js'
 import {driven} from './lamps.js'
 import {level} from './quality.js'
 import {sendUsed} from './effect-view.js'
-import {onSetup,onFrame,testApi,G,p,w,town,scene,camera,floor} from './game.js'
+import {onSetup,onFrame,testApi,G,p,w,town,scene,camera,floor,playerOf} from './game.js'
 
 const live=[],trees=[],seen=new Map(),m4=new T.Matrix4(),at=new T.Vector3(),turn=new T.Quaternion(),e=new T.Euler(0,0,0,'YXZ'),size=new T.Vector3(),paint=new T.Color()
 let mesh=null,cells=null,due=0,clock=0,looked=-1,eyeHeight=0
@@ -69,7 +69,7 @@ function movers(dt,c,range){
     if(Math.hypot(s.vx,s.vz)>=kickSpeed)out.push({x:s.x,z:s.z,vx:s.vx,vz:s.vz,foot:false,id:'v'+v.id,y:v.pos.y})
   }
   for(const [id,o] of G.actors){
-    const q=id==='me'?p:w.others.find(q=>q.id===id)
+    const q=playerOf(id)
     if(!q||q.ride||q.seat||q.bus||q.swimming||o.pose||q.room!=='city')continue
     if(Math.abs(o.position.x-c.x)>range||Math.abs(o.position.z-c.z)>range)continue
     const s=track('f'+id,o.position.x,o.position.z,dt)

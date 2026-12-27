@@ -1,7 +1,7 @@
 // B1098 (M013): every figure on foot near the camera stands with each foot on its own ground (foot-plant-rules.js):
 // the players after sync.js has posed them, the walkers of the street after road-art.js has. Nothing is sent: every
 // screen works it out from the ground.
-import {G,onFrame,p,w,net,town,camera,floor,testApi} from './game.js'
+import {G,onFrame,p,w,net,town,camera,floor,testApi,playerOf} from './game.js'
 import {footAt,plant,upright,stepAt} from './foot-plant-rules.js'
 import {fallen} from './bodies.js'
 import {treadAt} from './linnahall-rules.js'
@@ -29,9 +29,8 @@ const busy=q=>!q||q.ride||q.seat||q.bench||q.stand||q.swimming||q.climb||q.hang|
 onFrame(474,()=>{
   mine=null
   if(off||w.game||p.room!=='city')return
-  const others=new Map(w.others.map(q=>[q.id,q]))
   for(const [id,o] of G.actors){
-    const q=id==='me'?p:others.get(id)
+    const q=playerOf(id)
     if(!o.body||busy(q)||airborne(q)||o.body.position.y!==0)continue
     if(o.position.distanceTo(camera.position)>near)continue
     const r=stand(o.body.userData.joints,o.position.x,o.position.y,o.position.z,o.rotation.y+(o.match?.on?o.body.rotation.y:0),o.match?.on)

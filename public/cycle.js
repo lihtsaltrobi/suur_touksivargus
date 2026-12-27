@@ -3,13 +3,13 @@
 import './cycle-art.js'
 import {cycles,pose} from './cycle-rules.js'
 import {roll,settle} from './cycle-pose.js'
-import {G,p,w,town,onFrame,testApi} from './game.js'
+import {G,p,w,town,onFrame,testApi,playerOf} from './game.js'
 
 // After sync.js (470) has placed and posed the players.
 onFrame(471,()=>{
   if(w.game)return
   for(const [id,o] of G.actors){
-    const q=id==='me'?p:w.others.find(q=>q.id===id)
+    const q=playerOf(id)
     // B1448: the rider of a quad bike, and whoever sits in the box of a cargo bike.
     if(q&&o.body&&!o.pose&&q.seat?.type==='Cargo')settle(o.body.userData.joints,pose('Box'))
     if(q&&o.body&&!o.pose&&(q.ride==='Quad'||cycles.includes(q.ride))){o.body.position.set(0,0,0);roll(o.body,o.bike||o,q.ride,Math.abs(q.speed||0),G.elapsed)}

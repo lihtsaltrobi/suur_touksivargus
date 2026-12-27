@@ -6,7 +6,7 @@
 // They lie a centimetre off the surface with a polygon offset, fade out from 30 m and go with the car: none on a
 // wreck, on a stolen traffic car's empty place or on police, MUPO and taxis.
 import {sendUsed} from './effect-view.js'
-import {G,p,w,net,town,scene,camera,onFrame,onSetup,testApi} from './game.js'
+import {G,p,w,net,town,scene,camera,onFrame,onSetup,testApi,everybody} from './game.js'
 import {T,models} from './art.js'
 import {bodyShape,wholeShape} from './parked-cars.js'
 import {stickers,sizes,cells,uvOf,stickersOf,rearView,spotOn,kindsOf,fadeAt,fade} from './stickers-rules.js'
@@ -122,7 +122,7 @@ function gather(cx,cz){
   }
   owners.clear()
   for(const v of sharedRides(net.state))if(v.owner)owners.set(v.owner,v.id)
-  for(const q of [p,...w.others]){
+  for(const q of everybody()){
     const id=q===p?G.rideId:owners.get(q.id)
     if(!q.ride||!id||(q.wear||0)>=3||!by(q.x,q.z,fade[1]+30))continue
     const list=stickersOf(id,q.ride,{taxi:q.cab,police:q.patrol,mupo:q.mupo}),o=G.actors.get(q===p?'me':q.id)

@@ -181,8 +181,9 @@ function stand(x,z,y){
 // so it walks beside the owner as drawn and not the buffer's 100-300 ms ahead with the newest packet.
 // B1052: without a drawn owner (remote.on off) it closes a quarter of the gap per 60 Hz frame, alike at any frame rate.
 const petRate=rateOf(.25),paths=new Map()
+const seen=new Set()
 onFrame(475,dt=>{
-  const seen=new Set(),f=toward(petRate,dt)
+  seen.clear();const f=toward(petRate,dt)
   for(const q of w.game?[]:w.others){
     const v=q.pet
     if(!v||!breedOf(v.k,v.b))continue

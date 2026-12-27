@@ -17,7 +17,7 @@ import {crimes} from './chase.js'
 import {offend} from './police-play.js'
 import {toast,mapMarks} from './hud.js'
 import * as sound from './sound.js'
-import {G,onPrompt,onFrame,testApi,ask,p,w,net,ui,stats,outside,distance,floor,down,deed} from './game.js'
+import {G,onPrompt,onFrame,testApi,ask,p,w,net,ui,stats,outside,distance,floor,down,deed,everybody} from './game.js'
 import {releaseMouse} from './input.js'
 import {happened} from './shared-people-rules.js'
 import {noteOf,mine,busy as other,tellTaken,whereIs,take,letGo,update,report,hitBy,lay} from './shared-people.js'
@@ -147,7 +147,7 @@ const ahead=frame.a-Math.PI/2 // looking along +u, out of the door
 // The nearest player within 8 m, the same for all of them.
 function closest(){
   let best=null,d=8
-  for(const q of [p,...w.others]){const e=Math.hypot(q.x-spot.x,q.z-spot.z);if(e<d){d=e;best=q}}
+  for(const q of everybody()){const e=Math.hypot(q.x-spot.x,q.z-spot.z);if(e<d){d=e;best=q}}
   return best===p||!best?best:whereIs(best.id)||best
 }
 function place(t){

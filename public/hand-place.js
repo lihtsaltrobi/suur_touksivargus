@@ -2,7 +2,7 @@
 // each palm is put on its grip or on the side of the crate (hand-place-rules.js): the players and the street's riders
 // within 40 m of the camera. Nothing is sent: every screen works it out from the pose.
 import {T} from './art.js'
-import {G,onFrame,w,p,camera,town,testApi} from './game.js'
+import {G,onFrame,w,p,camera,town,testApi,playerOf} from './game.js'
 import {spot,lay,onBar} from './hand-place-rules.js'
 
 const near=40,v=new T.Vector3()
@@ -23,9 +23,8 @@ export function hold(root,frame,joints,type){
 const close=o=>o.position.distanceTo(camera.position)<near
 onFrame(475,()=>{
   if(off||w.game||p.room!=='city')return
-  const others=new Map(w.others.map(q=>[q.id,q]))
   for(const [id,o] of G.actors){
-    const q=id==='me'?p:others.get(id)
+    const q=playerOf(id)
     if(!q||!o.body||o.pose||o.act||!o.body.visible||!close(o))continue
     if(q.carry&&o.load)hold(o,o,o.body.userData.joints,'crate')
     else if(q.ride&&spot(q.ride,1))hold(o,o.bike||o,o.body.userData.joints,q.ride)

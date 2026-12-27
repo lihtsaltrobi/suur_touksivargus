@@ -31,6 +31,24 @@ export const G={
   keys:new DirectionKeys(),actors:new Map(),parked:new Map(),blocks:new Map(),chases:new Map(),reactions:new Map(),
   rolled:new Map(), // B1809: the cars rolling on without a driver (rollaway.js), by the id of who jumped out ('me' too): {o,r}
 }
+// B1982: the players by the names their figures have in G.actors ('me' and the ids), and all of them in one list: some thirty
+// hooks ask in every picture, and each made a list or a map of its own. everybody()'s list is filled anew by each call:
+// go through it at once and keep it not.
+let lastAt=0
+export function playerOf(id){
+  if(id==='me')return p
+  const list=w.others,n=list.length
+  if(lastAt>=n)lastAt=0
+  // The figures stand in about the order of the players: the next one is mostly the one asked for next.
+  for(let k=0;k<n;k++){const q=list[lastAt];if(q.id===id)return q;if(++lastAt===n)lastAt=0}
+}
+const all=[]
+export function everybody(){
+  const list=w.others,n=list?list.length:0
+  all.length=n+1;all[0]=p
+  for(let i=0;i<n;i++)all[i+1]=list[i]
+  return all
+}
 // Each list runs in ascending order; equal orders keep registration order.
 const hooks={key:[],frame:[],ui:[],afterUi:[],event:[],prompt:[],setup:[],drawn:[]},api={}
 // B1372: where a hook was registered (file:line), read once so an error can name it.
@@ -136,6 +154,7 @@ export const turning=()=>beat.on // whether they do now
 testApi({turns:{get on(){return beat.on},get pace(){return taking.pace},get saves(){return beat.saves},get took(){return beat.took},force(on){beat.forced=on??null},
   list:()=>hooks.frame.filter(h=>h.turn||h.split).map(({at,order,side,cost})=>({at,order,side,cost}))}})
 testApi({hooks:{get failed(){return health.failed},get disabled(){return health.disabled},get resting(){return naps?naps.reduce((n,k)=>n+(k>0),0):0}, // left out of the next picture
+  rests:()=>row?.map((h,i)=>({at:h.at,order:h.order,left:naps[i]}))??[],
   chain:kind=>hooks[kind].map(({order,at,fn})=>({order,at,fn}))}})
 export const runKey=e=>{G.promptAt=0;if(!e?.repeat)naps?.fill(0);return chain(hooks.key,e)}
 export const runEvent=(e,by)=>chain(hooks.event,e,by)

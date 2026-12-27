@@ -9,7 +9,7 @@ import {fumes,fireLife,motor,engine,breeze as windAt,near} from './blaze-rules.j
 import {simple} from './lamps.js'
 import {smoke as hazeOf} from './accident-rules.js'
 import {today} from './weather.js'
-import {G,onFrame,testApi,p,w,net,town,camera,floor} from './game.js'
+import {G,onFrame,testApi,p,w,net,town,camera,floor,playerOf} from './game.js'
 
 const fires=[],due=new Map(),v={fires,sources:0,made:{}}
 // B1194: the fires, for the fire engines (rescue.js); water on one makes its flames die down within left seconds.
@@ -19,7 +19,7 @@ export function douse(f,left=2){f.life=Math.max(0,Math.min(f.life,G.elapsed-f.ti
 function* sources(){
   const cam=camera.position,close=(x,z)=>Math.hypot(x-cam.x,z-cam.z)<far
   for(const [id,o] of G.actors){
-    const q=id==='me'?p:w.others.find(q=>q.id===id)
+    const q=playerOf(id)
     if(!q?.ride||!(q.wear>0)||q.room!=='city'||!motor(q.ride))continue
     const b=o.bike||o,e=b.matrixWorld.elements
     if(close(e[12],e[14]))yield {id:'p'+id,type:q.ride,wear:q.wear,front:q.crush?.[0],x:e[12],y:e[13],z:e[14],fx:-e[8],fz:-e[10]}

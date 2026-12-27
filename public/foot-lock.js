@@ -2,7 +2,7 @@
 // After sync.js has posed the figures by their walk clock (470) and they lean (472), before each foot is set on its
 // own ground (foot-plant.js, 474). Every screen works it out from where the figure is, so another player's feet hold
 // on this screen as the player's own do on theirs. Nothing is sent.
-import {G,onFrame,p,w,net,camera,testApi} from './game.js'
+import {G,onFrame,p,w,net,camera,testApi,playerOf} from './game.js'
 import {hold} from './foot-lock-rules.js'
 import {rate} from './footfall-rules.js'
 import {walk} from './footfall.js'
@@ -14,9 +14,8 @@ const busy=q=>!q||q.ride||q.seat||q.bench||q.stand||q.swimming||q.climb||q.hang|
 onFrame(473,dt=>{
   last=null
   if(off||w.game||p.room!=='city')return
-  const others=new Map(w.others.map(q=>[q.id,q]))
   for(const [id,o] of G.actors){
-    const q=id==='me'?p:others.get(id),j=o.body?.userData.joints
+    const q=playerOf(id),j=o.body?.userData.joints
     // B1090: a figure whose motion is matched has its feet held there (motion-match-rules.js).
     if(o.match?.on){memory.delete(o);continue}
     if(!j?.legs||o.pose||o.act||busy(q)||(q===p&&(G.air>0||G.grounded===false)))continue

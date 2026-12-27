@@ -6,7 +6,7 @@ import {contact,twist,aside,toward} from './eye-contact-rules.js'
 import {towards,step,share,setHead} from './head-turn-rules.js'
 import {grudgeOf} from './grudge.js'
 import {walkerFace,playerFace} from './faces.js'
-import {G,onFrame,testApi,p,w,town,camera} from './game.js'
+import {G,onFrame,testApi,p,w,town,camera,playerOf} from './game.js'
 
 const near=28,talkReach=4
 let blinking=0,partner=null // partner: the walker who talks with this player
@@ -24,7 +24,7 @@ onFrame(511,dt=>{
   for(const [id,o] of all){
     const eyes=o.body?.userData.eyes
     if(!eyes)continue
-    const q=id==='me'?p:w.others.find(q=>q.id===id)
+    const q=playerOf(id)
     eyes.blink(t,!!o.pose||!!q?.away);playerFace(id,o,q)
     if(!eyes.look)continue
     // Seated figures and riders turn with the vehicle, so only the body's own yaw counts.

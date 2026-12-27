@@ -9,7 +9,7 @@ import {tartu,canPick,arrived,tip,goalFor,roadside,freeSeat,left,hitchOf} from '
 import {toast} from './hud.js'
 import {folk,isDown} from './folk.js'
 import {inside} from './city.js'
-import {G,onFrame,onPrompt,ask,testApi,deed,p,w,net,town,scene,stats,outside,distance} from './game.js'
+import {G,onFrame,onPrompt,ask,testApi,deed,p,w,net,town,scene,stats,outside,distance,everybody} from './game.js'
 import {earn} from './earn.js'
 
 const every=18,wait=150
@@ -119,9 +119,10 @@ onFrame(302,()=>{
   G.objective='Hääletaja · '+goal.name+' · '+(d<1000?Math.round(d)+' m':(d/1000).toFixed(1)+' km')+' · E peatusel maha'
 })
 // Every hitchhiker sits in their driver's interpolated vehicle, on every client.
+const seen=new Set()
 onFrame(475,()=>{
-  const seen=new Set()
-  for(const q of w.game?[]:[p,...w.others]){
+  seen.clear()
+  for(const q of w.game?[]:everybody()){
     const h=q===p?p.hitch&&hitchOf(p):hitchOf(q),car=h&&G.actors.get(q===p?'me':q.id)
     if(!car)continue
     const id=q===p?'me':q.id,key=q.ride+h.look

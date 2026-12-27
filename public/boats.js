@@ -18,7 +18,7 @@ import {citySeconds} from './clock.js'
 import {sources,thing} from './street-mirror.js'
 import {datum} from './streets.js'
 import {has,put,ready} from './vessel-model.js'
-import {G,onFrame,onKey,onPrompt,onSetup,onUi,ask,testApi,p,w,net,town,outside,scene,camera,canvas,ui,pad,distance,floor,seldom} from './game.js'
+import {G,onFrame,onKey,onPrompt,onSetup,onUi,ask,testApi,p,w,net,town,outside,scene,camera,canvas,ui,pad,distance,floor,seldom,everybody} from './game.js'
 
 const {keys,actors}=G
 let b=null,bumped=0,isle=null,marina=null,overlay=null
@@ -417,7 +417,7 @@ function draw(){
     if(o.visible)o.position.y=ground(r.boat.x,r.boat.z)+ride+Math.sin(G.elapsed*1.3)*.04
   }
   if(isle?.visible)for(const [i,l] of isle.getObjectByName('Aegna saarevangla').lights.entries())l.rotation.y=G.elapsed*.6+i*1.6
-  for(const q of [p,...w.others]){
+  for(const q of everybody()){
     const o=actors.get(q===p?'me':q.id)
     if(!o)continue
     const type=q.boat
@@ -437,7 +437,7 @@ function draw(){
 const hullColour={kala:0x2f6f9f,jaht:0xf1efe6,purje:0xe9e4d4}
 const afloatAt=(type,x,y,z,a)=>thing(x,y-.2,z,type==='kala'?1.5:1,a,boats[type].beam*.45,boats[type].length*.45,hullColour[type])
 sources.push(eye=>{
-  for(const q of [p,...w.others])if(q.boat&&actors.get(q===p?'me':q.id)?.boat)afloatAt(q.boat,q.x,q.y,q.z,q.a)
+  for(const q of everybody())if(q.boat&&actors.get(q===p?'me':q.id)?.boat)afloatAt(q.boat,q.x,q.y,q.z,q.a)
   if(marina?.visible&&Math.hypot(eye.x-quay.pier.x,eye.z-quay.pier.z)<110){
     const P=quay.pier,y=ground(P.x,P.z)
     for(const m of quay.moored)if(b?.from!==m)afloatAt(m.type,m.x,y+ride,m.z,m.a)

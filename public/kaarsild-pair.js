@@ -14,7 +14,7 @@ import {neck,side,up,down} from './head-turn-rules.js'
 import {geometry,material} from './umbrella-art.js'
 import {live} from './weather-npc-rules.js'
 import {datum} from './streets.js'
-import {G,onFrame,testApi,p,w,net,outside,floor,afar} from './game.js'
+import {G,onFrame,testApi,p,w,net,outside,floor,afar,everybody} from './game.js'
 import {world,heading,onArch,centre} from './kaarsild-rules.js'
 import {place,people,keys,at,act,remark,worry,wet,here} from './kaarsild-pair-rules.js'
 
@@ -45,7 +45,7 @@ function words(o,text){
 // Whoever is up on the arch near them, the same one for every page: {x,y,z} or null.
 function climber(){
   let best=null,d=15
-  for(const q of [p,...w.others]){
+  for(const q of everybody()){
     if(q.room!=='city'||q.ride||!(onArch(q.x,q.z,(q.y??-99)+datum)?.up>1.6))continue
     const e=Math.hypot(q.x-pair[0].g.position.x,q.z-pair[0].g.position.z);if(e<d){d=e;best=q}
   }

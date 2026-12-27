@@ -2,6 +2,7 @@ import {headingTo} from './facing.js'
 import {actionHint,briefHint} from './actions.js'
 import {T,box,group} from './art.js'
 import {loadPlugins} from './plugins.js'
+import {roommates} from './roommates.js'
 import {city,inside,distance as lineDistance,solid,local} from './city.js'
 import {hold} from './freeze.js'
 import {enclosed} from './physics.js'
@@ -149,8 +150,9 @@ const drawTags=paintWalls(outside,net)
 const damageMarks=scars(outside),comments=salonReactions(),skids=skidMarks(outside)
 share({net,bubbles,drawTags,damageMarks,comments,skids})
 const {keys,actors,parked,blocks,reactions}=G
+const inRoom=roommates() // B1982
 const w={outside,p,stats,ground:({x,z})=>floor(x,z),boostUntil:0,fists:true,net,toast,keys,scene,root:outside,game:null,wanted:0,crime:'',back:null,solids:[],distance,
-  get others(){return net.players.filter(q=>q.id!==net.id&&q.room===p.room&&!this.game?.hidden?.(q))},
+  get others(){return inRoom(net.players,net.id,p.room,this.game)},
   get members(){return [net.id,...this.others.map(q=>q.id)].sort((a,b)=>a-b)},
   get state(){return net.state},
   change:(...args)=>net.change(...args),emit:e=>net.emit(e),now:net.now,

@@ -3,7 +3,7 @@
 // of the town's tiles; shots, blasts and fights come from startle.js (spook), the town cars' horns from main.js
 // (honk). road-art.js runs a frightened animal along its trail by friend.fright. Like the walkers' (B1180), each
 // client frightens its own animals.
-import {G,town,w,onFrame,testApi} from './game.js'
+import {G,town,w,onFrame,testApi,everybody} from './game.js'
 import {sign,dispose} from './art.js'
 import {bark,horn} from './sound.js'
 import {react,speedOf,pace,kinds,carSpeed,barkAgain} from './animal-fear-rules.js'
@@ -44,7 +44,7 @@ onFrame(476,()=>{
   if(w.game||p.room!=='city'||now<next)return
   next=now+.2
   movers.length=0
-  for(const q of [p,...w.others]){
+  for(const q of everybody()){
     if(!Number.isFinite(q.x))continue
     const id=q===p?'me':q.id,b=was.get(id),v=b?speedOf(b,q,now-b.at):0
     was.set(id,{x:q.x,z:q.z,at:now})

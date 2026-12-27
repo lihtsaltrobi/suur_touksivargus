@@ -29,7 +29,7 @@ import {toast} from './hud.js'
 import * as sound from './sound.js'
 import {releaseMouse} from './input.js'
 import {mount,card,row,list,heading,button,actions,text,chip,note,label} from './phone-ui.js'
-import {G,onFrame,onUi,onKey,onPrompt,onSetup,ask,testApi,p,w,net,ui,town,outside,scene,distance,floor,phoneApp,cab,seldom} from './game.js'
+import {G,onFrame,onUi,onKey,onPrompt,onSetup,ask,testApi,p,w,net,ui,town,outside,scene,distance,floor,phoneApp,cab,seldom,everybody} from './game.js'
 
 const store='kaardilugeja',$=id=>document.getElementById(id)
 let mem=revive(),memOf=null,H=null
@@ -391,9 +391,10 @@ onUi(247,standing)
 onFrame(302.5,()=>{if(!run)return seldom;if(aboard())G.objective='Sõida kaardilugejaga · '+run.q.name+' · '+clock(G.elapsed-run.at)})
 // He sits in the driver's interpolated car, on every page.
 const seated=new Map()
+const seen=new Set()
 onFrame(476,dt=>{
-  const seen=new Set()
-  for(const q of w.game?[]:[p,...w.others]){
+  seen.clear()
+  for(const q of w.game?[]:everybody()){
     const n=q===p?(aboard()?p.nav:null):navOf(q),id=q===p?'me':q.id,car=n&&G.actors.get(id)
     if(!car||q!==p&&distance(q)>160)continue
     let o=seated.get(id)

@@ -10,7 +10,7 @@ import {canFeint,guardFeint} from './feint-rules.js'
 import {kept,stale} from './chain-rules.js'
 import {T,sign,dispose} from './art.js'
 import * as sound from './sound.js'
-import {G,onFrame,onKey,onEvent,p,w,net,town,ui,copter,onSetup,distance,down,cover,deed,scene,testApi,stats,seldom} from './game.js'
+import {G,onFrame,onKey,onEvent,p,w,net,town,ui,copter,onSetup,distance,down,cover,deed,scene,testApi,stats,seldom,everybody} from './game.js'
 import {shoot,gun} from './weapons-play.js'
 import {hitOfficer,offend} from './police-play.js'
 import {damage,serverSide} from './wounds.js'
@@ -242,9 +242,10 @@ function pop(id,text,hit){
   label.material.depthTest=false;label.renderOrder=10
   scene.add(g);pops.push({g,born:G.elapsed,big:fxLevel()==='strong'})
 }
+const live=new Set()
 onFrame(217,()=>{
-  const now=net.now(),live=new Set()
-  for(const q of [p,...w.others]){
+  const now=net.now();live.clear()
+  for(const q of everybody()){
     const age=now-(q.act?.t??0)
     if(q.act?.k!==special.kind||q.ride||age<0||age>moves.spin.show)continue
     const id=q===p?'me':q.id,o=G.actors.get(id)
@@ -311,8 +312,8 @@ function stars(){
   scene.add(g);return g
 }
 onFrame(218,()=>{
-  const now=net.now(),live=new Set()
-  for(const q of [p,...w.others]){
+  const now=net.now();live.clear()
+  for(const q of everybody()){
     const id=q===p?'me':q.id,o=G.actors.get(id)
     if(!o||!knocked(q,now)||q.ride)continue
     live.add(id)

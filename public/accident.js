@@ -25,7 +25,7 @@ import {official,verdict,say as copSays,STUN} from './police-ram-rules.js'
 import {takeUp} from './police-play.js'
 import {accident,clearTime,clearing,stage,blink,smoke as smokeOf,dents,calls,report,passSpeed,relative,queued,past,hornGap,
   onlooker,line,follow,offset,leaveSpeed,OUT,CALL,MOST} from './accident-rules.js'
-import {G,p,w,net,town,talk,deed,onFrame,onUi,testApi,seldom} from './game.js'
+import {G,p,w,net,town,talk,deed,onFrame,onUi,testApi,seldom,everybody} from './game.js'
 import {seatLag} from './view-clock.js'
 
 const wrecks=new Map(),lookers=new Map(),flagged=new Set(),done=new Set()
@@ -249,7 +249,7 @@ function drive(rec,dt){
   const a=rec.car.actor,fx=-Math.sin(a.rotation.y),fz=-Math.cos(a.rotation.y),q=a.position
   let blocked=false
   const ahead=o=>{const r=relative(q,a.rotation.y,o);return r.ahead>0&&r.ahead<7&&r.side<1.9}
-  for(const o of [p,...w.others])if(ahead(o))blocked=true
+  for(const o of everybody())if(ahead(o))blocked=true
   for(const car of cars())if(car!==rec.car&&!car.stolen&&car.actor.visible&&ahead(car.actor.position))blocked=true
   const way=follow(lines(q.x,q.z),q.x,q.z,fx,fz,rec.keep||0)
   rec.block=blocked?'blocked':way?'':'off-street'

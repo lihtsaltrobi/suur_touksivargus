@@ -1,7 +1,7 @@
 // B891: Tallinn slush. In winter a car picks up dirt as it drives (more on the salted streets),
 // rain rinses it in the other seasons and Pesula at any fuel station cleans it for a few euros.
 // p.dirt rides in the shared snapshot, so everyone sees the same dirty car.
-import {G,onFrame,onPrompt,ask,testApi,p,w,town,stats,scene} from './game.js'
+import {G,onFrame,onPrompt,ask,testApi,p,w,town,stats,scene,everybody} from './game.js'
 import {toast} from './hud.js'
 import {now} from './season.js'
 import {today} from './weather.js'
@@ -24,7 +24,7 @@ onFrame(230,dt=>{
 })
 // After syncActors (470) has (re)built every player's actor.
 onFrame(475,()=>{
-  for(const q of [p,...w.others]){
+  for(const q of everybody()){
     const o=actors.get(q===p?'me':q.id)
     if(o&&wheelSpots[q.ride])mud(o,q.ride,q===p?wire(q.dirt):q.dirt)
   }

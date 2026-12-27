@@ -13,7 +13,7 @@ import {inside} from './city.js'
 import {vehicleSolids} from './rides.js'
 import {aiming} from './weapons-play.js'
 import {toast} from './hud.js'
-import {G,onKey,onFrame,testApi,p,w,net,ui,copter,down,floor} from './game.js'
+import {G,onKey,onFrame,testApi,p,w,net,ui,copter,down,floor,everybody} from './game.js'
 
 export const key='Quote'
 let spot=null // the face, t along it, peek
@@ -101,7 +101,7 @@ export const shields=from=>!!spot&&shielded(p.hide,p,from)
 export const inCover=()=>!!spot
 // The figures: back to the cover, crouched behind low cover; popped out they aim as usual.
 onFrame(475,()=>{
-  for(const q of [p,...w.others]){
+  for(const q of everybody()){
     const hide=q===p?p.hide:q.hide
     if(!hide||hide.peek||q.ride)continue
     const o=G.actors.get(q===p?'me':q.id),j=o?.body?.userData?.joints

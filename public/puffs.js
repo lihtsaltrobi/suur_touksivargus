@@ -11,7 +11,7 @@ import {now} from './season.js'
 import {today} from './weather.js'
 import {paving} from './surface.js'
 import {loose} from './road-surface.js'
-import {G,onFrame,onSetup,testApi,p,w,scene,camera,floor} from './game.js'
+import {G,onFrame,onSetup,testApi,p,w,scene,camera,floor,playerOf} from './game.js'
 
 const most=280,live=[],spare=[],paint=new T.Color(),m4=new T.Matrix4(),at=new T.Vector3(),size=new T.Vector3()
 const colours=Object.fromEntries(Object.entries(kinds).map(([k,v])=>[k,new T.Color(v.color)]))
@@ -90,7 +90,7 @@ onFrame(506,dt=>{
     }
     const snow=now.season==='winter',rain=today.snow?0:today.rain
     for(const [id,o] of G.actors){
-      const q=id==='me'?p:w.others.find(q=>q.id===id)
+      const q=playerOf(id)
       if(!q||q.ride||q.seat||q.bus||q.swimming||o.pose||q.room!=='city')continue
       const d=o.position.distanceTo(cam)
       if(d>far*.6)continue

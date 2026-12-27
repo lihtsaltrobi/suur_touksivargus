@@ -8,7 +8,7 @@ import {hulls} from './thing-rules.js'
 import {inside,floors} from './city.js'
 import * as sound from './sound.js'
 import {parking} from './rides.js'
-import {G,p,w,net,town,outside,camera,distance,floor,onFrame,onSetup,testApi,seldom} from './game.js'
+import {G,p,w,net,town,outside,camera,distance,floor,onFrame,onSetup,testApi,seldom,everybody} from './game.js'
 
 const held=new Map() // id → {s: where the trailer is, g: what is drawn}
 G.trailers=[]
@@ -17,7 +17,7 @@ function* pulling(){
     yield [c.id,c.type,c.color,c.actor.position,c.actor.rotation.y]
   for(const v of G.rides)if(tow[v.type]){const o=G.parked.get(v.id);if(o)yield ['ride:'+v.id,v.type,v.color,o.position,v.a]}
   for(const [id,{o,r}] of G.rolled)if(tow[r.type])yield ['ride:'+r.id,r.type,r.color,o.position,o.rotation.y,id==='me'] // B1809
-  for(const q of [p,...w.others])if(tow[q.ride]&&q.room==='city'){
+  for(const q of everybody())if(tow[q.ride]&&q.room==='city'){
     const o=G.actors.get(q===p?'me':q.id);if(o)yield [q===p?'ride:'+G.rideId:'p'+q.id,q.ride,q.color,o.position,o.rotation.y,q===p]
   }
 }

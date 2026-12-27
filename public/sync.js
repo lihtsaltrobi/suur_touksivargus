@@ -24,7 +24,7 @@ import {shards} from './glass-shards.js'
 import {skiing} from './ski.js'
 import {onHorse} from './riding-rules.js'
 import {saddle,ride as rideHorse} from './horse-rider.js' // B1800
-import {G,onFrame,onSetup,testApi,p,w,net,town,scene,slope,acts,copter,distance,cover,floor,camera} from './game.js'
+import {G,onFrame,onSetup,testApi,p,w,net,town,scene,slope,acts,copter,distance,cover,floor,camera,everybody} from './game.js'
 import {roadPitch} from './motion.js'
 import {pitching,climbing,above,standing} from './airborne-rules.js' // B1996
 import {foresee} from './ramming.js'
@@ -116,12 +116,13 @@ function put(o,v){
 const starsAt=2.95
 // B1052: without a snapshot track a figure chases the newest packet, 45 % of the gap per 60 Hz frame at any rate.
 const chaseRate=rateOf(.45)
+const online=new Set(),carrying=new Set()
 export function syncActors(dt){
-  const online=new Set()
+  online.clear();carrying.clear()
   frame=dt
   // B1765: the drivers with somebody behind them.
-  const carrying=new Set();for(const q of [p,...w.others]){const s=seatOf(q);if(s)carrying.add(s.with);if(q.hitch&&q.ride)carrying.add(q===p?net.id:q.id)}
-  for(const q of [p,...w.others]){
+  for(const q of everybody()){const s=seatOf(q);if(s)carrying.add(s.with);if(q.hitch&&q.ride)carrying.add(q===p?net.id:q.id)}
+  for(const q of everybody()){
     const id=q===p?'me':q.id
     online.add(id)
     let o=actors.get(id)
@@ -290,7 +291,7 @@ export function syncActors(dt){
     actors.delete(id)
   }
   // Passengers sit in the driver's interpolated vehicle on every client.
-  for(const q of [p,...w.others]){
+  for(const q of everybody()){
     const s=seatOf(q),d=s&&(s.with===net.id?p:w.others.find(u=>u.id===s.with))
     // B1809: in a car the driver jumped out of, as long as it rolls on.
     const left=d&&(s.roll||!d.ride)?G.rolled.get(d===p?'me':d.id):null

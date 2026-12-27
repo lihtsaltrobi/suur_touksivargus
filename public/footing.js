@@ -4,16 +4,16 @@
 import {surfaceAt} from './surface.js'
 import {today} from './weather.js'
 import {footing,toward,paceOf,lay} from './footing-rules.js'
-import {G,onFrame,p,w,net,testApi} from './game.js'
+import {G,onFrame,p,w,net,testApi,playerOf} from './game.js'
 
 const state=new WeakMap(),every=.15
 let forced=null
 const off=q=>!q||q.ride||q.seat||q.swimming||q.climb||q.hang||q.dead>0||q.fall&&net.now()-q.fall<1650||q.bench||q.stand||q.act
 onFrame(471,dt=>{
   if(!(dt>0))return
-  const city=!w.game&&p.room==='city',others=new Map(w.others.map(q=>[q.id,q]))
+  const city=!w.game&&p.room==='city'
   for(const [id,o] of G.actors){
-    const q=id==='me'?p:others.get(id)
+    const q=playerOf(id)
     let s=state.get(o)
     if(!s)state.set(o,s={kind:null,w:0,at:0,way:null})
     const on=city&&!off(q)&&q.room!=='interior'

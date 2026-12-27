@@ -7,7 +7,7 @@ import {fits} from './phone-view-rules.js'
 import {setHead} from './head-turn-rules.js'
 import {lay} from './hand-place-rules.js'
 import {hand as palm} from './guns.js'
-import {G,onFrame,testApi,p,w,net,camera,phoneApp} from './game.js'
+import {G,onFrame,testApi,p,w,net,camera,phoneApp,playerOf} from './game.js'
 
 onFrame(466,()=>{p.phone=phoneApp.open&&!w.game&&!G.indoor?.seat&&fits(p,net.clock())||undefined}) // after the umbrella (465)
 
@@ -53,7 +53,7 @@ function draw(id,o,q,dt){
 onFrame(476.5,dt=>{
   if(!w.game){
     for(const [id,o] of G.actors){
-      const q=id==='me'?p:w.others.find(x=>x.id===id)
+      const q=playerOf(id)
       if(q&&(q.phone||list.has(id)))draw(id,o,q,dt)
     }
   }
