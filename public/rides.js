@@ -507,16 +507,18 @@ export function battered(p,impact){
 // picture. A step and the longest lorry reach well under REACH metres.
 const REACH=40,met=[],stops=[]
 function meets(traffic,air){
-  met.length=0
-  for(const v of standingRides())if(Math.abs(v.x-p.x)<REACH&&Math.abs(v.z-p.z)<REACH&&(!air||Math.abs((parked.get(v.id)?.position.y??p.y)-p.y)<1.6))met.push(v)
-  for(const v of traffic)met.push(v)
+  let n=0 // B1982: written over, not emptied first: an emptied list gives its memory away and grows again in every step
+  for(const v of standingRides())if(Math.abs(v.x-p.x)<REACH&&Math.abs(v.z-p.z)<REACH&&(!air||Math.abs((parked.get(v.id)?.position.y??p.y)-p.y)<1.6))met[n++]=v
+  for(const v of traffic)met[n++]=v
+  met.length=n
   return met
 }
 function solids(){
   if(!G.props.length)return G.walls
-  stops.length=0
-  for(const b of G.walls)stops.push(b)
-  for(const b of G.props)stops.push(b)
+  let n=0
+  for(const b of G.walls)stops[n++]=b
+  for(const b of G.props)stops[n++]=b
+  stops.length=n
   return stops
 }
 export function ride(dt,forward,steer,brake){

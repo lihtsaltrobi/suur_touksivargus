@@ -37,7 +37,10 @@ export function around(houses,ax,az,bx,bz,most=bendFull,out=.6){
   const d=Math.hypot(bx-ax,bz-az),tries=[]
   for(const h of houses){
     const [mx,mz]=middle(h)
-    for(const [x,z] of h.line){
+    for(let k=0;k<h.line.length;k++){
+      const x=h.line[k][0],z=h.line[k][1]
+      // B1982: this corner's way is at least that of the wall's own corner less twice what it stands out; most are far too long.
+      if(Math.sqrt((x-ax)*(x-ax)+(z-az)*(z-az))+Math.sqrt((bx-x)*(bx-x)+(bz-z)*(bz-z))-d>most+out*2+1e-6)continue
       const ux=x-mx,uz=z-mz,l=Math.hypot(ux,uz)||1,cx=x+ux/l*out,cz=z+uz/l*out
       const detour=Math.hypot(cx-ax,cz-az)+Math.hypot(bx-cx,bz-cz)-d
       if(detour<=most)tries.push([detour,cx,cz])

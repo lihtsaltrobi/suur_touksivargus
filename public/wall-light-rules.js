@@ -25,7 +25,7 @@ export function view(d,r,length,height){
 }
 const inside=(line,x,z)=>{
   let c=false
-  for(let i=0,j=line.length-1;i<line.length;j=i++){const [ax,az]=line[i],[bx,bz]=line[j];if(az>z!==bz>z&&x<(bx-ax)*(z-az)/(bz-az)+ax)c=!c}
+  for(let i=0,j=line.length-1;i<line.length;j=i++){const p=line[i],q=line[j],az=p[1],bz=q[1];if(az>z!==bz>z&&x<(q[0]-p[0])*(z-az)/(bz-az)+p[0])c=!c}
   return c
 }
 // Does a house stand between the point and the sun? way: the unit way to the sun.
@@ -46,6 +46,36 @@ export function shaded(list,x,y,z,way){
   }
   return false
 }
+// How much of a stretch of wall the sun reaches: it is asked at three heights.
+function sunOn(seen,cx,cz,nx,nz,low,high,way){
+  const x=cx+nx*.3,z=cz+nz*.3;let sun=0
+  if(!shaded(seen,x,low+high*.2,z,way))sun+=1/3
+  if(!shaded(seen,x,low+high*.5,z,way))sun+=1/3
+  if(!shaded(seen,x,low+high*.8,z,way))sun+=1/3
+  return sun
+}
+// The light of a stretch of wall about cx,cz into the cells round it. B1982: a function of its own: in the generator below every
+// number of these cells was made an object, 11 MB in 670 m of driving.
+function spread(sum,x0,z0,cx,cz,nx,nz,length,high,line,top,rgb,sun,face){
+  const red=rgb[0],green=rgb[1],blue=rgb[2]
+  const i0=Math.max(0,Math.ceil((cx-x0-WALL.reach)/CELL-.5)),i1=Math.min(SIZE-1,Math.floor((cx-x0+WALL.reach)/CELL-.5))
+  const j0=Math.max(0,Math.ceil((cz-z0-WALL.reach)/CELL-.5)),j1=Math.min(SIZE-1,Math.floor((cz-z0+WALL.reach)/CELL-.5))
+  for(let j=j0;j<=j1;j++)for(let q=i0;q<=i1;q++){
+    const x=x0+(q+.5)*CELL,z=z0+(j+.5)*CELL,dx=x-cx,dz=z-cz,d=dx*nx+dz*nz
+    if(d<-WALL.behind||d<0&&!inside(line,x,z))continue
+    const v=view(d,Math.hypot(dx,dz),length,high)*sun*face,o=(j*SIZE+q)*5
+    sum[o]+=red*v;sum[o+1]+=green*v;sum[o+2]+=blue*v
+    sum[o+3]+=v*top;sum[o+4]+=v
+  }
+}
+const turnOf=line=>{let area=0;for(let k=0,n=line.length;k<n;k++){const p=line[k],q=line[(k+1)%n];area+=p[0]*q[1]-q[0]*p[1]}return area>0?1:-1}
+function bytes(sum,out,base){
+  for(let i=0;i<SIZE*SIZE;i++){
+    const o=i*5,v=sum[o+4]
+    for(let c=0;c<3;c++)out[i*4+c]=Math.round(255*Math.sqrt(Math.min(1,sum[o+c])))
+    out[i*4+3]=v>0?Math.round(255*Math.max(0,Math.min(1,(sum[o+3]/v-base)/TALL))):0
+  }
+}
 // The map into out (SIZE*SIZE*4 bytes): rgb the square root of the light for a sun of 1, alpha the top of the walls it
 // comes from over base. at: {x, z, way, base}. A generator: it yields after every few walls.
 export function* light(list,at,out,sum=new Float32Array(SIZE*SIZE*5)){
@@ -59,8 +89,7 @@ export function* light(list,at,out,sum=new Float32Array(SIZE*SIZE*5)){
   for(const b of near){
     const line=b.line,n=line.length,rgb=colourOf(b.face),low=b.face?.y??b.h-8,high=Math.min(b.h-low,WALL.high)
     if(!(high>1))continue
-    let area=0;for(let k=0;k<n;k++){const p=line[k],q=line[(k+1)%n];area+=p[0]*q[1]-q[0]*p[1]}
-    const turn=area>0?1:-1
+    const turn=turnOf(line)
     for(let k=0;k<n;k++){
       const [ax,az]=line[k],[bx,bz]=line[(k+1)%n],ex=bx-ax,ez=bz-az,len=Math.hypot(ex,ez)
       if(len<.4)continue
@@ -70,27 +99,15 @@ export function* light(list,at,out,sum=new Float32Array(SIZE*SIZE*5)){
       for(let i=0;i<parts;i++){
         const s=(i+.5)/parts,cx=ax+ex*s,cz=az+ez*s
         if(Math.abs(cx-at.x)>span||Math.abs(cz-at.z)>span)continue
-        let sun=0;for(const f of [.2,.5,.8])if(!shaded(seen,cx+nx*.3,low+high*f,cz+nz*.3,way))sun+=1/3
+        const sun=sunOn(seen,cx,cz,nx,nz,low,high,way)
         if(++done%2===0)yield
         if(!sun)continue
-        const i0=Math.max(0,Math.ceil((cx-x0-WALL.reach)/CELL-.5)),i1=Math.min(SIZE-1,Math.floor((cx-x0+WALL.reach)/CELL-.5))
-        const j0=Math.max(0,Math.ceil((cz-z0-WALL.reach)/CELL-.5)),j1=Math.min(SIZE-1,Math.floor((cz-z0+WALL.reach)/CELL-.5))
-        for(let j=j0;j<=j1;j++)for(let q=i0;q<=i1;q++){
-          const x=x0+(q+.5)*CELL,z=z0+(j+.5)*CELL,dx=x-cx,dz=z-cz,d=dx*nx+dz*nz
-          if(d<-WALL.behind||d<0&&!inside(line,x,z))continue
-          const v=view(d,Math.hypot(dx,dz),length,high)*sun*face,o=(j*SIZE+q)*5
-          for(let c=0;c<3;c++)sum[o+c]+=rgb[c]*v
-          sum[o+3]+=v*b.h;sum[o+4]+=v
-        }
+        spread(sum,x0,z0,cx,cz,nx,nz,length,high,line,b.h,rgb,sun,face)
       }
     }
   }
   yield
-  for(let i=0;i<SIZE*SIZE;i++){
-    const o=i*5,v=sum[o+4]
-    for(let c=0;c<3;c++)out[i*4+c]=Math.round(255*Math.sqrt(Math.min(1,sum[o+c])))
-    out[i*4+3]=v>0?Math.round(255*Math.max(0,Math.min(1,(sum[o+3]/v-at.base)/TALL))):0
-  }
+  bytes(sum,out,at.base)
 }
 // The last map as the new one's cells see it (a: its corner, b: the new one's), so that one fades into the other.
 export function shifted(from,a,b,out){
