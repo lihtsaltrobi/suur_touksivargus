@@ -171,8 +171,8 @@ export function* market(t,solid,now=Date.now()){
     const p=tops[a],end=b==='T'?[c.x+(p[0]-c.x)*.17,c.y+7.4,c.z+(p[2]-c.z)*.17]:tops[b],long=Math.hypot(end[0]-p[0],end[1]-p[1],end[2]-p[2]),n=Math.max(4,Math.round(long/.45)),sag=long*.055
     const at=u=>[p[0]+(end[0]-p[0])*u,p[1]+(end[1]-p[1])*u-Math.sin(Math.PI*u)*sag,p[2]+(end[2]-p[2])*u],e=.012
     for(let i=1;i<n;i++){const q=at(i/n);lamps.push([q[0],q[1]-.06,q[2],1.05,0])}
-    const steps=Math.max(6,Math.round(n/3))
-    for(let i=0;i<steps;i++){const [x,y,z]=at(i/steps),[u,v,w]=at((i+1)/steps);for(const s of [1,-1])wire.push(...(s>0?[x,y-e,z,u,v-e,w,u,v+e,w, x,y-e,z,u,v+e,w,x,y+e,z]:[u,v-e,w,x,y-e,z,x,y+e,z, u,v-e,w,x,y+e,z,u,v+e,w]))}
+    const bits=Math.max(6,Math.round(n/3))
+    for(let i=0;i<bits;i++){const [x,y,z]=at(i/bits),[u,v,w]=at((i+1)/bits);for(const s of [1,-1])wire.push(...(s>0?[x,y-e,z,u,v-e,w,u,v+e,w, x,y-e,z,u,v+e,w,x,y+e,z]:[u,v-e,w,x,y-e,z,x,y+e,z, u,v-e,w,x,y+e,z,u,v+e,w]))}
   }
   yield* put(fine,[['iron',new Float32Array(wire)]],{x:0,y:0,z:0,a:0})
   yield

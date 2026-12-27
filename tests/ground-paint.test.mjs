@@ -87,5 +87,6 @@ test('B1714 a tile paints its ground from the cover, a map of its own freed with
   let freed=0
   map.addEventListener('dispose',()=>freed++)
   step(90000)
+  for(let i=0;i<500&&!freed;i++)step(90000) // B1982: a little a picture (prims-art.js clearing())
   assert.equal(freed,1)
 })
