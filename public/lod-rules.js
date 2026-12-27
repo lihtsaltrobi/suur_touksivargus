@@ -101,5 +101,10 @@ export function restTurns(ms,was=0){
   const n=k=>Math.max(1,Math.min(RESTS+1,Math.ceil(REST[0]*1000/(ms*k))))
   return was&&was>=n(1.16)&&was<=n(1)?was:n(1)
 }
+// B1982: a walker's way round the houses costs more than all else the traffic does in a picture (some 3 ms of a console's time), and is
+// looked for again whenever houses near it come. It can wait while the walker's street (x,z) is over LATER metres from the
+// player (px,pz) and out of the picture (seen(x,z)): many a one is never come near to.
+export const LATER=200
+export const planLater=(x,z,px,pz,seen)=>px!==undefined&&(x-px)*(x-px)+(z-pz)*(z-pz)>LATER*LATER&&!seen(x,z)
 // How often (ms) the prompts are looked for (main.js): a little oftener than the HUD shows them (every 90 ms).
 export const promptEvery=(level,slow=false)=>slow?85:level>=2?80:50

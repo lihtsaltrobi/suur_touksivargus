@@ -88,3 +88,8 @@ test('B1982: a car looking a picture later is not in its own way when it changes
   assert.equal(scanLane(out,me,3,{}).back,Infinity);assert.equal(sideBlocked(out,me,1),false)
   assert.ok(scanLane(out,{...me,seat:8},3,{}).back<Infinity,'another one there is')
 })
+test('B1982: a walker\'s way is looked for at once near by or in the picture, and later while its street is far off behind',async()=>{
+  const {planLater,LATER}=await import('../public/lod-rules.js'),no=()=>false,yes=()=>true
+  assert.equal(planLater(0,0,LATER+1,0,no),true);assert.equal(planLater(0,0,LATER+1,0,yes),false);assert.equal(planLater(0,0,LATER-1,0,no),false)
+  assert.equal(planLater(0,0,undefined,undefined,no),false,'no player yet')
+})

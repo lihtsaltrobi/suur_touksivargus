@@ -42,7 +42,7 @@ import {walkers as crowdOn,busy as tileBusy,finn as finnish,dress as finnLook,in
 import {spot as busyAt,peak,walkersFor,extraFor} from './throng-rules.js'
 import {crowd} from './throng.js'
 import {G} from './game.js'
-import {rests,RESTFAR} from './lod-rules.js'
+import {planLater,rests,RESTFAR} from './lod-rules.js'
 import {archLot,place as archSite} from './song-arch.js'
 import {covered} from './balta.js'
 import {stub} from './loco.js'
@@ -145,6 +145,7 @@ function* along(t,street,heightAt,stolen,fallen,walls,watched){
     asks.length=coming.length=0
   }
   let finding=null
+  const home={x:0,z:0},seen=(x,z)=>{home.x=x;home.z=z;return watched(home)},puts=(at,px,pz)=>planLater(at[0],at[1],px,pz,seen) // B1982
   const mupoNext=patrols(t.x,t.z) // B1463
   yield // B1730: the network, the lights and the signs are each a step: together they took up to 17 ms
   // B1192: the lights of the tile's busy junctions, their stop lines on the ground (jams.js puts them up at red).
@@ -372,7 +373,7 @@ function* along(t,street,heightAt,stolen,fallen,walls,watched){
             // B1475: indoors at this hour (throng.js): off the map, its route and its clock run on.
             if(walk&&rec.on===false&&!rec.talking){if(!away){away=rec.hid=true;actor.visible=false;actor.position.set(5e5,-60,0)}return OFF}
             if(away){away=rec.hid=false;actor.visible=!!path}
-            if(walk&&planned!==walls.version&&walls.left>0&&!rec.talking){ // B1837: looked at only while a turn is left
+            if(walk&&planned!==walls.version&&walls.left>0&&!rec.talking&&(path&&actor.userData.unseen!==true||!puts(rec.at,px,pz))){ // B1837: looked at only while a turn is left
               if(!walls.stale(legs,planned))planned=walls.version
               else if(walls.turn()){plan();actor.visible=!!path}
             }
@@ -582,8 +583,9 @@ function* along(t,street,heightAt,stolen,fallen,walls,watched){
               // B1475: indoors with its walker.
               if(rec.on===false){if(!gone){gone=true;pet.visible=false;pet.position.set(5e5,-60,0)}return OFF}
               if(gone){gone=false;pet.visible=!!trail}
-              if(known!==walls.version&&walls.left>0&&!walls.stale(legs,known))known=walls.version
-              if(known!==walls.version&&walls.turn()){
+              const later=known!==walls.version&&walls.left>0&&!(trail&&pet.userData.unseen!==true)&&puts(rec.at,px,pz)
+              if(!later&&known!==walls.version&&walls.left>0&&!walls.stale(legs,known))known=walls.version
+              if(!later&&known!==walls.version&&walls.turn()){
                 known=walls.version;const o={wall:walls.along(legs),crossings:t.crossWalks,onRoad:surface.under},way=walking.plan(legs,{...o,extra:1.1})||walking.plan(legs,{...o,extra:.2})
                 trail=way&&sampler(way,pace);pet.visible=!!trail
               }
