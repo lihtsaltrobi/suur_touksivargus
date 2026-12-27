@@ -4,7 +4,7 @@
 import {blockers} from './occlusion.js'
 import {T} from './art.js'
 import {tileJoin} from './tile-join.js'
-import {hold} from './freeze.js'
+import {hold,spots,spotOf} from './freeze.js'
 import {cullEffects} from './effect-view.js'
 import {standIns} from './throng-art.js'
 import {share as walkerShare} from './throng-rules.js'
@@ -158,9 +158,9 @@ function sheetOf(g){
     if(!s.waits.length)s.left=0
   }
   if(s&&s.n===kids.length&&s.end===end&&s.left-->0)return s
-  if(!s)sheets.set(g,s={n:0,end:null,left:0,open:false,all:[],joins:[],layers:[],waits:[],box:new T.Box3()})
+  if(!s)sheets.set(g,s={n:0,end:null,left:0,open:false,all:[],joins:[],layers:[],waits:[],seats:null,kits:null,box:new T.Box3()})
   const was=s.layers
-  s.n=kids.length;s.end=end;s.left=SHEET+(kids.length&15);s.open=false;s.all=[];s.joins=[];s.layers=[];s.waits.length=0;s.box.makeEmpty()
+  s.n=kids.length;s.end=end;s.left=SHEET+(kids.length&15);s.open=false;s.seats=s.kits=null;s.all=[];s.joins=[];s.layers=[];s.waits.length=0;s.box.makeEmpty()
   const measure=o=>{
     if(o.isLight||o.isSprite&&(!o.frustumCulled||!o.material.sizeAttenuation)||(o.isMesh||o.isLine||o.isPoints)&&!o.frustumCulled)s.open=true
     // A place's name over its door: it turns to the camera round its middle, no wider than its scale. It kept its whole tile.
@@ -186,13 +186,31 @@ function sheetOf(g){
 }
 const box=new T.Box3()
 let measured=-1
+// B1982: the houses' 3D parts, two thirds of a square's instances: never moved, and most of them too far off to be drawn. Where they
+// stand is copied when the sheet is made, and those too far are only written down by their number (dim) for whoever lists what is drawn
+// (freeze.js spots, WebGPU: draw-list.js, nearcast.js): turning each off and on again fetched them all three times a picture.
+const kitsOf=s=>{
+  const list=s.all.filter(o=>o.userData.facadeKit&&!o.userData.join&&!o.userData.treeRange),at=new Float64Array(list.length*4),seats=new Int32Array(list.length)
+  list.forEach((o,i)=>{if(!o.boundingSphere)o.computeBoundingSphere();const {center:c,radius}=o.boundingSphere;at[i*4]=c.x;at[i*4+1]=c.y;at[i*4+2]=c.z;at[i*4+3]=radius;seats[i]=spotOf(o)})
+  return {at,seats,rest:s.all.filter(o=>!list.includes(o))}
+}
+let dim=new Int32Array(1024),dims=0
+function dimmed({at,seats},far){
+  const {x:cx,y:cy,z:cz}=camera.position
+  if(dims+seats.length>dim.length){const more=new Int32Array((dims+seats.length)*2);more.set(dim);dim=more}
+  for(let i=0,k=0;i<seats.length;i++,k+=4){
+    const x=at[k]-cx,y=at[k+1]-cy,z=at[k+2]-cz,r=at[k+3]
+    if(Math.sqrt(x*x+y*y+z*z)-r>kitRange||x*way.x+y*way.y+z*way.z-r>far)dim[dims++]=seats[i]
+  }
+}
 function fogged(t,far){
   if(!t.g?.visible)return
   let list=t.g.children
   const s=sheetOf(t.g)
   if(!s.open&&!view.intersectsBox(s.box)&&!light.intersectsBox(s.box)){put.push(t.g);gone++;list=s.joins}
   else{
-    list=s.all
+    if(isWebGPU(renderer)&&spots.on){const q=s.kits??=kitsOf(s);dimmed(q,far);list=q.rest}
+    else list=s.all
     if(G.quality>=2)for(const q of s.layers){
       const d=off(q.center)-q.radius,to=layerRange(q.list,G.quality)
       q.out=d>to+(q.out?-3:3)
@@ -422,7 +440,7 @@ function farOnes(){
 }
 onSetup(farOnes)
 function make(){
-  hidden.length=kids.length=simple.length=misty.length=quarters.length=joined.length=fading.length=put.length=counted=occluded=left=gone=0
+  hidden.length=kids.length=simple.length=misty.length=quarters.length=joined.length=fading.length=put.length=counted=occluded=left=gone=dims=0
   farOnes()
   figures.clear();umbrellas.clear();cars.clear()
   if(!w.game){
@@ -459,15 +477,24 @@ export function show(render){
   if(!holds(planned)){if(planned)unveil();make()}
   planned=null
   const unready=prepare()
-  for(const actor of hidden)actor.children=none
+  spots.turn++
+  for(const actor of hidden){actor.children=none;if(actor.spot!==undefined&&!actor.userData.far)spots.gone[actor.spot]=spots.turn}
   for(let i=0;i<simple.length;i+=3){simple[i].children=simple[i+2];simple[i].matrixWorldNeedsUpdate=true}
   for(let i=0;i<fading.length;i+=2){starts[i>>1]=undo.length;fadeActor(fading[i],fading[i+1],undo)}
   if(fading.length)fadeReady()
   for(const {o} of unready)o.visible=false
-  for(const g of put){away.set(g,g.children);g.children=none}
+  for(const g of put){
+    away.set(g,g.children);g.children=none
+    // B1982: the list of the picture need not ask any of them (draw-list.js): in numbers, without fetching one.
+    const s=sheets.get(g),seats=s.seats??=Int32Array.from(s.all,spotOf);for(let i=0;i<seats.length;i++)spots.gone[seats[i]]=spots.turn
+  }
+  for(let i=0;i<dims;i++)spots.gone[dim[i]]=-spots.turn // (in no map of the sun's either)
+  for(const o of misty)if(o.isInstancedMesh)spots.gone[spotOf(o)]=spots.turn
+  for(const o of quarters)spots.gone[spotOf(o)]=spots.turn
   if(!w.game)beginTiny(G.quality,camera,tall)
   try{render()}finally{
     endTiny();wholeScene() // B1982: also when the picture failed half-way
+    spots.turn++ // they get their parts back: the walk is to look at them again
     for(const [g,list] of away)g.children=list
     away.clear()
     restore(undo)
@@ -480,4 +507,4 @@ export function show(render){
     if(cut.open&&cut.rest)planned=sight;else unveil() // B1982: the rest of the picture goes by the same plan
   }
 }
-export const counts=()=>({all:counted,occluded,hidden:hidden.length,fogged:misty.length,waiting:waiting.length,people:left,tiles:gone,joined:join.stats})
+export const counts=()=>({all:counted,occluded,hidden:hidden.length,fogged:misty.length+dims,waiting:waiting.length,people:left,tiles:gone,joined:join.stats})

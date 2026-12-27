@@ -13,6 +13,7 @@
 // B1805: the same walk lists what stands still and may cast into the far map (far: {o, radius}, shown or not), so the
 // cheap far map of the lower tiers needs no walk of its own (2.4 ms at each drawing).
 import {T} from './art.js'
+import {spots,spotOf,SEEN,KIDS} from './freeze.js'
 import {away} from './put-away.js'
 import {nearList as rule,regather,ball,split,caster,cheapLeast} from './shadow-rules.js'
 
@@ -95,18 +96,21 @@ export function nearCasters(scene){
   // The moving things a group holds: of a still one those that move, of a moving one all.
   function hold(o,all){
     let h=holding.get(o)
-    if(!h){h={o,all,n:0,end:null,kids:[]};holding.set(o,h);holders.push(h)}
+    if(!h){h={o,all,n:0,end:null,kids:[],seats:[],reach:[]};holding.set(o,h);holders.push(h)}
     fill(h)
   }
   function fill(h){
     const list=h.o.children
-    h.kids.length=0;h.n=list.length;h.end=list[list.length-1]
+    h.kids.length=h.seats.length=h.reach.length=0;h.n=list.length;h.end=list[list.length-1]
     for(const c of list){
       if(!h.all&&!c.matrixAutoUpdate)continue
       const known=seen.get(c)
       const far=known>=0&&stats.gathers-measured.get(c)<rule.again?known:farthest(c)
       if(split(rule,far,draws(c)))hold(c,true)
-      else h.kids.push(c)
+      else{
+        // B1982: its place in the matrix walk's table (freeze.js spots); not of one that draws itself, whose shape may be swapped.
+        h.kids.push(c);h.seats.push(h.all||draws(c)?-1:spotOf(c));h.reach.push(far)
+      }
     }
   }
   // Instances that stand still but out of the larger box: their ball as it was, so a change to them (more instances,
@@ -168,7 +172,7 @@ export function nearCasters(scene){
       if(hits(w.o)){still.push(w.o);watched[i]=watched[watched.length-1];watched.pop();i--}
       else{const s=w.o.boundingSphere;w.s=s;w.x=s?.center.x;w.y=s?.center.y;w.z=s?.center.z;w.r=s?.radius}
     }
-    if(standing)for(let i=0;i<still.length;i++)if(shown(still[i],scene))out[n++]=still[i]
+    if(standing)for(let i=0;i<still.length;i++){const o=still[i];if(shown(o,scene)&&(o.spot===undefined||spots.gone[o.spot]!==-spots.turn))out[n++]=o}
     stats.shown=n
     const to=moving||out;let m=moving?0:n
     let movers=0,always=0
@@ -177,17 +181,29 @@ export function nearCasters(scene){
       // three.js adds at the end: a group whose length or last child changed, or that lost one of its moving things,
       // is looked into again.
       const list=h.o.children
-      let fresh=list.length===h.n&&list[list.length-1]===h.end
-      if(fresh)for(const k of h.kids)if(k.parent!==h.o){fresh=false;break}
+      let fresh=!h.o.crowds&&list.length===h.n&&list[list.length-1]===h.end
+      // (Whether each still hangs here is in the table, but for those the walk has not written.)
+      if(fresh)for(let i=0;i<h.kids.length;i++){const s=h.seats[i];if((s>=0&&spots.at[s]===spots.now?spots.home[s]:h.kids[i].parent)!==h.o){fresh=false;break}}
       if(!fresh)fill(h)
-      for(const k of h.kids){
+      for(let i=0;i<h.kids.length;i++){
+        const s=h.seats[i]
+        if(s>=0&&spots.on&&spots.at[s]===spots.now){
+          if((spots.is[s]&(SEEN|KIDS))!==(SEEN|KIDS))continue
+          const r=h.reach[i]
+          if(r>=0&&r!==Infinity){
+            ballOf.center.set(spots.x[s],spots.y[s],spots.z[s]);ballOf.radius=ball(rule,r)
+            if(!frustum.intersectsSphere(ballOf)){movers++;continue}
+          }
+        }
+        const k=h.kids[i]
         if(!k.visible)continue
         // A group with nothing in it draws nothing (an actor unseen.js has put away for this frame).
         const self=draws(k)
         if(!self&&!k.children.length)continue
         movers++
         const known=seen.get(k)
-        const r=ball(rule,known===undefined||known<0||self&&shape.get(k)!==k.geometry?farthest(k):known)
+        const reach=known===undefined||known<0||self&&shape.get(k)!==k.geometry?farthest(k):known,r=ball(rule,reach)
+        h.reach[i]=reach
         if(r!==Infinity){
           ballOf.center.setFromMatrixPosition(k.matrixWorld);ballOf.radius=r
           if(!frustum.intersectsSphere(ballOf))continue

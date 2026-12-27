@@ -73,7 +73,7 @@ testApi({frozen:check})
 // B1982: while tiles were built, and as long as a see-through ghost was about, the whole scene was walked for every picture, and
 // else every WHOLEth picture took as much longer. Now what is new or made again (late) is walked by itself at once, and
 // the look at all the rest (sweep) goes on a part at a time, so that it is round in WHOLE pictures.
-let live=[],below=[],known=new Set() // known: what is in live
+let live=[],below=[],seats=[],placed=null,known=new Set() // known: what is in live
 const WHOLE=16,MOST=500,late=[],joined=[] // joined: those that were put in: they had no place in the world before
 // turned: goes up when a kept thing may have another place in the world.
 export const walks={hide:true,full:0,listed:0,live:0,made:0,naps:0,rests:0,turned:0,late:0,sweeps:0}
@@ -87,13 +87,38 @@ export const layout={version:0,added:[]}
 // Something that moves, far off and out of the picture (draw-list.js): it is placed itself, its parts now and then only.
 // B1674: dozers: how many, so that nobody is asked when nobody dozes.
 let dozers=0
-export function sleep(o,yes){if(yes!==(o.dozing===true)){o.dozing=yes;dozers+=yes?1:-1}}
+export const sleep=(o,yes)=>spots.sleep(spotOf(o),yes)
 // Likewise an actor so far off that unseen.js has put away (nothing of it is drawn). While it is, and while one dozes, its own place
 // is made in every LAG-th picture: at a car's speed that is less than the metre draw-list.js allows for. Not of one whose stand-in is
 // drawn (userData.far): that and its lamps (far-cars.js, lamps.js) go by its place.
 const LAG=4
 // It dozes no more: when it is given its parts back they are placed at once.
-export function laze(o,yes){o.lazing=yes;sleep(o,false)}
+export const laze=(o,yes)=>spots.laze(spotOf(o),yes)
+// B1982: what the picture's parts ask of every moving thing (the matrix walk, the sun's maps, the list of the picture: some 500 things,
+// of which 50 to 100 are drawn), side by side in plain numbers. The walk writes them as it goes by each, right before the others ask, so
+// that only what may be drawn is looked at itself: fetching a thing costs more than all that is worked out about it.
+// at: the walk that wrote it last (now: the last one); home: what it hung on; gone: the picture unseen.js put it away in
+// (turn; -turn: it casts no shadow either). on: for a comparison in one page.
+export const SEEN=1,KIDS=2,AWAY=4
+const DOZES=1,LAZES=2
+export const spots={on:true,now:1,turn:1,n:0,x:new Float64Array(2048),y:new Float64Array(2048),z:new Float64Array(2048),is:new Uint8Array(2048),rest:new Uint8Array(2048),at:new Int32Array(2048),gone:new Int32Array(2048),home:[],
+  sleep(s,yes){const r=this.rest[s];if(yes!==((r&DOZES)!==0)){this.rest[s]=r^DOZES;dozers+=yes?1:-1}},
+  laze(s,yes){this.sleep(s,false);this.rest[s]=yes?LAZES:0},
+}
+export function spotOf(o){
+  if(o.spot!==undefined)return o.spot
+  const s=o.spot=spots.n++
+  if(s>=spots.is.length)for(const k of ['x','y','z','is','rest','at','gone']){const was=spots[k];spots[k]=new was.constructor(was.length*2);spots[k].set(was)}
+  spots.home[s]=null
+  return s
+}
+function write(o,s){
+  const list=o.children,e=o.matrixWorld.elements
+  spots.is[s]=(o.visible?SEEN:0)|(list.length?KIDS:0)|(list===none?AWAY:0)
+  spots.x[s]=e[12];spots.y[s]=e[13];spots.z[s]=e[14]
+  if(spots.home[s]!==o.parent)spots.home[s]=o.parent
+  spots.at[s]=spots.now
+}
 function nap(o){
   if(!o.parent)return // taken out of the city since the list was made
   if(o.updateMatrixWorld!==updateMatrixWorld){o.updateMatrixWorld(false);return}
@@ -220,25 +245,31 @@ export function listed(root){
   top=root;stale=true
   root.updateMatrixWorld=function(force){
     if(force||stale||this.matrixAutoUpdate||this.matrixWorldNeedsUpdate){
-      stale=false;walks.full++;walks.turned++
+      stale=false;walks.full++;walks.turned++;spots.now++ // nothing is written on this walk, so nobody goes by the last one's
       live=[];below=[];known.clear();late.length=joined.length=stack.length=0;find(this);walks.live=live.length;size=Math.max(size,3000);begin(this)
       return walk.call(this,force)
     }
-    walks.listed++
+    walks.listed++;spots.now++
     if(joined.length)follow(joined,false)
     if(late.length)follow(late,true)
     sweep(this)
     const turn=walks.listed%wake,lag=walks.listed%LAG,round=walks.listed%RESTS
+    if(placed!==live){placed=live;seats=live.map(spotOf)}else for(let i=seats.length;i<live.length;i++)seats.push(spotOf(live[i])) // what follow() found
     for(let i=0;i<live.length;i++){
       const o=live[i]
-      if(below[i]&&i%RESTS!==round)continue
+      const s=seats[i]
+      if(below[i]&&i%RESTS!==round){if(spots.gone[s]===spots.turn&&spots.is[s]&AWAY)spots.at[s]=spots.now;else write(o,s);continue}
       if(i%wake!==turn){
-        const naps=dozers&&o.dozing===true||hidden(o)
-        if(walks.hide&&i%LAG!==lag&&!o.userData.far&&(naps||o.lazing===true&&o.children===none)){walks.rests++;continue}
-        if(naps){walks.naps++;nap(o);below[i]=o.position.y<BELOW;continue}
+        const off=walks.hide&&i%LAG!==lag
+        // Put away for this picture too, and it was when it was written last: nothing of it is looked at.
+        if(off&&spots.rest[s]&LAZES&&spots.gone[s]===spots.turn&&spots.is[s]&AWAY){walks.rests++;spots.at[s]=spots.now;continue}
+        const naps=dozers&&(spots.rest[s]&DOZES)!==0||hidden(o)
+        if(off&&!o.userData.far&&(naps||spots.rest[s]&LAZES&&o.children===none)){walks.rests++;write(o,s);continue}
+        if(naps){walks.naps++;nap(o);below[i]=o.position.y<BELOW;write(o,s);continue}
       }
       step(o,false)
       below[i]=o.position.y<BELOW
+      write(o,s)
     }
   }
   return root

@@ -12,7 +12,7 @@
 import {T} from './art.js'
 import './measure.js' // before the measuring is watched below
 import {G,canvas,onSetup,renderer,scene,testApi} from './game.js'
-import {layout,sleep,laze,walks} from './freeze.js'
+import {layout,walks,spots,spotOf,SEEN,KIDS,AWAY} from './freeze.js'
 import {away,none} from './put-away.js'
 import {isWebGPU} from './renderer-rules.js'
 import {cut} from './slices.js'
@@ -56,7 +56,7 @@ function sort(c,to){
   return kids.length>0
 }
 const list=()=>({all:[],what:[],parents:[],inside:new Set(),stack:[],looked:0})
-function use(to){({all,what,parents,inside}=to);marks=[];balled=-1;stats.all=all.length;if(balls.length<all.length*4)balls=new Float64Array(all.length*5)}
+function use(to){({all,what,parents,inside}=to);marks=[];seat=[];holder=[];holders=[];holderOf=new Map();balled=-1;stats.all=all.length;if(balls.length<all.length*4)balls=new Float64Array(all.length*5)}
 let coming=null,size=3000 // the list that is being made for later, and how many things the last one looked at
 function go(to,n){
   const {stack}=to
@@ -151,6 +151,13 @@ function shown(o,parent){
   for(;o;o=o.parent){if(!o.visible)return false;if(o===scene)return true}
   return false
 }
+// B1982: of a moving thing its place in the table of the matrix walk (freeze.js spots), and which of its parents' it is: few hold them all,
+// and those are asked once a picture whether they are shown.
+let seat=[],holder=[],holders=[],open=new Int8Array(0),holderOf=new Map()
+function seatAt(i){
+  const p=parents[i];let h=holderOf.get(p);if(h===undefined)holderOf.set(p,h=holders.push(p)-1)
+  holder[i]=h;return seat[i]=spotOf(all[i])
+}
 function pick(camera){
   if(laid!==layout.version||layout.added.length&&!add())lay()
   if(go(coming??=begin(),Math.ceil(size/again))){size=coming.looked;use(coming);coming=null}
@@ -158,10 +165,29 @@ function pick(camera){
   for(let i=0;i<6;i++){const p=frustum.planes[i];planes[i*4]=p.normal.x;planes[i*4+1]=p.normal.y;planes[i*4+2]=p.normal.z;planes[i*4+3]=p.constant}
   ballsOf()
   const c=camera.matrixWorld.elements
-  let n=0;turn++ // (written over, not emptied: nearcast.js)
+  let n=0,lost;turn++ // (written over, not emptied: nearcast.js)
+  if(open.length<holders.length+8)open=new Int8Array(holders.length*2+16)
+  open.fill(0)
   for(let i=0;i<all.length;i++){
     const k=what[i]
     if(k===0){const j=i*4;if(outside(balls[j],balls[j+1],balls[j+2],balls[j+3]))continue}
+    const s=spots.on&&(k===2||k===4)?seat[i]??seatAt(i):-1
+    // Written by this picture's walk, and it hangs where it did: all that is asked below is in the table.
+    if(s>=0&&spots.at[s]===spots.now&&spots.home[s]===parents[i]&&(k===4||spots.is[s]&KIDS)){
+      const is=spots.is[s],x=spots.x[s],y=spots.y[s],z=spots.z[s]
+      if(!(is&SEEN))continue
+      if(!(is&KIDS)){spots.laze(s,(is&AWAY)!==0&&asleep(Math.hypot(x-c[12],y-c[13],z-c[14])));continue}
+      let q=marks[i]??=reach.get(all[i])
+      if(q&&q.far!==Infinity&&q.at!==turn%again){
+        const out=q.far>=0&&outside(x,y,z,room(q.far))
+        spots.sleep(s,out&&asleep(Math.hypot(x-c[12],y-c[13],z-c[14])-room(q.far)))
+        if(out)continue
+      }
+      const h=holder[i];if(!open[h])open[h]=shown(holders[h],holders[h].parent)?1:-1
+      if(open[h]<0)continue
+    }
+    // Instances unseen.js has turned off for this picture (in the mist, in a joined mesh, in a square out of it).
+    if(k===3&&(lost=spots.gone[seat[i]??=spotOf(all[i])],lost===spots.turn||lost===-spots.turn))continue
     const o=all[i]
     if(!o.visible)continue
     let how=k===0||k===3?1:0
@@ -176,17 +202,17 @@ function pick(camera){
     }else if(k===2||k===4){
       // An actor unseen.js has put away for this picture has nothing to draw.
       const m=o.matrixWorld.elements
-      if(!o.children.length&&(k===4||!draws(o)&&!o.isSprite)){laze(o,o.children===none&&asleep(Math.hypot(m[12]-c[12],m[13]-c[13],m[14]-c[14])));continue}
+      if(!o.children.length&&(k===4||!draws(o)&&!o.isSprite)){spots.laze(s<0?spotOf(o):s,o.children===none&&asleep(Math.hypot(m[12]-c[12],m[13]-c[13],m[14]-c[14])));continue}
       let q=marks[i]??=reach.get(o)
       // Measured when first seen, and again now and then: it keeps the farthest it has been.
       if(!q)reach.set(o,marks[i]=q={far:farthest(o,-1),at:turn%again})
       else if(q.at===turn%again&&q.far!==Infinity)q.far=farthest(o,q.far)
       if(q.far!==Infinity&&q.far>=0){
         const r=room(q.far),x=m[12],y=m[13],z=m[14],off=outside(x,y,z,r)
-        sleep(o,off&&asleep(Math.hypot(x-c[12],y-c[13],z-c[14])-r))
+        spots.sleep(s<0?spotOf(o):s,off&&asleep(Math.hypot(x-c[12],y-c[13],z-c[14])-r))
         if(off)continue
         if(stats.whole&&within(x,y,z,r))how=2
-      }else sleep(o,false)
+      }else spots.sleep(s<0?spotOf(o):s,false)
     }
     if(shown(o,parents[i])){out[n]=o;sure[n++]=how}
   }
