@@ -62,7 +62,7 @@ import {isBoss} from './bosscar-rules.js'
 import {rareName} from './jasper-rules.js' // B1571: Jasper's rare cars go by their own names
 import {alight} from './busride.js'
 import {walk,doorOut} from './buswalk.js'
-import {sharedList,tileList,above} from './shared-list.js' // B1732
+import {sharedList,tileList,around as nearList,above} from './shared-list.js' // B1732
 import {onDismount,getOut} from './dismount.js'
 import {exitSpot} from './exit-rules.js'
 import {charged,drain,power,label,LOW} from './battery-rules.js'
@@ -95,7 +95,8 @@ export const starter=crates
 // B1732: every frame the whole shared state was listed as pairs to find the rides in it, and the walls of all the tiles
 // were put together anew, twice as the player stands outdoors. Now both are kept until the state or a tile is another.
 const sharedRides=sharedList('ride:'),tileSolids=tileList('solids'),tileCovers=tileList('covers'),tileLids=tileList('lids')
-const taken=new Set(),live=new Set(),rolling=new Set(),crateList=Object.entries(starter)
+const tileRides=tileList('rides'),ridesNear=nearList() // B1982: some forty stand in the tiles, a dozen of them near
+const live=new Set(),rolling=new Set(),crateList=Object.entries(starter)
 // B1674: the walls that begin below a height are the same ones until the solids are others or the height passes the foot of
 // one that hangs: the last list serves, some thousand of them were gone through in every frame.
 const wallsAt=above();let wallsNow=[],wallsOf=null
@@ -119,14 +120,13 @@ export function objects(){
   // The facades keep their graffiti and bullet marks meanwhile (main.js): those look at the city's walls.
   G.cityWalls=G.walls
   if(G.indoor&&!w.game)G.walls=G.walls.filter(b=>!G.indoor.houses.has(b)).concat(G.indoor.solids)
-  live.clear();rolling.clear();taken.clear()
+  live.clear();rolling.clear()
   if(!w.game)for(const q of net.players)if(q.roll&&q.id!==net.id)rolling.add(q.roll.id) // B1809: drawn by rollaway.js
   G.rides=[]
   if(!w.game){
     parking.follow(p);cargo.follow(p)
     // A ride in the shared state is where that says, not where its tile first parked it.
     const shared=sharedRides(net.state)
-    for(const v of shared)taken.add(v.id)
     const place=v=>{
       if(v.deck)Object.assign(v,onBoard(v.deck,net.now()/1000)) // B1512: parked on a ferry's deck
       if(distance(v)>parking.range||net.players.some(q=>q.id===v.owner)||G.rideId===v.id||rolling.has(v.id))return
@@ -154,7 +154,7 @@ export function objects(){
       o.rotation.set(depth?depth*.24:roadPitch(v.type,v.x,v.z,v.a,floor),v.a,depth?o.rotation.z:roadRoll(v.type,v.x,v.z,v.a,floor)+(v.wear===3?.103:0),'YXZ') // B1142, a wreck keeps its slump
       if((v.fell||falling.has(v.id))&&!depth)lay(o,v);else o.lies=null // B1997
     }
-    for(const t of town.tiles.values())for(const v of t.rides)if(!taken.has(v.id)){taken.add(v.id);place(v)}
+    for(const v of ridesNear(tileRides(town.tiles.values()),shared,p.x,p.z,parking.range,G.elapsed))place(v)
     for(const v of shared)place(v)
     if(shoving.size)tellShoved()
     for(const [id,o] of parked)if(!live.has(id)){dispose(o);parked.delete(id)}

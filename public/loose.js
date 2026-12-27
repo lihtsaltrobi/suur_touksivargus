@@ -11,14 +11,14 @@ const calm=matchMedia('(prefers-reduced-motion:reduce)'),chosen=[],found=[],wind
 let next=0
 const shown=o=>{if(!o.children.length)return false;while(o.parent){if(!o.visible)return false;o=o.parent}return o===scene}
 function drop(o){const l=o.userData.loose;l.on=false;l.move=l.turns=null;l.strands.show(false);for(const k in kinds)if(l[k])rest(l[k])}
-// Four times a second: who is near enough. One that is no longer hangs straight at once, far off.
+// Four times a second, once a second for one who rides (B1982): who is near enough. One that is no longer hangs straight at once, far off.
 // B1982: a part of them each frame (portion), a dozen frames for all: hundreds of figures in one frame made that one longer.
 let going=null
 function choose(){
   if(!going){going=loosely.values();found.length=0}
   for(let n=portion(loosely.size);n>0;n--){
     const {value:ref,done}=going.next()
-    if(done){going=null;next=G.elapsed+.25;settle();return}
+    if(done){going=null;next=G.elapsed+(p.ride?1:.25);settle();return}
     const o=ref.deref()
     if(!o){loosely.delete(ref);continue}
     const e=o.matrixWorld.elements,d=Math.hypot(e[12]-camera.position.x,e[13]-camera.position.y,e[14]-camera.position.z)

@@ -25,6 +25,22 @@ export function sharedKeys(prefix){
     return keys
   }
 }
+// B1982: of a list of things with a place and an id those within `range` metres of x, z and a little further (SLACK), the first of
+// each id and none that `other` has too. The answer serves until a list is another one, x, z are SLACK metres off, the range is
+// wider or a second is over; whoever needs the exact distance measures. One with a deck goes with its ferry and is always in it.
+export const SLACK=10
+export function around(){
+  let from=null,without=null,size=-1,ax=NaN,az=NaN,wide=0,at=0,found=[]
+  return (list,other,x,z,range,now)=>{
+    if(list!==from||size!==list.length||other!==without||range>wide||!(Math.abs(x-ax)<=SLACK&&Math.abs(z-az)<=SLACK)||!(now>=at&&now-at<1)){
+      from=list;size=list.length;without=other;ax=x;az=z;wide=range;at=now;found=[]
+      const had=new Set();for(const v of other)had.add(v.id)
+      const far=range+SLACK*1.5
+      for(const v of list)if(!had.has(v.id)){had.add(v.id);if(v.deck||!(Math.abs(v.x-x)>far||Math.abs(v.z-z)>far))found.push(v)}
+    }
+    return found
+  }
+}
 // One list of the tiles' lists of a name (their walls, their roofs), in the tiles' order. A tile only ever adds to such a
 // list, or is made anew with lists of its own, so the lists themselves and their lengths tell whether anything is new.
 // What was handed out before is never changed.

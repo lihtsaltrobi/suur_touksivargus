@@ -73,7 +73,7 @@ function make(i){
   const j=actor.userData.joints;let ride=actor
   if(type==='Bike'){vehicle(actor,'Bike',[0x30343c,0x2b62c4,0xe9e4d8,0x1f7a5c][i%4]);roll(actor,actor,'Bike',0,0)}
   else{ride=kick(g);actor.position.y=.155}
-  const name=bag(j.body,b),s={i,brand,type,g,actor,ride,name,job:null,order:false,held:0,y:null,last:null,speed:0,obstacle:{x:0,y:0,z:0,a:0,half:.95,flow:true},fell:0,side:1}
+  const name=bag(j.body,b),s={i,brand,type,g,actor,ride,name,job:null,order:false,held:0,y:null,last:null,speed:0,obstacle:{x:0,y:0,z:0,a:0,half:.95,flow:true},fell:0,side:1,owed:0}
   folk(g,{name:'Kuller · '+b.food,model:actor,hit:(kind,from)=>strike(s,from),lies:()=>lies(s),lines:['Kiire-kiire, toit jahtub!','Kas sina tellisid pitsa?']})
   return s
 }
@@ -167,6 +167,8 @@ function free(s){s.job=null;s.g.visible=false;s.speed=0}
 
 // ---- Every frame.
 const at={},cars=[],people=[],movers=[],look=new T.Vector3()
+const AWAY=110
+let turn=0
 let gathered=-1,open=0 // open: how many eateries there are round the camera
 function gatherCars(x,z){
   // B1982: five times a second, of the cars on the map (traffic-turns.js); a car's place is its own and goes on with it.
@@ -238,13 +240,18 @@ function frame(){
       near0=Math.max(0,near0-1);busy++
     }
   }
+  turn++
   for(const s of slots){
     if(!s.job||s.order)continue
-    if(s.fell){s.held+=dt;continue} // B1920
+    if(s.fell){s.held+=dt;s.owed=0;continue} // B1920
+    // B1982: one over AWAY metres off rides on in every second picture: 8 cm a step, not a pixel there.
+    s.owed+=dt
+    if((turn+s.i&1)&&s.last&&!G.bino&&!(Math.abs(s.last.x-cx)<AWAY&&Math.abs(s.last.z-cz)<AWAY)){movers.push(s.obstacle);continue}
+    const step=s.owed;s.owed=0
     if(s.last){
       // Waiting behind a car: the round's clock stops for it.
       s.waits=s.last.moving&&waits(s.last.x,s.last.z,s.last.heading)
-      if(s.waits)s.held+=Math.min(dt,now-(s.went||0)) // not what between() has ridden already
+      if(s.waits)s.held+=Math.min(step,now-(s.went||0)) // not what between() has ridden already
     }else s.waits=false
     const q=where(s.job.steps,now-s.job.t0-s.held,at)
     if(q.done){

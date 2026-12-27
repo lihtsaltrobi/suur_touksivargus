@@ -25,6 +25,7 @@ import {today} from './weather.js'
 import {level} from './quality.js'
 import {wet} from './wet.js'
 import * as mirror from './street-mirror.js'
+import {REACH} from './street-mirror-rules.js'
 import {parkedRow} from './parked-table.js' // B1982
 import {close} from './near-ones.js' // B1982
 
@@ -88,16 +89,16 @@ function lampAt(x,z){
   return best<LAMP.far?lampNear(best):0
 }
 // The vehicle shapes, once a type.
-const shapes=new Map()
+const shapes=new Map(),lengths=new Map() // length -> the same by type (B1982: no text put together for each in every picture)
 function shapeOf(type,length){
-  const key=type+':'+(length||'')
-  if(!shapes.has(key)){
+  const of=length?lengths.get(length)||lengths.set(length,new Map()).get(length):shapes,made=of.get(type)
+  if(made)return made
+  {
     const h=hulls[type],spots=wheelSpots[type]
     const s=h?vehicleShape(h.size,spots):type==='Bus'?vehicleShape([2.55,12],wheelSpots.Bus):vehicleShape([2.4,length||9.6],null)
     s.axles=[s.wheels[1][0],s.wheels[0][1],s.wheels[2][1]] // half track, front, rear
-    shapes.set(key,s)
+    of.set(type,s);return s
   }
-  return shapes.get(key)
 }
 // B1265: whether water lies near the camera: it mirrors what is by it in dry weather too.
 function byWater(){
@@ -197,8 +198,9 @@ function update(){
         mirror.vehicle(q.type,q.x,q.y,q.z,q.a,q.color)
       }
     }
-    for(const v of town.transit?.live||[])for(const o of v.parts)if(o.visible!==false&&o.parent){car(v.k.rail?'Tram':'Bus',o,KINDS.body.dark,v.k.length);mirror.vehicle(v.k.rail?'Tram':'Bus',o.position.x,o.position.y,o.position.z,o.rotation.y,v.k.color,v.k.length)}
-    if(tier.parked)for(const [id,o] of G.parked){const v=net.state['ride:'+id];if(v?.type&&o.visible&&o.parent){car(shapeType(v.type,v.taxi,v.color),o);if(!o.lies)mirror.vehicle(v.type,o.position.x,o.position.y,o.position.z,o.rotation.y,v.color)}}
+    const wide=Math.max(range,REACH)+80 // B1982: the buses and trams of the whole town are not gone through part by part
+    for(const v of town.transit?.live||[])if(!(Math.abs(v.x-cx)>wide||Math.abs(v.z-cz)>wide))for(const o of v.parts)if(o.visible!==false&&o.parent){car(v.k.rail?'Tram':'Bus',o,KINDS.body.dark,v.k.length);mirror.vehicle(v.k.rail?'Tram':'Bus',o.position.x,o.position.y,o.position.z,o.rotation.y,v.k.color,v.k.length)}
+    if(tier.parked)for(const [id,o] of G.parked){const v=net.state[o.sharedAs??='ride:'+id];if(v?.type&&o.visible&&o.parent){car(shapeType(v.type,v.taxi,v.color),o);if(!o.lies)mirror.vehicle(v.type,o.position.x,o.position.y,o.position.z,o.rotation.y,v.color)}}
   }
   mirror.end()
   mesh.count=n;state.count=n
