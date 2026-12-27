@@ -5,6 +5,7 @@
 // A frozen object that is moved after all must call updateMatrix() (lift() below for a height), or be marked with
 // moving() before its subtree is frozen. On a DEBUG server and with ?test a check every few seconds names a frozen
 // object whose matrix no longer matches its position, rotation and scale, and window.test.frozen() counts them.
+import './matrix-arrays.js'
 import {T} from './art.js'
 import {onUi,onSetup,net,scene,camera,testApi} from './game.js'
 import {EVERY,NAMED,moved,freezes,checking,path} from './freeze-rules.js'
