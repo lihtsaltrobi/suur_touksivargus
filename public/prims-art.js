@@ -374,7 +374,9 @@ export const models=new Map(),painted=shine(new T.MeshStandardMaterial({vertexCo
 // B1982: the same paint for what turns on a car (pieces.js): one paint on a skinned mesh and a plain one in the same picture makes
 // WebGL look for the program again at each change (weld.js lidPaint).
 const paintedToo=shine(new T.MeshStandardMaterial({vertexColors:true,flatShading:true}))
-export const turned=material=>material===painted?paintedToo:material
+// A wreck's and a broken car's are this paint too but for the lamps and the glass (userData.sheet, vehicles-art.js), of which there is
+// none on a wheel or a wiper: one program less to wait for as a car is hit.
+export const turned=(material,lamps=false)=>material===painted||material.userData.sheet&&!lamps?paintedToo:material
 const back=new T.Matrix4(),whole=new T.Matrix4()
 export const bakedGeometry=parts=>finish(baking(parts))
 // B1982: in steps (build-steps.js) for a figure that is not needed at once (person-art.js walkerSteps). The parts stay as they are meanwhile.

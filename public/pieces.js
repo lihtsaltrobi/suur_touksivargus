@@ -1,7 +1,8 @@
 // B1381: cuts a baked model (art.js bake) into its body and the pieces that move on their own. Each cut is made
 // once a model and shared by every vehicle of that look. dry (B1704): the wipers rest, so they stay in the body.
-import {T,turned} from './art.js'
+import {T,turned,painted} from './art.js'
 import {still} from './still.js'
+import {faded} from './fade-art.js'
 
 const cuts=new WeakMap(),dim=new T.Color(0x444253).lerp(new T.Color(0xdce9f6),.34)
 function slice(geo,ranges){
@@ -99,7 +100,7 @@ class Turning extends T.Skeleton{
 }
 export class Turned extends T.SkinnedMesh{
   constructor(cut,pieces,material){
-    const geo=joined(cut);super(geo,turned(material))
+    const geo=joined(cut);super(geo,turned(material,pieces.some(q=>q.kind==='steer')))
     this.bindMode=T.DetachedBindMode;this.bind(new Turning(pieces),same)
     this.receiveShadow=true;this.castShadow=geo.userData.casts>0;this.userData.rolls=true
     this.userData.farShadow=false // the further maps have the bodies alone, as when each wheel was too small for them
@@ -115,3 +116,14 @@ export class Turned extends T.SkinnedMesh{
 // The one of a vehicle that is cut up, or null where nothing is cut off: of a tram only its wipers move, and they rest while it is dry.
 // Such a mesh has no corners and no joints, and WebGPU makes neither a program nor a buffer for a list of none.
 export const turnedOn=(cut,pieces,material)=>pieces.length?new Turned(cut,pieces,material):null
+// B1982: two of them that nobody sees, all their corners in one point: whole and fading. While the town loads they stand in the
+// scene, so that their programs are made then: where no walker had been near, the first car would have come without its wheels.
+export function turnedSamples(){
+  const one=new T.BufferGeometry()
+  for(const k of ['position','normal','color'])one.setAttribute(k,new T.BufferAttribute(new Float32Array(9),3))
+  const cut={pieces:[{kind:'wheel',radius:1,geometry:one,matrix:new T.Matrix4()}]}
+  return [0,.5].map(v=>{
+    const m=new Turned(cut,[{...cut.pieces[0],m:new T.Object3D(),fast:false}],painted)
+    m.material=faded(m.material,v);m.frustumCulled=false;return m
+  })
+}

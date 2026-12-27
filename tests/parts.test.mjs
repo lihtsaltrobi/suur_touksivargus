@@ -90,3 +90,20 @@ test('B1982: all that turns on a car is one mesh: a joint for each piece, a whee
   let gone=0;shape.addEventListener('dispose',()=>gone++);geo.dispose();assert.equal(gone,1)
   mesh.dispose();dispose(o)
 })
+test('B1982: the wheels of a broken car and a wreck wear the same paint as any, and their programs are made before play',async()=>{
+  const {turnedSamples,joined}=await import('../public/pieces.js'),{painted,turned}=await import('../public/prims-art.js'),{breakage}=await import('../public/art.js')
+  const root=new T.Group(),paint=turned(painted),bodyIn=o=>{let m;o.traverse(q=>{if(!m&&q.geometry?.userData.pieces)m=q});return m.material}
+  const broken=bodyIn(breakage(vehicle(root,'Car'),1,1)),wreck=bodyIn(vehicle(root,'Car',undefined,3))
+  for(const m of [broken,wreck]){assert.notEqual(m,painted);assert.equal(turned(m),paint);assert.equal(turned(m,true),m,'a bar with a lamp on it keeps its own')}
+  const own=new T.MeshBasicMaterial();assert.equal(turned(own),own)
+  const [whole,fading]=turnedSamples();assert.equal(whole.material,paint);assert.ok(fading.material.customProgramCacheKey().endsWith('|b1647u'))
+  for(const m of [whole,fading]){assert.equal(m.frustumCulled,false);assert.equal(m.castShadow,true)}
+  // Of all that has wheels, none asks for more joints than a program has room for (webgpu-patch.js boneRoom), and all lie alike in memory.
+  const lie=g=>Object.entries(g.attributes).map(([k,a])=>k+a.array.constructor.name+a.itemSize).sort().join()
+  for(const type of ['Car','Van','Truck','Rig','Timber','Moto','Bike','Kick','Quad']){
+    let geo=null;try{vehicle(root,type).traverse(q=>{if(!geo&&q.geometry?.userData.pieces)geo=q.geometry})}catch{}
+    if(!geo)continue
+    const cut=split(geo),shape=joined(cut);let most=0;for(const i of shape.attributes.skinIndex.array)most=Math.max(most,i)
+    assert.ok(most<32,type+' '+most);assert.equal(lie(shape),lie(whole.geometry),type)
+  }
+})

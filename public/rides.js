@@ -36,7 +36,10 @@ import {skiing} from './ski.js'
 import {mud} from './winter.js'
 import {wheelSpots} from './tyres.js'
 import {price} from './policy.js'
-import {G,onFrame,onEvent,onSetup,scene,ask,onPrompt,p,w,net,town,outside,camera,ui,wreck,cab,slope,acts,distance,floor,down,stats,seats,talk,deed} from './game.js'
+import {turnedSamples} from './pieces.js'
+import {patience} from './patient-rules.js'
+import {isWebGPU} from './renderer-rules.js'
+import {G,onFrame,onEvent,onSetup,scene,renderer,ask,onPrompt,p,w,net,town,outside,camera,ui,wreck,cab,slope,acts,distance,floor,down,stats,seats,talk,deed} from './game.js'
 import {fuelBlast} from './weapons-play.js'
 import {knock,tell} from './things.js'
 import {tumble,meetable} from './topple.js' // B1997
@@ -76,7 +79,11 @@ const {parked,blocks,chases,reactions}=G
 export const parking=arrivalFade(120,6)
 const cargo=arrivalFade(150,1)
 // What a vehicle of the room state looks like: a taxi, a police or MUPO car, or its own body, with its damage.
-onSetup(()=>scene.add(brokenSamples())) // B1717: a crashed car's programs are made while the town loads
+// B1717: a crashed car's programs are made while the town loads. B1982: and those of what turns on a car. WebGL makes the programs of
+// what is hidden too; WebGPU only of what is drawn, so there they are, in one point, until the loading screen lifts.
+let samples=null
+onSetup(()=>{scene.add(samples=brokenSamples());samples.add(...turnedSamples())})
+onFrame(102,()=>{const on=!patience.on&&isWebGPU(renderer);if(samples.visible!==on)samples.visible=on})
 export const bodyOf=v=>breakage(v.taxi?taxiCar(outside,v.wear,v.tyres,v.crush,v.color):v.police?patrolCar(outside,v.wear,v.tyres,v.type,v.crush):v.mupo?mupoCar(outside,v.wear,v.tyres,v.crush):vehicle(outside,v.type,v.color,v.wear,v.tyres,undefined,v.crush),v.glass,v.lamps)
 let held=''
 // B1758: the crates one can carry stand by Toidupood 62 (errand-rules.js), not in front of the office. One nobody has

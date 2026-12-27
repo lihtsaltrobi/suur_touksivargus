@@ -15,7 +15,8 @@ import {steering} from './hand-place-rules.js'
 // paint. Past the limit new paints get the default one, so memory stays bounded. B1884: 42 more for the paints of eight more cars.
 const paintLimit=138,usedPaints=new Set()
 // B1537: a wreck's lamps stay dark at night (car-shine.js).
-const wrecked=shine(new T.MeshStandardMaterial({vertexColors:true,flatShading:true}),undefined,'b1537-wreck',darkLamps)
+const sheet=m=>{m.userData.sheet=true;return m} // prims-art.js turned()
+const wrecked=sheet(shine(new T.MeshStandardMaterial({vertexColors:true,flatShading:true}),undefined,'b1537-wreck',darkLamps))
 export const defaultPaint=0x3458ee
 export function limitPaint(type,color){
   const key=type+color
@@ -63,8 +64,8 @@ export function breakage(o,glass=0,lamps=0){
     const wreck=whole===wrecked,k=key+(wreck?'w':'')
     if(!brokenLooks.has(k)){
       const {panes,lamps:out}=looks(glass,lamps)
-      brokenLooks.set(k,shine(new T.MeshStandardMaterial({vertexColors:true,flatShading:true}),undefined,'b1149-broken',wreck?darkLamps:undefined,
-        {panes:new T.Vector4(...panes),lamps:new T.Vector4(...out)}))
+      brokenLooks.set(k,sheet(shine(new T.MeshStandardMaterial({vertexColors:true,flatShading:true}),undefined,'b1149-broken',wreck?darkLamps:undefined,
+        {panes:new T.Vector4(...panes),lamps:new T.Vector4(...out)})))
     }
     m.material=brokenLooks.get(k)
   })
@@ -77,7 +78,7 @@ export function breakage(o,glass=0,lamps=0){
 export function brokenSamples(){
   const g=new T.Group(),one=new T.BufferGeometry()
   for(const k of ['position','normal','color'])one.setAttribute(k,new T.BufferAttribute(new Float32Array(9),3))
-  for(const material of [painted,wrecked]){const m=new T.Mesh(one,material);g.add(m);if(material===painted)breakage(m,1)}
+  for(const material of [painted,wrecked]){const m=new T.Mesh(one,material);m.frustumCulled=false;g.add(m);if(material===painted)breakage(m,1)}
   g.visible=false;g.name='Katkise auto proov'
   return g
 }
