@@ -2,6 +2,7 @@
 // the player is somewhere or in something else, a key is pressed, or what it waits for wakes it.
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {readFileSync,readdirSync} from 'node:fs'
 import {onFrame,runFrame,runSome,runKey,share,testObject,seldom,afar,G,LIMIT} from '../public/game.js'
 import {LEAST,MOST,MARGIN,JUMP,rest} from '../public/rest-rules.js'
 
@@ -42,4 +43,15 @@ test('one that comes later, one that throws, and a picture cut into pieces',t=>{
 test('far enough away means that nobody is there before it is asked again',()=>{
   assert.equal(afar(100+MARGIN+1,100),seldom);assert.equal(afar(100+MARGIN-1,100),undefined);assert.equal(afar(NaN,100),undefined)
   assert.ok(MARGIN>50*.05*MOST) // metres at 50 m/s in pictures of 50 ms
+})
+test('whoever says so has the words for it',()=>{
+  const dir=new URL('../public/',import.meta.url);let n=0
+  for(const f of readdirSync(dir).filter(f=>f.endsWith('.js')&&!['game.js','rest-rules.js'].includes(f))){
+    const s=readFileSync(new URL(f,dir),'utf8').replace(/\/\/[^\n]*/g,''),uses=['seldom','afar'].filter(k=>new RegExp('\\b'+k+'\\b').test(s))
+    if(!uses.length||!/onFrame\(/.test(s))continue
+    n++;const from=s.match(/import \{([^}]*)\} from '\.\/game\.js'/)?.[1].split(',').map(q=>q.trim())||[]
+    for(const k of uses)assert.ok(from.includes(k),f+' has no '+k)
+    if(/afar\([^\n]*(?<![\w.])distance\(/.test(s))assert.ok(from.includes('distance')||/(const|function) distance\b|import \{[^}]*\bdistance\b/.test(s),f+' has no distance')
+  }
+  assert.ok(n>50,n)
 })

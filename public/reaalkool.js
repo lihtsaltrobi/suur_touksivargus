@@ -47,7 +47,7 @@ function build(){
   return {g,people,x:cx,z:cz}
 }
 onFrame(326,()=>{
-  if(p.room!=='city'||w.game||Math.hypot(p.x-school.x,p.z-school.z)>160){if(crew){dispose(crew.g);crew=null;bubble=null}return afar(distance(school),160)}
+  if(p.room!=='city'||w.game||Math.hypot(p.x-school.x,p.z-school.z)>160){if(crew){dispose(crew.g);crew=null;bubble=null}return afar(Math.hypot(p.x-school.x,p.z-school.z),160)}
   crew??=build()
   if(!crew)return
   crew.g.position.y=floor(crew.x,crew.z) // B1914: the ground may come in later than they do
