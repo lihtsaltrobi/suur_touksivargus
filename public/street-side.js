@@ -1,6 +1,6 @@
 // B1982: the side of a tile's streets: the name signs, the traffic signs, the verges with their trees, the lamps, stops, adverts,
 // posters, bins, cabinets, the yards' stories, the shadows under things, the decals and the leaves. All of it is choosing places
-// and laying corners, a third of what a tile's build took of the page's thread, so a tile worker does it: the same steps
+// and laying corners, a third of what a tile's build took of the page's thread, so a tile worker can do it (tile-pool.js sideJobs, off for now): the same steps
 // (sides()) on a copy of the tile, merged there too (street-side-job.js). What comes back are finished lists of numbers and the
 // things in the street; hung() makes the meshes of them. Without a worker, or on ground only the page knows, the page takes the
 // steps itself. The words and pictures are painted on the page either way (hung.js).
@@ -34,7 +34,7 @@ import {pit} from './stone-ground-rules.js'
 import {makerOf} from './hung.js'
 import {townRadius} from './speeding-rules.js'
 import {now as season} from './season.js'
-import {sides as sideWork} from './tile-pool.js'
+import {sides as sideWork,sideJobs} from './tile-pool.js'
 
 // The steps themselves. q: {streets: the network (round-job-rules.js netOf), under(x,z,way,margin): the asphalt (streets.js),
 // sites: where the verges may have furniture, junction and crossing: the signs' places, zebras: the mesh of the crossings'
@@ -222,7 +222,7 @@ export function* streetSide(t,q){
   const lights={things(){t.things.push(...held.things)},props(){t.props.push(...held.props)}}
   yield
   let work=null,sent=null
-  if(!special(t)){sent=yield* sideData(t,q,held);yield;work=yield* sideWork(sent.data);while(!work.done&&performance.now()<work.late)yield 'wait'}
+  if(sideJobs.on&&!special(t)){sent=yield* sideData(t,q,held);yield;work=yield* sideWork(sent.data);while(!work.done&&performance.now()<work.late)yield 'wait'}
   const got=work?.data;t.sidedBy=got?'worker':'page'
   if(!got){yield* sides(t,{...q,lights(){lights.things();lights.props()},around:blocksAround(t)});return}
   yield

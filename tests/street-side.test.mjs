@@ -27,6 +27,7 @@ globalThis.Worker=class{
 }
 const {T,group,box}=await import('../public/art.js')
 const {streetSide,sides,looseOf,ROW}=await import('../public/street-side.js')
+const {sideJobs}=await import('../public/tile-pool.js')
 const {batching,sign}=await import('../public/prims-art.js')
 const {kits}=await import('../public/facade-kit-parts.js')
 const {dress}=await import('../public/house-job-rules.js')
@@ -96,6 +97,15 @@ async function built(worker){
   finish(batching(t.g,100,(x,z)=>terrain(t,x,z)))
   return t
 }
+test('B1982 the switch is off: no worker is asked, and the page makes the same',async()=>{
+  assert.equal(sideJobs.on,false)
+  const before=jobs,t=tile(),q=ask(t);for(const v of streetSide(t,q))assert.notEqual(v,'wait')
+  assert.equal(jobs,before);assert.equal(t.sidedBy,'page')
+  finish(batching(t.g,100,(x,z)=>terrain(t,x,z)));const a=told(t)
+  const o=tile();finish(sides(o,{...ask(o),around:[],lights(){lightPosts(o,(x,z)=>terrain(o,x,z))}}));finish(batching(o.g,100,(x,z)=>terrain(o,x,z)))
+  same(told(o),a)
+  sideJobs.on=true // for the tests below
+})
 test('B1982 the side of the streets is the same from a worker as from the page',async()=>{
   const a=await built(false),b=await built(true)
   assert.equal(b.sidedBy,'worker');assert.equal(a.sidedBy,undefined)
