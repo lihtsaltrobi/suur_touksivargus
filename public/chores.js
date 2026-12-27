@@ -8,7 +8,7 @@ import {generate,begin,step,target,reward,status,kinds,reach,cooldown} from './c
 import {stops} from './rail.js'
 import {ping,blip} from './sound.js'
 import {toast,mapMarks} from './hud.js'
-import {G,w,p,stats,town,outside,onFrame,onKey,onPrompt,ask,testApi,distance} from './game.js'
+import {G,w,p,stats,town,outside,onFrame,onKey,onPrompt,ask,testApi,distance,seldom} from './game.js'
 import {earn} from './earn.js'
 import {track} from './job-registry.js'
 
@@ -122,7 +122,7 @@ track('chores',{
     return picked&&{i:distance(picked)<8?1:0,at:spotOf(picked),text:distance(picked)<8?'Räägi: '+kinds[picked.kind].who:''}
   }
 })
-onFrame(304,()=>{if(run&&!w.game&&!G.objective)G.objective=status(run,p)})
+onFrame(304,()=>{if(!run)return seldom;if(!w.game&&!G.objective)G.objective=status(run,p)})
 testApi({chores:{
   all,kinds,get run(){return run},start,
   near:()=>all().filter(t=>open(t)&&distance(t)<near).map(t=>({id:t.id,kind:t.kind,x:t.x,z:t.z,points:t.points})),

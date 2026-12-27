@@ -1,6 +1,6 @@
 // B1408: the inside of the coach you ride. It takes the place of the shell while the camera is in the cabin, tells the
 // next stop on its screens, and its machine pours free coffee: walk to the counter half way along, look at it, E.
-import {G,onFrame,onPrompt,ask,testApi,w,p,town,stats} from './game.js'
+import {G,onFrame,onPrompt,ask,testApi,w,p,town,stats,seldom} from './game.js'
 import {furnish,paintScreen,spout} from './coach-cabin.js'
 import {until,span,realTime} from './coach-rules.js'
 import {upcoming,at} from './busride-rules.js'
@@ -22,7 +22,7 @@ function tell(v){
 onFrame(507,dt=>{
   const v=riding()
   if(room&&room.v!==v)leave()
-  if(!v)return
+  if(!v)return seldom // getting in wakes it
   if(!room){
     if(!G.cabin)return
     const t=performance.now(),body=v.parts[0]

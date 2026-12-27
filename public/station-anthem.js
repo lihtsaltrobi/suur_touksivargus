@@ -12,7 +12,7 @@ import {distanceText} from './distance-rules.js'
 import {give} from './snack.js'
 import * as sound from './sound.js'
 import {toast} from './hud.js'
-import {onFrame,onKey,onPrompt,onEvent,testApi,ask,deed,G,p,w,stats,net,distance} from './game.js'
+import {onFrame,onKey,onPrompt,onEvent,testApi,ask,deed,G,p,w,stats,net,distance,seldom} from './game.js'
 
 const [one,two]=speakerSpots(0,40,-60,0).map(s=>s.at)
 export const men={x:(one[0]+two[0])/2,z:(one[1]+two[1])/2}
@@ -44,7 +44,8 @@ onPrompt(129,()=>{
   return !step&&ask('E',name+' · suitsumure',()=>{step='buy';lead(door);sound.blip();toast(name+': „'+wants+'“ Alma äri on siinsamas Vana-Kalamaja alguses · X loobub')})
 })
 onFrame(304,()=>{
-  if(step&&!w.game&&!G.objective)G.objective=objective(step,distanceText(distance(step==='buy'?door:men)))
+  if(!step)return seldom
+  if(!w.game&&!G.objective)G.objective=objective(step,distanceText(distance(step==='buy'?door:men)))
 })
 onFrame(342,()=>{
   if(step&&(p.dead>0||distance(men)>1500))drop('Suitsupakk jäi viimata')

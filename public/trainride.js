@@ -14,7 +14,7 @@ import {dispose} from './art.js'
 import {running,trip,start,point} from './transit.js'
 import {daylightAt} from './clock.js'
 import {toast} from './hud.js'
-import {G,onKey,onFrame,onPrompt,onUi,onSetup,ask,testApi,p,w,net,town,camera,ui} from './game.js'
+import {G,onKey,onFrame,onPrompt,onUi,onSetup,ask,testApi,p,w,net,town,camera,ui,seldom} from './game.js'
 import {clear,cleared} from './train-fare-rules.js'
 import {seatPeople,businessPeople,leave,nearest,bottle,speaker,party} from './train-crowd.js'
 import {temperature,degrees,kmh,line,pause} from './train-inside-rules.js'
@@ -166,7 +166,7 @@ function furnish(v,i){
 onFrame(230,dt=>{
   lights.on=daylightAt(G.minutes)<.6
   const v=riding()
-  if(!v){if(seat||ridden)take(null);ridden=null;unfurnish();stopParty();return}
+  if(!v){if(seat||ridden)take(null);ridden=null;unfurnish();stopParty();return seldom} // boarding wakes it
   const c=cabin(v.kind),s=standing()
   if(ridden!==v){
     ridden=v;free2=false;clearing=0;told=0
@@ -206,7 +206,8 @@ onFrame(230,dt=>{
 // After view.js (500): the camera in your seat, turned with the free look.
 onFrame(505,()=>{
   const v=riding()
-  if(!v||!seat||standing())return
+  if(!v)return seldom
+  if(!seat||standing())return
   const c=cabin(v.kind),e=seatEye(seat,G.vehicleLook,G.pitch),q=toWorld(c,v.boxes,e.x,e.z)
   camera.position.set(q.x,q.y-F+e.y,q.z);camera.rotation.set(e.pitch,q.a+e.yaw,0,'YXZ')
   G.cabin=true

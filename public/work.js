@@ -12,7 +12,7 @@ import {terrain} from './streets.js'
 import {toast,mapMarks} from './hud.js'
 import {ping,blip} from './sound.js'
 import {el as make,mount,button,actions,card,facts,note,chip,row} from './phone-ui.js'
-import {G,onSetup,onFrame,onUi,onKey,onPrompt,ask,testApi,p,w,stats,town,outside,phoneApp,distance,floor} from './game.js'
+import {G,onSetup,onFrame,onUi,onKey,onPrompt,ask,testApi,p,w,stats,town,outside,phoneApp,distance,floor,seldom} from './game.js'
 import * as named from './name-store.js'
 import {earn} from './earn.js'
 import {track} from './job-registry.js'
@@ -184,7 +184,7 @@ onFrame(248,dt=>{
   const to=target(run,p)
   if(to&&(w.destination===run.goal||!w.destination||w.destination.label===byId[run.id].where)){run.goal={x:to.x,z:to.z,label:byId[run.id].title};w.destination=run.goal}
 })
-onFrame(304,()=>{if(run&&!w.game&&!G.objective)G.objective=status(run,p)})
+onFrame(304,()=>{if(!run)return seldom;if(!w.game&&!G.objective)G.objective=status(run,p)})
 testApi({tood:{load,save,
   get state(){load();return state},get run(){return run},tiers,posts,start,buy:purchase,guide,
   open:()=>{if(!phoneApp.open)phoneApp.toggle();phoneApp.use('work')},

@@ -3,7 +3,7 @@
 // says TERVISEKESKUS.
 import {box,group,sign,batch,dispose} from './art.js'
 import {hospitals} from './hospital-rules.js'
-import {onFrame,testApi,p,town,outside} from './game.js'
+import {onFrame,testApi,p,town,outside,seldom,distance} from './game.js'
 
 const red=0xd5262b,doors=hospitals.filter(h=>h.door),built=new Map()
 const keyOf=({x,z})=>Math.round(x/300)+','+Math.round(z/300)
@@ -27,5 +27,6 @@ onFrame(487,()=>{
     if(b){dispose(b.g);built.delete(h)}
     if(t?.built)built.set(h,{built:t.built,g:entrance(h,t)})
   }
+  if(!doors.some(h=>distance(h.door)<500))return seldom
 },{turn:true})
 testApi({hospitals:{list:hospitals,built:()=>[...built.keys()].map(h=>h.name)}})

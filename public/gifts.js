@@ -10,7 +10,7 @@ import {gifts,courier,note} from './gift-rules.js'
 import {give} from './snack.js'
 import {toast} from './hud.js'
 import * as sound from './sound.js'
-import {onFrame,onSetup,testApi,p,w,stats,ui,net,outside,floor,phoneApp} from './game.js'
+import {onFrame,onSetup,testApi,p,w,stats,ui,net,outside,floor,phoneApp,seldom} from './game.js'
 import {releaseMouse} from './input.js'
 import {earn} from './earn.js'
 
@@ -73,7 +73,8 @@ onFrame(323,()=>{
   if(man&&(!here||man.away&&performance.now()>man.away&&!isDown(man.g))){dispose(man.g);man=null}
   if(!here)return
   if(!man&&queue.length)man=build(queue[0])
-  if(!man||isDown(man.g))return
+  if(!man)return seldom
+  if(isDown(man.g))return
   const dx=p.x-man.x,dz=p.z-man.z,d=Math.hypot(dx,dz)
   if(man.away){man.x-=dx/(d||1)*courier.pace*dt;man.z-=dz/(d||1)*courier.pace*dt}
   else if(d>60){const a=Math.atan2(-dx,-dz);man.x=p.x+Math.sin(a)*courier.from;man.z=p.z+Math.cos(a)*courier.from}
