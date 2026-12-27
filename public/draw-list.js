@@ -389,14 +389,15 @@ const ready=new Row(),rest=new Row(),direct=o=>{ready.push(o)}
 let found=new Int32Array(0),finds=0 // by their place in the table (freeze.js spots): those of this picking have its number
 function spread(list,camera){
   ready.begin();rest.begin()
-  if(!stats.spread||sized())return list
+  if(!stats.spread)return list
+  const size=sized() // (there a thing in the picture may still be too small to be drawn: tiny.js, asked by the frustum)
   frustum.setFromProjectionMatrix(view.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse),camera.coordinateSystem,camera.reversedDepth)
   for(let i=0;i<list.length;i++){
     const o=list[i]
     if(o.matrixAutoUpdate)sortOut(o,frustum,camera,direct,rest,planes)
     else if(!draws(o)||o.children.length)rest.push(o)
     else if(o.layers.test(camera.layers)){
-      if(settled(o)&&(found[o.spot]===finds||!o.frustumCulled||frustum.intersectsObject(o)))ready.push(o)
+      if(settled(o)&&(!size&&found[o.spot]===finds||!o.frustumCulled||frustum.intersectsObject(o)))ready.push(o)
       else if(!o.frustumCulled||frustum.intersectsObject(o)){note(o);rest.push(o)}
     }
   }
