@@ -226,7 +226,7 @@ export function hud(w,city,plugins){
     }
   }
   // B1967: a window over the game; a question asked in the world is none: one walks and looks on.
-  const still=()=>{for(const d of dialogs)if(d.open)return true;return false}
+  const still=()=>{for(let i=0;i<dialogs.length;i++)if(dialogs[i].open)return true;return false}
   let asked=[null,null],online=null // what the prompt and the light last said
   return {key(k){if(!still()&&answerKey(k))return true;if(choosing(k))return true;if(k==='KeyM')view.open();if(k==='KeyC')$('looks').click();if(k==='KeyH')$('keys').click();if(k==='KeyV')toggle();if(k==='KeyN')music.cycle()},
     get modal(){return still()||asking()},

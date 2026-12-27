@@ -1,9 +1,10 @@
 // B1391: trains at Balti jaam. Up to five stand at the platforms, half of them the new Škoda ones, and every half a
 // minute one runs in or out. The timetable is in trains-rules.js, the coaches are in trains-art.js.
 import {T,group,painted} from './art.js'
+import {MARGIN} from './rest-rules.js'
 import {coach,farther} from './trains-art.js'
 import {models} from './transit-model.js'
-import {trains,cars,closed} from './trains-rules.js'
+import {trains,cars,closed,away} from './trains-rules.js'
 import {opened,doors} from './train-folk-rules.js'
 import {frames} from './balta.js'
 import {railHeight,terrain} from './streets.js'
@@ -55,7 +56,8 @@ onFrame(202,()=>{
   let least=Infinity
   list=trains(net.now()/1000)
   const lit=daylightAt(G.minutes)<.6
-  for(const train of list)carsOf(train).forEach((c,i)=>{
+  // B1982: those on their way far off are not worked out car by car; MARGIN: the rest below (afar) counts on it.
+  for(const train of list)if(!away(train,p.x,p.z,sight+MARGIN))carsOf(train).forEach((c,i)=>{
     const d=distance(c);if(d<least)least=d
     if(d>sight)return
     // B1982: the bed under a car that stands is asked for once a second, or when the ground is another.

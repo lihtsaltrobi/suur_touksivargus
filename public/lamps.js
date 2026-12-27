@@ -126,8 +126,13 @@ export function lie(mesh,i,m,lift,height=groundAt,keep=null){
   }
   if(!r){
     const su=samples(Math.hypot(e[0],e[1],e[2])),sv=samples(Math.hypot(e[4],e[5],e[6])),W=GRID*su+1,H=GRID*sv+1
+    const own=height===groundAt // B1982: read here where the square is known: every answer of a call was a number of its own in the memory
     for(let row=0;row<H;row++)for(let col=0;col<W;col++){
       const x=col/(W-1)-.5,y=row/(H-1)-.5,wx=e[0]*x+e[4]*y+e[12],wy=e[1]*x+e[5]*y+e[13],wz=e[2]*x+e[6]*y+e[14]
+      if(own){
+        const u=Math.round(wx),v=Math.round(wz),q=(u&SIDE-1)*SIDE+(v&SIDE-1)
+        if(squares[q*2]===u&&squares[q*2+1]===v){rises[row*W+col]=(heights[q]-wy)/ny;continue}
+      }
       rises[row*W+col]=(height(wx,wz)-wy)/ny
     }
     r=overGround(rises,su,sv)
@@ -232,6 +237,7 @@ function puddle(o,z,long,wide,level,color,keep){
   lie(roads,puddles,m4,.13,undefined,keep)
   roads.setMatrixAt(puddles,m4);roads.setColorAt(puddles++,paint.copy(color).multiplyScalar(level*wetPool(wet.state.value.x*Math.min(g.x,g.y)).boost))
 }
+const shine={front:0,other:0,road:0,rear:0,red:0} // of the one in turn
 const list=[],nearer=(a,b)=>a.d-b.d;let spare=new Map() // B1982: used again
 // After the traffic, the actors and the camera of this frame.
 onFrame(505,dt=>{
@@ -253,7 +259,7 @@ onFrame(505,dt=>{
       const d=v.d,s=states.get(v.id)||fresh();seen.set(v.id,s);road=v.pos.y
       if(spots[v.kind].dark)continue
       bent=dentsOf(v.o)
-      const on=brake(s,v.speed,dt),g=glow(night,on,v.wear);if(on){noteLamps(v.o,lampState(true,true));if(v.back)noteLamps(v.back,lampState(true,true))} // B1821: the tail lamps are those of the last section
+      const on=brake(s,v.speed,dt),g=glow(night,on,v.wear,shine);if(on){noteLamps(v.o,lampState(true,true));if(v.back)noteLamps(v.back,lampState(true,true))} // B1821: the tail lamps are those of the last section
       // B1982: by day the pools are none and the glow is faint: out of the picture nothing of it is worked out.
       if(night<=.05&&!v.me&&!v.back&&v.o.userData.unseen===true)continue
       const {front:f,rear:r}=spots[v.kind],h=v.half||0

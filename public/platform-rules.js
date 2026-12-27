@@ -148,12 +148,14 @@ export function stairAt(d,q,u,v){
 }
 // The platform, ramp or stair under (x,z) of one deck, or null.
 export function standAt(d,x,z){
-  const [u,v]=toLocal(d,x,z)
+  // B1982: toLocal() without its pair: this is asked for the ground under everybody about a station.
+  if(d.a!==turned){turned=d.a;cosine=Math.cos(d.a);sine=Math.sin(d.a)}
+  const dx=x-d.x,dz=z-d.z,u=dx*cosine-dz*sine
   if(u<d.u0-RAMP-1||u>d.u1+RAMP+1)return null
+  const v=dx*sine+dz*cosine
   if(u>=d.u0&&u<=d.u1&&v>=nearAt(d,u)&&v<=farAt(d,u))return topAt(d,u)
-  const on=q=>u>=q.u0&&u<=q.u1&&v>=q.v0&&v<=q.v1
-  for(const r of d.ramps)if(on(r))return rampAt(d,r,u)
-  for(const q of d.stairs)if(on(q))return stairAt(d,q,u,v)
+  for(const r of d.ramps)if(u>=r.u0&&u<=r.u1&&v>=r.v0&&v<=r.v1)return rampAt(d,r,u)
+  for(const q of d.stairs)if(u>=q.u0&&u<=q.u1&&v>=q.v0&&v<=q.v1)return stairAt(d,q,u,v)
   return null
 }
 // Where someone walking by the clock (train-folk.js, transit-folk.js) really is: {x,z,y} on the platform's plane, also in

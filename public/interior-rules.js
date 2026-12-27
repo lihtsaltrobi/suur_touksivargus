@@ -51,7 +51,7 @@ export function floorOf(f,y0,x,z,street){
 function within(line,x,z){
   let hit=false
   for(let i=0,j=line.length-1;i<line.length;j=i++){
-    const [u,v]=line[j],[a,c]=line[i]
+    const s=line[j],e=line[i],u=s[0],v=s[1],a=e[0],c=e[1]
     if((v>z)!==(c>z)&&x<(a-u)*(z-v)/(c-v)+u)hit=!hit
   }
   return hit

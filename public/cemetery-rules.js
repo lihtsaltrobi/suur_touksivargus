@@ -9,7 +9,7 @@ export const keep=20,candleLife=10*60000,maxCandles=40,reach=4
 export function inRing(ring,x,z){
   let inside=false
   for(let i=0,j=ring.length-1;i<ring.length;j=i++){
-    const [ax,az]=ring[i],[bx,bz]=ring[j]
+    const a=ring[i],b=ring[j],ax=a[0],az=a[1],bx=b[0],bz=b[1]
     if((az>z)!==(bz>z)&&x<(bx-ax)*(z-az)/(bz-az)+ax)inside=!inside
   }
   return inside

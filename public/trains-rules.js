@@ -71,6 +71,13 @@ export function trains(time){
   }
   return list
 }
+// B1982: whether all of a train is over `reach` metres from x, z, without working out its cars: no point of it is further from
+// both its ends than half its length.
+export function away({track,way,d,length},x,z,reach){
+  const line=lines[track][way],far=reach+length/2
+  place(line,d);if(Math.hypot(spot[0]-x,spot[1]-z)<=far)return false
+  place(line,Math.min(line.length,d+length));return Math.hypot(spot[0]-x,spot[1]-z)>far
+}
 // The cars of a train from the buffer outwards: middle, heading of their long axis and length. Each stands on its
 // two bogies, so it turns gradually through a bend.
 export function cars({track,way,d,kind}){

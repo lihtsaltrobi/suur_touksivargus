@@ -1,7 +1,7 @@
 // B1391: the trains at Balti jaam.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {trains,cars,closed,crossings,cycle,dwell,order,ownTrack,kinds,kindAt,out,running,halt,reach} from '../public/trains-rules.js'
+import {trains,cars,closed,crossings,cycle,dwell,order,ownTrack,kinds,kindAt,out,running,halt,reach,away} from '../public/trains-rules.js'
 import {between,frames,local} from '../public/balta.js'
 
 const t0=1e6*cycle
@@ -50,4 +50,13 @@ test('a level crossing closes before the train is there and opens behind it',()=
   for(let t=0;t<cycle;t++)for(const c of closed(trains(t0+t)))times[crossings.indexOf(c)]++
   for(const n of times)assert.ok(n>30&&n<cycle*.6,'closed for '+n+' s')
   for(const k of Object.values(kinds))assert.ok(k.length>50&&k.length<85)
+})
+
+test('B1982: a train is only left out when every car of it is out of reach',()=>{
+  let out=0,near=0
+  for(let t=0;t<cycle*2;t+=7)for(const train of trains(t))for(const [x,z] of [[frames.jaam.x,frames.jaam.z],[frames.jaam.x+500,frames.jaam.z],[frames.jaam.x-900,frames.jaam.z+300]]){
+    const least=Math.min(...cars(train).map(c=>Math.hypot(c.x-x,c.z-z)))
+    if(away(train,x,z,360)){out++;assert.ok(least>360,train.id+' '+least)}else near++
+  }
+  assert.ok(out>50&&near>50,out+' '+near)
 })
