@@ -25,3 +25,12 @@ test('and the table tells what a thing hangs on after it was hung elsewhere, als
   const s=spotOf(a.holder);b.g.add(a.holder);scene.updateMatrixWorld();scene.updateMatrixWorld();assert.equal(spots.home[s],spotOf(b.g))
   const room=spots.is.length;while(spots.is.length===room)spotOf({});assert.equal(spots.home[s],spotOf(b.g));assert.equal(spots.home[spotOf({})],-1)
 })
+test('the last tile that a car asked about is let go once it has decided',async()=>{
+  const {steer,mayGoRound,mover}=await import('../public/overtake.js'),{laneGrid}=await import('../public/overtake-rules.js')
+  const town={tiles:new Map()};share({town})
+  const car={id:7,type:'Car',speed:8,mv:mover('7'),actor:new T.Group()},free=()=>false,p={x:1.5,y:0,z:0}
+  let asked=0
+  const ref=(()=>{const t={x:0,z:0,zones:[],get laneGrid(){asked++;return grid}},grid=laneGrid([]);town.tiles.set('0,0',t)
+    for(let i=0;i<40;i++)steer(car,i/2,.5,p,0,2.25,5,null,free,14);mayGoRound(car,{x:1.5,y:0,z:0,a:0},1,2.25,null,free,14);town.tiles.clear();return new WeakRef(t)})()
+  assert.ok(asked>0);await collect();assert.equal(ref.deref(),undefined)
+})

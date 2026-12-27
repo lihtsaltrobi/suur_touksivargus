@@ -24,6 +24,8 @@ const tileAt=(x,z)=>{
 // The car and its world for one decision, made once.
 const cur={x:0,y:0,z:0,a:0,half:2.25,v:0,v0:7,gap:0,lead:null},roadOut={}
 let tile=null,looked=false
+// B1982: once decided the tile is let go: with no car about for a while the last one asked about stayed in the memory, taken down or not.
+const done=v=>{tile=null;looked=false;return v}
 const here=()=>{if(!looked){looked=true;tile=tileAt(cur.x,cur.z)}return tile}
 const world={obstacles:null,get zones(){return here()?.zones||null},road(){
   const t=here();if(!t)return null
@@ -48,7 +50,7 @@ export function steer(car,time,dt,p,a,half,gap,lead,obstacles,v0){
     overtakes.changes+=m.changes-c0;overtakes.passes+=m.passes-p0;overtakes.backs+=m.backs-b0;overtakes.aborts+=m.aborts-a0;overtakes.cancels+=m.cancels-n0
   }
   lamps(car,time)
-  return m.shift
+  return done(m.shift)
 }
 // Back in its lane at once, the lamps off (a car taken off its route, between trips, in an accident).
 export function settle(car){
@@ -62,13 +64,13 @@ export function settle(car){
 export function mayGoRound(car,lane,to,half,by,obstacles,v0){
   look(lane,lane.a,half,car.speed||0,v0,0,by,obstacles)
   const r=world.road()
-  if(!r)return true
+  if(!r)return done(true)
   const how=mayRound(r.info,r.right,to)
-  if(how==='free')return true
+  if(how==='free')return done(true)
   const ok=how==='sight'&&!inZone(world.zones,cur.x,cur.z,-Math.sin(cur.a),-Math.cos(cur.a),passNeed(v0*BOOST,0,4.9).own*car.mv.t.sight)
     &&clearPass(car.mv,cur,world,r.info.opp[0]-r.right,by)
   if(!ok)overtakes.refused++
-  return ok
+  return done(ok)
 }
 
 // ---- The indicators: two small amber lamps a side, front and back corners, on the car's own group. Local +x is
