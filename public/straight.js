@@ -7,14 +7,15 @@
 // same: the program, the shape and its lists (stamp), its instances. Everything else goes three.js's own way, which
 // finds the card as it left it: the shape it believes in place is put back first (leave).
 import './stamps.js'
-import {order,span,mirrors} from './straight-rules.js'
+import {order,behind,span,mirrors} from './straight-rules.js'
+import {turns} from './turns.js'
 import {joints} from './fixed-slots.js'
 import {pack} from './repeats.js'
 import {testApi} from './game.js'
 
-const stats={on:true,sorts:true,short:0,long:0}
+const stats={on:true,sorts:true,turns:true,short:0,long:0,turned:0}
 export function straight(renderer){
-  const gl=renderer.getContext(),{info,properties}=renderer,draw=renderer.renderBufferDirect
+  const gl=renderer.getContext(),{info,properties}=renderer,draw=renderer.renderBufferDirect,turn=turns(properties)
   const lit=new WeakMap(),shade=new WeakMap(),cells=new WeakMap(),words=new WeakMap(),range=[0,0]
   // What is in place now: made by three.js's last draw; material null: nothing to go by.
   const now={material:null,version:0,side:0,flip:false,camera:null,root:null,program:null,own:null,u:null}
@@ -83,6 +84,7 @@ export function straight(renderer){
   renderer.renderBufferDirect=function(camera,root,geometry,material,object,group){
     if(now.material===material&&!group&&stats.on&&short(camera,root,geometry,material,object)){stats.short++;return}
     leave()
+    if(stats.turns&&turn(material,object,geometry))stats.turned++
     const {calls}=info.render
     draw.call(this,camera,root,geometry,material,object,group)
     stats.long++
@@ -94,5 +96,6 @@ export function straight(renderer){
     renderer[name]=function(...q){leave();try{return own.apply(this,q)}finally{leave()}}
   }
   renderer.setOpaqueSort((a,b)=>stats.sorts?order(a,b):a.groupOrder-b.groupOrder||a.renderOrder-b.renderOrder||a.material.id-b.material.id||a.z-b.z||a.id-b.id)
+  renderer.setTransparentSort?.(behind)
 }
 testApi({straight:stats})
