@@ -21,10 +21,10 @@ const turning=new Map(),held=new Map(),ran=new Set(),look=[],seen=[]
 const carsBy=new Map(),walkersBy=new Map(),carPool=[],nearList=[],around=[],none=[]
 const key=(x,z)=>Math.round(x/300)*65536+Math.round(z/300)
 let before=null
-// The plan of a junction's cycle now: worked out afresh every time from the shared time and the junction alone (no
-// cache that a page could have filled before a clock change), so every page gets the same.
+// The plan of a junction's cycle now: from the shared time and the junction alone, so every page gets the same. It is asked
+// ten times a second for each junction and is another one once a cycle (B1982: signals-rules.js plan() keeps the last).
 export function planOf(s,time,minutesAt,weekend){
-  s.plan=plan(time,s.offset,minutesAt,s.lead,s.cross,weekend)
+  s.plan=plan(time,s.offset,minutesAt,s.lead,s.cross,weekend,s.plan)
   return {pl:s.plan,u:s.plan.u}
 }
 // What a phase of a junction shows now.

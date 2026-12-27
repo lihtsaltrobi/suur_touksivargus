@@ -48,9 +48,12 @@ export function cycleOf(t,offset=0,cycle=CYCLE){
 }
 // The plan of the cycle a junction is in: chosen once per cycle from the city minutes when it began, so that a cycle
 // never changes halfway and every player who has the shared clock gets the same. minutesAt(t): city minutes at t.
-export function plan(t,offset,minutesAt,lead='main',cross='street',weekend=false){
-  const {k,start,u}=cycleOf(t,offset),m=minutesAt(start)
-  return {k,u,minutes:m,mode:night(m)?'flash':'normal',split:splitFor(m,lead,cross,weekend)}
+// was (B1982): the plan the same junction had last. It is this one still as long as it was chosen at the same city minutes for
+// the same day; the clock is asked every time, so a plan from before a change of the clock never stands.
+export function plan(t,offset,minutesAt,lead='main',cross='street',weekend=false,was=null){
+  const k=Math.floor((t+offset)/CYCLE),start=k*CYCLE-offset,u=t+offset-k*CYCLE,m=minutesAt(start) // cycleOf()
+  if(was&&was.k===k&&was.minutes===m&&was.weekend===weekend){was.u=u;return was}
+  return {k,u,minutes:m,mode:night(m)?'flash':'normal',split:splitFor(m,lead,cross,weekend),weekend}
 }
 // What a phase shows in a cycle of the plan: 'green', 'amber', 'red', or 'flash' at night; with how long it has
 // shown it (into) and how long it will (left), in seconds.
