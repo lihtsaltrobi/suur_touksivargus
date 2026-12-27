@@ -3,6 +3,7 @@
 // is a quad pair (face and grey back) in one mesh on one shared picture of all the signs, the poles are cylinders the
 // tile's batch() puts among its other instanced posts, so a tile's signs add one draw call. A pole with its plates is
 // a thing (thing-rules.js 'sign') a car knocks over like a lamp post; the lamps and adverts placed after keep clear.
+import {hanger} from './hung.js'
 import {T,cyl} from './art.js'
 import {thing,stand} from './thing-rules.js'
 import {post} from './props-rules.js'
@@ -63,10 +64,15 @@ function material(){
 // other signs (t.signs), the limits, one-way streets and parking bans of the tile's streets, settled on free spots and
 // onto poles. nodes: the tile's street network (traffic.js network); crossing: the 611 spots (crossings-rules.js);
 // covered(x, z, way, margin): another carriageway's asphalt there (streets.js asphalt); inside(b, x, z, pad): a house.
-export function* signPoles(t,junction,crossing,nodes,covered,inside){
-  const own=(x,z)=>Math.round(x/300)*300===t.x&&Math.round(z/300)*300===t.z
-  const blocks=[...t.blocks||[]]
+// near: the blocks of the tiles around (blocksAround), which only the page knows.
+export function blocksAround(t){
+  const blocks=[]
   for(const o of town?.tiles?.values?.()||[])if(o!==t&&o.blocks&&Math.abs(o.x-t.x)<=300&&Math.abs(o.z-t.z)<=300)blocks.push(...o.blocks)
+  return blocks
+}
+export function* signPoles(t,junction,crossing,nodes,covered,inside,near=blocksAround(t)){
+  const own=(x,z)=>Math.round(x/300)*300===t.x&&Math.round(z/300)*300===t.z
+  const blocks=[...t.blocks||[],...near]
   const defaultAt=(x,z)=>builtUp(blocks,x,z)?50:90
   const ways=t.ways||[],mapped=t.signs||[]
   const wanted=[...junction,...warnings(t.cameras||[],ways)] // B1982: in steps
@@ -82,11 +88,16 @@ export function* signPoles(t,junction,crossing,nodes,covered,inside){
     !(t.rails||[]).some(l=>l.some(([u,v])=>Math.abs(u-x)<3&&Math.abs(v-z)<3))
   return poles(yield* settling(wanted,free),crossing)
 }
+// Its geometry goes with the tile; the picture and material are shared by every tile.
+const hang=hanger('road signs',(t,geo)=>{
+  const mesh=new T.Mesh(geo,material())
+  mesh.name='Liiklusmärgid';mesh.userData.tileGeometry=true;mesh.castShadow=false;mesh.receiveShadow=false
+  t.g.add(mesh);return mesh
+},function*(){material();yield})
 // Draws the poles into the tile: a cylinder each (batched with the tile's posts), the plates in one mesh.
 export function* signArt(t,list,ground){
   if(!list.length)return null
-  material();yield
-  const xyz=[],uv=[],index=[],mat=material(),w=PLACE.plate/2
+  const xyz=[],uv=[],index=[],w=PLACE.plate/2
   const cell=n=>[n%COLS*CELL,Math.floor(n/COLS)*CELL]
   for(const pole of list){
     if(late())yield
@@ -109,12 +120,9 @@ export function* signArt(t,list,ground){
   const geo=new T.BufferGeometry()
   geo.setIndex(index);geo.setAttribute('position',new T.Float32BufferAttribute(xyz,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
   geo.computeBoundingSphere()
-  const mesh=new T.Mesh(geo,mat)
+  const mesh=yield* hang(t,geo)
   for(const pole of list)pole.thing.plate.mesh=mesh
   t.roadSigns=list
-  // Its geometry goes with the tile; the picture and material are shared by every tile.
-  mesh.name='Liiklusmärgid';mesh.userData.tileGeometry=true;mesh.castShadow=false;mesh.receiveShadow=false
-  t.g.add(mesh)
   return mesh
 }
 // For the check and the tests: the loaded tiles' poles and plates by sign code, and the poles near x, z.

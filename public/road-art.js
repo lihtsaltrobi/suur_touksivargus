@@ -2,11 +2,7 @@ import {pondSteps} from './sea.js'
 // B986: a tile's streets from city.js: stand-in houses, the road surface, scooters, traffic, walkers and
 // their animals, signs and verges.
 import {part,steps,saved,fault} from './tile-guard.js'
-import {streetBins} from './street-bins.js'
-import {streetUtilities} from './street-utilities.js'
-import {streetStories} from './street-stories.js'
-import {contactPads} from './contact-pads.js'
-import {roadPosts} from './road-posts.js'
+import {streetSide} from './street-side.js' // B1982
 import {stepNpc,poseDue} from './npc-motion.js'
 import {lie as groundLie,settle as easeTilt} from './ground-contact-rules.js'
 import {standing,lying,slackAt} from './standing.js'
@@ -18,7 +14,6 @@ import {swerve,look as giveLook,ease as giveEase,every as giveEvery,inWay} from 
 import {habit as walkerHabit,shown as habitShown,pose as habitPose,into as restInto,turn as habitTurn} from './walker-habits-rules.js'
 import {joins as joinsGroup,outward as awayFromRoad,swing as companySwing,spot as companySpot,pull as companyPull,towards as companyEase,every as companyEvery} from './company-rules.js'
 import {waterbed} from './sea.js'
-import {growVerge} from './verges.js'
 import {flareAt} from './street-edge-rules.js' // B1746
 import {nearbyTraffic,nearbyPeople,clearance,sidestep,patience,detour,ahead} from './spacing.js'
 import {nearby} from './rail.js'
@@ -33,8 +28,6 @@ import {netOf,ask,roundOf,waysOf} from './round-job-rules.js'
 import {rounds} from './tile-pool.js'
 import {tyreEffect} from './tyres.js'
 import {animal,animalKind,kinds} from './animals.js'
-import {streetSigns} from './addresses.js'
-import {platforms} from './buses.js'
 import {shove,ease} from './transit-yield.js'
 import {cab} from './taxi.js'
 import {taxiPaint} from './bolt-rules.js'
@@ -59,18 +52,13 @@ import {onSquare} from './jogeva-rules.js'
 import {covers as onLandmark} from './landmark-rules.js'
 import {rings,parkable} from './parking.js'
 import {fillers} from './roadway.js'
-import {roadLamps} from './road-lamps.js'
 import {hulls} from './thing-rules.js'
 import {load,heavy} from './trucks-rules.js'
 import {mount,parkedAs} from './cycle-rules.js'
 import {roll} from './cycle-pose.js'
 import {solid,inside,distance,anyAt,anyNear} from './shapes.js'
-import {kept,clearVerge} from './clearings.js'
+import {kept} from './clearings.js'
 import {carsOn} from './busy-rules.js'
-import {adBoards} from './ads.js'
-import {posters} from './posters.js'
-import {decals} from './decals.js'
-import {litter} from './litter.js'
 import {live as outside,keen} from './weather-npc-rules.js'
 import {HEAR} from './accident-rules.js'
 import {lightArt} from './jams-art.js'
@@ -79,8 +67,6 @@ import {plan as crossingPlan} from './crossings-rules.js'
 import {walkerWays} from './walker-ways-rules.js'
 import {signArt} from './crossing-signs.js'
 import {junctionSigning} from './signs-rules.js'
-import {signPoles,signArt as roadSignArt} from './road-signs.js'
-import {cameraArt} from './speed-camera-art.js' // B1695
 import {hasRadar} from './speed-checks-rules.js'
 import {roadClass,rushCars,need as needOf,extraFor as rushFor,roomFor,STRETCH,allot,follow,react,stuck as stuckAt,halted,IMPATIENT,impatientGap,stopLines} from './jams-rules.js'
 import {driver,phone,wander} from './drivers-rules.js'
@@ -648,38 +634,8 @@ function* along(t,street,heightAt,stolen,fallen,walls,watched){
   yield* pave(t,street)
   yield
   if(finding.done)yield* send()
-  yield* steps(t,'tänavasildid',streetSigns(t,inside,distance,streets))
-  yield
-  // B977: the traffic signs, clear of the street name posts and bus stops; the lamps and adverts below keep clear of them.
-  part(t,'kiiruskaamerad',()=>cameraArt(t,surface.under,inside,(x,z)=>terrain(t,x,z))) // B1695: before the signs, which keep clear of it
-  yield
-  const poles=(yield* steps(t,'märgipostid',signPoles(t,junction.signs,crossings.signs,streets,surface.under,inside)))||[]
-  yield
-  yield* steps(t,'liiklusmärgid',roadSignArt(t,poles,(x,z)=>terrain(t,x,z)))
-  yield
-  yield* steps(t,'teeääred',growVerge(t,sites,inside,distance,clearVerge))
-  yield* steps(t,'tänavalambid',roadLamps(t,inside,distance)) // B1539: after the verges' furniture, which keeps its spots
-  yield
-  yield* steps(t,'peatused',platforms(t,distance))
-  yield
-  yield* steps(t,'reklaamid',adBoards(t,clearVerge,distance,inside)) // B1457, clear of the furniture and shelters above; B1617 the other sites
-  yield* steps(t,'valimisplakatid',posters(t,distance,inside)) // B1480: election posters on its lamp posts, shelters and walls
-  yield
-  // B1618: more bins and bollards, last, clear of all the rest; then a contact pad under everything that stands there,
-  // the traffic lights' poles and the crossings' sign posts too: B1808: they are things like the rest, made solid here,
-  // after all that keeps clear of things has found its place, so that nothing in the street moves for it.
-  yield* steps(t,'prügikastid',streetBins(t,inside))
-  yield // B1734: each of these a step
-  yield* steps(t,'elektrikapid',streetUtilities(t,inside,distance)) // B1279: distribution cabinets and yard transformer houses, padded below too
-  yield
-  yield* steps(t,'tänava pisiasjad',streetStories(t,inside,distance)) // B1283: yards, bike racks, a cart, gloves on posts, bottle bags, leaf piles
-  yield
-  part(t,'postid',()=>roadPosts(t,crossings.signs,zebraSigns,(x,z)=>terrain(t,x,z)))
-  yield
-  yield* steps(t,'varjud asjade all',contactPads(t))
-  yield
-  yield* steps(t,'maalingud',decals(t,distance,inside)) // B1240: oil, gum, chalk and paint on the ground, tags on walls, scraps on lamp posts
-  yield* steps(t,'lehed ja praht',litter(t)) // B1267: fallen leaves under the trees, in the gutters and along the pavement's edge
+  // B1982: all that stands by the streets, by a worker where there is one (street-side.js).
+  yield* streetSide(t,{streets,under:surface.under,sites,junction:junction.signs,crossing:crossings.signs,zebras:zebraSigns})
   while(finding&&!finding.done&&performance.now()<finding.late)yield 'wait'
   if(finding)yield* send()
 }

@@ -6,13 +6,12 @@
 // knock it over and put it back. Without the file place() gives null and the builders make their boxes and posts as before.
 import * as T from './vendor/three.module.min.js'
 import {GLTFLoader} from './vendor/GLTFLoader.js'
-import {litLevel,street} from './prims-art.js'
+import {litLevel,street,seedIn} from './prims-art.js'
 import {grimy} from './grime.js'
 import {varied} from './material-variety.js'
-import {seedOf} from './material-variety-rules.js'
 import {THINGS} from './grime-rules.js'
 import {bareMetal} from './car-shine.js'
-import {late,finish} from './build-steps.js'
+import {late,finish,offPage} from './build-steps.js'
 import {clearGlass,ORDER} from './clear-glass.js'
 
 // The colour of each area of the models; a builder may give its own (place() colours): the paints of the benches and bins.
@@ -89,6 +88,9 @@ export const paint=varied(grimy(new T.MeshStandardMaterial({vertexColors:true,fl
   paint.customProgramCacheKey=()=>'b1825'+key
 }
 
+// The name of a model, and how far the ground lies below each of its feet: what is told of a thing sent to a worker (street-side.js).
+export const nameOf=m=>{for(const [name,q] of models||[])if(q===m)return name;return null}
+export const dropsOf=({m,foot})=>foot?m.feet.map(i=>foot(m.pos[i*3],m.pos[i*3+2])||0):null
 const single=new Map(),still=new T.Matrix4()
 // Puts the thing `name` into g. colours: {area: colour}; foot(x, z): how far the ground lies below a foot there (contact-rules.js).
 // Returns its mesh, drawn alone until the tile is batched, or null when there is no model.
@@ -122,7 +124,7 @@ function* merging(items,ox,oy,oz){
   const lay=q=>{
     const {m,geometry:g}=q,P=m?m.pos:g.attributes.position.array,N=m?m.way:g.attributes.normal.array,n=P.length/3,e=q.matrix.elements,from=at
     const s=turn.getNormalMatrix(q.matrix).elements
-    const drop=q.foot?new Map(m.feet.map(i=>[i,q.foot(P[i*3],P[i*3+2])])):null
+    const drop=q.foot?new Map(m.feet.map(i=>[i,q.foot(P[i*3],P[i*3+2])])):q.drops?new Map(m.feet.map((i,k)=>[i,q.drops[k]])):null
     for(let i=0;i<n;i++,at++){
       const X=P[i*3],Y=P[i*3+1]-(drop?.get(i)||0),Z=P[i*3+2]
       pos[at*3]=e[0]*X+e[4]*Y+e[8]*Z+e[12]-ox;pos[at*3+1]=e[1]*X+e[5]*Y+e[9]*Z+e[13]-oy;pos[at*3+2]=e[2]*X+e[6]*Y+e[10]*Z+e[14]-oz
@@ -148,6 +150,18 @@ function* merging(items,ox,oy,oz){
   return {geometry:geo,cast,open,clear,plates}
 }
 const merge=(...a)=>finish(merging(...a))
+// The mesh of such a shape, its middle at x, y, z, and its glass: cast corners of the index cast, then come open ones that do
+// not and clear ones that are glass.
+export function furniture(geometry,q){
+  const {x,y,z,cast,open,clear}=q,mesh=new T.Mesh(geometry,paint)
+  mesh.position.set(x,y,z);mesh.name='Tänavamööbel';mesh.userData.tileGeometry=true;mesh.receiveShadow=true;mesh.castShadow=cast>0
+  const solid=cast+open
+  if(clear)geometry.setDrawRange(0,solid)
+  if(cast&&open){mesh.onBeforeShadow=()=>geometry.setDrawRange(0,cast);mesh.onAfterShadow=()=>geometry.setDrawRange(0,clear?solid:Infinity)}
+  const glass=clear?panes(mesh,solid,clear):null
+  if(offPage()){mesh.userData.furniture=q;if(glass)glass.userData.glassOf=mesh}
+  return {mesh,glass}
+}
 // All the models in g (list) and the plain parts that go along (more) as one mesh of g; inv: from the world into g;
 // ground(x, z): the terrain, for the grime at their feet.
 function* gather(g,inv,list,more,ground){
@@ -155,19 +169,12 @@ function* gather(g,inv,list,more,ground){
   for(const o of [...list,...more]){
     if(late())yield
     const s=o.userData.street,{12:x,14:z}=o.matrixWorld.elements
-    // The seed of the whole thing the part belongs to, as in batch(): its tone and wear.
-    let r=o;while(r.parent&&r.parent!==g)r=r.parent
-    const q={matrix:new T.Matrix4().multiplyMatrices(inv,o.matrixWorld),ground:ground?ground(x,z):0,grime:ground?THINGS:0,seed:seedOf(r.matrixWorld.elements[12],r.matrixWorld.elements[14])}
+    const q={matrix:new T.Matrix4().multiplyMatrices(inv,o.matrixWorld),ground:ground?ground(x,z):0,grime:ground?THINGS:0,seed:seedIn(o,g)}
     items.push(s?Object.assign(q,s):Object.assign(q,{geometry:o.geometry,colour:o.material.color.getHex(),casts:o.castShadow,glass:!!o.userData.glass}))
   }
   // Counted from their middle: far from the centre of the map a single number is too coarse for them.
   v.set(0,0,0);for(const q of items)v.add(w.setFromMatrixPosition(q.matrix));v.divideScalar(items.length)
-  const {x,y,z}=v,{geometry,cast,open,clear,plates}=yield* merging(items,x,y,z),mesh=new T.Mesh(geometry,paint)
-  mesh.position.set(x,y,z);mesh.name='Tänavamööbel';mesh.userData.tileGeometry=true;mesh.receiveShadow=true;mesh.castShadow=cast>0
-  const solid=cast+open
-  if(clear)geometry.setDrawRange(0,solid)
-  if(cast&&open){mesh.onBeforeShadow=()=>geometry.setDrawRange(0,cast);mesh.onAfterShadow=()=>geometry.setDrawRange(0,clear?solid:Infinity)}
-  const glass=clear?panes(mesh,solid,clear):null
+  const {x,y,z}=v,{geometry,cast,open,clear,plates}=yield* merging(items,x,y,z),{mesh,glass}=furniture(geometry,{x,y,z,cast,open,clear}),solid=cast+open
   const parts=[...list,...more]
   parts.forEach((o,i)=>{
     const thing=o.userData.thing

@@ -25,6 +25,7 @@ import {places as placesOf} from './car-parks-rules.js'
 import {tagsOf,groundSpots,wallSpots,postSpots,wallsOf,wallKind,windowed,SILL,planOf,uvOf,groundQuad,wallQuad,postQuads,FADE,MOST} from './decal-rules.js'
 import {paintDecals,decalsPainting} from './decal-art.js'
 import {paper,brief} from './paper.js'
+import {hanger} from './hung.js'
 import {anyAt} from './shapes.js'
 
 let atlas=null
@@ -73,7 +74,7 @@ onFrame(509,()=>{
 },{turn:true})
 
 // A mesh of quads: [{corners,normal,uv:[u0,v0,u1,v1],flip,color:[r,g,b,a]}].
-function mesh(t,quads,kind,name){
+function* mesh(t,quads,kind,name){
   const n=quads.length,pos=new Float32Array(n*12),nor=new Float32Array(n*12),uv=new Float32Array(n*8),col=new Float32Array(n*16),index=new Uint32Array(n*6)
   quads.forEach((q,k)=>{
     const [u0,v0,u1,v1]=q.uv,[a,b]=q.flip?[u1,u0]:[u0,u1]
@@ -90,6 +91,9 @@ function mesh(t,quads,kind,name){
   geo.setAttribute('color',new T.BufferAttribute(col,4))
   geo.setIndex(new T.BufferAttribute(index,1))
   geo.computeBoundingSphere();geo.computeBoundingBox()
+  return yield* hang(t,geo,{kind,name})
+}
+const hang=hanger('decals',(t,geo,{kind,name})=>{
   const m=new T.Mesh(geo,material(kind))
   m.name=name;m.position.set(t.x,0,t.z);m.userData.tileGeometry=true
   m.receiveShadow=true;m.castShadow=false
@@ -98,7 +102,7 @@ function mesh(t,quads,kind,name){
   m.renderOrder=kind==='ground'?1:-1
   t.g.add(m);shown.add(m);m.visible=enabled
   return m
-}
+},painted)
 const colorOf=s=>[...s.tint,s.alpha]
 
 // The tile's walls that may carry tags: its houses by their look and plan, the blank ends of blocks, the retaining
@@ -233,7 +237,6 @@ export function* decals(t,distance,inside){
   yield
   // --- the meshes
   const height=(x,z)=>t.height(x,z)+lift.symbol+.006
-  yield* painted()
   const flat=[]
   for(const s of ground){
     if(late())yield
@@ -243,7 +246,7 @@ export function* decals(t,distance,inside){
     flat.push({...q,uv:uvOf(s.kind,s.i),flip:s.flip,color:colorOf(s)})
   }
   if(late())yield
-  if(flat.length)mesh(t,flat,'ground','Kleebised maas')
+  if(flat.length)yield* mesh(t,flat,'ground','Kleebised maas')
   yield
   const upright=[]
   for(const s of tagSpots)upright.push({...wallQuad(s),uv:uvOf('tag',s.i),flip:false,color:colorOf(s)})
@@ -258,7 +261,7 @@ export function* decals(t,distance,inside){
     else owners.set(s.thing,{from,count:8})
   }
   if(upright.length){
-    const m=mesh(t,upright,'wall','Kleebised seintel')
+    const m=yield* mesh(t,upright,'wall','Kleebised seintel')
     for(const [q,plate] of owners){plate.mesh=m;(q.plates??=[]).push(plate)}
   }
   // What was placed, for the debug inspector and the screenshots.

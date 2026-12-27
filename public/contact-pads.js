@@ -5,6 +5,7 @@
 // (contact.js sets the uniforms below from contact-rules.js lightOf), with a ring of occlusion at a post's foot.
 import {T} from './art.js'
 import {late} from './build-steps.js'
+import {hanger} from './hung.js'
 import {decal} from './road-layers.js'
 import {padsOf,padPoints,padFaces,padLamp} from './contact-pads-rules.js'
 import {glsl,RING,FADE,MOST} from './contact-rules.js'
@@ -43,6 +44,11 @@ material.onBeforeCompile=s=>contactShader(s,`float dark=abs(vColor.b),ringed=ste
 	contactAlpha=dark*(uContactStrength+uContactLamp*vColor.g)*contactProfile(vColor.r,uContactSoft)
 	  +ringed*uContactRing*${f(RING.dark)}*(1.-smoothstep(0.,${f(RING.width/FADE)},vColor.r));`)
 material.customProgramCacheKey=()=>'b1284pads'
+const hang=hanger('pads',(t,geo)=>{
+  const mesh=new T.Mesh(geo,material)
+  mesh.name='Kontaktvarjud';mesh.renderOrder=1;mesh.userData.tileGeometry=true
+  t.g.add(mesh);return mesh
+})
 const five=new Float64Array(256)
 // trees: [[x,z,width]] the street trees' trunks (grove.js records them on t.g).
 export function* contactPads(t,poles=[],trees=t.g?.userData.trunks||[]){
@@ -61,7 +67,5 @@ export function* contactPads(t,poles=[],trees=t.g?.userData.trunks||[]){
   geo.setAttribute('color',floats(col,3))
   geo.setIndex(indexed(index))
   for(const l of [pos,col,index])l.clear()
-  const mesh=new T.Mesh(geo,material)
-  mesh.name='Kontaktvarjud';mesh.renderOrder=1;mesh.userData.tileGeometry=true
-  t.g.add(mesh)
+  yield* hang(t,geo)
 }

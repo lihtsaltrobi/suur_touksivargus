@@ -1,5 +1,6 @@
 import {T,box,cyl,group,sign,bake,form,dispose,wheel,ink,white} from './art.js'
 import {lines,point,pose,trip,start,running,vehicleId,parseId,laneSide,doorsOpen,fleetFor,passes} from './transit.js'
+import {ghost} from './hung.js'
 import {G,camera} from './game.js'
 import {post,slab,toWorld} from './props-rules.js'
 import {seat} from './bench-rules.js'
@@ -21,7 +22,7 @@ import {visit} from './flags-rules.js'
 import {dress,wave} from './flags-art.js'
 import {shelterFeet,FOOT} from './contact-rules.js'
 import {place} from './street-model.js' // B1825
-import {late} from './build-steps.js'
+import {late,offPage} from './build-steps.js'
 import {doorsOn,ahead} from './doorway.js'
 import {busDoors} from './doorway-rules.js'
 
@@ -300,16 +301,21 @@ export function fleet(root,heightAt,wires,railAt=heightAt,tramAt=heightAt,ground
 }
 // A small two-sided name board. B1706: a solid spot of the sign atlas (sign-atlas.js), its pixels as for a sign, at
 // most the 256 px wide it had: the many stops of a town share the pages, and two stops of one name share a spot.
-function board(g,text,x,y,z,w,h,bg,fg,out=0){
+const blank=new T.PlaneGeometry()
+export function plateOf(text,w,h,bg,fg){
   const k=Math.min(1,256/signPixels(w,h)[0]),[W,H]=signPixels(w,h).map(n=>Math.max(8,Math.round(n*k)))
   const paint=(ctx,W,H,back,ink)=>{
     ctx.fillStyle=back;ctx.fillRect(0,0,W,H);ctx.fillStyle=ink
     ctx.font='900 '+Math.round(H*.58)+'px DM, Arial';ctx.textAlign='center';ctx.textBaseline='middle'
     ctx.fillText(text,W/2,H*.54,W*.92)
   }
+  const s=spot(['board',text,bg,fg,W,H].join('|'),W,H,paint,{back:bg,ink:fg,solid:true}),m=new T.Mesh(quadOf(s),materialOf(s))
+  hold(m,[s]);return m
+}
+function board(g,text,x,y,z,w,h,bg,fg,out=0){
   for(const a of [0,Math.PI]){
-    const s=spot(['board',text,bg,fg,W,H].join('|'),W,H,paint,{back:bg,ink:fg,solid:true}),m=new T.Mesh(quadOf(s),materialOf(s))
-    hold(m,[s]);m.position.set(x,y,z+(a?-out:out));m.rotation.y=a;m.scale.set(w,h,1);g.add(m)
+    const m=offPage()?ghost(blank,{board:[text,w,h,bg,fg]}):plateOf(text,w,h,bg,fg) // B1982: painted on the page
+    m.position.set(x,y,z+(a?-out:out));m.rotation.y=a;m.scale.set(w,h,1);g.add(m)
   }
 }
 const badge={8:['KAUGLIIN','#3a2563'],1:['BUSS','#1f9e89'],2:['TROLL','#2d6fc8'],4:['TRAMM','#d8432b'],3:['BUSS · TROLL','#2a7fa8'],5:['BUSS · TRAMM','#a8582b']}

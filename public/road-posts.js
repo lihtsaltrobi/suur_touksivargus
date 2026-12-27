@@ -8,7 +8,9 @@ import {post} from './props-rules.js'
 
 // signs: the zebras' [{x, z, a}], drawn in that order by mesh; ground(x, z) the height there. One on the post of
 // another traffic sign (road-signs.js), or right by it, falls with that.
-export function roadPosts(t,signs,mesh,ground){
+export function roadPosts(t,signs,mesh,ground){lightPosts(t,ground);signPosts(t,signs,mesh,ground)}
+// B1982: the lights apart: they are the page's, the rest may be put up in a worker (street-side.js).
+export function lightPosts(t,ground){
   const light=(o,kind,{x,z},r,h)=>{
     if(!o.lamps)return
     const y=ground(x,z),q=o.thing=stand(t,thing(kind,x,y,z),o.model?[o.model]:[],post(x,z,r,y+h)),{mesh,at,unlit}=o.lamps
@@ -19,6 +21,8 @@ export function roadPosts(t,signs,mesh,ground){
     for(const arm of s.arms)if(arm.pole)light(arm,'trafficLight',arm.pole,.09,3.56)
     for(const head of s.walks||[])light(head,'walkLight',head,.07,2.76)
   }
+}
+export function signPosts(t,signs,mesh,ground){
   signs.forEach(({x,z},i)=>{
     const y=ground(x,z),shared=t.things.find(q=>same(q,'sign',x,z))
     ;(shared||stand(t,thing('sign',x,y,z),[],post(x,z,.08,y+2.65))).parts.push({mesh,i,whole:true})

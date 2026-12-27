@@ -14,7 +14,8 @@ import {worn} from './wear.js'
 import {spot,quadOf,materialOf,hold as holdSpots,release as releaseSpots,take as takeSpots,spotsOf,spriteTexture,holdSprite,releaseSprite} from './sign-atlas.js'
 import {signPixels,inColour} from './sign-atlas-rules.js'
 import {together} from './batch-rules.js'
-import {late,finish} from './build-steps.js'
+import {late,finish,offPage} from './build-steps.js'
+import {ghost} from './hung.js'
 export {T}
 export const ink=0x202838, yellow=0xffbc18, mint=0x0ae08b, white=0xfff9e9
 const boxGeo=new T.BoxGeometry(),ballGeo=new T.DodecahedronGeometry(.5),tube=new T.CylinderGeometry(.5,.5,1,12),cone=new T.ConeGeometry(.5,1,8)
@@ -55,6 +56,44 @@ export function lit(g,c,kind,...args){
 export function group(g,x=0,y=0,z=0,a=0){
   const o=new T.Group();o.position.set(x,y,z);o.rotation.y=a;g.add(o);return o
 }
+// B1982: the shapes batch() gathers, by their number; the instanced mesh of one's parts from finished lists of numbers: matrix,
+// colour, and with a ground foot (its height and grime) and seeds; casting: how many of them cast, those first. What it was
+// made from stays with it where a worker makes it, for the page to make it again (street-side.js).
+const SHAPES=[boxGeo,ballGeo,tube,cone,litGeo]
+export const shapeOf=geo=>SHAPES.indexOf(geo)
+export function gathered(q){
+  const {shape,casting,matrix,colour,foot,seeds}=q,geo=SHAPES[shape],n=matrix.length/16
+  if(!mats.has(0xffffff))mats.set(0xffffff,new T.MeshStandardMaterial({flatShading:true}))
+  // B1385: a shape of its own. Two of these on one shape make the graphics card set up all their data again
+  // for each other, every frame.
+  const mesh=new T.InstancedMesh(geo.clone(),geo===litGeo?litMat:foot?grimed:mats.get(0xffffff),0)
+  mesh.count=n;mesh.instanceMatrix=new T.InstancedBufferAttribute(matrix,16);mesh.instanceColor=new T.InstancedBufferAttribute(colour,3)
+  mesh.userData.tileGeometry=true;mesh.receiveShadow=true;mesh.castShadow=casting>0
+  if(casting&&casting<n){
+    let whole=0
+    mesh.onBeforeShadow=()=>{whole=mesh.count;mesh.count=Math.min(whole,casting)}
+    mesh.onAfterShadow=()=>{mesh.count=whole}
+  }
+  if(foot)mesh.geometry.setAttribute('grime',new T.InstancedBufferAttribute(foot,2))
+  if(seeds)mesh.geometry.setAttribute('variety',new T.InstancedBufferAttribute(seeds,1))
+  if(foot&&wearShapes.has(geo))mesh.geometry.setAttribute('wearShape',new T.Float32BufferAttribute(new Float32Array(geo.attributes.position.count).fill(wearShapes.get(geo)),1))
+  if(offPage())mesh.userData.gathered=q
+  return mesh
+}
+// The seed of the whole thing a part of g belongs to (the group right under g), so a bench's slats share a tone (B1238).
+// seedAt: where that stands, for a part sent on its own to a worker.
+export function seedIn(o,g){
+  let r=o;while(r.parent&&r.parent!==g)r=r.parent
+  const at=r.userData.seedAt
+  return at?seedOf(at[0],at[1]):seedOf(r.matrixWorld.elements[12],r.matrixWorld.elements[14])
+}
+// A part of such a shape, or of a street model (street-model.js place()), on its own: for the parts the page sends along.
+export function loosePart(g,shape,colour,matrix){
+  const [r,gr,b]=colour,key='rgb'+colour.join()
+  if(!mats.has(key)){const m=new T.MeshStandardMaterial({flatShading:true});m.color.r=r;m.color.g=gr;m.color.b=b;mats.set(key,m)}
+  const o=new T.Mesh(SHAPES[shape],mats.get(key));setPlace(o,matrix);g.add(o);return o
+}
+export function setPlace(o,matrix){o.matrixAutoUpdate=false;o.matrix.fromArray(matrix);o.matrixWorldNeedsUpdate=true}
 // B1385: with a cell (metres) the squares of that size get meshes of their own, so that those behind the camera or
 // beyond the fog are not sent to the graphics card at all (unseen.js). B1704: neighbouring squares with little in them
 // share one (batch-rules.js); most: the corners such a mesh may have, 0 keeps every square apart.
@@ -113,30 +152,19 @@ export function* batching(g,cell=0,ground=null,most){
     const list=[...all.filter(o=>o.castShadow),...all.filter(o=>!o.castShadow)],casting=all.filter(o=>o.castShadow).length
     const geo=list[0].geometry
     if(!mats.has(0xffffff))mats.set(0xffffff,new T.MeshStandardMaterial({flatShading:true}))
-    // B1385: a shape of its own. Two of these on one shape make the graphics card set up all their data again
-    // for each other, every frame.
-    const dirty=ground&&geo!==litGeo,mesh=new T.InstancedMesh(geo.clone(),geo===litGeo?litMat:dirty?grimed:mats.get(0xffffff),list.length);mesh.userData.tileGeometry=true
-    mesh.receiveShadow=true;mesh.castShadow=casting>0
-    if(casting&&casting<list.length){
-      let whole=0
-      mesh.onBeforeShadow=()=>{whole=mesh.count;mesh.count=Math.min(whole,casting)}
-      mesh.onAfterShadow=()=>{mesh.count=whole}
-    }
-    const foot=dirty&&new Float32Array(list.length*2),seeds=dirty&&new Float32Array(list.length)
+    const dirty=ground&&geo!==litGeo,foot=dirty?new Float32Array(list.length*2):null,seeds=dirty?new Float32Array(list.length):null
+    const matrix=new Float32Array(list.length*16),colour=new Float32Array(list.length*3),mesh=gathered({shape:SHAPES.indexOf(geo),casting,matrix,colour,foot,seeds})
     for(let i=0;i<list.length;i++){
       if(late())yield
       const o=list[i]
       // The world height of the ground under the part's middle: the shader compares world heights.
       if(foot){const {12:x,14:z}=o.matrixWorld.elements;foot[2*i]=ground(x,z);foot[2*i+1]=THINGS}
-      // B1238: the seed of the whole thing the part belongs to (the group under g), so a bench's slats share a tone.
-      if(seeds){let r=o;while(r.parent&&r.parent!==g)r=r.parent;const {12:x,14:z}=r.matrixWorld.elements;seeds[i]=seedOf(x,z)}
-      mesh.setMatrixAt(i,o.matrixWorld.premultiply(inv));mesh.setColorAt(i,geo===litGeo?tint.copy(o.material.color).setRGB(tint.r+2*(o.userData.lit||0),tint.g,tint.b):o.material.color)
+      if(seeds)seeds[i]=seedIn(o,g)
+      o.matrixWorld.premultiply(inv).toArray(matrix,i*16)
+      ;(geo===litGeo?tint.copy(o.material.color).setRGB(tint.r+2*(o.userData.lit||0),tint.g,tint.b):o.material.color).toArray(colour,i*3)
       o.userData.thing?.parts.push({mesh,i}) // B1384: to find a lamp post again when a car hits it
       o.removeFromParent()
     }
-    if(foot)mesh.geometry.setAttribute('grime',new T.InstancedBufferAttribute(foot,2))
-    if(seeds)mesh.geometry.setAttribute('variety',new T.InstancedBufferAttribute(seeds,1))
-    if(dirty&&wearShapes.has(geo))mesh.geometry.setAttribute('wearShape',new T.Float32BufferAttribute(new Float32Array(geo.attributes.position.count).fill(wearShapes.get(geo)),1))
     g.add(mesh)
   }
   if(late())yield
@@ -240,6 +268,7 @@ function letGo(o){
 // (focus.js) leaves it sharp; its colours blend as ever. Its empty corners are left out, or they would hold a depth of their
 // own. The canvas has no alpha (renderer.js).
 const words=map=>new T.SpriteMaterial({map,alphaTest:.02,blending:T.CustomBlending,blendSrc:T.SrcAlphaFactor,blendDst:T.OneMinusSrcAlphaFactor,blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.OneMinusSrcAlphaFactor})
+const plate=new T.PlaneGeometry()
 // A text sign of w × h metres: a plane, or with sprite a pill that always faces the camera. B1706: the plane is a spot
 // of the shared sign atlas (sign-atlas.js) and the sprite's canvas is shared by equal sprites, both sized by the
 // sign's size in the world (sign-atlas-rules.js). own: a canvas, texture and material of its own, as every sign had
@@ -253,6 +282,7 @@ export function sign(g,label,x,y,z,w,h,bg='#172537',fg='#ffffff',sprite=false,{o
     ctx.fillText(label,W/2,H*.52,W*.88)
   }
   let mesh
+  if(offPage()){mesh=ghost(plate,{sign:[label,w,h,bg,fg,sprite,own]});mesh.position.set(x,y,z);mesh.scale.set(w,h,1);g.add(mesh);return mesh} // B1982: written on the page
   if(own||!sprite&&inColour(label)){
     const c=document.createElement('canvas');c.width=768;c.height=Math.round(768*h/w)
     paint(c.getContext('2d'),c.width,c.height)

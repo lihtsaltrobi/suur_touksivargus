@@ -12,6 +12,7 @@ import {post} from './props-rules.js'
 import {main} from './ads.js'
 import {waterbed} from './sea.js'
 import {paper,brief,lettered} from './paper.js'
+import {hanger} from './hung.js'
 import {late} from './build-steps.js'
 import {anyAt} from './shapes.js'
 
@@ -32,6 +33,10 @@ function shared(canvas){
   material=new T.MeshBasicMaterial({map,color:0xe0e0e0})
   return material
 }
+const hang=hanger('posters',(t,geo)=>{
+  const mesh=new T.Mesh(geo,shared());mesh.name='Plakatid'
+  mesh.position.set(t.x,0,t.z);mesh.userData.tileGeometry=true;t.g.add(mesh);return mesh
+},posterPictures)
 // A drawn piece that belongs to a thing of the street: hidden and flown off with it (as stand() in thing-rules.js).
 const own=(q,m)=>{if(q){m.userData.thing=q;q.meshes.push(m)}return m}
 
@@ -91,12 +96,10 @@ export function* posters(t,distance,inside,now=Date.now()){
     const g=group(t.g,b.x,y,b.z,b.a),rope=b.span/2-f.w/2
     for(const k of [1,-1])for(const v of [f.y+.05,f.y+f.h-.05])box(g,0x2a2a2a,k*(f.w/2+rope/2),v,0,rope,.025,.025)
   }
-  yield* posterPictures()
   const geo=new T.BufferGeometry()
   geo.setAttribute('position',new T.Float32BufferAttribute(pos,3))
   geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
   geo.setIndex(index);geo.computeBoundingSphere()
-  const mesh=new T.Mesh(geo,shared());mesh.name='Plakatid'
-  mesh.position.set(t.x,0,t.z);mesh.userData.tileGeometry=true;t.g.add(mesh)
+  const mesh=yield* hang(t,geo)
   for(const s of placed)if(s.thing?.plate&&!s.thing.plate.mesh&&s.thing.plate.count)s.thing.plate.mesh=mesh
 }

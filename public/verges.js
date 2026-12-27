@@ -292,7 +292,8 @@ export function* growVerge(t,sites,inside,distance,clearVerge){
   for(const [x,z] of t.lotTrees||[]){const k=LOT.find(k=>grows.has(k+','+quarter(x,z)));if(k)trees.push([x,z,k])}
   if(late())yield
   // B1276: a tree in an old town's stone stands in a round of soil, in the ground's own map (city.js uploads it later).
-  for(const [x,z] of trees)if(stoneAt(t.stone,x,z))pit(t.stone,x,z)
+  const pits=t.pits=[] // for the page's map, when a worker does this (street-side.js)
+  for(const [x,z] of trees)if(stoneAt(t.stone,x,z)){pit(t.stone,x,z);pits.push([x,z])}
   if(late())yield
   grove(t.g,[...trees,...bushes],ground,(x,z,top)=>t.props?.push(post(x,z,.3,top)))
   t.greens={trees:trees.length,bushes:bushes.length,cover:grown.length,at:trees}

@@ -3,6 +3,7 @@
 // a network failure, data only for an ok answer. B1672: {id,ground} does a ground job (ground-job-rules.js),
 // B1982: {id,streets} lays a tile's streets (street-job-rules.js), {id,part} the first part of its data,
 // {id,rounds:{of,asks}} finds its cars' rounds (round-job-rules.js) on the streets laid under the number `of`.
+// {id,sides} makes the side of its streets (street-side-job.js, loaded when it is first asked for),
 // {id,houses} builds its houses (house-job-rules.js), {id,market} joins the Christmas market (market-mesh-rules.js), {id,dents} bends a car's body (dent-shape-rules.js).
 // tile-pool.js is its other side.
 import {prepLayer,layerUrl} from './tile-prep-rules.js'
@@ -39,6 +40,14 @@ self.onmessage=async({data:m})=>{
     const job={...parts.get(m.id),...m.houses};parts.delete(m.id)
     try{whole();data=finish(layHouses(job))}catch(e){error=e.message}
     self.postMessage({id:m.id,data,error},data?houseBuffers(data):[])
+    return
+  }
+  if(m.sides){
+    const job={...parts.get(m.id),...m.sides};parts.delete(m.id)
+    try{
+      const {laySides,buffersOf:sideBuffers}=await import('./street-side-job.js')
+      whole();const data=laySides(job);self.postMessage({id:m.id,data},sideBuffers(data))
+    }catch(e){self.postMessage({id:m.id,error:e.message})}
     return
   }
   if(m.market){

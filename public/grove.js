@@ -1,5 +1,6 @@
 // One instanced draw per species in each quarter of the tile.
 import {T} from './art.js'
+import {offPage} from './build-steps.js'
 import {gust} from './wind-rules.js'
 import {apart,tints,treeLook,treeReach} from './repeat-rules.js'
 import {form,look as seasonLook,crownColour,evergreen,SPRING,SNOW,CROWN} from './tree-rules.js'
@@ -413,11 +414,25 @@ export function species(x,z,chosen){
 }
 // The quarter of a 300 m tile a tree stands in (edges at ±150): each kind has one wood a quarter.
 export const quarter=(x,z)=>Math.floor((x+150)/150)+','+Math.floor((z+150)/150)
+// B1982: one kind's trees of a quarter from their finished numbers, which a tile worker may have made (street-side.js).
+export function wood(q){
+  const {kind,season,matrix,colours}=q,shape=kind+'|'+season
+  paint??=swaying(new T.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:1}))
+  shade??=swaying(new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking}))
+  if(!shapes.has(shape))shapes.set(shape,treeGeometry(kind,false,season))
+  const mesh=new T.InstancedMesh(shapes.get(shape).clone(),paint,0) // B1385: see batch()
+  mesh.count=matrix.length/16;mesh.instanceMatrix=new T.InstancedBufferAttribute(matrix,16);mesh.instanceColor=new T.InstancedBufferAttribute(colours,3)
+  mesh.userData.tileGeometry=true
+  mesh.name=kind
+  mesh.castShadow=mesh.receiveShadow=true;mesh.customDepthMaterial=shade;mesh.userData.farShadow=true
+  mesh.userData.join='tree '+shape
+  if(offPage())mesh.userData.wood=q
+  else treeRange(mesh,season)
+  return mesh
+}
 // B1277: season, the look to build (season.js now.season; the tests pass their own).
 export function grove(root,trees,ground,collide,season=now.season){
   if(!trees.length)return
-  paint??=swaying(new T.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:1}))
-  shade??=swaying(new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking}))
   const groups=new Map(),pose=new T.Object3D()
   // A tree is [x,z], or [x,z,kind,size] where the land cover chose it (landcover-rules.js).
   for(const [x,z,chosen,size=1] of trees){
@@ -429,11 +444,7 @@ export function grove(root,trees,ground,collide,season=now.season){
     groups.get(key).places.push([x,z,size])
   }
   for(const {kind,places} of groups.values()){
-    const shape=kind+'|'+season
-    if(!shapes.has(shape))shapes.set(shape,treeGeometry(kind,false,season))
-    const mesh=new T.InstancedMesh(shapes.get(shape).clone(),paint,places.length) // B1385: see batch()
-    mesh.userData.tileGeometry=true
-    mesh.name=kind
+    const matrix=new Float32Array(places.length*16),colours=new Float32Array(places.length*3)
     // B1287: neighbours of a species never share a tint while one is left, and each has a turn and width of its own.
     // B1277: and in autumn each its own of the species' colours, neighbours different ones (tree-rules.js crownColour).
     const variants=apart(places,(tints[kind]||tints.broadleaf).length,treeReach,kind.length),{tall,wide}=form[kind]||form.broadleaf
@@ -442,16 +453,13 @@ export function grove(root,trees,ground,collide,season=now.season){
       const width=wide*look.width*Math.sqrt(size),colour=crownColour(kind,season,variants[i],look.tint)
       pose.position.set(x,y,z);pose.rotation.y=look.turn;pose.scale.set(width,(h+2)/6,width)
       pose.updateMatrix()
-      mesh.setMatrixAt(i,pose.matrix)
-      mesh.setColorAt(i,tint.setHex(colour).multiplyScalar(look.bright))
+      pose.matrix.toArray(matrix,i*16)
+      tint.setHex(colour).multiplyScalar(look.bright).toArray(colours,i*3)
       if(kind!=='bush')collide(x,z,y+h+2)
       // B1284: a contact pad round the trunk (contact-pads.js); B1267: the kind, ground and height shed leaves (leaves.js),
       // B1277: and its crown's colour, which its leaves take.
       if(kind!=='bush')(root.userData.trunks??=[]).push([x,z,width,kind,y,h+2,colour])
     })
-    mesh.castShadow=mesh.receiveShadow=true;mesh.customDepthMaterial=shade;mesh.userData.farShadow=true
-    mesh.userData.join='tree '+shape
-    treeRange(mesh,season)
-    root.add(mesh)
+    root.add(wood({kind,season,matrix,colours}))
   }
 }

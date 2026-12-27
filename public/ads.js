@@ -20,6 +20,7 @@ import {siteSteps,kinds} from './ad-sites-rules.js'
 import {crownsOf,hidden,viewsAlong} from './ad-view-rules.js'
 import {quadsOf,heat,density,shelterShare,panel,formats as posterFormats} from './posters-rules.js'
 import {paper,brief,lettered} from './paper.js'
+import {hanger} from './hung.js'
 import {late} from './build-steps.js'
 import {anyNear} from './shapes.js'
 
@@ -161,6 +162,11 @@ function sheet(){
   }
   return {pos,uv,fx,cyc,index,quad,picture,get count(){return pos.length/3}}
 }
+const hang=hanger('ads',(t,geo)=>{
+  const mesh=new T.Mesh(geo,shared());mesh.name='Reklaamid'
+  mesh.receiveShadow=true
+  mesh.position.set(t.x,0,t.z);mesh.userData.tileGeometry=true;t.g.add(mesh);return mesh
+},adPictures)
 export function* adBoards(t,clearVerge,distance,inside){
   const boards=yield* sites(t,clearVerge,distance),g=sheet()
   for(const b of boards){
@@ -181,7 +187,6 @@ export function* adBoards(t,clearVerge,distance,inside){
     t.ads=[...boards,...more]
   }
   if(!g.count)return
-  yield* adPictures()
   if(late())yield
   const geo=new T.BufferGeometry()
   geo.setAttribute('position',new T.Float32BufferAttribute(g.pos,3))
@@ -190,9 +195,7 @@ export function* adBoards(t,clearVerge,distance,inside){
   geo.setAttribute('adCycle',new T.Float32BufferAttribute(g.cyc,4))
   if(late())yield
   geo.setIndex(g.index);geo.computeVertexNormals();geo.computeBoundingSphere()
-  const mesh=new T.Mesh(geo,shared());mesh.name='Reklaamid'
-  mesh.receiveShadow=true
-  mesh.position.set(t.x,0,t.z);mesh.userData.tileGeometry=true;t.g.add(mesh)
+  const mesh=yield* hang(t,geo)
   for(const b of t.ads)if(b.thing?.plate&&!b.thing.plate.mesh&&b.thing.plate.count)b.thing.plate.mesh=mesh
 }
 const dark=0x2b3442,leg=0x39424f,drum=0x2f4a3c

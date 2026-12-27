@@ -11,6 +11,7 @@ import {distance} from './shapes.js'
 import {decal} from './road-layers.js'
 import {wet} from './wet.js'
 import {now} from './season.js'
+import {hanger} from './hung.js'
 import {late} from './build-steps.js'
 import {underTrees,alongKerbs,litterShare,wetDark,cellOf,LITTER,sheds} from './leaves-rules.js'
 
@@ -83,6 +84,12 @@ onFrame(510,()=>{
   }
 },{turn:true})
 
+const hang=hanger('litter',(t,geo)=>{
+  const m=new T.Mesh(geo,paint())
+  m.name='Langenud lehed';m.position.set(t.x,0,t.z);m.userData.tileGeometry=true
+  m.receiveShadow=true;m.castShadow=false;m.renderOrder=1
+  t.g.add(m);shown.add(m);m.visible=enabled;return m
+},function*(){paint();yield})
 // A tile's litter, built with the rest of its street furniture (road-art.js); t.leafCells counts it by cell.
 export function* litter(t){
   const season=now.season
@@ -139,9 +146,6 @@ export function* litter(t){
   geo.setAttribute('uv',new T.BufferAttribute(uv,2))
   geo.setIndex(new T.BufferAttribute(index,1))
   geo.computeBoundingSphere();geo.computeBoundingBox()
-  const m=new T.Mesh(geo,paint())
-  m.name='Langenud lehed';m.position.set(t.x,0,t.z);m.userData.tileGeometry=true
-  m.receiveShadow=true;m.castShadow=false;m.renderOrder=1
-  t.g.add(m);shown.add(m);m.visible=enabled
+  yield* hang(t,geo)
   t.leafCells=cells;t.litter=n
 }

@@ -6,6 +6,7 @@ import {underDeck} from './grades.js'
 import {walkWidth} from './kerb-rules.js'
 import {POST,PICTURE,pack,keyOf,sizeOf,junctionsOf,unnamed,cornersOf,boardsAt,byCrossing} from './street-name-rules.js'
 import {paper,brief} from './paper.js'
+import {hanger} from './hung.js'
 import {anyAt} from './shapes.js'
 
 // The small map's label widths: measuring them was most of the time its names took.
@@ -113,23 +114,31 @@ export function* streetSigns(t,inside,distance,streets=null){
   if(!signs.length)return
   yield* drawNames(t,signs)
 }
+// B1982: that picture, painted in steps on the page, and the mesh over it.
+function* painting(canvas,{W,H,cells}){
+  const c=canvas.getContext('2d'),px=PICTURE.px
+  c.fillStyle='#185190';c.fillRect(0,0,W,H) // the gaps too: no other colour bleeds in from afar
+  c.textAlign='center';c.textBaseline='alphabetic'
+  for(const {x,y,w,h,rows} of cells){
+    if(late())yield
+    const line=Math.max(2,Math.round(h*.045)),off=line*1.6
+    c.lineWidth=line;c.strokeStyle='#fef8e4';c.strokeRect(x+off,y+off,w-2*off,h-2*off)
+    c.fillStyle='#fff'
+    for(const r of rows){c.font='bold '+Math.round(r.em*px)+'px Arial, Helvetica, sans-serif';c.fillText(r.t,x+w/2,y+h/2-r.y*px+r.em*px*.36,w-off*3)}
+  }
+}
+const hang=hanger('names',(t,geo,more)=>{
+  const map=new T.CanvasTexture(more.canvas),again=()=>{for(const _ of painting(more.canvas,more));}
+  map.colorSpace=T.SRGBColorSpace;map.anisotropy=8
+  brief([map],again) // B1982
+  // A sign lies close on its wall: drawn as if a little nearer, so the wall never shows through from afar.
+  const mesh=new T.Mesh(geo,new T.MeshBasicMaterial({map,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-8}))
+  mesh.name='street-signs';mesh.userData.own=true;t.g.add(mesh);return mesh
+},function*(more){more.canvas=paper(more.W,more.H);yield* painting(more.canvas,more);yield})
 // All the signs of a tile as one mesh over one picture: each different sign once in it, sharp at arm's length (PICTURE.px).
 // Front and back of a post's board use opposite tangents so text reads correctly from both pavements.
 function* drawNames(t,signs){
-  const {at,w:W,h:H}=pack(signs),px=PICTURE.px
-  const canvas=paper(W,H),c=canvas.getContext('2d'),paint=function*(){
-    c.fillStyle='#185190';c.fillRect(0,0,W,H) // the gaps too: no other colour bleeds in from afar
-    c.textAlign='center';c.textBaseline='alphabetic'
-    for(const {x,y,w,h,s} of at.values()){
-      if(late())yield
-      const line=Math.max(2,Math.round(h*.045)),off=line*1.6
-      c.lineWidth=line;c.strokeStyle='#fef8e4';c.strokeRect(x+off,y+off,w-2*off,h-2*off)
-      c.fillStyle='#fff'
-      for(const r of s.rows){c.font='bold '+Math.round(r.em*px)+'px Arial, Helvetica, sans-serif';c.fillText(r.t,x+w/2,y+h/2-r.y*px+r.em*px*.36,w-off*3)}
-    }
-  }
-  yield* paint()
-  yield
+  const {at,w:W,h:H}=pack(signs)
   const xyz=[],uv=[],indices=[]
   for(const s of signs){
     if(late())yield
@@ -144,14 +153,10 @@ function* drawNames(t,signs){
       indices.push(n,n+1,n+2,n+2,n+1,n+3)
     }
   }
-  const geo=new T.BufferGeometry(),map=new T.CanvasTexture(canvas)
-  map.colorSpace=T.SRGBColorSpace;map.anisotropy=8
-  brief([map],()=>{for(const _ of paint());}) // B1982
+  const geo=new T.BufferGeometry()
   geo.setIndex(indices);geo.setAttribute('position',new T.Float32BufferAttribute(xyz,3))
   geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
-  // A sign lies close on its wall: drawn as if a little nearer, so the wall never shows through from afar.
-  const mesh=new T.Mesh(geo,new T.MeshBasicMaterial({map,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-8}))
+  const mesh=yield* hang(t,geo,{W,H,cells:[...at.values()].map(({x,y,w,h,s})=>({x,y,w,h,rows:s.rows}))})
   for(const s of signs)if(s.first)s.thing.plate.mesh=mesh
   t.signed=signs.map(({x,y,z,nx,nz,w,h,text,street,post,kind})=>({x,y,z,nx,nz,w,h,text,street:post?text:street,post:!!post,kind}))
-  mesh.name='street-signs';mesh.userData.own=true;t.g.add(mesh)
 }

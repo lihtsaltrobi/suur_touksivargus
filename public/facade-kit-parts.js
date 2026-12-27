@@ -142,6 +142,22 @@ export function kits(){
       count=given.count;[foot,grime,seed]=given.house;counts.splice(0,2,...given.counts);squares=null
       this.wall.push(...given.wall);this.entrances.push(...given.entrances)
     },
+    // B1982: more parts, made in a worker after those here (street-side.js); count and counts are of these alone.
+    add(given){
+      for(const [key,...lists] of given.cells){
+        let two=cells.get(key)
+        if(!two)cells.set(key,two=[new Pile(),new Pile()])
+        lists.forEach((l,k)=>{
+          if(!l)return
+          const p=two[k]
+          if(!p.length){Object.assign(p,l);return}
+          if(p.length+l.length>p.a.length)p.grow(p.length+l.length)
+          p.a.set(l.a.subarray(0,l.length),p.length);p.length+=l.length
+        })
+      }
+      count+=given.count;counts[0]+=given.counts[0];counts[1]+=given.counts[1];squares=null
+      this.wall.push(...given.wall);this.entrances.push(...given.entrances)
+    },
     cells
   }
 }
