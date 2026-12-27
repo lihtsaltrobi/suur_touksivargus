@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {trafficObstacles,clearance,sidestep} from '../public/spacing.js'
 
 // B1730: every record has all its fields from the start, those it does not use undefined.
-const rest={tx:undefined,tz:undefined,hard:undefined,half:undefined}
+const rest={tx:undefined,tz:undefined,hard:undefined,half:undefined,seat:-1}
 const car=(x,y,z,a)=>({actor:{position:{x,y,z},rotation:{y:a}}})
 
 test('traffic sees a snapshot until the next frame, including heading and road level',()=>{

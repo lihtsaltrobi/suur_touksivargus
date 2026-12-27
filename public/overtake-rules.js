@@ -165,7 +165,7 @@ export function scanLane(obstacles,me,off,out,far=45){
   const fx=-Math.sin(me.a),fz=-Math.cos(me.a)
   for(let i=0;i<obstacles.length;i++){
     const p=obstacles[i]
-    if(p.stop!==undefined)continue
+    if(p.stop!==undefined||p.seat>=0&&p.seat===me.seat)continue
     const dx=p.x-me.x,dz=p.z-me.z
     if(dx>far||dx<-far||dz>far||dz<-far||Math.abs((p.y??me.y)-me.y)>1.65||dx*dx+dz*dz<.01)continue // not itself
     const along=dx*fx+dz*fz
@@ -214,7 +214,7 @@ function cancel(m){
 // the shared clock, so every player sees it at the same place; only while blocked(d) says that moving d m over would
 // run into something beside it does it wait (and its move later by as much).
 export function frame(m,now,v,blocked){
-  const dt=m.last<0?0:clamp(now-m.last,0,.25)
+  const dt=m.last<0?0:clamp(now-m.last,0,.8) // B1982: one far off is asked every half second or so (traffic-turns.js)
   m.last=now
   if(!m.sig||!m.checked){m.yaw=0;return m.shift}
   m.u=clamp((now-m.start)/m.dur)
@@ -240,7 +240,7 @@ export function decide(m,now,dt,c,w){
   const slot=Math.floor(now*2+m.phase)
   if(slot===m.slot)return false
   const at=(slot-m.phase)/2,held=slowLead(c.lead,c.gap,c.v0)
-  m.slowFor=held&&m.slot===slot-1?m.slowFor+.5:held?.5:0
+  const gone=slot-m.slot;m.slowFor=held?gone===1||gone===2?m.slowFor+gone*.5:.5:0
   m.slot=slot
   if(m.sig&&m.kind!=='pass')return false
   if(m.kind==='')return held&&m.slowFor>=m.t.wait?away(m,at,c,w):false
@@ -252,7 +252,7 @@ export function sideBlocked(obstacles,me,d){
   const fx=-Math.sin(me.a),fz=-Math.cos(me.a),lo=Math.min(0,d)-1.15,hi=Math.max(0,d)+1.15
   for(let i=0;i<obstacles.length;i++){
     const p=obstacles[i]
-    if(p.stop!==undefined)continue
+    if(p.stop!==undefined||p.seat>=0&&p.seat===me.seat)continue
     const dx=p.x-me.x,dz=p.z-me.z
     if(dx>12||dx<-12||dz>12||dz<-12||dx*dx+dz*dz<.01||Math.abs((p.y??me.y)-(me.y??0))>1.65)continue
     const along=dx*fx+dz*fz

@@ -12,8 +12,9 @@ export function trafficObstacles(out,pool,players,tiles){
     for(let i=0;i<t.walkers.length;i++){const q=t.walkers[i].actor.position;if(!(q.y<-50))out.push(q)}
     for(let i=0;i<t.cars.length;i++)if(!t.cars[i].stolen&&!t.cars[i].off){
       const {actor,type,crash,speed,queued,mv}=t.cars[i],{x,y,z}=actor.position
-      const car=pool[n++]??={ride:true,flow:true,x:.5,y:.5,z:.5,a:.5,v:.5,queued:false,tx:undefined,tz:undefined,hard:undefined,half:undefined}
+      const car=pool[n++]??={ride:true,flow:true,x:.5,y:.5,z:.5,a:.5,v:.5,queued:false,tx:undefined,tz:undefined,hard:undefined,half:undefined,seat:-1}
       car.x=x;car.y=y;car.z=z;car.a=actor.rotation.y
+      car.seat=t.cars[i].seat??-1 // B1982: whose this is: a car that looks a picture or two later has moved on from here itself
       car.v=speed||0;car.queued=!!queued // B1192: its speed for the car behind (jams-rules.js follow), and whether it waits in a queue
       // B1191: where a car blinking to change lanes goes (overtake-rules.js scanLane), so no two go for one gap.
       if(mv?.sig){const d=mv.to-mv.shift,a=actor.rotation.y;car.tx=x+Math.cos(a)*d;car.tz=z-Math.sin(a)*d}else if(car.tx!==undefined)car.tx=car.tz=undefined

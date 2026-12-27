@@ -3,6 +3,7 @@
 // steer() every frame where a car is in its lane change; the car blinks small amber lamps on the side it goes. Nothing
 // is made per frame: the lamps once per car, the first time it blinks. `overtakes` counts for the tests.
 import {mover,decide,frame,reset,moving,sideBlocked,lanesAt,edgeAt,laneGrid,zonesOf,inZone,mayRound,clearPass,blink,passNeed,BOOST} from './overtake-rules.js'
+import {nearbyPeople} from './spacing.js'
 import {T} from './art.js'
 import {hulls} from './thing-rules.js'
 import {town,net,testApi} from './game.js'
@@ -22,7 +23,7 @@ const tileAt=(x,z)=>{
   return null
 }
 // The car and its world for one decision, made once.
-const cur={x:0,y:0,z:0,a:0,half:2.25,v:0,v0:7,gap:0,lead:null},roadOut={}
+const cur={x:0,y:0,z:0,a:0,seat:-1,half:2.25,v:0,v0:7,gap:0,lead:null},roadOut={}
 let tile=null,looked=false
 // B1982: once decided the tile is let go: with no car about for a while the last one asked about stayed in the memory, taken down or not.
 const done=v=>{tile=null;looked=false;return v}
@@ -32,7 +33,7 @@ const world={obstacles:null,get zones(){return here()?.zones||null},road(){
   const fx=-Math.sin(cur.a),fz=-Math.cos(cur.a),e=edgeAt(t.laneGrid,cur.x,cur.z,fx,fz)
   return e?lanesAt(e,cur.x,cur.z,fx,fz,roadOut):null
 }}
-const guard=d=>sideBlocked(world.obstacles,cur,d)
+const beside=[],guard=d=>{const blocked=sideBlocked(nearbyPeople(world.obstacles,cur.x,cur.z,12,beside),cur,d);beside.length=0;return blocked} // B1982: it looks no further than 12 m
 const look=(p,a,half,v,v0,gap,lead,obstacles)=>{
   cur.x=p.x;cur.y=p.y;cur.z=p.z;cur.a=a;cur.half=half;cur.v=v;cur.v0=v0;cur.gap=gap;cur.lead=lead
   world.obstacles=obstacles;looked=false
@@ -43,7 +44,7 @@ const look=(p,a,half,v,v0,gap,lead,obstacles)=>{
 // its lane; car.mv.yaw turns the body, car.mv.boost its speed while it passes.
 export function steer(car,time,dt,p,a,half,gap,lead,obstacles,v0){
   const m=car.mv,c0=m.changes,p0=m.passes,b0=m.backs,a0=m.aborts,n0=m.cancels
-  look(p,a,half,car.speed||0,v0,gap,lead,obstacles)
+  look(p,a,half,car.speed||0,v0,gap,lead,obstacles);cur.seat=car.seat??-1
   decide(m,time,dt,cur,world)
   frame(m,time,car.speed||0,guard)
   if(m.changes!==c0||m.passes!==p0||m.backs!==b0||m.aborts!==a0||m.cancels!==n0){
@@ -62,7 +63,7 @@ export function settle(car){
 // May a car go round something standing to m right of its lane (spacing.js detour)? On a two-way road over the
 // centre line only with the opposing lane clear and outside the junctions, never where it has more lanes each way.
 export function mayGoRound(car,lane,to,half,by,obstacles,v0){
-  look(lane,lane.a,half,car.speed||0,v0,0,by,obstacles)
+  look(lane,lane.a,half,car.speed||0,v0,0,by,obstacles);cur.seat=car.seat??-1
   const r=world.road()
   if(!r)return done(true)
   const how=mayRound(r.info,r.right,to)

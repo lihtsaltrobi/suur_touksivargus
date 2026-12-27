@@ -80,3 +80,11 @@ test('B1982: in the picture far off, where a picture takes long, every fourth on
   }
   assert.ok(worst<1e-6,'uneven by '+worst);assert.ok(asked<120*6*.32,'asked '+asked)
 })
+test('B1982: a car looking a picture later is not in its own way when it changes lanes',async()=>{
+  const {scanLane,sideBlocked}=await import('../public/overtake-rules.js')
+  const pool=[],out=[],car={seat:7,actor:{position:{x:0,y:0,z:0},rotation:{y:0}},type:'Car',speed:7,mv:{sig:1,to:3,shift:0}}
+  trafficObstacles(out,pool,[],[{walkers:[],cars:[car]}]);assert.equal(out[0].tx,3)
+  const me={x:0,y:0,z:-.3,a:0,half:2.2,seat:7} // 0.3 m further on
+  assert.equal(scanLane(out,me,3,{}).back,Infinity);assert.equal(sideBlocked(out,me,1),false)
+  assert.ok(scanLane(out,{...me,seat:8},3,{}).back<Infinity,'another one there is')
+})

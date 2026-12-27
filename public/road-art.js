@@ -343,7 +343,7 @@ function* along(t,street,heightAt,stolen,fallen,walls,watched){
           const crossSeed=mate?mate.seed:seed
           const plan=()=>{planned=walls.version;const wall=wallAt=walls.along(legs);blockedAt=walking.guard(legs,wall,t.crossWalks);const way=walking.plan(legs,{wall,crossings:t.crossWalks,seed:crossSeed,onRoad:surface.under});path=way&&sampler(way,speed)}
           if(walk)actor.visible=false
-          const place=seat(walk?'walker':'car') // B1982: its turn among those who rest
+          const place=car.seat=seat(walk?'walker':'car') // B1982: its turn among those who rest
           let skipped=0,afar=false // afar: over RESTFAR and a little more from the player when it last moved on (B1982)
           // B1921: for shared-cars.js: where the car is on its own route, in seconds along it, how far beside its lane, and
           // how fast; now(t) what this page's own simulation has, spot(t) the place of one that is off the road.
