@@ -220,7 +220,7 @@ export function faceOf(look,profile={}){
   return h%n
 }
 export const person=(g,look,profile,ankles,face)=>finish(personSteps(g,look,profile,ankles,face))
-function* personSteps(g,look=0,profile={},ankles=false,face=0){
+export function* personSteps(g,look=0,profile={},ankles=false,face=0){
   const woman=profile.model===1,style=profile.hair??0,gear=profile.gear??look
   // B863: gym clothes replace the outfit, and workouts fill out the arms and chest.
   const kit=kits[profile.kit]?.[1]!=null?kits[profile.kit]:null,tank=!!kit?.[3],bulk=brawn(profile.gym)
