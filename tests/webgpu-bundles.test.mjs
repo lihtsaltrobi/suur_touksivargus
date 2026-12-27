@@ -115,6 +115,19 @@ test('a block with nothing but the place is written straight once three.js has f
   assert.equal(placeOf(drawn(place,{isUniformBuffer:true})),null,'bones')
   assert.equal(placeOf({...drawn(place,colour),getNodeBuilderState:()=>({updateBeforeNodes:[1]})}),null)
 })
+test('the matrix of the normals in the block follows the place, as three.js would have written it',()=>{
+  const o=new T.Object3D(),turn=new T.Matrix3(),place={isUniformsGroup:true,uniforms:[{isMatrix4Uniform:true,offset:0},{isMatrix3Uniform:true,offset:16}],values:Array(28).fill(0),buffer:new Float32Array(28)}
+  const q=placeOf({...drawn(place,block(4,false)),object:o}),e=o.matrixWorld.elements
+  const go=x=>{o.position.x=x;o.rotation.set(x,x/2,0);o.scale.set(1,1+x,2);o.updateMatrixWorld()}
+  const full=()=>{const v=[...e],m=turn.getNormalMatrix(o.matrixWorld).elements;for(let i=0;i<9;i+=3)v.push(m[i],m[i+1],m[i+2],0);return v}
+  const fill=()=>place.values.splice(0,28,...full())
+  for(let i=0;i<=SETTLE;i++){go(i);fill();learn(q,e)}
+  assert.ok(ready(q),'that it turned is no reason to wait');go(9);assert.equal(put(q,e),1)
+  assert.deepEqual(place.values,full());assert.deepEqual([...place.buffer],full().map(Math.fround));assert.equal(put(q,e),0)
+  // Three numbers of another kind there: three.js's way while they change.
+  for(let i=0;i<3;i++){go(i);fill();place.values[16]=i;learn(q,e)}
+  assert.ok(!ready(q))
+})
 test('of a figure its place, the two matrices it was bound by and its bones are followed; while two of them are alike it goes three.js\'s way',()=>{
   const o=new T.Object3D();Object.assign(o,{isSkinnedMesh:true,bindMatrix:new T.Matrix4(),bindMatrixInverse:new T.Matrix4()})
   const place={isUniformsGroup:true,uniforms:[0,16,32].map(offset=>({isMatrix4Uniform:true,offset})),values:Array(48).fill(0),buffer:new Float32Array(48)},bones={isUniformBuffer:true}

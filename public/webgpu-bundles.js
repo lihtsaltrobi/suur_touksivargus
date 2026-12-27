@@ -10,7 +10,7 @@
 //   a recording holds from any place.
 // Most changes show at once (another place, geometry, corners, material, number of instances). The rest is asked three.js's way for a
 // sixteenth of them in each frame, and what keeps changing is left out for ever longer.
-import {Frustum,Matrix4,Sphere} from './vendor/three.module.min.js'
+import {Frustum,Matrix3,Matrix4,Sphere} from './vendor/three.module.min.js'
 export const SQUARE=80,TURNS=16,SETTLE=4,SAME=3,MOST=4096
 export const AT_ONCE=4 // recordings made in one picture at the most
 export const HIDES=5 // m: the radius from which a thing drawn by itself has its depth drawn beforehand
@@ -35,21 +35,25 @@ export function stamp(s,o,material,geometry){
 // colours) must have stood still for `need` such rounds, more each time it did not.
 // place: the block with its place; slots: its matrices, where in it and which of the thing's own each may be (a figure also has the
 // two it was bound by, one of which may go with its place; more than one while they hold the same numbers); bones: their buffer.
+// turn: where the matrix of its normals lies in it (a plain surface's program has one), which follows from its place.
 const world=o=>o.matrixWorld.elements,bound=[world,o=>o.bindMatrix.elements,o=>o.bindMatrixInverse.elements]
 export function placeOf(o){
-  const state=o.getNodeBuilderState();let place=null,slots=null,bones=null,store=false;const others=[]
+  const state=o.getNodeBuilderState();let place=null,slots=null,bones=null,store=false,turn=null;const others=[]
   if(state.updateBeforeNodes?.length||state.updateAfterNodes?.length)return null
   for(const g of o.getBindings()){
     if(g.name==='render')continue
     for(const b of g.bindings){
-      if(b.isUniformsGroup){const m=b.uniforms.filter(u=>u.isMatrix4Uniform);if(m.length&&!place){place=b;slots=m.map(u=>({at:u.offset||0,of:o.object?.isSkinnedMesh?bound:[world]}))}else others.push(b)}
+      if(b.isUniformsGroup){const m=b.uniforms.filter(u=>u.isMatrix4Uniform);if(m.length&&!place){const t=b.uniforms.filter(u=>u.isMatrix3Uniform);place=b;turn=t.length===1?{at:t[0].offset,follows:false}:null;slots=m.map(u=>({at:u.offset||0,of:o.object?.isSkinnedMesh?bound:[world]}))}else others.push(b)}
       else if(b.isUniformBuffer){if(bones||!o.object?.isSkinnedMesh)return null;bones=b}
       else if(b.isStorageBuffer)store=true
     }
   }
-  return place&&{o,place,slots,bones,store,others,seen:0,since:0,need:SETTLE,mark:NaN}
+  return place&&{o,place,slots,turn,bones,store,others,seen:0,since:0,need:SETTLE,mark:NaN}
 }
 const same=(v,at,e)=>{for(let i=0;i<16;i++)if(v[at+i]!==e[i])return false;return true}
+// The matrix of the normals as three.js makes it (ModelNode), a row of four for each three in the block.
+const normal=new Matrix3(),upright=new Matrix4()
+const normals=e=>normal.getNormalMatrix(upright.fromArray(e)).elements
 // After three.js's round: whether the block holds the thing's place, and the rest is as it was the last time.
 export function learn(q,e){
   const v=q.place.values,{object}=q.o;let mark=0,own=false,n=0
@@ -58,7 +62,9 @@ export function learn(q,e){
     own=true
     for(let i=0;i<now.length;i++)if(now[i].length)q.slots[n++]={at:q.slots[i].at,of:now[i]} // (the others never change, or it is not ready)
     q.slots.length=n
-    for(let i=0;i<v.length;i++)if(!q.slots.some(({at})=>i>=at&&i<at+16))mark+=(v[i]||0)*(i+1.37)
+    const {turn}=q
+    if(turn){const m=normals(e);turn.follows=true;for(let i=0;i<9;i++)if(v[turn.at+i+(i/3|0)]!==m[i])turn.follows=false}
+    for(let i=0;i<v.length;i++)if(!q.slots.some(({at})=>i>=at&&i<at+16)&&!(turn?.follows&&i>=turn.at&&i<turn.at+12))mark+=(v[i]||0)*(i+1.37)
   }
   for(const b of q.others){const w=b.values;for(let i=0;i<w.length;i++)mark+=(w[i]||0)*(i+1.37)}
   if(own&&mark===q.mark)q.seen++
@@ -77,6 +83,7 @@ export function put(q,e){
     const m=of[0]===world?e:of[0](object)
     if(!same(v,at,m)){fresh=1;for(let i=0;i<16;i++)d[at+i]=v[at+i]=m[i]}
   }
+  if(fresh&&q.turn?.follows){const {at}=q.turn,m=normals(e);for(let i=0;i<9;i++){const k=at+i+(i/3|0);d[k]=v[k]=m[i]}}
   return fresh
 }
 // A thing's square, by the middle of what it draws.
