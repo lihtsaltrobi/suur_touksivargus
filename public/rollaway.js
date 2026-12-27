@@ -79,7 +79,7 @@ function leap(){
   // Still this player's, where it is now: what is left of it if everything ends here.
   net.change({['ride:'+id]:{...v,owner:net.id}},null,()=>{})
   unseat()
-  p.roll=pack(car)
+  p.roll=pack(car);rolling()
   throwOut(pose,{dir:-1,off:Math.max(1.5,hulls[type].size[0]/2+.6),back:hulls[type].size[1]/2+.9,edge:hulls[type].size[0]/2+.35},'ride:'+id)
   return true
 }

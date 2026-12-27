@@ -125,7 +125,7 @@ test('one high up in a tree comes down to the ground, a minor is never hit',()=>
 test('a figure thrown away with its module leaves the list',async()=>{
   const {g}=make({name:'Ära'});frames(1);assert.ok(standing().some(o=>o.name==='Ära'))
   g.removeFromParent();assert.equal(standing().some(o=>o.name==='Ära'),false)
-  await new Promise(done=>setTimeout(done,2100));frames(1)
+  await new Promise(done=>setTimeout(done,2100));frames(16) // B1982: looked at at least every 15th picture
   assert.equal([...locals].some(o=>o.name==='Ära'),false)
 })
 test('lines: their own or the common ones, cross for a while after a hit; the times of a fall',()=>{
