@@ -3,6 +3,7 @@
 // steel columns over open parking. Office frame of city.js: u to the street, v along it.
 import {T,group,box,cyl,sign} from './art.js'
 import {level,pitch,under,outline,crown} from './office-rules.js'
+import {late} from './build-steps.js'
 import {core,well} from './office-core-rules.js' // B1968
 
 const green=[0x9cf0c4,0x8fe6bb,0xaaf6d0],pane=[0x1f6a70,0x2a8086,0x1a545e,0x3a9a9a,0x267379,0x1c5c66],blind=[0xb4efdf,0xdcfff4,0x6cc4b8]
@@ -37,9 +38,9 @@ function slab(g,line,y,color,[u0,u1,v0,v1]){
 // The office storey stays see-through along the straight front, where office-art.js has its pane.
 export const open=(a,b,y)=>y===level&&Math.min(a[0],b[0])>6.9&&Math.abs(a[1])<18.2&&Math.abs(b[1])<18.2
 
-export function shell(g,{top,floors}){
+export function* shell(g,{top,floors}){
   const solid=skin(),glass=skin(),last=floors.at(-1)
-  const wall=(line,list,from,to)=>line.forEach((a,i)=>{
+  const edge=(line,list,from,to,a,i)=>{
     const b=line[(i+1)%line.length],len=Math.hypot(b[0]-a[0],b[1]-a[1])
     if(len<.05)return
     const nu=(b[1]-a[1])/len,nv=(a[0]-b[0])/len // outward: the outline runs with the house on its left
@@ -53,20 +54,23 @@ export function shell(g,{top,floors}){
     // A fin on every bay, front and both sides.
     const du=(b[0]-a[0])/len*.045,dv=(b[1]-a[1])/len*.05,o=.24,q=(side,out,y)=>[a[0]+du*side+nu*out,y,a[1]+dv*side+nv*out]
     for(const [s1,o1,s2,o2] of [[-1,o,1,o],[-1,0,-1,o],[1,o,1,0]])solid.quad(q(s1,o1,from),q(s2,o2,from),q(s2,o2,to),q(s1,o1,to),0xffffff)
-  })
+  }
+  const wall=function*(line,list,from,to){for(const [i,a] of line.entries()){if(late())yield;edge(line,list,from,to,a,i)}}
   const upper=crown()
-  wall(outline(),floors.slice(0,-1),under,last)
-  wall(upper,[last],last,top)
+  yield* wall(outline(),floors.slice(0,-1),under,last)
+  yield* wall(upper,[last],last,top)
   // The light rim that runs around the roof edge.
   upper.forEach((a,i)=>{
     const b=upper[(i+1)%upper.length],len=Math.hypot(b[0]-a[0],b[1]-a[1]);if(len<.05)return
     const nu=(b[1]-a[1])/len,nv=(a[0]-b[0])/len,p=(q,out)=>[q[0]+nu*out,top-.08,q[1]+nv*out]
     solid.quad(p(a,.1),p(b,.1),p(b,.75),p(a,.75),0xf4f7f5)
   })
+  yield
   solid.mesh(g,new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.4}))
+  if(late())yield
   glass.mesh(g,new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.16,metalness:.12}))
   const both=[core.u0,core.u1,core.v0,core.v1],lift=[core.u0,core.u1,core.v0,well.v0]
-  slab(g,outline(),under,0x6b7275,both);slab(g,outline(),last+.02,0xb9b4a8,lift);slab(g,upper,top-.06,0x8d9496,lift)
+  yield;slab(g,outline(),under,0x6b7275,both);if(late())yield;slab(g,outline(),last+.02,0xb9b4a8,lift);if(late())yield;slab(g,upper,top-.06,0x8d9496,lift);yield
   // Terrace railing along the set-back front.
   for(const y of [.55,1.05])box(g,0xd5dbd9,6.8,last+y,-1.5,.06,.06,33)
   for(let v=-18;v<=15;v+=3)box(g,0xd5dbd9,6.8,last+.55,v,.07,1.1,.07)
@@ -75,12 +79,13 @@ export function shell(g,{top,floors}){
 }
 // Steel columns and the granite wall of the parking level. wall(u,v,w,d,h,color) adds a collider.
 export const columns=[[5.4,21.2],[2.6,31.6],[-2,33.1],[-7.2,32],[-11.2,28.8],[-13,24],[-12.8,17],[2.3,-33],[4.7,-25.5],[-1.6,-40.5],[-5.2,-47]]
-export function parking(g,wall){
+export function* parking(g,wall){
   for(const [u,v] of columns){wall(u,v,.5,.5,under,0x7d6a52);cyl(g,0x9a8468,u,under/2,v,.78,under,.78)}
   wall(-5.2,-31,4.6,25,under,0x8b8d8c);wall(-8.2,23,.5,9.6,under,0x8b8d8c)
   for(let v=-42;v<-20;v+=4.4)box(g,0x5d6467,-2.86,1.5,v,.06,1.9,2.6)
   // B1758: the car park is under the round end, where the way in from the street is (office-rules.js carPark, stripes;
   // car-parks.js lays them): its sign is on the column by the way in.
+  if(late())yield
   sign(g,'P',2.6,2.7,32.02,.9,.9,'#1767b1')
 }
 // The company name on the green band, like the lettering on the real house, and again to the railway.

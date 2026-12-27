@@ -37,7 +37,7 @@ const belfry=(c,gothic=false)=>once('belfry'+c+gothic,()=>new T.MeshStandardMate
 })}))
 const flat=c=>once('flat'+c,()=>new T.MeshStandardMaterial({color:c,roughness:.75,side:T.DoubleSide}))
 
-export function church(t,e){
+export function* church(t,e){ // B1982: in steps
   const c=e.church,plan=churchPlan(c),[mx,mz]=e.middle,yb=Math.min(...e.outline.map(([x,z])=>t.height(x,z)))
   const g=group(t.g,mx,yb,mz),walls=sheet(),plain=sheet(),bell=sheet(),roofs=sheet(),open=sheet()
   g.name=e.name
@@ -64,6 +64,7 @@ export function church(t,e){
     hall(c.ruin,L,0,W,E,R,true)
   }else hall(0,L,0,W,E,R,true)
   if(c.transept){const [u0,u1,v0,v1]=c.transept;hall(u0,u1,v0,v1,E,R,false)}
+  yield
   // The apse: a half ring of walls behind the nave with a roof falling from its gable.
   if(c.apse){
     const r=W/2-2.5,n=6,ae=E*.75,pts=[...Array(n+1)].map((_,k)=>{const a=-Math.PI/2+Math.PI*k/n;return [L+Math.cos(a)*c.apse,W/2+Math.sin(a)*r]})
@@ -91,13 +92,17 @@ export function church(t,e){
     box(g,0xc9a23c,x,tip+1.6,z,.14,2.2,.14).rotation.y=a
     box(g,0xc9a23c,x,tip+2,z,1.1,.14,.14).rotation.y=a
   })
+  yield
   // The west door between the towers (or in the one tower's front), under an arch, and a round window above it.
   const f=c.single?-c.porch-.25:0,door=P(f-.12,W/2,0),turn=Math.atan2(c.axis[0],c.axis[1])
   box(g,0xb3a78d,door[0],2.9,door[2],3.6,5.8,.3).rotation.y=turn
   box(g,0x3c2a1f,...P(f-.3,W/2,2.5),2.6,5,.12).rotation.y=turn
   const rose=new T.Mesh(new T.CircleGeometry(c.single?Math.min(2.4,side/2-1):2.4,20),flat('#2b3542'));rose.position.set(...P(f-.05,W/2,c.single?Math.max(8.6,Math.min(E-2.6,shaft-12)):E-2.6));rose.rotation.y=turn+Math.PI;g.add(rose)
   t.solids.push(solidOf(e.outline,yb+E))
-  g.add(walls.mesh(bays(e.wall,c.gothic)),plain.mesh(stone(e.wall)),bell.mesh(belfry(e.wall,c.gothic)),roofs.mesh(flat(e.roofColour)))
+  yield;g.add(walls.mesh(bays(e.wall,c.gothic)))
+  yield;g.add(plain.mesh(stone(e.wall)))
+  yield;g.add(bell.mesh(belfry(e.wall,c.gothic)))
+  yield;g.add(roofs.mesh(flat(e.roofColour)))
   if(c.ruin)g.add(open.mesh(bays(e.wall,c.gothic,true)))
 }
 const solidOf=(line,h)=>({line,h,minX:Math.min(...line.map(p=>p[0])),maxX:Math.max(...line.map(p=>p[0])),minZ:Math.min(...line.map(p=>p[1])),maxZ:Math.max(...line.map(p=>p[1]))})

@@ -15,7 +15,7 @@ export function* facade(g,real,wall){
   const {stone,floors}=real,last=floors.at(-1)
   box(g,stone,0,(4+level)/2,0,13.9,level-4,36)
   box(g,stone,-1.8,(level+storey+last)/2,0,10.3,last-level-storey,36);box(g,stone,5.1,level+storey+.1,0,3.7,.2,36)
-  yield;shell(g,real);yield;parking(g,wall);yield;yield* lettering(g);yield
+  yield;yield* shell(g,real);yield;yield* parking(g,wall);yield;yield* lettering(g);yield
   // 3rd floor: sill and lintel inside the open storey, the pane between them.
   box(g,stone,6.95,level+.4,0,.3,.8,36);box(g,stone,6.95,level+(2.75+storey)/2,0,.3,storey-2.75,36)
   const pane=new T.Mesh(new T.BoxGeometry(.05,1.95,35.6),clearGlass());pane.renderOrder=ORDER

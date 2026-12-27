@@ -192,11 +192,14 @@ export function* leaning(list,height){
 }
 // list: [{x,y,z,a,type,color}] in the frame of g. Adds one mesh a style and notes in each car where it is drawn.
 // height: of the ground, when the cars should lean with it.
-export function standing(g,list,height=null){
-  if(height)finish(leaning(list,height))
+export const standing=(g,list,height=null)=>finish(placing(g,list,height))
+export function* placing(g,list,height=null){ // B1982: a body style a step
+  if(height)yield* leaning(list,height)
   for(const type of styles){
     const cars=list.filter(q=>q.type===type);if(!cars.length)continue
+    if(late())yield
     const geo=shapes.get(type)||shape(type,true);if(isIn(type))shapes.set(type,geo)
+    if(late())yield
     // B1385: a shape of its own for every mesh.
     const mesh=new T.InstancedMesh(geo.clone(),look,cars.length);mesh.userData.tileGeometry=true;mesh.userData.join='car '+type // B1708: tile-join.js
     mesh.name='Pargitud autod';mesh.receiveShadow=true;g.add(mesh);fadeAttribute(mesh,cars.length)

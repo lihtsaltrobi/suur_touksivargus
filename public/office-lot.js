@@ -3,7 +3,8 @@
 import {headingOf} from './facing.js'
 import {spot} from './venues.js'
 import {pigeon,flee,perch} from './animals.js'
-import {group,box,cyl,orb,octavia,tree,sign,ink,white,yellow,figure} from './art.js'
+import {group,box,cyl,orb,octavia,tree,sign,ink,white,yellow} from './art.js'
+import {figureSteps} from './person-art.js'
 import {kitchen} from './errand.js'
 import {look,level,storey,under,outline,stall} from './office-rules.js'
 import {facade,windows,lobby,officeFloor} from './office-art.js'
@@ -84,10 +85,13 @@ export function* officeSteps(tile,plugins){
   const [u,v]=chair,red=0xc33548
   box(g,ink,-6.69,1.86,v,.13,1.95,1.85)
   box(g,0x88cede,-6.61,1.86,v,.05,1.8,1.69)
+  if(late())yield
   box(g,ink,-6.48,.93,v,.54,.11,2.2)
   for(const d of [-1,1])for(let i=0;i<5;i++)orb(g,white,-6.57,1.22+i*.32,v+d*.87,.13,.13,.13)
+  if(late())yield
   for(let i=0;i<12;i++)cyl(g,[red,white,0x386ccd,white][i%4],-6.35,1.24+i*.13,v+1.55,.31,.132,.31)
   for(const y of [1.1,2.81])orb(g,ink,-6.35,y,v+1.55,.43,.24,.43)
+  if(late())yield
   tile.solids.push(solid(barber.x,barber.z,.85,.96,1.52,angle))
   for(const [i,c] of [0x1183de,ink,white].entries())box(g,c,8.35,7.8-i*.44,-5,2.35,.44,.07)
   cyl(g,ink,7.4,6,-5,.085,4.2,.085)
@@ -143,10 +147,12 @@ export function* officeSteps(tile,plugins){
   sign(g,'ÜLEMUS',-7.9,2.3,bv,1.5,.44,'#ffd23a','#1a1d24').rotation.y=Math.PI/2
   yield
   const skoda=octavia(g);skoda.position.set(-14,0,-6)
+  if(late())yield
   sign(g,'ŠKODA',-14,.65,-3.716,1,.25,'#eff2ee','#131f26')
   yield
   // B1920: he may fall, so he is not frozen with the lot.
-  const man=moving(group(g,-14,0,-1)),khb=figure(man,3)
+  const man=moving(group(g,-14,0,-1)),khb=yield* figureSteps(man,3)
+  if(late())yield
   folk(man,{name:'KHB',model:khb,lines:['Ilus Octavia, eks?','Üldiselt ma ei parkinud nii.']})
   sign(man,'KHB',0,2.46,0,1.1,.42,'#202838','#fff',true)
   for(const {manifest:m} of plugins){

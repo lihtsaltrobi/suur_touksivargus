@@ -16,6 +16,7 @@ import {wetted} from './wet.js'
 import {varied} from './material-variety.js'
 import {TOWNHOUSE} from './grime-rules.js'
 import {paper,brief} from './paper.js'
+import {late} from './build-steps.js'
 
 const px=32,mats=new Map()
 const once=(key,make)=>mats.get(key)||mats.set(key,make()).get(key)
@@ -146,7 +147,7 @@ function sheet(mark){
 const area=l=>l.reduce((s,p,k)=>k?s+l[k-1][0]*p[1]-p[0]*l[k-1][1]:0,0)/2
 const solidOf=(line,h,more)=>({line,h,minX:Math.min(...line.map(p=>p[0])),maxX:Math.max(...line.map(p=>p[0])),minZ:Math.min(...line.map(p=>p[1])),maxZ:Math.max(...line.map(p=>p[1])),...more})
 
-export function townhouse(t,e){
+export function* townhouse(t,e){ // B1982: in steps
   const [mx,mz]=e.middle,yb=Math.min(...e.outline.map(([x,z])=>t.height(x,z))),g=group(t.g,mx,yb,mz)
   g.name=e.name
   const mark={foot:yb,k:TOWNHOUSE.other},sheets=new Map(),take=m=>sheets.get(m)||sheets.set(m,sheet(mark)).get(m)
@@ -165,6 +166,7 @@ export function townhouse(t,e){
     for(let j=0;j<b.floors;j++){const y0=b.plinth+(j?b.ground+(j-1)*b.storey:0);levels.push([y0,y0+(j?b.storey:b.ground),j?'window':'ground'])}
     if(b.attic)levels.push([H-b.attic,H,'attic'])
     for(let i=1;i<b.line.length;i++){
+      if(late())yield
       const a=b.line[i-1],c=b.line[i],len=Math.hypot(c[0]-a[0],c[1]-a[1])
       if(len<.05)continue
       const o=b.walls.get(i-1)||{},look={...b,material:o.material||b.material,wall:o.wall||b.wall,frame:o.frame||b.frame}
@@ -174,6 +176,7 @@ export function townhouse(t,e){
       if(s1-s0<look.bay*.75||len<1.6){s0=0;s1=0}
       const bays=s1>s0?Math.max(1,Math.round((s1-s0)/look.bay)):0
       for(const [y0,y1,kind] of levels){
+        if(late())yield
         const r=1+Math.floor(own(a[0]+c[0]+y0*.37,a[1]+c[1])*900)
         const plainLook=kind==='attic'?{...look,wall:b.atticColour,material:'plaster'}:kind==='ground'&&b.groundWall?{...look,wall:b.groundWall,material:look.material==='ribbon'?'plaster':look.material}:look
         const plain=wallMaterial(plainLook,'plain',y1-y0),upper=kind==='window'&&(b.arch||b.upper)?{...plainLook,window:b.upper||b.window,round:!!b.arch}:plainLook
@@ -205,6 +208,7 @@ export function townhouse(t,e){
         strip(flat(b.trim),a,c,0,len,H+.5,H+.62,0,0,0,.04,[nx,nz])
       }
     }
+    if(late())yield
     // The roof: slopes from an eave just outside the walls up to the flat top, or a flat roof inside the parapet.
     const roof=take(flat(b.roofColour,'roof'))
     const tri=(ring,y)=>{
@@ -229,6 +233,7 @@ export function townhouse(t,e){
         if(len<8)continue
         const n=Math.floor((len-3)/b.dormers),tx=(c[0]-a[0])/len,tz=(c[1]-a[1])/len,nx=tz*ys,nz=-tx*ys,turn=Math.atan2(-nx,-nz)
         for(let q=0;q<n;q++){
+          if(late())yield
           const s=(len-(n-1)*b.dormers)/2+q*b.dormers,x=a[0]+tx*s+nx*1.1,z=a[1]+tz*s+nz*1.1,y=H+1.1*b.hip.k
           // B1779: none where a higher block of the house stands before the slope.
           if(e.house.blocks.some(o=>o!==b&&o.h>b.h&&(within(o.line,x,z)||distance(o.line,x,z)<1)))continue
@@ -252,6 +257,7 @@ export function townhouse(t,e){
   }
   // Doors: a frame, the leaf (or the dark opening of a gate), a step up to a raised plinth and a canopy.
   for(const d of e.house.doors){
+    if(late())yield
     const b=e.house.blocks[d.block],turn=Math.atan2(d.nx,d.nz),at=(out,y,w,h,dd,c)=>box(g,c,d.x+d.nx*out-mx,y,d.z+d.nz*out-mz,w,h,dd).rotation.y=turn
     at(.05,d.h/2+.05,d.w+.3,d.h+.12,.12,b.trim)
     at(.1,d.h/2,d.w,d.h,.1,d.gate?'#26221f':d.colour)
@@ -261,6 +267,7 @@ export function townhouse(t,e){
   }
   // B1779: gables: the wall going on above the eaves under a sloped or curved top, half a metre thick, with a trim along it.
   for(const q of e.house.gables){
+    if(late())yield
     const b=e.house.blocks[q.block],y0=b.h+(b.hip?0:.55),top=gableTop(q.shape,q.w,q.rise),at=(s,o,y)=>L([q.x+q.tx*s+q.nx*o,q.z+q.tz*s+q.nz*o],y)
     const face=take(wallMaterial({...b,round:false},'plain',Math.max(1,q.rise))),cap=take(flat(b.trim)),scale=b.bay*4,t=y=>(y-y0)/Math.max(1,q.rise)
     // Under a sloped roof its face stands just before the eave and starts below it, so the wall runs on up.

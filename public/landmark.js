@@ -9,8 +9,9 @@ import {paint,sheet} from './rita-art.js'
 import {within} from './roadway.js'
 import {parse,owner,bays,distance} from './landmark-rules.js'
 import {slab} from './props-rules.js'
+import {late} from './build-steps.js'
 import {carAt,rankOf} from './car-parks-rules.js'
-import {standing,park} from './parked-cars.js'
+import {placing,park} from './parked-cars.js'
 import {fullest} from './parked-hours-rules.js'
 import {settle} from './parked-hours.js'
 import {church} from './church.js'
@@ -66,7 +67,7 @@ function roof(s,line,mx,mz,y,uv=4){
 const solid=(x,z,w,d,h,a)=>({x,z,w,d,h,a,c:Math.cos(a),s:Math.sin(a)})
 // A seeded random for rooftop units: the same roof in every game.
 function random(text){let r=[...text].reduce((h,c)=>Math.imul(h^c.charCodeAt(0),16777619),2166136261)>>>0;return ()=>(r=Math.imul(r^r>>>15,2246822507)+0x6d2b79f5>>>0)/4294967296}
-function building(t,e){
+function* building(t,e){
   const [mx,mz]=e.middle,yb=Math.min(...e.outline.map(([x,z])=>t.height(x,z))),g=group(t.g,mx,yb,mz),H=e.h
   g.name=e.name
   const walls={},glass=sheet(),trim=sheet(),roofs={}
@@ -78,6 +79,7 @@ function building(t,e){
   band(trim,e.outline,mx,mz,H-.5,H+.15,.05)
   roof(top(e.roofColour),e.outline,mx,mz,H-.05)
   t.solids.push({line:e.outline,h:yb+H,...e.box})
+  if(late())yield
   // Raised parts: their walls above the main roof; a parking deck gets a parapet to lean on.
   for(const p of e.parts){
     const rail=p.roof==='parking'?1.1:0
@@ -90,6 +92,7 @@ function building(t,e){
   const rot=d=>Math.atan2(d.nx,d.nz),at=(d,u,v)=>[d.x+d.tx*u+d.nx*v-mx,d.z+d.tz*u+d.nz*v-mz]
   // Entrances: a glass box out of the wall, taller than the roof at a main door, doors, a canopy and the name.
   for(const d of e.entrances){
+    if(late())yield
     const W=d.w,D=2.4,Hp=d.main?H+1.6:Math.min(H,7),a=rot(d),[cx,cz]=at(d,0,D/2)
     const P=(u,y,v)=>{const [x,z]=at(d,u,v);return [x,y,z]}
     const g0=.25,g1=Hp-(d.sign?2.4:.6)
@@ -114,6 +117,7 @@ function building(t,e){
   }
   // Sign bands with made-up names: on the wall below the coping, or standing on the roof edge.
   for(const s of e.signs){
+    if(late())yield
     const a=rot(s),y=s.top?H+s.size/2+.6:s.y??H-s.size/2-1,[bx,bz]=at(s,0,.15),[fx,fz]=at(s,0,.29)
     box(g,s.top?e.trim:0x2b3136,bx,y,bz,s.w+.5,s.size+.4,.25).rotation.y=a
     if(s.top)for(const u of [-s.w/3,s.w/3]){const [px,pz]=at(s,u,-.6);box(g,0x50585e,px,H+.3,pz,.2,.9,.2).rotation.y=a}
@@ -121,10 +125,12 @@ function building(t,e){
   }
   // Loading docks: a raised platform, roller doors with dark seals, bumpers, a canopy, maybe a parked trailer.
   for(const d of e.docks){
+    if(late())yield
     const a=rot(d),W=d.doors*4.6+1,[px,pz]=at(d,0,1.25)
     box(g,0x9c9a94,px,.6,pz,W,1.2,2.5).rotation.y=a
     t.props.push(slab(d.x+d.nx*1.25,d.z+d.nz*1.25,W,2.5,yb+1.2,a))
     for(let k=0;k<d.doors;k++){
+      if(late())yield
       const u=(k-(d.doors-1)/2)*4.6,[x0,z0]=at(d,u,.04),[x1,z1]=at(d,u,.09)
       box(g,0x2a2d30,x0,3,z0,3.8,3.9,.08).rotation.y=a
       box(g,0x8e969c,x1,3,z1,3.2,3.5,.06).rotation.y=a
@@ -144,6 +150,7 @@ function building(t,e){
   // Rooftop units on the main roof, 5 m in from the edge and off the raised parts.
   const rand=random(e.id),main=e.outline.reduce((m,p,i,l)=>{if(!i)return m;const len=Math.hypot(p[0]-l[i-1][0],p[1]-l[i-1][1]);return len>m[0]?[len,Math.atan2(p[0]-l[i-1][0],p[1]-l[i-1][1])]:m},[0,0])[1],spots=[]
   for(let k=0;k<e.units*12&&spots.length<e.units;k++){
+    if(late())yield
     const x=e.box.minX+rand()*(e.box.maxX-e.box.minX),z=e.box.minZ+rand()*(e.box.maxZ-e.box.minZ)
     if(!within(e.outline,x,z)||distance(e.outline,x,z)<5||e.parts.some(p=>within(p.line,x,z)||distance(p.line,x,z)<3)||spots.some(([u,v])=>Math.hypot(u-x,v-z)<7))continue
     spots.push([x,z])
@@ -154,23 +161,27 @@ function building(t,e){
   // Cars on the parking deck, with the bay lines painted.
   for(const lot of e.parking.filter(l=>l.roof)){
     const deck=e.parts.find(p=>p.roof==='parking'&&within(p.line,...lot.line[0]))||e.parts.find(p=>p.roof==='parking'),y=deck?deck.h:H
-    for(const b of bays({...lot,share:1},5))for(const side of [-1.35,1.35])box(g,0xe8e8e2,b.x+Math.cos(b.a)*side-mx,y+.02,b.z-Math.sin(b.a)*side-mz,.12,.03,4.8).rotation.y=b.a
+    for(const b of bays({...lot,share:1},5)){if(late())yield;for(const side of [-1.35,1.35])box(g,0xe8e8e2,b.x+Math.cos(b.a)*side-mx,y+.02,b.z-Math.sin(b.a)*side-mz,.12,.03,4.8).rotation.y=b.a}
+    yield
     // B1640: on the list of the shapes by the camera (parked-real.js), never to be driven off a roof.
-    ;(t.decked||=[]).push(...standing(t.g,settle(t,bays(lot,11).map(b=>inBay(b,yb+y+.02)))).filter(q=>!q.off))
+    ;(t.decked||=[]).push(...(yield* placing(t.g,settle(t,bays(lot,11).map(b=>inBay(b,yb+y+.02))))).filter(q=>!q.off))
   }
-  for(const [c,s] of Object.entries(walls))g.add(s.mesh(panels(c)))
-  for(const [c,s] of Object.entries(roofs))g.add(s.mesh(flat(c)))
-  g.add(glass.mesh(glazing(e.glass)),trim.mesh(flat(e.trim,.7)))
+  for(const [c,s] of Object.entries(walls)){yield;const m=panels(c);if(late())yield;g.add(s.mesh(m))}
+  for(const [c,s] of Object.entries(roofs)){if(late())yield;g.add(s.mesh(flat(c)))}
+  yield;const pane=glazing(e.glass);if(late())yield
+  g.add(glass.mesh(pane),trim.mesh(flat(e.trim,.7)))
 }
 // Cars in the car parks on the ground, each built by the tile it stands in.
-function parked(t,e){
+function* parked(t,e){
   const list=[]
   for(const lot of e.parking.filter(l=>!l.roof))for(const b of bays(lot,7)){
+    if(late())yield
     const [ox,oz]=owner([b.x,b.z])
     if(ox!==t.x||oz!==t.z||t.ways.some(w=>distance(w.line,b.x,b.z)<w.width/2+1.2))continue
     list.push(inBay(b,t.height(b.x,b.z)+.09))
   }
-  park(t,standing(t.g,settle(t,list)))
+  yield
+  park(t,yield* placing(t.g,settle(t,list)))
 }
 // The landmarks a tile's data carries (server/geo.mjs); each building is built by the tile holding its middle.
 export function marks(tile){return tile?.landmarks?parse(tile.landmarks).map(e=>tile.shapes?.[e.id]?{...e,shape:tile.shapes[e.id]}:e):[]} // B2004: shapes, of those this tile draws
@@ -180,10 +191,11 @@ export function* landmarks(t){
     const [ox,oz]=owner(e.middle)
     if(e.model==='linnahall'&&ox===t.x&&oz===t.z)yield* steps(t,'Linnahall',linnahall(t)) // B2001: a model of its own, built in steps
     else if(e.model&&ox===t.x&&oz===t.z)yield* steps(t,e.name,landmarkModel(t,e)) // B2004
-    part(t,'maamärk '+(e.name||e.id||''),()=>{ // B1979
-      if(ox===t.x&&oz===t.z&&!e.model)(e.church?church:e.house?townhouse:building)(t,e) // B1456: a church has its own model, B1458: a street house too
+    yield* steps(t,'maamärk '+(e.name||e.id||''),(function*(){ // B1979; B1982: in steps
+      if(ox===t.x&&oz===t.z&&!e.model)yield* (e.church?church:e.house?townhouse:building)(t,e) // B1456: a church has its own model, B1458: a street house too
       if(ox===t.x&&oz===t.z&&e.fountain)kissFountain(t,e) // B1607
-      parked(t,e)
-    },{x:e.middle[0],z:e.middle[1]})
+      yield
+      yield* parked(t,e)
+    })(),{where:{x:e.middle[0],z:e.middle[1]}})
   }
 }
