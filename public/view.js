@@ -39,6 +39,7 @@ import {eyes,bonnet,allowed} from './first-person-rules.js'
 import {skiing} from './ski.js'
 import {spring,follow,reach,aboveGround,clearance} from './camera-follow-rules.js'
 import {viewZoom} from './camera-zoom.js'
+import {known} from './light-list.js'
 const {actors}=G
 // B1636: the phases of the shake under way (shake-rules.js), drawn anew when one starts.
 let shook=null
@@ -89,8 +90,8 @@ varying vec3 vCloudAt;`).replace('#include <opaque_fragment>',`vec3 cloudNormal 
 const roofs=coverGrid()
 export const roofAt=(x,z)=>topAt(roofs,x,z)
 export function lights(){
-  sky=new T.HemisphereLight(0xc6deff,0xd7bfde,1.75)
-  sun=new T.DirectionalLight(0xfff0cc,2.1)
+  sky=known(new T.HemisphereLight(0xc6deff,0xd7bfde,1.75))
+  sun=known(new T.DirectionalLight(0xfff0cc,2.1))
   sun.castShadow=true;sun.shadow.mapSize.set(shadow.size,shadow.size)
   Object.assign(sun.shadow.camera,{left:-shadow.reach,right:shadow.reach,top:shadow.reach,bottom:-shadow.reach,near:1,far:160})
   sun.shadow.camera.updateProjectionMatrix();sun.shadow.normalBias=.025;sun.shadow.bias=-.00015;sun.shadow.radius=shadow.radius

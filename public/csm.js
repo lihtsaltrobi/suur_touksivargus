@@ -16,6 +16,7 @@ import {casting} from './tiny.js'
 import {keptDepth,slimColor} from './kept-depth.js'
 import {G,w,town,onFrame,testApi} from './game.js'
 import {whole as wholeScene} from './draw-list.js'
+import {known} from './light-list.js'
 import {casting as casts,inRuns} from './gathered.js'
 import {away} from './put-away.js'
 import {Row} from './rows.js'
@@ -42,7 +43,7 @@ export function cascades(scene,sun,renderer){
   sun.shadow.camera.userData.cascade=0
   if(!gpu)slimColor(sun.shadow) // B1982
   for(let i=1;i<built.length;i++){
-    const s=built[i],light=new T.DirectionalLight(0x000000,0)
+    const s=built[i],light=known(new T.DirectionalLight(0x000000,0))
     light.name='Varjukaskaad '+i
     light.castShadow=true;light.shadow.autoUpdate=false;light.shadow.needsUpdate=false
     light.shadow.mapSize.set(s.size,s.size);light.shadow.radius=s.radius

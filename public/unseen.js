@@ -21,6 +21,7 @@ import {Row} from './rows.js'
 import {begin as beginTiny,end as endTiny} from './tiny.js'
 import {away,none} from './put-away.js'
 import {whole as wholeScene} from './draw-list.js'
+import {lightsIn} from './light-list.js'
 import {cut} from './slices.js'
 import {isWebGPU} from './renderer-rules.js'
 import {variant,quiet,drawable,readied,casts} from './precompile.js'
@@ -253,11 +254,12 @@ function goFrom(list,from,met){
   return i
 }
 // B1982: renderer.compile(part,camera,scene) looks for the lights through the whole scene, some 2000 things, for each few
-// of a tile's. Here they are looked for once a frame.
-let lit=[],litAt=-1
+// of a tile's. Here they are asked for once a frame, of the list of them (light-list.js).
+let litAt=-1
+const lit=[]
 function compileIn(part,lights){
   const now=renderer.info.render.frame
-  if(litAt!==now){lit=[];scene.traverseVisible(o=>{if(o.isLight)lit.push(o)});litAt=now}
+  if(litAt!==now){lightsIn(scene,lit);litAt=now}
   scene.traverseVisible=fn=>lit.forEach(fn)
   try{return renderer.compile({traverse:fn=>part.forEach(fn),traverseVisible:lights},camera,scene)}finally{delete scene.traverseVisible}
 }

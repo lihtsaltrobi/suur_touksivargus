@@ -6,6 +6,7 @@ import {coach} from './buses.js'
 import {post,slab,setExtras} from './props-rules.js'
 import {seat,setBenches} from './bench-rules.js'
 import * as K from './kutse-rules.js'
+import {known} from './light-list.js'
 
 const bark=0x664335,cedar=0xab6d3e,amber=0xff9926
 const local=q=>[q.x-K.camp.x,q.z-K.camp.z]
@@ -253,7 +254,7 @@ function hearth(g,base){
   spire(flames,0xffd94a,0,.55,0,.36,.95,.36)
   for(let j=0;j<5;j++)orb(flames,0xff7a20,Math.cos(j*1.3)*.6,.06,Math.sin(j*1.3)*.6,.16,.08,.16)
   batch(flames)
-  const glow=new T.PointLight(0xff9a38,13,7)
+  const glow=known(new T.PointLight(0xff9a38,13,7))
   glow.position.y=1.3;flames.add(glow)
   return flames
 }
@@ -315,7 +316,7 @@ function canvasTent(g){
   for(let i=0;i<5;i++)box(g,i%2?0xa7502c:amber,.3,.381,1.03+i*.217,1.142,.052,.218)
   lantern(g,0,1.981,2.313)
   // The tent light follows the mission's tent visibility.
-  const light=new T.PointLight(0xffb345,4.5,3.9)
+  const light=known(new T.PointLight(0xffb345,4.5,3.9))
   light.position.set(0,1.35,1.42);g.add(light)
   batch(g)
 }

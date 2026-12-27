@@ -19,6 +19,7 @@ import {wet} from './wet.js'
 import {pool as wetPool} from './wet-rules.js'
 import {glint} from './wet-reflect.js'
 import {billboards} from './billboard-rules.js'
+import {known} from './light-list.js'
 
 const facers=billboards()
 const white=new T.Color(0xfff1cf),red=new T.Color(0xff2a1c),paint=new T.Color()
@@ -151,7 +152,7 @@ export function headlamp(){
     // Always in the scene and dark by day: adding a light later would rebuild every material at once. B1837: so would
     // taking it away, which a slow pace did: some 40 programs anew, several cores busy for ten seconds, on the very
     // computers that were slow. Now it stays there dark, and a dark one costs a pixel one comparison (darkSpot below).
-    beam=new T.SpotLight(0xfff1cf,0,70,.6,.9,.35);scene.add(beam,beam.target)
+    beam=known(new T.SpotLight(0xfff1cf,0,70,.6,.9,.35));scene.add(beam,beam.target)
   }
 }
 T.ShaderChunk.lights_fragment_begin=darkSpot(T.ShaderChunk.lights_fragment_begin)

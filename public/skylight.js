@@ -20,6 +20,7 @@ import {variant,prepare} from './precompile.js'
 import {others} from './precompile-rules.js'
 import {roomShader} from './room-mirror-rules.js'
 import {MAP,bakeShader,bakeVertex} from './sky-mirror-rules.js'
+import {known} from './light-list.js'
 
 // A standard material with the map takes its fill from it instead of the hemisphere, and reflects by its class.
 Object.assign(T.ShaderChunk,patchChunks(T.ShaderChunk))
@@ -38,7 +39,7 @@ const v3=()=>({value:new T.Vector3()}),r={roomTurn:{value:new T.Vector2(1,0)},ro
 const roomScene=new T.Scene()
 roomScene.add(new T.Mesh(envScene.children[0].geometry,new T.ShaderMaterial({uniforms:r,side:T.BackSide,depthWrite:false,depthTest:false,
   toneMapped:false,fog:false,vertexShader:envScene.children[0].material.vertexShader,fragmentShader:roomShader})))
-const probe=new T.LightProbe();probe.name='Taevavalgus'
+const probe=known(new T.LightProbe());probe.name='Taevavalgus'
 // B1814: the houses round the player in the glass (mirror-rules.js): two small panoramas, the last and the new one, faded
 // over FADE seconds (now: whether cityNow has the new one, else cityWas). The next one is drawn a little a frame into the texture that has faded out (cityMirror, city-mirror.js).
 const m=cityMirror
