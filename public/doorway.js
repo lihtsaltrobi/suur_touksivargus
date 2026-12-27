@@ -20,6 +20,7 @@ export function opened(key,shut,plan){
 // B1982: the first of a kind to open its doors held a picture up for some 25 ms. Now the shape is begun when the first
 // one of its kind is made, far off, a step a picture (ahead()); whoever needs it sooner has the rest at once.
 const jobs=new Map()
+export const foresee=(key,shut,plan)=>{if(!made.has(key)&&!jobs.has(key))jobs.set(key,opening(key,shut,plan))}
 export function ahead(){for(const [key,job] of jobs){begin();if(job.next().done)jobs.delete(key);return}}
 function* opening(key,shut,plan){
   const flat=shut.index?shut.toNonIndexed():shut,{holes,parts,panes,floor,ceil,axis=0,spare}=plan(),whole=flat.attributes.position.array,colour=flat.attributes.color.array
@@ -61,7 +62,7 @@ export function reshape(mesh,geo){
 // far: the plainer shapes for afar (transit-model.js); .distance(d) picks one, with some way between coming and going.
 export const steps=[75,170],shutFrom=130
 export function doorsOn(mesh,key,plan,far=[]){
-  const shut=mesh.geometry;if(!made.has(key)&&!jobs.has(key))jobs.set(key,opening(key,shut,plan))
+  const shut=mesh.geometry;foresee(key,shut,plan)
   let open=false,lod=0,wide=true
   const show=()=>reshape(mesh,open&&wide?opened(key,shut,plan):far[lod-1]||shut)
   const doors=on=>{if(on!==open){open=on;show()}}

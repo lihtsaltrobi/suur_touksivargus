@@ -4,7 +4,7 @@
 import {T,box,cyl,group} from './art.js'
 import {join} from './weld.js'
 import {kinds} from './trains-rules.js'
-import {opened,steps} from './doorway.js'
+import {opened,foresee,steps} from './doorway.js'
 import {trainDoors} from './doorway-rules.js'
 import {models,trainShape} from './transit-model.js'
 
@@ -101,7 +101,8 @@ function build(kind,length,cab){
     for(const s of [-1,1])box(lamps,0xffffff,e-.1,kind==='skoda'?1.24:1.1,s*(k.tip-.12),.2,.16,.26)
   }
   // B1815: the same car with its doors open on side s (+1: larger z), all or those at places, and the inside behind them (doorway.js).
-  const skin=meshes(g),open=(s,places=doors)=>opened(['train',kind,length,cab,s,...places.toSorted((a,b)=>a-b)].join(),skin,()=>trainDoors(doors.filter(x=>places.includes(x)),length,b,s))
+  const skin=meshes(g),open=(s,places=doors,make=opened)=>make(['train',kind,length,cab,s,...places.toSorted((a,b)=>a-b)].join(),skin,()=>trainDoors(doors.filter(x=>places.includes(x)),length,b,s))
+  for(const s of [1,-1])open(s,doors,foresee)
   return {skin,open,lit:meshes(lit),lamps:cab?meshes(lamps):null}
 }
 function meshes(g){
@@ -115,7 +116,8 @@ const noses={skoda:3.4,flirt:2.6},bases={skoda:26.4,flirt:18.6}
 function fromBlender(kind,look,length,cab){
   const name=(look==='skoda'?'Skoda':'Flirt')+(cab?'Cab':'Mid'),packs=look==='flirt'&&!cab?[kind==='short'?'dies':'elec']:[]
   const [{skin,lamps},...far]=[0,1,2].map(lod=>trainShape(name,packs,colours[look],lod,length,bases[look])),doors=looks[look].doors,b=length/2-(cab?noses[look]:.3)
-  const open=(s,places=doors)=>opened(['made',kind,length,cab,s,...places.toSorted((a,b)=>a-b)].join(),skin,()=>trainDoors(doors.filter(x=>places.includes(x)),length,b,s,look==='skoda'?0xd8dad6:colours.flirt.paint))
+  const open=(s,places=doors,make=opened)=>make(['made',kind,length,cab,s,...places.toSorted((a,b)=>a-b)].join(),skin,()=>trainDoors(doors.filter(x=>places.includes(x)),length,b,s,look==='skoda'?0xd8dad6:colours.flirt.paint))
+  for(const s of [1,-1])open(s,doors,foresee) // B1982: with all doors open, as at most platforms, made ahead
   return {skin,open,lit:null,lamps,far:far.map(q=>q.skin)}
 }
 // Which shape is drawn d metres off: 0 the full one (doorway.js doorsOn does the same for buses). was: the one until now.
