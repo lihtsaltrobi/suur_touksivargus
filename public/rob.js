@@ -8,7 +8,7 @@ import {report} from './bank.js'
 import {toast} from './hud.js'
 import {T,sign,dispose} from './art.js'
 import * as sound from './sound.js'
-import {G,onSetup,onPrompt,onFrame,ask,testApi,p,w,net,stats,scene,distance,down} from './game.js'
+import {G,onSetup,onPrompt,onFrame,ask,testApi,p,w,net,stats,scene,distance,down,seldom} from './game.js'
 import {earn} from './earn.js'
 import {mates} from './map-view.js'
 
@@ -62,9 +62,10 @@ function pop(d){
   const g=new T.Group();g.position.set(d.x,d.y,d.z)
   const label=sign(g,'RÖÖV!  −'+d.n+' €',0,2.8,0,1.9,.42,'#ffcf33','#5a1010',true)
   label.material.depthTest=false;label.renderOrder=10
-  scene.add(g);pops.push({g,label,born:G.elapsed})
+  scene.add(g);pops.push({g,label,born:G.elapsed});rising()
 }
-onFrame(219,()=>{
+const rising=onFrame(219,()=>{
+  if(!pops.length)return seldom
   for(let i=pops.length;i--;){
     const f=pops[i],age=G.elapsed-f.born
     f.label.position.y=2.8+age*.35

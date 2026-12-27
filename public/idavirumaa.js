@@ -6,7 +6,7 @@ import {chimneys,plant,monument,busStops,alight} from './idavirumaa-rules.js'
 import {seat,setBenches} from './bench-rules.js'
 import {toast} from './hud.js'
 import * as sound from './sound.js'
-import {G,onFrame,onPrompt,testApi,ask,p,w,ui,net,town,outside,distance,floor,down} from './game.js'
+import {G,onFrame,onPrompt,testApi,ask,p,w,ui,net,town,outside,distance,floor,down,seldom} from './game.js'
 import {releaseMouse} from './input.js'
 
 const free=()=>p.room==='city'&&!w.game&&!p.ride&&!p.seat&&!p.carry&&!down()&&!G.rescue
@@ -103,6 +103,7 @@ onFrame(491,dt=>{
       o.position.set(c.x+f*14,k.position.y+c.h+2+f*22,c.z-f*6);o.scale.setScalar(3+f*7)
     }
   }
+  if(!stacks?.visible&&!statue?.visible)return seldom // the poles at the stops stand still
 })
 onPrompt(228,()=>{
   if(!free())return false

@@ -18,7 +18,7 @@ import {citySeconds} from './clock.js'
 import {sources,thing} from './street-mirror.js'
 import {datum} from './streets.js'
 import {has,put,ready} from './vessel-model.js'
-import {G,onFrame,onKey,onPrompt,onSetup,onUi,ask,testApi,p,w,net,town,outside,scene,camera,canvas,ui,pad,distance,floor} from './game.js'
+import {G,onFrame,onKey,onPrompt,onSetup,onUi,ask,testApi,p,w,net,town,outside,scene,camera,canvas,ui,pad,distance,floor,seldom} from './game.js'
 
 const {keys,actors}=G
 let b=null,bumped=0,isle=null,marina=null,overlay=null
@@ -537,10 +537,11 @@ onFrame(205,()=>{
   if(Math.hypot(p.x-aegnaPier.x,p.z-(aegnaPier.z0+aegnaPier.z1)/2)<90)G.walls.push(...aegnaFloors(ground))
 })
 onFrame(95,()=>unlens())
-onFrame(226,dt=>steer(dt))
+onFrame(226,dt=>b?steer(dt):seldom)
 onFrame(306,()=>{
   if(b&&!w.game)G.objective=boats[b.type].name+' · '+Math.round(Math.abs(b.speed)*3.6)+' km/h · '+(b.hoist===undefined?'W/S gaas':sailHint())+' · A/D rool · B kiikar'+(landingNear(b)?' · E maale':'')
   windDial()
+  if(!b)return seldom
 })
 // B1657: the Purjekas's line: the sails' state and what R does, the wind, and "Vastu tuult" when it cannot sail.
 function sailHint(){
@@ -550,7 +551,7 @@ function sailHint(){
   return (b.hoist<1?'purjed lähevad üles':'purjed üleval')+' · R purjed alla · tuul '+wv.speed.toFixed(0)+' m/s '+windWords(φ)
 }
 onFrame(483,()=>{if(!w.game&&p.room==='city')draw()})
-onFrame(505,()=>view())
+onFrame(505,()=>b?view():seldom)
 onFrame(512,()=>lens())
 onUi(459,()=>{for(const m of marks)if(!mapMarks.includes(m))mapMarks.push(m)})
 testApi({boats:{get at(){return b},hoist,berths,wind:()=>windNow(),get sailing(){return sailing},quay,floors:()=>quayFloors(ground),board:(type,id)=>board(type,landings.find(l=>l.id===id)),land,choose:id=>choose(landings.find(l=>l.id===id)),

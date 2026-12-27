@@ -7,7 +7,7 @@ import {shelves} from './pantry.js'
 import {toast} from './hud.js'
 import * as sound from './sound.js'
 import {freeze,lift} from './freeze.js'
-import {onPrompt,onUi,onFrame,testApi,ask,p,w,ui,outside,distance,floor} from './game.js'
+import {onPrompt,onUi,onFrame,testApi,ask,p,w,ui,outside,distance,floor,afar} from './game.js'
 import * as named from './name-store.js'
 
 const store='varud'
@@ -92,6 +92,7 @@ onFrame(488,()=>{
   root??=freeze(build()) // B1703: the field and the shed stay put
   root.visible=distance(field)<300
   lift(root,floor(field.x,field.z))
+  return afar(distance(field),300)
 },{turn:true})
 onPrompt(258.5,()=>{
   if(!free()||distance(field)>16)return false

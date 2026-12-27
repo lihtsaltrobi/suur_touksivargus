@@ -13,7 +13,7 @@ import {musicVolume} from './music.js'
 import {shade,tone} from './cabin-rules.js'
 import {heard as through} from './hush.js'
 import * as sound from './sound.js'
-import {G,onFrame,testApi,p,w,net,outside,floor,distance,town} from './game.js'
+import {G,onFrame,testApi,p,w,net,outside,floor,distance,town,afar} from './game.js'
 
 let c=null,bus=null,seen=0
 const now=()=>net.now()/1000
@@ -128,7 +128,7 @@ onFrame(346,dt=>{
   if(c&&!c.spot.found&&houseOf(around().blocks)){drop();build()}
   if(c&&(!city||metres>reach.drop))drop()
   if(!city||metres>=reach.build)seen=0
-  if(!c){music(t,Infinity,0,0,0);return}
+  if(!c){music(t,Infinity,0,0,0);return afar(metres,reach.drop)}
   // The door stands on the ground of the tile, which may load after it.
   const {spot}=c
   c.y=floor(spot.x,spot.z);c.door.position.y=c.y

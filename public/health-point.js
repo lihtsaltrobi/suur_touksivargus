@@ -14,7 +14,7 @@ import {minutes,today} from './daypart.js'
 import {toast} from './hud.js'
 import {releaseMouse} from './input.js'
 import * as sound from './sound.js'
-import {G,p,w,ui,stats,town,outside,camera,onFrame,onPrompt,ask,testApi,distance} from './game.js'
+import {G,p,w,ui,stats,town,outside,camera,onFrame,onPrompt,ask,testApi,distance,afar} from './game.js'
 
 const near={build:120,drop:150,pose:60,swap:60},reach=2.3,look=new T.Vector3()
 let crowd=null,next=0,ready=0
@@ -49,7 +49,7 @@ function hidden(){
 onFrame(347,()=>{
   // From the player or the camera, whichever is nearer (a free camera flies on its own).
   const d=Math.min(Math.hypot(site.cx-p.x,site.cz-p.z),Math.hypot(site.cx-camera.position.x,site.cz-camera.position.z))
-  if(p.room!=='city'||w.game||d>near.drop){drop();return}
+  if(p.room!=='city'||w.game||d>near.drop){drop();return afar(d,near.drop)}
   const now=performance.now()
   // Built with the tile under it, so everyone stands on its ground.
   if(now>=next&&d<near.build&&town.current(site.cx,site.cz)?.built){

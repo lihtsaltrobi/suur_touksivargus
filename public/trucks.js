@@ -8,7 +8,7 @@ import {hulls} from './thing-rules.js'
 import {inside,floors} from './city.js'
 import * as sound from './sound.js'
 import {parking} from './rides.js'
-import {G,p,w,net,town,outside,camera,distance,floor,onFrame,onSetup,testApi} from './game.js'
+import {G,p,w,net,town,outside,camera,distance,floor,onFrame,onSetup,testApi,seldom} from './game.js'
 
 const held=new Map() // id → {s: where the trailer is, g: what is drawn}
 G.trailers=[]
@@ -49,7 +49,8 @@ const moved=new Map();let told=-9
 G.pushed=new Set()
 onFrame(199.5,()=>{
   G.pushed.clear()
-  if(p.ride!=='Dozer'||w.game||p.wear===3)return tell(true)
+  if(p.ride!=='Dozer'){tell(true);return seldom}
+  if(w.game||p.wear===3)return tell(true)
   for(const v of G.rides){
     if(v.type==='Dozer'||distance(v)>14||!hulls[v.type])continue
     const to=shoved(p,v,hulls[v.type].size)

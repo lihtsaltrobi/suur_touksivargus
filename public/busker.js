@@ -8,7 +8,7 @@ import {musicVolume} from './music.js'
 import * as sound from './sound.js'
 import {toast} from './hud.js'
 import {heard as through} from './hush.js'
-import {onFrame,onPrompt,onEvent,testApi,ask,p,w,stats,net,outside,distance,floor} from './game.js'
+import {onFrame,onPrompt,onEvent,testApi,ask,p,w,stats,net,outside,distance,floor,afar} from './game.js'
 
 let man=null,bus=null,heard=0,giving=false
 const now=()=>net.now()/1000,jar=()=>net.state[key]
@@ -55,6 +55,7 @@ onFrame(341,()=>{
   if(man&&p.room==='city'&&metres>170){dispose(man.g);man=null}
   if(man&&near){settle();squeeze(man,at<0?null:at)}
   music(t,at,metres)
+  return afar(metres,170)
 })
 onPrompt(158.5,()=>p.room==='city'&&!w.game&&!p.ride&&!p.seat&&!p.carry&&distance(hatAt)<2.3&&ask('E','Anneta €'+gift+' · '+who,donate))
 onEvent(195,(e,by)=>{if(e.hat&&by!==net.id&&p.room==='city'&&distance(spot)<60)toast(e.hat.full===true?reached:w.name(by)+' annetas muusikule €'+gift)})

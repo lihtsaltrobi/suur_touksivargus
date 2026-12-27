@@ -19,7 +19,7 @@ import {stageBus} from './stage-audio.js'
 import {toast} from './hud.js'
 import * as sound from './sound.js'
 import * as named from './name-store.js'
-import {G,onPrompt,onFrame,onSetup,testApi,ask,p,w,net,ui,stats,outside,distance,floor,deed} from './game.js'
+import {G,onPrompt,onFrame,onSetup,testApi,ask,p,w,net,ui,stats,outside,distance,floor,deed,afar} from './game.js'
 import {releaseMouse} from './input.js'
 
 const store='vosu'
@@ -177,7 +177,7 @@ onFrame(212,dt=>{
     bus.quiet()
     if(people.kriss){for(const q of Object.values(people)){q.g.visible=false;if(q.bubble){dispose(q.bubble);q.bubble=null}}ball.visible=false;if(lyric){dispose(lyric);lyric=null;lyricText=''}}
     if(lamps.rec)lamps.rec.visible=false
-    return
+    return afar(d,built)
   }
   if(!people.kriss)build()
   const t=now(),ph=phaseNow(),fl=houseFloor(),ms=net.now()
@@ -211,7 +211,7 @@ onFrame(212,dt=>{
   near=close
 })
 onFrame(305,()=>{
-  if(w.game||p.room!=='city'||!court.game)return
+  if(w.game||p.room!=='city'||!court.game)return afar(distance(middle),built)
   const line=court.line()
   G.objective=G.objective?line+' · '+G.objective:line
 })

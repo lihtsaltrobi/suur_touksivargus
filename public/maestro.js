@@ -17,7 +17,7 @@ import {locals} from './local-npcs.js'
 import {heard as through} from './hush.js'
 import * as sound from './sound.js'
 import {awayFrom} from './falls.js' // B1810
-import {G,onFrame,onPrompt,testApi,ask,p,w,ui,net,outside,floor,down,distance} from './game.js'
+import {G,onFrame,onPrompt,testApi,ask,p,w,ui,net,outside,floor,down,distance,afar} from './game.js'
 import {releaseMouse} from './input.js'
 
 let c=null,bus=null,last=''
@@ -108,7 +108,7 @@ onFrame(345,dt=>{
   const city=p.room==='city'&&!w.game,metres=distance(ruupor),t=now(),ms=net.now()
   if(city&&metres<reach.build&&!c)build()
   if(c&&(!city||metres>reach.drop))drop()
-  if(!c){music(t,Infinity,0,0,0);return}
+  if(!c){music(t,Infinity,0,0,0);return afar(metres,reach.drop)}
   // The ruupor stands on the ground of the tile, which may load after it.
   c.pole.position.y=floor(ruupor.x,ruupor.z)
   const day=out(G.minutes??720)

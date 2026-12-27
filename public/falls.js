@@ -7,7 +7,7 @@
 import {headingTo} from './facing.js'
 import {tumble,slide,stance} from './physics.js'
 import {feel} from './face-art.js'
-import {G,net,floor,onFrame} from './game.js'
+import {G,net,floor,onFrame,seldom} from './game.js'
 
 const falling=new Set(),lying=1.1,ease=k=>1-(1-k)*(1-k)
 // The height of the ground round `at` in the frame of a figure there with this heading and scale, for tumble(). An edge
@@ -40,7 +40,7 @@ export function fall(o,model,{how='shot',way=null,since=net.now(),seed=since,to,
     pose:tumble(seed,way!=null,{shot,was,turn:way==null?0:heading-way,ground:groundBy(to,heading,o.scale.x*(model===o?1:model.scale.x))})}
   o.rotation.set(0,heading,0)
   if(net.now()-since<3000)feel(model,'hurt',8) // B1293
-  falling.add(f);draw(f)
+  falling.add(f);draw(f);dropping()
 }
 function draw(f){
   const age=(net.now()-f.since)/1000,{o,start,to}=f,k=ease(Math.min(1,Math.max(0,age/.62))),d=Math.min(1,Math.max(0,age/f.drop))
@@ -51,7 +51,7 @@ function draw(f){
 // Up again (or taken away) before the fall is over.
 export function stopFall(o){for(const f of falling)if(f.o===o)falling.delete(f)}
 // After everything that places people, before the picture.
-onFrame(486,()=>{if(falling.size)for(const f of falling)draw(f)})
+const dropping=onFrame(486,()=>{if(!falling.size)return seldom;for(const f of falling)draw(f)})
 // An officer run over or shoved off, who gets up again: police-play.js draws it by its own clock and reports `fall`, from
 // which the other players' pages make the same one (knockPose).
 export const knockPose=(o,[seed,turn],was)=>tumble(seed,true,{turn,was,ground:groundBy(o.position,o.rotation.y,o.scale.x)})

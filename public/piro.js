@@ -14,7 +14,7 @@ import {bust,front,steps,pedestal,head,fountain,bushes,spots,students,bottles,lo
   speaker,song,patrol,where,reach,beer,back,built} from './piro-rules.js'
 import * as sound from './sound.js'
 import {fall as goDown,awayFrom} from './falls.js' // B1810
-import {onPrompt,onFrame,testApi,ask,p,w,ui,net,outside,distance,floor,down} from './game.js'
+import {onPrompt,onFrame,testApi,ask,p,w,ui,net,outside,distance,floor,down,afar} from './game.js'
 import {stepNpc,poseNpc} from './npc-motion.js'
 import {releaseMouse} from './input.js'
 
@@ -107,7 +107,7 @@ onFrame(211,()=>{
   const d=distance(bust)
   if(p.room!=='city'||w.game||d>built){
     if(place){place.visible=false;for(const c of [...crew,...cops]){c.g.visible=false;if(c.bubble)hush(c)}}
-    return
+    return afar(d,built)
   }
   if(!place)build()
   place.visible=true

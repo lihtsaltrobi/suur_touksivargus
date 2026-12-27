@@ -5,7 +5,7 @@ import {girth} from './animals.js'
 import {length,near,strip,standoff,validPet,pause} from './stroke-rules.js'
 import {stops} from './props-rules.js'
 import {toast} from './hud.js'
-import {G,onFrame,onPrompt,onEvent,ask,testApi,p,w,net,town,acts,distance,down} from './game.js'
+import {G,onFrame,onPrompt,onEvent,ask,testApi,p,w,net,town,acts,distance,down,seldom} from './game.js'
 
 const {actors}=G
 let step=null
@@ -17,7 +17,7 @@ const shape=(kind,q,actor)=>({...actor?.userData.girth??girth(kind),x:q.x,y:q.y,
 const placed=f=>shape(f.kind,{...f.actor.position,x:f.actor.position.x,y:f.actor.userData.ground,z:f.actor.position.z,a:f.actor.rotation.y},f.actor)
 const turn=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a))
 // The walk to where the hand reaches it, and the turn towards it. B1785: for the crocodile too (anne-beach.js).
-export const approach=to=>{step={from:{x:p.x,z:p.z,a:p.a},to,at:G.elapsed}}
+export const approach=to=>{step={from:{x:p.x,z:p.z,a:p.a},to,at:G.elapsed};stepping()}
 function stroke(friend){
   const me=actors.get('me')
   if(!me?.body||me.act||friend.last===null)return
@@ -35,8 +35,8 @@ onPrompt(190,()=>{
   return !!friend&&ask('E','Pet the '+friend.kind,()=>stroke(friend))
 })
 // The last steps to the animal, unless something solid is in the way; walking off ends the scene.
-onFrame(221,()=>{
-  if(!step)return
+const stepping=onFrame(221,()=>{
+  if(!step)return seldom
   const u=(G.elapsed-step.at)/near,me=actors.get('me')
   if(w.game||p.moving||p.ride||p.jump||down()){if(me)acts.stop(me,'pet');step=null;return}
   const k=Math.min(1,u),e=k*k*(3-2*k),x=step.from.x+(step.to.x-step.from.x)*e,z=step.from.z+(step.to.z-step.from.z)*e

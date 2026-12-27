@@ -27,7 +27,7 @@ import {levelHorizon} from './camera-settings.js'
 import {toward,linearRate} from './frame-rules.js'
 // B1636: the nose eases at the rate of the old min(1,dt) at 60 Hz, alike at any frame rate.
 const nose=linearRate(1)
-import {G,onFrame,onKey,onPrompt,onUi,onSetup,ask,testApi,p,w,net,town,stats,ui,camera,outside,cover,distance,floor} from './game.js'
+import {G,onFrame,onKey,onPrompt,onUi,onSetup,ask,testApi,p,w,net,town,stats,ui,camera,outside,cover,distance,floor,afar,seldom} from './game.js'
 
 let f=null,last='',forced=null,note=null,view='chase',fade=null,say=null,frame=null,kiosk=null,border=null,puffs=[],clouds=[]
 const cruise=230,climb=9,top=1500
@@ -71,7 +71,7 @@ function build(t){
 onFrame(488,()=>{
   if(p.room!=='city'||w.game)return
   const t=town.tiles.get(Math.round(desk.x/300)+','+Math.round(desk.z/300))
-  if(kiosk&&kiosk.built===t?.built)return
+  if(kiosk&&kiosk.built===t?.built)return afar(distance(desk),400)
   if(kiosk){dispose(kiosk.g);kiosk=null}
   if(t?.built)kiosk={built:t.built,g:build(t)}
 },{turn:true})
@@ -172,7 +172,7 @@ const engines=q=>q.kind==='prop'?[[-4.1,3.6,3.4],[4.1,3.6,3.4]]:[[-5.8,1.72,-.6]
 
 // ---- The flight, before airport.js (205) draws the plane.
 onFrame(204,dt=>{
-  if(!f)return
+  if(!f)return seldom
   if(w.game||p.room!=='city'||p.dead>0){end();return}
   const q=f.q,time=now()
   if(f.phase==='gate'||f.phase==='out'){
@@ -219,7 +219,7 @@ onFrame(206,dt=>{
 })
 // ---- The camera, after view.js (500): behind the plane, or at a window on its left with the wing in view.
 onFrame(507,()=>{
-  if(!f)return
+  if(!f)return seldom
   const q=f.q
   if(!Number.isFinite(q.y))return
   const me=G.actors.get('me');if(me)me.visible=false
@@ -254,7 +254,8 @@ onPrompt(4,()=>{
   return ask('K',f.c.s<f.c.D-9000?'Kiirkeri piirini · C vaade':'Kohe piiril · C vaade',skip,true)
 })
 onFrame(308,()=>{
-  if(!f||w.game)return
+  if(!f)return seldom
+  if(w.game)return
   const d=f.dep,head='✈ '+d.name+' → '+d.place,time=now()
   if(f.phase==='gate')G.objective=head+' · pardal, lennuk lükatakse kohe välja'
   else if(f.phase==='out')G.objective=head+' · '+f.q.doing+(time<d.roll?' · start '+Math.max(1,Math.round((d.roll-time)/perMinute))+' min pärast':'')

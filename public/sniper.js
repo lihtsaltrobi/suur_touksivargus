@@ -11,7 +11,7 @@ import {lift,door,hatch,rack,face,reach,onTop,keepOn,zooms,zoomStep,zoomCycle,sw
   respawn,points,lines} from './sniper-rules.js'
 import * as sound from './sound.js'
 import {toast} from './hud.js'
-import {G,onFrame,onKey,onPrompt,onSetup,testApi,ask,p,w,net,town,outside,distance,floor,down,ui} from './game.js'
+import {G,onFrame,onKey,onPrompt,onSetup,testApi,ask,p,w,net,town,outside,distance,floor,down,ui,afar} from './game.js'
 
 let stand=null,gun=null,up=false,clock=0,score=0,pops=0,paid=0,hold=false,still=false
 let swayed={yaw:0,pitch:0},last=null
@@ -100,7 +100,7 @@ onFrame(225,dt=>{
     if(G.rifle)drop(up?lines.dropped:'')
     up=false
     if(stand)stand.visible=false
-    return
+    return afar(distance(tower),320)
   }
   const top=topY()
   if(top==null)return

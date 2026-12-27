@@ -1,6 +1,6 @@
 // B1001: a bus, trolleybus or tram keeps the shared timetable, so it never stops for a player's car;
 // it shoves the car out of its way with a bump instead of driving through it.
-import {G,onFrame,testApi,p,w,town} from './game.js'
+import {G,onFrame,testApi,p,w,town,seldom} from './game.js'
 import {inside} from './city.js'
 import {shove} from './transit-yield.js'
 import {footprint} from './rides.js'
@@ -11,7 +11,8 @@ const size=type=>{const f=footprint[type]||[1,2];return [f[1]/2,f[0]/2]}
 
 let thudAt=0
 onFrame(222,dt=>{
-  if(!p.ride||p.seat||w.game||G.heli||G.boat||p.room!=='city')return
+  if(!p.ride)return seldom
+  if(p.seat||w.game||G.heli||G.boat||p.room!=='city')return
   const boxes=town.transit.bodies().filter(b=>Math.abs(b.y-p.y)<2)
   if(!boxes.length)return
   const out=shove(boxes,p.x,p.z,p.a,...size(p.ride))

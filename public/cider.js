@@ -14,7 +14,7 @@ import {level,upstairs} from './office-rules.js'
 import {toast,mapMarks} from './hud.js'
 import {folk,isDown} from './folk.js'
 import * as sound from './sound.js'
-import {G,onPrompt,onFrame,onUi,onSetup,testApi,ask,p,w,ui,outside,distance,deed} from './game.js'
+import {G,onPrompt,onFrame,onUi,onSetup,testApi,ask,p,w,ui,outside,distance,deed,afar} from './game.js'
 import {releaseMouse} from './input.js'
 import * as named from './name-store.js'
 
@@ -127,6 +127,7 @@ onFrame(488,()=>{
   if(p.room!=='city'){if(npc)npc.visible=false;return}
   npc??=build()
   npc.visible=distance(desk)<120
+  if(!npc.visible)return afar(distance(desk),120)
   // She types, pauses to read the screen, and looks round at whoever comes to talk.
   if(npc.visible&&!isDown(npc))typing(npc.userData.worker,G.elapsed,upstairs(p.y)&&distance(desk)<1.7?headingTo(desk,p)-ahead:null)
 })

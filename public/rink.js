@@ -8,7 +8,7 @@ import {now} from './season.js'
 import {stageBus} from './stage-audio.js'
 import * as sound from './sound.js'
 import {toast} from './hud.js'
-import {G,onFrame,onPrompt,testApi,ask,p,w,net,stats,distance,down} from './game.js'
+import {G,onFrame,onPrompt,testApi,ask,p,w,net,stats,distance,down,afar,seldom} from './game.js'
 
 const winter=()=>open(now.season)
 const state={level:null,worn:false,skated:false,falls:0,aim:0}
@@ -111,12 +111,13 @@ G.skate=(dt,{forward,side,arrow})=>{
 }
 // While down the body slides on.
 onFrame(221,dt=>{
+  if(!state.worn)return seldom
   if(!skating()||!down())return
   sprawl(k,dt);boards(k);p.x=k.x;p.z=k.z;p.y=state.level;state.aim=k.a=p.a
 })
 // Leaving the ice any other way, or walking off with unused skates, returns them too.
 onFrame(342,()=>{
-  if(!state.worn)return
+  if(!state.worn)return seldom
   if(p.room!=='city'||w.game||p.ride||!winter())return giveBack()
   if(state.skated&&!onIce(p.x,p.z,.6)&&!down())return giveBack('Uisud tagasi laenutusse')
   if(distance(rink)>45)giveBack('Uisud viidi laenutusse tagasi')
@@ -133,6 +134,7 @@ const bus=stageBus('rink',.5),song={key:'rink',from:0,step:stepSeconds,events:be
 onFrame(337,()=>{
   const d=p.room==='city'&&!w.game&&winter()?distance(rink):1e9
   bus.play(d<140?song:null,loudness(d,G.minutes),net.now()/1000)
+  return afar(d,140)
 })
 testApi({rink:{rink,hut,counter,price,world,local,
   get open(){return winter()},get level(){return state.level},get worn(){return state.worn},get skating(){return state.worn&&state.skated},

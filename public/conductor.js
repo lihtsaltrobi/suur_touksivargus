@@ -2,7 +2,7 @@
 // cheeky there on a 2nd class ticket: she comes down the aisle, takes you by the collar, walks you to the door and
 // puts you out at the next station, where a police squad is waiting. She is this browser's own, like the passengers.
 import {T,box,figure,dispose} from './art.js'
-import {G,onFrame,onKey,onPrompt,ask,testApi,p,w} from './game.js'
+import {G,onFrame,onKey,onPrompt,ask,testApi,p,w,seldom} from './game.js'
 import {toast} from './hud.js'
 import {standing,hold} from './buswalk.js'
 import {hurry} from './busride.js'
@@ -22,7 +22,7 @@ export function call(v,g,i){
   // The orange scarf of the line's uniform, a badge and the ticket machine at her hip.
   box(body,0xf07c1e,0,1.47,-.1,.26,.06,.1);box(body,0xf3f5f7,.1,1.3,-.13,.05,.03,.01);box(body,0x22262b,-.2,.95,-.02,.07,.13,.05)
   g.add(o)
-  job={v,i,o,body,q:plan(car(set,i).doors,{x:s.x,z:here.z}),off:s.z-here.z,t:0,said:'come',out:false}
+  job={v,i,o,body,q:plan(car(set,i).doors,{x:s.x,z:here.z}),off:s.z-here.z,t:0,said:'come',out:false};comes()
   toast(say.come)
   return true
 }
@@ -41,8 +41,8 @@ function police(){
   spawnSquad(p.x+squad.x,p.z+squad.z)
 }
 // Before the train's own frame (230): her walk, and you where she holds you.
-onFrame(229,dt=>{
-  if(!job)return
+const comes=onFrame(229,dt=>{
+  if(!job)return seldom
   const v=job.v
   if(G.passenger!==v||w.game){if(job.out&&!w.game)police();else end();return}
   job.t+=dt

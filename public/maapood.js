@@ -5,7 +5,7 @@ import {group,orb,sign,dispose,figure} from './art.js'
 import {door,world as ritaWorld,front} from './rita-rules.js'
 import {toast} from './hud.js'
 import {folk,isDown} from './folk.js'
-import {onFrame,onPrompt,testApi,ask,p,w,outside,distance,floor} from './game.js'
+import {onFrame,onPrompt,testApi,ask,p,w,outside,distance,floor,afar} from './game.js'
 
 // The queue: a line out from the door, a little beside the shop's own prompt spot; the first one counts.
 export const queue=Array.from({length:4},(_,j)=>ritaWorld(door.u+.7+j*.85,door.v-.9))
@@ -34,7 +34,7 @@ function talk(){
   bubble=sign(o,counting[line++%counting.length],0,2.35,0,1.9,.3,'#fff6e0','#3f3020',true)
 }
 onFrame(488.2,()=>{
-  if(p.room!=='city'||w.game||distance(queue[0])>140){if(root){dispose(root);root=null;bubble=null}return}
+  if(p.room!=='city'||w.game||distance(queue[0])>140){if(root){dispose(root);root=null;bubble=null}return afar(distance(queue[0]),140)}
   if(!root)build()
   const s=performance.now()/1000,arm=people[0].userData.joints
   arm.forearms[1].rotation.x=.9+.25*Math.sin(s*3);arm.arms[1].rotation.x=-.4

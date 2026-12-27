@@ -16,7 +16,7 @@ import {standing} from './local-npcs.js'
 import {cars} from './parody-names.js'
 import {toast} from './hud.js'
 import * as sound from './sound.js'
-import {G,onFrame,onKey,testApi,p,w,net,town,outside,wreck,distance,floor,deed} from './game.js'
+import {G,onFrame,onKey,testApi,p,w,net,town,outside,wreck,distance,floor,deed,seldom} from './game.js'
 
 let look=0,fired=-1e9,crushed=0
 const passing=new Map() // flattened ride ids → when, so the tracks roll on over them
@@ -31,7 +31,7 @@ function crush(v,traffic){
 // Before the drive (movement.js, 220) and after the bulldozer's pushes are cleared (trucks.js, 199.5).
 onFrame(199.7,()=>{
   for(const [id,at] of passing)if(G.elapsed-at>4)passing.delete(id)
-  if(p.ride!==tank.type||w.game||p.room!=='city'){look=0;return}
+  if(p.ride!==tank.type||w.game||p.room!=='city'){look=0;return passing.size?undefined:seldom}
   const me={x:p.x,z:p.z,a:p.a},speed=p.speed||0
   for(const t of town.tiles.values())for(const car of t.cars){
     if(car.stolen||!crushable(car.type)||distance(car.actor.position)>12)continue

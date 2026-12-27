@@ -5,7 +5,7 @@
 import {song,nearest,loudness,towards,fetchAt} from './court-music-rules.js'
 import {musicVolume} from './music.js'
 import * as sound from './sound.js'
-import {onFrame,testApi,p,w} from './game.js'
+import {onFrame,testApi,p,w,afar} from './game.js'
 
 const music={state:'idle',buffer:null,ctx:null,src:null,gain:null,level:0}
 function load(ctx){
@@ -21,7 +21,7 @@ function stop(){
 }
 onFrame(642,dt=>{
   const d=p.room==='city'&&!w.game?nearest(p.x,p.z):Infinity
-  if(d>fetchAt&&!music.level){stop();return}
+  if(d>fetchAt&&!music.level){stop();return afar(d,fetchAt)}
   const live=sound.outside()
   if(!live){stop();music.level=0;return}
   if(music.state==='idle')load(live.ctx)

@@ -8,7 +8,7 @@
 import './stadium-art.js'
 import {parts} from './stadium-art.js'
 import {T} from './art.js'
-import {G,w,p,net,stats,onFrame,onPrompt,onUi,testApi,ask,distance} from './game.js'
+import {G,w,p,net,stats,onFrame,onPrompt,onUi,testApi,ask,distance,afar} from './game.js'
 import {toast,mapMarks} from './hud.js'
 import {daylightAt} from './clock.js'
 import {dance} from './plugins/bar/party.js'
@@ -110,7 +110,7 @@ onFrame(340,()=>{
   const q=parts.now
   if(!q||!q.g.parent)return
   const near=p.room==='city'&&distance(middle)<450
-  if(!near)return
+  if(!near)return afar(distance(middle),450)
   const e=now()
   animate(q,e,songAt(e),performance.now()/1000)
 })
@@ -119,7 +119,7 @@ onFrame(340,()=>{
 const turnstile={on:false}
 onFrame(201,()=>{
   turnstile.on=false
-  if(!inCity()||distance(gateOut)>40||through(now(),live.ticket))return
+  if(!inCity()||distance(gateOut)>40||through(now(),live.ticket))return afar(distance(gateOut),40)
   const q=stadium.world(gate.u-.6,gate.v),y=parts.now?.base??0
   turnstile.on=true
   G.walls.push({x:q.x,z:q.z,w:.4,d:gate.wide,h:y+gate.high,a:stadium.a,c:Math.cos(stadium.a),s:Math.sin(stadium.a),fence:'staadion'})
@@ -142,7 +142,7 @@ onPrompt(157.5,()=>{
 })
 // Inside: a welcome through the gate, a wink over the fence.
 onFrame(341,()=>{
-  if(!inCity()||!inside(p.x,p.z))return
+  if(!inCity()||!inside(p.x,p.z))return afar(distance(middle),300)
   const e=now();if(!e)return
   const key=String(e.start)
   if(through(e,live.ticket)){if(live.welcomed!==key){live.welcomed=key;toast('🎤 '+band+' · '+name+' · '+(e.phase==='live'?'mine rahva sekka!':'kontsert algab peagi'))}}

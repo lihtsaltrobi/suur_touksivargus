@@ -8,7 +8,7 @@ import {ingredients} from './bake-rules.js'
 import {toast} from './hud.js'
 import * as sound from './sound.js'
 import {freeze,lift} from './freeze.js'
-import {onPrompt,onUi,onFrame,testApi,ask,p,w,stats,ui,outside,distance,floor} from './game.js'
+import {onPrompt,onUi,onFrame,testApi,ask,p,w,stats,ui,outside,distance,floor,afar} from './game.js'
 import * as named from './name-store.js'
 import {offer} from './laid-out.js'
 import {spread} from './laid-out-rules.js'
@@ -172,6 +172,7 @@ onFrame(487,()=>{
   lift(root,floor(garden.x,garden.z))
   // Growth is saved now and then; actions save at once.
   if(performance.now()-saved>5000){saved=performance.now();if(owner!==undefined){load();save()}} // B1622: load first, the server's copy may be newer
+  return afar(distance(garden),300)
 },{turn:true})
 onPrompt(259,()=>{
   if(!free()||distance(garden)>14)return false

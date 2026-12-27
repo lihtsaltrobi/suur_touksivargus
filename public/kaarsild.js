@@ -14,7 +14,7 @@ import {inside} from './shapes.js'
 import {datum} from './streets.js'
 import {toast} from './hud.js'
 import * as sound from './sound.js'
-import {G,onFrame,testApi,p,w,stats,net,town,outside,floor,deed} from './game.js'
+import {G,onFrame,testApi,p,w,stats,net,town,outside,floor,deed,afar} from './game.js'
 import {centre,long,world,onArch,walk,minded,police,words} from './kaarsild-rules.js'
 
 const state={from:0,at:0,top:false},half={half:.4,wide:.4,high:1.9},stand=1.9,near=3.5,giveUp=45
@@ -71,7 +71,7 @@ function patrol(dt,free){
   if(o.done&&G.elapsed>o.until&&(flat(q,p)>140||mayGo(o,{x:q.x,y:q.y,z:q.z,a:o.actor.rotation.y},half))){dispose(o.actor);officer=null}
 }
 onFrame(325.5,dt=>{
-  if(!officer&&!due&&Math.abs(p.x-centre.x)+Math.abs(p.z-centre.z)>140){state.from=0;return}
+  if(!officer&&!due&&Math.abs(p.x-centre.x)+Math.abs(p.z-centre.z)>140){state.from=0;return afar(Math.hypot(p.x-centre.x,p.z-centre.z),140)}
   const free=p.room==='city'&&!w.game&&!p.ride&&!p.seat&&!p.chill&&!(p.dead>0),now=net.now()
   if(officer)patrol(dt,free)
   else if(due){if(!free||G.elapsed>due.until)due=null;else if(G.elapsed>due.look){due.look=G.elapsed+.4;come()}}

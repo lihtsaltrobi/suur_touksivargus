@@ -10,7 +10,7 @@ import {root,world,trunk,crown,perch,seat,face,talkSpot,fallSpot,reach,built,nam
   every,greet,back,sea,lying} from './laulasmaa-rules.js'
 import * as sound from './sound.js'
 import {fall as goDown,stopFall} from './falls.js' // B1810
-import {G,onPrompt,onFrame,testApi,ask,p,w,ui,net,outside,distance,floor,down} from './game.js'
+import {G,onPrompt,onFrame,testApi,ask,p,w,ui,net,outside,distance,floor,down,afar} from './game.js'
 import {releaseMouse} from './input.js'
 
 clearings.push([root.x,root.z,7]) // no street trees or scooters in the pine
@@ -80,7 +80,7 @@ function answer(q,i){
 }
 onFrame(209,()=>{
   const d=distance(seat)
-  if(p.room!=='city'||w.game||d>built){if(man){man.visible=pine.visible=false;if(bubble){dispose(bubble);bubble=null}}near=false;return}
+  if(p.room!=='city'||w.game||d>built){if(man){man.visible=pine.visible=false;if(bubble){dispose(bubble);bubble=null}}near=false;return afar(d,built)}
   if(!man)build()
   man.visible=pine.visible=true
   const g=floor(root.x,root.z),now=net.now()

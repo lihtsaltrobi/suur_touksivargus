@@ -1,6 +1,6 @@
 // B1190: the player who drives a motor vehicle over a stop line at red, with police within 40 m who see it, gets the
 // speeding star (signals-rules.js redTicket, as speeding.js). The lights are the shared ones of signals.js.
-import {G,onFrame,testApi,p,w,town,net,deed} from './game.js'
+import {G,onFrame,testApi,p,w,town,net,deed,seldom} from './game.js'
 import {vehicles} from './motion.js'
 import {crimes} from './chase.js'
 import {tell} from './wanted.js' // B1628: the server keeps the level too
@@ -44,7 +44,7 @@ export function look(a,b,time){
 }
 // After the traffic has moved (town.update is 100).
 onFrame(108,()=>{
-  if(!motor()){prev=null;return}
+  if(!motor()){prev=null;return seldom} // another ride or room wakes it
   const cur={x:p.x,z:p.z}
   // A warp is no drive through.
   if(prev&&Math.hypot(cur.x-prev.x,cur.z-prev.z)<15)look(prev,cur,net.now()/1000)

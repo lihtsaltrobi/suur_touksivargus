@@ -5,7 +5,7 @@ import {inside} from './city.js'
 import {toast} from './hud.js'
 import {folk,isDown} from './folk.js'
 import {STATION,NAME,line,crashSite} from './treeman-rules.js'
-import {G,onFrame,onPrompt,onSetup,ask,testApi,w,town,outside,distance} from './game.js'
+import {G,onFrame,onPrompt,onSetup,ask,testApi,w,town,outside,distance,afar,seldom} from './game.js'
 import {slab,toWorld,setExtras} from './props-rules.js'
 import {hulls} from './thing-rules.js'
 
@@ -39,7 +39,7 @@ function build(){
 }
 onFrame(241,()=>{
   if(w.game){if(scene){dispose(scene);scene=null;setExtras('treeman',[])}return}
-  if(!station||distance(station)>320){if(scene){dispose(scene);scene=null;site=null;setExtras('treeman',[])}tries=0;return}
+  if(!station||distance(station)>320){if(scene){dispose(scene);scene=null;site=null;setExtras('treeman',[])}tries=0;return station?afar(distance(station),320):seldom}
   if(!site){
     // Wait for the streets around the station; look again now and then.
     if(G.elapsed<tries)return

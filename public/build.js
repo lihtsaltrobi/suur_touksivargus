@@ -14,7 +14,7 @@ import {toast,mapMarks} from './hud.js'
 import {progress} from './progress.js'
 import {price} from './policy.js'
 import * as sound from './sound.js'
-import {onSetup,onUi,onFrame,onPrompt,ask,testApi,p,w,net,stats,outside,plugins,distance,floor} from './game.js'
+import {onSetup,onUi,onFrame,onPrompt,ask,testApi,p,w,net,stats,outside,plugins,distance,floor,afar} from './game.js'
 
 clearings.push([site.x,site.z,site.r]) // no street trees or props on the plots and the grove
 const errors={'Pick a name first':'Vali enne mängijanimi','Not signed in':'Ühendus alles loob · proovi uuesti','Unknown plot':'Sellist krunti pole','Too far':'Mine krundi juurde',
@@ -215,7 +215,7 @@ onUi(459,()=>{
 })
 onFrame(489,()=>{
   const near=p.room==='city'&&distance(site)<400
-  if(!near){if(root){dispose(root);root=null;for(const d of drawn.values())dispose(d.g);drawn.clear()}return}
+  if(!near){if(root){dispose(root);root=null;for(const d of drawn.values())dispose(d.g);drawn.clear()}return afar(distance(site),400)}
   root??=grow()
   load()
   root.position.y=0

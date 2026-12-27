@@ -12,7 +12,7 @@ import {inside} from './city.js'
 import {toast,mapMarks} from './hud.js'
 import * as sound from './sound.js'
 import {hangar,hangars,craft,stepPlane,canLeave} from './plane-rules.js'
-import {G,onFrame,onUi,onKey,onPrompt,ask,testApi,p,w,net,town,outside,camera,copter,pad,ui,wreck,distance,floor,roof} from './game.js'
+import {G,onFrame,onUi,onKey,onPrompt,ask,testApi,p,w,net,town,outside,camera,copter,pad,ui,wreck,distance,floor,roof,seldom} from './game.js'
 
 const {keys,actors}=G,pivot=1.2
 const looks={1:swallow,2:kajakas}
@@ -62,7 +62,7 @@ function leave(crash=false){
   G.vy=0;G.grounded=false;net.update();net.change({[own.key]:spot},null,()=>{})
 }
 onFrame(226,dt=>{
-  if(!h)return
+  if(!h)return seldom
   // Anything that moves the player elsewhere (arrest, a room, a vehicle) ends the flight.
   if(p.room!=='city'||w.game||p.ride||p.seat){h.landed=true;return leave()}
   const key=k=>!ui.still&&keys.has(k)?1:0,stick=!ui.still&&pad.on
@@ -103,7 +103,7 @@ onFrame(483,dt=>{
 })
 // The camera follows behind; the mouse looks around the plane.
 onFrame(506,dt=>{
-  if(!h)return
+  if(!h)return seldom
   look+=Math.atan2(Math.sin(p.a-look),Math.cos(p.a-look))*(1-Math.exp(-dt*5))
   const yaw=look+G.vehicleLook,d=12+h.speed*.07,dx=Math.sin(yaw),dz=Math.cos(yaw)
   camera.position.set(p.x+dx*d,Math.max(floor(p.x+dx*d,p.z+dz*d)+1.2,p.y+2.6+d*Math.tan(G.pitch)),p.z+dz*d)
@@ -129,7 +129,8 @@ onPrompt(177,()=>{
   }
 })
 onFrame(307,()=>{
-  if(!h||w.game)return
+  if(!h)return seldom
+  if(w.game)return
   // B1880: the instruments a pilot reads: airspeed, height, climb or sink, and the warnings that matter now.
   const kmh=Math.round(h.speed*3.6),high=Math.round(h.y-floor(h.x,h.z)),slow=!h.landed&&h.speed<own.spec.stall*1.15
   const vs=(h.vy>=0?'+':'')+h.vy.toFixed(1)+' m/s',bank=Math.round(Math.abs(h.roll)*180/Math.PI)

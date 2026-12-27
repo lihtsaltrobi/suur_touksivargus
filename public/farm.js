@@ -11,7 +11,7 @@ import {stock} from './pantry.js'
 import {ingredients} from './bake-rules.js'
 import {toast,mapMarks} from './hud.js'
 import * as sound from './sound.js'
-import {G,onPrompt,onFrame,onSetup,testApi,ask,p,w,net,ui,town,outside,distance,floor} from './game.js'
+import {G,onPrompt,onFrame,onSetup,testApi,ask,p,w,net,ui,town,outside,distance,floor,afar} from './game.js'
 import {releaseMouse} from './input.js'
 import {clearGlass,ORDER} from './clear-glass.js' // B1245
 
@@ -207,7 +207,7 @@ function postMenu(i){
 onFrame(487.6,()=>{
   const on=here()
   if(root)root.visible=on
-  if(!on)return
+  if(!on)return afar(distance(middle),260)
   root??=build()
   if(!view)look()
   if(performance.now()-(root.userData.at||0)>1000){root.userData.at=performance.now();settle();show()}

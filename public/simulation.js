@@ -9,7 +9,7 @@ import {local} from './city.js'
 import {level,upstairs} from './office-rules.js'
 import {toast} from './hud.js'
 import {folk,isDown} from './folk.js'
-import {onFrame,onPrompt,testApi,ask,p,w,net,outside} from './game.js'
+import {onFrame,onPrompt,testApi,ask,p,w,net,outside,afar} from './game.js'
 
 const at=local(spot.u,spot.v)
 let crew=null,said=-1,bubble=null,line=''
@@ -30,7 +30,7 @@ function build(){
 }
 onFrame(328,()=>{
   const here=p.room==='city'&&!w.game&&upstairs(p.y)&&Math.hypot(p.x-at.x,p.z-at.z)<40
-  if(!here){if(crew){dispose(crew.g);crew=null;bubble=null;said=-1}return}
+  if(!here){if(crew){dispose(crew.g);crew=null;bubble=null;said=-1}return afar(Math.hypot(p.x-at.x,p.z-at.z),40)}
   crew??=build()
   const t=net.now()/1000,k=Math.floor(t/every)
   if(k===said)return

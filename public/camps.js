@@ -25,7 +25,7 @@ import {toward,linearRate} from './frame-rules.js'
 import {camps,nearest,inside,middle,roster,beat,look,gateOf,booth,onFence,sees,reach,daylight,eye,watch,mark,interest,atGate,
   alarm as rule,raise,sounding,shut,hitChance,shotDamage,known,knownNear,truckAt,bed,olive,tankId,lines,say,gateWide,fenceHigh} from './camps-rules.js'
 import {fall as goDown,awayFrom} from './falls.js' // B1810
-import {G,onFrame,onPrompt,testApi,ask,p,w,net,outside,distance,floor,down} from './game.js'
+import {G,onFrame,onPrompt,testApi,ask,p,w,net,outside,distance,floor,down,seldom} from './game.js'
 
 // A soldier: olive jacket and trousers, black boots and a beret; skins and hair vary.
 const soldier=i=>({model:0,skin:i%4,hair:0,hairColor:i%3,gear:5,bag:3,jewel:0,fit:[6,8,1,8,2,2]})
@@ -195,7 +195,8 @@ function stepGate(dt){
 }
 // The shut gate stands in G.walls from the frame objects() has built them (rides.js, order 200).
 onFrame(201,()=>{
-  if(!gate||p.room!=='city'||w.game||gate.open>.5)return
+  if(!gate)return seldom // built with the camp, far outside its fence
+  if(p.room!=='city'||w.game||gate.open>.5)return
   const g=gate.g,y=floor(g.x,g.z)
   G.walls.push({x:g.x,z:g.z,w:.4,d:gateWide,h:y+fenceHigh,a:Math.atan2(g.ux,g.uz),c:Math.cos(Math.atan2(g.ux,g.uz)),s:Math.sin(Math.atan2(g.ux,g.uz)),fence:camp.id})
 })
@@ -251,7 +252,7 @@ onFrame(209,dt=>{
   clock=G.elapsed
   const c=p.room==='city'&&!w.game?nearest(p.x,p.z):null
   if(c!==camp){if(camp)teardown();if(c)build(c)}
-  if(!camp)return
+  if(!camp)return seldom
   if(clock!==wallsAt){wallsAt=clock;seeWalls=walls()}
   const t=now(),alarmed=sounding(state,t)
   stepTruck()
@@ -275,7 +276,8 @@ onFrame(209,dt=>{
 for(const c of camps){const m=middle(c);mapMarks.push({x:m.x,z:m.z,color:olive,icon:c.tank?'T':'B',label:c.unit+' · '+c.name})}
 const far=m=>m<1000?Math.round(m)+' m':(m/1000).toFixed(1)+' km'
 onFrame(304.7,()=>{
-  if(!camp||w.game||p.room!=='city')return
+  if(!camp)return seldom
+  if(w.game||p.room!=='city')return
   const t=now(),c=camp,in_=inside(c,p.x,p.z),hole=onFence(c,c.hole)
   let line=''
   if(sounding(state,t))line='HÄIRE · '+c.name+' · värav on kinni · '+(p.ride==='Tank'?'sõida tankiga väravast läbi':'põgene aia augu kaudu ('+far(distance(hole))+')')

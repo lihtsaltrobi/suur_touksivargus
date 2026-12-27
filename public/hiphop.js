@@ -1,6 +1,6 @@
 // B934: Elva hiphopifestival in the city: the stage plays for everyone near it, players in Elva or at
 // a station hear about the show before it starts, and E in front of the stage joins the crowd.
-import {w,p,net,plugins,onSetup,onFrame,onPrompt,ask,testApi,distance} from './game.js'
+import {w,p,net,plugins,onSetup,onFrame,onPrompt,ask,testApi,distance,seldom} from './game.js'
 import {toast} from './hud.js'
 import {stops,nearby} from './rail.js'
 import {stageBus} from './stage-audio.js'
@@ -21,7 +21,7 @@ const far=()=>here()?Math.hypot(p.x-crowdZone.x,p.z-crowdZone.z):p.room==='city'
 // The beat on the shared stage bus (stage-audio.js): V, the music volume and N hushing.
 const bus=stageBus('hiphop')
 onFrame(335,()=>{
-  if(!festival)return
+  if(!festival)return seldom
   const {live,animate}=festival
   const d=far(),s=show(now(),live.forced)
   if(d<250)animate(now())
@@ -32,9 +32,9 @@ onFrame(335,()=>{
 // Calls a few minutes before: for players in Elva, at any station or already at the stage.
 let told=0
 onFrame(336,()=>{
-  if(!festival)return
+  if(!festival)return seldom
   const t=now(),start=nextShow(t),left=start-t,call=calls.find(c=>left<=c&&left>c-8)
-  if(!call||told===start+':'+call)return
+  if(!call||told===start+':'+call)return seldom // a call has eight seconds to be given in
   const there=here()||p.room==='city'&&(distance(elva)<2500||calledAfar(start)&&!!nearby(p.x,p.z,40))
   if(!there)return
   told=start+':'+call;if(!w.game||here())toast(callText(call))

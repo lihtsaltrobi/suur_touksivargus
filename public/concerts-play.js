@@ -4,7 +4,7 @@
 import {headingTo} from './facing.js'
 import {sway} from './hinge.js'
 import {T,box,cyl,orb,group,sign,pedestrian,ink,dispose} from './art.js'
-import {G,w,p,net,scene,town,stats,onFrame,onPrompt,testApi,ask,distance} from './game.js'
+import {G,w,p,net,scene,town,stats,onFrame,onPrompt,testApi,ask,distance,afar} from './game.js'
 import {toast} from './hud.js'
 import {folk,isDown} from './folk.js'
 import {wardrobe} from './crowd.js'
@@ -93,6 +93,7 @@ onFrame(337,()=>{
   const t=now(),c=concert(t,live.forced)
   const level=inClub()?1:p.room==='city'&&distance(club)<40?.15:0
   clubBus.play(c?.live&&{key:c.start,from:c.start,step:stepSeconds,events:concertBeat},level,t)
+  if(!level)return afar(distance(club),40)
 })
 
 // The street singer: drawn when near, he faces the closest listener (you) and strums in time.
@@ -121,6 +122,7 @@ onFrame(338,()=>{
   // Players nearby hear that he has started.
   if(r&&d<200&&heard!==r.town+r.start){heard=r.town+r.start;if(!w.game)toast('♪ '+roamer.name+' laulab '+r.label+' juures · E viskab kübarasse')}
   roamBus.play(r&&{key:r.town+r.start,from:r.start,step:roamStep,events:roamBeat},p.room==='city'?roamLevel(d):0,t)
+  return afar(d,220)
 })
 const roamerBeats=()=>roamer.bpm/60
 

@@ -10,7 +10,7 @@ import {toast} from './hud.js'
 import {draw} from './bloom.js'
 import {able,choose} from './focus.js' // B1312
 import {el,button,row,empty} from './phone-ui.js'
-import {G,onSetup,onFrame,onUi,testApi,p,w,net,scene,camera,renderer,outside,phoneApp,town,distance,floor} from './game.js'
+import {G,onSetup,onFrame,onUi,testApi,p,w,net,scene,camera,renderer,outside,phoneApp,town,distance,floor,seldom} from './game.js'
 
 const $=id=>document.getElementById(id)
 let selfie=false,shot=null,view={list:[],day:null,mine:[]},drawn='',board=null,boardDay=undefined
@@ -49,7 +49,7 @@ function take(){
   return shot
 }
 function mode(on){
-  selfie=on
+  selfie=on;posing()
   for(const b of document.querySelectorAll('#cameraApp .modes button'))b.setAttribute('aria-pressed',(b.dataset.mode==='selfie')===on)
 }
 // B1312: the background blurred, and a tap on the view picks what is sharp (focus.js).
@@ -93,8 +93,9 @@ onSetup(()=>{
   if(net.photos)got({...net.photos,error:undefined})
 })
 // Selfie: after the normal camera (500), stand the lens in front of the face and pose.
-onFrame(506,()=>{
-  if(!selfie||!filming()||w.game?.manifest.firstPerson)return
+const posing=onFrame(506,()=>{
+  if(!selfie)return seldom
+  if(!filming()||w.game?.manifest.firstPerson)return
   const sin=Math.sin(p.a),cos=Math.cos(p.a),head=p.y+1.5
   camera.position.set(p.x-sin*2.1-cos*.35,head+.35,p.z-cos*2.1+sin*.35)
   camera.lookAt(p.x,head-.05,p.z)

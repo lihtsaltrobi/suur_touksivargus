@@ -21,7 +21,7 @@ import {upstairs} from './office-rules.js'
 import {done} from './standup-own.js'
 import {people,mute} from './standup-lines.js'
 import {moment,plan,crew,stand,lineAt,told,skyOf,idle,talkingFor,dogAt,choices,questions,centre,reach,guestSpots,setting,over,oneLeg,length} from './standup-rules.js'
-import {G,onSetup,onFrame,onPrompt,testApi,ask,p,w,net,ui,outside,floor,down} from './game.js'
+import {G,onSetup,onFrame,onPrompt,testApi,ask,p,w,net,ui,outside,floor,down,afar} from './game.js'
 
 const near=60,gone=75,heard=22
 // Their clothes (appearance.js): fit = top, its colour, bottom, its colour, shoes, their colour.
@@ -176,7 +176,7 @@ onSetup(()=>{
 onFrame(342.3,dt=>{
   if(moving)settle(dt)
   const d=p.room==='city'&&!w.game?Math.hypot(p.x-centre.x,p.z-centre.z):Infinity
-  if(d>(made?gone:near))return made&&close()
+  if(d>(made?gone:near)){if(made)close();return moving?undefined:afar(d,gone)}
   const {day,t}=time()
   if(t<-setting-2||t>length+80)return made&&close()
   if(guestDay!==day&&guests.length){guests=[];scriptKey=''}

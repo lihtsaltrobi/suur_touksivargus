@@ -17,7 +17,7 @@ import {freeze,lift} from './freeze.js'
 import {toast} from './hud.js'
 import {releaseMouse} from './input.js'
 import {euro} from './bank-rules.js'
-import {onSetup,onFrame,onPrompt,ask,testApi,p,w,net,town,scene,outside,distance,floor} from './game.js'
+import {onSetup,onFrame,onPrompt,ask,testApi,p,w,net,town,scene,outside,distance,floor,afar} from './game.js'
 
 export const shared=()=>climate // the season and the chosen weather as the server has them (favours.js)
 let climate=null,here=null,said='',masts=null,changes=0
@@ -137,11 +137,14 @@ function build(){
 onFrame(484,()=>{
   if(p.room!=='city'){if(masts)for(const g of masts)g.visible=false;return}
   if(!masts)build()
+  let far=Infinity
   stations.forEach((s,i)=>{
-    const g=masts[i],show=!w.game&&distance(s)<seen
+    const d=distance(s),g=masts[i],show=!w.game&&d<seen
+    far=Math.min(far,d)
     g.visible=show
     if(show)lift(g,floor(s.x,s.z))
   })
+  return afar(far,seen)
 },{turn:true})
 const near=()=>stations.find(s=>distance(s)<reach)
 onPrompt(153.5,()=>{

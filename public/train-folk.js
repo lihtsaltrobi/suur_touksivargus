@@ -9,7 +9,7 @@ import {wardrobe} from './crowd.js'
 import {stepNpc,poseDue} from './npc-motion.js'
 import {passengers} from './train-folk-rules.js'
 import {frames,world} from './balta.js'
-import {onFrame,testApi,p,w,net,town,outside,distance,floor} from './game.js'
+import {onFrame,testApi,p,w,net,town,outside,distance,floor,afar} from './game.js'
 import {walkOn} from './platform-rules.js'
 
 const [cx,cz]=world(frames.jaam,0,-45),centre={x:cx,z:cz}
@@ -40,6 +40,7 @@ onFrame(342.5,()=>{
   const near=p.room==='city'&&!w.game&&distance(centre)<200
   if(near&&!crowd)crowd={g:group(outside),people:new Map()}
   if(crowd&&!near&&distance(centre)>230||crowd&&(p.room!=='city'||w.game)){dispose(crowd.g);crowd=making=null;list=[]}
-  if(crowd)draw(net.now()/1000)
+  if(!crowd)return afar(distance(centre),230)
+  draw(net.now()/1000)
 },{turn:()=>apart(list,p.x,p.z)} /* B1982 */)
 testApi({trainFolk:{get list(){return list},get drawn(){return crowd?crowd.people.size:0},centre}})

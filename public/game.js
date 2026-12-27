@@ -7,6 +7,8 @@ import {DirectionKeys} from './direction-keys.js'
 import {knocked} from './fists.js'
 import {usual} from './slices-rules.js'
 import {judge,sides,TIMED,EVERY} from './turn-rules.js'
+import {seldom,rest,watch} from './rest-rules.js'
+export {seldom,afar} from './rest-rules.js'
 export let p,stats,w,net,town,spawn,scene,camera,renderer,canvas,outside,plugins,ui,wreck,
   bubbles,drawTags,damageMarks,comments,skids,cab,help,jobs,fares,phoneApp,seats,slope,acts,talk,thrown,copter,pad,touch,cover,witness
 export function share(o){
@@ -34,14 +36,17 @@ const hooks={key:[],frame:[],ui:[],afterUi:[],event:[],prompt:[],setup:[],drawn:
 // B1372: where a hook was registered (file:line), read once so an error can name it.
 const where=()=>(new Error().stack||'').split('\n').find(l=>/\.m?js/.test(l)&&!/\/game\.js/.test(l))?.trim().replace(/^at\s+/,'').replace(/^.*\//,'').replace(/\)$/,'')||'?'
 // at: the registering file:line, also for named handlers, so tests can check the chain order (B1379).
-function add(list,order,fn,how){const at=where();list.push({turn:how?.turn||false,split:how?.split||false,between:how?.between,side:list.length&1,left:false,owed:0,cost:0,order,fn,n:list.length,src:fn.name?fn.name+' '+at:at,at,fails:0,errors:0,quiet:0,off:false});list.sort((a,b)=>a.order-b.order||a.n-b.n)}
+function add(list,order,fn,how){const at=where(),h={turn:how?.turn||false,split:how?.split||false,between:how?.between,side:list.length&1,left:false,owed:0,cost:0,order,fn,n:list.length,src:fn.name?fn.name+' '+at:at,at,fails:0,errors:0,quiet:0,off:false,i:-1};list.push(h);list.sort((a,b)=>a.order-b.order||a.n-b.n);if(list===hooks.frame)row=null;return h}
 // onKey(order, e=>stop): keydown chain; return true to stop it.
 export const onKey=(order,fn)=>add(hooks.key,order,fn)
 // onFrame(order, dt=>{}): every animation frame. B1982: {turn:true} (or a function that says
 // whether now): where the computer cannot hold sixty pictures a second
 // (turn-rules.js) every second one is enough, with the time of both: for what looks, counts, fades or decides, and sets
 // nothing near the camera in its place. between: dt=>{} runs in the pictures between.
-export const onFrame=(order,fn,how)=>add(hooks.frame,order,fn,how)
+// B1982: one that finds it has nothing to do where the player is returns `seldom` (rest-rules.js), or afar(metres, reach),
+// and is then left out for some ten pictures: until the room, the minigame or the ride changes, a key is pressed, the player is put elsewhere,
+// or somebody calls the wake() that onFrame gives back.
+export const onFrame=(order,fn,how)=>{const h=add(hooks.frame,order,fn,how);return ()=>{const i=h.i;if(i>=0&&row[i]===h)naps[i]=0}}
 // onUi(order, ()=>{}): the slower HUD tick, about 11 times a second.
 export const onUi=(order,fn)=>add(hooks.ui,order,fn)
 // B1339: expensive map drawing runs once on the frame after the HUD.
@@ -80,24 +85,39 @@ function each(list,a){
 // B1982: the hooks of a frame, those with a turn only in theirs. What a hook has not been told of yet is owed to it.
 const taking=judge(),beat={n:0,on:false,forced:null,saves:0,timing:0,step:0,took:[0,0]}
 const cost=(h,t)=>{const took=Math.min(8,performance.now()-t);h.cost+=(took-h.cost)*(h.cost?.15:1)}
+// What the way through them all needs lies side by side: some 400 objects from all over the memory cost more than most hooks.
+// naps: pictures a hook is still left out for; fns: those that are simply called, null where there is more to it.
+let row=null,naps=null,fns=null
+const moved=watch()
+function lay(){
+  row=hooks.frame.slice();naps=new Uint8Array(row.length)
+  fns=row.map((h,i)=>{h.i=i;return h.turn||h.split||h.off||h.fails?null:h.fn})
+}
 function frames(dt){
-  const list=hooks.frame,on=beat.on,side=beat.n&1,timed=beat.timing>0
-  for(let i=0;i<list.length;i++)try{
-    for(;i<list.length;i++){
+  if(!row)lay()
+  const list=row,nap=naps,plain=fns,on=beat.on,side=beat.n&1,timed=beat.timing>0,n=list.length
+  if(moved(p,w?.game,G))nap.fill(0)
+  for(let i=0;i<n;i++)try{
+    for(;i<n;i++){
+      if(nap[i]){nap[i]--;continue}
+      const f=plain[i]
+      if(f){if(f(dt)===seldom)nap[i]=rest(i);continue}
       const h=list[i];if(h.off)continue
+      let r
       if(!h.turn){
-        if(timed&&h.split){const t=performance.now();h.fn(dt);cost(h,t)}else h.fn(dt)
+        if(timed&&h.split){const t=performance.now();r=h.fn(dt);cost(h,t)}else r=h.fn(dt)
       }
       else{
         h.owed+=dt
         if(on&&h.side!==side&&!h.left&&(h.turn===true||h.turn())){h.left=true;h.between?.(dt);continue} // left: never two in a row, whichever side it is given
         const all=h.owed;h.owed=0;h.left=false
-        if(timed){const t=performance.now();h.fn(all);cost(h,t)}
-        else h.fn(all)
+        if(timed){const t=performance.now();r=h.fn(all);cost(h,t)}
+        else r=h.fn(all)
       }
-      if(h.fails)h.fails=0
+      if(r===seldom)nap[i]=rest(i)
+      if(h.fails){h.fails=0;if(!h.turn&&!h.split)plain[i]=h.fn}
     }
-  }catch(e){fail(list[i],e)}
+  }catch(e){plain[i]=null;fail(list[i],e)}
 }
 // Before the hooks: whether they take turns in this picture, and which picture has which of them.
 function deal(dt){
@@ -117,7 +137,7 @@ testApi({turns:{get on(){return beat.on},get pace(){return taking.pace},get save
   list:()=>hooks.frame.filter(h=>h.turn||h.split).map(({at,order,side,cost})=>({at,order,side,cost}))}})
 testApi({hooks:{get failed(){return health.failed},get disabled(){return health.disabled},
   chain:kind=>hooks[kind].map(({order,at,fn})=>({order,at,fn}))}})
-export const runKey=e=>{G.promptAt=0;return chain(hooks.key,e)}
+export const runKey=e=>{G.promptAt=0;if(!e?.repeat)naps?.fill(0);return chain(hooks.key,e)}
 export const runEvent=(e,by)=>chain(hooks.event,e,by)
 export const runPrompt=()=>chain(hooks.prompt)
 // Shows a prompt from an onPrompt hook and stops the chain. brief (B1759): it would stand there for the whole ride, so the

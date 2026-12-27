@@ -14,7 +14,7 @@ import {approach} from './police.js'
 import {inside} from './shapes.js'
 import {sirenClaims} from './signals-rules.js'
 import {flash as blink} from './rescue-rules.js'
-import {G,onFrame,onEvent,onSetup,testApi,p,w,net,town,outside,camera,floor} from './game.js'
+import {G,onFrame,onEvent,onSetup,testApi,p,w,net,town,outside,camera,floor,seldom} from './game.js'
 
 const calls=[],log=[],sirens=new Set(),most=8
 let serial=0
@@ -102,7 +102,7 @@ function begin(kind,o,by){
   const v=Math.max(4,Math.min(u.v*1.4,o.v)),c={kind,by,unit:u,x:o.x,z:o.z,t0:o.t/1000,stay:work[kind],bay:Array.isArray(o.h)?{x:o.h[0],z:o.h[1]}:null,home:null,
     come:tripOf(come,v,{rest:!!o.r,half:u.half}),back:back&&tripOf(back,11,{rest:true,half:u.half}),park:Array.isArray(o.h2)?{x:o.h2[0],z:o.h2[1]}:null,q:{},look:0}
   for(const b of [c.bay,c.park])if(b)takeOut(b)
-  Object.assign(c,makers[kind]());c.g.rotation.order='YXZ';calls.push(c);move(c,net.now()/1000,true)
+  Object.assign(c,makers[kind]());c.g.rotation.order='YXZ';calls.push(c);coming();move(c,net.now()/1000,true)
   return c
 }
 const finite=(...n)=>n.every(Number.isFinite)
@@ -138,8 +138,8 @@ function move(c,now,first=false){
   const s=Math.sin(a),k=Math.cos(a)
   c.g.rotation.set(Math.max(-.2,Math.min(.2,Math.atan2(floor(x-s*h,z-k*h,y)-floor(x+s*h,z+k*h,y),h*2))),a,0)
 }
-onFrame(506.4,()=>{
-  if(!calls.length)return
+const coming=onFrame(506.4,()=>{
+  if(!calls.length)return seldom
   const now=net.now()/1000
   for(let i=calls.length;i--;){
     const c=calls[i];c.phase=phaseOf(c,now);move(c,now);c.lit(c.phase!=='leave')

@@ -1,7 +1,7 @@
 // B1450: the speed limit beside the speedometer. B1695: who minds 20 km/h over it: a patrol car with a radar (one in ten,
 // speed-checks-rules.js) that is near and sees the player signals to stop (traffic-stop.js), and a fixed camera takes a
 // picture (speed-cameras.js); any other police let it pass. The limits are in speeding-rules.js, the sight line in police.js.
-import {G,onUi,onFrame,testApi,p,w,town} from './game.js'
+import {G,onUi,onFrame,testApi,p,w,town,seldom} from './game.js'
 import {vehicles} from './motion.js'
 import {witnessed} from './police.js'
 import {countryData} from './trip.js'
@@ -49,7 +49,7 @@ function radar(){
 }
 // After the player has moved this frame (420).
 onFrame(421,()=>{
-  if(!motor())return rest()
+  if(!motor()){rest();return seldom}
   const kmh=Math.hypot(p.speed||0,p.side||0)*3.6
   step(kmh,limit)
   if(limit==null||kmh<=limit+margin||G.elapsed<looked)return

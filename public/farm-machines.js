@@ -21,7 +21,7 @@ import {distance as lineDistance} from './shapes.js'
 import {T,dispose} from './art.js'
 import {toast} from './hud.js'
 import * as sound from './sound.js'
-import {G,onFrame,onPrompt,onKey,onSetup,testApi,ask,p,w,net,town,outside,camera,distance,floor} from './game.js'
+import {G,onFrame,onPrompt,onKey,onSetup,testApi,ask,p,w,net,town,outside,camera,distance,floor,seldom} from './game.js'
 
 // ---- The ground: the meadow and the machine yard are kept clear of trees and benches like the farm itself.
 const meadowMid=world((meadow.x0+meadow.x1)/2,(meadow.z0+meadow.z1)/2),yardMid=world(22,6)
@@ -91,7 +91,7 @@ farm.hear.push(m=>{
 
 // After the drive (movement.js, 220): the speed held to the tractor's top, the implement pulled along, the beds worked.
 onFrame(221,()=>{
-  if(p.ride!==tractor.type||w.game){if(hitched)unhitch(false);return}
+  if(p.ride!==tractor.type||w.game){if(hitched)unhitch(false);return seldom}
   if(!hitched&&p.tow)delete p.tow // a resumed session does not pull what it left behind
   if(pilot)fly()
   p.speed=capSpeed(p.speed,p.tow)

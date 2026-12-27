@@ -16,7 +16,7 @@ import {say} from './face-art.js'
 import {releaseMouse} from './pointer.js'
 import {loading} from './loading.js'
 import {pad as gamepad,glyph} from './rumble.js'
-import {G,onFrame,onSetup,testApi,p,w,ui,cab,copter,pad,camera,outside,down,floor,roof} from './game.js'
+import {G,onFrame,onSetup,testApi,p,w,ui,cab,copter,pad,camera,outside,down,floor,roof,seldom} from './game.js'
 
 let run=null,el=null,held=null,played=0
 const ears={x:0,y:0,z:0}
@@ -79,7 +79,7 @@ export function play(script,anchor,characters,onEnd=()=>{}){
   anchor=roomFor(script,anchor)
   run={script,anchor,characters,onEnd,t:0,total:length(script),lines:timeline(script.lines),line:-2,actors:cast(script,anchor,characters),
     shot:-1,cam:null,blocked:script.fixed?null:solidAround(anchor,40),fixedAt:0,guarded:0}
-  held=null;played++
+  held=null;played++;still();shows()
   el.querySelector('.sub b').textContent='';el.querySelector('.sub span').textContent=''
   el.hidden=false;document.body.classList.add('cutscene')
   void el.offsetWidth;el.classList.add('on') // laid out first, so the bars slide in
@@ -105,10 +105,10 @@ onSetup(()=>{
   window.addEventListener('keyup',e=>{if(run&&skipKeys.has(e.code))held=null},true)
 })
 // Before the walk (220): nothing held moves the player.
-onFrame(219,()=>{if(run){G.keys.clear();G.fireHeld=G.aimHeld=false}})
+const still=onFrame(219,()=>{if(!run)return seldom;G.keys.clear();G.fireHeld=G.aimHeld=false})
 // After the game's camera (500) and the selfie (506).
-onFrame(507,dt=>{
-  if(!run)return
+const shows=onFrame(507,dt=>{
+  if(!run)return seldom
   if(broken(situation()))return stop('cut')
   run.t+=dt
   const r=run,s=sample(r.script,r.t,r.total),look=toWorld(r.anchor,s.look)

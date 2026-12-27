@@ -8,7 +8,7 @@ import {toast} from './hud.js'
 import {folk,isDown} from './folk.js'
 import * as sound from './sound.js'
 import {freeze,lift,moving} from './freeze.js'
-import {onPrompt,onUi,onFrame,testApi,ask,p,w,stats,ui,outside,distance,floor} from './game.js'
+import {onPrompt,onUi,onFrame,testApi,ask,p,w,stats,ui,outside,distance,floor,afar} from './game.js'
 import {releaseMouse} from './input.js'
 import * as named from './name-store.js'
 
@@ -100,6 +100,7 @@ onFrame(489,dt=>{
   stall.visible=distance(villem)<250;hatch.visible=distance(cellar)<250
   stall.position.y=floor(villem.x,villem.z);lift(hatch,floor(cellar.x,cellar.z))
   if(marker?.visible)marker.rotation.y+=dt*2
+  else return afar(Math.min(distance(villem),distance(cellar)),250)
 })
 onPrompt(226,()=>{
   if(!free())return false

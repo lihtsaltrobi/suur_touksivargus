@@ -15,7 +15,7 @@ import {shape,instances,has,load,rgb} from './ski-model.js'
 import {accentOf,ropeShape,ropeFrom,ropeAhead} from './ski-lift-pose.js'
 import {puff} from './puffs.js'
 import {now as season} from './season.js'
-import {G,onFrame,testApi,p,w,net,town,scene,camera,slope,floor} from './game.js'
+import {G,onFrame,testApi,p,w,net,town,scene,camera,slope,floor,seldom} from './game.js'
 
 const reach=1000,seen=520 // metres from the camera: a slope lives, one of its things is drawn
 let hill=null
@@ -158,7 +158,7 @@ onFrame(299,dt=>{
   let area=null
   if(city)for(const a of areas)if(Math.abs(a.x-cam.x)<reach&&Math.abs(a.z-cam.z)<reach){area=a;break}
   if(hill&&hill.area!==area)drop()
-  if(!area)return
+  if(!area)return seldom // a slope lives a kilometre off, its things are drawn from half of that
   if(!has()){load();return}
   hill??=build(area)
   const {mesh}=hill,now=net.now()/1000

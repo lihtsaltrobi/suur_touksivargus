@@ -3,15 +3,16 @@
 // and says so in a bubble.
 import {remember as keep,recall,shies,line,near} from './grudge-rules.js'
 import {bubble} from './valka.js'
-import {G,onFrame,p,town,w,testApi} from './game.js'
+import {G,onFrame,p,town,w,testApi,seldom} from './game.js'
 
 const book=new Map()
-export const remember=(id,what)=>keep(book,id,what,G.elapsed)
+export const remember=(id,what)=>{shying();return keep(book,id,what,G.elapsed)}
 // B1185: whether walker id holds something against this player now (eyes.js looks away then).
 export const grudgeOf=id=>book.has(id)?recall(book,id,G.elapsed):null
 let next=0
-onFrame(474,()=>{
-  if(!book.size||G.elapsed<next||w.game)return
+const shying=onFrame(474,()=>{
+  if(!book.size)return seldom
+  if(G.elapsed<next||w.game)return
   next=G.elapsed+.25
   for(const t of town.tiles.values())for(const o of t.walkers){
     const e=book.has(o.id)&&recall(book,o.id,G.elapsed)

@@ -4,7 +4,7 @@ import {benches as audience,place as arch} from './song-arch.js'
 import {nearest,way,ahead,heading,extras,sitters} from './bench-rules.js'
 import {inside} from './city.js'
 import {toast} from './hud.js'
-import {G,w,p,town,net,ask,onPrompt,onFrame,testApi,down,distance,floor} from './game.js'
+import {G,w,p,town,net,ask,onPrompt,onFrame,testApi,down,distance,floor,seldom} from './game.js'
 
 let seat
 function free(){
@@ -31,8 +31,8 @@ function stand(step){
   if(at){p.x=at.x;p.z=at.z;p.y=Math.max(floor(at.x,at.z)+.09,s.y-.5);G.vy=0}
   net.update()
 }
-onFrame(225,()=>{
-  if(!seat)return
+const sitting=onFrame(225,()=>{
+  if(!seat)return seldom
   if(!free()||p.moving||p.jump||distance(seat)>.45)return stand(false)
   // Most benches are nothing to stand on, so the seat itself holds the sitter.
   p.y=seat.y;G.vy=0;G.grounded=true
@@ -46,7 +46,7 @@ onPrompt(195,()=>{
   if(!spot)return false
   return ask('E','Istu'+(spot.view?' · '+spot.view:' pingile'),()=>{
     const {view,...at}=spot
-    seat=at
+    seat=at;sitting()
     Object.assign(p,at,{bench:heading(at.a),moving:false})
     G.vy=0;net.update()
     if(view==='merevaade')toast('Laine loksub, kajakad kisavad. Põhjas paistab Aegna · pikksilm on kai otsas.')

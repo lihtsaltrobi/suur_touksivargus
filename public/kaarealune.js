@@ -6,7 +6,7 @@ import {group,sign,figure} from './art.js'
 import {frame,seat,talkSpot,reach,talk,answer,greet,seatH} from './kaarealune-rules.js'
 import {toast} from './hud.js'
 import * as sound from './sound.js'
-import {G,onPrompt,onFrame,testApi,ask,p,w,ui,outside,distance,floor} from './game.js'
+import {G,onPrompt,onFrame,testApi,ask,p,w,ui,outside,distance,floor,afar} from './game.js'
 import {releaseMouse} from './input.js'
 
 // Made up: a teenage boy in a dark hoodie, a little smaller than the grown-ups.
@@ -36,7 +36,7 @@ function reply(i){
   ui.choose(talk.name,talk.name+': „'+answer(i)+'“',[['Okei',()=>{}]],{who:geiro})
 }
 onFrame(208,()=>{
-  if(p.room!=='city'||distance(seat)>140){if(geiro)geiro.visible=false;near=false;return}
+  if(p.room!=='city'||distance(seat)>140){if(geiro)geiro.visible=false;near=false;return afar(distance(seat),140)}
   if(!geiro)build()
   geiro.visible=true
   // The bench stands on the floor slab, which is level with the house's highest corner, not on the ground.

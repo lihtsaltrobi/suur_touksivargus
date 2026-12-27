@@ -9,7 +9,7 @@ import {setExtras} from './props-rules.js'
 import {seat,setBenches} from './bench-rules.js'
 import {buildCamp} from './camp.js'
 import {cover} from './winter.js'
-import {scene} from './game.js'
+import {scene,afar} from './game.js'
 import * as K from './kutse-rules.js'
 import {aegna} from './boat-rules.js'
 import {binocular} from './boats.js'
@@ -190,7 +190,7 @@ onFrame(248,()=>{
 // ---- Frame work: draw what is near, keep the floors at ground height, run the compass leg.
 let ground=0,tick=0,seated
 onFrame(106,()=>{
-  if(w.game||p.room!=='city'||distance(K.terrace)>400)return
+  if(w.game||p.room!=='city'||distance(K.terrace)>400)return afar(distance(K.terrace),400)
   // Floors and railings join whichever tile holds them; a tile that rebuilds gets them again.
   for(const s of walls){const t=town.tiles.get(Math.round(s.x/300)+','+Math.round(s.z/300));if(t&&!t.solids.includes(s))t.solids.push(s)}
   ground=floor(K.terrace.x,K.terrace.z)

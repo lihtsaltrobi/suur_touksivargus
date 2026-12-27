@@ -2,7 +2,7 @@
 // and a dark spot stays on the ground for a while. Cartoonish and brief; off when hit effects are off (hitfx.js).
 import {T,dispose} from './art.js'
 import {fxLevel} from './hitfx.js'
-import {onFrame,scene,floor,net,testApi} from './game.js'
+import {onFrame,scene,floor,net,testApi,seldom} from './game.js'
 
 const drops=[],spots=[],mat=new T.MeshBasicMaterial({color:0xa50d16}),spotMat=new T.MeshBasicMaterial({color:0x5c0a0e,transparent:true,opacity:.8,depthWrite:false})
 const dropGeo=new T.BoxGeometry(.05,.05,.05),spotGeo=new T.CircleGeometry(.22,10)
@@ -15,9 +15,11 @@ export function splat(at,a){
     m.position.set(at.x,y0,at.z);scene.add(m)
     drops.push({m,vx:dx*s+dz*side,vz:dz*s-dx*side,vy:1+Math.random()*1.6,t:0})
   }
+  falling()
   if(drops.length>70)for(const d of drops.splice(0,drops.length-70))dispose(d.m)
 }
-onFrame(333,dt=>{
+const falling=onFrame(333,dt=>{
+  if(!drops.length&&!spots.length)return seldom
   dt=Math.min(dt,.05)
   for(let i=drops.length;i--;){
     const d=drops[i],m=d.m;d.t+=dt;d.vy-=9.8*dt

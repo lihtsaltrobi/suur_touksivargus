@@ -12,7 +12,7 @@ import * as sound from './sound.js'
 import {voice,say} from './babble.js'
 import {groups,groupAt,memberAt,phrase,random,turn,loudness,muffle,pan,behind,far,loop} from './tourists-rules.js'
 import {heard as through} from './hush.js'
-import {onFrame,testApi,p,net,outside,distance,floor,camera} from './game.js'
+import {onFrame,testApi,p,net,outside,distance,floor,camera,afar} from './game.js'
 
 const centre={x:623,z:121}
 let crowd=null,bus=null,posed=null
@@ -86,6 +86,7 @@ onFrame(342,()=>{
   if(crowd&&(!city||metres>190)){dispose(crowd.g);crowd=null}
   if(crowd)move(t)
   talk(t,city?metres:Infinity)
+  return afar(metres,190)
 },{turn:()=>!crowd||distance(centre)>75} /* B1982: none of them is near then */)
 testApi({tourists:{groups,loop,get built(){return !!crowd},get people(){return crowd?crowd.people.map(list=>list.map(a=>({x:a.position.x,z:a.position.z,visible:a.visible}))):[]},
   get heard(){return bus?bus.groups.map(G=>({level:G.gain.gain.value,pan:G.side.pan.value,muffle:G.air.frequency.value})):null},at:(i,t=now())=>groupAt(i,t)}})

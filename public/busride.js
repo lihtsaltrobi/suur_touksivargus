@@ -4,7 +4,7 @@
 import {stopNames,at,upcoming,ahead,left,leave,hurryTo,stopExit} from './busride-rules.js'
 import {distance as lineDistance} from './city.js'
 import {price} from './policy.js'
-import {G,onKey,onPrompt,onUi,onSetup,onFrame,ask,testApi,p,w,net,town,stats,ui,distance,floor} from './game.js'
+import {G,onKey,onPrompt,onUi,onSetup,onFrame,ask,testApi,p,w,net,town,stats,ui,distance,floor,seldom} from './game.js'
 import {ticket,check,checkedIn,inspect,inspectors} from './mupo-rules.js'
 import {fare,classes,conductors} from './train-fare-rules.js'
 import {isTrain} from './trainride-rules.js'
@@ -160,10 +160,11 @@ onPrompt(60,()=>{
 // from the shared timetable, so it is found again once the routes are in, if it is still running.
 export const seated=()=>{const v=G.passenger;return v&&!w.game?{id:v.id,dest:v.dest??null,boarded:v.boarded,off:!!v.off,ticket:!!G.ticket}:null}
 let back=null
-export function reseat(b){back={...b,until:performance.now()+15000}}
+export function reseat(b){back={...b,until:performance.now()+15000};finds()}
 // After town.update (100) has the fleet on the shared clock, before the passenger is carried (movement).
-onFrame(108,()=>{
-  if(!back||w.game)return
+const finds=onFrame(108,()=>{
+  if(!back)return seldom
+  if(w.game)return
   if(!town.transit.network.routes.length&&performance.now()<back.until)return
   const b=back,v=town.transit.network.routes.length&&town.transit.ride(b.id);back=null
   if(!v||v.state==='end')return toast('Sõit lõppes vahepeal · jätkad jalgsi')

@@ -13,7 +13,7 @@ import {extras} from './shops.js'
 import {toast,mapMarks} from './hud.js'
 import * as sound from './sound.js'
 import {musicVolume} from './music.js'
-import {G,onFrame,onPrompt,onSetup,onUi,testApi,ask,p,w,ui,net,outside,floor,down,camera} from './game.js'
+import {G,onFrame,onPrompt,onSetup,onUi,testApi,ask,p,w,ui,net,outside,floor,down,camera,afar} from './game.js'
 import {releaseMouse} from './input.js'
 import {toward,linearRate} from './frame-rules.js'
 
@@ -108,7 +108,7 @@ onFrame(343,dt=>{
   const city=p.room==='city'&&!w.game,shopFar=Math.hypot(p.x-spot.x,p.z-spot.z)
   const lead=city&&view?.phase==='caught'?leader():null
   const wanted=city&&(shopFar<260||!!lead&&Math.hypot(lead.x-p.x,lead.z-p.z)<260)
-  if(!wanted){if(me)drop();tuneAt(Infinity);return}
+  if(!wanted){if(me)drop();tuneAt(Infinity);return afar(shopFar,260)}
   if(!me)me=build()
   const c=me,now=net.now(),legs=c.actor.userData.joints?.legs,arms=c.actor.userData.joints?.arms
   c.boom.position.y=floor(c.boom.position.x,c.boom.position.z)

@@ -14,7 +14,7 @@ import {neck,side,up,down} from './head-turn-rules.js'
 import {geometry,material} from './umbrella-art.js'
 import {live} from './weather-npc-rules.js'
 import {datum} from './streets.js'
-import {G,onFrame,testApi,p,w,net,outside,floor} from './game.js'
+import {G,onFrame,testApi,p,w,net,outside,floor,afar} from './game.js'
 import {world,heading,onArch,centre} from './kaarsild-rules.js'
 import {place,people,keys,at,act,remark,worry,wet,here} from './kaarsild-pair-rules.js'
 
@@ -90,7 +90,7 @@ function arms(o,other,rain){
 }
 onFrame(325.6,dt=>{
   const d=Math.hypot(p.x-centre.x,p.z-centre.z),m=G.minutes??720
-  if(!pair){if(d>near||p.room!=='city'||w.game||!here(m))return;make()}
+  if(!pair){if(d>near||p.room!=='city'||w.game||!here(m))return afar(d,near);make()}
   else if(d>far||p.room!=='city'||w.game||!here(m))return clear()
   const t=held??net.now()/1000,now=act(t),up1=climber(),rain=wet(live.mood)
   for(const o of pair){

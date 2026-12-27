@@ -6,7 +6,7 @@ import {T,group,box,cyl,sign,figure,dispose} from './art.js'
 import {folk,isDown} from './folk.js'
 import {nearest,along} from './canvass-rules.js'
 import {toast} from './hud.js'
-import {onFrame,onPrompt,testApi,ask,p,w,net,town,outside,floor} from './game.js'
+import {onFrame,onPrompt,testApi,ask,p,w,net,town,outside,floor,afar} from './game.js'
 
 export const school={x:868.9,z:499.5} // Estonia pst 6 (projection.js)
 export const lines=['Ma lõpetasin muide reaalkooli, btw.','Reaal, lend 2009. Lihtsalt mainin.','Kas ma juba ütlesin, et ma olen reaali vilistlane?',
@@ -47,7 +47,7 @@ function build(){
   return {g,people,x:cx,z:cz}
 }
 onFrame(326,()=>{
-  if(p.room!=='city'||w.game||Math.hypot(p.x-school.x,p.z-school.z)>160){if(crew){dispose(crew.g);crew=null;bubble=null}return}
+  if(p.room!=='city'||w.game||Math.hypot(p.x-school.x,p.z-school.z)>160){if(crew){dispose(crew.g);crew=null;bubble=null}return afar(distance(school),160)}
   crew??=build()
   if(!crew)return
   crew.g.position.y=floor(crew.x,crew.z) // B1914: the ground may come in later than they do

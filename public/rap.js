@@ -25,7 +25,7 @@ import {voiceId} from './voice-rules.js'
 import * as R from './rap-rules.js'
 import {beat,speakOn,quiet,soundState} from './rap-sound.js'
 import {stage,deckTop,gather,mics,none,light} from './rap-art.js'
-import {G,onSetup,onFrame,onPrompt,testApi,ask,p,w,net,ui,town,outside,floor,down} from './game.js'
+import {G,onSetup,onFrame,onPrompt,testApi,ask,p,w,net,ui,town,outside,floor,down,afar,seldom} from './game.js'
 
 const wears=(model,skin,hair,hairColor,gear,fit,more)=>({model,skin,hair,hairColor,gear,fit,bag:3,jewel:0,...more})
 const looks={
@@ -236,7 +236,7 @@ onSetup(()=>{net.onRap=receive;if(net.rap)receive(net.rap)})
 // The deck, its step and the boxes are solid and can be stood on.
 const flat=(x,z,wide,deep,h)=>{const o=R.site.world(x,z);return {x:o.x,z:o.z,w:wide,d:deep,h,a:R.site.a,c:Math.cos(R.site.a),s:Math.sin(R.site.a),fence:'räpilava'}}
 onFrame(202,()=>{
-  if(!made||Math.hypot(p.x-R.middle.x,p.z-R.middle.z)>30)return
+  if(!made||Math.hypot(p.x-R.middle.x,p.z-R.middle.z)>30)return afar(Math.hypot(p.x-R.middle.x,p.z-R.middle.z),30)
   made.solids??=[flat(0,0,R.deck.w,R.deck.d,made.top),(()=>{const f=R.site.world(0,R.deck.step.z+R.deck.step.d);return flat(0,R.deck.step.z+R.deck.step.d/2,R.deck.step.w,R.deck.step.d,mix(floor(f.x,f.z),made.top,.5))})(),
     ...R.speakers.map(q=>{const f=R.site.world(q.x,q.z);return flat(q.x,q.z,.75,.6,floor(f.x,f.z)+1.7)})]
   G.walls.push(...made.solids)
@@ -244,7 +244,7 @@ onFrame(202,()=>{
 onFrame(342.4,dt=>{
   if(moving)settle(dt)
   const d=p.room==='city'&&!w.game?Math.hypot(p.x-R.middle.x,p.z-R.middle.z):Infinity
-  if(d>R.near.drop){if(made)close();if(told)told=0;return bus.level!==0||soundState()?still():undefined}
+  if(d>R.near.drop){if(made)close();if(told)told=0;if(bus.level!==0||soundState())still();return moving?undefined:afar(d,R.near.drop)}
   const m=time()
   if(!m||d>(made?R.near.drop:R.near.build)){if(made)close();return still()}
   // The ground first: until its tile is built the floor is 0 and the deck would hang eight metres up (one who comes or
@@ -269,7 +269,7 @@ function music(m,d){
 }
 // Arms up for whoever cheers, over what sync.js (470) has the figure do; the one on the stage holds the microphone.
 onFrame(477.3,()=>{
-  if(!made)return
+  if(!made)return seldom
   const now=performance.now()
   for(const [id,at] of cheering){
     const n=(now-at)/1000,j=G.actors.get(id)?.body?.userData.joints

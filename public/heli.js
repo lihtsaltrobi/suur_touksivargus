@@ -9,7 +9,7 @@ import {inside} from './city.js'
 import {toast,mapMarks} from './hud.js'
 import * as sound from './sound.js'
 import {helipad,pads,craft,stepHeli,canLeave,tilt,heli} from './heli-rules.js'
-import {G,onFrame,onUi,onKey,onPrompt,ask,testApi,p,w,net,outside,camera,copter,pad,ui,wreck,distance,floor,roof} from './game.js'
+import {G,onFrame,onUi,onKey,onPrompt,ask,testApi,p,w,net,outside,camera,copter,pad,ui,wreck,distance,floor,roof,seldom} from './game.js'
 
 const {keys,actors}=G
 const body=0x1d8a99,stripe=0xffc21a
@@ -138,7 +138,7 @@ onPrompt(175,()=>{
   const q=stands.find(q=>{const s=state(q);return distance(s)<=5&&Math.abs(p.y-s.y)<=3&&!taken(s,q)})
   return q&&ask('E','Kopter Kiil K-2 · lenda',()=>board(q))
 })
-onFrame(225,dt=>fly(dt))
+onFrame(225,dt=>h?fly(dt):seldom)
 // B889: the map tells this player-flown craft apart from the coral Päästekopter (airlift.js).
 const marks=stands.map(q=>({x:q.x,z:q.z,color:body,icon:'H',label:'Sinu kopter · Kiil K-2'}))
 onUi(457,()=>{
@@ -148,8 +148,8 @@ onUi(457,()=>{
     if(!mapMarks.includes(mark))mapMarks.push(mark)
   }
 })
-onFrame(306,()=>{if(h&&!w.game)G.objective=status()})
+onFrame(306,()=>{if(!h)return seldom;if(!w.game)G.objective=status()})
 // After the actors (470) and the drone's own buzz (480).
 onFrame(482,dt=>{if(!w.game)draw(dt)})
-onFrame(505,()=>view())
+onFrame(505,()=>h?view():seldom)
 testApi({heli:{get at(){return h},state,board,leave,helipad,pads:stands,spec:heli}})

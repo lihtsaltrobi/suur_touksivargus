@@ -12,7 +12,7 @@ import * as R from './mall-lift-rules.js'
 import {liftArt} from './mall-lift-art.js'
 import * as sound from './sound.js'
 import {toast} from './hud.js'
-import {G,onFrame,onKey,onSetup,testApi,p,w,net,camera,ui,down} from './game.js'
+import {G,onFrame,onKey,onSetup,testApi,p,w,net,camera,ui,down,seldom} from './game.js'
 
 let now=null // the one of the centre the player is in
 export function mallLift(m,root){
@@ -93,7 +93,8 @@ export function mallLift(m,root){
 }
 // Everybody in the car stands on its floor, whatever their last message said (sync.js places them at 470).
 onFrame(478.7,()=>{
-  if(!now?.q.moving||!w.game)return
+  if(!w.game)return seldom
+  if(!now?.q.moving)return
   const {x,z}=w.game.lift
   for(const o of net.players){
     if(o.id===net.id||o.room!==p.room)continue

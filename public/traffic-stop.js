@@ -17,7 +17,7 @@ import {begin,next,judge,behind,ahead,followPace,FOLLOW,words} from './speed-che
 import {fines,bindNet} from './fines.js'
 import {toast} from './hud.js'
 import * as sound from './sound.js'
-import {G,p,w,net,stats,town,distance,floor,down,deed,ask,onFrame,onPrompt,onSetup,testApi} from './game.js'
+import {G,p,w,net,stats,town,distance,floor,down,deed,ask,onFrame,onPrompt,onSetup,testApi,seldom} from './game.js'
 
 const WALK=1.7,OUT=11,WAITED=9,ANYWHERE=45,PASS=8,FORGET=8
 let stop=null,said=null,ended=null,nextStop=0
@@ -29,7 +29,7 @@ export const mayStop=()=>!stop&&G.elapsed>=nextStop&&!(w.wanted>0)&&!p.chill&&p.
 // or one the player drives up behind, must not turn across their way).
 export function measured(car,kmh,limit){
   if(!mayStop()||!judge(kmh,limit))return false
-  stop={car,kmh:Math.round(kmh),limit,s:null,at:G.elapsed,drive:null,car0:{x:p.x,z:p.z,a:p.a,type:p.ride},officer:null,line:0,paid:false}
+  stop={car,kmh:Math.round(kmh),limit,s:null,at:G.elapsed,drive:null,car0:{x:p.x,z:p.z,a:p.a,type:p.ride},officer:null,line:0,paid:false};stops()
   return true
 }
 const usable=car=>!!car.actor.parent&&!car.stolen&&!car.crash
@@ -92,8 +92,8 @@ function finish(how){
   stop=null;blocks.length=0;nextStop=G.elapsed+30
 }
 // Before police() (400), which then sees the chase, if it comes to one.
-onFrame(398,dt=>{
-  if(!stop)return
+const stops=onFrame(398,dt=>{
+  if(!stop)return seldom
   const {car}=stop
   if(!stop.s){
     if(!mayWait()||!usable(car)||car.pursuit||G.elapsed-stop.at>PASS||distance(car.actor.position)>150){stop=null;nextStop=G.elapsed+(p.chill?0:FORGET);return}

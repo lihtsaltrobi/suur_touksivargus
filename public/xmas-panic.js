@@ -8,7 +8,7 @@ import {fronts} from './shop-art.js'
 import {square} from './market-rules.js'
 import {stepNpc} from './npc-motion.js'
 import {fall as goDown,awayFrom} from './falls.js' // B1810
-import {onFrame,testApi,p,w,net,outside,floor} from './game.js'
+import {onFrame,testApi,p,w,net,outside,floor,seldom} from './game.js'
 
 // The door spots of the shops built so far (shop-art.js) and the Christmas market.
 const placeList=()=>[...shops.filter(s=>fronts[s.id]).map(s=>({id:s.id,...fronts[s.id]})),{id:'turg',x:square.x,z:square.z}]
@@ -36,7 +36,7 @@ function fall(c,kind,from){
 }
 const drop=c=>{locals.delete(c.local);dispose(c.g)}
 onFrame(327,()=>{
-  if(!season()||p.room!=='city'||w.game){crowd.forEach(drop);crowd=[];return}
+  if(!season()||p.room!=='city'||w.game){crowd.forEach(drop);crowd=[];return seldom}
   places=placeList()
   const want=places.map((q,i)=>({q,i,d:Math.hypot(q.x-p.x,q.z-p.z)})).filter(o=>o.d<near).sort((a,b)=>a.d-b.d)
   const now=net.now()

@@ -12,7 +12,7 @@ import {toast,mapMarks} from './hud.js'
 import * as sound from './sound.js'
 import {damage} from './wounds.js'
 import {jetpack,stand,mark,pack,stepJet,lean,canLeave,fuelLeft} from './jetpack-rules.js'
-import {G,onFrame,onUi,onKey,onPrompt,ask,testApi,p,w,net,outside,camera,copter,pad,ui,distance,floor,roof} from './game.js'
+import {G,onFrame,onUi,onKey,onPrompt,ask,testApi,p,w,net,outside,camera,copter,pad,ui,distance,floor,roof,seldom} from './game.js'
 
 const {keys,actors}=G,name='Tõusik T-1'
 const olive=0x4f5b33,steel=0x6d747c,dark=0x2b3038
@@ -122,15 +122,16 @@ onPrompt(176.5,()=>{
   if(taken(s)||distance(s)>3||Math.abs(p.y-s.y)>3)return
   return ask('E','Jetpack '+name+' · pane selga',()=>strap())
 })
-onFrame(227,dt=>fly(dt))
+onFrame(227,dt=>j?fly(dt):seldom)
 onFrame(308,()=>{
-  if(!j||w.game)return
+  if(!j)return seldom
+  if(w.game)return
   const high=Math.round(j.y-floor(j.x,j.z)),left=fuelLeft(j)
   G.objective=name+' · kütus '+left+'% · kõrgus '+high+' m · '+(j.landed?left<100?'tangib · Space tõuseb':'Space tõuseb':
     j.fuel>0?'Space üles · Shift alla · W/S · A/D':'KÜTUS OTSAS · laskud alla')
 })
 onFrame(484,()=>{if(!w.game)draw()})
-onFrame(507,dt=>view(dt))
+onFrame(507,dt=>j?view(dt):seldom)
 const where={x:stand.x,z:stand.z,color:olive,icon:'J',label:'Jetpack '+name+' · Ämari'}
 onUi(467,()=>{
   const s=state(),pilot=s.owner!=null&&(j?p:w.others.find(o=>o.id===s.owner&&o.heli?.k===mark))

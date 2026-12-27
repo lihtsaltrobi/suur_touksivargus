@@ -7,7 +7,7 @@ import {T,dispose} from './art.js'
 import {toast} from './hud.js'
 import {rumble} from './rumble.js'
 import * as sound from './sound.js'
-import {G,onFrame,onSetup,net,w,scene,testApi} from './game.js'
+import {G,onFrame,onSetup,net,w,scene,testApi,seldom} from './game.js'
 
 let level='modest'
 try{level=known(localStorage.getItem('hitfx'))}catch{}
@@ -55,9 +55,10 @@ function burst(at,fx){
     m.userData={v:[Math.sin(a)*speed,up*speed,Math.cos(a)*speed],spin:isStar?8:3}
     m.renderOrder=9;g.add(m);parts.push(m)
   }
-  scene.add(g);bursts.push({g,parts,born:G.elapsed})
+  scene.add(g);bursts.push({g,parts,born:G.elapsed});flying()
 }
-onFrame(216,()=>{
+const flying=onFrame(216,()=>{
+  if(!bursts.length)return seldom
   for(let i=bursts.length;i--;){
     const b=bursts[i],t=G.elapsed-b.born,fade=Math.min(1,Math.max(0,1.6-t/.4))
     for(const m of b.parts){

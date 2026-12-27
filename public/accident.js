@@ -25,7 +25,7 @@ import {official,verdict,say as copSays,STUN} from './police-ram-rules.js'
 import {takeUp} from './police-play.js'
 import {accident,clearTime,clearing,stage,blink,smoke as smokeOf,dents,calls,report,passSpeed,relative,queued,past,hornGap,
   onlooker,line,follow,offset,leaveSpeed,OUT,CALL,MOST} from './accident-rules.js'
-import {G,p,w,net,town,talk,deed,onFrame,onUi,testApi} from './game.js'
+import {G,p,w,net,town,talk,deed,onFrame,onUi,testApi,seldom} from './game.js'
 import {seatLag} from './view-clock.js'
 
 const wrecks=new Map(),lookers=new Map(),flagged=new Set(),done=new Set()
@@ -356,7 +356,7 @@ onFrame(106,()=>{
 })
 // After talk.js has posed the held walkers (frame 510): a phone raised for a photo.
 onFrame(515,()=>{
-  if(!lookers.size)return
+  if(!lookers.size)return seldom // who looks, looks for seconds before a phone goes up
   const t=now()/1000
   for(const [id,l] of lookers){
     const joints=l.o.actor.userData.joints

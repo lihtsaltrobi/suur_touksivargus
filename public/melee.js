@@ -10,7 +10,7 @@ import {canFeint,guardFeint} from './feint-rules.js'
 import {kept,stale} from './chain-rules.js'
 import {T,sign,dispose} from './art.js'
 import * as sound from './sound.js'
-import {G,onFrame,onKey,onEvent,p,w,net,town,ui,copter,onSetup,distance,down,cover,deed,scene,testApi,stats} from './game.js'
+import {G,onFrame,onKey,onEvent,p,w,net,town,ui,copter,onSetup,distance,down,cover,deed,scene,testApi,stats,seldom} from './game.js'
 import {shoot,gun} from './weapons-play.js'
 import {hitOfficer,offend} from './police-play.js'
 import {damage,serverSide} from './wounds.js'
@@ -176,9 +176,10 @@ function deflect(id,by){
   g.add(glow);ring.userData.own=glow.userData.own=true
   const label=sign(g,'TÕRJE!',0,.85,0,1.5,.42,'#ffd21f','#1a1a2a',true)
   label.material.depthTest=false;label.renderOrder=10
-  scene.add(g);flashes.push({g,born:G.elapsed})
+  scene.add(g);flashes.push({g,born:G.elapsed});flashing()
 }
-onFrame(215,()=>{
+const flashing=onFrame(215,()=>{
+  if(!flashes.length)return seldom
   for(let i=flashes.length;i--;){
     // Full strength for a moment, then it grows and fades out.
     const f=flashes[i],age=G.elapsed-f.born,fade=Math.min(1,Math.max(0,(1-age)/.6))
