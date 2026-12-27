@@ -18,6 +18,8 @@ import {seedOf} from './material-variety-rules.js'
 import {frameOf,spaced,alongOf,BOLLARD} from './street-bins-rules.js'
 import {busyOf} from './street-utilities.js'
 import {late} from './build-steps.js'
+import {nearestEdge} from './shapes.js'
+import {waysBy} from './squares-rules.js'
 import {sidesOf,fronts} from './facade-details.js'
 import {MOST} from './facade-kits-rules.js'
 import {STORY,PAINTS,STREET,BLOCKS,GARDENS,leanOf,yardPlan,rackPlan,rackAt,rackRoom,keepsClear,lostThing,pickOf,hash} from './story-props-rules.js'
@@ -35,12 +37,12 @@ export function* streetStories(t,inside,distance,season=now.season){
   const mine=[],taken=(x,z,r)=>mine.some(m=>Math.hypot(m.x-x,m.z-z)<m.r+r)
   const level=(x,z,r)=>{const ys=[[r,0],[-r,0],[0,r],[0,-r]].map(([u,v])=>t.height(x+u,z+v));return Math.max(...ys)-Math.min(...ys)<.45}
   // Off the streets by a step and a half, the yards' drives by less, their footpaths by half a metre.
-  const ways=t.ways||[],offWays=(x,z,r,m=1.5)=>!ways.some(w=>{const k=w.width<4?.5:w.width<6?.8:m;return distance(w.line,x,z,w.width/2+r+k)<w.width/2+r+k})&&!(t.rails||[]).some(l=>distance(l,x,z,4+r)<4+r)
+  const ways=t.ways||[],offWays=(x,z,r,m=1.5)=>!waysBy(ways,x,z).some(w=>{const k=w.width<4?.5:w.width<6?.8:m;return distance(w.line,x,z,w.width/2+r+k)<w.width/2+r+k})&&!(t.rails||[]).some(l=>distance(l,x,z,4+r)<4+r)
   const free=(x,z,r)=>own(x,z)&&!busy(x,z,r)&&!taken(x,z,r)&&keepsClear(x,z,r,keep)&&!waterbed(t,x,z)
   const solid=(x,z,w,d,h,a,y)=>{t.props.push(propSlab(x,z,w,d,y+h,a));(t.utilityPads??=[]).push({x,z,w,d,a,kind:'story'})}
   const full=()=>kits.count>=MOST*.97
   // --- the yards behind the blocks of flats and the wooden houses' gardens
-  const streets=ways.filter(w=>w.width>=6),near=(x,z)=>Math.min(60,...streets.map(w=>distance(w.line,x,z,60)-w.width/2))
+  const streets=ways.filter(w=>w.width>=6),near=(x,z)=>nearestEdge(streets,x,z,60)
   for(const b of t.solids){
     if(late())yield
     if(full()||count.yards>=STREET.most.yards)break

@@ -8,6 +8,7 @@ import {T} from './art.js'
 import {onFrame,camera} from './game.js'
 import {kerbs} from './streets.js'
 import {distance} from './shapes.js'
+import {waysBy} from './squares-rules.js'
 import {decal} from './road-layers.js'
 import {wet} from './wet.js'
 import {now} from './season.js'
@@ -109,7 +110,7 @@ export function* litter(t){
   }
   const carriageways=(t.ways||[]).filter(w=>w.width>=3&&!w.bridge&&w.line?.length>1),k=kerbs(t)
   // Not in the middle of a crossing street, where traffic sweeps it away.
-  const clear=(x,z,own)=>!carriageways.some(v=>v!==own&&distance(v.line,x,z,v.width/2)<v.width/2-.6)
+  const clear=(x,z,own)=>!waysBy(carriageways,x,z).some(v=>v!==own&&distance(v.line,x,z,v.width/2)<v.width/2-.6)
   const spots=[]
   // B1837: a piece of the street at a time, a whole long one took up to 7 ms.
   for(const w of carriageways){

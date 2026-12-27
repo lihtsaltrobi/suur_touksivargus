@@ -17,7 +17,7 @@ import {terrain,footing} from './streets.js'
 import {cached as cachedNear} from './grime-rules.js'
 import {labelsAt} from './areas.js'
 import {tagsOf} from './ads-rules.js'
-import {solid,inside,distance} from './shapes.js'
+import {solid,inside,nearestEdge} from './shapes.js'
 import {within} from './roadway.js'
 import {kinds,drawnParts} from './oldtown-rules.js'
 import {now as season} from './season.js'
@@ -145,7 +145,7 @@ export function* layHouses(data,on){
   const faces=on?.faces||facades(kits),t={...data,kits,faces,old:on?.old,sources:{houses:data.blocks.filter(b=>b.measured)}}
   dress(kits,t)
   t.shopAt=shopsOf(t.fronts,t.x,t.z,kits.places,kindOfPlace) // B1902: the map's shops, for the fronts of the houses they are in
-  const surfaceStreets=t.ways.filter(w=>w.passage===false),toStreet=(x,z)=>Math.min(60,...surfaceStreets.map(w=>distance(w.line,x,z,60)-w.width/2))
+  const surfaceStreets=t.ways.filter(w=>w.passage===false),toStreet=(x,z)=>nearestEdge(surfaceStreets,x,z,60)
   const terraces=yield* stepped(t)
   yield
   t.house=housingTypes(t,toStreet)
@@ -153,7 +153,7 @@ export function* layHouses(data,on){
   faces.streets(cachedNear(toStreet)) // B1243: grime by the road
   // B1964: the carriageways a doorstep keeps off, to the centimetre, and the ground with its kerbs a pipe ends on.
   const carriageways=[...t.ways,...t.reach||[]].filter(w=>w.width>3&&!w.passage&&!w.tunnel&&!w.bridge)
-  faces.pavements((x,z)=>Math.min(30,...carriageways.map(w=>distance(w.line,x,z,30)-w.width/2)),(x,z,y)=>footing(t,x,z,y))
+  faces.pavements((x,z)=>nearestEdge(carriageways,x,z,30),(x,z,y)=>footing(t,x,z,y))
   t.old?.pavements((x,z,y)=>footing(t,x,z,y))
   const out={houses:[],faults:[]}
   for(let i=0;i<t.blocks.length;i++){

@@ -8,6 +8,7 @@ import {POST,PICTURE,pack,keyOf,sizeOf,junctionsOf,unnamed,cornersOf,boardsAt,by
 import {paper,brief,sending} from './paper.js'
 import {hanger} from './hung.js'
 import {anyAt} from './shapes.js'
+import {waysBy} from './squares-rules.js'
 
 // The small map's label widths: measuring them was most of the time its names took.
 const widths=new Map()
@@ -70,7 +71,7 @@ export function* streetSigns(t,inside,distance,streets=null){
   const grades=t.grid&&t.grades?.length?t.grades:null,behind=w=>w.width>=6?walkWidth(w)-.8:0
   const lights=(t.signals||[]).flatMap(s=>[...(s.arms||[]).map(a=>a.pole).filter(Boolean),...s.walks||[]])
   const busy=(x,z)=>lights.some(p=>Math.hypot(p.x-x,p.z-z)<1.2)||(t.props||[]).some(p=>Math.abs(p.x-x)<1.2&&Math.abs(p.z-z)<1.2)||
-    byCrossing(t.crossWalks,x,z)||t.ways.some(w=>w.width<3&&distance(w.line,x,z,3)<w.width/2+.25)
+    byCrossing(t.crossWalks,x,z)||waysBy(t.ways,x,z).some(w=>w.width<3&&distance(w.line,x,z,3)<w.width/2+.25)
   // A post at x, z with its boards.
   const stake=(x,z,boards,top)=>{
     const y=t.height(x,z)

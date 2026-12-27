@@ -23,6 +23,7 @@ import {paper,brief,lettered} from './paper.js'
 import {hanger} from './hung.js'
 import {late} from './build-steps.js'
 import {anyNear} from './shapes.js'
+import {waysBy} from './squares-rules.js'
 
 export const adClock={value:0}
 let material=null
@@ -100,7 +101,7 @@ export function* sites(t,clearVerge,distance){
     !anyNear(t.rails,x,z,5)
   // B1550: the whole face clear of every carriageway, also of a street of the next tile and where a bend or a
   // crossing street comes between the ends.
-  const clear=(x,z)=>!streets.some(w=>{const r=reach(w.width);return distance(w.line,x,z,r)<r})
+  const clear=(x,z)=>!waysBy(streets,x,z).some(w=>{const r=reach(w.width);return distance(w.line,x,z,r)<r})
   // One board where a street passes: the side from the square, the other side if that one is taken by something.
   function place(cx,cz,dx,dz,width,busy){
     const f=busy?formats.big:formats.small,off=width/2+(width>=6?2:0)+f.gap,[i,j]=squareOf(cx,cz),first=hash(i+7,j-3)<.5?1:-1

@@ -130,7 +130,7 @@ export function* growVerge(t,sites,inside,distance,clearVerge){
             const nx=side*(e-c)/len,nz=side*(a-d)/len
             const px=X+nx,pz=Z+nz
             if(anyAt(t.solids,px,pz,.52))continue
-            if(t.ways.some(w=>{if(w.width<4)return false;const r=halfAt(w,px,pz);return distance(w.line,px,pz,r)<r}))continue
+            if(waysBy(t.ways,px,pz).some(w=>{if(w.width<4)return false;const r=halfAt(w,px,pz);return distance(w.line,px,pz,r)<r}))continue
             door={x:px,z:pz,y:ground(px,pz),a:Math.atan2(nx,nz)};nearest=range
             break
           }
@@ -155,7 +155,7 @@ export function* growVerge(t,sites,inside,distance,clearVerge){
       }
       if(len>=10)for(const d of [5.3,-5.3,6.6,-6.6]){
         const X=x+d*(v-z)/len,Z=z-d*(u-x)/len
-        if(anyAt(t.solids,X,Z,.4)||t.ways.some(w=>{if(w.width<3)return false;const r=halfAt(w,X,Z)+.7;return distance(w.line,X,Z,r)<r}))continue
+        if(anyAt(t.solids,X,Z,.4)||waysBy(t.ways,X,Z).some(w=>{if(w.width<3)return false;const r=halfAt(w,X,Z)+.7;return distance(w.line,X,Z,r)<r}))continue
         const pole=group(t.g,X,h,Z,g.rotation.y)
         cyl(pole,0x47535d,0,3.05,0,.16,6.1,.16)
         box(pole,0x47535d,-d/2,5.98,0,Math.abs(d)+1,.09,.085)
@@ -192,7 +192,7 @@ export function* growVerge(t,sites,inside,distance,clearVerge){
     // B1200: cones left by a lamp post, a café chair by a bench, a box or a crate by a bin (breakables-rules.js).
     for(const [k,u,v] of strewn(kind,x,z)){
       const at=toWorld(x,z,a,u,v)
-      if(anyAt(t.solids,at.x,at.z,.4)||t.ways.some(w=>{const r=halfAt(w,at.x,at.z)+.4;return distance(w.line,at.x,at.z,r)<r})||anyNear(t.rails,at.x,at.z,1.5))continue
+      if(anyAt(t.solids,at.x,at.z,.4)||waysBy(t.ways,at.x,at.z).some(w=>{const r=halfAt(w,at.x,at.z)+.4;return distance(w.line,at.x,at.z,r)<r})||anyNear(t.rails,at.x,at.z,1.5))continue
       const h=ground(at.x,at.z),turn=a+(chance(at.x,at.z,74)-.5)*1.2,o=group(t.g,at.x,h,at.z,turn)
       stand(t,thing(k,at.x,h,at.z),[o],strew(o,k,at.x,h,at.z,turn))
     }

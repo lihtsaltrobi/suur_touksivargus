@@ -53,6 +53,13 @@ function frame(line){
   for(const [x,z] of line){if(x<a)a=x;if(x>b)b=x;if(z<c)c=z;if(z>d)d=z}
   const f=[a,b,c,d];frames.set(line,f);return f
 }
+// B1982: how far the edge of the nearest of some ways ({line, width}) is, at most `most` metres, as
+// Math.min(most,...ways.map(w=>distance(w.line,x,z,most)-w.width/2)), without the lists: a house's walls ask by the hundred.
+export function nearestEdge(ways,x,z,most){
+  let best=most
+  for(let i=0;i<ways.length;i++){const w=ways[i],d=distance(w.line,x,z,Math.min(most,best+w.width/2))-w.width/2;if(d<best)best=d}
+  return best
+}
 export function distance(line,x,z,limit=0){
   if(limit){const f=frames.get(line)||frame(line);if(x<f[0]-limit||x>f[1]+limit||z<f[2]-limit||z>f[3]+limit)return Infinity}
   let best=Infinity

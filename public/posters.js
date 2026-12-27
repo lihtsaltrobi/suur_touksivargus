@@ -15,6 +15,7 @@ import {paper,brief,lettered} from './paper.js'
 import {hanger} from './hung.js'
 import {late} from './build-steps.js'
 import {anyAt} from './shapes.js'
+import {waysBy} from './squares-rules.js'
 
 let material=null
 // B1982: the pictures, once a session: painted in steps before the first tile that shows them.
@@ -53,7 +54,7 @@ export function* posters(t,distance,inside,now=Date.now()){
   // Near the vote, one banner across a main street. Its poles may stand on a pavement (clearings.js clearVerge keeps
   // off every footway too), not on a carriageway, in a house, in water or by another thing of the street.
   const free=(x,z)=>Math.max(Math.abs(x-t.x),Math.abs(z-t.z))<148&&Math.hypot(x,z)>31&&!waterbed(t,x,z)&&
-    !t.ways.some(w=>w.width>=4&&distance(w.line,x,z,w.width/2+.8)<w.width/2+.8)&&!t.rides?.some(v=>Math.hypot(v.x-x,v.z-z)<1.8)&&
+    !waysBy(t.ways,x,z).some(w=>w.width>=4&&distance(w.line,x,z,w.width/2+.8)<w.width/2+.8)&&!t.rides?.some(v=>Math.hypot(v.x-x,v.z-z)<1.8)&&
     !t.things?.some(q=>Math.hypot(q.x-x,q.z-z)<3)&&
     !(t.posts||[]).some(([u,v])=>Math.hypot(u-x,v-z)<2)&&!t.stops.some(([u,v])=>Math.hypot(u-x,v-z)<9)&&
     !anyAt(t.solids,x,z,.6)&&!(t.ads||[]).some(b=>Math.hypot(b.x-x,b.z-z)<5)

@@ -14,6 +14,8 @@ import {spaced} from './street-bins-rules.js'
 import {places as placesOf} from './car-parks-rules.js'
 import {sidesOf,fronts} from './facade-details.js'
 import {late} from './build-steps.js'
+import {nearestEdge} from './shapes.js'
+import {waysBy} from './squares-rules.js'
 import {place} from './street-model.js'
 import {CABINET,SUBSTATION,SERVED,PAINTS,alongLine,cabinetAt,roomFor,yardSpots,hash,farOf} from './utility-rules.js'
 
@@ -88,7 +90,7 @@ export function* streetUtilities(t,inside,distance){
   }
   // --- the transformer houses, in the yards behind the blocks
   const mapped=(t.addresses||[]).filter(r=>r[4]==='service'||r[4]==='power').map(r=>({x:r[0],z:r[1]}))
-  const streets=t.ways.filter(w=>w.width>=6),near=(x,z)=>Math.min(60,...streets.map(w=>distance(w.line,x,z,60)-w.width/2))
+  const streets=t.ways.filter(w=>w.width>=6),near=(x,z)=>nearestEdge(streets,x,z,60)
   const S=SUBSTATION,reach=Math.hypot(S.w,S.d)/2,yards=[]
   for(const b of t.solids){
     if(!b.line||!SERVED.has(b.kind)||hash(b.minX,b.minZ,65)>=S.share)continue
@@ -100,7 +102,7 @@ export function* streetUtilities(t,inside,distance){
     if(!back)continue
     for(const q of yardSpots([(back.a.x+back.b.x)/2,(back.a.y+back.b.y)/2],[back.nx,back.nz],back.len)){
       if(!own(q.x,q.z)||mapped.some(m=>Math.hypot(m.x-q.x,m.z-q.z)<S.apart))continue
-      if(t.ways.some(w=>distance(w.line,q.x,q.z)<w.width/2+S.path+reach)||(t.rails||[]).some(l=>distance(l,q.x,q.z)<8+reach))continue
+      if(waysBy(t.ways,q.x,q.z).some(w=>distance(w.line,q.x,q.z)<w.width/2+S.path+reach)||(t.rails||[]).some(l=>distance(l,q.x,q.z)<8+reach))continue
       if(t.solids.some(o=>o.line&&inside(o,q.x,q.z,S.house+reach))||busy(q.x,q.z,reach+S.clear-.8))continue
       const ys=[[1,1],[1,-1],[-1,1],[-1,-1]].map(([u,v])=>t.height(q.x+q.nz*u*S.w/2+q.nx*v*S.d/2,q.z-q.nx*u*S.w/2+q.nz*v*S.d/2))
       if(Math.max(...ys)-Math.min(...ys)>.6)continue

@@ -11,6 +11,7 @@ import {toWorld} from './props-rules.js'
 import {late,finish} from './build-steps.js'
 import {crownsOf,hidden} from './ad-view-rules.js'
 import {anyAt} from './shapes.js'
+import {waysBy} from './squares-rules.js'
 
 // Sizes in metres. w, h: the picture; y: its bottom above the ground (a gable's over the house's foot); glow: how
 // much it shines by day and at night (ads.js); most: how many a tile; apart: metres from the next one of its kind.
@@ -65,7 +66,7 @@ export function* siteSteps(t,{clearVerge,distance,inside,tagsAt,share=1}){
   const out=[],streets=[...t.ways,...t.reach||[]],boards=t.ads||[],trees=crownsOf(t)
   const own=(x,z)=>Math.max(Math.abs(x-t.x),Math.abs(z-t.z))<148
   // 2 m past the kerb of every carriageway, of this tile and the next.
-  const offRoad=(x,z,m=2)=>!streets.some(w=>w.width>=4&&distance(w.line,x,z,kerb(w.width)+m)<kerb(w.width)+m)
+  const offRoad=(x,z,m=2)=>!waysBy(streets,x,z).some(w=>w.width>=4&&distance(w.line,x,z,kerb(w.width)+m)<kerb(w.width)+m)
   // Out of the way of everything of the street that stands on the pavement or marks a crossing.
   const clear=(x,z)=>own(x,z)&&clearVerge(t,x,z)&&offRoad(x,z)&&
     !(t.things||[]).some(q=>Math.hypot(q.x-x,q.z-z)<3)&&!(t.posts||[]).some(([u,v])=>Math.hypot(u-x,v-z)<2.5)&&

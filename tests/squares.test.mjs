@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {solidsBy,waysBy,ROUND,BESIDE} from '../public/squares-rules.js'
-import {anyAt,distance,solid} from '../public/shapes.js'
+import {anyAt,distance,nearestEdge,solid} from '../public/shapes.js'
 import {halfAt} from '../public/street-edge-rules.js'
 import {rims} from '../public/car-parks-rules.js'
 
@@ -36,6 +36,14 @@ test('the ways near a point are all found, in their order',()=>{
     near+=want.length;asked+=some.length
   }
   assert.ok(near>4000&&asked<near*2.5,near+' '+asked) // and not many more
+})
+test('the edge of the nearest way is as far as by the whole list',()=>{
+  const list=Array.from({length:60},way)
+  for(let n=0;n<3000;n++){
+    const x=at(170),z=at(170),most=[60,30,5][n%3]
+    assert.equal(nearestEdge(list,x,z,most),Math.min(most,...list.map(w=>distance(w.line,x,z,most)-w.width/2)))
+  }
+  assert.equal(nearestEdge([],0,0,60),60)
 })
 test('a list that was cut and filled again is looked through anew',()=>{
   const list=Array.from({length:30},(_,i)=>solid(i*20,0,2,2,3))
