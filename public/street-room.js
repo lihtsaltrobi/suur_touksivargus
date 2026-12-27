@@ -7,7 +7,22 @@ import {inRing} from './cemetery-rules.js'
 import {onYard} from './fuel-yard-rules.js'
 import {town} from './game.js'
 
-export const roomIn=(tile,r=.8)=>(x,z)=>!town.water?.(x,z)&&!tile.solids.some(b=>b.line&&inside(b,x,z,r))
+export const roomIn=(tile,r=.8)=>{
+  // B1982: a favour asks for hundreds of places at once and each went through all the houses of the tile: they are sorted
+  // into squares when the first is asked for. For one search, not to be kept: houses come and go.
+  let cells=null
+  const at=(x,z)=>Math.floor(x/SQUARE)*65536+Math.floor(z/SQUARE)
+  return (x,z)=>{
+    if(!cells){
+      cells=new Map()
+      for(const b of tile.solids)if(b.line)for(let i=Math.floor((b.minX-r)/SQUARE);i<=Math.floor((b.maxX+r)/SQUARE);i++)for(let j=Math.floor((b.minZ-r)/SQUARE);j<=Math.floor((b.maxZ+r)/SQUARE);j++){
+        const k=i*65536+j,l=cells.get(k);l?l.push(b):cells.set(k,[b])
+      }
+    }
+    return !cells.get(at(x,z))?.some(b=>inside(b,x,z,r))&&!town.water?.(x,z)
+  }
+}
+const SQUARE=16
 // B1795: room for whoever brings a table, a ladder or a queue along: also off every carriageway and the crossings, out of
 // car parks, forecourts and the ground of the game's own places, and clear of parked cars, trees, posts and benches.
 // tiles: all that lie round the place, for a house of the next tile may reach over its edge. road: true lets them
