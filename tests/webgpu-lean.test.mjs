@@ -18,6 +18,8 @@ test('each render sees the numbers written before it was handed over, all in one
   q.put(a,[3]);device.queue.submit([look(a),look(b)]);assert.deepEqual(seen.slice(2),[3,2])
   log.length=0;assert.equal(q.put(a,[3]),false,'as it was');device.queue.submit([]);assert.equal(log.length,0)
   q.put(a,[4]);q.put(far[59],[5]);device.queue.submit([look(a),look(far[59])]);assert.deepEqual(seen.slice(4),[4,5]);assert.equal(log.length,2,'far apart: two')
+  log.length=0;q.put(a,[6]);q.put(far[2],[7]);device.queue.submit([look(a),look(far[2])]);assert.deepEqual(log,['write 1280'],'a few that stand between them go along')
+  log.length=0;q.put(a,[8]);q.put(far[5],[9]);device.queue.submit([look(a),look(far[5])]);assert.deepEqual(log,['write 256','write 256'],'not seven');assert.deepEqual(seen.slice(-2),[8,9])
 })
 test('the place of what is gone is used again; what does not fit has a buffer of its own',()=>{
   let end=null;const {device}=card(),q=slots(device,{room:1024,gone:class{constructor(f){end=f}register(o,s){o.s=s}}}),o={},a=q.take(64,o)

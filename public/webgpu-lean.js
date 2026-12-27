@@ -7,7 +7,8 @@
 //   Those made before are kept and used again while everything in them is the same.
 // - draws(): three.js's draw() without what the game never asks of it, and nothing set twice.
 // - passes(): the effects' passes over the whole picture, some fourteen of them, each one triangle: without the search through a scene.
-const ROOM=1<<18,NEAR=8192 // bytes of one large buffer; two changed places nearer than this go out as one piece
+// B1982: 1 kB, not 8: in a drive half of what went out had not changed (48 kB a picture, now 33, for four more copies).
+const ROOM=1<<18,NEAR=1024 // bytes of one large buffer; two changed places nearer than this go out as one piece
 const UNIFORM=64,COPY_DST=8
 
 export function slots(device,{room=ROOM,gone=globalThis.FinalizationRegistry}={}){
