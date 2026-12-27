@@ -51,7 +51,7 @@ import {homeOf} from './depot-rules.js' // B1790
 import {onYard} from './fuel-yard-rules.js'
 import {fleet,platforms} from './buses.js'
 import {spot,owns} from './venues.js'
-import {T,group,cyl,orb,sign,ink,batching,dispose} from './art.js'
+import {T,group,cyl,orb,sign,ink,batching,dispose,leave,clearing} from './art.js'
 import {serials,changedBy,reachOf,inReach,groundOf,tileKey,recent} from './standing.js'
 import {freeze,hold,clearOut} from './freeze.js'
 import {choose,begun,standing,allowance,spareIn,arrival,AHEAD,REACH} from './tile-build-rules.js'
@@ -673,7 +673,7 @@ export function city(root,plugins,warm=()=>()=>true){
     // The change happens between two frames. What was built asks the tile itself from here on.
     passing.move(tile0,t,true)
     if(tile0.entryGroup)t.dynamic.add(tile0.entryGroup) // B1737: its doors stand until new ones are made (places.js)
-    if(tile0.g){dispose(tile0.g);dispose(tile0.dynamic)}
+    if(tile0.g){leave(tile0.g);leave(tile0.dynamic)}
     for(const key of Object.keys(t)){tile0[key]=t[key];delete t[key]}
     tile0.g.visible=tile0.dynamic.visible=true
     if(tile0.img&&!tile0.ground.map)paintGround(tile0) // its photo came while it was being built
@@ -821,12 +821,13 @@ export function city(root,plugins,warm=()=>()=>true){
       for(const [key,t] of tiles){
         if(!near(t,i,j)&&!near(t,li,lj)||air&&passed(t,x,z,vx,vz,sky.gone)){
           passing.move(t,current(x,z))
-          t.controller.abort();t.g&&dispose(t.g);t.dynamic&&dispose(t.dynamic);tiles.delete(key);walls.raise(t)
+          t.controller.abort();t.g&&leave(t.g);t.dynamic&&leave(t.dynamic);tiles.delete(key);walls.raise(t)
         }
       }
       for(const [a,b] of li===i&&lj===j?[[i,j]]:[[i,j],[li,lj]])for(const [u,v] of [[0,0],[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]]){
         if(!current((u+a)*300,(v+b)*300)&&!(air&&passed({x:(u+a)*300,z:(v+b)*300},x,z,vx,vz,sky.behind)))load(u+a,v+b,initial)
       }
+      clearing()
       preview.follow(x,z,performance.now())
       // Coalesce responses and work on one tile at a time, nearest first.
       // Evicted tiles have already left the map, so stale work is never run.

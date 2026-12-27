@@ -199,30 +199,40 @@ function mergeSigns(g,cell,inv){
     g.add(mesh)
   }
 }
-export function dispose(g){
-  g.removeFromParent()
-  g.traverse(o=>{
-    // B1360: release shot targets with their tile or actor, even if nobody fires.
-    if(o.userData.shell)shells.delete(o)
-    if(o.userData.figure)o.skeleton.dispose() // B1739
-    if(o.userData.held)heldGuns.delete(o)
-    if(o.userData.dent){o.userData.dent.users--;delete o.userData.dent} // B1783: a bent body, shared (dents.js)
-    if(o.isInstancedMesh)o.dispose()
-    if(o.isSkinnedMesh&&o.userData.walker){
-      o.skeleton.dispose()
-      if(!o.userData.off){o.userData.off=true;takeOff(o.geometry)} // B1837: once, however often it is thrown away
-    }
-    if(o.userData.model&&!o.userData.off){o.userData.off=true;takeOff(o.userData.model)} // B1982: bake()'s, whatever shape it shows now
-    if(o.userData.tileGeometry)o.geometry.dispose()
-    // B1706: a sign of the atlas gives its spots back (their quad goes with the last); a shared sprite canvas likewise.
-    releaseSpots(o)
-    if(releaseSprite(o))releaseMaterial(o.material)
-    if(o.userData.own){
-      if(!o.userData.sharedMap)o.material.map?.dispose()
-      releaseMaterial(o.material)
-      if(!o.isSprite)o.geometry.dispose()
-    }
-  })
+export function dispose(g){g.removeFromParent();g.traverse(letGo)}
+// B1982: a whole tile left behind took some 20 ms (on a console three times that) in one picture. It goes out of the
+// scene at once, and its things are thrown away a millisecond a picture (city.js update()); four when several wait.
+const left=[]
+let waiting=0
+export function leave(g){g.removeFromParent();left.push(g);waiting++}
+export const leftOver=()=>left.length
+export function clearing(ms=1){
+  if(!left.length)return
+  const until=performance.now()+(waiting>4?ms*4:ms)
+  do{const o=left.pop();for(const q of o.children)left.push(q);letGo(o)}while(left.length&&performance.now()<until)
+  if(!left.length)waiting=0
+}
+function letGo(o){
+  // B1360: release shot targets with their tile or actor, even if nobody fires.
+  if(o.userData.shell)shells.delete(o)
+  if(o.userData.figure)o.skeleton.dispose() // B1739
+  if(o.userData.held)heldGuns.delete(o)
+  if(o.userData.dent){o.userData.dent.users--;delete o.userData.dent} // B1783: a bent body, shared (dents.js)
+  if(o.isInstancedMesh)o.dispose()
+  if(o.isSkinnedMesh&&o.userData.walker){
+    o.skeleton.dispose()
+    if(!o.userData.off){o.userData.off=true;takeOff(o.geometry)} // B1837: once, however often it is thrown away
+  }
+  if(o.userData.model&&!o.userData.off){o.userData.off=true;takeOff(o.userData.model)} // B1982: bake()'s, whatever shape it shows now
+  if(o.userData.tileGeometry)o.geometry.dispose()
+  // B1706: a sign of the atlas gives its spots back (their quad goes with the last); a shared sprite canvas likewise.
+  releaseSpots(o)
+  if(releaseSprite(o))releaseMaterial(o.material)
+  if(o.userData.own){
+    if(!o.userData.sharedMap)o.material.map?.dispose()
+    releaseMaterial(o.material)
+    if(!o.isSprite)o.geometry.dispose()
+  }
 }
 // B1312: a text that faces the camera (names, bubbles) takes the picture's alpha away where it lies, by which the depth of field
 // (focus.js) leaves it sharp; its colours blend as ever. Its empty corners are left out, or they would hold a depth of their
