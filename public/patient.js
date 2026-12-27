@@ -9,7 +9,7 @@
 // the thing as not drawn. What was in the picture before (its material got another program) does wait as before: it
 // would vanish. So do the effects' full-screen passes and anything drawn in a scene of its own: no picture at all is worse.
 // B1249: a road and the ground never wait and are never left out: they are drawn plainly meanwhile (stand-in.js).
-import {gate,most,patience,shadeKind} from './patient-rules.js'
+import {gate,row,most,patience,shadeKind} from './patient-rules.js'
 import {isWebGPU} from './renderer-rules.js'
 import {gpuPatient} from './gpu-patient.js'
 import {standIn,hasStandIn} from './stand-in.js'
@@ -18,8 +18,8 @@ import {G,testApi} from './game.js'
 
 const refused={},shown=new WeakSet()
 // programs: made in all; held: how many times a thing was not drawn for want of its program; stood: of those, how many
-// times its stand-in was drawn.
-export const stats={programs:0,held:0,stood:0}
+// times its stand-in was drawn; rowed: programs asked right after another (patient-rules.js row).
+export const stats={programs:0,held:0,stood:0,rowed:0}
 // All plain things cast their shadow with one depth material of three.js's. It went back and forth between instanced and
 // single ones, and each time its program was looked up by everything three.js knows, the number of lamps too, which a
 // shadow does not depend on: a headlamp lit or another tier of the sky, and all of them were built again. So each kind has
@@ -38,15 +38,17 @@ export function patient(renderer,scene,shadows=()=>{}){
   if(isWebGPU(renderer))return gpuPatient(renderer,scene,shadows,stats)
   straight(renderer) // B1982: innermost: what comes here is drawn
   const gates=gate(),draw=renderer.renderBufferDirect
+  const waiting=new Set()
   let asking=false,shade=false,hooked=null,frame=-1,fresh=0,again=false
   // Every program three.js makes goes on this list; after a lost context there is a new list.
   const hook=()=>{
-    hooked=renderer.info.programs
+    hooked=renderer.info.programs;waiting.clear()
     const push=hooked.push
     hooked.push=function(q){
       const uniforms=q.getUniforms,made=performance.now()
       let known=false,left=false,wanted=0
-      stats.programs++;fresh++
+      const own={q,made,ask(){waiting.delete(own);known=true;uniforms.call(q);if(left)shadows()}}
+      stats.programs++;fresh++;waiting.add(own)
       q.getUniforms=function(){
         if(!known){
           const now=asking&&performance.now()
@@ -54,8 +56,8 @@ export function patient(renderer,scene,shadows=()=>{}){
             left||=shade
             throw refused
           }
-          known=true
-          if(left)shadows()
+          own.ask()
+          if(patience.on)stats.rowed+=row(waiting)
         }
         return uniforms.call(this)
       }

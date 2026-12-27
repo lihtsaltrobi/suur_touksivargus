@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {gate,quiet,apart,late,shadeKind,patience} from '../public/patient-rules.js'
+import {gate,row,quiet,apart,late,shadeKind,patience} from '../public/patient-rules.js'
 import {freezes,clean} from '../public/pace-rules.js'
 
 const never=()=>{throw new Error('asked the driver')},src=f=>readFileSync(new URL('../public/'+f,import.meta.url),'utf8')
@@ -49,4 +49,13 @@ test('frames the game itself worked on for over a second reach the pace report',
   assert.deepEqual(f.take(),{froze:0,lag:0,made:0})
   assert.match(src('pace-rules.js'),/froze:\[0,600\],lag:\[0,60000\],made:\[0,1000\]/)
   assert.equal(typeof clean,'function')
+})
+test('B1982: the program that had to be asked is followed by the other built ones, for a moment only',()=>{
+  let time=1000;const asked=[],set=new Set(),clock=()=>time
+  const add=(name,{made=0,ready=true,gone=false,cost=1}={})=>{const w={q:{program:gone?undefined:{},isReady:()=>ready},made,ask(){asked.push(name);time+=cost;set.delete(w)}};set.add(w)}
+  add('a');add('young',{made:time});add('building',{ready:false});add('gone',{gone:true});add('b');add('c');add('d')
+  assert.equal(row(set,3,clock),3);assert.deepEqual(asked,['a','b','c'])
+  assert.equal(set.size,3,'the released one is forgotten, the young, the building and the late one wait on')
+  row(set,3,clock);assert.deepEqual(asked,['a','b','c','d'])
+  assert.match(src('patient.js'),/own\.ask\(\)\s+if\(patience\.on\)stats\.rowed\+=row\(waiting\)/)
 })
