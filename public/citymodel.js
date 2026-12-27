@@ -1,6 +1,7 @@
 // B1534: Tallinn city model bridge fittings, packed by tools/pack-bridges.mjs.
 // Fetch only for surveyed spans. The visit owns the data and the tile owns the mesh.
 import {T} from './art.js'
+import {late,finish} from './build-steps.js'
 import {onSetup,scene} from './game.js'
 import {deck,overWater} from './streets.js'
 import {ribbons,stations,railed} from './deck-ribbon.js'
@@ -39,13 +40,23 @@ export async function request(t,i,j,quality){
   }
 }
 
+function corners(q,fit,from,to,pos,col,v){
+  const p=q.positions
+  for(let j=from;j<to;j+=3){
+    fit(q.cx+p[j],q.base+p[j+1],q.cz+p[j+2],pos,v*3+j)
+    for(let c=0;c<3;c++)col[v*4+j/3*4+c]=linear[q.colors[j+c]]
+  }
+}
+function turns(index,idx,i,v){for(const n of index)idx[i++]=v+n}
 // B1534: build in the same pass as the fallback shapes, never attach a late mesh
 // to an abandoned group. Only replace details when the whole fit succeeds.
-export function attach(t,quality){
+export const attach=(t,quality)=>finish(attaching(t,quality))
+export function* attaching(t,quality){ // B1982: a piece a step
   if(!t.fittings||!t.grid||!wanted(t.fittings.key,quality))return
   const {pieces,key}=t.fittings,replace=new Set(),fits=[],under=new Map()
   let vc=0,ic=0
   for(const [k,q] of pieces.entries()){
+    if(late())yield
     const span=spans[key][k]
     vc+=q.positions.length/3;ic+=q.index.length
     if(span[5]==='pier'){
@@ -84,11 +95,9 @@ export function attach(t,quality){
   let v=0,i=0
   for(const [k,q] of pieces.entries()){
     const p=q.positions
-    for(let j=0;j<p.length;j+=3){
-      fits[k](q.cx+p[j],q.base+p[j+1],q.cz+p[j+2],pos,v*3+j)
-      for(let c=0;c<3;c++)col[v*4+j/3*4+c]=linear[q.colors[j+c]]
-    }
-    for(const n of q.index)idx[i++]=v+n
+    for(let j=0;j<p.length;j+=900){if(late())yield;corners(q,fits[k],j,Math.min(p.length,j+900),pos,col,v)}
+    if(late())yield
+    turns(q.index,idx,i,v);i+=q.index.length
     v+=p.length/3
   }
   const geo=new T.BufferGeometry()

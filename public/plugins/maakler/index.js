@@ -20,15 +20,15 @@ export const pickGuest=g=>{next=byId[g?.id]?{guest:true,...g}:null}
 export const current=()=>mode==='home'?home:null
 
 // Outside: a small glass office with the agency's sign and a board of cards.
-export function scenery(t){
+export function* scenery(t){
   const g=aside(t,spot(manifest.at),4.2)
   box(g,0x6d747c,0,.1,0,5,.2,3.6)
   box(g,0xeeeae2,0,1.5,-.6,4.6,2.8,2.4)
   box(g,0x9fd3ef,0,1.3,.62,3.2,1.8,.04);box(g,green,0,2.95,0,5,.2,3.8)
   box(g,ink,1.6,1.05,.63,.9,2,.05)
-  batch(g)
+  yield;batch(g);yield
   sign(g,'MAAKLER MÕNUS',0,3.35,1.0,3.6,.6,'#1d5f44','#ffffff')
-  for(const [i,l] of listings.slice(0,4).entries())sign(g,l.city+' · €'+l.price,-1.65+i*1.1,.55,1.0,1,.3,'#ffffff','#1d5f44')
+  for(const [i,l] of listings.slice(0,4).entries()){yield;sign(g,l.city+' · €'+l.price,-1.65+i*1.1,.55,1.0,1,.3,'#ffffff','#1d5f44')}
   const {x,z}=g.position;t.keep.push([x,z,4])
 }
 

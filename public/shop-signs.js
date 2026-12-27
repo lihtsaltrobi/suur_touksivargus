@@ -112,7 +112,8 @@ export function signQuads(){
   return Object.defineProperties(quadsOf(signRatios),Object.getOwnPropertyDescriptors({
     // One mesh for the tile; the quads near a spot kept free at street level (city.js keep) are left out, as the
     // kits' low parts are.
-    finish(root,keep=[]){
+    finish(root,keep){finish(this.meshes(root,keep))},
+    *meshes(root,keep=[]){ // B1982: in steps
       const {count:n,list,lists:{pos,nor,uv,col,info,at}}=this
       if(!n)return
       const rows=[]
@@ -122,15 +123,19 @@ export function signQuads(){
         rows.push(q)
       }
       if(!rows.length)return
+      if(late())yield
       const pick=(list,k)=>{const out=new Float32Array(rows.length*4*k);rows.forEach((q,j)=>out.set(list.slice(q*4*k,(q+1)*4*k),j*4*k));return out}
       const geo=new T.BufferGeometry(),idx=[]
       rows.forEach((q,j)=>{const b=j*4;idx.push(b,b+2,b+1,b+1,b+2,b+3)})
       geo.setIndex(idx)
       geo.setAttribute('position',new T.BufferAttribute(pick(pos,3),3))
+      if(late())yield
       geo.setAttribute('normal',new T.BufferAttribute(pick(nor,3),3))
       geo.setAttribute('signUv',new T.BufferAttribute(pick(uv,2),2))
+      if(late())yield
       geo.setAttribute('color',new T.BufferAttribute(pick(col,3),3))
       geo.setAttribute('signInfo',new T.BufferAttribute(pick(info,4),4))
+      if(late())yield
       geo.setAttribute('signAt',new T.BufferAttribute(pick(at,3),3))
       geo.computeBoundingSphere()
       const mesh=new T.Mesh(geo,materialOf())

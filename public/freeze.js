@@ -12,6 +12,7 @@ import {kept} from './still.js'
 import {wake,asleep} from './draw-list-rules.js'
 import {BELOW,RESTS} from './traffic-turns.js'
 import {away,none} from './put-away.js'
+import {late as due} from './build-steps.js'
 
 const frozen=new WeakSet(),movers=new WeakSet()
 // Marks a mover inside a subtree that is frozen later: it and what hangs on it keep composing their matrices.
@@ -28,6 +29,16 @@ export function freeze(root){
   }
   walk(root)
   return root
+}
+// B1982: the same in steps, for a tile that is not shown yet: some 2000 things.
+export function* freezing(root){
+  root.updateWorldMatrix(false,false)
+  if(movers.has(root))return root.updateMatrixWorld(true)
+  for(const o of [...root.children]){
+    if(due())yield
+    freeze(o)
+  }
+  if(freezes(root,false)){root.matrixAutoUpdate=false;frozen.add(root)}
 }
 // Freezes one holder that stays put while what is inside it moves: the scene, the city root, a tile's dynamic group.
 export function hold(o){

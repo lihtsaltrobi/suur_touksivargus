@@ -53,7 +53,7 @@ import {fleet,platforms} from './buses.js'
 import {spot,owns} from './venues.js'
 import {T,group,cyl,orb,sign,ink,batching,dispose,leave,clearing} from './art.js'
 import {serials,changedBy,reachOf,inReach,groundOf,tileKey,recent} from './standing.js'
-import {freeze,hold,clearOut} from './freeze.js'
+import {freezing,hold,clearOut} from './freeze.js'
 import {choose,begun,standing,allowance,spareIn,arrival,AHEAD,REACH} from './tile-build-rules.js'
 import {monument} from './dish.js'
 import {victory} from './victory.js'
@@ -170,7 +170,8 @@ function* markers(t,plugins){
     if(m.door||!owns(t.x,t.z,x,z))continue
     yield
     t.keep.push([x,z,2.5])
-    part(t,'mängu '+game.id+' koht',()=>game.scenery?.(t),{x,z})
+    const name='mängu '+game.id+' koht',job=part(t,name,()=>game.scenery?.(t),{x,z})
+    if(job?.next)yield* steps(t,name,job,{where:{x,z}}) // B1982: a large one comes in steps
     yield
     const g=group(t.g,x,t.height(x,z),z)
     cyl(g,m.color,0,.12,0,2.1,.08,2.1)
@@ -474,7 +475,7 @@ export function city(root,plugins,warm=()=>()=>true){
     }
     if(!t.unjoined)onStreets(t)
     if(t.unjoined?.joined){
-      const {joined}=t.unjoined;onStreets(joined);yield* prepareKerbs(Object.assign(Object.create(t),joined))
+      const {joined}=t.unjoined;onStreets(joined);if(late())yield;yield* prepareKerbs(Object.assign(Object.create(t),joined))
       Object.assign(t,joined);delete t.unjoined;walls.raise(t);yield
     }
     if(t.unjoined){
@@ -483,7 +484,7 @@ export function city(root,plugins,warm=()=>()=>true){
       const medians=streetEdges(j.ways,j.forks,[t.x,t.z])
       yield
       const joined={ways:j.ways.slice(0,n),reach:j.ways.slice(n),beyond,forks:j.forks,medians}
-      onStreets(joined);yield* prepareKerbs(Object.assign(Object.create(t),joined))
+      onStreets(joined);if(late())yield;yield* prepareKerbs(Object.assign(Object.create(t),joined))
       Object.assign(t,joined)
       delete t.unjoined;walls.raise(t);yield
     }
@@ -515,8 +516,10 @@ export function city(root,plugins,warm=()=>()=>true){
     t.names=t.labels.filter(r=>r.length===4)
     t.addresses=t.labels.filter(r=>r.length===6)
     dress(t.kits,t)
+    if(late())yield
     t.plates=[];t.numbered=[];t.openParks=[]
-    const fitted=model.attach(t,G.quality) // B1534: only the visible bridge details change
+    const fitted=yield* model.attaching(t,G.quality) // B1534: only the visible bridge details change
+    if(late())yield
     if(!t.painting?.sea)bay(t) // B1728: else once its shore comes with the ground's paint (painted())
     if(late())yield
     yield* steps(t,'veesillad',bridging(t,fitted)) // B1500: a deck and railings for a bridge over water
@@ -560,7 +563,7 @@ export function city(root,plugins,warm=()=>()=>true){
     yield* steps(t,'majad',housesOf(t,surfaceStreets))
     if(late())yield
     part(t,'Patkuli trepp',()=>patkuli(t));if(late())yield // B1467, B1468: after the houses, for the passage through one
-    part(t,'väljak',()=>plaza(t)) // B1481
+    yield* steps(t,'väljak',plaza(t)) // B1481
     yield
     yield* steps(t,'poefassaadid',storefronts(t,solid,inside)) // B909, after the footprints it may hang a front on
     // Each station is drawn by the tile that holds its centre, unless a tall building stands there.
@@ -576,17 +579,20 @@ export function city(root,plugins,warm=()=>()=>true){
     join(t,beside);yield* steps(t,'tänavad',roads(t,heightAt,stolen,fallen,walls,watched),{keep:true});apart(t)
     yield* steps(t,'fassaadid',t.faces.meshes(t.g),{keep:true});yield
     yield* steps(t,'vanalinna majad',t.old.meshes(t.g),{keep:true});delete t.faces;delete t.old;yield
-    {const spots=t.keep.filter(k=>k[3]!=='car');part(t,'poesildid',()=>t.kits.signs.finish(t.g,spots));yield;yield* steps(t,'fassaadide detailid',t.kits.meshes(t.g,spots),{keep:true})} // B1964: a car at the kerb takes no door off the house behind it
+    {const spots=t.keep.filter(k=>k[3]!=='car');yield* steps(t,'poesildid',t.kits.signs.meshes(t.g,spots));yield;yield* steps(t,'fassaadide detailid',t.kits.meshes(t.g,spots),{keep:true})} // B1964: a car at the kerb takes no door off the house behind it
     delete t.kits;yield
     if(stony(t.x-150,t.z-150)){yield* steps(t,'rannajoon',until(()=>painted(t)),{keep:true});yield* steps(t,'rannakivid',stoneBank(t,(x,z)=>terrain(t,x,z),distance))} // B2006
     yield* steps(t,'ühendamine',batching(t.g,100,(x,z)=>terrain(t,x,z)),{keep:true});yield // B1243: the things' grime is measured from the ground
     yield* steps(t,'maapinna värv',until(()=>painted(t)),{keep:true}) // B1728: the sea comes in here, before the tile is frozen
-    freeze(t.g) // B1703: what is built does not move; its matrices are made once (freeze.js)
+    yield;yield* freezing(t.g) // B1703: what is built does not move; its matrices are made once (freeze.js)
+    if(late())yield
     clearOut(t.g) // B1837: and the holders the merging left empty are not walked each frame
     // B1836: behind the loading screen a tile no longer waits for its programs: they are started all the same, the
     // screen hides the frame that finishes them, and it draws a few frames underneath before it lifts (loading.js). The
     // tiles were built one after another, each waiting up to 2 s, so the screen stayed up twice as long as on 18.12.
+    yield
     let ready=warm(t.g,t.dynamic);if(ready.next)ready=yield* ready;while(!rushing&&!ready())yield 'wait'
+    if(late())yield // B1982: the change is a step of its own
     // The change happens between two frames. What was built asks the tile itself from here on.
     passing.move(tile0,t,true)
     if(tile0.entryGroup)t.dynamic.add(tile0.entryGroup) // B1737: its doors stand until new ones are made (places.js)

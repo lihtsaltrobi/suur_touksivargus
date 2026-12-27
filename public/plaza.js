@@ -5,15 +5,18 @@ import {box} from './art.js'
 import {datum} from './streets.js'
 import {pavement} from './road-mesh.js'
 import {solid} from './shapes.js'
+import {late} from './build-steps.js'
 
 // Grey granite setts, darker down the sunken ramp (the last ring).
 const granite=0x8e8c87,ramp=0x77767a,coping=0xb9b6ae,rail=0x3a3f44
-export function plaza(t){
+export function* plaza(t){
   if(!t.plaza)return
   const s=pavement(t)
-  t.plaza.paving.forEach((ring,i,all)=>s.field(ring,.03,i===all.length-1?ramp:granite))
-  s.finish()
+  const all=t.plaza.paving
+  for(let i=0;i<all.length;i++){s.field(all[i],.03,i===all.length-1?ramp:granite);if(late())yield}
+  yield* s.build()
   for(const line of t.plaza.walls)for(let k=1;k<line.length;k++){
+    if(late())yield
     const [ax,az,al,ah]=line[k-1],[bx,bz,bl,bh]=line[k],l=Math.hypot(bx-ax,bz-az)
     if(l<.05)continue
     const a=-Math.atan2(bz-az,bx-ax),x=(ax+bx)/2,z=(az+bz)/2,low=Math.min(al,bl)-datum-.3,high=Math.max(ah,bh)-datum
