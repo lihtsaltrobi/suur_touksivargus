@@ -94,10 +94,18 @@ test('far maps are drawn on their turn when something changed, at once after a j
   const [,m,f]=cascadesFor(0),way={x:0,y:.8,z:.6},at={x:0,y:0,z:0}
   assert.ok(due(f,7,null,{at,way}),'never drawn')
   const last={at,way,frame:10}
-  const turns=c=>[...Array(16).keys()].map(k=>10+k).filter(n=>due(c,n,{...last,frame:n-1},{at:{x:1,y:0,z:0},way}))
+  const turns=c=>[...Array(16).keys()].map(k=>10+k).filter(n=>due(c,n,{...last,frame:n-1},{at:{x:c===f?9:1,y:0,z:0},way}))
   assert.deepEqual(turns(m).map(n=>n%2),turns(m).map(()=>1))
   assert.deepEqual(turns(f).map(n=>n%4),turns(f).map(()=>2))
   assert.ok(turns(m).every(n=>!turns(f).includes(n)),'the middle and far maps take turns')
+  // B1982: the far one waits until its middle has moved some metres, well inside what its edge fades over, or a tile has been built.
+  const step=(d,n=14,mark)=>due(f,n,last,{at:{x:d,y:0,z:0},way,mark})
+  assert.ok(!step(1)&&!step(f.step-.1)&&step(f.step)&&!step(f.step,15)&&step(1,14,6))
+  assert.ok(f.step<=band*2*f.reach/2.9)
+  // The middle one has every other turn when nothing that moves has moved in it.
+  const calm=(stirred,by=1)=>[...Array(16).keys()].map(k=>10+k).filter(n=>due(m,n,{...last,frame:n-4},{at:{x:by,y:0,z:0},way,stirred}))
+  assert.equal(calm(true).length,8);assert.equal(calm(undefined).length,8);assert.equal(calm(false).length,4)
+  assert.equal(calm(false,20).length,16,'a jump does not wait')
   // Nothing moved: only after idle frames.
   const still=n=>due(f,n,last,{at,way})
   assert.ok(!still(14)&&!still(38)&&still(42))

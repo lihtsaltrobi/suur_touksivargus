@@ -8,7 +8,7 @@
 // (shadow-rules.js cheap), so a house's shadow stands on the road 150 m ahead there too.
 // B1705: the sun's own map, drawn every frame, no longer walks the whole scene either: nearcast.js lists its casters.
 import {T} from './art.js'
-import {rests,keptFor,renew,kitsCast,near,cascadesFor,plan,texel,axes,snap,centre,depth,biases,due,caster,gather,off,patchPars,patchVertexPars,patchVertex,patchLights,fullScene} from './shadow-rules.js'
+import {rests,keptFor,renew,kitsCast,near,cascadesFor,plan,texel,axes,snap,centre,depth,biases,due,stirs,noted,caster,gather,off,patchPars,patchVertexPars,patchVertex,patchLights,fullScene} from './shadow-rules.js'
 import {level} from './quality.js'
 import {isWebGPU} from './renderer-rules.js'
 import {nearCasters,radiusOf,shown} from './nearcast.js'
@@ -31,6 +31,7 @@ onFrame(600,()=>{frame++})
 
 // B1705: the near map drawn from a list of its casters (nearcast.js); with this on, the whole scene as before.
 let whole=(()=>{try{return fullScene(localStorage.getItem('nearShadow'),location.search)}catch{return false}})()
+let found=[],placed=-1 // collect()'s; the frame the further maps were last placed in
 // Makes the cascades the tier the game starts on asks for, behind the sun, and takes over the drawing of the shadow
 // maps of the scene. Returns the cascades' lights.
 export function cascades(scene,sun,renderer){
@@ -46,7 +47,7 @@ export function cascades(scene,sun,renderer){
     Object.assign(light.shadow.camera,{left:-s.reach,right:s.reach,top:s.reach,bottom:-s.reach})
     light.shadow.camera.userData.cascade=i
     if(!gpu){slimColor(light.shadow);scene.add(light)} // B1674: WebGPU reads the further maps without a light in the scene
-    parts.push({light,spec:s,last:null,on:false,list:[]})
+    parts.push({light,spec:s,last:null,on:false,list:[],where:new Map()})
     stats.cascades.push({calls:0,triangles:0,draws:0})
   }
   // B1674: what differs between the two: how a map is drawn from a list, and how the kept picture is laid under it.
@@ -58,7 +59,7 @@ export function cascades(scene,sun,renderer){
   const mobile={...only,layers:new T.Layers(),children:[]} // B1982: and what moves, for the near map
   const casters=nearOf=nearCasters(scene)
   stats.near.casters=casters.stats
-  let found=[],foundAt=-gather,placed=-1
+  let foundAt=-gather
   const nearList=[],others=[],dueList=[],lit=[],moving=[],layer=own?own.layer:keptDepth(renderer)
   if(own){
     // The maps are drawn once a frame, before the first picture of the scene in it.
@@ -114,6 +115,7 @@ export function cascades(scene,sun,renderer){
       if(frame-foundAt>=gather&&(whole||dueList.some(p=>!p.spec.still))){found=collect(scene,Math.min(...parts.map(p=>p.spec.least)));foundAt=frame}
       for(const part of dueList){
         const list=only.children=part.list;list.length=0
+        if(part.spec.calm)noted(part.where,part.spec,part.last.at,found)
         for(const f of part.spec.still&&!whole?casters.far:found)if(f.radius>=part.spec.least&&shown(f.o,scene))list.push(f.o)
         // What casts only far off (trees with none near) casts here.
         for(const o of list)if(!o.castShadow){o.castShadow=true;lit.push(o)}
@@ -160,7 +162,7 @@ function anchor(sun,keep,have){
 // B1769: the sun's farthest map in use, as it was last drawn: its light, or null (ao.js looks for sunlit places in it).
 export const farthest=()=>{const p=parts.at(-1);return p?.on&&p.light.shadow.map?p.light:null}
 // B1837: a shadow left out while its program was being built (patient.js): the maps that are kept are drawn anew.
-export function redraw(){held.last=null;for(const p of parts)p.last=null}
+export function redraw(){placed=-1;held.last=null;for(const p of parts)p.last=null}
 // Each cascade in use set ahead of this camera along the sun's way; those whose turn it is go on the list to draw.
 let using=null,usedTier=null,marked=0
 function place(sun,camera,list){
@@ -177,7 +179,7 @@ function place(sun,camera,list){
     if(!spec||w?.game){if(part.on){part.on=false;part.last=null}continue}
     if(part.spec!==spec){part.spec=spec;part.last=null;shadow.radius=spec.radius}
     const at=snap(centre(camera.position,look,spec.ahead,sun.target.position.y),way,texel(spec))
-    const now={at,way:{x:way.x,y:way.y,z:way.z},mark}
+    const now={at,way:{x:way.x,y:way.y,z:way.z},mark,stirred:!spec.calm||stirs(part.where,spec,at,found)}
     if(!due(spec,frame,part.on?part.last:null,now))continue
     part.on=true;part.last={...now,frame}
     const box=depth(spec.reach,way.y),cam=shadow.camera,b=biases(spec,box)
@@ -193,17 +195,18 @@ function place(sun,camera,list){
 // The meshes that may cast into a far map, with their radius in metres, from what is shown.
 function collect(scene,least){
   const out=[]
-  const walk=o=>{
+  const walk=(o,moves)=>{
     if(!o.visible)return
+    moves||=o.matrixAutoUpdate&&o!==scene
     if(o.isMesh&&(o.castShadow||o.userData.farShadow)){
       const flag=o.userData.farShadow,instanced=!!o.isInstancedMesh
       let radius=0
       if(!instanced&&flag==null)radius=radiusOf(o)
-      if(caster({flag,instanced,radius},least)){out.push({o,radius:flag===true?Infinity:radius});return}
+      if(caster({flag,instanced,radius},least)){out.push({o,radius:flag===true?Infinity:radius,moves});return}
     }
-    for(const c of away.get(o)||o.children)walk(c) // B1982: a tile left out of the picture still casts into it
+    for(const c of away.get(o)||o.children)walk(c,moves) // B1982: a tile left out of the picture still casts into it
   }
-  walk(scene)
+  walk(scene,false)
   return out
 }
 testApi({csm:{stats,get whole(){return whole},set whole(v){whole=!!v;nearOf?.forget()},get near(){return nearOf},get parts(){return parts.map(p=>({name:p.light.name,on:p.on,spec:p.spec,at:p.last?.at,size:p.light.shadow.mapSize.x}))},axes}})

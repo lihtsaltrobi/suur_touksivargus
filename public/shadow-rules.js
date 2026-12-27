@@ -14,9 +14,12 @@ export const band=.06
 // drawn at least every so many frames when nothing has moved, least: the radius in metres from which a thing casts
 // into it (smaller things keep the near map and their contact shadows; trees and others marked farShadow always).
 export const near={reach:shadow.reach,size:shadow.size,radius:shadow.radius,ahead:0,every:1,phase:0,idle:1,least:0}
-const mid={reach:64,size:1536,radius:1.8,ahead:52,every:2,phase:1,idle:2,least:2}
-const far={reach:200,size:1536,radius:1.5,ahead:170,every:4,phase:2,idle:32,least:4}
-const farOnly={reach:190,size:1024,radius:1.4,ahead:160,every:4,phase:2,idle:32,least:4}
+// B1982: calm: a map in which nothing that moves has moved since it was drawn (csm.js stirs) has its turn every so many frames only, as
+// often as the near map's still things (keptBy): then only the leaves sway in it. step: metres its middle must have moved: the far map
+// was drawn anew every fourth picture of a drive for a texel or two. Its edges fade over 24 m, the outer ones deep in the fog.
+const mid={reach:64,size:1536,radius:1.8,ahead:52,every:2,phase:1,idle:2,least:2,calm:4}
+const far={reach:200,size:1536,radius:1.5,ahead:170,every:4,phase:2,idle:32,least:4,step:8}
+const farOnly={reach:190,size:1024,radius:1.4,ahead:160,every:4,phase:2,idle:32,least:4,step:8}
 // B1805: from tier 2 the farthest map is kept in a cheap form. Without it a house's shadow came onto the road 33 m
 // ahead and was full 3 m on: a step in front of a moving car. The cheap one is drawn only when its middle has moved
 // `stride` metres (about once a second at 25 m/s; ahead less, so a turn of the view moves it less), when a tile has been
@@ -131,9 +134,27 @@ export function due(c,frame,last,now){
   const a=last.at,b=now.at,far=Math.hypot(b.x-a.x,b.y-a.y,b.z-a.z)
   if(far>Math.max(c.reach*.1,(c.stride||0)*1.5))return true
   if(c.every>1&&(frame+c.phase)%c.every!==0)return false
-  if(c.stride?far>=c.stride||last.mark!==now.mark:far>0)return true
+  if(c.calm&&now.stirred===false&&(frame+c.phase)%c.calm!==0)return false
+  if(c.stride?far>=c.stride||last.mark!==now.mark:c.step?far>=c.step||last.mark!==now.mark:far>0)return true
   if(dot(last.way,now.way)<Math.cos(c.turned??turned))return true
   return frame-last.frame>=(c.idle??c.every)
+}
+// B1982: whether something that moves by itself (a bus, a crane), of those that cast into the map, stands elsewhere than when the map was
+// drawn, or has come since. where: what noted() left then; all: [{o, moves, radius}], csm.js collect()'s: what is new in the city is
+// there within `gather` frames, as ever.
+const turnedOf=e=>e[0]+3*e[2]+5*e[5],inReach=(spec,at,e,radius)=>Math.hypot(e[12]-at.x,e[14]-at.z)<spec.reach*2+radius
+export function stirs(where,spec,at,all){
+  for(const {o,moves,radius} of all){
+    if(!moves||radius<spec.least)continue
+    const e=o.matrixWorld.elements,q=where.get(o)
+    if(!q){if(inReach(spec,at,e,radius))return true;continue}
+    if(Math.abs(q.x-e[12])+Math.abs(q.y-e[13])+Math.abs(q.z-e[14])>.05||Math.abs(q.t-turnedOf(e))>.01)return true
+  }
+  return false
+}
+export function noted(where,spec,at,all){
+  where.clear()
+  for(const {o,moves,radius} of all)if(moves&&radius>=spec.least){const e=o.matrixWorld.elements;if(inReach(spec,at,e,radius))where.set(o,{x:e[12],y:e[13],z:e[14],t:turnedOf(e)})}
 }
 // What casts into a map that is not the near one: what is marked farShadow (true or false), else a single mesh
 // (not instanced: those are the crowds of small props, cars and facade details of a whole tile) at least `least`
