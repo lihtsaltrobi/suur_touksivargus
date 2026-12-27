@@ -8,6 +8,7 @@
 import {sendUsed} from './effect-view.js'
 import {G,p,w,net,town,scene,camera,onFrame,onSetup,testApi,everybody,inTime,seldom} from './game.js'
 import {T,models} from './art.js'
+import {lettered} from './paper.js'
 import {bodyShape,wholeShape} from './parked-cars.js'
 import {stickers,sizes,cells,uvOf,stickersOf,rearView,spotOn,kindsOf,fadeAt,fade} from './stickers-rules.js'
 import {paintStickers} from './stickers-art.js'
@@ -20,7 +21,7 @@ function build(){
   canvas=paintStickers(document.createElement('canvas'))
   const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
   // Painted at once with whatever font there is, again when the bundled one is ready.
-  document.fonts?.ready.then(()=>{paintStickers(canvas);map.needsUpdate=true})
+  lettered(()=>{paintStickers(canvas);map.needsUpdate=true})
   // Matte vinyl and paper: lit like the rest, without a gloss that would wash out the colours on the slanted glass.
   const material=new T.MeshLambertMaterial({map,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4})
   material.onBeforeCompile=s=>{

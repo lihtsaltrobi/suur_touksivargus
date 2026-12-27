@@ -8,17 +8,27 @@ import {T,litLevel} from './art.js'
 import {kitLod} from './facade-kits.js'
 import {SIGN,KINDS,FADES,atlasLayout,openTable} from './shop-sign-rules.js'
 import {signQuads as quadsOf} from './shop-sign-parts.js'
+import {late,finish} from './build-steps.js'
 export {shopSigns,boxSign} from './shop-sign-parts.js'
 
 // ---- The atlas, drawn once on first use.
-let atlas=null
-function atlasOf(){
-  if(atlas)return atlas
+// B1982: in steps for the first tile's houses (signAtlas): in one go it held an Xbox for a third of a second. Whoever needs it
+// sooner has the rest done at once. A canvas draws what it was told only when it is read, so a lot is read back at its end.
+let atlas=null,drawing=null
+const atlasOf=()=>atlas||finish(signAtlas())
+export function* signAtlas(){
+  if(atlas)return
+  const job=drawing||=drawAtlas()
+  while(!atlas&&!job.next().done)yield
+}
+function* drawAtlas(){
   const L=atlasLayout(),W=L.width,H=L.height,c=document.createElement('canvas');c.width=W;c.height=H
   const g=c.getContext('2d',{willReadFrequently:true}),widths=new Map()
   g.fillStyle='#000';g.fillRect(0,0,W,H)
   g.fillStyle='#fff';g.strokeStyle='#fff';g.textAlign='center';g.textBaseline='middle'
+  let n=0
   for(const [t,s] of L.at){
+    if(++n%16===0){g.getImageData(0,0,1,1);if(late())yield}
     const cx=s.x+s.w/2,cy=s.y+s.h/2
     if(s.text){
       g.font='bold 44px Arial, Helvetica, sans-serif'
@@ -42,15 +52,18 @@ function atlasOf(){
       t.split('\n').forEach((line,k)=>g.fillText(line,cx,s.y+30+k*34,s.w-8))
     }
   }
-  const img=g.getImageData(0,0,W,H).data,data=new Uint8Array(W*H)
-  for(let i=0;i<W*H;i++)data[i]=img[i*4]
+  const data=new Uint8Array(W*H),rows=32
+  for(let y=0;y<H;y+=rows){
+    const h=Math.min(rows,H-y);reds(g.getImageData(0,y,W,h).data,data,y*W)
+    if(late())yield
+  }
   c.width=c.height=0 // B1982: 15 MB, kept for nothing
   const tex=new T.DataTexture(data,W,H,T.RedFormat,T.UnsignedByteType)
   tex.unpackAlignment=1;tex.generateMipmaps=true;tex.minFilter=T.LinearMipmapLinearFilter;tex.magFilter=T.LinearFilter
   tex.anisotropy=4;tex.needsUpdate=true
   atlas={tex,widths}
-  return atlas
 }
+function reds(img,data,at){for(let i=0,n=img.length/4;i<n;i++)data[at+i]=img[i*4]}
 // Whether each kind is open now (shop-sign-rules.js openTable), for the AVATUD and SULETUD stickers.
 const open={value:new Array(KINDS.length).fill(1)}
 let clockKey=''

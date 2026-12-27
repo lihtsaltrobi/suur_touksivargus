@@ -7,20 +7,28 @@
 import {T,box,cyl,group} from './art.js'
 import {labelsAt} from './areas.js'
 import {tagsOf,heat,density,scribbled,assign,lampSpots,shelterSpots,wallSteps,bannerSpots,bannerAt,quadsOf,formats,panel,squareOf,shelterShare} from './posters-rules.js'
-import {cellUv,bannerUv,paintPosters} from './posters-art.js'
+import {cellUv,bannerUv,paintPosters,postersPainting} from './posters-art.js'
 import {post} from './props-rules.js'
 import {main} from './ads.js'
 import {waterbed} from './sea.js'
-import {paper,brief} from './paper.js'
+import {paper,brief,lettered} from './paper.js'
+import {late} from './build-steps.js'
 import {anyAt} from './shapes.js'
 
 let material=null
-function shared(){
+// B1982: the pictures, once a session: painted in steps before the first tile that shows them.
+function* posterPictures(){
+  if(material)return
+  const canvas=paper();yield* postersPainting(canvas);yield
+  shared(canvas);yield
+}
+function shared(canvas){
   if(material)return material
-  const canvas=paintPosters(paper()),again=()=>paintPosters(canvas)
+  canvas||=paintPosters(paper())
+  const again=()=>paintPosters(canvas)
   const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;brief([map],again) // B1982
   // Painted at once with whatever font there is, again when the bundled one is ready.
-  document.fonts?.ready.then(()=>{again();map.needsUpdate=true})
+  lettered(()=>{again();map.needsUpdate=true})
   material=new T.MeshBasicMaterial({map,color:0xe0e0e0})
   return material
 }
@@ -31,6 +39,7 @@ const own=(q,m)=>{if(q){m.userData.thing=q;q.meshes.push(m)}return m}
 export function* posters(t,distance,inside,now=Date.now()){
   const where=tagsOf(labelsAt(t.areas||[],t.x,t.z)),h=heat(now),d=density(where),places=new Map()
   const tagsAt=(x,z)=>{const k=squareOf(x,z).join();if(!places.has(k))places.set(k,tagsOf(labelsAt(t.areas||[],x,z)));return places.get(k)}
+  yield
   const spots=[...lampSpots(t,Math.min(.95,.6*h*d)),...shelterSpots(t,shelterShare(h,d))]
   yield
   for(const s of yield* wallSteps(t,inside,distance,[],Math.round(7*h*d)))spots.push({...s,y:t.height(s.x+s.nx*.6,s.z+s.nz*.6)})
@@ -54,7 +63,9 @@ export function* posters(t,distance,inside,now=Date.now()){
     uv.push(u0,v0,u1,v0,u0,v1,u1,v1)
     index.push(n,n+1,n+2,n+2,n+1,n+3)
   }
+  yield
   for(const s of placed){
+    if(late())yield
     const from=pos.length/3
     for(const q of quadsOf(s))quad(q,cellUv(s.cell))
     if(s.thing&&!s.thing.plate)s.thing.plate={from,count:pos.length/3-from}
@@ -80,6 +91,7 @@ export function* posters(t,distance,inside,now=Date.now()){
     const g=group(t.g,b.x,y,b.z,b.a),rope=b.span/2-f.w/2
     for(const k of [1,-1])for(const v of [f.y+.05,f.y+f.h-.05])box(g,0x2a2a2a,k*(f.w/2+rope/2),v,0,rope,.025,.025)
   }
+  yield* posterPictures()
   const geo=new T.BufferGeometry()
   geo.setAttribute('position',new T.Float32BufferAttribute(pos,3))
   geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2))

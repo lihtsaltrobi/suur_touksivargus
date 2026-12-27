@@ -76,6 +76,7 @@ function* stepped(t){
 // there as well (a line that is a key of the streets under the houses). An Old Town house (its functions) stays on the page.
 export function* houseData(t,{up,ratios}){
   const data={season:season.season,churches:churchesOf(t)}
+  if(late())yield
   for(const key of ['x','z','ways','reach','forks','areas','grades','grid','lie','ponds','decks','crossings','fine','fineOf','fineFor','fineBy','kinds','fronts','housing','addresses','gates'])data[key]=t[key]
   if(t.medians)data.medians={islands:t.medians.islands}
   data.places=(t.places||[]).map(({x,z,kind,shop,type,sign,r})=>({x,z,kind,shop,type,sign,r}))

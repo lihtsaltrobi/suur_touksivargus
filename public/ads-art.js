@@ -3,6 +3,8 @@
 // B1617: the atlas is twice as tall: the boards' wide cells at the top, below them the upright cells of the city-light
 // boxes, the advertising columns and the wall banners (tall in ads-rules.js).
 import {ads,tall} from './ads-rules.js'
+import {late,finish} from './build-steps.js'
+import {dry} from './paper.js'
 
 export const cols=5,rows=16,side=2048,high=4096,cw=Math.floor(side/cols),ch=170
 export const tallCols=10,tallRows=4,tw=Math.floor(side/tallCols),th=300,tallTop=rows*ch
@@ -293,11 +295,12 @@ export function paintTall(c,q,x,y,w,h){
 // seen from the street, where that is still as sharp as the screen shows it. The texture coordinates are fractions of
 // the layout, so they stay as they are.
 export const scale=.75
-export function paintAtlas(canvas){
+export const paintAtlas=canvas=>finish(atlasPainting(canvas))
+export function* atlasPainting(canvas){ // B1982: a picture or a few a step
   canvas.width=side*scale;canvas.height=high*scale
   const c=canvas.getContext('2d');c.scale(scale,scale)
   c.fillStyle='#2b3442';c.fillRect(0,0,side,high)
-  for(const q of ads)paintAd(c,q,q.id%cols*cw,Math.floor(q.id/cols)*ch,cw,ch)
-  for(const q of tall)paintTall(c,q,q.tallId%tallCols*tw,tallTop+Math.floor(q.tallId/tallCols)*th,tw,th)
+  for(const q of ads){paintAd(c,q,q.id%cols*cw,Math.floor(q.id/cols)*ch,cw,ch);dry(c);if(late())yield}
+  for(const q of tall){paintTall(c,q,q.tallId%tallCols*tw,tallTop+Math.floor(q.tallId/tallCols)*th,tw,th);dry(c);if(late())yield}
   return canvas
 }

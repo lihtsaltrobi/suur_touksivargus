@@ -12,25 +12,33 @@
 import {T,group,box,cyl,orb,litLevel} from './art.js'
 import {labelsAt} from './areas.js'
 import {ads,adAt,squareOf,tagsOf,hash,FRAMES} from './ads-rules.js'
-import {cellUv,tallUv,paintAtlas,cols,cw,ch,side,high,pad} from './ads-art.js'
+import {cellUv,tallUv,paintAtlas,atlasPainting,cols,cw,ch,side,high,pad} from './ads-art.js'
 import {post,slab,toWorld} from './props-rules.js'
 import {place} from './street-model.js' // B1825
 import {thing,stand} from './thing-rules.js'
 import {siteSteps,kinds} from './ad-sites-rules.js'
 import {crownsOf,hidden,viewsAlong} from './ad-view-rules.js'
 import {quadsOf,heat,density,shelterShare,panel,formats as posterFormats} from './posters-rules.js'
-import {paper,brief} from './paper.js'
+import {paper,brief,lettered} from './paper.js'
+import {late} from './build-steps.js'
 import {anyNear} from './shapes.js'
 
 export const adClock={value:0}
 let material=null
 const f1=v=>v.toFixed(1)
-function shared(){
+// B1982: the pictures, once a session: painted in steps before the first tile that shows them.
+function* adPictures(){
+  if(material)return
+  const canvas=paper();yield* atlasPainting(canvas);yield
+  shared(canvas);yield
+}
+function shared(canvas){
   if(material)return material
-  const canvas=paintAtlas(paper()),again=()=>paintAtlas(canvas)
+  canvas||=paintAtlas(paper())
+  const again=()=>paintAtlas(canvas)
   const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;brief([map],again) // B1982
   // Painted at once with whatever font there is, again when the bundled one is ready.
-  document.fonts?.ready.then(()=>{again();map.needsUpdate=true})
+  lettered(()=>{again();map.needsUpdate=true})
   // B1748: the pictures lie a centimetre before their frames, less than a step of the depth buffer from some 90 m on:
   // pulled a few steps forward (as the shop signs are) they stay in front at any distance, and lie flat close by.
   material=new T.MeshStandardMaterial({map,roughness:.78,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-4})
@@ -169,15 +177,18 @@ export function* adBoards(t,clearVerge,distance,inside){
     const places=new Map(),tagsAt=(x,z)=>{const k=squareOf(x,z).join();if(!places.has(k))places.set(k,tagsOf(labelsAt(t.areas||[],x,z)));return places.get(k)}
     const where=tagsAt(t.x,t.z),more=yield* siteSteps(t,{clearVerge,distance,inside,tagsAt,share:shelterShare(heat(Date.now()),density(where))})
     yield
-    for(const s of more)build(t,g,s)
+    for(const s of more){if(late())yield;build(t,g,s)}
     t.ads=[...boards,...more]
   }
   if(!g.count)return
+  yield* adPictures()
+  if(late())yield
   const geo=new T.BufferGeometry()
   geo.setAttribute('position',new T.Float32BufferAttribute(g.pos,3))
   geo.setAttribute('uv',new T.Float32BufferAttribute(g.uv,2))
   geo.setAttribute('adFx',new T.Float32BufferAttribute(g.fx,3))
   geo.setAttribute('adCycle',new T.Float32BufferAttribute(g.cyc,4))
+  if(late())yield
   geo.setIndex(g.index);geo.computeVertexNormals();geo.computeBoundingSphere()
   const mesh=new T.Mesh(geo,shared());mesh.name='Reklaamid'
   mesh.receiveShadow=true

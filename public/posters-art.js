@@ -1,6 +1,8 @@
 // B1480: the election posters (posters-rules.js) painted once into one shared atlas: made-up candidates as simple flat
 // busts in front of their party's colour, the party's own posters and the street banners. Drawn shapes and text only,
 // no images and no real likeness. Every poster of every tile samples its cell of this one canvas.
+import {late,finish} from './build-steps.js'
+import {dry} from './paper.js'
 import {designs,banners,sideOf,logos} from './posters-rules.js'
 import {drawLogo} from './plugins/touksiliit/logo.js'
 
@@ -225,14 +227,16 @@ export function paintBanner(c,q,x,y){
 // B1706: painted at three quarters of the layout's pixels (1536², 12 MB with mipmaps instead of 21), still about
 // 300 px a metre on a poster; the texture coordinates are fractions of the layout.
 export const scale=.75
-export function paintPosters(canvas){
+export const paintPosters=canvas=>finish(postersPainting(canvas))
+export function* postersPainting(canvas){ // B1982: a picture or a few a step
   canvas.width=canvas.height=side*scale
   const c=canvas.getContext('2d');c.scale(scale,scale)
   c.fillStyle='#2b3442';c.fillRect(0,0,side,side)
   for(const q of designs){
     paintPoster(c,q,q.id%cols*cw,Math.floor(q.id/cols)*ch)
+    dry(c);if(late())yield
     if(q.vandal)paintPoster(c,q,q.vandalCell%cols*cw,Math.floor(q.vandalCell/cols)*ch,q.vandal)
   }
-  for(const q of banners)paintBanner(c,q,q.id%2*bw,top+Math.floor(q.id/2)*bh)
+  for(const q of banners){paintBanner(c,q,q.id%2*bw,top+Math.floor(q.id/2)*bh);dry(c);if(late())yield}
   return canvas
 }

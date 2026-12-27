@@ -40,7 +40,7 @@ import {facades} from './facades.js'
 import {unpack as unpackWater} from './water-level-rules.js'
 import {oldTown} from './oldtown.js'
 import {kits as facadeKits} from './facade-kits.js'
-import {signQuads,signRatios} from './shop-signs.js'
+import {signQuads,signRatios,signAtlas} from './shop-signs.js'
 import {dress,houseData,layHouses,hangHouses,sendable} from './house-job-rules.js'
 import {kinds,inOldTown,oldTile,unpack,lift} from './oldtown-rules.js'
 import * as model from './citymodel.js'
@@ -153,6 +153,7 @@ function* housesOf(t,streets){
     if(openHouse(t,b)&&!dropped(t,b,streets,true))t.openParks.push(b) // B2009
     return false
   }
+  yield* signAtlas() // B1982: once a session
   const data=yield* houseData(t,{up,ratios:signRatios()}),work=sendable(data)?yield* houseWork(data):{done:true}
   while(!work.done&&performance.now()<work.late)yield 'wait'
   const laid=work.data||(yield* layHouses(data,t))
