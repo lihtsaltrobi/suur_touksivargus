@@ -15,14 +15,16 @@ const pixels=readback()
 let gl=null,last=-1,at=[],wide=0,high=0,drawnWith=1
 // B1582: the buffers and the fence belonged to the graphics the browser took away.
 onSetup(()=>canvas.addEventListener('webglcontextrestored',()=>{gl=null;pixels.forget()}))
+// B1982: what was copied is taken before a picture is drawn, not after: Chrome's graphics process answers only once it has gone
+// through all it was sent (readback.js), and right after the drawing that is a whole picture more.
+onFrame(1,()=>{
+  const bytes=pixels.busy&&pixels.take()
+  if(bytes){v.luma=bare(luma(bytes),drawnWith);v.reads++}
+})
 onDrawn(500,()=>{
   if(v.off||!canvas)return
   if(!gl&&!(gl=surface(renderer))){v.off='no WebGL2';return}
-  if(pixels.busy){
-    const bytes=pixels.take()
-    if(bytes){v.luma=bare(luma(bytes),drawnWith);v.reads++}
-    return
-  }
+  if(pixels.busy)return
   const now=performance.now()
   if(now-last<(G.halved?1000:200))return // B1982: there reading has waited 100 to 300 ms for the graphics now and then
   const w=gl.drawingBufferWidth,h=gl.drawingBufferHeight

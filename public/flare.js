@@ -14,6 +14,10 @@ const way=new T.Vector3(),eye=new T.Vector3()
 const pixels=readback(),patch=[[0,0,6,6]]
 let spots=[],gl=null,last=-1
 if(layer)spots=pieces.map(q=>{const i=document.createElement('i');i.style.background=`radial-gradient(circle,rgba(${q.color},1) 0%,rgba(${q.color},.35) 35%,rgba(${q.color},0) 70%)`;layer.append(i);return i})
+onFrame(1,()=>{ // B1982: before the drawing, as exposure.js
+  const bytes=pixels.busy&&pixels.take()
+  if(bytes){v.seen=seenIn(bytes);v.reads++}
+})
 onFrame(522,dt=>{
   if(!layer)return
   const day=p.room==='city'?daylightAt(G.minutes):0,s=sunDisc(G.minutes)
@@ -35,11 +39,7 @@ onSetup(()=>renderer.domElement.addEventListener('webglcontextrestored',()=>{gl=
 onDrawn(510,()=>{
   if(v.off||!v.sun||!inView(v.sun))return
   if(!gl&&!(gl=surface(renderer))){v.off='no WebGL2';return}
-  if(pixels.busy){
-    const bytes=pixels.take()
-    if(bytes){v.seen=seenIn(bytes);v.reads++}
-    return
-  }
+  if(pixels.busy)return
   const now=performance.now()
   if(now-last<(G.halved?500:100))return // B1982
   const w=gl.drawingBufferWidth,h=gl.drawingBufferHeight,x=Math.round((v.sun.x+1)/2*w)-3,y=Math.round((v.sun.y+1)/2*h)-3

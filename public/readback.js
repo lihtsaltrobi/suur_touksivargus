@@ -6,16 +6,67 @@ import {isWebGPU} from './renderer-rules.js'
 // computer). So the fence's state is asked, which Chrome has at hand, instead of a wait of no length; the bytes are
 // taken in the frame after the one that saw it passed; and two buffers take turns, so none is written in the frame that
 // read it. Each is made just before it is first written: making one counts as writing it.
+// B1982: newer Chrome (159; 148 did not) has no copy at hand any more: each such read waits until its graphics process has gone through all it
+// was sent, 6 to 17 ms and up to 70 at full graphics, some five times a second. There a worker (readback-worker.js) reads small
+// pictures of the screen instead, which cost the game 0.3 ms and give the same bytes. Whichever way turns out slow gives place to the other, once.
 // B1676: under WebGPU the same from the canvas's picture, which is still this frame's until the task ends.
 const spare=()=>({name:null,size:0})
 export function readback(){
   let on=null
-  const by=renderer=>on??=isWebGPU(renderer)?onWebGPU():onWebGL()
+  const by=renderer=>on??=isWebGPU(renderer)?onWebGPU():either([beside,onWebGL],inChromium())
   return {
     get busy(){return !!on?.busy},
     forget(){on?.forget()},
     take(){return on?.take()??null},
     copy(renderer,patches){return by(renderer).copy(renderer,patches)}
+  }
+}
+// Whether the browser is built on Chromium: only there are pictures of the canvas known to be made without a wait.
+const inChromium=()=>!!globalThis.navigator?.userAgentData?.brands?.some(b=>b.brand==='Chromium')&&typeof Worker!=='undefined'&&typeof createImageBitmap!=='undefined'&&typeof OffscreenCanvas!=='undefined'
+// The first of ways when first says so, else the second alone. A way that has held the game for SLOW ms in OFTEN of its reads, or is
+// broken, is left for the other one; the second is kept whatever it does.
+export const SLOW=4,OFTEN=3
+export function either(ways,first,clock=()=>performance.now()){
+  let i=first?0:1,on=ways[i](),slow=0
+  const timed=f=>{
+    const t=clock(),v=f()
+    if(clock()-t>=SLOW)slow++
+    if(i===0&&!on.busy&&(on.broken||slow>=OFTEN)){on.close?.();i=1;on=ways[1]()}
+    return v
+  }
+  return {
+    get way(){return i},
+    get busy(){if(on.broken)timed(()=>{});return on.busy},
+    forget(){on.forget()},
+    take(){return timed(()=>on.take())},
+    copy(renderer,patches){return timed(()=>on.copy(renderer,patches))}
+  }
+}
+// Pictures of the patches, made at once from the canvas just drawn and read by a worker.
+export function beside(make=()=>new Worker(new URL('./readback-worker.js',import.meta.url),{type:'module'}),picture=(...a)=>createImageBitmap(...a)){
+  let worker=null,turn=0,waits=false,there=null,broken=false
+  const fail=()=>{broken=true;waits=false;there=null;turn++}
+  return {
+    get busy(){return waits},
+    get broken(){return broken},
+    forget(){waits=false;there=null;turn++},
+    close(){worker?.terminate();worker=null},
+    take(){if(!there)return null;const bytes=there;there=null;waits=false;return bytes},
+    copy(renderer,patches){
+      if(waits||broken||!patches.length||renderer.getRenderTarget()!==null)return false
+      const canvas=renderer.domElement,mine=++turn
+      try{
+        if(!worker){
+          worker=make();worker.onerror=fail
+          worker.onmessage=e=>{if(e.data.turn===turn&&waits)there=e.data.bytes}
+        }
+        waits=true
+        Promise.all(patches.map(([x,y,w,h])=>picture(canvas,x,canvas.height-y-h,w,h))).then(maps=>{
+          if(turn===mine&&worker)worker.postMessage({turn,maps},maps);else for(const b of maps)b.close()
+        }).catch(()=>{if(turn===mine)fail()})
+      }catch{fail();return false}
+      return true
+    }
   }
 }
 // A copied row starts at a multiple of 256 bytes, so a patch of 6 pixels takes one such row for each of its own.
@@ -51,7 +102,7 @@ export function onWebGPU(){
     }
   }
 }
-function onWebGL(){
+export function onWebGL(){
   let gl=null,buffers=[spare(),spare()],turn=0,fence=null,passed=false,bytes=null
   return {
     get busy(){return !!fence},

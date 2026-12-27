@@ -22,7 +22,7 @@ export const worker=words(everywhere+` self postMessage onmessage location Offsc
 export const node=words(everywhere+` process Buffer setImmediate clearImmediate`)
 // Calls that send the function given to them into the page.
 export const inPage=words(`evaluate evaluateHandle waitForFunction addInitScript $eval $$eval evaluateAll`)
-export const workers=words(`public/tile-worker.js`)
+export const workers=words(`public/tile-worker.js public/readback-worker.js`)
 // Scripts of dev/ that a page loads: they stand beside the game's own files there.
 export const pages=words(`dev/cover-ink.js dev/cover-shots.mjs dev/debug.js dev/debug-rules.js dev/film/cast.js dev/film/score.js dev/film/shots.js dev/film/sound.js dev/film/stage.js dev/film/ptk/01-kaadrid.js dev/trailer-cards.js dev/trailer-page.js dev/trailer-shots.mjs dev/trailer-sound.js`)
 // Scripts of Node that keep functions for the page in a list, as text or for another file: a name of either will do there.
