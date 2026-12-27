@@ -6,6 +6,8 @@ import {gunzipSync} from 'node:zlib'
 import {keep,boxOf,pieces,stack,within,tone,RED_ROOF,palette,townSpires,landmarks,churchSpire,encode,decode,pick,budget,tileKey,tileOf,
   COLOUR,PITCHED,OLD,BLIND,ROOF,roofOf,townBlock,standing,haze,zone,share,turn,viewOf,over,TURN,JUMP,TAKES,unsmooth,squeeze,thick,HAZE,SQUEEZE,windowDensity,glsl,DATUM,regions,inRegion,LONGEST,TALLEST,REPICK,NEAREST,standingTiles,stands,MASK,CELL,SEAM,seam,FINE,fineGround,groundIndex,COVER,coverOf,GROUND_STEP} from '../public/skyline-rules.js'
 import {inOldTown} from '../public/oldtown-rules.js'
+import {begin} from '../public/build-steps.js'
+import {picking,standingUp} from '../public/skyline-rules.js'
 
 const near=(a,b,e=1e-6)=>Math.abs(a-b)<=e
 const rect=(x,z,w,d,a=0)=>{const c=Math.cos(a),s=Math.sin(a),p=[[-w/2,-d/2],[w/2,-d/2],[w/2,d/2],[-w/2,d/2]].map(([u,v])=>[x+u*c-v*s,z+u*s+v*c]);return [...p,p[0]]}
@@ -363,4 +365,17 @@ test('B1963: the bay comes into the far sea\'s haze by and by, and is as hazy as
   let last=0;for(let y=.3;y>15/from;y-=.003){const h=bayHaze(15/y,300,365);assert.ok(h>=last-1e-9&&h-last<seaHaze(365)/6,(15/y).toFixed(0)+' m '+(h-last).toFixed(3));last=h}
   assert.equal(bayHaze(80,300,365),0) // the waves close by keep their look
   for(const d of [30,60,90])assert.ok(ownHaze(d,90,200)<.1) // in rain the fog is gradual by itself
+})
+test('B1982: chosen and stood up in steps, the far town is the same as at once',()=>{
+  const n=6000,q=(k,m)=>(k*7919%m)-m/2,boxes={n,x:[],z:[],w:[],d:[],h:[],a:[],ground:[],tone:[]}
+  for(let k=0;k<n;k++){boxes.x.push(q(k,9973));boxes.z.push(q(k*3,9001));boxes.w.push(12+k%17);boxes.d.push(10+k%7);boxes.h.push(8+k%23);boxes.a.push(0);boxes.ground.push(0);boxes.tone.push(k%3?k%5:PITCHED|OLD)}
+  const data={boxes,spires:{n:2,x:[500,-900],z:[0,40],top:[60,80]}}
+  const at=job=>{let steps=1;for(;;){begin();const r=job.next();if(r.done)return {value:r.value,steps};steps++}}
+  for(const level of [0,2])for(const nearest of [0,240]){
+    const whole=pick(data,30,-60,level,nearest),bits=at(picking(data,30,-60,level,nearest))
+    assert.deepEqual(bits.value,whole);assert.ok(bits.steps>1)
+    const a=[],b=[],put=to=>(...v)=>to.push(v.join())
+    const count=standing(data,whole.boxes,30,-60,level,put(a)),r=at(standingUp(data,whole.boxes,30,-60,level,put(b)))
+    assert.equal(r.value,count);assert.ok(count>100);assert.deepEqual(b,a);assert.ok(r.steps>1)
+  }
 })

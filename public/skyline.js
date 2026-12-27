@@ -19,7 +19,8 @@ import {farShader} from './water-look-rules.js'
 import {noise,dither} from './fade-art.js'
 import {unpackFar,farOrder,FAR_TOWN} from './oldtown-far-rules.js'
 import {inOldTown} from './oldtown-rules.js'
-import {decode,pick,standing,budget,ownHouse,panes,RED,GLASS,GLASS_SHARE,ROCK,REPICK,palette,COLOUR,RED_ROOF,OLD,BLIND,glsl,zone,turn,viewOf,SQUEEZE,BLUE,BLUE_OVER,HAZE,WINDOW,windowDensity,standingTiles,MASK,ALOFT,SEAM,seam,FINE,fineGround,NEAREST,groundIndex,COVER} from './skyline-rules.js'
+import {begin} from './build-steps.js'
+import {decode,picking,standingUp,budget,ownHouse,panes,RED,GLASS,GLASS_SHARE,ROCK,REPICK,palette,COLOUR,RED_ROOF,OLD,BLIND,glsl,zone,turn,viewOf,SQUEEZE,BLUE,BLUE_OVER,HAZE,WINDOW,windowDensity,standingTiles,MASK,ALOFT,SEAM,seam,FINE,fineGround,NEAREST,groundIndex,COVER} from './skyline-rules.js'
 
 const F=v=>(+v).toFixed(4)
 const uniforms={skyNight:{value:0},skySnow:cover.snow,skyOrigin:{value:new T.Vector2()},skyRowsA:{value:new T.Vector4()},skyRowsB:{value:new T.Vector4()},skySeam:{value:new T.Vector2()},skyZone:{value:new T.Vector2(1e4,2e4)},skyFrom:{value:new T.Vector4()},skyTo:{value:new T.Vector4()},skyTurn:{value:1},fadeFrame:dither,skyGround:{value:budget(0).ground},waves,waterState,time:tide}
@@ -257,13 +258,16 @@ async function load(){
     data=decode(bytes)
   }catch(e){console.warn('skyline',e.message)}
 }
-// B1837: in three steps, a frame each while the player goes on; at once the first time and where the rules change.
+// B1837: in steps, a frame each; B1982: of a millisecond, and at once only where the player is somewhere else: the first time,
+// another tier and the old town's file coming in the middle of a drive held a frame up for 50 ms. What is written meanwhile
+// is a copy: the graphics card may be sent the arrays in any frame.
 let placing=null,taken=null // B1963: the boxes the old town's own houses stand for
 function place(aloft,now){
   placing=placed(aloft)
   do further();while(now&&placing)
 }
-const further=()=>{if(placing?.next().done)placing=null}
+const further=()=>{if(!placing)return;begin();if(placing.next().done)placing=null}
+let sheet=null // the copy: {e, roof, tint}
 function* placed(aloft){
   const level=G.quality||0,{windows:win,ground:reach}=budget(level)
   if(!boxes){
@@ -275,13 +279,13 @@ function* placed(aloft){
   Object.assign(at,{x:c.x,z:c.z,level,aloft})
   if(!oldAsked&&Math.hypot(c.x-FAR_TOWN.x,c.z-FAR_TOWN.z)<FAR_TOWN.reach)loadTown()
   const near=old&&Math.hypot(c.x-FAR_TOWN.x,c.z-FAR_TOWN.z)<FAR_TOWN.reach
-  if(old){old.userData.near=near;if(near){farOrder(old.userData.houses,c.x,c.z,old.geometry.index.array);old.geometry.index.needsUpdate=true}}
   if(near)taken??=data.boxes.tone.map((t,k)=>inOldTown(data.boxes.x[k],data.boxes.z[k])&&ownHouse(data.boxes,k)?1:0)
-  const chosen=pick(data,c.x,c.z,level,aloft?0:NEAREST,near?taken:null)
   yield
-  const e=boxes.instanceMatrix.array,roof=boxes.geometry.attributes.skyRoof.array,{x,z,w:W,d:D,a,h,ground,tone}=data.boxes
+  const chosen=yield* picking(data,c.x,c.z,level,aloft?0:NEAREST,near?taken:null)
+  yield
+  const {e,roof,tint}=sheet??={e:boxes.instanceMatrix.array.slice(),roof:boxes.geometry.attributes.skyRoof.array.slice(),tint:boxes.instanceColor.array.slice()},{x,z,w:W,d:D,a,h,ground,tone}=data.boxes
   let n=0
-  standing(data,chosen.boxes,c.x,c.z,level,(k,lo,hi,kind)=>{
+  yield* standingUp(data,chosen.boxes,c.x,c.z,level,(k,lo,hi,kind)=>{
     const cs=Math.cos(a[k]),sn=Math.sin(a[k]),o=n*16
     // The box's own x and z axes; a gable's ridge (x) runs along the longer side.
     let wx=cs*W[k],wz=sn*W[k],dx=-sn*D[k],dz=cs*D[k]
@@ -291,12 +295,15 @@ function* placed(aloft){
     e[o+8]=dx;e[o+9]=0;e[o+10]=dz;e[o+11]=0
     e[o+12]=x[k];e[o+13]=ground[k]+lo;e[o+14]=z[k];e[o+15]=1
     const t=tone[k]
-    colours[(t&COLOUR)%colours.length].toArray(boxes.instanceColor.array,n*3)
+    colours[(t&COLOUR)%colours.length].toArray(tint,n*3)
     // Read back in the shader: the roof's colour, then twice what it is: 0 a block with windows, 1 an old house, 2 no windows,
     // 3 a gable roof, 4 a point.
     roof[n]=(t&RED_ROOF?1:0)+2*(kind?2+kind:t&BLIND?2:t&OLD?1:0)
     n++
   })
+  yield
+  if(old){old.userData.near=near;if(near){farOrder(old.userData.houses,c.x,c.z,old.geometry.index.array);old.geometry.index.needsUpdate=true}}
+  boxes.instanceMatrix.array.set(e.subarray(0,n*16));boxes.geometry.attributes.skyRoof.array.set(roof.subarray(0,n));boxes.instanceColor.array.set(tint.subarray(0,n*3))
   boxes.count=n
   const s=data.spires,pe=points.instanceMatrix.array
   let m=0
@@ -335,8 +342,8 @@ onFrame(506,()=>{
   if(town.current(c.x,c.z)?.built)up=c.y-town.height(c.x,c.z) // over a missing tile it is as high as it was
   const aloft=up>(at.aloft?ALOFT*.75:ALOFT)
   const gone=Math.hypot(c.x-at.x,c.z-at.z)
-  if((G.quality||0)!==at.level||aloft!==at.aloft||gone>REPICK*3)place(aloft,true)
-  else if(gone>REPICK)place(aloft,false)
+  if(gone>REPICK*3)place(aloft,true)
+  else if((G.quality||0)!==at.level||aloft!==at.aloft||gone>REPICK)place(aloft,false)
   else further()
   boxes.visible=points.visible=boxes.count+points.count>0
   // The tiles of city.js that stand (round the player, or the debug flight): only there do these give way (B1879).

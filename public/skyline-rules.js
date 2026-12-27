@@ -5,6 +5,7 @@
 // tools/pack-skyline.mjs keeps and how it packs it (public/skyline.bin), which boxes stand now, the haze they stand
 // in, how their depth is squeezed behind the fog and how many windows are lit at night. skyline.js draws it.
 import {spires as oldSpires} from './oldtown-rules.js'
+import {late,finish} from './build-steps.js'
 
 export const CELL=300
 // The tile (city.js) a point belongs to.
@@ -243,9 +244,12 @@ export const NEAREST=240
 const BITS=65536
 let keys=new Float64Array(0)
 const room=n=>keys.length<n?keys=new Float64Array(n):keys
-export function pick({boxes,spires},x,z,level=0,nearest=NEAREST,taken=null){
+export const pick=(...a)=>finish(picking(...a))
+// B1982: in steps of a millisecond (build-steps.js), as standingUp() below.
+export function* picking({boxes,spires},x,z,level=0,nearest=NEAREST,taken=null){
   const {max,angle,far}=budget(level),chosen=[],key=room(boxes.n)
   for(let k=0;k<boxes.n;k++){
+    if(k%512===511&&late())yield
     if(taken?.[k])continue
     const dx=boxes.x[k]-x,dz=boxes.z[k]-z
     if(Math.abs(dx)>far||Math.abs(dz)>far)continue
@@ -257,10 +261,12 @@ export function pick({boxes,spires},x,z,level=0,nearest=NEAREST,taken=null){
   }
   let list=chosen
   if(chosen.length>max){
+    yield
     const order=key.subarray(0,chosen.length).sort();list=[]
     for(let i=order.length-1;list.length<max;i--)list.push(order[i]%BITS)
   }
   const tops=[]
+  yield
   for(let k=0;k<spires.n;k++){
     const d=Math.hypot(spires.x[k]-x,spires.z[k]-z)
     if(d<=far*1.5&&d>=nearest&&spires.top[k]/Math.max(d,1)>=angle*.5)tops.push(k)
@@ -342,17 +348,21 @@ export const REPICK=120
 // ground, kind 0 a box, 1 a gable roof, 2 a point. The nearest get the roofs there are; one too low to see at its
 // distance is not drawn and its house stands half way up to the ridge. Returns how many were put.
 export const ROOF_ANGLE=.0012
-export function standing({boxes},list,x,z,level,put){
+export const standing=(...a)=>finish(standingUp(...a))
+export function* standingUp({boxes},list,x,z,level,put){
   const {max,roofs}=budget(level),many=Math.min(max,list.length),near=room(many).subarray(0,many),tops=new Array(many)
   for(let i=0;i<many;i++){const k=list[i],dx=boxes.x[k]-x,dz=boxes.z[k]-z;near[i]=Math.round(Math.sqrt(dx*dx+dz*dz)*1e3)*BITS+k}
+  yield
   near.sort() // the nearest first
   let n=0,on=0
   for(let i=0;i<many;i++){
+    if(i%128===127&&late())yield
     const k=near[i]%BITS,dist=Math.floor(near[i]/BITS)/1e3,roof=boxes.tone[k]&PITCHED?roofOf({w:boxes.w[k],d:boxes.d[k],h:boxes.h[k],tone:boxes.tone[k]}):null
     if(roof){roof.on=on<roofs&&roof.rise>=ROOF_ANGLE*dist;if(roof.on)on++}
     tops[i]=roof
   }
   for(let i=many-1;i>=0;i--){
+    if(i%128===127&&late())yield
     const k=near[i]%BITS,roof=tops[i],h=boxes.h[k]
     put(k,0,!roof?h:roof.on?roof.eaves:roof.eaves+roof.rise/2,0);n++
     if(roof?.on){put(k,roof.eaves,h,roof.point?2:1);n++}
