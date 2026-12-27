@@ -93,10 +93,10 @@ export const rounds=(work,asks)=>workers?.includes(work.w)&&asks.length?finish(a
 // B1982: the joined meshes of the Christmas market (market-mesh-rules.js), its models and people in parts.
 export const market=(job,parts)=>asking('market',job,20000,parts)
 // B1982: the side of a tile's streets (street-side-job.js). What names a street goes in the last message, where it is that street.
-// Off: on the Xbox it saved nothing (27.12: 42.3 pictures a second with it, 42.8 without, and more long pictures): in a drive there
-// is always a next tile to build, so the page's time went there. On this side it is a third of a tile's time and heap. To
-// measure it again: (await import('./tile-pool.js')).sideJobs.on=true, for the tiles built from then on.
-export const sideJobs={on:false}
+// In a browser a drive's pictures take 2 to 10 % less script with it, as a computer and as a phone, and leave some 15 % less garbage
+// (27.12, three drives each, in turns). On the Xbox it saved nothing, with more long pictures: 42.3 a second with it, 42.8 without.
+// To measure it: (await import('./tile-pool.js')).sideJobs.on=true or false, for the tiles built from then on.
+export const sideJobs={on:!/xbox/i.test(globalThis.navigator?.userAgent||'')}
 export const sides=job=>asking('sides',job,20000,[['solids','blocks','around','details','stone'],['loose','models','props','held','addresses','plates','cover']])
 // B1982: a car's body with its dents (dent-shape-rules.js).
 export const dents=job=>asking('dents',job,8000)

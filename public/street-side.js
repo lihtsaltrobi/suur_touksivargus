@@ -1,6 +1,6 @@
 // B1982: the side of a tile's streets: the name signs, the traffic signs, the verges with their trees, the lamps, stops, adverts,
 // posters, bins, cabinets, the yards' stories, the shadows under things, the decals and the leaves. All of it is choosing places
-// and laying corners, a third of what a tile's build took of the page's thread, so a tile worker can do it (tile-pool.js sideJobs, off for now): the same steps
+// and laying corners, a third of what a tile's build took of the page's thread, so a tile worker can do it (tile-pool.js sideJobs, off on the Xbox): the same steps
 // (sides()) on a copy of the tile, merged there too (street-side-job.js). What comes back are finished lists of numbers and the
 // things in the street; hung() makes the meshes of them. Without a worker, or on ground only the page knows, the page takes the
 // steps itself. The words and pictures are painted on the page either way (hung.js).

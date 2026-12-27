@@ -98,7 +98,8 @@ async function built(worker){
   return t
 }
 test('B1982 the switch is off: no worker is asked, and the page makes the same',async()=>{
-  assert.equal(sideJobs.on,false)
+  assert.equal(sideJobs.on,true,'on in a browser, off on the Xbox')
+  sideJobs.on=false
   const before=jobs,t=tile(),q=ask(t);for(const v of streetSide(t,q))assert.notEqual(v,'wait')
   assert.equal(jobs,before);assert.equal(t.sidedBy,'page')
   finish(batching(t.g,100,(x,z)=>terrain(t,x,z)));const a=told(t)
