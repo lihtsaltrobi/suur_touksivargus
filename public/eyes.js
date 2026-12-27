@@ -7,6 +7,7 @@ import {towards,step,share,setHead} from './head-turn-rules.js'
 import {grudgeOf} from './grudge.js'
 import {walkerFace,playerFace} from './faces.js'
 import {G,onFrame,testApi,p,w,town,camera,playerOf} from './game.js'
+import {close as nearby} from './near-ones.js' // B1982
 
 const near=28,talkReach=4
 let blinking=0,partner=null // partner: the walker who talks with this player
@@ -50,7 +51,7 @@ onFrame(511,dt=>{
   }
   if(w.game||p.room!=='city')return
   const me=G.actors.get('me');let talker=null
-  for(const rec of town.about.walkers){
+  for(const rec of nearby().walkers){
     const {actor,id}=rec,eyes=actor.userData.eyes
     if(!eyes)continue
     if(!actor.visible||Math.abs(actor.position.x-camera.position.x)>near||Math.abs(actor.position.z-camera.position.z)>near){eyes.lids.visible=false;continue}

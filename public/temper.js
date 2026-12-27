@@ -3,6 +3,7 @@
 // 480), a feeling shows in its pose, a cheerful walker meeting the player's eye waves and greets, and one that has
 // to squeeze past a player standing still speaks to the player by its temper.
 import {G,town,w,p,onFrame,testApi} from './game.js'
+import {close as nearby} from './near-ones.js' // B1982
 import {bubble} from './valka.js'
 import {grudgeOf} from './grudge.js'
 import {temper,meeting,stirred,last,line,pose,lines,greetAgain,wayAgain,greetNear,squeeze,still,crowd,paced} from './temper-rules.js'
@@ -28,7 +29,7 @@ onFrame(481,dt=>{
   if(w.game)return
   const now=G.elapsed,city=p.room==='city'&&!p.ride&&Number.isFinite(p.x)
   if(city){speed=was?paced(speed,Math.hypot(p.x-was.x,p.z-was.z),dt):0;was={x:p.x,z:p.z}}else was=null
-  for(const o of town.about.walkers){
+  for(const o of nearby().walkers){
     if(!o.actor.visible||o.talking)continue
     const v=o.actor.position
     const near=city&&Math.abs(v.x-p.x)<greetNear&&Math.abs(v.z-p.z)<greetNear

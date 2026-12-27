@@ -29,6 +29,7 @@ import {holding,checkLanding,sincePlaced} from './resume.js'
 import {freeLanding} from './resume-spot.js'
 import {loading} from './loading.js'
 import {G,onFrame,onKey,ask,onPrompt,testApi,p,w,net,town,ui,slope,acts,copter,pad,distance,floor,roof,down,cab,cover,phoneApp} from './game.js'
+import {close as nearOnes} from './near-ones.js' // B1982
 import {aiming,tiltTo} from './weapons-play.js'
 import {carry,dismount,rammedBy,ride,touchdown,vehicleSolids} from './rides.js'
 import {height,probe} from './airborne.js' // B1996
@@ -130,7 +131,7 @@ export function contacts(){
   if(p.ride||p.seat||down()||G.push||aboard||climbing)return
   // Ambient traffic is simulated locally. The player's fall then travels
   // through the normal player snapshot, just like a fall from a roof.
-  for(const {actor,type,stolen,speed,pursuit} of town.about.cars){
+  for(const {actor,type,stolen,speed,pursuit} of nearOnes().cars){
     if(stolen||Math.abs(actor.position.x-p.x)>3)continue
     if(distance(actor.position)>3)continue
     const impact=contact({...actor.position,a:actor.rotation.y,ride:type,speed:pursuit?7:speed},p)
@@ -526,7 +527,7 @@ export function spacePeople(){
   for(const chase of chases.values())for(const o of chase.officers)if(distance(o.position)<65)others.push(o.position)
   const people=[]
   for(const o of G.officers)if(distance(o.position)<65)people.push(o.position)
-  for(const {actor,id} of town.about.walkers)
+  for(const {actor,id} of nearOnes().walkers)
     if(Math.abs(actor.position.x-p.x)<65&&!reactions.has(id)&&distance(actor.position)<65)people.push(actor.position)
   const free=(q,r=.3)=>(x,z)=>G.walls.some(b=>b.h>q.y+.32&&inside(b,x,z,r)&&roof(b,x,z)>q.y+.32)||G.props.some(b=>b.h>q.y+.32&&inside(b,x,z,r))
   if(!p.ride&&!p.seat&&!down()){
@@ -534,7 +535,7 @@ export function spacePeople(){
     for(const q of others)separate(p,q,blocked,net.id<q.id?-1:1)
     // B1554: a passer-by reeling from a blow and the local characters (local-npcs.js) do not step aside,
     // so the player stops against them instead of walking through.
-    if(reactions.size)for(const {actor,id} of town.about.walkers)if(reactions.has(id)&&actor.visible&&distance(actor.position)<3)separate(p,actor.position,blocked)
+    if(reactions.size)for(const {actor,id} of nearOnes().walkers)if(reactions.has(id)&&actor.visible&&distance(actor.position)<3)separate(p,actor.position,blocked)
     for(const o of standing(p.x,p.z,3))if(!o.actor.carried&&distance(o.actor.position)<3)separate(p,o.actor.position,blocked)
     others.push(p)
   }

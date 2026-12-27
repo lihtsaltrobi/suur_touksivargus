@@ -40,6 +40,7 @@ import {turnedSamples} from './pieces.js'
 import {patience} from './patient-rules.js'
 import {isWebGPU} from './renderer-rules.js'
 import {G,onFrame,onEvent,onSetup,scene,renderer,ask,onPrompt,p,w,net,town,outside,camera,ui,wreck,cab,slope,acts,distance,floor,down,stats,seats,talk,deed} from './game.js'
+import {close as nearOnes} from './near-ones.js' // B1982
 import {fuelBlast} from './weapons-play.js'
 import {knock,tell} from './things.js'
 import {tumble,meetable} from './topple.js' // B1997
@@ -448,13 +449,14 @@ const near=(o,p,d)=>distance(o,p)<d
 // rolling on without them (B1809, rollaway.js).
 export function around(p,peace){
   const traffic=[],walkers=[]
-  // B1982: those on the map (traffic-turns.js), not all of the tiles': the others wait far away.
-  for(const car of town.about.cars){
+  // B1982: those on the map (traffic-turns.js), not all of the tiles': the others wait far away. By the player only those near.
+  const about=Math.abs(p.x-me().x)<50&&Math.abs(p.z-me().z)<50?nearOnes():town.about
+  for(const car of about.cars){
     const {actor,type,stolen}=car
     if(stolen||Math.abs(actor.position.x-p.x)>=10||Math.abs(actor.position.z-p.z)>=10)continue // B1732: most of them, before anything is measured
     if(near(actor.position,p,10))traffic.push({type,...actor.position,a:actor.rotation.y,speed:car.crash?0:car.speed||0,car}) // B1147: car, to shove it
   }
-  for(const o of town.about.walkers){
+  for(const o of about.walkers){
     const at=talk.where(o) // B1811: one who stopped (talk.js) is hit where they stand
     if(Math.abs(at.x-p.x)>=9||Math.abs(at.z-p.z)>=9)continue // B1982: as for the cars
     const {actor,id}=o
@@ -607,7 +609,7 @@ export function vehicleSolids(){
   for(const v of G.rides)if(Math.abs(v.x-p.x)<16&&Math.abs(v.z-p.z)<16)add(v.x,parked.get(v.id)?.position.y??floor(v.x,v.z),v.z,shapeType(v.type,v.taxi,v.color),v.a,undefined,'ride:'+v.id)
   for(const q of w.others)if(q.ride&&distance(q)<30)add(q.x,q.y,q.z,shapeType(q.ride,q.cab,q.color),q.a,undefined,'player:'+q.id)
   for(const [,{o,r}] of G.rolled)if(distance(o.position)<16)add(o.position.x,o.position.y,o.position.z,shapeType(r.type,r.taxi,r.color),o.rotation.y,undefined,'ride:'+r.id) // B1809
-  for(const {actor,type,stolen,taxi,color} of town.about.cars){
+  for(const {actor,type,stolen,taxi,color} of nearOnes().cars){
     if(stolen||Math.abs(actor.position.x-p.x)>16)continue
     if(distance(actor.position)<16)add(actor.position.x,actor.position.y,actor.position.z,shapeType(type,taxi,color),actor.rotation.y,undefined,actor)
   }

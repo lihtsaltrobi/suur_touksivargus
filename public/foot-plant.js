@@ -2,6 +2,7 @@
 // the players after sync.js has posed them, the walkers of the street after road-art.js has. Nothing is sent: every
 // screen works it out from the ground.
 import {G,onFrame,p,w,net,town,camera,floor,testApi,playerOf} from './game.js'
+import {close as nearby} from './near-ones.js' // B1982
 import {footAt,plant,upright,stepAt} from './foot-plant-rules.js'
 import {fallen} from './bodies.js'
 import {treadAt} from './linnahall-rules.js'
@@ -36,7 +37,7 @@ onFrame(474,()=>{
     const r=stand(o.body.userData.joints,o.position.x,o.position.y,o.position.z,o.rotation.y+(o.match?.on?o.body.rotation.y:0),o.match?.on)
     if(r){o.body.position.y=-r.drop;if(id==='me')mine=r}
   }
-  for(const rec of town.about.walkers){
+  for(const rec of nearby().walkers){
     const o=rec.actor
     if(!o?.visible||rec.mount||o.position.distanceTo(camera.position)>near)continue
     const r=stand(o.userData.joints,o.position.x,o.position.y,o.position.z,o.rotation.y)

@@ -11,6 +11,7 @@ import {texture} from './lamps.js'
 import {now} from './season.js'
 import {today} from './weather.js'
 import {G,onFrame,onSetup,testApi,p,w,town,scene,camera,playerOf} from './game.js'
+import {close as nearby} from './near-ones.js' // B1982
 
 const near=45,walkers=new Map(),clock={value:0},m4=new T.Matrix4(),up=new T.Vector3(),side=new T.Vector3(),ahead=new T.Vector3()
 let mesh=null,born=null,next=0,laid=0
@@ -80,7 +81,7 @@ onFrame(474,dt=>{
     if(!q||q.ride||q.seat||q.bus||q.swimming||q.heli||q.boat||o.pose||!close(o)||id==='me'&&!G.grounded)continue
     tread(id,o,dt)
   }
-  for(const {actor,id} of town.about.walkers)if(actor.visible&&close(actor))tread('w'+id,actor,dt,.08)
+  for(const {actor,id} of nearby().walkers)if(actor.visible&&close(actor))tread('w'+id,actor,dt,.08)
   for(const [id,s] of walkers)if(s.frame!==G.elapsed)walkers.delete(id)
 })
 testApi({surface:{at:surfaceAt,get kind(){return ground.kind},get prints(){return laid},get shown(){return mesh?.count}}})

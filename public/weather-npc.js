@@ -22,6 +22,7 @@ import {forecast,weatherPeriod} from './weather.js'
 import {live,moodAt,density,shift,react,flip,benchUse,offView,sledgeLoop,frac,canopy} from './weather-npc-rules.js'
 import {fall as goDown,awayFrom} from './falls.js' // B1810
 import {onFrame,testApi,w,p,net,town,outside,camera,floor} from './game.js'
+import {close as nearby} from './near-ones.js' // B1982
 
 const near=70,benchNear=55,mostOnBenches=8,way=new T.Vector3()
 let sampled=-Infinity,run=null
@@ -217,6 +218,7 @@ function sledges(t){
   }
 }
 
+const TURNS=8;let turn=0
 onFrame(97,dt=>{
   if(run){pinned.seconds=run.at;run.at+=dt*run.rate}
   const seconds=citySeconds(net.now(),net.epoch)
@@ -234,10 +236,15 @@ onFrame(97,dt=>{
   }
   if(p.room!=='city'||!town?.tiles)return
   const px=p.x,pz=p.z,step=Math.min(dt,.1)
-  for(const o of town.about.walkers){
-    if(o.on===false||!o.actor.visible){if(o.weather?.umbrella)o.weather.umbrella.hand.visible=false;continue}
+  // B1982: those near by each time, the others by turns: from afar an umbrella simply is there, and what the weather asks of
+  // them changes twice a second.
+  const dressed=(o,step)=>{
+    if(o.on===false||!o.actor.visible){if(o.weather?.umbrella)o.weather.umbrella.hand.visible=false;return}
     dress(o,step,px,pz)
   }
+  for(const o of nearby().walkers)dressed(o,step)
+  const all=town.about.walkers
+  for(let i=turn=(turn+1)%TURNS;i<all.length;i+=TURNS)dressed(all[i],0) // 0: for one near by its time has passed above
   if(live.version!==benches.version){benches.version=live.version;benches()}
   sledges(net.now()/1000)
 },{turn:true,between(){if(p.room==='city'&&town?.tiles)sledges(net.now()/1000)}})

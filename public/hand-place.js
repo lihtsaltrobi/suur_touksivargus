@@ -3,6 +3,7 @@
 // within 40 m of the camera. Nothing is sent: every screen works it out from the pose.
 import {T} from './art.js'
 import {G,onFrame,w,p,camera,town,testApi,playerOf} from './game.js'
+import {close as nearby} from './near-ones.js' // B1982
 import {spot,lay,onBar} from './hand-place-rules.js'
 
 const near=40,v=new T.Vector3()
@@ -29,7 +30,7 @@ onFrame(475,()=>{
     if(q.carry&&o.load)hold(o,o,o.body.userData.joints,'crate')
     else if(q.ride&&spot(q.ride,1))hold(o,o.bike||o,o.body.userData.joints,q.ride)
   }
-  for(const rec of town.about.walkers){
+  for(const rec of nearby().walkers){
     const o=rec.actor
     if(rec.mount&&spot(rec.mount.type,1)&&o?.visible&&!o.userData.unseen&&close(o))hold(o,o,o.userData.joints,rec.mount.type)
   }
