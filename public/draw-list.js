@@ -117,25 +117,26 @@ function add(){
   return true
 }
 // The farthest a part of a moving thing has been from its origin in metres; Infinity when that cannot be told.
+const from=new Float64Array(4) // its origin, and the farthest so far
 function farthest(o,known){
-  const e=o.matrixWorld.elements,x=e[12],y=e[13],z=e[14]
-  let far=known
-  const walk=q=>{
-    if(q.isSprite||q.isLight||q.isInstancedMesh||q.isBatchedMesh||draws(q)&&!q.frustumCulled){far=Infinity;return}
-    if(draws(q)){
-      const s=ballOf(q)
-      if(!s||!(s.radius>=0)){if(!s||s.radius!==-1)far=Infinity}
-      else{
-        const m=q.matrixWorld.elements,c=s.center
-        const dx=m[0]*c.x+m[4]*c.y+m[8]*c.z+m[12]-x,dy=m[1]*c.x+m[5]*c.y+m[9]*c.z+m[13]-y,dz=m[2]*c.x+m[6]*c.y+m[10]*c.z+m[14]-z
-        const d=Math.sqrt(dx*dx+dy*dy+dz*dz)+s.radius*q.matrixWorld.getMaxScaleOnAxis()
-        if(d>far)far=d
-      }
+  const e=o.matrixWorld.elements
+  from[0]=e[12];from[1]=e[13];from[2]=e[14];from[3]=known
+  reaching(o)
+  return from[3]
+}
+function reaching(q){
+  if(q.isSprite||q.isLight||q.isInstancedMesh||q.isBatchedMesh||draws(q)&&!q.frustumCulled){from[3]=Infinity;return}
+  if(draws(q)){
+    const s=ballOf(q)
+    if(!s||!(s.radius>=0)){if(!s||s.radius!==-1)from[3]=Infinity}
+    else{
+      const m=q.matrixWorld.elements,c=s.center
+      const dx=m[0]*c.x+m[4]*c.y+m[8]*c.z+m[12]-from[0],dy=m[1]*c.x+m[5]*c.y+m[9]*c.z+m[13]-from[1],dz=m[2]*c.x+m[6]*c.y+m[10]*c.z+m[14]-from[2]
+      const d=Math.sqrt(dx*dx+dy*dy+dz*dz)+s.radius*q.matrixWorld.getMaxScaleOnAxis()
+      if(d>from[3])from[3]=d
     }
-    for(let i=0;i<q.children.length&&far!==Infinity;i++)walk(q.children[i])
   }
-  walk(o)
-  return far
+  for(let i=0;i<q.children.length&&from[3]!==Infinity;i++)reaching(q.children[i])
 }
 function ballAt(i){
   const o=all[i],s=ballOf(o),k=i*4

@@ -43,10 +43,11 @@ const hidden=new Row(),kids=new Row(),simple=new Row(),misty=new Row(),quarters=
 const walls=blockers(),lorry=[6,1.7],trailer=[16,2]
 let pictures=0,clock=0 // B1773: the pictures drawn so far, and the real time of this one (s)
 let counted=0,occluded=0,sun=null,figures=null,umbrellas=null,cars=null
-function look(actor,room,far){
+const deepest=new Float64Array(1) // how deep into the picture the fog lets one see (not handed over: a number is an object each time)
+function look(actor,room){
   const r=room[0],h=room[1],{x,y,z}=actor.position;ball.center.set(x,y+h,z);ball.radius=r
   // B1674: off the map (road-art.js: far away below the ground) there is nothing to ask.
-  const deep=y<BELOW||(x-camera.position.x)*way.x+(y-camera.position.y)*way.y+(z-camera.position.z)*way.z-r>far
+  const deep=y<BELOW||(x-camera.position.x)*way.x+(y-camera.position.y)*way.y+(z-camera.position.z)*way.z-r>deepest[0]
   let out=deep
   if(!out&&!light.intersectsSphere(ball)){
     if(!view.intersectsSphere(ball))out=true
@@ -499,14 +500,14 @@ function make(){
     tall=renderer.domElement.height;woodsNear=Math.round(range('tree',G.quality,tall,camera.fov)/5)*5
     crowd.far=0;pictures++;clock=performance.now()/1000
     walls.prepare(town.tiles,camera,way)
-    const far=scene.fog.far,petRange=range('animal',G.quality,tall,camera.fov)
+    const far=deepest[0]=scene.fog.far,petRange=range('animal',G.quality,tall,camera.fov)
     const spare=how===1?BEYOND:0,planes=spare?wideView.take(view,camera.position):view
     if(how===2)rangeOn()
     for(const t of town.tiles.values()){
       if(how!==2)fogged(t,far,planes,spare)
-      for(const rec of t.walkers){look(rec.actor,person,far);distant(rec)}
-      for(const c of t.cars){const {actor,type}=c;look(actor,type==='Rig'||type==='Timber'?trailer:type==='Truck'?lorry:car,far);distantCar(c)}
-      for(const {actor} of t.animals){look(actor,animal,far);distantPet(actor,petRange)}
+      for(const rec of t.walkers){look(rec.actor,person);distant(rec)}
+      for(const c of t.cars){const {actor,type}=c;look(actor,type==='Rig'||type==='Timber'?trailer:type==='Truck'?lorry:car);distantCar(c)}
+      for(const {actor} of t.animals){look(actor,animal);distantPet(actor,petRange)}
     }
     if(how!==2)join.draw(planes,quarters,joined)
     lookPeople(far)
