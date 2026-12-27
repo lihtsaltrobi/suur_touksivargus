@@ -12,7 +12,7 @@ import {rider} from './scooter-pose.js'
 import {riders} from './parts.js'
 import {blender} from './sport-model.js'
 import {brands,brandIds,hex} from './delivery-brands.js'
-import {graphSteps,nearest,ride,where,lengthOf,wanted,around,blocked} from './couriers-rules.js'
+import {graphSteps,nearest,riding,where,lengthOf,wanted,around,blocked} from './couriers-rules.js'
 import {folk} from './folk.js'
 import {awayFrom} from './falls.js'
 import * as sound from './sound.js'
@@ -102,8 +102,20 @@ function knit(){
 }
 const near=(list,x,z,r)=>list.filter(q=>Math.hypot((q.x??q[0])-x,(q.z??q[1])-z)<r)
 const pick=list=>list[Math.floor(random()*list.length)]
+// B1982: one search at a time, a millisecond of it a picture: whose next round it is (null: a new courier's) and how far it is.
+let search=null
+// The round for s once it is found, null where there is none, undefined while it is looked for.
+function seek(s,from,cx,cz){
+  if(search&&search.s!==s)return undefined
+  search??={s,steps:plan(from,cx,cz)}
+  for(const until=performance.now()+1;;){
+    const {done,value}=search.steps.next()
+    if(done){search=null;return value}
+    if(performance.now()>=until)return undefined
+  }
+}
 // A round from where the courier is (or from an eatery) to an eatery, then to a house: steps for where().
-function plan(from,cx,cz){
+function* plan(from,cx,cz){
   const g=area.g
   if(!g||!area.eateries.length||area.homes.length<2)return null
   for(let tries=0;tries<4;tries++){
@@ -118,11 +130,12 @@ function plan(from,cx,cz){
     const homes=area.homes.filter(a=>{const d=Math.hypot(a[0]-shop.x,a[1]-shop.z);return d>90&&d<420})
     const home=pick(homes)
     if(!home)continue
-    const there=ride(g,[stop.x,stop.z],home,900)
+    yield
+    const there=yield* riding(g,[stop.x,stop.z],home,900)
     if(!there||there.length<40)continue
     const steps=[]
     if(from){
-      const to=ride(g,from,[stop.x,stop.z],700)
+      const to=yield* riding(g,from,[stop.x,stop.z],700)
       if(!to)continue
       if(to.length>2)steps.push({ride:to,speed:0})
     }
@@ -212,10 +225,11 @@ function frame(){
   // Nobody about for a while (just arrived, or a jump of the camera): the first few already near, on their way.
   if(busy)idle=real;else if(real-idle>4)near0=3
   // One new round at most every few frames, so the routes are spread over time.
-  if(busy<want&&real-planned>.25&&area.g){
+  if(search&&(search.s?!search.s.job||search.s.order:busy>=want))search=null // let go meanwhile
+  if(busy<want&&area.g&&(real-planned>.25||search&&!search.s)){
     planned=real
     const s=slots.find(q=>!q.job&&!q.order)
-    const steps=s&&plan(null,cx,cz)
+    const steps=s&&seek(null,null,cx,cz)
     if(steps){
       camera.getWorldDirection(look);const l=Math.hypot(look.x,look.z)||1
       start(s,steps,now,near0>0?'near':busy<want-1?'random':false,cx+look.x/l*18,cz+look.z/l*18)
@@ -233,8 +247,10 @@ function frame(){
     const q=where(s.job.steps,now-s.job.t0-s.held,at)
     if(q.done){
       const from=s.last&&[s.last.x,s.last.z]
-      const steps=busy<=want&&from&&plan(from,cx,cz)
-      if(steps)start(s,steps,now,false);else{free(s);busy--}
+      // It waits at the door while the way on is looked for.
+      const steps=(busy<=want||s.job.on)&&from?seek(s,from,cx,cz):null
+      if(steps===undefined)movers.push(s.obstacle)
+      else if(steps)start(s,steps,now,false);else{free(s);busy--}
       continue
     }
     if(Math.hypot(q.x-cx,q.z-cz)>FAR){free(s);busy--;continue}
@@ -256,9 +272,10 @@ export function borrow(brand){
 // Given back where it stands: it rides on to its next round from there.
 export function giveBack(s,x,z){
   if(!s)return
-  s.order=false;s.g.visible=false
-  const steps=Number.isFinite(x)&&plan([x,z],camera.position.x,camera.position.z)
-  if(steps)start(s,steps,net.now()/1000,false);else free(s)
+  s.order=false
+  if(!Number.isFinite(x))return free(s)
+  s.job={steps:[{stop:0}],t0:net.now()/1000,shop:null,on:true};s.held=0;s.y=null // a round that is over: the next is looked for (frame)
+  s.last={x,z,heading:s.g.rotation.y,moving:false}
 }
 export const streets=()=>area.g
 
@@ -276,7 +293,7 @@ function between(){
     if(!s.job||s.order||s.fell||!s.last)continue
     if(s.waits){movers.push(s.obstacle);continue}
     const q=where(s.job.steps,now-s.job.t0-s.held,at)
-    if(q.done)continue
+    if(q.done){movers.push(s.obstacle);continue}
     show(s,q.x,q.z,q.heading,q.moving?s.job.steps[q.step].speed:0,now)
     Object.assign(s.last,{x:q.x,z:q.z,heading:q.heading,moving:q.moving});s.went=now
   }

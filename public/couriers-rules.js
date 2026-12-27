@@ -3,6 +3,7 @@
 // them, where across a street they ride (a cycle lane if it has one, else the right edge of the right lane, clear of
 // the cars at the kerb and those half on the pavement), the line itself (lanePath, as cars round their corners) and
 // where on it a courier is after so many metres.
+import {finish} from './build-steps.js'
 import {network,laneOffset} from './traffic.js'
 import {lanePath} from './lane-path.js'
 import {seen,fits,laneAt} from './cycle-ways-rules.js'
@@ -75,8 +76,11 @@ export function legOf(e,from,to,fromA){
   const end=fromA?e.a:e.b
   return {from,to,len:Math.hypot(to[0]-from[0],to[1]-from[1]),width:e.width,oneway:e.oneway,lanes:e.lanes,cycle:seen(e,end),park:parkSeen(e,end),against:e.oneway&&!fromA,way:e.way}
 }
-// The shortest ride between two points of nearest(), at most `most` metres: a list of legs, or null.
-export function route(g,s,t,most=1200){
+// The shortest ride between two points of nearest(), at most `most` metres: a list of legs, or null. B1982: routing() is the
+// same in steps, for whoever has no need of it in this picture: a search over the streets of a town took up to 50 ms.
+export const route=(...a)=>finish(routing(...a))
+const CORNERS=48 // looked at in one step
+export function* routing(g,s,t,most=1200){
   if(!s||!t)return null
   const pt=q=>[q.x,q.z]
   if(s.e===t.e){
@@ -90,8 +94,9 @@ export function route(g,s,t,most=1200){
   seed(s.e.ka,costOf(s.e,false)*s.f,{start:true,fromA:false})
   seed(s.e.kb,costOf(s.e,true)*(1-s.f),{start:true,fromA:true})
   const goal=new Map([[t.e.ka,{fromA:true,c:costOf(t.e,true)*t.f}],[t.e.kb,{fromA:false,c:costOf(t.e,false)*(1-t.f)}]])
-  let best=Infinity,end=null
+  let best=Infinity,end=null,n=0
   while(open.size){
+    if(++n%CORNERS===0)yield
     const [c,k]=open.pop()
     if(c>(dist.get(k)??Infinity)||c>=best||c>most)continue
     const g2=goal.get(k)
@@ -104,6 +109,7 @@ export function route(g,s,t,most=1200){
     }
   }
   if(end===null||best>most)return null
+  yield
   // Back from the end node to the start.
   const legs=[],g2=goal.get(end),endNode=g2.fromA?t.e.a:t.e.b
   legs.push(legOf(t.e,endNode,pt(t),g2.fromA))
@@ -152,10 +158,13 @@ export function track(points){
   }}
 }
 // The whole way from one point to another along the streets, as a track, or null.
-export function ride(g,from,to,most=1200){
-  const s=nearest(g,from[0],from[1],45),t=nearest(g,to[0],to[1],45)
-  const legs=route(g,s,t,most)
+export const ride=(...a)=>finish(riding(...a))
+export function* riding(g,from,to,most=1200){
+  const s=nearest(g,from[0],from[1],45);yield
+  const t=nearest(g,to[0],to[1],45);yield
+  const legs=yield* routing(g,s,t,most)
   if(!legs)return null
+  yield
   const line=legs.length?rideLine(legs):[[s.x,s.z],[t.x,t.z]]
   return line.length>1?track(line):null
 }

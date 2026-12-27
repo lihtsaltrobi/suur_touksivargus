@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {demand,wanted,mostFor,graphOf,graphSteps,nearest,route,ride,riderOffset,track,where,lengthOf,blocked,rideable} from '../public/couriers-rules.js'
+import {demand,wanted,mostFor,graphOf,graphSteps,nearest,route,ride,routing,riding,riderOffset,track,where,lengthOf,blocked,rideable} from '../public/couriers-rules.js'
 import {laneOffset,network} from '../public/traffic.js'
 import {laneAt} from '../public/cycle-ways-rules.js'
 import {HALF} from '../public/half-parking-rules.js'
@@ -98,4 +98,17 @@ test('B1615: a round by the clock: wait at the eatery, ride, wait at the door, d
   assert.ok(blocked(0,0,Math.PI/2,[{x:3,z:.5}]))
   assert.ok(!blocked(0,0,Math.PI/2,[{x:3,z:2}]))
   assert.ok(!blocked(0,0,Math.PI/2,[{x:-3,z:0}]))
+})
+
+test('B1982: the way searched in steps is the very same one, and no step looks at more than a few dozen corners',()=>{
+  const ways=[],along=f=>Array.from({length:31},(_,k)=>f(k*30));for(let i=0;i<=30;i++)ways.push({line:along(k=>[k,i*30]),width:6,oneway:i%5===0},{line:along(k=>[i*30,k]),width:6})
+  const g=graphOf(ways);let looked=0;const get=g.nodes.get.bind(g.nodes);g.nodes.get=k=>{looked++;return get(k)}
+  for(const [from,to] of [[[12,3],[880,871]],[[450,455],[15,880]],[[31,2],[31.5,2]],[[10,10],[5e3,5e3]]]){
+    const steps=routing(g,nearest(g,...from),nearest(g,...to),2500);let most=0,n=0,r
+    do{looked=0;r=steps.next();most=Math.max(most,looked);n++}while(!r.done)
+    assert.deepEqual(r.value,route(g,nearest(g,...from),nearest(g,...to),2500));assert.ok(most<=48,most+' in one step')
+    if(from[0]===12)assert.ok(n>5&&r.value.length>20,n+' steps')
+    const whole=ride(g,from,to,2500),j=riding(g,from,to,2500);let k;do k=j.next();while(!k.done)
+    assert.deepEqual(k.value?.points,whole?.points)
+  }
 })
