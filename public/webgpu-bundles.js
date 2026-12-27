@@ -139,9 +139,9 @@ export function bundles(renderer,scene,{commons,plain,packed=()=>-1,depth=null,l
       const s=castOf(o.object,o.context)
       if(s.drawn===pass)s.odd=true // more than one draw for it: three.js's way
       s.drawn=pass
-      if(s.o!==o&&this.get(o.pipeline).pipeline){s.o=o;s.age=s.kept=0;casts.set(o,s)}
+      if(s.o!==o&&this.get(o.pipeline).pipeline){s.o=o;s.age=0;casts.set(o,s)}
     }
-    if(ours&&o.scene===scene){const s=states.get(o.object);if(s&&s.o!==o&&o.material===s.material&&this.get(o.pipeline).pipeline){s.o=o;s.age=s.kept=0;s.bundle=null;s.calm=commons.calm(o)}}
+    if(ours&&o.scene===scene){const s=states.get(o.object);if(s&&s.o!==o&&o.material===s.material&&this.get(o.pipeline).pipeline){s.o=o;s.age=0;s.bundle=null;s.calm=commons.calm(o)}}
     return draw.call(this,o,info)
   }
   const fresh=ctx=>{const u=backend.utils;return [u.getSampleCountRenderContext(ctx),u.getCurrentDepthStencilFormat(ctx),u.getCurrentColorFormats(ctx)].join()}
@@ -165,7 +165,7 @@ export function bundles(renderer,scene,{commons,plain,packed=()=>-1,depth=null,l
     if(s.lends)object.onAfterShadow(renderer,object,s.by,s.by,object.geometry,s.o.material,null)
     // (In a map, what a program shares must have been sent first.)
     if(stands&&(frame+s.slot)%TURNS===0&&(!s.ctx||s.o.getMonitor().renderId===nodes.getNodeFrameForRender(s.o).renderId)&&needs.call(nodes,s.o)){update(s.o);stands=false}
-    if(!stands){s.age=s.still=0;s.bundle=null;if(is===OTHER){s.o=null;s.kept=0}}
+    if(!stands){s.age=s.still=0;s.bundle=null;if(is===OTHER)s.o=null}
     return stands
   }
   // A square's things in one of its orders, or of one of the sun's maps. Those of a square long left are let go.
@@ -183,7 +183,7 @@ export function bundles(renderer,scene,{commons,plain,packed=()=>-1,depth=null,l
     if(s&&s.order===order)return s
     const ball=geometry.boundingSphere,e=object.matrixWorld.elements,c=ball?.center??{x:0,y:0,z:0}
     const at=squareOf(e[0]*c.x+e[4]*c.y+e[8]*c.z+e[12],e[2]*c.x+e[6]*c.y+e[10]*c.z+e[14])+order*1e9
-    states.set(object,s={object,cell:cellAt(cells,at),order,was:-1,came:0,hook:hook(object),bones:!!object.isSkinnedMesh,slot:slots++%TURNS,o:null,age:0,kept:0,is:OTHER,need:SETTLE,calm:false,bundle:null,material:null,geometry:null,odd:object.onBeforeRender!==plain.onBeforeRender&&!hook(object)||object.onAfterRender!==plain.onAfterRender||!!object.isBatchedMesh})
+    states.set(object,s={object,cell:cellAt(cells,at),order,was:-1,came:0,hook:hook(object),bones:!!object.isSkinnedMesh,slot:slots++%TURNS,o:null,age:0,is:OTHER,need:SETTLE,calm:false,bundle:null,material:null,geometry:null,odd:object.onBeforeRender!==plain.onBeforeRender&&!hook(object)||object.onAfterRender!==plain.onAfterRender||!!object.isBatchedMesh})
     return s
   }
   function update(o){nodes.updateBefore(o);renderer._geometries.updateForRender(o);nodes.updateForRender(o);renderer._bindings.updateForRender(o);nodes.updateAfter(o)}
@@ -303,7 +303,7 @@ export function bundles(renderer,scene,{commons,plain,packed=()=>-1,depth=null,l
     let maps=castCells.get(ctx);if(!maps)castCells.set(ctx,maps=new Map())
     // (What is drawn over the kept part of a map is a picture of its own.)
     const cell=cellAt(maps,squareOf(e[0]*c.x+e[4]*c.y+e[8]*c.z+e[12],e[2]*c.x+e[6]*c.y+e[10]*c.z+e[14])+(renderer.autoClear===false?1e9:0))
-    const s={ctx,object,cell,was:-1,came:0,bundle:null,lends:false,by:null,need:SETTLE,still:0,bones:!!object.isSkinnedMesh,slot:slots++%TURNS,o:null,age:0,kept:0,drawn:-1,material:null,geometry:null,odd:!!object.isBatchedMesh}
+    const s={ctx,object,cell,was:-1,came:0,bundle:null,lends:false,by:null,need:SETTLE,still:0,bones:!!object.isSkinnedMesh,slot:slots++%TURNS,o:null,age:0,drawn:-1,material:null,geometry:null,odd:!!object.isBatchedMesh}
     all.push(s);return s
   }
   // Whether what the things of a program share (the map's camera) is bound as another set than the last time.
@@ -323,8 +323,8 @@ export function bundles(renderer,scene,{commons,plain,packed=()=>-1,depth=null,l
       const s=castOf(object,ctx),own=hooks&&!s.odd&&!item.group
       if(own)object.onBeforeShadow(renderer,object,camera,camera,geometry,over,null)
       const is=look(s,object,material,geometry)
-      if(is!==STANDS){s.age=s.still=0;if(s.bundle){s.bundle=null;s.need=Math.min(s.need*4,MOST)}if(is===OTHER){s.o=null;s.kept=0}}
-      if(s.odd||!s.o||++s.kept<SETTLE||item.group){s.bundle=null;if(own)object.onAfterShadow(renderer,object,camera,camera,geometry,over,null);asks.push(item);continue}
+      if(is!==STANDS){s.age=s.still=0;if(s.bundle){s.bundle=null;s.need=Math.min(s.need*4,MOST)}if(is===OTHER)s.o=null}
+      if(s.odd||!s.o||item.group){s.bundle=null;if(own)object.onAfterShadow(renderer,object,camera,camera,geometry,over,null);asks.push(item);continue}
       const {o}=s;still++
       // three.js has one material for all shadows and hands it these of each thing's own before it draws it.
       if(o.material===over){over.alphaTest=material.alphaTest;over.alphaMap=material.alphaMap}
@@ -425,8 +425,8 @@ export function bundles(renderer,scene,{commons,plain,packed=()=>-1,depth=null,l
         const s=item.group||object.isSprite||object.isPoints||material.side===2&&!material.forceSinglePass?null:stateOf(object,geometry,item.groupOrder*1e3+item.renderOrder)
         if(s?.hook)object.onBeforeRender()
         const is=s?look(s,object,material,geometry):OTHER
-        if(s&&is===OTHER){s.o=null;s.kept=0}
-        if(!s||s.odd||!s.o||s.o.context!==ctx||frame===all||++s.kept<SETTLE){rest.push(item);stats.clearNormal++;continue}
+        if(s&&is===OTHER)s.o=null
+        if(!s||s.odd||!s.o||s.o.context!==ctx||frame===all){rest.push(item);stats.clearNormal++;continue}
         flush()
         if(s.sent&&is!==MOVED)told(s)
         const {o}=s,tint=tinted(s,material)
@@ -445,6 +445,8 @@ export function bundles(renderer,scene,{commons,plain,packed=()=>-1,depth=null,l
   const rounds=[],first=[],alone=[]
   // Whether a thing outside the recordings is large enough to hide others behind it.
   const hides=s=>{const b=s.geometry?.boundingSphere;return !!b&&b.radius>=HIDES}
+  // B1982: from the second picture on a thing goes the short way, not from the fifth: it is asked there in every picture too until it has
+  // stood for some, and in a drive a dozen new ones a picture went through all of three.js's search.
   // Which way each thing of one order goes. What has changed is sent here, before anything is drawn.
   function gather({rest,follow,used,play},list,i,j,order,ctx){
     for(;i<j;i++){
@@ -454,8 +456,8 @@ export function bundles(renderer,scene,{commons,plain,packed=()=>-1,depth=null,l
       const s=stateOf(object,geometry,order)
       if(s.hook)object.onBeforeRender()
       const is=look(s,object,material,geometry)
-      if(is!==STANDS){s.age=0;s.bundle=null;if(is===OTHER){s.o=null;s.kept=0}}
-      if(s.odd||!s.o||s.o.context!==ctx||frame===all||++s.kept<SETTLE){rest.push(item);continue}
+      if(is!==STANDS){s.age=0;s.bundle=null;if(is===OTHER)s.o=null}
+      if(s.odd||!s.o||s.o.context!==ctx||frame===all){rest.push(item);continue}
       if(is===MOVED||!s.calm||++s.age<s.need){follow.push(s);s.is=is;continue}
       // The first of a picture also has the shared block sent (webgpu-commons.js).
       if(!asked||(frame+s.slot)%TURNS===0){asked=true;ask(s);if(!s.age){follow.push(s);s.is=MOVED;continue}}
