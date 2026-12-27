@@ -23,19 +23,25 @@ import {RIM} from './bridge-strip.js'
 import {piers as piersOf} from './posters-rules.js'
 import {places as placesOf} from './car-parks-rules.js'
 import {tagsOf,groundSpots,wallSpots,postSpots,wallsOf,wallKind,windowed,SILL,planOf,uvOf,groundQuad,wallQuad,postQuads,FADE,MOST} from './decal-rules.js'
-import {paintDecals} from './decal-art.js'
+import {paintDecals,decalsPainting} from './decal-art.js'
 import {paper,brief} from './paper.js'
 import {anyAt} from './shapes.js'
 
 let atlas=null
 const materials={}
+function picture(canvas){
+  atlas=new T.CanvasTexture(canvas);atlas.colorSpace=T.SRGBColorSpace;atlas.anisotropy=8
+  brief([atlas],()=>paintDecals(canvas)) // B1982
+}
+// B1982: once a session, in steps, before the first tile that has some.
+function* painted(){
+  if(atlas)return
+  const canvas=paper();yield* decalsPainting(canvas)
+  if(!atlas)picture(canvas)
+}
 function material(kind){
   if(materials[kind])return materials[kind]
-  if(!atlas){
-    const canvas=paintDecals(paper())
-    atlas=new T.CanvasTexture(canvas);atlas.colorSpace=T.SRGBColorSpace;atlas.anisotropy=8
-    brief([atlas],()=>paintDecals(canvas)) // B1982
-  }
+  if(!atlas)picture(paintDecals(paper()))
   const ground=kind==='ground'
   const m=new T.MeshLambertMaterial({map:atlas,transparent:true,depthWrite:false,vertexColors:true,polygonOffset:true,
     polygonOffsetFactor:ground?-2:-1,polygonOffsetUnits:ground?decal:-4})
@@ -227,18 +233,24 @@ export function* decals(t,distance,inside){
   yield
   // --- the meshes
   const height=(x,z)=>t.height(x,z)+lift.symbol+.006
-  const flat=ground.map(s=>{
+  yield* painted()
+  const flat=[]
+  for(const s of ground){
+    if(late())yield
     // Each corner on the surface under it; the whole lifted where the ground mesh's triangle rises over its middle.
     const q=groundQuad(s,height),rise=Math.max(0,height(s.x,s.z)-q.corners.reduce((a,c)=>a+c[1],0)/4)
     for(const c of q.corners)c[1]+=rise
-    return {...q,uv:uvOf(s.kind,s.i),flip:s.flip,color:colorOf(s)}
-  })
+    flat.push({...q,uv:uvOf(s.kind,s.i),flip:s.flip,color:colorOf(s)})
+  }
+  if(late())yield
   if(flat.length)mesh(t,flat,'ground','Kleebised maas')
+  yield
   const upright=[]
   for(const s of tagSpots)upright.push({...wallQuad(s),uv:uvOf('tag',s.i),flip:false,color:colorOf(s)})
   // A lamp post's scraps and stickers are its decal plate (things.js): they go with it when a car knocks it over.
   const owners=new Map()
   for(const s of scraps){
+    if(late())yield
     const [u0,v0,u1,v1]=uvOf(s.kind,s.i),mid=(u0+u1)/2,from=upright.length*4
     for(const q of postQuads(s))upright.push({...q,uv:q.half?[mid,v0,u1,v1]:[u0,v0,mid,v1],flip:false,color:colorOf(s)})
     if(!s.thing)continue

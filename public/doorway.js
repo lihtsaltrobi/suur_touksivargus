@@ -26,11 +26,15 @@ function* opening(key,shut,plan){
   const flat=shut.index?shut.toNonIndexed():shut,{holes,parts,panes,floor,ceil,axis=0,spare}=plan(),whole=flat.attributes.position.array,colour=flat.attributes.color.array
   // B1821: the wheels go along whole and first, so that near by they are still told apart from the body (parts.js).
   const own=shut.userData.pieces||[],at=[],tint=[],rest=[[],[]],pieces=[];let done=0
-  const body=to=>{for(let i=done*3;i<to*3;i++){rest[0].push(whole[i]);rest[1].push(colour[i])}done=to}
-  for(const q of own){body(q.from);pieces.push({...q,from:at.length/3});for(let i=q.from*3;i<(q.from+q.count)*3;i++){at.push(whole[i]);tint.push(colour[i])}done=q.from+q.count}
-  body(whole.length/3)
+  // Lots of corners at a time, in a function of its own: a loop with numbers is slow in a function that pauses.
+  const some=(from,to,to0,to1)=>{for(let i=from;i<to;i++){to0.push(whole[i]);to1.push(colour[i])}},lot=6000
+  const copy=function*(from,to,to0,to1){for(let i=from;i<to;i+=lot){if(late())yield;some(i,Math.min(to,i+lot),to0,to1)}}
+  const body=function*(to){yield* copy(done*3,to*3,rest[0],rest[1]);done=to}
+  if(late())yield
+  for(const q of own){yield* body(q.from);pieces.push({...q,from:at.length/3});yield* copy(q.from*3,(q.from+q.count)*3,at,tint);done=q.from+q.count}
+  yield* body(whole.length/3)
   yield
-  const left=yield* cutting(rest[0],rest[1],holes,panes,axis,spare);for(const v of left.at)at.push(v);for(const v of left.tint)tint.push(v)
+  const left=yield* cutting(rest[0],rest[1],holes,panes,axis,spare);if(late())yield;for(const v of left.at)at.push(v);for(const v of left.tint)tint.push(v)
   for(const o of parts){
     if(late())yield
     const {position,normal}=(o.s==='tube'?tube:cube).attributes
@@ -50,7 +54,7 @@ function* opening(key,shut,plan){
   if(pieces.length)geo.userData.pieces=pieces
   if(shut.userData.lamps)geo.userData.lamps=true
   yield
-  geo.computeVertexNormals();geo.computeBoundingSphere();made.set(key,geo);return geo
+  geo.computeVertexNormals();if(late())yield;geo.computeBoundingSphere();made.set(key,geo);return geo
 }
 // B1821: another shape for a mesh that parts.js may have parted into its body and its wheels near by: then only the body
 // changes. Before, the vehicle got a second set of wheels, which stood still, whenever its doors opened beside one.

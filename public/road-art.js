@@ -211,6 +211,7 @@ function* along(t,street,heightAt,stolen,fallen,walls,watched){
   for(const w of t.ways){
     const c=roadClass(w)
     if(w.width<5||c==='street')continue
+    if(late())yield
     for(let k=1;k<w.line.length;k++){const [a,b]=w.line[k-1],[u,v]=w.line[k];if(mine((a+u)/2,(b+v)/2))weighed+=Math.hypot(u-a,v-b)*rushCars(c)}
   }
   for(const way of t.ways){
@@ -299,6 +300,7 @@ function* along(t,street,heightAt,stolen,fallen,walls,watched){
           const type=style.type,color=police||mupo?patrolPaint:taxi?taxiPaint(id):style.color??paint[seed%6]
           // Each walker gets their own look, build and pace from the seed.
           const actor=walk?yield* walkerSteps(t.dynamic,officer?3:seed%4,look,true):police?patrolCar(t.dynamic,0,0,type):mupo?mupoCar(t.dynamic):taxi?cab(t.dynamic,0,0,undefined,color):vehicle(t.dynamic,type,color)
+          if(late())yield
           // The build scales the 1.8 m person (person() sets its own scale), it does not replace it.
           if(walk)actor.scale.multiply({x:step.width,y:step.height,z:step.width})
           if(officer)uniform(actor)

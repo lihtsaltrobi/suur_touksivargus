@@ -3,7 +3,7 @@
 // street: off the windows, doors, pipes, boards and balconies (the kits' parts, facade-kits.js onWall), the painted windows
 // and shop fronts, the game's own doors and whatever stands against the wall. t.plates gets the signs; addresses.js draws
 // them in the tile's one mesh of names, and the posters, tags and adverts keep clear of them.
-import {late} from './build-steps.js'
+import {late,finish} from './build-steps.js'
 import {within} from './roadway.js'
 import {distance} from './shapes.js'
 import {keepClear} from './utility-rules.js'
@@ -62,19 +62,23 @@ export function* houseSigns(t){
     for(const [x,z] of line){x0=Math.min(x0,x);x1=Math.max(x1,x);z0=Math.min(z0,z);z1=Math.max(z1,z)}
     const by=boxes.filter(o=>o.maxX>x0-2.5&&o.minX<x1+2.5&&o.maxZ>z0-2.5&&o.minZ<z1+2.5),inOther=(x,z)=>by.some(o=>x>o.minX&&x<o.maxX&&z>o.minZ&&z<o.maxZ&&within(o.line,x,z))
     const loose=t.solids.filter(o=>!o.line&&Math.abs(o.x-(x0+x1)/2)<(x1-x0)/2+5&&Math.abs(o.z-(z0+z1)/2)<(z1-z0)/2+5)
+    if(late())yield
     const about=ways.filter(w=>distance(w.line,(x0+x1)/2,(z0+z1)/2,WALL.reach+Math.hypot(x1-x0,z1-z0)/2)<Infinity)
+    if(late())yield
     const fronts=frontsOf(line,street,about,(x,z)=>!inOther(x,z))
     const walls=new Map()
     // What is on a wall, over the house's foot.
-    const wallOf=e=>{
+    const wallOf=e=>walls.get(e.i)||finish(walling(e)),walling=function*(e){
       if(walls.has(e.i))return walls.get(e.i)
       // The street may lie well over or under the house's foot: the storeys that stand by it.
       const ground=u=>{const f=Math.max(0,Math.min(e.len,u));return t.height(e.a[0]+e.tx*f+e.nx,e.a[1]+e.tz*f+e.nz)-y}
       const heights=[0,e.len/2,e.len].map(ground),low=Math.min(...heights)+1.5,high=Math.max(...heights)+5
       const rects=[...t.kits.onWall(e,y+low,y+high,t.height).map(([a,b,c,d])=>[a,b,c-y,d-y]),...q.parts?q.parts(e,low,high):painted(e.len,q.look,low,high)]
       // Where the wall is hidden (a neighbour, a stair tower, a machine) or open (a passage).
+      if(late())yield
       const n=Math.max(1,Math.ceil(e.len/.4))
       for(let k=0;k<=n;k++){
+        if(k%8===7&&late())yield
         const u=e.len*k/n,x=e.a[0]+e.tx*u,z=e.a[1]+e.tz*u,ox=x+e.nx*.35,oz=z+e.nz*.35
         if(inOther(ox,oz)||inOther(x+e.nx*1.3,z+e.nz*1.3)||loose.some(o=>Math.abs((ox-o.x)*o.c-(oz-o.z)*o.s)<o.w/2&&Math.abs((oz-o.z)*o.c+(ox-o.x)*o.s)<o.d/2)||
           q.gaps?.some(g=>distance(g.line,x,z)<g.half+.2))rects.push([u-.3,u+.3,-9,99])
@@ -83,6 +87,7 @@ export function* houseSigns(t){
         const dx=x-e.a[0],dz=z-e.a[1],u=dx*e.tx+dz*e.tz
         if(Math.abs(dx*e.nx+dz*e.nz)<2.2&&u>-r&&u<e.len+r)rects.push([u-r,u+r,-9,ground(u)+4.3])
       }
+      if(late())yield
       const own=(t.kits.entrances||[]).map(d=>[(d.x-e.a[0])*e.tx+(d.z-e.a[1])*e.tz,Math.abs((d.x-e.a[0])*e.nx+(d.z-e.a[1])*e.nz)]).filter(([u,o])=>o<2.2&&u>0&&u<e.len).map(([u])=>u)
       const w={rects,doors:own,ground}
       walls.set(e.i,w);return w
@@ -90,7 +95,7 @@ export function* houseSigns(t){
     // The first of kinds that finds a place on wall e: near the corner, else beside the entrance or an end.
     const put=function*(e,kinds,corner,text,stray){
       if(late())yield
-      const w=wallOf(e)
+      const w=yield* walling(e)
       for(const kind of kinds){
         if(late())yield
         const s=sizeOf(kind,text,number)
@@ -120,6 +125,7 @@ export function* houseSigns(t){
     // A corner house has the other street's name on its wall there.
     if(corner){
       const p=corner.end?at.b:at.a
+      if(late())yield
       const side=frontsOf(line,corner.street,about.filter(w=>w.name===corner.street),(x,z)=>!inOther(x,z)).filter(e=>e.i!==at.i&&Math.abs(e.nx*at.nx+e.nz*at.nz)<.8&&Math.min(Math.hypot(e.a[0]-p[0],e.a[1]-p[1]),Math.hypot(e.b[0]-p[0],e.b[1]-p[1]))<4&&e.d<WALL.corner+4)[0]
       if(side){
         const end=Math.hypot(side.a[0]-p[0],side.a[1]-p[1])<Math.hypot(side.b[0]-p[0],side.b[1]-p[1])?0:1,s=yield* put(side,['name'],end,corner.street,SPOT.stray)

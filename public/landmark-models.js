@@ -3,6 +3,7 @@
 // buildings); what they are made of and where the windows, doors and names are is dressed on by hand here (`looks`).
 // Lennusadam's shells are worked out as curves. Snow, wet and wear come from the shaders every house has. After dark
 // some of the windows are lit boxes, which go with the tile's own batch. Far off: tools/skyline-landmarks.mjs.
+import {late} from './build-steps.js'
 import {T,group,sign,lit} from './art.js'
 import {snowy,cover} from './winter.js'
 import {wetted} from './wet.js'
@@ -329,18 +330,18 @@ function wheel(B){
   for(const o of [-1,1])for(const u of [-1,1])B.beam([x+u*11*c+o*5.5*s,34.8,z-u*11*s+o*5.5*c],[x+o*2.4*s,y,z+o*2.4*c],.9,white)
 }
 // ---- Lennusadam ----
-function hangars(B){
+function* hangars(B){
   const pale='#c9c8c1',wallTint='#d9d7cf',k=tone(pale),[X,Z]=hangar.at,at=(u,y,v)=>{const [x,z]=hangarWorld(u,v);return [x-X,y,z-Z]}
   const nor=(fn,u,v)=>{const e=.05,a=(fn(u+e,v)-fn(u-e,v))/(2*e),b=(fn(u,v+e)-fn(u,v-e))/(2*e),l=Math.hypot(a,1,b),c=Math.cos(hangar.angle),s=Math.sin(hangar.angle),x=-a/l,z=-b/l;return [x*c-z*s,1/l,x*s+z*c]}
   // A bent sheet over [u0,u1] × [v0,v1]; its concrete's boards run along v. Normals are kept inside, so valleys stay sharp.
-  const sheet=(fn,u0,u1,v0,v1,n,m,tint=k)=>{for(let j=0;j<m;j++)for(let i=0;i<n;i++){
+  const sheet=function*(fn,u0,u1,v0,v1,n,m,tint=k){for(let j=0;j<m;j++)for(let i=0;i<n;i++){if(late())yield
     const a=u0+(u1-u0)*i/n,b=u0+(u1-u0)*(i+1)/n,c=v0+(v1-v0)*j/m,d=v0+(v1-v0)*(j+1)/m,q=[[a,c],[a,d],[b,d],[b,c]],In=([u,v])=>[Math.max(u0+.06,Math.min(u1-.06,u)),Math.max(v0+.06,Math.min(v1-.06,v))]
     const p=q.map(([u,v])=>at(u,fn(u,v),v)),nn=q.map(o=>nor(fn,...In(o))),t=q.map(([u,v])=>B.at('concrete',v*M*.5,.03+.94*((u-u0)/(u1-u0))))
     B.tri(p[0],p[1],p[2],t[0],t[1],t[2],tint,nn[0],nn[1],nn[2]);B.tri(p[0],p[2],p[3],t[0],t[2],t[3],tint,nn[0],nn[2],nn[3])}}
   const F=hangar.edge.from
-  for(const d of hangar.domes)sheet(dome,-F,F,d-18,d+18,12,12)
-  for(const d of hangar.domes)for(const s of [-1,1])sheet((u,v)=>edge(v),s<0?-hangar.W/2:F,s<0?-F:hangar.W/2,d-18,d+18,1,12)
-  sheet((u)=>end(u),-17,17,-hangar.L/2,span[0],12,2)
+  for(const d of hangar.domes)yield* sheet(dome,-F,F,d-18,d+18,12,12)
+  for(const d of hangar.domes)for(const s of [-1,1])yield* sheet((u,v)=>edge(v),s<0?-hangar.W/2:F,s<0?-F:hangar.W/2,d-18,d+18,1,12)
+  yield* sheet((u)=>end(u),-17,17,-hangar.L/2,span[0],12,2)
   // The step between the high shell and the edge shell, and the lip of the edge shells: 35 cm of concrete.
   const strip=(p,q,lo,hi,out,band='concrete',tint=wallTint,cells=null)=>{ // [u,v] to [u,v], heights at both ends
     const P=[at(p[0],lo[0],p[1]),at(q[0],lo[1],q[1]),at(q[0],hi[1],q[1]),at(p[0],hi[0],p[1])],n=normal(P),o=[out[0],0,out[1]],t0=cells?cells[0]*BAND[band][2]*M:0,t1=cells?cells[1]*BAND[band][2]*M:Math.hypot(p[0]-q[0],p[1]-q[1])*M
@@ -349,6 +350,7 @@ function hangars(B){
     B.poly(P,uvs,tone(tint))
   }
   for(const s of [-1,1])for(const d of hangar.domes)for(let j=0;j<12;j++){
+    if(late())yield
     const a=d-18+j*3,b=a+3,ea=edge(a+1e-4),eb=edge(b-1e-4),R=hangar.W/2
     strip([s*F,a],[s*F,b],[ea-.1,eb-.1],[Math.max(ea,dome(F,a+1e-4)),Math.max(eb,dome(F,b-1e-4))],[s,0])
     strip([s*R,a],[s*R,b],[ea-.7,eb-.7],[ea,eb],[s,0],'concrete',pale)
@@ -366,6 +368,7 @@ function hangars(B){
   // The ends: corner blocks, and at the sea end the wall under the last shell.
   for(const s of [-1,1])for(const [v0,v1] of [[-hangar.L/2,span[0]],[span[1],hangar.L/2]])B.box(...at(s*(17+hangar.W/2)/2,-1.6,(v0+v1)/2),hangar.W/2-17,TOWER+1.6,v1-v0,-hangar.angle,wallTint,{band:'concrete'})
   for(let i=0;i<12;i++){
+    if(late())yield
     const a=-17+i*34/12,b=a+34/12,n=-hangar.L/2,s=span[1]
     strip([a,n],[b,n],[-1.6,-1.6],[3,3],[0,-1]);strip([a,n],[b,n],[3,3],[8.4,8.4],[0,-1],'hangar','#c4ccd0',[i,i+1]);strip([a,n],[b,n],[8.4,8.4],[end(a),end(b)],[0,-1])
     // The front: a sheet of glass up to the first shell, over the low foyer.
@@ -384,7 +387,7 @@ function hangars(B){
   B.box(...at(0,FOYER-.6,v+.3),34,.6,d+.6,-hangar.angle,pale,{bottom:true})
   // Lanterns: a ring of windows and a low cap.
   for(const c of hangar.domes){const {r,foot,top}=hangar.lantern,n=20,q=(i,rr)=>[Math.cos(i*2*Math.PI/n)*rr,c+Math.sin(i*2*Math.PI/n)*rr]
-    for(let i=0;i<n;i++){const a=q(i,r),b=q(i+1,r),A=q(i,r+.35),C=q(i+1,r+.35),out=[(a[0]+b[0])/2,(a[1]+b[1])/2-c]
+    for(let i=0;i<n;i++){if(late())yield;const a=q(i,r),b=q(i+1,r),A=q(i,r+.35),C=q(i+1,r+.35),out=[(a[0]+b[0])/2,(a[1]+b[1])/2-c]
       strip(a,b,[foot,foot],[top-.7,top-.7],out,'hangar','#aab4ba',[0,.45]);strip(A,C,[top-.7,top-.7],[top-.3,top-.3],out,'plain','#8d9399')
       B.plain([at(C[0],top-.3,C[1]),at(A[0],top-.3,A[1]),at(0,top+.5,c)],'#8d9399')
       if(i%4===0)B.lights.push([...at((a[0]+b[0])/2*1.005,(foot+top)/2,c+((a[1]+b[1])/2-c)*1.005),1.5,2,Math.atan2(out[0],out[1])-hangar.angle])}}
@@ -394,20 +397,19 @@ const hangarDoors=[{at:[215,-1419],w:7,h:3.4,canopy:0}],hangarSigns=[{at:[222,-1
 // ---- The building ---- in steps: a few milliseconds each, the tile's builder asks for the next (build-steps.js).
 export function* mesh(e,raw,at0){
   const B=builder();B.at0=at0
-  if(e.model==='lennusadam'){hangars(B);return B}
+  if(e.model==='lennusadam'){yield* hangars(B);return B}
   const shape=raw.faces[0]?.ring?raw:shapeOf(raw),L=looks[e.model],seen=shape.faces.filter(f=>!(L.under&&f.hi>L.under)),walls=seen.filter(f=>f.wall),round=stretches(walls,shape.foot.reduce((a,b)=>b[0].length>a[0].length?b:a)[0]),gaps=shape.gaps.length?shape.gaps:null
   if(gaps)gaps.top=Math.min(...gaps.map(g=>g.high))
   yield
-  let n=0
   for(const f of walls){
     const c=[0,1,2].map(k=>f.ring.reduce((s,p)=>s+p[k],0)/f.ring.length+(k?k===2?at0[1]:0:at0[0]))
     const fl=L.floor||0,up={...f,lo:f.lo<.1?0:f.lo-fl,hi:f.hi-fl};if(up.hi<.1)continue
     wall(B,f,L.wall(up,c),gaps,at0,round,fl)
     const col=L.cornice?.(up,c);if(col)cornice(B,f,col)
-    if(++n%60===0)yield
+    if(late())yield
   }
   yield
-  for(const f of seen)if(!f.wall&&f.n[1]>0){roofFace(B,f,L.roof({...f,lo:f.lo-(L.floor||0),hi:f.hi-(L.floor||0)}));if(++n%120===0)yield}
+  for(const f of seen)if(!f.wall&&f.n[1]>0){roofFace(B,f,L.roof({...f,lo:f.lo-(L.floor||0),hi:f.hi-(L.floor||0)}));if(late())yield}
   yield
   // A street under the house: its side walls, the pillars and the ceiling.
   if(gaps){
@@ -415,6 +417,7 @@ export function* mesh(e,raw,at0){
     for(const [a,b] of sides){const l=Math.hypot(a[0]-b[0],a[1]-b[1])*M;B.poly([V(a,-1.6),V(b,-1.6),V(b,top),V(a,top)],[B.at('concrete',0,0),B.at('concrete',l,0),B.at('concrete',l,1),B.at('concrete',0,1)],tone('#c9c8c2'));B.poly([V(b,-1.6),V(a,-1.6),V(a,top),V(b,top)],[B.at('concrete',l,0),B.at('concrete',0,0),B.at('concrete',0,1),B.at('concrete',l,1)],tone('#c9c8c2'))}
     for(const [x,z,dx,dz] of pillars)B.box(x-at0[0],-1.6,z-at0[1],.6,top+1.6,.6,Math.atan2(-dz,dx),'#c9c8c2')
     for(const g of gaps){
+      if(late())yield
       // Only what lies in the house: the strip in slices of a metre and a half, those whose middle is under it.
       const a=offset(g.line,g.half),b=offset(g.line,-g.half)
       for(let k=1;k<g.line.length;k++){const n=Math.ceil(Math.hypot(g.line[k][0]-g.line[k-1][0],g.line[k][1]-g.line[k-1][1])/1.5),at=(l,f)=>[l[k-1][0]+(l[k][0]-l[k-1][0])*f,l[k-1][1]+(l[k][1]-l[k-1][1])*f]
@@ -425,6 +428,7 @@ export function* mesh(e,raw,at0){
   for(const [x,z] of shape.ends){ // a garage door where a drive stops at the wall
     const s=snap(e.outline,[x,z]);if(s&&s.e<3)door(B,s,at0,{w:Math.min(4.4,s.len-.4),h:3.4,garage:true})
   }
+  yield
   L.extras?.(B)
   return B
 }
@@ -457,6 +461,7 @@ export function* landmarkModel(t,e){
   const work=mesh(e,e.shape,at0);let step=work.next();while(!step.done){yield;step=work.next()}
   const B=step.value,g=group(t.g,at0[0],y0,at0[1]);g.name=e.name
   for(const d of doorsOf(e)){
+    if(late())yield
     const s=snap(e.outline,d.at);if(!s||s.e>8)continue
     const foot=t.grid?d.foot??Math.max(0,Math.min(22,t.height(s.x+s.nx,s.z+s.nz)-y0)):fl
     door(B,s,at0,d,foot)
@@ -465,10 +470,12 @@ export function* landmarkModel(t,e){
     lit(g,0xfff0d0,LAMP,s.x+s.nx*(d.canopy?d.canopy/2:.35)-at0[0],foot+d.h+(d.canopy?.26:.05),s.z+s.nz*(d.canopy?d.canopy/2:.35)-at0[1],d.w*.8,.06,.3).rotation.y=a
   }
   yield
-  const o=new T.Mesh(B.geometry(),looksLike());o.name=e.name;o.userData.tileGeometry=true;o.castShadow=o.receiveShadow=true;g.add(o)
+  const geo=B.geometry();yield
+  const o=new T.Mesh(geo,looksLike());o.name=e.name;o.userData.tileGeometry=true;o.castShadow=o.receiveShadow=true;g.add(o)
   yield
-  for(const [x,y,z,w,h,a] of B.lights)lit(g,0x5d7180,ROOM,x,y,z,w,h,.05).rotation.y=a
+  for(const [x,y,z,w,h,a] of B.lights){if(late())yield;lit(g,0x5d7180,ROOM,x,y,z,w,h,.05).rotation.y=a}
   for(const s of e.model==='lennusadam'?hangarSigns:looks[e.model].signs||[]){
+    if(late())yield
     const q=snap(e.outline,s.at);if(!q)continue
     const a=Math.atan2(q.nx,q.nz),w=Math.min(s.w||s.size*.78*s.text.length+1.6,q.len-.5),y=(s.top?s.y??11.6:s.y)+fl,x=q.x-at0[0],z=q.z-at0[1]
     if(s.top)for(const u of [-w/3,0,w/3])lit(g,0x50585e,SIGN,x+q.tx*u,y-1.6,z+q.tz*u,.2,1.6,.2)

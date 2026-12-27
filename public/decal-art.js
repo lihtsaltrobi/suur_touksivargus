@@ -2,12 +2,15 @@
 // flattened chewing gum, house paint splashes, chalk drawings (a sun, a stick family, a flower, a house) and a
 // hopscotch, the made-up tags in three hands, torn poster scraps and stickers. Pale where decals.js tints them (tags,
 // chalk, paint), in their own colours elsewhere. Every picture fades out before its cell's edge.
+import {late,finish} from './build-steps.js'
+import {dry} from './paper.js'
 import {layout,CELL,SIZE,TAGS} from './decal-rules.js'
 
 // A small seeded random, so the atlas is the same on every machine.
 function seeded(n){let s=(n*2654435761)>>>0||1;return ()=>{s^=s<<13;s^=s>>>17;s^=s<<5;return (s>>>0)/4294967296}}
 
-export function paintDecals(canvas){
+export const paintDecals=canvas=>finish(decalsPainting(canvas))
+export function* decalsPainting(canvas){ // B1982: a cell or a few a step
   canvas.width=canvas.height=SIZE
   const c=canvas.getContext('2d')
   c.clearRect(0,0,SIZE,SIZE)
@@ -16,7 +19,8 @@ export function paintDecals(canvas){
     c.save();c.translate(cell.col*CELL,cell.row*CELL)
     c.beginPath();c.rect(2,2,w-4,h-4);c.clip()
     painters[cell.kind](c,w,h,cell.i,seeded(cell.i*977+cell.kind.length*131+cell.col))
-    c.restore()
+    c.restore();dry(c)
+    if(late())yield
   }
   return canvas
 }

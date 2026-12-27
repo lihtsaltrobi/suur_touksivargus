@@ -38,9 +38,11 @@ export function* roadLamps(t,inside,distance){
   const tracks=[...t.rails,...t.trams||[]]
   t.lamps??=[]
   for(const way of t.ways){
+    if(late())yield
     if(way.width<5||grades&&carrier(grades,way))continue
     const [u,v]=way.line[way.line.length>>1]
     if(!lampLit(way,true)||!lampLit(way)&&way.noise==null&&!builtUp(t.blocks||[],u,v))continue
+    if(late())yield
     const posts=lampPosts(way,lampEvery,true).filter(l=>own(l.x,l.z))
     if(!posts.length)continue
     const long=lengthOf(way.line)
@@ -75,8 +77,9 @@ export function* roadLamps(t,inside,distance){
       if(!spot)continue
       yield
       const {x,z,a}=spot
-      const y=deck(t,x,z,way)??road(t,x,z)??terrain(t,x,z),g=group(t.g,x,y,z,a)
-      furnish(g,0)
+      const y=deck(t,x,z,way)??road(t,x,z)??terrain(t,x,z);if(late())yield
+      const g=group(t.g,x,y,z,a)
+      furnish(g,0);if(late())yield
       const q=stand(t,thing('lamp',x,y,z),[g],post(x,z,.12,y+5.5))
       if(modelled())q.shaft=shaft.lamp
       keep(q,t.lamps,[x+Math.sin(a),y+5.13,z+Math.cos(a),+(way.width>=7)]) // the last: over a wide street (night-rules.js poolSize)
