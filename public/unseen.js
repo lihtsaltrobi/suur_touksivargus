@@ -28,6 +28,7 @@ import {late,finish} from './build-steps.js'
 import {hasStandIn} from './stand-in.js'
 import {swaps} from './grove.js'
 import {people} from './person-art.js'
+import {folkList,IN} from './folk-list.js'
 import {wholeOf} from './animals.js'
 import {hiddenMark} from './hatch-art.js'
 import {BELOW} from './traffic-turns.js'
@@ -61,24 +62,12 @@ function look(actor,room,far){
 const room=person[0]+1,placed=new WeakSet()
 let left=0
 // B1982: the street's own walkers, two thirds of all the figures, are looked at above and stay so: they are left off the list.
-// They are held for as long as the list lasts (a weak reference took longer to ask than all the rest). Whether one is in the scene and
-// shown is asked by turns while it is: meanwhile one just hidden is only looked at in vain, one just put in is drawn whole.
-let folk=[],folkOf=-1,folkAt=0
-const OUT=0,IN=1,HIDDEN=2,FOLK=8
-function standing(q){
-  let top=q.o,is=top.visible?IN:HIDDEN
-  while(top.parent){top=top.parent;if(!top.visible)is=HIDDEN}
-  return q.is=top===scene?is:OUT // out: not in the scene (yet): nothing to do. The first picture in it places the figure.
-}
+const folk=folkList(people,{top:()=>scene,left:o=>o.userData.unseen!==undefined,again})
 function lookPeople(far){
-  if(folkOf!==people.size||--folkAt<=0){
-    folk=[]
-    for(const ref of people){const o=ref.deref();if(!o)people.delete(ref);else if(o.userData.unseen===undefined)folk.push({o,is:-1})}
-    folkOf=people.size;folkAt=again
-  }
-  for(let i=0;i<folk.length;i++){
-    const q=folk[i],{o}=q,is=q.is<0||q.is===HIDDEN||(pictures+i)%FOLK===0?standing(q):q.is
-    if(is===OUT||o.children===none||o.userData.unseen!==undefined)continue
+  for(let i=0,n=folk.begin();i<n;i++){
+    const q=folk.look(i,pictures);if(!q)continue
+    const {o,is}=q
+    if(o.children===none||o.userData.unseen!==undefined)continue
     if(!placed.has(o)){placed.add(o);continue}
     if(is===IN){
       const e=o.matrixWorld.elements,s=Math.sqrt(Math.max(e[0]*e[0]+e[1]*e[1]+e[2]*e[2],e[4]*e[4]+e[5]*e[5]+e[6]*e[6],e[8]*e[8]+e[9]*e[9]+e[10]*e[10]))
