@@ -2,7 +2,7 @@
 // players' and the traffic's. Far away a vehicle is one mesh; close by its moving pieces (marked with
 // userData.part where the model is built, cut apart in split()) hang beside it. Rules: parts-rules.js.
 import {T} from './art.js'
-import {split} from './pieces.js'
+import {split,parted} from './pieces.js'
 import {detailRange,start,follow,steered,roll,blurred,wipe,wipes,sweep} from './parts-rules.js'
 import {driven} from './lamps.js'
 import {vehicles,lockAngle} from './motion.js'
@@ -33,6 +33,15 @@ function open(s,wet){
   // Beside the body, so a leaning or dented car keeps them in place.
   mesh.parent.add(s.hold)
 }
+// B1982: the first of a model to come near is cut into its parts, some 5 ms on a slow computer: one model a picture, the player's
+// own at once. The others wait a picture with their wheels on.
+let cutNow=false
+function crowded(o,wet){
+  const mesh=body(o)
+  if(!mesh||parted(mesh.userData.whole||mesh.geometry,!wet))return false
+  if(cutNow)return true
+  cutNow=true;return false
+}
 function close(s){
   delete s.o.userData.turned;delete s.o.userData.steered
   if(!s.mesh)return
@@ -49,6 +58,7 @@ function move(id,v,o,dt,range,steer=true){
   // east and rolled backwards on the way south.
   const a=v.a??(pos===o.position?o:o.parent).rotation.y,wet=v.wear>=3?0:raining()
   if(s&&s.o===o&&s.mesh&&(!s.wet&&wipes(wet)||s.bent!==o.userData.bent)){const was=s.wet;close(s);open(s,was||wipes(wet))} // B1783: or it was dented meanwhile (dents.js)
+  if((!s||s.o!==o)&&!v.me&&crowded(o,wipes(wet)))return
   if(!s||s.o!==o){const old=s;if(old)close(old);s=Object.assign(start(pos.x,pos.z,a),old&&{turn:old.turn,v:old.v,pace:old.pace,wipe:old.wipe},{o,own:.9+Math.abs(Math.sin(String(id).length*7+pos.x))*.2});states.set(id,s);thin(o,0);open(s,wipes(wet)||s.wipe>0)}
   s.frame=G.elapsed
   if(!s.mesh)return
@@ -104,7 +114,7 @@ const whole=(v,dt,range)=>{
   if(v.back&&v.back!==v.o)move(v.id+':back',v,v.back,dt,range,false)
 }
 onFrame(473,dt=>{
-  const own=dt-had;had=0
+  const own=dt-had;had=0;cutNow=false
   bending(4) // B1732: the dented shapes in the making; a car met with new dents took 45 ms in one frame
   const range=detailRange(renderer.domElement.height,camera.fov)
   if(!w.game&&p.room==='city'&&dt>0)for(const v of driven()){

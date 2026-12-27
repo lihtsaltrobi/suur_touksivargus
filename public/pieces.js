@@ -21,6 +21,8 @@ function blur(geo,radius){
   }
   return out
 }
+// Whether split() has it already, so it costs nothing.
+export const parted=(geo,dry=false)=>!!cuts.get(geo)?.[dry&&geo.userData.pieces.some(q=>q.kind==='wiper')?'dry':'wet']
 export function split(geo,dry=false){
   if(!cuts.has(geo)){
     cuts.set(geo,{})
