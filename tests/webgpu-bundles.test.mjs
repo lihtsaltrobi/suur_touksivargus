@@ -1,6 +1,8 @@
 // B1674: the standing city as recorded commands (webgpu-bundles.js).
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {setFlagsFromString} from 'node:v8'
+import {runInNewContext} from 'node:vm'
 import * as T from '../public/vendor/three.module.min.js'
 import {stamp,OTHER,MOVED,STANDS,squareOf,cellOf,arrange,union,bundles,placeOf,learn,ready,put,TURNS,SETTLE,SAME} from '../public/webgpu-bundles.js'
 import {castChoice} from '../public/keep-rules.js'
@@ -41,7 +43,7 @@ test('a recording is made of what has been there for some frames, and holds whil
 function stage(more={}){
   const log=[],data=new WeakMap(),get=o=>{let d=data.get(o);if(!d)data.set(o,d={});return d},scene={fogNode:null,overrideMaterial:null},ctx={}
   const pass={executeBundles:l=>{for(const b of l)log.push(...b.map(n=>'played '+n))}};let tape=null;get(ctx).currentPass=pass
-  const monitor={renderId:0},objects=new Map(),dirty=new Set(),frame={renderId:0,updateNode:n=>sent.push(n.name)},none=()=>{},sent=[],updateNodes=[{name:'eye of the map',getUpdateType:()=>'render'},{name:'own',getUpdateType:()=>'object'}]
+  const monitor={renderId:0},objects=new WeakMap(),dirty=new Set(),frame={renderId:0,updateNode:n=>sent.push(n.name)},none=()=>{},sent=[],updateNodes=[{name:'eye of the map',getUpdateType:()=>'render'},{name:'own',getUpdateType:()=>'object'}]
   const renderer={
     info:{render:{drawCalls:0,triangles:0}},_currentRenderContext:ctx,
     backend:{get,utils:{getSampleCountRenderContext:()=>4,getCurrentDepthStencilFormat:()=>'d',getCurrentColorFormats:()=>['c']},
@@ -247,4 +249,15 @@ test('what stands in a map of the sun is chosen once for some drawings: it is pl
   b.matrixAutoUpdate=true;assert.ok(!stats.castSteady(c));b.matrixAutoUpdate=false;b.parent=null;assert.ok(!stats.castSteady(c));b.parent=scene
   b.material=new T.MeshBasicMaterial();assert.ok(!stats.castSteady(c));for(let i=0;i<9;i++)assert.equal(map(i%4===0||!stats.castSteady(c))[1],3)
   assert.deepEqual(c.loose,[b],'one that has changed goes its own way')
+})
+test('B1982: a tile that was taken down is let go by its recordings soon, one that is only out of the picture is not recorded anew',async()=>{
+  setFlagsFromString('--expose-gc');const gc=runInNewContext('gc'),{thing,renderer,draw,scene,stats}=stage(),other=thing('other',500);other.parent=scene;let frame=0
+  const picture=l=>{renderer.info.frame=++frame;return draw(l)}
+  const tile=()=>{const g=new T.Group(),l=['a','b','c'].map(n=>thing(n));g.parent=scene;for(const o of l)o.parent=g;return {g,l}}
+  const stays=tile();stays.l.forEach(o=>{o.position.x=-200;o.updateMatrixWorld()})
+  const refs=(()=>{const {g,l}=tile();for(let i=0;i<30;i++)picture([...l,...stays.l,other]);assert.ok(picture([...l,other]).includes('played a'));g.parent=null;return l.map(o=>new WeakRef(o))})()
+  for(let i=0;i<120;i++)picture([other])
+  for(let i=0;i<4;i++){gc();await new Promise(r=>setTimeout(r,5))}
+  assert.equal(refs.filter(r=>r.deref()).length,0)
+  const made=stats.recorded;assert.deepEqual(picture([...stays.l,other]).sort(),['played a','played b','played c','played other']);assert.equal(stats.recorded,made)
 })

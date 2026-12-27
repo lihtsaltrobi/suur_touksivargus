@@ -95,6 +95,7 @@ export function squareOf(x,z,size=SQUARE){return Math.floor(x/size)*8192+Math.fl
 // are only outside the picture (gone), where the card draws nothing of them, and what has come is drawn beside it until it has been
 // there for some frames.
 export const cellOf=()=>({still:false,part:-1,bundle:null,depth:null,members:[],now:[],loose:[],uses:0,seen:0,calls:0,triangles:0})
+export const IDLE=60 // pictures after which a square that is not drawn is looked at for things of a tile taken down
 export const PATIENT=4,LEFT=60,KEPT=32 // how many times SAME the first comer waits for those after it; a thing not asked for so many times is not recorded again
 // (KEPT: of a square of things that are chosen once in some pictures, keep-rules.js: what lies outside costs the card next to nothing)
 export function arrange(cell,gone,same=SAME){
@@ -172,11 +173,15 @@ export function bundles(renderer,scene,{commons,plain,packed=()=>-1,depth=null,l
   }
   // A square's things in one of its orders, or of one of the sun's maps. Those of a square long left are let go.
   const every=[];let round=0
+  const within=o=>{for(;o;o=o.parent)if(o===scene)return true;return false}
   function cellAt(all,key){let c=all.get(key);if(!c){all.set(key,c=cellOf());every.push(c)}return c}
   function clean(){
     if(!every.length)return
     const c=every[++round%every.length]
-    if((c.members.length||c.loose.length)&&renderer.info.frame-c.seen>900){drop(c);c.members.length=c.loose.length=0} // (else they hold on to a tile taken down)
+    if(!c.members.length&&!c.loose.length&&!c.programs)return
+    // (Else they hold on to a tile taken down. One that is only out of the picture may come back.)
+    const n=renderer.info.frame-c.seen
+    if(n>900||n>IDLE&&(!c.bundle||c.members.some(s=>!within(s.object))||c.loose.some(s=>!within(s.object)))){drop(c);c.programs=null;c.members.length=c.loose.length=0}
   }
   // A hook that does no more than write into the thing's own place (car-shine.js lampRow) is run here, before the look at it.
   const hook=o=>o.onBeforeRender.place===true
