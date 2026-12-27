@@ -288,7 +288,11 @@ function pick(camera,keeps=false){
         if(stats.whole&&within(x,y,z,r))how=2
       }else spots.sleep(s<0?spotOf(o):s,false)
     }
-    if(shown(o,parents[i])){out[n]=o;sure[n++]=how;if(p>=0){stood[p].push(recordOf(i));spots.still[seat[i]]=keep.ids[p]}}
+    if(shown(o,parents[i])){
+      // (What is seen through is in no recording: with room to spare it would only be drawn in vain.)
+      if(p<0||!o.material?.transparent||!ballIn(o)||!outside(at4[0],at4[1],at4[2],at4[3])){out[n]=o;sure[n++]=how}
+      if(p>=0){stood[p].push(recordOf(i));spots.still[seat[i]]=keep.ids[p]}
+    }
     else if(p>=0)dark[p].push(recordOf(i))
   }
   if(keeps)n=strays(n)
