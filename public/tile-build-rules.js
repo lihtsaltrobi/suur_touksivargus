@@ -73,17 +73,24 @@ export function arrival(t,x,z,vx,vz,r=40){
 // one picture (350 ms on a console), a warp's first ones in 30 ms of each, and one in a hurry took up to 60. Now a tile at most
 // takes MOST ms of a picture, and the one that is stood on ON ms: it is there some tenths of a second later, and the game goes on
 // meanwhile. A phone whose pictures take over TINY ms goes on as above, or its streets would never be there in time.
-export const LATE=17.5,TINY=50,THIN=1.5,MOST=12,ON=16
+// B1982, fourth time: when a tile's data comes late, so that it would not stand in time at that, the one ahead gets up to HURRY ms of
+// a picture: at 25 m/s, on a machine with 32 ms of other work, one stood without a street for up to 1.1 s. took: what the build has taken
+// of a picture of late: only a machine that is slow without it goes on as a phone does. A console at 35 ms and 16 of the build
+// was one, and had a whole tile in one picture again.
+export const LATE=17.5,TINY=50,THIN=1.5,MOST=12,ON=16,HURRY=24
 export const FRAME=16.6
 export const spareIn=others=>FRAME-.6-others
-export function allowance({under,on=under,soon,rushing,first,built,doors,air,pace=16,left=0,eta=Infinity,edge=Infinity,spare=Infinity,cap}){
+export function allowance({under,on=under,soon,rushing,first,built,doors,air,pace=16,left=0,eta=Infinity,edge=Infinity,spare=Infinity,took=0,cap}){
   if(air&&!rushing)return (soon?8:4)-(doors?SHARE:0)
-  const slow=pace>TINY
+  const slow=pace-took>TINY
   if(under&&(on||rushing))return on?(slow||rushing?Infinity:ON):250
-  if(under)return Math.min(slow?250:ON,Math.max(edge<Infinity||!slow?12:30,edge<Infinity?left/(Math.max(.1,edge)*1000)*pace*2:0))
+  if(under){
+    const need=edge<Infinity?left/(Math.max(.1,edge)*1000)*pace:0
+    return slow?Math.min(250,Math.max(edge<Infinity?12:30,need*2)):Math.max(Math.min(ON,Math.max(12,need*2)),Math.min(HURRY,need*1.25))
+  }
   if(rushing)return 250 // B1836: behind the loading screen a frame may take long; 40 ms left the builder idle most of the time
   if(first)return slow?30:MOST
-  const due=eta<Infinity?Math.min(slow?60:MOST,left/(eta*1000)*pace*1.4):0
+  const need=eta<Infinity?left/(eta*1000)*pace:0,due=Math.max(Math.min(slow?60:MOST,need*1.4),slow||edge===Infinity?0:Math.min(HURRY,left/(Math.max(.1,edge)*1000)*pace*1.25))
   if(cap!==undefined)return Math.max(cap,soon?8:3,due)
   const thin=pace>LATE&&pace<=TINY&&built>=4
   if(soon)return Math.max(thin?THIN*2:4,Math.min(8,spare),due)

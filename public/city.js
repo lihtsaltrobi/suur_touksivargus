@@ -603,6 +603,7 @@ export function city(root,plugins,warm=()=>()=>true){
   let idle,sharing=false,rushing=false,settled=false,vx=0,vz=0,air=false
   // B1837: the ms a frame takes here and a tile's build has taken, for a build that keeps up with a drive (allowance()).
   let pace=16,frameAt=0,usual=600
+  let taken=0 // B1982: and what the build took of it, of late: a machine that is slow by the build alone is not a slow phone
   let others=8,builtFor=0 // B1982: the ms of a frame's work without the build, and what the build took in this frame
   const lacks=t=>byMarket(t)||byHills(t)&&!hillsReady() // B1984
   const rest=()=>building?Math.max(usual*.15,usual-building.ms):0
@@ -620,7 +621,7 @@ export function city(root,plugins,warm=()=>()=>true){
     // B1493: behind the loading screen the frame is the builder's, 40 ms of it.
     const start=performance.now(),{t}=building,built=all.filter(t=>t.built).length
     settled=built>=4||settled&&built>0 // B1735: else a game or a warp has just begun
-    const budget=slack??allowance({cap,spare:spareIn(others),edge:arrival(t,x,z,vx,vz,8),under:!t.built&&standing(t,x,z,40),on:!t.built&&standing(t,x,z,8),pace,left,eta,soon:!t.built&&(air?Math.hypot(t.x-x,t.z-z)<sky.view:standing(t,x+vx*4,z+vz*4,40)),rushing,first:!settled,built,doors:sharing,air})
+    const budget=slack??allowance({cap,spare:spareIn(others),took:taken,edge:arrival(t,x,z,vx,vz,8),under:!t.built&&standing(t,x,z,40),on:!t.built&&standing(t,x,z,8),pace,left,eta,soon:!t.built&&(air?Math.hypot(t.x-x,t.z-z)<sky.view:standing(t,x+vx*4,z+vz*4,40)),rushing,first:!settled,built,doors:sharing,air})
     try{
       for(let step=0;;step++){
         // B1979: what a part waits for (a model, the ground's paint) may never come: past WAITS ms of it the part fails where
@@ -671,7 +672,7 @@ export function city(root,plugins,warm=()=>()=>true){
   const tramAt=(x,z,y)=>{const t=current(x,z);return t?tramHeight(t,x,z,y)||0:0}
   const transit=fleet(root,heightAt,wires,railAt,tramAt,()=>walls.ground)
   const movers=[]
-  const own={root,tiles,current,get changes(){return changes},transit,movers,about,build(ms){if(owed){owed=false;construct(playerX,playerZ,undefined,ms)}},get ground(){return walls.ground},seen:watched,rush(on){rushing=!!on},sharing(on){sharing=on;return !!building&&!building.waiting},water:(x,z,least)=>swims(current(x,z),x,z,least),waterAt:(x,z)=>waterLevel(current(x,z),x,z),height:lately,
+  const own={root,tiles,current,get changes(){return changes},transit,movers,about,build(ms){if(owed){owed=false;const at=performance.now();construct(playerX,playerZ,undefined,ms);builtFor=performance.now()-at}},get ground(){return walls.ground},seen:watched,rush(on){rushing=!!on},sharing(on){sharing=on;return !!building&&!building.waiting},water:(x,z,least)=>swims(current(x,z),x,z,least),waterAt:(x,z)=>waterLevel(current(x,z),x,z),height:lately,
     steal(id){
       stolen.add(id)
       for(const t of tiles.values())for(const car of t.cars)if(car.id===id&&!car.stolen){car.stolen=true;dispose(car.actor)}
@@ -720,7 +721,7 @@ export function city(root,plugins,warm=()=>()=>true){
       ;[vx,vz]=moving(x,z,performance.now())
       const now=performance.now();if(frameAt)pace+=(Math.min(250,now-frameAt)-pace)*.1
       if(G.worked>0)others+=(Math.max(0,Math.min(100,G.worked)-builtFor)-others)*.1
-      builtFor=0
+      taken+=(Math.min(250,builtFor)-taken)*.1;builtFor=0
       frameAt=now
       // B1879: high up and fast a longer way ahead, and nothing behind. The camera's height: it is over the plane, the drone
       // and the debug flight alike.

@@ -104,7 +104,7 @@ test('B1982: in a frame that shows a picture of its own the build takes what is 
   assert.equal(allowance({...slow,cap:6}),6)
   assert.equal(allowance({...slow,cap:-4}),3,'it never stands still')
   assert.equal(allowance({...slow,cap:2,soon:true}),8)
-  assert.equal(allowance({...slow,cap:2,soon:true,left:900,eta:2}),12,'the street ahead must stand in time, but no picture is held up for it')
+  assert.equal(allowance({...slow,cap:2,soon:true,left:900,eta:3}),12,'the street ahead must stand in time');assert.equal(allowance({...slow,cap:2,soon:true,left:900,eta:.5}),12,'but no picture is held up for it')
   assert.equal(allowance({...slow,cap:2,under:true}),16)
 })
 test('B1982: what is not needed soon takes only what the frame has left, and what is needed takes what gets it done in time',()=>{
@@ -113,12 +113,12 @@ test('B1982: what is not needed soon takes only what the frame has left, and wha
   assert.equal(allowance({...calm,pace:80,spare:-60}),8,'a slow phone goes on as before')
   assert.equal(allowance({...calm,soon:true,spare:-5}),4);assert.ok(allowance({...calm,soon:true,spare:-5,left:900,eta:1.5})>10)
   assert.equal(allowance({...calm,under:true,on:false,rushing:true}),250,'behind the loading screen');assert.equal(allowance({...calm,under:true,on:false,left:300,edge:2.2}),12)
-  assert.equal(allowance({...calm,under:true,on:false,left:900,edge:.5}),16);assert.ok(allowance({...calm,pace:80,under:true,on:false,left:900,edge:.5})>50,'late: it must stand before one is there')
+  assert.equal(allowance({...calm,under:true,on:false,left:900,edge:.5}),24);assert.ok(allowance({...calm,pace:80,under:true,on:false,left:900,edge:.5})>50,'late: it must stand before one is there')
 })
 // A straight drive over 40 tiles: three new ones every 300 m, of `cost` ms each; work: the other ms of a frame.
 // seen: from how many metres off a tile's data is here.
 function drive({cost,work,speed,seen=900}){
-  const tiles=new Map(),pace={ms:Math.max(16.6,work+2)};let usual=600,hand=null,x=0,longest=0,holes=0,frames=0,over=0
+  const tiles=new Map(),pace={ms:Math.max(16.6,work+2)};let mean=0,run=0,gap=0,usual=600,hand=null,x=0,longest=0,holes=0,frames=0,over=0
   while(x<12000){
     const i=Math.round(x/300);for(const a of [-1,0,1,2])for(const b of [-1,0,1]){const k=(i+a)+','+b;if(!tiles.has(k)&&(i+a)*300-x<seen)tiles.set(k,tile(i+a,b,{done:x<300?cost:0,built:x<300?1:0,dirty:x>=300}))}
     for(const [k,t] of tiles)if(t.x<x-460)tiles.delete(k)
@@ -129,14 +129,14 @@ function drive({cost,work,speed,seen=900}){
     let took=0
     if(hand){
       const t=hand,near=standing(t,x,0,8),left=Math.max(usual*.15,usual-t.done)+(wait[0]&&wait[0].t!==t?usual:0)
-      const ms=allowance({under:standing(t,x,0,40),on:near,soon:standing(t,x+speed*4,0,40),built:all.filter(t=>t.built).length,pace:pace.ms,left,eta:wait[0]?.eta??Infinity,edge:arrival(t,x,0,speed,0,8),spare:spareIn(work)})
+      const ms=allowance({under:standing(t,x,0,40),on:near,soon:standing(t,x+speed*4,0,40),built:all.filter(t=>t.built).length,pace:pace.ms,left,eta:wait[0]?.eta??Infinity,edge:arrival(t,x,0,speed,0,8),spare:spareIn(work),took:mean})
       while(took<=ms&&t.done<cost){took++;t.done++}
       if(t.done>=cost){t.built=1;usual+=(cost-usual)*.4;hand=null}
     }
-    const frame=Math.max(16.6,work+took);pace.ms+=(frame-pace.ms)*.1;x+=speed*frame/1000;frames++
-    if(x>900){longest=Math.max(longest,took);if(took>4)over++;if(all.some(t=>!t.built&&standing(t,x,0,8)))holes++}
+    const frame=Math.max(16.6,work+took);pace.ms+=(frame-pace.ms)*.1;mean+=(took-mean)*.1;x+=speed*frame/1000;frames++
+    if(x>900){longest=Math.max(longest,took);if(took>4)over++;if(all.some(t=>!t.built&&standing(t,x,0,8)))holes++;run=all.some(t=>!t.built&&t.z===0&&standing(t,x,0,0))?run+frame/1000:0;gap=Math.max(gap,run)}
   }
-  return {longest,holes,over:over/frames}
+  return {longest,holes,gap,over:over/frames}
 }
 test('B1982: on a drive the streets are there in time without one long frame',()=>{
   for(const [cost,work,speed,seen] of [[600,9,14],[1200,14,14],[1200,20,14],[1200,14,25],[2500,14,14],[600,12,14,250],[400,12,14,215]]){
@@ -146,12 +146,22 @@ test('B1982: on a drive the streets are there in time without one long frame',()
 })
 test('B1982: a picture that is late already gives a build in no hurry a millisecond and a half, and the street is still there in time',()=>{
   const late={built:9,pace:38,spare:spareIn(32)}
-  assert.equal(allowance(late),1.5);assert.equal(allowance({...late,soon:true}),3);assert.equal(allowance({...late,soon:true,left:900,eta:3}),12)
+  assert.equal(allowance(late),1.5);assert.equal(allowance({...late,soon:true}),3);assert.equal(allowance({...late,soon:true,left:900,eta:3}),12);assert.equal(allowance({...late,soon:true,left:900,eta:1}),12);assert.equal(allowance({...late,soon:true,left:900,eta:.5,edge:1}),24)
   assert.ok(allowance({...late,left:1200,eta:12})>4,'what is on the way in time');assert.ok(Math.abs(allowance({...late,built:3})-3.8)<1e-9,'round a player who has just come')
   assert.equal(allowance({...late,pace:17}),2);assert.equal(allowance({...late,pace:80}),8)
   for(const [cost,work,speed] of [[1200,24,14],[1200,32,14],[1200,32,25],[2000,28,14]]){
     const r=drive({cost,work,speed}),what=[cost,work,speed].join(' ')+': '+JSON.stringify(r);assert.equal(r.holes,0,what);assert.ok(r.longest<=13,what)
   }
   // Faster than it can be built: the tile comes late, and still no picture is long.
-  const r=drive({cost:2500,work:32,speed:40});assert.ok(r.holes>0&&r.longest<=17,JSON.stringify(r))
+  const r=drive({cost:2500,work:32,speed:40});assert.ok(r.holes>0&&r.longest<=25,JSON.stringify(r))
+})
+test('B1982: a tile whose data comes only just in time gets more of a picture, and is not missing underfoot for longer than half a second or so',()=>{
+  for(const [cost,work,speed,seen] of [[1200,32,25,250],[1200,24,25,250],[1200,32,14,250],[800,14,25,215]]){
+    const r=drive({cost,work,speed,seen}),what=[cost,work,speed,seen].join(' ')+': '+JSON.stringify(r);assert.ok(r.gap<.6&&r.longest<=25,what)
+  }
+})
+test('B1982: a machine that is slow only by the build itself is no slow phone: it never builds a tile whole in one picture',()=>{
+  const on={under:true,on:true,built:8}
+  assert.equal(allowance({...on,pace:52,took:16}),16);assert.equal(allowance({...on,pace:70,took:16}),Infinity)
+  assert.equal(allowance({...on,on:false,left:900,edge:.5,pace:52,took:16}),24);assert.equal(allowance({built:2,first:true,pace:55,took:12}),12)
 })
