@@ -72,3 +72,15 @@ test('B1982: filled again, only the styles whose cars are others are sent, and o
   close.fill([]);assert.equal(of(type).visible,false)
   const none=versions();close.fill(list,()=>.3);assert.ok(versions().every((v,i)=>v>none[i]));assert.equal(of(type).count,2)
 })
+test('B1982: a parked ride is laid on the ground again only when it, or the ground, is another, and once a second',async()=>{
+  const {stays,stoodAt}=await import('../public/parked-rules.js'),v={x:1,z:2,a:.3,wear:0},s=stoodAt(v,7,null,10)
+  assert.ok(stays(s,{...v},7,null,10.5));assert.ok(!stays(undefined,v,7,null,10))
+  for(const o of [{x:1.01},{z:3},{a:.31},{wear:3},{dirt:.2}])assert.ok(!stays(s,{...v,...o},7,null,10.5))
+  assert.ok(!stays(s,v,8,null,10.5)&&!stays(s,v,7,{},10.5)&&!stays(s,v,7,null,11)&&!stays(s,v,7,null,9))
+})
+test('B1982: what a vehicle may hit in a step is the same out of the walls round it as out of all of them',async()=>{
+  const {sweepWalls}=await import('../public/physics.js'),{nearby}=await import('../public/shoulder.js')
+  let k=3;const r=()=>(k=k*16807%2147483647)/2147483647
+  const walls=Array.from({length:900},(_,i)=>{const x=r()*800-400,z=r()*800-400,w=1+r()*30,d=1+r()*30;return i%3?{x,z,w,d,h:9,a:r()*3}:{line:[],minX:x-w,maxX:x+w,minZ:z-d,maxZ:z+d,h:9}});walls.kept=walls.slice()
+  for(let i=0;i<200;i++){const p={x:r()*700-350,y:0,z:r()*700-350},far=r()*12,full=sweepWalls(p,walls,far,9,1),near=sweepWalls(p,nearby(walls,p.x,p.z,64),far,9,1);assert.ok(full.length===near.length&&full.every((b,j)=>b===near[j]))}
+})

@@ -529,7 +529,7 @@ export function spacePeople(){
   for(const o of G.officers)if(distance(o.position)<65)people.push(o.position)
   for(const {actor,id} of nearOnes().walkers)
     if(Math.abs(actor.position.x-p.x)<65&&!reactions.has(id)&&distance(actor.position)<65)people.push(actor.position)
-  const free=(q,r=.3)=>(x,z)=>G.walls.some(b=>b.h>q.y+.32&&inside(b,x,z,r)&&roof(b,x,z)>q.y+.32)||G.props.some(b=>b.h>q.y+.32&&inside(b,x,z,r))
+  const free=(q,r=.3)=>(x,z)=>nearby(G.walls,q.x,q.z,2).some(b=>b.h>q.y+.32&&inside(b,x,z,r)&&roof(b,x,z)>q.y+.32)||G.props.some(b=>b.h>q.y+.32&&inside(b,x,z,r))
   if(!p.ride&&!p.seat&&!down()){
     const blocked=free(p,WALL)
     for(const q of others)separate(p,q,blocked,net.id<q.id?-1:1)

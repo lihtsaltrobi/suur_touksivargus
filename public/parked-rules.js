@@ -30,3 +30,7 @@ export function shapeShare(shape,is,was,seconds){
   const f=was?swapShare(seconds):1
   return shape===is?(f<1?-f:0):f<1?f:undefined
 }
+// B1982: a parked ride (rides.js) that stands where it stood, on the same ground, needs not be laid on it again: the ground was
+// asked for under each of its wheels in every picture. All the same it is laid anew once a second.
+export const stoodAt=(v,ground,indoor,at)=>({x:v.x,z:v.z,a:v.a,wear:v.wear,dirt:v.dirt,ground,indoor,at})
+export const stays=(s,v,ground,indoor,now)=>!!s&&s.x===v.x&&s.z===v.z&&s.a===v.a&&s.wear===v.wear&&s.dirt===v.dirt&&s.ground===ground&&s.indoor===indoor&&now>=s.at&&now-s.at<1

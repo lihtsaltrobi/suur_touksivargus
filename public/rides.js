@@ -41,6 +41,8 @@ import {patience} from './patient-rules.js'
 import {isWebGPU} from './renderer-rules.js'
 import {G,onFrame,onEvent,onSetup,scene,renderer,ask,onPrompt,p,w,net,town,outside,camera,ui,wreck,cab,slope,acts,distance,floor,down,stats,seats,talk,deed} from './game.js'
 import {close as nearOnes} from './near-ones.js' // B1982
+import {nearby} from './shoulder.js'
+import {stays,stoodAt} from './parked-rules.js'
 import {fuelBlast} from './weapons-play.js'
 import {knock,tell} from './things.js'
 import {tumble,meetable} from './topple.js' // B1997
@@ -96,7 +98,7 @@ const sharedRides=sharedList('ride:'),tileSolids=tileList('solids'),tileCovers=t
 const taken=new Set(),live=new Set(),rolling=new Set(),crateList=Object.entries(starter)
 // B1674: the walls that begin below a height are the same ones until the solids are others or the height passes the foot of
 // one that hangs: the last list serves, some thousand of them were gone through in every frame.
-const wallsAt=above()
+const wallsAt=above();let wallsNow=[],wallsOf=null
 export function objects(){
   // B1546: once a knocked ride has landed and everyone has its new place, it is in the way again.
   for(const [id,q] of playing)if(net.now()-q.at>6000)playing.delete(id)
@@ -107,7 +109,11 @@ export function objects(){
   G.covers=w.game?[]:tileCovers(town.tiles.values())
   G.lids=w.game?[]:tileLids(town.tiles.values()) // B1751: the houses over a street, for the camera (view.js)
   const standing=wallsAt(G.solids,p.y+1.9)
-  G.walls=standing.slice() // the others below add the ships' and gates' walls of this frame to it
+  // The others below add the ships' and gates' walls of this frame to it. B1982: the same list again without those while the
+  // town's are the same, not a new one of some thousand in every frame.
+  if(standing===wallsOf&&!w.game)wallsNow.length=standing.length
+  else{wallsNow=standing.slice();wallsOf=w.game?null:standing}
+  G.walls=wallsNow
   if(!w.game){G.walls.kept=standing;G.solids.kept=G.solids} // B1982: for shoulder.js nearby
   // B1529: in a room inside a house, or at its door, the houses round it give way to the room's own walls (interiors.js).
   // The facades keep their graffiti and bullet marks meanwhile (main.js): those look at the city's walls.
@@ -137,7 +143,12 @@ export function objects(){
         const ride=bodyOf(v) // B1149
         ride.broken=(v.glass||0)*16+(v.lamps||0);ride.glass=v.glass||0;ride.wear=v.wear||0;ride.crush=String(v.crush||'');ride.tyres=v.tyres||0;ride.color=v.color;ride.taxi=!!v.taxi;ride.police=!!v.police;ride.mupo=!!v.mupo;parked.set(v.id,parking.apply(ride))
       }
-      const o=parked.get(v.id);o.position.set(v.x,floor(v.x,v.z)+.09-depth,v.z)
+      const o=parked.get(v.id)
+      // B1982: one that stands where it stood needs no asking for the ground under each wheel; looked at anew once a second.
+      const rests=!depth&&!v.deck&&!v.slid&&!v.fell&&!shoving.has(v.id)&&!falling.has(v.id)
+      if(rests&&stays(o.stood,v,town.ground,G.indoor,G.elapsed)){if(cycleParts[v.type])thin(o,o.position.distanceTo(camera.position));return}
+      o.stood=rests?stoodAt(v,town.ground,G.indoor,G.elapsed):null
+      o.position.set(v.x,floor(v.x,v.z)+.09-depth,v.z)
       if(cycleParts[v.type])thin(o,o.position.distanceTo(camera.position)) // B1822: the plain one from afar
       if(wheelSpots[v.type])mud(o,v.type,v.dirt) // B891: a parked car keeps its slush
       o.rotation.set(depth?depth*.24:roadPitch(v.type,v.x,v.z,v.a,floor),v.a,depth?o.rotation.z:roadRoll(v.type,v.x,v.z,v.a,floor)+(v.wear===3?.103:0),'YXZ') // B1142, a wreck keeps its slump
@@ -523,9 +534,11 @@ function meets(traffic,air){
   return met
 }
 function solids(){
-  if(!G.props.length)return G.walls
+  // B1982: by the walls' grid only those round the vehicle: a step went through the thousand of nine tiles (physics.js sweepWalls).
+  const walls=nearby(G.walls,p.x,p.z,64)
+  if(!G.props.length)return walls
   let n=0
-  for(const b of G.walls)stops[n++]=b
+  for(const b of walls)stops[n++]=b
   for(const b of G.props)stops[n++]=b
   stops.length=n
   return stops
