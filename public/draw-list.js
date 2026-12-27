@@ -10,6 +10,7 @@
 // look at the whole scene for what else has changed is taken a part at a time, round every so many pictures: while tiles were built
 // it was laid out for every fourth picture of a drive, in one go.
 import {T} from './art.js'
+import './measure.js' // before the measuring is watched below
 import {G,canvas,onSetup,renderer,scene,testApi} from './game.js'
 import {layout,sleep,laze,walks} from './freeze.js'
 import {away,none} from './put-away.js'
