@@ -22,6 +22,7 @@ import {backLight} from './back-light-rules.js'
 import {bundles} from './webgpu-bundles.js'
 import {depthFirst} from './webgpu-depth.js'
 import {slots,groups,draws,passes} from './webgpu-lean.js'
+import {loosen} from './webgpu-loose.js'
 
 const library={MeshStandardMaterial:'standard',MeshPhysicalMaterial:'physical',MeshLambertMaterial:'lambert',MeshPhongMaterial:'phong',MeshBasicMaterial:'basic',MeshDepthMaterial:'depth'}
 export const canPatch=type=>type in library
@@ -577,7 +578,7 @@ export function install(W,renderer){
   renderer.commons=common
   // What stands still in the city is played back from recorded commands.
   const depth=depthFirst(renderer.backend,{phone:!!globalThis.matchMedia?.('(pointer:coarse)').matches})
-  draws(renderer)
+  draws(renderer);renderer.loose=loosen(renderer)
   renderer.standing=(city,keep=null)=>{
     const places=slots(renderer.backend.device),lean=renderer.lean={places,groups:groups(renderer.backend,places,b=>common.owns(b.nodeUniform))}
     renderer.depthFirst=depth;renderer.bundles=bundles(renderer,city,{commons:common,depth,lean,keep,plain:T.Object3D.prototype,packed:g=>g.packedAt!==count(g)?-1:refit(g)?1:0})
