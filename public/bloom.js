@@ -78,7 +78,7 @@ vec3 c=lin(s)*(aoOn>.5?aoAt(vUv,s):vec3(1.))+strength*texture2D(glow,vUv).rgb+vo
 const tri=new T.BufferGeometry()
 tri.setAttribute('position',new T.Float32BufferAttribute([-1,-1,0,3,-1,0,-1,3,0],3))
 const quad=new T.Mesh(tri,bright);quad.frustumCulled=false
-const flat=new T.Scene();flat.add(quad)
+const flat=new T.Scene();flat.add(quad);flat.onePass=true // webgpu-lean.js
 const lens=new T.OrthographicCamera(-1,1,1,-1,0,1)
 
 // The targets: the city at full size, then the glow's levels (A going down, B coming back up).

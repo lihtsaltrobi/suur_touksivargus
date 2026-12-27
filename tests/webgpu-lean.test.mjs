@@ -1,7 +1,7 @@
 // B1982: the same commands to the card with less work (webgpu-lean.js).
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {slots,groups,draws} from '../public/webgpu-lean.js'
+import {slots,groups,draws,passes} from '../public/webgpu-lean.js'
 
 function card(){
   const log=[],device={limits:{minUniformBufferOffsetAlignment:256},createBuffer:d=>({label:d.label,bytes:new Uint8Array(d.size)}),createBindGroup:d=>{log.push('group');return {d}},
@@ -59,4 +59,26 @@ test('a draw sets what is not set yet and nothing twice, also after a recording;
   log.length=0;backend.draw(o(1,{corners:[{}],getIndex:()=>null}),info);assert.deepEqual(log,['made','setVertexBuffer 0 new','draw 3 1 0 0'])
   log.length=0;backend.draw(o(1,{getDrawParameters:()=>null}),info);assert.equal(log.length,0)
   backend.draw(o(1,{object:{isBatchedMesh:true}}),info);assert.deepEqual(log,['three']);backend.draw(o(1),info);assert.equal(log[1],'setPipeline P','three.js set its own meanwhile')
+})
+test("a pass over the whole picture is looked for once, then drawn with its own picture's numbers while nothing about it is another",()=>{
+  const data=new WeakMap(),of=o=>{let d=data.get(o);if(!d)data.set(o,d={});return d},log=[]
+  const V=(...v)=>({v,clone(){return V(...this.v)},copy(q){this.v=[...q.v];return this},equals(q){return this.v.join()===q.v.join()}})
+  const picture=n=>{const texture={version:1},to={texture,textures:[texture],width:n,height:n,samples:0,viewport:V(0,0,n,n)};of(texture).initialized=true;of(texture).version=1;Object.assign(of(to),{width:n,height:n,textures:to.textures,sampleCount:1});return to}
+  const ctx={viewportValue:V()},pipe={},mesh={visible:true,material:{version:0}},scene={onePass:true,children:[mesh]},lens={}
+  const o={object:mesh,camera:lens,scene,context:ctx,pipeline:pipe,getNodeBuilderState:()=>({})};of(pipe).pipeline='made'
+  let to=null
+  const renderer={autoClear:false,info:{calls:0,render:{calls:0,frameCalls:0}},_canvasTarget:{_width:9,_height:9,_pixelRatio:1,_scissorTest:false},_textures:{get:of},_bindings:{updateForRender(){log.push('sent')}},
+    _nodes:{nodeFrame:{renderId:0},updateForRender(){}},getRenderTarget:()=>to,
+    backend:{get:of,beginRender:c=>log.push('begin '+c.width),draw(q){log.push('draw '+q.context.renderTarget.width)},finishRender(){log.push('end')}},
+    render(s){log.push('search');Object.assign(ctx,{textures:to.textures,width:to.width,height:to.height,renderTarget:to,sampleCount:1,scissor:false,clearColor:false,viewport:true});ctx.viewportValue.v=[...to.viewport.v];o.material=mesh.material;this.backend.draw(o)}}
+  let fits=true;const stats=passes(renderer,()=>fits),go=t=>{to=t;log.length=0;renderer.render(scene,lens);return log.join()}
+  const a=picture(8),b=picture(4)
+  assert.equal(go(a),'search,draw 8');assert.equal(go(b),'search,draw 4')
+  assert.equal(go(a),'begin 8,sent,draw 8,end');assert.deepEqual(ctx.viewportValue.v,[0,0,8,8]);assert.equal(go(b),'begin 4,sent,draw 4,end');assert.equal(renderer._nodes.nodeFrame.renderId,0)
+  b.texture.version=2;assert.match(go(b),/search/,'its picture is to be made anew');of(b.texture).version=2;assert.match(go(b),/begin/)
+  mesh.material.version=1;assert.match(go(a),/search/);assert.match(go(a),/begin/)
+  fits=false;assert.match(go(a),/search/,'it reads pictures of another kind');fits=true
+  delete of(pipe).pipeline;assert.match(go(a),/search/);of(pipe).pipeline='made'
+  renderer.autoClear=true;assert.match(go(a),/search/);renderer.autoClear=false;go(a);assert.match(go(a),/begin/)
+  assert.ok(stats.quick>=6)
 })

@@ -75,7 +75,7 @@ void main(){
 const tri=new T.BufferGeometry()
 tri.setAttribute('position',new T.Float32BufferAttribute([-1,-1,0,3,-1,0,-1,3,0],3))
 const quad=new T.Mesh(tri,material);quad.frustumCulled=false
-const flat=new T.Scene();flat.add(quad)
+const flat=new T.Scene();flat.add(quad);flat.onePass=true // webgpu-lean.js
 const eye=new T.OrthographicCamera(-1,1,1,-1,0,1)
 
 let pic=null,used=0

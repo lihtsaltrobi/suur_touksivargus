@@ -21,7 +21,7 @@ import {squares} from './webgpu-points.js'
 import {backLight} from './back-light-rules.js'
 import {bundles} from './webgpu-bundles.js'
 import {depthFirst} from './webgpu-depth.js'
-import {slots,groups,draws} from './webgpu-lean.js'
+import {slots,groups,draws,passes} from './webgpu-lean.js'
 
 const library={MeshStandardMaterial:'standard',MeshPhysicalMaterial:'physical',MeshLambertMaterial:'lambert',MeshPhongMaterial:'phong',MeshBasicMaterial:'basic',MeshDepthMaterial:'depth'}
 export const canPatch=type=>type in library
@@ -866,6 +866,7 @@ export function install(W,renderer){
   // fills it (bloom.js, plain.js). three.js makes the canvas's buffers anew when this changes.
   renderer.smoothCanvas=on=>{renderer._samples=on?4:0;renderer.depth=on}
   // GLSL's depth for the passes that go from the picture back into the world (taa.js, speed-blur.js): z -w..w.
+  renderer.passes=passes(renderer,m=>!m._patch?.pictures||m._patch.pictures.key===picturesOf(m.uniforms,gone).key)
   renderer.glDepth=new T.Matrix4().set(1,0,0,0,0,1,0,0,0,0,2,-1,0,0,0,1)
   return {programs}
 }

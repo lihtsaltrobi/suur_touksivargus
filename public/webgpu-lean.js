@@ -6,6 +6,7 @@
 // - groups(): a pass that reads two pictures by turns (taa.js: the last one and this one) had its bind group made anew in every picture.
 //   Those made before are kept and used again while everything in them is the same.
 // - draws(): three.js's draw() without what the game never asks of it, and nothing set twice.
+// - passes(): the effects' passes over the whole picture, some fourteen of them, each one triangle: without the search through a scene.
 const ROOM=1<<18,NEAR=8192 // bytes of one large buffer; two changed places nearer than this go out as one piece
 const UNIFORM=64,COPY_DST=8
 
@@ -124,4 +125,54 @@ export function draws(renderer){
     }else pass.draw(vertexCount,instanceCount,firstVertex,0)
     info.update(object,vertexCount,instanceCount)
   }
+}
+// A pass (a scene with onePass set, its one thing drawn into a picture without a depth, over what is there) goes three.js's way until
+// it has been drawn so once. After that only its numbers and pictures are looked at and sent, and it is drawn, as long as the
+// material, its program and the picture it goes into are the same ones. suits(material): whether it reads the kinds of pictures its
+// program was made for. What three.js knows of a pass (its context) is shared by all that go into a like picture, so all that differs
+// between them (KEEP) is put there each time.
+const KEEP=['textures','depthTexture','width','height','renderTarget','depth','stencil','activeCubeFace','activeMipmapLevel','occlusionQueryCount','viewport','scissor','clearColor','clearDepth','clearStencil','camera','sampleCount']
+export function passes(renderer,suits=()=>true){
+  const {backend}=renderer,full=renderer.render,kept=new WeakMap(),stats={on:true,quick:0,full:0},now={x:0,y:0},was={x:0,y:0}
+  const room=v=>{const c=renderer._canvasTarget;v.x=c._width*c._pixelRatio;v.y=c._height*c._pixelRatio;return !c._scissorTest}
+  function stands(e,material,to){
+    const {o}=e,q=renderer._textures.get(to),t=to.texture,p=renderer._textures.get(t),program=o.pipeline&&backend.get(o.pipeline).pipeline
+    return !!program&&e.version===material.version&&e.width===to.width&&e.height===to.height&&q.width===to.width&&q.height===to.height&&e.context.textures===q.textures&&q.sampleCount===e.context.sampleCount
+      &&p.initialized===true&&p.version===t.version&&room(now)&&now.x===e.room.x&&now.y===e.room.y&&e.at.equals(to.viewport)&&suits(material)
+  }
+  function draw({o,ctx,context,view},scene){
+    const {info,_nodes:nodes}=renderer,{nodeFrame}=nodes,id=nodeFrame.renderId,outer=renderer._currentRenderContext
+    info.calls++;info.render.calls++;info.render.frameCalls++;nodeFrame.renderId=info.calls
+    for(let i=0;i<KEEP.length;i++)ctx[KEEP[i]]=context[KEEP[i]]
+    ctx.viewportValue.copy(view);ctx.viewportValue.minDepth=0;ctx.viewportValue.maxDepth=1
+    renderer._currentRenderContext=ctx
+    try{
+      backend.beginRender(ctx)
+      nodes.updateForRender(o);renderer._bindings.updateForRender(o)
+      backend.draw(o,info)
+      backend.finishRender(ctx)
+    }finally{nodeFrame.renderId=id;renderer._currentRenderContext=outer}
+    stats.quick++
+  }
+  // Drawn three.js's way, and looked at how.
+  function learn(scene,camera,material,to,list){
+    const {draw}=backend;let o=null,n=0
+    backend.draw=function(q,info){if(q.scene===scene){o=q;n++}return draw.call(this,q,info)}
+    try{full.call(renderer,scene,camera)}finally{backend.draw=draw}
+    stats.full++;list.delete(to)
+    const ctx=o?.context,state=o?.getNodeBuilderState()
+    if(n!==1||o.material!==material||ctx.renderTarget!==to||ctx.scissor||ctx.clearColor||state.updateBeforeNodes?.length||state.updateAfterNodes?.length||!room(was))return
+    const context={};for(const k of KEEP)context[k]=ctx[k]
+    list.set(to,{o,ctx,context,view:ctx.viewportValue.clone(),at:to.viewport.clone(),width:to.width,height:to.height,version:material.version,room:{...was}})
+  }
+  renderer.render=function(scene,camera){
+    if(!scene.onePass||!stats.on)return full.call(this,scene,camera)
+    const to=this.getRenderTarget(),[mesh]=scene.children
+    if(!to||this.autoClear||to.depthBuffer||to.stencilBuffer||to.textures.length!==1||scene.children.length!==1||!mesh.visible||backend.trackTimestamp)return full.call(this,scene,camera)
+    const {material}=mesh
+    let list=kept.get(material);if(!list)kept.set(material,list=new WeakMap())
+    const e=list.get(to)
+    if(e&&e.o.object===mesh&&e.o.camera===camera&&stands(e,material,to))draw(e,scene);else learn(scene,camera,material,to,list)
+  }
+  return stats
 }
