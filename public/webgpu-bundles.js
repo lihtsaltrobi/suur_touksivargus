@@ -197,6 +197,23 @@ export function bundles(renderer,scene,{commons,plain,packed=()=>-1,depth=null,l
   // held: of each thing in them (out: it lay outside the picture, and need only still be there), above: what they hang on.
   const kept=Array.from({length:keep?keep.ids.length:0},()=>({back:[],held:[],above:[]}));let askPart=0,askAt=0
   const lists=[] // the parts' recordings together, by order
+  function remember(s,out,held,above,known,groupOrder=0,renderOrder=0){
+    const {object:o}=s,g=o.geometry,f=o.isInstancedMesh?g.attributes.standFade:undefined
+    held.push({s,o,out,on:o.parent,material:o.material,geometry:g,count:o.count,m:o.instanceMatrix??null,placed:o.instanceMatrix?.version,f,faded:f?.version,groupOrder,renderOrder})
+    for(let a=o.parent;a&&a!==scene;a=a.parent){const q=known.get(a);if(q){if(out||q.seen)break;q.seen=true}else{const q={a,on:a.parent,seen:!out};known.set(a,q);above.push(q)}}
+  }
+  // Whether all of them still stand, are shown and look the same: a few numbers of each. One that looks otherwise goes its own way from now
+  // on. (One that is let move again is in the list as a mover from then on.)
+  function same(held,above){
+    let ok=true
+    for(let i=0;i<above.length;i++){const {a,on,seen}=above[i];if(a.parent!==on||a.matrixAutoUpdate||seen&&!a.visible){ok=false;break}}
+    for(let i=0;i<held.length;i++){
+      const h=held[i],{o}=h
+      if(o.parent!==h.on||o.matrixAutoUpdate||!h.out&&!o.visible)ok=false
+      else if(o.material!==h.material||o.geometry!==h.geometry||o.count!==h.count||h.m&&(o.instanceMatrix!==h.m||h.m.version!==h.placed)||h.f&&h.f.version!==h.faded){h.s.restless=true;ok=false}
+    }
+    return ok
+  }
   function hold(n){
     for(let p=0;p<kept.length;p++)if(keep.fresh[p]){const k=kept[p];k.back.length=k.held.length=k.above.length=0;k.known=new Map()}
     for(let i=0;i<n;i++){
@@ -206,35 +223,33 @@ export function bundles(renderer,scene,{commons,plain,packed=()=>-1,depth=null,l
         const {back,held,above,known}=kept[cell.part];let b=back.at(-1)
         if(b?.order!==order)back.push(b={order,groupOrder,renderOrder,part:cell.part,play:[],depth:[],calls:0,triangles:0})
         b.play.push(cell.bundle);if(cell.depth)b.depth.push(cell.depth);b.calls+=cell.calls;b.triangles+=cell.triangles
-        for(const s of cell.members){
-          const {object:o}=s,g=o.geometry,f=o.isInstancedMesh?g.attributes.standFade:undefined,out=s.was!==cell.uses
-          held.push({s,o,out,on:o.parent,material:o.material,geometry:g,count:o.count,m:o.instanceMatrix??null,placed:o.instanceMatrix?.version,f,faded:f?.version,groupOrder,renderOrder})
-          if(!out)keep.settle(o)
-          for(let a=o.parent;a&&a!==scene;a=a.parent){const q=known.get(a);if(q){if(out||q.seen)break;q.seen=true}else{const q={a,on:a.parent,seen:!out};known.set(a,q);above.push(q)}}
-        }
+        for(const s of cell.members){const out=s.was!==cell.uses;remember(s,out,held,above,known,groupOrder,renderOrder);if(!out)keep.settle(s.object)}
       }
     }
     lists.length=0;stats.kept=0
     for(const k of kept){stats.kept+=k.held.length;for(const b of k.back)lists.push(b)}
     lists.sort((a,b)=>a.order-b.order)
   }
-  // (One that is let move again is in the list as a mover from then on.)
-  // Which parts' things no longer stand, are not shown or look otherwise: a few numbers of each. One that has changed goes its own way
-  // from now on. False: none of them is of use.
+  // Which parts' things no longer stand as they did. False: none of them is of use.
   stats.steady=stale=>{
     if(!stats.on||!context||scene.fogNode!==fog||commons.epoch!==epoch)return false
-    for(let p=0;p<kept.length;p++){
-      const {held,above}=kept[p]
-      for(let i=0;i<above.length;i++){const {a,on,seen}=above[i];if(a.parent!==on||a.matrixAutoUpdate||seen&&!a.visible){stale[p]=1;break}}
-      for(let i=0;i<held.length;i++){
-        const h=held[i],{o}=h
-        if(o.parent!==h.on||o.matrixAutoUpdate||!h.out&&!o.visible)stale[p]=1
-        else if(o.material!==h.material||o.geometry!==h.geometry||o.count!==h.count||h.m&&(o.instanceMatrix!==h.m||h.m.version!==h.placed)||h.f&&h.f.version!==h.faded){h.s.restless=true;stale[p]=1}
-      }
-    }
+    for(let p=0;p<kept.length;p++)if(!same(kept[p].held,kept[p].above))stale[p]=1
     return true
   }
-  stats.one=to=>{for(const {held} of kept)for(const h of held)if(!h.out){to.push(h.o,h.geometry,h.material,h.groupOrder,0,null,null);return}}
+  // The same for a map of the sun (csm.js). c: keep-rules.js castChoice().
+  stats.castSteady=c=>c.ctx!==null&&stats.on&&stats.lasting&&same(c.held,c.above)&&c.held.every(({o})=>o.castShadow||o.userData.farShadow)
+  function castHold(c,ctx){
+    c.held.length=c.above.length=c.play.length=c.firsts.length=c.loose.length=c.calls=c.triangles=0;c.ctx=ctx
+    const known=new Map(),there=new Set(),told=new Set()
+    for(const cell of castUsed){
+      if(!cell.still||!cell.bundle)continue
+      c.play.push(cell.bundle);c.calls+=cell.calls;c.triangles+=cell.triangles
+      for(const s of cell.members){const out=s.was!==cell.uses;remember(s,out,c.held,c.above,known);if(!out)there.add(s.object)}
+      for(const {o} of cell.programs??=programs(cell)){const m=o?.getMonitor();if(m&&!told.has(m)){told.add(m);c.firsts.push(o)}}
+    }
+    for(const o of c.set)if(!there.has(o))c.loose.push(o)
+  }
+  stats.one=(to,c)=>{for(const {held} of c?[c]:kept)for(const h of held)if(!h.out){to.push(h.o,h.geometry,h.material,h.groupOrder,0,null,null);return}}
   // All of them as a list after all: the picture goes elsewhere than the last one.
   function listed(list){
     const all=list.slice(),there=new Set(list.map(i=>i.object))
@@ -370,8 +385,8 @@ export function bundles(renderer,scene,{commons,plain,packed=()=>-1,depth=null,l
     const {boundingSphere:q}=object.geometry,c=q?.center??middle,e=object.matrixWorld.elements
     let maps=castCells.get(ctx);if(!maps)castCells.set(ctx,maps=new Map())
     // (What is drawn over the kept part of a map is a picture of its own.)
-    const cell=cellAt(maps,squareOf(e[0]*c.x+e[4]*c.y+e[8]*c.z+e[12],e[2]*c.x+e[6]*c.y+e[10]*c.z+e[14])+(renderer.autoClear===false?1e9:0))
-    const s={ctx,object,cell,was:-1,came:0,bundle:null,lends:false,by:null,need:SETTLE,still:0,bones:!!object.isSkinnedMesh,slot:slots++%TURNS,o:null,age:0,drawn:-1,material:null,geometry:null,odd:!!object.isBatchedMesh}
+    const at=squareOf(e[0]*c.x+e[4]*c.y+e[8]*c.z+e[12],e[2]*c.x+e[6]*c.y+e[10]*c.z+e[14])+(renderer.autoClear===false?1e9:0),cell=cellAt(maps,at)
+    const s={ctx,object,cell,maps,square:at,part:-1,restless:false,was:-1,came:0,bundle:null,lends:false,by:null,need:SETTLE,still:0,bones:!!object.isSkinnedMesh,slot:slots++%TURNS,o:null,age:0,drawn:-1,material:null,geometry:null,odd:!!object.isBatchedMesh}
     all.push(s);return s
   }
   // Whether what the things of a program share (the map's camera) is bound as another set than the last time.
@@ -382,16 +397,34 @@ export function bundles(renderer,scene,{commons,plain,packed=()=>-1,depth=null,l
     return is
   }
   function shadows(list,camera,from,lights){
-    const ctx=renderer._currentRenderContext,over=from.overrideMaterial;let id=-1;pass++;asks.length=castUsed.length=castPlay.length=0;let still=0;seenBy=null;seeing(camera)
+    const ctx=renderer._currentRenderContext,over=from.overrideMaterial;let id=-1;pass++;asks.length=castUsed.length=castPlay.length=0;let still=0,c=keep?.cast??null;seenBy=null;seeing(camera)
+    // B1982: what stands in this map is played as it was last chosen: only what its programs read of the map is sent, once for each.
+    if(c&&!c.anew){
+      let lost=c.ctx!==ctx
+      if(!lost)for(const o of c.firsts){
+        if(id<0)id=nodes.getNodeFrameForRender(o).renderId
+        const m=o.getMonitor();if(m.renderId===id)continue
+        m.renderId=id;m.sent=pass;share(o);if(other(o))lost=true
+      }
+      if(lost){
+        // Another shared texture: all of it is drawn from the list after all, and chosen anew the next time.
+        const there=new Set(list.map(i=>i.object));list=list.slice()
+        for(const {o,out,geometry,material} of c.held)if(!out&&!there.has(o))list.push({id:o.id,object:o,geometry,material,groupOrder:0,renderOrder:0,z:0,group:null,clippingContext:null})
+        for(const q of castCells.get(ctx)?.values()??[])drop(q)
+        c.at=null;c=null
+      }else{castPlay.push(...c.play);renderer.info.render.drawCalls+=c.calls;renderer.info.render.triangles+=c.triangles;stats.castPlayed+=c.held.length}
+    }
     for(const item of list){
       const {object,geometry,material}=item
       if(!object.castShadow)continue // three.js looks at it only when it is about to draw it
       // Some draw less of themselves into a map (a tree far off, a roof): a hook sets that and another puts it back.
       const hooks=object.onBeforeShadow!==plain.onBeforeShadow||object.onAfterShadow!==plain.onAfterShadow
-      const s=castOf(object,ctx),own=hooks&&!s.odd&&!item.group
+      const s=castOf(object,ctx),part=c&&!s.restless&&!s.bones&&c.set.has(object)?0:-1
+      if(s.part!==part){s.part=part;s.bundle=null;s.was=-1;s.cell=cellAt(s.maps,s.square+(part+1)/2);s.cell.still=part===0}
+      const own=hooks&&!s.odd&&!item.group
       if(own)object.onBeforeShadow(renderer,object,camera,camera,geometry,over,null)
       const is=look(s,object,material,geometry)
-      if(is!==STANDS){s.age=s.still=0;if(s.bundle){s.bundle=null;s.need=Math.min(s.need*4,MOST)}if(is===OTHER)s.o=null}
+      if(is!==STANDS){s.age=s.still=0;if(s.bundle){if(part===0)s.restless=true;s.bundle=null;s.need=Math.min(s.need*4,MOST)}if(is===OTHER)s.o=null}
       if(s.odd||!s.o||item.group){s.bundle=null;if(own)object.onAfterShadow(renderer,object,camera,camera,geometry,over,null);asks.push(item);continue}
       const {o}=s;still++
       // three.js has one material for all shadows and hands it these of each thing's own before it draws it.
@@ -406,7 +439,8 @@ export function bundles(renderer,scene,{commons,plain,packed=()=>-1,depth=null,l
           if(!needs.call(nodes,o))s.age++
           else{update(o);if(!first){s.age=s.still=0;s.bundle=null}else if(other(o))for(const c of castCells.get(ctx).values())drop(c)}
         }
-        if(++s.still>=s.need&&stats.lasting){
+        // (Of what is kept, the others of its square are not here.)
+        if(++s.still>=s.need&&stats.lasting&&(part<0||c.anew)){
           s.lends=own;s.by=camera
           if(!s.cell.now.length)castUsed.push(s.cell)
           s.cell.now.push(s)
@@ -417,7 +451,7 @@ export function bundles(renderer,scene,{commons,plain,packed=()=>-1,depth=null,l
       draw.call(backend,o,renderer.info)
       if(own)object.onAfterShadow(renderer,object,camera,camera,geometry,over,null)
     }
-    if(castUsed.length){
+    if(castUsed.length||castPlay.length){
       const at=backend.get(ctx),r=renderer.info.render
       if(stats.sharing)tellAll(castUsed,ctx,id)
       for(const cell of castUsed)settle(cell,ctx,castPlay)
@@ -425,6 +459,7 @@ export function bundles(renderer,scene,{commons,plain,packed=()=>-1,depth=null,l
         at.currentPass.executeBundles(castPlay)
         at.currentSets={attributes:{},bindingGroups:[],pipeline:null,index:null}
       }
+      if(c?.anew)castHold(c,ctx)
       for(const cell of castUsed){
         if(cell.bundle){r.drawCalls+=cell.calls;r.triangles+=cell.triangles}
         for(const {o,object,lends} of cell.loose){
@@ -435,6 +470,7 @@ export function bundles(renderer,scene,{commons,plain,packed=()=>-1,depth=null,l
         stats.castPlayed+=cell.now.length-cell.loose.length;cell.now.length=0
       }
     }
+    if(c?.anew&&!castUsed.length)castHold(c,ctx)
     casting=true
     try{if(asks.length)objects.call(renderer,asks,camera,from,lights,null)}finally{casting=false}
     stats.cast+=asks.length;stats.castStraight+=still

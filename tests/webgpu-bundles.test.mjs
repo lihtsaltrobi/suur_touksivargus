@@ -3,6 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from '../public/vendor/three.module.min.js'
 import {stamp,OTHER,MOVED,STANDS,squareOf,cellOf,arrange,union,bundles,placeOf,learn,ready,put,TURNS,SETTLE,SAME} from '../public/webgpu-bundles.js'
+import {castChoice} from '../public/keep-rules.js'
 
 test('a thing at another place is followed; one with another geometry or material is another',()=>{
   const m=new T.MeshBasicMaterial(),g=new T.BoxGeometry(),o=new T.InstancedMesh(g,m,4),s={},is=(mat=m,geo=g)=>stamp(s,o,mat,geo)
@@ -228,4 +229,22 @@ test('B1982: a map sends its camera to the programs of what lies outside it in a
   for(let i=0;i<30;i++)map([a,out])
   assert.deepEqual(map([a,out]),[2,2]);out.matrixWorld.setPosition(75,0,0);for(let i=0;i<30;i++)map([a,out])
   assert.deepEqual(map([a]),[2,2],'played with the recording, and told where the map looks from')
+})
+test('what stands in a map of the sun is chosen once for some drawings: it is played with what its programs read of the map sent anew',()=>{
+  const keep={now:0,fresh:[],stale:[],ids:[],cast:null,part:()=>-1,stands:()=>false,settle(){}},{thing,renderer,stats,frame,eye,scene,sent,commons}=stage({keep}),sun={isShadowStage:true}
+  const [a,b,car]=['a','b','car'].map(n=>thing(n)),c=castChoice();for(const o of [a,b,car])o.castShadow=true;for(const o of [a,b]){o.parent=scene;o.matrixAutoUpdate=false}
+  const items=l=>l.map(object=>({object,geometry:object.geometry,material:object.material,groupOrder:0,renderOrder:0,group:null}))
+  const map=anew=>{
+    keep.cast=c;c.anew=anew;if(anew){c.set=new Set([a,b].filter(o=>o.visible))}
+    frame.renderId++;car.position.x+=1;car.updateMatrixWorld();sent.length=0;const was=renderer.info.render.drawCalls
+    const l=[...anew?c.set:c.loose,car];renderer._renderObjects(items(l),eye,sun,null,null);keep.cast=null;return [l.length,renderer.info.render.drawCalls-was,sent.filter(n=>n==='eye of the map').length]
+  }
+  assert.ok(!stats.castSteady(c));for(let i=0;i<30;i++)assert.equal(map(i%4===0||!stats.castSteady(c))[1],3,'each once in every drawing')
+  assert.ok(stats.castSteady(c));assert.deepEqual(map(false),[1,3,1],'only the car is looked at')
+  assert.deepEqual(c.loose,[])
+  // Changed, hidden, taken out, or casting no more: chosen anew.
+  b.castShadow=false;assert.ok(!stats.castSteady(c));b.castShadow=true;b.visible=false;assert.ok(!stats.castSteady(c));b.visible=true;assert.ok(stats.castSteady(c))
+  b.matrixAutoUpdate=true;assert.ok(!stats.castSteady(c));b.matrixAutoUpdate=false;b.parent=null;assert.ok(!stats.castSteady(c));b.parent=scene
+  b.material=new T.MeshBasicMaterial();assert.ok(!stats.castSteady(c));for(let i=0;i<9;i++)assert.equal(map(i%4===0||!stats.castSteady(c))[1],3)
+  assert.deepEqual(c.loose,[b],'one that has changed goes its own way')
 })

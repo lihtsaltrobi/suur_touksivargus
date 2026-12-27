@@ -18,7 +18,7 @@ import {isWebGPU} from './renderer-rules.js'
 import {cut} from './slices.js'
 import {again,room,asleep} from './draw-list-rules.js'
 import {sized} from './tiny.js'
-import {keep,widen,parts,partOf,PARTS} from './keep-rules.js'
+import {keep,ROOM,widen,parts,partOf,PARTS} from './keep-rules.js'
 import {settled,note,sortOut,enter,forget} from './gathered.js'
 
 const draws=o=>o.isMesh||o.isLine||o.isPoints
@@ -377,7 +377,9 @@ onSetup(()=>{
       if(!stats.on||camera.isArrayCamera||o!==scene&&!o.isShadowStage){if(o===scene){keep.now=0;keep.stale.fill(1)}return search.call(this,o,camera,order,to,clip)}
       if(o!==scene){
         frustum.setFromProjectionMatrix(view.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse),camera.coordinateSystem,camera.reversedDepth)
+        if(keep.cast?.anew)for(const p of frustum.planes)p.constant+=ROOM
         for(let i=0;i<o.children.length;i++)throws(o.children[i],camera,to,clip)
+        if(keep.cast&&!keep.cast.anew&&!to.opaque.length)renderer.bundles.one(to,keep.cast)
         return
       }
       // The picture itself, once: another camera's (a mirror, a photo) goes its own way, and all is chosen anew after it.

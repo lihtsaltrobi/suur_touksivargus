@@ -44,6 +44,12 @@ export function pickParts(use,age,stale,many,fresh){
   }
   return n
 }
+// The sun's further maps: what stands and casts into one is chosen with so many metres to spare round its square, and again when csm.js has
+// gathered its list anew (`from`; every 20 pictures), or when the map's middle has moved nearly that far.
+export const ROOM=10
+// The choice of one map. set: what stands in it, loose: of that what no recording is played for (webgpu-bundles.js), moving: the rest.
+export const castChoice=()=>({anew:true,at:null,from:null,set:new Set(),loose:[],moving:[],held:[],above:[],play:[],firsts:[],calls:0,triangles:0,ctx:null})
+export const castDue=(c,at,from)=>!c.at||c.from!==from||Math.max(Math.abs(at.x-c.at.x),Math.abs(at.y-c.at.y),Math.abs(at.z-c.at.z))>ROOM*.7
 // A frustum with that room around it: `from` is where the camera stands.
 export class Wide extends Frustum{
   constructor(){super();this.isWide=true;this.from=new Vector3()}
@@ -68,7 +74,7 @@ export class Wide extends Frustum{
 // anew in it, stale: those that have to be at the next one, ids: the number of each one's choice. stands(o): whether a thing is in its
 // part's choice; settle(o): a recording is played for it. frame: csm.js's count. anew: parts chosen so far, held: pictures that kept some.
 export const keep={on:true,mode:0,now:0,frame:0,fresh:new Uint8Array(PARTS),stale:new Uint8Array(PARTS).fill(1),ids:new Int32Array(PARTS),
-  stands:()=>false,settle(){},part:()=>0,anew:0,held:0,stirred:0,skies:0}
+  cast:null,stands:()=>false,settle(){},part:()=>0,anew:0,held:0,stirred:0,skies:0}
 let sky=null,skyAt=0,before=null,count=0
 const own=new Array(PARTS).fill(null),above=new Array(PARTS).fill(null),made=new Int32Array(PARTS),use=new Float64Array(PARTS),age=new Int32Array(PARTS)
 // For the picture about to be made, by unseen.js; can: whether it may be so at all. now: where the camera is.

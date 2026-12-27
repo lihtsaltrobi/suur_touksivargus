@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from '../public/vendor/three.module.min.js'
-import {used,widen,nearest,Wide,choose,forget,parts,partOf,quota,skyDue,keep,BEYOND,TURN,LAST,PARTS} from '../public/keep-rules.js'
+import {used,widen,nearest,Wide,choose,forget,parts,partOf,quota,skyDue,keep,BEYOND,TURN,LAST,PARTS,castChoice,castDue,ROOM} from '../public/keep-rules.js'
 
 let n=7;const rnd=()=>(n=n*16807%2147483647)/2147483647,near=k=>(rnd()-.5)*2*k
 const pose=c=>({x:c.position.x,y:c.position.y,z:c.position.z,qx:c.quaternion.x,qy:c.quaternion.y,qz:c.quaternion.z,qw:c.quaternion.w,fov:c.fov,aspect:c.aspect})
@@ -53,4 +53,8 @@ test('in peace one part a picture goes round; a fast turn renews more, and none 
 test('squares side by side are of different parts, and every part has its squares',()=>{
   const n=new Set();for(let x=-4;x<4;x++)for(let z=-4;z<4;z++){const p=partOf(x*80+1,z*80+1);n.add(p);assert.ok(p>=0&&p<PARTS);assert.notEqual(p,partOf(x*80+81,z*80+1));assert.notEqual(p,partOf(x*80+1,z*80+81))}
   assert.equal(n.size,PARTS);assert.ok(skyDue(.5,1,0)&&!skyDue(.1,2,3)&&skyDue(0,LAST,3));assert.equal(quota(0,true),0);assert.equal(quota(2,false),PARTS)
+})
+test('a map chooses its casters anew when it has moved, or when they were gathered anew',()=>{
+  const c=castChoice(),found=[],at={x:0,y:0,z:0};assert.ok(castDue(c,at,found));c.at=at;c.from=found
+  assert.ok(!castDue(c,{x:ROOM/2,y:0,z:0},found));assert.ok(castDue(c,{x:0,y:0,z:-ROOM},found));assert.ok(castDue(c,at,[]))
 })

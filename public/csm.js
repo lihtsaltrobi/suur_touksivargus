@@ -18,7 +18,7 @@ import {G,w,town,onFrame,testApi} from './game.js'
 import {whole as wholeScene} from './draw-list.js'
 import {casting as casts,inRuns} from './gathered.js'
 import {away} from './put-away.js'
-import {keep as kept} from './keep-rules.js'
+import {keep as kept,castChoice,castDue} from './keep-rules.js'
 
 const C=T.ShaderChunk
 C.shadowmap_pars_fragment=patchPars(C.shadowmap_pars_fragment)
@@ -117,12 +117,23 @@ export function cascades(scene,sun,renderer){
       for(const part of dueList){
         const list=only.children=part.list;list.length=0
         if(part.spec.calm)noted(part.where,part.spec,part.last.at,found)
-        for(const f of part.spec.still&&!whole?casters.far:found)if(f.radius>=part.spec.least&&shown(f.o,scene))list.push(f.o)
+        // B1982: under WebGPU what stands is chosen once for some drawings of the map (keep-rules.js castDue) and played from recordings.
+        const c=gpu&&!whole&&kept.on&&!part.spec.still&&!w?.game&&renderer.bundles?.on?part.choice??=castChoice():null
+        if(c){
+          c.anew=castDue(c,part.last.at,found)||!renderer.bundles.castSteady(c)
+          if(c.anew){
+            c.at=part.last.at;c.from=found;c.moving.length=c.loose.length=0;c.set.clear()
+            for(const f of found)if(f.radius>=part.spec.least){if(f.moves)c.moving.push(f.o);else if(shown(f.o,scene)){c.set.add(f.o);list.push(f.o)}}
+          }else for(const o of c.loose)if(shown(o,scene))list.push(o)
+          for(const o of c.moving)if(shown(o,scene))list.push(o)
+          kept.cast=c
+        }else for(const f of part.spec.still&&!whole?casters.far:found)if(f.radius>=part.spec.least&&shown(f.o,scene))list.push(f.o)
+        stats.walked=(stats.walked||0)+list.length
         // What casts only far off (trees with none near) casts here.
         for(const o of list)if(!o.castShadow){o.castShadow=true;lit.push(o)}
         inRuns(list);a=info.calls;t=info.triangles
         try{draw([part.light],only,camera)}
-        finally{for(const o of lit)o.castShadow=false;lit.length=0}
+        finally{kept.cast=null;for(const o of lit)o.castShadow=false;lit.length=0}
         const s=stats.cascades[parts.indexOf(part)];s.calls=info.calls-a;s.triangles=info.triangles-t;s.draws++
         list.length=0
       }
