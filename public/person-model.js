@@ -130,6 +130,8 @@ export function folkFor({woman,style,gear,top,bottom,feet,scarf,face=0}){
 // is the key it is kept under.
 const bent=new Map(),most=400
 export function hang(g,made,slot,look,side=0,bend){
+  // B1982: of a walker whose shape is there only what the joints of the face, the lids and the shoulders are measured by.
+  if(made.shaped&&slot!=='face'&&slot!=='arm'&&slot!=='lids')return []
   if(made.thin?.[slot])bend=chain(made.thin[slot],bend)
   const name=made.wear?.[slot]||slot,list=made.pieces.get(name),p=list[side]||list[0],own=name+(p===list[0]?'':'right ')
   return p.parts.map(([what,geo],i)=>{

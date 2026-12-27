@@ -92,3 +92,33 @@ test('B1982: a walker made in steps is the one made at once, corner by corner',a
     assert.deepEqual(geo(r.value),geo(a));assert.equal(r.value.userData.joints.arms.length,2)
   }
 })
+test('B1982 a walker who looks like one already made is the same figure without its pieces made',async()=>{
+  const {load,use}=await import('../public/person-model.js'),{walkerSteps}=await import('../public/person-art.js'),{feel}=await import('../public/face-art.js')
+  const old=use(await load()),root=new T.Group(),skin=o=>o.children.find(m=>m.isSkinnedMesh),v=new T.Vector3(),add=T.Object3D.prototype.add
+  let made=0;T.Object3D.prototype.add=function(...l){made+=l.filter(o=>o.isMesh).length;return add.apply(this,l)}
+  try{
+    let first=0,again=0
+    for(let i=0;i<36;i++){
+      // Every top, bottom, shoe and hair, the bags, the jewels and the scarves.
+      const look={...wardrobe(i*37+5),model:i%2,hair:i%8,fit:[i%11,3,i%5,2,i%5,5],bag:i%4,jewel:i%4,scarf:i%3,twin:i}
+      made=0;const a=pedestrian(root,i%4,look,true);first+=made
+      made=0;const b=pedestrian(root,i%4,look,true);again+=made
+      const [x,y]=[a,b].map(skin);assert.equal(x.geometry,y.geometry)
+      const shape=o=>{const l=[];o.traverse(q=>l.push([q.type,q.name,q.children.length,...[...q.position,...q.quaternion,...q.scale].map(n=>+n.toFixed(9))]));return l}
+      assert.deepEqual(shape(b),shape(a),'the same joints in the same places '+i)
+      assert.equal(y.skeleton.bones.length,x.skeleton.bones.length);assert.equal(y.skeleton.extras.length,x.skeleton.extras.length)
+      assert.deepEqual(Object.keys(b.userData).sort(),Object.keys(a.userData).sort());assert.deepEqual(b.userData.palette,a.userData.palette)
+      b.userData.face.seed=a.userData.face.seed
+      for(const o of [a,b]){poseNpc(o.userData.joints,1.1,2,42);o.userData.joints.arms[0].rotation.z=-1.4;for(const s of o.userData.loose?[o.userData.loose.strands]:[]){s.show(true);for(const q of Object.values(s.springs))q.p=q.r=.2}
+        o.userData.face.show(true);o.userData.face.pose();o.updateMatrixWorld(true);skin(o).skeleton.update()}
+      const p=x.skeleton.boneMatrices,q=y.skeleton.boneMatrices;assert.ok(p.every((n,k)=>Math.abs(n-q[k])<1e-6),'every joint, of the face, the hair and the shoulders too '+i)
+    }
+    assert.ok(again*4<first,again+' pieces instead of '+first)
+    // Its last wearer goes while it is being made in steps: then it is made whole.
+    const look={model:1,fit:[1,2,1,2,0,2],twin:'gone'},a=pedestrian(root,0,look,true),key=skin(a).geometry.userData.key,{begin}=await import('../public/build-steps.js')
+    const n=skin(a).geometry.attributes.position.count,job=walkerSteps(root,0,look,true),before=root.children.length
+    let r,now=0;const real=performance.now;performance.now=()=>now+=2 // every ask is late
+    try{begin();r=job.next();assert.ok(!r.done);models.delete(key);do{begin();r=job.next()}while(!r.done)}finally{performance.now=real}
+    assert.equal(skin(r.value).geometry.attributes.position.count,n);assert.equal(root.children.length,before+1)
+  }finally{T.Object3D.prototype.add=add;use(old)}
+})

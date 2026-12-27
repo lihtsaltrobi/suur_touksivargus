@@ -32,15 +32,18 @@ export function* figureSteps(g,look,profile,ankles){const o=yield* personSteps(g
 export const pedestrian=(g,look,profile,single,ankles)=>finish(walkerSteps(g,look,profile,single,ankles))
 export function* walkerSteps(g,look,profile={},single=true,ankles=false){
   // Merge each rigid body part separately. Keep the joints for walking and falls.
-  const actor=yield* personSteps(g,look,profile,ankles,faceOf(look,profile))
+  // B1982: six walkers of seven look like one already made: their shape is there, so only their joints are, without the pieces.
+  const key='walker'+look+JSON.stringify(profile)+(ankles?'ankles':''),shaped=single&&models.has(key)
+  const actor=yield* personSteps(g,look,profile,ankles,faceOf(look,profile),shaped)
   if(late())yield
+  if(shaped&&!models.has(key)){actor.removeFromParent();return yield* walkerSteps(g,look,profile,single,ankles)} // its last wearer has gone meanwhile
   people.add(new WeakRef(actor))
   const {body,arms,forearms,legs,shins,flaps,head,feet=[]}=actor.userData.joints,{eyes,face}=actor.userData,own=head?[head]:[]
   eyes.lids.removeFromParent();body.remove(...arms,...flaps,...own);eyes.look=null // the pupils are baked into the head
   legs.forEach((leg,i)=>leg.remove(shins[i]))
   arms.forEach((arm,i)=>arm.remove(forearms[i]))
   feet.forEach((foot,i)=>shins[i].remove(foot))
-  const parts=[body,...own,...arms,...legs,...shins,...forearms,...flaps,...feet,...actor.children.filter(q=>q.userData.cloth)],key='walker'+look+JSON.stringify(profile)+(ankles?'ankles':'')
+  const parts=[body,...own,...arms,...legs,...shins,...forearms,...flaps,...feet,...actor.children.filter(q=>q.userData.cloth)]
   if(single){
     // B1293: the marks of the face, whose joints are the head's while it is calm.
     // B1290: and of what hangs loose, whose joints are at rest those of the limb it hangs on.
@@ -220,7 +223,8 @@ export function faceOf(look,profile={}){
   return h%n
 }
 export const person=(g,look,profile,ankles,face)=>finish(personSteps(g,look,profile,ankles,face))
-export function* personSteps(g,look=0,profile={},ankles=false,face=0){
+// shaped: only the joints and what hangs on them, for a figure whose baked shape is there (walkerSteps).
+export function* personSteps(g,look=0,profile={},ankles=false,face=0,shaped=false){
   const woman=profile.model===1,style=profile.hair??0,gear=profile.gear??look
   // B863: gym clothes replace the outfit, and workouts fill out the arms and chest.
   const kit=kits[profile.kit]?.[1]!=null?kits[profile.kit]:null,tank=!!kit?.[3],bulk=brawn(profile.gym)
@@ -240,6 +244,7 @@ export function* personSteps(g,look=0,profile={},ankles=false,face=0){
   const thigh=suit?topColor:skirt?skin:low,calf=suit?topColor:skirt||shorts?skin:low
   // B1823: the figure made in Blender, for the clothes and the hair it covers: then the pieces below are its own.
   const folk=folkFor({woman,style,gear,top,bottom,feet,scarf:profile.scarf,face}),wool=profile.scarf===2?finnBlue:carmine
+  if(folk)folk.shaped=shaped
   const tones={skin,hair,coat:topColor,low,shoe,hat:gear===5?0xa13d3f:gear===6?0xe2aa57:coat,band:coat,scarf:wool,scarfw:white,stripe:[yellow,0xf2c14e].includes(topColor)?0x333556:0xffcb32,sock:sockColors[profile.socks]?.[0],
     // Under a skirt the top of a leg, under a long one all of it to below the knee, is as the skirt.
     under:dress||top===9?topColor:low,upper:bottom===4&&!dress?low:skin}
