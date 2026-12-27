@@ -14,14 +14,20 @@ import {layMarket,buffersOf as marketBuffers} from './market-mesh-rules.js'
 import {bentBody,buffersOf as dentBuffers} from './dent-shape-rules.js'
 import {layHouses,buffersOf as houseBuffers} from './house-job-rules.js'
 import {finish,whole} from './build-steps.js'
+import {pack,buffers} from './quick-lists.js'
 
 const running=new Map(),parts=new Map(),laid=new Map(),KEPT=2 // laid: the streets of the last tiles, for their cars
+// B1982: lists of numbers go in one buffer (quick-lists.js); the buffers of what was built are handed over as before.
+function answer(m,over=[]){
+  if(m.data===null||typeof m.data!=='object')return self.postMessage(m,over)
+  m.data=pack(m.data);m.packed=true;self.postMessage(m,[...over,...buffers(m.data)])
+}
 self.onmessage=async({data:m})=>{
   if(m.abort!==undefined){running.get(m.abort)?.abort();running.delete(m.abort);return}
   if(m.ground){
     let data,error
     try{data=groundJob(m.ground)}catch(e){error=e.message}
-    self.postMessage({id:m.id,data,error},data?[data.data.buffer,...data.normals?[data.normals.buffer]:[],...data.shore?[data.shore.data.buffer,data.soft.buffer]:[]]:[])
+    answer({id:m.id,data,error},data?[data.data.buffer,...data.normals?[data.normals.buffer]:[],...data.shore?[data.shore.data.buffer,data.soft.buffer]:[]]:[])
     return
   }
   // One tile is built at a time: the parts of another are of a build given up.
@@ -32,42 +38,42 @@ self.onmessage=async({data:m})=>{
     laid.set(m.id,{ways:job.ways,reach:job.reach,beyond:job.beyond,bans:job.bans})
     if(laid.size>KEPT)laid.delete(laid.keys().next().value)
     try{whole();data=finish(layStreets(job))}catch(e){error=e.message}
-    self.postMessage({id:m.id,data,error},data?buffersOf(data):[])
+    answer({id:m.id,data,error},data?buffersOf(data):[])
     return
   }
   if(m.houses){
     let data,error
     const job={...parts.get(m.id),...m.houses};parts.delete(m.id)
     try{whole();data=finish(layHouses(job))}catch(e){error=e.message}
-    self.postMessage({id:m.id,data,error},data?houseBuffers(data):[])
+    answer({id:m.id,data,error},data?houseBuffers(data):[])
     return
   }
   if(m.sides){
     const job={...parts.get(m.id),...m.sides};parts.delete(m.id)
     try{
       const {laySides,buffersOf:sideBuffers}=await import('./street-side-job.js')
-      whole();const data=laySides(job);self.postMessage({id:m.id,data},sideBuffers(data))
-    }catch(e){self.postMessage({id:m.id,error:e.message})}
+      whole();const data=laySides(job);answer({id:m.id,data},sideBuffers(data))
+    }catch(e){answer({id:m.id,error:e.message})}
     return
   }
   if(m.market){
     let data,error
     const job={...parts.get(m.id),...m.market};parts.delete(m.id)
     try{whole();data=finish(layMarket(job))}catch(e){error=e.message}
-    self.postMessage({id:m.id,data,error},data?marketBuffers(data):[])
+    answer({id:m.id,data,error},data?marketBuffers(data):[])
     return
   }
   if(m.dents){
     let data,error
     try{whole();data=finish(bentBody(m.dents))}catch(e){error=e.message}
-    self.postMessage({id:m.id,data,error},data?dentBuffers(data):[])
+    answer({id:m.id,data,error},data?dentBuffers(data):[])
     return
   }
   if(m.rounds){
     let data,error
     const streets=laid.get(m.rounds.of);laid.delete(m.rounds.of)
     try{if(!streets)throw Error('its streets are gone');whole();data=layRounds(streets,m.rounds.asks)}catch(e){error=e.message}
-    self.postMessage({id:m.id,data,error},data?[data.counts.buffer,data.closed.buffer,data.points.buffer]:[])
+    answer({id:m.id,data,error},data?[data.counts.buffer,data.closed.buffer,data.points.buffer]:[])
     return
   }
   const {id,layer,i,j}=m,controller=new AbortController()
@@ -80,5 +86,5 @@ self.onmessage=async({data:m})=>{
   }catch(e){error=e.message}
   if(!running.has(id))return // cancelled
   running.delete(id)
-  self.postMessage({id,status,data,error})
+  answer({id,status,data,error})
 }

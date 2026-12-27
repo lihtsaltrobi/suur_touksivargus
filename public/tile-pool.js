@@ -4,6 +4,7 @@
 import {groundJob} from './ground-job-rules.js'
 import {layerUrl} from './tile-prep-rules.js'
 import {finish} from './build-steps.js'
+import {unpack} from './quick-lists.js'
 const most=Math.max(1,Math.min(2,(globalThis.navigator?.hardwareConcurrency||2)-1))
 let workers=null,broken=typeof Worker==='undefined',ids=0,again=0
 const waiting=new Map()
@@ -19,7 +20,7 @@ function one(k){
   let w
   try{w=new Worker(new URL('./tile-worker.js',import.meta.url),{type:'module'})}catch{broken=true;return}
   w.jobs=0
-  w.onmessage=({data:m})=>{w.works=true;const p=waiting.get(m.id);if(p){waiting.delete(m.id);w.jobs--;p.resolve(m)}}
+  w.onmessage=({data:m})=>{w.works=true;const p=waiting.get(m.id);if(p){waiting.delete(m.id);w.jobs--;if(m.packed)m.data=unpack(m.data);p.resolve(m)}}
   // A worker that cannot run (no module workers): every request still waiting goes to the page.
   // B1982: one that has worked and stopped (out of memory) gets a new one in its place: the page would do all its work from
   // then on, some 250 ms at a time. Only what it had in hand goes to the page.
