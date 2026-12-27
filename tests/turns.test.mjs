@@ -1,0 +1,86 @@
+// B1982: the hooks with a turn (game.js onFrame) run in every second picture while the computer cannot hold sixty of them, with
+// all the time that has gone by, and what moves in the town goes on evenly between two of its decisions (traffic-turns.js).
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {onFrame,runFrame,runSome,testObject,turning} from '../public/game.js'
+import {judge,sides,EVERY} from '../public/turn-rules.js'
+import {turns,note,carry,NEAR} from '../public/traffic-turns.js'
+
+const ran=[],told={a:0,b:0,c:0,d:0},hook=k=>dt=>{ran.push(k);told[k]+=dt},half=[]
+onFrame(1,hook('a'),{turn:true});onFrame(2,hook('b'));onFrame(3,hook('c'),{turn:true});onFrame(4,hook('d'),{turn:true,between:dt=>{ran.push('-');half.push(dt)}})
+const {turns:T}=testObject(),go=(n,dt)=>{for(let i=0;i<n;i++){ran.length=0;runFrame(dt)}}
+
+test('off, everything runs in every picture in its order, with the very dt',()=>{
+  T.force(false);go(1,.1);assert.equal(ran.join(''),'abcd');assert.deepEqual(told,{a:.1,b:.1,c:.1,d:.1});assert.deepEqual(half,[]);assert.equal(turning(),false)
+})
+test('on, one with a turn runs in every second picture with the time of both, in its place among the rest',()=>{
+  T.force(true)
+  const seen=new Map(),order='abcd';let last={}
+  for(let n=0;n<EVERY*2+7;n++){
+    ran.length=0;runFrame(n%3?.25:.5) // exact in binary
+    assert.ok(ran.includes('b'))
+    const at=ran.filter(k=>k!=='-').map(k=>order.indexOf(k));assert.deepEqual(at,[...at].sort())
+    assert.notEqual(ran.includes('d'),ran.includes('-'))
+    for(const k of 'acd')if(ran.includes(k)){const gap=n-(last[k]??n-1);assert.ok(gap<=2,'at most one picture left out');last[k]=n;seen.set(k+gap,(seen.get(k+gap)||0)+1)}
+  }
+  for(const k of 'acd')assert.ok(seen.get(k+2)>EVERY*.9,k)
+  T.force(false);go(1,.25)
+  for(const k of 'acd')assert.equal(told[k],told.b,'no time lost and none twice')
+  T.force(true);go(1,.25);while(!runSome(.25,()=>false));T.force(false);go(1,.25) // a picture cut into pieces has them all
+  for(const k of 'acd')assert.equal(told[k],told.b)
+})
+test('a hook may say that it has no turns now',()=>{
+  let may=true,sum=0,n=0;onFrame(5,dt=>{sum+=dt;n++},{turn:()=>may})
+  T.force(true);go(8,.25);assert.ok(n<=5);may=false;const was=n;go(8,.25);assert.equal(n,was+8);T.force(false);go(1,.25);assert.equal(sum,17*.25)
+})
+test('the two pictures get as much to do',()=>{
+  const takes=[3.4,.4,.4,.3,.3,.3,.2,.2,.1,.1,.1,.05,1.2],s=sides(takes),sum=k=>takes.reduce((a,t,i)=>a+(s[i]===k?t:0),0)
+  assert.ok(Math.abs(sum(0)-sum(1))<=.35,sum(0)+' and '+sum(1));assert.deepEqual(sides([]),[])
+})
+test('turns begin where the processor is too slow for sixty, stay, and end only well below',()=>{
+  const run=(j,n,ms,work,saves)=>{let flips=0,was=j.on;for(let i=0;i<n;i++){const on=j.step(typeof ms==='function'?ms(i):ms,work,saves);if(on!==was)flips++;was=on}return flips}
+  let j=judge();run(j,3000,16.7,14,0);assert.equal(j.on,false,'holds sixty')
+  run(j,3000,33,6,0);assert.equal(j.on,false,'the card is the slow one')
+  run(j,3000,70,60,0);assert.equal(j.on,false,'two such pictures would be too long')
+  j=judge();run(j,400,i=>i%60?16.7:120,12,0);assert.equal(j.on,false,'a hitch now and then')
+  assert.equal(run(j,600,24,22,0),1);assert.equal(j.on,true)
+  assert.equal(run(j,6000,16.7,13,3),0,'sixty now, thanks to the turns');assert.equal(j.on,true)
+  assert.equal(run(j,3000,i=>i%200<100?16.7:21,14,3),0)
+  assert.equal(run(j,6000,16.7,4,2),1);assert.equal(j.on,false)
+})
+const body=(x,z,a=0)=>({position:{x,y:0,z},rotation:{y:a},userData:{}})
+test('a car driven in every second picture goes as evenly as one driven in each; a standing one stays, one put elsewhere does not fly',()=>{
+  const way=t=>{const b=Math.max(0,Math.min(t-2,8/6));return Math.min(t,2)*8+b*8-3*b*b}
+  const actor=body(0,0,3.1) // 8 m/s, and from 2 s on it brakes at 6 m/s2 until it stands
+  const o={actor,is:{},walks:false,seat:0},car=Object.assign(t=>{actor.position.x=way(t);const a=3.1+way(t)*.05;actor.rotation.y=a-(a>Math.PI?Math.PI*2:0)},{seated:o})
+  const tile={traffic:[car]},run=turns(e=>assert.fail(e)),about={walkers:[],cars:[]}
+  let last=null
+  for(let n=0;n<240;n++){
+    const t=n/60
+    if(n%2)about.cars.length=0,run.carry(tile,t,900,900,[],null,[],[],about);else{run.next(33,about,true,t);run.run(tile,t,900,900,[],null,[],[],about)}
+    assert.equal(about.cars.length,1)
+    if(n>4){
+      assert.ok(Math.abs(actor.position.x-way(t))<.006,n+': '+(actor.position.x-way(t)))
+      assert.ok(actor.position.x-last>-.004,'never seen going back')
+      const off=actor.rotation.y-(3.1+way(t)*.05);assert.ok(Math.abs(off-Math.round(off/Math.PI/2)*Math.PI*2)<4e-4)
+    }
+    last=actor.position.x
+  }
+  note(o,10);actor.position.x+=500;note(o,10.03);const x=actor.position.x;carry(o,.017);assert.equal(actor.position.x,x)
+  note(o,10.06,false);carry(o,.017);assert.equal(actor.position.x,x)
+})
+test('people near the player step in every picture, the others in every second, those who rest as before',()=>{
+  let now=0
+  const asked=[0,0,0,0],put=[body(NEAR-1,0),body(NEAR+9,0),body(5e5,0),body(80,0)];put[2].position.y=-60
+  const list=put.map((actor,i)=>Object.assign(()=>{asked[i]++;if(i===2)return true;actor.position.z=now*1.2;if(i===3){actor.userData.unseen=true;return 2}},{seated:{actor,is:{hid:i===2},walks:true,seat:0}}))
+  const tile={traffic:list},run=turns(e=>assert.fail(e)),about={walkers:[],cars:[]}
+  for(let n=0;n<80;n++){
+    const t=now=n/60
+    if(n%2){about.walkers.length=0;run.carry(tile,t,0,0,[],null,[],[],about)}else{run.next(33,about,true,t);run.run(tile,t,0,0,[],null,[],[],about)}
+    assert.equal(about.walkers.length,3)
+  }
+  assert.equal(asked[0],80);assert.equal(asked[1],40);assert.ok(asked[2]<=11&&asked[3]<=20,asked+'')
+  assert.ok(Math.abs(put[1].position.z-now*1.2)<1e-9)
+  // Somebody new on the tile: all of them are asked.
+  tile.traffic.push(Object.assign(()=>{asked[1]+=100},{seated:{actor:body(200,0),is:{},walks:true,seat:0}}));run.carry(tile,80/60,0,0,[],null,[],[],about);assert.ok(asked[1]>100)
+})

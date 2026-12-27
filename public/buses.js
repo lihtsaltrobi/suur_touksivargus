@@ -9,6 +9,7 @@ import {bays} from './bus-cabin-rules.js'
 import {cabins} from './buswalk-rules.js'
 import {models,built,paints} from './transit-model.js'
 import {thing,stand,keep} from './thing-rules.js'
+import {note,carry} from './traffic-turns.js'
 import {reach,claim,claimBoxes,gathered} from './transit-yield.js'
 import {kind as intercity} from './coach-art.js'
 import {trainKinds} from './trainride-art.js'
@@ -179,6 +180,7 @@ export function fleet(root,heightAt,wires,railAt=heightAt,tramAt=heightAt,ground
     const s=trip(v.r,now-start(v.r,v.dep))
     if(!s)return false
     Object.assign(v,s);place(v)
+    for(let i=0;i<v.parts.length;i++)note((v.go??=v.parts.map(actor=>({actor})))[i],now)
     return true
   }
   // B1821: what was built before the file of its model came is built again, but for one somebody here rides in.
@@ -266,6 +268,16 @@ export function fleet(root,heightAt,wires,railAt=heightAt,tramAt=heightAt,ground
       }
       v.wanted=now
       return v
+    },
+    // B1982: the picture between two update()s (city.js carry()): those near the player and the one they ride in by the
+    // schedule, the others on as they went.
+    carry(px,pz,time){
+      const was=now;now=this.clock?.()??time
+      const dt=Math.max(0,Math.min(.1,now-was))
+      for(const v of live){
+        if(v.rider||v===G.passenger||Math.abs(v.x-px)<60&&Math.abs(v.z-pz)<60)sync(v)
+        else if(v.go)for(const o of v.go)carry(o,dt)
+      }
     },
     update(px,pz,time){
       now=this.clock?.()??time;meX=px;meZ=pz

@@ -6,6 +6,7 @@
 import {DirectionKeys} from './direction-keys.js'
 import {knocked} from './fists.js'
 import {usual} from './slices-rules.js'
+import {judge,sides,TIMED,EVERY} from './turn-rules.js'
 export let p,stats,w,net,town,spawn,scene,camera,renderer,canvas,outside,plugins,ui,wreck,
   bubbles,drawTags,damageMarks,comments,skids,cab,help,jobs,fares,phoneApp,seats,slope,acts,talk,thrown,copter,pad,touch,cover,witness
 export function share(o){
@@ -33,11 +34,14 @@ const hooks={key:[],frame:[],ui:[],afterUi:[],event:[],prompt:[],setup:[],drawn:
 // B1372: where a hook was registered (file:line), read once so an error can name it.
 const where=()=>(new Error().stack||'').split('\n').find(l=>/\.m?js/.test(l)&&!/\/game\.js/.test(l))?.trim().replace(/^at\s+/,'').replace(/^.*\//,'').replace(/\)$/,'')||'?'
 // at: the registering file:line, also for named handlers, so tests can check the chain order (B1379).
-function add(list,order,fn){const at=where();list.push({order,fn,n:list.length,src:fn.name?fn.name+' '+at:at,at,fails:0,errors:0,quiet:0,off:false});list.sort((a,b)=>a.order-b.order||a.n-b.n)}
+function add(list,order,fn,how){const at=where();list.push({turn:how?.turn||false,between:how?.between,side:list.length&1,left:false,owed:0,cost:0,order,fn,n:list.length,src:fn.name?fn.name+' '+at:at,at,fails:0,errors:0,quiet:0,off:false});list.sort((a,b)=>a.order-b.order||a.n-b.n)}
 // onKey(order, e=>stop): keydown chain; return true to stop it.
 export const onKey=(order,fn)=>add(hooks.key,order,fn)
-// onFrame(order, dt=>{}): every animation frame.
-export const onFrame=(order,fn)=>add(hooks.frame,order,fn)
+// onFrame(order, dt=>{}): every animation frame. B1982: {turn:true} (or a function that says
+// whether now): where the computer cannot hold sixty pictures a second
+// (turn-rules.js) every second one is enough, with the time of both: for what looks, counts, fades or decides, and sets
+// nothing near the camera in its place. between: dt=>{} runs in the pictures between.
+export const onFrame=(order,fn,how)=>add(hooks.frame,order,fn,how)
 // onUi(order, ()=>{}): the slower HUD tick, about 11 times a second.
 export const onUi=(order,fn)=>add(hooks.ui,order,fn)
 // B1339: expensive map drawing runs once on the frame after the HUD.
@@ -73,6 +77,41 @@ function each(list,a){
     for(;i<list.length;i++){const h=list[i];if(!h.off){h.fn(a);if(h.fails)h.fails=0}}
   }catch(e){fail(list[i],e)}
 }
+// B1982: the hooks of a frame, those with a turn only in theirs. What a hook has not been told of yet is owed to it.
+const taking=judge(),beat={n:0,on:false,forced:null,saves:0,timing:0,step:0,took:[0,0]}
+function frames(dt){
+  const list=hooks.frame,on=beat.on,side=beat.n&1,timed=beat.timing>0
+  for(let i=0;i<list.length;i++)try{
+    for(;i<list.length;i++){
+      const h=list[i];if(h.off)continue
+      if(!h.turn)h.fn(dt)
+      else{
+        h.owed+=dt
+        if(on&&h.side!==side&&!h.left&&(h.turn===true||h.turn())){h.left=true;h.between?.(dt);continue} // left: never two in a row, whichever side it is given
+        const all=h.owed;h.owed=0;h.left=false
+        if(timed){const t=performance.now();h.fn(all);const took=Math.min(8,performance.now()-t);h.cost+=(took-h.cost)*(h.cost?.15:1)}
+        else h.fn(all)
+      }
+      if(h.fails)h.fails=0
+    }
+  }catch(e){fail(list[i],e)}
+}
+// Before the hooks: whether they take turns in this picture, and which picture has which of them.
+function deal(dt){
+  beat.n++
+  const slow=taking.step(G.slow&&G.slow!==1?taking.pace:dt*1000,G.worked||0,beat.on?beat.saves:0),was=beat.on
+  beat.on=beat.forced??slow
+  if(!beat.on){beat.step=0;return}
+  if(!was)beat.step=0
+  const k=beat.step++%EVERY
+  beat.timing=Math.max(0,TIMED-k)
+  if(k!==TIMED)return
+  const list=hooks.frame.filter(h=>h.turn&&!h.off),takes=list.map(h=>h.cost)
+  sides(takes).forEach((s,i)=>{list[i].side=s});beat.saves=takes.reduce((a,b)=>a+b,0)/2
+}
+export const turning=()=>beat.on // whether they do now
+testApi({turns:{get on(){return beat.on},get pace(){return taking.pace},get saves(){return beat.saves},get took(){return beat.took},force(on){beat.forced=on??null},
+  list:()=>hooks.frame.filter(h=>h.turn).map(({at,order,side,cost})=>({at,order,side,cost}))}})
 testApi({hooks:{get failed(){return health.failed},get disabled(){return health.disabled},
   chain:kind=>hooks[kind].map(({order,at,fn})=>({order,at,fn}))}})
 export const runKey=e=>{G.promptAt=0;return chain(hooks.key,e)}
@@ -84,11 +123,12 @@ export const ask=(key,label,fn,brief)=>{w.prompt(key,label,fn,brief);return true
 let pendingUi=false
 export const mapDue=()=>pendingUi // B1982: the small map is drawn at the end of this frame
 export function runFrame(dt){
-  each(hooks.frame,dt)
+  deal(dt)
+  const t=performance.now();frames(dt);beat.took[beat.n&1]=performance.now()-t
   G.keys.endFrame()
   if(pendingUi){pendingUi=false;each(hooks.afterUi)}
 }
-// B1982: the same, as far as over(ms) allows, which says whether that much more is too much: false while hooks are left for
+// B1982: the same, without turns, as far as over(ms) allows, which says whether that much more is too much: false while hooks are left for
 // the next call. A long hook (the town's traffic, the small map) is not begun late in a frame it would run out of: what it
 // usually takes is asked for first. What was pressed since it began stays for the next frame, whose hooks have not seen it.
 const long=1.5
@@ -101,7 +141,7 @@ export function runSome(dt,over){ // over(need,now): now: performance.now(), whe
     const h=list[reached]
     if(!h.off){
       if(h.takes>long&&over(h.takes,t))return false
-      call(h,dt);const end=performance.now();h.takes=usual(h.takes,end-t);t=end
+      const all=h.owed+dt;h.owed=0;call(h,all);const end=performance.now();h.takes=usual(h.takes,end-t);t=end
     }
     if(++reached<list.length&&over(0,t))return false
   }
