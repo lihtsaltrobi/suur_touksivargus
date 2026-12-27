@@ -1,9 +1,9 @@
-// B1982: matrix-arrays.js. The elements of a matrix stay a list of bare doubles whatever kind of list was read before them.
+// B1982: quick-numbers.js. The elements of a matrix stay a list of bare doubles whatever kind of list was read before them.
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import v8 from 'node:v8'
-import '../public/matrix-arrays.js'
-import {Matrix3,Matrix4,Vector3} from '../public/vendor/three.module.min.js'
+import '../public/quick-numbers.js'
+import {Matrix3,Matrix4,Texture,Vector3} from '../public/vendor/three.module.min.js'
 v8.setFlagsFromString('--allow-natives-syntax')
 const bare=new Function('e','return %HasDoubleElements(e)')
 
@@ -23,4 +23,14 @@ test('the same numbers as before',()=>{
   assert.deepEqual(m.clone().elements,m.elements);assert.notEqual(m.clone().elements,m.elements);assert.deepEqual(n.clone().elements,n.elements)
   for(let i=0;i<4;i++)assert.deepEqual(v.setFromMatrixColumn(m,i).toArray(),m.elements.slice(i*4,i*4+3))
   for(let i=0;i<3;i++)assert.deepEqual(v.setFromMatrix3Column(n,i).toArray(),n.elements.slice(i*3,i*3+3))
+})
+test('a texture without its picture does not make the points slow',()=>{
+  const bytes=()=>{const v=new Vector3(),f=new Function('v','n','for(let i=0;i<n;i++){v.x=i+.37;v.y=i+.37}'),used=()=>v8.getHeapStatistics().used_heap_size,all=[];f(v,50000)
+    for(let k=0;k<7;k++){const a=used();f(v,20000);all.push((used()-a)/20000)}return all.sort((a,b)=>a-b)[3]}
+  const t=new Texture({});assert.equal(t.width,undefined);assert.equal(t.height,undefined);assert(bytes()<2,'made '+bytes()+' bytes')
+  const u=new Texture({width:7,height:9});assert.deepEqual([u.width,u.height,u.depth],[7,9,0])
+})
+test('distances as before',()=>{
+  assert.equal(Math.hypot(3,4),5);assert.equal(Math.hypot(2,3,6),7);assert.equal(Math.hypot(-5),5);assert.equal(Math.hypot(),0);assert.equal(Math.hypot(1,1,1,1),2)
+  assert.equal(Math.hypot(Infinity,1),Infinity);assert(Number.isNaN(Math.hypot(undefined,1)));assert(Math.abs(Math.hypot(1.1,-2.7)-2.9154759474226504)<1e-12)
 })

@@ -54,7 +54,7 @@ export function placeOf(o){
 const same=(v,at,e)=>{for(let i=0;i<16;i++)if(v[at+i]!==e[i])return false;return true}
 // The matrix of the normals as three.js makes it (ModelNode), a row of four for each three in the block.
 const normal=new Matrix3(),upright=new Matrix4()
-const normals=e=>{upright.elements=e;return normal.getNormalMatrix(upright).elements} // (matrix-arrays.js: no fromArray)
+const normals=e=>{upright.elements=e;return normal.getNormalMatrix(upright).elements} // (quick-numbers.js: no fromArray)
 // After three.js's round: whether the block holds the thing's place, and the rest is as it was the last time.
 export function learn(q,e){
   const v=q.place.values,{object}=q.o;let mark=0,own=false,n=0
