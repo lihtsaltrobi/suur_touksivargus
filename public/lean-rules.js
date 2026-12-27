@@ -54,6 +54,12 @@ export function heave(s,y,dt,k=1){
 // the whole body down over its wheels (or lets it rise), the roof most.
 export const shape=({roll,pitch,h=0})=>[1,roll,0, -roll*.3,1-h,-pitch*.55, 0,pitch*.9,1]
 
+// B1982: whether the body is still as it was written last (wrote()), to a hundredth of a degree: one that stands or drives
+// straight on needs no new shape.
+export const STILL=2e-4
+export const settled=s=>Math.abs(s.roll-s.wr)+Math.abs(s.pitch-s.wp)+Math.abs((s.h||0)-s.wh)<STILL
+export function wrote(s){s.wr=s.roll;s.wp=s.pitch;s.wh=s.h||0}
+
 // Degrees added to the field of view, by speed in m/s.
 export const widest=11
 export const widen=speed=>widest*clamp((Math.abs(speed)-8)/30,0,1)**1.15

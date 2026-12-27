@@ -3,8 +3,8 @@
 // Nothing is sent: every screen works it out from how the car moves. Rules: lean-rules.js.
 import {T} from './art.js'
 import {skiing} from './ski.js'
-import {soft,fresh,feel,swing,heave,shape,widen} from './lean-rules.js'
-import {driven} from './lamps.js'
+import {soft,fresh,feel,swing,heave,shape,widen,settled,wrote} from './lean-rules.js'
+import {drivenNear} from './lamps.js'
 import {G,onFrame,testApi,p,w,camera} from './game.js'
 
 const near=70,states=new Map(),calm=matchMedia('(prefers-reduced-motion:reduce)')
@@ -22,13 +22,15 @@ onFrame(472,dt=>{
   G.rush=(G.rush||0)+(wide-(G.rush||0))*(1-Math.exp(-dt*2.2))
   if(G.rush<.01)G.rush=0
   if(!city){states.clear();return}
-  for(const v of driven()){
+  for(const v of drivenNear()){
     if(!soft[v.type]||v.pos.distanceTo(camera.position)>near)continue
     const a=v.o.rotation.y;let s=states.get(v.id)
     if(!s||s.o!==v.o){const old=s;s=Object.assign(fresh(v.pos.x,v.pos.z,a),old&&{roll:old.roll,pitch:old.pitch,v:old.v,lat:old.lat,long:old.long,x:old.x,z:old.z,a:old.a,y:old.y,vy:old.vy,h:old.h,dh:old.dh},{o:v.o});states.set(v.id,s)}
     swing(feel(s,v.pos.x,v.pos.z,a,dt),v.type,dt);heave(s,v.pos.y,dt,soft[v.type]);s.frame=G.elapsed // B1141
+    if(settled(s))continue // B1982
     const lean=body(v.o)
     if(!lean)continue
+    wrote(s)
     const [a1,a2,a3,b1,b2,b3,c1,c2,c3]=shape(s)
     lean.matrix.set(a1,a2,a3,0,b1,b2,b3,0,c1,c2,c3,0,0,0,0,1);lean.matrixWorldNeedsUpdate=true
   }

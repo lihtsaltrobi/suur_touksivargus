@@ -4,7 +4,7 @@
 // follows the sound switch (sound.audio() is null while muted, hidden or before the first gesture), stops in the
 // rooms and in a game, and is dull from inside a closed ride. The player's own ride is sound.js's.
 import * as sound from './sound.js'
-import {driven} from './lamps.js'
+import {drivenNear} from './lamps.js'
 import {shade,tone} from './cabin-rules.js'
 import {pan,behind} from './tourists-rules.js'
 import {doppler,follow,nearest,voice,muffle,far} from './passing-rules.js'
@@ -44,7 +44,7 @@ onFrame(477,()=>{
   me=follow(me,p.x,p.z,t)
   // Speeds are kept for everything within 120 m, so a car is already known when it comes within hearing.
   const list=[]
-  if(city)for(const q of driven()){
+  if(city)for(const q of drivenNear()){
     if(q.me||!q.pos)continue
     const x=q.pos.x,z=q.pos.z
     if(Math.abs(x-p.x)>120||Math.abs(z-p.z)>120)continue

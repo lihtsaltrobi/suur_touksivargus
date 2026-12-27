@@ -6,7 +6,7 @@ import {registerEffects} from './effect-view.js'
 import {setLight,noteLamps,lampClock} from './car-shine.js'
 import {lampState} from './car-shine-rules.js'
 import {daylightAt} from './clock.js'
-import {spots,shown,pools,far,fresh,brake,glow,facing,pool,sluggish,pace,darkSpot,BEAM,beamLevel,beamGain,headGlow,HEAD,nearGlow,glare,tailSize,FRONT_GLOW,GRID,COVER,samples,overGround,memory,RELAY} from './lamp-rules.js'
+import {spots,shown,pools,far,fresh,brake,glow,facing,pool,sluggish,pace,darkSpot,BEAM,beamLevel,beamGain,headGlow,HEAD,nearGlow,glare,tailSize,FRONT_GLOW,GRID,COVER,samples,overGround,memory,RELAY,split} from './lamp-rules.js'
 import {cabBody} from './cab-body.js'
 import {deep} from './light-rules.js'
 import {cover} from './winter.js'
@@ -163,6 +163,8 @@ const kindOf=(type,police,taxi,color)=>police?type==='Van'?'PatrolVan':'Patrol':
 let madeAt=-1
 onFrame(471,()=>{madeAt=-1})
 const running=[],engines=[]
+// B1982: those within CLOSE metres of the camera or the player (lamp-rules.js split), and the others. Five modules look no further than that.
+const JUMP=6,beside=[],beyond=[],stood={x:NaN,z:NaN}
 function engine(id,type,o,pos,kind,speed,wear,lamps,me,player,back,half){
   const n=running.length,v=engines[n]??={}
   v.id=id;v.type=type;v.o=o;v.pos=pos;v.kind=kind;v.speed=speed;v.wear=wear;v.lamps=lamps;v.me=me;v.player=player;v.back=back;v.half=half
@@ -185,8 +187,16 @@ export function driven(){
     engine(v.id,v.kind===4?'':'Bus',v.parts[0],v.parts[0].position,v.k.lamps||(v.kind===4?'tram':v.k.build?'coach':'bus'),v.speed,0,undefined,undefined,undefined,v.parts.at(-1),v.k.lamps?0:v.k.build?v.k.length/2:0)
   // What is gone may go: the records left over hold on to nothing.
   for(let i=running.length;i<engines.length&&engines[i].o;i++)engines[i].o=engines[i].pos=engines[i].back=null
+  const c=camera.position;stood.x=c.x;stood.z=c.z;beside.length=beyond.length=0
+  split(running,c,p,beside,beyond)
   return running
 }
+// Those that somebody who looks CLOSE less a few metres far at most has to go through; all of them just after a cut.
+export function drivenNear(){
+  const all=driven(),c=camera.position
+  return Math.abs(c.x-stood.x)>JUMP||Math.abs(c.z-stood.z)>JUMP?all:beside
+}
+export const drivenFar=()=>{driven();return beyond}
 // B1674: the last frame's list, for one that comes before the actors have moved and goes by where things were drawn last
 // anyway (skids.js); a new one when there was none a moment ago.
 export const lately=()=>madeAt>=0&&G.elapsed-madeAt<.2?running:driven()
@@ -217,6 +227,7 @@ function puddle(o,z,long,wide,level,color,keep){
   lie(roads,puddles,m4,.13,undefined,keep)
   roads.setMatrixAt(puddles,m4);roads.setColorAt(puddles++,paint.copy(color).multiplyScalar(level*wetPool(wet.state.value.x*Math.min(g.x,g.y)).boost))
 }
+const list=[],nearer=(a,b)=>a.d-b.d;let spare=new Map() // B1982: used again
 // After the traffic, the actors and the camera of this frame.
 onFrame(505,dt=>{
   if(!halos)return
@@ -228,15 +239,18 @@ onFrame(505,dt=>{
   lampClock.tick++
   if(beam)beam.intensity=0
   if(!w.game&&p.room==='city'){
-    const list=[]
+    list.length=0
     for(const v of driven()){noteLamps(v.o,lampState(true,false));if(v.back)noteLamps(v.back,lampState(true,false));v.d=v.pos.distanceTo(camera.position);if(v.d<far){if(v.me)v.d=0;list.push(v)}}
-    list.sort((a,b)=>a.d-b.d);list.length=Math.min(list.length,shown);listed=list.length
-    const seen=new Map(),head=headGlow(night,deep(1-night),nose) // B1716
+    list.sort(nearer);if(list.length>shown)list.length=shown
+    listed=list.length
+    const seen=spare;spare=states;seen.clear();const head=headGlow(night,deep(1-night),nose) // B1716
     for(const v of list){
       const d=v.d,s=states.get(v.id)||fresh();seen.set(v.id,s);road=v.pos.y
       if(spots[v.kind].dark)continue
       bent=dentsOf(v.o)
       const on=brake(s,v.speed,dt),g=glow(night,on,v.wear);if(on){noteLamps(v.o,lampState(true,true));if(v.back)noteLamps(v.back,lampState(true,true))} // B1821: the tail lamps are those of the last section
+      // B1982: by day the pools are none and the glow is faint: out of the picture nothing of it is worked out.
+      if(night<=.05&&!v.me&&!v.back&&v.o.userData.unseen===true)continue
       const {front:f,rear:r}=spots[v.kind],h=v.half||0
       v.o.updateWorldMatrix(true,false);if(v.back&&v.back!==v.o)v.back.updateWorldMatrix(true,false)
       // B1149: a broken lamp (glass-rules.js, bit 0 front left .. 3 rear right; +x is right) has no halo, and the

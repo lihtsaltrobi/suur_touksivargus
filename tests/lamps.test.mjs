@@ -115,3 +115,12 @@ test('B1837: a dark beam is passed over in the shader, and stays in the scene ho
   const code=await readFile(new URL('../public/lamps.js',import.meta.url),'utf8')
   assert.doesNotMatch(code,/beam\.removeFromParent|beam=null;|variant\(/,'taking a light away rebuilds every lit material')
 })
+test('B1982: what drives near the camera or the player, and the rest, each in one of the two lists',async()=>{
+  const {split,CLOSE}=await import('../public/lamp-rules.js'),at=(x,z,me)=>({pos:{x,z},me}),near=[],rest=[]
+  const list=[at(0,0),at(CLOSE-1,0),at(CLOSE+1,0),at(500,CLOSE-1),at(500,-CLOSE-1),at(900,900,true),at(0,-CLOSE-1)]
+  split(list,{x:0,z:0},{x:500,z:0},near,rest)
+  assert.deepEqual(near.map(v=>list.indexOf(v)),[0,1,3,5]);assert.deepEqual(rest.map(v=>list.indexOf(v)),[2,4,6])
+  // Nobody of the short list's users looks further than CLOSE less a cut's metres.
+  const {far:puffs}=await import('../public/puffs-rules.js'),{detailRange}=await import('../public/parts-rules.js')
+  assert.ok(puffs+6<CLOSE&&detailRange(4000,20)+8+6<CLOSE)
+})

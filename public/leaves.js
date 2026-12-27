@@ -12,7 +12,7 @@ import {today} from './weather.js'
 import {wet} from './wet.js'
 import {thinAll,LEAF} from './back-light-rules.js'
 import {breeze} from './puffs.js'
-import {driven} from './lamps.js'
+import {drivenNear} from './lamps.js'
 import {level} from './quality.js'
 import {sendUsed} from './effect-view.js'
 import {onSetup,onFrame,testApi,G,p,w,town,scene,camera,floor,playerOf} from './game.js'
@@ -63,7 +63,7 @@ function track(id,x,z,dt){
 // The cars, riders and running players close by that may kick leaves up.
 function movers(dt,c,range){
   const out=[]
-  for(const v of driven()){
+  for(const v of drivenNear()){
     if(v.kind==='tram'||Math.abs(v.pos.x-c.x)>range||Math.abs(v.pos.z-c.z)>range)continue
     const s=track('v'+v.id,v.pos.x,v.pos.z,dt)
     if(Math.hypot(s.vx,s.vz)>=kickSpeed)out.push({x:s.x,z:s.z,vx:s.vx,vz:s.vz,foot:false,id:'v'+v.id,y:v.pos.y})

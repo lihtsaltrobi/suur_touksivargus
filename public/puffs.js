@@ -5,7 +5,7 @@ import {T} from './art.js'
 import {registerEffects} from './effect-view.js'
 import {wheelSpots} from './tyres.js'
 import {kinds,wheels,foot,stride,sliding,jolt,knocked,step,look,far,share} from './puffs-rules.js'
-import {driven,simple,texture} from './lamps.js'
+import {drivenNear,simple,texture} from './lamps.js'
 import {daylightAt} from './clock.js'
 import {now} from './season.js'
 import {today} from './weather.js'
@@ -84,7 +84,7 @@ onFrame(506,dt=>{
   if(!mesh)return
   const city=!w.game&&p.room==='city',cam=camera.position,slow=simple()
   if(city){
-    for(const v of driven()){
+    for(const v of drivenNear()){
       const d=v.pos.distanceTo(cam)
       if(d<far)ride(v,d,dt,slow)
     }

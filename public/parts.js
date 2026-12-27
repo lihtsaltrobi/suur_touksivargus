@@ -4,7 +4,7 @@
 import {T} from './art.js'
 import {split,parted,turnedOn} from './pieces.js'
 import {detailRange,start,follow,steered,roll,blurred,wipe,wipes,sweep} from './parts-rules.js'
-import {driven} from './lamps.js'
+import {driven,drivenNear,drivenFar} from './lamps.js'
 import {vehicles,lockAngle} from './motion.js'
 import {today} from './weather.js'
 import {G,onFrame,testApi,p,w,camera,renderer,floor,town} from './game.js'
@@ -108,6 +108,7 @@ function springs(s,dt){
 }
 // After the traffic and the players (470) have moved and the bodies lean (472), before the camera (500).
 // B1982: of the others in every second picture where the computer is slow (game.js onFrame), the player's own in each.
+let turn=0
 let had=0 // of the dt, what the player's own has had already
 const whole=(v,dt,range)=>{
   move(v.id,v,v.o,dt,range)
@@ -117,8 +118,10 @@ onFrame(473,dt=>{
   const own=dt-had;had=0;cutNow=false
   bending(4) // B1732: the dented shapes in the making; a car met with new dents took 45 ms in one frame
   const range=detailRange(renderer.domElement.height,camera.fov)
-  if(!w.game&&p.room==='city'&&dt>0)for(const v of driven()){
-    if(v.o)whole(v,v.me?own:dt,range)
+  if(!w.game&&p.room==='city'&&dt>0){
+    for(const v of drivenNear())if(v.o)whole(v,v.me?own:dt,range)
+    // B1982: of those further off only the cycles have something to do, to be plain ones; an eighth of them each time.
+    const far=drivenFar();for(let i=turn=(turn+1)%8;i<far.length;i+=8)if(far[i].o)whole(far[i],dt,range)
   }
   if(!w.game&&p.room==='city'&&dt>0)for(const list of riders)for(const v of list())move(v.id,v,v.o,dt,range)
   for(const [id,s] of states)if(s.frame!==G.elapsed){close(s);states.delete(id)}

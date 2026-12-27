@@ -44,6 +44,14 @@ export const spots={
 }
 const clamp=v=>Math.max(0,Math.min(1,v))
 export const far=170,shown=56,pools=26
+// B1982: what drives (lamps.js driven()) within CLOSE metres of a or b, and what is further off: the first is a sixth of all.
+export const CLOSE=128
+export function split(list,a,b,near,rest){
+  for(const v of list){
+    const {x,z}=v.pos
+    ;(v.me||Math.abs(x-a.x)<CLOSE&&Math.abs(z-a.z)<CLOSE||Math.abs(x-b.x)<CLOSE&&Math.abs(z-b.z)<CLOSE?near:rest).push(v)
+  }
+}
 
 // Slowing harder than this (m/s²) is braking; lifting off the throttle is less. The lamp stays on a moment,
 // so that other players' speeds, which come in steps, do not make it flicker.

@@ -37,3 +37,16 @@ test('a jump to another place is no jolt',()=>{
 test('the view widens with speed up to a limit',()=>{
   assert.equal(widen(0),0);assert.equal(widen(7),0);assert.ok(widen(15)>1&&widen(15)<widen(25));assert.equal(widen(60),widest);assert.equal(widen(-20),widen(20))
 })
+test('B1982: a body that stands or rolls straight on is not written again, one that leans or gives on its springs is',async()=>{
+  const {settled,wrote,heave}=await import('../public/lean-rules.js'),s=fresh(0,0,0)
+  assert.equal(settled(s),false);wrote(s);assert.equal(settled(s),true)
+  let writes=0,z=0,a=0
+  for(let i=0;i<600;i++){
+    const bend=i>=200&&i<300;if(bend)a+=.01
+    z-=.2;swing(feel(s,0,z,a,1/60),'Car',1/60);heave(s,i>=400?.15:0,1/60)
+    // What is on the screen is never off by more than the hundredth of a degree.
+    if(!settled(s)){wrote(s);writes++}
+    assert.ok(Math.abs(s.roll-s.wr)<3e-4&&Math.abs(s.pitch-s.wp)<3e-4&&Math.abs(s.h-s.wh)<3e-4)
+  }
+  assert.ok(writes>60&&writes<360,String(writes))
+})
