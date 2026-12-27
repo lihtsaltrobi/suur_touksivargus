@@ -181,9 +181,9 @@ export function nearCasters(scene){
       // three.js adds at the end: a group whose length or last child changed, or that lost one of its moving things,
       // is looked into again.
       const list=h.o.children
-      let fresh=!h.o.crowds&&list.length===h.n&&list[list.length-1]===h.end
+      const own=spotOf(h.o);let fresh=!h.o.crowds&&list.length===h.n&&list[list.length-1]===h.end
       // (Whether each still hangs here is in the table, but for those the walk has not written.)
-      if(fresh)for(let i=0;i<h.kids.length;i++){const s=h.seats[i];if((s>=0&&spots.at[s]===spots.now?spots.home[s]:h.kids[i].parent)!==h.o){fresh=false;break}}
+      if(fresh)for(let i=0;i<h.kids.length;i++){const s=h.seats[i];if(s>=0&&spots.at[s]===spots.now?spots.home[s]!==own:h.kids[i].parent!==h.o){fresh=false;break}}
       if(!fresh)fill(h)
       for(let i=0;i<h.kids.length;i++){
         const s=h.seats[i]

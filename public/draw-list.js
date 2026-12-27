@@ -57,7 +57,7 @@ function sort(c,to){
   return kids.length>0
 }
 const list=()=>({all:[],what:[],parents:[],inside:new Set(),stack:[],looked:0})
-function use(to){({all,what,parents,inside}=to);stir.length=sorted=0;known=[];layings++;for(const l of members)l.length=0;marks=[];seat=[];holder=[];holders=[];holderOf=new Map();balled=-1;stats.all=all.length;if(balls.length<all.length*4)balls=new Float64Array(all.length*5)}
+function use(to){({all,what,parents,inside}=to);stir.length=sorted=0;known=[];layings++;for(const l of members)l.length=0;marks=[];seat=[];holder=[];holders=[];holderSpots=[];holderOf=new Map();balled=-1;stats.all=all.length;if(balls.length<all.length*4)balls=new Float64Array(all.length*5)}
 let coming=null,size=3000 // the list that is being made for later, and how many things the last one looked at
 function go(to,n){
   const {stack}=to
@@ -154,9 +154,9 @@ function shown(o,parent){
 }
 // B1982: of a moving thing its place in the table of the matrix walk (freeze.js spots), and which of its parents' it is: few hold them all,
 // and those are asked once a picture whether they are shown.
-let seat=[],holder=[],holders=[],open=new Int8Array(0),holderOf=new Map()
+let seat=[],holder=[],holders=[],holderSpots=[],open=new Int8Array(0),holderOf=new Map()
 function seatAt(i){
-  const p=parents[i];let h=holderOf.get(p);if(h===undefined)holderOf.set(p,h=holders.push(p)-1)
+  const p=parents[i];let h=holderOf.get(p);if(h===undefined){holderOf.set(p,h=holders.push(p)-1);holderSpots[h]=p?spotOf(p):-1}
   holder[i]=h;return seat[i]=spotOf(all[i])
 }
 // (Math.hypot makes an object of each number it is given.)
@@ -248,7 +248,7 @@ function pick(camera,keeps=false){
     if(k===0){const j=i*4,x=balls[j],y=balls[j+1],z=balls[j+2],r=balls[j+3];if(outside(x,y,z,keeps?widen(r,long(x-c[12],y-c[13],z-c[14])):r))continue}
     const s=spots.on&&(k===2||k===4)?seat[i]??seatAt(i):-1
     // Written by this picture's walk, and it hangs where it did: all that is asked below is in the table.
-    if(s>=0&&spots.at[s]===spots.now&&spots.home[s]===parents[i]&&(k===4||spots.is[s]&KIDS)){
+    if(s>=0&&spots.at[s]===spots.now&&spots.home[s]===holderSpots[holder[i]]&&(k===4||spots.is[s]&KIDS)){
       const is=spots.is[s],x=spots.x[s],y=spots.y[s],z=spots.z[s]
       if(!(is&SEEN))continue
       if(!(is&KIDS)){spots.laze(s,(is&AWAY)!==0&&asleep(long(x-c[12],y-c[13],z-c[14])));continue}
