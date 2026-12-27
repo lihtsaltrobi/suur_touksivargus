@@ -12,6 +12,10 @@ export const tiers=['ibl','hemi']
 export const others=tier=>tiers.filter(t=>t!==tier)
 // B1837: what of a mesh, besides its material, decides the program it is drawn with (three.js getParameters).
 export const kindOf=o=>[o.isInstancedMesh,o.instanceColor,o.isSkinnedMesh,o.receiveShadow,o.geometry?.morphAttributes?.position].map(v=>v?1:0).join('')
+// B1982: under which kind drawable() (precompile.js) keeps the program of a mesh in a material. A see-through copy (userData.seeThrough:
+// its original) has another one than its original, which the trees' swap (grove.js) may have had made on its own: taken for the same, the
+// copy's was made, and waited for, in the picture that first drew it (0.7 to 1.2 s on a phone's settings).
+export const madeAs=(o,m)=>kindOf(o)+(m.userData.seeThrough?'s':'')
 // B1837: the side a thing's shadow is drawn with, as three.js's shadow pass sets it on the depth material: the back of a
 // one-sided surface (0 front, 1 back, 2 both), unless its material says otherwise.
 export const castSide=m=>m.shadowSide??[1,0,2][m.side]

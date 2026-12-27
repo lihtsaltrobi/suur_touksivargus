@@ -3,7 +3,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {built,settled,pending,tiers,others,combos,kindOf,relit,castSide,meet,standsIn} from '../public/precompile-rules.js'
+import {built,settled,pending,tiers,others,combos,kindOf,madeAs,relit,castSide,meet,standsIn} from '../public/precompile-rules.js'
 import {shaderChecks} from '../public/renderer-rules.js'
 import {pictureWait,soft,limit} from '../public/loading-rules.js'
 import {tierOf} from '../public/skylight-rules.js'
@@ -18,6 +18,11 @@ test('a program is built when the driver says so, or once it was released', ()=>
   assert.equal(built(program(false)),false)
   assert.equal(built({program:null,isReady:()=>false}),true,'released: nothing to wait for')
   assert.equal(built(undefined),true)
+})
+
+test('a see-through copy is not taken for its original, whose own program was made first',()=>{
+  const bush={isInstancedMesh:true,receiveShadow:true},leaf={userData:{}},copy={userData:{seeThrough:leaf}}
+  assert.notEqual(madeAs(bush,copy),madeAs(bush,leaf));assert.equal(madeAs(bush,copy),madeAs({...bush},{userData:{seeThrough:leaf}}),'its other copies share')
 })
 
 test('the wait ends when all are built or at its time limit', ()=>{

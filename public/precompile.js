@@ -11,7 +11,7 @@ import {WebGLRenderTarget,MeshDepthMaterial} from './vendor/three.module.min.js'
 import {renderer,scene,camera,testApi} from './game.js'
 import {isWebGPU} from './renderer-rules.js'
 import {firstPicture} from './gpu-patient.js'
-import {pending,settled,built,combos,kindOf,relit,meet,castSide} from './precompile-rules.js'
+import {pending,settled,built,combos,kindOf,madeAs,relit,meet,castSide} from './precompile-rules.js'
 
 const variants=[]
 export const stats={variants:0,programs:0,met:0,ms:0,readyMs:0,runs:[]}
@@ -64,7 +64,7 @@ export function drawable(pairs,late=20000){
   if(isWebGPU(renderer))return null
   const fresh=[],waits=new Set()
   for(const pair of pairs){
-    const [o,m]=pair,of=m.userData.seeThrough||m,kind=kindOf(o)
+    const [o,m]=pair,of=m.userData.seeThrough||m,kind=madeAs(o,m)
     if(!made.has(of))made.set(of,new Map())
     const kinds=made.get(of),ready=kinds.get(kind)
     if(ready===undefined)fresh.push([o,m,kinds,kind]),kinds.set(kind,null)
