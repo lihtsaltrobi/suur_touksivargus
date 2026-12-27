@@ -16,6 +16,7 @@ import {cuts,CUTS} from './lit-windows.js'
 import {gain,roomLight} from './lit-rules.js'
 import {reliefOn} from './relief.js'
 import {cellOf,MOST,NEAR,detailRange,KITS} from './facade-kits-rules.js'
+import {Pile} from './piles.js'
 
 // The camera and the distances the parts flatten between; unseen.js sets them every frame.
 export const kitEye={value:new T.Vector3(0,-1e5,0)},kitLod={value:new T.Vector2(detailRange(0)*NEAR,detailRange(0))}
@@ -151,8 +152,21 @@ function build(){
 const SURROUND=0,BOX=1,STRIDE=27
 // Whether a point stands in the way of a spot kept free, [x,z,r] each.
 function clears(keep,X,Z){
-  for(let i=0;i<keep.length;i++){const k=keep[i];if(Math.hypot(X-k[0],Z-k[1])<(k[2]===undefined?0:k[2])+1.2)return true}
+  for(let i=0;i<keep.length;i++){const k=keep[i];const dx=X-k[0],dz=Z-k[1],r=(k[2]===undefined?0:k[2])+1.2;if(dx*dx+dz*dz<r*r)return true}
   return false
+}
+// The parts of a list from..to that stay: their places into rows from n on.
+function standing(list,from,to,keep,rows,n){
+  for(let i=from;i<to;i+=STRIDE)if(!list[i+24]||!clears(keep,list[i+12],list[i+14]))rows[n++]=i
+  return n
+}
+function copied(list,rows,from,to,matrix,colour,scale,dirt,seeds,far){
+  for(let j=from;j<to;j++){
+    const i=rows[j]
+    for(let k=0;k<16;k++)matrix[j*16+k]=list[i+k]
+    for(let k=0;k<3;k++){colour[j*3+k]=list[i+16+k];scale[j*3+k]=list[i+19+k]}
+    dirt[j*2]=list[i+22];dirt[j*2+1]=list[i+23];seeds[j]=list[i+25];far[j]=list[i+26]
+  }
 }
 const colours=new Map(),tone=new T.Color()
 function linear(c){
@@ -169,12 +183,17 @@ export function kits(){
     if(count>=MOST&&!first)return false
     if(gone&&hits(o,X,Y,Z,sx,sy,sz))return true
     const key=cellOf(o[0],o[2])
-    if(!cells.has(key))cells.set(key,[[],[]])
-    const list=cells.get(key)[kind]
-    let [r,g,b]=linear(colour)
-    if(lit>=0)r+=2*(lit+1)
-    list.push(X[0]*sx,X[1]*sx,X[2]*sx,0,Y[0]*sy,Y[1]*sy,Y[2]*sy,0,Z[0]*sz,Z[1]*sz,Z[2]*sz,0,o[0],o[1],o[2],1,
-      r,g,b,k[0],k[1],k[2],foot,grime,low?1:0,seed,far)
+    let two=cells.get(key)
+    if(!two)cells.set(key,two=[new Pile(),new Pile()])
+    // B1982: straight into the kept lists (piles.js), STRIDE numbers a part: the matrix, the colour, the scale, the grime, the rest.
+    const list=two[kind],i=list.length,rgb=linear(colour)
+    if(i+STRIDE>list.a.length)list.grow(i+STRIDE)
+    const a=list.a
+    a[i]=X[0]*sx;a[i+1]=X[1]*sx;a[i+2]=X[2]*sx;a[i+3]=0;a[i+4]=Y[0]*sy;a[i+5]=Y[1]*sy;a[i+6]=Y[2]*sy;a[i+7]=0
+    a[i+8]=Z[0]*sz;a[i+9]=Z[1]*sz;a[i+10]=Z[2]*sz;a[i+11]=0;a[i+12]=o[0];a[i+13]=o[1];a[i+14]=o[2];a[i+15]=1
+    a[i+16]=lit>=0?rgb[0]+2*(lit+1):rgb[0];a[i+17]=rgb[1];a[i+18]=rgb[2];a[i+19]=k[0];a[i+20]=k[1];a[i+21]=k[2]
+    a[i+22]=foot;a[i+23]=grime;a[i+24]=low?1:0;a[i+25]=seed;a[i+26]=far
+    list.length=i+STRIDE
     count++;counts[kind]++
     return true
   }
@@ -191,8 +210,8 @@ export function kits(){
   function* sorting(ground){
     const grounds=new Map(),sorted={n:count,map:new Map()}
     for(const lists of cells.values())for(let kind=0;kind<lists.length;kind++){
-      const l=lists[kind];if(!l)continue
-      for(let i=0;i<l.length;i+=STRIDE){
+      const l=lists[kind].a,size=lists[kind].length
+      for(let i=0;i<size;i+=STRIDE){
         if(late())yield
         // High over the street: the ground, taken once for each square.
         const at=Math.floor(l[i+12]/8)*65536+Math.floor(l[i+14]/8)
@@ -280,25 +299,16 @@ export function kits(){
       if(!count)return
       build()
       for(const [key,lists] of cells)for(let kind=0;kind<lists.length;kind++){
-        const list=lists[kind]
-        const rows=[]
-        for(let i=0;i<list.length;i+=STRIDE){
-          if(late())yield
-          if(list[i+24]&&clears(keep,list[i+12],list[i+14]))continue
-          rows.push(i)
-        }
-        if(!rows.length)continue
-        const n=rows.length,base=shapes[kind],geo=new T.BufferGeometry()
+        const list=lists[kind].a,size=lists[kind].length,rows=new Uint32Array(size/STRIDE)
+        // B1982: the numbers are copied by functions of their own: a generator keeps each number it touches as an object.
+        let n=0
+        for(let i=0;i<size;i+=STRIDE*32){if(late())yield;n=standing(list,i,Math.min(size,i+STRIDE*32),keep,rows,n)}
+        if(!n)continue
+        const base=shapes[kind],geo=new T.BufferGeometry()
         for(const name of ['position','normal','kitOfs','wearShape'])if(base.getAttribute(name))geo.setAttribute(name,base.getAttribute(name).clone())
         geo.setIndex(base.getIndex().clone());geo.boundingBox=base.boundingBox.clone()
         const matrix=new Float32Array(n*16),colour=new Float32Array(n*3),scale=new Float32Array(n*3),dirt=new Float32Array(n*2),seeds=new Float32Array(n),far=new Float32Array(n)
-        for(let j=0;j<n;j++){
-          const i=rows[j]
-          if(late())yield
-          for(let k=0;k<16;k++)matrix[j*16+k]=list[i+k]
-          for(let k=0;k<3;k++){colour[j*3+k]=list[i+16+k];scale[j*3+k]=list[i+19+k]}
-          dirt[j*2]=list[i+22];dirt[j*2+1]=list[i+23];seeds[j]=list[i+25];far[j]=list[i+26]
-        }
+        for(let j=0;j<n;j+=32){if(late())yield;copied(list,rows,j,Math.min(n,j+32),matrix,colour,scale,dirt,seeds,far)}
         geo.setAttribute('kitScale',new T.InstancedBufferAttribute(scale,3))
         geo.setAttribute('grime',new T.InstancedBufferAttribute(dirt,2));geo.setAttribute('variety',new T.InstancedBufferAttribute(seeds,1))
         geo.setAttribute('kitFar',new T.InstancedBufferAttribute(far,1))
@@ -310,6 +320,7 @@ export function kits(){
         root.add(mesh)
         yield
       }
+      for(const lists of cells.values())for(const l of lists)l.clear()
       cells.clear();squares=null // B1837: in the meshes now; a door or a balcony that is kept would keep the lists of the whole tile
     }
   }

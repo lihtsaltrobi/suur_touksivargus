@@ -24,6 +24,7 @@ import {wallDetails} from './facade-details.js'
 import {clearOfPlaces} from './facade-kits-rules.js'
 import {oldTownPipe} from './utilities.js'
 import {paper,brief} from './paper.js'
+import {Pile,floats,indexed} from './piles.js'
 
 const rows=Object.keys(row).length
 // One strip per kind of wall, four bays wide. The plaster stays pale: each house tints it.
@@ -137,13 +138,13 @@ const build=()=>materials??=[
 // B960: kits collects the 3D window reveals and doors (facade-kits.js), when given.
 export function oldTown(kits=null){
   let floorAt=null
-  const parts=[0,1,2].map(()=>({xyz:[],uv:[],tone:[],index:[],room:[],dirt:[],seed:[],wear:[]})),colour=new T.Color()
+  const parts=[0,1,2].map(()=>({xyz:new Pile(),uv:new Pile(),tone:new Pile(),index:new Pile(),room:new Pile(),dirt:new Pile(),seed:new Pile(),wear:new Pile()})),colour=new T.Color()
   // B1243: the walls' grime (grime.js): the house's ground height and its strength, the town wall's the strongest.
   // B1238: and the house's own seed (material-variety-rules.js), its tone, wear and gloss.
   // B1234: and its wear (wear-rules.js): the top of its walls, its kind, and for a storey quad its bays and whether
   // another storey stands over it.
   let foot=0,grime=0,seed=0,wearTop=0,wearKind=0,wc=0
-  const put=(part,x,y,z,u,v,[r,g,b],shade=1,room=0)=>{part.xyz.push(x,y,z);part.room.push(room);part.dirt.push(foot,grime);part.seed.push(seed);part.wear.push(wearTop,wc,0);part.uv.push(u,v);part.tone.push(r*shade,g*shade,b*shade);return part.xyz.length/3-1}
+  const put=(part,x,y,z,u,v,rgb,shade=1,room=0)=>{part.xyz.push(x,y,z);part.room.push(room);part.dirt.push(foot,grime);part.seed.push(seed);part.wear.push(wearTop,wc,0);part.uv.push(u,v);part.tone.push(rgb[0]*shade,rgb[1]*shade,rgb[2]*shade);return part.xyz.length/3-1}
   const tone=hex=>colour.set(hex).toArray()
   const walls=parts[0],vanes=[]
   function quad(a,b,low,high,strip,bays,paint,base){
@@ -152,14 +153,14 @@ export function oldTown(kits=null){
     wc=wearCode(wearKind,bays,true,high<wearTop-.3)
     const i=put(walls,a[0],low,a[1],0,bottom,paint,s,n);put(walls,b[0],low,b[1],bays/4,bottom,paint,s,n)
     put(walls,a[0],high,a[1],0,top,paint,1,n);put(walls,b[0],high,b[1],bays/4,top,paint,1,n)
-    walls.index.push(i,i+2,i+1,i+1,i+2,i+3)
+    walls.index.push(i,i+2,i+1);walls.index.push(i+1,i+2,i+3)
     wc=wearCode(wearKind)
   }
   // A round body from its outline [height, radius], eight-sided like the real spires.
   function turned(part,ox,y0,oz,outline,paint,uv,sides=8){
     const at=part.xyz.length/3
     outline.forEach(([y,r],i)=>{for(let k=0;k<=sides;k++){const a=(k+.5)/sides*Math.PI*2;put(part,ox+Math.cos(a)*r,y0+y,oz+Math.sin(a)*r,...uv(k/sides,y,i),paint)}})
-    for(let i=0;i+1<outline.length;i++)for(let k=0;k<sides;k++){const n=at+i*(sides+1)+k,m=n+sides+1;part.index.push(n,m,n+1,n+1,m,m+1)}
+    for(let i=0;i+1<outline.length;i++)for(let k=0;k<sides;k++){const n=at+i*(sides+1)+k,m=n+sides+1;part.index.push(n,m,n+1);part.index.push(n+1,m,m+1)}
   }
   return {
     // The spires that stand on a house, from its floor up.
@@ -229,15 +230,15 @@ export function oldTown(kits=null){
       for(const [k,part] of parts.entries()){
         if(!part.index.length)continue
         yield
-        const geo=new T.BufferGeometry();geo.setIndex(part.index)
-        geo.setAttribute('position',new T.Float32BufferAttribute(part.xyz,3))
-        geo.setAttribute('color',new T.Float32BufferAttribute(part.tone,3))
-        if(!k)geo.setAttribute('room',new T.Float32BufferAttribute(part.room,1))
-        if(!k)geo.setAttribute('grime',new T.Float32BufferAttribute(part.dirt,2))
-        if(!k)geo.setAttribute('wearAt',new T.Float32BufferAttribute(part.wear,3)) // B1234
-        geo.setAttribute('variety',new T.Float32BufferAttribute(part.seed,1))
-        geo.setAttribute('uv',new T.Float32BufferAttribute(part.uv,2))
-        for(const l of Object.values(part))l.length=0 // B1837: in the geometry now, and a house's roofAt would keep them
+        const geo=new T.BufferGeometry();geo.setIndex(indexed(part.index))
+        geo.setAttribute('position',floats(part.xyz,3))
+        geo.setAttribute('color',floats(part.tone,3))
+        if(!k)geo.setAttribute('room',floats(part.room,1))
+        if(!k)geo.setAttribute('grime',floats(part.dirt,2))
+        if(!k)geo.setAttribute('wearAt',floats(part.wear,3)) // B1234
+        geo.setAttribute('variety',floats(part.seed,1))
+        geo.setAttribute('uv',floats(part.uv,2))
+        for(const l of Object.values(part))l.clear() // B1837: in the geometry now, and a house's roofAt would keep them
         yield* vertexNormals(geo)
         const m=new T.Mesh(geo,build()[k]);m.castShadow=m.receiveShadow=m.userData.tileGeometry=true;root.add(m)
       }
