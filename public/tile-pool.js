@@ -80,3 +80,5 @@ export const streets=job=>asking('streets',job,20000,[['solids','lots','tracks',
 export const rounds=(work,asks)=>work.w&&asks.length?finish(asking('rounds',{of:work.id,asks},20000,[],work.w)):{done:true,data:null}
 // B1982: the joined meshes of the Christmas market (market-mesh-rules.js), its models and people in parts.
 export const market=(job,parts)=>asking('market',job,20000,parts)
+// B1982: a car's body with its dents (dent-shape-rules.js).
+export const dents=job=>asking('dents',job,8000)

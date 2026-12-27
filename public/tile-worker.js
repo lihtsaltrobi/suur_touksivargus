@@ -3,13 +3,14 @@
 // a network failure, data only for an ok answer. B1672: {id,ground} does a ground job (ground-job-rules.js),
 // B1982: {id,streets} lays a tile's streets (street-job-rules.js), {id,part} the first part of its data,
 // {id,rounds:{of,asks}} finds its cars' rounds (round-job-rules.js) on the streets laid under the number `of`.
-// {id,market} joins the Christmas market (market-mesh-rules.js).
+// {id,market} joins the Christmas market (market-mesh-rules.js), {id,dents} bends a car's body (dent-shape-rules.js).
 // tile-pool.js is its other side.
 import {prepLayer,layerUrl} from './tile-prep-rules.js'
 import {groundJob} from './ground-job-rules.js'
 import {layStreets,buffersOf} from './street-job-rules.js'
 import {layRounds} from './round-job-rules.js'
 import {layMarket,buffersOf as marketBuffers} from './market-mesh-rules.js'
+import {bentBody,buffersOf as dentBuffers} from './dent-shape-rules.js'
 import {finish,whole} from './build-steps.js'
 
 const running=new Map(),parts=new Map(),laid=new Map(),KEPT=2 // laid: the streets of the last tiles, for their cars
@@ -37,6 +38,12 @@ self.onmessage=async({data:m})=>{
     const job={...parts.get(m.id),...m.market};parts.delete(m.id)
     try{whole();data=finish(layMarket(job))}catch(e){error=e.message}
     self.postMessage({id:m.id,data,error},data?marketBuffers(data):[])
+    return
+  }
+  if(m.dents){
+    let data,error
+    try{whole();data=finish(bentBody(m.dents))}catch(e){error=e.message}
+    self.postMessage({id:m.id,data,error},data?dentBuffers(data):[])
     return
   }
   if(m.rounds){
