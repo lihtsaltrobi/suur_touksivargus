@@ -19,6 +19,8 @@ const colours=Object.fromEntries(Object.entries(kinds).map(([k,v])=>[k,new T.Col
 export const breeze=[0,0]
 const single={Moto:[0,.75],Bolt:[0,.6],Quad:[.46,.75]},seen=new Map(),total={}
 let mesh=null,fade=null
+const seenAs=new Float64Array(2),from={x:.5,z:.5,e8:.5,e10:.5} // B1982: of the one in turn
+const placed=(x,z,e8,e10)=>{from.x=x;from.z=z;from.e8=e8;from.e10=e10;return from}
 onSetup(()=>{
   const geo=new T.PlaneGeometry(1,1);fade=new T.InstancedBufferAttribute(new Float32Array(most),1).setUsage(T.DynamicDrawUsage);geo.setAttribute('fade',fade)
   const material=new T.MeshBasicMaterial({map:texture(64,64,(x,y)=>{const r=Math.hypot(x,y);return r>=1?0:(1-r*r)**1.5}),transparent:true,depthWrite:false})
@@ -53,7 +55,7 @@ function motion(id,o,dt){
   return s
 }
 function ride(v,d,dt,slow){
-  const e=v.o.matrixWorld.elements,up=v.player&&!!G.actors.get(v.id)?.aloft,s=motion(v.id,{x:e[12],z:e[14],e8:e[8],e10:e[10]},dt)
+  const e=v.o.matrixWorld.elements,up=v.player&&!!G.actors.get(v.id)?.aloft,s=motion(v.id,placed(e[12],e[14],e[8],e[10]),dt)
   const skid=v.me?Math.max(p.skid||0,0):wheelSpots[v.type]&&v.player?sliding(s.side,s.along,s.slowing):0
   // The tram runs on rails and throws nothing up.
   const spot=wheelSpots[v.kind]||wheelSpots[v.type],pair=spot?[spot[0],spot[2]]:single[v.type]
@@ -94,7 +96,7 @@ onFrame(506,dt=>{
       if(!q||q.ride||q.seat||q.bus||q.swimming||o.pose||q.room!=='city')continue
       const d=o.position.distanceTo(cam)
       if(d>far*.6)continue
-      const s=motion('f'+id,{x:o.position.x,z:o.position.z,e8:Math.sin(o.rotation.y),e10:Math.cos(o.rotation.y)},dt)
+      const s=motion(o.walkedAs??='f'+id,placed(o.position.x,o.position.z,Math.sin(o.rotation.y),Math.cos(o.rotation.y)),dt)
       const ground=floor(o.position.x,o.position.z),kind=foot({sprint:Math.hypot(s.along,s.side)>4.6&&o.position.y<ground+.15,road:s.road&&!s.loose,snow,rain})
       if(!kind)continue
       s.walked+=s.moved
@@ -107,9 +109,9 @@ onFrame(506,dt=>{
   for(const q of live){
     if(!step(q,dt)){spare.push(q);continue}
     live[kept++]=q
-    const [s,alpha]=look(q)
+    look(q,seenAs);const s=seenAs[0]
     m4.compose(at.set(q.x,q.y+s*.28,q.z),camera.quaternion,size.set(s,s,s))
-    mesh.setMatrixAt(n,m4);mesh.setColorAt(n,paint.copy(colours[q.kind]).multiplyScalar(kinds[q.kind].glow?1:Math.max(day,kinds[q.kind].night||0)));fade.setX(n++,alpha)
+    mesh.setMatrixAt(n,m4);mesh.setColorAt(n,paint.copy(colours[q.kind]).multiplyScalar(kinds[q.kind].glow?1:Math.max(day,kinds[q.kind].night||0)));fade.array[n++]=seenAs[1]
   }
   live.length=kept;mesh.count=n;mesh.visible=n>0
   if(n)mesh.instanceMatrix.needsUpdate=mesh.instanceColor.needsUpdate=fade.needsUpdate=true

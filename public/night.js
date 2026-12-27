@@ -161,7 +161,7 @@ function lampsAbout(cam){
   const reach=far+STRAY*1.5
   for(const t of town.tiles.values())if(t.lamps&&Math.abs(t.x-p.x)<150+far&&Math.abs(t.z-p.z)<150+far)for(let i=0;i<t.lamps.length;i++){
     const l=t.lamps[i],x=l[0]-cam.x,z=l[2]-cam.z,d=x*x+z*z
-    if(d<reach*reach){const o=spare[about.length]??={l:null,d:.5,seed:.5};o.l=l;o.seed=own(l[0],l[2]);o.d=Math.sqrt(d);about.push(o)}
+    if(d<reach*reach){const o=spare[about.length]??={l:null,d:.5,seed:.5,level:.5};o.l=l;o.seed=own(l[0],l[2]);o.d=Math.sqrt(d);about.push(o)}
   }
 }
 // How far the other lamps of the list within reach of lamp l are, those over or under it left out.
@@ -173,6 +173,18 @@ function others(list,l,reach){
     const d=Math.hypot(o[0]-l[0],o[2]-l[2]);if(d<reach)gaps.push(d)
   }
   return gaps
+}
+// The glow round the head of a lamp of the list and its streak; whether it is lit at all, how much is in o.level. B1982: by itself,
+// so that the small functions it calls are built into it: in the long one below each fraction given to them was an object.
+function head(o,minutes,cam){
+  const l=o.l,d=o.d,x=l[0],y=l[1],z=l[2],level=o.level=lampLevel(minutes,o.seed)
+  if(level<=0)return false
+  const fade=Math.min(1,(far-d)/60),s=HALO.size*(1+d*HALO.grow)
+  const out=(l[4]||0)/Math.max(1,d) // B1736: a path's lantern glows through its glass, before it
+  facers.put(heads.instanceMatrix.array,count,x+(cam.x-x)*out,y-.02,z+(cam.z-z)*out,s);heads.setColorAt(count++,paint.copy(warm).multiplyScalar(level*fade*HALO.level))
+  if(nearLamps.length<glows.length){const g=glows[nearLamps.length];g.x=x;g.y=y;g.z=z;g.level=level;g.d=d;nearLamps.push(g)}
+  glint(x,y,z,undefined,warm,level) // B1262: its streak on a wet road
+  return true
 }
 function street(minutes){
   dark=deep(daylightAt(minutes))
@@ -198,14 +210,9 @@ function street(minutes){
   const glowing=poolLevel(cover.snow.value,dark) // B1641: milder on snow (night-rules.js)
   forecourts(litAt(minutes),cam,most)
   for(let i=0;i<list.length;i++){
-    const {l,d,seed}=list[i],x=l[0],y=l[1],z=l[2],level=lampLevel(minutes,seed)
-    if(level<=0||count>=bulbs)continue
-    const fade=Math.min(1,(far-d)/60),s=HALO.size*(1+d*HALO.grow)
-    const out=(l[4]||0)/Math.max(1,d) // B1736: a path's lantern glows through its glass, before it
-    facers.put(heads.instanceMatrix.array,count,x+(cam.x-x)*out,y-.02,z+(cam.z-z)*out,s);heads.setColorAt(count++,paint.copy(warm).multiplyScalar(level*fade*HALO.level))
-    if(nearLamps.length<glows.length){const g=glows[nearLamps.length];g.x=x;g.y=y;g.z=z;g.level=level;g.d=d;nearLamps.push(g)}
-    glint(x,y,z,undefined,warm,level) // B1262: its streak on a wet road
-    if(lit>=most||d>150)continue
+    const o=list[i]
+    if(count>=bulbs||!head(o,minutes,cam)||lit>=most||o.d>150)continue
+    const {l,d,level}=o,x=l[0],z=l[2]
     // Laid on the slope of the ground under the lamp.
     // Asking for the ground is slow, so each lamp remembers it for a few seconds.
     let lay=laid.get(l)

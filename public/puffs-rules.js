@@ -82,9 +82,9 @@ export function step(q,dt){
   return q.age<q.life
 }
 // Size and strength over a puff's life: it opens quickly and fades out to nothing.
-export function look(q){
+export function look(q,out=[0,0]){
   const k=kinds[q.kind],t=clamp(q.age/q.life)
-  return [(k.size[0]+(k.size[1]-k.size[0])*Math.sqrt(t))*q.scale,k.alpha*clamp(t/.08)*(1-t)**1.3]
+  out[0]=(k.size[0]+(k.size[1]-k.size[0])*Math.sqrt(t))*q.scale;out[1]=k.alpha*clamp(t/.08)*(1-t)**1.3;return out
 }
 export const far=75
 // Fewer puffs from far away and on slow devices.

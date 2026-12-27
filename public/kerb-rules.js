@@ -184,10 +184,14 @@ export function* fielding({ways=[],edges=()=>31,width=w=>walkWidth(w),level=()=>
   // B1746: a carriageway's half width f metres along a piece, on the side of lat, wider where the street widens.
   const halfAt=(seg,f,lat)=>seg.flare?seg.rec.half+flareAt(seg.rec.w,seg.s+seg.sign*Math.max(0,Math.min(seg.len,f)),lat*seg.sign>0?1:-1):seg.rec.half
   const at=new Float64Array(3)
-  const frame=(seg,x,z)=>{
-    const ux=x-seg.ax,uz=z-seg.az,f=ux*seg.dx+uz*seg.dz,lat=ux*seg.dz-uz*seg.dx
-    at[0]=f;at[1]=lat;at[2]=Math.max(Math.abs(lat)-halfAt(seg,f,lat),-f,f-seg.len)
+  // B1982: the point it is asked for lies in an array too (of), and what rise() needs of the answer is read there: each fraction
+  // given to a function that is not built into its caller is a new object, some eight of them for each way near each foot and wheel.
+  const of=new Float64Array(2)
+  const framed=seg=>{
+    const ux=of[0]-seg.ax,uz=of[1]-seg.az,f=ux*seg.dx+uz*seg.dz,lat=ux*seg.dz-uz*seg.dx
+    at[0]=f;at[1]=lat;at[2]=Math.max(Math.abs(lat)-(seg.flare?halfAt(seg,f,lat):seg.rec.half),-f,f-seg.len)
   }
+  const frame=(seg,x,z)=>{of[0]=x;of[1]=z;framed(seg)}
   // Each way's nearest frame, kept in one map and a pool of records reused from call to call (no garbage).
   // B1672: the record lies on the way itself (rec.near), good for the call that stamped it, and a way too far off to
   // lend a pavement, end a bridge or lower a kerb (rec.far) is left out at once.
@@ -200,8 +204,17 @@ export function* fielding({ways=[],edges=()=>31,width=w=>walkWidth(w),level=()=>
     else if(e>=o.e)return
     o.e=e;o.seg=seg;o.f=f;o.lat=lat;o.corner=corner
   }
+  // The same for the frame that framed() has just made, square on to the piece.
+  const offered=(rec,seg)=>{
+    const e=at[2]
+    if(e>rec.far)return
+    const o=rec.near
+    if(o.call!==call){o.call=call;near[used++]=o}
+    else if(e>=o.e)return
+    o.e=e;o.seg=seg;o.f=at[0];o.lat=at[1];o.corner=false
+  }
   // On the carriageway itself: its strips run a few centimetres past each end of a piece (streets.js add()).
-  const on=(seg,f,lat)=>Math.abs(lat)<halfAt(seg,f,lat)-KERB.inside&&f>-.035&&f<seg.len+.035
+  const on=seg=>{const f=at[0],lat=at[1];return Math.abs(lat)<(seg.flare?halfAt(seg,f,lat):seg.rec.half)-KERB.inside&&f>-.035&&f<seg.len+.035}
   // B1735: rise() runs for every walker, car and wheel every frame and went through all of its cell's items, about 18
   // downtown. A small cell of FINE metres keeps, the first time it is asked, only those that can reach a point of it,
   // in the same order, so the answer is the same to the bit: a distance to an item changes by at most the way moved, so
@@ -233,18 +246,18 @@ export function* fielding({ways=[],edges=()=>31,width=w=>walkWidth(w),level=()=>
   function rise(x,z,list=around(x,z)){
     if(!list.length)return 0
     // Each way's nearest frame: on a straight piece or, at a bend, out in its outer corner's mitre.
-    call++;used=0
+    call++;used=0;of[0]=x;of[1]=z
     let crossing=1
     for(const item of list){
       if(item.seg){
-        frame(item.seg,x,z)
-        if(!item.seg.rec.flat&&on(item.seg,at[0],at[1]))return 0
-        offer(item.seg.rec,at[2],item.seg,at[0],at[1],false)
+        framed(item.seg)
+        if(!item.seg.rec.flat&&on(item.seg))return 0
+        offered(item.seg.rec,item.seg)
       }
       else if(item.joint){
         const a=item.joint[0],b=item.joint[1]
-        frame(a,x,z);const fa=at[0],la=at[1]
-        frame(b,x,z);const fb=at[0],lb=at[1]
+        framed(a);const fa=at[0],la=at[1]
+        framed(b);const fb=at[0],lb=at[1]
         // Past the end of the one and before the start of the next, on the outer side of the turn.
         const turn=a.dx*b.dz-a.dz*b.dx
         if(fa>a.len&&fb<0&&Math.abs(turn)>1e-3&&Math.sign(la)===Math.sign(turn)&&Math.sign(lb)===Math.sign(turn))
