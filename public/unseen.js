@@ -17,6 +17,7 @@ import {camera,renderer,scene,town,w,onSetup,G} from './game.js'
 import {kitView} from './facade-kits.js'
 import {range,simpler,layerOf,layerRange} from './lod-rules.js'
 import {farCarsCast,nearBox} from './shadow-rules.js'
+import {Row} from './rows.js'
 import {begin as beginTiny,end as endTiny} from './tiny.js'
 import {away,none} from './put-away.js'
 import {whole as wholeScene} from './draw-list.js'
@@ -38,7 +39,7 @@ import {keep,choose,forget,nearest,Wide,BEYOND,BEAT} from './keep-rules.js'
 const view=new T.Frustum(),light=new T.Frustum(),m=new T.Matrix4(),ball=new T.Sphere(),way=new T.Vector3()
 // Room around an actor: how far its parts reach from the middle, and how high that is above its feet.
 const person=[2.4,1],car=[5,1.2],animal=[1.6,.4]
-const hidden=[],kids=[],simple=[],misty=[],quarters=[],joined=[],fading=[],undo=[]
+const hidden=new Row(),kids=new Row(),simple=new Row(),misty=new Row(),quarters=new Row(),joined=new Row(),fading=[],undo=[]
 const walls=blockers(),lorry=[6,1.7],trailer=[16,2]
 let pictures=0,clock=0 // B1773: the pictures drawn so far, and the real time of this one (s)
 let counted=0,occluded=0,sun=null,figures=null,umbrellas=null,cars=null
@@ -120,7 +121,7 @@ function distantPet(a,at){
   if(u.unseen||!a.visible||u.resting||Math.abs(a.rotation.x)>.02){u.far=false;return}
   const whole=wholeOf(a)
   u.far=!!whole&&simpler(off(a.position),u.far,at,.08)
-  if(u.far)simple.push(a,a.children,whole)
+  if(u.far){simple.push(a);simple.push(a.children);simple.push(whole)}
 }
 // The standing things of a tile come in squares (art.js batch(), grove.js). What lies wholly in the thick of the fog
 // has the colour of the fog anyway. Houses and roads stay: they can stand out against the sky.
@@ -134,7 +135,7 @@ const join=tileJoin()
 // joined meshes take (tile-join.js), and the box round it all; open: something in it has no bounds, so it always stays.
 // waits: the shapes whose own box is still to be measured. Their balls serve until then; the sheet used to be made anew for
 // each picture as long as one was missing, all of a new tile's meshes looked at each time for the sake of one.
-const sheets=new WeakMap(),room5=5,SHEET=60,put=[]
+const sheets=new WeakMap(),room5=5,SHEET=60,put=new Row()
 let gone=0
 function sheetOf(g){
   const kids=g.children,end=kids[kids.length-1]
@@ -178,11 +179,13 @@ const box=new T.Box3()
 let measured=-1
 // B1982: the houses' 3D parts, two thirds of a square's instances: never moved, and most of them too far off to be drawn. Where they
 // stand is copied when the sheet is made, and those too far are only written down by their number (dim) for whoever lists what is drawn
-// (freeze.js spots, WebGPU: draw-list.js, nearcast.js): turning each off and on again fetched them all three times a picture.
+// (freeze.js spots: draw-list.js, nearcast.js): turning each off and on again fetched them all three times a picture.
 const kitsOf=s=>{
-  const list=s.all.filter(o=>o.userData.facadeKit&&!o.userData.join&&!o.userData.treeRange),at=new Float64Array(list.length*4),seats=new Int32Array(list.length)
+  const list=[],rest=[]
+  for(const o of s.all){const u=o.userData;(u.facadeKit&&!u.join&&!u.treeRange?list:rest).push(o)}
+  const at=new Float64Array(list.length*4),seats=new Int32Array(list.length)
   list.forEach((o,i)=>{if(!o.boundingSphere)o.computeBoundingSphere();const {center:c,radius}=o.boundingSphere;at[i*4]=c.x;at[i*4+1]=c.y;at[i*4+2]=c.z;at[i*4+3]=radius;seats[i]=spotOf(o)})
-  return {at,seats,rest:s.all.filter(o=>!list.includes(o))}
+  return {at,seats,rest}
 }
 let dim=new Int32Array(1024),dims=0
 function dimmed({at,seats},far,spare){
@@ -196,11 +199,11 @@ function dimmed({at,seats},far,spare){
 }
 // B1982: the woods that are looked at in the pictures between two choices too: those that are just changing their shape, and all of them
 // when the sun's near map is about to take them (its beat: shadow-rules.js renew).
-const woodlands=[],wideView=new Wide()
+const woodlands=new Row(),wideView=new Wide()
 const rangeOf=o=>o.userData.treeRange(sun.target.position,sunlit,camera.fov<55,woodsNear,clock)
 function rangeOn(){
   const all=keep.frame%BEAT===0
-  for(let i=0;i<woodlands.length;i++){const o=woodlands[i];if(o.visible&&(all||o.geometry.attributes.treeFade))rangeOf(o)}
+  for(let i=0;i<woodlands.n;i++){const o=woodlands.at[i];if(o.visible&&(all||o.geometry.attributes.treeFade))rangeOf(o)}
 }
 // from: the picture's planes, with room for the pictures after this one where they go by the same choice (keep-rules.js).
 function fogged(t,far,from,spare){
@@ -209,7 +212,7 @@ function fogged(t,far,from,spare){
   const s=sheetOf(t.g)
   if(!s.open&&!from.intersectsBox(s.box)&&!light.intersectsBox(s.box)){put.push(t.g);gone++;list=s.joins}
   else{
-    if(isWebGPU(renderer)&&spots.on){const q=s.kits??=kitsOf(s);dimmed(q,far,spare);list=q.rest}
+    if(spots.on){const q=s.kits??=kitsOf(s);dimmed(q,far,spare);list=q.rest}
     else list=s.all
     if(G.quality>=2)for(const q of s.layers){
       const d=off(q.center)-q.radius,to=layerRange(q.list,G.quality)
@@ -445,9 +448,9 @@ variant('fades',()=>{
 let planned=null
 const sight={game:null,at:new T.Vector3(),turn:new T.Quaternion(),fov:0}
 function unveil(){
-  for(const o of misty)o.visible=true
-  for(const o of quarters)o.visible=true
-  for(const o of joined)o.visible=false
+  for(let i=0;i<misty.n;i++)misty.at[i].visible=true
+  for(let i=0;i<quarters.n;i++)quarters.at[i].visible=true
+  for(let i=0;i<joined.n;i++)joined.at[i].visible=false
 }
 export function plan(){
   if(planned){unveil();forget()}
@@ -464,17 +467,18 @@ function farOnes(){
   scene.add(figures.mesh,umbrellas.mesh,cars.mesh)
 }
 onSetup(farOnes)
-function out(list){let n=0;for(const o of list)if(o.visible){o.visible=false;list[n++]=o}list.length=n}
+function out(list){const {at}=list,all=list.n;list.begin();for(let i=0;i<all;i++){const o=at[i];if(o.visible){o.visible=false;list.push(o)}}}
+const rows=[hidden,kids,simple,misty,quarters,joined,put,woodlands]
 function make(){
-  hidden.length=kids.length=simple.length=fading.length=counted=occluded=left=0
+  hidden.begin();kids.begin();simple.begin();fading.length=counted=occluded=left=0
   farOnes()
   const {position:at,quaternion:turn}=camera
   // B1982: whether what stands still is chosen anew for this picture, with room to spare, or is as it was.
   const how=choose(!w.game&&G.quality<2&&isWebGPU(renderer)&&spots.on,{x:at.x,y:at.y,z:at.z,qx:turn.x,qy:turn.y,qz:turn.z,qw:turn.w,fov:camera.fov,aspect:camera.aspect})
   if(how===2){
     // Out of the picture as they were. (One hidden by somebody else meanwhile is not ours to show again.)
-    out(misty);out(quarters);for(const o of joined)o.visible=true
-  }else misty.length=quarters.length=joined.length=put.length=woodlands.length=gone=dims=0
+    out(misty);out(quarters);for(let i=0;i<joined.n;i++)joined.at[i].visible=true
+  }else{misty.begin();quarters.begin();joined.begin();put.begin();woodlands.begin();gone=dims=0}
   figures.clear();umbrellas.clear();cars.clear()
   if(!w.game){
     camera.updateMatrixWorld()
@@ -507,25 +511,26 @@ function make(){
     if(how!==2)join.draw(planes,quarters,joined)
     lookPeople(far)
   }
+  for(const r of rows)r.end()
 }
 export function show(render){
   if(!holds(planned)){if(planned){unveil();forget()}make()}
   planned=null
   const unready=prepare()
   spots.turn++
-  for(const actor of hidden){actor.children=none;if(actor.spot!==undefined&&!actor.userData.far)spots.gone[actor.spot]=spots.turn}
-  for(let i=0;i<simple.length;i+=3){simple[i].children=simple[i+2];simple[i].matrixWorldNeedsUpdate=true}
+  for(let i=0;i<hidden.n;i++){const actor=hidden.at[i];actor.children=none;if(actor.spot!==undefined&&!actor.userData.far)spots.gone[actor.spot]=spots.turn}
+  for(let i=0;i<simple.n;i+=3){const o=simple.at[i];o.children=simple.at[i+2];o.matrixWorldNeedsUpdate=true}
   for(let i=0;i<fading.length;i+=2){starts[i>>1]=undo.length;fadeActor(fading[i],fading[i+1],undo)}
   if(fading.length)fadeReady()
   for(const {o} of unready)o.visible=false
-  for(const g of put){
-    away.set(g,g.children);g.children=none
+  for(let k=0;k<put.n;k++){
+    const g=put.at[k];away.set(g,g.children);g.children=none
     // B1982: the list of the picture need not ask any of them (draw-list.js): in numbers, without fetching one.
     const s=sheets.get(g),seats=s.seats??=Int32Array.from(s.all,spotOf);for(let i=0;i<seats.length;i++)spots.gone[seats[i]]=spots.turn
   }
   for(let i=0;i<dims;i++)spots.gone[dim[i]]=-spots.turn // (in no map of the sun's either)
-  for(const o of misty)if(o.isInstancedMesh)spots.gone[spotOf(o)]=spots.turn
-  for(const o of quarters)spots.gone[spotOf(o)]=spots.turn
+  for(let i=0;i<misty.n;i++){const o=misty.at[i];if(o.isInstancedMesh)spots.gone[spotOf(o)]=spots.turn}
+  for(let i=0;i<quarters.n;i++)spots.gone[spotOf(quarters.at[i])]=spots.turn
   if(!w.game)beginTiny(G.quality,camera,tall)
   try{render()}finally{
     keep.mode=0;endTiny();wholeScene() // B1982: also when the picture failed half-way
@@ -535,11 +540,11 @@ export function show(render){
     restore(undo)
     // Marked: what they get back has not followed them meanwhile (freeze.js step()).
     // B1674: not one off the map: it comes back somewhere else, which makes its matrices and its parts' anew by itself.
-    for(let i=0;i<hidden.length;i++){const o=hidden[i];o.children=kids[i];if(!(o.position.y<BELOW))o.matrixWorldNeedsUpdate=true}
-    for(let i=0;i<simple.length;i+=3){simple[i].children=simple[i+1];simple[i].matrixWorldNeedsUpdate=true}
+    for(let i=0;i<hidden.n;i++){const o=hidden.at[i];o.children=kids.at[i];if(!(o.position.y<BELOW))o.matrixWorldNeedsUpdate=true}
+    for(let i=0;i<simple.n;i+=3){const o=simple.at[i];o.children=simple.at[i+1];o.matrixWorldNeedsUpdate=true}
     for(const {o} of unready)o.visible=true
     crowd.far=figures.mesh.count
     if(cut.open&&cut.rest)planned=sight;else unveil() // B1982: the rest of the picture goes by the same plan
   }
 }
-export const counts=()=>({all:counted,occluded,hidden:hidden.length,fogged:misty.length+dims,waiting:waiting.length,people:left,tiles:gone,joined:join.stats})
+export const counts=()=>({all:counted,occluded,hidden:hidden.n,fogged:misty.n+dims,waiting:waiting.length,people:left,tiles:gone,joined:join.stats})

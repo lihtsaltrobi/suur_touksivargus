@@ -26,9 +26,14 @@ export function boxOf(kind,out={}){
 export const within=(b,x,y,z,s=SIGNS)=>y>=b.floor&&(y<=b.high?Math.abs(x)<=b.x&&Math.abs(z)<=b.z:y<=s.top&&Math.abs(x)<=s.half&&Math.abs(z)<=s.half)
 // The nearest ones first, the player's own (d 0) always among them. list: [{d,...}], cut in place.
 export function nearest(list,m=MOVERS){
-  list.sort((a,b)=>a.d-b.d)
   let n=0
-  while(n<list.length&&n<m.most&&list[n].d<=m.reach)n++
+  for(let i=0;i<list.length;i++){
+    const q=list[i],{d}=q
+    if(!(d<=m.reach)||n===m.most&&d>=list[n-1].d)continue
+    let k=n<m.most?n++:n-1
+    for(;k>0&&list[k-1].d>d;k--)list[k]=list[k-1]
+    list[k]=q
+  }
   list.length=n
   return list
 }

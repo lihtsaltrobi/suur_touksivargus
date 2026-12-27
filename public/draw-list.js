@@ -16,6 +16,7 @@ import {layout,walks,spots,spotOf,SEEN,KIDS,AWAY} from './freeze.js'
 import {away,none} from './put-away.js'
 import {isWebGPU} from './renderer-rules.js'
 import {cut} from './slices.js'
+import {Row} from './rows.js'
 import {again,room,asleep} from './draw-list-rules.js'
 import {sized} from './tiny.js'
 import {keep,ROOM,widen,parts,partOf,PARTS} from './keep-rules.js'
@@ -24,7 +25,8 @@ import {settled,note,sortOut,enter,forget} from './gathered.js'
 const draws=o=>o.isMesh||o.isLine||o.isPoints
 // what: 0 a still thing that draws, 1 always handed over, 2 a group (or thing) that moves, 3 still instances, whose ball changes
 // with them. 4: a group that moves and draws nothing itself.
-let all=[],what=[],parents=[],marks=[],inside=new Set() // inside: what is in the list
+const marks=[]
+let all=[],what=[],parents=[]
 const sure=[], // sure: whether pick() has found this very thing in the picture (1), or a moving one with all its parts (2)
   reach=new WeakMap(),out=[]
 // B1982: the balls of the still things in the world, four numbers each: some 1500, and only the few in the picture are looked
@@ -45,25 +47,42 @@ function ballOf(o){
   if(g&&!g.boundingSphere)g.computeBoundingSphere()
   return g?g.boundingSphere:null
 }
+// B1982: a list is laid out for every 32nd picture: its arrays are written over by turns, not made anew (n: how many are in it). in: which are
+// in it, by their place in the table (freeze.js spots): those with this list's own number.
+let laying=0
+const lists=[],listNew=()=>({all:[],what:[],parents:[],n:0,in:new Int32Array(spots.is.length),id:0,stack:[],looked:0})
+function list(){const to=lists.pop()??listNew();to.id=++laying;to.n=to.looked=to.stack.length=0;return to}
+let current=list()
+const holds=(to,c)=>c.spot!==undefined&&to.in[c.spot]===to.id
+function put(to,c,k){
+  const n=to.n++,s=spotOf(c)
+  to.all[n]=c;to.what[n]=k;to.parents[n]=c.parent
+  if(s>=to.in.length){const more=new Int32Array(spots.is.length);more.set(to.in);to.in=more}
+  to.in[s]=to.id
+  return false
+}
+const blank=(a,n)=>{if(a.length>n)a.length=n;a.fill(undefined);while(a.length<n)a.push(undefined)}
 // One thing of the scene into a list; whether what hangs on it is to be looked at one by one.
 function sort(c,to){
-  const put=k=>{to.all.push(c);to.what.push(k);to.parents.push(c.parent);to.inside.add(c);return false}
-  if(c.isLight)return put(1)
-  if(c.matrixAutoUpdate)return put(c.geometry||c.isLOD?2:4)
+  if(c.isLight)return put(to,c,1)
+  if(c.matrixAutoUpdate)return put(to,c,c.geometry||c.isLOD?2:4)
   const kids=away.get(c)||c.children
   // With things hung on it three.js goes on to those by itself; a group's own order holds for all in it.
-  if((draws(c)||c.isSprite)&&(kids.length||!c.frustumCulled||c.isSprite)||c.isLOD||c.isGroup&&c.renderOrder)return put(1)
-  if(draws(c))return put(c.isInstancedMesh||c.isBatchedMesh?3:0)
+  if((draws(c)||c.isSprite)&&(kids.length||!c.frustumCulled||c.isSprite)||c.isLOD||c.isGroup&&c.renderOrder)return put(to,c,1)
+  if(draws(c))return put(to,c,c.isInstancedMesh||c.isBatchedMesh?3:0)
   return kids.length>0
 }
-const list=()=>({all:[],what:[],parents:[],inside:new Set(),stack:[],looked:0})
-function use(to){({all,what,parents,inside}=to);stir.length=sorted=0;known=[];layings++;for(const l of members)l.length=0;marks=[];seat=[];holder=[];holders=[];holderSpots=[];holderOf=new Map();balled=-1;stats.all=all.length;if(balls.length<all.length*4)balls=new Float64Array(all.length*5)}
+function use(to){
+  lists.push(current);current=to;({all,what,parents}=to);const {n}=to
+  if(all.length>n)all.length=what.length=parents.length=n
+  blank(marks,n);blank(seat,n);blank(holder,n);blank(known,n)
+  stir.length=sorted=0;layings++;for(const l of members)l.length=0;holders.length=holderSpots.length=0;holderOf.clear();balled=-1;stats.all=all.length;if(balls.length<all.length*4)balls=new Float64Array(all.length*5)}
 let coming=null,size=3000 // the list that is being made for later, and how many things the last one looked at
 function go(to,n){
   const {stack}=to
   while(n--&&stack.length){
     const c=stack.pop();to.looked++
-    if(!c.parent||to.inside.has(c)||!sort(c,to))continue
+    if(!c.parent||holds(to,c)||!sort(c,to))continue
     const kids=away.get(c)||c.children;for(let i=kids.length;i--;)stack.push(kids[i])
   }
   return !stack.length
@@ -71,19 +90,19 @@ function go(to,n){
 function begin(){const to=list();for(let i=scene.children.length;i--;)to.stack.push(scene.children[i]);return to}
 function lay(){
   const to=begin();go(to,Infinity);use(to);size=to.looked
-  laid=layout.version;layout.added.length=0;coming=null;stats.laid++
+  laid=layout.version;layout.added.length=0;if(coming){lists.push(coming);coming=null}stats.laid++
 }
 // What was put into kept things since the last picture goes to the end of the list (three.js sorts by order, depth and number, not by
 // who came first). false: it changes more than that: it hangs on something that is handed over whole, was here before or is a light.
 function add(){
-  const {added}=layout,to={all,what,parents,inside,stack:[],looked:0}
+  const {added}=layout,to=current
   for(const o of added){
     let q=o.parent
     if(!q)continue
     for(;q&&q!==scene;q=q.parent)if(q.matrixAutoUpdate||q.isSprite||q.isLOD||draws(q)||q.isGroup&&q.renderOrder)return false
     if(!q)continue
     let ok=true
-    const seek=c=>{if(c.isLight||inside.has(c)){ok=false;return}if(c.matrixAutoUpdate)return;const kids=away.get(c)||c.children;for(let i=0;i<kids.length&&ok;i++)seek(kids[i])}
+    const seek=c=>{if(c.isLight||holds(to,c)){ok=false;return}if(c.matrixAutoUpdate)return;const kids=away.get(c)||c.children;for(let i=0;i<kids.length&&ok;i++)seek(kids[i])}
     // (One that moves is handed over whole, its lights with it.)
     seek(o);if(o.matrixAutoUpdate)o.traverse(c=>{if(c.isLight)ok=false})
     if(!ok)return false
@@ -137,12 +156,17 @@ function ballsOf(){
   }
   for(let n=Math.ceil(all.length/16);n--;){if(++look>=all.length)look=0;if(what[look]===0)ballAt(look)}
 }
-const outside=(x,y,z,r)=>{
+// B1982: the ball asked about is put into at4, not handed over: a number handed to a function that the browser does not build into the asking one is
+// an object of its own, some 2000 a picture.
+const at4=new Float64Array(4),eye3=new Float64Array(3)
+const outside=()=>{
+  const x=at4[0],y=at4[1],z=at4[2],r=at4[3]
   for(let i=0;i<24;i+=4)if(planes[i]*x+planes[i+1]*y+planes[i+2]*z+planes[i+3]<-r)return true
   return false
 }
 // Whether all of the ball is in the picture.
-const within=(x,y,z,r)=>{
+const within=()=>{
+  const x=at4[0],y=at4[1],z=at4[2],r=at4[3]
   for(let i=0;i<24;i+=4)if(planes[i]*x+planes[i+1]*y+planes[i+2]*z+planes[i+3]<r)return false
   return true
 }
@@ -154,19 +178,22 @@ function shown(o,parent){
 }
 // B1982: of a moving thing its place in the table of the matrix walk (freeze.js spots), and which of its parents' it is: few hold them all,
 // and those are asked once a picture whether they are shown.
-let seat=[],holder=[],holders=[],holderSpots=[],open=new Int8Array(0),holderOf=new Map()
+const seat=[],holder=[],holders=[],holderSpots=[],holderOf=new Map();let open=new Int8Array(0)
 function seatAt(i){
   const p=parents[i];let h=holderOf.get(p);if(h===undefined){holderOf.set(p,h=holders.push(p)-1);holderSpots[h]=p?spotOf(p):-1}
   holder[i]=h;return seat[i]=spotOf(all[i])
 }
-// (Math.hypot makes an object of each number it is given.)
-const long=(x,y,z)=>Math.sqrt(x*x+y*y+z*z)
+// How far the ball's middle is from the camera (Math.hypot makes an object of each number it is given); whether all of it is so far off
+// that a thing may doze.
+const long=()=>{const x=at4[0]-eye3[0],y=at4[1]-eye3[1],z=at4[2]-eye3[2];return Math.sqrt(x*x+y*y+z*z)}
+const dozes=()=>{const x=at4[0]-eye3[0],y=at4[1]-eye3[1],z=at4[2]-eye3[2];return asleep(Math.sqrt(x*x+y*y+z*z)-at4[3])}
 // B1982: the standing things as they were chosen for some pictures, in parts (keep-rules.js). stir: which of the list may move or are
 // always handed over; members: which stand, by part. Of a part's last choice: stood: what is in it, loose: of that what no recording is
 // played for, dark: what was hidden, beside: instances that lay outside, filled: their numbers then.
 const some=()=>Array.from({length:PARTS},()=>[]),stir=[],members=some(),stood=some(),loose=some(),dark=some(),beside=some(),filled=some()
 const looseOf=new Int32Array(PARTS)
-let sorted=0,layings=1,known=[]
+const known=[]
+let sorted=0,layings=1
 // A standing thing as the choice remembers it, whatever becomes of the list.
 function recordOf(i){return known[i]??={o:all[i],parent:parents[i],crowd:what[i]===3,spot:seat[i]}}
 function sorting(){
@@ -215,14 +242,13 @@ function strays(n){
     for(let k=0;k<l.length;k++){
       const {o,parent}=l[k]
       if(!o.visible||o.matrixAutoUpdate||o.isInstancedMesh&&!o.count||spots.gone[l[k].spot]===spots.turn||spots.gone[l[k].spot]===-spots.turn)continue
-      if(ballIn(o)&&outside(at4[0],at4[1],at4[2],at4[3])||!shown(o,parent))continue
+      if(ballIn(o)&&outside()||!shown(o,parent))continue
       out[n]=o;sure[n++]=1
     }
   }
   return n
 }
 // The ball of a standing thing where it stands, in at4; false: it is never left out.
-const at4=new Float64Array(4)
 function ballIn(o){
   const s=o.frustumCulled?ballOf(o):null
   if(!s)return false
@@ -238,24 +264,26 @@ function pick(camera,keeps=false){
   frustum.setFromProjectionMatrix(view.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse),camera.coordinateSystem,camera.reversedDepth)
   for(let i=0;i<6;i++){const p=frustum.planes[i];planes[i*4]=p.normal.x;planes[i*4+1]=p.normal.y;planes[i*4+2]=p.normal.z;planes[i*4+3]=p.constant}
   ballsOf()
-  const c=camera.matrixWorld.elements,most=keeps?ordering(camera):all.length
+  const c=camera.matrixWorld.elements;eye3[0]=c[12];eye3[1]=c[13];eye3[2]=c[14]
+  const most=keeps?ordering(camera):all.length
   stats.walked=most
   let n=0,lost;turn++ // (written over, not emptied: nearcast.js)
   if(open.length<holders.length+8)open=new Int8Array(holders.length*2+16)
   open.fill(0)
   for(let a=0;a<most;a++){
     const i=keeps?order[a]:a,k=what[i]
-    if(k===0){const j=i*4,x=balls[j],y=balls[j+1],z=balls[j+2],r=balls[j+3];if(outside(x,y,z,keeps?widen(r,long(x-c[12],y-c[13],z-c[14])):r))continue}
+    if(k===0){const j=i*4;at4[0]=balls[j];at4[1]=balls[j+1];at4[2]=balls[j+2];at4[3]=balls[j+3];if(keeps)at4[3]=widen(at4[3],long());if(outside())continue}
     const s=spots.on&&(k===2||k===4)?seat[i]??seatAt(i):-1
     // Written by this picture's walk, and it hangs where it did: all that is asked below is in the table.
     if(s>=0&&spots.at[s]===spots.now&&spots.home[s]===holderSpots[holder[i]]&&(k===4||spots.is[s]&KIDS)){
-      const is=spots.is[s],x=spots.x[s],y=spots.y[s],z=spots.z[s]
+      const is=spots.is[s]
       if(!(is&SEEN))continue
-      if(!(is&KIDS)){spots.laze(s,(is&AWAY)!==0&&asleep(long(x-c[12],y-c[13],z-c[14])));continue}
+      at4[0]=spots.x[s];at4[1]=spots.y[s];at4[2]=spots.z[s];at4[3]=0
+      if(!(is&KIDS)){spots.laze(s,(is&AWAY)!==0&&dozes());continue}
       let q=marks[i]??=reach.get(all[i])
       if(q&&q.far!==Infinity&&q.at!==turn%again){
-        const out=q.far>=0&&outside(x,y,z,room(q.far))
-        spots.sleep(s,out&&asleep(long(x-c[12],y-c[13],z-c[14])-room(q.far)))
+        at4[3]=room(q.far);const out=q.far>=0&&outside()
+        spots.sleep(s,out&&dozes())
         if(out)continue
       }
       const h=holder[i];if(!open[h])open[h]=shown(holders[h],holders[h].parent)?1:-1
@@ -270,27 +298,27 @@ function pick(camera,keeps=false){
     if(k===3){
       if(o.isInstancedMesh&&!o.count){if(p>=0)dark[p].push(recordOf(i));continue}
       if(ballIn(o)){
-        const [x,y,z,r]=at4
-        if(outside(x,y,z,p>=0?widen(r,long(x-c[12],y-c[13],z-c[14])):r)){if(p>=0&&o.isInstancedMesh){beside[p].push(recordOf(i));filled[p].push(o.instanceMatrix.version)}continue}
+        if(p>=0)at4[3]=widen(at4[3],long())
+        if(outside()){if(p>=0&&o.isInstancedMesh){beside[p].push(recordOf(i));filled[p].push(o.instanceMatrix.version)}continue}
       }
     }else if(k===2||k===4){
       // An actor unseen.js has put away for this picture has nothing to draw.
-      const m=o.matrixWorld.elements
-      if(!o.children.length&&(k===4||!draws(o)&&!o.isSprite)){spots.laze(s<0?spotOf(o):s,o.children===none&&asleep(long(m[12]-c[12],m[13]-c[13],m[14]-c[14])));continue}
+      const m=o.matrixWorld.elements;at4[0]=m[12];at4[1]=m[13];at4[2]=m[14];at4[3]=0
+      if(!o.children.length&&(k===4||!draws(o)&&!o.isSprite)){spots.laze(s<0?spotOf(o):s,o.children===none&&dozes());continue}
       let q=marks[i]??=reach.get(o)
       // Measured when first seen, and again now and then: it keeps the farthest it has been.
       if(!q)reach.set(o,marks[i]=q={far:farthest(o,-1),at:turn%again})
       else if(q.at===turn%again&&q.far!==Infinity)q.far=farthest(o,q.far)
       if(q.far!==Infinity&&q.far>=0){
-        const r=room(q.far),x=m[12],y=m[13],z=m[14],off=outside(x,y,z,r)
-        spots.sleep(s<0?spotOf(o):s,off&&asleep(long(x-c[12],y-c[13],z-c[14])-r))
+        at4[3]=room(q.far);const off=outside()
+        spots.sleep(s<0?spotOf(o):s,off&&dozes())
         if(off)continue
-        if(stats.whole&&within(x,y,z,r))how=2
+        if(stats.whole&&within())how=2
       }else spots.sleep(s<0?spotOf(o):s,false)
     }
     if(shown(o,parents[i])){
       // (What is seen through is in no recording: with room to spare it would only be drawn in vain.)
-      if(p<0||!o.material?.transparent||!ballIn(o)||!outside(at4[0],at4[1],at4[2],at4[3])){out[n]=o;sure[n++]=how}
+      if(p<0||!o.material?.transparent||!ballIn(o)||!outside()){out[n]=o;sure[n++]=how}
       if(p>=0){stood[p].push(recordOf(i));spots.still[seat[i]]=keep.ids[p]}
     }
     else if(p>=0)dark[p].push(recordOf(i))
@@ -351,9 +379,10 @@ function lights(){
 // B1982: WebGL: the things handed over, in two: those three.js's list of the picture takes as they are (ready, put in when
 // it begins the list), and those it is to search through itself (gathered.js). found: of what pick() gave, the still things
 // it found in the picture itself, also for the later pieces of a picture (slices.js).
-const ready=[],rest=[],found=new Set(),direct=o=>{ready.push(o)}
+const ready=new Row(),rest=new Row(),direct=o=>{ready.push(o)}
+let found=new Int32Array(0),finds=0 // by their place in the table (freeze.js spots): those of this picking have its number
 function spread(list,camera){
-  ready.length=rest.length=0
+  ready.begin();rest.begin()
   if(!stats.spread||sized())return list
   frustum.setFromProjectionMatrix(view.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse),camera.coordinateSystem,camera.reversedDepth)
   for(let i=0;i<list.length;i++){
@@ -361,12 +390,12 @@ function spread(list,camera){
     if(o.matrixAutoUpdate)sortOut(o,frustum,camera,direct,rest)
     else if(!draws(o)||o.children.length)rest.push(o)
     else if(o.layers.test(camera.layers)){
-      if(settled(o)&&(found.has(o)||!o.frustumCulled||frustum.intersectsObject(o)))ready.push(o)
+      if(settled(o)&&(found[o.spot]===finds||!o.frustumCulled||frustum.intersectsObject(o)))ready.push(o)
       else if(!o.frustumCulled||frustum.intersectsObject(o)){note(o);rest.push(o)}
     }
   }
-  stats.direct=ready.length;stats.rest=rest.length
-  return rest
+  ready.end();stats.direct=ready.n;stats.rest=rest.n
+  return rest.cut()
 }
 // The scene as it is, for whatever comes after three.js's search.
 export function whole(){if(own){scene.children=own;own=null}}
@@ -407,7 +436,9 @@ onSetup(()=>{
     const picking=!(cut.open&&(cut.shading||cut.rest&&!cut.fresh))
     const list=cut.open&&cut.shading?lights():cut.open&&cut.rest&&!cut.fresh?cut.given:pick(camera)
     if(cut.open&&!cut.shading&&(!cut.rest||cut.fresh))cut.given=list.slice()
-    if(picking){found.clear();for(let i=0;i<list.length;i++)if(sure[i]===1)found.add(list[i])}
+    if(picking){
+      finds++;for(let i=0;i<list.length;i++)if(sure[i]===1){const s=spotOf(list[i]);if(s>=found.length){const more=new Int32Array(spots.is.length);more.set(found);found=more}found[s]=finds}
+    }
     own=scene.children;scene.children=cut.open&&cut.shading?list:spread(list,camera)
   }
   canvas?.addEventListener?.('webglcontextrestored',forget)
@@ -418,7 +449,7 @@ onSetup(()=>{
       begun.add(list)
       const init=list.init
       // three.js empties the list just before it searches the scene.
-      list.init=function(){init.call(this);for(let i=0;i<ready.length;i++)enter(ready[i],list,view.elements);ready.length=0}
+      list.init=function(){init.call(this);for(let i=0;i<ready.n;i++)enter(ready.at[i],list,view.elements);ready.begin()}
     }
     return list
   }

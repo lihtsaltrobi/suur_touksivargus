@@ -18,6 +18,7 @@ import {G,w,town,onFrame,testApi} from './game.js'
 import {whole as wholeScene} from './draw-list.js'
 import {casting as casts,inRuns} from './gathered.js'
 import {away} from './put-away.js'
+import {Row} from './rows.js'
 import {keep as kept,castChoice,castDue} from './keep-rules.js'
 
 const C=T.ShaderChunk
@@ -61,7 +62,7 @@ export function cascades(scene,sun,renderer){
   const casters=nearOf=nearCasters(scene)
   stats.near.casters=casters.stats
   let foundAt=-gather
-  const nearList=[],others=[],dueList=[],lit=[],moving=[],layer=own?own.layer:keptDepth(renderer)
+  const nearList=[],others=[],dueList=[],lit=[],moving=[],cast=new Row(),layer=own?own.layer:keptDepth(renderer)
   if(own){
     // The maps are drawn once a frame, before the first picture of the scene in it.
     const all=[sun,...parts.map(p=>p.light)];let at=-1
@@ -103,7 +104,8 @@ export function cascades(scene,sun,renderer){
           inRuns(list);draw([sun],stand,camera)
         }
         // B1982: only what casts of them. On a stage of their own: the still ones' list is kept to be written over (nearcast.js).
-        const movers=mobile.children;movers.length=0;for(const o of moving)casts(o,movers)
+        cast.at=mobile.children;cast.begin();for(let i=0;i<moving.length;i++)casts(moving[i],cast)
+        const movers=cast.cut()
         inRuns(movers)
         layer.under(sun.shadow.map,held.renew,()=>draw([sun],mobile,camera))
       })

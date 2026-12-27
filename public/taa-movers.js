@@ -18,8 +18,10 @@ const was=new WeakMap(),records=[],list=[],box={},v=new T.Vector3()
 let frame=0
 function add(o,kind,me){
   if(!o?.visible||!boxOf(kind,box))return
-  const q=records[list.length]??={o:null,kind:'',d:0},e=o.matrixWorld.elements
-  q.o=o;q.kind=kind;q.d=me?0:Math.hypot(e[12]-camera.position.x,e[13]-camera.position.y,e[14]-camera.position.z)
+  const e=o.matrixWorld.elements,c=camera.position,x=e[12]-c.x,y=e[13]-c.y,z=e[14]-c.z,d=me?0:Math.sqrt(x*x+y*y+z*z)
+  if(!(d<=MOVERS.reach))return
+  const q=records[list.length]??={o:null,kind:'',d:.5}
+  q.o=o;q.kind=kind;q.d=d
   list.push(q)
 }
 function gather(){

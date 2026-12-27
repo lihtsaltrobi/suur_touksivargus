@@ -39,7 +39,7 @@ export function patient(renderer,scene,shadows=()=>{}){
   straight(renderer) // B1982: innermost: what comes here is drawn
   const gates=gate(),draw=renderer.renderBufferDirect
   const waiting=new Set()
-  let asking=false,shade=false,hooked=null,frame=-1,fresh=0,again=false
+  let asking=false,shade=false,hooked=null,frame=-1,fresh=0,again=false,render=-1
   // Every program three.js makes goes on this list; after a lost context there is a new list.
   const hook=()=>{
     hooked=renderer.info.programs;waiting.clear()
@@ -84,8 +84,11 @@ export function patient(renderer,scene,shadows=()=>{}){
     if(!shade&&(root!==scene||shown.has(object)&&!hasStandIn(material)))return draw.call(this,camera,root,geometry,material,object,group)
     // B1916: the game's clock stands still on the welcome screen, where three.js's own count of frames tells them apart:
     // with one "frame" for the whole of it, whatever came fourth never appeared there.
-    const at=G.elapsed||renderer.info.render.frame
-    if(frame!==at){frame=at;fresh=0;if(again){again=false;shadows()}}
+    // (Asked once in each of three.js's pictures: the clock's number is an object of its own each time it is read.)
+    if(render!==renderer.info.render.frame){
+      render=renderer.info.render.frame;const at=G.elapsed||render
+      if(frame!==at){frame=at;fresh=0;if(again){again=false;shadows()}}
+    }
     if(fresh>=most&&!renderer.properties.get(material).currentProgram){if(shade)again=true;return meanwhile(this,camera,root,geometry,material,object,group)}
     asking=true
     try{draw.call(this,camera,root,geometry,material,object,group);if(!shade)shown.add(object)}
