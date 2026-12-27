@@ -4,8 +4,10 @@ import {readFile,stat} from 'node:fs/promises'
 import {fakeCanvas} from './helpers/canvas.mjs'
 import {T} from '../public/art.js'
 import {market,built,solids,crowd} from '../public/market.js'
-import {looks,marketLight,fetchModels} from '../public/market-art.js'
+import {marketLight,fetchModels} from '../public/market-art.js'
 import {faults} from '../public/tile-guard.js'
+import {looks,marketJob,layMarket,buffersOf,order,add,addFigure} from '../public/market-mesh-rules.js'
+import {finish} from '../public/build-steps.js'
 import {huts,shows,foodGoods,train,poles,tables} from '../public/market-layout.js'
 
 const tile=()=>({x:600,z:0,g:new T.Group(),height:()=>0,keep:[],solids:[]})
@@ -70,6 +72,23 @@ test('the file from Blender holds every model, only known looks, and stays small
   assert.ok(train.every(v=>M[v.kind])&&poles.length&&tables.length)
   // The game does not ask for it at the start: only a tile with the open market does.
   assert.ok(!(await readFile(new URL('../public/sport-model.js',import.meta.url),'utf8')).includes('market.glb'))
+})
+
+test('B1982 what the tile worker gets is plain and in small parts, and it joins the same arrays as the page',async()=>{
+  const M=await fetchModels(),geo=new T.BoxGeometry(.4,1.7,.3).toNonIndexed();geo.setAttribute('color',new T.BufferAttribute(new Float32Array(108).fill(.4),3))
+  const big=order(),fine=order(),folk=order(),at={x:3,y:.2,z:-4,a:.7}
+  for(const k of ['Long','Long','Tree'])add(big,k,at,{light:[[0,2,0,1]],wood:1,bare:true})
+  add(fine,[['iron',new Float32Array([0,0,0,1,0,0,0,1,0])]],at);assert.equal(addFigure(folk,geo,at,.3,.2),36);addFigure(folk,geo,at,.6,.2);assert.equal(folk.n,72)
+  const {job,parts}=marketJob(M,{big,fine,folk},[[1,2,3,1,0],[1,3,3,1.5,1]],[[0,1,0,1,0]])
+  assert.equal(Object.keys(job).filter(k=>k[0]==='m').length,2,'a model goes once')
+  // As tile-pool.js sends it and tile-worker.js puts it together.
+  const rest={...job},had={};for(const keys of parts)for(const k of keys){Object.assign(had,structuredClone({[k]:rest[k]}));delete rest[k]}
+  assert.deepEqual(Object.keys(rest),['pots','lights','lit'])
+  const page=finish(layMarket(job)),worker=finish(layMarket({...had,...structuredClone(rest)}))
+  assert.deepEqual(worker,page)
+  assert.ok(page.big.at.length>3e4);assert.equal(page.folk.at.length,216);assert.equal(page.sparks.lamps,2);assert.equal(page.sparks.at.length,36)
+  const all=buffersOf(page);assert.equal(all.length,3*3+4+1);assert.equal(new Set(all).size,all.length)
+  assert.ok(!Object.values(job).some(v=>v?.isBufferAttribute))
 })
 
 test('the lamps burn low by day and full at night',()=>{

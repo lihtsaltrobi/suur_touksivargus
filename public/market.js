@@ -6,7 +6,9 @@ import {steps} from './tile-guard.js'
 import {finish as whole} from './build-steps.js'
 import {open,square,goods,shops,nearest,looking,buy,take,settle} from './market-rules.js'
 import {huts,shows,foodGoods,stage,carousel,train,poles,strings,tables,local,facing,taken} from './market-layout.js'
-import {fetchModels,loaded,shared,pot,put,putFigure,mesh,sparks,field,sheetMesh} from './market-art.js'
+import {fetchModels,loaded,shared,mesh,sparks,sheetMesh} from './market-art.js'
+import {order,add,addFigure,marketJob,layMarket} from './market-mesh-rules.js'
+import {market as marketWork} from './tile-pool.js'
 
 // B887: the Christmas market on Raekoja plats, and buying from its stalls. The rules are in market-rules.js. B1688: where
 // all of it stands is in market-layout.js, how it is drawn in market-art.js; the hour's light and the people who can be
@@ -127,44 +129,44 @@ export function* market(t,solid,now=Date.now()){
   const M=loaded()
   if(!M){plain(t,height);return}
   const g=group(t.g,square.x,base,square.z);g.name='Jõuluturg'
-  const winter=today.season==='winter',big=pot(),fine=pot(),folk=pot(),lamps=[],steam=[]
+  const winter=today.season==='winter',big=order(),fine=order(),folk=order(),lamps=[],steam=[]
   const place=(x,z,a=0)=>({x:x-square.x,y:height(x,z)-base,z:z-square.z,a})
   const spread=(list,to,p,size=1,spin=0,back=0,reach=9)=>{const s=Math.sin(p.a),c=Math.cos(p.a);for(const [x,y,z0] of list){if(Math.abs(Math.round(x/.55))*.55>reach)continue;const z=z0+back;to.push([p.x+x*c+z*s,p.y+y,p.z-x*s+z*c,size,spin])}}
-  const all=winter?undefined:look=>look!=='snow'
+  const bare=!winter
   shared.hub.value.set(square.x,0,square.z)
   // The huts with their goods and signs. One a step: the build shares the frame with the game.
   for(const h of huts){
-    const p=place(h.x,h.z,h.a),light=hutLamps(h),what=M['Goods_'+(h.good===undefined?shows[h.show].goods:foodGoods[h.good])]||M['Goods_'+foodGoods[h.good]],e=eaves[h.kind]
-    yield* put(big,M[h.kind].parts,p,{light,wood:h.wood,only:all});spread(M[h.kind].bulbs,lamps,p)
+    const p=place(h.x,h.z,h.a),light=hutLamps(h),own='Goods_'+(h.good===undefined?shows[h.show].goods:foodGoods[h.good]),wares=M[own]?own:'Goods_'+foodGoods[h.good],what=M[wares],e=eaves[h.kind]
+    add(big,h.kind,p,{light,wood:h.wood,bare});spread(M[h.kind].bulbs,lamps,p)
     const fit={reach:h.kind==='Booth'?.55:h.kind==='Gable'?1.1:1.65,back:1.25-h.d/2}
-    yield* put(fine,what.parts,p,{light,...fit});spread(what.bulbs,lamps,p,.8,0,fit.back,fit.reach);spread(what.steam,steam,p,1,0,fit.back,fit.reach)
+    add(fine,wares,p,{light,...fit});spread(what.bulbs,lamps,p,.8,0,fit.back,fit.reach);spread(what.steam,steam,p,1,0,fit.back,fit.reach)
     const s=group(g,p.x,p.y,p.z,p.a),text=h.good===undefined?shows[h.show].sign:goods[h.good].sign
     box(s,0x4a2a1a,0,e.y,e.z+.03,e.w+.1,.42,.04)
     sign(s,text,0,e.y,e.z,e.w,.34,'#5a1a1f','#ffe9b0').rotation.y=Math.PI
     yield
-    const o=yield* steps(t,'jõuluturu müüja',seller(h),{where:h}),u=(h.k%3-1)*.35,q=local(h,u,h.kind==='Booth'?.1:0);if(o)putFigure(fine,o.geo,{...place(q.x,q.z,h.a),y:p.y+.1},.5+h.k*.137%1,.36)
+    const o=yield* steps(t,'jõuluturu müüja',seller(h),{where:h}),u=(h.k%3-1)*.35,q=local(h,u,h.kind==='Booth'?.1:0);if(o)addFigure(fine,o.geo,{...place(q.x,q.z,h.a),y:p.y+.1},.5+h.k*.137%1,.36)
     yield
   }
   const c=place(square.x,square.z)
-  yield* put(big,M.Tree.parts,c,{light:[[2.6,3,2.6,1.4],[-2.6,3,2.6,1.4],[2.6,3,-2.6,1.4],[-2.6,3,-2.6,1.4],[2.4,6,0,.9],[-2.4,6,0,.9],[0,6,2.4,.9],[0,6,-2.4,.9],[1.6,9,1,.7],[-1.6,9,-1,.7]],only:all})
-  yield* put(fine,M.Star.parts,c);spread(M.Tree.bulbs,lamps,c,1.5);spread(M.Star.bulbs,lamps,c,2)
+  add(big,'Tree',c,{light:[[2.6,3,2.6,1.4],[-2.6,3,2.6,1.4],[2.6,3,-2.6,1.4],[-2.6,3,-2.6,1.4],[2.4,6,0,.9],[-2.4,6,0,.9],[0,6,2.4,.9],[0,6,-2.4,.9],[1.6,9,1,.7],[-1.6,9,-1,.7]],bare})
+  add(fine,'Star',c);spread(M.Tree.bulbs,lamps,c,1.5);spread(M.Star.bulbs,lamps,c,2)
   const r=place(carousel.x,carousel.z);shared.hub.value.set(r.x,0,r.z)
-  yield* put(big,M.Carousel.parts,r,{light:[[0,2.6,0,2],[3.4,1.6,0,.5],[-3.4,1.6,0,.5],[0,1.6,3.4,.5],[0,1.6,-3.4,.5]]})
-  yield* put(fine,M.Spin.parts,r,{spin:true,bob:true,light:[[0,2.7,0,1.3],[2.9,2.6,0,.9],[-2.9,2.6,0,.9],[0,2.6,2.9,.9],[0,2.6,-2.9,.9],...[0,1,2,3,4,5].map(k=>[Math.cos(k)*2.2,4.6,Math.sin(k)*2.2,.42])]});spread(M.Spin.bulbs,lamps,r,1,1);spread(M.Carousel.bulbs,lamps,r)
+  add(big,'Carousel',r,{light:[[0,2.6,0,2],[3.4,1.6,0,.5],[-3.4,1.6,0,.5],[0,1.6,3.4,.5],[0,1.6,-3.4,.5]]})
+  add(fine,'Spin',r,{spin:true,bob:true,light:[[0,2.7,0,1.3],[2.9,2.6,0,.9],[-2.9,2.6,0,.9],[0,2.6,2.9,.9],[0,2.6,-2.9,.9],...[0,1,2,3,4,5].map(k=>[Math.cos(k)*2.2,4.6,Math.sin(k)*2.2,.42])]});spread(M.Spin.bulbs,lamps,r,1,1);spread(M.Carousel.bulbs,lamps,r)
   yield
   const st=place(stage.x,stage.z,stage.a)
-  yield* put(big,M.Stage.parts,st,{light:[[-1.8,4,-1.4,1.8],[1.8,4,-1.4,1.8],[0,3.6,.8,1.6],[0,2,-3.6,.8],...[-1,0,1].flatMap(u=>[-1.6,1.6].map(v=>[u*2.8,6.4,v,.5])),[-4.8,3,-1,.6],[4.8,3,-1,.6]],only:all});spread(M.Stage.bulbs,lamps,st,.9)
+  add(big,'Stage',st,{light:[[-1.8,4,-1.4,1.8],[1.8,4,-1.4,1.8],[0,3.6,.8,1.6],[0,2,-3.6,.8],...[-1,0,1].flatMap(u=>[-1.6,1.6].map(v=>[u*2.8,6.4,v,.5])),[-4.8,3,-1,.6],[4.8,3,-1,.6]],bare});spread(M.Stage.bulbs,lamps,st,.9)
   // The children's choir in white with candles.
   for(let k=0;k<5;k++){
     const q=local(stage,(k-2)*.75,.1+Math.abs(k-2)*.22),o=yield* steps(t,'jõuluturu laululaps',posed(k%4,{model:1,skin:[0,2,0,3,2][k],hair:(k*3)%8,hairColor:k*2%7,gear:2,bag:3,jewel:0,fit:[8,4,3,4,2,2]},o=>{const {arms,forearms,body}=o.userData.joints;for(const s of [0,1]){arms[s].rotation.set(.75,0,(s?-1:1)*.28);forearms[s].rotation.set(1,0,0)}cyl(body,0xf4efe2,0,1.02,-.34,.05,.2,.05);cyl(body,0xf0b83c,0,1.93,0,.42,.05,.42);return null}),q)
     if(!o)continue
-    const at={...place(q.x,q.z,stage.a),y:st.y+1};putFigure(fine,o.geo,at,k*.21,.35);const w=local(stage,(k-2)*.75,.1+Math.abs(k-2)*.22-.34);lamps.push([w.x-square.x,at.y+1.18,w.z-square.z,1,0])
+    const at={...place(q.x,q.z,stage.a),y:st.y+1};addFigure(fine,o.geo,at,k*.21,.35);const w=local(stage,(k-2)*.75,.1+Math.abs(k-2)*.22-.34);lamps.push([w.x-square.x,at.y+1.18,w.z-square.z,1,0])
     yield
   }
-  for(const v of train){const p=place(v.x,v.z,v.a);yield* put(big,M[v.kind].parts,p,{light:[[0,2.1,0,.8],[1.15,1.7,.9,.28],[1.15,1.7,-.9,.28],[-1.15,1.7,.9,.28],[-1.15,1.7,-.9,.28],[0,1.4,-2.3,.3]],only:all});spread(M[v.kind].bulbs,lamps,p)}
+  for(const v of train){const p=place(v.x,v.z,v.a);add(big,v.kind,p,{light:[[0,2.1,0,.8],[1.15,1.7,.9,.28],[1.15,1.7,-.9,.28],[-1.15,1.7,.9,.28],[-1.15,1.7,-.9,.28],[0,1.4,-2.3,.3]],bare});spread(M[v.kind].bulbs,lamps,p)}
   yield
-  const tops=[];for(const [x,z] of poles){const p=place(x,z,(x*7+z)%6);yield* put(big,M.Pole.parts,p,{only:all,light:[[.5,1.2,.5,.25],[-.5,1.2,-.5,.25]]});spread(M.Pole.bulbs,lamps,p,.8);tops.push([p.x,p.y+5.15,p.z])}
-  for(const [k,[x,z]] of tables.entries()){const p=place(x,z,k);yield* put(fine,M.Table.parts,p,{only:all,light:[[0,1.6,0,.3]]});spread(M.Table.bulbs,lamps,p);spread(M.Table.steam,steam,p)}
+  const tops=[];for(const [x,z] of poles){const p=place(x,z,(x*7+z)%6);add(big,'Pole',p,{bare,light:[[.5,1.2,.5,.25],[-.5,1.2,-.5,.25]]});spread(M.Pole.bulbs,lamps,p,.8);tops.push([p.x,p.y+5.15,p.z])}
+  for(const [k,[x,z]] of tables.entries()){const p=place(x,z,k);add(fine,'Table',p,{bare,light:[[0,1.6,0,.3]]});spread(M.Table.bulbs,lamps,p);spread(M.Table.steam,steam,p)}
   // The garlands: a wire that sags, a lamp every 45 cm. To the tree they rise to two thirds of its height.
   const wire=[]
   for(const [a,b] of strings){
@@ -174,20 +176,23 @@ export function* market(t,solid,now=Date.now()){
     const bits=Math.max(6,Math.round(n/3))
     for(let i=0;i<bits;i++){const [x,y,z]=at(i/bits),[u,v,w]=at((i+1)/bits);for(const s of [1,-1])wire.push(...(s>0?[x,y-e,z,u,v-e,w,u,v+e,w, x,y-e,z,u,v+e,w,x,y+e,z]:[u,v-e,w,x,y-e,z,x,y+e,z, u,v-e,w,x,y+e,z,u,v+e,w]))}
   }
-  yield* put(fine,[['iron',new Float32Array(wire)]],{x:0,y:0,z:0,a:0})
+  add(fine,[['iron',new Float32Array(wire)]],{x:0,y:0,z:0,a:0})
   yield
   const people=[]
   for(const q of crowd()){
     const one=yield* steps(t,'jõuluturu külaline',shopperSteps(q),{where:q});if(!one)continue
-    const {geo,at}=one,p=place(q.x,q.z,q.a),from=folk.n,count=putFigure(folk,geo,p,q.seed*.137%1,.24)
+    const {geo,at}=one,p=place(q.x,q.z,q.a),from=folk.n,count=addFigure(folk,geo,p,q.seed*.137%1,.24)
     people.push({...q,y:p.y+base,from,count})
     if(at){const s=Math.sin(q.a),c=Math.cos(q.a);steam.push([p.x+at[0]*c+at[2]*s,p.y+at[1]+.12,p.z-at[0]*s+at[2]*c,1,0])}
     yield
   }
-  const shape=yield* field()
-  const one=yield* mesh(folk,'Jõuluturu rahvas',true),houses=yield* mesh(big,'Jõuluturu majad',true),wares=yield* mesh(fine,'Jõuluturu kaup',false)
+  // B1982: joined in a tile worker, or here in steps where there is none.
+  const {job,parts}=marketJob(M,{big,fine,folk},lamps,steam),work=yield* marketWork(job,parts)
+  while(!work.done&&performance.now()<work.late)yield 'wait'
+  const made=work.data||(yield* layMarket(job));work.job=null
   yield
-  g.add(houses,wares,one,sparks(lamps,steam,'Jõulutuled'),sheetMesh(shape,height,base,winter))
+  const one=mesh(made.folk,'Jõuluturu rahvas',true)
+  g.add(mesh(made.big,'Jõuluturu majad',true),mesh(made.fine,'Jõuluturu kaup',false),one,sparks(made.sparks,'Jõulutuled'),yield* sheetMesh(made.ground,height,base,winter))
   const old=[...built].find(o=>!o.g.parent);if(old)built.delete(old)
   built.add({g,folk:one,people})
 }
