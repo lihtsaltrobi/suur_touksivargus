@@ -100,7 +100,7 @@ export function place(g,name,{x=0,y=0,z=0,a=0,turn,scale=1,colours=null}={}){
   (g.userData.kit??=[]).push({name,colours,e})
 }
 const times=(a,b)=>{ // a*b of two matrices without a bottom row
-  const e=new Array(16)
+  const e=[0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0] // not new Array(16): quick-numbers.js
   for(let k=0;k<16;k+=4)for(let i=0;i<3;i++)e[k+i]=a[i]*b[k]+a[i+4]*b[k+1]+a[i+8]*b[k+2]+(k===12?a[i+12]:0)
   return e
 }

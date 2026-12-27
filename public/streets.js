@@ -330,7 +330,7 @@ function clip(poly,distance){
   return out
 }
 // B1671: the point where an edge from a to b crosses a cut, d and e their distances from it (the sum as clip had it).
-function cut(a,b,d,e){const q=new Array(a.length);for(let i=0;i<a.length;i++)q[i]=a[i]+(b[i]-a[i])*d/(d-e);return q}
+function cut(a,b,d,e){const q=[];for(let i=0;i<a.length;i++)q.push(a[i]+(b[i]-a[i])*d/(d-e));return q}
 // B1671: clip at a grid line of axis 0 (x) or 1 (z): keep what lies at or beyond c (up) or at or before it (!up). The
 // distances as the plane functions of area() measured them: p[axis]-c, or c-p[axis].
 function clipAxis(poly,axis,c,up){

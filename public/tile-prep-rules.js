@@ -15,7 +15,7 @@ export function joinStreets(ways,n,beyond,at){
 // The joined streets of a fetched layer, kept on it as `joined`: the map tile's streets, or the live OSM streets.
 export function prepLayer(layer,d,i,j){
   const at=[i*300,j*300]
-  if(layer==='tile'&&d?.ways)d.joined=joinStreets([...d.ways,...d.reach||[]],d.ways.length,d.beyond||[],at)
+  if(layer==='tile'&&d?.ways)d.joined=joinStreets([...d.ways,...d.reach||[]],d.ways.length,d.beyond||[],at),delete d.reach,delete d.beyond // B1982: only the join asks for these; joined has them
   else if(layer==='streets'&&d?.ways?.length)d.joined=joinStreets(d.ways,Infinity,undefined,at)
   return d
 }
