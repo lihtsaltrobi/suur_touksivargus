@@ -92,8 +92,7 @@ export function trips({w,town,plugins,toast,center}){
       wide={i,j,layer,ways:list.map(([width,one,...flat])=>({width,oneway:!!one,line:flat.flatMap((v,k)=>k%2?[]:[[v,flat[k+1]]])}))}
       legs.length=0 // with more streets known the ways between the points may be better ones
       if(!goal||w.taxi?.riding)return
-      if(moving()){ready();return void(planned=null)} // B1982: update() goes on
-      route();w.taxi?.set(goal.x,goal.z,center())
+      ready();planned=null // B1982: update() goes on
     }).catch(()=>{asked=''})
   }
   const within=([x,z])=>wide.ways.length>0&&Math.max(Math.abs(x/300-wide.i),Math.abs(z/300-wide.j))<3.3
@@ -156,7 +155,7 @@ export function trips({w,town,plugins,toast,center}){
     if((list[0]||null)!==goal){
       goal=list[0]||null;track=seek=null;partial=ferry=false
       if(!goal)w.taxi?.unset?.()
-      else if(moving()){ready();planned=null} // B1982: update() goes on, a moment later
+      else if(moving()||!w.game){ready();planned=null} // B1982: update() goes on, a moment later
       else{route();w.taxi?.set(goal.x,goal.z,center())}
     }
     keep();strip();for(const fn of changed)fn(points)
@@ -482,7 +481,7 @@ export function trips({w,town,plugins,toast,center}){
     // A few times a second in the city: progress, arrival and a new way when the old one is left.
     update(dt){
       if(!goal||w.game)return
-      if((!planned||!track&&!partial)&&!seek){if(!moving()){route();w.taxi?.set(goal.x,goal.z,center())}else if(ready())seek=first()}
+      if((!planned||!track&&!partial)&&!seek){if(ready())seek=first()} // B1982: in steps standing still too: one carried along has no speed of his own, and all of it at once took 175 ms on a console
       if(!planned)return
       later()
       const q=center(),speed=Math.abs(w.p.speed||0)
@@ -496,7 +495,7 @@ export function trips({w,town,plugins,toast,center}){
         return put(points.slice(1))
       }
       const moved=gap(q,planned)
-      if(lost>1.5&&moved>30||moved>250||partial&&net&&moved>60||planned.foot!==walking())if(!moving())route();else if(!seek&&ready())seek=routing()
+      if(lost>1.5&&moved>30||moved>250||partial&&net&&moved>60||planned.foot!==walking())if(!seek&&ready())seek=routing()
     },
   }
   return api
