@@ -62,5 +62,6 @@ test('streets.js lays pavements, kerbs and their face on the lift and stands eve
   assert.ok(s.includes("(road(tile,x,z)??terrain(tile,x,z))+kerbs(tile).raise(x,z) // B1618"))
   assert.ok(s.includes('+h+(lifted?raiseAt(u,v):0)'),'surface pieces on the lift')
   assert.ok(s.includes("walk(edge,s0+step/m*(k+e)/2,step/m*(e-k),width,side,way,ground)")) // B1645: with its wear
-  assert.ok(read('city.js').includes("building.kind=house?.type||''"))
+  // B1982: moved from city.js: made with the house's numbers (tile worker or page), and hung on its solid from them.
+  for(const line of ["own.kind=house?.type||''",'building.kind=q.kind'])assert.ok(read('house-job-rules.js').includes(line),line)
 })

@@ -17,19 +17,21 @@ test('B1355 one photo survives a discarded build and rebuild, and expires with t
   let freed=0,closed=0
   tile.img={close(){closed++}}
   tile.ready=tile.dirty=true
-  step()
+  // B1982: the tile underfoot is built over several pictures, not in one.
+  const build=t=>{for(let i=0;i<2000&&!t.built;i++)step();assert.ok(t.built)}
+  build(tile)
   const first=tile.ground,map=first.map
   assert.ok(map?.isTexture)
   map.addEventListener('dispose',()=>freed++)
   const version=map.version
   ready=false
   tile.dirty=true
-  for(let i=0;i<30&&starts<2;i++)step()
+  for(let i=0;i<2000&&starts<2;i++)step()
   assert.equal(starts,2)
   assert.equal(tile.ground,first)
   tile.dirty=true
   ready=true
-  for(let i=0;i<30&&first===tile.ground;i++)step()
+  for(let i=0;i<2000&&first===tile.ground;i++)step()
   assert.notEqual(tile.ground,first)
   assert.equal(tile.ground.map,map)
   assert.equal(map.version,version)
@@ -41,7 +43,7 @@ test('B1355 one photo survives a discarded build and rebuild, and expires with t
   const next=town.current(60000,60000)
   next.img={close(){}}
   next.ready=next.dirty=true
-  step()
+  build(next)
   assert.ok(next.ground.map.isTexture)
   assert.notEqual(next.ground.map,map)
 })

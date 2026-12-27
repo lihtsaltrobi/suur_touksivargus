@@ -17,8 +17,11 @@ test('B1356 even the tile underfoot yields a frame to pending shaders and compil
   step()
   const tile=town.current(60000,60000)
   tile.ready=tile.dirty=true
-  step()
-  assert.equal(polls,1)
+  // B1982: it is built over several pictures now, not in one; hidden all the while, and its shaders asked for once at the end.
+  let pictures=0
+  for(;pictures<2000&&!polls;pictures++){step();assert.ok(!tile.built);assert.ok(town.root.children.filter(o=>o.userData.building).every(o=>!o.visible))}
+  assert.equal(compiles,1)
+  assert.equal(polls,1,'one look at the shaders, then the picture is given back')
   assert.ok(!tile.built)
   assert.ok(town.root.children.filter(o=>o.userData.building).every(o=>!o.visible))
   step()
@@ -51,7 +54,7 @@ test('B1356 leaving while shaders compile releases both hidden groups',t=>{
   town.update(60000,60000,1)
   const tile=town.current(60000,60000)
   tile.ready=tile.dirty=true
-  town.update(60000,60000,2)
+  for(let i=0;i<2000&&!polls;i++)town.update(60000,60000,2) // B1982: over several pictures
   const pending=town.root.children.filter(o=>o.userData.building)
   assert.equal(pending.length,2)
   town.update(90000,60000,3)
