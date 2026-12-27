@@ -75,6 +75,9 @@ if(aoOn>.5&&aoView>.5){gl_FragColor=vec4(vec3(aoRaw(vUv)),1.);return;}
 if(volOn>1.5){gl_FragColor=vec4(enc(clamp(.5+4.*volAt(vUv),0.,1.)),1.);return;}
 vec3 c=lin(s)*(aoOn>.5?aoAt(vUv,s):vec3(1.))+strength*texture2D(glow,vUv).rgb+volAt(vUv);gl_FragColor=vec4(enc(min(c,vec3(1.))),1.);}`,
 {src:{value:null},glow:{value:null},strength:{value:0},...aoUniforms,...fogLight.uniforms})
+// B1982: each level has its own of these: with one for all of them its numbers and its pictures were others at every step, eight small
+// writes and eight sets of bindings in every picture. They share the program.
+const steps=[],stepOf=(m,i)=>(steps[i]??={down:down.clone(),up:up.clone()})[m]
 const tri=new T.BufferGeometry()
 tri.setAttribute('position',new T.Float32BufferAttribute([-1,-1,0,3,-1,0,-1,3,0],3))
 const quad=new T.Mesh(tri,bright);quad.frustumCulled=false
@@ -188,14 +191,15 @@ function drawAll(){
       bright.uniforms.threshold.value=s.threshold;bright.uniforms.knee.value=s.knee;bright.uniforms.colour.value=s.colour
       run(bright,downs[0])
       for(let i=1;i<downs.length;i++){
-        down.uniforms.src.value=downs[i-1].texture;down.uniforms.texel.value.set(1/downs[i-1].width,1/downs[i-1].height)
-        run(down,downs[i])
+        const m=stepOf('down',i),u=m.uniforms
+        u.src.value=downs[i-1].texture;u.texel.value.set(1/downs[i-1].width,1/downs[i-1].height)
+        run(m,downs[i])
       }
-      up.uniforms.spread.value=s.spread
       for(let i=ups.length-1;i>=0;i--){
         const src=i===ups.length-1?downs[i+1]:ups[i+1]
-        up.uniforms.src.value=src.texture;up.uniforms.fine.value=downs[i].texture;up.uniforms.texel.value.set(1/src.width,1/src.height)
-        run(up,ups[i])
+        const m=stepOf('up',i),u=m.uniforms
+        u.spread.value=s.spread;u.src.value=src.texture;u.fine.value=downs[i].texture;u.texel.value.set(1/src.width,1/src.height)
+        run(m,ups[i])
       }
     }
     join.uniforms.src.value=city.texture;join.uniforms.glow.value=s?(ups[0]||downs[0]).texture:null

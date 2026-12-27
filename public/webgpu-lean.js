@@ -9,34 +9,38 @@
 // - passes(): the effects' passes over the whole picture, some fourteen of them, each one triangle: without the search through a scene.
 // B1982: 1 kB, not 8: in a drive half of what went out had not changed (48 kB a picture, now 33, for four more copies).
 const ROOM=1<<18,NEAR=1024 // bytes of one large buffer; two changed places nearer than this go out as one piece
-const UNIFORM=64,COPY_DST=8
+const UNIFORM=64,COPY_DST=8,READ=1,STAND=2 // (and 0: what moves)
 
 export function slots(device,{room=ROOM,gone=globalThis.FinalizationRegistry}={}){
-  const step=device.limits?.minUniformBufferOffsetAlignment??256,pages=[],free=new Map(),stats={slots:0,writes:0,bytes:0}
-  const back=gone?new gone(s=>{free.get(s.size)?.push(s)??free.set(s.size,[s])}):null
+  const step=device.limits?.minUniformBufferOffsetAlignment??256,pages=[],last=[],free=new Map(),stats={slots:0,writes:0,bytes:0}
+  const back=gone?new gone(s=>{const k=s.size+s.kind;free.get(k)?.push(s)??free.set(k,[s])}):null
   let any=false
-  // owner: when it is gone its place is free again.
-  function take(bytes,owner){
-    const size=Math.ceil(bytes/16)*16,had=free.get(size)?.pop()
+  // owner: when it is gone its place is free again. kind: those of one kind lie together, in large buffers of their own.
+  function take(bytes,owner,kind=0){
+    const size=Math.ceil(bytes/16)*16,had=free.get(size+kind)?.pop()
     let s=had
     if(!s){
       const wide=Math.ceil(size/step)*step
       if(wide>room)return null
-      let p=pages.at(-1)
-      if(!p||p.used+wide>room)pages.push(p={gpu:device.createBuffer({label:'places '+pages.length,size:room,usage:UNIFORM|COPY_DST}),bytes:new ArrayBuffer(room),used:0,dirty:new Uint8Array(room/step),from:Infinity,to:-1})
-      s={page:p,gpu:p.gpu,at:p.used,size,data:new Float32Array(p.bytes,p.used,size/4),cell:p.used/step,cells:wide/step}
+      let p=last[kind]
+      if(!p||p.used+wide>room)pages.push(p=last[kind]={gpu:device.createBuffer({label:'places '+pages.length,size:room,usage:UNIFORM|COPY_DST}),bytes:new ArrayBuffer(room),used:0,dirty:new Uint8Array(room/step),from:Infinity,to:-1})
+      s={page:p,gpu:p.gpu,at:p.used,size,kind,data:new Float32Array(p.bytes,p.used,size/4),cell:p.used/step,cells:wide/step}
       p.used+=wide;stats.slots++
     }
     back?.register(owner,s)
     return s
   }
   function touch(s){const p=s.page;p.dirty[s.cell]=1;if(s.cell<p.from)p.from=s.cell;if(s.cell+s.cells>p.to)p.to=s.cell+s.cells;p.dirty.fill(1,s.cell,s.cell+s.cells);any=true}
-  // An array into its place; whether anything in it was new.
+  // An array into its place; whether anything in it was new. (Of a wide one only the parts with something new go out.)
+  const per=step/4
   function put(s,array){
-    const {data}=s,n=Math.min(array.length,data.length);let fresh=false
-    for(let i=0;i<n;i++)if(data[i]!==array[i]){data[i]=array[i];fresh=true}
-    if(fresh)touch(s)
-    return fresh
+    const {data,page:p}=s,n=Math.min(array.length,data.length);let end=-1
+    for(let i=0;i<n;i++)if(data[i]!==array[i]){
+      data[i]=array[i]
+      if(i>=end){const c=s.cell+Math.floor(i/per);end=(c-s.cell+1)*per;p.dirty[c]=1;if(c<p.from)p.from=c;if(c>=p.to)p.to=c+1}
+    }
+    if(end<0)return false
+    return any=true
   }
   function flush(){
     if(!any)return
@@ -62,9 +66,10 @@ export function slots(device,{room=ROOM,gone=globalThis.FinalizationRegistry}={}
 
 const KEPT=4
 const alike=(a,b)=>{const x=a.resource,y=b.resource;return x===y||!!x.buffer&&x.buffer===y.buffer&&x.offset===y.offset&&x.size===y.size}
-export function groups(backend,places){
+// common(binding): whether it is an array that all programs share.
+export function groups(backend,places,common=()=>false){
   const {device,bindingUtils:utils}=backend,create=utils.createBindGroup,make=device.createBindGroup,write=utils.updateBinding
-  const kept=new WeakMap(),stats={made:0,again:0,moved:0};let now=null
+  const kept=new WeakMap(),stats={made:0,again:0,moved:0,settled:0};let now=null
   device.createBindGroup=function(d){
     const g=now;if(!g)return make.call(device,d)
     const {entries}=d
@@ -75,7 +80,21 @@ export function groups(backend,places){
     if(list.length===KEPT)list.shift()
     list.push({layout:d.layout,entries,made});return made
   }
-  utils.createBindGroup=function(group,layout){const was=now;now=group;try{return create.call(this,group,layout)}finally{now=was}}
+  // B1982: a block of numbers (a program's, a material's, a thing's place) and an array that all programs share lie there from the first:
+  // some twenty of them were sent one by one in every picture. What came out the same does not go at all, and no new thing needs a
+  // buffer of its own made. What all things of a program read is written in nearly every picture, so that lies together (READ); what is a
+  // thing's own lies with others that stand (STAND) until it moves (adopt), so that the movers' places are side by side.
+  // (Whole numbers stay out: their bytes may not be taken as fractions.)
+  const whole=u=>/^(u?int|[iu]vec)/.test(u.getType?.())
+  function settle(group){
+    for(const b of group.bindings){
+      if(!b.isUniformBuffer||!(b.isUniformsGroup?!b.uniforms.some(whole):common(b)))continue
+      const d=backend.get(b);if(d.buffer)continue
+      const s=places.take(b.byteLength,b,group.name==='render'||!b.isUniformsGroup?READ:STAND);if(!s)continue
+      d.slot=s;d.buffer=s.gpu;places.put(s,b.buffer);stats.settled++
+    }
+  }
+  utils.createBindGroup=function(group,layout){settle(group);const was=now;now=group;try{return create.call(this,group,layout)}finally{now=was}}
   utils.updateBinding=function(binding){
     const {slot}=backend.get(binding)
     if(!slot)return write.call(this,binding)
@@ -87,7 +106,7 @@ export function groups(backend,places){
   function adopt(o,of){
     const list=o.getBindings()
     for(const [b,owner] of of){
-      const d=backend.get(b);if(d.slot)continue
+      const d=backend.get(b);if(d.slot&&d.slot.kind!==STAND)continue
       let s=owned.get(owner)
       if(!s||s.size<b.byteLength){s=places.take(b.byteLength,owner);if(!s)continue;owned.set(owner,s)}
       d.slot=s;places.put(s,b.buffer);places.touch(s)

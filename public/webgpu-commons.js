@@ -154,7 +154,9 @@ export function commons(W,renderer,{known,shared,picture,idle,passes,keep=true})
     return b
   }
   function send(from,to){
-    const gpu=backend.get(buffers.get(block).buffer).buffer
+    const {buffer:gpu,slot}=backend.get(buffers.get(block).buffer)
+    // In the shared buffers (webgpu-lean.js), with all else that goes out: only the parts with something new.
+    if(slot){if(renderer.lean.places.put(slot,data))stats.sends++;return}
     if(gpu!==first){first=gpu;from=0;to=ROOM*4}
     if(to<=from)return
     stats.sends++;stats.floats+=to-from
@@ -205,5 +207,5 @@ export function commons(W,renderer,{known,shared,picture,idle,passes,keep=true})
   }
   // A number that another program knows by another name.
   const also=(node,name)=>{const at=places.get(node);if(at>=0&&place.also(name,at))write_()}
-  return {join,stats,data,places,also,calm:o=>calm.has(o.getMonitor()),get epoch(){return epoch}}
+  return {join,stats,data,places,also,owns:n=>n===block||shared(n),calm:o=>calm.has(o.getMonitor()),get epoch(){return epoch}}
 }

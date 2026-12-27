@@ -579,7 +579,7 @@ export function install(W,renderer){
   const depth=depthFirst(renderer.backend,{phone:!!globalThis.matchMedia?.('(pointer:coarse)').matches})
   draws(renderer)
   renderer.standing=city=>{
-    const places=slots(renderer.backend.device),lean=renderer.lean={places,groups:groups(renderer.backend,places)}
+    const places=slots(renderer.backend.device),lean=renderer.lean={places,groups:groups(renderer.backend,places,b=>common.owns(b.nodeUniform))}
     renderer.depthFirst=depth;renderer.bundles=bundles(renderer,city,{commons:common,depth,lean,plain:T.Object3D.prototype,packed:g=>g.packedAt!==count(g)?-1:refit(g)?1:0})
   }
   const makeBuilder=renderer.backend.createNodeBuilder,tidy=b=>{b.vertexShader=plainNames(b.vertexShader).replace(/(?<!@invariant )@builtin\(\s*position\s*\)/,'@invariant @builtin( position )');b.fragmentShader=plainNames(b.fragmentShader)}

@@ -48,6 +48,26 @@ test('a mover moves into the shared buffer with its numbers, and later writes la
   skin.place.buffer[0]=8;backend.bindingUtils.updateBinding(skin.place);device.queue.submit([]);assert.equal(read(get(skin.place).slot)[0],8);assert.equal(read(get(shade.place).slot)[0],7)
   assert.ok(!log.includes('own write'));backend.bindingUtils.updateBinding(block(4));assert.ok(log.includes('own write'),'the rest as before')
 })
+test('blocks of numbers lie side by side from the first, those all things of a program read together; bones, whole numbers and arrays of a thing stay out',()=>{
+  const {device,log}=card(),data=new WeakMap(),get=o=>{let d=data.get(o);if(!d)data.set(o,d={});return d},made=[]
+  const bindingUtils={createBindGroup(g,layout){return device.createBindGroup({layout,entries:g.bindings.map((b,binding)=>{const d=get(b);if(!d.buffer){d.buffer=device.createBuffer({size:b.byteLength});made.push(b)}return {binding,resource:{buffer:d.buffer}}})})},updateBinding(b){log.push('own write')}}
+  const places=slots(device,{gone:null}),shared=block(16),lean=groups({device,bindingUtils,get},places,b=>b===shared),of=(type,n=16)=>({...block(n),isUniformsGroup:true,uniforms:[{getType:()=>type}]})
+  const own=of('mat4'),bones=block(16),whole=of('int'),all=of('vec4'),more=of('float'),make=(name,...bindings)=>bindingUtils.createBindGroup({name,bindings},'l')
+  all.buffer[0]=5;const a=make('object',own,bones,whole),b=make('render',all,shared),c=make('render',more)
+  assert.deepEqual(made,[bones,whole]);assert.equal(lean.stats.settled,4)
+  const at=(g,i)=>g.d.entries[i].resource;assert.equal(at(a,0).size,64);assert.equal(at(a,1).offset,undefined)
+  assert.equal(at(b,0).buffer,at(c,0).buffer);assert.notEqual(at(a,0).buffer,at(b,0).buffer);assert.deepEqual([at(b,0).offset,at(b,1).offset,at(c,0).offset],[0,256,512])
+  device.queue.submit([]);assert.equal(read(get(all).slot)[0],5,'what it held when it was made is there')
+  const before=get(own).slot,g={name:'object',bindings:[own]};get(g).layout={layoutGPU:'l'};lean.adopt({getBindings:()=>[g]},[[own,own]]);own.buffer[0]=4;bindingUtils.updateBinding(own);device.queue.submit([])
+  assert.notEqual(get(own).slot.gpu,before.gpu,'one that moves goes to the movers');assert.equal(read(get(own).slot)[0],4);assert.equal(get(g).group.d.entries[0].resource.buffer,get(own).slot.gpu)
+  log.length=0;for(const q of [all,shared,more]){q.buffer[1]=3;bindingUtils.updateBinding(q)}
+  device.queue.submit([]);assert.deepEqual(log,['write 768'],'one write')
+  log.length=0;for(const q of [all,shared,more])bindingUtils.updateBinding(q);device.queue.submit([]);assert.deepEqual(log,[],'nothing new')
+})
+test('of a wide array only the parts with something new go out',()=>{
+  const {device,log}=card(),q=slots(device,{gone:null}),s=q.take(8192,{}),v=new Float32Array(2048);v[0]=v[64]=1;v[2047]=2;q.put(s,v);device.queue.submit([])
+  assert.deepEqual(log,['write 512','write 256']);assert.deepEqual([read(s)[64],read(s)[2047]],[1,2])
+})
 test('a draw sets what is not set yet and nothing twice, also after a recording; a missing buffer is made first',()=>{
   const log=[],data=new WeakMap(),get=o=>{let d=data.get(o);if(!d)data.set(o,d={});return d},ctx={},pass=Object.fromEntries(['setPipeline','setBindGroup','setVertexBuffer','setIndexBuffer','drawIndexed','draw'].map(n=>[n,(...a)=>log.push([n,...a].join(' '))]))
   const none=()=>({attributes:{},bindingGroups:[],pipeline:null,index:null}),backend={get,draw(){log.push('three')},pipelineUtils:{_activePipelines:new WeakMap()}}
