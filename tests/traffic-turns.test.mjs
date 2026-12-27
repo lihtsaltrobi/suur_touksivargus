@@ -93,3 +93,7 @@ test('B1982: a walker\'s way is looked for at once near by or in the picture, an
   assert.equal(planLater(0,0,LATER+1,0,no),true);assert.equal(planLater(0,0,LATER+1,0,yes),false);assert.equal(planLater(0,0,LATER-1,0,no),false)
   assert.equal(planLater(0,0,undefined,undefined,no),false,'no player yet')
 })
+test('B1982: a bus near the player keeps to its timetable in every picture, one further off in every third, a far one in every sixth, as many in each',async()=>{
+  const {busTurn,NEARBY,FAR}=await import('../public/transit-yield.js'),count=(off,beat)=>Array.from({length:12},(_,seat)=>busTurn(off,seat,beat)).filter(Boolean).length
+  for(let beat=0;beat<12;beat++){assert.equal(count(NEARBY-1,beat),12);assert.equal(count(NEARBY,beat),4);assert.equal(count(FAR+1,beat),2)}
+})

@@ -19,7 +19,7 @@ import {G,net,town,onFrame,testApi,seldom} from './game.js'
 export const jam={out:0,loaded:0,lights:0,stops:0,cap:0,scale:1}
 let next=0,force=false,pin=null,litAt=-1
 // B1837: the stop lines the lights put up, kept for the frames between two looks at the junctions (LIT seconds).
-const LIT=.1,lines=[],claims=[]
+const LIT=.15,lines=[],claims=[]
 // B1190: the city minutes at a shared time t (s): the shared clock's, or the pinned ones while the test pins them.
 export const minutesAt=t=>pin??cityMinutes(t*1000,net?.epoch)
 const ratios=[]

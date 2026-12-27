@@ -22,7 +22,7 @@ const carsBy=new Map(),walkersBy=new Map(),carPool=[],nearList=[],around=[],none
 const key=(x,z)=>Math.round(x/300)*65536+Math.round(z/300)
 let before=null
 // The plan of a junction's cycle now: from the shared time and the junction alone, so every page gets the same. It is asked
-// ten times a second for each junction and is another one once a cycle (B1982: signals-rules.js plan() keeps the last).
+// some seven times a second for each junction and is another one once a cycle (B1982: signals-rules.js plan() keeps the last).
 export function planOf(s,time,minutesAt,weekend){
   s.plan=plan(time,s.offset,minutesAt,s.lead,s.cross,weekend,s.plan)
   return {pl:s.plan,u:s.plan.u}
@@ -84,7 +84,7 @@ function sortOut(t,obstacles,boxes){
 }
 // about: lists of the cars and walkers on the map (B1982: city.js has them from the last frame), or else the tiles' own.
 export function lights(tiles,time,obstacles,boxes,minutesAt,weekend,about=tiles.values()){
-  const dt=before==null?0:Math.max(0,Math.min(.1,time-before));before=time
+  const dt=before==null?0:Math.max(0,Math.min(.2,time-before));before=time
   for(const [car,v] of held)if(car.slow===v)car.slow=0
   held.clear()
   let lights=0,flash=0,waiting=0,crossing=0,left=0,right=0,sirens=0

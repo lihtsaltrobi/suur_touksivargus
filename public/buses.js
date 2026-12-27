@@ -11,7 +11,7 @@ import {cabins} from './buswalk-rules.js'
 import {models,built,paints} from './transit-model.js'
 import {thing,stand,keep} from './thing-rules.js'
 import {note,carry} from './traffic-turns.js'
-import {reach,claim,claimBoxes,gathered} from './transit-yield.js'
+import {reach,claim,claimBoxes,gathered,busTurn} from './transit-yield.js'
 import {kind as intercity} from './coach-art.js'
 import {trainKinds} from './trainride-art.js'
 import {covers as onLandmark} from './landmark-rules.js'
@@ -167,7 +167,7 @@ const long3=[-3.6,0,3.6],short2=[-2.4,2.4] // where the van sized pieces stand a
 export function fleet(root,heightAt,wires,railAt=heightAt,tramAt=heightAt,ground=()=>0){
   const net={stops:[],routes:[]},live=[]
   fetch('/transit').then(r=>r.json()).then(d=>{net.stops=d.stops;net.routes=lines(d.routes);for(const i in d.busLanes||{}){const r=net.routes[i];if(r)r.lanes=d.busLanes[i].map(([a,b,s])=>[r.moved?.(a)??a,r.moved?.(b)??b,s])}}).catch(()=>{})
-  let near=[],seen=null,nextLook=0,now=0,guest=null,nextVisit=0,meX,meZ,odd=false,made=0,due=[]
+  let near=[],seen=null,nextLook=0,now=0,guest=null,nextVisit=0,meX,meZ,beat=0,made=0,due=[]
   function make(r,dep){
     const body=bodyOf(r,dep),k=r.company?{...kinds[body],name:r.company}:kinds[body],g=group(root),parts=[] // B1404: the operator's name on the ticket
     for(let i=0;i<k.sections;i++)parts.push(k.build?k.build(g,r.ref,r.to,i):coach(g,body,r.ref,r.to,i===0,i===k.sections-1))
@@ -271,17 +271,20 @@ export function fleet(root,heightAt,wires,railAt=heightAt,tramAt=heightAt,ground
       v.wanted=now
       return v
     },
-    // halves (B1982, city.js drive()): half of them keep to the schedule in this picture and half in the next, going on as they
-    // went; those near the player and the one with riders in do in each.
+    // halves (B1982, city.js drive()): those further off keep to the schedule in every third or sixth picture (transit-yield.js
+    // busTurn), going on as they went; those near the player and the one with riders in do in each.
     update(px,pz,time,halves=false){
-      const was=now;now=this.clock?.()??time;meX=px;meZ=pz;odd=!odd
+      const was=now;now=this.clock?.()??time;meX=px;meZ=pz;beat++
       const dt=Math.max(0,Math.min(.1,now-was))
       if(net.routes.length&&(now>=nextLook||now<nextLook-5)){nextLook=now+1;look(px,pz)}
       const next=due.shift();if(next&&!live.some(v=>v.id===next.id))sync(make(next.r,next.dep))
       else ahead()
       for(let i=live.length-1;i>=0;i--){
         const v=live[i]
-        if(halves&&v.go&&(v.seat&1)===+odd&&!v.rider&&v!==G.passenger&&!(Math.abs(v.x-px)<60&&Math.abs(v.z-pz)<60)){for(const o of v.go)carry(o,dt);continue}
+        if(halves&&v.go&&!v.rider&&v!==G.passenger){
+          const off=Math.max(Math.abs(v.x-px),Math.abs(v.z-pz))
+          if(!busTurn(off,v.seat,beat)){for(const o of v.go)carry(o,dt);continue}
+        }
         if(!sync(v)){dispose(v.g);live.splice(i,1);continue}
         for(const o of v.parts)(o.userData.doors||o.userData.train?.doors)?.distance?.(o.position.distanceTo(camera.position))
         renew(i)

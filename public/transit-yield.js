@@ -31,6 +31,10 @@ export function gathered(live,list,out=[],near=null){
   }
   return out
 }
+// B1982: whether vehicle `seat` keeps to its timetable in picture `beat`, or goes on as it went (buses.js update()); off: metres from the player.
+// Near by in every one, then in every third, over FAR metres in every sixth.
+export const NEARBY=60,FAR=150
+export const busTurn=(off,seat,beat)=>off<NEARBY||(seat+beat)%(off>FAR?6:3)===0
 // The same stretch as boxes, for shove().
 export const claimBoxes=pieces=>pieces.map(q=>({x:q.x,z:q.z,a:q.a,hl:1.5,hw:1.27}))
 // How far a car at (x,z) of the given heading, half length L and half width W, must move to leave
