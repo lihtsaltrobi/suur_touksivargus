@@ -196,11 +196,15 @@ function fadeUnit(o){
   stack.length=0
 }
 // A stand-in for one instance: drawn see-through where the instance was, while the instance itself is put away.
-function ghostFor(){
-  for(const g of stand)if(!g.userData.busy)return g
-  if(stand.length>=cap)return null
+// B1982: one with a colour of its own (tinted) never stands for one without: a colour is part of the program, and under WebGPU the
+// material it had before could be asked for once more (gpu-patient.js), with no colour there to read: 'GLSL unknown name vColor'.
+const kinds=[0,0]
+function ghostFor(tinted){
+  for(const g of stand)if(!g.userData.busy&&g.userData.tinted===tinted)return g
+  if(kinds[+tinted]>=cap)return null
+  kinds[+tinted]++
   const g=new T.InstancedMesh(probe.geometry,probe.material,1)
-  g.userData.color=new T.InstancedBufferAttribute(new Float32Array(3),3)
+  g.userData.tinted=tinted;if(tinted)g.instanceColor=new T.InstancedBufferAttribute(new Float32Array(3),3)
   g.matrixAutoUpdate=false;g.frustumCulled=false;g.visible=false
   stand.push(g);ghosts.add(g)
   return g
@@ -215,12 +219,11 @@ function hide(mesh,i,local){
 function fadeInstance(mesh,i,local){
   const had=find(mesh,i)
   if(had){had.missed=0;had.seenAt=clock;return}
-  const e=free(),g=e&&ghostFor(),c=g&&copyOf(mesh.material)
+  const e=free(),g=e&&ghostFor(!!mesh.instanceColor),c=g&&copyOf(mesh.material)
   if(!c)return
   g.userData.busy=true;g.geometry=mesh.geometry;g.material=c
   g.matrix.copy(mesh.matrixWorld);g.matrixWorldNeedsUpdate=true;touched(g);g.setMatrixAt(0,local);g.instanceMatrix.needsUpdate=true
-  if(mesh.instanceColor){mesh.getColorAt(i,color);g.instanceColor=g.userData.color;g.setColorAt(0,color);g.instanceColor.needsUpdate=true}
-  else g.instanceColor=null
+  if(mesh.instanceColor){mesh.getColorAt(i,color);g.setColorAt(0,color);g.instanceColor.needsUpdate=true}
   g.castShadow=mesh.castShadow;g.receiveShadow=mesh.receiveShadow;g.customDepthMaterial=mesh.customDepthMaterial
   Object.assign(e,{on:true,inst:true,src:mesh,i,unit:null,orig:mesh.material,mat:c,ghost:g,k:0,seenAt:clock,missed:0})
   e.local.copy(local);c.opacity=c.userData.base
