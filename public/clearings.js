@@ -2,7 +2,7 @@
 import {covered} from './balta.js'
 import {waterbed} from './sea.js'
 import {covers as onLandmark} from './landmark-rules.js'
-import {inside,distance} from './shapes.js'
+import {distance,anyAt} from './shapes.js'
 import {among} from './roadway.js'
 
 // Leave space for the whole clump, including on the far side of a junction.
@@ -13,10 +13,13 @@ export const clearings=[]
 export const grounds=[]
 // B1395: what features lay on the ground of a tile while it is built, as functions (tile).
 export const floors=[]
-export const kept=(t,x,z)=>grounds.some(f=>f(x,z))||!!t.marks?.length&&onLandmark(t.marks,x,z)||among(t.keep,x,z)||among(clearings,x,z)
+export function kept(t,x,z){
+  for(let i=0;i<grounds.length;i++)if(grounds[i](x,z))return true
+  return !!t.marks?.length&&onLandmark(t.marks,x,z)||among(t.keep,x,z)||among(clearings,x,z)
+}
 export function clearVerge(t,x,z){
   return Math.max(Math.abs(x-t.x),Math.abs(z-t.z))<148 && Math.hypot(x,z)>31 && !covered(x,z,1.35) &&
-    !t.solids.some(b=>inside(b,x,z,1.35)) &&
+    !anyAt(t.solids,x,z,1.35) &&
     !t.rides.some(v=>Math.hypot(v.x-x,v.z-z)<1.8) && !kept(t,x,z) && !waterbed(t,x,z) &&
     !t.ways.some(w=>{const r=w.width/2+(w.width>=6?2:0)+1.35;return distance(w.line,x,z,r)<r})
 }

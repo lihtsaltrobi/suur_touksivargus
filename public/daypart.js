@@ -19,7 +19,7 @@ import {folk} from './folk.js'
 import {weekday} from './piro-rules.js'
 import * as sound from './sound.js'
 import {isOpen,roleFor,contextAt,roles,chairs,music,taxis,delivery,daypart,hoursText,slotOf,nightGroup} from './daypart-rules.js'
-import {inside,distance} from './shapes.js'
+import {distance,anyAt} from './shapes.js'
 import {G,onFrame,onSetup,testApi,p,w,net,town,outside,camera,seldom,inTime} from './game.js'
 
 // The test hook pins the weekday; with ?test the opening hours hold only once pinned, so other checks can still walk
@@ -141,7 +141,7 @@ function shutSign(){
 // Free pavement at a door-local point: not in a house, not on the carriageway.
 const free=(t,door,u,v)=>{
   const c=Math.cos(door.a),s=Math.sin(door.a),x=door.x+u*c+v*s,z=door.z-u*s+v*c
-  return !t.solids.some(b=>inside(b,x,z,.35))&&!t.ways.some(q=>q.width>=3&&distance(q.line,x,z,q.width/2+.8)<q.width/2+.5)
+  return !anyAt(t.solids,x,z,.35)&&!t.ways.some(q=>q.width>=3&&distance(q.line,x,z,q.width/2+.8)<q.width/2+.5)
 }
 // B1737: a door stays the same one when its tile is built again: whether its chairs have room is asked anew.
 const sideOf=door=>door.x*7+door.z*3&1?1:-1,room=(door,t)=>{const u=sideOf(door)*3.1;return free(t,door,u,.2)&&free(t,door,u-.6,.2)&&free(t,door,u+.6,.2)}

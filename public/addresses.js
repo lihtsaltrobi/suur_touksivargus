@@ -6,6 +6,7 @@ import {underDeck} from './grades.js'
 import {walkWidth} from './kerb-rules.js'
 import {POST,PICTURE,pack,keyOf,sizeOf,junctionsOf,unnamed,cornersOf,boardsAt,byCrossing} from './street-name-rules.js'
 import {paper,brief} from './paper.js'
+import {anyAt} from './shapes.js'
 
 // The small map's label widths: measuring them was most of the time its names took.
 const widths=new Map()
@@ -44,7 +45,7 @@ export function mapNames(c,tiles,X,Y,large){
 // walk(way): how far past a carriageway's edge its pavement runs: with it the post stands behind the pavement (B1771).
 export function safePost(t,x,z,inside,distance,walk=null,verge=2.25){
   if(Math.abs(x-t.x)>145||Math.abs(z-t.z)>145||Math.hypot(x,z)<35)return false
-  if(t.solids.some(o=>inside(o,x,z,1.3))||t.rails.some(line=>distance(line,x,z)<3))return false
+  if(anyAt(t.solids,x,z,1.3)||t.rails.some(line=>distance(line,x,z)<3))return false
   let curb=false
   for(const way of t.ways){
     const {line,width}=way
@@ -89,7 +90,7 @@ export function* streetSigns(t,inside,distance,streets=null){
         if(Math.max(Math.abs(spot.x-t.x),Math.abs(spot.z-t.z))>POST.edge||viaduct&&underDeck(grades,spot.x,spot.z,2.5)||!safePost(t,spot.x,spot.z,inside,distance,viaduct?behind:null,POST.verge)||busy(spot.x,spot.z))continue
         const boards=boardsAt(j,spot)
         // Their far ends clear of the walls and not out over a carriageway.
-        if(!boards.length||boards.some(b=>[[2*b.x-spot.x,2*b.z-spot.z]].some(([x,z])=>t.solids.some(o=>inside(o,x,z,.25))||t.ways.some(w=>w.width>=3&&distance(w.line,x,z,w.width)<w.width/2+.2))))continue
+        if(!boards.length||boards.some(b=>[[2*b.x-spot.x,2*b.z-spot.z]].some(([x,z])=>anyAt(t.solids,x,z,.25)||t.ways.some(w=>w.width>=3&&distance(w.line,x,z,w.width)<w.width/2+.2))))continue
         stake(spot.x,spot.z,boards,POST.top);break
       }
     }

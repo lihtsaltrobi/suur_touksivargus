@@ -20,6 +20,7 @@ import {siteSteps,kinds} from './ad-sites-rules.js'
 import {crownsOf,hidden,viewsAlong} from './ad-view-rules.js'
 import {quadsOf,heat,density,shelterShare,panel,formats as posterFormats} from './posters-rules.js'
 import {paper,brief} from './paper.js'
+import {anyNear} from './shapes.js'
 
 export const adClock={value:0}
 let material=null
@@ -87,7 +88,7 @@ export function* sites(t,clearVerge,distance){
   const screens=(x,z)=>t.cash?.list.some(q=>Math.hypot(q.x+4*Math.sin(q.a)-x,q.z+4*Math.cos(q.a)-z)<3.5)
   const free=(x,z)=>clearVerge(t,x,z)&&!screens(x,z)&&!t.things?.some(q=>Math.hypot(q.x-x,q.z-z)<3)&&
     !(t.posts||[]).some(([u,v])=>Math.hypot(u-x,v-z)<2)&&!t.stops.some(([u,v])=>Math.hypot(u-x,v-z)<9)&&
-    !t.rails.some(l=>distance(l,x,z,5)<5)
+    !anyNear(t.rails,x,z,5)
   // B1550: the whole face clear of every carriageway, also of a street of the next tile and where a bend or a
   // crossing street comes between the ends.
   const clear=(x,z)=>!streets.some(w=>{const r=reach(w.width);return distance(w.line,x,z,r)<r})

@@ -77,3 +77,20 @@ test('in blocks of flats no parked car stands on a street, a path or a house',as
     }
   }
 })
+test('B1982 a point against a whole list is what each of it says',async()=>{
+  const {solid,inside,distance,anyAt,anyNear}=await import('../public/shapes.js')
+  let seed=7;const rnd=(a,b)=>{seed=seed*16807%2147483647;return a+(b-a)*seed/2147483647},list=[],lines=[]
+  for(let i=0;i<12;i++)list.push(solid(rnd(-60,60),rnd(-60,60),rnd(1,9),rnd(1,20),4,rnd(0,6)))
+  for(let i=0;i<8;i++){
+    const x=rnd(-60,60),z=rnd(-60,60),w=rnd(4,20),line=[[x,z],[x+w,z+2],[x+w-3,z+w],[x-2,z+w],[x,z]],xs=line.map(p=>p[0]),zs=line.map(p=>p[1])
+    list.push({line,holes:i%2?[[[x+2,z+4],[x+w/2,z+4],[x+w/2,z+w/2],[x+2,z+4]]]:null,...i%3?{}:{gaps:[{line:[[x-5,z+3],[x+w+5,z+3]],half:1}]},minX:Math.min(...xs),maxX:Math.max(...xs),minZ:Math.min(...zs),maxZ:Math.max(...zs)})
+    lines.push([[x,z],[x+w,z],[x+w,z-w]])
+  }
+  let hits=0
+  for(let i=0;i<4000;i++){
+    const x=rnd(-75,75),z=rnd(-75,75),r=[undefined,0,.4,2][i%4],a=list.some(b=>inside(b,x,z,r)),d=.5+i%5
+    assert.equal(anyAt(list,x,z,r),a);assert.equal(anyNear(lines,x,z,d),lines.some(l=>distance(l,x,z)<d));hits+=a
+  }
+  assert.ok(hits>200&&hits<3000,hits+'')
+  assert.equal(anyAt([],0,0),false);assert.equal(anyNear([],0,0,3),false)
+})

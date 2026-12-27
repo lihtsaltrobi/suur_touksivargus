@@ -11,13 +11,13 @@ import {poseNpc} from './npc-motion.js'
 import {spot} from './throng-rules.js'
 import {at as hour} from './throng.js'
 import {people,near,gone,mostFor} from './shoppers-rules.js'
-import {inside,distance} from './shapes.js'
+import {distance,anyAt} from './shapes.js'
 import {onFrame,testApi,p,w,town,outside,floor,G,seldom,inTime} from './game.js'
 
 const built=new Map(),decided=new Map()
 let next=0
 const key=door=>door.x.toFixed(1)+','+door.z.toFixed(1)
-const blocked=t=>(x,z)=>t.solids.some(b=>inside(b,x,z,.3))||t.ways.some(q=>q.width>=3&&distance(q.line,x,z,q.width/2+.6)<q.width/2+.3)
+const blocked=t=>(x,z)=>anyAt(t.solids,x,z,.3)||t.ways.some(q=>q.width>=3&&distance(q.line,x,z,q.width/2+.6)<q.width/2+.3)
 // B1982: those of one door at a time, a step of them a picture (each of them took up to 15 ms); they are seen when all are there.
 let making=null // {id,list,g,steps}
 function* build(g,id,list){

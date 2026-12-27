@@ -2,6 +2,7 @@ import {project} from './projection.js'
 import {stops} from './rail.js'
 import {pedestrian,sign,box,dispose} from './art.js'
 import {folk} from './folk.js'
+import {anyAt} from './shapes.js'
 
 // OSM town halls, councils and municipal offices in the rail destinations.
 // Paldiski uses the meeting address Rae 38. Dialogue and characters are fictional.
@@ -30,7 +31,7 @@ export const halls=[
 export function meetingPoint(h,solids,ways,inside,distance){
   for(let r=1;r<=55;r+=1.5)for(let i=0;i<24;i++){
     const a=i*Math.PI/12,x=h.x+Math.sin(a)*r,z=h.z+Math.cos(a)*r
-    if(solids.some(b=>inside(b,x,z,1.35)))continue
+    if(anyAt(solids,x,z,1.35))continue
     if(ways.some(w=>w.width>=3&&distance(w.line,x,z)<w.width/2+.5))continue
     return {x,z,a}
   }

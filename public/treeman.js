@@ -1,13 +1,13 @@
 // B1025: a made-up driver who crashed into a tree beside the Police and Border Guard Board
 // on Pärnu maantee sits up in it and will not come down. E talks to him.
 import {group,figure,sign,tree,vehicle,dispose} from './art.js'
-import {inside} from './city.js'
 import {toast} from './hud.js'
 import {folk,isDown} from './folk.js'
 import {STATION,NAME,line,crashSite} from './treeman-rules.js'
 import {G,onFrame,onPrompt,onSetup,ask,testApi,w,town,outside,distance,afar,seldom} from './game.js'
 import {slab,toWorld,setExtras} from './props-rules.js'
 import {hulls} from './thing-rules.js'
+import {anyAt} from './shapes.js'
 
 let station=null,site=null,scene=null,asked=0,tries=0
 onSetup(()=>{
@@ -17,7 +17,7 @@ onSetup(()=>{
   }).catch(()=>{})
 })
 const ways=()=>[...town.tiles.values()].flatMap(t=>t.ways||[])
-const blocked=(x,z)=>[...town.tiles.values()].some(t=>t.solids.some(b=>inside(b,x,z,3)))
+const blocked=(x,z)=>[...town.tiles.values()].some(t=>anyAt(t.solids,x,z,3))
 function build(){
   const y=town.height(site.x,site.z),g=group(outside,site.x,y,site.z,site.a)
   tree(g,0,0,0,1.1)

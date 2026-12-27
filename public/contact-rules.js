@@ -58,8 +58,8 @@ export const lampNear=d=>1-smooth(LAMP.near,LAMP.far,d)
 // The nearest of lamps ([[x,y,z]], their heads) to x,z, in metres along the ground.
 export function nearestLamp(lamps,x,z){
   let best=Infinity
-  for(const l of lamps||[]){const d=Math.hypot(l[0]-x,l[2]-z);if(d<best)best=d}
-  return best
+  if(lamps)for(let i=0;i<lamps.length;i++){const dx=lamps[i][0]-x,dz=lamps[i][2]-z,d=dx*dx+dz*dz;if(d<best)best=d}
+  return Math.sqrt(best)
 }
 
 // The shadow quad of a vehicle facing local -z: [halfWidth, halfLength] of the quad and the wheels' patches

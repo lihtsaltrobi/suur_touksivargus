@@ -50,12 +50,13 @@ export function inBay(tile,x,z){
 
 // Paths and bridges over or along a pond stay walkable within their mapped width.
 function onWay(tile,x,z){
-  for(const {line,width} of tile.ways||[]){
-    const reach=width/2+.6
+  const ways=tile.ways
+  if(ways)for(let k=0;k<ways.length;k++){
+    const line=ways[k].line,reach=ways[k].width/2+.6
     for(let i=1;i<line.length;i++){
-      const [ax,az]=line[i-1],[bx,bz]=line[i],dx=bx-ax,dz=bz-az,len2=dx*dx+dz*dz
-      const f=len2<.01?0:Math.min(1,Math.max(0,((x-ax)*dx+(z-az)*dz)/len2))
-      if(Math.hypot(x-ax-dx*f,z-az-dz*f)<reach)return true
+      const p=line[i-1],q=line[i],ax=p[0],az=p[1],dx=q[0]-ax,dz=q[1]-az,len2=dx*dx+dz*dz
+      const f=len2<.01?0:Math.min(1,Math.max(0,((x-ax)*dx+(z-az)*dz)/len2)),u=x-ax-dx*f,v=z-az-dz*f
+      if(u*u+v*v<reach*reach)return true
     }
   }
   return false

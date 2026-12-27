@@ -1,7 +1,7 @@
 // Where there is room for somebody in a tile's streets, from the streets, houses and water of the tile alone (not from what
 // one page has there by chance, a parked scooter say), so that every page finds the same. For care.js and favours.js.
 import {inside,kept} from './city.js'
-import {distance} from './shapes.js'
+import {distance,anyAt} from './shapes.js'
 import {covered} from './balta.js'
 import {inRing} from './cemetery-rules.js'
 import {onYard} from './fuel-yard-rules.js'
@@ -36,7 +36,7 @@ function openOf(tile,x0,z0,r){
   // The parked cars come and go, and not at one moment on every page: all their places count, taken or not.
   const bays=new Set(tile.berths),props=[...tile.props.filter(b=>!bays.has(b)),...bays].filter(b=>near(b.x,b.z)),trunks=(tile.g?.userData.trunks||[]).filter(k=>near(k[0],k[1]))
   const roads=[...tile.ways,...tile.reach||[]].filter(w=>w.width>=4),lots=(tile.lots||[]).filter(l=>l.ring?.length>2).map(l=>l.ring),zebras=(tile.crossings||[]).filter(c=>near(c[0],c[1]))
-  return (x,z,road=false)=>plain(x,z)&&!props.some(b=>inside(b,x,z,r-.25))&&!trunks.some(k=>Math.hypot(k[0]-x,k[1]-z)<r+.35)&&!kept(tile,x,z)&&!covered(x,z,1)
+  return (x,z,road=false)=>plain(x,z)&&!anyAt(props,x,z,r-.25)&&!trunks.some(k=>Math.hypot(k[0]-x,k[1]-z)<r+.35)&&!kept(tile,x,z)&&!covered(x,z,1)
     &&!onYard(tile.yards,x,z)&&!lots.some(q=>inRing(q,x,z))&&!zebras.some(c=>Math.hypot(c[0]-x,c[1]-z)<6)
     &&(road===true||!roads.some(w=>{if(w===road)return false;const m=w.width/2+.25;return distance(w.line,x,z,m)<m}))
 }

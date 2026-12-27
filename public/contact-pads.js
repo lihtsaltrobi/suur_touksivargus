@@ -8,6 +8,7 @@ import {late} from './build-steps.js'
 import {decal} from './road-layers.js'
 import {padsOf,padShape,padColour,padLamp} from './contact-pads-rules.js'
 import {glsl,RING,FADE,MOST} from './contact-rules.js'
+import {Pile,floats,indexed} from './piles.js'
 
 // The light the contact shadows follow: strength and soft (contact-rules.js lightOf), lamp the extra under a lit lamp,
 // ring the foot ring's share (0 on the low setting), on 0 to switch them all off (a page comparing with and without).
@@ -45,18 +46,19 @@ material.customProgramCacheKey=()=>'b1284pads'
 export function* contactPads(t,poles=[],trees=t.g?.userData.trunks||[]){
   const pads=padsOf(t.things||[],poles,trees,t.utilityPads||[]) // B1279: and the street's cabinets
   if(!pads.length)return
-  const pos=[],col=[],index=[],lamps=t.lamps||[]
-  for(const p of pads){
-    if(late())yield
+  const pos=new Pile(),col=new Pile(),index=new Pile(),lamps=t.lamps||[]
+  const add=p=>{
     const {points,faces}=padShape(p),base=pos.length/3,lamp=padLamp(p,lamps)
     // Over the pavement's top (.061 over the ground and the kerb's lift t.height has) and the asphalt (.074).
-    for(const q of points){pos.push(q[0],t.height(q[0],q[1])+.078,q[1]);col.push(...padColour(q,lamp,p.round))}
-    for(const i of faces)index.push(base+i)
+    for(const q of points){pos.push(q[0],t.height(q[0],q[1])+.078,q[1]);col.three(padColour(q,lamp,p.round))}
+    for(let i=0;i<faces.length;i+=3)index.push(base+faces[i],base+faces[i+1],base+faces[i+2])
   }
+  for(const p of pads){if(late())yield;add(p)}
   const geo=new T.BufferGeometry()
-  geo.setAttribute('position',new T.Float32BufferAttribute(pos,3))
-  geo.setAttribute('color',new T.Float32BufferAttribute(col,3))
-  geo.setIndex(index)
+  geo.setAttribute('position',floats(pos,3))
+  geo.setAttribute('color',floats(col,3))
+  geo.setIndex(indexed(index))
+  for(const l of [pos,col,index])l.clear()
   const mesh=new T.Mesh(geo,material)
   mesh.name='Kontaktvarjud';mesh.renderOrder=1;mesh.userData.tileGeometry=true
   t.g.add(mesh)

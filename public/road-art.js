@@ -64,7 +64,7 @@ import {hulls} from './thing-rules.js'
 import {load,heavy} from './trucks-rules.js'
 import {mount,parkedAs} from './cycle-rules.js'
 import {roll} from './cycle-pose.js'
-import {solid,inside,distance} from './shapes.js'
+import {solid,inside,distance,anyAt,anyNear} from './shapes.js'
 import {kept,clearVerge} from './clearings.js'
 import {carsOn} from './busy-rules.js'
 import {adBoards} from './ads.js'
@@ -138,7 +138,7 @@ function* pave(t,street){
 function* along(t,street,heightAt,stolen,fallen,walls,watched){
   // B1982: the streets' surface is laid by a tile worker meanwhile, and put up below (road-mesh.js).
   // B1451: the locomotive's stub is on its plinth, not on the ground.
-  street.work=yield* laying(t,t.rails.filter(line=>!stub(line)),(x,z)=>!waterbed(t,x,z)&&!t.solids.some(b=>inside(b,x,z,.4)))
+  street.work=yield* laying(t,t.rails.filter(line=>!stub(line)),(x,z)=>!waterbed(t,x,z)&&!anyAt(t.solids,x,z,.4))
   const surface=crossingsAt(t),sites=[],streets=yield* netOf(t),loops=rings(t.ways)
   let index=0,crowdHere=0,left=0
   const begun=()=>t.traffic.length+left // B1921: walkers left out on a slower tier count as well; B1982: and the cars in coming
@@ -192,7 +192,7 @@ function* along(t,street,heightAt,stolen,fallen,walls,watched){
   if(!t.blocks){
     const own=(x,z)=>Math.round(x/300)*300===t.x&&Math.round(z/300)*300===t.z
     for(const f of fillers(t.addresses,t.ways,t.names,(x,z)=>own(x,z)&&Math.hypot(x,z)>=44&&!nearby(x,z,21)&&!covered(x,z,7)&&
-      !waterbed(t,x,z)&&ritaGap(x,z)>9&&!(t.marks?.length&&onLandmark(t.marks,x,z))&&!puhvetYard(x,z,9)&&!onSquare(x,z)&&!t.solids.some(b=>inside(b,x,z,7))&&!t.rails.some(line=>distance(line,x,z,13)<13))){
+      !waterbed(t,x,z)&&ritaGap(x,z)>9&&!(t.marks?.length&&onLandmark(t.marks,x,z))&&!puhvetYard(x,z,9)&&!onSquare(x,z)&&!anyAt(t.solids,x,z,7)&&!anyNear(t.rails,x,z,13))){
       if(nearArch(t,f))continue
       const seed=Math.floor(Math.abs(f.x*7+f.z*3))
       house(t,f.x,f.z,f.a,f.w,f.d,f.h+seed%3*3.2,seed)
@@ -231,10 +231,10 @@ function* along(t,street,heightAt,stolen,fallen,walls,watched){
         }
         if(Math.hypot(X,Z)>29 && along+d>=nextBolt && width>=6){
           const [tx,tz]=point(d,width/2+flareAt(way,along+d,1)+1.6)
-          if(!own([tx,tz])||t.rails.some(line=>distance(line,tx,tz,3)<3))continue
+          if(!own([tx,tz])||anyNear(t.rails,tx,tz,3))continue
           if(!parkable(tx,tz,dz,-dx,{ways:t.ways,loops,rides:t.rides}))continue
           // B931: no props in ponds or the bay.
-          if(covered(tx,tz,1.3)||t.solids.some(b=>inside(b,tx,tz,1.3))||kept(t,tx,tz)||waterbed(t,tx,tz))continue
+          if(covered(tx,tz,1.3)||anyAt(t.solids,tx,tz,1.3)||kept(t,tx,tz)||waterbed(t,tx,tz))continue
           t.rides.push({x:tx,z:tz,a,...parkedAs(tx,tz),id:'s'+tx.toFixed(1)+':'+tz.toFixed(1)})
           nextBolt=along+d+45
         }

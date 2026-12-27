@@ -3,7 +3,7 @@
 // and with room in front for the one who uses it. tools/pack-atms.mjs finds the places on the bundled map; a tile asks
 // again with the houses it really draws (LoD2 outlines, hand-made buildings), so the machine meets that wall. Pure.
 // An angle a is a group's rotation: the machine looks towards (sin a, cos a).
-import {inside,distance} from './shapes.js'
+import {inside,distance,anyAt} from './shapes.js'
 
 // Half the width, how far the back and the front reach from the middle, the height (atm-art.js body).
 export const size={half:.58,back:.4,front:.48,h:2.02}
@@ -50,9 +50,9 @@ export function broken(w,q){
   for(const l of w.tracks)if([...pts,...feet].some(([x,z])=>distance(l,x,z,6)<TRACK))out.add('rails')
   if([...pts,...feet].some(([x,z])=>w.wet(x,z)))out.add('water')
   // On a car park or a forecourt only along a wall of a house, and in no parking place, nor the one who uses it.
-  if(w.lots.some(l=>inside(l,q.x,q.z,0))){
+  if(anyAt(w.lots,q.x,q.z,0)){
     const [x,z]=at(q,0,-size.back-.4)
-    if(!w.houses.some(h=>inside(h,x,z,.1)))out.add('lot')
+    if(!anyAt(w.houses,x,z,.1))out.add('lot')
   }
   if(w.bays.some(b=>[...pts,...feet].some(([x,z])=>{
     const s=Math.sin(b.a),c=Math.cos(b.a),u=x-b.x,v=z-b.z

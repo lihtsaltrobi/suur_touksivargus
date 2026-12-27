@@ -1,6 +1,7 @@
 import {inside} from './city.js'
 import {slide} from './physics.js'
 import {among} from './wall-grid.js'
+import {anyAt} from './shapes.js'
 
 // B1758: the station that serves until the server's list of the real ones is in: Kesklinna politseijaoskond on Kolde pst
 // (server/police.json), whose yard holds its patrol cars (server/depots.json). There is none at the office.
@@ -21,7 +22,7 @@ export function nearestStation(stations,x,z,fallback){
 // comes first, then any free ground around it, within 60 m.
 export function exitSpot(home,ways,walls){
   const near=crossing(walls,{x:home.x-62,z:home.z-62},{x:home.x+62,z:home.z+62}).filter(b=>!(b.base>2))
-  const clear=(x,z)=>!near.some(b=>inside(b,x,z,.6))
+  const clear=(x,z)=>!anyAt(near,x,z,.6)
   let best=null,score=60
   for(const {line,width,bridge} of ways){
     if(bridge)continue
@@ -72,7 +73,7 @@ export function lineOfSight(from,to,walls){
   const near=crossing(walls,from,to,from.y+1)
   for(let i=1;i<steps&&near.length;i++){
     const f=i/steps,x=from.x+dx*f,z=from.z+dz*f
-    if(near.some(b=>inside(b,x,z,.01)))return false
+    if(anyAt(near,x,z,.01))return false
   }
   return true
 }

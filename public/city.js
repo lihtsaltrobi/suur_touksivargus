@@ -99,7 +99,7 @@ import './trucks-art.js'
 import './cycle-art.js'
 // B986: geometry helpers, the clear-ground registries, the streets and the office live in their own modules;
 // every importer keeps importing them from here.
-import {solid,inside,distance} from './shapes.js'
+import {solid,inside,distance,anyAt} from './shapes.js'
 import {floors} from './clearings.js'
 import {nearArch,roads} from './road-art.js'
 import {labelsAt} from './areas.js'
@@ -648,7 +648,7 @@ export function city(root,plugins,warm=()=>()=>true){
     yield
     yield* steps(t,'poefassaadid',storefronts(t,solid,inside)) // B909, after the footprints it may hang a front on
     // Each station is drawn by the tile that holds its centre, unless a tall building stands there.
-    for(const f of t.fuel)if(Math.round(f[0]/300)*300===t.x&&Math.round(f[1]/300)*300===t.z&&!t.solids.some(b=>inside(b,f[0],f[1],2)))part(t,'tankla',()=>fuelStation(t,f,solid,burned,clock),{x:f[0],z:f[1]})
+    for(const f of t.fuel)if(Math.round(f[0]/300)*300===t.x&&Math.round(f[1]/300)*300===t.z&&!anyAt(t.solids,f[0],f[1],2))part(t,'tankla',()=>fuelStation(t,f,solid,burned,clock),{x:f[0],z:f[1]})
     yield
     if(t.atms?.length){part(t,'pangaautomaadid',()=>streetAtms(t));yield} // B1909: after what has walls, before the cars and the street's things, which make room
     const beside=part(t,'naaberruutude majad',()=>nextDoor(t,mergeBlocks,dropped))||[];yield // B2009: so that no car or post stands in a house of the next tile

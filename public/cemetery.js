@@ -2,11 +2,12 @@
 // a plain memorial stone. A knocked-out character's game name goes into the session's book;
 // E "Mälesta" at the stone lights a candle everyone sees for ten minutes. Respawn never waits.
 import {T,box,cyl,group,sign,dispose} from './art.js'
-import {inside,hospital} from './city.js'
+import {hospital} from './city.js'
 import {cemeteries,memorials,stones,fence,gates,within,nearMemorial,burning} from './cemetery-rules.js'
 import {toast} from './hud.js'
 import {freeze,lift} from './freeze.js'
 import {G,onSetup,onFrame,onUi,onPrompt,ask,testApi,p,w,net,town,outside,ui,distance,floor,seldom,afar} from './game.js'
+import {anyAt} from './shapes.js'
 
 const plans=cemeteries.map(c=>({c,box:bounds(c)})),built=new Map()
 let marks=null,lit='',flames=[]
@@ -22,7 +23,7 @@ const up=new T.Vector3(0,1,0),ironMat=new T.MeshStandardMaterial({color:0x26302a
 // One tile's share: instanced stones and fence pieces on its terrain, off its roads and buildings.
 function build(t){
   const g=group(outside),m=new T.Matrix4(),r=new T.Quaternion(),s=new T.Vector3(1,1,1),v=new T.Vector3(),c=new T.Color()
-  const here=q=>Math.abs(q.x-t.x)<=150&&Math.abs(q.z-t.z)<=150,free=q=>!town.onRoad(q.x,q.z)&&!t.solids.some(b=>inside(b,q.x,q.z,.8))
+  const here=q=>Math.abs(q.x-t.x)<=150&&Math.abs(q.z-t.z)<=150,free=q=>!town.onRoad(q.x,q.z)&&!anyAt(t.solids,q.x,q.z,.8)
   for(const q of plans){
     const [x0,x1,z0,z1]=q.box
     if(x1<t.x-150||x0>t.x+150||z1<t.z-150||z0>t.z+150)continue

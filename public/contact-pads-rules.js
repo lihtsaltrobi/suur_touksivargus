@@ -61,7 +61,8 @@ export function padShape(p){
   for(let k=0;k<faces.length;k+=3){const t=faces[k+1];faces[k+1]=faces[k+2];faces[k+2]=t}
   // Turned as a three.js group turned by a: local (u,v) to world (x+u cos a+v sin a, z-u sin a+v cos a).
   const c=Math.cos(p.a),s=Math.sin(p.a)
-  return {points:pts.map(([u,v,k])=>[p.x+u*c+v*s,p.z-u*s+v*c,k?0:dark,k,dark]),faces}
+  for(let i=0;i<pts.length;i++){const q=pts[i],u=q[0],v=q[1],k=q[2];pts[i]=[p.x+u*c+v*s,p.z-u*s+v*c,k?0:dark,k,dark]}
+  return {points:pts,faces}
 }
 // How near a street lamp a pad is, 0..1 (once a pad, from its middle). lamps: the tile's [[x,y,z]] lamp heads.
 export const padLamp=(p,lamps)=>lampNear(nearestLamp(lamps,p.x,p.z))

@@ -22,6 +22,23 @@ export function inside(b,x,z,r=.32){
   const dx=x-b.x,dz=z-b.z
   return Math.abs(dx*b.c-dz*b.s)<b.w/2+r && Math.abs(dz*b.c+dx*b.s)<b.d/2+r
 }
+// B1982: whether a point is in any of a list, and nearer than limit metres to any of some lines. As `list.some(b=>inside(b,x,z,r))` each
+// question made an arrow holding the point, and a number object of every sum on the way: building a tile asks thousands.
+export function anyAt(list,x,z,r=.32){
+  for(let i=0;i<list.length;i++){
+    const b=list[i]
+    if(b.line){if(!(x<b.minX-r||x>b.maxX+r||z<b.minZ-r||z>b.maxZ+r)&&inside(b,x,z,r))return true}
+    else{const dx=x-b.x,dz=z-b.z;if(Math.abs(dx*b.c-dz*b.s)<b.w/2+r&&Math.abs(dz*b.c+dx*b.s)<b.d/2+r)return true}
+  }
+  return false
+}
+export function anyNear(lines,x,z,limit){
+  for(let i=0;i<lines.length;i++){
+    const f=frames.get(lines[i])||frame(lines[i])
+    if(!(x<f[0]-limit||x>f[1]+limit||z<f[2]-limit||z>f[3]+limit)&&distance(lines[i],x,z)<limit)return true
+  }
+  return false
+}
 function inHole(holes,x,z){
   if(holes)for(let i=0;i<holes.length;i++)if(within(holes[i],x,z))return true
   return false

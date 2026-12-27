@@ -10,6 +10,7 @@ import {piers,shelterSpots,posterIn} from './posters-rules.js'
 import {toWorld} from './props-rules.js'
 import {late,finish} from './build-steps.js'
 import {crownsOf,hidden} from './ad-view-rules.js'
+import {anyAt} from './shapes.js'
 
 // Sizes in metres. w, h: the picture; y: its bottom above the ground (a gable's over the house's foot); glow: how
 // much it shines by day and at night (ads.js); most: how many a tile; apart: metres from the next one of its kind.
@@ -152,7 +153,7 @@ export function* siteSteps(t,{clearVerge,distance,inside,tagsAt,share=1}){
       const face=[-1,-.5,0,.5,1].map(u=>toWorld(c.x,c.z,a,u*S.w/2,0))
       // The mast on the pavement, the picture over it clear of carriageways and houses.
       if(!own(c.x,c.z)||!clearVerge(t,c.x,c.z)||!offRoad(c.x,c.z,3)||(t.things||[]).some(q=>Math.hypot(q.x-c.x,q.z-c.z)<3))continue
-      if(!face.every(e=>own(e.x,e.z)&&offRoad(e.x,e.z,1)&&!t.solids.some(b=>inside(b,e.x,e.z,.8))))continue
+      if(!face.every(e=>own(e.x,e.z)&&offRoad(e.x,e.z,1)&&!anyAt(t.solids,e.x,e.z,.8)))continue
       if(hidden(trees,{x:c.x,z:c.z,a,w:S.w,top:S.y+S.h},[[s.x,s.z]]))continue
       const ids=cycleOf(c.x,c.z,tags)
       out.push({kind:'screen',x:c.x,z:c.z,a,w:S.w,h:S.h,y:S.y,cycle:ids,phase:Math.floor(hash(Math.round(c.x)+1,Math.round(c.z))*4),id:ids[0]})

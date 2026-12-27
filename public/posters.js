@@ -12,6 +12,7 @@ import {post} from './props-rules.js'
 import {main} from './ads.js'
 import {waterbed} from './sea.js'
 import {paper,brief} from './paper.js'
+import {anyAt} from './shapes.js'
 
 let material=null
 function shared(){
@@ -41,7 +42,7 @@ export function* posters(t,distance,inside,now=Date.now()){
     !t.ways.some(w=>w.width>=4&&distance(w.line,x,z,w.width/2+.8)<w.width/2+.8)&&!t.rides?.some(v=>Math.hypot(v.x-x,v.z-z)<1.8)&&
     !t.things?.some(q=>Math.hypot(q.x-x,q.z-z)<3)&&
     !(t.posts||[]).some(([u,v])=>Math.hypot(u-x,v-z)<2)&&!t.stops.some(([u,v])=>Math.hypot(u-x,v-z)<9)&&
-    !t.solids.some(o=>inside(o,x,z,.6))&&!(t.ads||[]).some(b=>Math.hypot(b.x-x,b.z-z)<5)
+    !anyAt(t.solids,x,z,.6)&&!(t.ads||[]).some(b=>Math.hypot(b.x-x,b.z-z)<5)
   const banners=h>=.75&&where[0]!=='country'?bannerSpots(t,free,distance,main):[]
   for(const b of banners)b.banner=bannerAt(b.x,b.z,tagsAt(b.x,b.z))
   t.posters=[...placed,...banners]

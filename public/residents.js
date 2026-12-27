@@ -15,7 +15,7 @@ import {live as weather,offView} from './weather-npc-rules.js'
 import {headingOf} from './facing.js'
 import {cityMinutes} from './clock.js'
 import {today} from './daypart.js'
-import {inside} from './shapes.js'
+import {inside,anyAt} from './shapes.js'
 import {load,save} from './name-store.js'
 import {toast} from './hud.js'
 import * as sound from './sound.js'
@@ -227,7 +227,7 @@ const round9=[-60,0,60].flatMap(u=>[-60,0,60].map(v=>[u,v]))
 function wallOf(q){
   const fx=Math.sin(q.front),fz=Math.cos(q.front),solids=[]
   for(const t of new Set(round9.map(([u,v])=>town.current(q.x+u,q.z+v))))for(const b of t?.solids||[])if(b.line&&b.minX<q.x+3&&b.maxX>q.x-3&&b.minZ<q.z+3&&b.maxZ>q.z-3)solids.push(b)
-  for(let v=.5;v>-2.6;v-=.04)if(solids.some(b=>inside(b,q.x+fx*v,q.z+fz*v,0)))return +(v+.02).toFixed(2)
+  for(let v=.5;v>-2.6;v-=.04)if(anyAt(solids,q.x+fx*v,q.z+fz*v,0))return +(v+.02).toFixed(2)
   return null
 }
 const doorPaint=[0x2f5d50,0x7a2f3b,0x31506b,0x8a5a2b]

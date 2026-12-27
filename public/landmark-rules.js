@@ -28,11 +28,11 @@ const point=(id,p,what)=>Array.isArray(p)&&num(p[0])&&num(p[1])?[p[0],p[1]]:fail
 export function distance(line,x,z){
   let best=Infinity
   for(let i=1;i<line.length;i++){
-    const [a,b]=line[i-1],dx=line[i][0]-a,dz=line[i][1]-b
-    const f=Math.min(1,Math.max(0,((x-a)*dx+(z-b)*dz)/(dx*dx+dz*dz||1)))
-    best=Math.min(best,Math.hypot(x-a-dx*f,z-b-dz*f))
+    const p=line[i-1],q=line[i],a=p[0],b=p[1],dx=q[0]-a,dz=q[1]-b
+    const f=Math.min(1,Math.max(0,((x-a)*dx+(z-b)*dz)/(dx*dx+dz*dz||1))),u=x-a-dx*f,v=z-b-dz*f,d=u*u+v*v
+    if(d<best)best=d
   }
-  return best
+  return Math.sqrt(best)
 }
 // The wall nearest to a point (3 m or longer): where along it, its direction and its outward normal.
 export function snap(line,[x,z]){
@@ -152,7 +152,14 @@ export function replaces(list,line){
 }
 // Ground a landmark takes: its footprint and its car parks on the ground keep trees, benches and stand-in houses off.
 export function covers(list,x,z){
-  return list.some(e=>within(e.outline,x,z)||distance(e.outline,x,z)<3||e.parking.some(p=>!p.roof&&within(p.line,x,z))||e.fountain&&Math.hypot(x-e.fountain.x,z-e.fountain.z)<e.fountain.r+1.5)
+  for(let i=0;i<list.length;i++){
+    const e=list[i],f=e.fountain
+    // B1982: only one whose box is within reach is measured.
+    const b=e.box;if(!(b&&(x<b.minX-3||x>b.maxX+3||z<b.minZ-3||z>b.maxZ+3))&&(within(e.outline,x,z)||distance(e.outline,x,z)<3))return true
+    for(let k=0;k<e.parking.length;k++)if(!e.parking[k].roof&&within(e.parking[k].line,x,z))return true
+    if(f&&Math.hypot(x-f.x,z-f.z)<f.r+1.5)return true
+  }
+  return false
 }
 // Parked cars along both sides of each aisle, every 2.7 m, square to it, kept inside the lot and off the other
 // aisles; a fixed share of the bays is taken, the same in every game.

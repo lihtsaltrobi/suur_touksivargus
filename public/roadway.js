@@ -123,6 +123,6 @@ export function fillers(addresses,ways,names,ok=()=>true){
 // Whether a point lies in one of the circles [x,z,r]. B1982: a loop; taken apart in an arrow each made garbage, for thousands of
 // points a tile.
 export function among(circles,x,z){
-  if(circles)for(let i=0;i<circles.length;i++){const c=circles[i];if(Math.hypot(x-c[0],z-c[1])<c[2])return true}
+  if(circles)for(let i=0;i<circles.length;i++){const c=circles[i];const dx=x-c[0],dz=z-c[1];if(c[2]>0&&dx*dx+dz*dz<c[2]*c[2])return true}
   return false
 }

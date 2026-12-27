@@ -25,6 +25,7 @@ import {places as placesOf} from './car-parks-rules.js'
 import {tagsOf,groundSpots,wallSpots,postSpots,wallsOf,wallKind,windowed,SILL,planOf,uvOf,groundQuad,wallQuad,postQuads,FADE,MOST} from './decal-rules.js'
 import {paintDecals} from './decal-art.js'
 import {paper,brief} from './paper.js'
+import {anyAt} from './shapes.js'
 
 let atlas=null
 const materials={}
@@ -98,7 +99,7 @@ const colorOf=s=>[...s.tint,s.alpha]
 // walls and piers of viaducts and the abutments of railway bridges.
 function* walls(t,inside,own){
   const out=[],houses=t.solids.filter(b=>b.line)
-  const into=(b)=>(x,z)=>houses.some(o=>inside(o,x,z,0))
+  const into=(b)=>(x,z)=>anyAt(houses,x,z,0)
   for(const b of houses){
     if(late())yield
     const look=b.face
@@ -164,7 +165,7 @@ export function* decals(t,distance,inside){
   const on=(list,x,z,r)=>list.some(w=>distance(w.line,x,z,w.width/2+r)<w.width/2+r)
   const world={
     tags,
-    house:(x,z,r)=>houses.some(b=>inside(b,x,z,r))||t.solids.some(b=>!b.line&&b.h>(b.base??-Infinity)&&inside(b,x,z,r*.5)),
+    house:(x,z,r)=>anyAt(houses,x,z,r)||t.solids.some(b=>!b.line&&b.h>(b.base??-Infinity)&&inside(b,x,z,r*.5)),
     street:(x,z,r)=>on(carriageways,x,z,r)||(t.rails||[]).some(l=>distance(l,x,z,2)<2)||(t.trams||[]).some(l=>distance(l,x,z,2)<2),
     marked:(x,z,r)=>on(marked,x,z,r),
     zebra:(x,z,r)=>zebras.some(q=>Math.hypot(q.p[0]-x,q.p[1]-z)<r+q.way.width/2),
@@ -214,7 +215,7 @@ export function* decals(t,distance,inside){
   for(const b of houses){
     if(!apartments.has(b.kind)||!b.face)continue
     if(late())yield
-    for(const w of wallsOf(b.line,{base:0,top:1,kind:'yard',inside:(x,z)=>houses.some(o=>inside(o,x,z,0))})){
+    for(const w of wallsOf(b.line,{base:0,top:1,kind:'yard',inside:(x,z)=>anyAt(houses,x,z,0)})){
       const len=Math.hypot(w.x1-w.x0,w.z1-w.z0)
       if(len<18)continue
       const x=(w.x0+w.x1)/2+w.nx*6,z=(w.z0+w.z1)/2+w.nz*6

@@ -138,8 +138,14 @@ export function rims(ring,ways=[],others=[],step=4){
   // ways whose box it is in. A tile has hundreds of ways and a car park a few dozen kerb points.
   const box=(line,m)=>{let a=Infinity,b=-Infinity,c=Infinity,d=-Infinity;for(const [x,z] of line){if(x<a)a=x;if(x>b)b=x;if(z<c)c=z;if(z>d)d=z}return [a-m,b+m,c-m,d+m]}
   const [ra,rb,rc,rd]=box(r,0)
-  const near=ways.map(w=>({w,f:box(w.line,w.width/2+1)})).filter(({f})=>f[0]<=rb&&f[1]>=ra&&f[2]<=rd&&f[3]>=rc)
-  const open=(x,z)=>!near.some(({w,f})=>x>=f[0]&&x<=f[1]&&z>=f[2]&&z<=f[3]&&by(w.line,x,z,w.width/2+1))
+  const near=[]
+  // B1982: a way's box is measured by loops, with nothing made for a way out of reach.
+  for(let k=0;k<ways.length;k++){
+    const w=ways[k],l=w.line,m=w.width/2+1;let a=Infinity,b=-Infinity,c=Infinity,d=-Infinity
+    for(let i=0;i<l.length;i++){const x=l[i][0],z=l[i][1];if(x<a)a=x;if(x>b)b=x;if(z<c)c=z;if(z>d)d=z}
+    if(a-m<=rb&&b+m>=ra&&c-m<=rd&&d+m>=rc)near.push({w,f:[a-m,b+m,c-m,d+m]})
+  }
+  const open=(x,z)=>{for(let k=0;k<near.length;k++){const {w,f}=near[k];if(x>=f[0]&&x<=f[1]&&z>=f[2]&&z<=f[3]&&by(w.line,x,z,w.width/2+1))return false}return true}
   for(let i=1;i<r.length;i++){
     const [x0,z0]=r[i-1],[x1,z1]=r[i],len=Math.hypot(x1-x0,z1-z0);if(len<.3)continue
     const ux=(x1-x0)/len,uz=(z1-z0)/len,n=Math.ceil(len/step),each=len/n
