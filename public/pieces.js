@@ -101,7 +101,7 @@ export class Turned extends T.SkinnedMesh{
   constructor(cut,pieces,material){
     const geo=joined(cut);super(geo,turned(material))
     this.bindMode=T.DetachedBindMode;this.bind(new Turning(pieces),same)
-    this.castShadow=this.receiveShadow=true;this.userData.rolls=true
+    this.receiveShadow=true;this.castShadow=geo.userData.casts>0;this.userData.rolls=true
     this.userData.farShadow=false // the further maps have the bodies alone, as when each wheel was too small for them
     // Up and down on its springs and turned out a little beside the body.
     this.boundingSphere=geo.boundingSphere.clone();this.boundingSphere.radius+=.3;this.boundingBox=geo.boundingBox
@@ -112,3 +112,6 @@ export class Turned extends T.SkinnedMesh{
   applyBoneTransform(i,v){return v}
   dispose(){this.skeleton.dispose()}
 }
+// The one of a vehicle that is cut up, or null where nothing is cut off: of a tram only its wipers move, and they rest while it is dry.
+// Such a mesh has no corners and no joints, and WebGPU makes neither a program nor a buffer for a list of none.
+export const turnedOn=(cut,pieces,material)=>pieces.length?new Turned(cut,pieces,material):null

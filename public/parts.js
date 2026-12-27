@@ -2,7 +2,7 @@
 // players' and the traffic's. Far away a vehicle is one mesh; close by its moving pieces (marked with
 // userData.part where the model is built, cut apart in split()) hang beside it. Rules: parts-rules.js.
 import {T} from './art.js'
-import {split,parted,Turned} from './pieces.js'
+import {split,parted,turnedOn} from './pieces.js'
 import {detailRange,start,follow,steered,roll,blurred,wipe,wipes,sweep} from './parts-rules.js'
 import {driven} from './lamps.js'
 import {vehicles,lockAngle} from './motion.js'
@@ -26,9 +26,10 @@ function open(s,wet){
     piece.matrix.decompose(m.position,m.quaternion,m.scale)
     return {...piece,m,rest:m.quaternion.clone(),home:m.position.clone(),angle:0,travel:0,fast:false}
   })
-  s.hold=new Turned(cut,s.pieces,mesh.material)
-  s.hold.onBeforeRender=mesh.onBeforeRender // B1822: the headlamp on a handlebar is lit as those of the body are (B1772)
   s.bar=s.pieces.some(q=>q.kind==='steer')
+  s.hold=turnedOn(cut,s.pieces,mesh.material)
+  if(!s.hold)return
+  s.hold.onBeforeRender=mesh.onBeforeRender // B1822: the headlamp on a handlebar is lit as those of the body are (B1772)
   // Beside the body, so a leaning or dented car keeps them in place.
   mesh.parent.add(s.hold)
 }
@@ -44,7 +45,7 @@ function crowded(o,wet){
 function close(s){
   delete s.o.userData.turned;delete s.o.userData.steered
   if(!s.mesh)return
-  s.mesh.geometry=s.mesh.userData.whole;delete s.mesh.userData.whole;s.hold.removeFromParent();s.hold.dispose();s.mesh=null
+  s.mesh.geometry=s.mesh.userData.whole;delete s.mesh.userData.whole;s.hold?.removeFromParent();s.hold?.dispose();s.hold=s.mesh=null
 }
 const raining=()=>today.rain||0
 function move(id,v,o,dt,range,steer=true){
@@ -66,7 +67,7 @@ function move(id,v,o,dt,range,steer=true){
   // B1822: a scooter, a bicycle or a motorbike under way turns its bar as little as the bend asks for, the rest is its lean.
   if(v.me&&spec&&!(v.type in cycleParts&&v.type!=='Quad'&&Math.abs(p.speed||0)>1))s.turn=steered(p.steer||0,Math.abs(p.speed||0),lockAngle(spec))
   s.wipe=wipe(s.wipe,wet,dt,s.own)
-  if(o.userData.unseen)return // B1674: nobody sees its wheels nor their shadow (unseen.js); how it goes is followed all the same
+  if(o.userData.unseen||!s.hold)return // B1674: nobody sees its wheels nor their shadow (unseen.js); how it goes is followed all the same
   const arm=sweep(s.wipe)
   const most=v.type==='Moto'?.3:.4,bar=s.bar?Math.max(-most,Math.min(most,s.turn)):s.turn // as far as the arms reach
   if(s.bar)o.userData.steered=bar // the rider's hands go with it (hand-place.js)

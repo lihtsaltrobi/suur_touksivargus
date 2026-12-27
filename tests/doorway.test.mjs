@@ -34,6 +34,19 @@ for(const made of [true,false])test('through the open doors of a bus, trolleybus
     g.userData.doors(false);assert.equal(mesh.geometry,shut)
   }
 })
+test('B1982: what turns or wipes on a bus or a tram is a mesh with joints and corners, or none at all',async()=>{
+  const {split,turnedOn}=await import('../public/pieces.js'),{readFileSync}=await import('node:fs'),none=[]
+  for(const [kind,i,first,last] of sections)for(const dry of [false,true]){
+    const mesh=coach(new T.Group(),kind,'1','Kopli',first,last,i).children[0].children[0];if(!mesh.geometry.userData.pieces)continue
+    const cut=split(mesh.geometry,dry),one=turnedOn(cut,cut.pieces.map(q=>({...q,m:new T.Object3D(),fast:false})),mesh.material)
+    if(!one){assert.equal(cut.pieces.length,0);none.push(kind+(dry?' dry':' wet'));continue}
+    // A program asks for a list of joints by its length, and a buffer of none cannot be bound: the picture it was in was lost.
+    assert.ok(one.skeleton.bones.length>0);assert.ok(one.skeleton.boneMatrices.length>0);assert.ok(one.geometry.attributes.position.count>0)
+    assert.equal(one.castShadow,one.geometry.userData.casts>0,'the wipers alone cast no shadow')
+  }
+  assert.ok(none.includes('4 dry'),'a tram in dry weather has nothing that turns: '+none);assert.ok(!none.includes('4 wet'))
+  const parts=readFileSync(new URL('../public/parts.js',import.meta.url),'utf8');assert.ok(!parts.includes('new Turned('));assert.ok(parts.includes('if(!s.hold)return'))
+})
 test('the coach door opens on its steps, a train car on its vestibules, on the platform side only',()=>{
   for(const made of [true,false]){
   if(!made)models.drop('coach')

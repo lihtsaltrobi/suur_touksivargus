@@ -265,7 +265,7 @@ test('constants are worked out without running code made from text, which the li
   }
 })
 test('figures with other numbers of bones share their programs',()=>{
-  assert.deepEqual([4,21,27,32,33].map(boneRoom),[32,32,32,32,64])
+  assert.deepEqual([0,4,21,27,32,33].map(boneRoom),[32,32,32,32,32,64])
   const src=readFileSync(new URL('../public/webgpu-patch.js',import.meta.url),'utf8'),three=readFileSync(new URL('../public/vendor/three.webgpu.min.js',import.meta.url),'utf8')
   assert.equal(src.match(/roomy\(object\.skeleton\)/g).length,2,'when its key is made and when its program is')
   assert.match(three,/"skeleton\.boneMatrices","mat4",\w+\.skeleton\.bones\.length/)

@@ -149,8 +149,8 @@ export function wholeText(material){
   const full=s=>s.replace(include,(_,n)=>full(fragmentChunks[n]??T.ShaderChunk[n]??(()=>{throw new Error('no chunk '+n)})()))
   return {vertex:full(material.vertexShader),fragment:full(material.fragmentShader),uniforms:material.uniforms,late:true,whole:true}
 }
-// For how many bones a program has room, whose figure has n.
-export const boneRoom=n=>Math.ceil(n/32)*32
+// For how many bones a program has room, whose figure has n. Never none: a list of no length is no program (B1982).
+export const boneRoom=n=>Math.max(1,Math.ceil(n/32))*32
 // The defines three.js would set for this material on this mesh.
 export function definesOf(material,object,scene){
   const d={...material.defines},color=object.geometry.attributes.color,vertexColors=!!material.vertexColors&&!!color
