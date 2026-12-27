@@ -38,7 +38,7 @@ function build(){
   geo.setAttribute('aCell',cell);geo.setAttribute('aFade',shade)
   mesh=new T.InstancedMesh(geo,material,most);mesh.name='Kleebised'
   mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
-  mesh.count=0;mesh.visible=false;mesh.frustumCulled=false;mesh.receiveShadow=true;mesh.renderOrder=1
+  mesh.count=0;mesh.visible=false;mesh.frustumCulled=false;mesh.userData.byBox=true;mesh.receiveShadow=true;mesh.renderOrder=1
   mesh.raycast=()=>{} // shots, the camera and the debug tools look through it at the car
   scene.add(mesh)
 }

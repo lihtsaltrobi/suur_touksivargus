@@ -155,7 +155,7 @@ export function closeUps(g,most=200,build=shape,name='Pargitud autod lähedal'){
   // B1884: the mesh of a body whose file is still on its way comes with it; its cars keep the plain shape till then.
   for(const type of styles)whenIn(type,()=>{
     const made=build(type),mesh=new T.InstancedMesh(build===shape?made:made.clone(),look,most);mesh.name=name
-    mesh.count=0;mesh.frustumCulled=false;mesh.castShadow=mesh.receiveShadow=true;mesh.setColorAt(0,c.set(0));g.add(mesh)
+    mesh.count=0;mesh.frustumCulled=false;mesh.userData.byBox=true;mesh.castShadow=mesh.receiveShadow=true;mesh.setColorAt(0,c.set(0));g.add(mesh)
     fadeAttribute(mesh,most);mesh.customDepthMaterial=fadeDepth()
     mesh.updateMatrix();mesh.matrixAutoUpdate=false // B1674: it stands, so its shadow is in the kept part of the near map (nearcast.js), not drawn anew in every picture
     meshes.set(type,mesh)

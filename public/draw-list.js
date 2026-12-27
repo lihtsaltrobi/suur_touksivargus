@@ -21,6 +21,7 @@ import {again,room,asleep} from './draw-list-rules.js'
 import {sized} from './tiny.js'
 import {keep,ROOM,widen,parts,partOf,PARTS} from './keep-rules.js'
 import {settled,note,sortOut,enter,forget} from './gathered.js'
+import {boxOutside,stats as boxes} from './boxes.js'
 
 const draws=o=>o.isMesh||o.isLine||o.isPoints
 // what: 0 a still thing that draws, 1 always handed over, 2 a group (or thing) that moves, 3 still instances, whose ball changes
@@ -296,13 +297,17 @@ function pick(camera,keeps=false){
     const p=keeps&&(k===0||k===3)?spots.part[seat[i]]:-1
     if(!o.visible){if(p>=0)dark[p].push(recordOf(i));continue}
     let how=k===0||k===3?1:0
-    if(k===3){
+    // (at4 is still the thing's ball)
+    if(k===0){if(!within()&&boxOutside(o,planes,keeps?eye3:null))continue}
+    else if(k===3){
       if(o.isInstancedMesh&&!o.count){if(p>=0)dark[p].push(recordOf(i));continue}
       if(ballIn(o)){
         if(p>=0)at4[3]=widen(at4[3],long())
         if(outside()){if(p>=0&&o.isInstancedMesh){beside[p].push(recordOf(i));filled[p].push(o.instanceMatrix.version)}continue}
+        if(!within()&&boxOutside(o,planes,p>=0?eye3:null)){if(p>=0&&o.isInstancedMesh){beside[p].push(recordOf(i));filled[p].push(o.instanceMatrix.version)}continue}
       }
-    }else if(k===2||k===4){
+    }else if(o.userData.byBox&&!o.children.length&&boxOutside(o,planes))continue
+    else if(k===2||k===4){
       // An actor unseen.js has put away for this picture has nothing to draw.
       const m=o.matrixWorld.elements;at4[0]=m[12];at4[1]=m[13];at4[2]=m[14];at4[3]=0
       if(!o.children.length&&(k===4||!draws(o)&&!o.isSprite)){spots.laze(s<0?spotOf(o):s,o.children===none&&dozes());continue}
@@ -347,7 +352,7 @@ function hand(o,camera,order,to,clip,seen=0){
         middle.setFromMatrixPosition(o.matrixWorld).applyMatrix4(view)
         if(o.material.visible)to.push(o,o.geometry,o.material,order,middle.z,null,clip)
       }
-    }else if(draws(o)&&(seen||!o.frustumCulled||frustum.intersectsObject(o))){
+    }else if(draws(o)&&(seen||(!o.frustumCulled||frustum.intersectsObject(o))&&!(o.userData.byBox&&boxOutside(o,planes)))){
       const {geometry,material}=o
       const c=ballOf(o)?.center??middle.set(0,0,0),m=o.matrixWorld.elements,v=view.elements
       const deep=v[2]*(m[0]*c.x+m[4]*c.y+m[8]*c.z+m[12])+v[6]*(m[1]*c.x+m[5]*c.y+m[9]*c.z+m[13])+v[10]*(m[2]*c.x+m[6]*c.y+m[10]*c.z+m[14])+v[14]
@@ -388,7 +393,7 @@ function spread(list,camera){
   frustum.setFromProjectionMatrix(view.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse),camera.coordinateSystem,camera.reversedDepth)
   for(let i=0;i<list.length;i++){
     const o=list[i]
-    if(o.matrixAutoUpdate)sortOut(o,frustum,camera,direct,rest)
+    if(o.matrixAutoUpdate)sortOut(o,frustum,camera,direct,rest,planes)
     else if(!draws(o)||o.children.length)rest.push(o)
     else if(o.layers.test(camera.layers)){
       if(settled(o)&&(found[o.spot]===finds||!o.frustumCulled||frustum.intersectsObject(o)))ready.push(o)
@@ -455,4 +460,4 @@ onSetup(()=>{
     return list
   }
 })
-testApi({drawList:stats})
+testApi({drawList:stats,boxes})

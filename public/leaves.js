@@ -40,7 +40,7 @@ onSetup(()=>{
   material.customProgramCacheKey=()=>'b1267air'
   thinAll(material,.8,LEAF) // B1251
   mesh=new T.InstancedMesh(geo,material,most);mesh.setColorAt(0,paint.set(0));mesh.count=0
-  mesh.frustumCulled=false;mesh.name='Langevad lehed';mesh.visible=false;scene.add(mesh)
+  mesh.frustumCulled=false;mesh.userData.byBox=true;mesh.name='Langevad lehed';mesh.visible=false;scene.add(mesh)
 })
 // The shedding trees within reach of the camera, looked up twice a second: {x,z,width,kind,y,top}.
 function lookUp(c,range){

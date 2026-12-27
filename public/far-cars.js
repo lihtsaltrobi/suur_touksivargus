@@ -33,7 +33,7 @@ export function standIns(max=128){
     mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
     mesh.instanceColor=new T.InstancedBufferAttribute(new Float32Array(max*3),3).setUsage(T.DynamicDrawUsage)
     mesh.userData.fade=fadeAttribute(mesh,max)
-    mesh.count=0;mesh.visible=false;mesh.frustumCulled=false;mesh.castShadow=mesh.receiveShadow=true;mesh.name='far cars'
+    mesh.count=0;mesh.visible=false;mesh.frustumCulled=false;mesh.userData.byBox=true;mesh.castShadow=mesh.receiveShadow=true;mesh.name='far cars'
     mesh.customDepthMaterial=fadeDepth()
     all.add(mesh);meshes.set(type,mesh)
   })

@@ -8,6 +8,7 @@
 // - a map of the sun's is handed what casts and nothing round it.
 import {T} from './art.js'
 import {none} from './put-away.js'
+import {boxOutside} from './boxes.js'
 import './stamps.js'
 import {kind} from './straight-rules.js'
 
@@ -38,7 +39,7 @@ export function note(o){
 }
 // Sorts out one moving thing: what may go straight in is told to direct(o), what three.js is to look at itself goes to rest.
 // Says whether anything in it draws or may do so.
-export function sortOut(o,frustum,camera,direct,rest){
+export function sortOut(o,frustum,camera,direct,rest,planes=null){
   if(o.barren)return false
   if(!o.visible)return true
   if(o.isLight||o.isSprite||o.isLOD||o.isGroup&&o.renderOrder){rest.push(o);return true}
@@ -46,12 +47,12 @@ export function sortOut(o,frustum,camera,direct,rest){
   let some=children===none
   if(o.geometry&&draws(o)){
     some=true
-    if(o.layers.test(camera.layers)&&(!o.frustumCulled||frustum.intersectsObject(o))){
+    if(o.layers.test(camera.layers)&&(!o.frustumCulled||frustum.intersectsObject(o))&&!(planes&&o.userData.byBox&&boxOutside(o,planes))){
       if(settled(o))direct(o)
       else{note(o);rest.push(o);return true}
     }
   }
-  for(let i=0;i<children.length;i++)if(sortOut(children[i],frustum,camera,direct,rest))some=true
+  for(let i=0;i<children.length;i++)if(sortOut(children[i],frustum,camera,direct,rest,planes))some=true
   if(!some&&o.parent?.isObject3D)o.barren=true
   return some
 }

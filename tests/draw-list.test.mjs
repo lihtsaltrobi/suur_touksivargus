@@ -20,6 +20,16 @@ for(let i=0;i<40;i++){const g=new T.Group(),o=new T.Mesh(box);o.position.y=1;g.a
 const frustum=new T.Frustum(),m=new T.Matrix4()
 // The meshes in the picture: by three.js's own rule over the whole scene, and among what was handed over.
 const inView=()=>{const out=[];scene.traverseVisible(o=>{if(o.isMesh&&(!o.frustumCulled||frustum.intersectsObject(o)))out.push(o.id)});return out.sort((a,b)=>a-b)}
+let beside=0
+const corner=new T.Vector3(),place=new T.Matrix4()
+const outside=o=>{
+  const {min,max}=o.geometry.boundingBox
+  for(let k=0;k<(o.isInstancedMesh?o.count:1);k++){
+    place.copy(o.matrixWorld);if(o.isInstancedMesh){o.getMatrixAt(k,place);place.premultiply(o.matrixWorld)}
+    if(!frustum.planes.some(p=>{for(let i=0;i<8;i++)if(p.distanceToPoint(corner.set(i&1?max.x:min.x,i&2?max.y:min.y,i&4?max.z:min.z).applyMatrix4(place))>=0)return false;return true}))return false
+  }
+  return true
+}
 let most=0 // went straight into three.js's list
 function look(){
   scene.updateMatrixWorld();camera.updateMatrixWorld()
@@ -27,7 +37,10 @@ function look(){
   const want=inView()
   scene.onBeforeRender(renderer,scene,camera);straight.length=0;renderer.renderLists.get(scene,0).init()
   const own=inView(),got=[...own,...straight].sort((a,b)=>a-b);whole();most=Math.max(most,straight.length)
-  assert.deepEqual(got,want);return want
+  // B1982: but for those whose ball is in it and their boxes not (boxes.js): not a corner of theirs is.
+  const there=new Set(got),out=want.filter(id=>!there.has(id));beside+=out.length
+  for(const id of out)assert.ok(outside(scene.getObjectById(id)),'left out although it is in the picture')
+  assert.deepEqual(got,want.filter(id=>!out.includes(id)));return got
 }
 test('the picture is whole as the camera turns and things move, are lifted, hidden, brought in and taken away',()=>{
   let seen=0
@@ -41,7 +54,7 @@ test('the picture is whole as the camera turns and things move, are lifted, hidd
     if(i%17===0)town.remove(still[i%300])
     seen+=look().length
   }
-  assert.ok(seen>2000&&most>10)
+  assert.ok(seen>2000&&most>10&&beside>20,seen+' '+most+' '+beside)
 })
 test('a shape whose ball is measured anew counts at once',()=>{
   const g=new T.BoxGeometry(1,1,1),o=new T.Mesh(g);o.position.set(0,0,60);town.add(freeze(o));camera.position.set(0,0,0);camera.rotation.set(0,0,0);look();look()

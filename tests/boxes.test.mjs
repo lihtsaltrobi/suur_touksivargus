@@ -1,0 +1,59 @@
+// B1982: what a thing's box leaves out (public/boxes.js) has not a corner in the picture, however it is turned, and what may not be told by its box stays.
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {T} from '../public/art.js'
+import {boxOutside} from '../public/boxes.js'
+
+const camera=new T.PerspectiveCamera(60,.45,.1,300),frustum=new T.Frustum(),m=new T.Matrix4(),planes=new Float64Array(24),eye=new Float64Array(3),v=new T.Vector3()
+let n=11;const rnd=()=>(n=n*16807%2147483647)/2147483647,near=k=>(rnd()-.5)*k
+function aim(){
+  camera.updateMatrixWorld();frustum.setFromProjectionMatrix(m.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
+  frustum.planes.forEach((p,i)=>planes.set([p.normal.x,p.normal.y,p.normal.z,p.constant],i*4));eye.set(camera.position.toArray())
+}
+// Whether three.js's own box, all its corners turned with the thing, is outside one of the planes.
+const out=(g,world)=>{g.computeBoundingBox();const {min,max}=g.boundingBox
+  return frustum.planes.some(p=>{for(let i=0;i<8;i++){v.set(i&1?max.x:min.x,i&2?max.y:min.y,i&4?max.z:min.z).applyMatrix4(world);if(p.distanceToPoint(v)>=0)return false}return true})}
+const set=o=>{o.position.set(near(250),near(20),near(250));o.rotation.set(near(6),near(6),near(6));o.scale.set(.5+rnd(),.5+rnd(),.5+rnd());o.updateMatrixWorld()}
+const wall=()=>new T.BoxGeometry(60,8,.4)
+
+test('a long wall beside the picture is left out, one in it never',()=>{
+  let left=0,byBall=0
+  for(let i=0;i<3000;i++){
+    camera.position.set(near(100),2,near(100));camera.rotation.y=near(6);aim()
+    const o=new T.Mesh(i%2?wall():new T.PlaneGeometry(30,30));set(o)
+    if(boxOutside(o,planes)){left++;assert.ok(out(o.geometry,o.matrixWorld));if(frustum.intersectsObject(o))byBall++}
+  }
+  assert.ok(left>1000&&byBall>200,left+' '+byBall)
+})
+test('with room to spare it holds for a camera that has gone on and turned a little',()=>{
+  let left=0
+  for(let i=0;i<1500;i++){
+    camera.position.set(near(100),2,near(100));camera.rotation.y=near(6);aim()
+    const o=new T.Mesh(wall());set(o)
+    if(!boxOutside(o,planes,eye))continue
+    left++;camera.position.x+=near(4);camera.position.z+=near(4);camera.rotation.y+=near(.6);aim();assert.ok(out(o.geometry,o.matrixWorld))
+  }
+  assert.ok(left>200)
+})
+test('instances: a few each by itself, many by the box round them, and again when they move',()=>{
+  camera.position.set(0,2,0);camera.rotation.set(0,0,0);aim()
+  for(const count of [6,200]){
+    const o=new T.InstancedMesh(wall(),undefined,count);for(let i=0;i<count;i++)o.setMatrixAt(i,m.makeTranslation(near(20),0,60+i*.1))
+    o.updateMatrixWorld();assert.equal(boxOutside(o,planes),true)
+    o.setMatrixAt(count-1,m.makeTranslation(0,0,-50));o.instanceMatrix.needsUpdate=true;assert.equal(boxOutside(o,planes),false)
+    o.count=count-1;assert.equal(boxOutside(o,planes),true)
+  }
+  // On both sides of the camera, none in front: only one by one can that be told.
+  const o=new T.InstancedMesh(new T.BoxGeometry(2,2,2),undefined,2);o.setMatrixAt(0,m.makeTranslation(-60,0,-20));o.setMatrixAt(1,m.makeTranslation(60,0,-20));o.updateMatrixWorld()
+  assert.equal(boxOutside(o,planes),true)
+})
+test('what its box does not tell the truth about stays',()=>{
+  camera.position.set(0,2,0);camera.rotation.set(0,0,0);aim()
+  const behind=(change=()=>{},g=wall())=>{const o=new T.Mesh(g);o.position.z=40;change(o);o.updateMatrixWorld();return o}
+  assert.equal(boxOutside(behind(),planes),true)
+  assert.equal(boxOutside(behind(o=>{o.geometry.boundingSphere=new T.Sphere(new T.Vector3(),90)}),planes),false) // the shader moves it
+  assert.equal(boxOutside(behind(o=>o.geometry.attributes.position.setUsage(T.DynamicDrawUsage)),planes),false)
+  assert.equal(boxOutside(behind(o=>o.userData.facadeKit=true),planes),false)
+  assert.equal(boxOutside(behind(o=>{o.isSkinnedMesh=true}),planes),false)
+  const o=behind();assert.equal(boxOutside(o,planes),true);o.geometry.attributes.position.setXYZ(0,0,0,-99);o.geometry.attributes.position.needsUpdate=true;assert.equal(boxOutside(o,planes),false)
+})

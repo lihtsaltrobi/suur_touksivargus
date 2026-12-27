@@ -57,7 +57,7 @@ export function hoisting({w,town,toast,world}){
   map.colorSpace=T.SRGBColorSpace;map.needsUpdate=true
   const geo=new T.PlaneGeometry(flag.w,flag.h,14,3).translate(flag.w/2,0,0),rest=geo.attributes.position.array.slice()
   const cloth=new T.Mesh(geo,thinAll(new T.MeshStandardMaterial({map,side:T.DoubleSide,roughness:.9}),1)) // B1251
-  cloth.name='Eesti lipp';cloth.castShadow=true;cloth.frustumCulled=false;cloth.rotation.y=-.5;cloth.visible=false
+  cloth.name='Eesti lipp';cloth.castShadow=true;geo.boundingSphere=new T.Sphere(new T.Vector3(),flag.w+flag.h+4);cloth.rotation.y=-.5;cloth.visible=false
   world.add(cloth)
   const HALF=200
   let odd=false

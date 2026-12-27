@@ -39,7 +39,7 @@ export function skidMarks(parent,count=most){
   material.customProgramCacheKey=()=>'b1242'
   const mesh=new T.InstancedMesh(geo,material,count)
   mesh.setColorAt(0,new T.Color(0))
-  mesh.frustumCulled=false;mesh.count=0;mesh.renderOrder=1;mesh.name='Rehvijäljed'
+  mesh.frustumCulled=false;mesh.userData.byBox=true;mesh.count=0;mesh.renderOrder=1;mesh.name='Rehvijäljed'
   parent.add(mesh)
   // Where each strip lies, so the far ones are reused first.
   const at=new Float32Array(count*2),paint=new T.Color(),m4=new T.Matrix4(),side=new T.Vector3(),up=new T.Vector3(),ahead=new T.Vector3(),Y=new T.Vector3(0,1,0)

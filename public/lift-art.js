@@ -4,7 +4,7 @@ import {T,group,box,sign,ink,white,batch,bakedGeometry,painted} from './art.js'
 
 const dark=0x2f4654,steel=0xb9c3c8,quarter=Math.PI/2
 const many=(g,geo,mat,n)=>{
-  const m=new T.InstancedMesh(geo,mat,n);m.instanceMatrix.setUsage(T.DynamicDrawUsage);m.frustumCulled=false;m.castShadow=false
+  const m=new T.InstancedMesh(geo,mat,n);m.instanceMatrix.setUsage(T.DynamicDrawUsage);m.frustumCulled=false;m.userData.byBox=true;m.castShadow=false
   for(let i=0;i<n;i++)m.setColorAt(i,new T.Color(0xffffff))
   g.add(m);return m
 }
