@@ -6,10 +6,10 @@
 // moving() before its subtree is frozen. On a DEBUG server and with ?test a check every few seconds names a frozen
 // object whose matrix no longer matches its position, rotation and scale, and window.test.frozen() counts them.
 import {T} from './art.js'
-import {onUi,onSetup,net,scene,testApi} from './game.js'
+import {onUi,onSetup,net,scene,camera,testApi} from './game.js'
 import {EVERY,NAMED,moved,freezes,checking,path} from './freeze-rules.js'
 import {kept} from './still.js'
-import {wake} from './draw-list-rules.js'
+import {wake,asleep} from './draw-list-rules.js'
 import {BELOW,RESTS} from './traffic-turns.js'
 import {away} from './put-away.js'
 
@@ -76,7 +76,7 @@ testApi({frozen:check})
 let live=[],below=[],known=new Set() // known: what is in live
 const WHOLE=16,MOST=500,late=[],joined=[] // joined: those that were put in: they had no place in the world before
 // turned: goes up when a kept thing may have another place in the world.
-export const walks={full:0,listed:0,live:0,made:0,naps:0,turned:0,late:0,sweeps:0}
+export const walks={hide:true,full:0,listed:0,live:0,made:0,naps:0,turned:0,late:0,sweeps:0}
 let stale=true
 // o: the kept thing whose matrix was set by hand; without it the whole scene is walked.
 export function touched(o){if(!o)stale=true;else if(!stale)soon(o)}
@@ -202,6 +202,13 @@ function sweep(root){
   if(stack.length)return
   live=found;below=[];const was=known;known=met;met=was;size=looked;walks.live=live.length;walks.sweeps++;begin(root)
 }
+// B1982: one that is not shown (what is kept ready for a job, a mask, a season's fair) dozes too, when it is far off: near
+// by something may be held at a hidden thing's hand.
+function hidden(o){
+  if(o.visible||!walks.hide)return false
+  const e=o.matrixWorld.elements,c=camera?.position
+  return !!c&&asleep(Math.hypot(e[12]-c.x,e[13]-c.y,e[14]-c.z))
+}
 export function listed(root){
   const walk=root.updateMatrixWorld
   top=root;stale=true
@@ -219,7 +226,7 @@ export function listed(root){
     for(let i=0;i<live.length;i++){
       const o=live[i]
       if(below[i]&&i%RESTS!==round)continue
-      if(dozers&&i%wake!==turn&&o.dozing===true){walks.naps++;nap(o)}else step(o,false)
+      if(i%wake!==turn&&(dozers&&o.dozing===true||hidden(o))){walks.naps++;nap(o)}else step(o,false)
       below[i]=o.position.y<BELOW
     }
   }

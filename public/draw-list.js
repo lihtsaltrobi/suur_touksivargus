@@ -12,7 +12,7 @@
 import {T} from './art.js'
 import {G,canvas,onSetup,renderer,scene,testApi} from './game.js'
 import {layout,sleep,walks} from './freeze.js'
-import {away} from './put-away.js'
+import {away,none} from './put-away.js'
 import {isWebGPU} from './renderer-rules.js'
 import {cut} from './slices.js'
 import {again,room,asleep} from './draw-list-rules.js'
@@ -23,7 +23,7 @@ const draws=o=>o.isMesh||o.isLine||o.isPoints
 // what: 0 a still thing that draws, 1 always handed over, 2 a group (or thing) that moves, 3 still instances, whose ball changes
 // with them. 4: a group that moves and draws nothing itself.
 let all=[],what=[],parents=[],marks=[],inside=new Set() // inside: what is in the list
-const sure=[], // sure: whether pick() has found this very thing in the picture
+const sure=[], // sure: whether pick() has found this very thing in the picture (1), or a moving one with all its parts (2)
   reach=new WeakMap(),out=[]
 // B1982: the balls of the still things in the world, four numbers each: some 1500, and only the few in the picture are looked
 // at themselves. Measured anew when a kept thing may have another place in the world (freeze.js turned), a part of them in each
@@ -34,7 +34,7 @@ const {computeBoundingSphere}=T.BufferGeometry.prototype
 T.BufferGeometry.prototype.computeBoundingSphere=function(){measured.add(this);return computeBoundingSphere.call(this)}
 const begun=new WeakSet()
 const planes=new Float64Array(24),view=new T.Matrix4(),frustum=new T.Frustum()
-export const stats={on:true,spread:true,all:0,given:0,laid:0,balls:0,added:0,direct:0,rest:0}
+export const stats={on:true,whole:true,spread:true,all:0,given:0,laid:0,balls:0,added:0,direct:0,rest:0}
 let laid=-1,own=null,turn=0
 
 function ballOf(o){
@@ -139,6 +139,11 @@ const outside=(x,y,z,r)=>{
   for(let i=0;i<24;i+=4)if(planes[i]*x+planes[i+1]*y+planes[i+2]*z+planes[i+3]<-r)return true
   return false
 }
+// Whether all of the ball is in the picture.
+const within=(x,y,z,r)=>{
+  for(let i=0;i<24;i+=4)if(planes[i]*x+planes[i+1]*y+planes[i+2]*z+planes[i+3]<r)return false
+  return true
+}
 // Still in the scene where it was, and shown.
 function shown(o,parent){
   if(o.parent!==parent)return false
@@ -158,6 +163,7 @@ function pick(camera){
     if(k===0){const j=i*4;if(outside(balls[j],balls[j+1],balls[j+2],balls[j+3]))continue}
     const o=all[i]
     if(!o.visible)continue
+    let how=k===0||k===3?1:0
     if(k===3){
       if(o.isInstancedMesh&&!o.count)continue
       const s=o.frustumCulled?ballOf(o):null
@@ -178,17 +184,23 @@ function pick(camera){
         const r=room(q.far),x=m[12],y=m[13],z=m[14],off=outside(x,y,z,r)
         sleep(o,off&&asleep(Math.hypot(x-c[12],y-c[13],z-c[14])-r))
         if(off)continue
+        if(stats.whole&&within(x,y,z,r))how=2
       }else sleep(o,false)
     }
-    if(shown(o,parents[i])){out.push(o);sure.push(k===0||k===3)}
+    if(shown(o,parents[i])){out.push(o);sure.push(how)}
   }
   stats.given=out.length
   return out
 }
 // B1674: three.js's search below one thing, by its own rules, for what the game has.
 const middle=new T.Vector4()
-function hand(o,camera,order,to,clip,seen=false){
-  if(!o.visible)return
+// B1982: and past a branch in which nothing draws (a figure's joints: gathered.js barren). seen: 1 it, 2 with all its parts
+// is known to be in the picture. Says whether anything in it draws or may do so.
+function hand(o,camera,order,to,clip,seen=0){
+  if(o.barren)return false
+  if(!o.visible)return true
+  const kids=o.children
+  let some=kids===none||!!(o.isLight||o.isSprite||o.isLOD)||draws(o)
   if(o.layers.test(camera.layers)){
     if(o.isGroup)order=o.renderOrder
     else if(o.isLight)to.pushLight(o)
@@ -205,8 +217,9 @@ function hand(o,camera,order,to,clip,seen=false){
       else if(material.visible)to.push(o,geometry,material,order,deep,null,clip)
     }
   }
-  const kids=o.children
-  for(let i=0;i<kids.length;i++)hand(kids[i],camera,order,to,clip)
+  for(let i=0;i<kids.length;i++)if(hand(kids[i],camera,order,to,clip,seen===2?2:0))some=true
+  if(!some&&stats.whole&&o!==scene&&o.parent?.isObject3D)o.barren=true
+  return some
 }
 // The same for a map of the sun's: only what casts, and in no order (a map has only the nearest depth).
 function throws(o,camera,to,clip){
@@ -263,7 +276,7 @@ onSetup(()=>{
         return
       }
       const list=pick(camera),size=sized()
-      for(let i=0;i<list.length;i++)hand(list[i],camera,0,to,clip,!size&&sure[i])
+      for(let i=0;i<list.length;i++)hand(list[i],camera,0,to,clip,size?0:sure[i])
     }
     renderer.standing?.(scene) // webgpu-bundles.js
     return
@@ -274,7 +287,7 @@ onSetup(()=>{
     const picking=!(cut.open&&(cut.shading||cut.rest&&!cut.fresh))
     const list=cut.open&&cut.shading?lights():cut.open&&cut.rest&&!cut.fresh?cut.given:pick(camera)
     if(cut.open&&!cut.shading&&(!cut.rest||cut.fresh))cut.given=list.slice()
-    if(picking){found.clear();for(let i=0;i<list.length;i++)if(sure[i])found.add(list[i])}
+    if(picking){found.clear();for(let i=0;i<list.length;i++)if(sure[i]===1)found.add(list[i])}
     own=scene.children;scene.children=cut.open&&cut.shading?list:spread(list,camera)
   }
   canvas?.addEventListener?.('webglcontextrestored',forget)
