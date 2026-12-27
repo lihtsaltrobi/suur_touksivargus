@@ -3,6 +3,9 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {loop,along,length,cycle,groups,groupAt,memberAt,phrase,random,tongues,tones,loudness,muffle,pan,behind,far,turn} from '../public/tourists-rules.js'
 import {square,stalls} from '../public/market-rules.js'
+import {T} from '../public/art.js'
+import {share,runFrame,testObject} from '../public/game.js'
+import '../public/tourists.js'
 
 test('the loop keeps clear of the market stalls and the town hall', () => {
   for(let s=0;s<length;s+=.5){
@@ -73,4 +76,17 @@ test('the talk fades with distance, is muffled far off and comes from its side',
   assert.equal(behind(0,-1,0,10),.8);assert.equal(behind(0,-1,0,-10),1)
   // A guide talks most at a stop, the tourists while walking.
   assert.ok(turn(true,false)>turn(false,false)&&turn(false,true)>turn(false,false))
+})
+test('B1982 the groups are made a step a picture and stand there all at once, or not at all',()=>{
+  const outside=new T.Group(),p={room:'city',x:623+150,y:0,z:121},all=groups.reduce((n,q)=>n+q.size,0)
+  share({p,outside,w:{},net:{now:()=>1e6,epoch:0},camera:new T.PerspectiveCamera(),town:{height:()=>0,ground:0,current:()=>null,tiles:new Map(),about:{walkers:[],cars:[]}}})
+  const {tourists}=testObject();let pictures=0
+  for(;pictures<5000&&!tourists.built;pictures++){assert.equal(outside.children.length,0,'none is seen before all are there');runFrame(.016)}
+  assert.ok(tourists.built&&pictures>=all,'made in '+pictures+' pictures')
+  assert.deepEqual(tourists.people.map(l=>l.length),groups.map(q=>q.size));assert.equal(outside.children.length,1)
+  assert.ok(tourists.people.flat().every(q=>q.visible))
+  p.x+=400;for(let i=0;i<400&&tourists.built;i++)runFrame(.016);assert.ok(!tourists.built);assert.equal(outside.children.length,0)
+  // Gone again while they are made: nothing stays, and they are made anew the next time.
+  p.x-=400;for(let i=0;i<9;i++)runFrame(.016);p.x+=400;for(let i=0;i<400;i++)runFrame(.016)
+  assert.equal(outside.children.length,0);p.x-=400;for(let i=0;i<5000&&!tourists.built;i++)runFrame(.016);assert.equal(tourists.people.flat().length,all)
 })

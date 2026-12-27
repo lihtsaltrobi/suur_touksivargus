@@ -3,7 +3,8 @@
 // The talk follows the game's sound switch (sound.audio() is null while muted) and is quiet in the rooms.
 import {apart} from './turn-rules.js'
 import {headingOf} from './facing.js'
-import {T,group,box,cyl,pedestrian,dispose} from './art.js'
+import {T,group,box,cyl,walkerSteps,dispose} from './art.js'
+import {begin} from './build-steps.js'
 import {stand} from './bystanders.js' // B1528
 import {folk} from './folk.js'
 import {wardrobe} from './crowd.js'
@@ -18,18 +19,27 @@ const centre={x:623,z:121}
 let crowd=null,bus=null,posed=null
 const now=()=>net.now()/1000,look=new T.Vector3()
 
-function build(){
-  const g=group(outside)
-  const people=groups.map((q,i)=>Array.from({length:q.size},(_,k)=>{
-    const seed=q.seed*31+k,profile=wardrobe(seed)
-    const actor=stand(pedestrian(g,seed%4,k?profile:{...profile,bag:3},true))
+// B1982: all two dozen at once were one picture of 70 to 160 ms on a console: a step of one figure a picture, out of the scene
+// till all are there. They begin 160 m off and take some three seconds.
+let making=null // {g,steps}
+function* build(g){
+  const actors=[]
+  for(const q of groups)for(let k=0;k<q.size;k++){const seed=q.seed*31+k,profile=wardrobe(seed);actors.push(yield* walkerSteps(g,seed%4,k?profile:{...profile,bag:3},true));yield}
+  let n=0
+  const people=groups.map(q=>Array.from({length:q.size},(_,k)=>{
+    const actor=stand(actors[n++])
     // The guide holds the group's flag up on a pole.
     if(!k){const pole=group(actor,.34,0,-.08);cyl(pole,0x2d2f36,0,1.35,0,.035,2.3,.035);box(pole,q.flag,.2,2.3,0,.38,.26,.02)}
     actor.visible=false
     return folk(actor,{name:'Turist',lines:['Sorry, no Estonian!','Such a beautiful old town!','Excuse me, where is the KGB museum?']}) // B1920
   }))
-  crowd={g,people};posed=new Map()
+  outside.add(g);crowd={g,people};posed=new Map()
 }
+function further(){
+  if(!making){const g=new T.Group();making={g,steps:build(g)}}
+  begin();if(making.steps.next().done)making=null
+}
+const leave=()=>{if(making)dispose(making.g);making=null}
 function move(t){
   crowd.people.forEach((list,i)=>list.forEach((actor,k)=>{
     const q=memberAt(i,k,t),key=i*100+k
@@ -82,11 +92,12 @@ function talk(t,metres){
 
 onFrame(342,()=>{
   const metres=distance(centre),t=now(),city=p.room==='city'
-  if(city&&metres<160&&!crowd)build()
+  if(city&&metres<(making?190:160)&&!crowd)further()
+  else if(making)leave()
   if(crowd&&(!city||metres>190)){dispose(crowd.g);crowd=null}
   if(crowd)move(t)
   talk(t,city?metres:Infinity)
   return afar(metres,190)
-},{turn:()=>!crowd||distance(centre)>75} /* B1982: none of them is near then */)
+},{turn:()=>!making&&(!crowd||distance(centre)>75)} /* B1982: none of them is near then */)
 testApi({tourists:{groups,loop,get built(){return !!crowd},get people(){return crowd?crowd.people.map(list=>list.map(a=>({x:a.position.x,z:a.position.z,visible:a.visible}))):[]},
   get heard(){return bus?bus.groups.map(G=>({level:G.gain.gain.value,pan:G.side.pan.value,muffle:G.air.frequency.value})):null},at:(i,t=now())=>groupAt(i,t)}})
