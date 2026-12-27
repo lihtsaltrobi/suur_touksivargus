@@ -316,7 +316,14 @@ export function startPicker(form){
   const resize=new ResizeObserver(()=>draw())
   resize.observe(canvas)
   // What is on now, again every half minute while the welcome screen waits (a concert lasts three minutes).
-  const refresh=()=>{if(!rules)return;live=rules.happening(Date.now(),{season,crowd});fill();sync();draw()}
+  // B1982: the list and the map are made anew only when something in them is: the two stopped the picture for 70 ms on the Xbox.
+  let told=''
+  const refresh=()=>{
+    if(!rules)return
+    const on=rules.happening(Date.now(),{season,crowd}),now=JSON.stringify([on,crowd])
+    if(now===told)return
+    told=now;live=on;fill();sync();draw()
+  }
   const ticker=setInterval(refresh,30000)
   Promise.all([import('./start-live-rules.js'),import('./season.js')]).then(([r,s])=>{rules=r;season=s.now.season;refresh()}).catch(e=>console.warn('Start list:',e))
   fetch('/here').then(r=>r.ok?r.json():{}).then(n=>{crowd=n&&typeof n==='object'?n:{};refresh()}).catch(()=>{})
