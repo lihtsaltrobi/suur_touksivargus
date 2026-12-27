@@ -842,13 +842,15 @@ export function install(W,renderer){
   const black=new T.Color(0),told=new Set()
   // three.js sends an object's buffers only when it sees a change, and does not look at the matrices and colours of an
   // instanced mesh (far figures and cars, trees): so they are looked at here.
+  const versions=({object:{instanceMatrix:m,instanceColor:c}})=>m.version+(c?.version??0)
   function counted(o){
     const needs=o.needsRefresh,seen=new WeakMap()
     o.needsRefresh=function(r,frame){
-      const {instanceMatrix:m,instanceColor:c}=r.object,version=m.version+(c?.version??0),refresh=needs.call(this,r,frame)
+      const version=versions(r),refresh=needs.call(this,r,frame)
       if(seen.get(r)===version)return refresh
       seen.set(r,version);return true
     }
+    o.counted=r=>{seen.set(r,versions(r))} // sent without asking (webgpu-bundles.js told)
     return o
   }
   // three.js's own shadow material has a node for its colour, a constant, and for that it went over every thing in the

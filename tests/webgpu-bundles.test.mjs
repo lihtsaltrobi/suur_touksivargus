@@ -173,3 +173,13 @@ test('B1982: once a map what its things share is sent, and nothing of the first 
   // A mover first of all: the same.
   list.reverse();car.position.x+=1;car.updateMatrixWorld();map();assert.equal(sent.filter(x=>x==='render').length,1)
 })
+test('B1982: instances that only fade are sent at once and stay in the recording',()=>{
+  const {thing,draw,stats,renderer}=stage(),a=thing('a'),b=thing('b'),g=a.geometry.clone();g.computeBoundingSphere()
+  const fade=new T.InstancedBufferAttribute(new Float32Array(4),1);g.setAttribute('standFade',fade)
+  const cars=new T.InstancedMesh(g,a.material,4);cars.name='cars';cars.updateMatrixWorld();let sent=0;renderer._geometries.updateForRender=o=>{if(o.object===cars)sent++}
+  const go=()=>draw([a,b,cars])
+  for(let i=0;i<40;i++)go()
+  assert.ok(go().includes('played cars'));sent=0;const {recorded}=stats
+  for(let i=0;i<5;i++){fade.needsUpdate=true;assert.ok(go().includes('played cars'));assert.equal(sent,i+1)}
+  assert.equal(stats.recorded,recorded);go();assert.equal(sent,5)
+})

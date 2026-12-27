@@ -161,6 +161,7 @@ export function bundles(renderer,scene,{commons,plain,packed=()=>-1,depth=null,l
     if(s.hook)object.onBeforeRender()
     if(s.lends)object.onBeforeShadow(renderer,object,s.by,s.by,object.geometry,s.o.material,null)
     const is=look(s,object,object.material,object.geometry);let stands=is===STANDS
+    if(stands&&s.sent)told(s)
     if(s.lends)object.onAfterShadow(renderer,object,s.by,s.by,object.geometry,s.o.material,null)
     // (In a map, what a program shares must have been sent first.)
     if(stands&&(frame+s.slot)%TURNS===0&&(!s.ctx||s.o.getMonitor().renderId===nodes.getNodeFrameForRender(s.o).renderId)&&needs.call(nodes,s.o)){update(s.o);stands=false}
@@ -199,10 +200,25 @@ export function bundles(renderer,scene,{commons,plain,packed=()=>-1,depth=null,l
   // stamp(), and what it cannot see: bones, and corners packed together.
   function look(s,object,material,geometry){
     const is=stamp(s,object,material,geometry),p=geometry.packed?packed(geometry):0
+    // B1982: the share of its pixels each instance draws while it fades (fade-art.js): the drawing is the same, the recorded one too, so
+    // the numbers are sent and it stands. Only asking by turns saw them: a recorded car's fade began up to TURNS pictures late.
+    const f=object.isInstancedMesh?geometry.attributes.standFade:undefined
+    if(f&&s.faded!==f.version){s.faded=f.version;if(is===STANDS&&s.o){renderer._geometries.updateForRender(s.o);s.sent=true}}
     if(p<0)return OTHER
     if(!p&&!s.bones||is===OTHER)return is
     if(p)s.only=false;else if(is===STANDS)s.only=true // its bones alone
     return MOVED
+  }
+  // B1982: what has been sent whole without asking three.js is written into its notes on the thing: it took that for a change when it
+  // was asked next, and sent all of it once more. (Not after the short way: that may have passed over a number of the thing's own.)
+  function told(s){
+    s.sent=false
+    const {o}=s,m=o.getMonitor(),d=m.renderObjects?.get(o);if(!d)return
+    const {attributes:now,index,drawRange:r}=o.geometry,g=d.geometry
+    d.worldMatrix.copy(o.object.matrixWorld)
+    for(const k in g.attributes)if(now[k])g.attributes[k].version=now[k].version
+    g.indexVersion=index?index.version:null;g.drawRange.start=r.start;g.drawRange.count=r.count
+    m.counted?.(o)
   }
   // A figure's joints, asked once a frame for all that is drawn with them (its skin, its outline, its shadows).
   const jointed=new WeakMap()
@@ -213,7 +229,7 @@ export function bundles(renderer,scene,{commons,plain,packed=()=>-1,depth=null,l
   }
   // Sends a mover. sent: what all things of its program read (the camera) is on the card for this picture.
   function send(s,sent){
-    const {o}=s,e=o.object.matrixWorld.elements
+    const {o}=s,e=o.object.matrixWorld.elements;s.sent=false
     if(s.q?.o!==o)s.q=stats.quickly?placeOf(o)??{o,place:null}:null
     const q=s.q,b=q?.place
     if(b&&sent&&stats.quickly&&(s.only||!q.store)&&ready(q)){
@@ -230,13 +246,15 @@ export function bundles(renderer,scene,{commons,plain,packed=()=>-1,depth=null,l
         stats.quick++;return
       }
     }
-    update(o);stats.slow++;if(stats.why){const t='sent whole: '+(!b?'no place':!sent?'first of its program':q.seen<q.need?'numbers change, '+q.need:q.since>=TURNS?'its turn':'not on the card');(stats.why[t]??=[]).push((o.object.name||o.object.parent?.name||o.object.type)+'/'+(o.material.name||o.material.type))}
+    update(o);s.sent=true;stats.slow++;if(stats.why){const t='sent whole: '+(!b?'no place':!sent?'first of its program':q.seen<q.need?'numbers change, '+q.need:q.since>=TURNS?'its turn':'not on the card');(stats.why[t]??=[]).push((o.object.name||o.object.parent?.name||o.object.type)+'/'+(o.material.name||o.material.type))}
     if(b)learn(q,e)
   }
   // Asks three.js about one thing; what has changed is sent, and it is drawn the usual way for a while, longer each time.
   function ask(s){
     const {o}=s
-    if(!needs.call(nodes,o))return
+    if(s.sent)told(s)
+    // (What stands after all is trusted sooner the next time.)
+    if(!needs.call(nodes,o)){s.need=Math.max(SETTLE,s.need>>2);return}
     update(o)
     s.age=0;s.bundle=null;s.need=Math.min(s.need*4,MOST);stats.changed++
   }
@@ -311,6 +329,7 @@ export function bundles(renderer,scene,{commons,plain,packed=()=>-1,depth=null,l
       if(is===MOVED){send(s,m.sent===pass||stats.sharing);m.sent=pass}
       else{
         if(first||s.age<SETTLE||(pass+s.slot)%TURNS===0){
+          if(s.sent)told(s)
           if(!needs.call(nodes,o))s.age++
           else{update(o);if(!first){s.age=s.still=0;s.bundle=null}else if(other(o))for(const c of castCells.get(ctx).values())drop(c)}
         }
@@ -404,6 +423,7 @@ export function bundles(renderer,scene,{commons,plain,packed=()=>-1,depth=null,l
         if(s&&is===OTHER){s.o=null;s.kept=0}
         if(!s||s.odd||!s.o||s.o.context!==ctx||frame===all||++s.kept<SETTLE){rest.push(item);stats.clearNormal++;continue}
         flush()
+        if(s.sent&&is!==MOVED)told(s)
         const {o}=s,tint=tinted(s,material)
         // B1982: that it fades is seen by its material's own numbers; the rest is asked by turns, as of what is not seen through.
         if(stats.lasting&&asked&&s.calm&&!tint&&s.age>=SETTLE&&!material.isShaderMaterial){
@@ -454,7 +474,7 @@ export function bundles(renderer,scene,{commons,plain,packed=()=>-1,depth=null,l
     for(const s of follow){
       const {o}=s
       if(s.is===MOVED)send(s,asked&&s.calm)
-      else if(needs.call(nodes,o)){update(o);s.age=0}
+      else{if(s.sent)told(s);if(needs.call(nodes,o)){update(o);s.age=0}}
       draw.call(backend,o,renderer.info)
     }
     if(rest.length)objects.call(renderer,rest,camera,from,lights,null)
