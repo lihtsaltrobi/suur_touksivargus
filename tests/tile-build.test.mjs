@@ -144,3 +144,12 @@ test('B1982: on a drive the streets are there in time without one long frame',()
     assert.equal(r.holes,0,what);assert.ok(r.longest<=13,what)
   }
 })
+test('B1982: a picture that is late already gives a build in no hurry a millisecond and a half, and the street is still there in time',()=>{
+  const late={built:9,pace:38,spare:spareIn(32)}
+  assert.equal(allowance(late),1.5);assert.equal(allowance({...late,soon:true}),3);assert.ok(allowance({...late,soon:true,left:900,eta:3})>15)
+  assert.ok(allowance({...late,left:1200,eta:12})>4,'what is on the way in time');assert.ok(Math.abs(allowance({...late,built:3})-3.8)<1e-9,'round a player who has just come')
+  assert.equal(allowance({...late,pace:17}),2);assert.equal(allowance({...late,pace:80}),8)
+  for(const [cost,work,speed] of [[1200,24,14],[1200,32,14],[1200,32,25],[2000,28,14]]){
+    const r=drive({cost,work,speed}),what=[cost,work,speed].join(' ')+': '+JSON.stringify(r);assert.equal(r.holes,0,what);assert.ok(r.longest<=30,what)
+  }
+})

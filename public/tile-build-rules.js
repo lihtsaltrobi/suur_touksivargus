@@ -67,6 +67,9 @@ export function arrival(t,x,z,vx,vz,r=40){
 // no hurry takes no more than that, though never under 2 ms, or a tenth of the frame where it is over 33 ms anyway: a phone that
 // is always late would never get its city. One that is needed soon took 20 ms of each frame and one within 40 m 250, however
 // little was left to do: now what gets it done in the time there is, twice over. edge: seconds until one stands at its edge.
+// B1982, second time: a picture that is late already (over LATE ms, up to TINY: a phone's go on as above) gives a build in no hurry
+// THIN ms, not a tenth of itself: on a console it was 5 ms of each 38 ms picture of a drive. What is needed in time gets more by `due`.
+export const LATE=17.5,TINY=50,THIN=1.5
 export const FRAME=16.6
 export const spareIn=others=>FRAME-.6-others
 export function allowance({under,on=under,soon,rushing,first,built,doors,air,pace=16,left=0,eta=Infinity,edge=Infinity,spare=Infinity,cap}){
@@ -77,6 +80,8 @@ export function allowance({under,on=under,soon,rushing,first,built,doors,air,pac
   if(first)return 30
   const due=eta<Infinity?Math.min(60,left/(eta*1000)*pace*1.4):0
   if(cap!==undefined)return Math.max(cap,soon?8:3,due)
-  if(soon)return Math.max(4,Math.min(8,spare),due)
+  const thin=pace>LATE&&pace<=TINY&&built>=4
+  if(soon)return Math.max(thin?THIN*2:4,Math.min(8,spare),due)
+  if(thin)return Math.max(THIN,due)
   return Math.max(Math.min((built<4?8:3)-(doors?SHARE:0),Math.max(2,spare)),pace>33?Math.min(100,pace)*.1:0,due)
 }
