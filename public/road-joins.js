@@ -21,7 +21,7 @@ export const lengthOf=line=>line.reduce((s,p,k)=>k?s+Math.hypot(p[0]-line[k-1][0
 // The point and direction d metres along a line, clamped to its ends.
 export function pointAt(line,d){
   for(let k=1;k<line.length;k++){
-    const [x,z]=line[k-1],[u,v]=line[k],l=Math.hypot(u-x,v-z)
+    const p=line[k-1],q=line[k],x=p[0],z=p[1],u=q[0],v=q[1],l=Math.hypot(u-x,v-z)
     if(d<=l||k===line.length-1){const f=l?Math.max(0,Math.min(1,d/l)):0;return {p:[x+(u-x)*f,z+(v-z)*f],dir:unit(u-x,v-z)}}
     d-=l
   }

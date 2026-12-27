@@ -34,9 +34,11 @@ export const LENS=16
 export function lensCorners(coords,colors,from,to){
   const first=new Map(),up=[],top=k=>{while(up[k]!==k)k=up[k]=up[up[k]];return k},of=[],boxes=[]
   for(let i=from;i<to;i++){
-    const key=[0,1,2].map(k=>Math.round(coords[i*3+k]*500)).join()
-    if(!first.has(key)){first.set(key,up.length);up.push(up.length)}
-    of.push(first.get(key))
+    // Its place to 2 mm as one number, 17 bits a side (131 m).
+    const key=((Math.round(coords[i*3]*500)+65536)*131072+Math.round(coords[i*3+1]*500)+65536)*131072+Math.round(coords[i*3+2]*500)+65536
+    let n=first.get(key)
+    if(n===undefined){n=up.length;first.set(key,n);up.push(n)}
+    of.push(n)
   }
   for(let t=0;t<of.length;t+=3){up[top(of[t+1])]=top(of[t]);up[top(of[t+2])]=top(of[t])}
   for(let i=from;i<to;i++){

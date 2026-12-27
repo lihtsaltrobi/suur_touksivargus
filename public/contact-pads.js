@@ -6,7 +6,7 @@
 import {T} from './art.js'
 import {late} from './build-steps.js'
 import {decal} from './road-layers.js'
-import {padsOf,padShape,padColour,padLamp} from './contact-pads-rules.js'
+import {padsOf,padPoints,padFaces,padLamp} from './contact-pads-rules.js'
 import {glsl,RING,FADE,MOST} from './contact-rules.js'
 import {Pile,floats,indexed} from './piles.js'
 
@@ -42,15 +42,16 @@ material.onBeforeCompile=s=>contactShader(s,`float dark=abs(vColor.b),ringed=ste
 	contactAlpha=dark*(uContactStrength+uContactLamp*vColor.g)*contactProfile(vColor.r,uContactSoft)
 	  +ringed*uContactRing*${f(RING.dark)}*(1.-smoothstep(0.,${f(RING.width/FADE)},vColor.r));`)
 material.customProgramCacheKey=()=>'b1284pads'
+const five=new Float64Array(256)
 // trees: [[x,z,width]] the street trees' trunks (grove.js records them on t.g).
 export function* contactPads(t,poles=[],trees=t.g?.userData.trunks||[]){
   const pads=padsOf(t.things||[],poles,trees,t.utilityPads||[]) // B1279: and the street's cabinets
   if(!pads.length)return
   const pos=new Pile(),col=new Pile(),index=new Pile(),lamps=t.lamps||[]
   const add=p=>{
-    const {points,faces}=padShape(p),base=pos.length/3,lamp=padLamp(p,lamps)
+    const n=padPoints(p,five),faces=padFaces(!!p.round),base=pos.length/3,lamp=padLamp(p,lamps),sign=p.round?-1:1
     // Over the pavement's top (.061 over the ground and the kerb's lift t.height has) and the asphalt (.074).
-    for(const q of points){pos.push(q[0],t.height(q[0],q[1])+.078,q[1]);col.three(padColour(q,lamp,p.round))}
+    for(let i=0;i<n*5;i+=5){pos.push(five[i],t.height(five[i],five[i+1])+.078,five[i+1]);col.push(five[i+3],lamp,five[i+4]*sign)} // padColour()
     for(let i=0;i<faces.length;i+=3)index.push(base+faces[i],base+faces[i+1],base+faces[i+2])
   }
   for(const p of pads){if(late())yield;add(p)}

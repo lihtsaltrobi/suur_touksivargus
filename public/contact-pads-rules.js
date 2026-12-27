@@ -38,31 +38,42 @@ export function padsOf(things=[],poles=[],trees=[],boxes=[]){
 // A round pad: a ring at its foot (the post's edge) at full dark round its middle, then a ring PADS.fade further out
 // at none. A box: the footprint at full dark and a frame round it fading out.
 export function padShape(p){
-  const fade=PADS.fade,pts=[],faces=[],dark=Math.min(PADS.most,p.dark)
-  if(p.round){
-    const n=PADS.segments,r=p.w/2
-    pts.push([0,0,0])
-    for(let i=0;i<n;i++){const t=i/n*Math.PI*2;pts.push([Math.cos(t)*r,Math.sin(t)*r,0])}
-    for(let i=0;i<n;i++){const t=i/n*Math.PI*2;pts.push([Math.cos(t)*(r+fade),Math.sin(t)*(r+fade),1])}
+  const flat=[],n=padPoints(p,flat)
+  return {points:Array.from({length:n},(_,i)=>flat.slice(i*5,i*5+5)),faces:padFaces(!!p.round)}
+}
+// The faces are the same for all pads of a kind.
+const made=[null,null]
+export const padFaces=round=>made[+round]??=facesOf(round)
+function facesOf(round){
+  const faces=[]
+  if(round){
+    const n=PADS.segments
     for(let i=0;i<n;i++){
       const j=(i+1)%n
       faces.push(0,1+i,1+j)
       faces.push(1+i,1+n+i,1+n+j,1+i,1+n+j,1+j)
     }
   }else{
-    const w=p.w/2,d=p.d/2,W=w+fade,D=d+fade
-    for(const [u,v] of [[-w,-d],[w,-d],[w,d],[-w,d]])pts.push([u,v,0])
-    for(const [u,v] of [[-W,-D],[W,-D],[W,D],[-W,D]])pts.push([u,v,1])
     faces.push(0,1,2,0,2,3)
     for(let i=0;i<4;i++){const j=(i+1)%4;faces.push(i,4+i,4+j,i,4+j,j)}
   }
   // B1284: each triangle wound counter-clockwise seen from above (x east, z south), so it faces up: wound the other
   // way, as B1618 laid them, they faced down and the renderer culled every pad as a back face.
   for(let k=0;k<faces.length;k+=3){const t=faces[k+1];faces[k+1]=faces[k+2];faces[k+2]=t}
-  // Turned as a three.js group turned by a: local (u,v) to world (x+u cos a+v sin a, z-u sin a+v cos a).
-  const c=Math.cos(p.a),s=Math.sin(p.a)
-  for(let i=0;i<pts.length;i++){const q=pts[i],u=q[0],v=q[1],k=q[2];pts[i]=[p.x+u*c+v*s,p.z-u*s+v*c,k?0:dark,k,dark]}
-  return {points:pts,faces}
+  return faces
+}
+// B1982: a pad's points one after another into out, five numbers each; how many there are. A tile has hundreds of pads.
+export function padPoints(p,out){
+  const {fade,segments}=PADS,dark=Math.min(PADS.most,p.dark),round=p.round,n=round?2*segments+1:8,c=Math.cos(p.a),s=Math.sin(p.a)
+  for(let i=0;i<n;i++){
+    const k=round?i>segments?1:0:i>3?1:0,more=k?fade:0
+    let u=0,v=0
+    if(round){if(i){const t=((i-1)%segments)/segments*Math.PI*2,r=p.w/2+more;u=Math.cos(t)*r;v=Math.sin(t)*r}}
+    else{const q=i&3;u=(q===1||q===2?1:-1)*(p.w/2+more);v=(q>1?1:-1)*(p.d/2+more)}
+    // Turned as a three.js group turned by a: local (u,v) to world (x+u cos a+v sin a, z-u sin a+v cos a).
+    const j=i*5;out[j]=p.x+u*c+v*s;out[j+1]=p.z-u*s+v*c;out[j+2]=k?0:dark;out[j+3]=k;out[j+4]=dark
+  }
+  return n
 }
 // How near a street lamp a pad is, 0..1 (once a pad, from its middle). lamps: the tile's [[x,y,z]] lamp heads.
 export const padLamp=(p,lamps)=>lampNear(nearestLamp(lamps,p.x,p.z))

@@ -118,8 +118,8 @@ function* merging(items,ox,oy,oz){
   // B1837: the colour of a corner goes in as one number, its place and heading without a vector of its own.
   const whole=new Uint32Array(tint.buffer),four=new Uint8Array(4),one=new Uint32Array(four.buffer)
   const fill=(c,from,to)=>{four.set(c);whole.fill(one[0],from,to)}
-  for(const q of items){
-    if(late())yield
+  // One item, in a function of its own: in the steps themselves every number became an object.
+  const lay=q=>{
     const {m,geometry:g}=q,P=m?m.pos:g.attributes.position.array,N=m?m.way:g.attributes.normal.array,n=P.length/3,e=q.matrix.elements,from=at
     const s=turn.getNormalMatrix(q.matrix).elements
     const drop=q.foot?new Map(m.feet.map(i=>[i,q.foot(P[i*3],P[i*3+2])])):null
@@ -140,6 +140,7 @@ function* merging(items,ox,oy,oz){
     if(solid<k)own.push({from:from+(m?m.cast:0),count:m?n-m.cast:n,faces:[b,k-solid],glass:see})
     plates.push(own)
   }
+  for(const q of items){if(late())yield;lay(q)}
   const geo=new T.BufferGeometry();geo.setIndex(new T.BufferAttribute(index,1))
   geo.setAttribute('position',new T.BufferAttribute(pos,3));geo.setAttribute('normal',new T.BufferAttribute(way,4,true));geo.setAttribute('color',new T.BufferAttribute(tint,4,true))
   geo.setAttribute('grime',new T.BufferAttribute(dirt,2));geo.setAttribute('variety',new T.BufferAttribute(seeds,1))
