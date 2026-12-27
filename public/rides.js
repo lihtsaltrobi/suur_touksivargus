@@ -20,7 +20,7 @@ import {crashed,gone} from './glass-rules.js'
 import {shards} from './glass-shards.js'
 import {parkedAside,carefulTrip} from './courtesy.js'
 import {toast} from './hud.js'
-import {rammed} from './fuel.js'
+import {rammed,ramSpeed} from './fuel.js'
 import * as sound from './sound.js'
 import {cab as taxiCar} from './taxi.js'
 import {cabPaint,cabName,isBolt,brand} from './bolt-rules.js'
@@ -491,6 +491,22 @@ export function battered(p,impact){
     wreck.burst(p,p,G.elapsed);net.emit({wreck:{x,y,z}});deed('wreck')
   }
 }
+// B1982: in one list, used again, what drive() may meet: the parked vehicles of the whole town were put into a new one in every
+// picture. A step and the longest lorry reach well under REACH metres.
+const REACH=40,met=[],stops=[]
+function meets(traffic,air){
+  met.length=0
+  for(const v of standingRides())if(Math.abs(v.x-p.x)<REACH&&Math.abs(v.z-p.z)<REACH&&(!air||Math.abs((parked.get(v.id)?.position.y??p.y)-p.y)<1.6))met.push(v)
+  for(const v of traffic)met.push(v)
+  return met
+}
+function solids(){
+  if(!G.props.length)return G.walls
+  stops.length=0
+  for(const b of G.walls)stops.push(b)
+  for(const b of G.props)stops.push(b)
+  return stops
+}
 export function ride(dt,forward,steer,brake){
   forward=cruisePedal(dt,forward,brake) // B1694: cruise control presses the throttle (cruise.js)
   const heading=p.a,air=G.grounded===false // B1996
@@ -501,7 +517,7 @@ export function ride(dt,forward,steer,brake){
   const oldX=p.x,oldZ=p.z,car=enclosed(p.ride),road=w.game||town.onRoad(p.x,p.z)||stony(p.x,p.z) // B1276: an old town's stone yard is no lawn
   // B1411: cobbles and gravel hold less than asphalt, and shake the view a little.
   const made=road&&!w.game?paving(p.x,p.z):null
-  const impact=drive(p,forward,dt,G.props.length?G.walls.concat(G.props):G.walls,(air?standingRides().filter(v=>Math.abs((parked.get(v.id)?.position.y??p.y)-p.y)<1.6):standingRides()).concat(traffic),{ // B936: props count as walls
+  const impact=drive(p,forward,dt,solids(),meets(traffic,air),{ // B936: props count as walls
     // Scooters and motorbikes ride pavements too, so only cars and vans slow down off the road.
     air,steer,brake,grade,surface:road||!car?1:vehicles[p.ride].offRoad||offRoad,hold:w.game?1:holdAt(p,road,made),walkers:G.elapsed>=nextReport?walkers:[],
     knock:(thing,speed,angle)=>knock(thing,speed,angle,dt), // B1384
@@ -521,7 +537,7 @@ export function ride(dt,forward,steer,brake){
   if(!w.game&&!air&&onSteps(p.x,p.z,p.y,!!town.current(p.x,p.z)?.grid))G.rough=.055*Math.min(1,Math.abs(p.speed)/5) // B2001: harder on a stair
   if(typeof p.charge==='number')use(Math.hypot(p.x-oldX,p.z-oldZ))
   sound.thud(impact)
-  const pump=!w.game&&rammed(p,[...town.tiles.values()].flatMap(t=>t.pumps),impact,town.burned,net.now()/1000)
+  const pump=!w.game&&impact>=ramSpeed&&rammed(p,[...town.tiles.values()].flatMap(t=>t.pumps),impact,town.burned,net.now()/1000)
   if(pump)return fuelBlast(pump,net.id)
   if(impact>6)wrecking(impact)
 }
