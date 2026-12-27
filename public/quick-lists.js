@@ -21,6 +21,7 @@ export function pack(data){
   }
   const walk=o=>{
     if(Array.isArray(o))for(let i=0;i<o.length;i++)at(o,i,o[i])
+    else if(o instanceof Map)for(const v of o.values()){if(v!==null&&typeof v==='object'&&!known.has(v)&&!(Array.isArray(v)&&plain(v))){known.set(v,-1);walk(v)}} // what is in its values, not they themselves
     else if(!ArrayBuffer.isView(o)&&!(o instanceof ArrayBuffer))for(const k in o)at(o,k,o[k])
   }
   const all={data}
