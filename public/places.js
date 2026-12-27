@@ -7,7 +7,7 @@ import {museum} from './raeapteek-rules.js'
 import {serves as ermServes} from './erm-rules.js'
 import {typeOf,sizes} from './shop-room-rules.js'
 import {shopRooming} from './shop-room-art.js'
-import {begin,finish} from './build-steps.js'
+import {begin,finish,late} from './build-steps.js'
 import {part,fault} from './tile-guard.js'
 import {place as stand} from './furniture-model.js'
 import {counter,shelves,tone} from './furniture-set.js'
@@ -260,7 +260,9 @@ export function* furnishing(w,place,menu,{open=false,h=7,size}={}){
   for(let z=-5.8;z<6.8;z+=3)for(const x of [-3.4,3.4])box(g,0xfffbe8,x,h-.21,z,1.6,.05,.3) // B1222: its lamps, where near-light-rules.js has them
   if(!open)box(g,trim,0,1.4,7.21,2.24,2.8,.17)
   sign(g,open?'TÄNAVALE':'TÄNAVALE · X',0,3.25,7.06,3,.54,'#12565a').rotation.y=Math.PI
+  if(late())yield // B1982: every new sign draws its letters and reads them back
   brandSign(g,place,0,Math.min(3.8,h-.7),-7.12,place.sign?6:8,place.sign?1.15:.95,'#14283b','#ffe6ab')
+  if(late())yield
   if(club){
     const panels=[]
     for(let i=-3;i<=3;i++)for(let j=-3;j<=3;j++)
@@ -296,7 +298,8 @@ export function* furnishing(w,place,menu,{open=false,h=7,size}={}){
     // B908: OSM places by the stations get a counter of their own kind.
     if(menu){
       for(const s of [-1,1])stand(bar,s<0?'coffee':'bread',{x:s*3.62,y:1.12,z:-.05,a:s<0?0:1.57})
-      menu.forEach((key,i)=>{
+      for(const [i,key] of menu.entries()){
+        if(late())yield
         const x=(i-1)*2.6,item=meal(key),sample=group(g,x,1.12,-4.57)
         cyl(g,white,x,1.14,-4.57,.82,.04,.82)
         sample.scale.setScalar(1.55)
@@ -305,7 +308,7 @@ export function* furnishing(w,place,menu,{open=false,h=7,size}={}){
         sample.position.y+=1.16-bounds.min.y
         sign(g,item.name,x,2.1,-5.18,2.52,.46,'#123b3a','#fff3c9')
         box(g,trim,x,1.61,-5.21,.04,.98,.04)
-      })
+      }
       gather(g) // B1826: the dishes of the counter in one draw
     }else sign(g,{majutus:'VASTUVÕTT',pood:'KASSA',apteek:'APTEEK',pank:'KLIENDID',post:'PAKID',vald:'INFO',kool:'INFO',kirik:'KÜÜNLAD',tootukassa:'LETT 1'}[kind]||'KOHV',office?-1.9:0,1.6,-4.82,2.4,.58)
     for(const side of [-1,1])for(const z of [-1,3]){
@@ -315,7 +318,7 @@ export function* furnishing(w,place,menu,{open=false,h=7,size}={}){
       stand(g,'potted',{x,y:.94,z,a:x+z,scale:1.1})
     }
   }
-  batch(g)
+  yield* batching(g)
 }
 
 // B893: features furnish a place's room further: fn(w,place) gives {tick(now)→text,exit()} or nothing.

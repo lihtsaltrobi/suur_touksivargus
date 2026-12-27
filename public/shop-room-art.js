@@ -42,9 +42,11 @@ export function* shopRooming(w,shop,{open=false,h=7,size}={}){
     box(g,trim,0,1.4,7.21,2.24,2.8,.17)
   }
   sign(g,open?'TÄNAVALE':'TÄNAVALE · X',0,Math.min(3.25,h-.9),7.06,2.4,.46,'#12565a').rotation.y=Math.PI
+  if(late())yield // B1982: every new sign draws its letters and reads them back
   box(g,wall,0,h-.09,mid,2*half,.2,depth)
   for(let z=zb+1.5;z<zf-.5;z+=3)for(const x of X>4?[-X/2,X/2]:[0])box(g,0xfffbe8,x,h-.21,z,1.6,.05,.3)
   if(k.layout!=='gallery')brandSign(g,shop,0,Math.min(3.55,h-.75),zb+.07,Math.min(2*X-1,shop.sign?5:7),shop.sign?.95:.8,'#'+trim.toString(16).padStart(6,'0'),'#ffffff')
+  if(late())yield
   // A few category boards hung over the floor.
   const said=words[shop.shop]||[]
   said.slice(0,X>4?2:1).forEach((t,i,a)=>sign(g,t,a.length>1?(i?1:-1)*X/2:0,Math.min(3,h-1.1),(zb+zf)/2,2.2,.42,'#ffffff','#'+trim.toString(16).padStart(6,'0')))
