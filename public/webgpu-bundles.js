@@ -117,11 +117,11 @@ export function union(cell){
 // commons: webgpu-commons.js. plain: what a thing's own hooks are when it has none.
 // packed(geometry): whether its corners' packed copies (webgpu-patch.js) are as they were (0), were written anew (1), or must be
 // made by three.js's way (-1).
-// stats.lasting: B1982's three savings (recordings that outlast what leaves the picture, those of the sun's maps, see-through things asked
+// stats.sharing: share() below. stats.lasting: B1982's three savings (recordings that outlast what leaves the picture, those of the sun's maps, see-through things asked
 // by turns), to be turned off for a comparison in one page.
 // depth: webgpu-depth.js. lean: webgpu-lean.js: {places, groups}, where the numbers of what moves lie side by side.
 export function bundles(renderer,scene,{commons,plain,packed=()=>-1,depth=null,lean=null}){
-  const {backend}=renderer,nodes=renderer._nodes,states=new WeakMap(),cells=new Map(),used=[],stats={on:true,lasting:true,normal:0,straight:0,played:0,recorded:0,squares:0,changed:0,quickly:true,quick:0,slow:0,cast:0,castStraight:0,castPlayed:0}
+  const {backend}=renderer,nodes=renderer._nodes,states=new WeakMap(),cells=new Map(),used=[],stats={on:true,lasting:true,sharing:true,shared:0,normal:0,straight:0,played:0,recorded:0,squares:0,changed:0,quickly:true,quick:0,slow:0,cast:0,castStraight:0,castPlayed:0}
   let frame=0,epoch=-1,context=null,key='',fog=null,slots=0,ours=false,all=0
   const needs=nodes.needsRefresh,draw=backend.draw,objects=renderer._renderObjects
   nodes.needsRefresh=function(o){
@@ -186,6 +186,16 @@ export function bundles(renderer,scene,{commons,plain,packed=()=>-1,depth=null,l
     return s
   }
   function update(o){nodes.updateBefore(o);renderer._geometries.updateForRender(o);nodes.updateForRender(o);renderer._bindings.updateForRender(o);nodes.updateAfter(o)}
+  // B1982: what all things of a program read in a map (its camera, the wind), without the thing's own: the first of each program had all of
+  // its own searched and sent along with it, 13 things in every picture.
+  const common=new WeakMap()
+  function share(o){
+    const {updateNodes:all}=o.getNodeBuilderState(),at=nodes.getNodeFrameForRender(o),of=o.getBindings()
+    let list=common.get(all);if(!list||list.of!==all.length){common.set(all,list=all.filter(n=>n.getUpdateType()!=='object'));list.of=all.length}
+    for(const n of list)at.updateNode(n)
+    for(const g of of)if(g.name==='render')renderer._bindings._update(g,of)
+    stats.shared++
+  }
   // stamp(), and what it cannot see: bones, and corners packed together.
   function look(s,object,material,geometry){
     const is=stamp(s,object,material,geometry),p=geometry.packed?packed(geometry):0
@@ -295,10 +305,11 @@ export function bundles(renderer,scene,{commons,plain,packed=()=>-1,depth=null,l
       const {o}=s;still++
       // three.js has one material for all shadows and hands it these of each thing's own before it draws it.
       if(o.material===over){over.alphaTest=material.alphaTest;over.alphaMap=material.alphaMap}
-      if(is===MOVED){const m=o.getMonitor();send(s,m.sent===pass);m.sent=pass}
+      if(id<0)id=nodes.getNodeFrameForRender(o).renderId
+      const m=o.getMonitor();let first=m.renderId!==id
+      if(first&&stats.sharing){m.renderId=id;m.sent=pass;first=false;share(o);if(other(o))for(const c of castCells.get(ctx).values())drop(c)}
+      if(is===MOVED){send(s,m.sent===pass||stats.sharing);m.sent=pass}
       else{
-        if(id<0)id=nodes.getNodeFrameForRender(o).renderId
-        const first=o.getMonitor().renderId!==id
         if(first||s.age<SETTLE||(pass+s.slot)%TURNS===0){
           if(!needs.call(nodes,o))s.age++
           else{update(o);if(!first){s.age=s.still=0;s.bundle=null}else if(other(o))for(const c of castCells.get(ctx).values())drop(c)}

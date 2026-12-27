@@ -40,20 +40,20 @@ test('a recording is made of what has been there for some frames, and holds whil
 function stage(){
   const log=[],data=new WeakMap(),get=o=>{let d=data.get(o);if(!d)data.set(o,d={});return d},scene={fogNode:null,overrideMaterial:null},ctx={}
   const pass={executeBundles:l=>{for(const b of l)log.push(...b.map(n=>'played '+n))}};let tape=null;get(ctx).currentPass=pass
-  const monitor={renderId:0},objects=new Map(),dirty=new Set(),frame={renderId:0},none=()=>{}
+  const monitor={renderId:0},objects=new Map(),dirty=new Set(),frame={renderId:0,updateNode:n=>sent.push(n.name)},none=()=>{},sent=[],updateNodes=[{name:'eye of the map',getUpdateType:()=>'render'},{name:'own',getUpdateType:()=>'object'}]
   const renderer={
     info:{render:{drawCalls:0,triangles:0}},_currentRenderContext:ctx,
     backend:{get,utils:{getSampleCountRenderContext:()=>4,getCurrentDepthStencilFormat:()=>'d',getCurrentColorFormats:()=>['c']},
       beginBundle(){tape=[]},finishBundle(c,to){get(to).bundleGPU=tape;tape=null},
       draw(o,info){info.render.drawCalls++;if(tape)tape.push(o.object.name);else log.push(o.object.name)}},
-    _nodes:{needsRefresh:o=>{const first=monitor.renderId!==frame.renderId;monitor.renderId=frame.renderId;return dirty.delete(o.object)||first},getNodeFrameForRender:()=>frame,updateBefore:none,updateForRender:none,updateAfter:none},_geometries:{updateForRender:none},_bindings:{updateForRender:none},
-    _renderObjects(list,camera,from){for(const {object,material} of list){let o=objects.get(object);if(!o){objects.set(object,o={object,material,scene:from,context:ctx,pipeline:{},getMonitor:()=>monitor,getNodeBuilderState:()=>({}),getBindings:()=>object.blocks??[]});get(o.pipeline).pipeline={}}this._nodes.needsRefresh(o);this.backend.draw(o,this.info)}}
+    _nodes:{needsRefresh:o=>{const first=monitor.renderId!==frame.renderId;monitor.renderId=frame.renderId;return dirty.delete(o.object)||first},getNodeFrameForRender:()=>frame,updateBefore:none,updateForRender:none,updateAfter:none},_geometries:{updateForRender:none},_bindings:{updateForRender:none,_update:g=>sent.push(g.name)},
+    _renderObjects(list,camera,from){for(const {object,material} of list){let o=objects.get(object);if(!o){objects.set(object,o={object,material,scene:from,context:ctx,pipeline:{},getMonitor:()=>monitor,getNodeBuilderState:()=>({updateNodes}),getBindings:()=>object.blocks??[]});get(o.pipeline).pipeline={}}this._nodes.needsRefresh(o);this.backend.draw(o,this.info)}}
   }
   const commons={epoch:0,calm:()=>true},stats=bundles(renderer,scene,{commons,plain:T.Object3D.prototype,packed:g=>g.written?(g.written=0,1):0}),g=new T.BoxGeometry(),m=new T.MeshBasicMaterial();g.computeBoundingSphere()
   const eye=new T.PerspectiveCamera(60,1,1,1000);eye.position.z=50;eye.updateMatrixWorld()
   const thing=(name,x=0)=>{const o=new T.Mesh(g,m);o.name=name;o.position.x=x;o.updateMatrixWorld();return o}
   const draw=things=>{log.length=0;renderer._renderObjects(things.map(object=>({object,geometry:object.geometry,material:object.material,groupOrder:0,renderOrder:object.renderOrder,group:null})),eye,scene,null,null);return [...log]}
-  return {eye,scene,draw,thing,dirty,commons,stats,renderer,frame}
+  return {eye,scene,draw,thing,dirty,commons,stats,renderer,frame,sent}
 }
 test('whatever the way, each thing is drawn exactly once in each frame, and a standing one is played back in the end',()=>{
   const {draw,thing,renderer}=stage(),a=thing('a'),b=thing('b'),far=thing('far',500),walker=thing('walker'),over=thing('over');over.renderOrder=1
@@ -160,4 +160,16 @@ test('what is seen through keeps its order from far to near, whichever way each 
   assert.equal(stats.clear,5);assert.equal(stats.clearNormal,2,'the one drawn twice and the sprite')
   const was=updates;dirty.add(all[2]);draw(all);assert.ok(updates>was);assert.equal(dirty.size,0,'in the same picture')
   all.reverse();assert.deepEqual(draw(all),['near','sprite','mid','both','far'])
+})
+test('B1982: once a map what its things share is sent, and nothing of the first thing\'s own, whether it stands or moves',()=>{
+  const {thing,renderer,stats,frame,dirty,eye,sent}=stage(),sun={isShadowStage:true},[a,b,car]=['a','b','car'].map(n=>thing(n));let whole=0
+  for(const o of [a,b,car]){o.castShadow=true;o.blocks=[{name:'render',bindings:[]},{name:'object',bindings:[]}]}
+  renderer._nodes.updateForRender=()=>{whole++}
+  const list=[a,b,car].map(object=>({object,geometry:object.geometry,material:object.material,groupOrder:0,renderOrder:0,group:null})),map=()=>{frame.renderId++;sent.length=0;whole=0;renderer._renderObjects(list,eye,sun,null,null);return [whole,sent.join()]}
+  for(let i=0;i<40;i++)map()
+  for(let i=0;i<TURNS*2;i++)assert.deepEqual(map(),[0,'eye of the map,render'])
+  // The first is asked by its turns whether it is as it was, as the others are.
+  dirty.add(a);let n=0;while(dirty.has(a)&&n<TURNS+1){map();n++}assert.ok(n<=TURNS);assert.equal(whole,1)
+  // A mover first of all: the same.
+  list.reverse();car.position.x+=1;car.updateMatrixWorld();map();assert.equal(sent.filter(x=>x==='render').length,1)
 })
