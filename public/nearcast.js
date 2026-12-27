@@ -149,6 +149,7 @@ export function nearCasters(scene){
   // The stand-in for the scene, holding what may cast into the map in this frame. light: the sun, its shadow's
   // matrices made for this frame; frame: the frame's number. B1837: `moving`, an array, takes what moves apart from the
   // rest (the stand-in then holds what stands still, or nothing when `still` is off), for the kept map of csm.js.
+  // B1982: the lists are written over and cut to their length last: emptied first, their memory was thrown away and got anew each picture.
   function list(light,frame,moving=null,standing=true){
     const shadow=light.shadow,cam=shadow.camera
     shadow.updateMatrices(light)
@@ -158,8 +159,7 @@ export function nearCasters(scene){
     const now={at:{x:at.x,y:at.y,z:at.z},way:{x:dx/distance,y:dy/distance,z:dz/distance},distance,
       reach:Math.max(cam.right,-cam.left,cam.top,-cam.bottom),near:cam.near,far:cam.far}
     if(regather(rule,frame,last,now)){gather(frustum);last={...now,frame}}
-    const out=stand.children
-    out.length=0
+    const out=stand.children;let n=0
     // B1982: only for a map that takes what stands still: a change is as good to see then.
     if(standing)for(let i=0;i<watched.length;i++){
       const w=watched[i]
@@ -168,9 +168,9 @@ export function nearCasters(scene){
       if(hits(w.o)){still.push(w.o);watched[i]=watched[watched.length-1];watched.pop();i--}
       else{const s=w.o.boundingSphere;w.s=s;w.x=s?.center.x;w.y=s?.center.y;w.z=s?.center.z;w.r=s?.radius}
     }
-    if(standing)for(let i=0;i<still.length;i++)if(shown(still[i],scene))out.push(still[i])
-    stats.shown=out.length
-    const to=moving||out
+    if(standing)for(let i=0;i<still.length;i++)if(shown(still[i],scene))out[n++]=still[i]
+    stats.shown=n
+    const to=moving||out;let m=moving?0:n
     let movers=0,always=0
     for(const h of holders){
       if(!shown(h.o,scene))continue
@@ -192,9 +192,11 @@ export function nearCasters(scene){
           ballOf.center.setFromMatrixPosition(k.matrixWorld);ballOf.radius=r
           if(!frustum.intersectsSphere(ballOf))continue
         }else always++
-        to.push(k)
+        to[m++]=k
       }
     }
+    if(to.length!==m)to.length=m
+    if(moving&&out.length!==n)out.length=n
     stats.watched=watched.length;stats.still=still.length;stats.holders=holders.length;stats.movers=movers;stats.always=always;stats.listed=out.length
     return stand
   }

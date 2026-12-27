@@ -55,6 +55,7 @@ export function cascades(scene,sun,renderer){
   const draw=own?own.draw:(lights,root,camera)=>render.call(sm,lights,root,camera)
   // The far maps are drawn from this stand-in for the scene, holding only their casters.
   const only={visible:true,layers:new T.Layers(),children:[],traverse:f=>scene.traverse(f)}
+  const mobile={...only,layers:new T.Layers(),children:[]} // B1982: and what moves, for the near map
   const casters=nearOf=nearCasters(scene)
   stats.near.casters=casters.stats
   let found=[],foundAt=-gather,placed=-1
@@ -92,7 +93,6 @@ export function cascades(scene,sun,renderer){
       for(const l of nearList)if(l!==sun)others.push(l)
       if(keep&&parts.length)casting(G.quality,()=>{
         // B1837: what stands still is drawn now and then and kept (shadow-rules.js keptBy), what moves every frame over it.
-        moving.length=0
         // B1982: on the lowest tiers those are drawn every other frame; the map stands as it was in between.
         if(!held.renew&&stats.rest&&rests(G.quality,frame))return
         const stand=casters.list(sun,frame,moving,held.renew),list=stand.children
@@ -100,9 +100,10 @@ export function cascades(scene,sun,renderer){
           if(!kitsCast(G.quality)){let n=0;for(const o of list)if(!o.userData.facadeKit)list[n++]=o;list.length=n}
           inRuns(list);draw([sun],stand,camera)
         }
-        list.length=0;for(const o of moving)casts(o,list) // B1982: only what casts of them
-        inRuns(list)
-        layer.under(sun.shadow.map,held.renew,()=>draw([sun],stand,camera))
+        // B1982: only what casts of them. On a stage of their own: the still ones' list is kept to be written over (nearcast.js).
+        const movers=mobile.children;movers.length=0;for(const o of moving)casts(o,movers)
+        inRuns(movers)
+        layer.under(sun.shadow.map,held.renew,()=>draw([sun],mobile,camera))
       })
       else draw([sun],casters.list(sun,frame),camera)
       if(others.length)draw(others,root,camera)

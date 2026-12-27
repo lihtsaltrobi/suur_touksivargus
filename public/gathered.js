@@ -71,15 +71,16 @@ export function casting(o,list){
 }
 // Puts those that cast in runs of one program (straight-rules.js kind, the sides drawn, whether holes are cut into it): figures
 // and plain things came by turns, each with a change of program. A map has only the nearest depth, whatever comes first.
-const heaps=[]
+const heaps=[],sizes=[] // B1982: written over, not emptied: an emptied list gives its memory away, and gets it anew each picture
 export function inRuns(list){
   if(list.length<3)return list
   for(let i=0;i<list.length;i++){
     const o=list[i],{material:m}=o,k=kind(o)+(m&&!Array.isArray(m)?4*(m.shadowSide??m.side)+(m.alphaTest>0?12:0):0);
-    (heaps[k]??=[]).push(o)
+    if(!heaps[k]){heaps[k]=[];sizes[k]=0}
+    heaps[k][sizes[k]++]=o
   }
   let n=0
-  for(let k=0;k<heaps.length;k++){const h=heaps[k];if(h){for(let i=0;i<h.length;i++)list[n++]=h[i];h.length=0}}
+  for(let k=0;k<heaps.length;k++){const h=heaps[k];if(h){for(let i=0;i<sizes[k];i++)list[n++]=h[i];if(h.length>sizes[k]*2+64)h.length=sizes[k];sizes[k]=0}}
   return list
 }
 // Puts o into three.js's list of the picture as its own search does; e: the numbers of camera.projection × camera.inverse.

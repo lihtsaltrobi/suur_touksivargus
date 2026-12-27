@@ -158,7 +158,7 @@ function pick(camera){
   for(let i=0;i<6;i++){const p=frustum.planes[i];planes[i*4]=p.normal.x;planes[i*4+1]=p.normal.y;planes[i*4+2]=p.normal.z;planes[i*4+3]=p.constant}
   ballsOf()
   const c=camera.matrixWorld.elements
-  out.length=sure.length=0;turn++
+  let n=0;turn++ // (written over, not emptied: nearcast.js)
   for(let i=0;i<all.length;i++){
     const k=what[i]
     if(k===0){const j=i*4;if(outside(balls[j],balls[j+1],balls[j+2],balls[j+3]))continue}
@@ -188,9 +188,11 @@ function pick(camera){
         if(stats.whole&&within(x,y,z,r))how=2
       }else sleep(o,false)
     }
-    if(shown(o,parents[i])){out.push(o);sure.push(how)}
+    if(shown(o,parents[i])){out[n]=o;sure[n++]=how}
   }
-  stats.given=out.length
+  if(out.length!==n)out.length=n
+  if(sure.length!==n)sure.length=n
+  stats.given=n
   return out
 }
 // B1674: three.js's search below one thing, by its own rules, for what the game has.
