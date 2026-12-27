@@ -19,6 +19,7 @@ import {roadClass,GO,stopBack,LINK} from './jams-rules.js'
 import {seen} from './cycle-ways-rules.js'
 import {parkSeen} from './half-parking-rules.js'
 import {mappedAt} from './speeding-rules.js'
+import {late,finish} from './build-steps.js'
 
 export const SIGN={give:0,stop:1,noEntry:2,limit:3,noStop:4,noPark:5,oneway:6,onewayEnd:7,camera:8}
 export const CODE=['221','222','311','361','371','372','550','551','kaamera']
@@ -94,9 +95,13 @@ export function priority(arms){
 // mapped: the map's sign nodes [[x, z, kind]...]; a give way or stop node goes to the arm it lies by within REACH m of a
 // node, and wins over the rules there (also on a main arm, as the map says).
 export const REACH=35
-export function junctionSigns(nodes,lit=[],own=()=>true,mapped=[]){
+export const junctionSigns=(...a)=>finish(junctionSigning(...a))
+// B1982: in steps (build-steps.js): up to 30 ms where the streets are many.
+export function* junctionSigning(nodes,lit=[],own=()=>true,mapped=[]){
   const junctions=[]
+  let n=0
   for(const k of nodes.keys()){
+    if(++n%64===0&&late())yield
     const list=nodes.get(k)
     if(typeof k!=='string'||roads(list).length<3||cars(list).length<2)continue
     const [x,z]=k.split(',').map(Number)
@@ -106,6 +111,7 @@ export function junctionSigns(nodes,lit=[],own=()=>true,mapped=[]){
   const told=new Map()
   for(const [px,pz,kind] of mapped){
     if(kind!==SIGN.give&&kind!==SIGN.stop)continue
+    if(late())yield
     let best=null,bd=REACH
     for(const j of junctions){
       const d=Math.hypot(px-j.x,pz-j.z)
@@ -122,6 +128,7 @@ export function junctionSigns(nodes,lit=[],own=()=>true,mapped=[]){
   const signs=[],rules=[]
   for(const j of junctions){
     if(!own(j.x,j.z))continue
+    if(late())yield
     j.arms??=armsOf(nodes,j.k)
     const {main,minor}=priority(j.arms)
     for(const arm of j.arms){

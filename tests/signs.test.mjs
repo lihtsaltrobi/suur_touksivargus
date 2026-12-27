@@ -199,9 +199,19 @@ test('B977: the junctions with lights (B1190) get no signs, and the art and the 
   assert.equal(lit.length,1)
   assert.equal(junctionSigns(nodes,lit).signs.length,0)
   const art=read('public/road-art.js'),sig=read('public/signals.js'),geo=read('server/geo.mjs'),sp=read('public/speeding.js')
-  assert.ok(art.includes('junctionSigns(streets,[...lit,...crossings.lights],ownTile,t.signs||[])'))
+  assert.ok(art.includes('junctionSigning(streets,[...lit,...crossings.lights],ownTile,t.signs||[])'))
   const first=art.indexOf('=>roadSignArt(t,poles'),lamps=art.indexOf(',roadLamps(t,');assert.ok(first>0&&first<lamps,'before the lamps, which keep clear of them')
   assert.ok(sig.includes('r.holding=signHolds(r,seen,time)'))
   assert.ok(geo.includes('tile.signs=signs')&&geo.includes('layLimits(noisy('))
   assert.ok(sp.includes('mapped:mappedNear(ways,p.x,p.z)'),'the fine reads the same limit')
+})
+test('B1982: the junctions gone through in steps get the same signs',async()=>{
+  const {junctionSigning}=await import('../public/signs-rules.js'),{begin}=await import('../public/build-steps.js'),ways=[]
+  for(let i=0;i<24;i++){
+    const row=[],col=[];for(let k=0;k<24;k++){row.push([k*80,i*80]);col.push([i*80,k*80])}
+    ways.push({line:row,width:i%4?6:12,cls:i%4?'street':'main'},{line:col,width:6,cls:'street'})
+  }
+  const nodes=network(ways),plain=r=>JSON.stringify([r.signs.map(q=>[q.kind,q.osm,q.x,q.z,q.spot(1,.5)]),r.rules.map(q=>[q.kind,q.x,q.z,q.box,q.line,q.points,q.main])])
+  const job=junctionSigning(nodes,[],()=>true,[[1,-12,SIGN.stop]]);let steps=1,r;for(;;){begin();r=job.next();if(r.done)break;steps++}
+  assert.ok(r.value.signs.length>100);assert.ok(steps>1);assert.equal(plain(r.value),plain(junctionSigns(nodes,[],()=>true,[[1,-12,SIGN.stop]])))
 })

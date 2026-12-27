@@ -78,7 +78,7 @@ import {settle as settleLights} from './signal-places-rules.js'
 import {plan as crossingPlan} from './crossings-rules.js'
 import {walkerWays} from './walker-ways-rules.js'
 import {signArt} from './crossing-signs.js'
-import {junctionSigns} from './signs-rules.js'
+import {junctionSigning} from './signs-rules.js'
 import {signPoles,signArt as roadSignArt} from './road-signs.js'
 import {cameraArt} from './speed-camera-art.js' // B1695
 import {hasRadar} from './speed-checks-rules.js'
@@ -183,7 +183,7 @@ function* along(t,street,heightAt,stolen,fallen,walls,watched){
   yield
   // B977: the give way and stop signs of the junctions without lights (signs-rules.js), the map's or by the rules, and
   // where their side road waits for the main road's traffic (signals.js); the signs are put up below, after the posts.
-  const junction=junctionSigns(streets,[...lit,...crossings.lights],ownTile,t.signs||[])
+  const junction=yield* junctionSigning(streets,[...lit,...crossings.lights],ownTile,t.signs||[])
   t.signRules=junction.rules
   for(const r of t.signRules)for(const q of r.points)q.y=terrain(t,q.x,q.z)+.08
   yield
