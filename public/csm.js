@@ -115,6 +115,7 @@ export function cascades(scene,sun,renderer){
       // The cheap map's come with the near map's (nearcast.js); only the full ones, or the fallback, walk the scene.
       if(frame-foundAt>=gather&&(whole||dueList.some(p=>!p.spec.still))){found=collect(scene,Math.min(...parts.map(p=>p.spec.least)));foundAt=frame}
       for(const part of dueList){
+        if(!part.last)continue // redraw() came while an earlier map was drawn: this one's turn is the next frame
         const list=only.children=part.list;list.length=0
         if(part.spec.calm)noted(part.where,part.spec,part.last.at,found)
         // B1982: under WebGPU what stands is chosen once for some drawings of the map (keep-rules.js castDue) and played from recordings.
