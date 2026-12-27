@@ -3,6 +3,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {body,strike,settle,forms,rideForm,yawed,rise,outline,sample,pose,encode,decode,shorten,validWay,validFell,endOf,atRest,limits,size} from '../public/topple-rules.js'
+import {tumbles} from '../public/topple-steps.js'
 import {inside,solid} from '../public/shapes.js'
 import {normalAt} from '../public/crash.js'
 import {validState} from '../server/state.mjs'
@@ -117,4 +118,45 @@ test('cheap: a tumble among a dozen others is some milliseconds, once',()=>{
   for(let i=0;i<5;i++)run()
   const all=Array.from({length:9},run).sort((a,b)=>a-b);assert.ok(all[4]<60,'ms '+all[4])
   console.log('# a bin into eleven cones: '+all[4].toFixed(1)+' ms')
+})
+// B1982: played while it is worked out.
+const row=()=>{const l=[make('bin'),...Array.from({length:6},(_,i)=>make('cone',{at:[(i%3-1)*.5,.17,-2-i*.7]}))];hit(l[0],0,14,.5);return l}
+test('worked out in steps it is the very same tumble, and what is played till then is that way',()=>{
+  const whole=row(),wall=[solid(0,-14,30,.4,6)],r=settle(whole,env(flat,wall))
+  const parts=row(),seen=new Map();let over=null,now=0
+  const all=tumbles({most:8,clock:()=>now++}) // eight steps a picture
+  all.start(parts,env(flat,wall),5,{begin(b,at){assert.equal(at,5);seen.set(b,[]);assert.ok(b.live.rows.length)},end(moved){over=moved}})
+  assert.equal(seen.size,1);assert.equal(over,null)
+  let pictures=0,t=0
+  const shown=()=>{for(const [b,list] of seen)list.push([t,sample(b.live,t,pose()).p.slice()])}
+  for(;all.jobs.length;t+=1/60){
+    pictures++;all.run(5+t);shown()
+    if(all.jobs.length)assert.ok(all.jobs[0].t>=t,'the reckoning is ahead of the picture')
+  }
+  assert.ok(pictures>10,pictures);assert.equal(over.length,r.moved.length);assert.equal(seen.size,over.length)
+  assert.deepEqual(parts.map(b=>b.code),whole.map(b=>b.code))
+  for(;t<limits.time;t+=1/60)shown()
+  for(const [b,list] of seen){
+    assert.equal(b.live.end,b.way.end);assert.deepEqual(b.live.rows.at(-1),b.way.rows.at(-1))
+    // No jump where the shared way takes over: never faster than the tumble itself.
+    const by=l=>Math.max(...l.slice(1).map(([,p],i)=>Math.hypot(...p.map((v,k)=>v-l[i][1][k])))),raw=list.map(([t])=>[t,sample({rows:b.trace,end:99},t,pose()).p.slice()])
+    assert.ok(by(list)<by(raw)*1.6+.02,b.kind+' '+by(list)+' '+by(raw))
+  }
+})
+test('two at once: the later never runs ahead of the one it may meet, and both end',()=>{
+  let now=0;const ended=[],all=tumbles({most:20,clock:()=>now++}),a=row(),bump=make('bin',{at:[0,.42,3]})
+  all.start(a,env(),0,{end:()=>ended.push('a')})
+  for(let i=0;i<3;i++)all.run(0)
+  // The bin of the first one, still on its way, is met by a cart that comes after it.
+  const s=make('bin',{at:[...a[0].p],q:[...a[0].q],way:a[0].live,since:.1});hit(bump,0,20,.5)
+  all.start([bump,s],env(),.1,{end:()=>ended.push('b')})
+  while(all.jobs.length){all.run(.1);if(all.jobs.length===2&&all.jobs[0].bodies.some(b=>b.moving))assert.ok(all.jobs[1].at+all.jobs[1].t<=all.jobs[0].at+all.jobs[0].t+.01)}
+  assert.deepEqual(ended.sort(),['a','b']);assert.ok(bump.way)
+})
+test('a picture gets one end or one new body at most, and never a step more than its share',()=>{
+  let now=0,ends=0;const all=tumbles({most:4,clock:()=>now++})
+  for(let i=0;i<3;i++){const b=make('cone');hit(b,0,6,i/3);all.start([b],env(),0,{end:()=>ends++})}
+  while(all.jobs.length){const was=ends,took=all.run(0);assert.ok(ends-was<=1);assert.ok(took<=5,'steps '+took)}
+  assert.equal(ends,3)
+  all.start([make('cone')],env(),0,{end:l=>assert.equal(l.length,0)});assert.equal(all.jobs.length,0)
 })

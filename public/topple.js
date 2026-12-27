@@ -1,19 +1,24 @@
 // B1997: what stands or lies about and may tumble when something hits it: the things of the street (things.js) and the parked
 // scooters and bicycles (rides.js). Each of them tells here what it has near a place; settle() of topple-rules.js works
-// out the tumble once, on the page that saw the hit, and `done` of each body that moved plays and shares its way.
+// out the tumble once, on the page that saw the hit: `begin` of each body that starts to move plays its way while it is worked
+// out (B1982: topple-steps.js), and `done`, a moment later, shares it.
 import {settle,limits,body,strike,forms} from './topple-rules.js'
+import {tumbles} from './topple-steps.js'
 import {inside} from './city.js'
 import {normalAt} from './crash.js'
-import {G,town,onUi,testApi} from './game.js'
+import {G,town,onFrame,onUi,testApi,seldom} from './game.js'
 
 const sources=[],most=24
-// fill(list,x,z,far): puts the bodies within far metres of x,z that can be met into list; each has done(code,way) and skips:
-// the solids that stand for it among the walls.
+// fill(list,x,z,far): puts the bodies within far metres of x,z that can be met into list; each has begin(way,at), done() and ref:
+// whatever its solids among the walls stand for.
 export const meetable=fill=>sources.push(fill)
-export const last={ms:0,steps:0,moved:0,time:0}
-// Sends the moving bodies off; not: the thing or ride they come from, whose own solids are gone. Calls done() of every body moved.
-export function tumble(moving,not=null,keys){
-  if(!moving.length)return []
+export const last={ms:0,first:0,longest:0,steps:0,moved:0,time:0}
+const all=tumbles()
+const go=onFrame(205.5,()=>{if(!all.jobs.length)return seldom;last.longest=Math.max(last.longest,all.run(G.elapsed))})
+// Sends the moving bodies off; not: the thing or ride they come from, whose own solids are gone. others: whether what they
+// push moves too on this page. Calls then() with every body moved when all is known.
+export function tumble(moving,not,then,{keys,others=true}={}){
+  if(!moving.length)return then([])
   const began=performance.now(),[x,,z]=moving[0].p,far=limits.reach+2,met=[]
   for(const fill of sources)fill(met,x,z,far)
   const near=met.filter(b=>b.ref!==not&&!moving.some(o=>o===b||o.ref?.ride&&o.ref.ride===b.ref?.ride))
@@ -25,9 +30,12 @@ export function tumble(moving,not=null,keys){
     if(b.h<low||b.thing&&own.has(b.thing))continue
     if(b.line?b.minX<x+far&&b.maxX>x-far&&b.minZ<z+far&&b.maxZ>z-far:Math.abs(b.x-x)<far+b.w+b.d&&Math.abs(b.z-z)<far+b.w+b.d)walls.push(b)
   }
-  const r=settle([...moving,...near],{height:(x,z,y)=>town.height(x,z,y),walls,inside,normalAt,keys})
-  Object.assign(last,{ms:performance.now()-began,steps:r.steps,moved:r.moved.length,time:r.time})
-  return r.moved
+  last.longest=0
+  all.start([...moving,...near],{height:(x,z,y)=>town.height(x,z,y),walls,inside,normalAt,keys},G.elapsed,{
+    begin(b,at){if(others||moving.includes(b))b.begin(b.live,at)},
+    end(moved,job){Object.assign(last,{ms:job.ms,steps:job.n,moved:moved.length,time:job.t});then(others?moved:moved.filter(b=>moving.includes(b)))}
+  })
+  last.first=performance.now()-began;go()
 }
 // The first tumbles of a page would take ten times as long as later ones, until the browser has compiled them, in the very
 // moment of the hit: so a few that nobody sees are worked out, one a frame behind the loading screen (B1674: in play each
@@ -36,7 +44,9 @@ let warm=8,next=8
 onUi(142,()=>{
   if(!warm||G.begun&&G.elapsed<next||!town.tiles.size)return
   warm--;next=G.elapsed+.5
-  const at=i=>[0,forms.cone.com,-i*.4],all=[0,1,2,3].map(i=>body({kind:'cone',form:forms.cone,at:at(i)}))
-  strike(all[0],warm*.1,6,.3,0,warm/8);settle(all,{height:()=>0,inside,normalAt})
+  const at=i=>[0,forms.cone.com,-i*.4],cones=[0,1,2,3].map(i=>body({kind:'cone',form:forms.cone,at:at(i)}))
+  strike(cones[0],warm*.1,6,.3,0,warm/8)
+  const env={height:()=>0,inside,normalAt}
+  if(G.begun){all.start(cones,env,G.elapsed);go()}else settle(cones,env)
 })
-testApi({topple:{last,get warm(){return warm}}})
+testApi({topple:{last,jobs:all.jobs,get warm(){return warm}}})

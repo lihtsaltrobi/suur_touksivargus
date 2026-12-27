@@ -11,6 +11,7 @@
 // a few times a step (Erin Catto, "Iterative Dynamics with Temporal Coherence", GDC 2005); own code.
 import {things,hulls} from './thing-rules.js'
 import {masses} from './mass-rules.js'
+import {finish} from './build-steps.js'
 
 const g=9.81
 // rub: friction on the ground, bounce: the share of the speed that comes back off it at walking pace (less at speed, it dents).
@@ -143,8 +144,12 @@ export function groundOf(height,y0,cell=.3){
 // ---- The tumble. bodies: those struck (moving) and those that may be met. height(x,z,y), walls: solids that may be near,
 // inside(b,x,z,r) and normalAt(b,x,z) of shapes.js and crash.js. Answers the bodies that moved, each with its `way` (decoded) and
 // `code` (the string), and the counts for the checks.
+// B1982: settling() is the same in steps, for a page that plays it while it is worked out (topple.js): each step answers how
+// far it is (s), and until its end the `trace` of a body is its way so far. Between two steps nothing is kept in the
+// scratch below, so several may go on at once.
 const pool=[]
-export function settle(bodies,{height,walls=[],inside,normalAt,keys=limits.keys}){
+export const settle=(bodies,env)=>finish(settling(bodies,env))
+export function* settling(bodies,{height,walls=[],inside,normalAt,keys=limits.keys}){
   const first=bodies.find(b=>b.moving);if(!first)return {moved:[],steps:0}
   const ground=groundOf(height,first.p[1]+.5),posts=[],fences=[]
   for(const b of walls)(!b.line&&Math.max(b.w,b.d)<.7?posts:fences).push(b)
@@ -236,8 +241,9 @@ export function settle(bodies,{height,walls=[],inside,normalAt,keys=limits.keys}
     b.near=fences.filter(has);b.posts=posts.filter(has)
   }
   for(const b of bodies)note(b,0)
+  yield 0
   let noted=0
-  while(active&&t<limits.time){
+  const turn=()=>{
     const fast=bodies.reduce((m,b)=>b.moving?Math.max(m,b.v[0]**2+b.v[1]**2+b.v[2]**2):m,0),h=fast>100?step/2:step
     used=0
     for(const b of bodies)if(b.moving){
@@ -292,6 +298,7 @@ export function settle(bodies,{height,walls=[],inside,normalAt,keys=limits.keys}
       if(b.moving&&b.still>.2){b.moving=false;b.way=null;b.ended=t;active--}
     }
   }
+  while(active&&t<limits.time){turn();yield t}
   const moved=[]
   for(const b of bodies)if(b.woke){
     if(b.moving){note(b,t);b.moving=false}
@@ -299,7 +306,8 @@ export function settle(bodies,{height,walls=[],inside,normalAt,keys=limits.keys}
     const k=b.trace.length-1,last=b.trace[k];let low=Infinity
     for(const [x,y,z] of b.points){const m=b.m,q=ground(b.p[0]+m[0]*x+m[1]*y+m[2]*z,b.p[2]+m[6]*x+m[7]*y+m[8]*z);low=Math.min(low,b.p[1]+m[3]*x+m[4]*y+m[5]*z-q.h)}
     if(low>-.2&&low<.12)last[2]-=low
-    b.code=encode(shorten(b.trace,keys),home(b));b.way=decode(b.code,home(b));moved.push(b)
+    const few=yield* shortening(b.trace,keys,t)
+    b.code=encode(few,home(b));b.way=decode(b.code,home(b));moved.push(b)
   }
   return {moved,steps,time:t}
 }
@@ -332,7 +340,8 @@ function between(a,b,t,air,out){
   const x=u*a[4]+v*sign*b[4],y=u*a[5]+v*sign*b[5],z=u*a[6]+v*sign*b[6],w=u*a[7]+v*sign*b[7],l=1/Math.hypot(x,y,z,w)
   out.q[0]=x*l;out.q[1]=y*l;out.q[2]=z*l;out.q[3]=w*l
 }
-export function shorten(rows,most=limits.keys){
+export const shorten=(rows,most)=>finish(shortening(rows,most))
+function* shortening(rows,most=limits.keys,t=0){
   for(let loose=.02;;loose*=1.45){
     const out=[[...rows[0].slice(0,8),0,0]];let i=0
     while(i<rows.length-1){
@@ -350,6 +359,7 @@ export function shorten(rows,most=limits.keys){
       }
       let hit=0;for(let k=i+1;k<=j;k++)hit=Math.max(hit,k===j?rows[k][9]:rows[k][9]>2?rows[k][9]:0)
       out.push([...rows[j].slice(0,8),air,hit]);i=j
+      yield t
     }
     if(out.length<=most||loose>3)return out.length<=most?out:[...out.slice(0,most-1),out.at(-1)]
   }

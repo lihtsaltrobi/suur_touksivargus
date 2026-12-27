@@ -168,25 +168,28 @@ function fly(q){
   while(bodies.length>most){const i=bodies.findIndex(b=>b!==held);dispose(bodies[i].g);bodies.splice(i,1)}
   return made
 }
-// B1997: the solid of a body as it is now, for a tumble. Its done() plays the way and tells it to the others.
+// B1997: the solid of a body as it is now, for a tumble. B1982: begin() plays its way while that is worked out, done() tells
+// it to the others.
 const solidOf=(b,moving={})=>{
   const s=solidBody({kind:b.q.kind,kg:things[b.q.kind].kg/b.count,form:b.form,at:b.g.position.toArray(),q:b.g.quaternion.toArray(),way:b.rest?null:b.way,since:G.elapsed-b.since,group:b.q,ref:b.q,...moving})
-  s.done=()=>{play(b,s.way,s.code);told.push(b)}
+  s.begin=(way,at)=>play(b,way,b.code,at)
+  // Hit again meanwhile: that tumble tells where it ends.
+  s.done=()=>{if(b.way===s.live){b.code=s.code;told.push(b)}else b.code??=s.code}
   return s
 }
-function play(b,way,code){b.way=way;b.code=code;b.since=G.elapsed;b.seen=0;b.rest=false}
+function play(b,way,code,at=G.elapsed){b.way=way;b.code=code;b.since=at;b.seen=Math.max(0,G.elapsed-at);b.rest=false}
 // Bodies whose ways are not told yet (told), and standing things a tumble knocked over (fresh).
 const told=[],fresh=[]
 // The blow that broke it sends its pieces off: a bumper meets it half a metre up, low things at half their height; whoever
 // only leans on it or kicks it pushes high, so it falls over.
-function launch(made,q,angle,speed,own=true){
+function launch(made,q,angle,speed,own=true,then){
   const moving=made.map(b=>{
     const luck=chance(q.x,q.z,b.n),tall=b.start.y-q.y+b.size.y,high=speed<5?Math.min(1.1,tall*.8):Math.min(.5,tall*.5),s=solidOf(b)
     // The pieces of a bench part a little on their way.
     const part=b.count>1?(chance(q.x,q.z,b.n+40)-.5)*.9:0
     return strike(s,angle+part,speed*(b.count>1?.7+.5*chance(q.x,q.z,b.n+20):1),b.count>1?s.p[1]-q.y+(luck-.5)*b.size.y:high,q.y,luck)
   })
-  for(const s of tumble(moving,q,keysFor(made.length)))if(own||moving.includes(s))s.done()
+  tumble(moving,q,moved=>{for(const s of moved)s.done();then?.()},{keys:keysFor(made.length),others:own})
 }
 // Ten pieces of a shelter go into one message (server/msg/hits.mjs takes 2 KB): the more pieces, the fewer poses of each.
 const keysFor=n=>Math.max(4,Math.min(limits.keys,Math.floor(1500/n/poseSize)))
@@ -198,7 +201,11 @@ meetable((list,x,z,far)=>{
     for(const q of t.things){
       const form=forms[q.kind];if(!form||q.was||Math.hypot(q.x-x,q.z-z)>far)continue
       const m=masses[q.kind],s=solidBody({kind:q.kind,form,at:[q.x,q.y+form.com,q.z],q:yawed(turnedAs(q)),free:!m.fixed,holds:m.strength*whole(q),ref:q})
-      s.done=()=>fresh.push([q,s]);list.push(s)
+      s.begin=(way,at)=>{
+        const f={k:q.kind,x:round(q.x),z:round(q.z),a:round(Math.atan2(-s.v[0],-s.v[2])||0),v:1.5}
+        if(smash({...f,live:way,at}))s.fresh=f // else it broke in another way meanwhile
+      }
+      s.done=()=>{if(s.fresh){for(const b of q.made||[])b.code??=s.code;fresh.push([q,s])}};list.push(s)
     }
   }
 })
@@ -224,30 +231,33 @@ const find=(kind,x,z)=>{
 }
 // The thing at this place breaks, for everyone. Wherever it is not drawn yet it is at least remembered.
 // B1200: old, from the room state: it broke a while ago, so it is only gone (or lies there, if near); h: lifted.
-function smash({k,x,z,a,v,h,until,way,end},old=false,own=false){
+// B1982: live, at: of a tumble still being worked out. Answers whether it broke now.
+function smash({k,x,z,a,v,h,until,way,end,live,at},old=false,own=false){
   if(broken.some(b=>same(b,k,x,z)))return
   const q=find(k,x,z)
   broken.push({kind:k,x,z,until:until??net.now()/1000+mended})
-  if(!q||q.was)return
+  if(!q||q.was)return true
   const d=distance(q)
-  if(h){hide(q);return d<24&&sound.thud(2-d*.1)}
+  if(h){hide(q);if(d<24)sound.thud(2-d*.1);return true}
   if(d<sight){
     const made=fly(q)
     // B1997: as the page that hit it says; without its word (an older page) by this page's own reckoning.
     const ways=way||end&&Array.from({length:end.length/poseSize},(_,i)=>end.slice(i*poseSize,(i+1)*poseSize))
-    if(ways?.length===made.length)made.forEach((b,i)=>play(b,(old?atRest:decode)(ways[i],q),ways[i]))
-    else if(!own){hide(q);launch(made,q,a,v,false);told.length=0}
+    if(live&&made.length===1)play(made[0],live,undefined,at)
+    else if(ways?.length===made.length)made.forEach((b,i)=>play(b,(old?atRest:decode)(ways[i],q),ways[i]))
+    else if(!own){hide(q);launch(made,q,a,v,false,()=>told.length=0)}
     // Seen long after: it lies where it came to rest.
     if(old)for(const b of made)b.since=-1e9
     else scatter(q,a,v)
     q.made=made
   }
   hide(q)
-  if(old)return
+  if(old)return true
   const {made,glass}=things[k]
   if(made==='metal'||made==='tin')sound.clang(d*.8,q)
   if(glass)sound.shatter(d*.8,q)
   if(d<24)sound.thud(Math.min(9,3+v*.3)-d*.3)
+  return true
 }
 // Called by drive() when the player's vehicle touches a thing; answers what the crash does (mass-rules.js impact).
 // It stands and stops the vehicle, which takes the blow, or it breaks and flies off. The engine of a car that stands
@@ -272,8 +282,9 @@ const round=n=>Math.round(n*100)/100
 export function fell(q,angle,speed,h=false,quiet=false){
   const e={k:q.kind,x:round(q.x),z:round(q.z),a:round(angle),v:h?0:round(Math.max(speed,1.5)),...h&&{h:true}}
   const been=broken.length;smash(e,false,!h)
-  if(!h&&broken.length>been&&q.was&&q.made)launch(q.made,q,angle,e.v)
-  tell(e,q)
+  // B1982: told when its way is known, some pictures later.
+  if(!h&&broken.length>been&&q.was&&q.made)launch(q.made,q,angle,e.v,true,()=>tell(e,q))
+  else tell(e,q)
   if(!quiet)on.broke?.(q,e)
 }
 const waysOf=q=>{const l=q.made;return l?.length&&l.every(b=>b.code)?l.map(b=>b.code):null}
@@ -282,8 +293,7 @@ export function tell(e,q){
   const events=[],own=new Set()
   if(e){const way=waysOf(q);events.push({broke:way?{...e,way}:e});own.add(q);share(e)}
   for(const [o,s] of fresh.splice(0)){
-    const a=round(Math.atan2(-s.v[0],-s.v[2])||0),f={k:o.kind,x:round(o.x),z:round(o.z),a,v:1.5}
-    smash({...f,way:[s.code]});events.push({broke:{...f,way:[s.code]}});own.add(o);share(f)
+    events.push({broke:{...s.fresh,way:[s.code]}});own.add(o);share(s.fresh)
   }
   const lay=new Set(told.splice(0).filter(b=>!own.has(b.q))),pushed=[...lay].map(b=>[b.q.kind,round(b.q.x),round(b.q.z),b.n,b.code])
   for(let i=0;i<pushed.length;i+=5)events.push({pushed:pushed.slice(i,i+5)})

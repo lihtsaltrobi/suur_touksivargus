@@ -40,7 +40,7 @@ import {G,onFrame,onEvent,onSetup,scene,ask,onPrompt,p,w,net,town,outside,camera
 import {fuelBlast} from './weapons-play.js'
 import {knock,tell} from './things.js'
 import {tumble,meetable} from './topple.js' // B1997
-import {body as solidBody,strike,rideForm,yawed,rise,decode,sample,pose,limits as fall} from './topple-rules.js'
+import {body as solidBody,strike,rideForm,yawed,rise,encode,decode,sample,pose,limits as fall} from './topple-rules.js'
 import {WRECKED} from './hud-rules.js'
 import {hulls,firm} from './thing-rules.js'
 import {masses} from './mass-rules.js'
@@ -133,7 +133,7 @@ export function objects(){
       if(cycleParts[v.type])thin(o,o.position.distanceTo(camera.position)) // B1822: the plain one from afar
       if(wheelSpots[v.type])mud(o,v.type,v.dirt) // B891: a parked car keeps its slush
       o.rotation.set(depth?depth*.24:roadPitch(v.type,v.x,v.z,v.a,floor),v.a,depth?o.rotation.z:roadRoll(v.type,v.x,v.z,v.a,floor)+(v.wear===3?.103:0),'YXZ') // B1142, a wreck keeps its slump
-      if(v.fell&&!depth)lay(o,v);else o.lies=null // B1997
+      if((v.fell||falling.has(v.id))&&!depth)lay(o,v);else o.lies=null // B1997
     }
     for(const t of town.tiles.values())for(const v of t.rides)if(!taken.has(v.id)){taken.add(v.id);place(v)}
     for(const v of shared)place(v)
@@ -168,23 +168,30 @@ export function bump(v,o,angle,rolled=false){
   sound.thud(Math.min(6,1+o.away*.25))
   return true
 }
-// A parked light one as a solid, standing or lying. Its done() puts its way on its entry.
+// A parked light one as a solid, standing or lying. Its done() puts its way on its entry; till that is known it falls by
+// `falling` (B1982).
+const falling=new Map() // id → {way: still growing, at, from: since when by the clocks of the page and of the server, hard: the blows before this one}
 const light=v=>!enclosed(v.type)&&!!hulls[v.type]
-function solidRide(v,blow=1.5,more={}){
-  const form=rideForm(v.type),r=v.fell&&laid(v),since=r?(net.now()-(playing.get(v.id)?.from??0))/1000:9,on=r&&since<r.way.end // it falls still
+function solidRide(v,blow=1.5,more={},thrown=false){
+  const form=rideForm(v.type),live=falling.get(v.id),r=live||v.fell&&laid(v),since=live?G.elapsed-live.at:r?(net.now()-(playing.get(v.id)?.from??0))/1000:9,on=r&&since<r.way.end // it falls still
   if(on)sample(r.way,since,still)
   const q=on?still.q:r?r.q:yawed(v.a||0),at=on?still.p:[v.x,floor(v.x,v.z)+.09+(r?rise(form.points,q):form.com),v.z]
   const b=solidBody({kind:v.type,kg:masses[v.type].kg,made:'body',form,at,q,reach:fall.ride,...on&&{way:r.way,since},...more})
   const from=b.p.map(n=>Math.round(n*1000)/1000)
   b.ref={x:from[0],y:from[1],z:from[2],ride:v}
-  b.fields=hard=>{
-    const end=b.way.rows.at(-1)
-    return {wear:crashWear(v.wear||0,hard,firm(v.type)),x:round(end[1]),z:round(end[3]),a:round(noseOf(end.slice(4,8),v.a||0)),fell:{at:Math.round(net.now()),from,way:b.code}}
+  b.begin=(way,at)=>{
+    falling.set(v.id,{way,at,from:Math.round(net.now()-(G.elapsed-at)*1000),hard:falling.get(v.id)?.hard||[]})
+    if(!thrown)knocked.set(v.id,{t:at,time:fall.time+.3})
   }
-  b.done=(hard=blow)=>{
-    const mine=b.fields(hard)
-    knocked.set(v.id,{t:G.elapsed,time:b.way.end+.3})
-    shoving.set(v.id,{fell:mine.fell,mine,due:G.elapsed,tries:3});playing.set(v.id,{at:mine.fell.at,from:net.now()});glide(v)
+  b.done=(hard=blow,wait=0)=>{
+    const f=falling.get(v.id);if(!f)return
+    if(f.way!==b.live)return f.hard.push(hard) // hit again meanwhile: that tumble tells where it ends
+    falling.delete(v.id)
+    const now=G.rides.find(o=>o.id===v.id)||v,end=b.way.rows.at(-1),at=f.from+1 // later than the leaning one of dropped()
+    const wear=[...f.hard,hard].reduce((n,h)=>crashWear(n,h,firm(v.type)),now.wear||0)
+    const mine={wear,x:round(end[1]),z:round(end[3]),a:round(noseOf(end.slice(4,8),v.a||0)),fell:{at,from,way:b.code}}
+    if(!thrown)knocked.set(v.id,{t:f.at,time:b.way.end+.3})
+    shoving.set(v.id,{fell:mine.fell,mine,due:G.elapsed+wait,tries:3});playing.set(v.id,{at,from:net.now()-(G.elapsed-f.at)*1000});glide(now)
   }
   return b
 }
@@ -192,21 +199,25 @@ const round=n=>Math.round(n*1000)/1000
 // Where the nose points, of one that lies: its heading from above.
 function noseOf([x,y,z,w],was){const dx=-2*(x*z+y*w),dz=2*(x*x+y*y)-1;return Math.hypot(dx,dz)<.2?was:Math.atan2(-dx,-dz)}
 function topple(moving,blow){
-  for(const b of tumble(moving))b.done(moving.includes(b)?blow:undefined)
-  tell()
+  tumble(moving,null,moved=>{for(const b of moved)b.done(moving.includes(b)?blow:undefined);tell()})
 }
 meetable((list,x,z,far)=>{
   if(!w.game)for(const v of G.rides)if(light(v)&&!v.deck&&v.id!==G.rideId&&Math.hypot(v.x-x,v.z-z)<far)list.push(solidRide(v))
 })
 // B1997: a scooter whose rider was thrown off goes on without them, falls over to the side it leaned to, and lies there.
+// B1982: into the room state it goes leaning as it was ridden, and how it fell follows once that is known and the player is off.
+let drop=null // {off: the player no longer has it, end: tells the way}
 function dropped(v){
   const h=p.hurl,speed=Math.min(fall.speed,h?.speed??Math.abs(p.speed||0))*.6,a=h?.a??p.a,side=p.lean>0||!p.lean&&Math.random()<.5?1:-1
   // As it leaned: its heading, rolled by the lean.
   const form=rideForm(v.type),l=(p.lean||0)/2,y=yawed(v.a),q=[y[1]*Math.sin(l),y[1]*Math.cos(l),y[3]*Math.sin(l),y[3]*Math.cos(l)]
-  const b=solidRide(v,0,{q,at:[v.x,floor(v.x,v.z)+.09+rise(form.points,q),v.z],moving:true,v:[-Math.sin(a)*speed,.4,-Math.cos(a)*speed],w:[-Math.sin(v.a)*side*-2.2,side*.6,-Math.cos(v.a)*side*-2.2]})
-  for(const o of tumble([b],b.ref))if(o!==b)o.done()
-  tell()
-  Object.assign(v,b.fields(0));playing.set(v.id,{at:v.fell.at,from:net.now()})
+  const b=solidRide(v,0,{q,at:[v.x,floor(v.x,v.z)+.09+rise(form.points,q),v.z],moving:true,v:[-Math.sin(a)*speed,.4,-Math.cos(a)*speed],w:[-Math.sin(v.a)*side*-2.2,side*.6,-Math.cos(v.a)*side*-2.2]},true)
+  const d=drop={off:false,end:null},now=Math.round(net.now())
+  v.fell={at:now,from:[b.ref.x,b.ref.y,b.ref.z],way:encode([[0,...b.p,...b.q,0,0]],b.ref)};playing.set(v.id,{at:now,from:now})
+  tumble([b],b.ref,moved=>{
+    for(const o of moved)if(o!==b)o.done()
+    tell();d.end=()=>b.done(0,.1);if(d.off)d.end()
+  })
 }
 // How a lying one is turned and how high its weight lies, from its way; kept by the entry's own object.
 const lying=new WeakMap(),still=pose(),turnedBy=new T.Quaternion(),middle=new T.Vector3()
@@ -217,7 +228,7 @@ function laid(v){
 }
 // Draws the ride v as it falls or lies: after its fall it lies where the entry says, wherever it was pushed since.
 function lay(o,v){
-  const r=laid(v),form=rideForm(v.type),q=playing.get(v.id),t=q?.at===v.fell.at?(net.now()-q.from)/1000:9
+  const live=falling.get(v.id),r=live||laid(v),form=rideForm(v.type),q=playing.get(v.id),t=live?G.elapsed-live.at:q?.at===v.fell.at?(net.now()-q.from)/1000:9
   let at,turn
   if(t<r.way.end){sample(r.way,t,still);at=still.p;turn=still.q}
   else{turn=r.q;at=r.p;if(Math.hypot(v.x-at[0],v.z-at[2])>.05)at=[v.x,floor(v.x,v.z)+.09+rise(form.points,turn),v.z]}
@@ -320,6 +331,7 @@ export function dismount(crash=false,water=false){
   if(deck)v.deck=deck
   if(crash&&!water&&!deck&&!w.game&&light(v))dropped(v)
   const leave=()=>{
+    if(drop){drop.off=true;drop.end?.();drop=null}
     if(thanks)deed('careful')
     if(thanks)toast('Aitäh, et jätsid tee vabaks! · Markus Villig (mängus)')
     unseat()
@@ -329,7 +341,7 @@ export function dismount(crash=false,water=false){
     if(spot){p.x=spot.x;p.z=spot.z}
     if(crash)G.push=fling(p,p.fall=net.now(),G.walls.concat(G.props))||G.push
   }
-  net.change({['ride:'+G.rideId]:v},leave,()=>{sinking=false;toast('Praegu ei saa väljuda · proovi uuesti')})
+  net.change({['ride:'+G.rideId]:v},leave,()=>{sinking=false;if(drop){falling.delete(v.id);drop=null}toast('Praegu ei saa väljuda · proovi uuesti')})
 }
 onDismount(dismount)
 // The train to any station (ui.train lists them). B1889: the slopes are reached by road or their local bus (ski-access.js).
