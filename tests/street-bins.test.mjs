@@ -42,8 +42,8 @@ test('a pad under each standing thing: dark at its foot, faded out round it', ()
     assert.ok(far<=Math.hypot(p.w/2+PADS.fade,p.d/2+PADS.fade)+1e-9)
   }
 })
-test('road-art.js puts them up last and lays the pads in one mesh a tile', () => {
-  const r=read('road-art.js');assert.ok(r.includes('streetBins(t,inside)')&&r.includes('contactPads(t)'))
+test('street-side.js puts them up last and lays the pads in one mesh a tile', () => {
+  const r=read('street-side.js');assert.ok(r.includes('streetBins(t,inside)')&&r.includes('contactPads(t)'))
   assert.ok(r.indexOf('streetBins(t,inside)')>r.indexOf('yield* posters('))
   const c=read('contact-pads.js');assert.ok(c.includes('polygonOffsetUnits:decal')&&c.includes('depthWrite:false')&&(c.match(/new T\.Mesh\(/g)||[]).length===1)
 })

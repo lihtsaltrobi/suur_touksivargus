@@ -378,6 +378,10 @@ const paintedToo=shine(new T.MeshStandardMaterial({vertexColors:true,flatShading
 // none on a wheel or a wiper: one program less to wait for as a car is hit.
 export const turned=(material,lamps=false)=>material===painted||material.userData.sheet&&!lamps?paintedToo:material
 const back=new T.Matrix4(),whole=new T.Matrix4()
+// B1982: the numbers of a figure in the making are 1.4 MB for a car, used for some milliseconds: they are written into the same
+// lists again, or the many cars and walkers of a drive fill the memory with them. Several figures may be in the making at once.
+const spare=[]
+const scratch=n=>{const i=spare.findIndex(l=>l.length>=n);return i<0?new Float64Array(Math.max(n,60000)):spare.splice(i,1)[0]}
 export const bakedGeometry=parts=>finish(baking(parts))
 // B1982: in steps (build-steps.js) for a figure that is not needed at once (person-art.js walkerSteps). The parts stay as they are meanwhile.
 export function* baking(parts){
@@ -400,7 +404,7 @@ export function* baking(parts){
     })
     ends.push(total)
   }
-  const coords=new Float64Array(total*3),colors=new Float64Array(total*3)
+  const n=total*3,coords=scratch(n),colors=scratch(n)
   // One part's corners, in a function of its own: in the steps themselves every number became an object.
   const lay=q=>{
     const {m,mat:e,from,count}=q,{index,attributes:{position}}=m.geometry,{r,g,b}=m.material.color,kind=m.userData.shine||0,{hold,moves,matrixOf}=m.userData
@@ -422,9 +426,10 @@ export function* baking(parts){
   for(let i=0;i<list.length;i++){if(late())yield;lay(list[i])}
   if(parts.length<2)cabinCorners(coords,colors,panes) // B1245
   if(late())yield
-  const geo=new T.BufferGeometry(),at=new Float32Array(coords)
+  const geo=new T.BufferGeometry(),at=new Float32Array(coords.subarray(0,n)),tints=new Float32Array(colors.subarray(0,n))
+  spare.push(coords,colors);if(spare.length>6)spare.splice(0,2)
   geo.setAttribute('position',new T.BufferAttribute(at,3))
-  geo.setAttribute('color',new T.BufferAttribute(new Float32Array(colors),3));geo.setAttribute('normal',new T.BufferAttribute(flat(at),3))
+  geo.setAttribute('color',new T.BufferAttribute(tints,3));geo.setAttribute('normal',new T.BufferAttribute(flat(at),3))
   if(lamps)geo.userData.lamps=true
   if(pieces.length)geo.userData.pieces=pieces.map(({group,...piece})=>piece)
   if(parts.length>1){
