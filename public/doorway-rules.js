@@ -4,6 +4,7 @@
 import {bays,interior,W} from './bus-cabin-rules.js'
 import {cabins} from './buswalk-rules.js'
 import {shapes} from './transit-kinds-rules.js'
+import {late,finish} from './build-steps.js'
 
 // One polygon cut by a plane: the points on the side where sign*(p[axis]-at) is positive (or zero).
 function half(poly,axis,at,sign){
@@ -19,10 +20,12 @@ function half(poly,axis,at,sign){
 // panes: the side walls' faces that look inwards go too (between low and high from the middle, above y), so from the
 // doorway one looks out through the windows opposite. axis: the one across the vehicle, 0 or 2.
 // spare: a colour (three numbers) whose faces stay whole (B1821: the wheel wells).
-export function cut(at,tint,boxes,panes=null,axis=0,spare=null){
+export const cut=(...a)=>finish(cutting(...a))
+export function* cutting(at,tint,boxes,panes=null,axis=0,spare=null){ // B1982: in steps
   const kept=[],colour=[]
   const put=(poly,t)=>{for(let i=2;i<poly.length;i++)for(const p of [poly[0],poly[i-1],poly[i]]){kept.push(...p);colour.push(tint[t],tint[t+1],tint[t+2])}}
   for(let t=0;t<at.length;t+=9){
+    if(t%1152===0&&late())yield
     const tri=[0,3,6].map(i=>[at[t+i],at[t+i+1],at[t+i+2]])
     if(panes&&inward(tri,panes,axis))continue
     if(spare?.every((v,k)=>Math.abs(tint[t+k]-v)<1e-4)||boxes.every(({low,high})=>[0,1,2].some(k=>tri.every(p=>p[k]<=low[k])||tri.every(p=>p[k]>=high[k])))){

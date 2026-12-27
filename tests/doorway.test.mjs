@@ -54,3 +54,17 @@ test('cutting a box out of a wall keeps the area outside it',()=>{
   assert.ok(Math.abs(area(at)-6)<1e-9);assert.equal(at.length,tint.length)
   assert.equal(cut(wall,Array(18).fill(.5),[{low:[2,0,0],high:[3,1,1]}]).at.length,18)
 })
+test('B1982: the open shape made ahead in steps is the one made when it is asked for',async()=>{
+  const T=await import('../public/vendor/three.module.min.js'),{opened,doorsOn,ahead}=await import('../public/doorway.js'),{busDoors}=await import('../public/doorway-rules.js')
+  const body=()=>{const g=new T.BoxGeometry(2.5,3,12,6,12,60).toNonIndexed();g.translate(0,1.6,0);g.setAttribute('color',new T.Float32BufferAttribute(g.attributes.position.array.map((v,i)=>i%7/7),3));return g}
+  const plan=()=>busDoors(1,0),atOnce=opened('test-at-once',body(),plan)
+  const mesh=new T.Mesh(body()),shut=mesh.geometry,doors=doorsOn(mesh,'test-ahead',plan)
+  for(let i=0;i<2000;i++)ahead()
+  assert.equal(mesh.geometry,shut,'made, not shown')
+  doors(true);const steps=mesh.geometry
+  for(const k of ['position','color','normal'])assert.deepEqual(steps.attributes[k].array,atOnce.attributes[k].array)
+  doors(false);assert.equal(mesh.geometry,shut)
+  // Asked for in the middle of its making: the rest at once.
+  const other=new T.Mesh(body()),late=doorsOn(other,'test-middle',plan);ahead();late(true)
+  assert.deepEqual(other.geometry.attributes.position.array,atOnce.attributes.position.array)
+})

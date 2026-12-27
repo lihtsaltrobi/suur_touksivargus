@@ -2,7 +2,8 @@
 // and the inside seen through them, all in one, so a standing vehicle is no draw more than a driving one. Made when
 // doors of that kind first open and shared by all.
 import * as T from './vendor/three.module.min.js'
-import {cut} from './doorway-rules.js'
+import {cutting} from './doorway-rules.js'
+import {begin,late,finish} from './build-steps.js'
 import {ROOM,LIT} from './car-shine-rules.js'
 import {split} from './pieces.js'
 
@@ -13,15 +14,24 @@ const P=new T.Vector3(),K=new T.Color(),turn=new T.Matrix3(),m=new T.Matrix4(),q
 // it had the tail lamps' kind, which since B1772 darkens what is not a lens.
 export const shade=(ny,y,floor,ceil)=>.8+.3*Math.max(0,ny)-.15*Math.max(0,-ny)+.2*Math.max(0,Math.min(1,(y-floor)/(ceil-floor)))
 export function opened(key,shut,plan){
-  if(made.has(key))return made.get(key)
+  if(!made.has(key)){finish(jobs.get(key)||opening(key,shut,plan));jobs.delete(key)}
+  return made.get(key)
+}
+// B1982: the first of a kind to open its doors held a picture up for some 25 ms. Now the shape is begun when the first
+// one of its kind is made, far off, a step a picture (ahead()); whoever needs it sooner has the rest at once.
+const jobs=new Map()
+export function ahead(){for(const [key,job] of jobs){begin();if(job.next().done)jobs.delete(key);return}}
+function* opening(key,shut,plan){
   const flat=shut.index?shut.toNonIndexed():shut,{holes,parts,panes,floor,ceil,axis=0,spare}=plan(),whole=flat.attributes.position.array,colour=flat.attributes.color.array
   // B1821: the wheels go along whole and first, so that near by they are still told apart from the body (parts.js).
   const own=shut.userData.pieces||[],at=[],tint=[],rest=[[],[]],pieces=[];let done=0
   const body=to=>{for(let i=done*3;i<to*3;i++){rest[0].push(whole[i]);rest[1].push(colour[i])}done=to}
   for(const q of own){body(q.from);pieces.push({...q,from:at.length/3});for(let i=q.from*3;i<(q.from+q.count)*3;i++){at.push(whole[i]);tint.push(colour[i])}done=q.from+q.count}
   body(whole.length/3)
-  const left=cut(rest[0],rest[1],holes,panes,axis,spare);for(const v of left.at)at.push(v);for(const v of left.tint)tint.push(v)
+  yield
+  const left=yield* cutting(rest[0],rest[1],holes,panes,axis,spare);for(const v of left.at)at.push(v);for(const v of left.tint)tint.push(v)
   for(const o of parts){
+    if(late())yield
     const {position,normal}=(o.s==='tube'?tube:cube).attributes
     m.compose(P.set(o.x,o.y,o.z),q.setFromEuler(e.set(o.rx||0,o.ry||0,o.rz||0,'YXZ')),new T.Vector3(o.w,o.h,o.d));turn.getNormalMatrix(m);K.set(o.c)
     for(let i=0;i<position.count;i+=3){
@@ -33,10 +43,12 @@ export function opened(key,shut,plan){
       }
     }
   }
+  yield
   const geo=new T.BufferGeometry()
   geo.setAttribute('position',new T.Float32BufferAttribute(at,3));geo.setAttribute('color',new T.Float32BufferAttribute(tint,3))
   if(pieces.length)geo.userData.pieces=pieces
   if(shut.userData.lamps)geo.userData.lamps=true
+  yield
   geo.computeVertexNormals();geo.computeBoundingSphere();made.set(key,geo);return geo
 }
 // B1821: another shape for a mesh that parts.js may have parted into its body and its wheels near by: then only the body
@@ -49,7 +61,8 @@ export function reshape(mesh,geo){
 // far: the plainer shapes for afar (transit-model.js); .distance(d) picks one, with some way between coming and going.
 export const steps=[75,170],shutFrom=130
 export function doorsOn(mesh,key,plan,far=[]){
-  const shut=mesh.geometry;let open=false,lod=0,wide=true
+  const shut=mesh.geometry;if(!made.has(key)&&!jobs.has(key))jobs.set(key,opening(key,shut,plan))
+  let open=false,lod=0,wide=true
   const show=()=>reshape(mesh,open&&wide?opened(key,shut,plan):far[lod-1]||shut)
   const doors=on=>{if(on!==open){open=on;show()}}
   doors.distance=d=>{

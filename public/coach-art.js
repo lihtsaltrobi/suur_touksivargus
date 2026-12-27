@@ -92,7 +92,15 @@ function flake(ctx,x,y,s,flip){
 }
 const emblems={Kiirtigu:snail,Rannakajakas:gull,Idatuul:wind,'Valge Daam':lady,Sarvekiir:horns,Viisuratas:tunes,Suusabuss:flake}
 export const emblem=(ctx,o,x,y,s,flip=false)=>emblems[o.company](ctx,x,y,s,flip)
+// B1982: one picture for a company's side, shared by its coaches: writing it took some 15 ms for each new coach.
+const liveries=new Map()
 function livery(g,side,o){
+  let map=liveries.get(o)?.[side]
+  if(!map){map=liveryMap(side,o);liveries.set(o,{...liveries.get(o),[side]:map})}
+  const m=new T.Mesh(new T.PlaneGeometry(6.4,1),new T.MeshBasicMaterial({map,transparent:true}))
+  m.userData.own=m.userData.sharedMap=true;m.position.set(side*1.292,1.2,.6);m.rotation.y=side*Math.PI/2;g.add(m)
+}
+function liveryMap(side,o){
   const c=document.createElement('canvas');c.width=1024;c.height=160
   const ctx=c.getContext('2d'),flip=side<0
   // On the right side the front is to the viewer's right; on the left it is to their left.
@@ -102,8 +110,7 @@ function livery(g,side,o){
   ctx.fillStyle=hex(o.stripe);ctx.font='700 30px DM, Arial'
   ctx.fillText(o.via,flip?264:756,132)
   const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
-  const m=new T.Mesh(new T.PlaneGeometry(6.4,1),new T.MeshBasicMaterial({map,transparent:true}))
-  m.userData.own=true;m.position.set(side*1.292,1.2,.6);m.rotation.y=side*Math.PI/2;g.add(m)
+  return map
 }
 // The destination display over the windscreen and on the back.
 function display(g,text,z,a){

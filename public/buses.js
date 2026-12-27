@@ -22,7 +22,7 @@ import {dress,wave} from './flags-art.js'
 import {shelterFeet,FOOT} from './contact-rules.js'
 import {place} from './street-model.js' // B1825
 import {late} from './build-steps.js'
-import {doorsOn} from './doorway.js'
+import {doorsOn,ahead} from './doorway.js'
 import {busDoors} from './doorway-rules.js'
 
 // Bus, trolleybus and tram models face -z with the body centred on the origin.
@@ -166,7 +166,7 @@ const long3=[-3.6,0,3.6],short2=[-2.4,2.4] // where the van sized pieces stand a
 export function fleet(root,heightAt,wires,railAt=heightAt,tramAt=heightAt,ground=()=>0){
   const net={stops:[],routes:[]},live=[]
   fetch('/transit').then(r=>r.json()).then(d=>{net.stops=d.stops;net.routes=lines(d.routes);for(const i in d.busLanes||{}){const r=net.routes[i];if(r)r.lanes=d.busLanes[i].map(([a,b,s])=>[r.moved?.(a)??a,r.moved?.(b)??b,s])}}).catch(()=>{})
-  let near=[],seen=null,nextLook=0,now=0,guest=null,nextVisit=0,meX,meZ,odd=false,made=0
+  let near=[],seen=null,nextLook=0,now=0,guest=null,nextVisit=0,meX,meZ,odd=false,made=0,due=[]
   function make(r,dep){
     const body=bodyOf(r,dep),k=r.company?{...kinds[body],name:r.company}:kinds[body],g=group(root),parts=[] // B1404: the operator's name on the ticket
     for(let i=0;i<k.sections;i++)parts.push(k.build?k.build(g,r.ref,r.to,i):coach(g,body,r.ref,r.to,i===0,i===k.sections-1))
@@ -200,10 +200,11 @@ export function fleet(root,heightAt,wires,railAt=heightAt,tramAt=heightAt,ground
       if(g<380)found.push({r,dep,g})
     }
     found.sort((a,b)=>a.g-b.g)
-    const keep=new Set()
+    const keep=new Set(),first=!live.length
+    due=[]
     for(const {r,dep} of found.slice(0,fleetFor(G.quality))){ // B1543: by the tier
       const id=vehicleId(r,dep);keep.add(id)
-      if(!live.some(v=>v.id===id))sync(make(r,dep))
+      if(!live.some(v=>v.id===id)){if(first)sync(make(r,dep));else due.push({id,r,dep})} // B1982: later on one a picture (update())
     }
     for(let i=live.length-1;i>=0;i--){
       const v=live[i]
@@ -275,6 +276,8 @@ export function fleet(root,heightAt,wires,railAt=heightAt,tramAt=heightAt,ground
       const was=now;now=this.clock?.()??time;meX=px;meZ=pz;odd=!odd
       const dt=Math.max(0,Math.min(.1,now-was))
       if(net.routes.length&&(now>=nextLook||now<nextLook-5)){nextLook=now+1;look(px,pz)}
+      const next=due.shift();if(next&&!live.some(v=>v.id===next.id))sync(make(next.r,next.dep))
+      else ahead()
       for(let i=live.length-1;i>=0;i--){
         const v=live[i]
         if(halves&&v.go&&(v.seat&1)===+odd&&!v.rider&&v!==G.passenger&&!(Math.abs(v.x-px)<60&&Math.abs(v.z-pz)<60)){for(const o of v.go)carry(o,dt);continue}
