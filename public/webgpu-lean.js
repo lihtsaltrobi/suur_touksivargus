@@ -90,7 +90,7 @@ export function groups(backend,places,common=()=>false){
     for(const b of group.bindings){
       if(!b.isUniformBuffer||!(b.isUniformsGroup?!b.uniforms.some(whole):common(b)))continue
       const d=backend.get(b);if(d.buffer)continue
-      const s=places.take(b.byteLength,b,group.name==='render'||!b.isUniformsGroup?READ:STAND);if(!s)continue
+      const s=places.take(b.byteLength,b,group.name==='render'?READ:STAND);if(!s)continue
       d.slot=s;d.buffer=s.gpu;places.put(s,b.buffer);stats.settled++
     }
   }

@@ -306,6 +306,12 @@ export function install(W,renderer){
     // one's picture. Once that tile was unloaded its texture was gone and the whole frame came out black.
     getUpdateType(){return NodeUpdateType.OBJECT}
   }
+  // B1982: an array of the material's own (the sizes of the rooms behind a wall's windows).
+  class OwnArray extends UniformArrayNode{
+    constructor(name,value,type){super(value,type);this.of=name}
+    update({material}){this.array=(material._patch??patchOf(material)).uniforms[this.of].value;super.update()}
+    getUpdateType(){return NodeUpdateType.OBJECT}
+  }
   // B1676: WebGL reads a picture that was given back as black; WebGPU refuses the whole frame.
   const gone=t=>(t.isRenderTargetTexture===true||t.isDepthTexture===true&&!t.compareFunction)&&!renderer._textures.has(t)
   const blank=new T.Texture(),sharedNodes=new WeakMap()
@@ -315,7 +321,7 @@ export function install(W,renderer){
     const lacks=patch.text?.whole&&!patch.uniforms[name],w=lacks?nothing[type]:patch.uniforms[name],array=/^(\w+)\[/.exec(type)
     if(!w)throw new Error('no uniform '+name)
     const kind=w.value?.isColor?'color':type,key=lacks?w:patch.shared[name]
-    if(!key)return /^sampler2D/.test(type)?new OwnTexture(name,w.value??blank):new Own(name,w.value,kind)
+    if(!key)return /^sampler2D/.test(type)?new OwnTexture(name,w.value??blank):array?new OwnArray(name,w.value,array[1]):new Own(name,w.value,kind)
     let node=sharedNodes.get(key)
     if(!node)sharedNodes.set(key,node=/^sampler2D/.test(type)?new SharedTexture(w):array?new SharedArray(w,array[1]):new Shared(w,kind,name))
     else if(node.known&&!node.known.includes(name)){node.known.push(name);renderer.commons?.also(node,name)}
@@ -580,7 +586,7 @@ export function install(W,renderer){
   const depth=depthFirst(renderer.backend,{phone:!!globalThis.matchMedia?.('(pointer:coarse)').matches})
   draws(renderer);renderer.loose=loosen(renderer)
   renderer.standing=(city,keep=null)=>{
-    const places=slots(renderer.backend.device),lean=renderer.lean={places,groups:groups(renderer.backend,places,b=>common.owns(b.nodeUniform))}
+    const places=slots(renderer.backend.device),lean=renderer.lean={places,groups:groups(renderer.backend,places,b=>common.owns(b.nodeUniform)||b.nodeUniform instanceof OwnArray)}
     renderer.depthFirst=depth;renderer.bundles=bundles(renderer,city,{commons:common,depth,lean,keep,plain:T.Object3D.prototype,packed:g=>g.packedAt!==count(g)?-1:refit(g)?1:0})
   }
   const makeBuilder=renderer.backend.createNodeBuilder,tidy=b=>{b.vertexShader=plainNames(b.vertexShader).replace(/(?<!@invariant )@builtin\(\s*position\s*\)/,'@invariant @builtin( position )');b.fragmentShader=plainNames(b.fragmentShader)}
@@ -922,6 +928,14 @@ export function install(W,renderer){
       shades.set(depth,s);patchOf(s)
     }
     return s
+  }
+  // B1982: a shadow reads its thing's picture only for where that cuts holes. three.js has it read for the alpha alone too, which goes
+  // nowhere, by a node of each material's own: every house had a program for its shadow put together, 2 to 12 ms, and a picture bound.
+  const shadowNodes=renderer._getShadowNodes
+  renderer._getShadowNodes=function(m){
+    const q=shadowNodes.call(this,m)
+    if(q.colorNode!==null&&!(m.alphaTest>0)&&!m.colorNode&&!m.castShadowNode)q.colorNode=null
+    return q
   }
   // WebGLRenderer draws the far sides of a one-sided mesh into the shadow map, so its lit sides do not shade themselves;
   // WebGPURenderer draws the near ones unless the material says otherwise. Said once per material, before its program.

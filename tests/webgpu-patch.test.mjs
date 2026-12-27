@@ -275,6 +275,22 @@ test('the ground is not sent anew in every picture for a number of its own that 
   assert.match(read('winter.js'),/uStone=\{value:[^}]*,still:true\}/)
   assert.match(read('webgpu-patch.js'),/refresh:Object\.keys\(uniforms\)\.some\(n=>!shared\[n\]&&!uniforms\[n\]\.still/)
 })
+test('B1982: every house wall with the same text shares its program, in the picture and in the maps of the sun',async()=>{
+  const {glowing}=await import('../public/lit-windows.js'),look={live:true,margin:0}
+  const row=[1,0,0,1],room=k=>({room:[k,1,1.4,1.2],glass:[0,1,.2,.7]})
+  const wall=k=>glowing(new T.MeshStandardMaterial({map:new T.Texture()}),new T.Texture(),[row],[room(k)],-1,look),run=m=>{const s={uniforms:{},vertexShader:T.ShaderLib.standard.vertexShader,fragmentShader:T.ShaderLib.standard.fragmentShader};m.onBeforeCompile(s);return s}
+  const a=run(wall(1)),b=run(wall(2));assert.equal(a.fragmentShader,b.fragmentShader);assert.equal(a.vertexShader,b.vertexShader)
+  // What differs between them, and only that, is marked as the material's own: all else must be the same object for both.
+  for(const n in a.uniforms){const same=a.uniforms[n]===b.uniforms[n];assert.equal(!!a.uniforms[n].still,!same,n)}
+  assert.ok(a.uniforms.uPanes.still&&a.uniforms.uRoomA.still&&a.uniforms.uRoomB.still);assert.equal(b.uniforms.uRoomA.value[0].x,2)
+  const src=readFileSync(new URL('../public/webgpu-patch.js',import.meta.url),'utf8'),three=readFileSync(new URL('../public/vendor/three.webgpu.min.js',import.meta.url),'utf8')
+  // An array of a material's own is read for each thing from its material, as a number and a picture are.
+  assert.match(src,/class OwnArray extends UniformArrayNode\{[^]*?update\(\{material\}\)[^]*?getUpdateType\(\)\{return NodeUpdateType\.OBJECT\}/)
+  assert.match(three,/class \w+ extends \w+\{static get type\(\)\{return"UniformArrayNode"\}[^]*?update\(\)\{const\{array:e,value:t\}=this/)
+  // three.js gives the shadow of all that has a picture a node of its own, whether its alpha cuts holes or not.
+  assert.match(three,/_getShadowNodes\(e\)\{const t=e\.version;[^]*?s&&\(r=r\.mul\(\w+\("map","texture",e\)\.a\)\)[^]*?r=\{version:t,colorNode:o,depthNode:u,positionNode:a\}/)
+  assert.match(src,/if\(q\.colorNode!==null&&!\(m\.alphaTest>0\)&&!m\.colorNode&&!m\.castShadowNode\)q\.colorNode=null/)
+})
 test('B1982: of places written with their ranges only those go to the card, of others the whole',async()=>{
   const {following}=await import('../public/webgpu-patch.js'),{sendUsed}=await import('../public/effect-view.js')
   const a=new T.InstancedBufferAttribute(new Float32Array(16*8),16),b=following(new T.InstancedInterleavedBuffer(a.array,16,1),a)

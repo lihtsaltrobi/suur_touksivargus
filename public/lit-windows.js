@@ -49,11 +49,13 @@ const f=v=>(+v).toFixed(3)
 export function glowing(material,mask,rows,roomRows=null,cloth=-1,look={}){
   const before=material.onBeforeCompile,key=material.customProgramCacheKey(),n=rows.length
   const room=roomRows?roomGlsl(roomRows,look):{head:'',body:'vec3 roomGlow=vec3(1.);float roomPainted=dot(diffuseColor.rgb,vec3(.3,.59,.11));'}
-  const vec=list=>({value:list.map(v=>new T.Vector4(...v))}),sizes=roomRows&&look.live?{uRoomA:vec(roomRows.map(r=>r.room)),uRoomB:vec(roomRows.map(r=>r.glass))}:null
+  // still: these are the material's own and never others, so all walls with the same text share a program (webgpu-patch.js): each new
+  // house had its own put together, word for word the same as the last one's.
+  const vec=list=>({value:list.map(v=>new T.Vector4(...v)),still:true}),sizes=roomRows&&look.live?{uRoomA:vec(roomRows.map(r=>r.room)),uRoomB:vec(roomRows.map(r=>r.glass))}:null
   const table=`const vec4 uWindowRows[${n}]=vec4[${n}](${rows.map(r=>`vec4(${f(r[0])},${f(r[1])},${f(r[2])},${f(r[3]??1)})`).join(',')});`
   material.onBeforeCompile=function(s,renderer){
     before.call(this,s,renderer)
-    Object.assign(s.uniforms,cityMirror,{uPanes:{value:mask},uHome:windows.home,uShop:windows.shop,uOffice:windows.office,uCutN:cuts.n,uCutA:cuts.a,uCutB:cuts.b,uRoomsOn:rooms.on},sizes)
+    Object.assign(s.uniforms,cityMirror,{uPanes:{value:mask,still:true},uHome:windows.home,uShop:windows.shop,uOffice:windows.office,uCutN:cuts.n,uCutA:cuts.a,uCutB:cuts.b,uRoomsOn:rooms.on},sizes)
     s.vertexShader='attribute float room;varying float vRoom;varying vec3 vCut;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvRoom=room;\n#ifdef USE_INSTANCING\nvCut=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;\n#else\nvCut=(modelMatrix*vec4(transformed,1.)).xyz;\n#endif')
     s.fragmentShader=cityShader+`uniform sampler2D uPanes;uniform float uHome;uniform float uShop;uniform float uOffice;varying float vRoom;
       ${table}
