@@ -570,10 +570,10 @@ export function install(W,renderer){
     const places=slots(renderer.backend.device),lean=renderer.lean={places,groups:groups(renderer.backend,places)}
     renderer.depthFirst=depth;renderer.bundles=bundles(renderer,city,{commons:common,depth,lean,plain:T.Object3D.prototype,packed:g=>g.packedAt!==count(g)?-1:refit(g)?1:0})
   }
-  const makeBuilder=renderer.backend.createNodeBuilder
+  const makeBuilder=renderer.backend.createNodeBuilder,tidy=b=>{b.vertexShader=plainNames(b.vertexShader).replace(/(?<!@invariant )@builtin\(\s*position\s*\)/,'@invariant @builtin( position )');b.fragmentShader=plainNames(b.fragmentShader)}
   renderer.backend.createNodeBuilder=function(...of){
     const b=common.join(makeBuilder.apply(this,of)),build=b.build
-    b.build=function(...how){const r=build.apply(this,how);this.vertexShader=plainNames(this.vertexShader).replace(/(?<!@invariant )@builtin\(\s*position\s*\)/,'@invariant @builtin( position )');this.fragmentShader=plainNames(this.fragmentShader);return r}
+    b.build=function(...how){const r=build.apply(this,how);tidy(this);return r}
     return b
   }
   // B1674: what the text of a program does not depend on is no reason to put it together again (10 ms each, in the frame that
@@ -635,6 +635,81 @@ export function install(W,renderer){
       return all
     }
     return q.nodeBuilderState=own
+  }
+  // B1982: three.js's NodeBuilder.build() in parts, for a thing that can wait for its program (gpu-patient.js): whole it takes 10 to 40 ms
+  // of the picture that first draws the thing. What a part leaves is all in the builder, so other programs may be made in between.
+  // The two long ones (a material's whole surface: StackNode.build() and flowNode() of three.js) by what they consist of.
+  function* stack(b,n,stage){
+    const text=stage==='generate',type=text?n.getNodeType(b):null,flow=b.flow,own={code:''}
+    if(text)b.flow=own
+    let outer=TSL.getCurrentStack()
+    const enter=()=>{outer=TSL.getCurrentStack();TSL.setCurrentStack(n)},leave=()=>TSL.setCurrentStack(outer)
+    b.setActiveStack(n)
+    const list=[...n.nodes],first=list.length
+    for(let i=0;i<=list.length;i++){
+      // What came into it meanwhile comes after the rest, as there; what comes with that is left.
+      if(i===first)for(const q of n.nodes)if(!list.includes(q))list.push(q)
+      const c=list[i];if(!c||c.isVarNode&&c.isIntent(b)&&c.isAssign(b)!==true)continue
+      enter()
+      try{
+        n._currentNode=c
+        if(stage==='setup')c.build(b)
+        else if(!text)c.build(b,n)
+        else{
+          const made=b.getDataFromNode(c,'any').stages?.[b.shaderStage]
+          if(!(c.isVarNode&&made?.length===1&&made[0]?.isStackNode))c.build(b,'void')
+        }
+      }finally{n._currentNode=null;leave()}
+      yield
+    }
+    enter()
+    try{const r=text?n.outputNode.build(b,type):n.outputNode.build(b);if(text)own.result=r}finally{leave();b.removeActiveStack(n)}
+    if(text){b.flow=flow;b.flowsData.set(n,own)}
+  }
+  function* parts(b){
+    renderer.library.fromMaterial(b.material).build(b);yield
+    for(const stage of ['setup','analyze','generate']){
+      b.setBuildStage(stage)
+      if(b.context.vertex?.isNode)b.flowNodeFromShaderStage('vertex',b.context.vertex)
+      for(const shade of ['fragment','vertex','compute'])for(const n of b.flowNodes[shade]){
+        b.setBuildStage(stage);b.setShaderStage(shade)
+        if(n.isStackNode&&n.hasOutput)yield* stack(b,n,stage)
+        else if(stage==='generate')b.flowNode(n);else n.build(b)
+        yield
+      }
+    }
+    b.setBuildStage(null);b.setShaderStage(null);b.buildCode();b.buildUpdateNodes();tidy(b)
+  }
+  const begun=new Map(),whole=new Set(),JOBS=48 // programs in the making, by key; those that failed in parts and are left to three.js
+  // As getForRender() of three.js makes one.
+  function start(o){
+    const {object,scene}=o,b=renderer.backend.createNodeBuilder(object,renderer)
+    Object.assign(b,{scene,material:o.material,camera:o.camera,lightsNode:o.lightsNode,environmentNode:builds.getEnvironmentNode(scene),fogNode:builds.getFogNode(scene),clippingContext:o.clippingContext})
+    b.context.material=o.material
+    return {b,object,geometry:object.geometry,material:object.material,takes:object.receiveShadow,matrices:object.instanceMatrix,tints:object.instanceColor,run:parts(b)}
+  }
+  const same=(j,o)=>j.geometry===o.geometry&&j.material===o.material&&j.takes===o.receiveShadow&&j.matrices===o.instanceMatrix&&j.tints===o.instanceColor
+  // Goes on with the text of this thing's program until the clock says `until`. True: it is there, or three.js has to make it.
+  builds.advance=function(o,until){
+    const key=this.getForRenderCacheKey(o)
+    if(this.get(o).nodeBuilderState!==undefined||this.nodeBuilderCache.has(key)||whole.has(key)||renderer.getOutputRenderTarget()?.multiview)return true
+    let j=begun.get(key)
+    if(j&&!same(j,j.object)&&++j.again>2){begun.delete(key);whole.add(key);return true} // one that changes all the time would never get it
+    if(!j||!same(j,j.object)){
+      const again=j?.again??0
+      if(j)begun.delete(key)
+      else if(begun.size>=JOBS)begun.delete(begun.keys().next().value)
+      begun.set(key,j=start(o));j.again=again
+    }else{begun.delete(key);begun.set(key,j)} // the one not asked for the longest goes first
+    const lean=j.object.isSkinnedMesh?roomy(j.object.skeleton):null
+    try{
+      while(!j.run.next().done)if(performance.now()>=until)return false
+      const state=this._createNodeBuilderState(j.b)
+      this.nodeBuilderCache.set(key,state)
+      if(alike(j.object))makers.set(state,{instanceMatrix:j.matrices,instanceColor:j.tints})
+    }catch(e){whole.add(key);console.warn('B1982 a program in parts:',e)}finally{lean?.()}
+    begun.delete(key)
+    return true
   }
   // three.js's instancing with the matrix within reach and without its colour (the patches' vColor has that).
   class Instances extends InstanceNode{

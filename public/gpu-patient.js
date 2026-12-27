@@ -37,9 +37,18 @@ export function gpuPatient(renderer,scene,shadows,stats){
   const direct=renderer._renderObjectDirect
   let at=-1,spent=0,due=false
   // Whether three.js has the text of this thing's program already.
-  const written=(object,m,scene,camera,lights,clipping,id)=>{
-    const nodes=renderer._nodes,o=renderer._objects.get(object,m,scene,camera,lights,renderer._currentRenderContext,clipping,id)
+  const renderOf=(object,m,scene,camera,lights,clipping,id)=>renderer._objects.get(object,m,scene,camera,lights,renderer._currentRenderContext,clipping,id)
+  const written=(...of)=>{
+    const nodes=renderer._nodes,o=renderOf(...of)
     return nodes.get(o).nodeBuilderState!==undefined||nodes.nodeBuilderCache.has(nodes.getForRenderCacheKey(o))
+  }
+  // Left for a later picture: a shadow out of its map, a thing with the material it had or, a road and the ground, with the stand-in.
+  function wait(o,before){
+    stats.later=(stats.later||0)+1
+    if(pass(o)===2){if(!due){due=true;setTimeout(()=>{due=false;shadows()})}return}
+    if(before)return again(o,before)
+    const plain=hasStandIn(o.material)?standIn(o.material,renderer.info.frame):null
+    if(plain)again(o,plain)
   }
   renderer._renderObjectDirect=function(object,m,from,camera,lights,group,clipping,id){
     if(standing||!patience.on||!city({scene:from}))return direct.call(this,object,m,from,camera,lights,group,clipping,id)
@@ -47,11 +56,13 @@ export function gpuPatient(renderer,scene,shadows,stats){
     if(seen&&!before&&!moves(o))return direct.call(this,object,m,from,camera,lights,group,clipping,id)
     const {frame}=renderer.info;if(frame!==at){at=frame;spent=0}
     // (A shadow whose text is there costs little, and leaving it out has the kept maps drawn anew.)
-    if(spent>=FIRST&&(!seen&&pass(o)===1||!written(object,m,from,camera,lights,clipping,id))){
-      stats.later=(stats.later||0)+1
-      if(pass(o)===2){if(!due){due=true;setTimeout(()=>{due=false;shadows()})}}
-      else if(before)again(o,before)
-      return
+    if(spent>=FIRST&&(!seen&&pass(o)===1||!written(object,m,from,camera,lights,clipping,id)))return wait(o,before)
+    // B1982: the text of a picture's program is made in parts over several pictures, not in the one that wants it: that took 10 to 40 ms.
+    // A shadow's is short, and each picture it waits has its map drawn anew.
+    if(renderer._nodes.advance&&pass(o)===1&&!written(object,m,from,camera,lights,clipping,id)){
+      const t=performance.now(),there=renderer._nodes.advance(renderOf(object,m,from,camera,lights,clipping,id),t+FIRST-spent)
+      spent+=performance.now()-t
+      if(!there||spent>=FIRST)return wait(o,before)
     }
     const t=performance.now()
     try{return direct.call(this,object,m,from,camera,lights,group,clipping,id)}finally{spent+=performance.now()-t}

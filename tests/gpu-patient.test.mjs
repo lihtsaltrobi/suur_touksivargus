@@ -117,3 +117,18 @@ test('a frame spends only so long on what it draws for the first time; the rest 
   // A shadow that was put off has the kept maps drawn again.
   show({object:{},material:own()},sun,{isShadowStage:true});assert.equal(shadows,0);await new Promise(r=>setTimeout(r,5));assert.equal(shadows,1)
 })
+test('the text of a program is made in parts; meanwhile the thing keeps what it had, and a road its stand-in',async()=>{
+  const built=new Set(),drawn=[],data=new Map(),info={frame:1},parts=new Map()
+  const direct=(object,material,from,camera)=>{assert.ok(built.has(material),'drawn before its text was there');drawn.push([object,material]);renderer.backend.draw({object,material,scene:from,camera,pipeline:'p'},info)}
+  const renderer={info,backend:{get(k){if(!data.has(k))data.set(k,{pipeline:'now'});return data.get(k)},createRenderPipeline(){},draw(){}},_renderObjectDirect:direct,_handleObjectFunction:direct,
+    _objects:{get:(object,material)=>({material})},_nodes:{get:()=>({}),nodeBuilderCache:built,getForRenderCacheKey:o=>o.material,
+      advance({material:m},until){assert.ok(until>performance.now()-1);const n=(parts.get(m)||0)+1;parts.set(m,n);if(n<3)return false;built.add(m);return true}}}
+  const stats={};(await load()).gpuPatient(renderer,scene,()=>{},stats)
+  const show=o=>renderer._handleObjectFunction(o.object,o.material,scene,view,null,null,null,undefined)
+  const one={object:{},material:own()}
+  for(let i=0;i<3;i++){assert.equal(drawn.length,0);show(one);info.frame++}
+  assert.deepEqual(drawn.map(q=>q[1]),[one.material])
+  const faded={object:one.object,material:own()}
+  for(let i=0;i<3;i++){show(faded);info.frame++}
+  assert.deepEqual(drawn.slice(1).map(q=>q[1]),[one.material,one.material,faded.material])
+})
