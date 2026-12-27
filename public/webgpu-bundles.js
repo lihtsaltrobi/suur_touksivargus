@@ -189,12 +189,17 @@ export function bundles(renderer,scene,{commons,plain,packed=()=>-1,depth=null,l
   function update(o){nodes.updateBefore(o);renderer._geometries.updateForRender(o);nodes.updateForRender(o);renderer._bindings.updateForRender(o);nodes.updateAfter(o)}
   // B1982: what all things of a program read in a map (its camera, the wind), without the thing's own: the first of each program had all of
   // its own searched and sent along with it, 13 things in every picture.
-  const common=new WeakMap()
+  // What they read lies with the movers' places (webgpu-lean.js): the map moves along in a drive, and some 25 blocks a picture were each
+  // sent by themselves.
+  const common=new WeakMap(),beside=new WeakSet()
   function share(o){
     const {updateNodes:all}=o.getNodeBuilderState(),at=nodes.getNodeFrameForRender(o),of=o.getBindings()
     let list=common.get(all);if(!list||list.of!==all.length){common.set(all,list=all.filter(n=>n.getUpdateType()!=='object'));list.of=all.length}
     for(const n of list)at.updateNode(n)
-    for(const g of of)if(g.name==='render')renderer._bindings._update(g,of)
+    for(const g of of)if(g.name==='render'){
+      if(lean&&!beside.has(g)){beside.add(g);const own=g.bindings.filter(b=>b.isUniformsGroup&&backend.get(b).buffer);if(own.length)lean.groups.adopt(o,own.map(b=>[b,b]))}
+      renderer._bindings._update(g,of)
+    }
     stats.shared++
   }
   // stamp(), and what it cannot see: bones, and corners packed together.

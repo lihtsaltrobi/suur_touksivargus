@@ -37,7 +37,7 @@ test('a recording is made of what has been there for some frames, and holds whil
   a.bundle=null;assert.ok(go([d],away));assert.equal(cell.bundle,null)
 })
 // A renderer of the few parts that the module touches: what it draws, and by which way, is written down.
-function stage(){
+function stage(more={}){
   const log=[],data=new WeakMap(),get=o=>{let d=data.get(o);if(!d)data.set(o,d={});return d},scene={fogNode:null,overrideMaterial:null},ctx={}
   const pass={executeBundles:l=>{for(const b of l)log.push(...b.map(n=>'played '+n))}};let tape=null;get(ctx).currentPass=pass
   const monitor={renderId:0},objects=new Map(),dirty=new Set(),frame={renderId:0,updateNode:n=>sent.push(n.name)},none=()=>{},sent=[],updateNodes=[{name:'eye of the map',getUpdateType:()=>'render'},{name:'own',getUpdateType:()=>'object'}]
@@ -49,7 +49,7 @@ function stage(){
     _nodes:{needsRefresh:o=>{const first=monitor.renderId!==frame.renderId;monitor.renderId=frame.renderId;return dirty.delete(o.object)||first},getNodeFrameForRender:()=>frame,updateBefore:none,updateForRender:none,updateAfter:none},_geometries:{updateForRender:none},_bindings:{updateForRender:none,_update:g=>sent.push(g.name)},
     _renderObjects(list,camera,from){for(const {object,material} of list){let o=objects.get(object);if(!o){objects.set(object,o={object,material,scene:from,context:ctx,pipeline:{},getMonitor:()=>monitor,getNodeBuilderState:()=>({updateNodes}),getBindings:()=>object.blocks??[]});get(o.pipeline).pipeline={}}this._nodes.needsRefresh(o);this.backend.draw(o,this.info)}}
   }
-  const commons={epoch:0,calm:()=>true},stats=bundles(renderer,scene,{commons,plain:T.Object3D.prototype,packed:g=>g.written?(g.written=0,1):0}),g=new T.BoxGeometry(),m=new T.MeshBasicMaterial();g.computeBoundingSphere()
+  const commons={epoch:0,calm:()=>true},stats=bundles(renderer,scene,{commons,plain:T.Object3D.prototype,packed:g=>g.written?(g.written=0,1):0,...more}),g=new T.BoxGeometry(),m=new T.MeshBasicMaterial();g.computeBoundingSphere()
   const eye=new T.PerspectiveCamera(60,1,1,1000);eye.position.z=50;eye.updateMatrixWorld()
   const thing=(name,x=0)=>{const o=new T.Mesh(g,m);o.name=name;o.position.x=x;o.updateMatrixWorld();return o}
   const draw=things=>{log.length=0;renderer._renderObjects(things.map(object=>({object,geometry:object.geometry,material:object.material,groupOrder:0,renderOrder:object.renderOrder,group:null})),eye,scene,null,null);return [...log]}
@@ -172,6 +172,15 @@ test('B1982: once a map what its things share is sent, and nothing of the first 
   dirty.add(a);let n=0;while(dirty.has(a)&&n<TURNS+1){map();n++}assert.ok(n<=TURNS);assert.equal(whole,1)
   // A mover first of all: the same.
   list.reverse();car.position.x+=1;car.updateMatrixWorld();map();assert.equal(sent.filter(x=>x==='render').length,1)
+})
+test('B1982: what the things of a program share in a map is laid beside the movers\' places, once',()=>{
+  const moved=[],lean={groups:{adopt(o,of){moved.push([o.object.name,of.length]);lean.set(o.getBindings().find(g=>g.bindings.includes(of[0][0])))}},places:{}},{thing,renderer,stats,frame,eye}=stage({lean}),sun={isShadowStage:true},of=new Map()
+  const render={name:'render',bindings:[{isUniformsGroup:true},{isSampledTexture:true}]},all=['a','b','c'].map(n=>thing(n)),{backend}=renderer,get=backend.get
+  backend.get=q=>q===render.bindings[0]?{buffer:{}}:q===render?of.get(q)??of.set(q,{group:'its own'}).get(q):get.call(backend,q);lean.set=g=>{backend.get(g).group='beside'}
+  for(const o of all){o.castShadow=true;o.blocks=[render,{name:'object',bindings:[]}]}
+  const list=all.map(object=>({object,geometry:object.geometry,material:object.material,groupOrder:0,renderOrder:0,group:null}))
+  for(let i=0;i<60;i++){frame.renderId++;renderer._renderObjects(list,eye,sun,null,null)}
+  assert.equal(moved.length,1);assert.equal(moved[0][1],1,'its numbers, not its pictures');assert.equal(of.get(render).group,'beside');assert.ok(stats.castPlayed>0,'and played')
 })
 test('B1982: instances that only fade are sent at once and stay in the recording',()=>{
   const {thing,draw,stats,renderer}=stage(),a=thing('a'),b=thing('b'),g=a.geometry.clone();g.computeBoundingSphere()
