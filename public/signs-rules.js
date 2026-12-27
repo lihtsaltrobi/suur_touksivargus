@@ -265,9 +265,11 @@ export function pointSpots(mapped,ways){
 // value per direction within PLACE.dedupe m (4 times that for a limit; the map's and the junctions' first).
 const SHIFTS=[0,1.5,3,4.5],OUTS=[PLACE.kerb,.95]
 export const facing=(a,b)=>Math.cos(a-b)>.7
-export function settle(wanted,free){
+export const settle=(wanted,free)=>finish(settling(wanted,free))
+export function* settling(wanted,free){ // B1982: a sign a step
   const placed=[]
   for(const w of wanted){
+    if(late())yield
     let spot=null
     for(const d of SHIFTS){
       for(const out of OUTS){

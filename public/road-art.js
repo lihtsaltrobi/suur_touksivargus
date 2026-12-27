@@ -650,9 +650,10 @@ function* along(t,street,heightAt,stolen,fallen,walls,watched){
   yield
   // B977: the traffic signs, clear of the street name posts and bus stops; the lamps and adverts below keep clear of them.
   part(t,'kiiruskaamerad',()=>cameraArt(t,surface.under,inside,(x,z)=>terrain(t,x,z))) // B1695: before the signs, which keep clear of it
-  const poles=part(t,'märgipostid',()=>signPoles(t,junction.signs,crossings.signs,streets,surface.under,inside))||[]
   yield
-  part(t,'liiklusmärgid',()=>roadSignArt(t,poles,(x,z)=>terrain(t,x,z)))
+  const poles=(yield* steps(t,'märgipostid',signPoles(t,junction.signs,crossings.signs,streets,surface.under,inside)))||[]
+  yield
+  yield* steps(t,'liiklusmärgid',roadSignArt(t,poles,(x,z)=>terrain(t,x,z)))
   yield
   yield* steps(t,'teeääred',growVerge(t,sites,inside,distance,clearVerge))
   yield* steps(t,'tänavalambid',roadLamps(t,inside,distance)) // B1539: after the verges' furniture, which keeps its spots

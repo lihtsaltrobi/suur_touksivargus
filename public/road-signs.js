@@ -7,10 +7,11 @@ import {T,cyl} from './art.js'
 import {thing,stand} from './thing-rules.js'
 import {post} from './props-rules.js'
 import {place} from './street-model.js'
-import {SIGN,CODE,LIMITS,PLACE,plateLimit,limitSpots,onewaySpots,parkSpots,pointSpots,settle,poles} from './signs-rules.js'
+import {SIGN,CODE,LIMITS,PLACE,plateLimit,limitSpots,onewaySpots,parkSpots,pointSpots,settling,poles} from './signs-rules.js'
 import {builtUp} from './speeding-rules.js'
 import {warnings} from './speed-checks-rules.js' // B1695
 import {town,testApi} from './game.js'
+import {late} from './build-steps.js'
 
 const CELL=128,COLS=8,ROWS=4
 // The picture's cells: the faces by kind, the limits, then the grey backs by shape.
@@ -62,24 +63,33 @@ function material(){
 // other signs (t.signs), the limits, one-way streets and parking bans of the tile's streets, settled on free spots and
 // onto poles. nodes: the tile's street network (traffic.js network); crossing: the 611 spots (crossings-rules.js);
 // covered(x, z, way, margin): another carriageway's asphalt there (streets.js asphalt); inside(b, x, z, pad): a house.
-export function signPoles(t,junction,crossing,nodes,covered,inside){
+export function* signPoles(t,junction,crossing,nodes,covered,inside){
   const own=(x,z)=>Math.round(x/300)*300===t.x&&Math.round(z/300)*300===t.z
   const blocks=[...t.blocks||[]]
   for(const o of town?.tiles?.values?.()||[])if(o!==t&&o.blocks&&Math.abs(o.x-t.x)<=300&&Math.abs(o.z-t.z)<=300)blocks.push(...o.blocks)
   const defaultAt=(x,z)=>builtUp(blocks,x,z)?50:90
   const ways=t.ways||[],mapped=t.signs||[]
-  const wanted=[...junction,...warnings(t.cameras||[],ways),...pointSpots(mapped,ways),...onewaySpots(ways,nodes),...limitSpots(ways,nodes,defaultAt),...parkSpots(ways)]
+  const wanted=[...junction,...warnings(t.cameras||[],ways)] // B1982: in steps
+  yield;wanted.push(...pointSpots(mapped,ways))
+  if(late())yield
+  wanted.push(...onewaySpots(ways,nodes))
+  for(const way of ways){if(late())yield;wanted.push(...limitSpots([way],nodes,defaultAt))}
+  if(late())yield
+  wanted.push(...parkSpots(ways))
+  yield
   const free=(x,z,way)=>own(x,z)&&!covered(x,z,way,-.3)&&!t.solids?.some(b=>inside(b,x,z,.4))&&
     !t.things?.some(q=>Math.hypot(q.x-x,q.z-z)<1.2)&&!(t.stops||[]).some(s=>Math.hypot(s[0]-x,s[1]-z)<6)&&
     !(t.rails||[]).some(l=>l.some(([u,v])=>Math.abs(u-x)<3&&Math.abs(v-z)<3))
-  return poles(settle(wanted,free),crossing)
+  return poles(yield* settling(wanted,free),crossing)
 }
 // Draws the poles into the tile: a cylinder each (batched with the tile's posts), the plates in one mesh.
-export function signArt(t,list,ground){
+export function* signArt(t,list,ground){
   if(!list.length)return null
+  material();yield
   const xyz=[],uv=[],index=[],mat=material(),w=PLACE.plate/2
   const cell=n=>[n%COLS*CELL,Math.floor(n/COLS)*CELL]
   for(const pole of list){
+    if(late())yield
     const y=ground(pole.x,pole.z),{x,z,a}=pole,nx=Math.sin(a),nz=Math.cos(a)
     const stick=place(t.g,'signpole',{x,y,z,a,scale:[1,pole.top,1]})||cyl(t.g,0x8d9196,x,y+pole.top/2,z,.07,pole.top,.07) // B1825
     const q=stand(t,thing('sign',x,y,z),[stick],post(x,z,.08,y+pole.top))
