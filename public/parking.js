@@ -1,4 +1,5 @@
 import {cycles} from './cycle-rules.js'
+import {waysBy} from './squares-rules.js'
 // Where the shared scooters may stand along the streets of a tile.
 
 function near(line,x,z){
@@ -66,22 +67,11 @@ export function rings(ways){
 export function parkable(x,z,nx,nz,{ways,loops,rides}){
   if(rides.some(v=>(v.type==='Bolt'||cycles.includes(v.type))&&Math.hypot(v.x-x,v.z-z)<20))return false
   if(loops.some(o=>Math.hypot(x-o.x,z-o.z)<o.r+o.width/2+4))return false
-  const close=ways.filter(w=>{
-    const [a,b,c,d]=bounds(w.line)
-    return x>a-25&&x<c+25&&z>b-25&&z<d+25
-  })
-  if(close.some(w=>near(w.line,x,z)<w.width/2+1.2))return false
+  // B1982: of the ways those by each point (squares-rules.js), not all of the tile's for each scooter.
+  if(waysBy(ways,x,z).some(w=>near(w.line,x,z)<w.width/2+1.2))return false
   for(let d=2;d<=14;d+=2){
     const u=x+nx*d,v=z+nz*d
-    if(close.some(w=>w.width>=4&&near(w.line,u,v)<w.width/2))return false
+    if(waysBy(ways,u,v).some(w=>w.width>=4&&near(w.line,u,v)<w.width/2))return false
   }
   return true
-}
-const boxes=new WeakMap()
-function bounds(line){
-  if(!boxes.has(line)){
-    const xs=line.map(p=>p[0]),zs=line.map(p=>p[1])
-    boxes.set(line,[Math.min(...xs),Math.min(...zs),Math.max(...xs),Math.max(...zs)])
-  }
-  return boxes.get(line)
 }

@@ -50,8 +50,8 @@ export function kits(){
     const grounds=new Map(),sorted={n:count,map:new Map()}
     for(const lists of cells.values())for(let kind=0;kind<lists.length;kind++){
       const l=lists[kind].a,size=lists[kind].length
-      for(let i=0;i<size;i+=STRIDE){
-        if(late())yield
+      for(let i=0,n=0;i<size;i+=STRIDE,n++){
+        if((n&15)===15&&late())yield // B1982: the clock costs more than a part
         // High over the street: the ground, taken once for each square.
         const at=Math.floor(l[i+12]/8)*65536+Math.floor(l[i+14]/8)
         if(!grounds.has(at))grounds.set(at,ground(l[i+12],l[i+14]))

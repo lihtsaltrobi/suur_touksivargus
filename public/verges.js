@@ -19,6 +19,7 @@ import {place,shaft,modelled} from './street-model.js' // B1825
 import {stoneAt,pit} from './stone-ground-rules.js'
 import {among} from './roadway.js'
 import {anyAt,anyNear} from './shapes.js'
+import {solidsBy,waysBy} from './squares-rules.js'
 
 // An even share of a list, so a full tile thins out instead of leaving its last areas bare.
 export const thin=(list,cap)=>list.length<=cap?list:Array.from({length:cap},(_,i)=>list[Math.floor(i*list.length/cap)])
@@ -219,18 +220,18 @@ export function* growVerge(t,sites,inside,distance,clearVerge){
     const m=w.line[w.line.length>>1]
     roads.push({w,walk:walkWidth(w,areas.length?labelsAt(areas,m[0],m[1]):[])})
   }
-  const walkOf=new Map(roads.map(r=>[r.w,r.walk]))
+  const walkOf=new Map(roads.map(r=>[r.w,r.walk])),roadOf=new Map(roads.map(r=>[r.w,r])),roadWays=roads.map(r=>r.w)
   const byRoad=(x,z)=>{
     let best=null,gap=ROW+REACH
-    for(const r of roads){const half=halfAt(r.w,x,z),d=distance(r.w.line,x,z,half+r.walk+gap)-half-r.walk;if(d<gap){gap=d;best=r}}
+    for(const w of waysBy(roadWays,x,z)){const r=roadOf.get(w),half=halfAt(w,x,z),d=distance(r.w.line,x,z,half+r.walk+gap)-half-r.walk;if(d<gap){gap=d;best=r}}
     return best
   }
   const standing=(x,z)=>{for(let i=0;i<used.length;i++){const dx=x-used[i][0],dz=z-used[i][1];if(dx*dx+dz*dz<3.61)return true}return false}
-  const onWay=(x,z,c,pave)=>{for(let i=0;i<t.ways.length;i++){const w=t.ways[i],r=halfAt(w,x,z)+(w.width>=4?(walkOf.get(w)??0)+pave:c.path);if(distance(w.line,x,z,r)<r)return true}return false}
+  const onWay=(x,z,c,pave)=>{const ways=waysBy(t.ways,x,z);for(let i=0;i<ways.length;i++){const w=ways[i],r=halfAt(w,x,z)+(w.width>=4?(walkOf.get(w)??0)+pave:c.path);if(distance(w.line,x,z,r)<r)return true}return false}
   // Off every carriageway's pavement (plus `pave`), every path by c.path, a house by c.house and the rails by c.rail.
   const open=(x,z,c=CLEAR.mapped,pave=.5)=>!(Math.hypot(x,z)<29||standing(x,z)||
     among(t.keep,x,z)||waterbed(t,x,z)||
-    anyAt(t.solids,x,z,c.house)||onWay(x,z,c,pave)||
+    anyAt(solidsBy(t.solids,x,z),x,z,c.house)||onWay(x,z,c,pave)||
     anyNear(t.rails,x,z,c.rail))
   const tree=d=>{ // B1982: in functions of their own, which the browser makes fast; in one that pauses each number is an object
     const [,X,Z,size,tag]=d,cell=Math.floor(X/3)+','+Math.floor(Z/3)
@@ -274,7 +275,7 @@ export function* growVerge(t,sites,inside,distance,clearVerge){
     if(t.keep?.some(([u,v,r])=>Math.hypot(x-u,z-v)<r)||waterbed(t,x,z))return
     const bush=kind==='bush',c=bush?CLEAR.bush:CLEAR.grown,cover=coverAt(x,z)
     const pave=w=>(walkOf.get(w)??0)+(bush?.5:cover===FOREST?1.5:CLEAR.grown.street)
-    if(anyAt(t.solids,x,z,c.house)||t.ways.some(w=>{const r=halfAt(w,x,z)+Math.max(roadside(kind,w.width),w.width>=4?pave(w):0);return distance(w.line,x,z,r)<r}))return
+    if(anyAt(solidsBy(t.solids,x,z),x,z,c.house)||waysBy(t.ways,x,z).some(w=>{const r=halfAt(w,x,z)+Math.max(roadside(kind,w.width),w.width>=4?pave(w):0);return distance(w.line,x,z,r)<r}))return
     if(anyNear(t.rails,x,z,4))return
     if(bush){(layer?under:grown).push(p);return}
     const place=placeAt(x,z),k=choose(kind,{setting:settingOf({cover,shore:shore(x,z)}),place,x,z})

@@ -4,6 +4,7 @@ import {waterbed} from './sea.js'
 import {covers as onLandmark} from './landmark-rules.js'
 import {distance,anyAt} from './shapes.js'
 import {among} from './roadway.js'
+import {solidsBy,waysBy} from './squares-rules.js'
 
 // Leave space for the whole clump, including on the far side of a junction.
 // Markers and their scenery keep street furniture and trees off their ground.
@@ -19,7 +20,7 @@ export function kept(t,x,z){
 }
 export function clearVerge(t,x,z){
   return Math.max(Math.abs(x-t.x),Math.abs(z-t.z))<148 && Math.hypot(x,z)>31 && !covered(x,z,1.35) &&
-    !anyAt(t.solids,x,z,1.35) &&
+    !anyAt(solidsBy(t.solids,x,z),x,z,1.35) &&
     !t.rides.some(v=>Math.hypot(v.x-x,v.z-z)<1.8) && !kept(t,x,z) && !waterbed(t,x,z) &&
-    !t.ways.some(w=>{const r=w.width/2+(w.width>=6?2:0)+1.35;return distance(w.line,x,z,r)<r})
+    !waysBy(t.ways,x,z).some(w=>{const r=w.width/2+(w.width>=6?2:0)+1.35;return distance(w.line,x,z,r)<r})
 }

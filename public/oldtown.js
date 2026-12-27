@@ -207,7 +207,7 @@ export function oldTown(kits=null){
       }
       const p=[0,1,2].map(()=>new T.Vector3()),e=new T.Vector3(),n=new T.Vector3(),s=new T.Vector3()
       for(let i=0;i<house.roofs.length;i+=10){
-        if(late())yield
+        if(i%40===30&&late())yield
         const cover=house.roofs[i],part=parts[cover===covers.tiles?1:2]
         p.forEach((q,k)=>q.fromArray(house.roofs,i+1+k*3).multiplyScalar(.1))
         n.subVectors(p[1],p[0]).cross(e.subVectors(p[2],p[0])).normalize();const down=n.y<0;if(down)n.negate()

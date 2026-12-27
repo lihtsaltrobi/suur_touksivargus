@@ -1,0 +1,52 @@
+// B1982: the squares a tile's build asks its houses and ways from (squares-rules.js) answer as the whole lists do.
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {solidsBy,waysBy,ROUND,BESIDE} from '../public/squares-rules.js'
+import {anyAt,distance,solid} from '../public/shapes.js'
+import {halfAt} from '../public/street-edge-rules.js'
+import {rims} from '../public/car-parks-rules.js'
+
+let seed=7
+const rnd=()=>(seed=Math.imul(seed^seed>>>13,0x5bd1e995)+0x3c6ef372>>>0)/2**32,at=(w=150)=>(rnd()-.5)*2*w
+const house=()=>{
+  const x=at(),z=at(),a=rnd()*6,w=3+rnd()*20,d=3+rnd()*12,c=Math.cos(a),s=Math.sin(a)
+  const line=[[-1,-1],[1,-1],[1,1],[-1,1],[-1,-1]].map(([u,v])=>[x+u*w/2*c+v*d/2*s,z-u*w/2*s+v*d/2*c]),X=line.map(p=>p[0]),Z=line.map(p=>p[1])
+  return {line,h:9,minX:Math.min(...X),maxX:Math.max(...X),minZ:Math.min(...Z),maxZ:Math.max(...Z)}
+}
+const way=()=>{
+  const line=[[at(),at()]];for(let i=0;i<1+rnd()*5;i++){const [x,z]=line.at(-1);line.push([x+at(40),z+at(40)])}
+  const w={line,width:1.5+rnd()*14}
+  if(rnd()<.3)w.flare=[{start:true,len:10,total:1e3,r:rnd()*3,l:rnd()*3}]
+  return w
+}
+test('a point is clear of the houses by squares just when it is by the whole list',()=>{
+  const list=[];let hits=0
+  for(let n=0;n<4000;n++){
+    if(n%25===0)list.push(rnd()<.7?house():solid(at(),at(),.2+rnd()*9,.2+rnd()*9,2,rnd()*6)) // it grows meanwhile
+    const x=at(170),z=at(170),r=[0,.3,1.35,3,ROUND][n%5],want=anyAt(list,x,z,r)
+    assert.equal(anyAt(solidsBy(list,x,z),x,z,r),want);hits+=want
+  }
+  assert.ok(hits>200&&hits<3000,String(hits))
+})
+test('the ways near a point are all found, in their order',()=>{
+  const list=Array.from({length:120},way);let near=0,asked=0
+  for(let n=0;n<4000;n++){
+    const x=at(170),z=at(170),some=waysBy(list,x,z),want=list.filter(w=>distance(w.line,x,z)<=halfAt(w,x,z)+BESIDE)
+    assert.deepEqual(some.filter(w=>want.includes(w)).map(w=>list.indexOf(w)),want.map(w=>list.indexOf(w)))
+    near+=want.length;asked+=some.length
+  }
+  assert.ok(near>4000&&asked<near*2.5,near+' '+asked) // and not many more
+})
+test('a list that was cut and filled again is looked through anew',()=>{
+  const list=Array.from({length:30},(_,i)=>solid(i*20,0,2,2,3))
+  assert.equal(anyAt(solidsBy(list,580,0),580,0,0),true)
+  list.length=29;list.push(solid(900,0,2,2,3))
+  assert.equal(anyAt(solidsBy(list,580,0),580,0,0),false)
+  assert.equal(anyAt(solidsBy(list,900,0),900,0,0),true)
+})
+test('two car parks that meet have no kerb between them, asked by their boxes',()=>{
+  const a=[[0,0],[20,0],[20,20],[0,20]],b=[[20,0],[40,0],[40,20],[20,20]],far=[[200,0],[220,0],[220,20],[200,20]]
+  const alone=rims(a,[],[]),both=rims(a,[],[[...b,b[0]],far])
+  assert.equal(alone.length,20);assert.equal(both.length,15)
+  assert.ok(both.every(k=>k.x<19.9))
+})

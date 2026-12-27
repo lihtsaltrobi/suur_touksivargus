@@ -48,7 +48,7 @@ const unit=(a,b)=>{
 // is the way's first or last piece, and bans holds the turn restrictions by node (see obey()).
 // nodes: a network to go on with (couriers-rules.js builds its own piece by piece).
 export function network(ways,bans=[],nodes=new Map()){
-  const join=(k,edge)=>{if(!nodes.has(k))nodes.set(k,[]);nodes.get(k).push(edge)}
+  const join=(k,edge)=>{const l=nodes.get(k);if(l)l.push(edge);else nodes.set(k,[edge])}
   for(const way of ways){
     const {line,width,oneway,lanes}=way
     let ka,kb=key(line[0])

@@ -4,6 +4,7 @@
 // stand nose to tail instead of side by side. Pure rules, so node tests check them.
 import {bodywork,paints as bodyPaints} from './traffic.js'
 import {late,finish} from './build-steps.js'
+import {frameOf} from './shapes.js'
 import {unlike,askew} from './repeat-rules.js'
 import {fullest} from './parked-hours-rules.js'
 const paints=[0xd9d9d4,0x2b2f36,0x8a1f24,0x3d5a80,0x9aa0a6,0xf2f2ee,0x1f4d3a,0x6b6f75]
@@ -139,15 +140,15 @@ export function* rimming(ring,ways=[],others=[],step=4){
   const r=ring[0][0]===ring.at(-1)[0]&&ring[0][1]===ring.at(-1)[1]?ring:[...ring,ring[0]],out=[],lots=[r,...others]
   // B1669: only the ways whose box comes within reach of the ring are measured, and each point only against the
   // ways whose box it is in. A tile has hundreds of ways and a car park a few dozen kerb points.
-  const box=(line,m)=>{let a=Infinity,b=-Infinity,c=Infinity,d=-Infinity;for(const [x,z] of line){if(x<a)a=x;if(x>b)b=x;if(z<c)c=z;if(z>d)d=z}return [a-m,b+m,c-m,d+m]}
-  const [ra,rb,rc,rd]=box(r,0)
+  // B1982: a line's box is measured once (shapes.js), not again for each of a tile's car parks.
+  const [ra,rb,rc,rd]=frameOf(r)
   const near=[]
-  // B1982: a way's box is measured by loops, with nothing made for a way out of reach.
   for(let k=0;k<ways.length;k++){
-    const w=ways[k],l=w.line,m=w.width/2+1;let a=Infinity,b=-Infinity,c=Infinity,d=-Infinity
-    for(let i=0;i<l.length;i++){const x=l[i][0],z=l[i][1];if(x<a)a=x;if(x>b)b=x;if(z<c)c=z;if(z>d)d=z}
-    if(a-m<=rb&&b+m>=ra&&c-m<=rd&&d+m>=rc)near.push({w,f:[a-m,b+m,c-m,d+m]})
+    const w=ways[k],f=frameOf(w.line),m=w.width/2+1
+    if(f[0]-m<=rb&&f[1]+m>=ra&&f[2]-m<=rd&&f[3]+m>=rc)near.push({w,f:[f[0]-m,f[1]+m,f[2]-m,f[3]+m]})
   }
+  // B1982: whether a point is in a car park: only those are asked whose box it is in.
+  const inLot=(x,z)=>{for(let k=0;k<lots.length;k++){const f=frameOf(lots[k]);if(x>=f[0]&&x<=f[1]&&z>=f[2]&&z<=f[3]&&inRing(lots[k],x,z))return true}return false}
   const open=(x,z)=>{for(let k=0;k<near.length;k++){const {w,f}=near[k];if(x>=f[0]&&x<=f[1]&&z>=f[2]&&z<=f[3]&&by(w.line,x,z,w.width/2+1))return false}return true}
   for(let i=1;i<r.length;i++){if(late())yield;side(i)}
   return out
@@ -159,7 +160,7 @@ export function* rimming(ring,ways=[],others=[],step=4){
       const at=d=>[x0+ux*d,z0+uz*d],[x,z]=at((k+.5)*each)
       const start=was;was=open(...at((k+1)*each))
       if(!start||!was||!open(x,z))continue
-      if(lots.some(l=>inRing(l,x+uz*.6,z-ux*.6))&&lots.some(l=>inRing(l,x-uz*.6,z+ux*.6)))continue
+      if(inLot(x+uz*.6,z-ux*.6)&&inLot(x-uz*.6,z+ux*.6))continue
       out.push({x,z,a:Math.atan2(ux,uz),len:each})
     }
   }

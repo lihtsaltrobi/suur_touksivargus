@@ -46,6 +46,8 @@ function inHole(holes,x,z){
 // B1385: whoever only asks whether a line is nearer than some metres gives them as the limit: a line whose outer
 // box lies further away is then not measured (Infinity). Building a tile asks this a few hundred thousand times.
 const frames=new WeakMap()
+// Its outer box [x0,x1,z0,z1], measured once.
+export const frameOf=line=>frames.get(line)||frame(line)
 function frame(line){
   let [a,b,c,d]=[Infinity,-Infinity,Infinity,-Infinity]
   for(const [x,z] of line){if(x<a)a=x;if(x>b)b=x;if(z<c)c=z;if(z>d)d=z}

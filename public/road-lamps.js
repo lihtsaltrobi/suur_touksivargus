@@ -38,8 +38,9 @@ export function* roadLamps(t,inside,distance){
   const tracks=[...t.rails,...t.trams||[]]
   t.lamps??=[]
   for(const way of t.ways){
+    if(way.width<5)continue
     if(late())yield
-    if(way.width<5||grades&&carrier(grades,way))continue
+    if(grades&&carrier(grades,way))continue
     const [u,v]=way.line[way.line.length>>1]
     if(!lampLit(way,true)||!lampLit(way)&&way.noise==null&&!builtUp(t.blocks||[],u,v))continue
     if(late())yield

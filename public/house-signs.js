@@ -60,7 +60,7 @@ export function* houseSigns(t){
     const {line,address:[ax,az,street,number],y}=q
     let x0=Infinity,x1=-Infinity,z0=Infinity,z1=-Infinity
     for(const [x,z] of line){x0=Math.min(x0,x);x1=Math.max(x1,x);z0=Math.min(z0,z);z1=Math.max(z1,z)}
-    const by=boxes.filter(o=>o.maxX>x0-2.5&&o.minX<x1+2.5&&o.maxZ>z0-2.5&&o.minZ<z1+2.5),inOther=(x,z)=>by.some(o=>x>o.minX&&x<o.maxX&&z>o.minZ&&z<o.maxZ&&within(o.line,x,z))
+    const by=boxes.filter(o=>o.maxX>x0-2.5&&o.minX<x1+2.5&&o.maxZ>z0-2.5&&o.minZ<z1+2.5),inOne=(list,x,z)=>{for(let k=0;k<list.length;k++){const o=list[k];if(x>o.minX&&x<o.maxX&&z>o.minZ&&z<o.maxZ&&within(o.line,x,z))return true}return false},inOther=(x,z)=>inOne(by,x,z)
     const loose=t.solids.filter(o=>!o.line&&Math.abs(o.x-(x0+x1)/2)<(x1-x0)/2+5&&Math.abs(o.z-(z0+z1)/2)<(z1-z0)/2+5)
     if(late())yield
     const about=ways.filter(w=>distance(w.line,(x0+x1)/2,(z0+z1)/2,WALL.reach+Math.hypot(x1-x0,z1-z0)/2)<Infinity)
@@ -77,10 +77,12 @@ export function* houseSigns(t){
       // Where the wall is hidden (a neighbour, a stair tower, a machine) or open (a passage).
       if(late())yield
       const n=Math.max(1,Math.ceil(e.len/.4))
+      // B1982: of the houses about those this wall comes near: asked twice every .4 m of it.
+      const [fx,fz]=e.a,[tx,tz]=[fx+e.tx*e.len,fz+e.tz*e.len],beside=by.filter(o=>o.maxX>Math.min(fx,tx)-1.4&&o.minX<Math.max(fx,tx)+1.4&&o.maxZ>Math.min(fz,tz)-1.4&&o.minZ<Math.max(fz,tz)+1.4)
       for(let k=0;k<=n;k++){
         if(k%8===7&&late())yield
         const u=e.len*k/n,x=e.a[0]+e.tx*u,z=e.a[1]+e.tz*u,ox=x+e.nx*.35,oz=z+e.nz*.35
-        if(inOther(ox,oz)||inOther(x+e.nx*1.3,z+e.nz*1.3)||loose.some(o=>Math.abs((ox-o.x)*o.c-(oz-o.z)*o.s)<o.w/2&&Math.abs((oz-o.z)*o.c+(ox-o.x)*o.s)<o.d/2)||
+        if(inOne(beside,ox,oz)||inOne(beside,x+e.nx*1.3,z+e.nz*1.3)||loose.some(o=>Math.abs((ox-o.x)*o.c-(oz-o.z)*o.s)<o.w/2&&Math.abs((oz-o.z)*o.c+(ox-o.x)*o.s)<o.d/2)||
           q.gaps?.some(g=>distance(g.line,x,z)<g.half+.2))rects.push([u-.3,u+.3,-9,99])
       }
       for(const [x,z,r] of doors){

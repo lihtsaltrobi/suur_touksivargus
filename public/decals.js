@@ -27,6 +27,7 @@ import {paintDecals,decalsPainting} from './decal-art.js'
 import {paper,brief} from './paper.js'
 import {hanger} from './hung.js'
 import {anyAt} from './shapes.js'
+import {solidsBy,waysBy} from './squares-rules.js'
 
 let atlas=null
 const materials={}
@@ -109,7 +110,7 @@ const colorOf=s=>[...s.tint,s.alpha]
 // walls and piers of viaducts and the abutments of railway bridges.
 function* walls(t,inside,own){
   const out=[],houses=t.solids.filter(b=>b.line)
-  const into=(b)=>(x,z)=>anyAt(houses,x,z,0)
+  const into=(b)=>(x,z)=>anyAt(solidsBy(houses,x,z),x,z,0)
   for(const b of houses){
     if(late())yield
     const look=b.face
@@ -172,7 +173,7 @@ export function* decals(t,distance,inside){
   }
   const houses=t.solids.filter(b=>b.line),zebras=kerbs(t).zebras||[],decks=t.grid&&t.grades?.length?t.grades:null
   const carriageways=t.ways.filter(w=>w.width>=3),marked=t.ways.filter(w=>w.width>=6)
-  const on=(list,x,z,r)=>list.some(w=>distance(w.line,x,z,w.width/2+r)<w.width/2+r)
+  const on=(list,x,z,r)=>waysBy(list,x,z).some(w=>distance(w.line,x,z,w.width/2+r)<w.width/2+r)
   const world={
     tags,
     house:(x,z,r)=>anyAt(houses,x,z,r)||t.solids.some(b=>!b.line&&b.h>(b.base??-Infinity)&&inside(b,x,z,r*.5)),

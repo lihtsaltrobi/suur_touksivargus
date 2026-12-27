@@ -92,9 +92,9 @@ export function* siteSteps(t,{clearVerge,distance,inside,tagsAt,share=1}){
   }
   lights.sort((a,b)=>a.order-b.order)
   for(const p of lights){
-    if(late())yield
     if(out.filter(s=>s.kind==='light').length>=L.most)break
     if(p.order>=1&&hash(Math.round(p.x),Math.round(p.z)+11)>.3)continue
+    if(late())yield
     const first=hash(Math.round(p.x)+5,Math.round(p.z))<.5?1:-1
     for(const side of [first,-first]){
       const off=kerb(p.width)+L.gap,x=p.x+p.dz*side*off,z=p.z-p.dx*side*off,a=Math.atan2(-p.dz,p.dx)
@@ -116,9 +116,9 @@ export function* siteSteps(t,{clearVerge,distance,inside,tagsAt,share=1}){
   // Advertising columns in the centres.
   const C=kinds.column
   for(const p of along(t,14)){
-    if(late())yield
     if(out.filter(s=>s.kind==='column').length>=C.most)break
     if(hash(Math.round(p.x)+21,Math.round(p.z)-4)>.35)continue
+    if(late())yield
     const side=hash(Math.round(p.x)-2,Math.round(p.z)+9)<.5?1:-1,off=kerb(p.width)+C.gap,x=p.x+p.dz*side*off,z=p.z-p.dx*side*off
     const tags=tagsAt(x,z)
     if(!central(tags,x,z)||!spaced(x,z,'column',C.apart))continue

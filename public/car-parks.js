@@ -24,6 +24,7 @@ import {edges} from './road-joins.js'
 import {late} from './build-steps.js'
 import {carPark,stripes,grounds} from './office-rules.js' // B1758
 import {spot,along} from './venues.js'
+import {solidsBy,waysBy} from './squares-rules.js'
 
 const middle=r=>[r.reduce((s,p)=>s+p[0],0)/r.length,r.reduce((s,p)=>s+p[1],0)/r.length]
 const granite=0xa8a7a2,mulch=0x4f4132,leaves=0x3b7031
@@ -70,8 +71,8 @@ export function* carParks(t){
   }
   // Where a path, a street, a house or a feature's ground lies there is no strip and no kerb. Asked before the places
   // keep the verges off themselves (t.keep), which kept() also reads.
-  const open=(x,z,r=.6)=>!built(x,z)&&!covered(x,z,.5)&&!waterbed(t,x,z)&&!anyAt(t.solids,x,z,.3)&&
-    !ways.some(w=>distance(w.line,x,z,w.width/2+r)<w.width/2+r)
+  const open=(x,z,r=.6)=>!built(x,z)&&!covered(x,z,.5)&&!waterbed(t,x,z)&&!anyAt(solidsBy(t.solids,x,z),x,z,.3)&&
+    !waysBy(ways,x,z).some(w=>distance(w.line,x,z,w.width/2+r)<w.width/2+r)
   for(const s of strips){yield;const blocks=island(t,s,open);if(blocks.length)t.lots.push({blocks})}
   for(const ring of rings){
     yield
@@ -104,10 +105,10 @@ const plain=['Car','Estate']
 function* kerbside(t,built,present,clear){
   const others=[...t.ways,...t.reach||[]],loops=rings(t.ways),box=[t.x-150,t.z-150,t.x+150,t.z+150]
   const houses=t.solids.filter(b=>b.line&&!b.beyond)
-  const front=(x,z,nx,nz)=>anyAt(houses,x+nx*9,z+nz*9,9)
+  const front=(x,z,nx,nz)=>anyAt(solidsBy(houses,x+nx*9,z+nz*9),x+nx*9,z+nz*9,9)
   // B1964: nor right before a door by a narrow pavement.
   const doors=t.kits?.entrances||[]
-  const free=(x,z)=>!onYard(t.yards,x,z)&&!built(x,z)&&!covered(x,z,2)&&!waterbed(t,x,z)&&!anyAt(t.solids,x,z,1.2)&&!t.rides.some(v=>Math.hypot(v.x-x,v.z-z)<5)&&!doors.some(d=>{const u=x-d.x,v=z-d.z;return u*d.nx+v*d.nz<1.4&&Math.abs(u*d.nz-v*d.nx)<2.9&&u*d.nx+v*d.nz>-3})
+  const free=(x,z)=>!onYard(t.yards,x,z)&&!built(x,z)&&!covered(x,z,2)&&!waterbed(t,x,z)&&!anyAt(solidsBy(t.solids,x,z),x,z,1.2)&&!t.rides.some(v=>Math.hypot(v.x-x,v.z-z)<5)&&!doors.some(d=>{const u=x-d.x,v=z-d.z;return u*d.nx+v*d.nz<1.4&&Math.abs(u*d.nz-v*d.nx)<2.9&&u*d.nx+v*d.nz>-3})
   // B1618: a car half on the pavement only where the street has one on that side (road-joins.js edges).
   const pavement=(way,s,side)=>(edges(way,s)&(side>0?4:8))!==0
   const spots=[],about={others,loops,crossings:t.crossings||[],stops:t.stops||[],trams:t.trams||[],front,free,pavement}
