@@ -301,6 +301,7 @@ function talk(t){
   }
 }
 
+let heardAt=0
 let lookAt=0 // B1837: who should stand where is asked five times a second; one being made goes on every frame
 // Where the two are and how they stand. B1982: near the player in every picture, all the rest of it in every second where the
 // computer is slow (game.js onFrame).
@@ -322,7 +323,8 @@ onFrame(343,()=>{
   }
   for(const [id,pair] of [...built])if(!city||Math.hypot(pair.s.x-p.x,pair.s.z-p.z)>gone)drop(id,pair)
   for(const [id,pair] of [...built]){act(id,pair,t,city);if(!pair.hit&&(pair.s.lang==='lv'||pair.s.lang==='fi')&&city&&pair.life.together)chatter(pair,t)}
-  talk(t)
+  // B1982: who is heard, and how loud, some fifteen times a second: each change is eased over more than that.
+  if(!city||ms>=heardAt||ms<heardAt-1e3){heardAt=ms+60;talk(t)}
   placeBubbles(lettered)
 },{turn:true,between(){
   if(built.size)for(const [id,pair] of [...built])if(!apart([pair],p.x,p.z))act(id,pair,now(),p.room==='city')
