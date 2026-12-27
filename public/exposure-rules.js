@@ -1,6 +1,7 @@
 // B1307 + B1308: an exposure that follows how bright the view is, and eyes that take a moment to get used to it.
 // Pure, for exposure.js and the tests. exposure.js meters the drawn frame: the mean luma (0–1, as on screen) of a
 // few small patches around the middle of the view.
+import {fixed3} from './round.js' // B1982
 
 // The mean luma of RGBA bytes.
 export function luma(bytes){
@@ -30,7 +31,7 @@ export function adapt(eye,l,dt){
 }
 // What is shown is the exposure for what the eye is used to: out of the dark into the bright it is still high, so
 // the view glares for a moment; into the dark it is still low, so the view is too dark at first.
-export const exposure=(eye,night=0)=>+settle(eye,night).toFixed(3)
+export const exposure=(eye,night=0)=>fixed3(settle(eye,night))
 // B1209: what that is in light (linear), for the tone mapping: it works on the light itself, before the bright end is
 // pressed into what a screen can show. As a filter over the finished picture, which it was, a darker exposure only made a
 // burnt-out wall grey; now what is on the wall comes out, and of two lamps the brighter one still is.

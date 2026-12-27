@@ -8,6 +8,7 @@
 // round a person in the shade. One more read of a shadow map and one of the clouds' map, only on pixels with a rim or a
 // thin leaf and with the light behind them. A material says so with BACK_LIT and the two numbers before the lights.
 import {overcastAt} from './sky-rules.js'
+import {fixed4} from './round.js' // B1982
 const clamp=v=>Math.max(0,Math.min(1,v)),smooth=v=>{v=clamp(v);return v*v*(3-2*v)}
 
 // rim, thin: their strength against the sun's light; tight, paint: the power by which the rim falls off from the very edge,
@@ -22,7 +23,7 @@ export const LEAF=[1.18,1.02,.65],CLOTH=[1.1,1,.82],EAR=[1.35,.8,.62]
 export function backAt({up=1,moon=false,tier=0,room=false,cloud=0}={}){
   if(room||tier>=3)return {rim:0,thin:0}
   const low=1-smooth((up-.35)/.45),clear=(1-overcastAt(cloud))**2
-  return {rim:+(BACK.rim*(.3+.7*low)*(moon?.8:1)*clear).toFixed(4),thin:+(BACK.thin*(.45+.55*low)*(moon?.4:1)*clear).toFixed(4)}
+  return {rim:fixed4(BACK.rim*(.3+.7*low)*(moon?.8:1)*clear),thin:fixed4(BACK.thin*(.45+.55*low)*(moon?.4:1)*clear)}
 }
 // The shares a pixel takes, as the shader has them. nv: the normal and the way to the eye, nl: and to the light, vl: the
 // way to the eye and to the light (-1: the light straight behind).

@@ -3,13 +3,16 @@
 // shoulder of Khronos PBR Neutral, three.js NeutralToneMapping, without its toe, which took up to 0.04 off every dark
 // colour and darkened the night and the shade). So the cartoon colours stay as they were while white walls, trucks
 // and snow in full sun no longer burn out, and that headroom lets the sun be a stronger key and the sky a weaker fill.
+import {fixed4} from './round.js' // B1982
 const clamp=v=>Math.max(0,Math.min(1,v)),smooth=v=>{v=clamp(v);return v*v*(3-2*v)}
-const mix=(a,b,t)=>{const c=[16,8,0].map(s=>Math.round(((a>>s)&255)+(((b>>s)&255)-((a>>s)&255))*t));return (c[0]<<16)|(c[1]<<8)|c[2]}
+// B1982: no list for the three colours: it is asked in every picture.
+const part=(a,b,s,t)=>{const u=a>>s&255;return Math.round(u+((b>>s&255)-u)*t)}
+const mix=(a,b,t)=>part(a,b,16,t)<<16|part(a,b,8,t)<<8|part(a,b,0,t)
 // The tone mapping (a three.js constant's name), its shader (main.js puts it in three.js's CustomToneMapping) and the
 // exposure by day: the mid-tones a little brighter, as the rolled-off highlights take some of the light away. The
 // night and the rooms keep 1, where the roll-off changes nothing below the bright end.
 export const tone={mapping:'CustomToneMapping',exposure:1.1,start:.76,desaturation:.15}
-export const exposureAt=(day,room=false)=>room?1:+(1+(tone.exposure-1)*clamp(day)).toFixed(4)
+export const exposureAt=(day,room=false)=>room?1:fixed4(1+(tone.exposure-1)*clamp(day))
 export const rolloff=`vec3 CustomToneMapping( vec3 color ) {
 	color *= toneMappingExposure;
 	float peak = max( color.r, max( color.g, color.b ) );
@@ -50,13 +53,13 @@ export const nightFill=day=>1-(1-NIGHT.fill)*deep(day)
 export const DUSK={fill:1,from:370,full:445,fade:445,gone:555}
 export function afterglow(minutes){
   const away=Math.abs((((minutes-780)%1440)+2160)%1440-720)
-  return +(smooth((away-DUSK.from)/(DUSK.full-DUSK.from))*(1-smooth((away-DUSK.fade)/(DUSK.gone-DUSK.fade)))).toFixed(4)
+  return fixed4(smooth((away-DUSK.from)/(DUSK.full-DUSK.from))*(1-smooth((away-DUSK.fade)/(DUSK.gone-DUSK.fade))))
 }
 // How golden the sun is (0–1) by the city clock: white about noon (11:30–14:30), golden from mid-afternoon to the
 // evening (full at 19:30) and the same in the morning; never at night, where it is the moon.
 export function golden(minutes,day=1){
   const m=((minutes%1440)+1440)%1440,away=Math.abs(m-780)
-  return +(smooth((away-90)/300)*clamp(day)).toFixed(4)
+  return fixed4(smooth((away-90)/300)*clamp(day))
 }
 export const noonSun=0xfff0db,lowSun=0xffc98c
 // The sun's colour before the dawn and dusk tint (view.js twilightSun) and the winter's cold (weather.js).

@@ -5,8 +5,11 @@
 // colour of the horizon, so far houses fade into the sky behind them, also at dusk. Colours are sRGB hex numbers;
 // the dome and the clouds are not tone mapped (B1573), so they show as they are written here.
 import {dayFog} from './light-rules.js'
+import {fixed4} from './round.js' // B1982
 const clamp=v=>Math.max(0,Math.min(1,v)),smooth=v=>{v=clamp(v);return v*v*(3-2*v)}
-export const mix=(a,b,t)=>{const c=[16,8,0].map(s=>Math.round(((a>>s)&255)+(((b>>s)&255)-((a>>s)&255))*clamp(t)));return (c[0]<<16)|(c[1]<<8)|c[2]}
+// B1982: no list for the three colours: it is asked some twenty times a picture.
+const part=(a,b,s,t)=>{const u=a>>s&255;return Math.round(u+((b>>s&255)-u)*t)}
+export const mix=(a,b,t)=>{t=clamp(t);return part(a,b,16,t)<<16|part(a,b,8,t)<<8|part(a,b,0,t)}
 // The sky from the horizon (fog) through the middle (about 9° up) to the top. B1715: the day's top is the guide's
 // zenith (docs/art-direction.md) and its middle a calm blue between it and the horizon, not a loud cyan.
 export const sky={
@@ -27,10 +30,10 @@ export const cloudTone={
 export const grey={sky:[0x22252c,0xa0aab8],cloud:[0x32363e,0xc6ccd5]},flash=0xddeaff
 // How much of the sunset's colours (0–1) at daylight `day` (clock.js daylightAt): all with the sun on the
 // horizon (daylight ½, 21:00 and 05:00), none by full day or at night.
-export const duskAt=day=>+smooth(1.15*4*clamp(day)*(1-clamp(day))).toFixed(4)
+export const duskAt=day=>fixed4(smooth(1.15*4*clamp(day)*(1-clamp(day))))
 // How grey the weather makes the sky (0–1) at cloud 0–1 from the forecast (weather.js): a few clouds hardly, an
 // overcast or rainy sky almost wholly.
-export const overcastAt=cloud=>+smooth(1.4*clamp(cloud)).toFixed(4)
+export const overcastAt=cloud=>fixed4(smooth(1.4*clamp(cloud)))
 // A colour by the daylight between night and day, warmed by the sunset and greyed by the weather; flash 0–1 is
 // the lightning. Under an overcast sky there is no sunset to see.
 function paint(tones,k,day,cloud,flashing,greys){
@@ -42,7 +45,7 @@ export function skyAt({day=1,cloud=0,flash:flashing=0}={}){
   const out={}
   for(const k of ['zenith','mid','horizon'])out[k]=paint(sky,k,day,cloud,flashing,grey.sky)
   // The glow is the low sun's own: clouds hide it.
-  out.glow=glow;out.glowStrength=+(.6*duskAt(clamp(day))*(1-overcastAt(cloud))**2).toFixed(4)
+  out.glow=glow;out.glowStrength=fixed4(.6*duskAt(clamp(day))*(1-overcastAt(cloud))**2)
   out.fog=out.horizon
   return out
 }
@@ -52,7 +55,7 @@ export function cloudsAt({day=1,cloud=0,flash:flashing=0}={}){
   const d=clamp(day)
   out.rim=mix(mix(cloudTone.night.rim,cloudTone.day.rim,d),cloudTone.dusk.rim,duskAt(d)*(1-overcastAt(cloud)))
   // How dark the side away from the light goes: under an overcast sky there is no such side.
-  out.shade=+((.08+.15*d)*(1-.85*overcastAt(cloud))).toFixed(4)
+  out.shade=fixed4((.08+.15*d)*(1-.85*overcastAt(cloud)))
   return out
 }
 // B1206: the sun and the moon in the sky (clock.js sunDisc, moonDisc), drawn by the dome's shader where the light comes
@@ -63,8 +66,8 @@ export const MOON={size:.03,tone:0xdfe8ff}
 // the evening sky and gone by day. Clouds hide both: the drawn ones stand before them, an overcast sky has neither.
 export function bodiesAt({sunUp=1,moonUp=-1,day=1,cloud=0,room=false}={}){
   const clear=room?0:(1-overcastAt(cloud))**3,low=1-smooth(sunUp/.65),red=1-smooth(sunUp/.42)
-  return {size:+(SUN.high+(SUN.low-SUN.high)*low).toFixed(4),tone:mix(mix(SUN.tone[1],SUN.tone[0],low),SUN.set,red),
-    sun:+(clear*smooth((sunUp+.06)/.05)).toFixed(4),moon:+(clear*smooth((moonUp+.02)/.12)*(1-smooth((clamp(day)-.1)/.75))).toFixed(4)}
+  return {size:fixed4(SUN.high+(SUN.low-SUN.high)*low),tone:mix(mix(SUN.tone[1],SUN.tone[0],low),SUN.set,red),
+    sun:fixed4(clear*smooth((sunUp+.06)/.05)),moon:fixed4(clear*smooth((moonUp+.02)/.12)*(1-smooth((clamp(day)-.1)/.75)))}
 }
 // In the dome's shader alone (view.js): the clouds, the haze, the water and the mirrored sky keep skyAt. d: the unit
 // direction from the eye, c: the sky there (linear). The horizon cuts the discs. The sun's glow lies round it in the air,

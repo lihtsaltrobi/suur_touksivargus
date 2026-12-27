@@ -11,6 +11,7 @@ import {lampLevel,own} from './night-rules.js'
 import {breeze} from './puffs.js'
 import {level} from './quality.js'
 import {onSetup,onFrame,testApi,G,w,net,town,scene,camera} from './game.js'
+import {fixed3} from './round.js' // B1982
 
 const motes=[],near=[],cones=new Map(),most=inside+perLamp*lampsNear
 let points=null,pos=null,col=null,looked=-1
@@ -81,7 +82,7 @@ onFrame(508,dt=>{
       if(b>.05)shown++
     }
   }
-  dust.shown=shown;dust.light=+(lit.sum/n).toFixed(3)
+  dust.shown=shown;dust.light=fixed3(lit.sum/n)
   points.geometry.setDrawRange(0,j);pos.needsUpdate=col.needsUpdate=true;points.visible=true
 })
 testApi({dust})

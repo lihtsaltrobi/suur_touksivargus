@@ -10,6 +10,7 @@
 // the sky's colour in its direction too (the dome's gradient, sky-rules.js), so a house going into the fog goes into
 // the sky behind it.
 import {skyShader,duskAt} from './sky-rules.js'
+import {fixed4} from './round.js' // B1982
 
 const clamp=v=>Math.max(0,Math.min(1,v))
 // start: clear metres before any haze; density: per metre on low ground on a clear day; scale: the height in which
@@ -30,8 +31,8 @@ export function airAt({day=1,cloud=0,rain=0,snow=false,season='spring',mist=0}={
   k*=(1+WEATHER.dusk*dusk)*(1+WEATHER.cloud*clamp(cloud))*(1+(snow?WEATHER.snow:WEATHER.rain)*wet)*(1+WEATHER.mist*clamp(mist))
   if(season==='winter')k*=WEATHER.winter
   const tint=(TINT.night+(TINT.day-TINT.night)*d)*(1-TINT.dusk*dusk)
-  return {density:+(AIR.density*k).toFixed(6),desat:+Math.min(.8,AIR.desat*(.55+.45*d)*(1+.4*wet)).toFixed(4),
-    tint:+tint.toFixed(4),most:AIR.most}
+  return {density:+(AIR.density*k).toFixed(6),desat:fixed4(Math.min(.8,AIR.desat*(.55+.45*d)*(1+.4*wet))),
+    tint:fixed4(tint),most:AIR.most}
 }
 // Binoculars push the fog out five times (boats.js), the camp in the woods pulls it in (kutse.js): the haze follows,
 // per metre, the fog the weather alone would give (weather.js visibility) against the fog there is.

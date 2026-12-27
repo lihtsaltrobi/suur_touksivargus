@@ -10,6 +10,7 @@
 // The sky dome, clouds, lamp halos, wet light streaks and LED walls are drawn untone-mapped in every mode, and the
 // fog is mixed in after the tone mapping (three.js r182 fog_fragment), so the horizon matches the sky in each.
 import {exposureAt} from './light-rules.js'
+import {fixed4} from './round.js' // B1982
 
 export const modes=['soft','filmic','aces','off']
 export const labels={soft:'Tavaline',filmic:'Filmic',aces:'ACES',off:'Väljas'}
@@ -28,7 +29,7 @@ export const saturation={soft:1,filmic:1.05,aces:.82,off:1}
 const clamp=v=>Math.max(0,Math.min(1,v))
 export function exposureFor(mode,day,room=false){
   const g=gains[known(mode)],d=clamp(day)
-  return +(exposureAt(day,room)*(room?g.room:g.night+(g.day-g.night)*d)).toFixed(4)
+  return fixed4(exposureAt(day,room)*(room?g.room:g.night+(g.day-g.night)*d))
 }
 // The colour given back after ACES and AgX, put into three.js's own functions (main.js). Returns the chunk unchanged
 // when it does not have them (a newer three.js), and tells which were changed.

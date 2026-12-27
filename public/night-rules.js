@@ -3,6 +3,7 @@
 // one of them lasts 2.5 real seconds.
 import {daylightAt} from './clock.js'
 import {STRIP} from './housing-rules.js'
+import {fixed4} from './round.js' // B1982
 const clamp=v=>Math.max(0,Math.min(1,v)),smooth=v=>{v=clamp(v);return v*v*(3-2*v)}
 // The glow round a lit lamp's head (night.js): size metres across close by, growing by grow per metre away so a far
 // lamp keeps a visible point, and level its brightness against the lamp's warm colour. B1641: was 1.5 m and .9; at
@@ -58,7 +59,7 @@ const office=[[0,.03],[300,.03],[390,.3],[480,.55],[1020,.75],[1140,.7],[1230,.6
 const along=(list,m)=>{const i=list.findIndex(([t])=>t>m),[t,a]=list[i-1],[u,b]=list[i];return a+(b-a)*(m-t)/(u-t)}
 export const dimness=day=>smooth((1-day)/.7)
 export const windowsLit=(minutes,day=daylightAt(((minutes%1440)+1440)%1440))=>{
-  const m=(minutes%1440+1440)%1440,d=dimness(day),r=v=>+(v*d).toFixed(4)
+  const m=(minutes%1440+1440)%1440,d=dimness(day),r=v=>fixed4(v*d)
   return {home:r(along(home,m)),shop:r(along(shop,m)),office:r(along(office,m))}
 }
 // B1540: what lights the windows of each row (strip) of a wall atlas: [home, shop, office, windows a bay]. The first

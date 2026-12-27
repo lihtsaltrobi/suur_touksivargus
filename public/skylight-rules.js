@@ -14,6 +14,7 @@
 // hemisphere light, coloured by the same rules.
 import {skyAt,duskAt,overcastAt} from './sky-rules.js'
 import {fill,nightFill,deep,DUSK} from './light-rules.js'
+import {fixed4} from './round.js' // B1982
 const clamp=v=>Math.max(0,Math.min(1,v)),smooth=v=>{v=clamp(v);return v*v*(3-2*v)}
 const step=(a,b,v)=>smooth((v-a)/(b-a))
 export const toLinear=v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4
@@ -62,7 +63,7 @@ export function strength({day=1,cloud=0,flash=0,game=false,dusk=0}={}){
   const d=clamp(day),light=.05+.95*d
   const base=(.46+light*1.18)*(game?1:fill(d)*(1-(1-SHAPE.moon)*(1-d))*nightFill(d))+(game?0:DUSK.fill*clamp(dusk)) // B1716
   // B1716: in the deep night the clouds take none of it, they throw the town's light back down.
-  return +(base*(1-.23*clamp(cloud)*(game?1:1-deep(d)))+clamp(flash)*1.6).toFixed(4)
+  return fixed4(base*(1-.23*clamp(cloud)*(game?1:1-deep(d)))+clamp(flash)*1.6)
 }
 // The sky's colours in the shader's uniforms (linear) from skyAt, with the sun's place (disc: clock.js sunDisc,
 // which goes under the horizon at night; without it the light's way).
@@ -164,7 +165,7 @@ export function skylight(at={}){
   return {fill:u,sh:harmonics(u),env,hemi:{sky:lerp(on(P.up),room[0],lit),ground:lerp(on(P.down),room[1],lit)},wall:lerp(on(P.side),lerp(room[0],room[1],.5),lit)}
 }
 // The strength of the reflected sky: as it is, flashed by the lightning.
-export const mirrorStrength=({flash=0}={})=>+(1+1.6*clamp(flash)).toFixed(4)
+export const mirrorStrength=({flash=0}={})=>fixed4(1+1.6*clamp(flash))
 // The same environment shader as envAt, drawn on the inside of a sphere round the PMREM camera. vWay is the direction.
 export const envShader=`uniform float envGain;
 uniform float envSat;
@@ -224,7 +225,7 @@ export const fakeMirror=ibl=>ibl?.5:1
 // A wet surface (wet.js) mirrors this share of the sky where it is seen from above, and more of it towards the
 // grazing view near the horizon (Schlick's fifth power, in the shader): by day a wet road stays dark with a sheen far
 // off, at night the sky it mirrors is dark anyway. Car paint (car-shine.js) mirrors ENV_CLASS.paint of it.
-export const wetEnv=day=>+(1-.8*clamp(day)).toFixed(4)
+export const wetEnv=day=>fixed4(1-.8*clamp(day))
 // three.js's shader chunks with the skylight. With the probe in the scene (the better tiers) it is the fill and the
 // hemisphere light is not added again (it stays for ao.js and the low tier). A standard material with the environment
 // map takes no diffuse light from the map: its fill (the probe's) goes in as the irradiance of the physical model

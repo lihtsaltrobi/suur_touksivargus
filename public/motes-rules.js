@@ -3,6 +3,7 @@
 // forwards), at night in the light of a street lamp close by, indoors a little all the time. None while it rains or
 // snows: the drops and flakes take over. B1712: none in the high sun of the day, where a still frame showed them as
 // white dead pixels across the sky.
+import {fixed4} from './round.js' // B1982
 const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v))
 // How many float in the box around the camera: more indoors, fewer on a slower device (quality level 0..4).
 export const outdoors=110,inside=160,half=7,rise=2.5
@@ -47,4 +48,4 @@ export const fade=(m,cx,cy,cz)=>{
   return edge*clamp((Math.sqrt(x*x+y*y+z*z)-.35)/.8)
 }
 // How bright it shows (added light): glint times the light on it, at most a soft speck.
-export const shine=(glints,light,faded)=>+(Math.min(.9,.55*glints*light)*faded).toFixed(4)
+export const shine=(glints,light,faded)=>fixed4(Math.min(.9,.55*glints*light)*faded)

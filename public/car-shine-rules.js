@@ -3,6 +3,7 @@
 // glass is dark and glossy with a streak of sky in it, lamps glow by their own colour from dusk on, paint shines a little.
 // B1821: ROOM is the inside of a bus, tram, coach or train seen through its open doors: it glows by its own colour from dusk
 // on, as the lamps in there are lit. LIT is the glass of their windows: by day as any glass, in the evening with that light behind it.
+import {fixed3} from './round.js' // B1982
 export const PLAIN=0,GLASS=1,HEAD=2,TAIL=3,PAINT=4,ROOM=5,LIT=6
 // B1251: an animal's ear, thin enough for the sun behind it to shine through (back-light-rules.js).
 export const THIN=7
@@ -15,7 +16,7 @@ const clamp=v=>Math.max(0,Math.min(1,v)),smooth=v=>{v=clamp(v);return v*v*(3-2*v
 // core: the lamp in the middle of a headlight, on by day too (a small bright point); head: the lens round it, coming on
 // through the dusk (20:30-21:40); tail: the tail lamps, off by day; brake: the same lamps when braking, day and night.
 export function lensGlow(night){
-  const k=smooth((clamp(night)-.15)/.75),v=x=>+x.toFixed(3)
+  const k=smooth((clamp(night)-.15)/.75),v=x=>fixed3(x)
   return {core:v(.7+1.3*k),head:v(.95*k),tail:v(.6*k),brake:v(1.4+.8*k)}
 }
 // B1772: what the lamps of one car do. OFF: nobody in it (a parked car); the shared levels above are for the others.
@@ -96,7 +97,7 @@ export function cabinCorners(coords,colors,ranges){
 // soft and paint: the power the rim falls off by; on a car's paint it keeps to the very edge, or a black roof looks grey.
 export const FIGURE={flat:.045,rim:[.018,.024,.045],soft:2,paint:6}
 // The sky the glass mirrors: pale blue by day, the dark blue of the evening at night.
-export const skyIn=day=>{const d=clamp(day);return [.04+.14*d,.05+.18*d,.09+.24*d].map(v=>+v.toFixed(3))}
+export const skyIn=day=>{const d=clamp(day);return [.04+.14*d,.05+.18*d,.09+.24*d].map(v=>fixed3(v))}
 
 // The window colours of the car models (vehicles-art.js, porsas-art.js, varbola-cars-art.js, patrol.js, parked-cars.js).
 export const glassy=new Set([0x23476c,0x323d61,0x214065,0x264f71,0x344964,0x1f3346,0x26384a,0x1d2a3a,0x23303f])

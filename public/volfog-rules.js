@@ -11,6 +11,7 @@
 // The rest only when the weather calls for it; on a clear day about noon, or on tier 1, nothing is drawn. Quality tiers: 0 all
 // three, 1 the lamps and the patches, from 2 nothing (the plain mist as before).
 import {air} from './wind-rules.js'
+import {fixed4} from './round.js' // B1982
 
 const clamp=v=>Math.max(0,Math.min(1,Number.isFinite(v)?v:0))
 const smooth=(a,b,v)=>{const t=clamp((v-a)/(b-a));return t*t*(3-2*t)}
@@ -30,7 +31,7 @@ export const HAZE={rain:.75,snow:1,overcast:.3}
 export function hazeAt({mist=0,rain=0,snow=false,cloud=0,day=1}={}){
   const wet=clamp(rain)*(snow?HAZE.snow:HAZE.rain),dim=1-clamp(day)
   const overcast=HAZE.overcast*smooth(.55,.9,cloud)*smooth(.15,.7,dim)
-  return +clamp(clamp(mist)+wet+overcast).toFixed(4)
+  return fixed4(clamp(clamp(mist)+wet+overcast))
 }
 // density: the scattering per metre of the hazy air at haze 1 (the low mist at its base hides about as much, mist-rules.js
 // densest .018 per unit strength); below `floor` of haze nothing is drawn at all.
@@ -50,7 +51,7 @@ export function amountsAt({mist=0,rain=0,snow=false,cloud=0,day=1,indoors=false,
   const clear=plan?.steps&&!indoors&&!(rain>.02)?clearAt({up,day:d,cloud})*(1-mistRays):0
   return {haze,density:+Math.max(MEDIUM.density*haze*on,CLEAR.density*clear).toFixed(5),
     halos:+(on*smooth(0,.6,1-d)).toFixed(4),
-    rays:+(mistRays+CLEAR.share*clear).toFixed(4),clear:+clear.toFixed(4),
+    rays:fixed4(mistRays+CLEAR.share*clear),clear:fixed4(clear),
     patches:plan?plan.patches*on:0}
 }
 // The sun's shafts: gain against the sun's light (colour × intensity, linear); white: how far its colour goes to white
