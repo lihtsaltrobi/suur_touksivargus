@@ -2,7 +2,7 @@
 // players' and the traffic's. Far away a vehicle is one mesh; close by its moving pieces (marked with
 // userData.part where the model is built, cut apart in split()) hang beside it. Rules: parts-rules.js.
 import {T} from './art.js'
-import {split,parted} from './pieces.js'
+import {split,parted,Turned} from './pieces.js'
 import {detailRange,start,follow,steered,roll,blurred,wipe,wipes,sweep} from './parts-rules.js'
 import {driven} from './lamps.js'
 import {vehicles,lockAngle} from './motion.js'
@@ -21,14 +21,13 @@ function open(s,wet){
   const mesh=body(s.o);s.mesh=mesh;s.wet=wet;s.bent=s.o.userData.bent
   if(!mesh)return
   const cut=split(mesh.geometry,!wet);mesh.userData.whole=mesh.geometry;mesh.userData.dry=!wet;mesh.geometry=cut.rest
-  s.hold=new T.Group();s.pieces=cut.pieces.map(piece=>{
-    const m=new T.Mesh(piece.geometry,mesh.material)
-    piece.matrix.decompose(m.position,m.quaternion,m.scale);m.castShadow=m.receiveShadow=true;s.hold.add(m)
-    m.onBeforeRender=mesh.onBeforeRender // B1822: the headlamp on a handlebar is lit as those of the body are (B1772)
-    // B1704: a wiper is 3 cm wide and lies on the glass, less than a texel of the sun's map (4.4 cm): no draw there.
-    if(piece.kind==='wiper')m.castShadow=false
-    return {...piece,m,rest:m.quaternion.clone(),home:m.position.clone(),angle:0,travel:0}
+  s.pieces=cut.pieces.map(piece=>{
+    const m=new T.Object3D() // B1982: its place only; they are drawn together (pieces.js Turned)
+    piece.matrix.decompose(m.position,m.quaternion,m.scale)
+    return {...piece,m,rest:m.quaternion.clone(),home:m.position.clone(),angle:0,travel:0,fast:false}
   })
+  s.hold=new Turned(cut,s.pieces,mesh.material)
+  s.hold.onBeforeRender=mesh.onBeforeRender // B1822: the headlamp on a handlebar is lit as those of the body are (B1772)
   s.bar=s.pieces.some(q=>q.kind==='steer')
   // Beside the body, so a leaning or dented car keeps them in place.
   mesh.parent.add(s.hold)
@@ -45,7 +44,7 @@ function crowded(o,wet){
 function close(s){
   delete s.o.userData.turned;delete s.o.userData.steered
   if(!s.mesh)return
-  s.mesh.geometry=s.mesh.userData.whole;delete s.mesh.userData.whole;s.hold.removeFromParent();s.mesh=null
+  s.mesh.geometry=s.mesh.userData.whole;delete s.mesh.userData.whole;s.hold.removeFromParent();s.hold.dispose();s.mesh=null
 }
 const raining=()=>today.rain||0
 function move(id,v,o,dt,range,steer=true){
@@ -78,7 +77,7 @@ function move(id,v,o,dt,range,steer=true){
       // Forwards (-z) the top of the wheel goes forwards: a negative turn about x.
       q.angle=(q.angle-roll(s.moved,q.radius,q.gap))%(2*Math.PI)
       if(q.tell)o.userData.turned=q.angle // B1393: the rider's feet go with the cranks
-      q.fast=blurred(s.pace,q.radius,q.gap,q.fast);q.m.geometry=q.fast?q.blur:q.geometry
+      q.fast=blurred(s.pace,q.radius,q.gap,q.fast)
       own.setFromEuler(e.set(q.angle,steer&&q.front?bar:0,0,'YXZ'));e.order='XYZ'
     }
     q.m.quaternion.multiplyQuaternions(base.copy(q.rest),own)

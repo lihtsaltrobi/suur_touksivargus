@@ -41,7 +41,7 @@ function giveBack(c){
   if(!spare.has(mat))spare.set(mat,[])
   spare.get(mat).push(c)
 }
-const fadeable=o=>o.isMesh&&!o.isInstancedMesh&&(!o.isSkinnedMesh||o.userData.figure)&&o.visible&&!Array.isArray(o.material)&&o.material&&!o.material.isShaderMaterial&&!(o.material.transparent&&o.material.opacity<.6)
+const fadeable=o=>o.isMesh&&!o.isInstancedMesh&&(!o.isSkinnedMesh||o.userData.figure||o.userData.rolls)&&o.visible&&!Array.isArray(o.material)&&o.material&&!o.material.isShaderMaterial&&!(o.material.transparent&&o.material.opacity<.6)
 const shown=o=>{for(let q=o;q;q=q.parent)if(q===outside)return q.visible;return true}
 const attached=o=>{for(let q=o;q;q=q.parent)if(q===scene)return true;return false}
 // The rays of this look: from the camera to points over the player (or the ride).
@@ -91,7 +91,7 @@ function sphereOf(o){
     if(performance.now()>fresh)return false
     // B1730: a figure is left out before it is measured: every point of its skin took 24 ms. B1739: not a welded one
     // (a player, an officer), which knows its limbs' boxes.
-    let skinned=false;o.traverse(q=>{if(q.isSkinnedMesh&&!q.userData.figure||q.userData.walker)skinned=true})
+    let skinned=false;o.traverse(q=>{if(q.isSkinnedMesh&&!q.userData.figure&&!q.userData.rolls||q.userData.walker)skinned=true})
     if(!skinned)box.setFromObject(o)
     b={n:o.children.length,skip:skinned||box.isEmpty(),x:0,y:0,z:0,r:0}
     if(!b.skip){

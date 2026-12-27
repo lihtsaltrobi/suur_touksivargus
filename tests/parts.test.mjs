@@ -54,3 +54,39 @@ test('a model comes apart into its body and moving pieces and nothing is lost',(
     dispose(o)
   }
 })
+test('B1982: all that turns on a car is one mesh: a joint for each piece, a wheel two, the wipers last and without a shadow',async()=>{
+  const {joined,Turned}=await import('../public/pieces.js'),{painted,turned}=await import('../public/prims-art.js')
+  const root=new T.Group(),o=vehicle(root,'Car',undefined,0,0,'Car'),geo=o.children[0].geometry,cut=split(geo),shape=joined(cut)
+  assert.equal(joined(cut),shape,'made once a cut');assert.notEqual(joined(split(geo,true)),shape,'without the wipers another')
+  const pieces=cut.pieces.map(q=>{const m=new T.Object3D();q.matrix.decompose(m.position,m.quaternion,m.scale);return {...q,m,fast:false}})
+  const mesh=new Turned(cut,pieces,painted),{skinIndex,position,color}=shape.attributes,wheels=pieces.filter(q=>q.kind==='wheel'),wipers=pieces.filter(q=>q.kind==='wiper')
+  assert.equal(mesh.material,turned(painted));assert.notEqual(mesh.material,painted);assert.equal(mesh.skeleton.bones.length,pieces.length+wheels.length)
+  const count=l=>l.reduce((n,q)=>n+q.geometry.attributes.position.count,0)
+  assert.equal(position.count,count(pieces)+count(wheels));assert.equal(shape.userData.casts,position.count-count(wipers))
+  // Where each corner is drawn against where the piece itself would have it, at rest and turned, slow and fast.
+  const v=new T.Vector3(),to=new T.Vector3(),m=new T.Matrix4(),e=new T.Euler()
+  const check=()=>{
+    mesh.skeleton.update();let k=0
+    const at=(q,own,seen)=>{
+      q.m.updateMatrix()
+      for(let i=0;i<q.geometry.attributes.position.count;i++,k++){
+        m.fromArray(mesh.skeleton.boneMatrices,skinIndex.getX(k)*16);v.fromBufferAttribute(position,k)
+        if(seen)v.applyMatrix4(m);else v.multiplyScalar(Math.max(...m.elements.map(Math.abs)))
+        if(seen){to.fromBufferAttribute(q.geometry.attributes.position,i).applyMatrix4(q.m.matrix);assert.ok(v.distanceTo(to)<1e-5,q.kind+' '+v.distanceTo(to))}else assert.equal(v.length(),0,'drawn into a point')
+        if(own)assert.equal(color.getX(k),q.geometry.attributes.color.getX(i))
+      }
+    }
+    for(const q of pieces)if(q.kind!=='wiper'){at(q,true,!q.fast);if(q.kind==='wheel')at(q,false,q.fast)}
+    for(const q of wipers)at(q,true,true)
+    assert.equal(k,position.count)
+  }
+  check()
+  for(const [i,q] of pieces.entries()){q.m.quaternion.setFromEuler(e.set(.3+i,.1*i,0,'YXZ'));q.m.position.y+=.04;q.fast=i%2===0}
+  check()
+  mesh.onBeforeShadow();assert.equal(shape.drawRange.count,shape.userData.casts);mesh.onAfterShadow();assert.equal(shape.drawRange.count,Infinity)
+  // Read without its joints it lies where it does at rest; the further maps of the sun leave it out.
+  assert.deepEqual(mesh.applyBoneTransform(0,new T.Vector3(1,2,3)).toArray(),[1,2,3]);assert.equal(mesh.userData.farShadow,false)
+  const box=new T.Box3().setFromObject(mesh);assert.ok(box.max.x-box.min.x>1.4&&box.max.y<1.8&&box.min.y>-.05)
+  let gone=0;shape.addEventListener('dispose',()=>gone++);geo.dispose();assert.equal(gone,1)
+  mesh.dispose();dispose(o)
+})

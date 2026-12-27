@@ -112,7 +112,7 @@ export function dent(o,name,crush,burnt=false){
 const still=o=>o.position.lengthSq()===0
 export function dentTrim(o){ // after dent()
   const q=o.userData.dents,trims=[]
-  if(q)o.traverse(m=>{if(m.isMesh&&!m.userData.dent&&!m.geometry.index&&still(m)&&still(m.parent))trims.push(m)})
+  if(q)o.traverse(m=>{if(m.isMesh&&!m.userData.rolls&&!m.userData.dent&&!m.geometry.index&&still(m)&&still(m.parent))trims.push(m)})
   for(const m of trims)show(m,q.size,q.crush,q.burnt)
   return o
 }

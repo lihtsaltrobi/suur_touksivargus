@@ -217,7 +217,7 @@ export function clearing(ms=1){
 function letGo(o){
   // B1360: release shot targets with their tile or actor, even if nobody fires.
   if(o.userData.shell)shells.delete(o)
-  if(o.userData.figure)o.skeleton.dispose() // B1739
+  if(o.userData.figure||o.userData.rolls)o.skeleton.dispose() // B1739, B1982
   if(o.userData.held)heldGuns.delete(o)
   if(o.userData.dent){o.userData.dent.users--;delete o.userData.dent} // B1783: a bent body, shared (dents.js)
   if(o.isInstancedMesh)o.dispose()
@@ -341,6 +341,10 @@ function flat(p){
 // Merge rigid parts and reuse their geometry across the city.
 // B1537: a part marked by car-shine.js lenses() keeps its kind in the red of its colour, which painted reads back.
 export const models=new Map(),painted=shine(new T.MeshStandardMaterial({vertexColors:true,flatShading:true}))
+// B1982: the same paint for what turns on a car (pieces.js): one paint on a skinned mesh and a plain one in the same picture makes
+// WebGL look for the program again at each change (weld.js lidPaint).
+const paintedToo=shine(new T.MeshStandardMaterial({vertexColors:true,flatShading:true}))
+export const turned=material=>material===painted?paintedToo:material
 const back=new T.Matrix4(),whole=new T.Matrix4()
 export const bakedGeometry=parts=>finish(baking(parts))
 // B1982: in steps (build-steps.js) for a figure that is not needed at once (person-art.js walkerSteps). The parts stay as they are meanwhile.
