@@ -11,7 +11,7 @@ import {EVERY,NAMED,moved,freezes,checking,path} from './freeze-rules.js'
 import {kept} from './still.js'
 import {wake,asleep} from './draw-list-rules.js'
 import {BELOW,RESTS} from './traffic-turns.js'
-import {away} from './put-away.js'
+import {away,none} from './put-away.js'
 
 const frozen=new WeakSet(),movers=new WeakSet()
 // Marks a mover inside a subtree that is frozen later: it and what hangs on it keep composing their matrices.
@@ -76,7 +76,7 @@ testApi({frozen:check})
 let live=[],below=[],known=new Set() // known: what is in live
 const WHOLE=16,MOST=500,late=[],joined=[] // joined: those that were put in: they had no place in the world before
 // turned: goes up when a kept thing may have another place in the world.
-export const walks={hide:true,full:0,listed:0,live:0,made:0,naps:0,turned:0,late:0,sweeps:0}
+export const walks={hide:true,full:0,listed:0,live:0,made:0,naps:0,rests:0,turned:0,late:0,sweeps:0}
 let stale=true
 // o: the kept thing whose matrix was set by hand; without it the whole scene is walked.
 export function touched(o){if(!o)stale=true;else if(!stale)soon(o)}
@@ -88,6 +88,12 @@ export const layout={version:0,added:[]}
 // B1674: dozers: how many, so that nobody is asked when nobody dozes.
 let dozers=0
 export function sleep(o,yes){if(yes!==(o.dozing===true)){o.dozing=yes;dozers+=yes?1:-1}}
+// Likewise an actor so far off that unseen.js has put away (nothing of it is drawn). While it is, and while one dozes, its own place
+// is made in every LAG-th picture: at a car's speed that is less than the metre draw-list.js allows for. Not of one whose stand-in is
+// drawn (userData.far): that and its lamps (far-cars.js, lamps.js) go by its place.
+const LAG=4
+// It dozes no more: when it is given its parts back they are placed at once.
+export function laze(o,yes){o.lazing=yes;sleep(o,false)}
 function nap(o){
   if(!o.parent)return // taken out of the city since the list was made
   if(o.updateMatrixWorld!==updateMatrixWorld){o.updateMatrixWorld(false);return}
@@ -222,11 +228,16 @@ export function listed(root){
     if(joined.length)follow(joined,false)
     if(late.length)follow(late,true)
     sweep(this)
-    const turn=walks.listed%wake,round=walks.listed%RESTS
+    const turn=walks.listed%wake,lag=walks.listed%LAG,round=walks.listed%RESTS
     for(let i=0;i<live.length;i++){
       const o=live[i]
       if(below[i]&&i%RESTS!==round)continue
-      if(i%wake!==turn&&(dozers&&o.dozing===true||hidden(o))){walks.naps++;nap(o)}else step(o,false)
+      if(i%wake!==turn){
+        const naps=dozers&&o.dozing===true||hidden(o)
+        if(walks.hide&&i%LAG!==lag&&!o.userData.far&&(naps||o.lazing===true&&o.children===none)){walks.rests++;continue}
+        if(naps){walks.naps++;nap(o);below[i]=o.position.y<BELOW;continue}
+      }
+      step(o,false)
       below[i]=o.position.y<BELOW
     }
   }

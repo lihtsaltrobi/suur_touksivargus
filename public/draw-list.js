@@ -11,7 +11,7 @@
 // it was laid out for every fourth picture of a drive, in one go.
 import {T} from './art.js'
 import {G,canvas,onSetup,renderer,scene,testApi} from './game.js'
-import {layout,sleep,walks} from './freeze.js'
+import {layout,sleep,laze,walks} from './freeze.js'
 import {away,none} from './put-away.js'
 import {isWebGPU} from './renderer-rules.js'
 import {cut} from './slices.js'
@@ -174,8 +174,8 @@ function pick(camera){
       }
     }else if(k===2||k===4){
       // An actor unseen.js has put away for this picture has nothing to draw.
-      if(!o.children.length&&(k===4||!draws(o)&&!o.isSprite))continue
       const m=o.matrixWorld.elements
+      if(!o.children.length&&(k===4||!draws(o)&&!o.isSprite)){laze(o,o.children===none&&asleep(Math.hypot(m[12]-c[12],m[13]-c[13],m[14]-c[14])));continue}
       let q=marks[i]??=reach.get(o)
       // Measured when first seen, and again now and then: it keeps the farthest it has been.
       if(!q)reach.set(o,marks[i]=q={far:farthest(o,-1),at:turn%again})
