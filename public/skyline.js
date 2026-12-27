@@ -240,7 +240,7 @@ async function loadTown(){
     geo.setAttribute('position',new T.BufferAttribute(far.position,3));geo.setAttribute('normal',new T.BufferAttribute(far.normal,4,true));geo.setAttribute('color',new T.BufferAttribute(far.tint,4,true))
     geo.setAttribute('skyHouse',new T.BufferAttribute(far.middle,3));geo.setAttribute('skyWall',new T.BufferAttribute(far.wall,3))
     geo.setIndex(new T.BufferAttribute(new Uint32Array(far.count),1).setUsage(T.DynamicDrawUsage));geo.computeBoundingSphere()
-    old=new T.Mesh(geo,look('town'));old.userData.houses=far.houses;old.userData.byBox=true;old.frustumCulled=old.castShadow=old.receiveShadow=false;old.name='Kauge vanalinn';old.visible=false
+    old=new T.Mesh(geo,look('town'));old.userData.houses=far.houses;old.userData.byBox='sides';old.frustumCulled=old.castShadow=old.receiveShadow=false;old.name='Kauge vanalinn';old.visible=false
     scene.add(old);at.level=-1
   }catch(e){console.warn('old town',e.message)}
 }

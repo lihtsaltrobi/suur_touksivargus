@@ -57,3 +57,9 @@ test('what its box does not tell the truth about stays',()=>{
   assert.equal(boxOutside(behind(o=>{o.isSkinnedMesh=true}),planes),false)
   const o=behind();assert.equal(boxOutside(o,planes),true);o.geometry.attributes.position.setXYZ(0,0,0,-99);o.geometry.attributes.position.needsUpdate=true;assert.equal(boxOutside(o,planes),false)
 })
+test('the far town is drawn past the farthest the camera sees: only the sides tell',()=>{
+  camera.position.set(0,2,0);camera.rotation.set(0,0,0);aim()
+  const town=(x,z)=>{const o=new T.Mesh(wall());o.position.set(x,0,z);o.updateMatrixWorld();return o}
+  const far=town(0,-900);assert.equal(boxOutside(far,planes),true);far.userData.byBox='sides';assert.equal(boxOutside(far,planes),false)
+  const beside=town(900,-100);beside.userData.byBox='sides';assert.equal(boxOutside(beside,planes),true)
+})
