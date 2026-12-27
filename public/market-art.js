@@ -71,11 +71,31 @@ solid.customProgramCacheKey=()=>'b1688-solid'
 export function pot(){return {at:[],tint:[],act:[],n:0}}
 const chunk=(p,n)=>{const c={p:new Float32Array(n*3),t:new Uint8Array(n*4),a:new Uint8Array(n*4)};p.at.push(c.p);p.tint.push(c.t);p.act.push(c.a);p.n+=n;return c}
 const byte=v=>v<=0?0:v>=1?255:Math.round(v*255)
+// B1982: the numbers of a corner live in a function without steps: in one with them each was a new object, 110 kB a frame.
+const v=new Float64Array(9)
+// The triangles of src from i up to end, the first corner of them the k-th of out; the next one's place.
+function some(out,src,i,end,k,look,r,g,b,s,c,place,o){
+  for(;i<end;i+=9){
+    if(o.reach&&Math.abs(Math.round((src[i]+src[i+3]+src[i+6])/1.65))*.55>o.reach)continue
+    for(let j=0;j<9;j++)v[j]=src[i+j]
+    if(o.back)for(let j=2;j<9;j+=3)v[j]+=o.back
+    let nx=(v[4]-v[1])*(v[8]-v[2])-(v[5]-v[2])*(v[7]-v[1]),ny=(v[5]-v[2])*(v[6]-v[0])-(v[3]-v[0])*(v[8]-v[2]),nz=(v[3]-v[0])*(v[7]-v[1])-(v[4]-v[1])*(v[6]-v[0]);const l=Math.hypot(nx,ny,nz)||1;nx/=l;ny/=l;nz/=l
+    for(let j=0;j<9;j+=3,k++){
+      const x=v[j],y=v[j+1],z=v[j+2]
+      out.p[k*3]=place.x+x*c+z*s;out.p[k*3+1]=place.y+y;out.p[k*3+2]=place.z-x*s+z*c
+      let lamp=0
+      if(o.light)for(const q of o.light){const dx=q[0]-x,dy=q[1]-y,dz=q[2]-z,d2=dx*dx+dy*dy+dz*dz+.12,d=Math.sqrt(d2);lamp+=q[3]*Math.max(0,(dx*nx+dy*ny+dz*nz)/d*.8+.2)/d2}
+      out.t[k*4]=byte(r);out.t[k*4+1]=byte(g);out.t[k*4+2]=byte(b);out.t[k*4+3]=byte(1-Math.exp(-lamp))
+      out.a[k*4]=o.spin?255:0;out.a[k*4+1]=o.bob&&y>.45&&y<2&&Math.hypot(x,z)>.8?255:0;out.a[k*4+2]=o.bob?byte((Math.round(Math.atan2(z,x)/Math.PI*5)+5)*.37%1):0;out.a[k*4+3]=own[look]?255:0
+    }
+  }
+  return k
+}
 // place: {x,y,z,a}; o.light: lamps [x,y,z,strength] in the model's own frame; o.wood; o.spin; o.reach: heaps of goods further
 // out than this are left out, o.back moves them; o.only(look) picks parts; o.recolour(look) gives other colours.
 // B1732: as steps of the tile build: the tree, the stage and the wires took 10 to 25 ms each in one frame.
 export function* put(into,parts,place,o={}){
-  const s=Math.sin(place.a||0),c=Math.cos(place.a||0),v=[0,0,0,0,0,0,0,0,0]
+  const s=Math.sin(place.a||0),c=Math.cos(place.a||0)
   for(const [look,src] of parts){
     if(o.only&&!o.only(look))continue
     const w=look==='plank'?0:look==='plank2'?1:-1,rgb=o.recolour?.(look)??(w>=0?boards[o.wood||0][w]:known[look]);if(!rgb)continue
@@ -83,20 +103,9 @@ export function* put(into,parts,place,o={}){
     if(o.reach){n=0;for(let i=0;i<src.length;i+=9)if(Math.abs(Math.round((src[i]+src[i+3]+src[i+6])/1.65))*.55<=o.reach)n+=3}
     if(!n)continue
     const out=chunk(into,n),r=Math.sqrt(rgb[0]),g=Math.sqrt(rgb[1]),b=Math.sqrt(rgb[2]);let k=0
-    for(let i=0;i<src.length;i+=9){
-      if(i%288===0&&late())yield
-      if(o.reach&&Math.abs(Math.round((src[i]+src[i+3]+src[i+6])/1.65))*.55>o.reach)continue
-      for(let j=0;j<9;j++)v[j]=src[i+j]
-      if(o.back)for(let j=2;j<9;j+=3)v[j]+=o.back
-      let nx=(v[4]-v[1])*(v[8]-v[2])-(v[5]-v[2])*(v[7]-v[1]),ny=(v[5]-v[2])*(v[6]-v[0])-(v[3]-v[0])*(v[8]-v[2]),nz=(v[3]-v[0])*(v[7]-v[1])-(v[4]-v[1])*(v[6]-v[0]);const l=Math.hypot(nx,ny,nz)||1;nx/=l;ny/=l;nz/=l
-      for(let j=0;j<9;j+=3,k++){
-        const x=v[j],y=v[j+1],z=v[j+2]
-        out.p[k*3]=place.x+x*c+z*s;out.p[k*3+1]=place.y+y;out.p[k*3+2]=place.z-x*s+z*c
-        let lamp=0
-        if(o.light)for(const q of o.light){const dx=q[0]-x,dy=q[1]-y,dz=q[2]-z,d2=dx*dx+dy*dy+dz*dz+.12,d=Math.sqrt(d2);lamp+=q[3]*Math.max(0,(dx*nx+dy*ny+dz*nz)/d*.8+.2)/d2}
-        out.t[k*4]=byte(r);out.t[k*4+1]=byte(g);out.t[k*4+2]=byte(b);out.t[k*4+3]=byte(1-Math.exp(-lamp))
-        out.a[k*4]=o.spin?255:0;out.a[k*4+1]=o.bob&&y>.45&&y<2&&Math.hypot(x,z)>.8?255:0;out.a[k*4+2]=o.bob?byte((Math.round(Math.atan2(z,x)/Math.PI*5)+5)*.37%1):0;out.a[k*4+3]=own[look]?255:0
-      }
+    for(let i=0;i<src.length;i+=288){
+      if(late())yield
+      k=some(out,src,i,Math.min(i+288,src.length),k,look,r,g,b,s,c,place,o)
     }
   }
 }
