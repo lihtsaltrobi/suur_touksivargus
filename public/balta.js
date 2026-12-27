@@ -231,7 +231,7 @@ function locals(t,g,spots){
       bubble.name='station-chat'
       return bubble
     })
-    t.traffic.push((time,x,z)=>{
+    t.traffic.push((time,x,z)=>{ // B1982: true from afar: asked now and then only (traffic-turns.js)
       const near=Math.hypot(x-X,z-Z),since=choir.at==null?-1:(choir.now()-choir.at)/1000,sung=since>=0&&!men.some(isDown)
       const active=!sung&&!isDown(actor)&&near<14&&time%5<3.6?Math.floor(time/5)%lines.length:-1
       bubbles.forEach((b,k)=>{if(b)b.visible=k===active})
@@ -248,6 +248,7 @@ function locals(t,g,spots){
         arms[1].rotation.set(.62,.35,-.12);forearms[1].rotation.set(1.75,0,-.95);arms[0].rotation.set(.1,0,.1);forearms[0].rotation.set(.35,0,0)
         sway(body,.035*Math.sin(since*2.2+i))
       }else sway(actor.userData.joints.body,0)
+      return near>150||undefined
     })
   }
 }

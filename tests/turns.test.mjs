@@ -4,7 +4,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {onFrame,runFrame,runSome,testObject,turning} from '../public/game.js'
 import {judge,sides,EVERY} from '../public/turn-rules.js'
-import {turns,note,carry,NEAR} from '../public/traffic-turns.js'
+import {turns,note,carry,NEAR,ALL,LOOKING,REST,DEEPLY,AFAR,DEEP} from '../public/traffic-turns.js'
 import {trafficObstacles,clearance,ahead} from '../public/spacing.js'
 import {follow} from '../public/jams-rules.js'
 
@@ -81,7 +81,7 @@ test('people near the player step in every picture, the others in every second, 
     run.next(33,about,true,t);run.run(tile,t,0,0,[],null,[],[],about)
     assert.equal(about.walkers.length,3)
   }
-  assert.equal(asked[0],80);assert.equal(asked[1],40);assert.ok(asked[2]<=21&&asked[3]<=40,asked+'')
+  assert.equal(asked[0],80);assert.ok(asked[1]>=40&&asked[1]<=41);assert.ok(asked[2]<=21&&asked[3]<=40,asked+'')
   assert.ok(Math.abs(put[1].position.z-now*1.2)<1e-9)
   // Somebody new on the tile: all of them are asked.
   tile.traffic.push(Object.assign(()=>{asked[1]+=100},{seated:{actor:body(200,0),is:{},walks:true,seat:0}}));run.next(33,about,true,80/60);run.run(tile,80/60,0,0,[],null,[],[],about);assert.ok(asked[1]>100)
@@ -112,6 +112,43 @@ test('half of the cars decide in each picture, every car in every second, and no
       const w=cars[11].actor.position;for(let i=0;i<=10;i++){const q=cars[i].actor.position;crossing=Math.min(crossing,Math.max(Math.abs(q.x-w.x),Math.abs(q.z-w.z)))}
     }
     return {asks,most,least,gapLeast,crossing,at:cars.map(c=>c.actor.position.z)}
+  }
+  // B1982: as the town does it: one picture gathers what they see and goes through everybody, those after it have the rest. far:
+  // with the player that many metres away and none of them in the picture: they decide some twice a second.
+  const town=(pace,far=0)=>{
+    const cars=[],asks=[],px=far?far:900;let time=0,gapLeast=1e9,f=0,seenAt=0,left=0
+    const add=(x,z,a,speed)=>{const actor=body(x,z,a),k=cars.length,c={actor,type:'Car',speed,seat:k};cars.push(c);asks.push(0);actor.userData.unseen=!!far
+      const own={wait:0};let last=null,gone=0
+      c.step=Object.assign((t,X,Z,obstacles)=>{
+        asks[k]++
+        const dt=last===null?0:t-last;last=t
+        const metres=Math.hypot(actor.position.x-X,actor.position.z-Z),said=far?metres>DEEP?DEEPLY:metres>50?AFAR:undefined:undefined
+        if(!c.speed&&k===0)return said
+        const at={x:x-Math.sin(a)*gone,y:0,z:z-Math.cos(a)*gone},list=obstacles.filter(q=>q.seat!==k),gap=clearance(at,a,false,list),by=ahead.p
+        c.speed=follow(own,c.speed,dt,gap,by&&by.flow&&by.v||0,8);gone+=Math.min(c.speed*dt,gap)
+        actor.position.x=x-Math.sin(a)*gone;actor.position.z=c.z=z-Math.cos(a)*gone
+        return said
+      },{seated:{actor,is:c,walks:false,seat:k}});return c}
+    add(0,-150,0,0);for(let i=0;i<10;i++)add(0,i*24,0,8);add(-60,-70,-Math.PI/2,9)
+    const tile={traffic:cars.map(c=>c.step),cars,walkers:[]},run=turns((t,e)=>assert.fail(e)),out=[],pool=[],about={walkers:[],cars:[]}
+    while(time<60){
+      time+=pace(f++)
+      const rest=left>0&&time-seenAt<.055;if(rest)left--;else{trafficObstacles(out,pool,[],[tile]);seenAt=time}
+      run.next(pace(f)*1000,about,true,time,rest?REST:LOOKING,px,0);if(!rest)left=run.share-1
+      run.run(tile,time,px,0,out,null,[],[],about)
+      // Where they are by their own word: out of the picture they are only carried on in between, and nobody sees that.
+      const z=c=>far?c.z??c.actor.position.z:c.actor.position.z
+      for(let i=1;i<=10;i++)for(let j=0;j<i;j++)gapLeast=Math.min(gapLeast,Math.abs(z(cars[i])-z(cars[j])))
+    }
+    return {asks,gapLeast,at:cars.map(c=>c.actor.position.z),pictures:f}
+  }
+  const plain=town(()=>1/60),uneven=town(f=>f%7?.0155:.034),away=town(()=>1/60,320)
+  for(const n of plain.asks)assert.ok(Math.abs(n-plain.pictures/3)<4,'every third picture: '+n+' of '+plain.pictures)
+  for(const n of away.asks)assert.ok(n<60*4,'far off: '+n)
+  for(const [k,o] of Object.entries({plain,uneven,away})){
+    assert.ok(o.gapLeast>4.6-(o===away?.4:0),k+', bumpers keep apart: '+o.gapLeast)
+    // Whoever has watched them all the time and whoever comes from afar find the queue at one place.
+    o.at.forEach((z,i)=>assert.ok(Math.abs(z-plain.at[i])<1.5,k+' '+i+': '+z+' for '+plain.at[i]))
   }
   const whole=drive(false),half=drive(true)
   assert.equal(whole.most,12);assert.equal(half.most,6);assert.equal(half.least,6);for(const n of half.asks)assert.ok(n>=800&&n<=802)

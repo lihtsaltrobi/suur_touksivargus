@@ -184,5 +184,6 @@ export function* officeSteps(tile,plugins){
       bird.o.userData.fly?.(at.flying,time)
       if(at.flying)bird.o.rotation.y=headingOf(bird.state.x-bird.state.from[0],bird.state.z-bird.state.from[1])
     }
+    const {x,z}=birds[0].state;return Math.abs(px-x)>150||Math.abs(pz-z)>150||undefined // B1982: from afar asked now and then only (traffic-turns.js)
   })
 }

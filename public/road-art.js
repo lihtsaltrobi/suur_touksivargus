@@ -534,13 +534,13 @@ function* along(t,street,heightAt,stolen,fallen,walls,watched){
             // B1419: from the height it stood at, so traffic under a bridge stays on the road below. B958: starting out (or
             // back from a trip) on the deck it heads along, else on the ground, so none pops onto a viaduct it passes under.
             // B1982: out of the picture there it stands on one answer as long as one far off.
-            const slack=afar&&actor.userData.unseen===true?1.2:slackAt(metres)
+            const slack=afar&&actor.userData.unseen===true?metres>DEEP?3:1.2:slackAt(metres)
             up=footing(walls.raised.of(X,Z),X,Z,up,heading,slack);actor.position.set(X,up+.08,Z)
             const yaw=heading+Math.PI-(walk?0:turn+car.mv.yaw)
             if(rec.fright&&fright)actor.rotation.y=fright.look?facing(X,Z,fright.x,fright.z):fright.back?heading:yaw // B1180
-            else if(walk||metres>=160)actor.rotation.y=yaw
+            else if(walk||metres>=160||metres>DEEP&&actor.userData.unseen===true)actor.rotation.y=yaw // B1982: nobody sees its tilt there
             // B1142: a car near the player stands on its four wheels, pitched and rolled with the ground (ground-contact-rules.js).
-            if(!walk&&metres<160){const g=lies(walls.raised.of(X,Z),type,X,Z,yaw,up,wheelAt,slack);car.pitch=easeTilt(car.pitch,g.pitch,dt);car.roll=easeTilt(car.roll,g.roll,dt);actor.rotation.set(car.pitch,yaw,car.roll,'YXZ')}
+            if(!walk&&metres<160&&!(metres>DEEP&&actor.userData.unseen===true)){const g=lies(walls.raised.of(X,Z),type,X,Z,yaw,up,wheelAt,slack);car.pitch=easeTilt(car.pitch,g.pitch,dt);car.roll=easeTilt(car.roll,g.roll,dt);actor.rotation.set(car.pitch,yaw,car.roll,'YXZ')}
             // B1176: stopped by its habit, as its role lets it (B1197 rec.role): a window on the houses' side, found once a stop.
             const pausing=walk&&!fright&&!rec.talking&&!rec.kerb?restInto(time,habit):-1,doing=pausing>=0?habitShown(habit.kind,rec.role):null
             if(doing==='window'){
@@ -622,6 +622,7 @@ function* along(t,street,heightAt,stolen,fallen,walls,watched){
                 else pet.userData.animate(scared?time*pace*6*scared.run:clock*pace*6)
                 lift=pet.position.y-pet.userData.ground
               }else pet.position.y+=lift
+              return metres>DEEP?DEEPLY:metres>RESTFAR+5?AFAR:undefined // B1982: seen from afar it goes on evenly between its steps (traffic-turns.js)
             }
             roam.seated={is:null,walks:false,actor:pet,seat:place}
             t.traffic.push(roam)
