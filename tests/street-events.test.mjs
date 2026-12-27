@@ -151,3 +151,13 @@ test('what a player can do and what comes of it',()=>{
 test('Tõuksi Tõde prints a line about each kind now and then',()=>{
   for(const k of R.kindIds)assert.ok(filler.some(([,h])=>h.includes(R.kinds[k].line)),k)
 })
+
+test('B1982 the ground under each is asked for when it moves or a tile has changed; limbs rest far off only',async()=>{
+  const {readFileSync}=await import('node:fs'),src=readFileSync(new URL('../public/street-events.js',import.meta.url),'utf8')
+  const town={changes:0};let asked=0,h=1
+  const ground=new Function('town','floor','return '+src.match(/function ground\(f,x,z\)\{[\s\S]*?\r?\n\}/)[0])(town,()=>(asked++,h))
+  const f={x:NaN,z:NaN,y:0,built:-1}
+  assert.equal(ground(f,1,2),1);assert.equal(ground(f,1,2),1);assert.equal(asked,1)
+  h=2;assert.equal(ground(f,1.5,2),2);assert.equal(asked,2);h=3;town.changes++;assert.equal(ground(f,1.5,2),3)
+  const [,apart,away]=src.match(/const APART=(\d+),AWAY=(\d+)/).map(Number);assert.ok(apart>=40&&away>=100)
+})

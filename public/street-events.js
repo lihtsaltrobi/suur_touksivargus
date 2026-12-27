@@ -103,7 +103,7 @@ function* building(ev){
     film:['Kaamera! Võtame!',objs[2]],kolimine:['Üks, kaks, tõsta!',objs[1]],toru:['Kus see kraan on?',objs[2]],
   }[ev.kind]
   const cue=sign(lines[1],lines[0],0,2.35,0,Math.min(3.6,.15*lines[0].length+.6),.32,'#ffffff','#172537',true);cue.visible=false
-  return {ev,g,objs,main,cue,bubble:null,quiet:0,upset:0,near:0,caught:-1,shouted:0}
+  return {ev,g,objs,main,cue,feet:objs.map(()=>({x:NaN,z:NaN,y:0,built:-1})),odd:false,bubble:null,quiet:0,upset:0,near:0,caught:-1,shouted:0}
 }
 let making=null // {ev,work}: the one being built
 function further(){
@@ -137,10 +137,18 @@ function look(t){
   }
 }
 
+// B1982: the ground under one that stays where it is, asked for once and again as tiles come and go.
+function ground(f,x,z){
+  if(f.x!==x||f.z!==z||f.built!==town.changes){f.x=x;f.z=z;f.built=town.changes;f.y=floor(x,z)}
+  return f.y
+}
 // ---- Every frame: the poses, the lines, the local reactions.
 function step(v,t,secs,dt){
   const ev=v.ev,cast=R.casts[ev.kind],stage=R.stageAt(ev,t,st).stage,on=stage==='on'
   const metres=Math.hypot(ev.x-p.x,ev.z-p.z),r=R.kinds[ev.kind].radius
+  // B1982: a long way off all of it goes on in every second picture; who looks through a glass or a sight sees each.
+  const closer=!!G.bino||G.zoom>0;v.odd=!v.odd
+  if(metres>AWAY&&!closer&&v.odd)return
   const shotAgo=G.lastShot>=0?G.elapsed-G.lastShot:-1
   if(on&&R.disturbs(metres,Math.abs(p.speed||0),shotAgo,r)&&performance.now()>v.upset){
     v.upset=performance.now()+5000;say(v,v.main,R.shouts[ev.kind])
@@ -156,7 +164,7 @@ function step(v,t,secs,dt){
   if(on&&metres<R.watchAt&&Math.abs(p.speed||0)<1){v.near+=dt;if(v.near>R.watchFor&&!done.has(ev.id+':watch')){done.add(ev.id+':watch');toast(R.watched[ev.kind])}}
   else v.near=0
   if(v.bubble&&performance.now()>v.quiet){dispose(v.bubble);v.bubble=null}
-  const s=(t-ev.middle)/1000
+  const s=(t-ev.middle)/1000,limbs=metres<APART||metres>AWAY||closer||v.odd // B1982: far off their limbs move in every second picture
   v.cue.visible=on&&!v.bubble&&!upset&&(ev.kind==='film'?R.rolling(s)&&s%20<2.5:ev.kind==='muusik'||s%7<2.6)
   for(let n=0;n<cast.length;n++){
     const role=cast[n],o=v.objs[n]
@@ -166,7 +174,7 @@ function step(v,t,secs,dt){
     if(role.with==='kolija'&&(isDown(v.objs[1])||isDown(v.objs[2]))){o.position.y=floor(o.position.x,o.position.z)+.21;continue} // B1920: put down
     let x=pose.x,z=pose.z
     if(v.caught>=0&&on&&role.kind==='dog'){const q=v.objs[1].position;x=q.x+.9;z=q.z+.4}
-    const y=floor(x,z)+(role.with==='kolija'?.95:role.kind==='inside'?.3:0)
+    const y=ground(v.feet[n],x,z)+(role.with==='kolija'?.95:role.kind==='inside'?.3:0)
     o.position.set(x,y,z)
     o.rotation.y=upset&&!role.kind&&!pose.moving?headingOf(p.x-x,p.z-z):pose.a+Math.PI
     if(role.kind==='prop'){
@@ -174,7 +182,7 @@ function step(v,t,secs,dt){
       else if(role.spray)o.scale.set(1,.6+.4*Math.abs(Math.sin(secs*9)),1)
       else o.scale.setScalar(Math.max(.001,pose.size))
     }else if(role.kind==='dog'){o.userData.ground=y;if(pose.moving)o.userData.animate(secs*16+n)}
-    else if(!role.kind){
+    else if(!role.kind&&limbs){
       stepNpc(o,secs,n*.7+ev.seed%5)
       if(pose.lift)for(const arm of o.userData.joints.arms)arm.rotation.x=1.32
       if(role.role==='muusik'&&on&&!upset)o.userData.joints.arms[0].rotation.x=1.1+.25*Math.sin(secs*3)
@@ -182,6 +190,7 @@ function step(v,t,secs,dt){
   }
   if(on&&ev.kind==='koer'&&metres<40&&Math.floor(secs/4)!==Math.floor((secs-dt)/4)&&v.caught<0)sound.bark(false,metres)
 }
+const APART=45,AWAY=120
 let tick=0
 onFrame(327,()=>{
   const ms=performance.now(),dt=tick?Math.min(.25,(ms-tick)/1000):0;tick=ms
