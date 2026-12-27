@@ -97,15 +97,15 @@ test('B1837: a slow machine builds a share of its frame, more when the tile ahea
   assert.equal(allowance({...usual,pace:16,left:600,eta:20}),3,'a quick machine has time enough')
   const due=allowance({...usual,pace:80,left:2700,eta:8});assert.ok(due>30&&due<45,due+'')
   assert.equal(allowance({...usual,pace:80,left:9000,eta:2}),60);assert.equal(allowance({...usual,soon:true,pace:80,left:9000,eta:2}),60)
-  assert.equal(allowance({...usual,under:true,on:false}),30);assert.equal(allowance({...usual,under:true,on:true}),Infinity)
+  for(const [pace,near,on] of [[16,12,16],[40,12,16],[80,30,Infinity]]){assert.equal(allowance({...usual,pace,under:true,on:false}),near);assert.equal(allowance({...usual,pace,under:true,on:true}),on)}
 })
 test('B1982: in a frame that shows a picture of its own the build takes what is left of it, a hurried one what it must',()=>{
   const slow={pace:33,built:8}
   assert.equal(allowance({...slow,cap:6}),6)
   assert.equal(allowance({...slow,cap:-4}),3,'it never stands still')
   assert.equal(allowance({...slow,cap:2,soon:true}),8)
-  assert.ok(allowance({...slow,cap:2,soon:true,left:900,eta:2})>15,'the street ahead must stand in time')
-  assert.equal(allowance({...slow,cap:2,under:true}),Infinity)
+  assert.equal(allowance({...slow,cap:2,soon:true,left:900,eta:2}),12,'the street ahead must stand in time, but no picture is held up for it')
+  assert.equal(allowance({...slow,cap:2,under:true}),16)
 })
 test('B1982: what is not needed soon takes only what the frame has left, and what is needed takes what gets it done in time',()=>{
   const calm={under:false,soon:false,rushing:false,first:false,built:9,pace:17}
@@ -113,7 +113,7 @@ test('B1982: what is not needed soon takes only what the frame has left, and wha
   assert.equal(allowance({...calm,pace:80,spare:-60}),8,'a slow phone goes on as before')
   assert.equal(allowance({...calm,soon:true,spare:-5}),4);assert.ok(allowance({...calm,soon:true,spare:-5,left:900,eta:1.5})>10)
   assert.equal(allowance({...calm,under:true,on:false,rushing:true}),250,'behind the loading screen');assert.equal(allowance({...calm,under:true,on:false,left:300,edge:2.2}),12)
-  assert.ok(allowance({...calm,under:true,on:false,left:900,edge:.5})>50,'late: it must stand before one is there')
+  assert.equal(allowance({...calm,under:true,on:false,left:900,edge:.5}),16);assert.ok(allowance({...calm,pace:80,under:true,on:false,left:900,edge:.5})>50,'late: it must stand before one is there')
 })
 // A straight drive over 40 tiles: three new ones every 300 m, of `cost` ms each; work: the other ms of a frame.
 // seen: from how many metres off a tile's data is here.
@@ -146,10 +146,12 @@ test('B1982: on a drive the streets are there in time without one long frame',()
 })
 test('B1982: a picture that is late already gives a build in no hurry a millisecond and a half, and the street is still there in time',()=>{
   const late={built:9,pace:38,spare:spareIn(32)}
-  assert.equal(allowance(late),1.5);assert.equal(allowance({...late,soon:true}),3);assert.ok(allowance({...late,soon:true,left:900,eta:3})>15)
+  assert.equal(allowance(late),1.5);assert.equal(allowance({...late,soon:true}),3);assert.equal(allowance({...late,soon:true,left:900,eta:3}),12)
   assert.ok(allowance({...late,left:1200,eta:12})>4,'what is on the way in time');assert.ok(Math.abs(allowance({...late,built:3})-3.8)<1e-9,'round a player who has just come')
   assert.equal(allowance({...late,pace:17}),2);assert.equal(allowance({...late,pace:80}),8)
   for(const [cost,work,speed] of [[1200,24,14],[1200,32,14],[1200,32,25],[2000,28,14]]){
-    const r=drive({cost,work,speed}),what=[cost,work,speed].join(' ')+': '+JSON.stringify(r);assert.equal(r.holes,0,what);assert.ok(r.longest<=30,what)
+    const r=drive({cost,work,speed}),what=[cost,work,speed].join(' ')+': '+JSON.stringify(r);assert.equal(r.holes,0,what);assert.ok(r.longest<=13,what)
   }
+  // Faster than it can be built: the tile comes late, and still no picture is long.
+  const r=drive({cost:2500,work:32,speed:40});assert.ok(r.holes>0&&r.longest<=17,JSON.stringify(r))
 })

@@ -69,16 +69,21 @@ export function arrival(t,x,z,vx,vz,r=40){
 // little was left to do: now what gets it done in the time there is, twice over. edge: seconds until one stands at its edge.
 // B1982, second time: a picture that is late already (over LATE ms, up to TINY: a phone's go on as above) gives a build in no hurry
 // THIN ms, not a tenth of itself: on a console it was 5 ms of each 38 ms picture of a drive. What is needed in time gets more by `due`.
-export const LATE=17.5,TINY=50,THIN=1.5
+// B1982, third time: no picture is held up for a tile, however much it is needed: a missing one under the player was built whole in
+// one picture (350 ms on a console), a warp's first ones in 30 ms of each, and one in a hurry took up to 60. Now a tile at most
+// takes MOST ms of a picture, and the one that is stood on ON ms: it is there some tenths of a second later, and the game goes on
+// meanwhile. A phone whose pictures take over TINY ms goes on as above, or its streets would never be there in time.
+export const LATE=17.5,TINY=50,THIN=1.5,MOST=12,ON=16
 export const FRAME=16.6
 export const spareIn=others=>FRAME-.6-others
 export function allowance({under,on=under,soon,rushing,first,built,doors,air,pace=16,left=0,eta=Infinity,edge=Infinity,spare=Infinity,cap}){
   if(air&&!rushing)return (soon?8:4)-(doors?SHARE:0)
-  if(under&&(on||rushing))return on?Infinity:250
-  if(under)return Math.min(250,Math.max(edge<Infinity?12:30,edge<Infinity?left/(Math.max(.1,edge)*1000)*pace*2:0))
+  const slow=pace>TINY
+  if(under&&(on||rushing))return on?(slow||rushing?Infinity:ON):250
+  if(under)return Math.min(slow?250:ON,Math.max(edge<Infinity||!slow?12:30,edge<Infinity?left/(Math.max(.1,edge)*1000)*pace*2:0))
   if(rushing)return 250 // B1836: behind the loading screen a frame may take long; 40 ms left the builder idle most of the time
-  if(first)return 30
-  const due=eta<Infinity?Math.min(60,left/(eta*1000)*pace*1.4):0
+  if(first)return slow?30:MOST
+  const due=eta<Infinity?Math.min(slow?60:MOST,left/(eta*1000)*pace*1.4):0
   if(cap!==undefined)return Math.max(cap,soon?8:3,due)
   const thin=pace>LATE&&pace<=TINY&&built>=4
   if(soon)return Math.max(thin?THIN*2:4,Math.min(8,spare),due)
