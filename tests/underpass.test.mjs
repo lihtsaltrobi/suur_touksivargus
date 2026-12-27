@@ -88,3 +88,9 @@ test('no wall, window or awning stands in the opening, the floors above stay',()
   assert.ok(open(gaps,30,8)&&solid(slab,30,8))
   assert.ok(build().index.count<idx.length+400)
 })
+test('B1982 a street that ends in a house at the very middle of the map ends there as anywhere else',()=>{
+  for(const [x,z] of [[0,0],[50,-30]]){
+    const house={line:[[x-20,z-10],[x+20,z-10],[x+20,z+10],[x-20,z+10],[x-20,z-10]],h:20},street={width:7,line:[[x,z-60],[x,z]]}
+    assert.deepEqual(survey([house],[street]).map(r=>[r.kind,Math.round(r.length)]),[['ends',10]])
+  }
+})

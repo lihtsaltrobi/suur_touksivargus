@@ -24,7 +24,7 @@ export const PASS={
   join:1.2,     // two openings closer than this are one
   pillar:{every:6,w:.6,from:9},
 }
-const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]),key=p=>p[0].toFixed(1)+','+p[1].toFixed(1)
+const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]),key=p=>Math.round(p[0]*10)*2**26+Math.round(p[1]*10)+.5 // B1982: a number, to 10 cm and never 0; as text it was a quarter of the plan
 // A street that may run through a house at ground level. off: it lies under or over the ground (server/geo.mjs).
 export const candidate=w=>w.width>=4&&!w.bridge&&!w.off&&!w.yard&&w.line?.length>1
 export const halfOf=w=>w.width/2+(w.width>=6?PASS.walk:PASS.verge)
@@ -67,18 +67,17 @@ export function stretches(line,at,inside,step=.5){
   return out
 }
 // The stretches of a line inside a house, likewise, for the many streets and houses of a tile: only what lies in the house's box is looked at.
-function within(line,at,b,step=.5){
-  let x0=Infinity,x1=-Infinity,z0=Infinity,z1=-Infinity
-  for(const [x,z] of b.line){if(x<x0)x0=x;if(x>x1)x1=x;if(z<z0)z0=z;if(z>z1)z1=z}
-  const out=[]
+// box, i: its box is the i-th of these (boxOf()).
+function within(line,at,b,box,i,step=.5){
+  const x0=box[i*4],x1=box[i*4+1],z0=box[i*4+2],z1=box[i*4+3],out=[]
   for(let k=1;k<line.length;k++){
-    const [ax,az]=line[k-1],dx=line[k][0]-ax,dz=line[k][1]-az,len=at[k]-at[k-1]
+    const ax=line[k-1][0],az=line[k-1][1],dx=line[k][0]-ax,dz=line[k][1]-az,len=at[k]-at[k-1]
+    if(ax<x0&&ax+dx<x0||ax>x1&&ax+dx>x1||az<z0&&az+dz<z0||az>z1&&az+dz>z1)continue
     let u0=0,u1=1
-    for(const [a,d,lo,hi] of [[ax,dx,x0,x1],[az,dz,z0,z1]]){
-      if(Math.abs(d)<1e-9){if(a<lo||a>hi)u1=-1;continue}
-      const p=(lo-a)/d,q=(hi-a)/d
-      u0=Math.max(u0,Math.min(p,q));u1=Math.min(u1,Math.max(p,q))
-    }
+    if(Math.abs(dx)<1e-9){if(ax<x0||ax>x1)u1=-1}
+    else{const p=(x0-ax)/dx,q=(x1-ax)/dx;u0=Math.max(u0,Math.min(p,q));u1=Math.min(u1,Math.max(p,q))}
+    if(Math.abs(dz)<1e-9){if(az<z0||az>z1)u1=-1}
+    else{const p=(z0-az)/dz,q=(z1-az)/dz;u0=Math.max(u0,Math.min(p,q));u1=Math.min(u1,Math.max(p,q))}
     if(!len||u1<=u0)continue
     const is=u=>solid(b,ax+dx*u,az+dz*u),n=Math.max(1,Math.ceil((u1-u0)*len/step))
     const edge=(a,c,A)=>{for(let i=0;i<6;i++){const m=(a+c)/2;if(is(m)===A)a=m;else c=m}return (a+c)/2}
@@ -94,20 +93,43 @@ function within(line,at,b,step=.5){
   }
   return out
 }
+function boxOf(line,more,out,at){
+  let x0=Infinity,x1=-Infinity,z0=Infinity,z1=-Infinity
+  if(line)for(let i=0;i<line.length;i++){const x=line[i][0],z=line[i][1];if(x<x0)x0=x;if(x>x1)x1=x;if(z<z0)z0=z;if(z>z1)z1=z}
+  out[at]=x0-more;out[at+1]=x1+more;out[at+2]=z0-more;out[at+3]=z1+more
+}
 // What the streets do in the houses. Returns [{way, s0, s1, line, length, houses, kind}], one for each stretch of a
 // street under houses that stand together (steps of one house, houses wall to wall).
 export const survey=(houses,ways)=>finish(surveying(houses,ways))
 // The same as steps of the tile build (build-steps.js), as planning() below.
 export function* surveying(houses,ways){
   const cars=ways.filter(candidate),runs=[],shared=new Map()
-  for(const w of cars)for(const k of new Set(w.line.map(key)))shared.set(k,(shared.get(k)||0)+1)
-  const boxed=new Map(),add=(w,b)=>{if(!boxed.has(w))boxed.set(w,[]);boxed.get(w).push(b)}
-  for(const b of houses)if(b.h>0&&b.line?.length>=4){if(late())yield;for(const w of around(b,cars))add(w,b)}
+  for(const w of cars){
+    if(late())yield
+    for(let i=0;i<w.line.length;i++){
+      const k=key(w.line[i]);let again=false
+      for(let j=0;j<i&&!again;j++)again=w.line[j]===w.line[i]||key(w.line[j])===k
+      if(!again)shared.set(k,(shared.get(k)||0)+1)
+    }
+  }
+  // B1982: every house against every street, by flat boxes (x0, x1, z0, z1, a street's with half its width): around() made lists
+  // and closures for each house, half of the time of all this.
+  const boxed=new Map(),add=(w,b)=>{const l=boxed.get(w);if(l)l.push(b);else boxed.set(w,[b])}
+  const roads=new Float64Array(cars.length*4),walls=new Float64Array(houses.length*4)
+  for(let i=0;i<cars.length;i++)boxOf(cars[i].line,cars[i].width/2,roads,i*4)
+  for(let i=0;i<houses.length;i++){
+    const b=houses[i];boxOf(b.line,0,walls,i*4)
+    if(!(b.h>0&&b.line?.length>=4))continue
+    if(late())yield
+    const x0=walls[i*4],x1=walls[i*4+1],z0=walls[i*4+2],z1=walls[i*4+3]
+    for(let k=0,n=cars.length;k<n;k++)if(roads[k*4]<x1&&roads[k*4+1]>x0&&roads[k*4+2]<z1&&roads[k*4+3]>z0)add(cars[k],i)
+  }
+  const housed=(x,z)=>{for(let i=0;i<houses.length;i++)if(x>=walls[i*4]&&x<=walls[i*4+1]&&z>=walls[i*4+2]&&z<=walls[i*4+3]&&solid(houses[i],x,z))return true;return false}
   for(const [way,near] of boxed){
     const {line}=way,at=lengths(line),total=at.at(-1)
     if(!(total>.5))continue
     const of=[]
-    for(const b of near){if(late())yield;const list=within(line,at,b);if(list.length)of.push({b,list})}
+    for(const i of near){if(late())yield;const b=houses[i],list=within(line,at,b,walls,i);if(list.length)of.push({b,list})}
     // Sorted and joined over the seams between houses that stand together.
     const all=of.flatMap(({b,list})=>list.map(([s0,s1])=>({b,s0,s1}))).sort((p,q)=>p.s0-q.s0),joined=[]
     for(const q of all){
@@ -132,15 +154,15 @@ export function* surveying(houses,ways){
   const touching=new Map()
   for(const r of runs)for(const e of ['a','b'])if(r[e]){if(!touching.has(r[e]))touching.set(r[e],[]);touching.get(r[e]).push(r)}
   const outside=new Set()
-  for(const w of cars){
-    const inner=new Set(runs.filter(r=>r.way===w).flatMap(r=>[r.a,r.b]))
-    for(const e of [w.line[0],w.line.at(-1)])if(!inner.has(key(e))&&touching.has(key(e)))outside.add(key(e))
+  if(touching.size)for(const w of cars)for(const p of [w.line[0],w.line.at(-1)]){
+    const e=key(p)
+    if(touching.has(e)&&!runs.some(r=>r.way===w&&(r.a===e||r.b===e)))outside.add(e)
   }
   for(const r of runs)for(const e of ['a','b'])if(outside.has(r[e]))r[e]=null
   for(const r of runs)for(const [e,s] of [['a',0],['b',1]]){
     if(!r[e]||touching.get(r[e])?.length>1)continue
     const l=s?[r.line.at(-2),r.line.at(-1)]:[r.line[1],r.line[0]],d=dist(...l)||1,by=(mapped(r.way)?PASS.through:1)/d
-    if(!houses.some(b=>solid(b,l[1][0]+(l[1][0]-l[0][0])*by,l[1][1]+(l[1][1]-l[0][1])*by)))r[e]=null
+    if(!housed(l[1][0]+(l[1][0]-l[0][0])*by,l[1][1]+(l[1][1]-l[0][1])*by))r[e]=null
   }
   // What leads nowhere, from its blind end back to the last junction; then what has only one way out.
   const live=new Set(runs)
