@@ -223,7 +223,7 @@ test('B1280 facades.js: a shop house gets its boards as kit boxes, low (they giv
 test('B1280 wired in: city.js finishes the tile\'s sign mesh with its kits, night.js runs the stickers\' clock',async()=>{
   const {readFileSync}=await import('node:fs'),read=f=>readFileSync(new URL('../public/'+f,import.meta.url),'utf8')
   const city=read('city.js')
-  assert.match(city,/parts\.signs=signQuads\(\)/);assert.match(city,/t\.kits\.signs\.meshes\(t\.g,spots\)/)
+  assert.match(city,/parts\.signs=signQuads\(\)/);assert.match(city,/yield\* steps\(t,'poesildid',t\.kits\.signs\.meshes\(t\.g,spots\)\)/)
   assert.match(read('night.js'),/signClock\(G\.minutes/)
   assert.match(read('facade-walls.js'),/shopSigns\(kits,/)
 })
