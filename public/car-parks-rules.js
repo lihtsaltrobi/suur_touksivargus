@@ -56,9 +56,12 @@ function crowd(p,q){
 }
 // The rows as they stand now (a row that stepped back has `back`) and the strips: {x,z} the middle of the strip at its
 // start, along and nose of the first row, a its angle, len and w in metres.
-export function islands(list){
+// B1982: in steps, and the places of a row as it stands are made once and asked only where another row's come near: a big
+// car park took up to 9 ms in one go.
+export const islands=list=>finish(islanding(list))
+export function* islanding(list){
   const pairs=[],back=new Map(),taken=new Map()
-  for(let i=0;i<list.length;i++)for(let j=i+1;j<list.length;j++){
+  for(let i=0;i<list.length;i++){if(late())yield;for(let j=i+1;j<list.length;j++){
     let a=list[i],b=list[j]
     if(a.tail||b.tail||a.n<2||b.n<2||Math.cos(a.a-b.a)>-.999)continue
     let dx=b.x-a.x,dz=b.z-a.z,f=dx*a.nose[0]+dz*a.nose[1]
@@ -70,7 +73,7 @@ export function islands(list){
     // Rows that are not quite parallel: how far apart they are at either end of that stretch, the nearest counts.
     const turn=(b.along[0]*a.nose[0]+b.along[1]*a.nose[1])/(b.along[0]*a.along[0]+b.along[1]*a.along[1]),[f0,f1]=[lo,hi].map(d=>f+(d-s)*turn)
     if(Math.abs(f1-f0)<.3&&Math.min(f0,f1)>=strip.near&&Math.max(f0,f1)<=strip.far)pairs.push({a,b,f:Math.min(f0,f1),lo,hi,s})
-  }
+  }}
   // The nearest pairs first: a row that already has a strip along a stretch takes no second one there.
   pairs.sort((p,q)=>p.f-q.f)
   const free=(r,lo,hi)=>!(taken.get(r)||[]).some(([u,v])=>u<hi-.01&&v>lo+.01),take=(r,lo,hi)=>{if(!taken.has(r))taken.set(r,[]);taken.get(r).push([lo,hi])}
@@ -79,27 +82,40 @@ export function islands(list){
     take(a,lo,hi);take(b,s-hi,s-lo);return true
   })
   for(const {a,b,f} of kept){const d=Math.max(0,Math.min(strip.back,(strip.room-f)/2));for(const r of [a,b])back.set(r,Math.max(back.get(r)||0,d))}
-  const step=r=>{const d=back.get(r);return d?{...r,x:r.x-r.nose[0]*d,z:r.z-r.nose[1]*d,back:d}:r},was=new Map(list.map(r=>[r,places(r)]))
+  const step=r=>{const d=back.get(r);return d?{...r,x:r.x-r.nose[0]*d,z:r.z-r.nose[1]*d,back:d}:r}
+  // The places of a row and the box round their middles: before any row stepped back, and as it stands now.
+  const first=new Map(),now=new Map(),boxed=ps=>{
+    const q={ps,x0:Infinity,z0:Infinity,x1:-Infinity,z1:-Infinity}
+    for(const p of ps){q.x0=Math.min(q.x0,p.x);q.z0=Math.min(q.z0,p.z);q.x1=Math.max(q.x1,p.x);q.z1=Math.max(q.z1,p.z)}
+    return q
+  }
+  const was=r=>{let q=first.get(r);if(!q)first.set(r,q=boxed(places(r)));return q}
+  const stands=r=>{if(!back.get(r))return was(r);let q=now.get(r);if(!q)now.set(r,q=boxed(places(step(r))));return q}
+  const apart=(p,q,m)=>p.x0>q.x1+m||p.x1<q.x0-m||p.z0>q.z1+m||p.z1<q.z0-m
   // A row stays where it was where stepping back would bring one of its cars onto a car behind it.
   for(let round=0,changed=true;changed&&round<3;round++){
     changed=false
     for(const r of list){
       if(!back.get(r))continue
-      const mine=places(step(r)),old=was.get(r),reach=r.pitch*r.n+6
-      if(list.some(o=>o!==r&&Math.hypot(o.x-r.x,o.z-r.z)<reach+o.pitch*o.n+6&&places(step(o)).some((p,l)=>mine.some((q,k)=>crowd(q,p)&&!crowd(old[k],was.get(o)[l]))))){back.delete(r);changed=true}
+      if(late())yield
+      const mine=stands(r),old=was(r).ps,reach=r.pitch*r.n+6
+      if(list.some(o=>o!==r&&!apart(mine,stands(o),5.4)&&Math.hypot(o.x-r.x,o.z-r.z)<reach+o.pitch*o.n+6&&stands(o).ps.some((p,l)=>p.x<mine.x1+5.4&&p.x>mine.x0-5.4&&p.z<mine.z1+5.4&&p.z>mine.z0-5.4&&mine.ps.some((q,k)=>crowd(q,p)&&!crowd(old[k],was(o).ps[l]))))){back.delete(r);changed=true}
     }
   }
   const moved=new Map(list.map(r=>[r,step(r)])),strips=[]
   for(const {a,b,f,lo,hi} of kept){
+    if(late())yield
     const near=placeDepth/2-(back.get(a)||0),far=f+(back.get(b)||0)-placeDepth/2,w=Math.min(strip.widest,far-near+2*strip.edge),mid=(near+far)/2
     if(w<.5)continue
     // The ends stop at the sides of the cars in the end places, clear of any car across them; a place of another
     // row that reaches into the strip cuts it there.
     const x=a.x+a.nose[0]*mid,z=a.z+a.nose[1]*mid,[ux,uz]=a.along,[nx,nz]=a.nose,cuts=[]
+    const mu=(lo+hi)/2,cx=x+ux*mu,cz=z+uz*mu,round=Math.hypot((hi-lo)/2+4,w/2+4)+.1
     for(const r of list){
       if(r===a||r===b)continue
-      const m=moved.get(r),half=[[r.nose,placeDepth/2],[r.along,r.tail?3:Math.max(1.3,r.pitch/2)]]
-      for(const q of places(m)){
+      const m=stands(r);if(m.x0>cx+round||m.x1<cx-round||m.z0>cz+round||m.z1<cz-round)continue
+      const half=[[r.nose,placeDepth/2],[r.along,r.tail?3:Math.max(1.3,r.pitch/2)]]
+      for(const q of m.ps){
         const dx=q.x-x,dz=q.z-z,u=dx*ux+dz*uz,v=dx*nx+dz*nz
         if(u<lo-4||u>hi+4||Math.abs(v)>w/2+4)continue
         const du=half.reduce((s,[[p,o],h])=>s+Math.abs(p*ux+o*uz)*h,0),dv=half.reduce((s,[[p,o],h])=>s+Math.abs(p*nx+o*nz)*h,0)

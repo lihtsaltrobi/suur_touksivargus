@@ -68,7 +68,7 @@ import {walkerWays} from './walker-ways-rules.js'
 import {signArt} from './crossing-signs.js'
 import {junctionSigning} from './signs-rules.js'
 import {hasRadar} from './speed-checks-rules.js'
-import {roadClass,rushCars,need as needOf,extraFor as rushFor,roomFor,STRETCH,allot,follow,react,stuck as stuckAt,halted,IMPATIENT,impatientGap,stopLines} from './jams-rules.js'
+import {roadClass,rushCars,need as needOf,extraFor as rushFor,roomFor,STRETCH,allot,follow,react,stuck as stuckAt,halted,IMPATIENT,impatientGap,stopping} from './jams-rules.js'
 import {driver,phone,wander} from './drivers-rules.js'
 import {toward,linearRate} from './frame-rules.js'
 // B1636: a car's steering eases at the rate of the old min(1,dt*5) at 60 Hz, alike at any frame rate.
@@ -151,7 +151,7 @@ function* along(t,street,heightAt,stolen,fallen,walls,watched){
   // B1192: the lights of the tile's busy junctions, their stop lines on the ground (jams.js puts them up at red).
   // B978: those of the junctions just past the tile too, to tell which crossings their walk heads cover.
   const ownTile=(x,z)=>Math.round(x/300)*300===t.x&&Math.round(z/300)*300===t.z
-  const lit=t.signals=stopLines(streets,(x,z)=>Math.abs(x-t.x)<200&&Math.abs(z-t.z)<200)
+  const lit=t.signals=yield* stopping(streets,(x,z)=>Math.abs(x-t.x)<200&&Math.abs(z-t.z)<200)
   t.signals=lit.filter(s=>ownTile(s.x,s.z))
   if(late())yield // B1982
   // B978: the tile's crossings (crossings-rules.js): lights of their own out on a street, run as a junction's; the

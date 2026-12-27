@@ -2,7 +2,7 @@
 // streets (laneIndex: a grid of its car streets and the no-change zones round its junctions and stop lines) and asks
 // steer() every frame where a car is in its lane change; the car blinks small amber lamps on the side it goes. Nothing
 // is made per frame: the lamps once per car, the first time it blinks. `overtakes` counts for the tests.
-import {mover,decide,frame,reset,moving,sideBlocked,lanesAt,edgeAt,laneGrid,zonesOf,inZone,mayRound,clearPass,blink,passNeed,BOOST} from './overtake-rules.js'
+import {mover,decide,frame,reset,moving,sideBlocked,lanesAt,edgeAt,gridding,zoning,inZone,mayRound,clearPass,blink,passNeed,BOOST} from './overtake-rules.js'
 import {nearbyPeople} from './spacing.js'
 import {T} from './art.js'
 import {hulls} from './thing-rules.js'
@@ -13,9 +13,9 @@ export {mover,moving}
 
 // A tile's index, after its lights (t.signals) are known. Zones a little past the tile, for cars looking ahead.
 export function* laneIndex(t,streets){
-  t.laneGrid=laneGrid(streets)
+  t.laneGrid=yield* gridding(streets)
   yield
-  t.zones=zonesOf(streets,t.signals||[],(x,z)=>Math.abs(x-t.x)<220&&Math.abs(z-t.z)<220)
+  t.zones=yield* zoning(streets,t.signals||[],(x,z)=>Math.abs(x-t.x)<220&&Math.abs(z-t.z)<220)
 }
 const tileAt=(x,z)=>{
   if(!town?.tiles)return null

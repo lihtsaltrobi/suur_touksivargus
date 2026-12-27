@@ -8,6 +8,7 @@
 import {lanesOf,laneOffset} from './traffic.js'
 import {seen} from './cycle-ways-rules.js'
 import {parkSeen} from './half-parking-rules.js'
+import {late,finish} from './build-steps.js'
 
 const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v))
 // A number from 0 up to 1 for each whole number, the same for every player.
@@ -163,7 +164,9 @@ export const LINK=20
 // The lights of the nodes of a street network (traffic.js network) for which own(x, z) holds: a list of
 // {x, z, name, offset, split, arms: [{phase, points, pole: {x, z, a}}]}, points the stop line's lane middles ({x, z, y, stop}) on each arm a car
 // can come in by. y is set by the caller (the ground there).
-export function stopLines(nodes,own=()=>true){
+export const stopLines=(...a)=>finish(stopping(...a))
+export function* stopping(nodes,own=()=>true){ // B1982: in steps
+  let met=0
   const out=[],cars=list=>(list||[]).filter(e=>e.width>=5)
   // An arm out from node key k along edge e, on through the nodes where only the street goes on, up to 60 m: its
   // pieces, each with its edge, its end at the node side (near), its far end and where it starts along the arm.
@@ -186,9 +189,11 @@ export function stopLines(nodes,own=()=>true){
   }
   for(const [k,edges] of nodes){
     // B1734: most nodes are bends of one street, never lit: signalled() asks for three arms.
+    if(!(++met&31)&&late())yield
     if(typeof k!=='string'||cars(edges).length<3)continue
     const [x,z]=k.split(',').map(Number)
     if(!own(x,z))continue
+    if(late())yield
     const arms=[]
     for(const e of cars(edges)){
       const r=reach(e,k),p=along(r,Math.min(r.run,15)),d=Math.hypot(p.x-x,p.z-z)||1

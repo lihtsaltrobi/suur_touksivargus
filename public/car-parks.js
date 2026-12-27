@@ -1,7 +1,7 @@
 // B959, B1443: the car parks of a tile. The asphalt and the lines are laid with the streets (streets.js lot());
 // the cars are light shapes that become real beside the player (parked-cars.js, parked-real.js).
 // B1538: kerbstones round them, and a kerbed strip with a low hedge between rows that stand nose to nose.
-import {outlines,rowsOf,places,parkedBeside,islands,hedges,rimming,strip,rankOf,colorsOf} from './car-parks-rules.js'
+import {outlines,rowsOf,places,parkedBeside,islanding,hedges,rimming,strip,rankOf,colorsOf} from './car-parks-rules.js'
 import {exoticPlace} from './car-mix-rules.js' // B1884
 import {placing,leaning,park} from './parked-cars.js'
 import {useAt} from './parked-hours-rules.js'
@@ -50,7 +50,7 @@ export function* carParks(t){
     t.lots.push({ring:carPark.map(at)},{lines:stripes.map(at),nose:at([1,0])})
   }
   yield
-  const {rows,strips}=islands(rowsOf(t.parking,t.x,t.z)),list=[],clear=[]
+  const {rows,strips}=yield* islanding(rowsOf(t.parking,t.x,t.z)),list=[],clear=[]
   for(const r of rows){
     yield
     const ps=places(r),mid=ps[r.n>>1],use=useAt(t.addresses,mid.x,mid.z);let any=false,prev=null

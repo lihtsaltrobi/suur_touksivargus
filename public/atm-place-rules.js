@@ -4,6 +4,7 @@
 // again with the houses it really draws (LoD2 outlines, hand-made buildings), so the machine meets that wall. Pure.
 // An angle a is a group's rotation: the machine looks towards (sin a, cos a).
 import {inside,distance,anyAt} from './shapes.js'
+import {late,finish} from './build-steps.js'
 
 // Half the width, how far the back and the front reach from the middle, the height (atm-art.js body).
 export const size={half:.58,back:.4,front:.48,h:2.02}
@@ -80,7 +81,8 @@ function street(w,x,z,most=40){
 }
 // The best place at a wall within `reach` metres of x, z (whatever the walls of the house x, z is in), or null. a: the way
 // it looked before, kept if it can be.
-export function atWall(w,{x,z,a},reach=12){
+export const atWall=(...a)=>finish(walling(...a))
+function* walling(w,{x,z,a},reach=12){ // B1982: in steps, as onPavement() and settle(): up to 8 ms for one machine
   const list=[]
   for(const h of w.houses){
     if(!h.wall)continue
@@ -103,23 +105,27 @@ export function atWall(w,{x,z,a},reach=12){
     }
   }
   // A yard behind the house or a gap between two is no place: the nearer a street the better.
-  if(a===undefined)for(const o of list){const [u,v]=at(o.q,0,size.front+STAND);o.s+=.6*Math.max(0,street(w,u,v).d-2.5)}
+  if(a===undefined)for(const o of list){if(late())yield;const [u,v]=at(o.q,0,size.front+STAND);o.s+=.6*Math.max(0,street(w,u,v).d-2.5)}
   list.sort((p,q)=>p.s-q.s)
   for(const {q,wall} of list){
+    if(late())yield
     const [u,v]=at(q,0,-size.back-.4)
     if(inside(wall,u,v,0)&&!broken(w,q,true).length)return q // a wall behind it, not a passage's opening
   }
   return null
 }
 // Free on the pavement: its face to the nearest street.
-export function onPavement(w,{x,z,a},reach=30){
+export const onPavement=(...a)=>finish(paving(...a))
+function* paving(w,{x,z,a},reach=30){
   const list=[]
   for(let r=0;r<=reach;r+=1)for(let k=0,n=r?Math.max(8,Math.round(r*4)):1;k<n;k++){
+    if(!(k&7)&&late())yield
     const u=x+r*Math.sin(k/n*2*Math.PI),v=z+r*Math.cos(k/n*2*Math.PI),s=street(w,u,v)
     if(s.d<40)list.push({q:{x:u,z:v,a:r||a===undefined?s.a:a},s:r+.5*Math.abs(s.d-1.8)})
   }
   list.sort((p,q)=>p.s-q.s)
-  return list.find(({q})=>!broken(w,q,true).length)?.q||null
+  for(const {q} of list){if(late())yield;if(!broken(w,q,true).length)return q}
+  return null
 }
 // The first time (tools/pack-atms.mjs): {x, z, a, free} for a mapped point, or null where nothing fits.
 export function find(world,x,z){
@@ -131,13 +137,14 @@ export function find(world,x,z){
 // How far a tile may move a machine from its packed place at most: the server adds it to its reach.
 export const slack=9
 // In a tile: the packed place q {x, z, a, free} against what the tile draws, or null when it cannot stand there.
-export function settle(world,q){
+export const settle=(...a)=>finish(settling(...a))
+export function* settling(world,q){
   const w=around(world,q.x,q.z,30),near=p=>p&&Math.hypot(p.x-q.x,p.z-q.z)<=slack?p:null
-  const wall=q.free?null:near(atWall(w,q,5))
+  const wall=q.free?null:near(yield* walling(w,q,5))
   if(wall)return {...wall,free:false}
   if(!broken(w,q,true).length)return {x:q.x,z:q.z,a:q.a,free:true}
-  const next=near(atWall(w,q,slack-1))
+  const next=near(yield* walling(w,q,slack-1))
   if(next)return {...next,free:false}
-  const free=near(onPavement(w,q,slack-1))
+  const free=near(yield* paving(w,q,slack-1))
   return free?{...free,free:true}:null
 }

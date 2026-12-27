@@ -101,7 +101,7 @@ export function* junctionSigning(nodes,lit=[],own=()=>true,mapped=[]){
   const junctions=[]
   let n=0
   for(const k of nodes.keys()){
-    if(++n%64===0&&late())yield
+    if(++n%16===0&&late())yield
     const list=nodes.get(k)
     if(typeof k!=='string'||roads(list).length<3||cars(list).length<2)continue
     const [x,z]=k.split(',').map(Number)

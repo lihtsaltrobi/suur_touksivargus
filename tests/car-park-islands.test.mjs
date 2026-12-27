@@ -1,10 +1,11 @@
 // B1538: the painted bays, the kerbed hedge strips between rows that stand nose to nose and the kerbs round a car park.
 import test from 'node:test'
+import {begin} from '../public/build-steps.js'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
 import {layout,rows as pack,clash} from '../tools/parking-layout.mjs'
-import {rowsOf,places,linesOf,islands,strip,hedges,rims} from '../public/car-parks-rules.js'
+import {rowsOf,places,linesOf,islands,islanding,strip,hedges,rims} from '../public/car-parks-rules.js'
 import {T} from '../public/art.js'
 import {pavement} from '../public/road-mesh.js'
 
@@ -149,4 +150,11 @@ test('the packed country: hedge strips where rows stand nose to nose, no parked 
     })
   }
   assert.ok(count>3000&&length>40000,count+' '+length);assert.ok(moved>4000,String(moved))
+})
+test('B1982: a big car park is laid in steps, with the same rows and strips',()=>{
+  for(const key of ['-121,39','648,-1','567,-2']){
+    const [i,j]=key.split(',').map(Number),l=rowsOf(packed[key],i*300,j*300),job=islanding(l);let steps=0,r
+    for(;;){begin();r=job.next();if(r.done)break;steps++}
+    assert.ok(steps>0&&r.value.strips.length>5,key+' '+steps);assert.deepEqual(r.value,islands(l))
+  }
 })

@@ -2,7 +2,7 @@
 // the tile's houses really are (atm-place-rules.js), solid, and kept clear by what comes after them. t.cash: {list, near,
 // far, x, z, r}; list [{x, y, z, a, b (the bank), free}]. bank.js asks for the one before the player by tile.
 import {bankOf} from './bank-rules.js'
-import {settle,size} from './atm-place-rules.js'
+import {settling,size} from './atm-place-rules.js'
 import {worldOf,paved} from './atm-world-rules.js'
 import {cashMachines} from './atm-art.js'
 import {frontageFor} from './places.js'
@@ -26,7 +26,7 @@ export function* standingAtms(t){
     wet:(x,z)=>waterbed(t,x,z),spots:t.keep||[],machines:list,marks:t.marks||[],...paved(t)})
   for(const row of t.atms){
     if(late())yield
-    const q=settle(world,row),b=bankOf(row.bank)
+    const q=yield* settling(world,row),b=bankOf(row.bank)
     if(!q||!b){t.cashLost++;continue}
     const c=Math.cos(q.a),s=Math.sin(q.a),corner=(u,v)=>height(q.x+u*c+v*s,q.z-u*s+v*c)
     // On its highest corner; the foot goes .3 m into the ground (atm-art.js).

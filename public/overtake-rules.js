@@ -13,6 +13,7 @@ import {lanesOf,laneOffset} from './traffic.js'
 import {seen} from './cycle-ways-rules.js'
 import {parkSeen} from './half-parking-rules.js'
 import {driver,impatient,IMPATIENT} from './drivers-rules.js'
+import {late,finish} from './build-steps.js'
 
 const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v))
 
@@ -70,10 +71,12 @@ export function inZone(zones,x,z,fx,fz,reach){
 }
 // The zones of a street network (traffic.js network): every node where three or more car streets meet, and the stop
 // lines of the lights (jams-rules.js stopLines). near(x, z): whether a node is kept (the tile and a margin round it).
-export function zonesOf(nodes,signals=[],near=()=>true){
-  const out=[]
+export const zonesOf=(...a)=>finish(zoning(...a))
+export function* zoning(nodes,signals=[],near=()=>true){
+  const out=[];let met=0
   for(const [k,edges] of nodes){
     if(typeof k!=='string')continue
+    if(!(++met&31)&&late())yield
     let n=0,w=0
     for(const e of edges)if(e.width>=5){n++;w=Math.max(w,e.width)}
     if(n<3)continue
@@ -121,10 +124,12 @@ export function lanesAt(e,x,z,fx,fz,out){
 // A grid of a network's car streets (cell m square) to find the edge under a car quickly.
 export const CELL=24
 const cellKey=(i,j)=>i*131072+j
-export function laneGrid(nodes,cell=CELL){
-  const map=new Map(),done=new Set()
+export const laneGrid=(...a)=>finish(gridding(...a))
+export function* gridding(nodes,cell=CELL){
+  const map=new Map(),done=new Set();let n=0
   for(const [k,edges] of nodes){
     if(typeof k!=='string')continue
+    if(!(++n&7)&&late())yield
     for(const e of edges){
       if(e.width<5||done.has(e))continue
       done.add(e)

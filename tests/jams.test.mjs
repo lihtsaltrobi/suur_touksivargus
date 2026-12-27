@@ -178,7 +178,7 @@ test('a delivery van stops now and then; a long wait makes horns',()=>{
 test('wired: road-art.js follows, gates and stops at the lights; city.js puts the lights up',()=>{
   const read=f=>readFileSync(new URL('../public/'+f,import.meta.url),'utf8')
   const art=read('road-art.js')
-  assert.match(art,/t\.signals=stopLines\(streets/)
+  assert.match(art,/t\.signals=yield\* stopping\(streets/)
   assert.match(art,/car\.speed=follow\(follower,car\.speed,dt,gap/)
   assert.match(art,/need:walk\|\|police\|\|mupo\?null:needOf\(seed,k\)/)
   assert.match(art,/if\(!walk&&car\.on===false\)/)
