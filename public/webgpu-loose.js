@@ -4,6 +4,9 @@
 // a map of the sun's stayed in the memory, some 50 MB and as much again in corners for every time that the nine tiles were built.
 // Here each material and each shape has one listener, which holds them weakly; what is left of one that is gone is taken out of its list.
 // (The programs and the numbers go by weak tables of three.js's own.)
+// And of each shape that had been drawn it kept a list, to the end of the page if nobody ended the shape, and with each the first thing
+// that was drawn with it: a shape that many tiles share held a house of the first of them, and by its parents the whole tile. Now the list
+// is weak, and of that first thing only the names of its corners are kept, which is all that is asked of it at the shape's end.
 export function loosen(renderer,{Ref=globalThis.WeakRef,Registry=globalThis.FinalizationRegistry}={}){
   const objects=renderer._objects,make=objects.createRenderObject,hubs=new WeakMap(),stats={made:0,ended:0,gone:0}
   if(!Ref||!Registry)return stats
@@ -22,6 +25,16 @@ export function loosen(renderer,{Ref=globalThis.WeakRef,Registry=globalThis.Fina
     o.onDispose=()=>{for(const l of lists)l.delete(ref);gone.unregister(ref);stats.ended++;end()}
     stats.made++
     return o
+  }
+  const shapes=renderer._geometries;if(!shapes)return stats
+  const init=shapes.initGeometry,listeners=new WeakMap()
+  // (entries: for the end of the renderer, which is the end of the page.)
+  shapes._geometryDisposeListeners={set(g,f){listeners.set(g,f)},delete:g=>listeners.delete(g),entries:()=>[],clear(){}}
+  shapes.initGeometry=function(o){
+    const {geometry}=o,names=[],own=[],all=o.getAttributes()
+    for(const k in geometry.attributes)if(all.includes(geometry.attributes[k]))names.push(k)
+    for(const a of all)if(!names.some(k=>geometry.attributes[k]===a))own.push(new Ref(a)) // the places of its instances
+    return init.call(this,{geometry,getAttributes:()=>[...names.map(k=>geometry.attributes[k]),...own.map(r=>r.deref())].filter(Boolean)})
   }
   return stats
 }

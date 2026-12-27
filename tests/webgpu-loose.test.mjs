@@ -35,7 +35,25 @@ test('at the end of a material or a shape its own are told as ever, once',()=>{
   const d=s.make(b,material);assert.ok(d);material.dispose();assert.deepEqual(s.ended.slice(3),['b'],'a material used again after its end')
   assert.ok(z)
 })
+// As three.js's Geometries.
+class Shapes{
+  constructor(){this._geometryDisposeListeners=new Map();this.freed=[]}
+  initGeometry(e){const t=e.geometry,r=()=>{for(const a of e.getAttributes())this.freed.push(a);t.removeEventListener('dispose',r);this._geometryDisposeListeners.delete(t)};t.addEventListener('dispose',r);this._geometryDisposeListeners.set(t,r)}
+}
+test('a shape does not hold the first thing drawn with it, nor is it held itself; its corners go at its end as ever',async()=>{
+  for(const [loose,left] of [[false,true],[true,false]]){
+    const shapes=new Shapes(),renderer={_geometries:shapes,_objects:{createRenderObject(){}}};if(loose)loosen(renderer)
+    const shared=new T.BoxGeometry(),refs=[]
+    const draw=(g,instances)=>{const tile=new T.Group(),o=new T.Mesh(g);tile.add(o);shapes.initGeometry({object:o,geometry:g,getAttributes:()=>[g.attributes.position,g.attributes.uv,...instances?[instances]:[]]});refs.push(new WeakRef(tile));return g}
+    ;(()=>{draw(shared);refs.push(new WeakRef(draw(new T.BoxGeometry())))})()
+    await collect();assert.equal(refs.some(r=>r.deref()),left)
+    const places=new T.InstancedBufferAttribute(new Float32Array(16),16),own=draw(new T.BoxGeometry(),places)
+    const later=new T.BufferAttribute(new Float32Array(9),3);shared.setAttribute('uv',later) // another one in its place meanwhile
+    if(loose){shared.dispose();assert.deepEqual(shapes.freed.splice(0),[shared.attributes.position,later])}
+    own.dispose();assert.deepEqual(shapes.freed.splice(0),[own.attributes.position,own.attributes.uv,places]);own.dispose();assert.equal(shapes.freed.length,0)
+  }
+})
 test('three.js still makes and ends its own as this expects',async()=>{
   const {readFileSync}=await import('node:fs'),src=readFileSync(new URL('../public/vendor/three.webgpu.min.js',import.meta.url),'utf8')
-  assert.match(src,/createRenderObject\(/);assert.match(src,/this\.material\.addEventListener\("dispose",this\.onMaterialDispose\)/);assert.match(src,/this\.geometry\.addEventListener\("dispose",this\.onGeometryDispose\)/)
+  assert.match(src,/createRenderObject\(/);assert.match(src,/initGeometry\(e\)\{const t=e\.geometry;/);assert.match(src,/=e\.getAttributes\(\);null!==s/);assert.equal(src.match(/_geometryDisposeListeners/g).length,5);assert.match(src,/this\.material\.addEventListener\("dispose",this\.onMaterialDispose\)/);assert.match(src,/this\.geometry\.addEventListener\("dispose",this\.onGeometryDispose\)/)
 })
