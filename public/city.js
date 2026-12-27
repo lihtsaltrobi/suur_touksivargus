@@ -846,7 +846,7 @@ export function city(root,plugins,warm=()=>()=>true){
       // Buses and trams first, so traffic makes room for where they are this frame (B1001).
       transit.update(x,z,time)
       for(const v of transit.live)v.g.visible=!!v.rider||!!current(v.x,v.z)?.built // B1879: no bus before its street
-      obstacles.push(...transit.pieces(),...transit.claims())
+      transit.block(obstacles)
       for(const f of movers)obstacles.push(...f()) // B1391: what features want the traffic to wait for
       const boxes=transit.boxes()
       throngs(tiles.values(),time,x,z) // B1475: which street walkers are out now

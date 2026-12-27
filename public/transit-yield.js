@@ -21,6 +21,16 @@ export function claim(r,front,ahead,side,y){
   }
   return out
 }
+// B1982: one list (pieces, claim or boxes) of all the vehicles, one after another, added to out. near {x,z}: only of those that
+// may reach within 60 m of it; a vehicle stands at its first section, the others behind that.
+export function gathered(live,list,out=[],near=null){
+  for(let i=0;i<live.length;i++){
+    const v=live[i],all=v[list]
+    if(near){const far=v.k.sections*(v.k.length+2)+60;if(Math.abs(v.x-near.x)>far||Math.abs(v.z-near.z)>far)continue}
+    for(let k=0;k<all.length;k++)out.push(all[k])
+  }
+  return out
+}
 // The same stretch as boxes, for shove().
 export const claimBoxes=pieces=>pieces.map(q=>({x:q.x,z:q.z,a:q.a,hl:1.5,hw:1.27}))
 // How far a car at (x,z) of the given heading, half length L and half width W, must move to leave

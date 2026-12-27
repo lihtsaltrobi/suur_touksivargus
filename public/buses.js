@@ -9,7 +9,7 @@ import {bays} from './bus-cabin-rules.js'
 import {cabins} from './buswalk-rules.js'
 import {models,built,paints} from './transit-model.js'
 import {thing,stand,keep} from './thing-rules.js'
-import {reach,claim,claimBoxes} from './transit-yield.js'
+import {reach,claim,claimBoxes,gathered} from './transit-yield.js'
 import {kind as intercity} from './coach-art.js'
 import {trainKinds} from './trainride-art.js'
 import {covers as onLandmark} from './landmark-rules.js'
@@ -243,10 +243,13 @@ export function fleet(root,heightAt,wires,railAt=heightAt,tramAt=heightAt,ground
   }
   return {live,network:net,
     // Pieces of every vehicle, for traffic, player cars and walkers to treat as cars.
-    pieces(){return live.flatMap(v=>v.pieces)},
-    // B1001: the stretch ahead of each, for traffic cars only, and every box traffic must leave.
-    claims(){return live.flatMap(v=>v.claim)},
-    boxes(){return live.flatMap(v=>v.boxes)},
+    // B1982: near: a point {x,z}, for one who asks in every frame what is within a few metres of it: the vehicles that reach
+    // to 60 m from there, whole.
+    pieces(near){return gathered(live,'pieces',[],near)},
+    // B1982: those pieces and then the claims, the stretch ahead of each, put among the traffic's obstacles.
+    block(out){gathered(live,'claim',gathered(live,'pieces',out))},
+    // B1001: every box traffic must leave: the bodies, and the stretch ahead of each, for traffic cars only.
+    boxes(){return gathered(live,'boxes')},
     // Only the bodies, for a player's car (transit-play.js).
     bodies(){return live.flatMap(v=>v.boxes.slice(0,v.k.sections))},
     // The front of each moving vehicle, in the shape contact() expects of a van.

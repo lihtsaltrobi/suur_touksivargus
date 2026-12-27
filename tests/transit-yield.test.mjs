@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {route} from '../public/transit.js'
-import {reach,claim,claimBoxes,shove,ease} from '../public/transit-yield.js'
+import {reach,claim,claimBoxes,shove,ease,gathered} from '../public/transit-yield.js'
 import {clearance} from '../public/spacing.js'
 import {hurryTo,stopExit} from '../public/busride-rules.js'
 
@@ -63,4 +63,19 @@ test('fast-forward goes to the chosen stop ahead and steps out beside the doors 
   // A 12 m bus at stop 2 (x=300) in the lane 1.75 m right of the line: out on the kerb side.
   const q=stopExit(r,2,12,1.75)
   assert.ok(Math.abs(q.x-(300-6+3.5-3.5))<1e-6&&Math.abs(q.z-4.05)<1e-6)
+})
+test('B1982 the vehicles near a car are all whose pieces it could meet, in their order, and the lists are whole without it',()=>{
+  let s=9,left=0;const r=()=>(s=s*16807%2147483647)/2147483647
+  for(let n=0;n<400;n++){
+    const live=Array.from({length:n%12},(_,i)=>{
+      const k={sections:1+i%4,length:9+r()*18},x=r()*900-450,z=r()*900-450,a=r()*7,pieces=[]
+      for(let j=0;j<k.sections;j++)for(const s of [-k.length/3,0,k.length/3])pieces.push({x:x+Math.sin(a)*(j*(k.length+.6)+s),z:z+Math.cos(a)*(j*(k.length+.6)+s)})
+      return {k,x,z,pieces,claim:[{i}],boxes:[{i},{i}]}
+    })
+    const p={x:r()*400-200,z:r()*400-200},close=q=>Math.hypot(q.x-p.x,q.z-p.z)<14,all=live.flatMap(v=>v.pieces),near=gathered(live,'pieces',[],p)
+    assert.deepEqual(near.filter(close),all.filter(close));left+=all.length-near.length
+    assert.deepEqual(gathered(live,'claim',gathered(live,'pieces',[1])),[1,...all,...live.flatMap(v=>v.claim)])
+    assert.deepEqual(gathered(live,'boxes'),live.flatMap(v=>v.boxes))
+  }
+  assert.ok(left>1000)
 })
