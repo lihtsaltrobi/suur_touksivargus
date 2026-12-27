@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {table,read,put,hash,anew,ROOM,otherCorners} from '../public/webgpu-commons.js'
+import {table,read,put,hash,anew,begun,ROOM,otherCorners} from '../public/webgpu-commons.js'
 import * as T from '../public/vendor/three.module.min.js'
 
 const src=readFileSync(new URL('../public/webgpu-commons.js',import.meta.url),'utf8')
@@ -55,6 +55,11 @@ test('new content in a shared texture is taken to the card and nothing else; ano
   t.version++;t.minFilter=2;assert.equal(anew(t,was,textures),true,'read another way')
   assert.equal(anew({...t},was,textures),true,'another one')
   const map={isDepthTexture:true,version:1},had={};anew(map,had,textures);sent.length=0;map.version++;assert.equal(anew(map,had,textures),true);assert.equal(sent.length,0,'a target is made where it is drawn into')
+  // One that a new program brings is no other one, whether it is on the card yet or not; if another took its place meanwhile, it is.
+  const fresh={version:1,size:8,minFilter:1},know=begun(fresh,textures);textures.updateTexture(fresh);assert.equal(anew(fresh,know,textures),false);assert.equal(anew(fresh,know,textures),false)
+  fresh.version++;fresh.size=32;assert.equal(anew(fresh,know,textures),true,'made anew later')
+  const there=begun(fresh,textures);assert.equal(anew(fresh,there,textures),false);assert.equal(anew({...fresh},begun(fresh,textures),textures),true)
+  const other=begun(fresh,textures);fresh.version++;fresh.minFilter=5;assert.equal(anew(fresh,other,textures),true);assert.deepEqual(begun(null,textures),{})
 })
 test('of a sheet of signs under WebGPU only the new ones go to the card, once it is there',async()=>{
   const {sendParts}=await import('../public/sign-atlas.js').catch(()=>({})),{PAGE}=await import('../public/sign-atlas-rules.js')

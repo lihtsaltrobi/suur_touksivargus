@@ -74,14 +74,18 @@ export function ownPictures(bindings,textures){
 // in the same texture (the walls' light, the sheet of the signs: some times a second in a drive) is only taken to the card:
 // what is bound stays, and so do the recordings of the whole city (webgpu-bundles.js).
 const way=t=>[t.magFilter,t.minFilter,t.wrapS,t.wrapT,t.anisotropy,t.compareFunction].join()
+// What is known of a texture when the first program that reads it is built: that is no other texture yet. (It counted as one, so each new
+// program with a picture of its own had the whole city drawn three.js's way and recorded anew, in every third picture of a drive
+// through new places.) It may not be on the card yet: young.
+export const begun=(t,textures)=>t?{t,version:t.version,generation:textures.get(t).generation,way:way(t),young:true}:{}
 export function anew(t,was,textures){
   const target=t.isRenderTargetTexture||t.isDepthTexture||t.isFramebufferTexture||t.isStorageTexture
   let other=was.t!==t
   if(!other&&was.version===t.version&&was.generation===textures.get(t).generation)return false
   const now=way(t)
   if(was.version!==t.version){if(target||was.way!==now)other=true;else if(!other)textures.updateTexture(t)}
-  const {generation}=textures.get(t);if(was.generation!==generation)other=true
-  was.t=t;was.version=t.version;was.generation=generation;was.way=now
+  const {generation}=textures.get(t);if(was.generation!==generation&&!(was.young&&was.generation===undefined))other=true
+  was.t=t;was.version=t.version;was.generation=generation;was.way=now;was.young=false
   return other
 }
 
@@ -148,7 +152,7 @@ export function commons(W,renderer,{known,shared,picture,idle,passes,keep=true})
         return true
       })
       users.add(this.updateNodes)
-      for(const n of this.nodes)if(picture(n)&&!pictures.has(n))pictures.set(n,{})
+      for(const n of this.nodes)if(picture(n)&&!pictures.has(n))pictures.set(n,begun(n.value,renderer._textures))
       if(this.updateNodes.every(n=>n.getUpdateType()===W.NodeUpdateType.OBJECT||idle(n))&&!this.updateBeforeNodes.length&&!this.updateAfterNodes.length)calm.add(this.observer)
     }
     return b
