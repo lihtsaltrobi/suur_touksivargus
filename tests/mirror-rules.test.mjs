@@ -1,6 +1,8 @@
 // B1814: the houses in the glass (mirror-rules.js).
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {readFileSync,readdirSync} from 'node:fs'
+import {runInNewContext} from 'node:vm'
 import {WIDE,HIGH,TOP,panorama,columnOf,colourOf,moved,wallLight,cityShader,AGAIN,near,REACH} from '../public/mirror-rules.js'
 
 const box=(x,z,w,d,h,face={style:0,y:0})=>({line:[[x-w/2,z-d/2],[x+w/2,z-d/2],[x+w/2,z+d/2],[x-w/2,z+d/2],[x-w/2,z-d/2]],h,face,minX:x-w/2,maxX:x+w/2,minZ:z-d/2,maxZ:z+d/2})
@@ -45,4 +47,16 @@ test('the walls are as bright as the light on them; the shader keeps the sky wit
   assert.ok(Math.abs(colour[0]-3/Math.PI)<1e-9);assert.ok(Math.abs(share-2/3)<1e-9)
   assert.ok(colourOf({style:0})[0]>colourOf({style:0})[2]);assert.deepEqual(colourOf(undefined),colourOf({style:99}))
   assert.match(cityShader,/if \( cityOn <= 0\.0 \|\| rough > 0\.7 \) return sky/)
+})
+test('B1982: the two panoramas of the houses stay in their places: another texture there has the whole city drawn anew under WebGPU',()=>{
+  const dir=new URL('../public/',import.meta.url),src=readFileSync(new URL('skylight.js',dir),'utf8')
+  for(const f of readdirSync(dir).filter(f=>f.endsWith('.js')))assert.doesNotMatch(readFileSync(new URL(f,dir),'utf8'),/city(?:Was|Now)\.value=(?!=)/,f)
+  // Run by itself: what is seen never jumps, a new one is drawn only where nothing is seen, and comes in over the fade.
+  const body=src.slice(src.indexOf('function houses(at,dt){'),src.indexOf('\n}',src.indexOf('function houses(at,dt){'))+2)
+  const tex=n=>({value:{n,image:{data:new Uint8Array(1)},sent:0,shown:0,set needsUpdate(v){this.sent++;this.shown=this.image.data[0]}}}),m={cityWas:tex('a'),cityNow:tex('b'),cityMix:{value:1},cityOn:{value:0}}
+  const city={job:null,at:null,next:null,spare:null,now:true,fade:1,on:true,drawn:0,maxMs:0};let k=0
+  const run=runInNewContext('('+body+')',{m,city,G:{solids:[1]},FADE:1,performance,depth:null,Math,moved:()=>true,panorama:function*(list,now,data){yield;data[0]=++k}})
+  const seen=()=>m.cityWas.value.shown*(1-m.cityMix.value)+m.cityNow.value.shown*m.cityMix.value,at={eye:{x:0,y:0,z:0},way:{x:0,z:1}},a=m.cityWas.value,b=m.cityNow.value;let was=null
+  for(let i=0;i<60;i++){run(at,.25);if(city.drawn){const s=seen();if(was!==null)assert.ok(s-was>=0&&s-was<=.2501,`${was} > ${s}`);was=s}}
+  assert.ok(k>5&&was>4);assert.equal(m.cityWas.value,a);assert.equal(m.cityNow.value,b);assert.ok(a.sent>2&&b.sent>2)
 })

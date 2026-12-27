@@ -40,26 +40,28 @@ roomScene.add(new T.Mesh(envScene.children[0].geometry,new T.ShaderMaterial({uni
   toneMapped:false,fog:false,vertexShader:envScene.children[0].material.vertexShader,fragmentShader:roomShader})))
 const probe=new T.LightProbe();probe.name='Taevavalgus'
 // B1814: the houses round the player in the glass (mirror-rules.js): two small panoramas, the last and the new one, faded
-// over FADE seconds. The next one is drawn a little a frame into the texture that has faded out (cityMirror, city-mirror.js).
+// over FADE seconds (now: whether cityNow has the new one, else cityWas). The next one is drawn a little a frame into the texture that has faded out (cityMirror, city-mirror.js).
 const m=cityMirror
-const depth=new Float32Array(WIDE*HIGH),city={job:null,at:null,next:null,fade:1,on:true,share:.6,ms:0,maxMs:0,drawn:0}
+const depth=new Float32Array(WIDE*HIGH),city={job:null,at:null,next:null,spare:null,now:true,fade:1,on:true,share:.6,ms:0,maxMs:0,drawn:0}
 function houses(at,dt){
   const eye=at.eye,list=G.solids
   // In a room or a minigame the map shows the room's own light over everything.
   if(!city.on||at.game||!eye||!list?.length){m.cityOn.value=0;city.job=city.at=null;city.fade=1;return}
-  if(city.fade<1){city.fade=Math.min(1,city.fade+dt/FADE);m.cityMix.value=city.fade;return}
+  if(city.fade<1){city.fade=Math.min(1,city.fade+dt/FADE);m.cityMix.value=city.now?city.fade:1-city.fade;return}
   if(!city.job){
     const flat=Math.hypot(at.way.x,at.way.z)||1,now={x:eye.x,y:eye.y+1.6,z:eye.z,sx:at.way.x/flat,sz:at.way.z/flat,n:list.length}
     if(!moved(city.at,now)&&city.at.n===now.n)return
-    const spare=m.cityWas.value;m.cityWas.value=m.cityNow.value;m.cityNow.value=spare;m.cityMix.value=0
-    city.next=now;city.job=panorama(list,now,spare.image.data,{sun:at.way,share:city.share},depth)
+    // B1982: the two pictures stay where they are and the fade goes to and fro. They changed places, and under WebGPU another picture in
+    // a shared one's place has all of the city drawn three.js's way and recorded anew: 7 to 16 ms, every few seconds of a drive.
+    city.spare=city.now?m.cityWas.value:m.cityNow.value
+    city.next=now;city.job=panorama(list,now,city.spare.image.data,{sun:at.way,share:city.share},depth)
   }
   const t0=performance.now();let done=false
   while(!(done=city.job.next().done)&&performance.now()-t0<.4);
   city.ms=+(performance.now()-t0).toFixed(2);city.maxMs=Math.max(city.maxMs,city.ms)
   if(!done)return
-  city.drawn++;city.job=null;m.cityNow.value.needsUpdate=true
-  if(!city.at){m.cityWas.value.image.data.set(m.cityNow.value.image.data);m.cityWas.value.needsUpdate=true}
+  city.drawn++;city.job=null;city.now=!city.now;city.spare.needsUpdate=true
+  if(!city.at){const other=city.now?m.cityWas.value:m.cityNow.value;other.image.data.set(city.spare.image.data);other.needsUpdate=true}
   city.at=city.next;city.fade=0;m.cityOn.value=1
 }
 let pmrem=null,target=null,sky=null,last=null,drawnAt=-Infinity,tier=null,wanted=null,held=0,frameAt=0,forced=null
