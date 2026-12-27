@@ -87,7 +87,7 @@ export function ask(title,text,answers,{who,tale=false,sudden=false,here:mine=fa
   says.hidden=tale;menu.hidden=false;document.body.classList.add('asking')
   const d=here?Math.hypot(here.x-p.x,here.z-p.z):0
   q={who,title,text,buttons,s:begin(rows,clock(),{sudden}),far:mine?4.5:leash(d),room:p.room,game:w.game,fig:who?.isObject3D?who:null,box:null}
-  asking();mark(q.s.on);keepMouse()
+  watching();mark(q.s.on);keepMouse()
   document.documentElement.style.setProperty('--asked',menu.offsetHeight+'px') // the toast stands over the answers
   speak(text,q.fig?entryOf.get(q.fig)?.model||q.fig:here||undefined)
   return buttons
@@ -106,7 +106,7 @@ export const move=way=>{if(q)mark(step(q.s,way))}
 onSetup(()=>canvas.addEventListener('wheel',e=>{if(q&&locked()&&e.deltaY)move(Math.sign(e.deltaY))},{passive:true}))
 onPrompt(-1,()=>!!q) // no other E, and no button of it on a phone, while one is asked
 // Is it still a talk?
-const asking=onFrame(504,dt=>{
+const watching=onFrame(504,dt=>{
   if(!q)return seldom
   const o=at(q.who)
   q.lost=o?0:(q.lost||0)+dt // a figure rebuilt or hidden for a moment has not gone away
