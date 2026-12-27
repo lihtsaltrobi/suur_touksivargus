@@ -6,6 +6,7 @@
 // the pack and its flames; the shared city state key "jetpack" holds where it stands and who wears it. Taking it under
 // the guards' eyes sounds the camp's alarm and calls the police (camps.js); one left far away is brought back to the
 // apron once nobody is near it, as the planes are (plane.js fetch).
+import {riseOf} from './pad-street-rules.js'
 import {T,group,box,cyl} from './art.js'
 import {inside} from './city.js'
 import {toast,mapMarks} from './hud.js'
@@ -65,7 +66,7 @@ function fly(dt){
   if(p.room!=='city'||w.game||p.ride||p.seat||p.dead>0){j.landed=true;return unstrap()}
   const key=k=>!ui.still&&keys.has(k)?1:0,stick=!ui.still&&pad.on
   const input={forward:stick?pad.forward:key('KeyW')-key('KeyS'),turn:stick?-pad.side:key('KeyA')-key('KeyD'),
-    rise:key('Space')-(key('ShiftLeft')||key('ShiftRight'))}
+    rise:riseOf(key,pad,ui.still)}
   const event=stepJet(j,input,Math.min(dt,.1),ground,blocked)
   if(event==='empty')toast('Kütus otsas · laskud aeglaselt alla')
   if(event==='hard'){G.shake=.6;sound.thud(6);damage(15,null,'Fall')}

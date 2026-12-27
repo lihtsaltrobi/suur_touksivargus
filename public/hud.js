@@ -2,6 +2,7 @@ import {weapons,grenade,drone} from './weapons.js'
 import {exam,invitation} from './exam.js' // B1946
 import {glyph,pad} from './rumble.js'
 import {forPad} from './pad-rules.js'
+import {forStreet} from './pad-street-rules.js'
 import {stops} from './rail.js'
 import {hairFields,mirror} from './hair.js'
 import {outfitFields,saveOutfit} from './outfit.js'
@@ -65,7 +66,7 @@ const notes=notices(),fresh=goals(),secs=()=>performance.now()/1000
 const touch=()=>document.body.classList.contains('touch')
 // Letters that are buttons on a phone now: a room's own chips, or the ball game's in Varbola.
 const letters=()=>world?.game?roomKeys[world.p.room]??['E','F']:G.courtKeys||[]
-export const plain=text=>touch()?forTouch(text,letters()):pad.on&&pad.room?forPad(text,pad.room,pad.xbox):text
+export const plain=text=>touch()?forTouch(text,letters()):pad.on?pad.room?forPad(text,pad.room,pad.xbox):forStreet(text,pad.mode,pad):text
 let area=null,goal='',open=false
 function draw(){
   clearTimeout(timer)
@@ -445,7 +446,7 @@ export function hud(w,city,plugins){
       const pos=center()
       label('street',city.street(pos.x,pos.z))
       // Plugin labels may contain player names, so build the prompt from text nodes.
-      const g=glyph(prompt?.[0]),mark=prompt?String(g!==prompt[0]?g:shown(g)):'',said=prompt?' '+prompt[1]:'' // B1591: the pad's mark while one is connected; B1174: else the player's own key
+      const g=glyph(prompt?.[0]),mark=prompt?String(g!==prompt[0]?g:shown(g)):'',said=prompt?' '+(pad.on?plain(prompt[1]):prompt[1]):'' // B1591: the pad's mark while one is connected; B1174: else the player's own key
       if(asked[0]!==mark||asked[1]!==said){
         asked=[mark,said]
         const kbd=document.createElement('kbd');kbd.textContent=mark

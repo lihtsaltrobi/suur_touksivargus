@@ -1,0 +1,2 @@
+// Button indexes of the Gamepad API's standard mapping, named after the PlayStation pad (Xbox: A, B, X, Y in their place).
+export const B={cross:0,circle:1,square:2,triangle:3,l1:4,r1:5,l2:6,r2:7,create:8,options:9,l3:10,r3:11,up:12,down:13,left:14,right:15,ps:16,touchpad:17}

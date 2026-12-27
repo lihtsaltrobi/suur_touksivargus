@@ -97,6 +97,6 @@ test('B1164 wiring: Ö and R3 lock on, the Controls row, the menu lets go of the
   assert.ok(l.includes('if(ui.modal&&!wasModal)G.fireHeld=false'))
   assert.ok(l.includes('if(ui.modal){suspended=true;return}'))
   assert.ok(read('input.js').includes('dx=lockLook(dx)'))
-  assert.ok(read('gamepad.js').includes('if(fired){trigger(false);fired=false}\n    if(aimed){aim(false);aimed=false}\n    menu(g,down,dt)'))
+  assert.ok(read('gamepad.js').includes('if(fired){trigger(false);fired=false}\n    if(aimed){aim(false);aimed=false}\n'))
   assert.ok(read('features.js').includes("import './lockon.js'"))
 })

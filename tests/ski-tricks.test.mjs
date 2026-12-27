@@ -182,7 +182,7 @@ test('what the others see: small whole numbers, checked, mixed at the time they 
 })
 
 test('the pad, the sound and the foot of the slope know about skis',()=>{
-  assert.equal(keyOf(B.l1,{driving:true,ski:true}),'KeyQ');assert.equal(keyOf(B.r1,{driving:true,ski:true}),'KeyF');assert.equal(keyOf(B.l1,{driving:true}),'KeyC')
+  assert.equal(keyOf(B.l1,{mode:'ski'}),'KeyQ');assert.equal(keyOf(B.r1,{mode:'ski'}),'KeyF');assert.equal(keyOf(B.l1,{mode:'drive'}),'KeyC')
   assert.ok(skis(0,0,0,-1).forward>.9&&skis(0,0,0,1).forward<-.9&&skis(1,0,0,0).forward>.9);assert.equal(skis(0,0,.1,.2).forward,0)
   const at=(o)=>hear({ride:'Ski',kind:'snow',speed:14,...o}).hiss.gain
   assert.ok(at({})>0&&at({skid:1})>at({})*2&&at({ground:false})===0)

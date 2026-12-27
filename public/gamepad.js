@@ -1,9 +1,11 @@
-// B1587: play with a game controller (gamepad-rules.js). The left stick moves like the touch stick (pad), the right
-// stick looks round, R2 fires and L2 aims on foot (with fists: punch and kick), in a vehicle R2 is the throttle and
-// L2 the brake, and L1 changes the weapon, R1 takes cover (B1170). Every other button holds the key the keyboard would, sent the way the
-// touch buttons send theirs. A short rumble on a hit, where the pad can.
+// B1587: play with a game controller. What the buttons, the sticks and the triggers do goes by what the player is doing
+// (pad-street-rules.js, gamepad-rules.js): on foot R2 fires and L2 aims, at a wheel they are the pedals, in the air up and
+// down. The right stick looks round. A button holds the key the keyboard would, sent the way the touch buttons send theirs. A short rumble on a hit, where the pad can.
 import {skiing} from './ski.js'
-import {B,keyOf,stick,turn,drive,skis,menuMove,menuPress,stickDir,steps,nearest} from './gamepad-rules.js'
+import {B,keyOf,stick,turn,sticks,menuMove,menuPress,stickDir,steps,nearest} from './gamepad-rules.js'
+import {modeOf,firstLine} from './pad-street-rules.js'
+import {onHorse} from './riding-rules.js'
+import {tank} from './tank-rules.js'
 import {roomKey,MAP_HOLD} from './pad-rules.js'
 import {inertia} from './camera-follow-rules.js'
 import {deadZone} from './camera-settings.js'
@@ -12,11 +14,11 @@ import {toast} from './hud.js'
 import {write as letters,writes,quick} from './pad-write.js'
 import {asking,key as answerKey,move as move1} from './question.js'
 import {pad as connected,rumble} from './rumble.js'
-import {onFrame,onSetup,testApi,pad,p,w,ui,G} from './game.js'
+import {onFrame,onSetup,testApi,pad,p,w,ui,G,cab,copter} from './game.js'
 
 const held=new Map() // button index -> key code held for it
 let viewAt=null // B1982: since when View (Create) is down, until it has opened something
-let was=[],using=false,name='',fired=false,aimed=false
+let before='foot',was=[],using=false,name='',fired=false,aimed=false
 const swing=[0,0] // B1127: the eased turn of the right stick, per second
 // B1614: with a menu or panel open the key goes to its focused element, so the dialog's own key handler hears it
 // (one on document.body would never reach it). A synthetic Enter or E does not press a button by itself, so the
@@ -92,8 +94,10 @@ function release(){
   held.clear()
   if(fired){trigger(false);fired=false}
   if(aimed){aim(false);aimed=false}
-  if(using){pad.on=false;pad.forward=pad.side=pad.amount=0;pad.sprint=false;using=false}
+  if(using){pad.on=false;pad.forward=pad.side=pad.amount=pad.rise=0;pad.sprint=false;using=false}
 }
+const told=new Set() // the situations whose buttons were said this session
+const situation=()=>modeOf({drone:copter.flying,craft:G.heli?p.heli?.k===3?'jet':p.heli?.k?'plane':'heli':'',boat:G.boat,seat:G.passenger||cab.riding||G.action?.key==='K',ride:p.ride,ski:skiing(p.ride),horse:onHorse(p.ride)})
 onFrame(165,dt=>{
   const g=first()
   connected.on=!!g;connected.room=w.game?.manifest.id||'';connected.xbox=!!g&&/xbox|xinput|045e/i.test(g.id)
@@ -102,24 +106,31 @@ onFrame(165,dt=>{
   const down=g.buttons.map(b=>b.pressed),value=i=>g.buttons[i]?.value||0,[lx,ly,rx,ry]=g.axes
   const edge=i=>down[i]&&!was[i],up=i=>!down[i]&&was[i]
   // Movement: the touch stick's pad, or the triggers in a vehicle.
-  const riding=!!(p.ride&&!G.passenger)
+  const mode=connected.mode;connected.act=G.action?.key||'';connected.cruise=!!G.cruise
+  const foot=mode==='foot',armed=foot||mode==='horse'
+  // Another button fires now: what the old one held is let go.
+  if(mode!==before){before=mode;if(fired){trigger(false);fired=false}if(aimed){aim(false);aimed=false}}
   const zone=deadZone() // B1175
   // B1614: in a menu the left stick moves the focus (menu), so it neither walks nor drives.
-  const modal=!!ui.still,onMap=modal&&!!w.map&&top()?.id==='atlas',asked=!modal&&asking(),none={forward:0,side:0,amount:0,sprint:false}
-  const m=modal?none:riding?{...skiing(p.ride)?skis(value(B.r2),value(B.l2),lx||0,ly||0,zone):drive(value(B.r2),value(B.l2),lx||0,zone),amount:1,sprint:false}:stick(lx||0,ly||0,zone)
-  const moving=Math.abs(m.forward)+Math.abs(m.side)>0
-  if(moving){pad.on=true;pad.forward=m.forward;pad.side=m.side;pad.amount=m.amount;pad.sprint=m.sprint;using=true}
-  else if(using){pad.on=false;pad.forward=pad.side=pad.amount=0;pad.sprint=false;using=false}
+  const modal=!!ui.still,onMap=modal&&!!w.map&&top()?.id==='atlas',asked=!modal&&asking(),none={forward:0,side:0,amount:0,sprint:false,rise:0}
+  const m=modal?none:sticks(mode,{r2:value(B.r2),l2:value(B.l2),x:lx||0,y:ly||0,zone})
+  const moving=Math.abs(m.forward)+Math.abs(m.side)+Math.abs(m.rise)>0
+  if(moving){pad.on=true;pad.forward=m.forward;pad.side=m.side;pad.amount=m.amount;pad.sprint=m.sprint;pad.rise=m.rise;using=true}
+  else if(using){pad.on=false;pad.forward=pad.side=pad.amount=pad.rise=0;pad.sprint=false;using=false}
   // The view.
   // B1127: with a little weight: the turn gathers speed and coasts briefly to a stop.
   const [sx,sy]=modal?[0,0]:turn(rx||0,ry||0,1,zone)
   swing[0]=inertia(swing[0],sx,dt);swing[1]=inertia(swing[1],sy,dt)
   if(!modal&&(swing[0]||swing[1]))look(swing[0]*dt,swing[1]*dt,'pad')
-  // Fire and aim on foot.
-  if(!riding&&!modal&&!asked){
+  if(!modal&&!w.game&&!told.has(mode)&&document.body.classList.contains('padmenu')){told.add(mode);const line=firstLine(mode,connected.xbox);if(line)toast(line)}
+  // Fire and aim on foot; at a wheel R2 is the throttle, so R1 fires and ▶ changes the weapon.
+  if(mode==='drive'&&!modal&&!asked&&!w.game){
+    if(edge(B.r1)){trigger(true);fired=true}else if(up(B.r1)&&fired){trigger(false);fired=false}
+    if(edge(B.right))nextWeapon(1)
+  }else if(armed&&!modal&&!asked){
     const own=i=>!!roomKey(connected.room,i) // a room may use the triggers as keys
     if(edge(B.r2)&&!own(B.r2)){trigger(true);fired=true}else if(up(B.r2)&&fired){trigger(false);fired=false}
-    if(edge(B.l2)&&!own(B.l2)){aim(true);aimed=true}else if(up(B.l2)&&aimed){aim(false);aimed=false}
+    if(foot&&edge(B.l2)&&!own(B.l2)){aim(true);aimed=true}else if(up(B.l2)&&aimed){aim(false);aimed=false}
     if(edge(B.l1)&&!w.game)nextWeapon(1) // B1170: R1 takes cover (gamepad-rules.js)
   }
   // In a menu: the D-pad and the stick move the focus, ✕ and □ take, ○ goes back.
@@ -154,12 +165,13 @@ onFrame(165,dt=>{
       else if(up(i)&&viewAt!=null){viewAt=null;send('KeyO','keydown');send('KeyO','keyup')}
       continue
     }
-    if(edge(i)){const code=(modal?null:roomKey(connected.room,i))||keyOf(i,{modal,map:onMap,grab:!!G.grabNear,driving:riding,cruise:!!G.cruise,ski:riding&&skiing(p.ride)});if(code){held.set(i,code);send(code,'keydown')}}
+    if(edge(i)){const code=(modal?null:roomKey(connected.room,i))||keyOf(i,{modal,map:onMap,mode:modal?'foot':mode,act:modal?'':connected.act,cruise:connected.cruise,tank:p.ride===tank.type});if(code){held.set(i,code);send(code,'keydown')}}
     else if(up(i)&&held.has(i)){send(held.get(i),'keyup');held.delete(i)}
   }
   was=down
 })
 onSetup(()=>{
+  Object.defineProperty(connected,'mode',{get:situation}) // live: a craft says its buttons the moment one gets in
   addEventListener('gamepaddisconnected',()=>{release();name='';toast('🎮 Pult lahti ühendatud')})
   // B1614: the pad's focus ring stays only until the mouse, a finger or a real key takes over.
   const plain=e=>{if(e.isTrusted)document.body.classList.remove('padmenu')}

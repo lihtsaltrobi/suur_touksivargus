@@ -1,4 +1,5 @@
 // Walking, climbing, jumping and being pushed: the player on foot each frame.
+import {riseOf} from './pad-street-rules.js'
 import {onHorse} from './riding-rules.js'
 import {T} from './art.js'
 import {inside,solid} from './city.js'
@@ -184,7 +185,7 @@ export function move(dt){
   if(copter.flying){
     p.moving=false
     copter.look(arrow*dt*2,tilt*dt)
-    return copter.steer(dt,{forward,side,rise:key('Space')-(key('ShiftLeft')||key('ShiftRight')||key('KeyZ'))})
+    return copter.steer(dt,{forward,side,rise:Math.max(-1,riseOf(key,pad,!stick)-key('KeyZ'))})
   }
   const walking=!p.ride&&!w.game
   if(w.game&&!p.ride)p.a+=arrow*dt*2

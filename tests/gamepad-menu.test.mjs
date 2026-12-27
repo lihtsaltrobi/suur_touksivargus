@@ -9,7 +9,7 @@ import {B,keyOf,menuMove,menuPress,stickDir,steps,hold,nearest} from '../public/
 test('B1614 in a menu the D-pad, ✕, □ and ○ hold no key; Options is the ☰ menu everywhere',()=>{
   for(const i of [B.up,B.down,B.left,B.right,B.cross,B.square,B.circle])assert.equal(keyOf(i,{modal:true}),null)
   assert.equal(keyOf(B.down),'KeyR');assert.equal(keyOf(B.cross),'Space');assert.equal(keyOf(B.circle),'KeyX')
-  assert.equal(keyOf(B.options),'Tab');assert.equal(keyOf(B.options,{modal:true}),'Tab');assert.equal(keyOf(B.triangle,{modal:true}),null);assert.equal(keyOf(B.triangle),'KeyE')
+  assert.equal(keyOf(B.options),'Tab');assert.equal(keyOf(B.options,{modal:true}),'Tab');assert.equal(keyOf(B.triangle,{modal:true}),null);assert.equal(keyOf(B.triangle),'KeyF')
   assert.deepEqual([B.up,B.down,B.left,B.right].map(menuMove),['up','down','left','right']);assert.equal(menuMove(B.cross),null)
   assert.deepEqual([B.cross,B.square,B.circle,B.triangle].map(menuPress),['take','take','back',null])
 })
@@ -35,7 +35,7 @@ test('B1614 the game: the window on top, its choices without the ×, the menu on
   const src=readFileSync(new URL('../public/gamepad.js',import.meta.url),'utf8')
   for(const s of ["open.filter(d=>d.matches(':modal'))","const shut='.close,[aria-label^=\"Sulge\"],#phoneBack'",
     "if(d.id==='phone'){send('Escape','keydown');send('Escape','keyup');return}","if(d.dispatchEvent(new Event('cancel',{cancelable:true})))d.close()",
-    "const m=modal?none:riding?","if(!riding&&!modal&&!asked){","for(const i of [B.cross,B.square,B.circle])if(edge(i))menuPress(i)==='take'?take():back()"])
+    "const m=modal?none:sticks(mode","}else if(armed&&!modal&&!asked){","for(const i of [B.cross,B.square,B.circle])if(edge(i))menuPress(i)==='take'?take():back()"])
     assert.ok(src.includes(s),s)
   assert.ok(readFileSync(new URL('../public/style.css',import.meta.url),'utf8').includes('body.padmenu :is(dialog[open],#join) :focus{outline:4px solid var(--gold)!important'))
 })

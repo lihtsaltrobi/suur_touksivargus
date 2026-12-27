@@ -4,6 +4,7 @@
 // pilot alone does so here too. The shared city state key "plane" holds where it stands and who flies it.
 // B1572: a second one, the jet "Kiirkajakas K-9", stands on the hangar apron at Ämari (camps-rules.js) under the key
 // "plane2" and flies the same way, faster (plane-rules.js jet); its pilot is marked k: 2.
+import {riseOf} from './pad-street-rules.js'
 import {T,group} from './art.js'
 import {swallow,kajakas,cabin} from './airport-art.js'
 import {ready} from './vessel-model.js'
@@ -66,7 +67,7 @@ onFrame(226,dt=>{
   // Anything that moves the player elsewhere (arrest, a room, a vehicle) ends the flight.
   if(p.room!=='city'||w.game||p.ride||p.seat){h.landed=true;return leave()}
   const key=k=>!ui.still&&keys.has(k)?1:0,stick=!ui.still&&pad.on
-  const input={gas:stick?pad.forward:key('KeyW')-key('KeyS'),turn:stick?-pad.side:key('KeyA')-key('KeyD'),rise:key('Space')-(key('ShiftLeft')||key('ShiftRight'))}
+  const input={gas:stick?pad.forward:key('KeyW')-key('KeyS'),turn:stick?-pad.side:key('KeyA')-key('KeyD'),rise:riseOf(key,pad,ui.still)}
   let event='';for(let left=Math.min(dt,.1);left>1e-4&&event!=='crash';left-=1/60)event=stepPlane(h,input,Math.min(left,1/60),ground,blocked,(x,z)=>town.water(x,z)&&h.y<floor(x,z)+.6,own.spec)||event
   if(event==='crash')return leave(true)
   if((event==='bump'||event==='land')&&G.elapsed-bumped>1){bumped=G.elapsed;G.shake=event==='land'?.2:.5;sound.thud(event==='land'?2:4);if(event==='bump')toast('Liiga järsk · lasku laugemalt')}

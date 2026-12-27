@@ -1,5 +1,5 @@
 // B1159 (M091): grabbing and moving the loose things of the street by hand, kept free of the browser so it can be
-// tested. F (the pad's □ next to one) grabs the nearest thing within reach: a light one (a cone, a box, a crate, a
+// tested. F (the pad's △ next to one) grabs the nearest thing within reach: a light one (a cone, a box, a crate, a
 // café chair, B1200) is carried before the chest, a heavy one (a wheelie bin) is dragged along the ground on a slower
 // walk. F again lets go: it falls with the player's own speed. Fire while carrying throws it the way one aims, with
 // gravity and a small bounce; the weight decides how far. One thing at a time, never from a vehicle or in a menu, and

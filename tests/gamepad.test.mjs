@@ -6,9 +6,7 @@ import {B,keyOf,stick,turn,drive,dead} from '../public/gamepad-rules.js'
 test('buttons hold the keyboard keys, circle goes back',()=>{
   assert.equal(keyOf(B.cross),'Space')
   assert.equal(keyOf(B.square),'KeyE')
-  assert.equal(keyOf(B.square,{grab:true}),'KeyF') // B1159: □ grabs a thing within reach (grab.js)
-  assert.equal(keyOf(B.triangle,{grab:true}),'KeyE')
-  assert.equal(keyOf(B.triangle),'KeyE')
+  assert.equal(keyOf(B.triangle),'KeyF') // B1982: □ and △ did the same; △ grabs now (B1159, grab.js)
   assert.equal(keyOf(B.circle),'KeyX')
   assert.equal(keyOf(B.circle,{modal:true}),null) // B1614: gamepad.js goes back in a menu itself
   assert.equal(keyOf(B.touchpad),'KeyM')
@@ -36,7 +34,7 @@ test('B1591: prompts show the pad marks only while a pad is connected',async()=>
   pad.on=false
   assert.equal(glyph('E'),'E')
   pad.on=true;pad.xbox=false
-  assert.equal(glyph('E'),'□');assert.equal(glyph('Space'),'✕');assert.equal(glyph('T'),'T')
+  assert.equal(glyph('E'),'□');assert.equal(glyph('Space'),'✕');assert.equal(glyph('T'),'T');assert.equal(glyph('F'),'△')
   pad.xbox=true
   assert.equal(glyph('E'),'X');assert.equal(glyph('Space'),'A')
   pad.on=false

@@ -619,7 +619,7 @@ html,body{touch-action:manipulation;overscroll-behavior:none;-webkit-user-select
 /* The ☰ sits right of the minimap; footer's box goes away so the button can be placed alone. */
 .touch footer{display:contents}
 .touch #menuButton{position:absolute;z-index:2;top:46px;left:calc(max(10px,env(safe-area-inset-left)) + 112px);width:44px;height:44px;padding:0;justify-content:center;border-radius:50%;background:#15203299;border:2px solid #ffffff4d}
-.touch #menuButton kbd,.touch #menu kbd,.touch #menu small{display:none}
+.touch #menuButton kbd,.touch #menu kbd,.touch #menu small{display:none}.padmenu #menu kbd{display:none}
 .touch #menu .entries button{min-height:60px}
 @media(max-height:500px){#menu{padding:14px}#menu h2{margin-bottom:8px;font-size:18px}#menu .entries{grid-template-columns:repeat(3,1fr);gap:6px}#menu .entries button,.touch #menu .entries button{min-height:50px;padding:6px 10px}}
 .touch header{left:max(10px,env(safe-area-inset-left));top:8px}

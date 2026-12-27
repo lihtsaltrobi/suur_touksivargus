@@ -3,6 +3,7 @@
 // sinks, W/S tilt forward/back, A/D yaw. It lands only slowly and E steps out
 // on the ground. The pilot's snapshot carries p.heli (rotor and tilt) and the
 // shared city state keys "heli" and "heli2" hold where each stands and who flies it.
+import {riseOf} from './pad-street-rules.js'
 import {group,box,cyl,dispose,white} from './art.js'
 import {airframe} from './airframe.js'
 import {inside} from './city.js'
@@ -73,7 +74,7 @@ function fly(dt){
   if(p.room!=='city'||w.game||p.ride||p.seat){h.landed=true;return leave()}
   const key=k=>!ui.still&&keys.has(k)?1:0,stick=!ui.still&&pad.on
   const input={forward:stick?pad.forward:key('KeyW')-key('KeyS'),turn:stick?-pad.side:key('KeyA')-key('KeyD'),
-    rise:key('Space')-(key('ShiftLeft')||key('ShiftRight'))}
+    rise:riseOf(key,pad,ui.still)}
   const event=stepHeli(h,input,Math.min(dt,.1),ground,blocked)
   if(event==='crash')return leave(true)
   if(event==='bump'&&G.elapsed-bumped>1){bumped=G.elapsed;G.shake=.5;sound.thud(4);toast('Liiga järsk · lasku aeglasemalt')}
