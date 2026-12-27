@@ -12,6 +12,19 @@ export function sharedList(prefix){
     return list
   }
 }
+// B1982: the keys with something under them, of one kind: the same array while they are the same ones, whatever has changed in
+// what they hold.
+export function sharedKeys(prefix){
+  let state=null,keys=[]
+  return now=>{
+    if(now!==state){
+      state=now;let n=0,same=true;const found=[]
+      for(const key in now)if(now[key]&&key.startsWith(prefix)){found.push(key);if(keys[n++]!==key)same=false}
+      if(!same||n!==keys.length)keys=found
+    }
+    return keys
+  }
+}
 // One list of the tiles' lists of a name (their walls, their roofs), in the tiles' order. A tile only ever adds to such a
 // list, or is made anew with lists of its own, so the lists themselves and their lengths tell whether anything is new.
 // What was handed out before is never changed.

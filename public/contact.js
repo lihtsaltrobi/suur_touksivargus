@@ -25,6 +25,7 @@ import {today} from './weather.js'
 import {level} from './quality.js'
 import {wet} from './wet.js'
 import * as mirror from './street-mirror.js'
+import {parkedRow} from './parked-table.js' // B1982
 
 const f=v=>(+v).toFixed(3)
 // cShape: kind (0 a round or oval blob, 1 a vehicle), its core's half width and half length (a vehicle: its body's),
@@ -183,11 +184,13 @@ function update(){
       for(const rec of t.walkers){const a=rec.actor;if(a.visible&&!a.userData.unseen&&a.parent){person(a.position.x,a.position.y,a.position.z);mirror.person(a)}}
       for(const c of t.cars){const a=c.actor;if(a?.visible&&!a.userData.unseen&&a.parent){car(shapeType(c.type,c.taxi,c.color),a);mirror.vehicle(c.type,a.position.x,a.position.y,a.position.z,a.rotation.y,c.color)}}
       // Not yet sorted (undefined) draws as far (parked-real.js).
-      if(tier.parked)for(const q of t.standing||[])if(q.is!=='real'&&q.is!=='taken'&&near(q.x,q.z)){
+      if(tier.parked&&t.standing?.length){const row=parkedRow(t);for(let i=0;i<row.ground;i++)if(near(row.x[i],row.z[i])){
+        const q=row.cars[i]
+        if(q.is==='real'||q.is==='taken')continue
         turn.setFromEuler(lean.set(q.tilt||0,q.a,q.roll||0))
         const s=shapeOf(q.type);put(q.x,q.y+.03,q.z,turn,1,s.w,s.l,KINDS.body.dark,s.axles)
         mirror.vehicle(q.type,q.x,q.y,q.z,q.a,q.color)
-      }
+      }}
     }
     for(const v of town.transit?.live||[])for(const o of v.parts)if(o.visible!==false&&o.parent){car(v.k.rail?'Tram':'Bus',o,KINDS.body.dark,v.k.length);mirror.vehicle(v.k.rail?'Tram':'Bus',o.position.x,o.position.y,o.position.z,o.rotation.y,v.k.color,v.k.length)}
     if(tier.parked)for(const [id,o] of G.parked){const v=net.state['ride:'+id];if(v?.type&&o.visible&&o.parent){car(shapeType(v.type,v.taxi,v.color),o);if(!o.lies)mirror.vehicle(v.type,o.position.x,o.position.y,o.position.z,o.rotation.y,v.color)}}

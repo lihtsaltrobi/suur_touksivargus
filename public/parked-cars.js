@@ -221,7 +221,7 @@ export function park(t,list){
 // B1693: a car comes into its bay or leaves it; seat() its mesh after. Those on a deck have no slab.
 export function shift(t,q){
   const lists=q.slab?[[t.standing,q],[t.props,q.slab]]:[[t.decked,q]]
-  q.off=!q.off;q.is=q.farOn=q.farV=undefined
+  q.off=!q.off;q.is=q.farOn=q.farV=undefined;t.shifts=(t.shifts||0)+1 // B1982: parked-table.js
   for(const [list,v] of lists){const i=list.indexOf(v);if(q.off){if(i>=0)list.splice(i,1)}else if(i<0)list.push(v)}
   if(q.slab)t.props.version=(t.props.version||0)+1
 }

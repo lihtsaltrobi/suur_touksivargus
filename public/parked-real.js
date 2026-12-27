@@ -8,11 +8,14 @@ import {G,net,town,p,w,camera,renderer,onFrame,onSetup,testApi} from './game.js'
 import {show,share,closeUps,wholeShape} from './parked-cars.js'
 import {swap,real,leave,fades,shapeShare} from './parked-rules.js'
 import {range,SWAP} from './lod-rules.js'
+import {parkedRow,keepBusy} from './parked-table.js'
+import {sharedKeys} from './shared-list.js'
 
 // How many cars of a style the close meshes hold, and the whole ones.
 const most=320,mostWhole=160
 let close=null,whole=null,next=0,drawn=[],seenAt=null,over=new Set()
-const every=[],fading=[]
+const looked=[],rows=[],places=[],fading=[]
+const takenKeys=sharedKeys('ride:p');let taken=null,mine=null // B1982: which of them somebody has, and which I ride
 // B1732: used again at each look, up to a few thousand entries five times a second and more. Written by number and cut
 // to length at the end: a list emptied first loses its room and is grown anew.
 let all=[]
@@ -60,15 +63,23 @@ onFrame(199.7,()=>{
   next=now+200;seenAt={x:cx,z:cz}
   const tall=renderer.domElement.height,upTo=range('parked',G.quality,tall,camera.fov),wholeTo=range('whole',G.quality,tall,camera.fov)
   const out=leave(upTo)
+  // B1982: a car in its plain shape is left alone while it is out of reach: only its place is read (parked-table.js). When
+  // somebody takes one or gives one back, all are asked.
+  const keys=takenKeys(net.state),woken=keys!==taken||G.rideId!==mine,reach=(Math.max(upTo,wholeTo)+.01)**2,touch=(real[0]+.01)**2
+  taken=keys;mine=G.rideId
   let n=0,near=0,nearest1=0
   for(const t of town.tiles.values()){
     if(!t.standing?.length&&!t.decked?.length)continue
     const by=Math.max(Math.abs(t.x-p.x),Math.abs(t.z-p.z))<150+real[1],seen=Math.max(Math.abs(t.x-cx),Math.abs(t.z-cz))<150+out
-    for(const set of [t.standing,t.decked])if(set)for(const q of set){
+    const row=parkedRow(t),{cars,x,z,busy,ground}=row
+    if(!woken&&!by&&!seen&&!row.awake)continue
+    for(let i=0;i<cars.length;i++){
+      const deck=i>=ground
+      if(!woken&&!busy[i]&&(!seen||(x[i]-cx)**2+(z[i]-cz)**2>reach)&&(!by||deck||(x[i]-p.x)**2+(z[i]-p.z)**2>touch))continue
+      const q=cars[i]
       const known=q.is // none in a tile just built: nothing to fade from
       q.is||='far'
       q.seen=seen?Math.hypot(q.x-cx,q.z-cz):1e9
-      const deck=set===t.decked
       const to=swap(q.is,by&&!deck?Math.hypot(q.x-p.x,q.z-p.z):1e9,!deck&&(!!net.state[q.key??='ride:'+q.id]||G.rideId===q.id),q.seen,upTo,wholeTo)
       if(to!==q.is){
         turn(t,q,to)
@@ -76,10 +87,10 @@ onFrame(199.7,()=>{
       }
       if(to==='whole'||q.was==='whole')closest[nearest1++]=q
       if(to==='near'||q.was==='near')list[near++]=q
-      every[n++]=q
+      looked[n]=q;rows[n]=row;places[n++]=i
     }
   }
-  every.length=n;list.length=near;closest.length=nearest1;all.length=nearest1+1+near
+  looked.length=rows.length=places.length=n;list.length=near;closest.length=nearest1;all.length=nearest1+1+near
   for(let i=0;i<nearest1;i++)all[i]=closest[i]
   all[nearest1]=null
   for(let i=0;i<near;i++)all[nearest1+1+i]=list[i]
@@ -93,9 +104,10 @@ onFrame(199.7,()=>{
     [drawn,all]=[all,drawn]
   }
   // The plain shape in the tile's mesh: where the layers say, or all of it for a car the close meshes have no room for.
-  for(const q of every){
-    const full=over.has(q),on=full||q.is==='far'||q.was==='far',v=on&&!full?part(q,'far',now)??0:0
+  for(let i=0;i<n;i++){
+    const q=looked[i],full=over.has(q),on=full||q.is==='far'||q.was==='far',v=on&&!full?part(q,'far',now)??0:0
     if((q.farOn??true)!==on||(q.farV??0)!==v){show(q,on,v);q.farOn=on;q.farV=v}
+    keepBusy(rows[i],places[i],!(q.is==='far'&&!q.was&&on&&!v&&!full))
   }
 },{turn:true})
 testApi({standing:()=>[...town.tiles.values()].flatMap(t=>[...t.standing||[],...t.decked||[]]).map(({id,type,color,x,y,z,a,is})=>({id,type,color,x,y,z,a,is}))})

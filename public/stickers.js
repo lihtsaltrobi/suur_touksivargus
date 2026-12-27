@@ -13,6 +13,7 @@ import {bodyShape,wholeShape} from './parked-cars.js'
 import {stickers,sizes,cells,uvOf,stickersOf,rearView,spotOn,kindsOf,fadeAt,fade} from './stickers-rules.js'
 import {paintStickers} from './stickers-art.js'
 import {sharedList} from './shared-list.js' // B1732
+import {parkedRow} from './parked-table.js' // B1982
 
 const most=160,lift=.012
 let mesh=null,canvas=null,cell=null,shade=null,next=0
@@ -109,8 +110,10 @@ function gather(cx,cz){
       if(car.b1027.length)near.push({car})
     }
     if(!by(t.x,t.z,150+fade[1]+5))continue
-    for(const q of t.standing||[]){
-      if(!by(q.x,q.z,fade[1]+5))continue
+    const row=parkedRow(t)
+    for(let i=0;i<row.ground;i++){
+      if(!by(row.x[i],row.z[i],fade[1]+5))continue
+      const q=row.cars[i]
       q.b1027??=stickersOf(q.id,q.type)
       if(q.b1027.length)near.push({q})
     }
