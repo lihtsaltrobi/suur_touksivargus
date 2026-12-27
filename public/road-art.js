@@ -10,7 +10,7 @@ import {roadPosts} from './road-posts.js'
 import {stepNpc,poseDue} from './npc-motion.js'
 import {lie as groundLie,settle as easeTilt} from './ground-contact-rules.js'
 import {standing,lying,slackAt} from './standing.js'
-import {seat,myTurn,AFAR} from './traffic-turns.js'
+import {seat,myTurn,AFAR,DEEPLY,DEEP,OFF} from './traffic-turns.js'
 import {rate as fleeRate,over as calmed,onward,facing} from './startle-rules.js'
 import {scamper} from './animal-fear-rules.js'
 import {ways as animalWays,rested as restedFor,resting as restingNow} from './animal-ways-rules.js'
@@ -368,7 +368,7 @@ function* along(t,street,heightAt,stolen,fallen,walls,watched){
             if(car.crash){last=null;return}
             // B1192: off the road at this hour (jams.js): off the map while its route's clock runs on; it comes back
             // only where its route has it out of sight.
-            if(!walk&&car.on===false){if(!car.off){car.off=true;car.speed=0;car.queued=false;settle(car);actor.position.set(5e5,-60,0)}last=null;return true} // B1674: true: nothing to do till it is sent out (traffic-turns.js)
+            if(!walk&&car.on===false){if(!car.off){car.off=true;car.speed=0;car.queued=false;settle(car);actor.position.set(5e5,-60,0)}last=null;return OFF} // B1674: nothing to do till it is sent out (traffic-turns.js)
             if(car.off){car.off=false;car.entering=!car.led?.show}
             // A shot walker lies as a body for a while and is hidden here meanwhile.
             if(walk&&fallen.size&&fallen.has(id)){
@@ -376,7 +376,7 @@ function* along(t,street,heightAt,stolen,fallen,walls,watched){
               fallen.delete(id);actor.visible=!!path
             }
             // B1475: indoors at this hour (throng.js): off the map, its route and its clock run on.
-            if(walk&&rec.on===false&&!rec.talking){if(!away){away=rec.hid=true;actor.visible=false;actor.position.set(5e5,-60,0)}return true}
+            if(walk&&rec.on===false&&!rec.talking){if(!away){away=rec.hid=true;actor.visible=false;actor.position.set(5e5,-60,0)}return OFF}
             if(away){away=rec.hid=false;actor.visible=!!path}
             if(walk&&planned!==walls.version&&walls.left>0&&!rec.talking){ // B1837: looked at only while a turn is left
               if(!walls.stale(legs,planned))planned=walls.version
@@ -535,7 +535,7 @@ function* along(t,street,heightAt,stolen,fallen,walls,watched){
             // does not start again in front of the player.
             const metres=px===undefined?0:Math.hypot(px-X,pz-Z) // B1982: from the player, once for all below
             afar=!rec.talking&&(gone||metres>RESTFAR+5)
-            if(gone){up=-Infinity;if(!walk)settle(car);actor.position.set(X+5e5,-60,Z);return afar?AFAR:undefined}
+            if(gone){up=-Infinity;if(!walk)settle(car);actor.position.set(X+5e5,-60,Z);return afar?metres>DEEP?DEEPLY:AFAR:undefined}
             // B1419: from the height it stood at, so traffic under a bridge stays on the road below. B958: starting out (or
             // back from a trip) on the deck it heads along, else on the ground, so none pops onto a viaduct it passes under.
             // B1982: out of the picture there it stands on one answer as long as one far off.
@@ -560,7 +560,7 @@ function* along(t,street,heightAt,stolen,fallen,walls,watched){
               else if(!actor.userData.unseen){roll(actor,actor,wheels.type,speed,time);crowd.frame.posed++}
               else crowd.frame.simple++
             }
-            return afar?AFAR:undefined // B1982: left till its turn while out of the picture (traffic-turns.js)
+            return afar?metres>DEEP?DEEPLY:AFAR:undefined // B1982: left till its turn while out of the picture (traffic-turns.js)
           }
           tick.seated={is:walk?rec:car,walks:!!walk,actor,seat:place}
           if(walk)t.traffic.push(tick)
@@ -586,7 +586,7 @@ function* along(t,street,heightAt,stolen,fallen,walls,watched){
             t.animals.push(friend)
             const roam=(time,px,pz,obstacles,horn,boxes,players)=>{
               // B1475: indoors with its walker.
-              if(rec.on===false){if(!gone){gone=true;pet.visible=false;pet.position.set(5e5,-60,0)}return true}
+              if(rec.on===false){if(!gone){gone=true;pet.visible=false;pet.position.set(5e5,-60,0)}return OFF}
               if(gone){gone=false;pet.visible=!!trail}
               if(known!==walls.version&&walls.left>0&&!walls.stale(legs,known))known=walls.version
               if(known!==walls.version&&walls.turn()){
@@ -618,7 +618,7 @@ function* along(t,street,heightAt,stolen,fallen,walls,watched){
               low=stood(walls.raised.of(X,Z),X,Z,low,undefined,slackAt(metres))
               pet.userData.ground=low+.02
               pet.position.set(X,pet.userData.ground,Z);pet.rotation.y=heading+(scared?.back?0:Math.PI)
-              if(pet.userData.unseen)return metres>RESTFAR+5?AFAR:undefined // B1385
+              if(pet.userData.unseen)return metres>DEEP?DEEPLY:metres>RESTFAR+5?AFAR:undefined // B1385
               if(time<friend.until&&pet.userData.pleased){pet.userData.pleased(time);lift=0}
               else if(scared||prev<friend.until||poseDue(time,prev,seed+7,X,Z,px,pz,players)){
                 pet.userData.calm?.()

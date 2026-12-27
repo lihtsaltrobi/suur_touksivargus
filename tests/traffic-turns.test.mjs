@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {turns,RESTS,AFAR} from '../public/traffic-turns.js'
+import {turns,RESTS,AFAR,DEEPLY,OFF,OFFTURNS} from '../public/traffic-turns.js'
 import {trafficObstacles} from '../public/spacing.js'
 
 const tile=n=>{const asked=Array(n).fill(0),out=Array(n).fill(true);return {asked,out,traffic:asked.map((_,i)=>()=>{asked[i]++;return out[i]?undefined:true})}}
@@ -52,4 +52,31 @@ test('B1982: one far off is left till its turn while out of the picture, stays o
   // The clock stood still for a while or went back: everybody moves.
   const then=[...asked];frame(200);for(let i=0;i<40;i++)assert.equal(asked[i]-then[i],1)
   frame(150);for(let i=0;i<40;i++)assert.equal(asked[i]-then[i],2)
+})
+test('B1982: very far off a walker moves on twice a second and a car five times while out of the picture, at once in it, and who is not out at this hour is hardly asked',()=>{
+  const list={walkers:[],cars:[]},run=turns(assert.fail),n=60,asked=Array(n).fill(0),last=Array(n).fill(null),longest=Array(n).fill(0)
+  const kind=i=>['car','walker','animal','off'][i%4],seats={car:0,walker:0,animal:0,off:0}
+  const who=asked.map((_,i)=>({actor:{position:{x:0,y:0,z:300},rotation:{y:0},userData:{unseen:true}}}))
+  const t={traffic:who.map((is,i)=>{const k=kind(i);return Object.assign(time=>{asked[i]++;if(last[i]!==null)longest[i]=Math.max(longest[i],time-last[i]);last[i]=time;return k==='off'?OFF:DEEPLY},{seated:{is:k==='animal'?null:is,walks:k==='walker',actor:is.actor,seat:seats[k]++}})})}
+  let time=5,frame=0;const step=()=>{run.next(25,list,true,time+=.025);run.run(t,time,0,0,[],null,[],[],list);return frame++}
+  for(let f=0;f<200;f++){step();assert.equal(list.walkers.length,15);assert.ok(list.cars.length>=15)} // 5 s
+  for(let i=0;i<n;i++){
+    const [a,b]={car:[24,28],walker:[9,12],animal:[9,12],off:[12,14]}[kind(i)]
+    assert.ok(asked[i]>=a&&asked[i]<=b,kind(i)+' asked '+asked[i])
+    assert.ok(longest[i]<=(kind(i)==='car'?.241:kind(i)==='off'?OFFTURNS*.025+1e-6:.601),kind(i)+' waited '+longest[i])
+  }
+  // Seen: it steps in the very next picture.
+  for(const o of who)o.actor.userData.unseen=false
+  const then=time;step();for(let i=0;i<n;i++)if(kind(i)!=='off')assert.ok(last[i]===time||last[i]===then,kind(i)+' still waits') // or it had just stepped
+})
+test('B1982: in the picture far off, where a picture takes long, every fourth one decides and it goes on evenly between',()=>{
+  const list={walkers:[],cars:[]},run=turns(assert.fail);let asked=0
+  const all=[0,1,2,3,4,5].map(i=>{const is={actor:{position:{x:0,y:0,z:300},rotation:{y:0},userData:{unseen:false}}};return Object.assign(time=>{asked++;is.actor.position.x=time*7;return DEEPLY},{seated:{is,walks:false,actor:is.actor,seat:i}})})
+  const tile={traffic:all};let time=1,worst=0;const x=()=>all.map(s=>s.seated.actor.position.x)
+  for(let f=0;f<120;f++){
+    const dt=.02+.01*(f%3),before=x();time+=dt;run.next(25,list,true,time);run.run(tile,time,0,0,[],null,[],[],list)
+    if(f>5)x().forEach((v,i)=>{worst=Math.max(worst,Math.abs(v-before[i]-7*dt))})
+    assert.equal(list.cars.length,6)
+  }
+  assert.ok(worst<1e-6,'uneven by '+worst);assert.ok(asked<120*6*.32,'asked '+asked)
 })
