@@ -16,6 +16,13 @@ const version=o=>{
   for(const k in o.geometry.attributes){const a=o.geometry.attributes[k];if(a.isInstancedBufferAttribute)v+=a.version}
   return v
 }
+// B1982: the same of a part in the mesh (e, its record there), asked in every picture: which lists are its own is looked up once.
+function same(e,o){
+  if(e.shape!==o.geometry||e.places!==o.instanceMatrix||e.colours!==o.instanceColor){e.shape=o.geometry;e.places=o.instanceMatrix;e.colours=o.instanceColor;e.lists=lists(o)}
+  let v=0;const all=e.lists
+  for(let i=0;i<all.length;i++)v+=all[i].version
+  return v===e.version
+}
 export function tileJoin(){
   const group=new T.Group(),sets=new Map(),stats={fills:0,patches:0,parts:0}
   group.name='joined tiles'
@@ -72,7 +79,7 @@ export function tileJoin(){
         const {parts,held}=set;let any=false
         for(const q of parts){
           const e=held.get(q.o),see=!any||!e // whether it is in the picture: all that is not in the mesh, one that is
-          q.in=!!e;q.count=!!e&&e.count!==q.o.count;q.changed=!!e&&e.version!==version(q.o)
+          q.in=!!e;q.count=!!e&&e.count!==q.o.count;q.changed=!!e&&!same(e,q.o)
           q.seen=see&&q.o.visible&&view.intersectsObject(q.o);any||=q.seen
         }
         const what=due(parts,held.size)
