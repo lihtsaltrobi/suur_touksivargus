@@ -2,7 +2,8 @@
 // where). A door decides when it comes within reach and keeps that until the player has left it behind, so nobody
 // pops up or vanishes in view; at most the quality tier's number of people, the nearest doors first. They stand
 // still, posed once, and step aside for a player like other bystanders (bystanders.js).
-import {group,pedestrian,dispose} from './art.js'
+import {T,walkerSteps,dispose} from './art.js'
+import {begin} from './build-steps.js'
 import {stand} from './bystanders.js'
 import {folk} from './folk.js'
 import {wardrobe} from './crowd.js'
@@ -17,21 +18,30 @@ const built=new Map(),decided=new Map()
 let next=0
 const key=door=>door.x.toFixed(1)+','+door.z.toFixed(1)
 const blocked=t=>(x,z)=>t.solids.some(b=>inside(b,x,z,.3))||t.ways.some(q=>q.width>=3&&distance(q.line,x,z,q.width/2+.6)<q.width/2+.3)
-function build(id,list){
-  const g=group(outside)
-  const figures=list.map(q=>{
-    const actor=stand(pedestrian(g,q.seed%4,wardrobe(q.seed%9973),true))
+// B1982: those of one door at a time, a step of them a picture (each of them took up to 15 ms); they are seen when all are there.
+let making=null // {id,list,g,steps}
+function* build(g,id,list){
+  const actors=[]
+  for(const q of list){actors.push(yield* walkerSteps(g,q.seed%4,wardrobe(q.seed%9973),true));yield}
+  const figures=list.map((q,i)=>{
+    const actor=stand(actors[i])
     actor.position.set(q.x,floor(q.x,q.z),q.z);actor.rotation.y=q.a
     poseNpc(actor.userData.joints,0,0,0)
     if(q.kind==='window'){actor.userData.joints.body.rotation.x=.05}
     return folk(actor,{lines:['Vaatan ainult.','Kas see järjekord üldse liigub?','Hinnad on jälle tõusnud.']}) // B1920
   })
-  built.set(id,{g,figures,list})
+  outside.add(g);built.set(id,{g,figures,list})
 }
+function further(){
+  begin()
+  if(making.steps.next().done){making=null;next=0} // the next door's at once
+}
+const leave=()=>{if(making)dispose(making.g);making=null}
 function drop(id){dispose(built.get(id).g);built.delete(id)}
 onFrame(344,()=>{
   const city=p.room==='city'&&!w.game
-  if(!city){for(const id of [...built.keys()])drop(id);decided.clear();return}
+  if(!city){for(const id of [...built.keys()])drop(id);decided.clear();leave();return}
+  if(making)further()
   const now=performance.now()
   if(now<next)return
   next=now+400
@@ -46,20 +56,24 @@ onFrame(344,()=>{
   }
   doors.sort((a,b)=>a.d-b.d)
   const most=mostFor(G.quality),keep=new Set()
-  let standing=0
+  let standing=making?making.list.length:0
   for(const q of built.values())standing+=q.list.length
   for(const {door,t} of doors){
     const id=key(door)
     if(!decided.has(id))decided.set(id,people(door,hour,spot(door.x,door.z,t),blocked(t)))
     const list=decided.get(id)
-    if(built.has(id))keep.add(id)
-    else if(list.length&&standing+list.length<=most){build(id,list);standing+=list.length;keep.add(id)}
+    if(built.has(id)||making?.id===id)keep.add(id)
+    else if(list.length&&standing+list.length<=most){
+      standing+=list.length;keep.add(id) // its place is taken, also while another door's are made
+      if(!making){const g=new T.Group();making={id,list,g,steps:build(g,id,list)}}
+    }
   }
   // Out of reach: gone once it is far enough off not to be seen vanishing.
   for(const id of [...built.keys()]){
     const [x,z]=id.split(',').map(Number)
     if(!keep.has(id)&&Math.hypot(x-p.x,z-p.z)>55)drop(id)
   }
+  if(making&&!keep.has(making.id))leave()
   for(const id of [...decided.keys()]){const [x,z]=id.split(',').map(Number);if(Math.hypot(x-p.x,z-p.z)>gone)decided.delete(id)}
 })
 testApi({shoppers:{get groups(){return [...built.values()].map(q=>q.list.map(o=>({...o})))}}})

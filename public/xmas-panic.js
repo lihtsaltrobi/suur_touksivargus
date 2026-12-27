@@ -1,6 +1,7 @@
 // B1557: shoppers in a Christmas panic round the shops and the Christmas market in December (xmas-panic-rules.js).
 // Each runs a loop at its own radius with a bag or two, muttering about presents in turn. Local to each browser.
-import {group,box,sign,figure,dispose} from './art.js'
+import {T,box,sign,figureSteps,dispose} from './art.js'
+import {begin} from './build-steps.js'
 import {season,near,perPlace,most,lineOf,loop,downFor} from './xmas-panic-rules.js'
 import {locals} from './local-npcs.js'
 import {shops} from './shop-rules.js'
@@ -14,15 +15,17 @@ import {onFrame,testApi,p,w,net,outside,floor,seldom} from './game.js'
 const placeList=()=>[...shops.filter(s=>fronts[s.id]).map(s=>({id:s.id,...fronts[s.id]})),{id:'turg',x:square.x,z:square.z}]
 let places=[]
 let crowd=[],turn=-1
-function build(place,k,seed){
-  const g=group(outside);g.name='Jõulupaanik'
-  const body=figure(g,seed%4,{model:seed%2,hair:seed%8,hairColor:seed%10,skin:seed%4,gear:seed%3?2:0,fit:[seed%8,(seed>>2)%12,seed%2,(seed>>3)%12,0,2],bag:0,jewel:0})
+let making=null // B1982: {key,g,steps}: the one being made, a step a picture
+function* build(g,place,k,seed){
+  g.name='Jõulupaanik'
+  const body=yield* figureSteps(g,seed%4,{model:seed%2,hair:seed%8,hairColor:seed%10,skin:seed%4,gear:seed%3?2:0,fit:[seed%8,(seed>>2)%12,seed%2,(seed>>3)%12,0,2],bag:0,jewel:0})
+  yield
   // Shopping bags in both hands.
   const bags=[-.3,.3].map(x=>box(g,[0xc8102e,0x1f6f3a,0xf2c14e][(seed+(x>0))%3],x,.75,.05,.22,.28,.1))
   const c={g,body,bags,place,k,seed,bubble:null}
   // B1577: shots, blows and cars hit them like the passers-by (local-npcs.js): down they go and the bags fly.
   c.local={actor:g,name:'Jõulupaanik',hit:(kind,from)=>fall(c,kind,from)}
-  locals.add(c.local)
+  locals.add(c.local);outside.add(g)
   return c
 }
 const downAt=new Map() // key -> when that runner fell
@@ -35,8 +38,9 @@ function fall(c,kind,from){
   if(c.bubble){dispose(c.bubble);c.bubble=null}
 }
 const drop=c=>{locals.delete(c.local);dispose(c.g)}
+const leave=()=>{if(making)dispose(making.g);making=null}
 onFrame(327,()=>{
-  if(!season()||p.room!=='city'||w.game){crowd.forEach(drop);crowd=[];return seldom}
+  if(!season()||p.room!=='city'||w.game){crowd.forEach(drop);crowd=[];leave();return seldom}
   places=placeList()
   const want=places.map((q,i)=>({q,i,d:Math.hypot(q.x-p.x,q.z-p.z)})).filter(o=>o.d<near).sort((a,b)=>a.d-b.d)
   const now=net.now()
@@ -44,8 +48,14 @@ onFrame(327,()=>{
   const keys=want.flatMap(o=>[...Array(perPlace)].map((_,k)=>o.q.id+':'+k)).slice(0,most)
   // B1731: those who still belong here stay, one new one is made a frame.
   crowd=crowd.filter(c=>keys.includes(c.key)||drop(c))
-  const key=keys.find(k=>!crowd.some(c=>c.key===k))
-  if(key){const [id,k]=key.split(':'),i=places.findIndex(q=>q.id===id),c=build(places[i],+k,i*13+k*5+1);c.key=key;if(downAt.has(key))c.local.down=true,c.g.visible=false;crowd.push(c)}
+  if(making&&!keys.includes(making.key))leave()
+  if(!making){
+    const key=keys.find(k=>!crowd.some(c=>c.key===k))
+    if(key){const [id,k]=key.split(':'),i=places.findIndex(q=>q.id===id),g=new T.Group();making={key,g,steps:build(g,places[i],+k,i*13+k*5+1)}}
+  }
+  begin()
+  const {done,value:c}=making?.steps.next()||{}
+  if(done){const key=c.key=making.key;making=null;if(downAt.has(key))c.local.down=true,c.g.visible=false;crowd.push(c)}
   const t=net.now()/1000,say=Math.floor(t/3.5)
   for(const c of crowd){
     if(c.local.down){if(now-downAt.get(c.key)>downFor){c.local.down=false;c.g.rotation.set(0,0,0);c.bags.forEach((b,i)=>{b.position.set(i?.3:-.3,.75,.05);b.rotation.set(0,0,0)})}else continue}

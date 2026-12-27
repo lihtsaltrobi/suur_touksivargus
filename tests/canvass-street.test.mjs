@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {nearest,streetBy} from '../public/canvass-rules.js'
+import {nearest,streetBy,streetSteps} from '../public/canvass-rules.js'
 
 // As it was: every way of every tile.
 function whole(q,tiles){
@@ -30,4 +30,14 @@ test('B1982: a list of streets with nothing for the place is gone through once',
   let looked=0;const way={name:'a',width:6,get line(){looked++;return [[5000,0],[5000,50]]}},tiles=[{ways:[way]}],none=new WeakMap(),q={name:'b',x:0,z:0}
   assert.equal(streetBy(q,tiles,none),null);const once=looked;assert.ok(once>0)
   assert.equal(streetBy(q,tiles,none),null);assert.equal(looked,once)
+})
+
+test('B1982: the street looked for in steps is the same one, however short the steps are',async()=>{
+  const {whole:asOne}=await import('../public/build-steps.js');const {begin}=await import('../public/build-steps.js')
+  const ways=(k,n)=>Array.from({length:n},(_,i)=>({name:'T'+i,width:3+(i*7+k)%9,line:[[k*40+i%60,i*3%90],[k*40+i%60+30,i*3%90+(i%5)]]}))
+  const tiles=Array.from({length:6},(_,k)=>({ways:ways(k,400)})),q={name:'T3',x:70,z:40}
+  asOne();const once=streetBy(q,tiles) // never late: no pause at all
+  const steps=streetSteps(q,tiles);let pauses=0,r
+  while(!(r=steps.next()).done){pauses++;asOne();if(pauses>1e5)assert.fail()}
+  begin();assert.ok(once.way);assert.deepEqual(r.value,once);assert.equal(streetBy({name:'',x:1e5,z:0},tiles),null)
 })

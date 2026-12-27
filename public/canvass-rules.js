@@ -2,6 +2,7 @@
 // where the bus is at a given time, how a canvasser notices, chases and catches the player,
 // and the "Libe nagu angerjas" side task (slip past canvassers, paid once a Tallinn day).
 // Only made-up parties (photo-rules.js, B923) and made-up pension funds (parody-names.js).
+import {finish,late} from './build-steps.js'
 import {project} from './projection.js'
 import {parties,dayOf} from './photo-rules.js'
 import {pensions} from './parody-names.js'
@@ -52,12 +53,16 @@ export function nearest(line,x,z){
 // The best street for a place q {name,x,z} among the tiles' ways, or null. none: the lists of ways that had nothing for it (their
 // length then): B1982: only those that are new or longer are gone through again. All of them were, for every place without a
 // street yet, in one picture each second.
-export function streetBy(q,tiles,none=new WeakMap()){
+// B1982: streetSteps() is the same in steps: some hundred tiles of ways took up to 0.2 s when one came near for the first time.
+export const streetBy=(q,tiles,none)=>finish(streetSteps(q,tiles,none))
+export function* streetSteps(q,tiles,none=new WeakMap()){
   let best=null
   for(const {ways} of tiles){
     if(!ways||none.get(ways)===ways.length)continue
     let any=false
+    if(late())yield
     for(const way of ways){
+      if(late())yield
       if(way.width<(way.name===q.name?2:4)||way.line.length<2)continue
       const n=nearest(way.line,q.x,q.z)
       const score=n.d-way.width*3-(way.name===q.name?60:0) // a square's own paving is the best stage
