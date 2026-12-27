@@ -211,7 +211,11 @@ export function latelyNear(){
   return Math.abs(c.x-stood.x)>JUMP||Math.abs(c.z-stood.z)>JUMP?all:beside
 }
 let bent=null;const moved=[0,0,0] // B1783: the dents of the car in turn: its lamps went in with its nose
-function halo(o,x,y,z,level,scale,color,grow=HEAD.grow){
+// B1982: the place, strength, size and growth of the lamp in turn lie in an array (lamp): given one by one, each was an object.
+const lamp=new Float64Array(6),BOTH=[1,-1],ONE=[1]
+const put=(x,y,z,level,scale,grow)=>{lamp[0]=x;lamp[1]=y;lamp[2]=z;lamp[3]=level;lamp[4]=scale;lamp[5]=grow}
+function halo(o,color){
+  let x=lamp[0],y=lamp[1],z=lamp[2];const level=lamp[3],scale=lamp[4],grow=lamp[5]
   if(level<=0||count>=shown*4)return
   if(bent)[x,y,z]=bend(x,y,z,bent.size,bent.crush,moved)
   at.set(x,y,z).applyMatrix4(o.matrixWorld)
@@ -266,14 +270,14 @@ onFrame(505,dt=>{
       v.o.updateWorldMatrix(true,false);if(v.back&&v.back!==v.o)v.back.updateWorldMatrix(true,false)
       // B1149: a broken lamp (glass-rules.js, bit 0 front left .. 3 rear right; +x is right) has no halo, and the
       // pool on the road and the real beam shrink with the headlights left.
-      const sides=f[0]?[1,-1]:[1],small=f[0]?1:.75,out=v.lamps||0,ahead=lit(out,0),behind=lit(out,1)
+      const sides=f[0]?BOTH:ONE,small=f[0]?1:.75,out=v.lamps||0,ahead=lit(out,0),behind=lit(out,1)
       if(night>.05&&ahead&&g.road>0&&beams.length<ways.length){
         const e=v.o.matrixWorld.elements,y=f[1],z=f[2]-h,k=-1/(Math.hypot(e[8],e[9],e[10])||1)
-        beams.push(Object.assign(ways[beams.length],{x:e[4]*y+e[8]*z+e[12],y:e[5]*y+e[9]*z+e[13],z:e[6]*y+e[10]*z+e[14],
-          dx:e[8]*k,dy:e[9]*k,dz:e[10]*k,level:g.road*ahead*small,d}))
+        const b=ways[beams.length];b.x=e[4]*y+e[8]*z+e[12];b.y=e[5]*y+e[9]*z+e[13];b.z=e[6]*y+e[10]*z+e[14]
+        b.dx=e[8]*k;b.dy=e[9]*k;b.dz=e[10]*k;b.level=g.road*ahead*small;b.d=d;beams.push(b)
       }
-      for(const q of sides)if(!(out>>(q>0?1:0)&1)||!f[0])halo(v.o,q*f[0],f[1],f[2]-h,(q>0?g.front:g.other)*(f[0]?1:ahead)*head.level,head.size*FRONT_GLOW*small,white,head.grow)
-      for(const q of r[0]?[1,-1]:[1])if(!(out>>(q>0?3:2)&1)||!r[0])halo(v.back||v.o,q*r[0],r[1],r[2]+h,g.rear*(r[0]?1:behind),tailSize(on,night)*small,red)
+      for(const q of sides)if(!(out>>(q>0?1:0)&1)||!f[0]){put(q*f[0],f[1],f[2]-h,(q>0?g.front:g.other)*(f[0]?1:ahead)*head.level,head.size*FRONT_GLOW*small,head.grow);halo(v.o,white)}
+      for(const q of r[0]?BOTH:ONE)if(!(out>>(q>0?3:2)&1)||!r[0]){put(q*r[0],r[1],r[2]+h,g.rear*(r[0]?1:behind),tailSize(on,night)*small,HEAD.grow);halo(v.back||v.o,red)}
       if(night>.05&&puddles<pools*2-1&&d<110){
         if(ahead)puddle(v.o,f[2]-h,f[0]?BEAM.long:BEAM.smallLong,f[0]?BEAM.wide:BEAM.smallWide,g.road*BEAM.level*(v.me&&beam&&!tired?.82:1)*small*ahead,white,s.front??=keeper())
         if(behind)puddle(v.back||v.o,r[2]+h,BEAM.rearLong,BEAM.rearWide,g.red*BEAM.rear*behind,red,s.rear??=keeper())
