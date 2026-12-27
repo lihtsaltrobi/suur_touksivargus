@@ -24,7 +24,7 @@ function* sources(){
     const b=o.bike||o,e=b.matrixWorld.elements
     if(close(e[12],e[14]))yield {id:'p'+id,type:q.ride,wear:q.wear,front:q.crush?.[0],x:e[12],y:e[13],z:e[14],fx:-e[8],fz:-e[10]}
   }
-  for(const t of town.tiles.values())for(const c of t.cars){
+  for(const c of town.about.cars){ // B1982: those on the map (traffic-turns.js)
     // B1783: one in an accident (accident.js) smokes from a hard hit, as the rest do.
     const haze=c.crash?.hard?hazeOf(true,(net.now()-c.crash.at)/1000):0
     if(!(c.wear>0||haze>0)||c.stolen||!c.actor.visible||!motor(c.type))continue

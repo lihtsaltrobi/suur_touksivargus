@@ -13,7 +13,7 @@ import {binoculars} from './boat-rules.js'
 import {mapMarks} from './hud.js'
 import * as sound from './sound.js'
 import {sources,thing} from './street-mirror.js'
-import {G,p,w,net,town,outside,camera,distance,onFrame,onSetup,onUi,testApi} from './game.js'
+import {G,p,w,net,town,outside,camera,distance,onFrame,onSetup,onUi,testApi,afar} from './game.js'
 
 const glow=new T.MeshBasicMaterial({color:0xffdf9e}),drawn=new Map(),deck=.95
 let list=[],still=null,stillFor=null,near=[],lit=false,quays=[],sea=0
@@ -85,15 +85,18 @@ onFrame(204,()=>{
   near=[]
   if(w.game||!town||p.room!=='city'){if(drawn.size)clear();for(const q of quays)if(q.g)q.g.visible=false;return}
   lit=daylightAt(G.minutes)<.6;tideline()
+  let least=Infinity
   before=list;list=sailing(net.now()/1000);if(stillFor!==now.season){stillFor=now.season;still=moored(now.season)} // B1727: the season changes in play
   for(const s of [...list,...still]){
     if(!s.standing){carry(s,before[s.id]);blow(s)}
     const d=Math.hypot(camera.position.x-s.x,camera.position.z-s.z),own=distance(s)
     if(d<sight(s))draw(s)
+    least=Math.min(least,own-s.length/2,d-s.length/2)
     if(own<s.length/2+60){near.push(s);G.walls.push(...solids(s));if(!s.standing)nudge(s)}
   }
   for(const [key,o] of drawn)if(o.seen!==G.elapsed){o.g.removeFromParent();drawn.delete(key)}
-  harbours()
+  // B1982: at rest while nothing of it is to be seen or heard (the horn, 420 m); the key for the binoculars wakes it (game.js).
+  return afar(Math.min(least,harbours()),G.bino?clearFar*binoculars.fog:420)
 })
 
 // ---- Yacht harbours. Built when the player first comes near and the ground there is known.
@@ -120,14 +123,17 @@ function open(q){
   q.walls.push(...boats.map(b=>box(b.x,b.z,b.a,small[b.type].beam,small[b.type].length*.9,b.y+1)))
 }
 function harbours(){
+  let least=Infinity
   for(const q of quays){
     const d=Math.hypot(camera.position.x-q.x,camera.position.z-q.z)-q.r
+    least=Math.min(least,d,distance(q)-q.r)
     // Again once the heights have arrived.
     if((!q.g||!q.grid)&&d<clearFar&&G.elapsed>=(q.ask||0)){q.ask=G.elapsed+1;if(!q.g||town.current(q.x,q.z)?.grid)open(q)}
     if(!q.g)continue
     q.g.visible=d<(G.bino?clearFar*binoculars.fog:clearFar+5)
     if(distance(q)<q.r+30)for(const b of q.walls)if(distance(b)<Math.max(b.w,b.d)/2+25)G.walls.push(b)
   }
+  return least
 }
 // B1265: the jetties' decks and the yachts at them, for the water's mirror picture.
 sources.push(eye=>{

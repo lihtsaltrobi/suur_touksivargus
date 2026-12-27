@@ -12,7 +12,8 @@ import {within} from './roadway.js'
 import {distance as lineDistance} from './shapes.js'
 import {cityMinutes,daylightAt} from './clock.js'
 import {heard} from './animal-fear.js'
-import {G,scene,camera,onFrame,onSetup,testApi,p,w,net,town,everybody} from './game.js'
+import {G,scene,camera,onFrame,onSetup,testApi,p,w,net,town,everybody,seldom} from './game.js'
+import {MARGIN} from './rest-rules.js'
 import {herdAt,panels,gateOf,sides,animal,kinds,scares,louds,flee,settle,hash} from './herd-rules.js'
 import {pools,ready,step,sizeOf,tintOf} from './herds-art.js'
 import {calls} from './horse-sound.js'
@@ -64,7 +65,7 @@ const out={},movers=[],view=new T.Frustum(),m=new T.Matrix4(),ball=new T.Sphere(
 export function whereIs(h,i,into={}){animal(h,i,net.now()/1000,night,into);const q=h.left?.[i];if(q?.on){into.x+=q.x;into.z+=q.z;into.v=Math.hypot(q.vx,q.vz);if(into.does!=='walk')into.does='stand'}return into}
 export function* herds(){for(const t of town.tiles.values())if(t.herd)yield t.herd}
 const turned=(a,b,k)=>a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*k
-let look=0,call=0
+let look=0,call=0,idle=false
 function threats(){
   movers.length=0
   for(const q of everybody()){
@@ -72,7 +73,7 @@ function threats(){
     const v=Math.abs(q.speed||0),horse=q.ride==='Horse',kind=horse?'horse':q.ride?v>1.5?'car':'walk':q.moving&&q===p&&G.sprint?'fast':'walk'
     movers.push({x:q.x,z:q.z,a:q.a,v:q.ride?v:0,r:scares[kind]})
   }
-  for(const t of town.tiles.values())for(const {actor,speed,stolen} of t.cars)if(!stolen&&speed>2&&Math.abs(actor.position.x-p.x)<near&&Math.abs(actor.position.z-p.z)<near)movers.push({x:actor.position.x,z:actor.position.z,a:actor.rotation.y,v:speed,r:scares.car})
+  for(const {actor,speed,stolen} of town.about.cars)if(!stolen&&speed>2&&Math.abs(actor.position.x-p.x)<near&&Math.abs(actor.position.z-p.z)<near)movers.push({x:actor.position.x,z:actor.position.z,a:actor.rotation.y,v:speed,r:scares.car})
 }
 function frighten(h,now){
   const k=kinds[h.kind]
@@ -136,6 +137,14 @@ onFrame(477,dt=>{
   // The shapes are made one a frame, ahead of the first herd one comes near.
   if(!made)made=!art.next()
   const now=G.elapsed
+  // B1982: no herd that could be seen from here, as in the towns: at rest. The shapes come first all the same.
+  let least=Infinity
+  for(const h of herds())least=Math.min(least,Math.hypot(h.x-camera.position.x,h.z-camera.position.z),Math.hypot(h.x-p.x,h.z-p.z)-h.r)
+  if(least>far+MARGIN){
+    if(stats.herds||!idle){art.clear();art.done();stats.near=stats.far=stats.herds=0;idle=true}
+    return made?seldom:undefined
+  }
+  idle=false
   if(now>look){
     look=now+.2;threats()
     for(const h of herds())if(Math.hypot(h.x-p.x,h.z-p.z)<near+h.r+40){

@@ -13,7 +13,7 @@ import {clearFar} from './weather.js'
 import {binoculars} from './boat-rules.js'
 import {mapMarks,toast} from './hud.js'
 import * as sound from './sound.js'
-import {G,p,w,net,town,outside,camera,distance,onFrame,onSetup,onUi,testApi} from './game.js'
+import {G,p,w,net,town,outside,camera,distance,onFrame,onSetup,onUi,testApi,afar} from './game.js'
 
 const glow=new T.MeshBasicMaterial({vertexColors:true}),drawn=new Map()
 // B1581: the plane a passenger rides (flight.js), from their own copy of its run; it takes the place of that stand's
@@ -82,9 +82,10 @@ onFrame(205,dt=>{
     if(drawn.size)clear();lamps(false);if(list.length)sound.roar(0);list=[];return
   }
   const field=p.x>-500&&p.x<10200&&Math.abs(p.z-2700)<1700
-  lit=daylightAt(G.minutes)<.6;list=[...traffic(clockNow()).filter(q=>q.id!==ride.q?.id),...ride.q?[ride.q]:[],...field?parked:[]];let loud=0
+  lit=daylightAt(G.minutes)<.6;list=[...traffic(clockNow()).filter(q=>q.id!==ride.q?.id),...ride.q?[ride.q]:[],...field?parked:[]];let loud=0,least=ride.q?0:toRunway()
   for(const q of list){
     const d=Math.hypot(camera.position.x-q.x,camera.position.z-q.z),own=distance(q)
+    least=Math.min(least,own-q.length/2,d-q.length/2)
     if(!q.standing)loud=Math.max(loud,(noise[q.doing]??(q.speed?.3:0))*Math.max(0,1-Math.hypot(own,q.alt)/650))
     if(d>(G.bino?clearFar*binoculars.fog:clearFar+10)+q.length/2||!(q.fixed||settle(q)))continue
     draw(q,dt)
@@ -93,10 +94,17 @@ onFrame(205,dt=>{
   sound.roar(loud)
   for(const [id,o] of drawn)if(o.seen!==G.elapsed){o.g.removeFromParent();drawn.delete(id)}
   lamps(field)
+  // B1982: at rest while no plane is near enough to be seen or heard (650 m, and they fly 80 m/s) nor the runway's lamps.
+  return afar(least,G.bino?clearFar*binoculars.fog+100:750)
 })
 // ---- Lamps: white along the runway, green where it begins and red where it ends. In pieces of 300 m.
 const [wx,wz,ex,ez]=runway,long=Math.hypot(ex-wx,ez-wz),ux=(ex-wx)/long,uz=(ez-wz)/long,pieces=[],step=60
 const bulbs=new T.BoxGeometry(.5,.4,.5)
+// How far the camera is from the runway.
+function toRunway(){
+  const x=camera.position.x-wx,z=camera.position.z-wz,k=Math.max(0,Math.min(long,x*ux+z*uz))
+  return Math.hypot(x-ux*k,z-uz*k)
+}
 function lamps(on){
   const n=Math.ceil(long/300)
   for(let i=0;i<n;i++){

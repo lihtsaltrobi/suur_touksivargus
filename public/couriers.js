@@ -167,11 +167,13 @@ function free(s){s.job=null;s.g.visible=false;s.speed=0}
 
 // ---- Every frame.
 const at={},cars=[],people=[],movers=[],look=new T.Vector3()
+let gathered=-1,open=0 // open: how many eateries there are round the camera
 function gatherCars(x,z){
-  cars.length=0
-  for(const t of town.tiles.values()){
-    if(Math.abs(t.x-x)>480||Math.abs(t.z-z)>480)continue
-    for(const c of t.cars||[]){const q=c.actor?.position;if(q&&c.actor.visible&&Math.abs(q.x-x)<260&&Math.abs(q.z-z)<260)cars.push(q)}
+  // B1982: five times a second, of the cars on the map (traffic-turns.js); a car's place is its own and goes on with it.
+  if(!(G.elapsed>=gathered&&G.elapsed-gathered<.2)){
+    gathered=G.elapsed;cars.length=0
+    for(const {actor} of town.about.cars){const q=actor.position;if(actor.visible&&Math.abs(q.x-x)<270&&Math.abs(q.z-z)<270)cars.push(q)}
+    open=near(area.eateries,x,z,around).length
   }
   people.length=0
   if(p.room==='city')people.push(p)
@@ -220,8 +222,8 @@ function frame(){
   // The camera jumped (a teleport, the free camera): those left behind go, the first new ones come near.
   if(jump>200){near0=3;for(const s of slots)if(s.job&&!s.order&&Math.hypot(s.g.position.x-cx,s.g.position.z-cz)>FAR)free(s)}
   gatherCars(cx,cz)
-  const want=wanted(G.minutes??720,near(area.eateries,cx,cz,around).length,G.quality)
-  let busy=slots.filter(s=>s.job&&!s.order).length
+  const want=wanted(G.minutes??720,open,G.quality)
+  let busy=0;for(const s of slots)if(s.job&&!s.order)busy++
   // Nobody about for a while (just arrived, or a jump of the camera): the first few already near, on their way.
   if(busy)idle=real;else if(real-idle>4)near0=3
   // One new round at most every few frames, so the routes are spread over time.

@@ -6,7 +6,7 @@ import {T} from './art.js'
 import {pieces,at,inView,strength,seenIn,ease} from './flare-rules.js'
 import {sunDisc,daylightAt} from './clock.js'
 import {readback,surface} from './readback.js'
-import {onFrame,onDrawn,onSetup,testApi,G,p,camera,renderer} from './game.js'
+import {onFrame,onDrawn,onSetup,testApi,G,p,camera,renderer,seldom} from './game.js'
 
 const layer=typeof document!=='undefined'?document.getElementById('flare'):null
 const v={sun:null,seen:0,shown:0,reads:0,off:''}
@@ -22,7 +22,7 @@ onFrame(522,dt=>{
   if(!inView(v.sun))v.seen=0
   const want=strength(v.sun,v.seen,day)
   v.shown=ease(v.shown,want,dt)
-  if(v.shown<.01){if(layer.style.display!=='none')layer.style.display='none';return}
+  if(v.shown<.01){if(layer.style.display!=='none')layer.style.display='none';return v.sun?undefined:seldom} // B1982: at night, indoors
   if(layer.style.display!=='block')layer.style.display='block' // the style sheet hides it until then
   const W=innerWidth,H=innerHeight
   pieces.forEach((q,i)=>{const c=at(v.sun||{x:0,y:0},q.t),d=q.size*H,el=spots[i]

@@ -9,12 +9,13 @@ import {fronts} from './shop-art.js'
 import {square} from './market-rules.js'
 import {stepNpc} from './npc-motion.js'
 import {fall as goDown,awayFrom} from './falls.js' // B1810
-import {onFrame,testApi,p,w,net,outside,floor,seldom} from './game.js'
+import {G,onFrame,testApi,p,w,net,outside,floor,seldom,inTime} from './game.js'
 
 // The door spots of the shops built so far (shop-art.js) and the Christmas market.
 const placeList=()=>[...shops.filter(s=>fronts[s.id]).map(s=>({id:s.id,...fronts[s.id]})),{id:'turg',x:square.x,z:square.z}]
 let places=[]
 let crowd=[],turn=-1
+let keys=[],look=0 // whom there should be, looked for five times a second (B1982)
 let making=null // B1982: {key,g,steps}: the one being made, a step a picture
 function* build(g,place,k,seed){
   g.name='Jõulupaanik'
@@ -41,14 +42,17 @@ const drop=c=>{locals.delete(c.local);dispose(c.g)}
 const leave=()=>{if(making)dispose(making.g);making=null}
 onFrame(327,()=>{
   if(!season()||p.room!=='city'||w.game){crowd.forEach(drop);crowd=[];leave();return seldom}
-  places=placeList()
-  const want=places.map((q,i)=>({q,i,d:Math.hypot(q.x-p.x,q.z-p.z)})).filter(o=>o.d<near).sort((a,b)=>a.d-b.d)
   const now=net.now()
   for(const [k,at] of downAt)if(now-at>downFor)downAt.delete(k)
-  const keys=want.flatMap(o=>[...Array(perPlace)].map((_,k)=>o.q.id+':'+k)).slice(0,most)
-  // B1731: those who still belong here stay, one new one is made a frame.
-  crowd=crowd.filter(c=>keys.includes(c.key)||drop(c))
-  if(making&&!keys.includes(making.key))leave()
+  if(!(G.elapsed<look&&look-G.elapsed<1)){
+    look=G.elapsed+.2;places=placeList()
+    const want=places.map(q=>({q,d:Math.hypot(q.x-p.x,q.z-p.z)})).filter(o=>o.d<near).sort((a,b)=>a.d-b.d)
+    keys=want.flatMap(o=>[...Array(perPlace)].map((_,k)=>o.q.id+':'+k)).slice(0,most)
+    // B1731: those who still belong here stay, one new one is made a frame.
+    crowd=crowd.filter(c=>keys.includes(c.key)||drop(c))
+    if(making&&!keys.includes(making.key))leave()
+  }
+  if(!keys.length)return inTime(look-G.elapsed)
   if(!making){
     const key=keys.find(k=>!crowd.some(c=>c.key===k))
     if(key){const [id,k]=key.split(':'),i=places.findIndex(q=>q.id===id),g=new T.Group();making={key,g,steps:build(g,places[i],+k,i*13+k*5+1)}}
