@@ -174,7 +174,7 @@ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.09,.09,.1),lampOut);`
 export function shine(material,decode=plain,key='b1537',light=carLight,broken=null,lamps=ownLamps){
   material.onBeforeCompile=s=>{
     Object.assign(s.uniforms,light,cityMirror)
-    if(broken)Object.assign(s.uniforms,{carPanes:{value:broken.panes},lampsBroken:{value:broken.lamps}})
+    if(broken)Object.assign(s.uniforms,{carPanes:{value:broken.panes,still:true},lampsBroken:{value:broken.lamps,still:true}})
     const head=broken?'varying vec3 vSpotN;uniform vec4 carPanes,lampsBroken;':'',lampsOff=broken?'*(1.-lampOut)':'',glassOn=broken?'carGlass>.5&&paneGone<.5':'carGlass>.5'
     s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying float vShine;varying vec3 vSpot,vLens;'+(broken?'varying vec3 vSpotN;':''))
       .replace('#include <color_vertex>',`#include <color_vertex>\n${decode}${lensVertex(lamps)}vSpot=position;${broken?brokenVertex:''}`)

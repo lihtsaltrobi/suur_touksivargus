@@ -15,6 +15,20 @@ test('a number keeps its place whoever asks first, and no two share one',()=>{
   assert.equal(new Set(got.slice(0,4)).size,4);assert.equal(got[4],-1,'full: the number stays with its program')
   assert.notEqual(hash('ab'),hash('ba'))
 })
+test('the places of the last visit are kept, whoever asks first and by whichever of its names (B1982)',()=>{
+  // Two names that want one place.
+  const room=64,list=Array.from({length:40},(_,i)=>'n'+i),two=list.find((n,i)=>list.slice(0,i).some(m=>12+hash(m)%room===12+hash(n)%room&&hash(m)%room>=12)),one=list.find(m=>m!==two&&hash(m)%room===hash(two)%room)
+  const first=table(room),a=first(one),b=first(two);assert.notEqual(a,b)
+  const wrong=table(room);assert.equal(wrong(two),a,'without what was kept the first one to come takes it')
+  const second=table(room,12,first.kept());assert.equal(second(two),b);assert.equal(second(one),a)
+  // Another name of the same number, and a name that two numbers have.
+  const t=table(room),wave=t('puddleTime');t.also('time',wave);const p=t('panes'),q=t('panes');assert.notEqual(p,q)
+  const u=table(room,12,t.kept());assert.equal(u('time'),wave);assert.equal(u('panes'),p);assert.equal(u('panes'),q)
+  // A new name leaves the kept places alone while there are others.
+  const kept=t.kept(),v=table(room,12,kept),held=new Set(Object.values(kept));for(let i=0;i<20;i++)assert.ok(!held.has(v('new'+i)))
+  // What was kept is only taken as far as it makes sense.
+  const odd=table(room,12,{x:3,y:9999,z:'a',w:20});assert.ok(odd('x')>=12);assert.ok(odd('y')<room);assert.equal(odd('w'),20)
+})
 test('a program reads each kind of number from the block',()=>{
   assert.equal(read('B.value',7,'float'),'B.value[7].x');assert.equal(read('B.value',7,'color'),'B.value[7].xyz');assert.equal(read('B.value',7,'vec4'),'B.value[7]')
   assert.equal(read('B',4,'mat4'),'mat4x4<f32>(B[4],B[5],B[6],B[7])')

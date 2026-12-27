@@ -263,7 +263,7 @@ export function install(W,renderer){
   // ---- uniforms: the patches' own {value} objects ----
   // Read when the group is written, once a render, for all the materials that share them.
   class Shared extends UniformNode{
-    constructor(w,type,known){super(w.value,type);this.wrapper=w;this.known=known;this.setGroup(renderGroup)}
+    constructor(w,type,known){super(w.value,type);this.wrapper=w;this.known=[known];this.setGroup(renderGroup)}
     get value(){return this.wrapper?.value}
     set value(v){}
   }
@@ -309,6 +309,7 @@ export function install(W,renderer){
     if(!key)return /^sampler2D/.test(type)?new OwnTexture(name,w.value??blank):new Own(name,w.value,kind)
     let node=sharedNodes.get(key)
     if(!node)sharedNodes.set(key,node=/^sampler2D/.test(type)?new SharedTexture(w):array?new SharedArray(w,array[1]):new Shared(w,kind,name))
+    else if(node.known&&!node.known.includes(name)){node.known.push(name);renderer.commons?.also(node,name)}
     return node
   }
 
@@ -321,7 +322,7 @@ export function install(W,renderer){
     for(const [n,w] of Object.entries(uniforms)){
       // The same object on both runs is shared; so is one that a wrapper made anew holds. A plain number in a new
       // wrapper is the material's own.
-      const k=again.uniforms[n]===w||w===sceneLook[n]?w:w.value&&typeof w.value==='object'&&w.value===again.uniforms[n]?.value?w.value:null
+      const k=w?.still?null:again.uniforms[n]===w||w===sceneLook[n]?w:w.value&&typeof w.value==='object'&&w.value===again.uniforms[n]?.value?w.value:null
       if(k){shared[n]=k;ids.push(idOf(k))}
     }
     const p={version:m.version,text:run,uniforms,shared,programs:new Map(),refresh:Object.keys(uniforms).some(n=>!shared[n]&&!uniforms[n].still&&n!=='map'&&n!=='mapTransform')} // still: its own, but never another once made

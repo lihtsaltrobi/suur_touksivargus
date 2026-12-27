@@ -16,10 +16,29 @@ const NAMES=Object.keys(CAMERA)
 // Where a number stands goes by its name, not by who came first: the programs' texts are then the same on each visit, and the
 // browser finds those it compiled the last time.
 export function hash(name){let h=2166136261;for(let i=0;i<name.length;i++)h=Math.imul(h^name.charCodeAt(i),16777619);return h>>>0}
-export function table(room=ROOM,fixed=12){
+// B1982: but two names may want one place, some numbers have a second name in another program, others the same name or none. Who came
+// first decided then after all, and some twenty programs were compiled anew on each visit, in the middle of a drive. So the places of
+// the last visits are kept: a number asks for its own by any of its names (list), and nobody else is given it while others are free.
+// A name's second number is 'name#2', and so on.
+export function table(room=ROOM,fixed=12,kept={}){
   const held=new Array(room).fill(false);held.fill(true,0,fixed)
-  return name=>{for(let k=0,at=hash(name);k<room;k++,at++)if(!held[at%room]){held[at%room]=true;return at%room}return -1}
+  let by=Object.entries(kept??{}).filter(([,at])=>Number.isInteger(at)&&at>=fixed&&at<room);if(by.length>room*.75)by=[]
+  const known=new Map(by),own=new Set(known.values()),count=new Map()
+  const nth=name=>{const n=(count.get(name)||0)+1;count.set(name,n);return n>1?name+'#'+n:name}
+  const place=(...names)=>{
+    const list=names.map(nth);let at=-1
+    for(const n of list){const k=known.get(n);if(k!==undefined&&!held[k]){at=k;break}}
+    for(let pass=0;at<0&&pass<2;pass++)for(let k=0,i=hash(list[0]);k<room;k++,i++)if(!held[i%room]&&(pass||!own.has(i%room))){at=i%room;break}
+    if(at<0)return -1
+    held[at]=true;own.add(at);for(const n of list)known.set(n,at)
+    return at
+  }
+  // Another name of a number that has its place already.
+  place.also=(name,at)=>{if(known.has(name)||at<0)return false;known.set(name,at);return true}
+  place.kept=()=>Object.fromEntries(known)
+  return place
 }
+const KEPT='gpuPlaces',before=()=>{try{return JSON.parse(localStorage.getItem(KEPT)||'{}')}catch{return {}}}
 // How a program reads it. text: the block's name there.
 export function read(text,at,type){
   if(type==='mat4')return `mat4x4<f32>(${[0,1,2,3].map(i=>`${text}[${at+i}]`).join()})`
@@ -78,13 +97,15 @@ export function otherCorners(o){
 
 // known(node): the name of a number that all programs share, or null. shared(node): an array that they share.
 // picture(node): a texture that they share. idle(node): an update that has nothing to do for a thing that has not changed.
-export function commons(W,renderer,{known,shared,picture,idle,passes}){
+export function commons(W,renderer,{known,shared,picture,idle,passes,keep=true}){
   const nodes=renderer._nodes,bindings=renderer._bindings,{backend}=renderer
   const data=new Float32Array(ROOM*4),block=new W.BufferNode(data,'vec4',ROOM).setGroup(W.TSL.renderGroup)
-  const place=table(),places=new Map(),read1=[],run=new Set(),users=new WeakSet(),seen=new WeakSet(),buffers=new WeakMap()
+  const place=table(ROOM,12,keep?before():{});let writing=0
+  const write_=()=>{if(keep&&!writing)writing=setTimeout(()=>{writing=0;try{localStorage.setItem(KEPT,JSON.stringify(place.kept()))}catch{}},4000)}
+  const places=new Map(),read1=[],run=new Set(),users=new WeakSet(),seen=new WeakSet(),buffers=new WeakMap()
   const eye=new W.Vector3(),stats={numbers:0,sends:0,floats:0,pictures:0,calm:0}
   const calm=new WeakSet(),pictures=new Map()
-  let epoch=0,last=-1,had=0,depth=0,fresh=false,first=null,others=0
+  let epoch=0,last=-1,had=0,depth=0,fresh=false,first=null
   const cameraAt=node=>node.groupNode?.name===W.TSL.renderGroup.name?NAMES.indexOf(node.name):-1
   function placeOf(node,type){
     if(!SIZE[type])return -1
@@ -93,11 +114,11 @@ export function commons(W,renderer,{known,shared,picture,idle,passes}){
     let at=places.get(node)
     if(at!==undefined)return at
     if(node.groupNode?.name!==W.TSL.renderGroup.name)return -1
-    let name=known(node)
+    let names=known(node)
     // One of three.js's own (a light's colour): shared when a second program asks for it.
-    if(!name){if(!seen.has(node)){seen.add(node);return -1}name='own '+type+' '+others++}
+    if(!names){if(!seen.has(node)){seen.add(node);return -1}names=['own '+type]}
     if(type==='mat4')return -1
-    at=place(name);places.set(node,at)
+    at=place(...names);places.set(node,at);write_()
     if(at>=0){read1.push({node,at,type});stats.numbers++}
     return at
   }
@@ -182,5 +203,7 @@ export function commons(W,renderer,{known,shared,picture,idle,passes}){
       if(kept){data.set(kept);last=was;fresh=true;send(0,ROOM*4)}else if(!depth)fresh=false
     }
   }
-  return {join,stats,data,places,calm:o=>calm.has(o.getMonitor()),get epoch(){return epoch}}
+  // A number that another program knows by another name.
+  const also=(node,name)=>{const at=places.get(node);if(at>=0&&place.also(name,at))write_()}
+  return {join,stats,data,places,also,calm:o=>calm.has(o.getMonitor()),get epoch(){return epoch}}
 }
