@@ -47,7 +47,7 @@ function stage(more={}){
       beginBundle(){tape=[]},finishBundle(c,to){get(to).bundleGPU=tape;tape=null},
       draw(o,info){info.render.drawCalls++;if(tape)tape.push(o.object.name);else log.push(o.object.name)}},
     _nodes:{needsRefresh:o=>{const first=monitor.renderId!==frame.renderId;monitor.renderId=frame.renderId;return dirty.delete(o.object)||first},getNodeFrameForRender:()=>frame,updateBefore:none,updateForRender:none,updateAfter:none},_geometries:{updateForRender:none},_bindings:{updateForRender:none,_update:g=>sent.push(g.name)},
-    _renderObjects(list,camera,from){for(const {object,material} of list){let o=objects.get(object);if(!o){objects.set(object,o={object,material,scene:from,context:ctx,pipeline:{},getMonitor:()=>monitor,getNodeBuilderState:()=>({updateNodes}),getBindings:()=>object.blocks??[]});get(o.pipeline).pipeline={}}this._nodes.needsRefresh(o);this.backend.draw(o,this.info)}}
+    _renderObjects(list,camera,from){for(const {object,material} of list){let o=objects.get(object);if(!o){objects.set(object,o={object,material,scene:from,context:ctx,pipeline:{},getMonitor:()=>material.monitor??monitor,getNodeBuilderState:()=>({updateNodes}),getBindings:()=>object.blocks??[]});get(o.pipeline).pipeline={}}this._nodes.needsRefresh(o);this.backend.draw(o,this.info)}}
   }
   const commons={epoch:0,calm:()=>true},stats=bundles(renderer,scene,{commons,plain:T.Object3D.prototype,packed:g=>g.written?(g.written=0,1):0,...more}),g=new T.BoxGeometry(),m=new T.MeshBasicMaterial();g.computeBoundingSphere()
   const eye=new T.PerspectiveCamera(60,1,1,1000);eye.position.z=50;eye.updateMatrixWorld()
@@ -220,4 +220,12 @@ test('what stands is chosen once in some pictures, in parts: a kept part is play
   // One that lay outside the picture is taken out of the city: the recording with it is not played again.
   keep.fresh=[1,1];settled.clear();draw(every);for(let k=0;k<40;k++)picture(k%2)
   a.position.x=0;keep.stale=[0,0];a.parent=null;assert.ok(stats.steady(keep.stale));assert.deepEqual(keep.stale,[1,0])
+})
+test('B1982: a map sends its camera to the programs of what lies outside it in a recording as well: with the old one it would stand in it',()=>{
+  const {thing,renderer,frame,eye,scene,sent}=stage(),sun={isShadowStage:true},a=thing('a'),out=thing('out',30);out.material=new T.MeshBasicMaterial();out.material.monitor={renderId:0}
+  for(const o of [a,out]){o.castShadow=true;o.parent=scene}
+  const map=l=>{frame.renderId++;sent.length=0;const log=renderer.info.render.drawCalls;renderer._renderObjects(l.map(object=>({object,geometry:object.geometry,material:object.material,groupOrder:0,renderOrder:0,group:null})),eye,sun,null,null);return [renderer.info.render.drawCalls-log,sent.filter(n=>n==='eye of the map').length]}
+  for(let i=0;i<30;i++)map([a,out])
+  assert.deepEqual(map([a,out]),[2,2]);out.matrixWorld.setPosition(75,0,0);for(let i=0;i<30;i++)map([a,out])
+  assert.deepEqual(map([a]),[2,2],'played with the recording, and told where the map looks from')
 })

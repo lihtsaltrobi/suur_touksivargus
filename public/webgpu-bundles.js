@@ -323,7 +323,7 @@ export function bundles(renderer,scene,{commons,plain,packed=()=>-1,depth=null,l
   }
   function record(cell,ctx){
     const {info}=renderer,r=info.render,a=r.drawCalls,t=r.triangles,list=union(cell,cell.still?KEPT:LEFT)
-    backend.beginBundle(ctx)
+    cell.programs=null;backend.beginBundle(ctx)
     try{
       for(const s of list){
         const {object}=s
@@ -351,6 +351,16 @@ export function bundles(renderer,scene,{commons,plain,packed=()=>-1,depth=null,l
   // The sun's maps (webgpu-shadows.js). Each has its own camera, which the programs of the shadows read from a buffer of their
   // own: the first thing of each program is asked in each map, which sends it. The others that stand are drawn straight once
   // three.js has answered SETTLE times that nothing about them has changed, and those that move are followed.
+  // B1982: that goes for what lies in a recording and outside the map too: where a program had no other things, its camera stayed as it
+  // was some metres back, and those houses, no longer outside by it, stood in the map as ghosts and threw a shadow on the street.
+  const programs=c=>{const seen=new Set();return c.members.filter(({o})=>{const m=o?.getMonitor();return m&&!seen.has(m)&&seen.add(m)})}
+  function tellAll(cells,ctx,id){
+    for(const c of cells)if(c.bundle)for(const {o} of c.programs??=programs(c)){
+      const m=o?.getMonitor();if(!m||m.renderId===id)continue
+      m.renderId=id;m.sent=pass;share(o)
+      if(other(o)){for(const q of castCells.get(ctx).values())drop(q);return}
+    }
+  }
   const casts=new WeakMap(),castsOf=new WeakMap(),asks=[]
   const castCells=new Map(),middle={x:0,y:0,z:0},castUsed=[],castPlay=[]
   let casting=false,pass=0
@@ -409,6 +419,7 @@ export function bundles(renderer,scene,{commons,plain,packed=()=>-1,depth=null,l
     }
     if(castUsed.length){
       const at=backend.get(ctx),r=renderer.info.render
+      if(stats.sharing)tellAll(castUsed,ctx,id)
       for(const cell of castUsed)settle(cell,ctx,castPlay)
       if(castPlay.length){
         at.currentPass.executeBundles(castPlay)
