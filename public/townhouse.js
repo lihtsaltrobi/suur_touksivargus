@@ -124,20 +124,26 @@ function wallMaterial(look,kind,height){
     return varied(wetted(grimy(glowing(new T.MeshStandardMaterial({map,side:T.DoubleSide,roughness:look.material==='glass'?.25:.9,metalness:look.material==='glass'?.25:0}),glow,[row],[roomBehind(look,kind,height,row)],-1,{live:true,margin:0})),'building'),'building') // B1244, B1238: each townhouse its own (its group's place)
   })
 }
-const flat=(c,kind)=>once('flat'+c+kind,()=>{const m=new T.MeshStandardMaterial({color:c,roughness:.85,side:T.DoubleSide});return varied(wetted(grimy(kind?snowy(m,kind):m),'building'),'building')})
+// B1982: the plain colours are written into the corners: each was a paint and so a draw of its own, three to six a house.
+const plain=kind=>once('plain'+kind,()=>{const m=new T.MeshStandardMaterial({vertexColors:true,roughness:.85,side:T.DoubleSide});return varied(wetted(grimy(kind?snowy(m,kind):m),'building'),'building')})
+const flat=(c,kind)=>once('flat'+c+kind,()=>({paint:plain(kind),tone:new T.Color(c).toArray()}))
 
 // Quads with uv and the room each storey's windows belong to (lit-windows.js).
 // B1243: and the grime of the block being drawn (grime.js): the house's ground height and the strength.
 function sheet(mark){
-  const pos=[],uv=[],room=[],idx=[],dirt=[]
-  const put=(p,t,r)=>{pos.push(...p);uv.push(...t);room.push(r);dirt.push(mark.foot,mark.k)}
+  const pos=[],uv=[],room=[],idx=[],dirt=[],tint=[]
+  let tone=null
+  const put=(p,t,r)=>{pos.push(...p);uv.push(...t);room.push(r);dirt.push(mark.foot,mark.k);if(tone)tint.push(...tone)}
   return {
+    // The same sheet in one plain colour (flat()).
+    toned(c){return {quad:(...q)=>{tone=c;this.quad(...q)},tri:(...q)=>{tone=c;this.tri(...q)}}},
     quad(a,b,c,d,ta,tb,tc,td,r=0){const n=pos.length/3;put(a,ta,r);put(b,tb,r);put(c,tc,r);put(d,td,r);idx.push(n,n+1,n+2,n,n+2,n+3)},
     tri(a,b,c,r=0){const n=pos.length/3;put(a,[a[0]/4,a[2]/4],r);put(b,[b[0]/4,b[2]/4],r);put(c,[c[0]/4,c[2]/4],r);idx.push(n,n+1,n+2)},
     mesh(material){
       const g=new T.BufferGeometry()
       g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
       g.setAttribute('room',new T.Float32BufferAttribute(room,1));g.setAttribute('grime',new T.Float32BufferAttribute(dirt,2))
+      if(tone)g.setAttribute('color',new T.Float32BufferAttribute(tint,3))
       g.setIndex(idx);g.computeVertexNormals()
       const m=new T.Mesh(g,material);m.userData.tileGeometry=true;m.castShadow=m.receiveShadow=true;return m
     },
@@ -150,7 +156,7 @@ const solidOf=(line,h,more)=>({line,h,minX:Math.min(...line.map(p=>p[0])),maxX:M
 export function* townhouse(t,e){ // B1982: in steps
   const [mx,mz]=e.middle,yb=Math.min(...e.outline.map(([x,z])=>t.height(x,z))),g=group(t.g,mx,yb,mz)
   g.name=e.name
-  const mark={foot:yb,k:TOWNHOUSE.other},sheets=new Map(),take=m=>sheets.get(m)||sheets.set(m,sheet(mark)).get(m)
+  const mark={foot:yb,k:TOWNHOUSE.other},sheets=new Map(),of=m=>sheets.get(m)||sheets.set(m,sheet(mark)).get(m),take=m=>m.tone?of(m.paint).toned(m.tone):of(m)
   const L=([x,z],y)=>[x-mx,y,z-mz]
   // A strip of wall between s0 and s1 metres along the edge a→c, y0 to y1, out metres in front of it.
   const strip=(m,a,c,s0,s1,y0,y1,u0,u1,r=0,out=0,n=[0,0])=>{
