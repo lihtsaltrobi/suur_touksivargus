@@ -3,7 +3,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {T} from '../public/art.js'
-import {sortOut,casting,settled,note,enter,forget,inRuns} from '../public/gathered.js'
+import {sortOut,casting,settled,note,enter,forget,inRuns,heaps} from '../public/gathered.js'
 import '../public/freeze.js'
 import {none} from '../public/put-away.js'
 
@@ -58,4 +58,10 @@ test('what casts comes in runs of one program, all of it and in the same order w
   assert.equal(list.filter((o,i)=>!i||word(o)!==word(list[i-1])).length,new Set(was.map(word)).size)
   assert.deepEqual(list.filter(o=>word(o)===word(was[0])),was.filter(o=>word(o)===word(was[0])))
   assert.deepEqual(inRuns([]),[])
+})
+test('B1982: a list of runs that got shorter keeps nothing of the longer one before',()=>{
+  const many=Array.from({length:20},()=>new T.Mesh(box,new T.MeshBasicMaterial())),few=many.slice(0,4)
+  inRuns(many.slice());inRuns(few.slice());assert.deepEqual(new Set(heaps.flat().filter(Boolean)),new Set(few))
+  const other=[1,2,3].map(()=>new T.Mesh(box,new T.MeshBasicMaterial({side:T.DoubleSide})));inRuns(other.slice());assert.deepEqual(new Set(heaps.flat().filter(Boolean)),new Set(other))
+  assert.deepEqual(new Set(inRuns(many.slice())),new Set(many))
 })
