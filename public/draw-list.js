@@ -158,6 +158,8 @@ function seatAt(i){
   const p=parents[i];let h=holderOf.get(p);if(h===undefined)holderOf.set(p,h=holders.push(p)-1)
   holder[i]=h;return seat[i]=spotOf(all[i])
 }
+// (Math.hypot makes an object of each number it is given.)
+const long=(x,y,z)=>Math.sqrt(x*x+y*y+z*z)
 function pick(camera){
   if(laid!==layout.version||layout.added.length&&!add())lay()
   if(go(coming??=begin(),Math.ceil(size/again))){size=coming.looked;use(coming);coming=null}
@@ -176,11 +178,11 @@ function pick(camera){
     if(s>=0&&spots.at[s]===spots.now&&spots.home[s]===parents[i]&&(k===4||spots.is[s]&KIDS)){
       const is=spots.is[s],x=spots.x[s],y=spots.y[s],z=spots.z[s]
       if(!(is&SEEN))continue
-      if(!(is&KIDS)){spots.laze(s,(is&AWAY)!==0&&asleep(Math.hypot(x-c[12],y-c[13],z-c[14])));continue}
+      if(!(is&KIDS)){spots.laze(s,(is&AWAY)!==0&&asleep(long(x-c[12],y-c[13],z-c[14])));continue}
       let q=marks[i]??=reach.get(all[i])
       if(q&&q.far!==Infinity&&q.at!==turn%again){
         const out=q.far>=0&&outside(x,y,z,room(q.far))
-        spots.sleep(s,out&&asleep(Math.hypot(x-c[12],y-c[13],z-c[14])-room(q.far)))
+        spots.sleep(s,out&&asleep(long(x-c[12],y-c[13],z-c[14])-room(q.far)))
         if(out)continue
       }
       const h=holder[i];if(!open[h])open[h]=shown(holders[h],holders[h].parent)?1:-1
@@ -202,14 +204,14 @@ function pick(camera){
     }else if(k===2||k===4){
       // An actor unseen.js has put away for this picture has nothing to draw.
       const m=o.matrixWorld.elements
-      if(!o.children.length&&(k===4||!draws(o)&&!o.isSprite)){spots.laze(s<0?spotOf(o):s,o.children===none&&asleep(Math.hypot(m[12]-c[12],m[13]-c[13],m[14]-c[14])));continue}
+      if(!o.children.length&&(k===4||!draws(o)&&!o.isSprite)){spots.laze(s<0?spotOf(o):s,o.children===none&&asleep(long(m[12]-c[12],m[13]-c[13],m[14]-c[14])));continue}
       let q=marks[i]??=reach.get(o)
       // Measured when first seen, and again now and then: it keeps the farthest it has been.
       if(!q)reach.set(o,marks[i]=q={far:farthest(o,-1),at:turn%again})
       else if(q.at===turn%again&&q.far!==Infinity)q.far=farthest(o,q.far)
       if(q.far!==Infinity&&q.far>=0){
         const r=room(q.far),x=m[12],y=m[13],z=m[14],off=outside(x,y,z,r)
-        spots.sleep(s<0?spotOf(o):s,off&&asleep(Math.hypot(x-c[12],y-c[13],z-c[14])-r))
+        spots.sleep(s<0?spotOf(o):s,off&&asleep(long(x-c[12],y-c[13],z-c[14])-r))
         if(off)continue
         if(stats.whole&&within(x,y,z,r))how=2
       }else spots.sleep(s<0?spotOf(o):s,false)

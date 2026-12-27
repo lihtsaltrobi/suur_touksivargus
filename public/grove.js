@@ -352,21 +352,21 @@ function treeRange(mesh,season){
     if(zoom===lastZoom&&mark===lastMark&&upTo===lastFull&&moved<4){if(mesh.geometry===pair)dress(zoom,upTo,now,fresh);return}
     lastX=x;lastZ=z;lastMark=mark;lastZoom=zoom;lastFull=upTo
     const a=mesh.instanceMatrix.array
-    near=0
-    let changed=false
-    closest=Infinity
+    // B1982: counted in numbers of this function's own: each write to one that outlives it made an object, two for every tree.
+    let changed=false,n=0,least=Infinity
     for(let i=0;i<total;i++){
       const dx=a[i*16+12]-x,dz=a[i*16+14]-z
       const d2=dx*dx+dz*dz
-      closest=Math.min(closest,d2)
+      if(d2<least)least=d2
       const tall=a[i*16+5]
-      if(sunlit&&!shades(sunlit,dx,a[i*16+13]-y,dz,tallest*tall,wide*Math.hypot(a[i*16],a[i*16+2])))continue
-      if(i!==near){
-        swap(mesh.instanceMatrix,i,near);swap(mesh.instanceColor,i,near)
+      if(sunlit&&!shades(sunlit,dx,a[i*16+13]-y,dz,tallest*tall,wide*Math.sqrt(a[i*16]*a[i*16]+a[i*16+2]*a[i*16+2])))continue
+      if(i!==n){
+        swap(mesh.instanceMatrix,i,n);swap(mesh.instanceColor,i,n)
         changed=true
       }
-      near++
+      n++
     }
+    near=n;closest=least
     dress(zoom,upTo,now,fresh)
     mesh.castShadow=near>0
     if(changed)mesh.instanceMatrix.needsUpdate=mesh.instanceColor.needsUpdate=true
