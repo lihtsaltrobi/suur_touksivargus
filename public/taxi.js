@@ -40,10 +40,12 @@ export function* graphing(ways,minWidth=4){
   return {nodes,segments}
 }
 // The closest point on any street, with how far along its segment it lies.
-export function nearest({segments},x,z){
+export const nearest=(...a)=>finish(nearing(...a))
+function* nearing({segments},x,z){
   // B1982: numbers only till the nearest is known: there are ten to twenty thousand to go through.
   let best=null,least=Infinity,near=Infinity
   for(let i=0;i<segments.length;i++){
+    if(i%1024===1023&&late())yield
     const s=segments[i],{a,b,len}=s,dx=b.x-a.x,dz=b.z-a.z
     const f=Math.max(0,Math.min(1,((x-a.x)*dx+(z-a.z)*dz)/(len*len))),X=a.x+dx*f,Z=a.z+dz*f
     if((x-X)*(x-X)+(z-Z)*(z-Z)>near)continue
@@ -66,12 +68,15 @@ const against=50
 // Shortest drive along the streets between the street points nearest to two
 // positions. Returns the centre line as [x,z] points and its length, or null
 // when there are no streets or the two points are not connected.
-export function plan(ways,from,to){
+export const plan=(...a)=>finish(planning(...a))
+// B1982: the same in steps of a millisecond (build-steps.js): some 10 ms in the middle of a town, on a console 20 to 40.
+export function* planning(ways,from,to){
   const g=ways.segments?ways:graph(ways)
-  const s=nearest(g,from.x,from.z),e=nearest(g,to.x,to.z)
+  const s=yield* nearing(g,from.x,from.z),e=yield* nearing(g,to.x,to.z)
   if(!s||!e)return null
   // Beside a one-way street the other carriageway, or a street round the corner, may be the better end.
-  const ends=e.s.oneway?[...streetPoints(g.segments,to.x,to.z)].filter(q=>q.d<=e.d+12):[e]
+  const ends=e.s.oneway?[]:[e]
+  if(e.s.oneway){let i=0;for(const q of streetPoints(g.segments,to.x,to.z)){if(q.d<=e.d+12)ends.push(q);if(++i%1024===0&&late())yield}}
   const along=(q,f)=>Math.abs(q.f-f)*q.s.len*(q.s.oneway&&f<q.f?against:1)
   const dist=new Map(),prev=new Map(),heap=[]
   const push=(n,d,from)=>{
@@ -108,7 +113,8 @@ export function plan(ways,from,to){
     }
     if(q.s===s.s&&along(s,q.f)+more<best){best=along(s,q.f)+more;end=q}
   }
-  while(heap.length){
+  for(let i=1;heap.length;i++){
+    if(i%64===0&&late())yield
     const [d,n]=pop()
     if(d>dist.get(n)||d>=best)continue
     if(goal.has(n)&&d+goal.get(n).cost<best){best=d+goal.get(n).cost;last=n;end=goal.get(n).q}

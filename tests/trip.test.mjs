@@ -81,3 +81,14 @@ test('B1982: the street graph made in steps is the one made at once, and the nea
   assert.deepEqual(plan(g,{x:10,z:10},{x:800,z:700})?.points,plan(once,{x:10,z:10},{x:800,z:700})?.points)
   assert.equal(steps(networking(data))[0].edges.length,net.edges.length)
 })
+test('B1982: a way looked for in steps is the one found at once',async()=>{
+  const {plan,planning,graph}=await import('../public/taxi.js'),{waying}=await import('../public/trip-rules.js'),{begin}=await import('../public/build-steps.js')
+  const ways=[];for(let i=0;i<60;i++)for(const turned of [0,1]){const line=[];for(let k=0;k<60;k++)line.push(turned?[i*90,k*90]:[k*90,i*90]);ways.push({line,width:6,oneway:i%3===1})}
+  const g=graph(ways),bits=job=>{let steps=1;for(;;){begin();const r=job.next();if(r.done)return [r.value,steps];steps++}}
+  let most=0
+  for(const [a,b] of [[{x:10,z:4},{x:5000,z:5100}],[{x:3333,z:91},{x:88,z:2222}],[{x:700,z:700},{x:4000,z:93}]]){
+    const [r,steps]=bits(planning(g,a,b));assert.deepEqual(r,plan(g,a,b));most=Math.max(most,steps)
+    const o={streets:g,net:null,loaded:()=>true};assert.deepEqual(bits(waying(o,a,b))[0],wayTo(o,a,b))
+  }
+  assert.ok(most>1,'more than one step')
+})

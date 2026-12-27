@@ -1,7 +1,7 @@
 // B904: routes along Estonia's main roads to a destination picked on the map.
 // Pure geometry and search, tested in trip.test.mjs. Metres, world +z points south.
 
-import {plan} from './taxi.js'
+import {planning} from './taxi.js'
 import {late,finish} from './build-steps.js'
 import {distanceText,farText} from './distance-rules.js'
 
@@ -62,7 +62,8 @@ const before=q=>[...q.e.line.slice(0,q.k),[q.x,q.z]],after=q=>[[q.x,q.z],...q.e.
 
 // The quickest way by road. Returns {points, metres, ferry} or null. The first and last
 // straight bits, from the position to the road, are not in points.
-export function roadRoute(net,from,to,foot=false){
+export const roadRoute=(...a)=>finish(roading(...a))
+function* roading(net,from,to,foot=false){
   const weigh=c=>foot&&c<4?1:weights[c],wrong=e=>foot?1:against(e)
   const starts=access(net,from.x,from.z),goals=access(net,to.x,to.z)
   if(!starts.length||!goals.length)return null
@@ -93,7 +94,8 @@ export function roadRoute(net,from,to,foot=false){
   // Goals by the junction that leads to them.
   const ends=new Map(),end=(n,q,line,more=1)=>ends.set(n,[...(ends.get(n)||[]),{cost:size(line)*weigh(q.e.c)*more+q.d*2,line,c:q.e.c}])
   for(const g of goals){end(g.e.a,g,before(g));end(g.e.b,g,after(g).reverse(),wrong(g.e))}
-  while(heap.length){
+  for(let i=1;heap.length;i++){
+    if(i%64===0&&late())yield
     const [f,d,n]=pop()
     if(f>=best)break
     if(d>dist[n])continue
@@ -117,25 +119,28 @@ export function roadRoute(net,from,to,foot=false){
 const gap=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 // On foot the streets come with their footpaths and without directions (walks() below); roads, the same
 // without the footpaths, help where a path leads nowhere.
-export function wayTo({streets,net,loaded,foot=false,roads=null},at,goal){
-  const over=(from,to,reach,slack)=>{
+export const wayTo=(...a)=>finish(waying(...a))
+// B1982: in steps, as taxi.js planning().
+export function* waying({streets,net,loaded,foot=false,roads=null},at,goal){
+  const over=function*(from,to,reach,slack){
     for(const g of roads?[streets,roads]:[streets]){
-      const r=plan(g,from,to)
+      const r=yield* planning(g,from,to)
       if(r&&r.points.length>1&&gap(r.end,to)<reach&&r.length<gap(from,to)*2.5+slack)return r
     }
   }
   if(loaded([goal.x,goal.z])){
-    const r=over(at,goal,150,1000)
+    const r=yield* over(at,goal,150,1000)
     if(r)return {points:r.points,metres:r.length,ferry:false}
   }
   if(!net)return {wait:true}
-  const r=roadRoute(net,at,goal,foot)
+  yield
+  const r=yield* roading(net,at,goal,foot)
   if(!r||r.points.length<2)return null
   let n=0,points=r.points
   while(n<points.length&&loaded(points[n]))n++
   // Over the loaded streets up to where the long way leaves them.
   if(n>1){
-    const join={x:points[n-1][0],z:points[n-1][1]},near=over(at,join,30,800)
+    const join={x:points[n-1][0],z:points[n-1][1]},near=yield* over(at,join,30,800)
     if(near)points=[...near.points,...points.slice(n)]
   }
   return {points,metres:size(points),ferry:r.ferry}

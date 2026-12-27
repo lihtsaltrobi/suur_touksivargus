@@ -1,6 +1,6 @@
 // B904: pick a destination anywhere in Estonia and follow the way there on both maps.
 // The search is in trip-rules.js, the known places in spots.js, the hooks in city-trip.js.
-import {networking,wayTo,walks,joining,follow,find,goalText,stepScale,stepped,unpack} from './trip-rules.js'
+import {networking,wayTo,waying,walks,joining,follow,find,goalText,stepScale,stepped,unpack} from './trip-rules.js'
 import {straight,farText,distanceText} from './distance-rules.js'
 import {kinds,spots} from './spots.js'
 import {graphing} from './taxi.js'
@@ -92,7 +92,7 @@ export function trips({w,town,plugins,toast,center}){
       wide={i,j,layer,ways:list.map(([width,one,...flat])=>({width,oneway:!!one,line:flat.flatMap((v,k)=>k%2?[]:[[v,flat[k+1]]])}))}
       legs.length=0 // with more streets known the ways between the points may be better ones
       if(!goal||w.taxi?.riding)return
-      if(moving()&&!ready())return void(planned=null) // B1982: update() goes on
+      if(moving()){ready();return void(planned=null)} // B1982: update() goes on
       route();w.taxi?.set(goal.x,goal.z,center())
     }).catch(()=>{asked=''})
   }
@@ -125,6 +125,7 @@ export function trips({w,town,plugins,toast,center}){
   // More of it in a frame when it lasts: a slow computer with few frames would wait for seconds.
   function knit(){
     for(let n=job?performance.now()-since>700?5:2:0;n>0&&job;n--){begin();const {done,value}=job.next();if(done){made=value;job=null}}
+    for(let n=job?0:2;n>0&&seek;n--){begin();if(seek.next().done)seek=null}
   }
   const moving=()=>Math.abs(w.p.speed||0)>1&&!w.p.seat
   const loaded=([x,z])=>!!town.current(x,z)?.ways.length||within([x,z])
@@ -135,13 +136,16 @@ export function trips({w,town,plugins,toast,center}){
     const all=ways(true)
     return wayTo({streets:all.foot,roads:all.roads,net,loaded,foot:true},{x:from.x,z:from.z},to)
   }
-  function route(){
-    const at=center();widen(at);planned={x:at.x,z:at.z,foot:walking()};lost=0;track=null;ferry=partial=false
-    const r=(planned.foot?walk:way)(at,goal)
+  function route(){seek=null;track=null;ferry=partial=false;finish(routing())}
+  // B1982: under way the way itself is looked for in steps too (knit()); the one there was is followed till it is found.
+  let seek=null
+  function* routing(){
+    const c=center(),at={x:c.x,z:c.z},foot=walking(),to=goal;widen(c);planned={...at,foot};lost=0
+    const all=ways(foot),r=yield* waying(foot?{streets:all.foot,roads:all.roads,net,loaded,foot}:{streets:all.graph,net,loaded},at,to)
     if(r?.wait)load()
-    if(!r?.points){partial=true;return}
-    ferry=r.ferry;track=follow(r.points)
+    partial=!r?.points;ferry=!partial&&r.ferry;track=partial?null:follow(r.points)
   }
+  function* first(){yield* routing();if(goal)w.taxi?.set(goal.x,goal.z,center())}
   // B2024: the points of the way in turn (waypoints-rules.js). goal is the first of them, so whatever reads the destination
   // (the taxi, the codriver, the phone's jobs, the line on the screen) goes on as with one. own: those the player put
   // there; only they are kept over a reload, for what a job or a game had set it sets again itself.
@@ -150,9 +154,9 @@ export function trips({w,town,plugins,toast,center}){
   function put(list){
     points=list
     if((list[0]||null)!==goal){
-      goal=list[0]||null;track=null;partial=ferry=false
+      goal=list[0]||null;track=seek=null;partial=ferry=false
       if(!goal)w.taxi?.unset?.()
-      else if(moving()&&!ready())planned=null // B1982: update() goes on, a moment later
+      else if(moving()){ready();planned=null} // B1982: update() goes on, a moment later
       else{route();w.taxi?.set(goal.x,goal.z,center())}
     }
     keep();strip();for(const fn of changed)fn(points)
@@ -478,7 +482,7 @@ export function trips({w,town,plugins,toast,center}){
     // A few times a second in the city: progress, arrival and a new way when the old one is left.
     update(dt){
       if(!goal||w.game)return
-      if((!planned||!track&&!partial)&&(!moving()||ready())){route();w.taxi?.set(goal.x,goal.z,center())}
+      if((!planned||!track&&!partial)&&!seek){if(!moving()){route();w.taxi?.set(goal.x,goal.z,center())}else if(ready())seek=first()}
       if(!planned)return
       later()
       const q=center(),speed=Math.abs(w.p.speed||0)
@@ -492,7 +496,7 @@ export function trips({w,town,plugins,toast,center}){
         return put(points.slice(1))
       }
       const moved=gap(q,planned)
-      if(lost>1.5&&moved>30||moved>250||partial&&net&&moved>60||planned.foot!==walking())if(!moving()||ready())route()
+      if(lost>1.5&&moved>30||moved>250||partial&&net&&moved>60||planned.foot!==walking())if(!moving())route();else if(!seek&&ready())seek=routing()
     },
   }
   return api
