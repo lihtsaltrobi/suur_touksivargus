@@ -37,7 +37,7 @@ export function bodywork(id,plain=false){
   return {type,color:paints[type]?.[(h>>>8)%paints[type].length]}
 }
 
-const key=([x,z])=>x+','+z
+const key=p=>p[0]+','+p[1]
 const unit=(a,b)=>{
   const len=Math.hypot(b[0]-a[0],b[1]-a[1])
   return {len,dx:(b[0]-a[0])/len,dz:(b[1]-a[1])/len}
@@ -53,7 +53,7 @@ export function network(ways,bans=[],nodes=new Map()){
     const {line,width,oneway,lanes}=way
     let ka,kb=key(line[0])
     for(let i=1;i<line.length;i++){
-      const a=line[i-1],b=line[i],len=Math.hypot(b[0]-a[0],b[1]-a[1])
+      const a=line[i-1],b=line[i],dx=b[0]-a[0],dz=b[1]-a[1],len=Math.sqrt(dx*dx+dz*dz)
       ka=kb;kb=key(b)
       if(len<.1)continue
       const edge={a,b,ka,kb,width,len,oneway:!!oneway,lanes:lanes||0,way,first:i===1,last:i===line.length-1}

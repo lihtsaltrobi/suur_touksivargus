@@ -15,7 +15,7 @@ const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v))
 // A curve over the day: [hour, value] points, linear between them, round the clock.
 const curve=points=>minutes=>{
   const h=((minutes/60)%24+24)%24
-  for(let i=1;i<points.length;i++)if(h<=points[i][0]){const [a,u]=points[i-1],[b,v]=points[i];return u+(v-u)*(h-a)/(b-a)}
+  for(let i=1;i<points.length;i++)if(h<=points[i][0]){const p=points[i-1],q=points[i],a=p[0],u=p[1];return u+(q[1]-u)*(h-a)/(q[0]-a)}
   return points[0][1]
 }
 // How busy each kind of place is over the day, 1 its busy daytime. `day` is every street: empty in the small hours,

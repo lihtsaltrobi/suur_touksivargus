@@ -363,9 +363,9 @@ export function* baking(parts){
     ends.push(total)
   }
   const coords=new Float64Array(total*3),colors=new Float64Array(total*3)
-  for(const {m,mat:e,from,count} of list){
-    if(late())yield
-    const {index,attributes:{position}}=m.geometry,{r,g,b}=m.material.color,kind=m.userData.shine||0,{hold,moves,matrixOf}=m.userData
+  // One part's corners, in a function of its own: in the steps themselves every number became an object.
+  const lay=q=>{
+    const {m,mat:e,from,count}=q,{index,attributes:{position}}=m.geometry,{r,g,b}=m.material.color,kind=m.userData.shine||0,{hold,moves,matrixOf}=m.userData
     const p=position.isInterleavedBufferAttribute||position.normalized||position.itemSize!==3?null:position.array,ix=index?.array
     for(let i=0,k=from*3;i<count;i++,k+=3){
       const c=ix?ix[i]:i,x=p?p[c*3]:position.getX(c),y=p?p[c*3+1]:position.getY(c),z=p?p[c*3+2]:position.getZ(c)
@@ -381,6 +381,7 @@ export function* baking(parts){
     if(kind===GLASS&&m.userData.cab)for(let i=from;i<from+count;i++){colors[i*3+1]+=2*m.userData.cab[0];colors[i*3+2]+=2*m.userData.cab[1]} // B2006
     else if(kind===GLASS)panes.push([from,from+count])
   }
+  for(let i=0;i<list.length;i++){if(late())yield;lay(list[i])}
   if(parts.length<2)cabinCorners(coords,colors,panes) // B1245
   if(late())yield
   const geo=new T.BufferGeometry(),at=new Float32Array(coords)

@@ -114,8 +114,9 @@ export function openings(table,strip,width,bays,low,high){
   const step=width/bays,px=step/BAY,out=[]
   // A bay narrower than this gives windows too small to frame.
   if(step<1.8)return out
-  for(const part of [t,t.more].filter(Boolean))for(let k=0;k<bays;k++)for(const [x,y,w,h,mask] of part.open){
-    if(!(mask>>(k%4)&1))continue
+  for(let part=t;part;part=part===t?t.more:null)for(let k=0;k<bays;k++)for(let i=0;i<part.open.length;i++){
+    const o=part.open[i];if(!(o[4]>>(k%4)&1))continue
+    const x=o[0],y=o[1],w=o[2],h=o[3]
     const top=heightAt(y,low,high),bottom=heightAt(y+h,low,high),hd=part===t&&t.head,dx=(part.shift||0)*(k%2?-1:1)
     out.push({k,u:(k*BAY+x+dx+w/2)*px,y:bottom,w:w*px,h:top-bottom,kit:part.kit,
       head:hd?{u:(k*BAY+hd[0]+dx+hd[2]/2)*px,w:hd[2]*px,y:heightAt(hd[1]+hd[3],low,high),h:hd[3]*(high-low)/122.88}:null})
@@ -189,14 +190,14 @@ export function clearOfPlaces(x,z,line,places,inside,room=3.5){
 }
 // The point of the plan's walls nearest to x, z, at least .8 m from a corner (as places.js frontageFor).
 export function nearestWallPoint(line,x,z){
-  let best=null
+  let d=Infinity,at=0,bx=0,bz=0
   for(let i=1;i<line.length;i++){
-    const [ax,az]=line[i-1],[bx,bz]=line[i],dx=bx-ax,dz=bz-az,len=Math.hypot(dx,dz)
+    const ax=line[i-1][0],az=line[i-1][1],dx=line[i][0]-ax,dz=line[i][1]-az,len=Math.sqrt(dx*dx+dz*dz)
     if(len<1.6)continue
-    const f=Math.max(.8/len,Math.min(1-.8/len,((x-ax)*dx+(z-az)*dz)/(len*len))),X=ax+dx*f,Z=az+dz*f,d=Math.hypot(X-x,Z-z)
-    if(!best||d<best.d)best={x:X,z:Z,d}
+    const f=Math.max(.8/len,Math.min(1-.8/len,((x-ax)*dx+(z-az)*dz)/(len*len))),X=ax+dx*f,Z=az+dz*f,q=(X-x)*(X-x)+(Z-z)*(Z-z)
+    if(!at||q<d){d=q;at=i;bx=X;bz=Z}
   }
-  return best
+  return at?{x:bx,z:bz,d:Math.sqrt(d)}:null
 }
 // A number 0..1 for a place (the same in every game), to pick among a kit's variants.
 export function hash(x,z,k=0){

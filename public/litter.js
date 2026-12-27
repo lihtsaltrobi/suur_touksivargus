@@ -94,7 +94,10 @@ export function* litter(t){
   for(const q of trees){if(!sheds(q[3]))continue;const k=key(Math.floor(q[0]/14),Math.floor(q[1]/14));(grid.get(k)||grid.set(k,[]).get(k)).push(q)}
   const near=(x,z)=>{
     let n=0;const i=Math.floor(x/14),j=Math.floor(z/14)
-    for(let a=i-1;a<=i+1;a++)for(let b=j-1;b<=j+1;b++)for(const q of grid.get(key(a,b))||[])if(Math.hypot(q[0]-x,q[1]-z)<14)n++
+    for(let a=i-1;a<=i+1;a++)for(let b=j-1;b<=j+1;b++){
+      const l=grid.get(key(a,b))
+      if(l)for(let k=0;k<l.length;k++){const dx=l[k][0]-x,dz=l[k][1]-z;if(dx*dx+dz*dz<196)n++}
+    }
     return n
   }
   const carriageways=(t.ways||[]).filter(w=>w.width>=3&&!w.bridge&&w.line?.length>1),k=kerbs(t)
@@ -115,20 +118,19 @@ export function* litter(t){
   if(!spots.length)return
   const n=spots.length,pos=new Float32Array(n*12),nor=new Int8Array(n*16),uv=new Float32Array(n*8),col=new Uint8Array(n*16),index=new (n*4>65535?Uint32Array:Uint16Array)(n*6)
   const cells=new Map(),c=new T.Color()
-  for(let i=0;i<n;i++){
-    const s=spots[i],y=t.height(s.x,s.z)+LITTER.lift,ca=Math.cos(s.a)*s.size/2,sa=Math.sin(s.a)*s.size/2
-    const corners=[[-1,-1],[1,-1],[-1,1],[1,1]]
-    corners.forEach(([u,v],j)=>{
-      pos.set([s.x-t.x+u*ca-v*sa,y,s.z-t.z+u*sa+v*ca],i*12+j*3);nor[i*16+j*4+1]=127
-    })
+  const lay=i=>{
+    const s=spots[i],y=t.height(s.x,s.z)+LITTER.lift,ca=Math.cos(s.a)*s.size/2,sa=Math.sin(s.a)*s.size/2,at=cellUv(s.cell)
     c.setHex(s.colour).multiplyScalar(s.bright)
-    for(let j=0;j<4;j++)col.set([c.r*255,c.g*255,c.b*255,255].map(v=>Math.min(255,Math.round(v))),i*16+j*4)
-    const [u0,v0]=cellUv(s.cell)
-    uv.set([u0,v0,u0+.5,v0,u0,v0+.5,u0+.5,v0+.5],i*8)
-    index.set([0,2,1,1,2,3].map(q=>q+i*4),i*6)
+    for(let j=0;j<4;j++){
+      const u=j&1?1:-1,v=j&2?1:-1,p=i*12+j*3,q=i*16+j*4,w=i*8+j*2
+      pos[p]=s.x-t.x+u*ca-v*sa;pos[p+1]=y;pos[p+2]=s.z-t.z+u*sa+v*ca;nor[q+1]=127
+      col[q]=Math.min(255,Math.round(c.r*255));col[q+1]=Math.min(255,Math.round(c.g*255));col[q+2]=Math.min(255,Math.round(c.b*255));col[q+3]=255
+      uv[w]=j&1?at[0]+.5:at[0];uv[w+1]=j&2?at[1]+.5:at[1]
+    }
+    const m=i*4,k=i*6;index[k]=m;index[k+1]=m+2;index[k+2]=m+1;index[k+3]=m+1;index[k+4]=m+2;index[k+5]=m+3
     const ck=cellOf(s.x,s.z);cells.set(ck,(cells.get(ck)||0)+1)
-    if(i%16===15&&late())yield
   }
+  for(let i=0;i<n;i++){lay(i);if(i%16===15&&late())yield}
   const geo=new T.BufferGeometry()
   geo.setAttribute('position',new T.BufferAttribute(pos,3))
   // Bytes in fours, never in threes: WebGPU has no such vertex format (B1673), nor has Direct3D, where a driver may turn

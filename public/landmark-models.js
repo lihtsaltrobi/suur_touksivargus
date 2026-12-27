@@ -13,6 +13,7 @@ import {within} from './roadway.js'
 import {landmarkSigns} from './parody-names.js'
 import {openings,lining,offset} from './underpass-rules.js'
 import {shapeOf,roofs,solidsOf,normal,hangar,dome,edge,end,span,hangarWorld,hangarRoof,FOYER,TOWER} from './landmark-models-rules.js'
+import {Pile,floats} from './piles.js'
 
 const DATUM=14.8
 // ---- The atlas ---- 1024 × 2048, 64 px a metre: 16 m wide, repeating that way only. [y, height in px, bay in metres].
@@ -73,13 +74,14 @@ function cut(poly,a,b,c){
 }
 const convex=r=>{for(let i=0;i<r.length;i++){const [a,b,c]=[r[i],r[(i+1)%r.length],r[(i+2)%r.length]];if((b[0]-a[0])*(c[1]-b[1])-(b[1]-a[1])*(c[0]-b[0])<-.02)return false}return true}
 function builder(){
-  const pos=[],uv=[],col=[],nor=[],lights=[]
+  const pos=new Pile(),uv=new Pile(),col=new Pile(),nor=new Pile(),lights=[] // B1982: piles.js
+  let tris=0
   const tri=(a,b,c,ua,ub,uc,k,na,nb,nc)=>{
-    pos.push(...a,...b,...c);uv.push(...ua,...ub,...uc)
-    if(!na){const x=(b[1]-a[1])*(c[2]-a[2])-(b[2]-a[2])*(c[1]-a[1]),y=(b[2]-a[2])*(c[0]-a[0])-(b[0]-a[0])*(c[2]-a[2]),z=(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]),l=Math.hypot(x,y,z)||1;na=nb=nc=[x/l,y/l,z/l]}
-    nor.push(...na,...nb,...nc)
+    tris++;pos.three(a);pos.three(b);pos.three(c);uv.push(ua[0],ua[1],ub[0],ub[1]);uv.push(uc[0],uc[1])
+    if(!na){const x=(b[1]-a[1])*(c[2]-a[2])-(b[2]-a[2])*(c[1]-a[1]),y=(b[2]-a[2])*(c[0]-a[0])-(b[0]-a[0])*(c[2]-a[2]),z=(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]),l=Math.sqrt(x*x+y*y+z*z)||1;na=nb=nc=[x/l,y/l,z/l]}
+    nor.three(na);nor.three(nb);nor.three(nc)
     // In winter the snow (winter.js roof) takes the roof's own colour off: the tiles are built again when the season changes.
-    for(const n of [na,nb,nc]){const w=cover.snow.value*Math.max(0,Math.min(1,(n[1]-.55)/.25));col.push(k[0]+(1-k[0])*w,k[1]+(1-k[1])*w,k[2]+(1-k[2])*w)}
+    for(let i=0;i<3;i++){const n=i?i>1?nc:nb:na,w=cover.snow.value*Math.max(0,Math.min(1,(n[1]-.55)/.25));col.push(k[0]+(1-k[0])*w,k[1]+(1-k[1])*w,k[2]+(1-k[2])*w)}
   }
   // px along the band and a share up it.
   const at=(band,px,f)=>{const [y,h]=BAND[band];return [px/W,1-(y+h-3-Math.max(0,Math.min(1,f))*(h-6))/H]}
@@ -100,10 +102,10 @@ function builder(){
     const v=d.clone().cross(u),C=(o,i)=>{const [a,b]=[[1,1],[-1,1],[-1,-1],[1,-1]][i%4];return [o[0]+u.x*a+v.x*b,o[1]+u.y*a+v.y*b,o[2]+u.z*a+v.z*b]}
     for(let i=0;i<4;i++)plain([C(p,i),C(p,i+1),C(q,i+1),C(q,i)],colour)
   }
-  return {tri,poly,plain,box,beam,at,lights,tris:()=>pos.length/9,geometry(){
+  return {tri,poly,plain,box,beam,at,lights,tris:()=>tris,geometry(){
     const g=new T.BufferGeometry()
-    g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('normal',new T.Float32BufferAttribute(nor,3))
-    g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setAttribute('color',new T.Float32BufferAttribute(col,3));return g
+    g.setAttribute('position',floats(pos,3));g.setAttribute('normal',floats(nor,3))
+    g.setAttribute('uv',floats(uv,2));g.setAttribute('color',floats(col,3));for(const l of [pos,uv,col,nor])l.clear();return g
   }}
 }
 // ---- Walls ----

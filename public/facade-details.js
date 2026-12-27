@@ -28,6 +28,7 @@ export function fronts(sides,score){
   const back=along.filter(s=>s.nx*front.nx+s.nz*front.nz<-.9).reduce((m,s)=>!m||s.len>m.len?s:m,null)
   return {longest,along,front,back}
 }
+const none=[],LOW={low:true},HIGH={low:false}
 const point=(s,u,out=0)=>[s.a.x+s.tx*u+s.nx*out,s.a.y+s.tz*u+s.nz*out]
 
 // The window frames, heads, painted balconies made real, office fins and Old Town doors of one storey of a wall.
@@ -38,13 +39,12 @@ export function wallDetails(kits,{a,b,low,high,strip,bays,n,tint=[1,1,1],foot=lo
   if(width<1.6||!n)return
   const dx=(b[0]-a[0])/width,dz=(b[1]-a[1])/width,at=u=>[a[0]+dx*u,a[1]+dz*u]
   const table=old?OLD_WINDOWS:STRIP_WINDOWS,step=width/bays,px=step/BAY
-  const real=!old&&low>foot+.5?paintedBalconies(strip,width,bays,low,high).filter(p=>!skip?.(p.k,low)):[]
-  const taken=new Set(real.map(p=>p.k))
+  const real=!old&&low>foot+.5?paintedBalconies(strip,width,bays,low,high).filter(p=>!skip?.(p.k,low)):none
   for(const o of openings(table,strip,width,bays,low,high)){
-    if(skip?.(o.k,low)||taken.has(o.k))continue
-    const K=KITS[o.kit],colour=colourOf(o.kit,tint),[x,z]=at(o.u)
-    if(!kits.frame(x,o.y+o.h/2,z,n,o.w+2*K.f,o.h+2*K.f,o.kit,colour,{low:o.y<foot+3}))return
-    if(o.head){const [hx,hz]=at(o.head.u);kits.slab(hx,o.head.y+Math.max(.08,o.head.h)/2,hz,n,o.head.w,Math.max(.08,o.head.h),K.d+.05,colour)}
+    if(skip?.(o.k,low)||real.length&&real.some(p=>p.k===o.k))continue
+    const K=KITS[o.kit],colour=colourOf(o.kit,tint),x=a[0]+dx*o.u,z=a[1]+dz*o.u
+    if(!kits.frame(x,o.y+o.h/2,z,n,o.w+2*K.f,o.h+2*K.f,o.kit,colour,o.y<foot+3?LOW:HIGH))return
+    if(o.head){const u=o.head.u;kits.slab(a[0]+dx*u,o.head.y+Math.max(.08,o.head.h)/2,a[1]+dz*u,n,o.head.w,Math.max(.08,o.head.h),K.d+.05,colour)}
   }
   for(const p of real)balcony(kits,at(p.u),n,p.w,p.y,p.rail,p.colour,tint)
   const fin=!old&&FINS[strip]

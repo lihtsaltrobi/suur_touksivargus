@@ -34,13 +34,13 @@ export function kindsFor(x,z,corner=false){
 // ways: the streets ({line, name, width}); open(x, z): free ground there (no other house against the wall).
 // Returns [{a, b, len, tx, tz, nx, nz, d (to the street), cost}].
 function nearestOn(line,x,z){
-  let best=Infinity,at=null
+  let best=Infinity,s=0,t=0
   for(let i=1;i<line.length;i++){
-    const [a,b]=line[i-1],dx=line[i][0]-a,dz=line[i][1]-b,f=Math.max(0,Math.min(1,((x-a)*dx+(z-b)*dz)/(dx*dx+dz*dz||1)))
-    const u=a+dx*f,v=b+dz*f,d=Math.hypot(x-u,z-v)
-    if(d<best){best=d;at=[u,v]}
+    const p=line[i-1],a=p[0],b=p[1],dx=line[i][0]-a,dz=line[i][1]-b,f=Math.max(0,Math.min(1,((x-a)*dx+(z-b)*dz)/(dx*dx+dz*dz||1)))
+    const u=a+dx*f,v=b+dz*f,d=(x-u)*(x-u)+(z-v)*(z-v)
+    if(d<best){best=d;s=u;t=v}
   }
-  return {d:best,at}
+  return {d:Math.sqrt(best),at:best<Infinity?[s,t]:null}
 }
 export function edgesOf(line){
   const ring=String(line[0])===String(line.at(-1))?line:[...line,line[0]]
