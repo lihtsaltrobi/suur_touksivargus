@@ -135,8 +135,10 @@ uniform vec4 boxAt[${BOXES}];
 uniform vec4 boxTurn[${BOXES}];
 uniform vec4 boxLook[${BOXES}];
 vec4 streetTap(vec2 uv,float lod){
-  vec4 c=textureLod(cityNow,uv,lod);
-  if(cityMix<.999)c=mix(textureLod(cityWas,uv,lod),c,cityMix);
+  // (One picture is read while there is no fade, whichever of the two that is: skylight.js.)
+  vec4 c;
+  if(cityMix>.999)c=textureLod(cityNow,uv,lod);
+  else{c=textureLod(cityWas,uv,lod);if(cityMix>.001)c=mix(c,textureLod(cityNow,uv,lod),cityMix);}
   float a=min(c.a*2.,1.);
   vec3 w=c.rgb/max(a,.1);
   return vec4((w*w*cityLight*cityShare.y+cityLamp*cityShare.x*max(c.a*2.-1.,0.))*a,a);

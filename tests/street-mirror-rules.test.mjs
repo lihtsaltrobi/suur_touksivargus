@@ -83,3 +83,6 @@ test('a mirrored side is soft at its edge, also where it is seen square on',()=>
   const wide=rough=>{let lo=9,hi=0;for(let x=0;x<3;x+=.01){const s=share(x,rough);if(s<.9)lo=Math.min(lo,x);if(s>.1)hi=Math.max(hi,x)}return hi-lo}
   assert.ok(share(0,.1)>.99);assert.ok(Math.abs(share(car.hw,.1)-.5)<.05,'half of it at the edge itself');assert.ok(wide(.1)>.25&&wide(0)<.12)
 })
+test('B1982: between two fades the wet street reads one picture of the houses, whichever of the two shows',()=>{
+  const s=mirrorGlsl();assert.match(s,/if\(cityMix>\.999\)c=textureLod\(cityNow,uv,lod\);\n\s+else\{c=textureLod\(cityWas,uv,lod\);if\(cityMix>\.001\)c=mix\(c,textureLod\(cityNow,uv,lod\),cityMix\);\}/)
+})
