@@ -15,7 +15,7 @@ import {layer,texture,glowTexture,simple,lie,keeper} from './lamps.js'
 import {forecast} from './weather.js'
 import {now} from './season.js'
 import {citySeconds,daylightAt} from './clock.js'
-import {own,lampLevel,lampsOut,windowsLit,townGlow,rise,HALO,poolLevel,poolSize,alone,crowd,twinOf,firstOf,FRONT,glowLevel} from './night-rules.js'
+import {own,lampLevel,lampsOut,windowsLit,townGlow,rise,HALO,poolLevel,poolSize,alone,crowd,twinOf,firstOf,FRONT,glowLevel,glowMoved} from './night-rules.js'
 import {billboards} from './billboard-rules.js'
 import {deep} from './light-rules.js'
 import {cover} from './winter.js'
@@ -276,9 +276,11 @@ function forecourts(level,cam,most){
   }
 }
 let roomForce=null // B1282: a test's or a debug page's on/off for the rooms, null to follow the setting
+const glowed={x:NaN,z:NaN,cloud:0,level:0}
 function glow(night){
-  const seconds=citySeconds(net.now(),net.epoch),cloud=forecast(seconds,now.season).cloud
-  const {position,color}=sky.geometry.attributes,known=new Map(),level=glowLevel(night,deep(1-night))
+  const seconds=citySeconds(net.now(),net.epoch),cloud=forecast(seconds,now.season).cloud,level=glowLevel(night,deep(1-night))
+  if(!glowMoved(glowed,camera.position.x,camera.position.z,cloud,level))return
+  const {position,color}=sky.geometry.attributes,known=new Map()
   strength=0
   for(let i=0;i<position.count;i++){
     const x=position.getX(i),y=position.getY(i),z=position.getZ(i),flatLength=Math.hypot(x,z)||1,key=Math.round(Math.atan2(x,z)*100)

@@ -96,5 +96,12 @@ export function townGlow(dx,dz,x,z,list,cloud=0){
   // Clouds throw the light back down.
   return Math.min(1.25,sum*(.7+.5*clamp(cloud)))
 }
+// B1982: whether the glow last worked out (was, kept here) would now be another to the eye: the towns are kilometres wide, and the
+// screen has 255 steps. It took a third of a megabyte of short-lived numbers twice a second.
+export const GLOW_STEP=12
+export function glowMoved(was,x,z,cloud,level){
+  if(Math.abs(x-was.x)<GLOW_STEP&&Math.abs(z-was.z)<GLOW_STEP&&Math.abs(cloud-was.cloud)<.004&&Math.abs(level-was.level)<.002)return false
+  was.x=x;was.z=z;was.cloud=cloud;was.level=level;return true
+}
 // How high above the horizon the glow reaches: up is the sine of the height angle.
 export const rise=(up,cloud=0)=>up<-.12?0:Math.exp(-Math.max(0,up)*(11-4*clamp(cloud)))*smooth((up+.12)/.1)

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {own,lampLevel,windowsLit,townGlow,rise,dusk,dawn,facadeRows,windowSeed,windowLit,SHOP,DARK,HALO,POOL,poolLevel} from '../public/night-rules.js'
+import {own,lampLevel,windowsLit,townGlow,rise,dusk,dawn,facadeRows,windowSeed,windowLit,SHOP,DARK,HALO,POOL,poolLevel,glowMoved,GLOW_STEP,GLOW} from '../public/night-rules.js'
 import {STRIP} from '../public/housing-rules.js'
 const STRIPS=27 // facades.js STRIPS
 import {daylightAt} from '../public/clock.js'
@@ -76,4 +76,16 @@ test('B1641 a lamp\'s halo and its pool on snow stay short of the screen\'s full
   assert.ok(poolLevel(.5)<poolLevel(0)&&poolLevel(.5)>poolLevel(1))
   // White snow (winter.js snowWhite, about .84) under a full lamp's pool: less over the top than before.
   assert.ok(.84+poolLevel(1)<.84+.4)
+})
+
+test('B1982 the town glow is worked out again before the eye could tell: less than one step of the screen', () => {
+  const was={x:NaN,z:NaN,cloud:0,level:0};assert.equal(glowMoved(was,0,0,.5,.1),true);assert.equal(glowMoved(was,1,-2,.5,.1),false)
+  assert.equal(glowMoved(was,GLOW_STEP,0,.5,.1),true);assert.equal(glowMoved(was,GLOW_STEP,0,.505,.1),true);assert.equal(glowMoved(was,GLOW_STEP,0,.505,.103),true)
+  let worst=0;const list=[['A',0,0,1500,.3],['B',4000,3000,9000,1]]
+  for(let x=-9000;x<=9000;x+=250)for(let k=0;k<8;k++){
+    const a=k*Math.PI/4,dx=Math.sin(a),dz=Math.cos(a),s=GLOW_STEP
+    worst=Math.max(worst,GLOW.dusk*Math.abs(townGlow(dx,dz,x,500,list,.5)-townGlow(dx,dz,x+s,500+s,list,.5)),
+      Math.abs(GLOW.dusk*townGlow(dx,dz,x,500,list,.5)-(GLOW.dusk-.002)*townGlow(dx,dz,x,500,list,.504)))
+  }
+  assert.ok(worst<1/255,'a step of '+worst)
 })
