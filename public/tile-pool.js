@@ -46,11 +46,12 @@ export async function layer(name,i,j,signal){
 // One job of plain data from a worker, under its name there: {done, data, job, late}. done turns true with its data, or without
 // where there is no worker or it failed: whoever asked does the job then, or once it is past `late`. A job is copied on this
 // thread as it is sent, a big one in parts (the keys of each), a step of the build for each; the worker puts it together.
-function* asking(name,job,ms,parts=[]){
+// to: the worker to ask, else the one with the least to do; out.w and out.id say which it was and by what number (B1982).
+function* asking(name,job,ms,parts=[],to){
   const out={done:false,data:null,job,late:performance.now()+ms}
   if(!broken&&!workers)start()
   if(broken){out.done=true;return out}
-  const id=++ids,w=pick(),rest={...job},got={resolve:m=>{
+  const id=++ids,w=to||pick(),rest={...job},got={resolve:m=>{
     if(m?.error)console.warn('a tile worker could not do its '+name+', the page does:',m.error)
     if(m?.data)out.data??=m.data
     out.done=true
@@ -64,7 +65,7 @@ function* asking(name,job,ms,parts=[]){
       w.postMessage({id,part});yield
     }
     if(broken){out.done=true;return out}
-    w.postMessage({id,[name]:rest});waiting.set(id,got);w.jobs++
+    w.postMessage({id,[name]:rest});waiting.set(id,got);w.jobs++;out.w=w;out.id=id
   }catch(e){out.done=true;console.warn('a tile worker cannot take '+name+':',e)}
   return out
 }
@@ -74,3 +75,6 @@ export const ground=job=>Object.assign(finish(asking('ground',job,2000)),{take()
 // B1982: a tile's streets (street-job-rules.js); road-mesh.js laid() lays them on the page when no worker did.
 // A busy worker is waited for: the page would take as long, and hold the game up meanwhile.
 export const streets=job=>asking('streets',job,20000,[['solids','lots','tracks','rails','trams','areas','stops','crossings','decks','ponds']])
+// B1982: the rounds of its cars (round-job-rules.js) from the worker that laid these streets, which has kept them. Nobody waits
+// where none did: the page finds them then.
+export const rounds=(work,asks)=>work.w&&asks.length?finish(asking('rounds',{of:work.id,asks},20000,[],work.w)):{done:true,data:null}

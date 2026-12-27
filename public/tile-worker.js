@@ -1,14 +1,16 @@
 // B1670: a module worker that fetches a tile's layers, parses them and does their street work (tile-prep-rules.js)
 // off the page's thread. Messages: {id,layer,i,j} fetches, {abort:id} cancels. Answers {id,status,data}: status 0 for
 // a network failure, data only for an ok answer. B1672: {id,ground} does a ground job (ground-job-rules.js),
-// B1982: {id,streets} lays a tile's streets (street-job-rules.js), {id,part} the first part of its data.
+// B1982: {id,streets} lays a tile's streets (street-job-rules.js), {id,part} the first part of its data,
+// {id,rounds:{of,asks}} finds its cars' rounds (round-job-rules.js) on the streets laid under the number `of`.
 // tile-pool.js is its other side.
 import {prepLayer,layerUrl} from './tile-prep-rules.js'
 import {groundJob} from './ground-job-rules.js'
 import {layStreets,buffersOf} from './street-job-rules.js'
+import {layRounds} from './round-job-rules.js'
 import {finish,whole} from './build-steps.js'
 
-const running=new Map(),parts=new Map()
+const running=new Map(),parts=new Map(),laid=new Map(),KEPT=2 // laid: the streets of the last tiles, for their cars
 self.onmessage=async({data:m})=>{
   if(m.abort!==undefined){running.get(m.abort)?.abort();running.delete(m.abort);return}
   if(m.ground){
@@ -22,8 +24,17 @@ self.onmessage=async({data:m})=>{
   if(m.streets){
     let data,error
     const job={...parts.get(m.id),...m.streets};parts.delete(m.id)
+    laid.set(m.id,{ways:job.ways,reach:job.reach,beyond:job.beyond,bans:job.bans})
+    if(laid.size>KEPT)laid.delete(laid.keys().next().value)
     try{whole();data=finish(layStreets(job))}catch(e){error=e.message}
     self.postMessage({id:m.id,data,error},data?buffersOf(data):[])
+    return
+  }
+  if(m.rounds){
+    let data,error
+    const streets=laid.get(m.rounds.of);laid.delete(m.rounds.of)
+    try{if(!streets)throw Error('its streets are gone');whole();data=layRounds(streets,m.rounds.asks)}catch(e){error=e.message}
+    self.postMessage({id:m.id,data,error},data?[data.counts.buffer,data.closed.buffer,data.points.buffer]:[])
     return
   }
   const {id,layer,i,j}=m,controller=new AbortController()

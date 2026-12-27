@@ -27,9 +27,10 @@ import {laying,laid} from './road-mesh.js' // B1982
 import {late} from './build-steps.js'
 import {mud} from './winter.js'
 import {now as today} from './season.js'
-import {networking,edgeBetween,walk as route,driving,sampler,bodywork,country} from './traffic.js'
+import {edgeBetween,walk as route,sampler,onWay,bodywork,country} from './traffic.js'
 import {exotics} from './car-mix-rules.js' // B1884
-import {surveying} from './rounds.js'
+import {netOf,ask,roundOf,waysOf} from './round-job-rules.js'
+import {rounds} from './tile-pool.js'
 import {tyreEffect} from './tyres.js'
 import {animal,animalKind,kinds} from './animals.js'
 import {streetSigns} from './addresses.js'
@@ -60,7 +61,7 @@ import {rings,parkable} from './parking.js'
 import {fillers} from './roadway.js'
 import {roadLamps} from './road-lamps.js'
 import {hulls} from './thing-rules.js'
-import {load,least,heavy} from './trucks-rules.js'
+import {load,heavy} from './trucks-rules.js'
 import {mount,parkedAs} from './cycle-rules.js'
 import {roll} from './cycle-pose.js'
 import {solid,inside,distance} from './shapes.js'
@@ -138,9 +139,25 @@ function* along(t,street,heightAt,stolen,fallen,walls,watched){
   // B1982: the streets' surface is laid by a tile worker meanwhile, and put up below (road-mesh.js).
   // B1451: the locomotive's stub is on its plinth, not on the ground.
   street.work=yield* laying(t,t.rails.filter(line=>!stub(line)),(x,z)=>!waterbed(t,x,z)&&!t.solids.some(b=>inside(b,x,z,.4)))
-  const surface=crossingsAt(t),sites=[],streets=yield* networking([...t.ways,...t.reach||[],...t.beyond||[]],t.bans||[]),loops=rings(t.ways)
+  const surface=crossingsAt(t),sites=[],streets=yield* netOf(t),loops=rings(t.ways)
   let index=0,crowdHere=0,left=0
-  const begun=()=>t.traffic.length+left // B1921: walkers left out on a slower tier count as well
+  const begun=()=>t.traffic.length+left // B1921: walkers left out on a slower tier count as well; B1982: and the cars in coming
+  // B1982: the cars in the making: what each asks for, and what puts it on the road once its way is found (round-job-rules.js).
+  const asks=[],coming=[]
+  function* send(){
+    const got=finding;finding=null
+    const found=got.data?waysOf(got.data):null
+    for(let i=0;i<coming.length;i++){
+      const back=saved(t),[give,where]=coming[i];yield
+      try{
+        const way=found?.next().value||(yield* roundOf(streets,asks[i]))
+        if(late())yield
+        give(onWay(way,7))
+      }catch(e){back();fault(t,'auto',e,where)}
+    }
+    asks.length=coming.length=0
+  }
+  let finding=null
   const mupoNext=patrols(t.x,t.z) // B1463
   yield // B1730: the network, the lights and the signs are each a step: together they took up to 17 ms
   // B1192: the lights of the tile's busy junctions, their stop lines on the ground (jams.js puts them up at red).
@@ -171,8 +188,6 @@ function* along(t,street,heightAt,stolen,fallen,walls,watched){
   for(const r of t.signRules)for(const q of r.points)q.y=terrain(t,q.x,q.z)+.08
   yield
   yield* laneIndex(t,streets) // B1191: where cars may change lanes (overtake.js)
-  if(t.ways.some(w=>w.width>=5))yield* surveying(streets,5) // B1441: the rounds cars can drive
-  yield
   // Stand-in houses until the tile's buildings load, on its address points and free land (B951).
   if(!t.blocks){
     const own=(x,z)=>Math.round(x/300)*300===t.x&&Math.round(z/300)*300===t.z
@@ -297,15 +312,13 @@ function* along(t,street,heightAt,stolen,fallen,walls,watched){
             if(wheels)actor.userData.bike=vehicle(actor,wheels.type,wheels.color)
             if(lv)actor.userData.stride=stride(id)
           }
-          else t.cars.push(car)
           if(late())yield // B1982: its figure and its way are two steps
           const offset=mate?(index++,mate.offset):index++*29,speed=mate?mate.speed:wheels?wheels.speed:walk?step.speed:7
           // Each actor follows its own route through the junctions, out and back.
           const home=edgeBetween(streets,[x,z],[u,v]),legs=walk&&(mate?mate.legs:route(streets,home,[x,z],seed,walking.fit,120))
-          if(!walk){yield* surveying(streets,least(type));yield}
           // B1790: a patrol car of a tile with a police station starts its round on the street the station's yard leads to.
           const base=police?stationStreet(t,streets):null
-          let path=walk?null:yield* driving(streets,base?.e||home,base?.from||[x,z],seed,least(type),320,speed),planned=-1
+          let path=null,planned=-1
           // B1184: a walker's offset from its way to pass one in it (stepOff, eased to stepTo), and where it may not step.
           let stepOff=0,stepTo=0,stepAt=0,blockedAt=null,wallAt=null
           let held=0,last=null,honkAt=0,aside=0,turn=0,lane=null,dt=0,up,away=false
@@ -341,11 +354,11 @@ function* along(t,street,heightAt,stolen,fallen,walls,watched){
           // B1921: for shared-cars.js: where the car is on its own route, in seconds along it, how far beside its lane, and
           // how fast; now(t) what this page's own simulation has, spot(t) the place of one that is off the road.
           const clockAt=time=>time-held+offset/speed
-          if(!walk)car.way={seconds:path.seconds,pace:speed,at:path.peek,spot:time=>path.peek(clockAt(time)),
+          const wayOf=path=>({seconds:path.seconds,pace:speed,at:path.peek,spot:time=>path.peek(clockAt(time)),
             now(time){
               const off=car.on===false||last===null||up===undefined||up===-Infinity,v=off?0:car.speed,u=off?clockAt(time):path.phase+Math.max(0,time-last)*v/speed
               return {t:time,u:((u%path.seconds)+path.seconds)%path.seconds,v,l:aside+(car.mv.shift||0),f:(off?HID:0)|(car.mv.sig<0?LEFT:car.mv.sig>0?RIGHT:0)}
-            }}
+            }})
           const tick=(time,px,pz,obstacles,horn,boxes,players)=>{
             // B1982: most of the traffic is out of the picture and rests: asked first, of nothing but itself.
             if(afar&&last!==null&&actor.userData.unseen===true&&rests(G.quality,true,Infinity,time-last,skipped,G.halved,myTurn(place))){skipped++;return}
@@ -550,10 +563,12 @@ function* along(t,street,heightAt,stolen,fallen,walls,watched){
             return afar?AFAR:undefined // B1982: left till its turn while out of the picture (traffic-turns.js)
           }
           tick.seated={is:walk?rec:car,walks:!!walk,actor,seat:place}
-          t.traffic.push(tick)
-          if(!walk){
-            car.tick=tick;car.entering=!t.initial||!!t.built
+          if(walk)t.traffic.push(tick)
+          else{
             actor.position.set(5e5,-60,0) // also between an idle build and the next update
+            // B1982: on the road once a worker has found its way.
+            left++;asks.push(ask(streets,base?.e||home,base?.from||[x,z],seed,type))
+            coming.push([way=>{path=way;car.way=wayOf(path);car.tick=tick;car.entering=!t.initial||!!t.built;t.cars.push(car);t.traffic.push(tick)},{x:mid[0],z:mid[1]}])
           }
           // Every other walker shares its pavement with an animal closer to the walls (not the crowd's extra ones, B1594).
           if(walk&&seed%2===0&&!wheels&&!extra){
@@ -621,8 +636,10 @@ function* along(t,street,heightAt,stolen,fallen,walls,watched){
     }
   }
   yield
+  finding=rounds(street.work||{},asks)
   yield* pave(t,street)
   yield
+  if(finding.done)yield* send()
   yield* steps(t,'tänavasildid',streetSigns(t,inside,distance,streets))
   yield
   // B977: the traffic signs, clear of the street name posts and bus stops; the lamps and adverts below keep clear of them.
@@ -654,4 +671,6 @@ function* along(t,street,heightAt,stolen,fallen,walls,watched){
   yield
   yield* steps(t,'maalingud',decals(t,distance,inside)) // B1240: oil, gum, chalk and paint on the ground, tags on walls, scraps on lamp posts
   yield* steps(t,'lehed ja praht',litter(t)) // B1267: fallen leaves under the trees, in the gutters and along the pavement's edge
+  while(finding&&!finding.done&&performance.now()<finding.late)yield 'wait'
+  if(finding)yield* send()
 }

@@ -183,19 +183,29 @@ export function lanePlan(nodes,legs,pick,closed=false){
 export const drive=(...a)=>finish(driving(...a))
 // B1982: the same in steps, for a tile being built: the round searched for, its lanes and its line took up to 20 ms together.
 export function* driving(nodes,first,from,seed,fit,maxLength,speed){
+  const way=yield* plotting(nodes,first,from,seed,fit,maxLength)
+  if(late())yield
+  return onWay(way,speed)
+}
+// Its line {line, closed}, plain data: a tile worker finds those of a tile's cars (round-job-rules.js).
+export function* plotting(nodes,first,from,seed,fit,maxLength){
   // B1418: each leg in the lane its next turn needs, else in the car's own.
   const pick=seed*7+3>>2,path=function*(legs,closed){
     if(late())yield
     const ks=lanePlan(nodes,legs,pick,closed)
     if(late())yield
     const line=lanePath(legs,l=>laneOffset(l,ks.get(l)??pick),closed)
-    if(late())yield
-    return sampler(line,speed)
+    return {line,closed}
   }
   const legs=yield* rounding(nodes,first,from,seed,fit,maxLength*(1+Math.abs(seed)%3/2))
   if(legs)return yield* path(legs,true)
   const way=passage(nodes,first,from,seed,fit)||[{from,to:key(first.a)===key(from)?first.b:first.a,width:first.width,len:first.len,oneway:first.oneway,lanes:first.lanes,cycle:seen(first,from),park:parkSeen(first,from)}]
-  const trip=yield* path(way,false)
+  return yield* path(way,false)
+}
+// Driven at a speed: round and round, or from one end to the other.
+export function onWay({line,closed},speed){
+  const trip=sampler(line,speed)
+  if(closed)return trip
   const seconds=trip.seconds+6,start=trip.at(0),end=trip.at(trip.seconds-1e-6)
   let previous,phase
   // B1921: phase: where on the trip it is; peek: where it would be at a time, without going there.

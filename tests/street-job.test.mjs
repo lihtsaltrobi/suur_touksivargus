@@ -132,7 +132,7 @@ test('B1982 the tile worker loads neither three.js nor anything that needs the p
 })
 test('B1982 whatever breaks while the streets are filled, their surface is still laid, once',async()=>{
   const {roads}=await import('../public/road-art.js')
-  const t=tile();Object.defineProperty(t,'bans',{get(){throw Error('broken')}})
+  const t=tile();Object.defineProperty(t,'signs',{get(){throw Error('broken')}})
   assert.throws(()=>finish(roads(t,()=>0,new Set(),new Map(),null,{})),/broken/) // city.js tells it (tile-guard.js)
   assert.equal(t.g.children.filter(o=>o.geometry.attributes.slush).length,1)
 })

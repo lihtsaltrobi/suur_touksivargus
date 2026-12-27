@@ -17,7 +17,7 @@ import {late} from './build-steps.js'
 const plan=b=>({line:b.line,minX:b.minX,maxX:b.maxX,minZ:b.minZ,maxZ:b.maxZ,kind:b.kind})
 export function* streetData(t,{rails=t.rails||[],free,triangulate,snow,season}){
   const data={snow,season,tracks:rails}
-  for(const key of ['x','z','ways','reach','forks','areas','grades','grid','lie','ponds','decks','crossings','stops','rails','trams','fine','fineOf','fineFor','fineBy'])data[key]=t[key]
+  for(const key of ['x','z','ways','reach','beyond','bans','forks','areas','grades','grid','lie','ponds','decks','crossings','stops','rails','trams','fine','fineOf','fineFor','fineBy'])data[key]=t[key]
   if(t.medians)data.medians={islands:t.medians.islands} // not its index: the surface asks nothing of it, and it is the heaviest to send
   yield
   data.solids=(t.solids||[]).filter(b=>b.line?.length>2&&b.minX!=null&&!b.beyond&&!b.parkHouse).map(plan)
