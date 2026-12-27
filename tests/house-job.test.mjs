@@ -2,13 +2,18 @@
 // built them from its copy or the page did, and the page's own lists go on where the worker's end.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {houseData,layHouses,hangHouses,sendable,dress,buffersOf} from '../public/house-job-rules.js'
+import {houseData,layHouses,layOld,hangHouses,sendable,sending,dress,buffersOf} from '../public/house-job-rules.js'
 import {facades} from '../public/facade-walls.js'
 import {kits} from '../public/facade-kit-parts.js'
 import {signQuads} from '../public/shop-sign-parts.js'
 import {roofFrom} from '../public/facade-walls.js'
 import {planOf} from '../public/underpass-rules.js'
 import {finish} from '../public/build-steps.js'
+import {readFileSync} from 'node:fs'
+import {gunzipSync} from 'node:zlib'
+import {oldTown} from '../public/oldtown.js'
+import {unpack} from '../public/oldtown-rules.js'
+import {datum} from '../public/streets.js'
 
 const box=(x,z,w,d,a=0)=>{const c=Math.cos(a),s=Math.sin(a);return [[0,0],[w,0],[w,d],[0,d],[0,0]].map(([u,v])=>[x+u*c-v*s,z+u*s+v*c])}
 const way=(line,width,more={})=>({line,width,name:'Proovi',surface:'asphalt',...more})
@@ -76,4 +81,26 @@ test('B1982 a house that breaks is left out and named, the others stand',()=>{
   data.blocks[2].holes=[null]
   const laid=finish(layHouses(structuredClone(data)))
   assert.deepEqual(laid.faults.map(f=>f.i),[2]);assert.equal(laid.houses.length,t.blocks.length-1)
+})
+const oldTiles=JSON.parse(gunzipSync(readFileSync(new URL('../server/oldtown.json.gz',import.meta.url)))).tiles
+test('B1982 an Old Town house keeps only itself on the page: the tile is the same, to the last number, as when the page does it all',()=>{
+  const list=Object.values(oldTiles).sort((a,b)=>b.length-a.length)[0].slice(0,14)
+  // The packed houses, moved among the tile's own.
+  const olds=()=>{const all=list.map(unpack).filter(h=>h.floor!==null),dx=300-all[0].x,dz=300-all[0].z;return all.map(h=>{h.x+=dx;h.z+=dz;h.ground=h.floor-datum
+    h.blocks=h.blocks.map(b=>({...b,line:b.line.map(([x,z])=>[x+dx,z+dz]),holes:b.holes?.map(l=>l.map(([x,z])=>[x+dx,z+dz]))}));return h})}
+  const make=()=>{const t=tile();for(const h of olds())for(const b of h.blocks)t.blocks.push({...b,h:h.top,old:h});return t}
+  const lists=k=>{const q=own();q.old=oldTown(q.kits);dress(q.kits,k);return q},up=b=>b.h!==3
+  const t=make(),data=finish(houseData(t,{up,ratios})),here=lists(t),a={...t,solids:[],lids:[],lamps:[],numbered:[]},all=finish(layHouses(data,here));hangHouses(a,data,all)
+  const u=make(),given=finish(houseData(u,{up,ratios})),page=lists(u),b={...u,solids:[],lids:[],lamps:[],numbered:[]}
+  assert.ok(sendable(given));const got=structuredClone(finish(layHouses(structuredClone(sending(given)))))
+  assert.ok(got.houses.every(q=>!given.blocks[q.i].old),'the worker leaves them alone')
+  page.faces.adopt(got.walls);page.kits.take(got.kits);page.kits.signs.take(got.signs)
+  const old=finish(layOld(given,page));got.houses.push(...old.houses);got.faults.push(...old.faults);hangHouses(b,given,got)
+  assert.deepEqual(got.faults,[]);assert.deepEqual(all.faults,[]);assert.ok(old.houses.length>8);assert.deepEqual(got.houses.map(q=>q.i),all.houses.map(q=>q.i))
+  const w=finish(here.faces.geometry()),v=finish(page.faces.geometry());same(w.index,v.index,'index');for(const [i,[name,,l]] of w.attributes.entries())same(l,v.attributes[i][2],name)
+  const p=listed(here.kits),q=listed(page.kits);assert.deepEqual(q.map(c=>c[0]),p.map(c=>c[0]));p.forEach(([key,l],i)=>l.forEach((n,k)=>same(n,q[i][1][k],'parts '+key)))
+  assert.equal(page.kits.count,here.kits.count);assert.deepEqual(page.kits.counts,here.kits.counts);assert.deepEqual(page.kits.entrances,here.kits.entrances);assert.deepEqual(page.kits.wall,here.kits.wall)
+  for(const [k,l] of Object.entries(here.kits.signs.lists))same(l,page.kits.signs.lists[k],k)
+  assert.deepEqual(plain(b),plain(a))
+  assert.ok(!sendable({blocks:given.blocks.filter(b=>b.old)}),'nothing to send of a tile of theirs alone')
 })

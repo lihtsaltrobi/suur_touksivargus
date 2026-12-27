@@ -41,7 +41,7 @@ import {unpack as unpackWater} from './water-level-rules.js'
 import {oldTown} from './oldtown.js'
 import {kits as facadeKits} from './facade-kits.js'
 import {signQuads,signRatios,signAtlas} from './shop-signs.js'
-import {dress,houseData,layHouses,hangHouses,sendable} from './house-job-rules.js'
+import {dress,houseData,layHouses,layOld,hangHouses,sendable,sending} from './house-job-rules.js'
 import {kinds,inOldTown,oldTile,unpack,lift} from './oldtown-rules.js'
 import * as model from './citymodel.js'
 import {unpack as unpackStreet} from './rounds.js'
@@ -154,12 +154,13 @@ function* housesOf(t,streets){
     return false
   }
   yield* signAtlas() // B1982: once a session
-  const data=yield* houseData(t,{up,ratios:signRatios()}),work=sendable(data)?yield* houseWork(data):{done:true}
+  const data=yield* houseData(t,{up,ratios:signRatios()}),work=sendable(data)?yield* houseWork(sending(data)):{done:true}
   while(!work.done&&performance.now()<work.late)yield 'wait'
   const laid=work.data||(yield* layHouses(data,t))
   yield
   if(laid.walls)t.faces.adopt(laid.walls)
   if(laid.kits){t.kits.take(laid.kits);t.kits.signs.take(laid.signs)}
+  if(work.data){yield;const old=yield* layOld(data,t);laid.houses.push(...old.houses);laid.faults.push(...old.faults)}
   for(const f of laid.faults){const at=t.blocks[f.i].line?.[0];fault(t,'maja',Object.assign(Error(f.message),{stack:f.stack}),{x:at?.[0],z:at?.[1]})}
   hangHouses(t,data,laid)
 }

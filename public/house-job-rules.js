@@ -73,7 +73,7 @@ function* stepped(t){
   return out
 }
 // What the houses are built from. up(b): whether a block stands. Everything goes in one message, so what is one object here is one
-// there as well (a line that is a key of the streets under the houses). An Old Town house (its functions) stays on the page.
+// there as well (a line that is a key of the streets under the houses). An Old Town house (its functions) stays on the page (layOld).
 export function* houseData(t,{up,ratios}){
   const data={season:season.season,churches:churchesOf(t)}
   if(late())yield
@@ -91,7 +91,9 @@ export function* houseData(t,{up,ratios}){
   yield
   return data
 }
-export const sendable=data=>!data.blocks.some(b=>b.old)
+export const sendable=data=>data.blocks.some(b=>b.up&&!b.old)
+// What a worker is given: of an Old Town house only that it stands there. B1982: one such house kept all of its tile's on the page.
+export const sending=data=>data.blocks.some(b=>b.old)?{...data,blocks:data.blocks.map(b=>b.old?{...b,old:true}:b)}:data
 // One house: {i (its block), y (its base), h, plinth, gaps, kind, face, roof, top and pillars (of a street under it), more (its other
 // solids), lamps, number}, or nothing for one that does not stand.
 function* footprint(t,i,step){
@@ -111,7 +113,7 @@ function* footprint(t,i,step){
   if(gaps.length)own.gaps=gaps
   t.kits.clear(under||doors?{top:Math.max(under?.top??-Infinity,doors?.top??-Infinity),at:(x,z)=>!!(under?.at(x,z)||doors?.at(x,z))}:null)
   const building={...bounds(line),holes,gaps:own.gaps}
-  const address=t.addresses.find(([u,v])=>inside(building,u,v,0)),used=step?address??churchOf(t,line):withUse(t,address??churchOf(t,line),[line])
+  const address=t.addresses.find(([u,v])=>inside(building,u,v,0)),used=old?null:step?address??churchOf(t,line):withUse(t,address??churchOf(t,line),[line])
   // B1444: its housing type (housing.js): a Soviet block, a Tallinna maja, a wooden house, a functionalist or a new one.
   const house=old?null:t.house(b,used,step?.look)
   own.kind=house?.type||'' // B1618: what fills the strip between its wall and the pavement (kerb-rules.js)
@@ -156,12 +158,26 @@ export function* layHouses(data,on){
   faces.pavements((x,z)=>nearestEdge(carriageways,x,z,30),(x,z,y)=>footing(t,x,z,y))
   t.old?.pavements((x,z,y)=>footing(t,x,z,y))
   const out={houses:[],faults:[]}
-  for(let i=0;i<t.blocks.length;i++){
-    if(!t.blocks[i].up)continue
-    yield
-    try{out.houses.push(yield* footprint(t,i,terraces.get(t.blocks[i])))}catch(e){out.faults.push({i,message:String(e?.message??e),stack:String(e?.stack||'')})}
-  }
+  yield* laying(t,out,b=>on||!b.old,terraces)
   if(!on){out.walls=yield* faces.geometry();out.signs=kits.signs.give();out.kits=kits.give()}
+  return out
+}
+// The houses of t.blocks that mine() takes, into out: each under its own guard.
+function* laying(t,out,mine,terraces){
+  for(let i=0;i<t.blocks.length;i++){
+    const b=t.blocks[i]
+    if(!b.up||!mine(b))continue
+    yield
+    try{out.houses.push(yield* footprint(t,i,terraces?.get(b)))}catch(e){out.faults.push({i,message:String(e?.message??e),stack:String(e?.stack||'')})}
+  }
+}
+// The Old Town houses of a tile whose others a worker laid. They are the last of its blocks (city.js), so everything comes in the
+// same order as when the page does them all.
+export function* layOld(data,on){
+  const out={houses:[],faults:[]},t={...data,kits:on.kits,faces:on.faces,old:on.old}
+  if(!data.blocks.some(b=>b.old&&b.up))return out
+  t.old.pavements((x,z,y)=>footing(t,x,z,y))
+  yield* laying(t,out,b=>b.old)
   return out
 }
 // The houses as the rest of the build knows them: their solids, numbers and lamps on the tile t, whose blocks they are of.
