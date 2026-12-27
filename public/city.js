@@ -52,7 +52,7 @@ import {onYard} from './fuel-yard-rules.js'
 import {fleet,platforms} from './buses.js'
 import {spot,owns} from './venues.js'
 import {T,group,cyl,orb,sign,ink,batching,dispose} from './art.js'
-import {serials,changedBy,tileKey,recent} from './standing.js'
+import {serials,changedBy,reachOf,inReach,groundOf,tileKey,recent} from './standing.js'
 import {freeze,hold,clearOut} from './freeze.js'
 import {choose,begun,standing,allowance,spareIn,arrival,AHEAD,REACH} from './tile-build-rules.js'
 import {plinthOf,footprintSamples} from './contact-rules.js'
@@ -358,9 +358,9 @@ export function city(root,plugins,warm=()=>()=>true){
   // not what hangs overhead. Only a few walkers a frame plan their way, so a new tile causes no hitch.
   // B1385: after a change only those near it plan again, and far fewer a frame once the game has got going.
   const calm=performance.now()+12000
-  const walls={version:0,ground:0,left:0,turn:()=>walls.left-->0,changes:[],raised:serials(),
+  const walls={boxes:new Map(),version:0,ground:0,left:0,turn:()=>walls.left-->0,changes:[],raised:serials(),
   raise(t){walls.ground++;walls.raised.raise(t.x,t.z)}, // B1837: the ground of this tile is new
-  changed(t){walls.version++;walls.changes.push([walls.version,t.x,t.z]);if(walls.changes.length>40)walls.changes.shift()},
+  changed(t){const k=tileKey(t.x/300,t.z/300),box=groundOf(t,walls.boxes.get(k));walls.boxes.set(k,box);walls.version++;walls.changes.push([walls.version,t.x,t.z,box]);if(walls.changes.length>40)walls.changes.shift()},
   // Whether houses may have changed along these legs since that version.
   stale(legs,since){
     if(since<0||since<walls.version-walls.changes.length)return true
@@ -373,16 +373,8 @@ export function city(root,plugins,warm=()=>()=>true){
     for(let f=-3;f<=ahead;f+=1.2)for(const s of [-.9,.9])if(hit(...at(f,side+s)))return false
     return true
   },along(legs){
-    let [minX,maxX,minZ,maxZ]=[Infinity,-Infinity,Infinity,-Infinity]
-    for(const {from,to,width} of legs)for(const [x,z] of [from,to]){
-      const r=width/2+4;minX=Math.min(minX,x-r);maxX=Math.max(maxX,x+r);minZ=Math.min(minZ,z-r);maxZ=Math.max(maxZ,z+r)
-    }
-    const near=[]
-    for(const t of tiles.values())for(const b of t.solids){
-      if(b.key)continue
-      if(b.line?b.minX>maxX||b.maxX<minX||b.minZ>maxZ||b.maxZ<minZ:Math.max(b.w,b.d)<1.5||b.x-b.w-b.d>maxX||b.x+b.w+b.d<minX||b.z-b.w-b.d>maxZ||b.z+b.w+b.d<minZ)continue
-      near.push(b)
-    }
+    const reach=reachOf(legs),near=[]
+    for(const t of tiles.values())for(const b of t.solids)if(inReach(b,reach))near.push(b)
     // B1735: a walker's way asks this for every half metre, among all the houses of its street.
     const find=cells(near,b=>{
       if(b.line)return [b.minX-.35,b.maxX+.35,b.minZ-.35,b.maxZ+.35]

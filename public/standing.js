@@ -10,10 +10,37 @@ export function serials(){
   const by=new Map(),at=(x,z)=>Math.round(x/300)*65536+Math.round(z/300)
   return {raise(x,z){const k=at(x,z);by.set(k,(by.get(k)||0)+1)},of:(x,z)=>by.get(at(x,z))||0}
 }
-// Whether one of the changes [version, x, z] (a tile's middle) after version `since` lies by one of a way's legs.
+// B1982: the box [min x, max x, min z, max z] in which a way along these legs asks for houses (city.js walls.along()).
+export function reachOf(legs){
+  let minX=Infinity,maxX=-Infinity,minZ=Infinity,maxZ=-Infinity
+  for(let i=0;i<legs.length;i++){
+    const {from,to,width}=legs[i],r=width/2+4
+    minX=Math.min(minX,from[0]-r,to[0]-r);maxX=Math.max(maxX,from[0]+r,to[0]+r);minZ=Math.min(minZ,from[1]-r,to[1]-r);maxZ=Math.max(maxZ,from[1]+r,to[1]+r)
+  }
+  return [minX,maxX,minZ,maxZ]
+}
+// Whether a house, fence or stall counts there: not what is small, nor doors. box: as above.
+export const inReach=(b,[minX,maxX,minZ,maxZ])=>!(b.key||(b.line?b.minX>maxX||b.maxX<minX||b.minZ>maxZ||b.maxZ<minZ:Math.max(b.w,b.d)<1.5||b.x-b.w-b.d>maxX||b.x+b.w+b.d<minX||b.z-b.w-b.d>maxZ||b.z+b.w+b.d<minZ))
+// The box round a tile's own ground and all of its houses, which may stand out over its edge; was: the one it had before.
+export function groundOf(t,was){
+  let [minX,maxX,minZ,maxZ]=was||[t.x-150,t.x+150,t.z-150,t.z+150]
+  for(const b of t.solids||[]){
+    if(b.key||!b.line&&Math.max(b.w,b.d)<1.5)continue
+    const r=b.w+b.d
+    if(b.line){minX=Math.min(minX,b.minX);maxX=Math.max(maxX,b.maxX);minZ=Math.min(minZ,b.minZ);maxZ=Math.max(maxZ,b.maxZ)}
+    else{minX=Math.min(minX,b.x-r);maxX=Math.max(maxX,b.x+r);minZ=Math.min(minZ,b.z-r);maxZ=Math.max(maxZ,b.z+r)}
+  }
+  return [minX,maxX,minZ,maxZ]
+}
+const apart=(a,b)=>a[0]>b[1]||a[1]<b[0]||a[2]>b[3]||a[3]<b[2]
+// Whether one of the changes [version, x, z] (a tile's middle) after version `since` lies by one of a way's legs. B1982: a
+// change with its groundOf() counts only where that meets the way: the houses of the next tile seldom stand by it, and to plan
+// all the ways round them again was the most a walker costs.
 export function changedBy(changes,since,legs){
+  let reach=null
   for(let i=changes.length-1;i>=0;i--){
     const c=changes[i];if(c[0]<=since)break // they come in order
+    if(c[3]&&apart(c[3],reach??=reachOf(legs)))continue
     for(let k=0;k<legs.length;k++){
       const a=legs[k].from,b=legs[k].to
       if(Math.abs(a[0]-c[1])<270&&Math.abs(a[1]-c[2])<270||Math.abs(b[0]-c[1])<270&&Math.abs(b[1]-c[2])<270)return true
