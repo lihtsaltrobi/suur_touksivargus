@@ -139,6 +139,7 @@ function* along(t,street,heightAt,stolen,fallen,walls,watched){
   // B1982: the streets' surface is laid by a tile worker meanwhile, and put up below (road-mesh.js).
   // B1451: the locomotive's stub is on its plinth, not on the ground.
   street.work=yield* laying(t,t.rails.filter(line=>!stub(line)),(x,z)=>!waterbed(t,x,z)&&!anyAt(t.solids,x,z,.4))
+  if(late())yield
   const surface=crossingsAt(t),sites=[],streets=yield* netOf(t),loops=rings(t.ways)
   let index=0,crowdHere=0,left=0
   const begun=()=>t.traffic.length+left // B1921: walkers left out on a slower tier count as well; B1982: and the cars in coming
@@ -165,17 +166,22 @@ function* along(t,street,heightAt,stolen,fallen,walls,watched){
   const ownTile=(x,z)=>Math.round(x/300)*300===t.x&&Math.round(z/300)*300===t.z
   const lit=t.signals=stopLines(streets,(x,z)=>Math.abs(x-t.x)<200&&Math.abs(z-t.z)<200)
   t.signals=lit.filter(s=>ownTile(s.x,s.z))
+  if(late())yield // B1982
   // B978: the tile's crossings (crossings-rules.js): lights of their own out on a street, run as a junction's; the
   // stop points of the zebras where traffic gives way to walkers (signals.js); the signs; the crossings walkers use.
   const crossings=crossingPlan(surface.zebras(),lit,ownTile,surface.under)
   t.signals.push(...crossings.lights)
+  if(late())yield
   settleLights([...lit,...crossings.lights],surface.under,crossings.walks) // B1767: the poles on free ground, one for each way in
   for(const s of t.signals)for(const arm of s.arms)for(const q of arm.points)q.y=terrain(t,q.x,q.z)+.08
+  if(late())yield
   part(t,'valgusfoorid',()=>lightArt(t.g,t.signals,(x,z)=>terrain(t,x,z))) // and the poles with their lamps
   t.yields=crossings.yields
   for(const y of t.yields)for(const q of y.points)q.y=terrain(t,q.x,q.z)+.08
+  if(late())yield
   // B2009: a zebra on a floor of a car park house has no sign: it would stand in the solid house.
   crossings.signs=crossings.signs.filter(q=>!t.solids.some(b=>b.line&&inside(b,q.x,q.z,.1)))
+  if(late())yield
   const zebraSigns=part(t,'ülekäigu märgid',()=>signArt(t.g,crossings.signs,(x,z)=>terrain(t,x,z)))||null
   t.crossWalks=crossings.walks
   yield

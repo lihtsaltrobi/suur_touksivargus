@@ -71,12 +71,13 @@ export const kit={gather:null,fold:0}
 export function batch(g,cell,ground,most){return finish(batching(g,cell,ground,most))}
 // B1837: the same as steps of the tile build (build-steps.js), for a whole tile's things, which are not shown yet.
 export function* batching(g,cell=0,ground=null,most){
-  g.updateWorldMatrix(true,true)
+  g.updateWorldMatrix(true,false)
+  for(const o of g.children){if(late())yield;o.updateWorldMatrix(false,true)} // B1982: with a pause
   // B1350: the 300 m city tiles are centred on multiples of 300. Centre
   // the 100 m cells too, so both tile edges are cuts instead of half cells.
   const half=cell/2
   const inv=g.matrixWorld.clone().invert(),bins=new Map(),models=[],pieces=[],clear=[]
-  g.traverse(o=>{
+  const sort=o=>{
     if(o.userData.street){models.push(o);return}
     if(o.userData.kit)pieces.push(o)
     if(!o.isMesh||o.isInstancedMesh||![boxGeo,ballGeo,tube,cone,litGeo].includes(o.geometry))return
@@ -86,7 +87,8 @@ export function* batching(g,cell=0,ground=null,most){
     const cells=bins.get(o.geometry),key=i+','+j
     if(!cells.has(key))cells.set(key,{i,j,n:0,list:[]})
     const c=cells.get(key);c.n++;c.list.push(o)
-  })
+  }
+  sort(g);for(const o of g.children){if(late())yield;o.traverse(sort)}
   // A shape with few parts left goes along into the models' mesh instead of a draw of its own; not a lit one, nor what
   // somebody looks up in its instances (a petrol pump: a thing without meshes).
   const along=most=>{

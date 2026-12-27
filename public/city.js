@@ -19,7 +19,7 @@ import {prepare,underDeck,followStreets,nearest} from './grades.js'
 import {railBridges} from './rail-bridge.js'
 import {splitSkybridge} from './skybridge-rules.js'
 import {skybridge} from './skybridge.js'
-import {waterBridges} from './water-bridges.js'
+import {bridging} from './water-bridges.js'
 import {roadDecks} from './road-deck.js'
 import {pistes,trails} from './slopes.js'
 import {scenery as hills,wants as byHills,ready as hillsReady} from './ski-hills.js'
@@ -45,7 +45,7 @@ import {dress,houseData,layHouses,hangHouses,sendable} from './house-job-rules.j
 import {kinds,inOldTown,oldTile,unpack,lift} from './oldtown-rules.js'
 import * as model from './citymodel.js'
 import {unpack as unpackStreet} from './rounds.js'
-import {station as fuelStation,site,covers,show} from './fuel.js'
+import {stationing as fuelStation,site,covers,show} from './fuel.js'
 import {yards} from './fuel-yard.js'
 import {homeOf} from './depot-rules.js' // B1790
 import {onYard} from './fuel-yard-rules.js'
@@ -99,10 +99,10 @@ import {floors} from './clearings.js'
 import {nearArch,roads} from './road-art.js'
 import {officeSteps} from './office-lot.js'
 import {carParks} from './car-parks.js'
-import {join,nextDoor,part as apart} from './next-door.js' // B2009
+import {join,besides,part as apart} from './next-door.js' // B2009
 import {openHouse} from './parking-house-rules.js'
 import {ownShelter} from './stop-spots.js'
-import {streetAtms} from './street-atms.js' // B1909
+import {standingAtms} from './street-atms.js' // B1909
 import {bank as stoneBank} from './boulders.js' // B2006
 import {stony} from './boulders-rules.js'
 import {stood} from './parked-hours.js'
@@ -508,14 +508,17 @@ export function city(root,plugins,warm=()=>()=>true){
     ground.receiveShadow=true;ground.position.set(t.x,0,t.z);ground.userData.own=true;t.g.add(ground)
     ground.renderOrder=1 // B1385: after the houses in front of it, so hidden ground costs nothing
     t.ground=ground.material;t.groundMesh=ground
+    if(late())yield // B1982
     paintGround(t)
+    if(late())yield
     t.names=t.labels.filter(r=>r.length===4)
     t.addresses=t.labels.filter(r=>r.length===6)
     dress(t.kits,t)
     t.plates=[];t.numbered=[];t.openParks=[]
     const fitted=model.attach(t,G.quality) // B1534: only the visible bridge details change
     if(!t.painting?.sea)bay(t) // B1728: else once its shore comes with the ground's paint (painted())
-    part(t,'veesillad',()=>waterBridges(t,fitted)) // B1500: a deck and railings for a bridge over water
+    if(late())yield
+    yield* steps(t,'veesillad',bridging(t,fitted)) // B1500: a deck and railings for a bridge over water
     yield
     part(t,'perroon',()=>platform(t,solid))
     yield
@@ -560,10 +563,10 @@ export function city(root,plugins,warm=()=>()=>true){
     yield
     yield* steps(t,'poefassaadid',storefronts(t,solid,inside)) // B909, after the footprints it may hang a front on
     // Each station is drawn by the tile that holds its centre, unless a tall building stands there.
-    for(const f of t.fuel)if(Math.round(f[0]/300)*300===t.x&&Math.round(f[1]/300)*300===t.z&&!anyAt(t.solids,f[0],f[1],2))part(t,'tankla',()=>fuelStation(t,f,solid,burned,clock),{x:f[0],z:f[1]})
+    for(const f of t.fuel)if(Math.round(f[0]/300)*300===t.x&&Math.round(f[1]/300)*300===t.z&&!anyAt(t.solids,f[0],f[1],2))yield* steps(t,'tankla',fuelStation(t,f,solid,burned,clock),{where:{x:f[0],z:f[1]}})
     yield
-    if(t.atms?.length){part(t,'pangaautomaadid',()=>streetAtms(t));yield} // B1909: after what has walls, before the cars and the street's things, which make room
-    const beside=part(t,'naaberruutude majad',()=>nextDoor(t,mergeBlocks,dropped))||[];yield // B2009: so that no car or post stands in a house of the next tile
+    if(t.atms?.length){yield* steps(t,'pangaautomaadid',standingAtms(t));yield} // B1909: after what has walls, before the cars and the street's things, which make room
+    const beside=(yield* steps(t,'naaberruutude majad',besides(t,mergeBlocks,dropped)))||[];yield // B2009: so that no car or post stands in a house of the next tile
     join(t,beside);yield* steps(t,'parklad',carParks(t));apart(t) // B959, B1443
     yield
     if(t.yards){part(t,'tanklate õued',()=>yards(t));yield} // B1774

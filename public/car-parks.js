@@ -1,7 +1,7 @@
 // B959, B1443: the car parks of a tile. The asphalt and the lines are laid with the streets (streets.js lot());
 // the cars are light shapes that become real beside the player (parked-cars.js, parked-real.js).
 // B1538: kerbstones round them, and a kerbed strip with a low hedge between rows that stand nose to nose.
-import {outlines,rowsOf,places,parkedBeside,islands,hedges,rims,strip,rankOf,colorsOf} from './car-parks-rules.js'
+import {outlines,rowsOf,places,parkedBeside,islands,hedges,rimming,strip,rankOf,colorsOf} from './car-parks-rules.js'
 import {exoticPlace} from './car-mix-rules.js' // B1884
 import {standing,leaning,park} from './parked-cars.js'
 import {useAt} from './parked-hours-rules.js'
@@ -30,6 +30,7 @@ const granite=0xa8a7a2,mulch=0x4f4132,leaves=0x3b7031
 // Built after the houses and before the streets, so that trees and lamps keep off the places.
 export function* carParks(t){
   const floors=parkingHouses(t)
+  if(late())yield
   const built=(x,z)=>Math.hypot(x,z)<40&&grounds(...along(x,z))||kept(t,x,z)&&!onLandmark(t.marks||[],x,z)
   t.lots=[];t.lotTrees=[]
   // B2009: in an open car park a car stands under the storeys (parkHouse), clear of the posts.
@@ -40,6 +41,7 @@ export function* carParks(t){
   // B2009: the floor of an open car park, also the part of one that reaches in from the next tile: each lays its own half.
   for(const b of t.solids)if(b.beyond&&b.parkHouse)floors.push(b.line)
   for(const ring of floors)if(!rings.some(r=>within([...r,r[0]],...middle(ring))))t.lots.push({ring:ring.slice(0,-1)})
+  if(late())yield
   layDepots(t) // B1790
   // B1758: the asphalt and the lines under the columns of Toompuiestee 35; its cars are the tile's rides (office-lot.js).
   if(!t.x&&!t.z){
@@ -52,6 +54,7 @@ export function* carParks(t){
     yield
     const ps=places(r),mid=ps[r.n>>1],use=useAt(t.addresses,mid.x,mid.z);let any=false,prev=null
     for(const q of ps){
+      if(late())yield
       const before=prev;prev=null
       if(onYard(t.yards,q.x,q.z)||kept(t,q.x,q.z)||built(q.x,q.z)||covered(q.x,q.z,2)||waterbed(t,q.x,q.z))continue
       any=true;clear.push([q.x,q.z,2.2])
@@ -73,7 +76,7 @@ export function* carParks(t){
   for(const ring of rings){
     yield
     const blocks=[]
-    for(const k of rims(ring,ways,rings.filter(o=>o!==ring))){
+    for(const k of yield* rimming(ring,ways,rings.filter(o=>o!==ring))){
       if(late())yield
       if(open(k.x,k.z,0))blocks.push([k.x,k.z,terrain(t,k.x,k.z)-.04,.14,.2,k.len+.02,k.a,granite,.8])
     }

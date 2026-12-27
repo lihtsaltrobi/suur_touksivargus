@@ -49,6 +49,7 @@ export function* houseSigns(t){
   const doors=[]
   for(const p of t.places||[]){
     if(!Number.isFinite(p.x))continue
+    if(late())yield
     const d=p.door?{x:p.door[0],z:p.door[1]}:frontageFor(p,t.solids,(b,x,z,r)=>b.line?within(b.line,x,z):Math.hypot(b.x-x,b.z-z)<r)
     if(d)doors.push([d.x,d.z,2])
   }

@@ -3,6 +3,7 @@
 // place, the way the cars point in tenths of a degree, how many, centimetres from one to the next, and 1 when they
 // stand nose to tail instead of side by side. Pure rules, so node tests check them.
 import {bodywork,paints as bodyPaints} from './traffic.js'
+import {late,finish} from './build-steps.js'
 import {unlike,askew} from './repeat-rules.js'
 import {fullest} from './parked-hours-rules.js'
 const paints=[0xd9d9d4,0x2b2f36,0x8a1f24,0x3d5a80,0x9aa0a6,0xf2f2ee,0x1f4d3a,0x6b6f75]
@@ -132,7 +133,9 @@ function by(line,x,z,m){
 // B1538: the kerbstones round a car park's outline in pieces of at most `step` metres, {x,z} the middle, a the angle
 // of the way it runs, len: none where a way ({line,width}) comes within a metre of its carriageway or path (the
 // entrances, and the streets with kerbs of their own) and none between two car parks that meet.
-export function rims(ring,ways=[],others=[],step=4){
+export const rims=(...a)=>finish(rimming(...a))
+// B1982: a side of the ring at a time, for the tile build (car-parks.js).
+export function* rimming(ring,ways=[],others=[],step=4){
   const r=ring[0][0]===ring.at(-1)[0]&&ring[0][1]===ring.at(-1)[1]?ring:[...ring,ring[0]],out=[],lots=[r,...others]
   // B1669: only the ways whose box comes within reach of the ring are measured, and each point only against the
   // ways whose box it is in. A tile has hundreds of ways and a car park a few dozen kerb points.
@@ -146,8 +149,10 @@ export function rims(ring,ways=[],others=[],step=4){
     if(a-m<=rb&&b+m>=ra&&c-m<=rd&&d+m>=rc)near.push({w,f:[a-m,b+m,c-m,d+m]})
   }
   const open=(x,z)=>{for(let k=0;k<near.length;k++){const {w,f}=near[k];if(x>=f[0]&&x<=f[1]&&z>=f[2]&&z<=f[3]&&by(w.line,x,z,w.width/2+1))return false}return true}
-  for(let i=1;i<r.length;i++){
-    const [x0,z0]=r[i-1],[x1,z1]=r[i],len=Math.hypot(x1-x0,z1-z0);if(len<.3)continue
+  for(let i=1;i<r.length;i++){if(late())yield;side(i)}
+  return out
+  function side(i){
+    const [x0,z0]=r[i-1],[x1,z1]=r[i],len=Math.hypot(x1-x0,z1-z0);if(len<.3)return
     const ux=(x1-x0)/len,uz=(z1-z0)/len,n=Math.ceil(len/step),each=len/n
     let was=open(x0,z0) // each piece's start is the last one's end
     for(let k=0;k<n;k++){
@@ -158,5 +163,4 @@ export function rims(ring,ways=[],others=[],step=4){
       out.push({x,z,a:Math.atan2(ux,uz),len:each})
     }
   }
-  return out
 }

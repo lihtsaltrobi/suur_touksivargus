@@ -16,6 +16,7 @@ import {covered} from './balta.js'
 import {kept} from './clearings.js'
 import {place,shaft,modelled} from './street-model.js' // B1825
 import {anyAt,anyNear} from './shapes.js'
+import {late} from './build-steps.js'
 
 // B1716: a post whose spot is taken moves to the nearest free one (lampTries) instead of being left out, and the named
 // streets inside the towns have them: those of the noise maps' cities (way.noise) and where houses stand close.
@@ -57,11 +58,14 @@ export function* roadLamps(t,inside,distance){
     const beside=(w,x,z,a)=>{const u=Math.cos(a)*3,v=-Math.sin(a)*3;return distance(w.line,x+u,z+v,2)<2&&distance(w.line,x-u,z-v,2)<2}
     for(const due of posts){
       yield
-      const near=t.ways.filter(w=>w!==way&&w.width>=2&&distance(w.line,due.x,due.z,23)<23),walls=t.solids.filter(b=>close(b,due.x,due.z))
+      const near=t.ways.filter(w=>w!==way&&w.width>=2&&distance(w.line,due.x,due.z,23)<23)
+      if(late())yield
+      const walls=t.solids.filter(b=>close(b,due.x,due.z))
       let spot=null
       for(const side of [due.side,-due.side]){ // the other kerb, a divided street's middle strip too, when all of its own is taken
         if(side!==due.side)yield
         for(const [on,back,tight] of lampTries){
+          if(late())yield // B1982
           const d=due.along+on
           if(d<5||d>long-5||!free(spot=lampAt(way,d,side,back),near,walls,tight)){spot=null;continue}
           break
@@ -86,9 +90,11 @@ export function* roadLamps(t,inside,distance){
     yield
     const long=lengthOf(way.line)
     for(const due of posts){
+      if(late())yield
       const near=t.ways.filter(w=>w!==way&&w.width>=1.5&&distance(w.line,due.x,due.z,14)<14),walls=t.solids.filter(b=>close(b,due.x,due.z))
       let spot=null
       for(const on of [0,3,-3,6,-6]){
+        if(late())yield
         for(const side of [due.side,-due.side]){
           const d=due.along+on,l=d>2&&d<long-2?lampAt(way,d,side,.55):null
           if(!l||!own(l.x,l.z)||Math.hypot(l.x,l.z)<31)continue

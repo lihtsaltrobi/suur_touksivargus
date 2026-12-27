@@ -3,6 +3,7 @@ import {SIGN,ROOM,LAMP} from './lit-rules.js'
 import {bit,layout} from './fuel-rules.js'
 export {gap,bit,layout,overlaps,islandOf,site,covers} from './fuel-rules.js'
 import {fuelChains} from './parody-names.js'
+import {late,finish} from './build-steps.js'
 
 // Petrol stations from OSM amenity=fuel: a canopy over the pump islands, a shop and a price pylon. B1405: the
 // canopy and shop follow the mapped outlines where there are some, and each chain wears its made-up name
@@ -48,7 +49,9 @@ function island(g,burnt,main=0x17725c,trim=0xffc21a){
 // A chain's prices differ by a cent or two, so the pylons are worth comparing.
 const price=(chain,base)=>{let h=0;for(const ch of chain)h=(h*31+ch.charCodeAt(0))%97;return (base+(h%7-3)/100).toFixed(2).replace('.',',')}
 // Draw one station into tile t and register its solids and pump islands.
-export function station(t,row,solid,burned,now){
+export const station=(...a)=>finish(stationing(...a))
+// B1982: the canopy, the shop, the pylon and the islands a step each, for the tile build (city.js).
+export function* stationing(t,row,solid,burned,now){
   const [x,z,a,,flipped,look]=row,y=t.height(x,z),flags=look?.flags||0
   const {n,pumps,width,depth,shop,pylon,at,step}=layout(...row)
   const chain=chainOf(look),[bg,stripe,fg]=chain.look,main=hex(bg),trim=hex(stripe)
@@ -70,6 +73,7 @@ export function station(t,row,solid,burned,now){
   ;(t.covers??=[]).push(solid(x,z,width+.2,depth+.2,y+6.1,a)) // B1465: no rain at the pumps
   // A pool of light on the forecourt after dark (night.js).
   t.forecourts?.push({x,z,y,a,l:width+7,w:depth+7,roof:[width,depth]})
+  if(late())yield
   if(shop){
     // The shop: a low box with a glass front towards the pumps.
     const sy=t.height(shop.x,shop.z),s=group(t.g,shop.x,sy,shop.z,shop.a),h=shop.l*shop.w>150?4.2:3.6,{l,w}=shop
@@ -90,6 +94,7 @@ export function station(t,row,solid,burned,now){
     sign(s,chain.name,-l*.08,h+.1,w/2+.17,label(l*.6,.5),.5,bg,fg)
     if(flags&bit.allDay)sign(s,'24/7',l*.36,h+.1,w/2+.17,1.3,.5,'#111820','#ffcf3a')
     sign(s,'PESULA',dx,2.55,w/2+.07,1.5,.34,'#1d5fa8','#ffffff') // B891: E at the pumps washes the car
+    if(late())yield
     // Light falls out of the windows onto the forecourt.
     const c0=Math.cos(shop.a),s0=Math.sin(shop.a),fu=(from+to)/2,fv=w/2+2.4
     t.forecourts?.push({x:shop.x+fu*c0+fv*s0,z:shop.z-fu*s0+fv*c0,y:sy,a:shop.a,l:to-from+3,w:4.5})
@@ -110,6 +115,7 @@ export function station(t,row,solid,burned,now){
     box(k,0x2b3a44,0,1,0,.6,2,.5);box(k,main,0,2.1,0,.66,.3,.56)
     sign(k,'AUTOMAAT',0,1.6,.26,.56,.16,bg,fg)
   }
+  if(late())yield
   // The pylon: name panel, prices and the 24h badge, readable from both directions.
   const rows=[[chain.name,bg,fg],['95  '+price(chain.name,1.69),'#111820','#ffcf3a'],['D  '+price(chain.name,1.59),'#111820','#ffcf3a']]
   if(flags&bit.lpg)rows.push(['LPG  '+price(chain.name,.89),'#111820','#7fe0ff'])
@@ -122,6 +128,7 @@ export function station(t,row,solid,burned,now){
     sign(py,text,0,top-.35-i*.85,side*.17,1.7,.62,b,f).rotation.y=side>0?0:Math.PI
   })
   t.solids.push(solid(pylon.x,pylon.z,1.9,.4,py.position.y+top+.5,a))
+  if(late())yield
   // Air for the tyres at the front corner, an LPG dispenser past the last island, a high truck lane.
   if(flags&bit.air){
     const q=at(-width/2-1.2,depth/2+.6),o=group(t.g,q.x,t.height(q.x,q.z),q.z,a)
@@ -146,6 +153,7 @@ export function station(t,row,solid,burned,now){
   // show() can take them out. The burnt one waits hidden in the dynamic group, and so does an island that is
   // already burnt when the tile is built, which comes back by itself.
   for(const q of pumps){
+    if(late())yield
     const qy=t.height(q.x,q.z),down=burned.get(q.id)>now,pump={...q,y:qy,parts:[]}
     pump.fresh=group(group(down?t.dynamic:t.g,q.x,qy,q.z,a));island(pump.fresh,false,main,trim)
     pump.burnt=group(group(t.dynamic,q.x,qy,q.z,a));island(pump.burnt,true)
