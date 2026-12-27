@@ -166,11 +166,11 @@ const long3=[-3.6,0,3.6],short2=[-2.4,2.4] // where the van sized pieces stand a
 export function fleet(root,heightAt,wires,railAt=heightAt,tramAt=heightAt,ground=()=>0){
   const net={stops:[],routes:[]},live=[]
   fetch('/transit').then(r=>r.json()).then(d=>{net.stops=d.stops;net.routes=lines(d.routes);for(const i in d.busLanes||{}){const r=net.routes[i];if(r)r.lanes=d.busLanes[i].map(([a,b,s])=>[r.moved?.(a)??a,r.moved?.(b)??b,s])}}).catch(()=>{})
-  let near=[],seen=null,nextLook=0,now=0,guest=null,nextVisit=0,meX,meZ
+  let near=[],seen=null,nextLook=0,now=0,guest=null,nextVisit=0,meX,meZ,odd=false,made=0
   function make(r,dep){
     const body=bodyOf(r,dep),k=r.company?{...kinds[body],name:r.company}:kinds[body],g=group(root),parts=[] // B1404: the operator's name on the ticket
     for(let i=0;i<k.sections;i++)parts.push(k.build?k.build(g,r.ref,r.to,i):coach(g,body,r.ref,r.to,i===0,i===k.sections-1))
-    const v={id:vehicleId(r,dep),dep,kind:r.mode,body,made:models.count,r,k,g,parts,d:0,speed:0,wait:0,next:0,x:0,z:0,a:0,y:0,pieces:[]}
+    const v={id:vehicleId(r,dep),seat:made++,dep,kind:r.mode,body,made:models.count,r,k,g,parts,d:0,speed:0,wait:0,next:0,x:0,z:0,a:0,y:0,pieces:[]}
     if(r.mode===2)v.poles=poles(parts[0])
     live.push(v)
     return v
@@ -269,21 +269,15 @@ export function fleet(root,heightAt,wires,railAt=heightAt,tramAt=heightAt,ground
       v.wanted=now
       return v
     },
-    // B1982: the picture between two update()s (city.js carry()): those near the player and the one they ride in by the
-    // schedule, the others on as they went.
-    carry(px,pz,time){
-      const was=now;now=this.clock?.()??time
+    // halves (B1982, city.js drive()): half of them keep to the schedule in this picture and half in the next, going on as they
+    // went; those near the player and the one with riders in do in each.
+    update(px,pz,time,halves=false){
+      const was=now;now=this.clock?.()??time;meX=px;meZ=pz;odd=!odd
       const dt=Math.max(0,Math.min(.1,now-was))
-      for(const v of live){
-        if(v.rider||v===G.passenger||Math.abs(v.x-px)<60&&Math.abs(v.z-pz)<60)sync(v)
-        else if(v.go)for(const o of v.go)carry(o,dt)
-      }
-    },
-    update(px,pz,time){
-      now=this.clock?.()??time;meX=px;meZ=pz
       if(net.routes.length&&(now>=nextLook||now<nextLook-5)){nextLook=now+1;look(px,pz)}
       for(let i=live.length-1;i>=0;i--){
         const v=live[i]
+        if(halves&&v.go&&(v.seat&1)===+odd&&!v.rider&&v!==G.passenger&&!(Math.abs(v.x-px)<60&&Math.abs(v.z-pz)<60)){for(const o of v.go)carry(o,dt);continue}
         if(!sync(v)){dispose(v.g);live.splice(i,1);continue}
         for(const o of v.parts)(o.userData.doors||o.userData.train?.doors)?.distance?.(o.position.distanceTo(camera.position))
         renew(i)

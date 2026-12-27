@@ -217,12 +217,9 @@ share({witness:witnesses({w,town,net,toast,held:talk.held,reactions,walls:()=>G.
 runSetup()
 // The engine's own frame steps. Features register theirs with onFrame/onUi
 // (game.js) in their own module; the numbers give the order of the frame.
-// B1982: the tiles in every picture; the traffic decides in every second one where the pictures come slowly, and goes on
-// evenly in the one between.
+// B1982: the traffic apart from the tiles: half of it decides in each picture where they come slowly.
 onFrame(100,()=>{if(!w.game)town.update(p.x,p.z,viewNow()/1000,undefined,undefined,true)})
-const met=()=>[p,...w.others,...G.officers.map(o=>o.position),...cab.solid]
-onFrame(100.5,()=>{if(!w.game)town.drive(p.x,p.z,viewNow()/1000,met(),honk,turning())},{turn:true, // B1187: town cars' horns frighten animals too
-  between(){if(!w.game)town.carry(p.x,p.z,viewNow()/1000,met(),honk)}})
+onFrame(100.5,()=>{if(!w.game)town.drive(p.x,p.z,viewNow()/1000,[p,...w.others,...G.officers.map(o=>o.position),...cab.solid],honk,turning())},{split:true}) // B1187: town cars' horns frighten animals too
 onFrame(102,()=>{if(!w.game)makeDoors(town)}) // B1737: after the tiles' builder, whose budget it shares
 onFrame(175,()=>{help.tick(net.now())})
 onFrame(230,()=>{wreck.update(G.elapsed);acts.update(G.elapsed);G.action=null})

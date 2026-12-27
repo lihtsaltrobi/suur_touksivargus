@@ -34,7 +34,7 @@ const hooks={key:[],frame:[],ui:[],afterUi:[],event:[],prompt:[],setup:[],drawn:
 // B1372: where a hook was registered (file:line), read once so an error can name it.
 const where=()=>(new Error().stack||'').split('\n').find(l=>/\.m?js/.test(l)&&!/\/game\.js/.test(l))?.trim().replace(/^at\s+/,'').replace(/^.*\//,'').replace(/\)$/,'')||'?'
 // at: the registering file:line, also for named handlers, so tests can check the chain order (B1379).
-function add(list,order,fn,how){const at=where();list.push({turn:how?.turn||false,between:how?.between,side:list.length&1,left:false,owed:0,cost:0,order,fn,n:list.length,src:fn.name?fn.name+' '+at:at,at,fails:0,errors:0,quiet:0,off:false});list.sort((a,b)=>a.order-b.order||a.n-b.n)}
+function add(list,order,fn,how){const at=where();list.push({turn:how?.turn||false,split:how?.split||false,between:how?.between,side:list.length&1,left:false,owed:0,cost:0,order,fn,n:list.length,src:fn.name?fn.name+' '+at:at,at,fails:0,errors:0,quiet:0,off:false});list.sort((a,b)=>a.order-b.order||a.n-b.n)}
 // onKey(order, e=>stop): keydown chain; return true to stop it.
 export const onKey=(order,fn)=>add(hooks.key,order,fn)
 // onFrame(order, dt=>{}): every animation frame. B1982: {turn:true} (or a function that says
@@ -79,17 +79,20 @@ function each(list,a){
 }
 // B1982: the hooks of a frame, those with a turn only in theirs. What a hook has not been told of yet is owed to it.
 const taking=judge(),beat={n:0,on:false,forced:null,saves:0,timing:0,step:0,took:[0,0]}
+const cost=(h,t)=>{const took=Math.min(8,performance.now()-t);h.cost+=(took-h.cost)*(h.cost?.15:1)}
 function frames(dt){
   const list=hooks.frame,on=beat.on,side=beat.n&1,timed=beat.timing>0
   for(let i=0;i<list.length;i++)try{
     for(;i<list.length;i++){
       const h=list[i];if(h.off)continue
-      if(!h.turn)h.fn(dt)
+      if(!h.turn){
+        if(timed&&h.split){const t=performance.now();h.fn(dt);cost(h,t)}else h.fn(dt)
+      }
       else{
         h.owed+=dt
         if(on&&h.side!==side&&!h.left&&(h.turn===true||h.turn())){h.left=true;h.between?.(dt);continue} // left: never two in a row, whichever side it is given
         const all=h.owed;h.owed=0;h.left=false
-        if(timed){const t=performance.now();h.fn(all);const took=Math.min(8,performance.now()-t);h.cost+=(took-h.cost)*(h.cost?.15:1)}
+        if(timed){const t=performance.now();h.fn(all);cost(h,t)}
         else h.fn(all)
       }
       if(h.fails)h.fails=0
@@ -107,11 +110,11 @@ function deal(dt){
   beat.timing=Math.max(0,TIMED-k)
   if(k!==TIMED)return
   const list=hooks.frame.filter(h=>h.turn&&!h.off),takes=list.map(h=>h.cost)
-  sides(takes).forEach((s,i)=>{list[i].side=s});beat.saves=takes.reduce((a,b)=>a+b,0)/2
+  sides(takes).forEach((s,i)=>{list[i].side=s});beat.saves=takes.reduce((a,b)=>a+b,0)/2+hooks.frame.reduce((a,h)=>a+(h.split&&!h.off?h.cost:0),0)
 }
 export const turning=()=>beat.on // whether they do now
 testApi({turns:{get on(){return beat.on},get pace(){return taking.pace},get saves(){return beat.saves},get took(){return beat.took},force(on){beat.forced=on??null},
-  list:()=>hooks.frame.filter(h=>h.turn).map(({at,order,side,cost})=>({at,order,side,cost}))}})
+  list:()=>hooks.frame.filter(h=>h.turn||h.split).map(({at,order,side,cost})=>({at,order,side,cost}))}})
 testApi({hooks:{get failed(){return health.failed},get disabled(){return health.disabled},
   chain:kind=>hooks[kind].map(({order,at,fn})=>({order,at,fn}))}})
 export const runKey=e=>{G.promptAt=0;return chain(hooks.key,e)}

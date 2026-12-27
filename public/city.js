@@ -748,7 +748,7 @@ export function city(root,plugins,warm=()=>()=>true){
   // Burned pump islands, by id, with the time they are back in service.
   const burned=new Map()
   let clock=0,forgot=NaN
-  const traffic=turns((t,e)=>fault(t,'liikleja',e)),about={walkers:[],cars:[]},here=[about];let boxes=[] // B1674
+  const traffic=turns((t,e)=>fault(t,'liikleja',e)),about={walkers:[],cars:[]},here=[about] // B1674
   const pumps=id=>[...tiles.values()].flatMap(t=>t.pumps).filter(q=>q.id===id)
   // Whether a trolley wire runs within r metres of a point.
   const wires=(x,z,r)=>(current(x,z)?.details||[]).some(([kind,a,b,u,v])=>kind==='wire'&&distance([[a,b],[u,v]],x,z)<r)
@@ -844,26 +844,21 @@ export function city(root,plugins,warm=()=>()=>true){
       }
       if(!tilesOnly)own.drive(x,z,time,players,horn)
     },
-    // The traffic, the walkers, the buses and the lights at `time`. halves: it is asked in every second picture (B1982).
+    // The traffic, the walkers, the buses and the lights at `time`. halves: half of the traffic and of the buses decide in this
+    // picture and half in the next (B1982, traffic-turns.js); where everybody is now they all see in each.
     drive(x,z,time,players=[],horn,halves=false){
       walls.left=performance.now()<calm?4:1
       trafficObstacles(obstacles,carPool,players,here) // B1982: who was on the map after the last frame's moves, not all of the tiles' again
       // Buses and trams first, so traffic makes room for where they are this frame (B1001).
-      transit.update(x,z,time)
+      transit.update(x,z,time,halves)
       for(const v of transit.live)v.g.visible=!!v.rider||!!current(v.x,v.z)?.built // B1879: no bus before its street
       transit.block(obstacles)
       for(const f of movers)obstacles.push(...f()) // B1391: what features want the traffic to wait for
-      boxes=transit.boxes()
+      const boxes=transit.boxes()
       throngs(tiles.values(),time,x,z) // B1475: which street walkers are out now
       jams(tiles,time,x,z,obstacles,watched,boxes,here) // B1192: the red lights' stop lines, and which cars are out now; B1190: a siren's claim in boxes
-      traffic.next(halves?pace*2:pace,about,halves,time);for(const t of tiles.values())traffic.run(t,time,x,z,obstacles,horn,boxes,players,about)
-      if(!halves)obstacles.length=0
-    },
-    // B1982: the picture between two drive()s: what moves goes on as it went, and who is near steps by what they knew then.
-    carry(x,z,time,players=[],horn){
-      transit.carry(x,z,time)
-      about.walkers.length=about.cars.length=0
-      for(const t of tiles.values())traffic.carry(t,time,x,z,obstacles,horn,boxes,players,about)
+      traffic.next(pace,about,halves,time);for(const t of tiles.values())traffic.run(t,time,x,z,obstacles,horn,boxes,players,about)
+      obstacles.length=0
     }}
   return own
 }

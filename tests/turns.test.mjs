@@ -5,6 +5,8 @@ import assert from 'node:assert/strict'
 import {onFrame,runFrame,runSome,testObject,turning} from '../public/game.js'
 import {judge,sides,EVERY} from '../public/turn-rules.js'
 import {turns,note,carry,NEAR} from '../public/traffic-turns.js'
+import {trafficObstacles,clearance,ahead} from '../public/spacing.js'
+import {follow} from '../public/jams-rules.js'
 
 const ran=[],told={a:0,b:0,c:0,d:0},hook=k=>dt=>{ran.push(k);told[k]+=dt},half=[]
 onFrame(1,hook('a'),{turn:true});onFrame(2,hook('b'));onFrame(3,hook('c'),{turn:true});onFrame(4,hook('d'),{turn:true,between:dt=>{ran.push('-');half.push(dt)}})
@@ -57,7 +59,7 @@ test('a car driven in every second picture goes as evenly as one driven in each;
   let last=null
   for(let n=0;n<240;n++){
     const t=n/60
-    if(n%2)about.cars.length=0,run.carry(tile,t,900,900,[],null,[],[],about);else{run.next(33,about,true,t);run.run(tile,t,900,900,[],null,[],[],about)}
+    run.next(33,about,true,t);run.run(tile,t,900,900,[],null,[],[],about)
     assert.equal(about.cars.length,1)
     if(n>4){
       assert.ok(Math.abs(actor.position.x-way(t))<.006,n+': '+(actor.position.x-way(t)))
@@ -69,18 +71,55 @@ test('a car driven in every second picture goes as evenly as one driven in each;
   note(o,10);actor.position.x+=500;note(o,10.03);const x=actor.position.x;carry(o,.017);assert.equal(actor.position.x,x)
   note(o,10.06,false);carry(o,.017);assert.equal(actor.position.x,x)
 })
-test('people near the player step in every picture, the others in every second, those who rest as before',()=>{
+test('people near the player step in every picture, the others in every second, turn about, those who rest as before',()=>{
   let now=0
   const asked=[0,0,0,0],put=[body(NEAR-1,0),body(NEAR+9,0),body(5e5,0),body(80,0)];put[2].position.y=-60
   const list=put.map((actor,i)=>Object.assign(()=>{asked[i]++;if(i===2)return true;actor.position.z=now*1.2;if(i===3){actor.userData.unseen=true;return 2}},{seated:{actor,is:{hid:i===2},walks:true,seat:0}}))
   const tile={traffic:list},run=turns(e=>assert.fail(e)),about={walkers:[],cars:[]}
   for(let n=0;n<80;n++){
     const t=now=n/60
-    if(n%2){about.walkers.length=0;run.carry(tile,t,0,0,[],null,[],[],about)}else{run.next(33,about,true,t);run.run(tile,t,0,0,[],null,[],[],about)}
+    run.next(33,about,true,t);run.run(tile,t,0,0,[],null,[],[],about)
     assert.equal(about.walkers.length,3)
   }
-  assert.equal(asked[0],80);assert.equal(asked[1],40);assert.ok(asked[2]<=11&&asked[3]<=20,asked+'')
+  assert.equal(asked[0],80);assert.equal(asked[1],40);assert.ok(asked[2]<=21&&asked[3]<=40,asked+'')
   assert.ok(Math.abs(put[1].position.z-now*1.2)<1e-9)
   // Somebody new on the tile: all of them are asked.
-  tile.traffic.push(Object.assign(()=>{asked[1]+=100},{seated:{actor:body(200,0),is:{},walks:true,seat:0}}));run.carry(tile,80/60,0,0,[],null,[],[],about);assert.ok(asked[1]>100)
+  tile.traffic.push(Object.assign(()=>{asked[1]+=100},{seated:{actor:body(200,0),is:{},walks:true,seat:0}}));run.next(33,about,true,80/60);run.run(tile,80/60,0,0,[],null,[],[],about);assert.ok(asked[1]>100)
+})
+
+test('half of the cars decide in each picture, every car in every second, and none drives into another',()=>{
+  // A queue of ten that comes at 13 m/s up to a wall of a car standing across the street, and one crossing it: the very
+  // pieces road-art.js drives by (spacing.js clearance, jams-rules.js follow), 40 pictures a second, unevenly.
+  const drive=halves=>{
+    const cars=[],asks=[];let time=0,per=0,most=0,least=1e9,gapLeast=1e9,crossing=1e9
+    const add=(x,z,a,speed)=>{const actor=body(x,z,a),k=cars.length,c={actor,type:'Car',speed,seen:null};cars.push(c);asks.push(0)
+      const own={wait:0};let last=null,gone=0 // as in road-art.js: how far it has gone says where it is
+      c.step=Object.assign((t,_x,_z,obstacles)=>{
+        asks[k]++;per++
+        const dt=last===null?0:t-last;last=t
+        if(!c.speed&&k===0)return
+        const list=obstacles.filter(q=>Math.hypot(q.x-actor.position.x,q.z-actor.position.z)>.1),gap=clearance(actor.position,a,false,list),by=ahead.p
+        c.speed=follow(own,c.speed,dt,gap,by&&by.flow&&by.v||0,13);const d=Math.min(c.speed*dt,gap)
+        gone+=d;actor.position.x=x-Math.sin(a)*gone;actor.position.z=z-Math.cos(a)*gone
+      },{seated:{actor,is:c,walks:false,seat:k}});return c}
+    add(0,-150,0,0);for(let i=0;i<10;i++)add(0,i*24,0,13);add(-60,-70,-Math.PI/2,9)
+    const tile={traffic:cars.map(c=>c.step),cars,walkers:[]},run=turns((t,e)=>assert.fail(e)),out=[],pool=[],about={walkers:[],cars:[]}
+    for(let n=0;n<1600;n++){
+      time+=n%5?.022:.041;per=0
+      trafficObstacles(out,pool,[],[tile]);run.next(25,about,halves,time);run.run(tile,time,900,900,out,null,[],[],about)
+      if(n>4){most=Math.max(most,per);least=Math.min(least,per)}
+      for(let i=1;i<=10;i++)for(let j=0;j<i;j++)gapLeast=Math.min(gapLeast,Math.abs(cars[i].actor.position.z-cars[j].actor.position.z))
+      const w=cars[11].actor.position;for(let i=0;i<=10;i++){const q=cars[i].actor.position;crossing=Math.min(crossing,Math.max(Math.abs(q.x-w.x),Math.abs(q.z-w.z)))}
+    }
+    return {asks,most,least,gapLeast,crossing,at:cars.map(c=>c.actor.position.z)}
+  }
+  const whole=drive(false),half=drive(true)
+  assert.equal(whole.most,12);assert.equal(half.most,6);assert.equal(half.least,6);for(const n of half.asks)assert.ok(n>=800&&n<=802)
+  assert.ok(whole.gapLeast>4.6&&half.gapLeast>4.6,'bumpers keep apart: '+whole.gapLeast+' and '+half.gapLeast)
+  assert.ok(half.crossing>whole.crossing-.3,'the crossing one: '+whole.crossing+' and '+half.crossing)
+  assert.ok(Math.abs(whole.gapLeast-half.gapLeast)<.3);half.at.forEach((z,i)=>assert.ok(Math.abs(z-whole.at[i])<1.5,i+': '+z+' for '+whole.at[i]))
+})
+test('a hook that halves its own work runs in every picture',()=>{
+  let n=0,sum=0;onFrame(6,dt=>{n++;sum+=dt},{split:true});T.force(true);go(60,.25);assert.equal(n,60);assert.equal(sum,15)
+  assert.ok(T.list().some(h=>h.order===6&&h.cost>=0));T.force(false)
 })

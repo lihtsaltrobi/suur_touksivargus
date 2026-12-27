@@ -14,8 +14,8 @@ const beat={frame:0,turns:1}
 const seats={}
 export const seat=(kind='')=>seats[kind]=(seats[kind]??-1)+1
 export const myTurn=n=>(n+beat.frame)%beat.turns===0
-// B1982: where the town decides in every second picture only (game.js onFrame's turn), who moves is carried on in the picture
-// between by the way it went from its last two steps: a car changes its speed by a few centimetres a second in that time.
+// B1982: where a computer cannot hold sixty pictures (game.js turning()), half of the traffic decides in one picture and half in
+// the next; who does not decide is carried on by the way it went from its last two steps: a car changes its speed by a few centimetres a second in that time.
 // note(): after a step at `time` that moved it (go: {actor}); carry(): dt seconds further.
 export const NEAR=25 // metres: people and animals nearer than this step in every picture, legs and all
 const TAU=Math.PI*2,FAST=35*35
@@ -41,9 +41,10 @@ export function carry(o,dt){
   if(g.vx||g.vz){q.x+=g.vx*dt;q.y+=g.vy*dt;q.z+=g.vz*dt}
   if(g.va>.01||g.va<-.01)o.actor.rotation.y+=g.va*dt
 }
+const near=({position:q,userData},x,z)=>userData.unseen!==true&&Math.abs(q.x-x)<NEAR&&Math.abs(q.z-z)<NEAR
 // fault(t,e): a step that throws is told of once and never asked again (B1979): it stands still, the rest drive on.
 export function turns(fault){
-  const broken=new WeakSet();let faults=0,turn=0,half=false,clock=NaN
+  const broken=new WeakSet();let faults=0,turn=0,half=false,clock=NaN,since=0
   // Asks one step and keeps what it said.
   const ask=(t,i,step,time,x,z,obstacles,horn,boxes,players)=>{
     const {idle,seats,moved,looks,who}=t.rests
@@ -59,8 +60,11 @@ export function turns(fault){
   }
   return {
     // ms: how long a picture takes now. out: {walkers,cars}, the lists run() fills with who is on the map (below).
-    // halves: the town decides in every second picture: carry() is asked in those between. time: this one's.
-    next(ms=0,out,halves=false,time){half=halves;clock=time;turn=(turn+1)%RESTS;beat.frame++;beat.turns=ms>0?restTurns(ms,beat.turns):1;if(out)out.walkers.length=out.cars.length=0},
+    // halves: half of them decide in this picture, by their place in the tile, the other half in the next. time: this one's.
+    next(ms=0,out,halves=false,time){
+      since=Math.max(0,Math.min(.1,time-clock))||0;half=halves;clock=time
+      turn=(turn+1)%RESTS;beat.frame++;beat.turns=ms>0?restTurns(ms,beat.turns):1;if(out)out.walkers.length=out.cars.length=0
+    },
     // B1982: two thirds of those on the map are far off and out of the picture, and their steps were asked in every frame only
     // to answer that it is not their turn. Who said AFAR is left here, by what its step told when it moved: its seat, when that
     // was, and what the picture's own look at it (unseen.js) is written to. Asked at once when it comes into the picture.
@@ -75,29 +79,12 @@ export function turns(fault){
           const o=who[i];if(o&&out)(o.walks?out.walkers:out.cars).push(o.is)
           continue
         }
-        const step=list[i]
-        ask(t,i,step,time,x,z,obstacles,horn,boxes,players)
-        const o=step.seated
-        if(out&&o?.is&&onMap(o))(o.walks?out.walkers:out.cars).push(o.is)
-      }
-    },
-    // The picture between two of run()'s: everybody on the map goes on as they went. People and animals near the player, and
-    // whoever has not stepped since the turns began, step as ever; obstacles are those of the last run().
-    carry(t,time,x,z,obstacles,horn,boxes,players,out){
-      const list=t.traffic,r=t.rests,dt=Math.max(0,Math.min(.1,time-clock))
-      if(!r||r.of!==list.length)return this.run(t,time,x,z,obstacles,horn,boxes,players,out)
-      for(let i=0;i<list.length;i++){
-        const rest=r.idle[i]
-        if(rest===1)continue
-        if(rest===AFAR&&r.looks[i].unseen===true){const o=r.who[i];if(o&&out)(o.walks?out.walkers:out.cars).push(o.is);continue}
+        // Not its picture: it goes on as it went. People and animals near the player step in every one, legs and all, and
+        // who came into the picture, or has not stepped since the halves began, does so at once.
         const step=list[i],o=step.seated
-        if(!o)ask(t,i,step,time,x,z,obstacles,horn,boxes,players)
-        else{
-          const q=o.actor.position
-          if(!o.go||!(o.is&&!o.walks)&&o.actor.userData.unseen!==true&&Math.abs(q.x-x)<NEAR&&Math.abs(q.z-z)<NEAR)ask(t,i,step,time,x,z,obstacles,horn,boxes,players)
-          else carry(o,dt)
-          if(out&&o.is&&onMap(o))(o.walks?out.walkers:out.cars).push(o.is)
-        }
+        if(half&&rest===0&&((i^turn)&1)&&o?.go&&!(!(o.is&&!o.walks)&&near(o.actor,x,z)))carry(o,since)
+        else ask(t,i,step,time,x,z,obstacles,horn,boxes,players)
+        if(out&&o?.is&&onMap(o))(o.walks?out.walkers:out.cars).push(o.is)
       }
     }
   }
