@@ -31,3 +31,9 @@ export function sides(takes){
 }
 // How many pictures of every so many each one's time is taken in, for the above.
 export const TIMED=24,EVERY=900
+
+// Whether nobody of them is so near x, z that one would see them walk in every second picture only.
+export function apart(them,x,z,near=25){
+  for(const c of them)if(c){const q=c.at||c.s||c;if(Math.abs(q.x-x)<near&&Math.abs(q.z-z)<near)return false}
+  return true
+}

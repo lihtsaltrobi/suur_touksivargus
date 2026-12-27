@@ -172,7 +172,7 @@ onFrame(487,()=>{
   lift(root,floor(garden.x,garden.z))
   // Growth is saved now and then; actions save at once.
   if(performance.now()-saved>5000){saved=performance.now();if(owner!==undefined){load();save()}} // B1622: load first, the server's copy may be newer
-})
+},{turn:true})
 onPrompt(259,()=>{
   if(!free()||distance(garden)>14)return false
   const q=local()

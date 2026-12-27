@@ -604,7 +604,7 @@ onEvent(170,e=>{if(e.officerHit?.owner===net.id&&!w.game)hitOfficer(allOfficers(
 onFrame(400,dt=>police(dt))
 onFrame(410,dt=>tidyChases(dt))
 onFrame(430,()=>reportChase())
-onFrame(460,()=>showStations())
+onFrame(460,()=>showStations(),{turn:true})
 testApi({arrest,offend,watchers,armedPolice:{get shots(){return shots},get armed(){return !!w.armed}},
   // B1666: the officers on the ground, for a browser probe (a nested object keeps the getter live).
   police:{get patrol(){return patrol&&{id:patrol.car.id,sent:!!patrol.car.sent,x:patrol.car.actor.position.x,z:patrol.car.actor.position.z}},get squad(){return squadVan&&{x:squadVan.van.position.x,z:squadVan.van.position.z}},get parting(){return parting.map(l=>({id:l.id,x:l.o.position.x,y:l.o.position.y,z:l.o.position.z,a:l.o.rotation.y,trip:!!l.trip}))},get ghosts(){return ghosts.map(l=>({id:l.id.startsWith('van:')?'squad':l.id,x:l.o.position.x,y:l.o.position.y,z:l.o.position.z,a:l.o.rotation.y}))},get mirrors(){return [...chases].flatMap(([by,m])=>[...m.cars].map(([id,c])=>({by,id,x:c.o.position.x,y:c.o.position.y,z:c.o.position.z,a:c.o.rotation.y,twin:!!c.twin})))},get officers(){return G.officers.map(o=>({x:o.position.x,z:o.position.z,hp:o.userData.hp,knocked:!!o.userData.knock}))}}})

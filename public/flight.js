@@ -74,7 +74,7 @@ onFrame(488,()=>{
   if(kiosk&&kiosk.built===t?.built)return
   if(kiosk){dispose(kiosk.g);kiosk=null}
   if(t?.built)kiosk={built:t.built,g:build(t)}
-})
+},{turn:true})
 const mark={x:desk.x,z:desk.z,color:0x1fa37a,icon:'🎫',label:'Lennupiletid · igale poole'}
 onUi(468,()=>{if(!mapMarks.includes(mark))mapMarks.push(mark)})
 const free=()=>!f&&!w.game&&p.room==='city'&&!p.ride&&!p.seat&&!p.carry&&!G.passenger&&!G.heli&&!G.boat&&!G.rescue&&!(p.dead>0)

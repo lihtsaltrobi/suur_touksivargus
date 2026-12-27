@@ -97,5 +97,5 @@ onFrame(199.7,()=>{
     const full=over.has(q),on=full||q.is==='far'||q.was==='far',v=on&&!full?part(q,'far',now)??0:0
     if((q.farOn??true)!==on||(q.farV??0)!==v){show(q,on,v);q.farOn=on;q.farV=v}
   }
-})
+},{turn:true})
 testApi({standing:()=>[...town.tiles.values()].flatMap(t=>[...t.standing||[],...t.decked||[]]).map(({id,type,color,x,y,z,a,is})=>({id,type,color,x,y,z,a,is}))})

@@ -227,8 +227,9 @@ function frame(){
     if(s.fell){s.held+=dt;continue} // B1920
     if(s.last){
       // Waiting behind a car: the round's clock stops for it.
-      if(s.last.moving&&waits(s.last.x,s.last.z,s.last.heading))s.held+=dt
-    }
+      s.waits=s.last.moving&&waits(s.last.x,s.last.z,s.last.heading)
+      if(s.waits)s.held+=Math.min(dt,now-(s.went||0)) // not what between() has ridden already
+    }else s.waits=false
     const q=where(s.job.steps,now-s.job.t0-s.held,at)
     if(q.done){
       const from=s.last&&[s.last.x,s.last.z]
@@ -266,8 +267,22 @@ onSetup(()=>{
   riders.push(()=>slots.filter(s=>s.g.visible).map(s=>({id:'courier'+s.i,type:s.type,o:s.ride,pos:s.g.position,a:s.g.rotation.y,base:s.type==='Kick'?.94:1.06}))) // B1822
   town.movers.push(()=>movers) // B1615: the cars wait behind a courier or go round it
 })
+// B1982: in a picture between two of the frames above they only ride on, and those who wait stand (game.js onFrame).
+function between(){
+  movers.length=0
+  if(w.game||p.room!=='city')return
+  const now=net.now()/1000
+  for(const s of slots){
+    if(!s.job||s.order||s.fell||!s.last)continue
+    if(s.waits){movers.push(s.obstacle);continue}
+    const q=where(s.job.steps,now-s.job.t0-s.held,at)
+    if(q.done)continue
+    show(s,q.x,q.z,q.heading,q.moving?s.job.steps[q.step].speed:0,now)
+    Object.assign(s.last,{x:q.x,z:q.z,heading:q.heading,moving:q.moving});s.went=now
+  }
+}
 // After the riders of cycle.js (471).
-onFrame(472,frame)
+onFrame(472,frame,{turn:true,between})
 // B1822: the hands on the grips; B1765: once the bars have turned (parts.js, 473), or they were a frame behind.
 onFrame(475,()=>{
   for(const s of slots)if(s.fell)tilt(s)

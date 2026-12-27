@@ -3,6 +3,7 @@
 // (B1922), so everybody near sees the same person ask for the same thing, one player helps and the others see it taken.
 // The doing itself is in favours-play.js, which is loaded with its things (favours-art.js) when the first of them is
 // near; the server judges each step and pays (server/favours.mjs), so without one nobody asks.
+import {apart} from './turn-rules.js'
 import {group,sign,dispose} from './art.js'
 import {resident,poseResident} from './care-art.js'
 import {folk,isDown} from './folk.js'
@@ -234,7 +235,7 @@ onFrame(246.5,dt=>{
   }
   if(G.elapsed>=look){look=G.elapsed+.5;gather();empty=false}
   for(const c of cast.values())if(c)live(c,dt)
-})
+},{turn:()=>!own&&!wish&&apart(cast.values(),p.x,p.z)})
 function live(c,dt){
   const r=noteOf(c.k),{fig}=c
   if(own===c&&!mine(c.k)&&!r?.gone){ // struck down, or the connection was away too long

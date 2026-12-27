@@ -185,7 +185,7 @@ onFrame(248,()=>{
   const i=mapMarks.indexOf(marks.camp)
   if(state.on&&i<0)mapMarks.push(marks.camp)
   if(!state.on&&i>=0)mapMarks.splice(i,1)
-})
+},{turn:true})
 
 // ---- Frame work: draw what is near, keep the floors at ground height, run the compass leg.
 let ground=0,tick=0,seated

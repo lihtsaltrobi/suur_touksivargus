@@ -81,7 +81,7 @@ onFrame(510,()=>{
     box.copy(m.geometry.boundingBox).translate(m.position)
     m.visible=enabled&&box.distanceToPoint(here)<LITTER.fade.far
   }
-})
+},{turn:true})
 
 // A tile's litter, built with the rest of its street furniture (road-art.js); t.leafCells counts it by cell.
 export function* litter(t){

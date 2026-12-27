@@ -77,7 +77,7 @@ onFrame(483,()=>{
     const close=Math.hypot(camera.position.x-c.x,camera.position.z-c.z)<c.r+60
     if(c.near.visible!==close){c.near.visible=close;c.far.visible=!close}
   }
-})
+},{turn:true})
 const reach=3.2
 const near=()=>banks.find(b=>distance(b)<reach)||streetNear()
 // B1909: the nearest street machine in reach, in the tile one stands in or just over its seam.

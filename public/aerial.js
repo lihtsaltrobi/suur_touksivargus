@@ -53,5 +53,5 @@ onFrame(598,()=>{
   else if(town?.current(x,z))aerial.base=town.height(x,z)
   Object.assign(aerial.air,{x:a.density*stretch(weatherFog.far,scene.fog.far),y:AIR.start,z:AIR.scale,w:aerial.base})
   Object.assign(aerial.tone,{x:a.most,y:a.desat,z:AIR.gain,w:a.tint})
-})
+},{turn:true})
 testApi({aerial})

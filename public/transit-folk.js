@@ -1,6 +1,7 @@
 // B1638: people getting off and on the buses, trolleybuses, trams, coaches and regional trains near the player, and the
 // foot passengers of a ferry at its quay. Who walks where is in transit-folk-rules.js; a walker's look follows from its
 // seed, so every player sees the same person.
+import {apart} from './turn-rules.js'
 import {T,group,walkerSteps,dispose} from './art.js'
 import {begin} from './build-steps.js'
 import {stand} from './bystanders.js'
@@ -71,6 +72,6 @@ onFrame(342.6,()=>{
   if(crowd&&!on){dispose(crowd.g);crowd=making=null;list=[];return}
   if(crowd)draw(net.now()/1000)
   if(poles.size>4000)poles.clear()
-})
+},{turn:()=>apart(list,p.x,p.z)}) // B1982: near the player they walk in every picture
 testApi({transitFolk:{get list(){return list.map(({ship,...q})=>q)},get drawn(){return crowd?crowd.people.size:0},
   get standing(){return town?town.transit.live.filter(v=>v.state==="wait").map(v=>({id:v.id,kind:v.kind,x:v.x,z:v.z,a:v.a,wait:v.wait})):[]}}})

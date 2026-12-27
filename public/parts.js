@@ -97,15 +97,25 @@ function springs(s,dt){
   s.gaps={without:b.map((y,i)=>y-g[i]-ride),with:b.map((y,i)=>y+wheels[i].travel-g[i]-ride)}
 }
 // After the traffic and the players (470) have moved and the bodies lean (472), before the camera (500).
+// B1982: of the others in every second picture where the computer is slow (game.js onFrame), the player's own in each.
+let had=0 // of the dt, what the player's own has had already
+const whole=(v,dt,range)=>{
+  move(v.id,v,v.o,dt,range)
+  if(v.back&&v.back!==v.o)move(v.id+':back',v,v.back,dt,range,false)
+}
 onFrame(473,dt=>{
+  const own=dt-had;had=0
   bending(4) // B1732: the dented shapes in the making; a car met with new dents took 45 ms in one frame
   const range=detailRange(renderer.domElement.height,camera.fov)
   if(!w.game&&p.room==='city'&&dt>0)for(const v of driven()){
-    if(!v.o)continue
-    move(v.id,v,v.o,dt,range)
-    if(v.back&&v.back!==v.o)move(v.id+':back',v,v.back,dt,range,false)
+    if(v.o)whole(v,v.me?own:dt,range)
   }
   if(!w.game&&p.room==='city'&&dt>0)for(const list of riders)for(const v of list())move(v.id,v,v.o,dt,range)
   for(const [id,s] of states)if(s.frame!==G.elapsed){close(s);states.delete(id)}
-})
+},{turn:true,between(dt){
+  if(w.game||p.room!=='city'||!(dt>0)||!p.ride)return
+  const v=driven().find(v=>v.me)
+  if(!v?.o)return
+  had+=dt;whole(v,dt,detailRange(renderer.domElement.height,camera.fov))
+}})
 testApi({parts:{of:id=>{const s=states.get(id);return s?.mesh&&{v:s.v,turn:s.turn,wipe:s.wipe,arm:sweep(s.wipe),gaps:s.gaps,wheels:s.pieces.filter(q=>q.kind==='wheel').map(q=>({travel:q.travel,angle:q.angle,fast:!!q.fast,front:!!q.front})),wipers:s.pieces.filter(q=>q.kind==='wiper').length}},get count(){return states.size},ids:()=>[...states.keys()]}})

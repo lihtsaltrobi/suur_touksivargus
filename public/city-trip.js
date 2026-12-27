@@ -13,7 +13,7 @@ onSetup(()=>{
   if(w.taxi)w.taxi.router=trip
   testApi({trip})
 })
-onFrame(518,dt=>{trip.knit();wait+=dt;if(wait>.25){trip.update(wait);wait=0}})
+onFrame(518,dt=>{trip.knit();wait+=dt;if(wait>.25){trip.update(wait);wait=0}},{turn:true})
 // The last line of all: any job, call or chase is more urgent than the way.
 onFrame(307,()=>{if(!w.game&&!G.objective)G.objective=trip.status()})
 // + and - change the small map while walking or driving. The big map has its own.

@@ -35,5 +35,5 @@ onFrame(521,dt=>{
   const e=v.eye>0?exposure(v.eye,lightNow.room||(p.room&&p.room!=='city')?0:deep(lightNow.day)):1
   if(Math.abs(e-v.shown)>=.005||(e===1)!==(v.shown===1))v.shown=e
   lightNow.eye=gain(v.shown)
-})
+},{turn:true})
 testApi({exposure:v})

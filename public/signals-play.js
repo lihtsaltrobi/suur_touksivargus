@@ -49,5 +49,5 @@ onFrame(108,()=>{
   // A warp is no drive through.
   if(prev&&Math.hypot(cur.x-prev.x,cur.z-prev.z)<15)look(prev,cur,net.now()/1000)
   prev=cur
-})
+},{turn:true})
 testApi({signalsPlay:{red,officerAt(x,z){extra.length=0;if(x!=null)extra.push({x,y:p.y,z})},look}})

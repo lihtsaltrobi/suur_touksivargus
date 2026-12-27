@@ -103,6 +103,6 @@ onFrame(480,()=>{
     }
     b.mesh.position.y=(o.tag?.position.y??2.52)+.55
   }
-})
+},{turn:true})
 
 testApi({chat:{open,close,opened:()=>opened(),lines:()=>lines,bubbles}})

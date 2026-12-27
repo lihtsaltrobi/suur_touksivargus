@@ -130,7 +130,7 @@ onFrame(249,()=>{
     if(on&&i<0)mapMarks.push(m)
     if(!on&&i>=0)mapMarks.splice(i,1)
   }
-})
+},{turn:true})
 testApi({events:{
   open:()=>{if(!phoneApp.open)phoneApp.toggle();phoneApp.use('events')},
   ideas:()=>{showIdeas();return [...f.ideas.querySelectorAll('button')].map(b=>b.textContent)},

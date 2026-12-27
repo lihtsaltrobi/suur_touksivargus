@@ -10,5 +10,5 @@ onFrame(522,()=>{
   const a=amount(devicePixelRatio,renderer.getPixelRatio())
   if(a===sharpening.amount)return
   sharpening.amount=a;matrix.setAttribute('kernelMatrix',kernel(a));sharpening.filter=a>0?'url(#sharpen)':''
-})
+},{turn:true})
 testApi({sharpening})

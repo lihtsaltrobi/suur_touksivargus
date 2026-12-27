@@ -122,5 +122,5 @@ onFrame(506,dt=>{
   zenith.value.copy(skyNow.zenith).lerp(sky.value,.35)
   deep.value.copy(darkWater).multiplyScalar(.4+.6*day)
   mesh.visible=mesh.count>0
-})
+},{turn:true})
 testApi({puddles,wet:{get streets(){return wet.state.value.x},get sun(){return wet.state.value.y}}})

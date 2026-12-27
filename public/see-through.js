@@ -321,7 +321,7 @@ onFrame(600,dt=>{
     e.mat.opacity=e.mat.userData.base*opacity(e.k)
     if(e.inst){e.ghost.matrix.copy(e.src.matrixWorld);e.ghost.matrixWorldNeedsUpdate=true;touched(e.ghost)}
   }
-})
+},{turn:true})
 testApi({seeThrough:{
   get faded(){return entries.filter(e=>e.on).map(e=>({inst:e.inst,i:e.i,what:e.unit?.name||e.src.name||e.src.type,opacity:+e.mat.opacity.toFixed(3),k:+e.k.toFixed(3)}))},
   get looks(){return looked},set off(v){off=!!v},get off(){return off},

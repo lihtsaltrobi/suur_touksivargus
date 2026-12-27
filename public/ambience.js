@@ -95,6 +95,6 @@ onFrame(478,dt=>{
   bus.glass.frequency.setTargetAtTime(tone(cab,16000,700),t,.2);bus.gain.gain.setTargetAtTime(shade(cab,1,.4),t,.2)
   calls(step,h)
   bells()
-})
+},{turn:true})
 testApi({ambience:{state,get heard(){return bus?{hum:bus.beds.hum.value,crickets:bus.beds.crickets.value,waves:bus.beds.waves.value,gain:bus.gain.gain.value,glass:bus.glass.frequency.value,
   active:bus.active.filter(o=>o.end>bus.ctx.currentTime).map(o=>o.kind)}:null},hear:()=>hear(state)}})

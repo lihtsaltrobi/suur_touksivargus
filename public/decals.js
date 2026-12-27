@@ -63,7 +63,7 @@ onFrame(509,()=>{
     box.copy(m.geometry.boundingBox).translate(m.position)
     m.visible=enabled&&box.distanceToPoint(here)<FADE.far
   }
-})
+},{turn:true})
 
 // A mesh of quads: [{corners,normal,uv:[u0,v0,u1,v1],flip,color:[r,g,b,a]}].
 function mesh(t,quads,kind,name){

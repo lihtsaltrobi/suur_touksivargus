@@ -76,7 +76,7 @@ onFrame(520,safe(()=>{
   board.visible=!s.pole?.was // B1384: it hangs on the stop post
   const now=performance.now()
   if(now-drawn>=1000){drawn=now;paint(s,lines(s))}
-}))
+}),{turn:true})
 
 // The full list, E by the stop.
 const dialog=()=>document.getElementById('panel')

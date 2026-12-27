@@ -5,6 +5,7 @@
 // B1936: an Estonian pair tells one talk at a time, chosen as it begins (chats-talk.js choose: what the player has not
 // heard, for this place, hour and moment); every line also stands over its speaker as text, so a line without a clip,
 // or a game with the sound off, still has its joke.
+import {apart} from './turn-rules.js'
 import {T,group,walkerSteps,dispose} from './art.js'
 import {begin as stepped} from './build-steps.js'
 import {stand} from './bystanders.js' // B1528
@@ -301,6 +302,9 @@ function talk(t){
 }
 
 let lookAt=0 // B1837: who should stand where is asked five times a second; one being made goes on every frame
+// Where the two are and how they stand. B1982: near the player in every picture, all the rest of it in every second where the
+// computer is slow (game.js onFrame).
+function act(id,pair,t,city){if(pair.hit)after(id,pair,t);else{meet(pair,t,city);pose(pair,t)}}
 onFrame(343,()=>{
   const t=now(),city=p.room==='city',ms=performance.now()
   if(making)stepped()
@@ -317,10 +321,13 @@ onFrame(343,()=>{
     else if(!keep.has(id)&&!pair.hit&&!chatStays(pair.s.seed,weather.mood)&&offView(weather.view,pair.s.x,pair.s.z))drop(id,pair)
   }
   for(const [id,pair] of [...built])if(!city||Math.hypot(pair.s.x-p.x,pair.s.z-p.z)>gone)drop(id,pair)
-  for(const [id,pair] of [...built]){if(pair.hit){after(id,pair,t);continue}meet(pair,t,city);pose(pair,t);if((pair.s.lang==='lv'||pair.s.lang==='fi')&&city&&pair.life.together)chatter(pair,t)}
+  for(const [id,pair] of [...built]){act(id,pair,t,city);if(!pair.hit&&(pair.s.lang==='lv'||pair.s.lang==='fi')&&city&&pair.life.together)chatter(pair,t)}
   talk(t)
   placeBubbles(lettered)
-})
+},{turn:true,between(){
+  if(built.size)for(const [id,pair] of [...built])if(!apart([pair],p.x,p.z))act(id,pair,now(),p.room==='city')
+  placeBubbles(lettered)
+}})
 testApi({chats:{get pairs(){return [...built.values()].map(q=>({x:q.s.x,z:q.s.z,dx:q.s.dx,dz:q.s.dz,road:q.s.road,lang:q.s.lang,talker:talker(q.s.seed,now()),
     people:q.people.map(({actor,local})=>({x:actor.position.x,z:actor.position.z,a:actor.rotation.y,down:!!local.down,seen:actor.visible})),hit:!!q.hit}))},
   hit:(i=0,k=0,kind='shot')=>{const q=[...built.values()][i];q?.people[k].local.hit(kind,p);return !!q}, // B1583

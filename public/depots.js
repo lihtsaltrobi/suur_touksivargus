@@ -78,5 +78,5 @@ onFrame(487.9,()=>{
     if(b&&(!q||hidden({...q.b,y:floor(b.x,b.z)},q.kind)))out.delete(k)
     if(q)put(q,!placeOut(q.b))
   }
-})
+},{turn:true})
 testApi({depots:{get homes(){return homes},get parked(){return [...stood.values()].flatMap(s=>s.list).map(q=>({x:q.b.x,z:q.b.z,a:q.b.a,on:q.on}))},placeOut}})

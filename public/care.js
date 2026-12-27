@@ -4,6 +4,7 @@
 // B1922: the same residents for every player near by. Each 100 m square of the streets has one for five minutes at a time,
 // or nobody, by the shared clock and the square's seed; shared-people.js keeps who helps whom. One player helps, the others
 // see them walk along, ride on the back or stand up again after a fall, and are told that they are taken.
+import {apart} from './turn-rules.js'
 import {group,sign,orb,dispose} from './art.js'
 import {resident,poseResident} from './care-art.js'
 import {animal} from './animals.js'
@@ -166,7 +167,7 @@ onFrame(246,dt=>{
   }
   if(G.elapsed>=look){look=G.elapsed+.5;gather()}
   for(const c of cast.values())if(c)live(c,dt)
-})
+},{turn:()=>!own&&apart(cast.values(),p.x,p.z)})
 function live(c,dt){
   const r=noteOf(c.k),fig=c.fig,was={...c.at}
   if(own===c&&!mine(c.k)&&!r?.gone){ // struck down, or the connection was away too long

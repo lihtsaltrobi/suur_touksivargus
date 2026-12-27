@@ -92,7 +92,7 @@ onFrame(488,()=>{
   root??=freeze(build()) // B1703: the field and the shed stay put
   root.visible=distance(field)<300
   lift(root,floor(field.x,field.z))
-})
+},{turn:true})
 onPrompt(258.5,()=>{
   if(!free()||distance(field)>16)return false
   load()

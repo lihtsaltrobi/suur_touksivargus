@@ -86,7 +86,7 @@ onFrame(176,dt=>{
   if(on)chosenWeather.kind=wx.kind
   chosenWeather.mix=Math.max(0,Math.min(1,chosenWeather.mix+(on?1:-1)*Math.min(dt,.5)/blend))
   if(!on&&chosenWeather.mix<=0)chosenWeather.kind=null
-})
+},{turn:true})
 
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
 const panel=()=>document.getElementById('panel')
@@ -142,7 +142,7 @@ onFrame(484,()=>{
     g.visible=show
     if(show)lift(g,floor(s.x,s.z))
   })
-})
+},{turn:true})
 const near=()=>stations.find(s=>distance(s)<reach)
 onPrompt(153.5,()=>{
   if(w.game||p.ride||p.seat||p.carry)return

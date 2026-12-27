@@ -103,5 +103,5 @@ onFrame(479,dt=>{
   const wall=slapStep(bus.wall,s.slap),moved=wall!==bus.wall&&wall>0,on=t+(moved?.3:0);bus.wall=wall
   if(moved){bus.answer.gain.setTargetAtTime(0,t,.05);bus.back.gain.setTargetAtTime(0,t,.05);bus.slap.delayTime.setValueAtTime(wall,t+.29)}
   bus.answer.gain.setTargetAtTime(wall?s.echo:0,on,.1);bus.back.gain.setTargetAtTime(wall?.3:0,on,.1)
-})
+},{turn:true})
 testApi({reverb:{get state(){return state&&{kind:state.kind,key:state.key,wet:state.wet,tail:state.tail,slap:state.slap,echo:state.echo,closed:state.closed??null}},get level(){return bus?.out.gain.value??null},get key(){return bus?.key??null},sense}})

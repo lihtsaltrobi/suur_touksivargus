@@ -121,7 +121,7 @@ onFrame(248,()=>{
   const i=mapMarks.indexOf(mark)
   if(state.on&&i<0)mapMarks.push(mark)
   if(!state.on&&i>=0)mapMarks.splice(i,1)
-})
+},{turn:true})
 onFrame(304,()=>{if(state.on&&!w.game&&!G.objective)G.objective=text(state,have(),now())})
 onFrame(488,()=>{
   if(p.room!=='city'){if(npc)npc.visible=false;return}

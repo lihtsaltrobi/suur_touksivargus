@@ -46,4 +46,4 @@ onFrame(490,()=>{
   const far=Math.hypot(p.x,p.z)
   if(!r.furniture&&far<NEAR)r.furniture=furnish(r.g)
   if(r.furniture)r.furniture.visible=far<SHOWN
-})
+},{turn:true})

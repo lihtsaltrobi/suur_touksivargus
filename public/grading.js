@@ -16,5 +16,5 @@ onFrame(523,dt=>{
   if(f!==v.filter){v.filter=f;canvas.style.filter=f}
   const t=v.now.tint?`rgb(${v.now.tint.rgb.map(Math.round).join(' ')} / ${v.now.tint.alpha.toFixed(3)})`:''
   if(layer&&t!==v.tint){v.tint=t;layer.style.background=t;layer.hidden=!t}
-})
+},{turn:true})
 testApi({grading:v})

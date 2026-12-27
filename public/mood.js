@@ -19,5 +19,5 @@ onFrame(507,dt=>{
   last={wanted:w.wanted||0,fight:t-heardAt,speed:moving?p.speed||0:null,health:stats.health??100}
   now=follow(now,tension(last),dt)
   feel(now)
-})
+},{turn:true})
 testApi({mood:{get tension(){return now},get inputs(){return last}}})

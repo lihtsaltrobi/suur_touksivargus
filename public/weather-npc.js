@@ -240,7 +240,7 @@ onFrame(97,dt=>{
   }
   if(live.version!==benches.version){benches.version=live.version;benches()}
   sledges(net.now()/1000)
-})
+},{turn:true,between(){if(p.room==='city'&&town?.tiles)sledges(net.now()/1000)}})
 
 // ---- For the checks: the street round the player, and the weather clock pinned to a kind of weather.
 // seek(name): the first second of the plain cycle with that weather at its height; run(from, rate): the pinned

@@ -27,5 +27,5 @@ onFrame(487,()=>{
     if(b){dispose(b.g);built.delete(h)}
     if(t?.built)built.set(h,{built:t.built,g:entrance(h,t)})
   }
-})
+},{turn:true})
 testApi({hospitals:{list:hospitals,built:()=>[...built.keys()].map(h=>h.name)}})

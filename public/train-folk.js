@@ -1,5 +1,6 @@
 // B1637: people getting off and on the trains at Balti jaam. Who walks where is in train-folk-rules.js; here they are
 // drawn, near the station only. A walker's look follows from its seed, so every player sees the same person.
+import {apart} from './turn-rules.js'
 import {T,group,walkerSteps,dispose} from './art.js'
 import {begin} from './build-steps.js'
 import {stand} from './bystanders.js'
@@ -40,5 +41,5 @@ onFrame(342.5,()=>{
   if(near&&!crowd)crowd={g:group(outside),people:new Map()}
   if(crowd&&!near&&distance(centre)>230||crowd&&(p.room!=='city'||w.game)){dispose(crowd.g);crowd=making=null;list=[]}
   if(crowd)draw(net.now()/1000)
-})
+},{turn:()=>apart(list,p.x,p.z)} /* B1982 */)
 testApi({trainFolk:{get list(){return list},get drawn(){return crowd?crowd.people.size:0},centre}})

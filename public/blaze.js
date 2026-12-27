@@ -60,5 +60,5 @@ onFrame(505,dt=>{
   // A fire with no wreck left by it (repaired, towed, sunk) goes out, and old ones are forgotten.
   for(let i=fires.length;i--;)if(G.elapsed-fires[i].seen>2&&G.elapsed-fires[i].time>1||G.elapsed-fires[i].time>fires[i].life+600)fires.splice(i,1)
   if(due.size>400)due.clear()
-})
+},{turn:true})
 testApi({blaze:v})

@@ -53,5 +53,5 @@ onFrame(505,()=>{
   shared.level.value=marketLight(1-daylightAt(G.minutes));shared.time.value=t%4096;shared.turn.value=t%round/round*2*Math.PI
   if(!on&&!w.game&&p.room==='city'&&Math.hypot(p.x-square.x,p.z-square.z)<near)open(m)
   if(on)for(const e of on.list)if(e.down&&net.now()-e.at>downFor)rise(m,e)
-})
+},{turn:true})
 testApi({marketFolk:{get people(){return on?on.list.map(e=>({x:e.q.x,z:e.q.z,down:e.down})):[]},hit:(k,kind='shot')=>on?.list[k].hit(kind,{x:p.x,z:p.z}),shared}})

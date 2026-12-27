@@ -1,6 +1,7 @@
 // B1470: tourist groups on Raekoja plats and their talk. The rules are in tourists-rules.js, the voice in babble.js.
 // The groups are built when a player comes within 160 m of the square, and heard within 70 m.
 // The talk follows the game's sound switch (sound.audio() is null while muted) and is quiet in the rooms.
+import {apart} from './turn-rules.js'
 import {headingOf} from './facing.js'
 import {T,group,box,cyl,pedestrian,dispose} from './art.js'
 import {stand} from './bystanders.js' // B1528
@@ -85,6 +86,6 @@ onFrame(342,()=>{
   if(crowd&&(!city||metres>190)){dispose(crowd.g);crowd=null}
   if(crowd)move(t)
   talk(t,city?metres:Infinity)
-})
+},{turn:()=>!crowd||distance(centre)>75} /* B1982: none of them is near then */)
 testApi({tourists:{groups,loop,get built(){return !!crowd},get people(){return crowd?crowd.people.map(list=>list.map(a=>({x:a.position.x,z:a.position.z,visible:a.visible}))):[]},
   get heard(){return bus?bus.groups.map(G=>({level:G.gain.gain.value,pan:G.side.pan.value,muffle:G.air.frequency.value})):null},at:(i,t=now())=>groupAt(i,t)}})

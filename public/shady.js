@@ -5,6 +5,7 @@
 // B1922: the same man for every player near by: each 150 m square of a town has one or nobody for four minutes, by the
 // shared clock and its seed. He goes after one player at a time; the others see him walk over, hear what he says and see
 // him leave or fall (shared-people.js). Whoever has had one is left alone for as long as before (B1711).
+import {apart} from './turn-rules.js'
 import {headingTo,headingOf} from './facing.js'
 import {stepNpc} from './npc-motion.js'
 import {T,box,group,sign,figureSteps,dispose} from './art.js'
@@ -130,7 +131,7 @@ onFrame(321,dt=>{
     if(done){if(value!==undefined){cast.set(casting.k,value);look=0}casting=null}
   }
   for(const c of cast.values())if(c)live(c,dt)
-})
+},{turn:()=>!own&&apart(cast.values(),p.x,p.z)})
 function live(c,dt){
   const now=net.now(),r=noteOf(c.k),q=r?.by&&!r.gone&&whereIs(r.by),was={x:c.x,z:c.z}
   if(r!==c.rec){

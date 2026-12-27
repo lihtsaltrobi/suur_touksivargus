@@ -42,5 +42,5 @@ onFrame(524,dt=>{
   // Paler than the far fog by day and at dawn, a lamp-lit grey at night.
   c.copy(scene.fog.color).lerp(silver,.3-.12*(1-daylightAt(G.minutes)))
   Object.assign(tint.value,{x:c.r,y:c.g,z:c.b})
-})
+},{turn:true})
 testApi({mist})

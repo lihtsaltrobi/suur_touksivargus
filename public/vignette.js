@@ -11,5 +11,5 @@ onFrame(520,dt=>{
   const want=strength({day:p.room==='city'&&G.indoor?.where!=='room'?daylightAt(G.minutes):1,speed:p.speed,ride:!!p.ride})
   v.now=Number.isFinite(v.now)?v.now+(want-v.now)*(1-Math.exp(-Math.max(0,dt))):want
   if(!(Math.abs(v.now-v.shown)<.004)){v.shown=v.now;layer.style.setProperty('--vignette',v.now.toFixed(3))}
-})
+},{turn:true})
 testApi({vignette:v})
