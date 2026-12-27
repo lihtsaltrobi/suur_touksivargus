@@ -5,9 +5,11 @@
 // What two things share (a street and its joined self have the same points) they still share after it.
 
 // Takes the lists of numbers out of data, in place: {data, holders, keys, which, ends, numbers}. The list number which[i]
-// belongs at holders[i][keys[i]]. What is sent in one message stays one thing, so the holders are the data's own.
+// belongs at holders[i][keys[i]]. What is sent in one message stays one thing, so the holders are the data's own. The second
+// answer puts the lists back, for right after the message is sent: some are the worker's own for good (a sign's corners, the
+// size of a board), and the next tile would find nothing there.
 export function pack(data){
-  const holders=[],keys=[],which=[],ends=[],numbers=[],known=new Map()
+  const taken=[],holders=[],keys=[],which=[],ends=[],numbers=[],known=new Map()
   const plain=o=>{for(let i=0;i<o.length;i++)if(typeof o[i]!=='number')return false;return o.length>0}
   const at=(o,k,v)=>{
     if(v===null||typeof v!=='object')return
@@ -17,7 +19,7 @@ export function pack(data){
       n=ends.length;known.set(v,n);for(let i=0;i<v.length;i++)numbers.push(v[i])
       ends.push(numbers.length)
     }
-    if(n>=0){holders.push(o);keys.push(k);which.push(n);o[k]=null}
+    if(n>=0){holders.push(o);keys.push(k);which.push(n);taken.push(v);o[k]=null}
   }
   const walk=o=>{
     if(Array.isArray(o))for(let i=0;i<o.length;i++)at(o,i,o[i])
@@ -26,7 +28,7 @@ export function pack(data){
   }
   const all={data}
   known.set(all,-1);at(all,'data',data)
-  return {data:all.data,holders,keys,which:Uint32Array.from(which),ends:Uint32Array.from(ends),numbers:Float64Array.from(numbers),root:holders[0]===all}
+  return [{data:all.data,holders,keys,which:Uint32Array.from(which),ends:Uint32Array.from(ends),numbers:Float64Array.from(numbers),root:holders[0]===all},()=>{for(let i=0;i<taken.length;i++)holders[i][keys[i]]=taken[i]}]
 }
 export const buffers=p=>[p.which.buffer,p.ends.buffer,p.numbers.buffer]
 export function unpack({data,holders,keys,which,ends,numbers,root}){

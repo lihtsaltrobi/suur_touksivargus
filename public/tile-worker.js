@@ -20,7 +20,8 @@ const running=new Map(),parts=new Map(),laid=new Map(),KEPT=2 // laid: the stree
 // B1982: lists of numbers go in one buffer (quick-lists.js); the buffers of what was built are handed over as before.
 function answer(m,over=[]){
   if(m.data===null||typeof m.data!=='object')return self.postMessage(m,over)
-  m.data=pack(m.data);m.packed=true;self.postMessage(m,[...over,...buffers(m.data)])
+  const [data,back]=pack(m.data)
+  try{self.postMessage({...m,data,packed:true},[...over,...buffers(data)])}finally{back()}
 }
 self.onmessage=async({data:m})=>{
   if(m.abort!==undefined){running.get(m.abort)?.abort();running.delete(m.abort);return}
