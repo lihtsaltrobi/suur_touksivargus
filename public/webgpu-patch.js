@@ -47,6 +47,14 @@ export function picturesOf(uniforms,gone=()=>false){
   return {of:out,key}
 }
 
+// A buffer that goes by the attribute it was made of: its version, and which part of it was written anew, if whoever writes it says so every
+// time (ranged). whole(): there is another copy too, which must not find the ranges emptied by this one.
+export function following(b,a,whole=()=>false){
+  Object.defineProperty(b,'version',{get:()=>a.version,set(){}})
+  Object.defineProperty(b,'updateRanges',{get(){if(a.updateRanges.length&&(!a.ranged||whole()))a.clearUpdateRanges();return a.updateRanges}})
+  return b
+}
+
 // three.js asks at every drawing of a scene (some twenty in a picture) whether the lights are still the ones its programs were
 // made for, and goes through all of their nodes for it. Only the lights themselves can make another key of it: their ids, who
 // casts, a lamp's picture (LightsNode's own part of the key), so while that part stands the whole one does.
@@ -501,10 +509,12 @@ export function install(W,renderer){
   // a mesh filled anew after a move kept old ones: the skyline at kadriorg-park lacked most of its houses. Whole buffers
   // go out, not ranges: the shadow map's copy and the picture's do not see the same frames, and nobody else empties the
   // ranges here.
+  // B1982: but of those marked `ranged` (effect-view.js sendUsed) only what is in use, now that one buffer serves all: a drive sent
+  // 185 kB of places in every picture, of which 12 were in use. Of others a range may tell only a part of what was changed.
   InstanceNode.prototype.update=function(){
     const {instanceMatrix:m,instanceColor:c}=this
-    if(m.updateRanges.length)m.clearUpdateRanges()
-    if(c?.updateRanges.length)c.clearUpdateRanges()
+    if(!m.ranged&&m.updateRanges.length)m.clearUpdateRanges()
+    if(c&&!c.ranged&&c.updateRanges.length)c.clearUpdateRanges()
   }
   // An instanced mesh's matrices as a vertex buffer of their own. three.js does so above 1000 instances only; below, they are
   // a uniform whose length stands in the program's text (a program for every number of instances), sent whole for every draw.
@@ -516,13 +526,15 @@ export function install(W,renderer){
   const buffers=new WeakMap()
   function bufferOf(a,make){
     let b=buffers.get(a)
-    if(!b){buffers.set(a,b=make(a));Object.defineProperty(b,'version',{get(){if(a.updateRanges.length)a.clearUpdateRanges();return a.version},set(){}})}
+    if(!b){
+      buffers.set(a,b=following(make(a),a,()=>stores.has(a)))
+    }
     return b
   }
   const stores=new WeakMap()
   function storedOf(a){
     let b=stores.get(a)
-    if(!b){stores.set(a,b=new W.StorageInstancedBufferAttribute(a.array,16));Object.defineProperty(b,'version',{get(){if(a.updateRanges.length)a.clearUpdateRanges();return a.version},set(){}})}
+    if(!b)stores.set(a,b=following(new W.StorageInstancedBufferAttribute(a.array,16),a,()=>buffers.has(a)))
     return b
   }
   const matricesOf=a=>bufferOf(a,a=>new T.InstancedInterleavedBuffer(a.array,16,1)),tintsOf=c=>bufferOf(c,c=>new T.InstancedBufferAttribute(c.array,3))

@@ -26,15 +26,16 @@ export function visiblePlanes(view,mesh,attributes){
   mesh.count=n
   mesh.visible=n>0
   for(const attr of attributes){
-    attr.clearUpdateRanges()
+    attr.ranged=true;attr.clearUpdateRanges()
     if(n)attr.addUpdateRange(0,n*attr.itemSize)
   }
 }
 // B1837: a layer filled anew every picture sends only the n instances in use to the graphics card, not its whole buffer
 // (three.js sends all of it without a range: 44 kB a frame for ten blob shadows with room for 700).
+// B1982: ranged: whoever writes it says every time what it wrote, so WebGPU too may send no more than that (webgpu-patch.js).
 export function sendUsed(n,...attributes){
   for(const attr of attributes){
-    const r=attr.updateRanges,count=n*attr.itemSize
+    const r=attr.updateRanges,count=n*attr.itemSize;attr.ranged=true
     if(r.length===1&&!r[0].start)r[0].count=count
     else{attr.clearUpdateRanges();attr.addUpdateRange(0,count)}
     attr.needsUpdate=true

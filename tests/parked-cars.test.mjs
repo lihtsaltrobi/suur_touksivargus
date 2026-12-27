@@ -59,3 +59,16 @@ test('the close meshes hold what they can and give back the rest',()=>{
   assert.deepEqual(close.fill(list.slice(0,1)),[])
   assert.equal([...close.meshes.values()].filter(m=>m.visible).length,1)
 })
+test('B1982: filled again, only the styles whose cars are others are sent, and only what is in use',()=>{
+  const g=new T.Group(),close=closeUps(g,9),list=lot(styles.length*2),of=type=>close.meshes.get(type),versions=()=>styles.map(t=>of(t).instanceMatrix.version+of(t).instanceColor.version+of(t).geometry.attributes.standFade.version)
+  close.fill(list,()=>.3);const was=versions()
+  close.fill(list,()=>.3);assert.deepEqual(versions(),was)
+  const {type}=list[1];list[1]={...list[1],x:77}
+  close.fill(list,()=>.3);assert.deepEqual(versions().map((v,i)=>v!==was[i]),styles.map(t=>t===type))
+  assert.deepEqual(of(type).instanceMatrix.updateRanges.map(({start,count})=>[start,count]),[[0,32]])
+  assert.equal(of(type).instanceMatrix.array[12],77)
+  // One more, one fewer, none, and back.
+  const now=versions();close.fill(list.filter(q=>q!==list[1]),()=>.3);assert.equal(of(type).count,1);assert.notDeepEqual(versions(),now)
+  close.fill([]);assert.equal(of(type).visible,false)
+  const none=versions();close.fill(list,()=>.3);assert.ok(versions().every((v,i)=>v>none[i]));assert.equal(of(type).count,2)
+})

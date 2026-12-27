@@ -275,3 +275,14 @@ test('the ground is not sent anew in every picture for a number of its own that 
   assert.match(read('winter.js'),/uStone=\{value:[^}]*,still:true\}/)
   assert.match(read('webgpu-patch.js'),/refresh:Object\.keys\(uniforms\)\.some\(n=>!shared\[n\]&&!uniforms\[n\]\.still/)
 })
+test('B1982: of places written with their ranges only those go to the card, of others the whole',async()=>{
+  const {following}=await import('../public/webgpu-patch.js'),{sendUsed}=await import('../public/effect-view.js')
+  const a=new T.InstancedBufferAttribute(new Float32Array(16*8),16),b=following(new T.InstancedInterleavedBuffer(a.array,16,1),a)
+  sendUsed(3,a);sendUsed(2,a)
+  assert.equal(b.version,a.version);assert.deepEqual(b.updateRanges.map(({start,count})=>[start,count]),[[0,32]])
+  b.clearUpdateRanges();assert.equal(a.updateRanges.length,0) // as three.js does once it is sent
+  const c=new T.InstancedBufferAttribute(new Float32Array(16*8),16),d=following(new T.InstancedInterleavedBuffer(c.array,16,1),c)
+  c.addUpdateRange(16,16);c.needsUpdate=true;assert.equal(d.updateRanges.length,0)
+  let two=false;const e=following(new T.InstancedInterleavedBuffer(a.array,16,1),a,()=>two)
+  sendUsed(2,a);assert.equal(e.updateRanges.length,1);two=true;assert.equal(e.updateRanges.length,0)
+})

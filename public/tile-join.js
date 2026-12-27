@@ -47,6 +47,7 @@ export function tileJoin(){
     mesh.name=o.name;mesh.castShadow=false;mesh.receiveShadow=o.receiveShadow;mesh.frustumCulled=false;mesh.visible=false
     mesh.matrixAutoUpdate=false // at the origin, as the tiles' own
     if(o.userData.farShadow){mesh.userData.farShadow=true;mesh.customDepthMaterial=o.customDepthMaterial}
+    for(const a of lists(mesh))a.ranged=true // (effect-view.js sendUsed)
     set.size=size;group.add(mesh)
   }
   function fill(set){

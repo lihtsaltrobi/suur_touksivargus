@@ -15,6 +15,7 @@ import {plainBody} from './estonian-cars-art.js'
 import {bareModel} from './vehicles-art.js'
 import {paint,markPaint} from './car-lite.js'
 import {fadeByInstance,fadeAttribute,fadeDepth} from './fade-art.js'
+import {sendUsed} from './effect-view.js'
 const glass=0x26384a,red=0xd2262c,tail=0xff2a34,under=0x16171a
 // Stands for the car's own paint (car-lite.js), the mesh swaps it for the colour of each car.
 const code=new T.Color(paint).toArray()
@@ -148,7 +149,9 @@ export function share(q,v){
 // cars it has no room for. B1640: build, the shape of a style (wholeShape for the closest ones). B1647: share(q), each
 // car's share of the pixels (fade-art.js), its shadow fading with it.
 export function closeUps(g,most=200,build=shape,name='Pargitud autod lähedal'){
-  const meshes=new Map(),places=new Map()
+  const meshes=new Map(),places=new Map(),had=new Map(),pose16=new Float32Array(16),tone3=new Float32Array(3)
+  // Whether what goes to place i of an attribute is other than what stands there; it is written.
+  const differs=(a,i,v)=>{const b=a.array,n=v.length,at=i*n;let other=false;for(let k=0;k<n;k++)if(b[at+k]!==v[k]){b[at+k]=v[k];other=true}return other}
   // B1884: the mesh of a body whose file is still on its way comes with it; its cars keep the plain shape till then.
   for(const type of styles)whenIn(type,()=>{
     const made=build(type),mesh=new T.InstancedMesh(build===shape?made:made.clone(),look,most);mesh.name=name
@@ -162,13 +165,17 @@ export function closeUps(g,most=200,build=shape,name='Pargitud autod lähedal'){
     const i=places.get(q);if(i===undefined)return
     const fade=meshes.get(q.type).geometry.attributes.standFade;fade.setX(i,v);fade.needsUpdate=true
   },fill(list,share=()=>0){
-    places.clear();const over=[];for(const mesh of meshes.values())mesh.count=0
+    // B1982: it is filled for each metre driven, but most styles have the same cars as before: those stand (webgpu-bundles.js records them).
+    places.clear();had.clear();const over=[];for(const mesh of meshes.values()){had.set(mesh,mesh.count);mesh.count=0}
     for(const q of list){
       const mesh=meshes.get(q.type);if(!mesh||mesh.count===most){over.push(q);continue}
-      places.set(q,mesh.count);mesh.geometry.attributes.standFade.setX(mesh.count,share(q))
-      mesh.setMatrixAt(mesh.count,pose(q,true));mesh.setColorAt(mesh.count++,c.set(q.color))
+      const i=mesh.count++,fade=mesh.geometry.attributes.standFade,v=Math.fround(share(q))
+      places.set(q,i);pose(q,true).toArray(pose16);c.set(q.color).toArray(tone3)
+      let other=differs(mesh.instanceMatrix,i,pose16);if(differs(mesh.instanceColor,i,tone3))other=true
+      if(fade.getX(i)!==v){fade.setX(i,v);other=true}
+      if(other)had.set(mesh,-1)
     }
-    for(const mesh of meshes.values()){mesh.visible=mesh.count>0;mesh.instanceMatrix.needsUpdate=mesh.instanceColor.needsUpdate=mesh.geometry.attributes.standFade.needsUpdate=true}
+    for(const mesh of meshes.values()){mesh.visible=mesh.count>0;if(mesh.count&&mesh.count!==had.get(mesh))sendUsed(mesh.count,mesh.instanceMatrix,mesh.instanceColor,mesh.geometry.attributes.standFade)}
     return over
   }}
 }

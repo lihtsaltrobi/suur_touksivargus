@@ -14,6 +14,7 @@ import {thinAll,LEAF} from './back-light-rules.js'
 import {breeze} from './puffs.js'
 import {driven} from './lamps.js'
 import {level} from './quality.js'
+import {sendUsed} from './effect-view.js'
 import {onSetup,onFrame,testApi,G,p,w,town,scene,camera,floor} from './game.js'
 
 const live=[],trees=[],seen=new Map(),m4=new T.Matrix4(),at=new T.Vector3(),turn=new T.Quaternion(),e=new T.Euler(0,0,0,'YXZ'),size=new T.Vector3(),paint=new T.Color()
@@ -149,7 +150,7 @@ function draw(){
     mesh.setMatrixAt(n,m4);mesh.setColorAt(n,paint.setHex(l.colour).multiplyScalar(l.bright));cells.setX(n++,l.cell)
   }
   mesh.count=n;mesh.visible=n>0
-  if(n)mesh.instanceMatrix.needsUpdate=mesh.instanceColor.needsUpdate=cells.needsUpdate=true
+  if(n)sendUsed(n,mesh.instanceMatrix,mesh.instanceColor,cells)
 }
 function clear(){live.length=0;trees.length=0;due=0;leaves.air=leaves.ground=0;if(mesh){mesh.count=0;mesh.visible=false}}
 onFrame(507,dt=>{
