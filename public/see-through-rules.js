@@ -29,6 +29,11 @@ export function touches(ax,ay,az,bx,by,bz,x,y,z,r,pad=.35){
   const dx=ax+ux*s-x,dy=ay+uy*s-y,dz=az+uz*s-z,q=r+pad
   return dx*dx+dy*dy+dz*dz<=q*q
 }
+// B1982: how far from its own place a thing may reach, that reaches `reach` in its own measure at a scale of k: twice as much, and
+// that of its full size while it is still growing, for its scale may change after it was measured.
+export const wideOf=(reach,k)=>reach*2*Math.max(1,k)
+// Whether one that far from the eye (dx,dy,dz) is clear of every ray, the longest of which is `far` metres; a ray is .35 m wide.
+export const clear=(dx,dy,dz,wide,far)=>{const r=far+wide+.35;return dx*dx+dy*dy+dz*dz>r*r}
 // A group of things: left out if too big to be a prop (unless it may be opened up), else one thing to fade.
 export const sizeOf=r=>r>unitReach?'open':'unit'
 // Progress k from clear (0) to faded (1), moved by time, not by frames.

@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {faded,fadeTime,every,cap,hold,aims,looks,blocks,touches,sizeOf,step,opacity,wanted,due,margin,partReach,unitReach} from '../public/see-through-rules.js'
+import {faded,fadeTime,every,cap,hold,aims,looks,blocks,touches,sizeOf,step,opacity,wanted,due,margin,partReach,unitReach,wideOf,clear} from '../public/see-through-rules.js'
 
 const read=f=>readFileSync(new URL('../public/'+f,import.meta.url),'utf8')
 
@@ -78,4 +78,18 @@ test('B1122 the game looks through what is in the way, locally, with reused mate
   assert.match(src,/spare\.get\(mat\)/)       // see-through copies are reused
   assert.match(src,/InstancedMesh/)           // one instance gets a stand-in
   assert.match(src,/onFrame\(600/)            // after every camera move (camera-blend.js at 595)
+})
+
+test('B1982 what is passed by on its place alone would have been clear of every ray, also after it has grown', () => {
+  let seed=7,passed=0,met=0;const r=(a,b)=>a+(b-a)*((seed=seed*16807%2147483647)/2147483647)
+  for(let i=0;i<20000;i++){
+    const eye=[r(-5,5),r(1,6),r(-5,5)],long=r(1,9),way=[r(-1,1),r(-.4,.4),r(-1,1)],l=Math.hypot(...way),end=eye.map((v,j)=>v+way[j]/l*long)
+    // A sphere at c in its own measure, at a scale and a turn, in a thing placed at o; measured at another scale.
+    const c=[r(-3,3),r(-1,4),r(-3,3)],own=r(.1,5),was=r(.001,2),k=was*r(.3,2),o=[r(-25,25),r(-3,3),r(-25,25)],a=r(0,7),s=Math.sin(a),q=Math.cos(a)
+    const at=[o[0]+k*(q*c[0]+s*c[2]),o[1]+k*c[1],o[2]+k*(q*c[2]-s*c[0])]
+    const hit=touches(...eye,...end,...at,own*k)
+    if(hit)met++
+    if(clear(o[0]-eye[0],o[1]-eye[1],o[2]-eye[2],wideOf(Math.hypot(...c)+own,was),long)){passed++;assert.equal(hit,false,'number '+i)}
+  }
+  assert.ok(passed>6000&&met>500,passed+' '+met)
 })

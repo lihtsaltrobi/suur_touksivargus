@@ -14,13 +14,13 @@ import {together} from './seats.js'
 import {enclosed} from './physics.js'
 import {bulk} from './trucks-rules.js'
 import {meets as crosses,plain} from './ray-mesh.js'
-import {aims,looks,blocks,touches,sizeOf,step,opacity,wanted,due,margin,cap,partReach} from './see-through-rules.js'
+import {aims,looks,blocks,touches,sizeOf,wideOf,clear,step,opacity,wanted,due,margin,cap,partReach} from './see-through-rules.js'
 
 const rc=new T.Raycaster(),hits=[],probe=new T.Mesh(),m=new T.Matrix4(),world=new T.Matrix4(),box=new T.Box3(),ball=new T.Sphere(),inv=new T.Matrix4()
 const heights=[],rays=Array.from({length:3},()=>({x:0,y:0,z:0,ex:0,ey:0,ez:0,way:new T.Vector3(),far:0}))
 const eye=new T.Vector3()
 const MEASURE=1
-let off=false,fresh=0,rayCount=0,spread=0,kind='',budget=0,pass=0,clock=0,wait=0,me=null,crewed=new Set(),looked=0,tested=0
+let off=false,fresh=0,rayCount=0,spread=0,far=0,kind='',budget=0,pass=0,clock=0,wait=0,me=null,crewed=new Set(),looked=0,tested=0
 // Faded things: a mesh of its own with its see-through material, or one instance with its stand-in. ready (B1837): the
 // program of its see-through material is still being made; until then the thing is drawn as it was.
 const entries=Array.from({length:160},()=>({on:false,inst:false,src:null,i:0,unit:null,orig:null,mat:null,ghost:null,local:new T.Matrix4(),k:0,seenAt:0,missed:0,ver:-1,ready:null}))
@@ -56,7 +56,8 @@ function aim(){
     r.ex=eye.x+r.way.x*r.far;r.ey=eye.y+r.way.y*r.far;r.ez=eye.z+r.way.z*r.far
     if(r.far>0)rayCount++
   }
-  spread=0
+  spread=far=0
+  for(let j=0;j<rayCount;j++)far=Math.max(far,rays[j].far)
   for(let j=1;j<rayCount;j++)spread=Math.max(spread,Math.hypot(rays[j].ex-rays[0].ex,rays[j].ey-rays[0].ey,rays[j].ez-rays[0].ez))
 }
 // B1837: the rays run from one eye to points of one player: what is `spread` clear of the first is clear of them all.
@@ -94,10 +95,11 @@ function sphereOf(o){
     // (a player, an officer), which knows its limbs' boxes.
     let skinned=false;o.traverse(q=>{if(q.isSkinnedMesh&&!q.userData.figure&&!q.userData.rolls||q.userData.walker)skinned=true})
     if(!skinned)box.setFromObject(o)
-    b={n:o.children.length,skip:skinned||box.isEmpty(),x:0,y:0,z:0,r:0}
+    b={n:o.children.length,skip:skinned||box.isEmpty(),x:0,y:0,z:0,r:0,wide:Infinity}
     if(!b.skip){
       box.getBoundingSphere(ball);inv.copy(o.matrixWorld).invert();ball.center.applyMatrix4(inv)
       b.x=ball.center.x;b.y=ball.center.y;b.z=ball.center.z;b.r=ball.radius/(o.matrixWorld.getMaxScaleOnAxis()||1)
+      b.wide=wideOf(Math.hypot(b.x,b.y,b.z)+b.r,o.matrixWorld.getMaxScaleOnAxis())
     }
     bounds.set(o,b)
   }
@@ -168,9 +170,18 @@ function unitMeets(o){
   stack.length=0
   return false
 }
+// B1982: whether a thing measured before is too far off for any ray by its place alone: nearly all of some 400, twenty times a second.
+function beyond(o){
+  const b=bounds.get(o)
+  if(!b||b.n!==o.children.length)return false
+  if(b.skip)return true
+  const e=o.matrixWorld.elements
+  return clear(e[12]-eye.x,e[13]-eye.y,e[14]-eye.z,b.wide,far)
+}
 function unit(o,depth){
   if(!o.visible)return
   if(o.isInstancedMesh){if(!o.userData.building)instances(o);return}
+  if(beyond(o))return
   if(o===me||crewed.size&&crewed.has(o)||o===ghosts||o.userData.building||o.isLight||o.isPoints||o.isLine||o.isSprite||!o.isMesh&&containers.has(o))return
   if(!sphereOf(o)||!near(ball)||checked.get(o)===pass)return // B1982: what is out of the way, nearly all of them, is not looked up in checked
   if(sizeOf(ball.radius)==='open'){
