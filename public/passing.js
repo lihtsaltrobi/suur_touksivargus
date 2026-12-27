@@ -9,7 +9,7 @@ import {shade,tone} from './cabin-rules.js'
 import {pan,behind} from './tourists-rules.js'
 import {doppler,follow,nearest,voice,muffle,far} from './passing-rules.js'
 import {heard as through} from './hush.js'
-import {onFrame,testApi,p,w,net,camera} from './game.js'
+import {onFrame,testApi,p,w,net,camera,inTime} from './game.js'
 import {T} from './art.js'
 
 const tracks=new Map(),facing=new T.Vector3()
@@ -39,7 +39,9 @@ function close(){
   setTimeout(()=>old.voices.forEach(v=>v.stop()),500)
 }
 
-onFrame(477,()=>{
+// B1982: some twenty times a second: it sent the sound card's thread thirty changes in every picture, each eased over more than that.
+onFrame(477,()=>{listen();return inTime(.04)})
+function listen(){
   const t=now(),live=sound.audio(),city=p.room==='city'&&!w.game
   me=follow(me,p.x,p.z,t)
   // Speeds are kept for everything within 120 m, so a car is already known when it comes within hearing.
@@ -86,6 +88,6 @@ onFrame(477,()=>{
     v.gain.gain.setTargetAtTime(shade(cab,1,.45)*wall.level*behind(facing.x,facing.z,sx,sz),clock,fresh?.12:.08)
     v.air.frequency.setTargetAtTime(Math.min(muffle(d,false),tone(cab,12000,900),wall.hz),clock,.1);v.side.pan.setTargetAtTime(pan(facing.x,facing.z,sx,sz),clock,.05)
   }
-})
+}
 testApi({passing:{far,get tracked(){return tracks.size},get me(){return me},
   get heard(){return bus?bus.voices.map(v=>({id:v.id,type:v.type,extra:v.extra,dop:v.dop,hz:v.a.frequency.value,road:v.road.frequency.value,level:v.gain.gain.value,engine:v.engine.gain.value,tyres:v.tyres.gain.value,muffle:v.air.frequency.value})):null}}})
