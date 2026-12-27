@@ -11,7 +11,7 @@
 // shared by equal sprites.
 import * as T from './vendor/three.module.min.js'
 import {PAGE,GAP,packer,place,unplace,fill,changed} from './sign-atlas-rules.js'
-import {paper,brief} from './paper.js'
+import {paper,brief,sender} from './paper.js'
 
 const pages=[],spots=new Map()
 function pageMaterial(tex,transparent){
@@ -38,7 +38,7 @@ function newPage(){
 // The page's pixels go to the graphics card at most five times a second: a tile adds its signs over many frames and
 // each time the page's mipmaps are made anew. B1732: only what has changed goes (4 MB before, for every few signs).
 let card=null,board=null // WebGL's renderer, or WebGPU's
-export function sentBy(renderer){card=renderer?.isWebGLRenderer?renderer:null;board=renderer?.isWebGPURenderer?renderer:null} // main.js; without it whole pages
+export function sentBy(renderer){sender(renderer);card=renderer?.isWebGLRenderer?renderer:null;board=renderer?.isWebGPURenderer?renderer:null} // main.js; without it whole pages
 // B1674: the same under WebGPU. B1982: only the sign's own rows are handed over: whoever carries the orders to the card (gpu.mjs on the
 // Xbox) copies all it is given, and that was the page, 4 MB for each new sign.
 const rowsOf=(data,{x,y,w,h})=>{const row=w*2,out=new Uint8Array(row*h);for(let j=0,from=(y*PAGE.w+x)*2;j<h;j++,from+=PAGE.w*2)out.set(data.subarray(from,from+row),j*row);return out}

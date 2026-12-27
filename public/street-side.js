@@ -167,9 +167,10 @@ export function* hung(t,got,all,loose,lights){
       if(b)t.g.add(m)
       m.matrix.fromArray(matrix).decompose(m.position,m.quaternion,m.scale);made.push(m)
     }else{
-      const {kind,more}=q.hung,{make,ready}=makerOf(kind)
+      const {kind,more}=q.hung,{make,ready,after}=makerOf(kind)
       if(ready)yield* ready(more)
-      made.push(make(t,shapeFrom(q),more))
+      const m=make(t,shapeFrom(q),more);made.push(m)
+      if(after)yield* after(m)
     }
   }
   if(late())yield

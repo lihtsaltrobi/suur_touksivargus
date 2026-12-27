@@ -43,3 +43,30 @@ export function refill(){
     q.paint()
   }
 }
+// B1982: a picture of a megapixel takes 4 to 10 ms to send to the card, and went in the picture of the game that first drew it. A tile's builder
+// sends it in strips instead, each in a step of its own, before the tile is shown (WebGL). three.js makes the texture without its picture
+// (source.dataReady) and knows it as sent; when it is lost on the way (the card's context, the tile), three.js sends it all itself, as ever.
+let card=null
+export const sender=renderer=>{card=renderer?.isWebGLRenderer?renderer:null}
+const STRIP=96
+export function* sending(map,rest=function*(){yield}){
+  const c=map.image,g=c.getContext('2d'),{width:W,height:H}=c,renderer=card
+  if(!renderer?.initTexture||H<=STRIP||Math.max(W,H)>renderer.capabilities.maxTextureSize||renderer.getContext().isContextLost())return
+  const gl=renderer.getContext(),{source,onUpdate}=map,of=()=>renderer.properties.get(map).__webglTexture
+  if(of())return
+  source.dataReady=false;map.onUpdate=null
+  try{renderer.initTexture(map)}finally{source.dataReady=true;map.onUpdate=onUpdate}
+  const texture=of(),{version}=map
+  for(let y=0;y<H;y+=STRIP){
+    yield* rest()
+    if(of()!==texture||map.version!==version||c.width!==W)return
+    const h=Math.min(STRIP,H-y)
+    renderer.state.bindTexture(gl.TEXTURE_2D,texture)
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,map.flipY);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,map.premultiplyAlpha);gl.pixelStorei(gl.UNPACK_ALIGNMENT,map.unpackAlignment)
+    gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL,gl.NONE)
+    // (As numbers: with a canvas, UNPACK_SKIP_ROWS counts from the other end when the picture is turned over.)
+    gl.texSubImage2D(gl.TEXTURE_2D,0,0,map.flipY?H-y-h:y,W,h,gl.RGBA,gl.UNSIGNED_BYTE,g.getImageData(0,y,W,h).data)
+  }
+  gl.generateMipmap(gl.TEXTURE_2D)
+  onUpdate?.(map)
+}

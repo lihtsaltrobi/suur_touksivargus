@@ -5,7 +5,7 @@ import {late} from './build-steps.js'
 import {underDeck} from './grades.js'
 import {walkWidth} from './kerb-rules.js'
 import {POST,PICTURE,pack,keyOf,sizeOf,junctionsOf,unnamed,cornersOf,boardsAt,byCrossing} from './street-name-rules.js'
-import {paper,brief} from './paper.js'
+import {paper,brief,sending} from './paper.js'
 import {hanger} from './hung.js'
 import {anyAt} from './shapes.js'
 
@@ -134,7 +134,7 @@ const hang=hanger('names',(t,geo,more)=>{
   // A sign lies close on its wall: drawn as if a little nearer, so the wall never shows through from afar.
   const mesh=new T.Mesh(geo,new T.MeshBasicMaterial({map,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-8}))
   mesh.name='street-signs';mesh.userData.own=true;t.g.add(mesh);return mesh
-},function*(more){more.canvas=paper(more.W,more.H);yield* painting(more.canvas,more);yield})
+},function*(more){more.canvas=paper(more.W,more.H);yield* painting(more.canvas,more);yield},mesh=>sending(mesh.material.map))
 // All the signs of a tile as one mesh over one picture: each different sign once in it, sharp at arm's length (PICTURE.px).
 // Front and back of a post's board use opposite tangents so text reads correctly from both pavements.
 function* drawNames(t,signs){
