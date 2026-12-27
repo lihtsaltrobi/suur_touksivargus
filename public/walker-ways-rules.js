@@ -130,30 +130,32 @@ function make({ways=[],reach=[],beyond=[],forks,medians}){
 }
 // The longest piece of a way where `bad(x, z, ux, uz)` is nowhere true, its ends off the road; null when none is long
 // enough. A way without a bad spot stays as it is.
+// B1982: its places, half a metre apart, in lists of numbers that are kept: as objects they were a tenth of what the traffic allocates.
+const X=[],Z=[],K=[],free=[]
 export function trim(points,bad,road,step=.5){
-  const samples=[]
+  let count=0
   for(let k=1;k<points.length;k++){
     const [x,z]=points[k-1],[u,v]=points[k],len=Math.hypot(u-x,v-z)
     if(len<1e-6)continue
     const n=Math.max(1,Math.ceil(len/step)),ux=(u-x)/len,uz=(v-z)/len
-    for(let i=0;i<=n;i++){const X=x+(u-x)*i/n,Z=z+(v-z)*i/n;samples.push({x:X,z:Z,k,end:i===n,bad:bad(X,Z,ux,uz)})}
+    for(let i=0;i<=n;i++){const at=count++;X[at]=x+(u-x)*i/n;Z[at]=z+(v-z)*i/n;K[at]=k;free[at]=!bad(X[at],Z[at],ux,uz)}
   }
   let best=null
-  for(let i=0;i<samples.length;i++){
-    if(samples[i].bad)continue
-    let j=i;while(j+1<samples.length&&!samples[j+1].bad)j++
+  for(let i=0;i<count;i++){
+    if(!free[i])continue
+    let j=i;while(j+1<count&&free[j+1])j++
     let a=i,b=j
-    while(a<b&&road(samples[a].x,samples[a].z))a++
-    while(b>a&&road(samples[b].x,samples[b].z))b--
+    while(a<b&&road(X[a],Z[a]))a++
+    while(b>a&&road(X[b],Z[b]))b--
     let len=0
-    for(let q=a+1;q<=b;q++)len+=Math.hypot(samples[q].x-samples[q-1].x,samples[q].z-samples[q-1].z)
+    for(let q=a+1;q<=b;q++)len+=Math.hypot(X[q]-X[q-1],Z[q]-Z[q-1])
     if(len>=RULE.least&&(!best||len>best.len+1e-6))best={a,b,len}
     i=j
   }
   if(!best)return null
-  if(!best.a&&best.b===samples.length-1)return points
-  const from=samples[best.a],to=samples[best.b],out=[[from.x,from.z]]
-  for(let k=from.k;k<to.k;k++)out.push(points[k])
-  out.push([to.x,to.z])
+  if(!best.a&&best.b===count-1)return points
+  const {a,b}=best,out=[[X[a],Z[a]]]
+  for(let k=K[a];k<K[b];k++)out.push(points[k])
+  out.push([X[b],Z[b]])
   return out.filter((p,i)=>!i||Math.hypot(p[0]-out[i-1][0],p[1]-out[i-1][1])>1e-6)
 }

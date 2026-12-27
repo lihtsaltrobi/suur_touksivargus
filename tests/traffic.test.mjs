@@ -56,3 +56,14 @@ test('a walker goes round a house by the other pavement and turns back at a wall
   const start=box(-5,10,-50,50),late=walkerPath(legs,0,start);check(late,start);assert.ok(Math.min(...late.map(q=>q[0]))>10&&Math.max(...late.map(q=>q[0]))>79)
   assert.equal(walkerPath(legs,0,()=>true),null)
 })
+test('B1982: a stretch of pavement that is free is not asked about again and again, and the other side of the street not at all',()=>{
+  const legs=[],way={width:9};let p=[0,0]
+  for(const q of [[40,0],[40,40],[80,40]]){const len=Math.hypot(q[0]-p[0],q[1]-p[1]);legs.push({from:p,to:q,len,dx:(q[0]-p[0])/len,dz:(q[1]-p[1])/len,width:9,way,along:true});p=q}
+  const seen=new Map(),path=walkerPath(legs,0,(x,z)=>{const k=x.toFixed(3)+','+z.toFixed(3);seen.set(k,(seen.get(k)||0)+1);return false})
+  const half=path.slice(0,(path.length+1)/2);let far=0,length=0
+  for(let k=1;k<half.length;k++)length+=Math.hypot(half[k][0]-half[k-1][0],half[k][1]-half[k-1][1])
+  for(const key of seen.keys()){const [x,z]=key.split(',').map(Number);if(!half.some((q,k)=>k&&Math.hypot(...near(half[k-1],q,x,z))<.02))far++}
+  const asked=[...seen.values()].reduce((a,b)=>a+b,0)
+  assert.ok(length>90);assert.ok(asked<length*2*2,'417 for 120 m, it was 2261: '+asked);assert.ok(far<=asked*.2,'off its own way: '+far)
+})
+function near(a,b,x,z){const dx=b[0]-a[0],dz=b[1]-a[1],f=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz||1)));return [x-a[0]-dx*f,z-a[1]-dz*f]}

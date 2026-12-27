@@ -247,11 +247,19 @@ function lanesFor({width,park,way},extra,last){
 }
 const reachOf=o=>Math.hypot(o.b[0]-o.a[0],o.b[1]-o.a[1])||1
 // How far from p towards q the way is free, in metres. hit(x, z, ux, uz) also gets the heading (B1778).
-function freeFor(p,q,hit){
+function freeAlong(p,q,hit){
   const len=Math.hypot(q[0]-p[0],q[1]-p[1]),n=Math.max(1,Math.ceil(len/.5)),ux=(q[0]-p[0])/len,uz=(q[1]-p[1])/len
   if(len<1e-6)return 0 // the same spot: it was asked with a heading already
   for(let i=0;i<=n;i++)if(hit(p[0]+(q[0]-p[0])*i/n,p[1]+(q[1]-p[1])*i/n,ux,uz))return i?len*(i-1)/n:-1
   return len
+}
+// B1982: a plan asks about the same stretch two or three times (round a corner, along it whole, how far it is free), and each time every
+// half metre was asked of all houses near: what was found is kept while one plan is made (walkerPath).
+let asked=null
+function freeFor(p,q,hit){
+  const l=asked;if(!l)return freeAlong(p,q,hit)
+  for(let i=0;i<l.length;i+=3){const a=l[i],b=l[i+1];if((a===p||a[0]===p[0]&&a[1]===p[1])&&(b===q||b[0]===q[0]&&b[1]===q[1]))return l[i+2]}
+  const free=freeAlong(p,q,hit);l.push(p,q,free);return free
 }
 const open=(points,hit)=>points.every((p,i)=>!i||freeFor(points[i-1],p,hit)>=Math.hypot(p[0]-points[i-1][0],p[1]-points[i-1][1])-1e-9)
 // B1778: the corner where the pavement from p to q meets the one from a to b: their lines' meeting point, when it lies on
@@ -271,19 +279,29 @@ function cornerOf(p,q,a,b,reach){
 // street, crossings-rules.js switchAt); it keeps to that side then.
 // B1778: side(leg, s) tells whether anybody walks on that side of a leg's street.
 export function walkerPath(legs,extra=0,hit=()=>false,cross=null,side=()=>true){
+  asked=[]
+  try{return pathOf(legs,extra,hit,cross,side)}finally{asked=null}
+}
+function pathOf(legs,extra,hit,cross,side){
   const out=[];let last=-1,length=0,lane=false,wide=0 // lane: the last piece runs beside a leg
   for(const leg of legs){
     const at=out.at(-1),before=lane?out.at(-2):null,lanes=lanesFor(leg,extra,last).filter(s=>!s||side(leg,s)),reach=wide+leg.width+4
     wide=leg.width
-    const ways=lanes.flatMap(s=>{
-      const a=beside(leg,0,s),b=beside(leg,leg.len,s)
-      if(!at)return [{s,a,b,via:[]}]
-      const turn=before&&cornerOf(before,at,a,b,reach)
-      if(turn&&open([before,turn,b],hit))return [{s,a:turn,b,via:[],turn}]
-      const via=[[],[leg.from]].find(v=>open([at,...v,a],hit))
-      return via?[{s,a,b,via}]:[]
-    })
-    const whole=ways.find(o=>open([o.a,o.b],hit))
+    // The first side that is free all the way is taken; B1982: the ones after it are not even asked about then.
+    const ways=[];let whole
+    for(const s of lanes){
+      const a=beside(leg,0,s),b=beside(leg,leg.len,s);let o=null
+      if(!at)o={s,a,b,via:[]}
+      else{
+        const turn=before&&cornerOf(before,at,a,b,reach)
+        if(turn&&open([before,turn,b],hit))o={s,a:turn,b,via:[],turn}
+        else if(open([at,a],hit))o={s,a,b,via:[]}
+        else if(open([at,leg.from,a],hit))o={s,a,b,via:[leg.from]}
+      }
+      if(!o)continue
+      ways.push(o)
+      if(open([o.a,o.b],hit)){whole=o;break}
+    }
     lane=true
     if(whole?.turn)out.pop()
     const d=whole&&side(leg,-whole.s)&&cross?.(leg)
