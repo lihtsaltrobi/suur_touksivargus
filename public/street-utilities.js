@@ -19,18 +19,36 @@ import {CABINET,SUBSTATION,SERVED,PAINTS,alongLine,cabinetAt,roomFor,yardSpots,h
 
 const hex=c=>typeof c==='string'?parseInt(c.slice(1),16):c
 const inBox=(b,x,z,r)=>{const u=x-b.x,v=z-b.z,c=b.c??1,s=b.s??0;return Math.abs(u*c-v*s)<(b.w||0)/2+r&&Math.abs(u*s+v*c)<(b.d||0)/2+r}
-const inRing=(ring,x,z)=>{let c=false;for(let i=0,j=ring.length-1;i<ring.length;j=i++){const [a,b]=ring[i],[u,v]=ring[j];if(b>z!==v>z&&x<(u-a)*(z-b)/(v-b)+a)c=!c}return c}
+const inRing=(ring,x,z)=>{let c=false;for(let i=0,j=ring.length-1;i<ring.length;j=i++){const p=ring[i],q=ring[j],b=p[1],v=q[1];if(b>z!==v>z&&x<(q[0]-p[0])*(z-b)/(v-b)+p[0])c=!c}return c}
 
 // Whether anything stands within r of x, z on tile t: the street's things and solids, kept spots, parked cars and
 // scooters, the houses, water, a school's door, trees, car parks and their bays. B1283: the stories ask it too.
 export function busyOf(t,inside){
   const things=t.things||[],trunks=t.g?.userData?.trunks||[],lots=(t.lots||[]).filter(l=>l.ring).map(l=>l.ring)
   const bays=(t.lots||[]).filter(l=>l.row).flatMap(l=>placesOf(l.row))
-  return (x,z,r)=>things.some(q=>Math.hypot(q.x-x,q.z-z)<r+.8)||(t.props||[]).some(b=>Math.abs(b.x-x)<8&&Math.abs(b.z-z)<8&&inBox(b,x,z,r))||
-    (t.keep||[]).some(([u,v,k])=>Math.hypot(u-x,v-z)<k+r)||(t.rides||[]).some(v=>Math.hypot(v.x-x,v.z-z)<r+1.5)||
-    t.solids.some(b=>b.line?inside(b,x,z,r+.2):inBox(b,x,z,r))||waterbed(t,x,z)||(t.schools||[]).some(d=>Math.hypot(d.x-x,d.z-z)<r+3)||
-    trunks.some(q=>Math.hypot(q[0]-x,q[1]-z)<r+.9)||[[0,0],[r,r],[r,-r],[-r,r],[-r,-r]].some(([u,v])=>lots.some(l=>inRing(l,x+u,z+v)))||(t.standing||[]).some(c=>Math.hypot(c.x-x,c.z-z)<r+2.5)||
-    bays.some(q=>Math.abs(q.x-x)<r+4&&Math.abs(q.z-z)<r+4&&Math.hypot(q.x-x,q.z-z)<r+3)
+  // B1982: in loops, the cheap look at how far off first: it is asked thousands of times for a tile, with hundreds of trees each time.
+  const close=(list,x,z,r)=>{
+    for(let i=0;i<list.length;i++){const q=list[i],dx=q.x-x,dz=q.z-z;if(dx<r&&dx>-r&&dz<r&&dz>-r&&Math.hypot(dx,dz)<r)return true}
+    return false
+  }
+  const trunk=(x,z,r)=>{
+    for(let i=0;i<trunks.length;i++){const q=trunks[i],k=r+.9,dx=q[0]-x,dz=q[1]-z;if(dx<k&&dx>-k&&dz<k&&dz>-k&&Math.hypot(dx,dz)<k)return true}
+    return false
+  }
+  const kept=(x,z,r)=>{const l=t.keep||[];for(let i=0;i<l.length;i++){const q=l[i];if(Math.hypot(q[0]-x,q[1]-z)<q[2]+r)return true}return false}
+  const slab=(x,z,r)=>{const l=t.props||[];for(let i=0;i<l.length;i++){const b=l[i];if(Math.abs(b.x-x)<8&&Math.abs(b.z-z)<8&&inBox(b,x,z,r))return true}return false}
+  const solid=(x,z,r)=>{const l=t.solids;for(let i=0;i<l.length;i++){const b=l[i];if(b.line?inside(b,x,z,r+.2):inBox(b,x,z,r))return true}return false}
+  // Only a ring whose box the spot reaches can hold it.
+  const boxes=lots.map(l=>{let a=Infinity,b=-Infinity,c=Infinity,d=-Infinity;for(const [x,z] of l){a=Math.min(a,x);b=Math.max(b,x);c=Math.min(c,z);d=Math.max(d,z)}return [a,b,c,d]})
+  const lot=(x,z,r)=>{
+    for(let i=0;i<lots.length;i++){
+      const l=lots[i],b=boxes[i];if(x+r<b[0]||x-r>b[1]||z+r<b[2]||z-r>b[3])continue
+      if(inRing(l,x,z)||inRing(l,x+r,z+r)||inRing(l,x+r,z-r)||inRing(l,x-r,z+r)||inRing(l,x-r,z-r))return true
+    }
+    return false
+  }
+  return (x,z,r)=>close(things,x,z,r+.8)||slab(x,z,r)||kept(x,z,r)||close(t.rides||[],x,z,r+1.5)||solid(x,z,r)||waterbed(t,x,z)||close(t.schools||[],x,z,r+3)||
+    trunk(x,z,r)||lot(x,z,r)||close(t.standing||[],x,z,r+2.5)||close(bays,x,z,r+3)
 }
 export function* streetUtilities(t,inside,distance){
   const kits=t.kits

@@ -23,7 +23,7 @@ import {MOST} from './facade-kits-rules.js'
 import {STORY,PAINTS,STREET,BLOCKS,GARDENS,leanOf,yardPlan,rackPlan,rackAt,rackRoom,keepsClear,lostThing,pickOf,hash} from './story-props-rules.js'
 import {frame,at,moved,yaw,rack,cart,sofa,cupboard,wasteBin,bottleBag,washingLine,sandpit,snowman,leafPile,lost} from './story-props.js'
 
-const inRing=(ring,x,z)=>{let c=false;for(let i=0,j=ring.length-1;i<ring.length;j=i++){const [a,b]=ring[i],[u,v]=ring[j];if(b>z!==v>z&&x<(u-a)*(z-b)/(v-b)+a)c=!c}return c}
+const inRing=(ring,x,z)=>{let c=false;for(let i=0,j=ring.length-1;i<ring.length;j=i++){const p=ring[i],q=ring[j],b=p[1],v=q[1];if(b>z!==v>z&&x<(q[0]-p[0])*(z-b)/(v-b)+p[0])c=!c}return c}
 export function* streetStories(t,inside,distance,season=now.season){
   const kits=t.kits,count={yards:0,racks:0,carts:0,gloves:0,bags:0,piles:0},list=[]
   if(!kits||kits.count>=MOST*.95)return count

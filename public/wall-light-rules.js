@@ -38,7 +38,7 @@ export function shaded(list,x,y,z,way){
     const most=Math.min(WALL.sun,rise>1e-3?(b.h-y)/rise:Infinity),tx=x+ux*most,tz=z+uz*most
     if(Math.max(x,tx)<b.minX||Math.min(x,tx)>b.maxX||Math.max(z,tz)<b.minZ||Math.min(z,tz)>b.maxZ)continue
     for(let k=0,n=b.line.length;k<n;k++){
-      const [ax,az]=b.line[k],[bx,bz]=b.line[(k+1)%n],ex=bx-ax,ez=bz-az,cross=ux*ez-uz*ex
+      const p=b.line[k],q=b.line[k+1<n?k+1:0],ax=p[0],az=p[1],ex=q[0]-ax,ez=q[1]-az,cross=ux*ez-uz*ex
       if(Math.abs(cross)<1e-6)continue
       const px=ax-x,pz=az-z,t=(px*ez-pz*ex)/cross,s=(px*uz-pz*ux)/cross
       if(t>0&&t<most&&s>=0&&s<=1)return true

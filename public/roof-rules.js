@@ -26,13 +26,16 @@ function stamp(g,b){
   if(x1<g.x0||x0>g.x0+span||z1<g.z0||z0>g.z0+span)return
   const R=outline(b),j0=Math.max(0,Math.ceil((z0-g.z0)/cell-.5)),j1=Math.min(cells-1,Math.floor((z1-g.z0)/cell-.5))
   for(let j=j0;j<=j1;j++){
-    const zc=g.z0+(j+.5)*cell;hits.length=0
-    for(let q=0;q<R.length;q++)for(let k=0,ring=R[q],n=ring.length;k<n;k++){
-      const p=ring[k],o=ring[(k+1)%n],ax=p[0],az=p[1],bx=o[0],bz=o[1]
-      if((az<=zc)!==(bz<=zc))hits.push(ax+(zc-az)*(bx-ax)/(bz-az))
+    const zc=g.z0+(j+.5)*cell;let n=0
+    for(let q=0;q<R.length;q++)for(let k=0,ring=R[q],m=ring.length;k<m;k++){
+      const p=ring[k],o=ring[k+1<m?k+1:0],ax=p[0],az=p[1],bx=o[0],bz=o[1]
+      if((az<=zc)===(bz<=zc))continue
+      // B1982: put in its place at once, in a list that is kept: emptied and sorted by a function it was made anew for each row.
+      const at=ax+(zc-az)*(bx-ax)/(bz-az);let i=n++
+      for(;i>0&&hits[i-1]>at;i--)hits[i]=hits[i-1]
+      hits[i]=at
     }
-    hits.sort((a,b)=>a-b)
-    for(let k=0;k+1<hits.length;k+=2){
+    for(let k=0;k+1<n;k+=2){
       const i0=Math.max(0,Math.ceil((hits[k]-g.x0)/cell-.5)),i1=Math.min(cells-1,Math.ceil((hits[k+1]-g.x0)/cell-.5)-1)
       for(let i=i0,o=j*cells;i<=i1;i++)if(g.top[o+i]<h)g.top[o+i]=h
     }
