@@ -1,5 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
+import {herds} from '../public/vabaohu-place.js'
 import {step,fresh,pace,wind,validHorse,key,wandering,homeAfter,alone,turnRate,astride,top,clear} from '../public/riding-rules.js'
 import {validState} from '../server/state.mjs'
 import {topSpeed} from '../server/leap.mjs'
@@ -41,6 +42,10 @@ test('B1800: the server knows the horse: its state is checked and its speed boun
   for(const bad of [{...o,id:'x'},{...o,coat:9},{...o,x:NaN},{...o,name:'<b>'},{...o,by:'me'},{...o,at:undefined},{...o,h:[1]},{...o,h:undefined}])assert.ok(!ok(bad),JSON.stringify(bad))
   assert.ok(!ok(o,'horse:1:1/0'));assert.ok(!validState('city',Object.fromEntries(Array.from({length:61},(_,i)=>['horse:'+i+':1/0',{...o,id:i+':1/0'}]))))
   assert.equal(topSpeed({ride:'Horse'}),Math.max(20,top));assert.ok(!Object.hasOwn(vehicles,'Horse'))
+})
+test('a horse of a herd with a word for a name can be ridden: the server took it for no horse at all',()=>{
+  const saddled=herds.filter(h=>h.saddles);assert.ok(saddled.length)
+  for(const h of saddled){const id=h.id+'/0';assert.ok(validState('city',{[key(id)]:{id,x:h.x,z:h.z,a:0,at:5,by:3,coat:1,h:[h.x,h.z]}}),id)}
 })
 test('B1800: the rider rises at the trot and leans at the gallop',()=>{
   const ups=[0,.25,.5,.75].map(p=>astride(.6,4,p).up);assert.ok(Math.max(...ups)-Math.min(...ups)>.05);assert.ok(astride(.6,11,0).body[0]<astride(.6,1,0).body[0]-.2)

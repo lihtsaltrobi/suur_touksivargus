@@ -46,9 +46,11 @@ const names={
 }
 const wheel={W:'r2',S:'l2'},lift={Space:'r2',Shift:'l2'}
 const held={drive:wheel,ski:wheel,boat:wheel,plane:{...wheel,Space:'pulk taha',Shift:'pulk ette'},heli:lift,jet:lift,drone:lift}
+// Keys whose work the stick does by how far it is pushed: a line says so in words.
+const pushed={horse:{W:'pulk ette',Z:'pulk veidi ette'}}
 // The mark of what does a key's work here ('E' is X, 'S' in a plane LT), or null.
 export function streetMark(mode,key,{xbox=false,act='',cruise=false}={}){
-  const n=names[xbox?'xbox':'ps'],h=held[mode]?.[key]
+  const n=names[xbox?'xbox':'ps'],h=held[mode]?.[key]||pushed[mode]?.[key]
   if(h)return n[h]||h
   const code=key==='Space'?'Space':key==='Shift'?'ShiftLeft':/^[A-Z\d]$/.test(key)?codeOf(key):null
   if(!code)return null
@@ -65,6 +67,7 @@ export function forStreet(text,mode,o={}){
     .replace(/\bSpace\/Shift\b/g,()=>mode==='plane'?left+' taha ja ette':m('Space')+'/'+m('Shift'))
     .replace(/(?<![\p{L}\d])(Space|Shift)(?![\p{L}\d])/gu,s=>m(s)||s)
     .replace(/(^|[·(,] ?|(?<!\p{L})(?:ja|või|vajuta|hoia|siis) )([A-Z])(?=\)| \p{Ll}|$)/gu,(s,a,k)=>{const x=m(k);return x?a+x:s})
+    .replace(/(?<!\p{L})klõps või /gu,'')
     .replace(/(?<!\p{L})hiir vaatab/gu,'parem pulk vaatab')
 }
 // Said the first time in a session at a wheel or in a seat (the craft say theirs when one gets in).

@@ -76,7 +76,8 @@ export function clear(values,now,on){
 // ---- The shared state 'horse:<id>' of one that is not at home (server/state.mjs): ridden (by) or left somewhere (at).
 export const key=id=>'horse:'+id
 export const most=60
-const id=/^(-?\d{1,5}:-?\d{1,5}\/[0-3]|kuldar-\d{1,9})$/
+// A herd of the fields has its tile's place for a name, one of the open air museum or a farm a word (vabaohu-place.js herds).
+const id=/^((-?\d{1,5}:-?\d{1,5}|[a-z]{3,20})\/[0-3]|kuldar-\d{1,9})$/
 // h: its home, where it walks back to.
 const fields=new Set(['id','x','z','a','at','by','coat','h']),spot=n=>Number.isFinite(n)&&Math.abs(n)<500000
 export const validHorse=(k,o)=>!!o&&k===key(o.id)&&id.test(o.id)&&Object.keys(o).every(f=>fields.has(f))&&[o.x,o.z,o.a].every(spot)&&Array.isArray(o.h)&&o.h.length===2&&o.h.every(spot)&&

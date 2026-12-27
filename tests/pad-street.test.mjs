@@ -44,6 +44,8 @@ test('the hints name the buttons',()=>{
   assert.equal(forStreet('A/D kallutab · Space/Shift nina · W/S gaas','plane',x),'vasak pulk kallutab · vasak pulk taha ja ette nina · RT/LT gaas')
   assert.equal(forStreet('SAKKUMISOHT · nina alla, lisa gaasi (W)','plane',x),'SAKKUMISOHT · nina alla, lisa gaasi (RT)')
   assert.equal(forStreet('Purjekas · W/S mootor · R purjed üles · A/D rool · B kiikar · maale kai ääres (E)','boat',x),'Purjekas · RT/LT mootor · RB purjed üles · vasak pulk rool · Y kiikar · maale kai ääres (X)')
+  assert.equal(forStreet('W traav · Shift galopp · Z samm · Space hüpe · E maha','horse',x),'pulk ette traav · LS galopp · pulk veidi ette samm · A hüpe · X maha')
+  assert.equal(forStreet('Droon õhus · klõps või Q pomm · X tagasi','drone',x),'Droon õhus · X pomm · B tagasi')
   for(const s of ['Mine A. H. Tammsaare teele','Liin T1 · Kopli','Ostsid C vitamiini','E'.repeat(3)])assert.equal(forStreet(s,'foot',x),s)
 })
 test('the controls window tells every situation, and nothing on it is empty',()=>{
