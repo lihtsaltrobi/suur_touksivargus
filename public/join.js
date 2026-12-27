@@ -120,7 +120,7 @@ export async function join({p,scene,town,renderer,camera,sun,skip}){
         localStorage.setItem('look',String(p.look))
       }catch{}
       keepLook(p.profile) // B873: into the set worn now
-      Object.assign(p.profile,gymLook(name))
+      p.profile={...p.profile,...gymLook(name)}
       resolve()
     }
   })

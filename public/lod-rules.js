@@ -107,4 +107,7 @@ export function restTurns(ms,was=0){
 export const LATER=200
 export const planLater=(x,z,px,pz,seen)=>px!==undefined&&(x-px)*(x-px)+(z-pz)*(z-pz)>LATER*LATER&&!seen(x,z)
 // How often (ms) the prompts are looked for (main.js): a little oftener than the HUD shows them (every 90 ms).
-export const promptEvery=(level,slow=false)=>slow?85:level>=2?80:50
+// B1982: at a car's speed half as often where the computer is slow: there is nothing to press E for but to get out, and a key or
+// getting in or out of something asks at once.
+export const FAST=12
+export const promptEvery=(level,slow=false,speed=0)=>slow?Math.abs(speed)>FAST?170:85:level>=2?80:50

@@ -39,6 +39,8 @@ test('traffic rests on every tier, only out of the picture, away from the player
   for(const gap of [.045,.05,.066]){assert.equal(rests(0,true,far,gap,0,true),true);assert.equal(rests(0,true,far,gap*2,1,true),false)}
   assert.equal(rests(0,false,far,.05,0,true),false,'one in the picture never waits');assert.equal(rests(0,true,100,.05,0,true),false)
   assert.ok(promptEvery(0,true)<90)
+  // B1982: at a car's speed, forwards or back, half as often on a slow computer; never otherwise.
+  assert.ok(promptEvery(0,true,20)>150&&promptEvery(0,true,-20)>150&&promptEvery(0,true,20)<200);assert.ok(promptEvery(0,true,5)<90);assert.equal(promptEvery(0,false,20),50)
   assert.equal(rests(4,true,far,0,RESTS),false,'never for ever on a clock that stands')
   for(const [unseen,d2,since] of [[false,far,.02],[undefined,far,.02],[true,100,.02],[true,far,REST[4]],[true,far,-1]])assert.equal(rests(4,unseen,d2,since),false)
 })

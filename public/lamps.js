@@ -200,6 +200,11 @@ export const drivenFar=()=>{driven();return beyond}
 // B1674: the last frame's list, for one that comes before the actors have moved and goes by where things were drawn last
 // anyway (skids.js); a new one when there was none a moment ago.
 export const lately=()=>madeAt>=0&&G.elapsed-madeAt<.2?running:driven()
+// B1982: of those the ones close by, as drivenNear().
+export function latelyNear(){
+  const all=lately(),c=camera.position
+  return Math.abs(c.x-stood.x)>JUMP||Math.abs(c.z-stood.z)>JUMP?all:beside
+}
 let bent=null;const moved=[0,0,0] // B1783: the dents of the car in turn: its lamps went in with its nose
 function halo(o,x,y,z,level,scale,color,grow=HEAD.grow){
   if(level<=0||count>=shown*4)return

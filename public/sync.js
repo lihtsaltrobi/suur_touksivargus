@@ -51,6 +51,7 @@ import {rank} from './stats-rules.js'
 import {drawWing} from './glider.js'
 import {mates} from './map-view.js'
 import {toward,rateOf} from './frame-rules.js'
+import {newParts,textOnce} from './same-parts.js'
 
 const {actors}=G
 // B916: each other player's snapshot track, drawn behind the synced clock. B1634: by as much as that player's
@@ -116,7 +117,7 @@ function put(o,v){
 const starsAt=2.95
 // B1052: without a snapshot track a figure chases the newest packet, 45 % of the gap per 60 Hz frame at any rate.
 const chaseRate=rateOf(.45)
-const online=new Set(),carrying=new Set()
+const online=new Set(),carrying=new Set(),looks=new Map(),style=[] // looks: id -> what they were made by
 export function syncActors(dt){
   online.clear();carrying.clear()
   frame=dt
@@ -132,11 +133,15 @@ export function syncActors(dt){
     const crew=q!==p&&!w.game?mates.tag(q):'' // B1740: a player's gang: its colour on the name, a sign before it
     // B915: the reputation label under another player's name tag.
     const fame=q!==p&&!w.game&&Number.isInteger(q.rep)?rank(q.rep):null
-    const style=[q.look,JSON.stringify(q.profile),q.ride,q.color,q.cab,q.patrol,q.mupo,q.carry,q.wear||0,String(q.crush||''),q.glass||0,q.lamps||0,q.tyres||0,falling?since:0,q.weapon||0,!!q.vest,seatOf(q)?.with||0,label,crew,fame?.[1],cuffed(q)||''].join(',')
-    if(o?.style!==style){
+    // B1982: part by part into one list used again: the text of all of it was made for everybody in every picture.
+    let i=0;const s=style,look=looks.get(id)||{was:[],text:textOnce()};if(!looks.has(id))looks.set(id,look)
+    s[i++]=q.look;s[i++]=look.text(q.profile);s[i++]=q.ride;s[i++]=q.color;s[i++]=q.cab;s[i++]=q.patrol;s[i++]=q.mupo;s[i++]=q.carry;s[i++]=q.wear||0
+    s[i++]=q.crush?String(q.crush):'';s[i++]=q.glass||0;s[i++]=q.lamps||0;s[i++]=q.tyres||0;s[i++]=falling?since:0;s[i++]=q.weapon||0;s[i++]=!!q.vest
+    s[i++]=seatOf(q)?.with||0;s[i++]=label;s[i++]=crew;s[i++]=fame?.[1];s[i++]=cuffed(q)
+    if(newParts(look.was,s)||!o){
       const before=o
       if(o)dispose(o)
-      o=group(scene);o.style=style;o.glassOf=q.ride;actors.set(id,o)
+      o=group(scene);o.glassOf=q.ride;actors.set(id,o)
       if(banking(q.ride)||skiing(q.ride))o.bike=group(o) // B1151: everything that banks into a bend, the kick scooter too; B1887: skis turn over
       if(onHorse(q.ride))saddle(o,q) // B1800
       else if(q.ride)breakage(q.cab?taxiCar(o,q.wear,q.tyres,q.crush,q.color):q.patrol?patrolCar(o,q.wear,q.tyres,q.ride,q.crush):q.mupo?mupoCar(o,q.wear,q.tyres,q.crush):vehicle(o.bike||o,q.ride,q.color,q.wear,q.tyres,undefined,q.crush),
@@ -288,7 +293,7 @@ export function syncActors(dt){
     // Someone who is still online has stepped into a minigame's marker.
     if(!w.game&&o.snap?.room==='city'&&net.players.some(q=>q.id===id))acts.depart(o,G.elapsed)
     else dispose(o)
-    actors.delete(id)
+    actors.delete(id);looks.delete(id)
   }
   // Passengers sit in the driver's interpolated vehicle on every client.
   for(const q of everybody()){

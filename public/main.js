@@ -244,7 +244,7 @@ function prompts(){
   // B1982: not in the frame that draws the small map, but in the next: the two together made it 1.5 ms longer. A key or getting in
   // or out of something still asks at once.
   if(as===promptAs&&(now<G.promptAt||G.promptAt&&mapDue()&&now<G.promptAt+40)){G.action??=shown;return}
-  promptAs=as;G.promptAt=now+promptEvery(G.quality,G.halved);runPrompt();shown=G.action
+  promptAs=as;G.promptAt=now+promptEvery(G.quality,G.halved,p.ride?p.speed:0);runPrompt();shown=G.action
 }
 onFrame(300,dt=>{
   if(w.game)G.objective=w.game.tick?.(dt)||'X · Return to Tallinn'

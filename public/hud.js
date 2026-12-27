@@ -347,7 +347,7 @@ export function hud(w,city,plugins){
         e.preventDefault()
         const style=look()
         if(pay&&!pay(Object.keys(style).some(k=>style[k]!==was[k])))return
-        Object.assign(p.profile,style)
+        p.profile={...p.profile,...style} // B1982: a new object, or the figure is not made anew (sync.js textOnce)
         keepLook(p.profile) // B873: the hair goes to the everyday look, the clothes stay in their set
         panel.close()
       }
