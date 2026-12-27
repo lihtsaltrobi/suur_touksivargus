@@ -154,7 +154,9 @@ export async function check(root,{dirs,only,read=f=>readFileSync(f,'utf8')}={}){
   for(const f of list){
     const ast=tree(f);if(!ast)continue
     const rel=own(f),pub=rel.startsWith('public/')||pages.has(rel),jobs=[]
-    const base=inWorker.has(f)?worker:pub||pages.has(rel)?page:node
+    // B1982: a library the worker shares with the page (three.js's core: vectors, colours) has a page's names in what only a page
+    // calls; what of it our own code may use there is seen when the worker runs (tests/house-job.test.mjs).
+    const base=inWorker.has(f)&&!rel.startsWith('public/vendor/')?worker:pub||pages.has(rel)?page:node
     const both=mixed.has(rel)||pages.has(rel)
     const known=(name,onPage)=>language.has(name)||(onPage||both?page.has(name)||left.has(name)||both&&base.has(name):base.has(name)||pub&&leftInPublic.has(name)||isCommon(f)&&/^(require|module|exports|__dirname|__filename)$/.test(name))
     const told=new Set(),away=pub||base===node&&rel.startsWith('server')?new Set():sent(ast)

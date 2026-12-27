@@ -65,6 +65,7 @@ import('./a.js').then(({one,default:q})=>one+q)
 export const old=typeof chrome!=='undefined'&&chrome.id;if(typeof opera!=='undefined'&&1)opera()
 const go=function self2(){return self2};go;late();function late(){return after}const after=1`,
     'server/b.mjs':"#!/usr/bin/env node\nimport fs,{existsSync} from 'node:fs'\nimport {one} from '../public/a.js?v=1'\nexport const f=()=>fs.x+existsSync+one+process.pid",
+    'public/tile-worker.js':"import './vendor/lib.js'",'public/vendor/lib.js':'export const picture=()=>document.title',
     'server/old/package.json':'{}','server/old/c.js':"const a=require('x');module.exports=a+__dirname",
     'dev/b.mjs':"const look=()=>document.title+innerWidth\nexport const f=async page=>{await page.evaluate(()=>{__seen=1});await page.evaluate(look);return page.evaluate(async a=>(await import('./a.js')).one+a+__seen,1)}",
   }),[])
