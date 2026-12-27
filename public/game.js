@@ -135,7 +135,7 @@ function deal(dt){
 export const turning=()=>beat.on // whether they do now
 testApi({turns:{get on(){return beat.on},get pace(){return taking.pace},get saves(){return beat.saves},get took(){return beat.took},force(on){beat.forced=on??null},
   list:()=>hooks.frame.filter(h=>h.turn||h.split).map(({at,order,side,cost})=>({at,order,side,cost}))}})
-testApi({hooks:{get failed(){return health.failed},get disabled(){return health.disabled},
+testApi({hooks:{get failed(){return health.failed},get disabled(){return health.disabled},get resting(){return naps?naps.reduce((n,k)=>n+(k>0),0):0}, // left out of the next picture
   chain:kind=>hooks[kind].map(({order,at,fn})=>({order,at,fn}))}})
 export const runKey=e=>{G.promptAt=0;if(!e?.repeat)naps?.fill(0);return chain(hooks.key,e)}
 export const runEvent=(e,by)=>chain(hooks.event,e,by)

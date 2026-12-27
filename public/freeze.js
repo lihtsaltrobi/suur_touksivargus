@@ -76,7 +76,7 @@ testApi({frozen:check})
 let live=[],below=[],seats=[],placed=null,known=new Set() // known: what is in live
 const WHOLE=16,MOST=500,late=[],joined=[] // joined: those that were put in: they had no place in the world before
 // turned: goes up when a kept thing may have another place in the world.
-export const walks={hide:true,full:0,listed:0,live:0,made:0,naps:0,rests:0,turned:0,late:0,sweeps:0}
+export const walks={hide:true,full:0,listed:0,live:0,made:0,naps:0,rests:0,turned:0,late:0,sweeps:0,calm:0}
 let stale=true
 // o: the kept thing whose matrix was set by hand; without it the whole scene is walked.
 export function touched(o){if(!o)stale=true;else if(!stale)soon(o)}
@@ -120,6 +120,7 @@ function write(o,s){
   spots.at[s]=spots.now
 }
 function nap(o){
+  o.calm=0
   if(!o.parent)return // taken out of the city since the list was made
   if(o.updateMatrixWorld!==updateMatrixWorld){o.updateMatrixWorld(false);return}
   if(o.matrixAutoUpdate&&(o.updateMatrix!==plain||!stands(o))){o.updateMatrix();walks.made++}
@@ -150,12 +151,14 @@ function stands(o){
   const {position:p,quaternion:q,scale:s}=o
   return k[0]===p.x&&k[1]===p.y&&k[2]===p.z&&k[3]===q.x&&k[4]===q.y&&k[5]===q.z&&k[6]===q.w&&k[7]===s.x&&k[8]===s.y&&k[9]===s.z
 }
+let changes=0,walking=false // changes: what has been found in another place, in all the walks so far
 function step(o,force){
   // A camera, a skinned mesh: it does more on its walk.
-  if(o.updateMatrixWorld!==updateMatrixWorld){o.updateMatrixWorld(force);return}
+  if(o.updateMatrixWorld!==updateMatrixWorld){changes++;o.updateMatrixWorld(force);return}
   // A skirt or a coat (person-art.js) makes its matrix from the legs, not from its own numbers: asked every time.
   if(o.matrixAutoUpdate&&(o.updateMatrix!==plain||!stands(o))){o.updateMatrix();walks.made++}
   if(o.matrixWorldNeedsUpdate||force){
+    if(!force&&o.updateMatrix===plain)changes++ // a skirt changes with the legs beside it
     if(o.matrixWorldAutoUpdate===true){
       if(o.parent===null)o.matrixWorld.copy(o.matrix)
       else o.matrixWorld.multiplyMatrices(o.parent.matrixWorld,o.matrix)
@@ -165,8 +168,20 @@ function step(o,force){
   const list=o.children
   for(let i=0;i<list.length;i++)step(list[i],force)
 }
+// B1982: a figure of some twenty parts that stands about has them all compared for each picture, 640 of 750 in a drive through the
+// centre for nothing. One off the player's nose in which nothing has moved for CALM walks has only its own place looked at, its parts
+// in every LOOK-th picture: a limb that begins to move there does so that much later, once. Whatever is put into it, made again
+// or marked ends that at once (stir).
+const CALM=8,LOOK=4,CLOSE=15
+function calm(o,i){
+  if(!(o.calm>=CALM)||i%LOOK===walks.listed%LOOK||o.matrixWorldNeedsUpdate||o.updateMatrixWorld!==updateMatrixWorld||o.updateMatrix!==plain||!stands(o))return false
+  const e=o.matrixWorld.elements,c=camera?.position
+  return !!c&&Math.abs(e[12]-c.x)+Math.abs(e[14]-c.z)>CLOSE
+}
+const stir=o=>{for(;o;o=o.parent)if(o.calm)o.calm=0}
 T.Object3D.prototype.updateMatrix=function(){
   updateMatrix.call(this)
+  if(!walking&&this.parent)stir(this)
   const k=this.madeOf
   if(k)note(this,k)
   if(!this.matrixAutoUpdate&&!stale&&late[late.length-1]!==this&&apart(this))soon(this)
@@ -179,6 +194,7 @@ T.Object3D.prototype.add=function(...list){
   if(this.barren)bears(this)
   if(aside.has(this)){aside.delete(this);bears(this.parent);this.parent?.children.push(this)}
   const hung=!this.matrixAutoUpdate&&apart(this)
+  if(!hung)stir(this)
   for(let i=0;i<list.length;i++){
     const o=list[i]
     if(!o?.isObject3D)continue
@@ -253,6 +269,7 @@ export function listed(root){
     if(joined.length)follow(joined,false)
     if(late.length)follow(late,true)
     sweep(this)
+    walking=true
     const turn=walks.listed%wake,lag=walks.listed%LAG,round=walks.listed%RESTS
     if(placed!==live){placed=live;seats=live.map(spotOf)}else for(let i=seats.length;i<live.length;i++)seats.push(spotOf(live[i])) // what follow() found
     for(let i=0;i<live.length;i++){
@@ -267,10 +284,13 @@ export function listed(root){
         if(off&&!o.userData.far&&(naps||spots.rest[s]&LAZES&&o.children===none)){walks.rests++;write(o,s);continue}
         if(naps){walks.naps++;nap(o);below[i]=o.position.y<BELOW;write(o,s);continue}
       }
-      step(o,false)
+      if(calm(o,i)){walks.calm++;continue}
+      const had=changes;step(o,false)
+      if(o.children.length)o.calm=changes===had?(o.calm||0)+1:0
       below[i]=o.position.y<BELOW
       write(o,s)
     }
+    walking=false
   }
   return root
 }

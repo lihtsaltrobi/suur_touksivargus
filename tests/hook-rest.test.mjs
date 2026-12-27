@@ -13,7 +13,7 @@ onFrame(3,dt=>{n.turn++;told.push(dt);return on?undefined:seldom},{turn:true})
 const go=(k,dt=.25)=>{for(let i=0;i<k;i++)runFrame(dt)},reset=()=>{n.idle=n.busy=n.turn=0;told.length=0}
 
 test('one with nothing to do is asked every so many pictures, the rest in each',()=>{
-  go(400);assert.equal(n.busy,400)
+  go(400);assert.equal(n.busy,400);go(MOST+1);while(n.idle+n.turn&&testObject().hooks.resting<2)go(1);assert.equal(testObject().hooks.resting,2);reset();go(400)
   assert.ok(n.idle>=400/(MOST+1)&&n.idle<=400/(LEAST+1)+2,n.idle)
   assert.ok(told.every(dt=>dt===.25),'nobody is owed the time it had nothing to do in')
   for(let i=0;i<600;i++)assert.ok(rest(i)>=LEAST&&rest(i)<=MOST)
