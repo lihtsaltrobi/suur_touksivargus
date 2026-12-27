@@ -8,6 +8,7 @@ import {horses,posed,farShape,tints} from './horse-model.js'
 import {stride} from './horse-gait.js'
 import {sendUsed} from './effect-view.js'
 import {hash} from './herd-rules.js'
+import {crowds} from './put-away.js'
 
 export const steps=12,runs=10,ready=()=>horses()&&wildlife()
 const poses=['stand','graze','lie',...Array.from({length:steps},(_,i)=>'walk'+i)]
@@ -56,6 +57,7 @@ function horsePose(pose){
 const white=new T.Color(0xffffff),shades=tints.map(c=>new T.Color(c)),m=new T.Matrix4(),q=new T.Quaternion(),up=new T.Vector3(0,1,0),where=new T.Vector3(),size=new T.Vector3()
 export function pools(max=220,farMax=700){
   const group=new T.Group();group.name='Karjad'
+  const all=crowds(group)
   const made=new Map()
   function pool(kind,pose){
     const key=kind+':'+pose;let mesh=made.get(key)
@@ -64,17 +66,17 @@ export function pools(max=220,farMax=700){
     mesh=new T.InstancedMesh(geo,painted,most)
     mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);mesh.setColorAt(0,white);mesh.instanceColor.setUsage(T.DynamicDrawUsage)
     mesh.count=0;mesh.visible=false;mesh.frustumCulled=false;mesh.castShadow=!far;mesh.receiveShadow=true;mesh.name='Kari '+key
-    group.add(mesh);made.set(key,mesh);return mesh
+    all.add(mesh);made.set(key,mesh);return mesh
   }
   return {group,made,
     // All shapes ahead of time, one at a time (a few ms each): next() until it returns false.
     next(){for(const kind of ['lehm','lammas','hobune'])for(const pose of [...poses,...(kind==='hobune'?Array.from({length:runs},(_,i)=>'run'+i):[]),'far'])if(!made.has(kind+':'+pose)){pool(kind,pose);return true}return false},
-    clear(){for(const mesh of made.values()){mesh.count=0;mesh.visible=false}},
+    clear(){all.clear();for(const mesh of made.values()){mesh.count=0;mesh.visible=false}},
     add(kind,pose,x,y,z,a,scale,tint){
       const mesh=pool(kind,pose),i=mesh.count
       if(i>=mesh.instanceMatrix.count)return
       mesh.setMatrixAt(i,m.compose(where.set(x,y,z),q.setFromAxisAngle(up,a),size.setScalar(scale)))
-      mesh.setColorAt(i,kind==='hobune'?shades[tint%shades.length]:white);mesh.count=i+1;mesh.visible=true
+      mesh.setColorAt(i,kind==='hobune'?shades[tint%shades.length]:white);mesh.count=i+1;all.use(mesh)
     },
     done(){for(const mesh of made.values())if(mesh.count)sendUsed(mesh.count,mesh.instanceMatrix,mesh.instanceColor)}}
 }
