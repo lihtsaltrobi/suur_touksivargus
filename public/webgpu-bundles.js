@@ -549,9 +549,11 @@ export function bundles(renderer,scene,{commons,plain,packed=()=>-1,depth=null,l
     rest.length=0;ours=true;stats.clear=list.length;stats.clearNormal=0
     try{
       for(const item of list){
-        const {object,geometry,material}=item
-        // (Its far side first, then the near one: two draws. Sprites and points have more of their own.)
-        const s=item.group||object.isSprite||object.isPoints||material.side===2&&!material.forceSinglePass?null:stateOf(object,geometry,item.groupOrder*1e3+item.renderOrder)
+        // B1982: a cloud of points (the drops of the rain) as the squares that are drawn for it, and sprites too: in the rain those two went
+        // through all of three.js's search in every picture. (A sprite has a turn and a middle of its own, so it is always asked.)
+        const from=item.object,squares=from.isPoints&&!!renderer.square,object=squares?renderer.square(from):from,geometry=squares?object.geometry:item.geometry,material=squares?object.material:item.material
+        // (Its far side first, then the near one: two draws.)
+        const s=item.group||object.isPoints||material.side===2&&!material.forceSinglePass?null:stateOf(object,geometry,item.groupOrder*1e3+item.renderOrder)
         if(s?.hook)object.onBeforeRender()
         const is=s?look(s,object,material,geometry):OTHER
         if(s&&is===OTHER)s.o=null
@@ -560,7 +562,7 @@ export function bundles(renderer,scene,{commons,plain,packed=()=>-1,depth=null,l
         if(s.sent&&is!==MOVED)told(s)
         const {o}=s,tint=tinted(s,material)
         // B1982: that it fades is seen by its material's own numbers; the rest is asked by turns, as of what is not seen through.
-        if(stats.lasting&&asked&&s.calm&&!tint&&s.age>=SETTLE&&!material.isShaderMaterial){
+        if(stats.lasting&&asked&&s.calm&&!tint&&s.age>=SETTLE&&!material.isShaderMaterial&&!object.isSprite){
           if(is===MOVED)send(s,true)
           else if((frame+s.slot)%TURNS===0&&needs.call(nodes,o)){update(o);s.age=0}
         }else if(is===MOVED||needs.call(nodes,o)){update(o);s.age=is===MOVED&&!tint?s.age+1:0}

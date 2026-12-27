@@ -160,9 +160,19 @@ test('what is seen through keeps its order from far to near, whichever way each 
   let updates=0;const send=renderer._bindings.updateForRender;renderer._bindings.updateForRender=function(...a){updates++;return send.apply(this,a)}
   const house=[thing('house')];draw(house);draw(house) // (the city comes first in each picture)
   for(let i=0;i<30;i++)assert.deepEqual(draw(all),['far','both','mid','sprite','near'])
-  assert.equal(stats.clear,5);assert.equal(stats.clearNormal,2,'the one drawn twice and the sprite')
+  assert.equal(stats.clear,5);assert.equal(stats.clearNormal,1,'the one drawn twice')
+  dirty.add(sprite);draw(all);assert.ok(!dirty.has(sprite),'a sprite is asked in every picture')
   const was=updates;dirty.add(all[2]);draw(all);assert.ok(updates>was);assert.equal(dirty.size,0,'in the same picture')
   all.reverse();assert.deepEqual(draw(all),['near','sprite','mid','both','far'])
+})
+test('B1982: the rain\'s drops go as the squares drawn for them, the short way after the first time',()=>{
+  const {draw,thing,stats,renderer}=stage(),drops=thing('drops'),squares=thing('squares');drops.isPoints=true;drops.isMesh=false
+  drops.material=new T.PointsMaterial({transparent:true});squares.material=new T.ShaderMaterial({transparent:true})
+  const house=[thing('house')];draw(house);draw(house)
+  draw([drops]);assert.equal(stats.clearNormal,1,'nothing to put in its place: three.js\'s way')
+  renderer.square=o=>{assert.equal(o,drops);return squares}
+  draw([drops]);assert.equal(stats.clearNormal,1,'not drawn yet: three.js is handed the points and does the same exchange')
+  draw([squares]);draw([squares]);assert.equal(stats.clearNormal,0,'drawn once, it is known');assert.deepEqual(draw([drops]),['squares']);assert.equal(stats.clearNormal,0)
 })
 test('B1982: once a map what its things share is sent, and nothing of the first thing\'s own, whether it stands or moves',()=>{
   const {thing,renderer,stats,frame,dirty,eye,sent}=stage(),sun={isShadowStage:true},[a,b,car]=['a','b','car'].map(n=>thing(n));let whole=0

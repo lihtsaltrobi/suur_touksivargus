@@ -927,6 +927,7 @@ export function install(W,renderer){
   // WebGPURenderer draws the near ones unless the material says otherwise. Said once per material, before its program.
   const cast={[T.FrontSide]:T.BackSide,[T.BackSide]:T.FrontSide,[T.DoubleSide]:T.DoubleSide}
   const renderObject=renderer.renderObject,canvasSize=new T.Vector2(),square=squares(()=>renderer.getRenderTarget()?.height??renderer.getDrawingBufferSize(canvasSize).y,()=>renderer.getPixelRatio())
+  renderer.square=o=>o.material.isPointsMaterial?square(o):o // webgpu-bundles.js
   let lookNow=null,endNow=null // no key to build for every object
   renderer.renderObject=function(object,scene,camera,geometry,material,group,lights,clipping,pass){
     if(object.isPoints&&material.isPointsMaterial){object=square(object);geometry=object.geometry;material=object.material}
