@@ -38,29 +38,31 @@ export function arms(j){
 // towards the junction), j: the junction}.
 export function crossings(list,covered){
   const out=[]
-  for(const j of list){
-    const all=arms(j)
-    if(all.filter(a=>a.way.width>=5.5).length<3)continue
-    for(const a of all){
-      const {way,s,sign,room}=a
-      if(!painted(way)||way.bridge||way.passage)continue
-      const half=way.width/2-.2,need=zebra.margin+zebra.long+zebra.gap+zebra.stop+6
-      let clear=null
-      for(let d=.5;d<=Math.min(30,room-need);d+=.5){
-        const {p,dir}=pointAt(way.line,s+sign*d),nx=dir[1],nz=-dir[0]
-        if([-1,-.5,0,.5,1].some(k=>covered(p[0]+nx*half*k,p[1]+nz*half*k,way,-.6)))continue
-        clear=d;break
-      }
-      if(clear===null)continue
-      // Only on a straight stretch: a bend (the ring of a roundabout) gets none.
-      const a0=pointAt(way.line,s+sign*clear).dir,a1=pointAt(way.line,s+sign*(clear+need)).dir
-      if(a0[0]*a1[0]+a0[1]*a1[1]<Math.cos(20*Math.PI/180))continue
-      const near=s+sign*(clear+zebra.margin),far=near+sign*zebra.long
-      if(out.some(z=>z.way===way&&Math.abs((z.near+z.far)/2-(near+far)/2)<zebra.long+6))continue
-      out.push({way,sign,near,far,stop:!way.oneway||sign<0?far+sign*(zebra.gap+zebra.stop/2):null,j})
-    }
-  }
+  for(const j of list)zebrasAt(j,covered,out)
   return out
+}
+// B1982: those of one junction, added to out (streets.js madeKerbs() takes a pause between them).
+export function zebrasAt(j,covered,out){
+  const all=arms(j)
+  if(all.filter(a=>a.way.width>=5.5).length<3)return
+  for(const a of all){
+    const {way,s,sign,room}=a
+    if(!painted(way)||way.bridge||way.passage)continue
+    const half=way.width/2-.2,need=zebra.margin+zebra.long+zebra.gap+zebra.stop+6
+    let clear=null
+    for(let d=.5;d<=Math.min(30,room-need);d+=.5){
+      const {p,dir}=pointAt(way.line,s+sign*d),nx=dir[1],nz=-dir[0]
+      if([-1,-.5,0,.5,1].some(k=>covered(p[0]+nx*half*k,p[1]+nz*half*k,way,-.6)))continue
+      clear=d;break
+    }
+    if(clear===null)continue
+    // Only on a straight stretch: a bend (the ring of a roundabout) gets none.
+    const a0=pointAt(way.line,s+sign*clear).dir,a1=pointAt(way.line,s+sign*(clear+need)).dir
+    if(a0[0]*a1[0]+a0[1]*a1[1]<Math.cos(20*Math.PI/180))continue
+    const near=s+sign*(clear+zebra.margin),far=near+sign*zebra.long
+    if(out.some(z=>z.way===way&&Math.abs((z.near+z.far)/2-(near+far)/2)<zebra.long+6))continue
+    out.push({way,sign,near,far,stop:!way.oneway||sign<0?far+sign*(zebra.gap+zebra.stop/2):null,j})
+  }
 }
 // The stripes of a crossing as quads [[x,z]...], half a metre wide and as long as the crossing, across the carriageway.
 export function stripes(z){

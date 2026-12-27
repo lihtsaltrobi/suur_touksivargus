@@ -8,6 +8,7 @@
 // with it, so they cost no draw call, and footing() (streets.js) stands everyone on it, so nothing sinks or floats.
 // Pure, for streets.js and the tests.
 import {roadClass} from './jams-rules.js'
+import {late,finish} from './build-steps.js'
 import {look} from './road-surface.js'
 import {prewar} from './housing-rules.js'
 import {flareAt,flared,filledAt,ISLAND} from './street-edge-rules.js'
@@ -93,12 +94,15 @@ const reverse=seg=>({...seg,ax:seg.ax+seg.dx*seg.len,az:seg.az+seg.dz*seg.len,dx
 //  street with the dropped kerb's margin, and how far across the street its kerbs lie;
 //  tips: [x,z] the points of islands (street-edge-rules.js), where the kerb is flush.
 // Returns raise(x,z) with .rise(x,z) the same as a share of KERB.rise.
-export function field({ways=[],edges=()=>31,width=w=>walkWidth(w),level=()=>false,crossings=[],tips=[]}={}){
+export const field=q=>finish(fielding(q))
+// B1982: a way at a time, for the tile build (streets.js madeKerbs()).
+export function* fielding({ways=[],edges=()=>31,width=w=>walkWidth(w),level=()=>false,crossings=[],tips=[]}={}){
   const C=12,grid=new Map(),put=(i,j,v)=>{const k=i*65536+j;let l=grid.get(k);if(!l)grid.set(k,l=[]);l.push(v)}
   const cover=(x0,z0,x1,z1,v)=>{for(let i=Math.floor(x0/C);i<=Math.floor(x1/C);i++)for(let j=Math.floor(z0/C);j<=Math.floor(z1/C);j++)put(i,j,v)}
   const records=new Map()
-  for(const w of ways){
-    if(!(w?.width>3)||!(w.line?.length>1)||w.passage||w.tunnel)continue
+  for(const w of ways)if(w?.width>3&&w.line?.length>1&&!w.passage&&!w.tunnel){if(late())yield;record(w)}
+  if(late())yield
+  function record(w){
     const flat=!!w.bridge||level(w),walk=!flat&&w.width>=6&&look(w).paved,W=walk||flat?width(w):0
     const rec={w,flat,walk,W,half:w.width/2,segs:[],far:Math.max(W+KERB.bridge+.5,2,KERB.ease[1]),near:null}
     rec.near={rec,call:0,e:0,seg:null,f:0,lat:0,corner:false}

@@ -37,37 +37,40 @@ const across=(dir,k)=>[-dir[1]*k,dir[0]*k] // k metres to the right of heading d
 // until its stripes are clear of every crossing carriageway (covered(x, z, self, margin), streets.js asphalt()). One
 // per spot of a street: of two within TWIN m the one with lights, else the painted one, wins.
 export function place(points,ways,covered=()=>null){
-  const roads=ways.filter(w=>w.width>=5&&w.line?.length>1&&!w.passage).map(w=>{
+  const roads=roadBoxes(ways),out=[]
+  for(const q of points)placeOne(q,roads,covered,out)
+  return out
+}
+// B1982: the carriageways with their boxes, and one mapped crossing on them, added to out: the tile build takes a pause between
+// them (streets.js madeKerbs()).
+export const roadBoxes=ways=>ways.filter(w=>w.width>=5&&w.line?.length>1&&!w.passage).map(w=>{
     const xs=w.line.map(p=>p[0]),zs=w.line.map(p=>p[1]),r=w.width/2+REACH
     return {w,box:[Math.min(...xs)-r,Math.min(...zs)-r,Math.max(...xs)+r,Math.max(...zs)+r]}
   })
-  const out=[]
-  for(const [x,z,kind] of points){
-    let best=null
-    for(const {w,box} of roads){
-      if(x<box[0]||z<box[1]||x>box[2]||z>box[3])continue
-      const n=nearest(w.line,[x,z])
-      if(n.g<w.width/2+REACH&&(!best||n.g<best.g))best={way:w,g:n.g,s:n.s}
-    }
-    if(!best)continue
-    const {way}=best,long=lengthFor(way,kind),total=lengthOf(way.line)
-    const clear=s=>{
-      for(const d of [-long/2-.3,0,long/2+.3]){
-        const {p,dir}=pointAt(way.line,s+d)
-        for(const k of [-1,-.5,0,.5,1]){const [ox,oz]=across(dir,(way.width/2-.2)*k);if(covered(p[0]+ox,p[1]+oz,way,-.6))return false}
-      }
-      return true
-    }
-    let s=null
-    for(let d=0;d<=SHIFT&&s===null;d+=.5)for(const t of d?[best.s+d,best.s-d]:[best.s])if(t>=0&&t<=total&&clear(t)){s=t;break}
-    if(s===null)continue
-    const {p}=pointAt(way.line,s),c={way,s,near:s-long/2,far:s+long/2,sign:1,stop:null,kind,osm:true,x:p[0],z:p[1]}
-    const rank=k=>lightsKind(k)?2:k===KIND.zebra?1:0
-    const twin=out.findIndex(o=>o.way===way&&Math.abs(o.s-s)<(lengthFor(way,o.kind)+long)/2+TWIN)
-    if(twin<0)out.push(c)
-    else if(rank(kind)>rank(out[twin].kind))out[twin]=c
+export function placeOne([x,z,kind],roads,covered,out){
+  let best=null
+  for(const {w,box} of roads){
+    if(x<box[0]||z<box[1]||x>box[2]||z>box[3])continue
+    const n=nearest(w.line,[x,z])
+    if(n.g<w.width/2+REACH&&(!best||n.g<best.g))best={way:w,g:n.g,s:n.s}
   }
-  return out
+  if(!best)return
+  const {way}=best,long=lengthFor(way,kind),total=lengthOf(way.line)
+  const clear=s=>{
+    for(const d of [-long/2-.3,0,long/2+.3]){
+      const {p,dir}=pointAt(way.line,s+d)
+      for(const k of [-1,-.5,0,.5,1]){const [ox,oz]=across(dir,(way.width/2-.2)*k);if(covered(p[0]+ox,p[1]+oz,way,-.6))return false}
+    }
+    return true
+  }
+  let s=null
+  for(let d=0;d<=SHIFT&&s===null;d+=.5)for(const t of d?[best.s+d,best.s-d]:[best.s])if(t>=0&&t<=total&&clear(t)){s=t;break}
+  if(s===null)return
+  const {p}=pointAt(way.line,s),c={way,s,near:s-long/2,far:s+long/2,sign:1,stop:null,kind,osm:true,x:p[0],z:p[1]}
+  const rank=k=>lightsKind(k)?2:k===KIND.zebra?1:0
+  const twin=out.findIndex(o=>o.way===way&&Math.abs(o.s-s)<(lengthFor(way,o.kind)+long)/2+TWIN)
+  if(twin<0)out.push(c)
+  else if(rank(kind)>rank(out[twin].kind))out[twin]=c
 }
 // The stop lines of a crossing as [{sign, at}] (markings-rules.js stopLine: sign +1 for the drivers coming back along
 // the line, -1 for those going along it). At lights both ways (one on a one-way street), at a junction too: the cars

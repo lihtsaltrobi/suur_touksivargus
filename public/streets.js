@@ -13,8 +13,8 @@ import {flareAt,flared,filledAt,ISLAND} from './street-edge-rules.js' // B1746
 import {vertexList} from './vertex-list.js'
 import {pathJoins,clipTo} from './path-joins-rules.js' // B1745
 import {rank,lift as layer} from './road-layers.js'
-import {crossings as zebraPlan,stripes,stopLine,zebra,defaultTurns,arrowSpots} from './markings-rules.js'
-import {place as mapped,merge as crossingsOf} from './crossings-rules.js'
+import {zebrasAt,stripes,stopLine,zebra,defaultTurns,arrowSpots} from './markings-rules.js'
+import {roadBoxes,placeOne,merge as crossingsOf} from './crossings-rules.js'
 import {now as season} from './season.js'
 import {bridgeLift,liftAt,rampOf,wet,flooded,rise} from './water-rules.js'
 import {bodyAt,levelAt as lieAt,wade} from './water-level-rules.js'
@@ -23,7 +23,7 @@ import {labelsAt} from './areas.js'
 import {gaps} from './pavement-gap-rules.js'
 import {pairing,priority,sides as edgeRuns,inside,clip as clipLine,MARGIN} from './overlap-rules.js'
 import {onDeck} from './deck-ribbon.js'
-import {field as kerbField,walkWidth,KERB,frontage,wallAhead} from './kerb-rules.js'
+import {fielding as kerbField,walkWidth,KERB,frontage,wallAhead} from './kerb-rules.js'
 import {prewar,tallinnWood} from './housing-rules.js'
 import {onCanal} from './anne-beach-rules.js'
 import {oldTownAt,cobbled,pavementKind,footwayKind,pavementCode,bikeWidth,COBBLES,PAVING} from './ground-detail-rules.js'
@@ -233,13 +233,15 @@ export function kerbs(t){
 // on it from then on finds them ready.
 export function* prepareKerbs(t){yield* madeKerbs(t,t.ways)}
 function* madeKerbs(t,ways){
-  const all=[...ways,...t.reach||[]],under=asphalt(all)
+  const all=[...ways,...t.reach||[]],under=yield* asphalting(all)
   if(late())yield
   const list=yield* junctionSteps(ways,(x,z)=>Math.max(Math.abs(x-t.x),Math.abs(z-t.z))<170)
   if(late())yield
-  const derived=zebraPlan(list,under)
-  if(late())yield
-  const placed=mapped(t.crossings||[],all,under)
+  // B1982: a junction and a mapped crossing at a time: all of a dense tile's took up to 17 ms in one go.
+  const derived=[]
+  for(const j of list){if(late())yield;zebrasAt(j,under,derived)}
+  const placed=[],boxes=t.crossings?.length?roadBoxes(all):null
+  for(const q of t.crossings||[]){if(late())yield;placeOne(q,boxes,under,placed)}
   if(late())yield
   const zebras=crossingsOf(derived,placed,list).map(z=>({...z,...pointAt(z.way.line,(z.near+z.far)/2)}))
   const widths=new WeakMap()
@@ -249,7 +251,7 @@ function* madeKerbs(t,ways){
   }
   const deckWays=t.grid&&t.grades?.length?t.grades:null
   if(late())yield
-  const raise=kerbField({ways:all,edges:edgesAt,width,tips:t.medians?.islands?.tips,level:w=>!!deckWays&&!!carrier(deckWays,w),
+  const raise=yield* kerbField({ways:all,edges:edgesAt,width,tips:t.medians?.islands?.tips,level:w=>!!deckWays&&!!carrier(deckWays,w),
     crossings:zebras.filter(z=>z.way.width>=6&&look(z.way).paved).map(z=>({x:z.p[0],z:z.p[1],dx:z.dir[0],dz:z.dir[1],half:Math.abs(z.far-z.near)/2+DROP.margin,reach:z.way.width/2+(z.way.flare?Math.max(flareAt(z.way,(z.near+z.far)/2,1),flareAt(z.way,(z.near+z.far)/2,-1)):0)+width(z.way)+.5}))})
   const made={reach:t.reach,mapped:t.crossings,grades:t.grades,areas:t.areas,under,junctions:list,zebras,raise,width}
   tileStreets.set(ways,made)
@@ -456,13 +458,16 @@ function pieces(w){
   }
   return out
 }
-export function asphalt(ways){
+export const asphalt=ways=>finish(asphalting(ways))
+// B1982: a way at a time, for the tile build (madeKerbs()).
+function* asphalting(ways){
   const grid=new Map(),C=10
-  for(const w of ways)if(w.width>=5&&w.line?.length>1)for(const seg of pieces(w)){
+  const cells=w=>{for(const seg of pieces(w)){
     const [,x,z,u,v,r]=seg
     for(let i=Math.floor((Math.min(x,u)-r)/C);i<=Math.floor((Math.max(x,u)+r)/C);i++)
       for(let j=Math.floor((Math.min(z,v)-r)/C);j<=Math.floor((Math.max(z,v)+r)/C);j++){const q=i*8192+j;if(!grid.has(q))grid.set(q,[]);grid.get(q).push(seg)}
-  }
+  }}
+  for(const w of ways)if(w.width>=5&&w.line?.length>1){if(late())yield;cells(w)}
   const other=(w,self)=>!(w===self||w.passage||self&&(self.passage||!!w.bridge!==!!self.bridge))
   // A way other than self (and not across a bridge or tunnel from it) whose asphalt covers x,z by margin.
   // skip: ways that do not count (B1747).
