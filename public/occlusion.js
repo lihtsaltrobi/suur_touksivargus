@@ -1,11 +1,8 @@
 // B1349. Only complete, opaque facade rectangles qualify. Keep the actual
 // mesh as the authority, so a hidden or replaced tile cannot block a view.
+export {edge} from './occlusion-rules.js'
 const walls=new WeakMap()
 export function registerWalls(root,mesh,edges){walls.set(root,{mesh,edges})}
-export function edge([x,z],[u,v],bottom,top,width){
-  return {x,z,tx:(u-x)/width,tz:(v-z)/width,width,bottom,top}
-}
-
 // The eye and each edge form a plane. The whole sphere must be beyond
 // the wall and inside all four planes. No sampling at just the centre.
 export function screen(w,eye,way,near,out){

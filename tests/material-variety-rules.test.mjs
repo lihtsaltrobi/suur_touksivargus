@@ -118,7 +118,7 @@ test('B1236, B1237, B1238 the shared ground, street, house and street-thing mate
   assert.match(src('city.js'),/varied\(wetted\(snowy\(new T\.MeshStandardMaterial\(\{color:0x94bb66\}\),'ground'\),'ground'\),'ground'\)/)
   assert.match(src('road-mesh.js'),/varied\(roadPaint,'road'\)/)
   assert.match(src('facades.js'),/varied\(wetted\(grimy\(streetAtlas\(\)\),'building'\),'building'\)/)
-  assert.match(src('facades.js'),/setAttribute\('variety'/)
+  assert.match(src('facade-walls.js'),/\['variety',1,/)
   assert.match(src('facade-kits.js'),/varied\(wetted\(grimy\(m\),'building'\),'building'\)/)
   assert.match(src('facade-kits.js'),/setAttribute\('variety'/)
   assert.equal((src('oldtown.js').match(/varied\(/g)||[]).length,3)

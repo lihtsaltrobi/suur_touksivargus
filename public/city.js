@@ -33,16 +33,16 @@ import {groundLook,PAINT} from './ground-paint-rules.js'
 import {STONE,townEdges} from './stone-ground-rules.js'
 import {wetted} from './wet.js'
 import {stands as withStandIn} from './stand-in.js'
-import {ground as groundWork} from './tile-pool.js'
+import {ground as groundWork,houses as houseWork} from './tile-pool.js'
 import {now as today} from './season.js'
 import {houseSigns} from './house-signs.js'
-import {facades,churchKinds,architecture} from './facades.js'
+import {facades} from './facades.js'
 import {unpack as unpackWater} from './water-level-rules.js'
 import {oldTown} from './oldtown.js'
 import {kits as facadeKits} from './facade-kits.js'
-import {signQuads} from './shop-signs.js'
-import {kindOfPlace} from './shop-sign-rules.js'
-import {kinds,drawnParts,inOldTown,oldTile,unpack,lift} from './oldtown-rules.js'
+import {signQuads,signRatios} from './shop-signs.js'
+import {dress,houseData,layHouses,hangHouses,sendable} from './house-job-rules.js'
+import {kinds,inOldTown,oldTile,unpack,lift} from './oldtown-rules.js'
 import * as model from './citymodel.js'
 import {unpack as unpackStreet} from './rounds.js'
 import {station as fuelStation,site,covers,show} from './fuel.js'
@@ -55,7 +55,6 @@ import {T,group,cyl,orb,sign,ink,batching,dispose,leave,clearing} from './art.js
 import {serials,changedBy,reachOf,inReach,groundOf,tileKey,recent} from './standing.js'
 import {freeze,hold,clearOut} from './freeze.js'
 import {choose,begun,standing,allowance,spareIn,arrival,AHEAD,REACH} from './tile-build-rules.js'
-import {plinthOf,footprintSamples} from './contact-rules.js'
 import {monument} from './dish.js'
 import {victory} from './victory.js'
 import {locomotive} from './loco.js'
@@ -89,12 +88,8 @@ import {replaced as ermLot} from './erm-rules.js'
 import {erm} from './erm.js'
 import {landmarks,marks} from './landmark.js'
 import {replaces} from './landmark-rules.js'
-import {onRoad,within} from './roadway.js'
+import {onRoad} from './roadway.js'
 import {planning} from './underpass-rules.js'
-import {underneath,garage,ceilingLamps} from './underpass.js'
-import {houses as housingTypes,withUse} from './housing.js'
-import {shopsOf} from './shop-place-rules.js'
-import {cached as cachedNear} from './grime-rules.js'
 import './trucks-art.js'
 import './cycle-art.js'
 // B986: geometry helpers, the clear-ground registries, the streets and the office live in their own modules;
@@ -102,8 +97,6 @@ import './cycle-art.js'
 import {solid,inside,distance,anyAt} from './shapes.js'
 import {floors} from './clearings.js'
 import {nearArch,roads} from './road-art.js'
-import {labelsAt} from './areas.js'
-import {tagsOf} from './ads-rules.js'
 import {officeSteps} from './office-lot.js'
 import {carParks} from './car-parks.js'
 import {join,nextDoor,part as apart} from './next-door.js' // B2009
@@ -152,89 +145,22 @@ export function dropped(tile,b,streets,asPark=false){
   return ''
 }
 const stands=(tile,b,streets)=>!dropped(tile,b,streets)
-// B1413: the steps of one LoD2 house stand on the ground under its first step, and hide the walls inside
-// each other only while all of them stand (a street may take a low wing).
-const sizeOf=l=>Math.abs(l.reduce((s,p,k)=>k?s+l[k-1][0]*p[1]-p[0]*l[k-1][1]:0,0))
-function stepped(tile,blocks,streets){
-  const houses=new Map(),out=new Map()
-  for(const b of blocks)if(b.step)(houses.get(b.step)||houses.set(b.step,[]).get(b.step)).push(b)
-  for(const parts of houses.values()){
-    // B1284: on its highest point, with a plinth down to the lowest (contact-rules.js plinthOf).
-    const {base:ground,need}=plinthOf(parts.flatMap(b=>footprintSamples(b.line)).map(q=>terrain(tile,...q))),whole=parts.every(b=>stands(tile,b,streets))
-    const address=tile.addresses.find(([u,v])=>parts.some(b=>inside({line:b.line,holes:b.holes},u,v,0)))??churchOf(tile,parts[0].line)
-    // B1786, B1793: main: its biggest piece, which gets a public building's entrance.
-    const main=parts.length>1?parts.reduce((m,b)=>sizeOf(b.line)>sizeOf(m.line)?b:m):parts[0]
-    const look={line:parts[0].line,h:Math.max(...parts.map(b=>b.h)),address:withUse(tile,address,parts.map(b=>b.line)),main:main.line}
-    for(const b of parts)out.set(b,{ground,need,whole,look})
+// The houses of a tile (house-job-rules.js): a tile worker builds them, or the page where none did, in steps.
+function* housesOf(t,streets){
+  if(!t.blocks?.length)return
+  const up=b=>{
+    if(stands(t,b,streets))return true
+    if(openHouse(t,b)&&!dropped(t,b,streets,true))t.openParks.push(b) // B2009
+    return false
   }
-  return out
-}
-// B1456: a LoD2 piece of a church, such as its tower, has no address point of its own: it takes the church's
-// from the mapped outline its middle stands in, so it is drawn in stone and not as an office tower.
-function churchOf(tile,line){
-  tile.churches??=(()=>{
-    const marks=tile.addresses.filter(r=>churchKinds.has(r[4]))
-    if(!marks.length)return []
-    return [...tile.sources.tile||[],...tile.sources.live||[]].flatMap(b=>{const a=marks.find(([u,v])=>inside(b,u,v,0));return a?[{b,a}]:[]})
-  })()
-  if(!tile.churches.length)return
-  const xs=line.map(p=>p[0]),zs=line.map(p=>p[1]),x=(Math.min(...xs)+Math.max(...xs))/2,z=(Math.min(...zs)+Math.max(...zs))/2
-  return tile.churches.find(({b})=>inside(b,x,z,0))?.a
-}
-function* footprint(tile,b,streets,step){
-  let {line,h,holes,old,cover}=b
-  if(!stands(tile,b,streets)){
-    if(openHouse(tile,b)&&!dropped(tile,b,streets,true))tile.openParks.push(b) // B2009
-    return
-  }
-  let [x,z]=line[0]
-  h=castleHeight(line,h)
-  // B1284: a house on sloping ground stands on its uphill side (contact-rules.js plinthOf); facades.js draws the plinth
-  // down to the ground on the other.
-  const plinth=old||step?null:plinthOf(footprintSamples(line).map(q=>terrain(tile,...q)))
-  const y=old?old.ground:step?step.ground:plinth.base
-  b.ground=y // B1284: the base the house stands on, for what is built round it (parking-house.js)
-  if(plinth?.need||!old&&step?.need&&step.look?.line===line)tile.plinths=(tile.plinths||0)+1
-  const xs=line.map(p=>p[0]),zs=line.map(p=>p[1])
-  const building={line,holes,h:y+h,minX:Math.min(...xs),maxX:Math.max(...xs),minZ:Math.min(...zs),maxZ:Math.max(...zs)}
-  // B1468: a mapped passage under the house stays open on foot.
-  const gaps=(tile.gates||[]).flatMap(gate=>{const long=reach(gate.line);return crossings(long,line).length>1?[{line:long,half:gate.half,gate}]:[]})
-  // B1751: a street under the house: open ground up to the opening's top, the floors over it a solid of their own.
-  const under=old?null:underneath(tile,line,y,(x,z)=>terrain(tile,x,z)),doors=old?null:garage(tile,line,y)
-  if(under)gaps.push(...under.gaps.map(g=>({line:g.line,half:g.half-.12,street:true})))
-  if(gaps.length)building.gaps=gaps
-  tile.kits.clear(under||doors?{top:Math.max(under?.top??-Infinity,doors?.top??-Infinity),at:(x,z)=>!!(under?.at(x,z)||doors?.at(x,z))}:null)
-  const address=tile.addresses.find(([u,v])=>inside(building,u,v,0)),own=step?address??churchOf(tile,line):withUse(tile,address??churchOf(tile,line),[line])
-  // B1444: its housing type (housing.js): a Soviet block, a Tallinna maja, a wooden house, a functionalist or a new one.
-  const house=old?null:tile.house(b,own,step?.look)
-  building.kind=house?.type||'' // B1618: what fills the strip between its wall and the pavement (kerb-rules.js)
-  if(old&&!old.roofAt)old.roofAt=yield* tile.old.drawing(old)
-  building.roofAt=old?old.roofAt:yield* tile.faces.adding(line,y,h,own,holes,step?.whole&&cover,step?.look,house,under)
-  doors?.draw(tile.kits)
-  tile.kits.clear(null)
-  if(under)ceilingLamps(tile.kits,tile.lamps,line,under,within)
-  // B1480: the wall's look, so posters.js finds the piers between the ground-floor windows (a typed house's own wall).
-  if(!old)building.face=house?{y,style:house.wall,tint:house.tint,shop:false,church:false}:{y,...architecture(step?.look?.line||line,step?.look?.h||h,step?.look?step.look.address:own)}
-  // B1617: its blank ends (gable-rules.js), where ad-sites-rules.js may paint a big advert.
-  if(!old&&tile.faces.blank.length)building.face.blank=tile.faces.blank
-  tile.solids.push(building)
-  if(under){
-    const lid={line,holes,kind:'',base:under.top,h:building.h,roofAt:building.roofAt,minX:building.minX,maxX:building.maxX,minZ:building.minZ,maxZ:building.maxZ}
-    tile.lids.push(lid);tile.solids.push(lid,...under.pillars.map(q=>solid(...q)))
-  }
-  for(const s of house?.solids||[])tile.solids.push({...bounds(s.line),h:s.h,roofAt:s.roofAt}) // a Tallinna maja's stairwell
-  // B1763: its number and street go on its wall once all the houses stand (house-signs.js).
-  if(address?.[3]&&h>2.6&&!(old&&(old.kind===kinds.fort||old.kind===kinds.church))){
-    const last=old?null:tile.faces.last,face=building.face
-    const look=last&&{ground:house?house.ground:face.style,upper:face.style,floors:last.floors,rise:last.rise,shop:last.shop,box:!!house?.box,typed:!!house}
-    tile.numbered.push({line,address,y,top:last?y+last.floors*last.rise:y+h,look,gaps:building.gaps,parts:old&&((e,low,high)=>drawnParts(old,e,low,high))})
-  }
-}
-
-// B960: whether x, z stands in one of the tile's houses (their plans with a box round each, made on the first ask).
-function standsIn(t){
-  let boxes=null
-  return (x,z)=>(boxes??=(t.blocks||[]).map(b=>bounds(b.line))).some(b=>x>b.minX&&x<b.maxX&&z>b.minZ&&z<b.maxZ&&inside(b,x,z,0))
+  const data=yield* houseData(t,{up,ratios:signRatios()}),work=sendable(data)?yield* houseWork(data):{done:true}
+  while(!work.done&&performance.now()<work.late)yield 'wait'
+  const laid=work.data||(yield* layHouses(data,t))
+  yield
+  if(laid.walls)t.faces.adopt(laid.walls)
+  if(laid.kits){t.kits.take(laid.kits);t.kits.signs.take(laid.signs)}
+  for(const f of laid.faults){const at=t.blocks[f.i].line?.[0];fault(t,'maja',Object.assign(Error(f.message),{stack:f.stack}),{x:at?.[0],z:at?.[1]})}
+  hangHouses(t,data,laid)
 }
 // Each minigame marker is drawn by the tile it stands in, with any scenery its plugin adds there.
 function* markers(t,plugins){
@@ -585,12 +511,7 @@ export function city(root,plugins,warm=()=>()=>true){
     paintGround(t)
     t.names=t.labels.filter(r=>r.length===4)
     t.addresses=t.labels.filter(r=>r.length===6)
-    t.kits.places=(t.places||[]).filter(p=>Number.isFinite(p.x)&&Number.isFinite(p.z))
-    t.shopAt=shopsOf(t.fronts,t.x,t.z,t.kits.places,kindOfPlace) // B1902: the map's shops, for the fronts of the houses they are in
-    t.kits.blocked=standsIn(t) // B960: no door of ours against the next house
-    t.kits.ways=[...t.ways,...t.reach||[]].filter(w=>w.name) // B1763: the streets, for the corner a shop's boards leave to their names
-    const tagged=new Map()
-    t.kits.tags=(x,z)=>{const k=Math.floor(x/30)+','+Math.floor(z/30);if(!tagged.has(k))tagged.set(k,tagsOf(labelsAt(t.areas||[],x,z)));return tagged.get(k)} // B1283
+    dress(t.kits,t)
     t.plates=[];t.numbered=[];t.openParks=[]
     const fitted=model.attach(t,G.quality) // B1534: only the visible bridge details change
     if(!t.painting?.sea)bay(t) // B1728: else once its shore comes with the ground's paint (painted())
@@ -632,16 +553,7 @@ export function city(root,plugins,warm=()=>()=>true){
     const surfaceStreets=t.ways.filter(w=>w.passage===false)
     t.under=yield* planning((t.blocks||[]).filter(b=>!b.old),[...t.ways,...t.reach||[]]) // B1751
     yield
-    const terraces=part(t,'majade astmed',()=>stepped(t,t.blocks||[],surfaceStreets))||new Map()
-    yield
-    t.house=housingTypes(t,(x,z)=>Math.min(60,...surfaceStreets.map(w=>distance(w.line,x,z,60)-w.width/2)))
-    t.faces.grounds((x,z)=>terrain(t,x,z)) // B1284: the plinth's foot and the grime's follow the ground
-    t.faces.streets(cachedNear((x,z)=>Math.min(60,...surfaceStreets.map(w=>distance(w.line,x,z,60)-w.width/2)))) // B1243: grime by the road
-    // B1964: the carriageways a doorstep keeps off, to the centimetre, and the ground with its kerbs a pipe ends on.
-    const carriageways=[...t.ways,...t.reach||[]].filter(w=>w.width>3&&!w.passage&&!w.tunnel&&!w.bridge)
-    t.faces.pavements((x,z)=>Math.min(30,...carriageways.map(w=>distance(w.line,x,z,30)-w.width/2)),(x,z,y)=>footing(t,x,z,y))
-    t.old.pavements((x,z,y)=>footing(t,x,z,y))
-    for(const b of t.blocks||[]){yield;yield* steps(t,'maja',footprint(t,b,surfaceStreets,terraces.get(b)),{where:{x:b.line?.[0]?.[0],z:b.line?.[0]?.[1]}})}
+    yield* steps(t,'majad',housesOf(t,surfaceStreets))
     if(late())yield
     part(t,'Patkuli trepp',()=>patkuli(t));if(late())yield // B1467, B1468: after the houses, for the passage through one
     part(t,'väljak',()=>plaza(t)) // B1481

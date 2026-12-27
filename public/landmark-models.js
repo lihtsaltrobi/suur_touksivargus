@@ -13,7 +13,8 @@ import {within} from './roadway.js'
 import {landmarkSigns} from './parody-names.js'
 import {openings,lining,offset} from './underpass-rules.js'
 import {shapeOf,roofs,solidsOf,normal,hangar,dome,edge,end,span,hangarWorld,hangarRoof,FOYER,TOWER} from './landmark-models-rules.js'
-import {Pile,floats} from './piles.js'
+import {Pile} from './piles.js'
+import {floats} from './pile-art.js'
 
 const DATUM=14.8
 // ---- The atlas ---- 1024 × 2048, 64 px a metre: 16 m wide, repeating that way only. [y, height in px, bay in metres].

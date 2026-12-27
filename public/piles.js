@@ -1,8 +1,6 @@
 // B1982: the long lists of numbers a tile's walls, roofs and wall parts are written into while it is built. As plain arrays they grew
 // from nothing for every tile, each time copied into a bigger one and the old one thrown away: a tenth of what a drive threw away, and
 // the browser stops the picture to clear that up. Here the numbers go into the lists of the tiles before.
-import {BufferAttribute} from './vendor/three.module.min.js'
-
 const none=new Float64Array(0),spare=[],KEEP=8*1048576 // bytes kept for the next tiles
 let kept=0
 export class Pile{
@@ -33,10 +31,10 @@ export class Pile{
   }
 }
 export const spareBytes=()=>kept
-export const floats=(pile,size)=>new BufferAttribute(new Float32Array(pile.numbers),size)
+export const float32=pile=>new Float32Array(pile.numbers)
 // The corners of triangles, in the smallest numbers they fit (as three.js setIndex() does with a list).
-export function indexed(pile){
+export function corners(pile){
   const l=pile.numbers;let most=0
   for(let i=0;i<l.length;i++)if(l[i]>most)most=l[i]
-  return new BufferAttribute(most>=65535?new Uint32Array(l):new Uint16Array(l),1)
+  return most>=65535?new Uint32Array(l):new Uint16Array(l)
 }

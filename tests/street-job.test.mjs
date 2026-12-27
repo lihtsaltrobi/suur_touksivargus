@@ -121,10 +121,11 @@ test('B1982 colours and clamps are three.js\'s own to the bit',()=>{
   for(let k=0;k<3000;k++){const hex=k*5591&0xffffff,{r,g,b}=new T.Color(hex);assert.deepEqual(shade(hex),{r,g,b})}
   for(const x of [-3,0,.2,.5,.99,1,4]){assert.equal(clamp(x,0,1),T.MathUtils.clamp(x,0,1));assert.equal(smoothstep(x,.1,.9),T.MathUtils.smoothstep(x,.1,.9))}
 })
-test('B1982 the tile worker loads neither three.js nor anything that needs the page',()=>{
+test('B1982 the tile worker loads of three.js only its core, for its sums, and nothing that needs the page',()=>{
   const seen=new Set(),queue=[new URL('../public/tile-worker.js',import.meta.url).href]
   while(queue.length){
     const f=queue.pop();if(seen.has(f))continue;seen.add(f)
+    if(f.endsWith('/vendor/three.core.min.js'))continue // vectors, colours and triangles of the houses' walls (facade-walls.js)
     assert.doesNotMatch(f,/vendor|\/art\.js|\/game\.js/)
     for(const m of readFileSync(new URL(f),'utf8').matchAll(/^(?:import|export)[^\n]*?from\s*'([^']+)'|^import\s*'([^']+)'/gm))queue.push(new URL(m[1]||m[2],f).href)
   }

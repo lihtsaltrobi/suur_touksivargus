@@ -158,7 +158,7 @@ test('B1234 worn() goes on top of varied(), before its lines and the wet, with a
 test('B1234, B1235 the shared wall, street-thing, facade-part and street materials wear, no new ones',()=>{
   const src=f=>readFileSync(new URL('../public/'+f,import.meta.url),'utf8')
   assert.match(src('facades.js'),/worn\(varied\(wetted\(grimy\(streetAtlas\(\)\),'building'\),'building'\),'wall',STRIPS\)/)
-  assert.match(src('facades.js'),/setAttribute\('wearAt'/)
+  assert.match(src('facade-walls.js'),/\['wearAt',3,/)
   assert.match(src('oldtown.js'),/'oldwall',rows\)/)
   assert.match(src('oldtown.js'),/setAttribute\('wearAt'/)
   assert.match(src('prims-art.js'),/worn\(grimed,'thing'\)/)

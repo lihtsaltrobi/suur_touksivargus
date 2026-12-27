@@ -84,6 +84,8 @@ export const ground=job=>Object.assign(finish(asking('ground',job,2000)),{take()
 // B1982: a tile's streets (street-job-rules.js); road-mesh.js laid() lays them on the page when no worker did.
 // A busy worker is waited for: the page would take as long, and hold the game up meanwhile.
 export const streets=job=>asking('streets',job,20000,[['solids','lots','tracks','rails','trams','areas','stops','crossings','decks','ponds']])
+// B1982: a tile's houses (house-job-rules.js), all in one message: what is one object on the page is one there.
+export const houses=job=>asking('houses',job,20000)
 // B1982: the rounds of its cars (round-job-rules.js) from the worker that laid these streets, which has kept them. Nobody waits
 // where none did: the page finds them then.
 export const rounds=(work,asks)=>workers?.includes(work.w)&&asks.length?finish(asking('rounds',{of:work.id,asks},20000,[],work.w)):{done:true,data:null}

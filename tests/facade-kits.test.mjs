@@ -205,7 +205,7 @@ test('B1964: a stairwell and a step leave room to walk between the wall and the 
   assert.equal(stepTop(0,-1),.1);assert.equal(stepTop(0,.09),.14);assert.equal(stepTop(0,.5),.16)
 })
 test('B1982 the lists of a tile being built go on to the next: the same numbers, no list of its own for each tile',async()=>{
-  const {Pile,floats,indexed,spareBytes}=await import('../public/piles.js')
+  const {Pile,spareBytes}=await import('../public/piles.js'),{floats,indexed}=await import('../public/pile-art.js')
   const fill=(p,n)=>{for(let i=0;i<n;i++){p.push(i+.1);p.push(i,-i);p.push(i,.5,i);p.push(1,2,3,i)}return p},want=n=>Array.from({length:n},(_,i)=>[i+.1,i,-i||0,i,.5,i,1,2,3,i]).flat()
   const a=fill(new Pile(),3000);assert.deepEqual([...a.numbers].map(v=>v||0),want(3000));assert.equal(a.length,30000)
   assert.deepEqual(floats(a,3).array,new Float32Array(a.numbers))

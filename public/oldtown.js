@@ -24,7 +24,8 @@ import {wallDetails} from './facade-details.js'
 import {clearOfPlaces} from './facade-kits-rules.js'
 import {oldTownPipe} from './utilities.js'
 import {paper,brief} from './paper.js'
-import {Pile,floats,indexed} from './piles.js'
+import {Pile} from './piles.js'
+import {floats,indexed} from './pile-art.js'
 
 const rows=Object.keys(row).length
 // One strip per kind of wall, four bays wide. The plaster stays pale: each house tints it.

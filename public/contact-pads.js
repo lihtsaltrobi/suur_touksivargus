@@ -8,7 +8,8 @@ import {late} from './build-steps.js'
 import {decal} from './road-layers.js'
 import {padsOf,padPoints,padFaces,padLamp} from './contact-pads-rules.js'
 import {glsl,RING,FADE,MOST} from './contact-rules.js'
-import {Pile,floats,indexed} from './piles.js'
+import {Pile} from './piles.js'
+import {floats,indexed} from './pile-art.js'
 
 // The light the contact shadows follow: strength and soft (contact-rules.js lightOf), lamp the extra under a lit lamp,
 // ring the foot ring's share (0 on the low setting), on 0 to switch them all off (a page comparing with and without).

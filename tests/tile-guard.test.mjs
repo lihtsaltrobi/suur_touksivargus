@@ -49,6 +49,6 @@ test('city.js builds its optional parts under the guard and says so when a whole
   for(const f of ['market','landmarks','balta','carParks','storefronts','houseSigns','hills','roadDecks'])assert.match(city,new RegExp("steps\\(t,'[^']+',"+f+'\\('),f)
   assert.match(city,/t\.failed=fault\(t,/)
   // Each house, walker and car is a part of its own.
-  assert.match(city,/steps\(t,'maja',footprint\(/);assert.match(roads,/catch\(e\)\{back\(\);if\(index===first\)index\+\+;fault\(/)
+  assert.match(city,/steps\(t,'majad',housesOf\(/);assert.match(roads,/catch\(e\)\{back\(\);if\(index===first\)index\+\+;fault\(/)
   for(const [f,list] of [[city,['market','landmarks','hermann','monument']],[roads,['roadLamps','litter','posters','roadSignArt']]])for(const name of list)assert.doesNotMatch(f,new RegExp('^ +(yield\\* )?'+name+'\\(t','m'),name)
 })

@@ -225,5 +225,5 @@ test('B1280 wired in: city.js finishes the tile\'s sign mesh with its kits, nigh
   const city=read('city.js')
   assert.match(city,/parts\.signs=signQuads\(\)/);assert.match(city,/t\.kits\.signs\.finish\(t\.g,spots\)/)
   assert.match(read('night.js'),/signClock\(G\.minutes/)
-  assert.match(read('facades.js'),/shopSigns\(kits,/)
+  assert.match(read('facade-walls.js'),/shopSigns\(kits,/)
 })
