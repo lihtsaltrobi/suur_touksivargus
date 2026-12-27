@@ -5,7 +5,7 @@ import {groundJob} from './ground-job-rules.js'
 import {layerUrl} from './tile-prep-rules.js'
 import {finish} from './build-steps.js'
 const most=Math.max(1,Math.min(2,(globalThis.navigator?.hardwareConcurrency||2)-1))
-let workers=null,broken=typeof Worker==='undefined',ids=0
+let workers=null,broken=typeof Worker==='undefined',ids=0,again=0
 const waiting=new Map()
 // B1982: a tile's streets take a worker some tenths of a second, so the next request goes to the one with the least to do.
 const pick=()=>workers.reduce((a,b)=>b.jobs<a.jobs?b:a)
@@ -13,15 +13,24 @@ const pick=()=>workers.reduce((a,b)=>b.jobs<a.jobs?b:a)
 const told=e=>console.warn('a tile worker stopped, the page does its work:',Object.assign(Error(e.message||'worker did not start'),e.filename&&{stack:e.filename+':'+e.lineno+':'+e.colno}))
 function start(){
   workers=[]
-  for(let k=0;k<most;k++){
-    let w
-    try{w=new Worker(new URL('./tile-worker.js',import.meta.url),{type:'module'})}catch{broken=true;return}
-    w.jobs=0
-    w.onmessage=({data:m})=>{const p=waiting.get(m.id);if(p){waiting.delete(m.id);w.jobs--;p.resolve(m)}}
-    // A worker that cannot run (no module workers): every request still waiting goes to the page.
-    w.onerror=e=>{e.preventDefault?.();told(e);broken=true;for(const p of waiting.values())p.resolve(null);waiting.clear()}
-    workers.push(w)
+  for(let k=0;k<most&&!broken;k++)one(k)
+}
+function one(k){
+  let w
+  try{w=new Worker(new URL('./tile-worker.js',import.meta.url),{type:'module'})}catch{broken=true;return}
+  w.jobs=0
+  w.onmessage=({data:m})=>{w.works=true;const p=waiting.get(m.id);if(p){waiting.delete(m.id);w.jobs--;p.resolve(m)}}
+  // A worker that cannot run (no module workers): every request still waiting goes to the page.
+  // B1982: one that has worked and stopped (out of memory) gets a new one in its place: the page would do all its work from
+  // then on, some 250 ms at a time. Only what it had in hand goes to the page.
+  w.onerror=e=>{
+    e.preventDefault?.();if(workers[k]!==w)return
+    told(e);const anew=w.works&&again++<8
+    if(!anew)broken=true
+    for(const [id,p] of [...waiting])if(!anew||p.w===w){waiting.delete(id);p.resolve(null)}
+    if(anew){w.terminate?.();one(k)}
   }
+  workers[k]=w
 }
 async function direct(name,i,j,signal){
   const r=await fetch(layerUrl(name,i,j),{signal})
@@ -34,7 +43,7 @@ export async function layer(name,i,j,signal){
   const id=++ids,w=pick()
   w.jobs++
   const m=await new Promise(resolve=>{
-    waiting.set(id,{resolve})
+    waiting.set(id,{resolve,w})
     w.postMessage({id,layer:name,i,j})
     signal?.addEventListener('abort',()=>{if(waiting.has(id)){waiting.delete(id);w.postMessage({abort:id});w.jobs--;resolve({aborted:true})}},{once:true})
   })
@@ -64,8 +73,8 @@ function* asking(name,job,ms,parts=[],to){
       for(const k of keys){part[k]=rest[k];delete rest[k]}
       w.postMessage({id,part});yield
     }
-    if(broken){out.done=true;return out}
-    w.postMessage({id,[name]:rest});waiting.set(id,got);w.jobs++;out.w=w;out.id=id
+    if(broken||!workers.includes(w)){out.done=true;return out}
+    w.postMessage({id,[name]:rest});got.w=w;waiting.set(id,got);w.jobs++;out.w=w;out.id=id
   }catch(e){out.done=true;console.warn('a tile worker cannot take '+name+':',e)}
   return out
 }
@@ -77,7 +86,7 @@ export const ground=job=>Object.assign(finish(asking('ground',job,2000)),{take()
 export const streets=job=>asking('streets',job,20000,[['solids','lots','tracks','rails','trams','areas','stops','crossings','decks','ponds']])
 // B1982: the rounds of its cars (round-job-rules.js) from the worker that laid these streets, which has kept them. Nobody waits
 // where none did: the page finds them then.
-export const rounds=(work,asks)=>work.w&&asks.length?finish(asking('rounds',{of:work.id,asks},20000,[],work.w)):{done:true,data:null}
+export const rounds=(work,asks)=>workers?.includes(work.w)&&asks.length?finish(asking('rounds',{of:work.id,asks},20000,[],work.w)):{done:true,data:null}
 // B1982: the joined meshes of the Christmas market (market-mesh-rules.js), its models and people in parts.
 export const market=(job,parts)=>asking('market',job,20000,parts)
 // B1982: a car's body with its dents (dent-shape-rules.js).
