@@ -142,7 +142,7 @@ export function* junctionSigning(nodes,lit=[],own=()=>true,mapped=[]){
       for(let n=lanesOf(leg),i=0;i<n;i++){const side=laneOffset(leg,i);points.push({x:sx-hz*side,z:sz+hx*side,y:0,stop:GO.red})}
       rules.push({kind,x:j.x,z:j.z,box:Math.max(...j.arms.map(a=>a.width))/2+3,line:{x:sx,z:sz,hx,hz},points,
         main:others.map(a=>({dx:a.dx,dz:a.dz})),stood:new Map()})
-      signs.push({kind,osm:t!=null,x:sx,z:sz,spot:(d,out)=>{const p=alongArm(arm,back+d);return {...spotAt(p.x,p.z,p.hx,p.hz,arm.width,1,out),way:p.s.edge.way}}})
+      signs.push({kind,osm:t!=null,x:sx,z:sz,arm:{segs:arm.segs,width:arm.width},back})
     }
   }
   return {signs,rules}
@@ -266,6 +266,8 @@ export function pointSpots(mapped,ways){
 const SHIFTS=[0,1.5,3,4.5],OUTS=[PLACE.kerb,.95]
 export const facing=(a,b)=>Math.cos(a-b)>.7
 export const settle=(wanted,free)=>finish(settling(wanted,free))
+// Where a junction's sign may stand: d metres further out along its arm, `out` metres further from the street.
+export const onArm=({arm,back},d,out)=>{const p=alongArm(arm,back+d);return {...spotAt(p.x,p.z,p.hx,p.hz,arm.width,1,out),way:p.s.edge.way}}
 export function* settling(wanted,free){ // B1982: a sign a step
   const placed=[]
   for(const w of wanted){
@@ -273,7 +275,7 @@ export function* settling(wanted,free){ // B1982: a sign a step
     let spot=null
     for(const d of SHIFTS){
       for(const out of OUTS){
-        const c=w.spot?w.spot(d,out):kerbSpot(w.way,w.s-w.dir*d,w.dir,w.side||1,out)
+        const c=w.arm?onArm(w,d,out):kerbSpot(w.way,w.s-w.dir*d,w.dir,w.side||1,out)
         if(free(c.x,c.z,c.way)){spot=c;break}
       }
       if(spot)break

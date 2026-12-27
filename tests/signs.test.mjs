@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {kindsOf,maxspeedOf,parkOf,packPoints,signsAt,lay} from '../server/signs.mjs'
 import {SIGN,PLACE,junctionSigns,priority,armsOf,limitSpots,onewaySpots,parkSpots,pointSpots,settle,poles,spotAt,kerbSpot,
-  holds,mainComing,leadCar,plateLimit,STAND,GAP,CROSSING_TOP} from '../public/signs-rules.js'
+  holds,mainComing,leadCar,plateLimit,STAND,GAP,CROSSING_TOP,onArm} from '../public/signs-rules.js'
 import {network} from '../public/traffic.js'
 import {stopLines} from '../public/jams-rules.js'
 import {clearance} from '../public/spacing.js'
@@ -54,7 +54,7 @@ test('B977: the side road gives way to the main road; equal streets and junction
   assert.equal(signs.length,1);assert.equal(rules.length,1)
   assert.equal(signs[0].kind,SIGN.give);assert.equal(signs[0].osm,false)
   // Coming south (+z) the traffic's right is -x: the sign on the west kerb before the junction, facing north.
-  const s=signs[0].spot(0,PLACE.kerb)
+  const s=onArm(signs[0],0,PLACE.kerb)
   assert.ok(s.x<-side.width/2&&s.x>-side.width/2-1.2&&s.z<-main.width/2,JSON.stringify(s))
   assert.ok(Math.abs(Math.sin(s.a))<1e-9&&Math.cos(s.a)<0,'it faces -z, towards the cars coming')
   assert.equal(rules[0].points.length,1)
@@ -211,7 +211,7 @@ test('B1982: the junctions gone through in steps get the same signs',async()=>{
     const row=[],col=[];for(let k=0;k<24;k++){row.push([k*80,i*80]);col.push([i*80,k*80])}
     ways.push({line:row,width:i%4?6:12,cls:i%4?'street':'main'},{line:col,width:6,cls:'street'})
   }
-  const nodes=network(ways),plain=r=>JSON.stringify([r.signs.map(q=>[q.kind,q.osm,q.x,q.z,q.spot(1,.5)]),r.rules.map(q=>[q.kind,q.x,q.z,q.box,q.line,q.points,q.main])])
+  const nodes=network(ways),plain=r=>JSON.stringify([r.signs.map(q=>[q.kind,q.osm,q.x,q.z,onArm(q,1,.5)]),r.rules.map(q=>[q.kind,q.x,q.z,q.box,q.line,q.points,q.main])])
   const job=junctionSigning(nodes,[],()=>true,[[1,-12,SIGN.stop]]);let steps=1,r;for(;;){begin();r=job.next();if(r.done)break;steps++}
   assert.ok(r.value.signs.length>100);assert.ok(steps>1);assert.equal(plain(r.value),plain(junctionSigns(nodes,[],()=>true,[[1,-12,SIGN.stop]])))
 })
