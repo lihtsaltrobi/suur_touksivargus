@@ -9,7 +9,7 @@ import {lengthOf} from './road-joins.js'
 import {builtUp} from './speeding-rules.js'
 import {post} from './props-rules.js'
 import {thing,stand,keep} from './thing-rules.js'
-import {deck,road,terrain} from './streets.js'
+import {deck,laidAt} from './streets.js'
 import {carrier,underDeck} from './grades.js'
 import {waterbed} from './sea.js'
 import {covered} from './balta.js'
@@ -78,7 +78,7 @@ export function* roadLamps(t,inside,distance){
       if(!spot)continue
       yield
       const {x,z,a}=spot
-      const y=deck(t,x,z,way)??road(t,x,z)??terrain(t,x,z);if(late())yield
+      const y=deck(t,x,z,way)??laidAt(t,x,z);if(late())yield
       const g=group(t.g,x,y,z,a)
       furnish(g,0);if(late())yield
       const q=stand(t,thing('lamp',x,y,z),[g],post(x,z,.12,y+5.5))
@@ -112,7 +112,7 @@ export function* roadLamps(t,inside,distance){
       }
       if(!spot)continue
       yield
-      const {x,z,a}=spot,y=road(t,x,z)??terrain(t,x,z),g=group(t.g,x,y,z,a)
+      const {x,z,a}=spot,y=laidAt(t,x,z),g=group(t.g,x,y,z,a)
       parkLamp(g)
       const q=stand(t,thing('lamp',x,y,z),[g],post(x,z,.09,y+4))
       if(modelled())q.shaft=shaft.parklamp

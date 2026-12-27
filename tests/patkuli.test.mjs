@@ -36,6 +36,13 @@ test('the ground round the stairs is the measured one, eased into the elevation 
   const t=tile(),foot=data.ways.find(w=>w.steps===48).line[0]
   assert.ok(terrain(t,foot[0],foot[1])<y(23),'foot '+terrain(t,foot[0],foot[1]))
 })
+test('B1982: the stairs under a point are the same with far lines passed over by their boxes',()=>{
+  const t=tile(),bare=t.grades.map(({box,...g})=>g);let on=0,n=0
+  for(const g of bare)if(g.walk)for(const [u,v] of g.line)for(let i=-12;i<=12;i++)for(let j=-12;j<=12;j++){
+    const x=u+i*.31,z=v+j*.29,a=walks(t.grades,x,z);n++;on+=a.length>0;assert.deepEqual(a,walks(bare,x,z))
+  }
+  assert.ok(on>50&&on<n,on+' of '+n)
+})
 test('feet keep to the flight they are on where two of a switchback lie close',()=>{
   const t=tile(),upper=data.ways.find(w=>w.steps===24),[a,b]=upper.line,mid=[(a[0]+b[0])/2,(a[1]+b[1])/2],h=y((a[2]+b[2])/2)
   assert.ok(walks(t.grades,...mid).some(v=>near(v,h)))

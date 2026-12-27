@@ -112,6 +112,11 @@ const banked=(grades,x,z,d)=>{
 // meets the ground at its shoulder, the heights blend, so no strip laid across the seam has a step in it.
 // B1939: ground: the ground as it is drawn there, when known: the road never lies under it. Where a smoothed profile eases out
 // over higher ground both the ground and the road on it were eased, the road twice, and grass lay on it.
+// Whether surface() of a road has anything to say there: a road's profile whose box comes near.
+export function byRoad(grades,x,z){
+  for(let i=0;i<grades.length;i++){const g=grades[i];if(g.kind==='road'&&!g.walk&&!far(g,x,z,most(g)+edge(g)))return true}
+  return false
+}
 export function surface(grades,kind,x,z,base,drawn){
   const ground=drawn??base
   let y=null,sum=0,weight=0
@@ -236,7 +241,7 @@ export function bridges(grades){
 // lie one over the other; footing() takes the one within a step of the feet.
 export function walks(grades,x,z){
   const out=[]
-  for(const g of grades)if(g.walk){const p=nearest(g.line,x,z);if(p&&p.d<=g.half+.2)out.push(p.h)}
+  for(const g of grades)if(g.walk&&!far(g,x,z,g.half+.21)){const p=nearest(g.line,x,z);if(p&&p.d<=g.half+.2)out.push(p.h)}
   return out
 }
 // B1421: the measured deck height at a point within reach (half its width) of a deck line, or null.

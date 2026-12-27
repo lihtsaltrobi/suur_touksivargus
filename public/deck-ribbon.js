@@ -10,7 +10,7 @@ import {carrier,madeFor} from './grades.js'
 import {edges as edgesAt} from './road-joins.js'
 import {look} from './road-surface.js'
 import {deckSteps,PIECE} from './piers.js'
-import {deck,deckAt,road,terrain,kerbs} from './streets.js'
+import {deck,deckAt,laidAt,terrain,kerbs} from './streets.js'
 
 export const RIBBON={gore:3,level:1.3,rim:.3,min:.45,far:160}
 const car=w=>w.width>=4&&!w.passage&&w.line?.length>1
@@ -64,7 +64,7 @@ export function ribbons(t){
       }
     }
   }
-  if(list.length)for(const w of all.filter(car))lay(roads,w.line,w.width/2+1,{w,at:(x,z)=>deck(t,x,z,w)??road(t,x,z)??terrain(t,x,z)})
+  if(list.length)for(const w of all.filter(car))lay(roads,w.line,w.width/2+1,{w,at:(x,z)=>deck(t,x,z,w)??laidAt(t,x,z)})
   for(const r of list)if(!r.foot)lay(wide,r.line,Math.max(r.least,...r.ways.map(w=>w.width/2+4))+RIBBON.gore+1,r)
   made.set(ways,{grades:t.grades,reach:t.reach,grid:t.grid,list,roads,wide})
   return list

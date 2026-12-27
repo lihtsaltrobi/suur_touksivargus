@@ -11,7 +11,7 @@ import {jams} from './jams.js'
 import {ALL,LOOKING,REST,turns} from './traffic-turns.js' // B1674
 import {nearby,stops,platform} from './rail.js'
 import {decksOf} from './platform-rules.js'
-import {fineGround,terrain,road,footing,datum,railHeight,tramHeight,prepareKerbs} from './streets.js'
+import {fineGround,terrain,laidAt,footing,datum,railHeight,tramHeight,prepareKerbs} from './streets.js'
 import {begin,late} from './build-steps.js'
 import {part,steps,fault} from './tile-guard.js'
 import './tile-faults.js'
@@ -470,7 +470,7 @@ export function city(root,plugins,warm=()=>()=>true){
       const all=[...o.ways||[],...o.reach||[]],cuts=(t.grades||[]).filter(g=>g.broad)
       if(t.grades?.length)followStreets(t.grades,all)
       if(!cuts.length||!t.grid)return
-      const floor=([x,z])=>cuts.some(g=>nearest(g.line,x,z)?.d<g.half+g.broad[2]),high=([x,z])=>road(t,x,z)??terrain(t,x,z)
+      const floor=([x,z])=>cuts.some(g=>nearest(g.line,x,z)?.d<g.half+g.broad[2]),high=([x,z])=>laidAt(t,x,z)
       splitLevels(all,o.medians,(p,q)=>floor(p)!==floor(q)&&Math.abs(high(p)-high(q))>2)
     }
     if(!t.unjoined)onStreets(t)

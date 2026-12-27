@@ -3,7 +3,7 @@ import {clamp,smoothstep,shade} from './plain-math.js'
 import {bankSections,bankMesh,BANK} from './snow-bank-rules.js'
 import {junctionSteps,around} from './junctions.js'
 import {fillet,gaps as cornersOf} from './corner-rules.js'
-import {surface,shape,graded,carrier,abutment,common,decks,nearest,walks,deckAlong,yards} from './grades.js'
+import {surface,byRoad,shape,graded,carrier,abutment,common,decks,nearest,walks,deckAlong,yards} from './grades.js'
 import {deckHeight} from './platform-rules.js'
 import {look,pattern} from './road-surface.js'
 import {kinds as cyclePaths,lanes,lane as cycleLane,laneAt,lineAt,fits,marks,bicycle,red,grey,white} from './cycle-ways-rules.js'
@@ -78,6 +78,13 @@ function gaveWay(tile,x0,x1,z0,z1){
   return false
 }
 // Measured road surface or rail bed at a crossing (grades.js), or null off them.
+// B1982: laidAt(): the same, or else the ground, as road(tile,x,z)??terrain(tile,x,z), which worked the ground out twice and the model
+// as well wherever no road's profile is near: for every foot, wheel and thing on a tile with a crossing.
+export function laidAt(tile,x,z){
+  const ground=terrain(tile,x,z),grades=tile.grades
+  if(!tile.grid||!grades?.length||!byRoad(grades,x,z))return ground
+  return surface(grades,'road',x,z,model(tile,x,z),ground)??ground
+}
 export const road=(tile,x,z)=>tile.grid&&tile.grades?.length?surface(tile.grades,'road',x,z,model(tile,x,z),terrain(tile,x,z)):null
 export const railHeight=(tile,x,z)=>{
   if(!tile.grid||!tile.grades?.length)return null
@@ -160,7 +167,7 @@ const measured=(tile,way,x,z)=>{
 export const deckAt=(tile,g,x,z)=>common(tile.grades,g,x,z,under(tile,x,z),Infinity)
 // B1927: what a deck eases into at its ends: the elevation model, but a street's or a path's own ramp (server/street-ramps.mjs,
 // foot-ramps.mjs) the ground as it is drawn there, over its whole width.
-const under=(tile,x,z)=>g=>g.ramp||g.foot?road(tile,x,z)??terrain(tile,x,z):model(tile,x,z)
+const under=(tile,x,z)=>g=>g.ramp||g.foot?laidAt(tile,x,z):model(tile,x,z)
 // An OSM bridge's own level deck, unless it rides a measured deck: overhead() has that one, within its corridor.
 // B958: a bridge heading along a deck's end (abutment(), a pavement bridge beside a viaduct) stands on that deck, as
 // its strip is drawn (deck() with the way), not on the line between its own ends down in the cut.
@@ -177,7 +184,8 @@ const own=(w,tile,x,z)=>{
   const h=span(w,tile,x,z),g=h!=null&&tile.grid&&!w.level?.beside?abutment(tile.grades,w,x,z):null
   return g?deckAt(tile,g,x,z):h
 }
-const overhead=(tile,x,z)=>tile.grid&&tile.grades?.length?decks(tile.grades,x,z,under(tile,x,z),(g,u,v)=>onDeck(tile,g,u,v)):[]
+const noDecks=Object.freeze([]),isDeck=g=>g.kind==='deck'
+const overhead=(tile,x,z)=>tile.grid&&tile.grades?.some(isDeck)?decks(tile.grades,x,z,under(tile,x,z),(g,u,v)=>onDeck(tile,g,u,v)):noDecks
 // A spot on the road or pavement of a way that rides a measured deck: only there does a fixed spot
 // stand on it, everything else under the deck keeps to the ground.
 // B1732: its line as nearest() takes it is kept; a copy of every such line was made for every height asked for there.
@@ -202,7 +210,7 @@ export function deck(tile,x,z,way){
 // beside it stays on its own road (B958).
 export const climb=1.2,kerb=.5
 export function footing(tile,x,z,y,heading){
-  const dry=(road(tile,x,z)??terrain(tile,x,z))+kerbs(tile).raise(x,z) // B1618: up on the kerb and pavement
+  const dry=laidAt(tile,x,z)+kerbs(tile).raise(x,z) // B1618: up on the kerb and pavement
   const ground=afloat(tile,x,z,dry) // B1743
   if((y==null||y===-Infinity)&&Number.isFinite(heading))return start(tile,x,z,heading,ground)
   // B1813: on a railway platform, its ramps and stairs. Whoever comes beside it a step lower gets up on it too; the player
@@ -270,7 +278,7 @@ const across=(line,x,z,hx,hz)=>{
 }
 // B958: the surface under one starting out at x,z heading along `heading` (the game's yaw: x += sin, z += cos): the
 // highest measured deck or bridge it heads along there (within 45 degrees), else the ground.
-export function start(tile,x,z,heading,ground=road(tile,x,z)??terrain(tile,x,z)){
+export function start(tile,x,z,heading,ground=laidAt(tile,x,z)){
   const hx=Math.sin(heading),hz=Math.cos(heading)
   let best=ground
   if(tile.grid&&tile.grades?.length)for(const g of tile.grades){
@@ -850,7 +858,7 @@ export function streetSurface(t,{snow=false,triangulate}={}){
   const onZebra=(way,x,z,reach=0)=>zebrasOf(way).some(({p,dir,near,far,paint})=>paint&&Math.abs((x-p[0])*dir[0]+(z-p[1])*dir[1])<Math.abs(far-near)/2+zebra.gap+zebra.stop+.4+reach)
   // A way's own deck, else the measured road or the ground (B1419): never the deck of a bridge above it.
   // B1500: a bridge humped over water (overWater) is laid in pieces of a metre, so its strips follow the hump.
-  const on=way=>Object.assign((u,v)=>deck(t,u,v,way)??road(t,u,v)??terrain(t,u,v),{fine:!!way?.bridge&&overWater(t,way).lift>0,high:!!way&&!raised(way)})
+  const on=way=>Object.assign((u,v)=>deck(t,u,v,way)??laidAt(t,u,v),{fine:!!way?.bridge&&overWater(t,way).lift>0,high:!!way&&!raised(way)})
   // B1618: a pavement strip's inner edge, metres from its carriageway (its slush counts from there).
   let walkFrom=0
   const raised=raisedOn(t)

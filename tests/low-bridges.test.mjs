@@ -6,7 +6,7 @@ import {T} from '../public/art.js'
 import {gradeTiles,data} from '../server/geo.mjs'
 import {bridgeLevels,groundOf} from '../server/bridge-levels.mjs'
 import {prepare,carrier,nearest} from '../public/grades.js'
-import {datum,deck,road,terrain} from '../public/streets.js'
+import {datum,deck,laidAt,road,terrain} from '../public/streets.js'
 import {flights} from '../public/patkuli-rules.js'
 import {patkuli} from '../public/patkuli.js'
 import {finish} from '../public/build-steps.js'
@@ -30,6 +30,17 @@ for(const [name,x,z,i,j,h] of [['Pae sild',4772,-48,16,0,39],['Raadiku',8373,-62
     }
     assert.ok(low>=4.5&&low<Infinity,'only '+low.toFixed(2))
   })
+test('B1982: laidAt() is the road, or else the ground, to the last bit',async()=>{
+  for(const [i,j,h] of [[16,0,39],[28,-2,39.9],[25,-2,39.9],[0,0,20]]){
+    const t=await tile(i,j,h);let on=0;t.grid=t.grid.map((q,k)=>q+k%7*.4)
+    for(let u=-150;u<=150;u+=6)for(let v=-150;v<=150;v+=6){
+      const x=t.x+u+.3,z=t.z+v-.2,r=road(t,x,z);on+=r!==null
+      assert.equal(laidAt(t,x,z),r??terrain(t,x,z))
+    }
+    if(i)assert.ok(on>20,'a road was met '+on)
+  }
+  const bare={x:0,z:0,grid:Array(289).fill(20)};assert.equal(laidAt(bare,40,50),terrain(bare,40,50))
+})
 test('B1901: the two stairs of Pae sild meet its deck and the ground, and are drawn as steps',async()=>{
   const t=await tile(16,0,39),span=bridge(t,4772,-48),stairs=t.grades.filter(g=>g.steps)
   assert.equal(stairs.length,2)
