@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {listings,byId,cities,classes,classOf,filter,grouped,counts,priceRange,buy,reviveOwned,ownedKey,layoutKey,roomOf,plan,planText,starter,readLayout,
-  starterHome,validId,validHomeLayout,placementError,doorOf,buildingOf,bound} from '../public/plugins/maakler/rules.js'
+  starterHome,validId,validHomeLayout,placementError,doorOf,buildingOf,bound,agency} from '../public/plugins/maakler/rules.js'
 import {validLayout,canPlace,snap,room} from '../public/plugins/home/layout.js'
 import {estateStore} from '../server/estate.mjs'
 import {estate as handler} from '../server/msg/estate.mjs'
@@ -255,4 +255,19 @@ test('B1559: the estate message: view, buy at the agency, save inside',()=>{
   handler.estate({estate:{view:true}},{s:me,p:{...p,uid:''},now:now+9e4,c:{},w})
   assert.equal(sent.length,0)
   homes.close();money.close()
+})
+
+test('B2064: the agency is in a real house: its door stands at the wall of the corner of Kaarli puiestee, clear of other shops',async()=>{
+  const {data}=await import('../server/geo.mjs'),{inside}=await import('../public/shapes.js'),near=[]
+  for(const i of [1,2])for(const j of [2])near.push(...(await data('tile',i,j)).blocks.map(bound))
+  const {x,z,a}=agency,out=[Math.sin(a),Math.cos(a)],along=[Math.cos(a),-Math.sin(a)],within=(u,v)=>near.some(b=>b.line&&inside(b,x+along[0]*u+out[0]*v,z+along[1]*u+out[1]*v,0))
+  // The whole front, 14 m, lies on one straight wall: house behind it, open street before it.
+  for(let u=-7;u<=7;u+=1){assert.ok(within(u,-1.45),'a wall behind the front at '+u);assert.ok(!within(u,-.75),'street before it at '+u)}
+  const {shopsOf}=await import('../public/shop-place-rules.js'),{gunzipSync}=await import('node:zlib'),{readFileSync}=await import('node:fs')
+  const read=f=>JSON.parse(gunzipSync(readFileSync(new URL('../server/'+f,import.meta.url)))),doors=read('shops.json.gz').shops.map(s=>s.door)
+  assert.ok(doors.every(([u,v])=>Math.hypot(u-x,v-z)>12),'a shop one walks into')
+  for(const s of shopsOf(read('shop-fronts.json.gz').tiles['2,2'],600,600)){
+    const u=(s.x-x)*along[0]+(s.z-z)*along[1],v=(s.x-x)*out[0]+(s.z-z)*out[1]
+    assert.ok(v>3||v< -14||Math.abs(u)>12,'the window of a mapped shop: '+s.x+', '+s.z)
+  }
 })

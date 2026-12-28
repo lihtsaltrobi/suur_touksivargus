@@ -2,21 +2,13 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readdirSync} from 'node:fs'
-import {fakeCanvas} from './helpers/canvas.mjs'
+import {built} from './helpers/rooms.mjs'
 import * as D from '../public/room-door-rules.js'
-const {T,box}=await import('../public/art.js'),{solid,inside}=await import('../public/city.js')
+const {solid,inside}=await import('../public/city.js')
 const {furnish}=await import('../public/places.js'),{room}=await import('../public/shop-art.js')
 const {shops}=await import('../public/shop-rules.js'),{types}=await import('../public/shop-room-rules.js')
 const {listings}=await import('../public/plugins/maakler/rules.js')
 
-const world=()=>({root:new T.Group(),solids:[],ways:[],at:null,outside:new T.Group(),state:{},members:[1],others:[],back:{x:0,y:0,z:0,a:0},stats:{money:900,health:100},keys:new Set(),
-  p:{name:'x',x:0,y:0,z:0,a:0},net:{id:1,send(){},update(){}},now:()=>1e12,prompt(){},toast(){},change(){},emit(){},warp(x,z,a=0){this.at={x,z,a};Object.assign(this.p,{x,z,a})},
-  wall(x,z,a,b,h,c){if(c!==null)box(this.root,c,x,h/2,z,a,h,b);this.solids.push(solid(x,z,a,b,h))}})
-async function built(fn){
-  const w=world();globalThis.document=fakeCanvas()
-  try{await fn(w)}catch(e){w.error=e}finally{delete globalThis.document}
-  return w
-}
 // Whether one can walk from where one is put down to the door, round what stands in the room.
 function reachable(w,d){
   const S=.15,key=(i,j)=>i*1e4+j,free=(x,z)=>!w.solids.some(b=>b.h>.41&&inside(b,x,z,.32)),seen=new Set([key(0,0)]),list=[[0,0]]

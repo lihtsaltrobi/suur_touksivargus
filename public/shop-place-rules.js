@@ -39,9 +39,16 @@ export function kindOf(tags){
 }
 // The shops of a tile from its packed rows [dx, dz (decimetres from the tile's centre), kind] as [{x, z, sign}], and the game's
 // own places with a shop's kind (places: {x, z}, kind(place)) that the rows have none for within a few metres.
+// B2064: a shop whose piece of the wall a front of the game's own stands on has its window further along the same wall:
+// the café in the corner house of Kaarli puiestee, beside Maakler Mõnus (plugins/maakler).
+const moved=[{x:513.1,z:666.9,to:[514,680]}]
 export function shopsOf(rows,tx,tz,places=[],kind=()=>null){
   const out=[]
-  for(let k=0;k+2<(rows?.length||0);k+=3)out.push({x:tx+rows[k]/10,z:tz+rows[k+1]/10,sign:SHOP_KINDS[rows[k+2]]||''})
+  for(let k=0;k+2<(rows?.length||0);k+=3){
+    let x=tx+rows[k]/10,z=tz+rows[k+1]/10
+    for(const m of moved)if(Math.abs(m.x-x)<.2&&Math.abs(m.z-z)<.2)[x,z]=m.to
+    out.push({x,z,sign:SHOP_KINDS[rows[k+2]]||''})
+  }
   for(const p of places){const sign=kind(p);if(sign&&!out.some(s=>Math.hypot(s.x-p.x,s.z-p.z)<8))out.push({x:p.x,z:p.z,sign})}
   return out
 }

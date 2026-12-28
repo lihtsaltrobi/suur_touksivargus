@@ -41,6 +41,8 @@ test('venues are spread over the play area with names and icons',()=>{
     for(const b of at)if(a!==b)assert.ok(Math.hypot(a.x-b.x,a.z-b.z)>100,a.g.id+' near '+b.g.id)
   }
 })
+// B2064: behind a shop door in a house wall the mark stands on the pavement at that door.
+const atDoor=new Set(['maakler'])
 test('every marker stands on open ground: off roads, buildings, forecourts, stops, tracks and the sea',async()=>{
   for(const g of outdoor){
     const {x,z}=spot(g.manifest.at),t=await data('tile',Math.round(x/300),Math.round(z/300))
@@ -51,7 +53,7 @@ test('every marker stands on open ground: off roads, buildings, forecourts, stop
     for(const s of t.stops||[])assert.ok(Math.hypot(s[0]-x,s[1]-z)>12,g.id+' at stop '+s[2])
     for(const l of t.trams||[])assert.ok(distance(l,x,z)>6,g.id+' on a tram track')
     for(const l of t.rails||[])assert.ok(distance(l,x,z)>6,g.id+' on a railway')
-    for(const b of t.blocks||[])assert.ok(!inside({line:b.line,minX:-Infinity,maxX:Infinity,minZ:-Infinity,maxZ:Infinity},x,z,2),g.id+' in a building')
+    for(const b of t.blocks||[])assert.ok(!inside({line:b.line,minX:-Infinity,maxX:Infinity,minZ:-Infinity,maxZ:Infinity},x,z,atDoor.has(g.id)?.9:2),g.id+' in a building')
     for(const w of t.ways)if(w.width>=4)assert.ok(distance(w.line,x,z)>w.width/2+3.5,g.id+' on '+(w.name||'a road'))
     // B924: the bundled data has no island roads, so the Prangli house stands on open ground.
     // B898: nor roads in the country tiles round the Ida-Virumaa sites; the works bus reaches those (bus).

@@ -52,7 +52,7 @@ export const HALLS={
   bar:hall(9,9,5,{wall:0x2c1a52,floor:0x14142a,ceiling:0x1a1030,goods:[0xe362b0,0x5b2c82,0xf2a516],band:[.9,2.6,1.1,.6],warm:[1,.8,1],level:3,lamp:.08}),
   boutique:hall(6,6,4.2,{wall:0xf8ddd0,floor:0xc9a27a,ceiling:0xf8ddd0,goods:[0x263249,0xb04a5a,0xe9e2d0],band:[.4,1.8,1,.6],warm:[1,.9,.77]}),
   gym:hall(8,9,4.4,{wall:0xd9dde2,floor:0x2a2c30,ceiling:0xd9dde2,goods:[0xbcd3dc,0xbcd3dc,0x7fbf2a],band:[.5,2.7,2,.85]}),
-  maakler:hall(6,5,3.2,{wall:0xeeeae2,floor:0xc9a27a,ceiling:0xeeeae2,goods:[0x2f7d4a,0x8a5a3c,0x9fd3ef],band:[.7,1.9,1.6,.5],warm:[1,.9,.77]}),
+  maakler:hall(11,9,6.2,{wall:0xf2ead8,floor:0xe3d8c2,ceiling:0xf7f1e4,goods:[0x1d5f44,0x8a5a36,0x9fc4c9],band:[.5,4.6,2.2,.6],warm:[1,.93,.8],level:1.2}),
   poker:hall(8,8,4.5,{wall:0x2b4a3d,floor:0x4b3328,ceiling:0x2b2622,goods:[0xc79955,0x4b3328,0xc79955],band:[.9,2,2.4,.3],warm:[1,.78,.52],level:.7}),
   band:hall(6,4.6,3.4,{wall:0x5a3f38,floor:0x6b4a35,ceiling:0x2c2622,goods:[0x2d2f36,0x383b44,0x2d2f36],band:[.2,3,.8,.95],warm:[1,.88,.68],level:.8}),
   tunnel:hall(4,24,3.2,{wall:0xb7b5ae,floor:0x8d8a82,ceiling:0x8d8a82}),

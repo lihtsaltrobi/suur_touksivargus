@@ -118,6 +118,13 @@ export const roles={
     topics:[{q:'Mis on kõige soodsam pakkumine?',a:'See, mis on lehel kõige all. Põhjusega.'},
       {q:'Kas naabrid on vaiksed?',a:'Väga. Eriti need, kes on suvilas.'},
       {q:'Kas hinnad langevad?',a:'Maaklerid seda sõna ei tea.'}]},
+  // B2064: at the reception of Maakler Mõnus.
+  frontdesk:{title:'Vastuvõtt',idle:'type',
+    lines:['Tere tulemast Mõnusasse!','Maakler ootab akna all.','Kohv on seina ääres, võtke julgelt.','Lepingud käivad klaastoas.','Maketti palun mitte puutuda.'],
+    hello:'Tere tulemast! Kas otsite kodu või tulite kohvi jooma?',
+    topics:[{q:'Kuidas ma kodu osta saan?',a:'Minge maakleri laua juurde, akna alla vasakule. Tema näitab kõiki kuulutusi ja vormistab ostu kohe ära.'},
+      {q:'Mis see makett on?',a:'Tallinn meie silmade läbi: kõik on ilus ja miski ei lekita. Kuldse nööpnõela all on nädala kodu.'},
+      {q:'Kas kohv on tasuta?',a:'Kohv on. Kodud ei ole. Seda aetakse vahel segi.'}]},
   stylist:{title:'Müüja',idle:'look',
     lines:['See sobib teile väga!','Proovikabiin on vaba.','Must on alati moes.','Seda on ka teist värvi.','Hooaja lõpu allahindlus!'],
     hello:'Tere! Kas saan aidata?',

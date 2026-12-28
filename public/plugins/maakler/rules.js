@@ -6,7 +6,8 @@
 // Prices are game euros, roughly a hundredth of what such a home costs on an Estonian listing site.
 import {validLayout,fresh,snap,canPlace} from '../home/layout.js'
 
-export const agency={name:'Maakler Mõnus',x:395,z:682,street:'Kaarli pst'}
+// B2064: x, z: the spot before its door, 1.1 m off the east wall of the corner house by Roosikrantsi; a: the way out of it.
+export const agency={name:'Maakler Mõnus',x:521.46,z:663.45,a:1.5145,street:'Kaarli pst ja Roosikrantsi nurgal'}
 // Upper price bounds of each class: a home's class follows its price.
 export const classes=[
   {id:'peldik',name:'Peldik',max:1000},

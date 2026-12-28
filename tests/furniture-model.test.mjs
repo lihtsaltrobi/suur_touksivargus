@@ -28,7 +28,7 @@ const shopRooms={kribu:'0dc718bb89',purks:'90ef7651a3',alma:'649dbd8e60',kunn:'9
 const mapped={toit:'2cec5540fe',kiosk:'39e9cdfe7c',riided:'3c3fc1bfcd',kingad:'ef949791ff',apteek:'39e9cdfe7c',ilu:'cf3a6adc86',elektroonika:'27ddc75aff',raud:'b06cd45d24',sisustus:'ffe1047921',pagar:'39e9cdfe7c',
   lilled:'963f338564',raamat:'ffe1047921',alko:'2cec5540fe',kalts:'3c3fc1bfcd',loom:'b06cd45d24',sport:'3c3fc1bfcd',keskus:'335f4c2a61'}
 const places={majutus:'3489e32db7',kino:'ea96a7f38c',raamatukogu:'79ea65dd78',ooklubi:'fd31d7455b',pank:'3489e32db7'}
-const plugins={bar:'d8d639d97a',boutique:'3517e49015',maakler:'f75c2f61ac'}
+const plugins={bar:'d8d639d97a',boutique:'3517e49015',maakler:'c10aa4a9d3'}
 const lot=()=>({g:new T.Group(),dynamic:new T.Group(),addresses:[],blocks:[],solids:[],rides:[],lamps:[],traffic:[],props:[],things:[],height:()=>0})
 
 test('the file is a valid glb with every piece, in the size and with the colour areas its table says',async()=>{

@@ -553,7 +553,7 @@ and add a row here so players can find its entrance.
 | `kaevandus` | Kaevandusrong | Lift house at Estonia mine, by works bus from Jõhvi station |
 | `laulupidu` | Laulupidu | Song arch at Tallinna Lauluväljak |
 | `lembitu` | Lehola linnus · 1217 | Carved post on Lembitu puiestee in Suure-Jaani |
-| `maakler` | Maakler Mõnus | Estate agency on Kaarli pst |
+| `maakler` | Maakler Mõnus | Estate agency in the corner house of Kaarli pst and Roosikrantsi: a stone front and a hall (B2064, `office.js`, `office-rules.js`) |
 | `poker` | Pokker | Vana-Viru by Viru väljak |
 | `prangli` | Prangli maja | Lääneotsa on Prangli, for the weekly Peastarvutus winner |
 | `race` | Ringrada | Logi tn side of Linnahall |
