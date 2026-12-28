@@ -40,13 +40,18 @@ const opened=e=>doorways.some(o=>{
 })
 // B1982: about how much of the view a wall takes, as the eye sees its nearest place: the MOST largest are asked.
 export const share=({d,l,r,b,t})=>{const u=Math.max(0,l,-r),n=d*d+u*u;return (r-l)*(t-b)*d/(n*Math.sqrt(n))}
-const MOST=32
+const MOST=32,FEW=12,largest=(a,b)=>b.share-a.share
 export function blockers(most=MOST){
-  let pool=Array.from({length:most},()=>({share:0})),spare={share:0}
+  const empty=()=>({share:0,e:null,mesh:null,g:null})
+  let pool=Array.from({length:most},empty),spare=empty()
   let count=0,least=0
+  // B1982: which are the largest is asked of all the walls round the camera every SCAN pictures, and at once when it has jumped or a tile came or went; in
+  // between those chosen are looked at from where the camera is now. (One that came into view meanwhile only hides nothing yet.)
+  const SCAN=8,chosen=[];let scanned=SCAN,sx=NaN,sz=NaN,size=0
+  const there=(g,mesh)=>g.visible&&g.parent!==null&&mesh.parent===g&&mesh.visible&&!mesh.material.transparent
   const from={x:NaN,y:0,z:0,a:0,b:0,c:0,d:0}
-  const add=()=>{
-    spare.share=share(spare)
+  const add=(e,mesh,g)=>{
+    spare.share=share(spare);spare.e=e;spare.mesh=mesh;spare.g=g
     if(count<most){const was=pool[count];pool[count++]=spare;spare=was;if(count===most)lowest();return}
     if(spare.share<=pool[least].share)return
     const was=pool[least];pool[least]=spare;spare=was;lowest()
@@ -61,15 +66,27 @@ export function blockers(most=MOST){
       const {position:p,quaternion:q}=camera
       from.x=p.x;from.y=p.y;from.z=p.z;if(q){from.a=q.x;from.b=q.y;from.c=q.z;from.d=q.w}
       const eye=camera.position
+      if(++scanned<SCAN&&tiles.size===size&&Math.abs(p.x-sx)<20&&Math.abs(p.z-sz)<20){
+        for(let i=0;i<chosen.length;i++){
+          const {e,mesh,g}=chosen[i]
+          if(there(g,mesh)&&(!doorways.length||!opened(e))&&screen(e,eye,way,camera.near,spare))add(e,mesh,g)
+        }
+        return
+      }
+      scanned=0;sx=p.x;sz=p.z;size=tiles.size
       for(const tile of tiles.values()){
         const {g,x,z}=tile
         if(!g?.visible||Math.abs(x-eye.x)>250||Math.abs(z-eye.z)>250)continue
         const all=walls.get(g);if(!all)continue
         for(const {mesh,edges} of all){
-          if(mesh.parent!==g||!mesh.visible||mesh.material.transparent)continue
-          for(const e of edges)if((!doorways.length||!opened(e))&&screen(e,eye,way,camera.near,spare))add()
+          if(!there(g,mesh))continue
+          for(const e of edges)if((!doorways.length||!opened(e))&&screen(e,eye,way,camera.near,spare))add(e,mesh,g)
         }
       }
+      // The largest first: a small thing asks only those (FEW).
+      for(let i=count;i<most;i++)pool[i].share=0
+      pool.sort(largest);least=most-1;chosen.length=count
+      for(let i=0;i<count;i++){const {e,mesh,g}=pool[i],c=chosen[i]??={e,mesh,g};c.e=e;c.mesh=mesh;c.g=g}
     },
     hides(eye,{center:c,radius}){
       const x=c.x-eye.x,y=c.y-eye.y,z=c.z-eye.z
@@ -79,7 +96,8 @@ export function blockers(most=MOST){
     // The same of a ball in four numbers, of an eye in three.
     veils(ball,eye){
       const x=ball[0]-eye[0],y=ball[1]-eye[1],z=ball[2]-eye[2],r=ball[3]
-      for(let i=0;i<count;i++)if(covered(pool[i],x,y,z,r))return true
+      const n=count<FEW?count:FEW
+      for(let i=0;i<n;i++)if(covered(pool[i],x,y,z,r))return true
       return false
     }
   }
