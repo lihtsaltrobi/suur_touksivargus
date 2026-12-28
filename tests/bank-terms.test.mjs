@@ -1,7 +1,7 @@
 // B1592: term deposits and the statement of the bank account.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {fresh,revive,lock,collect,unlock,termPay,deposit,accrue,bankOf} from '../public/bank-rules.js'
+import {fresh,revive,lock,collect,unlock,termPay,deposit,accrue,bankOf,ended} from '../public/bank-rules.js'
 import {moneyStore} from '../server/money.mjs'
 
 const H=3600e3
@@ -41,4 +41,19 @@ test('the server runs the phone ops without a branch, cash still needs one',()=>
   const r=m.bank('ann','tab-ann-0001',4,{term:{n:100,hours:1}},t0,far)
   assert.ok(r.result.ok,r.result.text);assert.equal(r.state.bank.terms.length,1)
   assert.ok(m.bank('ann','tab-ann-0001',5,{collect:true},t0+H+1,far).result.ok)
+})
+test('an ended term comes to the account by itself, once, and the statement says when',()=>{
+  const m=moneyStore(':memory:',{},true),t0=Date.UTC(2026,11,27,12),far=()=>false
+  m.open('rob','tab-rob-0001',t0)
+  m.bank('rob','tab-rob-0001',1,{choose:'kalev'},t0);m.bank('rob','tab-rob-0001',2,{deposit:200},t0)
+  const left=m.bank('rob','tab-rob-0001',3,{term:{n:100,hours:24}},t0,far).state.bank,pay=termPay(left.terms[0])
+  const early=m.bank('rob','tab-rob-0001',4,{collect:true},t0+23*H,far).state.bank
+  assert.equal(early.terms.length,1)
+  const a=m.open('rob','tab-rob-0002',t0+30*H).bank??m.bank('rob','tab-rob-0002',1,{collect:true},t0+30*H,far).state.bank
+  assert.equal(a.terms.length,0)
+  const back=a.log.filter(e=>e.k==='back');assert.deepEqual(back,[{t:t0+24*H,k:'back',n:pay}])
+  assert.ok(a.balance>=left.balance+pay)
+  const again=m.bank('rob','tab-rob-0002',2,{collect:true},t0+31*H,far)
+  assert.ok(again.result.ok);assert.equal(again.state.bank.log.filter(e=>e.k==='back').length,1)
+  assert.deepEqual(ended(a,t0),{got:pay,last:t0+24*H});assert.equal(ended(a,t0+24*H).got,0)
 })

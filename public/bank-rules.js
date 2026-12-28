@@ -20,7 +20,8 @@ export const atmName=id=>'Sularahaautomaat · '+bankOf(id).name // B1909: on the
 const whole=v=>Number.isSafeInteger(v)&&v>=0&&v<=most
 export const fresh=()=>({bank:'',balance:0,frac:0,at:0,cheat:false,terms:[],log:[],loan:null,credit:{good:0,late:0,last:''},week:[]})
 // B1592: term deposits and the statement. A term locks euros of the balance for 1, 6 or 24 real hours at a
-// multiple of the bank's rate and pays them back with the interest when it ends (collect). The statement keeps
+// multiple of the bank's rate. An ended one comes back to the balance with its interest by itself (mature(), at every
+// look at the account: accrue); until 28.12.2026 one had to fetch it in the phone, and rob waited for his. The statement keeps
 // the last entries: {t: when, k: what, n: euros (+ in, - out)}.
 export const terms=[{hours:1,times:1.5},{hours:6,times:2},{hours:24,times:3}],mostTerms=3,logSize=20
 const kinds=['in','out','fee','interest','term','back','move','loan','repay','debt','bourse','dividend','card'] // B2027: the Börs from and to the account; B2039: a card payment
@@ -49,15 +50,22 @@ export function lock(a,n,hours,now){
   a.balance-=n;a.terms.push(t);note(a,'term',-n,now)
   return {ok:true,text:'Hoius €'+n+' · '+hours+' h · tagasi €'+termPay(t)}
 }
-// Every ended term back to the balance with its interest; break: one running term back now, without interest.
-export function collect(a,now){
+// Every ended term back to the balance with its interest, in the statement at the time it ended. Returns the euros.
+export function mature(a,now){
   let got=0
-  a.terms=(a.terms||[]).filter(t=>{if(t.to>now)return true;got+=termPay(t);return false})
+  for(const t of (a.terms||[]).filter(t=>t.to<=now).sort((u,v)=>u.to-v.to)){const n=termPay(t);got+=n;a.balance=Math.min(most,a.balance+n);note(a,'back',n,t.to)}
+  if(got)a.terms=a.terms.filter(t=>t.to>now)
+  return got
+}
+// What came back from terms after `since`, by the statement: the euros and the time of the last.
+export const ended=(a,since)=>(a.log||[]).filter(e=>e.k==='back'&&e.t>since).reduce((o,e)=>({got:o.got+e.n,last:Math.max(o.last,e.t)}),{got:0,last:0})
+export function collect(a,now){
+  const got=mature(a,now)
   if(!got)return fail('Ükski hoius pole veel lõppenud')
-  a.balance=Math.min(most,a.balance+got);note(a,'back',got,now)
   return {ok:true,text:'Hoiused kontole · €'+got}
 }
 export function unlock(a,i,now){
+  // One running term back now, without interest.
   const t=(a.terms||[])[i]
   if(!t)return fail('Sellist hoiust pole')
   if(t.to<=now)return collect(a,now)
@@ -124,8 +132,9 @@ export function choose(a,id){
   return {ok:true,fee,text:'Pank: '+b.name+(fee?' · üleviimise tasu €'+fee:'')}
 }
 // Interest for the real time since the last look, on the first `cap` euros only.
-// The fraction carries over, so frequent looks earn the same as rare ones.
-export function accrue(a,now){
+// The fraction carries over, so frequent looks earn the same as rare ones. Ended terms come in after it.
+export function accrue(a,now){const n=interest(a,now);mature(a,now);return n}
+function interest(a,now){
   const b=bankOf(a.bank)
   if(!b||!(a.at>0)||now<=a.at){a.at=now;return 0}
   const hours=Math.min(lag,(now-a.at)/3600e3)

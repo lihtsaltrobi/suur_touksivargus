@@ -15,7 +15,7 @@ import {damage} from './wounds.js'
 
 let board=[],here=null,atm=null,reported=0,machines=null
 // The account as the server last sent it, with the interest since then shown (the server adds it on its next look).
-function read(){const a=purse.account();accrue(a,Date.now());return a}
+function read(){const a=structuredClone(purse.account());accrue(a,Date.now());return a}
 const cheated=()=>read().cheat
 async function act(op,quiet=false){
   const r=await purse.bank(op)

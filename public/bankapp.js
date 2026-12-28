@@ -6,9 +6,10 @@
 // interest so far and paying back part or all; late, Võlakotkas OÜ comes (inkasso.js).
 // B2028: three pages: the account with the latest entries, the deposits, the loan. Each limit stands where it matters with
 // how much of it is used, and whether a move is allowed is asked from the very rule the server runs (try_ below).
-import {banks,bankOf,accrue,cap,lag,terms,mostTerms,logSize,termPay,euro,offer,weekEarned,owe,lending,guestFee,lock,borrow,repay,withdrawable,moveFee} from './bank-rules.js'
+import {banks,bankOf,accrue,cap,lag,terms,ended,mostTerms,logSize,termPay,euro,offer,weekEarned,owe,lending,guestFee,lock,borrow,repay,withdrawable,moveFee} from './bank-rules.js'
 import {purse} from './purse.js'
 import {toast} from './hud.js'
+import * as sound from './sound.js'
 import {el,mount,button,euros,inline,segmented,card,heading,figure,facts,note,chip,row,list,bar,empty,limit,total,keyed,redraw} from './phone-ui.js'
 import {onSetup,net,phoneApp} from './game.js'
 
@@ -19,8 +20,8 @@ const form={term:'',hours:6,borrow:'',repay:''} // what is being written, kept w
 let box,page='account'
 const open=()=>phoneApp.open&&phoneApp.app==='bankapp'
 const clock=()=>net?.now?net.now():Date.now() // the server's clock: the due time and the terms are its own
-const read=()=>{const a=purse.account(),now=clock();a.loan&&=({...a.loan});accrue(a,now);owe(a,now);return a}
-async function act(op){const r=await purse.bank(op);toast(r.text);if(r.ok){form.term=form.borrow=form.repay=''}draw()}
+const read=()=>{const a=structuredClone(purse.account()),now=clock();accrue(a,now);owe(a,now);return a}
+async function act(op){const r=await purse.bank(op);toast(r.text);if(r.ok){if(op.unlock!==undefined)localStorage.setItem('pankHoius',clock()+1000);form.term=form.borrow=form.repay=''}draw()}
 // What the server's rule would say to this move now: run on a copy of the account.
 const try_=(rule,a,...args)=>rule(structuredClone(a),...args,clock())
 const when=t=>new Date(t).toLocaleString('et-EE',{weekday:'short',hour:'2-digit',minute:'2-digit'})
@@ -57,12 +58,11 @@ function deposits(a,b,now){
     out.replaceChildren(limit('Ühe hoiuse ülempiir',n,cap,{fmt:euro}),r.ok?total('Tagasi '+form.hours+' h pärast',euro(termPay({n,rate:b.rate*k.times,from:0,to:form.hours*3600e3}))):note(r.text,'bad'))
   })
   const held=(a.terms||[]).map((o,i)=>{
-    const done=o.to<=now
-    return card(row({lead:'clock',title:euro(o.n)+' → '+euro(termPay(o)),sub:pct(o.rate)+' tunnis',value:done?chip('Valmis','good'):chip('Veel '+left(o.to-now))}),
-      bar(done?1:(now-o.from)/(o.to-o.from)),keyed(button(done?'Võta kontole':'Katkesta ilma intressita',()=>act(done?{collect:true}:{unlock:i}),done?'go':'sm'),'held'+i))
+    return card(row({lead:'clock',title:euro(o.n)+' → '+euro(termPay(o)),sub:'Kontole '+when(o.to)+' · '+pct(o.rate)+' tunnis',value:chip('Veel '+left(o.to-now))}),
+      bar((now-o.from)/(o.to-o.from)),keyed(button('Katkesta ilma intressita',()=>act({unlock:i}),'sm'),'held'+i))
   })
   return [card(heading('Uus hoius','kontol '+euro(a.balance)),field,segmented(terms.map(o=>({id:o.hours,text:o.hours+' h',sub:pct(b.rate*o.times)+'/h'})),form.hours,h=>{form.hours=h;draw()},{wrap:true,label:'Hoiuse tähtaeg'}),out,go),
-    heading('Sinu hoiused'),card(limit('Hoiuseid korraga',a.terms.length,mostTerms,{sub:'Laenu ajal uut hoiust teha ei saa.'})),...held]
+    heading('Sinu hoiused'),card(limit('Hoiuseid korraga',a.terms.length,mostTerms,{sub:'Lõppenud hoius tuleb koos intressiga ise kontole. Laenu ajal uut hoiust teha ei saa.'})),...held]
 }
 function loan(a,b,now){
   const l=a.loan
@@ -95,5 +95,12 @@ onSetup(()=>{
   ({box}=mount('bankapp','Pank','bankApp'))
   phoneApp.addApp('bankapp',{title:'Pank',page:()=>titles[page],el:box,show:on=>{if(on)draw();else page='account'},
     back(){if(page==='account')return false;const from=page;go('account');box.querySelector('[data-key="'+from+'"]')?.focus();return true}})
+  // A term that ended since the last look, here or while away, is told once.
+  setInterval(()=>{
+    if(!net?.online)return
+    const said=+localStorage.getItem('pankHoius')||0,back=ended(read(),said)
+    if(!said||back.last>said)localStorage.setItem('pankHoius',back.last||clock())
+    if(said&&back.got){toast('📱 Pank: hoius lõppes · €'+back.got+' on kontol');sound.ping?.()}
+  },5000)
   setInterval(()=>{if(open()&&!box.querySelector('input:focus'))draw()},10000)
 })

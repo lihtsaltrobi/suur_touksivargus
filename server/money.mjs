@@ -11,7 +11,7 @@
 // Shares the graffiti database file, so the nightly backup takes it along.
 import {DatabaseSync} from 'node:sqlite'
 import {migrate} from './migrate.mjs'
-import {fresh,revive,bankOf,deposit,withdraw,choose,accrue,most,lock,collect,unlock,borrow,repay,owe,dun,earned,note as statement} from '../public/bank-rules.js'
+import {fresh,revive,bankOf,deposit,withdraw,choose,accrue,most,lock,unlock,borrow,repay,owe,dun,earned,note as statement} from '../public/bank-rules.js'
 import {loot} from '../public/rob-rules.js'
 import {bucket} from './upload-limit.mjs'
 import {capOf} from '../public/earn-rules.js'
@@ -205,7 +205,7 @@ export function moneyStore(path=':memory:',env=process.env,free=false){
         let out
         // B1592: the phone bank moves money only inside the account, so it needs no branch.
         if(o?.term&&typeof o.term==='object')out=lock(r.a,o.term.n,o.term.hours,now)
-        else if(o?.collect===true)out=collect(r.a,now)
+        else if(o?.collect===true)out={ok:true,text:'Lõppenud hoiused on kontol'} // load() has brought them in; an older page still asks
         else if(o?.unlock!==undefined)out=Number.isSafeInteger(o.unlock)?unlock(r.a,o.unlock,now):{ok:false,text:'?'}
         // B1596: the loan, from anywhere too: it comes into the account and is paid back from it.
         else if(o?.borrow!==undefined)out=borrow(r.a,o.borrow,now)
