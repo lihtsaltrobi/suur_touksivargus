@@ -11,6 +11,7 @@ import {onIsland,inMedian} from './road-joins.js'
 import {walkerPath} from './traffic.js'
 import {flareAt} from './street-edge-rules.js' // B1746
 import {switchAt,viaCrossings,REROUTE} from './crossings-rules.js'
+import {OnKey} from './on-key.js'
 
 // fast: a one-way carriageway signed this fast (km/h) all along; apart: how far the other carriageway of a divided road
 // lies at most (middle to middle, past the 14 m of road-joins.js MEDIAN); straight: the cosine to a road's direction
@@ -28,7 +29,7 @@ const UNDER=2
 export const storey=way=>way?.below?UNDER:!!way?.bridge
 
 // The rules round one tile: {ways, reach, beyond, forks, medians} as city.js joins them, made once for its streets.
-const known=new WeakMap()
+const known=new OnKey()
 export function walkerWays(t){
   const had=known.get(t.ways)
   if(had?.reach===t.reach&&had?.medians===t.medians&&had)return had.rules

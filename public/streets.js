@@ -32,6 +32,7 @@ import {openingAhead} from './vabaduse-rules.js' // B2067
 import {late,finish} from './build-steps.js'
 import {normalsOf} from './vertex-normals-rules.js'
 import {under as hidden} from './floor-slabs.js' // B2049
+import {OnKey} from './on-key.js'
 
 const step=300/16,coarse=step
 export const datum=14.8 // Toompuiestee DTM at the office, in metres above sea level.
@@ -248,7 +249,7 @@ const lineGap=(line,x,z)=>{let best=Infinity;for(let i=1;i<line.length;i++){cons
 // B1618: what the streets of a tile share: their junctions, their asphalt (asphalt()), every crossing round the tile
 // with its middle and heading (markings-rules.js, crossings-rules.js merge) and the kerb's lift (kerb-rules.js field),
 // made once for a tile's ways and asked by the road surface and by footing().
-const tileStreets=new WeakMap(),none=[]
+const tileStreets=new OnKey(),none=[]
 export function kerbs(t){
   const ways=t.ways||none,known=tileStreets.get(ways)
   if(known&&known.reach===t.reach&&known.mapped===t.crossings&&known.grades===t.grades&&known.areas===t.areas)return known

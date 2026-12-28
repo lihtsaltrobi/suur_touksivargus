@@ -1,6 +1,7 @@
 // B1411: what a road is made of, from its OSM surface, tracktype and smoothness, as one of a few classes.
 // The archives and live ways carry it as way.surface (left out for asphalt). Pure, for the server, tools and tests.
 import {cells} from './near-cells.js'
+import {OnKey} from './on-key.js'
 export const classes=['asphalt','concrete','paving_stones','sett','compacted','gravel','dirt','grass']
 const tagged={asphalt:'asphalt',chipseal:'asphalt',paved:'asphalt',metal:'asphalt',tartan:'asphalt',
   concrete:'concrete',paving_stones:'paving_stones',bricks:'paving_stones',brick:'paving_stones',stone:'paving_stones',
@@ -47,7 +48,7 @@ export const rumble=(kind,v)=>(surfaces[kind]||surfaces.asphalt).shake*Math.min(
 // The class under (x,z): the way whose edge (plus its pavement on a carriageway) is closest, or null off them all.
 // B1735: only the pieces of line near the point are measured (near-cells.js), found once for a tile's list of ways: a
 // rebuilt tile brings a new list.
-const pieces=new WeakMap()
+const pieces=new OnKey()
 function near(ways,x,z){
   let find=pieces.get(ways)
   if(!find){

@@ -3,8 +3,9 @@
 import {T,turned,painted} from './art.js'
 import {still} from './still.js'
 import {faded} from './fade-art.js'
+import {OnKey} from './on-key.js'
 
-const cuts=new WeakMap(),dim=new T.Color(0x444253).lerp(new T.Color(0xdce9f6),.34)
+const cuts=new OnKey(),dim=new T.Color(0x444253).lerp(new T.Color(0xdce9f6),.34)
 function slice(geo,ranges){
   const out=new T.BufferGeometry()
   for(const name of ['position','normal','color']){

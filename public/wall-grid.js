@@ -2,7 +2,8 @@
 // thousands of them a dozen times a frame, though they are the same for minutes. walls.kept (rides.js objects) is the list the
 // first ones of walls come from, never changed: once it has been asked a few times it gets a grid of CELL m squares, and only
 // what reaches into the squares of the box is looked at. Pure, for the node tests.
-const CELL=32,ASKED=20,WIDE=64,grids=new WeakMap()
+import {OnKey} from './on-key.js'
+const CELL=32,ASKED=20,WIDE=64,grids=new OnKey()
 function gridOf(list){
   let g=grids.get(list)
   if(!g||g.n!==list.length)grids.set(list,g={n:list.length,asked:0,cells:null,wide:[],seen:null,turn:0})

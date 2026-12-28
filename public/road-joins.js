@@ -13,6 +13,7 @@
 import {shared} from './smooth-rules.js'
 import {cells} from './near-cells.js'
 import {flares,flareAt,islands,pastEdge,PAST} from './street-edge-rules.js'
+import {OnKey} from './on-key.js'
 
 const key=([x,z])=>x.toFixed(1)+','+z.toFixed(1)
 const COS=Math.cos(35*Math.PI/180)
@@ -238,7 +239,7 @@ export function splitLevels(ways,m,sunk){
 }
 // B1735: a walker's way asks this thousands of times: the quads by small cells, found once for a tile's medians (which
 // a rebuilt tile makes anew).
-const medianCells=new WeakMap()
+const medianCells=new OnKey()
 export function inMedian(m,x,z){
   if(!m?.count)return false
   let near=medianCells.get(m)

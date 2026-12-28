@@ -6,6 +6,7 @@ import {late,finish} from './build-steps.js'
 import {into} from './small-lists.js'
 import {taken,seen} from './cycle-ways-rules.js'
 import {parkSeen,narrowed,HALF} from './half-parking-rules.js'
+import {OnKey} from './on-key.js'
 
 // Whether a tile lies outside the towns, by the id of one of its cars.
 export const country=id=>{const [x,z]=id.split(',',2).map(Number);return centres.every(([u,v])=>Math.hypot(x-u,z-v)>=6500)}
@@ -26,7 +27,7 @@ export function bodywork(id,plain=false){
 
 const key=p=>p[0]+','+p[1]
 // B1982: the keys of a line's points, made once: the tile's own network, the couriers' and a call-out's take the same streets.
-const keyed=new WeakMap()
+const keyed=new OnKey()
 function keysOf(line){
   let l=keyed.get(line)
   if(l?.length!==line.length)keyed.set(line,l=line.map(key))

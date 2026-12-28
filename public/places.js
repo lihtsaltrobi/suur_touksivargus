@@ -17,6 +17,7 @@ import {cells} from './near-cells.js'
 import {rehang} from './door-parts.js'
 import {plates,lines,sidesOf,board} from './door-plates-rules.js'
 import {REACH,boxOf,sourcesOf,current,bare,turn,doorTime,sameDoor,samePlan} from './door-build-rules.js'
+import {OnKey} from './on-key.js'
 
 // Choose an exterior edge of the containing building, or the nearest
 // footprint when the registry point is on the pavement. B1737: near(x,z), when given, answers those of the walls that
@@ -46,7 +47,7 @@ export function frontageFor(place,walls,inside,near=null){
 
 // B1737: the walls that may lie within 24 m of a point, of all the tiles. Each tile's are kept by squares as long as
 // its list of them is the same one, as long as it was.
-const kept=new WeakMap(),wide=24.5
+const kept=new OnKey(),wide=24.5
 const boxAt=b=>{
   if(b.line)return [b.minX-wide,b.maxX+wide,b.minZ-wide,b.maxZ+wide]
   const r=(Math.abs(b.w)+Math.abs(b.d))/2+wide

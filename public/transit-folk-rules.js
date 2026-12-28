@@ -7,6 +7,7 @@ import {point,timetable,start,wait,DOORS,laneSide} from './transit.js'
 import {trainSets,car,isTrain,opens} from './trainride-rules.js'
 import {shapes,bodyOf} from './transit-kinds-rules.js'
 import {toWorld,lower,raise,berth,lines as ferryLines} from './ferry-rules.js'
+import {OnKey} from './on-key.js'
 
 export const pace=1.3,early=45 // m/s on foot; seconds before the vehicle comes that the first ones wait at the stop
 const hash=n=>{n=Math.imul(n^n>>>16,0x45d9f3b);n=Math.imul(n^n>>>16,0x45d9f3b);return ((n^n>>>16)>>>0)/4294967296}
@@ -29,7 +30,7 @@ const still=(id,seed,way,[x,z],a)=>({id,seed,way,x,z,a,still:true})
 // The doors of departure k of line r standing at stop i: [{x, z} inside the doorway, out: unit vector to the kerb or
 // platform]. pole: the stop's pole {x, z} if one is drawn near, so people go to it and come from it.
 // B1730: worked out once for a stop of a line and shared, so nobody writes into it.
-const doorsOf=new WeakMap()
+const doorsOf=new OnKey()
 // B1821: k: the departure, as a line may have vehicles of two bodies (transit-kinds-rules.js bodyOf).
 export function doorsAt(r,i,k=0){
   const body=bodyOf(r,k)
