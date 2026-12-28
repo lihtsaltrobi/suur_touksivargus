@@ -155,6 +155,7 @@ the last line of each names the answers that were not given. On a phone six or m
 | `vosu` | 2 | the band at Võsu, the rematch | a | done | persons |
 | `powers` | 1 | the coach's powder | a | done | a person sells; a price, so none is marked |
 | `mission` | 1 | a mission's choice, each of the party votes | b | at hand | the party talks among itself; the answers alone |
+| `mission-tricks-ui` | 1 | what to say to somebody in a mission (neighbours, the brothers, Helve, Liis) | a | done | the words stand over the speaker, the answers low on the screen; one player answers for the party (B2014) |
 | `health-point` | 1 | the first-aid point: ask for aid | a | at hand | a team without one face; the answers alone |
 | `kevadtuli` | 1 | the bonfire's board | c | at hand | a notice board |
 | `glider-course` | 1 | the paraglider: course or free flight | b | at hand | two gliders laid out |
