@@ -195,6 +195,10 @@ export const rows=[
    drive:{speed:63.9,mass:1430,power:130,pull:.84,drive:'rear',grip:1.03},
    hull:{size:[1.88,4.7],high:1.418},wheels:[.773,-1.38,1.38,.63],lamps:{front:[.64,.69,-2.09],rear:[.76,.83,2.33]},
    voice:['diesel'],lives:['centre','suburb','flats','small','country'],many:5,paints:[0x16181c,0xc3c9cf,0x4a4f57,0x1f2f52,0xf1f1ec]},
+  {type:'Korall',make:'Töötu Korall',body:'estate',price:8800,line:'Naaber ostis ka.',
+   drive:{speed:50,mass:1360,power:90,pull:.83,drive:'front',grip:1.03},
+   hull:{size:[1.85,4.71],high:1.435},wheels:[.76,-1.35,1.35,.63],
+   voice:['i4'],lives:['centre','suburb','flats','small'],many:5,paints:[0xf1f1ec,0xc3c9cf,0x4a4f57,0x16181c,0xb3262b]},
 ]
 
 const to=(v,n=2)=>+v.toFixed(n),clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
