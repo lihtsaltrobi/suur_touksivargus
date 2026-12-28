@@ -188,7 +188,7 @@ function line(){
   if(helped)return 'Aitad: '+nameOf(helped.m)+' · jää lähedale'
   const lies=v.who.find(q=>q.down&&!q.help)
   if(lies)return nameOf(lies.m)+' on maas · aita '+secs(lies.down+M.down-net.now())
-  if(v.film)return 'Teised vaatavad stseeni · '+secs(v.film.end-net.now()) // B2013
+  if(v.film)return v.film.end-net.now()<700?'':'Teised vaatavad stseeni · '+secs(v.film.end-net.now()) // B2013
   const d=part()
   if(!d)return def().title
   const more=does[d.kind].line(v.s,d)
