@@ -4,7 +4,9 @@
 // corner, and on the yard side a glazed ground floor under the long platform roof with black
 // columns, orange benches, hanging screens and the orange numbered bay posts. Built while its tiles
 // are loaded; the generic block on the lot gives way to it (city.js, replaced()).
-import {T,box,group,sign,batch,dispose} from './art.js'
+import {T,box,group,sign,batching,dispose} from './art.js'
+import {begin,late,finish} from './build-steps.js'
+import {sharer} from './picture-share.js'
 import {varied} from './material-variety.js'
 import {house,canopy,ground,bays,coachBay,top,eaves,walls,within,front,yard,platform,along} from './busstation-rules.js'
 import {gates} from './busstation-hall-rules.js'
@@ -215,42 +217,53 @@ function board(g,y,extras){
   return {x,z}
 }
 
-function build(y){
-  const m=materials(),g=group(outside,0,0,0),solids=[],extras=[],seats=[],screens=[]
+// B1982: in steps: all at once it held one picture of a drive past it up by 15 ms, a phone's by 150. Not shown until it is whole.
+export function* build(y){
+  const g=group(outside,0,0,0);g.visible=false;if(making)making.g=g
+  const m=materials(),solids=[],extras=[],seats=[],screens=[]
   // The house: white render under the metal, a dark flat roof.
+  yield
   g.add(prism(house,y-1.5,y+top-.02,[m.roof,m.walls]))
   const skin=sheet()
-  for(const w of walls(house))facade(g,skin,w,y,yard(w))
+  for(const w of walls(house)){if(late())yield;facade(g,skin,w,y,yard(w))}
   g.add(skin.mesh(m.metal))
   // The letters on the parapet: the long front, the yard side and the Lastekodu wing.
   const longest=walls(house).filter(w=>w!==front).sort((a,b)=>b.l-a.l)
   for(const [w,s,size] of [[front,front.l-30,30],[longest.find(yard),null,22],[longest.find(w=>!yard(w)&&w.l>9&&w.l<40),null,11]]){
     if(!w)continue
+    yield
     const [x,z]=along(w,s??w.l/2,.36),l=group(g,x,y+top-1.3,z,Math.atan2(w.nx,w.nz))
     sign(l,'BUSSIJAAM',0,0,0,size,Math.min(3.6,size*.13),'rgba(0,0,0,0)','#ff5a14')
   }
-  extras.push(...entrance(g,solids,y))
+  yield
+  extras.push(...entrance(g,solids,y));yield
   // Platforms: paving a step up from the tarmac under the whole roof; the yard in tarmac.
   g.add(prism(canopy,y-.6,y+.15,m.paving,4))
   const yardPlate=prism(ground,y-.4,y+.02,m.asphalt);g.add(yardPlate)
+  yield
   roof(g,y,extras)
-  for(const b of bays)bay(g,b,y,extras,screens)
+  for(const b of bays){if(late())yield;bay(g,b,y,extras,screens)}
   // Orange benches along the glass, between the doors.
   for(const w of walls(house).filter(yard))for(let s=6;s<w.l-4;s+=11){
+    if(late())yield
     const [x,z]=along(w,s,1.6);if(within(canopy,x,z))bench(g,x,z,Math.atan2(w.nx,w.nz),Math.max(y+.1,town.height(x,z)),extras,seats)
   }
   // B1407: the glass doors into the waiting hall, an orange header over each (busstation-hall.js).
   for(const q of gates){
+    if(late())yield
     const [x,z]=along(platform,q.s,.2),d=group(g,x,y,z,Math.atan2(platform.nx,platform.nz))
     box(d,frame,0,3.05,.05,2.6,.3,.2);for(const k of [-1,1])box(d,0xbcd6e2,k*.55,1.4,.06,1.04,2.7,.03)
     sign(d,'OOTESAAL · KASSA',0,3.05,.16,2.4,.26,'#f2601b','#ffffff')
   }
   const at=board(g,y,extras)
-  batch(g)
+  yield;yield* batching(g)
+  g.visible=true
   solids.push(lineSolid(house,y+top),lineSolid(canopy,y+eaves+.5,y+eaves),lineSolid(canopy,y+.15))
   return {g,solids,extras,seats,screens,board:at,y}
 }
-let built=null
+let built=null,making=null // making: {stamp, y, work, g} until it is built
+const turn=sharer(1.5)
+const middle=house.reduce((m,[x,z])=>[m[0]+x/house.length,m[1]+z/house.length],[0,0])
 // B1407: the level the house stands on, for the hall's doors (busstation-hall.js).
 export const station={y:null}
 function stamp(){
@@ -259,8 +272,12 @@ function stamp(){
   return s
 }
 onFrame(488,()=>{
-  if(p.room!=='city')return seldom
+  if(p.room!=='city'&&!making)return seldom
   const s=stamp()
+  if(making){
+    if(making.stamp!==s){if(making.g)dispose(making.g);making=null}
+    else return further()
+  }
   if(built&&built.stamp===s){
     const t=town.tiles.get(keys[0])
     if(!t.solids.includes(built.solids[0]))t.solids.push(...built.solids)
@@ -270,21 +287,37 @@ onFrame(488,()=>{
   if(!s)return seldom
   // Level on the lowest ground under the house, so nothing floats; walls and plates reach below.
   const y=Math.min(...[...house,...canopy].map(([x,z])=>town.height(x,z)))
-  built={stamp:s,...build(y)};station.y=y
+  making={stamp:s,y,work:null,g:null};making.work=build(y)
+  further()
+})
+// A step of it in a picture that has room; all of it where somebody stands by it.
+function further(){
+  const {stamp:s,y,work}=making;let done,value
+  try{if(Math.hypot(p.x-middle[0],p.z-middle[1])<120&&!(p.ride&&Math.abs(p.speed||0)>8)){done=true;value=finish(work)}
+  else{
+    if(!turn.may())return
+    const t=performance.now();begin();({done,value}=work.next());turn.done(performance.now()-t)
+  }}catch(e){if(making.g)dispose(making.g);making=null;throw e}
+  if(!done)return
+  making=null;built={stamp:s,...value};station.y=y
   town.tiles.get(keys[0]).solids.push(...built.solids)
   setExtras('busstation',built.extras);setBenches('busstation',built.seats)
-  drawn=''
-})
+  drawn='';said.length=0
+}
 // The screens and the board change only when the next departure does.
+// B1982: two of the screens at each look.
 let drawn=''
+const said=[]
 onUi(471,()=>{
   if(!built)return
+  for(let k=0;k<2&&said.length;k++)redraw(...said.shift())
   const list=departures(),text=JSON.stringify(list)
   if(text===drawn)return
   drawn=text;drawBoard(list)
+  said.length=0
   for(const s of built.screens){
     const next=list.find(d=>d.bay===s.n)
-    redraw(s.face,next?next.time+' '+next.to:'BAY '+s.n)
+    said.push([s.face,next?next.time+' '+next.to:'BAY '+s.n])
   }
 })
 function redraw(face,text){
