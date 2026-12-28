@@ -769,7 +769,7 @@ export function install(W,renderer){
     b.setBuildStage(null);b.setShaderStage(null);b.buildCode();b.buildUpdateNodes();tidy(b)
   }
   builds.inParts=o=>{const {b,run}=start(o);let longest=0,n=0,where='';for(;;){const at=b.buildStage,t=performance.now(),{done}=run.next(),d=performance.now()-t;n++;if(d>longest){longest=d;where=at+' > '+b.buildStage+' '+b.shaderStage+' '+n}if(done)return {b,longest,n,where}}} // for a comparison with three.js's own
-  const begun=new Map(),whole=new Set(),JOBS=48 // programs in the making, by key; those that failed in parts and are left to three.js
+  const begun=new Map(),whole=new Set(),JOBS=48,STALE=10e3 // programs in the making, by key; those that failed in parts and are left to three.js
   // As getForRender() of three.js makes one.
   function start(o){
     const {object,scene}=o,b=renderer.backend.createNodeBuilder(object,renderer)
@@ -790,10 +790,11 @@ export function install(W,renderer){
   builds.advance=function(o,until){
     const key=this.getForRenderCacheKey(o)
     if(this.get(o).nodeBuilderState!==undefined||this.nodeBuilderCache.has(key)||whole.has(key)||renderer.getOutputRenderTarget()?.multiview)return true
-    let j=begun.get(key)
+    let j=begun.get(key);const at=performance.now()
+    for(const [k,q] of begun){if(q===j||at-q.asked<STALE)break;begun.delete(k)} // nobody waits for it any more: its thing went with its tile, which it would keep
     if(j)begun.delete(key) // the one not asked for the longest goes first
     else{if(begun.size>=JOBS)begun.delete(begun.keys().next().value);j=start(o)}
-    begun.set(key,j)
+    j.asked=at;begun.set(key,j)
     const back=lent(j)
     const lean=j.object.isSkinnedMesh?roomy(j.object.skeleton):null
     try{

@@ -67,4 +67,5 @@ test('wired: by three.js as it is now',()=>{
   assert.match(W,/i\.layers\[r\]\|\|this\._mipmapCreateBundles\(e,t,r\)/);assert.match(W,/_getPassUtils\(\)\{let e=this\._passUtils/)
   assert.match(W,/_createNodeBuilderState\(e\)\{return new/);assert.equal(W.match(/\.instancedMesh\b/g).length,1,'three.js writes it and never reads it')
   assert.match(text('webgpu-patch.js'),/renderer\.holds=holds\(renderer\)/)
+  assert.match(text('webgpu-patch.js'),/for\(const \[k,q\] of begun\)\{if\(q===j\|\|at-q\.asked<STALE\)break;begun\.delete\(k\)\}/,'a half-made program nobody asks for goes, the longest forgotten first')
 })
