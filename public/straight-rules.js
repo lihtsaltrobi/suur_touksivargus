@@ -21,6 +21,7 @@ export function order(a,b){
   return a.z<b.z?-1:a.z>b.z?1:a.id-b.id // (a sign: a difference is an object of its own each time)
 }
 // The same for the see-through ones, the farthest first (reversePainterSortStable).
+export const before=(a,b)=>a.groupOrder-b.groupOrder||a.renderOrder-b.renderOrder||(a.z<b.z?-1:a.z>b.z?1:a.id-b.id) // WebGPU's own for the rest
 export const behind=(a,b)=>a.groupOrder-b.groupOrder||a.renderOrder-b.renderOrder||(a.z>b.z?-1:a.z<b.z?1:a.id-b.id)
 // How many corners a thing draws and from which on, as three.js counts them; -1: none.
 export function span(geometry,out){

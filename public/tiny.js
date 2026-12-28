@@ -12,7 +12,16 @@ T.Frustum.prototype.intersectsObject=function(o){
   const own=o.boundingSphere!==undefined,g=o.geometry
   if(own){if(o.boundingSphere===null)o.computeBoundingSphere()}
   else if(g.boundingSphere===null)g.computeBoundingSphere()
-  ball.copy(own?o.boundingSphere:g.boundingSphere).applyMatrix4(o.matrixWorld)
+  // B1982: three.js's Sphere.applyMatrix4 and intersectsSphere in one, number by number: handed from one to the other they are objects.
+  const s=own?o.boundingSphere:g.boundingSphere,e=o.matrixWorld.elements,q=s.center,sx=q.x,sy=q.y,sz=q.z,w=1/(e[3]*sx+e[7]*sy+e[11]*sz+e[15])
+  const bx=(e[0]*sx+e[4]*sy+e[8]*sz+e[12])*w,by=(e[1]*sx+e[5]*sy+e[9]*sz+e[13])*w,bz=(e[2]*sx+e[6]*sy+e[10]*sz+e[14])*w
+  const r=s.radius*Math.sqrt(Math.max(e[0]*e[0]+e[1]*e[1]+e[2]*e[2],e[4]*e[4]+e[5]*e[5]+e[6]*e[6],e[8]*e[8]+e[9]*e[9]+e[10]*e[10]))
+  if(!least&&!px&&this.isWide!==true){
+    const {planes}=this
+    for(let i=0;i<6;i++){const p=planes[i],n=p.normal;if(n.x*bx+n.y*by+n.z*bz+p.constant<-r)return false}
+    return true
+  }
+  ball.center.set(bx,by,bz);ball.radius=r
   if(least){if(ball.radius<least)return false}
   else if(px){
     const c=ball.center,d=Math.sqrt((c.x-x)*(c.x-x)+(c.y-y)*(c.y-y)+(c.z-z)*(c.z-z))

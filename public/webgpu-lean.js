@@ -245,9 +245,16 @@ export function draws(renderer){
 // between them (KEEP) is put there each time.
 const KEEP=['textures','depthTexture','width','height','renderTarget','depth','stencil','activeCubeFace','activeMipmapLevel','occlusionQueryCount','viewport','scissor','clearColor','clearDepth','clearStencil','camera','sampleCount']
 export function passes(renderer,suits=()=>true){
-  const {backend}=renderer,full=renderer.render,kept=new WeakMap(),stats={on:true,quick:0,full:0},now={x:0,y:0},was={x:0,y:0}
+  const {backend}=renderer,full=renderer.render,kept=new WeakMap(),stats={on:true,screen:true,quick:0,full:0},now={x:0,y:0},was={x:0,y:0}
   const room=v=>{const c=renderer._canvasTarget;v.x=c._width*c._pixelRatio;v.y=c._height*c._pixelRatio;return !c._scissorTest}
+  // B1982: and the one that ends on the screen (null): its picture is another each time, which three.js's beginRender() asks for.
+  const screen={},laid=[],lay=()=>{const c=renderer._canvasTarget,v=c._viewport,l=laid;l[0]=c;l[1]=v.x;l[2]=v.y;l[3]=v.width;l[4]=v.height;l[5]=renderer.currentSamples;l[6]=renderer.currentToneMapping;l[7]=renderer.currentColorSpace;l[8]=renderer.depth;l[9]=renderer.stencil;return l}
   function stands(e,material,to){
+    if(to===null){
+      if(!e.o.pipeline||!backend.get(e.o.pipeline).pipeline||e.version!==material.version||!stats.screen||!room(now)||now.x!==e.room.x||now.y!==e.room.y||!suits(material))return false
+      const l=lay();for(let i=0;i<l.length;i++)if(l[i]!==e.lay[i])return false
+      return true
+    }
     const {o}=e,q=renderer._textures.get(to),t=to.texture,p=renderer._textures.get(t),program=o.pipeline&&backend.get(o.pipeline).pipeline
     return !!program&&e.version===material.version&&e.width===to.width&&e.height===to.height&&q.width===to.width&&q.height===to.height&&e.context.textures===q.textures&&q.sampleCount===e.context.sampleCount
       &&p.initialized===true&&p.version===t.version&&room(now)&&now.x===e.room.x&&now.y===e.room.y&&e.at.equals(to.viewport)&&suits(material)
@@ -271,19 +278,20 @@ export function passes(renderer,suits=()=>true){
     const {draw}=backend;let o=null,n=0
     backend.draw=function(q,info){if(q.scene===scene){o=q;n++}return draw.call(this,q,info)}
     try{full.call(renderer,scene,camera)}finally{backend.draw=draw}
-    stats.full++;list.delete(to)
+    stats.full++;list.delete(to??screen)
     const ctx=o?.context,state=o?.getNodeBuilderState()
-    if(n!==1||o.material!==material||ctx.renderTarget!==to||ctx.scissor||ctx.clearColor||state.updateBeforeNodes?.length||state.updateAfterNodes?.length||!room(was))return
+    if(n!==1||o.material!==material||(ctx.renderTarget??null)!==to||ctx.scissor||ctx.clearColor||state.updateBeforeNodes?.length||state.updateAfterNodes?.length||!room(was))return
     const context={};for(const k of KEEP)context[k]=ctx[k]
-    list.set(to,{o,ctx,context,view:ctx.viewportValue.clone(),at:to.viewport.clone(),width:to.width,height:to.height,version:material.version,room:{...was}})
+    if(to===null)list.set(screen,{o,ctx,context,view:ctx.viewportValue.clone(),version:material.version,room:{...was},lay:lay().slice()})
+    else list.set(to,{o,ctx,context,view:ctx.viewportValue.clone(),at:to.viewport.clone(),width:to.width,height:to.height,version:material.version,room:{...was}})
   }
   renderer.render=function(scene,camera){
     if(!scene.onePass||!stats.on)return full.call(this,scene,camera)
     const to=this.getRenderTarget(),[mesh]=scene.children
-    if(!to||this.autoClear||to.depthBuffer||to.stencilBuffer||to.textures.length!==1||scene.children.length!==1||!mesh.visible||backend.trackTimestamp)return full.call(this,scene,camera)
+    if(this.autoClear||(to?to.depthBuffer||to.stencilBuffer||to.textures.length!==1:this._getFrameBufferTarget?.()!==null)||scene.children.length!==1||!mesh.visible||backend.trackTimestamp)return full.call(this,scene,camera)
     const {material}=mesh
     let list=kept.get(material);if(!list)kept.set(material,list=new WeakMap())
-    const e=list.get(to)
+    const e=list.get(to??screen)
     if(e&&e.o.object===mesh&&e.o.camera===camera&&stands(e,material,to))draw(e,scene);else learn(scene,camera,material,to,list)
   }
   return stats

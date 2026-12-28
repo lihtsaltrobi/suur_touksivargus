@@ -22,7 +22,8 @@ export const HIDES=5 // m: the radius from which a thing drawn by itself has its
 // other instances or another part of its corners (MOVED), or another thing to draw (OTHER).
 export const OTHER=0,MOVED=1,STANDS=2
 export function stamp(s,o,material,geometry){
-  const m=o.instanceMatrix,c=o.instanceColor,d=geometry.drawRange,p=geometry.attributes.position,x=geometry.index
+  // (Most have no instances: what is not there is looked for the longest.)
+  const crowd=s.crowd??=o.isInstancedMesh===true,m=crowd?o.instanceMatrix:null,c=crowd?o.instanceColor:null,d=geometry.drawRange,p=geometry.attributes.position,x=geometry.index
   const e=o.matrixWorld.elements,at=s.at??=new Float64Array(16);let stood=true
   for(let i=0;i<16;i++)if(at[i]!==e[i]){at[i]=e[i];stood=false}
   const same=s.material===material&&s.geometry===geometry&&s.version===material.version&&s.points===p&&s.index===x&&s.takes===o.receiveShadow

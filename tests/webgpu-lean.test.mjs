@@ -141,3 +141,17 @@ test("a pass over the whole picture is looked for once, then drawn with its own 
   renderer.autoClear=true;assert.match(go(a),/search/);renderer.autoClear=false;go(a);assert.match(go(a),/begin/)
   assert.ok(stats.quick>=6)
 })
+test("the order of a picture's things and what is in the picture are three.js's own, to the last digit",async()=>{
+  const T=await import('../public/vendor/three.module.min.js'),{before,behind}=await import('../public/straight-rules.js'),{readFile}=await import('node:fs/promises')
+  const text=await readFile(new URL('../public/vendor/three.webgpu.min.js',import.meta.url),'utf8'),own=n=>new Function('return '+text.match(new RegExp('function '+n+'\\(e,t\\)\\{return e\\.groupOrder[^}]*\\}'))[0])()
+  let k=7;const chance=()=>(k=k*16807%2147483647)/2147483647
+  const list=Array.from({length:400},(_,id)=>({id,groupOrder:id%3,renderOrder:id%5-1,z:id%4?chance()*200-3:7}))
+  for(const [ours,theirs] of [[before,own('xy')],[behind,own('Ty')]])assert.deepEqual([...list].sort(ours).map(o=>o.id),[...list].sort(theirs).map(o=>o.id))
+  const plain=T.Frustum.prototype.intersectsObject;await import('../public/tiny.js');const quick=T.Frustum.prototype.intersectsObject;assert.notEqual(quick,plain)
+  const camera=new T.PerspectiveCamera(60,1.7,.1,300);camera.updateMatrixWorld();const f=new T.Frustum().setFromProjectionMatrix(new T.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)),n=[0,0]
+  for(let i=0;i<3000;i++){
+    const o=new T.Mesh(new T.BoxGeometry(1+chance()*9,1,1));o.position.set(chance()*200-100,chance()*60-30,-chance()*200+20);o.rotation.set(chance()*6,chance()*6,0);o.scale.set(1+chance(),1,1+chance()*3);o.updateMatrixWorld()
+    const is=plain.call(f,o);assert.equal(quick.call(f,o),is);n[+is]++
+  }
+  assert.ok(n[0]>500&&n[1]>300)
+})

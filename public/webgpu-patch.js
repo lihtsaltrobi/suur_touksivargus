@@ -23,6 +23,7 @@ import {bundles} from './webgpu-bundles.js'
 import {depthFirst} from './webgpu-depth.js'
 import {slots,groups,draws,passes} from './webgpu-lean.js'
 import {loosen} from './webgpu-loose.js'
+import {before,behind} from './straight-rules.js'
 import {finish} from './build-steps.js'
 
 const library={MeshStandardMaterial:'standard',MeshPhysicalMaterial:'physical',MeshLambertMaterial:'lambert',MeshPhongMaterial:'phong',MeshBasicMaterial:'basic',MeshDepthMaterial:'depth'}
@@ -590,6 +591,7 @@ export function install(W,renderer){
   renderer.commons=common
   // What stands still in the city is played back from recorded commands.
   const depth=depthFirst(renderer.backend,{phone:!!globalThis.matchMedia?.('(pointer:coarse)').matches})
+  renderer.setOpaqueSort?.(before);renderer.setTransparentSort?.(behind) // three.js's order, without an object for each difference
   renderer.ones=draws(renderer);renderer.loose=loosen(renderer)
   renderer.standing=(city,keep=null)=>{
     const places=slots(renderer.backend.device),lean=renderer.lean={places,groups:groups(renderer.backend,places,b=>common.owns(b.nodeUniform)||b.nodeUniform instanceof OwnArray)}

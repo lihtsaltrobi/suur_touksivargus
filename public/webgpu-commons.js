@@ -46,15 +46,16 @@ export function read(text,at,type){
 }
 // Writes a value to its place; false when nothing changed.
 export function put(data,at,type,v){
-  let i=at*4,changed=false
-  const set=n=>{n=Math.fround(n);if(data[i]!==n&&n===n){data[i]=n;changed=true}i++}
+  const i=at*4
   if(v===undefined||v===null)return false
-  if(type==='float')set(+v)
-  else if(type==='mat4'){const e=v.elements;for(let k=0;k<16;k++)set(e[k])}
-  else if(v.isColor||v.r!==undefined){set(v.r);set(v.g);set(v.b)}
-  else{set(v.x);set(v.y);if(type!=='vec2')set(v.z);if(type==='vec4')set(v.w)}
+  if(type==='float')return set(data,i,+v)
+  let changed=false
+  if(type==='mat4'){const e=v.elements;for(let k=0;k<16;k++)if(set(data,i+k,e[k]))changed=true}
+  else if(v.isColor||v.r!==undefined){if(set(data,i,v.r))changed=true;if(set(data,i+1,v.g))changed=true;if(set(data,i+2,v.b))changed=true}
+  else{if(set(data,i,v.x))changed=true;if(set(data,i+1,v.y))changed=true;if(type!=='vec2'&&set(data,i+2,v.z))changed=true;if(type==='vec4'&&set(data,i+3,v.w))changed=true}
   return changed
 }
+function set(data,i,n){n=Math.fround(n);if(data[i]===n||n!==n)return false;data[i]=n;return true}
 
 // A thing drawn for the first time shares its program with others, and its pictures began as those of whoever the program was
 // made for: three.js took them to the card, bound them, and only then looked which ones the thing itself has. The first
