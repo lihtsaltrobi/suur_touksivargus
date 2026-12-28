@@ -4,7 +4,7 @@
 // give way at night, the walkers who wait at the kerb, the cars turning left that wait for a gap and those turning
 // right that wait for walkers, and the road a car with its siren on claims. All of it from the shared clock and the
 // cars' and walkers' own routes, so every player sees the same lights; nothing is counted per page.
-import {GO,phaseOf} from './jams-rules.js'
+import {GO,CYCLE,phaseOf} from './jams-rules.js'
 import {shows,showWalk} from './jams-art.js'
 import {plan,timing,walkOf,headPhase,kerb,KERB_MOST,runs,seedOf,turnOf,leftGo,arrival,oncoming,rightYield,
   RIGHT_MOST,giveWay,runsRed,sirenClaims,sirenBoxes,flashOn,onRoad,RUN_WINDOW} from './signals-rules.js'
