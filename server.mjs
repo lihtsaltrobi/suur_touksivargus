@@ -196,6 +196,8 @@ import {serverPerf} from './server/perf.mjs' // B1578
 import {clipList} from './server/voice.mjs' // B1936
 import {newsEdition} from './server/news-talk.mjs' // B1834
 import {moduleList,few} from './server/module-list.mjs'
+import {middle} from './server/middle.mjs'
+const sendMiddle=middle(process.env.MIDDLE_DIR||'.cache/middle',{any:!!process.env.DEBUG}) // B2154
 useElevationCache(elevationPath(process.env))
 let activeTiles=0
 const origin=process.env.PUBLIC_ORIGIN
@@ -306,6 +308,7 @@ const server=http.createServer(async(req,res)=>{
     // B1509: how many players stand round each start place of the welcome screen, never where exactly.
     if(path==='/here'){res.setHeader('Content-Type','application/json');res.setHeader('Cache-Control','no-store');return res.end(JSON.stringify(crowds(peers.values())))}
     if(path==='/depots'){res.setHeader('Content-Type','application/json');res.setHeader('Cache-Control','public,max-age=86400');return res.end(JSON.stringify(depots))} // B1790
+    if(await sendMiddle(path,req,res))return // B2154
     if(path==='/stations'){res.setHeader('Content-Type','application/json');res.setHeader('Cache-Control','public,max-age=86400');return res.end(JSON.stringify(stations))}
     if(path==='/favicon.ico')return res.writeHead(204).end()
     const versioned=assets&&path.startsWith(assets)&&/\.(js|css|ttf|json|glb)$/.test(path)
