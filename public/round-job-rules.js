@@ -9,6 +9,26 @@ import {finish} from './build-steps.js'
 
 export const LENGTH=320 // metres of a car's trip out, before its share (traffic.js plotting)
 export const netOf=t=>networking([...t.ways,...t.reach||[],...t.beyond||[]],t.bans||[])
+// B1982: what the page itself asks of the network: the tile's lights, signs and lanes, and its walkers' ways, which set out from the
+// tile's own streets and turn off no further than WALK metres from there. Of the 24 tiles round it (rounds.js) three quarters of the
+// streets are further off than that: only cars drive so far, and the worker finds their rounds. A node this near has the same streets in the same
+// order as in the whole network. Without the turn restrictions, which only the rounds obey.
+export const WALK=120
+const HERE=320 // m from the tile's middle: its lights look for junctions 200 m off and 60 m along each arm
+export function nearStreets({x,z,ways,beyond}){
+  if(!beyond?.length)return []
+  let r=HERE
+  for(const {line} of ways)for(let i=1;i<line.length;i++){
+    const [a,b]=line[i-1],[u,v]=line[i],off=Math.max(Math.abs(a-x),Math.abs(b-z),Math.abs(u-x),Math.abs(v-z))
+    if(off>r-WALK-5&&Math.abs((a+u)/2-x)<=150&&Math.abs((b+v)/2-z)<=150)r=off+WALK+5
+  }
+  return beyond.filter(({line})=>{
+    let a=Infinity,b=Infinity,c=-Infinity,d=-Infinity
+    for(let i=0;i<line.length;i++){const u=line[i][0],v=line[i][1];if(u<a)a=u;if(u>c)c=u;if(v<b)b=v;if(v>d)d=v}
+    return a<=x+r&&c>=x-r&&b<=z+r&&d>=z-r
+  })
+}
+export const nearNetOf=t=>networking([...t.ways,...t.reach||[],...nearStreets(t)])
 // What is asked for one car: its first street as a node and which of the node's streets it is, the end it starts from, its
 // seed and its kind.
 export const ask=(nodes,first,from,seed,type)=>[first.ka,nodes.get(first.ka).indexOf(first),from[0],from[1],seed,type]

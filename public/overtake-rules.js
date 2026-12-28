@@ -126,7 +126,8 @@ export function lanesAt(e,x,z,fx,fz,out){
 export const CELL=24
 const cellKey=(i,j)=>i*131072+j
 export const laneGrid=(...a)=>finish(gridding(...a))
-export function* gridding(nodes,cell=CELL){
+// at: the middle of the tile it is for: only the streets on it, for it is asked of no other place (overtake.js tileAt()).
+export function* gridding(nodes,cell=CELL,at=null){
   const map=new Map(),done=new Set();let n=0
   for(const [k,edges] of nodes){
     if(typeof k!=='string')continue
@@ -136,7 +137,7 @@ export function* gridding(nodes,cell=CELL){
       done.add(e)
       const m=e.width/2+2,i0=Math.floor((Math.min(e.a[0],e.b[0])-m)/cell),i1=Math.floor((Math.max(e.a[0],e.b[0])+m)/cell)
       const j0=Math.floor((Math.min(e.a[1],e.b[1])-m)/cell),j1=Math.floor((Math.max(e.a[1],e.b[1])+m)/cell)
-      if((i1-i0+1)*(j1-j0+1)>400)continue
+      if((i1-i0+1)*(j1-j0+1)>400||at&&(i1*cell+cell<at.x-150||i0*cell>at.x+150||j1*cell+cell<at.z-150||j0*cell>at.z+150))continue
       for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){into(map,cellKey(i,j),e)}
     }
   }

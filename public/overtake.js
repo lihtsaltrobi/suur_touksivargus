@@ -13,7 +13,7 @@ export {mover,moving}
 
 // A tile's index, after its lights (t.signals) are known. Zones a little past the tile, for cars looking ahead.
 export function* laneIndex(t,streets){
-  t.laneGrid=yield* gridding(streets)
+  t.laneGrid=yield* gridding(streets,undefined,t)
   yield
   t.zones=yield* zoning(streets,t.signals||[],(x,z)=>Math.abs(x-t.x)<220&&Math.abs(z-t.z)<220)
 }

@@ -10,6 +10,7 @@ import {part,steps} from './tile-guard.js'
 import {late} from './build-steps.js'
 import {inside,distance} from './shapes.js'
 import {terrain} from './streets.js'
+import {nearStreets} from './round-job-rules.js'
 import {streetSigns} from './addresses.js'
 import {cameraArt} from './speed-camera-art.js' // B1695
 import {signPoles,signArt as roadSignArt,blocksAround} from './road-signs.js'
@@ -124,6 +125,7 @@ export function* looseOf(t,index,extras=[]){
 export function* sideData(t,q,held){
   const data={season:season.season,modelled:modelled(),shapes:!!street.gather,unsent:[]}
   for(const k of KEYS)data[k]=t[k]
+  data.beyond=nearStreets(t) // B1982: of the streets round it only what the page's own network has (road-art.js)
   for(const k in t)if(!KEYS.includes(k)&&!OWN.has(k)&&t[k]!=null)data.unsent.push(k)
   if(t.cash)data.cash={list:t.cash.list.map(({x,z,a})=>({x,z,a}))}
   if(t.medians)data.medians={islands:t.medians.islands}

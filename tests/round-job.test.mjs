@@ -60,3 +60,23 @@ test('B1982 one car whose way fails leaves the others theirs, and is the page\'s
   // No worker laid the streets: nobody is waited for.
   assert.deepEqual(rounds({done:true,data:null},asks),{done:true,data:null})
 })
+test('B1982 the page\'s own network is only of the streets near by, and its walkers, signs and lanes go as in the whole one',async()=>{
+  const {nearNetOf,nearStreets,WALK}=await import('../public/round-job-rules.js'),{walk,edgeBetween}=await import('../public/traffic.js')
+  const {gridding,laneGrid,edgeAt}=await import('../public/overtake-rules.js'),{stopLines}=await import('../public/jams-rules.js'),{junctionSigns}=await import('../public/signs-rules.js')
+  // Blocks of 70 m over 1500 m: the tile's own in the middle, the rest beyond.
+  const own=[],beyond=[]
+  for(let i=-11;i<12;i++)for(let j=-11;j<11;j++)for(const line of [[[j*70,i*70],[j*70+30,i*70+4],[j*70+70,i*70]],[[i*70,j*70],[i*70,j*70+70]]]){
+    const w=way(line,(i&3)?7:12,{lanes:i&3?2:4,noise:62,name:'T'+i});(line.some(([x,z])=>Math.abs(x)<150&&Math.abs(z)<150)?own:beyond).push(w)
+  }
+  const t={x:0,z:0,ways:own,reach:[],beyond,bans:[]},all=finish(netOf(t)),few=finish(nearNetOf(t)),near=nearStreets(t)
+  assert.ok(near.length<beyond.length*.6,near.length+' of '+beyond.length);assert.ok(few.size<all.size*.7)
+  const told=(nodes,line,k,seed)=>walk(nodes,edgeBetween(nodes,line[k-1],line[k]),line[k-1],seed,()=>true,WALK).map(l=>[l.from,l.to,l.width])
+  for(const {line} of own)for(let k=1;k<line.length;k++){
+    if(Math.max(Math.abs(line[k][0]+line[k-1][0]),Math.abs(line[k][1]+line[k-1][1]))>300)continue
+    for(let seed=0;seed<40;seed++)assert.deepEqual(told(few,line,k,seed),told(all,line,k,seed))
+  }
+  const here=(x,z)=>Math.abs(x)<200&&Math.abs(z)<200,plain=v=>JSON.stringify(v,(k,q)=>k==='way'||k==='edge'?undefined:q)
+  assert.equal(plain(stopLines(few,here)),plain(stopLines(all,here)));assert.equal(plain(junctionSigns(few,[],here)),plain(junctionSigns(all,[],here)))
+  const a=laneGrid(all),b=finish(gridding(few,undefined,t));assert.ok(b.map.size<a.map.size/4)
+  for(let x=-150;x<=150;x+=7)for(let z=-150;z<=150;z+=7)for(const [u,v] of [[1,0],[0,1]])assert.deepEqual(edgeAt(b,x,z,u,v)?.a,edgeAt(a,x,z,u,v)?.a)
+})

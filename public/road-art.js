@@ -24,7 +24,7 @@ import {mud} from './winter.js'
 import {now as today} from './season.js'
 import {edgeBetween,walk as route,sampler,onWay,bodywork,country} from './traffic.js'
 import {exotics} from './car-mix-rules.js' // B1884
-import {netOf,ask,roundOf,waysOf} from './round-job-rules.js'
+import {netOf,nearNetOf,ask,roundOf,waysOf,WALK} from './round-job-rules.js'
 import {rounds} from './tile-pool.js'
 import {tyreEffect} from './tyres.js'
 import {animal,animalKind,kinds} from './animals.js'
@@ -126,18 +126,18 @@ function* along(t,street,heightAt,stolen,fallen,walls,watched){
   // B1451: the locomotive's stub is on its plinth, not on the ground.
   street.work=yield* laying(t,t.rails.filter(line=>!stub(line)),(x,z)=>!waterbed(t,x,z)&&!anyAt(t.solids,x,z,.4))
   if(late())yield
-  const surface=crossingsAt(t),sites=[],streets=yield* netOf(t),loops=rings(t.ways)
+  const surface=crossingsAt(t),sites=[],streets=yield* nearNetOf(t),loops=rings(t.ways)
   let index=0,crowdHere=0,left=0
   const begun=()=>t.traffic.length+left // B1921: walkers left out on a slower tier count as well; B1982: and the cars in coming
   // B1982: the cars in the making: what each asks for, and what puts it on the road once its way is found (round-job-rules.js).
   const asks=[],coming=[]
   function* send(){
     const got=finding;finding=null
-    const found=got.data?waysOf(got.data):null
+    const found=got.data?waysOf(got.data):null;let all=null // all: the whole network, where the page looks for a round itself
     for(let i=0;i<coming.length;i++){
       const back=saved(t),[give,where]=coming[i];yield
       try{
-        const way=found?.next().value||(yield* roundOf(streets,asks[i]))
+        const way=found?.next().value||(yield* roundOf(all??=yield* netOf(t),asks[i]))
         if(late())yield
         give(onWay(way,7))
       }catch(e){back();fault(t,'auto',e,where)}
@@ -310,7 +310,7 @@ function* along(t,street,heightAt,stolen,fallen,walls,watched){
           if(late())yield // B1982: its figure and its way are two steps
           const offset=mate?(index++,mate.offset):index++*29,speed=mate?mate.speed:wheels?wheels.speed:walk?step.speed:7
           // Each actor follows its own route through the junctions, out and back.
-          const home=edgeBetween(streets,[x,z],[u,v]),legs=walk&&(mate?mate.legs:route(streets,home,[x,z],seed,walking.fit,120))
+          const home=edgeBetween(streets,[x,z],[u,v]),legs=walk&&(mate?mate.legs:route(streets,home,[x,z],seed,walking.fit,WALK))
           // B1790: a patrol car of a tile with a police station starts its round on the street the station's yard leads to.
           const base=police?stationStreet(t,streets):null
           let path=null,planned=-1
