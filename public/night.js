@@ -11,7 +11,8 @@ import {windows,rooms} from './lit-windows.js'
 import {roomsOn} from './room-rules.js'
 import {carLight} from './car-shine.js'
 import {cabinOn} from './car-shine-rules.js'
-import {layer,texture,glowTexture,simple,lie,keeper} from './lamps.js'
+import {layer,texture,glowTexture,simple,rise as rest,keeper} from './lamps.js'
+import {poolsLater,glowsLater} from './effect-view.js'
 import {forecast} from './weather.js'
 import {now} from './season.js'
 import {citySeconds,daylightAt} from './clock.js'
@@ -44,10 +45,11 @@ const under={at:new T.Vector3(),level:0,looped:false,canopy:false}
 // B1256: the lit lamps nearest the camera this frame, {x, y, z of the head, level, d metres}, for volfog.js.
 export const nearLamps=[]
 const glows=Array.from({length:24},()=>({x:0,y:0,z:0,level:0,d:0}))
-let grounds=null,heads=null,sky=null,count=0,lit=0,next=0,strength=0
+let grounds=null,heads=null,laying=null,glowing=null,sky=null,count=0,lit=0,next=0,strength=0
 onSetup(()=>{
   grounds=layer(texture(64,64,(x,y)=>{const r=Math.hypot(x,y);return r>=1?0:(1-r*r)**2.2}),pools,'Laternate valgus',true)
   heads=layer(glowTexture(),bulbs,'Laternad')
+  laying=poolsLater(grounds.userData.effects,pools,grounds.userData.lies);glowing=glowsLater(heads.userData.effects,bulbs,facers) // B1982
   const geo=new T.SphereGeometry(660,40,10,0,Math.PI*2,Math.PI/2-.62,.74)
   geo.setAttribute('color',new T.BufferAttribute(new Float32Array(geo.attributes.position.count*3),3).setUsage(T.DynamicDrawUsage))
   sky=new T.Mesh(geo,new T.MeshBasicMaterial({vertexColors:true,side:T.BackSide,blending:T.AdditiveBlending,transparent:true,depthWrite:false,fog:false}))
@@ -56,17 +58,14 @@ onSetup(()=>{
 // The lamps within `far` of the camera, nearest first: {l, d}, records kept from frame to frame (B1730).
 const close=[],spare=[]
 // B1716: pool i once more, right after it: the two together light the dark ground up to four times (night-rules.js POOL).
-const twin=(m,c,share=1)=>{
+const twin=(m,r,add,c,share=1)=>{
   if(dark<=.02||lit>=pools||twinOf(share)<.02)return
-  for(const a of grounds.userData.lies)a.array.copyWithin(lit*4,(lit-1)*4,lit*4)
-  grounds.setMatrixAt(lit,m);grounds.setColorAt(lit++,c.multiplyScalar(dark*twinOf(share)))
+  laying.put(m.elements,r,add,c.multiplyScalar(dark*twinOf(share)));lit++
 }
 let dark=0
 // B1716: the lit signs of the shop fronts near the camera (shop-signs.js), each with its pool's place; looked for twice a
 // second, the pools laid from what was found.
 const signsOf=new WeakMap(),shining=[]
-function takeRise(a,j){for(let k=0;k<4;k++)this[j*4+k]=a.array[lit*4+k]}
-function putRise(a,j){for(let k=0;k<4;k++)a.array[lit*4+k]=this[j*4+k]}
 let shineAt=0
 const hue=c=>shineOf(paint.set(c).toArray())
 // B1221: a tile's adverts with a light inside (ads.js, ad-sites-rules.js), found once: their place, colours (a screen's
@@ -143,9 +142,8 @@ function shopFronts(cam){
   for(const s of shining){
     if(lit>=pools)return
     // Laid on the ground once: neither the sign nor its pavement moves.
-    if(s.rise)grounds.userData.lies.forEach(putRise,s.rise)
-    else{lie(grounds,lit,s.m,.15);s.rise=new Float32Array(16);grounds.userData.lies.forEach(takeRise,s.rise)}
-    grounds.setMatrixAt(lit,s.m);grounds.setColorAt(lit++,paint.copy(warm).multiplyScalar(FRONT.level*dark*litLevel.value*clear(s,cam)))
+    s.rise??=rest(s.m)
+    laying.put(s.m.elements,s.rise,.15/s.m.elements[9],paint.copy(warm).multiplyScalar(FRONT.level*dark*litLevel.value*clear(s,cam)));lit++
   }
 }
 const clear=(s,cam)=>Math.max(0,Math.min(1,(FRONT.far-Math.hypot(s.x-cam.x,s.z-cam.z))/30))*(1-.6*cover.snow.value)
@@ -162,6 +160,15 @@ function lampsAbout(cam){
   for(const t of town.tiles.values())if(t.lamps&&Math.abs(t.x-p.x)<150+far&&Math.abs(t.z-p.z)<150+far)for(let i=0;i<t.lamps.length;i++){
     const l=t.lamps[i],x=l[0]-cam.x,z=l[2]-cam.z,d=x*x+z*z
     if(d<reach*reach){const o=spare[about.length]??={l:null,d:.5,seed:.5,level:.5};o.l=l;o.seed=own(l[0],l[2]);o.d=Math.sqrt(d);about.push(o)}
+  }
+  about.sort((a,b)=>a.d-b.d)
+}
+// B1982: put in order again by their distance now: a step or two for each, without a call for every pair.
+function inOrder(list){
+  for(let i=1;i<list.length;i++){
+    const o=list[i],d=o.d;let k=i-1
+    while(k>=0&&list[k].d>d){list[k+1]=list[k];k--}
+    list[k+1]=o
   }
 }
 // How far the other lamps of the list within reach of lamp l are, those over or under it left out.
@@ -181,20 +188,20 @@ function head(o,minutes,cam){
   if(level<=0)return false
   const fade=Math.min(1,(far-d)/60),s=HALO.size*(1+d*HALO.grow)
   const out=(l[4]||0)/Math.max(1,d) // B1736: a path's lantern glows through its glass, before it
-  facers.put(heads.instanceMatrix.array,count,x+(cam.x-x)*out,y-.02,z+(cam.z-z)*out,s);heads.setColorAt(count++,paint.copy(warm).multiplyScalar(level*fade*HALO.level))
+  glowing.put(x+(cam.x-x)*out,y-.02,z+(cam.z-z)*out,s,paint.copy(warm).multiplyScalar(level*fade*HALO.level));count++
   if(nearLamps.length<glows.length){const g=glows[nearLamps.length];g.x=x;g.y=y;g.z=z;g.level=level;g.d=d;nearLamps.push(g)}
   glint(x,y,z,undefined,warm,level) // B1262: its streak on a wet road
   return true
 }
 function street(minutes){
   dark=deep(daylightAt(minutes))
-  count=lit=0;under.level=0;under.canopy=false;nearLamps.length=0
+  under.level=0;under.canopy=false;nearLamps.length=0
   const list=close,cam=camera.position
   list.length=0
   if(!lampsOut(minutes)){
     lampsAbout(cam)
     for(let i=0;i<about.length;i++){const o=about[i],x=o.l[0]-cam.x,z=o.l[2]-cam.z;o.d=Math.sqrt(x*x+z*z)}
-    about.sort((a,b)=>a.d-b.d) // nearly in order from the last picture
+    inOrder(about) // nearly so from the last picture
     for(let i=0;i<about.length&&about[i].d<far;i++)list.push(about[i])
   }
   facers.turn(camera.quaternion)
@@ -206,8 +213,8 @@ function street(minutes){
   G.streetLight=under
   const most=(simple()?28:56)*(dark>.02?2:1),g=wet.gloss.value
   // B1244: on a wet street a lamp's pool shines brighter and is drawn out towards the viewer, as its reflection is.
-  sheen=pool(wet.state.value.x*Math.min(g.x,g.y),dark);long=laying(wet.state.value.x*Math.min(g.x,g.y),dark)
-  const glowing=poolLevel(cover.snow.value,dark) // B1641: milder on snow (night-rules.js)
+  sheen=pool(wet.state.value.x*Math.min(g.x,g.y),dark);long=outdrawn(wet.state.value.x*Math.min(g.x,g.y),dark)
+  const bright=poolLevel(cover.snow.value,dark) // B1641: milder on snow (night-rules.js)
   forecourts(litAt(minutes),cam,most)
   for(let i=0;i<list.length;i++){
     const o=list[i]
@@ -235,10 +242,10 @@ function street(minutes){
       }
       m=lay.wet
     }else if(lay.way===lay.way){lay.way=NaN;lay.keep.fixed=false}
-    lie(grounds,lit,m,.14,undefined,lay.keep) // B1641: on the ground corner by corner (lamps.js)
+    const r=rest(m,undefined,lay.keep),add=.14/m.elements[9] // B1641: on the ground corner by corner (lamps.js)
     lay.keep.fixed=true
-    grounds.setMatrixAt(lit,m);grounds.setColorAt(lit++,paint.copy(warm).lerp(sodium,dark).multiplyScalar(level*Math.min(1,(150-d)/40)*glowing*mine*sheen.boost*(1-(1-firstOf(lay.share))*dark)))
-    twin(m,paint,lay.share)
+    laying.put(m.elements,r,add,paint.copy(warm).lerp(sodium,dark).multiplyScalar(level*Math.min(1,(150-d)/40)*bright*mine*sheen.boost*(1-(1-firstOf(lay.share))*dark)));lit++
+    twin(m,r,add,paint,lay.share)
   }
   if(dark>.02&&!simple())shopFronts(cam);else shining.length=0
   under.looped=shineAround(minutes,cam)&&!under.canopy
@@ -248,7 +255,7 @@ function street(minutes){
 // each of them in every picture of a ride.
 const turns=36/Math.PI
 const stretched=new T.Matrix4(),moved=new T.Matrix4()
-const laying=drawnOut()
+const outdrawn=drawnOut()
 let sheen=pool(0),long=sheen
 const turned=(m,cam)=>Math.round(Math.atan2(cam.x-m.elements[12],cam.z-m.elements[14])*turns)/turns
 function drawn(m,way,{stretch,shift}){
@@ -269,11 +276,14 @@ function forecourts(level,cam,most){
       const c=Math.cos(f.a),s=Math.sin(f.a),dx=p.x-f.x,dz=p.z-f.z
       if(underRoof(dx*c-dz*s,dx*s+dz*c,...f.roof)){under.at.set(f.x,f.y+4.8,f.z);under.level=level;under.canopy=true}
     }
-    flat.set(-Math.PI/2,f.a,0)
-    m4.compose(at.set(f.x,f.y+.16,f.z),turn.setFromEuler(flat),size.set(f.l,f.w,1))
-    lie(grounds,lit,m4,.16,()=>f.y,f.keep??=keeper())
-    grounds.setMatrixAt(lit,m4);grounds.setColorAt(lit++,paint.copy(cool).multiplyScalar(level*Math.min(1,(200-d)/50)*(f.roof?.17:.14)*(1+2.5*dark*(1-cover.snow.value)))) // milder: the pool adds on top of snow in winter
-    twin(m4,paint)
+    if(!f.pool){ // B1982: it stands still, on ground as flat as itself
+      flat.set(-Math.PI/2,f.a,0)
+      const m=new T.Matrix4().compose(at.set(f.x,f.y+.16,f.z),turn.setFromEuler(flat),size.set(f.l,f.w,1))
+      f.pool={m,r:rest(m,()=>f.y),add:.16/m.elements[9]}
+    }
+    const {m,r,add}=f.pool
+    laying.put(m.elements,r,add,paint.copy(cool).multiplyScalar(level*Math.min(1,(200-d)/50)*(f.roof?.17:.14)*(1+2.5*dark*(1-cover.snow.value))));lit++ // milder: the pool adds on top of snow in winter
+    twin(m,r,add,paint)
   }
 }
 let roomForce=null // B1282: a test's or a debug page's on/off for the rooms, null to follow the setting
@@ -293,6 +303,7 @@ function glow(night){
 }
 onFrame(504,()=>{
   if(!sky)return
+  count=lit=0;laying.clear();glowing.clear()
   const city=!w.game&&p.room==='city',night=city?1-daylightAt(G.minutes):0
   const share=city?windowsLit(G.minutes):{home:0,shop:0,office:0}
   windows.home.value=share.home;windows.shop.value=share.shop;windows.office.value=share.office
@@ -301,9 +312,9 @@ onFrame(504,()=>{
   litLevel.value=city?litAt(G.minutes):0
   adClock.value=slotOf(citySeconds(net.now(),net.epoch)) // B1617: the screens' advert of the moment
   if(city)signClock(G.minutes,weekday(net.now(),net.epoch)) // B1280: the shops' AVATUD and SULETUD stickers
-  if(city)street(G.minutes);else{count=lit=0;under.level=0;nearLamps.length=0;lampsStart(false);lampsDone()}
-  heads.count=count;grounds.count=lit
-  for(const mesh of [heads,grounds]){mesh.visible=mesh.count>0;mesh.instanceMatrix.needsUpdate=true;mesh.instanceColor.needsUpdate=true;for(const a of mesh.userData.lies)a.needsUpdate=true}
+  if(city)street(G.minutes);else{under.level=0;nearLamps.length=0;lampsStart(false);lampsDone()}
+  laying.done();glowing.done()
+  for(const mesh of [heads,grounds]){mesh.instanceMatrix.needsUpdate=true;mesh.instanceColor.needsUpdate=true;for(const a of mesh.userData.lies)a.needsUpdate=true}
   sky.visible=night>.02
   if(!sky.visible)return
   sky.position.copy(camera.position)

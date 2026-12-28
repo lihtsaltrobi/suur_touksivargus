@@ -12,7 +12,7 @@
 // By day the wet road's own shader mirrors the sky and the street's walls faintly (wet.js); built here is how much of
 // the street round the camera is walled in by houses.
 import {T,litLevel} from './art.js'
-import {registerEffects} from './effect-view.js'
+import {registerEffects,seen} from './effect-view.js'
 import {decal,lift} from './road-layers.js'
 import {wet} from './wet.js'
 import {glsl as wetGlsl} from './wet-rules.js'
@@ -121,7 +121,7 @@ const material=new T.ShaderMaterial({
       #include <colorspace_fragment>
     }`
 })
-let mesh=null,shape=null,forms=null,streets=null,nearer=null,farther=null,rise0=null,rise1=null,extra=[]
+let mesh=null,layer=null,shape=null,forms=null,streets=null,nearer=null,farther=null,rise0=null,rise1=null,extra=[]
 onSetup(()=>{
   const most=CAP,vec4=()=>new T.InstancedBufferAttribute(new Float32Array(most*4),4).setUsage(T.DynamicDrawUsage)
   mesh=new T.InstancedMesh(new T.PlaneGeometry(1,1,1,ROWS),material,most)
@@ -132,7 +132,7 @@ onSetup(()=>{
   mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
   mesh.setColorAt(0,new T.Color(0));mesh.instanceColor.setUsage(T.DynamicDrawUsage)
   mesh.count=0;mesh.frustumCulled=false;mesh.renderOrder=3;mesh.name='Peegeldused';mesh.visible=false
-  registerEffects(mesh,...extra) // drops the streaks outside the view (effect-view.js)
+  layer=registerEffects(mesh,...extra) // drops the streaks outside the view (effect-view.js)
   scene.add(mesh)
 })
 
@@ -163,29 +163,41 @@ function advertOf(s){
 }
 // How bright each kind is against its light's colour (k), tuned against the street lamps (night.js).
 const AD=.5,DOOR=.55,FORECOURT=.75,SIGNAL=.9
-function standing(cam){
-  const lit=litLevel.value,shops=windows.shop.value
+// B1982: those that can be within REACH before the camera has gone STRAY metres, looked up anew twice a second or once there are
+// others: every tile's signals, adverts and doors were gone through for every picture, and few were near.
+const STRAY=12,arms=[],lights=[] // arms: of the junctions; lights: {kind, x, y, z, ground, c its colour, glow [by day, by night]}
+let aboutAt=-1,aboutOf=-1,camX=NaN,camZ=NaN
+const ADVERT=0,YARD=1,SHOP=2
+function about(cam,now){
+  let n=(town.ground||0)*7
+  for(const t of town.tiles.values())n+=(t.signals?.length||0)+(t.ads?.length||0)+(t.forecourts?.length||0)+(t.doors?.length||0)
+  if(n===aboutOf&&now>=aboutAt&&now<aboutAt+.5&&Math.abs(cam.x-camX)<STRAY&&Math.abs(cam.z-camZ)<STRAY)return
+  aboutOf=n;aboutAt=now;camX=cam.x;camZ=cam.z;arms.length=lights.length=0
+  const far=REACH+STRAY,near=(x,z)=>Math.abs(x-cam.x)<=far&&Math.abs(z-cam.z)<=far,add=(kind,x,y,z,ground,c,glow)=>{if(near(x,z))lights.push({kind,x,y,z,ground,c,glow})}
   for(const t of town.tiles.values()){
-    if(Math.abs(t.x-cam.x)>REACH+170||Math.abs(t.z-cam.z)>REACH+170)continue
-    for(const s of t.signals||[])for(const arm of s.arms){
-      if(!arm.lamps||!arm.pole||!arm.shown||arm.thing?.was)continue // B1808: a knocked down light shines nowhere
-      const on=signalLamps.lit[arm.shown]
-      if(!on||!(on[0]||on[1]||on[2]))continue
-      const q=lampsOf(arm)
-      if(!q)continue
-      const k=SIGNAL*facing(arm.pole.a,cam.x-q[0],cam.z-q[2])
-      for(let j=0;j<3;j++)if(on[j])glint(q[j*3],q[j*3+1],q[j*3+2],q.ground,signalLamps.colours[j],k)
-    }
-    if(lit>.01||shops>.01){
-      for(const s of t.ads||[]){
-        const q=advertOf(s)
-        if(q)glint(q.x,q.y,q.z,q.ground,advert,AD*(q.glow[0]+(q.glow[1]-q.glow[0])*lit))
-      }
-      for(const f of t.forecourts||[])glint(f.x,f.y+(f.roof?4.8:2.6),f.z,f.y,canopy,FORECOURT*lit)
-      for(const d of t.doors||[])if(!d.info)glint(d.x,d.y+2.8,d.z,d.y,shop,DOOR*shops)
-    }
+    if(Math.abs(t.x-cam.x)>REACH+170+STRAY||Math.abs(t.z-cam.z)>REACH+170+STRAY)continue
+    for(const s of t.signals||[])for(const arm of s.arms){const q=arm.lamps&&lampsOf(arm);if(!q||near(q[0],q[2]))arms.push(arm)}
+    for(const s of t.ads||[]){const q=advertOf(s);if(q)add(ADVERT,q.x,q.y,q.z,q.ground,advert,q.glow)}
+    for(const f of t.forecourts||[])add(YARD,f.x,f.y+(f.roof?4.8:2.6),f.z,f.y,canopy)
+    for(const d of t.doors||[])if(!d.info)add(SHOP,d.x,d.y+2.8,d.z,d.y,shop)
   }
-  if(shops>.01)for(const f of Object.values(fronts))if(Number.isFinite(f.y))glint(f.x,f.y+2.4,f.z,f.y,shop,DOOR*shops)
+  for(const f of Object.values(fronts))if(Number.isFinite(f.y))add(SHOP,f.x,f.y+2.4,f.z,f.y,shop)
+}
+function standing(cam,now){
+  const lit=litLevel.value,shops=windows.shop.value
+  about(cam,now)
+  for(let i=0;i<arms.length;i++){
+    const arm=arms[i]
+    if(!arm.lamps||!arm.pole||!arm.shown||arm.thing?.was)continue // B1808: a knocked down light shines nowhere
+    const on=signalLamps.lit[arm.shown]
+    if(!on||!(on[0]||on[1]||on[2]))continue
+    const q=lampsOf(arm)
+    if(!q)continue
+    const k=SIGNAL*facing(arm.pole.a,cam.x-q[0],cam.z-q[2])
+    for(let j=0;j<3;j++)if(on[j])glint(q[j*3],q[j*3+1],q[j*3+2],q.ground,signalLamps.colours[j],k)
+  }
+  if(!(lit>.01||shops>.01))return
+  for(let i=0;i<lights.length;i++){const {kind,x,y,z,ground,c,glow}=lights[i];glint(x,y,z,ground,c,kind===ADVERT?AD*(glow[0]+(glow[1]-glow[0])*lit):kind===YARD?FORECOURT*lit:DOOR*shops)}
 }
 
 // How much of the street round the camera is walled in by houses (0..1): the wet road mirrors their walls (wet.js).
@@ -222,13 +234,22 @@ function lay(cam,wetNow,rain){
     o.x=x;o.z=z;o.g=g;o.r=r;o.gg=gg;o.b=b;o.s=s;o.m=m;o.st=st;o.worth=v;live.push(o)
   }
   wanted=live.length
-  pick(live,CAP)
+  pick(live,CAP);eye.x=cam.x;eye.z=cam.z
+  return live.length
+}
+// B1982: the streaks themselves, once the view is known (effect-view.js): the ground under each is asked in a dozen places, and of the
+// streaks three in four lie outside the picture. The camera's place is that of lay().
+const eye={x:0,z:0}
+function draw(view){
+  const cam=eye
+  let i=0
   const e=mesh.instanceMatrix.array,a=shape.array,fa=forms.array,sa=streets.array,r0=rise0.array,r1=rise1.array
-  for(let i=0;i<live.length;i++){
-    const {x,z,g,r,gg,b,s,m,st}=live[i],dx=x-cam.x,dz=z-cam.z,l=Math.hypot(dx,dz)||1,u=dx/l,v=dz/l
+  for(let o=0;o<live.length;o++){
+    const {x,z,g,r,gg,b,s,m,st}=live[o],dx=x-cam.x,dz=z-cam.z,l=Math.hypot(dx,dz)||1,u=dx/l,v=dz/l
     // From the near end to the far one along the line from the camera to the light's foot, on the road there.
     const nx=cam.x+u*s.near,nz=cam.z+v*s.near,fx=cam.x+u*s.far,fz=cam.z+v*s.far
     const ny=ground(nx,nz,g+1)+lift.symbol+.04,fy=ground(fx,fz,g+1)+lift.symbol+.04
+    if(!seen(view,(nx+fx)/2,(ny+fy)/2,(nz+fz)/2,(v*s.width)**2+(u*s.width)**2+(fx-nx)**2+(fy-ny)**2+(fz-nz)**2))continue
     // Columns: across (width), along (near to far), up; the middle.
     const k=i*16
     e[k]=-v*s.width;e[k+1]=0;e[k+2]=u*s.width;e[k+3]=0
@@ -243,9 +264,9 @@ function lay(cam,wetNow,rain){
     for(let q=1;q<ROWS;q++){const t=q/ROWS,hx=nx+(fx-nx)*t,hz=nz+(fz-nz)*t;heightsOf[q-1]=ground(hx,hz,g+1)+lift.symbol+.04}
     const up=rises(ny,fy,heightsOf)
     r0[i*4]=up[0];r0[i*4+1]=up[1];r0[i*4+2]=up[2];r0[i*4+3]=up[3];r1[i*4]=up[4];r1[i*4+1]=up[5];r1[i*4+2]=up[6];r1[i*4+3]=0
-    mesh.setColorAt(i,paint.setRGB(r*s.gain,gg*s.gain,b*s.gain))
+    mesh.setColorAt(i++,paint.setRGB(r*s.gain,gg*s.gain,b*s.gain))
   }
-  return live.length
+  return i
 }
 // After the street lamps (night.js 504) and the cars' lamps (lamps.js 505) handed theirs in, and puddle.js (506) set
 // the wetness.
@@ -257,14 +278,14 @@ onFrame(507,()=>{
   const now=performance.now()/1000
   if(city&&now-builtAt>1){builtAt=now;wet.built.value=walled(cam)}
   if(city&&on&&wetNow>.01){
-    standing(cam)
+    standing(cam,now)
     handed=n
     const rain=Math.min(1,today.rain/soaked)
     uniforms.uRain.value=rain;uniforms.uTime.value=G.elapsed
     clock=now
     shown=lay(cam,strength(wetNow,daylightAt(G.minutes)),rain) // B1641: a gentler curve (wet-reflect-rules.js)
   }
-  mesh.count=shown;mesh.visible=shown>0
+  mesh.count=shown;mesh.visible=shown>0;layer.fill=shown?draw:null
   mesh.instanceMatrix.needsUpdate=true;mesh.instanceColor.needsUpdate=true
   for(const attr of extra)attr.needsUpdate=true
   for(const attr of [mesh.instanceMatrix,mesh.instanceColor,...extra]){attr.clearUpdateRanges();if(shown)attr.addUpdateRange(0,shown*attr.itemSize)}

@@ -2,7 +2,7 @@
 // players, buses and trams. Everything is drawn with two instanced meshes, so a full street costs two draw
 // calls; only the player's own vehicle has a real light, and not on phones or slow devices. Rules: lamp-rules.js.
 import {T} from './art.js'
-import {registerEffects} from './effect-view.js'
+import {registerEffects,poolsLater,glowsLater} from './effect-view.js'
 import {setLight,noteLamps,lampClock} from './car-shine.js'
 import {lampState} from './car-shine-rules.js'
 import {daylightAt} from './clock.js'
@@ -24,13 +24,13 @@ import {raises} from './standing.js'
 
 const facers=billboards()
 const white=new T.Color(0xfff1cf),red=new T.Color(0xff2a1c),paint=new T.Color()
-const m4=new T.Matrix4(),at=new T.Vector3(),out=new T.Vector3(),size=new T.Vector3(),turn=new T.Quaternion(),flat=new T.Euler(0,0,0,'YXZ')
+const at=new T.Vector3(),out=new T.Vector3(),size=new T.Vector3(),turn=new T.Quaternion(),flat=new T.Euler(0,0,0,'YXZ')
 // B1256: the headlights of the nearest vehicles this frame, {x, y, z between the front lamps, dx, dy, dz ahead, level,
 // d metres}, for volfog.js (their light in mist and rain).
 export const beams=[]
 const ways=Array.from({length:12},()=>({x:0,y:0,z:0,dx:0,dy:0,dz:0,level:0,d:0}))
 const nose={size:0,grow:0,level:1} // B1716: this frame's glow round a headlight
-let halos=null,roads=null,beam=null,tired=false,mean=.016,states=new Map(),count=0,puddles=0,night=0,listed=0,road=0
+let halos=null,roads=null,glows=null,laid=null,beam=null,tired=false,mean=.016,states=new Map(),count=0,puddles=0,night=0,listed=0,road=0
 export function texture(width,height,value){
   const c=document.createElement('canvas');c.width=width;c.height=height
   const ctx=c.getContext('2d'),img=ctx.createImageData(width,height)
@@ -71,7 +71,7 @@ export function layer(map,max,name,offset){
   }
   mesh.userData.lies=lies
   mesh.setColorAt(0,paint.set(0));mesh.count=0;mesh.frustumCulled=false;mesh.renderOrder=offset?POOLS:3;mesh.name=name
-  registerEffects(mesh,...lies)
+  mesh.userData.effects=registerEffects(mesh,...lies)
   scene.add(mesh);return mesh
 }
 // The ground's height, asked once per metre square and kept until the ground changes (floor is slow).
@@ -125,14 +125,23 @@ const same=(a,b)=>{for(let k=0;k<16;k++)if(a[k]!==b[k])return false;return true}
 // a moving car's pool filled with lays nobody asked for again. keep.fixed: m is untouched since the last time.
 export const keeper=()=>({r:null,at:new Float64Array(16).fill(NaN),age:-1,fixed:false})
 export function lie(mesh,i,m,lift,height=groundAt,keep=null){
+  const lies=mesh.userData.lies,r=rise(m,height,keep),add=lift/m.elements[9]
+  for(let j=0;j<=GRID;j++){
+    const a=lies[j].array
+    for(let k=0;k<=GRID;k++)a[i*4+k]=r?r[j*(GRID+1)+k]+add:0
+  }
+}
+// B1982: the rises alone, for a pool that is written once the view is known (effect-view.js poolsLater); to each is added the lift
+// over m's own rise (m.elements[9]). null: too steep to be laid.
+export function rise(m,height=groundAt,keep=null){
   const now=performance.now()
   if(now-heightsAt>5000){
     heightsAt=now
     if(ground!==town?.ground||indoor!==G.indoor)forget()
   }
-  const lies=mesh.userData.lies,e=m.elements
+  const e=m.elements
   const ny=e[9] // a unit along local z moves a corner this much up
-  if(Math.abs(ny)<=.2){for(let j=0;j<=GRID;j++)lies[j].array.fill(0,i*4,i*4+GRID+1);return}
+  if(Math.abs(ny)<=.2)return null
   let key=null,r=null
   if(keep){
     let kept=!!keep.r
@@ -168,10 +177,7 @@ export function lie(mesh,i,m,lift,height=groundAt,keep=null){
     if(keep){keep.r=r;keep.age=age}
     else if(key!==null)covered.set(key,{at:hundredths.slice(),r,age})
   }
-  for(let j=0;j<=GRID;j++){
-    const a=lies[j].array
-    for(let k=0;k<=GRID;k++)a[i*4+k]=r[j*(GRID+1)+k]+lift/ny
-  }
+  return r
 }
 // B1984: main.js calls it before the welcome screen, so the programs made there are
 // the ones the game draws with.
@@ -187,6 +193,7 @@ T.ShaderChunk.lights_fragment_begin=darkSpot(T.ShaderChunk.lights_fragment_begin
 onSetup(()=>{
   halos=layer(glowTexture(),shown*4,'Autotuled')
   roads=layer(texture(64,128,(x,y)=>pool(x,(1-y)/2)),pools*2,'Valgusvihud',true)
+  glows=glowsLater(halos.userData.effects,shown*4,facers);laid=poolsLater(roads.userData.effects,pools*2,roads.userData.lies)
 })
 // B1616: a taxi's lamps are where its own body has them.
 const kindOf=(type,police,taxi,color)=>police?type==='Van'?'PatrolVan':'Patrol':taxi&&type==='Car'&&cabBody(color)||type
@@ -255,8 +262,9 @@ function halo(o,color){
   glint(at.x,at.y,at.z,road,color,k) // B1262: its streak on a wet road, over the road the vehicle stands on
   // A far lamp keeps a visible size, as a point of light does.
   const s=scale*(1+d*grow)*(z<0?nearGlow(d):1)
-  at.addScaledVector(out,.06);facers.put(halos.instanceMatrix.array,count,at.x,at.y,at.z,s);halos.setColorAt(count++,paint.copy(color).multiplyScalar(k))
+  at.addScaledVector(out,.06);glows.put(at.x,at.y,at.z,s,paint.copy(color).multiplyScalar(k));count++
 }
+const places=[]
 function puddle(o,z,long,wide,level,color,keep){
   level=beamLevel(level,cover.snow.value)*beamGain(deep(1-night),cover.snow.value) // B1641: less on snow (lamp-rules.js BEAM)
   if(level<.02||puddles>=pools*2)return
@@ -264,11 +272,11 @@ function puddle(o,z,long,wide,level,color,keep){
   const way=Math.sign(z),e=o.matrixWorld.elements,X=e[12],Z=e[14],a=Math.atan2(e[8],e[10])+(way>0?Math.PI:0),s=-Math.sin(a),c=-Math.cos(a)
   const near=Math.abs(z)+.2,x0=X+s*near,z0=Z+c*near,x1=X+s*(near+long),z1=Z+c*(near+long),h0=floor(x0,z0),h1=floor(x1,z1)
   flat.set(-Math.PI/2+Math.atan2(h1-h0,long),a,0)
-  m4.compose(at.set((x0+x1)/2,(h0+h1)/2+.13,(z0+z1)/2),turn.setFromEuler(flat),size.set(wide,long,1))
+  const m=places[puddles]??=new T.Matrix4() // B1982: its own, read when the picture is drawn
+  m.compose(at.set((x0+x1)/2,(h0+h1)/2+.13,(z0+z1)/2),turn.setFromEuler(flat),size.set(wide,long,1))
   // B1244: brighter on a wet road (wet-rules.js pool).
   const g=wet.gloss.value
-  lie(roads,puddles,m4,.13,undefined,keep)
-  roads.setMatrixAt(puddles,m4);roads.setColorAt(puddles++,paint.copy(color).multiplyScalar(level*wetPool(wet.state.value.x*Math.min(g.x,g.y)).boost))
+  laid.put(m.elements,rise(m,undefined,keep),.13/m.elements[9],paint.copy(color).multiplyScalar(level*wetPool(wet.state.value.x*Math.min(g.x,g.y)).boost));puddles++
 }
 const shine={front:0,other:0,road:0,rear:0,red:0} // of the one in turn
 const list=[],nearer=(a,b)=>a.d-b.d;let spare=new Map() // B1982: used again
@@ -277,7 +285,7 @@ onFrame(505,dt=>{
   if(!halos)return
   mean=pace(mean,dt);facers.turn(camera.quaternion)
   if(mean>sluggish&&!document.hidden)tired=true
-  count=puddles=0;beams.length=0;night=w.game||p.room!=='city'?0:1-daylightAt(G.minutes)
+  count=puddles=0;glows.clear();laid.clear();beams.length=0;night=w.game||p.room!=='city'?0:1-daylightAt(G.minutes)
   // B1537: the lamps glow on the cars' own bodies. B1772: of those with somebody at the wheel only (noteLamps).
   setLight(night,1-night)
   lampClock.tick++
@@ -326,8 +334,8 @@ onFrame(505,dt=>{
       beam.angle=1.02;beam.distance=16;beam.decay=.4;beam.intensity=u.level*1.3
     }
   }
-  halos.count=count;roads.count=puddles
-  for(const mesh of [halos,roads]){mesh.visible=mesh.count>0;mesh.instanceMatrix.needsUpdate=true;mesh.instanceColor.needsUpdate=true;for(const a of mesh.userData.lies)a.needsUpdate=true}
+  glows.done();laid.done()
+  for(const mesh of [halos,roads]){mesh.instanceMatrix.needsUpdate=true;mesh.instanceColor.needsUpdate=true;for(const a of mesh.userData.lies)a.needsUpdate=true}
 })
 // A device that has lost the real light gets fewer street lamps too.
 export const simple=()=>!beam||tired
