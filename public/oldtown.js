@@ -26,6 +26,7 @@ import {oldTownPipe} from './utilities.js'
 import {paper,brief} from './paper.js'
 import {Pile} from './piles.js'
 import {floats,indexed} from './pile-art.js'
+import {edge,registerWalls} from './occlusion.js'
 
 const rows=Object.keys(row).length
 // One strip per kind of wall, four bays wide. The plaster stays pale: each house tints it.
@@ -147,7 +148,7 @@ export function oldTown(kits=null){
   let foot=0,grime=0,seed=0,wearTop=0,wearKind=0,wc=0
   const put=(part,x,y,z,u,v,rgb,shade=1,room=0)=>{part.xyz.push(x,y,z);part.room.push(room);part.dirt.push(foot,grime);part.seed.push(seed);part.wear.push(wearTop,wc,0);part.uv.push(u,v);part.tone.push(rgb[0]*shade,rgb[1]*shade,rgb[2]*shade);return part.xyz.length/3-1}
   const tone=hex=>colour.set(hex).toArray()
-  const walls=parts[0],vanes=[]
+  const walls=parts[0],vanes=[],edges=[] // edges: B1982, the walls wide enough to hide what is behind them
   function quad(a,b,low,high,strip,bays,paint,base){
     const top=1-(strip+.02)/rows,bottom=1-(strip+.98)/rows,s=base?.72:1
     const n=1+Math.floor(own(a[0]+b[0]+low*.37,a[1]+b[1])*900)
@@ -192,6 +193,7 @@ export function oldTown(kits=null){
         if(low<.5)quad(a,b,y0-4,y0+low,kind===kinds.fort||slope?row.stone:row.plain,1,slope?rock:paint,true)
         const n=kits&&kind!==kinds.fort&&kind!==kinds.church?outward(house,a,b,width):null
         const rows=fronts(house,width,low,high,blind)
+        if(width>=5&&high-low>2)edges.push(edge(a,b,low<.5?y0-4:y0+low,y0+high,width))
         for(const f of rows){
           quad(a,b,y0+f.low,y0+f.high,f.row,f.bays,slope&&(f.row===row.stone||f.row===row.slit)?rock:paint,f.low<.5)
           if(n){kits.house(y0,grime,seed);wallDetails(kits,{a,b,low:y0+f.low,high:y0+f.high,strip:f.row,bays:f.bays,n,foot:y0,old:true,free:(x,z,m)=>clearOfPlaces(x,z,house.blocks[0]?.line||[],kits.places,within)&&!kits.blocked?.(x+m[0]*1.6,z+m[1]*1.6)})}
@@ -242,6 +244,7 @@ export function oldTown(kits=null){
         for(const l of Object.values(part))l.clear() // B1837: in the geometry now, and a house's roofAt would keep them
         yield* vertexNormals(geo)
         const m=new T.Mesh(geo,build()[k]);m.castShadow=m.receiveShadow=m.userData.tileGeometry=true;root.add(m)
+        if(!k)registerWalls(root,m,edges)
       }
     }
   }

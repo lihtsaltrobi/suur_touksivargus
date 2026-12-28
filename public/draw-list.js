@@ -22,6 +22,7 @@ import {sized} from './tiny.js'
 import {keep,ROOM,widen,parts,partOf,PARTS} from './keep-rules.js'
 import {settled,note,sortOut,enter,forget,natureOf,LIGHT,SPRITE,LOD,DRAWS,GROUP} from './gathered.js'
 import {boxOutside,stats as boxes} from './boxes.js'
+import {before as houses} from './occlusion.js'
 
 const draws=o=>o.isMesh||o.isLine||o.isPoints
 // what: 0 a still thing that draws, 1 always handed over, 2 a group (or thing) that moves, 3 still instances, whose ball changes
@@ -39,7 +40,7 @@ const {computeBoundingSphere}=T.BufferGeometry.prototype
 T.BufferGeometry.prototype.computeBoundingSphere=function(){measured.add(this);return computeBoundingSphere.call(this)}
 const begun=new WeakSet()
 const planes=new Float64Array(24),view=new T.Matrix4(),frustum=new T.Frustum()
-export const stats={on:true,whole:true,spread:true,all:0,given:0,laid:0,balls:0,added:0,direct:0,rest:0,walked:0,handed:0}
+export const stats={on:true,whole:true,spread:true,all:0,given:0,veils:true,veiled:0,laid:0,balls:0,added:0,direct:0,rest:0,walked:0,handed:0}
 let laid=-1,own=null,turn=0
 
 function ballOf(o){
@@ -119,6 +120,8 @@ function add(){
 }
 // The farthest a part of a moving thing has been from its origin in metres; Infinity when that cannot be told.
 const from=new Float64Array(4) // its origin, and the farthest so far
+let over=false // whether some part of it is drawn over what stands before it
+const onTop=m=>Array.isArray(m)?m.some(onTop):m?.depthTest===false||m?.depthFunc!==undefined&&m.depthFunc!==T.LessEqualDepth
 function farthest(o,known){
   const e=o.matrixWorld.elements
   from[0]=e[12];from[1]=e[13];from[2]=e[14];from[3]=known
@@ -126,7 +129,12 @@ function farthest(o,known){
   return from[3]
 }
 function reaching(q){
-  if(q.isSprite||q.isLight||q.isInstancedMesh||q.isBatchedMesh||draws(q)&&!q.frustumCulled){from[3]=Infinity;return}
+  if(q.material&&onTop(q.material))over=true
+  if(q.isSprite&&q.frustumCulled&&q.material.sizeAttenuation){
+    const dx=at4[0],dy=at4[1],dz=at4[2],r=at4[3];cardIn(q)
+    const d=Math.sqrt((at4[0]-from[0])**2+(at4[1]-from[1])**2+(at4[2]-from[2])**2)+at4[3];if(d>from[3])from[3]=d
+    at4[0]=dx;at4[1]=dy;at4[2]=dz;at4[3]=r
+  }else if(q.isSprite||q.isLight||q.isInstancedMesh||q.isBatchedMesh||draws(q)&&!q.frustumCulled){from[3]=Infinity;return}
   if(draws(q)){
     const s=ballOf(q)
     if(!s||!(s.radius>=0)){if(!s||s.radius!==-1)from[3]=Infinity}
@@ -172,6 +180,12 @@ const within=()=>{
   for(let i=0;i<24;i+=4)if(planes[i]*x+planes[i+1]*y+planes[i+2]*z+planes[i+3]<r)return false
   return true
 }
+// B1982: whether a house stands before all of the ball (occlusion.js): of what is seen through two thirds were hidden so, and each drawn.
+let veiled=false
+const behind=()=>veiled&&at4[3]<FAT&&houses.veils(at4,eye3)&&++stats.veiled>0
+const FAT=12 // m: no wall hides more
+// A name over a door or a head that turns to the camera: how far round its middle it reaches.
+function cardIn(o){const m=o.matrixWorld.elements;at4[0]=m[12];at4[1]=m[13];at4[2]=m[14];at4[3]=.7072*o.matrixWorld.getMaxScaleOnAxis()+Math.max(Math.abs(o.center.x-.5),Math.abs(o.center.y-.5))*2*o.matrixWorld.getMaxScaleOnAxis()}
 // Still in the scene where it was, and shown.
 function shown(o,parent){
   if(o.parent!==parent)return false
@@ -244,7 +258,7 @@ function strays(n){
     for(let k=0;k<l.length;k++){
       const {o,parent}=l[k]
       if(!o.visible||o.matrixAutoUpdate||o.isInstancedMesh&&!o.count||spots.gone[l[k].spot]===spots.turn||spots.gone[l[k].spot]===-spots.turn)continue
-      if(ballIn(o)&&outside()||!shown(o,parent))continue
+      if(ballIn(o)&&(outside()||o.material?.transparent&&!onTop(o.material)&&behind())||!shown(o,parent))continue
       out[n]=o;sure[n++]=1
     }
   }
@@ -266,6 +280,7 @@ function pick(camera,keeps=false){
   frustum.setFromProjectionMatrix(view.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse),camera.coordinateSystem,camera.reversedDepth)
   for(let i=0;i<6;i++){const p=frustum.planes[i];planes[i*4]=p.normal.x;planes[i*4+1]=p.normal.y;planes[i*4+2]=p.normal.z;planes[i*4+3]=p.constant}
   ballsOf()
+  veiled=stats.veils&&camera===eye&&houses.of(camera)
   const c=camera.matrixWorld.elements;eye3[0]=c[12];eye3[1]=c[13];eye3[2]=c[14]
   const most=keeps?ordering(camera):all.length
   stats.walked=most
@@ -313,18 +328,24 @@ function pick(camera,keeps=false){
       if(!o.children.length&&(k===4||!draws(o)&&!o.isSprite)){spots.laze(s<0?spotOf(o):s,o.children===none&&dozes());continue}
       let q=marks[i]??=reach.get(o)
       // Measured when first seen, and again now and then: it keeps the farthest it has been.
-      if(!q)reach.set(o,marks[i]=q={far:farthest(o,-1),at:turn%again})
-      else if(q.at===turn%again&&q.far!==Infinity)q.far=farthest(o,q.far)
+      if(!q){over=false;reach.set(o,marks[i]=q={far:farthest(o,-1),at:turn%again,over:false});q.over=over}
+      else if(q.at===turn%again&&q.far!==Infinity){over=false;q.far=farthest(o,q.far);q.over=over}
       if(q.far!==Infinity&&q.far>=0){
         at4[3]=room(q.far);const off=outside()
         spots.sleep(s<0?spotOf(o):s,off&&dozes())
         if(off)continue
+        if(!q.over&&behind())continue
         if(stats.whole&&within())how=2
       }else spots.sleep(s<0?spotOf(o):s,false)
     }
     if(shown(o,parents[i])){
       // (What is seen through is in no recording: with room to spare it would only be drawn in vain.)
-      if(p<0||!o.material?.transparent||!ballIn(o)||!outside()){out[n]=o;sure[n++]=how}
+      // (at4 is still its ball; of what stands and is not seen through only what is not in a recording may be left out.)
+      if(p<0){
+        if(k===1&&o.isSprite&&!o.children.length)cardIn(o)
+        if((k===0||k===3&&o.frustumCulled||k===1&&o.isSprite&&!o.children.length)&&!onTop(o.material)&&behind())continue
+        out[n]=o;sure[n++]=how
+      }else if(!o.material?.transparent||!ballIn(o)||!outside()&&(onTop(o.material)||!behind())){out[n]=o;sure[n++]=how}
       if(p>=0){stood[p].push(recordOf(i));spots.still[seat[i]]=keep.ids[p]}
     }
     else if(p>=0)dark[p].push(recordOf(i))

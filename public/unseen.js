@@ -1,7 +1,7 @@
 // B1385: the traffic covers nine tiles, but most of its walkers, cars and animals are behind the camera or deep
 // in the fog. They keep their routes, yet their limbs are neither posed nor drawn until they can be seen.
 // An actor stays in if it, or its shadow, could show up in the picture.
-import {blockers} from './occlusion.js'
+import {before as walls} from './occlusion.js'
 import {T} from './art.js'
 import {tileJoin} from './tile-join.js'
 import {hold,spots,spotOf} from './freeze.js'
@@ -42,7 +42,7 @@ const view=new T.Frustum(),light=new T.Frustum(),m=new T.Matrix4(),ball=new T.Sp
 // Room around an actor: how far its parts reach from the middle, and how high that is above its feet.
 const person=[2.4,1],car=[5,1.2],animal=[1.6,.4]
 const hidden=new Row(),kids=new Row(),simple=new Row(),misty=new Row(),quarters=new Row(),joined=new Row(),fading=[],undo=[]
-const walls=blockers(),lorry=[6,1.7],trailer=[16,2]
+const lorry=[6,1.7],trailer=[16,2]
 let pictures=0,clock=0 // B1773: the pictures drawn so far, and the real time of this one (s)
 let counted=0,occluded=0,sun=null,figures=null,umbrellas=null,cars=null
 const deepest=new Float64Array(1) // how deep into the picture the fog lets one see (not handed over: a number is an object each time)
@@ -484,7 +484,7 @@ function make(){
     // Out of the picture as they were. (One hidden by somebody else meanwhile is not ours to show again.)
     out(misty);out(quarters);for(let i=0;i<joined.n;i++)joined.at[i].visible=true
   }else{misty.begin();quarters.begin();joined.begin();put.begin();woodlands.begin();gone=dims=0}
-  figures.clear();umbrellas.clear();cars.clear()
+  figures.clear();umbrellas.clear();cars.clear();walls.clear()
   if(!w.game){
     camera.updateMatrixWorld()
     view.setFromProjectionMatrix(m.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
