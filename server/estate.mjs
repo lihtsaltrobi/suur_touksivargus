@@ -37,15 +37,18 @@ export function estateStore(path=':memory:',money){
       return {owned:list.map(r=>r.home),layouts:Object.fromEntries(list.map(r=>[r.home,layoutOf(r)]))}
     },
     // Returns {error} or {id, money: the purse state}.
-    buy(who,id,now){
+    // B2039: card, paid from the bank account (with a line in its statement) instead of the pocket.
+    buy(who,id,now,card=false){
       if(!who)return {error:'Oota, ühendus alles käib'}
-      const mine=owned(who),cash=money.state(who,now)?.cash??0
+      const st0=money.state(who,now),place=card?'bank':'cash'
+      if(card&&!st0?.bank?.bank)return {error:'Kaardiga maksmiseks on vaja pangakontot'}
+      const mine=owned(who),cash=(card?st0?.bank?.balance:st0?.cash)??0
       const r=rule(mine,id,cash,who)
-      if(r.error)return {error:r.error}
-      const st=money.adjust(who,-r.cost,now)
-      if(!st)return {error:'Raha ei jätku · vaja €'+r.cost}
+      if(r.error)return {error:card?r.error.replace('Raha ei jätku','Kontol ei jätku raha'):r.error}
+      const st=money.adjust(who,-r.cost,now,place,'card')
+      if(!st)return {error:(card?'Kontol ei jätku raha':'Raha ei jätku')+' · vaja €'+r.cost}
       if(!insert.run(who,id,r.cost,now,now).changes){
-        money.adjust(who,r.cost,now)
+        money.adjust(who,r.cost,now,place,'card')
         return {error:'See kodu on juba sinu'}
       }
       return {id,money:money.state(who,now)}

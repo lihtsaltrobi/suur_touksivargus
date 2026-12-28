@@ -8,6 +8,7 @@ import {frames,world} from './balta.js'
 import {price} from './policy.js'
 import {weapons,grenade,buyWeapon,buyRounds,buyGrenade} from './weapons.js'
 import {maxArmour} from './pickup-rules.js'
+import {funds,pay,paid} from './pay-rules.js'
 import {front as rita} from './rita-rules.js'
 import {front as puhvet} from './puhvet-rules.js'
 import {street} from './busstation-hall-rules.js'
@@ -287,20 +288,23 @@ export function buy(stats,s,id,shelf={}){
   if(!i)return {ok:false,text:'Seda siin ei müüda'}
   const o=offer(stats,i,shelf),cost=o.price
   if(o.why)return {ok:false,text:o.why}
-  if(!(stats.money>=cost))return {ok:false,text:o.name+' maksab €'+cost+', sul on €'+(Math.floor(stats.money)||0)}
-  if(i.gun!==undefined||i.grenade){
+  const gear=i.gun!==undefined||!!i.grenade,cash=gear||s.id==='alma' // B2039: Alma äri takes cash only
+  const can=cash?Math.floor(stats.money)||0:funds(stats)
+  if(!(can>=cost))return {ok:false,text:o.name+' maksab €'+cost+', sul on €'+can}
+  if(gear){ // the gun shop takes cash
     // The gun shop's own rules hand the thing over; this counter only sets the price.
     const purse=stats.money;stats.money=1e9
     const done=i.grenade?buyGrenade(stats):o.rounds?buyRounds(stats,i.gun):buyWeapon(stats,i.gun)
     stats.money=purse-(done?cost:0)
     return done?{ok:true,item:i,gun:i.gun,text:s.name+' · '+o.name+' · €'+cost}:{ok:false,text:o.name+' on otsas'}
   }
-  stats.money-=cost
-  if(i.curio){add(shelf,i.curio);return {ok:true,item:i,curio:i.curio,text:s.name+' · '+i.name+' · €'+cost+' · kogus on nüüd '+shelf[i.curio]+(i.curio==='krokodill'?' · ta ei hammusta enam':'')}}
+  // B2039: by card or from the pocket (pay-rules.js).
+  const how=cash?(stats.money-=cost,'cash'):pay(stats,cost,'shop'),$=' · €'+cost+paid(how)
+  if(i.curio){add(shelf,i.curio);return {ok:true,item:i,curio:i.curio,text:s.name+' · '+i.name+$+' · kogus on nüüd '+shelf[i.curio]+(i.curio==='krokodill'?' · ta ei hammusta enam':'')}}
   if(i.armour){
     stats.armour=Math.min(maxArmour,(stats.armour||0)+i.armour)
-    return {ok:true,item:i,text:s.name+' · '+i.name+' · €'+cost+' · kaitse '+stats.armour}
+    return {ok:true,item:i,text:s.name+' · '+i.name+$+' · kaitse '+stats.armour}
   }
   const food=i.heal||i.boost?s.id+':'+i.id:null
-  return {ok:true,item:i,food,stock:i.stock||null,text:s.name+' · '+i.name+' · €'+cost+(food?' · söö F-iga':' · '+effect(i))}
+  return {ok:true,item:i,food,stock:i.stock||null,text:s.name+' · '+i.name+$+(food?' · söö F-iga':' · '+effect(i))}
 }

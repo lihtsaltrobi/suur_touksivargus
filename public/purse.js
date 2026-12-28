@@ -8,6 +8,7 @@
 // server operations (bank()). Without a server (offline) the purse works locally from the start sum.
 import {fresh,revive} from './bank-rules.js'
 import {bindEarn} from './earn.js'
+import {byCard} from './pay-rules.js'
 
 export const start=250
 import {afterKnockout,feeOf} from './knockout-rules.js'
@@ -16,16 +17,18 @@ const tabId=()=>{
   try{return [...crypto.getRandomValues(new Uint8Array(12))].map(b=>'abcdefghijklmnopqrstuvwxyz0123456789-_'[b%38]).join('')}
   catch{return Math.random().toString(36).slice(2,14).padEnd(12,'x')}
 }
-const notes={short:'Raha ei jätku · makse jäi tegemata',earn:'Server ei kinnitanud teenitud raha'}
+const notes={short:'Raha ei jätku · makse jäi tegemata',earn:'Server ei kinnitanud teenitud raha',card:'Kaart ei läinud läbi · kontol pole piisavalt raha'}
 
 // One purse. link: {send(o), online()}; notice(text) shows a refusal.
 export function makePurse({tab=tabId(),later=queueMicrotask,wait=setTimeout}={}){
   let confirmed=start,unsent=0,pending=[],seq=0,ready=false,rev=-1,account=fresh(),queued=false
   let link=null,notice=()=>{},legacy=()=>null,onHello=()=>{}
   const waiters=new Map()
-  const raw=()=>confirmed+unsent+pending.reduce((n,e)=>n+(e.d||0),0)
+  const raw=()=>confirmed+unsent+pending.reduce((n,e)=>n+(e.card?0:e.d||0),0)
   const cash=()=>Math.max(0,raw())
-  const wire=e=>e.bank?{seq:e.seq,bank:e.bank}:e.respawn?{seq:e.seq,respawn:true}:{seq:e.seq,d:e.d,why:e.why,clamp:e.clamp||undefined}
+  const wire=e=>e.bank?{seq:e.seq,bank:e.bank}:e.respawn?{seq:e.seq,respawn:true}:(o=>e.card?{...o,card:true}:o)({seq:e.seq,d:e.d,why:e.why,clamp:e.clamp||undefined})
+  // B2039: card payments on their way leave the account, not the pocket.
+  const carded=()=>pending.reduce((n,e)=>n+(e.card?e.d:0),0)
   function out(e){if(ready&&link?.online())link.send({money:wire(e)})}
   function push(e){e.seq=++seq;pending.push(e);out(e);return e}
   function flush(){
@@ -76,6 +79,16 @@ export function makePurse({tab=tabId(),later=queueMicrotask,wait=setTimeout}={})
         wait(()=>{if(waiters.delete(e.seq))resolve({ok:true,text:'',late:true})},8000)
       })
     },
+    // B2039: what a card can pay now: the account's balance less the card payments on their way; 0 without an account
+    // or a connection (the server keeps the account).
+    cardLeft(){return account.bank&&ready&&link?.online()?Math.max(0,account.balance+carded()):0},
+    // A card payment of n euros from the account, shown at once; false when the account does not cover it. The server
+    // may still refuse it (another tab paid first): then a notice says so and the purchase stays (as with the cash).
+    card(n,why='card'){
+      if(!Number.isSafeInteger(n)||n<=0||me.cardLeft()<n)return false
+      flush();push({d:-n,why,card:true})
+      return true
+    },
     // A bank operation ({deposit:n}, {withdraw:n} or {choose:id}); resolves {ok,text} from the server.
     bank(op){
       if(!ready||!link?.online())return Promise.resolve({ok:false,text:'Pank vajab ühendust serveriga'})
@@ -117,6 +130,8 @@ export function makePurse({tab=tabId(),later=queueMicrotask,wait=setTimeout}={})
 export const purse=makePurse()
 export function wallet(stats,p=purse){
   Object.defineProperty(stats,'money',{get:()=>p.cash,set:v=>p.set(v),enumerable:true,configurable:true})
+  // B2039: the card where there is a terminal (pay-rules.js), when the player pays by card.
+  Object.defineProperty(stats,'card',{value:{left:()=>byCard()?p.cardLeft():0,pays:(n,why)=>byCard()&&p.card(n,why)},enumerable:false,configurable:true})
   bindEarn(stats,(n,why)=>p.change(n,why)) // B1624: earn() sends its reason along
   return stats
 }

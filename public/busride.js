@@ -4,6 +4,7 @@
 import {stopNames,at,upcoming,ahead,left,leave,hurryTo,stopExit} from './busride-rules.js'
 import {distance as lineDistance} from './city.js'
 import {price} from './policy.js'
+import {funds,pay,paid} from './pay-rules.js'
 import {G,onKey,onPrompt,onUi,onSetup,onFrame,ask,testApi,p,w,net,town,stats,ui,distance,floor,seldom} from './game.js'
 import {ticket,check,checkedIn,inspect,inspectors} from './mupo-rules.js'
 import {fare,classes,conductors} from './train-fare-rules.js'
@@ -35,8 +36,9 @@ export function alight(v){
 export function board(v){
   // B1039: a coach takes a ticket (r.fare euros) at the door.
   if(v.r.fare){
-    if(stats.money<v.r.fare)return toast('Pilet maksab €'+v.r.fare)
-    stats.money-=v.r.fare;toast('Pilet · '+v.k.name+' → '+v.r.to+' · €'+v.r.fare)
+    const how=pay(stats,v.r.fare,'ticket') // B2039: a card at the door too
+    if(!how)return toast('Pilet maksab €'+v.r.fare)
+    toast('Pilet · '+v.k.name+' → '+v.r.to+' · €'+v.r.fare+paid(how))
   }
   G.passenger=v;v.rider=true;v.boarded=v.next;v.off=false;v.dest=null;v.checked=v.next
   // B868: a city line asks for a ticket at the door; riding without one is a gamble with the inspectors.
@@ -52,14 +54,15 @@ export function board(v){
     return ui.choose('Pilet · Vikerrong '+v.r.ref+' → '+v.r.to,'Elroni pilet liini lõpuni. 1. klassis istud laua taga, 2. klassis on rong täis. Kontrolörid käivad vahel peal.',[
       ...classes.map(([cls,name])=>{const price=fare(metres,cls);return [name+' · €'+price,()=>{
         if(G.passenger!==v)return
-        if(stats.money<price){toast('Piletiks ei jätku raha');return choose(v)}
-        stats.money-=price;G.ticket=true;G.trainClass=cls;toast('Pilet ostetud · '+name+' · €'+price);choose(v)
-      },stats.money<price]}),
+        const how=pay(stats,price,'ticket')
+        if(!how){toast('Piletiks ei jätku raha');return choose(v)}
+        G.ticket=true;G.trainClass=cls;toast('Pilet ostetud · '+name+' · €'+price+paid(how));choose(v)
+      },funds(stats)<price]}),
       ['Sõida piletita',()=>{if(G.passenger===v){G.ticket=false;G.trainClass=2;choose(v)}}],
     ],{here:true})
   }
   ui.choose('Pilet · '+v.k.name+' '+v.r.ref,'Ühe sõidu pilet maksab €'+ticket+'. Kontrolörid käivad vahel peal.',[
-    ['Osta pilet · €'+ticket,()=>{if(G.passenger!==v)return;if(stats.money<ticket){toast('Piletiks ei jätku raha');return choose(v)}stats.money-=ticket;G.ticket=true;toast('Pilet ostetud · €'+ticket);choose(v)}],
+    ['Osta pilet · €'+ticket,()=>{if(G.passenger!==v)return;const how=pay(stats,ticket,'ticket');if(!how){toast('Piletiks ei jätku raha');return choose(v)}G.ticket=true;toast('Pilet ostetud · €'+ticket+paid(how));choose(v)}],
     ['Sõida piletita',()=>{if(G.passenger===v){G.ticket=false;choose(v)}}],
   ],{here:true})
 }

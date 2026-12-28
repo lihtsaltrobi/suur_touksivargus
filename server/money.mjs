@@ -161,10 +161,15 @@ export function moneyStore(path=':memory:',env=process.env,free=false){
     state(who,now){const r=load(who,now);return r&&view(r)},
     ack:ackOf,
     // Cash plus d euros (whole). A debit beyond the cash is refused, or with clamp takes all there is.
-    change(who,tab,seq,d,now,{clamp=false,why:reason}={}){
+    // B2039: card, a payment from the account (a debit only, never clamped), with a line in its statement.
+    change(who,tab,seq,d,now,{clamp=false,why:reason,card=false}={}){
       reason=why(reason)
       const out=step(who,tab,seq,now,r=>{
         if(!Number.isSafeInteger(d)||Math.abs(d)>most)return {ok:false,why:'bad'}
+        if(card){
+          if(d>=0)return {ok:false,why:'bad'}
+          return put(r,d,'bank','card',now)?{ok:true,d}:{ok:false,why:'card',d}
+        }
         if(d>0&&!may(who,d,now,reason))return {ok:false,why:'earn'}
         if(r.cash+d<0){
           if(!clamp)return {ok:false,why:'short',d}

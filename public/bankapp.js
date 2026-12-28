@@ -13,7 +13,7 @@ import {el,mount,button,euros,inline,segmented,card,heading,figure,facts,note,ch
 import {onSetup,net,phoneApp} from './game.js'
 
 const words={in:'Sissemakse',out:'Väljamakse',fee:'Tasu',interest:'Intress',term:'Hoiusele',back:'Hoiuselt tagasi',move:'Panga vahetus',
-  loan:'Laen',repay:'Laenu tagasimakse',debt:'Võlakotkas OÜ',bourse:'Börs',dividend:'Dividend'}
+  loan:'Laen',repay:'Laenu tagasimakse',debt:'Võlakotkas OÜ',bourse:'Börs',dividend:'Dividend',card:'Kaardimakse'}
 const titles={account:'',terms:'Hoius',loan:'Laen',log:'Tehingud'}
 const form={term:'',hours:6,borrow:'',repay:''} // what is being written, kept while the view is drawn again
 let box,page='account'

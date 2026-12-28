@@ -1,4 +1,5 @@
 import {square,huts,front} from './market-layout.js'
+import {funds,pay,paid} from './pay-rules.js'
 // B887: the Christmas market on Raekoja plats. Pure rules: when it is open, where
 // the stalls stand, what they sell and what happens to someone who does not pay.
 
@@ -49,10 +50,10 @@ export const fine=good=>good.price*2
 const full={ok:false,text:'Söö enne ära, mis käes on · F'}
 export function buy(stats,good){
   if(stats.debt)return {ok:false,text:'Enne maksa turule võlg €'+stats.debt}
-  if(!(stats.money>=good.price))return {ok:false,text:good.name+' maksab €'+good.price}
+  if(!(funds(stats)>=good.price))return {ok:false,text:good.name+' maksab €'+good.price}
   if(stats.snack)return full
-  stats.money-=good.price
-  return {ok:true,text:good.name+' · €'+good.price+' · '+good.line}
+  const how=pay(stats,good.price,'market') // B2039: the stalls take cards too
+  return {ok:true,text:good.name+' · €'+good.price+paid(how)+' · '+good.line}
 }
 export function take(stats,good){
   if(stats.debt)return {ok:false,text:'Müüjad valvavad nüüd sinu järele'}

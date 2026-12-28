@@ -3,6 +3,7 @@
 // One walks or drives on over the ramp while a ferry lies at the quay, pays the fare (or is charged on board once it
 // sails), stands or parks anywhere on the deck while it crosses, and K (⏩) skips to the other side.
 import {T,group,dispose} from './art.js'
+import {pay,paid as receipt} from './pay-rules.js'
 import {hull,plate,names} from './ferry-art.js'
 import {ready} from './vessel-model.js'
 import {lines,berths,ferry,layout,toLocal,toWorld,onDeck,boarding,fare,fares,company,harbours,departures,clock,nextText,landing,tripKey,ramp as rampLength} from './ferry-rules.js'
@@ -164,16 +165,18 @@ const vehicle=s=>!!p.ride||[...mine].some(id=>net.state['ride:'+id]?.deck?.[0]==
 function charge(s){
   const key=tripKey(s),price=fare(vehicle(s)),had=paid.get(key)||0
   if(had>=price)return
-  const pay=Math.min(price-had,stats.money)
-  if(pay>0)stats.money-=pay
+  // B2039: on board the card first; short of it what cash there is, else a stowaway.
+  const by=pay(stats,price-had,'ferry'),cash=by?0:Math.min(price-had,stats.money)
+  if(cash>0)stats.money-=cash
   paid.set(key,price)
-  toast(pay>=price-had?'Pilet ostetud pardal · €'+pay+' · '+s.name:'Raha ei jätku · sõidad jänesena')
+  toast(by||cash>=price-had?'Pilet ostetud pardal · €'+(price-had)+receipt(by)+' · '+s.name:'Raha ei jätku · sõidad jänesena')
 }
 function buy(s){
   const key=tripKey(s),price=fare(vehicle(s)),had=paid.get(key)||0
-  if(stats.money<price-had)return toast('Piletiks ei jätku raha · €'+price)
-  stats.money-=price-had;paid.set(key,price)
-  toast('Pilet · '+s.name+' → '+harbours[lines[s.line].ends[1-s.at]].name+' · €'+price+' · väljub '+clock(s.departs))
+  const how=pay(stats,price-had,'ferry') // B2039: by card or cash
+  if(!how)return toast('Piletiks ei jätku raha · €'+price)
+  paid.set(key,price)
+  toast('Pilet · '+s.name+' → '+harbours[lines[s.line].ends[1-s.at]].name+' · €'+price+receipt(how)+' · väljub '+clock(s.departs))
 }
 // Out here the quay stands some 12 m under the office's street. Until the ground's heights have come, the ground is
 // read as level there; so the player is put down on it again once they are in, instead of falling those metres.

@@ -23,7 +23,7 @@ export const fresh=()=>({bank:'',balance:0,frac:0,at:0,cheat:false,terms:[],log:
 // multiple of the bank's rate and pays them back with the interest when it ends (collect). The statement keeps
 // the last entries: {t: when, k: what, n: euros (+ in, - out)}.
 export const terms=[{hours:1,times:1.5},{hours:6,times:2},{hours:24,times:3}],mostTerms=3,logSize=20
-const kinds=['in','out','fee','interest','term','back','move','loan','repay','debt','bourse','dividend'] // B2027: the Börs from and to the account
+const kinds=['in','out','fee','interest','term','back','move','loan','repay','debt','bourse','dividend','card'] // B2027: the Börs from and to the account; B2039: a card payment
 const validTerm=t=>t&&whole(t.n)&&t.n>0&&Number.isFinite(t.rate)&&t.rate>=0&&t.rate<=10&&Number.isFinite(t.from)&&Number.isFinite(t.to)&&t.to>t.from
 const validLog=e=>e&&Number.isFinite(e.t)&&kinds.includes(e.k)&&Number.isSafeInteger(e.n)
 export function note(a,k,n,t){

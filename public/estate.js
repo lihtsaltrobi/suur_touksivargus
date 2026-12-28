@@ -12,6 +12,7 @@ import {toast,mapMarks} from './hud.js'
 import {ping} from './sound.js'
 import {onSetup,onUi,onPrompt,ask,testApi,p,w,net,stats,town,outside,plugins,ui,distance} from './game.js'
 import {releaseMouse} from './input.js'
+import {funds} from './pay-rules.js'
 import {locked,hostsOf,visit} from './homelock.js'
 
 let owned=[],layouts={},got=false,gotOn=null,asked=0,legacySent=null,view={city:'',cls:''},confirm=null,panelEl=null,buying=null
@@ -73,11 +74,13 @@ function show(l){
 }
 // The panel checks what it can (name, money, not yet owned); the server decides and takes the money.
 function purchase(id){
-  const r=buy(owned,id,stats.money,p.name)
+  // B2039: by card from the account when that is the way and it covers the price, else from the pocket.
+  const left=stats.card?.left()||0,card=left>=(byId[id]?.price??Infinity)
+  const r=buy(owned,id,card?left:stats.money,p.name)
   if(r.error){toast(r.error);return false}
   if(!net?.online){toast('Ostuks on vaja ühendust');return false}
   buying=id
-  net.send({estate:{buy:id}})
+  net.send({estate:{buy:id,card:card||undefined}})
   return true
 }
 
@@ -89,6 +92,8 @@ function select(name,label,options,value,set){
   s.onchange=()=>{set(s.value);draw()}
   return s
 }
+// B2039: the pocket, and the account when the player pays by card.
+const wallet=()=>'Sul on '+eur(stats.money)+(stats.card?.left()?' · kontol '+eur(stats.card.left())+' (💳)':'')
 function card(l){
   const own=owned.includes(l.id),box=el('div',null,'border:1px solid #2f9e6e55;border-radius:8px;padding:6px 8px;margin:6px 0')
   box.dataset.home=l.id;box.dataset.cls=l.cls;box.dataset.city=l.city
@@ -99,8 +104,8 @@ function card(l){
   const row=el('div')
   row.append(button('Näita kaardil',()=>show(l)))
   if(confirm===l.id){
-    row.append(el('span',' Kinnita ost '+eur(l.price)+'? Sul on '+eur(stats.money)+'. '),
-      button('Kinnita ost',()=>{confirm=null;purchase(l.id);draw()},stats.money<l.price||!!buying),button('Loobu',()=>{confirm=null;draw()}))
+    row.append(el('span',' Kinnita ost '+eur(l.price)+'? '+wallet()+'. '),
+      button('Kinnita ost',()=>{confirm=null;purchase(l.id);draw()},funds(stats)<l.price||!!buying),button('Loobu',()=>{confirm=null;draw()}))
   }else row.append(own?el('span',' ✓ Sinu kodu','color:#2f9e6e;font-weight:700'):buying===l.id?el('span',' Ostan…'):button('Osta · '+eur(l.price),()=>{confirm=l.id;draw()}))
   box.append(row)
   return box
@@ -123,7 +128,7 @@ function draw(){
     mine.append(row)
   }
   const results=el('div');results.id='estateList'
-  results.append(el('p','Raha: '+eur(stats.money)+' · '+list.length+' kuulutust'+(got?'':' · laen sinu kodusid…'),'margin:6px 0'))
+  results.append(el('p',wallet()+' · '+list.length+' kuulutust'+(got?'':' · laen sinu kodusid…'),'margin:6px 0'))
   // Town by town, in each the classes from luxury to peldik with their price range.
   for(const t of grouped(list)){
     const town=el('section');town.dataset.town=t.city

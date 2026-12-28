@@ -20,6 +20,7 @@ import {tills} from './vabaohu-place.js'
 import {TOWEL} from './appearance.js'
 import {counter} from './gifts.js'
 import {releaseMouse} from './input.js'
+import {funds,payLabel,setPayWay,byCard} from './pay-rules.js'
 
 // B1473: the curio shelf (the Raeapteek crocodile), per player name like the pantry and shown in it.
 const kogud='kogud'
@@ -49,16 +50,20 @@ function done(r){
   toast(r.text)
   return r
 }
+// B2039: what pays here: the card's account or the pocket (Alma äri takes cash only: the server sells its gear, gear.js).
+const can=s=>s.id==='alma'?stats.money:funds(stats)
+const have=s=>'Sul on €'+stats.money+(s.id!=='alma'&&byCard()&&stats.card?.left()?' · kontol €'+stats.card.left()+' · '+payLabel():'')
 // B1442: a shop from the map says itself where its till is (shop-rooms.js here).
 const at=s=>s.here?s.here():p.room===(s.room?'shop-'+s.id:'city')
 // (B1967: in the shops with a room of their own the goods stand on the counter, onCounter below.)
 export function menu(s){
   releaseMouse()
   const mine=shelf()
-  ui.choose(s.name+' · '+s.kind,'„'+s.line+'“ Sul on €'+stats.money+'.',s.menu.map(i=>{
-    const o=offer(stats,i,mine)
-    return [o.name+' · €'+o.price+' · '+(o.why||(stats.money<o.price?'raha ei jätku':o.effect)),()=>{if(at(s))Promise.resolve(order(s,i.id)).then(()=>{if(s.id==='alma'&&at(s))menu(s)})},!!o.why||stats.money<o.price]
-  }).concat(s.gifts?[['🎁 Jõulukink teisele mängijale…',()=>{if(at(s))counter(s)}]]:[], // B1483
+  ui.choose(s.name+' · '+s.kind,'„'+s.line+'“ '+have(s)+'.',s.menu.map(i=>{
+    const o=offer(stats,i,mine),short=can(s)<o.price
+    return [o.name+' · €'+o.price+' · '+(o.why||(short?'raha ei jätku':o.effect)),()=>{if(at(s))Promise.resolve(order(s,i.id)).then(()=>{if(s.id==='alma'&&at(s))menu(s)})},!!o.why||short]
+  }).concat(s.id==='alma'?[]:[['Makseviis: '+payLabel()+' · vaheta',()=>{setPayWay(byCard()?'cash':'card');if(at(s))menu(s)}]], // B2039
+    s.gifts?[['🎁 Jõulukink teisele mängijale…',()=>{if(at(s))counter(s)}]]:[], // B1483
     chats.map(f=>f(s)).filter(Boolean).map(([label,run])=>[label,()=>{if(at(s))run()}])),{here:true})
 }
 // B1524: more at the counter than the menu: fn(s) gives [label, run] or nothing (staff.js talks with the clerk).
@@ -73,12 +78,12 @@ export function onCounter(s,prompt,goods,talk=goods.talk||{x:1.5,y:1.15,z:-3.6})
   const mine=shelf()
   offer_('pood:'+s.id,prompt,()=>[
     ...s.menu.map(i=>{
-      const o=offer(stats,i,mine),why=o.why||(stats.money<o.price?'raha ei jätku':'')
+      const o=offer(stats,i,mine),why=o.why||(can(s)<o.price?'raha ei jätku':'')
       return {id:i.id,name:o.name+' · €'+o.price,line:why||o.effect,off:!!why,costs:true,at:goods[i.id],run:()=>{if(at(s))order(s,i.id)}}
     }),
     ...s.gifts?[{id:'gift',name:'Jõulukink',line:'teisele mängijale',at:goods.gift,run:()=>{if(at(s))counter(s)}}]:[],
     ...chats.map(f=>f(s)).filter(Boolean).map(([label,run],i)=>({id:'chat'+i,name:label,line:'',at:talk,run:()=>{if(at(s))run()}}))
-  ],{title:s.name+' · '+s.kind,text:'„'+s.line+'“ Sul on €'+stats.money+'.'})
+  ],{title:s.name+' · '+s.kind,text:'„'+s.line+'“ '+have(s)+'.'})
 }
 // The room behind a shop's door; the counter is at -z.
 function visit(s){

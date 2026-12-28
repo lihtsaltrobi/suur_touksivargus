@@ -7,6 +7,7 @@ import {hailCar} from './hatch-art.js'
 import {dentTrim} from './dents.js'
 import {classicBody} from './cab-body.js'
 import {late,finish} from './build-steps.js'
+import {funds,pay,paid} from './pay-rules.js'
 
 export const green=takso,lane=1.52,cruise=15
 // €3 to get in and €1 for every full 100 m driven. B1460: past 5 km the long-distance rate, €0.70 a km
@@ -316,8 +317,10 @@ export function taxis({p,stats,town,floor,root,toast,ready}){
     if(act==='ghost'){ghostTo=done+2.3+r.gap+9;held=0}
   }
   function getOut(note,full,q=path?at(done):{x:p.x,z:p.z,dx:0,dz:-1}){
-    const friend=pal,price=friend?0:Math.min(stats.money,full?quote:charge(quote,driven()))
-    stats.money-=price
+    // B2039: the fare by card when it covers it, else what cash there is.
+    const friend=pal,due=friend?0:full?quote:charge(quote,driven()),by=due>0?pay(stats,due,'taxi'):''
+    const price=by?due:Math.min(stats.money,due)
+    if(!by)stats.money-=price
     // Out on the kerb side, to the right of the taxi.
     Object.assign(p,{ride:'',cab:false,speed:0,x:q.x-q.dz*1.9,z:q.z+q.dx*1.9})
     delete p.color
@@ -325,7 +328,7 @@ export function taxis({p,stats,town,floor,root,toast,ready}){
     if(leaving)dispose(leaving.o)
     leaving={o:model(),t:3.5};leaving.o.position.set(q.x,floor(q.x,q.z)+.08,q.z);leaving.o.rotation.y=Math.atan2(-q.dx,-q.dz)
     clear();pin=null
-    toast((note?note+' · ':'')+(friend?friend.bye:'Taxi fare €'+price))
+    toast((note?note+' · ':'')+(friend?friend.bye:'Taxi fare €'+price+paid(by)))
   }
   const api={
     router:null,
@@ -362,7 +365,7 @@ export function taxis({p,stats,town,floor,root,toast,ready}){
       // The roads may have loaded since the pin was dropped.
       if(why)api.set(pin.x,pin.z)
       if(why)return why
-      if(!friend&&stats.money<quote)return 'Need €'+quote+' for the taxi'
+      if(!friend&&funds(stats)<quote)return 'Need €'+quote+' for the taxi'
       const g=graph(ways()),stop=nearest(g,p.x,p.z)
       if(!stop||stop.d>60)return 'No street nearby for a taxi'
       if(Math.hypot(pin.x-p.x,pin.z-p.z)<25)return 'The pin is right here'

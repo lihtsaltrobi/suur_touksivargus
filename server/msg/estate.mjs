@@ -20,7 +20,7 @@ export const estate={
     if(typeof o.buy==='string'){
       if(o.buy.length>40)return
       if(p.room!==room)return w.send(s,{estate:{...view(),id:o.buy,error:'Osta Maakler Mõnuse kontoris'}})
-      const r=homes.buy(p.uid,o.buy,now)
+      const r=homes.buy(p.uid,o.buy,now,o.card===true)
       if(r.error)return w.send(s,{estate:{...view(),id:o.buy,error:r.error}})
       tell(w,p.uid,r.money)
       const v={estate:{...view(),bought:r.id}}
