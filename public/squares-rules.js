@@ -3,7 +3,7 @@
 // those of a list that can matter anywhere in it, in the list's order: the same answers from a few instead of a hundred.
 // For lists that only grow while they are in use (what was added is looked at when the square is next asked); one that
 // was cut (a part that broke: tile-guard.js) is looked through anew. What is in them must not move. Pure, for the tile's build and the tests.
-import {distance,frameOf} from './shapes.js'
+import {nearer,frameOf} from './shapes.js'
 
 export const SIDE=8
 // How far out it holds: ROUND metres from a house or post, BESIDE metres from the edge of a way's asphalt.
@@ -43,4 +43,4 @@ export const solidsBy=keeper((b,box,i)=>{
 })
 // The ways ({line, width, flare}) whose asphalt, widened where it is (street-edge-rules.js halfAt), comes within BESIDE metres.
 const edge=w=>{let more=0;if(w.flare)for(const f of w.flare)more=Math.max(more,f.r,f.l);return w.width/2+more+BESIDE}
-export const waysBy=keeper((w,box,i)=>{const f=frameOf(w.line);put(box,i,f[0],f[1],f[2],f[3],edge(w)+half)},(w,x,z)=>!(distance(w.line,x,z)>edge(w)+corner))
+export const waysBy=keeper((w,box,i)=>{const f=frameOf(w.line);put(box,i,f[0],f[1],f[2],f[3],edge(w)+half)},(w,x,z)=>nearer(w.line,x,z,edge(w)+corner+1e-6))

@@ -58,3 +58,19 @@ test('two car parks that meet have no kerb between them, asked by their boxes',(
   assert.equal(alone.length,20);assert.equal(both.length,15)
   assert.ok(both.every(k=>k.x<19.9))
 })
+// B1982: the pieces of a line that cannot be nearest are passed over, with the same answer to the bit.
+test('B1982 the distance to a line is that of its nearest piece, and nearer() says the same', async () => {
+  const {distance,nearer}=await import('../public/shapes.js')
+  let seed=7;const r=()=>(seed=(seed*48271)%2147483647)/2147483647
+  const plain=(line,x,z)=>{let best=Infinity
+    for(let i=1;i<line.length;i++){const [a,b]=line[i-1],dx=line[i][0]-a,dz=line[i][1]-b,f=Math.min(1,Math.max(0,((x-a)*dx+(z-b)*dz)/(dx*dx+dz*dz||1)));best=Math.min(best,(x-a-dx*f)**2+(z-b-dz*f)**2)}
+    return Math.sqrt(best)}
+  for(let i=0;i<20000;i++){
+    const line=[[r()*300,r()*300]]
+    for(let k=0;k<1+r()*20;k++){const [a,b]=line.at(-1);line.push(r()<.1?[a,b]:[a+(r()<.2?0:r()*30-15),b+(r()<.2?0:r()*30-15)])}
+    const x=r()<.1?line[0][0]:r()*320-10,z=r()*320-10,far=r()*40,is=plain(line,x,z)
+    assert.equal(distance(line,x,z),is)
+    assert.equal(nearer(line,x,z,far),is<far)
+    if(is<far)assert.equal(distance(line,x,z,far),is)
+  }
+})

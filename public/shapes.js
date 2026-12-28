@@ -35,7 +35,7 @@ export function anyAt(list,x,z,r=.32){
 export function anyNear(lines,x,z,limit){
   for(let i=0;i<lines.length;i++){
     const f=frames.get(lines[i])||frame(lines[i])
-    if(!(x<f[0]-limit||x>f[1]+limit||z<f[2]-limit||z>f[3]+limit)&&distance(lines[i],x,z)<limit)return true
+    if(!(x<f[0]-limit||x>f[1]+limit||z<f[2]-limit||z>f[3]+limit)&&nearer(lines[i],x,z,limit))return true
   }
   return false
 }
@@ -62,11 +62,29 @@ export function nearestEdge(ways,x,z,most){
 }
 export function distance(line,x,z,limit=0){
   if(limit){const f=frames.get(line)||frame(line);if(x<f[0]-limit||x>f[1]+limit||z<f[2]-limit||z>f[3]+limit)return Infinity}
-  let best=Infinity
+  let best=Infinity,far=Infinity
   for(let i=1;i<line.length;i++){
     const p=line[i-1],a=p[0],b=p[1],dx=line[i][0]-a,dz=line[i][1]-b
-    const f=clamp(((x-a)*dx+(z-b)*dz)/(dx*dx+dz*dz||1),0,1)
-    best=Math.min(best,(x-a-dx*f)**2+(z-b-dz*f)**2)
+    // B1982: a piece whose box is further off than the nearest so far is not measured: of a street's twenty two or three are. The hair
+    // more in `far` is for the rounding, so the answer is the same to the bit.
+    const u=dx>0?(x<a?a-x:x>a+dx?x-a-dx:0):x>a?x-a:x<a+dx?a+dx-x:0,v=dz>0?(z<b?b-z:z>b+dz?z-b-dz:0):z>b?z-b:z<b+dz?b+dz-z:0
+    if(u*u+v*v>far)continue
+    const f=clamp(((x-a)*dx+(z-b)*dz)/(dx*dx+dz*dz||1),0,1),d=(x-a-dx*f)**2+(z-b-dz*f)**2
+    if(d<best){best=d;far=d*1.000001+1e-9}
   }
   return Math.sqrt(best)
+}
+// B1982: whether the line is nearer than `limit` metres, as distance(line,x,z,limit)<limit: done at the first piece that is.
+export function nearer(line,x,z,limit){
+  const f=frames.get(line)||frame(line)
+  if(x<f[0]-limit||x>f[1]+limit||z<f[2]-limit||z>f[3]+limit)return false
+  const far=limit*limit*1.000001+1e-9
+  for(let i=1;i<line.length;i++){
+    const p=line[i-1],a=p[0],b=p[1],dx=line[i][0]-a,dz=line[i][1]-b
+    const u=dx>0?(x<a?a-x:x>a+dx?x-a-dx:0):x>a?x-a:x<a+dx?a+dx-x:0,v=dz>0?(z<b?b-z:z>b+dz?z-b-dz:0):z>b?z-b:z<b+dz?b+dz-z:0
+    if(u*u+v*v>far)continue
+    const f=clamp(((x-a)*dx+(z-b)*dz)/(dx*dx+dz*dz||1),0,1)
+    if(Math.sqrt((x-a-dx*f)**2+(z-b-dz*f)**2)<limit)return true
+  }
+  return false
 }
