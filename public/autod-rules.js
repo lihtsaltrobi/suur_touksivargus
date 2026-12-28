@@ -2,23 +2,12 @@
 // A car bought here (the phone's "Autod", public/autod.js) is the player's on the server (server/autod.mjs): it is brought
 // to the street by the player, comes back when it is lost or wrecked (a fee), and its ride id starts with 'own-', so
 // Kapajev and Jasper never buy it (a bought car must not become a money machine). Anyone may still steal it to drive.
+import {cars} from './car-types.js'
 import {cars as names} from './parody-names.js'
 
 // The cars on sale, cheapest first: their vehicle type (motion.js), price in euros and a line.
-export const catalogue=[
-  {type:'Laada',price:900,line:'Klassika. Käivitub enamasti.'},
-  {type:'Car',price:1800,line:'Linnaauto, mahub igale poole.'},
-  {type:'Wagon',price:2600,line:'Pakiruum suvilaskäikudeks.'},
-  {type:'Estate',price:3200,line:'Rootsi kindlus.'},
-  {type:'Saloon',price:4500,line:'Kontoriparkla kuningas.'},
-  {type:'SUV',price:6500,line:'Kõrgelt on parem vaade.'},
-  {type:'Crossover',price:8500,line:'Pere, aga kiire.'},
-  {type:'Pemm',price:9500,line:'Suunatuled lisavarustusena.'},
-  {type:'Aukude',price:11000,line:'Neli rõngast, palju kiirust.'},
-  {type:'Coupe',price:16000,line:'Kaks ust, palju häält.'},
-  {type:'Sport',price:24000,line:'Lambakari, mis ei ole lambakas.'},
-  {type:'Fantoom',price:45000,line:'Vaikne nagu pank.'},
-].map(c=>({...c,name:names[c.type]||c.type}))
+// B2127: a row of car-types.js with a price is on sale by itself.
+export const catalogue=cars.filter(c=>c.price).sort((a,b)=>a.price-b.price).map(({type,price,line})=>({type,price,line})).map(c=>({...c,name:names[c.type]||c.type}))
 export const byType=Object.fromEntries(catalogue.map(c=>[c.type,c]))
 // Paint as the rides keep it (an integer, server/state.mjs validColor); css() for a swatch.
 export const colors=[0xc8102e,0x0072ce,0x1d1d1f,0xf5f5f7,0x8a8d91,0x2e7d32,0xf2a900,0x5b2a86]

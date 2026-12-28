@@ -1,6 +1,7 @@
 // Procedural Web Audio: footsteps, engines, impacts and shots, synthesised without files.
 // Pure rules come first so they can be tested without a browser.
 import {vehicles} from './motion.js'
+import {table} from './car-types.js'
 import {steps,fast} from './surface-rules.js'
 import {load,level,brightness,rasp,lope,limiter,shifted,backfires} from './engine-rules.js'
 import {dealer} from './variety-rules.js'
@@ -24,25 +25,8 @@ export const profiles={
   Skate:{wave:'triangle',twin:1.01,idle:60,top:95,gears:1,cutoff:260,q:.7,quiet:.002,loud:.012,electric:1},
   Solo:{wave:'triangle',twin:1.004,idle:95,top:290,gears:1,cutoff:700,q:.7,quiet:.012,loud:.045,electric:1},
   Moto:{wave:'square',twin:1.01,idle:58,top:235,gears:5,cutoff:1400,quiet:.05,loud:.15},
-  Car:{wave:'sawtooth',twin:.5,idle:44,top:150,gears:4,cutoff:650,quiet:.08,loud:.2},
+  ...table(c=>c.sound), // B2127: the cars, car-types.js
   Van:{wave:'sawtooth',twin:.5,idle:36,top:118,gears:4,cutoff:480,quiet:.09,loud:.2},
-  Sport:{wave:'sawtooth',twin:1.01,idle:55,top:260,gears:6,cutoff:1500,quiet:.09,loud:.24},
-  // The coupé's engine behind the axle sings higher and rougher than the wedge's.
-  Coupe:{wave:'sawtooth',twin:1.5,idle:50,top:285,gears:6,cutoff:1700,quiet:.08,loud:.23},
-  Crossover:{wave:'sawtooth',twin:.5,idle:42,top:185,gears:6,cutoff:820,quiet:.08,loud:.22},
-  SUV:{wave:'sawtooth',twin:.5,idle:38,top:130,gears:4,cutoff:540,quiet:.09,loud:.21},
-  Estate:{wave:'square',twin:.5,idle:40,top:132,gears:5,cutoff:420,quiet:.08,loud:.18},
-  // B1487: the old estate's five-cylinder hum and the sedan's smooth straight six.
-  Wagon:{wave:'square',twin:.5,idle:38,top:128,gears:5,cutoff:400,quiet:.08,loud:.19},
-  Saloon:{wave:'sawtooth',twin:1.01,idle:46,top:200,gears:5,cutoff:1100,quiet:.08,loud:.21},
-  Pemm:{wave:'sawtooth',twin:1.01,idle:42,top:210,gears:6,cutoff:1050,quiet:.08,loud:.22}, // B1884
-  Laada:{wave:'square',twin:.5,idle:46,top:158,gears:4,cutoff:620,quiet:.09,loud:.21},
-  Aiksamm:{wave:'square',twin:.5,idle:36,top:112,gears:2,cutoff:520,quiet:.08,loud:.17},
-  Aukude:{wave:'sawtooth',twin:1.01,idle:43,top:195,gears:6,cutoff:980,quiet:.07,loud:.2},
-  Toidujota:{wave:'triangle',twin:.5,idle:42,top:135,gears:6,cutoff:460,quiet:.045,loud:.14}, // a hybrid: a calm hum
-  Tosla:{wave:'triangle',twin:1.005,idle:90,top:320,gears:1,cutoff:900,q:.7,quiet:.014,loud:.075,electric:1},
-  Hiiluks:{wave:'sawtooth',twin:.5,idle:35,top:122,gears:6,cutoff:500,quiet:.09,loud:.21},
-  Fantoom:{wave:'triangle',twin:1.005,idle:34,top:128,gears:6,cutoff:420,quiet:.022,loud:.1}, // twelve cylinders far away
   Truck:{wave:'sawtooth',twin:.5,idle:29,top:88,gears:6,cutoff:380,quiet:.11,loud:.23},
   Rig:{wave:'sawtooth',twin:.5,idle:25,top:76,gears:6,cutoff:360,quiet:.12,loud:.25},
   Timber:{wave:'sawtooth',twin:.5,idle:25,top:80,gears:6,cutoff:370,quiet:.12,loud:.25},

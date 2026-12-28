@@ -4,12 +4,13 @@
 // shop that Karl asked for after his own photos (B1402), and the plainly named roadside café at Vaimõisa (B1403).
 // B1414: a landmark building keeps its own name on its sign (Kristiine keskus); the shops inside get made-up ones.
 // B1473: so does Raeapteek, a historic place more than a brand.
+import {table} from './car-types.js'
 export const keep=['Bolt','Meie Toidukaubad','Puhvet 24h','Kristiine keskus','Viru keskus','Raeapteek','Kolu kõrts','Lau külapood']
 // Banks (bank-rules.js ids).
 export const banks={kalev:'Kalevipoja Pank',toomas:'Vana Toomase Hoius',veski:'Tuuleveski Krediit'}
 // Car makes by vehicle type, shown with the drive prompt (rides.js). B1904: rob chose these, two real words each, as in Põrsas Tšilli; the
 // types and files keep their first names (Aukude, Tosla, Hiiluks …).
-export const cars={Car:'Rahvavagun Minigolf',Estate:'Volask V70',Wagon:'Kahju Oktaav',Saloon:'Kahju Suurepärane',Van:'Pakipunn',SUV:'Volask XXL',Sport:'Lambakari Orkaan',Coupe:'Põrsas 119',Crossover:'Põrsas Tšilli',Pemm:'Memm 530',Laada:'Higuli 2107',Aiksamm:'Aiakäru 45',Aukude:'Õudi Avanss',Toidujota:'Töötu Raev 4',Tosla:'Tossuta Mudel 3',Hiiluks:'Töötu Hiirelõks',Fantoom:'Rulaad-Rosolje Fantoom',Moto:'Pirita Pörr',Bike:'Vändakas',Cargo:'Kastikunn',Quad:'Mättahüppaja',Skate:'Krõbin',Solo:'Üksratas',
+export const cars={...table(c=>c.make),Van:'Pakipunn',Moto:'Pirita Pörr',Bike:'Vändakas',Cargo:'Kastikunn',Quad:'Mättahüppaja',Skate:'Krõbin',Solo:'Üksratas',
   Truck:'Koormakaru',Rig:'Maanteemammut',Timber:'Palgipõder',Dozer:'Mullamutt D6',Tank:'Kilpkonn KK-1',Tractor:'Vagur V-85'}
 // Shops and eateries (shop-rules.js ids).
 export const shops={kribu:'Kalamaja Kribu-Krabu',purks:'Purksikunn',part:'Pardiburger',alma:'Alma äri',kunn:'Burgerikunn',putka:'Tšeburekiputka',

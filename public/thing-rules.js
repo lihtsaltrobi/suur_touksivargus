@@ -3,6 +3,7 @@
 // crash are in the one table of mass-rules.js with the vehicles and people: a lamp post stops a car, a bin gives way.
 // No drawing in this file, so the tests can use it (things.js does the drawing).
 import {vehicles} from './motion.js'
+import {table} from './car-types.js'
 import {masses,weight,energy} from './mass-rules.js'
 export {weight,energy}
 
@@ -38,22 +39,7 @@ export const hulls={
   Skate:{name:'Rula',holds:3,made:'body',size:[.25,.85],high:.2},
   Solo:{name:'Ühe rattaga laud',holds:5,made:'body',size:[.28,.9],high:.35},
   Moto:{name:'Mootorratas',holds:13,made:'body',size:[.8,2.1],high:1.1},
-  Car:{name:'Auto',holds:30,made:'body',size:[1.95,4.48],high:1.49},
-  Sport:{name:'Orkaan',holds:27,made:'body',size:[1.98,4.5],high:1.17},
-  Coupe:{name:'Põrsas',holds:29,made:'body',size:[1.78,4.34],high:1.34},
-  Crossover:{name:'Põrsa maastur',holds:60,made:'body',size:[1.9,4.68],high:1.61},
-  Estate:{name:'Universaal',holds:35,made:'body',size:[1.86,4.8],high:1.44},
-  Wagon:{name:'Kombi',holds:36,made:'body',size:[1.84,4.62],high:1.43}, // B1904: as wagon.glb, the Saloon as saloon.glb is
-  Saloon:{name:'Sedaan',holds:30,made:'body',size:[1.86,4.82],high:1.44},
-  Pemm:{name:'Memm',holds:36,made:'body',size:[1.86,4.9],high:1.445}, // B1884
-  Laada:{name:'Higuli',holds:25,made:'body',size:[1.65,4.36],high:1.445},
-  Aiksamm:{name:'Aiakäru',holds:12,made:'body',size:[1.58,2.96],high:1.53},
-  Aukude:{name:'Õudi',holds:38,made:'body',size:[1.86,4.88],high:1.42},
-  Toidujota:{name:'Raev',holds:44,made:'body',size:[1.88,4.62],high:1.66},
-  Tosla:{name:'Tossuta',holds:37,made:'body',size:[1.86,4.72],high:1.415},
-  Hiiluks:{name:'Hiirelõks',holds:70,made:'body',size:[1.9,5.2],high:1.8},
-  Fantoom:{name:'Fantoom',holds:46,made:'body',size:[1.95,5.4],high:1.56},
-  SUV:{name:'Maastur',holds:56,made:'body',size:[1.94,4.87],high:1.71},
+  ...table(({hull:{name,holds,size,high}})=>({name,holds,made:'body',size,high})), // B2127: the cars, car-types.js
   Van:{name:'Kaubik',holds:62,made:'body',size:[2,4.9],high:2},
   // B1396
   Truck:{name:'Kaubaauto',holds:260,made:'body',size:[2.5,8.2],high:3.4},

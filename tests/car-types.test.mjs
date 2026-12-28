@@ -1,5 +1,5 @@
 // B1884: a car of the traffic is a citizen of the whole game: this fails when a type is missing in one of the tables that
-// know the cars by name, and names the table. A new car: put it in car-mix-rules.js and follow the messages.
+// know the cars by name, and names the table. B2127: they all take the cars from the rows of car-types.js; a new car is a row there.
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
@@ -25,6 +25,8 @@ import {blender,late,isIn} from '../public/sport-model.js'
 import {paints,bodywork} from '../public/traffic.js'
 import {least} from '../public/trucks-rules.js'
 import {validState} from '../server/state.mjs'
+import {rows,cars as every,carTypes,table,complete} from '../public/car-types.js'
+import {catalogue} from '../public/autod-rules.js'
 import {centres,towns,mixAt,placeOf,stripOf,own,STRIP,SLOW,slowEdge,housed,exotics,exoticOf,exoticPlace,luxury,TILE} from '../public/car-mix-rules.js'
 
 const everywhere=[]
@@ -39,13 +41,34 @@ test('every car of the traffic is in every table that knows the cars by name',()
     'sound.js profiles':profiles,'engine-voices-rules.js types':voices,'whoosh-rules.js rides':rides,'lean-rules.js soft':soft,'parody-names.js cars':cars,'acts.js doors':doors,
     'kapajev-rules.js worth':worth,'stickers-rules.js share':share,'traffic.js paints':paints,'the drawn bodies (vehicles-art.js …)':{Car:1,...bodies},'sport-model.js files':blender}
   const road=readFileSync(new URL('../public/taxi-road.js',import.meta.url),'utf8')
+  assert.match(road,/new Set\(\[\.\.\.carTypes,'Van'\]\)/)
   for(const type of traffic){
     for(const [name,table] of Object.entries(tables))if(type!=='Sport'||table!==share)assert.ok(table[type],type+' is missing in '+name)
     assert.ok(body(0,0,0,type,0).shape,type+' is missing in car-bodies.js shapes');assert.ok(farTypes.has(type),type+' is missing in far-cars-rules.js types')
-    assert.ok(styles.includes(type),type+' is missing in parked-cars.js bodies');assert.ok(road.includes("'"+type+"'"),type+' is missing in taxi-road.js cars')
+    assert.ok(styles.includes(type),type+' is missing in parked-cars.js bodies');assert.ok(carTypes.includes(type),type+' is missing in car-types.js')
     assert.ok(validState('city',{'ride:a':{id:'a',type,x:0,z:0,a:0}}),type+' is refused by the server')
   }
   for(const type of late)assert.ok(isIn(type)&&traffic.has(type))
+})
+test('a row has its own numbers and only its own; what it leaves out follows from its size, weight and power (B2127)',()=>{
+  assert.equal(new Set(carTypes).size,rows.length);assert.equal(new Set(every.map(c=>c.file)).size,rows.length)
+  // The measured cars keep the very numbers of their rows, in the driving above all.
+  for(const [i,row] of rows.entries()){const c=every[i];for(const k of ['drive','wheels','top','lamps','door','seats','sound','voice','hull','roll','soft','worth','make','file'])if(row[k]!==undefined)assert.equal(c[k],row[k],row.type+' '+k);assert.equal(vehicles[row.type],row.drive)}
+  assert.deepEqual(catalogue.map(c=>c.price),catalogue.map(c=>c.price).sort((a,b)=>a-b));assert.deepEqual(catalogue.map(c=>c.type).sort(),rows.filter(r=>r.price).map(r=>r.type).sort())
+  // What the formulas make of the barest row of each of them is close to what was measured.
+  const near=(a,b,by,what)=>assert.ok(Math.abs(a-b)<=by,what+' '+a+' instead of '+b)
+  for(const row of rows){
+    const {mass,power,drive,motor}=row.drive,t=row.type
+    const c=complete({type:t,make:row.make,body:row.body,price:row.price,hull:{size:row.hull.size,high:row.hull.high},wheels:row.wheels.slice(0,4),drive:{mass,power,drive,...(motor&&{motor})}})
+    assert.equal(c.type,t);near(c.drive.length+c.drive.r,row.drive.length+row.drive.r,.13,t+' length');near(c.drive.cg,row.drive.cg,.1,t+' cg');near(c.drive.grip,row.drive.grip,.12,t+' grip')
+    if(t!=='Aiksamm')near(c.drive.speed,row.drive.speed,8,t+' speed')
+    for(const k of [0,3])near(c.top[k],row.top[k],k?.5:.17,t+' top '+k)
+    for(const k of ['front','rear'])for(const i of [0,1,2])near(c.lamps[k][i],row.lamps[k][i],.27,t+' '+k+' lamp '+i)
+    near(c.door.half,row.door.half,.05,t+' door');near(c.seats.y,row.seats.y,.06,t+' seats');near(c.soft,row.soft,.32,t+' soft');near(c.roll,row.roll,.17,t+' roll');near(c.worth,row.worth,.45,t+' worth')
+    for(const [k,v] of Object.entries(c))if(!['round','cab','doors','pops','with','early','line','price','square','paints'].includes(k))assert.ok(v!==undefined,t+' '+k)
+    JSON.stringify(c,(k,v)=>{assert.ok(typeof v!=='number'||Number.isFinite(v),t+' '+k);return v})
+  }
+  assert.deepEqual(Object.keys(table(c=>c.cab)),['SUV','Hiiluks'])
 })
 test('no more kinds of cars at once than the six there were before the new ones came (B1884)',()=>{
   // What one can see at once: the kinds of all places within 700 m.

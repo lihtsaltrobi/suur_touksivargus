@@ -1,0 +1,212 @@
+// B2127: the cars of the game, one row each. Every table that knows the cars by name takes them from here (motion.js, thing-rules.js,
+// tyres.js, lamp-rules.js, seats.js, sound.js, engine-voices-rules.js, whoosh-rules.js, lean-rules.js, parody-names.js, acts.js,
+// car-bodies.js, far-cars-rules.js, kapajev-rules.js, stickers-rules.js, traffic.js, parked-cars.js, taxi-road.js,
+// first-person-rules.js, autod-rules.js, engine-rules.js, sport-model.js) and keeps its other vehicles itself. A new car is a row here,
+// its models/<file>.glb and the Blender script that makes it; node tools/check-cars.mjs says what does not fit.
+// Pure and without imports: the server reads it too. The vans, lorries and police cars are not in it.
+//
+// A row needs type, make, body and these, the rest is worked out from them (complete() below) until the row gives its own:
+//   hull: size [width, length] and high, metres; wheels: [half track, front axle, rear axle, tyre], as the model has them;
+//   drive: mass (kg), power (kW) and drive ('front', 'rear', 'all').
+// type    its name in the code and on the wire, never changed later
+// make    the made-up make and model one reads (parody-names.js), with: 'Memmega' for "Sõida Memmega"
+// body    'saloon', 'estate', 'hatch', 'suv', 'coupe' or 'pickup': the outline of the top
+// file    in public/models (type in small letters.glb); early: its place among the files the start waits for, only for the first ones
+// price, line   on sale in the phone's shop (autod-rules.js); a car without a price is not
+// street  false: neither in the traffic nor in the car parks
+// drive   how it drives (motion.js). motor: electric, the speed in m/s up to which it pulls evenly
+// hull    name, holds (the kilojoules that wreck it), size, high (thing-rules.js)
+// wheels  [half track, front axle, rear axle, tyre diameter, roof] (tyres.js)
+// top     the top one stands on [belt, foot of the windscreen, roof from, roof to, foot of the rear window, a bed] (car-bodies.js)
+// lamps   the points of the glow (lamp-rules.js); square [x, y, z, width, height] or round [x, y, z, size]: the lamps of the parked
+//         stand-in without a Blender file (parked-cars.js)
+// door    the panel that opens (acts.js); doors: how many it has, 4 or 2 (kapajev-rules.js)
+// seats   the passengers' (seats.js); cab: the eye in first person {ahead, up} (first-person-rules.js), only where the usual one is inside
+// sound, voice, pops   the pitches (sound.js), the engine (engine-voices-rules.js), bangs on lifting off (engine-rules.js)
+// roll    how loud the tyres are (whoosh-rules.js), soft: how far the body leans (lean-rules.js)
+// worth   for Kapajev, 1 is an ordinary car; share: how many wear a sticker (stickers-rules.js), 0 for none
+// paints  the colours in the street (traffic.js)
+export const rows=[
+  // B954, B1450: a car tops out near 160 km/h and the sports car near 260, so every one of them can break the 50, 90 and 110 limits
+  // (speeding.js); more power keeps 0-100 km/h near real times. B1819: the compact hatchback, its roof carried to the tailgate.
+  {type:'Car',make:'Rahvavagun Minigolf',body:'hatch',file:'car.glb',early:1,price:1800,line:'Linnaauto, mahub igale poole.',
+   drive:{speed:45,r:.95,length:1.27,wheelbase:2.7,lock:35,mass:1300,power:105,cg:.55,front:.58,grip:1.05,drive:'front',gears:5,brake:10.5,label:'Drive car'},
+   hull:{name:'Auto',holds:30,size:[1.95,4.48],high:1.49},wheels:[.775,-1.29,1.29,.66,1.5],top:[.99,-1.02,-.34,1.5,1.86],
+   lamps:{front:[.6,.745,-2.1],rear:[.6,.9,1.9]},square:[.562,.69,2.21,.49,.14],door:{half:.886,hinge:-.85,length:1.068,sill:.292,waist:.955,top:1.41,inset:.26},
+   seats:{seats:[[.42,-.05],[-.42,.85],[.42,.85]],y:-.18,scale:.8,side:1.5,back:2.75},
+   sound:{wave:'sawtooth',twin:.5,idle:44,top:150,gears:4,cutoff:650,quiet:.08,loud:.2},voice:['i4'],
+   roll:1,soft:1,worth:1,share:.3,
+   paints:[0xf1f1ec,0xc3c9cf,0x3a3f47,0x16181c,0x1f5fd6,0xd42a2a,0x2f9e5b,0xf2c12e,0x8c9399,0x1d3a6e,0xe8e6df,0x4a4f57]},
+  // B1884: the supercar, the wedge with the lying Ys for lamps: orange, lime, yellow, white, dull grey. Its cabin sits low and
+  // ahead of the engine; it wears no sticker, its rear window is a slot.
+  {type:'Sport',make:'Lambakari Orkaan',body:'coupe',file:'sportcar.glb',early:8,price:24000,line:'Lambakari, mis ei ole lambakas.',
+   drive:{speed:72,r:.95,length:1.3,wheelbase:2.62,lock:34,mass:1350,power:420,cg:.45,front:.47,grip:1.3,rear:1.22,drive:'rear',gears:6,brake:13,spin:true,label:'Sõida Orkaaniga'},
+   hull:{name:'Orkaan',holds:27,size:[1.98,4.5],high:1.17},wheels:[.83,-1.31,1.31,.72,1.18],top:[.88,-1.35,-.45,.45,2.15],
+   lamps:{front:[.66,.61,-1.98],rear:[.7,.76,2.17]},square:[.69,.63,1.95,.24,.08],door:{half:.93,hinge:-.915,length:1.26,sill:.24,waist:.795,top:1.08,inset:.29},doors:2,
+   seats:{seats:[[.4,-.02]],y:-.4,scale:.72,side:1.5,back:2.75},
+   sound:{wave:'sawtooth',twin:1.01,idle:55,top:260,gears:6,cutoff:1500,quiet:.09,loud:.24},voice:['v8'],pops:true,
+   roll:1.15,soft:.62,worth:2.6,share:0,
+   paints:[0xf2660f,0x8ed11c,0xffcf12,0xf1f1ec,0x5d6268]},
+  // B1459: the rear-engined coupé and the quick tall car of the made-up make Põrsas (porsas-art.js): 250 and 230 km/h. The
+  // coupé's flat six behind the axle sings higher and rougher than the wedge's, with pops; round lamps in the wings.
+  {type:'Coupe',make:'Põrsas 119',body:'coupe',file:'coupe.glb',early:7,price:16000,line:'Kaks ust, palju häält.',
+   drive:{speed:69,r:.95,length:1.28,wheelbase:2.3,lock:35,mass:1480,power:340,cg:.47,front:.43,grip:1.12,rear:1.28,drive:'rear',gears:6,brake:12.6,spin:true,label:'Sõida Põrsaga'},
+   hull:{name:'Põrsas',holds:29,size:[1.78,4.34],high:1.34},wheels:[.735,-1.15,1.15,.66,1.36],top:[.84,-.55,-.02,.62,1.72],
+   lamps:{front:[.612,.735,-1.88],rear:[.68,.555,2.05]},round:[.68,.635,-2.17,.31],door:{half:.815,hinge:-.62,length:1.22,sill:.326,waist:.9,top:1.26,inset:.29},doors:2,
+   seats:{seats:[[.36,.14]],y:-.27,scale:.75,side:1.5,back:2.75},
+   sound:{wave:'sawtooth',twin:1.5,idle:50,top:285,gears:6,cutoff:1700,quiet:.08,loud:.23},voice:['i6',{pattern:'rough',amps:[1,.85,.97,1,.84,.95],idleRpm:900,redline:7800,body:[170,460],bodyDb:8,cutoff:1800}],pops:true,
+   roll:1.15,soft:.66,worth:2.1,share:.28,
+   paints:[0xd3d8dc,0xd61f26,0x16181c,0xf4c20d,0x1f4fa8,0xf1f1ec,0x7fb2d4,0x2d6a4c]},
+  {type:'Crossover',make:'Põrsas Tšilli',body:'suv',file:'crossover.glb',early:6,price:8500,line:'Pere, aga kiire.',
+   drive:{speed:64,r:1,length:1.38,wheelbase:2.76,lock:34,mass:2050,power:265,cg:.7,front:.53,grip:1.02,drive:'all',gears:6,brake:11,offRoad:.75,label:'Sõida Põrsa maasturiga'},
+   hull:{name:'Põrsa maastur',holds:60,size:[1.9,4.68],high:1.61},wheels:[.805,-1.38,1.38,.74,1.63],top:[1.06,-.9,-.08,1.45,2.3],
+   lamps:{front:[.7,.965,-2.13],rear:[.72,1,2.2]},round:[.72,.9,-2.38,.33],door:{half:.905,hinge:-.81,length:1.08,sill:.39,waist:1.1,top:1.5,inset:.26},
+   seats:{seats:[[.44,-.05],[-.44,.85],[.44,.85]],y:-.04,scale:.83,side:1.55,back:2.95},
+   sound:{wave:'sawtooth',twin:.5,idle:42,top:185,gears:6,cutoff:820,quiet:.08,loud:.22},voice:['diesel',{cylinders:6,amps:[1,.95,1.03,.96,1.01,.94],redline:4800,body:[80,190],turbo:.05}],
+   roll:1.2,soft:1.05,worth:1.9,share:.32,
+   paints:[0x16181c,0xf1f1ec,0x5a6168,0x3c2a24,0x23406b,0xb3262b,0xc3c9cf]},
+  // B1904: suv.glb and estate.glb: the tall diesel, and the family estate, upright at the back.
+  {type:'SUV',make:'Volask XXL',body:'suv',file:'suv.glb',early:5,price:6500,line:'Kõrgelt on parem vaade.',
+   drive:{speed:43.5,r:1,length:1.35,wheelbase:2.86,lock:34,mass:2000,power:150,cg:.8,front:.55,grip:.95,drive:'all',gears:5,brake:9.5,offRoad:.85,label:'Drive SUV'},
+   hull:{name:'Maastur',holds:56,size:[1.94,4.87],high:1.71},wheels:[.835,-1.43,1.43,.74,1.8],top:[1.24,-.98,-.26,1.98,2.36],
+   lamps:{front:[.72,.9,-2.3],rear:[.76,1.14,2.3]},square:[.74,.88,2.26,.36,.24],door:{half:.93,hinge:-.888,length:1.054,sill:.42,waist:1.18,top:1.62,inset:.3},
+   seats:{seats:[[.44,-.05],[-.44,.85],[.44,.85]],y:.08,scale:.85,side:1.55,back:2.9},cab:{ahead:.95,up:1.5},
+   sound:{wave:'sawtooth',twin:.5,idle:38,top:130,gears:4,cutoff:540,quiet:.09,loud:.21},voice:['diesel'],
+   roll:1.2,soft:1.35,worth:1.35,share:.3,
+   paints:[0x2f4a3c,0x3a3f47,0xd9dde0,0x6b2230,0x16181c,0xf1f1ec,0x2a5db0,0x8c9399]},
+  {type:'Estate',make:'Volask V70',body:'estate',file:'estate.glb',early:4,price:3200,line:'Rootsi kindlus.',
+   drive:{speed:44,r:.95,length:1.4,wheelbase:2.78,lock:34,mass:1500,power:115,cg:.55,front:.57,grip:.95,drive:'front',gears:5,brake:10,label:'Drive estate'},
+   hull:{name:'Universaal',holds:35,size:[1.86,4.8],high:1.44},wheels:[.79,-1.39,1.39,.65,1.48],top:[1.01,-.93,-.24,2.08,2.3],
+   lamps:{front:[.66,.692,-2.3],rear:[.78,.85,2.29]},square:[.64,.64,2.33,.42,.18],door:{half:.905,hinge:-.866,length:1.064,sill:.262,waist:.94,top:1.335,inset:.28},
+   seats:{seats:[[.42,-.05],[-.42,.85],[.42,.85]],y:-.14,scale:.8,side:1.5,back:2.85},
+   sound:{wave:'square',twin:.5,idle:40,top:132,gears:5,cutoff:420,quiet:.08,loud:.18},voice:['i4',{body:[150,390]}],
+   roll:1,soft:1.1,worth:1,share:.34,
+   paints:[0x7d8a94,0x4b5f52,0x8a6f4e,0x2f4468,0xc3c9cf,0x1f5fd6,0xb3262b,0xf1f1ec,0x3a3f47]},
+  // B1487: Andrus's black mid-90s boxy estate and the silver low sedan of 1998-2005 by the Varbola school court: a
+  // five-cylinder's uneven warble and a smooth straight six. Neither drives in the traffic nor stands in a car park.
+  {type:'Wagon',make:'Kahju Oktaav',body:'estate',file:'wagon.glb',early:3,street:false,price:2600,line:'Pakiruum suvilaskäikudeks.',
+   drive:{speed:43,r:.95,length:1.42,wheelbase:2.58,lock:34,mass:1560,power:110,cg:.56,front:.58,grip:.95,drive:'front',gears:5,brake:10,label:'Sõida kombiga'},
+   hull:{name:'Kombi',holds:36,size:[1.84,4.62],high:1.43},wheels:[.775,-1.29,1.29,.64,1.48],top:[.96,-.93,-.25,1.9,2.2],
+   lamps:{front:[.65,.694,-2.15],rear:[.72,.74,2.22]},door:{half:.89,hinge:-.87,length:1.067,sill:.288,waist:.955,top:1.34,inset:.28},
+   seats:{seats:[[.42,-.05],[-.42,.85],[.42,.85]],y:-.18,scale:.8,side:1.5,back:2.85},
+   sound:{wave:'square',twin:.5,idle:38,top:128,gears:5,cutoff:400,quiet:.08,loud:.19},voice:['i4',{cylinders:5,amps:[1,.9,.97,.92,1],pattern:'rough',body:[140,360]}],
+   roll:1.05,soft:1.15,worth:.9},
+  {type:'Saloon',make:'Kahju Suurepärane',body:'saloon',file:'saloon.glb',early:2,street:false,price:4500,line:'Kontoriparkla kuningas.',
+   drive:{speed:55,r:.95,length:1.3,wheelbase:2.72,lock:35,mass:1420,power:170,cg:.5,front:.5,grip:1.08,rear:1.2,drive:'rear',gears:5,brake:11.5,spin:true,label:'Sõida sedaaniga'},
+   hull:{name:'Sedaan',holds:30,size:[1.86,4.82],high:1.44},wheels:[.79,-1.36,1.36,.67,1.45],top:[1,-.95,-.26,1.15,1.86],
+   lamps:{front:[.67,.728,-2.24],rear:[.72,.79,2.32]},door:{half:.9,hinge:-.935,length:1.097,sill:.304,waist:.965,top:1.36,inset:.28},
+   seats:{seats:[[.42,-.05],[-.42,.85],[.42,.85]],y:-.18,scale:.8,side:1.48,back:2.75},
+   sound:{wave:'sawtooth',twin:1.01,idle:46,top:200,gears:5,cutoff:1100,quiet:.08,loud:.21},voice:['i6'],
+   roll:1.05,soft:.8,worth:1.1},
+  // B1884: the big rear-driven saloon that slides (228 km/h), the square one of the eighties (139 km/h, soft and slow, a four
+  // that is never quite even) and the moped car: 45 km/h and no more, eight kilowatts of two-cylinder diesel for 480 kg, so
+  // geared that it still climbs a steep street.
+  {type:'Pemm',make:'Memm 530',body:'saloon',file:'pemm.glb',price:9500,line:'Suunatuled lisavarustusena.',
+   drive:{speed:64,r:.95,length:1.44,wheelbase:2.84,lock:36,mass:1620,power:225,cg:.5,front:.5,grip:1.04,rear:1.13,drive:'rear',gears:6,brake:11.5,spin:true,label:'Sõida Memmega'},
+   hull:{name:'Memm',holds:36,size:[1.86,4.9],high:1.445},wheels:[.795,-1.42,1.42,.67,1.46],top:[1,-.83,-.12,1.08,1.8],
+   lamps:{front:[.66,.69,-2.2],rear:[.7,.84,2.38]},square:[.6,.7,2.25,.42,.14],door:{half:.887,hinge:-.765,length:.994,sill:.302,waist:.96,top:1.36,inset:.27},
+   seats:{seats:[[.42,0],[-.42,.85],[.42,.85]],y:-.18,scale:.8,side:1.5,back:2.85},
+   sound:{wave:'sawtooth',twin:1.01,idle:42,top:210,gears:6,cutoff:1050,quiet:.08,loud:.22},voice:['i6',{idleRpm:700,body:[115,330],bodyDb:7,cutoff:1300}],
+   roll:1.08,soft:.78,worth:1.5,share:.2,
+   paints:[0x1b2a4a,0x14161a,0xb9c0c7,0xf1f1ec,0x3b4149,0x23406b]},
+  {type:'Laada',make:'Higuli 2107',body:'saloon',file:'laada.glb',price:900,line:'Klassika. Käivitub enamasti.',
+   drive:{speed:39,r:.85,length:1.26,wheelbase:2.42,lock:34,mass:1060,power:55,cg:.58,front:.54,grip:.84,rear:1.1,drive:'rear',gears:5,brake:8.6,label:'Sõida Higuliga'},
+   hull:{name:'Higuli',holds:25,size:[1.65,4.36],high:1.445},wheels:[.69,-1.21,1.21,.61,1.46],top:[.95,-.8,-.4,1.02,1.42],
+   lamps:{front:[.49,.71,-1.9],rear:[.55,.75,2.17]},square:[.5,.667,1.95,.3,.17],door:{half:.79,hinge:-.675,length:.888,sill:.386,waist:.965,top:1.365,inset:.16},
+   seats:{seats:[[.37,-.02],[-.37,.72],[.37,.72]],y:-.13,scale:.78,side:1.4,back:2.55},
+   sound:{wave:'square',twin:.5,idle:46,top:158,gears:4,cutoff:620,quiet:.09,loud:.21},voice:['i4',{pattern:'rough',jitter:.012,amps:[1,.86,.97,.9],idleRpm:900,redline:5800,body:[130,350],bodyDb:6,cutoff:1000,mech:.07,lope:.7}],
+   roll:.95,soft:1.3,worth:.6,share:.36,
+   paints:[0xd8c9a3,0x7a1f22,0x8fb4cf,0xefece2,0x6b6f45,0xb5532f]},
+  {type:'Aiksamm',make:'Aiakäru 45',body:'hatch',file:'aiksamm.glb',
+   drive:{speed:12.5,r:.74,length:.7,wheelbase:1.86,lock:38,mass:480,power:7.5,cg:.55,front:.6,grip:.82,drive:'front',gears:4,brake:7.6,label:'Sõida Aiakäruga'},
+   hull:{name:'Aiakäru',holds:12,size:[1.58,2.96],high:1.53},wheels:[.675,-.93,.93,.52,1.54],top:[.9,-.84,-.2,1,1.3],
+   lamps:{front:[.56,.74,-1.32],rear:[.62,.85,1.33]},square:[.52,.7,1.36,.24,.2],door:{half:.774,hinge:-.632,length:1.244,sill:.27,waist:.95,top:1.43,inset:.22},doors:2,
+   seats:{seats:[[.33,.12]],y:-.1,scale:.78,side:1.35,back:2},
+   sound:{wave:'square',twin:.5,idle:36,top:112,gears:2,cutoff:520,quiet:.08,loud:.17},voice:['diesel',{cylinders:2,amps:[1,.9],idleRpm:1100,redline:3600,body:[130,300],cutoff:1000,clatter:.7,knockHz:2600}],
+   roll:.7,soft:1.2,worth:.7,share:.3,
+   paints:[0xf4f4ef,0xd42a2a,0x9ccc3c,0x2f6fd0]},
+  // B1884, round 2: the long all-wheel-driven estate (220 km/h, holds its line), the hybrid crossover (173 km/h, a calm hum)
+  // and the electric saloon (223 km/h): one gear, and full pull from rest.
+  {type:'Aukude',make:'Õudi Avanss',body:'estate',file:'aukude.glb',price:11000,line:'Neli rõngast, palju kiirust.',
+   drive:{speed:61,r:.95,length:1.44,wheelbase:2.8,lock:35,mass:1780,power:206,cg:.5,front:.55,grip:1.12,drive:'all',gears:6,brake:12,offRoad:.6,label:'Sõida Õudiga'},
+   hull:{name:'Õudi',holds:38,size:[1.86,4.88],high:1.42},wheels:[.8,-1.4,1.4,.67,1.45],top:[1,-1,-.3,1.82,2.24],
+   lamps:{front:[.66,.7,-2.24],rear:[.7,.84,2.37]},square:[.62,.715,2.27,.44,.13],door:{half:.895,hinge:-.895,length:1.1,sill:.265,waist:.96,top:1.345,inset:.31},
+   seats:{seats:[[.42,-.02],[-.42,.85],[.42,.85]],y:-.18,scale:.8,side:1.5,back:2.85},
+   sound:{wave:'sawtooth',twin:1.01,idle:43,top:195,gears:6,cutoff:980,quiet:.07,loud:.2},voice:['i6',{idleRpm:750,redline:6600,body:[125,350],bodyDb:5,cutoff:1200}],
+   roll:1.05,soft:.75,worth:1.6,share:.22,
+   paints:[0x5a6168,0x14161a,0x1b2a4a,0xc3c9cf,0xf1f1ec,0x3a3f47]},
+  {type:'Toidujota',make:'Töötu Raev 4',body:'suv',file:'toidujota.glb',
+   drive:{speed:48,r:.98,length:1.34,wheelbase:2.7,lock:35,mass:1700,power:135,cg:.68,front:.57,grip:.97,drive:'all',gears:6,brake:10.2,offRoad:.75,label:'Sõida Raevuga'},
+   hull:{name:'Raev',holds:44,size:[1.88,4.62],high:1.66},wheels:[.815,-1.35,1.35,.74,1.69],top:[1.17,-.95,-.27,1.9,2.2],
+   lamps:{front:[.68,1,-2.17],rear:[.74,1.16,2.25]},square:[.62,.87,2.19,.42,.11],door:{half:.905,hinge:-.845,length:1.05,sill:.3,waist:1.165,top:1.58,inset:.29},
+   seats:{seats:[[.43,-.12],[-.43,.75],[.43,.75]],y:.02,scale:.83,side:1.52,back:2.8},
+   sound:{wave:'triangle',twin:.5,idle:42,top:135,gears:6,cutoff:460,quiet:.045,loud:.14},voice:['i4',{pulse:.72,redline:5200,body:[130,310],bodyDb:3,cutoff:780,intake:[1200,.05],mech:.02,lope:.12}],
+   roll:1.12,soft:1.15,worth:1.5,share:.34,
+   paints:[0xf1f1ec,0xc3c9cf,0x7a1f22,0x5f7488,0x3a3f47]},
+  {type:'Tosla',make:'Tossuta Mudel 3',body:'saloon',file:'tosla.glb',
+   drive:{speed:62,r:.95,length:1.4,wheelbase:2.84,lock:35,mass:1830,power:235,motor:19.5,cg:.4,front:.48,grip:1.08,drive:'all',gears:1,brake:12,label:'Sõida Tossutaga'},
+   hull:{name:'Tossuta',holds:37,size:[1.86,4.72],high:1.415},wheels:[.795,-1.42,1.42,.67,1.45],top:[.94,-1.1,-.3,.95,2.2],
+   lamps:{front:[.64,.76,-2.05],rear:[.74,.88,2.26]},square:[.64,.66,2.13,.36,.12],door:{half:.885,hinge:-.866,length:1.131,sill:.288,waist:.945,top:1.335,inset:.25},
+   seats:{seats:[[.42,-.12],[-.42,.72],[.42,.72]],y:-.19,scale:.79,side:1.5,back:2.8},
+   sound:{wave:'triangle',twin:1.005,idle:90,top:320,gears:1,cutoff:900,q:.7,quiet:.014,loud:.075,electric:1},voice:['electric'],
+   roll:1,soft:.7,worth:1.8,share:.22,
+   paints:[0xf1f1ec,0x16181c,0x1f4fa8,0xc21f26,0x5a6168]},
+  // B1884, round 3: the pickup (158 km/h, slow off the line, hardly minds grass or a slope; one stands in its open bed) and
+  // the great limousine (250 km/h: heavy, strong and soft, twelve cylinders far away; its bonnet: sport-model.js seconds).
+  {type:'Hiiluks',make:'Töötu Hiirelõks',body:'pickup',file:'hiiluks.glb',
+   drive:{speed:44,r:1,length:1.49,wheelbase:2.96,lock:35,mass:2080,power:118,cg:.8,front:.55,grip:.92,drive:'all',gears:6,brake:9.3,offRoad:.95,label:'Sõida Hiirelõksuga'},
+   hull:{name:'Hiirelõks',holds:70,size:[1.9,5.2],high:1.8},wheels:[.785,-1.48,1.48,.8,1.8],top:[1.32,-1,-.36,.96,1.03,{x:.722,from:1.075,to:2.5,floor:.88}],
+   lamps:{front:[.7,1.1,-2.33],rear:[.77,1.07,2.56]},square:[.66,.95,2.4,.42,.12],door:{half:.912,hinge:-.995,length:1.02,sill:.5,waist:1.28,top:1.69,inset:.27},
+   seats:{seats:[[.43,-.2],[-.43,.52],[.43,.52]],y:.12,scale:.84,side:1.55,back:3},cab:{ahead:1.1,up:1.6},
+   sound:{wave:'sawtooth',twin:.5,idle:35,top:122,gears:6,cutoff:500,quiet:.09,loud:.21},voice:['diesel',{amps:[1,.92,1.05,.93],redline:4000,body:[75,175],clatter:.62,turbo:.03}],
+   roll:1.25,soft:1.4,worth:1.4,share:.32,
+   paints:[0xf1f1ec,0xc3c9cf,0x7a1f22,0xc7b58c,0x3d5a3f]},
+  {type:'Fantoom',make:'Rulaad-Rosolje Fantoom',body:'saloon',file:'fantoom.glb',price:45000,line:'Vaikne nagu pank.',
+   drive:{speed:69.5,r:1,length:1.6,wheelbase:3.3,lock:42,mass:2680,power:415,cg:.62,front:.5,grip:.98,drive:'rear',gears:6,brake:10.8,label:'Sõida Fantoomiga'},
+   hull:{name:'Fantoom',holds:46,size:[1.95,5.4],high:1.56},wheels:[.805,-1.65,1.65,.8,1.6],top:[1.11,-.9,-.34,1.4,1.94],
+   lamps:{front:[.6,.84,-2.49],rear:[.73,.8,2.67]},square:[.68,.83,2.5,.42,.11],door:{half:.935,hinge:-.825,length:1.14,sill:.322,waist:1.068,top:1.47,inset:.29},
+   seats:{seats:[[.44,-.1],[-.44,.8],[.44,.8]],y:-.09,scale:.83,side:1.58,back:3.1},
+   sound:{wave:'triangle',twin:1.005,idle:34,top:128,gears:6,cutoff:420,quiet:.022,loud:.1},voice:['i6',{cylinders:12,amps:[1,.98,.99,1,.98,1,.99,1,.98,1,.99,.98],pulse:.8,idleRpm:560,redline:5200,body:[60,170],bodyDb:3,cutoff:620,intake:[900,.04],mech:.01,lope:.05}],
+   roll:1.1,soft:1.3,worth:3,share:.04,
+   paints:[0x14161a,0x1b2a4a,0x5a1626,0x1c3329]},
+]
+
+const to=(v,n=2)=>+v.toFixed(n),clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
+// The outline of the top by the kind of body: the foot of the windscreen as a share of the length, how far behind it the roof
+// begins, and the end of the roof and the foot of the rear window as shares again.
+const outlines={saloon:[-.18,.68,.22,.37],estate:[-.19,.67,.41,.47],hatch:[-.21,.68,.34,.42],suv:[-.2,.7,.41,.48],coupe:[-.13,.55,.15,.4],pickup:[-.19,.64,.185,.2]}
+// The engines a row may leave to its numbers: the pitches of sound.js and how loud. The voice is that of the same kind.
+const engines={
+  i4:{wave:'sawtooth',twin:.5,idle:44,top:150,cutoff:650,quiet:.08,loud:.2},
+  i6:{wave:'sawtooth',twin:1.01,idle:43,top:205,cutoff:1040,quiet:.08,loud:.21},
+  v8:{wave:'sawtooth',twin:1.01,idle:52,top:250,cutoff:1450,quiet:.09,loud:.23},
+  diesel:{wave:'sawtooth',twin:.5,idle:37,top:128,cutoff:520,quiet:.09,loud:.21},
+  electric:{wave:'triangle',twin:1.005,idle:90,top:320,cutoff:900,q:.7,quiet:.014,loud:.075,electric:1}
+}
+const common=[0xf1f1ec,0xc3c9cf,0x3a3f47,0x16181c,0x23406b,0xb3262b] // white, silver, grey, black, blue, red
+// Own numbers win; a row that has all of them keeps its very object.
+const fill=(own,most)=>own&&Object.keys(most).every(k=>own[k]!==undefined)?own:{...most,...own}
+// A row with everything the tables ask for. The formulas are lines through the cars that were measured one by one.
+export function complete(row){
+  const [w,l]=row.hull.size,high=row.hull.high,[track,front,rear,tyre,roof=to(high+.015,3)]=row.wheels,d=row.drive,tall=high-1.445
+  const [g0,rake,r1,g1]=outlines[row.body]||outlines.saloon,doors=row.doors||(row.body==='coupe'?2:4),street=row.street!==false
+  const pull=d.power/d.mass,r=to(w/2+.02),grip=d.grip??to(clamp(.86+1.3*pull,.82,1.3)),cg=d.cg??to(clamp(.5+1.1*tall,.4,.95)),rears=doors>2&&(d.wheelbase??rear-front)>2.2
+  const drive=fill(d,{speed:to(clamp(6.4*d.power**.41*(1-.3*Math.max(0,tall)),12,71),1),r,length:to(l/2-(d.r??r)-.06),wheelbase:to(rear-front),lock:35,mass:d.mass,power:d.power,cg,
+    front:d.drive==='front'?.58:d.drive==='rear'?.5:.54,grip,drive:d.drive,gears:d.motor?1:d.power<=120?5:6,brake:to(10.6*grip,1),label:'Sõida '+(row.with||'autoga')})
+  const top=row.top||[to(high*.69),to(g0*l),to(g0*l+rake),to(r1*l),to(g1*l)],low=top[0]-.04
+  const lamps=fill(row.lamps,{front:[to(w*.355),to(high*.5),to(.22-l/2)],rear:[to(w*.38),to(high*.58),to(l/2-.08)]})
+  const kind=row.voice?.[0]||(d.motor?'electric':d.power>300?'v8':d.power>190?'i6':row.body==='suv'||row.body==='pickup'?'diesel':'i4')
+  const value=row.price?.6*(row.price/900)**.42:1+(d.power-100)/250
+  return {...row,file:row.file||row.type.toLowerCase()+'.glb',doors,street,drive,top,lamps,wheels:row.wheels.length>4?row.wheels:[track,front,rear,tyre,roof],
+    hull:fill(row.hull,{name:row.make,holds:Math.round(d.mass/45),size:row.hull.size,high}),
+    square:row.square||(row.round||!street?undefined:[to(lamps.front[0]-.05),lamps.front[1],to(.05-lamps.front[2]),.42,.13]),
+    door:fill(row.door,{half:to(w/2-.04,3),hinge:to(top[1]+.07,3),length:to(l*(doors>2?.215:.28),3),sill:to(high*.205,3),waist:to(low,3),top:to(high-.085,3),inset:.27}),
+    seats:fill(row.seats,{seats:[[to(w*.226),-.05],...(rears?[[to(-w*.226),.82],[to(w*.226),.82]]:[])],y:to(.85*tall-.18),scale:to(clamp(.8+.15*tall,.72,.86)),side:to(w/2+.57),back:to(l/2+.42)}),
+    voice:row.voice||[kind],sound:fill(row.sound,{...(engines[kind]||engines.i4),gears:drive.gears}),
+    roll:row.roll??to(clamp(1+(d.mass-1400)/3500,.7,1.25)),soft:row.soft??to(clamp(1+1.4*(drive.cg-.55)-2*(drive.grip-1),.6,1.4)),worth:row.worth??to(clamp(value,.6,3),1),
+    share:row.share??(!street||row.price>40000?0:row.price>9000?.2:.3),paints:street?row.paints||common:undefined}
+}
+export const cars=rows.map(complete)
+export const carTypes=cars.map(c=>c.type)
+// {type: pick(row)} of all cars in their order; one for which pick gives undefined is left out.
+export const table=pick=>Object.fromEntries(cars.map(c=>[c.type,pick(c)]).filter(([,v])=>v!==undefined))

@@ -3,6 +3,7 @@
 // B1647: the stand-in is the car's own model thinned out (car-lite.js), and the two cross-fade over a band round the
 // switch instead of swapping in one frame. B1773: over a quarter of a second, so none stays half drawn. Pure, for far-cars.js, unseen.js and the tests.
 import {SPECS,range,simpler,standInShare} from './lod-rules.js'
+import {carTypes} from './car-types.js'
 import {isBolt} from './bolt-rules.js'
 import {cabBody} from './cab-body.js'
 import {officialBody} from './patrol-rules.js'
@@ -11,7 +12,7 @@ import {firm} from './trucks-rules.js'
 // The ordinary cars and vans; taxis (their roof sign) and whatever is crashed,
 // chased or stolen keep their own model at any distance. B1616: a ride-hailing taxi has no roof sign, only door
 // lettering too small to see from there, so far off it is a plain car in its paint like the others, in the shape of its own body.
-export const types=new Set(['Car','Sport','Coupe','Crossover','SUV','Estate','Wagon','Saloon','Pemm','Laada','Aiksamm','Aukude','Toidujota','Tosla','Hiiluks','Fantoom','Van','Truck','Rig','Timber']) // B1820: the lorries too; a trailer is always drawn itself
+export const types=new Set([...carTypes,'Van','Truck','Rig','Timber']) // B1820: the lorries too; a trailer is always drawn itself
 // B1820: the patrol car, the police van and the MUPO car have stand-ins of their own with the bar and the livery's
 // colours: made in Blender they are too heavy to be drawn whole far off. In a chase (the lamps flash) they are.
 const official=car=>officialBody(car)||(car.police?'PatrolVan':null)

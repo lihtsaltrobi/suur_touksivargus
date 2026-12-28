@@ -4,6 +4,7 @@ import {wheelSpots} from './tyres.js'
 import {crushShown} from './crush-rules.js'
 import {looks,brokenKey} from './glass-rules.js'
 import {T,ink,yellow,mint,white,group,box,orb,cyl,form,sign,batch,bake,bakedGeometry,models,shells,painted} from './prims-art.js'
+import {cars} from './car-types.js'
 import {spots} from './lamp-rules.js'
 import {lenses,shine,darkLamps} from './car-shine.js'
 import {blender,addParts} from './sport-model.js'
@@ -12,8 +13,9 @@ import {vanGold,vanPaint} from './van-rules.js'
 import {crank,rear} from './cycle-rules.js'
 import {steering} from './hand-place-rules.js'
 // Every paint keeps its own baked model for good, and other players choose the
-// paint. Past the limit new paints get the default one, so memory stays bounded. B1884: 42 more for the paints of eight more cars.
-const paintLimit=138,usedPaints=new Set()
+// paint. Past the limit new paints get the default one, so memory stays bounded. B2127: room for every paint of the traffic (car-types.js)
+// and 48 more.
+const paintLimit=48+cars.reduce((n,c)=>n+(c.paints?.length||0),0),usedPaints=new Set()
 // B1537: a wreck's lamps stay dark at night (car-shine.js).
 const sheet=m=>{m.userData.sheet=true;return m} // prims-art.js turned()
 const wrecked=sheet(shine(new T.MeshStandardMaterial({vertexColors:true,flatShading:true}),undefined,'b1537-wreck',darkLamps))

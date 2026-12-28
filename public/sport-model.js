@@ -15,11 +15,14 @@
 // When a file cannot be had, the hand-built model stands in (blender.<body> is null).
 import * as T from './vendor/three.module.min.js'
 import {GLTFLoader} from './vendor/GLTFLoader.js'
+import {cars} from './car-types.js'
 import {PLAIN,GLASS,HEAD,TAIL,PAINT,METAL} from './car-shine-rules.js'
 
-const files={'car.glb':['Car'],'saloon.glb':['Saloon'],'wagon.glb':['Wagon'],'estate.glb':['Estate'],'suv.glb':['SUV'],'crossover.glb':['Crossover'],'coupe.glb':['Coupe'],'sportcar.glb':['Sport'],'hatch.glb':['Hatch','Touring'],'van.glb':['Van'],'patrol.glb':['Patrol'],'lorry.glb':['Lorry'],'machines.glb':['Machine'],'cycles.glb':['Cycle']}
-// B1884: more cars of the traffic (tools/blender/pemm.py, laada.py, aiksamm.py, aukude.py, toidujota.py, tosla.py, hiiluks.py, fantoom.py). The start does not wait for these: see whenIn below.
-const lateFiles={'pemm.glb':['Pemm'],'laada.glb':['Laada'],'aiksamm.glb':['Aiksamm'],'aukude.glb':['Aukude'],'toidujota.glb':['Toidujota'],'tosla.glb':['Tosla'],'hiiluks.glb':['Hiiluks'],'fantoom.glb':['Fantoom']}
+// B2127: the cars and their files are rows of car-types.js, first those the start waits for.
+const filesOf=list=>Object.fromEntries(list.map(c=>[c.file,[c.type]]))
+const files={...filesOf(cars.filter(c=>c.early).sort((a,b)=>a.early-b.early)),'hatch.glb':['Hatch','Touring'],'van.glb':['Van'],'patrol.glb':['Patrol'],'lorry.glb':['Lorry'],'machines.glb':['Machine'],'cycles.glb':['Cycle']}
+// B1884: the other cars of the traffic. The start does not wait for these: see whenIn below.
+const lateFiles=filesOf(cars.filter(c=>!c.early))
 export async function bytes(file){
   const url=new URL('./models/'+file,import.meta.url)
   // The node tests read the file itself.

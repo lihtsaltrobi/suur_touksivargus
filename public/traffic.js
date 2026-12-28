@@ -1,4 +1,5 @@
 import {kindAt,centres,exoticAt} from './car-mix-rules.js'
+import {table} from './car-types.js'
 import {rounding,passage} from './rounds.js'
 import {lanePath} from './lane-path.js'
 import {late,finish} from './build-steps.js'
@@ -13,22 +14,7 @@ export const country=id=>{const [x,z]=id.split(',',2).map(Number);return centres
 // viewer's place (B1884: car-mix-rules.js), so a car keeps its body and paint when passing between districts.
 // B1537: the plain car and the family ones in the colours of a real street: white, silver, dark grey and black most,
 // then saturated blue, red, green and now and then yellow, no longer pastel.
-export const paints={ // B1287: car-parks-rules.js picks among these too
-  Car:[0xf1f1ec,0xc3c9cf,0x3a3f47,0x16181c,0x1f5fd6,0xd42a2a,0x2f9e5b,0xf2c12e,0x8c9399,0x1d3a6e,0xe8e6df,0x4a4f57],
-  Sport:[0xf2660f,0x8ed11c,0xffcf12,0xf1f1ec,0x5d6268], // B1884: the supercar: orange, lime, yellow, white, dull grey
-  Coupe:[0xd3d8dc,0xd61f26,0x16181c,0xf4c20d,0x1f4fa8,0xf1f1ec,0x7fb2d4,0x2d6a4c],
-  Crossover:[0x16181c,0xf1f1ec,0x5a6168,0x3c2a24,0x23406b,0xb3262b,0xc3c9cf],
-  SUV:[0x2f4a3c,0x3a3f47,0xd9dde0,0x6b2230,0x16181c,0xf1f1ec,0x2a5db0,0x8c9399],
-  Estate:[0x7d8a94,0x4b5f52,0x8a6f4e,0x2f4468,0xc3c9cf,0x1f5fd6,0xb3262b,0xf1f1ec,0x3a3f47],
-  Pemm:[0x1b2a4a,0x14161a,0xb9c0c7,0xf1f1ec,0x3b4149,0x23406b], // B1884
-  Laada:[0xd8c9a3,0x7a1f22,0x8fb4cf,0xefece2,0x6b6f45,0xb5532f],
-  Aiksamm:[0xf4f4ef,0xd42a2a,0x9ccc3c,0x2f6fd0],
-  Aukude:[0x5a6168,0x14161a,0x1b2a4a,0xc3c9cf,0xf1f1ec,0x3a3f47],
-  Toidujota:[0xf1f1ec,0xc3c9cf,0x7a1f22,0x5f7488,0x3a3f47],
-  Tosla:[0xf1f1ec,0x16181c,0x1f4fa8,0xc21f26,0x5a6168],
-  Hiiluks:[0xf1f1ec,0xc3c9cf,0x7a1f22,0xc7b58c,0x3d5a3f],
-  Fantoom:[0x14161a,0x1b2a4a,0x5a1626,0x1c3329] // its bonnet: sport-model.js seconds
-}
+export const paints=table(c=>c.paints) // B1287: car-parks-rules.js picks among these too. B2127: car-types.js
 // plain: never one of the exotics (car-mix-rules.js exoticAt), for a tile that has its one already.
 export function bodywork(id,plain=false){
   let h=7

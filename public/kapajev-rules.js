@@ -11,6 +11,7 @@
 // south-east corner of the first row (120323.5, 114221.7). The rows lie at v 0…17.5, 29…46.5, 54…70, 80…98 and
 // 106…120, u about −3…97; a road crosses past their north ends at u ≈ 112 and their south ends at u ≈ −9.
 const O={x:120323.5,z:114221.7},U=[.5409,.8411],V=[-U[1],U[0]]
+import {cars,table} from './car-types.js'
 import {isOwn} from './autod-rules.js' // B2066: a car of one's own is not his to take
 export const frame={...O,a:Math.atan2(-U[1],U[0])}
 export const world=(u,v)=>({x:O.x+u*U[0]+v*V[0],z:O.z+u*U[1]+v*V[1]})
@@ -31,7 +32,7 @@ export const owns=(t,{x,z}=middle)=>Math.round(x/300)*300===t.x&&Math.round(z/30
 export const clear=[middle.x,middle.z,9] // trees, benches and parked scooters keep off the box and its apron
 
 // ---- The cars he takes: anything with four wheels that goes into the box. Not lorries, buses, bikes or patrol cars.
-export const worth={Car:1,Estate:1,Wagon:.9,Saloon:1.1,Van:1.2,SUV:1.35,Crossover:1.9,Sport:2.6,Coupe:2.1,Pemm:1.5,Laada:.6,Aiksamm:.7,Aukude:1.6,Toidujota:1.5,Tosla:1.8,Hiiluks:1.4,Fantoom:3}
+export const worth={...table(c=>c.worth),Van:1.2}
 export const takes=v=>!!v&&!isOwn(v.id)&&Object.hasOwn(worth,v.type)&&!v.police&&!v.mupo&&!v.sank
 // A car stands in the box: its middle inside, nose either way along the box.
 export function inside(v){
@@ -47,7 +48,7 @@ export const parts={
   seat:{name:'iste',pay:8,ms:1800},
   engine:{name:'mootor',pay:70,ms:5500},
 }
-const doors=type=>type==='Sport'||type==='Coupe'||type==='Aiksamm'?2:type==='Van'?3:4
+const doors=type=>type==='Van'?3:cars.find(c=>c.type===type)?.doors??4
 export function plan(type){
   if(!Object.hasOwn(worth,type))return []
   return [...[0,1,2,3].map(i=>({part:'wheel',i})),...Array.from({length:doors(type)},(_,i)=>({part:'door',i})),

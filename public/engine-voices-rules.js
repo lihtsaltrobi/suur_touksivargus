@@ -6,6 +6,7 @@
 // body resonance, the intake noise rising with load, a diesel's knock (short noisy clicks at the firing rate), a
 // lorry's turbo whistle, the mechanical rasp. An electric motor has no firing at all: a clean whine rising with the
 // speed and a faint inverter whine above it. Pure, for sound.js, passing.js, the tests and dev/engine-samples.mjs.
+import {table} from './car-types.js'
 const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v))
 const lerp=([a,b],t)=>a+(b-a)*clamp(t)
 
@@ -48,26 +49,8 @@ export const types={
   Bolt:['escooter'],Solo:['escooter',{whine:[160,760]}],
   Bike:['pedal'],Cargo:['pedal',{tick:[2,18]}],Skate:['pedal',{tickLevel:0}],
   Quad:['single'],Moto:['twostroke'],
-  Car:['i4'],Estate:['i4',{body:[150,390]}],
-  // B1487: the old estate's five-cylinder warble (an odd count: uneven per turn) and the sedan's smooth six.
-  Wagon:['i4',{cylinders:5,amps:[1,.9,.97,.92,1],pattern:'rough',body:[140,360]}],
-  Saloon:['i6'],
-  // The coupé's flat six behind the axle: a rougher, higher six with pops.
-  Coupe:['i6',{pattern:'rough',amps:[1,.85,.97,1,.84,.95],idleRpm:900,redline:7800,body:[170,460],bodyDb:8,cutoff:1800}],
-  Sport:['v8'],
-  // B1884: a deeper smooth six; an old four that is never quite even; two cylinders of diesel in a plastic box.
-  Pemm:['i6',{idleRpm:700,body:[115,330],bodyDb:7,cutoff:1300}],
-  Laada:['i4',{pattern:'rough',jitter:.012,amps:[1,.86,.97,.9],idleRpm:900,redline:5800,body:[130,350],bodyDb:6,cutoff:1000,mech:.07,lope:.7}],
-  Aiksamm:['diesel',{cylinders:2,amps:[1,.9],idleRpm:1100,redline:3600,body:[130,300],cutoff:1000,clatter:.7,knockHz:2600}],
-  // Round 2: an even six, less deep than the Pemm's; a hybrid's soft four that hardly wobbles at idle; no engine at all.
-  Aukude:['i6',{idleRpm:750,redline:6600,body:[125,350],bodyDb:5,cutoff:1200}],
-  Toidujota:['i4',{pulse:.72,redline:5200,body:[130,310],bodyDb:3,cutoff:780,intake:[1200,.05],mech:.02,lope:.12}],
-  Tosla:['electric'],
-  // Round 3: a rough working diesel; twelve soft cylinders that one hardly hears.
-  Hiiluks:['diesel',{amps:[1,.92,1.05,.93],redline:4000,body:[75,175],clatter:.62,turbo:.03}],
-  Fantoom:['i6',{cylinders:12,amps:[1,.98,.99,1,.98,1,.99,1,.98,1,.99,.98],pulse:.8,idleRpm:560,redline:5200,body:[60,170],bodyDb:3,cutoff:620,intake:[900,.04],mech:.01,lope:.05}],
-  Crossover:['diesel',{cylinders:6,amps:[1,.95,1.03,.96,1.01,.94],redline:4800,body:[80,190],turbo:.05}],
-  SUV:['diesel'],Van:['diesel',{body:[80,180]}],
+  ...table(c=>c.voice), // B2127: the cars, car-types.js
+  Van:['diesel',{body:[80,180]}],
   Truck:['diesel',{cylinders:6,amps:[1,.95,1.03,.96,1.01,.94],idleRpm:600,redline:2600,body:[55,120],turbo:.07,clatter:.6}],
   Rig:['diesel',{cylinders:6,amps:[1,.95,1.03,.96,1.01,.94],idleRpm:560,redline:2300,body:[48,110],turbo:.08,clatter:.6}],
   Timber:['diesel',{cylinders:6,amps:[1,.95,1.03,.96,1.01,.94],idleRpm:560,redline:2300,body:[48,110],turbo:.08,clatter:.65}],

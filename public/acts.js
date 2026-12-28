@@ -1,4 +1,5 @@
 import {T,person,group,box,orb,cyl,dispose,ink,mint,defaultPaint,limitPaint,figure} from './art.js'
+import {table} from './car-types.js'
 import {enclosed,tumble} from './physics.js'
 import {vanPaint} from './van-rules.js'
 import {officialBody} from './patrol-rules.js'
@@ -56,15 +57,8 @@ export function boarding(kind,age,start,side,seat,heading){
 
 // Door panels over the bodywork: half width of the car, hinge, length, sill, waist and roof heights.
 export const doors={
-  Car:{half:.886,hinge:-.85,length:1.068,sill:.292,waist:.955,top:1.41,inset:.26}, // B1819: car.glb
+  ...table(c=>c.door), // B2127: the cars, car-types.js
   Hatch:{half:.875,hinge:-.7,length:1.1,sill:.27,waist:.945,top:1.36,inset:.2}, // B1616: the ride-hailing hatch and estate
-  Sport:{half:.93,hinge:-.915,length:1.26,sill:.24,waist:.795,top:1.08,inset:.29}, // B1884: sportcar.glb, the wedge
-  Coupe:{half:.815,hinge:-.62,length:1.22,sill:.326,waist:.9,top:1.26,inset:.29}, // B1904: coupe.glb, one long door a side
-  Crossover:{half:.905,hinge:-.81,length:1.08,sill:.39,waist:1.1,top:1.5,inset:.26}, // B1904: crossover.glb
-  SUV:{half:.93,hinge:-.888,length:1.054,sill:.42,waist:1.18,top:1.62,inset:.3}, // B1904: suv.glb
-  Estate:{half:.905,hinge:-.866,length:1.064,sill:.262,waist:.94,top:1.335,inset:.28}, // B1904: estate.glb
-  Saloon:{half:.9,hinge:-.935,length:1.097,sill:.304,waist:.965,top:1.36,inset:.28}, // B1904: saloon.glb
-  Wagon:{half:.89,hinge:-.87,length:1.067,sill:.288,waist:.955,top:1.34,inset:.28}, // B1904: wagon.glb
   Van:{half:.99,hinge:-1.33,length:1.18,sill:.38,waist:1.2,top:2.02,inset:.1},
   Truck:{half:1.25,hinge:-3.83,length:1.1,sill:1.09,waist:1.69,top:2.45,inset:.05},
   Rig:{half:1.25,hinge:-2.77,length:1.1,sill:1.09,waist:1.69,top:2.72,inset:.05},
@@ -73,17 +67,6 @@ export const doors={
   Tank:{half:.9,hinge:-.4,length:.9,sill:1.3,waist:1.8,top:2.4,inset:.05}, // B1572
   Tractor:{half:.72,hinge:-.05,length:.85,sill:1.2,waist:1.95,top:2.75,inset:.04} // B1563
 }
-// B1884: pemm.glb, laada.glb, aiksamm.glb (one long door a side), aukude.glb, toidujota.glb, tosla.glb
-Object.assign(doors,{
-  Pemm:{half:.887,hinge:-.765,length:.994,sill:.302,waist:.96,top:1.36,inset:.27},
-  Laada:{half:.79,hinge:-.675,length:.888,sill:.386,waist:.965,top:1.365,inset:.16},
-  Aiksamm:{half:.774,hinge:-.632,length:1.244,sill:.27,waist:.95,top:1.43,inset:.22},
-  Aukude:{half:.895,hinge:-.895,length:1.1,sill:.265,waist:.96,top:1.345,inset:.31},
-  Toidujota:{half:.905,hinge:-.845,length:1.05,sill:.3,waist:1.165,top:1.58,inset:.29},
-  Tosla:{half:.885,hinge:-.866,length:1.131,sill:.288,waist:.945,top:1.335,inset:.25},
-  Hiiluks:{half:.912,hinge:-.995,length:1.02,sill:.5,waist:1.28,top:1.69,inset:.27}, // hiiluks.glb, fantoom.glb
-  Fantoom:{half:.935,hinge:-.825,length:1.14,sill:.322,waist:1.068,top:1.47,inset:.29}
-})
 doors.Touring=doors.Hatch
 
 doors.Patrol=doors.Mupo={half:.905,hinge:-.72,length:1.12,sill:.27,waist:.9,top:1.34,inset:.2} // B1820: the police estate

@@ -5,6 +5,7 @@ import {ink,white,box,form} from './prims-art.js'
 import {bodies,wheels,wipers,blenderBody} from './vehicles-art.js'
 import {blender} from './sport-model.js'
 import {wheelSpots as spots} from './tyres.js'
+import {cars} from './car-types.js'
 const pane=0x26384a,red=0xff3638,chrome=0xdce9f6
 // The body, the glasshouse and the roof as rows [height, width, length, middle]; the lamps [x, y, z, width, height] in front
 // and behind; the plastic or bright bar along the ends; the wheels' spokes; the foot and the top of the windscreen.
@@ -28,6 +29,16 @@ const plain={
   Fantoom:{body:[[.2,1.76,5.1,.06],[.46,1.88,5.24,.06],[.95,1.84,5.16,.06],[1.1,1.56,4.9,.1]],glass:[[1.08,1.56,2.8,.52],[1.47,1.2,1.86,.6]],roof:[[1.46,1.22,1.9,.6],[1.56,1.06,1.64,.55]],
     front:[.61,.84,-2.5,.31,.13],rear:[.73,.8,2.64,.15,.28],bar:[.45,1.6,chrome],spokes:5,screen:[[1.165,1.35,0,-.88],[1.5,0,0,-.36]]}
 }
+// B2127: a car of a row alone (car-types.js) gets its stand-in and the place of its wipers from the row's own numbers. These have a
+// hand-built one elsewhere (vehicles-art.js, porsas-art.js, varbola-cars-art.js).
+const elsewhere=new Set(['Car','Sport','Coupe','Crossover','SUV','Estate','Wagon','Saloon'])
+export function plainOf({hull:{size:[w,l],high},wheels:[,,,tyre],top:[belt,g0,r0,r1,g1],lamps:{front:f,rear:b}}){
+  const low=tyre*.3,mid=(g0+g1)/2,over=(r0+r1)/2
+  return {body:[[low,w-.16,l-.44,0],[low+.22,w-.02,l-.22,0],[belt-.17,w-.04,l-.3,.02],[belt-.03,w-.22,l-.66,.05]],
+    glass:[[belt-.05,w-.24,g1-g0,mid],[high-.07,w*.64,r1-r0+.1,over]],roof:[[high-.09,w*.65,r1-r0+.15,over],[high,w*.58,r1-r0-.05,over]],
+    front:[f[0]-.04,f[1],f[2]-.02,.38,.13],rear:[b[0]-.04,b[1],b[2]+.01,.38,.15],bar:[low+.13,w-.26,ink],spokes:5,screen:[[belt+.045,w*.7,0,g0-.02],[high-.075,0,0,r0-.06]]}
+}
+for(const c of cars)if(!plain[c.type]&&!elsewhere.has(c.type))plain[c.type]=plainOf(c)
 export function plainBody(o,type,color,glass=pane,n=-12){
   const q=plain[type]
   form(o,color,q.body,n);form(o,glass,q.glass,n);form(o,color,q.roof,n)

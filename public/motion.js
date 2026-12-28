@@ -1,5 +1,6 @@
 import {leans} from './cycle-rules.js'
 import {banking,bankOfYaw,rollToward,pullOf} from './cycle-lean-rules.js'
+import {table} from './car-types.js'
 import {skids,skid as rear,over,slipAfter,heard,lost} from './cycle-skid-rules.js' // B1997
 // Shared by the game and the multiplayer relay. Distances are in metres.
 // Cars, vans, SUVs and the sports car also carry a simplified driving model:
@@ -20,33 +21,9 @@ export const vehicles={
   Skate:{speed:7,r:.28,length:.2,accel:2.4,wheelbase:.85,label:'Sõida rulaga'},
   Solo:{speed:8.5,r:.28,length:.2,accel:3,wheelbase:.85,label:'Sõida ühe rattaga laual'},
   Moto:{speed:50,r:.42,length:.74,accel:9,wheelbase:1.5,label:'Ride motorbike'},
-  // B954, B1450: a car tops out near 160 km/h, the van at 144 and the sports car near 260, so every one
-  // of them can break the 50, 90 and 110 limits (speeding.js); more power keeps 0-100 km/h near real times.
+  // B954, B1450: the van tops out at 144 km/h, so it too can break the 50, 90 and 110 limits (speeding.js).
   Van:{speed:40,r:1,length:1.41,wheelbase:3,lock:30,mass:2300,power:120,cg:.95,front:.52,grip:.9,drive:'rear',gears:5,brake:9,label:'Drive van'},
-  Car:{speed:45,r:.95,length:1.27,wheelbase:2.7,lock:35,mass:1300,power:105,cg:.55,front:.58,grip:1.05,drive:'front',gears:5,brake:10.5,label:'Drive car'},
-  Sport:{speed:72,r:.95,length:1.3,wheelbase:2.62,lock:34,mass:1350,power:420,cg:.45,front:.47,grip:1.3,rear:1.22,drive:'rear',gears:6,brake:13,spin:true,label:'Sõida Orkaaniga'},
-  // B1459: the rear-engined coupé and the quick tall car of the made-up make Põrsas (porsas-art.js): 250 and 230 km/h.
-  Coupe:{speed:69,r:.95,length:1.28,wheelbase:2.3,lock:35,mass:1480,power:340,cg:.47,front:.43,grip:1.12,rear:1.28,drive:'rear',gears:6,brake:12.6,spin:true,label:'Sõida Põrsaga'},
-  Crossover:{speed:64,r:1,length:1.38,wheelbase:2.76,lock:34,mass:2050,power:265,cg:.7,front:.53,grip:1.02,drive:'all',gears:6,brake:11,offRoad:.75,label:'Sõida Põrsa maasturiga'},
-  SUV:{speed:43.5,r:1,length:1.35,wheelbase:2.86,lock:34,mass:2000,power:150,cg:.8,front:.55,grip:.95,drive:'all',gears:5,brake:9.5,offRoad:.85,label:'Drive SUV'},
-  Estate:{speed:44,r:.95,length:1.4,wheelbase:2.78,lock:34,mass:1500,power:115,cg:.55,front:.57,grip:.95,drive:'front',gears:5,brake:10,label:'Drive estate'},
-  // B1487: Andrus's black mid-90s boxy estate and the silver low sedan of 1998–2005 by the Varbola school court.
-  Wagon:{speed:43,r:.95,length:1.42,wheelbase:2.58,lock:34,mass:1560,power:110,cg:.56,front:.58,grip:.95,drive:'front',gears:5,brake:10,label:'Sõida kombiga'},
-  Saloon:{speed:55,r:.95,length:1.3,wheelbase:2.72,lock:35,mass:1420,power:170,cg:.5,front:.5,grip:1.08,rear:1.2,drive:'rear',gears:5,brake:11.5,spin:true,label:'Sõida sedaaniga'},
-  // B1884: the big rear-driven saloon that slides (228 km/h), the square one of the eighties (139 km/h, soft and slow) and the
-  // moped car: 45 km/h and no more, eight kilowatts for 480 kg, so geared that it still climbs a steep street.
-  Pemm:{speed:64,r:.95,length:1.44,wheelbase:2.84,lock:36,mass:1620,power:225,cg:.5,front:.5,grip:1.04,rear:1.13,drive:'rear',gears:6,brake:11.5,spin:true,label:'Sõida Memmega'},
-  Laada:{speed:39,r:.85,length:1.26,wheelbase:2.42,lock:34,mass:1060,power:55,cg:.58,front:.54,grip:.84,rear:1.1,drive:'rear',gears:5,brake:8.6,label:'Sõida Higuliga'},
-  Aiksamm:{speed:12.5,r:.74,length:.7,wheelbase:1.86,lock:38,mass:480,power:7.5,cg:.55,front:.6,grip:.82,drive:'front',gears:4,brake:7.6,label:'Sõida Aiakäruga'},
-  // B1884, round 2: the long all-wheel-driven estate (220 km/h, holds its line), the hybrid crossover (173 km/h, calm) and the
-  // electric saloon (223 km/h): one gear, and full pull from rest. motor: the speed (m/s) up to which its motor pulls evenly.
-  Aukude:{speed:61,r:.95,length:1.44,wheelbase:2.8,lock:35,mass:1780,power:206,cg:.5,front:.55,grip:1.12,drive:'all',gears:6,brake:12,offRoad:.6,label:'Sõida Õudiga'},
-  Toidujota:{speed:48,r:.98,length:1.34,wheelbase:2.7,lock:35,mass:1700,power:135,cg:.68,front:.57,grip:.97,drive:'all',gears:6,brake:10.2,offRoad:.75,label:'Sõida Raevuga'},
-  Tosla:{speed:62,r:.95,length:1.4,wheelbase:2.84,lock:35,mass:1830,power:235,motor:19.5,cg:.4,front:.48,grip:1.08,drive:'all',gears:1,brake:12,label:'Sõida Tossutaga'},
-  // B1884, round 3: the pickup (158 km/h, slow off the line, hardly minds grass or a slope) and the great limousine (250 km/h:
-  // heavy, strong and soft). The sports car (Sport) is the made-up supercar now and drives as before.
-  Hiiluks:{speed:44,r:1,length:1.49,wheelbase:2.96,lock:35,mass:2080,power:118,cg:.8,front:.55,grip:.92,drive:'all',gears:6,brake:9.3,offRoad:.95,label:'Sõida Hiirelõksuga'},
-  Fantoom:{speed:69.5,r:1,length:1.6,wheelbase:3.3,lock:42,mass:2680,power:415,cg:.62,front:.5,grip:.98,drive:'rear',gears:6,brake:10.8,label:'Sõida Fantoomiga'},
+  ...table(c=>c.drive), // B2127: the cars, car-types.js
   // B1396: lorries, held to 90 km/h, and a bulldozer. A trailer (trucks-rules.js) only follows.
   Truck:{speed:25,r:1.25,length:2.85,wheelbase:5,lock:42,mass:9000,power:210,cg:1.1,front:.42,grip:.82,drive:'rear',gears:6,brake:5,offRoad:.5,label:'Sõida kaubaautoga'},
   Rig:{speed:25,r:1.25,length:1.8,wheelbase:3.8,lock:42,mass:15000,power:330,cg:1.1,front:.4,grip:.8,drive:'rear',gears:6,brake:4.6,offRoad:.45,label:'Sõida rekkaga'},

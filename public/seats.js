@@ -1,5 +1,6 @@
 // Passengers ride along in a car, van, motorbike or scooter that another player drives.
 // The rules are pure so they can be tested without a browser.
+import {table} from './car-types.js'
 import {validKey,makeKey,driverOf,keep} from './seatkeep-rules.js'
 
 // Seats are [x, z] in metres in the vehicle's frame: +x is the right-hand side,
@@ -10,7 +11,6 @@ import {validKey,makeKey,driverOf,keep} from './seatkeep-rules.js'
 // the motorbike and the scooter two.
 // The scooter's pillion stands on the deck behind the rider; everyone else sits.
 export const layouts={
-  Car:{seats:[[.42,-.05],[-.42,.85],[.42,.85]],y:-.18,scale:.8,side:1.5,back:2.75},
   Van:{seats:[[.52,-1.1],[0,-1.1],[.52,-.25]],y:.03,scale:.9,side:1.55,back:2.95},
   Truck:{seats:[[.6,-3.05]],y:.95,scale:.95,side:1.9,back:4.7},
   Rig:{seats:[[.6,-2]],y:1.1,scale:.95,side:1.9,back:3.6},
@@ -27,23 +27,8 @@ export const layouts={
   Skate:{seats:[],y:0,scale:1,side:1,back:1},
   Solo:{seats:[],y:0,scale:1,side:1,back:1},
   Bolt:{seats:[[0,.38]],y:.23,scale:1,side:.9,back:1.1,pose:'Bolt'},
-  // The traffic's car types: SUVs and estates seat four like the car; the low
-  // sports car is a two-seater with one passenger beside the driver.
-  SUV:{seats:[[.44,-.05],[-.44,.85],[.44,.85]],y:.08,scale:.85,side:1.55,back:2.9},
-  Estate:{seats:[[.42,-.05],[-.42,.85],[.42,.85]],y:-.14,scale:.8,side:1.5,back:2.85},
-  Wagon:{seats:[[.42,-.05],[-.42,.85],[.42,.85]],y:-.18,scale:.8,side:1.5,back:2.85},
-  Saloon:{seats:[[.42,-.05],[-.42,.85],[.42,.85]],y:-.18,scale:.8,side:1.48,back:2.75},
-  Pemm:{seats:[[.42,0],[-.42,.85],[.42,.85]],y:-.18,scale:.8,side:1.5,back:2.85}, // B1884
-  Laada:{seats:[[.37,-.02],[-.37,.72],[.37,.72]],y:-.13,scale:.78,side:1.4,back:2.55},
-  Aiksamm:{seats:[[.33,.12]],y:-.1,scale:.78,side:1.35,back:2},
-  Aukude:{seats:[[.42,-.02],[-.42,.85],[.42,.85]],y:-.18,scale:.8,side:1.5,back:2.85},
-  Toidujota:{seats:[[.43,-.12],[-.43,.75],[.43,.75]],y:.02,scale:.83,side:1.52,back:2.8},
-  Tosla:{seats:[[.42,-.12],[-.42,.72],[.42,.72]],y:-.19,scale:.79,side:1.5,back:2.8},
-  Sport:{seats:[[.4,-.02]],y:-.4,scale:.72,side:1.5,back:2.75}, // B1884: the cabin of the wedge sits low and ahead of the engine
-  Hiiluks:{seats:[[.43,-.2],[-.43,.52],[.43,.52]],y:.12,scale:.84,side:1.55,back:3},
-  Fantoom:{seats:[[.44,-.1],[-.44,.8],[.44,.8]],y:-.09,scale:.83,side:1.58,back:3.1},
-  Coupe:{seats:[[.36,.14]],y:-.27,scale:.75,side:1.5,back:2.75},
-  Crossover:{seats:[[.44,-.05],[-.44,.85],[.44,.85]],y:-.04,scale:.83,side:1.55,back:2.95}
+  // B2127: the cars, car-types.js: they seat four with the driver, a low sports car two.
+  ...table(c=>c.seats)
 }
 export const capacity=type=>typeof type==='string'&&Object.hasOwn(layouts,type)?layouts[type].seats.length:0 // B1363: the type may come from the wire
 // Nobody boards a vehicle that moves faster than a walk, in metres per second.
