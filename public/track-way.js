@@ -10,7 +10,7 @@ import {toWorld} from './props-rules.js'
 import {distance} from './shapes.js'
 import {stub} from './loco-stub.js'
 
-const none=[],known=new WeakMap(),LEVEL=2.5 // metres up or down between a track and a street that passes over or under it
+const none=[],known=new WeakMap(),OVER=2.5,UNDER=6.5 // metres a street passes over a track, and one under it, where a lamp's head stays below its cars
 const fresh=(q,t)=>q&&q.trams===t.trams&&q.driven===t.driven
 // The strips of a tile's tracks, once; the tile's build does it in steps beforehand (city.js).
 export function* prepareTracks(t){
@@ -35,7 +35,8 @@ export function trackAt(t,x,z,r=.1,y){
   let at=y
   return nearest(way,x,z,r,({kind})=>{
     at??=t.height?t.height(x,z):terrain(t,x,z)
-    return Math.abs((kind==='tram'?tramHeight(t,x,z):railHeight(t,x,z)??terrain(t,x,z))-at)<LEVEL
+    const up=(kind==='tram'?tramHeight(t,x,z):railHeight(t,x,z)??terrain(t,x,z))-at
+    return up>-OVER&&up<UNDER
   })
 }
 export const onTrack=(t,x,z,r,y)=>!!trackAt(t,x,z,r,y)
