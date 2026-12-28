@@ -11,7 +11,7 @@ import {kept} from './clearings.js'
 import {onYard} from './fuel-yard-rules.js'
 import {covered} from './balta.js'
 import {waterbed} from './sea.js'
-import {inside,distance,anyAt} from './shapes.js'
+import {inside,nearer,anyAt} from './shapes.js'
 import {within} from './roadway.js'
 import {parkingHouses} from './parking-house.js'
 import {layDepots} from './depot-yard.js' // B1790
@@ -35,7 +35,7 @@ export function* carParks(t){
   const built=(x,z)=>Math.hypot(x,z)<40&&grounds(...along(x,z))||kept(t,x,z)&&!onLandmark(t.marks||[],x,z)
   t.lots=[];t.lotTrees=[]
   // B2009: in an open car park a car stands under the storeys (parkHouse), clear of the posts.
-  const walled=(x,z,r)=>t.solids.some(b=>!b.parkHouse&&inside(b,x,z,r))
+  const walled=(x,z,r)=>solidsBy(t.solids,x,z).some(b=>!b.parkHouse&&inside(b,x,z,r))
   // A feature with a yard of its own there has laid its ground already.
   const rings=outlines(t.parking,t.x,t.z).filter(ring=>!built(...middle(ring))),ways=[...t.ways,...t.reach||[]]
   for(const ring of rings)t.lots.push({ring})
@@ -73,7 +73,7 @@ export function* carParks(t){
   // Where a path, a street, a house or a feature's ground lies there is no strip and no kerb. Asked before the places
   // keep the verges off themselves (t.keep), which kept() also reads.
   const open=(x,z,r=.6)=>!built(x,z)&&!covered(x,z,.5)&&!waterbed(t,x,z)&&!anyAt(solidsBy(t.solids,x,z),x,z,.3)&&
-    !waysBy(ways,x,z).some(w=>distance(w.line,x,z,w.width/2+r)<w.width/2+r)
+    !waysBy(ways,x,z).some(w=>nearer(w.line,x,z,w.width/2+r))
   for(const s of strips){yield;const blocks=island(t,s,open);if(blocks.length)t.lots.push({blocks})}
   for(const ring of rings){
     yield

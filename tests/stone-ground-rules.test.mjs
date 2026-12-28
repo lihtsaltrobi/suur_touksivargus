@@ -101,6 +101,6 @@ test('B1276 the stone lies in the old towns only, and the game asks the map it i
   assert.equal(oldTownAt(['','Rakvere','Vanalinna linnaosa'],0,1e6)?.stone,undefined)
   assert.match(read('surface.js'),/stoneAt\(t\?\.stone,x,z\)\?'sett'/)
   assert.match(read('rides.js'),/onRoad\(p\.x,p\.z\)\|\|stony/)
-  assert.match(read('verges.js'),/stoneAt\(t\.stone,x,z\)\|\|used/)
+  assert.match(read('verges.js'),/stoneAt\(t\.stone,x,z\)\|\|standing\(/)
   assert.equal(stoneAt(null,0,0),false);assert.equal(stoneAt(undefined,0,0),false)
 })

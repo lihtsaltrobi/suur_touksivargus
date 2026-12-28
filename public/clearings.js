@@ -2,7 +2,7 @@
 import {covered} from './balta.js'
 import {waterbed} from './sea.js'
 import {covers as onLandmark} from './landmark-rules.js'
-import {distance,anyAt} from './shapes.js'
+import {nearer,anyAt} from './shapes.js'
 import {among} from './roadway.js'
 import {solidsBy,waysBy} from './squares-rules.js'
 
@@ -22,5 +22,5 @@ export function clearVerge(t,x,z){
   return Math.max(Math.abs(x-t.x),Math.abs(z-t.z))<148 && Math.hypot(x,z)>31 && !covered(x,z,1.35) &&
     !anyAt(solidsBy(t.solids,x,z),x,z,1.35) &&
     !t.rides.some(v=>Math.hypot(v.x-x,v.z-z)<1.8) && !kept(t,x,z) && !waterbed(t,x,z) &&
-    !waysBy(t.ways,x,z).some(w=>{const r=w.width/2+(w.width>=6?2:0)+1.35;return distance(w.line,x,z,r)<r})
+    !waysBy(t.ways,x,z).some(w=>nearer(w.line,x,z,w.width/2+(w.width>=6?2:0)+1.35))
 }

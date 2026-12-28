@@ -15,12 +15,20 @@ import {waterbed} from './sea.js'
 import {covered} from './balta.js'
 import {kept} from './clearings.js'
 import {place,shaft,modelled} from './street-model.js' // B1825
-import {anyAt,anyNear} from './shapes.js'
+import {anyAt,anyNear,frameOf,nearer} from './shapes.js'
 import {late} from './build-steps.js'
 
 // B1716: a post whose spot is taken moves to the nearest free one (lampTries) instead of being left out, and the named
 // streets inside the towns have them: those of the noise maps' cities (way.noise) and where houses stand close.
 const close=(b,x,z,r=16)=>b.line?x>b.minX-r&&x<b.maxX+r&&z>b.minZ-r&&z<b.maxZ+r:Math.hypot(b.x-x,b.z-z)<b.w+b.d+r
+// B1982: what may matter to any of a way's posts, by the box round them: each post looked at every street and house of the tile.
+function round(posts,ways,solids,reach){
+  let a=Infinity,b=-Infinity,c=Infinity,d=-Infinity
+  for(const {x,z} of posts){if(x<a)a=x;if(x>b)b=x;if(z<c)c=z;if(z>d)d=z}
+  const by=(x0,x1,z0,z1,r)=>x0-r<=b&&x1+r>=a&&z0-r<=d&&z1+r>=c
+  return {ways:ways.filter(w=>{const f=frameOf(w.line);return by(f[0],f[1],f[2],f[3],reach)}),
+    solids:solids.filter(o=>o.line?by(o.minX,o.maxX,o.minZ,o.maxZ,16):by(o.x,o.x,o.z,o.z,o.w+o.d+16))}
+}
 const apart=15 // metres between two lamps at least, the verges' ones too
 const apartPark=20 // and a path's from any other: a pavement by a lit street needs none of its own
 // The lamp of a path: a slim post 3.9 m high with its lantern on top, a cap over the lit glass.
@@ -46,7 +54,7 @@ export function* roadLamps(t,inside,distance){
     if(late())yield
     const posts=lampPosts(way,lampEvery,true).filter(l=>own(l.x,l.z))
     if(!posts.length)continue
-    const long=lengthOf(way.line)
+    const long=lengthOf(way.line),about=round(posts,t.ways,t.solids,23)
     // Off every other carriageway and pavement, track, house, deck and thing. tight: on the edge of a pavement that runs
     // along the street, still clear of its middle, where people walk, or close by a cycle track, off it.
     const free=({x,z,a},near,walls,tight)=>{
@@ -61,9 +69,9 @@ export function* roadLamps(t,inside,distance){
     const beside=(w,x,z,a)=>{const u=Math.cos(a)*3,v=-Math.sin(a)*3;return distance(w.line,x+u,z+v,2)<2&&distance(w.line,x-u,z-v,2)<2}
     for(const due of posts){
       yield
-      const near=t.ways.filter(w=>w!==way&&w.width>=2&&distance(w.line,due.x,due.z,23)<23)
+      const near=about.ways.filter(w=>w!==way&&w.width>=2&&nearer(w.line,due.x,due.z,23))
       if(late())yield
-      const walls=t.solids.filter(b=>close(b,due.x,due.z))
+      const walls=about.solids.filter(b=>close(b,due.x,due.z))
       let spot=null
       for(const side of [due.side,-due.side]){ // the other kerb, a divided street's middle strip too, when all of its own is taken
         if(side!==due.side)yield
@@ -92,10 +100,10 @@ export function* roadLamps(t,inside,distance){
     const posts=pathLamps(way).filter(l=>own(l.x,l.z))
     if(!posts.length)continue
     yield
-    const long=lengthOf(way.line)
+    const long=lengthOf(way.line),about=round(posts,t.ways,t.solids,14)
     for(const due of posts){
       if(late())yield
-      const near=t.ways.filter(w=>w!==way&&w.width>=1.5&&distance(w.line,due.x,due.z,14)<14),walls=t.solids.filter(b=>close(b,due.x,due.z))
+      const near=about.ways.filter(w=>w!==way&&w.width>=1.5&&nearer(w.line,due.x,due.z,14)),walls=about.solids.filter(b=>close(b,due.x,due.z))
       let spot=null
       for(const on of [0,3,-3,6,-6]){
         if(late())yield
@@ -103,7 +111,7 @@ export function* roadLamps(t,inside,distance){
           const d=due.along+on,l=d>2&&d<long-2?lampAt(way,d,side,.55):null
           if(!l||!own(l.x,l.z)||Math.hypot(l.x,l.z)<31)continue
           const {x,z}=l
-          if(near.some(w=>{const gap=w.width/2+(w.width>=5?1.2:.4);return distance(w.line,x,z,gap)<gap})||anyAt(walls,x,z,.5)||anyNear(tracks,x,z,3)
+          if(near.some(w=>{return nearer(w.line,x,z,w.width/2+(w.width>=5?1.2:.4))})||anyAt(walls,x,z,.5)||anyNear(tracks,x,z,3)
             ||grades&&underDeck(grades,x,z,1.5)||t.lamps.some(q=>Math.hypot(q[0]-x,q[2]-z)<apartPark)||t.things?.some(q=>Math.hypot(q.x-x,q.z-z)<1.2)||t.rides.some(v=>Math.hypot(v.x-x,v.z-z)<1.5)
             ||waterbed(t,x,z)||covered(x,z,1)||kept(t,x,z))continue
           spot=l;break

@@ -26,8 +26,8 @@ import {tagsOf,groundSpots,wallSpots,postSpots,wallsOf,wallKind,windowed,SILL,pl
 import {paintDecals,decalsPainting} from './decal-art.js'
 import {paper,brief} from './paper.js'
 import {hanger} from './hung.js'
-import {anyAt} from './shapes.js'
-import {solidsBy,waysBy} from './squares-rules.js'
+import {anyAt,nearer,anyNear} from './shapes.js'
+import {solidsBy,waysBy,ROUND} from './squares-rules.js'
 
 let atlas=null
 const materials={}
@@ -173,11 +173,11 @@ export function* decals(t,distance,inside){
   }
   const houses=t.solids.filter(b=>b.line),zebras=kerbs(t).zebras||[],decks=t.grid&&t.grades?.length?t.grades:null
   const carriageways=t.ways.filter(w=>w.width>=3),marked=t.ways.filter(w=>w.width>=6)
-  const on=(list,x,z,r)=>waysBy(list,x,z).some(w=>distance(w.line,x,z,w.width/2+r)<w.width/2+r)
+  const on=(list,x,z,r)=>waysBy(list,x,z).some(w=>nearer(w.line,x,z,w.width/2+r))
   const world={
     tags,
-    house:(x,z,r)=>anyAt(houses,x,z,r)||t.solids.some(b=>!b.line&&b.h>(b.base??-Infinity)&&inside(b,x,z,r*.5)),
-    street:(x,z,r)=>on(carriageways,x,z,r)||(t.rails||[]).some(l=>distance(l,x,z,2)<2)||(t.trams||[]).some(l=>distance(l,x,z,2)<2),
+    house:(x,z,r)=>anyAt(r<ROUND?solidsBy(houses,x,z):houses,x,z,r)||(r<ROUND?solidsBy(t.solids,x,z):t.solids).some(b=>!b.line&&b.h>(b.base??-Infinity)&&inside(b,x,z,r*.5)),
+    street:(x,z,r)=>on(carriageways,x,z,r)||anyNear(t.rails||[],x,z,2)||anyNear(t.trams||[],x,z,2),
     marked:(x,z,r)=>on(marked,x,z,r),
     zebra:(x,z,r)=>zebras.some(q=>Math.hypot(q.p[0]-x,q.p[1]-z)<r+q.way.width/2),
     water:(x,z)=>waterbed(t,x,z),
@@ -218,7 +218,7 @@ export function* decals(t,distance,inside){
     if(late())yield
     const len=Math.hypot(w.x1-w.x0,w.z1-w.z0),dx=(w.x1-w.x0)/len,dz=(w.z1-w.z0)/len
     // Only where a lane or a drive passes in front: the ground round a box in the grass stays clean.
-    const lane=(x,z)=>t.ways.some(v=>distance(v.line,x,z,v.width/2+5)<v.width/2+5)
+    const lane=(x,z)=>waysBy(t.ways,x,z).some(v=>nearer(v.line,x,z,v.width/2+5))
     if(w.kind==='garage')for(let d=1.5;d<len-1;d+=3){const x=w.x0+dx*d,z=w.z0+dz*d;if(lane(x+w.nx*1.6,z+w.nz*1.6))src.garages.push({x,z,nx:w.nx,nz:w.nz})}
     if(w.kind==='industrial')for(let d=4;d<len-2;d+=8){const x=w.x0+dx*d,z=w.z0+dz*d;if(lane(x+w.nx*1.3,z+w.nz*1.3))src.works.push({x,z,nx:w.nx,nz:w.nz})}
   }
@@ -226,7 +226,7 @@ export function* decals(t,distance,inside){
   for(const b of houses){
     if(!apartments.has(b.kind)||!b.face)continue
     if(late())yield
-    for(const w of wallsOf(b.line,{base:0,top:1,kind:'yard',inside:(x,z)=>anyAt(houses,x,z,0)})){
+    for(const w of wallsOf(b.line,{base:0,top:1,kind:'yard',inside:(x,z)=>anyAt(solidsBy(houses,x,z),x,z,0)})){
       const len=Math.hypot(w.x1-w.x0,w.z1-w.z0)
       if(len<18)continue
       const x=(w.x0+w.x1)/2+w.nx*6,z=(w.z0+w.z1)/2+w.nz*6

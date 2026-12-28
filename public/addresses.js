@@ -7,7 +7,7 @@ import {walkWidth} from './kerb-rules.js'
 import {POST,PICTURE,pack,keyOf,sizeOf,junctionsOf,unnamed,cornersOf,boardsAt,byCrossing} from './street-name-rules.js'
 import {paper,brief,sending} from './paper.js'
 import {hanger} from './hung.js'
-import {anyAt} from './shapes.js'
+import {anyAt,anyNear} from './shapes.js'
 import {waysBy} from './squares-rules.js'
 
 // The small map's label widths: measuring them was most of the time its names took.
@@ -52,13 +52,13 @@ export function mapNames(c,tiles,X,Y,large){
 // walk(way): how far past a carriageway's edge its pavement runs: with it the post stands behind the pavement (B1771).
 export function safePost(t,x,z,inside,distance,walk=null,verge=2.25){
   if(Math.abs(x-t.x)>145||Math.abs(z-t.z)>145||Math.hypot(x,z)<35)return false
-  if(anyAt(t.solids,x,z,1.3)||t.rails.some(line=>distance(line,x,z)<3))return false
+  if(anyAt(t.solids,x,z,1.3)||anyNear(t.rails,x,z,3))return false
   let curb=false
   for(const way of t.ways){
     const {line,width}=way
     if(width<3)continue
-    const clearance=distance(line,x,z)-width/2
     const past=walk?walk(way):0
+    const clearance=distance(line,x,z,width/2+past+Math.max(1.05,verge)+.01)-width/2 // B1982: of one further off no more is asked
     if(clearance<1.05+past)return false
     if(clearance<=verge+past)curb=true
   }

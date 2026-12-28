@@ -14,8 +14,8 @@ import {spaced} from './street-bins-rules.js'
 import {places as placesOf} from './car-parks-rules.js'
 import {sidesOf,fronts} from './facade-details.js'
 import {late} from './build-steps.js'
-import {nearestEdge} from './shapes.js'
-import {waysBy} from './squares-rules.js'
+import {nearestEdge,nearer} from './shapes.js'
+import {solidsBy,waysBy,ROUND} from './squares-rules.js'
 import {place} from './street-model.js'
 import {CABINET,SUBSTATION,SERVED,PAINTS,alongLine,cabinetAt,roomFor,yardSpots,hash,farOf} from './utility-rules.js'
 
@@ -39,7 +39,7 @@ export function busyOf(t,inside){
   }
   const kept=(x,z,r)=>{const l=t.keep||[];for(let i=0;i<l.length;i++){const q=l[i];if(Math.hypot(q[0]-x,q[1]-z)<q[2]+r)return true}return false}
   const slab=(x,z,r)=>{const l=t.props||[];for(let i=0;i<l.length;i++){const b=l[i];if(Math.abs(b.x-x)<8&&Math.abs(b.z-z)<8&&inBox(b,x,z,r))return true}return false}
-  const solid=(x,z,r)=>{const l=t.solids;for(let i=0;i<l.length;i++){const b=l[i];if(b.line?inside(b,x,z,r+.2):inBox(b,x,z,r))return true}return false}
+  const solid=(x,z,r)=>{const l=r+.2<ROUND?solidsBy(t.solids,x,z):t.solids;for(let i=0;i<l.length;i++){const b=l[i];if(b.line?inside(b,x,z,r+.2):inBox(b,x,z,r))return true}return false}
   // Only a ring whose box the spot reaches can hold it.
   const boxes=lots.map(l=>{let a=Infinity,b=-Infinity,c=Infinity,d=-Infinity;for(const [x,z] of l){a=Math.min(a,x);b=Math.max(b,x);c=Math.min(c,z);d=Math.max(d,z)}return [a,b,c,d]})
   const lot=(x,z,r)=>{
@@ -72,7 +72,7 @@ export function* streetUtilities(t,inside,distance){
       if(!own(q.x,q.z)||!(edges(way,p.at)&(s>0?8:4))||shared.under(q.x,q.z,null,-.3))continue
       if(crossings.some(c=>Math.hypot(c.p[0]-q.x,c.p[1]-q.z)<c.way.width/2+6))continue
       // Off a corner: no other street within a few metres (the sight lines at a junction).
-      if(t.ways.some(w=>w!==way&&w.width>=3&&distance(w.line,q.x,q.z)<w.width/2+3))continue
+      if(waysBy(t.ways,q.x,q.z).some(w=>w!==way&&w.width>=3&&nearer(w.line,q.x,q.z,w.width/2+3)))continue
       if(busy(q.x,q.z,Math.max(q.w,q.d)/2+.3))continue
       found.push(q)
     }

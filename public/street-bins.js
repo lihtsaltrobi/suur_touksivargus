@@ -11,6 +11,7 @@ import {kerbs} from './streets.js'
 import {edges} from './road-joins.js'
 import {labelsAt} from './areas.js'
 import {late} from './build-steps.js'
+import {solidsBy} from './squares-rules.js'
 import {waterbed} from './sea.js'
 import {flareAt,halfAt} from './street-edge-rules.js' // B1745
 import {place} from './street-model.js' // B1825
@@ -25,7 +26,7 @@ export function* streetBins(t,inside){
   const things=t.things||[]
   const busy=(x,z,r)=>things.some(q=>Math.hypot(q.x-x,q.z-z)<r+.6)||(t.props||[]).some(b=>Math.abs(b.x-x)<6&&Math.abs(b.z-z)<6&&inBox(b,x,z,r))||
     (t.keep||[]).some(([u,v,k])=>Math.hypot(u-x,v-z)<k)||(t.rides||[]).some(v=>Math.hypot(v.x-x,v.z-z)<1.5)||
-    t.solids.some(b=>b.line?inside(b,x,z,r+.2):inBox(b,x,z,r))||waterbed(t,x,z)||(t.schools||[]).some(d=>Math.hypot(d.x-x,d.z-z)<3)
+    solidsBy(t.solids,x,z).some(b=>b.line?inside(b,x,z,r+.2):inBox(b,x,z,r))||waterbed(t,x,z)||(t.schools||[]).some(d=>Math.hypot(d.x-x,d.z-z)<3)
   // On a pavement of that street, off every carriageway, and off a crossing's dropped kerb.
   const onCrossing=(x,z,r)=>crossings.some(c=>{const u=x-c.p[0],v=z-c.p[1],a=Math.abs(u*c.dir[0]+v*c.dir[1]),s=Math.abs(u*c.dir[1]-v*c.dir[0]);return a<Math.abs(c.far-c.near)/2+.3+r&&s<c.way.width/2+4})
   const paved=(f,x,z)=>{const g=frameOf([f.way],x,z,40);return !!g&&g.e>0&&!shared.under(x,z,null,-.3)&&!!(edges(f.way,alongOf(f.way,g))&(g.side>0?8:4))}

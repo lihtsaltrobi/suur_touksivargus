@@ -100,12 +100,12 @@ export function* litter(t){
   // The trees within 14 m of a point of the kerb, from a grid of 14 m squares.
   const grid=new Map(),key=(i,j)=>i*1e6+j
   for(const q of trees){if(!sheds(q[3]))continue;const k=key(Math.floor(q[0]/14),Math.floor(q[1]/14));(grid.get(k)||grid.set(k,[]).get(k)).push(q)}
+  // B1982: those of a square and the eight round it in one list, made when it is first asked for.
+  const about=new Map(),around=(i,j)=>{const l=[];for(let a=i-1;a<=i+1;a++)for(let b=j-1;b<=j+1;b++){const q=grid.get(key(a,b));if(q)l.push(...q)}return l}
   const near=(x,z)=>{
-    let n=0;const i=Math.floor(x/14),j=Math.floor(z/14)
-    for(let a=i-1;a<=i+1;a++)for(let b=j-1;b<=j+1;b++){
-      const l=grid.get(key(a,b))
-      if(l)for(let k=0;k<l.length;k++){const dx=l[k][0]-x,dz=l[k][1]-z;if(dx*dx+dz*dz<196)n++}
-    }
+    const i=Math.floor(x/14),j=Math.floor(z/14),k=key(i,j);let l=about.get(k),n=0
+    if(!l)about.set(k,l=around(i,j))
+    for(let k=0;k<l.length;k++){const dx=l[k][0]-x,dz=l[k][1]-z;if(dx*dx+dz*dz<196)n++}
     return n
   }
   const carriageways=(t.ways||[]).filter(w=>w.width>=3&&!w.bridge&&w.line?.length>1),k=kerbs(t)

@@ -6,6 +6,7 @@
 import {parties} from './parody-names.js'
 import {phaseOf,local,platforms} from './election-rules.js'
 import {tagsOf} from './ads-rules.js'
+import {solidsBy} from './squares-rules.js'
 export {tagsOf}
 
 // The small parties never stand in the game's election; they are only loud on the walls.
@@ -218,10 +219,11 @@ export function* wallSteps(t,inside,distance,shops=[],most=8){
         if(inside(b,px+nx*.6,pz+nz*.6,0))continue
         const ox=px+nx*.6,oz=pz+nz*.6
         if(Math.max(Math.abs(px-t.x),Math.abs(pz-t.z))>=148)continue
-        if(t.solids.some(o=>o!==b&&inside(o,ox,oz,.3)))continue
+        if(solidsBy(t.solids,ox,oz).some(o=>o!==b&&inside(o,ox,oz,.3)))continue
         // A street 1.5 to 16 m in front of the wall, and the wall turned to it.
-        let best=Infinity,road=null
-        for(const s of streets){const d=distance(s.line,ox,oz)-s.width/2;if(d<best){best=d;road=s}}
+        // B1982: none further off than that is measured.
+        let best=16.001,road=null
+        for(const s of streets){const d=distance(s.line,ox,oz,best+s.width/2)-s.width/2;if(d<best){best=d;road=s}}
         if(!road||best<1.5||best>16)continue
         if(distance(road.line,px+nx*5,pz+nz*5)-road.width/2>best-3)continue
         if(plates.some(p=>Math.hypot(p.x-px,p.z-pz)<(p.w||1)/2+w/2+.4))continue
