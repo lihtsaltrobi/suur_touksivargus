@@ -2,18 +2,23 @@
 // One run a party, in party.run. The server has the only word: who takes part and where, the step, the clocks, who lies and
 // who is helped up, the result. Everything is judged by its own copy of the players; a page only asks. A place counts only
 // for somebody who can have come there: a jump costs the time the way would have taken (track), whoever granted it.
+// B2012: the companions (minds.mjs) and the opponents (public/mission-foes.js) move by it too, over the ground of
+// mind-ground.mjs; cast() is what the pages hear of them each round.
 // On disk is the step a run is at (pack), never its inside: after a restart that step begins again at its checkpoint.
 import {randomBytes} from 'node:crypto'
-import {M,cpOf,nextPart,offWay} from '../public/mission-rules.js'
+import {M,cpOf,nextPart,offWay,bandOf} from '../public/mission-rules.js'
 import {kinds} from '../public/mission-steps.js'
 import {gap,onFoot} from '../public/crew-job-common.js'
 import {missionOf as known} from '../public/missions.js'
 import * as film from './mission-film.mjs' // B2013
+import {minds,note} from './minds.mjs'
+import {openGround,refill} from './mind-ground.mjs'
 
 const near0=(q,o,r)=>q.room==='city'&&gap(q,o)<=r
 // keep(uid, id, {step, seen, chose}, now): a player's own checkpoint; times(uid, id): how often they did a mission;
 // helpBy(uid): the factor on the time to help somebody up (a perk, later).
-export function missionEngine({missionOf=known,keep=()=>{},batch=fn=>fn(),helpBy=()=>1}={}){
+export function missionEngine({missionOf=known,keep=()=>{},batch=fn=>fn(),helpBy=()=>1,ground=openGround()}={}){
+  const band=minds()
   const defOf=run=>missionOf(run.id),partOf=run=>defOf(run).steps[run.i].do[run.k],kindOf=run=>kinds[partOf(run).kind]
   const rec=(run,uid,m)=>{let r=run.who.get(uid);if(!r)run.who.set(uid,r={uid,m,in:false,seen:new Set(),conn:0,x:0,z:0,t:0,bank:2,late:0,down:0,upAt:0,help:null,hop:null,hopAt:0,from:null});r.m=m;return r}
   // Where the work is: what decides who is at the mission.
@@ -49,10 +54,17 @@ export function missionEngine({missionOf=known,keep=()=>{},batch=fn=>fn(),helpBy
   const team=(party,run,peers,now)=>{const out=[];for(const r of run.who.values())if(r.in){const p=peers.get(r.uid);if(p&&party.members.has(r.uid))out.push(seen(run,r,p,now))}return out}
   function begin(run,now,list){
     // B2013: the step's scene first; the step begins when it is over (tick).
-    if(film.open(run,defOf(run),(list.length?list.filter(q=>q.near||q.r.down):[...run.who.values()].filter(r=>r.in).map(r=>({m:r.m}))).map(q=>q.m),now)){run.s=null;run.rev++;return}
+    if(film.open(run,defOf(run),(list.length?list.filter(q=>q.near||q.r.down):[...run.who.values()].filter(r=>r.in).map(r=>({m:r.m}))).map(q=>q.m),now)){run.s=null;run.key=(run.key||0)+1;band.still(run);run.rev++;return}
     film.speak(run,defOf(run),now)
     run.players=Math.max(1,Math.min(6,list.filter(q=>q.near).length||run.players||1))
-    const d=partOf(run);run.s=kinds[d.kind].begin(d,{players:run.players,now});run.rev++
+    run.s=opened(run,now);run.rev++
+  }
+  // The part that is on, from its beginning.
+  function opened(run,now){
+    const d=partOf(run)
+    run.ground??=ground(defOf(run).solid);run.since=now;run.key=(run.key||0)+1
+    if(!run.k||run.try!==run.lifted){run.lifted=run.try;band.fresh(run)}
+    return kinds[d.kind].begin(d,{players:run.players,now,ground:run.ground})
   }
   // r is on their feet again: where they lie, or at the checkpoint.
   function raise(run,r,p,hp,now,to){
@@ -171,10 +183,18 @@ export function missionEngine({missionOf=known,keep=()=>{},batch=fn=>fn(),helpBy
         const back=[...run.who.values()].filter(r=>r.in&&peers.has(r.uid))
         if(!back.length)return out
         for(const r of back)track0(r,peers.get(r.uid),now)
-        run.players=back.length;run.lone=now
-        const d=partOf(run);run.s=kinds[d.kind].begin(d,{players:run.players,now});run.rev++
+        run.players=back.length;run.lone=now;run.s=opened(run,now);run.rev++
       }
       const def=defOf(run),cp=cpOf(def,run.i),list=team(party,run,peers,now)
+      // The characters: what they may use, whom they are with (the one who began, else whoever is there), who could see them.
+      const env={now,dt,ground:run.ground,say:(id,text)=>out.push({say:[id,text]})}
+      const lead=(q=>q&&peers.get(q.uid))(list.find(q=>q.m===run.lead)||list.find(q=>q.near)||list[0])||null
+      const eyes=list.map(q=>peers.get(q.uid)).filter(Boolean),ctx={run,now,dt,env,eyes,lead,peers,list,kind:kindOf(run),s:run.s,d:partOf(run)}
+      if(bandOf(def).length&&lead){
+        for(const p of eyes)note(band.trailOf(p),p)
+        band.band(run,def,ctx);if(band.tick(ctx))run.rev++
+      }
+      const ai=band.seen(run)
       if(list.some(q=>q.near||q.r.down))run.lone=now
       if(now-run.lone>M.gone||now-run.start>M.long){
         batch(()=>{for(const r of run.who.values())if(r.seen.size)keep(r.uid,run.id,own(run,r),now)})
@@ -188,14 +208,14 @@ export function missionEngine({missionOf=known,keep=()=>{},batch=fn=>fn(),helpBy
           continue
         }
         if(r.help){
-          const h=list.find(o=>o.m===r.help.by)
+          const h=list.find(o=>o.m===r.help.by)||ai.find(o=>o.m===r.help.by)
           if(!h?.up||!onFoot(h)||gap(h,r)>M.arm+M.slack){r.help=null;run.rev++}
-          else if(now-r.help.at>=M.help*helpBy(h.uid)){out.push(raise(run,r,p,M.hp.help,now));continue}
+          else if(now-r.help.at>=M.help*(h.ai?1:helpBy(h.uid))){out.push(raise(run,r,p,M.hp.help,now));continue}
         }
         if(!run.again&&!r.help&&now-r.down>=M.down)out.push(raise(run,r,p,M.hp.back,now,cp))
       }
       const here=list.filter(q=>q.near||q.r.down)
-      if(!run.again&&here.length&&here.every(q=>q.r.down)){run.again=now+M.lie;run.rev++}
+      if(!run.again&&here.length&&here.every(q=>q.r.down)&&!here.some(q=>q.r.help||band.helper(run,q))){run.again=now+M.lie;run.rev++}
       if(run.again){
         if(now<run.again)return out
         run.again=0;run.try++
@@ -203,8 +223,8 @@ export function missionEngine({missionOf=known,keep=()=>{},batch=fn=>fn(),helpBy
         ;[,run.k]=nextPart(def,run.i,0,run.chose);begin(run,now,here.map(q=>({...q,near:true})))
         return out
       }
-      const d=partOf(run),t=kindOf(run).tick(run.s,d,list,now,dt)||{}
-      for(const s of t.shots||[])out.push({shot:{i:s.i,dmg:s.dmg,to:list.find(q=>q.m===s.to)?.id}})
+      const d=partOf(run),t=kindOf(run).tick(run.s,d,[...list,...ai],now,dt,env)||{}
+      for(const s of t.shots||[])out.push({shot:{i:s.i,dmg:s.dmg,...s.how&&{how:s.how},to:list.find(q=>q.m===s.to)?.id}})
       if(t.news)run.rev++
       if(!t.done)return out
       if(t.pick)run.chose[d.id]=t.pick
@@ -227,6 +247,23 @@ export function missionEngine({missionOf=known,keep=()=>{},batch=fn=>fn(),helpBy
     filming(party,uid){const run=party?.run,r=run?.film&&run.who.get(uid);return !!r?.in&&run.film.who.includes(r.m)},
     // How many steps the mission had as it was played.
     of:run=>defOf(run).steps.filter(s=>!s.when||s.when(run.chose)).length,
+    // B2012: where everybody is that is not a player, for the pages: only the rows that changed, all of them every two seconds.
+    cast(party,now){
+      const run=party.run
+      if(!run||run.result||!run.s&&!run.film)return null
+      const rows=[...band.cast(run),...run.s&&kindOf(run).cast?.(run.s,partOf(run))||[]] // a scene: the companions alone, standing
+      if(!rows.length&&!run.told?.size)return null
+      if(run.toldKey!==run.key){run.toldKey=run.key;run.round=0}
+      const all=run.round++%8===0,was=run.told||new Map(),next=new Map(),c=[]
+      for(const l of rows){const t=JSON.stringify(l);next.set(l[0],t);if(all||was.get(l[0])!==t)c.push(l)}
+      run.told=next
+      return !c.length&&!all?null:{k:run.run+'/'+run.key,t:now,c,...all&&{all:1}}
+    },
+    // Whom to send it to: who takes part.
+    inside:party=>[...party.run?.who.values()||[]].filter(r=>r.in).map(r=>r.uid),
+    // Every step of a player, for the companions' way (server/msg/position.mjs).
+    stepped:p=>band.stepped(p),
+    refill,
     // What the pages of the party hear.
     view(party,now=party.run?.t){
       const run=party.run
@@ -254,7 +291,8 @@ export function missionEngine({missionOf=known,keep=()=>{},batch=fn=>fn(),helpBy
       if(!run||run.result)return
       if(o.free!==undefined)run.free=o.free===true
       if(Number.isInteger(o.step)){const at=nextPart(defOf(run),o.step,0,run.chose);if(at){[run.i,run.k]=at;run.film=null;run.filmed=-1;begin(run,now,team(party,run,peers,now))}}
-      if(o.clear===true&&run.s?.hp)run.s.hp=run.s.hp.map(()=>0)
+      if(o.clear===true&&run.s?.hp?.length)run.s.hp=run.s.hp.map(()=>0)
+      if(Number.isInteger(o.part)&&defOf(run).steps[run.i].do[o.part]){run.k=o.part;run.film=null;begin(run,now,team(party,run,peers,now))}
     }
   }
   const track0=(r,p,now)=>Object.assign(r,{conn:p.id,x:p.room==='city'?p.x:r.x,z:p.room==='city'?p.z:r.z,t:now,bank:0,late:0})

@@ -5,17 +5,26 @@
 //        [--step 2]   begins at a later step, to look at that one only
 //        [--skip]     everybody skips the shared scenes (B2013); else they are watched to the end, and it is said how far apart the pages are
 //        [--renderer webgpu|webgl]
+// B2012: it also says how far apart the pages draw the same characters, how often one of them stood inside something solid that
+// only the pages know (G.walls), and where: such a thing belongs in the mission's `solid`.
 // The server: DEBUG=1 GRAFFITI_DB=:memory: APARTMENT_DB=:memory:. --phone: the first page is a 390x844 touch screen.
 import {parseArgs} from 'node:util'
 import {mkdirSync} from 'node:fs'
 import {launch,open} from './shots.mjs'
-import {next} from './mission-bot.mjs'
+import {gunzipSync} from 'node:zlib'
+import {next,router} from './mission-bot.mjs'
+import {groundKeeper,refill} from '../server/mind-ground.mjs'
+import {archiveBlocks,archiveWays,bundledWater,data} from '../server/geo.mjs'
 import {client} from './mission-client.mjs'
 import {missionOf} from '../public/missions.js'
-import {cpOf} from '../public/mission-rules.js'
+import {cpOf,bandOf} from '../public/mission-rules.js'
 const {values:o}=parseArgs({options:{url:{type:'string'},mission:{type:'string',default:'proov'},players:{type:'string',default:'1'},pages:{type:'string',default:'1'},phone:{type:'boolean'},shots:{type:'string'},story:{type:'boolean'},step:{type:'string'},skip:{type:'boolean'},renderer:{type:'string',default:'webgl'}}})
 const sleep=ms=>new Promise(r=>setTimeout(r,ms)),tag=Date.now().toString(36).slice(-3),def=missionOf(o.mission),n=+o.players,real=Math.min(n,3,+o.pages)
 if(!def)throw Error('no mission '+o.mission)
+// The same ground the server has, for the way of the ones who play.
+const json=async(k,i,j)=>JSON.parse(gunzipSync(await data(k,i,j))),free=groundKeeper({blocks:archiveBlocks,ways:archiveWays,water:bundledWater,old:(i,j)=>json('oldtown',i,j),roads:(i,j)=>json('roads',i,j)})(def.solid)
+for(const t=Date.now();Date.now()-t<15e3&&!free.ready([def.start,...def.steps.map((s,i)=>cpOf(def,i))]);)await sleep(50)
+free.drive(def.start,{x:def.start.x+100,z:def.start.z});await sleep(600)
 if(o.shots)mkdirSync(o.shots,{recursive:true})
 const {browser}=real?await launch({webgpu:o.renderer==='webgpu'}):{},errors=[],bad=[],names=['Mari','Jaan','Liis','Peeter','Kati','Uku']
 const say=(ok,text)=>{console.log((ok?'ok   ':'BAD  ')+text);if(!ok)bad.push(text);return ok}
@@ -26,7 +35,7 @@ async function page(i){
   const name=names[i]+tag,small=!!o.phone&&!i,wrap={newPage:async a=>(await browser.newContext(small?{...a,hasTouch:true,isMobile:true}:a)).newPage()}
   const {page}=await open(wrap,o.url,{size:small?[390,844]:[1200,760],season:'summer',time:'13:00',weather:'clear','no-freeze':true,hud:true,renderer:o.renderer},name)
   const me={name,page,small,bot:false}
-  page.on('console',m=>{if(m.type()==='error'&&!/404|Failed to load/.test(m.text()))errors.push(name+': '+m.text().slice(0,300))});page.on('pageerror',e=>errors.push(name+': '+e.message))
+  page.on('console',m=>{if(m.type()==='error'&&!/404|Failed to load/.test(m.text()))errors.push(name+': '+m.text().slice(0,300))});page.on('pageerror',e=>errors.push(name+': '+(e.stack||e.message).split('\n').slice(0,6).join(' | ')))
   me.setup=()=>page.evaluate(async name=>{
     window.g=await import('./game.js');const c=await import('./cutscene.js')
     setInterval(()=>{if(c.active()&&!g.G.filming)c.stop('shots');g.p.input=g.net.now();g.p.name=name},300)
@@ -37,20 +46,20 @@ async function page(i){
       const t=performance.now(),dt=Math.min(.3,(t-last)/1000),q=window.goal;last=t
       if(!q||g.down()||g.ui.modal&&!document.body.classList.contains('asking'))return
       const x=q.x-g.p.x,z=q.z-g.p.z,l=Math.hypot(x,z);if(l<=q.near)return
-      const k=Math.min(1,7*dt/l);g.p.x+=x*k;g.p.z+=z*k;g.p.a=Math.atan2(-x,-z)
+      const go=q.ride?14:7;g.p.ride=q.ride?'Car':'';g.p.speed=q.ride?go:0;const k=Math.min(1,go*dt/l);g.p.x+=x*k;g.p.z+=z*k;g.p.a=Math.atan2(-x,-z)
     },16)
   },name)
   await me.setup()
   me.go=async q=>{await page.evaluate(([x,z])=>debug.teleport(x,z),[q.x,q.z]);await page.waitForFunction(()=>debug.ready()&&!debug.landing,null,{timeout:180000,polling:300});await sleep(500);await page.evaluate(([x,z,a])=>{g.stats.health=100;g.p.dead=0;if(Number.isFinite(a))g.p.a=a},[q.x,q.z,q.a])}
-  me.state=()=>page.evaluate(()=>({view:test.mission.view,end:test.mission.end,m:test.party.view?.m||0,members:test.party.view?.members||[],asks:test.party.asks,x:g.p.x,z:g.p.z,dead:g.p.dead,hp:g.stats.health,now:g.net.now(),line:test.mission.line(),others:g.w.others.map(q=>[q.id,q.x,q.z]),id:g.net.id,cash:g.stats.money}))
+  me.state=()=>page.evaluate(()=>({view:test.mission.view,end:test.mission.end,m:test.party.view?.m||0,members:test.party.view?.members||[],asks:test.party.asks,x:g.p.x,z:g.p.z,dead:g.p.dead,hp:g.stats.health,now:g.net.now(),line:test.mission.line(),cast:[...test.mission.cast(),...test.mission.companions().map(c=>({...c,i:c.id}))],others:g.w.others.map(q=>[q.id,q.x,q.z]),id:g.net.id,cash:g.stats.money}))
   me.press=()=>page.evaluate(()=>{g.G.promptAt=0;g.runPrompt();const t=g.G.action?.label;g.G.action?.fn();return t})
   me.offer=()=>page.evaluate(()=>{g.G.promptAt=0;g.runPrompt();return g.G.action?.label})
   // One turn: where to go, and what the mission wants pressed, through E and the answers of the game.
   me.turn=async()=>{
     const s=await me.state()
     if(!s.view||!me.bot)return s
-    const mates=new Map(s.members.map(q=>[q.m,s.others.find(o=>o[0]===q.id)]).filter(q=>q[1]).map(([m,[,x,z]])=>[m,{x,z}])),t=next(s.view,s.m,s,mates,s.now)
-    await page.evaluate(q=>{window.goal=q},t.to?{...t.to,near:t.near||.5}:null)
+    const mates=new Map(s.members.map(q=>[q.m,s.others.find(o=>o[0]===q.id)]).filter(q=>q[1]).map(([m,[,x,z]])=>[m,{x,z}])),t=next(s.view,s.m,s,mates,s.now,new Map(s.cast.map(c=>[c.i,c])),me.route??=router(free,refill))
+    await page.evaluate(q=>{window.goal=q},t.to?{...t.to,near:t.near||.5,ride:!!t.ride}:null)
     if(!t.act)return s
     if(t.act.do==='hit')await page.evaluate(a=>test.mission.hit(a.i,a.k),t.act)
     else if(t.act.do==='choose')await page.evaluate(()=>document.querySelector('#askMenu:not([hidden]) li button')?.click())
@@ -67,7 +76,7 @@ try{
   for(const [i,q] of pages.entries())await q.go({x:at.x+i*1.5,z:at.z,a:at.a||0})
   const late=o.story&&n>1?1:0
   const y=pages[0]?await pages[0].page.evaluate(()=>g.p.y):0 // connections know nothing of the ground
-  for(let i=real;i<n;i++)bots.push(await client(o.url,names[i]+tag,{x:at.x+(i%3),z:at.z+1+(i>>1),y}))
+  for(let i=real;i<n;i++){const q=await client(o.url,names[i]+tag,{x:at.x+(i%3),z:at.z+1+(i>>1),y});q.route=router(free,refill);bots.push(q)}
   const lead=pages[0]||null,first=lead?await lead.state():null
   // The party: asked from the phone of the first, answered on the phone of the second.
   if(lead){
@@ -76,7 +85,7 @@ try{
       if(!shot)await picture('kutsu',lead)
       const id=(await q.state()).id;await lead.page.evaluate(id=>test.party.send({invite:id}),id)
       await until(q.name+' is asked',async()=>(await q.state()).asks.length>0);await q.page.evaluate(()=>test.party.show());await sleep(500);await picture('kutse',q)
-      await q.page.locator('#brigaadApp button',{hasText:'Tulen'}).first().click();await until(q.name+' is in the party',async()=>(await q.state()).members.length>1);await sleep(1600)
+      await q.page.locator('button:visible',{hasText:/^Tulen$/}).first().click();await until(q.name+' is in the party',async()=>(await q.state()).members.length>1);await sleep(1600)
     }
     for(const q of bots){await lead.page.evaluate(id=>test.party.send({invite:id}),q.id);await until(q.name+' is asked',()=>q.asks.length>0);q.send({party:{yes:q.asks[0].id}});await until(q.name+' is in the party',()=>!!q.party);await sleep(1400)}
     if(n>2)await picture('brigaad',lead)
@@ -111,9 +120,15 @@ try{
     await sleep(1000);await q.setup();await until('a page loaded anew is in it again',async()=>{const t=await q.state();return t.view?.who.find(q=>q.m===2)?.in&&!t.dead})
   }
   if(o.story&&lead){
-    const was=(await view()).try;for(const q of bots){q.bot=false;q.fall()}
-    for(const q of pages)await q.page.evaluate(async()=>(await import('./wounds.js')).damage(1000,null,'Kukkumine'))
-    await until('everybody down: the step again',async()=>(await view()).try===was+1,15000);await until('all up at the checkpoint',async()=>(await view()).who.every(q=>!q.down));for(const q of bots)q.bot=true
+    // B2012: companions help up twice in a try, so all may have to go down more than once.
+    const was=(await view()).try;for(const q of bots)q.bot=false
+    const again=async()=>(await view()).try===was+1
+    for(let k=0;k<(bandOf(def).length?4:1)&&!await again();k++){
+      for(const q of bots)if(!q.dead)q.fall()
+      for(const q of pages)await q.page.evaluate(async()=>{if(!g.p.dead)(await import('./wounds.js')).damage(1000,null,'Kukkumine')})
+      for(const end=Date.now()+9000;Date.now()<end&&!await again()&&(await view()).who.some(q=>q.down);)await sleep(200)
+    }
+    await until('everybody down: the step again',again,15000);await until('all up at the checkpoint',async()=>(await view()).who.every(q=>!q.down));for(const q of bots)q.bot=true
     await sleep(1500);await picture('uuesti',lead)
   }
   // B2013: a shared scene: each page's own second of it against the one clock of this computer, every frame for a while.
@@ -130,10 +145,22 @@ try{
     const t0=Date.now();while((await view())?.film&&Date.now()-t0<70e3)await sleep(100)
     say(!(await view())?.film,'the scene is over, the step begins');for(const q of pages)await until(q.name+' has its own view back',()=>q.page.evaluate(()=>!test.cutscene.active&&!g.G.filming))
   }
+  // B2012: where each page draws the characters at one moment of the server's clock, and whether they stand in a wall.
+  const apart=[],stuck=new Map();let seenBy=0
+  async function compare(){
+    const all=await Promise.all(pages.map(q=>q.page.evaluate(()=>{ // asked of the feed itself: a page behind another one gets no pictures
+      const t=g.net.now(),l=[]
+      for(const c of test.mission.cast())if(!c.down)l.push(c.i)
+      for(const c of test.mission.companions())if(c.st!=='seat'&&c.st!=='bus'&&!c.r)l.push(c.id)
+      return {t,l:l.map(i=>{const q=test.mission.sample(i,t,.016);if(!q)return null;const {x,z,st}=q,y=g.floor(x,z,g.p.y);return [i,x,z,st,g.p.room==='city'&&test.mission.shut(x,z,y)?`${i>100?'companion':'opponent'} ${st} at ${x.toFixed(1)},${z.toFixed(1)}`:'']}).filter(Boolean)}})))
+    for(const [,,,,w] of all[0].l){seenBy++;if(w)stuck.set(w,(stuck.get(w)||0)+1)}
+    if(all[1])for(const [i,x,z,st] of all[0].l){const q=all[1].l.find(q=>q[0]===i);if(q)apart.push([Math.hypot(q[1]-x,q[2]-z),Math.abs(all[1].t-all[0].t),i,st])}
+  }
   // On to the end.
   for(const q of pages)q.bot=true
   let seen='',result='',spoken='';const t0=Date.now()
   while(Date.now()-t0<360e3){
+    if(pages.length&&!o.phone)await compare()
     const s=(await Promise.all(pages.map(q=>q.turn())))[0]||{view:bots[0].view,line:''},v=s.view
     if(!v)break
     if(v.film){await film(v);continue}
@@ -144,6 +171,8 @@ try{
     await sleep(120)
   }
   say(result==='won','played to the end: '+(result||'no'))
+  if(apart.length){const l=apart.map(q=>q[0]).sort((a,b)=>a-b);console.log(`     characters drawn on two pages, ${l.length} pairs: apart p50 ${l[l.length>>1].toFixed(2)} m, p95 ${l[Math.floor(l.length*.95)].toFixed(2)} m, most ${l.at(-1).toFixed(2)} m (asked ${Math.round(apart.map(q=>q[1]).sort((a,b)=>a-b)[apart.length>>1])} ms apart)`)}
+  if(seenBy)console.log(`     inside something solid: ${[...stuck.values()].reduce((a,b)=>a+b,0)} of ${seenBy} looks`+[...stuck].map(([w,n])=>`\n       ${n} × ${w}`).join(''))
   await sleep(1300);for(const q of pages)await picture('tulemus',q)
   for(const q of pages){const s=await q.state();say(s.end?.done&&s.end.euros===def.pay,q.name+': '+JSON.stringify(s.end)+' · '+s.line)}
   for(const q of bots)say(q.ends.length===1&&q.ends[0].euros===def.pay,q.name+': '+JSON.stringify(q.ends))

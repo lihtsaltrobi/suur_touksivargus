@@ -8,7 +8,7 @@ import {fileURLToPath} from 'node:url'
 import {WebSocketServer} from './server/ws/wrapper.mjs'
 import {send,broadcast} from './server/send.mjs'
 import {PROTOCOL,admits,asked} from './public/protocol.js' // B1621
-import {data,bundled,venues,transit,country,useElevationCache,closeCaches,nearLine,streetSearch,shopSource,depots} from './server/geo.mjs'
+import {archiveBlocks,archiveWays,bundledWater,data,bundled,venues,transit,country,useElevationCache,closeCaches,nearLine,streetSearch,shopSource,depots} from './server/geo.mjs'
 import {search as addressSearch} from './public/address-search.js'
 import {elevationPath} from './server/elevation.mjs'
 import {mediaPath,mediaFile} from './server/media.mjs' // B1522
@@ -167,6 +167,7 @@ import {missionBook} from './server/mission-book.mjs' // B2011
 import {partyDesk} from './server/party.mjs'
 import {missionEngine} from './server/mission.mjs'
 import {missionField,missionTick,missionGone,harmed,gainOf} from './server/msg/mission.mjs'
+import {groundKeeper} from './server/mind-ground.mjs' // B2012
 import {districtBy,courierPay} from './public/crew-rules.js'
 import {vilksStore} from './server/vilks.mjs' // B1798
 import {vilksField} from './server/msg/vilks.mjs'
@@ -525,7 +526,10 @@ const fires=fireKeeper(process.env.GRAFFITI_DB,{shops:shopSource.shops.filter(s=
 const sleigh=santaKeeper(process.env.GRAFFITI_DB,santaMode(process.env.SANTA),!!debug||testClock) // B1937
 // B2011: the parties, the missions and what they leave behind (server/party.mjs, mission.mjs, mission-book.mjs).
 const missionLog=missionBook(process.env.GRAFFITI_DB)
-const missions=missionEngine({keep:(who,id,o,now)=>missionLog.keep(who,id,o,now),batch:missionLog.batch})
+// B2012: the ground their characters walk on: the bundled map, no network.
+const missionGround=groundKeeper({blocks:archiveBlocks,ways:archiveWays,water:bundledWater,
+  old:async(i,j)=>JSON.parse(gunzipSync(await data('oldtown',i,j))),roads:async(i,j)=>JSON.parse(gunzipSync(await data('roads',i,j)))})
+const missions=missionEngine({ground:missionGround,keep:(who,id,o,now)=>missionLog.keep(who,id,o,now),batch:missionLog.batch})
 const parties=partyDesk({book:missionLog,pack:o=>missions.pack(o),unpack:(r,o,now)=>missions.unpack(r,o,now)})
 function keepMission(fn){try{fn()}catch(e){quiet.hit('error','mission',fault(e),'mission')}}
 missionLog.prune(Date.now());setInterval(()=>keepMission(()=>missionLog.prune(Date.now())),3600000).unref()

@@ -64,3 +64,7 @@ test('whoever says so has the words for it',()=>{
   }
   assert.ok(n>50,n)
 })
+test('a wake between a new hook and the next picture, when the row is not laid yet, throws nothing (B2012)',()=>{
+  go(1);onFrame(1.5,()=>{}) // a module that comes late: the row is laid anew in the next picture
+  wake();reset();go(1);assert.equal(n.idle,1)
+})

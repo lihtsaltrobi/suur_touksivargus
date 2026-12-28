@@ -1,16 +1,18 @@
 // B2011: how each kind of work of a mission (mission-steps.js) looks in the street. mission.js makes one for the part that
 // is on and asks it for a picture each frame.
-//   arts.kind({d: the part, hit(i, kind), inside(), m(): my number, mate(m): that player})
+//   arts.kind({d: the part, hit(i, kind), inside(), m(): my number, body(m): the figure of that player or companion})
 //   -> {draw(s: the kind's view, now, time, v: the mission's view), clear(), from?(i): where opponent i stands, cast?()}
-// The opponents are plain: they pace, shoot and run as the server says. Ones with a mind of their own come in here.
-import {T,group,box,cyl,orb,sign,figure,batch,dispose} from './art.js'
-import {holdGun} from './guns.js'
+// The opponents of wave and escape are plain. Those with a mind of their own (fight, sneak, chase; mission-foes.js) are drawn
+// from what the server says of each (mission-cast.js).
+import {T,group,box,cyl,orb,sign,vehicle,batch,dispose} from './art.js'
+import {rival,sample,posed,height,speakers} from './mission-cast.js'
+import {S} from './mission-foes.js'
 import {stepNpc} from './npc-motion.js'
 import {locals} from './local-npcs.js'
 import {fall as goDown} from './falls.js'
 import {headingOf} from './facing.js'
 import {wave as waveAt} from './mission-steps.js'
-import {G,p,net,outside,distance,floor} from './game.js'
+import {p,net,outside,distance,floor} from './game.js'
 
 const FAR=220
 // A flat ring on the ground round a place; full: how much of it is bright (0 to 1).
@@ -28,13 +30,9 @@ const props={
   stove(g){box(g,0x4a4f55,0,.16,0,.6,.1,.44);for(const x of [-.24,.24])for(const z of [-.16,.16])box(g,0x2b2f33,x,.06,z,.04,.12,.04);cyl(g,0x9aa3a8,0,.38,0,.36,.32,.36)}
 }
 const thing=(name,parent=outside)=>{const g=group(parent);(props[name]||props.box)(g);batch(g);return g}
-// Somebody of the other side: a straw hat and a summer shirt.
-function foe(name,i,hit,gun){
-  const g=group(outside);g.name=name
-  const actor=figure(g,i%4,{model:i%2,hair:0,hairColor:1,skin:i%4,gear:0,fit:[1,3,2,4,1,3],bag:3,jewel:0}),head=actor.userData.joints.body
-  cyl(head,0xe2c069,0,1.98,0,.66,.05,.66);cyl(head,0xd2ae55,0,2.08,0,.34,.18,.34)
-  if(gun)holdGun(actor,0)
-  const c={i,g,actor,down:false,seen:false,tag:sign(g,name,0,2.5,0,1.2,.26,'#3b2f12','#ffeebb',true)}
+// Somebody of the other side, in a straw hat and a summer shirt unless the part has another `dress`.
+function foe(name,i,hit,gun,dress){
+  const c={i,...rival(name,i,{gun,dress}),down:false,seen:false},{g}=c
   if(hit){c.local={actor:g,name,lawful:true,hit:kind=>hit(i,kind)};locals.add(c.local)}
   return c
 }
@@ -42,13 +40,13 @@ const bye=c=>{if(c.local)locals.delete(c.local);dispose(c.g)}
 
 export const arts={
   reach({d}){const r=ring(d.at,d.r);return {draw:(s,now)=>r.draw(now),clear:r.clear}},
-  carry({d,m,mate}){
+  carry({d,body}){
     const home=d.to&&ring(d.to,d.to.r,0x5fe0c0),list=[]
     return {
       draw(s,now){
         home?.draw(now)
         s.items.forEach(([x,z,by,in_],i)=>{
-          const g=list[i]??=thing(d.thing),q=by?by===m()?p:mate(by):null,a=q&&G.actors.get(q===p?'me':q.id)
+          const g=list[i]??=thing(d.thing),a=by?body(by):null
           g.visible=!in_&&(!by||!!a)&&Math.hypot(x-p.x,z-p.z)<FAR
           if(!g.visible)return
           if(a)g.position.set(a.position.x-Math.sin(a.rotation.y)*.5,a.position.y+.85,a.position.z-Math.cos(a.rotation.y)*.5)
@@ -110,5 +108,89 @@ export const arts={
       clear(){cast.forEach(bye);cast=[];to?.clear();to=null}
     }
   },
-  choose:()=>({draw(){},clear(){}})
+  choose:()=>({draw(){},clear(){}}),
+  // B2012: they surround, go in, strike and back off.
+  fight({d,hit}){
+    let cast=[],last=0
+    const by=i=>cast.find(c=>c.i===i&&c.g.visible)
+    speakers(i=>by(i)?.g)
+    return {
+      cast:()=>cast.map(c=>({i:c.i,x:c.g.position.x,z:c.g.position.z,st:c.st,down:c.down})),from:i=>by(i)?.g.position,
+      draw(s,now,time){
+        const dt=Math.min(.2,Math.max(0,time-last));last=time
+        let made=false // one new figure a picture
+        for(let i=0;i<s.hp.length;i++){
+          if(!cast[i]){if(made)break;made=true;cast[i]=foe(d.name||'Vastane',i,hit,!!d.gun,d.dress)}
+          const h=s.hp[i],c=cast[i],q=c.down?null:sample(i,now,dt)
+          if(c.down){c.g.visible=distance(c.g.position)<FAR;continue}
+          c.g.visible=!!q&&distance(q)<FAR
+          if(!q)continue
+          c.st=q.st;c.g.position.set(q.x,height(q,c.y),q.z);c.y=c.g.position.y;c.g.rotation.y=q.a
+          if(h>0){c.seen=true;stepNpc(c.pose,time,i);posed(c.actor,q,time,now,i,true)}
+          else{c.down=c.local.down=true;c.tag.visible=false;goDown(c.g,c.actor,{how:d.gun?'shot':'blow',since:c.seen?net.now():0,seed:i*7919})}
+        }
+      },
+      clear(){speakers(()=>null);cast.forEach(bye);cast=[]}
+    }
+  },
+  // Guards with what they see on the ground before them, and a mark over the head when they notice something.
+  sneak({d}){
+    const home=ring(d.to,d.to.r,0x5fe0c0);let cast=[],last=0
+    speakers(i=>cast[i]?.g)
+    return {
+      cast:()=>cast.map(c=>({i:c.i,x:c.g.position.x,z:c.g.position.z,st:c.st,sure:c.sure})),from:i=>cast[i]?.g.position,
+      draw(s,now,time){
+        const dt=Math.min(.2,Math.max(0,time-last));last=time;home.draw(now)
+        let made=false
+        for(let i=0;i<10;i++){
+          const q=sample(i,now,dt)
+          if(!q){if(cast[i])cast[i].g.visible=false;continue}
+          if(!cast[i]){if(made)break;made=true;cast[i]=guard(d,i)}
+          const c=cast[i]
+          c.g.visible=distance(q)<FAR
+          if(!c.g.visible)continue
+          c.st=q.st;c.sure=q.more||0;c.g.position.set(q.x,height(q,c.y),q.z);c.y=c.g.position.y;c.g.rotation.y=q.a
+          stepNpc(c.pose,time,i);posed(c.actor,q,time,now,i,false)
+          const hot=q.st==='chase'||q.st==='swing',odd=q.st==='look'||q.st==='search'||c.sure>.3
+          c.sees.visible=distance(q)<60;c.sees.material.color.setHex(hot?0xff5a4d:odd?0xffb03d:0xfff2b0)
+          c.what.visible=odd&&!hot;c.stop.visible=hot;c.tag.visible=!odd&&!hot
+        }
+      },
+      clear(){speakers(()=>null);home.clear();cast.forEach(bye);cast=[]}
+    }
+  },
+  // Cars after the players: the game's own, tilted with the road.
+  chase({d}){
+    const to=d.to&&ring(d.to,d.to.r,0x5fe0c0);let cast=[],last=0
+    return {
+      cast:()=>cast.filter(Boolean).map(c=>({i:c.i,x:c.g.position.x,z:c.g.position.z,st:c.st})),from:i=>cast[i]?.g.position,
+      draw(s,now,time){
+        const dt=Math.min(.2,Math.max(0,time-last));last=time;to?.draw(now)
+        for(let i=0;i<s.n;i++){
+          const q=sample(i,now,dt);if(!q)continue
+          const c=cast[i]??=car(d,i),x=Math.sin(q.a)*1.4,z=Math.cos(q.a)*1.4
+          c.g.visible=distance(q)<FAR*2;c.st=q.st
+          if(!c.g.visible)continue
+          const y=floor(q.x,q.z,c.y==null?undefined:c.y+.1);c.y=y
+          const tilt=Math.max(-.3,Math.min(.3,Math.atan((floor(q.x-x,q.z-z,y+.1)-floor(q.x+x,q.z+z,y+.1))/2.8)))
+          c.tilt=(c.tilt||0)+(tilt-(c.tilt||0))*Math.min(1,dt*8)
+          c.g.position.set(q.x,y+.03,q.z);c.g.rotation.set(c.tilt,q.a,0,'YXZ')
+        }
+      },
+      clear(){for(const c of cast)if(c)dispose(c.g);cast=[];to?.clear()}
+    }
+  }
+}
+function guard(d,i){
+  const c={i,...rival(d.name||'Valvur',i,{dress:d.dress||'valvur'})},range=d.range||S.range
+  // The cone he sees in, over the ground: a sector ahead of him (his -z).
+  const mat=new T.MeshBasicMaterial({color:0xfff2b0,transparent:true,opacity:.2,depthWrite:false,side:T.DoubleSide})
+  c.sees=new T.Mesh(new T.CircleGeometry(range,20,Math.PI/2-S.half,S.half*2),mat);c.sees.rotation.x=-Math.PI/2;c.sees.position.y=.12;c.sees.renderOrder=3;c.g.add(c.sees)
+  c.what=sign(c.g,'?',0,2.55,0,.42,.5,'#5a3b00','#ffd34d',true);c.stop=sign(c.g,'!',0,2.55,0,.42,.5,'#5a0c0c','#ffd9d2',true);c.what.visible=c.stop.visible=false
+  return c
+}
+function car(d,i){
+  const g=group(outside);g.name=d.name||'Jälitaja'
+  vehicle(g,d.car||'Van',d.color??0x2a2d33);sign(g,d.name||'Jälitaja',0,2.75,0,1.5,.3,'#241414','#ffd0c0',true)
+  return {i,g,y:null}
 }

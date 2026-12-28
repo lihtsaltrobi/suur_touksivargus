@@ -12,6 +12,10 @@ import {missionOf,shown} from './missions.js'
 import {perks,things} from './perk-rules.js'
 import {arts} from './mission-art.js'
 import {place} from './resume.js'
+import {FIRST} from './mind-rules.js' // B2012
+import {hear,drawCompanions,companions,bodyOf,nameOf as called,say as spoken,shut,sample} from './mission-cast.js'
+import {guarded,guard} from './fists.js'
+import {batter} from './blows.js'
 import * as sound from './sound.js'
 import {G,p,w,net,ui,town,stats,outside,cover,distance,floor,down,ask,onPrompt,onFrame,onSetup,onUi,testApi,seldom} from './game.js'
 
@@ -29,7 +33,9 @@ export const send=o=>net.online?net.send({pos:p,mission:o}):toast('Pole ühendus
 const act=o=>{const v=now.view;if(v)send({act:{run:v.run,step:v.step,part:v.part,...o}})}
 // The party tells whose number is whose (party.js).
 export function team(mine,list){m=mine;mates=list}
-export const nameOf=n=>n===m?'sina':mates.find(q=>q.m===n)?.name||'kaaslane'
+export const nameOf=n=>n>=FIRST?called(def(),n):n===m?'sina':mates.find(q=>q.m===n)?.name||'kaaslane'
+// The figure of a player or a companion, for what they carry.
+const body=n=>n>=FIRST?bodyOf(n):n===m?G.actors.get('me'):G.actors.get(mates.find(q=>q.m===n)?.id)
 const mate=n=>{const id=mates.find(q=>q.m===n)?.id;return id?w.others.find(q=>q.id===id):null}
 const free=()=>!w.game&&onFoot(p)&&!G.heli&&!G.boat&&!down()
 export const join=()=>send({join:true}),leave=()=>send({out:true})
@@ -51,6 +57,10 @@ const does={
   hold:{line(s,d){const on=s.on.indexOf(m),left=i=>secs(s.full-s.ms[i]-(s.on[i]?net.now()-s.at:0));return on>=0?left(on):s.ms.length>1?s.ms.filter(ms=>ms>=s.full).length+'/'+s.ms.length:secs(s.full-s.ms[0])}},
   wave:{line:s=>'püsti '+s.hp.filter(h=>h>0).length+'/'+s.hp.length},
   escape:{line:s=>s.free?'veel '+secs(s.secs*1000-(net.now()-s.free)):''},
+  // B2012: opponents with minds of their own (mission-foes.js).
+  fight:{line:s=>'püsti '+s.hp.filter(h=>h>0).length+'/'+s.hp.length},
+  sneak:{line:s=>s.hot?'valvur on kannul, raputa ta maha':''},
+  chase:{line:s=>s.free?'veel '+secs(s.secs*1000-(net.now()-s.free)):''},
   use:{
     line:s=>{const t=s.spots.find(t=>t[0]===m);return t?'käib':s.spots.length>1?s.spots.filter(t=>t[2]).length+'/'+s.spots.length:''},
     prompt(s,d){
@@ -76,6 +86,8 @@ function got(o){
   if('view' in o)changed(o.view)
   if(o.error)say(o.error)
   if(o.shot)shot(o.shot)
+  if(o.cast)hear(o.cast)
+  if(o.say&&def())spoken(def(),o.say)
   if(o.end){now.end=o.end;sound.ping()}
 }
 function changed(v){
@@ -115,9 +127,12 @@ const lay=()=>{
 function shot(o){
   const from=scene?.from?.(o.i),q=o.to===net.id?p:w.others.find(q=>q.id===o.to),d=part()
   if(!q||!d||p.room!=='city'||w.game)return
-  if(d.kind==='wave'&&from){shotLine(outside,{x:from.x,y:from.y+1.4,z:from.z},{x:q.x,y:(q.y||0)+1.1,z:q.z},90);sound.shot(distance(from))}
+  const gun=d.kind==='wave'||o.how==='shot'
+  if(gun&&from){shotLine(outside,{x:from.x,y:from.y+1.4,z:from.z},{x:q.x,y:(q.y||0)+1.1,z:q.z},90);sound.shot(distance(from))}
   else sound.thud(5)
-  if(q===p&&!p.chill&&!cover.on&&!(d.kind==='wave'&&from&&shielded(p.hide,p,from)))damage(o.dmg,null,d.name||'Vastane')
+  if(q!==p||p.chill||cover.on||gun&&from&&shielded(p.hide,p,from))return
+  if(o.how==='car'&&p.ride)batter(.2)
+  damage(o.how==='blow'&&from&&guarded(p,from)?Math.ceil(o.dmg*guard.share):o.dmg,null,d.name||'Vastane')
 }
 const hit=(i,k)=>{
   if(!inside())return
@@ -187,8 +202,9 @@ onSetup(()=>{
 })
 onFrame(485.4,()=>{
   const d=part(),v=now.view
-  if(!d||w.game||p.room!=='city'){if(scene){scene.clear();scene=null}return seldom}
-  (scene??=arts[d.kind]({d,hit,inside,m:()=>m,mate})).draw(v.s,net.now(),performance.now()/1000,v)
+  const on=inside();drawCompanions(on?def():null,net.now(),performance.now()/1000) // B2012: in a room too
+  if(!d||w.game||p.room!=='city'){if(scene){scene.clear();scene=null}return on?undefined:seldom}
+  (scene??=arts[d.kind]({d,hit,inside,m:()=>m,body})).draw(v.s,net.now(),performance.now()/1000,v)
 })
 onUi(461.6,()=>hud())
 // Before the gangs' jobs (75.6): a mate who lies there first of all.
@@ -204,4 +220,4 @@ onPrompt(75.45,()=>{
 })
 // The same as the button of the line, for a gamepad and the keyboard: the last of all, for half a minute, not at once.
 onPrompt(262,()=>{const t=performance.now()-joinAt;return running()&&!rec(m)?.in&&free()&&t>900&&t<30e3&&ask('E',joinText,join)})
-testApi({mission:{get view(){return now.view},get end(){return now.end},get debug(){return now.debug},get m(){return m},inside,start,join,leave,act,hit,send,said:()=>[...said],line:()=>bar.hidden?'':words.textContent,cast:()=>scene?.cast?.()||[]}})
+testApi({mission:{get view(){return now.view},get end(){return now.end},get debug(){return now.debug},get m(){return m},inside,start,join,leave,act,hit,send,said:()=>[...said],line:()=>bar.hidden?'':words.textContent,cast:()=>scene?.cast?.()||[],companions,shut,sample}})

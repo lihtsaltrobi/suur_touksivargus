@@ -27,6 +27,7 @@ const exceptions={
   'codriver-art.js':[1,'the co-driver, handed to folk() by codriver.js where he stands in the street'],
   'hitch.js':[1,'the hitchhiker in the seat of the moving car'],
   'horse-rider.js':[1,'the players on horseback, as in sync.js'],
+  'mission-cast.js':[2,'the opponents, whom mission-art.js enters in local-npcs.js itself, and the companions, whom nobody can hurt (B2012)'],
   'horse-thief.js':[1,'the neighbour sits on his moving tractor'],
   'join.js':[1,'the figure on the start screen'],
   'run.js':[1,'the ghost of the city run\'s record: seen by one runner only, nobody can touch it'],

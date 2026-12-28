@@ -64,7 +64,7 @@ export const onKey=(order,fn)=>add(hooks.key,order,fn)
 // B1982: one that finds it has nothing to do where the player is returns `seldom` (rest-rules.js), afar(metres, reach) or inTime(seconds),
 // and is then left out for some ten pictures: until the room, the minigame or the ride changes, a key is pressed, the player is put elsewhere,
 // or somebody calls the wake() that onFrame gives back.
-export const onFrame=(order,fn,how)=>{const h=add(hooks.frame,order,fn,how);return ()=>{const i=h.i;if(i>=0&&row[i]===h)naps[i]=0}}
+export const onFrame=(order,fn,how)=>{const h=add(hooks.frame,order,fn,how);return ()=>{const i=h.i;if(row&&i>=0&&row[i]===h)naps[i]=0}}
 // onUi(order, ()=>{}): the slower HUD tick, about 11 times a second.
 export const onUi=(order,fn)=>add(hooks.ui,order,fn)
 // B1339: expensive map drawing runs once on the frame after the HUD.

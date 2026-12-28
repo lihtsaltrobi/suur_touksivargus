@@ -10,6 +10,7 @@ import {towards,step as turnHead,setHead} from './head-turn-rules.js'
 import {speak} from './voice-rules.js'
 import {loading} from './loading.js'
 import {now,told,def,inside} from './mission.js'
+import {bodyOf} from './mission-cast.js'
 import {G,p,w,net,outside,floor,distance,seldom,onFrame,onUi,onSetup,testApi} from './game.js'
 
 const FAR=120
@@ -24,7 +25,7 @@ export function caption(kind,text,name=''){
 export function recall(text){if(text){caption('told',text,'Lugu seni');long=4000+text.length*65;until=0}}
 
 // ---- Whose body says it: those standing here, and whoever else registers (who) => Object3D or null.
-export const bodies=[]
+export const bodies=[bodyOf]
 let stood=[],standing=''
 const body=who=>{for(const c of stood)if(c.who===who)return c.g;for(const f of bodies){const o=f(who);if(o)return o}return null}
 let last=0,talking='',words='',over=false // over: the bubble hangs there

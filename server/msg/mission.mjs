@@ -7,6 +7,7 @@
 // and hears
 //   {party:{view: {id, lead, m, members:[{m, name, id: connection or 0}]} | null, asks:[{id, by}], text?, error?, asked?}}
 //   {mission:{view: mission.mjs view() | null, debug?, error?, up?: {hp, x?, z?, a?}, shot?: {i, dmg, to}, end?: {euros, …}}}
+//   B2012: {mission:{cast:{k: run and part, t, c:[[id, state, x, z, a, px, pz, more?], …], all?} | say:[id, text]}}
 //   {perk:{book: mission-book.mjs view(), error?} | {quiet: until}}
 // Every word of a page is only a wish. What the server knows by its own clock and its own copy of the players decides.
 import {tell} from './money.mjs'
@@ -31,6 +32,7 @@ function showOne(w,uid,now,extra={},on=people(w)){
   for(const [s] of tabs(w,uid))w.send(s,m)
 }
 const toAll=(w,o,m)=>{for(const uid of o.members.keys())for(const [s] of tabs(w,uid))w.send(s,m)}
+const toIn=(w,o,m)=>{for(const uid of w.missions.inside(o))for(const [s] of tabs(w,uid))w.send(s,m)}
 function showParty(w,o,now,extra={}){const on=people(w);for(const uid of o.members.keys())showOne(w,uid,now,extra,on)}
 const showMission=(w,o)=>{o.sent=o.run?.rev;o.sentRun=o.run?.run;toAll(w,o,{mission:{view:w.missions.view(o)}})}
 const showBook=(w,uid,extra={})=>{for(const [s] of tabs(w,uid))w.send(s,{perk:{book:w.missionLog.view(uid),...extra}})}
@@ -103,6 +105,7 @@ function award(w,o,run,now){
 }
 export function missionTick(w,now){
   const {parties,missions}=w,on=people(w)
+  missions.refill()
   w.partyTicks=(w.partyTicks||0)+1
   if(w.partyTicks%4===0){
     for(const o of parties.parties.values()){
@@ -119,11 +122,13 @@ export function missionTick(w,now){
     for(const r of missions.tick(o,on,now)){
       if(r.up)up(w,r,now)
       if(r.shot)toAll(w,o,{mission:{shot:r.shot}})
+      if(r.say)toIn(w,o,{mission:{say:r.say}})
       if(r.won)award(w,o,r.won,now)
       if(r.step||r.won||r.over)parties.save(o,now)
       if(r.over)showMission(w,o)
     }
     if(o.run&&(o.run.rev!==o.sent||o.run.run!==o.sentRun))showMission(w,o)
+    const cast=missions.cast(o,now);if(cast)toIn(w,o,{mission:{cast}})
   }
 }
 

@@ -40,7 +40,7 @@ export const mission={
 }
 ```
 
-`tests/mission.test.mjs` checks every listed mission (`faults` in `mission-rules.js`): the names, places for six, the pay's cap, and no opponents within 25 m of a checkpoint. `debug:true` keeps one off the real server. `public/missions/proov.js` uses every kind once.
+`tests/mission.test.mjs` checks every listed mission (`faults` in `mission-rules.js`): the names, places for six, the pay's cap, and no opponents within 25 m of a checkpoint. `debug:true` keeps one off the real server. `public/missions/proov.js` and `proovkaks.js` use every kind once.
 
 **A step** is what is begun again when everybody is down, and where a mission goes on after a break. **Its parts** (`do`) are done one after the other. `when(chose)` leaves a step or a part out by the earlier choices. Put a checkpoint where nobody is shot at, and a fight behind at least one of them.
 
@@ -58,9 +58,54 @@ Text is short, plain Estonian: what to do now, not what it is for. The numbers (
 | `wave` | `at`, `n`, `name` | all opponents are down |
 | `escape` | `from`, `n`, `name`, `speed`, `gap`, `secs`, `to` | nobody within `gap` m for `secs`, or everybody at `to` |
 | `use` | `spots`, `n`, `secs`, `verb`, `name`, `thing` | each was worked at that long |
+| `fight` | `at`, `n`, `name`, `gun`, `dress`, `lines` | all opponents are down (B2012, below) |
+| `sneak` | `guards`, `n`, `to`, `all`, `range`, `name`, `dress`, `lines` | somebody (with `all` everybody) whom no guard is after is at `to` |
+| `chase` | `from`, `n`, `name`, `car`, `speed`, `gap`, `secs`, `to` | no car within `gap` m for `secs`, or everybody at `to` |
 | `choose` | `id`, `text`, `options`, `secs` | all have answered or the time is up; the most voices win |
 
 **A new kind** is an entry in `mission-steps.js` (the rules, for the server), one in `mission-art.js` (how it looks), one in `does` of `mission.js` (its words and what E does) and one in `dev/mission-bot.mjs`. `thing` is a small model in `props` of `mission-art.js`.
+
+## Companions and opponents (B2012)
+
+People the server runs, in the same place for everybody. All of it is plain fields:
+
+```js
+export const mission={
+  id:'hoov',title:'Hoovist läbi',line:'Too Liis hoovist välja.',
+  start:{x:-2578,z:-424,a:0,label:'Pelguranna hoov'},minutes:6,people:[1,6],pay:120,
+  with:['rasmus'],                                   // who comes along all the way: mission-people.js
+  solid:[[-2570,-440,6,2.5,.3]],                     // what stands there and the map does not know: x, z, width, depth, turn
+  steps:[
+    {id:'hiili',text:'Hoovis käivad valvurid',cp:{x:-2570,z:-422,a:0},do:[
+      {kind:'sneak',text:'Hiili hoovi taha',name:'Valvur',n:[2,.5],to:{x:-2634,z:-494,r:4},
+        guards:[{way:[{x:-2566,z:-472},{x:-2566,z:-504}]},                // each walks his round; one place with an `a`: he stands
+          {way:[{x:-2608,z:-504},{x:-2608,z:-468}]},{way:[{x:-2586,z:-506},{x:-2586,z:-482}]},{way:[{x:-2624,z:-476},{x:-2598,z:-462}]}],
+        with:['rasmus',{who:'liis',at:{x:-2573,z:-420}}],                 // for this part: Liis waits there
+        talk:[{who:'liis',text:'Mina vaatan tänavat.'},{who:'rasmus',text:'Sosistame!'}]}    // companions speak and stand in scenes without an entry in `folk`
+    ]},
+    {id:'kaklus',text:'Suvilamehed tahavad hoovi',cp:{x:-2634,z:-462,a:0},with:['rasmus','liis'],do:[
+      {kind:'fight',text:'Pane nad pikali',name:'Suvilamees',at:{x:-2588,z:-490},n:[3,1]},
+      {kind:'fight',text:'Nad tulistavad, mine varju',name:'Vuntsidega mees',dress:'tuhin',gun:true,at:{x:-2574,z:-496},n:[2,.5]}
+    ]},
+    {id:'soit',text:'Autoga minema',cp:{x:-2604,z:-411,a:-1.6},with:['rasmus','liis'],do:[
+      {kind:'chase',text:'Sõida eest ära',name:'Must buss',car:'Van',n:[1,.4],to:{x:-2380,z:-276,r:9},
+        from:[{x:-2542,z:-450},{x:-2533,z:-452},{x:-2522,z:-452}]}
+    ]}
+  ]
+}
+```
+
+**Companions** (`server/minds.mjs`) walk in the player's own track: the server keeps it with height and room, so they come round every wall, through every door, up every stair and over every fence the player did, and cannot get stuck. They are drawn a little to the side of it where the page finds room. They take free seats in a car (a player who wants the seat gets it), stand along in a bus or tram, and get out. Left behind (a flight, a swim, a ride without a seat, over 45 m) they come after unseen: behind the player's back, and after 14 s wherever it is seen least.
+
+They go with whoever began the mission, or else with somebody who is there. They help when there are fewer than three players: both of them for one, the first for two, nobody for three. A kind says what they could do in `help()`: `hold`, `carry`, `use` and `fight` have it. Alone, a part with two places can therefore be done without a second player only if companions are along. They lift a player who lies within 40 m, twice in one try of a step. Nobody aims at them, they do not fall, and no part waits for them.
+
+A new companion is an entry in `public/mission-people.js`: name, looks (the numbers of `appearance.js`), and lines for what happens by itself.
+
+**Opponents** (`public/mission-foes.js`). `fight`: a ring round whom they are after, two at a time go in, wind up for half a second (step back or guard with the block), then back off; the badly hurt keep away for a while. With `gun` they keep 12 m and two of them fire every 2.6 s when nothing is in between. `sneak`: a guard sees 17 m in a cone that is drawn on the ground, hears running 9 m, walking 3 m and a vehicle 16 m off, looks (`?`), chases (`!`), calls those within 22 m, searches for 13 s and gives up. `chase`: along the car streets, and close by in the player's own track, so never through a house; they tire after a minute. They do not collide with the players' cars, they ram: 6 health in a car, 14 on foot.
+
+**The ground** (`server/mind-ground.mjs`) is made of the bundled map: houses with courtyards and passages, water and bridges, in half-metre cells. Fences, stalls, parked cars, trees and anything built by hand are only on the pages. `node dev/mission.mjs` counts how often a character stood in one and says where; name it in `solid`, or move the guard's round. A way is looked for within some 100 m.
+
+What the pages hear is a row for each that changed, `cast` in `server/msg/mission.mjs`; they are drawn 450 ms late by the server's clock. A kind with characters gives `cast()`, and its art asks `sample()` of `mission-cast.js` for the place. Nothing of them is on disk: after a restart they begin with the step.
 
 ## What the engine does
 
@@ -98,7 +143,7 @@ steps:[{id:'supp',text:'…',cp:{x,z,a},
 
 * **One clock.** The server says when a scene begins (1.2 s ahead) and ends; every page works out its place in it from the server's clock, so a slow page skips and does not lag. The players' figures in it are copies in the order of the party.
 * **Skipping.** Hold Esc, Space, ✕ or a finger. More than half of those watching must want it: 1 of 1, 2 of 2, 2 of 3, 4 of 6. A page says every 2 s that it watches; one never heard of counts for 3 s and one gone quiet for 6 s, then the rest decide. If nobody watches it is over.
-* **Meanwhile** the step has not begun: no opponents, no clock, and the players take no harm. Who sits in a car stops and watches. Who is in the air, in a taxi or in a room reads the words.
+* **Meanwhile** the step has not begun: the companions stand still (whoever watches sees only the scene's own `cast`), no opponents, no clock, and the players take no harm. Who sits in a car stops and watches. Who is in the air, in a taxi or in a room reads the words.
 * **Late, back or after a restart**: `told` of the last scene is shown as text. A scene is never played twice in a run; a restarted server goes straight to the step.
 * **Talk** never stops anybody: a subtitle, and a bubble over the speaker if they are near. The server queues it: one line at a time, `wait` between, the rest of a part's lines dropped when the part is over, and any line 15 s late. Each part is said once a run.
 * **Voices**: without a clip there is only text. `node tools/voice-lines.mjs --add mission` puts all new lines of the missions in `voice/lines.json` in their speakers' voices; those of `debug` missions are left out.
@@ -116,7 +161,6 @@ The whole pay the first time, 30 % after that, three times in 20 hours, then not
 
 ## Left open for later rows
 
-- **B2012**: opponents and companions with minds of their own: a new kind, or `foes`, `tick` and `view` of `wave` and `escape`, with `foe()` in `mission-art.js`.
 - **B2024**: `shown()` and `start` of each mission for the maps; the places of the current part are `view.go`.
 
 ## Trying it out
@@ -128,6 +172,9 @@ node dev/mission.mjs --url … --players 6 --pages 2 --phone --story --shots .de
 node dev/mission.mjs --url … --players 2 --pages 0                                      # connections only, no browser
 node dev/mission.mjs --url … --mission akud --step 1                                    # from a later step
 node dev/mission-load.mjs --parties 20                                                  # what it costs the server
+OFFLINE=1 node dev/mission-load.mjs --parties 8 --foes 12 --kind fight                  # with 12 opponents and 2 companions each
+node --import ./dev/mission-ways.mjs server.mjs                                         # a server for the next one
+node dev/mission-ways.mjs --url …                                                       # do companions come along ten different ways?
 ```
 
 On a DEBUG server the phone's *Lugu* begins any mission from anywhere.

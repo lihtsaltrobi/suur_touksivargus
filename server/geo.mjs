@@ -383,6 +383,9 @@ export async function archiveWays(i,j){
   const entry=archived(i,j)
   return entry?(await cityTile(...entry)).ways:[]
 }
+// B2012: the bundled water of a tile, for the ways of the missions' characters (mind-ground.mjs): the sea's strips
+// [x0,x1 from the tile's middle, z0,z1 in the world] and the ponds' rings.
+export const bundledWater=(i,j)=>({sea:coast[i+','+j]||[],ponds:water[i+','+j]||[]})
 // Which bundled dataset a /tile comes from (debug inspector).
 export function tileOrigin(i,j){
   const e=archived(i,j)

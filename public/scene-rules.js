@@ -6,6 +6,7 @@
 // in the frame of cutscene-rules.js. A part's `talk` is said while it is played: [{who, text, wait?, keep?, when?}].
 // who: a character of the mission's own `folk` {id: {name, voice, look, profile}}.
 import {validate,length,sample} from './cutscene-rules.js'
+import {people,personOf} from './mission-people.js'
 
 export const F={
   lead:1200,           // ms from the server's word to the first picture, so that every page has it in time
@@ -22,9 +23,9 @@ export const voices=['m','w','m2','w2']
 export const places=[[-.55,-1.6],[.55,-1.6],[-1.65,-1.35],[1.65,-1.35],[-2.7,-.9],[2.7,-.9]]
 
 export const peopleOf=def=>def?.folk||{}
-export const personIn=(def,who)=>Object.hasOwn(peopleOf(def),who)?peopleOf(def)[who]:null
+export const personIn=(def,who)=>Object.hasOwn(peopleOf(def),who)?peopleOf(def)[who]:personOf(who) // or a companion of the whole story (B2012)
 // The characters as cutscene.js wants them.
-export const characters=def=>Object.fromEntries(Object.entries(peopleOf(def)).map(([id,q])=>[id,{name:q.name,voice:q.voice,...q.profile&&{look:{index:q.look||0,profile:q.profile}}}]))
+export const characters=def=>Object.fromEntries(Object.entries({...people,...peopleOf(def)}).map(([id,q])=>[id,{name:q.name,voice:q.voice,...q.profile&&{look:{index:q.look||0,profile:q.profile}}}]))
 export const scriptOf=(def,i)=>{
   const s=def.steps[i]?.scene
   return s?{id:def.id+'/'+def.steps[i].id,anchor:'place',fixed:s.fixed,actors:(s.cast||[]).map(a=>({...a,face:a.face||'anchor'})),shots:s.shots,lines:s.lines}:null

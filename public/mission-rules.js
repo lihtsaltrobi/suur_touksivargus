@@ -3,12 +3,14 @@
 //   id, title, line, start {x,z,label}, minutes, people [from,to], pay (euros, the first time), perk?, thing?, needs? [ids], debug?
 //   steps: [{id, text, cp {x,z,a}, scene?, stand?, do: [part, …]}]; folk {id: …} (scene-rules.js, B2013)
 //   act (1 to 5 of story-acts.js) or side (whose side mission it is), for the phone's „Lugu“
+//   with? [companion, …] of the mission, a step or a part (the nearest one counts), solid? (B2012)
 // A step is what is done again when everybody is down, and where a stopped mission goes on. Its parts are done one after
 // another; each is of a kind of mission-steps.js. when(chose) leaves a part or a step out by what was chosen before.
 import {kinds} from './mission-steps.js'
 import {wearable} from './perk-rules.js'
 import {capOf} from './earn-rules.js'
 import {sceneFaults} from './scene-rules.js'
+import {personOf} from './mission-people.js'
 export const M={
   start:12,near:60,       // metres from the start where a mission is begun, and within which the party comes along
   reach:300,              // metres from the way (checkpoint to goal) within which one takes part
@@ -44,6 +46,16 @@ export function nextPart(def,i,k,chose){
   }
   return null
 }
+// B2012: who comes along at part k of step i: [{who, at?: {x,z,a}: where they wait instead}]; and everybody the mission ever
+// has, in a fixed order: their numbers (mind-rules.js FIRST) go by it.
+const listed=l=>(l||[]).map(q=>typeof q==='string'?{who:q}:q)
+export const withOf=(def,i,k)=>listed(def.steps[i]?.do[k]?.with??def.steps[i]?.with??def.with)
+const bands=new WeakMap() // asked for in every picture
+export function bandOf(def){
+  let l=bands.get(def)
+  if(!l)bands.set(def,l=[...new Set([def.with,...def.steps.flatMap(s=>[s.with,...(s.do||[]).map(d=>d.with)])].flatMap(l=>listed(l).map(q=>q.who)))])
+  return l
+}
 // Metres from q to the way a..b.
 export function offWay(q,a,b){
   const u=b.x-a.x,v=b.z-a.z,f=Math.max(0,Math.min(1,((q.x-a.x)*u+(q.z-a.z)*v)/(u*u+v*v||1)))
@@ -70,6 +82,10 @@ export function faults(def){
   if(!def.steps?.length)return no('steps'),out
   for(const t of sceneFaults(def,cpOf))no(t)
   if(!def.debug&&!def.side===!(def.act>=1&&def.act<=5))no('act or side')
+  const cast=bandOf(def)
+  for(const who of cast)if(!personOf(who))no('with '+who)
+  for(const l of [def.with,...def.steps.flatMap(s=>[s.with,...(s.do||[]).map(d=>d.with)])])for(const q of listed(l))if(q.at&&!at(q.at))no('with '+q.who+' at')
+  if(def.solid&&!def.solid.every(b=>Array.isArray(b)&&b.length>=4&&b.every(Number.isFinite)))no('solid')
   const ids=new Set()
   def.steps.forEach((s,i)=>{
     const cp=cpOf(def,i)

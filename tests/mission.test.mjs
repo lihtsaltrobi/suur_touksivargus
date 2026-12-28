@@ -26,7 +26,7 @@ const put=(q,x,z)=>Object.assign(q.p,{x,z}),reach={kind:'reach',text:'t',at:{x:2
 
 test('every definition can be played, and a wrong one is told why',()=>{
   for(const m of Object.values(missions))assert.deepEqual(faults(m),[])
-  assert.deepEqual([...new Set(missionOf('proov').steps.flatMap(s=>s.do.map(d=>d.kind)))].sort(),Object.keys(kinds).sort(),'the one for trying out has every kind')
+  assert.deepEqual([...new Set(['proov','proovkaks'].flatMap(id=>missionOf(id).steps.flatMap(s=>s.do.map(d=>d.kind))))].sort(),Object.keys(kinds).sort(),'the two for trying out have every kind')
   const bad=faults({id:'x!',steps:[{id:'a',text:'t',do:[{kind:'wave',text:'t',at:{x:5,z:0},n:[2,1]},{kind:'carry',text:'t',n:[1,1],items:[{x:1,z:1}]},{kind:'fly'}]}],start:{x:0,z:0,label:'s'},pay:5000})
   for(const k of ['id','title','pay','opponents 5 m','places for six','kind fly'])assert.ok(bad.some(b=>b.includes(k)),k+' in '+bad)
 })

@@ -4,16 +4,20 @@
 //   {m: their number in the party, id, x,y,z, room, ride, …, up: on their feet, near: at the mission}
 //   faults(d)                 what is missing in a definition
 //   danger(d)                 where opponents are, kept away from checkpoints
-//   begin(d, {players, now})  the state; players sets how many opponents and places, never how tough one is
+//   begin(d, {players, now, ground})  the state; players sets how many opponents and places, never how tough one is
 //   act(s, d, q, o, now)      a page asks: 'ok' or a word of mission-rules.js words. o.do, o.i, o.k are the page's own words
-//   tick(s, d, list, now, dt) four times a second (dt in seconds). Out: nothing, or {news: true, done: true, shots: [{to: m, i, dmg}]}
+//   tick(s, d, list, now, dt, env) four times a second (dt in seconds). Out: nothing, or {news: true, done: true, shots: [{to: m, i, dmg, how?}]}
+//                             env: {ground, say(i, text)} (mind-rules.js)
 //   left(s, d, q)             q is down or gone; true when something changed
 //   places(s, d)              where to go: [{x,z,r?}]; foes(s, d, now) where opponents are now
 //   view(s, d)                what the pages hear
+//   cast(s, d)                B2012: where the opponents are and what they do, a row each (mind-rules.js row), four times a second
+//   help(s, d, q, now)        B2012: what a companion could do: {to: {x,z}, near: metres, act?, every?: ms}, or null
+// Companions are in the list too, with q.ai: they hold, carry and work like a player; nobody aims at them or waits for them.
 import {gap,onFoot,pace} from './crew-job-common.js'
 import {J} from './crew-job-rules.js'
+import {fight,sneak,chase,count,aimed} from './mission-foes.js'
 const slack=2.5,r1=n=>Math.round(n*10)/10
-const count=(n,players)=>Array.isArray(n)?n[0]+Math.floor(n[1]*(Math.max(1,players)-1)):n||1
 const at=q=>Number.isFinite(q?.x)&&Number.isFinite(q?.z)
 const spotsBad=(list,n)=>!Array.isArray(list)||!list.every(at)?'places':list.length<count(n,6)?'places for six: '+list.length+' of '+count(n,6):''
 const some=(...l)=>l.filter(Boolean)
@@ -24,7 +28,7 @@ const reach={
   faults:d=>some(!at(d.at)&&'at',!(d.r>=3)&&'r'),
   begin:()=>({in:[]}),
   tick(s,d,list){
-    const up=list.filter(q=>q.up),there=up.filter(q=>gap(q,d.at)<=d.r).map(q=>q.m),news=swap(s,'in',there)
+    const up=list.filter(q=>q.up&&!q.ai),there=up.filter(q=>gap(q,d.at)<=d.r).map(q=>q.m),news=swap(s,'in',there)
     return {news,done:there.length>0&&(!d.all||up.filter(q=>q.near).every(q=>there.includes(q.m)))}
   },
   places:(s,d)=>[{...d.at,r:d.r}],view:s=>({in:s.in})
@@ -59,10 +63,16 @@ const carry={
     return {news,done:s.items.every(t=>t.home)}
   },
   left(s,d,q){const t=s.items.find(t=>t.by===q.m);if(!t)return false;lay(t,q);return true},
+  help(s,d,q){
+    if(s.items.some(t=>t.by===q.m))return {to:d.to,near:Math.min(1,d.to.r*.4)}
+    const i=near(s.items.map(t=>t.home||t.by?null:t),q);return i<0?null:{to:s.items[i],near:1.6,act:{do:'take',i}}
+  },
   // Where the ones that lie about are; when all are carried, where they go.
   places:(s,d)=>{const l=s.items.filter(t=>!t.home&&!t.by);return l.length?l.map(({x,z})=>({x,z})):d.to?[{...d.to}]:[]},
   view:s=>({items:s.items.map(t=>[r1(t.x),r1(t.z),t.by,t.home?1:0])})
 }
+// The nearest of a list to q that is there; B2012.
+function near(list,q){let best=-1,l=Infinity;list.forEach((o,i)=>{if(o&&gap(o,q)<l){l=gap(o,q);best=i}});return best}
 function lay(t,q){t.by=0;t.x=q.x;t.z=q.z}
 // Places held for a time, counted here; one that nobody stands on waits. {spots:[{x,z}], n?, r, secs}
 const hold={
@@ -77,6 +87,12 @@ const hold={
     s.ms=s.ms.map((ms,i)=>{const n=on[i]?Math.min(full,ms+dt*1000):ms;if(n>=full&&ms<full)news=true;return n})
     s.at=now // the page counts on from here
     return {news,done:s.ms.every(ms=>ms>=full)}
+  },
+  // The one furthest from the players: they take the near ones.
+  help(s,d,q,now,people){
+    const own=s.on.indexOf(q.m);if(own>=0)return {to:d.spots[own],near:.8}
+    let best=-1,l=-1;s.ms.forEach((ms,i)=>{if(ms<d.secs*1000&&!s.on[i]){const m=Math.min(...people.map(o=>gap(o,d.spots[i])));if(m>l){l=m;best=i}}})
+    return best<0||l<=d.r?null:{to:d.spots[best],near:.8}
   },
   places:(s,d)=>s.ms.map((ms,i)=>ms<d.secs*1000&&{...d.spots[i],r:d.r}).filter(Boolean),
   view:(s,d)=>({ms:s.ms.map(Math.round),on:s.on,at:s.at,full:d.secs*1000})
@@ -114,7 +130,6 @@ export const wave={
   foes:(s,d,now)=>s.hp.map((h,i)=>h>0&&wave.place(s,d,i,now)).filter(Boolean),
   view:s=>({hp:s.hp,t0:s.t0})
 }
-const aimed=(q,now)=>q.up&&!q.chill&&!(q.safe>now)&&!q.away
 // Pursuers who run after the players, along the way these went, so never through a house. Over when nobody of them has been
 // within `gap` m of anybody for `secs`, or everybody is at `to`. They tire, so it ends. {from:{x,z}, n, speed?, gap?, secs?, to?:{x,z,r}}
 const E={speed:6.3,gap:38,least:8e3,secs:4,touch:1.9,dmg:9,every:1400,tire:25,step:1}
@@ -123,7 +138,7 @@ const escape={
   danger:d=>[d.from],
   begin:(d,{players,now})=>({t0:now,free:0,tell:0,ways:{},foes:Array.from({length:count(d.n,players)},(_,i)=>({x:d.from.x+(i%4)*1.3,z:d.from.z+Math.floor(i/4)*1.3,m:0,k:0,hit:0}))}),
   tick(s,d,list,now,dt){
-    const up=list.filter(q=>q.up&&q.near),tired=Math.max(0,(now-s.t0)/1000-E.tire),speed=(d.speed??E.speed)*Math.max(.3,1-tired*.02),shots=[]
+    const up=list.filter(q=>q.up&&q.near&&!q.ai),tired=Math.max(0,(now-s.t0)/1000-E.tire),speed=(d.speed??E.speed)*Math.max(.3,1-tired*.02),shots=[]
     for(const m in s.ways)if(!up.some(q=>q.m===+m))delete s.ways[m]
     for(const q of up){ // the last hundred steps of each, k0: how many were let go of before them
       const w=s.ways[q.m]??={k0:0,at:[]},e=w.at.at(-1)
@@ -183,6 +198,10 @@ const use={
     return {news,done:s.spots.every(t=>t.done)}
   },
   left(s,d,q){const t=s.spots.find(t=>t.by===q.m);if(!t)return false;t.by=0;return true},
+  help(s,d,q){
+    const own=s.spots.findIndex(t=>t.by===q.m);if(own>=0)return {to:d.spots[own],near:1}
+    const i=near(s.spots.map((t,i)=>t.done||t.by?null:d.spots[i]),q);return i<0?null:{to:d.spots[i],near:1.2,act:{do:'use',i}}
+  },
   places:(s,d)=>s.spots.map((t,i)=>!t.done&&{x:d.spots[i].x,z:d.spots[i].z}).filter(Boolean),
   view:s=>({spots:s.spots.map(t=>[t.by,t.at,t.done?1:0])})
 }
@@ -199,7 +218,7 @@ const choose={
     return 'ok'
   },
   tick(s,d,list,now){
-    const here=list.filter(q=>q.near).map(q=>String(q.m)),said=Object.keys(s.votes)
+    const here=list.filter(q=>q.near&&!q.ai).map(q=>String(q.m)),said=Object.keys(s.votes)
     if(!said.length||!(now>=s.until||here.length&&here.every(m=>said.includes(m))))return {}
     const n=i=>Object.values(s.votes).filter(v=>v===i).length
     return {news:true,done:true,pick:d.options[[...s.order].sort((a,b)=>n(b)-n(a)||s.order.indexOf(a)-s.order.indexOf(b))[0]].id}
@@ -207,4 +226,4 @@ const choose={
   left(s,d,q){if(!(q.m in s.votes))return false;delete s.votes[q.m];return true},
   places:()=>[],view:s=>({votes:s.votes,until:s.until})
 }
-export const kinds={reach,carry,hold,wave,escape,use,choose}
+export const kinds={reach,carry,hold,wave,escape,use,choose,fight,sneak,chase}
