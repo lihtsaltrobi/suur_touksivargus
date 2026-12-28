@@ -37,3 +37,26 @@ test('in a picture whose whole scene was walked nobody goes by the table of the 
   assert.notEqual(spots.at[spotOf(g)],spots.now)
   scene.updateMatrixWorld();assert.equal(spots.at[spotOf(g)],spots.now);assert.equal(spots.x[spotOf(g)],9)
 })
+test('B1982: the look at the scene in parts misses nothing that may cast into the map, wherever the map goes',()=>{
+  const scene=listed(hold(new T.Scene()));let seed=5;const rnd=()=>(seed=seed*16807%2147483647)/2147483647,geo=new T.BoxGeometry(1,1,1),plain=new T.MeshBasicMaterial(),things=[]
+  const add=(x,z)=>{const tile=new T.Group();hold(tile);const m=new T.Mesh(geo,plain);m.castShadow=true;m.position.set(x,0,z);if(rnd()<.2){const g=new T.Group();g.position.copy(m.position);m.position.set(0,0,0);g.add(m);tile.add(g);g.matrixAutoUpdate=true;things.push(g)}else{tile.add(m);hold(m);m.updateMatrix();things.push(m)}scene.add(tile);return m}
+  for(let i=0;i<700;i++)add(rnd()*400-200,rnd()*400-200)
+  const light=new T.DirectionalLight();scene.add(light,light.target);share({scene,camera:new T.PerspectiveCamera()})
+  Object.assign(light.shadow.camera,{left:-34,right:34,top:34,bottom:-34,near:1,far:160});light.shadow.camera.updateProjectionMatrix()
+  const near=nearCasters(scene),ball=new T.Sphere(),born=new Map(things.map(t=>[t,0]));let most=0,asked=0,looks=0
+  for(let frame=1;frame<500;frame++){
+    const x=Math.min(150,frame*.5)-150*(frame>400),speed=frame*.2 // (and once somewhere else at once)
+    light.target.position.set(x,0,Math.sin(speed*.05)*40);light.position.copy(light.target.position);light.position.y=83;light.updateMatrixWorld();light.target.updateMatrixWorld()
+    if(frame%9===0){const m=add(x+rnd()*60-30,rnd()*60-30);born.set(things.at(-1),frame)}
+    if(frame===200)near.want(7)
+    scene.updateMatrixWorld()
+    const moving=[],got=new Set([...near.list(light,frame,moving,true).children,...moving]),{gathered}=near.stats,frustum=light.shadow.getFrustum()
+    if(frame>1&&near.stats.gathers!==looks){looks=near.stats.gathers;if(frame<400)assert.ok(near.stats.gathers<=2+frame/12,'not one after the other')}
+    for(const o of things){ // three.js's own question; what is new may wait for the next look
+      const mesh=o.isMesh?o:o.children[0];if(frame-born.get(o)<45||!mesh)continue
+      ball.copy(geo.boundingSphere).applyMatrix4(mesh.matrixWorld);if(!frustum.intersectsSphere(ball))continue
+      asked++;assert.ok(got.has(o),`picture ${frame}: one at ${mesh.matrixWorld.elements[12].toFixed(0)}, ${mesh.matrixWorld.elements[14].toFixed(0)} casts no shadow`)
+    }
+  }
+  assert.ok(asked>5000);assert.equal(near.made,7)
+})

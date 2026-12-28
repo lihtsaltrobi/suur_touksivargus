@@ -15,7 +15,7 @@
 import {T} from './art.js'
 import {spots,spotOf,SEEN,KIDS} from './freeze.js'
 import {away} from './put-away.js'
-import {nearList as rule,regather,ball,split,caster,cheapLeast} from './shadow-rules.js'
+import {nearList as rule,moved,regather,ball,split,caster,cheapLeast} from './shadow-rules.js'
 
 const draws=o=>o.isMesh||o.isLine||o.isPoints
 const crowd=o=>!!(o.isInstancedMesh||o.isBatchedMesh)
@@ -36,13 +36,12 @@ function local(o){
   if(!g.boundingSphere)g.computeBoundingSphere()
   return g.boundingSphere
 }
-// The larger box's six planes (normal, constant; one nearCasters() at a time), and whether a thing's ball may reach into it (as
+// The larger box's six planes (normal, constant), and whether a thing's ball may reach into it (as
 // Sphere.applyMatrix4 and Frustum.intersectsSphere, without their objects: this runs for every still thing).
-const box=new Float64Array(24)
-function grow(frustum,margin){
+function grow(box,frustum,margin){
   for(let i=0;i<6;i++){const p=frustum.planes[i];box[i*4]=p.normal.x;box[i*4+1]=p.normal.y;box[i*4+2]=p.normal.z;box[i*4+3]=p.constant+margin}
 }
-function hits(o){
+function hits(o,box){
   const s=local(o)
   if(!s)return false
   const r0=s.radius
@@ -62,7 +61,12 @@ export function radiusOf(o){
 }
 
 export function nearCasters(scene){
-  const far=[],still=[],watched=[],holders=[],seen=new WeakMap(),measured=new WeakMap(),shape=new WeakMap(),holding=new Map()
+  const seen=new WeakMap(),measured=new WeakMap(),shape=new WeakMap()
+  // B1982: what one look at the whole scene found, and in which box. The next one is taken in parts, PARTS pictures long, while the last
+  // still holds: done in one it was the longest thing in every thirtieth picture. now: in use; to: being filled.
+  const PARTS=12,EARLY=6,room=()=>({far:[],still:[],watched:[],holders:[],holding:new Map(),box:new Float64Array(24),stack:[],n:0,at:null})
+  // wanted: the city's mark (csm.js: tiles built and gone) a look is asked for; made: that of the look in use.
+  let now=room(),to=now,coming=null,other=null,wanted=0,made=-1
   const stand={visible:true,layers:new T.Layers(),children:[],traverse:f=>scene.traverse(f)}
   // watched/still/shown: instances watched, still things listed, of them shown; holders, movers (looked at this frame),
   // always (handed over without a ball); listed: what three.js walks; gathers, gathered (things looked at), gatherMs.
@@ -95,8 +99,8 @@ export function nearCasters(scene){
   }
   // The moving things a group holds: of a still one those that move, of a moving one all.
   function hold(o,all){
-    let h=holding.get(o)
-    if(!h){h={o,all,n:0,end:null,kids:[],seats:[],reach:[]};holding.set(o,h);holders.push(h)}
+    let h=to.holding.get(o)
+    if(!h){h={o,all,n:0,end:null,kids:[],seats:[],reach:[]};to.holding.set(o,h);to.holders.push(h)}
     fill(h)
   }
   function fill(h){
@@ -117,19 +121,23 @@ export function nearCasters(scene){
   // others moved, its ball made anew) is seen.
   function watch(o){
     const s=o.boundingSphere
-    watched.push({o,s,x:s?.center.x,y:s?.center.y,z:s?.center.z,r:s?.radius})
+    to.watched.push({o,s,x:s?.center.x,y:s?.center.y,z:s?.center.z,r:s?.radius})
   }
   const changed=w=>{const s=w.o.boundingSphere;return s!==w.s||!s||s.radius!==w.r||s.center.x!==w.x||s.center.y!==w.y||s.center.z!==w.z}
-  // Every still thing that may reach into the larger box, and the groups that hold moving things.
-  function gather(frustum){
-    const t=performance.now()
-    still.length=holders.length=watched.length=far.length=0;holding.clear()
-    grow(frustum,rule.margin)
-    let n=0
-    const walk=o=>{
-      let held=false
+  // Every still thing that may reach into the larger box, and the groups that hold moving things: some of the scene's groups at a time.
+  function open(at,frustum){
+    const q=other??room();other=null
+    q.still.length=q.holders.length=q.watched.length=q.far.length=q.stack.length=q.n=0;q.holding.clear()
+    grow(q.box,frustum,rule.margin);q.at=at;q.mark=wanted;q.stack.push(scene)
+    return q
+  }
+  // true: all of it has been looked at.
+  function gather(q,most){
+    const t=performance.now(),{far,still,box,stack}=q,until=q.n+most;to=q
+    while(stack.length&&q.n<until){
+      const o=stack.pop();let held=false
       const list=away.get(o)||o.children // B1837: a tile unseen.js left out of this picture
-      n+=list.length
+      q.n+=list.length+1
       for(let i=0;i<list.length;i++){
         const c=list[i]
         if(c.matrixAutoUpdate){held=true;continue}
@@ -140,15 +148,25 @@ export function nearCasters(scene){
         }
         if(c.isMesh||c.isLine||c.isPoints){
           if(!c.frustumCulled){still.push(c);continue}
-          if(crowd(c)){if(hits(c))still.push(c);else watch(c);continue}
-          if(hits(c)){still.push(c);continue}
+          if(crowd(c)){if(hits(c,box))still.push(c);else watch(c);continue}
+          if(hits(c,box)){still.push(c);continue}
         }
-        if(c.children.length||away.has(c))walk(c)
+        if(c.children.length||away.has(c))stack.push(c)
       }
       if(held)hold(o,false)
     }
-    walk(scene)
-    stats.gathers++;stats.gatherMs=performance.now()-t;stats.gathered=n
+    to=now;stats.gatherMs=Math.max(stats.gatherMs,performance.now()-t)
+    return !stack.length
+  }
+  function take(q){other=now===q?null:now;now=to=q;coming=null;last=q.at;made=q.mark;stats.gathers++;stats.gathered=q.n}
+  // The look now in use, made anew at once when it does not hold for this map, else the next one a part further.
+  function looked(frame,at,frustum){
+    if(regather(rule,frame,last,at)&&!(last&&coming&&frame>last.frame&&frame-last.frame<rule.every+PARTS&&moved(last,at)<rule.margin&&last.reach===at.reach&&last.near===at.near&&last.far===at.far)){
+      if(coming)other=coming;coming=null
+      const q=open({...at,frame},frustum);stats.gatherMs=0;gather(q,Infinity);take(q);return
+    }
+    if(!coming&&(made!==wanted||frame-last.frame>=rule.every-EARLY||moved(last,at)>=rule.margin*.4)){coming=open({...at,frame},frustum);stats.gatherMs=0}
+    if(coming&&gather(coming,Math.ceil(stats.gathered/(PARTS-2))))take(coming)
   }
   // The stand-in for the scene, holding what may cast into the map in this frame. light: the sun, its shadow's
   // matrices made for this frame; frame: the frame's number. B1837: `moving`, an array, takes what moves apart from the
@@ -160,21 +178,21 @@ export function nearCasters(scene){
     const frustum=shadow.getFrustum()
     at.setFromMatrixPosition(light.target.matrixWorld)
     const e=light.matrixWorld.elements,dx=e[12]-at.x,dy=e[13]-at.y,dz=e[14]-at.z,distance=Math.hypot(dx,dy,dz)||1
-    const now={at:{x:at.x,y:at.y,z:at.z},way:{x:dx/distance,y:dy/distance,z:dz/distance},distance,
-      reach:Math.max(cam.right,-cam.left,cam.top,-cam.bottom),near:cam.near,far:cam.far}
-    if(regather(rule,frame,last,now)){gather(frustum);last={...now,frame}}
+    looked(frame,{at:{x:at.x,y:at.y,z:at.z},way:{x:dx/distance,y:dy/distance,z:dz/distance},distance,
+      reach:Math.max(cam.right,-cam.left,cam.top,-cam.bottom),near:cam.near,far:cam.far},frustum)
+    const {still,watched,holders,box}=now
     const out=stand.children;let n=0
     // B1982: only for a map that takes what stands still: a change is as good to see then.
     if(standing)for(let i=0;i<watched.length;i++){
       const w=watched[i]
       if(!changed(w))continue
       // Changed: in the larger box it is listed from now on, else watched as it is now.
-      if(hits(w.o)){still.push(w.o);watched[i]=watched[watched.length-1];watched.pop();i--}
+      if(hits(w.o,box)){still.push(w.o);watched[i]=watched[watched.length-1];watched.pop();i--}
       else{const s=w.o.boundingSphere;w.s=s;w.x=s?.center.x;w.y=s?.center.y;w.z=s?.center.z;w.r=s?.radius}
     }
     if(standing)for(let i=0;i<still.length;i++){const o=still[i];if(shown(o,scene)&&(o.spot===undefined||spots.gone[o.spot]!==-spots.turn))out[n++]=o}
     stats.shown=n
-    const to=moving||out;let m=moving?0:n
+    const into=moving||out;let m=moving?0:n
     let movers=0,always=0
     for(const h of holders){
       if(!shown(h.o,scene))continue
@@ -208,14 +226,16 @@ export function nearCasters(scene){
           ballOf.center.setFromMatrixPosition(k.matrixWorld);ballOf.radius=r
           if(!frustum.intersectsSphere(ballOf))continue
         }else always++
-        to[m++]=k
+        into[m++]=k
       }
     }
-    if(to.length!==m)to.length=m
+    if(into.length!==m)into.length=m
     if(moving&&out.length!==n)out.length=n
     stats.watched=watched.length;stats.still=still.length;stats.holders=holders.length;stats.movers=movers;stats.always=always;stats.listed=out.length
     return stand
   }
   // stand: the stand-in (the probes compare what three.js draws from it with the whole scene); forget(): gather anew.
-  return {list,stats,stand,far,forget(){last=null}}
+  // want(mark): something of the city is another: a new look, in parts, as soon as none is on its way.
+  return {list,stats,stand,get far(){return now.far},forget(){last=null},
+    want(mark){wanted=mark},get made(){return made}}
 }

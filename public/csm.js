@@ -35,6 +35,8 @@ onFrame(600,()=>{kept.frame=++frame})
 // B1705: the near map drawn from a list of its casters (nearcast.js); with this on, the whole scene as before.
 let whole=(()=>{try{return fullScene(localStorage.getItem('nearShadow'),location.search)}catch{return false}})()
 let found=[],placed=-1 // collect()'s; the frame the further maps were last placed in
+let seeking=null,sought=0 // B1982: the next `found`, being made in parts, and how many things the last look went through
+const PARTS=8
 // Makes the cascades the tier the game starts on asks for, behind the sun, and takes over the drawing of the shadow
 // maps of the scene. Returns the cascades' lights.
 export function cascades(scene,sun,renderer){
@@ -62,7 +64,7 @@ export function cascades(scene,sun,renderer){
   const mobile={...only,layers:new T.Layers(),children:[]} // B1982: and what moves, for the near map
   const casters=nearOf=nearCasters(scene)
   stats.near.casters=casters.stats
-  let foundAt=-gather
+  let foundAt=-1
   const nearList=[],others=[],dueList=[],lit=[],moving=[],cast=new Row(),layer=own?own.layer:keptDepth(renderer)
   if(own){
     // The maps are drawn once a frame, before the first picture of the scene in it.
@@ -114,9 +116,14 @@ export function cascades(scene,sun,renderer){
       if(others.length)draw(others,root,camera)
     }
     stats.near.calls=info.calls-a;stats.near.triangles=info.triangles-t
+    // B1982: it took a millisecond and more in one picture of twenty: now a part in each of the pictures before.
+    if(foundAt>=0&&!whole&&using?.some(s=>s&&s!==near&&!s.still)){
+      if(!seeking&&frame-foundAt>=gather-PARTS)seeking=collect(scene)
+      if(seeking?.on(Math.ceil(sought/(PARTS-1)))){found=seeking.out;sought=seeking.n;foundAt=frame;seeking=null}
+    }
     if(dueList.length){
       // The cheap map's come with the near map's (nearcast.js); only the full ones, or the fallback, walk the scene.
-      if(frame-foundAt>=gather&&(whole||dueList.some(p=>!p.spec.still))){found=collect(scene,Math.min(...parts.map(p=>p.spec.least)));foundAt=frame}
+      if(foundAt<0||frame-foundAt>=(whole?gather:gather*3)){if(whole||dueList.some(p=>!p.spec.still)){const s=collect(scene);s.on(Infinity);found=s.out;sought=s.n;foundAt=frame;seeking=null}}
       for(const part of dueList){
         if(!part.last)continue // redraw() came while an earlier map was drawn: this one's turn is the next frame
         const list=only.children=part.list;list.length=0
@@ -158,17 +165,17 @@ function snapSun(sun){
   sun.updateMatrixWorld();sun.target.updateMatrixWorld()
 }
 // B1837: on the tiers that keep the still things' map the sun stays where that was drawn until it is drawn again.
-// held.renew: whether it is now. have: whether the kept map is there.
+// held.renew: whether it is now. have: whether the kept map is there. mark: the city its list knew (nearcast.js made).
 const held={last:null,renew:false,tier:-1,mark:0,far:0,at:new T.Vector3(),from:new T.Vector3()}
 function anchor(sun,keep,have){
   const at=sun.target.position
   way.subVectors(sun.position,at).normalize()
   const far=sun.shadow.camera.far
-  if(!have||held.tier!==G.quality||held.mark!==marked||held.far!==far)held.last=null
+  if(!have||held.tier!==G.quality||held.mark!==nearOf?.made||held.far!==far)held.last=null
   const now={at,way}
   held.renew=renew(keep,frame,held.last,now)
   if(held.renew){
-    held.at.copy(at);held.from.copy(sun.position);held.tier=G.quality;held.mark=marked;held.far=far
+    held.at.copy(at);held.from.copy(sun.position);held.tier=G.quality;held.mark=nearOf?.made;held.far=far
     held.last={at:{x:at.x,y:at.y,z:at.z},way:{x:way.x,y:way.y,z:way.z},frame}
     return
   }
@@ -186,7 +193,7 @@ function place(sun,camera,list){
   // B1805: a tile built or gone: the cheap map, drawn rarely, takes its houses at once.
   let mark=0
   if(town?.tiles)for(const t of town.tiles.values())mark+=t.built||0
-  if(mark!==marked){marked=mark;nearOf?.forget()}
+  if(mark!==marked){marked=mark;nearOf?.want(mark)}
   way.subVectors(sun.position,sun.target.position).normalize()
   camera.getWorldDirection(look)
   for(const [i,part] of parts.entries()){
@@ -195,7 +202,7 @@ function place(sun,camera,list){
     if(!spec||w?.game){if(part.on){part.on=false;part.last=null}continue}
     if(part.spec!==spec){part.spec=spec;part.last=null;shadow.radius=spec.radius}
     const at=snap(centre(camera.position,look,spec.ahead,sun.target.position.y),way,texel(spec))
-    const now={at,way:{x:way.x,y:way.y,z:way.z},mark,stirred:!spec.calm||stirs(part.where,spec,at,found)}
+    const now={at,way:{x:way.x,y:way.y,z:way.z},mark:spec.still&&!whole&&nearOf?nearOf.made:mark,stirred:!spec.calm||stirs(part.where,spec,at,found)}
     if(!due(spec,frame,part.on?part.last:null,now))continue
     part.on=true;part.last={...now,frame}
     const box=depth(spec.reach,way.y),cam=shadow.camera,b=biases(spec,box)
@@ -209,20 +216,25 @@ function place(sun,camera,list){
   }
 }
 // The meshes that may cast into a far map, with their radius in metres, from what is shown.
-function collect(scene,least){
-  const out=[]
-  const walk=(o,moves)=>{
-    if(!o.visible)return
-    moves||=o.matrixAutoUpdate&&o!==scene
-    if(o.isMesh&&(o.castShadow||o.userData.farShadow)){
-      const flag=o.userData.farShadow,instanced=!!o.isInstancedMesh
-      let radius=0
-      if(!instanced&&flag==null)radius=radiusOf(o)
-      if(caster({flag,instanced,radius},least)){out.push({o,radius:flag===true?Infinity:radius,moves});return}
+// on(most): goes through so many things more; true: all of it has been looked at.
+function collect(scene){
+  const out=[],stack=[scene],moving=[false],least=Math.min(...parts.map(p=>p.spec.least)),self={out,n:0,on(most){
+    const until=self.n+most
+    while(stack.length&&self.n<until){
+      const o=stack.pop();let moves=moving.pop();self.n++
+      if(!o.visible)continue
+      moves||=o.matrixAutoUpdate&&o!==scene
+      if(o.isMesh&&(o.castShadow||o.userData.farShadow)){
+        const flag=o.userData.farShadow,instanced=!!o.isInstancedMesh
+        let radius=0
+        if(!instanced&&flag==null)radius=radiusOf(o)
+        if(caster({flag,instanced,radius},least)){out.push({o,radius:flag===true?Infinity:radius,moves});continue}
+      }
+      const kids=away.get(o)||o.children // B1982: a tile left out of the picture still casts into it
+      for(let i=kids.length;i--;){stack.push(kids[i]);moving.push(moves)}
     }
-    for(const c of away.get(o)||o.children)walk(c,moves) // B1982: a tile left out of the picture still casts into it
-  }
-  walk(scene,false)
-  return out
+    return !stack.length
+  }}
+  return self
 }
 testApi({csm:{stats,get whole(){return whole},set whole(v){whole=!!v;nearOf?.forget()},get near(){return nearOf},get parts(){return parts.map(p=>({name:p.light.name,on:p.on,spec:p.spec,at:p.last?.at,size:p.light.shadow.mapSize.x}))},axes}})
