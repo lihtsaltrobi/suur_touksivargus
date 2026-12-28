@@ -196,8 +196,10 @@ import {serverPerf} from './server/perf.mjs' // B1578
 import {clipList} from './server/voice.mjs' // B1936
 import {newsEdition} from './server/news-talk.mjs' // B1834
 import {moduleList,few} from './server/module-list.mjs'
-import {middle} from './server/middle.mjs'
-const sendMiddle=middle(process.env.MIDDLE_DIR||'.cache/middle',{any:!!process.env.DEBUG}) // B2154
+import {existsSync} from 'node:fs'
+import {middle,middlePath} from './server/middle.mjs'
+import {packOf,keep as keepMiddle,wants as wantsMiddle,nameOf as middleName} from './server/middle-pack.mjs'
+const middleRoot=middlePath(process.env,existsSync),middlePack=await packOf(),sendMiddle=middle(middleRoot,middleName(middlePack)) // B2154
 useElevationCache(elevationPath(process.env))
 let activeTiles=0
 const origin=process.env.PUBLIC_ORIGIN
@@ -903,4 +905,5 @@ server.listen(Number(process.env.PORT||8080),process.env.HOST||'0.0.0.0',()=>{
   // The plain line stays first and alone on stdout: test and check scripts read the port from it.
   console.log('Suur Tõuksivargus • http://localhost:'+server.address().port)
   log('notice','start',{url:'http://localhost:'+server.address().port,revision:process.env.REVISION||'local',node:process.version,plugins:plugins.length})
+  if(middlePack&&wantsMiddle(process.env))keepMiddle(middlePack,middleRoot) // B2154: in the background
 })

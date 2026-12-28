@@ -50,6 +50,10 @@ export function indexes(s,part){
 // The middle of the square a, b of a level.
 export const middleOf=(level,a,b)=>{const n=LEVELS[level].tiles;return [(a*n+(n-1)/2)*TILE,(b*n+(n-1)/2)*TILE]}
 const MAGIC=0x4d494431 // MID1
+// The files' number, raised by hand (docs/middle-level.md says when): made anew they are then all another set. OLDEST: the first one that decode()
+// still reads; it follows FORMAT only when the bytes themselves mean something else. Files of a number between them are used, however old.
+export const FORMAT=1,OLDEST=1
+export const readable=format=>Number.isInteger(format)&&format>=OLDEST&&format<=FORMAT
 // squares: [{x, z, y (its middle), low, high (of all in it, from y), picture (RGBA bytes), size, ground:{index, pattern, position, …}, houses:{…}, trees:{…}}]. pattern: indexes()
 export function encode(level,squares){
   let n=16+squares.length*HEAD*4

@@ -1,57 +1,55 @@
-// B2154: the files of the city's middle level (tools/pack-middle.mjs), sent as they lie on the disk: nothing is worked out for a request.
-import {createHash} from 'node:crypto'
-import {createReadStream} from 'node:fs'
-import {readFile} from 'node:fs/promises'
-import {gunzipSync} from 'node:zlib'
+// B2154: the files of the city's middle level (docs/middle-level.md), sent as they lie on the disk: nothing is worked out for a request.
+import {readFile,readdir,stat} from 'node:fs/promises'
+import {brotliDecompress} from 'node:zlib'
+import {promisify} from 'node:util'
 import {dirname,join} from 'node:path'
-import {fileURLToPath} from 'node:url'
+import {readable} from '../public/middle-rules.js'
+import {gate} from './water.mjs'
 
-const root=fileURLToPath(new URL('..',import.meta.url))
-// What the files are made from, as one number: the modules that build a tile (all that city.js draws in), the ones that make it simpler, and the map:
-// what geo.mjs answers from, with the archives beside it. Another number: a house may look otherwise now, and the files are of no use.
-// Not in it: what the server has asked of others and keeps (the heights of the ground, elevation.sqlite).
-export async function inputs(first=['public/city.js','public/streets.js','tools/middle-reduce.mjs','tools/pack-middle.mjs','server/geo.mjs'].map(f=>join(root,f))){
-  const seen=new Map(),left=[...first],kept=new Set()
-  while(left.length){
-    const file=left.pop();if(seen.has(file))continue
-    const text=(await readFile(file,'utf8')).replaceAll('\r\n','\n');seen.set(file,text)
-    for(const [,to] of text.matchAll(/(?:from|import)\s*\(?\s*['"](\.[^'"]+\.m?js)['"]/g))left.push(join(dirname(file),to))
-    for(const [,to] of text.matchAll(/new URL\('(\.[^']+\.(?:json|json\.gz|bin))',\s*import\.meta\.url\)/g))kept.add(join(dirname(file),to))
+const unpacked=promisify(brotliDecompress)
+// Where they are: beside the databases, so they outlive a release. In a checkout those the tool has made here come first.
+export function middlePath(env,made=()=>false){
+  if(env.MIDDLE_DIR)return env.MIDDLE_DIR
+  if(!env.GRAFFITI_DB||env.GRAFFITI_DB===':memory:'||made('.cache/middle/index.json'))return '.cache/middle'
+  return join(dirname(env.GRAFFITI_DB),'middle')
+}
+// The sets of files in a folder, the one to use first: its own (as the tool leaves them), the one of this name, then the newest. Each brought one
+// has a folder of its own (middle-pack.mjs). One made from another map or with other looks is still far better than none; one whose format this
+// release cannot read is not there.
+export async function sets(root,name){
+  const found=[]
+  const add=async(dir,rank)=>{
+    try{
+      const {format,files}=JSON.parse(await readFile(join(dir,'index.json'),'utf8'))
+      if(readable(format)&&files&&Object.keys(files).length)found.push({dir,rank,at:(await stat(dir)).mtimeMs,index:JSON.stringify({format,files})})
+    }catch{} // not a set, or not a whole one
   }
-  const h=createHash('sha256')
-  for(const file of [...seen.keys()].sort())h.update(seen.get(file))
-  for(const file of [...kept].sort())try{for await(const piece of createReadStream(file))h.update(piece)}catch(e){if(e.code!=='ENOENT')throw e} // one that is not there is left out by geo.mjs too
-  return h.digest('hex').slice(0,16)
+  await add(root,0)
+  for(const e of await readdir(root,{withFileTypes:true}).catch(()=>[]))if(e.isDirectory()&&/^[0-9a-f]{16}$/.test(e.name))await add(join(root,e.name),e.name===name?1:2)
+  return found.sort((a,b)=>a.rank-b.rank||b.at-a.at)
 }
 const NAME=/^\/middle\/(\d\/-?\d{1,3}_-?\d{1,3}\.[0-9a-f]{10}\.mid)$/
-// Answers a request for /middle/...; false: not one of these. any: files made from something else will do too (a DEBUG server).
-export function middle(folder,{any=false,said=console.warn}={}){
-  let text=null,asked=0,made=null,told=false // made: worked out once, at the first question; what the server runs does not change under it
-  const look=async()=>{
-    try{
-      const found=JSON.parse(await readFile(join(folder,'index.json'),'utf8')),now=await(made||=inputs()),same=found.inputs===now
-      if(!same&&!told){told=true;said(`middle level: made from ${found.inputs}, the city is ${now} now${any?'':': not used'}`)}
-      return same||any?JSON.stringify({files:found.files}):null
-    }catch{return null}
-  }
-  // Read again every ten seconds at most; who asks meanwhile gets the same answer.
-  const index=()=>{if(!text||Date.now()-asked>10000){asked=Date.now();text=look()}return text}
+// Answers a request for /middle/...; false: not one of these. name: the set this release goes with.
+export function middle(root,name){
+  let list=null,asked=0
+  // Looked through again every ten seconds at most; who asks meanwhile gets the same answer.
+  const now=()=>{if(!list||Date.now()-asked>10000){asked=Date.now();list=sets(root,name)}return list}
+  const plainly=gate(2) // unpacking takes the threads that the disk is read with
   return async(path,req,res)=>{
     if(!path.startsWith('/middle/'))return false
     if(path==='/middle/index.json'){
-      const list=await index()
-      if(!list)res.writeHead(404,{'Cache-Control':'no-store'}).end()
-      else res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-cache'}).end(list)
+      const [best]=await now()
+      if(!best)res.writeHead(404,{'Cache-Control':'no-store'}).end()
+      else res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-cache'}).end(best.index)
       return true
     }
-    const name=NAME.exec(path)?.[1],takes=req.headers['accept-encoding']||''
-    if(!name){res.writeHead(404).end();return true}
-    const how=/\bbr\b/.test(takes)?'br':'gz'
-    let bytes
-    try{bytes=await readFile(join(folder,`${name}.${how}`))}catch{res.writeHead(404,{'Cache-Control':'no-store'}).end();return true}
-    const plain=how==='gz'&&!/\bgzip\b/.test(takes)
-    const body=plain?gunzipSync(bytes):bytes
-    res.writeHead(200,{'Content-Type':'application/octet-stream','Content-Length':body.length,'Cache-Control':'public,max-age=31536000,immutable',Vary:'Accept-Encoding',...(plain?{}:{'Content-Encoding':how==='gz'?'gzip':'br'})})
+    const file=NAME.exec(path)?.[1]
+    let bytes=null
+    // A page opened before a new set came still asks for the files of the one before.
+    if(file)for(const {dir} of await now())if(bytes=await readFile(join(dir,file+'.br')).catch(()=>null))break
+    if(!bytes){res.writeHead(404,{'Cache-Control':'no-store'}).end();return true}
+    const br=/\bbr\b/.test(req.headers['accept-encoding']||''),body=br?bytes:await plainly(()=>unpacked(bytes,{maxOutputLength:32<<20}))
+    res.writeHead(200,{'Content-Type':'application/octet-stream','Content-Length':body.length,'Cache-Control':'public,max-age=31536000,immutable',Vary:'Accept-Encoding',...(br?{'Content-Encoding':'br'}:{})})
     res.end(body)
     return true
   }

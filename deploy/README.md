@@ -35,6 +35,10 @@ curl -sI "https://touks.tammeristi.ee/media/$name" | head -n 1
 
 Remove one with `docker exec "$container" rm "/var/lib/touks/media/$name"`.
 
+## The city's middle level
+
+The server brings the files of the far city itself (B2154, [docs/middle-level.md](../docs/middle-level.md)): one archive of some 45 MB from this repository's GitHub releases, kept in `/var/lib/touks/middle` on the `touks_graffiti` volume. Two sets are kept, so allow 100 MB, and as much again while a new one is unpacked. It needs outgoing HTTPS to github.com and its download host. The nightly backup leaves it out. Removing the folder is safe: it is brought again at the next start.
+
 ## Backups
 
 `graffiti.sqlite` holds everything players leave behind except flats: graffiti, the photo wall, phone messages, events, builds, elections, math results, identities and pace reports. `apartments.sqlite` holds the flats. Both are copied every night. `elevation.sqlite` is a cache that refills itself and is not copied.
@@ -68,6 +72,7 @@ The server writes one JSON line per event (`server/log.mjs`): `info` to stdout, 
 | `upload-rejected` | info | a photo upload refused with 400/403/413/415 |
 | `ws-rejected` | warn | a socket refused: `why` is `origin` (with the `origin` sent), `full`, or `ip-open`/`ip-rate` (the per-address caps) |
 | `bad-packet` | warn | a socket message that is not a JSON object: `conn`, `bytes` |
+| `middle-pack` | info, warn | the middle level's archive was brought: `name`, `bytes`; or not, with `error` (tried again in an hour) |
 | `rate-limit`, `size-limit` | warn | a socket closed with 1008 (over 100 message credits) or 1009 (over 16 KiB) |
 | `ws-closed` | warn | any other close with a code other than 1000, 1001, 1005 or 1006: `code`, `reason`, `why`, `secs` |
 
