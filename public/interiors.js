@@ -78,9 +78,10 @@ function fixed(d,f,street,size){
 const shut=(d,away)=>hideParts(d,'room',away)
 // B1731: built over several frames, hidden and not among the live rooms until it is complete. One begun is always
 // finished: if its door went or was rebuilt meanwhile, the next check lets the room go or moves it over (adopt).
+// seam: handed over when it is begun. Its first step may come pictures later, and a new tile takes the door's own away.
 let making=null
-function* build(d){
-  const seam=d.seam,{f,y0,h,size}=seam,place=d.places[0],menu=menuFor(place)
+function* build(d,seam){
+  const {f,y0,h,size}=seam,place=d.places[0],menu=menuFor(place)
   const g=group(outside,f.x,y0,f.z,f.a)
   g.name='interior:'+place.id;g.visible=false
   let rec
@@ -171,7 +172,7 @@ onUi(101,()=>{
   for(const q of doors)q.ok=!!q.door.seam?.ok
   const r=plan(doors,p,new Set(live.keys()),G.indoor?.door) // never the room the player is in
   for(const d of r.drop)release(d)
-  if(!making&&!past)for(const d of r.build)making=build(d)
+  if(!making&&!past)for(const d of r.build)making=build(d,d.seam)
 })
 const turn=sharer(1)
 onFrame(298,()=>{if(!making||w.game||!turn.may())return;const t=performance.now();begin();if(making.next().done)making=null;turn.done(performance.now()-t)})

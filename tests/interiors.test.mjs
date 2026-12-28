@@ -224,3 +224,10 @@ test('the city gives way to the room only at its door, and E at a door with its 
   assert.match(s,/setCuts\(list\.map\(r=>r\.cut\)\)/)
   assert.doesNotMatch(s,/[^.a-z]enter\(|\.warp\(|arrivalFade|from .\.\/rooms\.js/)
 })
+
+test('a room begun is built with the place measured then, though a new tile takes the door\'s own away (B1982)',()=>{
+  const src=readFileSync(new URL('../public/interiors.js',import.meta.url),'utf8'),from=src.indexOf('function* build(d,seam)'),body=src.slice(from,src.indexOf('\nfunction ',from+20))
+  assert.ok(from>0&&body.length>1000)
+  assert.doesNotMatch(body,/d\.seam/,'its first step may come pictures later')
+  assert.match(src,/making=build\(d,d\.seam\)/)
+})
