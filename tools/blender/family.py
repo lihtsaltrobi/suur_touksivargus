@@ -101,7 +101,7 @@ def bonnet(s, surf, g, gaps, creases=(), w=.012, mat='black'):
 
 def flank(s, surf, g, n, c, q):
     """The doors, handles, creases, pillars and mirrors. q: b, r: the rear edges of the front door and of the rear window's frame; pillars [((y, z), (y, z),
-    width)] on the glass; creases [(points, width, colour, lift)]; handles [(y, z)]; edge: the frame of the glass; rear: the rear door's own line; sill."""
+    width)] on the glass; creases [(points, width, colour, lift)]; handles [(y, z)]; edge: the frame of the glass; arch: the colour of the arches' edges; rear: the rear door's own line; sill."""
     d = c['door']; F, B = -d['hinge'], -d['hinge'] - d['length']; belt = s.c['ZS']; sill = q.get('sill', max(d['sill'], s.c['ZB'](0) + .05)); z1 = belt(0)
     line(surf, g, side([(F - .04, belt(F - .04) - .004), (F, z1 * .72), (F - .01, z1 * .5), (F - .03, sill)]), SIDE); line(surf, g, side([(F - .03, sill), (B, sill)]), SIDE)
     line(surf, g, side([(B, sill), (B, z1 * .65), (B - .03, belt(B) - .004)]), SIDE)
@@ -113,7 +113,7 @@ def flank(s, surf, g, n, c, q):
     x = n.DLO_FRONT - .24; line(surf, g, side([(x, belt(x)), (x - .02, min(belt(x) + .13, s.c['ZE'](x - .02) - .012))]), SIDE, .03, lift=.004)
     stops = kit.stations(n.NOSE, n.TAIL, STEP, ends(n), TIPS); edge = q.get('edge', 'black'); kit.window_edge(s, g, stops, .018, .006, q.get('over', edge), foot=False); kit.window_edge(s, g, stops, .018, .006, edge, top=False)
     X = s.c['WS'](x); dx, dy, dz = q.get('mirror', (0, 0, 0)); kit.mirrors(g, X - .035 + dx, x + .01 + dy, belt(x) + .085 + dz, .077, .062, ((X - .075, x + .10 + dy, belt(x) - .01), (X + .045, x + .055 + dy, belt(x) + .03 + dz)))
-    kit.lips(surf, g, n.AXLE, n.TYRE_R, n.ARCH_R, 10, 'paint', max(n.TYRE_R * .92, s.c['ZB'](n.AXLE) + .07), q.get('lip', .034))
+    kit.lips(surf, g, n.AXLE, n.TYRE_R, n.ARCH_R, 10, q.get('arch', 'paint'), max(n.TYRE_R * .92, s.c['ZB'](n.AXLE) + .07), q.get('lip', .034))
 
 def far(s, surf, lod, n, c, q):
     """A plainer body's lamps and dark pieces: head, tail: three columns of kit.wrap() each; fronts, rears [(half width at the foot, at the head, low, high, colour)]."""

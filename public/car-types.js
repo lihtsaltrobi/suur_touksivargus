@@ -191,6 +191,10 @@ export const rows=[
    drive:{speed:58.3,mass:1526,power:103,pull:.99,drive:'front',grip:1.03},
    hull:{size:[1.88,4.83],high:1.516},wheels:[.775,-1.356,1.356,.64],
    voice:['diesel'],lives:['suburb','flats','small','country'],many:5,paints:[0x16181c,0xc3c9cf,0x4a4f57,0xf1f1ec,0x1f2f52]},
+  {type:'Kolmene',make:'Memm Kolmene',body:'saloon',price:5000,line:'Parkimiskoht pole kohustuslik.',
+   drive:{speed:63.9,mass:1430,power:130,pull:.84,drive:'rear',grip:1.03},
+   hull:{size:[1.88,4.7],high:1.418},wheels:[.773,-1.38,1.38,.63],lamps:{front:[.64,.69,-2.09],rear:[.76,.83,2.33]},
+   voice:['diesel'],lives:['centre','suburb','flats','small','country'],many:5,paints:[0x16181c,0xc3c9cf,0x4a4f57,0x1f2f52,0xf1f1ec]},
 ]
 
 const to=(v,n=2)=>+v.toFixed(n),clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
