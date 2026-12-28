@@ -14,6 +14,8 @@ import {gunzipSync} from 'node:zlib'
 import {oldTown} from '../public/oldtown.js'
 import {unpack} from '../public/oldtown-rules.js'
 import {datum} from '../public/streets.js'
+import {posted} from './posted.mjs'
+import {archiveBlocks,archiveWays} from '../server/geo.mjs'
 
 const box=(x,z,w,d,a=0)=>{const c=Math.cos(a),s=Math.sin(a);return [[0,0],[w,0],[w,d],[0,d],[0,0]].map(([u,v])=>[x+u*c-v*s,z+u*s+v*c])}
 const way=(line,width,more={})=>({line,width,name:'Proovi',surface:'asphalt',...more})
@@ -38,7 +40,7 @@ function both(t=tile()){
   const up=b=>b.h!==3,data=finish(houseData(t,{up,ratios}))
   const here=own();dress(here.kits,t)
   const a={...t,solids:[],lids:[],lamps:[],numbered:[]},laidHere=finish(layHouses(data,here));hangHouses(a,data,laidHere)
-  const there=finish(layHouses(structuredClone(data))),got=structuredClone(there,{transfer:buffersOf(there)}),page=own()
+  const there=finish(layHouses(posted(data))),got=structuredClone(there,{transfer:buffersOf(there)}),page=own()
   const b={...t,solids:[],lids:[],lamps:[],numbered:[]}
   page.faces.adopt(got.walls);page.kits.take(got.kits);page.kits.signs.take(got.signs);hangHouses(b,data,got)
   return {t,data,here,page,a,b,laidHere,got}
@@ -79,7 +81,7 @@ test('B1982 the page goes on where the worker ended: its own parts come after, a
 test('B1982 a house that breaks is left out and named, the others stand',()=>{
   const t=tile(),data=finish(houseData(t,{up:()=>true,ratios}))
   data.blocks[2].holes=[null]
-  const laid=finish(layHouses(structuredClone(data)))
+  const laid=finish(layHouses(posted(data)))
   assert.deepEqual(laid.faults.map(f=>f.i),[2]);assert.equal(laid.houses.length,t.blocks.length-1)
 })
 const oldTiles=JSON.parse(gunzipSync(readFileSync(new URL('../server/oldtown.json.gz',import.meta.url)))).tiles
@@ -92,7 +94,7 @@ test('B1982 an Old Town house keeps only itself on the page: the tile is the sam
   const lists=k=>{const q=own();q.old=oldTown(q.kits);dress(q.kits,k);return q},up=b=>b.h!==3
   const t=make(),data=finish(houseData(t,{up,ratios})),here=lists(t),a={...t,solids:[],lids:[],lamps:[],numbered:[]},all=finish(layHouses(data,here));hangHouses(a,data,all)
   const u=make(),given=finish(houseData(u,{up,ratios})),page=lists(u),b={...u,solids:[],lids:[],lamps:[],numbered:[]}
-  assert.ok(sendable(given));const got=structuredClone(finish(layHouses(structuredClone(sending(given)))))
+  assert.ok(sendable(given));const got=structuredClone(finish(layHouses(posted(sending(given)))))
   assert.ok(got.houses.every(q=>!given.blocks[q.i].old),'the worker leaves them alone')
   page.faces.adopt(got.walls);page.kits.take(got.kits);page.kits.signs.take(got.signs)
   const old=finish(layOld(given,page));got.houses.push(...old.houses);got.faults.push(...old.faults);hangHouses(b,given,got)
@@ -103,4 +105,18 @@ test('B1982 an Old Town house keeps only itself on the page: the tile is the sam
   for(const [k,l] of Object.entries(here.kits.signs.lists))same(l,page.kits.signs.lists[k],k)
   assert.deepEqual(plain(b),plain(a))
   assert.ok(!sendable({blocks:given.blocks.filter(b=>b.old)}),'nothing to send of a tile of theirs alone')
+})
+// The street under the tower of tile 9,4 was lost on the way to the worker: the houses' outlines came there as other lists than those
+// the streets under them are found by.
+test('B1982 real tiles have the same solids and openings from a worker as from the page',async()=>{
+  let under=0,houses=0
+  for(const [i,j] of [[9,4],[8,4],[8,3],[9,3],[10,4],[0,0],[-1,0],[2,1]]){
+    const blocks=await archiveBlocks(i,j),ways=await archiveWays(i,j);if(!blocks?.length)continue
+    const t={...tile(),x:i*300,z:j*300,blocks:blocks.map(b=>({...b,h:b.h||9})),ways,addresses:[],places:[],fronts:[]}
+    t.under=planOf(t.blocks,ways)
+    const {a,b,got,laidHere}=both(t);assert.deepEqual(got.faults,laidHere.faults)
+    assert.deepEqual(plain(b),plain(a),i+','+j)
+    assert.deepEqual(b.solids.map(q=>q.gaps?.length||0),a.solids.map(q=>q.gaps?.length||0));under+=a.lids.length;houses+=a.solids.length
+  }
+  assert.ok(houses>200,houses+' houses');assert.ok(under>1,under+' over a street')
 })

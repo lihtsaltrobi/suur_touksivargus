@@ -5,6 +5,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {pondSteps} from '../public/sea.js'
 import {readFileSync} from 'node:fs'
+import {posted} from './posted.mjs'
 import {T} from '../public/art.js'
 import {shade,clamp,smoothstep} from '../public/plain-math.js'
 import {joinStreets} from '../public/tile-prep-rules.js'
@@ -35,7 +36,7 @@ const arrays=s=>[...s.attributes.map(a=>a[2]),s.index,s.normals]
 test('B1982 the streets come out the same after the copy to a worker, in summer and in winter',()=>{
   const seasons=[]
   for(const season of ['summer','winter']){
-    const job=data(tile(),season),here=finish(layStreets(job)),there=finish(layStreets(structuredClone(job)))
+    const job=data(tile(),season),here=finish(layStreets(job)),there=finish(layStreets(posted(job)))
     assert.ok(here.surface.attributes[0][2].length>9000)
     assert.deepEqual(there,here)
     assert.equal(here.water.length,1)

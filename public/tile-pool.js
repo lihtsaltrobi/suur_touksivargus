@@ -4,7 +4,7 @@
 import {groundJob} from './ground-job-rules.js'
 import {layerUrl} from './tile-prep-rules.js'
 import {finish} from './build-steps.js'
-import {unpack} from './quick-lists.js'
+import {unpack,thin} from './quick-lists.js'
 const most=Math.max(1,Math.min(2,(globalThis.navigator?.hardwareConcurrency||2)-1))
 let workers=null,broken=typeof Worker==='undefined',ids=0,again=0
 const waiting=new Map()
@@ -53,6 +53,11 @@ export async function layer(name,i,j,signal){
   if(m.status===0)throw new Error(m.error||'network')
   return {ok:m.status>=200&&m.status<300,status:m.status,data:m.data}
 }
+// B1982: the points of its streets and houses in one buffer (quick-lists.js).
+function send(w,m,job){
+  const {lines,over,put}=thin(job)
+  try{w.postMessage(lines.rows.length?{...m,lines}:m,over)}finally{put()}
+}
 // One job of plain data from a worker, under its name there: {done, data, job, late}. done turns true with its data, or without
 // where there is no worker or it failed: whoever asked does the job then, or once it is past `late`. A job is copied on this
 // thread as it is sent, a big one in parts (the keys of each), a step of the build for each; the worker puts it together.
@@ -72,10 +77,10 @@ function* asking(name,job,ms,parts=[],to){
     for(const keys of parts){
       const part={}
       for(const k of keys){part[k]=rest[k];delete rest[k]}
-      w.postMessage({id,part});yield
+      send(w,{id,part},part);yield
     }
     if(broken||!workers.includes(w)){out.done=true;return out}
-    w.postMessage({id,[name]:rest});got.w=w;waiting.set(id,got);w.jobs++;out.w=w;out.id=id
+    send(w,{id,[name]:rest},rest);got.w=w;waiting.set(id,got);w.jobs++;out.w=w;out.id=id
   }catch(e){out.done=true;console.warn('a tile worker cannot take '+name+':',e)}
   return out
 }

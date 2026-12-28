@@ -3,6 +3,7 @@
 // linked to its own parts of the meshes. The worker here is one in name: its messages are copied and transferred as real ones are.
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {thick} from '../public/quick-lists.js'
 
 // The words and pictures are painted on the page either way: a canvas that takes anything.
 const ink=()=>new Proxy({canvas:{width:0,height:0},measureText:s=>({width:String(s).length*9}),getImageData:(x,y,w,h)=>({data:new Uint8ClampedArray(w*h*4)}),createLinearGradient:()=>({addColorStop(){}}),createRadialGradient:()=>({addColorStop(){}})},
@@ -13,7 +14,7 @@ const posted=[]
 globalThis.Worker=class{
   parts={}
   postMessage(m){
-    m=structuredClone(m)
+    m=structuredClone(m);if(m.lines)thick(m.lines)
     if(m.part){Object.assign(this.parts,m.part);return}
     const job={...this.parts,...m.sides};this.parts={};jobs++;last=job
     posted.push((async()=>{
