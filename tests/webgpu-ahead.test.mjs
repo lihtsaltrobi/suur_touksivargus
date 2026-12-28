@@ -9,9 +9,9 @@ const read=f=>readFileSync(new URL('../public/'+f,import.meta.url),'utf8')
 // A clock of the test's own; each drawing takes `cost` ms of a picture's 3.
 function stage(cost=1){
   let t=0,spent=0;const drawn=[],lacks=new Set()
-  const firsts={left:share=>3*share-spent,quietly(f){t+=cost;spent+=cost;firsts.o=null;f();return !lacks.has(firsts.o)},o:null}
+  const known=new Set(),firsts={news:0,made:0,knows:(o,into)=>known.has(o+':'+into),left:share=>3*share-spent,quietly(f){firsts.made++;t+=cost;spent+=cost;firsts.o=null;f();return !lacks.has(firsts.o)},o:null}
   const all=ahead(firsts,{now:()=>t}),draw=o=>{firsts.o=o;drawn.push(o)}
-  return {all,drawn,lacks,draw,next(ms=16){t+=ms;spent=0},spend(ms){spent+=ms},picture(){this.next();all.picture(draw)}}
+  return {all,drawn,lacks,draw,firsts,known,next(ms=16){t+=ms;spent=firsts.made=0},spend(ms){spent+=ms},picture(){this.next();all.picture(draw)}}
 }
 test('things are made ready in what is left of the time of each picture, in their order, and then the tile may come',()=>{
   const s=stage(),ready=s.all.add([1,2,3,4,5,6,7]);assert.equal(ready(),false)
@@ -40,6 +40,17 @@ test('the maps take what they show, no more than half of the time, and all of it
   // What is about to turn see-through comes before a tile, and in no map: it casts as it did.
   s.all.add(['tile']);s.all.add([{object:1}],undefined,undefined,true);s.next();s.all.map('near',()=>true,o=>near.push(o));assert.equal(near.at(-1),'tile')
   s.drawn.length=0;s.picture();assert.deepEqual(s.drawn[0],{object:1})
+})
+test('what comes near is made ready one part a picture, in pictures without a new thing, and after any tile',()=>{
+  const s=stage(.1),of=()=>s.drawn.map(c=>c.o??c);s.known.add('b:1')
+  s.all.comers.push({o:'a',into:4},{o:'a',into:1},{o:'b',into:1},{o:'c',into:1});s.all.shades.push({o:'a',into:2})
+  s.next();s.all.shade(s.draw);assert.deepEqual(of(),['a']);s.all.picture(s.draw);assert.equal(s.drawn.length,1,'one, map or picture')
+  s.firsts.news=1;s.picture();assert.equal(s.drawn.length,1);s.firsts.news=0
+  s.picture();s.picture();assert.deepEqual(s.drawn.slice(1).map(c=>c.into),[4,1])
+  s.all.add(['tile']);s.picture();assert.equal(of().at(-1),'tile');s.all.add([]);s.drawn.length=0
+  for(let i=0;i<200;i++)s.picture();assert.deepEqual(of(),['c'],'what three.js knows already is passed over');assert.equal(s.all.comers.length,0)
+  // One whose program is not there yet is tried a few times, not for ever.
+  s.firsts.quietly=f=>{s.firsts.made++;f();return false};s.drawn.length=0;s.all.comers.push({o:'d',into:1});for(let i=0;i<20;i++)s.picture();assert.equal(s.drawn.length,4)
 })
 test('only what the picture draws by itself is made ready, in the order it has there',()=>{
   const g=new T.Group(),m=new T.MeshBasicMaterial(),box=new T.BoxGeometry(),mesh=(o={})=>{const q=Object.assign(new T.Mesh(box,m),o);g.add(q);return q}

@@ -497,10 +497,11 @@ export function bundles(renderer,scene,{commons,plain,packed=()=>-1,depth=null,l
     try{objects.call(renderer,one,camera,from,lights,null)}finally{item.object=item.geometry=item.material=null}
   }
   function readyPicture(camera,from,lights){
-    if(!early?.busy)return
+    if(!early?.busy&&!early?.comers.length)return
     ours=true
     try{
-      early.picture(o=>{
+      early.picture(c=>{
+        const o=c.into===1?c.o:c.into?{object:c.o,material:c.material,geometry:c.o.geometry}:c
         if(o.object){ // what it will look like in a moment: it is not known here so before that
           const {object:q,material,geometry}=o,was=q.material,had=q.geometry
           q.material=material;q.geometry=geometry
@@ -513,9 +514,45 @@ export function bundles(renderer,scene,{commons,plain,packed=()=>-1,depth=null,l
     }finally{ours=false}
   }
   // (What stands goes into the kept part of the near map, which is drawn with autoClear on: castOf.)
+  // B1982: and what stands just outside a kept map and has not been in it: the maps go ahead by steps, and each step had a row of houses at
+  // once. NEXT m round the map, SOME of its things looked at in each drawing and MORE made ready, if the picture has hardly any new thing.
+  const NEXT=60,SOME=200,MORE=2,turns=new WeakMap()
+  const near=o=>{
+    for(let a=o;a!==scene;a=a.parent)if(!a?.visible)return false
+    const around=o.boundingSphere??o.geometry.boundingSphere;if(!around)return false
+    ball.copy(around).applyMatrix4(o.matrixWorld)
+    for(const p of frustum.planes)if(p.distanceToPoint(ball.center)<-ball.radius-NEXT)return false
+    return true
+  }
+  function nextOnes(ctx,camera,from,cast){
+    const {firsts}=renderer,c=keep?.cast,all=c?.from??from.children;let left=MORE,at=turns.get(ctx)??0
+    if(firsts.news>1||firsts.made||!all.length)return
+    for(let i=Math.min(SOME,all.length);i--&&left&&firsts.left(.5)>0;){
+      const f=all[at=(at+1)%all.length],o=f.o??f
+      if(!o.isMesh||o.isBatchedMesh||o.isInstancedMesh&&!o.count||f.radius<c?.least||!c&&!o.castShadow||Array.isArray(o.material))continue
+      const known=castsOf.get(o);let there=false
+      if(known)for(let k=0;k<known.length;k++)if(known[k].ctx===ctx&&(known[k].o||known[k].tried))there=true
+      if(there)continue
+      seeing(camera);if(!near(o))continue
+      left--;castOf(o,ctx).tried=true;stats.next=(stats.next||0)+1;firsts.quietly(()=>cast(o))
+    }
+    turns.set(ctx,at)
+  }
   function readyMap(ctx,camera,from,lights){
-    if(!early?.busy)return
     const {autoClear}=renderer,far=camera.userData.cascade>0
+    const cast=o=>{
+      const s=castOf(o,ctx),{castShadow}=o,over=from.overrideMaterial;o.castShadow=true
+      try{
+        if(o.onBeforeShadow!==plain.onBeforeShadow)o.onBeforeShadow(renderer,o,camera,camera,o.geometry,over,null)
+        look(s,o,o.material,o.geometry);s.drawn=-1
+        readied(o,camera,from,lights)
+        if(o.onAfterShadow!==plain.onAfterShadow)o.onAfterShadow(renderer,o,camera,camera,o.geometry,over,null)
+      }finally{o.castShadow=castShadow}
+    }
+    // (What moves is drawn over the kept part of the near map.)
+    if(early?.shades.length&&!far&&!autoClear){casting=true;try{early.shade(c=>cast(c.o))}finally{casting=false}}
+    if(early&&!early.busy&&autoClear){casting=true;try{nextOnes(ctx,camera,from,cast)}finally{casting=false}}
+    if(!early?.busy)return
     seeing(camera);renderer.autoClear=casting=true
     try{
       early.map(camera,o=>{
@@ -524,15 +561,7 @@ export function bundles(renderer,scene,{commons,plain,packed=()=>-1,depth=null,l
         if(far?!caster({flag:flag??(o.castShadow?undefined:false),instanced:!!o.isInstancedMesh,radius:q?.radius??0},2):!o.castShadow)return false
         const around=o.boundingSphere??q
         return !around||frustum.intersectsSphere(ball.copy(around).applyMatrix4(o.matrixWorld))
-      },o=>{
-        const s=castOf(o,ctx),{castShadow}=o,over=from.overrideMaterial;o.castShadow=true
-        try{
-          if(o.onBeforeShadow!==plain.onBeforeShadow)o.onBeforeShadow(renderer,o,camera,camera,o.geometry,over,null)
-          look(s,o,o.material,o.geometry);s.drawn=-1
-          readied(o,camera,from,lights)
-          if(o.onAfterShadow!==plain.onAfterShadow)o.onAfterShadow(renderer,o,camera,camera,o.geometry,over,null)
-        }finally{o.castShadow=castShadow}
-      })
+      },cast)
     }finally{casting=false;renderer.autoClear=autoClear;seenBy=null}
   }
   const rest=[]

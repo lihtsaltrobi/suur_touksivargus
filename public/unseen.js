@@ -13,7 +13,7 @@ import {crowd} from './throng.js'
 import {farUmbrellas} from './weather-npc.js' // B1198
 import {standIns as carStandIns} from './far-cars.js'
 import {stands,share as carShare} from './far-cars-rules.js'
-import {fadeActor,restore} from './fade-art.js'
+import {fadeActor,restore,faded,EACH} from './fade-art.js'
 import {camera,renderer,scene,town,w,onSetup,G} from './game.js'
 import {kitView} from './facade-kits.js'
 import {range,simpler,layerOf,layerRange} from './lod-rules.js'
@@ -101,6 +101,37 @@ function swapOf(u){
   const s=u.swap??={on:false,at:0,seen:-1}
   s.fresh=s.seen!==pictures-1;s.seen=pictures
   return s
+}
+// B1982: under WebGPU the cars, walkers and animals that come nearer than where they get their own shape are made ready on the card a part
+// a picture (webgpu-ahead.js): their own shape, its fade and its shadow. A few of them are looked at in each picture.
+const LOOKS=8,EARLIER=45,WAITING=60 // how many; m before that place; parts waiting, at most
+const met=new WeakMap() // a part: the paint it was last made ready with
+function* actors(){
+  for(;;){
+    let any=false
+    for(const t of town.tiles.values()){
+      for(const r of t.walkers){any=true;yield [r.actor,1]}
+      for(const c of t.cars){any=true;yield [c.actor,2]}
+      for(const a of t.animals){any=true;yield [a.actor,3]}
+    }
+    if(!any)yield null
+  }
+}
+let turnOf=null
+function comers(petRange){
+  const early=renderer.bundles?.ahead;if(!early)return
+  turnOf??=actors()
+  for(let i=0;i<LOOKS&&early.comers.length+early.shades.length<WAITING;i++){
+    const q=turnOf.next().value;if(!q)return
+    const [actor,kind]=q
+    if(!actor.visible||actor.position.y<BELOW||off(actor.position)>EARLIER+(kind===3?petRange:range(kind===1?'walker':'car',G.quality,tall,camera.fov)))continue
+    actor.traverseVisible(o=>{
+      const {material:m}=o;if(!o.isMesh||o.isInstancedMesh||!m||Array.isArray(m)||m.visible===false||!o.geometry?.attributes.position||met.get(o)===m)return
+      const again=met.has(o);met.set(o,m)
+      if(kind!==3)early.comers.push({o,into:4,material:faded(m,EACH),again})
+      early.comers.push({o,into:1,again});if(o.castShadow)early.shades.push({o,into:2})
+    })
+  }
 }
 const off=q=>{const x=q.x-camera.position.x,y=q.y-camera.position.y,z=q.z-camera.position.z;return Math.sqrt(x*x+y*y+z*z)}
 // B1475: a street walker seen far off is drawn as a plain figure among all the others (throng-art.js) and its own
@@ -517,6 +548,7 @@ function make(){
       for(const {actor} of t.animals){look(actor,animal);distantPet(actor,petRange)}
     }
     shade.low=low-3
+    comers(petRange)
     if(how!==2)join.draw(planes,quarters,joined)
     lookPeople(far)
   }

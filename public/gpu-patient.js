@@ -41,7 +41,8 @@ export function pixels(object,geometry,eye,height){
 export function gpuPatient(renderer,scene,shadows,stats){
   const {backend}=renderer,make=backend.createRenderPipeline,draw=backend.draw,known=new WeakMap()
   // of: what each thing has been drawn into (1 the picture, 2 a map of the sun), had: what it was last drawn with in the picture, while
-  // that material lives. came: where three.js has met it (its program may still be on its way).
+  // that material lives. came: where three.js has met it
+  // (its program may still be on its way), 4: with the paint of its fade (fade-art.js).
   const about=object=>{let w=known.get(object);if(!w)known.set(object,w={of:0,came:0,had:null,at:-1});return w}
   const shown=object=>known.get(object)?.of??0
   const pass=o=>o.camera.isOrthographicCamera?2:1,was=o=>(shown(o.object)&pass(o))>0
@@ -51,22 +52,23 @@ export function gpuPatient(renderer,scene,shadows,stats){
   const last=o=>{if(o.group||pass(o)===2)return null;const m=known.get(o.object)?.had;return m&&m!==o.material&&living.has(m)?m:null}
   const moves=o=>pass(o)===2&&!!(o.object.isSkinnedMesh||o.object.isInstancedMesh)
   const direct=renderer._renderObjectDirect
-  let at=-1,spent=0,news=0,due=false,drew=false
-  const today=()=>{const {frame}=renderer.info;if(frame!==at){at=frame;spent=news=0}}
+  let at=-1,spent=0,news=0,readied=0,due=false,drew=false
+  const today=()=>{const {frame}=renderer.info;if(frame!==at){at=frame;spent=news=readied=0}}
   // Whether it can wait for a picture without another new thing. Not a shadow of the kept part, which would have to be drawn anew.
   const waits=(object,geometry,map)=>{
     const {eye}=renderer.firsts;if(!news||!eye||!object.matrixWorld||pixels(object,geometry,eye,renderer.domElement.height)>=(map?SMALL_CAST:SMALL))return false
-    const w=about(object),{frame}=renderer.info;if(w.came&(map?2:1))return false
-    if(!(frame-w.asked<=2))w.since=frame
+    const w=about(object),{frame}=renderer.info;if(!(frame-w.asked<=2))w.since=frame
     w.asked=frame
-    if(frame-w.since>LONGEST)return false
+    if(frame-w.since>LONGEST||w.came&(map?2:1))return false
     stats.small=(stats.small||0)+1;return true
   }
   renderer.firsts={
     eye:null, // the camera of the picture (webgpu-bundles.js)
     get news(){today();return news}, // how many things have come for the first time in this picture
+    get made(){today();return readied}, // and how many were made ready beforehand
     left:share=>{today();return FIRST*share-spent},
     spend(ms){today();spent+=ms},
+    knows:(object,into)=>((known.get(object)?.came??0)&into)>0,
     // Whether a thing is not even looked at in this picture: never drawn, and the time is up. (A road and the ground have stand-ins.)
     skips(object,from,camera,material,geometry=object.geometry){
       if(standing||renderer.quiet||!patience.on)return false
@@ -82,7 +84,7 @@ export function gpuPatient(renderer,scene,shadows,stats){
     },
     // Draws without a command to the card. All of it counts, once. True: it could have been drawn, its program is there.
     quietly(f){
-      today();const had=spent,t=performance.now();renderer.quiet=true;drew=false
+      today();const had=spent,t=performance.now();renderer.quiet=true;drew=false;readied++
       try{f()}finally{renderer.quiet=false;spent=had+performance.now()-t}
       return drew
     },
@@ -105,6 +107,8 @@ export function gpuPatient(renderer,scene,shadows,stats){
   renderer._renderObjectDirect=function(object,m,from,camera,lights,group,clipping,id){
     if(standing||!patience.on||!city({scene:from}))return direct.call(this,object,m,from,camera,lights,group,clipping,id)
     const o={object,material:m,scene:from,camera,lightsNode:lights,group,clippingContext:clipping,passId:id},seen=was(o),before=seen?last(o):null
+    const come=()=>{const w=about(object),into=pass(o)===2?2:m.fades?4:1;if(!(w.came&into)){today();w.came|=into;if(!renderer.quiet)news++}}
+    if(m.fades)come()
     if(seen&&!before&&!moves(o)&&!renderer.quiet)return direct.call(this,object,m,from,camera,lights,group,clipping,id)
     today()
     // (A shadow whose text is there costs little, and leaving it out has the kept maps drawn anew.)
@@ -116,7 +120,7 @@ export function gpuPatient(renderer,scene,shadows,stats){
       spent+=performance.now()-t
       if(!there||spent>=FIRST)return wait(o,before)
     }
-    if(!seen){const w=about(object),into=pass(o);if(!(w.came&into)){w.came|=into;if(!renderer.quiet)news++}}
+    if(!seen)come()
     const t=performance.now()
     try{return direct.call(this,object,m,from,camera,lights,group,clipping,id)}finally{spent+=performance.now()-t}
   }

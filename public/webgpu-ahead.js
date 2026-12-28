@@ -27,7 +27,7 @@ export function orderOf(o){for(let a=o.parent;a;a=a.parent)if(a.isGroup)return a
 // firsts: gpu-patient.js: {left(share): ms of this picture's time that are left, quietly(f): draws without a command; whether its program is there}.
 // draw(o): one thing in the picture or the map that is being drawn. now(): ms.
 export function ahead(firsts,{now=()=>performance.now()}={}){
-  const jobs=[],stats={things:0,ready:0,late:0,ms:0,left:0,failed:0}
+  const jobs=[],stats={things:0,comers:0,ready:0,late:0,ms:0,left:0,failed:0}
   // Returns ready(): asked by the builder until it is true. alive(): the tile is still under way, and not shown yet. list: things, or
   // {object, material, geometry} of what will be drawn so in a moment (soon: before any tile, and not in the maps).
   function add(list,wait=PATIENCE,alive=()=>true,soon=false){
@@ -55,6 +55,17 @@ export function ahead(firsts,{now=()=>performance.now()}={}){
     stats.ms+=now()-t
   }
   let round=0
+  // What moves and is about to come near (unseen.js comers): {o, into: 1 the picture, 4 the picture with the paint of its fade (material)},
+  // and in shades what is to cast. One of them a picture, and only in one that had nothing new of its own: a car came into the near map,
+  // or took over from its far shape, with all its parts at once.
+  // again: it has other paint or another shape than when three.js met it.
+  const comers=[],shades=[],calm=()=>firsts.news===0&&firsts.made===0&&firsts.left(1)>0&&!jobs.length
+  function comer(list,draw){
+    while(list.length&&calm()){
+      const c=list.shift();if(!c.again&&firsts.knows(c.o,c.into))continue
+      if(goes(c,draw))stats.comers++;else if((c.tries=(c.tries??0)+1)<4)list.push(c) // (its program is being made)
+    }
+  }
   // False from draw(): it is no longer in the city, so there is nothing to wait for.
   // One that three.js cannot draw is left to the picture that will want it: here it must not stop this one.
   const goes=(o,draw)=>{
@@ -63,7 +74,7 @@ export function ahead(firsts,{now=()=>performance.now()}={}){
   }
   // At the end of the city's picture. One whose program is still being made is looked at again.
   function picture(draw){
-    round++
+    comer(comers,draw);round++
     each(1,job=>{
       const {todo,held}=job
       for(let i=0;i<held.length&&firsts.left(1)>0;i++){
@@ -85,5 +96,5 @@ export function ahead(firsts,{now=()=>performance.now()}={}){
       while(m.next<job.list.length&&firsts.left(MAPS)>0){const o=job.list[m.next++];if(takes(o))goes(o,draw)}
     })
   }
-  return {things,HURRY,add,picture,map,stats,get busy(){return jobs.length>0}}
+  return {things,HURRY,add,picture,map,stats,comers,shades,shade:draw=>comer(shades,draw),get busy(){return jobs.length>0}}
 }

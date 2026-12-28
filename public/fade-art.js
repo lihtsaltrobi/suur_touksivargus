@@ -80,7 +80,7 @@ export function faded(material,v){
       turning(s)
     }
     copy.customProgramCacheKey=()=>key+'|b1647u'
-    steps.set(v,copy)
+    copy.fades=true;steps.set(v,copy)
   }
   return copy
 }

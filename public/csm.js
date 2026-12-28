@@ -142,7 +142,7 @@ export function cascades(scene,sun,renderer){
         if(c){
           c.anew=castDue(c,part.last.at,found)||!renderer.bundles.castSteady(c)
           if(c.anew){
-            c.at=part.last.at;c.from=found;c.moving.length=c.loose.length=0;c.set.clear()
+            c.at=part.last.at;c.from=found;c.least=part.spec.least;c.moving.length=c.loose.length=0;c.set.clear()
             for(const f of found)if(f.radius>=part.spec.least){if(f.moves)c.moving.push(f.o);else if(shown(f.o,scene)){c.set.add(f.o);list.push(f.o)}}
           }else for(const o of c.loose)if(shown(o,scene))list.push(o)
           for(const o of c.moving)if(shown(o,scene))list.push(o)
