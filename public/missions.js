@@ -10,7 +10,7 @@ export const missions=Object.fromEntries([oovahetus,kakskymmend,poollinna,lumeme
 export const missionOf=id=>typeof id==='string'&&Object.hasOwn(missions,id)?missions[id]:null
 // B2014: THE SWITCH of the main story: so many of its missions, in their order, are open to the players. 0: closed, nothing of
 // it is seen anywhere; 4: the first four; 5: the whole act I. A DEBUG server shows them all.
-export const RELEASED=0
+export const RELEASED=5
 const story=Object.values(missions).filter(m=>!m.debug&&!m.side)
 export const closed=m=>!!m.debug||story.includes(m)&&story.indexOf(m)>=RELEASED
 // Those a player may see: the ones for trying the engine out only on a DEBUG server.
