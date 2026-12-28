@@ -3,6 +3,7 @@
 import {CELLS as GRID,FLAT,KINDS,LEVELS,PLAIN,REACH,ROOMS,STOREYS,TILE,TURNS,WIDE} from '../public/middle-rules.js'
 import {PAINT} from '../public/ground-paint-rules.js'
 import {STONE} from '../public/stone-ground-rules.js'
+import {PAVEMENT,PAVING,SPLIT} from '../public/ground-detail-rules.js'
 import {inOldTown} from '../public/oldtown-rules.js'
 
 const FINE=512 // texels along a tile of the picture the ground is first drawn in: 0.6 m each
@@ -21,13 +22,13 @@ const LEFT=/^(Jõulu|Automaadid|Langenud|Kontakt|Kleebised|Reklaamid|Plakatid|Li
 const SMALL=5 // square metres: a triangle under this is a detail, but for a roof's or a wall's of a house
 
 const area=(p,q,r)=>Math.hypot((q[1]-p[1])*(r[2]-p[2])-(q[2]-p[2])*(r[1]-p[1]),(q[2]-p[2])*(r[0]-p[0])-(q[0]-p[0])*(r[2]-p[2]),(q[0]-p[0])*(r[1]-p[1])-(q[1]-p[1])*(r[0]-p[0]))/2
-// Every point of the picture whose middle lies in the triangle: put(index, y).
+// Every point of the picture whose middle lies in the triangle: put(index, y, and its shares of p and of q).
 export function fill(size,x0,z0,step,p,q,r,put){
   const X=v=>(v[0]-x0)/step-.5,Z=v=>(v[2]-z0)/step-.5,ax=X(p),az=Z(p),bx=X(q),bz=Z(q),cx=X(r),cz=Z(r),d=(bz-cz)*(ax-cx)+(cx-bx)*(az-cz)
   if(Math.abs(d)<1e-9)return
   for(let j=Math.max(0,Math.ceil(Math.min(az,bz,cz)));j<=Math.min(size-1,Math.floor(Math.max(az,bz,cz)));j++)for(let i=Math.max(0,Math.ceil(Math.min(ax,bx,cx)));i<=Math.min(size-1,Math.floor(Math.max(ax,bx,cx)));i++){
     const u=((bz-cz)*(i-cx)+(cx-bx)*(j-cz))/d,v=((cz-az)*(i-cx)+(ax-cx)*(j-cz))/d
-    if(u>=-1e-6&&v>=-1e-6&&u+v<=1+1e-6)put(j*size+i,u*p[1]+v*q[1]+(1-u-v)*r[1])
+    if(u>=-1e-6&&v>=-1e-6&&u+v<=1+1e-6)put(j*size+i,u*p[1]+v*q[1]+(1-u-v)*r[1],u,v)
   }
 }
 const cornersOf=(mesh,at)=>{const e=mesh.matrixWorld.elements,p=mesh.geometry.attributes.position,x=p.getX(at),y=p.getY(at),z=p.getZ(at);return [e[0]*x+e[4]*y+e[8]*z+e[12],e[1]*x+e[5]*y+e[9]*z+e[13],e[2]*x+e[6]*y+e[10]*z+e[14]]}
@@ -57,14 +58,27 @@ export function reduce(t,heightAt){
     if(at.room&&at.uv&&at.wearAt)walls(o,houses);else thing(o,m,things)
   })
   if(streets){
-    const {color,paving}=streets.geometry.attributes
+    const {color,paving,slush}=streets.geometry.attributes
     for(const k of triangles(streets)){
       const c=[0,1,2].map(q=>(color.getComponent(k[0],q)+color.getComponent(k[1],q)+color.getComponent(k[2],q))/3),kind=paving.getX(k[0])>0?LIES.paving:LIES.road
-      fill(FINE,x0,z0,step,...k.map(i=>cornersOf(streets,i)),(n,y)=>{if(y<top[n]-.01)return;top[n]=y;rgb.set(c,n*3);lies[n]=kind})
+      const walk=pavement(slush.getX(k[0]),paving.getX(k[0]))
+      fill(FINE,x0,z0,step,...k.map(i=>cornersOf(streets,i)),(n,y,u,v)=>{
+        if(y<top[n]-.01)return
+        top[n]=y;lies[n]=walk?LIES.paving:kind
+        rgb.set(!walk?c:(u*slush.getX(k[0])+v*slush.getX(k[1])+(1-u-v)*slush.getX(k[2])-5.3)*10-SPLIT.stone<walk.bike?SPLIT.color:walk.tar,n*3)
+      })
     }
   }
   const heights=Float32Array.from({length:(CELLS+1)**2},(_,n)=>heightAt(x0+n%(CELLS+1)*TILE/CELLS,z0+Math.floor(n/(CELLS+1))*TILE/CELLS))
   return {x:t.x,z:t.z,rgb,lies,heights,roads:roads(t,rgb,top,heightAt),houses:[...houses.values()].filter(h=>h.faces.length+h.quads.length),things,trees}
+}
+// The colours of a pavement of asphalt are not its corners' but the shader's (winter.js road): grey, and red as many metres from the kerb as its
+// cycle lane is wide. null: something else.
+const TAR=PAVING.asphalt.color[0].map((v,i)=>v+(PAVING.asphalt.color[1][i]-v)*PAVING.base)
+export function pavement(slush,paving){
+  if(!(slush>=4.6&&slush<6)||paving>.5)return null
+  const code=-paving-1,bits=code>=-.5?Math.floor(Math.max(code,0)):0
+  return bits%4===PAVEMENT.pavers||bits%4===PAVEMENT.cobbles?null:{tar:TAR,bike:slush>5.25?Math.floor(bits/4+.01)*.1:-9}
 }
 // The painted ground (ground-paint-rules.js), its verge by the road and an old town's stone drawn in as winter.js does.
 function paint(t,rgb){

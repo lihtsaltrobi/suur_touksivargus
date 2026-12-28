@@ -7,8 +7,9 @@ import {join} from 'node:path'
 import {createServer,request} from 'node:http'
 import {brotliCompressSync,brotliDecompressSync,gzipSync,gunzipSync} from 'node:zlib'
 import {AHEAD,CELL,FAR,FILE,GONE,LEVELS,PARTS,REACH,SHARES,TILE,aims,awake,cellOf,decode,gridCorners,gridCount,indexes,encode,fade,fileOf,fullWanted,middleOf,nameOf,slot,spare,wanted} from '../public/middle-rules.js'
-import {fill,plainWalls,square,stacked,thin} from '../tools/middle-reduce.mjs'
+import {fill,pavement,plainWalls,square,stacked,thin} from '../tools/middle-reduce.mjs'
 import {inputs,middle} from '../server/middle.mjs'
+import {PAVEMENT,PAVING} from '../public/ground-detail-rules.js'
 
 const src=name=>readFileSync(new URL('../'+name,import.meta.url),'utf8')
 const some=(n,seed=1)=>Array.from({length:n},(_,k)=>(k*37+seed*91)%120)
@@ -113,6 +114,14 @@ function tile(){
     roads:[{line:[[-150,5,40],[150,5,40]],half:4,colour:[.1,.1,.1]}],things:[],trees:[{x:50,y:5,z:50,high:9,wide:3,c:[.1,.3,.05],ever:false}],
     houses:[{quads,faces:[{p:[[0,14,0],[0,14,10],[20,14,0]],c:[.3,.3,.3],strip:7,size:100},{p:[[20,14,0],[0,14,10],[20,14,10]],c:[.3,.3,.3],strip:7,size:100}],low:5,high:14,x0:0,x1:20,z0:0,z1:10}]}
 }
+test('B2154: a pavement has the colours the full city\'s shader gives it, not its corners\'',()=>{
+  const code=(kind,bike=0)=>-1-(kind+4*Math.round(bike*10)+.3) // ground-detail-rules.js pavementCode: kind and bike lane, and the wear
+  assert.equal(pavement(1,0),null,'a carriageway');assert.equal(pavement(5.4,2),null,'a surface of its own')
+  assert.equal(pavement(5.4,code(PAVEMENT.pavers)),null);assert.equal(pavement(5.4,code(PAVEMENT.cobbles)),null)
+  const {tar,bike}=pavement(5.4,code(PAVEMENT.split,1.8));assert.ok(Math.abs(bike-1.8)<.01)
+  tar.forEach((v,i)=>assert.ok(v>PAVING.asphalt.color[0][i]&&v<PAVING.asphalt.color[1][i]))
+  assert.equal(pavement(5.4,code(PAVEMENT.asphalt)).bike,0)
+})
 test('B2154: a square has its house where it stands, its number inside its own tile',()=>{
   for(const level of [0,1]){
     const s=square(level,0,0,new Map([['0,0',tile()]])),{position:p,house:h,index}=s.houses,at=(k,i)=>p[k*4+i]/32767*REACH+[s.x,s.y,s.z][i]

@@ -175,8 +175,9 @@ const CROWNS=[[[.22,.62,1,.12],[.58,1,.6,.45],[1,0,0,1]],[[.2,0,0,.12],[.55,1,1,
 
 const files=new Map() // 'level/a_b' => {level, a, b, squares: null while it is on its way, stop}
 const squares=new Map() // 'level/a_b' => {meshes, x, z, there}
-const inks=[],own={},shapes=[]
-let index=null,asked=false,up=0,on=false,last=0,looked=-1e9,at={x:0,z:0,up:0},speed={x:0,y:0,z:0},rise=null,count=0
+const inks=[],own={},shapes=[],coming=[] // coming: [its file, square] still to be made
+let anew=true // whether what is drawn is to be looked through again
+let index=null,asked=false,up=0,on=false,last=0,looked=-1e9,rested=0,under=null,at={x:0,z:0,up:0},speed={x:0,y:0,z:0},rise=null,count=0
 const moving=velocity(),sent={files:0,bytes:0,raw:0,card:0}
 
 async function begin(){
@@ -191,7 +192,7 @@ async function load(level,a,b){
     const bytes=await r.arrayBuffer()
     sent.files++;sent.raw+=bytes.byteLength;sent.bytes+=+r.headers.get('content-length')||0
     if(files.get(key)!==f)return
-    f.squares=decode(bytes).squares
+    f.squares=decode(bytes).squares;for(const q of f.squares)coming.push([f,q])
   }catch(e){if(files.get(key)===f){f.failed=performance.now();f.squares=[]}if(e.name!=='AbortError')console.warn('middle',key,e.message)}
   finally{count--}
 }
@@ -224,12 +225,12 @@ function put(level,s){
   }
   const q={level,x:s.x,z:s.z,y:s.y,half,meshes,map,ink,there:false,drawn:0}
   // Each is drawn once, with no pixel of its own yet, and so is on the card.
-  for(const o of meshes){o.userData.anyway=true;o.onAfterRender=()=>{delete o.userData.anyway;o.onAfterRender=()=>{};q.there=meshes.every(m=>!m.userData.anyway)}}
+  for(const o of meshes){o.userData.anyway=true;o.onAfterRender=()=>{delete o.userData.anyway;o.onAfterRender=()=>{};q.there=meshes.every(m=>!m.userData.anyway);anew=true}}
   return q
 }
 function drop(key){
   const f=files.get(key);if(!f)return
-  f.stop.abort();files.delete(key)
+  f.stop.abort();files.delete(key);anew=true
   for(const s of f.squares||[]){
     const k=keyOf(f.level,s),q=squares.get(k);if(!q)continue
     squares.delete(k)
@@ -244,45 +245,53 @@ function drop(key){
 }
 const keyOf=(level,s)=>{const n=LEVELS[level].tiles*TILE;return level+'/'+Math.floor((s.x+TILE/2)/n)+'_'+Math.floor((s.z+TILE/2)/n)}
 const ready=(level,a,b)=>!!squares.get(level+'/'+a+'_'+b)?.there
-function clear(){for(const key of [...files.keys()])drop(key);stands.fill(0);goal.fill(0);if(shares.value)shares.value.needsUpdate=true}
+function clear(){for(const key of [...files.keys()])drop(key);coming.length=0;stands.fill(0);goal.fill(0);if(shares.value)shares.value.needsUpdate=true}
 
-// After the skyline (506), before the picture.
-if(middleOn)onFrame(507,()=>{
-  const now=performance.now(),dt=Math.min(.1,(now-last)/1000),c=camera.position,city=!!town&&p?.room==='city'&&!w?.game;last=now
-  if(!shares.value){const t=shares.value=new T.DataTexture(stands,SHARES,SHARES,T.RGFormat,T.FloatType);t.wrapS=t.wrapT=T.RepeatWrapping;t.needsUpdate=true}
-  if(city&&!asked)begin()
-  if(!city||!index||!atlas()){for(const q of squares.values())for(const o of q.meshes)o.visible=false;full.wanted=true;return}
-  const [vx,vz]=moving(c.x,c.z,now)
-  if(rise&&now-rise.at>50){speed.y+=((c.y-rise.y)/(now-rise.at)*1000-speed.y)*Math.min(1,(now-rise.at)/300);rise={y:c.y,at:now}}else rise??={y:c.y,at:now}
-  speed.x=vx;speed.z=vz
-  const under=squares.get('0/'+cellOf(c.x)+'_'+cellOf(c.z))
-  if(town.current(c.x,c.z)?.built)up=c.y-town.height(c.x,c.z);else if(under)up=c.y-under.y
-  at={x:c.x,z:c.z,up:Math.max(0,up)};on=awake(up,Math.hypot(vx,vz),on)
-  const quality=G.quality||0
-  if(now-looked>200){ // which squares are wanted: five times a second
-    looked=now
-    if(on)for(const [level,a,b] of wanted(at,speed,quality,has)){
-      if(count>=ATONCE)break
-      const f=files.get(nameOf(level,a,b));if(!f)load(level,a,b);else if(f.failed&&now-f.failed>15000)files.delete(nameOf(level,a,b))
-    }
-    for(const [key,f] of files)if(!on&&now-(f.seen??=now)>20000||spare(at,speed,quality,f.level,f.a,f.b))drop(key);else if(on)f.seen=now
+// What is asked for, let go and aimed at: five times a second.
+function choose(now,quality){
+  if(on)for(const [level,a,b] of wanted(at,speed,quality,has)){
+    if(count>=ATONCE)break
+    const key=nameOf(level,a,b),f=files.get(key);if(!f)load(level,a,b);else if(f.failed&&now-f.failed>15000)files.delete(key)
   }
-  // One square a frame is made of what has come.
-  make:for(const f of files.values())for(const s of f.squares||[]){const k=keyOf(f.level,s);if(!squares.has(k)){squares.set(k,put(f.level,s));break make}}
-  aims(at,quality,on?ready:()=>false,goal)
-  if(fade(stands,goal,dt))shares.value.needsUpdate=true
-  let room=1 // a frame, of the new ones
-  const order=[]
+  if(on)rested=0;else rested||=now
+  for(const [key,f] of files)if(rested&&now-rested>20000||spare(at,speed,quality,f.level,f.a,f.b))drop(key)
+  aims(at,quality,on?ready:never,goal)
+}
+const never=()=>false,order=[],far2=q=>(q.x-at.x)**2+(q.z-at.z)**2
+// Which are drawn, and in what order.
+function arrange(){
+  let room=1;order.length=0;anew=false
   for(const q of squares.values()){
     let share=0
     const a0=cellOf(q.x-q.half+1),b0=cellOf(q.z-q.half+1),n=LEVELS[q.level].tiles/LEVELS[0].tiles
     for(let b=b0;b<b0+n;b++)for(let a=a0;a<a0+n;a++){const k=slot(a,b);share=Math.max(share,q.level?stands[k+1]-stands[k]:stands[k])}
+    // One new one a frame goes to the card.
     const show=share>0||!q.there&&room-->0
     for(const o of q.meshes)o.visible=show
     if(show)order.push(q)
   }
   // The ground first, then the houses, the farthest square first: far off a step of the depth is some metres.
-  order.sort((p,q)=>Math.hypot(q.x-c.x,q.z-c.z)-Math.hypot(p.x-c.x,p.z-c.z)).forEach((q,k)=>q.meshes.forEach((o,part)=>{o.renderOrder=part?-1000+k:-2000+k}))
+  order.sort((p,q)=>far2(q)-far2(p))
+  for(let k=0;k<order.length;k++)for(let part=0;part<order[k].meshes.length;part++)order[k].meshes[part].renderOrder=part?-1000+k:-2000+k
+}
+// After the skyline (506), before the picture.
+if(middleOn)onFrame(507,()=>{
+  const now=performance.now(),dt=Math.min(.1,(now-last)/1000),c=camera.position,city=!!town&&p?.room==='city'&&!w?.game;last=now
+  if(!shares.value){const t=shares.value=new T.DataTexture(stands,SHARES,SHARES,T.RGFormat,T.FloatType);t.wrapS=t.wrapT=T.RepeatWrapping;t.needsUpdate=true}
+  if(city&&!asked)begin()
+  if(!city||!index||!atlas()){for(const q of squares.values())for(const o of q.meshes)o.visible=false;full.wanted=anew=true;return}
+  const [vx,vz]=moving(c.x,c.z,now)
+  if(!rise)rise={y:c.y,at:now}
+  else if(now-rise.at>50){speed.y+=((c.y-rise.y)/(now-rise.at)*1000-speed.y)*Math.min(1,(now-rise.at)/300);rise.y=c.y;rise.at=now}
+  speed.x=vx;speed.z=vz
+  if(now-looked>200){under=squares.get('0/'+cellOf(c.x)+'_'+cellOf(c.z));anew=true}
+  if(town.current(c.x,c.z)?.built)up=c.y-town.height(c.x,c.z);else if(under)up=c.y-under.y
+  at.x=c.x;at.z=c.z;at.up=Math.max(0,up);on=awake(up,Math.hypot(vx,vz),on)
+  if(now-looked>200){looked=now;choose(now,G.quality||0)}
+  // One square a frame is made of what has come.
+  while(coming.length){const [f,s]=coming.shift(),k=keyOf(f.level,s);if(files.get(nameOf(f.level,f.a,f.b))!==f)continue;squares.set(k,put(f.level,s));anew=true;break}
+  if(fade(stands,goal,dt))shares.value.needsUpdate=anew=true
+  if(anew)arrange()
   // With the middle level under one the full tiles can be left out where they would only be behind (city.js).
   full.wanted=!on||!under?.there||fullWanted(up,speed,full.wanted)
 })
