@@ -6,6 +6,7 @@
 import {T,group,box,cyl,orb,sign,ink,white,yellow,batch} from './art.js'
 import {leaves,lamps,buttonLook,lit as glow,digits,plate,faces,callPlate} from './lift-art.js'
 import {level,storey,under} from './office-rules.js'
+import {late as long} from './build-steps.js'
 import {car,well,core,liftDoor,stairDoor,head,side,panel,buttons,board,notices,storeys,heights} from './office-core-rules.js'
 
 const plaster=0xf1ead9,wood=0xc08a5a,dark=0x2f4654,steel=0xb9c3c8,light=0xfff3cf,stone=0xcfc8bb
@@ -55,6 +56,7 @@ export function* inside(host,top,doorPane){
       sign(still,'TREPP',side+.03,y+2.55,S.v,.9,.24,'#2f4654').rotation.y=quarter
       sign(still,(n?'3':'0')+'. korrus',side+.03,y+1.72,2.97,.56,.17,'#2f4654').rotation.y=quarter
     }
+    if(long())yield // B1982: a new sign is written and read back: a millisecond each, and all of them stood in one picture
   }
   yield
   // ---- The lobby: panelling round the lift, the board, a runner from the street door, a mat, the lamps.
@@ -68,6 +70,7 @@ export function* inside(host,top,doorPane){
     const y=2.22-i*.25
     sign(still,n,side+.07,y,.0-.18,.2,.2,n==='1'||n==='2'?'#7c868b':'#ffd98a','#22333d').rotation.y=quarter
     sign(still,text,side+.07,y,-1.0,1.36,.2,'#22333d',n==='1'||n==='2'?'#aeb9be':'#ffffff').rotation.y=quarter
+    if(long())yield
   }
   sign(still,notices[1],side+.03,1.3,2.97,.56,.15,'#fff8dc','#8a2d2d').rotation.set(0,quarter,.05)
   slab(still,0xd8cbb2,-6.75,6.6,.07,.082,-2.2,17.7);for(let i=0;i<9;i++)slab(still,0xc7b79a,-6.75,6.6,.082,.085,i*2.2-1.32,i*2.2-1.28);for(let i=0;i<6;i++)slab(still,0xc7b79a,i*2.2-5.52,i*2.2-5.48,.082,.085,-2.2,17.7)
@@ -101,10 +104,12 @@ export function* inside(host,top,doorPane){
     const u=well.u1
     slab(still,0x6d7d86,u-.09,u-.02,s.y,s.y+2.1,S.v-.5,S.v+.5);orb(still,yellow,u-.13,s.y+1.02,S.v-.36,.1,.1,.1)
     sign(still,s.name,u-.1,s.y+1.72,S.v,.86,.2,'#fff8dc','#33424b').rotation.y=-quarter
+    if(long())yield
   }
-  for(const [n,y] of [['0',0],['1',4],['2',8],['3',12]])sign(still,n,well.u0+.02,y+1.5,S.v,.5,.62,'#e9e2d3','#c98b4a').rotation.y=quarter
+  for(const [n,y] of [['0',0],['1',4],['2',8],['3',12]]){sign(still,n,well.u0+.02,y+1.5,S.v,.5,.62,'#e9e2d3','#c98b4a').rotation.y=quarter;if(long())yield}
   yield
   merged(still)
+  yield
   // ---- The car.
   const c=group(g),box0=group(c),{u0,u1,v0,v1,h}=car
   slab(box0,0x4b4f55,u0,u1,-.05,.03,v0,v1);slab(box0,0x6a4a34,u0+.12,u1-.05,.03,.045,v0+.12,v1-.12)
@@ -114,9 +119,12 @@ export function* inside(host,top,doorPane){
   slab(box0,steel,u1-.06,u1,L.h,h,v0,v1)
   for(const v of [v0+.09,v1-.09])slab(box0,steel,u0+.25,u1-.25,.98,1.03,v-.025,v+.025)
   slab(box0,0xb8d3dc,u0+.35,u1-.55,1.2,2.15,v0+.03,v0+.045);slab(box0,steel,u0+.3,u1-.5,1.15,2.2,v0+.02,v0+.035)
+  yield
   plate(box0,panel,buttons,'Kuni 6 inimest või üks klaver')
+  if(long())yield
   sign(box0,notices[0],-8.5,1.95,v1-.035,1.7,.26,'#fff8dc','#33424b').rotation.y=Math.PI
   sign(box0,notices[2],-8.5,1.58,v1-.035,1.5,.22,'#ffe9f2','#7a1f4d').rotation.set(0,Math.PI,.03)
+  yield
   merged(box0)
   const inCar=digits(c,shown,panel.u+.03,panel.y+.66,panel.v)
   yield
