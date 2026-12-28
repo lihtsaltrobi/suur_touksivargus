@@ -544,7 +544,7 @@ export function bundles(renderer,scene,{commons,plain,packed=()=>-1,depth=null,l
     // Another target, another shared texture, another fog: everything asked and recorded anew.
     const keeps=keep!==null&&keep.now===1
     if(ctx!==context||k!==key||told!==epoch||scene.fogNode!==fog){if(keeps)list=listed(list);context=ctx;key=k;epoch=told;fog=scene.fogNode;forget();all=frame+1}
-    frame++;seenBy=null;seeing(camera);left=AT_ONCE;clean()
+    frame++;seenBy=null;seeing(camera);left=AT_ONCE;clean();if(this.firsts)this.firsts.eye=camera
     asked=false;straight=normal=followed=squares=0
     ours=true;let n=0;stats.looked=list.length
     // What is played as it was is asked by turns as well, some in each picture; the first also has the shared block sent.

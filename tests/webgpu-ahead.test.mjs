@@ -52,7 +52,7 @@ test('only what the picture draws by itself is made ready, in the order it has t
 test('the game asks for it under WebGPU only, and shows nothing of it',()=>{
   const lean=read('webgpu-lean.js'),patch=read('webgpu-patch.js'),unseen=read('unseen.js'),bundles=read('webgpu-bundles.js')
   assert.match(lean,/backend\.draw=function\(o,info\)\{\r?\n\s+if\(renderer\.quiet\)return/)
-  assert.match(patch,/if\(renderer\.firsts\?\.skips\(object,scene,camera,material\)\)return[^]*?fit\(geometry,free\);renderer\.firsts\?\.spend/)
+  assert.match(patch,/if\(renderer\.firsts\?\.skips\(object,scene,camera,material,geometry\)\)return[^]*?fit\(geometry,free\);renderer\.firsts\?\.spend/)
   assert.match(unseen,/if\(isWebGPU\(renderer\)\)\{const ready=yield\* readying\(groups\);if\(ready\)return ready\}/)
   assert.match(bundles,/readyMap\(ctx,camera,from,lights\)\r?\n/);assert.match(bundles,/readyPicture\(camera,from,lights\)\r?\n/)
   assert.match(read('see-through.js'),/isWebGPU\(renderer\)\?readied\(pairs\):drawable\(pairs\)/)

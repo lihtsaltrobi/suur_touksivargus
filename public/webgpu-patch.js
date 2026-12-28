@@ -1022,7 +1022,7 @@ export function install(W,renderer){
     const end=scene.fog?endNow:null;if(scene.fogNode!==end)scene.fogNode=end
     if(material.shadowSide===null)material.shadowSide=cast[material.side]
     // B1982: a new thing's corners and texts are made here, before three.js's part: both count in the picture's time for first drawings.
-    if(renderer.firsts?.skips(object,scene,camera,material))return
+    if(renderer.firsts?.skips(object,scene,camera,material,geometry))return
     const free=room(object)
     if(geometry.packed===undefined||geometry.packedAt!==count(geometry)||free<geometry.packedFor){const t=performance.now();fit(geometry,free);renderer.firsts?.spend(performance.now()-t)}else if(geometry.packed)refit(geometry)
     if(object.isInstancedMesh&&geometry.packedAt>free&&!crowded.has(object.instanceMatrix))crowded.add(object.instanceMatrix)

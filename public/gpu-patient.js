@@ -27,11 +27,22 @@ export function ask(f){
 // B1982: 3, not 8: of a drive's longest pictures this was the largest part of the drawing. By the clock, with what goes before three.js's
 // own part of it (webgpu-patch.js), and what a new tile has made ready ahead of time (webgpu-ahead.js) in what is left of it.
 export const FIRST=3
+// B1982: a thing never drawn before that is so small in the picture (its ball, in pixels), or a mover's part so small that is to cast into
+// the near map, comes in a picture that has no other new thing: a dog 300 m off came in six parts at once, each a pixel wide and each
+// 0.15 ms on an Xbox. None waits longer than LONGEST pictures.
+export const SMALL=8,SMALL_CAST=16,LONGEST=40
+// How many pixels a thing's ball spans in the picture of eye, `height` pixels high.
+export function pixels(object,geometry,eye,height){
+  const e=object.matrixWorld.elements,c=eye.matrixWorld.elements,s=geometry?.boundingSphere,q=s?.center,r=s&&s.radius>=0?s.radius:1
+  const x=(q?e[0]*q.x+e[4]*q.y+e[8]*q.z:0)+e[12]-c[12],y=(q?e[1]*q.x+e[5]*q.y+e[9]*q.z:0)+e[13]-c[13],z=(q?e[2]*q.x+e[6]*q.y+e[10]*q.z:0)+e[14]-c[14]
+  const wide=Math.max(e[0]*e[0]+e[1]*e[1]+e[2]*e[2],e[4]*e[4]+e[5]*e[5]+e[6]*e[6],e[8]*e[8]+e[9]*e[9]+e[10]*e[10])
+  return r*Math.sqrt(wide/Math.max(x*x+y*y+z*z,1e-6))*eye.projectionMatrix.elements[5]*height
+}
 export function gpuPatient(renderer,scene,shadows,stats){
   const {backend}=renderer,make=backend.createRenderPipeline,draw=backend.draw,known=new WeakMap()
   // of: what each thing has been drawn into (1 the picture, 2 a map of the sun), had: what it was last drawn with in the picture, while
-  // that material lives.
-  const about=object=>{let w=known.get(object);if(!w)known.set(object,w={of:0,had:null,at:-1});return w}
+  // that material lives. came: where three.js has met it (its program may still be on its way).
+  const about=object=>{let w=known.get(object);if(!w)known.set(object,w={of:0,came:0,had:null,at:-1});return w}
   const shown=object=>known.get(object)?.of??0
   const pass=o=>o.camera.isOrthographicCamera?2:1,was=o=>(shown(o.object)&pass(o))>0
   const living=new WeakSet(),gone=e=>{deaths++;living.delete(e.target)}
@@ -40,15 +51,33 @@ export function gpuPatient(renderer,scene,shadows,stats){
   const last=o=>{if(o.group||pass(o)===2)return null;const m=known.get(o.object)?.had;return m&&m!==o.material&&living.has(m)?m:null}
   const moves=o=>pass(o)===2&&!!(o.object.isSkinnedMesh||o.object.isInstancedMesh)
   const direct=renderer._renderObjectDirect
-  let at=-1,spent=0,due=false,drew=false
-  const today=()=>{const {frame}=renderer.info;if(frame!==at){at=frame;spent=0}}
+  let at=-1,spent=0,news=0,due=false,drew=false
+  const today=()=>{const {frame}=renderer.info;if(frame!==at){at=frame;spent=news=0}}
+  // Whether it can wait for a picture without another new thing. Not a shadow of the kept part, which would have to be drawn anew.
+  const waits=(object,geometry,map)=>{
+    const {eye}=renderer.firsts;if(!news||!eye||!object.matrixWorld||pixels(object,geometry,eye,renderer.domElement.height)>=(map?SMALL_CAST:SMALL))return false
+    const w=about(object),{frame}=renderer.info;if(w.came&(map?2:1))return false
+    if(!(frame-w.asked<=2))w.since=frame
+    w.asked=frame
+    if(frame-w.since>LONGEST)return false
+    stats.small=(stats.small||0)+1;return true
+  }
   renderer.firsts={
+    eye:null, // the camera of the picture (webgpu-bundles.js)
+    get news(){today();return news}, // how many things have come for the first time in this picture
     left:share=>{today();return FIRST*share-spent},
     spend(ms){today();spent+=ms},
     // Whether a thing is not even looked at in this picture: never drawn, and the time is up. (A road and the ground have stand-ins.)
-    skips(object,from,camera,material){
-      if(standing||renderer.quiet||!patience.on||from!==scene||camera.isOrthographicCamera||(shown(object)&1)>0||hasStandIn(material))return false
-      today();if(spent<FIRST)return false
+    skips(object,from,camera,material,geometry=object.geometry){
+      if(standing||renderer.quiet||!patience.on)return false
+      if(camera.isOrthographicCamera){
+        // What moves, drawn over the kept part of the near map: that is drawn in every picture, so its shadow only comes a picture later.
+        if(from.isShadowStage!==true||renderer.autoClear!==false||(shown(object)&2)>0)return false
+        today();if(spent<FIRST)return waits(object,geometry,true)
+        stats.later=(stats.later||0)+1;return true
+      }
+      if(from!==scene||(shown(object)&1)>0||hasStandIn(material))return false
+      today();if(spent<FIRST)return waits(object,geometry,false)
       stats.later=(stats.later||0)+1;return true
     },
     // Draws without a command to the card. All of it counts, once. True: it could have been drawn, its program is there.
@@ -87,6 +116,7 @@ export function gpuPatient(renderer,scene,shadows,stats){
       spent+=performance.now()-t
       if(!there||spent>=FIRST)return wait(o,before)
     }
+    if(!seen){const w=about(object),into=pass(o);if(!(w.came&into)){w.came|=into;if(!renderer.quiet)news++}}
     const t=performance.now()
     try{return direct.call(this,object,m,from,camera,lights,group,clipping,id)}finally{spent+=performance.now()-t}
   }

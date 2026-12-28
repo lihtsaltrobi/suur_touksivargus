@@ -152,3 +152,22 @@ test('a new thing is not even looked at once the time of a picture is spent, but
   patience.on=false;try{assert.equal(skips(thing()),false)}finally{patience.on=true}
   s.renderer.info.frame++;assert.equal(skips(thing()),false)
 })
+test('a small new thing comes in a picture that has no other new one, and a small part\'s shadow over the kept map too',async()=>{
+  const s=await stage(),{renderer}=s,{firsts}=renderer,unit=(x=0,y=0,z=0)=>({elements:[1,0,0,0,0,1,0,0,0,0,1,0,x,y,z,1]})
+  const {SMALL,SMALL_CAST,LONGEST,pixels}=await load(),eye={matrixWorld:unit(),projectionMatrix:unit()};eye.projectionMatrix.elements[5]=2
+  renderer.domElement={height:1000};renderer.autoClear=true;renderer._nodes={get:()=>({nodeBuilderState:{}})};renderer._objects={get:()=>({})}
+  const at=(px,q={})=>thing({object:{matrixWorld:unit(0,0,-100),geometry:{boundingSphere:{center:{x:0,y:0,z:0},radius:px/20}}},...q})
+  assert.ok(Math.abs(pixels(at(6).object,at(6).object.geometry,eye,1000)-6)<1e-9)
+  const skips=q=>firsts.skips(q.object,q.scene,q.camera,q.material),comes=o=>renderer._renderObjectDirect(o.object,o.material,o.scene,o.camera)
+  const small=at(SMALL-1),large=at(SMALL+1);assert.equal(skips(small),false);comes(thing());assert.equal(firsts.news,1)
+  assert.equal(skips(small),false,'no picture yet to be small in');firsts.eye=eye
+  assert.equal(skips(small),true);assert.equal(skips(large),false)
+  renderer.info.frame++;assert.equal(skips(small),false,'nothing else is new now');comes(small);assert.equal(skips(at(1)),true,'one of them a picture')
+  comes(thing());assert.equal(skips(small),false,'three.js knows it already')
+  const shade=at(SMALL_CAST-1,{scene:{isShadowStage:true},camera:sun});assert.equal(skips(shade),false,'the kept part is drawn whole')
+  renderer.autoClear=false;assert.equal(skips(shade),true);assert.equal(skips(at(SMALL_CAST+1,{scene:shade.scene,camera:sun})),false)
+  // Nor any mover's shadow once the picture's time for new things is spent; one of the kept part does come.
+  const big=at(500,{scene:shade.scene,camera:sun});assert.equal(skips(big),false);firsts.spend(50);assert.equal(skips(big),true);renderer.autoClear=true;assert.equal(skips(big),false)
+  const late=at(1);let n=0;for(;n<100;n++){renderer.info.frame++;comes(thing());if(!skips(late))break}
+  assert.equal(n,LONGEST+1,'none waits for ever')
+})
