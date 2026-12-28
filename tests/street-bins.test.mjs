@@ -37,7 +37,7 @@ test('a pad under each standing thing: dark at its foot, faded out round it', ()
   for(const p of pads){
     const {points,faces}=padShape(p)
     assert.equal(faces.length%3,0);assert.ok(faces.every(i=>i>=0&&i<points.length))
-    assert.ok(points.some(q=>q[2]>.3)&&points.some(q=>q[2]===0)&&points.every(q=>q[2]<=PADS.most))
+    assert.ok(p.dark>0&&points.some(q=>q[2]===Math.min(PADS.most,p.dark))&&points.some(q=>q[2]===0)&&points.every(q=>q[2]<=PADS.most))
     const far=Math.max(...points.map(([x,z])=>Math.hypot(x-p.x,z-p.z)))
     assert.ok(far<=Math.hypot(p.w/2+PADS.fade,p.d/2+PADS.fade)+1e-9)
   }
