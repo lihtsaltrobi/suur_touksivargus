@@ -12,12 +12,17 @@ export const footAt=(side,leg,knee,spread=0)=>({x:side*hip+(thigh+shin)*Math.sin
 // (thigh+shin)(1-cos) and stays under the hip.
 // B1101: on a stair both feet may stand higher than the middle (the walk line runs over the treads' edges); then the
 // figure is lifted (a negative drop) until the lower foot stands on its tread.
-export function plant(rise){
-  if(rise.every(h=>Math.abs(h)<still))return null
-  const drop=Math.min(most,Math.max(-most,-Math.min(...rise)))
+// was (B2078): the drop it had the picture before, f: the share of the way it goes from there now. On a stair the drop
+// changes by a whole tread whenever a foot swings over an edge, some five times a second, and the figure hopped with it.
+export function plant(rise,was=0,f=1){
+  const flat=rise.every(h=>Math.abs(h)<still)
+  if(flat&&(f>=1||Math.abs(was)<still))return null
+  const want=flat?0:Math.min(most,Math.max(-most,-Math.min(...rise))),drop=f>=1?want:was+(want-was)*f
   const bend=rise.map(h=>{const s=Math.min(most,Math.max(0,h+drop));return s>.004?Math.acos(1-s/(thigh+shin)):0})
   return {drop,bend}
 }
+// B2078: how far the drop goes in ms milliseconds: nine tenths of the way in a quarter of a second.
+export const easing=ms=>1-Math.exp(-Math.max(0,ms)/110)
 // B1101 (M016): the top of the tread at s metres along a flight of g.steps steps (as patkuli-rules.js treads draws it).
 export function treadTop(g,s){
   const n=g.steps,h0=g.line[0][2],h1=g.line.at(-1)[2],rise=(h1-h0)/n,k=Math.max(0,Math.min(n-1,Math.floor(s/(g.length/n))))

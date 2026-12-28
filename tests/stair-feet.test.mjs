@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {treadTop,stepAt,plant} from '../public/foot-plant-rules.js'
+import {treadTop,stepAt,plant,easing} from '../public/foot-plant-rules.js'
 import {treads} from '../public/patkuli-rules.js'
 
 const read=f=>readFileSync(new URL('../public/'+f,import.meta.url),'utf8')
@@ -27,6 +27,14 @@ test('B1101 a foot finds its tread on the flight at its own level, not one over 
 test('B1101 standing on the walk line over the treads\' edges, the figure is lifted onto them', () => {
   const p=plant([.12,.12]);assert.ok(Math.abs(p.drop+.12)<1e-9);assert.deepEqual(p.bend,[0,0])
   const q=plant([.15,0]);assert.ok(Math.abs(q.drop)<1e-12);assert.ok(q.bend[0]>0&&q.bend[1]===0,'one foot a tread up bends')
+})
+
+test('B2078 the figure goes over to a new drop smoothly, on the stair and off it', () => {
+  let was=0,most=0
+  for(let k=0;k<60;k++){const p=plant(Math.floor(k/12)%2?[.15,.02]:[-.14,.02],was,easing(1000/60)),d=p?p.drop:0;most=Math.max(most,Math.abs(d-was));was=d}
+  assert.ok(most<.03,'most in one picture '+most)
+  assert.ok(Math.abs(plant([0,0],.1,easing(16)).drop)<.1,'on level ground it eases out');assert.equal(plant([0,0],.005,easing(16)),null)
+  assert.ok(Math.abs(plant([-.1,0],.02,1).drop-.1)<1e-9,'at once when it was not there before')
 })
 
 test('B1101 foot-plant.js asks the flights of the tile first', () => {

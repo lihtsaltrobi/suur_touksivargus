@@ -37,16 +37,13 @@ test('the column stands on its terrace 3 m over the square, Harjumägi behind it
   // The plate stands on the flat beside the ramp, not on its rim.
   assert.ok(between(asl(t,statue.x,statue.z),18,19.3))
 })
-test('the steps up to the terrace: 21 of them across the stair, 15 cm each, and feet keep to them',()=>{
-  const f=data.flights.find(f=>f.id===96205328);assert.equal(f.steps,21);assert.equal(f.width,16.4)
-  const rise=(f.line.at(-1)[2]-f.line[0][2])/f.steps;assert.ok(between(rise,.13,.16),'rise '+rise)
+test('the flights left to the grades have true steps; the stairs to the terrace and to Harjumägi are vabaduse-column-rules.js now',()=>{
   for(const g of data.flights){const r=Math.abs(g.line.at(-1)[2]-g.line[0][2])/g.steps;assert.ok(between(r,.08,.21),g.id+' '+r)}
-  const t=tile(),[a,b]=f.line,mid=[(a[0]+b[0])/2,(a[1]+b[1])/2],h=(a[2]+b[2])/2-datum
-  assert.ok(walks(t.grades,...mid).some(v=>Math.abs(v-h)<.05))
-  assert.ok(Math.abs(footing(t,...mid,h)-h)<.05,'on the flight')
-  // Every tread is within one step of the next, so a walker climbs them all.
-  const list=treads(f.steps,6.9,a[2],b[2]);for(let k=1;k<list.length;k++)assert.ok(list[k].top-list[k-1].top<.2)
-assert.ok(!data.flights.some(f=>f.id===136279281),'the 31 steps down are vabaduse-rules.js now')
+  const f=data.flights.find(f=>f.id===234019259),t=tile(),[a,b]=f.line,mid=[(a[0]+b[0])/2,(a[1]+b[1])/2],h=(a[2]+b[2])/2-datum
+  assert.ok(walks(t.grades,...mid).some(v=>Math.abs(v-h)<.05));assert.ok(Math.abs(footing(t,...mid,h)-h)<.05,'on the flight')
+  const list=treads(f.steps,4,a[2],b[2]);for(let k=1;k<list.length;k++)assert.ok(Math.abs(list[k].top-list[k-1].top)<.2)
+  // 136279281: the 31 steps down (B2067); 96205328 and 28487875: the wide stair and the old one (B2078).
+  assert.ok(!data.flights.some(f=>[136279281,96205328,28487875].includes(f.id)))
 })
 test('the square and the terrace are paved; the walls of the sunken square are its own',()=>{
   const {walls,paving}=vabadusePlaza(2,2);assert.equal(walls.length,0);assert.equal(paving.length,2)

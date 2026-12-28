@@ -32,10 +32,11 @@ def within(ring,px,pz):
   for (a,b),(u,v) in zip(ring,ring[-1:]+ring[:-1]):
     if (b>pz)!=(v>pz) and px<(u-a)*(pz-b)/(v-b)+a:c=not c
   return c
-widths={96205328:16.4,28487875:4} # the stair to the column terrace is as wide as its OSM area
+widths={}
 # The steps into the filled bastion pit; the wall behind the column (victory.js draws it); B2067: the steps and the walls of
 # the sunken square and of the ways up from the underpass.
-skip={95258768,95258757,136279281,68454081,68454089,68454091,70990922,952653756,95258785,836198018}
+skip={95258768,95258757,136279281,68454081,68454089,68454091,70990922,952653756,95258785,836198018,
+  28487875,96205328} # B2078: the wide stair and the old one (public/vabaduse-column-rules.js)
 
 las=laspy.read(sys.argv[1]);x=np.asarray(las.x)-E0;z=N0-np.asarray(las.y);h=np.asarray(las.z);c=np.asarray(las.classification)
 k=(c==2)&(x>X0-4)&(x<X0+cols*step+4)&(z>Z0-4)&(z<Z0+rows*step+4);x,z,h=x[k],z[k],h[k]
@@ -65,6 +66,17 @@ for j in range(rows):
 # Round the stair to the park the ground lies as measured a metre from its walls: the nodes there fell into the stair. The two by
 # its top lie level with it, so that one walks out without a step.
 for px,pz,level in [(503.125,609.375,19.3),(506.25,609.375,20.7),(506.25,606.25,20.6),(506.25,612.5,20.2),(503.125,612.5,19.3)]:H[round((pz-Z0)/step),round((px-X0)/step)]=level
+# B2078: round the ditch, the wide stair and the old one, which are cut out of the ground (vabaduse-column-rules.js), the
+# ground runs flat up to their edges: the square's level (18.0-18.1 measured) before them, the terrace's behind;
+# along the slope to the car park it rises to the west (18.3-19.0 measured a metre outside).
+for j in range(rows):
+  for i in range(cols):
+    px,pz=X0+i*step,Z0+j*step
+    if 515<px<530 and 473.5<pz<517 and px>521.9-.3057*(pz-485.7) or 500<px<530 and 505<pz<531 and (px-511.8)*7.8+(pz-517.5)*12>0 and (px-502.4)*.488+(pz-530)*.873<1:
+      H[j,i]=18.35+(528-px)*.028 if (px-502.4)*.488+(pz-530)*.873>-6 else 18.05 if pz>505 or px>523 or pz>485 and (px-521.9)*.9563+(pz-485.7)*.2924>3 else 21.24
+for px,pz in [(515.625,503.125),(521.875,481.25),(521.875,484.375)]:H[round((pz-Z0)/step),round((px-X0)/step)]=21.24 # inside the walls at the terrace's corners
+for px,pz in [(528.125,471.875),(528.125,468.75)]:H[round((pz-Z0)/step),round((px-X0)/step)]=17.95 # the foot of the old stair, level with its first step
+H[round((525-Z0)/step),round((500-X0)/step)]=19.07 # inside the wall's end, the car park's level beside it
 hole=np.isnan(H);gaps=int(hole.sum());H[hole]=np.nanmean(H)
 for _ in range(3000): # Laplace fill from the rim
   P=np.pad(H,1,mode='edge');H[hole]=((P[:-2,1:-1]+P[2:,1:-1]+P[1:-1,:-2]+P[1:-1,2:])/4)[hole]
@@ -108,6 +120,9 @@ rings=[line for id,tg,line in ways if id in (8075399,96205329)]
 # B2067: along the sunken square the paving ends where its steps begin (public/vabaduse-rules.js pit).
 brim=[[586.8,535.5],[580,535.5],[541.3,551.7],[540.65,551.7]];cut=[k for k,p in enumerate(rings[0]) if 540<p[0]<587 and 534.5<p[1]<552]
 rings[0]=rings[0][:cut[0]]+(brim if rings[0][cut[0]][0]>560 else brim[::-1])+rings[0][cut[-1]+1:]
+# B2078: the square's ring begins at the foot of the old stair, the terrace's ends at the topmost step.
+out_=[[521.51,485.58],[516.71,501.28]]
+rings[1]=[p for p in rings[1] if not (p[0]>516.8 and p[1]>485)];k_=next(i for i,p in enumerate(rings[1]) if abs(p[0]-518.29)<.05);rings[1]=rings[1][:k_+1]+out_+rings[1][k_+1:]
 source=f"Maa- ja Ruumiamet, ALS IV 2024 point cloud (tava LAZ, sheet 588542, class 2 ground), {datetime.date.today()}; © OpenStreetMap contributors"
 r2=lambda v:round(float(v),2)
 out={'source':source,'patch':{'x':X0,'z':Z0,'step':step,'cols':cols,'rows':rows,'h':[r2(v) for v in H.ravel()]},'flights':flights,'walls':walls,'paving':rings}

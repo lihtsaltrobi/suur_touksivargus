@@ -1,22 +1,28 @@
 // B1481: what a measured square lays on its tile (server/vabaduse.mjs): granite paving over its areas and its retaining
 // walls, each 2 m piece from below the lower ground to the coping on the higher one, with a railing and a collider
-// where the drop is over 1.2 m. B2067: the sunken square and the underpass are vabaduse-art.js.
+// where the drop is over 1.2 m. B2067: the sunken square and the underpass are vabaduse-art.js, B2078: the Victory Column's side
+// vabaduse-column-art.js.
 import {box} from './art.js'
 import {datum} from './streets.js'
 import {pavement} from './road-mesh.js'
 import {solid} from './shapes.js'
 import {late} from './build-steps.js'
 import {sunken} from './vabaduse-art.js'
+import {columnSide} from './vabaduse-column-art.js'
+import {smooth} from './vabaduse-column-rules.js'
 
 // Grey granite setts.
-const granite=0x8e8c87,coping=0xb9b6ae,rail=0x3a3f44
+const granite=0x86817c,slabs=0x8f8e89,smoothed=0x8d9092,coping=0xb9b6ae,rail=0x3a3f44
 export function* plaza(t){
   if(!t.plaza)return
   const s=pavement(t)
   const all=t.plaza.paving
-  for(let i=0;i<all.length;i++){s.field(all[i],.03,granite);if(late())yield}
+  // B2078: setts on the square, large slabs on the column's terrace, a smooth band before the wall and the stairs.
+  for(let i=0;i<all.length;i++){s.field(all[i],.03,i?slabs:granite,i?'paving_stones':'sett');if(late())yield}
+  s.field(smooth,.042,smoothed,'concrete')
   yield* s.build()
   yield* sunken(t) // B2067: the sunken square and the underpass
+  yield* columnSide(t) // B2078
   for(const line of t.plaza.walls)for(let k=1;k<line.length;k++){
     if(late())yield
     const [ax,az,al,ah]=line[k-1],[bx,bz,bl,bh]=line[k],l=Math.hypot(bx-ax,bz-az)

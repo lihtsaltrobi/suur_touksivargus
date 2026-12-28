@@ -13,6 +13,8 @@
 //
 // Pure: the ground one stands on (city.js height), the drawing (vabaduse-art.js), the walls and the tests come from the
 // same numbers. x, z in the world's metres, heights in metres above sea level; the game's are `datum` lower.
+// B2078: the Victory Column's side of the square is vabaduse-column-rules.js; whoever asks by place asks here for both.
+import * as C from './vabaduse-column-rules.js'
 export const datum=14.8
 const clamp=(v,a,b)=>v<a?a:v>b?b:v
 
@@ -86,9 +88,11 @@ const inRing=(ring,x,z)=>{let c=false;for(let i=0,j=ring.length-1;i<ring.length;
 export const found={walk:0,tread:0,steps:false,open:true,ceiling:Infinity}
 const EASE=.3 // metres before a deep step's front in which the feet and wheels go up it
 export const box={x0:498,x1:588,z0:534,z1:655}
-const NONE=0,PIT=1,WAY=2
-// NONE, PIT or WAY.
+const NONE=0,PIT=1,WAY=2,FLIGHT=3
+// NONE, PIT, WAY or, by the column, FLIGHT: a stair that lies over the ground as well as in it.
 export function look(x,z){
+  const by=C.find(x,z,found)
+  if(by){found.open=true;found.ceiling=Infinity;return by===C.DITCH?PIT:FLIGHT}
   if(!(x>box.x0&&x<box.x1&&z>box.z0&&z<box.z1))return NONE
   if(z<581&&inRing(pit,x,z)){sunk(x,z);return PIT}
   let best=null,away=Infinity,at=0
@@ -133,8 +137,10 @@ function sunk(x,z){
 const UNDER=1.5 // so far below the street one is under it (its floor lies 2.5 m or more below)
 export function floorAt(x,z,y,street,known=true){
   if(!known)return street // the ground's data has not come yet, nor what is cut into it
-  if(!(x>box.x0&&x<box.x1&&z>box.z0&&z<box.z1)||!look(x,z))return street
+  if(!(x>box.x0&&x<box.x1&&z>box.z0&&z<box.z1||x>C.box.x0&&x<C.box.x1&&z>C.box.z0&&z<C.box.z1))return street
+  const at=look(x,z);if(!at)return street
   const h=found.walk-datum
+  if(at===FLIGHT){const low=y!=null&&y>-Infinity&&y<h-UNDER?C.under(x,z):null;return low===null?h:low-datum}
   if(found.open)return h<street?h:street
   return y!=null&&y>-Infinity&&y<street-UNDER?h:street
 }
@@ -144,16 +150,21 @@ const joined=new WeakMap()
 export function waysBelow({ways,plaza}){
   if(!plaza?.below)return []
   let out=joined.get(ways)
-  if(!out){
+  if(!out){ // B2078: those over the square too, which are not painted on its stones
     const end=p=>{let best=2,at=p;for(const {line} of ways)for(const q of line){const d=Math.hypot(q[0]-p[0],q[1]-p[1]);if(d<best){best=d;at=q}}return at}
     out=plaza.below.map(w=>({...w,line:w.line.map((p,i)=>i&&i<w.line.length-1?p:end(p))}));joined.set(ways,out)
   }
   return out
 }
+// Whether x,z,y is under the wide stair up to the column, in the ditch.
+const beneath=(x,z,y)=>{const low=C.under(x,z);return low!==null&&y>low-datum-1&&y<C.plane(C.uv(x,z)[0])-datum-UNDER}
 // Whether x,z,y is in the covered part, under the street.
 export function below(x,z,y){
+  if(beneath(x,z,y)){found.ceiling=C.soffit(x,z);return true}
   return x>box.x0&&x<box.x1&&z>box.z0&&z<box.z1&&look(x,z)===WAY&&!found.open&&y<found.ceiling-datum
 }
+// Whether x,z is on one of the two stairs by the column, where a walker's height may not be a stride old.
+export const climbing=(x,z)=>x>C.box.x0&&x<C.box.x1&&z>C.box.z0&&z<504&&look(x,z)===FLIGHT
 // The way of a walker there: whether x,z lies in the covered part at all.
 export const covered=(x,z)=>look(x,z)===WAY&&!found.open
 // For one who walks down there: 1 in the passage with room for his shoulders, -1 in its wall or the earth beside it, 0 where
@@ -173,7 +184,7 @@ export function aisle(x,z,room=.35){
 export const headroom=(x,z,y)=>below(x,z,y)?found.ceiling-datum:Infinity
 // The stone a foot stands on, on a flight or a deep step near y; else null (foot-plant.js, rides.js).
 export function treadAt(x,z,y){
-  if(!(x>box.x0&&x<box.x1&&z>box.z0&&z<box.z1)||!look(x,z)||!found.steps)return null
+  if(!look(x,z)||!found.steps)return null
   const h=found.tread-datum
   return Math.abs(h-y)<.6?h:null
 }
@@ -182,14 +193,14 @@ export const onSteps=(x,z,y)=>treadAt(x,z,y)!==null
 // ---- Built from it ----
 // What is cut out of the street: convex rings, the sunken square and the open parts of the two ways up.
 const quad=(l,s0,s1,half=l.half)=>{const P=(s,c)=>[l.a[0]+l.dx*s-l.dz*c,l.a[1]+l.dz*s+l.dx*c];return [P(s0,-half),P(s1,-half),P(s1,half),P(s0,half)]}
-export const holes=[pit,...legs.filter(l=>l.open).map(l=>quad(l,0,l.len))]
+export const holes=[pit,...legs.filter(l=>l.open).map(l=>quad(l,0,l.len)),...C.holes]
 // Nothing grows, stands or parks there: the open parts with a step's width round them.
-export const taken=(x,z)=>x>box.x0-2&&x<box.x1+2&&z>box.z0-2&&z<box.z1+2&&(inRing(pit,x,z)||pit.some((a,i)=>{const b=pit[(i+1)%pit.length];return i!==0&&gap(a,b,x,z)<1.2})||
+export const taken=(x,z)=>C.taken(x,z)||x>box.x0-2&&x<box.x1+2&&z>box.z0-2&&z<box.z1+2&&(inRing(pit,x,z)||pit.some((a,i)=>{const b=pit[(i+1)%pit.length];return i!==0&&gap(a,b,x,z)<1.2})||
   legs.some(l=>l.open&&gap(l.a,l.b,x,z)<l.half+1.4))
 // How far ahead of x,z towards (dx,dz), a unit, one of the openings begins, at most `far`: the paving of a street that is laid
 // out to a house's wall ends there. Infinity: none.
 export function openingAhead(x,z,dx,dz,far){
-  if(Math.max(x,x+dx*far)<box.x0||Math.min(x,x+dx*far)>box.x1||Math.max(z,z+dz*far)<box.z0||Math.min(z,z+dz*far)>box.z1)return Infinity
+  if(Math.max(x,x+dx*far)<box.x0||Math.min(x,x+dx*far)>box.x1||Math.max(z,z+dz*far)<C.box.z0||Math.min(z,z+dz*far)>box.z1)return Infinity
   for(let d=0;d<=far;d+=.1)for(const h of holes)if(inRing(h,x+dx*d,z+dz*d))return Math.max(0,d-.1)
   return Infinity
 }

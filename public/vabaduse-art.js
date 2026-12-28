@@ -1,7 +1,8 @@
 // B2067: draws the sunken square at Vabaduse väljak, the underpass and its two ways up (vabaduse-rules.js has the shapes and
 // what of them is measured), and cuts the holes for them into the ground of the tile. Two meshes: what lies under the sky,
 // of granite and concrete, and the passage, which its own lamps light alike by day and night, so it needs no light of the
-// scene. Made once with the tile, in steps; nothing here runs in a frame.
+// scene. Made once with the tile, in steps; nothing here runs in a frame. B2078: the column's side of the square is
+// vabaduse-column-art.js, which builds with the same tools.
 import {T,group,sign} from './art.js'
 import {snowy} from './winter.js'
 import {wetted} from './wet.js'
@@ -21,17 +22,18 @@ const wall=rgb(0xd9d5c8),dado=rgb(0x6f8791),paved=rgb(0x8f8d88),ceil=rgb(0xc9c8c
 
 // ---- What the two are painted with ----
 let outdoors=null,indoors=null
-const canvas=(size,draw)=>{
+export const canvas=(size,draw)=>{
   if(typeof document==='undefined')return null // (a node test)
   const c=document.createElement('canvas');c.width=c.height=size;const g=c.getContext('2d');let n=2067
   draw(g,()=>(n=n*16807%2147483647)/2147483647)
   const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.wrapS=map.wrapT=T.RepeatWrapping;map.anisotropy=8;return map
 }
-const speckle=(g,rnd,size,count,soft=.04)=>{for(let i=0;i<count;i++){const v=rnd()<.55?0:255;g.fillStyle=`rgba(${v},${v},${v},${soft+rnd()*.07})`;g.fillRect(rnd()*size,rnd()*size,1+rnd()*2,1+rnd()*2)}}
-const outside=()=>outdoors??=varied(wetted(snowy(new T.MeshStandardMaterial({vertexColors:true,roughness:.93,map:canvas(512,(g,rnd)=>{ // 4 m
+export const speckle=(g,rnd,size,count,soft=.04)=>{for(let i=0;i<count;i++){const v=rnd()<.55?0:255;g.fillStyle=`rgba(${v},${v},${v},${soft+rnd()*.07})`;g.fillRect(rnd()*size,rnd()*size,1+rnd()*2,1+rnd()*2)}}
+export const stoneOf=map=>varied(wetted(snowy(new T.MeshStandardMaterial({vertexColors:true,roughness:.93,map}),'roof'),'building'),'building')
+export const outside=()=>outdoors??=stoneOf(canvas(512,(g,rnd)=>{ // 4 m
   g.fillStyle='#ececec';g.fillRect(0,0,512,512);speckle(g,rnd,512,9000)
   for(let i=0;i<26;i++){const x=rnd()*512,y=rnd()*512,r=18+rnd()*60;for(const a of [-512,0,512])for(const b of [-512,0,512]){const s=g.createRadialGradient(x+a,y+b,0,x+a,y+b,r);s.addColorStop(0,'rgba(70,66,58,.07)');s.addColorStop(1,'rgba(70,66,58,0)');g.fillStyle=s;g.fillRect(0,0,512,512)}}
-})}),'roof'),'building'),'building')
+}))
 const inside=()=>indoors??=new T.MeshBasicMaterial({vertexColors:true,map:canvas(512,(g,rnd)=>{ // 2 m of tiles 25 cm wide
   g.fillStyle='#cfcdc6';g.fillRect(0,0,512,512)
   for(let i=0;i<8;i++)for(let j=0;j<8;j++){const v=228+Math.floor(rnd()*22);g.fillStyle=`rgb(${v},${v},${v-3})`;g.fillRect(i*64+1.5,j*64+1.5,61,61)}
@@ -39,7 +41,7 @@ const inside=()=>indoors??=new T.MeshBasicMaterial({vertexColors:true,map:canvas
 })})
 
 // ---- The mesh ----
-function builder(metres){
+export function builder(metres){
   const pos=[],nor=[],uv=[],col=[]
   // A flat convex shape of [x,height,z] corners, seen from the side `to` ([x,y,z]) points to.
   const face=(q,to,tint,k=1,shade,plain)=>{
@@ -64,9 +66,9 @@ function builder(metres){
     const m=new T.Mesh(g,material);m.name=name;m.userData.tileGeometry=true;return m
   }}
 }
-const middle=ring=>{let x=0,z=0;for(const p of ring){x+=p[0];z+=p[1]}return [x/ring.length,z/ring.length]}
+export const middle=ring=>{let x=0,z=0;for(const p of ring){x+=p[0];z+=p[1]}return [x/ring.length,z/ring.length]}
 // Cuts a ring into courses `wide` metres apart along (dx,dz), a joint `gap` wide between them: put(piece,n), joint(piece).
-function courses(ring,dx,dz,wide,gap,put,between){
+export function courses(ring,dx,dz,wide,gap,put,between){
   if(ring.length<3)return
   let lo=Infinity,hi=-Infinity;for(const p of ring){const d=p[0]*dx+p[1]*dz;lo=Math.min(lo,d);hi=Math.max(hi,d)}
   for(let n=Math.floor(lo/wide);n*wide<hi;n++){
@@ -76,7 +78,7 @@ function courses(ring,dx,dz,wide,gap,put,between){
   }
 }
 // A slab: its top, and its sides going down by `drop`.
-function plate(B,ring,h,tint,k,drop,side){
+export function plate(B,ring,h,tint,k,drop,side){
   B.level(ring,h,tint,k)
   const m=middle(ring),at=p=>typeof h==='function'?h(p[0],p[1]):h
   for(let i=0;i<ring.length;i++){const a=ring[i],b=ring[(i+1)%ring.length];if(Math.hypot(a[0]-b[0],a[1]-b[1])>.01)B.upright(a,b,[at(a)-drop,at(b)-drop],[at(a),at(b)],m,side)}
@@ -153,9 +155,9 @@ function* square(B,L,street){
   for(let z=552.4;z<573;z+=2){const [x,y]=rail(z);bar(B,[x,y,z],[x,y-1,z],.04,steel)}
 }
 const HEAD=2.5
-const out=(a,b,from)=>{let nx=b[1]-a[1],nz=a[0]-b[0];const l=Math.hypot(nx,nz);nx/=l;nz/=l;return (a[0]-from[0])*nx+(a[1]-from[1])*nz<0?[-nx,-nz]:[nx,nz]}
+export const out=(a,b,from)=>{let nx=b[1]-a[1],nz=a[0]-b[0];const l=Math.hypot(nx,nz);nx/=l;nz/=l;return (a[0]-from[0])*nx+(a[1]-from[1])*nz<0?[-nx,-nz]:[nx,nz]}
 // A square bar between two points.
-function bar(B,a,b,w,tint){
+export function bar(B,a,b,w,tint){
   const dx=b[0]-a[0],dz=b[2]-a[2],l=Math.hypot(dx,dz),up=l<.01,n=up?[1,0]:[-dz/l,dx/l],r=w/2
   const sides=up?[[1,0],[0,1],[-1,0],[0,-1]]:null
   if(up){for(const [i,s] of sides.entries()){const t=sides[(i+1)%4],P=(q,y)=>[q[0]+(s[0]+0*t[0])*r,y,q[2]+s[1]*r],e=[-s[1]*r,s[0]*r];B.face([[a[0]+s[0]*r-e[0],b[1],a[2]+s[1]*r-e[1]],[a[0]+s[0]*r+e[0],b[1],a[2]+s[1]*r+e[1]],[a[0]+s[0]*r+e[0],a[1],a[2]+s[1]*r+e[1]],[a[0]+s[0]*r-e[0],a[1],a[2]+s[1]*r-e[1]]],[s[0],0,s[1]],tint)}return}
@@ -236,7 +238,7 @@ function* passage(B,L,street){
 }
 
 // ---- What stands in the way ----
-const solidOf=(a,b,n,deep,h,more={})=>{
+export const solidOf=(a,b,n,deep,h,more={})=>{
   const l=Math.hypot(b[0]-a[0],b[1]-a[1]),x=(a[0]+b[0])/2+n[0]*deep/2,z=(a[1]+b[1])/2+n[1]*deep/2,t=-Math.atan2(b[1]-a[1],b[0]-a[0]),r=(l+deep)/2
   return {x,z,w:l,d:deep,h:h-R.datum,a:t,c:Math.cos(t),s:Math.sin(t),minX:x-r,maxX:x+r,minZ:z-r,maxZ:z+r,...more}
 }

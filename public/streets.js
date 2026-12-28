@@ -1246,8 +1246,11 @@ export function streetSurface(t,{snow=false,triangulate}={}){
       for(const at of lines)strip(point(at),0,4.7,0,.12,layer.paint,0xf4f2ea,true,marking) // B1610: paint's lift
     },
     // Any polygon on the bare terrain, such as an apron (B1395).
-    field(ring,h,color){
+    // B2078: kind: what it is laid of (road-surface.js classes), for the pattern of its stones.
+    field(ring,h,color,kind){
+      paving=kind?pattern({surface:kind}):0
       for(const tri of triangulate(ring))area(tri.map(i=>ring[i]),h,color,true)
+      paving=0
     },
     // Lane markings only run between `from` and `to`, so a side street's
     // lines stop at the edge of the road it joins.
