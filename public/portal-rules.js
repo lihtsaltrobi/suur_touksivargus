@@ -19,10 +19,10 @@ export function shotsOf(l){
 export const thumb=l=>'/homes/'+l.id+'/kaas.webp?'+photoKey(l)
 // The key in the address: new pictures are new to a browser that kept the old ones.
 export const photo=(l,kind)=>'/homes/'+l.id+'/'+kind+'.webp?'+photoKey(l)
-// What a home's pictures were taken of. When it changes, the old ones no longer show that home (tests/portal.test.mjs).
+// What a home's pictures were taken of; the first word stands for how every room looks (B2147: with a ceiling). When it changes, the old ones no longer show that home (tests/portal.test.mjs).
 export function photoKey(l){
   let h=5381
-  for(const c of JSON.stringify([l.x,l.z,l.w,l.d,l.cls,l.rooms,l.sky||0,starter(l)]))h=(h*33^c.charCodeAt(0))>>>0
+  for(const c of JSON.stringify(['lagi',l.x,l.z,l.w,l.d,l.cls,l.rooms,l.sky||0,starter(l)]))h=(h*33^c.charCodeAt(0))>>>0
   return h.toString(36)
 }
 // ---- The search. '' (or 0) is every one. The page shows a choice only when some home would answer it (garage: B2066).

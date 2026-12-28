@@ -9,7 +9,7 @@ import {active} from './cutscene.js'
 import {filming} from './cinema.js'
 import {G,onFrame,p,w,camera,copter,roof,testApi} from './game.js'
 
-const from={at:new T.Vector3(),turn:new T.Quaternion(),fov:59,world:null,time,over:null,eye:'b'},last={at:new T.Vector3(),turn:new T.Quaternion(),fov:59,x:0,y:0,z:0,key:'',lent:false,film:false}
+const from={at:new T.Vector3(),turn:new T.Quaternion(),fov:59,world:null,time,over:null,eye:'b'},last={at:new T.Vector3(),turn:new T.Quaternion(),fov:59,x:0,y:0,z:0,key:'',lent:false,film:false,game:null}
 const box=new T.Box3(),mid=new T.Vector3(),turn=new T.Quaternion()
 let t=1,started=false
 const still=matchMedia('(prefers-reduced-motion:reduce)')
@@ -32,7 +32,7 @@ onFrame(595,dt=>{
   const phone=lent()
   const moved=Math.hypot(p.x-last.x,p.y-last.y,p.z-last.z),cuts=active()||filming() // B1135: the cinematic camera cuts
   if(started&&key!==last.key){
-    if(glides(moved,cuts)){
+    if(glides(moved,cuts)&&last.game===w.game){ // B2147: into a room and out of it cuts, or it would come down through the ceiling
       from.at.copy(last.at);from.turn.copy(last.turn);from.fov=last.fov;t=0
       const board=boarded(last.key,key);from.world=board?new T.Vector3(last.x,last.y,last.z).add(last.at):null;from.time=board?boardTime:time;from.over=null
       if(phone!==last.lent&&eyesOnly(last.key,key)&&!phoneGlide(phone))t=1
@@ -54,6 +54,6 @@ onFrame(595,dt=>{
     if(me&&!p.ride&&!G.passenger&&!copter.flying)me.visible=Math.hypot(camera.position.x-p.x,camera.position.y-p.y-1.6,camera.position.z-p.z)>1.03
   }
   last.at.set(camera.position.x-p.x,camera.position.y-p.y,camera.position.z-p.z);last.turn.copy(camera.quaternion);last.fov=camera.fov
-  last.x=p.x;last.y=p.y;last.z=p.z;last.key=key;last.lent=phone;last.film=filming();started=true
+  last.x=p.x;last.y=p.y;last.z=p.z;last.key=key;last.game=w.game;last.lent=phone;last.film=filming();started=true
 })
 testApi({camBlend:()=>({t,key:last.key})})

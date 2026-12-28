@@ -43,7 +43,8 @@ const visit=visits(exit)
 export function enter(game){
   if(p.ride||p.seat||p.carry)return toast('Dismount or place your crate first')
   w.back={x:p.x,y:p.y,z:p.z,a:p.a}
-  w.shell=null;w.game=game;w.leave=visit.open();outside.visible=false;w.root=group(scene);w.solids=[];w.ways=[];going=D.fresh();p.room=game.id
+  w.shell=w.lid=null;w.game=game; // lid (B2147): {y, back}: how high the room's ceiling hangs and from which z (behind it a terrace); the camera (view.js) and a jump stay under it
+  w.leave=visit.open();outside.visible=false;w.root=group(scene);w.solids=[];w.ways=[];going=D.fresh();p.room=game.id
   net.update();game.enter(w);net.update();w.events.dispatchEvent(new Event('enter'))
 }
 export function exit(){
@@ -51,7 +52,7 @@ export function exit(){
   visit.close();w.game.exit();dispose(w.root);w.root=outside;outside.visible=true
   // The room's fallen bodies went with its root; the city ones stay.
   G.bodies=G.bodies.filter(b=>b.room==='city')
-  Object.assign(p,w.back,{room:'city'});w.game=null;w.solids=[];G.vy=G.kick=0;G.pitch=.126
+  Object.assign(p,w.back,{room:'city'});w.game=w.lid=null;w.solids=[];G.vy=G.kick=0;G.pitch=.126
   net.update();w.events.dispatchEvent(new Event('exit'))
 }
 // B2063: out through the door by walking against it: a room's doors are in w.ways (room-door.js). What a game says with

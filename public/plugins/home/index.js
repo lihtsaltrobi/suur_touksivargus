@@ -6,6 +6,7 @@ import {T,box,cyl,orb,group,batch,dispose,white,ink} from '../../art.js'
 import {solid} from '../../city.js'
 import {place as piece} from '../../furniture-model.js'
 import {catalog,room,maxItems,flatPrice,fresh,snap,rotate,bounds,canPlace,validLayout} from './layout.js'
+import {rooms} from './ceiling.js'
 import {panel} from './panel.js'
 import {wardrobe} from './wardrobe.js'
 import {toward,linearRate} from '../../frame-rules.js'
@@ -58,6 +59,14 @@ function furniture(g,t){
   const pane=new T.Mesh(new T.BoxGeometry(1.46,.02,.48),new T.MeshStandardMaterial({color:0x9fe0e8,transparent:true,opacity:.4,roughness:.05}))
   pane.position.y=.41;pane.userData.own=true;g.add(pane)
 }
+// Lamps of plain light, added once the still parts have become one mesh.
+const kept=[]
+function haloMap(){
+  const c=document.createElement('canvas');c.width=c.height=64
+  const g=c.getContext('2d'),f=g.createRadialGradient(32,32,4,32,32,32)
+  f.addColorStop(0,'#fff');f.addColorStop(.25,'#ffffff99');f.addColorStop(1,'#fff0');g.fillStyle=f;g.fillRect(0,0,64,64)
+  return new T.CanvasTexture(c)
+}
 const shade=(hex,f)=>new T.Color(hex).multiplyScalar(f).getHex()
 // B1559: a home's floor plan (plugins/maakler/rules.js plan): partitions with door gaps, the terrace's glass wall
 // and deck, the sauna with its benches and stove, and in a peldik the worn wallpaper and a bare bulb.
@@ -95,10 +104,30 @@ function drawPlan(plan,H,wall){
     patch(-W/2+.6,-D/2+.01,0,.8,1.1,1.6,0xb9a56f);patch(W/2-.45,-D/2+.01,0,.5,.7,.9,0xe3d6aa)
     patch(-W/2+.01,D/4,Math.PI/2,.7,1,1.5,0xb9a56f);patch(W/2-.01,-D/4,-Math.PI/2,.6,.4,2.1,0xe8dcb4)
     patch(W/2-.01,D/4,-Math.PI/2,.3,1.4,1.2,0xa8925e);patch(-W/2+.7,D/2-.01,Math.PI,.6,.5,2,0xb9a56f)
-    box(shell,ink,0,H-.25,0,.01,.5,.01);orb(shell,0xfff2b0,0,H-.55,0,.1,.13,.1)
+    // Its bulb hangs from the ceiling (lid).
     // The old radiator under the window.
     box(shell,0xd8d2c4,W>=8?W/4:0,.45,-D/2+.1,.9,.5,.08)
   }
+}
+// B2147: the ceiling over the rooms, never over a terrace, a cornice round it and a lamp in every room (ceiling.js). The view from
+// above (design) has none.
+function lid({back,front,lamps},H,worn){
+  const W=rm.width,D=front-back,mid=(back+front)/2,white=worn?0xe2d8bd:0xf5f1e8,trim=worn?0xcfc3a4:0xffffff
+  // On its own, for it throws no shadow: the rooms have their lamps, and the terrace keeps the noon sun.
+  const top=box(shell,white,0,H+.08,mid,W+.4,.16,D+.4);shell.remove(top);top.castShadow=false;kept.push(top)
+  for(const [x,z,a,b] of [[0,back+.06,W,.08],[0,front-.04,W,.08],[-W/2+.04,mid,.08,D],[W/2-.04,mid,.08,D]])box(shell,trim,x,H-.05,z,a,.1,b)
+  if(worn){box(shell,0xc9b98c,W/2-.9,H-.002,back+.8,1.1,.006,.8);box(shell,0xb9a87a,W/2-.8,H-.004,back+.7,.6,.006,.5)} // a leak, long dry
+  for(const q of lamps){
+    if(worn){box(shell,ink,q.x,H-.2,q.z,.012,.4,.012);cyl(shell,0x3a3a3c,q.x,H-.02,q.z,.14,.04,.14);cyl(shell,0x3a3a3c,q.x,H-.4,q.z,.06,.08,.06);continue}
+    cyl(shell,q.wood?0x7d5a36:0xd9d3c6,q.x,H-.03,q.z,q.r*2+.08,.06,q.r*2+.08)
+  }
+  const list=lamps.map(q=>worn?[q.x,H-.48,q.z,.07]:[q.x,H-.07,q.z,q.r])
+  const glow=new T.InstancedMesh(new T.SphereGeometry(1,16,8),new T.MeshBasicMaterial({color:0xfff0cc,fog:false}),list.length),m=new T.Matrix4()
+  list.forEach(([x,y,z,r],i)=>glow.setMatrixAt(i,m.makeScale(r,worn?r*1.3:.05,r).setPosition(x,y,z)))
+  // The light round a lamp on the ceiling.
+  const halo=new T.InstancedMesh(new T.PlaneGeometry(1,1).rotateX(Math.PI/2),new T.MeshBasicMaterial({map:haloMap(),color:0xffe2ac,transparent:true,opacity:.75,depthWrite:false,fog:false}),list.length)
+  list.forEach(([x,,z,r],i)=>halo.setMatrixAt(i,m.makeScale(worn?1.8:r*7,1,worn?1.8:r*7).setPosition(x,H-.012,z)))
+  for(const o of [glow,halo]){o.userData.own=true;o.name='Laelamp';o.frustumCulled=false;kept.push(o)}
 }
 function build(){
   if(shell)dispose(shell)
@@ -111,7 +140,10 @@ function build(){
   if(f==='concrete')for(let x=-W/2+2;x<W/2;x+=2)box(shell,line,x,.002,0,.03,.004,D)
   const plan=rm.plan
   // B1222: lamplight (near-light.js) instead of the noon sun over the open top; a terrace has the sky.
-  w.shell=design||plan?.terrace?null:{place:{kind:'kodu'},h:H+.4,size:{half:W/2+.4,back:-D/2-.4}}
+  // B2147: under a ceiling, whose lamps it is; a terrace outside its glass wall keeps the sky and the sun.
+  const under=rooms(rm,plan),low=under.back
+  w.lid=design?null:{y:H,back:low}
+  w.shell=design?null:{place:{kind:'kodu'},h:H+.8,size:{half:W/2+.4,back:low>-D/2?low:-D/2-.4}}
   for(const [x,z,width,depth,inner] of [[0,-D/2-.1,W+.4,.2,[0,1]],[0,D/2+.1,W+.4,.2,[0,-1]],[-W/2-.1,0,.2,D,[1,0]],[W/2+.1,0,.2,D,[-1,0]]]){
     // B1559: a terrace's outer wall is a railing with the sky above it.
     if(plan?.terrace&&inner[1]===1&&!design){
@@ -121,6 +153,7 @@ function build(){
     w.solids.push(solid(x,z,width,depth,4))
   }
   if(plan)drawPlan(plan,H,wall)
+  if(!design)lid(under,H,plan?.worn)
   if(!design){doorX=doorPlace();if(w.ways?.[0])w.ways[0].x=doorX}
   if(!design){
     // Two windows a quarter in from each side (x=±3 in Korter 62), one in a narrow room; none on a terrace's railing.
@@ -140,6 +173,8 @@ function build(){
     return g
   })
   batch(shell)
+  for(const o of kept)shell.add(o)
+  kept.length=0
   // B871: the lock's lamp by the handle: red locked, green open (tick keeps its colour).
   if(!design){
     lamp=new T.Mesh(new T.BoxGeometry(.1,.16,.03),new T.MeshBasicMaterial({color:0xd03030}))

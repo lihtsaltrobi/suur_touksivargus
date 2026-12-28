@@ -42,11 +42,9 @@ await page.evaluate(async FOV=>{
       const m=test.plugins.find(q=>q.id==='maakler');v=null;homes.l=l;if(g.w.game)test.exit()
       m.pickGuest({id:l.id,host:'Uksemati',layout});test.enter(m)
     },
-    // kind: a room's. A home with a terrace has the noon sky over all of it: the photographer lights the lamps in its rooms.
+    // kind: a room's, or none for the house and the view.
     look(c,kind){
-      v=c;if(!kind||!g.w.game)return
-      const l=homes.l
-      g.w.shell=kind==='terrass'?null:{place:{kind:'kodu'},h:3.2,size:{half:l.w/2+.4,back:-l.d/2-.4}}
+      v=c
     },
     // The picture, and for the cover its thumbnail for the list, 400 wide.
     async webp(png,small){
@@ -113,6 +111,8 @@ const {starter}=await import('../public/plugins/maakler/rules.js')
 for(const l of todo){
   const t=Date.now(),all=shotsOf(l),cams=Object.fromEntries(Object.entries(roomCams(l)).filter(([k])=>all.includes(k)))
   const old=index[l.id]?.key===photoKey(l)?index[l.id].kinds:[],kinds=new Set(old)
+  // Only the rooms: the pictures of the house are what they were (a home that has moved wants all of them).
+  if(flag('inside'))for(const k of ['maja','kant'])if(existsSync(join(root,l.id,k+'.webp')))kinds.add(k)
   if(!flag('outside')){
     // The first room of a run waits for the city to be there: until then the picture is all sky.
     if(l===todo[0]){await page.waitForFunction(()=>debug.ready()&&!debug.landing&&!test.loading.active,null,{timeout:60000});await sleep(1500)}

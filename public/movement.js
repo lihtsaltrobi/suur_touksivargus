@@ -315,7 +315,7 @@ function advance(dt,ahead,across,speed,jump,walls,cars,water,v){
   const sin=Math.sin(p.a),cos=Math.cos(p.a)
   G.wall=null
   if(hanging)return holdOn(walls,jump,ahead<0,sin,cos)
-  const over=w.game?Infinity:headroom(p.x,p.z,p.y) // B2067: under a ceiling there is no climbing its walls
+  const over=w.game?w.lid&&p.z>w.lid.back?w.lid.y:Infinity:headroom(p.x,p.z,p.y) // B2067: under a ceiling there is no climbing its walls
   if(over<Infinity)jump=false
   // Probe directly ahead before axis separation can slide us sideways
   // along a diagonal facade. Let go of W once attached to the wall.

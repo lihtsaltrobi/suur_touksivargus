@@ -16,7 +16,7 @@ const inBox=(x,z,b,by)=>Math.abs(x-b.x)<b.w/2+by&&Math.abs(z-b.z)<b.d/2+by
 const crosses=(x0,z0,x1,z1,b,by)=>{for(let k=.02;k<.97;k+=.03)if(inBox(x0+(x1-x0)*k,z0+(z1-z0)*k,b,by))return true;return false}
 
 // In a room: at eye height by its walls, a corner first, where the most furniture is in the picture, each piece as large as it
-// gets, nothing right before the lens, and the far wall's top at the top of the picture, for the homes have no ceiling.
+// gets, nothing right before the lens, and a strip of the ceiling with its lamps at the top of the picture (B2147).
 export function roomCams(l){
   const p=plan(l),items=starter(l).items.map(o=>({t:o.t,x:o.x,z:o.z,...bounds(o),h:catalog[o.t].h||.02}))
   const hut=p.zones.find(z=>z.kind==='saun'),solid=[...p.walls.filter(w=>!w.glass),...items.filter(o=>o.h>1.3)]
@@ -36,7 +36,7 @@ export function roomCams(l){
           far=Math.max(far,q*Math.cos(s));deep+=Math.min(q,5)
         }
         if(far<1.4)continue
-        const pitch=Math.max(.12,FOV*Math.PI/360-Math.atan((WALL-EYE)/far)+.015),v=[cx,EYE,cz,cx+ux,EYE-Math.tan(pitch),cz+uz]
+        const pitch=Math.max(.07,FOV*Math.PI/360-Math.atan((WALL-EYE)/far)-.1),v=[cx,EYE,cz,cx+ux,EYE-Math.tan(pitch),cz+uz]
         let score=deep*.12+corner*.35+(kind==='saun'&&i===8&&j===8?6:0)
         for(const o of here){
           let x0=9,x1=-9,y0=9,y1=-9,close=9

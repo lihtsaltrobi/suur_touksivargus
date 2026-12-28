@@ -213,6 +213,7 @@ function shell(w,g){
 }
 export function build(w,cards){
   // The room lamps of the homes (near-light.js) light it: their frame runs from 7.7 m before its middle back.
+  w.lid={y:H-.25,back:-Z} // under the beams
   w.shell={f:frame(0,Z-7.3,0),place:{kind:'kodu'},h:H+.2,size:{half:X+.4,back:7.3-Z*2-.4}}
   view(w.root)
   const g=group(w.root),{glass,lamp}=shell(w,g)
