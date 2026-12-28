@@ -3,6 +3,7 @@
 // the same picture now and then, with the HUD's tick on top, and that one came late. (A tile's build comes after them all: tile-build-rules.js.) Now each asks here first: what is in no
 // hurry takes what the others have left of this picture, and one that finds nothing left waits for one of the next.
 // Nobody waits for more than a few pictures (WAIT), so nothing is starved where every picture is full. Pure, for node tests.
+import {begin as stepping} from './build-steps.js'
 export const MOST=3.5 // ms of a picture for all of it; where pictures take long anyway some seventh of one
 export const LEAST=.7 // with less than this left a job that comes in steps does not begin
 export const WAIT=5 // pictures one waits at the most
@@ -34,4 +35,11 @@ export function sharer(takes=1){
     done(ms){left-=ms;usual+=(ms-usual)*(ms>usual?.5:.1)},
     get usual(){return usual},
   }
+}
+// Steps of a job (build-steps.js) for up to `want` ms of this picture: {done:true,value} at its end, null while there is more of it.
+export function work(turn,steps,want){
+  const ms=turn.part(want);if(!ms)return null
+  const from=performance.now();let at=from,q
+  do{stepping();q=steps.next();at=performance.now()}while(!q.done&&at-from+.3<ms)
+  turn.done(at-from);return q.done?q:null
 }

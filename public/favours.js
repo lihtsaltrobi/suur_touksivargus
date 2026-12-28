@@ -4,12 +4,12 @@
 // The doing itself is in favours-play.js, which is loaded with its things (favours-art.js) when the first of them is
 // near; the server judges each step and pays (server/favours.mjs), so without one nobody asks.
 import {apart} from './turn-rules.js'
-import {sharer} from './picture-share.js'
-import {group,sign,dispose} from './art.js'
-import {resident,poseResident} from './care-art.js'
+import {sharer,work} from './picture-share.js'
+import {T,group,sign,dispose} from './art.js'
+import {resident,residentSteps,poseResident} from './care-art.js'
 import {folk,isDown} from './folk.js'
 import {openIn,openWays,doorsOf,helps} from './street-room.js'
-import {kinds,favourAt,wants,scene,reach,gone as again} from './favours-rules.js'
+import {kinds,favouring,wants,scene,reach,gone as again} from './favours-rules.js'
 import {CARE,OFF,present,seedOf,parse,middle,strolled} from './shared-people-rules.js'
 import {noteOf,mine,busy,known,keysHere,lateFor,tellTaken,whereIs,take,update,letGo,finish,hitBy,lay,tileAt} from './shared-people.js'
 import {shared as climate} from './climate.js'
@@ -30,12 +30,22 @@ try{last=localStorage.getItem('favourLast')||''}catch{}
 helps.favour=()=>!!own||!!wish
 const say=(who,text)=>who+': „'+text+'“'
 
-// The favour asked for in this square, null when there is none, undefined until its tile is all there. Kept: the season and
-// the weather that count are those of the minute this resident came.
+// The favour asked for in this square, null when there is none, undefined until its tile is all there and it has been looked
+// for (seek()). Kept: the season and the weather that count are those of the minute this resident came.
+// B1982: looked for in steps, one square at a time: {k,steps}. Whoever waits for the answer is told (onFound).
+let seeking=null
+const told=[]
+export const onFound=fn=>{told.push(fn)}
+const keep=(k,plan)=>{
+  if(found.size>400)for(const old of [...found.keys()].slice(0,200))if(!cast.get(old))found.delete(old)
+  found.set(k,plan);return plan
+}
 export function favourOf(k){
   if(found.has(k))return found.get(k)
   const seed=seedOf(k),{cx,cz}=parse(k),q=middle('c',cx,cz)
   if(!force&&!wants(seed)){found.set(k,null);return null}
+  if(seeking&&!force)return
+
   const tile=tileAt(q.x,q.z)
   if(!tile)return
   const tiles=new Set([tile]);for(const [a,b] of [[-75,-75],[75,-75],[-75,75],[75,75]]){const t=tileAt(q.x+a,q.z+b);if(!t)return;tiles.add(t)}
@@ -43,9 +53,8 @@ export function favourOf(k){
   let water=false
   for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++)water||=o.water(q.x+i*24,q.z+j*24)
   const s=scene(k,q,{climate:{season:calendar.season,...climate()},town:(tile.sources?.tile?.blocks?.length||0)>=15,water,epoch:net.epoch})
-  const plan=force?force(k,o,s):favourAt(k,o,s)
-  if(found.size>400)for(const old of [...found.keys()].slice(0,200))if(!cast.get(old))found.delete(old)
-  found.set(k,plan);return plan
+  if(force)return keep(k,force(k,o,s))
+  seeking={k,steps:favouring(k,o,s)}
 }
 const lift=q=>town.height(q.x,q.z)
 function load(){
@@ -53,10 +62,20 @@ function load(){
   loading=true
   import('./favours-play.js').then(m=>{P=m;loading=false}).catch(e=>{loading=false;failed=G.elapsed+20;console.warn('The favours did not load:',e)})
 }
+// B1982: everybody and the car of a favour are made in steps first, of nobody's scene, and build() hangs them up: a new face
+// or a car took 5 to 13 ms of one picture on a console. making: {k,steps}, steps null once all are there (dressed).
+let making=null
+const dressed=[]
+function* dress(q){
+  for(const kind of [q.kind,...P.looks[q.kind]?.(q)||[]]){dressed.push([kind,yield* residentSteps(new T.Group(),kind)]);yield}
+  P.stock(q.kind)
+}
+function undress(){for(const [,o] of dressed.splice(0))dispose(o);if(making)P?.clearStock();making=null}
 // Anybody a favour needs: figure and its reactions (folk.js). Their place is the group's.
 function person(kind,who,at,a=0,more={}){
   const fig=group(outside,at.x,lift(at),at.z,a)
-  fig.body=resident(fig,{kind,who})
+  const i=dressed.findIndex(d=>d[0]===kind)
+  fig.body=resident(fig,{kind,who},i<0?undefined:dressed.splice(i,1)[0][1])
   folk(fig,{name:who,model:fig.body,role:true,...more})
   return fig
 }
@@ -215,8 +234,12 @@ function gather(){
     if(!P){load();continue}
     // Nobody new, with a car or a table, in the way of the favour this player is doing: they appear when it is over.
     if(own&&Math.hypot(q.at.x-own.at.x,q.at.z-own.at.z)<45)continue
-    build(q);look=0;break
+    if(making?.k!==k){if(making)continue;making={k,steps:force?null:dress(q)}}
+    if(making.steps)break
+    try{build(q)}finally{undress()}
+    look=0;break
   }
+  if(making&&!here.has(making.k))undress() // he went before all was there
   if(wish&&G.elapsed-wish.at>8)part('Proovi hiljem uuesti')
   pins()
 }
@@ -228,17 +251,24 @@ function pins(){
   mapMarks.push(...marks)
 }
 let empty=true
-const turn=sharer(.3) // B1982
+const turn=sharer(.3),steps=sharer(1) // B1982
 onFrame(246.5,dt=>{
   if(w.game||p.room!=='city'){
     if(own||wish)part('Abi jäi pooleli')
     if(!empty){for(const c of [...cast.values()])if(c)clear(c);cast.clear();pins();empty=true}
+    seeking=null;undress()
     return
   }
   if(G.elapsed>=look&&turn.may()){const t=performance.now();look=G.elapsed+.5;gather();empty=false;turn.done(performance.now()-t)}
+  const job=seeking||making?.steps&&making
+  if(job){
+    let q=null
+    try{q=work(steps,job.steps,1.5)}catch(e){if(job===seeking){seeking=null;found.set(job.k,null)}else undress();throw e}
+    if(q){if(job===seeking){keep(job.k,q.value);seeking=null;for(const fn of told)fn()}else job.steps=null;look=0}
+  }
   let any=false
   for(const c of cast.values())if(c){any=true;live(c,dt)}
-  if(!any&&!own&&!wish&&!run)return inTime(look-G.elapsed)
+  if(!any&&!own&&!wish&&!run&&!job)return inTime(look-G.elapsed)
 },{turn:()=>!own&&!wish&&apart(cast.values(),p.x,p.z)})
 function live(c,dt){
   const r=noteOf(c.k),{fig}=c

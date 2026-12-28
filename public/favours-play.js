@@ -2,7 +2,7 @@
 // giver. plays: the doing itself, for the one player who helps: {first, frame(dt), late(), prompt(show), status(), end(),
 // thanks(answer), thanker, bye}. reset() puts a scene back when somebody gave up. favours.js loads this file when a giver
 // is near and calls it only then; api is its side of it. Steps go to the server with api.step().
-import {T,vehicle,orb,group,sign,dispose,cyl} from './art.js'
+import {T,vehicle,orb,group,sign,dispose,cyl,shells} from './art.js'
 import {poseResident} from './care-art.js'
 import {follow} from './care-rules.js'
 import {heard as through} from './hush.js'
@@ -17,6 +17,16 @@ import {WALK} from './boost.js'
 import {G,p,w,ui,net,pad,camera,outside,distance} from './game.js'
 
 export const marker=A.marker
+// B1982: who else and which car belong to a scene, for favours.js to have them made before it. car() hands over the one made.
+export const looks={coffee:()=>['builder'],queue:()=>['seller','line0','line1','line2','line1'],parked:q=>q.cast.map(n=>'man'+n)}
+export const cars={push:['Wagon',0x8f7a45],parked:['Crossover',0x3d6fa8]}
+const made=new Map()
+export function stock(kind){const c=cars[kind];if(c&&!made.has(kind))made.set(kind,vehicle(new T.Group(),...c))}
+export function clearStock(){for(const o of made.values())dispose(o);made.clear()}
+function car(kind){
+  const o=made.get(kind);if(!o)return vehicle(outside,...cars[kind])
+  made.delete(kind);outside.add(o);shells.add(o);return o // guns.js forgets a car that is not in the scene
+}
 const gap=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z),mix=(a,b,k)=>a+(b-a)*k
 const to=(q,s=0,n=0,c)=>({x:q.x+c.u.x*s+c.n.x*n,z:q.z+c.u.z*s+c.n.z*n})
 const metres=d=>Math.round(d)+' m'
@@ -72,7 +82,7 @@ const block=(c,list)=>setExtras('favour:'+c.k,list)
 const undo=c=>{const o=group(outside);c.props.push(o);o.addEventListener('removed',()=>setExtras('favour:'+c.k,[]))}
 export const scenes={
   push(c,api){
-    c.type='Wagon';c.home={...c.car};c.car={...c.car};c.auto=vehicle(outside,c.type,0x8f7a45);c.props.push(c.auto);c.gone=0
+    c.type='Wagon';c.home={...c.car};c.car={...c.car};c.auto=car('push');c.props.push(c.auto);c.gone=0
     c.live=()=>{
       const busy=G.elapsed&&(c.m||c.pushed||c.rec?.by)&&c.end===null
       c.fig.visible=!busy&&c.end===null
@@ -112,7 +122,7 @@ export const scenes={
     c.live=dt=>{face(c.clerk,c.slot(0));c.fig.visible=!(c.rec?.by&&c.end===null);if(!c.queueing)c.folks.forEach((f,i)=>{f.visible=true;const q=c.slot(i);put(f,q,api.lift(q));poseResident(f,G.elapsed,c.u.x,c.u.z)})}
   },
   parked(c,api){
-    c.type='Crossover';c.auto=vehicle(outside,c.type,0x3d6fa8);put(c.auto,c.car,api.lift(c.car),c.car.a);c.props.push(c.auto);c.car={...c.car}
+    c.type='Crossover';c.auto=car('parked');put(c.auto,c.car,api.lift(c.car),c.car.a);c.props.push(c.auto);c.car={...c.car}
     const gate=group(outside,0,0,0),q=to(c.at,4.4,2,c);c.props.push(gate);put(gate,q,api.lift(q),c.a)
     for(const d of [-1.7,1.7])cyl(gate,0x3a4552,d,.65,0,.12,1.3,.12);for(const y of [.45,.8,1.1])cyl(gate,0x6b7480,0,y,0,.04,3.4,.04).rotation.z=Math.PI/2
     sign(gate,'VÄRAV · ÄRA PARGI',0,.95,-.05,2,.3,'#ffffff','#c02b38').rotation.y=Math.PI

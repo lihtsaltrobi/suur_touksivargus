@@ -5,7 +5,8 @@
 // so every page has the same. The server (server/favours.mjs) judges each step by its own clock and its own copy of the
 // player and pays. Pure: the pages, the server and the tests run this. Distances in metres, times in seconds.
 import {dice,rolls,seedOf,parse,endOf,kinds as shared} from './shared-people-rules.js'
-import {verges,choose,homes} from './care-rules.js'
+import {verges,homes} from './care-rules.js'
+import {late,finish} from './build-steps.js'
 import {cityMinutes,cityEpoch} from './clock.js'
 import {seasonal} from './weather-rules.js'
 import {steer} from './weather-station-rules.js'
@@ -104,8 +105,14 @@ export const wants=seed=>dice(seed,9)<SHARE
 const line=(ok,a,b,n=5)=>{for(let i=1;i<=n;i++)if(!ok(a.x+(b.x-a.x)*i/n,a.z+(b.z-a.z)*i/n))return false;return true}
 const quiet=q=>Math.hypot(q.x-calm.x,q.z-calm.z)>calm.r
 // Somebody on a verge, u along the street and n away from it.
-function stand(o,r,more=()=>true){
-  const q=choose(verges(o.ways,o.x,o.z,0,42),r,q=>quiet(q)&&o.ok(q.x,q.z)&&more(frame(q)))
+// B1982: all of it in steps (favouring()): to look through one square took 3 to 7 ms of one picture on a console.
+function* choose(list,r,ok){
+  const s=Math.floor(r()*list.length)
+  for(let i=0;i<list.length;i++){if(late())yield;const q=list[(s+i)%list.length];if(ok(q))return q}
+  return null
+}
+function* stand(o,r,more=()=>true){
+  const q=yield* choose(verges(o.ways,o.x,o.z,0,42),r,q=>quiet(q)&&o.ok(q.x,q.z)&&more(frame(q)))
   return q&&frame(q)
 }
 function frame(q){
@@ -115,12 +122,12 @@ function frame(q){
 }
 const clear=(o,f,list)=>list.every(([s,out])=>{const q=f.at(s,out);return o.ok(q.x,q.z)})
 const pack=(f,spots=[],more)=>({at:{x:f.x,z:f.z},a:f.a,n:f.n,u:f.u,spots,...more})
-const spotAway=(o,r,f,[a,b],more=()=>true)=>{const q=choose(verges(o.ways,f.x,f.z,a,b),r,q=>quiet(q)&&o.ok(q.x,q.z)&&more(q));return q&&{x:q.x,z:q.z}}
+function* spotAway(o,r,f,[a,b],more=()=>true){const q=yield* choose(verges(o.ways,f.x,f.z,a,b),r,q=>quiet(q)&&o.ok(q.x,q.z)&&more(q));return q&&{x:q.x,z:q.z}}
 const streetNear=(o,q)=>{let best='',d=60;for(const w of o.ways)if(w.name)for(const [x,z] of w.line){const e=Math.hypot(x-q.x,z-q.z);if(e<d){d=e;best=w.name}}return best}
 const plans={
-  phone(o,r){const f=stand(o,r),q=f&&spotAway(o,r,f,[24,62]);return q&&pack(f,[q])},
+  *phone(o,r){const f=yield* stand(o,r),q=f&&(yield* spotAway(o,r,f,[24,62]));return q&&pack(f,[q])},
   // The car stands half on the verge of a straight piece of street and rolls along it.
-  push(o,r){
+  *push(o,r){
     const runs=[]
     for(const w of o.ways)if(w.width>=4&&w.width<=10&&w.line)for(let i=1;i<w.line.length;i++){
       const [ax,az]=w.line[i-1],[bx,bz]=w.line[i],len=Math.hypot(bx-ax,bz-az)
@@ -128,7 +135,7 @@ const plans={
       const u={x:(bx-ax)/len,z:(bz-az)/len}
       for(let s=6;s<len-44;s+=4)for(const d of [1,-1])runs.push({w,ax,az,len,u,s,d,off:w.width/2+.35})
     }
-    const q=choose(runs.map(R=>{ // d: which way along and so which side: always the right-hand one
+    const q=yield* choose(runs.map(R=>{ // d: which way along and so which side: always the right-hand one
       const from=R.d>0?R.s:R.len-R.s,u={x:R.u.x*R.d,z:R.u.z*R.d},n={x:-u.z,z:u.x},x=R.ax+R.u.x*from+n.x*R.off,z=R.az+R.u.z*from+n.z*R.off
       return {w:R.w,x,z,u,n}
     }),r,R=>{
@@ -140,8 +147,8 @@ const plans={
     const on=s=>({x:q.x+q.u.x*s,z:q.z+q.u.z*s})
     return {at:{x:q.x+q.n.x*1.55+q.u.x*.4,z:q.z+q.n.z*1.55+q.u.z*.4},a:headingOf(-q.n.x,-q.n.z),n:q.n,u:q.u,spots:[on(16),on(34)],car:{x:q.x,z:q.z,a:headingOf(q.u.x,q.u.z)}}
   },
-  door(o,r){
-    const f=stand(o,r)
+  *door(o,r){
+    const f=yield* stand(o,r)
     if(!f)return null
     const list=[]
     for(const d of homes(o.doors,f,8,85)){
@@ -158,10 +165,11 @@ const plans={
     const i=answerOf(o.seed,rest.length+1),spots=[...rest.slice(0,i),right,...rest.slice(i)]
     return pack(f,spots,{street:right.street,riddle:riddle(+right.no,dice(o.seed,33),dice(o.seed,34))})
   },
-  coffee(o,r){const f=stand(o,r),q=f&&spotAway(o,r,f,[70,140]);return q&&pack(f,[q])},
+  *coffee(o,r){const f=yield* stand(o,r),q=f&&(yield* spotAway(o,r,f,[70,140]));return q&&pack(f,[q])},
   // On the bank: dry under the feet, water four and seven metres on.
-  scooter(o,r){
+  *scooter(o,r){
     for(let i=0;i<70;i++){
+      if(late())yield
       const q={x:o.x+(r()-.5)*96,z:o.z+(r()-.5)*96},a0=r()*6.283
       if(!quiet(q)||!o.ok(q.x,q.z)||o.water(q.x,q.z))continue
       for(let k=0;k<12;k++){
@@ -176,23 +184,23 @@ const plans={
     }
     return null
   },
-  photo(o,r){const f=stand(o,r,f=>clear(o,f,[[1.1,0],[0,1]])&&[-3,-5,-7,-9].every(n=>{const q=f.at(.5,n);return o.ok(q.x,q.z,true)}));const street=f&&streetNear(o,f);return street?pack(f,[],{street}):null},
-  gulls(o,r){const f=stand(o,r,f=>clear(o,f,[[-1.2,0],[1.2,0],[0,.9],[0,2],[-6,0],[6,0]]));return f&&{...pack(f),at:f.at(0,.85)}}, // the table is between her and the street
-  ladder(o,r){const f=stand(o,r,f=>clear(o,f,[[1,.6],[-1,.6],[0,1.3]]));return f&&pack(f)},
+  *photo(o,r){const f=yield* stand(o,r,f=>clear(o,f,[[1.1,0],[0,1]])&&[-3,-5,-7,-9].every(n=>{const q=f.at(.5,n);return o.ok(q.x,q.z,true)}));const street=f&&streetNear(o,f);return street?pack(f,[],{street}):null},
+  *gulls(o,r){const f=yield* stand(o,r,f=>clear(o,f,[[-1.2,0],[1.2,0],[0,.9],[0,2],[-6,0],[6,0]]));return f&&{...pack(f),at:f.at(0,.85)}}, // the table is between her and the street
+  *ladder(o,r){const f=yield* stand(o,r,f=>clear(o,f,[[1,.6],[-1,.6],[0,1.3]]));return f&&pack(f)},
   // Along the street, each time a little further from him.
-  hat(o,r){
-    const f=stand(o,r)
+  *hat(o,r){
+    const f=yield* stand(o,r)
     if(!f)return null
     const spots=[];let was=f
     for(let i=0;i<4;i++){
-      const q=spotAway(o,r,was,i?[8,17]:[6,12],q=>gap(q,f)>gap(was,f)+3&&line(o.ok,was,q))
+      const q=yield* spotAway(o,r,was,i?[8,17]:[6,12],q=>gap(q,f)>gap(was,f)+3&&line(o.ok,was,q))
       if(!q)return null
       spots.push(was=q)
     }
     return pack(f,spots)
   },
-  gossip(o,r){
-    const f=stand(o,r)
+  *gossip(o,r){
+    const f=yield* stand(o,r)
     if(!f)return null
     const list=homes(o.doors,f,48,115).filter(q=>o.ok(q.x+q.nx*.9,q.z+q.nz*.9))
     if(!list.length)return null
@@ -201,28 +209,30 @@ const plans={
     return pack(f,[{x:d.x,z:d.z,nx:d.nx,nz:d.nz}],{story:Math.floor(dice(o.seed,35)*stories.length)})
   },
   // The kiosk at one end, the queue along the street; he stands at its tail.
-  queue(o,r){
-    const f=stand(o,r,f=>clear(o,f,[[1.2,0],[2.4,0],[3.6,0],[4.8,0],[6,0],[6,1.6],[6,2.6],[7.4,1.6],[4.7,1.6],[-1.2,0]]));return f&&pack(f)
+  *queue(o,r){
+    const f=yield* stand(o,r,f=>clear(o,f,[[1.2,0],[2.4,0],[3.6,0],[4.8,0],[6,0],[6,1.6],[6,2.6],[7.4,1.6],[4.7,1.6],[-1.2,0]]));return f&&pack(f)
   },
-  parked(o,r){
-    const f=stand(o,r,f=>clear(o,f,[[2.6,.2],[4.4,.2],[6.4,.2],[4.4,1.5]]))
+  *parked(o,r){
+    const f=yield* stand(o,r,f=>clear(o,f,[[2.6,.2],[4.4,.2],[6.4,.2],[4.4,1.5]]))
     if(!f)return null
     const spots=[]
-    for(let i=0;i<3;i++){const q=spotAway(o,r,f,[13,48],q=>spots.every(s=>gap(s,q)>8));if(!q)return null;spots.push(q)}
+    for(let i=0;i<3;i++){const q=yield* spotAway(o,r,f,[13,48],q=>spots.every(s=>gap(s,q)>8));if(!q)return null;spots.push(q)}
     const c=f.at(4.4,.2)
     return pack(f,spots,{car:{x:c.x,z:c.z,a:headingOf(-f.u.x,-f.u.z)},cast:suspects(o.seed)})
   },
 }
-export function planOf(kind,seed,o){
-  const q=plans[kind]({...o,seed},rolls(seed,40)),K=kinds[kind]
+export const planOf=(kind,seed,o)=>finish(planning(kind,seed,o))
+function* planning(kind,seed,o){
+  const q=yield* plans[kind]({...o,seed},rolls(seed,40)),K=kinds[kind]
   if(!q||!quiet(q.at)||q.spots.some(s=>{const d=gap(s,q.at);return d<K.far[0]||d>K.far[1]}))return null
   return {kind,...q}
 }
 // The whole choice for one square: {k, seed, kind, …} or null when its resident wants something else (care.js).
-export function favourAt(k,o,s){
+export const favourAt=(k,o,s)=>finish(favouring(k,o,s))
+export function* favouring(k,o,s){
   const seed=seedOf(k)
   if(!wants(seed)||s.h<6&&dice(seed,12)<.5)return null // at night there is less to choose from: every other one wants something of care.js
-  for(const kind of wishes(seed,s)){const q=planOf(kind,seed,o);if(q)return {k,seed,...q}}
+  for(const kind of wishes(seed,s)){const q=yield* planning(kind,seed,o);if(q)return {k,seed,...q};if(late())yield}
   return null
 }
 

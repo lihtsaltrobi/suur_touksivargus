@@ -5,7 +5,9 @@
 // crate; E beside one helps him on his way for a toast and a few euros. Only what is within 150 m of the player is
 // built; the figures are the street's baked walkers (pedestrian, single mesh), the props a few shared shapes.
 import {headingOf,faceToward} from './facing.js'
-import {group,box,cyl,orb,sign,dispose,pedestrian,hinge} from './art.js'
+import {T,group,box,cyl,orb,sign,dispose,walkerSteps,hinge} from './art.js'
+import {finish as whole} from './build-steps.js'
+import {sharer,work} from './picture-share.js'
 import {stand} from './bystanders.js'
 import {folk,isDown} from './folk.js'
 import {wardrobe} from './crowd.js'
@@ -30,13 +32,17 @@ function hat(o){
   orb(b,white,0,1.93,0,.44,.3,.44);box(b,blue,0,1.86,0,.45,.07,.45);orb(b,blue,0,2.1,0,.13,.13,.13)
 }
 const bottle=o=>{const h=group(o.userData.joints.forearms[1],0,-.42,-.06);cyl(h,glass,0,0,0,.07,.24,.07);cyl(h,glass,0,.15,0,.035,.1,.035);return h}
-function finn(g,seed,{cap=seed%2===0,drink=true}={}){
-  const profile=wardrobe(seed),o=stand(pedestrian(g,seed%4,profile,true))
+// B1982: in steps, out of the scene; meet() once he is in it, for whoever is not there is forgotten (bystanders.js).
+function* finnSteps(g,seed,{cap=seed%2===0,drink=true}={}){
+  const o=yield* walkerSteps(g,seed%4,wardrobe(seed),true)
   if(cap)hat(o)
   if(drink)bottle(o)
-  // B1920: the help with the trolley is over when its puller goes down.
-  return folk(o,{name:'Soomlane',lines:['Moi! Kippis!','Missä on satama?','Viro on hieno maa!'],onDown:()=>{if(helping&&live.get(helping.k)?.o===o)finish(false)}})
+  yield
+  return o
 }
+// B1920: the help with the trolley is over when its puller goes down.
+const meet=o=>folk(stand(o),{name:'Soomlane',lines:['Moi! Kippis!','Missä on satama?','Viro on hieno maa!'],onDown:()=>{if(helping&&live.get(helping.k)?.o===o)finish(false)}})
+const finn=(g,seed,more)=>meet(whole(finnSteps(g,seed,more)))
 // The posture under everything: stand still (breath and blink), then lean the body by (x, z) about the hips.
 function lean(o,t,x,z,y=0){
   const j=o.userData.joints
@@ -61,8 +67,8 @@ function bubble(m,text,parent,y=2.45){
 
 // ---- Outside the karaoke bar.
 let front=null
-function buildFront(){
-  const g=group(outside),people=[]
+function* buildFront(g){
+  const people=[]
   // The bar's sign on its pole: a lit box with the name on both faces.
   const s=group(g,pole.x,0,pole.z,karaoke.door.a)
   cyl(s,0x2a2d34,0,1.6,0,.11,3.2,.11);box(s,0x1b1b2a,0,3.25,0,1.9,.62,.18)
@@ -70,15 +76,28 @@ function buildFront(){
   sign(s,karaoke.name.toUpperCase(),0,3.25,-.095,1.8,.5,'#e3409a','#fff6c8').rotation.y=Math.PI
   orb(s,0xffd23f,0,3.7,0,.24,.24,.24)
   for(let k=0;k<most;k++){
-    const m=member(k),o=finn(g,1513+k*37)
+    const m=member(k),o=yield* finnSteps(g,1513+k*37)
     o.position.set(m.x,0,m.z);o.rotation.y=m.a
     people.push({o,m,said:'',bubble:null})
   }
   // The Estonian waiting on the square, in a dark coat, no bottle.
-  const lo=stand(pedestrian(g,2,{...wardrobe(4242),fit:[3,0,0,1,0,4]},true))
-  folk(lo,{name:'Tallinlane',lines:['Jälle see laulmine.','Ma ootan lihtsalt trammi.']})
+  const lo=yield* walkerSteps(g,2,{...wardrobe(4242),fit:[3,0,0,1,0,4]},true)
   lo.position.set(local.x,0,local.z);lo.rotation.y=local.a
-  front={g,sign:s,people,local:{o:lo,said:'',bubble:null}}
+  yield
+  return ()=>{
+    outside.add(g);for(const c of people)meet(c.o)
+    folk(stand(lo),{name:'Tallinlane',lines:['Jälle see laulmine.','Ma ootan lihtsalt trammi.']})
+    front={g,sign:s,people,local:{o:lo,said:'',bubble:null}};poseFront(now())
+  }
+}
+// B1982: who is being made: {k,g,steps}, k: 'front' or a puller's. All at once they took 4 to 9 ms of one picture on a console.
+let making=null
+const turn=sharer(1)
+const unmake=()=>{if(making){dispose(making.g);making=null}}
+function make(){
+  let q=null
+  try{q=work(turn,making.steps,1.5)}catch(e){unmake();throw e}
+  if(q){making=null;q.value()}
 }
 function poseFront(t){
   const size=crowdSize(G.minutes??720),cheer=toasting(t)
@@ -151,16 +170,17 @@ function crate(parent,brand){
   box(c,b.crate,0,0,0,.46,.28,.32);box(c,0x111111,0,.15,0,.42,.02,.28)
   return c
 }
-function buildPuller(q){
-  const g=group(outside),o=finn(g,q.seed%9973,{cap:q.seed%3===0,drink:false})
+function* buildPuller(k,g,q){
+  const o=yield* finnSteps(g,q.seed%9973,{cap:q.seed%3===0,drink:false})
   const {t,stack}=trolley(o,q.brand,q.crates)
+  yield
   const loose=crate(g,q.brand);loose.visible=false
   const c={g,o,t,stack,loose,q,said:'',bubble:null,until:0,thanks:''}
   if(q.mate){
-    c.mate=finn(g,(q.seed>>>3)%9973,{drink:false})
+    c.mate=yield* finnSteps(g,(q.seed>>>3)%9973,{drink:false})
     crate(c.mate.userData.joints.body,q.brand).position.set(0,1.08,-.34)
   }
-  return c
+  return ()=>{outside.add(g);meet(o);if(c.mate)meet(c.mate);live.set(k,c)}
 }
 // Where the fallen crate is: on the stack (o-local), on the ground beside, in the arms, back up.
 const onStack={x:0,y:.5,z:.65},ground={x:.75,y:.15,z:1.4},arms={x:0,y:1.05,z:-.4}
@@ -202,12 +222,15 @@ function trolleys(t){
   if(city)routes.forEach((r,ri)=>{
     const bx=r.line.some(q=>Math.abs(q[0]-p.x)<near+40&&Math.abs(q[1]-p.z)<near+40)
     if(!bx)return
-    for(const q of pullers(ri,t,net.epoch))if(Math.hypot(q.x-p.x,q.z-p.z)<(live.has(ri+':'+q.slot)?gone:near))want.set(ri+':'+q.slot,q)
+    for(const q of pullers(ri,t,net.epoch))if(Math.hypot(q.x-p.x,q.z-p.z)<(live.has(ri+':'+q.slot)||making?.k===ri+':'+q.slot?gone:near))want.set(ri+':'+q.slot,q)
   })
   for(const [k,c] of live)if(!want.has(k)){dispose(c.g);live.delete(k)}
+  if(making&&making.k!=='front'&&!want.has(making.k))unmake()
+  if(!making)for(const [k,q] of want)if(!live.has(k)){const g=new T.Group();making={k,g,steps:buildPuller(k,g,q)};break}
+  if(making)make()
   for(const [k,q] of want){
-    let c=live.get(k)
-    if(!c){c=buildPuller(q);live.set(k,c)}
+    const c=live.get(k)
+    if(!c)continue
     c.q=q
     posePuller(c,q,t,q.slot%997)
   }
@@ -255,11 +278,12 @@ onPrompt(164.7,()=>{
 
 onFrame(345,()=>{
   const t=now(),city=p.room==='city',d=Math.hypot(karaoke.door.x-p.x,karaoke.door.z-p.z)
-  if(city&&d<near&&!front)buildFront()
+  if(city&&d<near&&!front&&!making){const g=new T.Group();making={k:'front',g,steps:buildFront(g)}}
+  if(making?.k==='front'&&(!city||d>gone))unmake()
   if(front&&(!city||d>gone)){dispose(front.g);front=null}
   if(front)poseFront(t)
   trolleys(t)
-  if(!front&&!live.size&&!helping)return seldom
+  if(!front&&!live.size&&!helping&&!making)return seldom
 })
 
 // ---- Inside: a small stage by the left wall, a microphone on a stand, the singer, the words on a screen on the

@@ -5,13 +5,14 @@
 // or nobody, by the shared clock and the square's seed; shared-people.js keeps who helps whom. One player helps, the others
 // see them walk along, ride on the back or stand up again after a fall, and are told that they are taken.
 import {apart} from './turn-rules.js'
-import {sharer} from './picture-share.js'
-import {group,sign,orb,dispose} from './art.js'
-import {resident,poseResident} from './care-art.js'
+import {sharer,work} from './picture-share.js'
+import {T,group,sign,orb,dispose} from './art.js'
+import {resident,residentSteps,poseResident} from './care-art.js'
+import {late} from './build-steps.js'
 import {animal} from './animals.js'
 import {folk,isDown} from './folk.js'
 import {roomIn,doorsOf,helps} from './street-room.js'
-import {favourOf} from './favours.js'
+import {favourOf,onFound} from './favours.js'
 import {needs,begin,accept,step,follow,abandoned,reward,status,place,reach,enter,piggy,canCarry,shoulder,putDown,walks} from './care-rules.js'
 import {CARE,OFF,dice,rolls,present,seedOf,parse,middle,strolled} from './shared-people-rules.js'
 import {noteOf,mine,busy,known,keysHere,lateFor,tellTaken,whereIs,take,update,letGo,finish,hitBy,lay,tileAt} from './shared-people.js'
@@ -31,24 +32,24 @@ const say=(c,text)=>c.need.who+': „'+text+'“'
 
 // Who stands in the square of this key, from the streets and houses of its own tile alone (not what
 // may stand there on one page only, as a parked scooter): the need by the seed, or the next one that has room there.
-function cast1(k){
+// B1982: in steps, the resident in loose till he is done and hung up whole: he took 5 ms and more of one picture on a console.
+function* cast1(k,loose){
   const seed=seedOf(k),{cx,cz}=parse(k),q=middle('c',cx,cz),tile=tileAt(q.x,q.z)
-  if(!tile)return
-  const favour=favourOf(k)
-  if(favour!==null)return favour&&null // B1795: this one asks for one of the favours of favours-rules.js instead; undefined: not known yet
+  if(!tile)return // gone since he was asked for: undefined, not known yet
   const ok=roomIn(tile),first=Math.floor(dice(seed,1)*needs.length)
   for(let i=0;i<needs.length;i++){
     const need=needs[(first+i)%needs.length],spot=place(need,tile.ways,q.x,q.z,rolls(seed),ok,0,50,need.kind==='home'?doorsOf(tile):[])
-    if(spot)return build(k,need,spot,seed)
+    if(spot){yield;return build(k,need,spot,seed,yield* residentSteps(loose,need.kind))}
+    if(late())yield
   }
   return null
 }
 const lift3=q=>town.height(q.x,q.z)
 // The resident, with a "?" while nobody helps and a heart after.
-function build(k,need,{at,goal=null,spots=[]},seed){
+function build(k,need,{at,goal=null,spots=[]},seed,made){
   const c={k,need,at:{...at},goal,spots,a:dice(seed,5)*6.28,props:[],got:0,rec:undefined,end:null}
   c.fig=group(outside,at.x,lift3(at),at.z,c.a)
-  c.fig.body=resident(c.fig,need)
+  c.fig.body=resident(c.fig,need,made)
   // B1920: struck down, they lie there for a while; the help waits until they are up and asked again.
   folk(c.fig,{name:need.who,model:c.fig.body,role:true,lines:['Oh, aitäh küsimast!','Ilus ilm täna, kas pole?','Ole sa tänatud, tubli inimene.'],hit:hitBy(k,c.fig)})
   c.mark=sign(c.fig,'?',0,2.45,0,.42,.5,'#ff5469','#ffffff',true)
@@ -157,20 +158,34 @@ function gather(){
   const gone=k=>{const r=noteOf(k);return r?.gone&&net.now()-r.gone>12000}
   const room=most-[...cast.values()].filter(Boolean).length
   for(const [k,c] of cast)if(!here.has(k)&&(!c||c!==own&&distance(c.at)>keepTo)){if(c)clear(c);cast.delete(k)}
-  // B1732: one square a frame: to find a place among the houses and make a figure takes some 8 ms.
-  for(const k of here)if(!cast.has(k)&&room>0&&!gone(k)){const c=cast1(k);if(c!==undefined){cast.set(k,c);look=0;break}}
+  // B1732: one square a frame: to find a place among the houses and make a figure takes some 8 ms. B1982: in steps (casting).
+  for(const k of here)if(!cast.has(k)&&room>0&&!gone(k)){
+    const {cx,cz}=parse(k),q=middle('c',cx,cz);if(!tileAt(q.x,q.z))continue
+    const favour=favourOf(k);if(favour===undefined)continue // not known yet
+    if(favour){cast.set(k,null);look=0} // B1795: this one asks for one of the favours of favours-rules.js instead
+    else{const loose=new T.Group();casting={k,loose,steps:cast1(k,loose)}}
+    break
+  }
 }
-const turn=sharer(.3) // B1982
+let casting=null
+const uncast=()=>{if(casting){dispose(casting.loose);casting=null}}
+onFound(()=>{look=0})
+const turn=sharer(.3),steps=sharer(1) // B1982
 onFrame(246,dt=>{
   if(w.game||p.room!=='city'){
     if(own)part('Abi jäi pooleli')
     for(const [k,c] of cast){if(c)clear(c);cast.delete(k)}
-    return
+    return uncast()
   }
-  if(G.elapsed>=look&&turn.may()){const t=performance.now();look=G.elapsed+.5;gather();turn.done(performance.now()-t)}
+  if(!casting&&G.elapsed>=look&&turn.may()){const t=performance.now();look=G.elapsed+.5;gather();turn.done(performance.now()-t)}
+  if(casting){
+    let q=null
+    try{q=work(steps,casting.steps,1.5)}catch(e){uncast();throw e}
+    if(q){if(q.value!==undefined){cast.set(casting.k,q.value);look=0}uncast()}
+  }
   let any=false
   for(const c of cast.values())if(c){any=true;live(c,dt)}
-  if(!any)return inTime(look-G.elapsed)
+  if(!any&&!casting)return inTime(look-G.elapsed)
 },{turn:()=>!own&&apart(cast.values(),p.x,p.z)})
 function live(c,dt){
   const r=noteOf(c.k),fig=c.fig,was={...c.at}

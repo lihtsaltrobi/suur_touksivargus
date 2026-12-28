@@ -1,5 +1,6 @@
 import {headingOf} from './facing.js'
-import {pedestrian,group,orb,box,cyl,batch} from './art.js'
+import {walkerSteps,group,orb,box,cyl,batch} from './art.js'
+import {finish} from './build-steps.js'
 import {stepNpc} from './npc-motion.js'
 
 // B1033: key the wardrobe to the role, independent of the order of encounters.
@@ -37,9 +38,14 @@ const wardrobe={
   man3:{model:0,skin:2,hair:0,hairColor:3,gear:3,bag:3,jewel:0,fit:[10,4,1,4,0,4]},
   man4:{model:1,skin:0,hair:3,hairColor:3,gear:6,bag:3,jewel:0,fit:[4,9,1,8,2,8]},
 }
-export function resident(root,{kind,who}){
-  const actor=pedestrian(root,kind==='cat'?3:1,wardrobe[kind])
-  actor.name=who
+// made: one made before (residentSteps in a group of nobody's), else all at once here.
+export function resident(root,{kind,who},made){
+  const actor=made||finish(residentSteps(root,kind));if(made)root.add(made)
+  actor.name=who;return actor
+}
+// B1982: in steps (build-steps.js): a new look took 5 ms of one picture on a console, a queue of them four times that.
+export function* residentSteps(root,kind){
+  const actor=yield* walkerSteps(root,kind==='cat'?3:1,wardrobe[kind])
   const {body}=actor.userData.joints
   // B1795: helmets for the two from the building site.
   if(kind==='coffee'||kind==='builder'){
