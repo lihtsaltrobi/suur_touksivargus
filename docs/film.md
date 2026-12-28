@@ -1,6 +1,6 @@
 # Film „Viimane laeng“ (B1999)
 
-Täispikk mängufilm, mille iga pilt tuleb töötavast mängust. Kaamera ja salvestaja on treileri omad (`dev/trailer.mjs`, `docs/trailer.md`),
+Umbes 28 minutit pikk film 7 peatükis, mille iga pilt tuleb töötavast mängust. Kaamera ja salvestaja on treileri omad (`dev/trailer.mjs`, `docs/trailer.md`),
 film lisab neile inimesed, kes räägivad, kõnnivad ja vaatavad üksteisele otsa. Stsenaarium, hääled ja videod ei ole repos:
 need on kaustas, mille annab `--out`. 24 pilti sekundis, 1920 × 1080, kvaliteet „Kõrge“.
 
@@ -31,7 +31,7 @@ F=/kuhugi/mujale/film
 node dev/film/film.mjs lines 01 --out $F                    # repliikide nimekiri, ajad ja mis läheb üle kaadri
 dev/film/voices 01 $F                                       # hääled (graafikakaart; oma brauser enne kinni)
 DEBUG=1 PORT=8870 node server.mjs
-node dev/trailer.mjs serve --film --url http://127.0.0.1:8870 --season winter --out $F
+node --import ./dev/film/webgl.mjs dev/trailer.mjs serve --film --url http://127.0.0.1:8870 --season winter --out $F
 node dev/trailer.mjs still soo,meri1 --ptk 01 --at 0.1,0.9  # pildid enne filmimist
 node dev/trailer.mjs film all --ptk 01 [--draft]            # kaadrid; --draft: poole väiksemalt, ilma liikumisuduta
 node dev/trailer.mjs sound --ptk 01                         # kõne, helid ja muusika, umbes pool minutit
@@ -40,10 +40,24 @@ node dev/film/film.mjs sheet 01 --out $F [--every 2]        # kaadrid.jpg või i
 node dev/trailer.mjs close
 ```
 
+**Üks nägu kõigil peatükkidel.** Joonistaja on alati WebGL: `webgl.mjs` valib selle enne kaamerat ja `shots.js` keeldub muust. Mäng ise valib
+arvutis WebGPU, aga selles brauseris jookseks see tarkvaras (minuteid pildi kohta) ja 1. peatükk on filmitud WebGL-iga. Aastaaeg tuleb
+käsurealt (`--season`) ja mängu kalender seda ei muuda; kellaaeg ja ilm on peatüki tabelis ja seisavad paigal. Päris kuupäevast sõltub ainult
+jõuluturg Raekoja platsil (20. november kuni 7. jaanuar).
+
+**Võttepaigad** on failis `sets.js`: `saloon` (vana trammi salong, mis sõidab päris rööbastel läbi päris linna; seda joonistab mängu enda
+`bus-cabin.js`), `outside` (lumi akende taga), `tunnel`, `shelter` (ootekoda plakati ja kellaga), `memory` (täpid seinal), `bigHand`, `lock`,
+`blanket`. Igal neist on oma raam (`frameOf`): kohad antakse meetrites paremale, üles ja taha.
+
 **Hääled.** `voice.py` räägib iga repliigi neli korda Chatterboxi eesti mudeliga ja mängu enda sünteeshäältega (ühegi muu inimese häält ei
 jäljendata), viskab ära liiga pikad ja tummad katsed ning laseb eesti kõnetuvastusel (`FILM_HEARER`, vaikimisi TalTechNLP whisper) ülejäänud
 üles kirjutada. Alles jääb katse, mille sõnad on repliigile kõige lähemal ja mis ei veni. Vaikus repliigi sees tõmmatakse kokku. Ühesõnalised
 repliigid („Miks?“, „Tauri?“) ei õnnestu: kirjuta neile kaaslane. `voices` hoiab sel ajal kõiki brauserite pilusid, alla kolme minuti korraga.
+
+**Hääle vahetamine.** Uus hääl on `voice.py` tabelis `VOICES`. Kustuta selle tegelase failid `voices/takes/<repliik>.json`, käivita `voices` ja siis
+`film.mjs lines`: see näitab, kas mõni repliik enam kaadrisse ei mahu (pikenda `secs`). Uuesti tuleb filmida ainult kaadrid, kus rääkija suu on näha
+või pikkus muutus, sest suu liigub hääle järgi; telefonihääl ei nõua midagi. Seejärel `sound` ja `cut`. Ühe repliigi uus katse: `seed:2` repliigi reale;
+teine olemasolev katse: `take:1`.
 
 Uue tegelase tegemiseks nihutatakse häälenäidist **enne**, kui mudel seda kuuleb (`VOICES`): siis muutuvad nii kõrgus kui ka kurk ja kõne jääb puhtaks.
 `voice.py - <kaust> apart` mõõdab, kui erinevad kõnelejad on: Rasmus ja Tauri 118 ja 88 Hz, sarnasus 0,51 (sama inimene 0,86; esimeses versioonis
@@ -51,7 +65,7 @@ Uue tegelase tegemiseks nihutatakse häälenäidist **enne**, kui mudel seda kuu
 
 **Heli.** Kõik tehakse lehes ostsillaatoritest ja mürast (`sound.js`, `score.js`); võõrast muusikat ei ole. Kõne, maailm ja muusika
 arvutatakse eraldi, viiakse mõõdetud valjuseni ja viimased kaks tõmbuvad iga repliigi all tagasi. Valmis film on −16 LUFS.
-Joosepi viis (`joosep`) on filmi põhimeloodia; üks selle noot on alati veerandtooni madal, sest 7. peatükis tuntakse vile selle järgi ära.
+Joosepi viis (`joosep`) on filmi põhimeloodia; üks selle noot on alati veerandtooni madal.
 
 **Aeg.** Mõõdetud 1. peatükil (RTX 3070, 1920 × 1080, 24 pilti, 6 alampilti, 50 kaadrit): üks filmiminut võtab 6 minutit (liikuvate suudega sama palju), sellest umbes 9 s iga
 kaadri ettevalmistus. Üks minut on kaadritena 59 MB ja parimas lõikes 48 MB.

@@ -60,7 +60,7 @@ import {pose as numbers,size as many,mix as blendPoses} from '/vilks-poses.js'
 const A=new Float32Array(many),B=new Float32Array(many),S=new Float32Array(many)
 // Poses of the film's own, over the game's standing one: only what differs, as (t) → numbers.
 import {names} from '/vilks-poses.js'
-const own={
+export const own={ // a chapter may add its own
   reach:t=>({aR:1.02+.03*sin(t*2),oR:.02,fR:.28,bx:-.16,hx:-.22}), // a hand on the handlebar
   brush:t=>({aR:.82+.05*sin(t*11),oR:.05+.16*sin(t*11),fR:.3,bx:-.42,hx:-.1,lL:.22,lR:.1,sL:-.2,sR:-.2,dy:-.03}), // wipes snow off something low
   stoop:()=>({aL:.35,aR:.45,fL:.5,fR:.5,bx:-.62,hx:.12,lL:.3,lR:.15,sL:-.3,sR:-.3,dy:-.05}), // reads something low
@@ -68,6 +68,10 @@ const own={
   cold:t=>({aL:.62,aR:.66,oL:-.2,oR:-.2,fL:1.3,fR:1.25,bx:-.06,bz:.012*sin(t*21),dy:-.01+.01*sin(t*6)}), // arms round oneself
   haul:t=>({bx:.22,aL:1.05,aR:1.15,oL:.02,oR:.02,fL:.2,fR:.15,lL:.3*sin(t*5),lR:-.3*sin(t*5),sL:-.3*max(0,cos(t*5)),sR:-.3*max(0,-cos(t*5))}),
   hush:t=>({aR:1.3,oR:.6,fR:.06,hx:-.12,hy:-.25,bx:-.05,bz:-.03}), // lays a hand on a lamp beside
+  seat:t=>({dy:-.46,lL:1.5,lR:1.5,sL:-1.5,sR:-1.5,aL:.62,aR:.62,oL:-.2,oR:-.12,fL:.75,fR:.75,bx:.012*sin(t*1.5)}), // sits, hands in the lap
+  tied:t=>({dy:-.46,lL:1.5,lR:1.5,sL:-1.5,sR:-1.5,aL:.62,oL:-.2,fL:.8,aR:1.25,oR:-.1,fR:.35,bx:.012*sin(t*1.5)}), // the same, the right hand held to a pole in front
+  search:t=>({dy:-.46,lL:1.5,lR:1.5,sL:-1.5,sR:-1.5,by:.55,bx:-.12,hx:-.3,aL:.85+.12*sin(t*5),aR:1.0+.12*sin(t*4+1),oL:.25,oR:.05,fL:.9,fR:.7+.2*sin(t*6)}), // goes through a neighbour's pockets
+  hands:t=>({aL:.75,aR:.78,oL:-.12,oR:-.12,fL:1.15,fR:1.1+.05*sin(t*3),hx:-.32,bx:-.05}), // looks at something small held in both hands
   greet:t=>({aR:.6,oR:.85,fR:1.9,foR:.1+.16*sin(t*6.5),hx:.02}), // half a wave, at the shoulder
   heart:t=>({aR:.42,oR:.12,fR:1.75,foR:-1.0,aL:.5,oL:-.2,fL:1.35,bx:-.03+.012*sin(t*1.6),hx:-.06}), // a hand on the heart
   pocket:()=>({aL:.12,aR:.12,oL:.2,oR:.2,fL:.85,fR:.85,foL:-.35,foR:-.35}), // hands in the pockets
@@ -76,7 +80,8 @@ const own={
 }
 const figureOf=(name,t,to)=>{const f=own[name];if(!f)return numbers(name,t,to);numbers('stand',t,to);const o=f(t);for(const k in o)to[names.indexOf(k)]=o[k];return to}
 function blend(a,b,ta,tb,k,whole){
-  numbers('stand',ta,S);figureOf(a,ta,A);blendPoses(S,A,whole,A);if(k)figureOf(b,tb,B),blendPoses(A,B,k,A)
+  numbers('stand',ta,S);figureOf(a,ta,A);blendPoses(S,A,whole,A)
+  if(k){figureOf(b,tb,B);if(A[14]>1)for(const i of [0,3,14,15,16,17,18,19])B[i]=A[i];blendPoses(A,B,k,A)} // who sits goes on sitting while the hands talk
   return Float32Array.from(A)
 }
 // Along a path at s metres; what else as for person().
@@ -87,6 +92,7 @@ export function ride(name,t,way,s,o={}){
 }
 // After the game has posed them: gloves, breath in the cold. Late (after its own eyes): the heads.
 let steam=null
+export const canvas=(w,h)=>Object.assign(document.createElement('canvas'),{width:w,height:h})
 function soft(){if(steam)return steam;const c=document.createElement('canvas');c.width=c.height=64;const q=c.getContext('2d'),r=q.createRadialGradient(32,32,1,32,32,31);r.addColorStop(0,'#fff');r.addColorStop(.4,'#fff7');r.addColorStop(1,'#fff0');q.fillStyle=r;q.fillRect(0,0,64,64);return steam=new T.CanvasTexture(c)}
 export const sprite=(g,color,opacity=0,add=false)=>{const o=new T.Sprite(new T.SpriteMaterial({map:soft(),color,transparent:true,depthWrite:false,opacity,fog:false,blending:add?T.AdditiveBlending:T.NormalBlending}));o.userData.keep=true;g.add(o);return o}
 const world=new T.Vector3(),ahead=new T.Vector3()

@@ -33,6 +33,15 @@ const beds={
   bay(k,t,l,g){const e=k.gain(k.filter(k.out,'lowpass',130,.9),g);k.hiss(e,t,l);return e},
   hum(k,t,l,g){const e=k.gain(k.out,g*.05);for(const [f,v] of [[100,1],[200,.5],[300,.22]]){const o=k.ctx.createOscillator();o.frequency.value=f;o.connect(k.gain(e,v));o.start(t);o.stop(t+l)}return e}, // a street lamp close by
 }
+Object.assign(beds,{
+  // Inside a tram on its way: the motors' hum under the floor, air, and the rails' joints two by two.
+  vagun(k,t,l,g){const e=k.gain(k.out,g*.62),n=k.gain(k.filter(e,'lowpass',190,.9),1.5);k.hiss(n,t,l);const a=k.gain(k.filter(e,'bandpass',620,.5),.05);k.hiss(a,t,l)
+    for(const [f,v] of [[58,.2],[87,.13],[174,.035]]){const q=k.ctx.createOscillator(),w=k.ctx.createOscillator();q.type='sawtooth';q.frequency.value=f;w.frequency.value=.23;w.connect(k.gain(q.frequency,f*.02));q.connect(k.gain(k.filter(e,'lowpass',420),v));for(const o of [q,w]){o.start(t);o.stop(t+l)}}
+    for(let u=.4,i=0;u<l;u+=1.42+.06*rnd(),i++)for(const d of [0,.17]){const v=.5+.3*rnd();k.job(t+u+d,()=>{tone(k,e,150,72,t+u+d,.09,.3*v);puff(k,e,'bandpass',1150,1.3,t+u+d,.05,.16*v)})}return e},
+  // A tunnel under the street at night: a lamp that buzzes, far air, a drop now and then.
+  tunnel(k,t,l,g){const e=k.gain(k.out,g*.8),n=k.gain(k.filter(e,'bandpass',240,.6),.24);k.hiss(n,t,l);for(const [f,v] of [[100,.03],[200,.018],[400,.006]]){const q=k.ctx.createOscillator();q.type='triangle';q.frequency.value=f;q.connect(k.gain(e,v));q.start(t);q.stop(t+l)}
+    for(let u=1.3+rnd();u<l;u+=3.1+4*rnd())k.job(t+u,()=>{const d=tone(k,e,1500+500*rnd(),820,t+u,.09,.045);d.connect(k.gain(k.wide,.9))});return e},
+})
 // ---- Single sounds, at time t: o as in the data ({g, pan, …}).
 const tone=(k,to,f0,f1,t,long,g,type='sine')=>{const o=k.ctx.createOscillator(),e=k.gain(to,0);o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+long);e.gain.setValueAtTime(0,t);e.gain.linearRampToValueAtTime(g,t+min(.01,long/4));e.gain.exponentialRampToValueAtTime(.0006,t+long);o.connect(e);o.start(t);o.stop(t+long+.02);return e}
 const puff=(k,to,type,f,q,t,long,g,up=.004)=>{const e=k.gain(k.filter(to,type,f,q),0);e.gain.setValueAtTime(0,t);e.gain.linearRampToValueAtTime(g,t+up);e.gain.exponentialRampToValueAtTime(.0005,t+long);k.hiss(e,t,long+.02)}

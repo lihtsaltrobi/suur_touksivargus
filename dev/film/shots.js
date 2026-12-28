@@ -1,10 +1,12 @@
 // B1999: a chapter's shots for the camera (dev/trailer-page.js): the data of ptk/<nr>.js and the staging of
 // ptk/<nr>-kaadrid.js put together by name.
+import {renderer} from '/game.js'
 import {chapter} from '/__trailer/__V__-data.js'
 import {spoken} from '/__trailer/__V__-time.js'
 import {scenes} from '/__trailer/__V__-scenes.js'
 import {mouths,script,scene_,posed,heads,wipe,tidy,talk} from '/__trailer/__V__-stage.js'
 
+if(!renderer.isWebGLRenderer)throw Error('the film is drawn with WebGL: node --import ./dev/film/webgl.mjs dev/trailer.mjs serve --film') // docs/film.md
 const voices=await (await fetch('/__trailer/__V__-voices.json')).json()
 script(spoken(chapter,voices));mouths(!!chapter.lips)
 export const shots=chapter.shots.filter(q=>!q.black).map(q=>{

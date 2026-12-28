@@ -8,7 +8,7 @@ export const base=(here,ptk)=>isAbsolute(ptk)?ptk:join(here,'film','ptk',ptk)
 export function reel({here,files,out,ptk='01'}){
   const dir=()=>join(out,'ptk'+basename(ptk))
   const point=()=>{const b=base(here,ptk);Object.assign(files,{'data.js':b+'.js','scenes.js':b+'-kaadrid.js'})}
-  Object.assign(files,{'shots.js':'film/shots.js','stage.js':'film/stage.js','cast.js':'film/cast.js','sound.js':'film/sound.js','score.js':'film/score.js','time.js':'film/time.js'});point()
+  Object.assign(files,{'shots.js':'film/shots.js','stage.js':'film/stage.js','sets.js':'film/sets.js','cast.js':'film/cast.js','sound.js':'film/sound.js','score.js':'film/score.js','time.js':'film/time.js'});point()
   return {
     take(l){const i=l.indexOf('--ptk');if(i>=0)ptk=l[i+1];point()},
     dir,

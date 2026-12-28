@@ -46,8 +46,8 @@ export function cut({chapter,dir,draft=false}){
   writeFileSync(join(parts,'list.txt'),list.join('\n'))
   const subs=subtitles(chapter,voices),srt=join(dir,name+'.srt');writeFileSync(srt,subs.map((q,i)=>`${i+1}\n${stamp(q.from)} --> ${stamp(q.to)}\n${q.text}\n`).join('\n'))
   const px=Math.round(h*.042),written=subs.flatMap((q,i)=>q.text.split('\n').map((row,k,all)=>{const f=join(parts,`sub${i}-${k}.txt`);writeFileSync(f,row);return `drawtext=fontfile=${font}:textfile=${f}:fontsize=${px}:fontcolor=white:borderw=${Math.max(1,Math.round(h*.0028))}:bordercolor=black@.8:shadowx=0:shadowy=2:shadowcolor=black@.5:x=(w-tw)/2:y=${Math.round(h*.925-px*1.22*(all.length-k-.15))}+${px}-ascent:enable='between(t,${q.from.toFixed(2)},${q.to.toFixed(2)})'`}))
-  // Loudness of a film for phones and laptops: -16 LUFS, peaks under -1.5 dB.
-  const wav=join(dir,'sound.wav'),shape=db=>`volume=${db.toFixed(2)}dB,alimiter=limit=.84:attack=4:release=120:level=false,`;let up=-16-loud(wav);for(let i=0;i<2;i++)up+=-16-loud(wav,shape(up))
+  // Loudness of a film for phones and laptops: -16 LUFS, peaks under full scale also between the samples and after AAC.
+  const wav=join(dir,'sound.wav'),shape=db=>`volume=${db.toFixed(2)}dB,alimiter=limit=.72:attack=4:release=120:level=false,`;let up=-16-loud(wav);for(let i=0;i<2;i++)up+=-16-loud(wav,shape(up))
   const join_=['-f','concat','-safe','0','-i',join(parts,'list.txt'),'-i',wav,'-map','0:v','-map','1:a'],tags=['-color_primaries','bt709','-color_trc','bt709','-colorspace','bt709'],tv='scale=out_range=tv:out_color_matrix=bt709,format=yuv420p',tail=['-af',shape(up)+'aresample=48000','-c:a','aac','-b:a','192k','-t',total.toFixed(3),'-movflags','+faststart']
   const made=[]
   const write=(file,subbed,video)=>{ff([...join_,'-vf',[tv,...subbed?written:[]].join(),'-c:v','libx264','-profile:v','high',...video,...tags,...tail,file]);made.push(`${file} ${(statSync(file).size/1e6).toFixed(1)} MB`)}

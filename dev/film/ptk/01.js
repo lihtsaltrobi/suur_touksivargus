@@ -113,6 +113,6 @@ shots:[
   {name:'linda3',secs:6.4,label:'Linda ja 0417',amb:{town:.4},sfx:[['samm',.8,{g:.4}],['lohin',1.6,{long:3.6,g:.8}],['kinni',5.7,{g:.6}]]},
   {name:'read1',secs:5,label:'Read',amb:{town:.3,wind:.3},sfx:[['sumin',1.4,{g:1}],['sumin',2.3,{g:1,pan:.4}],['sumin',3,{g:1,pan:-.4}],['sumin',3.5,{g:1,pan:.6}],['sumin',3.9,{g:1,pan:-.6}],['sumin',4.2,{g:1}],['sumin',4.5,{g:1,pan:.3}]]},
   {name:'read2',secs:4.4,label:'Kõik ühte suunda',amb:{town:.25,wind:.4},sfx:[['sumin',.3,{g:1.2,long:1.5}],['klops',4.36,{g:.9}],['must',4.36,{g:.7}]]},
-  {name:'lopp',secs:3.6,black:true,hard:true,label:'Must',words:[['Järgneb 2. peatükk: Leidja saab kakskümmend tuhat',1,3.5,{size:.032,bold:false,color:'0xb9c2cf',fade:.4}]]},
+  {name:'lopp',secs:3.6,black:true,hard:true,label:'Must',words:[['Järgneb 2. peatükk: Viimane reisija',1,3.5,{size:.032,bold:false,color:'0xb9c2cf',fade:.4}]]},
 ],
 }
