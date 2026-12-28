@@ -20,11 +20,14 @@ export * from './facade-walls.js'
 
 // Each strip repeats horizontally. The window count follows the wall length,
 // so a corner always lands between two windows. One shared atlas for all tiles.
+let walls=null
+export const atlas=()=>walls // B2154: the pictures of the walls and of their glass, once there are houses
 function streetAtlas(){
   const c=paper(512,STRIPS*128),light=maskFor(c) // B1224: where the glass is
   paintStreet(c,light)
   const map=new T.CanvasTexture(c),glow=light.texture();map.wrapS=T.RepeatWrapping
   map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
+  walls={map,glow}
   brief([map,glow],()=>{light.blank();paintStreet(c,light)}) // B1982
   return glowing(snowy(new T.MeshStandardMaterial({map,side:T.DoubleSide,flatShading:true,vertexColors:true}),'roof'),glow,facadeRows(STRIPS),roomRows(STRIPS),6) // B891: snow on roofs; B1282: rooms
 }

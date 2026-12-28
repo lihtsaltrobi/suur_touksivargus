@@ -1,0 +1,292 @@
+// B2154: the city's middle level on the screen (rules and file format: middle-rules.js; made by tools/pack-middle.mjs). From the air the full tiles
+// (city.js) are few and dear and the skyline's boxes (skyline.js) plain: between the two stands this, each square three draws: its ground with
+// the streets, its houses, its trees. It takes over from the full tiles as the skyline does, in the same haze and the same squeezed depth, and gives way to the
+// skyline by shares of the pixels (midShares), so there is always something there. Only with ?middle=1 so far.
+import {T} from './art.js'
+import {G,onFrame,onSetup,testApi,p,w,town,scene,camera,renderer} from './game.js'
+import {uniforms as far} from './skyline.js'
+import {middleOn,shares} from './middle-switch.js'
+import {cover} from './winter.js'
+import {noise} from './fade-art.js'
+import {farShader} from './water-look-rules.js'
+import {atlas} from './facades.js'
+import {STRIPS} from './facade-walls.js'
+import {windows} from './lit-windows.js'
+import {facadeRows} from './night-rules.js'
+import {velocity,full} from './tile-ahead.js'
+import {panes,glsl,HAZE,SQUEEZE,BLUE,BLUE_OVER,GLASS,GLASS_SHARE,WINDOW} from './skyline-rules.js'
+import {decode,indexes,wanted,spare,awake,aims,fade,fullWanted,sharesGLSL,cellOf,slot,nameOf,LEVELS,TILE,REACH,TURNS,ROOMS,STOREYS,KINDS,WIDE,SHARES,ATONCE} from './middle-rules.js'
+
+const F=v=>(+v).toFixed(4),V=l=>`vec3(${l.map(F).join(',')})`
+const stands=new Float32Array(SHARES*SHARES*2),goal=new Float32Array(SHARES*SHARES*2)
+// Snow on the ground by what lies there (tools/middle-reduce.mjs LIES): most on grass, some on a road.
+const head=`uniform float fogFar;uniform float midLevel;
+varying float vSkyDepth;varying vec2 vSkyAt;varying float vSkyTaken;varying vec2 vMidAt;varying vec3 vMidColour;varying float vMidUp;`
+
+function look(kind,level,picture=null){
+  const ground=kind==='ground',houses=kind==='houses',trees=kind==='trees'
+  const m=new T.MeshLambertMaterial({color:0xffffff,side:houses?T.DoubleSide:T.FrontSide,flatShading:houses})
+  m.defines={[`MID_${kind.toUpperCase()}`]:''}
+  const own={midLevel:{value:level},midPicture:{value:picture}};m.userData.picture=own.midPicture
+  m.onBeforeCompile=s=>{
+    const walls=houses?atlas():null
+    Object.assign(s.uniforms,far,own,{midShares:shares,uSnow:cover.snow,uAutumn:cover.autumn},houses?{midWalls:{value:walls.map},midPanes:{value:walls.glow},uHome:windows.home,uShop:windows.shop,uOffice:windows.office}:{})
+    s.vertexShader=s.vertexShader.replace('#include <common>',`#include <common>
+${head}
+${ground?'attribute vec4 midTint;varying vec3 vMidUv;':''}
+${houses?'attribute vec4 midTint;attribute vec4 midWall;attribute vec4 midHouse;varying vec4 vMidWall;varying float vMidSeed;':''}
+${trees?'attribute vec4 midTree;attribute vec4 midCrown;uniform float uSnow;uniform float uAutumn;varying float vMidBare;':''}
+${glsl}`).replace('#include <beginnormal_vertex>',trees?`
+  // The crown: rings round its stem (position: the way out, the ring's share of the height, its share of the width; normal.x: a conifer's share).
+  float midEver=step(.5,midCrown.w),midWide=(midCrown.w-midEver*.50196)*${F(WIDE*2)}/${F(REACH)};
+  vec3 objectNormal=normalize(vec3(position.x,mix((position.y-.62)*2.2,.45,midEver),position.z)+vec3(0.,1e-3,0.));`:'#include <beginnormal_vertex>').replace('#include <begin_vertex>',trees?`
+  float midAcross=mix(normal.y,normal.x,midEver),midRise=mix(position.y,normal.z,midEver);
+  vec3 transformed=midTree.xyz+vec3(position.x*midAcross*midWide,midRise*midTree.w,position.z*midAcross*midWide);`:'#include <begin_vertex>').replace('#include <project_vertex>',`#include <project_vertex>
+  vSkyDepth=-mvPosition.z;
+#ifdef MID_GROUND
+  float skyNear=skySqueeze(vSkyDepth*mix(.985,1.,midTint.w),fogFar); // a road lies over its ground: nearer by more than the depth's step there
+#else
+  float skyNear=skySqueeze(vSkyDepth,fogFar);
+#endif
+  vec4 skyMv=mvPosition;skyMv.xyz*=vSkyDepth>1.?skyNear/vSkyDepth:1.;
+  vec4 skyClip=projectionMatrix*skyMv;
+  gl_Position=vec4(gl_Position.xy,skyClip.z/skyClip.w*gl_Position.w,gl_Position.w);
+  vec3 midPlace=(modelMatrix*vec4(transformed,1.)).xyz;
+#if defined(MID_HOUSES)
+  midPlace=(modelMatrix*vec4(midHouse.xyz,1.)).xyz;vMidColour=midTint.rgb;vMidWall=midWall;vMidSeed=fract(midPlace.x*.01371+midPlace.z*.02913)*61.+midWall.z*7.;vMidUp=0.;
+#elif defined(MID_TREES)
+  midPlace=(modelMatrix*vec4(midTree.xyz,1.)).xyz;
+  vMidUp=objectNormal.y;
+  float midOwn=fract(sin(dot(floor(midPlace.xz*4.),vec2(12.9898,78.233)))*43758.5);
+  vMidColour=midCrown.rgb*(.72+.4*position.y);
+  vMidColour=mix(vMidColour,mix(vec3(.42,.2,.03),vec3(.3,.09,.02),midOwn),uAutumn*(1.-midEver)*.8);
+  vMidBare=uSnow*(1.-midEver);
+  vMidColour=mix(vMidColour,vec3(.13,.105,.09),vMidBare);
+#else
+  vMidUp=1.;vMidColour=midTint.rgb;vMidUv=vec3((position.xz*${F(REACH)}/mix(${F(LEVELS[0].tiles*TILE)},${F(LEVELS[1].tiles*TILE)},midLevel))+.5,midTint.w);
+#endif
+  vSkyAt=midPlace.xz;
+  // Whose pixel it is goes by the 600 m it stands on: a square of level 0 is one of them, one of level 1 has four and stays inside its own.
+  vec2 midHalf=vec2(${F(LEVELS[1].tiles*TILE/2-1)});vMidAt=midLevel<.5?modelMatrix[3].xz:clamp(vSkyAt,modelMatrix[3].xz-midHalf,modelMatrix[3].xz+midHalf);
+#ifdef MID_GROUND
+  vSkyTaken=0.;
+#else
+  vSkyTaken=skyStands(vSkyAt)>.5?skyTaken(midPlace):2.;
+#endif`)
+    s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
+uniform float fadeFrame;uniform float uSnow;uniform float uAutumn;uniform float skyNight;uniform float skyGround;uniform float midLevel;
+varying float vSkyDepth;varying vec2 vSkyAt;varying float vSkyTaken;varying vec2 vMidAt;varying vec3 vMidColour;varying float vMidUp;
+${sharesGLSL}
+${ground?'uniform sampler2D midPicture;varying vec3 vMidUv;uniform sampler2D waves;uniform vec4 waterState;uniform float time;':''}
+${trees?'varying float vMidBare;':''}
+${houses?`uniform sampler2D midWalls;uniform sampler2D midPanes;uniform float uHome;uniform float uShop;uniform float uOffice;varying vec4 vMidWall;varying float vMidSeed;
+const vec4 midRows[${STRIPS}]=vec4[${STRIPS}](${facadeRows(STRIPS).map(r=>`vec4(${F(r[0])},${F(r[1])},${F(r[2])},${F(r[3]??1)})`).join(',')});
+float midSeed(float col,float room){ // lit-windows.js windowSeed
+  uint h=(uint(int(col))*0x9e3779b1u)^(uint(int(room))*0x85ebca77u);
+  h^=h>>15u;h*=0x2c1b3c6du;h^=h>>12u;h*=0x297a2d39u;h^=h>>15u;
+  return float(h>>8u)/16777216.;
+}
+${panes}`:''}
+${glsl}`).replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
+  float midNoise=${noise()};vec2 midOwn=midShare(vMidAt);
+  if(midLevel<.5?midNoise>=midOwn.x:midNoise<midOwn.x||midNoise>=midOwn.y)discard;
+#ifdef MID_GROUND
+  if(vSkyDepth<skyZone.y&&skyStands(vSkyAt)>.5){float skyShare=smoothstep(skyZone.x,skyZone.y,vSkyDepth);
+#else
+  if(vSkyDepth<skyZone.y&&vSkyTaken<1.5){float skyShare=vSkyTaken*step(skyZone.x-(skyZone.y-skyZone.x)*${F(SQUEEZE.lead)},vSkyDepth);
+#endif
+    if(skyShare<=midNoise)discard;
+  }
+#ifdef MID_TREES
+  // Bare in winter: a haze of twigs. By another pattern than the shares', or the two would meet in the same pixels.
+  if(vMidBare>0.&&fract(midNoise*7.31+.37)<vMidBare*.45)discard;
+#endif`).replace('#include <color_fragment>',ground?`#include <color_fragment>
+  vec4 midGround=texture2D(midPicture,vMidUv.xy);
+  float midSea=vMidUv.z*(1.-smoothstep(.03,.085,midGround.a)),midLies=mix(.27,midGround.a,vMidUv.z);
+  diffuseColor.rgb=mix(vMidColour,midGround.rgb,vMidUv.z);
+  diffuseColor.rgb+=uAutumn*vMidUv.z*max(diffuseColor.g-max(diffuseColor.r,diffuseColor.b),0.)*vec3(1.6,.25,-.2); // winter.js ground
+  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.8,.84,.9)*(.86+.3*dot(diffuseColor.rgb,vec3(.3,.59,.11))),uSnow*min(midLies*1.65,.4+midLies*.46)*(1.-midSea));`:houses?`#include <color_fragment>
+  float midKind=floor(vMidWall.w*${F(KINDS)}+.5),midPane=0.,midSoft=1.;vec2 midWallAt=vMidWall.xy*${F(TURNS)};
+  float midStorey=max(0.,midWallAt.y-1e-3);
+  vec2 midTexel=vec2(512.,${F(.96*128)}),midX=dFdx(midWallAt)*midTexel,midY=dFdy(midWallAt)*midTexel;
+  vec3 midFace=vec3(midWallAt,midKind>${F(125.5)}&&midKind<126.5?1.:0.);float midGlass=skyPane(midFace);
+  diffuseColor.rgb=vMidColour;
+  if(midKind<125.5){
+    // The walls' own picture (facades.js), a storey of it at a time: read no smaller than one point a strip, and never over the strip's edge.
+    float lod=clamp(.5*log2(max(max(dot(midX,midX),dot(midY,midY)),1e-6))-.35,0.,7.),rim=min(.5,.5*exp2(ceil(lod))/128.);
+    vec2 at=vec2(midWallAt.x,1.-(midKind+clamp(.98-.96*fract(midStorey),rim,1.-rim))/${F(STRIPS)});
+    diffuseColor.rgb*=textureLod(midWalls,at,lod).rgb;
+    midPane=textureLod(midPanes,at,lod).r;midSoft=smoothstep(5.,6.5,lod);
+  }else if(midKind<126.5)diffuseColor.rgb=mix(diffuseColor.rgb,${V(GLASS)},${F(GLASS_SHARE)}*midGlass*step(.0002,vMidWall.z));
+  else diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.8,.84,.9),uSnow*.9*smoothstep(.55,.8,abs((vec4(normalize(cross(dFdx(vViewPosition),dFdy(vViewPosition))),0.)*viewMatrix).y)));`:`#include <color_fragment>
+  diffuseColor.rgb=mix(vMidColour,vec3(.8,.84,.9),uSnow*(1.-vMidBare)*.45*smoothstep(.2,.7,vMidUp));`).replace('#include <opaque_fragment>',ground?`#include <opaque_fragment>
+#ifdef USE_FOG
+  if(midSea>0.)gl_FragColor.rgb=mix(gl_FragColor.rgb,farWater(waves,vSkyAt,normalize(vAerialWay),time,waterState.x,waterState.y),midSea);
+#endif`:'#include <opaque_fragment>').replace('#include <fog_pars_fragment>',ground?'#include <fog_pars_fragment>\n'+farShader:'#include <fog_pars_fragment>').replace('#include <fog_fragment>',`
+  // The skyline's haze (skyline.js), so that a square goes over into it without an edge.
+#ifdef MID_GROUND
+  float skyH=skyHaze(vSkyDepth,fogNear,fogFar,${F(HAZE.land)},skyGround);vec3 skyAir=vec3(1.);
+#else
+  float skyH=skyHaze(vSkyDepth,fogNear,fogFar,0.,0.),skyLit=skyH;
+  float midOut=smoothstep(skyZone.y,skyZone.y+1500.,vSkyDepth); // near by these are houses in the light, not yet a silhouette
+  skyH=1.-(1.-skyH)*(1.-${F(HAZE.shade)}*midOut*(1.-smoothstep(.15,.6,dot(gl_FragColor.rgb,vec3(.2126,.7152,.0722)))));
+  vec3 skyAir=mix(vec3(1.),${V(BLUE)},smoothstep(skyZone.x,skyZone.x+${F(BLUE_OVER)},vSkyDepth)*midOut);
+#endif
+  vec3 skyFog=fogColor;gl_FragColor.rgb*=skyAir;
+  if(aerialTone.x>0.){gl_FragColor.rgb=aerialHaze(gl_FragColor.rgb,vAerialWay,fogFar);skyFog=aerialSky(vAerialWay);}
+  gl_FragColor.rgb=mix(gl_FragColor.rgb,skyFog,skyH);
+#ifdef MID_HOUSES
+  if(uHome+uShop+uOffice>0.&&vMidWall.z>.0002){
+    if(midKind<125.5){
+      float room=1.+mod(floor(vMidWall.z*${F(ROOMS)}+.5)-1.+floor(midStorey),${F(STOREYS)});vec4 rows=midRows[int(midKind)];
+      float col=floor(midWallAt.x*4.*rows.w),share=dot(rows.xyz,vec3(uHome,uShop,uOffice))*(.65+.7*midSeed(-7.,room)),tone=midSeed(col+7919.,room);
+      vec3 light=rows.z>rows.x+rows.y?mix(vec3(1.,.9,.72),vec3(1.,.76,.44),tone):tone>.94?vec3(.3,.46,.8):tone>.8?vec3(.95,.88,.74):mix(vec3(1.,.5,.16),vec3(1.,.7,.34),tone/.8);
+      // Smaller than a pixel they are their mean, and nothing flickers.
+      gl_FragColor.rgb+=mix(light*step(midSeed(col,room),share)*(.5+.35*fract(tone*31.7)),vec3(1.,.68,.35)*min(share,1.)*.68,midSoft)*midPane*(1.-.7*skyLit*skyLit);
+    }else{
+      vec2 cell=skyCell(midFace),id=floor(cell);
+      float on=mix(step(skyHash(vec3(id,vMidSeed)),skyNight)*step(.5,id.y),skyNight*.85,smoothstep(.3,.8,max(fwidth(cell.x),fwidth(cell.y))))*midGlass;
+      gl_FragColor.rgb+=vec3(1.,.74,.42)*on*${F(WINDOW.lit)}*(1.-.7*skyLit*skyLit);
+    }
+  }
+#endif`)
+  }
+  m.customProgramCacheKey=()=>'b2154-'+kind
+  return m
+}
+// A crown for all the trees of a square: rings of five round the stem. position: the way out (x, z) and the ring's height in the tree (y); normal: how wide it is
+// there in a conifer (x) and in a broad-leaved tree (y), and its height there in a conifer (z). The shader makes the one or the other of it.
+// The first and the last ring may be a point (width 0).
+function crown(rings){
+  const pos=[],nor=[],index=[],n=5,first=[]
+  rings.forEach(([y,wide,cone,rise],k)=>{
+    const many=wide?n:1;first.push(pos.length/3)
+    for(let i=0;i<many;i++){const a=(i+k*.5)/n*Math.PI*2;pos.push(Math.cos(a)*+!!wide,y,Math.sin(a)*+!!wide);nor.push(cone,wide,rise)}
+  })
+  for(let k=1;k<rings.length;k++)for(let i=0;i<n;i++){
+    const low=q=>first[k-1]+(rings[k-1][1]?q%n:0),up=q=>first[k]+(rings[k][1]?q%n:0)
+    if(rings[k][1])index.push(up(i),up(i+1),low(i+(rings[k-1][1]?1:0)))
+    if(rings[k-1][1])index.push(low(i),up(i),low(i+1))
+  }
+  return {position:new T.Float32BufferAttribute(pos,3),normal:new T.Float32BufferAttribute(nor,3),index:new T.Uint16BufferAttribute(index,1)}
+}
+// [height, width; as a conifer: width, height]
+const CROWNS=[[[.22,.62,1,.12],[.58,1,.6,.45],[1,0,0,1]],[[.2,0,0,.12],[.55,1,1,.2],[1,0,0,1]]]
+
+const files=new Map() // 'level/a_b' => {level, a, b, squares: null while it is on its way, stop}
+const squares=new Map() // 'level/a_b' => {meshes, x, z, there}
+const inks=[],own={},shapes=[]
+let index=null,asked=false,up=0,on=false,last=0,looked=-1e9,at={x:0,z:0,up:0},speed={x:0,y:0,z:0},rise=null,count=0
+const moving=velocity(),sent={files:0,bytes:0,raw:0,card:0}
+
+async function begin(){
+  asked=true
+  try{const r=await fetch('/middle/index.json');if(r.ok)index=(await r.json()).files}catch(e){console.warn('middle',e.message)}
+}
+const has=(level,a,b)=>!!index?.[nameOf(level,a,b)]
+async function load(level,a,b){
+  const key=nameOf(level,a,b),stop=new AbortController(),f={level,a,b,squares:null,stop};files.set(key,f);count++
+  try{
+    const r=await fetch(`/middle/${key}.${index[key]}.mid`,{signal:stop.signal,priority:'low'});if(!r.ok)throw Error(r.status)
+    const bytes=await r.arrayBuffer()
+    sent.files++;sent.raw+=bytes.byteLength;sent.bytes+=+r.headers.get('content-length')||0
+    if(files.get(key)!==f)return
+    f.squares=decode(bytes).squares
+  }catch(e){if(files.get(key)===f){f.failed=performance.now();f.squares=[]}if(e.name!=='AbortError')console.warn('middle',key,e.message)}
+  finally{count--}
+}
+// Numbers that are on the card are not kept here too: the browser has the file, should the graphics be lost.
+const light=a=>{if(renderer.isWebGLRenderer)a.onUpload(function(){this.array=new this.array.constructor(0)});return a}
+function shape(data,size,names,list){ // data: {square, part}, or nothing for the trees
+  const g=list??new T.BufferGeometry()
+  for(const [to,array,n] of names){sent.card+=array.byteLength;const a=list?new T.InstancedBufferAttribute(array,n,true):new T.BufferAttribute(array,n,true);g.setAttribute(to,light(a))}
+  if(!list){const all=indexes(data.square,data.part);sent.card+=all.byteLength;g.setIndex(light(new T.BufferAttribute(all,1)))}
+  // Its bounds come with the file: none of its corners are gone through here.
+  const half=size.half/REACH,low=size.low/REACH,high=size.high/REACH
+  g.boundingBox=new T.Box3(new T.Vector3(-half,low,-half),new T.Vector3(half,high,half));g.boundingSphere=g.boundingBox.getBoundingSphere(new T.Sphere())
+  return g
+}
+function put(level,s){
+  const half=LEVELS[level].tiles*TILE/2,size={half:half+30,low:s.low,high:s.high},meshes=[]
+  const mesh=(g,m,name)=>{
+    const o=new T.Mesh(g,m);o.position.set(s.x,s.y,s.z);o.scale.setScalar(REACH);o.updateMatrixWorld();o.matrixAutoUpdate=false
+    o.frustumCulled=o.castShadow=o.receiveShadow=false;o.userData.byBox='sides';o.visible=false;o.name=name;scene.add(o);meshes.push(o);return o
+  }
+  const map=new T.DataTexture(s.picture,s.size,s.size,T.RGBAFormat);map.colorSpace=T.SRGBColorSpace;map.generateMipmaps=true;map.minFilter=T.LinearMipmapLinearFilter;map.magFilter=T.LinearFilter;map.anisotropy=4;map.needsUpdate=true
+  sent.card+=s.picture.byteLength*4/3
+  // A material for each picture, the program is one; those of squares gone are used again.
+  const ink=inks[level]?.pop()||look('ground',level);ink.userData.picture.value=map
+  mesh(shape({square:s,part:'ground'},size,[['position',s.ground.position,4],['normal',s.ground.normal,4],['midTint',s.ground.tint,4]]),ink,'Keskmine maapind')
+  if(s.houses.count)mesh(shape({square:s,part:'houses'},size,[['position',s.houses.position,4],['midTint',s.houses.tint,4],['midWall',s.houses.wall,4],['midHouse',s.houses.house,4]]),own['houses'+level]??=look('houses',level),'Keskmised majad')
+  if(s.trees.count){
+    const g=new T.InstancedBufferGeometry(),{position,normal,index}=shapes[level]??=crown(CROWNS[level]);g.setAttribute('position',position);g.setAttribute('normal',normal);g.setIndex(index);g.instanceCount=s.trees.count
+    mesh(shape(null,size,[['midTree',s.trees.tree,4],['midCrown',s.trees.crown,4]],g),own['trees'+level]??=look('trees',level),'Keskmised puud')
+  }
+  const q={level,x:s.x,z:s.z,y:s.y,half,meshes,map,ink,there:false,drawn:0}
+  // Each is drawn once, with no pixel of its own yet, and so is on the card.
+  for(const o of meshes){o.userData.anyway=true;o.onAfterRender=()=>{delete o.userData.anyway;o.onAfterRender=()=>{};q.there=meshes.every(m=>!m.userData.anyway)}}
+  return q
+}
+function drop(key){
+  const f=files.get(key);if(!f)return
+  f.stop.abort();files.delete(key)
+  for(const s of f.squares||[]){
+    const k=keyOf(f.level,s),q=squares.get(k);if(!q)continue
+    squares.delete(k)
+    for(const o of q.meshes){
+      scene.remove(o)
+      // The crown's own corners are all the squares'.
+      const g=o.geometry;if(g.isInstancedBufferGeometry){g.deleteAttribute('position');g.deleteAttribute('normal');g.index=null}
+      g.dispose()
+    }
+    q.map.dispose();q.ink.userData.picture.value=null;(inks[f.level]??=[]).push(q.ink)
+  }
+}
+const keyOf=(level,s)=>{const n=LEVELS[level].tiles*TILE;return level+'/'+Math.floor((s.x+TILE/2)/n)+'_'+Math.floor((s.z+TILE/2)/n)}
+const ready=(level,a,b)=>!!squares.get(level+'/'+a+'_'+b)?.there
+function clear(){for(const key of [...files.keys()])drop(key);stands.fill(0);goal.fill(0);if(shares.value)shares.value.needsUpdate=true}
+
+// After the skyline (506), before the picture.
+if(middleOn)onFrame(507,()=>{
+  const now=performance.now(),dt=Math.min(.1,(now-last)/1000),c=camera.position,city=!!town&&p?.room==='city'&&!w?.game;last=now
+  if(!shares.value){const t=shares.value=new T.DataTexture(stands,SHARES,SHARES,T.RGFormat,T.FloatType);t.wrapS=t.wrapT=T.RepeatWrapping;t.needsUpdate=true}
+  if(city&&!asked)begin()
+  if(!city||!index||!atlas()){for(const q of squares.values())for(const o of q.meshes)o.visible=false;full.wanted=true;return}
+  const [vx,vz]=moving(c.x,c.z,now)
+  if(rise&&now-rise.at>50){speed.y+=((c.y-rise.y)/(now-rise.at)*1000-speed.y)*Math.min(1,(now-rise.at)/300);rise={y:c.y,at:now}}else rise??={y:c.y,at:now}
+  speed.x=vx;speed.z=vz
+  const under=squares.get('0/'+cellOf(c.x)+'_'+cellOf(c.z))
+  if(town.current(c.x,c.z)?.built)up=c.y-town.height(c.x,c.z);else if(under)up=c.y-under.y
+  at={x:c.x,z:c.z,up:Math.max(0,up)};on=awake(up,Math.hypot(vx,vz),on)
+  const quality=G.quality||0
+  if(now-looked>200){ // which squares are wanted: five times a second
+    looked=now
+    if(on)for(const [level,a,b] of wanted(at,speed,quality,has)){
+      if(count>=ATONCE)break
+      const f=files.get(nameOf(level,a,b));if(!f)load(level,a,b);else if(f.failed&&now-f.failed>15000)files.delete(nameOf(level,a,b))
+    }
+    for(const [key,f] of files)if(!on&&now-(f.seen??=now)>20000||spare(at,speed,quality,f.level,f.a,f.b))drop(key);else if(on)f.seen=now
+  }
+  // One square a frame is made of what has come.
+  make:for(const f of files.values())for(const s of f.squares||[]){const k=keyOf(f.level,s);if(!squares.has(k)){squares.set(k,put(f.level,s));break make}}
+  aims(at,quality,on?ready:()=>false,goal)
+  if(fade(stands,goal,dt))shares.value.needsUpdate=true
+  let room=1 // a frame, of the new ones
+  const order=[]
+  for(const q of squares.values()){
+    let share=0
+    const a0=cellOf(q.x-q.half+1),b0=cellOf(q.z-q.half+1),n=LEVELS[q.level].tiles/LEVELS[0].tiles
+    for(let b=b0;b<b0+n;b++)for(let a=a0;a<a0+n;a++){const k=slot(a,b);share=Math.max(share,q.level?stands[k+1]-stands[k]:stands[k])}
+    const show=share>0||!q.there&&room-->0
+    for(const o of q.meshes)o.visible=show
+    if(show)order.push(q)
+  }
+  // The ground first, then the houses, the farthest square first: far off a step of the depth is some metres.
+  order.sort((p,q)=>Math.hypot(q.x-c.x,q.z-c.z)-Math.hypot(p.x-c.x,p.z-c.z)).forEach((q,k)=>q.meshes.forEach((o,part)=>{o.renderOrder=part?-1000+k:-2000+k}))
+  // With the middle level under one the full tiles can be left out where they would only be behind (city.js).
+  full.wanted=!on||!under?.there||fullWanted(up,speed,full.wanted)
+})
+if(middleOn)onSetup(()=>renderer.domElement.addEventListener('webglcontextrestored',clear))
+testApi({middle:{get on(){return on},get up(){return up},get speed(){return speed},files,squares,sent,stands,get index(){return index},clear,
+  get pending(){return count+[...files.values()].reduce((n,f)=>n+(f.squares||[]).filter(s=>!squares.get(keyOf(f.level,s))?.there).length,0)},
+  get drawn(){const out={draws:0,triangles:0};for(const q of squares.values())for(const o of q.meshes)if(o.visible){out.draws++;out.triangles+=o.geometry.index.count/3*(o.geometry.instanceCount<1e9?o.geometry.instanceCount:1)}return out}}})

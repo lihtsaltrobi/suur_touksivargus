@@ -80,3 +80,5 @@ export function velocity(){
     return [vx,vz]
   }
 }
+// B2154: whether the full tiles are wanted at all: not high up and fast, where the middle level (middle.js) is the same picture.
+export const full={wanted:true}

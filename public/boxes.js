@@ -63,6 +63,7 @@ function beside(b,m,planes,eye,margin,many){
 const one=new Float64Array(16)
 export function boxOutside(o,planes,eye=null){
   if(!stats.on||!o.isMesh||o.isSkinnedMesh||o.isBatchedMesh||o.material.isShaderMaterial)return false
+  if(o.userData.anyway)return false // B2154: drawn wherever it is, so that it goes to the card now and not when one turns round (middle.js)
   const {facadeKit,reach}=o.userData,margin=MARGIN+(reach||0) // (the houses' parts are pushed out of their boxes: facade-kits.js)
   if(facadeKit&&!(reach>=0))return false
   const b=shapeOf(o.geometry)

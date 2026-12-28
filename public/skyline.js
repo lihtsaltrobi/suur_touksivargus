@@ -20,17 +20,20 @@ import {noise,dither} from './fade-art.js'
 import {unpackFar,farOrder,FAR_TOWN} from './oldtown-far-rules.js'
 import {inOldTown} from './oldtown-rules.js'
 import {begin} from './build-steps.js'
+import {middleOn,shares} from './middle-switch.js'
+import {sharesGLSL} from './middle-rules.js'
 import {decode,picking,standingUp,budget,ownHouse,panes,RED,GLASS,GLASS_SHARE,ROCK,REPICK,palette,COLOUR,RED_ROOF,OLD,BLIND,glsl,zone,turn,viewOf,SQUEEZE,BLUE,BLUE_OVER,HAZE,WINDOW,windowDensity,standingTiles,MASK,ALOFT,SEAM,seam,FINE,fineGround,NEAREST,groundIndex,COVER} from './skyline-rules.js'
 
 const F=v=>(+v).toFixed(4)
-const uniforms={skyNight:{value:0},skySnow:cover.snow,skyOrigin:{value:new T.Vector2()},skyRowsA:{value:new T.Vector4()},skyRowsB:{value:new T.Vector4()},skySeam:{value:new T.Vector2()},skyZone:{value:new T.Vector2(1e4,2e4)},skyFrom:{value:new T.Vector4()},skyTo:{value:new T.Vector4()},skyTurn:{value:1},fadeFrame:dither,skyGround:{value:budget(0).ground},waves,waterState,time:tide}
+export const uniforms={skyNight:{value:0},skySnow:cover.snow,skyOrigin:{value:new T.Vector2()},skyRowsA:{value:new T.Vector4()},skyRowsB:{value:new T.Vector4()},skySeam:{value:new T.Vector2()},skyZone:{value:new T.Vector2(1e4,2e4)},skyFrom:{value:new T.Vector4()},skyTo:{value:new T.Vector4()},skyTurn:{value:1},fadeFrame:dither,skyGround:{value:budget(0).ground},waves,waterState,time:tide}
 // kind: 'boxes' (with windows), 'points', 'ground' (vertex colours) or 'town' (the old town's houses: vertex colours and windows).
 function look(kind){
   const real=kind==='town',win=kind==='boxes'||real,flat=kind==='ground'
   const m=new T.MeshLambertMaterial({color:0xffffff,vertexColors:flat||real,side:win&&!real?T.DoubleSide:T.FrontSide})
   m.defines={...(win?{SKY_WINDOWS:''}:{}),...(real?{SKY_TOWN:''}:{}),...(flat?{SKY_GROUND:''}:{}),...(kind==='points'?{SKY_POINTS:''}:{})}
+  const middle=middleOn&&!real // B2154: gives way where the middle level stands
   m.onBeforeCompile=s=>{
-    Object.assign(s.uniforms,uniforms)
+    Object.assign(s.uniforms,uniforms,middle?{midShares:shares}:{})
     s.vertexShader=s.vertexShader.replace('#include <common>',`#include <common>
 uniform float fogFar;uniform vec2 skySeam;
 #ifdef SKY_TOWN
@@ -105,8 +108,8 @@ ${panes}
 uniform sampler2D waves;uniform vec4 waterState;uniform float time;
 #endif
 varying vec2 vSkyAt;varying float vSkyTaken;
-${glsl}`).replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
-	// In the built tiles the real houses and ground stand till the fog takes them; there these take over: the ground pixel
+${glsl}${middle?sharesGLSL:''}`).replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
+${middle?`	if(${noise()}<midShare(vSkyAt).${kind==='points'?'x':'y'})discard;\n`:''}	// In the built tiles the real houses and ground stand till the fog takes them; there these take over: the ground pixel
 	// by pixel, a box as a whole, but not where it is too near to be drawn before its house (skySqueeze). B1879: where no
 	// tile stands yet they are all there is, and stay.
 #ifdef SKY_GROUND
@@ -180,7 +183,7 @@ ${glsl}`).replace('#include <clipping_planes_fragment>',`#include <clipping_plan
 	}
 #endif`)
   }
-  m.customProgramCacheKey=()=>'b2006-skyline-'+kind
+  m.customProgramCacheKey=()=>'b2006-skyline-'+kind+(middle?'-middle':'')
   return m
 }
 // A unit box standing on its base, without the bottom; an eight-sided point on its base, open below.

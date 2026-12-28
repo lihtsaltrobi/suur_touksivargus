@@ -1,6 +1,6 @@
 import {camera,scene,G} from './game.js'
 import {exotics} from './car-mix-rules.js' // B1884
-import {previewTiles,leadPoint,velocity,airborne,passed,sky} from './tile-ahead.js'
+import {previewTiles,leadPoint,velocity,airborne,passed,sky,full} from './tile-ahead.js'
 import {streamTile} from './tile-stream.js'
 import {bay,tide,swims,waterLevel,knownShore,seaOf,adoptShore} from './sea.js'
 import {smoothWays} from './smooth-rules.js'
@@ -766,7 +766,7 @@ export function city(root,plugins,warm=()=>()=>true){
           t.controller.abort();t.g&&leave(t.g);t.dynamic&&leave(t.dynamic);tiles.delete(key);t.doorSources=t.seamSources=null;changes++;walls.raise(t) // B1982: else a tile that somebody remembers keeps its neighbours
         }
       }
-      for(let n=li===i&&lj===j?9:0;n<18;n++){ // the nine round the player's, then (or only) those round the one ahead
+      for(let n=!full.wanted?18:li===i&&lj===j?9:0;n<18;n++){ // the nine round the player's, then (or only) those round the one ahead
         const a=(n<9?i:li)+NINE[n%9*2],b=(n<9?j:lj)+NINE[n%9*2+1]
         if(!tiles.has(tileKey(a,b))&&!(air&&passed({x:a*300,z:b*300},x,z,vx,vz,sky.behind)))load(a,b,initial)
       }

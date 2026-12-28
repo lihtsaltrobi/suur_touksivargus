@@ -8,6 +8,7 @@ import {inside,dropped} from './city.js'
 import {pinned,cityEpoch} from './clock.js'
 import {wind} from './grove.js'
 import {active as cutting,stop as cut} from './cutscene.js'
+import {full} from './tile-ahead.js' // B2154: none are wanted high up and fast
 import {exposed} from './exposure.js'
 import {now} from './season.js'
 import {deck,terrain} from './streets.js'
@@ -455,7 +456,7 @@ onFrame(99,()=>{if(freezer.on&&cutting())cut('debug') // a story scene would tak
   for(const t of town.tiles.values())for(const car of t.cars)car.entering=false
   town.rush(true)}) // tiles build 40 ms a frame, as behind the loading screen
 // Nothing is drawn until the tiles round the camera are built, like behind the loading screen (loading.js): faster.
-onFrame(102,()=>{if(freezer.on&&!ready())G.stop=Math.max(G.stop||0,performance.now()+1)})
+onFrame(102,()=>{if(freezer.on&&full.wanted&&!ready())G.stop=Math.max(G.stop||0,performance.now()+1)})
 onFrame(313,()=>{if(freezer.on&&G.wind!=null)wind.power.value=G.wind}) // the gusts' strength without the easing
 // The eye (exposure.js) is used to the view at once: with the step near nothing it kept to the first, half-drawn dark
 // frame it metered, and pictures by day came out up to 35 % too bright.
