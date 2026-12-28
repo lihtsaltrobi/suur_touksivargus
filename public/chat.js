@@ -6,14 +6,18 @@
 import {sign,dispose} from './art.js'
 import {preview} from './phone.js'
 import {say} from './face-art.js'
+import {writing} from './pad-write.js'
+import {B,mark} from './pad-buttons.js'
+import {pad} from './rumble.js'
 import {G,onKey,onFrame,onUi,onSetup,testApi,net,w,seldom} from './game.js'
 
+const usual='Kirjuta · Enter saadab · Esc sulgeb'
 const keep=15000,shown=8,said=6000
 let box,log,form,input,button,lines=[],drawn=''
 const bubbles=new Map() // player id → {text,until,mesh}
 
 const opened=()=>!form.hidden
-function open(){
+function open(){input.placeholder=pad.on?'Kirjuta · '+mark(B.options,pad.xbox)+' saadab · '+mark(B.circle,pad.xbox)+' sulgeb':usual;
   if(opened())return
   G.keys.clear() // a key held while opening would keep walking
   form.hidden=false;box.classList.add('open');input.focus();draw()
@@ -67,7 +71,7 @@ onSetup(()=>{
   log=document.createElement('ol');log.hidden=true;log.setAttribute('aria-live','polite')
   form=document.createElement('form');form.hidden=true
   input=document.createElement('input')
-  Object.assign(input,{maxLength:200,autocomplete:'off',enterKeyHint:'send',placeholder:'Kirjuta · Enter saadab · Esc sulgeb'})
+  Object.assign(input,{maxLength:200,autocomplete:'off',enterKeyHint:'send',placeholder:usual})
   input.setAttribute('aria-label','Vestlus')
   form.append(input);box.append(log,form)
   button=document.createElement('button');button.id='chatButton';button.textContent='💬';button.setAttribute('aria-label','Vestlus')
@@ -80,7 +84,7 @@ onSetup(()=>{
     if(text){if(net.online)net.send(/^\/j(\s|$)/i.test(text)?{crew:{say:text.slice(2).trim()}}:{chat:text});else w.toast('Ühendus puudub')}
     input.value='';close()
   }
-  input.onblur=close // a click back into the game ends typing
+  input.onblur=()=>{if(!writing())close()} // a click back into the game ends typing; B2140: not the controller's letters
   button.onpointerdown=e=>e.preventDefault() // keeps the focus, so a tap does not close and reopen
   button.onclick=()=>opened()?close():open()
   net.onChat=hear

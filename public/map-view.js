@@ -15,6 +15,7 @@ import {straight,distanceText as metres,farText} from './distance-rules.js'
 import {badge} from './trip.js'
 import {guides,seen} from './map-guides.js'
 import {pad as connected} from './rumble.js'
+import {B,mark} from './pad-buttons.js'
 import {scaled,fromCentre,panStep,wheelShift,legendRow,northBadge} from './map-rules.js'
 import {autoZoom,scaleFor,photoScale,picture,nextScale,due,spare as spareMetres,roadBlocks} from './minimap-zoom-rules.js'
 const $=id=>document.getElementById(id)
@@ -647,7 +648,7 @@ export function mapView(w,city,plugins,toast){
     draw($('mini'),false)
     if(atlas.open){
       draw($('big'),true);w.trip?.panel()
-      const pad=document.body.classList.contains('padmenu'),x=connected.xbox,keys=!aim?'':pad?(x?'Y':'△')+' paneb punkti ristile · '+(x?'RB':'R1')+' lisab järgmise · parem pulk liigutab · '+(x?'LT ja RT':'L2 ja R2')+' suumivad':'Enter paneb punkti ristile · L lisab järgmise · nooled liigutavad'
+      const pad=document.body.classList.contains('padmenu'),x=connected.xbox,keys=pad?mark(B.triangle,x)+' paneb punkti ristile · '+mark(B.r1,x)+' lisab järgmise · parem pulk liigutab · '+mark(B.l2,x)+' ja '+mark(B.r2,x)+' suumivad':!aim?'':'Enter paneb punkti ristile · L lisab järgmise · nooled liigutavad'
       if($('mapKeys').textContent!==keys){$('mapKeys').textContent=keys;$('mapKeys').hidden=!keys}
       const cab=w.taxi,away=cab?.pin&&straight(cab.pin,center())
       $('taxi').lastChild.textContent=cab?.phase?' Cancel taxi':' Order taxi'

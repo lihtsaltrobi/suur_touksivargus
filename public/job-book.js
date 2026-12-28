@@ -4,6 +4,7 @@
 // job-list.js, the rules in job-registry.js; the book pays nothing itself. The list is worked out only while the app is
 // open, the step twice a second while something is on.
 import {follow} from './mission-starts.js'
+import {offer as padRow} from './pad-extras.js'
 import {mount,card,row,facts,button,actions,note,heading,list,empty} from './phone-ui.js'
 import {job,jobs,track,tracker,rows,placeOf,payOf,rumour,discovered,first,plain,lead,gap,fresh,revive} from './job-registry.js'
 import './job-list.js'
@@ -167,6 +168,8 @@ onSetup(()=>{
   line.innerHTML='<b></b><span></span><button type="button" hidden>Juhata mind</button><button type="button">✕</button>'
   const [,,go,off]=line.children
   go.onclick=e=>{e.currentTarget.blur();if(offer)pick(offer.id)}
+  padRow('',()=>offer&&!line.hidden&&'Juhata: '+line.children[1].textContent.split(' · ')[0],()=>offer&&pick(offer.id))
+  padRow('',()=>!line.hidden&&(on?'Lõpeta töö':'Peida tööpakkumine'),()=>on?cancel():closeOffer())
   off.onclick=e=>{e.currentTarget.blur();on?cancel():closeOffer()}
   document.getElementById('tasks').append(line)
   ;({box}=mount('jobs','Tööotsad'))

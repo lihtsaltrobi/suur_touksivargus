@@ -173,7 +173,7 @@ export function move(dt){
   const shut=ui.still&&!phoneApp?.walks // B1799: with the phone in the hand one goes on walking (phone-view.js); B1967: while asked something too
   const key=k=>!shut&&keys.has(k)?1:0
   // The touch stick is analog: a light push walks slower, the rim sprints.
-  const stick=!ui.still&&pad.on
+  const stick=!shut&&pad.on // B2140: the controller's stick too, with the phone in the hand
   const axis=(a,b)=>{
     if(shut)return 0
     return w.game||copter.flying?key(a)-key(b):keys.axis(a,b,p.ride)

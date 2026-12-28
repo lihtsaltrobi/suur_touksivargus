@@ -3,12 +3,13 @@
 // has room, so squares around --at are tried in turn. The server must run with DEBUG=1.
 //   node dev/favours-check.mjs --url http://127.0.0.1:8252 [--only phone,push] [--at 488,1300] [--shots dir] [--time 13:00] [--weather clear] [--phone] [--pad] [--two]
 // --phone: a phone's screen, touch: E and the talk are tapped there, the walking stays on keys. --two: two players in one street.
+// --lost (B2140): the server's answer to „Võta telefon“ does not come; E (X) is pressed 20 times in 6 s and what the screen says is told.
 // --pad (B2138): a made-up Xbox controller instead: X, the D-pad and the left stick, no key at all. Prints a line for each.
 import {parseArgs} from 'node:util'
 import {mkdirSync} from 'node:fs'
 import {launch,open} from './shots.mjs'
 
-const {values:o}=parseArgs({options:{url:{type:'string'},only:{type:'string'},at:{type:'string',default:'488,1300'},shots:{type:'string'},time:{type:'string',default:'13:00'},weather:{type:'string',default:'clear'},season:{type:'string',default:'summer'},phone:{type:'boolean'},two:{type:'boolean'},pad:{type:'boolean'},size:{type:'string',default:'960x600'}}})
+const {values:o}=parseArgs({options:{url:{type:'string'},only:{type:'string'},at:{type:'string',default:'488,1300'},shots:{type:'string'},time:{type:'string',default:'13:00'},weather:{type:'string',default:'clear'},season:{type:'string',default:'summer'},phone:{type:'boolean'},two:{type:'boolean'},lost:{type:'boolean'},pad:{type:'boolean'},size:{type:'string',default:'960x600'}}})
 const [X,Z]=o.at.split(',').map(Number),sleep=ms=>new Promise(r=>setTimeout(r,ms)),errors=[]
 if(o.shots)mkdirSync(o.shots,{recursive:true})
 const {browser}=await launch()
@@ -82,9 +83,18 @@ const until=async(ok,seconds,what,each)=>{const t0=Date.now();while(Date.now()-t
 const label=(re,seconds=8)=>until(s=>re.test(s.label),seconds,'E '+re)
 const at=c=>`test.favours.own?.${c}`
 
+// What the player sees while the answer to a step is lost: the hint and the toast, whenever they change.
+async function lost(){
+  await page.evaluate(()=>{const s=g.net.send;window.keep=s;g.net.send=m=>m.favour?.o==='step'?undefined:s.call(g.net,m)
+    window.said=[];const t0=performance.now();let was='';window.watch=setInterval(()=>{const q=document.querySelector('#prompt'),t=document.querySelector('#toast'),now=(q.classList.contains('gone')?'':q.innerText.replace(/\s+/g,' '))+' | '+(t.hidden?'':t.innerText);if(now!==was){was=now;said.push(((performance.now()-t0)/1000).toFixed(1)+' s: '+now)}},50)})
+  for(let i=0;i<20;i++){await E();await sleep(120)}
+  console.log('     20 presses, no answer:\n       '+(await page.evaluate(()=>said)).join('\n       '));await picture('lost')
+  await page.evaluate(()=>{clearInterval(watch);g.net.send=keep});await sleep(5500)
+}
+
 const play={
   async phone(){
-    await go(at('spots[0]'),1.6);await label(/Võta telefon/);await picture('phone');await E();await pick('Ma olen aus');await go(at('at'),2);await label(/Anna telefon/);await E()
+    await go(at('spots[0]'),1.6);await label(/Võta telefon/);await picture('phone');if(o.lost)await lost();await E();await pick('Ma olen aus');await go(at('at'),2);await label(/Anna telefon/);await E()
   },
   async push(){
     await go('test.favours.own&&(c=>({x:c.home.x-c.u.x*3,z:c.home.z-c.u.z*3}))(test.favours.own)',.6)

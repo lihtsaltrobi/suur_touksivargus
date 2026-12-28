@@ -6,6 +6,8 @@
 //        [--skip]     everybody skips the shared scenes (B2013); else they are watched to the end, and it is said how far apart the pages are
 //        [--every 6]  a picture of the first page every so many seconds (B2014)
 //        [--renderer webgpu|webgl]
+//        [--pad]      the first page plays with a made-up Xbox controller (B2140): the stick walks, X does what the hint says, the
+//                     D-pad and X answer; only the head is turned for it, and rides are moved as before
 // PACE=4.7: how fast they go on foot, m/s (7 unless said).
 // B2012: it also says how far apart the pages draw the same characters, how often one of them stood inside something solid that
 // only the pages know (G.walls), and where: such a thing belongs in the mission's `solid`.
@@ -20,7 +22,8 @@ import {archiveBlocks,archiveWays,bundledWater,data} from '../server/geo.mjs'
 import {client} from './mission-client.mjs'
 import {missionOf} from '../public/missions.js'
 import {cpOf,bandOf} from '../public/mission-rules.js'
-const {values:o}=parseArgs({options:{url:{type:'string'},mission:{type:'string',default:'proov'},players:{type:'string',default:'1'},pages:{type:'string',default:'1'},phone:{type:'boolean'},shots:{type:'string'},story:{type:'boolean'},step:{type:'string'},every:{type:'string'},skip:{type:'boolean'},renderer:{type:'string',default:'webgl'}}})
+import {plug,hand} from './pad-hand.mjs'
+const {values:o}=parseArgs({options:{url:{type:'string'},mission:{type:'string',default:'proov'},players:{type:'string',default:'1'},pages:{type:'string',default:'1'},pad:{type:'boolean'},phone:{type:'boolean'},shots:{type:'string'},story:{type:'boolean'},step:{type:'string'},every:{type:'string'},skip:{type:'boolean'},renderer:{type:'string',default:'webgl'}}})
 const sleep=ms=>new Promise(r=>setTimeout(r,ms)),tag=Date.now().toString(36).slice(-3),def=missionOf(o.mission),n=+o.players,real=Math.min(n,3,+o.pages)
 if(!def)throw Error('no mission '+o.mission)
 // The same ground the server has, for the way of the ones who play.
@@ -36,9 +39,10 @@ const picture=async(name,...who)=>{if(o.shots)for(const q of who){await q.page.b
 async function page(i){
   const name=names[i]+tag,small=!!o.phone&&!i,wrap={newPage:async a=>(await browser.newContext(small?{...a,hasTouch:true,isMobile:true}:a)).newPage()}
   const {page}=await open(wrap,o.url,{size:small?[390,844]:[1200,760],season:'summer',time:'13:00',weather:'clear','no-freeze':true,hud:true,renderer:o.renderer},name)
-  const me={name,page,small,bot:false}
+  const me={name,page,small,bot:false},pad=me.pad=o.pad&&!i?hand(page):null
+  if(pad){await page.evaluate(plug);await pad.press('LB',200,300)} // the browser tells of a controller at its first press, which does nothing else
   page.on('console',m=>{if(m.type()==='error'&&!/404|Failed to load/.test(m.text()))errors.push(name+': '+m.text().slice(0,300))});page.on('pageerror',e=>errors.push(name+': '+(e.stack||e.message).split('\n').slice(0,6).join(' | ')))
-  me.setup=()=>page.evaluate(async ([name,PACE])=>{
+  me.setup=()=>page.evaluate(async ([name,PACE,padded])=>{
     window.g=await import('./game.js');const c=await import('./cutscene.js')
     setInterval(()=>{if(c.active()&&!g.G.filming)c.stop('shots');g.p.input=g.net.now();g.p.name=name},300)
     // Walks to window.goal in a straight line, as fast as one runs.
@@ -47,14 +51,24 @@ async function page(i){
     setInterval(()=>{
       const t=performance.now(),dt=Math.min(.3,(t-last)/1000),q=window.goal;last=t
       if(!q||g.down()||g.ui.modal&&!document.body.classList.contains('asking'))return
-      const x=q.x-g.p.x,z=q.z-g.p.z,l=Math.hypot(x,z);if(l<=q.near)return
+      const x=q.x-g.p.x,z=q.z-g.p.z,l=Math.hypot(x,z)
+      if(padded&&!q.ride){ // the stick, as far as it is to go; a wall in the way is gone round by a step aside
+        const far=l>q.near;g.p.a+=Math.atan2(Math.sin(Math.atan2(-x,-z)-g.p.a),Math.cos(Math.atan2(-x,-z)-g.p.a))*.4
+        const been=window.been??={t,x:g.p.x,z:g.p.z,side:0};if(t-been.t>700){been.side=far&&Math.hypot(g.p.x-been.x,g.p.z-been.z)<.4?(been.side>0?-1:1):0;Object.assign(been,{t,x:g.p.x,z:g.p.z})}
+        __pad.axes[0]=far?been.side*.8:0;__pad.axes[1]=far?q.slow||l<3?-.6:been.side?-.5:-1:0;return
+      }
+      if(padded)__pad.axes[0]=__pad.axes[1]=0
+      if(l<=q.near)return
       const go=q.ride?q.speed||14:PACE*(q.slow||1);g.p.ride=q.ride===true?'Car':q.ride||'';g.p.speed=q.ride?go:0;const k=Math.min(1,go*dt/l);g.p.x+=x*k;g.p.z+=z*k;g.p.a=Math.atan2(-x,-z)
     },16)
-  },[name,+process.env.PACE||7])
+  },[name,+process.env.PACE||7,!!pad])
   await me.setup()
-  me.go=async q=>{await page.evaluate(([x,z])=>debug.teleport(x,z),[q.x,q.z]);await page.waitForFunction(()=>debug.ready()&&!debug.landing,null,{timeout:180000,polling:300});await sleep(500);await page.evaluate(([x,z,a])=>{g.stats.health=100;g.p.dead=0;if(Number.isFinite(a))g.p.a=a},[q.x,q.z,q.a])}
+  me.go=async q=>{await page.evaluate(([x,z])=>debug.teleport(x,z),[q.x,q.z]);await page.waitForFunction(()=>debug.ready()&&!debug.landing&&!test.loading.active,null,{timeout:180000,polling:300});await sleep(500);await page.evaluate(([x,z,a])=>{g.stats.health=100;g.p.dead=0;if(Number.isFinite(a))g.p.a=a},[q.x,q.z,q.a])}
   me.state=()=>page.evaluate(()=>({view:test.mission.view,end:test.mission.end,m:test.party.view?.m||0,stand:test.buswalk.stand,members:test.party.view?.members||[],asks:test.party.asks,x:g.p.x,z:g.p.z,dead:g.p.dead,hp:g.stats.health,now:g.net.now(),line:test.mission.line(),cast:[...test.mission.cast(),...test.mission.companions().map(c=>({...c,i:c.id}))],others:g.w.others.map(q=>[q.id,q.x,q.z]),id:g.net.id,cash:g.stats.money}))
-  me.press=()=>page.evaluate(()=>{g.G.promptAt=0;g.runPrompt();const t=g.G.action?.label;g.G.action?.fn();return t})
+  me.press=async()=>{
+    if(pad){const t=await me.offer();await pad.press('X',220,150);return t}
+    return page.evaluate(()=>{g.G.promptAt=0;g.runPrompt();const t=g.G.action?.label;g.G.action?.fn();return t})
+  }
   me.offer=()=>page.evaluate(()=>{g.G.promptAt=0;g.runPrompt();return g.G.action?.label})
   // One turn: where to go, and what the mission wants pressed, through E and the answers of the game.
   me.turn=async()=>{
@@ -66,7 +80,11 @@ async function page(i){
     await page.evaluate(q=>{window.goal=q},t.to?{...t.to,near:t.near||.5,ride:t.ride||false,speed:t.speed,slow:t.slow}:null)
     if(!t.act)return s
     if(t.act.do==='hit')await page.evaluate(a=>test.mission.hit(a.i,a.k),t.act)
-    else if(t.act.do==='choose')await page.evaluate(()=>document.querySelector('#askMenu:not([hidden]) li button')?.click())
+    else if(pad&&(t.act.do==='choose'||t.act.do==='say')){
+      const n=t.act.do==='say'?t.act.i:0;if(!await page.evaluate(()=>!!test.question.open))return s
+      await sleep(950);for(let k=0;k<9&&![n,undefined].includes((await page.evaluate(()=>test.question.open))?.on);k++)await pad.press('down',60,80)
+      await pad.press('X',80,200)
+    }else if(t.act.do==='choose')await page.evaluate(()=>document.querySelector('#askMenu:not([hidden]) li button')?.click())
     else if(t.act.do==='say')await page.evaluate(i=>{const l=document.querySelectorAll('#askMenu:not([hidden]) li button');l[i]?.click()},t.act.i)
     else await me.press()
     return s
@@ -142,7 +160,7 @@ try{
       const l=[];for(const end=Date.now()+4000;Date.now()<end&&l.length<60;){await new Promise(r=>requestAnimationFrame(r));if(test.cutscene.active&&test.cutscene.t>0)l.push(Date.now()-at-test.cutscene.t*1000)}
       l.sort((a,b)=>a-b);return l.length?Math.round(l[l.length>>1]):null
     },v.film.at)
-    if(o.skip){for(const q of bots)q.skips=true;await sleep(1500);for(const q of pages){await q.page.bringToFront();await q.page.keyboard.down('Space');await sleep(1000);await q.page.keyboard.up('Space')}}
+    if(o.skip){for(const q of bots)q.skips=true;await sleep(1500);for(const q of pages){await q.page.bringToFront();if(q.pad)await q.pad.press('A',1200);else{await q.page.keyboard.down('Space');await sleep(1000);await q.page.keyboard.up('Space')}}}
     else if(pages.length){
       const l=await Promise.all(pages.map(ms));console.log('     scene '+id+', '+((v.film.end-v.film.at)/1000).toFixed(1)+' s; the pages are off the clock by '+l.join(', ')+' ms')
       say(l.every(t=>t!==null)&&Math.max(...l)-Math.min(...l)<=150,'they see the same moment, '+(Math.max(...l)-Math.min(...l))+' ms apart');await picture('stseen',...pages)

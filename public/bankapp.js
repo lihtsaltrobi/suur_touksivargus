@@ -33,7 +33,7 @@ const feeText=(flat,share)=>[flat&&euro(flat),share&&pct(share)].filter(Boolean)
 const entries=(a,n)=>(a.log||[]).slice().reverse().slice(0,n).map(e=>row({lead:e.n<0?'out':'in',title:words[e.k]||e.k,sub:when(e.t),value:el('b',e.n<0?'':'ph-good',(e.n<0?'−':'+')+euro(Math.abs(e.n)))}))
 
 function none(){
-  return [empty('bankapp','Sul pole veel pangakontot','Ava konto sularahaautomaadis (E automaadi ees; lähima leiab suurelt kaardilt). Kontol olev raha jääb alles ka siis, kui sind röövitakse või nokauti lüüakse, ja teenib intressi ka siis, kui sa midagi ei tee.'),
+  return [empty('bankapp','Sul pole veel pangakontot','Ava konto sularahaautomaadis (lähima leiab suurelt kaardilt). Kontol olev raha jääb alles ka siis, kui sind röövitakse või nokauti lüüakse, ja teenib intressi ka siis, kui sa midagi ei tee.'),
     heading('Pangad','intress tunnis'),list(...banks.map(o=>row({lead:'bankapp',title:o.name,sub:o.where+' · korraga välja '+(o.limit>=1e9?'piiranguta':'kuni '+euro(o.limit)),value:pct(o.rate)}))),note('Intress kuni '+euro(cap)+' pealt.')]
 }
 function account(a,b,now){

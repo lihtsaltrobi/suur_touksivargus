@@ -1,5 +1,6 @@
 // B1011: the errand for the two men on the platforms of Balti jaam and their song. Rules: station-anthem-rules.js; the
 // men themselves are drawn by balta.js, which asks sung() how far they are.
+import {quits} from './pad-extras.js'
 import {speakerSpots} from './balta.js'
 import {shops} from './shop-rules.js'
 import {notes} from './flag-rules.js'
@@ -68,6 +69,7 @@ onFrame(342,()=>{
     if(bus&&when>-.06)for(const v of voices(n))play(bus,bus.gain,'choir',v.n,Math.max(0,when)+v.late,n.length,v.level)
   }
 })
+quits(()=>step&&street()?'Jaama laulumehed':'')
 onKey(50.6,e=>{if(e.code==='KeyX'&&step&&street()){drop('Mehed jäävad suitsuta');return true}})
 onEvent(196,e=>{const at=heardAt(e,net.now());if(at!=null&&ready(age()))sing(at)})
 testApi({stationAnthem:{men,door,get step(){return step},get age(){return age()},get level(){return bus?.gain.gain.value??0},sing:()=>sing(net.now())}})

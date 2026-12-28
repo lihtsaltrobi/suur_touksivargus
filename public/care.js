@@ -4,6 +4,7 @@
 // B1922: the same residents for every player near by. Each 100 m square of the streets has one for five minutes at a time,
 // or nobody, by the shared clock and the square's seed; shared-people.js keeps who helps whom. One player helps, the others
 // see them walk along, ride on the back or stand up again after a fall, and are told that they are taken.
+import {offer} from './pad-extras.js'
 import {apart} from './turn-rules.js'
 import {sharer,work} from './picture-share.js'
 import {T,group,sign,orb,dispose} from './art.js'
@@ -133,6 +134,7 @@ onSetup(()=>{
   document.getElementById('tasks').append(line)
 })
 // Not while riding: U there buys turbo (rides.js).
+offer('KeyU',()=>own&&!w.game&&!p.ride&&'Loobu ülesandest')
 onKey(53,e=>e.code==='KeyU'&&!w.game&&!ui.modal&&!p.ride&&quit())
 // After the pickups, before rides, the office and street talk.
 onPrompt(76.7,()=>{ // B1797: before rides (80, 180), so E puts him down instead of getting in; a bus (busride.js 50, 60) puts him down below

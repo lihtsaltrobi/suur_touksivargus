@@ -32,7 +32,7 @@ test('a room says the pad\'s marks, words stay words',()=>{
 })
 test('Tegevused lists what has no button, once',()=>{
   const codes=s=>padRows(s).map(r=>r.code)
-  assert.deepEqual(codes({foot:false,ride:true}),['Comma','Enter','KeyP','KeyM'])
+  assert.deepEqual(codes({foot:false,ride:true}),['Comma','Enter','Backquote','KeyP','Equal','Minus','KeyM'])
   const foot=codes({foot:true,fists:true,drone:true,umbrella:'shut',listed:['KeyP']})
   for(const c of ['Digit9','Digit5','Digit6','Slash','KeyG','Period','Comma','Enter'])assert.ok(foot.includes(c),c)
   assert.ok(!foot.includes('KeyP'))

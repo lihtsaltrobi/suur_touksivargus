@@ -49,6 +49,10 @@ test('the hints name the buttons',()=>{
   for(const s of ['Mine A. H. Tammsaare teele','Liin T1 · Kopli','Ostsid C vitamiini','E'.repeat(3)])assert.equal(forStreet(s,'foot',x),s)
 })
 test('the controls window tells every situation, and nothing on it is empty',()=>{
-  assert.ok(guide.length>=7);for(const [n,rows] of guide){assert.ok(n);for(const [k,t] of rows)assert.ok(k&&!/undefined/.test(k)&&t,n)}
+  assert.ok(guide().length>=7);for(const [n,rows] of guide()){assert.ok(n);for(const [k,t] of rows)assert.ok(k&&!/undefined/.test(k)&&t,n)}
   assert.match(firstLine('drive',true),/^🎮 RT gaas · LT pidur · X väljub · Y vaade/);assert.equal(forStreet(firstLine('drive',true),'drive',{xbox:true}),firstLine('drive',true));assert.equal(firstLine('foot',true),'')
+})
+
+test('B2140: the courier line has no key in front with a controller',()=>{
+  assert.equal(forStreet('J · Mine paki järele · Industry62 · 1.3 km · €45','foot',{xbox:true}),'Mine paki järele · Industry62 · 1.3 km · €45')
 })

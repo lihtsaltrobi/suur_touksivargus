@@ -6,6 +6,7 @@ import {p,distance,w,ui,net,onSetup,onPrompt,onKey,testApi} from './game.js'
 import {releaseMouse} from './input.js'
 import {gate} from './employ.js'
 import {arcade} from './fps.js'
+import {layer} from './pad-extras.js'
 import {title} from './fps-rules.js'
 import {skoorike} from './skoorike.js'
 import {site} from './skoorike-rules.js'
@@ -28,6 +29,7 @@ onSetup(()=>{
 track('desk',{step:()=>distance(office)>=25?{i:0,at:office}:upstairs(p.y)&&desks.some(q=>distance(spot(q))<2)?{i:2,at:null}:{i:1,at:null}})
 // B1492: while Raudkoridor is on the screen it takes every key, before the bug report (5) and the phone (10),
 // so WASD and the city's letters stay out of the city.
+layer('retro',{walks:true,on:()=>!!retro?.on,el:()=>retro.menu,back:()=>retro.close(),turn:(x,y,dt)=>retro.turn(x*3*dt)})
 onKey(3,e=>retro?.key(e))
 // Before the wall spot (220), after the shopping errand (217).
 onPrompt(218,()=>work.prompt())

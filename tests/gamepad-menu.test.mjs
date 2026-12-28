@@ -28,6 +28,8 @@ test('B1614 a list goes line by line and round; a grid keeps to its row and colu
   // B2035: the rows of a phone tilted in the hand overlap a little.
   const tilted=[0,1,2].map(i=>({x:i*2,y:i*50,w:300,h:58}))
   assert.equal(nearest(tilted[0],tilted,'down'),1);assert.equal(nearest(tilted[2],tilted,'up'),1);assert.equal(nearest(tilted[2],tilted,'down'),0)
+  // B2140: a far slider in the same row before a near button of the row above; another row when there is none.
+  const rows=[{x:317,y:124,w:64,h:27},{x:391,y:93,w:79,h:27},{x:904,y:127,w:129,h:16}];assert.equal(nearest(rows[0],rows,'right'),2);assert.equal(nearest(rows[0],rows.slice(0,2),'right'),1)
   assert.equal(nearest(null,list,'down'),0);assert.equal(nearest(null,[],'down'),-1)
   const g=[];for(let r=0;r<3;r++)for(let c=0;c<3;c++)g.push({x:370+c*183,y:277+r*64,w:175,h:56})
   assert.equal(nearest(g[0],g,'right'),1);assert.equal(nearest(g[1],g,'down'),4);assert.equal(nearest(g[5],g,'left'),4)
@@ -38,7 +40,7 @@ test('B1614 the game: the window on top, its choices without the ×, the menu on
   const src=readFileSync(new URL('../public/gamepad.js',import.meta.url),'utf8')
   for(const s of ["open.filter(d=>d.matches(':modal'))","const shut='.close,[aria-label^=\"Sulge\"],#phoneBack,#phoneHome'",
     "if(d.id==='phone'){send('Escape','keydown');send('Escape','keyup');return}","if(d.dispatchEvent(new Event('cancel',{cancelable:true})))d.close()",
-    "const m=modal?none:sticks(mode","}else if(armed&&!modal&&!asked){","for(const i of [B.cross,B.square,B.circle])if(edge(i))menuPress(i)==='take'?take():back()"])
+    "const m=modal?walks?sticks('foot'","}):none:sticks(mode","}else if(armed&&!modal&&!asked){","for(const i of [B.cross,B.square,B.circle])if(edge(i))menuPress(i)==='take'?take():back()"])
     assert.ok(src.includes(s),s)
   assert.ok(readFileSync(new URL('../public/style.css',import.meta.url),'utf8').includes('body.padmenu :is(dialog[open],#join) :focus{outline:4px solid var(--gold)!important'))
 })

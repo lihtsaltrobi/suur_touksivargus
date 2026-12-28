@@ -189,7 +189,9 @@ export function phone(w){
     if(e.code==='Escape'){e.preventDefault();back();return true}
     if(typing(e.target)||e.ctrlKey||e.metaKey||e.altKey)return false
     if(e.code==='KeyO'){e.preventDefault();close();return true}
-    if(e.code==='KeyE'&&!e.repeat&&api.handy?.(true)){e.preventDefault();return true} // B2138
+    // B2138, B2140: what the yellow hint beside the phone says (actions.js handy)
+    const hint=e.code==='KeyE'&&!e.repeat&&api.handy?.(true)
+    if(hint){e.preventDefault();document.body.dispatchEvent(new KeyboardEvent('keydown',{code:hint,key:'',bubbles:true,cancelable:true}));return true}
     const to=app==='home'&&appAt(order(),e.code)
     if(to){e.preventDefault();use(to);if(to==='messages')select(current);return true}
     return false

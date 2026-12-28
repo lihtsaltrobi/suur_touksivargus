@@ -1,5 +1,6 @@
 // B1916: the welcome screen as a photo booth (join-booth.js). Who sees what, the parts of the figure you change by
 // clicking it, where they are on the body and on the screen, a random look and the licence's number. No DOM here.
+import {B,mark} from './pad-buttons.js'
 import {wear,cuts,dyes,tops,bottoms,shoes,shades,shapes,statures,masses,bodyDefaults,jewelFor} from './appearance.js'
 
 // The tools (dev/, tests/, tools/) open the page with ?test and fill in the plain form (join-tabs.js), as before.
@@ -84,10 +85,10 @@ export const padName=(roll=Math.random)=>'Tõuksija '+(1000+Math.floor(roll()*90
 // B1982: what a game controller's buttons do on the welcome screen, for the line at the bottom (keys) and on the buttons they
 // press (on, by selector). colours: the part picked has colours to choose from.
 export function padKeys(where,xbox,colours){
-  const [a,b,x,y,l,r,menu]=xbox?['A','B','X','Y','LB','RB','☰']:['✕','○','□','△','L1','R1','Options'],spin=['Parem pulk','keera']
-  if(where==='booth')return {keys:[['▲▼','vali koht'],['◀▶','muuda'],...(colours?[[l+' '+r,'värv']]:[]),spin,[y,'pikkus ja kaal']],on:{'.shelf .go':a,'.pair .second':x,'.pair .second+.second':menu}}
+  const [a,b,x,y,l,r,menu,view]=[B.cross,B.circle,B.square,B.triangle,B.l1,B.r1,B.options,B.create].map(i=>mark(i,xbox)),spin=['Parem pulk','keera']
+  if(where==='booth')return {keys:[['▲▼','vali koht'],['◀▶','muuda'],...(colours?[[l+' '+r,'värv']]:[]),spin,[y,'pikkus ja kaal'],[view,'mul on juba mängija']],on:{'.shelf .go':a,'.pair .second':x,'.pair .second+.second':menu}}
   if(where==='size')return {keys:[['▲▼','pikkus'],['◀▶','kaal'],spin,[y,'valmis']],on:{'.shelf .go':a,'.pair .second':x,'.pair .second+.second':menu}}
   if(where==='card')return {keys:[['▲▼','liigu'],[a,'vali'],[y,'kirjuta nimi'],[x,'juhuslik nimi'],[b,'tagasi']],on:{'.desk>.go':menu}}
-  if(where==='places')return {keys:[['◀▶','muuda kohta'],[a,'vali'],[b,'tagasi']],on:{}}
+  if(where==='places')return {keys:[['◀▶','muuda kohta'],[a,'vali'],['Parem pulk','liigutab kaarti'],[mark(B.l2,xbox)+' '+mark(B.r2,xbox),'suumib'],[y,'alusta ristilt'],[b,'tagasi']],on:{}}
   return {keys:[['▲▼','liigu'],[a,'vali'],spin],on:{}}
 }

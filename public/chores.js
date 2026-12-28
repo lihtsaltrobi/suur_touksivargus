@@ -2,6 +2,7 @@
 // tasks from the bundled tile layer (chores-rules.js), so both players find the same
 // task at the same spot. A post with a "!" marks the giver, E starts, X gives up.
 // Progress, pay and the cooldown are this player's own.
+import {quits} from './pad-extras.js'
 import {group,box,orb,cyl,sign,dispose} from './art.js'
 import {pickup} from './task-art.js'
 import {generate,begin,step,target,reward,status,kinds,reach,cooldown} from './chores-rules.js'
@@ -74,6 +75,7 @@ function finish(){
   done.set(run.task.id,G.elapsed+cooldown)
   stop(run.k.who+': Aitäh! · +€'+sum)
 }
+quits(()=>run&&!w.game?'Ülesanne: '+run.k.title:'')
 onKey(50.5,e=>{if(e.code==='KeyX'&&run&&!w.game){stop('Ülesanne jäi pooleli');return true}})
 // After care (77), before rides and the office.
 onPrompt(78,()=>{

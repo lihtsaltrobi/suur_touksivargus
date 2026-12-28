@@ -62,7 +62,7 @@ const ways={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]}
 // first). A box counts as that way when it lies past the focused box's edge (B2035: up to a quarter of the lower or narrower
 // of the two may overlap, as the rows of a list do on the phone tilted in the hand); the nearest wins, its middle's
 // distance plus three times the gap beside (0 when they overlap across), so a list goes to the next line and a grid
-// keeps to its row or column. With none that way, up and down go round to the far end (the furthest the other way,
+// keeps to its row or column. B2140: left and right take another row's only when their own has none, however far. With none that way, up and down go round to the far end (the furthest the other way,
 // nearest in line); left and right stay (-1).
 export function nearest(from,boxes,dir){
   if(!boxes.length)return -1
@@ -76,7 +76,7 @@ export function nearest(from,boxes,dir){
       gap:uy?Math.max(0,b.x-from.x-from.w,from.x-b.x-b.w):Math.max(0,b.y-from.y-from.h,from.y-b.y-b.h)}
   }
   let best=-1,score=Infinity
-  boxes.forEach((b,i)=>{if(!ahead(b))return;const m=measure(b),s=m.along+3*m.gap+.1*m.off;if(s<score){score=s;best=i}})
+  boxes.forEach((b,i)=>{if(!ahead(b))return;const m=measure(b),s=m.along+3*m.gap+.1*m.off+(ux&&(m.gap>0||m.off>Math.max(b.h,from.h)/2)?1e4:0);if(s<score){score=s;best=i}})
   if(best>=0||!uy)return best
   boxes.forEach((b,i)=>{if(!behind(b))return;const m=measure(b),s=m.along*1e4+m.gap*10+m.off*.1;if(s<score){score=s;best=i}})
   return best

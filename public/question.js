@@ -7,6 +7,8 @@ import {all as people,entryOf} from './folk.js'
 import {headingOf} from './facing.js'
 import {keepMouse,locked} from './pointer.js'
 import {speak} from './voice-rules.js'
+import {pad} from './rumble.js'
+import {B,mark as padMark} from './pad-buttons.js'
 import {G,p,w,ui,camera,canvas,outside,down,onFrame,onDrawn,onPrompt,onSetup,testApi,seldom} from './game.js'
 import {begin,press,step,leash,place,words,nameOf,named,formOf,most} from './question-rules.js'
 
@@ -21,6 +23,7 @@ menu.addEventListener('pointerdown',()=>{begun=true})
 const strayed=e=>e?.isTrusted&&e.detail>0&&!begun
 export const asking=()=>!!q
 const clock=()=>performance.now()
+const mark_=i=>padMark(i,pad.xbox) // B2140
 // Where the speaker is now: a figure, a place {x,y,z} (y: the height of the feet) or a function that gives one of them.
 function at(who){
   const o=typeof who==='function'?who():who
@@ -83,7 +86,7 @@ export function ask(title,text,answers,{who,tale=false,sudden=false,here:mine=fa
   says.replaceChildren(head,...long?[]:[line])
   const foot=document.createElement('small'),no=document.createElement('button')
   no.type='button';no.className='no';no.textContent='×';no.setAttribute('aria-label','Sulge');no.onclick=e=>{if(!strayed(e))shut()}
-  foot.textContent=(answers.length>1?'1–'+Math.min(9,answers.length):'1')+' või E vastab · X või kõnni eemale'
+  foot.textContent=pad.on?mark_(B.up)+' '+mark_(B.down)+' valib · '+mark_(B.cross)+' või '+mark_(B.square)+' vastab · '+mark_(B.circle)+' või kõnni eemale':(answers.length>1?'1–'+Math.min(9,answers.length):'1')+' või E vastab · X või kõnni eemale'
   const top=document.createElement('h3');top.textContent=title
   menu.replaceChildren(no,...tale?[top]:[],...long?[Object.assign(document.createElement('p'),{textContent:said})]:[],list,foot)
   menu.setAttribute('aria-label',title)

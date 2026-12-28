@@ -2,7 +2,8 @@
 // Shortcuts still follow the ordinary key hooks, including their eligibility checks.
 import {pad} from './rumble.js'
 import {padRows} from './pad-rules.js'
-import {G,w,p,stats,jobs,fares,help,copter,cab,down,runKey,onKey,onFrame,seldom} from './game.js'
+import {offers} from './pad-extras.js'
+import {G,w,p,stats,jobs,ui,phoneApp,touch,onSetup,fares,help,copter,cab,down,runKey,onKey,onFrame,seldom} from './game.js'
 import {releaseMouse} from './pointer.js'
 import {getOut} from './dismount.js'
 import {cabin} from './buswalk-rules.js'
@@ -55,7 +56,13 @@ function current(){
 // B1574: the general street list alone shows no hint on a phone either; it is ☰ → Tegevused there.
 // B1972: with food in hand E still does what is in front of one; a bite has its own key and ☰ → Tegevused.
 export const plain=rows=>rows.length===2&&rows[0].code==='local'&&rows[1].code==='KeyF'?rows.slice(0,1):rows
+// B2140: with the phone in the hand a hint beside it stands for what E (X) does then: a hint of the whole ride (getting out)
+// is no such thing, and while writing every letter is the phone's.
+const fields=new Set(['INPUT','TEXTAREA','SELECT'])
+const phoning=()=>!!phoneApp?.open&&!touch?.on
+const beside=()=>!briefHint()&&!fields.has(document.activeElement?.tagName)
 export function actionHint(){
+  if(phoning()&&!beside())return null
   const rows=plain(current())
   if(!G.action&&!riding()&&rows.length>1&&!jobs.action&&!stats.snack)return null
   if(rows.length>1)return ['E',G.passenger?'Sõiduvalikud':p.ride?'Sõiduki tegevused':'Tegevused']
@@ -64,17 +71,37 @@ export function actionHint(){
 }
 // B1759: a hint that stands there for the whole ride: getting out, or a passenger's choices.
 export const briefHint=()=>!!G.action?.brief||!!riding()&&!G.action?.sole
+// B2140: the street's general list alone, with no hint on the screen: □ (X) of a controller leaves it to ☰ and the wheel.
+export const bare=()=>!w.game&&!actionHint()&&current().length>1
+// B2140, one rule for every yellow hint beside the open phone: its key does it and the phone goes away. Gives the key to
+// press, or false when nothing is offered: then the key is the phone's. The keyboard has only E here, the pad's □ is any.
+function handy(gesture){
+  const hint=phoning()?actionHint():null,key=hint?.[0]
+  if(!hint||!/^[A-Z]$/.test(key)||key==='F'||gesture&&key!=='E')return false
+  phoneApp.close(gesture);return 'Key'+key
+}
+onSetup(()=>{if(phoneApp)phoneApp.handy=handy})
+let talking=false // B2140: the voice, turned on from the list, until it is turned off there
+const press=(type,code)=>document.body.dispatchEvent(new KeyboardEvent(type,{code,key:'',bubbles:true,cancelable:true}))
+// What a row of the controller's list does: its key pressed and let go; held as long as it takes; or down till the next time.
+export function act(row){
+  if(row.run)row.run()
+  else if(row.talk){press(talking?'keyup':'keydown',row.code);talking=!talking}
+  else if(row.long){press('keydown',row.code);setTimeout(()=>press('keyup',row.code),700)}
+  else if(row.code==='cancel'||row.code==='exit'||row.code==='local')perform(row.code)
+  else{press('keydown',row.code);press('keyup',row.code)}
+}
+export const wheelRows=()=>[...current().filter(r=>r.code!=='local'&&r.code!=='KeyO'&&r.code!=='KeyM'),...padList()]
 function perform(code){
   if(code==='local')return G.action?.fn()
   if(code==='cancel')return jobs.cancel()
   if(code==='exit')return getOut()
-  if(padList().some(r=>r.code===code)){for(const type of ['keydown','keyup'])document.body.dispatchEvent(new KeyboardEvent(type,{code,key:'',bubbles:true,cancelable:true}));return}
   runKey(new KeyboardEvent('keydown',{code}))
   G.keys.delete(code)
 }
 let menu,context
 function valid(){
-  return !w.game&&!down()&&context.bus===G.passenger&&context.ride===p.ride&&context.id===G.rideId&&context.stop===G.passenger?.next&&context.wait===!!G.passenger?.wait
+  return context.room===p.room&&!down()&&context.bus===G.passenger&&context.ride===p.ride&&context.id===G.rideId&&context.stop===G.passenger?.next&&context.wait===!!G.passenger?.wait
 }
 function open(rows){
   releaseMouse()
@@ -95,17 +122,19 @@ function open(rows){
     }
     document.body.append(menu)
   }
-  context={bus:G.passenger,ride:p.ride,id:G.rideId,stop:G.passenger?.next,wait:!!G.passenger?.wait}
+  context={room:p.room,bus:G.passenger,ride:p.ride,id:G.rideId,stop:G.passenger?.next,wait:!!G.passenger?.wait}
   menu.querySelector('h2').textContent=G.passenger?G.passenger.k.name+' '+G.passenger.r.ref:p.ride?'Sõiduki tegevused':'Tegevused'
   const box=menu.querySelector('div')
   box.replaceChildren()
-  for(const {code,label} of rows){
+  for(const row of rows){
+    const {code,label}=row
     const button=document.createElement('button')
     button.textContent=label
     button.onclick=()=>{
       menu.close()
       // The bus may have left or arrived, or the player may have moved.
-      if(valid()&&[...current(),...gunRow(),...padList()].some(r=>r.code===code&&r.label===label))perform(code)
+      if(valid()&&current().concat(gunRow()).some(r=>r.code===code&&r.label===label))perform(code)
+      else if(valid()&&padList().some(r=>r.code===code&&r.label===label))act(row)
     }
     box.append(button)
   }
@@ -115,8 +144,13 @@ function open(rows){
 // B1650: a phone shows no weapon button in a car or a seat with bare hands; the gun is drawn from this list.
 const gunRow=()=>(p.ride||p.seat)&&w.fists&&!w.game&&!down()&&stats.owned.length?[{code:'Digit0',label:'Võta relv kätte'}]:[]
 // B1982: with a controller, also what has no button on it.
-const padList=()=>!pad.on||w.game||down()||copter.flying||G.rescue?[]:padRows({foot:!p.ride&&!p.seat&&!p.carry&&!p.swimming&&!G.passenger,
-  ride:!!p.ride,fists:!!w.fists,drone:!!stats.drone,umbrella:G.umbrella||null,listed:current().map(r=>r.code)})
+function padList(){
+  if(!pad.on||down()||G.rescue)return []
+  const foot=pad.mode==='foot'&&!p.carry&&!p.swimming&&!p.seat,more=[]
+  for(const o of offers){const label=o.label();if(label)more.push({code:o.code,label,run:o.run})}
+  return padRows({mode:pad.mode,room:w.game?p.room:'',foot,ride:!!p.ride,fists:!!w.fists,drone:!!stats.drone,umbrella:G.umbrella||null,
+    courier:foot&&jobs.action===null?'Alusta kulleritööd':'',cruise:!!G.cruise,talking,more,listed:current().map(r=>r.code)})
+}
 // B1574: ☰ → Tegevused lists what can be done here, a single choice too, and never runs it unasked.
 export function showActions(){
   const rows=[...current(),...gunRow(),...padList()]

@@ -1,4 +1,5 @@
 // B861: the office's shopping errand, as hooks. The errand itself is in errand.js.
+import {quits} from './pad-extras.js'
 import {errands} from './errand.js'
 import * as sound from './sound.js'
 import {toast} from './hud.js'
@@ -26,6 +27,7 @@ track('errand',{
 // Below the courier, taxi and run lines: those are against the clock.
 onFrame(304,()=>{if(!w.game&&!G.objective&&!(G.objective=errand.status()))return seldom})
 onFrame(517,()=>errand.update())
+quits(()=>errand.state&&!w.game?'Poeskäik: '+errand.state.errand.title:'')
 onKey(52,e=>{if(e.code==='KeyX'&&!w.game&&!cab.riding)errand.cancel()})
 // Before the wall spot (220), after the city run (216).
 onPrompt(217,()=>errand.prompt())

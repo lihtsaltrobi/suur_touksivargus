@@ -2,13 +2,14 @@
 // or a town or a place; the server's index (address-search.js) answers with a short list, a pick becomes the
 // destination (trip.js) and the taxi's pin, and the button orders it. K in the taxi fast-forwards like the coach.
 import {toast} from './hud.js'
+import {seated} from './rumble.js'
 import {straight,distanceText,farText} from './distance-rules.js'
 import {el,icon,mount,button as make,label,input as entry,card,text,note,row,empty} from './phone-ui.js'
 import {G,w,p,town,net,cab,floor,phoneApp,onSetup,onUi,onKey,testApi} from './game.js'
 
 const $=id=>document.getElementById(id)
 const icons={town:'city',house:'house',street:'street',place:'towns'}
-let input,list,info,button,chosen=null,asked=0,timer=0,found=[],lastSet=0
+let input,list,info,button,hint,chosen=null,asked=0,timer=0,found=[],lastSet=0
 
 // The typed text to the server; an answer to older text is dropped.
 async function search(text){
@@ -43,8 +44,8 @@ function draw(){
   // The country's roads arrive after the pick: ask again for the price.
   if(mine&&!cab.phase&&/^Looking up/.test(cab.why)&&performance.now()-lastSet>1000){lastSet=performance.now();cab.set(pin.x,pin.z)}
   const d=pin&&straight(pin,p)
-  say(cab.riding?'Sõidad: '+(chosen?.label||'sihtkohta')+' · K kiirkerib kohale':cab.phase==='wait'?'Takso ootab sind · E istu sisse':cab.phase?'Takso on teel':
-    !mine?'Kirjuta aadress, linn või koht':cab.why?chosen.label+' · '+cab.why:chosen.label+' · '+distanceText(d)+' · €'+cab.quote+(chosen.note?' · '+chosen.note:'')+(d>5000?' · K kiirkerib kohale':''))
+  say(seated(cab.riding?'Sõidad: '+(chosen?.label||'sihtkohta')+' · K kiirkerib kohale':cab.phase==='wait'?'Takso ootab sind · E istu sisse':cab.phase?'Takso on teel':
+    !mine?'Kirjuta aadress, linn või koht':cab.why?chosen.label+' · '+cab.why:chosen.label+' · '+distanceText(d)+' · €'+cab.quote+(chosen.note?' · '+chosen.note:'')+(d>5000?' · K kiirkerib kohale':'')))
   label(button,cab.phase?'Tühista takso':'Telli takso')
   button.disabled=cab.riding||!cab.phase&&(!mine||!!cab.why)
 }
@@ -78,8 +79,8 @@ onSetup(()=>{
   button=make('Telli takso',order,'go','taxi')
   input.oninput=()=>{clearTimeout(timer);timer=setTimeout(()=>search(input.value),180)}
   input.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();clearTimeout(timer);search(input.value).then(o=>o[0]&&pick(o[0]))}}
-  box.append(el('div','ph-search',icon('search'),input),list,card(info,button),note('Hind sõidu pikkuse järgi · pikal sõidul K kiirkerib kohale · ka kaardilt (M) saab nööpnõela panna'))
-  phoneApp.addApp('taxi',{title:'Takso',el:box,show:on=>{if(on){w.trip?.load();draw();input.focus()}}})
+  box.append(el('div','ph-search',icon('search'),input),list,card(info,button),hint=note(''))
+  phoneApp.addApp('taxi',{title:'Takso',el:box,show:on=>{if(on){hint.textContent=seated('Hind sõidu pikkuse järgi · pikal sõidul K kiirkerib kohale · ka kaardilt (M) saab nööpnõela panna');w.trip?.load();draw();input.focus()}}})
 })
 onUi(312,()=>{if(phoneApp.open&&phoneApp.app==='taxi')draw()})
 // Before the bus (45) and the kick (170).

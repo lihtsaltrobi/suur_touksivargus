@@ -6,6 +6,7 @@
 // lorry's trailer. The cultivator over your own field beds digs up each grass bed it passes, through the farm's own
 // step on the server (farm.js send, one message for all the beds it reached). E by a round bale on the meadow loads it
 // into the stores (varud) as hay; the animals' feeding (farm-animals.js) then uses it.
+import {offer} from './pad-extras.js'
 import './farm-machines-art.js'
 import {implement,bale} from './farm-machines-art.js'
 import {tractor,top,capSpeed,kmh,tools,kinds,trail,canHitch,before,boxOf,pieces,worked,park,yard,ids,meadow,bales,baleAt,
@@ -149,6 +150,7 @@ onPrompt(76.3,()=>{
   if(j>=0)return ask('E','Laadi heinapall '+(trailer?'haagisele':'traktorile'),()=>load(j))
   return false
 })
+offer('KeyG',()=>p.ride===tractor.type&&hitched&&!w.game&&'Haagi lahti')
 onKey(65,e=>{
   if(e.code!=='KeyG'||e.repeat||p.ride!==tractor.type||!hitched||w.game)return
   unhitch();return true

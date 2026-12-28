@@ -7,6 +7,9 @@ import {clean,describe,preview,bearing,shortest,longest} from './bugs-rules.js'
 import {inside} from './shapes.js'
 import {releaseMouse} from './pointer.js'
 import {toast} from './hud.js'
+import {layer} from './pad-extras.js'
+import {pad} from './rumble.js'
+import {mark,B} from './pad-buttons.js'
 import {G,p,net,town,scene,camera,canvas,onSetup,onKey,testApi} from './game.js'
 
 let veil=null,form=null,draft=null,waiting=false
@@ -34,8 +37,10 @@ export function pick(cx,cy){
 function choose(){
   if(veil.hidden===false||form.open)return
   releaseMouse()
+  veil.firstChild.firstChild.textContent=pad.on?'Vali, millest teatad: vii vasaku pulgaga osuti asjale ja vajuta '+mark(B.cross,pad.xbox)+' · '+mark(B.circle,pad.xbox)+' katkestab ':'Vali, millest teatad: klõpsa või puuduta asja või kohta. '
   veil.hidden=false
 }
+layer('veil',{cursor:true,on:()=>!!veil&&!veil.hidden})
 function close(){veil.hidden=true;if(form.open)form.close();draft=null}
 function show(d){
   draft=d;veil.hidden=true

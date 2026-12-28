@@ -161,6 +161,12 @@ export function startPicker(form){
       }
     }
   }
+  // The middle, which △ (Y) of a controller picks.
+  let crossed=false
+  function cross(){
+    const {w,h}=size();c.lineCap='round'
+    for(const [colour,wide] of [['#152033',5],['#ffffff',2]]){c.strokeStyle=colour;c.lineWidth=wide;c.beginPath();for(const [x,y] of [[1,0],[-1,0],[0,1],[0,-1]]){c.moveTo(w/2+x*5,h/2+y*5);c.lineTo(w/2+x*14,h/2+y*14)}c.stroke()}
+  }
   function show(){
     if(!moved)return draw() // the first view fits it
     const spot=startSpot(choice,last)||spawn,{w,h}=size(),{u,v}=toScreen(spot.x,spot.z)
@@ -197,7 +203,7 @@ export function startPicker(form){
     e.stopPropagation() // the appearance preview (join.js form.onchange) has nothing to redraw
     const id=list.value;asked++ // a map pick still on its way no longer counts
     // No point yet: the office until one is picked, and all of Estonia to pick it on.
-    if(id==='map'&&choice.id!=='map'){choose({id:''},'Klõpsa kaardil, kust alustada');picking=true;moved=false;sync();draw();return}
+    if(id==='map'&&choice.id!=='map'){choose({id:''},'Vali kaardil, kust alustada');picking=true;moved=false;sync();draw();return}
     if(id.startsWith('live:')){const entry=live.find(q=>'live:'+q.key===id);if(entry)choose(liveChoice(entry));else sync();return}
     choose(id==='map'?choice:{id})
   })
@@ -238,6 +244,13 @@ export function startPicker(form){
     if(zoom<.02){cx=spot.x;cz=spot.z;zoom=.04;moved=true}
     choose(readChoice({id:'map',x:spot.x,z:spot.z,a:0}),(label?label+' · ':'')+(spot.moved>2?'Nihutasin lähimale vabale maale ('+Math.round(spot.moved)+' m)':''))
   }
+  // B2140: the controller (join-pad.js): its right stick moves the map, its triggers zoom, △ (Y) starts from the middle.
+  canvas.addEventListener('padmap',e=>{
+    const {x,y,by,pick}=e.detail;moved=crossed=true
+    cx+=x*380/zoom;cz+=y*380/zoom;if(by)zoom=clampZoom(zoom*Math.exp(by*2.2))
+    if(pick)pickAt(cx,cz)
+    draw();if(crossed)cross()
+  })
   // B1817: the known places always in view as buttons, by town, and a search over them, the live entries and the
   // streets and house numbers of the address index (/address, the taxi's search).
   const famous=box.querySelector('.famous'),find=box.querySelector('.find input'),found=box.querySelector('.find ul')

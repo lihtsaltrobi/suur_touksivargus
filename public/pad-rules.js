@@ -1,6 +1,7 @@
 // B1982: everything the keyboard does, within reach of a game controller. Pure tables and rules for gamepad.js,
 // actions.js, rumble.js and hud.js; the buttons outside a room are in gamepad-rules.js.
-import {B} from './gamepad-rules.js'
+import {B,mark} from './pad-buttons.js'
+import {restMark,plainWords} from './pad-street-rules.js'
 
 const digits={[B.left]:'Digit1',[B.down]:'Digit2',[B.up]:'Digit3',[B.right]:'Digit4'} // left to right as on a dance mat
 const Y=B.triangle,L=B.l1,R=B.r1
@@ -20,42 +21,69 @@ export const rooms={
 }
 const other={[Y]:'KeyF',[L]:'KeyQ'}
 export const roomKey=(room,i)=>room?(rooms[room]||other)[i]??null:null
+// B2140: what a button of the street would press there is not pressed when the room has the same key on a button of its own.
+export const roomHas=(room,code)=>!!room&&Object.values(rooms[room]||other).includes(code)
 
-const names={
-  xbox:{0:'A',1:'B',2:'X',3:'Y',4:'LB',5:'RB',6:'LT',7:'RT',12:'▲',13:'▼',14:'◀',15:'▶'},
-  ps:{0:'✕',1:'○',2:'□',3:'△',4:'L1',5:'R1',6:'L2',7:'R2',12:'▲',13:'▼',14:'◀',15:'▶'}
+// B2140: over the game but no window of the page (pad-extras.js layer): the key each button sends. '' is the pointer's own press.
+export const layers={
+  lockpick:{[B.cross]:'Space',[B.square]:'KeyE',[B.circle]:'Escape'},
+  robe:{[B.circle]:'Escape',[B.options]:'Enter'},
+  retro:{[B.r2]:'Space',[B.cross]:'Space',[L]:'Digit1',[R]:'Digit2',[B.circle]:'Escape'},
+  design:{[B.cross]:'',[B.circle]:'Escape',[B.square]:'Delete',[Y]:'KeyR',[L]:'KeyQ',[R]:'KeyE',[B.left]:'KeyZ',[B.options]:'KeyB'},
+  veil:{[B.cross]:'',[B.circle]:'Escape'}
 }
+export const layerMark=(name,key,xbox)=>{const code=codeOf(key),i=Object.keys(layers[name]).find(i=>layers[name][i]===(key&&code));return i==null?null:mark(+i,xbox)}
+const codeOf=key=>/^\d$/.test(key)?'Digit'+key:/^[A-Z]$/.test(key)?'Key'+key:key==='Esc'?'Escape':key==='Del'?'Delete':key
+
 // The mark of the button that holds a key in this room, or null: 'F' is Y, '3' is the D-pad's ▲.
 export function roomMark(room,key,xbox){
   if(!room)return null
-  const code=/^\d$/.test(key)?'Digit'+key:'Key'+key,i=Object.entries(rooms[room]||other).find(([,c])=>c===code)?.[0]
-  return i==null?null:names[xbox?'xbox':'ps'][i]
+  const code=codeOf(key),i=Object.entries(rooms[room]||other).find(([,c])=>c===code)?.[0]
+  return i==null?null:mark(+i,xbox)
 }
 // A room's own line ("F taktis · E lahku") with the controller's marks. A letter counts as a key only as one
 // stands in these lines: alone, before a small letter, a comma, a slash, "ja" or the end.
 export function forPad(text,room,xbox){
-  const fixed={E:xbox?'X':'□',X:xbox?'B':'○'}
-  return text.replace(/\bA (?:ja|\/) D\b/g,'\u0001').replace(/\bWASD\b|\bW(?= )/g,'\u0001')
+  if(text.startsWith('🎮'))return text
+  const fixed={E:mark(B.square,xbox),X:mark(B.circle,xbox)},own=k=>roomMark(room,k,xbox)||fixed[k]||(/[MCO]/.test(k)?restMark(k,xbox):null)
+  return plainWords(text.replace(/\bA vasak, D parem käsi\b/g,'pulk vasakule vasak, paremale parem käsi').replace(/\bA (?:ja|\/) D\b/g,'\u0001').replace(/\bWASD\b|\bW(?= )/g,'\u0001')
     .replace(/(?<![\p{L}\d–])([1-9])–([1-9])(?![\p{L}\d])/gu,(s,a,b)=>{const m=[];for(let n=+a;n<=+b;n++)m.push(roomMark(room,String(n),xbox));return m.every(Boolean)?m.join(' '):s})
-    .replace(/(?<![\p{L}\d])([A-Z])(?=(?:\s+(?:[\p{Ll}·/]|$)|\s{2,}|,|$))/gu,(s,k)=>roomMark(room,k,xbox)||fixed[k]||s)
-    .replace(/\bSpace\b/g,xbox?'A':'✕').replace(/\u0001 (\p{L}+)vad(?!\p{L})/gu,'vasak pulk $1b').replace(/\u0001/g,'vasak pulk')
+    .replace(/(?<![\p{L}\d])([A-Z])(?=(?:\s+(?:[\p{Ll}·/]|$)|\s{2,}|,|\)|$))/gu,(s,k)=>own(k)||s)
+    .replace(/\u0001 (\p{L}+)vad(?!\p{L})/gu,'vasak pulk $1b').replace(/\u0001/g,'vasak pulk'),xbox)
 }
+// The drawing board's and the wardrobe's own line, by their layer.
+// The mark in front keeps the room's own rules (forPad) off it.
+export const forLayer=(text,name,xbox)=>'🎮 '+text.replace('click the floor to place · drag to move',layerMark(name,'',xbox)+' on the floor places, held it moves').replace(/(?<![\p{L}\d])(Enter|Esc|Del|Space|Q\/E|[A-Z])(?= \p{Ll}|,)/gu,(s,k)=>k==='Q/E'?layerMark(name,'Q',xbox)+'/'+layerMark(name,'E',xbox):layerMark(name,k,xbox)||s)
 
-// ☰ → Tegevused with a controller: what has no button of its own on the street. s: {foot, ride, fists, drone, umbrella
-// ('open', 'shut' or null), wall, listed (codes already in the list)}.
+// What has no button of its own: the wheel (LB held, pad-wheel.js) and ☰ → Tegevused. s: {mode, foot, ride, room (in a
+// mini-game), fists, drone, umbrella ('open', 'shut' or null), courier (what J does now), cruise, talking, listed (codes
+// already in the list), more: rows of other modules (pad-extras.js)}.
 export function padRows(s){
-  const rows=[],add=(code,label)=>s.listed?.includes(code)||rows.push({code,label})
-  if(s.foot){
+  const rows=[...s.more||[]].filter(r=>!s.listed?.includes(r.code)),add=(code,label,o)=>s.listed?.includes(code)||rows.some(r=>r.code===code&&!o)||rows.push({code,label,...o})
+  const mode=s.mode||(s.ride?'drive':s.foot?'foot':'seat'),street=!s.room&&['foot','drive','horse','ski','seat'].includes(mode)
+  if(s.foot&&!s.room){
     if(s.fists)add('Digit9','Tuulerattalöök')
+    if(s.courier)add('KeyJ',s.courier)
     add('Digit5','Mullibazooka')
     if(s.drone)add('Digit6','Lennuta drooni')
-    if(s.umbrella)add('Slash',s.umbrella==='open'?'Sule vihmavari':'Ava vihmavari')
+  }
+  if(s.umbrella&&street){
+    add('Slash',s.umbrella==='open'?'Sule vihmavari':'Ava vihmavari')
+    add('Slash','Vali vihmavari',{long:true})
+  }
+  if(s.foot&&!s.room){
+    add('Digit8','Vaata kiikriga')
     add('KeyG','Kuku pikali')
     add('Period','Kaamera teise õla taha')
   }
-  add('Comma','Vaheta vaadet')
-  add('Enter','Kirjuta vestlusse')
-  add('KeyP','Vaheta rahurežiimi')
+  if(mode==='drive'&&s.cruise&&!s.room){add('Digit0','Vaheta rusikad ja relv');add('KeyR','Osta padruneid')}
+  if(street||s.room)add('Comma','Vaheta vaadet')
+  if(mode!=='heli'||s.room)add('Enter','Kirjuta vestlusse')
+  add('Backquote',s.talking?'Lõpeta rääkimine':'Räägi lähedastega',{talk:true})
+  if(street){
+    add('KeyP','Vaheta rahurežiimi')
+    add('Equal','Lähenda väikest kaarti');add('Minus','Kaugenda väikest kaarti')
+  }
   if(s.ride)add('KeyM','Ava kaart')
   return rows
 }

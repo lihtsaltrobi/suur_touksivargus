@@ -1,3 +1,4 @@
+import {quits} from './pad-extras.js'
 import {parcel} from './task-art.js'
 import {group,cyl,sign,dispose} from './art.js'
 import {deed} from './game.js'
@@ -59,6 +60,7 @@ export function courier(w){
     live.on(m,was)
   }
   net.onCourier=receive
+  quits(()=>run&&!w.game?'Kulleritöö':'')
   // B1881: the phone's Tööotsad takes the order itself, so the first step is the way to the parcel.
   const api={
     get action(){

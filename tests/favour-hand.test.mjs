@@ -36,10 +36,10 @@ let asked=null
 const ui={modal:false,choose:(title,text,answers)=>{asked=answers}},w={others:[],drawn:()=>null,name:()=>'',events:new EventTarget(),keys:new Set(),prompt(key,label,fn){G.action={key,label,fn}}}
 const phoneApp={open:false,close(){this.open=false;ui.modal=false}}
 const hand=()=>{phoneApp.open=true;ui.modal=true}
-game.share({p,net,town,scene,outside,ui,w,phoneApp,pad:{on:false},stats:{money:0}})
+game.share({cab:{},copter:{},fares:{},jobs:{action:undefined},help:{},down:()=>false,p,net,town,scene,outside,ui,w,phoneApp,pad:{on:false},stats:{money:0}})
 const pictures=n=>{for(let i=0;i<n;i++){clock+=50;G.elapsed+=.05;share.begin(2.4);game.runFrame(.05);G.action=null;game.runPrompt(1,true)}}
 const answer=i=>{const a=asked;asked=null;a[i][1]()}
-await import('../public/favours.js');game.runSetup()
+await import('../public/actions.js');await import('../public/favours.js');game.runSetup()
 const F=game.testObject().favours
 const stand=q=>{Object.assign(p,{x:q.x+.8,z:q.z});pictures(1)}
 async function begin(kind){
@@ -51,7 +51,7 @@ async function begin(kind){
   assert.match(G.action.label,/^Räägi/);G.action.fn();answer(0);pictures(3);assert.ok(F.own===c,'begun '+toast.textContent);return c
 }
 // E as the open phone passes it on (phone.js inside), □ as gamepad.js does; without the phone the hint's own.
-const press=()=>phoneApp.open?!!phoneApp.handy?.(true):(G.action.fn(),true)
+const press=()=>{if(!phoneApp.open){G.action.fn();return true}const code=phoneApp.handy(true);if(code){assert.equal(code,'KeyE');G.action.fn()}return !!code}
 
 test('B2138: the lost phone is given back with the phone open in the hand, and the money comes',async()=>{
   const c=await begin('phone');stand(c.spots[0]);pictures(100);assert.equal(G.action.label,'Võta telefon');G.action.fn();pictures(5)
@@ -89,6 +89,6 @@ test('B2138: a step that is asked for by itself is asked for again too',async()=
 
 test('B2138: the open phone and the controller hand the key on',()=>{
   const read=f=>readFileSync(new URL('../public/'+f,import.meta.url),'utf8')
-  assert.ok(read('phone.js').includes("if(e.code==='KeyE'&&!e.repeat&&api.handy?.(true))"))
-  const pad=read('gamepad.js'),i=pad.indexOf('phoneApp.handy?.(false)');assert.ok(i>0&&i<pad.indexOf('menu(g,down,dt)\n'))
+  assert.ok(read('phone.js').includes("e.code==='KeyE'&&!e.repeat&&api.handy?.(true)"))
+  const pad=read('gamepad.js'),i=pad.indexOf('phoneApp.handy?.(false)');assert.ok(i>0&&i<pad.indexOf('menu(g,dt,walks)\n'))
 })

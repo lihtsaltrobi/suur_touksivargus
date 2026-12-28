@@ -3,6 +3,7 @@
 // (B1922), so everybody near sees the same person ask for the same thing, one player helps and the others see it taken.
 // The doing itself is in favours-play.js, which is loaded with its things (favours-art.js) when the first of them is
 // near; the server judges each step and pays (server/favours.mjs), so without one nobody asks.
+import {quits} from './pad-extras.js'
 import {apart} from './turn-rules.js'
 import {sharer,work} from './picture-share.js'
 import {T,group,sign,dispose} from './art.js'
@@ -19,14 +20,13 @@ import {earned} from './earn.js'
 import {ping,blip} from './sound.js'
 import {toast,mapMarks} from './hud.js'
 import {releaseMouse} from './input.js'
-import {G,p,w,ui,net,town,outside,phoneApp,onSetup,onFrame,onUi,onKey,onPrompt,ask,testApi,distance,down,groundUnder,inTime} from './game.js'
+import {G,p,w,ui,net,town,outside,onSetup,onFrame,onUi,onKey,onPrompt,ask,testApi,distance,down,groundUnder,inTime} from './game.js'
 
 // see: metres they are drawn from, keepTo: until they are let go of, pin: the small mark on the map; most: at once.
 const see=110,keepTo=150,pinned=70,most=6,WAIT=5
 const found=new Map() // by key: the favour of a square (favours-rules.js favourAt), or null for a square of care.js
 const cast=new Map(),later=new Map()
 let P=null,loading=false,failed=0,own=null,run=null,wish=null,step=null,look=0,line=null,last='',count=0,force='',marks=[],away=0,opened=0
-let offer=null // B2138: the G.action of the last step offered
 try{last=localStorage.getItem('favourLast')||''}catch{}
 helps.favour=()=>!!own||!!wish
 const say=(who,text)=>who+': „'+text+'“'
@@ -123,7 +123,9 @@ export const api={
   },
   // Asks the server for the next step; then(answer) once it agrees. Nothing is asked twice while an answer is on its way.
   step(more,then,no){
-    if(step&&G.elapsed-step.at<WAIT||!run)return false
+    if(!run)return false
+    if(step&&G.elapsed-step.at<WAIT){hold();return false}
+    if(!net.online){toast('Ühendus puudub · proovi varsti uuesti');return false}
     // Not before the server would take it: its clock counts the least seconds of a step from the one before.
     const due=Math.max(G.elapsed,run.last+(own.K.steps[run.n]?.secs||0)+.15)
     step={at:due,due,then,no,n:run.n,say:{o:'step',n:run.n,...more},tries:0};post();return true
@@ -137,12 +139,6 @@ function post(){
   // B2138: the answer was lost with the connection: said, and whoever waits for it (no) may ask again.
   else if(step&&step.due===undefined&&G.elapsed-step.at>WAIT){const q=step;step=null;q.no?.({});toast('Vastust ei tulnud · proovi uuesti')}
 }
-// B2138: E (□, X) with the phone in the hand: the hint of a favour is on the screen beside it, so it is done, and the phone
-// goes away. False when no step is offered: then the key is the phone's.
-function handy(gesture){
-  if(!run||!offer||G.action!==offer)return false
-  phoneApp.close(gesture);offer.fn();return true
-}
 export function split(text){
   if(text.length<32)return [text]
   const parts=text.length>66?3:2,out=[];let left=text
@@ -153,7 +149,7 @@ export function split(text){
 // ---- Asking, beginning and giving up.
 const asks=c=>!own&&!wish&&!helps.care()&&c.end===null&&!noteOf(c.k)?.gone&&!busy(c.k)&&!isDown(c.fig)&&lateFor(c.k)<0&&c.kind!==last
 function talk(c){
-  if(!asks(c))return
+  if(!asks(c))return toast(busy(c.k)?c.who+' juures on juba keegi teine':c.who+' ei vaja praegu abi')
   releaseMouse();blip()
   ui.choose(c.who,c.K.lines.join('\n'),[
     ['Aitan',()=>{
@@ -206,7 +202,7 @@ function hear(m){
 }
 
 onSetup(()=>{
-  net.onFavour=hear;if(phoneApp)phoneApp.handy=handy
+  net.onFavour=hear
   line=document.createElement('div');line.id='favour';line.hidden=true
   line.innerHTML='<span></span><button type="button"><kbd>X</kbd>Loobu</button>'
   line.querySelector('button').onclick=e=>{e.currentTarget.blur();quit()}
@@ -214,9 +210,14 @@ onSetup(()=>{
   // The traffic waits behind the car that is pushed.
   town.movers.push(()=>own?.kind==='push'?[{x:own.car.x,y:lift(own.car),z:own.car.z,a:own.car.a,ride:true,half:2.3,v:own.car.v||0}]:[])
 })
+quits(()=>own&&!w.game?'Teene: '+own.who:'')
 onKey(50.7,e=>e.code==='KeyX'&&!w.game&&!ui.modal&&quit())
-onPrompt(76.8,()=>!!run&&!w.game&&!p.ride&&!isDown(own.fig)&&!!run.prompt?.((label,fn,brief)=>{ask('E',label,fn,brief);offer=G.action;return true}))
+// B2140: a hint does what it says or tells why not: while the server's answer is on its way it says so itself.
+const hold=()=>toast('Oota hetk · vastus on teel')
+const waits=()=>ask('E','Oota hetk…',hold)
+onPrompt(76.8,()=>!!run&&!w.game&&!p.ride&&!isDown(own.fig)&&!!run.prompt?.((label,fn,brief)=>step?waits():ask('E',label,fn,brief)))
 onPrompt(77.1,()=>{
+  if(wish&&!own&&!w.game&&!p.ride&&distance(wish.c.at)<reach)return waits()
   if(own||wish||w.game||p.ride||p.room!=='city')return false
   for(const c of cast.values()){
     if(!c||c.end!==null||distance(c.at)>=reach||isDown(c.fig))continue

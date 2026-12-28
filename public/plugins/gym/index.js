@@ -263,6 +263,7 @@ function draw(){
     }else if(S.phase==='fail'){right='Ebaõnnestus';text=S.why}
     else{title=m.name+' · puhas sari!';text='Täpsus '+S.accuracy+' %'+(pick?S.level+1<LEVELS?touch?' · kollane nupp: kirja · Veel üks: '+loadText(S.i,S.level+1)+', kiirem':' · E: '+right+' kirja · F: veel üks, '+loadText(S.i,S.level+1)+' ja kiirem':'':' …')}
   }
+  if(!touch&&w.plain)text=w.plain(text) // B2140: the controller's own marks
   if(name.textContent!==title)name.textContent=title
   if(kg.textContent!==right)kg.textContent=right
   if(p.textContent!==text)p.textContent=text

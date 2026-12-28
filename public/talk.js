@@ -1,3 +1,5 @@
+import {pad} from './rumble.js'
+import {B,mark as name} from './pad-buttons.js'
 import {headingTo} from './facing.js'
 import {stance} from './head-turn-rules.js'
 import {stepNpc} from './npc-motion.js'
@@ -174,15 +176,23 @@ export function talker({w,town,camera,reactions,markers=[],ui}){
     document.body.classList.toggle('talking',!!state)
     menu.hidden=!state
     if(!state)return menu.replaceChildren()
-    const list=document.createElement('ol')
+    const list=document.createElement('ol');all=[]
     state.choices.forEach((c,i)=>{
       const li=document.createElement('li'),b=document.createElement('button'),k=document.createElement('kbd')
       k.textContent=i+1;b.append(k,c.text)
       b.onclick=()=>{b.blur();choose(i)}
-      li.append(b);list.append(li)
+      li.append(b);list.append(li);all.push(b)
     })
-    const hint=document.createElement('small');hint.textContent='1–'+state.choices.length+' Reply · walk away to leave'
-    menu.replaceChildren(list,hint)
+    const hint=document.createElement('small'),m=i=>name(i,pad.xbox)
+    hint.textContent=pad.on?m(B.up)+' '+m(B.down)+' Choose · '+m(B.cross)+' Reply · '+m(B.circle)+' Leave':'1–'+state.choices.length+' Reply · walk away to leave'
+    menu.replaceChildren(list,hint);marked=pad.on?0:-1;mark(0)
+  }
+  // B2140: with a controller: up and down mark an answer, ✕ gives it, ○ ends the talk (gamepad.js).
+  let marked=-1,all=[]
+  function mark(by){
+    if(!all.length)return
+    if(by)marked=(marked+by+all.length)%all.length
+    if(marked>=0)all.forEach((b,i)=>b.classList.toggle('on',i===marked))
   }
   function start(o){
     if(chat||taken(o))return
@@ -272,6 +282,7 @@ export function talker({w,town,camera,reactions,markers=[],ui}){
     },
     // B1811: where walker o stands as everyone sees it (B2094: its actor stands there all through the frame).
     where(o){return held.size?held.get(o.id)?.at||o.actor.position:o.actor.position},
+    mark,answer(){if(chat&&clock-chat.at>.25)choose(Math.max(0,marked))},leave(){if(chat){ended='away';show(chat.id,end(chat.state,'away'))}},
     get chat(){return chat},get ended(){return ended},choose,held
   }
   if(globalThis.location?.search==='?test')globalThis.talk=api

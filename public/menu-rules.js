@@ -1,6 +1,7 @@
 // B1574: the one menu (☰, Tab) instead of the bottom bar and the phone's column of buttons.
 // Each entry is a button in index.html's #menu with this id; its key stays a shortcut and is
 // written on the entry. stay: the entry switches something and the menu stays open.
+import {B,mark} from './pad-buttons.js'
 export const entries=[
   {id:'openMap',key:'KeyM',cap:'M',icon:'🗺️',label:'Kaart'},
   {id:'looks',key:'KeyC',cap:'C',icon:'👕',label:'Riietus'},
@@ -24,11 +25,11 @@ const desk=[
   'Tab avab menüü: kaart, telefon, riietus, heli, juhtimine'
 ]
 // B1982: with a game controller, by gamepad-rules.js; the marks are an Xbox's or a PlayStation's.
-const pads=xbox=>[
-  `Vasak pulk liigub · parem pulk vaatab · ${xbox?'A':'✕'} hüppa · ${xbox?'LS':'L3'} jookse`,
-  `${xbox?'RT':'R2'} lööb või tulistab · ${xbox?'LT':'L2'} sihib · ${xbox?'LB':'L1'} vahetab relva`,
-  `Kollane vihje näitab, mida saab teha · vajuta seda nuppu, nt ${xbox?'X':'□'} autosse`,
-  `${xbox?'☰':'Options'} avab menüü: kaart, telefon, riietus, heli, juhtimine`
+const pads=(xbox,n=i=>mark(i,xbox))=>[
+  `Vasak pulk liigub · parem pulk vaatab · ${n(B.cross)} hüppa · ${n(B.l3)} jookse`,
+  `${n(B.r2)} lööb või tulistab · ${n(B.l2)} sihib · ${n(B.l1)} vahetab relva, hoides avab valikuratta`,
+  `Kollane vihje näitab, mida saab teha · vajuta seda nuppu, nt ${n(B.square)} autosse`,
+  `${n(B.options)} avab menüü: kaart, telefon, riietus, heli, juhtimine`
 ]
 const thumbs=[
   'Vasak pöial liigub · paremal lohista, et ringi vaadata',

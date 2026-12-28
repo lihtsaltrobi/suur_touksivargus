@@ -167,6 +167,7 @@ the last line of each names the answers that were not given. On a phone six or m
 | `employ` | 1 | the job notice at the office | c | stays | a notice, and the office front is B1908's |
 | `kutse` | 2 | the invitation to the camp | c | stays | a letter |
 | `leave` | 2 | leaving the game | c | stays | not of the world |
+| `gamepad` | 1 | B on a controller would end a favour, a job or a run: go on or give up | b | at hand | the thumb slips; the keyboard's X ends it at once |
 | `skoorike` | 1 | the web page of scores | c | stays | a web page |
 
 ## Asked without ui.choose

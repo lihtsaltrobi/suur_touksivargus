@@ -8,6 +8,7 @@ import {friends,friendOf,places,placeOf,perks,billOf,bills,officeTitle,rules,cha
 import {partyOf} from './election-rules.js'
 import {friendCar} from './friends-art.js'
 import {toast} from './hud.js'
+import {seated} from './rumble.js'
 import * as sound from './sound.js'
 import {el,mount,button,actions,segmented,card,heading,note as small,chip,row,avatar,empty} from './phone-ui.js'
 import {onSetup,onUi,testApi,p,w,net,cab,stats,phoneApp} from './game.js'
@@ -53,7 +54,7 @@ function draw(force){
     return card(row({lead:avatar(f.name),title:f.name,sub:f.role+' · '+f.about}),small(f.car.label+' · '+f.car.plate),
       sore&&small('„'+f.offended+'“ · solvunud veel '+left(sore),'bad'),actions(...acts))
   })
-  const foot=small('Sõite täna '+(o.rides||0)+'/'+rules.rides+' · tasuta · pikal sõidul K kiirkerib kohale'+(cab.phase?' · '+(cab.friend?cab.friend.name+' on teel':'takso on tellitud'):''))
+  const foot=small('Sõite täna '+(o.rides||0)+'/'+rules.rides+' · tasuta · '+seated('pikal sõidul K kiirkerib kohale')+(cab.phase?' · '+(cab.friend?cab.friend.name+' on teel':'takso on tellitud'):''))
   box.replaceChildren(...[head,note&&card(small(note,'warn')),heading('Tänane eelnõu'),law,heading('Kuhu sõidame?'),where,heading('Sõbrad'),...people,foot].filter(Boolean))
 }
 function ring(f){

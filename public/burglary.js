@@ -12,7 +12,11 @@ import {toast} from './hud.js'
 import * as sound from './sound.js'
 import {onPrompt,onUi,testApi,ask,p,w,net,town,outside,distance} from './game.js'
 import {releaseMouse} from './input.js'
+import {layer} from './pad-extras.js'
+import {forLayer} from './pad-rules.js'
+import {pad} from './rumble.js'
 
+const words=()=>pad.on?forLayer('Space või E, kui nõel on rohelisel · Esc loobu','lockpick',pad.xbox):'Space, E või puudutus, kui nõel on rohelisel · Esc loobu'
 const doors=new Map() // flat id -> {g, y, stamp}
 let asking=null,pick=null,box_=null,raf=0
 
@@ -47,7 +51,7 @@ function panel(f){
     '<div class="bar" style="position:relative;height:30px;border-radius:15px;background:#ffffff1f;margin:10px 4px;overflow:hidden">'+
     '<i class="zone" style="position:absolute;top:0;bottom:0;background:#2fbf5acc;border-radius:15px"></i>'+
     '<i class="mark" style="position:absolute;top:0;bottom:0;width:8px;margin-left:-4px;background:#ffd54a;border-radius:4px;box-shadow:0 0 8px #ffd54a"></i></div>'+
-    '<small class="hint" style="display:block;color:#c5d0e0;font-weight:600">Space, E või puudutus, kui nõel on rohelisel · Esc loobu</small>'
+    '<small class="hint" style="display:block;color:#c5d0e0;font-weight:600">'+words()+'</small>'
   document.body.append(el)
   return el
 }
@@ -58,7 +62,7 @@ function draw(){
   const zone=box_.querySelector('.zone'),mark=box_.querySelector('.mark')
   zone.style.left=((pin.c-pin.h)*100)+'%';zone.style.width=(pin.h*200)+'%'
   mark.style.left=(markerAt(pin,t-pick.s.t0)*100)+'%'
-  box_.querySelector('.hint').textContent=pick.s.misses?'Vigu '+pick.s.misses+'/'+game.misses+' · veel üks ja häire läheb tööle':'Space, E või puudutus, kui nõel on rohelisel · Esc loobu'
+  box_.querySelector('.hint').textContent=pick.s.misses?'Vigu '+pick.s.misses+'/'+game.misses+' · veel üks ja häire läheb tööle':words()
   raf=requestAnimationFrame(draw)
 }
 function close(){
@@ -113,6 +117,7 @@ doorHears.push(m=>{
     offend(crimes.burglary,true)
   }
 })
+layer('lockpick',{on:()=>!!pick})
 onUi(62,doorsNear)
 // After the Maakler homes' doors (151), before the bank (152).
 onPrompt(151.5,()=>{

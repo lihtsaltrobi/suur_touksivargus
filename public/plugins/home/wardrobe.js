@@ -83,7 +83,7 @@ export function wardrobe(w,rm=room){
     document.body.classList.add('robe-on')
     document.body.append(style,pad,root)
   }
-  return {open,close,
+  return {open,close,turn(x,y){spin-=x;distance=Math.max(1.6,Math.min(4.5,distance+y))},
     get on(){return !!root},
     // Freezes the player while the panel is open.
     tick(){if(root){Object.assign(p,stand);p.moving=false}},

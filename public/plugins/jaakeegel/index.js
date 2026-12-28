@@ -132,7 +132,7 @@ export function tick(dt){
     if(held!=null&&t-held>8)release_()
     const [title,left,bar,hint]=[hud.children[0],hud.children[1],hud.children[2].children[1],hud.children[3]]
     hud.style.display='block';title.textContent='Kivi '+(Math.floor(g.turn/2)+1)+' / '+perTeam;title.style.color=shades[teamToThrow(g)];left.textContent=Math.max(0,Math.ceil(turnTime-(t-g.since)))+' s'
-    bar.style.width=(held==null?0:swing(t-held)*100)+'%';hint.textContent='A ja D sihivad · Q pööre '+(spin>0?'paremale ↷':'vasakule ↶')+' · hoia F, lase lahti rohelisel'
+    bar.style.width=(held==null?0:swing(t-held)*100)+'%';hint.textContent=(w.plain||String)('A ja D sihivad · Q pööre '+(spin>0?'paremale ↷':'vasakule ↶')+' · hoia F, lase lahti rohelisel')
   }else hud.style.display='none'
   aimLine(mineNow)
   if(g.over){

@@ -2,6 +2,7 @@
 // camera: the ferries within the fog, the sea along each line within 1.5 km of it and the boards at each berth.
 // One walks or drives on over the ramp while a ferry lies at the quay, pays the fare (or is charged on board once it
 // sails), stands or parks anywhere on the deck while it crosses, and K (⏩) skips to the other side.
+import {offer} from './pad-extras.js'
 import {T,group,dispose} from './art.js'
 import {pay,paid as receipt} from './pay-rules.js'
 import {hull,plate,names} from './ferry-art.js'
@@ -209,6 +210,7 @@ function skip(){
   toast('⏩ '+s.name+' · '+harbours[q.ends[end]].name+' · kohal '+clock(arrive))
   return true
 }
+offer('KeyK',()=>G.sailing&&'Kiirkeri teisele kaldale')
 onKey(44.7,e=>{if(e.code==='KeyK'&&G.sailing&&!e.repeat)return skip()})
 onPrompt(78.5,()=>{
   const s=near;if(!s||p.seat||down())return false

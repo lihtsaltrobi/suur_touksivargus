@@ -2,6 +2,8 @@
 // line tells whether it is insured and by whom, and K offers its owner insurance or renews yours; the phone's
 // Kindlustus lists your shops, your streets, what they pay a city day and the last payments. The server keeps
 // everything and pays the premiums; this only asks and draws.
+import {onWheel} from './rumble.js'
+import {offer} from './pad-extras.js'
 import {extras} from './places.js'
 import {toast} from './hud.js'
 import * as sound from './sound.js'
@@ -27,11 +29,12 @@ function line(){
   const now=performance.now()
   if(shop&&(looked!==String(shop.id)||!here&&now-lookedAt>2000)){looked=String(shop.id);lookedAt=now;here=null;net.send({insure:{look:shop.id}})}
   if(!shop||!here||String(here.id)!==String(shop.id)||!here.street)return ''
-  if(here.holder==='you')return '🛡️ Sinu kindlustus · veel '+here.days+' linnapäeva · K pikenda'
+  if(here.holder==='you')return '🛡️ Sinu kindlustus · veel '+here.days+' linnapäeva · '+onWheel('K')+' pikenda'
   if(here.holder==='other')return '🛡️ Kindlustab teine mängija'
   if(here.asked)return 'Omanik ütles täna ei · proovi homme'
-  return 'K paku omanikule kindlustust · €'+here.premium+' linnapäevas · '+here.street
+  return onWheel('K')+' paku omanikule kindlustust · €'+here.premium+' linnapäevas · '+here.street
 }
+offer('KeyK',()=>{const shop=current();return shop&&String(here?.id)===String(shop.id)&&here.street&&here.holder!=='other'&&!here.asked&&(here.holder==='you'?'Pikenda poe kindlustust':'Paku poele kindlustust')})
 onKey(17,e=>{
   const shop=current()
   if(e.code!=='KeyK'||e.repeat||!shop||String(here?.id)!==String(shop.id)||!here.street||here.holder==='other')return false
@@ -52,11 +55,11 @@ function draw(){
   if(!box)return
   if(!view){box.replaceChildren(empty('insure','Laen…'));return}
   const out=[card(figure('Kindlustusmaksed','€'+view.perDay,'linnapäevas',chip(view.mine.length+'/'+view.most+' poodi')))]
-  if(!view.mine.length)out.push(empty('shop','Sul pole veel ühtegi kindlustatud poodi','Mine kaardil mõnda poodi ja paku K-ga omanikule kindlustust. Kui kindlustad tänava kõik poed (vähemalt 3), on tänav sinu ja maksed kasvavad poole võrra.'))
+  if(!view.mine.length)out.push(empty('shop','Sul pole veel ühtegi kindlustatud poodi','Mine kaardil mõnda poodi ja paku omanikule kindlustust ('+onWheel('K')+'). Kui kindlustad tänava kõik poed (vähemalt 3), on tänav sinu ja maksed kasvavad poole võrra.'))
   if(view.streets.length)out.push(heading('Tänavad'),...view.streets.map(s=>card(row({title:s.street,sub:s.have+'/'+s.total+' poodi',value:s.owned&&chip('Sinu tänav','good')||null}),bar(s.have/s.total))))
   if(view.mine.length)out.push(heading('Poed'),list(...view.mine.map(o=>row({lead:'shop',title:o.name,sub:o.street,value:'€'+o.premium,under:'veel '+o.days+' p'}))))
   if(view.log.length)out.push(heading('Laekumised'),list(...view.log.map(o=>row({lead:'in',title:o.n+' poepäeva',sub:clock(o.at),value:el('b','ph-good','+€'+o.sum)}))))
-  out.push(note('Leping kehtib 16 linnapäeva, poes K pikendab.'))
+  out.push(note('Leping kehtib 16 linnapäeva, poes '+onWheel('K')+' pikendab.'))
   box.replaceChildren(...out)
 }
 onSetup(()=>{

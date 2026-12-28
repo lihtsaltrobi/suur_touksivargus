@@ -4,6 +4,7 @@
 // down on a good stretch (codriver-rules.js). Pushed too far he gets out and walks, and is found by the road a little
 // later. Words are a bubble at the edge of the screen; a recorded clip plays when there is one (voice.js). Nothing here
 // changes how the car drives.
+import {offer} from './pad-extras.js'
 import {T,group,sign,dispose} from './art.js'
 import {navigator,pose} from './codriver-art.js'
 import {name,heldur,fits,seatFree,navOf,posts,runs,runOf,START,GOAL,graded,pays,better,revive,GOING,SULK} from './codriver-rules.js'
@@ -256,6 +257,8 @@ onKey(18.5,function codriverKeys(e){
   if(e.code!=='KeyK'||e.repeat||ui.modal||!aboard())return
   mute();return true
 })
+
+offer('KeyK',()=>aboard()&&(mem.muted?'Luba Kaardi-Helduril rääkida':'Kaardi-Heldur vait'))
 
 // ---- The run: from A to B with him, his mark at the end.
 function begin(q){

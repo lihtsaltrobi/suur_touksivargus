@@ -1,4 +1,5 @@
 // B896, B1942: the city run in Hirvepark, as hooks. The run itself is in run.js.
+import {quits} from './pad-extras.js'
 import {running} from './run.js'
 import * as sound from './sound.js'
 import {toast} from './hud.js'
@@ -20,6 +21,7 @@ onFrame(516,dt=>{
   if(run.tripped&&!down()){p.fall=net.now();G.vy=0;net.update()}
 })
 onUi(314,()=>run.draw())
+quits(()=>run.mine&&!w.game?'Linnajooks':'')
 // After the courier job's X (50), which does not stop the chain.
 onKey(51,e=>{if(e.code==='KeyX'&&!w.game&&!cab.riding)run.cancel()})
 // Before robbing somebody (rob.js, 196): the others at the start must not hide the way in.

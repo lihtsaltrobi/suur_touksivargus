@@ -3,6 +3,7 @@
 // upgrade to buy. The upgrade shows on the HUD line and in the pay of the next run. Tiers and
 // cooldowns are kept per player name in localStorage; money stays the client's stats.money.
 // Appearance and the home are bought elsewhere (hair.js, the home plugin).
+import {quits} from './pad-extras.js'
 import {mailbox} from './task-art.js'
 import {group,box,cyl,sign,bake,dispose} from './art.js'
 import {jobs,byId,posts,tiers,fresh,revive,buy,next,wait,rested,done,waitText,payText,perkText,perkLine,effect,begin,step,status,target,ring,count,eur} from './work-rules.js'
@@ -143,6 +144,7 @@ onSetup(()=>{
   phoneApp.addApp('work',{title:'Tööd',el:box,show:on=>{if(on){for(const f of opened)f();draw(true)}}})
 })
 onUi(310,()=>{if(phoneApp.open&&phoneApp.app==='work')draw()})
+quits(()=>run&&!w.game?'Töö: '+byId[run.id].title:'')
 onKey(51.5,e=>{if(e.code==='KeyX'&&run&&!w.game){stop('Töö jäi pooleli');return true}})
 // After chores (78).
 onPrompt(79,()=>{

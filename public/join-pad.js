@@ -5,6 +5,7 @@
 // the arrows to the height and the weight, □ (X) is a random look, Options starts at once and ✕ (A) goes on.
 import {B,menuMove,stickDir,steps,nearest} from './gamepad-rules.js'
 import {padName,padKeys} from './join-booth-rules.js'
+import {read} from './pad-buttons.js'
 import {write as letters,writes,writing,quick} from './pad-write.js'
 
 const keys={up:'ArrowUp',down:'ArrowDown',left:'ArrowLeft',right:'ArrowRight'}
@@ -22,7 +23,7 @@ export function joinPad(form){
   const top=()=>linking()||(form.classList.contains('places')?form.querySelector('#start'):form)
   const all=s=>[...top().querySelectorAll(s)].filter(seen)
   // What the focus steps over: the panel's buttons and fields, and the round buttons as one more column.
-  const choices=()=>all('button,select,input:not([type=radio],[type=search])').filter(e=>!e.matches('.arrow,.spin,.bases button'))
+  const choices=()=>all('button,select,input:not([type=radio])').filter(e=>!e.matches('.arrow,.spin,.bases button'))
   const main=()=>all('.go,#start>.second')[0]||choices()[0]
   const go=e=>{if(e){e.focus();e.scrollIntoView?.({block:'nearest'})}}
   // The pad took over: its focus ring and its hint show until a mouse, a finger or a real key is used.
@@ -96,7 +97,8 @@ export function joinPad(form){
       const dt=Math.min(.1,(now-last)/1000);last=now
       const g=[...(navigator.getGamepads?.()||[])].find(g=>g&&g.connected&&g.mapping==='standard')
       if(!g){was=null;return}
-      const down=g.buttons.map(b=>b.pressed),edge=i=>!!(was&&down[i]&&!was[i])
+      const down=[],value=[];read(g,down,value)
+      const edge=i=>!!(was&&down[i]&&!was[i])
       // The page of a console begins with the pad: nothing else has been touched yet.
       if(fresh){fresh=false;form.dataset.pad=kind(g);using(true)}
       // A new scene begins on its main button; looked at again for a moment, for an app may learn a little late what lies where.
@@ -115,6 +117,7 @@ export function joinPad(form){
       else if(booth()){
         if(edge(B.square))click('.pair .second')
         else if(edge(B.triangle))sizes()
+        else if(edge(B.create))click('.link') // B2140: a player of another device
         else if(edge(B.l1)||edge(B.r1))colour(edge(B.l1)?-1:1)
         else if(edge(B.options))click('.pair .second+.second')
       }else if(form.dataset.scene==='card'){
@@ -122,8 +125,11 @@ export function joinPad(form){
         else if(edge(B.triangle)&&top()===form)letters(form.elements.nickname,form.dataset.pad==='xbox')
         else if(edge(B.options)){named();click('.desk>.go')}
       }
-      const rx=g.axes[2]||0
-      if(Math.abs(rx)>.2)form.dispatchEvent(new CustomEvent('padturn',{detail:rx*dt*3.2}))
+      const rx=g.axes[2]||0,ry=g.axes[3]||0
+      if(top()!==form&&form.classList.contains('places')&&!linking()){ // B2140: the map of the start place
+        const by=value[B.r2]-value[B.l2],far=v=>Math.abs(v)>.2?v:0
+        if(far(rx)||far(ry)||by||edge(B.triangle))top().querySelector('canvas')?.dispatchEvent(new CustomEvent('padmap',{detail:{x:far(rx)*dt,y:far(ry)*dt,by:by*dt,pick:edge(B.triangle)}}))
+      }else if(Math.abs(rx)>.2)form.dispatchEvent(new CustomEvent('padturn',{detail:rx*dt*3.2}))
       write()
       was=down
     },

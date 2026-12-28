@@ -1,4 +1,7 @@
 import {way} from '../../room-door.js'
+import {layer} from '../../pad-extras.js'
+import {forLayer} from '../../pad-rules.js'
+import {pad} from '../../rumble.js'
 import {T,box,cyl,orb,group,batch,dispose,white,ink} from '../../art.js'
 import {solid} from '../../city.js'
 import {place as piece} from '../../furniture-model.js'
@@ -225,7 +228,7 @@ function down(e){
   if(!e.isPrimary)return
   const hit=aim(e)
   if(!hit)return
-  ui.pad.setPointerCapture(e.pointerId)
+  try{ui.pad.setPointerCapture(e.pointerId)}catch{} // the controller's pointer (pad-cursor.js) is none of the browser's
   if(holding){
     const item=snap(holding,turn,hit.x,hit.z,rm)
     if(layout.items.length>=maxItems)return w.toast('The flat is full · '+maxItems+' items')
@@ -312,6 +315,8 @@ export const items=()=>layout?.items.map(o=>({...o}))||[]
 // Players in other flats share the room ID but not the flat.
 // B871: with a home's tag (homelock.js) those who share it are in, owner and visitors alike.
 export const hidden=q=>{const t=door()?.homeTag();return t?q.home!==t:opts?true:!!flat&&q.flat!==flat}
+layer('robe',{on:()=>!!robe?.on,el:()=>document.getElementById('robe'),back:()=>robe.close(false),turn:(x,y,dt)=>robe.turn(x*2.4*dt,-y*2*dt)})
+layer('design',{cursor:true,on:()=>!!design,zoom:(by,dt)=>{distance=Math.max(8,Math.min(22,distance-by*9*dt))}})
 export function key(k){if(k==='KeyB'&&!visitor)setDesign(!design)}
 // The design view looks down at the floor plan from one of four corners.
 export function view(camera){
@@ -361,13 +366,14 @@ export function tick(dt){
       plate.scale.set(width,.03,d);plate.position.set(item.x,.02,item.z)
       plate.material.color.set(!drag&&!holding?0xffca28:canPlace(item,others,rm)?0x23ed91:0xff334a)
     }
-    return 'Design · pick furniture, click the floor to place · drag to move · R rotate · Del delete · Z undo · Q/E turn · B done'
+    const line='Design · pick furniture, click the floor to place · drag to move · R rotate · Del delete · Z undo · Q/E turn · B done'
+    return pad.on?forLayer(line,'design',pad.xbox):line
   }
   plate.visible=false
   robe.tick()
   const shut=lockId?door()?.locked(lockId)??true:true
   lamp?.material.color.setHex(shut?0xd03030:0x2fbf5a)
-  if(robe.on)return 'Riidekapp · vali riided · Enter kinnita · Esc loobu'
+  if(robe.on)return pad.on?forLayer('Riidekapp · vali riided · Enter kinnita · Esc loobu','robe',pad.xbox):'Riidekapp · vali riided · Enter kinnita · Esc loobu'
   if(status==='none'){
     w.prompt('E','Try again',claim)
     return 'Your flat could not be opened · X leave'

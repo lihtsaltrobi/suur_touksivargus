@@ -36,14 +36,14 @@ function driven(id){
   Object.assign(p,{x:exitSpot.x,z:exitSpot.z,a:exitSpot.a})
   const go=v=>net.change({['ride:'+id]:{...v,owner:net.id}},()=>{
     p.ride=v.type;G.rideId=v.id;Object.assign(p,{x:v.x,z:v.z,a:v.a,wear:0,tyres:0,speed:0,color:v.color,turbo:false})
-  },()=>toast('Auto jäi väravasse · istu sisse E-ga'))
+  },()=>toast('Auto jäi väravasse · istu sisse'))
   if(v)go(v);else setTimeout(()=>{const u=net.state['ride:'+id];if(u)go(u)},600)
 }
 function garage(){
   const have=view?.bays||0
   const offers=garages.filter(g=>g.bays>have)
   return card(heading('Garaaž',have?have+' kohta':'pole'),
-    note(have?'Sinu garaaž on Vabaduse väljaku garaažimajas. Sõida oma autoga väravasse ja vajuta U, auto pargitakse sinu boksi.':'Garaažimaja on Vabaduse väljakul. Garaažis seisvat autot ei saa keegi varastada.'),
+    note(have?'Sinu garaaž on Vabaduse väljaku garaažimajas. Sõida oma autoga väravasse ja tee, mida kollane vihje pakub: auto pargitakse sinu boksi.':'Garaažimaja on Vabaduse väljakul. Garaažis seisvat autot ei saa keegi varastada.'),
     ...offers.map(g=>button((have?'Suurenda '+g.bays+' kohani · ':g.bays+' kohta · ')+euro(upgradeCost(have,g.bays)),()=>ask({garage:g.bays,card:byCard()&&(stats.card?.left()||0)>=upgradeCost(have,g.bays)||undefined}),'go')))
 }
 onPrompt(41,()=>{

@@ -2,6 +2,8 @@
 // pixels; every wall, foe and item is painted here in code. Keys come from the onKey hook in office-desk.js,
 // the mouse turns through pointer lock on the game's own canvas, and touch has a stick, a look drag and buttons.
 // The rules (maps, shots, foes) are in fps-rules.js.
+import {pad as gamepad} from './rumble.js'
+import {layerMark} from './pad-rules.js'
 import {title,levels,start,step,cast,next,weapons,readBest,better} from './fps-rules.js'
 
 const W=320,H=200,VIEW=176,FOV=Math.PI/3,PROJ=W/2/Math.tan(FOV/2),KEY='raudkoridor:rekord'
@@ -157,7 +159,7 @@ export function arcade({release=()=>{},store=globalThis.localStorage,score=()=>{
       head(s.phase==='won'?'VÕITSID!':'SAID OTSA');line('Skoor '+s.score+' · Rekord '+best)
       choice(s.phase==='won'?'Uuesti algusest':'Proovi uuesti',()=>go(next(s)))
     }
-    choice('Välju · Esc',close)
+    choice(gamepad.on?'Välju':'Välju · Esc',close)
   }
   function begin(n){go(start(n))}
   function go(state){
@@ -257,7 +259,7 @@ export function arcade({release=()=>{},store=globalThis.localStorage,score=()=>{
     release();load()
     on=true;mode='menu';s=start(0);held.clear();turn=0;pick=null
     root.style.display='flex';screen()
-    if(!hint.textContent||pad.style.display!=='block')hint.textContent='WASD liigu · hiir või ←→ pööra · klõps, Space või Ctrl tulista · 1 2 relv · Esc välju'
+    if(!hint.textContent||pad.style.display!=='block')hint.textContent=gamepad.on?'Vasak pulk liigu · parem pulk pööra · '+['Space','1','2','Esc'].map((k,i)=>layerMark('retro',k,gamepad.xbox)+[' tulista',' ',' relv',' välju'][i]).join(' · ').replace('  · ',' '):'WASD liigu · hiir või ←→ pööra · klõps, Space või Ctrl tulista · 1 2 relv · Esc välju'
     last=performance.now();raf=requestAnimationFrame(tick)
   }
   function close(){
@@ -280,6 +282,6 @@ export function arcade({release=()=>{},store=globalThis.localStorage,score=()=>{
     held.add(c)
     return true
   }
-  return {open,close,key,begin,get on(){return on},get state(){return s},get best(){return best},get mode(){return mode}}
+  return {open,close,key,begin,turn(by){turn+=by},get menu(){return on&&menu.style.display!=='none'?menu:null},get on(){return on},get state(){return s},get best(){return best},get mode(){return mode}}
 }
 function el(tag,parent,style){const e=document.createElement(tag);if(style)e.style.cssText=style;parent.append(e);return e}

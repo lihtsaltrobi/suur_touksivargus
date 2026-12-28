@@ -166,6 +166,7 @@ export function updateSpeed(p){
 const showGoal=objective
 export function hud(w,city,plugins){
   const {p,net,stats}=w
+  w.plain=plain // B2140: for the panels of the mini-games
   $('goal').onclick=e=>{e.currentTarget.blur();reopen()}
   // The other lines of the city (care.js, pets.js, busride.js) are chips beside it on a phone; a tap opens one for a while.
   $('tasks').addEventListener('click',e=>{

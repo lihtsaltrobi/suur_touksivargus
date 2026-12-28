@@ -785,6 +785,16 @@ body:not(.touch):has(#busride:not([hidden])) #toast{bottom:calc(12% + 112px)}
 .key.on{background:color-mix(in srgb,var(--c) 26%,var(--k));color:white;box-shadow:inset 0 -3px var(--c),0 2px #0a1220;cursor:pointer}
 .key.on.half{box-shadow:inset 0 -2px var(--c)}
 .key small{font:700 10.5px/1.1 DM,Arial;letter-spacing:-.01em;color:#e8f0ff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+kbd:empty{display:none}
+/* B2140: the controller's picture and its order (pad-panel.js) */
+.padPanel{margin:4px 0 14px}.padStates{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px}.padStates button{margin:0;padding:4px 10px;font-size:13px}.padStates button[aria-pressed=true]{outline:2px solid #ffd21f}
+.padStage{display:grid;grid-template-columns:1fr minmax(260px,1.25fr) 1fr;gap:10px;align-items:center}.padPicture svg{display:block;width:100%}
+.padSide{display:flex;flex-direction:column;gap:4px;min-width:0}
+.padLabel{display:flex;align-items:center;gap:8px;width:100%;min-height:34px;margin:0;padding:4px 9px;border:0;border-radius:8px;background:#26344b;color:#fff;font:600 13px/1.2 DM,Arial;text-align:left;cursor:pointer}
+.padLabel b{flex:0 0 auto;min-width:34px;font-weight:900;color:#ffe08a}.padSide.right .padLabel{flex-direction:row-reverse;text-align:right}.padLabel.idle{opacity:.55}.padLabel.moved{outline:1px dashed #ffd21f;outline-offset:-3px}.padLabel.from{background:#6b5312;outline:2px solid #ffd21f}
+.padBody{fill:#1b2536;stroke:#4c5d78;stroke-width:3}.padPicture g :is(rect,circle){fill:#2f3e57;stroke:#6b7d9b;stroke-width:2}.padPicture g.on :is(rect,circle){fill:#7a5f14;stroke:#ffd21f;stroke-width:3}
+.padPicture text{fill:#fff;font:900 13px DM,Arial;text-anchor:middle}.padPicture text.small{font-size:9px}.padSay{min-height:20px;margin:8px 0 6px;font-size:13px}.padReset{margin:0;padding:5px 12px;font-size:13px}.padReset[hidden]{display:none}
+@media(max-width:699px){.padStage{grid-template-columns:1fr 1fr}.padPicture{grid-column:1/3;grid-row:1;max-width:320px;margin:auto}}
 /* B1174: a key that the player's scheme moved (key-scheme.js) */
 .key.moved{outline:1px dashed #ffd21f;outline-offset:-3px}
 .scheme button[aria-pressed=true]{outline:2px solid #ffd21f}#controlsSettings .scheme button{margin:0 2px;padding:3px 9px;font-size:13px}#controlsSettings .scheme output{margin-left:6px;opacity:.85}
@@ -1009,3 +1019,14 @@ body.padmenu #mouseHint{display:none}
 /* B2025: the game's date beside the clock and on the phone. */
 #date{white-space:nowrap}
 #phoneDate{margin-left:5px;font-size:10px;font-weight:500;opacity:.75;white-space:nowrap}
+/* B2140: the controller's own: the wheel of what has no button (pad-wheel.js), its pointer (pad-cursor.js) */
+#padwheel{position:fixed;z-index:4;left:50%;top:50%;width:min(620px,92vw,84vh);aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;pointer-events:none;background:radial-gradient(circle,#152032d9 0 26%,#152032a6 27% 68%,#15203200 70%);color:#fff;text-align:center;font:700 15px/1.2 DM,Arial}
+#padwheel[hidden],#padcursor[hidden]{display:none}
+#padwheel span{position:absolute;transform:translate(-50%,-50%);box-sizing:border-box;width:25%;padding:9px 10px;border-radius:16px;background:#152032f2;border:2px solid #ffffff2e}
+#padwheel span.on{background:var(--gold);color:var(--ink);border-color:var(--ink)}
+#padwheel p{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);width:36%;margin:0;font-size:19px}
+#padwheel small{position:absolute;left:50%;top:58%;transform:translate(-50%,-50%);width:32%;font-weight:600;font-size:12px;color:#c5d0e0}
+#padcursor{position:fixed;z-index:2147483000;left:-9px;top:-9px;width:18px;height:18px;box-sizing:border-box;border-radius:50%;border:3px solid var(--gold);background:#152032aa;box-shadow:0 0 0 2px #152032;pointer-events:none}
+.padmenu :is(#askMenu,#talkMenu) kbd{display:none}
+#talkMenu button.on{outline:3px solid var(--gold)}
+body.padmenu #robe :focus,body.padmenu #retro :focus{outline:4px solid var(--gold)!important;outline-offset:3px!important}
