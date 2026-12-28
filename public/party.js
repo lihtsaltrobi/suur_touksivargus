@@ -1,11 +1,9 @@
-// B2011: the party ("brigaad", party-rules.js, kept by server/party.mjs) and its phone app: who is in it, invitations, the
-// missions one can begin, the mission that is on, the perks to carry. Not the players' gang (crew.js). The missions stand in
-// the order of the story, never by what they pay.
+// B2011: the party ("brigaad", party-rules.js, kept by server/party.mjs) and its page in the phone: who is in it, whom to
+// invite, the perks to carry. Not the players' gang (crew.js). B2013: the page opens from „Lugu“ (story-book.js), which has
+// the missions and the invitations; it has no tile of its own.
 import {P,colourOf} from './party-rules.js'
-import {M} from './mission-rules.js'
-import {shown} from './missions.js'
 import {perks,things,roles,most} from './perk-rules.js'
-import {now,told,team,def,running,inside,join,leave,start,joinText} from './mission.js'
+import {told,team} from './mission.js'
 import {mine,toggle} from './perks.js'
 import {el,mount,button,actions,card,heading,text,note,avatar,row,list} from './phone-ui.js'
 import {toast} from './hud.js'
@@ -15,10 +13,12 @@ import * as sound from './sound.js'
 import {onSetup,onUi,testApi,w,net,phoneApp,distance} from './game.js'
 
 export let view=null
-let box=null,tile=null,asks=[],drawn='',sure=0
+// For „Lugu“: the party, the invitations, and what is called when either changes.
+export const party={get view(){return view},get asks(){return asks},changed:[]}
+let box=null,asks=[],drawn='',sure=0
 const asked=new Map(),said=[],say=t=>{said.push(t);if(said.length>20)said.shift();toast(t)}
 export const send=o=>net.online?net.send({party:o}):toast('Pole ühendust')
-const open=()=>phoneApp?.open&&phoneApp.app==='brigaad'
+const open=()=>phoneApp?.open&&(phoneApp.app==='brigaad'||phoneApp.app==='story')
 const byConn=id=>view?.members.find(q=>q.id===id)
 // On the map a mate has the colour of their place in the party, before that of a gang.
 const before=mates.of
@@ -26,11 +26,11 @@ mates.of=q=>{const o=view&&byConn(q.id);return o?colourOf(o.m):before(q)}
 
 function got(m){
   if('view' in m){view=m.view;team(view?.m||0,view?.members||[])}
-  if(m.asks){asks=m.asks;if(!open())phoneApp?.mark('brigaad',asks.length)}
-  if(m.asked){sound.ping();say(m.asked.by+' kutsub sind brigaadi. Vasta telefonis, äpp Brigaad.')}
+  if(m.asks){asks=m.asks;if(!open())phoneApp?.mark('story',asks.length)}
+  if(m.asked){sound.ping();say(m.asked.by+' kutsub sind brigaadi. Vasta telefonis, äpp Lugu.')}
   if(m.error)say(m.error)
   if(m.text)say(m.text)
-  draw(true)
+  draw(true);for(const fn of party.changed)fn()
 }
 
 const others=()=>net.players.filter(q=>q.id!==net.id&&q.name)
@@ -49,19 +49,7 @@ function people(){
     ...(l.length>=P.most?[]:[heading('Kutsu'),near.length?list(...near.map(({q})=>row({lead:avatar(q.name),title:q.name,sub:far(q),value:button(asked.get(q.id)>Date.now()?'Kutsutud':'Kutsu',()=>{asked.set(q.id,Date.now()+P.again);send({invite:q.id});draw(true)},'sm')}))):note('Kedagi teist pole praegu mängus.')])
   ]
 }
-function mission(){
-  const v=now.view
-  if(running()){
-    const d=def(),on=v.who.filter(q=>q.in).length
-    return [heading('Missioon'),card(el('b','ph-big',d.title),text(d.steps[v.step].text),note('Samm '+(v.step+1)+'/'+d.steps.length+' · kohal '+on),
-      actions(inside()?button('Lahku missioonilt',leave,'sm'):button(joinText,join,'go')))]
-  }
-  const l=shown(now.debug)
-  return l.length?[heading('Missioonid'),list(...l.map(d=>{
-    const done=mine.book.done[d.id],kept=mine.book.kept[d.id],here=now.debug||distance(d.start)<=M.start
-    return row({lead:done?'check':'story',title:d.title,sub:d.line+' · u '+d.minutes+' min'+(done?' · '+(done.ahead?'ette tehtud':'tehtud'):kept?' · pooleli':''),value:here&&!v?button(kept?'Jätka':'Alusta',()=>start(d.id),'go sm'):button('Tee',()=>way(d.title,d.start),'sm','route')})
-  }))]:[]
-}
+export const invitations=()=>asks.map(a=>card(el('b','ph-big',a.by+' kutsub sind brigaadi'),actions(button('Tulen',()=>send({yes:a.id}),'go'),button('Ei tule',()=>send({no:a.id})))))
 function skills(){
   const b=mine.book
   if(!b.perks.length&&!b.things.length)return []
@@ -70,22 +58,21 @@ function skills(){
     note('Korraga mahub kaasa '+most+'. Mängijate vahel need ei loe.')]
 }
 function draw(force){
-  if(!box||!open())return
-  const key=JSON.stringify([others().map(q=>[q.id,q.name,far(q)]),shown(now.debug).map(d=>distance(d.start)<=M.start)])
+  if(!box||!phoneApp.open||phoneApp.app!=='brigaad')return
+  const key=JSON.stringify([others().map(q=>[q.id,q.name,far(q)])])
   if(!force&&key===drawn)return
   drawn=key
   const y=box.scrollTop
-  box.replaceChildren(...asks.flatMap(a=>[card(el('b','ph-big',a.by+' kutsub sind brigaadi'),actions(button('Tulen',()=>send({yes:a.id}),'go'),button('Ei tule',()=>send({no:a.id}))))]),...mission(),...people(),...skills())
+  box.replaceChildren(...invitations(),...people(),...skills())
   box.scrollTop=y
 }
 onSetup(()=>{
-  ({box,tile}=mount('brigaad','Brigaad'));tile.hidden=true
-  phoneApp.addApp('brigaad',{title:'Brigaad',el:box,show:on=>{if(on){phoneApp.mark('brigaad',0);draw(true)}}})
+  const m=mount('brigaad','Brigaad');box=m.box;m.tile.hidden=true
+  phoneApp.addApp('brigaad',{title:'Brigaad',el:box,up:'story',show:on=>{if(on)draw(true)}})
   net.onParty=got;for(const m of net.partyEarly||[])got(m);net.partyEarly=null
   told.push(()=>draw(true));mine.changed.push(()=>draw(true))
 })
 let next=0
 onUi(620.6,()=>{const t=performance.now();if(t<next)return;next=t+1000
-  tile.hidden=!shown(now.debug).length&&!view&&!asks.length // nothing to do together before the first mission is there
   draw(false)})
-testApi({party:{get view(){return view},get asks(){return asks},send,said:()=>[...said],app:()=>box?.innerText||'',show(){if(!phoneApp.open)phoneApp.toggle?.();phoneApp.use('brigaad')}}})
+testApi({party:{get view(){return view},get asks(){return asks},send,said:()=>[...said],app:()=>box?.innerText||'',show(app='story'){if(!phoneApp.open)phoneApp.toggle?.();phoneApp.use(app)}}})

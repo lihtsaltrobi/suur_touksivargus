@@ -3,6 +3,8 @@
 //   node dev/mission.mjs --url http://127.0.0.1:8890 [--mission proov] [--players 1] [--pages 1] [--phone] [--shots dir]
 //        [--story]    also: join midway, helped up, everybody down, a reload in the middle (two players or more)
 //        [--step 2]   begins at a later step, to look at that one only
+//        [--skip]     everybody skips the shared scenes (B2013); else they are watched to the end, and it is said how far apart the pages are
+//        [--renderer webgpu|webgl]
 // The server: DEBUG=1 GRAFFITI_DB=:memory: APARTMENT_DB=:memory:. --phone: the first page is a 390x844 touch screen.
 import {parseArgs} from 'node:util'
 import {mkdirSync} from 'node:fs'
@@ -11,26 +13,26 @@ import {next} from './mission-bot.mjs'
 import {client} from './mission-client.mjs'
 import {missionOf} from '../public/missions.js'
 import {cpOf} from '../public/mission-rules.js'
-const {values:o}=parseArgs({options:{url:{type:'string'},mission:{type:'string',default:'proov'},players:{type:'string',default:'1'},pages:{type:'string',default:'1'},phone:{type:'boolean'},shots:{type:'string'},story:{type:'boolean'},step:{type:'string'}}})
+const {values:o}=parseArgs({options:{url:{type:'string'},mission:{type:'string',default:'proov'},players:{type:'string',default:'1'},pages:{type:'string',default:'1'},phone:{type:'boolean'},shots:{type:'string'},story:{type:'boolean'},step:{type:'string'},skip:{type:'boolean'},renderer:{type:'string',default:'webgl'}}})
 const sleep=ms=>new Promise(r=>setTimeout(r,ms)),tag=Date.now().toString(36).slice(-3),def=missionOf(o.mission),n=+o.players,real=Math.min(n,3,+o.pages)
 if(!def)throw Error('no mission '+o.mission)
 if(o.shots)mkdirSync(o.shots,{recursive:true})
-const {browser}=real?await launch():{},errors=[],bad=[],names=['Mari','Jaan','Liis','Peeter','Kati','Uku']
+const {browser}=real?await launch({webgpu:o.renderer==='webgpu'}):{},errors=[],bad=[],names=['Mari','Jaan','Liis','Peeter','Kati','Uku']
 const say=(ok,text)=>{console.log((ok?'ok   ':'BAD  ')+text);if(!ok)bad.push(text);return ok}
 let shot=0
 const picture=async(name,...who)=>{if(o.shots)for(const q of who){await q.page.bringToFront();await sleep(300);await q.page.screenshot({path:`${o.shots}/${String(++shot).padStart(2,'0')}-${name}-${q.small?'telefon':'arvuti'}.jpg`,type:'jpeg',quality:90})}}
 
 async function page(i){
   const name=names[i]+tag,small=!!o.phone&&!i,wrap={newPage:async a=>(await browser.newContext(small?{...a,hasTouch:true,isMobile:true}:a)).newPage()}
-  const {page}=await open(wrap,o.url,{size:small?[390,844]:[1200,760],season:'summer',time:'13:00',weather:'clear','no-freeze':true,hud:true},name)
+  const {page}=await open(wrap,o.url,{size:small?[390,844]:[1200,760],season:'summer',time:'13:00',weather:'clear','no-freeze':true,hud:true,renderer:o.renderer},name)
   const me={name,page,small,bot:false}
   page.on('console',m=>{if(m.type()==='error'&&!/404|Failed to load/.test(m.text()))errors.push(name+': '+m.text().slice(0,300))});page.on('pageerror',e=>errors.push(name+': '+e.message))
   me.setup=()=>page.evaluate(async name=>{
     window.g=await import('./game.js');const c=await import('./cutscene.js')
-    setInterval(()=>{if(c.active())c.stop('shots');g.p.input=g.net.now();g.p.name=name},300)
+    setInterval(()=>{if(c.active()&&!g.G.filming)c.stop('shots');g.p.input=g.net.now();g.p.name=name},300)
     // Walks to window.goal in a straight line, as fast as one runs.
-    let last=performance.now(),hp=100;window.goal=null;window.lost=[]
-    setInterval(()=>{const h=g.stats.health;if(h<hp-1)window.lost.push(Math.round(hp-h)+' at '+[g.p.x,g.p.y,g.p.z].map(Math.round)+' '+test.mission.line());hp=h},30)
+    let last=performance.now(),hp=100;window.goal=null;window.lost=[];window.earned=[];let had=g.stats.money;(await import('./earn.js')).onEarned((n,why)=>window.earned.push(why+' €'+n))
+    setInterval(()=>{const h=g.stats.health;if(h<hp-1)window.lost.push(Math.round(hp-h)+' at '+[g.p.x,g.p.y,g.p.z].map(Math.round)+' '+test.mission.line());hp=h;if(g.stats.money!==had){window.earned.push('purse '+(g.stats.money-had)+' at '+test.mission.line());had=g.stats.money}},30)
     setInterval(()=>{
       const t=performance.now(),dt=Math.min(.3,(t-last)/1000),q=window.goal;last=t
       if(!q||g.down()||g.ui.modal&&!document.body.classList.contains('asking'))return
@@ -114,12 +116,28 @@ try{
     await until('everybody down: the step again',async()=>(await view()).try===was+1,15000);await until('all up at the checkpoint',async()=>(await view()).who.every(q=>!q.down));for(const q of bots)q.bot=true
     await sleep(1500);await picture('uuesti',lead)
   }
+  // B2013: a shared scene: each page's own second of it against the one clock of this computer, every frame for a while.
+  const film=async v=>{
+    const id=def.steps[v.film.i].id,ms=q=>q.page.evaluate(async at=>{
+      const l=[];for(const end=Date.now()+4000;Date.now()<end&&l.length<60;){await new Promise(r=>requestAnimationFrame(r));if(test.cutscene.active&&test.cutscene.t>0)l.push(Date.now()-at-test.cutscene.t*1000)}
+      l.sort((a,b)=>a-b);return l.length?Math.round(l[l.length>>1]):null
+    },v.film.at)
+    if(o.skip){for(const q of bots)q.skips=true;await sleep(1500);for(const q of pages){await q.page.bringToFront();await q.page.keyboard.down('Space');await sleep(1000);await q.page.keyboard.up('Space')}}
+    else if(pages.length){
+      const l=await Promise.all(pages.map(ms));console.log('     scene '+id+', '+((v.film.end-v.film.at)/1000).toFixed(1)+' s; the pages are off the clock by '+l.join(', ')+' ms')
+      say(l.every(t=>t!==null)&&Math.max(...l)-Math.min(...l)<=150,'they see the same moment, '+(Math.max(...l)-Math.min(...l))+' ms apart');await picture('stseen',...pages)
+    }
+    const t0=Date.now();while((await view())?.film&&Date.now()-t0<70e3)await sleep(100)
+    say(!(await view())?.film,'the scene is over, the step begins');for(const q of pages)await until(q.name+' has its own view back',()=>q.page.evaluate(()=>!test.cutscene.active&&!g.G.filming))
+  }
   // On to the end.
   for(const q of pages)q.bot=true
-  let seen='',result='';const t0=Date.now()
+  let seen='',result='',spoken='';const t0=Date.now()
   while(Date.now()-t0<360e3){
     const s=(await Promise.all(pages.map(q=>q.turn())))[0]||{view:bots[0].view,line:''},v=s.view
     if(!v)break
+    if(v.film){await film(v);continue}
+    for(const t of pages.length?[await pages[0].page.evaluate(()=>test.missionTalk.said.talk)]:[])if(t!==spoken){spoken=t;if(t)console.log('     „'+t+'“')}
     const k=v.step+'/'+v.part
     if(v.result){result=v.result;break}
     if(k!==seen){seen=k;const d=def.steps[v.step].do[v.part];console.log('     '+((Date.now()-t0)/1000).toFixed(0)+' s  '+def.steps[v.step].id+' '+d.kind+' '+s.line);if(lead&&o.shots){const q=pages[shot%pages.length];await sleep(d.kind==='wave'||d.kind==='escape'?1500:700);if(d.at||d.from)await q.page.evaluate(()=>{const c=test.mission.cast()[0];if(c)g.p.a=Math.atan2(g.p.x-c.x,g.p.z-c.z)});await picture(d.kind,q)}}
@@ -129,8 +147,8 @@ try{
   await sleep(1300);for(const q of pages)await picture('tulemus',q)
   for(const q of pages){const s=await q.state();say(s.end?.done&&s.end.euros===def.pay,q.name+': '+JSON.stringify(s.end)+' · '+s.line)}
   for(const q of bots)say(q.ends.length===1&&q.ends[0].euros===def.pay,q.name+': '+JSON.stringify(q.ends))
-  for(const q of pages)console.log('     '+q.name+' lost health: '+((await q.page.evaluate(()=>window.lost)).join(' | ')||'none'))
-  if(lead){say((await lead.state()).cash-first.cash===def.pay,'in the purse €'+((await lead.state()).cash-first.cash));await lead.page.evaluate(()=>test.party.show());await sleep(900);await lead.page.evaluate(()=>{const b=document.getElementById('brigaadApp');b.scrollTop=b.scrollHeight});await sleep(300);await picture('oskus',lead);const f=await lead.page.evaluate(()=>test.perks.factor('regen'));if(def.perk==='soup')say(f===1.15,'Salme supp works: ×'+f)}
+  for(const q of pages)console.log('     '+q.name+' lost health: '+((await q.page.evaluate(()=>window.lost)).join(' | ')||'none'));console.log('     earned: '+(await pages[0]?.page.evaluate(()=>window.earned.join(', '))))
+  if(lead){say((await lead.state()).cash-first.cash===def.pay,'in the purse €'+((await lead.state()).cash-first.cash));await lead.page.evaluate(()=>test.party.show('brigaad'));await sleep(900);await lead.page.evaluate(()=>{const b=document.getElementById('brigaadApp');b.scrollTop=b.scrollHeight});await sleep(300);await picture('oskus',lead);const f=await lead.page.evaluate(()=>test.perks.factor('regen'));if(def.perk==='soup')say(f===1.15,'Salme supp works: ×'+f)}
 }catch(e){console.log('BAD  '+e.stack);failed=true}
 for(const q of bots)q.close()
 await browser?.close()

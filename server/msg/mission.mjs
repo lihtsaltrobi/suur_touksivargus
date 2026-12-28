@@ -2,6 +2,7 @@
 // A page asks
 //   {party:{invite: connection id} | {yes: party} | {no: party} | {leave:true} | {kick: m}}
 //   {mission:{start: id} | {join:true} | {out:true} | {act:{run, step, part, do, i, k} } | {act:{run, step, part, help: m}}}
+//   {mission:{film:{run, step, on:true, words?} | {run, step, skip:true}}} (B2013: this page shows the step's scene; it wants it skipped)
 //   {perk:{wear:[ids]}}
 // and hears
 //   {party:{view: {id, lead, m, members:[{m, name, id: connection or 0}]} | null, asks:[{id, by}], text?, error?, asked?}}
@@ -177,6 +178,7 @@ export const missionField={
       else if(why!=='none'&&why!=='wait')no(why)
       return
     }
+    if(o.film&&typeof o.film==='object'){if(party&&e.film(party,uid,o.film,now))showMission(w,party);return} // B2013
     if(now<(c.nextMission||0))return no('wait')
     c.nextMission=now+300
     if(o.start!==undefined){

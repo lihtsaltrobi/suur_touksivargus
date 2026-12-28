@@ -113,6 +113,12 @@ export const blockers=['game','ride','seat','passenger','heli','boat','flying','
 // What ends a scene already playing: the rest (loading, an open dialog) cannot start while it plays.
 export const breakers=['game','ride','seat','passenger','heli','boat','flying','cab','flight','down']
 export const broken=ctx=>!ctx||ctx.room!=='city'||breakers.some(k=>ctx[k])
+// B2013: a mission's shared scene starts also in a car, which stands meanwhile, and over an open window, which is shut first.
+const freed=new Set(['ride','seat','modal'])
+// A phone held upright sees more up and down, so that those who talk side by side are both in the picture.
+export const wide=aspect=>Math.max(50,Math.min(74,Math.atan(Math.tan(.42)/aspect)*360/Math.PI))
+export const canWatch=ctx=>!!ctx&&ctx.room==='city'&&!blockers.some(k=>ctx[k]&&!freed.has(k))
+export const torn=ctx=>!ctx||ctx.room!=='city'||breakers.some(k=>ctx[k]&&!freed.has(k))
 export function canPlay(ctx){
   if(!ctx||ctx.room!=='city')return false
   return !blockers.some(k=>ctx[k])

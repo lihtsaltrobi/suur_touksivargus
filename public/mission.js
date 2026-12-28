@@ -23,6 +23,7 @@ export const def=()=>now.view&&missionOf(now.view.id)
 const part=()=>{const v=now.view;return v&&!v.result&&v.s?def().steps[v.step].do[v.part]:null}
 export const running=()=>!!now.view&&!now.view.result
 const rec=n=>now.view?.who.find(q=>q.m===n)
+export const me=()=>m,mateOf=n=>mate(n),playerOf=n=>n===m?p:mate(n) // B2013
 export const inside=()=>running()&&!!rec(m)?.in
 export const send=o=>net.online?net.send({pos:p,mission:o}):toast('Pole ühendust')
 const act=o=>{const v=now.view;if(v)send({act:{run:v.run,step:v.step,part:v.part,...o}})}
@@ -159,6 +160,7 @@ function line(){
   if(helped)return 'Aitad: '+nameOf(helped.m)+' · jää lähedale'
   const lies=v.who.find(q=>q.down&&!q.help)
   if(lies)return nameOf(lies.m)+' on maas · aita '+secs(lies.down+M.down-net.now())
+  if(v.film)return 'Teised vaatavad stseeni · '+secs(v.film.end-net.now()) // B2013
   const d=part()
   if(!d)return def().title
   const more=does[d.kind].line(v.s,d)

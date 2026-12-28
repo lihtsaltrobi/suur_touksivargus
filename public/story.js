@@ -11,6 +11,10 @@ import {canPlay} from './cutscene-rules.js'
 import {toast} from './hud.js'
 import {track} from './job-registry.js'
 import * as sound from './sound.js'
+import * as book from './story-book.js' // B2013
+import {told} from './mission.js'
+import {mine as perks} from './perks.js'
+import {party} from './party.js'
 import {onSetup,onUi,testApi,p,w,net,phoneApp,distance,floor} from './game.js'
 
 let mine=tidy(null),got=false,asked=0,box=null,readyAt=-1,next=0,last=''
@@ -56,7 +60,7 @@ onUi(395,()=>{
   if(t<next)return
   next=t+.5
   if(!got)return ask_()
-  if(active()||!auto())return
+  if(active()||!auto()||book.inside())return // B2013: not in the middle of a mission
   // The intro waits a moment after the city is in, so the join is not straight into a scene.
   const s=situation()
   if(s.loading){readyAt=-1;return}
@@ -81,11 +85,18 @@ follow('story',{
 const open=()=>phoneApp?.open&&phoneApp.app==='story'
 function phoneDraw(){
   if(!box||!open())return
-  if(!got||!started(mine)){box.replaceChildren(empty('story',title,got?'Lugu algab varsti. Keegi tahab sinuga rääkida.':'Laen lugu…'));return}
+  const y=box.scrollTop
+  box.replaceChildren(...golden());if(book.any()){box.prepend(...book.sections(),heading(title));drawn=book.pulse();box.scrollTop=y}
+}
+let drawn='',look=0
+const fresh=()=>{if(open()&&book.any()&&book.pulse()!==drawn)phoneDraw()}
+onUi(620.7,()=>{const t=performance.now();if(t<look)return;look=t+1000;fresh()})
+function golden(){
+  if(!got||!started(mine))return [empty('story',title,got?'Lugu algab varsti. Keegi tahab sinuga rääkida.':'Laen lugu…')]
   const steps=summary(mine),done=steps.filter(c=>c.state==='done').length
-  box.replaceChildren(card(figure(title,done+'/'+steps.length,'peatükki läbi'),bar(done/steps.length),note('Rämpsu-Raivo otsib Kuldset Tõuksi, mille ta kunagi kaardimängus ära kaotas. Ajalugu viib neljani, kellel see on käinud.')),
+  return [card(figure(title,done+'/'+steps.length,'peatükki läbi'),bar(done/steps.length),note('Rämpsu-Raivo otsib Kuldset Tõuksi, mille ta kunagi kaardimängus ära kaotas. Ajalugu viib neljani, kellel see on käinud.')),
     heading('Peatükid'),rows(...steps.map((c,i)=>row({lead:el('span','ph-step '+c.state,c.state==='done'?icon('check'):i+1),title:c.title,sub:c.state==='now'&&c.goal,cls:c.state==='now'?'on':'off'}))),
-    finished(mine)&&note('Lugu on läbi. Kuldne Tõuks leitud (umbes).')||'')
+    finished(mine)&&note('Lugu on läbi. Kuldne Tõuks leitud (umbes).')||'']
 }
 onSetup(()=>{
   net.onStory=receive
@@ -93,7 +104,8 @@ onSetup(()=>{
   w.events.addEventListener('story',e=>{const id=e.detail?.did;if(id&&net.online)net.send({story:{did:id}})})
   if(!phoneApp)return
   ;({box}=mount('story','Lugu','storyApp',title))
-  phoneApp.addApp('story',{title:'Lugu',el:box,show:on=>{if(on){asked=0;ask_();phoneDraw()}}})
+  phoneApp.addApp('story',{title:'Lugu',el:box,show:on=>{if(on){phoneApp.mark('story',0);asked=0;ask_();phoneDraw()}}})
+  told.push(fresh);for(const l of [perks.changed,party.changed])l.push(phoneDraw)
 })
 testApi({story:{
   get mine(){return {...mine}},get got(){return got},get last(){return last},get auto(){return auto()},get waits(){return readyAt<0?-1:Math.max(0,readyAt-performance.now()/1000)},chapters,

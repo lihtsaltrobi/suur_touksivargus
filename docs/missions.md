@@ -72,6 +72,40 @@ Text is short, plain Estonian: what to do now, not what it is for. The numbers (
 - **A restart of the server**: the party and the step are on disk (each step, each change, once a minute and at the stop). Who comes back within ten minutes is in the same party, and the step begins again at its checkpoint.
 - **Left unfinished**: each player keeps their own checkpoint and begins there next time.
 
+## Scenes seen together, and talk (B2013)
+
+A **scene** is for a turn of the story that play cannot show; use few. It stands on a step and plays before the step begins. Write it where the mission is, with the characters in `folk`:
+
+```js
+folk:{velda:{name:'Supi-Velda',voice:'w2',look:1,profile:{…}}},   // voice: w, w2, m, m2; look and profile as of `characters` in story-rules.js
+steps:[{id:'supp',text:'…',cp:{x,z,a},
+  scene:{
+    at:{x,z,a},                                   // the anchor; points are [side, up, ahead] from it, as in cutscene-rules.js
+    told:'Velda keedab suppi. Pliidid on külmad.', // two sentences for who comes late
+    cast:[{who:'velda',at:[-.5,1.1],face:[0,-1.6]}],
+    party:[[0,-1.6],…six],                        // optional: where the players stand
+    shots:[{cut:{pos:[.9,1.75,-3],look:[-.4,1.45,1.1]},dur:5}],
+    lines:[{who:'velda',text:'Supp on külm.'}]},
+  stand:[{who:'velda',at:{x,z,a}}],               // who stands there during the step and looks at whoever is near
+  do:[{kind:'reach',…,talk:[
+    {who:'velda',text:'Siiapoole!'},
+    {who:'velda',text:'Kiiremini!',wait:3},       // seconds after the line before
+    {who:'velda',text:'Võti on mul.',keep:true},  // said also when the part is over already
+    {who:'velda',text:'Tasa!',when:c=>c.viis==='vaikselt'}]}]}]
+```
+
+`faults()` (and so `npm test`) refuses a scene over 60 s, more than 90 s of them in a mission, a line over 110 letters, two figures in one place and a camera that goes through a head when all six stand there.
+
+* **One clock.** The server says when a scene begins (1.2 s ahead) and ends; every page works out its place in it from the server's clock, so a slow page skips and does not lag. The players' figures in it are copies in the order of the party.
+* **Skipping.** Hold Esc, Space, ✕ or a finger. More than half of those watching must want it: 1 of 1, 2 of 2, 2 of 3, 4 of 6. A page says every 2 s that it watches; one never heard of counts for 3 s and one gone quiet for 6 s, then the rest decide. If nobody watches it is over.
+* **Meanwhile** the step has not begun: no opponents, no clock, and the players take no harm. Who sits in a car stops and watches. Who is in the air, in a taxi or in a room reads the words.
+* **Late, back or after a restart**: `told` of the last scene is shown as text. A scene is never played twice in a run; a restarted server goes straight to the step.
+* **Talk** never stops anybody: a subtitle, and a bubble over the speaker if they are near. The server queues it: one line at a time, `wait` between, the rest of a part's lines dropped when the part is over, and any line 15 s late. Each part is said once a run.
+* **Voices**: without a clip there is only text. `node tools/voice-lines.mjs --add mission` puts all new lines of the missions in `voice/lines.json` in their speakers' voices; those of `debug` missions are left out.
+* **The phone's „Lugu“** is the one app of the story: what is on, who is along, the acts, the side missions and *Kuldne Tõuks*. The party's page *Brigaad* opens from it and has no tile of its own. A real mission needs `act` (1–5) or `side` (whose it is); until the first one, players see only *Kuldne Tõuks*. Places come from `mission-starts.js`, so the map and the phone have one list.
+
+Files: rules `public/scene-rules.js`, server `server/mission-film.mjs`, page `mission-scenes.js` (over `cutscene.js`), `mission-talk.js`, `story-acts.js`, `story-book.js`. `node dev/scenes.mjs --url …` checks them on three pages and three socket players.
+
 ## Pay
 
 The whole pay the first time, 30 % after that, three times in 20 hours, then nothing. It needs half of the steps; who was there for less gets a repeat's pay for their part and may do it again in full. The money and the run's key are written together (`money.once`), so a run pays a player once whatever happens. A perk or a thing comes once a person. Who has not done `needs` may play along and has it done ahead.
@@ -83,7 +117,6 @@ The whole pay the first time, 30 % after that, three times in 20 hours, then not
 ## Left open for later rows
 
 - **B2012**: opponents and companions with minds of their own: a new kind, or `foes`, `tick` and `view` of `wave` and `escape`, with `foe()` in `mission-art.js`.
-- **B2013**: a step's `scene` is carried but nothing plays it. `told` in `mission.js` hears of every step; `now.view` has the party's choice in `chose`.
 - **B2024**: `shown()` and `start` of each mission for the maps; the places of the current part are `view.go`.
 
 ## Trying it out
@@ -97,4 +130,4 @@ node dev/mission.mjs --url … --mission akud --step 1                          
 node dev/mission-load.mjs --parties 20                                                  # what it costs the server
 ```
 
-On a DEBUG server the phone's *Brigaad* begins any mission from anywhere.
+On a DEBUG server the phone's *Lugu* begins any mission from anywhere.

@@ -20,3 +20,9 @@ of('vosu','side',10,{again:true})
 of('kutse','side',20,{again:true})
 of('cider','side',20,{again:true})
 mission({id:'joukutoo',kind:'crew',name:'Jõugu töö',line:'Vali peidiku laua juures, mida jõuk täna teeb.',at:()=>null,open:false,minutes:10,players:[1,4],gets:'raha igaühele ja jõugu kassasse',again:true}) // crew-job.js
+// B2013: the missions a party plays (missions.js), from their own files; story-book.js says which are open. Not told here:
+// a name like one of those above would be another's.
+import {missions as played} from './missions.js'
+export const startOf=id=>'missioon'+id
+for(const d of Object.values(played))mission({id:startOf(d.id),kind:d.side?'side':'main',name:d.title,line:d.line,at:{x:d.start.x,z:d.start.z,label:d.start.label},open:false,
+  minutes:d.minutes,players:d.people||[1,6],gets:'esimesel korral igaühele €'+d.pay,again:true})

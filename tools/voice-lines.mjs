@@ -2,7 +2,7 @@
 // keeps those that read as spoken Estonian in a speech context (lines.js, say/shout/reply/talk… code) and writes
 // voice/lines.json: [{id,text,speaker,file}] and public/voice/ids.json, id = voiceId(text) as public/voice.js computes it. UI labels, signs, menus,
 // key hints, foreign lines and lines with {placeholders} or ${…} are left out. node tools/voice-lines.mjs [--print]
-// --add NAME (e.g. chats, standup) only adds the lines of speakers NAME:… that the lists lack and leaves the rest as it is (B1936).
+// --add NAME (e.g. chats, standup; mission: the story's scenes and talk, B2013) only adds the lines of speakers NAME:… that the lists lack and leaves the rest as it is (B1936).
 import {readFileSync,writeFileSync,readdirSync,mkdirSync} from 'node:fs'
 import {join,relative,basename,dirname} from 'node:path'
 import {fileURLToPath} from 'node:url'
@@ -24,6 +24,8 @@ import {voiced as favours} from '../public/favours-rules.js'
 import {voiced as anglers} from '../public/fish-rules.js'
 import {voiced as leopold} from '../public/plugins/rahvamaja/talk.js'
 import {voiced as story} from '../public/story-rules.js'
+import {missions} from '../public/missions.js'
+import {voicedOf} from '../public/scene-rules.js'
 
 const root=join(dirname(fileURLToPath(import.meta.url)),'..')
 
@@ -98,13 +100,13 @@ function scan(file){
 function walk(dir,out=[]){
   for(const e of readdirSync(dir,{withFileTypes:true})){
     const f=join(dir,e.name)
-    if(e.isDirectory()){if(!['vendor','voice','data','lib'].includes(e.name))walk(f,out)}
+    if(e.isDirectory()){if(!['vendor','voice','data','lib','missions'].includes(e.name))walk(f,out)}
     else if(e.name.endsWith('.js')&&!e.name.endsWith('.min.js'))out.push(f)
   }
   return out
 }
 // lines.js first: those are heard the most, so the generator voices them first.
-export function collect(dir=join(root,'public')){
+export function collect(dir=join(root,'public'),played=Object.values(missions)){
   const seen=new Map()
   // The pavement pairs' talks first (chats-talk.js), each line with its speaker's voice, m or w.
   // The office pair's extra talks first (Andres #21197: the one office talk repeated too soon).
@@ -139,6 +141,8 @@ export function collect(dir=join(root,'public')){
   for(const text of leopold){const id=voiceId(text);if(!seen.has(id))seen.set(id,{id,text:voiceText(text),speaker:'leopold',voice:'m',file:'public/plugins/rahvamaja/talk.js'})}
   // B1585: the story's cutscenes (story-rules.js), each line in its speaker's voice.
   for(const {who,voice,text} of story){const id=voiceId(text);if(!seen.has(id))seen.set(id,{id,text:voiceText(text),speaker:'story:'+who,voice,file:'public/story-rules.js'})}
+  // B2013: the scenes and the talk of the main story's missions, each line in its speaker's voice.
+  for(const {who,voice,text,file} of voicedOf(played)){const id=voiceId(text);if(!seen.has(id))seen.set(id,{id,text:voiceText(text),speaker:'mission:'+who,voice,file})}
   for(const [k,t] of talks.entries())for(const [g,text] of t.lines){const id=voiceId(text);if(!seen.has(id))seen.set(id,{id,text:voiceText(text),speaker:'chats:'+g,voice:g,file:'public/chats-talk.js:'+t.about})}
   const files=walk(dir).sort((a,b)=>(basename(b)==='lines.js')-(basename(a)==='lines.js')||a.localeCompare(b))
   for(const f of files)for(const r of scan(f)){const id=voiceId(r.text);if(!seen.has(id))seen.set(id,{id,...r})}
@@ -150,7 +154,7 @@ if(process.argv[1]===fileURLToPath(import.meta.url)){
   const only=process.argv.includes('--add')&&process.argv[process.argv.indexOf('--add')+1]
   if(only){
     const old=JSON.parse(readFileSync(join(root,'voice','lines.json'),'utf8')),have=new Set(old.map(r=>r.id))
-    const add=all.filter(r=>r.speaker.startsWith(only+':')&&['-talk.js:','-lines.js'].some(end=>r.file.startsWith('public/'+only+end))&&!have.has(r.id))
+    const add=all.filter(r=>r.speaker.startsWith(only+':')&&(only==='mission'||['-talk.js:','-lines.js'].some(end=>r.file.startsWith('public/'+only+end)))&&!have.has(r.id))
     console.log(add.length+' new lines, '+add.reduce((n,r)=>n+r.text.length,0)+' letters');all=[...old,...add]
   }
   else{

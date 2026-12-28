@@ -14,6 +14,7 @@ import {toast} from './hud.js'
 import {write as letters,writes,quick} from './pad-write.js'
 import {asking,key as answerKey,move as move1} from './question.js'
 import {pad as connected,rumble} from './rumble.js'
+import {active as scene} from './cutscene.js' // B2013: a question left open under a scene does not take its ✕
 import {onFrame,onSetup,testApi,pad,p,w,ui,G,cab,copter} from './game.js'
 
 const held=new Map() // button index -> key code held for it
@@ -112,7 +113,7 @@ onFrame(165,dt=>{
   if(mode!==before){before=mode;if(fired){trigger(false);fired=false}if(aimed){aim(false);aimed=false}}
   const zone=deadZone() // B1175
   // B1614: in a menu the left stick moves the focus (menu), so it neither walks nor drives.
-  const modal=!!ui.still,onMap=modal&&!!w.map&&top()?.id==='atlas',asked=!modal&&asking(),none={forward:0,side:0,amount:0,sprint:false,rise:0}
+  const modal=!!ui.still,onMap=modal&&!!w.map&&top()?.id==='atlas',asked=!modal&&!scene()&&asking(),none={forward:0,side:0,amount:0,sprint:false,rise:0}
   const m=modal?none:sticks(mode,{r2:value(B.r2),l2:value(B.l2),x:lx||0,y:ly||0,zone})
   const moving=Math.abs(m.forward)+Math.abs(m.side)+Math.abs(m.rise)>0
   if(moving){pad.on=true;pad.forward=m.forward;pad.side=m.side;pad.amount=m.amount;pad.sprint=m.sprint;pad.rise=m.rise;using=true}

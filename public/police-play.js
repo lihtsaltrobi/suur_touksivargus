@@ -601,7 +601,7 @@ let shots=0
 onEvent(160,(e,by)=>{if(Array.isArray(e.police))showChase(by,e.police,e.cars,e.t)})
 onEvent(170,e=>{if(e.officerHit?.owner===net.id&&!w.game)hitOfficer(allOfficers().find(o=>o.userData.id===e.officerHit.id),false,e.officerHit.knock,Math.max(.1,Math.min(4,Number(e.officerHit.power)||1)),
   ['head','body','leg'].includes(e.officerHit.part)?e.officerHit.part:null,Array.isArray(e.officerHit.from)&&e.officerHit.from.every(Number.isFinite)?{x:e.officerHit.from[0],z:e.officerHit.from[1]}:null)})
-onFrame(400,dt=>police(dt))
+onFrame(400,dt=>{if(!G.filming)police(dt)}) // B2013: they wait while the party watches a scene
 onFrame(410,dt=>tidyChases(dt))
 onFrame(430,()=>reportChase())
 onFrame(460,()=>showStations(),{turn:true})

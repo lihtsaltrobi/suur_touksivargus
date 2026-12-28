@@ -20,7 +20,7 @@ const exceptions={
   'club-girls.js':[2,room],
   'concerts-play.js':[1,'the club stage, '+room],
   'conductor.js':[1,'inside the train the player rides in, where no weapon works'],
-  'cutscene.js':[1,'only in a cut scene, while nobody plays'],
+  'cutscene.js':[2,'only in a cut scene, while nobody plays; the party there are copies'],
   'diners.js':[1,room],
   'fishing-art.js':[1,'builds the old angler that city-fishing.js hands over'],
   'hair.js':[1,'the picture in the hairdresser\'s mirror'],

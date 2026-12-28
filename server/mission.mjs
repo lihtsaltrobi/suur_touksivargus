@@ -8,6 +8,7 @@ import {M,cpOf,nextPart,offWay} from '../public/mission-rules.js'
 import {kinds} from '../public/mission-steps.js'
 import {gap,onFoot} from '../public/crew-job-common.js'
 import {missionOf as known} from '../public/missions.js'
+import * as film from './mission-film.mjs' // B2013
 
 const near0=(q,o,r)=>q.room==='city'&&gap(q,o)<=r
 // keep(uid, id, {step, seen, chose}, now): a player's own checkpoint; times(uid, id): how often they did a mission;
@@ -16,7 +17,7 @@ export function missionEngine({missionOf=known,keep=()=>{},batch=fn=>fn(),helpBy
   const defOf=run=>missionOf(run.id),partOf=run=>defOf(run).steps[run.i].do[run.k],kindOf=run=>kinds[partOf(run).kind]
   const rec=(run,uid,m)=>{let r=run.who.get(uid);if(!r)run.who.set(uid,r={uid,m,in:false,seen:new Set(),conn:0,x:0,z:0,t:0,bank:2,late:0,down:0,upAt:0,help:null,hop:null,hopAt:0,from:null});r.m=m;return r}
   // Where the work is: what decides who is at the mission.
-  const points=run=>{const d=partOf(run),l=[...kindOf(run).places(run.s,d)];for(const k of ['at','to','from'])if(d[k])l.push(d[k]);return l.length?l:[cpOf(defOf(run),run.i)]}
+  const points=run=>{if(!run.s)return [cpOf(defOf(run),run.i)];const d=partOf(run),l=[...kindOf(run).places(run.s,d)];for(const k of ['at','to','from'])if(d[k])l.push(d[k]);return l.length?l:[cpOf(defOf(run),run.i)]}
   const foes=(run,now)=>run.s?kindOf(run).foes?.(run.s,partOf(run),now)||[]:[]
   function isNear(run,q,now){
     const cp=cpOf(defOf(run),run.i)
@@ -47,6 +48,9 @@ export function missionEngine({missionOf=known,keep=()=>{},batch=fn=>fn(),helpBy
   }
   const team=(party,run,peers,now)=>{const out=[];for(const r of run.who.values())if(r.in){const p=peers.get(r.uid);if(p&&party.members.has(r.uid))out.push(seen(run,r,p,now))}return out}
   function begin(run,now,list){
+    // B2013: the step's scene first; the step begins when it is over (tick).
+    if(film.open(run,defOf(run),(list.length?list.filter(q=>q.near||q.r.down):[...run.who.values()].filter(r=>r.in).map(r=>({m:r.m}))).map(q=>q.m),now)){run.s=null;run.rev++;return}
+    film.speak(run,defOf(run),now)
     run.players=Math.max(1,Math.min(6,list.filter(q=>q.near).length||run.players||1))
     const d=partOf(run);run.s=kinds[d.kind].begin(d,{players:run.players,now});run.rev++
   }
@@ -70,7 +74,7 @@ export function missionEngine({missionOf=known,keep=()=>{},batch=fn=>fn(),helpBy
       if(!open&&!near0(p,def.start,M.start+M.slack))return 'start'
       if(p.dead>0)return 'down'
       const from=kept&&nextPart(def,kept.step,0,kept.chose),[i,k]=from||nextPart(def,0,0,{})
-      const run=party.run={run:randomBytes(9).toString('base64url'),id,i,k,try:0,start:now,t:now,players:1,s:null,who:new Map(),chose:from?{...kept.chose}:{},rev:1,result:'',over:0,again:0,lone:now,free:false}
+      const run=party.run={run:randomBytes(9).toString('base64url'),id,i,k,try:0,start:now,t:now,players:1,s:null,who:new Map(),chose:from?{...kept.chose}:{},rev:1,result:'',over:0,again:0,lone:now,free:false,filmed:-1}
       const m=party.members.get(uid).m
       for(const [who,q] of party.members){
         const o=peers.get(who)
@@ -107,7 +111,7 @@ export function missionEngine({missionOf=known,keep=()=>{},batch=fn=>fn(),helpBy
       const run=party?.run,r=run?.who.get(uid)
       if(!run||run.result||!r?.in)return false
       if(r.down||p.dead<=r.upAt)return true // lies already, or has not heard yet that it is up
-      if(!run.s||!isNear(run,r,now)||p.room!=='city')return false
+      if(!run.s&&!run.film||!isNear(run,r,now)||p.room!=='city')return false
       r.down=now;r.help=null
       for(const o of run.who.values())if(o.help?.by===r.m)o.help=null
       letGo(run,r);run.rev++
@@ -140,6 +144,7 @@ export function missionEngine({missionOf=known,keep=()=>{},batch=fn=>fn(),helpBy
       if(r.in&&!run.result){letGo(run,r);if(r.seen.size)keep(uid,run.id,own(run,r),now)}
       const lay=r.down,from=r.from
       if(lay)r.upAt=now
+      film.drop(run,r.m)
       r.in=false;r.down=0;r.help=null;r.from=null;run.rev++
       if(!party.members.has(uid))run.who.delete(uid)
       if(!p||p.room!=='city')return null
@@ -147,7 +152,7 @@ export function missionEngine({missionOf=known,keep=()=>{},batch=fn=>fn(),helpBy
       return lay?{to:uid,conn:p.id,up:{hp:M.hp.back}}:null
     },
     // The connection is gone; the place is kept, what they held is not.
-    away(party,uid,now){const run=party?.run,r=run?.who.get(uid);if(!r?.in||run.result)return;letGo(run,r);r.help=null;for(const o of run.who.values())if(o.help?.by===r.m)o.help=null;run.rev++},
+    away(party,uid,now){const run=party?.run,r=run?.who.get(uid);if(!r?.in||run.result)return;film.drop(run,r.m);letGo(run,r);r.help=null;for(const o of run.who.values())if(o.help?.by===r.m)o.help=null;run.rev++},
     end(party,now){if(party.run&&!party.run.result)stop(party.run,'left',now)},
     // Four times a second. Out: [{to, up} | {shot} | {won: run} | {step: true} (to be saved)]; run.rev tells of news.
     tick(party,peers,now){
@@ -155,6 +160,12 @@ export function missionEngine({missionOf=known,keep=()=>{},batch=fn=>fn(),helpBy
       if(!run)return out
       if(run.result){if(now-run.over>M.show){party.run=null;out.push({over:true})}return out}
       const dt=Math.min(1,Math.max(0,now-run.t)/1000);run.t=now
+      if(run.film){ // B2013: nobody lies there while it runs, and no clock but its own
+        run.lone=now
+        for(const r of run.who.values())if(r.in&&peers.has(r.uid)){track0(r,peers.get(r.uid),now);if(r.down)out.push(raise(run,r,peers.get(r.uid),M.hp.help,now))}
+        if(film.done(run,now))begin(run,now,team(party,run,peers,now))
+        return out
+      }
       if(run.s)for(const r of run.who.values())if(r.in&&peers.has(r.uid)&&track(run,r,peers.get(r.uid),now))run.rev++
       if(!run.s){ // after a restart: the step begins when one of them is back
         const back=[...run.who.values()].filter(r=>r.in&&peers.has(r.uid))
@@ -211,25 +222,29 @@ export function missionEngine({missionOf=known,keep=()=>{},batch=fn=>fn(),helpBy
       begin(run,now,list)
       return out
     },
+    // B2013: a page's word about the scene; whether this player is in one just now (nobody may hurt them).
+    film(party,uid,o,now){const run=party.run,r=run?.who.get(uid);return !!r?.in&&!run.result&&film.word(run,r.m,o,now)},
+    filming(party,uid){const run=party?.run,r=run?.film&&run.who.get(uid);return !!r?.in&&run.film.who.includes(r.m)},
     // How many steps the mission had as it was played.
     of:run=>defOf(run).steps.filter(s=>!s.when||s.when(run.chose)).length,
     // What the pages of the party hear.
-    view(party){
+    view(party,now=party.run?.t){
       const run=party.run
       if(!run)return null
       const d=!run.result&&run.s?partOf(run):null
       return {run:run.run,id:run.id,step:run.i,part:run.k,try:run.try,start:run.start,players:run.players,chose:run.chose,result:run.result,over:run.over,again:run.again,
+        ...run.film&&!run.result&&{film:film.filmView(run.film,now)},...!run.result&&run.spoken?.length&&{talk:film.talkView(run,now)},
         ...d&&{s:kindOf(run).view(run.s,d),go:kindOf(run).places(run.s,d).map(({x,z,r})=>[Math.round(x*10)/10,Math.round(z*10)/10,r||0])},
         who:[...run.who.values()].filter(r=>party.members.has(r.uid)).map(r=>({m:r.m,in:r.in,...r.down&&{down:r.down},...r.help&&{help:r.help}}))}
     },
     pack(party){
       const run=party.run
-      return run&&!run.result?{run:run.run,id:run.id,i:run.i,start:run.start,chose:run.chose,who:[...run.who.values()].map(r=>({uid:r.uid,in:r.in,seen:[...r.seen]}))}:null
+      return run&&!run.result?{run:run.run,id:run.id,i:run.i,start:run.start,chose:run.chose,film:run.filmed,who:[...run.who.values()].map(r=>({uid:r.uid,in:r.in,seen:[...r.seen]}))}:null
     },
     unpack(o,party,now){
       const def=o&&missionOf(o.id),at=def&&Number.isInteger(o.i)&&nextPart(def,o.i,0,o.chose||{})
       if(!at)return null
-      const run={run:o.run,id:o.id,i:at[0],k:at[1],try:0,start:o.start,t:now,players:1,s:null,who:new Map(),chose:o.chose||{},rev:1,result:'',over:0,again:0,lone:now,free:false}
+      const run={run:o.run,id:o.id,i:at[0],k:at[1],try:0,start:o.start,t:now,players:1,s:null,who:new Map(),chose:o.chose||{},rev:1,result:'',over:0,again:0,lone:now,free:false,filmed:o.film??at[0]}
       for(const q of o.who||[]){const m=party.members.get(q.uid);if(m){const r=rec(run,q.uid,m.m);r.in=!!q.in;r.seen=new Set(q.seen)}}
       return run
     },
@@ -238,7 +253,7 @@ export function missionEngine({missionOf=known,keep=()=>{},batch=fn=>fn(),helpBy
       const run=party.run
       if(!run||run.result)return
       if(o.free!==undefined)run.free=o.free===true
-      if(Number.isInteger(o.step)){const at=nextPart(defOf(run),o.step,0,run.chose);if(at){[run.i,run.k]=at;begin(run,now,team(party,run,peers,now))}}
+      if(Number.isInteger(o.step)){const at=nextPart(defOf(run),o.step,0,run.chose);if(at){[run.i,run.k]=at;run.film=null;run.filmed=-1;begin(run,now,team(party,run,peers,now))}}
       if(o.clear===true&&run.s?.hp)run.s.hp=run.s.hp.map(()=>0)
     }
   }

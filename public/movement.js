@@ -71,7 +71,7 @@ export function learnSprint(){
 }
 export function receiveContact(hit){
   if(hit.ram)return void(!w.game&&rammedBy(hit.ram)) // B1996: a car against this player's car
-  if(w.game||net.now()-hit.at>1000)return
+  if(w.game||G.filming||net.now()-hit.at>1000)return
   const hard=hit.strength>=3
   const duration=hard?.62:.35
   const reaction={...hit,hard,duration,distance:Math.min(3.2,.23+hit.strength*.155)}
@@ -129,7 +129,7 @@ export function contacts(){
     // B1554: a light blow makes a passer-by reel: lean back away from it and sway, then stand straight.
     else if(!hit.pose){const k=Math.max(0,1-age/.7);actor.rotation.x=-.32*Math.sin(Math.min(1,age/.18)*Math.PI/2)*k;actor.rotation.z=Math.sin(age*17)*.16*k}
   }
-  if(p.ride||p.seat||down()||G.push||aboard||climbing)return
+  if(p.ride||p.seat||down()||G.push||aboard||climbing||G.filming)return
   // Ambient traffic is simulated locally. The player's fall then travels
   // through the normal player snapshot, just like a fall from a roof.
   for(const {actor,type,stolen,speed,pursuit} of nearOnes().cars){

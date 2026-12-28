@@ -27,6 +27,9 @@ export async function client(url,name,at,{token=null}={}){
   me.fall=()=>{me.dead=me.now();me.hp=0;send({pos:me.pos()})}
   const timer=setInterval(()=>{
     if(me.hp<=0&&!me.dead)me.fall()
+    // B2013: somebody who watches the step's scene; skips: wants it skipped.
+    const f=me.view?.film
+    if(f&&me.party&&f.who.includes(me.party.m)&&(me.beat||0)<Date.now()&&!me.silent){me.beat=Date.now()+2000;send({mission:{film:{run:me.view.run,step:f.i,on:true,...me.skips&&{skip:true}}}})}
     me.moving=false
     let act
     if(me.bot&&!me.dead&&me.party&&me.view){

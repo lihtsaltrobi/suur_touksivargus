@@ -176,7 +176,7 @@ export function phone(w){
     if(apps.get(app)?.back?.())return // B2028: an app with pages or a sheet goes back inside itself first
     const to=backFrom(app,current)
     if(to==='contacts')select(null)
-    else if(to==='home')use('home')
+    else if(to==='home')use(apps.get(app)?.up||'home') // B2013: a page of another app goes back to it
     else close(false)
   }
   const toggle=()=>box.open?close():open()

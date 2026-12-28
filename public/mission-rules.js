@@ -1,12 +1,14 @@
 // B2011: what every mission has in common. Pure: for the server that runs them (server/mission.mjs), the page (mission.js)
 // and the tests. A mission is one file in missions/ (docs/missions.md), listed in missions.js:
 //   id, title, line, start {x,z,label}, minutes, people [from,to], pay (euros, the first time), perk?, thing?, needs? [ids], debug?
-//   steps: [{id, text, cp {x,z,a}, scene?, do: [part, …]}]
+//   steps: [{id, text, cp {x,z,a}, scene?, stand?, do: [part, …]}]; folk {id: …} (scene-rules.js, B2013)
+//   act (1 to 5 of story-acts.js) or side (whose side mission it is), for the phone's „Lugu“
 // A step is what is done again when everybody is down, and where a stopped mission goes on. Its parts are done one after
 // another; each is of a kind of mission-steps.js. when(chose) leaves a part or a step out by what was chosen before.
 import {kinds} from './mission-steps.js'
 import {wearable} from './perk-rules.js'
 import {capOf} from './earn-rules.js'
+import {sceneFaults} from './scene-rules.js'
 export const M={
   start:12,near:60,       // metres from the start where a mission is begun, and within which the party comes along
   reach:300,              // metres from the way (checkpoint to goal) within which one takes part
@@ -66,6 +68,8 @@ export function faults(def){
   if(!(def.pay>=0&&def.pay<=capOf('mission').each))no('pay')
   if(def.perk&&!wearable(def.perk))no('perk '+def.perk)
   if(!def.steps?.length)return no('steps'),out
+  for(const t of sceneFaults(def,cpOf))no(t)
+  if(!def.debug&&!def.side===!(def.act>=1&&def.act<=5))no('act or side')
   const ids=new Set()
   def.steps.forEach((s,i)=>{
     const cp=cpOf(def,i)

@@ -93,6 +93,8 @@ import './crew-hideout.js' // B1740: their hideouts, the signs on doors and wall
 import './crew-job.js' // B1740, B913: the gangs' jobs
 import './perks.js' // B2011: the lasting perks of the missions
 import './mission.js' // B2011: the missions of the main story
+import './mission-talk.js' // B2013: what their characters say
+import './mission-scenes.js' // B2013: and the scenes a party sees together
 import './party.js' // B2011: the party that plays them, with its phone app
 import './tookassa.js' // B1698: health insurance by work, the Töötukassa
 import './club-girls.js' // B1576

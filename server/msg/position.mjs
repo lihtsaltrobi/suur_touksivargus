@@ -120,7 +120,7 @@ export const presence={
       boat:r==='city'&&!ride&&!seatOf(m.pos)?validBoat(m.pos.boat):undefined, // B889: the boat a sailor stands in
       sail:r==='city'&&!ride&&!seatOf(m.pos)&&isSailboat(m.pos.boat)?validSail(m.pos.sail):undefined, // B1657: the Purjekas's sails (sail-rules.js packSail)
       bus:r==='city'&&!ride&&!seatOf(m.pos)?validBus(m.pos.bus):undefined, // B979: the timetabled vehicle a rider is in
-      safe:p.away?now+away.shield:r==='city'?validCover(m.pos.safe,now,c.attacked):undefined,
+      safe:p.away||w.missions?.filming(w.parties?.of(p.uid),p.uid)?now+away.shield:r==='city'?validCover(m.pos.safe,now,c.attacked):undefined,
       rep:validRep(m.pos.rep), // B915: the reputation score; clients draw its label
       pet:petOf(m.pos.pet,{room:r,ride,x,y,z},!!seatOf(m.pos)),
       // B916: when the sender took this snapshot, in synced server time, for interpolation.
