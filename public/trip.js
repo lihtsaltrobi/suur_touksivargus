@@ -3,7 +3,7 @@
 import {networking,wayTo,waying,walks,joining,follow,find,goalText,stepScale,stepped,unpack} from './trip-rules.js'
 import {straight,farText,distanceText} from './distance-rules.js'
 import {kinds,spots} from './spots.js'
-import {graphing} from './taxi.js'
+import {graphing,holds} from './taxi.js'
 import {begin,finish} from './build-steps.js'
 import {sharer} from './picture-share.js'
 import {plain as plainText} from './address-search.js'
@@ -108,17 +108,25 @@ export function trips({w,town,plugins,toast,center}){
     if(foot&&!m.foot){const open=walks(flat),paths=yield* joining(yield* graphing(open,.5));m.roads=yield* graphing(open);m.foot=paths}
     m.at=performance.now();return m
   }
-  const fresh=parts=>!!made&&(performance.now()-made.at<LASTS||made.parts.length===parts.length&&parts.every((q,i)=>q===made.parts[i]))
+  // Another tile has come or gone: the graph is still good when it holds the streets of all there are, on foot the paths too. It
+  // was made anew for each one, ten thousand pieces, though the kilometre around (wide) had them all.
+  function covers(parts,foot){
+    if(parts.at(-1)!==made.parts.at(-1)||!wide.ways.length)return false
+    for(const q of parts)if(!made.parts.includes(q)&&!(holds(made.graph,q)&&(!foot||!made.foot||holds(made.foot,q,.5))))return false
+    if(!foot)made.foot=made.roads=undefined // made of these when it is asked for
+    made.parts=parts;return true
+  }
+  const fresh=(parts,foot)=>!!made&&(performance.now()-made.at<LASTS||made.parts.length===parts.length&&parts.every((q,i)=>q===made.parts[i])||covers(parts,foot))
   const partsNow=()=>[...[...town.tiles.values()].map(t=>t.ways),wide.ways]
   function ways(foot=false){
-    const parts=partsNow(),ok=fresh(parts)
+    const parts=partsNow(),ok=fresh(parts,foot)
     if(!ok||foot&&!made.foot){job=null;made=finish(weave(ok?made.parts:parts,foot,ok&&made))}
     return made
   }
   // Whether the way may be worked out now; if not, its streets are on their way.
   function ready(){
     if(job)return false
-    const foot=walking(),parts=partsNow(),ok=fresh(parts)
+    const foot=walking(),parts=partsNow(),ok=fresh(parts,foot)
     if(ok&&(!foot||made.foot))return true
     job=weave(ok?made.parts:parts,foot,ok&&made);since=performance.now();return false
   }

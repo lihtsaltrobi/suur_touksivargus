@@ -46,6 +46,21 @@ export function* graphing(ways,minWidth=4){
   }
   return {nodes,segments}
 }
+// B1982: whether every piece of these streets is in the graph already: a tile that comes inside the kilometre the graph was made
+// of (trip.js widen()) brings no new ones, but for a few by the stations.
+export function holds({nodes},ways,minWidth=4){
+  for(const {line,width} of ways){
+    if(!(width>=minWidth)||line.length<2)continue
+    for(let i=1,k=nodeKey(line[0][0],line[0][1]),was;i<line.length;i++){
+      was=k;k=nodeKey(line[i][0],line[i][1])
+      if(k===was)continue
+      const b=nodes.get(k);let l=nodes.get(was)?.first
+      while(l&&l.to!==b)l=l.next
+      if(!l||!b)return false
+    }
+  }
+  return true
+}
 // The closest point on any street, with how far along its segment it lies.
 export const nearest=(...a)=>finish(nearing(...a))
 function* nearing({segments},x,z){
