@@ -103,5 +103,7 @@ export const market=(job,parts)=>asking('market',job,20000,parts)
 // To measure it: (await import('./tile-pool.js')).sideJobs.on=true or false, for the tiles built from then on.
 export const sideJobs={on:!/xbox/i.test(globalThis.navigator?.userAgent||'')}
 export const sides=job=>asking('sides',job,20000,[['solids','blocks','around','details','stone'],['loose','models','props','held','addresses','plates','cover']])
+// B1982: the mesh of a big building with a model of its own (landmark-mesh-rules.js), its lists handed over uncopied.
+export const landmark=job=>asking('landmark',job,20000)
 // B1982: a car's body with its dents (dent-shape-rules.js).
 export const dents=job=>asking('dents',job,8000)

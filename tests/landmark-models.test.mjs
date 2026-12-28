@@ -5,7 +5,8 @@ import {gunzipSync} from 'node:zlib'
 import {parse,replaces,snap,models} from '../public/landmark-rules.js'
 import {within} from '../public/roadway.js'
 import {keep,landmarkSigns} from '../public/parody-names.js'
-import {mesh,wallsOf,doorsOf} from '../public/landmark-models.js'
+import {mesh,wallsOf,doorsOf,landmarkMesh,buffersOf} from '../public/landmark-mesh-rules.js'
+import {finish} from '../public/build-steps.js'
 import {hangar} from '../public/landmark-models-rules.js'
 import {patch} from '../tools/skyline-landmarks.mjs'
 import {data,archiveBlocks,landmarkSource,landmarkShapes} from '../server/geo.mjs'
@@ -34,9 +35,9 @@ test('B2004: every model has its measured shape in the tile that draws it, and o
 test('B2004: one mesh each, few triangles, no broken corner, built in steps',()=>{
   for(const e of list){
     const it=mesh(e,landmarkShapes[e.id],atOf(e));let s=it.next(),steps=1;while(!s.done){s=it.next();steps++}
-    const g=s.value.geometry(),p=g.attributes.position
-    assert.ok(p.count/3<6000,e.model+' '+p.count/3);assert.ok(p.array.every(Number.isFinite),e.model)
-    if(p.count>9000)assert.ok(steps>4,e.model+' steps '+steps)
+    const p=s.value.lists().position,count=p.length/3
+    assert.ok(count/3<6000,e.model+' '+count/3);assert.ok(p.every(Number.isFinite),e.model)
+    if(count>9000)assert.ok(steps>4,e.model+' steps '+steps)
   }
 })
 test('B2004: the walls one sees are the walls one hits, and Gonsiori stays open through Viru keskus',()=>{
@@ -54,7 +55,7 @@ test('B2004: the walls one sees are the walls one hits, and Gonsiori stays open 
   assert.ok(v.solids.some(w=>w.gaps?.length===2));assert.ok(v.lids.length&&v.lids.every(l=>l.base>3.5))
 })
 test('B2004: signs carry made-up names or say what the house is',()=>{
-  const src=readFileSync(new URL('../public/landmark-models.js',import.meta.url),'utf8')
+  const src=readFileSync(new URL('../public/landmark-mesh-rules.js',import.meta.url),'utf8')
   assert.ok(keep.includes('Viru keskus'))
   assert.deepEqual([...new Set([...src.matchAll(/text:'([^']+)'/g)].map(m=>m[1]))],['VIRU KESKUS'])
   for(const s of Object.values(landmarkSigns))assert.doesNotMatch(s,/^T1$|ülemiste|rocca|solaris|kumu|sokos|estonia/i)
@@ -62,4 +63,15 @@ test('B2004: signs carry made-up names or say what the house is',()=>{
 test('B2004: the skyline has the models own steps and no block of the same house',()=>{
   const raw=new Uint8Array(gunzipSync(readFileSync(new URL('../public/skyline.bin',import.meta.url)))),r=patch(raw)
   assert.equal(r.gone,r.put);assert.deepEqual(Buffer.from(r.bytes),Buffer.from(raw))
+})
+test('B1982: a tile worker makes the same mesh from a copy of the job, and gives its lists away',()=>{
+  for(const e of list){
+    const doors=doorsOf(e).map(d=>[snap(e.outline,d.at),d,d.foot??0]).filter(([s])=>s&&s.e<=8),job={e:{model:e.model,outline:e.outline},raw:landmarkShapes[e.id],at0:atOf(e),snow:.6,doors}
+    const here=finish(landmarkMesh(job)),there=finish(landmarkMesh(structuredClone(job)))
+    assert.deepEqual(there,here,e.model)
+    const {position,normal,uv,color}=here.lists,n=position.length/3
+    assert.ok(normal.length===n*3&&uv.length===n*2&&color.length===n*3)
+    const [x,y,z,r]=here.ball;for(let i=0;i<n;i++)assert.ok(Math.hypot(position[i*3]-x,position[i*3+1]-y,position[i*3+2]-z)<=r+1e-3)
+    const sent=structuredClone(there,{transfer:buffersOf(there)});assert.equal(there.lists.position.length,0);assert.deepEqual(sent.lists,here.lists)
+  }
 })
