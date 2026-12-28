@@ -10,26 +10,51 @@ import {inside} from './city.js'
 import {toast,mapMarks} from './hud.js'
 import * as sound from './sound.js'
 import {helipad,pads,craft,stepHeli,canLeave,tilt,heli} from './heli-rules.js'
+import {craftBy,craftKey,recovery} from './autod-rules.js' // B2069
+import {heliModel} from './own-craft-art.js'
+import {mineOf,pilotOf} from './own-craft-state.js'
 import {G,onFrame,onUi,onKey,onPrompt,ask,testApi,p,w,net,outside,camera,copter,pad,ui,wreck,distance,floor,roof,seldom,everybody} from './game.js'
 
 const {keys,actors}=G
 const body=0x1d8a99,stripe=0xffc21a
 // Keep the skids on the ground and point the nose along local -Z.
-function model(root){
+// B2069: look {type,color,wear}: one of the player-owned makes (own-craft-art.js), the Kiil K-2 without it.
+function model(root,look){
+  if(look)return heliModel(group(root),look.type,look.wear>=3?0x2c2c2e:look.color)
   const o=group(root),frame=group(o,0,1.43,0,Math.PI/2)
   Object.assign(o,{frame,...airframe(frame,false)});o.name='Kopter Kiil K-2'
   return o
 }
-const stands=pads.map(q=>({...q,parked:null,mark:null,spinOut:0}))
+const stands=pads.map(q=>({...q,make:'Kiil K-2',parked:null,mark:null,spinOut:0}))
+// B2069: the players' own helicopters in the city (state 'craft:<id>') are stands too, without a pad and a home: one stays where it
+// was left, and a crashed one lies there as a wreck until its owner has it brought back (autod.js).
+let known=null
+function owned(){
+  const list=mineOf(net.state,'heli');if(list===known)return
+  known=list
+  for(let i=stands.length-1;i>=0;i--){const q=stands[i];if(q.mine&&!(h&&q===own)&&!list.some(v=>v.id===q.id)){if(q.parked)dispose(q.parked);stands.splice(i,1)}}
+  for(const v of list){
+    const q=stands.find(q=>q.id===v.id)
+    if(!q)stands.push({key:craftKey(v.id),id:v.id,mine:true,look:v,make:craftBy[v.type].make,spec:craftBy[v.type].fly,eye:craftBy[v.type].eye,parked:null,mark:null,spinOut:0,x:v.x,z:v.z})
+    else{if(q.parked&&q.look.wear!==v.wear){dispose(q.parked);q.parked=null}q.look=v}
+  }
+}
 let h=null,own=stands[0],bumped=0
 const home=q=>({x:q.x,z:q.z,a:q.a,y:floor(q.x,q.z)})
 // On its own pad a free craft stands on the ground each player sees: whoever wrecked it may have been far from there.
-const state=(q=own)=>{const s=net.state[q.key];return !s||s.owner==null&&Math.hypot(s.x-q.x,s.z-q.z)<.5?home(q):s}
+const state=(q=own)=>{const s=net.state[q.key];if(q.mine)return resting(q,s||q.look);return !s||s.owner==null&&Math.hypot(s.x-q.x,s.z-q.z)<.5?home(q):s}
+// B2069: one of somebody's own stands on the ground or the roof this page has there: whoever left it may not have had the heights
+// of the ground yet. Looked up twice a second, near by only.
+function resting(q,s){
+  if(s.owner!=null||distance(s)>400)return s
+  if(q.rest?.of!==s||G.elapsed-q.rest.t>.5)q.rest={of:s,t:G.elapsed,s:{...s,y:ground(s.x,s.z,s.y)}}
+  return q.rest.s
+}
 const taken=(s,q)=>s.owner!=null&&(s.owner===net.id?!!h&&own===q:net.players.some(o=>o.id===s.owner))
 // The floor under the craft: the ground or a roof no higher than the skids.
-function ground(x,z){
+function ground(x,z,from=h.y){
   let y=floor(x,z)
-  for(const b of G.walls)if(inside(b,x,z,0)&&!(b.base>h.y+.5)){const top=roof(b,x,z);if(top<=h.y+.5)y=Math.max(y,top)}
+  for(const b of G.walls)if(inside(b,x,z,0)&&!(b.base>from+.5)){const top=roof(b,x,z);if(top<=from+.5)y=Math.max(y,top)}
   return y
 }
 const blocked=(x,y,z)=>G.walls.some(b=>!(b.base>y+3)&&b.h>y+.4&&inside(b,x,z,2.2)&&roof(b,x,z)>y+.4)
@@ -42,17 +67,23 @@ function board(q=stands[0]){
   const s=state(q)
   if(taken(s,q))return toast('Kopter on juba õhus')
   if(p.ride||p.seat||p.carry||w.game)return
-  net.change({[q.key]:{x:s.x,y:s.y,z:s.z,a:s.a,owner:net.id}},()=>{
+  if(q.mine&&!net.state[q.key]||s.wear>=3)return
+  net.change({[q.key]:q.mine?{...net.state[q.key],owner:net.id}:{x:s.x,y:s.y,z:s.z,a:s.a,owner:net.id}},()=>{
     copter.stop();own=q
-    h=craft(s);G.heli=h;keys.clear();G.aimHeld=G.fireHeld=false;G.vehicleLook=0;G.pitch=.2
+    h=craft(s);if(q.spec)h.spec=q.spec;G.heli=h;keys.clear();G.aimHeld=G.fireHeld=false;G.vehicleLook=0;G.pitch=.2
     share();net.update()
-    toast('Kiil K-2 · rootor käivitub · Space tõuseb, Shift laskub, W/S kalle, A/D pööre')
+    toast(q.make+' · rootor käivitub · Space tõuseb, Shift laskub, W/S kalle, A/D pööre')
   },()=>toast(net.online?'Kopter pole vaba':'Ühendus puudub'))
+}
+// B2069: the entry of one of one's own as it is left: a wreck lies on the ground under it.
+function wayOf(at,crash){
+  const {owner,...s}=net.state[own.key]||own.look,round=n=>Math.round(n*100)/100
+  return {...s,x:round(at.x),y:round(crash?ground(at.x,at.z,at.y):at.y),z:round(at.z),a:round(at.a),...crash&&{wear:3}}
 }
 // Leave the craft: on the ground beside it, or thrown out of a wreck.
 function leave(crash=false){
   if(!h)return
-  const at=h,spot=crash?home(own):{x:at.x,y:at.y,z:at.z,a:at.a}
+  const at=h,spot=own.mine?wayOf(at,crash):crash?home(own):{x:at.x,y:at.y,z:at.z,a:at.a}
   h=null;G.heli=null;p.heli=undefined;own.spinOut=at.spin
   const step=()=>{
     for(const dir of [-1,1]){
@@ -64,9 +95,12 @@ function leave(crash=false){
   if(crash){
     wreck.burst(at,p,G.elapsed);net.emit({wreck:{x:at.x,y:at.y,z:at.z}})
     p.fall=net.now();G.vy=0;G.grounded=false;own.spinOut=0
-    toast('Kopter purunes · uus Kiil ootab: '+own.name)
+    toast(own.mine?'Kopter purunes · Autod toob selle tagasi, remont €'+recovery(own.look):'Kopter purunes · uus Kiil ootab: '+own.name)
   }else step()
-  net.change({[own.key]:spot},null,()=>{})
+  put(own.key,spot)
+}
+// B2069: said again when the city's state moved on meanwhile: one's own is not to go back to where it was boarded.
+function put(key,spot,tries=5){net.change({[key]:spot},null,()=>{if(tries&&net.online&&key.startsWith('craft:'))setTimeout(()=>net.state[key]?.owner===net.id&&!h&&put(key,spot,tries-1),200)})
 }
 function fly(dt){
   if(!h)return
@@ -84,16 +118,21 @@ function stand(q,dt){
   const s=state(q),show=!taken(s,q)&&!w.game&&distance(s)<400,close=!w.game&&distance(q)<500
   if(!q.parked){
     if(!show&&!close)return
-    q.parked=model(outside);const padMark=q.mark=group(outside)
+    q.parked=model(outside,q.look)
+    if(q.mine)q.parked.name='Kopter '+q.make
+  }
+  if(!q.mark&&!q.mine){
+    const padMark=q.mark=group(outside)
     cyl(padMark,0x2b3038,0,.04,0,18,.08,18);cyl(padMark,white,0,.05,0,15.6,.08,15.6);cyl(padMark,0x2b3038,0,.06,0,14.8,.08,14.8)
     for(const x of [-1.6,1.6])box(padMark,stripe,x,.1,0,.8,.06,6)
     box(padMark,stripe,0,.1,0,2.4,.06,.8)
   }
-  const {parked,mark}=q;parked.visible=show;mark.visible=close
-  if(close)mark.position.set(q.x,floor(q.x,q.z),q.z)
-  if(show){parked.position.set(s.x,s.y,s.z);parked.rotation.y=s.a;q.spinOut=Math.max(0,q.spinOut-dt/4);parked.rotor.rotation.y+=dt*q.spinOut*30;parked.tail.rotation.z+=dt*q.spinOut*45}
+  const {parked,mark}=q;parked.visible=show;if(mark)mark.visible=close
+  if(close&&mark)mark.position.set(q.x,floor(q.x,q.z),q.z)
+  if(show){parked.position.set(s.x,s.y,s.z);parked.rotation.set(0,s.a,s.wear>=3?.32:0,'YXZ');q.spinOut=Math.max(0,q.spinOut-dt/4);parked.rotor.rotation.y+=dt*q.spinOut*30;parked.tail.rotation.z+=dt*q.spinOut*45}
 }
 function draw(dt){
+  owned()
   for(const q of stands)stand(q,dt)
   // Every pilot, this player included, sits in a craft drawn around the actor.
   let loud=0
@@ -101,7 +140,10 @@ function draw(dt){
     const o=actors.get(q===p?'me':q.id)
     if(!o)continue
     if(!q.heli||q.heli.k){if(o.heli){dispose(o.heli);o.heli=null;if(o.body)o.body.position.z=0}continue}
-    if(!o.heli)o.heli=model(o)
+    // B2069: which one it is: the entry of the city's state that says this player flies it.
+    const look=pilotOf(net.state,q===p?net.id:q.id,'heli'),kind=look?look.type+look.color:''
+    if(o.heli&&o.heli.kind!==kind){dispose(o.heli);o.heli=null}
+    if(!o.heli){o.heli=model(o,look);o.heli.kind=kind}
     const {frame,rotor,tail}=o.heli
     frame.rotation.set(q.heli.r,Math.PI/2,q.heli.p,'YXZ')
     rotor.rotation.y+=dt*q.heli.s*30;tail.rotation.z+=dt*q.heli.s*45
@@ -114,15 +156,15 @@ function draw(dt){
 // The chase camera behind and above the craft; the mouse looks around it.
 function view(){
   if(!h)return
-  const yaw=p.a+G.vehicleLook,d=17,dx=Math.sin(yaw),dz=Math.cos(yaw)
+  const yaw=p.a+G.vehicleLook,d=own.eye||17,dx=Math.sin(yaw),dz=Math.cos(yaw)
   const y=Math.max(floor(p.x+dx*d,p.z+dz*d)+1.2,p.y+3+d*Math.tan(G.pitch))
   camera.position.set(p.x+dx*d,y,p.z+dz*d)
   camera.rotation.set(-G.pitch,yaw,0,'YXZ')
 }
 const status=()=>{
   const high=Math.round(h.y-floor(h.x,h.z)),speed=Math.round(Math.hypot(h.vx,h.vz))
-  if(h.spin<1&&h.landed)return 'Kiil K-2 · rootor '+Math.round(h.spin*100)+'%'
-  return 'Kiil K-2 · kõrgus '+high+' m · '+speed+' m/s · W/S kalle · A/D pööre · Space üles · Shift alla'
+  if(h.spin<1&&h.landed)return own.make+' · rootor '+Math.round(h.spin*100)+'%'
+  return own.make+' · kõrgus '+high+' m · '+speed+' m/s · W/S kalle · A/D pööre · Space üles · Shift alla'
 }
 // While flying, the keys belong to the craft: phone and menus (lower orders) still work.
 onKey(25,e=>{
@@ -136,14 +178,15 @@ onPrompt(5,()=>{
 })
 onPrompt(175,()=>{
   if(p.ride||p.seat||p.carry||h)return
-  const q=stands.find(q=>{const s=state(q);return distance(s)<=5&&Math.abs(p.y-s.y)<=3&&!taken(s,q)})
-  return q&&ask('E','Kopter Kiil K-2 · lenda',()=>board(q))
+  const q=stands.find(q=>{const s=state(q);return distance(s)<=5&&Math.abs(p.y-s.y)<=3&&!taken(s,q)&&!(s.wear>=3)})
+  return q&&ask('E','Kopter '+q.make+' · lenda',()=>board(q))
 })
 onFrame(225,dt=>h?fly(dt):seldom)
 // B889: the map tells this player-flown craft apart from the coral Päästekopter (airlift.js).
-const marks=stands.map(q=>({x:q.x,z:q.z,color:body,icon:'H',label:'Sinu kopter · Kiil K-2'}))
+const marks=stands.slice().map(q=>({x:q.x,z:q.z,color:body,icon:'H',label:'Sinu kopter · Kiil K-2'}))
 onUi(457,()=>{
   for(const [i,q] of stands.entries()){
+    if(q.mine)break // after the two on their pads: own-craft.js
     const s=state(q),mark=marks[i],pilot=s.owner!=null&&(h&&own===q&&s.owner===net.id?p:w.others.find(o=>o.id===s.owner&&o.heli))
     Object.assign(mark,pilot?{x:pilot.x,z:pilot.z}:{x:s.x,z:s.z})
     if(!mapMarks.includes(mark))mapMarks.push(mark)

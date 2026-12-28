@@ -3,21 +3,80 @@
 // city), for a fee: the one standing in the city before is taken away for everybody, as a server flow's delete
 // (server/msg/jasper.mjs), and the new one is made there whole, nobody driving it. A car someone drives is not taken.
 import {tell} from './money.mjs'
-import {spotOk,isOwn,atGate,exitSpot} from '../../public/autod-rules.js'
+import {spotOk,isOwn,atGate,exitSpot,kindOf,craftKey,craftSpot,apart,mostOut} from '../../public/autod-rules.js'
+import {validState} from '../state.mjs'
 
 const driving=(w,v)=>!!v?.owner&&[...w.peers.values()].some(x=>x.id===v.owner)
 // A ride gone from the city, for everybody (as a server flow's delete, server/msg/jasper.mjs), or made there anew.
-function put(w,id,v){
-  const state=w.room('city'),values={...state.values},key='ride:'+id
-  if(values[key])w.rides?.gone(id)
+function put(w,id,v,key='ride:'+id){
+  const state=w.room('city'),values={...state.values}
+  if(values[key]&&key.startsWith('ride:'))w.rides?.gone(id)
   if(v)values[key]=v;else delete values[key]
   state.values=values;state.rev++
   w.inRoom('city',{key:'city',state})
 }
 const fresh=(car,s)=>({type:car.type,id:car.id,x:s.x,z:s.z,a:s.a,wear:0,tyres:0,color:car.color,turbo:false})
+// B2069: helicopters and boats, 'craft:<id>' in the city's state. At most mostOut stand there: for one more, one whose owner is not
+// playing goes home (it is brought again to where it was). False when there is no room.
+const live=(w,uid)=>[...w.peers.values()].some(q=>q.uid===uid)
+function stand(w,craft,at){
+  const key=craftKey(craft.id),values=w.room('city').values,round=n=>Math.round(n*100)/100
+  const v={id:craft.id,type:craft.type,color:craft.color,x:round(at.x),y:round(at.y),z:round(at.z),a:round(at.a)}
+  const out=Object.keys(values).filter(k=>k.startsWith('craft:')&&k!==key)
+  if(out.length>=mostOut){
+    const idle=out.find(k=>!driving(w,values[k])&&!live(w,w.autod.craft(values[k].id)?.who))
+    if(!idle)return false
+    put(w,values[idle].id,null,idle)
+  }
+  if(!validState('city',{...w.room('city').values,[key]:v}))return false
+  put(w,craft.id,v,key)
+  return true
+}
+const taken=(w,id,s)=>Object.entries(w.room('city').values).some(([k,v])=>k.startsWith('craft:')&&v.id!==id&&Math.hypot(v.x-s.x,v.z-s.z)<apart)
+// One's own stand where they were left once their owner is back: after a restart, or when the city had emptied.
+function back(w,uid){
+  for(const c of w.autod.crafts(uid))if(c.x!=null&&!w.room('city').values[craftKey(c.id)]&&!taken(w,c.id,c))stand(w,c,c)
+}
+// Who may write 'craft:' keys of the city: nobody makes, mends, repaints or removes one from a page. One that nobody flies or sails
+// may be taken by whoever stands by it (as a car: that is the theft), and only its pilot says where it is left and how worn.
+// Returns why not, or ''.
+export function craftChange(w,p,values,change){
+  for(const [key,v] of Object.entries(change)){
+    if(!key.startsWith('craft:'))continue
+    const was=values[key],near=(q,r)=>Math.hypot(q.x-p.x,q.z-p.z)<=r
+    if(!was||!v||typeof v!=='object'||['id','type','color'].some(k=>v[k]!==was[k]))return 'shape'
+    const by=driving(w,was)?was.owner:null
+    if(by!=null&&by!==p.id)return 'driven'
+    if(v.owner!=null){
+      if(v.owner!==p.id||(was.wear||0)>=3||(v.wear||0)!==(was.wear||0)||['x','y','z','a'].some(k=>v[k]!==was[k])||by==null&&!near(was,20)||p.ride)return 'takeover'
+    }else if(by==null||!near(v,30)||(v.wear||0)<(was.wear||0))return 'stranger'
+  }
+  return ''
+}
+// The change went in: a thing left somewhere is kept there (server/autod.mjs), a wreck nowhere.
+export function craftLeft(w,change){
+  for(const [key,v] of Object.entries(change))if(key.startsWith('craft:')&&v&&v.owner==null)w.autod.place(v.id,v.wear>=3?null:v)
+}
 const view=(w,uid)=>{
   const state=w.room('city')
-  return {bays:w.autod.bays(uid),cars:w.autod.list(uid).map(c=>{const v=c.bay==null?state.values['ride:'+c.id]:null;return {...c,out:!!v,wreck:!!v&&(v.wear>=3||!!v.sank),x:v?.x,z:v?.z,fee:c.bay!=null?0:w.autod.fee(c,v)}})}
+  return {bays:w.autod.bays(uid),crafts:w.autod.crafts(uid).map(({y,a,...c})=>{
+    const v=state.values[craftKey(c.id)]
+    return {...c,kind:kindOf(c.type),out:!!v,wreck:v?.wear>=3,used:driving(w,v),x:v?.x??c.x,z:v?.z??c.z,fee:w.autod.fee(c,v)}
+  }),cars:w.autod.list(uid).map(c=>{const v=c.bay==null?state.values['ride:'+c.id]:null;return {...c,out:!!v,wreck:!!v&&(v.wear>=3||!!v.sank),x:v?.x,z:v?.z,fee:c.bay!=null?0:w.autod.fee(c,v)}})}
+}
+// B2069: a helicopter or a boat to the place the page found for it (public/own-place-rules.js). Returns the answer.
+function bring(w,p,own,q,now){
+  const no=error=>({...view(w,p.uid),error}),kind=kindOf(own.type),v=w.room('city').values[craftKey(own.id)]
+  if(own.who!==p.uid)return no('See pole sinu oma')
+  if(p.room!=='city'||p.ride||p.heli||p.boat)return no('Tule enne sõidukist välja ja mine õue')
+  if(!craftSpot(p,q,kind))return no('Liiga kaugel · see tuuakse sinu lähedale')
+  if(driving(w,v))return no('Keegi on praegu sinu '+(kind==='heli'?'kopteriga õhus':'paadiga vees'))
+  if(taken(w,own.id,q))return no('Koht sai just täis · proovi uuesti')
+  const fee=w.autod.fee(own,v),st=w.money.adjust(p.uid,-fee,now)
+  if(!st)return no('Remont ja toomine maksab €'+fee)
+  if(!stand(w,own,q)){tell(w,p.uid,w.money.adjust(p.uid,fee,now));return no('Linnas on praegu liiga palju koptereid ja paate · proovi hiljem')}
+  w.autod.place(own.id,q);tell(w,p.uid,st)
+  return {...view(w,p.uid),called:own.id,fee}
 }
 export const autod={
   autod(m,{s,p,now,c,w}){
@@ -25,12 +84,24 @@ export const autod={
     if(!o||typeof o!=='object'||!w.autod||!p.uid)return
     if(now<(c.nextAutod||0))return
     c.nextAutod=now+300
-    if(o.view===true)return w.send(s,{autod:view(w,p.uid)})
+    if(o.view===true){back(w,p.uid);return w.send(s,{autod:view(w,p.uid)})}
     if(o.buy&&typeof o.buy==='object'){
-      const r=w.autod.buy(p.uid,String(o.buy.type||''),Number(o.buy.color),now,o.buy.card===true)
+      const r=w.autod.buy(p.uid,String(o.buy.type||''),Number(o.buy.color),now,o.buy.card===true,{seen:o.buy.price,key:o.buy.key})
       if(r.error)return w.send(s,{autod:{...view(w,p.uid),error:r.error}})
       tell(w,p.uid,r.money)
       return w.send(s,{autod:{...view(w,p.uid),bought:r.car.id}})
+    }
+    // B2069: sold back: whatever it is, it leaves the city (or its bay). Not while somebody drives it.
+    if(typeof o.sell==='string'&&isOwn(o.sell)){
+      const own=w.autod.get(o.sell)||w.autod.craft(o.sell),key=own&&(kindOf(own.type)==='car'?'ride:':'craft:')+own.id
+      if(!own||own.who!==p.uid)return w.send(s,{autod:{...view(w,p.uid),error:'See pole sinu oma'}})
+      const v=w.room('city').values[key]
+      if(driving(w,v))return w.send(s,{autod:{...view(w,p.uid),error:'Seda ei saa müüa, kuni keegi sellega sõidab'}})
+      const r=w.autod.sell(p.uid,own.id,now,!!v&&(v.wear>=3||!!v.sank))
+      if(r.error)return w.send(s,{autod:{...view(w,p.uid),error:r.error}})
+      if(v)put(w,own.id,null,key)
+      tell(w,p.uid,r.money)
+      return w.send(s,{autod:{...view(w,p.uid),sold:own.id,got:r.got}})
     }
     // B2073: a garage, or a bigger one.
     if(Number.isSafeInteger(o.garage)){
@@ -61,6 +132,8 @@ export const autod={
     }
     const q=o.call
     if(q&&typeof q==='object'&&typeof q.id==='string'&&isOwn(q.id)){
+      const own=w.autod.craft(q.id)
+      if(own)return w.send(s,{autod:bring(w,p,own,q,now)})
       const car=w.autod.get(q.id)
       if(!car||car.who!==p.uid)return w.send(s,{autod:{...view(w,p.uid),error:'See pole sinu auto'}})
       if(p.room!=='city'||p.ride)return w.send(s,{autod:{...view(w,p.uid),error:'Välju enne autost ja mine tänavale'}})

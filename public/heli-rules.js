@@ -7,8 +7,9 @@ const [x,z]=project([24.7594,59.4475])
 export const helipad={x,z,a:-Math.PI/4}
 // Each pad has a helicopter of its own; key names it in the shared city state. B1395: the second one at the airport.
 export const pads=[{key:'heli',name:'Linnahalli kopteriplats',...helipad},{key:'heli2',name:'lennujaam',x:3790,z:2240,a:-Math.PI/2}]
-export const heli={speed:22,back:8,climb:6,sink:5,turn:1.1,spinUp:2.6,ceiling:150,
+const kiil={speed:22,back:8,climb:6,sink:5,turn:1.1,spinUp:2.6,ceiling:150,
   land:3,skid:6,bump:9,crash:12,flare:6}
+export const heli=kiil
 const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v))
 
 export const craft=(at)=>({x:at.x,y:at.y??0,z:at.z,a:at.a??0,vx:0,vy:0,vz:0,spin:0,landed:true,turnRate:0})
@@ -16,7 +17,9 @@ export const craft=(at)=>({x:at.x,y:at.y??0,z:at.z,a:at.a??0,vx:0,vy:0,vz:0,spin
 // One step. input {forward,turn,rise} in -1…1, ground(x,z) the floor or roof
 // under the craft, blocked(x,y,z) whether a building fills that point.
 // Returns 'crash', 'bump' (too hard a touchdown or a wall), 'land' or ''.
+// B2069: h.spec: how this one flies (craft-types.js fly), the Kiil K-2 without it.
 export function stepHeli(h,{forward=0,turn=0,rise=0},dt,ground,blocked){
+  const heli=h.spec||kiil
   // The rotor spins up on the ground before it lifts; no lift below full speed.
   h.spin=Math.min(1,h.spin+dt/heli.spinUp)
   const floor=ground(h.x,h.z)
@@ -48,6 +51,7 @@ export function stepHeli(h,{forward=0,turn=0,rise=0},dt,ground,blocked){
 }
 // Landing only at low vertical and ground speed; harder bounces, hardest wrecks.
 export function touchdown(h,floor){
+  const heli=h.spec||kiil
   const down=Math.max(0,-h.vy),across=Math.hypot(h.vx,h.vz)
   h.y=floor
   if(down>heli.bump||across>heli.crash*1.5)return 'crash'
@@ -59,7 +63,7 @@ export const canLeave=h=>!!h?.landed
 // Visual tilt: nose down when flying forward, a bank into the turn.
 export function tilt(h){
   const sin=Math.sin(h.a),cos=Math.cos(h.a),ahead=-(h.vx*sin+h.vz*cos)
-  return {p:clamp(-ahead/heli.speed*.3,-.3,.3),r:clamp(h.turnRate*.25,-.3,.3)}
+  return {p:clamp(-ahead/(h.spec||kiil).speed*.3,-.3,.3),r:clamp(h.turnRate*.25,-.3,.3)}
 }
 // The snapshot field others draw: rotor speed and tilt, finite and bounded. k: 1 marks the plane (plane.js), which
 // banks further; k: 2 the jet at Ämari (B1572); k: 3 the jetpack at Ämari (B1653, jetpack.js), which leans as the copter.

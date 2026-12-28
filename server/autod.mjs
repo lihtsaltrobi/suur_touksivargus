@@ -2,9 +2,11 @@
 // server's own debit (money.adjust, from the pocket or by card from the account); refused, nothing is written. The cars
 // stand in the city as ordinary rides with an 'own-' id: the message handler (server/msg/autod.mjs) brings one to the
 // street and takes back the one standing there before, so a car is never in two places.
+// B2069: helicopters and boats too, in a table of their own: the release before this one lists every row of autod as a car and
+// would put a ride of an unknown kind on the street, and with it no change of the city's state would be valid any more.
 import {DatabaseSync} from 'node:sqlite'
-import {migrate} from './migrate.mjs'
-import {byType,most,ownId,validColor,delivery,recovery,garageOf,upgradeCost,freeBay} from '../public/autod-rules.js'
+import {migrate,hasColumn} from './migrate.mjs'
+import {goods,kindOf,most,mostCrafts,ownId,validColor,delivery,recovery,sellFor,garageOf,upgradeCost,freeBay} from '../public/autod-rules.js'
 
 export function autodStore(path=':memory:',money){
   const db=new DatabaseSync(path)
@@ -14,12 +16,21 @@ export function autodStore(path=':memory:',money){
     CREATE INDEX IF NOT EXISTS autod_who ON autod(who)`,
     // B2073: the bay of the garage a car stands in (null: not in the garage), and the garage each identity owns.
     db=>{if(!db.prepare('PRAGMA table_info(autod)').all().some(c=>c.name==='bay'))db.exec('ALTER TABLE autod ADD COLUMN bay INTEGER')},
-    `CREATE TABLE IF NOT EXISTS autod_garage(who TEXT PRIMARY KEY, bays INTEGER NOT NULL, made INTEGER NOT NULL)`])
+    `CREATE TABLE IF NOT EXISTS autod_garage(who TEXT PRIMARY KEY, bays INTEGER NOT NULL, made INTEGER NOT NULL)`,
+    // B2069: the helicopters and boats, with the place each was last left at (null: nowhere yet, or it was a wreck); and buy, the
+    // page's name for one purchase, so a purchase said twice is made once.
+    `CREATE TABLE IF NOT EXISTS autod_craft(id TEXT PRIMARY KEY, who TEXT NOT NULL, type TEXT NOT NULL, color INTEGER NOT NULL, price INTEGER NOT NULL, made INTEGER NOT NULL, buy TEXT, x REAL, y REAL, z REAL, a REAL);
+    CREATE INDEX IF NOT EXISTS autod_craft_who ON autod_craft(who)`,
+    db=>{if(!hasColumn(db,'autod','buy'))db.exec('ALTER TABLE autod ADD COLUMN buy TEXT')}])
   const mine=db.prepare('SELECT id,type,color,price,made,bay FROM autod WHERE who=? ORDER BY made')
   const one=db.prepare('SELECT id,who,type,color,price,bay FROM autod WHERE id=?')
   const count=db.prepare('SELECT COUNT(*) n FROM autod WHERE who=?')
-  const add=db.prepare('INSERT INTO autod(id,who,type,color,price,made) VALUES (?,?,?,?,?,?)')
   const drop=db.prepare('DELETE FROM autod WHERE id=?')
+  const crafts=db.prepare('SELECT id,type,color,price,made,x,y,z,a FROM autod_craft WHERE who=? ORDER BY made'),craft=db.prepare('SELECT * FROM autod_craft WHERE id=?')
+  const crew=db.prepare('SELECT COUNT(*) n FROM autod_craft WHERE who=?'),dropCraft=db.prepare('DELETE FROM autod_craft WHERE id=?')
+  const placed=db.prepare('UPDATE autod_craft SET x=?,y=?,z=?,a=? WHERE id=?')
+  const adds=['autod','autod_craft'].map(t=>db.prepare('INSERT INTO '+t+'(id,who,type,color,price,made,buy) VALUES (?,?,?,?,?,?,?)'))
+  const bought=['autod','autod_craft'].map(t=>db.prepare('SELECT id FROM '+t+' WHERE who=? AND buy=?'))
   const setBay=db.prepare('UPDATE autod SET bay=? WHERE id=?')
   const garage=db.prepare('SELECT bays FROM autod_garage WHERE who=?')
   const putGarage=db.prepare('INSERT INTO autod_garage(who,bays,made) VALUES (?,?,?) ON CONFLICT(who) DO UPDATE SET bays=excluded.bays')
@@ -29,19 +40,40 @@ export function autodStore(path=':memory:',money){
     list:who=>who?mine.all(who):[],
     // The car with this ride id, with its owner; null when nobody owns it.
     get:id=>typeof id==='string'?one.get(id)||null:null,
-    // Returns {error} or {car, money: the purse state}.
-    buy(who,type,color,now,card=false){
+    // B2069: the helicopters and boats of this identity, and one by its id with its owner.
+    crafts:who=>who?crafts.all(who):[],
+    craft:id=>typeof id==='string'?craft.get(id)||null:null,
+    // Where one of them was left (null: it is a wreck and stands nowhere until it is brought).
+    place(id,at){placed.run(at?.x??null,at?.y??null,at?.z??null,at?.a??null,id)},
+    // Returns {error} or {car, money: the purse state}. B2069: seen: the price the player saw, refused when it is another; key: the
+    // page's own name for this purchase, the same one again buys nothing.
+    buy(who,type,color,now,card=false,{seen,key}={}){
       if(!who)return {error:'Oota, ühendus alles käib'}
-      const c=byType[type]
-      if(!c)return {error:'Sellist autot ei müüda'}
-      if(!validColor(color))return {error:'Vali värv'}
-      if(count.get(who).n>=most)return {error:'Sul on juba '+most+' autot · rohkem garaaži ei mahu'}
+      const c=goods(type),other=kindOf(type)!=='car'
+      if(!c)return {error:'Sellist asja ei müüda'}
+      if(!validColor(color,type))return {error:'Vali värv'}
+      if(seen!==undefined&&seen!==c.price)return {error:'Hind on nüüd €'+c.price+' · vaata üle ja osta uuesti'}
+      const buy=typeof key==='string'&&/^[\w-]{6,40}$/.test(key)?key:null
+      if(buy&&bought.some(q=>q.get(who,buy)))return {error:'See ost on juba tehtud'}
+      if(other?crew.get(who).n>=mostCrafts:count.get(who).n>=most)return {error:other?'Sul on juba '+mostCrafts+' kopterit ja paati · müü mõni enne ära':'Sul on juba '+most+' autot · rohkem garaaži ei mahu'}
       const st=money.adjust(who,-c.price,now,card?'bank':'cash','card')
       if(!st)return {error:(card?'Kontol ei jätku raha':'Raha ei jätku')+' · vaja €'+c.price}
       let id
-      for(let n=count.get(who).n+1;;n++){id=ownId(who,n+'-'+(now%100000)+(seq++%10));if(!one.get(id))break}
-      add.run(id,who,type,color,c.price,now)
+      for(let n=(other?crew:count).get(who).n+1;;n++){id=ownId(who,(other?'c':'')+n+'-'+(now%100000)+(seq++%10));if(!one.get(id)&&!craft.get(id))break}
+      adds[+other].run(id,who,type,color,c.price,now,buy)
       return {car:{id,type,color,price:c.price,made:now},money:st}
+    },
+    // B2069: sold back to the shop for a part of what was paid (autod-rules.js sellFor). wrecked: it lies as a wreck in the city.
+    // Returns {error} or {got, money}.
+    sell(who,id,now,wrecked=false){
+      const c=one.get(id)||craft.get(id)
+      if(!c||c.who!==who)return {error:'See pole sinu oma'}
+      const got=sellFor(c,wrecked)
+      // The money first and then the row: a sale said twice finds no row, and a full purse keeps the thing.
+      const st=money.adjust(who,got,now)
+      if(!st)return {error:'Raha ei mahu enam taskusse'}
+      drop.run(id);dropCraft.run(id)
+      return {got,money:st}
     },
     // The fee to bring the car out: delivery, or recovery when the one left in the city is a wreck or sank. A car that is
     // simply not in the city (the city empties when its last player leaves) is brought for the delivery fee.

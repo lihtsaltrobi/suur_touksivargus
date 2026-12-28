@@ -97,7 +97,7 @@ test('B1658: on the pier beside a moored boat one finds it; the boats lie afloat
 test('B1658: boats.js seats the quay on the ground under it, never at a fixed height',()=>{
   const src=readFileSync(new URL('../public/boats.js',import.meta.url),'utf8'),marina=src.slice(src.indexOf('function buildMarina'),src.indexOf('\n}\n',src.indexOf('function buildMarina')))
   for(const part of ['pier.position.y=ground(','o.position.y=ground(m.x,m.z)+ride','way.position.y=shore'])assert.ok(marina.includes(part),part)
-  assert.ok(/y:floor\(b\.x,b\.z\)\+ride|groundOr\(b\.x,b\.z,bed\(\)\)\+ride/.test(src),'a sailing boat rides the same height over the ground')
+  assert.ok(/y:floor\(b\.x,b\.z\)\+ride|groundOr\(x,z,bed\(\)\)\+ride/.test(src),'a sailing boat rides the same height over the ground')
 })
 test('B1658: Aegna pier: the deck lies just over the sea, the ramp starts on the shore, the step-off point stands on the deck',()=>{
   for(const bed of [-datum,0]){

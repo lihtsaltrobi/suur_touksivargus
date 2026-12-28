@@ -4,6 +4,7 @@ import {pickupAllowed,inReach} from '../../public/air-rules.js'
 import {popPoint,caught,recharge} from '../../public/pop-rules.js'
 import {validState} from '../state.mjs'
 import {advance,role,withBot,prize,botPrize} from '../../public/plugins/diamond/rules.js'
+import {craftChange,craftLeft} from './autod.mjs' // B2069
 import {crewDeed} from './crew.mjs'
 import {items} from '../../public/pickup-rules.js'
 
@@ -90,6 +91,9 @@ export const world={
       // write to someone else's car refused whole, the room's state back to the writer so its page puts the car back.
       const rides=p.room==='city'&&w.rides&&state.rev===m.rev?w.rides.guard(()=>w.rides.judge(p,state.values,m.change,now)):null
       if(rides?.drop)return void w.send(s,{key:p.room,state,retry:m.seq})
+      // B2069: the players' own helicopters and boats by the server's rules (server/msg/autod.mjs); a page's own are none of its keys.
+      const craft=p.room==='city'&&w.autod&&state.rev===m.rev&&Object.keys(m.change).some(k=>k.startsWith('craft:'))
+      if(craft&&craftChange(w,p,state.values,m.change))return void w.send(s,{key:p.room,state,retry:m.seq})
       // B1631: with POKER_SERVER=on the server runs the table (server/poker.mjs): no page writes it, and the writer gets its view back.
       if(p.room==='poker'&&w.poker?.guard(()=>w.poker.refuse(p)))return void w.send(s,{key:p.room,state:w.poker.state(p),retry:m.seq})
       // B1633: the money minigames' writes checked against their rules (server/minigames.mjs); in on mode one the rules do not
@@ -103,6 +107,7 @@ export const world={
         state.values=values
         state.rev++
         if(rides)w.rides.guard(()=>w.rides.commit(rides,p))
+        if(craft)craftLeft(w,m.change)
         if(game)w.games.guard(()=>w.games.commit(game,p,now)) // B1633: its prizes, paid by the server in on mode
         // B1631: shadow, the pages' own table write checked against the game's moves (and a buy-in against the purse).
         if(p.room==='poker'&&w.poker&&was!==values.g)w.poker.guard(()=>w.poker.observe(p,was,values.g,now,p.uid?w.money.state(p.uid,now)?.cash:null))

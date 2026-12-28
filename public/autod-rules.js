@@ -4,29 +4,58 @@
 // Kapajev and Jasper never buy it (a bought car must not become a money machine). Anyone may still steal it to drive.
 import {cars} from './car-types.js'
 import {cars as names} from './parody-names.js'
+import {rows as craftRows} from './craft-types.js'
 
 // The cars on sale, cheapest first: their vehicle type (motion.js), price in euros and a line.
 // B2127: a row of car-types.js with a price is on sale by itself.
 export const catalogue=cars.filter(c=>c.price).sort((a,b)=>a.price-b.price).map(({type,price,line})=>({type,price,line})).map(c=>({...c,name:names[c.type]||c.type}))
 export const byType=Object.fromEntries(catalogue.map(c=>[c.type,c]))
+// B2069: the helicopters and boats on sale (craft-types.js), owned, brought and sold by the rules of the cars.
+export const crafts=craftRows.map(c=>({...c,name:c.make})).sort((a,b)=>a.price-b.price)
+export const craftBy=Object.fromEntries(crafts.map(c=>[c.type,c]))
+export const kindOf=type=>craftBy[type]?.kind||(Object.hasOwn(byType,type)?'car':'')
+// The row of anything on sale, or undefined.
+export const goods=type=>Object.hasOwn(craftBy,type)?craftBy[type]:Object.hasOwn(byType,type)?byType[type]:undefined
 // Paint as the rides keep it (an integer, server/state.mjs validColor); css() for a swatch.
 export const colors=[0xc8102e,0x0072ce,0x1d1d1f,0xf5f5f7,0x8a8d91,0x2e7d32,0xf2a900,0x5b2a86]
 export const css=c=>'#'+c.toString(16).padStart(6,'0')
 export const most=10 // cars one identity may own
+export const mostCrafts=6 // helicopters and boats together
 // Euros to bring a car to the street (free, karl #23710: it changes nothing in play), and to get back one that is a wreck
 // or sank (the repair and the tow).
 export const delivery=0
-export const recovery=c=>Math.max(60,Math.round((byType[c.type]?.price||0)*.04))
+export const recovery=c=>Math.max(60,Math.round((goods(c.type)?.price||0)*.04))
+// B2069: what the shop pays for a thing of one's own: half of what was paid for it, less the repair when it lies as a wreck.
+// Never more than the price paid, whatever the table says by then.
+export const resale=.5
+export const sellFor=(c,wrecked=false)=>Math.max(0,Math.min(c.price,Math.floor(c.price*resale))-(wrecked?recovery(c):0))
 // A car of one's own: its ride id. n is the identity's running number of cars.
 export const ownId=(who,n)=>'own-'+String(who).replace(/[^a-z0-9]/gi,'').slice(0,10)+'-'+n
 export const isOwn=id=>typeof id==='string'&&id.startsWith('own-')
-export const validColor=c=>colors.includes(c)
+export const validColor=(c,type)=>(craftBy[type]?.paints||colors).includes(c)
 // Where the car is brought: a spot the page says, within reach of the player and not under them.
 export const reach=40
 export function spotOk(p,s){
   if(!s||![s.x,s.z,s.a].every(Number.isFinite)||!p||![p.x,p.z].every(Number.isFinite))return false
   const d=Math.hypot(s.x-p.x,s.z-p.z)
   return d<=reach&&d>=2
+}
+
+// ---- B2069: a helicopter or boat of one's own in the city: the shared state's 'craft:<id>', as a car's is 'ride:<id>'. owner is
+// the connection of whoever flies or sails it; wear 3 is a wreck (a helicopter that crashed, a boat that sank).
+export const craftKey=id=>'craft:'+id
+// Where it is brought: the page finds the place (own-place-rules.js), the server lets it be this far from the player.
+export const craftReach={heli:220,boat:420}
+export const apart=9 // metres between two of them
+export const mostOut=40 // in the city at once, so the shared state stays small (server/state.mjs)
+const craftFields=new Set(['id','type','color','x','y','z','a','owner','wear'])
+export const validCraft=(key,o)=>!!o&&isOwn(o.id)&&key===craftKey(o.id)&&o.id.length<60&&Object.hasOwn(craftBy,o.type)&&validColor(o.color,o.type)&&
+  [o.x,o.y,o.z,o.a].every(Number.isFinite)&&Math.abs(o.y)<2000&&(o.owner===undefined||Number.isSafeInteger(o.owner))&&
+  (o.wear===undefined||Number.isFinite(o.wear)&&o.wear>=0&&o.wear<=3)&&Object.keys(o).every(k=>craftFields.has(k))
+export function craftSpot(p,s,kind){
+  if(!s||![s.x,s.y,s.z,s.a].every(Number.isFinite)||Math.abs(s.y)>1000||!p||![p.x,p.z].every(Number.isFinite))return false
+  const d=Math.hypot(s.x-p.x,s.z-p.z)
+  return d<=craftReach[kind]&&d>=2
 }
 
 // ---- B2073: the garage house at Vabaduse väljak (a real car park lies under the square). A garage of one's own is bought in

@@ -9,6 +9,9 @@ export const boats={
   jaht:{name:'Jaht',speed:30,back:3,accel:3.4,brake:4,turn:.55,length:9,beam:2.4,bounce:0,sturdy:false},
   // B1657: the Purjekas: a slow motor with the sails down (speed), the wind drives it with them up (sail-rules.js).
   purje:{name:'Purjekas',speed:5,back:2,accel:1.6,brake:1.4,turn:.7,length:8,beam:2.6,bounce:.2,sturdy:false,sails:true},
+  // B2069: two that are only sold (craft-types.js): the rubber boat, light and quick to turn, and the fast motor boat.
+  rib:{name:'Kummipaat',speed:18,back:5,accel:5,brake:6,turn:1.15,length:4.6,beam:2.1,bounce:.45,sturdy:true},
+  kaater:{name:'Kaater',speed:36,back:5,accel:6,brake:5,turn:.75,length:7.4,beam:2.4,bounce:.1,sturdy:false},
 }
 export const validBoat=v=>typeof v==='string'&&Object.hasOwn(boats,v)?v:undefined
 const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v))
@@ -119,6 +122,9 @@ export function stepBoat(b,{throttle=0,turn=0},dt,water,drive=null){
   b.speed=-b.speed*s.bounce
   return 'bump'
 }
+
+// B2069: what a run at the shore at so many m/s does to a boat of one's own, of the 3 that sink it: nothing below 7, a sturdy one a third.
+export const harm=(type,speed)=>speed<7?0:Math.min(1.6,(speed-5)**2/320)*(boats[type].sturdy?.35:1)
 
 // Binoculars narrow the view six times and push the fog out to see the far shore.
 export const binoculars={zoom:6,fog:5}
