@@ -4,7 +4,7 @@
 // prompts.js) and the phone's Edetabelid shows the top ten of a game and your own best.
 import {games,shown,ofPlugin} from './scores-rules.js'
 import {toast} from './hud.js'
-import {el,mount,select,card,row,list,empty} from './phone-ui.js'
+import {el,mount,select,card,row,list,empty,heading,note} from './phone-ui.js'
 import {onSetup,testApi,w,net,phoneApp} from './game.js'
 
 let box=null,pick=null,firsts=null,asked=0
@@ -15,7 +15,7 @@ const say=t=>{said.push(t);if(said.length>20)said.shift();toast(t)}
 // One line in a game: its result goes to the shared board.
 export function score(game,value){
   if(!games[game]||!Number.isFinite(value))return
-  net.send({scores:{put:{game,value}}})
+  net.send({scores:{put:{game,value,...games[game].season&&{season:games[game].season}}}})
 }
 // What a plugin's door adds to its name: the leader of its game (for several games, the first that has one).
 export function doorLabel(id){
@@ -42,9 +42,13 @@ function draw(){
   choose.value=pick;choose.onchange=()=>{pick=choose.value;draw();net.send({scores:{get:pick}})}
   const b=boards.get(pick)
   if(!b){box.replaceChildren(choose,empty('scores','Laen…'));return}
-  box.replaceChildren(choose,b.top.length?list(...b.top.map((r,i)=>row({lead:el('span','ph-rank',i+1),title:r.name,sub:r.you&&'sina',value:shown(pick,r.value),cls:r.you?'on':''}))):
+  const table=top=>list(...top.map((r,i)=>row({lead:el('span','ph-rank',i+1),title:r.name,sub:r.you&&'sina',value:shown(pick,r.value),cls:r.you?'on':''})))
+  const own=(mine,title)=>card(row({lead:'star',title,value:mine?shown(pick,mine.value):null,under:mine&&mine.rank+'. koht'}))
+  const past=b.past?.top.length?b.past:null // B2000: the season before stays to be seen
+  box.replaceChildren(choose,...past?[heading('See hooaeg')]:[],b.top.length?table(b.top):
     empty('scores','Siin pole veel ühtegi tulemust','Ole esimene!'),
-    card(row({lead:'star',title:b.mine?'Sinu parim':'Sul pole selles mängus veel tulemust',value:b.mine?shown(pick,b.mine.value):null,under:b.mine&&b.mine.rank+'. koht'})))
+    own(b.mine,b.mine?'Sinu parim':past?'Sul pole sel hooajal veel tulemust':'Sul pole selles mängus veel tulemust'),
+    ...past?[heading('Eelmine hooaeg'),note('Siis püsisid autod kurvis paremini teel. Need ajad jäävad alles.'),table(past.top),...past.mine?[own(past.mine,'Sinu parim eelmisel hooajal')]:[]]:[])
 }
 onSetup(()=>{
   w.score=score

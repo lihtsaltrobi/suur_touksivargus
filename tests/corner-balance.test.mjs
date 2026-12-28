@@ -19,7 +19,7 @@ function corner(type,kmh,then=1){
 const near=(a,b,share,what)=>assert.ok(Math.abs(a-b)<=b*share,what+': '+a.toFixed(1)+', was '+b)
 
 test('B1136 the same corner in an ordinary and in a sports car: the radius grows with the speed, the sports car keeps tighter',()=>{
-  const table={Car:{30:10.7,40:14.5,60:24.4,90:42.8},Sport:{30:9.2,40:13,60:21.1,90:34.8}}
+  const table={Car:{30:10.1,40:14.1,60:25.1,90:44.4},Sport:{30:9.1,40:13,60:23.3,90:38.9}} // B1997: the cornering force no longer grows with the speed
   for(const [type,row] of Object.entries(table))for(const [kmh,r] of Object.entries(row))near(corner(type,+kmh)[0].r,r,.12,type+' '+kmh+' km/h')
   for(const kmh of [30,40,60,90])assert.ok(corner('Sport',kmh)[0].r<corner('Car',kmh)[0].r)
 })
@@ -33,7 +33,7 @@ test('B1136 town speed needs no skill, too fast slides',()=>{
 test('B1136 easing off tightens the line, and with the wheel straight the car holds again within a second',()=>{
   for(const type of ['Car','Sport'])for(const kmh of [40,60,90]){
     const on=corner(type,kmh),off=corner(type,kmh,0)
-    assert.ok(off[1].r<on[1].r*.95,type+' '+kmh+': '+off[1].r+' '+on[1].r);assert.ok(off[1].kmh<on[1].kmh)
+    assert.ok(off[1].r<on[1].r*(kmh<90?.95:.98),type+' '+kmh+': '+off[1].r+' '+on[1].r);assert.ok(off[1].kmh<on[1].kmh)
     assert.ok(off[2].skid<.05&&off[2].drift<.02,type+' '+kmh+' holds again')
   }
 })

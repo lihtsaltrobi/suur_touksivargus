@@ -1,8 +1,11 @@
 // B966: the minigames' shared leaderboards (public/scores-rules.js), kept in the graffiti database file. One row per
 // game and identity holds that identity's best and the name it played under then; a tie goes to the earlier result.
+// B2000: a new season of a game (scores-rules.js season) is written under a key of its own ('race-ovaal#2'). The rows of the one
+// before are not moved, changed or deleted: so there is nothing to migrate, a restart cannot do it twice, and the older release
+// that runs beside this one during a deploy, or after a rollback, goes on with its own rows.
 import {DatabaseSync} from 'node:sqlite'
 import {migrate} from './migrate.mjs'
-import {games,board,fair,beats,tidyName} from '../public/scores-rules.js'
+import {games,board,fair,beats,tidyName,keyOf,seasonOf} from '../public/scores-rules.js'
 
 export function scoreBook(path=':memory:'){
   const db=new DatabaseSync(path)
@@ -15,22 +18,27 @@ export function scoreBook(path=':memory:'){
   const down=db.prepare(`SELECT game,who,name,value,at FROM scores WHERE game=? ORDER BY value DESC,at ASC LIMIT ${board.size}`)
   const ahead=db.prepare('SELECT COUNT(*) AS n FROM scores WHERE game=? AND (value<? OR value=? AND at<?)')
   const behind=db.prepare('SELECT COUNT(*) AS n FROM scores WHERE game=? AND (value>? OR value=? AND at<?)')
-  const top=game=>(games[game].low?up:down).all(game)
+  const top=(game,season)=>(games[game].low?up:down).all(keyOf(game,season))
+  function table(game,who,season){
+    const key=keyOf(game,season),mine=who?one.get(key,who):null
+    const rank=mine?(games[game].low?ahead:behind).get(key,mine.value,mine.value,mine.at).n+1:0
+    return {top:top(game,season).map(r=>({name:r.name,value:r.value,...r.who===who&&{you:true}})),mine:mine?{value:mine.value,rank}:null}
+  }
+  // This season's board, and in past the season's before it.
   function view(game,who){
     if(!Object.hasOwn(games,game))return {}
-    const mine=who?one.get(game,who):null
-    const rank=mine?(games[game].low?ahead:behind).get(game,mine.value,mine.value,mine.at).n+1:0
-    return {game,top:top(game).map(r=>({name:r.name,value:r.value,...r.who===who&&{you:true}})),mine:mine?{value:mine.value,rank}:null}
+    const season=seasonOf(game)
+    return {game,...table(game,who,season),...season>1&&{past:table(game,who,season-1)}}
   }
   return {
     view,
     // A result of who under name; record: it is this identity's new best; first: it now leads the game.
     put(game,who,name,value,now){
       if(!who||!fair(game,value))return {error:'Tulemust ei saa tabelisse panna'}
-      const old=one.get(game,who),record=beats(game,value,old?.value)
+      const key=keyOf(game),old=one.get(key,who),record=beats(game,value,old?.value)
       if(record){
         const was=top(game)[0]
-        put.run(game,who,tidyName(name),value,now)
+        put.run(key,who,tidyName(name),value,now)
         const lead=top(game)[0]
         return {...view(game,who),record,first:lead.who===who&&(was?.who!==who||was.value!==value)}
       }

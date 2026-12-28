@@ -40,12 +40,14 @@ function stadium(R,L){
   return pts
 }
 // Three short tracks: one race lasts about a minute or two.
+// pull: how hard the rivals take the bends there (m/s²). B2000: 11 everywhere until the cars themselves held less in a bend;
+// now so much that the best rival's race is as long as an ordinary car's well driven one, as it was (dev/handling-bench.mjs).
 export const tracks=[
-  {id:'ovaal',name:'Ovaal',laps:3,width:12,line:resample(stadium(30,40))},
-  {id:'sadam',name:'Sadama ring',laps:2,width:12,line:resample(smooth([
+  {id:'ovaal',name:'Ovaal',laps:3,width:12,pull:9.4,line:resample(stadium(30,40))},
+  {id:'sadam',name:'Sadama ring',laps:2,width:12,pull:9.2,line:resample(smooth([
     [60,-10],[62,40],[40,72],[5,66],[-12,40],[-36,28],[-64,42],[-90,26],[-86,-20],[-60,-52],[-22,-44],[10,-64],[48,-56],
   ]))},
-  {id:'kopli',name:'Kopli kiirrada',laps:2,width:14,line:resample(smooth([
+  {id:'kopli',name:'Kopli kiirrada',laps:2,width:14,pull:7.9,line:resample(smooth([
     [110,-20],[112,60],[80,112],[10,118],[-50,96],[-112,100],[-140,50],[-120,-20],[-140,-80],[-90,-120],[0,-104],[70,-118],
   ]))},
 ]
@@ -113,7 +115,7 @@ export function pace(t,skill,from){
   const r=radii(t),pts=t.line.length,limit=new Float64Array(n)
   for(let i=0;i<n;i++){
     const d=((from+i*step)%len+len)%len,ri=r[Math.floor(d/len*pts)%pts]
-    limit[i]=Math.min(44,Math.sqrt(11*ri))*skill
+    limit[i]=Math.min(44,Math.sqrt(t.pull*ri))*skill
   }
   const v=new Float64Array(n)
   for(let i=1;i<n;i++)v[i]=Math.min(limit[i],Math.sqrt(v[i-1]**2+2*7*skill*step))

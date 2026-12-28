@@ -21,7 +21,7 @@ test('all vehicle models can be parked and approach a thin wall without crossing
     assert.ok(hit>({Dozer:2,Cargo:4,Tractor:4}[ride]||6),ride) // B1563: the tractor tops out at 8 m/s
     assert.ok(p.z>-14&&p.z< -13.5+vehicles[ride].length+vehicles[ride].r,ride)
     assert.ok(p.speed<=.05&&p.speed>-3,ride+' '+p.speed) // B956: it springs back a little
-    p.speed=0
+    p.speed=0;p.shift=0 // B1997: not in the middle of a gear change either
     assert.equal(drive(p,-1,.075,[wall],[]),0)
     assert.ok(p.speed<0)
   }

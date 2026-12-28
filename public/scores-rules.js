@@ -3,11 +3,14 @@
 // top ten and your own best. Results are the browser's word, so each game has bounds that stop only absurd values.
 // low: a smaller value is better (times). server: only the server puts a result (B1944). unit: s seconds with a tenth, ms a time in milliseconds, p points, n a plain number, kg,
 // lift and belt a weight or a speed with its accuracy behind the comma.
+// season (B2000): the results of season n are kept apart from the earlier ones, which nobody writes to any more and which stay
+// to be read as "Eelmine hooaeg". Raise it when the game itself changes so that old results cannot be compared: 2, the cars
+// hold less in bends. A game without it has gone on since the start.
 export const games={
   tehvandi:{name:'Tehvandi suusahüpe',unit:'p',min:0,max:400,plugin:'tehvandi'},
-  'race-ovaal':{name:'Võidusõit · Ovaal (ring)',unit:'ms',low:true,min:3000,max:6e5,plugin:'race'},
-  'race-sadam':{name:'Võidusõit · Sadama ring (ring)',unit:'ms',low:true,min:3000,max:6e5,plugin:'race'},
-  'race-kopli':{name:'Võidusõit · Kopli kiirrada (ring)',unit:'ms',low:true,min:3000,max:6e5,plugin:'race'},
+  'race-ovaal':{name:'Võidusõit · Ovaal (ring)',unit:'ms',low:true,min:3000,max:6e5,plugin:'race',season:2},
+  'race-sadam':{name:'Võidusõit · Sadama ring (ring)',unit:'ms',low:true,min:3000,max:6e5,plugin:'race',season:2},
+  'race-kopli':{name:'Võidusõit · Kopli kiirrada (ring)',unit:'ms',low:true,min:3000,max:6e5,plugin:'race',season:2},
   tunnel:{name:'Tunnel · põiklemine',unit:'s',low:true,min:2,max:3600,plugin:'tunnel'},
   arena:{name:'Depot 62 · võite järjest',unit:'n',min:1,max:500,plugin:'arena'},
   skate:{name:'Rulahoov · parim trikk',unit:'p',min:1,max:20000,plugin:'skate'},
@@ -30,6 +33,10 @@ export const games={
   kala:{name:'Kalapüük · suurim kala',unit:'kg',min:.01,max:50,server:true} // B1943: weighed by the server (server/msg/fishing.mjs)
 }
 export const board={size:10,gap:1000,name:24}
+// Under which name the server's table keeps a game's rows, this season's or an earlier one's (0: there is none). The first
+// season has the plain name: its rows are where the release before seasons wrote them, and an older release goes on there.
+export const seasonOf=game=>games[game]?.season||1
+export const keyOf=(game,season=seasonOf(game))=>season<1?'':season>1?game+'#'+season:game
 // Whether a sent result can stand: a known game and a finite value within its bounds.
 export const fair=(game,value)=>Object.hasOwn(games,game)&&Number.isFinite(value)&&value>=games[game].min&&value<=games[game].max
 // Whether a beats b in this game (b missing: anything beats it).

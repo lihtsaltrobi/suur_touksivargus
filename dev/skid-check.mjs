@@ -57,7 +57,7 @@ for(const [label,url] of sides)for(const snow of [false,true]){
       if(film&&i%2===0)await page.screenshot({path:join(out,'raw',`${s.name}-${label}-${String(i/2).padStart(3,'0')}.jpg`),type:'jpeg',quality:88})
     }
     if(!film)await page.screenshot({path:join(out,s.name+'-'+label+'.png')})
-    const o=path[0],e=path.at(-1),row={slide:+(Math.max(...path.map(p=>Math.abs(p.b)))*57.3).toFixed(0),skid:+Math.max(...path.map(p=>p.skid)).toFixed(2),end:+(e.v*3.6).toFixed(0),ahead:+(-(e.x-o.x)*Math.sin(q.a)-(e.z-o.z)*Math.cos(q.a)).toFixed(1),aside:+(-(e.x-o.x)*Math.cos(q.a)+(e.z-o.z)*Math.sin(q.a)).toFixed(1),fell:s.ride===e.ride?0:+(path.findIndex(p=>!p.ride)/60).toFixed(2)}
+    const o=path[0],e=path.at(-1),row={slide:+(Math.max(...path.map(p=>Math.abs(p.b)))*57.3).toFixed(0),skid:+Math.max(...path.map(p=>p.skid)).toFixed(2),end:+(e.v*3.6).toFixed(0),ahead:+Math.max(...path.map(e=>-(e.x-o.x)*Math.sin(q.a)-(e.z-o.z)*Math.cos(q.a))).toFixed(1),aside:+(-(e.x-o.x)*Math.cos(q.a)+(e.z-o.z)*Math.sin(q.a)).toFixed(1),fell:s.ride===e.ride?0:+(path.findIndex(p=>!p.ride)/60).toFixed(2)}
     ;(table[s.name]??={})[label]=row;console.log(s.name.padEnd(12),label.padEnd(7),JSON.stringify(row))
     await page.evaluate(async()=>{const {G}=await import('./game.js');G.keys.clear();window.__pc.hold(false)});await page.waitForTimeout(s.ride===e.ride?200:2500)
     if(film)ff(['-framerate','30','-i',join(out,'raw',`${s.name}-${label}-%03d.jpg`),'-vf',`drawtext=text='${label} · ${s.text}':x=14:y=12:fontsize=26:fontcolor=white:box=1:boxcolor=black@0.55:boxborderw=7`,'-c:v','libx264','-crf','20','-pix_fmt','yuv420p',join(out,s.name+'-'+label+'.mp4')])

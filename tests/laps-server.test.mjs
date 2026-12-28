@@ -106,7 +106,7 @@ async function lapOver(r){
 test('over the socket: LAPS_SERVER=on puts the server\'s lap on the board, not the page\'s',{timeout:30000},async t=>{
   const r=await server(t,{LAPS_SERVER:'on'})
   const took=await lapOver(r)
-  r.send({scores:{put:{game:'race-ovaal',value:3000}}})
+  r.send({scores:{put:{game:'race-ovaal',value:3000,season:2}}})
   const got=(await r.box.next(m=>m.scores?.game==='race-ovaal'||m.scores?.error)).scores
   assert.ok(got.mine&&got.mine.value>=took&&got.mine.value<took+5000,JSON.stringify(got))
   assert.notEqual(got.mine.value,3000)
@@ -115,7 +115,7 @@ test('over the socket: LAPS_SERVER=on puts the server\'s lap on the board, not t
 test('over the socket: shadow (the default) keeps the page\'s lap and logs a far one',{timeout:30000},async t=>{
   const r=await server(t)
   await lapOver(r)
-  r.send({scores:{put:{game:'race-ovaal',value:3000}}})
+  r.send({scores:{put:{game:'race-ovaal',value:3000,season:2}}})
   const got=(await r.box.next(m=>m.scores?.game==='race-ovaal')).scores
   assert.equal(got.mine.value,3000)
   await logged(()=>r.err,/"event":"lap-diff".*"kind":"fast".*"mode":"shadow"/) // B1832: the line may come later than 100 ms

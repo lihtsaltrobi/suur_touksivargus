@@ -5,7 +5,8 @@ import {skids,skid as rear,over,slipAfter,heard,lost} from './cycle-skid-rules.j
 // Cars, vans, SUVs and the sports car also carry a simplified driving model:
 // mass in kg, peak engine power in kW, cg the height of the centre of mass,
 // front the share of the weight on the front axle at rest, grip the tyre
-// friction coefficient, drive the driven axle and gears the forward gears.
+// friction coefficient, rear how much more the rear tyres hold than the front (else rearGrip; B1997), drive the driven
+// axle and gears the forward gears.
 // lock is the largest road-wheel steer angle in degrees (B742).
 export const vehicles={
   Bolt:{speed:11,r:.32,length:.42,accel:3.5,wheelbase:1.1,label:'Ride Bolt'},
@@ -22,26 +23,26 @@ export const vehicles={
   // B954, B1450: a car tops out near 160 km/h, the van at 144 and the sports car near 260, so every one
   // of them can break the 50, 90 and 110 limits (speeding.js); more power keeps 0-100 km/h near real times.
   Van:{speed:40,r:1,length:1.41,wheelbase:3,lock:30,mass:2300,power:120,cg:.95,front:.52,grip:.9,drive:'rear',gears:5,brake:9,label:'Drive van'},
-  Car:{speed:45,r:.95,length:1.27,wheelbase:2.7,lock:35,mass:1300,power:105,cg:.55,front:.58,grip:1,drive:'front',gears:5,brake:10.5,label:'Drive car'},
-  Sport:{speed:72,r:.95,length:1.3,wheelbase:2.62,lock:34,mass:1350,power:420,cg:.45,front:.47,grip:1.25,drive:'rear',gears:6,brake:13,spin:true,label:'Sõida Orkaaniga'},
+  Car:{speed:45,r:.95,length:1.27,wheelbase:2.7,lock:35,mass:1300,power:105,cg:.55,front:.58,grip:1.05,drive:'front',gears:5,brake:10.5,label:'Drive car'},
+  Sport:{speed:72,r:.95,length:1.3,wheelbase:2.62,lock:34,mass:1350,power:420,cg:.45,front:.47,grip:1.3,rear:1.22,drive:'rear',gears:6,brake:13,spin:true,label:'Sõida Orkaaniga'},
   // B1459: the rear-engined coupé and the quick tall car of the made-up make Põrsas (porsas-art.js): 250 and 230 km/h.
-  Coupe:{speed:69,r:.95,length:1.28,wheelbase:2.3,lock:35,mass:1480,power:340,cg:.47,front:.43,grip:1.08,drive:'rear',gears:6,brake:12.6,spin:true,label:'Sõida Põrsaga'},
-  Crossover:{speed:64,r:1,length:1.38,wheelbase:2.76,lock:34,mass:2050,power:265,cg:.7,front:.53,grip:1,drive:'all',gears:6,brake:11,offRoad:.75,label:'Sõida Põrsa maasturiga'},
+  Coupe:{speed:69,r:.95,length:1.28,wheelbase:2.3,lock:35,mass:1480,power:340,cg:.47,front:.43,grip:1.12,rear:1.28,drive:'rear',gears:6,brake:12.6,spin:true,label:'Sõida Põrsaga'},
+  Crossover:{speed:64,r:1,length:1.38,wheelbase:2.76,lock:34,mass:2050,power:265,cg:.7,front:.53,grip:1.02,drive:'all',gears:6,brake:11,offRoad:.75,label:'Sõida Põrsa maasturiga'},
   SUV:{speed:43.5,r:1,length:1.35,wheelbase:2.86,lock:34,mass:2000,power:150,cg:.8,front:.55,grip:.95,drive:'all',gears:5,brake:9.5,offRoad:.85,label:'Drive SUV'},
   Estate:{speed:44,r:.95,length:1.4,wheelbase:2.78,lock:34,mass:1500,power:115,cg:.55,front:.57,grip:.95,drive:'front',gears:5,brake:10,label:'Drive estate'},
   // B1487: Andrus's black mid-90s boxy estate and the silver low sedan of 1998–2005 by the Varbola school court.
   Wagon:{speed:43,r:.95,length:1.42,wheelbase:2.58,lock:34,mass:1560,power:110,cg:.56,front:.58,grip:.95,drive:'front',gears:5,brake:10,label:'Sõida kombiga'},
-  Saloon:{speed:55,r:.95,length:1.3,wheelbase:2.72,lock:35,mass:1420,power:170,cg:.5,front:.5,grip:1.06,drive:'rear',gears:5,brake:11.5,spin:true,label:'Sõida sedaaniga'},
+  Saloon:{speed:55,r:.95,length:1.3,wheelbase:2.72,lock:35,mass:1420,power:170,cg:.5,front:.5,grip:1.08,rear:1.2,drive:'rear',gears:5,brake:11.5,spin:true,label:'Sõida sedaaniga'},
   // B1884: the big rear-driven saloon that slides (228 km/h), the square one of the eighties (139 km/h, soft and slow) and the
   // moped car: 45 km/h and no more, eight kilowatts for 480 kg, so geared that it still climbs a steep street.
-  Pemm:{speed:64,r:.95,length:1.44,wheelbase:2.84,lock:36,mass:1620,power:225,cg:.5,front:.5,grip:1,drive:'rear',gears:6,brake:11.5,spin:true,label:'Sõida Memmega'},
-  Laada:{speed:39,r:.85,length:1.26,wheelbase:2.42,lock:34,mass:1060,power:55,cg:.58,front:.54,grip:.84,drive:'rear',gears:5,brake:8.6,label:'Sõida Higuliga'},
+  Pemm:{speed:64,r:.95,length:1.44,wheelbase:2.84,lock:36,mass:1620,power:225,cg:.5,front:.5,grip:1.04,rear:1.13,drive:'rear',gears:6,brake:11.5,spin:true,label:'Sõida Memmega'},
+  Laada:{speed:39,r:.85,length:1.26,wheelbase:2.42,lock:34,mass:1060,power:55,cg:.58,front:.54,grip:.84,rear:1.1,drive:'rear',gears:5,brake:8.6,label:'Sõida Higuliga'},
   Aiksamm:{speed:12.5,r:.74,length:.7,wheelbase:1.86,lock:38,mass:480,power:7.5,cg:.55,front:.6,grip:.82,drive:'front',gears:4,brake:7.6,label:'Sõida Aiakäruga'},
   // B1884, round 2: the long all-wheel-driven estate (220 km/h, holds its line), the hybrid crossover (173 km/h, calm) and the
   // electric saloon (223 km/h): one gear, and full pull from rest. motor: the speed (m/s) up to which its motor pulls evenly.
-  Aukude:{speed:61,r:.95,length:1.44,wheelbase:2.8,lock:35,mass:1780,power:206,cg:.5,front:.55,grip:1.1,drive:'all',gears:6,brake:12,offRoad:.6,label:'Sõida Õudiga'},
+  Aukude:{speed:61,r:.95,length:1.44,wheelbase:2.8,lock:35,mass:1780,power:206,cg:.5,front:.55,grip:1.12,drive:'all',gears:6,brake:12,offRoad:.6,label:'Sõida Õudiga'},
   Toidujota:{speed:48,r:.98,length:1.34,wheelbase:2.7,lock:35,mass:1700,power:135,cg:.68,front:.57,grip:.97,drive:'all',gears:6,brake:10.2,offRoad:.75,label:'Sõida Raevuga'},
-  Tosla:{speed:62,r:.95,length:1.4,wheelbase:2.84,lock:35,mass:1830,power:235,motor:19.5,cg:.4,front:.48,grip:1.1,drive:'all',gears:1,brake:12,label:'Sõida Tossutaga'},
+  Tosla:{speed:62,r:.95,length:1.4,wheelbase:2.84,lock:35,mass:1830,power:235,motor:19.5,cg:.4,front:.48,grip:1.08,drive:'all',gears:1,brake:12,label:'Sõida Tossutaga'},
   // B1884, round 3: the pickup (158 km/h, slow off the line, hardly minds grass or a slope) and the great limousine (250 km/h:
   // heavy, strong and soft). The sports car (Sport) is the made-up supercar now and drives as before.
   Hiiluks:{speed:44,r:1,length:1.49,wheelbase:2.96,lock:35,mass:2080,power:118,cg:.8,front:.55,grip:.92,drive:'all',gears:6,brake:9.3,offRoad:.95,label:'Sõida Hiirelõksuga'},
@@ -77,9 +78,11 @@ const G=9.81
 export const offRoad=.55
 // Tyre slip angle in radians where the side force peaks, and what is left far past it.
 export const peakSlip=.14
-const slideGrip=.72
+const slideGrip=.76
 // The rear tyres hold a little more than the front so cars understeer gently at the limit.
-const rearGrip=1.08,catchUp=3.5
+// catchUp bends the way of a sliding car towards its nose. B1997: by no more than `bend` of the grip, from a little at the
+// limit to the most in a wide slide: it used to grow with the speed, so a car in a bend pulled 1.3 g and a sports car 2.
+const rearGrip=1.14,catchUp=3.5,bend=[.08,.18]
 // Side force over the load, normalised: linear up to the peak slip, then falling.
 export function tyre(slip){
   const x=Math.abs(slip)/peakSlip
@@ -112,7 +115,7 @@ export const aid={level:'normal'}
 // (positive towards increasing heading), p.yaw the yaw rate, p.drift how far
 // the rear axle slides out, p.skid how hard the tyres are sliding (0 to 1).
 function car(p,throttle,steer,brake,dt,grade,surface,hold){
-  const spec=vehicles[p.ride],m=spec.mass,L=spec.wheelbase
+  const spec=vehicles[p.ride],m=spec.mass,back=spec.rear||rearGrip,L=spec.wheelbase
   const a=L*(1-spec.front),b=L*spec.front,Iz=m*a*b*1.1
   const mu=spec.grip*(.3+.7*surface)*hold
   // B872: flat tyres cut speed and power, drag, and grip on their corner.
@@ -130,7 +133,7 @@ function car(p,throttle,steer,brake,dt,grade,surface,hold){
     Object.assign(p,{speed:0,side:0,yaw:0,ax:0,drift:0,skid:0,rpm:0,move:[0,0]})
     return 0
   }
-  const n=Math.ceil(dt/step-1e-9),h=dt/n
+  const n=Math.ceil(dt/step-1e-9),h=dt/n,old=.8**(h/step) // B1997: the weight shifts at the same pace at any step
   for(let i=0;i<n;i++){
     const u=Math.abs(vx),dir=vx<0?-1:1
     p.steer=(p.steer||0)+(input-(p.steer||0))*(1-Math.exp(-9*h))
@@ -197,7 +200,7 @@ function car(p,throttle,steer,brake,dt,grade,surface,hold){
     // Traction control keeps the driven wheels just below wheelspin, except
     // in the sports car, which can spin its rear wheels a little and slide.
     const tc=A.tc
-    driveF=clamp(driveF,-tc*muF*Ff,tc*muF*Ff);driveR=clamp(driveR,-tc*muR*Fr*rearGrip,tc*muR*Fr*rearGrip)
+    driveF=clamp(driveF,-tc*muF*Ff,tc*muF*Ff);driveR=clamp(driveR,-tc*muR*Fr*back,tc*muR*Fr*back)
     // Wheel-plane velocities and slip angles.
     const cos=Math.cos(delta),sin=Math.sin(delta),vyf=vy+a*r,vyr=vy-b*r
     const longF=vx*cos+vyf*sin,latF=-vx*sin+vyf*cos
@@ -212,7 +215,7 @@ function car(p,throttle,steer,brake,dt,grade,surface,hold){
     }
     // B1144: strong aids hold the foot brake just inside the grip (ABS); with the aids off a hard brake locks the
     // front wheels, which then slide straight on instead of steering.
-    if(stopping&&A.abs){brakeF=clamp(brakeF,-.9*muF*Ff,.9*muF*Ff);brakeR=clamp(brakeR,-.9*muR*Fr*rearGrip,.9*muR*Fr*rearGrip)}
+    if(stopping&&A.abs){brakeF=clamp(brakeF,-.9*muF*Ff,.9*muF*Ff);brakeR=clamp(brakeR,-.9*muR*Fr*back,.9*muR*Fr*back)}
     let [fxf,fyf,sf]=axle(Ff,driveF+brakeF,slipF,muF)
     if(stopping&&A.lock&&Math.abs(brakeF)>muF*Ff){fyf*=.15;sf=1}
     let fxr,fyr,sr
@@ -220,7 +223,7 @@ function car(p,throttle,steer,brake,dt,grade,surface,hold){
       // A locked rear axle slides: its whole friction force opposes its sliding velocity.
       const v=Math.hypot(vx,vyr),k=muR*.55*Fr/Math.max(v,.5)
       fxr=-vx*k;fyr=-vyr*k;sr=clamp(v/6,0,1)
-    }else[fxr,fyr,sr]=axle(Fr*rearGrip,driveR+brakeR,slipR,muR)
+    }else[fxr,fyr,sr]=axle(Fr*back,driveR+brakeR,slipR,muR)
     const Fx=fxf*cos-fyf*sin+fxr+resist,Fy=fxf*sin+fyf*cos+fyr
     const before=vx
     // Below walking pace, and when reversing, the tyres just roll where they
@@ -243,16 +246,18 @@ function car(p,throttle,steer,brake,dt,grade,surface,hold){
     // for, within grip; the sports car gets a looser one.
     if(!hand&&Math.abs(rearSlip)>peakSlip){
       const asked=clamp(vx*Math.tan(delta)/L,-mu*G/Math.max(u,1),mu*G/Math.max(u,1))
-      nvy-=h*k*catchUp*A.catch*mu*(vy-b*r);nr-=h*k*A.yaw*(r-asked)
+      const most=(bend[0]+bend[1]*clamp((Math.abs(rearSlip)/peakSlip-1.2)/2,0,1))*A.catch*mu*G
+      nvy-=h*k*clamp(catchUp*A.catch*mu*(vy-b*r),-most,most);nr-=h*k*A.yaw*(r-asked)
     }
     // Past about 35 degrees of slide a stabiliser eases the spin, so a
     // handbrake turn stays a drift unless it is held for long.
-    const over=Math.abs(rearSlip)-.6
+    // B1997: without the hand brake it starts at 14, so lifting off or braking in a bend steps out but does not spin.
+    const over=hand?Math.abs(rearSlip)-.6:(Math.abs(rearSlip)-.25)*1.5
     if(over>0&&nr*rearSlip>0)nr-=Math.sign(nr)*Math.min(Math.abs(nr),h*over*k*A.stab)
     // Brakes and drag stop the car but never push it backwards.
     if(!(drive*nvx>0)&&before*nvx<=0||!drive&&Math.abs(nvx)<.05&&!(resist*dir>0))nvx=0
     if(nvx===0&&!drive&&Math.abs(nvy)<.3){nvy=0;nr=0}
-    ax=clamp((nvx-vx)/h,-15,15)*.2+ax*.8
+    ax=clamp((nvx-vx)/h,-15,15)*(1-old)+ax*old
     vx=nvx;vy=nvy;r=nr;turn+=r*h
     // The path over this frame, in the frame of the heading it started with.
     const c=Math.cos(turn),sn=Math.sin(turn)

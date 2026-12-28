@@ -6,6 +6,7 @@ import {tracks,track,lapLength,gates,grid,at,fresh,progress,lapsDone,finished,ga
 import {along,spot} from '../../venues.js'
 import {earn} from '../../earn.js'
 import {prizes as purses} from '../../earn-rules.js'
+import {games} from '../../scores-rules.js'
 import {keepFor} from '../../frame-rules.js'
 
 // Ringrada (B1047): three short tracks, four cars to choose from and made-up rivals who
@@ -17,13 +18,15 @@ export const manifest={name:'Ringrada',at:along(1342,-705),icon:'⚐',color:0xff
 const paints=[0xff3b30,0x2f80ff,0xffc400,0x19c37d,0xff8c1a,0xb34dff]
 const garage=['Sport','Car','SUV','Estate']
 const prizes=purses.race
-let w,run,round,seat,myFinish=0,scene,walls=[],shownTrack=-1,cars=[],paces=[],lapStart=0,best=0,paid=-1,place=0,resetAt=0,car='Sport'
+let w,run,round,seat,myFinish=0,scene,walls=[],shownTrack=-1,cars=[],paces=[],lapStart=0,best=0,was=0,paid=-1,place=0,resetAt=0,car='Sport'
 
 const store={
   get(k){try{return localStorage.getItem(k)}catch{return null}},
   set(k,v){try{localStorage.setItem(k,v)}catch{}},
 }
-const bestKey=t=>'race:best:'+t.id+':'+car
+// B2000: a new season, as on the shared board: the laps from when the cars held better in bends stay under their old key.
+const oldKey=t=>'race:best:'+t.id+':'+car,bestKey=t=>'race:best:'+games['race-'+t.id].season+':'+t.id+':'+car
+const bests=t=>{best=+store.get(bestKey(t))||0;was=+store.get(oldKey(t))||0}
 
 function draw(t){
   if(scene)dispose(scene)
@@ -98,7 +101,7 @@ function newRound(){
   seat=Math.max(0,w.members.indexOf(w.net.id))
   if(shownTrack!==t)draw(t)
   line(t,s);seatCar(t)
-  best=+store.get(bestKey(t))||0
+  bests(t)
 }
 export function enter(world){
   w=world;shownTrack=-1;scene=null;walls=[];cars=[]
@@ -113,7 +116,7 @@ export function key(code){
   const s=w.state,t=track(s.track),waiting=!s.start||w.now()<s.start
   const n=/^(?:Digit|Numpad)([1-4])$/.exec(code)
   if(n&&(waiting||finished(t,run))){
-    car=garage[n[1]-1];store.set('race:car',car);best=+store.get(bestKey(t))||0
+    car=garage[n[1]-1];store.set('race:car',car);bests(t)
     if(waiting)seatCar(t);else w.p.ride=car
     w.toast('Auto: '+carNames[car])
   }
@@ -176,7 +179,7 @@ export function tick(dt){
   if(host()&&started&&(allHome||now>first+20000))arm(s,{round:(s.round||0)+1,track:(tracks.indexOf(t)+1)%tracks.length,start:now+8000})
   if(!s.start||now<s.start){
     const left=s.start?Math.ceil((s.start-now)/1000):6
-    return t.name+' · '+t.laps+' ringi · start '+left+' s · T vaheta rada · 1–4 auto: '+carNames[car]+(best?' · parim ring '+clock(best):'')
+    return t.name+' · '+t.laps+' ringi · start '+left+' s · T vaheta rada · 1–4 auto: '+carNames[car]+(best?' · parim ring '+clock(best):'')+(was?' · eelmisel hooajal '+clock(was):'')
   }
   if(finished(t,run))return 'Lõpetasid '+place+'. · ootame teisi · '+racers.slice(0,4).map((r,i)=>(i+1)+'. '+r.name).join('  ')+' · X lahku'
   const leader=racers[0]&&racers[0].id!==w.net.id?' · liider '+racers[0].name:''
