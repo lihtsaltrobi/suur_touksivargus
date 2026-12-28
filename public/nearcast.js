@@ -12,6 +12,7 @@
 // Each entry is checked as still shown each frame (a hidden parent hides it, as in three.js's walk).
 // B1805: the same walk lists what stands still and may cast into the far map (far: {o, radius}, shown or not), so the
 // cheap far map of the lower tiers needs no walk of its own (2.4 ms at each drawing).
+import {lost} from './shade-seen.js'
 import {T} from './art.js'
 import {spots,spotOf,SEEN,KIDS} from './freeze.js'
 import {away} from './put-away.js'
@@ -210,7 +211,7 @@ export function nearCasters(scene){
           const r=h.reach[i]
           if(r>=0&&r!==Infinity){
             ballOf.center.set(spots.x[s],spots.y[s],spots.z[s]);ballOf.radius=ball(rule,r)
-            if(!frustum.intersectsSphere(ballOf)){movers++;continue}
+            if(!frustum.intersectsSphere(ballOf)||lost(ballOf)){movers++;continue}
           }
         }
         const k=h.kids[i]
@@ -224,7 +225,7 @@ export function nearCasters(scene){
         h.reach[i]=reach
         if(r!==Infinity){
           ballOf.center.setFromMatrixPosition(k.matrixWorld);ballOf.radius=r
-          if(!frustum.intersectsSphere(ballOf))continue
+          if(!frustum.intersectsSphere(ballOf)||lost(ballOf))continue
         }else always++
         into[m++]=k
       }

@@ -1,6 +1,7 @@
 // B1385: the traffic covers nine tiles, but most of its walkers, cars and animals are behind the camera or deep
 // in the fog. They keep their routes, yet their limbs are neither posed nor drawn until they can be seen.
 // An actor stays in if it, or its shadow, could show up in the picture.
+import {shade} from './shade-seen.js'
 import {before as walls} from './occlusion.js'
 import {T} from './art.js'
 import {tileJoin} from './tile-join.js'
@@ -507,12 +508,15 @@ function make(){
     const far=deepest[0]=scene.fog.far,petRange=range('animal',G.quality,tall,camera.fov)
     const spare=how===1?BEYOND:0,planes=spare?wideView.take(view,camera.position):view
     if(how===2)rangeOn()
+    const {x:sx,z:sz}=sun.target.position;let low=Infinity // B1982: the lowest thing a shadow there can fall on (shade-seen.js)
     for(const t of town.tiles.values()){
       if(how!==2)fogged(t,far,planes,spare)
+      if(t.g&&Math.abs(t.x-sx)<350&&Math.abs(t.z-sz)<350){const s=sheets.get(t.g);low=s?Math.min(low,s.box.min.y):-Infinity}
       for(const rec of t.walkers){look(rec.actor,person);distant(rec)}
       for(const c of t.cars){const {actor,type}=c;look(actor,type==='Rig'||type==='Timber'?trailer:type==='Truck'?lorry:car);distantCar(c)}
       for(const {actor} of t.animals){look(actor,animal);distantPet(actor,petRange)}
     }
+    shade.low=low-3
     if(how!==2)join.draw(planes,quarters,joined)
     lookPeople(far)
   }

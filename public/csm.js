@@ -14,7 +14,8 @@ import {isWebGPU} from './renderer-rules.js'
 import {nearCasters,radiusOf,shown} from './nearcast.js'
 import {casting} from './tiny.js'
 import {keptDepth,slimColor} from './kept-depth.js'
-import {G,w,town,onFrame,testApi} from './game.js'
+import {G,p,w,town,onFrame,testApi,camera as eye} from './game.js'
+import {open as shadeOf,close as shadeAll} from './shade-seen.js'
 import {whole as wholeScene} from './draw-list.js'
 import {known} from './light-list.js'
 import {casting as casts,inRuns} from './gathered.js'
@@ -65,6 +66,7 @@ export function cascades(scene,sun,renderer){
   const casters=nearOf=nearCasters(scene)
   stats.near.casters=casters.stats
   let foundAt=-1
+  const seeing=new T.Frustum(),seenBy=new T.Matrix4(),along=new T.Vector3()
   const nearList=[],others=[],dueList=[],lit=[],moving=[],cast=new Row(),layer=own?own.layer:keptDepth(renderer)
   if(own){
     // The maps are drawn once a frame, before the first picture of the scene in it.
@@ -78,6 +80,12 @@ export function cascades(scene,sun,renderer){
     if(!this.autoUpdate&&!this.needsUpdate)return // B1982: the rest of a picture (slices.js)
     if(root!==scene||!lights.length)return draw(lights,root,camera)
     maps(lights,camera)
+  }
+  // B1982: the movers whose shadow nobody can see are left out where the map is drawn for the game's own picture, and anew for each.
+  function seenOf(camera){
+    if(camera!==eye||w?.game||p.room!=='city'||G.indoor||G.quality>=3)return
+    seeing.setFromProjectionMatrix(seenBy.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse),camera.coordinateSystem,camera.reversedDepth)
+    shadeOf(seeing.planes,camera.position,along.subVectors(sun.target.position,sun.position).normalize(),sun.shadow.camera.far-sun.shadow.camera.near)
   }
   function maps(lights,camera){
     const root=scene
@@ -101,7 +109,8 @@ export function cascades(scene,sun,renderer){
         // B1837: what stands still is drawn now and then and kept (shadow-rules.js keptBy), what moves every frame over it.
         // B1982: on the lowest tiers those are drawn every other frame; the map stands as it was in between.
         if(!held.renew&&stats.rest&&rests(G.quality,frame))return
-        const stand=casters.list(sun,frame,moving,held.renew),list=stand.children
+        seenOf(camera)
+        const stand=casters.list(sun,frame,moving,held.renew),list=stand.children;shadeAll()
         if(held.renew){
           if(!kitsCast(G.quality)){let n=0;for(const o of list)if(!o.userData.facadeKit)list[n++]=o;list.length=n}
           inRuns(list);draw([sun],stand,camera)
