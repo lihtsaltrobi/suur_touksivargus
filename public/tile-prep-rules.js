@@ -20,6 +20,6 @@ export function prepLayer(layer,d,i,j){
   return d
 }
 // Where a tile's layer is asked for. B1743: browsers keep /water for a day, so the answers with levels have an address of
-// their own; count up when what an old answer says would look wrong.
-const versions={water:2}
+// their own; count up when what an old answer says would look wrong.  B2060: the ground lies elsewhere, and the water with it.
+const versions={water:3,terrain:2}
 export const layerUrl=(layer,i,j)=>'/'+layer+'/'+i+'/'+j+(versions[layer]?'?v='+versions[layer]:'')

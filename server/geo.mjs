@@ -19,7 +19,7 @@ import {waterOf,validWater,ownWater,etakAround,gate} from './water.mjs'
 import {approaches,bodiesOf,stillOf,flowOf,laid} from './water-level.mjs'
 import {unpack as unpackLie,bodyAt,levelAt,flattened} from '../public/water-level-rules.js'
 import {candidates,defaultTiles} from './rail-defaults.mjs'
-import {roadDefaults} from './road-defaults.mjs'
+import {underRails,roadDefaults} from './road-defaults.mjs'
 import {platformTiles} from './platforms.mjs'
 import {smoothTiles} from './road-smooth.mjs'
 import {bridgeLevels} from './bridge-levels.mjs'
@@ -198,7 +198,11 @@ for(const way of rails)if(way.tunnel!=='yes')bucket(tracks,(way.line||way).map(p
 // B1415: default decks over the roads under OSM rail bridges that grades.json does not measure.
 const measured=[...new Set([...grades.values()].flat())].filter(g=>g.kind==='rail')
 export const railDefaults=candidates(rails,measured,project)
-const defaultsAt=defaultTiles(railDefaults,(i,j)=>data('terrain',i,j).catch(()=>null))
+const defaultsAt=defaultTiles(railDefaults,(i,j)=>data('terrain',i,j).catch(()=>null),300,30,async(c,ground)=>{ // B2060: with the streets under them
+  const [i,j]=c.under[0].slice(0,2).map(v=>Math.round(v/300)),seen=new Map()
+  for(let u=i-1;u<=i+1;u++)for(let v=j-1;v<=j+1;v++)for(const w of await archiveWays(u,v))seen.set(w.line.length+'|'+w.line[0]+'|'+w.line.at(-1),w)
+  return underRails(c.bridge,[...seen.values()],ground)
+})
 // B1425: default decks, ramps and cuts at OSM road bridges over roads and rails that grades.json does not measure.
 export const tracksAt=(i,j)=>tracks.get(i+','+j)||[],measuredLines=[...new Set([...grades.values()].flat())].filter(g=>g.line)
 // B958: with the tiles' water, so a 4 m way under a bridge counts only where the bridge crosses no river.

@@ -11,9 +11,9 @@ export const back=.9,side=.8
 export const places={
   'Nõmme':[[0,42,'S',5],[0,88,'M',-5]],
   'Viimsi':[[0,58,'S',-6],[0,122,'M',5],[1,28,'S',5]],
-  'Väike Munamägi':[[0,125,'S',5],[0,250,'M',-5],[1,150,'XL',-5],[1,212,'M',5],[3,75,'L',4],[4,132,'M',-4]],
+  'Väike Munamägi':[[0,125,'S',5],[0,250,'M',-5],[1,150,'XL',-5],[1,212,'M',5],[3,95,'L',4],[4,132,'M',-4]],
   'Kuutsemägi':[[0,108,'S',-5],[0,175,'M',-6],[1,85,'M',-6],[2,145,'S',6],[4,125,'L',-4],[7,75,'M',4],[1,186,'XL',-5]],
-  'Kütioru':[[0,188,'M',-5],[1,142,'S',5],[1,235,'M',-5],[2,228,'M',-5]],
+  'Kütioru':[[0,188,'M',-5],[1,142,'S',5],[1,235,'M',-5],[2,200,'M',-5]],
 }
 export const kickers=areas.flatMap(area=>(places[area.name]||[]).map(([piste,at,size,aside])=>{
   const p=liftAt(area.pistes[piste].line,at),dx=-Math.sin(p.a),dz=-Math.cos(p.a)

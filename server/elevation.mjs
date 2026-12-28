@@ -7,10 +7,10 @@ export function elevationPath(env){
   return join(dirname(env.GRAFFITI_DB||'.'),'elevation.sqlite')
 }
 
-// 300 m tiles, 17x17 samples. Bump the table version when the projection or spacing changes.
+// 300 m tiles, 17x17 samples. Bump the table version when the projection or spacing changes (v2: B2060, server/land.mjs heights()).
 const grid289=g=>Array.isArray(g)&&g.length===289&&g.every(v=>Number.isFinite(v)&&v>=-10&&v<=400)
 // B1401: the land cover grids share the file in a table of their own.
-export function elevationCache(path=':memory:',{table='terrain_v1',valid=grid289,what='elevation'}={}){
+export function elevationCache(path=':memory:',{table='terrain_v2',valid=grid289,what='elevation'}={}){
   const pending=new Map(),recent=new Map()
   let db,read,write,trim
   try{

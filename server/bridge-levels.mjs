@@ -21,6 +21,8 @@ const idOf=w=>w.line.map(key).join(' '),isFoot=w=>w.bridge&&w.width<4
 // One under `flat` lies on the road in this ground model: that is the model's fault, not a low bridge.
 // webbed: where more paths than this would have to rise with an end, a park's web of them, the bridge stays as it is.
 export const low=4.5,clear=4.9,flat=1.5,webbed=8
+// B2060: ground under this many metres above the sea at the free end of a bridge: a pier out over the water.
+export const shore=1
 // Whether a line comes within r of the middle of tile i,j, east or west and north or south.
 const reaches=(g,i,j,r)=>g.line.some(([x,z],k)=>{const [a,b]=g.line[k+1]||[x,z];return Math.max(x,a)>i*size-r&&Math.min(x,a)<i*size+r&&Math.max(z,b)>j*size-r&&Math.min(z,b)<j*size+r})
 // How far beside a road deck's edge a footbridge still belongs to it.
@@ -213,6 +215,7 @@ export function bridgeLevels({ways,grid,grades=()=>[],water=()=>null,surface=()=
     }
     const list=[...group.values()],fixed=new Map(),links=[]
     let deck=false,banked=false
+    const out=[] // B2060: the ends of piers, out over the sea: [point, the ground there]
     for(const w of list){
       for(let k=1;k<w.line.length;k++)links.push([key(w.line[k-1]),key(w.line[k]),long(w.line[k-1],w.line[k])])
       for(const p of [w.line[0],w.line.at(-1)]){
@@ -225,6 +228,7 @@ export function bridgeLevels({ways,grid,grades=()=>[],water=()=>null,surface=()=
           // B1901: on a steep bank as high as the path comes to it.
           // B1927: a road bridge ends at the street as it is laid: over a smoothed profile the ground lies 15 cm lower.
           const h=isFoot(w)?ground(...p):street(...p)
+          if(here.length<2&&h<shore){out.push([p,h]);continue}
           let top=isFoot(way)?await onBank(p,h,map(null)):h
           // B1906: and over the water that stands at it.
           if(isFoot(w))top=await onShore(p,top,w.width,{ways:meeting,water:standing})
@@ -233,6 +237,9 @@ export function bridgeLevels({ways,grid,grades=()=>[],water=()=>null,surface=()=
         }
       }
     }
+    // B2060: such an end is as high as the pier is where it leaves the land, not down on the water.
+    const pier=fixed.size>0&&out.some(([,h])=>Math.max(...fixed.values())-h>.3)
+    if(!pier)for(const [p,h] of out)fixed.set(key(p),h)
     if(!fixed.size)for(const w of list)for(const p of [w.line[0],w.line.at(-1)])fixed.set(key(p),(await at(p).ground()).at(...p))
     let heights=relax(links,fixed)
     const higher=heights&&!deck&&list.every(isFoot)&&await raise(list,links,fixed,heights)
@@ -244,33 +251,37 @@ export function bridgeLevels({ways,grid,grades=()=>[],water=()=>null,surface=()=
     const H=way.line.map(p=>heights.get(key(p)))
     // B1939: over the ground between its ends (arch()): one that was not raised over a road, by more than a hand's breadth.
     const rises=higher?null:await over(way,cum,H)
-    if(!rises&&!higher&&!seam&&list.length<2&&!deck&&!banked)return null
-    const out={at:(rises||cum.map((s,k)=>[s,H[k]])).flatMap(([s,h])=>[+(s/total).toFixed(4),+h.toFixed(3)])}
-    if(higher)out.raised=true
-    if(banked)out.banked=true
-    return Object.assign(out,await lifted(way,s=>{const l=rises||cum.map((c,k)=>[c,H[k]]);let k=1;while(k<l.length-1&&l[k][0]<s)k++;const [p,q]=[l[k-1],l[k]];return p[1]+(q[1]-p[1])*(q[0]>p[0]?(s-p[0])/(q[0]-p[0]):0)}))
+    if(!rises&&!higher&&!seam&&list.length<2&&!deck&&!banked&&!pier)return null
+    const found={at:(rises||cum.map((s,k)=>[s,H[k]])).flatMap(([s,h])=>[+(s/total).toFixed(4),+h.toFixed(3)])}
+    if(higher)found.raised=true
+    if(banked)found.banked=true
+    return Object.assign(found,await lifted(way,s=>{const l=rises||cum.map((c,k)=>[c,H[k]]);let k=1;while(k<l.length-1&&l[k][0]<s)k++;const [p,q]=[l[k-1],l[k]];return p[1]+(q[1]-p[1])*(q[0]>p[0]?(s-p[0])/(q[0]-p[0]):0)}))
   }
   // B1939: a bridge's heights H at its points (cum metres along) taken over the ground that stands higher between them:
   // [metres, height] of its arch, or null where none does.
   async function over(way,cum,H){
-    const points=[];let most=0
+    const points=[],pins=[0];let most=0
     for(let k=1;k<way.line.length;k++){
       const [a,b]=[way.line[k-1],way.line[k]],l=cum[k]-cum[k-1],n=Math.max(1,Math.ceil(l/2))
       for(let e=k>1?1:0;e<=n;e++){
         const f=e/n,h=H[k-1]+(H[k]-H[k-1])*f,x=a[0]+(b[0]-a[0])*f,z=a[1]+(b[1]-a[1])*f,g=k===1&&!e||k===way.line.length-1&&e===n?h:(await at([x,z]).ground()).top(x,z)
         most=Math.max(most,g-h);points.push([cum[k-1]+l*f,Math.max(h,g)])
       }
+      // B2060: where another bridge joins it on the way it keeps that one's height: an arch from joint to joint.
+      if(k<way.line.length-1&&(await meeting(b)).some(o=>o!==way&&o.bridge))pins.push(points.length-1)
     }
-    return most>.05?arch(points):null
+    pins.push(points.length-1)
+    return most>.05?pins.slice(1).flatMap((e,n)=>arch(points.slice(pins[n],e+1)).slice(n?1:0)):null
   }
   // B1892: the heights with the ends that are too low for the road under the bridge raised, or null: high enough, or a path
   // at one of those ends is too short to come down again on a slope one can walk.
   async function raise(list,links,fixed,heights){
     let need=null
+    const clears=new Set()
     for(const w of list){
       const cum=[0];for(let k=1;k<w.line.length;k++)cum.push(cum[k-1]+long(w.line[k-1],w.line[k]))
       const h=w.line.map(p=>heights.get(key(p))),v=await wanted(w,s=>{let k=1;while(k<cum.length-1&&cum[k]<s)k++;return h[k-1]+(h[k]-h[k-1])*(s-cum[k-1])/((cum[k]-cum[k-1])||1)})
-      if(v!=null)need=Math.max(need??-Infinity,v)
+      if(v!=null)need=Math.max(need??-Infinity,v);else clears.add(w)
     }
     if(need==null)return null
     const up=new Map(fixed)
@@ -279,7 +290,15 @@ export function bridgeLevels({ways,grid,grades=()=>[],water=()=>null,surface=()=
       const paths=await wayDown(list.flatMap(w=>w.line).find(p=>key(p)===k),need,map(null),gentle)
       if(!paths||paths.length>webbed)return null
     }
-    return relax(links,up)
+    const out=relax(links,up)
+    // B2060: a branch with no road under it, whose end nothing goes on from (the stairs to a stop, say), comes down itself.
+    for(const w of clears)for(const [p,q] of [[w.line[0],w.line.at(-1)],[w.line.at(-1),w.line[0]]]){
+      const k=key(p),h=fixed.get(k),from=out?.get(key(q)),total=w.line.reduce((s,a,n)=>n?s+long(w.line[n-1],a):0,0)
+      if(h==null||fixed.has(key(q))||!(from-h>.3)||total<(from-h)*2.5||(await meeting(p)).length>1)continue
+      const line=p===w.line[0]?w.line:w.line.toReversed()
+      for(let n=0,s=0;n<line.length;n++){if(n)s+=long(line[n-1],line[n]);out.set(key(line[n]),h+(from-h)*s/total)}
+    }
+    return out
   }
   // B1892: the paths down from one end of a footbridge that stands over the ground there: lines for the grades.
   const downs=new Map()

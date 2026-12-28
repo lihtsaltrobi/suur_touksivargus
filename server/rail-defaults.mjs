@@ -4,7 +4,7 @@
 // deck stays where it was (open), so the road under it keeps its height; rail-bridge.js draws the deck.
 import {nearest} from '../public/grades.js'
 
-export const lift=6.5,approach=90,ease=80,width=8
+export const lift=6.5,room=5,bank=3,approach=90,ease=80,width=8
 const step=300/16,key=([x,z])=>x.toFixed(1)+','+z.toFixed(1)
 const len=line=>line.reduce((s,p,k)=>k?s+Math.hypot(p[0]-line[k-1][0],p[1]-line[k-1][1]):0,0)
 
@@ -70,20 +70,39 @@ export function gridHeight(grid,tx,tz,x,z){
 
 // The grades entries of one group: one deck height, lift over the highest road under any of its tracks, or
 // the ground at a bridge end where that is higher (a bridge over a valley). ground(x,z) gives the model height.
-export async function deckLines(group,ground){
-  let deck=-Infinity
+// B2060: roads(c): the road under each crossing as cutLine() (road-defaults.mjs) lays it, or none. The model fills the gap
+// under a bridge, so the deck stood `lift` over the embankment and not over the road: a hill twice as high as the real one.
+// The road is cut to its real depth, and where the model has the embankment at both ends (`bank` over the road or more) the
+// deck lies on it, as long as `room` is left under it.
+export async function deckLines(group,ground,roads=async()=>[]){
+  let road=-Infinity
+  const cuts=[],at=[],ends=[]
   for(const c of group){
-    for(const [x,z] of c.under)deck=Math.max(deck,await ground(x,z)+lift)
-    for(const [x,z] of c.bridge)deck=Math.max(deck,await ground(x,z))
+    const found=await roads(c)
+    for(const [x,z] of c.under){
+      const own=found.find(q=>Math.hypot(q.at[0]-x,q.at[1]-z)<4),h=own?own.h:await ground(x,z)
+      road=Math.max(road,h)
+      if(own&&own.model-own.h>.3)at.push({...own,id:c.id})
+    }
+    for(const [x,z] of c.bridge)ends.push(await ground(x,z))
+  }
+  const need=road+(Math.min(...ends)>=road+bank?room:lift)
+  const deck=Math.max(need,...ends)
+  // Each road once; its shoulder ends short of the nearest abutment, as under a road bridge.
+  for(const o of at){
+    if(cuts.some(q=>q.at&&Math.hypot(q.at[0]-o.at[0],q.at[1]-o.at[1])<2))continue
+    const half=(o.width+1)/2,end=Math.min(...group.flatMap(c=>c.bridge).map(e=>nearest(o.line.map(p=>[...p,0]),...e)?.d??Infinity))
+    cuts.push({at:o.at,line:{kind:'road',name:'cut',width:o.width+1,shoulder:+Math.max(.5,Math.min(4.5,end-half-1)).toFixed(1),blend:10,line:o.line,default:true,id:o.id}})
   }
   const blend=s=>Math.max(5,Math.min(ease,s-10))
-  return group.map(c=>({kind:'rail',width,open:true,default:true,id:c.id,blend:[blend(c.before),blend(c.after)],
-    line:c.line.map(([x,z])=>[x,z,+deck.toFixed(2)]),bridge:c.bridge}))
+  return [...group.map(c=>({kind:'rail',width,open:true,default:true,id:c.id,blend:[blend(c.before),blend(c.after)],
+    line:c.line.map(([x,z])=>[x,z,+deck.toFixed(2)]),bridge:c.bridge})),...cuts.map(c=>c.line)]
 }
 
 // Per-tile lookup. grid(i,j) resolves to a tile's elevation grid or null; a group whose ground is unknown
 // is left out (the track stays on the ground) and asked again next time.
-export function defaultTiles(list,grid,size=300,margin=30){
+// roads(c,ground): see deckLines().
+export function defaultTiles(list,grid,size=300,margin=30,roads=undefined){
   const tiles=new Map(),groups=new Map(),done=new Map()
   for(const c of list){
     if(!groups.has(c.group))groups.set(c.group,[])
@@ -108,7 +127,7 @@ export function defaultTiles(list,grid,size=300,margin=30){
     return gridHeight(g,i*size,j*size,x,z)
   }
   const resolve=id=>{
-    if(!done.has(id))done.set(id,deckLines(groups.get(id),ground).catch(()=>{done.delete(id);return []}))
+    if(!done.has(id))done.set(id,deckLines(groups.get(id),ground,roads&&(c=>roads(c,ground))).catch(()=>{done.delete(id);return []}))
     return done.get(id)
   }
   return async(i,j)=>{

@@ -420,29 +420,38 @@ export function raster(buf){
   const method=tags[339]?.[0]===3?(bits===32?'Float':'Double'):(tags[339]?.[0]===2?'Int':'UInt')+bits
   return {width,height,read:(x,y)=>bytes['read'+method+order]((y*width+x)*bits/8)}
 }
-// The 17x17 samples of a tile.
-export function decode(buf){
-  const {width,height,read}=raster(buf)
-  return Array.from({length:289},(_,i)=>{
-    const h=read(Math.round((i%17)*(width-1)/16),Math.round(Math.floor(i/17)*(height-1)/16))
-    return h>=-10&&h<400?Math.round(h*10)/10:0
+// B2060: the 17x17 samples of a tile (bbox: its west, south, east and north in L-EST97) out of a block of the elevation
+// model's own pixels, `px` metres each, whose north-west corner is e0,n1: between the middles of the four nearest ones.
+export function samples({read},e0,n1,px,[w,s,e,n]){
+  const at=(x,y)=>{const h=read(x,y);return h>=-10&&h<400?h:0}
+  return Array.from({length:289},(_,k)=>{
+    const u=(w+(e-w)*(k%17)/16-e0)/px-.5,v=(n1-n+(n-s)*Math.floor(k/17)/16)/px-.5,i=Math.floor(u),j=Math.floor(v),a=u-i,b=v-j
+    return Math.round(((at(i,j)*(1-a)+at(i+1,j)*a)*(1-b)+(at(i,j+1)*(1-a)+at(i+1,j+1)*a)*b)*10)/10
   })
 }
-const wcs='https://teenus.maaamet.ee/ows/wcs-dtm?SERVICE=WCS&VERSION=1.0.0&REQUEST='
-let coverage
+// B2060: asked for 17 pixels 18.75 m apart, the Land Board's server gave each the height of a place some 18 m east and 8 m
+// south of it: every embankment lay a street's width beside its road, a hill by each viaduct and across the road under it. In
+// the model's own pixels, on its own grid, it gives them where they are. One request takes a block of 5 x 5 tiles (130 kB, as
+// quick as one tile), kept while the tiles round it are asked for.
+const wcs='https://teenus.maaamet.ee/ows/wcs-dtm?SERVICE=WCS&VERSION=1.0.0&REQUEST=GetCoverage&CRS=EPSG:3301&FORMAT=GTiff&COVERAGE='
+const span=1500,blocks=new Map()
+function block(name,px,e,n,get){
+  const key=[name,e,n].join()
+  let b=blocks.get(key)
+  if(!b){
+    const w=span/px+300/px+4,e0=e-2*px,n0=n-2*px
+    b=get(wcs+name+'&BBOX='+[e0,n0,e0+w*px,n0+w*px]+'&WIDTH='+w+'&HEIGHT='+w).then(async r=>{
+      const got=raster(Buffer.from(await r.arrayBuffer()))
+      if(got.width!==w||got.height!==w)throw Error('Unexpected coverage')
+      return {got,e0,n1:n0+w*px}
+    })
+    b.catch(()=>{if(blocks.get(key)===b)blocks.delete(key)})
+    if(blocks.size>=24)blocks.delete(blocks.keys().next().value)
+    blocks.set(key,b)
+  }
+  return b
+}
 export async function heights(bbox,get){
-  coverage??=get(wcs+'GetCapabilities').then(r=>r.text()).then(xml=>{
-    const names=[...xml.matchAll(/<(?:\w+:)?CoverageOfferingBrief\b[\s\S]*?<(?:\w+:)?name>([^<]+)/gi)].map(m=>m[1])
-    if(!names.length)throw Error('No coverages')
-    return names.find(s=>/dtm-10$/i.test(s))||names[0]
-  }).catch(()=>{setTimeout(()=>{coverage=null},30000).unref();return null}) // asked again soon: a failure used to last until the restart
-  const name=await coverage
-  const box=bbox.map((n,i)=>n+(i<2?-1:1)*300/32)
-  if(name)try{
-    const response=await get(wcs+'GetCoverage&COVERAGE='+encodeURIComponent(name)+'&CRS=EPSG:3301&BBOX='+box+'&WIDTH=17&HEIGHT=17&FORMAT=GTiff')
-    return decode(Buffer.from(await response.arrayBuffer()))
-  }catch{}
-  const query='https://teenus.maaamet.ee/ows/wcs-dtm?SERVICE=WCS&VERSION=2.0.1&REQUEST=GetCoverage&COVERAGEID=dtm-25&FORMAT=image/tiff'
-  const response=await get(query+'&SUBSET=E('+box[0]+','+box[2]+')&SUBSET=N('+box[1]+','+box[3]+')')
-  return decode(Buffer.from(await response.arrayBuffer()))
+  const [e,n]=bbox.map(v=>Math.floor(v/span)*span),from=async(name,px)=>{const {got,e0,n1}=await block(name,px,e,n,get);return samples(got,e0,n1,px,bbox)}
+  return from('dtm-10',10).catch(()=>from('dtm-25',25))
 }

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
 import {candidates,deckLines,defaultTiles,gridHeight,lift} from '../server/rail-defaults.mjs'
+import {underRails} from '../server/road-defaults.mjs'
 import {railDefaults} from '../server/geo.mjs'
 import {prepare,bridges} from '../public/grades.js'
 import {terrain,railHeight,datum} from '../public/streets.js'
@@ -80,4 +81,18 @@ test('the shipped defaults skip every measured rail bridge and lift the rest',()
   for(const [x,z] of [[-505,1145],[-612,482],[-405,3998],[-7153,10831],[7,2977],[2995,1653]])assert.ok(!near(x,z),'measured '+x+','+z)
   assert.ok(near(10815,-1042),'Peterburi tee at Maardu')
   assert.ok(railDefaults.length>=30)
+})
+
+// The railway of `rails` on a bank at 14 m, the road at 8 m, and between the bridge's ends the bank the elevation model fills the gap with.
+test('B2060: where the model has the bank the deck lies on it, the filled gap is cut to the road and nothing is raised',async()=>{
+  const [c]=candidates(rails,[],id),bank=x=>8+6*Math.max(0,Math.min(1,(16-Math.abs(x))/10)),ground=async x=>bank(x)
+  const ways=[{line:[[-120,0],[120,0]],width:7}],roads=c=>underRails(c.bridge,ways,ground)
+  const [before]=await deckLines([c],ground);assert.equal(before.line[0][2],20.5,'over the filled gap: 6.5 m over the bank')
+  const lines=await deckLines([c],ground,roads),[rail]=lines,cut=lines.find(g=>g.kind==='road')
+  assert.equal(rail.line[0][2],14);assert.ok(cut&&cut.line.every(p=>p[2]===8),'the road at its own height right through')
+  assert.equal(lines.length,2)
+  // A bank too low to drive under it is still raised, by as little as that takes; without a bank the deck stands as before.
+  const low=async x=>8+(bank(x)-8)*.6,flat=async()=>8
+  assert.equal((await deckLines([c],low,c=>underRails(c.bridge,ways,low)))[0].line[0][2],13)
+  const plain=await deckLines([c],flat,c=>underRails(c.bridge,ways,flat));assert.equal(plain.length,1);assert.equal(plain[0].line[0][2],14.5)
 })

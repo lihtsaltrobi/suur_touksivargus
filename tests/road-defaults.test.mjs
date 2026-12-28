@@ -1,7 +1,7 @@
 import test from 'node:test'
 import {readFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
-import {roadDefaults,lift,railLift} from '../server/road-defaults.mjs'
+import {roadDefaults,deckEnds,lift,railLift} from '../server/road-defaults.mjs'
 import {archiveWays,tracksAt,measuredLines} from '../server/geo.mjs'
 import {prepare,abutment,nearest} from '../public/grades.js'
 import {terrain,road,deck,datum} from '../public/streets.js'
@@ -100,4 +100,22 @@ test('the measured B1425 underpasses clear the roads under them',()=>{
     assert.ok(over.length,id+' crosses')
     for(const [a,b] of over)assert.ok(a-b>=4.5,id+' clearance '+(a-b).toFixed(2))
   }
+})
+test('B2060: real banks at both ends: the deck lies on them, not a hill higher',async()=>{
+  // Banks of 5.1 m: the deck lies on them, 5.1 m over the street. Banks of 4 m: 5 m over it, not 5.5.
+  for(const [bank,want] of [[13.1,13.1],[12,13]]){
+    const banks=flat().map((h,k)=>{const x=k%17;return x!==8&&x>=4&&x<=12?bank:8})
+    const lines=(await at({grid:async()=>banks})(2,0)).filter(g=>g.kind!=='road')
+    assert.equal(lines.length,3)
+    for(const g of lines)for(const p of g.line)assert.ok(near(p[2],want,.01),g.kind+' at '+p[2])
+  }
+})
+test('B2060: a deck between banks of two heights falls from one to the other, no hill at the lower one',()=>{
+  const line=[[0,0],[60,0]],own={need:13,high:[16,14]}
+  assert.deepEqual(deckEnds(line,own),[16,14])
+  assert.deepEqual(deckEnds(line,{need:13,high:[16,8]}),[16,13])
+  assert.deepEqual(deckEnds([[0,0],[20,0]],{need:13,high:[16,8]}),[16,15],'no steeper than 5 %')
+  // Two side by side, drawn in opposite directions, lie as one.
+  const other=[[60,12],[0,12]],two={need:13.5,high:[14.5,15]}
+  assert.deepEqual(deckEnds(line,own,[[other,two]]),[16,14.5]);assert.deepEqual(deckEnds(other,two,[[line,own]]),[14.5,16])
 })

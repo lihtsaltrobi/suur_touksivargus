@@ -115,3 +115,21 @@ test('a fix with a patch of ground goes to every tile it touches',()=>{
   const [p]=prepare(tiles.get('-10,18').filter(g=>g.kind==='patch'),0)
   approx(shape([p],-2860,5476,55),52.3,.3)
 })
+test('B2060: a pier that ends out over the sea stays as high as where it leaves the land',async()=>{
+  // Land at 3 m up to x = 630, from 640 on the sea.
+  const shore=()=>Array.from({length:289},(_,k)=>k%17<=10?3:0)
+  const pier=path([[620,0],[680,0]],{bridge:true}),{level}=world([pier,path([[560,0],[620,0]])],{grid:shore})
+  const l=await level(pier);approx(l.at[1],3,.05);approx(l.at.at(-1),l.at[1],.05)
+  // One that ends on land goes down to it.
+  const low=()=>Array.from({length:289},(_,k)=>k%17<=10?5:2)
+  const other=await world([pier,path([[560,0],[620,0]])],{grid:low}).level(pier)
+  if(other)approx(other.at.at(-1),2,.05)
+})
+test('B2060: a branch of a raised bridge that nothing goes on from comes down to the ground, clear of the road',async()=>{
+  const ways=[path([[600,-40],[600,0]],{bridge:true}),path([[600,0],[600,40]],{bridge:true}),path([[600,0],[625,0]],{bridge:true}),
+    path([[600,-140],[600,-40]]),path([[600,40],[600,140]]),{line:[[500,-20],[700,-20]],width:7},{line:[[500,20],[700,20]],width:7}]
+  // The road in a cutting 4 m deep, the bank the same on both sides.
+  const {level}=world(ways,{grid:(i,j)=>Array.from({length:289},(_,k)=>{const z=j*300-150+(k/17|0)*18.75;return Math.abs(z)<30?20:24})})
+  const main=await level(ways[0]),spur=await level(ways[2])
+  assert.ok(main.raised);approx(main.at.at(-1),spur.at[1]);assert.ok(main.at.at(-1)>=24.5,'over the road '+main.at.at(-1));approx(spur.at.at(-1),20,.05)
+})
