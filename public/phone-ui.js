@@ -29,6 +29,7 @@ export const icons={
   taxi:'M5 11.5l1.6-4a2 2 0 0 1 1.9-1.3h7a2 2 0 0 1 1.9 1.3l1.6 4M4 17v-3.5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2V17zM6 17v2.2M18 17v2.2M7.5 14.2h.1M16.4 14.2h.1M10 3.5h4',
   autod:'M5 11.5l1.6-4a2 2 0 0 1 1.9-1.3h7a2 2 0 0 1 1.9 1.3l1.6 4M4 17v-3.5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2V17zM6 17v2.2M18 17v2.2M7.5 14.2h.1M16.4 14.2h.1M10 3.5h4', // B2066: cars of one's own
   towns:'M12 20.5c4-4.2 6.5-7.3 6.5-10.5a6.5 6.5 0 0 0-13 0c0 3.2 2.5 6.3 6.5 10.5zM14.3 10a2.3 2.3 0 1 1-4.6 0 2.3 2.3 0 0 1 4.6 0z',
+  uksematt:'M6 20V4.5h12V20M3.5 20h17M14.6 12.3v.1M9 8h6',
   codriver:'M4 6.5l5-2 6 2 5-2v13l-5 2-6-2-5 2zM9 4.5v13M15 6.5v13M11 14l1.5-3 1.5 1.5',
   jobs:'M6.5 4.5h11a1.5 1.5 0 0 1 1.5 1.5v12a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 18V6a1.5 1.5 0 0 1 1.5-1.5zM8.3 9l1 1 1.8-2M8.3 14.7l1 1 1.8-2M13.3 9.2h2.7M13.3 14.9h2.7',
   work:'M4 9.5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM9 7.5V6a1.5 1.5 0 0 1 1.5-1.5h3A1.5 1.5 0 0 1 15 6v1.5M4 13h16M12 12v2',
@@ -65,6 +66,8 @@ export function button(text,fn,kind='',iconName){
 }
 export const label=(b,text)=>{b.querySelector('span').textContent=text} // new text, the icon stays
 export function iconButton(name,title,fn){const b=el('button','ph-iconbtn',icon(name));b.type='button';b.title=title;b.setAttribute('aria-label',title);b.onclick=fn;return b}
+// A picture, a card or anything else that is pressed as a whole; the class gives its look.
+export function press(cls,fn,...kids){const b=el('button',cls,...kids);b.type='button';b.onclick=fn;return b}
 export const actions=(...kids)=>el('div','ph-actions',...kids)
 // One of a few choices: items [{id,text,sub}], on: the chosen id. wrap: as many lines as they need.
 export function segmented(items,on,pick,{wrap=false,label}={}){

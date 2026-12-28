@@ -59,7 +59,7 @@ process.on('unhandledRejection',survive('unhandledRejection'))
 const plugins=await pluginIds('public/plugins')
 // Real police stations from OpenStreetMap (amenity=police), as world coordinates and a name.
 const stations=JSON.parse(await readFile('server/police.json','utf8')).map(([lon,lat,name])=>[...project([lon,lat]),name])
-const mime={html:'text/html',css:'text/css',js:'text/javascript',json:'application/json',ttf:'font/ttf',svg:'image/svg+xml',jpg:'image/jpeg',mp3:'audio/mpeg',glb:'model/gltf-binary'}
+const mime={html:'text/html',css:'text/css',js:'text/javascript',json:'application/json',ttf:'font/ttf',svg:'image/svg+xml',jpg:'image/jpeg',webp:'image/webp',mp3:'audio/mpeg',glb:'model/gltf-binary'}
 import {pickupLedger,wealthBoard,memorialBook} from './server/state.mjs'
 import {messageStore} from './server/messages.mjs'
 import {chatLimiter} from './server/chat.mjs'
@@ -320,6 +320,7 @@ const server=http.createServer(async(req,res)=>{
     // The debug tools live in dev/, which the release archive leaves out; only a DEBUG server serves them.
     const contents=await readFile((debug&&/^\/debug(-rules)?\.js$/.test(file)?'dev':'public')+file)
     if(versioned)res.setHeader('Cache-Control','public,max-age=31536000,immutable')
+    if(file.startsWith('/homes/'))res.setHeader('Cache-Control','public,max-age=86400') // B2065: the pictures of the homes for sale
     if(file==='/cover.jpg')res.setHeader('Cache-Control','public,max-age=86400') // B1987
     // B1935: Safari plays a sound file only from a server that answers byte ranges.
     if(file.endsWith('.mp3')){

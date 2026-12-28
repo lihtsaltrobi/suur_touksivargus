@@ -1,0 +1,86 @@
+// B2065: Uksematt, the made-up portal of homes for sale. Pure rules: which pictures a home has, the search, the words of a
+// listing, the comparison and the plan's drawing, so node tests, dev/home-photos.mjs and the page share them. The homes, their
+// prices and rooms are those of plugins/maakler/rules.js; a home added there gets its listing by itself, and its pictures with
+//   node dev/home-photos.mjs
+import {plan,starter} from './plugins/maakler/rules.js'
+import {catalog,bounds} from './plugins/home/layout.js'
+
+export const name='Uksematt',motto='Iga kodu algab uksest'
+export const roomNames={tuba:'Tuba',nurk:'Tuba teisest nurgast',elutuba:'Elutuba köögiga',magamistuba:'Magamistuba',lastetuba:'Lastetuba',saun:'Saun',terrass:'Terrass',maja:'Maja',kant:'Ümbrus'}
+// The pictures of a home in their order: the cover (the living room; a worn single room is sold by its house), the other
+// rooms and the house, the neighbourhood from above.
+export function shotsOf(l){
+  const kinds=plan(l).zones.map(z=>z.kind),order=['elutuba','magamistuba','lastetuba','terrass','saun'].filter(k=>kinds.includes(k))
+  if(kinds.includes('tuba'))return l.id==='annelinn'?['tuba','nurk','maja','kant']:['maja','tuba','nurk','kant'] // a plain hall of a house sells nothing
+  const [first,...rest]=(order.length<2?[...order,'nurk']:order).slice(0,4)
+  return [first,'maja',...rest,'kant']
+}
+// The cover in small, for the list.
+export const thumb=l=>'/homes/'+l.id+'/kaas.webp?'+photoKey(l)
+// The key in the address: new pictures are new to a browser that kept the old ones.
+export const photo=(l,kind)=>'/homes/'+l.id+'/'+kind+'.webp?'+photoKey(l)
+// What a home's pictures were taken of. When it changes, the old ones no longer show that home (tests/portal.test.mjs).
+export function photoKey(l){
+  let h=5381
+  for(const c of JSON.stringify([l.x,l.z,l.w,l.d,l.cls,l.rooms,l.sky||0,starter(l)]))h=(h*33^c.charCodeAt(0))>>>0
+  return h.toString(36)
+}
+// ---- The search. '' (or 0) is every one. The page shows a choice only when some home would answer it (garage: B2066).
+export const prices=[[0,'Kõik hinnad'],[500,'Kuni €500'],[1000,'Kuni €1000'],[3000,'Kuni €3000'],[6000,'Kuni €6000']]
+export const sizes=[[0,'Iga suurus'],[30,'Alates 30 m²'],[60,'Alates 60 m²'],[100,'Alates 100 m²']]
+export const roomCounts=[[0,'Tubade arv'],[1,'1 tuba'],[2,'2 tuba'],[3,'3 või rohkem']]
+export const sorts=[['odav','Odavamad ees'],['kallis','Kallimad ees'],['suur','Suuremad ees'],['ruut','Odavaim ruutmeeter ees']]
+const by={odav:(a,b)=>a.price-b.price,kallis:(a,b)=>b.price-a.price,suur:(a,b)=>b.m2-a.m2,ruut:(a,b)=>a.price/a.m2-b.price/b.m2}
+export function search(list,{city='',price=0,size=0,rooms=0,garage=false,sort='odav'}={}){
+  return list.filter(l=>(!city||l.city===city)&&(!price||l.price<=price)&&(!size||l.m2>=size)&&(!rooms||(rooms===3?l.rooms>=3:l.rooms===rooms))&&(!garage||l.garage))
+    .sort((a,b)=>(by[sort]||by.odav)(a,b)||a.title.localeCompare(b.title,'et'))
+}
+// ---- What one keeps in this browser: the favourites, and at most three homes side by side.
+export const compareMost=3
+export function readKept(raw,valid){
+  let v={};try{v=JSON.parse(raw)||{}}catch{}
+  const ids=a=>Array.isArray(a)?[...new Set(a.filter(valid))]:[]
+  return {fav:ids(v.fav),cmp:ids(v.cmp).slice(0,compareMost)}
+}
+export const flip=(ids,id,most=Infinity)=>ids.includes(id)?ids.filter(q=>q!==id):ids.length<most?[...ids,id]:ids
+
+// ---- The words. What is good about a home and what one should know, from the home itself (the broker tells the same, B2071).
+export const perM2=l=>Math.round(l.price/l.m2)
+export function traits(l,all=[]){
+  const p=plan(l),good=[],bad=[],same=all.filter(q=>q.city===l.city),mean=same.length>2?same.reduce((s,q)=>s+q.price/q.m2,0)/same.length:0,part=mean?l.price/l.m2/mean:1
+  if(p.terrace)good.push('Terrass üle terve kodu laiuse')
+  if(p.sauna)good.push('Oma saun')
+  if(l.floor>=8)good.push(l.floor+'. korrus: vaade üle katuste')
+  if(l.floor===1)good.push('Esimene korrus: tõuksi ei pea trepist üles tassima')
+  if(l.garage)good.push('Garaaž on hinna sees')
+  if(l.rooms>=3)good.push('Igaühele oma tuba')
+  if(part<.8)good.push('Ruutmeeter on siin linnas keskmisest '+Math.round((1-part)*100)+'% odavam')
+  if(p.worn)bad.push('Tapeet on kulunud ja lagi ripub paljas pirn')
+  if(part>1.25)bad.push('Ruutmeeter on siin linnas keskmisest '+Math.round((part-1)*100)+'% kallim')
+  if(l.floor===1)bad.push('Möödujad näevad aknast sisse')
+  if(l.floor>=3&&l.floors<=5)bad.push('Lifti ei ole, trepp teeb jala tugevaks')
+  if(l.floor===l.floors&&l.floors>1)bad.push('Viimane korrus: vihma on kuulda')
+  if(l.m2<20)bad.push('Külaline peab ukse vahel ootama')
+  if(!good.length)good.push('Võtmed saab kätte samal päeval')
+  if(!bad.length)bad.push('Naaber harjutab õhtuti akordionit')
+  return {good:good.slice(0,3),bad:bad.slice(0,3)}
+}
+export const place=l=>l.street+', '+l.area+', '+l.city
+export const line=l=>l.m2+' m² · '+(l.rooms===1?'1 tuba':l.rooms+' tuba')+' · '+l.floor+'/'+l.floors+' korrus'
+export const facts=l=>[['Suurus',l.m2+' m²'],['Tubasid',String(l.rooms)],['Korrus',l.floor+' / '+l.floors],['Ruutmeeter','€'+perM2(l)],['Garaaž',l.garage?'olemas':'ei ole'],['Mööbel','jääb sisse, nagu piltidel']]
+// The comparison: a row for each thing, the best of each marked. better: -1 the smallest wins, 1 the largest.
+export function compare(homes){
+  const rows=[['Hind',l=>l.price,-1,v=>'€'+v.toLocaleString('et-EE')],['Suurus',l=>l.m2,1,v=>v+' m²'],['Ruutmeeter',perM2,-1,v=>'€'+v],['Tubasid',l=>l.rooms,1,String],['Korrus',l=>l.floor,0,String],['Garaaž',l=>l.garage?1:0,1,v=>v?'jah':'ei'],['Saun',l=>plan(l).sauna?1:0,1,v=>v?'jah':'ei'],['Terrass',l=>plan(l).terrace?1:0,1,v=>v?'jah':'ei']]
+  return rows.map(([name,get,better,show])=>{
+    const v=homes.map(get),top=better?Math[better<0?'min':'max'](...v):null
+    return {name,cells:v.map(q=>({text:show(q),best:!!better&&q===top&&v.some(o=>o!==q)}))}
+  })
+}
+// ---- The plan's drawing in metres: rooms, walls, furniture and the door, the entrance down as one walks in.
+const tints={tuba:'#f1dfb4',elutuba:'#f6d9b8',magamistuba:'#cfdcf0',lastetuba:'#d6e8c8',terrass:'#dcc6a6',saun:'#e2ad78'}
+export function drawing(l){
+  const p=plan(l),furniture=starter(l).items.map(o=>{const c=catalog[o.t],b=bounds(o);return {x:o.x-b.w/2,z:o.z-b.d/2,w:b.w,d:b.d,flat:!!c.flat}})
+  return {w:l.w,d:l.d,
+    rooms:p.zones.filter(q=>tints[q.kind]).map(q=>({x:q.x-q.w/2,z:q.z-q.d/2,w:q.w,d:q.d,fill:tints[q.kind],name:q.kind==='elutuba'?'Elutuba':roomNames[q.kind]})),
+    furniture,walls:p.walls.map(q=>({x:q.x-(q.w||.14)/2,z:q.z-(q.d||.14)/2,w:q.w||.14,d:q.d||.14,glass:!!q.glass}))}
+}

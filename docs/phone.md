@@ -32,6 +32,7 @@ Then add an icon named `minu` to `icons` (24 px grid, one path, drawn as a line)
 | `actions`, `inline` | buttons side by side; a field with its buttons on one line |
 | `input`, `number`, `euros`, `select`, `textarea`, `field` | fields; each has a name, seen (`field`) or read out |
 | `segmented` | one of a few choices; `wrap` for many |
+| `press(class,fn,…)` | a picture or a card that is pressed as a whole (B2065) |
 | `swatches` | one of a few colours or pictures, each with a name that is read out |
 | `limit(name,used,of,{plus,fmt,sub})` | a limit the server keeps, with how much of it is used; `plus` is what the choice at hand adds (B2028) |
 | `table(names,rows)` | short texts in columns, numbers at the right (B2035) |
