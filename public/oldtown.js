@@ -139,6 +139,9 @@ const build=()=>materials??=[
 
 // Collects the houses of one tile; finish() makes one mesh for the walls and one for each kind of roof.
 // B960: kits collects the 3D window reveals and doors (facade-kits.js), when given.
+// B1982: made here and not where the house is drawn: a house's solid outlives its tile (the neighbours' doors, what has toppled by it),
+// and this kept the kits, the tile and its neighbours in their turn.
+export const above=(height,y0)=>(x,z)=>{const h=height(x,z);return h===undefined?undefined:h+y0}
 export function oldTown(kits=null){
   let floorAt=null
   const parts=[0,1,2].map(()=>({xyz:new Pile(),uv:new Pile(),tone:new Pile(),index:new Pile(),room:new Pile(),dirt:new Pile(),seed:new Pile(),wear:new Pile()})),colour=new T.Color()
@@ -224,8 +227,7 @@ export function oldTown(kits=null){
         if(down)part.index.push(at,at+2,at+1);else part.index.push(at,at+1,at+2)
       }
       this.crown(house)
-      const height=roofHeight(house)
-      return (x,z)=>{const h=height(x,z);return h===undefined?undefined:h+y0}
+      return above(roofHeight(house),y0)
     },
     finish(root){finish(this.meshes(root))},
     // B1734: as steps of the tile's build, each mesh in the scene once it is whole.

@@ -754,7 +754,7 @@ export function city(root,plugins,warm=()=>()=>true){
       for(const t of tiles.values()){ // B1982: its key only for one that goes
         if(!near(t,i,j)&&!near(t,li,lj)||air&&passed(t,x,z,vx,vz,sky.gone)){
           passing.move(t,current(x,z));const key=tileKey(t.x/300,t.z/300)
-          t.controller.abort();t.g&&leave(t.g);t.dynamic&&leave(t.dynamic);tiles.delete(key);changes++;walls.raise(t)
+          t.controller.abort();t.g&&leave(t.g);t.dynamic&&leave(t.dynamic);tiles.delete(key);t.doorSources=t.seamSources=null;changes++;walls.raise(t) // B1982: else a tile that somebody remembers keeps its neighbours
         }
       }
       for(let n=li===i&&lj===j?9:0;n<18;n++){ // the nine round the player's, then (or only) those round the one ahead
