@@ -82,5 +82,13 @@ test('B1982: what a vehicle may hit in a step is the same out of the walls round
   const {sweepWalls}=await import('../public/physics.js'),{nearby}=await import('../public/shoulder.js')
   let k=3;const r=()=>(k=k*16807%2147483647)/2147483647
   const walls=Array.from({length:900},(_,i)=>{const x=r()*800-400,z=r()*800-400,w=1+r()*30,d=1+r()*30;return i%3?{x,z,w,d,h:9,a:r()*3}:{line:[],minX:x-w,maxX:x+w,minZ:z-d,maxZ:z+d,h:9}});walls.kept=walls.slice()
-  for(let i=0;i<200;i++){const p={x:r()*700-350,y:0,z:r()*700-350},far=r()*12,full=sweepWalls(p,walls,far,9,1),near=sweepWalls(p,nearby(walls,p.x,p.z,64),far,9,1);assert.ok(full.length===near.length&&full.every((b,j)=>b===near[j]))}
+  let found=0,left=0
+  for(let i=0;i<200;i++){const p={x:r()*700-350,y:0,z:r()*700-350},far=r()*12,full=sweepWalls(p,walls,far,9,1),near=sweepWalls(p,nearby(walls,p.x,p.z,32),far,9,1)
+    // The square of sweepWalls takes a big box in from further round its corners: one left out lies wholly out of the step's reach.
+    const kept=new Set(near);assert.deepEqual(full.filter(b=>kept.has(b)),near);found+=near.length
+    for(const b of full)if(!kept.has(b)){assert.ok(!b.line&&Math.hypot(b.x-p.x,b.z-p.z)-(b.w+b.d)/2>=32&&far+9+Math.SQRT2<23);left++}}
+  assert.ok(found>200&&left<found/10,found+' '+left)
+  const src=(await import('node:fs')).readFileSync(new URL('../public/rides.js',import.meta.url),'utf8');assert.match(src,/const WALLS=32\r?\n/)
+  // The longest step there is: the fastest ride with a turbo's third more, in the longest picture (0.1 s), its length and width.
+  const {vehicles}=await import('../public/motion.js');for(const [name,v] of Object.entries(vehicles))assert.ok((v.speed||0)*1.35*.1+v.length+v.r*Math.SQRT2<32,name)
 })

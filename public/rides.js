@@ -533,9 +533,11 @@ function meets(traffic,air){
   met.length=n
   return met
 }
+const WALLS=32
 function solids(){
   // B1982: by the walls' grid only those round the vehicle: a step went through the thousand of nine tiles (physics.js sweepWalls).
-  const walls=nearby(G.walls,p.x,p.z,64)
+  // WALLS metres: the longest step, the longest ride and its width are some 23 m together.
+  const walls=nearby(G.walls,p.x,p.z,WALLS)
   if(!G.props.length)return walls
   let n=0
   for(const b of walls)stops[n++]=b

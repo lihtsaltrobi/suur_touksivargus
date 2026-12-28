@@ -6,6 +6,7 @@ import {registerEffects} from './effect-view.js'
 import {wheelSpots} from './tyres.js'
 import {kinds,wheels,foot,stride,sliding,jolt,knocked,step,look,far,share} from './puffs-rules.js'
 import {drivenNear,simple,texture} from './lamps.js'
+import {billboards} from './billboard-rules.js'
 import {daylightAt} from './clock.js'
 import {now} from './season.js'
 import {today} from './weather.js'
@@ -13,8 +14,9 @@ import {paving} from './surface.js'
 import {loose} from './road-surface.js'
 import {G,onFrame,onSetup,testApi,p,w,scene,camera,floor,playerOf} from './game.js'
 
-const most=280,live=[],spare=[],paint=new T.Color(),m4=new T.Matrix4(),at=new T.Vector3(),size=new T.Vector3()
+const most=280,live=[],spare=[],paint=new T.Color(),facers=billboards()
 const colours=Object.fromEntries(Object.entries(kinds).map(([k,v])=>[k,new T.Color(v.color)]))
+const tones=Object.fromEntries(Object.keys(kinds).map(k=>[k,new T.Color()])) // B1982: those of the picture: by day or in the dark
 // B1300: the wind the drifting kinds are born into, [x, z] in m/s, set by blaze.js each frame.
 export const breeze=[0,0]
 const single={Moto:[0,.75],Bolt:[0,.6],Quad:[.46,.75]},seen=new Map(),total={}
@@ -106,12 +108,15 @@ onFrame(506,dt=>{
   for(const [id,s] of seen)if(s.frame!==G.elapsed)seen.delete(id)
   // Dark at night, like everything the sun lights.
   const day=.2+.8*daylightAt(G.minutes);let n=0,kept=0
+  // B1982: the turn to the camera and the colours once for all of them.
+  if(live.length){facers.turn(camera.quaternion);for(const k in tones)tones[k].copy(colours[k]).multiplyScalar(kinds[k].glow?1:Math.max(day,kinds[k].night||0))}
+  const places=mesh.instanceMatrix.array,paints=mesh.instanceColor.array
   for(const q of live){
     if(!step(q,dt)){spare.push(q);continue}
     live[kept++]=q
-    look(q,seenAs);const s=seenAs[0]
-    m4.compose(at.set(q.x,q.y+s*.28,q.z),camera.quaternion,size.set(s,s,s))
-    mesh.setMatrixAt(n,m4);mesh.setColorAt(n,paint.copy(colours[q.kind]).multiplyScalar(kinds[q.kind].glow?1:Math.max(day,kinds[q.kind].night||0)));fade.array[n++]=seenAs[1]
+    look(q,seenAs);const s=seenAs[0],c=tones[q.kind]
+    facers.put(places,n,q.x,q.y+s*.28,q.z,s)
+    paints[n*3]=c.r;paints[n*3+1]=c.g;paints[n*3+2]=c.b;fade.array[n++]=seenAs[1]
   }
   live.length=kept;mesh.count=n;mesh.visible=n>0
   if(n)mesh.instanceMatrix.needsUpdate=mesh.instanceColor.needsUpdate=fade.needsUpdate=true

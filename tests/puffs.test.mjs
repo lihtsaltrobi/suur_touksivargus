@@ -28,3 +28,14 @@ test('a puff opens, fades to nothing and ends; it never falls through the ground
   }
   assert.ok(share(5,false)===1&&share(far*1.3,false)===0&&share(5,true)<.5)
 })
+test('B1982: puffs of all kinds and pictures of any length keep the way they went when each worked out its own drag',()=>{
+  const names=Object.keys(kinds),make=()=>names.map((kind,i)=>({kind,x:i,y:1+i*.1,z:-i,vx:2-i*.3,vy:kinds[kind].up,vz:i*.4,age:0,life:9,scale:1,floor:.05,wx:i%2?.7:0,wz:i%3?-.4:0})),a=make(),b=make()
+  const old=(q,dt)=>{const k=kinds[q.kind],drag=Math.exp(-k.drag*dt);q.age+=dt;q.vx=q.wx+(q.vx-q.wx)*drag;q.vz=q.wz+(q.vz-q.wz)*drag;q.vy=q.vy*(k.fall>1?1:drag)-k.fall*dt;q.x+=q.vx*dt;q.y+=q.vy*dt;q.z+=q.vz*dt;if(q.y<q.floor){q.y=q.floor;q.vy=0}}
+  for(const dt of [1/60,1/60,.033,.001,.075,1/60]){for(const q of a)step(q,dt);for(const q of b)old(q,dt)}
+  assert.deepEqual(a,b)
+})
+test('B1982: a puff is written as three.js composes it',async()=>{
+  const {billboards}=await import('../public/billboard-rules.js'),{Matrix4,Quaternion,Euler,Vector3}=await import('../public/vendor/three.core.min.js')
+  const f=billboards(),got=new Float32Array(32),want=new Float32Array(32)
+  for(const e of [[0,0,0],[-.3,2.1,0],[.9,-1.4,.2]]){const q=new Quaternion().setFromEuler(new Euler(...e,'YXZ'));f.turn(q);f.put(got,1,3.7,-1.2,812.4,.83);new Matrix4().compose(new Vector3(3.7,-1.2,812.4),q,new Vector3(.83,.83,.83)).toArray(want,16);assert.deepEqual(got,want)}
+})

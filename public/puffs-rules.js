@@ -73,9 +73,12 @@ export function knocked(hard,{snow=false,rain=0,road=true}={}){
 // with rolling wheels does. side and speed in m/s, slowing in m/s².
 export const sliding=(side,speed,slowing)=>Math.hypot(side,speed)<3?0:clamp(Math.max((Math.abs(side)-1.2)/3.4,(slowing-8.5)/6))
 
+// B1982: how much of its speed a kind keeps in dt is worked out once for all its puffs of a picture, not for each.
+for(const k of Object.values(kinds)){k.dt=NaN;k.kept=.5}
 export function step(q,dt){
   // B1300: across the ground a puff settles to the wind it was born in (wx, wz; none for most).
-  const k=kinds[q.kind],drag=Math.exp(-k.drag*dt),wx=q.wx||0,wz=q.wz||0
+  const k=kinds[q.kind];if(k.dt!==dt){k.dt=dt;k.kept=Math.exp(-k.drag*dt)}
+  const drag=k.kept,wx=q.wx||0,wz=q.wz||0
   q.age+=dt;q.vx=wx+(q.vx-wx)*drag;q.vz=wz+(q.vz-wz)*drag;q.vy=q.vy*(k.fall>1?1:drag)-k.fall*dt
   q.x+=q.vx*dt;q.y+=q.vy*dt;q.z+=q.vz*dt
   if(q.y<q.floor){q.y=q.floor;q.vy=0}
