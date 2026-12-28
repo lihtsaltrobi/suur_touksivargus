@@ -21,6 +21,7 @@ import {squares} from './webgpu-points.js'
 import {backLight} from './back-light-rules.js'
 import {bundles} from './webgpu-bundles.js'
 import {depthFirst} from './webgpu-depth.js'
+import {modules} from './webgpu-modules.js'
 import {slots,groups,draws,passes} from './webgpu-lean.js'
 import {loosen} from './webgpu-loose.js'
 import {before,behind} from './straight-rules.js'
@@ -591,7 +592,8 @@ export function install(W,renderer){
     passes:b=>!b.material||b.material.isShadowPassMaterial===true||!!b.material._patch?.pictures||b.camera?.isPerspectiveCamera!==true})
   renderer.commons=common
   // What stands still in the city is played back from recorded commands.
-  const depth=depthFirst(renderer.backend,{phone:!!globalThis.matchMedia?.('(pointer:coarse)').matches})
+  renderer.modules=modules(renderer.backend)
+  const depth=depthFirst(renderer.backend,{modules:renderer.modules,phone:!!globalThis.matchMedia?.('(pointer:coarse)').matches})
   renderer.setOpaqueSort?.(before);renderer.setTransparentSort?.(behind) // three.js's order, without an object for each difference
   renderer.ones=draws(renderer);renderer.loose=loosen(renderer)
   renderer.standing=(city,keep=null)=>{

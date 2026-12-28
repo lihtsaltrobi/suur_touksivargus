@@ -9,6 +9,8 @@
 // is not drawn beforehand; it is simply tested against the rest.
 //
 // Not on a phone: its card finds the hidden surfaces by itself, tile by tile, and a picture taken up again costs it dearly.
+import {modules as pool} from './webgpu-modules.js'
+
 const HOLES=/\bdiscard\b/,OWN=/@builtin\(\s*frag_depth\s*\)/
 export const solid=(program,material)=>material.depthWrite&&material.depthTest&&!material.transparent&&!OWN.test(program.code)
 
@@ -48,19 +50,21 @@ export function holesOnly(code){
   return out
 }
 
-export function depthFirst(backend,{phone=false}={}){
+// modules: webgpu-modules.js, which lets the programs' modules go: none is kept here, nor in what is remembered of a pipeline.
+export function depthFirst(backend,{phone=false,modules=pool(backend)}={}){
   const {device,pipelineUtils}=backend,make=pipelineUtils.createRenderPipeline
   const made=new WeakMap(),halves=new WeakMap(),stats={on:!phone,pipelines:0,waiting:0,played:0,alone:0}
   // What three.js asks the browser for, kept beside the pipeline.
   pipelineUtils.createRenderPipeline=function(o,promises){
-    const one=device.createRenderPipeline,later=device.createRenderPipelineAsync,keep=d=>made.set(o.pipeline,d)
+    const one=device.createRenderPipeline,later=device.createRenderPipelineAsync
+    const keep=({label,layout,primitive,depthStencil,multisample,vertex:{buffers}={}})=>made.set(o.pipeline,{label,layout,primitive,depthStencil,multisample,buffers})
     device.createRenderPipeline=function(d){keep(d);return one.call(this,d)}
     device.createRenderPipelineAsync=function(d){keep(d);return later.call(this,d)}
     try{return make.call(this,o,promises)}finally{device.createRenderPipeline=one;device.createRenderPipelineAsync=later}
   }
   const cut=new WeakMap()
   function holes(program){
-    if(!cut.has(program)){const code=holesOnly(program.code);cut.set(program,code&&device.createShaderModule({label:'holes',code}))}
+    if(!cut.has(program)){const code=holesOnly(program.code);cut.set(program,code&&modules.text(code,'holes'))}
     return cut.get(program)
   }
   // The half pipeline of a thing: null when it has none, undefined while it is being made.
@@ -71,13 +75,13 @@ export function depthFirst(backend,{phone=false}={}){
     if(!d||!d.depthStencil||d.multisample?.count>1||!solid(p.fragmentProgram,o.material)){halves.set(p,{pipeline:null});return null}
     let fragment=null
     if(HOLES.test(p.fragmentProgram.code)){
-      const module=holes(p.fragmentProgram)
-      if(!module){halves.set(p,{pipeline:null});return null}
-      fragment={module,entryPoint:'main',targets:[]}
+      const of=holes(p.fragmentProgram)
+      if(!of){halves.set(p,{pipeline:null});return null}
+      fragment=of
     }
     halves.set(p,h={pipeline:undefined});stats.pipelines++;stats.waiting++
-    device.createRenderPipelineAsync({label:'depth of '+d.label,layout:d.layout,vertex:d.vertex,primitive:d.primitive,depthStencil:d.depthStencil,...fragment&&{fragment}})
-      .then(x=>{h.pipeline=x},()=>{h.pipeline=null}).finally(()=>{stats.waiting--})
+    modules.during(()=>device.createRenderPipelineAsync({label:'depth of '+d.label,layout:d.layout,vertex:{...modules.of(p.vertexProgram)?.(),buffers:d.buffers},primitive:d.primitive,depthStencil:d.depthStencil,
+      ...fragment&&{fragment:{...fragment(),targets:[]}}})).then(x=>{h.pipeline=x},()=>{h.pipeline=null}).finally(()=>{stats.waiting--})
     return undefined
   }
   function put(e,things){
