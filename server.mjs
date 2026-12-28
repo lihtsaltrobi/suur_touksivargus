@@ -482,7 +482,7 @@ if(crews){
 const districtMap=JSON.stringify(outlines(names=>names[1]==='Tallinn'&&!!districtBy(names)&&!names[3]).reduce((o,[names,ring])=>{(o[districtBy(names)]??=[]).push(ring);return o},{}))
 const reps=repStore(process.env.GRAFFITI_DB) // B1590: street rep from Pudeli-Enn's handovers, per identity
 // B1569: the Börs, the share and the players' coins; a running pump's crypto bros buy every half minute.
-const bourse=investStore(process.env.GRAFFITI_DB,money)
+const bourse=investStore(money)
 setInterval(()=>{if(bourse.tick(Date.now()).length)all({invest:{coins:bourse.coinList()}})},30000).unref()
 const garage=jasperStore(process.env.GRAFFITI_DB,money) // B1571: Jasper's list per identity
 const benchTale=kilekottStore(process.env.GRAFFITI_DB,money) // B913
@@ -525,7 +525,7 @@ const parties=partyDesk({book:missionLog,pack:o=>missions.pack(o),unpack:(r,o,no
 function keepMission(fn){try{fn()}catch(e){quiet.hit('error','mission',fault(e),'mission')}}
 missionLog.prune(Date.now());setInterval(()=>keepMission(()=>missionLog.prune(Date.now())),3600000).unref()
 setInterval(()=>keepMission(()=>missionTick(w,Date.now())),250).unref()
-const stores=[missionLog,catches,tookassa,crews,skies,fires,sleigh,kept,progress,gearSaved,paint,wall,contest,board,builds,elect,flats,ids,texts,gifts,paces,bugs,faults,money,desk,bourse,work,reps,garage,benchTale,insured,scores,plots,tales,trade,homes,locks,pals,vilks] // B1374: closed on shutdown
+const stores=[missionLog,catches,tookassa,crews,skies,fires,sleigh,kept,progress,gearSaved,paint,wall,contest,board,builds,elect,flats,ids,texts,gifts,paces,bugs,faults,money,desk,work,reps,garage,benchTale,insured,scores,plots,tales,trade,homes,locks,pals,vilks] // B1374: closed on shutdown
 texts.prune(Date.now());setInterval(()=>texts.prune(Date.now()),3600000).unref()
 gifts.prune(Date.now());setInterval(()=>gifts.prune(Date.now()),3600000).unref()
 const loot=pickupLedger() // B906

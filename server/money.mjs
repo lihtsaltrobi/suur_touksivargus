@@ -11,7 +11,7 @@
 // Shares the graffiti database file, so the nightly backup takes it along.
 import {DatabaseSync} from 'node:sqlite'
 import {migrate} from './migrate.mjs'
-import {fresh,revive,bankOf,deposit,withdraw,choose,accrue,most,lock,collect,unlock,borrow,repay,owe,dun,earned} from '../public/bank-rules.js'
+import {fresh,revive,bankOf,deposit,withdraw,choose,accrue,most,lock,collect,unlock,borrow,repay,owe,dun,earned,note as statement} from '../public/bank-rules.js'
 import {loot} from '../public/rob-rules.js'
 import {bucket} from './upload-limit.mjs'
 import {capOf} from '../public/earn-rules.js'
@@ -117,6 +117,15 @@ export function moneyStore(path=':memory:',env=process.env,free=false){
   const save=(who,r,now,bump=true)=>update.run(r.cash,JSON.stringify(r.a),bump?++r.rev:r.rev,now,who)
   const view=r=>({cash:r.cash,rev:r.rev,bank:{bank:r.a.bank,balance:r.a.balance,frac:r.a.frac,at:r.a.at,cheat:r.a.cheat,terms:r.a.terms,log:r.a.log,
     loan:r.a.loan,credit:r.a.credit,week:r.a.week}})
+  // B2027: d euros more (or less) in the pocket or in the account; false without an account or when it does not cover a debit.
+  function put(r,d,place,kind,now){
+    if(place==='bank'){
+      if(!bankOf(r.a.bank)||r.a.balance+d<0)return false
+      r.a.balance=Math.min(most,r.a.balance+d);statement(r.a,kind,d,now);return true
+    }
+    if(r.cash+d<0)return false
+    r.cash=Math.min(most,r.cash+d);return true
+  }
   const ackOf=(who,tab)=>validTab(tab)&&getSeq.get(who,tab)?.seq||0
   // A sequenced change: run once per tab and seq, in order. Returns the state, the tab's ack and the result.
   function step(who,tab,seq,now,fn){
@@ -219,12 +228,13 @@ export function moneyStore(path=':memory:',env=process.env,free=false){
     },
     // A change the server itself decides (B1483 gifts: the price, the envelope's euros): no tab seq,
     // no earning cap. A debit the cash cannot cover is refused (null). Returns the new state.
-    adjust(who,d,now){
+    // B2027: place 'bank' moves the account's balance instead, with a line in its statement (kind); refused without an account.
+    adjust(who,d,now,place='cash',kind='bourse'){
       if(!Number.isSafeInteger(d))return null
       return tx(()=>{
         const r=load(who,now)
-        if(!r||r.cash+d<0)return null
-        r.cash=Math.min(most,r.cash+d);save(who,r,now)
+        if(!r||!put(r,d,place,kind,now))return null
+        save(who,r,now)
         return view(r)
       })
     },
@@ -305,12 +315,13 @@ export function moneyStore(path=':memory:',env=process.env,free=false){
     // the client's earnings (each credit, the hourly bucket). Returns the new state, or null when refused.
     // B1633: and its reason's own caps (earn-rules.js), as a page's earning of that reason has: a minigame's prize the
     // server pays (server/minigames.mjs) shares the hour's bucket with the same prize a page from before pays itself.
-    earn(who,d,now,reason='server'){
+    // B2027: place 'bank' pays it into the account, under the same caps.
+    earn(who,d,now,reason='server',place='cash'){
       if(!Number.isSafeInteger(d)||d<=0)return null
       const st=tx(()=>{
         const r=load(who,now)
-        if(!r||!may(who,d,now,why(reason)))return null
-        r.cash=Math.min(most,r.cash+d);earned(r.a,d,now);save(who,r,now)
+        if(!r||place==='bank'&&!bankOf(r.a.bank)||!may(who,d,now,why(reason)))return null
+        put(r,d,place,why(reason),now);earned(r.a,d,now);save(who,r,now)
         return view(r)
       })
       note(who,d,why(reason),!!st,st?null:'earn',now)
@@ -319,7 +330,9 @@ export function moneyStore(path=':memory:',env=process.env,free=false){
     // B2011: an earning that is paid once for its key, whatever happens between two tries (a crash, two servers on the file, a
     // second device): the key and the euros go into the file together. What the caps let through is paid. {n, state} or, when
     // the key is there already, {n, again:true}; null without a record.
-    batch:tx,
+    batch:tx,db, // B2027: a store of the same file (server/invest.mjs) writes in the purse's own transaction
+    // How many of d euros the caps let through now, taking nothing.
+    room:(who,d,now,reason)=>room(who,d,now,why(reason)),
     once(who,key,d,now,reason){
       if(!Number.isSafeInteger(d)||d<0||typeof key!=='string'||!key)return null
       const out=tx(()=>{

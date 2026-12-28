@@ -11,7 +11,7 @@ import {el,mount,button,euros,inline,segmented,card,heading,figure,facts,note,ch
 import {onSetup,net,phoneApp} from './game.js'
 
 const words={in:'Sissemakse',out:'Väljamakse',fee:'Tasu',interest:'Intress',term:'Hoiusele',back:'Hoiuselt tagasi',move:'Panga vahetus',
-  loan:'Laen',repay:'Laenu tagasimakse',debt:'Võlakotkas OÜ'}
+  loan:'Laen',repay:'Laenu tagasimakse',debt:'Võlakotkas OÜ',bourse:'Börs',dividend:'Dividend'}
 let box
 const open=()=>phoneApp.open&&phoneApp.app==='bankapp'
 const clock=()=>net?.now?net.now():Date.now() // the server's clock: the due time and the terms are its own

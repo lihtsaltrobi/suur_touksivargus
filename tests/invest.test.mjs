@@ -27,7 +27,7 @@ test('pump and dump: the creator takes the pool, the late buyer is left with lit
   const t0=Date.UTC(2026,11,18,10),money=moneyStore(':memory:',{},true)
   for(const who of ['ann','bob'])money.open(who,'tab-'+who+'-1',t0)
   money.adjust('ann',5000,t0);money.adjust('bob',5000,t0)
-  const b=investStore(':memory:',money,()=>.5)
+  const b=investStore(money,()=>.5)
   assert.ok(b.make('ann','Ann','Tõuksimünt','TOUK',t0).text)
   assert.ok(b.make('bob','Bob','x','KRAAN',t0).error)
   assert.ok(b.pump('ann',100,t0).text)
@@ -46,7 +46,7 @@ test('pump and dump: the creator takes the pool, the late buyer is left with lit
 test('share trades go through the purse and the dividend is paid on claim',()=>{
   const t0=Date.UTC(2026,11,18,10),money=moneyStore(':memory:',{},true)
   money.open('cid','tab-cid-001',t0)
-  const b=investStore(':memory:',money)
+  const b=investStore(money)
   const cash=money.state('cid',t0).cash
   assert.ok(b.buyShare('cid',10,t0).text)
   assert.ok(money.state('cid',t0).cash<cash)
@@ -85,7 +85,7 @@ test('no choice of a moment within the time a price holds makes a round trip pay
 test('the purse moves by the total shown with the price, and an old price is refused with nothing moved',()=>{
   const t0=Date.UTC(2026,11,18,10),money=moneyStore(':memory:',{},true)
   money.open('cid','tab-cid-001',t0);money.adjust('cid',5000,t0)
-  const b=investStore(':memory:',money),cash=()=>money.state('cid',t0).cash
+  const b=investStore(money),cash=()=>money.state('cid',t0).cash
   for(const n of [1,100]){
     const at=t0-20000,shown=trade(priceCents(at),n),was=cash()
     const r=b.buyShare('cid',n,t0,at)
@@ -103,7 +103,7 @@ test('the purse moves by the total shown with the price, and an old price is ref
 test('a trade keeps the dividend it cannot pay yet and says what it paid',()=>{
   const t0=Date.UTC(2026,11,18,10),money=moneyStore(':memory:',{},true)
   money.open('cid','tab-cid-001',t0)
-  const b=investStore(':memory:',money)
+  const b=investStore(money)
   assert.ok(money.adjust('cid',3000,t0))
   b.buyShare('cid',10,t0)
   // 10 shares earn well under €1 in ten minutes: many small trades must not throw the cents away.
@@ -120,7 +120,7 @@ test('a trade keeps the dividend it cannot pay yet and says what it paid',()=>{
 test('a trade with the hourly cap full keeps the whole dividend for later',()=>{
   const t0=Date.UTC(2026,11,18,10),money=moneyStore(':memory:',{},true)
   money.open('cid','tab-cid-001',t0)
-  const b=investStore(':memory:',money)
+  const b=investStore(money)
   assert.ok(money.adjust('cid',3000,t0))
   assert.ok(b.buyShare('cid',200,t0).text)
   const t1=t0+10*H,due=b.view('cid',t1).share.due
@@ -139,7 +139,7 @@ test('a trade with the hourly cap full keeps the whole dividend for later',()=>{
 test('selling every share still pays the dividend that waited',()=>{
   const t0=Date.UTC(2026,11,18,10),money=moneyStore(':memory:',{},true)
   money.open('cid','tab-cid-001',t0)
-  const b=investStore(':memory:',money)
+  const b=investStore(money)
   assert.ok(money.adjust('cid',3000,t0))
   assert.ok(b.buyShare('cid',200,t0).text)
   const earn=money.earn;money.earn=()=>null
@@ -153,11 +153,118 @@ test('selling every share still pays the dividend that waited',()=>{
 test('a buy refused for lack of money loses neither shares nor dividend',()=>{
   const t0=Date.UTC(2026,11,18,10),money=moneyStore(':memory:',{},true)
   money.open('cid','tab-cid-001',t0)
-  const b=investStore(':memory:',money)
+  const b=investStore(money)
   assert.ok(b.buyShare('cid',15,t0).text)
   const t1=t0+3*H,before=b.view('cid',t1).share,cash=money.state('cid',t1).cash
   assert.ok(b.buyShare('cid',900,t1).error)
   const after=b.view('cid',t1).share
   assert.equal(after.qty,15)
   assert.equal(money.state('cid',t1).cash+after.due,cash+before.due)
+})
+// B2027: paid from the account or the pocket; every sale and dividend goes to the account of who has one.
+const at27=Date.UTC(2026,11,18,10,20)
+function client({cash=0,balance=0,bank='kalev',env={},free=true}={}){
+  const money=moneyStore(':memory:',env,free);money.open('me','tab-me-0001',at27)
+  const b=investStore(money),add=(who,cash,balance,bank)=>{
+    money.open(who,'tab-'+who+'-0001',at27);money.adjust(who,-money.state(who,at27).cash+cash,at27)
+    if(bank){money.bank(who,'tab-'+who+'-0001',1,{choose:bank},at27);money.adjust(who,balance,at27,'bank')}
+  }
+  add('me',cash,balance,bank)
+  const now=(t=at27,who='me')=>{const s=money.state(who,t);return [s.cash,s.bank.balance]}
+  const held=()=>money.db.prepare('SELECT * FROM invest_hold ORDER BY who,asset').all().map(r=>({...r}))
+  return {money,b,now,add,held}
+}
+test('with no cash the account buys, and the sale comes back to the account',()=>{
+  const {b,now,money}=client({balance:500}),c=priceCents(at27)
+  const r=b.buyShare('me',10,at27,at27,'bank');assert.match(r.text,/pangakontolt/)
+  assert.deepEqual(now(),[0,500-tradeCost(c,10)])
+  const s=b.sellShare('me',10,at27,at27);assert.match(s.text,/pangakontole/)
+  assert.deepEqual(now(),[0,500-tradeCost(c,10)+tradeGain(c,10)])
+  assert.deepEqual(money.state('me',at27).bank.log.slice(-2).map(e=>[e.k,e.n]),[['bourse',-tradeCost(c,10)],['bourse',tradeGain(c,10)]])
+})
+test('cash buys leave the account alone, and what they bring goes to the account',()=>{
+  const {b,now}=client({cash:500,balance:70}),c=priceCents(at27)
+  b.buyShare('me',10,at27,at27,'cash');assert.deepEqual(now(),[500-tradeCost(c,10),70])
+  b.sellShare('me',4,at27,at27);assert.deepEqual(now(),[500-tradeCost(c,10),70+tradeGain(c,4)])
+})
+test('the dividend goes to the account under the hourly limit, and what waits is not lost',()=>{
+  const a=client({cash:20000,env:{MONEY_EARN_BURST:'0',MONEY_EARN_PER_HOUR:'0'},free:false})
+  a.b.buyShare('me',500,at27,at27,'cash')
+  const t=at27+5*H,due=a.b.view('me',t).share.due,was=a.now(t)
+  assert.ok(due>50);assert.ok(a.b.claim('me',t).error)
+  const s=a.b.sellShare('me',500,t);assert.match(s.text,/ootab/)
+  assert.deepEqual(a.now(t),[was[0],tradeGain(priceCents(t),500)]);assert.equal(a.b.view('me',t).share.due,due)
+  const c=client({cash:20000});c.b.buyShare('me',500,at27,at27,'cash');const w=c.now(t),r=c.b.claim('me',t)
+  assert.equal(r.paid,due);assert.match(r.text,/pangakontole/);assert.deepEqual(c.now(t),[w[0],due])
+  assert.equal(c.money.state('me',t).bank.log.at(-1).k,'dividend')
+  assert.ok(c.money.log('me').some(e=>e.why==='dividend'&&e.d===due&&e.ok))
+})
+test('without an account: cash in and out, the account cannot pay, and later sales go to the new account',()=>{
+  const {b,now,money}=client({cash:1000,bank:''}),c=priceCents(at27)
+  assert.match(b.buyShare('me',10,at27,at27,'bank').error,/pole pangakontot/);assert.deepEqual(now(),[1000,0])
+  b.buyShare('me',10,at27,at27,'cash');assert.match(b.sellShare('me',5,at27,at27).text,/rahakotti/)
+  const cash=1000-tradeCost(c,10)+tradeGain(c,5);assert.deepEqual(now(),[cash,0])
+  assert.match(b.claim('me',at27+6*H).text,/rahakotti/);const [k]=now(at27+6*H)
+  money.bank('me','tab-me-0001',1,{choose:'veski'},at27+6*H)
+  assert.match(b.sellShare('me',5,at27+6*H).text,/pangakontole/);assert.equal(now(at27+6*H)[0],k)
+})
+test('too little in the chosen place: a clear word and nothing moves, the dividend neither',()=>{
+  const {b,now,held,money}=client({cash:3000,balance:5})
+  b.buyShare('me',200,at27,at27,'cash');b.make('me','Me','Minu münt','MINU',at27,'cash')
+  const t=at27+3*H,was=now(t),had=held()
+  for(const r of [b.buyShare('me',700,t,t,'bank'),b.buyShare('me',700,t,t,'cash'),b.buyCoin('me','MINU',500,t,'bank'),b.buyCoin('me','MINU',5000,t,'cash'),b.pump('me',100,t,'bank'),
+    b.buyShare('me',1,t,t,'pocket'),b.buyShare('me',1,t,t,null),b.sellShare('me',201,t)])assert.ok(r.error,JSON.stringify(r))
+  assert.match(b.buyShare('me',700,t,t,'bank').error,/^Pangakontol on €5 · vaja €\d+$/)
+  assert.deepEqual(now(t),was);assert.deepEqual(held(),had);assert.equal(money.state('me',t).bank.log.filter(e=>e.k==='bourse').length,1)
+})
+test('coins, a new coin and its adverts are paid from either place and sold to the account',()=>{
+  const {b,now,add}=client({balance:1000});add('ann',900,0,'toomas')
+  assert.ok(b.make('me','Me','Minu münt','MINU',at27,'bank').text);assert.deepEqual(now(),[0,800])
+  assert.ok(b.pump('me',100,at27,'bank').text);assert.deepEqual(now(),[0,700])
+  assert.match(b.buyCoin('ann','MINU',600,at27,'cash').text,/sularahas/);const [left]=now(at27,'ann');assert.equal(left,300)
+  const half=b.view('ann',at27).hold.MINU>>1;assert.match(b.sellCoin('ann','MINU',half,at27).text,/pangakontole/)
+  assert.equal(now(at27,'ann')[0],300);assert.ok(now(at27,'ann')[1]>200)
+  const d=b.sellCoin('me','MINU',coin.premine,at27);assert.deepEqual(now(),[0,700+d.dump.pay])
+})
+test('whatever one player with an account trades, the cash never grows and the whole never either',()=>{
+  const {b,now}=client({cash:3000,balance:3000});b.make('me','Me','Minu münt','MINU',at27,'bank')
+  let seed=7;const rnd=n=>(seed=seed*48271%2147483647)%n
+  let [cash,bank]=now(),whole=cash+bank
+  for(let i=0;i<600;i++){
+    const from=rnd(2)?'bank':'cash',k=rnd(5)
+    if(k===0)b.buyShare('me',1+rnd(60),at27,at27,from)
+    else if(k===1)b.sellShare('me',1+rnd(60),at27,at27)
+    else if(k===2)b.buyCoin('me','MINU',1+rnd(300),at27,from)
+    else if(k===3)b.sellCoin('me','MINU',1+rnd(9000),at27)
+    else b.claim('me',at27)
+    const [c]=now();assert.ok(c<=cash,'step '+i);cash=c
+  }
+  for(let n;(n=b.view('me',at27).share.qty);)b.sellShare('me',n,at27,at27)
+  while(b.view('me',at27).hold.MINU>0)b.sellCoin('me','MINU',Math.min(40000,b.view('me',at27).hold.MINU),at27)
+  const end=now();assert.ok(end[0]<=cash);assert.ok(end[0]+end[1]<=whole,end+' of '+whole)
+})
+test('moving the account to another bank keeps it an account; it cannot be closed',()=>{
+  const {b,money,now}=client({balance:2000});b.buyShare('me',50,at27,at27,'bank')
+  assert.ok(!money.bank('me','tab-me-0001',2,{choose:''},at27).result.ok)
+  assert.ok(money.bank('me','tab-me-0001',3,{choose:'veski'},at27).result.ok)
+  assert.match(b.sellShare('me',50,at27,at27).text,/pangakontole/);assert.equal(now()[0],0)
+})
+test('a page from before the choice pays in cash as it shows, and is told where a sale went',()=>{
+  const {b,now}=client({cash:500,balance:500}),c=priceCents(at27)
+  assert.match(b.buyShare('me',10,at27).text,/sularahas/);assert.deepEqual(now(),[500-tradeCost(c,10),500])
+  assert.match(b.sellShare('me',10,at27).text,/pangakontole/);assert.ok(b.make('me','Me','Minu münt','MINU',at27).text);assert.ok(b.pump('me',20,at27).text)
+  assert.equal(now()[1],500+tradeGain(c,10))
+})
+test('a trade that breaks off half way takes back the euros and the dividend',()=>{
+  const {b,money,now,held}=client({cash:9000,balance:9000});b.buyShare('me',300,at27,at27,'cash');b.make('me','Me','Minu münt','MINU',at27,'cash')
+  const t=at27+5*H,was=now(t),had=held()
+  money.db.exec("CREATE TRIGGER broken BEFORE UPDATE ON invest_hold BEGIN SELECT RAISE(ABORT,'disk'); END")
+  for(const f of [()=>b.buyShare('me',9,t,t,'bank'),()=>b.sellShare('me',9,t),()=>b.claim('me',t),()=>b.buyCoin('me','MINU',50,t,'bank'),()=>b.sellCoin('me','MINU',50,t)])assert.throws(f)
+  assert.deepEqual(now(t),was);assert.deepEqual(held(),had)
+})
+test('a running loan and the deposits are left alone',()=>{
+  const {b,money}=client({cash:500,balance:900})
+  money.bank('me','tab-me-0001',2,{term:{n:100,hours:6}},at27);money.bank('me','tab-me-0001',3,{borrow:200},at27)
+  const s=money.state('me',at27).bank;b.buyShare('me',20,at27,at27,'bank');b.sellShare('me',20,at27,at27)
+  const e=money.state('me',at27).bank;assert.deepEqual(e.loan,s.loan);assert.deepEqual(e.terms,s.terms);assert.equal(e.loan.owed,200)
 })

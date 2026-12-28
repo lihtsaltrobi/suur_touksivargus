@@ -18,7 +18,8 @@ test('every kind of pay is a job in the book or listed as left out: a new paid j
     readFileSync(f,'utf8').split('\n').forEach((s,i)=>{
       if(/^\s*(\/\/|\*)/.test(s)||/^\s*import /.test(s))return
       for(const m of s.matchAll(/(?<![\w-])earn\??\.?\(([^;]*)/g)){
-        const why=[...m[1].matchAll(/,\s*'([a-z]+)'\)/g)][0]?.[1]
+        // The reason, last or before the place it is paid to (B2027: money.earn(who, euros, now, 'dividend', to)).
+        const why=[...m[1].matchAll(/,\s*'([a-z]+)'(?:,\s*\w+)?\)/g)][0]?.[1]
         if(why)used.set(why,f.slice(root.length)+':'+(i+1));else blind.push(f.slice(root.length))
       }
     })
