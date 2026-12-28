@@ -215,6 +215,18 @@ export const rows=[
    drive:{speed:51.4,mass:1165,power:77,pull:.73,drive:'front',grip:.98},
    hull:{size:[1.81,4.36],high:1.46},wheels:[.741,-1.307,1.307,.63],lamps:{front:[.64,.72,-2.05]},
    voice:['i4'],lives:['suburb','flats','small','country'],many:3,paints:[0xc3c9cf,0x2b4f8c,0x16181c,0xb3262b,0x4a4f57]},
+  {type:'Tsivilist',make:'Hunnik Tsivilist',body:'hatch',price:2700,line:'Kosmoselaev viie uksega.',
+   drive:{speed:57.5,mass:1250,power:103,pull:.94,drive:'front',grip:1.01},
+   hull:{size:[1.82,4.42],high:1.46},wheels:[.745,-1.317,1.317,.63],lamps:{rear:[.72,.95,2.03]},
+   voice:['i4'],lives:['suburb','flats','small'],many:3,paints:[0xc3c9cf,0x16181c,0x4a4f57,0xb3262b,0x2b4f8c]},
+  {type:'Avarii',make:'Töötu Avarii',body:'saloon',price:2300,line:'Kindlustus maksab rohkem kui auto.',
+   drive:{speed:55.6,mass:1270,power:95,pull:.83,drive:'front',grip:.98},
+   hull:{size:[1.82,4.74],high:1.48},wheels:[.745,-1.35,1.35,.63],
+   voice:['i4'],lives:['suburb','flats','small','country'],many:4,paints:[0xc3c9cf,0xb8ab8c,0x1f2f52,0x16181c,0x7a1f22]},
+  {type:'Kliid',make:'Rentnik Kliid',body:'hatch',price:3600,line:'Võtab vähe, annab vähe.',
+   drive:{speed:50.6,mass:1009,power:66,pull:.76,drive:'front',grip:1},
+   hull:{size:[1.79,4.24],high:1.448},wheels:[.731,-1.294,1.294,.62],
+   voice:['i4'],lives:['centre','suburb','flats'],many:3,paints:[0xb3262b,0xf1f1ec,0x16181c,0x4a4f57,0x8fb4cf]},
 ]
 
 const to=(v,n=2)=>+v.toFixed(n),clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
