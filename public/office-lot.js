@@ -17,6 +17,7 @@ import {moving} from './freeze.js'
 import {folk} from './folk.js'
 import {bossCar} from './bosscar-rules.js'
 import {late,finish} from './build-steps.js'
+import {forecourt} from './floor-slabs.js'
 
 const angle=-Math.PI/4
 export const local=(u,v)=>spot([u,v])
@@ -97,7 +98,7 @@ export function* officeSteps(tile,plugins){
   cyl(g,ink,7.4,6,-5,.085,4.2,.085)
   if(late())yield
   // Paving, street furniture and vehicles are aligned to the office frontage.
-  box(g,0xccc1ba,10,.012,0,9,.09,47)
+  box(g,0xccc1ba,forecourt.u,forecourt.y,forecourt.v,forecourt.w,forecourt.h,forecourt.d) // B2049
   for(let i=-22;i<24;i+=2)box(g,0xb1ada4,11,.06,i,7,.009,.025)
   for(let i=8;i<15;i+=2)box(g,0xb1ada4,i,.061,0,.026,.008,46)
   for(let i=-21;i<23;i+=7){

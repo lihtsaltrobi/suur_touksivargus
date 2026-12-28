@@ -66,6 +66,7 @@ import {grocery} from './errand.js'
 import {portals} from './tunnel.js'
 import {patkuli} from './patkuli.js'
 import {plaza} from './plaza.js'
+import {floorsOn} from './floor-slabs.js'
 import {crossings,reach} from './patkuli-rules.js'
 import {songArch} from './song-arch.js'
 import {pier} from './fishing.js'
@@ -412,6 +413,7 @@ export function city(root,plugins,warm=()=>()=>true){
     if(tile){
       for(const field of ['rails','trams','stops','labels','details','sea','places','areas','bans','gates','housing','kinds','fronts','crossings','signs','cameras','atms'])t[field]=tile[field]||[] // B978: crossings, B977: signs
       t.plaza=tile.plaza||null // B1481
+      t.floors=floorsOn(t) // B2049
       t.seaNear=tile.seaNear // B1728: the neighbours' sea by the seams (shore-rules.js); none from an older server
       t.grades=prepare(tile.grades,datum) // measured crossings (grades.js)
       t.platformPlans=tile.decks

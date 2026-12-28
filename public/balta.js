@@ -10,6 +10,7 @@ import {choir} from './station-anthem-state.js'
 import {lines as anthem,lineAt} from './station-anthem-rules.js'
 import {jaam,platforms,between,topAt} from './platform-rules.js'
 import {platformSteps as decksOfBalti} from './platform-art.js'
+import {concourse} from './floor-slabs.js'
 
 // Balti jaam, its market and the Kopli tram stop, built by hand after the real
 // place. Each frame is a site origin and heading fitted to the OpenStreetMap
@@ -314,9 +315,9 @@ function* tracks(t){
   }
   // The head concourse beyond the buffers, under a light steel and glass roof.
   if(late())yield
-  const g=anchor(t,'jaam',56,-48.5);if(!g)return
+  const g=anchor(t,'jaam',concourse.u,concourse.v);if(!g)return
   buffers(t,g)
-  box(g,0xbcb7ad,3.5,-.42,0,23,1,63)
+  box(g,0xbcb7ad,concourse.du,concourse.y,0,concourse.w,concourse.h,concourse.d) // B2049
   box(g,0xe6e8e6,0,6.4,0,30,.35,63);cover(t,'jaam',56,-48.5,30,63,g.position.y+6.7)
   box(g,0x9fbfd0,0,6.6,0,24,.08,58)
   for(let v=-27;v<=27;v+=6)box(g,0xe6e8e6,0,6.62,v,24.2,.1,.5)

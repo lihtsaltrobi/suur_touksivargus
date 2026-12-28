@@ -79,7 +79,7 @@ export function* sides(t,q){
 // What the steps read of a tile. The rest it has is told by name, so that a step that asks for something new fails in the
 // worker, and the page does the job, instead of building something else there without a word.
 const KEYS=['x','z','ways','reach','beyond','bans','forks','areas','grades','grid','lie','ponds','decks','crossings','stops','rails','trams','fine','fineOf','fineFor','fineBy',
-  'sea','seaNear','stone','cover','details','places','names','addresses','kinds','fronts','signs','cameras','crossWalks','keep','marks','lotTrees','lots','plaza','utilityPads','benches','lamps','station','plates','gates','forecourts','fuel']
+  'sea','seaNear','stone','cover','details','places','names','addresses','kinds','fronts','signs','cameras','crossWalks','keep','marks','lotTrees','lots','plaza','floors','utilityPads','benches','lamps','station','plates','gates','forecourts','fuel']
 const OWN=new Set(['g','dynamic','kits','faces','old','height','solids','props','things','rides','standing','signals','medians','blocks','lids','covers','cash'])
 const bare=o=>{const q={};for(const k in o){const v=o[k];if(typeof v!=='function'&&k!=='thing'&&k!=='mesh'&&k!=='old')q[k]=v}return q}
 const at=({x,z})=>({x,z})

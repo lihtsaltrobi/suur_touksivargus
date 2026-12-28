@@ -30,6 +30,7 @@ import {oldTownAt,cobbled,pavementKind,footwayKind,pavementCode,bikeWidth,COBBLE
 import {slab} from './props-rules.js'
 import {late,finish} from './build-steps.js'
 import {normalsOf} from './vertex-normals-rules.js'
+import {under as hidden} from './floor-slabs.js' // B2049
 
 const step=300/16,coarse=step
 export const datum=14.8 // Toompuiestee DTM at the office, in metres above sea level.
@@ -616,6 +617,8 @@ export function streetSurface(t,{snow=false,triangulate}={}){
   // So are a road's own pieces, which overlap on the inside of every bend, and the plain patches of a junction or an entry,
   // and an asphalt footway that runs on under a carriageway a hand's breadth lower.
   const merged=(p,q)=>p.carriage||q.carriage
+  // B2049: the floors built by hand here, with the height of their tops.
+  const slabs=(t.floors||none).map(f=>({...f,y:f.top+(f.at?terrain(t,...f.at):0)}))
   function* lay(cell){
     // B1729: of two footways or pavements in one layer, the one with the lower code is laid first and kept whole: a
     // named pedestrian street's pavers (pavementCode, below 0) over an unnamed asphalt footway (0) that joins it.
@@ -625,6 +628,14 @@ export function streetSurface(t,{snow=false,triangulate}={}){
       if(late())yield
       const p=cell[i]
       let parts=[p.poly]
+      if(!p.carriage)for(const f of slabs){
+        if(p.left>=f.right||p.right<=f.left||p.top>=f.bottom||p.bottom<=f.top0)continue
+        const x=(Math.max(p.left,f.left)+Math.min(p.right,f.right))/2,z=(Math.max(p.top,f.top0)+Math.min(p.bottom,f.bottom))/2
+        if(!hidden(p.ground(x,z)+p.h,f.y))continue
+        const next=[]
+        for(const piece of parts)subtract(piece,f,next)
+        parts=next
+      }
       for(let j=0;j<i&&parts.length;j++){
         const q=cell[j]
         if(p.left>=q.right||p.right<=q.left||p.top>=q.bottom||p.bottom<=q.top)continue
