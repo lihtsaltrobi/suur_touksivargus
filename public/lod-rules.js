@@ -111,3 +111,5 @@ export const planLater=(x,z,px,pz,seen)=>px!==undefined&&(x-px)*(x-px)+(z-pz)*(z
 // something asks at once. The same on every computer: a fast one asked every 50 ms, and nobody saw it.
 export const FAST=12
 export const promptEvery=(speed=0)=>Math.abs(speed)>FAST?170:85
+// B1982: and over how many pictures, dt s each, one round of them goes: over within 50 ms or so, all at once where that is one picture.
+export const promptParts=dt=>dt<.022?3:dt<.04?2:1

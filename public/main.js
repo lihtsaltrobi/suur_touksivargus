@@ -42,8 +42,8 @@ import {witnesses} from './witness.js'
 import {tell} from './wanted.js' // B1628: a witness's call reaches the server's level too
 import {covers} from './cover.js'
 import './features.js'
-import {promptEvery} from './lod-rules.js'
-import {G,witness,cover,onFrame,onUi,afterUi,runFrame,runSome,runUi,runDrawn,runPrompt,mapDue,mapCost,testObject,runEvent,distance,floor,down,share,runSetup,copter,acts,talk} from './game.js'
+import {promptEvery,promptParts} from './lod-rules.js'
+import {G,witness,cover,onFrame,onUi,afterUi,runFrame,runSome,runUi,runDrawn,runPrompt,asking,mapDue,mapCost,testObject,runEvent,distance,floor,down,share,runSetup,copter,acts,talk} from './game.js'
 import {lights} from './view.js'
 import {headlamp} from './lamps.js'
 import {tone,rolloff} from './light-rules.js'
@@ -242,16 +242,17 @@ onFrame(260,dt=>{skids.update(p,!w.game&&enclosed(p.ride),dt)})
 // B1837: they are asked some twelve times a second, a little oftener than the HUD shows the answer
 // (lod-rules.js promptEvery), and at once after a key (game.js runKey) or getting in or out of something.
 let shown=null,promptAs=null
-function prompts(){
-  const now=performance.now(),as=p.ride||p.seat||G.passenger||G.indoor||p.room
+function prompts(dt){
+  const now=performance.now(),as=p.ride||p.seat||G.passenger||G.indoor||p.room,anew=as!==promptAs||!G.promptAt
   // B1982: not in the frame that draws the small map, but in the next: the two together made it 1.5 ms longer. A key or getting in
-  // or out of something still asks at once.
-  if(as===promptAs&&(now<G.promptAt||G.promptAt&&mapDue()&&now<G.promptAt+40)){G.action??=shown;return}
-  promptAs=as;G.promptAt=now+promptEvery(p.ride?p.speed:0);runPrompt();shown=G.action
+  // or out of something still asks at once, and all of them; else a round is asked in parts (game.js), and what was shown stays till it is over.
+  if(!anew&&(asking()?mapDue():now<G.promptAt||mapDue()&&now<G.promptAt+40)){G.action??=shown;return}
+  if(anew||!asking()){promptAs=as;G.promptAt=now+promptEvery(p.ride?p.speed:0)}
+  if(runPrompt(anew?1:promptParts(dt),anew))shown=G.action;else G.action??=shown
 }
 onFrame(300,dt=>{
   if(w.game)G.objective=w.game.tick?.(dt)||'X · Return to Tallinn'
-  else{if(!copter.flying)prompts();G.objective=jobs.tick()||fare;if(copter.flying)G.objective=copter.status();if(p.seat)G.objective=seats.label()}
+  else{if(!copter.flying)prompts(dt);G.objective=jobs.tick()||fare;if(copter.flying)G.objective=copter.status();if(p.seat)G.objective=seats.label()}
 })
 // B875, B878: a witness's call and the protection override the objective line.
 onFrame(305,()=>{if(!w.game)G.objective=witness.status()||cover.status()||G.objective})

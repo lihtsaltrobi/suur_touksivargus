@@ -159,7 +159,15 @@ testApi({hooks:{get failed(){return health.failed},get disabled(){return health.
   chain:kind=>hooks[kind].map(({order,at,fn})=>({order,at,fn}))}})
 export const runKey=e=>{G.promptAt=0;if(!e?.repeat)naps?.fill(0);return chain(hooks.key,e)}
 export const runEvent=(e,by)=>chain(hooks.event,e,by)
-export const runPrompt=()=>chain(hooks.prompt)
+// B1982: some 160 questions, all in one picture a dozen times a second: 1.3 ms of it on a console, now and then 5. So a round may be asked in
+// `parts`, one a picture. anew: from the first one, whatever was under way. True once the round is over: one has answered, or none has.
+let askedTo=0
+export const asking=()=>askedTo>0
+export function runPrompt(parts=1,anew=false){
+  const list=hooks.prompt,n=list.length;let i=anew?0:askedTo
+  for(const end=parts>1?Math.min(n,i+Math.ceil(n/parts)):n;i<end;i++){const h=list[i];if(!h.off&&call(h)){askedTo=0;return true}}
+  askedTo=i<n?i:0;return !askedTo
+}
 // Shows a prompt from an onPrompt hook and stops the chain. brief (B1759): it would stand there for the whole ride, so the
 // HUD fades it after a few seconds (hud-rules.js hints); the key works on.
 export const ask=(key,label,fn,brief)=>{w.prompt(key,label,fn,brief);return true}
