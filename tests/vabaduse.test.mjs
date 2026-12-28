@@ -22,14 +22,15 @@ test('only tile 2,2 gets the square, from ground points of the Land Board point 
   for(const v of [patch.x-450,patch.z-450])assert.ok(Math.abs(v/(300/96)-Math.round(v/(300/96)))<1e-9)
   assert.equal(patch.h.length,patch.cols*patch.rows);assert.ok(patch.h.every(h=>h>12&&h<40))
 })
-test('the column stands on its terrace 3 m over the square, Harjumägi behind it and the ramp sunk 4 m into it',()=>{
+test('the column stands on its terrace 3 m over the square, Harjumägi behind it',()=>{
   const t=tile()
   assert.ok(between(asl(t,column.x,column.z),21,21.8),'terrace '+asl(t,column.x,column.z))
   assert.ok(between(asl(t,494,482),23.8,24.6),'upper terrace behind the wall')
   for(const [x,z] of [[545,500],[580,480],[590,520]])assert.ok(between(asl(t,x,z),16.9,18.2),'square '+x+','+z)
   // The square falls about a metre from the column end to Jaani kirik's.
   assert.ok(asl(t,540,500)-asl(t,598,500)>.6)
-  assert.ok(asl(t,560,568)<15,'bottom of the ramp '+asl(t,560,568))
+  // B2067: the sunken square is cut out of the street (tests/vabaduse-pit.test.mjs), which lies on over it.
+  assert.ok(between(asl(t,560,568),17,19),'the street over the sunken square '+asl(t,560,568))
   // Far from the patch the elevation model is left alone.
   assert.ok(Math.abs(terrain(t,740,740)-(17-datum))<.01)
   const [patch]=t.grades;assert.equal(patched(patch,patch.x-1,patch.z,5),5)
@@ -45,12 +46,8 @@ test('the steps up to the terrace: 21 of them across the stair, 15 cm each, and 
   assert.ok(Math.abs(footing(t,...mid,h)-h)<.05,'on the flight')
   // Every tread is within one step of the next, so a walker climbs them all.
   const list=treads(f.steps,6.9,a[2],b[2]);for(let k=1;k<list.length;k++)assert.ok(list[k].top-list[k-1].top<.2)
-  assert.ok(data.flights.some(f=>f.id===136279281),'the 31 steps down the sunken ramp')
+assert.ok(!data.flights.some(f=>f.id===136279281),'the 31 steps down are vabaduse-rules.js now')
 })
-test('retaining walls come in short pieces with both grounds, the sunken ramp\'s over 3 m deep',()=>{
-  const {walls,paving}=vabadusePlaza(2,2)
-  for(const line of walls)for(let k=1;k<line.length;k++)assert.ok(Math.hypot(line[k][0]-line[k-1][0],line[k][1]-line[k-1][1])<=2.1)
-  assert.ok(walls.some(line=>line.some(([,,low,high])=>high-low>3)))
-  assert.ok(walls.every(line=>line.every(([,,low,high])=>high>=low)))
-  assert.equal(paving.length,3)
+test('the square and the terrace are paved; the walls of the sunken square are its own',()=>{
+  const {walls,paving}=vabadusePlaza(2,2);assert.equal(walls.length,0);assert.equal(paving.length,2)
 })

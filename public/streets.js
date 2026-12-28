@@ -28,6 +28,7 @@ import {prewar,tallinnWood} from './housing-rules.js'
 import {onCanal} from './anne-beach-rules.js'
 import {oldTownAt,cobbled,pavementKind,footwayKind,pavementCode,bikeWidth,COBBLES,PAVING} from './ground-detail-rules.js'
 import {slab} from './props-rules.js'
+import {openingAhead} from './vabaduse-rules.js' // B2067
 import {late,finish} from './build-steps.js'
 import {normalsOf} from './vertex-normals-rules.js'
 import {under as hidden} from './floor-slabs.js' // B2049
@@ -935,7 +936,7 @@ export function streetSurface(t,{snow=false,triangulate}={}){
   // close by (frontage): paving to the wall, or a front garden behind a low edge and a hedge or fence.
   function walk(point,d,len,width,side,way,ground){
     const W=way?shared.width(way):2,lifted=raised(way),half=width/2,from=d-len/2-.02,to=d+len/2+.02,reachOut=W+12
-    const probes=[0,1/3,2/3,1].map(f=>{const s=from+(to-from)*f,[x,z]=point(s,side*half),[u,v]=point(s,side*(half+1));return {s,hit:wallAhead(housesNear,x,z,u-x,v-z,reachOut)}})
+    const probes=[0,1/3,2/3,1].map(f=>{const s=from+(to-from)*f,[x,z]=point(s,side*half),[u,v]=point(s,side*(half+1));const hit=wallAhead(housesNear,x,z,u-x,v-z,reachOut),d=hit?openingAhead(x,z,u-x,v-z,hit.d):Infinity;return {s,hit:d<Infinity?{...hit,d}:hit}}) // B2067: or an opening in the ground
     const room=Math.min(...probes.map(p=>p.hit?p.hit.d:Infinity)),Wp=Math.max(KERB.stone,Math.min(W,room-.03))
     // B1646: what the pavement is made of; the kerb keeps the street's wear alone.
     const kerbCode=street,walkCoded=walkCode(way,Wp,bikeWidth(Wp)>0&&bikeAlong(point(from,side*(half+Wp/2)),point(to,side*(half+Wp/2)),Wp/2+3))

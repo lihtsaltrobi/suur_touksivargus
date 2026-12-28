@@ -213,7 +213,7 @@ export function talker({w,town,camera,reactions,markers=[],ui}){
       if(chat)return true
       if(p.ride||w.game)return false
       if(clock>=scan){scan=clock+.12;near=nearest()}
-      if(!canTalk(near,reactions)||taken(near)||gap(near.actor.position)>reach)return false
+      if(!canTalk(near,reactions)||taken(near)||gap(near.actor.position)>reach||Math.abs(near.actor.position.y-p.y)>2.5)return false // B2067: nor through a ceiling
       const o=near
       w.prompt('E','Talk',()=>start(o))
       return true

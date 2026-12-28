@@ -27,6 +27,8 @@ import {kickersAt,raised} from './ski-kickers.js'
 import {snowy} from './winter.js'
 import {varied} from './material-variety.js'
 import {floorAt as onLinnahall} from './linnahall-rules.js'
+import {floorAt as onVabaduse,aisle} from './vabaduse-rules.js' // B2067
+import {openGround} from './vabaduse-art.js'
 import {filtering} from './ground-detail.js'
 import {classAt,ground as coverColor} from './landcover-rules.js'
 import {groundLook,PAINT} from './ground-paint-rules.js'
@@ -311,8 +313,9 @@ export function city(root,plugins,warm=()=>()=>true){
       if(b.line)return [b.minX-.35,b.maxX+.35,b.minZ-.35,b.maxZ+.35]
       const r=(b.w+b.d)/2+.7
       return [b.x-r,b.x+r,b.z-r,b.z+r]
-    })
+    }),deep=legs.some(l=>l.way?.below) // B2067: under the street none of what stands on it is in the way
     return (x,z)=>{
+      const side=deep?aisle(x,z):0;if(side)return side<0
       const list=find(x,z)
       for(let i=0;i<list.length;i++){
         const b=list[i]
@@ -513,6 +516,7 @@ export function city(root,plugins,warm=()=>()=>true){
     ground.receiveShadow=true;ground.position.set(t.x,0,t.z);ground.userData.own=true;t.g.add(ground)
     ground.renderOrder=1 // B1385: after the houses in front of it, so hidden ground costs nothing
     t.ground=ground.material;t.groundMesh=ground
+    openGround(t) // B2067
     if(late())yield // B1982
     paintGround(t)
     if(late())yield
@@ -664,7 +668,7 @@ export function city(root,plugins,warm=()=>()=>true){
     const kicks=kickersAt(x,z)
     const t={x,z,initial,requested:performance.now(),ways:[],rails:[],trams:[],stops:[],platforms:[],fuel:[],pumps:[],labels:[],names:[],places:[],sea:[],ponds:[],details:[],schools:[],traffic:[],cars:[],walkers:[],animals:[],solids:[],rides:[],sources:{},pending:{},controller:new AbortController(),height(X,Z,y,heading){
       const h=footing(t,X,Z,y,heading)
-      return onLinnahall(X,Z,y,heading,kicks?h+raised(kicks,X,Z):h,!!t.grid) // B1887: a snow kicker is ground too; B2001
+      return onVabaduse(X,Z,y,onLinnahall(X,Z,y,heading,kicks?h+raised(kicks,X,Z):h,!!t.grid),!!t.grid) // B1887: a snow kicker is ground too; B2001
     }}
     tiles.set(key,t);changes++;walls.raise(t)
     streamTile(t,i,j,oldTile(i,j),paintGround,preview.take(i,j))

@@ -278,7 +278,7 @@ export function view(minutes,dt){
   if(G.indoor&&G.indoor.lit>.5)y=Math.min(y,G.indoor.y0+G.indoor.h-.3) // under the room's ceiling
   // B1751: under a house over the street, the camera stays below its ceiling all the way out.
   let lid=Infinity
-  if(!G.indoor)for(const b of G.lids||[])if(b.base>at.y+1.2&&b.base<y+.4&&at.x>b.minX-d-1&&at.x<b.maxX+d+1&&at.z>b.minZ-d-1&&at.z<b.maxZ+d+1)
+  if(!G.indoor)for(const b of G.lids||[])if(b.base>at.y+.7&&b.base<y+.4&&at.x>b.minX-d-1&&at.x<b.maxX+d+1&&at.z>b.minZ-d-1&&at.z<b.maxZ+d+1)
     for(let u=0;u<=d;u+=.5)if(inside(b,at.x+vx*u,at.z+vz*u,.3)){lid=Math.min(lid,b.base-.4);break}
   y=Math.max(at.y+.44,Math.min(y,lid))
   if(G.indoor?.within)y=G.indoor.within(at.x+vx*d,at.z+vz*d,y) // B1968: over the steps behind, under those above

@@ -4,7 +4,7 @@ import {inflateRawSync,gunzipSync,gzipSync} from 'node:zlib'
 import {heights,houses} from './land.mjs'
 import {useLod2Cache,closeLod2Cache} from './lod2.mjs'
 import {patkuliGrades,patkuliGates} from './patkuli.mjs'
-import {vabaduseGrades,vabadusePlaza} from './vabaduse.mjs'
+import {vabaduseGrades,vabadusePlaza,vabaduseStreets,joinBelow} from './vabaduse.mjs'
 import {elevationCache} from './elevation.mjs'
 import {areasAt} from './areas.mjs'
 import {widen} from './widths.mjs'
@@ -664,7 +664,7 @@ export async function data(type,i,j){
     const graded=[...await linesAt(i,j),...await levelOf.ramps(i,j)] // B1892: and the paths down from the footbridges
     if(graded.length)tile.grades=graded
     const gates=patkuliGates(i,j);if(gates.length)tile.gates=gates // B1468
-    const plaza=vabadusePlaza(i,j);if(plaza)tile.plaza=plaza // B1481
+    const plaza=vabadusePlaza(i,j);if(plaza){tile.ways=vabaduseStreets(i,j,tile.ways);tile.plaza=joinBelow(plaza,tile.ways)} // B1481, B2067
     await Promise.all(tile.ways.map(async w=>{const level=w.bridge&&await levelOf(w);if(level)w.level=level})) // B1890
     tile.fuel=pumps.get(i+','+j)||[]
     if(yards.length)tile.yards=yards // B1774

@@ -1,20 +1,22 @@
 // B1481: what a measured square lays on its tile (server/vabaduse.mjs): granite paving over its areas and its retaining
 // walls, each 2 m piece from below the lower ground to the coping on the higher one, with a railing and a collider
-// where the drop is over 1.2 m (the sunken ramp down to the Kaarli pst underpass).
+// where the drop is over 1.2 m. B2067: the sunken square and the underpass are vabaduse-art.js.
 import {box} from './art.js'
 import {datum} from './streets.js'
 import {pavement} from './road-mesh.js'
 import {solid} from './shapes.js'
 import {late} from './build-steps.js'
+import {sunken} from './vabaduse-art.js'
 
-// Grey granite setts, darker down the sunken ramp (the last ring).
-const granite=0x8e8c87,ramp=0x77767a,coping=0xb9b6ae,rail=0x3a3f44
+// Grey granite setts.
+const granite=0x8e8c87,coping=0xb9b6ae,rail=0x3a3f44
 export function* plaza(t){
   if(!t.plaza)return
   const s=pavement(t)
   const all=t.plaza.paving
-  for(let i=0;i<all.length;i++){s.field(all[i],.03,i===all.length-1?ramp:granite);if(late())yield}
+  for(let i=0;i<all.length;i++){s.field(all[i],.03,granite);if(late())yield}
   yield* s.build()
+  yield* sunken(t) // B2067: the sunken square and the underpass
   for(const line of t.plaza.walls)for(let k=1;k<line.length;k++){
     if(late())yield
     const [ax,az,al,ah]=line[k-1],[bx,bz,bl,bh]=line[k],l=Math.hypot(bx-ax,bz-az)

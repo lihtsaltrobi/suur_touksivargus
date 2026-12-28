@@ -23,6 +23,10 @@ export const walkable=(w,known=true)=>!w.link&&!fast(w)&&(known||!carriage(w)||!
 // A road crossed only at a crossing.
 const major=w=>roadClass(w)!=='street'||w.lanes>=3||!!w.link||fast(w)
 
+// B2067: where a way lies: true on a bridge, false on the ground, UNDER below the street.
+const UNDER=2
+export const storey=way=>way?.below?UNDER:!!way?.bridge
+
 // The rules round one tile: {ways, reach, beyond, forks, medians} as city.js joins them, made once for its streets.
 const known=new WeakMap()
 export function walkerWays(t){
@@ -84,13 +88,14 @@ function make({ways=[],reach=[],beyond=[],forks,medians}){
   // A crossing over the road one would cross at x,z, near enough for viaCrossings to take the way to it.
   const crossingNear=(list,x,z,ux,uz)=>{for(let i=0;i<list.length;i++){const w=list[i],a=(x-w.x)*w.dx+(z-w.z)*w.dz,c=(x-w.x)*-w.dz+(z-w.z)*w.dx;if(Math.abs(a)<REROUTE&&Math.abs(c)<w.hw+2&&Math.abs(ux*w.dx+uz*w.dz)<RULE.straight)return true}return false}
   const amid=(x,z)=>onIsland(forks,x,z)||inMedian(medians,x,z)
+  // B2067: true on a bridge, false on the ground, UNDER in an underpass, where there is no asphalt.
   const levelOf=legs=>{
-    const up=legs.some(l=>l.way?.bridge),down=legs.some(l=>!l.way?.bridge)
-    if(!up||!down)return ()=>up
+    const first=storey(legs[0]?.way)
+    if(legs.every(l=>storey(l.way)===first))return ()=>first
     return (x,z)=>{
-      let best=Infinity,bridge=false
-      for(const l of legs){const dx=l.to[0]-l.from[0],dz=l.to[1]-l.from[1],f=Math.max(0,Math.min(1,((x-l.from[0])*dx+(z-l.from[1])*dz)/(dx*dx+dz*dz||1))),d=Math.hypot(x-l.from[0]-dx*f,z-l.from[1]-dz*f);if(d<best){best=d;bridge=!!l.way?.bridge}}
-      return bridge
+      let best=Infinity,at=false
+      for(const l of legs){const dx=l.to[0]-l.from[0],dz=l.to[1]-l.from[1],f=Math.max(0,Math.min(1,((x-l.from[0])*dx+(z-l.from[1])*dz)/(dx*dx+dz*dz||1))),d=Math.hypot(x-l.from[0]-dx*f,z-l.from[1]-dz*f);if(d<best){best=d;at=storey(l.way)}}
+      return at
     }
   }
   // Whether one may be at x,z (going ux,uz): off the asphalt, over a plain street, or on a crossing.
@@ -124,7 +129,7 @@ function make({ways=[],reach=[],beyond=[],forks,medians}){
       }
       const way=walkerPath(legs,extra,hit,seed===null?null:leg=>switchAt(leg,crossings,seed),side)
       if(!way)return null
-      const out=trim(viaCrossings(way.slice(0,(way.length+1)/2),crossings,onRoad,wall),guard(legs,wall,crossings),(x,z)=>asphalt(x,z,level(x,z))>0)
+      const out=trim(viaCrossings(way.slice(0,(way.length+1)/2),crossings,(x,z)=>level(x,z)!==UNDER&&onRoad(x,z),wall),guard(legs,wall,crossings),(x,z)=>asphalt(x,z,level(x,z))>0)
       return out&&[...out,...out.slice(0,-1).reverse()]
     }
   }

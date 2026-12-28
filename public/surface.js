@@ -9,6 +9,7 @@ import {stoneAt} from './stone-ground-rules.js'
 import {icy} from './sea.js'
 import {texture} from './lamps.js'
 import {now} from './season.js'
+import {below,look,found} from './vabaduse-rules.js' // B2067
 import {today} from './weather.js'
 import {G,onFrame,onSetup,testApi,p,w,town,scene,camera,playerOf} from './game.js'
 import {close as nearby} from './near-ones.js' // B1982
@@ -22,13 +23,14 @@ const tileAt=(x,z)=>{for(const t of town.tiles.values())if(Math.abs(t.x-x)<=150&
 export const stony=(x,z)=>stoneAt(tileAt(x,z)?.stone,x,z)
 export function paving(x,z){
   if(Math.hypot(x,z)<36)return 'asphalt'
+  if(look(x,z)&&found.open)return 'paving_stones'
   const t=tileAt(x,z)
   return onYard(t?.yards,x,z)?'asphalt':madeOf(t?.ways,x,z)??(stoneAt(t?.stone,x,z)?'sett':null)
 }
 export function surfaceAt(x,y,z){
   if(w.game||p.room!=='city')return under({city:false})
   const land=town.height(x,z)
-  return under({raised:y>land+.45,ice:now.season==='winter'&&icy(tileAt(x,z),x,z),road:paving(x,z)||false,snow:now.season==='winter',rain:today.snow?0:today.rain})
+  return under({raised:y>land+.45||below(x,z,y),ice:now.season==='winter'&&icy(tileAt(x,z),x,z),road:paving(x,z)||false,snow:now.season==='winter',rain:today.snow?0:today.rain})
 }
 onSetup(()=>{
   const geo=new T.PlaneGeometry(.17,.34).rotateX(-Math.PI/2)

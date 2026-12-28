@@ -4,6 +4,7 @@ import {onHorse} from './riding-rules.js'
 import {T} from './art.js'
 import {inside,solid} from './city.js'
 import {ceiling} from './office-rules.js'
+import {headroom} from './vabaduse-rules.js' // B2067
 import {moveSpeed} from './boost.js'
 import {contact,step} from './motion.js'
 import {feet} from './foot-clock.js'
@@ -314,9 +315,11 @@ function advance(dt,ahead,across,speed,jump,walls,cars,water,v){
   const sin=Math.sin(p.a),cos=Math.cos(p.a)
   G.wall=null
   if(hanging)return holdOn(walls,jump,ahead<0,sin,cos)
+  const over=w.game?Infinity:headroom(p.x,p.z,p.y) // B2067: under a ceiling there is no climbing its walls
+  if(over<Infinity)jump=false
   // Probe directly ahead before axis separation can slide us sideways
   // along a diagonal facade. Let go of W once attached to the wall.
-  if(!w.game&&!p.ride&&G.kick===0&&ahead>=0&&!across){
+  if(!w.game&&!p.ride&&G.kick===0&&ahead>=0&&!across&&over===Infinity){
     // B1527: Space held walking into a car pulls the player up onto its roof, bonnet or boot.
     const ledged=jump&&!p.carry&&G.vy>-3&&ledge(cars,p.x,p.z,p.y,p.a)
     if(ledged)return climb(ledged,ledged.y,ledged.b)
@@ -383,6 +386,7 @@ function advance(dt,ahead,across,speed,jump,walls,cars,water,v){
   // Inside Toompuiestee 35 the slab above each open floor is a ceiling (B910: street level and the 3rd floor).
   const top=!w.game&&inside(solid(0,0,14,36,-1,-Math.PI/4),p.x,p.z,0)&&ceiling(p.y)
   if(top&&p.y>top.body){p.y=top.body;G.vy=Math.min(0,G.vy)}
+  if(p.y>over-1.85&&G.grounded===false){p.y=over-1.85;G.vy=Math.min(0,G.vy)}
 }
 // B1102: the spot just past a step's face where the feet land, with nothing higher than a step there.
 function stepOnto(walls,top,sin,cos){

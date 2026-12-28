@@ -5,6 +5,7 @@
 // right that wait for walkers, and the road a car with its siren on claims. All of it from the shared clock and the
 // cars' and walkers' own routes, so every player sees the same lights; nothing is counted per page.
 import {GO,CYCLE,phaseOf} from './jams-rules.js'
+import {below} from './vabaduse-rules.js' // B2067
 import {shows,showWalk} from './jams-art.js'
 import {plan,timing,walkOf,headPhase,kerb,KERB_MOST,runs,seedOf,turnOf,leftGo,arrival,oncoming,rightYield,
   RIGHT_MOST,giveWay,runsRed,sirenClaims,sirenBoxes,flashOn,onRoad,RUN_WINDOW} from './signals-rules.js'
@@ -48,7 +49,7 @@ const lookPool=[],EDGE=12
 function crossers(walkers,w,time){
   for(let i=0;i<walkers.length;i++){
     const rec=walkers[i],q=rec.actor.position
-    if(Math.abs(q.x-w.x)>20||Math.abs(q.z-w.z)>20||rec.on===false||!rec.route)continue
+    if(Math.abs(q.x-w.x)>20||Math.abs(q.z-w.z)>20||rec.on===false||!rec.route||below(q.x,q.z,q.y))continue
     const still=rec.still!=null
     if(still&&rec.pace<.05&&rec.pace>-.05&&!rec.onRoad(q.x,q.z))continue // it talks on the pavement at the zebra's end: nobody waits for that
     const a=still||rec.mate?q:rec.route(time),b=rec.route(still?rec.still+rec.pace*LOOK:time+LOOK),o=lookPool[look.length]??={x:.5,z:.5,nx:.5,nz:.5}

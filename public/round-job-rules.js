@@ -3,6 +3,7 @@
 // laid the streets (tile-worker.js) has them already, so a car is asked for by its street alone; without a worker the page
 // does the same, in steps (road-art.js).
 import {networking,plotting} from './traffic.js'
+import {waysBelow} from './vabaduse-rules.js'
 import {surveying} from './rounds.js'
 import {least} from './trucks-rules.js'
 import {finish} from './build-steps.js'
@@ -28,7 +29,8 @@ export function nearStreets({x,z,ways,beyond}){
     return a<=x+r&&c>=x-r&&b<=z+r&&d>=z-r
   })
 }
-export const nearNetOf=t=>networking([...t.ways,...t.reach||[],...nearStreets(t)])
+// B2067: the walkers' ways under the street last, so a node's streets keep their order (ask() below names them by it).
+export const nearNetOf=t=>networking([...t.ways,...t.reach||[],...nearStreets(t),...waysBelow(t)])
 // What is asked for one car: its first street as a node and which of the node's streets it is, the end it starts from, its
 // seed and its kind.
 export const ask=(nodes,first,from,seed,type)=>[first.ka,nodes.get(first.ka).indexOf(first),from[0],from[1],seed,type]

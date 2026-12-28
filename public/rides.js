@@ -75,6 +75,7 @@ import {damage} from './wounds.js'
 import {standing,grown} from './local-npcs.js'
 import {cruisePedal,cruiseAfter,cruiseOff} from './cruise.js' // B1694
 import {onSteps} from './linnahall-rules.js'
+import {onSteps as onStepsBelow,below} from './vabaduse-rules.js' // B2067
 // B1396: from how far one can get into a vehicle, from its middle, and how far beside it one steps out.
 const reach=type=>enclosed(type)?Math.max(3,hulls[type].size[1]/2+.9):2.55,beside=type=>Math.max(1.5,(hulls[type]?.size[0]||0)/2+.6)
 const {parked,blocks,chases,reactions}=G
@@ -572,7 +573,7 @@ export function ride(dt,forward,steer,brake){
   trip?.move(Math.hypot(p.x-oldX,p.z-oldZ),p.speed,impact)
   cruiseAfter(dt,impact,p.a-heading)
   G.rough=w.game||air?0:rumble(made||(road?'asphalt':'grass'),p.speed) // B1128: ride-camera.js trembles the view with it
-  if(!w.game&&!air&&onSteps(p.x,p.z,p.y,!!town.current(p.x,p.z)?.grid))G.rough=.055*Math.min(1,Math.abs(p.speed)/5) // B2001: harder on a stair
+  if(!w.game&&!air&&(onSteps(p.x,p.z,p.y,!!town.current(p.x,p.z)?.grid)||onStepsBelow(p.x,p.z,p.y)))G.rough=.055*Math.min(1,Math.abs(p.speed)/5) // B2001: harder on a stair
   if(typeof p.charge==='number')use(Math.hypot(p.x-oldX,p.z-oldZ))
   sound.thud(impact)
   const pump=!w.game&&impact>=ramSpeed&&rammed(p,[...town.tiles.values()].flatMap(t=>t.pumps),impact,town.burned,net.now()/1000)
@@ -657,7 +658,7 @@ onPrompt(80,()=>p.ride&&ask('E','Välju'+(p.cab&&!w.fares?.phase?' · L taksotö
 onPrompt(90,()=>p.carry&&(talk.prompt()||ask('F','Place crate',pickup)))
 onPrompt(180,()=>{
   let v,passing,near=Infinity
-  for(const o of G.rides){const d=distance(o);if(d<near&&d<reach(o.type)){near=d;v=o}}
+  if(!below(p.x,p.z,p.y))for(const o of G.rides){const d=distance(o);if(d<near&&d<reach(o.type)){near=d;v=o}} // B2067: not one on the street over the underpass
   // E on a free vehicle drives it; a passenger seat is offered when the occupied one is nearer.
   // Beside another player's vehicle, riding along wins over stealing a traffic car.
   const lift=seats.offer()
@@ -665,7 +666,7 @@ onPrompt(180,()=>{
   // The nearest vehicle counts, so traffic driving past does not replace the parked one beside the player.
   const gap=c=>distance(c.actor.position)
   near=Infinity
-  for(const t of town.tiles.values())for(const c of t.cars)if(!c.stolen&&Math.abs(c.actor.position.x-p.x)<reach(c.type)){const d=gap(c);if(d<near&&d<reach(c.type)){near=d;passing=c}}
+  for(const t of town.tiles.values())for(const c of t.cars)if(!c.stolen&&Math.abs(c.actor.position.x-p.x)<reach(c.type)&&Math.abs(c.actor.position.y-p.y)<3){const d=gap(c);if(d<near&&d<reach(c.type)){near=d;passing=c}}
   if(passing&&(!v||gap(passing)<distance(v)))return ask('E','Steal car',()=>steal(passing))
   if(v?.wear===3)return ask('E','Repair · €'+price('repair',15),()=>{
     const cost=price('repair',15) // B913

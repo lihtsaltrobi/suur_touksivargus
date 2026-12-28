@@ -64,7 +64,8 @@ import {HEAR} from './accident-rules.js'
 import {lightArt} from './jams-art.js'
 import {settle as settleLights} from './signal-places-rules.js'
 import {plan as crossingPlan} from './crossings-rules.js'
-import {walkerWays} from './walker-ways-rules.js'
+import {walkerWays,storey} from './walker-ways-rules.js'
+import {waysBelow,covered as underStreet,below,aisle} from './vabaduse-rules.js' // B2067
 import {signArt} from './crossing-signs.js'
 import {junctionSigning} from './signs-rules.js'
 import {hasRadar} from './speed-checks-rules.js'
@@ -201,7 +202,7 @@ function* along(t,street,heightAt,stolen,fallen,walls,watched){
     if(late())yield
     for(let k=1;k<w.line.length;k++){const [a,b]=w.line[k-1],[u,v]=w.line[k];if(mine((a+u)/2,(b+v)/2))weighed+=Math.hypot(u-a,v-b)*rushCars(c)}
   }
-  for(const way of t.ways){
+  for(const way of [...waysBelow(t),...t.ways]){ // B2067: with those under the street
     yield
     const {line,width}=way,cls=roadClass(way) // B1192
     // Scooters stand every 45 m or so along a street, however its line is cut up.
@@ -313,6 +314,7 @@ function* along(t,street,heightAt,stolen,fallen,walls,watched){
           const home=edgeBetween(streets,[x,z],[u,v]),legs=walk&&(mate?mate.legs:route(streets,home,[x,z],seed,walking.fit,WALK))
           // B1790: a patrol car of a tile with a police station starts its round on the street the station's yard leads to.
           const base=police?stationStreet(t,streets):null
+          const deep=walk&&legs.some(l=>l.way?.below) // B2067
           let path=null,planned=-1
           // B1184: a walker's offset from its way to pass one in it (stepOff, eased to stepTo), and where it may not step.
           let stepOff=0,stepTo=0,stepAt=0,blockedAt=null,wallAt=null
@@ -331,7 +333,7 @@ function* along(t,street,heightAt,stolen,fallen,walls,watched){
           const habit=mate?mate.habit:walk?walkerHabit(id):null
           let restSide=0,restSlot=-1
           // A conversation (talk.js) can hold a walker back and let it catch up along the same route.
-          if(walk)Object.assign(rec,{still:null,pace:0,onRoad:(x,z)=>walking.asphalt(x,z,!!legs[0]?.way?.bridge)>0,clock:()=>last,folks:[rec],route:time=>path?path.at(time-held-restedFor(time,habit)+hurry*outside.shift+offset/speed):{x:5e5,z:0,heading:0},offset,speed,lag:()=>held})
+          if(walk)Object.assign(rec,{still:null,pace:0,onRoad:(x,z)=>walking.asphalt(x,z,storey(legs[0]?.way))>0,clock:()=>last,folks:[rec],route:time=>path?path.at(time-held-restedFor(time,habit)+hurry*outside.shift+offset/speed):{x:5e5,z:0,heading:0},offset,speed,lag:()=>held})
           // B1183: in a group its place beside the leader, and where it walks now (beside, or behind on a narrow pavement).
           let matePlace=0,mateAt=0,mateWide=true,mateOut=1,mateAcross=null,mateBack=0,mateYaw=null
           if(walk){
@@ -541,7 +543,13 @@ function* along(t,street,heightAt,stolen,fallen,walls,watched){
             // back from a trip) on the deck it heads along, else on the ground, so none pops onto a viaduct it passes under.
             // B1982: out of the picture there it stands on one answer as long as one far off.
             const slack=afar&&actor.userData.unseen===true?metres>DEEP?3:1.2:slackAt(metres)
-            up=footing(walls.raised.of(X,Z),X,Z,up,heading,slack);actor.position.set(X,up+.08,Z)
+            // B2067: only who walks through the underpass is ever under the street: he begins there, and nobody else falls in. His
+            // height is never a stride old, or he would come to the roof with that of the street.
+            if(!deep){if(below(X,Z,up))up=-Infinity}
+            else if((up===undefined||up===-Infinity)&&underStreet(X,Z))up=-1e6
+            const was=up;up=footing(walls.raised.of(X,Z),X,Z,up,heading,deep?Math.min(slack,.15):slack)
+            if(deep&&up>was+1.2&&was>-1e5&&aisle(X,Z)<0)up=was // a shoulder in the wall, beside a friend, is not up on the street
+            actor.position.set(X,up+.08,Z)
             const yaw=heading+Math.PI-(walk?0:turn+car.mv.yaw)
             if(rec.fright&&fright)actor.rotation.y=fright.look?facing(X,Z,fright.x,fright.z):fright.back?heading:yaw // B1180
             else if(walk||metres>=160||metres>DEEP&&actor.userData.unseen===true)actor.rotation.y=yaw // B1982: nobody sees its tilt there
@@ -617,6 +625,7 @@ function* along(t,street,heightAt,stolen,fallen,walls,watched){
               const {x:X,z:Z,heading}=trail.at(clock+offset/pace+40)
               // B1837: far off, the ground is asked for again only after a step or two, as for the walkers (standing.js).
               const metres=px===undefined?0:Math.hypot(px-X,pz-Z)
+              if(low===undefined&&way.below&&underStreet(X,Z))low=-1e6 // B2067
               low=stood(walls.raised.of(X,Z),X,Z,low,undefined,slackAt(metres))
               pet.userData.ground=low+.02
               pet.position.set(X,pet.userData.ground,Z);pet.rotation.y=heading+(scared?.back?0:Math.PI)

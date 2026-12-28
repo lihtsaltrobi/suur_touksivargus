@@ -8,7 +8,9 @@
 # median are dropped (a car, a bench or the column misclassified as ground), and a node that stands more than 1 m off
 # all its neighbours, with no other node agreeing, is dropped and filled from round it. Pits the game cannot enter (the
 # stairs down to the bastion passages, the stairwell to the car park, the car park ramp in the middle of Kaarli pst)
-# are filled the same way. Steps are OSM flights at the heights measured past their ends; retaining walls are cut into
+# are filled the same way. B2067: so is the sunken square with its steps and the two ways up from the underpass: they are
+# shapes of their own (public/vabaduse-rules.js, measured from the same points), and the ground is the street over
+# them. Steps are OSM flights at the heights measured past their ends; retaining walls are cut into
 # 2 m pieces with the ground measured on both sides.
 import sys,json,math,datetime,laspy,numpy as np
 
@@ -18,12 +20,22 @@ m_=lambda p:math.cos(p)/math.sqrt(1-(e*math.sin(p))**2)
 A,B=59+20/60,58;n=math.log(m_(A*rad)/m_(B*rad))/math.log(t_(A*rad)/t_(B*rad));F=6378137*m_(A*rad)/(n*t_(A*rad)**n);r0=F*t_(57.51755393055556*rad)**n
 def est(lon,lat):u=n*(lon-24)*rad;r=F*t_(lat*rad)**n;return 500000+r*math.sin(u),6375000+r0-r*math.cos(u)
 E0,N0=est(24.734286,59.43847) # public/projection.js
-step=300/96;X0,Z0,cols,rows=450+2*step,450+step,83,60 # x 456.25-712.5, z 453.125-637.5, all in tile 2,2
+step=300/96;X0,Z0,cols,rows=450+2*step,450+step,83,70 # x 456.25-712.5, z 453.125-668.75, all in tile 2,2
 # [x0, x1, z0, z1], level: nodes under it are dropped, or over it for a negative level. The last one is the granite base
 # of the Victory Column, which the scanner calls ground; victory.js builds it on the terrace.
 fills=[([510,530,474,490],17.5),([498,530,500,530],17.6),([538,592,594,612],17.8),([497,507,482,494],-21.6)]
-widths={96205328:16.4,28487875:4,136279281:3} # the stair to the column terrace is as wide as its OSM area
-skip={95258768,95258757} # the steps into the filled bastion pit; the wall behind the column (victory.js draws it)
+# B2067: rings whose nodes are filled whatever was measured in them, a metre past the walls: the sunken square, the stair up
+# to the middle of Kaarli pst and the one up to Roosikrantsi.
+sunk=[[(539.6,550.6),(579.6,533.6),(588,533.6),(588,582.4),(539.6,576.2)],[(499.4,610.3),(505.6,607),(508.6,612.6),(502.4,615.9)],[(515.4,645),(525,647),(525,655),(515.4,655)]]
+def within(ring,px,pz):
+  c=False
+  for (a,b),(u,v) in zip(ring,ring[-1:]+ring[:-1]):
+    if (b>pz)!=(v>pz) and px<(u-a)*(pz-b)/(v-b)+a:c=not c
+  return c
+widths={96205328:16.4,28487875:4} # the stair to the column terrace is as wide as its OSM area
+# The steps into the filled bastion pit; the wall behind the column (victory.js draws it); B2067: the steps and the walls of
+# the sunken square and of the ways up from the underpass.
+skip={95258768,95258757,136279281,68454081,68454089,68454091,70990922,952653756,95258785,836198018}
 
 las=laspy.read(sys.argv[1]);x=np.asarray(las.x)-E0;z=N0-np.asarray(las.y);h=np.asarray(las.z);c=np.asarray(las.classification)
 k=(c==2)&(x>X0-4)&(x<X0+cols*step+4)&(z>Z0-4)&(z<Z0+rows*step+4);x,z,h=x[k],z[k],h[k]
@@ -47,6 +59,12 @@ for (a,b,c0,d),below in fills:
     for i in range(cols):
       px,pz=X0+i*step,Z0+j*step
       if a<=px<=b and c0<=pz<=d and not (H[j,i]>=below if below>0 else H[j,i]<=-below):H[j,i]=math.nan;filled+=1
+for j in range(rows):
+  for i in range(cols):
+    if np.isfinite(H[j,i]) and any(within(r,X0+i*step,Z0+j*step) for r in sunk):H[j,i]=math.nan;filled+=1
+# Round the stair to the park the ground lies as measured a metre from its walls: the nodes there fell into the stair. The two by
+# its top lie level with it, so that one walks out without a step.
+for px,pz,level in [(503.125,609.375,19.3),(506.25,609.375,20.7),(506.25,606.25,20.6),(506.25,612.5,20.2),(503.125,612.5,19.3)]:H[round((pz-Z0)/step),round((px-X0)/step)]=level
 hole=np.isnan(H);gaps=int(hole.sum());H[hole]=np.nanmean(H)
 for _ in range(3000): # Laplace fill from the rim
   P=np.pad(H,1,mode='edge');H[hole]=((P[:-2,1:-1]+P[2:,1:-1]+P[1:-1,:-2]+P[1:-1,2:])/4)[hole]
@@ -85,10 +103,11 @@ for id,tg,line in ways:
   # A wall round a filled pit stands on nothing now.
   if any(a<=p[0]<=b and c0<=p[1]<=d for p in pts for (a,b,c0,d),_ in fills):continue
   if len(pts)>1 and max(p[3]-p[2] for p in pts)>=.4:walls.append({'id':id,'line':pts});print('wall',id,len(pts),'pieces, drop up to',round(max(p[3]-p[2] for p in pts),2))
-# Paving: the square and the column terrace (OSM pedestrian areas), and the sunken ramp down to the underpass, closed
-# along the edge of the square.
+# Paving: the square and the column terrace (OSM pedestrian areas).
 rings=[line for id,tg,line in ways if id in (8075399,96205329)]
-pit=next(line for id,tg,line in ways if id==95258785);rings.append(pit+[[545.9,549.2],[580.1,535.6]])
+# B2067: along the sunken square the paving ends where its steps begin (public/vabaduse-rules.js pit).
+brim=[[586.8,535.5],[580,535.5],[541.3,551.7],[540.65,551.7]];cut=[k for k,p in enumerate(rings[0]) if 540<p[0]<587 and 534.5<p[1]<552]
+rings[0]=rings[0][:cut[0]]+(brim if rings[0][cut[0]][0]>560 else brim[::-1])+rings[0][cut[-1]+1:]
 source=f"Maa- ja Ruumiamet, ALS IV 2024 point cloud (tava LAZ, sheet 588542, class 2 ground), {datetime.date.today()}; © OpenStreetMap contributors"
 r2=lambda v:round(float(v),2)
 out={'source':source,'patch':{'x':X0,'z':Z0,'step':step,'cols':cols,'rows':rows,'h':[r2(v) for v in H.ravel()]},'flights':flights,'walls':walls,'paving':rings}

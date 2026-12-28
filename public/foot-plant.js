@@ -6,6 +6,7 @@ import {close as nearby} from './near-ones.js' // B1982
 import {footAt,plant,upright,stepAt} from './foot-plant-rules.js'
 import {fallen} from './bodies.js'
 import {treadAt} from './linnahall-rules.js'
+import {treadAt as stepBelow} from './vabaduse-rules.js' // B2067
 
 const near=40
 let mine=null,off=false
@@ -16,7 +17,7 @@ function stand(j,x,y,z,a,matched){
   const c=Math.cos(a),s=Math.sin(a),g=floor(x,z,y+.6)
   // B1101: on a stair the foot stands on its tread, not on the walk line over the treads' edges.
   const under=(u,v)=>stepAt(town.current(u,v)?.grades,u,v,g)??floor(u,v,y+.6)
-  const tread=(u,v)=>treadAt(u,v,g,!!town.current(u,v)?.grid)??under(u,v) // B2001
+  const tread=(u,v)=>treadAt(u,v,g,!!town.current(u,v)?.grid)??stepBelow(u,v,g)??under(u,v) // B2001
   const rise=j.legs.map((l,i)=>{const f=footAt(i?1:-1,l.rotation.x,j.shins[i].rotation.x,l.rotation.z);return tread(x+f.x*c+f.z*s,z-f.x*s+f.z*c)-g})
   if(!rise.every(Number.isFinite))return null
   const put=plant(rise)
