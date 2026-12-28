@@ -463,7 +463,7 @@ export function bundles(renderer,scene,{commons,plain,packed=()=>-1,depth=null,l
       if(stats.sharing)tellAll(castUsed,ctx,id)
       for(const cell of castUsed)settle(cell,ctx,castPlay)
       if(castPlay.length){
-        at.currentPass.executeBundles(castPlay)
+        backend.playOnes?.(at);at.currentPass.executeBundles(castPlay)
         at.currentSets={attributes:{},bindingGroups:[],pipeline:null,index:null}
       }
       if(c?.anew)castHold(c,ctx)
@@ -657,7 +657,7 @@ export function bundles(renderer,scene,{commons,plain,packed=()=>-1,depth=null,l
     const at=backend.get(ctx),r=renderer.info.render
     for(const b of back){for(let i=0;i<b.play.length;i++)play.push(b.play[i]);r.drawCalls+=b.calls;r.triangles+=b.triangles}
     if(play.length){
-      at.currentPass.executeBundles(play)
+      backend.playOnes?.(at);at.currentPass.executeBundles(play)
       // The pass knows nothing of what a bundle has set.
       at.currentSets={attributes:{},bindingGroups:[],pipeline:null,index:null}
     }

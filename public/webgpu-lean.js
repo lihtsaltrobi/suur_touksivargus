@@ -5,7 +5,8 @@
 //   piece or a few, just before the commands that read it.
 // - groups(): a pass that reads two pictures by turns (taa.js: the last one and this one) had its bind group made anew in every picture.
 //   Those made before are kept and used again while everything in them is the same.
-// - draws(): three.js's draw() without what the game never asks of it, and nothing set twice.
+// - draws(): three.js's draw() without what the game never asks of it, and nothing set twice. What was drawn by the same commands some
+//   times is recorded, each thing by itself, and those that follow one another are played by one command.
 // - passes(): the effects' passes over the whole picture, some fourteen of them, each one triangle: without the search through a scene.
 // B1982: 1 kB, not 8: in a drive half of what went out had not changed (48 kB a picture, now 33, for four more copies).
 const ROOM=1<<18,NEAR=1024 // bytes of one large buffer; two changed places nearer than this go out as one piece
@@ -117,35 +118,125 @@ export function groups(backend,places,common=()=>false){
   return {adopt,stats}
 }
 
+// B1982: a thing that moves is drawn by the same commands as in the picture before: only its numbers are others, and they lie in a buffer.
+// Yet its program, its two or three groups, its three to five buffers of corners were set anew each time, some 240 things a picture. Now
+// what is drawn waits until something else goes into the pass, and is then cut into runs where a thing's own number says so (EACH): one
+// that comes or goes, or changes its place in the order, touches the run it is in and no other, and one that has just changed stands by
+// itself. A run that is as it was some times is recorded and played by one command; until then each of its things goes by a recording of
+// its own. A thing is as it was while all its commands were made of is the same, which is looked at each time: comparisons, without a search.
+const SURE=4,OFTEN=32,EACH=8,LONG=40,ONES=6,ALONE=12 // times a run comes alike before it is recorded, at the most so many; things in a run, about and at the most; recordings made in one picture; times a thing is drawn alike before it has its own
 export function draws(renderer){
-  const {backend}=renderer,full=backend.draw,{pipelineUtils}=backend,told=new WeakSet()
+  const {backend}=renderer,full=backend.draw,{pipelineUtils}=backend,told=new WeakSet(),stats={on:!!backend.device?.createRenderBundleEncoder,played:0,runs:0,single:0,made:0,direct:0}
+  const {finishRender,copyFramebufferToTexture:copy,delete:drop,beginBundle,finishBundle}=backend;let at=-1,left=0,ids=0
+  const none=()=>({attributes:{},bindingGroups:[],pipeline:null,index:null})
+  const same=(r,o,p,index)=>{
+    if(r.pipe!==o.pipeline||r.program.pipeline!==r.made||r.groups!==o.getBindings()||r.corners!==o.getVertexBuffers()||r.index!==index||r.count!==p.vertexCount||r.instances!==p.instanceCount||r.first!==p.firstVertex||r.held!==null&&r.held.buffer!==r.numbers)return false
+    const {sets,bound,shapes,buffers}=r
+    for(let i=0;i<sets.length;i++)if(sets[i].group!==bound[i])return false
+    for(let i=0;i<shapes.length;i++)if(shapes[i].buffer!==buffers[i])return false
+    return true
+  }
+  function note(o,p,index){
+    const r=o.one??={id:++ids,cut:ids%EACH===0,due:false,version:0,age:0,need:ALONE,own:null,run:null,sets:[],bound:[],shapes:[],buffers:[]}
+    if(r.own)r.need=Math.min(r.need*2,OFTEN*8)
+    r.own=null;r.age=0;r.version++;r.pipe=o.pipeline;r.program=backend.get(o.pipeline);r.made=r.program.pipeline
+    r.groups=o.getBindings();r.corners=o.getVertexBuffers();r.index=index;r.count=p.vertexCount;r.instances=p.instanceCount;r.first=p.firstVertex
+    r.held=index?backend.get(index):null;r.numbers=r.held?.buffer
+    r.sets.length=r.bound.length=r.groups.length;r.shapes.length=r.buffers.length=r.corners.length
+    for(let i=0;i<r.groups.length;i++)r.bound[i]=(r.sets[i]=backend.get(r.groups[i])).group
+    for(let i=0;i<r.corners.length;i++)r.buffers[i]=(r.shapes[i]=backend.get(r.corners[i])).buffer
+    return r
+  }
+  // The commands of one thing: what is not set yet and nothing twice.
+  function put(e,r,sets){
+    const {bindingGroups,attributes}=sets,{groups,bound,corners,buffers,index}=r
+    if(sets.pipeline!==r.made)e.setPipeline(sets.pipeline=r.made)
+    for(let i=0;i<groups.length;i++){const g=groups[i],k=g.index;if(bindingGroups[k]!==g.id){e.setBindGroup(k,bound[i]);bindingGroups[k]=g.id}}
+    for(let i=0;i<corners.length;i++)if(attributes[i]!==corners[i]){e.setVertexBuffer(i,buffers[i]);attributes[i]=corners[i]}
+    if(index){
+      if(sets.index!==index){e.setIndexBuffer(r.numbers,index.array instanceof Uint16Array?'uint16':'uint32');sets.index=index}
+      e.drawIndexed(r.count,r.instances,r.first,0,0)
+    }else e.draw(r.count,r.instances,r.first,0)
+  }
+  function record(list,ctx){
+    const {frame}=renderer.info
+    if(frame!==at){at=frame;left=ONES}
+    if(left<1)return null
+    left--;stats.made++
+    const e=pipelineUtils.createBundleEncoder(ctx,'run'),sets=none()
+    for(const r of list)put(e,r,sets)
+    return e.finish()
+  }
+  // A run by its first thing: its recording, once it has come alike often enough (more often the next time, if that did not last).
+  function runOf(list,i,j,ctx){
+    const {run}=list[i],n=j-i;let as=run!==null&&run.of.length===n
+    for(let k=0;as&&k<n;k++)if(run.of[k]!==list[i+k]||run.versions[k]!==list[i+k].version)as=false
+    if(!as){
+      const q=list[i].run??={of:[],versions:[],age:0,need:SURE,bundle:null,played:0}
+      if(q.bundle){q.need=q.played>q.need*4?SURE:Math.min(q.need*2,OFTEN);q.bundle=null}
+      q.of.length=q.versions.length=n;q.age=q.played=0
+      for(let k=0;k<n;k++){q.of[k]=list[i+k];q.versions[k]=list[i+k].version}
+      return null
+    }
+    if(run.bundle===null){
+      if(++run.age<run.need)return null
+      if((run.bundle=record(run.of,ctx))===null)return null
+    }
+    run.played++
+    return run.bundle
+  }
+  // What waits is drawn before anything else goes into its pass.
+  const play=[],flush=backend.playOnes=q=>{
+    const {waits,currentPass:pass}=q
+    if(waits===undefined||!waits.length)return
+    const go=()=>{if(play.length){pass.executeBundles(play);play.length=0;q.currentSets=none()}}
+    for(let i=0,j;i<waits.length;i=j){
+      j=i+1;if(waits[i].age>=SURE)while(j<waits.length&&!waits[j].cut&&waits[j].age>=SURE&&j-i<LONG)j++
+      const bundle=j-i>1?runOf(waits,i,j,q.of):null
+      if(bundle){play.push(bundle);stats.runs++;stats.played+=j-i;continue}
+      for(let k=i;k<j;k++){
+        const r=waits[k]
+        if(r.own===null&&r.age>=r.need)r.own=record([r],q.of)
+        if(r.own!==null){play.push(r.own);stats.single++}
+        else{go();put(pass,r,q.currentSets);stats.direct++}
+      }
+    }
+    for(const r of waits)r.due=false
+    go();waits.length=0
+  }
+  if(stats.on){
+    backend.finishRender=function(ctx){flush(this.get(ctx));return finishRender.call(this,ctx)}
+    backend.copyFramebufferToTexture=function(p,ctx,area){flush(this.get(ctx));return copy.call(this,p,ctx,area)}
+    backend.beginBundle=function(ctx){this.get(ctx).recording=true;return beginBundle.call(this,ctx)}
+    backend.finishBundle=function(ctx,to){this.get(ctx).recording=false;return finishBundle.call(this,ctx,to)}
+    // (What is let go no longer holds its buffer, for those who remember it.)
+    backend.delete=function(x){const d=this.data.get(x);if(d!==undefined){d.buffer=undefined;d.group=undefined}return drop.call(this,x)}
+  }
   backend.draw=function(o,info){
     if(renderer.quiet)return // webgpu-ahead.js
     const {object,context,material}=o,at=this.get(context),pass=at.currentPass
     if(!pass||at.occlusionQuerySet!==undefined||o.camera.isArrayCamera||object.isBatchedMesh||context.stencil&&material.stencilWrite||o.geometry.indirect){
-      if(pass){pipelineUtils._activePipelines.delete(pass);at.currentSets.pipeline=null}
+      if(pass){if(at.recording!==true)flush(at);pipelineUtils._activePipelines.delete(pass);at.currentSets.pipeline=null}
       return full.call(this,o,info)
     }
     const {pipeline}=this.get(o.pipeline);if(!pipeline)return
     const p=o.getDrawParameters();if(!p)return
-    const sets=at.currentSets,{bindingGroups,attributes}=sets
-    const corners=o.getVertexBuffers()
-    for(let i=0;i<corners.length;i++)if(attributes[i]!==corners[i]&&!this.get(corners[i]).buffer){
-      // Never made: without it the corners of the thing before would be drawn.
-      renderer._geometries.updateForRender(o)
-      if(!this.get(corners[i]).buffer){if(!told.has(object)){told.add(object);console.warn('[webgpu-lean] no corners on the card: '+(object.name||object.type)+'/'+(material.name||material.type))}return}
-    }
-    if(sets.pipeline!==pipeline){pass.setPipeline(pipeline);sets.pipeline=pipeline}
-    const groups=o.getBindings()
-    for(let i=0;i<groups.length;i++){const g=groups[i],k=g.index;if(bindingGroups[k]!==g.id){pass.setBindGroup(k,this.get(g).group);bindingGroups[k]=g.id}}
-    for(let i=0;i<corners.length;i++){const c=corners[i];if(attributes[i]!==c){pass.setVertexBuffer(i,this.get(c).buffer);attributes[i]=c}}
-    const index=o.getIndex(),{vertexCount,instanceCount,firstVertex}=p
-    if(index){
-      if(sets.index!==index){pass.setIndexBuffer(this.get(index).buffer,index.array instanceof Uint16Array?'uint16':'uint32');sets.index=index}
-      pass.drawIndexed(vertexCount,instanceCount,firstVertex,0,0)
-    }else pass.draw(vertexCount,instanceCount,firstVertex,0)
-    info.update(object,vertexCount,instanceCount)
+    const index=o.getIndex(),waits=stats.on&&at.recording!==true;let r=o.one
+    if(r===undefined||!same(r,o,p,index)){
+      if(r?.due)flush(at) // (drawn before in this pass, by other numbers)
+      const corners=o.getVertexBuffers()
+      for(let i=0;i<corners.length;i++)if(!this.get(corners[i]).buffer){
+        // Never made: without it the corners of the thing before would be drawn.
+        renderer._geometries.updateForRender(o)
+        if(!this.get(corners[i]).buffer){if(!told.has(object)){told.add(object);console.warn('[webgpu-lean] no corners on the card: '+(object.name||object.type)+'/'+(material.name||material.type))}return}
+      }
+      r=note(o,p,index)
+    }else if(waits)r.age++
+    if(waits){at.of=context;r.due=true;(at.waits??=[]).push(r)}
+    else put(pass,r,at.currentSets)
+    info.update(object,r.count,r.instances)
   }
+  return stats
 }
 // A pass (a scene with onePass set, its one thing drawn into a picture without a depth, over what is there) goes three.js's way until
 // it has been drawn so once. After that only its numbers and pictures are looked at and sent, and it is drawn, as long as the

@@ -590,7 +590,7 @@ export function install(W,renderer){
   renderer.commons=common
   // What stands still in the city is played back from recorded commands.
   const depth=depthFirst(renderer.backend,{phone:!!globalThis.matchMedia?.('(pointer:coarse)').matches})
-  draws(renderer);renderer.loose=loosen(renderer)
+  renderer.ones=draws(renderer);renderer.loose=loosen(renderer)
   renderer.standing=(city,keep=null)=>{
     const places=slots(renderer.backend.device),lean=renderer.lean={places,groups:groups(renderer.backend,places,b=>common.owns(b.nodeUniform)||b.nodeUniform instanceof OwnArray)}
     renderer.depthFirst=depth;renderer.bundles=bundles(renderer,city,{commons:common,depth,lean,keep,plain:T.Object3D.prototype,packed:g=>g.packedAt!==count(g)?-1:refit(g)?1:0})

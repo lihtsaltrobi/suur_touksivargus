@@ -110,7 +110,7 @@ export function depthFirst(backend,{phone=false}={}){
   // alone: things without a recording.
   function play(bundles,ctx,alone=[]){
     const at=backend.get(ctx),d=at.descriptor,z=d.depthStencilAttachment
-    at.currentPass.end()
+    backend.playOnes?.(at);at.currentPass.end()
     const over={view:z.view,depthLoadOp:'load',depthStoreOp:'store'}
     if(z.stencilLoadOp){over.stencilLoadOp='load';over.stencilStoreOp='store'}
     const pass=at.encoder.beginRenderPass({label:'depth first',colorAttachments:[],depthStencilAttachment:over})

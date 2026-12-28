@@ -28,12 +28,15 @@ export function ask(f){
 // own part of it (webgpu-patch.js), and what a new tile has made ready ahead of time (webgpu-ahead.js) in what is left of it.
 export const FIRST=3
 export function gpuPatient(renderer,scene,shadows,stats){
-  const {backend}=renderer,make=backend.createRenderPipeline,draw=backend.draw,shown=new WeakMap()
-  const pass=o=>o.camera.isOrthographicCamera?2:1,was=o=>((shown.get(o.object)??0)&pass(o))>0
-  // What each thing of the picture was last drawn with, while that material lives.
-  const had=new WeakMap(),living=new WeakSet(),gone=e=>living.delete(e.target)
-  const keep=o=>{const m=o.material;had.set(o.object,m);if(!living.has(m)&&m.addEventListener){living.add(m);m.addEventListener('dispose',gone)}}
-  const last=o=>{if(o.group||pass(o)===2)return null;const m=had.get(o.object);return m&&m!==o.material&&living.has(m)?m:null}
+  const {backend}=renderer,make=backend.createRenderPipeline,draw=backend.draw,known=new WeakMap()
+  // of: what each thing has been drawn into (1 the picture, 2 a map of the sun), had: what it was last drawn with in the picture, while
+  // that material lives.
+  const about=object=>{let w=known.get(object);if(!w)known.set(object,w={of:0,had:null});return w}
+  const shown=object=>known.get(object)?.of??0
+  const pass=o=>o.camera.isOrthographicCamera?2:1,was=o=>(shown(o.object)&pass(o))>0
+  const living=new WeakSet(),gone=e=>living.delete(e.target)
+  const keep=(w,m)=>{w.had=m;if(!living.has(m)&&m.addEventListener){living.add(m);m.addEventListener('dispose',gone)}}
+  const last=o=>{if(o.group||pass(o)===2)return null;const m=known.get(o.object)?.had;return m&&m!==o.material&&living.has(m)?m:null}
   const moves=o=>pass(o)===2&&!!(o.object.isSkinnedMesh||o.object.isInstancedMesh)
   const direct=renderer._renderObjectDirect
   let at=-1,spent=0,due=false,drew=false
@@ -43,7 +46,7 @@ export function gpuPatient(renderer,scene,shadows,stats){
     spend(ms){today();spent+=ms},
     // Whether a thing is not even looked at in this picture: never drawn, and the time is up. (A road and the ground have stand-ins.)
     skips(object,from,camera,material){
-      if(standing||renderer.quiet||!patience.on||from!==scene||camera.isOrthographicCamera||((shown.get(object)??0)&1)>0||hasStandIn(material))return false
+      if(standing||renderer.quiet||!patience.on||from!==scene||camera.isOrthographicCamera||(shown(object)&1)>0||hasStandIn(material))return false
       today();if(spent<FIRST)return false
       stats.later=(stats.later||0)+1;return true
     },
@@ -106,11 +109,11 @@ export function gpuPatient(renderer,scene,shadows,stats){
     const q=this.get(o.pipeline)
     if(q.pipeline||q.error){
       if(!standing&&city(o)){
-        shown.set(o.object,(shown.get(o.object)??0)|pass(o))
-        drew=true
-        if(pass(o)===1&&!o.group&&!renderer.quiet)keep(o)
+        const into=pass(o),w=o.about??=about(o.object)
+        w.of|=into;drew=true
+        if(into===1&&(w.had!==o.material||!living.has(w.had))&&!o.group&&!renderer.quiet)keep(w,o.material)
         // The stand-in's own pipeline, under the thing itself, behind the loading screen.
-        if(!patience.on&&pass(o)===1&&hasStandIn(o.material)){
+        if(!patience.on&&into===1&&hasStandIn(o.material)){
           const plain=standIn(o.material,renderer.info.frame),kind=plain&&plain.name+!!plain.map+Object.keys(o.geometry?.attributes??{})
           if(plain&&!warm.has(kind)){warm.add(kind);stand(o,plain)}
         }

@@ -82,6 +82,43 @@ test('a draw sets what is not set yet and nothing twice, also after a recording;
   log.length=0;backend.draw(o(1,{getDrawParameters:()=>null}),info);assert.equal(log.length,0)
   backend.draw(o(1,{object:{isBatchedMesh:true}}),info);assert.deepEqual(log,['three']);backend.draw(o(1),info);assert.equal(log[1],'setPipeline P','three.js set its own meanwhile')
 })
+test('what is drawn by the same commands picture after picture is recorded in runs, and any other command ends that',()=>{
+  const names=['setPipeline','setBindGroup','setVertexBuffer','setIndexBuffer','drawIndexed','draw'],data=new WeakMap(),get=o=>{let d=data.get(o);if(!d)data.set(o,d={});return d}
+  const plain=()=>({attributes:{},bindingGroups:[],pipeline:null,index:null}),tape=()=>{const t=[];return Object.assign(Object.fromEntries(names.map(n=>[n,(...a)=>t.push(n+' '+a.join())])),{t})}
+  const ctx={},info={frame:0,drawn:0,update(){this.drawn++}},log=[]
+  const backend={get,data,delete(x){data.delete(x)},device:{createRenderBundleEncoder(){}},draw(){log.push('three')},beginBundle(c){const d=get(c);d.was=d.currentPass;d.currentPass=tape();d.currentSets=plain()},finishBundle(c,to){to.t=get(c).currentPass.t;get(c).currentPass=get(c).was},
+    finishRender(){log.push('end')},copyFramebufferToTexture(){log.push('copy')},pipelineUtils:{_activePipelines:new WeakMap(),createBundleEncoder(){const e=tape();e.finish=()=>e;return e}}}
+  const stats=draws({backend,info,_geometries:{updateForRender(){}}})
+  // What the card is told in the end, whichever way: every draw with all that is set for it.
+  const told=[],set={g:[],v:[]},obey=l=>{for(const c of l){const [n,a]=c.split(' '),[i,x]=a.split(',');if(n==='setPipeline')set.p=a;else if(n==='setBindGroup')set.g[i]=x;else if(n==='setVertexBuffer')set.v[i]=x;else if(n==='setIndexBuffer')set.i=a;else told.push([set.p,set.g.join('+'),set.v.slice(0,2).join('+'),set.i,a].join(' '))}}
+  const clear=()=>{set.g=[];set.v=[];set.p=set.i='nothing'}
+  const pass=()=>{const p={};for(const n of names)p[n]=(...a)=>obey([n+' '+a.join()]);p.executeBundles=l=>{for(const b of l){clear();obey(b.t)}clear()};return p}
+  let ids=0;const pipes=[{},{}];get(pipes[0]).pipeline='P0';get(pipes[1]).pipeline='P1'
+  const shared={index:0,id:++ids,name:'render'};get(shared).group='cam'
+  const thing=k=>{const own={index:1,id:++ids},at={},index={array:new Uint16Array(3)};get(own).group='g'+k;get(at).buffer='v'+k;get(index).buffer='i'+k
+    return {k,own,at,index,n:1,object:{},context:ctx,material:{},camera:{},geometry:{indirect:null},pipeline:pipes[k%2],list:[shared,own],corners:[at],
+      getDrawParameters(){return this.n?{vertexCount:3,instanceCount:this.n,firstVertex:0}:null},getVertexBuffers(){return this.corners},getBindings(){return this.list},getIndex(){return this.index}}}
+  const all=Array.from({length:40},(_,k)=>thing(k)),want=o=>[get(o.pipeline).pipeline,'cam+'+get(o.own).group,get(o.at).buffer,get(o.index).buffer+',uint16','3,'+o.n+',0,0,0'].join(' ')
+  const picture=(list,mid=()=>{})=>{info.frame++;told.length=0;clear();get(ctx).currentPass=pass();get(ctx).currentSets=plain();list.forEach((o,i)=>{mid(i);backend.draw(o,info)});backend.finishRender(ctx);return [...told]}
+  const right=(list,mid)=>assert.deepEqual(picture(list,mid),list.filter(o=>o.n).map(want))
+  for(let i=0;i<30;i++)right(all)
+  let was={...stats};right(all);assert.equal(stats.played+stats.single-was.played-was.single,40,'all of it by recordings');assert.ok(stats.runs-was.runs<=8);assert.equal(stats.made,was.made)
+  // One that is drawn in another number, one with another group, another buffer, another program: seen at once.
+  all[7].n=5;get(all[13].own).group='new';get(all[20].at).buffer='bigger';all[30].pipeline=pipes[1];right(all);right(all)
+  was={...stats};right(all);assert.ok(stats.played+stats.single-was.played-was.single>20,'the others go on as they were')
+  // Let go and made again: what was recorded of it may not be played.
+  for(let i=0;i<40;i++)right(all)
+  const had=all[3].at;backend.delete(had);get(had).buffer='again';right(all)
+  // In another order, with some gone, and one that is not drawn at all.
+  right([...all].reverse());right(all.filter((o,i)=>i%9));all[5].n=0;right(all);all[5].n=1
+  for(let i=0;i<40;i++)right(all)
+  // Something else in the middle: three.js's own draw, a recording of a square, the same thing twice with other numbers.
+  log.length=0;const odd={...thing(99),object:{isBatchedMesh:true}};let before=-1
+  picture(all,i=>{if(i===20){backend.draw(odd,info);before=told.length}});assert.equal(before,20,'those before it were drawn before it');assert.equal(told.length,40);assert.deepEqual(log,['three','end'])
+  const square={};picture(all,i=>{if(i===10){backend.beginBundle(ctx);backend.draw(all[0],info);backend.finishBundle(ctx,square)}});assert.deepEqual(told,all.map(want));assert.equal(square.t.length,6,'its own commands, all of them')
+  const o=all[8];picture([o]);info.frame++;told.length=0;get(ctx).currentPass=pass();backend.draw(o,info);o.n=9;backend.draw(o,info);backend.copyFramebufferToTexture({},ctx);assert.deepEqual(told.map(t=>t.at(-7)),['1','9']);o.n=1
+  stats.on=false;was={...stats};right(all);assert.deepEqual({...stats},was)
+})
 test("a pass over the whole picture is looked for once, then drawn with its own picture's numbers while nothing about it is another",()=>{
   const data=new WeakMap(),of=o=>{let d=data.get(o);if(!d)data.set(o,d={});return d},log=[]
   const V=(...v)=>({v,clone(){return V(...this.v)},copy(q){this.v=[...q.v];return this},equals(q){return this.v.join()===q.v.join()}})
