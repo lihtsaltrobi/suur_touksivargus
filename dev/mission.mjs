@@ -114,7 +114,7 @@ try{
     await q.page.evaluate(()=>{test.w.damage?.(1e3)??0});if(!(await q.state()).dead)await q.page.evaluate(async()=>(await import('./wounds.js')).damage(1000,null,'Kukkumine'))
     await until('one is down, for the mission',async()=>{const s=await lead.state();return !!s.view.who.find(q=>q.m===2)?.down});await sleep(1200);say(!(await q.page.evaluate(()=>!!g.G.rescue)),'no ambulance for them');await picture('maas',q)
     const s=await q.state();if(s.stand)await lead.page.evaluate(z=>test.buswalk.put(z),s.stand.z+1);else await lead.page.evaluate(q=>{window.goal={...q,near:1.6}},{x:s.x,z:s.z});await until('E offers to help',async()=>/^Aita püsti|juba aitab/.test(await lead.offer()||""));await picture("aita",lead)
-    await lead.press();await sleep(1200);await picture('aitab',lead);await until('up again with some health, on the spot',async()=>{const t=await q.state();return !t.dead&&t.hp>=45&&t.hp<80&&Math.hypot(t.x-s.x,t.z-s.z)<2})
+    await lead.press();await sleep(1200);await picture('aitab',lead);let up;if(!await until('up again with some health, on the spot',async()=>{up=await q.state();return !up.dead&&up.hp>=45&&up.hp<80&&(s.stand?!!up.stand:Math.hypot(up.x-s.x,up.z-s.z)<2)}))console.log('     '+JSON.stringify([up.dead,up.hp,s.x-up.x,s.z-up.z]))
     // The page loaded anew: the same place in the mission.
     await q.page.bringToFront();await q.page.evaluate(()=>sessionStorage.setItem('resume-test','1'));await q.page.addInitScript(()=>{history.replaceState=()=>{}});await q.page.goto(o.url+'/?test',{waitUntil:'commit'}) // in front, or it gets no frames; the debug layer's at= in the address would leave window.test out
     for(const end=Date.now()+180e3;Date.now()<end;){ // the welcome screen may ask first

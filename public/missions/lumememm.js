@@ -1,7 +1,7 @@
 // B2014: act I, mission 4 „Lumememm“ (docs/story.md): 0471 becomes a snowman in the small park under Pikk jalg, with snow from
 // the ice rink's machine, so in any season. Then it has to stand there and be nobody. The kinds: public/mission-snow.js.
 const at=(x,z,a)=>({x,z,...a!==undefined&&{a}})
-const memm=at(478.5,33.5,-1.1),patch={...at(481.5,41.5),r:7.5}
+const memm=at(477,46,-1.1),patch={...at(481.5,41.5),r:7.5}
 const snow={thing:'lumi',at:patch},pile=at(485,49.5)
 const things=[at(486,20),at(481,26),at(489,5),at(497,45),at(470,30),at(494,54),at(488,57),at(484,33)]
 const items=[['porgand','porgand'],['ämber','aamber'],['söed','soed'],['porgand','porgand'],['ämber','aamber'],['söed','soed'],['porgand','porgand'],['söed','soed']].map(([name,thing],i)=>({...things[i],name,thing}))
@@ -45,7 +45,7 @@ export const mission={
         }}
     ]},
     {id:'sall',text:'Lumememm sai külalised',cp:at(486,38,.9),show:[snow],
-      stand:[{who:'aivo',at:at(482.4,30.6,.9)},{who:'raivo',at:at(480.6,29.6,.4)}],do:[
+      stand:[{who:'aivo',at:at(480.9,43.1,.9)},{who:'raivo',at:at(479.1,42.1,.4)}],do:[
       {kind:'stray',memm:true,home:'vii ta parki',text:'Lumememm sõitis minema! Püüa ta kinni',way:block,from:2,tire:330,to:{...at(488,24),r:4},
         lost:'Lumememm kadus vanalinna. Kolm inimest helistasid politseisse, keegi ei uskunud.',
         talk:[{who:'raivo',text:'Tal on külm. Aivo, ma annan talle salli.',wait:.5},{who:'aivo',text:'Raivo. Ta sõidab.'},{who:'raivo',text:'Memmed sõidavadki, Aivo. Suusatavad ka.'},{who:'rasmus',text:'Too memm on minu! Püüa kinni!'}],

@@ -79,7 +79,8 @@ onFrame(485.5,dt=>{
   }
 })
 
-// ---- One that stands somewhere during a step (`parked`: its line), and no tram of the timetable drives through either.
+// ---- One that stands somewhere during a step (`parked`: its line), and no tram of the timetable drives through either,
+// nor does the one that waited stand inside the one that leaves.
 let hidden=[]
 onFrame(101,()=>{
   for(const v of hidden)v.g.visible=true
@@ -88,6 +89,6 @@ onFrame(101,()=>{
   const line=stepNow()?.parked,mine=line&&town.transit.network.routes.length?town.transit.ride(idOf(line,Math.floor(net.now()/36e5)*36e5)):G.passenger?.r.special?G.passenger:null
   if(!mine)return seldom
   const l=town.transit.live
-  for(let i=0;i<l.length;i++){const v=l[i];if(v!==mine&&v.kind===4&&!v.r.special&&Math.hypot(v.x-mine.x,v.z-mine.z)<70&&Math.cos(v.a-mine.a)>.5){v.g.visible=false;hidden.push(v)}}
+  for(let i=0;i<l.length;i++){const v=l[i];if(v!==mine&&v.kind===4&&Math.hypot(v.x-mine.x,v.z-mine.z)<70&&(v.r.special||Math.cos(v.a-mine.a)>.5)){v.g.visible=false;hidden.push(v)}}
 })
 testApi({missionTram:{get id(){return onTram()},riders:()=>list.map(c=>c.who),BACK,isSpecial,start,fling}})

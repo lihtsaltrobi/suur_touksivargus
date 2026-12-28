@@ -100,6 +100,7 @@ export function trickDoes(t){
     },
     answer:{
       line:s=>(s.n+1)+'. küsimus'+(s.bad?' · kahtlus '+s.bad+'/'+s.most:'')+(s.until&&!s.wait?' · '+secs(s.until-net.now()):''),
+      left(){if(open){open=false;shut()}},
       prompt:(s,d)=>!s.wait&&!!d.asks[s.n]&&ask('E','Vasta',()=>question(d,s,false)),
       // The question comes up by itself once; key: which one it is.
       pop(s,d,key,late){

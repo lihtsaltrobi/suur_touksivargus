@@ -262,8 +262,9 @@ export function missionEngine({missionOf=known,keep=()=>{},batch=fn=>fn(),helpBy
       if(run.again){
         if(now<run.again)return out
         run.again=0;run.try++;run.fails={i:run.i,k:run.k,keep:run.keep,n:run.fails?.i===run.i?run.fails.n+1:1};run.keep=undefined
-        // B2014: a step that was lost: whoever is on foot and has gone far is brought back to its checkpoint.
-        for(const q of list)if(q.r.down||run.why&&q.near&&onFoot(q)&&gap(q,cp)>M.home)out.push(raise(run,q.r,peers.get(q.uid),q.r.down?M.hp.back:0,now,cp))
+        // B2014: a step that was lost: whoever is on foot and far, also one the police let go across the town, is
+        // brought back to its checkpoint; not with the police behind them.
+        for(const q of list)if(q.r.down||run.why&&onFoot(q)&&!(peers.get(q.uid)?.stars>0)&&gap(q,cp)>M.home)out.push(raise(run,q.r,peers.get(q.uid),q.r.down?M.hp.back:0,now,cp))
         ;[,run.k]=nextPart(def,run.i,0,run.chose);begin(run,now,here.map(q=>({...q,near:true})))
         return out
       }

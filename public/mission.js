@@ -106,7 +106,7 @@ function changed(v){
   if(running()&&!rec(m)?.in&&(!was||was.run!==v.run||was.who.find(q=>q.m===m)?.in))joinAt=performance.now()
   const key=v&&!v.result?v.run+'/'+v.step+'/'+v.part+'/'+v.try:''
   if(key!==sceneOf){
-    scene?.clear();scene=null;sceneOf=key;since=performance.now()
+    scene?.clear();scene=null;sceneOf=key;since=performance.now();does.answer.left() // a mate answered: the question goes
     if(inside()&&was){if(v.run===was.run&&v.try>was.try)say(was.why?'Uuesti! Seekord läheb paremini.':'Kõik said pikali. Sama samm uuesti.');sound.blip()}
   }
   const me=rec(m)

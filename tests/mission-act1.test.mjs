@@ -117,6 +117,12 @@ test('in the chase of mission 3 one may join though the polite brothers stand at
   try{for(const q of [a,b])q.bot=false;b.ask({mission:{out:true}},400);b.p.x+=2000;a.ask({mission:{test:{step:0}}},400);g.run(8000)
     b.ask({mission:{join:true}},400);g.run(300);assert.equal(a.view.who.find(q=>q.m===b.party.m).in,true)}finally{g.done()}
 })
+test('one who was taken across the town has the step again at its checkpoint when it is lost',()=>{
+  const g=world(),[a]=party(g,1,'poollinna'),def=missions.poollinna
+  try{a.bot=false;a.ask({mission:{test:{step:1}}},400);g.run(500);a.p.x=def.steps[1].cp.x+900;a.p.z=def.steps[1].cp.z
+    const was=a.view.try;for(let k=0;k<700&&a.view.try===was;k++)g.run(250)
+    assert.equal(a.view.try,was+1);g.run(500);assert.ok(Math.hypot(a.p.x-def.steps[1].cp.x,a.p.z-def.steps[1].cp.z)<5)}finally{g.done()}
+})
 test('one comes in the middle and one goes: the rest play on, and who left has their own world back',()=>{
   for(const def of act){
     const g=world(),all=party(g,3,def.id),[a,b,c]=all
