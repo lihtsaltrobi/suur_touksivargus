@@ -115,6 +115,11 @@ export function limit(name,used,of,{plus=0,fmt=n=>n.toLocaleString('et-EE'),sub}
   if(plus>0){const i=el('i','plus');i.style.left=Math.min(100,used/of*100)+'%';i.style.width=Math.max(0,Math.min(100-used/of*100,plus/of*100))+'%';b.append(i)}
   return el('div','ph-limit'+(over?' over':''),el('div','',el('span','',name),el('b','',fmt(used+plus)+' / '+fmt(of))),b,sub&&el('small','',sub))
 }
+// B2035: rows of short texts under their names, the first column at the left and the rest at the right.
+export const table=(names,rows)=>{
+  const line=(tag,cells)=>el('tr','',...cells.map(c=>el(tag,'',c)))
+  return el('table','ph-table',el('thead','',line('th',names)),el('tbody','',...rows.map(r=>line('td',r))))
+}
 export const total=(name,value)=>el('div','ph-total',el('span','',name),el('b','',value)) // the last line of a sum
 // A sheet that slides over the bottom of an app's view: [the veil that closes it, the sheet]. Put both last in the app's box
 // with redraw(), which keeps what lies under them out of reach.

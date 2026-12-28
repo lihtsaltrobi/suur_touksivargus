@@ -34,6 +34,7 @@ Then add an icon named `minu` to `icons` (24 px grid, one path, drawn as a line)
 | `segmented` | one of a few choices; `wrap` for many |
 | `swatches` | one of a few colours or pictures, each with a name that is read out |
 | `limit(name,used,of,{plus,fmt,sub})` | a limit the server keeps, with how much of it is used; `plus` is what the choice at hand adds (B2028) |
+| `table(names,rows)` | short texts in columns, numbers at the right (B2035) |
 | `total` | the last line of a sum, before the button that moves the money |
 | `sheet(title,shut,…)`, `redraw(box,…)`, `keyed(e,key)` | a sheet over the bottom of the view; `redraw` puts it there, keeps what is under it out of reach, and keeps the focus on the element of the same key when a view is drawn again |
 | `chip`, `bar`, `note`, `text`, `empty` | a state, a share, small print, body text, nothing here yet |

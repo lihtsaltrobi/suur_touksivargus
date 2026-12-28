@@ -1,21 +1,24 @@
 // B1569: the Börs: the share, its dividend, and a coin's pump and dump.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {priceCents,dividend,accrual,coin,buyCost,sellPay,coinsFor,coinPrice,share,trade,tradeCost,tradeGain,quoteFor,quoteAhead,affordable,most,newest,dumpAt} from '../public/invest-rules.js'
-import {investStore} from '../server/invest.mjs'
+import {coin,buyCost,sellPay,coinsFor,coinPrice,trade,tradeCost,tradeGain,affordable as able,newest,dumpAt} from '../public/invest-rules.js'
+import {investStore as store} from '../server/invest.mjs'
 import {moneyStore} from '../server/money.mjs'
 
 const H=3600000
-test('the share price is the same for everyone at a time, moves smoothly and stays sane',()=>{
-  const t=Date.UTC(2026,11,18,12)
-  assert.equal(priceCents(t),priceCents(t))
-  for(let i=0;i<500;i++){const c=priceCents(t+i*H/3);assert.ok(c>700&&c<1700,String(c));assert.ok(Math.abs(priceCents(t+i*H/3+60000)-c)<20)}
-})
+// These are about Kraanivee; the other firms and how prices move: market.test.mjs. The price stands still without tick().
+let P=0
+const most=1000,priceCents=()=>P,accrual=(n,from,to)=>n*P/100*.004*Math.min(24*H,to-from)/H,affordable=(c,e,have)=>able(c,e,have,most)
+function investStore(money,t0=at27,rand){
+  const b=store(money,{now:t0,...rand&&{rand}});P=b.market.price('KRAAN')
+  return {...b,buyShare:(who,n,t,_,from)=>b.buyShare(who,'KRAAN',n,t,P,from),sellShare:(who,n,t)=>b.sellShare(who,'KRAAN',n,t,P)}
+}
 test('the dividend is 0.4% an hour and counts at most a day',()=>{
-  const t=Date.UTC(2026,11,18),d=dividend(1000,t,t+H)
-  assert.ok(Math.abs(d-1000*priceCents(t)/100*.004)<2,String(d))
-  assert.equal(dividend(1000,t-10*24*H,t),dividend(1000,t-24*H,t))
-  assert.equal(dividend(0,t,t+H),0)
+  const t=Date.UTC(2026,11,18),money=moneyStore(':memory:',{},true);money.open('cid','tab-cid-001',t);money.adjust('cid',20000,t)
+  const b=investStore(money,t),due=k=>b.view('cid',t+k*H).share.dueCents
+  b.buyShare('cid',1000,t)
+  assert.ok(Math.abs(due(1)-1000*P*.004)<2,String(due(1)));assert.equal(due(0),0)
+  assert.equal(due(240),due(24));assert.ok(due(24)>due(23))
 })
 test('the curve: buying raises the price, selling back never pays more than was paid in',()=>{
   const s=coin.premine,cost=buyCost(s,20000)
@@ -27,7 +30,7 @@ test('pump and dump: the creator takes the pool, the late buyer is left with lit
   const t0=Date.UTC(2026,11,18,10),money=moneyStore(':memory:',{},true)
   for(const who of ['ann','bob'])money.open(who,'tab-'+who+'-1',t0)
   money.adjust('ann',5000,t0);money.adjust('bob',5000,t0)
-  const b=investStore(money,()=>.5)
+  const b=investStore(money,t0,()=>.5)
   assert.ok(b.make('ann','Ann','Tõuksimünt','TOUK',t0).text)
   assert.ok(b.make('bob','Bob','x','KRAAN',t0).error)
   assert.ok(b.pump('ann',100,t0).text)
@@ -46,7 +49,7 @@ test('pump and dump: the creator takes the pool, the late buyer is left with lit
 test('share trades go through the purse and the dividend is paid on claim',()=>{
   const t0=Date.UTC(2026,11,18,10),money=moneyStore(':memory:',{},true)
   money.open('cid','tab-cid-001',t0)
-  const b=investStore(money)
+  const b=investStore(money,t0)
   const cash=money.state('cid',t0).cash
   assert.ok(b.buyShare('cid',10,t0).text)
   assert.ok(money.state('cid',t0).cash<cash)
@@ -54,7 +57,7 @@ test('share trades go through the purse and the dividend is paid on claim',()=>{
   const r=b.claim('cid',t0+5*H)
   assert.ok(r.paid>0,JSON.stringify(r))
   assert.equal(b.view('cid',t0+5*H).share.qty,10)
-  assert.equal(b.view('cid',t0+5*H).share.id,share.id)
+  assert.equal(b.view('cid',t0+5*H).share.id,'KRAAN')
 })
 // B2029: the fee is 0.5% or €1, whichever is larger; what is shown is what moves.
 test('the fee is the larger of 0.5% and €1, for one share and for a hundred, bought and sold',()=>{
@@ -75,35 +78,29 @@ test('selling back at once never gives more than was paid, whole or in small par
     }
   }
 })
-test('no choice of a moment within the time a price holds makes a round trip pay',()=>{
-  const t0=Date.UTC(2026,11,18)
-  for(let t=t0;t<t0+6*24*H;t+=17*60000){
-    const c=[];for(let k=-quoteFor;k<=quoteAhead;k+=3000)c.push(priceCents(t+k))
-    for(const n of [1,100,1000])assert.ok(tradeGain(Math.max(...c),n)<tradeCost(Math.min(...c),n))
-  }
-})
-test('the purse moves by the total shown with the price, and an old price is refused with nothing moved',()=>{
+test('the purse moves by the total shown with the price, and another price is refused with nothing moved',()=>{
   const t0=Date.UTC(2026,11,18,10),money=moneyStore(':memory:',{},true)
   money.open('cid','tab-cid-001',t0);money.adjust('cid',5000,t0)
-  const b=investStore(money),cash=()=>money.state('cid',t0).cash
+  const b=store(money,{now:t0}),cash=()=>money.state('cid',t0).cash,c=b.market.price('KRAAN')
   for(const n of [1,100]){
-    const at=t0-20000,shown=trade(priceCents(at),n),was=cash()
-    const r=b.buyShare('cid',n,t0,at)
+    const shown=trade(c,n),was=cash()
+    const r=b.buyShare('cid','KRAAN',n,t0,c)
     assert.equal(was-cash(),shown.cost);assert.match(r.text,new RegExp('€'+shown.cost+' '))
-    const had=cash(),s=b.sellShare('cid',n,t0,at)
+    const had=cash(),s=b.sellShare('cid','KRAAN',n,t0,c)
     assert.equal(cash()-had,shown.gain);assert.match(s.text,new RegExp('€'+shown.gain+' '))
     assert.ok(cash()<was)
   }
   const was=cash()
-  for(const at of [t0-quoteFor-1,t0+quoteAhead+1,NaN,'1',null])assert.ok(b.buyShare('cid',1,t0,at).error)
+  for(const other of [c-1,c+1,0,NaN,String(c),null])assert.match(b.buyShare('cid','KRAAN',1,t0,other).error,/^Hind on vahepeal muutunud/)
+  // A page from before B2035 sends no price: it is told to load again.
+  assert.match(b.buyShare('cid','KRAAN',1,t0,undefined).error,/^Laadi leht uuesti/);assert.match(b.sellShare('cid','KRAAN',1,t0).error,/^Laadi leht uuesti/)
   assert.equal(cash(),was);assert.equal(b.view('cid',t0).share.qty,0)
-  assert.ok(b.buyShare('cid',1,t0).text,'a page from before sends no moment')
 })
 // B2030: a trade pays the dividend first; what it cannot pay (the cents, a full hourly cap) is kept, not lost.
 test('a trade keeps the dividend it cannot pay yet and says what it paid',()=>{
   const t0=Date.UTC(2026,11,18,10),money=moneyStore(':memory:',{},true)
   money.open('cid','tab-cid-001',t0)
-  const b=investStore(money)
+  const b=investStore(money,t0)
   assert.ok(money.adjust('cid',3000,t0))
   b.buyShare('cid',10,t0)
   // 10 shares earn well under €1 in ten minutes: many small trades must not throw the cents away.
@@ -120,7 +117,7 @@ test('a trade keeps the dividend it cannot pay yet and says what it paid',()=>{
 test('a trade with the hourly cap full keeps the whole dividend for later',()=>{
   const t0=Date.UTC(2026,11,18,10),money=moneyStore(':memory:',{},true)
   money.open('cid','tab-cid-001',t0)
-  const b=investStore(money)
+  const b=investStore(money,t0)
   assert.ok(money.adjust('cid',3000,t0))
   assert.ok(b.buyShare('cid',200,t0).text)
   const t1=t0+10*H,due=b.view('cid',t1).share.due
@@ -139,7 +136,7 @@ test('a trade with the hourly cap full keeps the whole dividend for later',()=>{
 test('selling every share still pays the dividend that waited',()=>{
   const t0=Date.UTC(2026,11,18,10),money=moneyStore(':memory:',{},true)
   money.open('cid','tab-cid-001',t0)
-  const b=investStore(money)
+  const b=investStore(money,t0)
   assert.ok(money.adjust('cid',3000,t0))
   assert.ok(b.buyShare('cid',200,t0).text)
   const earn=money.earn;money.earn=()=>null
@@ -153,7 +150,7 @@ test('selling every share still pays the dividend that waited',()=>{
 test('a buy refused for lack of money loses neither shares nor dividend',()=>{
   const t0=Date.UTC(2026,11,18,10),money=moneyStore(':memory:',{},true)
   money.open('cid','tab-cid-001',t0)
-  const b=investStore(money)
+  const b=investStore(money,t0)
   assert.ok(b.buyShare('cid',15,t0).text)
   const t1=t0+3*H,before=b.view('cid',t1).share,cash=money.state('cid',t1).cash
   assert.ok(b.buyShare('cid',900,t1).error)
@@ -165,7 +162,7 @@ test('a buy refused for lack of money loses neither shares nor dividend',()=>{
 const at27=Date.UTC(2026,11,18,10,20)
 function client({cash=0,balance=0,bank='kalev',env={},free=true}={}){
   const money=moneyStore(':memory:',env,free);money.open('me','tab-me-0001',at27)
-  const b=investStore(money),add=(who,cash,balance,bank)=>{
+  const b=investStore(money,at27),add=(who,cash,balance,bank)=>{
     money.open(who,'tab-'+who+'-0001',at27);money.adjust(who,-money.state(who,at27).cash+cash,at27)
     if(bank){money.bank(who,'tab-'+who+'-0001',1,{choose:bank},at27);money.adjust(who,balance,at27,'bank')}
   }

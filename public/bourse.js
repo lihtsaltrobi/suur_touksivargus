@@ -1,17 +1,21 @@
-// B1569: the phone's Börs (invest-rules.js, server/invest.mjs). Kraanivee AS with its live price and the dividend
-// so far, and the players' coins: buy, sell, make your own, pump it with Telegram adverts and dump it. The server
-// keeps everything; this only asks and draws.
-// B2028: two pages (the share, the coins) and a sheet that slides up for every trade: how much, what pays (B2027), the sum
-// and where the money goes, before the button. The limits the server checks stand there with how much of them is used.
-import {share,coin,most,rate,lag,euro as coinEuro,priceCents,trade,exact,affordable,quoteFor,coinsFor,buyCost,sellPay,dumpAt,newest,validName,validSym} from './invest-rules.js'
+// B1569: the phone's Börs (invest-rules.js, server/invest.mjs): shares of the game's firms (B2035: firms.js, whose prices and
+// news come from server/market.mjs) and the players' coins: buy, sell, make your own, pump it with Telegram adverts and dump
+// it. The server keeps everything; this only asks and draws.
+// B2028: pages (the market, a firm, the coins) and a sheet that slides up for every trade: how much, what pays (B2027), the
+// sum and where the money goes, before the button. The limits the server checks stand there with how much of them is used.
+import {coin,euro as coinEuro,trade,exact,affordable,quoteFor,coinsFor,buyCost,sellPay,dumpAt,newest,validName,validSym} from './invest-rules.js'
+import {firms,firmOf,sectors,sectorColor,grand,percent,quarter} from './firms.js'
+import {ago} from './news-rules.js'
 import {bankOf,euro} from './bank-rules.js'
 import {purse} from './purse.js'
 import {toast} from './hud.js'
-import {el,mount,button,label,actions,number,euros,input,field,inline,segmented,card,heading,figure,facts,note,chip,row,list,avatar,empty,limit,total,sheet,keyed,redraw} from './phone-ui.js'
+import {el,mount,button,label,actions,number,euros,input,field,inline,segmented,card,heading,figure,facts,note,chip,row,list,avatar,empty,limit,total,table,sheet,keyed,redraw} from './phone-ui.js'
 import {onSetup,net,phoneApp} from './game.js'
 
-const day=86400e3,count=n=>n.toLocaleString('et-EE'),whole=v=>{const n=+v;return Number.isSafeInteger(n)&&n>0?n:0}
-let box,view=null,page='share',range=1,picked='',live=()=>{}
+const lag=24, // hours of dividend that add up at most (server/market.mjs)
+  count=n=>n.toLocaleString('et-EE'),whole=v=>{const n=+v;return Number.isSafeInteger(n)&&n>0?n:0}
+let box,view=null,page='market',range=1,picked='',live=()=>{} // page: 'market', 'coins' or a firm's id
+const told=new Map() // id -> a firm's page from the server: the graphs, its news and results
 // The open sheet: {kind:'trade',asset,side,amount} (shares; euros of a coin bought, coins sold), {kind:'make',name,sym}, {kind:'pump',amount}.
 let form=null
 const open=()=>phoneApp.open&&phoneApp.app==='bourse'
@@ -23,37 +27,63 @@ const from=()=>{const a=account();return a?picked||(a.balance>0?'bank':'cash'):'
 const money=()=>from()==='bank'?account().balance:purse.cash
 const goes=()=>account()?'pangakontole':'rahakotti'
 const short=need=>need>money()?(from()==='bank'?'Pangakontol on ':'Sularaha on ')+euro(money())+', vaja '+euro(need)+'.':''
-const show=(p,key)=>{page=p;form=null;box.scrollTop=0;draw();phoneApp.refresh();if(key)focus(key)}
+const show=(p,key)=>{page=p;form=null;box.scrollTop=0;draw();phoneApp.refresh();if(key)focus(key);if(firmOf(p))ask({firm:p})}
 // To the element of that name, or in a sheet whose button is not ready yet to its first choice.
 const focus=key=>(box.querySelector('[data-key="'+key+'"]:enabled')||box.querySelector('.ph-sheet .ph-seg button'))?.focus({preventScroll:true})
 let opener=''
 function start(f,key){form=f;opener=key;draw();focus('main')}
 function shut(){form=null;draw();focus(opener)}
 
-// The share's price over the last days as a line, its ends, and how much it moved. The price is a function of the clock, so nothing is stored.
-function trend(now,days){
-  const n=60,p=Array.from({length:n+1},(_,i)=>priceCents(now-(n-i)*days*day/n)),low=Math.min(...p),high=Math.max(...p),span=high-low||1
-  const line='M'+p.map((v,i)=>(i/n*100).toFixed(1)+' '+(52-(v-low)/span*48).toFixed(1)).join('L')
+// Prices as a line, with a filled foot when it is large.
+function curve(p,cls,h){
+  const low=Math.min(...p),span=Math.max(...p)-low||1,n=p.length-1
+  const line='M'+p.map((v,i)=>(i/n*100).toFixed(1)+' '+(h-4-(v-low)/span*(h-8)).toFixed(1)).join('L')
   const svg=document.createElementNS('http://www.w3.org/2000/svg','svg')
-  svg.setAttribute('class','ph-line');svg.setAttribute('viewBox','0 0 100 56');svg.setAttribute('preserveAspectRatio','none');svg.setAttribute('aria-hidden','true')
-  svg.innerHTML=`<path d="${line}L100 56L0 56z"/><path d="${line}"/>` // numbers only
-  const up=(p[n]/p[0]-1)*100
-  return {svg,low,high,up,text:(up<0?'−':'+')+Math.abs(up).toFixed(1).replace('.',',')+'% · '+(days===1?'24 h':days+' p')}
+  svg.setAttribute('class',cls);svg.setAttribute('viewBox','0 0 100 '+h);svg.setAttribute('preserveAspectRatio','none');svg.setAttribute('aria-hidden','true')
+  svg.innerHTML=`<path d="${line}L100 ${h}L0 ${h}z"/><path d="${line}"/>` // numbers only
+  return svg
 }
+const change=p=>p.at(-1)/p[0]-1
+const tint=part=>part<0?'bad':'good'
+const rateText=f=>String(+(f.rate*100).toFixed(2)).replace('.',',')+'% tunnis'
+const quote=id=>view.firms.find(m=>m.id===id)
+const thousands=k=>(k<0?'−':'')+count(Math.abs(k))
+const dayText=t=>new Date(t).toLocaleString('et-EE',{weekday:'short',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})
+const paper=(list,now,name)=>list.map(n=>el('div','ph-story',el('small','',(name?firmOf(n.id)?.name+' · ':'')+ago(n.at,now)),el('b','',n.title),n.line&&el('p','',n.line),chip(percent(n.move),tint(n.move))))
+const brief=f=>f.name.replace(/ AS$/,'')
+const badge=f=>avatar(f.name,sectorColor[f.sector])
 
-function shares(){
-  const s=view.share,now=net.now(),price=priceCents(now),t=trend(now,range),e=view.earn,since=s.qty>0?Math.min(lag,Math.max(0,now-s.at)):0
-  const sell=keyed(button('Müü',()=>start({kind:'trade',asset:share.id,side:'sell',amount:Math.min(10,s.qty)},'sell')),'sell');sell.disabled=!s.qty
-  const take=keyed(button('Võta välja',()=>ask({claim:true}),'','drop'),'claim');take.disabled=!s.due
-  return [card(row({lead:'drop',title:share.name,sub:share.motto,value:chip(share.id)}),figure('Aktsia hind',exact(price),null,chip(t.text,t.up<0?'bad':'good')),t.svg,
-      el('div','ph-ends',el('span','','madalaim '+exact(t.low)),el('span','','kõrgeim '+exact(t.high))),
-      segmented([[1,'24 h'],[3,'3 päeva'],[7,'7 päeva']].map(([id,text])=>({id,text})),range,v=>{range=v;draw()},{label:'Graafiku aeg'}),
-      actions(keyed(button('Osta',()=>start({kind:'trade',asset:share.id,side:'buy',amount:10},'buy'),'go'),'buy'),sell)),
-    card(figure('Sinu osalus',euro(Math.round(s.qty*price/100)),null,chip(count(s.qty)+' aktsiat')),limit('Aktsiaid inimese kohta',s.qty,most,{sub:'Juurde saad osta veel '+count(most-s.qty)+'.'})),
-    card(heading('Dividend',String(rate*100).replace('.',',')+'% tunnis'),figure('Kogunenud',exact(s.dueCents??s.due*100)),take,facts(['Raha läheb',goes()]),
-      limit('Koguneb kuni '+lag/3600e3+' h',Math.floor(since/3600e3),lag/3600e3,{fmt:h=>h+' h',sub:'Väljavõtmine ja iga tehing alustavad uuesti. Makstakse täiseurod, sendid jäävad alles.'}),
+function market(){
+  const now=net.now(),e=view.earn,mine=view.firms.filter(m=>m.qty>0),worth=mine.reduce((n,m)=>n+m.qty*m.cents,0),due=view.firms.reduce((n,m)=>n+m.dueCents,0)
+  const ready=view.firms.some(m=>m.due>0),take=keyed(button('Võta dividend välja',()=>ask({claim:true}),'','drop'),'claim');take.disabled=!ready
+  const line=m=>{
+    const f=firmOf(m.id),up=change(m.day),r=row({lead:badge(f),title:brief(f),sub:m.qty?count(m.qty)+' aktsiat · '+euro(Math.round(m.qty*m.cents/100)):sectors[f.sector],
+      value:el('span','ph-quote',curve(m.day,'ph-spark '+tint(up),28),el('span','',el('b','',exact(m.cents)),el('small','ph-'+tint(up),percent(up)))),fn:()=>show(m.id)})
+    return keyed(r,'f'+m.id)
+  }
+  return [card(figure('Sinu aktsiad',euro(Math.round(worth/100)),null,chip(mine.length+' / '+firms.length+' firmat')),
+      facts(['Dividend kogunenud',exact(due)],['Raha läheb',goes()]),take,
       e&&limit('Teenimise piir tunnis',Math.min(e.of,e.of-e.left),e.of,{fmt:euro,sub:'Ühine kogu mängus teenitud rahale, korraga kuni '+euro(e.each).replace(/\s/g,'\u00a0')+'. Mis üle läheb, jääb ootele.'})),
-    list(keyed(row({lead:'coin',title:'Krüptomündid',sub:'Mängijate tehtud mündid',value:count(view.coins.length),fn:()=>show('coins')}),'coins'))]
+    mine.length&&heading('Sinu firmad','24 h'),mine.length&&list(...mine.map(line)),
+    heading(mine.length?'Teised firmad':'Firmad','24 h'),list(...view.firms.filter(m=>!m.qty).map(line)),
+    view.news.length&&heading('Börsiuudised'),view.news.length&&card(...paper(view.news,now,true)),
+    list(keyed(row({lead:'coin',title:'Krüptomündid',sub:'Mängijate tehtud mündid',value:count(view.coins.length),fn:()=>show('coins')}),'coins'))].filter(Boolean)
+}
+function firm(id){
+  const f=firmOf(id),m=quote(id),now=net.now(),t=told.get(id),p=t?[...t.graph[range].slice(0,-1),m.cents]:m.day,up=change(p),low=Math.min(...p),high=Math.max(...p)
+  const since=m.qty>0?Math.min(lag,Math.max(0,now-m.at)/3600e3):0
+  const sell=keyed(button('Müü',()=>start({kind:'trade',asset:id,side:'sell',amount:Math.min(10,m.qty)},'sell')),'sell');sell.disabled=!m.qty
+  return [card(row({lead:badge(f),title:f.name,sub:f.motto,value:chip(id)}),figure('Aktsia hind',exact(m.cents),null,chip(percent(up)+' · '+(t&&range>1?range+' p':'24 h'),tint(up))),curve(p,'ph-line',56),
+      el('div','ph-ends',el('span','','madalaim '+exact(low)),el('span','','kõrgeim '+exact(high))),
+      segmented([[1,'24 h'],[7,'7 päeva'],[30,'30 päeva']].map(([id,text])=>({id,text})),range,v=>{range=v;draw()},{label:'Graafiku aeg'}),
+      actions(keyed(button('Osta',()=>start({kind:'trade',asset:id,side:'buy',amount:10},'buy'),'go'),'buy'),sell)),
+    card(figure('Sinu osalus',euro(Math.round(m.qty*m.cents/100)),null,chip(count(m.qty)+' aktsiat')),limit('Aktsiaid inimese kohta',m.qty,f.most,{sub:'Juurde saad osta veel '+count(f.most-m.qty)+'.'}),
+      f.rate>0?facts(['Dividend',rateText(f)],['Kogunenud',exact(m.dueCents)]):facts(['Dividend','ei maksa']),
+      f.rate>0&&limit('Dividend koguneb kuni '+lag+' h',Math.floor(since),lag,{fmt:h=>h+' h',sub:'Väljavõtmine ja iga tehing alustavad uuesti. Makstakse täiseurod, sendid jäävad alles.'})),
+    card(heading('Firmast'),note(f.about),facts(['Valdkond',sectors[f.sector]],['Hind liigub',{rahulik:'rahulikult',keskmine:'keskmiselt',heitlik:'heitlikult'}[f.temper]])),
+    card(heading('Tulemused','iga '+quarter/86400e3+' päeva järel'),facts(['Järgmised',dayText(m.next)],t&&['Oodatakse',(t.expect<0?'kahjumit ':'kasumit ')+grand(Math.abs(t.expect))]),
+      t?.results.length&&table(['Kvartal','Käive','Kasum','Oodati'],t.results.map(r=>[new Date(r.at).toLocaleDateString('et-EE',{day:'numeric',month:'numeric'}),thousands(r.revenue),thousands(r.profit),thousands(r.expect)])),t?.results.length&&note('Tuhandetes eurodes.')),
+    t&&(t.news.length?card(heading('Uudised'),...paper(t.news,now)):card(heading('Uudised'),note('Uudiseid veel pole.')))].filter(Boolean)
 }
 function coins(){
   const rows=view.coins.map(c=>{
@@ -86,30 +116,30 @@ function amountField(f,name,unit){
   return {box:i.box,set:n=>{f.amount=Math.max(0,n);i.input.value=f.amount;live()},add:k=>()=>whole(f.amount)+k}
 }
 function tradeSheet(f){
-  const isShare=f.asset===share.id,c=()=>view.coins.find(c=>c.sym===f.asset),have=isShare?view.share.qty:view.hold[f.asset]||0
+  const firm=firmOf(f.asset),isShare=!!firm,most=firm?.most,c=()=>view.coins.find(c=>c.sym===f.asset),have=isShare?quote(f.asset).qty:view.hold[f.asset]||0
   if(!isShare&&!c()||f.side==='sell'&&!have)return null
-  const buying=f.side==='buy',out=el('div','app-part');let at
+  const buying=f.side==='buy',out=el('div','app-part');let price=0
   const a=amountField(f,isShare?'Mitu aktsiat':buying?'Mitme euro eest':'Mitu münti',!isShare&&buying)
-  const max=()=>!buying?have:isShare?affordable(priceCents(at),money(),have):money()
+  const max=()=>!buying?have:isShare?affordable(price,money(),have,most):money()
   const go=keyed(button('',()=>{
     const n=whole(f.amount),o={asset:f.asset}
     if(buying)o.from=from()
-    if(isShare){o.n=n;o.at=at}else o[buying?'euros':'n']=n
+    if(isShare){o.n=n;o.cents=price}else o[buying?'euros':'n']=n
     ask({[f.side]:o});shut()
   },'go'),'main'),maxStep=['',max]
   const part=isShare||buying?[['+1',a.add(1)],['+10',a.add(10)],['+100',a.add(100)],maxStep]:[['Veerand',()=>Math.floor(have/4)],['Pool',()=>Math.floor(have/2)],['Kõik',()=>have]]
   const st=steps(a.set,...part)
   live=()=>{
-    at=net.now()
+    if(isShare)price=quote(f.asset).cents
     const n=whole(f.amount),parts=[];let stop='',text=''
     if(isShare){
-      const price=priceCents(at),t=trade(price,n)
+      const t=trade(price,n)
       parts.push(buying?limit('Aktsiaid inimese kohta',have,most,{plus:n,sub:'Juurde saad osta veel '+count(most-have)+'.'}):limit('Müüd oma aktsiatest',n,have),
         facts([count(n)+' × '+exact(price),exact(t.value)],['Tasu (0,5%, vähemalt €1)',exact(t.fee)],[buying?'Kokku':'Jääb',exact(Math.max(0,t.value+(buying?t.fee:-t.fee)))]),
         total(buying?from()==='bank'?'Läheb pangakontolt':'Läheb sularahast':'Tuleb '+goes(),euro(buying?t.cost:t.gain)))
       stop=!n?'Mitu aktsiat?':buying?have+n>most?'Kuni '+count(most)+' aktsiat inimese kohta.':short(t.cost):n>have?'Sul on '+count(have)+' aktsiat.':''
       text=(buying?'Osta ':'Müü ')+count(n)+' · '+euro(buying?t.cost:t.gain)
-      if(!stop)parts.push(note('Raha liigub täiseurodes. Hind kehtib '+quoteFor/1000+' s ja uueneb ise.'))
+      if(!stop)parts.push(note('Raha liigub täiseurodes. Hind uueneb ise. Vana hind kehtib '+quoteFor/1000+' s, järsu muutuse järel mitte.'))
     }else{
       const q=c(),k=buying?coinsFor(q.supply,n):n,sum=buying?k?buyCost(q.supply,k):0:sellPay(q.supply,Math.min(n,have),q.pool),dump=!buying&&f.asset===view.own&&n>=dumpAt
       parts.push(buying?facts(['Saad',count(k)+' '+q.sym],['Kogumis enne ostu',euro(q.pool)]):limit('Müüd oma müntidest',n,have),
@@ -126,13 +156,13 @@ function tradeSheet(f){
   }
   live()
   const q=c(),ways=[{id:'buy',text:'Ostan'},{id:'sell',text:'Müün'}].filter(o=>o.id==='buy'?!q?.dumped:have>0),sides=segmented(ways,f.side,v=>{f.side=v;f.amount=isShare?Math.min(10,v==='sell'?have:10):v==='sell'?have:20;draw()},{label:'Ost või müük'})
-  return sheet((ways.length<2?buying?'Osta · ':'Müü · ':'')+(isShare?share.name:q.name+' · '+q.sym),shut,...ways.length>1?[sides]:[],a.box,st,...buying?payer():receiver(),out,go)
+  return sheet((ways.length<2?buying?'Osta · ':'Müü · ':'')+(isShare?brief(firm):q.name+' · '+q.sym),shut,...ways.length>1?[sides]:[],a.box,st,...buying?payer():receiver(),out,go)
 }
 function makeSheet(f){
   const name=keyed(input({placeholder:'nt Tõuksimünt',maxLength:20,value:f.name}),'name'),sym=keyed(input({placeholder:'TÕUK',maxLength:5,value:f.sym}),'sym'),out=el('div','app-part')
   const go=keyed(button('Loo münt · '+euro(coin.make),()=>{ask({make:{name:f.name,sym:f.sym,from:from()}});shut()},'go'),'main')
   live=()=>{
-    const stop=!validName(f.name)?'Nimi: 3–20 tähte või numbrit.':!validSym(f.sym)?'Sümbol: 3–5 tähte.':f.sym===share.id||view.coins.some(c=>c.sym===f.sym)?'Sümbol '+f.sym+' on juba võetud.':short(coin.make)
+    const stop=!validName(f.name)?'Nimi: 3–20 tähte või numbrit.':!validSym(f.sym)?'Sümbol: 3–5 tähte.':firmOf(f.sym)||view.coins.some(c=>c.sym===f.sym)?'Sümbol '+f.sym+' on juba võetud.':short(coin.make)
     out.replaceChildren(facts(['Saad',count(coin.premine)+' münti']),total(from()==='bank'?'Läheb pangakontolt':'Läheb sularahast',euro(coin.make)),...stop?[note(stop,'bad')]:[]);go.disabled=!!stop
   }
   name.oninput=()=>{f.name=name.value;live()};sym.oninput=()=>{f.sym=sym.value.toUpperCase();live()};live()
@@ -155,10 +185,12 @@ function draw(){
   live=()=>{}
   const up=form&&{trade:tradeSheet,make:makeSheet,pump:pumpSheet}[form.kind](form)
   if(!up)form=null
-  redraw(box,...page==='coins'?coins():shares(),...up||[])
+  redraw(box,...page==='coins'?coins():firmOf(page)?firm(page):market(),...up||[])
 }
 function got(m){
   if(m.view)view=m.view
+  if(m.firm?.graph){told.set(m.firm.id,m.firm);const q=view&&quote(m.firm.id);if(q)q.cents=m.firm.graph[1].at(-1)}
+  if(m.prices&&view)for(const f of view.firms)if(m.prices[f.id])f.cents=f.day[f.day.length-1]=m.prices[f.id]
   if(m.coins&&view)view={...view,coins:[...m.coins,...view.coins.filter(c=>view.hold[c.sym]&&!m.coins.some(n=>n.sym===c.sym))]}
   if(m.error)toast(m.error)
   else if(m.text)toast(m.text)
@@ -167,10 +199,11 @@ function got(m){
 }
 onSetup(()=>{
   ({box}=mount('bourse','Börs'))
-  phoneApp.addApp('bourse',{title:'Börs',page:()=>page==='coins'?'Krüptomündid':'',el:box,show:on=>{if(on){draw();ask({view:true})}else{page='share';form=null}},
-    back(){if(form){shut();return true}if(page==='coins'){show('share','coins');return true}return false}})
+  phoneApp.addApp('bourse',{title:'Börs',page:()=>page==='coins'?'Krüptomündid':firmOf(page)?brief(firmOf(page)):'',el:box,show:on=>{if(on){draw();ask({view:true})}else{page='market';form=null}},
+    back(){if(form){shut();return true}if(page==='market')return false;const was=page;show('market',was==='coins'?was:'f'+was);box.querySelector('[data-key="'+(was==='coins'?was:'f'+was)+'"]')?.scrollIntoView({block:'center'});return true}})
   net.onInvest=got
-  setInterval(()=>{if(open()&&view&&form)live()},5000) // a price is good for half a minute
-  // The price moves by the minute; the dividend, the limits and the coins come from the server.
-  setInterval(()=>{if(open()&&!form)ask({view:true})},20000)
+  setInterval(()=>{if(open()&&view&&form)ask({prices:true})},8000) // the sheet's price stays the server's
+  // The market, the dividends, the limits and the coins; on a firm's page in turn with its graph and news.
+  let turn=0
+  setInterval(()=>{if(open()&&!form)ask(firmOf(page)&&turn++%2?{firm:page}:{view:true})},15000)
 })

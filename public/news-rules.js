@@ -22,7 +22,7 @@ const cut=(s,n)=>{const c=[...String(s).replace(/\s+/g,' ').trim()];return c.len
 // The section shown above a story.
 export const sections={rob:'Krimi',ko:'Krimi',thief:'Krimi',escape:'Krimi',diamond:'Krimi',math:'Mõistus',vote:'Poliitika',bill:'Poliitika',
   sea:'Meri',build:'Kodu',rich:'Raha',debt:'Raha',tv:'Teler',alarm:'Linn',kilekott:'Linn',world:'Linn',
-  sead:'Maa',rebane:'Maa',vargus:'Krimi',peletus:'Maa',talgud:'Maa',poria:'Maa',climate:'Ilm'}
+  sead:'Maa',rebane:'Maa',vargus:'Krimi',bourse:'Börs',peletus:'Maa',talgud:'Maa',poria:'Maa',climate:'Ilm'}
 const euros=n=>n.toLocaleString('et-EE').replace(/\s/g,' ')+' €'
 
 // The stories. o: what the server saw (names already cleaned), n: which time this player did it in the window.
@@ -169,6 +169,11 @@ export const stories={
       o=>['Ime maal: PÕRIA taotlus läks läbi, rõõmus on '+o.by,'Taotlusel küsiti lehma välisreiside kohta. Vastus oli ilmselt õige.']
     ],
     again:[(o,n)=>['PÕRIA maksis jälle: '+o.by+' sai toetust '+n+'. korda','Teised talunikud uurivad, kuidas lehma välismaale saata.']]
+  },
+  // B2035: the Börs (server/market.mjs), whose stories and price moves come ready.
+  bourse:{who:[],anon:true,
+    fresh:[o=>[String(o.headline||'Börs'),String(o.text||'Maaklerid vaatavad numbreid.')]],
+    again:[o=>[String(o.headline||'Börs'),String(o.text||'Maaklerid vaatavad numbreid.')]]
   },
   rich:{who:['by'],
     fresh:[o=>['Linna rikkaim on nüüd '+o.by,banks.kalev+' pakkus kohe kuldset pangakaarti ja tasuta kringlit. Kringel oli eile tehtud.']],

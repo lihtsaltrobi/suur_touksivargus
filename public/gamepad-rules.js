@@ -59,16 +59,17 @@ export const hold={first:.4,every:.13}
 export const steps=t=>t<0?0:t<hold.first?1:2+Math.floor((t-hold.first)/hold.every)
 const ways={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]}
 // The choice to go to from the focused one: boxes are {x,y,w,h} on the screen, from the focused box or null (then the
-// first). A box counts as that way when all of it lies past the focused box's edge; the nearest wins, its middle's
+// first). A box counts as that way when it lies past the focused box's edge (B2035: up to a quarter of the lower or narrower
+// of the two may overlap, as the rows of a list do on the phone tilted in the hand); the nearest wins, its middle's
 // distance plus three times the gap beside (0 when they overlap across), so a list goes to the next line and a grid
 // keeps to its row or column. With none that way, up and down go round to the far end (the furthest the other way,
 // nearest in line); left and right stay (-1).
 export function nearest(from,boxes,dir){
   if(!boxes.length)return -1
   if(!from)return 0
-  const [ux,uy]=ways[dir],mid=b=>[b.x+b.w/2,b.y+b.h/2],[fx,fy]=mid(from),e=2
-  const ahead=b=>ux>0?b.x>=from.x+from.w-e:ux<0?b.x+b.w<=from.x+e:uy>0?b.y>=from.y+from.h-e:b.y+b.h<=from.y+e
-  const behind=b=>ux>0?b.x+b.w<=from.x+e:ux<0?b.x>=from.x+from.w-e:uy>0?b.y+b.h<=from.y+e:b.y>=from.y+from.h-e
+  const [ux,uy]=ways[dir],mid=b=>[b.x+b.w/2,b.y+b.h/2],[fx,fy]=mid(from),slack=b=>Math.max(2,Math.min(ux?b.w:b.h,ux?from.w:from.h)/4)
+  const ahead=b=>{const e=slack(b);return ux>0?b.x>=from.x+from.w-e:ux<0?b.x+b.w<=from.x+e:uy>0?b.y>=from.y+from.h-e:b.y+b.h<=from.y+e}
+  const behind=b=>{const e=slack(b);return ux>0?b.x+b.w<=from.x+e:ux<0?b.x>=from.x+from.w-e:uy>0?b.y+b.h<=from.y+e:b.y>=from.y+from.h-e}
   const measure=b=>{
     const [cx,cy]=mid(b)
     return {along:(cx-fx)*ux+(cy-fy)*uy,off:uy?Math.abs(cx-fx):Math.abs(cy-fy),

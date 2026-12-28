@@ -481,7 +481,7 @@ if(crews){
 }
 const districtMap=JSON.stringify(outlines(names=>names[1]==='Tallinn'&&!!districtBy(names)&&!names[3]).reduce((o,[names,ring])=>{(o[districtBy(names)]??=[]).push(ring);return o},{}))
 const reps=repStore(process.env.GRAFFITI_DB) // B1590: street rep from Pudeli-Enn's handovers, per identity
-// B1569: the Börs, the share and the players' coins; a running pump's crypto bros buy every half minute.
+// B1569: the Börs, the firms' shares and the players' coins; a running pump's crypto bros buy every half minute.
 const bourse=investStore(money)
 setInterval(()=>{if(bourse.tick(Date.now()).length)all({invest:{coins:bourse.coinList()}})},30000).unref()
 const garage=jasperStore(process.env.GRAFFITI_DB,money) // B1571: Jasper's list per identity
@@ -502,7 +502,12 @@ const pals=friendStore(process.env.GRAFFITI_DB,{office:p=>elect.office(p),earn:(
 pals.prune(Date.now());setInterval(()=>pals.prune(Date.now()),3600000).unref()
 // B1520: Tõuksi Tõde, the phone's news; the handlers report what they judged, everyone gets each new item.
 const desk=newsDesk(process.env.GRAFFITI_DB)
-function news(kind,o){const r=desk.report(kind,o,Date.now());if(r)all({news:r})}
+function news(kind,o){
+  const r=desk.report(kind,o,Date.now());if(!r)return
+  all({news:r})
+  const e=bourse.market.event(kind,o,Date.now());if(e)news('bourse',e) // B2035: what the paper tells moves the Börs
+}
+setInterval(()=>{for(const e of bourse.market.tick(Date.now()))news('bourse',e)},30000).unref() // B2035: the firms' prices and their news
 setInterval(()=>{const r=desk.tick(Date.now());if(r)all({news:r})},30000).unref()
 // B1525: the Hädaolukorra Hüüdja's city-wide alert and siren for something wild the handlers judged themselves;
 // it goes to everyone and makes a story in the paper too.

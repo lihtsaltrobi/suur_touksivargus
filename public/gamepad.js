@@ -43,8 +43,8 @@ function top(){
   return list.find(d=>d.contains(document.activeElement))||list.at(-1)||null
 }
 const focusable='button,a[href],input:not([type=hidden]),select,textarea,summary,[tabindex]:not([tabindex="-1"])'
-// The choices of a window, the × and the phone's back arrow left out (○ is both), unless nothing else is there.
-const shut='.close,[aria-label^="Sulge"],#phoneBack'
+// The choices of a window, the ×, the phone's back arrow and its home bar left out (○ is all three), unless nothing else is there.
+const shut='.close,[aria-label^="Sulge"],#phoneBack,#phoneHome'
 function choices(d){
   const all=[...d.querySelectorAll(focusable)].filter(e=>!e.disabled&&e.getClientRects().length&&!e.closest('[hidden],[inert]')&&getComputedStyle(e).visibility!=='hidden')
   const real=all.filter(e=>!e.matches(shut))
@@ -80,6 +80,12 @@ function back(){
 }
 const way={dir:null,t:0} // the direction held in a menu and for how long
 let shown=null // the window on top when the pad last looked
+// B2035: the right stick scrolls what is read: the part round the focus that scrolls, or the window's first that does.
+function scroller(d){
+  const can=e=>e.scrollHeight>e.clientHeight+2&&/auto|scroll/.test(getComputedStyle(e).overflowY)
+  for(let e=d.contains(document.activeElement)?document.activeElement:null;e;e=e===d?null:e.parentElement)if(can(e))return e
+  return [...d.querySelectorAll('.app,main,section,div,ol,ul')].find(e=>e.getClientRects().length&&can(e))
+}
 function menu(g,down,dt){
   // A window that came up while the pad is in use (its last press was the pad's) starts on its first choice.
   const d=top()
@@ -148,6 +154,7 @@ onFrame(165,dt=>{
       const s=stick(rx||0,ry||0,zone);w.map.push(s.side,-s.forward,value(B.r2)-value(B.l2),dt)
       if(edge(B.triangle))w.map.mark(false);if(edge(B.r1))w.map.mark(true)
     }
+    else{const s=stick(rx||0,ry||0,zone),d=s.forward&&top();if(d)scroller(d)?.scrollBy(0,-s.forward*900*dt)}
     for(const i of [B.cross,B.square,B.circle])if(edge(i))menuPress(i)==='take'?take():back()
   }else{way.dir=null;shown=null}
   // B1967: asked something in the world: up and down mark an answer, ✕ or □ takes it, ○ is a no; the sticks walk and look.
