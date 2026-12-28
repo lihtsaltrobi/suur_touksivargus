@@ -22,7 +22,8 @@ import {quadsOf,heat,density,shelterShare,panel,formats as posterFormats} from '
 import {paper,brief,lettered} from './paper.js'
 import {hanger} from './hung.js'
 import {late} from './build-steps.js'
-import {anyNear,nearer} from './shapes.js'
+import {nearer} from './shapes.js'
+import {inTheWay,onTrack} from './track-way.js' // B2139
 import {waysBy} from './squares-rules.js'
 
 export const adClock={value:0}
@@ -98,10 +99,10 @@ export function* sites(t,clearVerge,distance){
   const screens=(x,z)=>t.cash?.list.some(q=>Math.hypot(q.x+4*Math.sin(q.a)-x,q.z+4*Math.cos(q.a)-z)<3.5)
   const free=(x,z)=>clearVerge(t,x,z)&&!screens(x,z)&&!t.things?.some(q=>Math.hypot(q.x-x,q.z-z)<3)&&
     !(t.posts||[]).some(([u,v])=>Math.hypot(u-x,v-z)<2)&&!t.stops.some(([u,v])=>Math.hypot(u-x,v-z)<9)&&
-    !anyNear(t.rails,x,z,5)
+    !inTheWay(t,x,z,1)
   // B1550: the whole face clear of every carriageway, also of a street of the next tile and where a bend or a
   // crossing street comes between the ends.
-  const clear=(x,z)=>!waysBy(streets,x,z).some(w=>nearer(w.line,x,z,reach(w.width)))
+  const clear=(x,z)=>!waysBy(streets,x,z).some(w=>nearer(w.line,x,z,reach(w.width)))&&!onTrack(t,x,z,.5)
   // One board where a street passes: the side from the square, the other side if that one is taken by something.
   function place(cx,cz,dx,dz,width,busy){
     const f=busy?formats.big:formats.small,off=width/2+(width>=6?2:0)+f.gap,[i,j]=squareOf(cx,cz),first=hash(i+7,j-3)<.5?1:-1

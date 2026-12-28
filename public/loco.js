@@ -4,12 +4,11 @@
 // part is solid, so it can be climbed by the cab steps and stood on.
 import {group,box,cyl,sign} from './art.js'
 import {owns} from './venues.js'
+import {mapped,stub} from './loco-stub.js'
+export {stub}
 
-// The stub in game metres (rails.json.gz), northeast end first.
-const mapped=[[74.73,-83.71],[64.53,-76.8],[54.67,-70.01]],ends=[mapped[0],mapped[2]]
+const ends=[mapped[0],mapped[2]]
 const dx=ends[1][0]-ends[0][0],dz=ends[1][1]-ends[0][1],len=Math.hypot(dx,dz)
-// The stub itself is drawn on the plinth here, not on the road beside it (road-art.js).
-export const stub=line=>line.every(([x,z])=>mapped.some(e=>Math.hypot(x-e[0],z-e[1])<1))
 // Local x runs along the track to the smokebox, local z across it (-z faces Toompuiestee).
 // The mapped stub lies half on the service road's carriageway, so the plinth stands 3 m further northwest, on the grass.
 const a=Math.atan2(-dz/len,dx/len),shift=3

@@ -37,19 +37,20 @@ export function stopSpot(t,[sx,sz]){
 const deep=.3 // metres in a house before a thing that stood there must move
 const housed=(t,x,z,r=0)=>t.solids.some(b=>b.line&&inside(b,x,z,r)&&(r||distance(b.line,x,z)>deep))
 // The pole, and the back and the middle of the shelter (buses.js), all clear of the houses.
-const pole=[[0,.2]],glass=[[0,-1.82],[-1.55,-1.82],[1.55,-1.82],[0,-1.1]]
-const clear=(t,q,points,r)=>points.every(([u,v])=>{const p=toWorld(q.x,q.z,q.a,u,v);return !housed(t,p.x,p.z,r)})
+export const pole=[[0,.2]],glass=[[0,-1.82],[-1.55,-1.82],[1.55,-1.82],[0,-1.1]]
+const clear=(t,q,points,r,barred)=>points.every(([u,v])=>{const p=toWorld(q.x,q.z,q.a,u,v);return !housed(t,p.x,p.z,r)&&!barred?.(p.x,p.z)})
 // The spot out of the houses: as it is, else nearer the kerb or some metres along it, else with no shelter, else null.
-export function clearStop(t,q,shelter){
+// barred(x, z): where nothing may stand besides (B2139: a track, track-way.js).
+export function clearStop(t,q,shelter,barred=null){
   const all=shelter?[...pole,...glass]:pole
-  if(clear(t,q,all))return {...q,shelter}
+  if(clear(t,q,all,0,barred))return {...q,shelter}
   const {dir}=q
   if(dir)for(const points of shelter?[all,pole]:[pole])for(const on of [0,3,-3,6,-6,9,-9,12,-12]){
     const out=dir.width/2+1.3,p={...q,x:dir.px+dir.dx*on+q.nx*out,z:dir.pz+dir.dz*on+q.nz*out}
-    if(!clear(t,p,points,.3)||t.ways.some(w=>w.width>=4&&distance(w.line,p.x,p.z,w.width/2+1)<w.width/2+.5))continue
+    if(!clear(t,p,points,.3,barred)||t.ways.some(w=>w.width>=4&&distance(w.line,p.x,p.z,w.width/2+1)<w.width/2+.5))continue
     return {...p,shelter:shelter&&points===all}
   }
-  return clear(t,q,pole)?{...q,shelter:false}:null
+  return clear(t,q,pole,0,barred)?{...q,shelter:false}:null
 }
 // Whether a mapped block is the shelter of one of the tile's stops.
 const spots=new WeakMap(),SHED=40 // m²

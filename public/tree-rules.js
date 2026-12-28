@@ -170,8 +170,8 @@ export function isFill(x,z){
 // ---- Clearance (metres from the edge of a way or wall to the trunk). Roads, pavements, paths and the ground in front
 // of a house stay clear. A mapped street tree on the carriageway's pavement moves out to its row just past the
 // pavement (`ROW` past its edge); one within `REACH` of the pavement is a street tree.
-export const CLEAR={mapped:{path:.6,house:1.6,rail:2.6},grown:{road:3.5,path:1.5,house:3,rail:4,street:7},
-  bush:{road:2,path:.8,house:1.5}}
+export const CLEAR={mapped:{path:.6,house:1.6,rail:2.8},grown:{road:3.5,path:1.5,house:3,rail:2.8,street:7},
+  bush:{road:2,path:.8,house:1.5,rail:1.4}}
 export const ROW=.9,REACH=4
 // A tree is on the shore when open water lies at one of these offsets (metres) from it.
 export const SHORE=[[10,0],[-10,0],[0,10],[0,-10],[7,7],[-7,-7],[7,-7],[-7,7]]

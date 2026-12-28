@@ -8,6 +8,7 @@ import {mailbox} from './task-art.js'
 import {group,box,cyl,sign,bake,dispose} from './art.js'
 import {jobs,byId,posts,tiers,fresh,revive,buy,next,wait,rested,done,waitText,payText,perkText,perkLine,effect,begin,step,status,target,ring,count,eur} from './work-rules.js'
 import {inside,distance as lineDistance} from './city.js'
+import {onTrack} from './track-way.js' // B2139
 import {hall,shopWindows} from './market-front.js'
 import {terrain} from './streets.js'
 import {toast,mapMarks} from './hud.js'
@@ -84,7 +85,7 @@ function post(id){
 }
 function clearApproach(q){
   const {x,z}=q,t=town.current(x,z)
-  return t?.built&&ok(x,z)&&!t.rails.some(line=>lineDistance(line,x,z)<2)&&
+  return t?.built&&ok(x,z)&&!onTrack(t,x,z,.3)&&
     !t.ways.some(way=>lineDistance(way.line,x,z)<way.width/2+.5)
 }
 function washSpot(q){

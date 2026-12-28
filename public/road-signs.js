@@ -13,6 +13,7 @@ import {builtUp} from './speeding-rules.js'
 import {warnings} from './speed-checks-rules.js' // B1695
 import {town,testApi} from './game.js'
 import {late} from './build-steps.js'
+import {inTheWay} from './track-way.js' // B2139
 
 const CELL=128,COLS=8,ROWS=4
 // The picture's cells: the faces by kind, the limits, then the grey backs by shape.
@@ -84,8 +85,7 @@ export function* signPoles(t,junction,crossing,nodes,covered,inside,near=blocksA
   wanted.push(...parkSpots(ways))
   yield
   const free=(x,z,way)=>own(x,z)&&!covered(x,z,way,-.3)&&!t.solids?.some(b=>inside(b,x,z,.4))&&
-    !t.things?.some(q=>Math.hypot(q.x-x,q.z-z)<1.2)&&!(t.stops||[]).some(s=>Math.hypot(s[0]-x,s[1]-z)<6)&&
-    !(t.rails||[]).some(l=>l.some(([u,v])=>Math.abs(u-x)<3&&Math.abs(v-z)<3))
+    !t.things?.some(q=>Math.hypot(q.x-x,q.z-z)<1.2)&&!(t.stops||[]).some(s=>Math.hypot(s[0]-x,s[1]-z)<6)&&!inTheWay(t,x,z,.5)
   return poles(yield* settling(wanted,free),crossing)
 }
 // Its geometry goes with the tile; the picture and material are shared by every tile.

@@ -408,24 +408,25 @@ function* market(t){
   }
 }
 
-// Kopli tram stop: two island platforms with glass shelters either side of the line.
+// Kopli tram stop: two island platforms with glass shelters either side of the line. B2139: the shelters and the posts
+// stand on the far half of the platforms, clear of the trams' roofs, whose tracks are not quite square to them.
 function* tramStop(t){
   const g=anchor(t,'tram',0,0);if(!g)return
   for(const s of [-1,1]){
     if(late())yield
-    box(g,0xb9b6ae,0,.05,s*4.5,40,.3,2.8)
+    box(g,0xb9b6ae,0,.05,s*5.1,40,.3,4)
     box(g,0xffbd22,0,.21,s*3.25,40,.02,.15)
-    const f=group(g,-4,0,s*5.4,s>0?0:Math.PI)
+    const f=group(g,-4,0,s*6.3,s>0?0:Math.PI)
     for(const x of [-3,3])for(const z of [-.7,.7])box(f,steel,x,1.3,z,.12,2.6,.12)
-    box(f,0x2c3440,0,2.66,0,6.6,.14,1.9);cover(t,'tram',-4,s*5.4,6.6,1.9,g.position.y+2.73)
+    box(f,0x2c3440,0,2.66,0,6.6,.14,1.9);cover(t,'tram',-4,s*6.3,6.6,1.9,g.position.y+2.73)
     box(f,0xa6c7d6,0,1.45,.68,6,2.1,.05).userData.glass=true // B1245
     box(f,wood,0,.5,.45,5,.1,.45)
     sign(f,'Balti jaam',0,2.86,-.96,3.6,.5,'#163c78','#ffffff').rotation.y=Math.PI
-    cyl(g,steel,9,1.6,s*5.2,.12,3.2,.12)
-    box(g,0x163c78,9,3,s*5.2,.6,.6,.06)
+    cyl(g,steel,9,1.6,s*5.85,.12,3.2,.12)
+    box(g,0x163c78,9,3,s*5.85,.6,.6,.06)
   }
   if(late())yield
-  sign(g,'TRAMM 1 · 2',9,3.65,-5.2,1.7,.45,'#163c78','#ffffff').rotation.y=Math.PI
+  sign(g,'TRAMM 1 · 2',9,3.65,-5.85,1.7,.45,'#163c78','#ffffff').rotation.y=Math.PI
 }
 
 // The way into Telliskivi creative city: a painted sign on Reisijate.

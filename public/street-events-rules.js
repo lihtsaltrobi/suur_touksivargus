@@ -73,7 +73,7 @@ const byFixed=(x,z)=>fixed.some(q=>Math.abs(q.x-x)<clearOf&&Math.abs(q.z-z)<clea
 // not on a bridge, in a passage, on a ferry or a cycle path; a wide one (≥ 7 m) is a 'street', a narrower one ≥ 4 m
 // a 'side' street. x,z on the middle line, a its direction, w its width. Only points well inside the cell.
 export const step=35
-// rails: the tile's railway lines ([[x,z],…]); a spot whose pavement lies within `railGap` m of one is left out, so
+// rails: the tile's railway and tram lines ([[x,z],…]); a spot whose pavement lies within `railGap` m of one is left out, so
 // nobody carries a sofa onto the tracks.
 export const railGap=10
 function toLine(line,x,z){

@@ -12,6 +12,7 @@ import {bridgePieces} from './markings-rules.js'
 import {distance} from './shapes.js'
 import {ribbonOf,stations} from './deck-ribbon.js'
 import {strips} from './bridge-strip.js'
+import {onTrack} from './track-way.js' // B2139
 import {late,finish} from './build-steps.js'
 
 export const waterBridges=(t,fitted)=>finish(bridging(t,fitted))
@@ -42,7 +43,7 @@ export function* bridging(t,fitted){
     if(late())yield
     // A pillar under the middle, from the slab down into the ground, never on a road or track.
     const under=t.ways.filter(o=>o!==w&&!o.bridge&&o.width>=2)
-    const blocked=(x,z)=>under.some(o=>distance(o.line,x,z,o.width/2+1.2)<o.width/2+1.2)||(t.rails||[]).some(l=>distance(l,x,z,2.6)<2.6)
+    const blocked=(x,z)=>under.some(o=>distance(o.line,x,z,o.width/2+1.2)<o.width/2+1.2)||onTrack(t,x,z,.8)
     for(const p of bridgePieces(w.line,(x,z)=>deck(t,x,z,w),ground,blocked))if(p.pillar&&here(p.x,p.z)){
       const e=at.find(q=>q)?.sides[0].e||w.width/2
       mesh.box(p.x,p.y-p.gap-.3,p.z,Math.sin(p.a),Math.cos(p.a),Math.min(2.4,e*.6),p.gap-.2,1.2,'pier',{top:false})

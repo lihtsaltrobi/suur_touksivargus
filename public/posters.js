@@ -10,6 +10,7 @@ import {tagsOf,heat,density,scribbled,assign,lampSpots,shelterSpots,wallSteps,ba
 import {cellUv,bannerUv,paintPosters,postersPainting} from './posters-art.js'
 import {post} from './props-rules.js'
 import {main} from './ads.js'
+import {onTrack} from './track-way.js' // B2139
 import {waterbed} from './sea.js'
 import {paper,brief,lettered} from './paper.js'
 import {hanger} from './hung.js'
@@ -48,7 +49,7 @@ export function* posters(t,distance,inside,now=Date.now()){
   yield
   const spots=[...lampSpots(t,Math.min(.95,.6*h*d)),...shelterSpots(t,shelterShare(h,d))]
   yield
-  for(const s of yield* wallSteps(t,inside,distance,[],Math.round(7*h*d)))spots.push({...s,y:t.height(s.x+s.nx*.6,s.z+s.nz*.6)})
+  for(const s of yield* wallSteps(t,inside,distance,[],Math.round(7*h*d)))if(!onTrack(t,s.x,s.z,.3))spots.push({...s,y:t.height(s.x+s.nx*.6,s.z+s.nz*.6)})
   yield
   const placed=assign(spots,tagsAt,scribbled(h))
   // Near the vote, one banner across a main street. Its poles may stand on a pavement (clearings.js clearVerge keeps

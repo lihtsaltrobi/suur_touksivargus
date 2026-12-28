@@ -33,7 +33,7 @@ function spotsOf(i,j){
   if(!t?.built)return null
   const had=spotCache.get(t)
   if(had)return had
-  const s=R.spotsIn(i,j,t.ways,t.rails);spotCache.set(t,s);return s
+  const s=R.spotsIn(i,j,t.ways,[...t.rails,...t.trams||[],...t.driven?.trams||[]]);spotCache.set(t,s);return s
 }
 
 // ---- The look of each role.

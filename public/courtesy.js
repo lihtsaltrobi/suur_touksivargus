@@ -1,3 +1,4 @@
+import {onTrack} from './track-way.js' // B2139
 // One trip, measured in game metres. Ignore position changes outside drive().
 export function carefulTrip(){
   let metres=0,clean=true
@@ -21,5 +22,5 @@ export function parkedAside(p,town,distance){
   if(u>11&&u<14&&Math.abs(v)>3&&Math.abs(v)<17)return true
   return tile.ways.some(w=>w.width>=4&&distance(w.line,p.x,p.z)<w.width/2+4)&&
     !tile.ways.some(w=>distance(w.line,p.x,p.z)<w.width/2+.5)&&
-    !tile.rails.some(line=>distance(line,p.x,p.z)<2)
+    !onTrack(tile,p.x,p.z,.3)
 }

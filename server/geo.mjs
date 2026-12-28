@@ -25,6 +25,7 @@ import {platformTiles} from './platforms.mjs'
 import {smoothTiles} from './road-smooth.mjs'
 import {bridgeLevels} from './bridge-levels.mjs'
 import {farStreets,latest} from './far-streets.mjs'
+import {newRuns,offTracks} from './driven-lines.mjs' // B2139
 import {fuelYards} from './fuel-yards.mjs'
 import {atms,atmsAt} from './atms.mjs' // B1909
 import {banks,atmName} from '../public/bank-rules.js'
@@ -255,6 +256,21 @@ const skiBus=JSON.parse(readFileSync(new URL('./ski-bus.json',import.meta.url)))
 network.routes.push(...skiBus.routes);network.stops.push(...skiBus.stops)
 const trams=new Map(),platforms=new Map()
 for(const flat of network.tracks)bucket(trams,unpack(flat))
+// B2139: the lines the timetable's trams and trains drive, for the places where they leave the mapped tracks (the city's own
+// shapes run up to some metres beside them), and the tracks just past a tile's edge, where the lights of its junctions may stand:
+// what stands by the street keeps off these too (public/track-way.js).
+const RIM=30
+const driving={trams:new Map(),rails:new Map()}
+for(const [k,own] of [['trams',m=>m===4],['rails',m=>m===16||m===32]])for(const line of newRuns(network.routes.filter(r=>own(r[0])).map(r=>unpack(r[3]))))bucket(driving[k],line,300,RIM)
+export const tramsAt=(i,j)=>trams.get(i+','+j)||[]
+export const drivenAt=latest(600,async(i,j)=>{
+  const out={},near=(l,r=150+RIM)=>l.some(([x,z],n)=>n&&Math.min(x,l[n-1][0])<i*300+r&&Math.max(x,l[n-1][0])>i*300-r&&Math.min(z,l[n-1][1])<j*300+r&&Math.max(z,l[n-1][1])>j*300-r)
+  for(const [k,at] of [['trams',tramsAt],['rails',tracksAt]]){
+    const own=at(i,j),past=new Set();for(let u=-1;u<=1;u++)for(let v=-1;v<=1;v++)for(const l of at(i+u,j+v))if(!own.includes(l)&&near(l))past.add(l)
+    const lines=[...past,...offTracks(driving[k].get(i+','+j)||[],[...own,...past])];if(lines.length)out[k]=lines
+  }
+  return out.trams||out.rails?out:null
+})
 for(const stop of network.stops){
   const key=Math.round(stop[0]/300)+','+Math.round(stop[1]/300)
   if(!platforms.has(key))platforms.set(key,[])
@@ -682,6 +698,7 @@ export async function data(type,i,j){
     if(depotTiles.has(i+','+j))tile.depots=depotTiles.get(i+','+j) // B1790
     tile.ways.push(...drives)
     tile.trams=trams.get(i+','+j)||[]
+    const driven=await drivenAt(i,j);if(driven)tile.driven=driven // B2139
     tile.stops=vabaduseStops(i,j,platforms.get(i+','+j)||[])
     return tile
   }

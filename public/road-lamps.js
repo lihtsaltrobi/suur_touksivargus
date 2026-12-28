@@ -15,7 +15,8 @@ import {waterbed} from './sea.js'
 import {covered} from './balta.js'
 import {kept} from './clearings.js'
 import {place,shaft,modelled} from './street-model.js' // B1825
-import {anyAt,anyNear,frameOf,nearer} from './shapes.js'
+import {anyAt,frameOf,nearer} from './shapes.js'
+import {inTheWay} from './track-way.js' // B2139
 import {late} from './build-steps.js'
 
 // B1716: a post whose spot is taken moves to the nearest free one (lampTries) instead of being left out, and the named
@@ -43,7 +44,6 @@ export function parkLamp(g){
 export function* roadLamps(t,inside,distance){
   const own=(x,z)=>Math.round(x/300)*300===t.x&&Math.round(z/300)*300===t.z
   const grades=t.grid&&t.grades?.length?t.grades:null
-  const tracks=[...t.rails,...t.trams||[]]
   t.lamps??=[]
   for(const way of t.ways){
     if(way.width<5)continue
@@ -63,7 +63,7 @@ export function* roadLamps(t,inside,distance){
         const gap=w.width/2+(w.width>=6?2.2:.7),d=distance(w.line,x,z,gap)
         if(d<gap&&!(tight&&w.width<3&&d>(w.bike?w.width/2+.15:.75)&&beside(w,x,z,a)))return false
       }
-      return !(anyAt(walls,x,z,.6)||anyNear(tracks,x,z,3)||grades&&underDeck(grades,x,z,1.5)
+      return !(anyAt(walls,x,z,.6)||inTheWay(t,x,z,1.2)||grades&&underDeck(grades,x,z,1.5)
         ||t.lamps.some(l=>Math.hypot(l[0]-x,l[2]-z)<apart)||t.things?.some(q=>Math.hypot(q.x-x,q.z-z)<2.5)||t.rides.some(v=>Math.hypot(v.x-x,v.z-z)<1.5)||waterbed(t,x,z)||covered(x,z,1)||kept(t,x,z))
     }
     const beside=(w,x,z,a)=>{const u=Math.cos(a)*3,v=-Math.sin(a)*3;return distance(w.line,x+u,z+v,2)<2&&distance(w.line,x-u,z-v,2)<2}
@@ -111,7 +111,7 @@ export function* roadLamps(t,inside,distance){
           const d=due.along+on,l=d>2&&d<long-2?lampAt(way,d,side,.55):null
           if(!l||!own(l.x,l.z)||Math.hypot(l.x,l.z)<31)continue
           const {x,z}=l
-          if(near.some(w=>{return nearer(w.line,x,z,w.width/2+(w.width>=5?1.2:.4))})||anyAt(walls,x,z,.5)||anyNear(tracks,x,z,3)
+          if(near.some(w=>{return nearer(w.line,x,z,w.width/2+(w.width>=5?1.2:.4))})||anyAt(walls,x,z,.5)||inTheWay(t,x,z,1.2)
             ||grades&&underDeck(grades,x,z,1.5)||t.lamps.some(q=>Math.hypot(q[0]-x,q[2]-z)<apartPark)||t.things?.some(q=>Math.hypot(q.x-x,q.z-z)<1.2)||t.rides.some(v=>Math.hypot(v.x-x,v.z-z)<1.5)
             ||waterbed(t,x,z)||covered(x,z,1)||kept(t,x,z))continue
           spot=l;break

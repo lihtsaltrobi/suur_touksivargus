@@ -8,6 +8,7 @@ import {useAt} from './parked-hours-rules.js'
 import {settle} from './parked-hours.js'
 import {covers as onLandmark} from './landmark-rules.js'
 import {kept} from './clearings.js'
+import {onTrack} from './track-way.js' // B2139
 import {onYard} from './fuel-yard-rules.js'
 import {covered} from './balta.js'
 import {waterbed} from './sea.js'
@@ -58,7 +59,7 @@ export function* carParks(t){
     for(const q of ps){
       if(late())yield
       const before=prev;prev=null
-      if(onYard(t.yards,q.x,q.z)||kept(t,q.x,q.z)||built(q.x,q.z)||covered(q.x,q.z,2)||waterbed(t,q.x,q.z))continue
+      if(onYard(t.yards,q.x,q.z)||kept(t,q.x,q.z)||built(q.x,q.z)||covered(q.x,q.z,2)||waterbed(t,q.x,q.z)||[-2.2,0,2.2].some(k=>onTrack(t,q.x+r.nose[0]*k,q.z+r.nose[1]*k,1.2)))continue
       any=true;clear.push([q.x,q.z,2.2])
       // B1287: not the same body and paint as the car in the bay before. B1538: the car of the place as it was
       // before its row stepped back for a hedge, so the same cars stand there.
@@ -109,7 +110,7 @@ function* kerbside(t,built,present,clear){
   const front=(x,z,nx,nz)=>anyAt(solidsBy(houses,x+nx*9,z+nz*9),x+nx*9,z+nz*9,9)
   // B1964: nor right before a door by a narrow pavement.
   const doors=t.kits?.entrances||[]
-  const free=(x,z)=>!onYard(t.yards,x,z)&&!built(x,z)&&!covered(x,z,2)&&!waterbed(t,x,z)&&!anyAt(solidsBy(t.solids,x,z),x,z,1.2)&&!t.rides.some(v=>Math.hypot(v.x-x,v.z-z)<5)&&!doors.some(d=>{const u=x-d.x,v=z-d.z;return u*d.nx+v*d.nz<1.4&&Math.abs(u*d.nz-v*d.nx)<2.9&&u*d.nx+v*d.nz>-3})
+  const free=(x,z)=>!onYard(t.yards,x,z)&&!onTrack(t,x,z,1.2)&&!built(x,z)&&!covered(x,z,2)&&!waterbed(t,x,z)&&!anyAt(solidsBy(t.solids,x,z),x,z,1.2)&&!t.rides.some(v=>Math.hypot(v.x-x,v.z-z)<5)&&!doors.some(d=>{const u=x-d.x,v=z-d.z;return u*d.nx+v*d.nz<1.4&&Math.abs(u*d.nz-v*d.nx)<2.9&&u*d.nx+v*d.nz>-3})
   // B1618: a car half on the pavement only where the street has one on that side (road-joins.js edges).
   const pavement=(way,s,side)=>(edges(way,s)&(side>0?4:8))!==0
   const spots=[],about={others,loops,crossings:t.crossings||[],stops:t.stops||[],trams:t.trams||[],front,free,pavement}

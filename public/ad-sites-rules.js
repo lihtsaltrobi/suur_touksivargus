@@ -12,6 +12,7 @@ import {late,finish} from './build-steps.js'
 import {crownsOf,hidden} from './ad-view-rules.js'
 import {anyAt} from './shapes.js'
 import {waysBy} from './squares-rules.js'
+import {inTheWay,onTrack} from './track-way.js' // B2139
 
 // Sizes in metres. w, h: the picture; y: its bottom above the ground (a gable's over the house's foot); glow: how
 // much it shines by day and at night (ads.js); most: how many a tile; apart: metres from the next one of its kind.
@@ -70,7 +71,7 @@ export function* siteSteps(t,{clearVerge,distance,inside,tagsAt,share=1}){
   // Out of the way of everything of the street that stands on the pavement or marks a crossing.
   const clear=(x,z)=>own(x,z)&&clearVerge(t,x,z)&&offRoad(x,z)&&
     !(t.things||[]).some(q=>Math.hypot(q.x-x,q.z-z)<3)&&!(t.posts||[]).some(([u,v])=>Math.hypot(u-x,v-z)<2.5)&&
-    !(t.rails||[]).some(l=>distance(l,x,z,5)<5)&&!(t.crossWalks||[]).some(w=>Math.hypot(w.x-x,w.z-z)<w.hw+6)&&
+    !inTheWay(t,x,z,.5)&&!(t.crossWalks||[]).some(w=>Math.hypot(w.x-x,w.z-z)<w.hw+6)&&
     !(t.signals||[]).some(s=>Math.hypot(s.x-x,s.z-z)<(s.box||6)+6||s.arms.some(a=>a.pole&&Math.hypot(a.pole.x-x,a.pole.z-z)<4))&&
     !boards.some(b=>Math.hypot(b.x-x,b.z-z)<(b.big?10:6))
   // What the sites near by show, so a new one shows something else.
@@ -154,7 +155,7 @@ export function* siteSteps(t,{clearVerge,distance,inside,tagsAt,share=1}){
       const face=[-1,-.5,0,.5,1].map(u=>toWorld(c.x,c.z,a,u*S.w/2,0))
       // The mast on the pavement, the picture over it clear of carriageways and houses.
       if(!own(c.x,c.z)||!clearVerge(t,c.x,c.z)||!offRoad(c.x,c.z,3)||(t.things||[]).some(q=>Math.hypot(q.x-c.x,q.z-c.z)<3))continue
-      if(!face.every(e=>own(e.x,e.z)&&offRoad(e.x,e.z,1)&&!anyAt(t.solids,e.x,e.z,.8)))continue
+      if(!face.every(e=>own(e.x,e.z)&&offRoad(e.x,e.z,1)&&!onTrack(t,e.x,e.z,.5)&&!anyAt(t.solids,e.x,e.z,.8)))continue
       if(hidden(trees,{x:c.x,z:c.z,a,w:S.w,top:S.y+S.h},[[s.x,s.z]]))continue
       const ids=cycleOf(c.x,c.z,tags)
       out.push({kind:'screen',x:c.x,z:c.z,a,w:S.w,h:S.h,y:S.y,cycle:ids,phase:Math.floor(hash(Math.round(c.x)+1,Math.round(c.z))*4),id:ids[0]})
@@ -186,7 +187,7 @@ export function* siteSteps(t,{clearVerge,distance,inside,tagsAt,share=1}){
     const room=g.e.high-G.top-(g.e.low+G.base)
     let w=Math.min(g.width*.78,room/TALL),tall=true,h=w*TALL
     if(w<3.5){tall=false;w=Math.min(g.width*.85,room*WIDE,14);h=w/WIDE}
-    if(w<4)continue
+    if(w<4||[-.5,0,.5].some(k=>onTrack(t,g.mx+g.dx*w*k,g.mz+g.dz*w*k,.3)))continue
     const top=g.e.high-G.top,a=Math.atan2(g.nx,g.nz)
     add({kind:'gable',x:g.mx+g.nx*.06,z:g.mz+g.nz*.06,a,w,h,y:top-h,ground:g.e.low,tall,wall:g.width,nx:g.nx,nz:g.nz},tags)
   }
@@ -219,7 +220,7 @@ export function* siteSteps(t,{clearVerge,distance,inside,tagsAt,share=1}){
   for(const f of fronts){
     if(out.filter(s=>s.kind==='blade').length>=B.most)break
     const x=f.px+f.nx*(B.out+B.w/2),z=f.pz+f.nz*(B.out+B.w/2),tags=tagsAt(x,z)
-    if(!city(tags)||!spaced(x,z,'blade',B.apart)||hash(Math.round(x)+13,Math.round(z)+5)>B.share)continue
+    if(!city(tags)||onTrack(t,x,z,.5)||!spaced(x,z,'blade',B.apart)||hash(Math.round(x)+13,Math.round(z)+5)>B.share)continue
     add({kind:'blade',x,z,a:Math.atan2(-f.nz,f.nx),w:B.w,h:B.h,y:B.storey+B.lift,ground:f.y,tall:true,wx:f.px,wz:f.pz},tags)
   }
   return out

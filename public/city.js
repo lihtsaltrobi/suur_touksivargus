@@ -16,6 +16,7 @@ import {begin,late} from './build-steps.js'
 import {part,steps,fault} from './tile-guard.js'
 import './tile-faults.js'
 import {prepare,underDeck,followStreets,nearest} from './grades.js'
+import {prepareTracks} from './track-way.js' // B2139
 import {railBridges} from './rail-bridge.js'
 import {splitSkybridge} from './skybridge-rules.js'
 import {skybridge} from './skybridge.js'
@@ -416,6 +417,7 @@ export function city(root,plugins,warm=()=>()=>true){
     if(tile){
       for(const field of ['rails','trams','stops','labels','details','sea','places','areas','bans','gates','housing','kinds','fronts','crossings','signs','cameras','atms'])t[field]=tile[field]||[] // B978: crossings, B977: signs
       t.plaza=tile.plaza||null // B1481
+      t.driven=tile.driven||null // B2139
       t.floors=floorsOn(t) // B2049
       t.seaNear=tile.seaNear // B1728: the neighbours' sea by the seams (shore-rules.js); none from an older server
       t.grades=prepare(tile.grades,datum) // measured crossings (grades.js)
@@ -518,6 +520,7 @@ export function city(root,plugins,warm=()=>()=>true){
     t.ground=ground.material;t.groundMesh=ground
     openGround(t) // B2067
     if(late())yield // B1982
+    yield* steps(t,'rööbaste vaba ruum',prepareTracks(t),{keep:true}) // B2139: before anything is put by a street
     paintGround(t)
     if(late())yield
     t.names=t.labels.filter(r=>r.length===4)

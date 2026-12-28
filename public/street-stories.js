@@ -13,6 +13,7 @@ import {tagsOf} from './ads-rules.js'
 import {kerbs} from './streets.js'
 import {edges} from './road-joins.js'
 import {waterbed} from './sea.js'
+import {inTheWay} from './track-way.js' // B2139
 import {slab as propSlab,post as propPost} from './props-rules.js'
 import {seedOf} from './material-variety-rules.js'
 import {frameOf,spaced,alongOf,BOLLARD} from './street-bins-rules.js'
@@ -37,7 +38,7 @@ export function* streetStories(t,inside,distance,season=now.season){
   const mine=[],taken=(x,z,r)=>mine.some(m=>Math.hypot(m.x-x,m.z-z)<m.r+r)
   const level=(x,z,r)=>{const ys=[[r,0],[-r,0],[0,r],[0,-r]].map(([u,v])=>t.height(x+u,z+v));return Math.max(...ys)-Math.min(...ys)<.45}
   // Off the streets by a step and a half, the yards' drives by less, their footpaths by half a metre.
-  const ways=t.ways||[],offWays=(x,z,r,m=1.5)=>!waysBy(ways,x,z).some(w=>{const k=w.width<4?.5:w.width<6?.8:m;return distance(w.line,x,z,w.width/2+r+k)<w.width/2+r+k})&&!(t.rails||[]).some(l=>distance(l,x,z,4+r)<4+r)
+  const ways=t.ways||[],offWays=(x,z,r,m=1.5)=>!waysBy(ways,x,z).some(w=>{const k=w.width<4?.5:w.width<6?.8:m;return distance(w.line,x,z,w.width/2+r+k)<w.width/2+r+k})&&!inTheWay(t,x,z,Math.min(2+r,6))
   const free=(x,z,r)=>own(x,z)&&!busy(x,z,r)&&!taken(x,z,r)&&keepsClear(x,z,r,keep)&&!waterbed(t,x,z)
   const solid=(x,z,w,d,h,a,y)=>{t.props.push(propSlab(x,z,w,d,y+h,a));(t.utilityPads??=[]).push({x,z,w,d,a,kind:'story'})}
   const full=()=>kits.count>=MOST*.97

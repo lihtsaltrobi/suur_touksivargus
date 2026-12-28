@@ -18,7 +18,8 @@ import {levelOn,benchFeet,FOOT} from './contact-rules.js'
 import {place,shaft,modelled} from './street-model.js' // B1825
 import {stoneAt,pit} from './stone-ground-rules.js'
 import {among} from './roadway.js'
-import {anyAt,anyNear,nearer} from './shapes.js'
+import {anyAt,nearer} from './shapes.js'
+import {inTheWay,trackAt} from './track-way.js' // B2139
 import {solidsBy,waysBy} from './squares-rules.js'
 
 // An even share of a list, so a full tile thins out instead of leaving its last areas bare.
@@ -155,7 +156,7 @@ export function* growVerge(t,sites,inside,distance,clearVerge){
       }
       if(len>=10)for(const d of [5.3,-5.3,6.6,-6.6]){
         const X=x+d*(v-z)/len,Z=z-d*(u-x)/len
-        if(anyAt(t.solids,X,Z,.4)||waysBy(t.ways,X,Z).some(w=>{return w.width>=3&&nearer(w.line,X,Z,halfAt(w,X,Z)+.7)}))continue
+        if(anyAt(t.solids,X,Z,.4)||inTheWay(t,X,Z,.6)||waysBy(t.ways,X,Z).some(w=>{return w.width>=3&&nearer(w.line,X,Z,halfAt(w,X,Z)+.7)}))continue
         const pole=group(t.g,X,h,Z,g.rotation.y)
         cyl(pole,0x47535d,0,3.05,0,.16,6.1,.16)
         box(pole,0x47535d,-d/2,5.98,0,Math.abs(d)+1,.09,.085)
@@ -169,9 +170,9 @@ export function* growVerge(t,sites,inside,distance,clearVerge){
     if(used.length>=24)break
     yield
     if(used.some(([u,v])=>Math.hypot(x-u,z-v)<12)||posts.some(([u,v])=>Math.hypot(x-u,z-v)<2))continue
-    if(anyNear(t.rails,x,z,3))continue
     // B2009: a place taken by a house of the next tile still counts, so that the lamps, benches and bins after it stay
     // what and where they are.
+    if(inTheWay(t,x,z,1.2))continue // B2139
     const lost=!clearVerge(t,x,z);if(lost&&!(anyAt(theirs,x,z,3)&&clearVerge(mine,x,z)))continue
     const kind=used.length%3
     // B1287: a bench or bin not in the paint of the nearest of its kind, and not quite square to the street.
@@ -192,7 +193,7 @@ export function* growVerge(t,sites,inside,distance,clearVerge){
     // B1200: cones left by a lamp post, a café chair by a bench, a box or a crate by a bin (breakables-rules.js).
     for(const [k,u,v] of strewn(kind,x,z)){
       const at=toWorld(x,z,a,u,v)
-      if(anyAt(t.solids,at.x,at.z,.4)||waysBy(t.ways,at.x,at.z).some(w=>nearer(w.line,at.x,at.z,halfAt(w,at.x,at.z)+.4))||anyNear(t.rails,at.x,at.z,1.5))continue
+      if(anyAt(t.solids,at.x,at.z,.4)||waysBy(t.ways,at.x,at.z).some(w=>nearer(w.line,at.x,at.z,halfAt(w,at.x,at.z)+.4))||inTheWay(t,at.x,at.z,.7))continue
       const h=ground(at.x,at.z),turn=a+(chance(at.x,at.z,74)-.5)*1.2,o=group(t.g,at.x,h,at.z,turn)
       stand(t,thing(k,at.x,h,at.z),[o],strew(o,k,at.x,h,at.z,turn))
     }
@@ -228,11 +229,12 @@ export function* growVerge(t,sites,inside,distance,clearVerge){
   }
   const standing=(x,z,r=1.9)=>{for(let i=0;i<used.length;i++){const dx=x-used[i][0],dz=z-used[i][1];if(dx*dx+dz*dz<r*r)return true}return false}
   const onWay=(x,z,c,pave)=>{const ways=waysBy(t.ways,x,z);for(let i=0;i<ways.length;i++){const w=ways[i],r=halfAt(w,x,z)+(w.width>=4?(walkOf.get(w)??0)+pave:c.path);if(nearer(w.line,x,z,r))return true}return false}
-  // Off every carriageway's pavement (plus `pave`), every path by c.path, a house by c.house and the rails by c.rail.
+  // Off every carriageway's pavement (plus `pave`), every path by c.path, a house by c.house, and by c.rail out of the way of
+  // trams and trains, a crossing and a stop's platform.
   const open=(x,z,c=CLEAR.mapped,pave=.5)=>!(Math.hypot(x,z)<29||standing(x,z)||
     among(t.keep,x,z)||waterbed(t,x,z)||
     anyAt(solidsBy(t.solids,x,z),x,z,c.house)||onWay(x,z,c,pave)||
-    anyNear(t.rails,x,z,c.rail))
+    inTheWay(t,x,z,c.rail))
   const tree=d=>{ // B1982: in functions of their own, which the browser makes fast; in one that pauses each number is an object
     const [,X,Z,size,tag]=d,cell=Math.floor(X/3)+','+Math.floor(Z/3)
     if(cells.has(cell))return
@@ -240,6 +242,9 @@ export function* growVerge(t,sites,inside,distance,clearVerge){
     if(!spot)return // on the carriageway
     // B1287: a mapped tree a little off its spot (a measured crown and a street's row stay put), where that is open too.
     let [x,z]=size||spot.street||ours?[spot.x,spot.z]:nudge(X,Z)
+    // B2139: one by a track goes out from it as far as its crown needs.
+    const by=ours?null:trackAt(t,x,z,CLEAR.mapped.rail)
+    if(by){const far=CLEAR.mapped.rail+.05-by.gap;x+=by.nx*far;z+=by.nz*far}
     if(!open(x,z)){if(x===spot.x&&z===spot.z||!open(spot.x,spot.z))return;x=spot.x;z=spot.z}
     const cover=coverAt(x,z)
     if(cover===PARK&&!spot.street&&!ours&&isFill(X,Z)&&!parkShare(X,Z))return // a park's clearing
@@ -276,7 +281,7 @@ export function* growVerge(t,sites,inside,distance,clearVerge){
     const bush=kind==='bush',c=bush?CLEAR.bush:CLEAR.grown,cover=coverAt(x,z)
     const pave=w=>(walkOf.get(w)??0)+(bush?.5:cover===FOREST?1.5:CLEAR.grown.street)
     if(anyAt(solidsBy(t.solids,x,z),x,z,c.house)||waysBy(t.ways,x,z).some(w=>{const r=halfAt(w,x,z)+Math.max(roadside(kind,w.width),w.width>=4?pave(w):0);return nearer(w.line,x,z,r)}))return
-    if(anyNear(t.rails,x,z,4))return
+    if(inTheWay(t,x,z,c.rail))return
     if(bush){(layer?under:grown).push(p);return}
     const place=placeAt(x,z),k=choose(kind,{setting:settingOf({cover,shore:shore(x,z)}),place,x,z})
     // The under-storey apart, so a full tile's cap never thins the canopy for it; no bare saplings in winter.

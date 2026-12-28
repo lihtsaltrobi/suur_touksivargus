@@ -8,6 +8,7 @@ import {kerbs} from './streets.js'
 import {edges} from './road-joins.js'
 import {flareAt} from './street-edge-rules.js' // B1745
 import {waterbed} from './sea.js'
+import {inTheWay,onTrack} from './track-way.js' // B2139
 import {slab as propSlab} from './props-rules.js'
 import {seedOf} from './material-variety-rules.js'
 import {spaced} from './street-bins-rules.js'
@@ -49,7 +50,7 @@ export function busyOf(t,inside){
     }
     return false
   }
-  return (x,z,r)=>close(things,x,z,r+.8)||slab(x,z,r)||kept(x,z,r)||close(t.rides||[],x,z,r+1.5)||solid(x,z,r)||waterbed(t,x,z)||close(t.schools||[],x,z,r+3)||
+  return (x,z,r)=>close(things,x,z,r+.8)||slab(x,z,r)||kept(x,z,r)||close(t.rides||[],x,z,r+1.5)||solid(x,z,r)||waterbed(t,x,z)||close(t.schools||[],x,z,r+3)||inTheWay(t,x,z,r)||
     trunk(x,z,r)||lot(x,z,r)||close(t.standing||[],x,z,r+2.5)||close(bays,x,z,r+3)
 }
 export function* streetUtilities(t,inside,distance){
@@ -102,7 +103,7 @@ export function* streetUtilities(t,inside,distance){
     if(!back)continue
     for(const q of yardSpots([(back.a.x+back.b.x)/2,(back.a.y+back.b.y)/2],[back.nx,back.nz],back.len)){
       if(!own(q.x,q.z)||mapped.some(m=>Math.hypot(m.x-q.x,m.z-q.z)<S.apart))continue
-      if(waysBy(t.ways,q.x,q.z).some(w=>distance(w.line,q.x,q.z)<w.width/2+S.path+reach)||(t.rails||[]).some(l=>distance(l,q.x,q.z)<8+reach))continue
+      if(waysBy(t.ways,q.x,q.z).some(w=>distance(w.line,q.x,q.z)<w.width/2+S.path+reach)||onTrack(t,q.x,q.z,4+reach))continue
       if(t.solids.some(o=>o.line&&inside(o,q.x,q.z,S.house+reach))||busy(q.x,q.z,reach+S.clear-.8))continue
       const ys=[[1,1],[1,-1],[-1,1],[-1,-1]].map(([u,v])=>t.height(q.x+q.nz*u*S.w/2+q.nx*v*S.d/2,q.z-q.nx*u*S.w/2+q.nz*v*S.d/2))
       if(Math.max(...ys)-Math.min(...ys)>.6)continue

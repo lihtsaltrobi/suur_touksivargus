@@ -58,6 +58,7 @@ import {mount,parkedAs} from './cycle-rules.js'
 import {roll} from './cycle-pose.js'
 import {solid,inside,distance,anyAt,anyNear} from './shapes.js'
 import {kept} from './clearings.js'
+import {onTrack} from './track-way.js' // B2139
 import {carsOn} from './busy-rules.js'
 import {live as outside,keen} from './weather-npc-rules.js'
 import {HEAR} from './accident-rules.js'
@@ -157,10 +158,12 @@ function* along(t,street,heightAt,stolen,fallen,walls,watched){
   if(late())yield // B1982
   // B978: the tile's crossings (crossings-rules.js): lights of their own out on a street, run as a junction's; the
   // stop points of the zebras where traffic gives way to walkers (signals.js); the signs; the crossings walkers use.
-  const crossings=crossingPlan(surface.zebras(),lit,ownTile,surface.under)
+  // B2139: nor does a pole stand before a tram.
+  const taken=(x,z,way,margin)=>surface.under(x,z,way,margin)||onTrack(t,x,z,.55)
+  const crossings=crossingPlan(surface.zebras(),lit,ownTile,taken)
   t.signals.push(...crossings.lights)
   if(late())yield
-  settleLights([...lit,...crossings.lights],surface.under,crossings.walks) // B1767: the poles on free ground, one for each way in
+  settleLights([...lit,...crossings.lights],taken,crossings.walks) // B1767: the poles on free ground, one for each way in
   for(const s of t.signals)for(const arm of s.arms)for(const q of arm.points)q.y=terrain(t,q.x,q.z)+.08
   if(late())yield
   part(t,'valgusfoorid',()=>lightArt(t.g,t.signals,(x,z)=>terrain(t,x,z))) // and the poles with their lamps
@@ -226,7 +229,7 @@ function* along(t,street,heightAt,stolen,fallen,walls,watched){
         }
         if(Math.hypot(X,Z)>29 && along+d>=nextBolt && width>=6){
           const [tx,tz]=point(d,width/2+flareAt(way,along+d,1)+1.6)
-          if(!own([tx,tz])||anyNear(t.rails,tx,tz,3))continue
+          if(!own([tx,tz])||onTrack(t,tx,tz,1.2))continue
           if(!parkable(tx,tz,dz,-dx,{ways:t.ways,loops,rides:t.rides}))continue
           // B931: no props in ponds or the bay.
           if(covered(tx,tz,1.3)||anyAt(t.solids,tx,tz,1.3)||kept(t,tx,tz)||waterbed(t,tx,tz))continue

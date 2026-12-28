@@ -7,6 +7,7 @@ import {parties} from './parody-names.js'
 import {phaseOf,local,platforms} from './election-rules.js'
 import {tagsOf} from './ads-rules.js'
 import {solidsBy} from './squares-rules.js'
+import {onTrack} from './track-way.js' // B2139
 export {tagsOf}
 
 // The small parties never stand in the game's election; they are only loud on the walls.
@@ -255,6 +256,11 @@ function along(line,d){
   }
   return line[0]
 }
+// B2139: whether a tram or a train passes under what hangs from one side of a street to the other, its ropes and all.
+function across(t,x,z,dx,dz,far){
+  for(let u=-far;u<=far;u++)if(onTrack(t,x+dz*u,z-dx*u,3))return true
+  return false
+}
 export function bannerSpots(t,free,distance,main){
   const found=[]
   for(const way of t.ways){
@@ -271,7 +277,7 @@ export function bannerSpots(t,free,distance,main){
       const off=width/2+(width>=6?2:0)+1.6,ends=[1,-1].map(s=>({x:x+dz*s*off,z:z-dx*s*off}))
       // Not over a crossing street or another carriageway, and clear of tram and rail lines.
       if(t.ways.some(w=>w!==way&&w.width>=3&&distance(w.line,x,z)<w.width/2+off))continue
-      if((t.rails||[]).some(l=>distance(l,x,z)<off+8))continue
+      if(across(t,x,z,dx,dz,off+2))continue
       if(!ends.every(e=>free(e.x,e.z)))continue
       found.push({type:'banner',x,z,a:Math.atan2(dx,dz),span:off*2,ends})
     }

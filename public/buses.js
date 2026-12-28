@@ -16,7 +16,8 @@ import {reach,claim,claimBoxes,gathered,busTurn} from './transit-yield.js'
 import {kind as intercity} from './coach-art.js'
 import {trainKinds} from './trainride-art.js'
 import {covers as onLandmark} from './landmark-rules.js'
-import {stopSpot,clearStop} from './stop-spots.js'
+import {clearStop} from './stop-spots.js'
+import {stopPlace,onTrack} from './track-way.js' // B2139
 import {spot,quadOf,materialOf,hold} from './sign-atlas.js'
 import {signPixels} from './sign-atlas-rules.js'
 import {visit} from './flags-rules.js'
@@ -327,9 +328,10 @@ const badge={8:['KAUGLIIN','#3a2563'],1:['BUSS','#1f9e89'],2:['TROLL','#2d6fc8']
 // Each turns its sign to the nearest street and steps off the carriageway onto the pavement.
 export function* platforms(t,distance){
   t.platforms=[]
-  for(const [sx,sz,name,mode,mapped] of t.stops){
+  for(const stop of t.stops){
     if(late())yield
-    const q0=clearStop(t,stopSpot(t,[sx,sz]),!!mapped);if(!q0)continue // B2009: never in a house
+    const [,,name,mode]=stop,at0=stopPlace(t,stop)
+    const q0=clearStop(t,at0,at0.shelter,(x,z)=>onTrack(t,x,z,.2));if(!q0)continue // B2009: never in a house, B2139: nor before a tram
     const {x,z,a,shelter}=q0
     if(t.platforms.some(p=>Math.hypot(p.x-x,p.z-z)<4))continue
     if(t.marks?.length&&onLandmark(t.marks,x,z))continue // B1454: never a pole inside a mall's walls
