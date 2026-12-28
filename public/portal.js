@@ -5,6 +5,7 @@
 import {el,button,iconButton,press,icon,label,select,facts as factList,chip,empty,redraw,keyed,mount} from './phone-ui.js'
 import {listings,byId,cities,agency} from './plugins/maakler/rules.js'
 import * as R from './portal-rules.js'
+import {waits} from './showing-rules.js'
 
 const eur=n=>'€'+n.toLocaleString('et-EE'),KEY='uksematt'
 const store={get(){try{return localStorage.getItem(KEY)}catch{return null}},set(v){try{localStorage.setItem(KEY,JSON.stringify(v))}catch{}}}
@@ -62,17 +63,17 @@ function thumb(l){
   watcher.observe(img);return img
 }
 
-// api (estate.js): owned() ids, mine() homes, buying(), wallet() text, enough(price), atDesk(), buy(id), show(l), office().
+// api (estate.js): owned() ids, mine() homes, buying(), wallet() text, enough(price), canBuy(id), booking(), when(), agree(id, wait), callOff() (B2071), buy(id), show(l), office().
 export function portal(api){
   const kept=R.readKept(store.get(),id=>Object.hasOwn(byId,id)),find={city:'',price:0,size:0,rooms:0,garage:false,sort:'odav'}
-  let tab='kodud',open=null,shot=0,sure=false,dialog,app,back0=0
+  let tab='kodud',open=null,shot=0,sure=false,times=false,dialog,app,back0=0
   const box=()=>dialog?.open?dialog.firstChild:app
   const keep=()=>store.set(kept),garages=listings.some(l=>l.garage)
   function heart(l){
     const on=kept.fav.includes(l.id),b=keyed(iconButton('heart',on?'Võta lemmikutest ära':'Lisa lemmikutesse',()=>{kept.fav=R.flip(kept.fav,l.id);keep();draw()}),'fav-'+l.id)
     b.classList.add('um-heart');b.setAttribute('aria-pressed',on);return b
   }
-  function look(id){back0=box()?.scrollTop||0;open=id;shot=0;sure=false;draw();const b=box();if(b)b.scrollTop=0}
+  function look(id){back0=box()?.scrollTop||0;open=id;shot=0;sure=times=false;draw();const b=box();if(b)b.scrollTop=0}
   function card(l){
     const go=keyed(press('um-go',()=>look(l.id),el('span','um-pic',planDrawing(l),thumb(l)),el('span','um-say',el('b','um-price',eur(l.price)),el('b','',l.title),el('span','',l.city+' · '+l.area),el('small','',R.line(l)))),'home-'+l.id)
     const c=el('div','um-card',go,heart(l),api.owned().includes(l.id)&&chip('Sinu kodu'));c.dataset.home=l.id;return c
@@ -120,11 +121,19 @@ export function portal(api){
     let x0=null;frame.onpointerdown=e=>{x0=e.clientX};frame.onpointerup=e=>{if(x0!==null&&Math.abs(e.clientX-x0)>40)step(e.clientX<x0?1:-1);x0=null}
     turn();return el('div','um-gallery',frame,strip)
   }
+  // B2071: seeing it first. One agreement at a time; a new one takes the place of the old.
+  function visitPart(l,cls){
+    if(api.touring?.()===l.id)return []
+    const b=api.booking()
+    if(b?.id===l.id)return [el('p','um-note',api.when()),keyed(button('Juhata kohale',()=>api.show(l),cls,'route'),'visit-way'),keyed(button('Tühista vaatamine',api.callOff),'visit-off')]
+    if(!times)return [keyed(button('Lepi vaatamine',()=>{times=true;draw()},cls),'visit')]
+    return [el('p','um-note','Millal maakler ukse juures ootab?'+(b?' Senine vaatamine jääb ära.':'')),el('div','um-times',...waits.map(q=>keyed(button(q.text,()=>{times=false;api.agree(l.id,q.id);draw()}),'visit-'+q.id)))]
+  }
   function deal(l){
     if(api.owned().includes(l.id))return [chip('Sinu kodu','good'),button('Juhata koju',()=>api.show(l),'go','route')]
-    if(!api.atDesk())return [el('p','um-note','Osta saab Maakler Mõnuse kontoris, '+agency.street+'.'),keyed(button('Juhata kontorisse',api.office,'go','route'),'office')]
+    if(!api.canBuy(l.id))return [...visitPart(l,'go'),el('p','um-note','Osta saab vaatamisel või Maakler Mõnuse kontoris, '+agency.street+'.'),keyed(button('Juhata kontorisse',api.office,'','route'),'office')]
     if(api.buying()===l.id)return [el('p','um-note','Vormistan ostu…')]
-    if(!sure)return [keyed(button('Osta · '+eur(l.price),()=>{sure=true;draw()},'go'),'buy'),el('p','um-note',api.wallet())]
+    if(!sure)return [keyed(button('Osta · '+eur(l.price),()=>{sure=true;draw()},'go'),'buy'),el('p','um-note',api.wallet()),...visitPart(l,'')]
     const yes=keyed(button('Kinnita ost '+eur(l.price),()=>{sure=false;api.buy(l.id);draw()},'go'),'buy');yes.disabled=!api.enough(l.price)
     return [yes,button('Loobu',()=>{sure=false;draw()}),el('p','um-note',api.wallet()+(yes.disabled?' · sellest ei jätku':''))]
   }
@@ -139,7 +148,7 @@ export function portal(api){
     page.dataset.home=l.id;return [page]
   }
   const back=()=>{
-    if(sure){sure=false;draw();return true}
+    if(sure||times){sure=times=false;draw();return true}
     if(!open)return false
     const id=open;open=null;draw();const b=box();if(b){b.scrollTop=back0;b.querySelector('[data-key="home-'+id+'"]')?.focus({preventScroll:true})}
     return true

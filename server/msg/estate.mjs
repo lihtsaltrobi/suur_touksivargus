@@ -4,6 +4,7 @@
 // {estate:{save:{id, layout}}} keeps a home's furniture, from inside the home. Answers and errors go to the
 // sender; a purchase also reaches the identity's other tabs, and every tab's purse.
 import {tell} from './money.mjs'
+import {boughtHome} from './showing.mjs'
 
 const room='maakler'
 export const estate={
@@ -19,12 +20,13 @@ export const estate={
     }
     if(typeof o.buy==='string'){
       if(o.buy.length>40)return
-      if(p.room!==room)return w.send(s,{estate:{...view(),id:o.buy,error:'Osta Maakler Mõnuse kontoris'}})
+      if(p.room!==room)return w.send(s,{estate:{...view(),id:o.buy,error:'Osta Maakler Mõnuse kontoris või vaatamisel'}})
       const r=homes.buy(p.uid,o.buy,now,o.card===true)
       if(r.error)return w.send(s,{estate:{...view(),id:o.buy,error:r.error}})
       tell(w,p.uid,r.money)
       const v={estate:{...view(),bought:r.id}}
       for(const [t,q] of w.peers)if(q.uid===p.uid)w.send(t,v)
+      boughtHome(w,p,r.id) // B2071: bought while it was shown
       return
     }
     if(o.save&&typeof o.save==='object'&&typeof o.save.id==='string'){

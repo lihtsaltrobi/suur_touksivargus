@@ -14,6 +14,11 @@ const says=document.createElement('div'),menu=document.createElement('div'),v=ne
 says.id='askSays';menu.id='askMenu';says.hidden=menu.hidden=true
 says.lang=menu.lang='et';says.setAttribute('role','status');menu.setAttribute('role','group')
 let q=null
+// B2071: a room's button on a phone acts as the finger goes down; the same tap must not answer what came up under it. Only a
+// tap that began on the list counts (a click made by a key has no detail).
+let begun=false
+menu.addEventListener('pointerdown',()=>{begun=true})
+const strayed=e=>e?.isTrusted&&e.detail>0&&!begun
 export const asking=()=>!!q
 const clock=()=>performance.now()
 // Where the speaker is now: a figure, a place {x,y,z} (y: the height of the feet) or a function that gives one of them.
@@ -61,7 +66,7 @@ export function shut(){
 // Returns the buttons, as ui.choose does.
 // here: nobody asks, it is something at hand (a ticket, a counter): the answers alone, and one step away is a no.
 export function ask(title,text,answers,{who,tale=false,sudden=false,here:mine=false}={}){
-  shut()
+  shut();begun=false
   if(mine){const x=p.x,z=p.z;who=()=>G.passenger||p.seat||p.ride||G.boat||G.heli?p:{x,y:p.y,z};tale=true}
   const here=at(who),name=nameOf(title),long=formOf(text,{tale})==='long',said=words(text,name)
   const rows=answers.map(([label,,off])=>({label,off:!!off}))
@@ -70,14 +75,14 @@ export function ask(title,text,answers,{who,tale=false,sudden=false,here:mine=fa
     const li=document.createElement('li'),b=document.createElement('button')
     if(i<9){const k=document.createElement('kbd');k.textContent=i+1;b.append(k)}
     b.append(label);b.type='button';b.disabled=!!off
-    b.onclick=()=>{b.blur();shut();run()}
+    b.onclick=e=>{if(strayed(e))return;b.blur();shut();run()}
     li.append(b);list.append(li);return b
   })
   const head=document.createElement('b');head.textContent=title
   const line=document.createElement('p');line.textContent=said
   says.replaceChildren(head,...long?[]:[line])
   const foot=document.createElement('small'),no=document.createElement('button')
-  no.type='button';no.className='no';no.textContent='×';no.setAttribute('aria-label','Sulge');no.onclick=shut
+  no.type='button';no.className='no';no.textContent='×';no.setAttribute('aria-label','Sulge');no.onclick=e=>{if(!strayed(e))shut()}
   foot.textContent=(answers.length>1?'1–'+Math.min(9,answers.length):'1')+' või E vastab · X või kõnni eemale'
   const top=document.createElement('h3');top.textContent=title
   menu.replaceChildren(no,...tale?[top]:[],...long?[Object.assign(document.createElement('p'),{textContent:said})]:[],list,foot)

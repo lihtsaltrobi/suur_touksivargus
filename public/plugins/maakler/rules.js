@@ -39,7 +39,7 @@ const raw=[
   // B1559 · Tallinn, luxury
   {id:'kadriorg',title:'Kadrioru katusekorter',city:'Tallinn',area:'Kadriorg',street:'Lydia Koidula 15',x:2788.58,z:42.32,w:16,d:11,floor:6,floors:6,rooms:4,price:8900,sky:0x6fa6e0,
     note:'Pargivaade, saun ja terrass. Naabrid jalutavad koeri, kes on paremini riides kui sina.'},
-  {id:'pikk',title:'Vanalinna penthouse',city:'Tallinn',area:'Vanalinn',street:'Pikk 3',x:528.3,z:54.23,w:15,d:10,floor:5,floors:5,rooms:4,price:11500,sky:0x7fb0e0,
+  {id:'pikk',title:'Vanalinna penthouse',city:'Tallinn',area:'Vanalinn',street:'Pikk 3',x:531.1,z:62.2,w:15,d:10,floor:5,floors:5,rooms:4,price:11500,sky:0x7fb0e0,
     note:'Keskaegsed talad, moodne saun ja terrass tornide vaatega. Turistid lehvitavad hommikuti.'},
   {id:'rotermann',title:'Rotermanni loft',city:'Tallinn',area:'Kesklinn',street:'Rotermanni 18/2',x:1346.4,z:-120.15,w:16,d:10,floor:8,floors:8,rooms:4,price:7400,sky:0x5d93d6,
     note:'Kõrged laed, betoon ja klaas, katuseterrass. Kohvik all korrusel teab su tellimust juba ette.'},
@@ -95,7 +95,7 @@ const raw=[
     note:'Rand üle tee, saun ja terrass. Suvel sõbrad, keda sa ei mäletanudki, tulevad külla.'},
   {id:'ruutli',title:'Rüütli tänava katusekorter',city:'Pärnu',area:'Vanalinn',street:'Rüütli 21',x:-12671.9,z:117510.05,w:14,d:10,floor:4,floors:4,rooms:3,price:3400,sky:0x7fb0e0,
     note:'Vanalinna katuste kohal terrass ja saun, suvepealinn jalge all.'},
-  {id:'ringi',title:'Pärnu kesklinna 3-toaline',city:'Pärnu',area:'Kesklinn',street:'Ringi 34',x:-12177.68,z:117714.81,w:9,d:7,floor:2,floors:3,rooms:3,price:1600,
+  {id:'ringi',title:'Pärnu kesklinna 3-toaline',city:'Pärnu',area:'Kesklinn',street:'Ringi 34',x:-12184.48,z:117711.22,w:9,d:7,floor:2,floors:3,rooms:3,price:1600,
     note:'Kolm tuba, rand ja turg jalutuskäigu kaugusel.'},
   {id:'ouna',title:'Ülejõe 2-toaline',city:'Pärnu',area:'Ülejõe',street:'Õuna 5',x:-11507.42,z:116667.05,w:8,d:6,floor:2,floors:3,rooms:2,price:1200,
     note:'Rahulik hoov, sild üle jõe kesklinna.'},
@@ -127,7 +127,7 @@ const raw=[
     note:'Saare rahu, praam kord päevas, pliit kord nädalas.'},
   {id:'haapsalu',title:'Haapsalu ühetoaline',city:'Haapsalu',area:'Kesklinn',street:'Tallinna mnt 37',x:-67276.18,z:55926.8,w:5,d:3,floor:1,floors:3,rooms:1,price:180,
     note:'Valge daam linnuses, hall tapeet sinu toas.'},
-  {id:'kuressaare',title:'Kuressaare ühetoaline',city:'Kuressaare',area:'Kesklinn',street:'Garnisoni 9',x:-130586.05,z:131040.22,w:5,d:4,floor:2,floors:3,rooms:1,price:190,
+  {id:'kuressaare',title:'Kuressaare ühetoaline',city:'Kuressaare',area:'Kesklinn',street:'Garnisoni 9',x:-130590.3,z:131042.29,w:5,d:4,floor:2,floors:3,rooms:1,price:190,
     note:'Saaremaa õlu poes, Saaremaa tuul aknaraamides.'}
 ]
 export const listings=raw.map(l=>({...l,m2:l.w*l.d,cls:classOf(l.price)}))

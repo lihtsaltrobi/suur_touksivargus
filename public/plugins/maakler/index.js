@@ -9,6 +9,7 @@ import {agency,listings,byId,roomOf,readLayout,layoutKey,validHomeLayout,starter
 // pick(id) at the home's own door before entering. A home reuses the Korter 62 room (plugins/home)
 // with the listing's size and floor plan; its furniture is kept on the server (B1559, estate.js).
 export const manifest={name:agency.name,at:along(agency.x,agency.z),icon:'M',color:0x2f9e6e,peaceful:true}
+let tour=null // B2071: the broker shows this home (showing.js): follows, talks, sells
 let w,mode,next=null,desk,staff=[]
 const board=['Tallinn','Tartu','Pärnu'].flatMap(c=>['luksus','keskmine','peldik'].map(k=>listings.find(l=>l.city===c&&l.cls===k))).filter(Boolean).concat(listings.filter(l=>l.city==='Narva').slice(0,1))
 export const pick=id=>{next=byId[id]?id:null}
@@ -36,8 +37,10 @@ export function enter(world){
   w=world
   if(next?.guest){
     const g=next,l=byId[g.id];next=null;mode='home'
-    return home.enter(w,{guest:true,id:l.id,room:roomOf(l),sky:l.sky,title:(g.host||'')+' kodu · '+l.title+' · '+l.street,
+    home.enter(w,{guest:true,id:l.id,room:roomOf(l),sky:l.sky,title:(g.show?'':(g.host||'')+' kodu · ')+l.title+' · '+l.street,
       load:()=>validHomeLayout(g.layout,l.id)||starter(l)})
+    if(g.show)tour=w.showGuide?.(w,l,g.show)||null
+    return
   }
   const l=next&&(typeof next==='object'?next:byId[next]);next=null
   if(!l){mode='office';office();const {x,z,a}=hall.spawn;return w.warp(x+(w.net.id%5-2)*.5,z,a)}
@@ -52,7 +55,7 @@ export function enter(world){
     }})
 }
 export function tick(dt){
-  if(mode==='home')return home.tick(dt)
+  if(mode==='home'){const said=home.tick(dt);return tour?.tick(dt)||said}
   for(let i=0;i<staff.length;i++)staff[i]?.tick()
   if(Math.hypot(w.p.x-desk.x,w.p.z-desk.z)<desk.r)w.prompt('E','Kuulutused · vali kodu',()=>w.estate?.())
   return agency.name+' · E maakleri laua juures näitab kuulutusi · uks viib välja · X lahku'
@@ -63,6 +66,7 @@ export const view=camera=>mode==='home'&&home.view(camera)
 // B871: in the office, those in their homes (the same room id) are not standing in it.
 export const hidden=q=>mode==='home'?home.hidden(q):!!q.home
 export function exit(){
+  tour?.exit();tour=null
   if(mode==='home')home.exit()
   for(const a of staff)a?.exit()
   w=desk=mode=null;staff=[]

@@ -27,6 +27,8 @@ export function entered(id){
   if(id===korter)korterOpen=true // the flat opened (or was made) for this browser
   if(validHome(id)&&net?.online)net.send({door:{enter:id}})
 }
+// The broker lets this tab into a home for sale (showing.js).
+export function viewing(id,tag){here=tag;visiting={id,show:true}}
 export function left(){here=null;visiting=null}
 export function setLock(id,lock){
   if(!net?.online)return toast('Ühendus puudub · uks jääb, nagu on')
@@ -52,14 +54,14 @@ function receive(m){
   if(m.visit){
     const v=m.visit,game=plugins.find(g=>g.id===(v.id===korter?'home':'maakler'))
     if(!game||w.game)return
-    here=v.tag;visiting={id:v.id,host:v.host,hostId:v.hostId}
+    here=v.tag;visiting={id:v.id,host:v.host,hostId:v.hostId,show:!!v.show}
     if(v.id===korter)game.guest?.({host:v.host,layout:v.layout})
-    else game.pickGuest?.({id:v.id,host:v.host,layout:v.layout})
+    else game.pickGuest?.({id:v.id,host:v.host,layout:v.layout,show:v.show&&{ends:v.show,host:v.hostId}})
     enter(game)
-    toast('Oled külas · '+(v.host||'omanik')+' · '+titleOf(v.id))
+    toast(v.show?'Vaatate koos: '+(v.host||'sõber')+' · '+titleOf(v.id):'Oled külas · '+(v.host||'omanik')+' · '+titleOf(v.id))
   }
   if(m.out&&visiting){
-    toast(m.out==='locked'?'Omanik lukustas ukse · pead lahkuma':'Omanik lahkus · pead lahkuma')
+    toast(visiting.show?'Vaatamine sai läbi':m.out==='locked'?'Omanik lukustas ukse · pead lahkuma':'Omanik lahkus · pead lahkuma')
     visiting=null;here=null
     if(w.game)exit()
   }

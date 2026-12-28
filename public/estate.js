@@ -14,6 +14,7 @@ import {releaseMouse} from './input.js'
 import {funds} from './pay-rules.js'
 import {portal} from './portal.js'
 import {locked,hostsOf,visit} from './homelock.js'
+import {booking,state,when,comeIn,atDoor,agree,callOff,touring,onShowing,besideBroker} from './showing.js' // B2071
 
 let owned=[],layouts={},got=false,gotOn=null,asked=0,legacySent=null,buying=null
 const doors=new Map() // listing id → {g,x,z,a,y,stamp}
@@ -90,9 +91,11 @@ const flatDeed=()=>store.get('apartment:'+(p.name||'').trim().toLowerCase())==='
 // B2065: the listings are the pages of portal.js, on the computer of the broker's desk and in the phone.
 const pages=portal({owned:()=>owned,buying:()=>buying,wallet,load,buy:purchase,
   mine:()=>[...(flatDeed()?[{...starterHome,...local(-5.3,7)}]:[]),...owned.map(id=>byId[id]),...moreHomes.flatMap(f=>f())],
-  enough:price=>funds(stats)>=price,atDesk:()=>p.room==='maakler'&&!!w.game?.current&&!w.game.current(),
+  enough:price=>funds(stats)>=price,
+  canBuy:id=>p.room==='maakler'&&!!w.game?.current&&(!w.game.current()||touring()===id),booking,touring,when,agree,callOff,
   show,office:()=>{w.destination={x:agency.x,z:agency.z,label:agency.name};toast('Kaardil: '+agency.name+' · '+agency.street)}})
 const draw=()=>pages.draw()
+onShowing(()=>pages.draw())
 function open(){releaseMouse();load();pages.desk()}
 
 // A door on the wall of the home's own building (the map's footprints), drawn once the tiles are in.
@@ -127,19 +130,20 @@ const home={
   load:id=>validHomeLayout(layouts[id],id)||starter(byId[id]),
   save(id,layout){layouts[id]=layout;if(net?.online)net.send({estate:{save:{id,layout}}});else toast('Mööbel jääb alles selle mängukorra lõpuni')}
 }
-onSetup(()=>{w.estate=open;w.estateHome=home;net.onEstate=receive;pages.phone(phoneApp)})
-onUi(60,()=>{load();doorsNear()})
+onSetup(()=>{w.estate=open;w.estateHome=home;w.estateBuy=purchase;w.estateGo=goHome;w.estateLook=id=>{open();pages.look(id)};net.onEstate=receive;pages.phone(phoneApp)})
+onUi(60,()=>{load();doorsNear();const b=booking();atDoor(b?doors.get(b.id):null,b?.id)})
 // After the stairwell (145), before the plugin markers (160).
 onPrompt(151,()=>{
   if(p.room!=='city'||w.game||p.ride||p.carry||p.seat)return false
   for(const [id,d] of doors){
-    if(distance(d)>1.8||Math.abs(d.y-p.y)>2)continue
+    if(distance(d)>1.8&&!besideBroker(id)||Math.abs(d.y-p.y)>2)continue
     const l=byId[id]
     if(owned.includes(id))return ask('E','Kodu · '+l.title+(locked(id)?' · 🔒 lukus':' · 🔓 lahti'),()=>goHome(id))
+    if(booking()?.id===id&&state()==='now')return ask('E','Maakler ootab · astu sisse · '+l.title,comeIn)
     // B871: someone at home behind an open door of this home lets a visitor in (homelock.js).
     const host=hostsOf(id)[0]
-    if(host)return ask('E','Koputa · '+(host.name||'keegi')+' on kodus · uks on lahti',()=>visit(host))
-    return ask('E',l.street+' · müügil '+eur(l.price)+' · '+agency.name,()=>toast(l.title+' · osta Maakler Mõnusest, '+agency.street))
+    if(host)return ask('E','Astu sisse · '+(host.name||'keegi')+' on siin · uks on lahti',()=>visit(host))
+    return ask('E',l.street+' · müügil '+eur(l.price)+(booking()?.id===id?' · '+when():' · vaata kuulutust'),()=>{if(!phoneApp.open)phoneApp.toggle();phoneApp.use('uksematt');pages.look(id)})
   }
 })
 testApi({estate:{open,pages,draw,purchase,goHome,owned:()=>[...owned],layouts:()=>JSON.parse(JSON.stringify(layouts)),get got(){return got},

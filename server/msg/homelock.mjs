@@ -10,6 +10,8 @@
 //   {door:{pick:{id}}}              starts a lock pick at an NPC flat's door (public/burglary-rules.js), never a
 //                                   player's home; {door:{picked:{id, ok}}} ends it: the server picks the loot and pays
 //                                   it (money.earn 'burglary'), or the alarm goes off (a seen burglary, wanted.mjs).
+//   A home for sale that the broker shows (showing.mjs: show:true, its own tag) is as open as one with its owner in it:
+//                                   a friend at the door may come along, and leaves with the one it is shown to.
 // The owner leaving the home (another room, a disconnect) puts its visitors out too. Answers go to the sender; a lock
 // change to every tab of the identity.
 import {createHash} from 'node:crypto'
@@ -47,6 +49,13 @@ export function moved(w,p,room,now){
   const h=inside.get(p)
   if(h&&!homeRooms.includes(room)&&!(h.until>now))leave(w,p)
 }
+// The broker lets p into a home for sale until `ends` (showing.mjs).
+export function show(w,p,id,tag,now,ends){
+  leave(w,p)
+  const h={id,tag,show:true,ends,owner:null,until:now+5000}
+  inside.set(p,h);p.home=tag;p.open=true
+  return h
+}
 function sayLocks(w,p){
   const locks=w.locks.locks(p.uid)
   for(const [t,q] of w.peers)if(q.uid===p.uid)w.send(t,{door:{locks}})
@@ -74,7 +83,7 @@ export const doorField={
       if(!validHome(id)||typeof locked!=='boolean')return
       // Inside one's own home ownership was checked on the way in. From outside only locking, of a home of one's own
       // (Korter 62's key is known once its owner has opened it on this connection, so a door locked before counts too).
-      const h=inside.get(p),home=h&&!h.guestOf&&h.id===id
+      const h=inside.get(p),home=h&&!h.guestOf&&!h.show&&h.id===id
       if(!locked&&!home)return no('Uks avaneb ainult seestpoolt')
       if(!home&&!owns(w,p,c,id)&&locks.locks(p.uid)[id]===undefined)return no('See uks pole sinu')
       locks.set(p.uid,id,locked,now)
@@ -89,13 +98,13 @@ export const doorField={
       if(!h||h.guestOf||!homeRooms.includes(host.room))return no('Kedagi pole kodus')
       if(host.uid===p.uid)return no('See on sinu enda kodu')
       if(p.room!=='city'||p.ride||!nearDoor(h.id,p.x,p.z))return no('Mine selle kodu ukse juurde')
-      if(locks.locked(host.uid,h.id))return no('Uks on lukus')
-      const layout=h.id===korter?w.flats?.get(h.owner):w.homes?.view(host.uid).layouts[h.id]
+      if(!h.show&&locks.locked(host.uid,h.id))return no('Uks on lukus')
+      const layout=h.show?null:h.id===korter?w.flats?.get(h.owner):w.homes?.view(host.uid).layouts[h.id]
       leave(w,p)
       inside.set(p,{id:h.id,tag:h.tag,guestOf:host.uid,until:now+5000})
       p.home=h.tag
       for(const [t,q] of w.peers)if(q===host)w.send(t,{door:{guest:{name:p.name||''}}})
-      return w.send(s,{door:{visit:{id:h.id,tag:h.tag,host:host.name||'',hostId:host.id,layout:layout||null}}})
+      return w.send(s,{door:{visit:{id:h.id,tag:h.tag,host:host.name||'',hostId:host.id,layout:layout||null,...h.show?{show:h.ends}:{}}}})
     }
     if(o.pick&&typeof o.pick==='object'){
       const f=flatOf(o.pick.id)

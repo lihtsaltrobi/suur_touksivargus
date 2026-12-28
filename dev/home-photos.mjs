@@ -114,7 +114,9 @@ for(const l of todo){
   const t=Date.now(),all=shotsOf(l),cams=Object.fromEntries(Object.entries(roomCams(l)).filter(([k])=>all.includes(k)))
   const old=index[l.id]?.key===photoKey(l)?index[l.id].kinds:[],kinds=new Set(old)
   if(!flag('outside')){
-    await page.evaluate(([l,y])=>homes.enter(l,y),[l,starter(l)]);await sleep(600)
+    // The first room of a run waits for the city to be there: until then the picture is all sky.
+    if(l===todo[0]){await page.waitForFunction(()=>debug.ready()&&!debug.landing&&!test.loading.active,null,{timeout:60000});await sleep(1500)}
+    await page.evaluate(([l,y])=>homes.enter(l,y),[l,starter(l)]);await sleep(l===todo[0]?3000:600)
     for(const [k,c] of Object.entries(cams)){await put(l,k,c,350);kinds.add(k)}
   }
   let note

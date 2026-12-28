@@ -76,6 +76,7 @@ the last line of each names the answers that were not given. On a phone six or m
 | Module | Calls | Where, and what one chooses | Kind | Now | Why |
 |---|---|---|---|---|---|
 | `shops` | 1 | a shop's counter: goods, a present, a talk | b | done | the goods stand on the counter: in the shops with a room of their own and in houses, on the shelf of the kiosks in the street and at the museum (B1972), and in the shops of the map that sell something. A shop of the map with nothing to take from it (clothes, books, flowers) keeps the list at hand: presents and the talk |
+| `showing` | 2 | the broker while a home is shown: buy, the listing, look on | a | done | the broker answers where they stand (B2071) |
 | `staff` | 1 | the clerk of a shop or place: small talk | a | done | a person answers, the one whose desk it is (B2134: `dev/desks-check.mjs` stands at each) |
 | `office` | 1 | the office door: which floor | b | done | gone since B1968: one walks in and takes the lift |
 | `prompts` | 1 | a door that leads to several places | b | done | gone since B1969: name plates beside the door, E at the one looked at (`door-plates.js`) |
