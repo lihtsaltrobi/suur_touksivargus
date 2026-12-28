@@ -11,7 +11,7 @@
 // shared by equal sprites.
 import * as T from './vendor/three.module.min.js'
 import {PAGE,GAP,packer,place,unplace,fill,changed} from './sign-atlas-rules.js'
-import {paper,brief,sender} from './paper.js'
+import {paper,brief,sender,HALF} from './paper.js'
 
 const pages=[],spots=new Map()
 function pageMaterial(tex,transparent){
@@ -26,6 +26,7 @@ vec2 signMask=texture2D(uSignPage,vSignUv).rg;
 diffuseColor.rgb*=mix(vSignBack,vSignInk,signMask.r);diffuseColor.a*=signMask.g;`)
   }
   m.customProgramCacheKey=()=>'b1706'+transparent
+  m.userData.sends=[tex] // paper.js ahead
   return m
 }
 function newPage(){
@@ -52,6 +53,7 @@ export function sendParts({backend,_textures:kept},{tex,news,data}){
 function send(page){
   if(board)return sendParts(board,page)
   const {tex,news}=page,there=card?.properties.get(tex)
+  if(there?.__version===HALF){touch(page);return} // on its way in strips (paper.js): what is new may lie in one already sent
   // Never drawn yet, or lost with the card's context: all of it goes when it is.
   if(!there?.__webglTexture||there.__version!==tex.version){if(!card)tex.needsUpdate=true;news.length=0;return}
   if(!news.length)return

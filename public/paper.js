@@ -45,28 +45,54 @@ export function refill(){
 }
 // B1982: a picture of a megapixel takes 4 to 10 ms to send to the card, and went in the picture of the game that first drew it. A tile's builder
 // sends it in strips instead, each in a step of its own, before the tile is shown (WebGL). three.js makes the texture without its picture
-// (source.dataReady) and knows it as sent; when it is lost on the way (the card's context, the tile), three.js sends it all itself, as ever.
+// (source.dataReady) and is told that it is not sent (HALF) until all of it is:
+// drawn before that, or left half done by a tile that is given up, it is sent whole by three.js itself, as ever.
 let card=null
+export const HALF=-1
+// three.js's numbers (this file is without three.js)
+const RG=1030,RGBA=1023,BYTE=1009
 export const sender=renderer=>{card=renderer?.isWebGLRenderer?renderer:null}
 const STRIP=96
 export function* sending(map,rest=function*(){yield}){
-  const c=map.image,g=c.getContext('2d'),{width:W,height:H}=c,renderer=card
+  const c=map.image,{width:W,height:H,data}=c,g=!data&&c.getContext('2d'),renderer=card
   if(!renderer?.initTexture||H<=STRIP||Math.max(W,H)>renderer.capabilities.maxTextureSize||renderer.getContext().isContextLost())return
   const gl=renderer.getContext(),{source,onUpdate}=map,of=()=>renderer.properties.get(map).__webglTexture
-  if(of())return
+  if(of()&&renderer.properties.get(map).__version!==HALF)return
   source.dataReady=false;map.onUpdate=null
   try{renderer.initTexture(map)}finally{source.dataReady=true;map.onUpdate=onUpdate}
-  const texture=of(),{version}=map
+  const texture=of(),{version}=map,n=map.format===RG?2:4,known=renderer.properties.get(map),origin=renderer.properties.get(source)
+  known.__version=origin.__version=HALF
   for(let y=0;y<H;y+=STRIP){
     yield* rest()
-    if(of()!==texture||map.version!==version||c.width!==W)return
+    if(of()!==texture||known.__version!==HALF||map.version!==version||c.width!==W||c.data!==data)return
     const h=Math.min(STRIP,H-y)
     renderer.state.bindTexture(gl.TEXTURE_2D,texture)
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,map.flipY);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,map.premultiplyAlpha);gl.pixelStorei(gl.UNPACK_ALIGNMENT,map.unpackAlignment)
     gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL,gl.NONE)
+    if(data){gl.texSubImage2D(gl.TEXTURE_2D,0,0,y,W,h,n===2?gl.RG:gl.RGBA,gl.UNSIGNED_BYTE,data,y*W*n);continue}
     // (As numbers: with a canvas, UNPACK_SKIP_ROWS counts from the other end when the picture is turned over.)
     gl.texSubImage2D(gl.TEXTURE_2D,0,0,map.flipY?H-y-h:y,W,h,gl.RGBA,gl.UNSIGNED_BYTE,g.getImageData(0,y,W,h).data)
   }
-  gl.generateMipmap(gl.TEXTURE_2D)
+  renderer.state.bindTexture(gl.TEXTURE_2D,texture)
+  if(map.generateMipmaps!==false)gl.generateMipmap(gl.TEXTURE_2D)
+  known.__version=version;origin.__version=source.version
   onUpdate?.(map)
+}
+// B1982: the pictures of these materials go to the card before what wears them is shown (unseen.js warming). A new square of the city sent its adverts,
+// posters, signs and house walls all in the picture that first drew it: six of them, 88 ms on a phone's settings. The big ones go in strips.
+// userData.sends: the textures a material has in uniforms of its own.
+const BIG=1<<18,bytes=t=>t.image.data?t.type===BYTE&&(t.format===RG||t.format===RGBA)&&t.image.data.length===t.image.width*t.image.height*(t.format===RG?2:4):!!t.userData.painting
+export function* ahead(materials,rest=function*(){yield}){
+  if(!card?.initTexture)return
+  const met=new Set()
+  for(const m of materials)for(const t of [...Object.values(m),...(m.userData?.sends||[])]){
+    if(!t?.isTexture||met.has(t))continue
+    met.add(t)
+    const {image}=t
+    if(!t.version||t.isRenderTargetTexture||t.isVideoTexture||t.isCubeTexture||t.isCompressedTexture||t.isData3DTexture||t.isDataArrayTexture||!image?.width||image.complete===false)continue
+    if(card.properties.get(t).__version===t.version)continue
+    yield* rest()
+    if(image.width*image.height>=BIG&&bytes(t)&&!t.mipmaps?.length)yield* sending(t,rest)
+    else if(image.width&&!card.getContext().isContextLost())card.initTexture(t)
+  }
 }

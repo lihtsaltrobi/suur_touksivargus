@@ -27,6 +27,7 @@ import {isWebGPU} from './renderer-rules.js'
 import {variant,quiet,drawable,readied,casts} from './precompile.js'
 import {standsIn} from './precompile-rules.js' // B1982
 import {late,finish} from './build-steps.js'
+import {ahead} from './paper.js'
 import {hasStandIn} from './stand-in.js'
 import {swaps} from './grove.js'
 import {people} from './person-art.js'
@@ -296,6 +297,7 @@ export function* warming(...groups){
     if(late())yield
     for(const m of casts(g))materials.add(m)
   }
+  yield* ahead(materials,function*(){if(late())yield}) // B1982: and their pictures
   if(isWebGPU(renderer)){const ready=yield* readying(groups);if(ready)return ready}
   return waitFor(materials)
 }
