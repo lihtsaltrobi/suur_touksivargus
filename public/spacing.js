@@ -3,13 +3,31 @@ import {heavy} from './trucks-rules.js'
 
 // B1352: each car sees the same start-of-frame positions, even after its
 // neighbours move. Pool only numeric snapshots so an unloaded tile can go.
+// B2094: who stands talking on the road now (talk.js, road-art.js rec.still), and the prams, which reach a good metre ahead of who
+// pushes them (daypart.js): records kept from frame to frame. talkNear: whether one of the first is within ALONE m of x,z.
+const talks=[],prams=[],PRAM=1.05,ALONE=80
+let talking=0
+export function talkNear(x,z){
+  for(let i=0;i<talking;i++)if(Math.abs(talks[i].x-x)<ALONE&&Math.abs(talks[i].z-z)<ALONE)return true
+  return false
+}
 export function trafficObstacles(out,pool,players,tiles){
   out.length=0;frame++
   for(const p of players)out.push(p)
-  let n=0
+  let n=0,m=0
+  talking=0
   for(const t of tiles){
     // B1674: nobody meets who is off the map (road-art.js puts them far away below the ground): over half of them all.
-    for(let i=0;i<t.walkers.length;i++){const q=t.walkers[i].actor.position;if(!(q.y<-50))out.push(q)}
+    for(let i=0;i<t.walkers.length;i++){
+      const w=t.walkers[i],q=w.actor.position
+      if(q.y<-50)continue
+      out.push(q)
+      if(w.shown==='parent'){
+        const a=w.actor.rotation.y,o=prams[m++]??={x:.5,y:.5,z:.5,pram:true}
+        o.x=q.x-Math.sin(a)*PRAM;o.y=q.y;o.z=q.z-Math.cos(a)*PRAM;out.push(o)
+      }
+      if(w.still!=null&&w.onRoad(q.x,q.z)){const o=talks[talking++]??={x:.5,z:.5};o.x=q.x;o.z=q.z}
+    }
     for(let i=0;i<t.cars.length;i++)if(!t.cars[i].stolen&&!t.cars[i].off){
       const {actor,type,crash,speed,queued,mv}=t.cars[i],{x,y,z}=actor.position
       const car=pool[n++]??={ride:true,flow:true,x:.5,y:.5,z:.5,a:.5,v:.5,queued:false,tx:undefined,tz:undefined,hard:undefined,half:undefined,seat:-1}
@@ -79,11 +97,16 @@ function between(obstacles,out){
   return out
 }
 
+// B2094: whether a zebra near a car holds the traffic now (its waiting points stand among what is near). Nobody sets out round
+// anything there: not round the walker the others wait for, nor round something else while people walk over.
+export function zebraHolds(near){for(let i=0;i<near.length;i++)if(near[i].zebra)return true;return false}
+
 // Return a safe distance along the current lane, measured from the bumper.
 // Only obstacles on the same road level and ahead of us count.
 // pushing (patience below): crossing and oncoming traffic is let be, but never a player, a pedestrian or
 // the queue ahead. van: true for a van, or how far any other vehicle reaches ahead of its middle, in metres.
 // B1192: a stop line at a red light (jams.js) has `stop`: a car whose middle is closer to it than that goes on.
+// B2094: a van or a lorry is broader than a car, so somebody 1.6 m beside its middle is in its way.
 // ahead.p is whatever the last call found nearest, for the car's following speed and whether it queues.
 export const ahead={p:null}
 export function clearance(origin,yaw,van,obstacles,pushing=false,bold=1){
@@ -98,7 +121,7 @@ export function clearance(origin,yaw,van,obstacles,pushing=false,bold=1){
     // or behind keeps its gap to the body itself.
     if(p.claim&&Math.abs(Math.cos(p.a-yaw))>.7)continue
     const along=x*dx+z*dz
-    if(along<=0||Math.abs(x*dz-z*dx)>(p.ride?1.99:1.43)||p.stop!==undefined&&along<p.stop*(p.stop>5?bold:1))continue // B1189: bold scales the amber reach (11 m), not the red one (2.6 m, jams-rules GO)
+    if(along<=0||Math.abs(x*dz-z*dx)>(p.ride?1.99:van?1.6:1.43)||p.stop!==undefined&&along<p.stop*(p.stop>5?bold:1))continue // B1189: bold scales the amber reach (11 m), not the red one (2.6 m, jams-rules GO)
     const g=along-(typeof van==='number'?van:van?2.55:2.22)-(p.half??(p.ride?2.4:.38))-.65
     if(g<gap){gap=g;ahead.p=p}
   }

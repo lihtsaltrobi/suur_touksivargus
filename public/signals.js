@@ -42,14 +42,25 @@ function within(cars,x,z,r,out){
   for(let i=0;i<cars.length;i++){const c=cars[i];if(Math.abs(c.x-x)<r&&Math.abs(c.z-z)<r)out.push(c)}
 }
 // The walkers near a zebra w: where each is by its route now and LOOK s later. The records are kept for the next one.
-const lookPool=[]
+// B2094: one held back by a talk (road-art.js rec.still) and one who walks beside another are where they stand, not where the
+// shared clock has them, and one catching up goes on at its own pace.
+const lookPool=[],EDGE=12
 function crossers(walkers,w,time){
-  look.length=0
   for(let i=0;i<walkers.length;i++){
     const rec=walkers[i],q=rec.actor.position
     if(Math.abs(q.x-w.x)>20||Math.abs(q.z-w.z)>20||rec.on===false||!rec.route)continue
-    const a=rec.route(time),b=rec.route(time+LOOK),o=lookPool[look.length]??={x:.5,z:.5,nx:.5,nz:.5}
+    const still=rec.still!=null
+    if(still&&rec.pace<.05&&rec.pace>-.05&&!rec.onRoad(q.x,q.z))continue // it talks on the pavement at the zebra's end: nobody waits for that
+    const a=still||rec.mate?q:rec.route(time),b=rec.route(still?rec.still+rec.pace*LOOK:time+LOOK),o=lookPool[look.length]??={x:.5,z:.5,nx:.5,nz:.5}
     o.x=a.x;o.z=a.z;o.nx=b.x;o.nz=b.z;look.push(o)
+  }
+}
+// B2094: of the zebra's own tile and, by its edge, of the ones beside it: a zebra reaches over the edge.
+function lookOver(w,time){
+  look.length=0
+  for(let i=Math.round((w.x-EDGE)/300);i<=Math.round((w.x+EDGE)/300);i++)for(let j=Math.round((w.z-EDGE)/300);j<=Math.round((w.z+EDGE)/300);j++){
+    const list=walkersBy.get(i*65536+j)
+    if(list)crossers(list,w,time)
   }
   return look
 }
@@ -143,7 +154,7 @@ export function lights(tiles,time,obstacles,boxes,minutesAt,weekend,about=tiles.
       for(const rec of tileWalkers){
         const q=rec.actor.position
         if(Math.abs(q.x-s.x)>s.box+15||Math.abs(q.z-s.z)>s.box+15)continue
-        if(rec.on===false||rec.talking||!rec.route){rec.kerb=false;continue}
+        if(rec.on===false||rec.talking||rec.still!=null||!rec.route){rec.kerb=false;continue}
         if(onRoad(s,q.x,q.z)){onIt.push(q);crossing++;rec.kerb=false;rec.kerbSince=null;continue}
         const next=rec.route(time+.8)
         const wait=kerb(s,q.x,q.z,next.x,next.z,u,pl)&&(!s.mid||atKerb(s,q.x,q.z)) // B978: at lights out on a street, only on its kerb
@@ -178,12 +189,11 @@ export function lights(tiles,time,obstacles,boxes,minutesAt,weekend,about=tiles.
   let zebras=0,yielding=0
   for(const t of tiles.values()){
     if(!t.yields?.length)continue
-    const tileWalkers=walkers.get(key(t.x,t.z))||none
     for(const y of t.yields){
       if(y.lit&&y.lit.plan?.mode!=='flash'){y.holding=false;continue}
       zebras++
       const {w}=y
-      y.holding=holds(w,crossers(tileWalkers,w,time))
+      y.holding=holds(w,lookOver(w,time))
       if(y.holding){yielding++;for(const q of y.points)obstacles.push(q)}
     }
   }

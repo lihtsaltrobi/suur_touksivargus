@@ -53,10 +53,10 @@ test('B1176 a stop that comes with another hold is not taken twice: the clock ne
 
 test('B1176 road-art.js stops walkers by their habit in the clock, the route and every hold', () => {
   const r=read('road-art.js')
-  for(const s of ['route:time=>path?path.at(time-held-restedFor(time,habit)+hurry*outside.shift+offset/speed)','const clock=time-held-restedFor(time,habit)+hurry*outside.shift',
+  for(const s of ['route:time=>path?path.at(time-held-restedFor(time,habit)+hurry*outside.shift+offset/speed)','const clock=T-held-restedFor(T,habit)+hurry*outside.shift',
     '{const c=time-held-restedFor(time,habit)+hurry*outside.shift+offset/speed','px,pz)){held+=time-last-restLeft;restLeft=0}','last!==null){held+=time-last-restLeft;restLeft=0} // B1190',
     'else if(fright.look){held+=gap-restLeft;restLeft=0}','held+=(fright.back?(1+r)*gap:(1-r)*gap)-restLeft;restLeft=0',
-    "const pausing=walk&&!fright&&!rec.talking&&!rec.kerb?restInto(time,habit):-1,doing=pausing>=0?habitShown(habit.kind,rec.role):null",
+    "const pausing=walk&&!fright&&!rec.talking&&!still&&!rec.kerb?restInto(time,habit):-1,doing=pausing>=0?habitShown(habit.kind,rec.role):null",
     'if(posed&&doing)habitPose(doing,actor.userData.joints,time)'])assert.ok(r.includes(s),s)
   assert.ok(!/(const|let|function)\s+(walkerHabit|habitShown|habitPose|restInto|habitTurn)\b|[,{]\s*(walkerHabit|habitShown|habitPose|restInto|habitTurn)\s*=/.test(r),'not shadowed')
 })

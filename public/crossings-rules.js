@@ -275,13 +275,13 @@ export function holds(w,walkers){
   return walkers.some(q=>inside(q.x,q.z)||inside(q.nx,q.nz))
 }
 // The points where the traffic waits before crossing c: the middle of each lane coming to it, BEFORE m short of the
-// stripes, as stop line points ({x, z, y, stop}; y set by the caller).
+// stripes, as stop line points ({x, z, y, stop, zebra}; y set by the caller).
 export function waitPoints(c){
   const {way}=c,{dir}=pointAt(way.line,c.s),lo=Math.min(c.near,c.far),hi=Math.max(c.near,c.far)
   const out=[]
   for(const sign of way.oneway?[-1]:[1,-1]){
     const q=pointAt(way.line,sign>0?hi+BEFORE:lo-BEFORE).p,hx=-dir[0]*sign,hz=-dir[1]*sign,leg=legOf(way,sign)
-    for(let n=lanesOf(leg),j=0;j<n;j++){const side=laneOffset(leg,j);out.push({x:q[0]-hz*side,z:q[1]+hx*side,y:0,stop:YIELD_GO})}
+    for(let n=lanesOf(leg),j=0;j<n;j++){const side=laneOffset(leg,j);out.push({x:q[0]-hz*side,z:q[1]+hx*side,y:0,stop:YIELD_GO,zebra:true})}
   }
   return out
 }

@@ -53,7 +53,7 @@ export function fares({p,stats,town,root,toast,driving,street,rides=()=>[]}){
   const gap=q=>Math.hypot(q.x-p.x,q.z-p.z)
   const walkers=()=>[...town.tiles.values()].flatMap(t=>t.walkers).filter(o=>!o.mount)
   function release(show){
-    if(who){who.talking=false;if(show)who.actor.visible=true}
+    if(who){who.talking=false;who.still=null;if(show)who.actor.visible=true}
     who=spot=null;marker.visible=false
   }
   function stop(note){
@@ -62,9 +62,10 @@ export function fares({p,stats,town,root,toast,driving,street,rides=()=>[]}){
     if(note)toast(note)
   }
   function hail(){
-    const o=hailer(walkers(),p.x,p.z)
+    // B2094: from the pavement, not out on the road; and there the cars see it (road-art.js still).
+    const o=hailer(walkers().filter(o=>o.still==null&&!o.onRoad?.(o.actor.position.x,o.actor.position.z)),p.x,p.z)
     if(!o)return
-    who=o;o.talking=true;waited=0
+    who=o;o.talking=true;o.still=o.clock?.()??null;o.pace=0;waited=0
     const q=o.actor.position;spot={x:q.x,y:q.y,z:q.z}
     phase='hail';toast('A fare is waving · stop beside them')
   }

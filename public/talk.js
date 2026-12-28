@@ -107,6 +107,18 @@ export function end(s,reason){
 // (shot, hidden by city.js while the body lies there) nor one knocked over (reactions).
 export const canTalk=(o,reactions)=>!!o?.route&&o.actor?.visible!==false&&!reactions?.has(o.id)
 
+// B2094: nobody stands talking out on the road: the walker first goes on along its way to the pavement, or back to the one it
+// came from where that is nearer. Seconds of its way at its own pace (below zero: back), 0 when it is off the road already or
+// no pavement is within FAR s. WALKON times its own pace. In company the others, a metre behind, are to be off the road too.
+export const FAR=20,WALKON=1.3
+export function toKerb(o,t){
+  if(!o.onRoad)return 0
+  const on=k=>{const q=o.route(t+k);return !!o.onRoad(q.x,q.z)},more=(o.folks?.length>1?1.5:.7)/(o.speed||1.4)
+  if(!on(0))return 0
+  for(let k=.2;k<=FAR;k+=.2)for(const s of [1,-1])if(!on(s*k)&&!on(s*(k+more)))return s*(k+more)
+  return 0
+}
+
 const turn=(a,b,f)=>{const d=Math.atan2(Math.sin(b-a),Math.cos(b-a));return a+d*Math.min(1,f)}
 
 // Browser side. markers: [{name,x,z}] for tips. reactions: main.js's map of walkers hit by vehicles.
@@ -119,7 +131,16 @@ export function talker({w,town,camera,reactions,markers=[],ui}){
   let clock=0,scan=0,near=null,chat=null,shown=null,ended=''
   const walkers=()=>{const all=[];for(const t of town.tiles.values())all.push(...t.walkers.filter(o=>!o.mount));return all} // B1393: nobody talks from a bicycle
   const find=id=>{for(const t of town.tiles.values())for(const o of t.walkers)if(o.id===id)return o}
+  // B2094: a walker held here, or beside one who is: whoever walks together stops together.
+  const taken=o=>held.has(o.id)||o.still!=null
+  function release(id,h){
+    const {o}=h
+    if(o){o.talking=false;if(h.leads&&o.folks)for(const m of o.folks){m.still=null;m.pace=0}}
+    held.delete(id)
+  }
   const gap=q=>Math.hypot(q.x-p.x,q.z-p.z)
+  // How far off the player may be: further by the way the walker went to get off the road (B2094).
+  const roam=h=>away+(h?.side?Math.min(10,Math.abs(h.side)*(h.o?.speed||1.4)):0)
   function nearest(){
     let best=reach+1,found=null
     for(const o of walkers()){
@@ -164,7 +185,7 @@ export function talker({w,town,camera,reactions,markers=[],ui}){
     menu.replaceChildren(list,hint)
   }
   function start(o){
-    if(chat||held.has(o.id))return
+    if(chat||taken(o))return
     const person=personality(o.id,o.lang),m=memory.get(o.id)||{count:0,last:''}
     const state=begin(person,{wanted:w.wanted>0,grudge:clock-(grudges.get(o.id)??-1e9)<grudgeTime,count:m.count,last:m.last})
     m.count++;memory.set(o.id,m)
@@ -192,7 +213,7 @@ export function talker({w,town,camera,reactions,markers=[],ui}){
       if(chat)return true
       if(p.ride||w.game)return false
       if(clock>=scan){scan=clock+.12;near=nearest()}
-      if(!canTalk(near,reactions)||held.has(near.id)||gap(near.actor.position)>reach)return false
+      if(!canTalk(near,reactions)||taken(near)||gap(near.actor.position)>reach)return false
       const o=near
       w.prompt('E','Talk',()=>start(o))
       return true
@@ -204,19 +225,33 @@ export function talker({w,town,camera,reactions,markers=[],ui}){
       const now=net.now()/1000
       for(const [id,h] of held){
         const o=find(id)
-        if(w.game||!canTalk(o,reactions)){if(o)o.talking=false;held.delete(id);continue}
+        h.o=o||h.o
+        if(w.game||!canTalk(o,reactions)){release(id,h);continue}
+        // B2094: of two who walk together and are both held, the first one's stop is the other's too.
+        h.leads??=!o.folks||o.still==null
         // While held here, city.js leaves the walker's own pause for players in its way alone.
         o.talking=true
-        const walking=now>=h.until,step=(now-h.last)*h.rate
+        const walking=now>=h.until,dt1=now-h.last,step=dt1*h.rate
         h.last=now
+        if(!h.leads){
+          if(walking){release(id,h);continue}
+          h.at=o.actor.position;o.actor.rotation.y=h.angle=turn(h.angle,h.stance=stance(h.stance,headingTo(h.at,h.face||p)),dt*7);stepNpc(o.actor,now,o.offset)
+          continue
+        }
+        // B2094: off the road first.
+        if(h.side===undefined){h.side=toKerb(o,h.since);if(h.side){h.back=-h.side;h.ease=Math.abs(h.side)/WALKON}}
         // Paused, the walker falls behind its shared route; afterwards it walks faster
         // (or, a step ahead, slower) along the same route until it is back in step with everyone else.
-        h.lag=walking?h.lag-Math.sign(h.lag)*Math.min(step,Math.abs(h.lag)):now-h.since+h.back*Math.min(1,(now-h.since)/.6)
-        if(walking&&!h.lag){o.talking=false;held.delete(id);continue}
+        h.lag=walking?h.lag-Math.sign(h.lag)*Math.min(step,Math.abs(h.lag)):now-h.since+h.back*Math.min(1,(now-h.since)/(h.ease||.6))
+        if(walking&&!h.lag){release(id,h);continue}
         const t=now-h.lag,q=o.route(t),a=o.actor
-        a.position.set(q.x,town.height(q.x,q.z)+.08,q.z)
-        h.at={x:q.x,y:a.position.y,z:q.z}
-        h.angle=turn(h.angle,walking?q.heading+Math.PI:h.stance=stance(h.stance,headingTo(q,h.face||p)),dt*7)
+        const pace=h.t===undefined||!(dt1>0)?0:(t-h.t)/dt1,going=h.side&&!walking&&now-h.since<h.ease
+        h.t=t
+        // B2094: road-art.js puts it, and whoever walks with it, where its way has it at that moment, before the cars look.
+        if(o.folks)for(const m of o.folks){m.still=t;m.pace=pace}
+        else a.position.set(q.x,town.height(q.x,q.z)+.08,q.z)
+        const v0=a.position;h.at={x:v0.x,y:v0.y,z:v0.z}
+        h.angle=turn(h.angle,walking||going?q.heading+(going&&h.side<0?0:Math.PI):h.stance=stance(h.stance,headingTo(q,h.face||p)),dt*7)
         a.rotation.y=h.angle
         stepNpc(a,now,o.offset)
       }
@@ -225,7 +260,7 @@ export function talker({w,town,camera,reactions,markers=[],ui}){
         const o=find(chat.id)
         if(w.game||!canTalk(o,reactions)){held.delete(chat.id);chat=null;menuFor(null);bubble.hidden=true;shown=null}
         else{
-          const why=stats.health<chat.health?'hurt':w.wanted>0?'wanted':p.ride||p.fall!==chat.fall||gap(o.actor.position)>away?'away':clock-chat.at>idle?'timeout':''
+          const why=stats.health<chat.health?'hurt':w.wanted>0?'wanted':p.ride||p.fall!==chat.fall||gap(o.actor.position)>roam(held.get(chat.id))?'away':clock-chat.at>idle?'timeout':''
           if(why){ended=why;show(chat.id,end(chat.state,why))}
         }
       }
@@ -235,8 +270,7 @@ export function talker({w,town,camera,reactions,markers=[],ui}){
       bubble.hidden=v.z>1||gap(o.actor.position)>30
       bubble.style.transform='translate('+((v.x+1)/2*innerWidth).toFixed(1)+'px,'+((1-v.y)/2*innerHeight).toFixed(1)+'px) translate(-50%,-100%)'
     },
-    // B1811: where walker o stands as everyone sees it. Until update() has run in a frame, the actor of one stopped here
-    // is back on its shared route (city.js), metres away, so a car drove straight through it.
+    // B1811: where walker o stands as everyone sees it (B2094: its actor stands there all through the frame).
     where(o){return held.size?held.get(o.id)?.at||o.actor.position:o.actor.position},
     get chat(){return chat},get ended(){return ended},choose,held
   }
