@@ -24,7 +24,11 @@ const lines=[
   ['T4',32,['Tallinn','Keila','Paldiski'],540],
   ['T5',32,['Tallinn','Keila','Turba'],1980],
   ['T6',32,['Tartu','Elva','Valga'],1020],
-  ['T7',32,['Tartu','Põlva','Koidula'],2700]
+  ['T7',32,['Tartu','Põlva','Koidula'],2700],
+  // B2160: the stopping commuter trains round Tallinn, calling at every halt (public/rail-stops.js halts).
+  ['L1',32,['Tallinn','Kitseküla','Ülemiste','Vesse','Lagedi','Kulli','Aruküla','Raasiku','Parila','Kehra','Lahinguvälja','Mustjõe','Aegviidu'],300],
+  ['L4',32,['Tallinn','Lilleküla','Tondi','Järve','Rahumäe','Nõmme','Hiiu','Kivimäe','Pääsküla','Laagri','Urda','Padula','Saue','Valingu','Keila'],900],
+  ['L3',32,['Tallinn','Tallinn-Väike','Liiva','Valdeku','Männiku'],1500]
 ]
 // The track graph: every OSM vertex, joined to its neighbours along each way. Tunnels too, the trains go through.
 const at=new Map(),next=new Map(),key=p=>p[0]+','+p[1]
