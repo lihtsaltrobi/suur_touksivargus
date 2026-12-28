@@ -33,7 +33,12 @@ Then add an icon named `minu` to `icons` (24 px grid, one path, drawn as a line)
 | `input`, `number`, `euros`, `select`, `textarea`, `field` | fields; each has a name, seen (`field`) or read out |
 | `segmented` | one of a few choices; `wrap` for many |
 | `swatches` | one of a few colours or pictures, each with a name that is read out |
+| `limit(name,used,of,{plus,fmt,sub})` | a limit the server keeps, with how much of it is used; `plus` is what the choice at hand adds (B2028) |
+| `total` | the last line of a sum, before the button that moves the money |
+| `sheet(title,shut,…)`, `redraw(box,…)`, `keyed(e,key)` | a sheet over the bottom of the view; `redraw` puts it there, keeps what is under it out of reach, and keeps the focus on the element of the same key when a view is drawn again |
 | `chip`, `bar`, `note`, `text`, `empty` | a state, a share, small print, body text, nothing here yet |
+
+An app with pages gives `addApp` two more functions: `page()`, the name of the page for the header (`phoneApp.refresh()` shows it at once), and `back()`, which goes one step back inside the app (shuts the sheet, then leaves the page) and returns true, or false when the phone should go home. Bank (`bankapp.js`) and Börs (`bourse.js`) use both.
 
 ## Rules
 

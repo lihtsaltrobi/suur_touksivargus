@@ -331,6 +331,8 @@ export function moneyStore(path=':memory:',env=process.env,free=false){
     // second device): the key and the euros go into the file together. What the caps let through is paid. {n, state} or, when
     // the key is there already, {n, again:true}; null without a record.
     batch:tx,db, // B2027: a store of the same file (server/invest.mjs) writes in the purse's own transaction
+    // B2028: the overall caps as the Börs shows them: euros an hour (of), what is free now (left), the most in one payment (each).
+    limits:(who,now)=>({of:burst,left:free?burst:Math.max(0,Math.floor(earns.get(who)?.level(now)??burst)),hour:Math.round(rate*3600000),each:creditMax}),
     // How many of d euros the caps let through now, taking nothing.
     room:(who,d,now,reason)=>room(who,d,now,why(reason)),
     once(who,key,d,now,reason){

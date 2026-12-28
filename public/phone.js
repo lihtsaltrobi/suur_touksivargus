@@ -100,7 +100,7 @@ export function phone(w){
     $('phoneCash').textContent=$('cash').textContent
     box.dataset.app=app;nav.hidden=app!=='home'
     if(app!=='messages'){
-      $('phoneTitle').textContent=app==='home'?'Telefon':apps.get(app).title
+      $('phoneTitle').textContent=app==='home'?'Telefon':apps.get(app).page?.()||apps.get(app).title // B2028: page() names the page of an app that has some
       $('phoneBack').hidden=app==='home';list.hidden=thread.hidden=form.hidden=true
       return
     }
@@ -173,6 +173,7 @@ export function phone(w){
     api.onClose?.(gesture)
   }
   function back(){
+    if(apps.get(app)?.back?.())return // B2028: an app with pages or a sheet goes back inside itself first
     const to=backFrom(app,current)
     if(to==='contacts')select(null)
     else if(to==='home')use('home')
@@ -255,6 +256,6 @@ export function phone(w){
   badges()
   // B1483: the same people as the contact list (online players and past conversations), for the gift counter.
   const people=()=>contacts(net.players,net.pid,threads,unread,names)
-  const api={get open(){return box.open},get app(){return app},addApp:(name,o)=>apps.set(name,o),mark:(name,n)=>{marks.set(name,n);badges()},use,toggle,close,back,key,threads,unread,people,onOpen:null,onClose:null,onShown:null,onHidden:null,walkKey:null}
+  const api={get open(){return box.open},get app(){return app},addApp:(name,o)=>apps.set(name,o),mark:(name,n)=>{marks.set(name,n);badges()},use,toggle,close,back,refresh:()=>{if(box.open)render(true)},key,threads,unread,people,onOpen:null,onClose:null,onShown:null,onHidden:null,walkKey:null}
   return api
 }

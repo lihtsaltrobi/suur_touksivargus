@@ -28,6 +28,12 @@ export const tradeGain=(cents,n)=>trade(cents,n).gain
 // the button is what moves. In half a minute the price moves far less than two fees, so choosing the moment gains nothing.
 export const quoteFor=30000,quoteAhead=3000
 export const quoted=(at,now)=>at===undefined?now:Number.isFinite(at)&&at<=now+quoteAhead&&at>=now-quoteFor?at:null
+// B2028: the most shares `euros` buy at this price for someone who has `have` already.
+export function affordable(cents,euros,have=0){
+  let n=Math.max(0,Math.min(most-have,Math.floor(euros*100/cents)))
+  while(n>0&&tradeCost(cents,n)>euros)n--
+  return n
+}
 // Cents as euros and cents: €12,90.
 export const exact=c=>'€'+(c/100).toLocaleString('et-EE',{minimumFractionDigits:2,maximumFractionDigits:2})
 // The dividend: 0.4% of the holding's value an hour at the price of each hour, for at most a day since the last.
@@ -48,6 +54,8 @@ export const dividend=(qty,from,to)=>Math.floor(accrual(qty,from,to))
 // beyond the premine, so it rises with every buy and never falls under base. A sale is paid from the pool,
 // the euros buyers paid in, and never beyond it: a creator who dumps the premine empties it.
 export const coin={make:200,premine:100000,base:.01,slope:.01/10000,most:2000000,pump:{min:20,max:500,share:1.2,minutes:10}}
+export const dumpAt=coin.premine/2 // selling this many of one's own coin at once is a dump: it closes the coin and everyone is told
+export const newest=30 // the coins on the list: the newest, and those one holds
 export const coinPrice=s=>coin.base+coin.slope*Math.max(0,s-coin.premine)
 // Euros for the coins between supply a and b (a<b) along the curve.
 function area(a,b){

@@ -1,7 +1,7 @@
 // B1569: the Börs: the share, its dividend, and a coin's pump and dump.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {priceCents,dividend,accrual,coin,buyCost,sellPay,coinsFor,coinPrice,share,trade,tradeCost,tradeGain,quoteFor,quoteAhead} from '../public/invest-rules.js'
+import {priceCents,dividend,accrual,coin,buyCost,sellPay,coinsFor,coinPrice,share,trade,tradeCost,tradeGain,quoteFor,quoteAhead,affordable,most,newest,dumpAt} from '../public/invest-rules.js'
 import {investStore} from '../server/invest.mjs'
 import {moneyStore} from '../server/money.mjs'
 
@@ -267,4 +267,31 @@ test('a running loan and the deposits are left alone',()=>{
   money.bank('me','tab-me-0001',2,{term:{n:100,hours:6}},at27);money.bank('me','tab-me-0001',3,{borrow:200},at27)
   const s=money.state('me',at27).bank;b.buyShare('me',20,at27,at27,'bank');b.sellShare('me',20,at27,at27)
   const e=money.state('me',at27).bank;assert.deepEqual(e.loan,s.loan);assert.deepEqual(e.terms,s.terms);assert.equal(e.loan.owed,200)
+})
+// B2028: what the app shows of the limits comes from here.
+test('the most shares one can pay for is what the server lets through, and one more is not',()=>{
+  for(const c of [864,1290,1555])for(const e of [0,9,14,100,1999,20000])for(const have of [0,400,1000]){
+    const n=affordable(c,e,have);assert.ok(n>=0&&have+n<=most);assert.ok(n===0||tradeCost(c,n)<=e)
+    if(have+n<most)assert.ok(tradeCost(c,n+1)>e,[c,e,have,n].join())
+  }
+})
+test('the view tells how much of the hourly limit is used, and a dividend over it is paid in part',()=>{
+  const {b,money}=client({cash:20000,env:{MONEY_EARN_BURST:'50',MONEY_EARN_PER_HOUR:'50'},free:false})
+  assert.deepEqual(b.view('me',at27).earn,{of:50,left:50,hour:50,each:2000})
+  b.buyShare('me',500,at27,at27,'cash')
+  const t=at27+5*H,due=b.view('me',t).share.due;assert.ok(due>100)
+  assert.ok(money.earn('me',20,t,'race'));assert.equal(b.view('me',t).earn.left,30)
+  const r=b.claim('me',t);assert.equal(r.paid,30);assert.match(r.text,new RegExp('^💧 Dividend €30 pangakontole · €'+(due-30)+' ootab'))
+  assert.equal(b.view('me',t).share.due,due-30);assert.equal(b.view('me',t).earn.left,0);assert.ok(b.claim('me',t).error)
+})
+test('a coin one holds stays on the list when thirty newer ones came',()=>{
+  const {b,add}=client({cash:900});add('ann',900,0,'')
+  b.make('ann','Ann','Vana münt','VANA',at27,'cash');assert.ok(b.buyCoin('me','VANA',50,at27,'cash').text)
+  for(let i=0;i<newest;i++){const w='p'+i;add(w,300,0,'');assert.ok(b.make(w,w,'Uus münt','UU'+'ABCDEFGHIJKLMNOPQRSTUVWXYZ'[i%26]+'AB'[i/26|0],at27+1+i,'cash').text)}
+  assert.ok(b.view('me',at27).coins.some(c=>c.sym==='VANA'));assert.equal(b.view('p0',at27).coins.length,newest)
+})
+test('selling half of the premine at once is a dump, one coin less is not',()=>{
+  const {b}=client({cash:900});b.make('me','Me','Minu münt','MINU',at27,'cash')
+  assert.equal(b.sellCoin('me','MINU',dumpAt-1,at27).dump,null);assert.equal(b.view('me',at27).own,'MINU')
+  assert.ok(b.sellCoin('me','MINU',dumpAt,at27).dump);assert.ok(b.view('me',at27).coins[0].dumped);assert.ok(b.buyCoin('me','MINU',50,at27,'cash').error)
 })

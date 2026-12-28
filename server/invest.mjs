@@ -7,7 +7,7 @@
 // sale and dividend goes to the account; only who has none gets it in the pocket. An account cannot be closed, only moved
 // to another bank, so one player's Börs never turns the account's money into cash.
 import {migrate} from './migrate.mjs'
-import {share,priceCents,most,trade,quoted,exact,accrual,coin,coinPrice,buyCost,sellPay,coinsFor,validName,validSym} from '../public/invest-rules.js'
+import {share,priceCents,most,trade,quoted,exact,accrual,coin,coinPrice,buyCost,sellPay,coinsFor,validName,validSym,dumpAt,newest} from '../public/invest-rules.js'
 
 export function investStore(money,rand=Math.random){
   const db=money.db,tx=money.batch
@@ -22,7 +22,7 @@ export function investStore(money,rand=Math.random){
   const put=db.prepare('INSERT INTO invest_hold(who,asset,qty,at) VALUES (?,?,?,?) ON CONFLICT(who,asset) DO UPDATE SET qty=excluded.qty,at=excluded.at')
   const putShare=db.prepare('INSERT INTO invest_hold(who,asset,qty,at,owe) VALUES (?,?,?,?,?) ON CONFLICT(who,asset) DO UPDATE SET qty=excluded.qty,at=excluded.at,owe=excluded.owe')
   const getCoin=db.prepare('SELECT * FROM invest_coin WHERE sym=?')
-  const coins=db.prepare('SELECT * FROM invest_coin ORDER BY made DESC LIMIT 30')
+  const coins=db.prepare('SELECT * FROM invest_coin ORDER BY made DESC LIMIT '+newest)
   const ownCoin=db.prepare('SELECT sym FROM invest_coin WHERE owner=? AND dumped IS NULL')
   const addCoin=db.prepare('INSERT INTO invest_coin(sym,name,owner,by,supply,pool,hype,hypeUntil,made) VALUES (?,?,?,?,?,0,0,0,?)')
   const setCoin=db.prepare('UPDATE invest_coin SET supply=?,pool=?,hype=?,hypeUntil=?,dumped=? WHERE sym=?')
@@ -34,9 +34,11 @@ export function investStore(money,rand=Math.random){
   const owed=(h,now)=>h?(h.owe||0)+accrual(h.qty,h.at,now):0
   // What the app shows one identity: the share, its holdings with the dividend so far, the coins.
   function view(who,now){
-    const mine=holds.all(who),s=hold.get(who,share.id)
-    return {now,share:{...share,cents:priceCents(now),qty:s?.qty||0,due:Math.floor(owed(s,now))},
-      coins:coins.all().map(coinView),hold:Object.fromEntries(mine.filter(h=>h.asset!==share.id).map(h=>[h.asset,h.qty])),own:ownCoin.get(who)?.sym||''}
+    const s=hold.get(who,share.id),mine=holds.all(who).filter(h=>h.asset!==share.id),list=coins.all(),due=owed(s,now)
+    for(const h of mine)if(!list.some(c=>c.sym===h.asset)){const c=getCoin.get(h.asset);if(c)list.push(c)} // B2028: an older coin one holds can be sold too
+    return {now,share:{...share,cents:priceCents(now),qty:s?.qty||0,due:Math.floor(due),dueCents:Math.floor(due*100),at:s?.at||now},
+      earn:money.limits(who,now), // B2028
+      coins:list.map(coinView),hold:Object.fromEntries(mine.map(h=>[h.asset,h.qty])),own:ownCoin.get(who)?.sym||''}
   }
   // B2027: the places money is paid from ('bank' or 'cash'; an older page says none and knows only cash) and goes to.
   const placeOf=v=>v===undefined?'cash':v==='bank'||v==='cash'?v:null
@@ -55,10 +57,10 @@ export function investStore(money,rand=Math.random){
   // kept (B2030: the cents, and all of it when the cap is full). The holding becomes qty (a trade changes it).
   function settle(who,qty,now,to){
     const h=hold.get(who,share.id),total=owed(h,now),due=Math.floor(total)
-    const st=due>0?money.earn(who,due,now,'dividend',to):null
-    const paid=st?due:0
+    const n=money.room(who,due,now,'dividend'),st=n>0?money.earn(who,n,now,'dividend',to):null // B2028: a part when the cap has room for a part
+    const paid=st?n:0
     if(h||qty)putShare.run(who,share.id,qty,now,Math.max(0,total-paid))
-    return {paid,state:st,held:due>0&&!st,to}
+    return {paid,state:st,held:due-paid,to}
   }
   // Pay out the share's dividend so far and restart its clock.
   function claim(who,now){
@@ -66,13 +68,13 @@ export function investStore(money,rand=Math.random){
       const h=hold.get(who,share.id)
       if(Math.floor(owed(h,now))<=0)return {paid:0}
       const r=settle(who,h.qty,now,home(st))
-      if(r.held)return {error:'Dividend ootab · selle tunni teenimise piir on täis'}
-      return {paid:r.paid,state:r.state,text:'💧 Dividend €'+r.paid+' '+into[r.to]}
+      if(!r.paid)return {error:'Dividend ootab · selle tunni teenimise piir on täis'}
+      return {paid:r.paid,state:r.state,text:'💧 Dividend'+said(r).slice(' · dividend'.length)}
     })
   }
   const stale={error:'Hind on vahepeal muutunud · vaata uut summat'},reload={error:'Laadi leht uuesti · börs on uuenenud'}
   // The trade's note says what the dividend did, which the trade paid out first (B2030).
-  const said=r=>r.paid?' · dividend €'+r.paid+' '+into[r.to]:r.held?' · dividend ootab (teenimise piir)':''
+  const said=r=>(r.paid?' · dividend €'+r.paid+' '+into[r.to]:'')+(r.held?(r.paid?' · €'+r.held:' · dividend')+' ootab (teenimise piir)':'')
   // at: the moment whose price the app showed (B2029), now when it does not say. from: the place that pays (B2027). A
   // dividend that goes to that place may help to pay. A buy that is refused changes nothing.
   function buyShare(who,n,now,at,from){
@@ -85,7 +87,7 @@ export function investStore(money,rand=Math.random){
       const h=hold.get(who,share.id),have=h?.qty||0,due=Math.floor(owed(h,now)),to=home(st)
       if(have+n>most)return {error:'Kuni '+most+' aktsiat inimese kohta'}
       const mine=has(st,k)
-      if(mine<0||mine+(to===k&&money.room(who,due,now,'dividend')>=due?due:0)<cost)return short(st,k,cost)
+      if(mine<0||mine+(to===k?money.room(who,due,now,'dividend'):0)<cost)return short(st,k,cost)
       const d=settle(who,have+n,now,to)
       return {state:sure(money.adjust(who,-cost,now,k)),text:'Ostsid '+n+' '+share.id+' · €'+cost+' '+out[k]+' (tasu '+exact(fee)+')'+said(d)}
     })
@@ -136,7 +138,7 @@ export function investStore(money,rand=Math.random){
       const c=getCoin.get(sym),have=qtyOf(who,sym),to=home(st)
       if(!c)return {error:'Seda münti enam ei ole'}
       if(!whole(n)||n>have)return {error:'Sul on '+have+' '+sym}
-      const pay=sellPay(c.supply,n,c.pool),dump=c.owner===who&&n>=coin.premine/2
+      const pay=sellPay(c.supply,n,c.pool),dump=c.owner===who&&n>=dumpAt
       setCoin.run(Math.max(0,c.supply-n),c.pool-pay,c.hype,dump?0:c.hypeUntil,dump?now:c.dumped,sym);put.run(who,sym,have-n,now)
       const state=pay>0?sure(money.adjust(who,pay,now,to)):st
       return {state,text:'Müüsid '+n.toLocaleString('et-EE')+' '+sym+' · €'+pay+' '+into[to],dump:dump?{sym,name:c.name,by:c.by,pay}:null}

@@ -108,6 +108,35 @@ export const figure=(name,value,sub,extra)=>el('div','ph-figure',el('small','',n
 // Name and value pairs, the values lined up at the right.
 export const facts=(...pairs)=>el('dl','ph-facts',...pairs.filter(Boolean).flatMap(([k,v])=>[el('dt','',k),el('dd','',v)]))
 export function bar(part,color){const i=el('i');i.style.width=Math.max(0,Math.min(100,part*100))+'%';if(color)i.style.background=color;return el('div','ph-bar',i)}
+// B2028: a limit the server keeps: its name, how much is used of how much, and a line about it. plus: what the choice at
+// hand would add. fmt writes both numbers; over: more than allowed, in the colour of a warning.
+export function limit(name,used,of,{plus=0,fmt=n=>n.toLocaleString('et-EE'),sub}={}){
+  const over=used+plus>of,b=bar(used/of)
+  if(plus>0){const i=el('i','plus');i.style.left=Math.min(100,used/of*100)+'%';i.style.width=Math.max(0,Math.min(100-used/of*100,plus/of*100))+'%';b.append(i)}
+  return el('div','ph-limit'+(over?' over':''),el('div','',el('span','',name),el('b','',fmt(used+plus)+' / '+fmt(of))),b,sub&&el('small','',sub))
+}
+export const total=(name,value)=>el('div','ph-total',el('span','',name),el('b','',value)) // the last line of a sum
+// A sheet that slides over the bottom of an app's view: [the veil that closes it, the sheet]. Put both last in the app's box
+// with redraw(), which keeps what lies under them out of reach.
+export function sheet(title,shut,...kids){
+  const v=el('div','ph-veil');v.onclick=shut
+  const s=el('div','ph-sheet',el('div','ph-sheethead',el('b','',title),button('Loobu',shut,'plain')),...kids);s.setAttribute('role','group');s.setAttribute('aria-label',title)
+  return [v,s]
+}
+// New content in an app's box with the focus where it was (a gamepad and the Tab key move by it) and a field's caret.
+// An element says who it is with keyed(); without one the focus stays in its place in the order.
+export const keyed=(e,k)=>{e.dataset.key=k;return e}
+const stops=box=>[...box.querySelectorAll('button,input,select,textarea')].filter(e=>!e.disabled&&!e.closest('[inert]'))
+export function redraw(box,...kids){
+  const a=document.activeElement,had=box.contains(a),key=a?.dataset?.key,at=had?stops(box).indexOf(a):-1,caret=had&&a.matches('input')?a.selectionStart:null
+  box.replaceChildren(...kids.filter(Boolean))
+  const top=box.querySelector(':scope>.ph-sheet')
+  for(const e of box.children)e.inert=!!top&&e!==top&&!e.matches('.ph-veil')
+  if(!had)return
+  const next=key&&stops(box).find(e=>e.dataset.key===key)||stops(box)[Math.min(at,stops(box).length-1)]
+  next?.focus({preventScroll:true})
+  if(caret!=null&&next?.matches('input'))try{next.setSelectionRange(caret,caret)}catch{} // a number field has none
+}
 export const avatar=(name,color)=>{const a=el('span','ph-ava',initials(name));if(color)a.style.setProperty('--app',color);return a}
 export const lead=name=>el('span','ph-lead',icon(name))
 // A list row: lead (an element or an icon's name), title, sub, value, under (below the value); fn makes it a button.
