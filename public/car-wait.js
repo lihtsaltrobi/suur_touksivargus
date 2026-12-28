@@ -4,7 +4,7 @@ import {kindsBy} from './car-mix-rules.js'
 import {need,bring,isSome} from './sport-model.js'
 
 const HOLD=8000 // ms it waits; then the hand-built ones stand in
-const of=t=>t.carKinds??=[...kindsBy(t.x,t.z,150,75)].filter(isSome)
+const of=t=>t.carKinds??=[...kindsBy(t.x,t.z,200,80)].filter(isSome)
 export const askFor=t=>{for(const type of of(t))need(type,true)}
 // ready() once they are all in.
 export function carsFor(t){

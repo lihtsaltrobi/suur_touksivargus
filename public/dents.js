@@ -86,6 +86,8 @@ export function bending(ms){
   }
   return jobs.length
 }
+// B2127: the copies of a body that is let go and that nobody wears.
+export function forgetBent(type){for(const [k,q] of made)if(!q.users&&q.base.userData.body===type){made.delete(k);if(q.job)leave(q);else if(q.geometry!==q.base)q.geometry.dispose()}}
 export const atOnce=()=>{gradual=false} // for tests
 export function release(m){const q=m.userData.dent;if(q){q.users--;delete m.userData.dent}}
 // Shows the mesh with these dents (null: whole again). parts.js keeps the whole shape of one it has taken apart in

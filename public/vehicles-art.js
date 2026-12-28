@@ -3,12 +3,12 @@
 import {wheelSpots} from './tyres.js'
 import {crushShown} from './crush-rules.js'
 import {looks,brokenKey} from './glass-rules.js'
-import {T,ink,yellow,mint,white,group,box,orb,cyl,form,sign,batch,bake,bakedGeometry,baking,wearing,takeOff,models,shells,painted} from './prims-art.js'
+import {T,ink,yellow,mint,white,group,box,orb,cyl,form,sign,batch,bake,bakedGeometry,baking,wearing,takeOff,forgetIdle,models,shells,painted} from './prims-art.js'
 import {cars} from './car-types.js'
 import {spots} from './lamp-rules.js'
 import {lenses,shine,darkLamps} from './car-shine.js'
-import {blender,addParts,isIn,need,onceIn} from './sport-model.js'
-import {dent,changeBody} from './dents.js'
+import {blender,addParts,isIn,need,onceIn,onGone} from './sport-model.js'
+import {dent,changeBody,forgetBent} from './dents.js'
 import {vanGold,vanPaint} from './van-rules.js'
 import {crank,rear} from './cycle-rules.js'
 import {steering} from './hand-place-rules.js'
@@ -55,6 +55,7 @@ function* fitting(o,m,type,color){
   geo.userData.body=type
   if(!m.userData.off&&changeBody(o,m,was,geo))takeOff(was);else takeOff(geo)
 }
+onGone(type=>{forgetBent(type);forgetIdle(geo=>geo.userData.body===type)})
 // Which types some car wears now.
 export function worn(){const out=new Set();for(const {userData:q} of models.values())if(q.body&&q.wearers>0)out.add(q.body);return out}
 // B1640: the whole baked body of a style in exactly this paint, as no driven car has it (parked-cars.js wholeShape): no

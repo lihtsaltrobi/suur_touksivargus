@@ -56,7 +56,8 @@ export async function loaderParts(buffer){
 export async function load(file,names=files[file]||Object.keys(some).filter(n=>some[n]===file)){
   const bodies=Object.fromEntries(names.map(n=>[n,null]))
   try{
-    const buffer=await bytes(file),parts=plainParts(buffer)||await loaderParts(buffer)
+    const buffer=await bytes(file);if(!files[file])counts.bytes+=buffer.byteLength
+    const parts=plainParts(buffer)||await loaderParts(buffer)
     for(const body of names){
       const own=names.length<2?parts:new Map([...parts].filter(([n])=>n.startsWith(body+'_')||n.startsWith('wheel_')).map(([n,g])=>[n.startsWith('wheel_')?n:n.slice(body.length+1),g]))
       if(own.has('paint')&&own.has('wheel_tyre'))bodies[body]=own
@@ -122,7 +123,7 @@ export function need(type,soon=false,now=performance.now()){
   if(!q.asked){q.asked=true;queue.push(q)}
   return false
 }
-export const counts={came:0,went:0,most:0}
+export const counts={came:0,went:0,most:0,bytes:0} // bytes: of the files fetched for them
 // What prepares the new meshes for their first picture: list → ready() or null (car-models.js).
 let prepare=null
 export const preparing=fn=>{prepare=fn}
@@ -156,9 +157,13 @@ export function bring(ms=1){
     if(value==='wait'||performance.now()>=until)break
   }
 }
+// Whoever keeps something of its own for a type (its stickers' places, bent copies) forgets it with the type.
+const goers=[]
+export const onGone=fn=>{goers.push(fn)}
 export function letGo(type){
   const q=kinds.get(type);if(!q?.in)return false
   for(const u of users)if(u.type===type)u.go()
+  for(const go of goers)go(type)
   blender[type]=null;q.in=q.asked=false;counts.went++;return true
 }
 // The types that are in: [{type, at: when it was asked for last}].

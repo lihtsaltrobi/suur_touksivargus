@@ -489,5 +489,7 @@ export function takeOff(geo){
   geo.userData.wearers=0;rise(key,geo);rest(key,geo);offCard(geo)
   while(unworn.size>idleShapes||idle>idleBytes&&unworn.size>1){const [old,g]=unworn.entries().next().value;rise(old,g);models.delete(old)}
 }
+// B2127: those of the idle ones that will not be worn soon.
+export function forgetIdle(which){for(const [key,geo] of unworn)if(which(geo)){rise(key,geo);models.delete(key)}}
 // Live targets for shot rays. A model can be nested under the group being disposed.
 export const shells=new Set(),heldGuns=new Set()

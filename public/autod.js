@@ -9,6 +9,7 @@ import {onSetup,onPrompt,ask as prompt,net,phoneApp,p,stats,G,w,plugins} from '.
 import {place,nowhere} from './own-craft.js' // B2069
 import {farText} from './own-place-rules.js'
 import {unseat} from './rides.js'
+import {need} from './sport-model.js'
 import {enter,exit} from './rooms.js'
 
 let box,view=null,tab='mine',busy=false
@@ -98,7 +99,7 @@ function shop(){
   const pick=shops[tab],k=pick.goods.find(c=>c.type===pick.type),other=tab!=='car',paints=k.paints||colors
   const swatch=swatches(paints.map(c=>({id:c,name:css(c),look:css(c)})),pick.color,c=>{pick.color=c;draw()})
   // One row a thing, the chosen one marked: long made-up names fit on a row, not on a tile.
-  const choose=list(...pick.goods.map(c=>row({lead:pick.icon,title:c.name,sub:c.line,value:c.type===pick.type?chip(euro(c.price),'good'):euro(c.price),fn:()=>{pick.type=c.type;if(c.paints)pick.color=c.paints[0];offer=naming();draw()}})))
+  const choose=list(...pick.goods.map(c=>row({lead:pick.icon,title:c.name,sub:c.line,value:c.type===pick.type?chip(euro(c.price),'good'):euro(c.price),fn:()=>{pick.type=c.type;if(!other)need(c.type);if(c.paints)pick.color=c.paints[0];offer=naming();draw()}})))
   return [card(heading({car:'Vali auto',heli:'Vali kopter',boat:'Vali paat'}[tab]),choose),
     card(heading(k.name,euro(k.price)),note(k.line),heading('Värv'),swatch,
       facts(['Makseviis',payLabel()],['Toomine',delivery?euro(delivery):'tasuta'],['Romu tagasi',euro(recovery(k))],['Müües saad tagasi',euro(sellFor(k))],other?['Koptereid ja paate',(view?.crafts?.length||0)+' / '+mostCrafts]:['Autosid',(view?.cars?.length||0)+' / '+most]),

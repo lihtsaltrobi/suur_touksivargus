@@ -10,6 +10,7 @@ import {G,p,w,net,town,scene,camera,onFrame,onSetup,testApi,everybody,inTime,sel
 import {T,models} from './art.js'
 import {lettered} from './paper.js'
 import {bodyShape,wholeShape} from './parked-cars.js'
+import {isIn,onGone} from './sport-model.js'
 import {stickers,sizes,cells,uvOf,stickersOf,viewing,spotting,kindsOf,fadeAt,fade} from './stickers-rules.js'
 import {paintStickers} from './stickers-art.js'
 import {sharedList} from './shared-list.js' // B1732
@@ -50,6 +51,9 @@ onSetup(build)
 // for 11 ms. Out there its stickers have not faded in yet.
 const bodies=new Map(),STEP=1,SOON=30 // ms; m: from here on a standing car's other body is looked at too (lod-rules.js range('whole'))
 let until=0
+// B2127: a body whose file is not in stands in (its key in prims-art.js models ends in ~): its places are other ones. Those of a type go with it.
+const real=geo=>geo.userData.key?.endsWith('~')?'~':'',there=type=>isIn(type)?'':'~'
+onGone(type=>{for(const k of ['d:','p:','w:'])for(const s of ['','~'])bodies.delete(k+type+s)})
 function* bodyFor(shape,geometry){
   if(!bodies.has(shape)){
     const g=geometry();yield
@@ -155,8 +159,9 @@ function onObject(e){
   const body=bodyOf(e.o)
   if(!body||bentTail(body))return null
   let had=e.o.userData.b1027
-  if(had?.id!==e.id||had.body!==body)had=e.o.userData.b1027={id:e.id,body,list:null}
-  return found(had,'list','d:'+e.type,()=>shapeOf(body),e.list)&&had
+  const mark=real(shapeOf(body))
+  if(had?.id!==e.id||had.body!==body||had.mark!==mark)had=e.o.userData.b1027={id:e.id,body,mark,list:null}
+  return found(had,'list','d:'+e.type+mark,()=>shapeOf(body),e.list)&&had
 }
 function put(list,world,d){
   const a=fadeAt(d)
@@ -180,7 +185,8 @@ onFrame(585,()=>{
       if(d>=far||car.stolen||car.off||car.on===false||!shown(a))continue
       const body=bodyOf(a);if(!body||bentTail(body))continue
       // A traffic car is never wrecked; its body is the same for every paint of its style.
-      const on=found(car,'b1027on','d:'+car.type,()=>shapeOf(body),car.b1027);if(!on)continue
+      const mark=real(shapeOf(body));if(car.b1027mark!==mark){car.b1027mark=mark;car.b1027on=null;jobs.delete(car)}
+      const on=found(car,'b1027on','d:'+car.type+mark,()=>shapeOf(body),car.b1027);if(!on)continue
       body.updateWorldMatrix(true,false);put(on,body.matrixWorld,d)
     }else if(n.q){
       const {q}=n,d=away(q.x,q.y,q.z)
@@ -188,8 +194,8 @@ onFrame(585,()=>{
       // B1640: a car close to the camera has the driven body (parked-cars.js wholeShape); B1647: over the cross-fade
       // (parked-rules.js layers) the stickers go on whichever shape has most of its pixels.
       const whole=q.layers?q.layers.whole!==undefined&&!(q.layers.whole>.5):q.is==='whole'
-      let on=whole||d<SOON?found(q,'b1027whole','w:'+q.type,()=>wholeShape(q.type),q.b1027):null // (ready before it is drawn so)
-      if(!whole)on=found(q,'b1027on','p:'+q.type,()=>bodyShape(q.type),q.b1027)
+      let on=whole||d<SOON?found(q,'b1027whole','w:'+q.type+there(q.type),()=>wholeShape(q.type),q.b1027):null // (ready before it is drawn so)
+      if(!whole)on=found(q,'b1027on','p:'+q.type+there(q.type),()=>bodyShape(q.type),q.b1027)
       if(!on)continue
       at.compose(place.set(q.x,q.y,q.z),turn.setFromEuler(lean.set(q.tilt||0,q.a,q.roll||0)),one)
       put(on,at,d)

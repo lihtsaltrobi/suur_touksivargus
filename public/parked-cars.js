@@ -118,16 +118,17 @@ export const bodyShape=type=>shape(type)
 // B1640: closest to the camera a standing car is the very body a driven one has (vehicles-art.js), its paint marked
 // as in shape() so each car takes its own colour. Made once a style; the meshes clone it. B2127: in steps, and the clone has the very
 // same numbers (0.7 MB), not a second set of them.
-const wholes=new Map()
+const wholes=new Map() // type -> {from: the parts it was made of, geo}: one that stood in goes when the real one has come
 function* wholing(type){
-  if(!wholes.has(type)){
+  const from=blender[type]
+  if(wholes.get(type)?.from!==from){
     // Its paint carries the kind 4 (car-shine.js lenses), red + 8.
     const o=rawModel(type,paint);yield
     const geo=markPaint(yield* baking([o]))
     delete geo.userData.pieces
-    wholes.set(type,geo)
+    wholes.set(type,{from,geo})
   }
-  return wholes.get(type)
+  return wholes.get(type).geo
 }
 export const wholeShape=type=>finish(wholing(type))
 const again=geo=>{const g=new T.BufferGeometry();for(const k in geo.attributes)g.setAttribute(k,geo.attributes[k]);Object.assign(g.userData,geo.userData);return g}
@@ -212,7 +213,7 @@ export function* placing(g,list,height=null){ // B1982: a body style a step
     const geo=shapes.get(type)||(yield* shaping(type,true));if(isIn(type))shapes.set(type,geo)
     if(late())yield
     // B1385: a shape of its own for every mesh.
-    const mesh=new T.InstancedMesh(geo.clone(),look,cars.length);mesh.userData.tileGeometry=true;mesh.userData.join='car '+type // B1708: tile-join.js
+    const mesh=new T.InstancedMesh(geo.clone(),look,cars.length);mesh.userData.tileGeometry=true;mesh.userData.join='car '+type+(isIn(type)?'':'~') // a stand-in is another shape; B1708: tile-join.js
     mesh.name='Pargitud autod';mesh.receiveShadow=true;g.add(mesh);fadeAttribute(mesh,cars.length)
     cars.forEach((q,i)=>{q.mesh=mesh;q.i=i;show(q);mesh.setColorAt(i,c.set(q.color))})
     mesh.userData.cars=cars

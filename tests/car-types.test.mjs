@@ -27,16 +27,19 @@ import {least} from '../public/trucks-rules.js'
 import {validState} from '../server/state.mjs'
 import {rows,cars as every,carTypes,table,complete} from '../public/car-types.js'
 import {catalogue} from '../public/autod-rules.js'
-import {centres,towns,mixAt,placeOf,stripOf,own,STRIP,SLOW,slowEdge,housed,exotics,exoticOf,exoticPlace,luxury,TILE} from '../public/car-mix-rules.js'
+import {useRows,firstRows,carRows,centres,towns,mixAt,placeOf,stripOf,own,STRIP,SLOW,slowEdge,housed,exotics,exoticOf,exoticPlace,luxury,TILE} from '../public/car-mix-rules.js'
 
 const everywhere=[]
 for(let x=-150e3;x<210e3;x+=1000)for(let z=0;z<235e3;z+=5000)everywhere.push([x,z])
 for(const [u,v] of [[600,0],...centres,...towns.map(([,u,v])=>[u,v])])for(let x=-7500;x<=7500;x+=750)for(let z=-7500;z<=7500;z+=750)everywhere.push([u+x,v+z])
 const kindsAt=(x,z)=>['Car',...Object.keys(mixAt(x,z))]
-const traffic=new Set([...everywhere.flatMap(([x,z])=>kindsAt(x,z)),...exotics])
+const traffic=new Set([...everywhere.flatMap(([x,z])=>kindsAt(x,z)),...exotics,...carRows().map(q=>q.type)])
+// B2127: who stands where is asked of the first cars; with more of them see car-models.test.mjs.
+useRows(firstRows)
+const firsts=['Aiksamm','Aukude','Car','Coupe','Crossover','Estate','Fantoom','Hiiluks','Laada','Pemm','SUV','Sport','Toidujota','Tosla']
 
 test('every car of the traffic is in every table that knows the cars by name',()=>{
-  assert.deepEqual([...traffic].sort(),['Aiksamm','Aukude','Car','Coupe','Crossover','Estate','Fantoom','Hiiluks','Laada','Pemm','SUV','Sport','Toidujota','Tosla'])
+  assert.deepEqual([...new Set(everywhere.flatMap(([x,z])=>kindsAt(x,z))),...firstRows.filter(q=>q.exotic).map(q=>q.type)].sort(),firsts);for(const type of firsts)assert.ok(traffic.has(type),type)
   const tables={'motion.js vehicles':vehicles,'thing-rules.js hulls':hulls,'mass-rules.js masses':masses,'tyres.js wheelSpots':wheelSpots,'lamp-rules.js spots':spots,'seats.js layouts':layouts,
     'sound.js profiles':profiles,'engine-voices-rules.js types':voices,'whoosh-rules.js rides':rides,'lean-rules.js soft':soft,'parody-names.js cars':cars,'acts.js doors':doors,
     'kapajev-rules.js worth':worth,'stickers-rules.js share':share,'traffic.js paints':paints,'the drawn bodies (vehicles-art.js …)':{Car:1,...bodies},'sport-model.js files':blender}
@@ -48,7 +51,6 @@ test('every car of the traffic is in every table that knows the cars by name',()
     assert.ok(styles.includes(type),type+' is missing in parked-cars.js bodies');assert.ok(carTypes.includes(type),type+' is missing in car-types.js')
     assert.ok(validState('city',{'ride:a':{id:'a',type,x:0,z:0,a:0}}),type+' is refused by the server')
   }
-  // A new row may be in the shop and the car parks before car-mix-rules.js gives it a place in the traffic.
   for(const type of late)assert.ok(isIn(type)&&carTypes.includes(type),type)
 })
 test('a row has its own numbers and only its own; what it leaves out follows from its size, weight and power (B2127)',()=>{

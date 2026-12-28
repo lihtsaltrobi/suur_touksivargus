@@ -9,13 +9,14 @@ import {show,share,closeUps,wholeShape} from './parked-cars.js'
 import {swap,real,leave,fades,shapeShare} from './parked-rules.js'
 import {range,SWAP} from './lod-rules.js'
 import {parkedRow,keepBusy} from './parked-table.js'
+import {counts} from './sport-model.js'
 import {sharedKeys} from './shared-list.js'
 
 // How many cars of a style the close meshes hold, and the whole ones.
 const most=320,mostWhole=160
 let close=null,whole=null,next=0,drawn=[],seenAt=null,over=new Set()
 const looked=[],rows=[],places=[],fading=[]
-const takenKeys=sharedKeys('ride:p');let taken=null,mine=null // B1982: which of them somebody has, and which I ride
+const takenKeys=sharedKeys('ride:p');let taken=null,mine=null,came=0 // B1982: which of them somebody has, and which I ride
 // B1732: used again at each look, up to a few thousand entries five times a second and more. Written by number and cut
 // to length at the end: a list emptied first loses its room and is grown anew.
 let all=[]
@@ -94,7 +95,8 @@ onFrame(199.7,()=>{
   for(let i=0;i<nearest1;i++)all[i]=closest[i]
   all[nearest1]=null
   for(let i=0;i<near;i++)all[nearest1+1+i]=list[i]
-  if(all.length!==drawn.length||all.some(fresh)){
+  if(came!==counts.came||all.length!==drawn.length||all.some(fresh)){
+    came=counts.came // B2127: a style with a mesh now that had none
     // What the whole meshes have no room for takes the close shape, all of it; what those have none for the plain one.
     const more=new Set(whole.fill(nearest(closest,mostWhole),q=>part(q,'whole',now)))
     over=new Set(close.fill(nearest([...more,...list.filter(q=>!more.has(q))],most),q=>more.has(q)?0:part(q,'near',now)))
