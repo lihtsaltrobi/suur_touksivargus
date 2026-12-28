@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {WEBGPU_DEFAULT_READY,modes,fallback,storeKey,known,chosen,wantsWebGPU,decide,isWebGPU,fitVertex,opening,turnedDown,unfinished,readStart,withRenderer,platformOf,rendererFor,startsWebGPU} from '../public/renderer-rules.js'
+import {readOff,restOf,offAgain,tryAgain,WEBGPU_DEFAULT_READY,modes,fallback,storeKey,known,chosen,wantsWebGPU,decide,isWebGPU,fitVertex,opening,turnedDown,unfinished,readStart,withRenderer,platformOf,rendererFor,startsWebGPU} from '../public/renderer-rules.js'
 
 const src=name=>readFileSync(new URL('../public/'+name,import.meta.url),'utf8').replaceAll('\r\n','\n') // a Windows checkout
 const all={gpu:true,adapter:true,loaded:true,init:true,backend:true}
@@ -158,4 +158,19 @@ test('B1674: a black picture is told apart from a dark one, and what the card sa
   assert.equal(faultLine(null),'')
   const line=faultLine({why:'pilt jäi mustaks',vendor:'arm',architecture:'valhall',asked:80,failed:80,waiting:0,said:['internal\n  error','x'.repeat(900)]})
   assert.match(line,/Kaart: arm valhall\. Programme 80, ebaõnnestus 80, ootel 0\. internal error \| x+$/);assert.ok(line.length<500)
+})
+
+test('B1674: the game\'s own way back to WebGL is not for ever, the player\'s choice is', () => {
+  const day=864e5,t=1e12,one=offAgain(null,t)
+  assert.deepEqual(one,{at:t,n:1});assert.deepEqual(readOff(JSON.stringify(one)),one)
+  for(const bad of [null,'','x','{}','{"at":1}','{"at":1,"n":0}'])assert.equal(readOff(bad),null)
+  assert.equal(opening({stored:'webgl',off:one,now:t+day-1}).mode,'webgl');assert.equal(opening({stored:'webgl',off:one,now:t+day}).mode,'auto')
+  assert.equal(opening({stored:'webgl',off:null,now:t+99*day}).mode,'webgl','chosen by the player')
+  const two=offAgain(one,t+day);assert.equal(two.n,2)
+  assert.equal(tryAgain('webgl',two,two.at+day),false);assert.equal(tryAgain('webgl',two,two.at+3*day),true)
+  assert.equal(restOf(3),10*day);assert.equal(restOf(9),30*day)
+  assert.equal(offAgain(two,two.at+61*day).n,1);assert.equal(tryAgain('webgl',one,t-5),true)
+  assert.equal(opening({stored:'webgl',off:one,now:t+9*day,rule:'webgl'}).mode,'webgl','an Xbox never')
+  assert.equal(opening({stored:'webgl',off:one,now:t+9*day,back:'new'}).mode,'webgl','not in the tab that lost it')
+  assert.equal(opening({stored:'webgl',off:one,now:t+9*day,start:{left:0,away:false}}).keep,'webgl')
 })

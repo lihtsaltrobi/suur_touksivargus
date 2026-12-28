@@ -59,6 +59,9 @@ same moment share the mark, so the second one may take the first one's start for
 opened anew does); a browser without sessionStorage gets `renderer=webgl` in the address instead (then without the notice). A
 unit test runs a card that is lost every time through every address, kept choice, storage and platform rule.
 
+The choice `webgl` that the game kept by itself after a failure carries a mark (`localStorage.rendererOff`, when and how many times) and
+is not for ever: WebGPU is tried again after 1 day, then 3, 10 and every 30 days. A choice made in the settings has no mark and stays.
+
 **What a loss keeps** is what the update button keeps (`resume.js`): the spot, health, weapons and ammunition, the wanted level, a
 bus seat; money and a courier's parcel are the server's. A car is parked where it was and the player stands beside it (seen with
 somebody else online; a player alone in the city finds it empty, as the server clears it when the last one leaves). Not kept,

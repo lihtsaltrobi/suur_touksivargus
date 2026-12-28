@@ -4,7 +4,7 @@
 // once. A canvas that WebGPU already took a context from cannot give WebGL one, so then a fresh canvas takes its place.
 // B2007: renderer-guard.js (only with WebGPU) watches the start and the device, renderer-row.js (only once the Controls
 // panel is opened) is the setting: a WebGL player downloads neither.
-import {decide,wantsWebGPU,storeKey,startKey,backKey,readStart,opening,platformOf,rendererFor,startsWebGPU,turnedDown,notices} from './renderer-rules.js'
+import {decide,wantsWebGPU,storeKey,startKey,backKey,readStart,opening,platformOf,rendererFor,startsWebGPU,turnedDown,notices,offKey,readOff,offAgain,tryAgain} from './renderer-rules.js'
 
 export const choice={mode:'webgl',use:'webgl',why:null,adapter:null,notice:null}
 
@@ -29,8 +29,12 @@ function fresh(canvas){
 export async function webgpu(canvas,options){
   const search=globalThis.location?.search,stored=read('localStorage',storeKey),start=readStart(read('localStorage',startKey))
   const rule=rendererFor(platformOf(search,globalThis.navigator?.userAgent))
-  const o=opening({search,stored,start,back:wentBack(),rule}),mode=choice.mode=o.mode
-  if(o.keep){keep('localStorage',storeKey,o.keep);keep('localStorage',startKey,null)}
+  const off=readOff(read('localStorage',offKey)),now=Date.now()
+  const o=opening({search,stored,start,back:wentBack(),rule,off,now}),mode=choice.mode=o.mode
+  // The game's own 'webgl' and when it was kept (renderer-rules.js offKey). The mark stays through the new try: it counts.
+  const giveUp=v=>{keep('localStorage',storeKey,v);if(v==='webgl')keep('localStorage',offKey,JSON.stringify(offAgain(off,now)))}
+  if(o.keep){giveUp(o.keep);keep('localStorage',startKey,null)}
+  else if(tryAgain(stored,off,now))keep('localStorage',storeKey,null)
   if(globalThis.navigator?.gpu&&rule!=='webgl')document.addEventListener('click',e=>{if(e.target.closest?.('#keys'))row().then(m=>m?.show())})
   const say=n=>{if(n){choice.notice=notices[n];row().then(m=>m?.say(choice.notice))}}
   say(o.notice)
@@ -40,7 +44,7 @@ export async function webgpu(canvas,options){
     const d=decide(facts)
     Object.assign(choice,d)
     const t=turnedDown(d.why,mode,stored)
-    if(t.keep)keep('localStorage',storeKey,t.keep)
+    if(t.keep)giveUp(t.keep)
     say(t.notice)
     if(d.why)guard?.settled()
     // (By default a browser without it is nothing to warn of.)

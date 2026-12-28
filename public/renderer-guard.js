@@ -3,7 +3,7 @@
 // again from the first frame until the city has been drawn; a page that finds the mark of a start that never ended draws
 // with WebGL. The device: when it is lost (device.lost), the choice goes back to ordinary and the page is loaded again
 // once, on WebGL, the way the update button does it (resume.js: the spot, health, weapons and the bus seat stay).
-import {storeKey,startKey,backKey,withRenderer,blackPicture,faultKey} from './renderer-rules.js'
+import {storeKey,startKey,backKey,withRenderer,blackPicture,faultKey,offKey,readOff,offAgain} from './renderer-rules.js'
 import {made} from './gpu-patient.js'
 import {beside,inChromium} from './readback.js'
 import {beforeReload} from './resume.js'
@@ -84,7 +84,7 @@ async function lost(info,back='new'){
   try{localStorage.setItem(faultKey,JSON.stringify({why:back==='black'?'pilt jäi mustaks':'kaart katkes ('+(info?.reason||'?')+')',...about,...heard,waiting:made.waiting}))}catch{}
   console.warn('[renderer] the WebGPU device was lost ('+(info?.reason||'unknown')+'): '+(info?.message||'')+'. Loading again with WebGL.')
   settled()
-  try{localStorage.setItem(storeKey,'webgl')}catch{}
+  try{localStorage.setItem(offKey,JSON.stringify(offAgain(readOff(localStorage.getItem(offKey)),Date.now())));localStorage.setItem(storeKey,'webgl')}catch{}
   // The next page must not start WebGPU, whatever its address says. Without sessionStorage the address itself says so.
   let kept=false
   try{sessionStorage.setItem(backKey,back);kept=sessionStorage.getItem(backKey)===back}catch{}

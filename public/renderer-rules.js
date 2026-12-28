@@ -60,8 +60,20 @@ export const notices={
   start:'WebGPU ei läinud käima. Mäng joonistab WebGL-iga.',
   none:'WebGPU ei ole selles brauseris saadaval, mäng joonistab WebGL-iga.'
 }
+// B1674: 'webgl' that the game itself kept after a failure (localStorage offKey: {at, n}: when, and how many times by now) is not
+// for ever: one crash of the browser's graphics process is no reason to stay off WebGPU. It is tried again after a day,
+// after another failure three days later, then ten, then every thirty. The player's own choice takes the mark away and stays.
+export const offKey='rendererOff'
+const day=864e5,rests=[1,3,10,30]
+export const readOff=text=>{try{const m=JSON.parse(text);return m&&Number.isFinite(m.at)&&Number.isInteger(m.n)&&m.n>0?{at:m.at,n:m.n}:null}catch{return null}}
+export const restOf=n=>rests[Math.min(n,rests.length)-1]*day
+// The mark after one more failure: failures over sixty days apart have nothing to do with each other.
+export const offAgain=(off,now)=>({at:now,n:off&&now-off.at<60*day?off.n+1:1})
+// Whether the time has come (a clock set back counts as come).
+export const tryAgain=(stored,off,now)=>stored==='webgl'&&!!off&&(now<off.at||now-off.at>=restOf(off.n))
 // How a page starts. start: the mark above. Returns {mode, keep, notice}: keep, when not null, is the choice to keep.
-export function opening({search='',stored=null,start=null,back=null,rule=null}={}){
+export function opening({search='',stored=null,start=null,back=null,rule=null,off=null,now=0}={}){
+  if(tryAgain(stored,off,now))stored=null
   const failed=unfinished(start),mode=chosen(search,failed?'webgl':stored,{rule,back:!!back})
   return {mode,keep:failed?'webgl':null,notice:back==='new'?'lost':back==='black'?'black':failed&&mode==='webgl'?'start':null}
 }
