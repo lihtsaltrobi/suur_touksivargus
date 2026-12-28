@@ -44,7 +44,7 @@ export function painted(len,look,from=0,to=6.5){
 export function* houseSigns(t){
   const near=[],list=t.numbered||[]
   if(!list.length)return
-  const ways=[...t.ways,...t.reach||[]].filter(w=>w.name&&!w.off),boxes=t.solids.filter(o=>o.line)
+  const ways=[...t.ways,...t.reach||[]].filter(w=>w.name&&!w.off),boxes=t.solids.filter(o=>o.line),posts=t.solids.filter(o=>!o.line)
   // The game's own doors to its places, put up later (places.js).
   const doors=[]
   for(const p of t.places||[]){
@@ -61,12 +61,14 @@ export function* houseSigns(t){
     let x0=Infinity,x1=-Infinity,z0=Infinity,z1=-Infinity
     for(const [x,z] of line){x0=Math.min(x0,x);x1=Math.max(x1,x);z0=Math.min(z0,z);z1=Math.max(z1,z)}
     const by=boxes.filter(o=>o.maxX>x0-2.5&&o.minX<x1+2.5&&o.maxZ>z0-2.5&&o.minZ<z1+2.5),inOne=(list,x,z)=>{for(let k=0;k<list.length;k++){const o=list[k];if(x>o.minX&&x<o.maxX&&z>o.minZ&&z<o.maxZ&&within(o.line,x,z))return true}return false},inOther=(x,z)=>inOne(by,x,z)
-    const loose=t.solids.filter(o=>!o.line&&Math.abs(o.x-(x0+x1)/2)<(x1-x0)/2+5&&Math.abs(o.z-(z0+z1)/2)<(z1-z0)/2+5)
+    const loose=posts.filter(o=>Math.abs(o.x-(x0+x1)/2)<(x1-x0)/2+5&&Math.abs(o.z-(z0+z1)/2)<(z1-z0)/2+5)
     if(late())yield
     const about=ways.filter(w=>distance(w.line,(x0+x1)/2,(z0+z1)/2,WALL.reach+Math.hypot(x1-x0,z1-z0)/2)<Infinity)
     if(late())yield
     const fronts=frontsOf(line,street,about,(x,z)=>!inOther(x,z))
     const walls=new Map()
+    // B1982: the doors and entrances that can be at one of its walls: each wall went through all the tile's.
+    const close=(x,z,r)=>x>x0-r&&x<x1+r&&z>z0-r&&z<z1+r,doorsBy=doors.filter(d=>close(d[0],d[1],2.3+d[2])),entries=(t.kits.entrances||[]).filter(d=>close(d.x,d.z,2.3))
     // What is on a wall, over the house's foot.
     const wallOf=e=>walls.get(e.i)||finish(walling(e)),walling=function*(e){
       if(walls.has(e.i))return walls.get(e.i)
@@ -85,12 +87,12 @@ export function* houseSigns(t){
         if(inOne(beside,ox,oz)||inOne(beside,x+e.nx*1.3,z+e.nz*1.3)||loose.some(o=>Math.abs((ox-o.x)*o.c-(oz-o.z)*o.s)<o.w/2&&Math.abs((oz-o.z)*o.c+(ox-o.x)*o.s)<o.d/2)||
           q.gaps?.some(g=>distance(g.line,x,z)<g.half+.2))rects.push([u-.3,u+.3,-9,99])
       }
-      for(const [x,z,r] of doors){
+      for(const [x,z,r] of doorsBy){
         const dx=x-e.a[0],dz=z-e.a[1],u=dx*e.tx+dz*e.tz
         if(Math.abs(dx*e.nx+dz*e.nz)<2.2&&u>-r&&u<e.len+r)rects.push([u-r,u+r,-9,ground(u)+4.3])
       }
       if(late())yield
-      const own=(t.kits.entrances||[]).map(d=>[(d.x-e.a[0])*e.tx+(d.z-e.a[1])*e.tz,Math.abs((d.x-e.a[0])*e.nx+(d.z-e.a[1])*e.nz)]).filter(([u,o])=>o<2.2&&u>0&&u<e.len).map(([u])=>u)
+      const own=entries.map(d=>[(d.x-e.a[0])*e.tx+(d.z-e.a[1])*e.tz,Math.abs((d.x-e.a[0])*e.nx+(d.z-e.a[1])*e.nz)]).filter(([u,o])=>o<2.2&&u>0&&u<e.len).map(([u])=>u)
       const w={rects,doors:own,ground}
       walls.set(e.i,w);return w
     }
