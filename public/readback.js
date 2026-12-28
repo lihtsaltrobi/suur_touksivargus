@@ -22,7 +22,7 @@ export function readback(){
   }
 }
 // Whether the browser is built on Chromium: only there are pictures of the canvas known to be made without a wait.
-const inChromium=()=>!!globalThis.navigator?.userAgentData?.brands?.some(b=>b.brand==='Chromium')&&typeof Worker!=='undefined'&&typeof createImageBitmap!=='undefined'&&typeof OffscreenCanvas!=='undefined'
+export const inChromium=()=>!!globalThis.navigator?.userAgentData?.brands?.some(b=>b.brand==='Chromium')&&typeof Worker!=='undefined'&&typeof createImageBitmap!=='undefined'&&typeof OffscreenCanvas!=='undefined'
 // The first of ways when first says so, else the second alone. A way that has held the game for SLOW ms in OFTEN of its reads, or is
 // broken, is left for the other one; the second is kept whatever it does.
 export const SLOW=4,OFTEN=3

@@ -5,6 +5,7 @@
 // once, on WebGL, the way the update button does it (resume.js: the spot, health, weapons and the bus seat stay).
 import {storeKey,startKey,backKey,withRenderer,blackPicture,faultKey} from './renderer-rules.js'
 import {made} from './gpu-patient.js'
+import {beside,inChromium} from './readback.js'
 import {beforeReload} from './resume.js'
 import {toast} from './hud.js'
 import {G,w,renderer,onFrame,onDrawn} from './game.js'
@@ -43,15 +44,27 @@ function watchPicture(){
   const c=document.createElement('canvas');c.width=c.height=16
   const g=c.getContext('2d',{willReadFrequently:true})
   let left=looks,black=0,at=0
+  // B1982: a small picture of it read by a worker (readback.js) does not wait. What seems black there is looked at here again, so nobody is sent
+  // to WebGL by a browser that makes no such pictures of a WebGPU canvas.
+  let aside=inChromium()?beside(undefined,canvas=>createImageBitmap(canvas,{resizeWidth:16,resizeHeight:16})):null
+  const fine=()=>{black=0;left=Math.min(left,1);if(!left)aside?.close()}
   onDrawn(999,()=>{
-    if(!left||over||leaving||!G.begun||w.game||document.hidden)return
+    const waits=aside&&(aside.busy||aside.broken)
+    if(!left&&!waits||over||leaving||!G.begun||w.game||document.hidden)return
     const now=performance.now()
+    if(waits){
+      const bytes=aside.take()
+      if(bytes&&!blackPicture(bytes)){fine();return}
+      if(!bytes&&!aside.broken&&now-at<every)return
+      aside.close();aside=null;left=looks;at=now // black, broken or no answer: from now on here
+      return
+    }
     if(!at)at=now
     if(now-at<every)return
     at=now;left--
-    try{renderer.oneSubmit?.send();g.drawImage(renderer.domElement,0,0,16,16)}catch{return}
-    // Each look waits for the card, some 40 ms: a picture seen twice is enough.
-    if(!blackPicture(g.getImageData(0,0,16,16).data)){black=0;left=Math.min(left,1);return}
+    try{renderer.oneSubmit?.send();if(aside){aside.copy(renderer,[[0,0,16,16]]);return}g.drawImage(renderer.domElement,0,0,16,16)}catch{return}
+    // Each look here waits for the card, some 40 ms: a picture seen twice is enough.
+    if(!blackPicture(g.getImageData(0,0,16,16).data)){fine();return}
     if(++black>=3)lost({reason:'black',message:'the picture is black'},'black')
   })
 }
