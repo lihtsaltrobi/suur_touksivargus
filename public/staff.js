@@ -21,7 +21,13 @@ import {releaseMouse} from './input.js'
 import {G,testApi,onSetup,net,ui,w as game} from './game.js'
 
 const white=0xf4f1ea,blue=0x1b4fa0
-let shown=null
+// The room's clerks, one each for most rooms; at Maakler Mõnus there are two (B2134). Who is meant is the nearest to the player.
+const serving=[]
+const shown=()=>{
+  let best=null,bd=Infinity
+  for(const r of serving){const q=r.staff.o.position,d=Math.hypot(q.x-game.p.x,q.z-game.p.z);if(d<bd){bd=d;best=r}}
+  return best
+}
 
 // ---- Building.
 function actor(g,look,profile,{x,z,a},sit=0){
@@ -88,7 +94,14 @@ function work(m,t,me){
   if(m.sit)seated(j)
   const d=Math.hypot(me.x-o.position.x,me.z-o.position.z)
   if(m.stare){stare(m,t,me);return}
+  if(m.points&&t<m.points.until){point(m,j);return}
   face(j,d<3.4?Math.max(-.7,Math.min(.7,wrap(facing(o.position,me)-o.rotation.y))):null)
+}
+// The right arm held out towards a colleague, the head after it.
+function point(m,j){
+  const o=m.o,yaw=Math.max(-1,Math.min(1,wrap(facing(o.position,m.points)-o.rotation.y)))
+  j.body.rotation.set(0,yaw*.6,0);if(j.head)setHead(j.head,yaw*.4,0)
+  j.arms[1].rotation.set(1.45,0,.1);j.forearms[1].rotation.set(.08,0,0)
 }
 // B1109: towards the customer mostly with the head, the shoulders a little (null: nobody there, the pose keeps the shoulders).
 function face(j,yaw){
@@ -132,15 +145,16 @@ function ask(c,t){
 }
 
 // ---- Talk.
-// who: the clerk's figure, who is asked (question.js, B1967).
-function talk(title,hello,topics,bye='Aitäh, head aega!',who=shown?.staff.o){
+// clerk: the one of the room's clerks who is asked (question.js, B1967): the bubble, the voice, the turn to the player are theirs.
+function talk(clerk,title,hello,topics,bye='Aitäh, head aega!'){
   releaseMouse()
   const at=game.game
   const open=(text,left)=>ui.choose(title,text,[
-    ...left.map(o=>[o.q,()=>{if(game.game===at)open(o.a,left.filter(q=>q!==o))}]),[bye,()=>{}]],{who})
+    ...left.map(o=>[o.q,()=>{if(game.game!==at)return;if(o.toward&&clerk?.toward)clerk.points={...clerk.toward,until:net.now()/1000+4};open(o.a,left.filter(q=>q!==o))}]),
+    ...clerk?.offers||[],[bye,()=>{}]],{who:clerk?.o})
   open(hello,topics)
 }
-export const clerk=()=>shown?.staff.o||null
+export const clerk=()=>shown()?.staff.o||null
 const pick=(list,t)=>list[Math.floor(t/60)%list.length]
 
 // ---- A room's people; a minigame room gets this as w.hire and calls it in its enter, then the result's tick and exit
@@ -151,7 +165,7 @@ function hire(w,who){
   if(who.desk){const d=who.desk;w.wall(d.x,d.z,d.w,d.d,d.h,0x6b4a2c);box(g,0xc89a5a,d.x,d.h+.03,d.z,d.w+.1,.06,d.d+.1)}
   if(role.idle==='type'&&who.top)screen(g,who.staff,who.top)
   const fi=who.finns,name=fi?snelli.title:role.title
-  const staff={o:actor(g,who.look,who.profile,who.staff,who.staff.sit??0),idle:role.idle,s:seed%7,tired:!!fi,sit:who.staff.sit!=null,sigh:0,bubble:null,key:0}
+  const staff={o:actor(g,who.look,who.profile,who.staff,who.staff.sit??0),idle:role.idle,s:seed%7,tired:!!fi,sit:who.staff.sit!=null,sigh:0,bubble:null,key:0,offers:who.offers,toward:who.toward,points:null}
   // B1788: one in five has the stare; a phone in the hand, shown only while they look at it.
   const flat=!fi&&zoomer(who.id),lines=flat?deadpan.lines:role.lines
   let greeted=0
@@ -178,13 +192,13 @@ function hire(w,who){
   const room={id:w.p.room,role:who.role,name,people,staff,said:''},now={who:-1,line:-1,phase:''}
   const label='Räägi · '+(fi?snelli.name+' (administraator)':role.title.toLowerCase())
   const speak=()=>{
-    if(fi)return talk(snelli.title,pick(snelli.hello,net.now()/1000),snelli.topics,snelli.bye)
-    if(!flat)return talk(role.title,role.hello,role.topics)
+    if(fi)return talk(staff,snelli.title,pick(snelli.hello,net.now()/1000),snelli.topics,snelli.bye)
+    if(!flat)return talk(staff,role.title,role.hello,role.topics)
     // B1788: first the stare, then the flat answer opens the talk (tick).
     if(!staff.stare)staff.stare={until:net.now()/1000+deadpan.stare,r:reaction(seed,greeted++)}
   }
   room.speak=speak;room.flat=flat
-  shown=room
+  serving.push(room)
   // One bubble at a time over each speaker; a new one only when the line (its key, 0 for none) changes.
   const say=(m,key,text,y=2.28)=>{
     if(m.key===key)return
@@ -210,7 +224,7 @@ function hire(w,who){
         }
       }else if(staff.stare){
         say(staff,-1,'…')
-        if(t>=staff.stare.until){const r=staff.stare.r;staff.stare=null;if(staff.phone)staff.phone.visible=false;say(staff,0,'');talk(role.title,r.text,role.topics)}
+        if(t>=staff.stare.until){const r=staff.stare.r;staff.stare=null;if(staff.phone)staff.phone.visible=false;say(staff,0,'');talk(staff,role.title,r.text,role.topics)}
       }else{
         const k=near?chatter(seed,t,lines):-1
         say(staff,k<0?0:span,k<0?'':lines[k])
@@ -221,7 +235,7 @@ function hire(w,who){
       if(b&&me.x>b.x0&&me.x<b.x1&&me.z>b.z0&&me.z<b.z1)w.prompt('E',label,speak)
       return ''
     },
-    exit(){if(shown===room)shown=null}
+    exit(){const i=serving.indexOf(room);if(i>=0)serving.splice(i,1)}
   }
 }
 
@@ -234,7 +248,7 @@ shopExtras.push((w,s)=>{
 chats.push(s=>{
   const r=roles[shopRoles[s.id]||'clerk']
   // B1788: the clerk with the stare gives it from the menu too.
-  return ['💬 Räägi · '+r.title.toLowerCase(),()=>shown?.flat&&shown.speak?shown.speak():talk(s.name+' · '+r.title.toLowerCase(),r.hello,r.topics)]
+  return ['💬 Räägi · '+r.title.toLowerCase(),()=>{const c=shown();return c?.flat&&c.speak?c.speak():talk(c?.staff,s.name+' · '+r.title.toLowerCase(),r.hello,r.topics)}]
 })
 // The places from the map. An eatery's guests are the diners (diners.js); others get customers of their own.
 placeExtras.push((w,place)=>{
@@ -248,5 +262,5 @@ placeExtras.push((w,place)=>{
 })
 // The minigames reach it through the world object, so their modules stay loadable without a page (plugin-loader test).
 onSetup(()=>{game.hire=hire})
-testApi({staff:{get shown(){return shown?{role:shown.role,name:shown.name,said:shown.said,flat:!!shown.flat,speak:shown.speak,staring:!!shown.staff.stare,
-  staff:{x:shown.staff.o.position.x,z:shown.staff.o.position.z,said:shown.staff.bubble?1:0},people:shown.people.map(c=>({x:c.o.position.x,z:c.o.position.z,seat:c.seat,said:c.bubble?1:0}))}:null}}})
+testApi({staff:{get shown(){const c=shown();return c?{role:c.role,name:c.name,said:c.said,flat:!!c.flat,speak:c.speak,staring:!!c.staff.stare,
+  staff:{x:c.staff.o.position.x,z:c.staff.o.position.z,said:c.staff.bubble?1:0},people:c.people.map(c=>({x:c.o.position.x,z:c.o.position.z,seat:c.seat,said:c.bubble?1:0}))}:null}}})

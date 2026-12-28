@@ -29,7 +29,7 @@ test('B1788: the greeting picks a stare, a sigh, the phone or a shrug, each with
 
 test('B1788: the stare opens the usual talk afterwards, and the menu talk of a shop gets it too', () => {
   const src=readFileSync(new URL('../public/staff.js',import.meta.url),'utf8')
-  assert.match(src,/talk\(role\.title,r\.text,role\.topics\)/)
-  assert.match(src,/shown\?\.flat&&shown\.speak/)
+  assert.match(src,/talk\(staff,role\.title,r\.text,role\.topics\)/)
+  assert.match(src,/c\?\.flat&&c\.speak/)
   assert.match(src,/lids\.visible=false/)
 })

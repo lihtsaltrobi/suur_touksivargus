@@ -131,3 +131,13 @@ test('B1524: Šnelli has a tired receptionist and Finnish tourists with silly qu
   assert.equal(round,14)
   assert.deepEqual(exchange(30,0).phase,'')
 })
+
+test('two clerks in one room: the reception of Maakler Mõnus answers for itself and points to the broker (B2134)',async()=>{
+  const {built}=await import('./helpers/rooms.mjs'),room=await import('../public/plugins/maakler/index.js'),{seats}=await import('../public/plugins/maakler/office-rules.js')
+  const w=await built(async w=>{await room.enter(w)});assert.equal(w.error,undefined)
+  const [desk,broker]=w.hired;assert.equal(w.hired.length,2);assert.equal(broker.role,'agent')
+  assert.deepEqual(desk.toward,{x:seats.agent.x,z:seats.agent.z});assert.equal(desk.offers.length,1);assert.ok(roles.frontdesk.topics.some(q=>q.toward))
+  // Who speaks is always the clerk asked, never „the room's“ last one.
+  const s=readFileSync(new URL('../public/staff.js',import.meta.url),'utf8')
+  for(const m of s.matchAll(/(?<!function )\btalk\((\w+[?.\w]*)/g))assert.ok(['staff','c?.staff'].includes(m[1]),m[0])
+})

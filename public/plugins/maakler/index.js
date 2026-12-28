@@ -27,8 +27,9 @@ function office(){
   // B1524: the agent behind the desk, at the laptop, and the one at the reception; now and then a client before the desk, on
   // a sofa or at the table where the contracts are signed.
   const {agent:at,chairs,lounge,meeting,reception}=seats,hire=w.hire
-  staff=[hire?.(w,{id:'maakler-vastuvott',role:'frontdesk',staff:reception,look:1,top:1.1,profile:{model:1,gear:0,hair:3,hairColor:2,skin:1,fit:[5,3,1,3,1,2]},
-    talk:{x0:4.2,x1:5.9,z0:2.6,z1:6.6},spots:[...lounge,meeting[0],meeting[3]],seated:false}),
+  staff=[hire?.(w,{id:'maakler-vastuvott',role:'frontdesk',staff:reception,look:1,profile:{model:1,gear:0,hair:3,hairColor:2,skin:1,fit:[5,3,1,3,1,2]},
+    talk:{x0:4.2,x1:5.9,z0:2.6,z1:6.6},spots:[...lounge,meeting[0],meeting[3]],seated:false,
+    toward:{x:at.x,z:at.z},offers:[['Näidake mulle kuulutusi',()=>w?.estate?.()]]}),
   hire?.(w,{id:'maakler',role:'agent',staff:at,look:3,profile:{model:0,gear:4,hair:1,hairColor:4,skin:2,fit:[5,3,1,3,1,2]},spots:chairs,seated:false})]
 }
 export function enter(world){

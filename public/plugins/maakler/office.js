@@ -255,7 +255,7 @@ export function build(w,cards){
   const q=hall.desk
   counter(g,q.x,q.z,4,.9,1.1,{a:-R,body:0x744628,top:0xf2ead8,trim:gold,n:4});w.wall(q.x,q.z,.9,4,1.1,null)
   sign(g,'VASTUVÕTT',q.x-.49,.62,q.z,1.7,.3,GREEN,GOLD).rotation.y=-R
-  place(g,'monitor',{x:q.x+.12,y:1.09,z:q.z-.75,a:R,scale:.8});place(g,'potted',{x:q.x,y:1.09,z:q.z+1.6,scale:1.15,colours:{pot:gold}});place(g,'pile',{x:q.x-.1,y:1.09,z:q.z+.8,a:.4})
+  place(g,'monitor',{x:q.x+.12,y:1.09,z:q.z-1.5,a:R+.35,scale:.8});place(g,'potted',{x:q.x,y:1.09,z:q.z+1.6,scale:1.15,colours:{pot:gold}});place(g,'pile',{x:q.x-.1,y:1.09,z:q.z+.8,a:.4})
   // Coffee on the wood wall.
   counter(g,X-.45,-1.2,3,.7,1.05,{a:-R,body:0x744628,top:0xf2ead8,trim:gold});w.wall(X-.45,-1.2,.8,3,1.05,null)
   place(g,'coffee',{x:X-.42,y:1.05,z:-2,a:-R,colours:{trim:green}});for(let i=0;i<4;i++)place(g,'mug',{x:X-.6+(i%2)*.18,y:1.05,z:-1.35+i*.14,colours:{mug:i%2?moss:0xf4efe2}});place(g,'bread',{x:X-.45,y:1.05,z:-.4,a:R})

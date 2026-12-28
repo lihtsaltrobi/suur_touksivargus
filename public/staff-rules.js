@@ -122,7 +122,7 @@ export const roles={
   frontdesk:{title:'Vastuvõtt',idle:'type',
     lines:['Tere tulemast Mõnusasse!','Maakler ootab akna all.','Kohv on seina ääres, võtke julgelt.','Lepingud käivad klaastoas.','Maketti palun mitte puutuda.'],
     hello:'Tere tulemast! Kas otsite kodu või tulite kohvi jooma?',
-    topics:[{q:'Kuidas ma kodu osta saan?',a:'Minge maakleri laua juurde, akna alla vasakule. Tema näitab kõiki kuulutusi ja vormistab ostu kohe ära.'},
+    topics:[{q:'Kuidas ma kodu osta saan?',a:'Paberid vormistab maakler ise, tema laud on vasakul suure akna all. Kuulutusi saan ka mina siin näidata.',toward:true},
       {q:'Mis see makett on?',a:'Tallinn meie silmade läbi: kõik on ilus ja miski ei lekita. Kuldse nööpnõela all on nädala kodu.'},
       {q:'Kas kohv on tasuta?',a:'Kohv on. Kodud ei ole. Seda aetakse vahel segi.'}]},
   stylist:{title:'Müüja',idle:'look',
