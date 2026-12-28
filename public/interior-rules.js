@@ -156,3 +156,14 @@ export function front(f,y0,h){
   }
   return out
 }
+// B1982: whether one is only passing by, faster than `than` m/s since the last call. A first call, or one after a long pause, is not.
+export const hurried=(than=8)=>{
+  let x0=0,z0=0,t0=-Infinity,past=false
+  return (x,z,now)=>{
+    const dt=(now-t0)/1000
+    if(dt<.05)return past
+    past=dt<2&&Math.hypot(x-x0,z-z0)>than*dt
+    x0=x;z0=z;t0=now
+    return past
+  }
+}

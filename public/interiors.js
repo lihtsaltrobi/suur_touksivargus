@@ -13,7 +13,7 @@ import {begin} from './build-steps.js'
 import {sharer} from './picture-share.js'
 import {menuFor,atCounter,label} from './eatery.js'
 import {clubId} from './concerts.js'
-import {frameOf,zone,depth,floorOf,fits,level,plan,cutOf,overlaps,front,samples,budget,room,door as gap,facade} from './interior-rules.js'
+import {frameOf,zone,depth,floorOf,fits,level,plan,cutOf,overlaps,front,samples,budget,room,door as gap,facade,hurried} from './interior-rules.js'
 import {setCuts} from './lit-windows.js'
 import {sizes,typeOf} from './shop-room-rules.js'
 import {doorways} from './occlusion.js'
@@ -143,14 +143,14 @@ function changed(){
   setCuts(list.map(r=>r.cut))
   doorways.length=0;for(const r of list)doorways.push({x:r.cut.x,z:r.cut.z})
 }
-// B1982: driving by faster than HURRY m/s nobody goes in at a door: rooms are measured and made once the car slows down. A
+// B1982: passing by faster than 8 m/s nobody goes in at a door: rooms are measured and made once one slows down. A
 // drive down a street with a shop at every door made one after another, people and all, and let it go again.
-const HURRY=8
-const passingBy=()=>!!p.ride&&Math.abs(p.speed||0)>HURRY
+// By the way gone since the last check, so it holds for whoever sits in a tram, a bus or a taxi too.
+const hurry=hurried()
 // A few times a second: measure the doors close by, then build the nearest rooms and release those left behind.
 onUi(101,()=>{
   if(w.game)return
-  const past=passingBy()
+  const past=hurry(p.x,p.z,performance.now())
   if(past&&!live.size)return
   const doors=[],seen=new Set()
   let next=null,best=budget.scan

@@ -5,7 +5,7 @@ import {readFileSync} from 'node:fs'
 import {data} from '../server/geo.mjs'
 import {inside} from '../public/city.js'
 import {frontageFor} from '../public/places.js'
-import {frameOf,zone,depth,floorOf,fits,level,plan,cutOf,overlaps,front,samples,covers,budget,room,door,facade,behind} from '../public/interior-rules.js'
+import {frameOf,zone,depth,floorOf,fits,level,plan,cutOf,overlaps,front,samples,covers,budget,room,door,facade,behind,hurried} from '../public/interior-rules.js'
 
 const near=(a,b,e=1e-6)=>Math.abs(a-b)<e
 // A house as a rectangle x0..x1, z0..z1, top metres high.
@@ -230,4 +230,13 @@ test('a room begun is built with the place measured then, though a new tile take
   assert.ok(from>0&&body.length>1000)
   assert.doesNotMatch(body,/d\.seam/,'its first step may come pictures later')
   assert.match(src,/making=build\(d,d\.seam\)/)
+})
+
+test('passing by in a car, a tram or a taxi no shop is made; standing or walking it is (B1982)',()=>{
+  const past=hurried()
+  assert.equal(past(0,0,1000),false,'the first look')
+  assert.equal(past(4,0,1250),true,'16 m/s')
+  assert.equal(past(4,0,1251),true,'the same moment again')
+  assert.equal(past(5,0,1500),false,'4 m/s')
+  assert.equal(past(5,900,9000),false,'after a long pause')
 })
