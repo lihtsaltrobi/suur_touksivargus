@@ -43,7 +43,10 @@ export const nearMemorial=(q,r=reach)=>memorials.findIndex(m=>Math.hypot(m.x-q.x
 
 // Headstones in rows along each ring's longest side: 3 m apart in a row, 5 m between rows.
 // Every 5th row and 8th column is a path; the fence side, gates and memorial stay clear.
-export function stones(c,{gap=3,row=5,margin=3.5}={}){
+export function stones(c,o){const s=stoneSteps(c,o);for(;;){const r=s.next();if(r.done)return r.value}}
+// B1982: the same in small steps: Rahumäe's 15 000 took 0.1 s at once, in the middle of a ride.
+export function* stoneSteps(c,{gap=3,row=5,margin=3.5}={}){
+  let n=0
   const out=[],clear=[...gates(c).map(g=>({...g,r:9})),...memorials.filter(m=>within(c,m.x,m.z)).map(m=>({...m,r:10}))]
   for(const ring of c.rings){
     const {p,q,l}=longest(ring),ux=(q[0]-p[0])/l,uz=(q[1]-p[1])/l,vx=-uz,vz=ux
@@ -53,6 +56,7 @@ export function stones(c,{gap=3,row=5,margin=3.5}={}){
       if(j%5===0)continue
       for(let i=Math.ceil(Math.min(...us)/gap);i<=Math.max(...us)/gap;i++){
         if(i%8===0)continue
+        if(++n%40===0)yield
         const x=p[0]+ux*i*gap+vx*j*row,z=p[1]+uz*i*gap+vz*j*row
         if(!inRing(ring,x,z)||edgeGap(ring,x,z)<margin||clear.some(k=>Math.hypot(k.x-x,k.z-z)<k.r))continue
         out.push({x,z,a,k:(i*7+j*13)&3})

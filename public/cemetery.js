@@ -3,54 +3,63 @@
 // E "Mälesta" at the stone lights a candle everyone sees for ten minutes. Respawn never waits.
 import {T,box,cyl,group,sign,dispose} from './art.js'
 import {hospital} from './city.js'
-import {cemeteries,memorials,stones,fence,gates,within,nearMemorial,burning} from './cemetery-rules.js'
+import {cemeteries,memorials,stoneSteps,fence,gates,within,nearMemorial,burning} from './cemetery-rules.js'
 import {toast} from './hud.js'
 import {freeze,lift} from './freeze.js'
 import {G,onSetup,onFrame,onUi,onPrompt,ask,testApi,p,w,net,town,outside,ui,distance,floor,seldom,afar} from './game.js'
 import {anyAt} from './shapes.js'
 
 const plans=cemeteries.map(c=>({c,box:bounds(c)})),built=new Map()
-let marks=null,lit='',flames=[],stood=-1
+let marks=null,lit='',flames=[],stood=-1,making=null
 function bounds(c){
   const xs=c.rings.flat().map(q=>q[0]),zs=c.rings.flat().map(q=>q[1])
   return [Math.min(...xs),Math.max(...xs),Math.min(...zs),Math.max(...zs)]
 }
 // Stones and fence are worked out once per cemetery, on first approach.
-const plan=q=>q.stones??=(Object.assign(q,{stones:stones(q.c),fence:fence(q.c),gates:gates(q.c)}),q.stones)
+function* plan(q){if(q.stones)return;const s=yield* stoneSteps(q.c);Object.assign(q,{fence:fence(q.c),gates:gates(q.c),stones:s})}
 const stoneGeo=new T.BoxGeometry(.62,.75,.16).translate(0,.375,0),postGeo=new T.BoxGeometry(.08,1.2,.08).translate(0,.6,0)
 const railGeo=new T.BoxGeometry(.04,.05,1),stoneMat=new T.MeshStandardMaterial({flatShading:true,roughness:.95})
 const up=new T.Vector3(0,1,0),ironMat=new T.MeshStandardMaterial({color:0x26302a,roughness:.7}),greys=[0x8d8f8c,0x6f7270,0xa8a49a,0x5f6461]
 // One tile's share: instanced stones and fence pieces on its terrain, off its roads and buildings.
-function build(t){
-  const g=group(outside),m=new T.Matrix4(),r=new T.Quaternion(),s=new T.Vector3(1,1,1),v=new T.Vector3(),c=new T.Color()
+// B1982: in small steps, and into the picture when it is whole: a tile of Rahumäe held one for up to 77 ms on an Xbox.
+function* build(t){
+  let g=null
+  const m=new T.Matrix4(),r=new T.Quaternion(),s=new T.Vector3(1,1,1),v=new T.Vector3(),c=new T.Color()
   const here=q=>Math.abs(q.x-t.x)<=150&&Math.abs(q.z-t.z)<=150,free=q=>!town.onRoad(q.x,q.z)&&!anyAt(t.solids,q.x,q.z,.8)
   for(const q of plans){
     const [x0,x1,z0,z1]=q.box
     if(x1<t.x-150||x0>t.x+150||z1<t.z-150||z0>t.z+150)continue
-    plan(q)
-    const list=q.stones.filter(k=>here(k)&&free(k))
+    yield* plan(q)
+    g??=new T.Group()
+    const list=[];let n=0
+    for(const k of q.stones)if(here(k)){if(++n%20===0)yield;if(free(k))list.push(k)}
     const mesh=new T.InstancedMesh(stoneGeo,stoneMat,list.length);mesh.name='Hauakivid'
-    list.forEach((k,i)=>{
+    for(let i=0;i<list.length;i++){
+      const k=list[i];if(i%40===39)yield
       s.set(1,.8+k.k*.12,1)
       r.setFromAxisAngle(up,k.a)
       mesh.setMatrixAt(i,m.compose(v.set(k.x,t.height(k.x,k.z)-.05,k.z),r,s))
       mesh.setColorAt(i,c.set(greys[k.k]))
-    })
+    }
     g.add(mesh)
+    yield
     const rails=q.fence.filter(k=>here(k)&&!town.onRoad(k.x,k.z)),posts=new T.InstancedMesh(postGeo,ironMat,rails.length),bars=new T.InstancedMesh(railGeo,ironMat,rails.length*2)
-    rails.forEach((k,i)=>{
+    for(let i=0;i<rails.length;i++){
+      const k=rails[i];if(i%40===39)yield
       const y=t.height(k.x,k.z);r.setFromAxisAngle(up,k.a)
       posts.setMatrixAt(i,m.compose(v.set(k.x,y,k.z),r,s.set(1,1,1)))
       for(const [n,h] of [[0,.35],[1,1.05]])bars.setMatrixAt(i*2+n,m.compose(v.set(k.x,y+h,k.z),r,s.set(1,1,k.l)))
-    })
+    }
     posts.name=bars.name='Kalmistu aed';g.add(posts,bars)
     for(const gate of q.gates.filter(here)){
+      yield
       const o=group(g,gate.x,t.height(gate.x,gate.z),gate.z,gate.a)
       box(o,0x9a958a,0,1.1,-2.8,.6,2.2,.6);box(o,0x9a958a,0,1.1,2.8,.6,2.2,.6);box(o,0x26302a,0,2.3,0,.12,.14,6.2)
       sign(o,'Kalmistu',0,2.75,0,2.6,.5,'#2f3a33','#f2efe6',true)
     }
   }
-  return freeze(g) // B1703: stones, fence and gates stay put (the gates that open are doors.js's own)
+  if(g)outside.add(g)
+  return g&&freeze(g) // B1703: stones, fence and gates stay put (the gates that open are doors.js's own)
 }
 function stoneAt(m){
   const g=group(outside,m.x,0,m.z)
@@ -95,14 +104,18 @@ onFrame(486,dt=>{
   // B1982: the tiles are the same for seconds: gone through again when one of them came, went or was built anew.
   if(town.changes!==stood){
     stood=town.changes
-    for(const [key,b] of built)if(town.tiles.get(key)?.built!==b.built){dispose(b.g);built.delete(key)}
-    for(const [key,t] of town.tiles)if(t.built&&!built.has(key))built.set(key,{built:t.built,g:build(t)})
+    for(const [key,b] of built)if(town.tiles.get(key)?.built!==b.built){if(b.g)dispose(b.g);built.delete(key)}
+    for(const [key,t] of town.tiles)if(t.built&&!built.has(key))built.set(key,{built:t.built,g:null,steps:build(t)})
+    making=[...built.values()].filter(b=>b.steps)
+  }
+  for(const till=performance.now()+1;making?.length&&performance.now()<till;){
+    const b=making[0],r=b.steps.next();if(r.done){b.g=r.value;b.steps=null;making.shift()}
   }
   let least=Infinity
   for(let i=0;i<marks.length;i++){const g=marks[i],m=memorials[i],d=distance(m);if(d<least)least=d;g.visible=d<350;if(g.visible)lift(g,floor(m.x,m.z))}
   const now=performance.now()*.02
   for(let i=0;i<flames.length;i++){const f=flames[i];f.scale.y=1+Math.sin(now+f.position.x*9)*.25}
-  return afar(least,350)
+  if(!making?.length)return afar(least,350)
 })
 onUi(486,()=>{if(marks)candles()})
 onPrompt(258,()=>{
@@ -112,5 +125,5 @@ onPrompt(258,()=>{
 })
 testApi({cemetery:{memorials,cemeteries,within,remember,light,hospital,prompt:()=>G.action?.label,
   get book(){return net.memorial?.book||[]},get candles(){return burning(net.memorial?.candles||[],net.now())},
-  stones:()=>[...built.values()].reduce((n,b)=>n+(b.g.getObjectByName('Hauakivid')?.count||0),0),
+  stones:()=>[...built.values()].reduce((n,b)=>n+(b.g?.getObjectByName('Hauakivid')?.count||0),0),
   get flames(){return flames.length}}})

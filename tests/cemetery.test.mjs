@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {cemeteries,memorials,stones,fence,gates,within,inRing,remember,light,burning,keep,maxCandles,candleLife,nearMemorial} from '../public/cemetery-rules.js'
+import {cemeteries,memorials,stones,stoneSteps,fence,gates,within,inRing,remember,light,burning,keep,maxCandles,candleLife,nearMemorial} from '../public/cemetery-rules.js'
 import {memorialBook} from '../server/state.mjs'
 
 test('Rahumäe and Filtri tee are mapped, each with a memorial stone inside it',()=>{
@@ -54,4 +54,12 @@ test('the server book needs the player at the memorial',()=>{
   assert.equal(b.candle({id:3,x:m.x+1,z:m.z},{id:1,spot:0},2000),undefined)
   assert.deepEqual(b.view(2000).candles,[{id:1,name:'Õun',spot:0,at:2000}])
   assert.equal(b.view(2000+candleLife).candles.length,0)
+})
+
+// B1982: worked out over many pictures, not in the one in which one comes near.
+test('the stones come in small steps and are the same ones',()=>{
+  const steps=stoneSteps(cemeteries[0]);let n=0,r
+  while(!(r=steps.next()).done)n++
+  assert.ok(n>300)
+  assert.deepEqual(r.value,stones(cemeteries[0]))
 })
