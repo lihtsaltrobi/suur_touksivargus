@@ -118,6 +118,7 @@ export function facades(kits=null){
   // B1281: the bays of the house's shop fronts, each a quad of its own [its first corner, wall, x, z of its middle], so its
   // window can show what the sign over it sells (sold(), once shop-signs.js has hung them).
   let front=-1
+  const storeys=new Map() // how many lit storeys a wall has so far, by the hash of its two ends
   const bayed=[]
   function sold(i,sign,x,z,half){
     const g=goodsOf(sign)
@@ -127,7 +128,9 @@ export function facades(kits=null){
   // v0..v1 is the part of the storey drawn (a parapet takes only the plain top of it).
   function wall(a,b,low,high,strip,bays,base=false,tint=white,v0=0,v1=1,lit=true){
     const top=1-(strip+.02+.96*v0)/STRIPS,bottom=1-(strip+.02+.96*v1)/STRIPS
-    const room=lit?1+Math.floor(own(a[0]+b[0]+low*.37,a[1]+b[1])*900):0
+    // B2154: the storeys of one wall have numbers that follow one another: far off they are drawn as one (middle.js), with the same windows lit.
+    let room=0
+    if(lit){const k=own(a[0]+b[0],a[1]+b[1]),n=storeys.get(k)||0;storeys.set(k,n+1);room=1+(Math.floor(k*900)+n)%900}
     const fa=ground?ground(a[0],a[1]):foot,fb=ground?ground(b[0],b[1]):foot
     const X=b[0]-a[0],Z=b[1]-a[1],wide=Math.sqrt(X*X+Z*Z),wc=wearCode(wearKind,bays,v0===0&&v1===1,wearAbove),parts=strip===6&&front>=0&&Number.isInteger(bays)?bays:1
     for(let q=0;q<parts;q++){
