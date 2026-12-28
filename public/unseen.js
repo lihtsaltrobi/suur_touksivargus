@@ -441,9 +441,9 @@ function fadeReady(){
 // shares one program whatever its share, so one copy of each is enough (alone: in the light in use only).
 variant('fades',()=>{
   if(!town?.tiles)return null
-  const u=[]
-  for(const t of town.tiles.values()){for(const r of t.walkers)fadeActor(r.actor,.5,u);for(const c of t.cars)fadeActor(c.actor,.5,u)}
-  mark.visible=true;fadeActor(mark,.5,u);mark.visible=false
+  const u=[],each=isWebGPU(renderer)
+  for(const t of town.tiles.values()){for(const r of t.walkers)fadeActor(r.actor,.5,u,each);for(const c of t.cars)fadeActor(c.actor,.5,u,each)}
+  mark.visible=true;fadeActor(mark,.5,u,each);mark.visible=false
   if(!u.length)return null
   return ()=>restore(u)
 },{alone:true})
@@ -529,7 +529,7 @@ export function show(render){
   spots.turn++
   for(let i=0;i<hidden.n;i++){const actor=hidden.at[i];actor.children=none;if(actor.spot!==undefined&&!actor.userData.far)spots.gone[actor.spot]=spots.turn}
   for(let i=0;i<simple.n;i+=3){const o=simple.at[i];o.children=simple.at[i+2];o.matrixWorldNeedsUpdate=true}
-  for(let i=0;i<fading.length;i+=2){starts[i>>1]=undo.length;fadeActor(fading[i],fading[i+1],undo)}
+  for(let i=0;i<fading.length;i+=2){starts[i>>1]=undo.length;fadeActor(fading[i],fading[i+1],undo,isWebGPU(renderer))}
   if(fading.length)fadeReady()
   for(const {o} of unready)o.visible=false
   for(let k=0;k<put.n;k++){

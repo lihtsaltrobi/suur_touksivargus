@@ -291,6 +291,8 @@ export function bundles(renderer,scene,{commons,plain,packed=()=>-1,depth=null,l
     const f=object.isInstancedMesh?geometry.attributes.standFade:undefined
     if(f&&s.faded!==f.version){s.faded=f.version;if(is===STANDS&&s.o){renderer._geometries.updateForRender(s.o);s.sent=true}}
     if(p<0)return OTHER
+    // Its share of the pixels in a fade (fade-art.js EACH): sent the whole way, as the short one knows only its place.
+    if(object.standShare!==s.share){s.share=object.standShare;if(is!==OTHER&&!s.ctx){s.q=null;return MOVED}}
     if(!p&&!s.bones||is===OTHER)return is
     if(p)s.only=false;else if(is===STANDS)s.only=true // its bones alone
     return MOVED

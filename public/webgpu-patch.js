@@ -299,10 +299,11 @@ export function install(W,renderer){
       const n={vec2:2,vec3:3,vec4:4}[this.elementType];for(let i=0;i*n<a.length;i++)for(let k=0;k<n;k++)this.value[4*i+k]=a[n*i+k]
     }
   }
-  // A uniform with a value of the material's own, though the program is shared (fade-art.js faded): set for each object.
+  // A uniform with a value of the material's own, though the program is shared (fade-art.js faded): set for each object. each: the
+  // object's own, though the material is shared too.
   class Own extends UniformNode{
     constructor(name,value,type){super(value,type);this.of=name;this.updateType=NodeUpdateType.OBJECT}
-    update({material}){this.value=(material._patch??patchOf(material)).uniforms[this.of].value}
+    update({material,object}){const u=(material._patch??patchOf(material)).uniforms[this.of];this.value=u.each?u.each(object):u.value}
   }
   class OwnTexture extends TextureNode{
     constructor(name,value){super(value,vec2(0));this.of=name}

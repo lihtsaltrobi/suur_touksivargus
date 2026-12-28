@@ -6,7 +6,7 @@ import {liteShape} from '../public/car-lite.js'
 import {keeps,least,section} from '../public/car-lite-rules.js'
 import {types} from '../public/far-cars-rules.js'
 import {HEAD,TAIL,GLASS} from '../public/car-shine-rules.js'
-import {faded,fadeByInstance,fadeActor,restore,fadeDepth} from '../public/fade-art.js'
+import {faded,EACH,fadeByInstance,fadeActor,restore,fadeDepth} from '../public/fade-art.js'
 
 const tris=o=>{let n=0;o.traverse(m=>{if(m.isMesh)n+=(m.geometry.index?m.geometry.index.count:m.geometry.attributes.position.count)/3});return n}
 test('what of a model its stand-in keeps: the body, glass and lamps, not the strips and badges',()=>{
@@ -50,4 +50,11 @@ test('a screen-door copy of a material: one a step, the same program, freed with
   // An actor's meshes take the copies for the picture and get their own back after it.
   const g=new T.Group(),own=new T.MeshStandardMaterial(),mesh=new T.Mesh(new T.BoxGeometry(),own);g.add(mesh)
   const undo=fadeActor(g,.25);assert.equal(mesh.material,faded(own,.25));restore(undo);assert.equal(mesh.material,own);assert.equal(undo.length,0)
+  // B1982: under WebGPU one copy for every step and every thing, the share read from the thing.
+  const two=new T.Mesh(mesh.geometry,own),h=new T.Group();h.add(two)
+  fadeActor(g,.25,undo,true);const copy=mesh.material;fadeActor(h,-.5,undo,true);assert.equal(two.material,copy)
+  const q={uniforms:{},vertexShader:'',fragmentShader:''};copy.onBeforeCompile(q)
+  assert.deepEqual([mesh,two].map(q.uniforms.standFade.each),[.25,-.5]);restore(undo)
+  fadeActor(g,.75,undo,true);assert.equal(mesh.material,copy);assert.equal(q.uniforms.standFade.each(mesh),.75);restore(undo)
+  assert.equal(copy.customProgramCacheKey(),faded(own,.25).customProgramCacheKey());assert.equal(copy,faded(own,EACH))
 })

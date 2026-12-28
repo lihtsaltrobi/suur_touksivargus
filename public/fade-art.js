@@ -58,6 +58,9 @@ export function copied(material){
 }
 // A copy of material drawing the share v (a step of lod-rules.js stepped), made once a step and freed with it.
 const copies=new WeakMap()
+// B1982: under WebGPU one copy for every step (EACH): three.js keeps notes of its own on each thing with each material, and made them
+// anew for every part of a car in every picture of its fade, up to 15 times each. There the share is the thing's own number (standShare).
+export const EACH='each',shareOf=o=>o.standShare??0
 export function faded(material,v){
   if(!v)return material
   let steps=copies.get(material)
@@ -72,7 +75,7 @@ export function faded(material,v){
     try{copy=copied(material)}catch{return material}
     copy.onBeforeCompile=(s,r)=>{
       before.call(material,s,r)
-      s.uniforms.standFade={value:v}
+      s.uniforms.standFade=v===EACH?{value:0,each:shareOf}:{value:v}
       s.fragmentShader='uniform float standFade;\n'+s.fragmentShader.replace(clip,`${clip}\n${pattern(true)}${cut('standFade')}`)
       turning(s)
     }
@@ -81,11 +84,12 @@ export function faded(material,v){
   }
   return copy
 }
-// Draws an actor's meshes with the share v until put back; returns the put-back.
-export function fadeActor(actor,v,undo=[]){
+// Draws an actor's meshes with the share v until put back; returns the put-back. each: by one copy (WebGPU).
+export function fadeActor(actor,v,undo=[],each=false){
   actor.traverse(m=>{
     if(!m.material||Array.isArray(m.material)||!m.visible)return
-    undo.push(m,m.material);m.material=faded(m.material,v)
+    undo.push(m,m.material);if(each)m.standShare=v
+    m.material=faded(m.material,each&&v?EACH:v)
   })
   return undo
 }
