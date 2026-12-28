@@ -59,6 +59,7 @@ import {damage} from './wounds.js'
 import {pixels,lost} from './quality.js'
 import {show,plan,counts,warming} from './unseen.js'
 import {halving,picture,thought,present} from './between.js' // B1982
+import {cardFree,handed} from './card-lag.js' // B1982
 import {cut,forget} from './slices.js'
 import {piece,usual,fits} from './slices-rules.js'
 import {begin} from './picture-share.js'
@@ -344,7 +345,7 @@ function loop(now){
   if(G.elapsed>=nextUI){const t=performance.now();runUi();nextUI=G.elapsed+.09;hudTakes=usual(hudTakes,performance.now()-t)}
   ui.preview(renderer)
   const before=sample&&performance.now()
-  if(!(G.stop>now)){show(draw);runDrawn()} // loading.js holds the first frames; B1636: a hit-stop slows the game instead (slowmo.js)
+  if(!(G.stop>now)&&cardFree(start)){show(draw);runDrawn();handed()} // B1982: card-lag.js; loading.js holds the first frames; B1636: a hit-stop slows the game instead (slowmo.js)
   if(!w.game)town?.build?.(undefined,performance.now()-start) // B1982: last: what else is there is known by now, and the graphics work meanwhile
   G.worked=G.spent=performance.now()-start // pace.js: the processor's share of the frame
   if(sample)sample(now,before-start,performance.now()-before,renderer.info.render)

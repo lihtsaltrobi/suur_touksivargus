@@ -2,6 +2,7 @@
 // graphics card holds. Numbers only, no names; anyone can read the last ones at /pace. Rules: pace-rules.js.
 import {every,summary,freezes,card} from './pace-rules.js'
 import {level} from './quality.js'
+import {passed} from './card-lag.js'
 import {G,w,p,net,renderer,onFrame,onSetup,testApi} from './game.js'
 import {isWebGPU} from './renderer-rules.js'
 import {choice} from './renderer.js'
@@ -16,7 +17,7 @@ function report(lost){
   const {render,memory}=renderer.info
   last={...s,...held,cpu,card:maker,sharp:level(),w:innerWidth,h:innerHeight,dpr:devicePixelRatio,
     calls:render.drawCalls??render.calls,tri:render.triangles,tex:memory.textures,geo:memory.geometries,heap:(performance.memory?.usedJSHeapSize||0)/1048576,
-    cores:navigator.hardwareConcurrency||0,near:w.others.length,x:round(p.x),z:round(p.z),room:w.game?1:0,gpu:isWebGPU(renderer)?1:0,build:document.body.dataset.build||'local',...lost?{lost:1}:{}}
+    cores:navigator.hardwareConcurrency||0,near:w.others.length,x:round(p.x),z:round(p.z),room:w.game?1:0,gpu:isWebGPU(renderer)?1:0,passed:passed(),build:document.body.dataset.build||'local',...lost?{lost:1}:{}}
   net.send({pace:last})
 }
 onSetup(()=>{
@@ -28,6 +29,7 @@ onSetup(()=>{
   renderer.domElement.addEventListener('webglcontextlost',()=>report(true))
 })
 onFrame(2,()=>{
+  if(G.passed){if(sent&&performance.now()>=sent)stood.add(G.spent,0);return} // B1982: that frame drew nothing (card-lag.js)
   const now=performance.now(),ms=now-before;before=now
   // The first seconds only load the city.
   sent||=now+10000

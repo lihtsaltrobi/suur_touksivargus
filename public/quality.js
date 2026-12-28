@@ -36,6 +36,7 @@ document.addEventListener('visibilitychange',()=>{
 })
 // The very first hook, so it sees the whole time from frame to frame.
 onFrame(1,()=>{
+  if(G.passed)return // B1982: the last frame drew nothing (card-lag.js): from picture to picture
   const now=performance.now(),ms=now-before;before=now
   if(!G.begun||!patience.on)begun=0 // B1674: the loading screen's pace says nothing either: it lowered the tier as play began
   begun||=now
