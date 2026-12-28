@@ -7,6 +7,7 @@
 #   kind, nose, tail    'hatch', 'saloon', 'estate' (template.base_of), the foremost and rearmost point of the car
 #   screen              foot and top of the windscreen at its sides (its middle stands .13 and .05 further ahead)
 #   back                a saloon's rear window, top and foot; window: the ends of the side glass
+#   last                instead of the window's end: its last turns and its end where one sees them [(y, z)], for a car whose tail leans much
 #   top, belt, glass    the lines [(y, z)] front first: the middle of bonnet, screen, roof and boot; the belt line (ahead of the doors the
 #                       shoulder of the wing); the upper edge of the side glass (ahead of it the crest of the wing, behind it the pillar)
 #   nose_at, tail_at    the profile of the ends [(z, how far behind the foremost or ahead of the rearmost point)]
@@ -57,6 +58,9 @@ def numbers(c, F):
         'LEAN_FROM': {'nose': nose - .60, 'tail': F.lean}, **more})
     if back: n.REAR_GLASS = tuple(back)
     n.TURNS = tuple(getattr(F, 'turns', ())); s = Shape(n)
+    if hasattr(F, 'last'):                                   # the last turns of the side glass and its end by where they are seen: [(y, z)]
+        us = [next(u for u, z in true_line(s, [q]) if n.TAIL < u < n.NOSE) for q in F.last]
+        n.TURNS, n.DLO_REAR = tuple(us[:-1]), us[-1]; s = Shape(n)
     T['ZS'], T['ZE'], T['ZT'] = true_line(s, F.belt), true_line(s, F.glass), true_line(s, F.top, True)
     zt = pchip(T['ZT']); T['ZC'] = [(u, zt(u) - (drop[0](u) - drop[1](u))) for u in sorted({*(u for u, _ in T['ZT']), *(up(u) for u, _ in n0.T['ZC'])}, reverse=True)]
     if 'XE' not in getattr(F, 'wide', {}):                    # the upper edge of the glass lies on the slope from the belt to the roof, however low it runs
@@ -82,6 +86,15 @@ def face(surf, g, way, pts, mat, lift=.005, both=None):
     """A piece of an end by its closed outline (x, z), seen from straight on: right of the middle on both sides, or across it."""
     both = min(p[0] for p in pts) > -.001 if both is None else both
     band(surf, g, mat, flat(way, outline(pts)), lift, 1, both)
+def tall(surf, g, mat, rows, lift=.009):
+    """A tall lamp up a rear corner, rows as of kit.tower(): a piece between each two rows, as the exact cut loses a long twisted one."""
+    for a, b in zip(rows, rows[1:]): band(surf, g, mat, tower(surf, -1, 42, [a, b]), lift, 1, True)
+def pillar(surf, zs, wide, deep, off=0):
+    """Rows for tall(): from off inside the outermost point one sees from behind at each height, wide broad, its outer edge deep ahead of the inner one."""
+    rows = []
+    for h in zs:
+        y = lambda x: surf.hit((x, -3.7, h), BACK)[0]; w = next(v / 100 for v in range(100, 20, -1) if y(v / 100)) - off; rows.append((h, w - wide, y(w - wide).y + deep))
+    return rows
 def bar(surf, g, way, half, lo, hi, mat, lift=.010): band(surf, g, mat, flat(way, [(-half, lo, hi), (half, lo, hi)]), lift)
 def mirror_pts(pts): return pts + [(-x, z) for x, z in reversed(pts)]
 def plate(surf, g, way, lo, back='black', lift=.012):

@@ -203,6 +203,10 @@ export const rows=[
    drive:{speed:57.8,mass:1525,power:105,pull:1.01,drive:'front',grip:1.02},
    hull:{size:[1.89,4.84],high:1.436},wheels:[.778,-1.404,1.404,.65],
    voice:['diesel'],lives:['suburb','flats','small','country'],many:4,paints:[0x16181c,0xc3c9cf,0x4a4f57,0xf1f1ec,0x1f2f52]},
+  {type:'Fookus',make:'Vorst Fookus',body:'hatch',price:1700,line:'Terav, vahel ka rooste.',
+   drive:{speed:50,mass:1242,power:74,pull:.91,drive:'front',grip:.99},
+   hull:{size:[1.9,4.4],high:1.497},wheels:[.785,-1.32,1.32,.63],top:[1.03,-.95,-.2,1.45,1.95],
+   voice:['i4'],lives:['suburb','flats','small','country'],many:4,paints:[0xc3c9cf,0x2b4f8c,0x4a4f57,0x16181c,0xb3262b]},
 ]
 
 const to=(v,n=2)=>+v.toFixed(n),clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
