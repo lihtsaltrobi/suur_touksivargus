@@ -63,7 +63,7 @@ function thumb(l){
   watcher.observe(img);return img
 }
 
-// api (estate.js): owned() ids, mine() homes, buying(), wallet() text, enough(price), canBuy(id), booking(), when(), agree(id, wait), callOff() (B2071), buy(id), show(l), office().
+// api (estate.js): owned() ids, mine() homes, buying(), wallet() text, enough(price), canBuy(id), booking(), when(), agree(id, wait), callOff() (B2071), priceOf(id), dealOf(id): the price agreed with the broker (B2072), buy(id), show(l), office().
 export function portal(api){
   const kept=R.readKept(store.get(),id=>Object.hasOwn(byId,id)),find={city:'',price:0,size:0,rooms:0,garage:false,sort:'odav'}
   let tab='kodud',open=null,shot=0,sure=false,times=false,dialog,app,back0=0
@@ -133,8 +133,8 @@ export function portal(api){
     if(api.owned().includes(l.id))return [chip('Sinu kodu','good'),button('Juhata koju',()=>api.show(l),'go','route')]
     if(!api.canBuy(l.id))return [...visitPart(l,'go'),el('p','um-note','Osta saab vaatamisel või Maakler Mõnuse kontoris, '+agency.street+'.'),keyed(button('Juhata kontorisse',api.office,'','route'),'office')]
     if(api.buying()===l.id)return [el('p','um-note','Vormistan ostu…')]
-    if(!sure)return [keyed(button('Osta · '+eur(l.price),()=>{sure=true;draw()},'go'),'buy'),el('p','um-note',api.wallet()),...visitPart(l,'')]
-    const yes=keyed(button('Kinnita ost '+eur(l.price),()=>{sure=false;api.buy(l.id);draw()},'go'),'buy');yes.disabled=!api.enough(l.price)
+    if(!sure)return [keyed(button('Osta · '+eur(api.priceOf(l.id)),()=>{sure=true;draw()},'go'),'buy'),el('p','um-note',api.wallet()),...visitPart(l,'')]
+    const yes=keyed(button('Kinnita ost '+eur(api.priceOf(l.id)),()=>{sure=false;api.buy(l.id);draw()},'go'),'buy');yes.disabled=!api.enough(api.priceOf(l.id))
     return [yes,button('Loobu',()=>{sure=false;draw()}),el('p','um-note',api.wallet()+(yes.disabled?' · sellest ei jätku':''))]
   }
   function homePage(l){
@@ -142,7 +142,7 @@ export function portal(api){
     const cmp=keyed(button(on?'Võrdluses':'Võrdle',()=>{kept.cmp=R.flip(kept.cmp,l.id,R.compareMost);keep();draw()},'',on?'check':'plus'),'cmp');cmp.setAttribute('aria-pressed',on)
     if(!on&&kept.cmp.length>=R.compareMost){cmp.disabled=true;label(cmp,'Võrdlus on täis')}
     const page=el('article','um-home',gallery(l),
-      el('div','um-deal',el('b','um-price',eur(l.price)),el('b','um-title',l.title),el('p','',R.place(l)),el('p','um-line',R.line(l)),el('div','um-buy',...deal(l)),el('div','um-more',heart(l),cmp,keyed(button('Kaardil',()=>api.show(l),'','towns'),'map'))),
+      el('div','um-deal',el('b','um-price',eur(api.priceOf(l.id))),api.dealOf(l.id)&&el('p','um-note','Kokkulepitud hind, kehtib tunni · kuulutuses '+eur(l.price)),el('b','um-title',l.title),el('p','',R.place(l)),el('p','um-line',R.line(l)),el('div','um-buy',...deal(l)),el('div','um-more',heart(l),cmp,keyed(button('Kaardil',()=>api.show(l),'','towns'),'map'))),
       el('div','um-text',el('p','um-lead',l.note),list('Mis on hästi',t.good,'check'),list('Mida tasub teada',t.bad,'bulb')),
       factList(...R.facts(l)),el('div','um-draw',el('b','','Plaan'),planDrawing(l,true)),el('div','um-draw',el('b','','Asukoht'),mapDrawing(l)))
     page.dataset.home=l.id;return [page]

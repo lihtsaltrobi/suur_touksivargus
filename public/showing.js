@@ -68,13 +68,8 @@ function guideRoom(world,l,{ends,host}){
   const at={x:world.p.x,z:world.p.z},walk=R.leader(l,starter(l).items.filter(q=>!catalog[q.t].flat).map(q=>({x:q.x,z:q.z,...bounds(q)})),at.x+.7,at.z-1.2),o=figure(world.root,at.x+.7,0,at.z-1.2,Math.PI),talk=R.guide(l)
   let hurried=false,facing=Math.PI
   tour={l,o,get left(){return talk.left},get done(){return talk.done}}
-  const offer=()=>{
-    clearBubbles(o)
-    const price='Osta · €'+l.price.toLocaleString('et-EE')
-    ui.choose(R.broker.name,talk.done?R.last[0]:'Küsige julgelt. Kõik, mida ma ei tea, on eelis.',[
-      [price,()=>ui.choose(R.broker.name,'Kas vormistame ostu? '+l.title+', kogu mööbliga.',[['Jah, '+price.toLowerCase(),()=>world.estateBuy?.(l.id)],['Mõtlen veel',()=>{}]],{who:o})],
-      ['Näita kuulutust',()=>world.estateLook?.(l.id)],['Vaatan veel ringi',()=>{}]],{who:o})
-  }
+  // B2072: what one may ask, and the haggling (broker-talk.js).
+  const offer=()=>{clearBubbles(o);world.broker?.about(l.id,o)}
   return {
     tick(dt){
       const lead=host==null?world.p:net.players.find(q=>q.id===host&&q.room===world.p.room)||world.p,now=net.now(),q=asking()?still(walk.at):walk.step(lead.x,lead.z,lead.a,dt)

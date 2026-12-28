@@ -2,7 +2,7 @@
 // keeps those that read as spoken Estonian in a speech context (lines.js, say/shout/reply/talk… code) and writes
 // voice/lines.json: [{id,text,speaker,file}] and public/voice/ids.json, id = voiceId(text) as public/voice.js computes it. UI labels, signs, menus,
 // key hints, foreign lines and lines with {placeholders} or ${…} are left out. node tools/voice-lines.mjs [--print]
-// --add NAME (e.g. chats, standup; mission: the story's scenes and talk, B2013) only adds the lines of speakers NAME:… that the lists lack and leaves the rest as it is (B1936).
+// --add NAME (e.g. chats, standup; mission: the story's scenes and talk, B2013; broker, B2072) only adds the lines of speakers NAME:… that the lists lack and leaves the rest as it is (B1936).
 import {readFileSync,writeFileSync,readdirSync,mkdirSync} from 'node:fs'
 import {join,relative,basename,dirname} from 'node:path'
 import {fileURLToPath} from 'node:url'
@@ -24,6 +24,9 @@ import {voiced as favours} from '../public/favours-rules.js'
 import {voiced as anglers} from '../public/fish-rules.js'
 import {voiced as leopold} from '../public/plugins/rahvamaja/talk.js'
 import {voiced as story} from '../public/story-rules.js'
+import {lines as broker} from '../public/broker-rules.js'
+import {lines as showing} from '../public/showing-rules.js'
+import {roles} from '../public/staff-rules.js'
 import {missions} from '../public/missions.js'
 import {voicedOf} from '../public/scene-rules.js'
 
@@ -139,6 +142,10 @@ export function collect(dir=join(root,'public'),played=Object.values(missions)){
   for(const text of anglers()){const id=voiceId(text);if(!seen.has(id))seen.set(id,{id,text:voiceText(text),speaker:'angler',voice:'m2',file:'public/fish-rules.js'})}
   // B1928: Litri-Leopold, the host of the sing-along evening, a man's lively voice.
   for(const text of leopold){const id=voiceId(text);if(!seen.has(id))seen.set(id,{id,text:voiceText(text),speaker:'leopold',voice:'m',file:'public/plugins/rahvamaja/talk.js'})}
+  // B2072: Maakler Mõnus, a man's voice in the office and on the viewings, and the woman at the reception.
+  const desk=roles.frontdesk
+  for(const [voice,file,list] of [['m','broker',broker()],['m','showing',showing()],['w','staff',[...desk.lines,desk.hello,...desk.topics.map(q=>q.a)]]])
+    for(const text of list){const id=voiceId(text);if(!seen.has(id))seen.set(id,{id,text:voiceText(text),speaker:'broker:'+voice,voice,file:'public/'+file+'-rules.js'})}
   // B1585: the story's cutscenes (story-rules.js), each line in its speaker's voice.
   for(const {who,voice,text} of story){const id=voiceId(text);if(!seen.has(id))seen.set(id,{id,text:voiceText(text),speaker:'story:'+who,voice,file:'public/story-rules.js'})}
   // B2013: the scenes and the talk of the main story's missions, each line in its speaker's voice.
@@ -154,7 +161,7 @@ if(process.argv[1]===fileURLToPath(import.meta.url)){
   const only=process.argv.includes('--add')&&process.argv[process.argv.indexOf('--add')+1]
   if(only){
     const old=JSON.parse(readFileSync(join(root,'voice','lines.json'),'utf8')),have=new Set(old.map(r=>r.id))
-    const add=all.filter(r=>r.speaker.startsWith(only+':')&&(only==='mission'||['-talk.js:','-lines.js'].some(end=>r.file.startsWith('public/'+only+end)))&&!have.has(r.id))
+    const add=all.filter(r=>r.speaker.startsWith(only+':')&&(['mission','broker'].includes(only)||['-talk.js:','-lines.js'].some(end=>r.file.startsWith('public/'+only+end)))&&!have.has(r.id))
     console.log(add.length+' new lines, '+add.reduce((n,r)=>n+r.text.length,0)+' letters');all=[...old,...add]
   }
   else{

@@ -208,6 +208,7 @@ function hire(w,who){
     room.said=text
   }
   return {
+    o:staff.o, // B2072: who else talks with this clerk (plugins/maakler)
     tick(){
       const t=net.now()/1000,me=w.p,near=Math.hypot(me.x-staff.o.position.x,me.z-staff.o.position.z)<9
       staff.sigh=0

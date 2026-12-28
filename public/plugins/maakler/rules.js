@@ -229,13 +229,14 @@ export function reviveOwned(raw){
 }
 // One purchase: the deed is new, the buyer is known and the money is there. Returns the new list and the cost.
 // The server (server/estate.mjs) judges it with the identity's own purse; the panel asks it first to explain.
-export function buy(owned,id,money,who){
+// price: what was agreed with the broker (B2072), else the listing's.
+export function buy(owned,id,money,who,price=byId[id]?.price){
   const l=validId(id)&&byId[id]
   if(!l)return {error:'Sellist kuulutust pole'}
   if(!norm(who))return {error:'Vali enne mängijanimi'}
   if(owned.includes(id))return {error:'See kodu on juba sinu'}
-  if(!(money>=l.price))return {error:'Raha ei jätku · vaja €'+l.price}
-  return {owned:[...owned,id],cost:l.price,listing:l}
+  if(!(money>=price))return {error:'Raha ei jätku · vaja €'+price}
+  return {owned:[...owned,id],cost:price,listing:l}
 }
 
 // Starter furniture by class, placed with the same checks as a click: items that do not fit are skipped.

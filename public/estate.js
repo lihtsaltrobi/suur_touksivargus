@@ -15,6 +15,7 @@ import {funds} from './pay-rules.js'
 import {portal} from './portal.js'
 import {locked,hostsOf,visit} from './homelock.js'
 import {booking,state,when,comeIn,atDoor,agree,callOff,touring,onShowing,besideBroker} from './showing.js' // B2071
+import {priceOf,dealOf,onDeals} from './broker-talk.js' // B2072
 
 let owned=[],layouts={},got=false,gotOn=null,asked=0,legacySent=null,buying=null
 const doors=new Map() // listing id → {g,x,z,a,y,stamp}
@@ -76,8 +77,8 @@ function show(l){
 // The panel checks what it can (name, money, not yet owned); the server decides and takes the money.
 function purchase(id){
   // B2039: by card from the account when that is the way and it covers the price, else from the pocket.
-  const left=stats.card?.left()||0,card=left>=(byId[id]?.price??Infinity)
-  const r=buy(owned,id,card?left:stats.money,p.name)
+  const left=stats.card?.left()||0,card=left>=(byId[id]?priceOf(id):Infinity)
+  const r=buy(owned,id,card?left:stats.money,p.name,byId[id]&&priceOf(id))
   if(r.error){toast(r.error);return false}
   if(!net?.online){toast('Ostuks on vaja ühendust');return false}
   buying=id
@@ -92,10 +93,10 @@ const flatDeed=()=>store.get('apartment:'+(p.name||'').trim().toLowerCase())==='
 const pages=portal({owned:()=>owned,buying:()=>buying,wallet,load,buy:purchase,
   mine:()=>[...(flatDeed()?[{...starterHome,...local(-5.3,7)}]:[]),...owned.map(id=>byId[id]),...moreHomes.flatMap(f=>f())],
   enough:price=>funds(stats)>=price,
-  canBuy:id=>p.room==='maakler'&&!!w.game?.current&&(!w.game.current()||touring()===id),booking,touring,when,agree,callOff,
+  canBuy:id=>p.room==='maakler'&&!!w.game?.current&&(!w.game.current()||touring()===id),booking,touring,when,agree,callOff,priceOf,dealOf,
   show,office:()=>{w.destination={x:agency.x,z:agency.z,label:agency.name};toast('Kaardil: '+agency.name+' · '+agency.street)}})
 const draw=()=>pages.draw()
-onShowing(()=>pages.draw())
+onShowing(()=>pages.draw());onDeals(()=>pages.draw())
 function open(){releaseMouse();load();pages.desk()}
 
 // A door on the wall of the home's own building (the map's footprints), drawn once the tiles are in.
@@ -130,7 +131,7 @@ const home={
   load:id=>validHomeLayout(layouts[id],id)||starter(byId[id]),
   save(id,layout){layouts[id]=layout;if(net?.online)net.send({estate:{save:{id,layout}}});else toast('Mööbel jääb alles selle mängukorra lõpuni')}
 }
-onSetup(()=>{w.estate=open;w.estateHome=home;w.estateBuy=purchase;w.estateGo=goHome;w.estateLook=id=>{open();pages.look(id)};net.onEstate=receive;pages.phone(phoneApp)})
+onSetup(()=>{w.estate=open;w.estateHome=home;w.estateBuy=purchase;w.estateGo=goHome;w.estateOwned=id=>owned.includes(id);w.showTour=touring;w.estateLook=id=>{open();pages.look(id)};net.onEstate=receive;pages.phone(phoneApp)})
 onUi(60,()=>{load();doorsNear();const b=booking();atDoor(b?doors.get(b.id):null,b?.id)})
 // After the stairwell (145), before the plugin markers (160).
 onPrompt(151,()=>{

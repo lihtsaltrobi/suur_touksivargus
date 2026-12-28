@@ -172,6 +172,7 @@ export function connect(player,event,onContact,notice){
     if(m.kilekott)net.onKilekott?.(m.kilekott) // B913
     if(m.jasper)net.onJasper?.(m.jasper) // B1571: Jasper's list and sales
     if(m.estate)net.onEstate?.(m.estate) // B1559: Maakler Mõnus's homes, owned on the server
+    if(m.haggle)net.onHaggle?.(m.haggle) // B2072: the broker's answer to an offer (broker-talk.js)
     if(m.showing)net.onShowing?.(m.showing) // B2071: a home shown by the broker (showing.js)
     if(m.door)net.onDoor?.(m.door) // B871: home locks, visits and break-ins (homelock.js, burglary.js)
     if(m.story){net.story=m.story;net.onStory?.(m.story)} // B1585: the story „Kuldne Tõuks“ (story.js)

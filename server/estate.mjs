@@ -7,6 +7,7 @@ import {DatabaseSync} from 'node:sqlite'
 import {migrate} from './migrate.mjs'
 import {listings,byId,validId,buy as rule,starter,validHomeLayout} from '../public/plugins/maakler/rules.js'
 import {migrateMost} from './money.mjs'
+import {offer,alive,priceNow,most} from '../public/broker-rules.js'
 
 const byIdCount=listings.length
 const order=Object.fromEntries(listings.map((l,i)=>[l.id,i]))
@@ -16,12 +17,16 @@ export function estateStore(path=':memory:',money){
   db.exec('PRAGMA busy_timeout=2000')
   migrate(db,'estate',[`
     CREATE TABLE IF NOT EXISTS estate(who TEXT NOT NULL, home TEXT NOT NULL, layout TEXT, price INTEGER NOT NULL, bought INTEGER NOT NULL, updated INTEGER, PRIMARY KEY(who,home));
-    CREATE TABLE IF NOT EXISTS estate_moved(who TEXT PRIMARY KEY, n INTEGER NOT NULL, at INTEGER NOT NULL)`]) // B1621: step 1 is the schema from before the ledger
+    CREATE TABLE IF NOT EXISTS estate_moved(who TEXT PRIMARY KEY, n INTEGER NOT NULL, at INTEGER NOT NULL)`,
+    'CREATE TABLE IF NOT EXISTS estate_offers(who TEXT NOT NULL, home TEXT NOT NULL, luck REAL NOT NULL, used INTEGER NOT NULL, price INTEGER NOT NULL, deal INTEGER NOT NULL, until INTEGER NOT NULL, PRIMARY KEY(who,home))']) // B2072: the haggling // B1621: step 1 is the schema from before the ledger
   const rows=db.prepare('SELECT home,layout FROM estate WHERE who=?')
   const insert=db.prepare('INSERT OR IGNORE INTO estate(who,home,layout,price,bought,updated) VALUES (?,?,NULL,?,?,?)')
   const write=db.prepare('UPDATE estate SET layout=?,updated=? WHERE who=? AND home=?')
   const moved=db.prepare('SELECT n FROM estate_moved WHERE who=?')
   const move=db.prepare('INSERT OR IGNORE INTO estate_moved(who,n,at) VALUES (?,?,?)')
+  const talks=db.prepare('SELECT home,luck,used,price,deal,until FROM estate_offers WHERE who=?'),talk=db.prepare('SELECT luck,used,price,deal,until FROM estate_offers WHERE who=? AND home=?')
+  const keep=db.prepare('INSERT INTO estate_offers(who,home,luck,used,price,deal,until) VALUES (?,?,?,?,?,?,?) ON CONFLICT(who,home) DO UPDATE SET used=excluded.used,price=excluded.price,deal=excluded.deal,until=excluded.until')
+  const row=r=>r?{...r,deal:!!r.deal}:null
   const homes=who=>rows.all(who).filter(r=>validId(r.home)).sort((a,b)=>order[a.home]-order[b.home])
   const owned=who=>homes(who).map(r=>r.home)
   // A home's furniture: the saved one if it still fits the room, else the class's starter furniture.
@@ -43,7 +48,7 @@ export function estateStore(path=':memory:',money){
       const st0=money.state(who,now),place=card?'bank':'cash'
       if(card&&!st0?.bank?.bank)return {error:'Kaardiga maksmiseks on vaja pangakontot'}
       const mine=owned(who),cash=(card?st0?.bank?.balance:st0?.cash)??0
-      const r=rule(mine,id,cash,who)
+      const r=rule(mine,id,cash,who,priceNow(byId[id]||{},row(talk.get(who,String(id))),now))
       if(r.error)return {error:card?r.error.replace('Raha ei jätku','Kontol ei jätku raha'):r.error}
       const st=money.adjust(who,-r.cost,now,place,'card')
       if(!st)return {error:(card?'Kontol ei jätku raha':'Raha ei jätku')+' · vaja €'+r.cost}
@@ -52,6 +57,18 @@ export function estateStore(path=':memory:',money){
         return {error:'See kodu on juba sinu'}
       }
       return {id,money:money.state(who,now)}
+    },
+    // B2072: an offer for a home that is not the identity's yet: {kind, price, left, until, used} (broker-rules.js). The luck is
+    // drawn with the first offer and never again.
+    offer(who,id,n,now){
+      const r=offer(byId[id],row(talk.get(who,id)),n,now,Math.random()),q=r.row
+      keep.run(who,id,q.luck,q.used,q.price,q.deal?1:0,q.until)
+      return {kind:r.kind,price:q.price,left:Math.max(0,most-q.used),until:q.until,used:q.used}
+    },
+    deals(who,now){
+      const out={}
+      for(const r of talks.all(who)){const l=validId(r.home)&&byId[r.home],q=l&&alive(l,row(r),now);if(q?.deal)out[r.home]={price:priceNow(l,q,now),until:q.until}}
+      return out
     },
     // Returns {error} or {layout} (the clean copy).
     save(who,id,layout,now){

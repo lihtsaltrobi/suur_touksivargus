@@ -11,7 +11,7 @@ export const patience=30*minute,stay=6*minute,warn=minute
 export const book=(id,wait,now)=>{const w=waits.find(q=>q.id===wait);return w?{id,from:now+w.after,until:now+w.after+patience}:null}
 export const stateOf=(b,now)=>!b?'':now<b.from?'early':now<=b.until?'now':'late'
 export const minutes=ms=>Math.max(1,Math.ceil(ms/minute))
-export const broker={name:'Maakler Mõnus',look:3,profile:{model:0,gear:4,hair:1,hairColor:4,skin:2,fit:[5,3,1,3,1,2]}}
+export const broker={name:'Maakler Mõnus',look:3,profile:{model:0,gear:4,hair:0,hairColor:4,skin:2,fit:[5,3,1,3,1,2]}}
 
 export const hello=['Tere tulemast! Tulge aga sisse, jalad võite jalga jätta.','Tere! Jõudsite õigel ajal, teised huvilised alles otsivad parkimiskohta.','Tere, tere! Võtmed on mul juba peos, palun sisse.']
 const rooms={

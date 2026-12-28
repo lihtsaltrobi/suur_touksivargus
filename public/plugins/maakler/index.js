@@ -31,7 +31,7 @@ function office(){
   staff=[hire?.(w,{id:'maakler-vastuvott',role:'frontdesk',staff:reception,look:1,profile:{model:1,gear:0,hair:3,hairColor:2,skin:1,fit:[5,3,1,3,1,2]},
     talk:{x0:4.2,x1:5.9,z0:2.6,z1:6.6},spots:[...lounge,meeting[0],meeting[3]],seated:false,
     toward:{x:at.x,z:at.z},offers:[['Näidake mulle kuulutusi',()=>w?.estate?.()]]}),
-  hire?.(w,{id:'maakler',role:'agent',staff:at,look:3,profile:{model:0,gear:4,hair:1,hairColor:4,skin:2,fit:[5,3,1,3,1,2]},spots:chairs,seated:false})]
+  hire?.(w,{id:'maakler',role:'agent',staff:at,look:3,profile:{model:0,gear:4,hair:0,hairColor:4,skin:2,fit:[5,3,1,3,1,2]},spots:chairs,seated:false})]
 }
 export function enter(world){
   w=world
@@ -57,8 +57,8 @@ export function enter(world){
 export function tick(dt){
   if(mode==='home'){const said=home.tick(dt);return tour?.tick(dt)||said}
   for(let i=0;i<staff.length;i++)staff[i]?.tick()
-  if(Math.hypot(w.p.x-desk.x,w.p.z-desk.z)<desk.r)w.prompt('E','Kuulutused · vali kodu',()=>w.estate?.())
-  return agency.name+' · E maakleri laua juures näitab kuulutusi · uks viib välja · X lahku'
+  if(Math.hypot(w.p.x-desk.x,w.p.z-desk.z)<desk.r)w.prompt('E','Räägi maakleriga · kuulutused ja soovitused',()=>w.broker?w.broker.greet(staff[1]?.o,()=>w.estate?.()):w.estate?.())
+  return agency.name+' · E maakleri laua juures: jutt, kuulutused ja hinnad · uks viib välja · X lahku'
 }
 export const canDress=()=>mode==='home'&&home.canDress()
 export const key=k=>mode==='home'&&home.key(k)
