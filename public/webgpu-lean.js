@@ -9,6 +9,7 @@
 //   times is recorded, each thing by itself, and those that follow one another are played by one command.
 // - passes(): the effects' passes over the whole picture, some fourteen of them, each one triangle: without the search through a scene.
 // B1982: 1 kB, not 8: in a drive half of what went out had not changed (48 kB a picture, now 33, for four more copies).
+import {drawnTable} from './on-key.js'
 const ROOM=1<<18,NEAR=1024 // bytes of one large buffer; two changed places nearer than this go out as one piece
 const UNIFORM=64,COPY_DST=8,READ=1,STAND=2 // (and 0: what moves)
 
@@ -70,7 +71,7 @@ const alike=(a,b)=>{const x=a.resource,y=b.resource;return x===y||!!x.buffer&&x.
 // common(binding): whether it is an array that all programs share.
 export function groups(backend,places,common=()=>false){
   const {device,bindingUtils:utils}=backend,create=utils.createBindGroup,make=device.createBindGroup,write=utils.updateBinding
-  const kept=new WeakMap(),stats={made:0,again:0,moved:0,settled:0};let now=null
+  const kept=drawnTable(),stats={made:0,again:0,moved:0,settled:0};let now=null
   device.createBindGroup=function(d){
     const g=now;if(!g)return make.call(device,d)
     const {entries}=d

@@ -25,6 +25,7 @@ import {modules} from './webgpu-modules.js'
 import {slots,groups,draws,passes} from './webgpu-lean.js'
 import {loosen} from './webgpu-loose.js'
 import {holds} from './webgpu-holds.js'
+import {onKeys,drawnTable} from './on-key.js'
 import {before,behind} from './straight-rules.js'
 import {finish} from './build-steps.js'
 
@@ -593,6 +594,8 @@ export function install(W,renderer){
   const common=commons(W,renderer,{known:n=>n instanceof Shared?n.known:null,shared:n=>n instanceof SharedArray,picture:n=>n instanceof SharedTexture,idle:n=>n instanceof InstanceNode,
     passes:b=>!b.material||b.material.isShadowPassMaterial===true||!!b.material._patch?.pictures||b.camera?.isPerspectiveCamera!==true})
   renderer.commons=common;renderer.holds=holds(renderer)
+  // What three.js knows of a thing lies on the thing, not in tables beside it, which the memory's collections went over again and again.
+  const tables=onKeys(renderer);renderer.onKeys=tables.stats
   // What stands still in the city is played back from recorded commands.
   renderer.modules=modules(renderer.backend)
   const depth=depthFirst(renderer.backend,{modules:renderer.modules,phone:!!globalThis.matchMedia?.('(pointer:coarse)').matches})
@@ -604,14 +607,14 @@ export function install(W,renderer){
   }
   const makeBuilder=renderer.backend.createNodeBuilder,tidy=b=>{b.vertexShader=plainNames(b.vertexShader).replace(/(?<!@invariant )@builtin\(\s*position\s*\)/,'@invariant @builtin( position )');b.fragmentShader=plainNames(b.fragmentShader)}
   renderer.backend.createNodeBuilder=function(...of){
-    const b=common.join(makeBuilder.apply(this,of)),build=b.build
+    const b=tables.builder(common.join(makeBuilder.apply(this,of))),build=b.build
     b.build=function(...how){const r=build.apply(this,how);tidy(this);return r}
     return b
   }
   // B1674: what the text of a program does not depend on is no reason to put it together again (10 ms each, in the frame that
   // first draws the thing): which instanced mesh it is, and whether its corners go by an index. three.js asks for both, so
   // each tile's trees had theirs built anew, over and over in a drive. The instances' own buffers are put in per mesh below.
-  const builds=renderer._nodes,buildOf=builds.getForRender,keys=new WeakMap(),makers=new WeakMap(),views=new WeakMap()
+  const builds=renderer._nodes,buildOf=builds.getForRender,keys=drawnTable(),makers=new WeakMap(),views=new WeakMap()
   const alike=o=>o.isInstancedMesh&&!o.instanceMatrix.isStorageInstancedBufferAttribute&&!o.instanceColor?.isStorageInstancedBufferAttribute&&!o.morphTexture&&!Array.isArray(o.morphTargetInfluences)
   // Nor how many bones a figure has: the walkers have 21, 23, 27..., and each number of them had programs of its own, made when the
   // first such walker came near. All have room for as many (boneRoom). Returns what puts the figure's own bones back.

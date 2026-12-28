@@ -13,6 +13,7 @@
 import {Frustum,Matrix3,Matrix4,Sphere} from './vendor/three.module.min.js'
 import {ahead,orderOf} from './webgpu-ahead.js'
 import {caster} from './shadow-rules.js'
+import {OnKey,drawnTable} from './on-key.js'
 export const SQUARE=80,TURNS=16,SETTLE=4,SAME=3,MOST=4096
 export const AT_ONCE=4 // recordings made in one picture at the most
 export const ROUND=32 // of what is played as it was, a part so small is asked in each picture
@@ -128,7 +129,7 @@ export function union(cell,left=LEFT){
 // by turns), to be turned off for a comparison in one page.
 // depth: webgpu-depth.js. lean: webgpu-lean.js: {places, groups}, where the numbers of what moves lie side by side. keep: keep-rules.js.
 export function bundles(renderer,scene,{commons,plain,packed=()=>-1,depth=null,lean=null,keep=null}){
-  const {backend}=renderer,nodes=renderer._nodes,states=new WeakMap(),cells=new Map(),used=[],stats={on:true,lasting:true,sharing:true,shared:0,normal:0,straight:0,played:0,recorded:0,squares:0,changed:0,quickly:true,quick:0,slow:0,cast:0,castStraight:0,castPlayed:0,looked:0,kept:0}
+  const {backend}=renderer,nodes=renderer._nodes,states=new OnKey(),cells=new Map(),used=[],stats={on:true,lasting:true,sharing:true,shared:0,normal:0,straight:0,played:0,recorded:0,squares:0,changed:0,quickly:true,quick:0,slow:0,cast:0,castStraight:0,castPlayed:0,looked:0,kept:0}
   let frame=0,epoch=-1,context=null,key='',fog=null,slots=0,ours=false,all=0
   const needs=nodes.needsRefresh,draw=backend.draw,objects=renderer._renderObjects
   nodes.needsRefresh=function(o){
@@ -394,7 +395,7 @@ export function bundles(renderer,scene,{commons,plain,packed=()=>-1,depth=null,l
       if(other(o)){for(const q of castCells.get(ctx).values())drop(q);return}
     }
   }
-  const casts=new WeakMap(),castsOf=new WeakMap(),asks=[]
+  const casts=drawnTable(),castsOf=new OnKey(),asks=[]
   const castCells=new Map(),middle={x:0,y:0,z:0},castUsed=[],castPlay=[]
   let casting=false,pass=0
   function castOf(object,ctx){
