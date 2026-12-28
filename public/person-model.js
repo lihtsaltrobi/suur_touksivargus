@@ -128,7 +128,8 @@ export function folkFor({woman,style,gear,top,bottom,feet,scarf,face=0}){
 }
 // The meshes of a piece (or of what a slot wears), hung on g. side: 0 his left, 1 his right. bend: a change of the shape (the torso's weight), its name
 // is the key it is kept under.
-const bent=new Map(),most=400
+// B1982: the town's walkers have some 700 between them, of 50 corners each: with room for 400 two bends of three were of a shape let go before.
+const bent=new Map(),most=1600
 export function hang(g,made,slot,look,side=0,bend){
   // B1982: of a walker whose shape is there only what the joints of the face, the lids and the shoulders are measured by.
   if(made.shaped&&slot!=='face'&&slot!=='arm'&&slot!=='lids')return []
