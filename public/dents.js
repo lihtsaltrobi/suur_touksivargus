@@ -108,6 +108,14 @@ export function dent(o,name,crush,burnt=false){
   o.userData.dents=crush?{size,crush,burnt}:null;o.userData.bent=(o.userData.bent||0)+1
   return true
 }
+// B2127: another body for a vehicle that stood in with was's (the real one has come), bent as it was. False: it has another by now.
+export function changeBody(o,m,was,geo){
+  const apart=m.userData.whole?.isBufferGeometry,q=o.userData.dents
+  if((m.userData.dent?.base||(apart?m.userData.whole:m.geometry))!==was)return false
+  release(m);put(m,geo);m.userData.model=geo;o.userData.bent=(o.userData.bent||0)+1
+  if(q)show(m,q.size=sizeOf(geo),q.crush,q.burnt,o)
+  return true
+}
 // What lies on the body and moves with it (a wordmark on the doors, a taxi's checks): each mesh in the body's own frame.
 const still=o=>o.position.lengthSq()===0
 export function dentTrim(o){ // after dent()

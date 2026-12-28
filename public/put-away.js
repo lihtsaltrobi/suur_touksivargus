@@ -13,6 +13,7 @@ export function crowds(group){
   return {
     add(mesh){group.add(mesh);all.push(mesh);if(!mesh.visible)group.children.splice(group.children.indexOf(mesh),1)},
     clear(){group.children.length=0},
+    drop(mesh){for(const list of [all,group.children]){const i=list.indexOf(mesh);if(i>=0)list.splice(i,1)}mesh.parent=null}, // B2127: one that is thrown away
     use(mesh){if(!mesh.visible){mesh.visible=true;group.children.push(mesh)}},
   }
 }

@@ -164,6 +164,7 @@ function distantPet(a,at){
 let kitRange=Infinity,tall=0,woodsNear=105,sunlit=null // sunlit: B1986, the near shadow map's box, for the trees that cast into it
 // B1708: the standing cars and the far trees of all the tiles, a draw a shape.
 const join=tileJoin()
+export const dropJoined=shape=>join.drop(shape) // B2127
 // B1837: a tile neither in the picture nor in the near shadow map is not looked through at all (three.js
 // asked about each of its hundred meshes; B1982: on every tier), and from tier 2 its small things that are one mesh for the tile only come within their
 // range (lod-rules.js LAYERS). What a tile holds is kept a while: its instances, those layers with their balls, those the

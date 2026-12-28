@@ -11,9 +11,12 @@
 // type    its name in the code and on the wire, never changed later
 // make    the made-up make and model one reads (parody-names.js), with: 'Memmega' for "Sõida Memmega"
 // body    'saloon', 'estate', 'hatch', 'suv', 'coupe' or 'pickup': the outline of the top
-// file    in public/models (type in small letters.glb); early: its place among the files the start waits for, only for the first ones
+// file    in public/models (type in small letters.glb); early: its place among the files the start waits for, only for the two that are everywhere
 // price, line   on sale in the phone's shop (autod-rules.js); a car without a price is not
 // street  false: neither in the traffic nor in the car parks
+// lives   where it belongs in the traffic and the car parks (car-mix-rules.js): 'centre' the middle of a big town, 'suburb' the rest of it and the
+//         small places about it, 'flats' the blocks of flats, 'rich' where the well-off live, 'small' a small town, 'country'
+// many    how many there are beside one with 1; rare: one seldom met; exotic: only where money is, never two in sight
 // drive   how it drives (motion.js). motor: electric, the speed in m/s up to which it pulls evenly
 // hull    name, holds (the kilojoules that wreck it), size, high (thing-rules.js)
 // wheels  [half track, front axle, rear axle, tyre diameter, roof] (tyres.js)
@@ -39,52 +42,57 @@ export const rows=[
    paints:[0xf1f1ec,0xc3c9cf,0x3a3f47,0x16181c,0x1f5fd6,0xd42a2a,0x2f9e5b,0xf2c12e,0x8c9399,0x1d3a6e,0xe8e6df,0x4a4f57]},
   // B1884: the supercar, the wedge with the lying Ys for lamps: orange, lime, yellow, white, dull grey. Its cabin sits low and
   // ahead of the engine; it wears no sticker, its rear window is a slot.
-  {type:'Sport',make:'Lambakari Orkaan',body:'coupe',file:'sportcar.glb',early:8,price:24000,line:'Lambakari, mis ei ole lambakas.',
+  {type:'Sport',make:'Lambakari Orkaan',body:'coupe',file:'sportcar.glb',price:24000,line:'Lambakari, mis ei ole lambakas.',
    drive:{speed:72,r:.95,length:1.3,wheelbase:2.62,lock:34,mass:1350,power:420,cg:.45,front:.47,grip:1.3,rear:1.22,drive:'rear',gears:6,brake:13,spin:true,label:'Sõida Orkaaniga'},
    hull:{name:'Orkaan',holds:27,size:[1.98,4.5],high:1.17},wheels:[.83,-1.31,1.31,.72,1.18],top:[.88,-1.35,-.45,.45,2.15],
    lamps:{front:[.66,.61,-1.98],rear:[.7,.76,2.17]},square:[.69,.63,1.95,.24,.08],door:{half:.93,hinge:-.915,length:1.26,sill:.24,waist:.795,top:1.08,inset:.29},doors:2,
    seats:{seats:[[.4,-.02]],y:-.4,scale:.72,side:1.5,back:2.75},
+   exotic:true,
    sound:{wave:'sawtooth',twin:1.01,idle:55,top:260,gears:6,cutoff:1500,quiet:.09,loud:.24},voice:['v8'],pops:true,
    roll:1.15,soft:.62,worth:2.6,share:0,
    paints:[0xf2660f,0x8ed11c,0xffcf12,0xf1f1ec,0x5d6268]},
   // B1459: the rear-engined coupé and the quick tall car of the made-up make Põrsas (porsas-art.js): 250 and 230 km/h. The
   // coupé's flat six behind the axle sings higher and rougher than the wedge's, with pops; round lamps in the wings.
-  {type:'Coupe',make:'Põrsas 119',body:'coupe',file:'coupe.glb',early:7,price:16000,line:'Kaks ust, palju häält.',
+  {type:'Coupe',make:'Põrsas 119',body:'coupe',file:'coupe.glb',price:16000,line:'Kaks ust, palju häält.',
    drive:{speed:69,r:.95,length:1.28,wheelbase:2.3,lock:35,mass:1480,power:340,cg:.47,front:.43,grip:1.12,rear:1.28,drive:'rear',gears:6,brake:12.6,spin:true,label:'Sõida Põrsaga'},
    hull:{name:'Põrsas',holds:29,size:[1.78,4.34],high:1.34},wheels:[.735,-1.15,1.15,.66,1.36],top:[.84,-.55,-.02,.62,1.72],
    lamps:{front:[.612,.735,-1.88],rear:[.68,.555,2.05]},round:[.68,.635,-2.17,.31],door:{half:.815,hinge:-.62,length:1.22,sill:.326,waist:.9,top:1.26,inset:.29},doors:2,
    seats:{seats:[[.36,.14]],y:-.27,scale:.75,side:1.5,back:2.75},
+   lives:['centre','rich'],many:2,
    sound:{wave:'sawtooth',twin:1.5,idle:50,top:285,gears:6,cutoff:1700,quiet:.08,loud:.23},voice:['i6',{pattern:'rough',amps:[1,.85,.97,1,.84,.95],idleRpm:900,redline:7800,body:[170,460],bodyDb:8,cutoff:1800}],pops:true,
    roll:1.15,soft:.66,worth:2.1,share:.28,
    paints:[0xd3d8dc,0xd61f26,0x16181c,0xf4c20d,0x1f4fa8,0xf1f1ec,0x7fb2d4,0x2d6a4c]},
-  {type:'Crossover',make:'Põrsas Tšilli',body:'suv',file:'crossover.glb',early:6,price:8500,line:'Pere, aga kiire.',
+  {type:'Crossover',make:'Põrsas Tšilli',body:'suv',file:'crossover.glb',price:8500,line:'Pere, aga kiire.',
    drive:{speed:64,r:1,length:1.38,wheelbase:2.76,lock:34,mass:2050,power:265,cg:.7,front:.53,grip:1.02,drive:'all',gears:6,brake:11,offRoad:.75,label:'Sõida Põrsa maasturiga'},
    hull:{name:'Põrsa maastur',holds:60,size:[1.9,4.68],high:1.61},wheels:[.805,-1.38,1.38,.74,1.63],top:[1.06,-.9,-.08,1.45,2.3],
    lamps:{front:[.7,.965,-2.13],rear:[.72,1,2.2]},round:[.72,.9,-2.38,.33],door:{half:.905,hinge:-.81,length:1.08,sill:.39,waist:1.1,top:1.5,inset:.26},
    seats:{seats:[[.44,-.05],[-.44,.85],[.44,.85]],y:-.04,scale:.83,side:1.55,back:2.95},
+   lives:['centre','suburb','rich'],many:2,
    sound:{wave:'sawtooth',twin:.5,idle:42,top:185,gears:6,cutoff:820,quiet:.08,loud:.22},voice:['diesel',{cylinders:6,amps:[1,.95,1.03,.96,1.01,.94],redline:4800,body:[80,190],turbo:.05}],
    roll:1.2,soft:1.05,worth:1.9,share:.32,
    paints:[0x16181c,0xf1f1ec,0x5a6168,0x3c2a24,0x23406b,0xb3262b,0xc3c9cf]},
   // B1904: suv.glb and estate.glb: the tall diesel, and the family estate, upright at the back.
-  {type:'SUV',make:'Volask XXL',body:'suv',file:'suv.glb',early:5,price:6500,line:'Kõrgelt on parem vaade.',
+  {type:'SUV',make:'Volask XXL',body:'suv',file:'suv.glb',price:6500,line:'Kõrgelt on parem vaade.',
    drive:{speed:43.5,r:1,length:1.35,wheelbase:2.86,lock:34,mass:2000,power:150,cg:.8,front:.55,grip:.95,drive:'all',gears:5,brake:9.5,offRoad:.85,label:'Drive SUV'},
    hull:{name:'Maastur',holds:56,size:[1.94,4.87],high:1.71},wheels:[.835,-1.43,1.43,.74,1.8],top:[1.24,-.98,-.26,1.98,2.36],
    lamps:{front:[.72,.9,-2.3],rear:[.76,1.14,2.3]},square:[.74,.88,2.26,.36,.24],door:{half:.93,hinge:-.888,length:1.054,sill:.42,waist:1.18,top:1.62,inset:.3},
    seats:{seats:[[.44,-.05],[-.44,.85],[.44,.85]],y:.08,scale:.85,side:1.55,back:2.9},cab:{ahead:.95,up:1.5},
+   lives:['suburb','rich','country'],many:3,
    sound:{wave:'sawtooth',twin:.5,idle:38,top:130,gears:4,cutoff:540,quiet:.09,loud:.21},voice:['diesel'],
    roll:1.2,soft:1.35,worth:1.35,share:.3,
    paints:[0x2f4a3c,0x3a3f47,0xd9dde0,0x6b2230,0x16181c,0xf1f1ec,0x2a5db0,0x8c9399]},
-  {type:'Estate',make:'Volask V70',body:'estate',file:'estate.glb',early:4,price:3200,line:'Rootsi kindlus.',
+  {type:'Estate',make:'Volask V70',body:'estate',file:'estate.glb',price:3200,line:'Rootsi kindlus.',
    drive:{speed:44,r:.95,length:1.4,wheelbase:2.78,lock:34,mass:1500,power:115,cg:.55,front:.57,grip:.95,drive:'front',gears:5,brake:10,label:'Drive estate'},
    hull:{name:'Universaal',holds:35,size:[1.86,4.8],high:1.44},wheels:[.79,-1.39,1.39,.65,1.48],top:[1.01,-.93,-.24,2.08,2.3],
    lamps:{front:[.66,.692,-2.3],rear:[.78,.85,2.29]},square:[.64,.64,2.33,.42,.18],door:{half:.905,hinge:-.866,length:1.064,sill:.262,waist:.94,top:1.335,inset:.28},
    seats:{seats:[[.42,-.05],[-.42,.85],[.42,.85]],y:-.14,scale:.8,side:1.5,back:2.85},
+   lives:['suburb','flats','small','country'],many:5,
    sound:{wave:'square',twin:.5,idle:40,top:132,gears:5,cutoff:420,quiet:.08,loud:.18},voice:['i4',{body:[150,390]}],
    roll:1,soft:1.1,worth:1,share:.34,
    paints:[0x7d8a94,0x4b5f52,0x8a6f4e,0x2f4468,0xc3c9cf,0x1f5fd6,0xb3262b,0xf1f1ec,0x3a3f47]},
   // B1487: Andrus's black mid-90s boxy estate and the silver low sedan of 1998-2005 by the Varbola school court: a
   // five-cylinder's uneven warble and a smooth straight six. Neither drives in the traffic nor stands in a car park.
-  {type:'Wagon',make:'Kahju Oktaav',body:'estate',file:'wagon.glb',early:3,street:false,price:2600,line:'Pakiruum suvilaskäikudeks.',
+  {type:'Wagon',make:'Kahju Oktaav',body:'estate',file:'wagon.glb',street:false,price:2600,line:'Pakiruum suvilaskäikudeks.',
    drive:{speed:43,r:.95,length:1.42,wheelbase:2.58,lock:34,mass:1560,power:110,cg:.56,front:.58,grip:.95,drive:'front',gears:5,brake:10,label:'Sõida kombiga'},
    hull:{name:'Kombi',holds:36,size:[1.84,4.62],high:1.43},wheels:[.775,-1.29,1.29,.64,1.48],top:[.96,-.93,-.25,1.9,2.2],
    lamps:{front:[.65,.694,-2.15],rear:[.72,.74,2.22]},door:{half:.89,hinge:-.87,length:1.067,sill:.288,waist:.955,top:1.34,inset:.28},
@@ -106,6 +114,7 @@ export const rows=[
    hull:{name:'Memm',holds:36,size:[1.86,4.9],high:1.445},wheels:[.795,-1.42,1.42,.67,1.46],top:[1,-.83,-.12,1.08,1.8],
    lamps:{front:[.66,.69,-2.2],rear:[.7,.84,2.38]},square:[.6,.7,2.25,.42,.14],door:{half:.887,hinge:-.765,length:.994,sill:.302,waist:.96,top:1.36,inset:.27},
    seats:{seats:[[.42,0],[-.42,.85],[.42,.85]],y:-.18,scale:.8,side:1.5,back:2.85},
+   lives:['centre','suburb','flats','rich','small','country'],many:4,
    sound:{wave:'sawtooth',twin:1.01,idle:42,top:210,gears:6,cutoff:1050,quiet:.08,loud:.22},voice:['i6',{idleRpm:700,body:[115,330],bodyDb:7,cutoff:1300}],
    roll:1.08,soft:.78,worth:1.5,share:.2,
    paints:[0x1b2a4a,0x14161a,0xb9c0c7,0xf1f1ec,0x3b4149,0x23406b]},
@@ -114,6 +123,7 @@ export const rows=[
    hull:{name:'Higuli',holds:25,size:[1.65,4.36],high:1.445},wheels:[.69,-1.21,1.21,.61,1.46],top:[.95,-.8,-.4,1.02,1.42],
    lamps:{front:[.49,.71,-1.9],rear:[.55,.75,2.17]},square:[.5,.667,1.95,.3,.17],door:{half:.79,hinge:-.675,length:.888,sill:.386,waist:.965,top:1.365,inset:.16},
    seats:{seats:[[.37,-.02],[-.37,.72],[.37,.72]],y:-.13,scale:.78,side:1.4,back:2.55},
+   lives:['flats','small','country'],many:2,
    sound:{wave:'square',twin:.5,idle:46,top:158,gears:4,cutoff:620,quiet:.09,loud:.21},voice:['i4',{pattern:'rough',jitter:.012,amps:[1,.86,.97,.9],idleRpm:900,redline:5800,body:[130,350],bodyDb:6,cutoff:1000,mech:.07,lope:.7}],
    roll:.95,soft:1.3,worth:.6,share:.36,
    paints:[0xd8c9a3,0x7a1f22,0x8fb4cf,0xefece2,0x6b6f45,0xb5532f]},
@@ -122,6 +132,7 @@ export const rows=[
    hull:{name:'Aiakäru',holds:12,size:[1.58,2.96],high:1.53},wheels:[.675,-.93,.93,.52,1.54],top:[.9,-.84,-.2,1,1.3],
    lamps:{front:[.56,.74,-1.32],rear:[.62,.85,1.33]},square:[.52,.7,1.36,.24,.2],door:{half:.774,hinge:-.632,length:1.244,sill:.27,waist:.95,top:1.43,inset:.22},doors:2,
    seats:{seats:[[.33,.12]],y:-.1,scale:.78,side:1.35,back:2},
+   lives:['flats','small'],many:1,rare:true,
    sound:{wave:'square',twin:.5,idle:36,top:112,gears:2,cutoff:520,quiet:.08,loud:.17},voice:['diesel',{cylinders:2,amps:[1,.9],idleRpm:1100,redline:3600,body:[130,300],cutoff:1000,clatter:.7,knockHz:2600}],
    roll:.7,soft:1.2,worth:.7,share:.3,
    paints:[0xf4f4ef,0xd42a2a,0x9ccc3c,0x2f6fd0]},
@@ -132,6 +143,7 @@ export const rows=[
    hull:{name:'Õudi',holds:38,size:[1.86,4.88],high:1.42},wheels:[.8,-1.4,1.4,.67,1.45],top:[1,-1,-.3,1.82,2.24],
    lamps:{front:[.66,.7,-2.24],rear:[.7,.84,2.37]},square:[.62,.715,2.27,.44,.13],door:{half:.895,hinge:-.895,length:1.1,sill:.265,waist:.96,top:1.345,inset:.31},
    seats:{seats:[[.42,-.02],[-.42,.85],[.42,.85]],y:-.18,scale:.8,side:1.5,back:2.85},
+   lives:['centre','suburb','rich','small','country'],many:4,
    sound:{wave:'sawtooth',twin:1.01,idle:43,top:195,gears:6,cutoff:980,quiet:.07,loud:.2},voice:['i6',{idleRpm:750,redline:6600,body:[125,350],bodyDb:5,cutoff:1200}],
    roll:1.05,soft:.75,worth:1.6,share:.22,
    paints:[0x5a6168,0x14161a,0x1b2a4a,0xc3c9cf,0xf1f1ec,0x3a3f47]},
@@ -140,6 +152,7 @@ export const rows=[
    hull:{name:'Raev',holds:44,size:[1.88,4.62],high:1.66},wheels:[.815,-1.35,1.35,.74,1.69],top:[1.17,-.95,-.27,1.9,2.2],
    lamps:{front:[.68,1,-2.17],rear:[.74,1.16,2.25]},square:[.62,.87,2.19,.42,.11],door:{half:.905,hinge:-.845,length:1.05,sill:.3,waist:1.165,top:1.58,inset:.29},
    seats:{seats:[[.43,-.12],[-.43,.75],[.43,.75]],y:.02,scale:.83,side:1.52,back:2.8},
+   lives:['suburb','flats','small','country'],many:3,
    sound:{wave:'triangle',twin:.5,idle:42,top:135,gears:6,cutoff:460,quiet:.045,loud:.14},voice:['i4',{pulse:.72,redline:5200,body:[130,310],bodyDb:3,cutoff:780,intake:[1200,.05],mech:.02,lope:.12}],
    roll:1.12,soft:1.15,worth:1.5,share:.34,
    paints:[0xf1f1ec,0xc3c9cf,0x7a1f22,0x5f7488,0x3a3f47]},
@@ -148,6 +161,7 @@ export const rows=[
    hull:{name:'Tossuta',holds:37,size:[1.86,4.72],high:1.415},wheels:[.795,-1.42,1.42,.67,1.45],top:[.94,-1.1,-.3,.95,2.2],
    lamps:{front:[.64,.76,-2.05],rear:[.74,.88,2.26]},square:[.64,.66,2.13,.36,.12],door:{half:.885,hinge:-.866,length:1.131,sill:.288,waist:.945,top:1.335,inset:.25},
    seats:{seats:[[.42,-.12],[-.42,.72],[.42,.72]],y:-.19,scale:.79,side:1.5,back:2.8},
+   lives:['centre','suburb','rich'],many:3,
    sound:{wave:'triangle',twin:1.005,idle:90,top:320,gears:1,cutoff:900,q:.7,quiet:.014,loud:.075,electric:1},voice:['electric'],
    roll:1,soft:.7,worth:1.8,share:.22,
    paints:[0xf1f1ec,0x16181c,0x1f4fa8,0xc21f26,0x5a6168]},
@@ -158,6 +172,7 @@ export const rows=[
    hull:{name:'Hiirelõks',holds:70,size:[1.9,5.2],high:1.8},wheels:[.785,-1.48,1.48,.8,1.8],top:[1.32,-1,-.36,.96,1.03,{x:.722,from:1.075,to:2.5,floor:.88}],
    lamps:{front:[.7,1.1,-2.33],rear:[.77,1.07,2.56]},square:[.66,.95,2.4,.42,.12],door:{half:.912,hinge:-.995,length:1.02,sill:.5,waist:1.28,top:1.69,inset:.27},
    seats:{seats:[[.43,-.2],[-.43,.52],[.43,.52]],y:.12,scale:.84,side:1.55,back:3},cab:{ahead:1.1,up:1.6},
+   lives:['small','country'],many:3,
    sound:{wave:'sawtooth',twin:.5,idle:35,top:122,gears:6,cutoff:500,quiet:.09,loud:.21},voice:['diesel',{amps:[1,.92,1.05,.93],redline:4000,body:[75,175],clatter:.62,turbo:.03}],
    roll:1.25,soft:1.4,worth:1.4,share:.32,
    paints:[0xf1f1ec,0xc3c9cf,0x7a1f22,0xc7b58c,0x3d5a3f]},
@@ -166,6 +181,7 @@ export const rows=[
    hull:{name:'Fantoom',holds:46,size:[1.95,5.4],high:1.56},wheels:[.805,-1.65,1.65,.8,1.6],top:[1.11,-.9,-.34,1.4,1.94],
    lamps:{front:[.6,.84,-2.49],rear:[.73,.8,2.67]},square:[.68,.83,2.5,.42,.11],door:{half:.935,hinge:-.825,length:1.14,sill:.322,waist:1.068,top:1.47,inset:.29},
    seats:{seats:[[.44,-.1],[-.44,.8],[.44,.8]],y:-.09,scale:.83,side:1.58,back:3.1},
+   exotic:true,
    sound:{wave:'triangle',twin:1.005,idle:34,top:128,gears:6,cutoff:420,quiet:.022,loud:.1},voice:['i6',{cylinders:12,amps:[1,.98,.99,1,.98,1,.99,1,.98,1,.99,.98],pulse:.8,idleRpm:560,redline:5200,body:[60,170],bodyDb:3,cutoff:620,intake:[900,.04],mech:.01,lope:.05}],
    roll:1.1,soft:1.3,worth:3,share:.04,
    paints:[0x14161a,0x1b2a4a,0x5a1626,0x1c3329]},
@@ -183,6 +199,9 @@ const engines={
   diesel:{wave:'sawtooth',twin:.5,idle:37,top:128,cutoff:520,quiet:.09,loud:.21},
   electric:{wave:'triangle',twin:1.005,idle:90,top:320,cutoff:900,q:.7,quiet:.014,loud:.075,electric:1}
 }
+// Where a car lives and how many there are, by its body and price.
+const homes={pickup:['small','country'],coupe:['centre','rich'],suv:['suburb','rich','country'],estate:['suburb','small','country'],hatch:['centre','suburb','flats'],saloon:['suburb','flats','small']}
+const livesOf=({body,price=5000})=>price>9000?['centre','suburb','rich']:price<1500?['flats','small','country']:homes[body]||homes.saloon
 const common=[0xf1f1ec,0xc3c9cf,0x3a3f47,0x16181c,0x23406b,0xb3262b] // white, silver, grey, black, blue, red
 // Own numbers win; a row that has all of them keeps its very object.
 const fill=(own,most)=>own&&Object.keys(most).every(k=>own[k]!==undefined)?own:{...most,...own}
@@ -204,7 +223,8 @@ export function complete(row){
     seats:fill(row.seats,{seats:[[to(w*.226),-.05],...(rears?[[to(-w*.226),.82],[to(w*.226),.82]]:[])],y:to(.85*tall-.18),scale:to(clamp(.8+.15*tall,.72,.86)),side:to(w/2+.57),back:to(l/2+.42)}),
     voice:row.voice||[kind],sound:fill(row.sound,{...(engines[kind]||engines.i4),gears:drive.gears}),
     roll:row.roll??to(clamp(1+(d.mass-1400)/3500,.7,1.25)),soft:row.soft??to(clamp(1+1.4*(drive.cg-.55)-2*(drive.grip-1),.6,1.4)),worth:row.worth??to(clamp(value,.6,3),1),
-    share:row.share??(!street||row.price>40000?0:row.price>9000?.2:.3),paints:street?row.paints||common:undefined}
+    share:row.share??(!street||row.price>40000?0:row.price>9000?.2:.3),paints:street?row.paints||common:undefined,
+    ...(street&&!row.exotic&&{lives:row.lives||livesOf(row),many:row.many||(row.price>20000?1:row.price>9000?2:3)})}
 }
 export const cars=rows.map(complete)
 export const carTypes=cars.map(c=>c.type)

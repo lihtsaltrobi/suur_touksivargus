@@ -7,7 +7,7 @@ import {T} from './art.js'
 import {sendUsed} from './effect-view.js'
 import {look} from './parked-cars.js'
 import {whenIn} from './sport-model.js'
-import {liteShape} from './car-lite.js'
+import {liteShape,forgetLite} from './car-lite.js'
 import {types,standIn} from './far-cars-rules.js'
 import {hailed} from './bolt-rules.js'
 import {vanPaint} from './van-rules.js'
@@ -27,7 +27,7 @@ const HIGH=4.5,reach=g=>{if(!g.boundingSphere)g.computeBoundingSphere();const s=
 export function standIns(max=128){
   const group=new T.Group();group.name='far cars'
   const meshes=new Map(),all=crowds(group)
-  // B1884: the mesh of a body whose file is still on its way comes with it; till then the car draws itself (add: false).
+  // B1884, B2127: the mesh of a body comes with its file and goes with it; without it the car draws itself (add: false).
   for(const type of [...types,...hailed,'PatrolVan','Patrol','Mupo','TruckTeal'])whenIn(type,()=>{
     const mesh=new T.InstancedMesh(liteShape(type).clone(),look,max)
     mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
@@ -35,7 +35,9 @@ export function standIns(max=128){
     mesh.userData.fade=fadeAttribute(mesh,max)
     mesh.count=0;mesh.visible=false;mesh.frustumCulled=false;mesh.userData.byBox=true;mesh.castShadow=mesh.receiveShadow=true;mesh.name='far cars'
     mesh.customDepthMaterial=fadeDepth()
-    all.add(mesh);meshes.set(type,mesh)
+    all.add(mesh);meshes.set(type,mesh);return mesh
+  },()=>{
+    const mesh=meshes.get(type);meshes.delete(type);all.drop(mesh);mesh.geometry.dispose();mesh.dispose();forgetLite(type)
   })
   const m=new T.Matrix4(),c=new T.Color()
   let cast=true,box=null,mid=null

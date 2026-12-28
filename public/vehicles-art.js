@@ -3,12 +3,12 @@
 import {wheelSpots} from './tyres.js'
 import {crushShown} from './crush-rules.js'
 import {looks,brokenKey} from './glass-rules.js'
-import {T,ink,yellow,mint,white,group,box,orb,cyl,form,sign,batch,bake,bakedGeometry,models,shells,painted} from './prims-art.js'
+import {T,ink,yellow,mint,white,group,box,orb,cyl,form,sign,batch,bake,bakedGeometry,baking,wearing,takeOff,models,shells,painted} from './prims-art.js'
 import {cars} from './car-types.js'
 import {spots} from './lamp-rules.js'
 import {lenses,shine,darkLamps} from './car-shine.js'
-import {blender,addParts} from './sport-model.js'
-import {dent} from './dents.js'
+import {blender,addParts,isIn,need,onceIn} from './sport-model.js'
+import {dent,changeBody} from './dents.js'
 import {vanGold,vanPaint} from './van-rules.js'
 import {crank,rear} from './cycle-rules.js'
 import {steering} from './hand-place-rules.js'
@@ -23,6 +23,8 @@ export const defaultPaint=0x3458ee
 export function limitPaint(type,color){
   const key=type+color
   if(color===defaultPaint||usedPaints.has(key))return color
+  // B2127: with many kinds of cars the limit is for those there are now, not for all there have been.
+  if(usedPaints.size>=paintLimit)for(const k of usedPaints)if(!models.has(k)&&!models.has(k.replace(/^Car/,'car')))usedPaints.delete(k)
   if(usedPaints.size>=paintLimit)return defaultPaint
   usedPaints.add(key)
   return color
@@ -45,6 +47,16 @@ export function vehicle(g,type,color=defaultPaint,wear=0,tyres=0,body=type,crush
   if(wheelSpots[type]){o.userData.shell=type;shells.add(o)}
   return o
 }
+// B2127: the real body for one that stood in, made in steps.
+function* fitting(o,m,type,color){
+  if(m.userData.off||!isIn(type))return
+  const was=m.userData.model
+  const geo=yield* wearing(type+color,()=>baking([rawModel(type,color)]))
+  geo.userData.body=type
+  if(!m.userData.off&&changeBody(o,m,was,geo))takeOff(was);else takeOff(geo)
+}
+// Which types some car wears now.
+export function worn(){const out=new Set();for(const {userData:q} of models.values())if(q.body&&q.wearers>0)out.add(q.body);return out}
 // B1640: the whole baked body of a style in exactly this paint, as no driven car has it (parked-cars.js wholeShape): no
 // paint limit, no dents, no shell for shots.
 export const bareModel=(type,color)=>model(new T.Group(),type,color)
@@ -474,9 +486,12 @@ function model(g,type,color,kind=type){
     wheels(o,.958,1.52,.76,3);wipers(o,[1.05,1.97,1.77,-1.32],[1.903,1.853,1.155,-1.043])
     return baked(o,'Van',kind)
   }else if(bodies[type]){
-    const key=type+color
+    // B2127: a body whose file is not in (sport-model.js) stands in under a name of its own, and gets the real one when that comes.
+    const there=need(type)||raw,key=type+color+(there?'':'~')
     if(raw||!models.has(key))bodies[type](o,color)
-    return baked(o,key,kind,color)
+    baked(o,key,kind,color)
+    if(!raw){const m=o.children[0];m.geometry.userData.body=type;if(!there)onceIn(type,()=>fitting(o,m,type,color))}
+    return o
   }else{
     const key='car'+color
     if(!raw&&models.has(key))return bake(o,key)

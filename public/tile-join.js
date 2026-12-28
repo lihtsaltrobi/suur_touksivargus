@@ -69,6 +69,8 @@ export function tileJoin(){
     set.mesh.count=n
   }
   return {group,sets,stats,
+    // B2127: the shared mesh of a shape no tile has any more (a car's body that is let go).
+    drop(shape){const set=sets.get(shape);if(!set)return;set.mesh?.removeFromParent();set.mesh?.geometry.dispose();set.mesh?.dispose();sets.delete(shape)},
     // A frame's parts: every tile's mesh o of this kind ('cars', 'trees') and shape that may be drawn by the shared one.
     offer(kind,shape,o){
       let set=sets.get(shape)

@@ -146,6 +146,7 @@ import './plane.js' // B1395
 import './jetpack.js' // B1653
 import './trucks.js' // B1396
 import './parked-real.js' // B1459
+import './car-models.js' // B2127
 import './stickers.js' // B1027: stickers on the back of some cars
 import './cycle.js'
 import './quad.js' // B1393

@@ -2,7 +2,7 @@
 // its driveable model (vehicles-art.js, porsas-art.js) in about a quarter of the triangles; all of one style are one mesh.
 // Far from the player they go without wheels and lamps, and the few beside him are swapped for real ones, to be driven
 // off like any other (parked-real.js).
-import {T,ink,white,box,cyl,form,group,bakedGeometry} from './prims-art.js'
+import {T,ink,white,box,cyl,form,group,baking} from './prims-art.js'
 import {wheelSpots} from './tyres.js'
 import {cars,table} from './car-types.js'
 import {slab} from './props-rules.js'
@@ -13,7 +13,7 @@ import {roadRoll} from './ground-contact-rules.js'
 import {lenses,shine} from './car-shine.js'
 import {blender,addParts,isIn,whenIn} from './sport-model.js'
 import {plainBody} from './estonian-cars-art.js'
-import {bareModel} from './vehicles-art.js'
+import {rawModel} from './vehicles-art.js'
 import {paint,markPaint} from './car-lite.js'
 import {fadeByInstance,fadeAttribute,fadeDepth} from './fade-art.js'
 import {sendUsed} from './effect-view.js'
@@ -67,7 +67,7 @@ function flat(o,color,geo,x,y,z,w,h,ax,ay){
   if(!colours.has(color))colours.set(color,new T.MeshBasicMaterial({color}))
   const m=new T.Mesh(geo,colours.get(color));m.position.set(x,y,z);m.scale.set(w,h,1);m.rotation.set(ax,ay,0);o.add(m)
 }
-function shape(type,far){
+function* shaping(type,far){
   const o=group(new T.Group()),[track,front,rear,size]=wheelSpots[type]
   // B1619: the plainer Blender bodies (sport-model.js), each with its own lamps.
   const own=blender[type]
@@ -108,24 +108,29 @@ function shape(type,far){
   }
   // B1537: windows and lamps (car-shine.js); the paint is found by its stand-in colour below.
   lenses(o)
-  const geo=bakedGeometry([o]),c=geo.attributes.color
+  const geo=yield* baking([o]),c=geo.attributes.color
   for(let i=0;i<c.count;i++)if(c.getX(i)===Math.fround(code[0])&&c.getY(i)===Math.fround(code[1]))c.setX(i,-1)
   return geo
 }
+const shape=(type,far)=>finish(shaping(type,far))
 // B1027: the near shape of a style on its own, for stickers.js to find the back window and bumper on.
 export const bodyShape=type=>shape(type)
 // B1640: closest to the camera a standing car is the very body a driven one has (vehicles-art.js), its paint marked
-// as in shape() so each car takes its own colour. Made once a style; the meshes clone it.
+// as in shape() so each car takes its own colour. Made once a style; the meshes clone it. B2127: in steps, and the clone has the very
+// same numbers (0.7 MB), not a second set of them.
 const wholes=new Map()
-export function wholeShape(type){
+function* wholing(type){
   if(!wholes.has(type)){
     // Its paint carries the kind 4 (car-shine.js lenses), red + 8.
-    const geo=markPaint(bareModel(type,paint).children[0].geometry.clone())
+    const o=rawModel(type,paint);yield
+    const geo=markPaint(yield* baking([o]))
     delete geo.userData.pieces
     wholes.set(type,geo)
   }
   return wholes.get(type)
 }
+export const wholeShape=type=>finish(wholing(type))
+const again=geo=>{const g=new T.BufferGeometry();for(const k in geo.attributes)g.setAttribute(k,geo.attributes[k]);Object.assign(g.userData,geo.userData);return g}
 // The paint (red below 0) takes each car's own colour; the other parts carry their kind (car-shine.js). B1647: each
 // instance its share of the pixels over a cross-fade (fade-art.js), so every mesh drawn with it has standFade.
 const shapes=new Map()
@@ -151,17 +156,24 @@ export function closeUps(g,most=200,build=shape,name='Pargitud autod lähedal'){
   const meshes=new Map(),places=new Map(),had=new Map(),pose16=new Float32Array(16),tone3=new Float32Array(3)
   // Whether what goes to place i of an attribute is other than what stands there; it is written.
   const differs=(a,i,v)=>{const b=a.array,n=v.length,at=i*n;let other=false;for(let k=0;k<n;k++)if(b[at+k]!==v[k]){b[at+k]=v[k];other=true}return other}
-  // B1884: the mesh of a body whose file is still on its way comes with it; its cars keep the plain shape till then.
-  for(const type of styles)whenIn(type,()=>{
-    const made=build(type),mesh=new T.InstancedMesh(build===shape?made:made.clone(),look,most);mesh.name=name
+  // B1884, B2127: the mesh of a body comes with its file and goes with it; its cars keep the plain shape without it.
+  const own=build===shape
+  for(const type of styles)whenIn(type,function*(){
+    const made=own?yield* shaping(type):build===wholeShape?yield* wholing(type):build(type)
+    if(late())yield
+    const mesh=new T.InstancedMesh(own?made:again(made),look,most);mesh.name=name
     mesh.count=0;mesh.frustumCulled=false;mesh.userData.byBox=true;mesh.castShadow=mesh.receiveShadow=true;mesh.setColorAt(0,c.set(0));g.add(mesh)
     fadeAttribute(mesh,most);mesh.customDepthMaterial=fadeDepth()
     mesh.updateMatrix();mesh.matrixAutoUpdate=false // B1674: it stands, so its shadow is in the kept part of the near map (nearcast.js), not drawn anew in every picture
-    meshes.set(type,mesh)
+    meshes.set(type,mesh);return mesh
+  },()=>{
+    const mesh=meshes.get(type);meshes.delete(type);mesh.removeFromParent();mesh.geometry.dispose();mesh.dispose()
+    for(const q of places.keys())if(q.type===type)places.delete(q)
+    shapes.delete(type);if(!own)wholes.delete(type)
   })
   // B1773: share(q,v) sets one car's share between two fills.
   return {meshes,share(q,v){
-    const i=places.get(q);if(i===undefined)return
+    const i=places.get(q);if(i===undefined||!meshes.has(q.type))return
     const fade=meshes.get(q.type).geometry.attributes.standFade;fade.setX(i,v);fade.needsUpdate=true
   },fill(list,share=()=>0){
     // B1982: it is filled for each metre driven, but most styles have the same cars as before: those stand (webgpu-bundles.js records them).
@@ -197,7 +209,7 @@ export function* placing(g,list,height=null){ // B1982: a body style a step
   for(const type of styles){
     const cars=list.filter(q=>q.type===type);if(!cars.length)continue
     if(late())yield
-    const geo=shapes.get(type)||shape(type,true);if(isIn(type))shapes.set(type,geo)
+    const geo=shapes.get(type)||(yield* shaping(type,true));if(isIn(type))shapes.set(type,geo)
     if(late())yield
     // B1385: a shape of its own for every mesh.
     const mesh=new T.InstancedMesh(geo.clone(),look,cars.length);mesh.userData.tileGeometry=true;mesh.userData.join='car '+type // B1708: tile-join.js

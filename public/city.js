@@ -103,6 +103,7 @@ import {floors} from './clearings.js'
 import {nearArch,roads} from './road-art.js'
 import {officeSteps} from './office-lot.js'
 import {carParks} from './car-parks.js'
+import {askFor,carsFor} from './car-wait.js' // B2127
 import {join,besides,part as apart} from './next-door.js' // B2009
 import {openHouse} from './parking-house-rules.js'
 import {ownShelter} from './stop-spots.js'
@@ -507,7 +508,7 @@ export function city(root,plugins,warm=()=>()=>true){
     for(const c of jogevaClears)if(Math.abs(t.x-c[0])<170&&Math.abs(t.z-c[1])<170)t.keep.push(c)
     // B1612: and Tartu's station house with its canopy.
     for(const c of tartuJaamClears)if(Math.abs(t.x-c[0])<170&&Math.abs(t.z-c[1])<170)t.keep.push(c)
-    t.g.visible=t.dynamic.visible=false;t.g.userData.building=t.dynamic.userData.building=true;building.next=t
+    askFor(t);t.g.visible=t.dynamic.visible=false;t.g.userData.building=t.dynamic.userData.building=true;building.next=t
     // A tile with a measured crossing gets a finer ground, so its cut and embankment show.
     const cells=fineGround(t)?96:16,plane=new T.PlaneGeometry(300,300,cells,cells).rotateX(-Math.PI/2)
     const pos=plane.attributes.position
@@ -552,6 +553,7 @@ export function city(root,plugins,warm=()=>()=>true){
     yield* steps(t,'Jõgeva väljak',jogeva(t)) // B1431
     part(t,'Tartu jaam',()=>tartuJaam(t));if(late())yield // B1612
     part(t,'ERM',()=>erm(t)) // B1613
+    yield* steps(t,'autode mudelid',until(carsFor(t))) // B2127: before the first part that has cars
     yield* steps(t,'maamärgid',landmarks(t)) // B1414
     yield
     part(t,'teenindusmajad',()=>serviceBuildings(t,solid))
