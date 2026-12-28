@@ -10,7 +10,8 @@
 export const most=4,QUIET=60e3,TOP=.15
 export const roles={sturdy:'Vastupidav',driver:'Sõitja',sneak:'Hiilija',helper:'Abiline'}
 export const perks={
-  soup:{name:'Salme supp',role:'sturdy',what:'regen',by:.15,text:'Elu taastub rahulikus kohas kiiremini'} // health-rules.js regen
+  soup:{name:'Salme supp',role:'sturdy',what:'regen',by:.15,text:'Elu taastub rahulikus kohas kiiremini'}, // health-rules.js regen
+  last:{name:'Viimane reisija',role:'helper',what:'help',by:.15,text:'Tõstad kaaslase kiiremini üles'} // server/mission.mjs helpBy
 }
 // What else a mission may leave one with, once: to look at, never of use.
 export const things={

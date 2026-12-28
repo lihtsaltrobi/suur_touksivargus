@@ -16,6 +16,7 @@ import {FIRST,turned} from './mind-rules.js' // B2012
 import {hear,drawCompanions,companions,bodyOf,nameOf as called,say as spoken,shut,sample} from './mission-cast.js'
 import {guarded,guard} from './fists.js'
 import {batter} from './blows.js'
+import {standing} from './buswalk.js'
 import {trickDoes} from './mission-tricks-ui.js' // B2014
 import {personIn} from './scene-rules.js'
 import {headingTo} from './facing.js'
@@ -230,12 +231,22 @@ onFrame(485.4,()=>{
   (scene??=arts[d.kind]({d,hit,inside,m:()=>m,body,def})).draw(v.s,net.now(),performance.now()/1000,v,m,body)
 })
 onUi(461.6,()=>hud())
+function raiseMate(v){
+  for(const q of v.who)if(q.down&&q.m!==m){const o=mate(q.m);if(o&&(aboard()&&o.stand?Math.abs(o.stand.z-(standing()?.z??99)):distance(o))<=M.arm)return q.help?ask('E',q.help.by===m?'Aitad, jää lähedale':nameOf(q.help.by)+' juba aitab',()=>{}):ask('E','Aita püsti: '+nameOf(q.m),()=>act({help:q.m}))}
+  return false
+}
+// B2014: aboard a mission's tram nothing out in the street is within reach, only what the part has.
+onPrompt(48.9,()=>{
+  if(!aboard()||!inside())return false
+  const d=part();if(!down()&&!raiseMate(now.view)&&d&&!now.view.again)does[d.kind].prompt?.(now.view.s,d)
+  return true
+})
 // Before the gangs' jobs (75.6): a mate who lies there first of all.
 onPrompt(75.4,()=>{
   if(!inside())return false
   const v=now.view
   if(!free()){const d=part();return d?.kind==='chase'&&!!d.crates&&!v.again&&!w.game&&!down()&&(p.ride||p.seat)?does.chase.prompt(v.s):false}
-  for(const q of v.who)if(q.down&&q.m!==m){const o=mate(q.m);if(o&&distance(o)<=M.arm)return q.help?ask('E',q.help.by===m?'Aitad, jää lähedale':nameOf(q.help.by)+' juba aitab',()=>{}):ask('E','Aita püsti: '+nameOf(q.m),()=>act({help:q.m}))}
+  if(raiseMate(v))return true
   const d=part();return !!d&&!v.again&&(does[d.kind].prompt?.(v.s,d)||false)
 })
 onPrompt(75.45,()=>{

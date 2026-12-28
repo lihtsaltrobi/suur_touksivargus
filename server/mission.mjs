@@ -20,7 +20,7 @@ import {openGround,refill} from './mind-ground.mjs'
 
 const near0=(q,o,r)=>q.room==='city'&&gap(q,o)<=r
 // keep(uid, id, {step, seen, chose}, now): a player's own checkpoint; times(uid, id): how often they did a mission;
-// helpBy(uid): the factor on the time to help somebody up (a perk, later).
+// helpBy(uid): how much faster than others they help somebody up (the perk „Viimane reisija“).
 export function missionEngine({missionOf=known,keep=()=>{},batch=fn=>fn(),helpBy=()=>1,ground=openGround()}={}){
   const band=minds()
   const defOf=run=>missionOf(run.id),partOf=run=>defOf(run).steps[run.i].do[run.k],kindOf=run=>kinds[partOf(run).kind]
@@ -37,6 +37,10 @@ export function missionEngine({missionOf=known,keep=()=>{},batch=fn=>fn(),helpBy
   }
   const tramOf=(run,now)=>run.tram&&{r:run.tram.r,t:now/1000-run.tram.at}
   const points=run=>{if(!run.s)return [cpOf(defOf(run),run.i)];const d=partOf(run),l=[...kindOf(run).places(run.s,d)];for(const k of ['at','to','from'])if(d[k])l.push(d[k]);return l.length?l:[cpOf(defOf(run),run.i)]}
+  // Near enough to help up. Aboard the mission's tram it is the way along the aisle that counts: the places sent are of
+  // a moment ago, and the tram has moved since.
+  const tramMates=(run,p,q)=>!!run.tram&&p?.bus===run.tram.id&&q?.bus===run.tram.id&&!!p.stand&&!!q.stand
+  const beside=(run,p,q,a,b)=>(tramMates(run,p,q)?Math.abs(p.stand.z-q.stand.z):gap(a,b))<=M.arm+M.slack
   const foes=(run,now)=>run.s?kindOf(run).foes?.(run.s,partOf(run),now)||[]:[]
   function isNear(run,q,now){
     const cp=cpOf(defOf(run),run.i);if(run.tram&&q.bus===run.tram.id)return true
@@ -125,6 +129,13 @@ export function missionEngine({missionOf=known,keep=()=>{},batch=fn=>fn(),helpBy
       begin(run,now,[])
       return run
     },
+    // B2014: a mission that goes on from a later step: whoever is on foot and far from its checkpoint is brought there.
+    bring(party,peers,now){
+      const run=party.run,out=[];if(!run||run.result||run.tram)return out
+      const cp=cpOf(defOf(run),run.i)
+      for(const r of run.who.values()){const p=r.in&&peers.get(r.uid);if(p&&p.room==='city'&&!p.ride&&!p.seat&&!p.heli&&!p.boat&&!r.down&&gap(p,cp)>M.near)out.push(raise(run,r,p,0,now,cp))}
+      return out
+    },
     // A page asks for something of the part that is on.
     act(party,uid,o,peers,now){
       const run=party.run,r=run?.who.get(uid),p=peers.get(uid)
@@ -136,8 +147,8 @@ export function missionEngine({missionOf=known,keep=()=>{},batch=fn=>fn(),helpBy
         const other=[...run.who.values()].find(x=>x.m===o.help&&x.down&&x!==r)
         if(!other||r.down)return 'none'
         if(other.help)return 'taken'
-        if(!onFoot(q))return 'foot'
-        if(gap(r,other)>M.arm+M.slack)return 'far'
+        if(!onFoot(q)&&!tramMates(run,p,peers.get(other.uid)))return 'foot'
+        if(!beside(run,p,peers.get(other.uid),r,other))return 'far'
         other.help={by:r.m,at:now};run.rev++
         return 'ok'
       }
@@ -172,7 +183,7 @@ export function missionEngine({missionOf=known,keep=()=>{},batch=fn=>fn(),helpBy
       }
       if(p.stars>0)return {why:'police'}
       if(now-r.hopAt<M.hop&&r.hopAt)return {why:'hop'}
-      if(foes(run,now).some(o=>gap(o,cp)<M.safe))return {why:'fight'}
+      if(!defOf(run).gentle&&foes(run,now).some(o=>gap(o,cp)<M.safe))return {why:'fight'}
       r.from={x:p.x,z:p.z,a:p.a||0};r.in=true
       Object.assign(r,{x:p.x,z:p.z,t:now,hopAt:now})
       return raise(run,r,p,0,now,cp)
@@ -241,8 +252,8 @@ export function missionEngine({missionOf=known,keep=()=>{},batch=fn=>fn(),helpBy
         }
         if(r.help){
           const h=list.find(o=>o.m===r.help.by)||ai.find(o=>o.m===r.help.by)
-          if(!h?.up||!onFoot(h)||gap(h,r)>M.arm+M.slack){r.help=null;run.rev++}
-          else if(now-r.help.at>=M.help*(h.ai?1:helpBy(h.uid))){out.push(raise(run,r,p,M.hp.help,now));continue}
+          if(!h?.up||!(onFoot(h)||tramMates(run,h,p))||!beside(run,h,p,h,r)){r.help=null;run.rev++}
+          else if(now-r.help.at>=M.help/(h.ai?1:helpBy(h.uid))){out.push(raise(run,r,p,M.hp.help,now));continue}
         }
         if(!run.again&&!r.help&&now-r.down>=M.down)out.push(raise(run,r,p,M.hp.back,now,cp))
       }
@@ -323,10 +334,11 @@ export function missionEngine({missionOf=known,keep=()=>{},batch=fn=>fn(),helpBy
     test(party,o,peers,now){
       const run=party.run
       if(!run||run.result)return
+      const list=team(party,run,peers,now)
       if(o.free!==undefined)run.free=o.free===true
-      if(Number.isInteger(o.step)){const at=nextPart(defOf(run),o.step,0,run.chose);if(at){[run.i,run.k]=at;run.film=null;run.filmed=-1;begin(run,now,team(party,run,peers,now))}}
+      if(Number.isInteger(o.step)){const at=nextPart(defOf(run),o.step,0,run.chose);if(at){[run.i,run.k]=at;run.film=null;run.filmed=-1;begin(run,now,list)}}
       if(o.clear===true&&run.s?.hp?.length)run.s.hp=run.s.hp.map(()=>0)
-      if(Number.isInteger(o.part)&&defOf(run).steps[run.i].do[o.part]){run.k=o.part;run.film=null;begin(run,now,team(party,run,peers,now))}
+      if(Number.isInteger(o.part)&&defOf(run).steps[run.i].do[o.part]){run.k=o.part;run.film=null;begin(run,now,list)}
     }
   }
   const track0=(r,p,now)=>Object.assign(r,{conn:p.id,x:p.room==='city'?p.x:r.x,z:p.room==='city'?p.z:r.z,t:now,bank:0,late:0})

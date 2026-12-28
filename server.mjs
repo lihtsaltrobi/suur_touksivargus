@@ -168,7 +168,7 @@ import {crewField,crewDeed,crewTick,crewJobTick,crewPrune,crewGone} from './serv
 import {missionBook} from './server/mission-book.mjs' // B2011
 import {partyDesk} from './server/party.mjs'
 import {missionEngine} from './server/mission.mjs'
-import {missionField,missionTick,missionGone,harmed,gainOf} from './server/msg/mission.mjs'
+import {missionField,missionTick,missionGone,harmed,gainOf,helpOf} from './server/msg/mission.mjs'
 import {groundKeeper} from './server/mind-ground.mjs' // B2012
 import {districtBy,courierPay} from './public/crew-rules.js'
 import {vilksStore} from './server/vilks.mjs' // B1798
@@ -534,7 +534,7 @@ const missionLog=missionBook(process.env.GRAFFITI_DB)
 // B2012: the ground their characters walk on: the bundled map, no network.
 const missionGround=groundKeeper({blocks:archiveBlocks,ways:archiveWays,water:bundledWater,
   old:async(i,j)=>JSON.parse(gunzipSync(await data('oldtown',i,j))),roads:async(i,j)=>JSON.parse(gunzipSync(await data('roads',i,j)))})
-const missions=missionEngine({ground:missionGround,keep:(who,id,o,now)=>missionLog.keep(who,id,o,now),batch:missionLog.batch})
+const quietPerks=new Map(),missions=missionEngine({ground:missionGround,helpBy:uid=>helpOf(missionLog,quietPerks,uid),keep:(who,id,o,now)=>missionLog.keep(who,id,o,now),batch:missionLog.batch})
 const parties=partyDesk({book:missionLog,pack:o=>missions.pack(o),unpack:(r,o,now)=>missions.unpack(r,o,now)})
 function keepMission(fn){try{fn()}catch(e){quiet.hit('error','mission',fault(e),'mission')}}
 missionLog.prune(Date.now());setInterval(()=>keepMission(()=>missionLog.prune(Date.now())),3600000).unref()
@@ -723,7 +723,7 @@ function room(key){
 // B989: the field handlers by domain (server/msg). One packet's fields run in this fixed order,
 // whatever order they arrive in; a handler returning true ends the packet, and '|' ends it for a visit.
 const w={peers,send,all,inRoom,some:broadcast,room,sendTags,venues,plugins,contest,awayAfter,testClock,loot,leaps,paint,wealth,memorial,board,sea,gang,insured,scores,elect,electNow,
-  setShift:v=>{shift=v},showElection,builds,wall,showWall,robs,texts,gifts,flats,ids,paces,bugs,money,keeper,progress,gear,thieves,ladies,fires,sleigh,parcels,gliders,runs,gym,klotsid,singing,studio,reps,news,alarm,bourse,work,garage,farm:plots,story:tales,trade,homes,autod:ownCars,locks,pals,vilks,shots,health,wanted,arrests,fines:fineKeeper({money}),rides,poker,laps,games,climate:skies,folk:crowd(),tookassa,crews,crewJobs:crewJobs(),crewMade:new Map(),parties,missions,missionLog,quietPerks:new Map(),testState:!!debug||testClock,
+  setShift:v=>{shift=v},showElection,builds,wall,showWall,robs,texts,gifts,flats,ids,paces,bugs,money,keeper,progress,gear,thieves,ladies,fires,sleigh,parcels,gliders,runs,gym,klotsid,singing,studio,reps,news,alarm,bourse,work,garage,farm:plots,story:tales,trade,homes,autod:ownCars,locks,pals,vilks,shots,health,wanted,arrests,fines:fineKeeper({money}),rides,poker,laps,games,climate:skies,folk:crowd(),tookassa,crews,crewJobs:crewJobs(),crewMade:new Map(),parties,missions,missionLog,quietPerks,testState:!!debug||testClock,
   bags:process.env.BAGS==='off'?null:bagKeeper({money,gear}),connOf:p=>conns.get(p)}
 setInterval(()=>peopleTick(w,Date.now()),1000).unref() // B1922
 w.kilekott=benchTale

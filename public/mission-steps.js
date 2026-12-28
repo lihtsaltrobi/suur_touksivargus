@@ -34,7 +34,7 @@ const reach={
   begin:()=>({in:[]}),
   tick(s,d,list){
     const up=list.filter(q=>q.up&&!q.ai),there=up.filter(q=>gap(q,d.at)<=d.r&&(!d.ride||q.ride===d.ride)).map(q=>q.m),news=swap(s,'in',there)
-    return {news,done:there.length>0&&(!d.all||up.filter(q=>q.near).every(q=>there.includes(q.m)))}
+    return {news,done:there.length>0&&(!d.all||up.filter(q=>q.near&&!q.away).every(q=>there.includes(q.m)))}
   },
   places:(s,d)=>[{...d.at,r:d.r}],view:s=>({in:s.in})
 }

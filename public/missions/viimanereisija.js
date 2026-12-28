@@ -19,7 +19,7 @@ const quips={
 export const mission={
   id:'viimanereisija',act:1,needs:['lumememm'],
   title:'Viimane reisija',line:'Vii 0471 viimase trammi peale. Rasmuse ema juhib.',
-  start:{...at(252,-190,.6),label:'Balti jaama park'},minutes:10,people:[1,6],pay:180,hour:23.2,
+  start:{...at(252,-190,.6),label:'Balti jaama park'},minutes:12,people:[1,6],pay:180,perk:'last',hour:23.2,
   with:['rasmus'],
   folk:{
     helve:{name:'Helve',voice:'w2',look:2,profile:{model:1,skin:0,hair:1,hairColor:5,gear:0,bag:3,jewel:1,coat:0x23406b,scarf:0,tall:3,mass:8,fit:[7,0,1,2,2,2]}},
@@ -63,13 +63,18 @@ export const mission={
     {id:'suured',text:'Tuhina suured mehed tulid trammi',cp:at(212,-304,-3.03),tram:9000,riders:[vaike,uno,asleep,lady],do:[
       {kind:'aisle',text:'Suured mehed trammist välja',n:[3,.6],heavy:1,most:9,front:-2.6,back:19.6,ask,
         lost:'0471 läks suurte meestega kaasa. Helve ei sõitnud enne, kui ta tagasi oli.',
-        talk:[{who:'helve',text:'Veel kolm. Kõik ilma piletita. Mul on tunne, et see ei ole juhus.',wait:.5},
+        talk:[{who:'helve',text:'Jälle tumedad jakid. Kõik ilma piletita. Mul on tunne, et see ei ole juhus.',wait:.5},
           {who:'punane',text:'Suurt meest ei lükata. Oodake, kuni ta pidurdab.',wait:4},
           {who:'rasmus',text:'Kes seal tagapingil on? Ma ei näinud teda peale tulemas.',wait:6},
           {who:'punane',text:'Ma ei tulnudki. Ma olen siin hommikust saati.',wait:1}],
         quips:{...quips,grab:[{who:'punane',text:'Käed sellest rattast eemale. Palun.'},{who:'rasmus',text:'Nad kisuvad! Punane proua, hoidke lenksust!'}]}}
     ]},
-    {id:'lopp',text:'Lõpp-peatus. Üks reisija istub veel',cp:at(-3680.9,-2473.2,2.34),parked:9001,stand:[{who:'liis',at:at(-3684.2,-2471.7,-.9)},{who:'helve',at:at(-3687.4,-2473.6,-1.6)}],
+    // A walk first: everybody's Kopli has to be loaded before the scene begins.
+    {id:'kohal',text:'Lõpp-peatus. Üks reisija jäi peale',cp:at(-3668.2,-2463.3,1.1),parked:9001,stand:[{who:'punane',at:at(-3684.2,-2471.7,2.3)},{who:'helve',at:at(-3687.4,-2473.6,-1.6)}],do:[
+      {kind:'reach',all:true,text:'Räägi naisega trammi ukse juures',at:at(-3681.3,-2472.9),r:4,
+        talk:[{who:'helve',text:'Lõpp-peatus! Tramm läheb magama. Proua tagapingilt, teie ka!',wait:.5},{who:'rasmus',text:'Punane mantel. Linda ju rääkis punasest mantlist!',wait:.5}]}
+    ]},
+    {id:'lopp',text:'Punase mantliga naine tahab midagi öelda',cp:at(-3680.9,-2473.2,2.34),parked:9001,stand:[{who:'liis',at:at(-3684.2,-2471.7,-.9)},{who:'helve',at:at(-3687.4,-2473.6,-1.6)}],
       scene:{at:at(-3681.3,-2472.9,2.34),told:'Punase mantliga naine tagapingil oli Liis, kes pidi olema uppunud. Tema ehitas 0471 ja tuli talle järele.',
         cast:[{who:'liis',at:[.35,1.35],face:[0,-1.6]},{who:'rasmus',at:[-.75,.95],face:[.35,1.35]},{who:'helve',at:[1.75,2.1],face:[.35,1.35]}],
         shots:[
@@ -89,10 +94,9 @@ export const mission={
           {who:'liis',text:'Nad on väga korralikud. Mina ehitasin 0471. Ta nägi, kes paadi juures käis.'},
           {who:'helve',text:'Rasmus. Võta tüdruk ja tõuks ja sõida mu ema juurde. Seal ei leia teid isegi post.'}
         ]},do:[
-      {kind:'choose',id:'usk',text:'Liis: „Kas te usute mind?“',secs:25,options:[{id:'jah',text:'Usume'},{id:'touks',text:'Meie usume tõuksi'}],
-        talk:[{who:'liis',text:'Politsei ei uskunud. Ajaleht ei uskunud. Mu oma õde küsis, kas ma olen kindel, et ma elan.',wait:.5},
-          {who:'rasmus',text:'Haanjas usub vanaema kõike, kui puud on lõhutud. Viis minutit tööd, ütleb ta alati.',wait:1,keep:true},
-          {who:'helve',text:'Pange müts pähe. Mõlemad. Tõuksile ka.',wait:1,keep:true}]}
+      {kind:'answer',most:2,text:'Räägi Liisiga',lost:'Helve ütles, et nüüd otsast peale ja viisakamalt.',asks:[
+        {who:'liis',text:'Politsei ei uskunud. Ajaleht ei uskunud. Kas teie usute mind?',options:[{text:'Usume.',ok:true,who:'liis',say:'Lihtsalt niimoodi? Mu oma õde küsis, kas ma olen kindel, et ma elan.'},{text:'Meie usume tõuksi.',ok:true,who:'liis',say:'Üks vilgutus. Siis oleme me ühel meelel.'},{text:'Näidake dokumenti.',who:'liis',say:'Mul on ainult surmakuulutus. Pilt on hea.'}]},
+        {who:'helve',text:'Kuhu te nüüd lähete? Vastake kähku, mul on tramm lahti.',options:[{text:'Vanaema juurde Haanjasse.',ok:true,who:'rasmus',say:'Viis minutit tööd, ütleb ta alati. Eelmine kord oli see kolm päeva.'},{text:'Kuhugi, kus ei ole tramme.',ok:true,who:'helve',say:'Siis minu ema juurde. Seal ei ole isegi teed.'},{text:'Koju magama.',who:'helve',say:'Koju? Sinna läksid just need puhtad kingad.'}]}]}
     ]}
   ]
 }

@@ -8,7 +8,7 @@ const bus={id:'buss',type:'Van',...yard(74,12,-.84),color:0x2f9e6b},there={id:'b
 export const mission={
   id:'poollinna',act:1,needs:['kakskymmend'],
   title:'Pool linna',line:'Vii 0471 Koplist vanalinna. Jälitajad vabandavad ette.',
-  start:{...yard(78,16,1),label:'Kopli, kaubiku juures'},minutes:12,people:[1,6],pay:150,hour:15,
+  start:{...yard(78,16,1),label:'Kopli, kaubiku juures'},gentle:true,minutes:12,people:[1,6],pay:150,hour:15,
   with:['rasmus'],
   steps:[
     {id:'minek',text:'0471 tuleb Koplist minema viia',cp:yard(78,16,1),cars:[bus],do:[

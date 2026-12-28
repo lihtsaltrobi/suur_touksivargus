@@ -56,6 +56,7 @@ Mis valmis tehes muutus (B2014):
 - **Kakskümmend tuhat** on hoovis ja garaažide vahel, mitte esikus: seal on ruumi kuuele ja naabrid näevad kaugemalt. Vennad Pukid ostavad jalgratta, millele on maalitud 0471.
 - **Pool linna** ei lähe läbi tunneli (see on mängus omaette ruum, kus auto ja jooksjad ei käi), vaid üle turu ja mööda Nunnet üles. Müntide asemel peatab jälitajaid neli viisakat asja: ümber lükatud kastid, akordion, turistide pilt ja lahti jäetud uks.
 - **Lumememm** on Nunne tänava pargis. Lume toob Rasmuse vend uisuväljaku jäämasinast, nii on seda igal aastaajal. Kui vennad memmele salli annavad, sõidab memm minema.
+- **Viimane reisija**: enne trammi tuleb 0471 Tuhina meeste vahelt läbi viia, Helvele tuleb midagi vastata ja lõpus küsib Liis, kas teda usutakse. Trammis ei lööda kedagi maha: mehed lükatakse uksest kaugemale või ukse juurde ja aidatakse peatuses välja. Raskeid mehi lükkab pidurdus. Tuhina mehed ei tule kõik korraga, vaid kahes laines.
 
 ### II vaatus. Keegi ei usu (üle Eesti, umbes 1 h 35 min)
 

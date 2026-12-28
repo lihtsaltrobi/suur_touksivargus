@@ -90,6 +90,14 @@ const interp={
   reset(){for(const k of tracks.values())k.count()},
 }
 
+// B2014: right by the camera a name would fill a phone's whole screen (a party stands close together): from 9 m nearer it
+// grows no more, and at arm's length it is not there.
+function sized(m,k){
+  if(!m)return
+  const s=m.userData.size??={x:m.scale.x,y:m.scale.y}
+  if(m.userData.near!==k){m.userData.near=k;m.scale.set(s.x*(k||1),s.y*(k||1),1);m.visible=k>0}
+}
+export const nearTag=d=>d<1.4?0:d<9?Math.round(d*10)/90:1
 export function updateBar(o,hp){
   if(o.hp===hp)return
   o.hp=hp
@@ -183,6 +191,9 @@ export function syncActors(dt){
     const up=bus&&q.stand&&cabin(bus.body) // B1362: standing in the aisle
     if(up){const s=toWorld(up,bus.boxes,q.stand.x,q.stand.z);o.position.set(s.x,s.y+(q.stand.sit?.3:0),s.z);o.rotation.y=s.a+(q.stand.a||0)}
     else if(bus){const s=((+q.id||0)%5-2)*1.4;o.position.set(bus.x-Math.sin(bus.a)*s,bus.y+(bus.k.floor??.35),bus.z-Math.cos(bus.a)*s);o.rotation.y=bus.a}
+    // B2014: a mate in the aisle right between the camera and the player would fill the view.
+    const between=!!up&&G.passenger&&Math.hypot(o.position.x-camera.position.x,o.position.z-camera.position.z)<Math.hypot(p.x-camera.position.x,p.z-camera.position.z)-.2
+    if(between!==!!o.between)o.visible=!(o.between=between)
     // The name tag would sit in the roof, so it floats above the vehicle while they ride (higher over a coach); B1787: and
     // above an umbrella.
     const lift=bus?bus.k.tag??.9:onHorse(q.ride)?.75:q.umbrella?.36:0
@@ -195,6 +206,7 @@ export function syncActors(dt){
       o.starN=stars
       if(stars)o.stars=sign(o,'★'.repeat(stars),0,starsAt+(o.lift||0),0,.3+stars*.2,.3,'#122c43','#ffd23f',true)
     }
+    if(o.tag&&q!==p){const k=nearTag(o.position.distanceTo(camera.position));sized(o.tag,k);sized(o.bar,k);sized(o.fame,k);sized(o.stars,k)}
     if(q.ride&&q.room==='city'&&!skiing(q.ride)&&!onHorse(q.ride)){
       // B1996: off the ground its nose follows the way it flies. Another player's flight is seen from the height sent.
       const {x,y,z}=o.position,fly=o.fly??={pitch:NaN,up:false,y,climb:0}

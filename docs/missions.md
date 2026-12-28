@@ -169,6 +169,8 @@ More kinds of work, all plain data, usable in any mission. `most` is how many mi
 | `roll` | `pile`, `patch`, `to`, `sizes` | the snowballs are rolled and lifted |
 | `watch` | `at`, `from`, `n`, `secs`, `way`, `who`, `most` | so long nobody took a picture and nobody moved when looked at |
 
+| `aisle` | `n`, `most`, `front`, `back`, `heavy`, `ask` | everybody of the other side was helped off the tram; lost when they pulled 0471 away `most` times |
+
 `chase` also has `through` (they push traffic aside), `crates: [a, b]` (boxes to throw from the car), and `most` (how often they may ask you to stop).
 
 More fields, of a mission, a step or a part:
@@ -180,6 +182,13 @@ More fields, of a mission, a step or a part:
 - `lost`: what is said when the step begins again.
 - `quips: {key: [{who, text}]}`: what the characters say when something happens; one of the list, never two at once.
 
+- `gentle: true` of a mission: its chasers hurt nobody, so one may join beside them (else the party's checkpoint has to be clear first).
+- `parked: line`: a special tram that stands with open doors during the step.
+- `tram: line`: the step is played aboard. Everybody is brought in, a new tram drives for each try, and it stays for the next steps with the same line. `riders: [{who, x, z, a, sit, away}]` are its passengers, in the tram's own metres; `away` has only its look, no name tag.
+- `guard`, `verb`, `rest` of `hide`: what the seekers are called, what one does to keep them talking, what the line says before 0471 is taken.
+
+**The inside of a moving tram** (part 2 of B2016). `public/special-tram.js` has lines that are in no timetable: they drive a stretch of the ordinary track, only for their riders, with jolts between the stops. Inside, a player walks by the ordinary rules of riding (`buswalk.js`: seats, poles, windows, aisle), `fling` throws whoever holds no pole, and `block` keeps people from walking through each other. `public/tram-fight.js` has the rules of the fight (bell, brake, shove, open doors) without knowing the mission, so another job can use the same tram and fight. A new line is an entry in `special-tram.js`.
+
 Rules: `mission-tricks.js`, `mission-polite.js`, `mission-snow.js`. Their looks: `mission-tricks-art.js`. Their words and buttons: `mission-tricks-ui.js`.
 
 ## Pay
@@ -188,7 +197,7 @@ The whole pay the first time, 30 % after that, three times in 20 hours, then not
 
 ## Perks
 
-`public/perk-rules.js` has the numbers and the rules: 15 % at most, the larger of two on the same thing, four carried, not changed during a mission, and none for a minute after a player hurt another. Only *Salme supp* works so far. A new one is a line there and `w.perk('what')` (page) or `perkOf(w,p,'what',now)` (server) where the thing is worked out. `helpBy` of the engine is ready for a faster helping hand.
+`public/perk-rules.js` has the numbers and the rules: 15 % at most, the larger of two on the same thing, four carried, not changed during a mission, and none for a minute after a player hurt another. *Salme supp* and *Viimane reisija* (helping a mate up, `helpBy` of the engine) work so far. A new one is a line there and `w.perk('what')` (page) or `perkOf(w,p,'what',now)` (server) where the thing is worked out.
 
 ## Left open for later rows
 

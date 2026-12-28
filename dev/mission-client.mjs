@@ -32,6 +32,8 @@ export async function client(url,name,at,{token=null}={}){
   }
   send({who:token});send({money:{hello:{tab:'tab-'+name.toLowerCase().padEnd(8,'x').replace(/[^a-z0-9]/g,'x')}}});send({pos:me.pos()})
   me.fall=()=>{me.dead=me.now();me.hp=0;send({pos:me.pos()})}
+  // Aboard the mission's tram: where it is now, a step along the aisle nearer to z.
+  const aboard=z=>{if(me.view?.tram&&!me.view.result&&me.party){const s=me.at.stand??={x:0,z:16.6-me.party.m*.85,a:0};if(z!==undefined)s.z+=Math.max(-.2,Math.min(.2,z-s.z));const q=tramAt(me.view.tram,me.now());if(q){me.at.x=q.x;me.at.z=q.z}}}
   const timer=setInterval(()=>{
     if(me.hp<=0&&!me.dead)me.fall()
     // B2013: somebody who watches the step's scene; skips: wants it skipped.
@@ -39,9 +41,10 @@ export async function client(url,name,at,{token=null}={}){
     if(f&&me.party&&f.who.includes(me.party.m)&&(me.beat||0)<Date.now()&&!me.silent){me.beat=Date.now()+2000;send({mission:{film:{run:me.view.run,step:f.i,on:true,...me.skips&&{skip:true}}}})}
     me.moving=false
     let act
+    if(!me.bot||me.dead)aboard()
     if(me.bot&&!me.dead&&me.party&&me.view){
       const mates=new Map(me.party.members.map(q=>[q.m,me.players.get(q.id)]).filter(q=>q[1])),n=next(me.view,me.party.m,me.at,mates,me.now(),me.cast,me.route)
-      if(me.view.tram&&!me.view.result){const s=me.at.stand??={x:0,z:16.6-me.party.m*.85,a:0};if(n.cabin!==undefined)s.z+=Math.max(-.2,Math.min(.2,n.cabin-s.z));const q=tramAt(me.view.tram,me.now());if(q){me.at.x=q.x;me.at.z=q.z}}
+      aboard(n.cabin)
       me.ride=n.ride===true?'Car':n.ride||'';me.speed=n.ride?n.speed||14:0
       if(n.to){const d=Math.hypot(n.to.x-me.at.x,n.to.z-me.at.z);if(d>(n.near||.5)){const k=Math.min(1,(me.ride?me.speed/10:PACE*(n.slow||1)/10)/d);me.at={x:me.at.x+(n.to.x-me.at.x)*k,z:me.at.z+(n.to.z-me.at.z)*k,a:Math.atan2(me.at.x-n.to.x,me.at.z-n.to.z)};me.moving=true}}
       if(n.act&&(me.next||0)<Date.now()){act=n.act;me.next=Date.now()+300}

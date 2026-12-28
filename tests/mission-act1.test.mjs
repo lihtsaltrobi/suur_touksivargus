@@ -10,6 +10,7 @@ import {parseId,trip,start,timetable,pose} from '../public/transit.js'
 import {bodyOf} from '../public/transit-kinds-rules.js'
 import {missions,RELEASED,closed,shown} from '../public/missions.js'
 import {free} from '../public/mind-rules.js'
+import {world,party} from './mission-world.mjs'
 
 const me=(o={})=>({m:1,id:1,x:0,z:0,room:'city',up:true,near:true,ride:'',...o})
 const env=o=>({ground:free,quip:()=>{},line:()=>1000,say:()=>{},...o})
@@ -87,4 +88,45 @@ test('the fight in the aisle: shoved, thrown, helped off; and lost when nobody i
   const s=aisle.begin(d,{players:1,now:T,tram:{r,t:0}}),b=braking(r,1).from
   aisle.act(s,d,q,{do:'hold'},T+b*1000-1000,env());aisle.tick(s,d,[q],T+b*1000+100,.25,env({now:T+b*1000+100,dt:.25,tram:{r,t:b+.1}}))
   assert.ok(s.fly&&!s.push[1]);assert.ok(s.foes.every(f=>f.st==='down'))
+})
+
+// ---- The whole act by the server's own engine.
+const act=Object.values(missions).filter(m=>m.act===1&&!m.debug)
+test('a fail in every step of every mission: that step begins again from its first part, the ones before stay done',()=>{
+  for(const def of act){
+    const g=world(),all=party(g,2,def.id),a=all[0]
+    try{
+      for(const q of all)q.bot=false
+      for(let i=0;i<def.steps.length;i++){
+        a.ask({mission:{test:{step:i}}},400);g.run(500)
+        for(let k=0;k<400&&a.view.film;k++)g.run(250)
+        const v=a.view;assert.equal(v.step,i,def.id+' '+i);assert.ok(v.s,def.id+' '+i+' has begun')
+        const parts=def.steps[i].do.length;if(parts>1&&!def.steps[i].do[parts-1].when){a.ask({mission:{test:{part:parts-1}}},400);g.run(500);assert.equal(a.view.part,parts-1)}
+        // Both lie there, until nobody is left to help either of them.
+        for(let k=0;k<6&&a.view.try===v.try;k++){for(const q of all){q.p.x=(def.steps[i].cp||def.start).x;q.p.z=(def.steps[i].cp||def.start).z;q.die()}g.run(4500)}
+        assert.equal(a.view.try,v.try+1,def.id+' step '+i+' is tried again');assert.equal(a.view.step,i);assert.equal(a.view.result,'')
+        assert.equal(def.steps[i].do.slice(0,a.view.part).every(d=>d.when),true,def.id+' step '+i+' from its first part')
+        assert.ok(all.every(q=>!q.p.dead),'all on their feet')
+        g.run(500)
+      }
+    }finally{g.done()}
+  }
+})
+test('in the chase of mission 3 one may join though the polite brothers stand at the checkpoint',()=>{
+  const g=world(),[a,b]=party(g,2,'poollinna')
+  try{for(const q of [a,b])q.bot=false;b.ask({mission:{out:true}},400);b.p.x+=2000;a.ask({mission:{test:{step:0}}},400);g.run(8000)
+    b.ask({mission:{join:true}},400);g.run(300);assert.equal(a.view.who.find(q=>q.m===b.party.m).in,true)}finally{g.done()}
+})
+test('one comes in the middle and one goes: the rest play on, and who left has their own world back',()=>{
+  for(const def of act){
+    const g=world(),all=party(g,3,def.id),[a,b,c]=all
+    try{
+      for(const q of all)q.bot=false
+      a.ask({mission:{test:{step:1}}},400);g.run(400)
+      b.ask({mission:{out:true}},400);g.run(400)
+      assert.equal(a.view.result,'');assert.equal(a.view.who.find(q=>q.m===b.party.m).in,false)
+      b.ask({mission:{join:true}},400);g.run(400);assert.equal(a.view.who.find(q=>q.m===b.party.m).in,true,def.id)
+      c.quit();g.run(1000);assert.equal(a.view.result,'')
+    }finally{g.done()}
+  }
 })

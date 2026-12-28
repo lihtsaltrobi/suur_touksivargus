@@ -87,6 +87,8 @@ export function harmed(w,by,q,now){
   }
 }
 export const perkOf=(w,p,what,now)=>p.uid&&w.missionLog?factor(w.missionLog.worn(p.uid),what,now,w.quietPerks.get(p.uid)||0):1
+// How much faster one helps a mate up (the engine asks, which knows no w).
+export const helpOf=(log,quiet,uid)=>factor(log.worn(uid),'help',Date.now(),quiet.get(uid)||0)
 export const gainOf=(w,p,now)=>perkOf(w,p,'regen',now)
 
 // The mission is won: to each who took part their money, perk and thing, once for this run, whatever is tried again.
@@ -205,6 +207,7 @@ export const missionField={
       const made=!party;party??=d.make(uid,p.name,now)
       const r=e.start(party,uid,o.start,on,now,{open:!!w.testState,kept:o.fresh===true?null:w.missionLog.kept(uid,o.start)})
       if(typeof r==='string'){if(made)d.leave(uid,now);return no(r)}
+      if(party.run.i>0)for(const u of e.bring(party,on,now))up(w,u,now) // B2014
       d.save(party,now)
       if(made)showOne(w,uid,now)
       return showMission(w,party)
@@ -222,7 +225,7 @@ export const missionField={
       if(![...party.run.who.values()].some(r=>r.in))e.end(party,now)
       d.save(party,now);return showMission(w,party)
     }
-    if(o.test&&typeof o.test==='object'&&w.testState){e.test(party,o.test,on,now);return showMission(w,party)}
+    if(o.test&&typeof o.test==='object'&&w.testState){e.test(party,o.test,on,now);if(o.test.step)for(const u of e.bring(party,on,now))up(w,u,now);return showMission(w,party)}
   },
   perk(m,{s,p,now,c,w}){
     const o=m.perk
