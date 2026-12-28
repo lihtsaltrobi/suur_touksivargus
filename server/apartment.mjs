@@ -1,7 +1,7 @@
 import {DatabaseSync} from 'node:sqlite'
-import {migrate} from './migrate.mjs'
+import {migrate,hasColumn} from './migrate.mjs'
 import {createHash} from 'node:crypto'
-import {validLayout,fresh} from '../public/plugins/home/layout.js'
+import {validLayout,readLayout,wire,fresh} from '../public/plugins/home/layout.js'
 
 // The browser keeps a random secret key. Only its hash is stored, and a short
 // prefix of that hash names the flat publicly, so other players never see the key.
@@ -13,14 +13,15 @@ export function apartments(path=':memory:',limit=20000){
   const db=new DatabaseSync(path)
   db.exec('PRAGMA busy_timeout=1000')
   migrate(db,'apartment',[`
-    CREATE TABLE IF NOT EXISTS apartments(owner TEXT PRIMARY KEY, layout TEXT NOT NULL, updated INTEGER)`]) // B1621: step 1 is the schema from before the ledger
-  const read=db.prepare('SELECT layout FROM apartments WHERE owner=?')
-  const write=db.prepare('UPDATE apartments SET layout=?,updated=? WHERE owner=?')
+    CREATE TABLE IF NOT EXISTS apartments(owner TEXT PRIMARY KEY, layout TEXT NOT NULL, updated INTEGER)`, // B1621: step 1 is the schema from before the ledger
+    db=>{if(!hasColumn(db,'apartments','more'))db.exec('ALTER TABLE apartments ADD COLUMN more TEXT')}]) // B2068: see layout.js wire
+  const read=db.prepare('SELECT layout,more FROM apartments WHERE owner=?')
+  const write=db.prepare('UPDATE apartments SET layout=?,updated=? WHERE owner=?'),whole=db.prepare('UPDATE apartments SET layout=?,more=?,updated=? WHERE owner=?')
   const insert=db.prepare('INSERT OR IGNORE INTO apartments(owner,layout,updated) VALUES (?,?,?)')
   const count=db.prepare('SELECT count(*) AS n FROM apartments')
   const get=owner=>{
     const row=read.get(owner)
-    try{return row?validLayout(JSON.parse(row.layout)):null}catch{return null}
+    try{return row?readLayout({...JSON.parse(row.layout),more:row.more?JSON.parse(row.more):null}):null}catch{return null}
   }
   return {
     close:()=>db.close(),
@@ -38,8 +39,11 @@ export function apartments(path=':memory:',limit=20000){
       if(!read.get(owner))return {error:'Buy the flat first'}
       const clean=validLayout(layout)
       if(!clean)return {error:'Layout rejected'}
-      write.run(JSON.stringify(clean),now,owner)
-      return {layout:clean}
+      const {more,...base}=wire(clean)
+      // B2068: a page from before it knows only the first part and says nothing of more: that stays as it is.
+      if(layout.more===undefined)write.run(JSON.stringify(base),now,owner)
+      else whole.run(JSON.stringify(base),more&&JSON.stringify(more),now,owner)
+      return {layout:get(owner)}
     }
   }
 }

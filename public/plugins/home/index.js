@@ -4,8 +4,10 @@ import {forLayer} from '../../pad-rules.js'
 import {pad} from '../../rumble.js'
 import {T,box,cyl,orb,group,batch,dispose,white,ink} from '../../art.js'
 import {solid} from '../../city.js'
-import {place as piece} from '../../furniture-model.js'
-import {catalog,room,maxItems,flatPrice,fresh,snap,rotate,bounds,canPlace,validLayout} from './layout.js'
+import {furniture} from './piece.js'
+import {catalog,room,limitOf,maxAside,flatPrice,fresh,snap,snapFine,rotate,angle,lift,bounds,high,whyNot,canPlace,onGrid,onIt,carried,doorSpot,windowsOf,readLayout,wire,HIGH} from './layout.js'
+import {spot,look,pointed,offer,blocked,facing,FAR} from './furnish.js'
+import * as sound from '../../sound.js'
 import {rooms} from './ceiling.js'
 import {panel} from './panel.js'
 import {wardrobe} from './wardrobe.js'
@@ -20,8 +22,15 @@ export const manifest={name:'Korter',at:[-5.3,7],door:true,price:flatPrice,icon:
 // B912: a bought home from the estate agency (plugins/maakler) reuses this room with its own size,
 // title and storage: opts={room,title,load,save}; without opts it is Korter 62 on the server.
 let opts=null,rm=room
-let w,layout,status,flat,shell,things,plate,ghost,ui,design,holding,turn,selected,drag,undo,timer,dirty,asked,seen,netId,yaw,turned,distance,stand,cam,buying,robe
-const ray=new T.Raycaster(),ground=new T.Plane(new T.Vector3(0,1,0),0),pointer=new T.Vector2()
+let w,layout,status,flat,shell,things,plate,ghost,ui,design,selected,undo,timer,dirty,asked,seen,netId,yaw,turned,distance,stand,cam,buying,robe
+const ray=new T.Raycaster(),pointer=new T.Vector2()
+// B2068: furnishing. design: from above, the player stands still and the pointer points. inside: on foot in the room, with the point
+// in the middle of the picture. Both share the thing in the hand, the rules and the undo:
+// hand {t, r, a: how it is turned, turned: by the player's own will, from: its place in layout.items (it stays there until it is
+// put down, so nothing is lost if the page goes away), aside: its place among what is set aside, on: what stands on it, others: the rest}.
+let inside=false,hand=null,offered=null,why='',at=-1,fineKey=false,fineOn=false,drag=null,later=null,told=false,relock=false
+const me={x:0,z:0,a:0},eye=new T.Vector3(),gaze=new T.Vector3(),was={x:NaN,y:0,z:0,mx:0,mz:0,turn:0,fine:false}
+const fine=()=>fineKey||fineOn
 let sessionKey
 // B871: the door's lock (homelock.js, reached as w.homelock so this file still loads in node). lockId: the home whose
 // door this is, for its owner; visitor: in someone else's open home (homelock.js visit), only to look: no design,
@@ -30,17 +39,8 @@ let lockId=null,visitor=false,lamp=null,pending=null,doorNet=null,guestNet=null
 const door=()=>w?.homelock
 export function guest(o){pending=o}
 const doorAt=()=>({x:doorX,z:rm.depth/2-.6})
-// B2063: the door stands in the middle of its wall, or where furniture or a partition is in its way, at the nearest free
-// place beside it, so that one can always walk out. Saved furniture stays where it is.
+// B2063: where the door stands (layout.js doorSpot). Saved furniture stays where it is.
 let doorX=0
-const freeAt=(x,D,deep)=>{
-  const hits=(u,v,a,b)=>Math.abs(u-x)<a/2+.55&&v+b/2>D/2-deep
-  return !(rm.walls||[]).some(q=>hits(q.x,q.z,q.w,q.d))&&!layout.items.some(o=>{const {w,d}=bounds(o);return !catalog[o.t].flat&&hits(o.x,o.z,w,d)})
-}
-function doorPlace(){
-  for(const deep of [1.5,1])for(let n=0;n<=rm.width/2-.8;n+=.25)for(const x of n?[n,-n]:[0])if(freeAt(x,rm.depth,deep))return x
-  return 0
-}
 // A random key made once and kept in this browser. It never leaves it except to this server.
 function secret(){
   const make=()=>btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(24)))).replace(/\+/g,'-').replace(/\//g,'_')
@@ -52,13 +52,6 @@ function secret(){
 }
 const send=msg=>w.net.send({apartment:{open:secret(),...msg}})
 
-// B1828: the pieces of the shared collection (furniture-model.js) carry the names of the catalogue.
-function furniture(g,t){
-  piece(g,t)
-  if(t!=='glass')return
-  const pane=new T.Mesh(new T.BoxGeometry(1.46,.02,.48),new T.MeshStandardMaterial({color:0x9fe0e8,transparent:true,opacity:.4,roughness:.05}))
-  pane.position.y=.41;pane.userData.own=true;g.add(pane)
-}
 // Lamps of plain light, added once the still parts have become one mesh.
 const kept=[]
 function haloMap(){
@@ -132,7 +125,7 @@ function lid({back,front,lamps},H,worn){
 function build(){
   if(shell)dispose(shell)
   shell=group(w.root);w.solids.length=0
-  const W=rm.width,D=rm.depth,H=design?.3:2.8,wall=new T.Color(layout.wall).getHex(),tint=new T.Color(layout.tint).getHex()
+  const W=rm.width,D=rm.depth,H=design?.3:HIGH,wall=new T.Color(layout.wall).getHex(),tint=new T.Color(layout.tint).getHex()
   box(shell,tint,0,-.1,0,W,.2,D)
   const line=shade(tint,.78),f=layout.floor
   if(f==='wood')for(let z=-D/2+.25;z<D/2;z+=.25)box(shell,line,0,.002,z,W,.004,.015)
@@ -153,24 +146,27 @@ function build(){
     w.solids.push(solid(x,z,width,depth,4))
   }
   if(plan)drawPlan(plan,H,wall)
-  if(!design)lid(under,H,plan?.worn)
-  if(!design){doorX=doorPlace();if(w.ways?.[0])w.ways[0].x=doorX}
+  // A lamp of the player's own hangs in place of the home's.
+  if(!design)lid({...under,lamps:under.lamps.filter(q=>!layout.items.some(o=>catalog[o.t].at==='ceiling'&&Math.hypot(o.x-q.x,o.z-q.z)<q.r+.35))},H,plan?.worn)
+  if(!design){doorX=doorSpot(layout.items,rm)??0;if(w.ways?.[0])w.ways[0].x=doorX}
   if(!design){
     // Two windows a quarter in from each side (x=±3 in Korter 62), one in a narrow room; none on a terrace's railing.
-    for(const s of plan?.terrace?[]:W>=8?[-1,1]:[0]){
-      box(shell,opts?.sky||0x9fd3ef,s*W/4,1.6,-D/2+.01,2,1.3,.03)
-      box(shell,white,s*W/4,1.6,-D/2+.03,.06,1.3,.03)
-      box(shell,white,s*W/4,.93,-D/2+.08,2.2,.06,.16)
+    for(const x of windowsOf(rm)){
+      box(shell,opts?.sky||0x9fd3ef,x,1.6,-D/2+.01,2,1.3,.03)
+      box(shell,white,x,1.6,-D/2+.03,.06,1.3,.03)
+      box(shell,white,x,.93,-D/2+.08,2.2,.06,.16)
     }
     box(shell,0x8a5a3c,doorX,1.05,D/2-.01,1,2.1,.03)
     box(shell,0xe6d3a8,doorX+.38,1.05,D/2-.04,.05,.05,.05)
   }else box(shell,0xffca28,rm.spawn.x,.003,rm.spawn.z,.5,.006,.5)
-  things=layout.items.map((item,i)=>{
-    const g=group(shell,item.x,0,item.z,item.r*Math.PI/2),{w:width,d}=bounds(item),spec=catalog[item.t]
+  things=[]
+  layout.items.forEach((item,i)=>{
+    if(hand&&(i===hand.from||hand.on.includes(item)))return // in the hand
+    const g=group(shell,item.x,lift(item),item.z,angle(item)),c=catalog[item.t]
     furniture(g,item.t);g.userData.i=i;g.userData.t=item.t
     if(design)batch(g) // each a mesh of its own, to be clicked and dragged; else the home is one mesh (B1828)
-    if(!spec.flat)w.solids.push(solid(item.x,item.z,width,d,spec.h))
-    return g
+    if(c.at==='floor'&&!c.flat)w.solids.push(solid(item.x,item.z,c.w,c.d,c.h,angle(item)))
+    things.push(g)
   })
   batch(shell)
   for(const o of kept)shell.add(o)
@@ -183,73 +179,192 @@ function build(){
 }
 function changed(){
   build();dirty=true
-  clearTimeout(timer);timer=setTimeout(save,600)
+  clearTimeout(timer);timer=setTimeout(save,250) // the server takes one in 120 ms
 }
 function save(){
   clearTimeout(timer);timer=null
   if(visitor)return
   if(dirty&&status==='ready'&&opts){opts.save(layout);dirty=false}
-  else if(dirty&&status==='ready')send({save:layout})
+  else if(dirty&&status==='ready')send({save:wire(layout)})
 }
 function act(fn){
   undo.push(JSON.stringify(layout));if(undo.length>60)undo.shift()
   fn();changed()
 }
-function setGhost(t){
-  if(ghost)dispose(ghost)
-  holding=t;ghost=null;turn=0
-  if(t){ghost=group(w.root);ghost.visible=false;furniture(ghost,t);batch(ghost);ghost.userData.item=null}
+const others=()=>hand?hand.others:layout.items
+// Takes into the hand: from the catalogue ({t}), from the room (from: its place in the list) or from what is set aside.
+function take(o){
+  drop();if(!design&&!inside)return
+  const c=catalog[o.t],from=o.from??null,on=from==null?[]:onIt(layout.items[from],layout.items)
+  if(design&&c.at==='wall')swap() // on a wall from inside only
+  hand={t:o.t,r:o.r??(design?0:facing(w.p.a)),a:o.a||0,turned:o.r!=null,from,aside:o.aside??null,on,others:layout.items.filter((q,i)=>i!==from&&!on.includes(q))}
+  selected=null;offered=null;was.x=NaN
+  ghost=group(w.root);ghost.visible=false;furniture(ghost,o.t)
+  if(from!=null){
+    const old=layout.items[from],home={t:o.t,r:0,x:0,z:0,...old.y===undefined?{}:{y:0}}
+    for(const q of on){const k=carried(q,old,home);furniture(group(ghost,k.x,k.y-(c.at==='floor'?0:lift(home)),k.z,angle(k)),q.t)}
+  }
+  batch(ghost)
+  if(from!=null)build()
 }
+// Lets go of what is in the hand; what was in the room stands where it stood.
+function drop(back=true){
+  if(!hand)return false
+  back&&=hand.from!=null
+  hand=null;offered=null;drag=null;dispose(ghost);ghost=null
+  if(back)build()
+  return true
+}
+const nameOf=t=>catalog[t].name
+const riders=to=>hand.on.map(q=>carried(q,layout.items[hand.from],to))
+// Works out where it would stand from the look (inside) or the pointer (from above), only when something has moved.
+function weigh(start,who){
+  const f=fine(),turn=hand.r*6+hand.a
+  if(Math.abs(spot.x-was.x)+Math.abs(spot.y-was.y)+Math.abs(spot.z-was.z)<.02&&was.turn===turn&&was.fine===f&&(!who||Math.abs(who.x-was.mx)+Math.abs(who.z-was.mz)<.02))return
+  was.x=spot.x;was.y=spot.y;was.z=spot.z;was.turn=turn;was.fine=f;if(who){was.mx=who.x;was.mz=who.z}
+  offered=offer(hand,eye,gaze,start,who,f,hand.others,rm)
+  why=blocked(offered,hand.others,rm,who)
+  if(!why&&catalog[hand.t].at==='wall'&&offered.r===2&&offered.z>rm.depth/2-1&&offered.y<2.15&&Math.abs(offered.x-doorX)<catalog[hand.t].w/2+.55)why='Uks on ees'
+  if(!why&&hand.on.length){const all=[...hand.others,offered];for(const q of riders(offered)){why=whyNot(q,all,rm);if(why)break;all.push(q)}}
+  ghost.visible=true;ghost.position.set(offered.x,lift(offered),offered.z);ghost.rotation.y=angle(offered)
+}
+function put(){
+  if(!hand)return
+  if(!offered)return w.toast('Vaata kohta, kuhu see panna')
+  if(why)return w.toast(why)
+  if(hand.from==null&&layout.items.length>=limitOf(rm))return w.toast('Kodu on täis · '+limitOf(rm)+' eset')
+  const h=hand,items=[...h.others,offered,...riders(offered)],same=h.from!=null&&JSON.stringify(layout.items[h.from])===JSON.stringify(offered)
+  drop(same)
+  if(same)return
+  act(()=>{
+    layout.items=items
+    if(h.aside!=null){layout.aside=layout.aside.filter((o,i)=>i!==h.aside);if(!layout.aside.length)delete layout.aside}
+  })
+  sound.thud(.7)
+  if(design)selected=h.others.length
+}
+// Turned in the hand, or in its place: the one pointed at (inside) or chosen (from above). A quarter, or 15° with the finer step.
+function rotateIt(by=1){
+  const step=(fine()?1:6)*by,next=o=>{const n=((o.r||0)*6+(o.a||0)+step+24)%24;return [Math.floor(n/6),n%6]}
+  if(hand){
+    if(catalog[hand.t].at==='wall')return w.toast('Seinal pöörab eseme sein')
+    ;[hand.r,hand.a]=next(hand);if(catalog[hand.t].at==='top')hand.a=0
+    hand.turned=true;return
+  }
+  const i=design?selected:at,o=layout.items[i]
+  if(i==null||!o)return w.toast(design?'Vali enne ese':'Vaata eset, mida pöörata')
+  const c=catalog[o.t]
+  if(c.at==='wall')return w.toast('Seinal pöörab eseme sein')
+  const [r,a]=next(o)
+  let q=c.at==='top'?{...o,r,a}:a||!onGrid(o)||by<0?{...snapFine(o.t,r,a,o.x,o.z,.05,rm)}:rotate(o,rm)
+  if(!q.a)delete q.a
+  const on=onIt(o,layout.items),rest=layout.items.filter(k=>k!==o&&!on.includes(k)),new_=[q]
+  for(const k of on)new_.push(carried(k,o,q))
+  const all=[...rest];for(const k of new_){const no=whyNot(k,all,rm);if(no)return w.toast(no);all.push(k)}
+  act(()=>{layout.items=all});if(design)selected=rest.length
+}
+// Taken out of the home. What stood on it is set aside.
+function remove(){
+  if(hand&&hand.from==null)return drop()
+  const i=hand?hand.from:design?selected:at,o=layout.items[i]
+  if(i==null||!o)return w.toast(design?'Vali enne ese':'Vaata eset, mis ära võtta')
+  const on=onIt(o,layout.items)
+  if((layout.aside?.length||0)+on.length>maxAside)return w.toast('Kõrvale pandud asju on liiga palju · pane enne mõni paika')
+  drop();selected=null
+  act(()=>{
+    layout.items=layout.items.filter(k=>k!==o&&!on.includes(k))
+    if(on.length)layout.aside=[...layout.aside||[],...on]
+  })
+  w.toast(nameOf(o.t)+' on ära'+(on.length?' · mis selle peal oli, pandi kõrvale':''))
+}
+function undoLast(){
+  if(drop())return
+  if(!undo.length)return w.toast('Midagi ei ole tagasi võtta')
+  layout=JSON.parse(undo.pop());selected=null;changed();ui.draw()
+}
+const unlock=()=>{relock=!!document.pointerLockElement;if(relock)document.exitPointerLock()}
+function openList(tab){unlock();ui.list(tab)}
+// The window has shut: the mouse goes back to looking round, as before it.
+function listShut(){
+  if(relock&&inside&&!document.body.classList.contains('touch'))try{document.querySelector('canvas')?.requestPointerLock()?.catch?.(()=>{})}catch{}
+  relock=false
+}
+const ready=()=>status==='ready'||w.toast('Sinu kodu alles avaneb')
+function listen(on){
+  const f=on?addEventListener:removeEventListener
+  f('keydown',designKey,true);f('keyup',fineUp,true);f('blur',fineUp);f('mousedown',click,true);f('wheel',wheel,{passive:false,capture:true});document[on?'addEventListener':'removeEventListener']('pointerlockchange',unlocked)
+}
+// On foot in the room.
+function setInside(on){
+  if(on===inside||on&&(robe.on||visitor||!ready()))return
+  inside=on;drop();at=-1;fineKey=false
+  if(on){listen(true);if(!layout.items.length)setTimeout(()=>{if(inside)openList()})} // after the key itself, which else is typed into the search
+  else{listen(false);save()}
+  document.body.classList.toggle('apt-in',on)
+  build()
+}
+// From above.
 function setDesign(on){
-  if(on&&robe.on)return
-  if(on&&status!=='ready')return w.toast('Opening your flat')
-  if(on===design)return
-  design=on;selected=null;drag=null
+  if(on===design||on&&(robe.on||visitor||!ready()))return
+  drop();design=on;selected=null;fineKey=false
   if(on){
     stand={x:w.p.x,y:w.p.y,z:w.p.z,a:w.p.a}
     if(document.pointerLockElement)document.exitPointerLock()
-    w.keys.clear();addEventListener('keydown',designKey,true)
-  }else{removeEventListener('keydown',designKey,true);save()}
+    w.keys.clear();listen(true)
+  }else{listen(false);save()}
   document.body.classList.toggle('apt-on',on)
-  build();setGhost(null)
+  build()
 }
-function rotateIt(){
-  if(holding)return turn=(turn+1)%4
-  if(selected==null)return
-  const next=rotate(layout.items[selected],rm)
-  if(!canPlace(next,layout.items.filter((o,i)=>i!==selected),rm))return w.toast('No room to turn it')
-  act(()=>{layout.items[selected]=next})
-}
-function remove(){
-  if(selected==null)return w.toast('Select an item first')
-  const i=selected;selected=null
-  act(()=>layout.items.splice(i,1))
-}
-function undoLast(){
-  if(!undo.length)return w.toast('Nothing to undo')
-  layout=JSON.parse(undo.pop());selected=null;changed()
-}
+function swap(){if(design){setDesign(false);setInside(true)}else{setInside(false);setDesign(true)}}
+const done=()=>design?setDesign(false):setInside(false)
 const turnView=s=>{yaw+=s*Math.PI/2}
+function fineUp(e){if(e.type==='blur'||e.code==='ShiftLeft'||e.code==='ShiftRight')fineKey=false}
 function designKey(e){
   const k=e.code
-  if(!design||document.querySelector('dialog[open]')||['KeyX','KeyH','KeyM','KeyV','KeyC'].includes(k))return
+  if(!design&&!inside||document.querySelector('dialog[open]')||e.target.matches?.('input,textarea'))return
+  if(k==='ShiftLeft'||k==='ShiftRight'){fineKey=true;return}
+  if(design?['KeyX','KeyH','KeyM','KeyV','KeyC'].includes(k):!['KeyR','Delete','Backspace','KeyZ','KeyF','KeyT','KeyB','Escape'].includes(k))return
   e.stopPropagation()
   if(e.repeat)return
   if(k==='KeyR')rotateIt()
   else if(k==='Delete'||k==='Backspace')remove()
   else if(k==='KeyZ')undoLast()
-  else if(k==='KeyQ'||k==='KeyE')turnView(k==='KeyQ'?1:-1)
-  else if(k==='Escape'){if(holding)setGhost(null);else if(selected!=null)selected=null;else setDesign(false)}
-  else if(k==='KeyB'||k==='Enter')setDesign(false)
+  else if(k==='KeyF')openList()
+  else if(k==='KeyT')swap()
+  else if(design&&(k==='KeyQ'||k==='KeyE'))turnView(k==='KeyQ'?1:-1)
+  else if(k==='Escape')back()
+  else if(k==='KeyB'||k==='Enter')done()
   else return
   e.preventDefault()
 }
-// Where the pointer meets the floor, and which item it is on.
-function aim(e){
-  if(!cam)return null
+function back(){if(!drop()){if(selected!=null)selected=null;else done()}}
+const looking=()=>inside&&document.pointerLockElement&&!document.querySelector('dialog[open]')
+function click(e){
+  if(!looking())return
+  if(e.button===2)drop()
+  else if(e.button===0)hand?put():at>=0&&lift_()
+  else return
+  e.stopPropagation();e.preventDefault()
+}
+function wheel(e){
+  if(!looking()||!hand)return
+  e.preventDefault();e.stopPropagation()
+  const now=performance.now();if(now-wheel.at<120)return
+  wheel.at=now;rotateIt((e.deltaY||e.deltaX)>0?1:-1)
+}
+wheel.at=0
+// Esc lets the mouse go before any key is heard: with a thing in the hand it means that.
+function unlocked(){if(!document.pointerLockElement&&hand&&inside&&!relock&&document.hasFocus()&&!document.querySelector('dialog[open]'))drop()}
+const lift_=()=>{const o=layout.items[at];if(o)take({...o,r:o.r||0,from:at})}
+
+// ---- The view from above: the pointer.
+function aim(e,dx=0,dz=0){
+  if(!cam)return false
   pointer.set(e.clientX/innerWidth*2-1,-e.clientY/innerHeight*2+1)
-  ray.setFromCamera(pointer,cam)
-  return ray.ray.intersectPlane(ground,new T.Vector3())
+  ray.setFromCamera(pointer,cam);eye.copy(ray.ray.origin);gaze.copy(ray.ray.direction);eye.x-=dx;eye.z-=dz
+  if(gaze.y>-1e-3)return false
+  spot.far=-eye.y/gaze.y;spot.x=eye.x+gaze.x*spot.far;spot.y=0;spot.z=eye.z+gaze.z*spot.far;spot.face=null
+  return true
 }
 function itemAt(){
   for(const hit of ray.intersectObjects(things,true)){
@@ -260,47 +375,31 @@ function itemAt(){
   return null
 }
 function down(e){
-  if(!e.isPrimary)return
-  const hit=aim(e)
-  if(!hit)return
+  if(!e.isPrimary||!aim(e))return
   try{ui.pad.setPointerCapture(e.pointerId)}catch{} // the controller's pointer (pad-cursor.js) is none of the browser's
-  if(holding){
-    const item=snap(holding,turn,hit.x,hit.z,rm)
-    if(layout.items.length>=maxItems)return w.toast('The flat is full · '+maxItems+' items')
-    if(!canPlace(item,layout.items,rm))return w.toast('No room there')
-    act(()=>layout.items.push(item))
-    selected=layout.items.length-1;setGhost(null)
-    return
-  }
+  if(hand){weigh(0,null);return put()}
   selected=itemAt()
-  if(selected!=null){
-    const item=layout.items[selected]
-    drag={i:selected,dx:hit.x-item.x,dz:hit.z-item.z,item}
-  }
+  if(selected==null)return
+  const o=layout.items[selected]
+  // Held and moved it goes along; a wall's things are moved from inside.
+  if(catalog[o.t].at!=='wall'){const t=(lift(o)-eye.y)/gaze.y;drag={i:selected,dx:eye.x+gaze.x*t-o.x,dz:eye.z+gaze.z*t-o.z,x:e.clientX,y:e.clientY}}
+  else w.toast(nameOf(o.t)+' · seinal liiguta seda toa seest')
 }
 function moved(e){
-  const hit=aim(e)
-  if(!hit)return
-  if(ghost){
-    const item=ghost.userData.item=snap(holding,turn,hit.x,hit.z,rm)
-    ghost.visible=true;ghost.position.set(item.x,0,item.z);ghost.rotation.y=turn*Math.PI/2
+  if(drag&&!hand){
+    if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<5)return
+    const o=layout.items[drag.i],d=drag;take({...o,r:o.r||0,from:d.i});drag=d
   }
-  if(drag){
-    const old=layout.items[drag.i]
-    drag.item=snap(old.t,old.r,hit.x-drag.dx,hit.z-drag.dz,rm)
-    things[drag.i].position.set(drag.item.x,0,drag.item.z)
-  }
+  if(hand&&aim(e,drag?.dx,drag?.dz))weigh(0,null)
 }
 function up(){
   if(!drag)return
-  const {i,item}=drag,old=layout.items[i]
-  drag=null
-  if(item.x===old.x&&item.z===old.z)return
-  if(canPlace(item,layout.items.filter((o,j)=>j!==i),rm))act(()=>{layout.items[i]=item})
-  else{things[i].position.set(old.x,0,old.z);w.toast('No room there')}
+  const carrying=!!hand;drag=null
+  if(!carrying)return
+  if(why||!offered){const say=why;drop();if(say)w.toast(say)}else put()
 }
 function colour(name,value,final){
-  if(!/^#[0-9a-f]{6}$/i.test(value)||!design)return
+  if(!/^#[0-9a-f]{6}$/i.test(value))return
   if(final){
     const before=colour.before||JSON.stringify(layout)
     colour.before=null
@@ -318,18 +417,18 @@ function claim(){
 }
 export function enter(world,o=null){
   // B871: a visit to someone's Korter 62 comes with its owner's furniture (homelock.js), not this browser's flat.
-  if(!o&&pending){const g=pending;o={guest:true,id:korter,title:'Korter 62 · '+(g.host||'')+' kodu',load:()=>validLayout(g.layout)||fresh()}}
+  if(!o&&pending){const g=pending;o={guest:true,id:korter,title:'Korter 62 · '+(g.host||'')+' kodu',load:()=>readLayout(g.layout)||fresh()}}
   pending=null
   visitor=!!o?.guest;lockId=visitor?null:o?(validHome(o.id)?o.id:null):korter
   opts=o;rm=o?.room||room
-  w=world;layout=o?o.load():fresh();status=o?'ready':'loading';flat=null;design=false;holding=null;selected=null;drag=null;undo=[];dirty=false;buying=false
+  w=world;layout=o?o.load():fresh();status=o?'ready':'loading';flat=null;design=inside=false;hand=offered=drag=later=null;at=-1;fineOn=fineKey=told=false;selected=null;undo=[];dirty=false;buying=false
   yaw=turned=0;distance=Math.max(8,Math.min(22,1.3*Math.max(rm.width,rm.depth)));seen=w.net.apartment;netId=w.net.id;cam=null;shell=null
   w.warp(rm.spawn.x,rm.spawn.z)
   build();way(w,doorX,rm.depth/2,Math.PI,{half:.5,draw:false}) // the door build() draws, with its lock's lamp
-  plate=new T.Mesh(new T.BoxGeometry(),new T.MeshBasicMaterial({transparent:true,opacity:.45,depthWrite:false}))
+  plate=new T.Mesh(new T.BoxGeometry(),new T.MeshBasicMaterial({transparent:true,opacity:.3,depthWrite:false,fog:false}))
   plate.userData.own=true;plate.visible=false;w.root.add(plate)
-  ui=panel({design:()=>setDesign(true),pick:t=>{selected=null;setGhost(holding===t?null:t)},rotate:rotateIt,remove,undo:undoLast,
-    turn:()=>turnView(1),done:()=>setDesign(false),floor:f=>{if(layout.floor!==f)act(()=>{layout.floor=f})},colour})
+  ui=panel({layout:()=>layout,room:()=>rm,open:()=>setInside(true),list:()=>openList(),take:t=>take({t}),again:i=>take({...layout.aside[i],aside:i}),clear:()=>act(()=>{delete layout.aside}),
+    rotate:()=>rotateIt(),remove,undo:undoLast,turn:()=>turnView(1),swap,done,shut:listShut,fine:()=>{fineOn=!fineOn;ui.fine(fineOn)},floor:f=>{if(layout.floor!==f)act(()=>{layout.floor=f})},colour})
   ui.pad.addEventListener('pointerdown',down)
   ui.pad.addEventListener('pointermove',moved)
   ui.pad.addEventListener('pointerup',up)
@@ -340,10 +439,20 @@ export function enter(world,o=null){
   doorNet=null;guestNet=w.net.id
   if(!o)send({})
 }
+// The box round what one points at or has in the hand: gold, green or red.
+function show(item,hue){
+  plate.visible=!!item
+  if(!item)return
+  const c=catalog[item.t],h=Math.max(.04,high(item.t))
+  plate.scale.set(c.w+.03,h+.03,c.d+.03);plate.position.set(item.x,lift(item)+h/2,item.z);plate.rotation.y=angle(item);plate.material.color.set(hue)
+}
+// What dev/furnish-check.mjs reads.
+export const furnishing=()=>({layout,inside,design,hand:hand&&{t:hand.t,r:hand.r,a:hand.a,from:hand.from},offered,why,at,solids:w?.solids.length,undo:undo?.length})
+export const preset=v=>{layout=readLayout(v,rm);build()},rebuild=()=>build()
 // B912: place one item from code (tests and the agency's furnished homes), with the same checks as a click.
 export function place(t,x,z,r=0){
   const item=snap(t,r,x,z,rm)
-  if(status!=='ready'||!catalog[t]||layout.items.length>=maxItems||!canPlace(item,layout.items,rm))return false
+  if(status!=='ready'||!catalog[t]||layout.items.length>=limitOf(rm)||!canPlace(item,layout.items,rm))return false
   act(()=>layout.items.push(item));return true
 }
 export const items=()=>layout?.items.map(o=>({...o}))||[]
@@ -351,8 +460,18 @@ export const items=()=>layout?.items.map(o=>({...o}))||[]
 // B871: with a home's tag (homelock.js) those who share it are in, owner and visitors alike.
 export const hidden=q=>{const t=door()?.homeTag();return t?q.home!==t:opts?true:!!flat&&q.flat!==flat}
 layer('robe',{on:()=>!!robe?.on,el:()=>document.getElementById('robe'),back:()=>robe.close(false),turn:(x,y,dt)=>robe.turn(x*2.4*dt,-y*2*dt)})
+layer('furnish',{foot:true,on:()=>inside&&!robe?.on})
 layer('design',{cursor:true,on:()=>!!design,zoom:(by,dt)=>{distance=Math.max(8,Math.min(22,distance-by*9*dt))}})
-export function key(k){if(k==='KeyB'&&!visitor)setDesign(!design)}
+export function key(k){if(k==='KeyB'&&!visitor)setInside(!inside)}
+// B2068: the owner has changed the furniture on another page (homelock.js): seen at once, or when the hand is empty again.
+export function furnished({id,layout:v}){if(w&&id===(lockId||opts?.id||korter))later={v}}
+function renew(){
+  const v=readLayout(later.v,rm);later=null
+  if(!v||dirty||JSON.stringify(v)===JSON.stringify(layout))return // what was just changed here goes to the server itself
+  layout=v;selected=null;build();ui.draw()
+  // Nobody is left standing in a wardrobe.
+  if(!design&&w.solids.some(b=>b.h<4&&Math.abs((w.p.x-b.x)*b.c-(w.p.z-b.z)*b.s)<b.w/2+.2&&Math.abs((w.p.z-b.z)*b.c+(w.p.x-b.x)*b.s)<b.d/2+.2))w.warp(rm.spawn.x,rm.spawn.z)
+}
 // The design view looks down at the floor plan from one of four corners.
 export function view(camera){
   cam=camera
@@ -365,16 +484,16 @@ export function view(camera){
 function reply(a){
   if(a.flat)flat=a.flat
   if(a.op==='open'&&status==='loading'){
-    layout=a.layout||fresh();build()
+    layout=readLayout(a.layout)||fresh();build()
     if(a.layout)status='ready'
     else claim()
   }else if(a.op==='buy'){
     buying=false
-    if(a.error||!a.layout){status='none';return w.toast(a.error||'Could not open your flat')}
-    if(status!=='ready')w.toast('Your own flat · B to design it')
-    status='ready';layout=a.layout;build()
+    if(a.error||!a.layout){status='none';return w.toast(a.error||'Korterit ei saanud avada')}
+    if(status!=='ready')w.toast('Sinu oma korter · B sisusta')
+    status='ready';layout=readLayout(a.layout)||fresh();build()
   }else if(a.op==='save'){
-    if(a.error)w.toast('Not saved · '+a.error)
+    if(a.error)w.toast('Mööbel jäi salvestamata · '+a.error)
     else if(!timer)dirty=false
   }else if(a.error)w.toast(a.error)
 }
@@ -384,25 +503,42 @@ export function tick(dt){
   // After a reconnect the new socket learns the key again, and unsaved changes go out.
   if(!opts&&w.net.online&&(w.net.id!==netId||status==='loading'&&performance.now()-asked>3000)){
     netId=w.net.id;asked=performance.now()
-    send(dirty&&status==='ready'?{save:layout}:{})
+    send(dirty&&status==='ready'?{save:wire(layout)}:{})
   }
   // B871: the server learns which home this is once it is open here (Korter 62: after its key, above), and again after
   // a reconnect; a visit ends with the connection it was granted on.
   if(lockId&&status==='ready'&&w.net.online&&w.net.id!==doorNet){doorNet=w.net.id;door()?.entered(lockId)}
   if(visitor&&w.net.id!==guestNet){guestNet=w.net.id;w.toast('Ühendus katkes · külaskäik lõppes');w.leave?.()}
-  ui.show({ready:status==='ready'&&!design&&!visitor,holding,layout})
+  if(later&&!hand&&!drag)renew()
+  ui.show(status==='ready'&&!design&&!inside&&!visitor,pad.on)
+  if(!told&&status==='ready'&&!visitor){told=true;const n=layout.aside?.length;if(n)w.toast((n===1?'Üks ese ei mahtunud':n+' eset ei mahtunud')+' oma kohale · Sisusta → Kõrvale pandud')}
   turned+=(yaw-turned)*toward(linearRate(8),dt) // B1052
   if(design){
     Object.assign(w.p,stand);w.p.moving=false
-    const item=drag?drag.item:holding?ghost?.userData.item:layout.items[selected]
-    plate.visible=!!item
-    if(item){
-      const {w:width,d}=bounds(item),others=drag?layout.items.filter((o,j)=>j!==drag.i):layout.items
-      plate.scale.set(width,.03,d);plate.position.set(item.x,.02,item.z)
-      plate.material.color.set(!drag&&!holding?0xffca28:canPlace(item,others,rm)?0x23ed91:0xff334a)
+    show(hand?offered:layout.items[selected],hand?why?0xff334a:0x23ed91:0xffca28)
+    const line=hand?'Käes: '+nameOf(hand.t)+' · klõpsa kohale · R pööra · Shift 10 cm · Esc pane tagasi':'Ülalt · klõpsa eset ja lohista · F kataloog · R pööra · Del ära · Z võta tagasi · Q/E keera · T toa seest · B valmis'
+    return pad.on?forLayer(line,'design',pad.xbox):hand?'Käes: '+nameOf(hand.t)+' · klõpsa kohale':document.body.classList.contains('touch')?'Ülalt · lohista eset sõrmega':'Ülalt · klõpsa eset ja lohista' // the buttons name the keys
+  }
+  if(inside){
+    const open=ui.open
+    if(!open&&cam){
+      me.x=w.p.x;me.z=w.p.z;me.a=w.p.a
+      eye.copy(cam.position);cam.getWorldDirection(gaze)
+      const start=Math.max(0,(me.x-eye.x)*gaze.x+(me.z-eye.z)*gaze.z)+.3
+      look(eye,gaze,start,rm)
+      if(hand){
+        if(!hand.turned&&catalog[hand.t].at!=='wall')hand.r=facing(me.a)
+        weigh(start,me)
+        w.prompt('E',why||'Pane siia · '+nameOf(hand.t),put)
+      }else{
+        at=pointed(eye,gaze,start,Math.min(spot.far,start+FAR),layout.items)
+        if(at>=0)w.prompt('E','Võta kätte · '+nameOf(layout.items[at].t),lift_)
+      }
     }
-    const line='Design · pick furniture, click the floor to place · drag to move · R rotate · Del delete · Z undo · Q/E turn · B done'
-    return pad.on?forLayer(line,'design',pad.xbox):line
+    show(hand?offered:layout.items[at],hand?why?0xff334a:0x23ed91:0xffca28)
+    if(document.body.classList.contains('touch'))return hand?'Käes: '+nameOf(hand.t)+' · vaata, kuhu see panna':'Vaata eset, mida liigutada'
+    const line=hand?'Käes: '+nameOf(hand.t)+' · E pane siia · R pööra · Shift 10 cm · Esc pane tagasi · Del ära':'Sisustad · vaata eset ja E võta kätte · F kataloog · R pööra · Del ära · Z võta tagasi · T vaade ülalt · B valmis'
+    return pad.on?forLayer(line,'furnish',pad.xbox):line
   }
   plate.visible=false
   robe.tick()
@@ -410,10 +546,10 @@ export function tick(dt){
   lamp?.material.color.setHex(shut?0xd03030:0x2fbf5a)
   if(robe.on)return pad.on?forLayer('Riidekapp · vali riided · Enter kinnita · Esc loobu','robe',pad.xbox):'Riidekapp · vali riided · Enter kinnita · Esc loobu'
   if(status==='none'){
-    w.prompt('E','Try again',claim)
-    return 'Your flat could not be opened · X leave'
+    w.prompt('E','Proovi uuesti',claim)
+    return 'Korterit ei saanud avada · X lahku'
   }
-  if(status==='loading')return 'Opening your flat · X leave'
+  if(status==='loading')return 'Korter avaneb · X lahku'
   if(visitor){
     const seat=layout.items.find(o=>['sofa','armchair'].includes(o.t)&&w.distance(o)<1.7)
     if(seat)w.prompt('E','Istu',()=>w.toast('Mõnus'))
@@ -422,7 +558,7 @@ export function tick(dt){
   // B871: the door's lock, from inside by the door.
   if(lockId&&w.distance(doorAt())<1.4){
     w.prompt('E',shut?'Ava uks lukust · külalised pääsevad sisse':'Lukusta uks',()=>door()?.setLock(lockId,!shut))
-    return (opts?opts.title:'Korter 62')+' · '+(shut?'🔒 uks on lukus · keegi teine sisse ei pääse':'🔓 uks on lahti · külalised pääsevad sisse')+' · X leave'
+    return (opts?opts.title:'Korter 62')+' · '+(shut?'🔒 uks on lukus · keegi teine sisse ei pääse':'🔓 uks on lahti · külalised pääsevad sisse')+' · X lahku'
   }
   const rest=layout.items.find(o=>['sofa','armchair','bed'].includes(o.t)&&w.distance(o)<1.7)
   // B858: the wardrobe opens the clothes panel; its centre is a metre from the front of it.
@@ -431,12 +567,13 @@ export function tick(dt){
   const cook=layout.items.find(o=>(o.t==='counter'||o.t==='stove')&&w.distance(o)<1.4)
   if(robeAt)w.prompt('E','Riidekapp',()=>robe.open(robeAt))
   else if(cook)w.prompt('E','Küpseta',()=>w.bake('kitchen'))
-  else if(rest)w.prompt('E',rest.t==='bed'?'Nap':'Sit down',()=>{w.stats.health=Math.min(100,w.stats.health+10);w.toast(rest.t==='bed'?'Rested':'Comfy')})
-  return (opts?opts.title:'Your flat')+(lockId?' · '+(shut?'🔒 lukus':'🔓 lahti'):'')+' · '+layout.items.length+' items · B design · X leave'
+  else if(rest)w.prompt('E',rest.t==='bed'?'Tee uinak':'Istu',()=>{w.stats.health=Math.min(100,w.stats.health+10);w.toast(rest.t==='bed'?'Puhanud':'Mõnus')})
+  return (opts?opts.title:'Sinu korter')+(lockId?' · '+(shut?'🔒 lukus':'🔓 lahti'):'')+' · '+layout.items.length+' eset · B sisusta · X lahku'
 }
-export const canDress=()=>!!w&&!design&&!robe.on
+export const canDress=()=>!!w&&!design&&!inside&&!robe.on
 export function exit(){
-  if(design){removeEventListener('keydown',designKey,true);design=false}
+  if(design||inside){listen(false);design=inside=false}
+  hand=offered=later=null
   robe.close(false)
   save();ui.remove();clearTimeout(timer);door()?.left()
   w=layout=shell=things=plate=ghost=ui=cam=stand=drag=robe=opts=lamp=lockId=null;rm=room;visitor=false

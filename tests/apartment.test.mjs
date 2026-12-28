@@ -5,7 +5,7 @@ import {once} from 'node:events'
 import {mkdtempSync,rmSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
-import {catalog,room,maxItems,fresh,snap,rotate,bounds,canPlace,overlaps,validLayout} from '../public/plugins/home/layout.js'
+import {catalog,room,limitOf,fresh,snap,rotate,bounds,canPlace,overlaps,validLayout} from '../public/plugins/home/layout.js'
 import {apartments,validKey,hashKey,flatId} from '../server/apartment.mjs'
 import WebSocket from '../server/ws/wrapper.mjs'
 import {inbox,serverPort} from './helpers/inbox.mjs'
@@ -15,7 +15,7 @@ test('snap puts edges on the half-metre grid and keeps items inside the walls',(
   assert.deepEqual(snap('bed',0,.1,.1),{t:'bed',r:0,x:.25,z:0})
   assert.deepEqual(snap('bed',1,.1,.1),{t:'bed',r:1,x:0,z:.25})
   assert.deepEqual(snap('sofa',0,99,-99),{t:'sofa',r:0,x:room.width/2-1,z:-room.depth/2+.5})
-  for(const t of Object.keys(catalog))for(const r of [0,1,2,3])for(const [x,z] of [[-9,-9],[9,-9],[.3,-1.1],[-2.2,.7]]){
+  for(const t of Object.keys(catalog).filter(t=>catalog[t].at==='floor'))for(const r of [0,1,2,3])for(const [x,z] of [[-9,-9],[9,-9],[.3,-1.1],[-2.2,.7]]){
     assert.ok(canPlace(snap(t,r,x,z),[]),t+r+x)
   }
 })
@@ -34,7 +34,7 @@ test('rotation turns a quarter at a time and swaps the footprint',()=>{
 test('placement rules: walls, grid, spawn clearance, overlaps and rugs',()=>{
   const sofa={t:'sofa',r:0,x:0,z:0}
   assert.ok(canPlace(sofa,[]))
-  assert.ok(!canPlace({...sofa,x:.25},[]),'off grid')
+  assert.ok(canPlace({...sofa,x:.1},[]),'B2068: between the grid lines too, with the finer step')
   assert.ok(!canPlace({...sofa,x:5.5},[]),'through the wall')
   assert.ok(!canPlace({...sofa,z:room.spawn.z},[]),'blocks the door')
   assert.ok(canPlace({t:'rug',r:0,x:0,z:room.spawn.z+.25},[]),'a rug may lie by the door')
@@ -53,9 +53,9 @@ test('layout validation cleans input and rejects anything unknown or out of rang
   bad({items:[{t:'sofa',x:NaN,z:0}]});bad({items:[{t:'sofa',x:'0',z:0}]});bad({items:[{t:'sofa',x:1e9,z:0}]})
   bad({items:[{t:'sofa',x:0,z:0},{t:'sofa',x:.5,z:0}]})
   assert.equal(validLayout(null),null)
-  const many=[]
-  for(let x=-5.75;x<6&&many.length<=maxItems;x+=.5)for(let z=-4.75;z<0&&many.length<=maxItems;z+=.5)many.push({t:'chair',x,z})
-  assert.ok(validLayout({...fresh(),items:many.slice(0,maxItems)}))
+  const many=[],most=limitOf()
+  for(let x=-5.75;x<6&&many.length<=most;x+=.5)for(let z=-4.75;z<2&&many.length<=most;z+=.5)many.push({t:'chair',x,z})
+  assert.ok(validLayout({...fresh(),items:many.slice(0,most)}))
   bad({items:many})
 })
 test('keys are hashed, flats are bought once and saved layouts survive reopening',()=>{
@@ -111,8 +111,8 @@ test('server keeps a flat across a restart and only for the same key',{timeout:2
   await s.stop()
 })
 test('B859: at least five new tables with distinct names and footprints save and reload',()=>{
-  const tables=Object.entries(catalog).filter(([,c])=>c.kind==='table')
-  assert.ok(tables.length>=6&&catalog.table.kind==='table','the old table stays')
+  const tables=Object.entries(catalog).filter(([,c])=>c.kind==='laud'&&c.at==='floor')
+  assert.ok(tables.length>=6&&catalog.table.kind==='laud','the old table stays')
   assert.equal(new Set(tables.map(([,c])=>c.name)).size,tables.length)
   assert.ok(new Set(tables.map(([,c])=>c.w+'x'+c.d+'x'+c.h)).size>=5,'different shapes')
   for(const [,c] of tables)assert.ok(Number.isInteger(c.w*2)&&Number.isInteger(c.d*2)&&c.h>.2&&c.h<1&&!c.flat)

@@ -47,6 +47,8 @@ releaseMouse();d.win.open()
 | `windowFrame({title,tabs,tab,draw,onTab,onShut,small,id})` | the window with its ×, tabs, scrolling and keys; `small` for a question or a short list. `d.win`: `open`, `shut`, `go(tab)`, `draw` again, `body` |
 | `choice(name,items,value,pick)` | one of a few, `[[value,text],…]` |
 | `toggle(name,on,pick)`, `slider(name,value,pick,{min,max,step,unit})` | on or off; a number |
+| `colour(name,value,pick)` | a colour of one's own |
+| `search(words,value,type)`, `words(items,value,pick)`, `tiles(list)` | a list too long for lines: a search, its kinds as one row of words, pictures with names |
 | `entry(name,value,fn)`, `fact(name,value)` | a line that opens or does something; one that only tells |
 | `heading`, `note`, `actions(…)`, `action(text,fn,kind)` | between and under the lines; `kind` is `'go'` (one a window), `''` or `'bad'` |
 

@@ -65,6 +65,8 @@ function receive(m){
     visiting=null;here=null
     if(w.game)exit()
   }
+  // B2068: the owner has moved something: the room is as it is now, for a visitor and for the owner's other pages.
+  if(m.furniture&&w.game&&here){const g=w.game.current?w.game.current():w.game;g?.furnished?.(m.furniture)}
   if(m.guest)toast((m.guest.name||'Keegi')+' tuli sulle külla')
   if(m.error)toast(m.error)
 }

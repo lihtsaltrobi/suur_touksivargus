@@ -3,7 +3,8 @@ import {along} from '../../venues.js'
 import {front,build} from './office.js'
 import {hall,seats,ask} from './office-rules.js'
 import * as home from '../home/index.js'
-import {agency,listings,byId,roomOf,readLayout,layoutKey,validHomeLayout,starter} from './rules.js'
+import {readLayout as readHome,wire} from '../home/layout.js'
+import {agency,listings,byId,roomOf,readLayout,layoutKey,starter} from './rules.js'
 // B912: Maakler Mõnus on Kaarli puiestee (B2064: on the ground floor of the corner house). One room id serves two places: the agency office (the
 // marker's E), where the desk opens the listings, and a bought home, which estate.js picks with
 // pick(id) at the home's own door before entering. A home reuses the Korter 62 room (plugins/home)
@@ -38,7 +39,7 @@ export function enter(world){
   if(next?.guest){
     const g=next,l=byId[g.id];next=null;mode='home'
     home.enter(w,{guest:true,id:l.id,room:roomOf(l),sky:l.sky,title:(g.show?'':(g.host||'')+' kodu · ')+l.title+' · '+l.street,
-      load:()=>validHomeLayout(g.layout,l.id)||starter(l)})
+      load:()=>readHome(g.layout,roomOf(l))||starter(l)})
     if(g.show)tour=w.showGuide?.(w,l,g.show)||null
     return
   }
@@ -48,10 +49,13 @@ export function enter(world){
   // B1559: a listed home's furniture is on the server (estate.js keeps the copy); a self-built house (B926) keeps its own here.
   const own=byId[l.id]===l&&w.estateHome,store=key=>{try{return localStorage.getItem(key)}catch{return null}}
   home.enter(w,{id:own?l.id:null,room:roomOf(l),title:l.title+' · '+l.street+(l.floor>1?' · '+l.floor+'. korrus':''),sky:l.sky,
-    load:()=>own?own.load(l.id):readLayout(store(layoutKey(w.p.name,l.id)),l),
+    load:()=>own?own.load(l.id):readLayout(store(layoutKey(w.p.name,l.id)),l,store(layoutKey(w.p.name,l.id)+':more')),
     save:layout=>{
       if(own)return own.save(l.id,layout)
-      try{localStorage.setItem(layoutKey(w.p.name,l.id),JSON.stringify(layout))}catch{w.toast('Mööbel jääb alles selle mängukorra lõpuni')}
+      try{
+        const {more,...base}=wire(layout),k=layoutKey(w.p.name,l.id)
+        localStorage.setItem(k,JSON.stringify(base));localStorage.setItem(k+':more',JSON.stringify(more))
+      }catch{w.toast('Mööbel jääb alles selle mängukorra lõpuni')}
     }})
 }
 export function tick(dt){

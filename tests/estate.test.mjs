@@ -230,7 +230,7 @@ test('B1559: the estate message: view, buy at the agency, save inside',()=>{
   money.open('uid-a','tab-aaaaaaaa',now);money.open('uid-b','tab-bbbbbbbb',now)
   const peers=new Map([[me,{id:1,uid:'uid-a'}],[other,{id:3,uid:'uid-a'}],[stranger,{id:2,uid:'uid-b'}]])
   const w={homes,money,peers,send:(s,m)=>sent.push([s,m])}
-  const p={uid:'uid-a',room:'city'}
+  const p=peers.get(me);p.room='city'
   handler.estate({estate:{view:true}},{s:me,p,now,c:{},w})
   assert.deepEqual(sent.pop(),[me,{estate:{owned:[],layouts:{},adopted:undefined}}])
   handler.estate({estate:{buy:'valga'}},{s:me,p,now,c:{},w})
@@ -249,6 +249,8 @@ test('B1559: the estate message: view, buy at the agency, save inside',()=>{
   handler.estate({estate:{buy:'maleva'}},{s:me,p,now,c,w});assert.equal(sent.length,0)
   handler.estate({estate:{save:{id:'valga',layout:starter(byId.valga)}}},{s:me,p,now:now+1000,c:{},w})
   assert.deepEqual(sent.pop(),[me,{estate:{op:'save',id:'valga',error:undefined}}])
+  // B2068: the owner's other page gets the new furniture, the stranger nothing.
+  assert.deepEqual(sent.splice(0),[[other,{door:{furniture:{id:'valga',layout:starter(byId.valga)}}}]])
   handler.estate({estate:{save:{id:'maleva',layout:starter(byId.maleva)}}},{s:me,p,now:now+2000,c:{},w})
   assert.match(sent.pop()[1].estate.error,/pole sinu/)
   for(const bad of [null,1,'x',{},{buy:5},{buy:'x'.repeat(99)},{save:'x'},{save:{id:5}}])handler.estate({estate:bad},{s:me,p,now:now+9e3,c:{},w})

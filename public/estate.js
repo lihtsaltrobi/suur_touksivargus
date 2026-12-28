@@ -5,7 +5,8 @@
 import {group,box,orb,sign,batch,dispose,ink} from './art.js'
 import {local,inside} from './city.js'
 import {frontageFor} from './places.js'
-import {listings,byId,buy,reviveOwned,ownedKey,layoutKey,starterHome,agency,starter,validHomeLayout} from './plugins/maakler/rules.js'
+import {listings,byId,buy,reviveOwned,ownedKey,layoutKey,starterHome,agency,starter,roomOf,validHomeLayout} from './plugins/maakler/rules.js'
+import {readLayout as readHome,wire} from './plugins/home/layout.js'
 import {enter} from './rooms.js'
 import {toast,mapMarks} from './hud.js'
 import {ping} from './sound.js'
@@ -13,7 +14,7 @@ import {onSetup,onUi,onPrompt,ask,testApi,p,w,net,stats,town,outside,plugins,pho
 import {releaseMouse} from './input.js'
 import {funds} from './pay-rules.js'
 import {portal} from './portal.js'
-import {locked,hostsOf,visit} from './homelock.js'
+import {locked,hostsOf,visit,doorHears} from './homelock.js'
 import {booking,state,when,comeIn,atDoor,agree,callOff,touring,onShowing,besideBroker} from './showing.js' // B2071
 import {priceOf,dealOf,onDeals} from './broker-talk.js' // B2072
 
@@ -128,9 +129,11 @@ export function goHome(id){
 }
 // The home's furniture for the room (plugins/maakler/index.js): the server's copy, kept here after each save.
 const home={
-  load:id=>validHomeLayout(layouts[id],id)||starter(byId[id]),
-  save(id,layout){layouts[id]=layout;if(net?.online)net.send({estate:{save:{id,layout}}});else toast('Mööbel jääb alles selle mängukorra lõpuni')}
+  load:id=>readHome(layouts[id],roomOf(byId[id]))||starter(byId[id]),
+  save(id,layout){layout=layouts[id]=wire(layout);if(net?.online)net.send({estate:{save:{id,layout}}});else toast('Mööbel jääb alles selle mängukorra lõpuni')}
 }
+// B2068: furnished on another page of this player: the next visit home starts from that.
+doorHears.push(({furniture:f})=>{if(f&&owned.includes(f.id))layouts[f.id]=f.layout})
 onSetup(()=>{w.estate=open;w.estateHome=home;w.estateBuy=purchase;w.estateGo=goHome;w.estateOwned=id=>owned.includes(id);w.showTour=touring;w.estateLook=id=>{open();pages.look(id)};net.onEstate=receive;pages.phone(phoneApp)})
 onUi(60,()=>{load();doorsNear();const b=booking();atDoor(b?doors.get(b.id):null,b?.id)})
 // After the stairwell (145), before the plugin markers (160).

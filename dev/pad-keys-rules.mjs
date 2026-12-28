@@ -64,7 +64,7 @@ export const where={
   'tank.js':'drive','taxi-phone.js':{Enter:'write',KeyK:'seat'},'trainride.js':'seat','trip.js':'write','umbrella.js':{'*':'window',Slash:'foot drive'},'window-ui.js':'window',
   'uphill.js':walk,'vabaohu.js':walk,'vilks.js':'phone','voicechat-rules.js':any+' ski boat plane heli jet drone rooms',
   'weapons-play.js':{'*':'foot',KeyR:'foot drive',Digit6:'foot drone',KeyX:'drone',KeyQ:'foot drone',Space:'drone'},'work.js':walk,
-  'plugins/home/index.js':{'*':'design',KeyB:'r:home design',...Object.fromEntries(['KeyX','KeyH','KeyM','KeyV','KeyC'].map(c=>[c,'-left to the room']))},'plugins/home/wardrobe.js':'robe'
+  'plugins/home/index.js':{'*':'design furnish',KeyB:'r:home design furnish',KeyQ:'design',KeyE:'design',Enter:'design',ShiftRight:'design furnish',...Object.fromEntries(['KeyX','KeyH','KeyM','KeyV','KeyC'].map(c=>[c,'-left to the room']))},'plugins/home/wardrobe.js':'robe'
 }
 // A mini-game's own file: its room.
 const roomOf=file=>{const m=/^plugins\/([a-z]+)\//.exec(file);return m?'r:'+m[1]:null}
@@ -86,7 +86,7 @@ export function reach(state){
   if(layers[state]){
     for(const [i,c] of Object.entries(layers[state]))add(c===''?'Enter':c,names[i])
     if(state==='retro'){steer('pulgad');add('Enter','fookus ja A')}
-    if(state==='robe'||state==='design')add('Backspace','X') // the same as Delete
+    if(state==='robe'||state==='design'||state==='furnish')add('Backspace','X') // the same as Delete
     if(state==='lockpick')add('Enter','A') // the same as Space
     return got
   }
@@ -166,7 +166,7 @@ export const quiet={
   'join-booth.js':['Klõpsa tegelasel'],'big-map.js':['nooled liigutavad'],'stroll.js':['CapsLock'],'plugins/garaaz/index.js':['GARAAŽ · U'],'plugins/race/index.js':[' · P']
 }
 // Lines that a layer says itself, through forLayer.
-const told=[[/^Design · /,'design'],[/^Riidekapp · vali/,'robe'],[/^Space(?:, E)? või /,'lockpick']]
+const told=[[/^Ülalt · |^Käes: .*klõpsa|klõpsa kohale/,'design'],[/^Sisustad · | · E pane siia/,'furnish'],[/^Riidekapp · vali/,'robe'],[/^Space(?:, E)? või /,'lockpick']]
 export function saidIn(file){
   const r=roomOf(file);if(r)return r
   const w=where[file];return typeof w==='string'?w.split(' ')[0]:w?.['*']?.split(' ')[0]||'foot'

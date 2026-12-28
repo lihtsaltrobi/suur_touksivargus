@@ -29,11 +29,13 @@ export const layers={
   lockpick:{[B.cross]:'Space',[B.square]:'KeyE',[B.circle]:'Escape'},
   robe:{[B.circle]:'Escape',[B.options]:'Enter'},
   retro:{[B.r2]:'Space',[B.cross]:'Space',[L]:'Digit1',[R]:'Digit2',[B.circle]:'Escape'},
-  design:{[B.cross]:'',[B.circle]:'Escape',[B.square]:'Delete',[Y]:'KeyR',[L]:'KeyQ',[R]:'KeyE',[B.left]:'KeyZ',[B.options]:'KeyB'},
+  design:{[B.cross]:'',[B.circle]:'Escape',[B.square]:'Delete',[Y]:'KeyR',[L]:'ShiftLeft',[R]:'KeyE',[B.right]:'KeyQ',[B.left]:'KeyZ',[B.up]:'KeyF',[B.down]:'KeyT',[B.options]:'KeyB'},
+  // B2068: furnishing on foot: the sticks walk and look as always. LB held is the finer step.
+  furnish:{[B.cross]:'KeyE',[B.circle]:'Escape',[B.square]:'Delete',[Y]:'KeyR',[L]:'ShiftLeft',[R]:'KeyF',[B.left]:'KeyZ',[B.down]:'KeyT',[B.options]:'KeyB'},
   veil:{[B.cross]:'',[B.circle]:'Escape'}
 }
 export const layerMark=(name,key,xbox)=>{const code=codeOf(key),i=Object.keys(layers[name]).find(i=>layers[name][i]===(key&&code));return i==null?null:mark(+i,xbox)}
-const codeOf=key=>/^\d$/.test(key)?'Digit'+key:/^[A-Z]$/.test(key)?'Key'+key:key==='Esc'?'Escape':key==='Del'?'Delete':key
+const codeOf=key=>/^\d$/.test(key)?'Digit'+key:/^[A-Z]$/.test(key)?'Key'+key:key==='Esc'?'Escape':key==='Del'?'Delete':key==='Shift'?'ShiftLeft':key
 
 // The mark of the button that holds a key in this room, or null: 'F' is Y, '3' is the D-pad's ▲.
 export function roomMark(room,key,xbox){
@@ -53,7 +55,7 @@ export function forPad(text,room,xbox){
 }
 // The drawing board's and the wardrobe's own line, by their layer.
 // The mark in front keeps the room's own rules (forPad) off it.
-export const forLayer=(text,name,xbox)=>'🎮 '+text.replace('click the floor to place · drag to move',layerMark(name,'',xbox)+' on the floor places, held it moves').replace(/(?<![\p{L}\d])(Enter|Esc|Del|Space|Q\/E|[A-Z])(?= \p{Ll}|,)/gu,(s,k)=>k==='Q/E'?layerMark(name,'Q',xbox)+'/'+layerMark(name,'E',xbox):layerMark(name,k,xbox)||s)
+export const forLayer=(text,name,xbox)=>'🎮 '+text.replace('klõpsa eset ja lohista',layerMark(name,'',xbox)+' hoides liigub ese').replace('klõpsa kohale',layerMark(name,'',xbox)+' paneb paika').replace(/(?<![\p{L}\d])(Enter|Esc|Del|Space|Shift|Q\/E|[A-Z])(?= \p{Ll}|,| 10)/gu,(s,k)=>k==='Q/E'?layerMark(name,'Q',xbox)+'/'+layerMark(name,'E',xbox):layerMark(name,k,xbox)||s)
 
 // What has no button of its own: the wheel (LB held, pad-wheel.js) and ☰ → Tegevused. s: {mode, foot, ride, room (in a
 // mini-game), fists, drone, umbrella ('open', 'shut' or null), courier (what J does now), cruise, talking, listed (codes

@@ -7,6 +7,7 @@
 //   {door:{visit:peerId}}           a visitor at that home's door, in the city, asks into the owner's home: only while
 //                                   the owner is inside and the door is open. The answer brings the owner's furniture
 //                                   to look at; the visitor can save nothing and take nothing.
+//   {door:{furniture:{id, layout}}} from the server: the owner has changed the home one is in.
 //   {door:{pick:{id}}}              starts a lock pick at an NPC flat's door (public/burglary-rules.js), never a
 //                                   player's home; {door:{picked:{id, ok}}} ends it: the server picks the loot and pays
 //                                   it (money.earn 'burglary'), or the alarm goes off (a seen burglary, wanted.mjs).
@@ -17,6 +18,7 @@
 import {createHash} from 'node:crypto'
 import {tell} from './money.mjs'
 import {crewDeed} from './crew.mjs'
+import {posted} from '../../public/plugins/home/layout.js'
 import {homeRooms,korter,validHome,nearDoor} from '../../public/homelock-rules.js'
 import {flatOf,reach,slack,cooldown,failCooldown,game,lootOf,findOf,restText} from '../../public/burglary-rules.js'
 
@@ -48,6 +50,16 @@ export function leave(w,p){
 export function moved(w,p,room,now){
   const h=inside.get(p)
   if(h&&!homeRooms.includes(room)&&!(h.until>now))leave(w,p)
+}
+// B2068: p has changed the furniture of its home id: everybody else who is in it gets the new one, and so do p's other pages.
+// Only the one who owns the home comes here (the stores ask), and a visitor's page can save nothing into it.
+export function homeChanged(w,p,id,layout){
+  const tag=tagOf(p.uid,id,p.flat)
+  for(const [t,q] of w.peers){
+    if(q===p)continue
+    const h=inside.get(q)
+    if(h?.tag===tag&&!h.show||id!==korter&&q.uid===p.uid)w.send(t,{door:{furniture:{id,layout}}})
+  }
 }
 // The broker lets p into a home for sale until `ends` (showing.mjs).
 export function show(w,p,id,tag,now,ends){
@@ -99,7 +111,7 @@ export const doorField={
       if(host.uid===p.uid)return no('See on sinu enda kodu')
       if(p.room!=='city'||p.ride||!nearDoor(h.id,p.x,p.z))return no('Mine selle kodu ukse juurde')
       if(!h.show&&locks.locked(host.uid,h.id))return no('Uks on lukus')
-      const layout=h.show?null:h.id===korter?w.flats?.get(h.owner):w.homes?.view(host.uid).layouts[h.id]
+      const layout=h.show?null:h.id===korter?posted(w.flats?.get(h.owner)):w.homes?.view(host.uid).layouts[h.id]
       leave(w,p)
       inside.set(p,{id:h.id,tag:h.tag,guestOf:host.uid,until:now+5000})
       p.home=h.tag

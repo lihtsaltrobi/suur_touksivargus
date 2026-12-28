@@ -61,7 +61,40 @@ export function entry(name,value,fn,o={}){
 // A line that only tells.
 export function fact(name,value,help=''){const e=el('div','win-row still',el('span','win-name',name),el('b','win-said',value));e.dataset.help=help;return e}
 
+// A colour of one's own (B2068): the line opens the computer's or the phone's own choice of colours.
+export function colour(name,value,pick,o={}){
+  const i=el('input','win-colour');i.type='color';i.value=value
+  i.oninput=()=>pick(i.value,false);i.onchange=()=>pick(i.value,true)
+  const e=line(name,i,el('div','win-val',i),o);e.set=v=>{i.value=v};Object.defineProperty(e,'value',{get:()=>i.value})
+  return e
+}
+
 // ---- Between and under the lines.
+// B2068: a list too long for lines: a search, the kinds as one row of words, and what is found as pictures with their names.
+export function search(words,value,type){
+  const i=el('input','win-search');Object.assign(i,{type:'search',placeholder:words,value,autocomplete:'off',enterKeyHint:'search'});i.setAttribute('aria-label',words)
+  i.oninput=()=>type(i.value)
+  // The arrow down leaves the field for what was found; Esc empties it first.
+  i.addEventListener('keydown',e=>{
+    if(e.code==='ArrowDown'||e.code==='Enter'){const b=i.closest('.win-body')?.querySelector('.win-tile');if(b){b.focus();e.preventDefault();e.stopPropagation()}}
+    else if(e.code==='Escape'&&i.value){i.value='';type('');e.preventDefault();e.stopPropagation()}
+  })
+  return i
+}
+export function words(items,value,pick){
+  const row=el('div','win-words')
+  row.append(...items.map(([v,text])=>{const b=button('',()=>{for(const c of row.children)c.setAttribute('aria-pressed',String(c===b));pick(v)},text);b.setAttribute('aria-pressed',String(v===value));return b}))
+  return row
+}
+// list: [{name, image, note, fn}…]
+export function tiles(list){
+  const grid=el('div','win-tiles')
+  grid.append(...list.map(({name,image,note:said,fn})=>{
+    const i=el('img','');Object.assign(i,{src:image,alt:'',width:96,height:96,loading:'lazy',decoding:'async'})
+    return button('win-tile',fn,i,el('span','',name),said?el('small','',said):'')
+  }))
+  return grid
+}
 export const heading=text=>el('h3','win-h',text)
 export const note=text=>el('p','win-note',whole(text))
 // kind: 'go' (the one main button of a window), '' and 'bad' (takes something away).
@@ -91,7 +124,8 @@ export function windowFrame({title,tabs=[],tab=tabs[0]?.[0],draw,onTab,onShut,sm
     },
     go(k){if(k===win.at||!tabs.some(t=>t[0]===k))return;win.at=k;win.draw();body.scrollTop=0;onTab?.(k);if(d.open)win.first()},
     tab(by){if(tabs.length<2)return false;win.go(tabs[next(tabs.findIndex(t=>t[0]===win.at),by,tabs.length)][0]);return true},
-    first(){(rows()[0]||body.querySelector('button,input,select,a[href]')||close).focus({preventScroll:true})},
+    // A finger or a controller starts at the first picture: in a search the phone would put up its keys.
+    first(){(rows()[0]||document.body.matches('.touch,.padmenu')&&body.querySelector('.win-tile')||body.querySelector('button,input,select,a[href]')||close).focus({preventScroll:true})},
     // One line up or down, round at the ends; false when the focus is on something else, or leaves the lines for it.
     row(by){
       const list=rows(),i=list.indexOf(document.activeElement);if(i<0)return false
@@ -111,9 +145,11 @@ export function windowFrame({title,tabs=[],tab=tabs[0]?.[0],draw,onTab,onShut,sm
     const way={ArrowUp:-1,ArrowDown:1}[e.code],side={ArrowLeft:-1,ArrowRight:1}[e.code],page={KeyQ:-1,KeyE:1}[e.code]
     let done=false
     if(way)done=win.row(way)
-    if((way&&!done||side&&a?.matches('.win-btn'))&&body.contains(a)){ // buttons under the lines, and between them
+    if((way&&!done||side&&a?.matches('.win-btn,.win-tile,.win-words button'))&&body.contains(a)){ // buttons under the lines, and between them
       const all=[...body.querySelectorAll('button,input,select,textarea,a[href],summary')].filter(e=>!e.disabled&&e.getClientRects().length)
-      const to=all[next(all.indexOf(a),way||side,all.length)];to?.focus();done=!!to
+      // Among pictures up and down go by rows.
+      const row=way&&a.matches('.win-tile')?[...a.parentNode.children].filter(q=>q.offsetTop===a.parentNode.firstChild.offsetTop).length:1,i=all.indexOf(a)
+      const to=row>1?all[i+way*row]||(way>0?all.at(-1):all[i-1]):all[next(i,way||side,all.length)];to?.focus();done=!!to
     }
     if(!done){
       if(side&&a?.getAttribute('role')==='tab')done=win.tab(side)

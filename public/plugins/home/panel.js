@@ -1,82 +1,78 @@
-import {catalog,floors} from './layout.js'
+import {catalog,floors,limitOf} from './layout.js'
+import {find,kinds,picture} from './items.js'
+import {windowFrame,choice,colour,entry,note,search,words,tiles,action,actions} from '../../window-ui.js'
 
-// The design view's catalogue and tools. The transparent pad under them takes
-// clicks, drags and taps on the floor plan instead of the game canvas.
+// The page's part of furnishing (B2068): the window with the catalogue, the colours and what is set aside; the row of buttons for
+// a finger and for the view from above; the point in the middle one aims with. The pad under them takes the pointer in that view.
 const CSS=`
+#apt{--ink:#172233;--gold:#ffca28;--line:#43506a}
 #apt .pad{position:fixed;inset:0;z-index:0;touch-action:none;cursor:crosshair;display:none}
-#apt .cat,#apt .tools{position:fixed;z-index:2;background:#152032ed;border-radius:18px;padding:10px;box-shadow:0 3px 9px #10253632;display:none;font-size:13px}
-#apt .cat{left:var(--pad);top:clamp(160px,21vh,180px);grid-template-columns:1fr 1fr;gap:5px;width:min(250px,38vw);max-height:calc(100dvh - 200px - var(--pad));overflow:auto}
-#apt .tools{right:var(--pad);top:clamp(160px,23vh,210px);width:min(236px,40vw);flex-direction:column;gap:8px;max-height:calc(100dvh - 300px);overflow:auto}
-#apt h3{grid-column:1/-1;margin:2px 4px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#9fb3c8}
-#apt button{background:#ffffff14;border-radius:10px;padding:7px 9px;text-align:left}
-#apt button svg{display:block;margin-bottom:3px;opacity:.85}
-#apt button.on{background:var(--gold);color:var(--ink)}
-#apt .row{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
-#apt .row button{flex:1 1 40%}
-#apt .sw{flex:0 0 22px!important;width:22px;height:22px;padding:0;border-radius:50%;box-shadow:inset 0 0 0 2px #ffffff55}
-#apt input[type=color]{width:30px;height:24px;border:0;padding:0;background:none;cursor:pointer}
-#apt .open{position:fixed;z-index:1;right:var(--pad);top:clamp(160px,23vh,210px);background:#152032ed;border-radius:22px;padding:8px 15px;display:none}
+#apt .bar{position:fixed;z-index:2;left:0;right:0;top:136px;display:none;flex-wrap:wrap;justify-content:center;gap:4px;padding:0 var(--pad);pointer-events:none}
+#apt button{pointer-events:auto;min-height:44px;margin:0;padding:4px 14px;border:0;border-radius:0;background:var(--ink);color:#fff;font:800 16px/1.2 'DM Phone',DM,Arial;touch-action:manipulation}
+#apt button:hover{background:var(--line)}
+#apt button.go{background:var(--gold);color:var(--ink)}
+#apt button[aria-pressed=true]{background:#fff;color:var(--ink)}
+#apt kbd{margin-right:8px;padding:0;border:0;border-radius:0;background:none;box-shadow:none;color:var(--gold);font:inherit}
+#apt button:is(.go,[aria-pressed=true]) kbd{color:var(--ink)}
+#apt .open{position:fixed;z-index:1;right:var(--pad);top:clamp(160px,23vh,210px);display:none}
 #apt.ready .open{display:block}
-.apt-on #apt .pad,.apt-on #apt .tools{display:flex}.apt-on #apt .cat{display:grid}
-.apt-on #apt .open,.apt-on #mapButton,.apt-on #prompt,.apt-on #cross{display:none!important}
+#apt.pads .bar{display:none!important}
+#apt .dot{position:fixed;left:50%;top:50%;width:10px;height:10px;margin:-5px;background:#fff;outline:2px solid var(--ink);transform:rotate(45deg);pointer-events:none;display:none}
+.apt-on #apt .pad{display:block}
+.apt-in #apt .dot{display:block}
+.apt-in.touch #apt .bar,.apt-on #apt .bar{display:flex}
+.touch #apt kbd{display:none}
+.apt-on #apt .above,.apt-in #apt .within{display:none}
+body:is(.apt-on,.apt-in) #apt .open,.apt-on #mapButton,.apt-on #prompt,.apt-on #cross{display:none!important}
+/* On a phone the buttons have the place of the map and the two round ones, which come back with Valmis. */
+.touch:is(.apt-in,.apt-on) :is(#mapButton,#menuButton,#chatButton,#unread){display:none!important}
+.touch #apt .bar{top:70px}
+@media(max-width:760px){#apt .bar{top:70px;padding:0 6px}#apt .open{top:104px}#apt button{padding:4px 10px;font-size:15px}}
 `
-// B859: side-view silhouettes so each table is recognisable in the picker before it is placed.
-const icons={
-  table:'<path d="M3 6h22v2H3zM5 8h2v9H5zM21 8h2v9h-2z"/>',
-  cafe:'<path d="M5 5h18v2H5zM13 7h2v9h-2zM8 16h12v2H8z"/>',
-  dining:'<path d="M1 6h26v3H1zM3 9h3v9H3zM22 9h3v9h-3zM5 9h18v1H5z"/>',
-  glass:'<path d="M2 8h24v2H2z" opacity=.45/><path d="M3 10h2v8H3zM23 10h2v8h-2zM5 15h18v1H5z"/>',
-  low:'<path d="M3 11h22v2H3zM5 13h3v5H5zM20 13h3v5h-3z"/><path d="M1 16h4v2H1zM23 16h4v2h-4z" opacity=.6/>',
-  trestle:'<path d="M1 4h26v2H1zM5 6l2 0-3 12h-2zM7 6h2l3 12h-2zM19 6h2l-3 12h-2zM21 6h2l3 12h-2z"/>',
-  side:'<path d="M9 8h10v2H9zM13 10h2l-4 8h-2zM13 10h2l4 8h-2z"/>'
-}
-const icon=t=>icons[t]?'<svg viewBox="0 0 28 18" width=28 height=18 fill=currentColor aria-hidden=true>'+icons[t]+'</svg>':''
-const pick=([t,c])=>'<button data-t='+t+'>'+icon(t)+c.name+'</button>'
-const walls=['#e9dcc6','#f6f3ec','#c9dfe8','#d6e6cc','#f2c4b4','#3d4a5c']
-const tints=['#b98457','#7f5236','#dcc7a3','#a3abb0','#5f6f86','#b5524a']
+const wallColours=[['#e9dcc6','Kreem'],['#f6f3ec','Valge'],['#c9dfe8','Helesinine'],['#d6e6cc','Heleroheline'],['#f2c4b4','Virsik'],['#3d4a5c','Öösinine']]
+const floorColours=[['#b98457','Mesi'],['#7f5236','Tume puit'],['#dcc7a3','Liiv'],['#a3abb0','Hall'],['#5f6f86','Sinihall'],['#b5524a','Telliskivi']]
+const withOwn=(list,now)=>list.some(c=>c[0]===now)?list:[...list,[now,'Oma värv']]
+// on: what the room does (index.js). on.layout() is the furniture as it stands.
 export function panel(on){
   const style=document.createElement('style'),root=document.createElement('div')
-  style.textContent=CSS;root.id='apt'
-  const swatches=(list,kind)=>list.map(c=>'<button class=sw data-'+kind+'="'+c+'" style="background:'+c+'" aria-label="'+c+'"></button>').join('')
-  root.innerHTML='<button class=open><kbd>B</kbd> Design flat</button><div class=pad></div>'+
-    '<nav class=cat><h3>Furniture</h3>'+Object.entries(catalog).filter(([,c])=>c.kind!=='table').map(pick).join('')+
-    '<h3>Tables</h3>'+Object.entries(catalog).filter(([,c])=>c.kind==='table').map(pick).join('')+'</nav>'+
-    '<div class=tools><h3>Tools</h3><div class=row>'+
-    '<button data-do=rotate><kbd>R</kbd>Rotate</button><button data-do=remove><kbd>Del</kbd>Delete</button>'+
-    '<button data-do=undo><kbd>Z</kbd>Undo</button><button data-do=turn><kbd>Q</kbd>Turn view</button></div>'+
-    '<h3>Walls</h3><div class=row>'+swatches(walls,'wall')+'<input type=color name=wall aria-label="Wall colour"></div>'+
-    '<h3>Floor</h3><div class=row>'+Object.entries(floors).map(([k,n])=>'<button data-floor='+k+'>'+n+'</button>').join('')+'</div>'+
-    '<div class=row>'+swatches(tints,'tint')+'<input type=color name=tint aria-label="Floor colour"></div>'+
-    '<button data-do=done class=on><kbd>B</kbd>Done · walk around</button></div>'
+  style.textContent=CSS;root.id='apt';root.lang='et'
+  const b=(act,key,text,cls='')=>'<button type=button data-do='+act+(cls?' class="'+cls+'"':'')+'>'+(key?'<kbd>'+key+'</kbd>':'')+text+'</button>'
+  root.innerHTML=b('open','B','Sisusta','open')+'<div class=pad></div><div class=dot></div><div class=bar>'+b('list','F','Kataloog')+b('rotate','R','Pööra')+
+    b('fine','','10 cm')+b('undo','Z','Võta tagasi')+b('remove','Del','Ära')+b('turn','Q','Keera','within')+b('swap','T','Vaade ülalt','above')+b('swap','T','Toa seest','within')+b('done','B','Valmis','go')+'</div>'
   document.body.append(style,root)
-  const $=s=>root.querySelector(s)
-  root.onclick=e=>{
-    const b=e.target.closest('button')
-    if(!b)return
-    if(b.classList.contains('open'))on.design()
-    else if(b.dataset.t)on.pick(b.dataset.t)
-    else if(b.dataset.do)on[b.dataset.do]()
-    else if(b.dataset.floor)on.floor(b.dataset.floor)
-    else if(b.dataset.wall)on.colour('wall',b.dataset.wall,true)
-    else if(b.dataset.tint)on.colour('tint',b.dataset.tint,true)
-    b.blur()
+  const $=s=>root.querySelector(s),fine=$('[data-do=fine]')
+  root.onclick=e=>{const q=e.target.closest('button');if(!q)return;on[q.dataset.do]();q.blur()}
+
+  // ---- The window. The kind chosen stays till the room is left, the search begins anew.
+  let kind='',typed='',grid=null
+  const full=()=>on.layout().items.length+'/'+limitOf(on.room())
+  const found=()=>find(kind,typed).map(t=>({name:catalog[t].name,image:picture(t),fn:()=>{d.win.shut();on.take(t)}}))
+  const list=()=>{const l=found();return l.length?tiles(l):note('Sellist eset ei ole. Proovi teist sõna või liiki.')}
+  const again=()=>{const n=list();grid.replaceWith(n);grid=n}
+  const hue=(name,which,colours)=>{
+    const now=on.layout()[which],own=colour('Oma '+name.toLowerCase(),now,(c,last)=>{on.colour(which,c,last);if(last)d.win.draw()})
+    return [choice(name,withOwn(colours,now),now,c=>on.colour(which,c,true)),own]
   }
-  for(const name of ['wall','tint']){
-    const input=$('input[name='+name+']')
-    input.oninput=()=>on.colour(name,input.value,false)
-    input.onchange=()=>on.colour(name,input.value,true)
-  }
-  let shown=''
-  return {pad:$('.pad'),
+  const d=windowFrame({title:'Sisusta',id:'aptList',tabs:[['asjad','Esemed'],['toad','Seinad ja põrand'],['korval','Kõrvale pandud']],
+    draw(tab){
+      if(tab==='asjad'){
+        grid=list()
+        return [search('Otsi eset',typed,v=>{typed=v;again()}),words([['','Kõik'],...Object.entries(kinds)],kind,k=>{kind=k;again()}),grid,note('Kodus on '+full()+' eset.')]
+      }
+      if(tab==='toad')return [...hue('Seinte värv','wall',wallColours),choice('Põrand',Object.entries(floors),on.layout().floor,on.floor),...hue('Põranda värv','tint',floorColours)]
+      const aside=on.layout().aside||[]
+      if(!aside.length)return [note('Siin ei ole midagi. Kui mõni ese enam tuppa ei mahu, hoitakse seda siin, kuni sa ta uuesti paika paned.')]
+      return [note('Need esemed ei mahtunud oma kohale. Võta ese kätte ja pane uuesti paika.'),
+        ...aside.map((o,i)=>catalog[o.t]?entry(catalog[o.t].name,'Võta kätte',()=>{d.win.shut();on.again(i)}):entry('Tundmatu ese','Hoiul',()=>{},{off:'See ese on mängu uuemast versioonist'})),
+        actions(action('Viska kõik ära',()=>{on.clear();d.win.draw()},'bad'))]
+    },onShut:()=>on.shut()})
+  let shown=-1
+  return {pad:$('.pad'),get open(){return d.open},
+    list(tab){typed='';if(tab)d.win.at=tab;d.win.open()},
+    draw(){if(d.open)d.win.draw()},
+    shut(){d.win.shut()},
+    fine(v){fine.setAttribute('aria-pressed',String(v))},
     // Cheap to call every frame: the DOM only changes when the summary does.
-    show({ready,holding,layout}){
-      const key=[ready,holding,layout.wall,layout.tint,layout.floor].join()
-      if(key===shown)return
-      shown=key
-      root.classList.toggle('ready',ready)
-      for(const b of root.querySelectorAll('[data-t]'))b.classList.toggle('on',b.dataset.t===holding)
-      for(const b of root.querySelectorAll('[data-floor]'))b.classList.toggle('on',b.dataset.floor===layout.floor)
-      $('input[name=wall]').value=layout.wall;$('input[name=tint]').value=layout.tint
-    },
-    remove(){style.remove();root.remove();document.body.classList.remove('apt-on')}}
+    show(ready,pads){const now=(ready?1:0)+(pads?2:0);if(now!==shown){shown=now;root.classList.toggle('ready',ready);root.classList.toggle('pads',pads)}},
+    remove(){d.win.shut();d.remove();style.remove();root.remove();document.body.classList.remove('apt-on','apt-in')}}
 }

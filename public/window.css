@@ -110,11 +110,25 @@
 .win .padPicture text.small{font-size:12px}
 .win .padSay{min-height:2.6em;margin:10px 0;font-size:var(--m);font-weight:600}
 .win .padReset{min-height:44px;margin:0 8px;padding:4px 20px;border:0;border-radius:0;background:var(--line);color:#fff;font:900 var(--m)/1.2 'DM Phone',DM,Arial;transform:skewX(-8deg)}
+/* B2068: a search, a row of words and pictures with names (window-ui.js search, words, tiles). */
+.win .win-search{display:block;width:min(420px,calc(100% - var(--side) - 22px));height:48px;margin-block:4px 6px;padding:0 18px;border:0;border-radius:0;background:var(--line);color:#fff;font:700 var(--m) 'DM Phone',DM,Arial}
+.win .win-search::placeholder{color:var(--dim);opacity:1}
+.win-words{display:flex;flex-wrap:wrap;gap:0 20px;margin:0 22px 8px 0}
+.win-words button{min-width:44px;min-height:44px;margin:0;padding:0;border:0;border-bottom:4px solid transparent;border-radius:0;background:none;color:var(--dim);font:800 var(--m)/1.2 'DM Phone',DM,Arial}
+.win-words [aria-pressed=true]{color:var(--gold);border-color:var(--gold)}
+.win-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:4px;margin:0 22px 12px 0;padding:4px}
+.win .win-tile{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:44px;margin:0;padding:6px 6px 10px;border:0;border-radius:0;background:none;color:#fff;font:700 var(--s)/1.2 'DM Phone',DM,Arial;text-align:center;overflow-wrap:anywhere}
+.win .win-tile:is(:hover,:focus){background:var(--gold);color:var(--ink)}
+.win-tile img{width:96px;height:96px;object-fit:contain}
+.win-tile small{font-size:13px;color:var(--dim)}
+.win-tile:is(:hover,:focus) small{color:var(--ink)}
+.win .win-colour{width:88px;height:44px;margin:0;padding:4px;border:0;border-radius:0;background:var(--line);cursor:pointer}
+@media(max-height:480px){.win-words{flex-wrap:nowrap;overflow-x:auto}.win-words button{flex:none}}
 /* Where the focus is: a line shows it itself, everything else with a white edge. The controller's gold ring stays off here (#none: as strong as the rule in style.css). */
 .win :focus{outline:0}
-.win :is(.win-tabs button,.win-btn,.win-close,.key,.padStates button,.padLabel,.padReset):focus-visible{outline:3px solid #fff;outline-offset:3px}
+.win :is(.win-tabs button,.win-btn,.win-close,.win-tile,.win-search,.win-words button,.key,.padStates button,.padLabel,.padReset):focus-visible{outline:3px solid #fff;outline-offset:3px}
 body.padmenu :is(#none,.win) :is(.win-value,.win-switch,.win-slider):focus{outline:0!important;box-shadow:none!important}
-body.padmenu :is(#none,.win) :is(.win-tabs button,.win-btn,.win-close,.key,.padStates button,.padLabel,.padReset):focus{outline:3px solid #fff!important;outline-offset:3px!important;box-shadow:none!important}
+body.padmenu :is(#none,.win) :is(.win-tabs button,.win-btn,.win-close,.win-tile,.win-search,.win-words button,.key,.padStates button,.padLabel,.padReset):focus{outline:3px solid #fff!important;outline-offset:3px!important;box-shadow:none!important}
 /* Small: as high as what is in it, on the left edge, over the middle. */
 .win.small{inset:0 auto 0 0;margin:auto 0;height:fit-content;max-height:94dvh;width:min(620px,60vw)}
 .win.small .win-slab{height:auto;max-height:94dvh;width:calc(100% - 56px);padding-block:26px}
@@ -149,6 +163,9 @@ body.padmenu :is(#none,.win) :is(.win-tabs button,.win-btn,.win-close,.key,.padS
   .win .padStage{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
   .win .padPicture{grid-column:1/3;grid-row:1;width:100%;max-width:300px;margin:auto}
   .win-close{top:20px;right:8px}
+  .win-tiles{grid-template-columns:repeat(3,minmax(0,1fr));margin-right:6px}
+  .win-tile img{width:84px;height:84px}
+  .win-words{gap:0 16px}
 }
 @media(prefers-reduced-motion:no-preference){
   .win{transition:transform .2s cubic-bezier(.2,.9,.3,1)}

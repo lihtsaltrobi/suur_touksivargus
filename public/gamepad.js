@@ -210,8 +210,16 @@ onFrame(165,dt=>{
   // B2140: something over the game that is no window: with choices in it (el) it is gone over as a window, else it has its own buttons.
   const over=ui.still?null:layerNow(),panel=!!over?.el?.()
   if(over&&!panel){
-    quiet();if(using)still();if(wheel.wheel.open||lbAt!==null){wheel.shut(false);lbAt=null}
-    layered(over,g,dt,zone);end();return
+    quiet();if(using&&!over.foot)still();if(wheel.wheel.open||lbAt!==null){wheel.shut(false);lbAt=null}
+    layered(over,g,dt,zone)
+    // B2068: one that is done on foot (furnishing a home) has the street's sticks: walking and looking round.
+    if(over.foot){
+      const m=sticks('foot',{x:lx||0,y:ly||0,zone})
+      if(m.forward||m.side){pad.on=true;pad.forward=m.forward;pad.side=m.side;pad.amount=m.amount;pad.sprint=m.sprint;using=true}else if(using)still()
+      const [sx,sy]=turn(rx||0,ry||0,1,zone);swing[0]=inertia(swing[0],sx,dt);swing[1]=inertia(swing[1],sy,dt)
+      if(swing[0]||swing[1])look(swing[0]*dt,swing[1]*dt,'pad')
+    }
+    end();return
   }
   if(layerWas)letLayer()
   // B1614: in a menu the left stick moves the focus (menu), so it neither walks nor drives.

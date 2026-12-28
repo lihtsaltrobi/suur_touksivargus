@@ -2,9 +2,11 @@
 // the identity's homes and their furniture (legacy: the deeds this browser kept before, taken once);
 // {estate:{buy:'<id>'}} buys at the agency's desk (the room 'maakler'), the price taken from the purse here;
 // {estate:{save:{id, layout}}} keeps a home's furniture, from inside the home. Answers and errors go to the
-// sender; a purchase also reaches the identity's other tabs, and every tab's purse.
+// sender; what was saved also to everybody who is in that home (B2068, homelock.mjs); a purchase also reaches the identity's other tabs, and every tab's purse.
 import {tell} from './money.mjs'
 import {boughtHome} from './showing.mjs'
+import {homeChanged} from './homelock.mjs'
+import {posted} from '../../public/plugins/home/layout.js'
 
 const room='maakler'
 export const estate={
@@ -32,6 +34,7 @@ export const estate={
     if(o.save&&typeof o.save==='object'&&typeof o.save.id==='string'){
       if(p.room!==room)return w.send(s,{estate:{op:'save',id:o.save.id,error:'Mine enne koju'}})
       const r=homes.save(p.uid,o.save.id,o.save.layout,now)
+      if(!r.error)homeChanged(w,p,o.save.id,posted(r.layout)) // B2068: those inside see it at once
       w.send(s,{estate:{op:'save',id:o.save.id,error:r.error}})
     }
   }

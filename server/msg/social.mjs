@@ -3,7 +3,9 @@
 import {messageText} from '../../public/phone.js'
 import {chatMessage,chatPlace} from '../chat.mjs'
 import {validKey,hashKey,flatId} from '../apartment.mjs'
-import {flatPrice} from '../../public/plugins/home/layout.js'
+import {flatPrice,posted} from '../../public/plugins/home/layout.js'
+import {korter} from '../../public/homelock-rules.js'
+import {homeChanged} from './homelock.mjs'
 import {gifts,validGift} from '../../public/gift-rules.js'
 import {tell} from './money.mjs'
 import {hello as bagsHello} from './bags.mjs'
@@ -162,7 +164,7 @@ export const social={
         if(p.uid&&!held&&flats.get(c.owner))w.ids?.hold(p.uid,'flat',c.owner)
       }
       if(!c.owner){w.send(s,{apartment:{op:'error',error:'No key'}});return true}
-      if(!buy&&!save){w.send(s,{apartment:{op:'open',flat:p.flat,layout:flats.get(c.owner)}});return true}
+      if(!buy&&!save){w.send(s,{apartment:{op:'open',flat:p.flat,layout:posted(flats.get(c.owner))}});return true}
       const op=buy?'buy':'save'
       if(p.room!=='home'){w.send(s,{apartment:{op,error:'Enter your flat first'}});return true}
       // B1624: a new flat costs flatPrice from a synced purse, paid before it is made and given back if making fails.
@@ -171,7 +173,8 @@ export const social={
       const {layout,error}=fee&&!paid?{error:'Korteri jaoks on vaja €'+fee}:buy?flats.buy(c.owner,now,c.made.may):flats.save(c.owner,save,now)
       if(paid)tell(w,p.uid,error?w.money.adjust(p.uid,fee,now):paid)
       if(buy&&p.uid&&!error&&!w.ids?.held(p.uid,'flat'))w.ids?.hold(p.uid,'flat',c.owner)
-      w.send(s,{apartment:{op,flat:p.flat,error,layout:buy?layout:undefined}})
+      w.send(s,{apartment:{op,flat:p.flat,error,layout:buy?posted(layout):undefined}})
+      if(op==='save'&&!error)homeChanged(w,p,korter,posted(layout)) // B2068: those inside see it at once
       return true
     }
   },

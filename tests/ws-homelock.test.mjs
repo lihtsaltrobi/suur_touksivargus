@@ -52,6 +52,12 @@ test('home doors, a break-in and a disconnect over the socket',{timeout:40000},a
   assert.equal(v.visit.id,home.id);assert.equal(v.visit.host,'Anu');assert.ok(v.visit.layout?.items)
   b.pos({x:0,z:2,room:'maakler'});await b.sync()
   assert.equal((await a.row(b.id)).home,(await a.row(a.id)).home)
+  // B2068: what Anu moves Berit sees at once; Berit can move nothing.
+  const mine=v.visit.layout,other={...mine,items:mine.items.slice(1),more:null}
+  a.send({estate:{save:{id:home.id,layout:other}}});assert.equal((await a.box.next(m=>m.estate?.op==='save')).estate.error,undefined)
+  const seen=(await b.box.next(m=>m.door?.furniture)).door.furniture
+  assert.equal(seen.id,home.id);assert.deepEqual(seen.layout.items,other.items)
+  b.send({estate:{save:{id:home.id,layout:mine}}});assert.ok((await b.box.next(m=>m.estate?.op==='save')).estate.error)
   // Locking puts her out at once.
   a.send({door:{lock:{id:home.id,locked:true}}})
   assert.equal((await b.box.next(m=>m.door?.out)).door.out,'locked')

@@ -4,8 +4,9 @@
 // written, the money goes back. Before B1559 deeds and furniture were in the browser's localStorage per name:
 // adopt() takes such a list once per identity, at most migrateMost euros of homes, as money.mjs does with cash.
 import {DatabaseSync} from 'node:sqlite'
-import {migrate} from './migrate.mjs'
-import {listings,byId,validId,buy as rule,starter,validHomeLayout} from '../public/plugins/maakler/rules.js'
+import {migrate,hasColumn} from './migrate.mjs'
+import {listings,byId,validId,buy as rule,starter,roomOf,validHomeLayout} from '../public/plugins/maakler/rules.js'
+import {readLayout as readHome,wire,posted} from '../public/plugins/home/layout.js'
 import {migrateMost} from './money.mjs'
 import {offer,alive,priceNow,most} from '../public/broker-rules.js'
 
@@ -18,10 +19,11 @@ export function estateStore(path=':memory:',money){
   migrate(db,'estate',[`
     CREATE TABLE IF NOT EXISTS estate(who TEXT NOT NULL, home TEXT NOT NULL, layout TEXT, price INTEGER NOT NULL, bought INTEGER NOT NULL, updated INTEGER, PRIMARY KEY(who,home));
     CREATE TABLE IF NOT EXISTS estate_moved(who TEXT PRIMARY KEY, n INTEGER NOT NULL, at INTEGER NOT NULL)`,
-    'CREATE TABLE IF NOT EXISTS estate_offers(who TEXT NOT NULL, home TEXT NOT NULL, luck REAL NOT NULL, used INTEGER NOT NULL, price INTEGER NOT NULL, deal INTEGER NOT NULL, until INTEGER NOT NULL, PRIMARY KEY(who,home))']) // B2072: the haggling // B1621: step 1 is the schema from before the ledger
-  const rows=db.prepare('SELECT home,layout FROM estate WHERE who=?')
+    'CREATE TABLE IF NOT EXISTS estate_offers(who TEXT NOT NULL, home TEXT NOT NULL, luck REAL NOT NULL, used INTEGER NOT NULL, price INTEGER NOT NULL, deal INTEGER NOT NULL, until INTEGER NOT NULL, PRIMARY KEY(who,home))',
+    db=>{if(!hasColumn(db,'estate','more'))db.exec('ALTER TABLE estate ADD COLUMN more TEXT')}]) // B2072: the haggling; B2068: more, see plugins/home/layout.js wire // B1621: step 1 is the schema from before the ledger
+  const rows=db.prepare('SELECT home,layout,more FROM estate WHERE who=?')
   const insert=db.prepare('INSERT OR IGNORE INTO estate(who,home,layout,price,bought,updated) VALUES (?,?,NULL,?,?,?)')
-  const write=db.prepare('UPDATE estate SET layout=?,updated=? WHERE who=? AND home=?')
+  const write=db.prepare('UPDATE estate SET layout=?,updated=? WHERE who=? AND home=?'),whole=db.prepare('UPDATE estate SET layout=?,more=?,updated=? WHERE who=? AND home=?')
   const moved=db.prepare('SELECT n FROM estate_moved WHERE who=?')
   const move=db.prepare('INSERT OR IGNORE INTO estate_moved(who,n,at) VALUES (?,?,?)')
   const talks=db.prepare('SELECT home,luck,used,price,deal,until FROM estate_offers WHERE who=?'),talk=db.prepare('SELECT luck,used,price,deal,until FROM estate_offers WHERE who=? AND home=?')
@@ -29,9 +31,10 @@ export function estateStore(path=':memory:',money){
   const row=r=>r?{...r,deal:!!r.deal}:null
   const homes=who=>rows.all(who).filter(r=>validId(r.home)).sort((a,b)=>order[a.home]-order[b.home])
   const owned=who=>homes(who).map(r=>r.home)
-  // A home's furniture: the saved one if it still fits the room, else the class's starter furniture.
+  // A home's furniture as it was saved, else the class's starter furniture. B2068: what has no place in the room any more is
+  // in aside (layout.js readLayout), and what older releases do not know is in a column of its own, which they leave alone.
   const layoutOf=r=>{
-    try{return r.layout&&validHomeLayout(JSON.parse(r.layout),r.home)||starter(byId[r.home])}catch{return starter(byId[r.home])}
+    try{return r.layout&&readHome({...JSON.parse(r.layout),more:r.more?JSON.parse(r.more):null},roomOf(byId[r.home]))||starter(byId[r.home])}catch{return starter(byId[r.home])}
   }
   return {
     close:()=>db.close(),
@@ -39,7 +42,7 @@ export function estateStore(path=':memory:',money){
     // What the client shows and furnishes: the ids in listing order and each home's furniture.
     view(who){
       const list=homes(who)
-      return {owned:list.map(r=>r.home),layouts:Object.fromEntries(list.map(r=>[r.home,layoutOf(r)]))}
+      return {owned:list.map(r=>r.home),layouts:Object.fromEntries(list.map(r=>[r.home,posted(layoutOf(r))]))}
     },
     // Returns {error} or {id, money: the purse state}.
     // B2039: card, paid from the bank account (with a line in its statement) instead of the pocket.
@@ -75,8 +78,11 @@ export function estateStore(path=':memory:',money){
       if(!validId(id)||!owned(who).includes(id))return {error:'See kodu pole sinu'}
       const clean=validHomeLayout(layout,id)
       if(!clean)return {error:'Mööbel ei mahu'}
-      write.run(JSON.stringify(clean),now,who,id)
-      return {layout:clean}
+      const {more,...base}=wire(clean)
+      // B2068: a page from before it says nothing of more: that stays as it is.
+      if(layout.more===undefined)write.run(JSON.stringify(base),now,who,id)
+      else whole.run(JSON.stringify(base),more&&JSON.stringify(more),now,who,id)
+      return {layout:layoutOf(rows.all(who).find(r=>r.home===id))}
     },
     // The deeds this browser kept before B1559, once per identity; layouts: their furniture by id. Returns the ids taken.
     adopt(who,ids,layouts,now){

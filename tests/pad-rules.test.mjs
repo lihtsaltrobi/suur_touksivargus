@@ -3,7 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync,readdirSync} from 'node:fs'
 import {B,keyOf} from '../public/gamepad-rules.js'
-import {rooms,roomKey,roomMark,forPad,padRows} from '../public/pad-rules.js'
+import {layers,rooms,roomKey,roomMark,forPad,padRows} from '../public/pad-rules.js'
 
 const reach=room=>new Set(Object.values(B).map(i=>roomKey(room,i)||keyOf(i)).filter(Boolean))
 test('every key a mini-game listens to is on a button there',()=>{
@@ -13,6 +13,7 @@ test('every key a mini-game listens to is on a button there',()=>{
   for(const room of readdirSync(base)){
     let src;try{src=readFileSync(new URL(room+'/index.js',base),'utf8')}catch{continue}
     const got=reach(room)
+    if(room==='home')for(const l of ['design','furnish'])for(const c of Object.values(layers[l]))got.add(c) // B2068: furnishing has its own buttons
     for(const [,k] of src.matchAll(/'(Key[A-Z]|Space)'/g))if(!elsewhere.has(k))assert.ok(got.has(k),room+' '+k)
     for(const [,a,b] of src.matchAll(/\^(?:Digit|\(\?:Digit\|Numpad\)\(?)\(?\[(\d)-(\d)\]/g))for(let n=+a;n<=+b;n++)assert.ok(got.has('Digit'+n),room+' '+n)
   }

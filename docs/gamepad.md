@@ -32,7 +32,7 @@ Bind the key as usual. `tests/pad-keys.test.mjs` fails until a controller reache
 - a button of its own: the table of the state in `pad-street-rules.js`, or of the mini-game in `pad-rules.js`;
 - rare: `offer('KeyK',()=>canIt&&'Words for the wheel')` next to its `onKey`;
 - something B would end: `quits(()=>running?'Its name':'')`;
-- something drawn over the game that is no `<dialog>`: `layer(name,{on,el,back,turn,zoom,cursor})` and its buttons in `layers`.
+- something drawn over the game that is no `<dialog>`: `layer(name,{on,el,back,turn,zoom,cursor,foot})` (foot: the sticks go on walking and looking) and its buttons in `layers`.
 
 Lines on the screen are written for the keyboard; `plain()` (`hud.js`, in a mini-game `w.plain`) turns them into the controller's marks. The scanner tells which line it has no word for.
 

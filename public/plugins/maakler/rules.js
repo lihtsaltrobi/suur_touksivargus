@@ -4,7 +4,7 @@
 // and texts are invented. B1559: about forty more homes in three price classes (luxury, middle, "peldik"),
 // owned on the server per player identity (server/estate.mjs), not in localStorage.
 // Prices are game euros, roughly a hundredth of what such a home costs on an Estonian listing site.
-import {validLayout,fresh,snap,canPlace} from '../home/layout.js'
+import {validLayout,readLayout as readHome,fresh,snap,canPlace} from '../home/layout.js'
 
 // B2064: x, z: the spot before its door, 1.1 m off the east wall of the corner house by Roosikrantsi; a: the way out of it.
 export const agency={name:'Maakler Mõnus',x:521.46,z:663.45,a:1.5145,street:'Kaarli pst ja Roosikrantsi nurgal'}
@@ -276,9 +276,10 @@ export function starter(l){
   if(bed){put('bed',bed.x,top+1);put('wardrobe',W-.25,D-1.25,1);put('desk',bed.x,D-.25);put('lamp',W-.25,top+.25);put('plant',bed.x-bed.w/2+.75,top+.25)}
   return layout
 }
-// A saved layout that no longer fits its room falls back to the starter layout.
-export function readLayout(raw,l){
-  try{return raw&&validLayout(JSON.parse(raw),roomOf(l))||starter(l)}catch{return starter(l)}
+// A saved layout. What has no place in its room any more is in its aside (B2068); one that cannot be read at all is the starter's.
+// more: what older releases do not know (plugins/home/layout.js wire), kept beside it.
+export function readLayout(raw,l,more=null){
+  try{return raw&&readHome({...JSON.parse(raw),...more?{more:JSON.parse(more)}:{}},roomOf(l))||starter(l)}catch{return starter(l)}
 }
 export const validHomeLayout=(v,id)=>validId(id)?validLayout(v,roomOf(byId[id])):null
 
