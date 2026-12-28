@@ -28,7 +28,7 @@ if(given('archive')){
 }
 if(getHeapStatistics().heap_size_limit>3.3*2**30){console.log('start it with node --max-old-space-size=3072: this computer is others\' too');process.exit(2)}
 setPriority(system.priority.PRIORITY_BELOW_NORMAL)
-const RSS=3*2**30
+const RSS=2*2**30 // some 170 MB stay behind of every file; starting again takes ten seconds
 // The page's own addresses are asked of the server. The aerial photo and the city model's bridges are not part of it.
 const real=globalThis.fetch
 // What did not come is kept count of: a house on ground whose height was not to be had must not get into a file. (streets and houses are often
