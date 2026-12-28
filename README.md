@@ -547,6 +547,7 @@ and add a row here so players can find its entrance.
 | `ctf` | Lipuvargus | Outside the Lennusadam hangar |
 | `diamond` | Teemandirööv | Niguliste, Tallinn · two-player gallery |
 | `duel` | Kahevõitlus | Boxing ring in Kopli, between the Liinivahe streets |
+| `garaaz` | Garaaž | Garage house on the west side of Vabaduse väljak: drive an own car into the gate and press U, walk in at the door beside it (B2073) |
 | `gym` | Jõusaal | Kopli side of Balti Jaama Turg |
 | `hiphop` | Elva hiphopifestival | Stage at Elva station square |
 | `home` | Korter | Purple door inside Toompuiestee 35 |

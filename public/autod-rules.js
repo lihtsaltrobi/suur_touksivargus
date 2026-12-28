@@ -39,3 +39,23 @@ export function spotOk(p,s){
   const d=Math.hypot(s.x-p.x,s.z-p.z)
   return d<=reach&&d>=2
 }
+
+// ---- B2073: the garage house at Vabaduse väljak (a real car park lies under the square). A garage of one's own is bought in
+// "Autod" (2, 6 or 10 bays); an owned car driven to the gate goes into a free bay of it, and in the garage room (plugins/garaaz)
+// it is driven out again, to the gate. A car in the garage is in no city: nobody can steal, shove or wreck it there.
+export const garages=[{bays:2,price:2500},{bays:6,price:9000},{bays:10,price:18000}]
+export const garageOf=bays=>garages.find(g=>g.bays===bays)||null
+// A bigger garage costs the difference to the one already owned; a smaller one or the same is not sold.
+export const upgradeCost=(have,bays)=>{const g=garageOf(bays);if(!g||bays<=(have||0))return null;return g.price-(garageOf(have)?.price||0)}
+// The gate on the street (world metres): a point of the car streets on the west side of Vabaduse väljak, by Kaarli
+// puiestee, where the real car park under the square is driven into (found with taxi.js nearest on the loaded tiles).
+// A car driven out stands on it.
+export const gate={x:494.7,z:479.2,a:0}
+// The door for those on foot: on open ground beside the gate, off the street (tests/venues.test.mjs).
+export const door={x:502.7,z:479.2}
+export const gateReach=9 // metres from the gate a car may be put in from, on the server
+export const exitSpot={x:gate.x,z:gate.z,a:gate.a}
+export const atGate=(p,reach=gateReach)=>!!p&&Number.isFinite(p.x)&&Number.isFinite(p.z)&&Math.hypot(p.x-gate.x,p.z-gate.z)<=reach
+// The bays in the garage room: two rows facing a middle lane, 4 m apart (index 0 … 9).
+export const bayAt=i=>({x:(Math.floor(i/2)-2)*4,z:i%2?4.5:-4.5,a:i%2?Math.PI:0})
+export const freeBay=(bays,taken)=>{for(let i=0;i<bays;i++)if(!taken.includes(i))return i;return -1}

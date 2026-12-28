@@ -78,3 +78,41 @@ test('at most ten cars, and a car of one\'s own is never Kapajev\'s or Jasper\'s
   const r=g.sell({uid:'me',room:'city',x:middle.x,z:middle.z},{id,type:'Car',x:q.x,z:q.z,a},false,x.t0)
   assert.match(r.error||'',/Oma autot/,JSON.stringify(r))
 })
+
+// B2073: the garage house.
+test('a garage is bought or made bigger for the difference, and an own car driven to the gate goes into a free bay',async()=>{
+  const {garages,gate,exitSpot,bayAt,upgradeCost}=await import('../public/autod-rules.js')
+  assert.equal(upgradeCost(2,6),garages[1].price-garages[0].price);assert.equal(upgradeCost(6,2),null)
+  const x=world(80000),id=x.say({buy:{type:'Car',color:colors[0]}}).bought
+  x.p.x=gate.x;x.p.z=gate.z
+  x.room.values['ride:'+id]={type:'Car',id,x:gate.x,z:gate.z,a:0,owner:42};x.p.id=42
+  assert.match(x.say({store:id}).error,/pole garaaži/)
+  const c0=x.cash(),r=x.say({garage:2})
+  assert.equal(r.bays,2);assert.equal(x.cash(),c0-garages[0].price)
+  assert.match(x.say({garage:2}).error,/juba/)
+  let s=x.say({store:id})
+  assert.equal(s.stored,id);assert.equal(s.bay,0);assert.equal(x.room.values['ride:'+id],undefined,'gone from the city')
+  assert.equal(s.cars[0].bay,0);assert.equal(s.cars[0].out,false)
+  // Away from the gate a car does not go in; nor somebody else's.
+  const id2=x.say({buy:{type:'Laada',color:colors[0]}}).bought
+  x.room.values['ride:'+id2]={type:'Laada',id:id2,x:0,z:0,a:0,owner:42};x.p.x=0;x.p.z=0
+  assert.match(x.say({store:id2}).error,/väravasse/)
+  x.p.x=gate.x;x.p.z=gate.z;x.room.values['ride:'+id2].owner=7
+  assert.match(x.say({store:id2}).error,/väravasse/,'not while another drives it')
+  x.room.values['ride:'+id2].owner=42;assert.equal(x.say({store:id2}).bay,1)
+  // Full: two bays.
+  const id3=x.say({buy:{type:'Laada',color:colors[0]}}).bought
+  x.room.values['ride:'+id3]={type:'Laada',id:id3,x:gate.x,z:gate.z,a:0,owner:42}
+  assert.match(x.say({store:id3}).error,/täis/)
+  // Driven out from the garage room: it stands at the gate, its bay free again.
+  assert.match(x.say({drive:id}).error,/garaaži/);x.p.room='garaaz'
+  const d=x.say({drive:id})
+  assert.equal(d.driven,id);const v=x.room.values['ride:'+id]
+  assert.deepEqual([v.x,v.z,v.owner],[exitSpot.x,exitSpot.z,undefined]);assert.ok(validState('city',x.room.values))
+  assert.equal(x.cars.get(id).bay,null)
+  // Brought from the garage by the phone: free, and the bay is free.
+  x.p.room='city';x.p.x=100;x.p.z=100
+  const b=x.say({call:{id:id2,x:104,z:100,a:0}})
+  assert.equal(b.called,id2);assert.equal(b.fee,0);assert.equal(x.cars.get(id2).bay,null)
+  for(let i=0;i<10;i++){const q=bayAt(i);assert.ok(Number.isFinite(q.x+q.z+q.a))}
+})
