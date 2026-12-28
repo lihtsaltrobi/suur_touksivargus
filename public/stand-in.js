@@ -1,7 +1,8 @@
 // B1249: a road and the ground are never missing from the picture (stand-in-rules.js has the look). A mesh whose material is
 // marked with stands(material, kind) is drawn by patient.js with a small unlit material while the driver builds its real
 // program; the two small programs (one a kind) are made with the first ones behind the loading screen, by two meshes in the
-// scene that are never shown.
+// scene that are never shown. B1982: and the walls of the houses, but only where they would be missing: walls that are in the picture,
+// and a tile that is to take another's place, wait for their program as everything else does (under: what never does).
 import {T} from './art.js'
 import {LOOKS,lit} from './stand-in-rules.js'
 import {irradianceAt} from './skylight-rules.js'
@@ -13,9 +14,10 @@ import {onSetup,scene,renderer} from './game.js'
 const kinds=new WeakMap(),plain=new WeakMap(),up={x:0,y:1,z:0}
 export function stands(material,kind){kinds.set(material,kind);return material}
 export const hasStandIn=material=>kinds.has(material)
+export const under=material=>{const kind=kinds.get(material);return kind==='road'||kind==='ground'}
 function make(source,kind){
   const m=new T.MeshBasicMaterial({vertexColors:source.vertexColors,side:source.side,map:source.map}),look=LOOKS[kind],own=source.color.clone()
-  const snow=now.season==='winter'
+  const snow=now.season==='winter'&&look.lies>0
   m.name='stand-in '+kind
   m.onBeforeCompile=s=>{
     // The layers of a road lie as the real program lays them (winter.js, B1610).
@@ -59,7 +61,7 @@ onSetup(()=>{
   // One hidden mesh a kind, for precompile.js current(): the ground's has a map and the road's colours.
   const g=new T.PlaneGeometry(1,1),n=g.attributes.position.count,map=new T.DataTexture(new Uint8Array(4),1,1);map.needsUpdate=true
   g.setAttribute('color',new T.BufferAttribute(new Float32Array(n*3),3));g.setAttribute('rank',new T.BufferAttribute(new Float32Array(n),1))
-  for(const [kind,own] of [['road',{vertexColors:true,side:T.DoubleSide}],['ground',{map}]]){
+  for(const [kind,own] of [['road',{vertexColors:true,side:T.DoubleSide}],['ground',{map}],['wall',{map,vertexColors:true,side:T.DoubleSide}]]){
     const o=new T.Mesh(g,make(new T.MeshStandardMaterial(own),kind).m);o.visible=false;o.name='stand-in';scene.add(o)
   }
 })

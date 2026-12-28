@@ -12,6 +12,7 @@ import {wetted} from './wet.js'
 import {varied} from './material-variety.js'
 import {worn} from './wear.js'
 import {relieved} from './relief.js'
+import {stands} from './stand-in.js'
 import {FACADE} from './relief-rules.js'
 import {paper,brief} from './paper.js'
 import {facades as wallsOf,STRIPS} from './facade-walls.js'
@@ -301,7 +302,7 @@ export function facades(kits=null){
       for(const [name,size,array] of made.attributes)geo.setAttribute(name,new T.BufferAttribute(array,size))
       yield
       // B1238: each house its own; B1234, B1235: streaks, moss, chalky paint and worn corners by its kind.
-      const m=new T.Mesh(geo,material??=relieved(worn(varied(wetted(grimy(streetAtlas()),'building'),'building'),'wall',STRIPS),FACADE,STRIPS)) // B1229: joints and boards in relief
+      const m=new T.Mesh(geo,material??=stands(relieved(worn(varied(wetted(grimy(streetAtlas()),'building'),'building'),'wall',STRIPS),FACADE,STRIPS),'wall')) // B1229: joints and boards in relief
       m.castShadow=m.receiveShadow=m.userData.tileGeometry=true;root.add(m)
       registerWalls(root,m,made.edges)
     }

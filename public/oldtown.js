@@ -19,6 +19,7 @@ import {OLD_TOWN} from './grime-rules.js'
 import {worn} from './wear.js'
 import {kindIndex,OLD_TOWN_KIND,code as wearCode} from './wear-rules.js'
 import {relieved} from './relief.js'
+import {stands} from './stand-in.js'
 import {OLD_TOWN as RELIEF} from './relief-rules.js'
 import {wallDetails} from './facade-details.js'
 import {clearOfPlaces} from './facade-kits-rules.js'
@@ -129,7 +130,7 @@ function toomasVane(root,x,y,z){
 }
 // B1245: rooms behind their windows too.
 const lights=Array.from({length:rows},(_,k)=>k===row.shop?SHOP:k===row.gothic?[0,0,.35,1]:HOME)
-const walled=([map,panes])=>relieved(worn(varied(wetted(grimy(glowing(new T.MeshStandardMaterial({map,side:T.DoubleSide,flatShading:true,vertexColors:true,roughness:.95}),panes,lights,oldTownRooms(Object.keys(row),lights))),'building'),'building'),'oldwall',rows),RELIEF,rows) // B1229: stone courses and lime plaster in relief; B1244, B1238; B1234: streaks, moss
+const walled=([map,panes])=>stands(relieved(worn(varied(wetted(grimy(glowing(new T.MeshStandardMaterial({map,side:T.DoubleSide,flatShading:true,vertexColors:true,roughness:.95}),panes,lights,oldTownRooms(Object.keys(row),lights))),'building'),'building'),'oldwall',rows),RELIEF,rows),'wall') // B1229: stone courses and lime plaster in relief; B1244, B1238; B1234: streaks, moss
 const build=()=>materials??=[
   walled(wallAtlas()),
   varied(wetted(snowy(new T.MeshStandardMaterial({map:roofTexture(true),side:T.DoubleSide,flatShading:true,vertexColors:true,roughness:.9}),'tiles'),'building'),'building'),

@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {gate,row,quiet,apart,late,shadeKind,patience} from '../public/patient-rules.js'
 import {freezes,clean} from '../public/pace-rules.js'
+import {LOOKS,lit} from '../public/stand-in-rules.js'
 
 const never=()=>{throw new Error('asked the driver')},src=f=>readFileSync(new URL('../public/'+f,import.meta.url),'utf8')
 
@@ -58,4 +59,20 @@ test('B1982: the program that had to be asked is followed by the other built one
   assert.equal(set.size,3,'the released one is forgotten, the young, the building and the late one wait on')
   row(set,3,clock);assert.deepEqual(asked,['a','b','c','d'])
   assert.match(src('patient.js'),/own\.ask\(\)\s+if\(patience\.on\)stats\.rowed\+=row\(waiting\)/)
+})
+test("B1982: a house's walls are drawn plainly while their program is built, and wait as before where they were in the picture",()=>{
+  const flat=(kind,up,sun,height)=>lit(LOOKS[kind],up,sun,height)[0]
+  assert.ok(LOOKS.wall.lies===0,'no snow lies on a wall')
+  assert.ok(flat('wall',[1,1,1],[0,0,0],0)<flat('ground',[1,1,1],[0,0,0],0),'an upright face sees less of the sky')
+  assert.equal(lit(LOOKS.road,[1,1,1],[0,0,0],0)[0],1/Math.PI,'the road is lit as it was')
+  // Both kinds of walls have one, made behind the loading screen like the others.
+  assert.match(src('facades.js'),/material\?\?=stands\(relieved\(.*,'wall'\)\)/)
+  assert.match(src('oldtown.js'),/walled=\(\[map,panes\]\)=>stands\(relieved\(.*,'wall'\)/)
+  assert.match(src('stand-in.js'),/\['wall',\{map,vertexColors:true,side:T\.DoubleSide\}\]/)
+  // Only roads and the ground never wait: walls that were shown keep the picture whole until the new program is there.
+  assert.match(src('stand-in.js'),/under=material=>\{const kind=kinds\.get\(material\);return kind==='road'\|\|kind==='ground'\}/)
+  assert.match(src('patient.js'),/shown\.has\(object\)&&!under\(material\)/)
+  assert.match(src('unseen.js'),/filter\(m=>!under\(m\)\)/)
+  // The shot tool waits until nothing is left out or drawn plainly any more.
+  assert.match(readFileSync(new URL('../dev/shots.mjs',import.meta.url),'utf8'),/test\.patient\?\.programs,test\.patient\?\.held,/)
 })

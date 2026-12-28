@@ -29,7 +29,7 @@ import {variant,quiet,drawable,readied,casts} from './precompile.js'
 import {standsIn} from './precompile-rules.js' // B1982
 import {late,finish} from './build-steps.js'
 import {ahead} from './paper.js'
-import {hasStandIn} from './stand-in.js'
+import {under} from './stand-in.js'
 import {swaps} from './grove.js'
 import {people} from './person-art.js'
 import {folkList,IN} from './folk-list.js'
@@ -356,7 +356,7 @@ function* readying(groups){
   return early.add(list.map(q=>q[1]),bare?early.HURRY:undefined,()=>groups.every(g=>g.parent&&!g.visible))
 }
 function waitFor(all){
-  const materials=[...all].filter(m=>!hasStandIn(m)),until=performance.now()+2000
+  const materials=[...all].filter(m=>!under(m)),until=performance.now()+2000
   return ()=>{
     while(materials.length){
       const program=renderer.properties.get(materials.at(-1)).currentProgram
@@ -384,7 +384,7 @@ function rewarm(){
     if(!o.isMesh&&!o.isPoints&&!o.isLine&&!o.isSprite)return
     const programs=[]
     for(const m of Array.isArray(o.material)?o.material:[o.material]){
-      const q=m&&!hasStandIn(m)&&renderer.properties.get(m).currentProgram
+      const q=m&&!under(m)&&renderer.properties.get(m).currentProgram
       if(q?.program&&!q.isReady())programs.push(q)
     }
     if(programs.length)waiting.push({o,ready:()=>performance.now()>=late||programs.every(q=>!q.program||q.isReady())})

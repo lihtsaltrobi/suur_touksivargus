@@ -8,11 +8,12 @@
 // (setProgram in renderBufferDirect); there the question is refused by throwing, and renderBufferDirect's wrapper takes
 // the thing as not drawn. What was in the picture before (its material got another program) does wait as before: it
 // would vanish. So do the effects' full-screen passes and anything drawn in a scene of its own: no picture at all is worse.
-// B1249: a road and the ground never wait and are never left out: they are drawn plainly meanwhile (stand-in.js).
+// B1249: a road and the ground never wait and are never left out: they are drawn plainly meanwhile (stand-in.js); a house's walls are
+// not left out either.
 import {gate,row,most,patience,shadeKind} from './patient-rules.js'
 import {isWebGPU} from './renderer-rules.js'
 import {gpuPatient} from './gpu-patient.js'
-import {standIn,hasStandIn} from './stand-in.js'
+import {standIn,under} from './stand-in.js'
 import {straight} from './straight.js'
 import {G,testApi} from './game.js'
 
@@ -81,7 +82,7 @@ export function patient(renderer,scene,shadows=()=>{}){
     if(shade)material=shader(material,object,geometry)
     if(!patience.on)return draw.call(this,camera,root,geometry,material,object,group)
     // What has a stand-in is asked each time: if its material gets another program in play, nothing waits either.
-    if(!shade&&(root!==scene||shown.has(object)&&!hasStandIn(material)))return draw.call(this,camera,root,geometry,material,object,group)
+    if(!shade&&(root!==scene||shown.has(object)&&!under(material)))return draw.call(this,camera,root,geometry,material,object,group)
     // B1916: the game's clock stands still on the welcome screen, where three.js's own count of frames tells them apart:
     // with one "frame" for the whole of it, whatever came fourth never appeared there.
     // (Asked once in each of three.js's pictures: the clock's number is an object of its own each time it is read.)
