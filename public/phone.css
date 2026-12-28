@@ -67,6 +67,7 @@
 :is(#phone,#phoneApps *)[data-app=brigaad]{--app:#ffd34d}
 :is(#phone,#phoneApps *)[data-app=insure]{--app:#9fc6ff}
 :is(#phone,#phoneApps *)[data-app=jasper]{--app:#ffa974}
+:is(#phone,#phoneApps *)[data-app=autod]{--app:#ff6b6b} /* B2066 */
 :is(#phone,#phoneApps *)[data-app=post]{--app:#ffa595}
 :is(#phone,#phoneApps *)[data-app=codriver]{--app:#f3c66a}
 :is(#phone,#phoneApps *)[data-app=news]{--app:#f1ebd9}

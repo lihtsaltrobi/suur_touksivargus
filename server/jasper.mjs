@@ -3,6 +3,7 @@
 // and it is an open item of this identity's list. The pay is an earning (money.earn, under its caps): refused, the
 // car stays and nothing is struck off. The whole list done pays the bonus once; refused by the caps, it is tried
 // again at the next look at the list.
+import {isOwn} from '../public/autod-rules.js'
 import {DatabaseSync} from 'node:sqlite'
 import {migrate} from './migrate.mjs'
 import {tidy,complete,match,refuse,inBay,middle,sellReach,bonus,lines,rareOf} from '../public/jasper-rules.js'
@@ -41,6 +42,7 @@ export function jasperStore(path=':memory:',money){
       if(!p.uid)return {error:'Oota, ühendus alles käib'}
       if(p.room!=='city'||!Number.isFinite(p.x)||!Number.isFinite(p.z)||Math.hypot(p.x-middle.x,p.z-middle.z)>sellReach)return {error:'Sa pole Jasperi töökojas'}
       if(!v||!inBay(v))return {error:'Autot pole boksis'}
+      if(isOwn(v.id))return {error:'Oma autot ma ei osta · too mulle mõni teine'} // B2066
       if(driven)return {error:lines.out}
       const s=load(p.uid),q=match(v,s.done)
       if(!q)return {error:refuse(v,s.done)}
