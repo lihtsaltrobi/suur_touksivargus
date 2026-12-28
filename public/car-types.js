@@ -207,6 +207,14 @@ export const rows=[
    drive:{speed:50,mass:1242,power:74,pull:.91,drive:'front',grip:.99},
    hull:{size:[1.9,4.4],high:1.497},wheels:[.785,-1.32,1.32,.63],top:[1.03,-.95,-.2,1.45,1.95],
    voice:['i4'],lives:['suburb','flats','small','country'],many:4,paints:[0xc3c9cf,0x2b4f8c,0x4a4f57,0x16181c,0xb3262b]},
+  {type:'Eeklaas',make:'Merisiga E-klaas',body:'saloon',price:8200,line:'Taksojuhi soovitab.',
+   drive:{speed:63.1,mass:1660,power:125,pull:.95,drive:'rear',grip:1.03},
+   hull:{size:[1.91,5],high:1.47},wheels:[.792,-1.437,1.437,.65],
+   voice:['diesel'],lives:['centre','suburb','rich','small'],many:4,paints:[0x16181c,0xc3c9cf,0x4a4f57,0xf1f1ec,0x1f2f52]},
+  {type:'Aster',make:'Opaal Aster',body:'hatch',price:1500,line:'Õitseb ka talvel.',
+   drive:{speed:51.4,mass:1165,power:77,pull:.73,drive:'front',grip:.98},
+   hull:{size:[1.81,4.36],high:1.46},wheels:[.741,-1.307,1.307,.63],lamps:{front:[.64,.72,-2.05]},
+   voice:['i4'],lives:['suburb','flats','small','country'],many:3,paints:[0xc3c9cf,0x2b4f8c,0x16181c,0xb3262b,0x4a4f57]},
 ]
 
 const to=(v,n=2)=>+v.toFixed(n),clamp=(v,a,b)=>Math.max(a,Math.min(b,v))

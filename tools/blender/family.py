@@ -145,7 +145,7 @@ def build(c, F):
     F.front(s, surf, g, n, c); flank(s, surf, g, n, c, F.side); F.rear(s, surf, g, n, c); full.extend(g)
     q = kit.Numbers(**{**vars(n), 'BULGE': {'nose': .05, 'tail': .02}, 'DARK_FOOT': False}); last = back[0] if back else n.TURNS[0] if n.TURNS else n.DLO_REAR; keys = [n.COWL, n.WS_TOP, last, *(back[1:] if back else ())]
     l1 = plain(kit.cut(kit.loft(q, s, 1.5, pick=[0, 2, 6, 7, 8, 9, 11], tips=(0, .09), keys=[*keys, n.DLO_REAR]), n, 6)); l1.extend(far(s, Body(l1), 1, n, c, F.far))
-    s.dlo_rear = last; o = to_object(kit.loft(q, s, 1.8, pick=[0, 2, 6, 7, 8, 11], tips=(0, .10), keys=keys), 'l2', closed=True); l2 = plain(from_object(o)); remove(o)
+    s.dlo_rear = last; o = to_object(kit.loft(q, s, max(1.8, (n.NOSE - n.TAIL) / 2.45) if back else 1.8, pick=[0, 2, 6, 7, 8, 11], tips=(0, .10), keys=keys), 'l2', closed=True); l2 = plain(from_object(o)); remove(o)
     l2.extend(far(s, Body(l2), 2, n, c, F.far))
     return {'': full, 'lod1_': l1, 'lod2_': l2, 'wheel_': kit.wheel(n.TYRE_R, *F.wheel)}, n
 
