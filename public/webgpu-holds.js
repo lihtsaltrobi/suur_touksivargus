@@ -3,9 +3,11 @@
 // - a program's text is kept for the next thing that shares it, with the pictures and the instanced mesh of the first one that wore it
 //   (a page of signs is 4 MB; made ready again, such a dead picture even went to the graphics card anew);
 // - every thing's place for a picture listened for the end of that picture, and was held by it: a picture that all wear had thousands of
-//   listeners of things long gone, and was asked for each new one whether it had it already.
+//   listeners of things long gone, and was asked for each new one whether it had it already;
+// - the commands that make a picture's smaller sizes, a recording for each size, stayed with every picture, though most are sent once ever:
+//   a third of all the recordings there were.
 export function holds(renderer){
-  const nodes=renderer._nodes,make=nodes._createNodeBuilderState,places=new WeakMap(),stats={listens:0}
+  const nodes=renderer._nodes,make=nodes._createNodeBuilderState,places=new WeakMap(),stats={listens:0,sizes:0}
   let told=false
   // The places a picture is in, by weak references: they are told when it ends.
   function placesOf(texture){
@@ -36,7 +38,16 @@ export function holds(renderer){
     }
     kind.clone.plain=plain
   }
-  const none=()=>{}
+  const none=()=>{},sizes=renderer.backend?.device?renderer.backend.textureUtils._getPassUtils():null
+  if(sizes){
+    const smaller=sizes.generateMipmaps,sent=new WeakMap()
+    // (One sent again, a page of signs, keeps them from the second time on.)
+    sizes.generateMipmaps=function(texture,how,layer=0,encoder=null){
+      smaller.call(this,texture,how,layer,encoder)
+      let s=sent.get(texture);if(!s)sent.set(texture,s=new Set())
+      if(!s.has(layer)){s.add(layer);stats.sizes++;this.get(texture).layers[layer]=undefined}
+    }
+  }
   nodes._createNodeBuilderState=function(b){
     const state=make.call(this,b)
     if(state.computeShader)return state // its places are used themselves

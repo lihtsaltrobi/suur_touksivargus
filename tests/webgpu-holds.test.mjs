@@ -53,10 +53,18 @@ test('what all share, and what counts on the card, stays as three.js made it',()
   assert.equal(q.texture,t);assert.equal(state.createBindings()[0].bindings[0],q)
   const c=new Kind('in',{value:t},own);nodes._createNodeBuilderState({compute:'x',bindings:[{bindings:[c]}]});assert.equal(c.texture,t)
 })
+test('the recordings that make the smaller sizes of a picture stay only with one that is sent again',()=>{
+  const data=new Map(),made=[],wall=new String('wall'),signs=new String('signs'),sizes={get:t=>data.get(t)??data.set(t,{}).get(t),generateMipmaps(t,how,layer=0){const d=this.get(t);d.layers??=[];if(!d.layers[layer])made.push(t+layer);d.layers[layer]??=['a size']}}
+  const stats=holds({_nodes:{_createNodeBuilderState(){}},backend:{device:{},textureUtils:{_getPassUtils:()=>sizes}}})
+  sizes.generateMipmaps(wall,{});sizes.generateMipmaps(wall,{},1);assert.deepEqual(data.get(wall).layers.filter(Boolean),[])
+  for(let i=0;i<5;i++)sizes.generateMipmaps(signs,{})
+  assert.equal(data.get(signs).layers[0].length,1);assert.deepEqual(made,['wall0','wall1','signs0','signs0']);assert.equal(stats.sizes,3)
+})
 const text=n=>readFileSync(new URL('../public/'+n,import.meta.url),'utf8')
 test('wired: by three.js as it is now',()=>{
   const W=text('vendor/three.webgpu.min.js')
   assert.match(W,/_onTextureDispose=\(\)=>\{this\.generation=null,this\.version=0\}/);assert.match(W,/clone\(\)\{const e=super\.clone\(\);return e\._texture=null/)
+  assert.match(W,/i\.layers\[r\]\|\|this\._mipmapCreateBundles\(e,t,r\)/);assert.match(W,/_getPassUtils\(\)\{let e=this\._passUtils/)
   assert.match(W,/_createNodeBuilderState\(e\)\{return new/);assert.equal(W.match(/\.instancedMesh\b/g).length,1,'three.js writes it and never reads it')
   assert.match(text('webgpu-patch.js'),/renderer\.holds=holds\(renderer\)/)
 })
