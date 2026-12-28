@@ -55,7 +55,7 @@ test('the files are read in place as the loader reads them',async()=>{
 })
 test('a kind is let go with all its shapes and comes back when something needs it',async()=>{
   const far=standIns(4),root=new T.Group(),near=closeUps(root,4),whole=closeUps(root,4,wholeShape,'terved'),sets=[far.meshes,near.meshes,whole.meshes],before=root.children.length
-  const real=vehicle(new T.Group(),'Laada',0x8fb4cf),was=tris(real),bare=wholeShape('Laada'),again=[...bare.attributes.position.array]
+  const real=vehicle(new T.Group(),'Laada',0x8fb4cf),was=tris(real),dented=tris(vehicle(new T.Group(),'Laada',0xefece2,2)),bare=wholeShape('Laada'),again=[...bare.attributes.position.array]
   assert.ok(isSome('Laada')&&!isSome('Car')&&present().length===late.length&&worn().has('Laada'))
   for(const m of sets)assert.ok(m.has('Laada'))
   assert.ok(letGo('Laada')&&!letGo('Laada')&&!letGo('Car'));assert.equal(blender.Laada,null);assert.ok(!isIn('Laada'))
@@ -66,7 +66,7 @@ test('a kind is let go with all its shapes and comes back when something needs i
   const q=standing(new T.Group(),[{x:0,y:0,z:0,a:0,type:'Laada',color:1}])[0];assert.equal(near.fill([q]).length,1)
   const shape=bent.children[0].geometry
   await settle('Laada');bring(50)
-  assert.equal(tris(o),was);assert.equal(tris(bent),was);assert.notEqual(bent.children[0].geometry,shape);assert.ok(bent.children[0].userData.dent)
+  assert.equal(tris(o),was);assert.equal(tris(bent),dented);assert.notEqual(bent.children[0].geometry,shape);assert.ok(bent.children[0].userData.dent)
   for(const m of sets)assert.ok(m.has('Laada'));assert.equal(root.children.length,before)
   assert.deepEqual([...wholeShape('Laada').attributes.position.array],again);assert.equal(near.fill([q]).length,0)
 })
