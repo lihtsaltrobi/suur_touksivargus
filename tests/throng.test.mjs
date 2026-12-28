@@ -177,3 +177,12 @@ test('window shoppers and queues stand on the pavement at a door, not in the hou
   assert.ok(all.length>1.8*quiet,'busier at Viru väljak '+all.length+' than in a suburb '+quiet)
   assert.ok(mostFor(4)<mostFor(0)&&mostFor(9)===mostFor(4))
 })
+// B1982: the half hours are worked out once for a season, not for every spot.
+test('B1982 a spot is at its fullest what the fullest half hour of a weekday or a Sunday gives it', () => {
+  const kinds=Object.keys(hours);let seed=3;const r=()=>(seed=(seed*48271)%2147483647)/2147483647
+  for(let i=0;i<120;i++){
+    const s=i?Object.fromEntries(kinds.filter(()=>r()<.4).map(k=>[k,r()*1.5])):null,season=['summer','autumn','winter','spring'][i%4]
+    let most=0;for(const day of [3,6])for(let m=0;m<1440;m+=30)most=Math.max(most,density(s,{minutes:m,season,day}))
+    assert.equal(peak(s,season),peak(s,season));assert.ok(Math.abs(peak(s,season)-most)<1e-12,season)
+  }
+})

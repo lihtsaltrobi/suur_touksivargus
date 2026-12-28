@@ -96,13 +96,18 @@ export function spot(x,z,ctx={}){
 }
 // Walkers on a stretch with that spot() now, in units of the old one walker a stretch. at: {minutes (city clock),
 // season, rain 0..1, snow (falling), day (ISO weekday, 1 Monday … 7 Sunday)}.
-export function density(s,at={}){
-  const m=at.minutes??720,free=weekendDay(at.day),k=s||{}
+export const density=(s,at={})=>crowd(s,hoursAt(at,s))
+// B1982: in two, the time apart from the spot. of: only the curves this spot needs.
+function hoursAt(at,of=hours){
+  const m=at.minutes??720,free=weekendDay(at.day),by={}
   const hour=name=>hours[name](m)*(free?weekend[name](m/60):1)
-  let n=hour('day')+(free?0:rush(m))
-  for(const name in k)n+=k[name]*(name==='old'&&at.season==='summer'?oldTown.summer:1)*(hour(name)+(name==='commute'&&!free?rush(m)*2:0))
-  const season={winter:.95,summer:1.05,autumn:.97}[at.season]??1
-  const weather=(1-.35*clamp(at.rain||0))*(at.snow?.85:1)
+  for(const name in of)by[name]=hour(name)+(name==='commute'&&!free?rush(m)*2:0)
+  return {by,all:hour('day')+(free?0:rush(m)),old:at.season==='summer'?oldTown.summer:1,
+    season:{winter:.95,summer:1.05,autumn:.97}[at.season]??1,weather:(1-.35*clamp(at.rain||0))*(at.snow?.85:1)}
+}
+function crowd(s,{by,all,old,season,weather}){
+  let n=all
+  for(const name in s)n+=s[name]*(name==='old'?old:1)*by[name]
   return Math.min(top,n*season*weather)
 }
 // density() at x,z itself.
@@ -110,12 +115,22 @@ export const throng=(x,z,at,ctx)=>density(spot(x,z,ctx),at)
 // The most a spot ever holds in a season: its busiest half hour of a weekday or a weekend day, dry. Kept by the
 // spot's numbers rounded, as a tile's stretches ask for it often.
 const peaks=new Map()
+// The hours of those days: what each curve gives at every half hour, for the first who asks in a season (B1982: a new spot walked the
+// six curves 96 times, and an ordinary tile has some ten of them).
+const days=new Map()
+function halfHours(season){
+  let list=days.get(season)
+  if(list)return list
+  list=[]
+  for(const day of [3,6])for(let m=0;m<1440;m+=30)list.push(hoursAt({minutes:m,season,day}))
+  days.set(season,list);return list
+}
 export function peak(s,season){
   const key=season+Object.entries(s||{}).map(([k,v])=>k+Math.round(v*50)).join()
   let most=peaks.get(key)
   if(most!==undefined)return most
   most=0
-  for(const day of [3,6])for(let m=0;m<1440;m+=30)most=Math.max(most,density(s,{minutes:m,season,day}))
+  for(const h of halfHours(season))most=Math.max(most,crowd(s,h))
   if(peaks.size>4000)peaks.clear()
   peaks.set(key,most)
   return most
