@@ -12,7 +12,7 @@ import {paint} from './weld.js'
 import {inside} from './city.js'
 import {toast,mapMarks} from './hud.js'
 import * as sound from './sound.js'
-import {hangar,hangars,craft,stepPlane,canLeave} from './plane-rules.js'
+import {hangar,hangars,craft,stepPlane,stepAt,canLeave} from './plane-rules.js'
 import {G,onFrame,onUi,onKey,onPrompt,ask,testApi,p,w,net,town,outside,camera,copter,pad,ui,wreck,distance,floor,roof,seldom,everybody} from './game.js'
 
 const {keys,actors}=G,pivot=1.2
@@ -28,13 +28,20 @@ let h=null,own=stands[0],bumped=-9,look=0
 const home=q=>({x:q.x,z:q.z,a:q.a,y:floor(q.x,q.z)})
 const state=(q=own)=>{const s=net.state[q.key];return !s||s.owner==null&&distance(s,q)<.5?home(q):s} // as in heli.js
 const taken=(s,q=own)=>s.owner!=null&&(s.owner===net.id?!!h&&own===q:net.players.some(o=>o.id===s.owner))
+// B2151: a fast plane takes several short steps a picture (plane-rules.js stepAt), each asking for the walls five times, so
+// what it can reach in this picture is looked up once.
+let close=[]
+function gather(dt){
+  const r=own.spec.wing+2+h.speed*dt*1.2
+  close=G.walls.filter(b=>b.line?h.x>b.minX-r&&h.x<b.maxX+r&&h.z>b.minZ-r&&h.z<b.maxZ+r:Math.abs(b.x-h.x)<r+b.w/2+b.d/2&&Math.abs(b.z-h.z)<r+b.w/2+b.d/2)
+}
 function ground(x,z){
   let y=floor(x,z)
-  for(const b of G.walls)if(inside(b,x,z,0)&&!(b.base>h.y+.5)){const top=roof(b,x,z);if(top<=h.y+.5)y=Math.max(y,top)}
+  for(const b of close)if(inside(b,x,z,0)&&!(b.base>h.y+.5)){const top=roof(b,x,z);if(top<=h.y+.5)y=Math.max(y,top)}
   return y
 }
 // The body and both wings must fit. The wings are narrower here than drawn, so that one can also taxi between lamps.
-const solid=(x,y,z,r)=>G.walls.some(b=>!(b.base>y+2.2)&&b.h>y+.7&&inside(b,x,z,r)&&roof(b,x,z)>y+.7)
+const solid=(x,y,z,r)=>close.some(b=>!(b.base>y+2.2)&&b.h>y+.7&&inside(b,x,z,r)&&roof(b,x,z)>y+.7)
 const blocked=(x,y,z)=>{
   const c=Math.cos(h.a),s=-Math.sin(h.a),wing=own.spec.wing,reach=h.landed?wing*.6:wing*Math.cos(h.roll)
   return solid(x,y,z,.9)||[-1,1].some(d=>solid(x+c*d*reach,y+(h.landed?.7:d*Math.sin(h.roll)*reach),z+s*d*reach,.4))
@@ -68,7 +75,8 @@ onFrame(226,dt=>{
   if(p.room!=='city'||w.game||p.ride||p.seat){h.landed=true;return leave()}
   const key=k=>!ui.still&&keys.has(k)?1:0,stick=!ui.still&&pad.on
   const input={gas:stick?pad.forward:key('KeyW')-key('KeyS'),turn:stick?-pad.side:key('KeyA')-key('KeyD'),rise:riseOf(key,pad,ui.still)}
-  let event='';for(let left=Math.min(dt,.1);left>1e-4&&event!=='crash';left-=1/60)event=stepPlane(h,input,Math.min(left,1/60),ground,blocked,(x,z)=>town.water(x,z)&&h.y<floor(x,z)+.6,own.spec)||event
+  const time=Math.min(dt,.1);gather(time)
+  let event='';for(let left=time,step;left>1e-4&&event!=='crash';left-=step)event=stepPlane(h,input,step=Math.min(left,stepAt(h)),ground,blocked,(x,z)=>town.water(x,z)&&h.y<floor(x,z)+.6,own.spec)||event
   if(event==='crash')return leave(true)
   if((event==='bump'||event==='land')&&G.elapsed-bumped>1){bumped=G.elapsed;G.shake=event==='land'?.2:.5;sound.thud(event==='land'?2:4);if(event==='bump')toast('Liiga järsk · lasku laugemalt')}
   share()
@@ -133,10 +141,10 @@ onFrame(307,()=>{
   if(!h)return seldom
   if(w.game)return
   // B1880: the instruments a pilot reads: airspeed, height, climb or sink, and the warnings that matter now.
-  const kmh=Math.round(h.speed*3.6),high=Math.round(h.y-floor(h.x,h.z)),slow=!h.landed&&h.speed<own.spec.stall*1.15
+  const kmh=Math.round(h.speed*3.6),high=Math.round(h.y-floor(h.x,h.z)),slow=!h.landed&&h.speed<own.spec.stall*1.15,quick=!h.landed&&h.speed>own.spec.lift*1.6
   const vs=(h.vy>=0?'+':'')+h.vy.toFixed(1)+' m/s',bank=Math.round(Math.abs(h.roll)*180/Math.PI)
   const note=slow?'SAKKUMISOHT · nina alla, lisa gaasi (W)':h.landed?h.speed>=own.spec.lift*.85?'Space tõstab nina, lennuk tõuseb':'W gaas · S pidur · A/D pööre':
-    high<12&&h.vy<-.5?(h.vy<-own.spec.soft?'LIIGA KIIRE LASKUMINE · tõsta nina (Space)':'maandumine: tiivad otse, nina veidi üles'):
+    high<40&&h.vy<-.5&&quick?'LIIGA KIIRE MAANDUMISEKS · gaas kinni ja hoia S':high<12&&h.vy<-.5?(h.vy<-own.spec.soft?'LIIGA KIIRE LASKUMINE · tõsta nina (Space)':'maandumine: tiivad otse, nina veidi üles'):
     bank>40?'järsk kallutus · tõmba nina üles või tiivad tagasi (A/D)':'A/D kallutab · Space/Shift nina · W/S gaas'
   G.objective=own.name+' · gaas '+Math.round(h.power*100)+'% · '+kmh+' km/h · kõrgus '+high+' m · '+vs+(h.landed?'':' · kallutus '+bank+'°')+' · '+note
 })

@@ -45,10 +45,11 @@ function settle(q){
   const f=town.height(q.x+c*r,q.z+s*r),b=town.height(q.x-c*r,q.z-s*r)
   q.y=((f+b)/2+.07+q.alt)*(1-free)+sky*free;q.tilt=q.pitch+Math.atan2(f-b,2*r)*(1-free);return true
 }
+// B2151: in the air too for who flies: both are fast, and one meets them higher up now.
 // Solid boxes: the body from the ground up, the wings and the tail high enough to walk under.
 const solids=q=>{
   const c=-Math.sin(q.a),n=-Math.cos(q.a),C=Math.cos(q.a),S=Math.sin(q.a),big=q.kind!=='small',wide=q.kind==='prop'?2.7:big?3.9:1.8,out=[]
-  const put=(ahead,w,d,from,to)=>out.push({x:q.x+c*ahead,z:q.z+n*ahead,w,d,h:q.y+to,...(from?{base:q.y+from}:{}),a:q.a,c:C,s:S,plane:q.id})
+  const put=(ahead,w,d,from,to)=>out.push({x:q.x+c*ahead,z:q.z+n*ahead,w,d,h:q.y+to,...(from||q.alt>3?{base:q.y+from}:{}),a:q.a,c:C,s:S,plane:q.id})
   put(0,wide,q.length*.94,0,big?q.high*.45:2.6)
   const y=q.kind==='prop'?3.9:q.kind==='small'?1.1:2.4
   put(-q.length*.02,q.span*.94,q.length*.17,y,y+.7);put(-q.length*.43,q.span*.34,q.length*.12,q.kind==='prop'?7:big?4.6:4.3,q.high)
@@ -89,7 +90,7 @@ onFrame(205,dt=>{
     if(!q.standing)loud=Math.max(loud,(noise[q.doing]??(q.speed?.3:0))*Math.max(0,1-Math.hypot(own,q.alt)/650))
     if(d>(G.bino?clearFar*binoculars.fog:clearFar+10)+q.length/2||!(q.fixed||settle(q)))continue
     draw(q,dt)
-    if(own<70&&q.alt<40){near.push(q);if(q!==ride.q){G.walls.push(...solids(q));if(q.speed)strike(q)}}
+    if(own<(p.heli?150:70)&&(q.alt<40||p.heli)){near.push(q);if(q!==ride.q){G.walls.push(...solids(q));if(q.speed)strike(q)}}
   }
   sound.roar(loud)
   for(const [id,o] of drawn)if(o.seen!==G.elapsed){o.g.removeFromParent();drawn.delete(id)}

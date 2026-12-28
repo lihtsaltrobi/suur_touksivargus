@@ -72,7 +72,7 @@ export const presence={
     if(r!==p.room&&venue?.kind==='peidik'&&!mayEnter(w,p,r))return true // B1740: a hideout's own room is its members'
     // B1369: a jump the server does not grant keeps the last accepted room and spot for now.
     const go=typeof ride==='string'&&(Object.hasOwn(vehicles,ride)||skiing(ride)||onHorse(ride))?ride:''
-    const next={room:r,x,z,ride:go,seat:!!seatOf(m.pos),bus:validBus(m.pos.bus),heli:!!validHeli(m.pos.heli),boat:!!validBoat(m.pos.boat)}
+    const next={room:r,x,z,ride:go,seat:!!seatOf(m.pos),bus:validBus(m.pos.bus),heli:validHeli(m.pos.heli),boat:!!validBoat(m.pos.boat)}
     if(w.leaps.step(c.leap??={},p,next,now,p.venue)==='held')({room:r,x,y,z}=p)
     const was=p.room
     if(was!==r)leaveDiamond(w,p)

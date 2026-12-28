@@ -3,8 +3,10 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {traffic,parked,flights,plan,tips,airside,paved,runway,onRunway,runwayFor,airway,heading08} from '../public/airport-rules.js'
 import {fleet,places,bearing,board,minute,midnight,daySeconds,perMinute,weekdayOf,cityDay} from '../public/flights-rules.js'
-import {hangar,craft,stepPlane,canLeave,plane,run} from '../public/plane-rules.js'
+import {hangar,craft,stepPlane,stepAt,canLeave,plane,jet,run,fastest,STRIDE,THIN} from '../public/plane-rules.js'
 import {pads,validHeli} from '../public/heli-rules.js'
+import {leapGuard,topSpeed} from '../server/leap.mjs'
+import {track} from '../public/interp.js'
 import {validState} from '../server/state.mjs'
 
 const turned=(a,b)=>Math.abs(Math.atan2(Math.sin(a-b),Math.cos(a-b)))
@@ -139,4 +141,59 @@ test('the server knows the second helicopter and the plane, and a pilot of it ba
   assert.equal(new Set(pads.map(q=>q.key)).size,pads.length)
   // The plane and the helicopter at the airport stand clear of the airliners that come and go.
   for(let t=week;t<week+daySeconds;t+=5)for(const q of traffic(t))if(q.alt<20)for(const at of [hangar,pads[1]])assert.ok(tips(q).every(([x,z])=>Math.hypot(x-at.x,z-at.z)>11),q.name+' '+t)
+})
+
+// ---- B2151: a real plane's speed.
+const aloft=(spec,more)=>({...craft({x:0,z:0}),y:100,speed:spec.most*.8,power:1,landed:false,...more})
+const level=(spec,y,power,bank=0)=>{
+  const h=aloft(spec,{y,power});let v=0,n=0
+  for(let t=0;t<150;t+=1/60){
+    stepPlane(h,toward(h,Math.max(-.3,Math.min(.4,h.pitch+((y-h.y)*.2-h.vy)*.03)),bank),1/60,...open,undefined,spec)
+    if(t>110){v+=h.speed;n++}
+  }
+  assert.ok(Math.abs(h.y-y)<8,'holds '+y+' m, '+h.y);return v/n*3.6
+}
+test('B2151: level at full power 200 km/h, the jet 360, as fast at 300 m as at 30; cruise and a steep turn stay lively',()=>{
+  for(const [spec,kmh] of [[plane,200],[jet,360]]){
+    for(const y of [30,100,200,300])assert.ok(Math.abs(level(spec,y,1)-kmh)<kmh*.04,y+' m '+level(spec,y,1))
+    assert.ok(spec.ceiling*THIN>=300)
+    assert.ok(level(spec,100,.7)>kmh*.8,'70% '+level(spec,100,.7));assert.ok(level(spec,100,.5)>kmh*.7,'half '+level(spec,100,.5))
+    const turn=level(spec,100,1,.785);assert.ok(turn>kmh*.8&&turn<kmh*.95,'45 degrees '+turn)
+  }
+})
+test('B2151: take-off run, stall and landing stay as in B1880, and a plane slows down in time for its landing',()=>{
+  assert.ok(run(plane)>40&&run(plane)<60,'run '+run(plane));assert.ok(run(jet)>40&&run(jet)<65,'run '+run(jet))
+  assert.deepEqual([plane.lift,plane.stall,jet.lift,jet.stall],[21,17,26,21])
+  for(const spec of [plane,jet]){
+    const step=(h,input)=>stepPlane(h,input,1/60,...open,undefined,spec)
+    // Below the stall the height goes, whatever the stick says; just above the lift speed it holds.
+    const slow=aloft(spec,{speed:spec.stall*.9,power:0});for(let t=0;t<3;t+=1/60)step(slow,{rise:1})
+    assert.ok(slow.y<90,'stalls '+slow.y)
+    // From full speed at 100 m: throttle closed and held back, down, flared: on the wheels, well inside the airport's reach.
+    const h=aloft(spec,{speed:spec.most});let last='',t=0
+    for(;t<240&&!h.landed&&last!=='crash';t+=1/60){
+      const vy=h.y>8?(h.speed>spec.lift*1.5?0:-4):-Math.max(.8,h.y*.35),power=h.y>8&&h.speed<spec.lift*1.35?.4:0
+      last=step(h,hold(h,vy,0,{gas:h.power>power?-1:h.y>8&&h.speed<spec.lift*1.35?1:h.y>8?-1:0}))||last
+    }
+    assert.ok(h.landed&&last==='land',spec.most+' '+last+' after '+t);assert.ok(-h.z<3500,'needs '+-h.z+' m')
+    for(let i=0;i<900;i++)step(h,{gas:-1});assert.ok(canLeave(h))
+  }
+})
+test('B2151: nothing thin is jumped over, a dive has an end, and the server and the others keep up with it',()=>{
+  for(const spec of [plane,jet]){
+    const h=aloft(spec,{speed:fastest(spec)});assert.ok(h.speed*stepAt(h)<=STRIDE+1e-9);assert.ok(stepAt(craft({x:0,z:0}))<=1/60)
+    // Slow pictures of 50 ms and a wall 1.2 m thick, nose first at the highest speed: it is hit.
+    let hit='',wall=(x,y,z)=>z<-150.3&&z>-151.5
+    for(let t=0;t<3&&!hit;t+=.05)for(let left=.05,s;left>1e-6&&!hit;left-=s)if(stepPlane(h,{},s=Math.min(left,stepAt(h)),()=>0,wall,()=>false,spec)==='crash')hit='crash'
+    assert.equal(hit,'crash')
+    const dive=aloft(spec,{y:spec.ceiling,speed:spec.most});let most=0
+    while(dive.y>5&&stepPlane(dive,toward(dive,-.7),1/60,...open,undefined,spec)!=='crash')most=Math.max(most,dive.speed)
+    assert.ok(most<=fastest(spec),'dive '+most);assert.ok(fastest(spec)<=120,'tile-ahead.js leadPoint and airborne')
+    // The server: a dive with a packet each 60 ms and one stall of a second; a helicopter no faster than before.
+    const k=spec===plane?1:2,heli=validHeli({s:1,p:0,r:0,k}),guard=leapGuard(),g={},p={room:'city',x:0,z:0,ride:'',heli};let x=0,now=0
+    for(let i=0;i<200;i++){const dt=i===100?1000:60;x+=fastest(spec)*dt/1000;const next={...p,x};assert.equal(guard.step(g,p,next,now+=dt),'ok');Object.assign(p,next)}
+    // The others: a packet 300 ms late does not start the track anew.
+    const q=track({behind:100});q.push({t:0,x:0,y:0,z:0,a:0});q.push({t:60,x:fastest(spec)*.06,y:0,z:0,a:0});q.push({t:360,x:fastest(spec)*.36,y:-15,z:0,a:0});assert.equal(q.list.length,3)
+  }
+  assert.equal(topSpeed({heli:validHeli({s:1,p:0,r:0})}),70);assert.equal(topSpeed({heli:validHeli({s:1,p:0,r:0,k:3})}),70)
 })

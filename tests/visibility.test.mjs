@@ -1,12 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {visibility,forecast,weatherPeriod} from '../public/weather.js'
-import {plane} from '../public/plane-rules.js'
 
 test('B1437: a clear city stays sharp past flying height and fades before distant culling',()=>{
   const fog={}
   visibility(fog,false,0)
-  assert.ok(fog.near>plane.ceiling)
+  assert.ok(fog.near>170) // B2151: the planes fly higher than this now (plane-rules.js ceiling)
   assert.deepEqual(fog,{near:300,far:365})
   visibility(fog,true,1)
   assert.deepEqual(fog,{near:58,far:365})

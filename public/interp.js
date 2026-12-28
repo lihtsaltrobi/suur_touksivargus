@@ -46,8 +46,8 @@ export function alongside(owner,k,s,dt){
 // behind: ms the view trails the present, fixed; leave it out to adapt it to the network (B1634). lead: ms it may
 // extrapolate past the newest snapshot. tau: s for a correction to settle. fast: m/s above which a
 // jump between snapshots is a teleport (warp, room change) and snaps. B1052: above
-// the fastest ride (Sport 72 m/s, the jet 68 m/s), so a late packet from one does not snap it.
-export function track({behind,lead=250,tau=.1,fast=100,keep=1000,...opts}={}){
+// the fastest ride (Sport 72 m/s; B2151: the jet in a dive, 120 m/s and down as well), so a late packet from one does not snap it.
+export function track({behind,lead=250,tau=.1,fast=160,keep=1000,...opts}={}){
   const list=[],ages=[],set={...buffer,...opts},fixed=Number.isFinite(behind)
   let shown=null,delay=fixed?behind:set.min,drawn=false,lastT=-Infinity,frames=0,extrapolated=0
   function sample(T){
