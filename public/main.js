@@ -316,7 +316,7 @@ function pieceOf(now,start){
     // A picture's work takes several frames here, on a slow computer up to 0.1 s: cut at 0.075 s as below, the city went by in
     // slow motion. Walking and driving go in steps of 1/120 s whatever this is.
     const dt=Math.max(.001,Math.min(.1,(now-last)/1000))*(G.slow||1);last=now;G.elapsed+=dt
-    begin();going=oneByOne(now,dt);spent=most=frames=0
+    G.after=false;begin();going=oneByOne(now,dt);spent=most=frames=0
   }
   turn.start=start;turn.until=start+piece.budget;frames++
   let whole=true
@@ -338,13 +338,14 @@ function loop(now){
   if(!going)G.now=now // B1982: the frame's time stamp, for view-clock.js
   if((going||G.begun)&&pieceOf(now,start)){if(sample)sample(now,0,performance.now()-start,renderer.info.render);return} // B1982
   const dt=Math.max(.001,Math.min(.075,(now-last)/1000))*(G.slow||1);pace+=(Math.min(250,now-last)-pace)*.1;last=now;G.elapsed+=dt // B1171: slowmo.js
-  begin((G.elapsed>=nextUI?hudTakes:0)+mapCost()+firsts(),pace)
+  G.after=true;begin((G.elapsed>=nextUI?hudTakes:0)+mapCost()+firsts(),pace)
   runFrame(dt)
   net.stamp=net.clock() // B1052: the time of the state the next position message carries (net.js update)
   if(G.elapsed>=nextUI){const t=performance.now();runUi();nextUI=G.elapsed+.09;hudTakes=usual(hudTakes,performance.now()-t)}
   ui.preview(renderer)
   const before=sample&&performance.now()
   if(!(G.stop>now)){show(draw);runDrawn()} // loading.js holds the first frames; B1636: a hit-stop slows the game instead (slowmo.js)
+  if(!w.game)town?.build?.(undefined,performance.now()-start) // B1982: last: what else is there is known by now, and the graphics work meanwhile
   G.worked=G.spent=performance.now()-start // pace.js: the processor's share of the frame
   if(sample)sample(now,before-start,performance.now()-before,renderer.info.render)
 }

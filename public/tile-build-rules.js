@@ -79,10 +79,21 @@ export function arrival(t,x,z,vx,vz,r=40){
 // a picture: at 25 m/s, on a machine with 32 ms of other work, one stood without a street for up to 1.1 s. took: what the build has taken
 // of a picture of late: only a machine that is slow without it goes on as a phone does. A console at 35 ms and 16 of the build
 // was one, and had a whole tile in one picture again.
+// B1982, fifth time: the build comes last in a picture, when it is known what all the rest has taken of it (main.js). share: the room that
+// leaves (roomIn()). One in no hurry takes no more than that, and nothing of a picture that is full; what is needed in time is not asked.
+// GOAL: ms of a picture for everything; what the browser does itself and the garbage come on top. A machine that is over it in most of its pictures
+// builds in the lighter ones. LEAST: not worth beginning with less. WAIT: pictures it goes without at the most.
+export const GOAL=13.5,LEAST=.5,WAIT=6
+export function roomIn(spent,others,pace){
+  const left=Math.min(8,GOAL-spent)
+  if(others<GOAL-1.5)return Math.max(0,left)
+  const give=Math.max(THIN,pace>33?Math.min(100,pace)*.1:0)*.6 // fills the light ones up to a little over the usual, so that no picture stands out
+  return Math.max(0,left,Math.min(Math.max(8,pace*.15),others+give-spent))
+}
 export const LATE=17.5,TINY=50,THIN=1.5,MOST=12,ON=16,HURRY=24
 export const FRAME=16.6
 export const spareIn=others=>FRAME-.6-others
-export function allowance({under,on=under,soon,rushing,first,built,doors,air,pace=16,left=0,eta=Infinity,edge=Infinity,spare=Infinity,took=0,cap}){
+export function allowance({under,on=under,soon,rushing,first,built,doors,air,pace=16,left=0,eta=Infinity,edge=Infinity,spare=Infinity,took=0,cap,share=Infinity}){
   if(air&&!rushing)return (soon?8:4)-(doors?SHARE:0)
   const slow=pace-took>TINY
   if(under&&(on||rushing))return on?(slow||rushing?Infinity:ON):250
@@ -95,7 +106,10 @@ export function allowance({under,on=under,soon,rushing,first,built,doors,air,pac
   const need=eta<Infinity?left/(eta*1000)*pace:0,due=Math.max(Math.min(slow?60:MOST,need*1.4),slow||edge===Infinity?0:Math.min(HURRY,left/(Math.max(.1,edge)*1000)*pace*1.25))
   if(cap!==undefined)return Math.max(cap,soon?8:3,due)
   const thin=pace>LATE&&pace<=TINY&&built>=4
-  if(soon)return Math.max(thin?THIN*2:4,Math.min(8,spare),due)
+  // `due` has one wanted soon there in time; where there is no way to reckon by, it gets twice as much of a full picture.
+  if(soon)return Math.max(share<Infinity&&eta<Infinity?THIN:thin?THIN*2:4,Math.min(8,share<Infinity?share:spare),due)
+  // With the room known a picture that has some makes good for those that had none.
+  if(share<Infinity)return Math.max(Math.min(Math.max((built<4?8:4)-(doors?SHARE:0),pace>33?Math.min(100,pace)*.15:0),share),due,eta<Infinity?THIN:0)
   if(thin)return Math.max(THIN,due)
   return Math.max(Math.min((built<4?8:3)-(doors?SHARE:0),Math.max(2,spare)),pace>33?Math.min(100,pace)*.1:0,due)
 }

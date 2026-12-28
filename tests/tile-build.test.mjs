@@ -148,6 +148,11 @@ test('B1982: a picture that is late already gives a build in no hurry a millisec
   const late={built:9,pace:38,spare:spareIn(32)}
   assert.equal(allowance(late),1.5);assert.equal(allowance({...late,soon:true}),3);assert.equal(allowance({...late,soon:true,left:900,eta:3}),12);assert.equal(allowance({...late,soon:true,left:900,eta:1}),12);assert.equal(allowance({...late,soon:true,left:900,eta:.5,edge:1}),24)
   assert.ok(allowance({...late,left:1200,eta:12})>4,'what is on the way in time');assert.ok(Math.abs(allowance({...late,built:3})-3.8)<1e-9,'round a player who has just come')
+  // B1982: what is in no hurry goes by the room the rest of the picture has left, what is needed in time does not.
+  assert.equal(allowance({...late,share:.7}),.7);assert.equal(allowance({...late,share:0}),0);assert.equal(allowance({...late,pace:17,share:1}),1);assert.equal(allowance({...late,pace:80,share:0}),0)
+  assert.equal(allowance({...late,left:1200,eta:12,share:0}),allowance({...late,left:1200,eta:12}));assert.equal(allowance({...late,soon:true,share:0}),3,'without a way to reckon by')
+  assert.ok(Math.abs(allowance({...late,share:8})-5.7)<1e-9,'one with room makes good for the full ones');assert.equal(allowance({...late,pace:18,share:8}),4);assert.equal(allowance({...late,pace:90,share:13.5}),13.5)
+  assert.equal(allowance({...late,soon:true,share:7}),7);assert.equal(allowance({...late,soon:true,share:0,left:100,eta:4}),1.5)
   assert.equal(allowance({...late,pace:17}),2);assert.equal(allowance({...late,pace:80}),8)
   for(const [cost,work,speed] of [[1200,24,14],[1200,32,14],[1200,32,25],[2000,28,14]]){
     const r=drive({cost,work,speed}),what=[cost,work,speed].join(' ')+': '+JSON.stringify(r);assert.equal(r.holes,0,what);assert.ok(r.longest<=13,what)
@@ -164,4 +169,17 @@ test('B1982: a machine that is slow only by the build itself is no slow phone: i
   const on={under:true,on:true,built:8}
   assert.equal(allowance({...on,pace:52,took:16}),16);assert.equal(allowance({...on,pace:70,took:16}),Infinity)
   assert.equal(allowance({...on,on:false,left:900,edge:.5,pace:52,took:16}),24);assert.equal(allowance({built:2,first:true,pace:55,took:12}),12)
+})
+test('B1982: a tile in no hurry is built in the pictures that have room for it',async()=>{
+  const {roomIn,GOAL,LEAST,THIN,WAIT}=await import('../public/tile-build-rules.js')
+  // A machine that has time over: what is left of this picture, 8 ms at the most, nothing of a full one.
+  assert.equal(roomIn(5,9,16),8);assert.equal(roomIn(GOAL-2,9,16),2);assert.equal(roomIn(GOAL+3,9,16),0)
+  // One that is over it as a rule: in the lighter pictures, up to a little over the usual, or its tiles would never come.
+  const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-9,a+' '+b)
+  near(roomIn(18,20,24),2.9);near(roomIn(20,20,24),.9);assert.equal(roomIn(21,20,24),0);assert.equal(roomIn(5,20,24),8)
+  near(roomIn(70,75,90),10.4);near(roomIn(50,75,90),13.5)
+  // A phone: most of its pictures build, the long ones do not.
+  let ms=0;const took=[60,90,70,75,68,110,72,74,66,71];for(const t of took)ms+=roomIn(t,75,90)
+  assert.ok(ms/took.length>=5,ms/took.length+'')
+  assert.ok(LEAST<THIN&&WAIT<10)
 })
