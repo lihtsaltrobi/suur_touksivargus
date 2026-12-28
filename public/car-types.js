@@ -225,7 +225,7 @@ export const rows=[
    voice:['i4'],lives:['suburb','flats','small','country'],many:4,paints:[0xc3c9cf,0xb8ab8c,0x1f2f52,0x16181c,0x7a1f22]},
   {type:'Kliid',make:'Rentnik Kliid',body:'hatch',price:3600,line:'Võtab vähe, annab vähe.',
    drive:{speed:50.6,mass:1009,power:66,pull:.76,drive:'front',grip:1},
-   hull:{size:[1.79,4.24],high:1.448},wheels:[.731,-1.294,1.294,.62],
+   hull:{size:[1.79,4.24],high:1.448},wheels:[.731,-1.294,1.294,.62],lamps:{rear:[.72,.9,1.91]},
    voice:['i4'],lives:['centre','suburb','flats'],many:3,paints:[0xb3262b,0xf1f1ec,0x16181c,0x4a4f57,0x8fb4cf]},
 ]
 
