@@ -210,10 +210,23 @@ export function draws(renderer){
     backend.beginBundle=function(ctx){this.get(ctx).recording=true;return beginBundle.call(this,ctx)}
     backend.finishBundle=function(ctx,to){this.get(ctx).recording=false;return finishBundle.call(this,ctx,to)}
     // (What is let go no longer holds its buffer, for those who remember it.)
-    backend.delete=function(x){const d=this.data.get(x);if(d!==undefined){d.buffer=undefined;d.group=undefined}return drop.call(this,x)}
+    backend.delete=function(x){const d=this.data.get(x);if(d!==undefined){d.buffer=undefined;d.group=undefined}if(x===lately)lately=null;return drop.call(this,x)}
+  }
+  let lately=null,its=null // the last context asked for, and what is known of it
+  const dataOf=ctx=>{if(ctx!==lately){its=backend.get(ctx);lately=ctx}return its}
+  // Whether it is drawn as the last time. (What makes a thing go three.js's way never changes in one that has gone this one.)
+  function again(o,info){
+    const r=o.one,at=dataOf(o.context)
+    if(!at.currentPass||at.recording===true||at.occlusionQuerySet!==undefined)return false
+    const p=o.getDrawParameters()
+    if(p===null||!same(r,o,p,o.getIndex()))return false
+    r.age++;r.due=true;at.of=o.context;(at.waits??=[]).push(r)
+    info.update(o.object,r.count,r.instances)
+    return true
   }
   backend.draw=function(o,info){
     if(renderer.quiet)return // webgpu-ahead.js
+    if(stats.on&&o.one!==undefined&&again(o,info))return
     const {object,context,material}=o,at=this.get(context),pass=at.currentPass
     if(!pass||at.occlusionQuerySet!==undefined||o.camera.isArrayCamera||object.isBatchedMesh||context.stencil&&material.stencilWrite||o.geometry.indirect){
       if(pass){if(at.recording!==true)flush(at);pipelineUtils._activePipelines.delete(pass);at.currentSets.pipeline=null}

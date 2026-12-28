@@ -12,7 +12,10 @@ import {boxOutside} from './boxes.js'
 import './stamps.js'
 import {kind} from './straight-rules.js'
 
-const draws=o=>o.isMesh||o.isLine||o.isPoints
+// What a thing is, in one number, asked of it once: seven questions of some 500 things a picture, most of them about what the thing does not have
+// at all, and that is looked for the longest.
+export const LIGHT=1,SPRITE=2,LOD=4,DRAWS=8,GROUP=16
+export const natureOf=o=>o.nature=(o.isLight?LIGHT:0)|(o.isSprite?SPRITE:0)|(o.isLOD?LOD:0)|(o.isMesh||o.isLine||o.isPoints?DRAWS:0)|(o.isGroup?GROUP:0)
 let known=new WeakMap()
 export function forget(){known=new WeakMap()} // the graphics card has lost all it had
 {const {dispose}=T.InstancedMesh.prototype;T.InstancedMesh.prototype.dispose=function(){known.delete(this);return dispose.call(this)}}
@@ -42,10 +45,11 @@ export function note(o){
 export function sortOut(o,frustum,camera,direct,rest,planes=null){
   if(o.barren)return false
   if(!o.visible)return true
-  if(o.isLight||o.isSprite||o.isLOD||o.isGroup&&o.renderOrder){rest.push(o);return true}
+  const is=o.nature??natureOf(o)
+  if(is&(LIGHT|SPRITE|LOD)||is&GROUP&&o.renderOrder){rest.push(o);return true}
   const {children}=o
   let some=children===none
-  if(o.geometry&&draws(o)){
+  if(is&DRAWS&&o.geometry){
     some=true
     if(o.layers.test(camera.layers)&&(!o.frustumCulled||frustum.intersectsObject(o))&&!(planes&&o.userData.byBox&&boxOutside(o,planes))){
       if(settled(o))direct(o)
@@ -60,9 +64,9 @@ export function sortOut(o,frustum,camera,direct,rest,planes=null){
 export function casting(o,list){
   if(o.barren)return false
   if(!o.visible)return true
-  const {children}=o
-  let some=children===none||!!(o.isLight||o.isSprite||o.isLOD)
-  if(o.geometry&&draws(o)){
+  const {children}=o,is=o.nature??natureOf(o)
+  let some=children===none||(is&(LIGHT|SPRITE|LOD))!==0
+  if(is&DRAWS&&o.geometry){
     if(children.length||o.castShadow)list.push(o) // with what hangs on it
     return true
   }

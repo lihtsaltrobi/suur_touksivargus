@@ -20,7 +20,7 @@ import {Row} from './rows.js'
 import {again,room,asleep} from './draw-list-rules.js'
 import {sized} from './tiny.js'
 import {keep,ROOM,widen,parts,partOf,PARTS} from './keep-rules.js'
-import {settled,note,sortOut,enter,forget} from './gathered.js'
+import {settled,note,sortOut,enter,forget,natureOf,LIGHT,SPRITE,LOD,DRAWS,GROUP} from './gathered.js'
 import {boxOutside,stats as boxes} from './boxes.js'
 
 const draws=o=>o.isMesh||o.isLine||o.isPoints
@@ -342,17 +342,17 @@ const middle=new T.Vector4()
 function hand(o,camera,order,to,clip,seen=0){
   if(o.barren)return false
   if(!o.visible)return true
-  const kids=o.children
-  let some=kids===none||!!(o.isLight||o.isSprite||o.isLOD)||draws(o)
-  if(o.layers.test(camera.layers)){
-    if(o.isGroup)order=o.renderOrder
-    else if(o.isLight)to.pushLight(o)
-    else if(o.isSprite){
+  const kids=o.children,is=o.nature??natureOf(o)
+  let some=kids===none||(is&(LIGHT|SPRITE|LOD|DRAWS))!==0
+  if(is&&o.layers.test(camera.layers)){
+    if(is&GROUP)order=o.renderOrder
+    else if(is&LIGHT)to.pushLight(o)
+    else if(is&SPRITE){
       if(!o.frustumCulled||frustum.intersectsSprite(o)){
         middle.setFromMatrixPosition(o.matrixWorld).applyMatrix4(view)
         if(o.material.visible)to.push(o,o.geometry,o.material,order,middle.z,null,clip)
       }
-    }else if(draws(o)&&(seen||(!o.frustumCulled||frustum.intersectsObject(o))&&!(o.userData.byBox&&boxOutside(o,planes)))){
+    }else if(is&DRAWS&&(seen||(!o.frustumCulled||frustum.intersectsObject(o))&&!(o.userData.byBox&&boxOutside(o,planes)))){
       const {geometry,material}=o
       const c=ballOf(o)?.center??middle.set(0,0,0),m=o.matrixWorld.elements,v=view.elements
       const deep=v[2]*(m[0]*c.x+m[4]*c.y+m[8]*c.z+m[12])+v[6]*(m[1]*c.x+m[5]*c.y+m[9]*c.z+m[13])+v[10]*(m[2]*c.x+m[6]*c.y+m[10]*c.z+m[14])+v[14]
@@ -367,7 +367,7 @@ function hand(o,camera,order,to,clip,seen=0){
 // The same for a map of the sun's: only what casts, and in no order (a map has only the nearest depth).
 function throws(o,camera,to,clip){
   if(!o.visible)return
-  if(o.castShadow&&draws(o)&&o.layers.test(camera.layers)&&(!o.frustumCulled||frustum.intersectsObject(o))){
+  if((o.nature??natureOf(o))&DRAWS&&o.castShadow&&o.layers.test(camera.layers)&&(!o.frustumCulled||frustum.intersectsObject(o))){
     const {geometry,material}=o
     if(Array.isArray(material))for(const g of geometry.groups){const m=material[g.materialIndex];if(m&&m.visible)to.push(o,geometry,m,0,0,g,clip)}
     else if(material.visible)to.push(o,geometry,material,0,0,null,clip)
