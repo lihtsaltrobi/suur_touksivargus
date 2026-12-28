@@ -14,6 +14,7 @@ import {seen} from './cycle-ways-rules.js'
 import {parkSeen} from './half-parking-rules.js'
 import {driver,impatient,IMPATIENT} from './drivers-rules.js'
 import {late,finish} from './build-steps.js'
+import {into} from './small-lists.js'
 
 const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v))
 
@@ -78,9 +79,9 @@ export function* zoning(nodes,signals=[],near=()=>true){
     if(typeof k!=='string')continue
     if(!(++met&31)&&late())yield
     let n=0,w=0
-    for(const e of edges)if(e.width>=5){n++;w=Math.max(w,e.width)}
+    for(let i=0;i<edges.length;i++)if(edges[i].width>=5){n++;w=Math.max(w,edges[i].width)}
     if(n<3)continue
-    const [x,z]=k.split(',').map(Number)
+    const [x,z]=edges[0].ka===k?edges[0].a:edges[0].b // B1982: the node's place, not read out of its name
     if(near(x,z))out.push({x,z,r:w/2+4,line:false})
   }
   for(const s of signals)for(const arm of s.arms)for(const q of arm.points)out.push({x:q.x,z:q.z,r:0,line:true})
@@ -136,7 +137,7 @@ export function* gridding(nodes,cell=CELL){
       const m=e.width/2+2,i0=Math.floor((Math.min(e.a[0],e.b[0])-m)/cell),i1=Math.floor((Math.max(e.a[0],e.b[0])+m)/cell)
       const j0=Math.floor((Math.min(e.a[1],e.b[1])-m)/cell),j1=Math.floor((Math.max(e.a[1],e.b[1])+m)/cell)
       if((i1-i0+1)*(j1-j0+1)>400)continue
-      for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){const key=cellKey(i,j);let list=map.get(key);if(!list)map.set(key,list=[]);list.push(e)}
+      for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){into(map,cellKey(i,j),e)}
     }
   }
   return {cell,map}

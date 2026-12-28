@@ -28,15 +28,17 @@ export function pointAt(line,d){
   return {p:line[0],dir:[1,0]}
 }
 // The nearest point on a line, its distance and the arc length there.
-export function nearest(line,[x,z]){
-  let best={g:Infinity,p:line[0],s:0},s=0
+export function nearest(line,at){
+  // B1982: numbers only till the nearest is known.
+  const x=at[0],z=at[1]
+  let g=Infinity,X=0,Z=0,S=0,s=0
   for(let k=1;k<line.length;k++){
-    const [a,b]=line[k-1],dx=line[k][0]-a,dz=line[k][1]-b,l2=dx*dx+dz*dz,l=Math.sqrt(l2)
-    const f=l2?Math.max(0,Math.min(1,((x-a)*dx+(z-b)*dz)/l2)):0,p=[a+dx*f,b+dz*f],g=Math.hypot(x-p[0],z-p[1])
-    if(g<best.g)best={g,p,s:s+l*f}
+    const a=line[k-1][0],b=line[k-1][1],dx=line[k][0]-a,dz=line[k][1]-b,l2=dx*dx+dz*dz,l=Math.sqrt(l2)
+    const f=l2?Math.max(0,Math.min(1,((x-a)*dx+(z-b)*dz)/l2)):0,px=a+dx*f,pz=b+dz*f,d=Math.hypot(x-px,z-pz)
+    if(d<g){g=d;X=px;Z=pz;S=s+l*f}
     s+=l
   }
-  return best
+  return g<Infinity?{g,p:[X,Z],s:S}:{g,p:line[0],s:0}
 }
 const cut=(line,max)=>{
   const out=[line[0]];let s=0
@@ -250,7 +252,7 @@ export function inMedian(m,x,z){
 export function inPolygon(poly,x,z){
   let hit=false
   for(let i=0,j=poly.length-1;i<poly.length;j=i++){
-    const [a,b]=poly[i],[c,d]=poly[j]
+    const a=poly[i][0],b=poly[i][1],c=poly[j][0],d=poly[j][1]
     if((b>z)!==(d>z)&&x<(c-a)*(z-b)/(d-b)+a)hit=!hit
   }
   return hit

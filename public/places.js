@@ -25,13 +25,13 @@ export function frontageFor(place,walls,inside,near=null){
     if(!b.line||place.x<b.minX-24||place.x>b.maxX+24||place.z<b.minZ-24||place.z>b.maxZ+24)continue
     const contains=inside(b,place.x,place.z,0)
     for(let i=1;i<b.line.length;i++){
-      const [x,z]=b.line[i-1],[u,v]=b.line[i],dx=u-x,dz=v-z,len=Math.hypot(dx,dz)
+      const x=b.line[i-1][0],z=b.line[i-1][1],dx=b.line[i][0]-x,dz=b.line[i][1]-z,len=Math.hypot(dx,dz)
       if(len<1.6)continue
       const f=Math.max(.8/len,Math.min(1-.8/len,((place.x-x)*dx+(place.z-z)*dz)/(len*len)))
       const X=x+dx*f,Z=z+dz*f,d=Math.hypot(X-place.x,Z-place.z)
       const rank=contains?d:d+100
       if(rank>=score||(!contains&&d>24))continue
-      for(const side of [-1,1]){
+      for(let side=-1;side<2;side+=2){
         const nx=side*dz/len,nz=-side*dx/len
         const a=X+nx*1.1,c=Z+nz*1.1
         if(inside(b,X+.1*nx,Z+.1*nz,0)||(near?near(a,c):walls).some(o=>inside(o,a,c,.65)))continue

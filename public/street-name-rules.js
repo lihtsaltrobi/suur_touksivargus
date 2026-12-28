@@ -3,7 +3,6 @@
 // corner by the street or beside the entrance, and on a post by a junction where no house wall says the names. Pure:
 // house-signs.js finds what is on the walls and puts the signs up, addresses.js draws them and the posts, the tests check.
 import {hash} from './facade-kits-rules.js'
-import {freeRuns} from './shop-sign-rules.js'
 
 // ---- The signs' shapes and words, in metres.
 // name, number: the letters' size (em); h: the sign's height. line and name: all on one row.
@@ -99,21 +98,32 @@ export function cornerWall(line,street,ways,open){
 export const SPOT={out:.045,edge:.18,gap:.07,ideal:2.7,low:2,high:4.4,step:.1,stray:5}
 export function spotOn(rects,len,{w,h},{want,ground=0,top=9,stray=SPOT.stray}){
   const S=SPOT,ideal=ground+S.ideal,a=S.edge,b=len-S.edge
-  let best=null,cost=Infinity
+  let U=0,Y=0,cost=Infinity
   if(b-a<w)return null
   // B1837: what lies along the wall at all, and in order, once for all the heights tried (up to 49).
   const along=rects.filter(r=>r[1]>a&&r[0]<b).sort((p,q)=>p[0]-q[0])
   for(let k=0;k<=24;k++)for(let s=k?-1:1;s<2;s+=2){
     const y=ideal+s*k*S.step,off=Math.abs(y-ideal)
     if(off*2>=cost||y-h/2<ground+S.low||y+h/2>Math.min(top-.1,ground+S.high))continue
-    for(const [p,q] of freeRuns(along,a,b,y-h/2-S.gap,y+h/2+S.gap,true)){
-      const p0=p+(p>a?S.gap:0)+w/2,q0=q-(q<b?S.gap:0)-w/2
-      if(p0>q0)continue
-      const u=Math.max(p0,Math.min(q0,want)),d=Math.abs(u-want),c=d+off*2
-      if(d<=stray&&c<cost){cost=c;best={u:+u.toFixed(3),y:+y.toFixed(3),cost:c}}
+    // The free runs between them at that height (shop-sign-rules.js freeRuns, B1982: without the lists); of two as good the
+    // longer one.
+    const y0=y-h/2-S.gap,y1=y+h/2+S.gap
+    let p=a,long=0
+    for(let i=0;i<=along.length;i++){
+      const r=i<along.length?along[i]:null
+      if(r&&!(r[2]<y1&&r[3]>y0))continue
+      const q=r?r[0]:b
+      if(q-p>.01){
+        const p0=p+(p>a?S.gap:0)+w/2,q0=q-(q<b?S.gap:0)-w/2
+        if(p0<=q0){
+          const u=Math.max(p0,Math.min(q0,want)),d=Math.abs(u-want),c=d+off*2
+          if(d<=stray&&(c<cost||c===cost&&long&&q-p>long)){cost=c;U=u;Y=y;long=q-p}
+        }
+      }
+      if(r)p=Math.max(p,r[1])
     }
   }
-  return best
+  return cost<Infinity?{u:+U.toFixed(3),y:+Y.toFixed(3),cost}:null
 }
 // Where along a wall the sign is wished for: at the corner by the junction, else beside the entrance or near an end.
 export function wishes(len,w,{corner=null,doors=[],x=0,z=0}={}){

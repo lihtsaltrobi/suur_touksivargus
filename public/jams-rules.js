@@ -190,8 +190,10 @@ export function* stopping(nodes,own=()=>true){ // B1982: in steps
   for(const [k,edges] of nodes){
     // B1734: most nodes are bends of one street, never lit: signalled() asks for three arms.
     if(!(++met&31)&&late())yield
-    if(typeof k!=='string'||cars(edges).length<3)continue
-    const [x,z]=k.split(',').map(Number)
+    if(typeof k!=='string')continue
+    let wide=0;for(let i=0;i<edges.length;i++)if(edges[i].width>=5)wide++
+    if(wide<3)continue
+    const [x,z]=edges[0].ka===k?edges[0].a:edges[0].b
     if(!own(x,z))continue
     if(late())yield
     const arms=[]

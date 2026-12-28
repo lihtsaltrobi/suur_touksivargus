@@ -11,16 +11,21 @@ import {anyAt} from './shapes.js'
 import {waysBy} from './squares-rules.js'
 
 // The small map's label widths: measuring them was most of the time its names took.
-const widths=new Map()
+const widths=new Map(),offers=[]
 export function mapNames(c,tiles,X,Y,large){
   const {width:w,height:h}=c.canvas,used=new Set(),boxes=[],choices=[]
-  function offer(a,b,name){
-    const x=X(a,b),y=Y(a,b),r=Math.hypot(x-w/2,y-h/2)
-    if(name&&x>0&&x<w&&y>16&&y<h-16&&(large||r<w/2-20))choices.push({x,y,r,name})
+  // B1982: the records are kept from one drawing to the next; most names are off the map.
+  let n=0
+  function offer(p,name){
+    if(!name)return
+    const x=X(p[0],p[1]),y=Y(p[0],p[1])
+    if(!(x>0&&x<w&&y>16&&y<h-16))return
+    const r=Math.hypot(x-w/2,y-h/2)
+    if(large||r<w/2-20){const o=offers[n++]??={x:.5,y:.5,r:.5,name:''};o.x=x;o.y=y;o.r=r;o.name=name;choices.push(o)}
   }
   for(const t of tiles.values()){
-    for(const [x,z,name] of t.names)offer(x,z,name)
-    if(!t.names.length)for(const way of t.ways)if(way.name)offer(...way.line[0],way.name)
+    for(let i=0;i<t.names.length;i++)offer(t.names[i],t.names[i][2])
+    if(!t.names.length)for(let i=0;i<t.ways.length;i++)if(t.ways[i].name)offer(t.ways[i].line[0],t.ways[i].name)
   }
   c.save()
   c.font=large?'700 14px DM':'800 21px DM';c.textAlign='center';c.textBaseline='middle'

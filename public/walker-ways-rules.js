@@ -6,6 +6,7 @@
 // lead there it ends and turns back. Only from the tile's own map data, so every player gets the same walkers.
 // Pure, for road-art.js, chats.js, dev/walker-ways.mjs and the tests.
 import {roadClass} from './jams-rules.js'
+import {into} from './small-lists.js'
 import {onIsland,inMedian} from './road-joins.js'
 import {walkerPath} from './traffic.js'
 import {flareAt} from './street-edge-rules.js' // B1746
@@ -36,7 +37,7 @@ function make({ways=[],reach=[],beyond=[],forks,medians}){
     const r=w.width/2,big=major(w),twin=w.oneway&&w.name&&!w.link
     let s=0
     for(let k=1;k<w.line.length;k++){
-      const [x,z]=w.line[k-1],[u,v]=w.line[k],len=Math.hypot(u-x,v-z)
+      const x=w.line[k-1][0],z=w.line[k-1][1],u=w.line[k][0],v=w.line[k][1],len=Math.hypot(u-x,v-z)
       if(len<.1)continue
       const seg={w,x,z,dx:(u-x)/len,dz:(v-z)/len,len,r,big,s}
       s+=len
@@ -45,7 +46,7 @@ function make({ways=[],reach=[],beyond=[],forks,medians}){
       for(let n=Math.ceil(len/30),m=0;m<n;m++){
         const p=x+(u-x)*m/n,q=z+(v-z)*m/n,P=x+(u-x)*(m+1)/n,Q=z+(v-z)*(m+1)/n
         for(let i=Math.floor((Math.min(p,P)-r)/C);i<=Math.floor((Math.max(p,P)+r)/C);i++)
-          for(let j=Math.floor((Math.min(q,Q)-r)/C);j<=Math.floor((Math.max(q,Q)+r)/C);j++){const c=i*65536+j,l=grid.get(c);if(!l)grid.set(c,[seg]);else if(l.at(-1)!==seg)l.push(seg)}
+          for(let j=Math.floor((Math.min(q,Q)-r)/C);j<=Math.floor((Math.max(q,Q)+r)/C);j++){const c=i*65536+j,l=grid.get(c);if(!l||l[l.length-1]!==seg)into(grid,c,seg)}
       }
     }
   }
