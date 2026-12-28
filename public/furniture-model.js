@@ -7,8 +7,14 @@
 import * as T from './vendor/three.module.min.js'
 import {kit} from './prims-art.js'
 import {late as overdue,finish} from './build-steps.js'
-import {pieces,glossOf,packGloss,MATT,FAR,METAL,COAT} from './furniture-rules.js'
+import {pieces as shared,glossOf as sharedGloss,packGloss,MATT,FAR,METAL,COAT} from './furniture-rules.js'
 
+// B2075: a plugin with furniture of its own adds its table: {name: {pack, size, colours, shiny}}, whose models are in
+// models/home-<pack>.glb. A pack is fetched when the first of its pieces is placed, so nobody loads what no home here has.
+const pieces={...shared}
+export const extend=table=>{Object.assign(pieces,table)}
+const packOf=name=>pieces[name]?.pack||''
+const glossOf=(name,area)=>pieces[name].shiny?.[area]??sharedGloss(name,area)
 export const FOLD=14000 // corners of a shape of a room's plain parts, at most, that go into its mesh
 const DEEP=1.5 // how strongly the shade in the corners shows
 const f=v=>v.toFixed(3)
@@ -32,24 +38,30 @@ paint.customProgramCacheKey=()=>'b1248-gloss'
 // The gloss a plain part (box, post) has once it is folded into the furniture: a name of furniture-rules.js gloss.
 export const glossy=(o,kind)=>{o.userData.gloss=kind;return o}
 
-let models=null,asked=null,again=0
-const late=new Set() // what waits for the file: functions that fill a mesh
-export const ready=()=>!!models
-export const names=()=>[...models?.keys()||[]]
-export const model=name=>models?.get(name)
-// Asks for the file; the promise says whether it is there. After a failure not again for 20 s.
-export function want(){
-  if(models)return Promise.resolve(true)
-  if(asked)return asked
-  if(performance.now()<again)return Promise.resolve(false)
-  return asked=load().then(m=>{models=m;settle();return true},e=>{
+const packs=new Map() // pack -> {models, asked, again}; '' is the shared collection
+const packed=p=>{let q=packs.get(p);if(!q)packs.set(p,q={models:null,asked:null,again:0});return q}
+let missing=false
+const late=new Set() // what waits for the files: functions that fill a mesh and then say true
+export const ready=(pack='')=>!missing&&!!packed(pack).models
+export const names=(pack='')=>[...packed(pack).models?.keys()||[]]
+export const model=name=>missing?undefined:packed(packOf(name)).models?.get(name)
+// Asks for a file; the promise says whether it is there. After a failure not again for 20 s.
+export function want(pack=''){
+  const q=packed(pack)
+  if(q.models)return Promise.resolve(true)
+  if(q.asked)return q.asked
+  if(missing||performance.now()<q.again)return Promise.resolve(false)
+  return q.asked=load(pack).then(m=>{q.models=m;settle();return true},e=>{
     console.warn('The furniture did not load, plain boxes stand in:',e?.message||e)
-    asked=null;again=performance.now()+20000;settle();return false
+    q.asked=null;q.again=performance.now()+20000;settle();return false
   })
 }
-function settle(){const all=[...late];late.clear();for(const fill of all)fill()}
-async function load(){
-  const url=new URL('./models/furniture.glb',import.meta.url);let data
+export const wantFor=names=>Promise.all([...new Set(names.map(packOf))].map(want))
+// Whether a piece can be drawn for good: its model is there, or could not be had.
+const settled=name=>{if(missing)return true;const q=packed(packOf(name));return !!q.models||q.again>performance.now()}
+function settle(){for(const fill of [...late])if(fill())late.delete(fill)}
+async function load(pack){
+  const url=new URL(pack?'./models/home-'+pack+'.glb':'./models/furniture.glb',import.meta.url);let data
   // The node tests read the file itself.
   if(url.protocol==='file:'){const {readFile}=await import('node:fs/promises'),b=await readFile(url);data=b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength)}
   else{const r=await fetch(url,{signal:AbortSignal.timeout(20000)});if(!r.ok)throw Error('http '+r.status);data=await r.arrayBuffer()}
@@ -84,9 +96,9 @@ function stand(name){
   }
   return plain.get(name)
 }
-const shapeOf=name=>models?.get(name)||stand(name)
+const shapeOf=name=>model(name)||stand(name)
 // Tests and pictures: runs fn as if the file could not be had.
-export function without(fn){const had=models,was=again;models=null;again=Infinity;try{return fn()}finally{models=had;again=was}}
+export function without(fn){missing=true;try{return fn()}finally{missing=false}}
 
 // Puts the piece `name` into g: written down there (userData.kit) until g is batched, as a mesh of its own for each of the
 // hundreds of goods in a shop would take longer than all the rest of the room. colours: {area: colour} in place of the
@@ -94,7 +106,7 @@ export function without(fn){const had=models,was=again;models=null;again=Infinit
 const euler=new T.Euler(),full=new T.Matrix4(),one=[1,1,1]
 export function place(g,name,{x=0,y=0,z=0,a=0,turn,scale=1,colours=null}={}){
   if(!pieces[name])throw Error('no piece '+name)
-  if(!models)want()
+  if(!packed(packOf(name)).models)want(packOf(name))
   const [sx,sy,sz]=typeof scale==='number'?scale===1?one:[scale,scale,scale]:scale;let e
   if(turn)e=[...full.makeRotationFromEuler(euler.set(...turn)).scale(new T.Vector3(sx,sy,sz)).setPosition(x,y,z).elements]
   else{const c=a?Math.cos(a):1,s=a?Math.sin(a):0;e=[c*sx,0,-s*sx,0, 0,sy,0,0, s*sz,0,c*sz,0, x,y,z,1]}
@@ -182,12 +194,14 @@ kit.gather=function*(g,inv,list,more){
   }
   mesh.position.set(x,y,z);mesh.name='Sisustus';mesh.receiveShadow=true;mesh.castShadow=items.some(q=>q.casts!==false)
   g.add(mesh)
-  if(models||again>performance.now())fill(yield* merging(items,x,y,z))
+  const whole=()=>items.every(q=>!q.name||settled(q.name))
+  if(whole())fill(yield* merging(items,x,y,z))
   else{
-    // The walls and the floor stand at once, the furniture comes with the file.
-    const {geometry}=yield* merging(items.filter(q=>q.geometry),x,y,z);if(more.length)mesh.geometry=geometry,mesh.userData.tileGeometry=true
-    const whole=()=>{if(more.length)geometry.dispose();fill(merge(items,x,y,z))}
-    if(models)whole();else late.add(whole) // it may have come meanwhile
+    // The walls, the floor and what is here already stand at once, the rest of the furniture comes with its files.
+    const first=items.filter(q=>!q.name||settled(q.name)),{geometry}=yield* merging(first,x,y,z)
+    if(first.length)mesh.geometry=geometry,mesh.userData.tileGeometry=true
+    const rest=()=>{if(!whole())return false;if(first.length)geometry.dispose();fill(merge(items,x,y,z));return true}
+    if(!rest())late.add(rest) // they may have come meanwhile
   }
   return mesh
 }

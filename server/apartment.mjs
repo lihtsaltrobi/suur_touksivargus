@@ -1,5 +1,7 @@
 import {DatabaseSync} from 'node:sqlite'
 import {migrate,hasColumn} from './migrate.mjs'
+import {countPaid,backed} from '../public/plugins/home/price-rules.js'
+import {flatPlace} from './pieces.mjs'
 import {createHash} from 'node:crypto'
 import {validLayout,readLayout,wire,fresh} from '../public/plugins/home/layout.js'
 
@@ -10,6 +12,7 @@ export const hashKey=s=>createHash('sha256').update(s).digest('base64url')
 export const flatId=hash=>hash.slice(0,12)
 
 export function apartments(path=':memory:',limit=20000){
+  let pieces=null // B2075: the paid furniture (server/pieces.mjs), given once it is there
   const db=new DatabaseSync(path)
   db.exec('PRAGMA busy_timeout=1000')
   migrate(db,'apartment',[`
@@ -21,11 +24,12 @@ export function apartments(path=':memory:',limit=20000){
   const count=db.prepare('SELECT count(*) AS n FROM apartments')
   const get=owner=>{
     const row=read.get(owner)
-    try{return row?readLayout({...JSON.parse(row.layout),more:row.more?JSON.parse(row.more):null}):null}catch{return null}
+    try{return row?readLayout(backed({...JSON.parse(row.layout),more:row.more?JSON.parse(row.more):null},pieces?.placed(flatPlace(owner))||{})):null}catch{return null}
   }
   return {
     close:()=>db.close(),
     get,
+    with(store){pieces=store},
     // Buying creates the empty starter flat once. A second purchase keeps the saved one.
     // may() (B1377) is asked only for a new flat; false writes nothing.
     buy(owner,now,may=()=>true){
@@ -35,15 +39,19 @@ export function apartments(path=':memory:',limit=20000){
       insert.run(owner,JSON.stringify(fresh()),now)
       return {layout:get(owner)}
     },
-    save(owner,layout,now){
+    // who: the player who saves, whose pieces may be put there.
+    save(owner,layout,now,who=''){
       if(!read.get(owner))return {error:'Buy the flat first'}
       const clean=validLayout(layout)
       if(!clean)return {error:'Layout rejected'}
+      const place=flatPlace(owner),want=countPaid(clean),lack=layout.more===undefined?[]:pieces?.claim(who,place,want)??Object.keys(want)
+      if(lack.length)return {error:'ese ei ole enam sinu laos',lack}
       const {more,...base}=wire(clean)
       // B2068: a page from before it knows only the first part and says nothing of more: that stays as it is.
       if(layout.more===undefined)write.run(JSON.stringify(base),now,owner)
       else whole.run(JSON.stringify(base),more&&JSON.stringify(more),now,owner)
-      return {layout:get(owner)}
+      const kept=get(owner),freed=pieces?.release(who,place,countPaid(kept))||0
+      return {layout:kept,moved:freed>0||Object.keys(want).length>0}
     }
   }
 }

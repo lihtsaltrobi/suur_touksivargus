@@ -7,13 +7,16 @@ import {DatabaseSync} from 'node:sqlite'
 import {migrate,hasColumn} from './migrate.mjs'
 import {listings,byId,validId,buy as rule,starter,roomOf,validHomeLayout} from '../public/plugins/maakler/rules.js'
 import {readLayout as readHome,wire,posted} from '../public/plugins/home/layout.js'
+import {countPaid,backed} from '../public/plugins/home/price-rules.js'
+import {placeOf} from './pieces.mjs'
 import {migrateMost} from './money.mjs'
 import {offer,alive,priceNow,most} from '../public/broker-rules.js'
 
 const byIdCount=listings.length
 const order=Object.fromEntries(listings.map((l,i)=>[l.id,i]))
 
-export function estateStore(path=':memory:',money){
+// pieces (B2075, server/pieces.mjs): the paid furniture; without it none can stand in a home.
+export function estateStore(path=':memory:',money,pieces=null){
   const db=new DatabaseSync(path)
   db.exec('PRAGMA busy_timeout=2000')
   migrate(db,'estate',[`
@@ -33,8 +36,8 @@ export function estateStore(path=':memory:',money){
   const owned=who=>homes(who).map(r=>r.home)
   // A home's furniture as it was saved, else the class's starter furniture. B2068: what has no place in the room any more is
   // in aside (layout.js readLayout), and what older releases do not know is in a column of its own, which they leave alone.
-  const layoutOf=r=>{
-    try{return r.layout&&readHome({...JSON.parse(r.layout),more:r.more?JSON.parse(r.more):null},roomOf(byId[r.home]))||starter(byId[r.home])}catch{return starter(byId[r.home])}
+  const layoutOf=(r,who)=>{
+    try{return r.layout&&readHome(backed({...JSON.parse(r.layout),more:r.more?JSON.parse(r.more):null},pieces?.placed(placeOf(who,r.home))||{}),roomOf(byId[r.home]))||starter(byId[r.home])}catch{return starter(byId[r.home])}
   }
   return {
     close:()=>db.close(),
@@ -42,7 +45,7 @@ export function estateStore(path=':memory:',money){
     // What the client shows and furnishes: the ids in listing order and each home's furniture.
     view(who){
       const list=homes(who)
-      return {owned:list.map(r=>r.home),layouts:Object.fromEntries(list.map(r=>[r.home,posted(layoutOf(r))]))}
+      return {owned:list.map(r=>r.home),layouts:Object.fromEntries(list.map(r=>[r.home,posted(layoutOf(r,who))]))}
     },
     // Returns {error} or {id, money: the purse state}.
     // B2039: card, paid from the bank account (with a line in its statement) instead of the pocket.
@@ -78,11 +81,14 @@ export function estateStore(path=':memory:',money){
       if(!validId(id)||!owned(who).includes(id))return {error:'See kodu pole sinu'}
       const clean=validHomeLayout(layout,id)
       if(!clean)return {error:'Mööbel ei mahu'}
+      const place=placeOf(who,id),want=countPaid(clean),lack=layout.more===undefined?[]:pieces?.claim(who,place,want)??Object.keys(want)
+      if(lack.length)return {error:'ese ei ole enam sinu laos',lack}
       const {more,...base}=wire(clean)
       // B2068: a page from before it says nothing of more: that stays as it is.
       if(layout.more===undefined)write.run(JSON.stringify(base),now,who,id)
       else whole.run(JSON.stringify(base),more&&JSON.stringify(more),now,who,id)
-      return {layout:layoutOf(rows.all(who).find(r=>r.home===id))}
+      const kept=layoutOf(rows.all(who).find(r=>r.home===id),who),freed=pieces?.release(who,place,countPaid(kept))||0
+      return {layout:kept,moved:freed>0||Object.keys(want).length>0}
     },
     // The deeds this browser kept before B1559, once per identity; layouts: their furniture by id. Returns the ids taken.
     adopt(who,ids,layouts,now){

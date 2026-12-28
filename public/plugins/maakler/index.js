@@ -48,10 +48,11 @@ export function enter(world){
   mode='home'
   // B1559: a listed home's furniture is on the server (estate.js keeps the copy); a self-built house (B926) keeps its own here.
   const own=byId[l.id]===l&&w.estateHome,store=key=>{try{return localStorage.getItem(key)}catch{return null}}
-  home.enter(w,{id:own?l.id:null,room:roomOf(l),title:l.title+' · '+l.street+(l.floor>1?' · '+l.floor+'. korrus':''),sky:l.sky,
+  home.enter(w,{id:own?l.id:null,place:own?l.id:'oma',room:roomOf(l),title:l.title+' · '+l.street+(l.floor>1?' · '+l.floor+'. korrus':''),sky:l.sky,
     load:()=>own?own.load(l.id):readLayout(store(layoutKey(w.p.name,l.id)),l,store(layoutKey(w.p.name,l.id)+':more')),
     save:layout=>{
       if(own)return own.save(l.id,layout)
+      w.pieces?.hold(layout) // B2075: the bought furniture that stands here
       try{
         const {more,...base}=wire(layout),k=layoutKey(w.p.name,l.id)
         localStorage.setItem(k,JSON.stringify(base));localStorage.setItem(k+':more',JSON.stringify(more))

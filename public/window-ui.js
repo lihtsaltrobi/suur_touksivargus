@@ -84,6 +84,9 @@ export function search(words,value,type){
 export function words(items,value,pick){
   const row=el('div','win-words')
   row.append(...items.map(([v,text])=>{const b=button('',()=>{for(const c of row.children)c.setAttribute('aria-pressed',String(c===b));pick(v)},text);b.setAttribute('aria-pressed',String(v===value));return b}))
+  // In a low or narrow window the row is one line that scrolls sideways: a wheel moves it, and the word chosen is in sight.
+  row.addEventListener('wheel',e=>{if(row.scrollWidth<=row.clientWidth||Math.abs(e.deltaX)>Math.abs(e.deltaY))return;const was=row.scrollLeft;row.scrollLeft+=e.deltaY;if(row.scrollLeft!==was)e.preventDefault()},{passive:false})
+  requestAnimationFrame(()=>{const b=row.querySelector('[aria-pressed=true]');if(b&&b.offsetLeft+b.offsetWidth>row.offsetLeft+row.clientWidth)row.scrollLeft=b.offsetLeft-row.offsetLeft-20})
   return row
 }
 // list: [{name, image, note, fn}…]

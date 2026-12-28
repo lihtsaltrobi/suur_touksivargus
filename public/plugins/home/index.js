@@ -12,6 +12,7 @@ import {rooms} from './ceiling.js'
 import {panel} from './panel.js'
 import {wardrobe} from './wardrobe.js'
 import {toward,linearRate} from '../../frame-rules.js'
+import {priceOf,eur} from './price-rules.js'
 import {korter,validHome} from '../../homelock-rules.js'
 
 // Your own flat behind the KORTER door in the office. main.js sells the key
@@ -187,9 +188,50 @@ function save(){
   if(dirty&&status==='ready'&&opts){opts.save(layout);dirty=false}
   else if(dirty&&status==='ready')send({save:wire(layout)})
 }
-function act(fn){
-  undo.push(JSON.stringify(layout));if(undo.length>60)undo.shift()
+function act(fn,bought=null){
+  undo.push({was:JSON.stringify(layout),bought});if(undo.length>60)undo.shift()
   fn();changed()
+}
+// ---- B2075: bought furniture (home-store.js, server/pieces.mjs).
+let refunds=[] // purchases taken back: sold once the save has brought them to the store room
+const spare=t=>w.pieces?.spare(t,layout)??0
+const cost=()=>hand?.buy?' · '+eur(priceOf(hand.t)):''
+// The layout without the bought pieces that are not the player's any more (sold on another page, or before an undo); the same object
+// when all are there. What stood on them is set aside.
+function owned(v){
+  if(!w.pieces?.known)return v
+  const cut=o=>priceOf(o.t)&&w.pieces.spare(o.t,out)<0,out={...v,items:[...v.items],...v.aside?{aside:[...v.aside]}:{}};let n=0
+  for(const list of [out.aside||[],out.items])for(let i=list.length;i--;)if(cut(list[i])){list.splice(i,1);n++}
+  if(!n)return v
+  w.toast(n===1?'Üht ostetud eset ei ole enam sinu oma':n+' ostetud eset ei ole enam sinu omad')
+  return readLayout(wire(out),rm)
+}
+function heard(m){
+  if(!w||visitor)return
+  if(m.refused&&m.home===homeId()){
+    // Not kept: what the server has, stands.
+    const v=m.refused===true?owned(layout):readLayout(m.refused,rm)
+    if(v&&v!==layout){drop(false);dirty=false;layout=v;selected=null;build();ui.draw();if(m.refused===true)changed()}
+  }else if(m.home===homeId()&&!dirty&&!hand){const v=owned(layout);if(v!==layout){layout=v;selected=null;changed()}}
+  const got=w.pieces.free().find(q=>refunds.includes(q.id))
+  if(got){
+    refunds=refunds.filter(id=>id!==got.id)
+    if(w.pieces.worth(got)<got.paid)w.toast(nameOf(got.item)+' läks lattu · ostust on üle 10 minuti')
+    else w.pieces.sell(got.id,got.paid).then(r=>w?.toast(r.error||nameOf(got.item)+' läks tagasi · +'+eur(r.got)))
+  }
+  ui.stored()
+}
+const homeId=()=>opts?opts.id||opts.place:korter
+// Pays for what is in the hand and puts it where it was offered. Whatever happens on the way, a piece that is paid for is in the store room.
+async function purchase(){
+  const h=hand,to=offered,short=w.pieces.short(h.t)
+  if(short)return w.toast('Raha ei jätku · puudu '+eur(short))
+  h.wait=true
+  const r=await w.pieces.buy(h.t);h.wait=false
+  if(!w)return
+  if(r.error){was.x=NaN;return w.toast(r.error)}
+  if(hand!==h)return w.toast(nameOf(h.t)+' on ostetud ja ootab laos')
+  h.buy=false;h.bought=r.id;offered=to;put()
 }
 const others=()=>hand?hand.others:layout.items
 // Takes into the hand: from the catalogue ({t}), from the room (from: its place in the list) or from what is set aside.
@@ -197,7 +239,8 @@ function take(o){
   drop();if(!design&&!inside)return
   const c=catalog[o.t],from=o.from??null,on=from==null?[]:onIt(layout.items[from],layout.items)
   if(design&&c.at==='wall')swap() // on a wall from inside only
-  hand={t:o.t,r:o.r??(design?0:facing(w.p.a)),a:o.a||0,turned:o.r!=null,from,aside:o.aside??null,on,others:layout.items.filter((q,i)=>i!==from&&!on.includes(q))}
+  const buy=from==null&&o.aside==null&&!!priceOf(o.t)&&spare(o.t)<1
+  hand={t:o.t,buy,r:o.r??(design?0:facing(w.p.a)),a:o.a||0,turned:o.r!=null,from,aside:o.aside??null,on,others:layout.items.filter((q,i)=>i!==from&&!on.includes(q))}
   selected=null;offered=null;was.x=NaN
   ghost=group(w.root);ghost.visible=false;furniture(ghost,o.t)
   if(from!=null){
@@ -219,6 +262,7 @@ const nameOf=t=>catalog[t].name
 const riders=to=>hand.on.map(q=>carried(q,layout.items[hand.from],to))
 // Works out where it would stand from the look (inside) or the pointer (from above), only when something has moved.
 function weigh(start,who){
+  if(hand.wait)return // the purchase is on its way
   const f=fine(),turn=hand.r*6+hand.a
   if(Math.abs(spot.x-was.x)+Math.abs(spot.y-was.y)+Math.abs(spot.z-was.z)<.02&&was.turn===turn&&was.fine===f&&(!who||Math.abs(who.x-was.mx)+Math.abs(who.z-was.mz)<.02))return
   was.x=spot.x;was.y=spot.y;was.z=spot.z;was.turn=turn;was.fine=f;if(who){was.mx=who.x;was.mz=who.z}
@@ -229,17 +273,18 @@ function weigh(start,who){
   ghost.visible=true;ghost.position.set(offered.x,lift(offered),offered.z);ghost.rotation.y=angle(offered)
 }
 function put(){
-  if(!hand)return
+  if(!hand||hand.wait)return
   if(!offered)return w.toast('Vaata kohta, kuhu see panna')
   if(why)return w.toast(why)
   if(hand.from==null&&layout.items.length>=limitOf(rm))return w.toast('Kodu on täis · '+limitOf(rm)+' eset')
+  if(hand.buy)return void purchase()
   const h=hand,items=[...h.others,offered,...riders(offered)],same=h.from!=null&&JSON.stringify(layout.items[h.from])===JSON.stringify(offered)
   drop(same)
   if(same)return
   act(()=>{
     layout.items=items
     if(h.aside!=null){layout.aside=layout.aside.filter((o,i)=>i!==h.aside);if(!layout.aside.length)delete layout.aside}
-  })
+  },h.bought)
   sound.thud(.7)
   if(design)selected=h.others.length
 }
@@ -275,15 +320,16 @@ function remove(){
     layout.items=layout.items.filter(k=>k!==o&&!on.includes(k))
     if(on.length)layout.aside=[...layout.aside||[],...on]
   })
-  w.toast(nameOf(o.t)+' on ära'+(on.length?' · mis selle peal oli, pandi kõrvale':''))
+  w.toast(nameOf(o.t)+(priceOf(o.t)?' läks lattu':' on ära')+(on.length?' · mis selle peal oli, pandi kõrvale':''))
 }
 function undoLast(){
   if(drop())return
   if(!undo.length)return w.toast('Midagi ei ole tagasi võtta')
-  layout=JSON.parse(undo.pop());selected=null;changed();ui.draw()
+  const u=undo.pop();if(u.bought)refunds.push(u.bought)
+  layout=owned(JSON.parse(u.was));selected=null;changed();ui.draw()
 }
 const unlock=()=>{relock=!!document.pointerLockElement;if(relock)document.exitPointerLock()}
-function openList(tab){unlock();ui.list(tab)}
+function openList(tab='asjad'){unlock();ui.list(tab)}
 // The window has shut: the mouse goes back to looking round, as before it.
 function listShut(){
   if(relock&&inside&&!document.body.classList.contains('touch'))try{document.querySelector('canvas')?.requestPointerLock()?.catch?.(()=>{})}catch{}
@@ -421,13 +467,14 @@ export function enter(world,o=null){
   pending=null
   visitor=!!o?.guest;lockId=visitor?null:o?(validHome(o.id)?o.id:null):korter
   opts=o;rm=o?.room||room
-  w=world;layout=o?o.load():fresh();status=o?'ready':'loading';flat=null;design=inside=false;hand=offered=drag=later=null;at=-1;fineOn=fineKey=told=false;selected=null;undo=[];dirty=false;buying=false
+  w=world;layout=o?o.load():fresh();status=o?'ready':'loading';flat=null;design=inside=false;hand=offered=drag=later=null;at=-1;fineOn=fineKey=told=false;selected=null;undo=[];refunds=[];dirty=false;buying=false
+  if(!visitor){w.pieces?.hears.add(heard);w.pieces?.enter(homeId())}
   yaw=turned=0;distance=Math.max(8,Math.min(22,1.3*Math.max(rm.width,rm.depth)));seen=w.net.apartment;netId=w.net.id;cam=null;shell=null
   w.warp(rm.spawn.x,rm.spawn.z)
   build();way(w,doorX,rm.depth/2,Math.PI,{half:.5,draw:false}) // the door build() draws, with its lock's lamp
   plate=new T.Mesh(new T.BoxGeometry(),new T.MeshBasicMaterial({transparent:true,opacity:.3,depthWrite:false,fog:false}))
   plate.userData.own=true;plate.visible=false;w.root.add(plate)
-  ui=panel({layout:()=>layout,room:()=>rm,open:()=>setInside(true),list:()=>openList(),take:t=>take({t}),again:i=>take({...layout.aside[i],aside:i}),clear:()=>act(()=>{delete layout.aside}),
+  ui=panel({pieces:w.pieces,layout:()=>layout,room:()=>rm,open:()=>setInside(true),list:()=>openList(),take:t=>take({t}),sell:(q,least)=>w.pieces.sell(q.id,least).then(r=>{w?.toast(r.error||nameOf(q.item)+' müüdud · +'+eur(r.got))}),again:i=>take({...layout.aside[i],aside:i}),clear:()=>act(()=>{delete layout.aside}),
     rotate:()=>rotateIt(),remove,undo:undoLast,turn:()=>turnView(1),swap,done,shut:listShut,fine:()=>{fineOn=!fineOn;ui.fine(fineOn)},floor:f=>{if(layout.floor!==f)act(()=>{layout.floor=f})},colour})
   ui.pad.addEventListener('pointerdown',down)
   ui.pad.addEventListener('pointermove',moved)
@@ -447,7 +494,7 @@ function show(item,hue){
   plate.scale.set(c.w+.03,h+.03,c.d+.03);plate.position.set(item.x,lift(item)+h/2,item.z);plate.rotation.y=angle(item);plate.material.color.set(hue)
 }
 // What dev/furnish-check.mjs reads.
-export const furnishing=()=>({layout,inside,design,hand:hand&&{t:hand.t,r:hand.r,a:hand.a,from:hand.from},offered,why,at,solids:w?.solids.length,undo:undo?.length})
+export const furnishing=()=>({layout,inside,design,hand:hand&&{t:hand.t,buy:hand.buy,wait:!!hand.wait,r:hand.r,a:hand.a,from:hand.from},offered,why,at,solids:w?.solids.length,undo:undo?.length})
 export const preset=v=>{layout=readLayout(v,rm);build()},rebuild=()=>build()
 // B912: place one item from code (tests and the agency's furnished homes), with the same checks as a click.
 export function place(t,x,z,r=0){
@@ -511,15 +558,16 @@ export function tick(dt){
   if(visitor&&w.net.id!==guestNet){guestNet=w.net.id;w.toast('Ühendus katkes · külaskäik lõppes');w.leave?.()}
   if(later&&!hand&&!drag)renew()
   ui.show(status==='ready'&&!design&&!inside&&!visitor,pad.on)
-  if(!told&&status==='ready'&&!visitor){told=true;const n=layout.aside?.length;if(n)w.toast((n===1?'Üks ese ei mahtunud':n+' eset ei mahtunud')+' oma kohale · Sisusta → Kõrvale pandud')}
+  if(!told&&status==='ready'&&!visitor){told=true;const n=layout.aside?.length;if(n)w.toast((n===1?'Üks ese ei mahtunud':n+' eset ei mahtunud')+' oma kohale · Sisusta → Laos')}
   turned+=(yaw-turned)*toward(linearRate(8),dt) // B1052
   if(design){
     Object.assign(w.p,stand);w.p.moving=false
     show(hand?offered:layout.items[selected],hand?why?0xff334a:0x23ed91:0xffca28)
-    const line=hand?'Käes: '+nameOf(hand.t)+' · klõpsa kohale · R pööra · Shift 10 cm · Esc pane tagasi':'Ülalt · klõpsa eset ja lohista · F kataloog · R pööra · Del ära · Z võta tagasi · Q/E keera · T toa seest · B valmis'
-    return pad.on?forLayer(line,'design',pad.xbox):hand?'Käes: '+nameOf(hand.t)+' · klõpsa kohale':document.body.classList.contains('touch')?'Ülalt · lohista eset sõrmega':'Ülalt · klõpsa eset ja lohista' // the buttons name the keys
+    const line=hand?'Käes: '+nameOf(hand.t)+cost()+(hand.buy?' · klõpsa kohale, ostad ja paned paika · R pööra · Shift 10 cm · Esc pane tagasi':' · klõpsa kohale · R pööra · Shift 10 cm · Esc pane tagasi'):'Ülalt · klõpsa eset ja lohista · F kataloog · R pööra · Del ära · Z võta tagasi · Q/E keera · T toa seest · B valmis'
+    return pad.on?forLayer(line,'design',pad.xbox):hand?'Käes: '+nameOf(hand.t)+cost()+(hand.buy?' · klõpsa kohale, ostad ja paned paika':' · klõpsa kohale'):document.body.classList.contains('touch')?'Ülalt · lohista eset sõrmega':'Ülalt · klõpsa eset ja lohista' // the buttons name the keys
   }
   if(inside){
+    const poor=hand?.buy&&w.pieces.short(hand.t)>0
     const open=ui.open
     if(!open&&cam){
       me.x=w.p.x;me.z=w.p.z;me.a=w.p.a
@@ -529,15 +577,15 @@ export function tick(dt){
       if(hand){
         if(!hand.turned&&catalog[hand.t].at!=='wall')hand.r=facing(me.a)
         weigh(start,me)
-        w.prompt('E',why||'Pane siia · '+nameOf(hand.t),put)
+        w.prompt('E',why||(hand.wait?'Ostan …':hand.buy?(poor?'Raha ei jätku · ':'Osta ja pane siia · ')+nameOf(hand.t)+cost():'Pane siia · '+nameOf(hand.t)),put)
       }else{
         at=pointed(eye,gaze,start,Math.min(spot.far,start+FAR),layout.items)
         if(at>=0)w.prompt('E','Võta kätte · '+nameOf(layout.items[at].t),lift_)
       }
     }
-    show(hand?offered:layout.items[at],hand?why?0xff334a:0x23ed91:0xffca28)
-    if(document.body.classList.contains('touch'))return hand?'Käes: '+nameOf(hand.t)+' · vaata, kuhu see panna':'Vaata eset, mida liigutada'
-    const line=hand?'Käes: '+nameOf(hand.t)+' · E pane siia · R pööra · Shift 10 cm · Esc pane tagasi · Del ära':'Sisustad · vaata eset ja E võta kätte · F kataloog · R pööra · Del ära · Z võta tagasi · T vaade ülalt · B valmis'
+    show(hand?offered:layout.items[at],hand?why||poor?0xff334a:0x23ed91:0xffca28)
+    if(document.body.classList.contains('touch'))return hand?'Käes: '+nameOf(hand.t)+cost()+' · vaata, kuhu see panna':'Vaata eset, mida liigutada'
+    const line=hand?'Käes: '+nameOf(hand.t)+cost()+(hand.buy?' · E osta ja pane siia · R pööra · Shift 10 cm · Esc pane tagasi · Del ära':' · E pane siia · R pööra · Shift 10 cm · Esc pane tagasi · Del ära'):'Sisustad · vaata eset ja E võta kätte · F kataloog · R pööra · Del ära · Z võta tagasi · T vaade ülalt · B valmis'
     return pad.on?forLayer(line,'furnish',pad.xbox):line
   }
   plate.visible=false
@@ -575,6 +623,6 @@ export function exit(){
   if(design||inside){listen(false);design=inside=false}
   hand=offered=later=null
   robe.close(false)
-  save();ui.remove();clearTimeout(timer);door()?.left()
+  save();w.pieces?.hears.delete(heard);w.pieces?.enter(null);ui.remove();clearTimeout(timer);door()?.left()
   w=layout=shell=things=plate=ghost=ui=cam=stand=drag=robe=opts=lamp=lockId=null;rm=room;visitor=false
 }

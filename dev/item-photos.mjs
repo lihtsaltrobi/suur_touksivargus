@@ -14,8 +14,8 @@ mkdirSync(dir,{recursive:true})
 const {browser}=await launch(),page=await browser.newPage();let bytes=0
 await page.route('**/pilt-esemest',q=>q.fulfill({contentType:'text/html',body:'<!doctype html><title>pilt</title>'}));await page.goto(o.url+'/pilt-esemest') // an empty page of the same address
 const out=await page.evaluate(async list=>{
-  const T=await import('/vendor/three.module.min.js'),{furniture}=await import('/plugins/home/piece.js'),{want}=await import('/furniture-model.js'),{group,batch}=await import('/art.js')
-  await want()
+  const T=await import('/vendor/three.module.min.js'),{furniture,modelOf}=await import('/plugins/home/piece.js'),{wantFor}=await import('/furniture-model.js'),{group,batch}=await import('/art.js')
+  if((await wantFor(['sofa',...list.map(modelOf).filter(Boolean)])).includes(false))throw Error('no models')
   const S=192,r=new T.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});r.setSize(S*2,S*2,false);r.outputColorSpace=T.SRGBColorSpace
   const c=document.createElement('canvas');c.width=c.height=S;const x=c.getContext('2d');x.imageSmoothingQuality='high'
   const out={}

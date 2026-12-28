@@ -1,5 +1,6 @@
 // B1828: the furniture made in Blender (furniture-model.js): its file, the sizes of the pieces, every room's pieces and
 // colours, and the colliders of the rooms, which are to the last number what they were before.
+import {homePieces} from '../public/home-pieces.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {createHash} from 'node:crypto'
@@ -51,6 +52,7 @@ test('the file is a valid glb with every piece, in the size and with the colour 
 })
 test('each piece for a home exists and stays within the place it takes in saved homes',()=>{
   for(const [t,c] of Object.entries(catalog)){
+    if(homePieces[t])continue // tests/home-pieces.test.mjs
     if(c.parts&&!c.piece)continue // B2068: made of plain boxes (items.js)
     const s=c.scale||1,[w,h,d]=pieces[c.piece||t].size.map((v,i)=>v*(Array.isArray(s)?s[i]:s))
     assert.ok(w<=c.w+.001&&d<=c.d+.05,t+' '+[w,d]+' in '+[c.w,c.d])

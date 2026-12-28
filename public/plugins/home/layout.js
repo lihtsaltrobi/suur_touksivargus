@@ -6,6 +6,7 @@
 // A layout is {wall, floor, tint, items} and, when some items have no place, aside: these are kept and shown to the player.
 import {catalog} from './items.js'
 import {pieces} from '../../furniture-rules.js'
+import {homePieces} from '../../home-pieces.js'
 export {catalog}
 export const floors={wood:'Puit',tile:'Plaadid',carpet:'Vaip',concrete:'Betoon'}
 export const HIGH=2.8 // the ceiling (index.js)
@@ -21,7 +22,7 @@ const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v)),tidyNumber=v=>Math.round(v*10
 export const angle=item=>((item.r||0)+(item.a||0)/6)*Math.PI/2
 // How high the model itself is, which may be more than what stops a walker (a tap over the counter).
 const highs=Object.fromEntries(Object.entries(catalog).map(([t,c])=>{
-  const s=Array.isArray(c.scale)?c.scale[1]:c.scale||1,p=c.parts&&!c.piece?null:pieces[c.piece||t]
+  const s=Array.isArray(c.scale)?c.scale[1]:c.scale||1,p=c.parts&&!c.piece?null:pieces[c.piece||t]||homePieces[t]
   return [t,c.flat?0:Math.max(c.h,c.at==='ceiling'?0:p?p.size[1]*s:0)]
 }))
 export const high=t=>highs[t]
@@ -78,7 +79,8 @@ export function facesOf(rm=room){
   if(!rm.plan?.terrace)out.push({r:0,at:-D,lo:-W,hi:W,holes:windowsOf(rm).map(x=>[x-1.1,x+1.1,.9,2.27])})
   out.push({r:2,at:D,lo:-W,hi:W,front:true},{r:1,at:-W,lo:-D,hi:D},{r:3,at:W,lo:-D,hi:D})
   for(const b of rm.walls||[]){
-    if(b.glass)continue
+    // The glass wall before a terrace takes curtains only.
+    if(b.glass){out.push({r:0,at:b.z+.06,lo:b.x-b.w/2,hi:b.x+b.w/2,glass:true});continue}
     if(b.w)out.push({r:0,at:b.z+.06,lo:b.x-b.w/2,hi:b.x+b.w/2},{r:2,at:b.z-.06,lo:b.x-b.w/2,hi:b.x+b.w/2})
     else out.push({r:1,at:b.x+.06,lo:b.z-b.d/2,hi:b.z+b.d/2},{r:3,at:b.x-.06,lo:b.z-b.d/2,hi:b.z+b.d/2})
   }
@@ -88,9 +90,12 @@ export function facesOf(rm=room){
 const sign=r=>r===0||r===1?1:-1
 // An item hung on a face: u along it, y its lower edge.
 export function hang(t,f,u,y,step=.25){
-  const {w,d}=catalog[t],to=v=>Math.round(v/step)*step,h=highs[t]
-  const along=clamp(to(u-w/2),f.lo,f.hi-w)+w/2,across=f.at+sign(f.r)*d/2
-  return {t,r:f.r,x:tidyNumber(f.r%2?across:along),z:tidyNumber(f.r%2?along:across),y:tidyNumber(clamp(to(y+h/2)-h/2,.1,HIGH-.12-h))}
+  const c=catalog[t],{w,d}=c,to=v=>Math.round(v/step)*step,h=highs[t]
+  // B2075: curtains go before the nearest window (window: how high their rod is).
+  if(c.window&&f.holes?.length)u=f.holes.map(([a,b])=>(a+b)/2).reduce((a,b)=>Math.abs(b-u)<Math.abs(a-u)?b:a)
+  if(c.window)y=c.window-h/2
+  const along=c.window&&f.holes?.length?u:clamp(to(u-w/2),f.lo,f.hi-w)+w/2,across=f.at+sign(f.r)*d/2
+  return {t,r:f.r,x:tidyNumber(f.r%2?across:along),z:tidyNumber(f.r%2?along:across),y:tidyNumber(c.window?c.window-h:clamp(to(y+h/2)-h/2,.1,HIGH-.12-h))}
 }
 export const faceOf=(item,rm=room)=>facesOf(rm).find(f=>{
   const {w,d}=catalog[item.t],u=f.r%2?item.z:item.x,v=f.r%2?item.x:item.z
@@ -127,12 +132,15 @@ export function doorSpot(items,rm=room){
   for(const deep of [1.5,1])for(let n=0;n<=rm.width/2-.8;n+=.25)for(const x of n?[n,-n]:[0])if(free(x,deep))return x
   return null
 }
+export const terraceOf=rm=>rm.plan?.zones.find(q=>q.kind==='terrass')
+const outside=(item,rm)=>{const q=terraceOf(rm),{w,d}=bounds(item);return !!q&&Math.abs(item.x-q.x)+w/2<=q.w/2+.01&&Math.abs(item.z-q.z)+d/2<=q.d/2+.01}
 // Why an item cannot stand there, in the player's words; '' when it can.
 export function whyNot(item,items,rm=room){
   const c=catalog[item.t],{w,d}=bounds(item),{x,z}=item,box=rect(item)
   if(Math.abs(x)+w/2>rm.width/2+1e-6||Math.abs(z)+d/2>rm.depth/2+1e-6)return 'See ei mahu seinte vahele'
   const across=b=>meet(box,plate(b))
   if(c.at==='floor'){
+    if(c.out&&!outside(item,rm))return terraceOf(rm)?'See käib terrassile':'See käib terrassile · selles kodus seda ei ole'
     if(!c.flat&&Math.abs(x-rm.spawn.x)<w/2+.5&&Math.abs(z-rm.spawn.z)<d/2+.5)return 'Ukse ees peab ruumi jääma'
     // B1559: a home with a floor plan: nothing across a partition, in the sauna or in a door's passage.
     if(rm.walls?.some(b=>meet(box,{x:b.x,z:b.z,w:b.w,d:b.d,q:0,straight:true})))return 'Vahesein on ees'
@@ -142,11 +150,13 @@ export function whyNot(item,items,rm=room){
     if(!f)return 'See käib seinale'
     if(!(y>=.05&&y+h<=HIGH-.05))return 'See ei mahu lae alla'
     const u=f.r%2?z:x
-    if(f.holes?.some(([a,b,lo,hi])=>u+c.w/2>a+1e-6&&u-c.w/2<b-1e-6&&y+h>lo&&y<hi))return 'Aken on ees'
+    if(c.window){if(!f.glass&&!f.holes?.some(([a,b])=>Math.abs((a+b)/2-u)<.03))return 'See käib akna ette'}
+    else if(f.glass)return 'Klaasile ei saa midagi riputada'
+    else if(f.holes?.some(([a,b,lo,hi])=>u+c.w/2>a+1e-6&&u-c.w/2<b-1e-6&&y+h>lo&&y<hi))return 'Aken on ees'
     if(rm.walls?.some(across))return 'Vahesein on ees'
     if(f.front&&doorSpot([...items.filter(o=>o!==item),item],rm)===null)return 'Uksele peab ruumi jääma'
   }else if(c.at==='ceiling'){
-    const ter=rm.plan?.zones.find(q=>q.kind==='terrass')
+    const ter=terraceOf(rm)
     if(ter&&z-d/2<ter.z+ter.d/2)return 'Siin ei ole lage'
     if(rm.walls?.some(across))return 'Vahesein on ees'
   }else if(!hostOf(item,items))return 'See käib laua või riiuli peale'

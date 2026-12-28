@@ -1,3 +1,4 @@
+import {homePieces} from '../public/home-pieces.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {spawn} from 'node:child_process'
@@ -15,7 +16,7 @@ test('snap puts edges on the half-metre grid and keeps items inside the walls',(
   assert.deepEqual(snap('bed',0,.1,.1),{t:'bed',r:0,x:.25,z:0})
   assert.deepEqual(snap('bed',1,.1,.1),{t:'bed',r:1,x:0,z:.25})
   assert.deepEqual(snap('sofa',0,99,-99),{t:'sofa',r:0,x:room.width/2-1,z:-room.depth/2+.5})
-  for(const t of Object.keys(catalog).filter(t=>catalog[t].at==='floor'))for(const r of [0,1,2,3])for(const [x,z] of [[-9,-9],[9,-9],[.3,-1.1],[-2.2,.7]]){
+  for(const t of Object.keys(catalog).filter(t=>catalog[t].at==='floor'&&!catalog[t].out))for(const r of [0,1,2,3])for(const [x,z] of [[-9,-9],[9,-9],[.3,-1.1],[-2.2,.7]]){
     assert.ok(canPlace(snap(t,r,x,z),[]),t+r+x)
   }
 })
@@ -48,7 +49,7 @@ test('layout validation cleans input and rejects anything unknown or out of rang
   assert.deepEqual(validLayout(good),{wall:'#aabbcc',floor:'wood',tint:fresh().tint,items:[{t:'sofa',r:0,x:0,z:0},{t:'lamp',r:3,x:-1.25,z:-.25}]})
   const bad=patch=>assert.equal(validLayout({...fresh(),...patch}),null,JSON.stringify(patch))
   bad({wall:'red'});bad({wall:'#12345'});bad({tint:'#gggggg'});bad({floor:'lava'});bad({floor:'__proto__'})
-  bad({items:{}});bad({items:[{t:'piano',x:0,z:0}]});bad({items:[{t:'toString',x:0,z:0}]});bad({items:[null]})
+  bad({items:{}});bad({items:[{t:'pianoforte',x:0,z:0}]});bad({items:[{t:'toString',x:0,z:0}]});bad({items:[null]})
   bad({items:[{t:'sofa',r:4,x:0,z:0}]});bad({items:[{t:'sofa',r:.5,x:0,z:0}]})
   bad({items:[{t:'sofa',x:NaN,z:0}]});bad({items:[{t:'sofa',x:'0',z:0}]});bad({items:[{t:'sofa',x:1e9,z:0}]})
   bad({items:[{t:'sofa',x:0,z:0},{t:'sofa',x:.5,z:0}]})
@@ -111,7 +112,7 @@ test('server keeps a flat across a restart and only for the same key',{timeout:2
   await s.stop()
 })
 test('B859: at least five new tables with distinct names and footprints save and reload',()=>{
-  const tables=Object.entries(catalog).filter(([,c])=>c.kind==='laud'&&c.at==='floor')
+  const tables=Object.entries(catalog).filter(([t,c])=>c.kind==='laud'&&c.at==='floor'&&!homePieces[t])
   assert.ok(tables.length>=6&&catalog.table.kind==='laud','the old table stays')
   assert.equal(new Set(tables.map(([,c])=>c.name)).size,tables.length)
   assert.ok(new Set(tables.map(([,c])=>c.w+'x'+c.d+'x'+c.h)).size>=5,'different shapes')

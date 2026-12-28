@@ -110,6 +110,7 @@ import './idavirumaa.js'
 import './events.js' // B897
 import './street-events.js' // B1196: random street events on the shared clock
 import './estate.js' // B912
+import './home-store.js' // B2075: bought furniture
 import './homelock.js' // B871: home door locks and visits
 import './burglary.js' // B871: break-ins into the NPC flats
 import './build.js' // B926

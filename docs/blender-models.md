@@ -158,6 +158,13 @@ How an arm meets the trunk (B1962, `public/shoulders.js`): the arm's joint stand
 * **What one bumps into is not in the piece**: a room keeps its colliders with `w.wall(x, z, w, d, h, null)`, which draws nothing. The test holds the colliders of every room as a hash; change it only when a room is meant to change.
 * **Loading**: the file is fetched when the first room is opened, not at the start of the game. The room stands at once and gets its furniture when the file is there. If it cannot be had, a plain box of each piece's size stands in.
 
+**Things for one's own home** (B2075): `tools/blender/home_items.py`, with the same tools and frame, makes the second collection, in packs by room (`public/models/home-<pack>.glb`, ten of them, 50 to 290 kB each), and writes the table of sizes and colours itself (`public/home-pieces.js`):
+
+    blender -b --factory-startup --python-exit-code 1 --python tools/blender/home_items.py -- --write
+    blender -b ... home_items.py -- --only samovar,moose --sheet .debug/look.png      a picture, nothing written
+
+A piece is a function under `@piece('kitchen', body=0x..., ...)`; its name is the item's key in `public/plugins/home/items.js`, which then needs a line there, a price in `prices.js` and its picture (`node dev/item-photos.mjs`). `hangs=True`: it hangs, its back at the wall. A page fetches a pack when the first of its pieces is put into a room, and shows what it has until then. `tests/home-pieces.test.mjs` checks sizes, corners, and that nothing floats.
+
 ## Checklist
 
 1. The old and the new side by side in all six views, and beside the other cars of its class: is it recognised by its outline alone? No maker's name or badge.

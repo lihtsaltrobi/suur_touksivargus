@@ -10,6 +10,8 @@ import {catalog,room,limitOf,maxItems,topItems,snap,snapFine,hang,facesOf,whyNot
 import {find,kinds,pictureKey} from '../public/plugins/home/items.js'
 import {spot,look,pointed,offer,facing,onMe} from '../public/plugins/home/furnish.js'
 import {pieces} from '../public/furniture-rules.js'
+import {priceOf} from '../public/plugins/home/price-rules.js'
+import {homePieces} from '../public/home-pieces.js'
 import {listings,roomOf,starter} from '../public/plugins/maakler/rules.js'
 import {estateStore} from '../server/estate.mjs'
 import {moneyStore} from '../server/money.mjs'
@@ -35,13 +37,13 @@ test('the item table: every line is whole, has a kind, a model and its picture',
   for(const [t,c] of Object.entries(catalog)){
     assert.match(t,/^[a-z][a-z0-9-]{0,23}$/i,t)
     assert.ok(c.name&&kinds[c.kind]&&c.w>0&&c.d>0,t);assert.ok(['floor','wall','ceiling','top'].includes(c.at),t+' '+c.at)
-    assert.ok(c.parts||pieces[c.piece||t],t+' has no model')
+    assert.ok(c.parts||pieces[c.piece||t]||homePieces[t],t+' has no model')
     assert.ok(existsSync(new URL('../public/items/'+t+'.webp',import.meta.url))&&index[t]===pictureKey(t),t+': node dev/item-photos.mjs')
   }
   assert.equal(new Set(Object.values(catalog).map(c=>c.name)).size,Object.keys(catalog).length,'two items with one name')
 })
 test('the search finds without the dots and in the kind chosen',()=>{
-  assert.deepEqual(find('','kulmkapp'),['fridge']);assert.deepEqual(find('','KÜLMkapp'),['fridge'])
+  assert.deepEqual(find('','kulmkapp'),['fridge','retrofridge']);assert.deepEqual(find('','KÜLMkapp PIPAR'),['retrofridge'])
   assert.equal(find('','').length,Object.keys(catalog).length);assert.deepEqual(find('','olematu'),[])
   for(const k of Object.keys(kinds)){const l=find(k,'');assert.ok(l.length,k);assert.ok(l.every(t=>catalog[t].kind===k))}
 })
@@ -75,7 +77,7 @@ test('new furniture goes through the store; an older release reads and writes it
   homes.close();const raw=new DatabaseSync(file)
   raw.prepare('INSERT INTO estate(who,home,price,layout,bought) VALUES(?,?,1,?,?)').run('a',l.id,JSON.stringify(starter(l)),now);raw.close()
   homes=estateStore(file,money)
-  const items=fill(rm,limitOf(rm),Object.keys(catalog)),layout=flat({items});assert.ok(items.length>maxItems)
+  const items=fill(rm,limitOf(rm),Object.keys(catalog).filter(t=>!priceOf(t))),layout=flat({items});assert.ok(items.length>maxItems)
   const said=JSON.stringify({estate:{save:{id:l.id,layout:wire(layout)}}});assert.ok(said.length<15000,'the message is '+said.length)
   assert.equal(homes.save('a',l.id,wire(layout),now).error,undefined)
   const sorted=q=>q.map(o=>JSON.stringify([o.t,o.x,o.z,o.r||0,o.a||0,o.y??null])).sort()

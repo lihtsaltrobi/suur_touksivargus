@@ -16,7 +16,7 @@ The window also lists the devices, each with a name (Arvuti, Telefon, Tahvel…)
 
 | | |
 | --- | --- |
-| With the player (kept on the server) | money, bank and loan, gear, progress (`public/progress-rules.js`), bought homes and their furniture, Korter 62, locks, gang, job, votes, plots, scores, last place, peaceful mode, the phone's number and messages |
+| With the player (kept on the server) | money, bank and loan, gear, progress (`public/progress-rules.js`), bought homes and their furniture, the furniture one has bought (B2075), Korter 62, locks, gang, job, votes, plots, scores, last place, peaceful mode, the phone's number and messages |
 | Copied when linking, later the newest look and name are taken | name, jacket colour, looks |
 | Stays with each device | graphics, sound, music, view, controls and other settings |
 | Does not come | clothes sets of the seasons, furniture of a self-built house (B926), best times kept by the browser (Ringrada, Raudkoridor, tunnel, slalom), the text of an unfinished office task, small memories of talks, the last start place |

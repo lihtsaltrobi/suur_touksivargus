@@ -166,7 +166,7 @@ export const quiet={
   'join-booth.js':['Klõpsa tegelasel'],'big-map.js':['nooled liigutavad'],'stroll.js':['CapsLock'],'plugins/garaaz/index.js':['GARAAŽ · U'],'plugins/race/index.js':[' · P']
 }
 // Lines that a layer says itself, through forLayer.
-const told=[[/^Ülalt · |^Käes: .*klõpsa|klõpsa kohale/,'design'],[/^Sisustad · | · E pane siia/,'furnish'],[/^Riidekapp · vali/,'robe'],[/^Space(?:, E)? või /,'lockpick']]
+const told=[[/^Ülalt · |^Käes: .*klõpsa|klõpsa kohale/,'design'],[/^Sisustad · | · E (?:osta ja )?pane siia/,'furnish'],[/^Riidekapp · vali/,'robe'],[/^Space(?:, E)? või /,'lockpick']]
 export function saidIn(file){
   const r=roomOf(file);if(r)return r
   const w=where[file];return typeof w==='string'?w.split(' ')[0]:w?.['*']?.split(' ')[0]||'foot'

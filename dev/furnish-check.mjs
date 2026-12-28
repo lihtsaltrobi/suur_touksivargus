@@ -1,13 +1,13 @@
 // B2068: furnishing a home from inside, played in the page: with the keyboard and mouse look, with a controller alone (pad-hand.mjs),
 // with fingers on a phone, with a guest who sees the changes, and how fast a full big home is.
-//   node dev/furnish-check.mjs --url http://127.0.0.1:8700 [--only keys,pad,phone,guest,speed] [--shots dir]
+//   node dev/furnish-check.mjs --url http://127.0.0.1:8700 [--only keys,money,pad,phone,guest,speed] [--shots dir]
 import {parseArgs} from 'node:util'
 import {mkdirSync} from 'node:fs'
 import {launch,open} from './shots.mjs'
 import {plug,hand as padHand} from './pad-hand.mjs'
 import {catalog,limitOf,canPlace,snap,snapFine,facesOf,hang,fresh,lift,wire} from '../public/plugins/home/layout.js'
 import {listings,roomOf} from '../public/plugins/maakler/rules.js'
-const {values:o}=parseArgs({options:{url:{type:'string',default:'http://127.0.0.1:8700'},only:{type:'string',default:'keys,pad,phone,guest,speed'},shots:{type:'string'}}})
+const {values:o}=parseArgs({options:{url:{type:'string',default:'http://127.0.0.1:8700'},only:{type:'string',default:'keys,money,pad,phone,guest,speed'},shots:{type:'string'}}})
 if(o.shots)mkdirSync(o.shots,{recursive:true})
 const sleep=ms=>new Promise(r=>setTimeout(r,ms)),bad=[],{browser}=await launch()
 const ok=(part,what,yes,more='')=>{if(!yes)bad.push(part+': '+what+' '+(typeof more==='string'?more:JSON.stringify(more)))}
@@ -48,6 +48,7 @@ const parts={
     s=await take('maal',0,.4,0,-.05);say('the picture goes on the wall',s.offered&&!s.why,[s.offered,s.why]);await page.shot('keys-4');await key('KeyE')
     s=await take('rippvalgusti',2.5,2,0,-.3);say('the lamp goes on the ceiling',s.offered&&!s.why,[s.offered,s.why]);await page.shot('keys-5');await key('KeyE')
     s=await page.see();say('four things stand',s.layout.items.length===4,kinds(s.layout))
+    s=await take('ruloo',-3,1,0,-.02);say('curtains find their window',s.offered&&!s.why&&Math.abs(s.offered.x+3)<.02,[s.offered,s.why]);await page.shot('keys-5b');s=await take('grill',0,3,0,.4);say('a grill wants a terrace',/terrassile/.test(s.why),s.why);await key('Escape')
     // With the mouse held by the page: a click takes and puts, the wheel turns, the right button lets go.
     await page.stand(table.x,Math.min(table.z+2.4,4.2),0,.42);await page.aim(table.x+.6,.7,table.z)
     await page.mouse.move(700,420);await page.mouse.down();await page.mouse.up();await sleep(300)
@@ -79,6 +80,34 @@ const parts={
     const was=kinds(s.layout);await page.evaluate(()=>test.exit());await sleep(300);await page.mine();s=await page.see();say('kept',kinds(s.layout)===was&&s.layout.items.length===n,[was,kinds(s.layout)])
     return page
   },
+  // B2075: bought furniture: the price is said before, one press buys once, Z gives the money back, Del brings it to the store room.
+  async money(){
+    const page=await join('Ostja'),key=async(k,ms=250)=>{await page.keyboard.press(k);await sleep(ms)},say=(w,y,m)=>ok('money',w,y,m),purse=()=>page.evaluate(()=>g.stats.money),stock=()=>page.evaluate(()=>g.w.pieces.free().map(q=>q.item))
+    const until=(fn,arg)=>page.waitForFunction(fn,arg,{timeout:4000,polling:30}).then(()=>true,()=>false)
+    for(const where of ['oma','korter']){
+      if(where==='oma')await page.mine();else{await page.evaluate(()=>{test.exit();test.enter(test.plugins.find(q=>q.id==='home'))});await until(()=>test.homelock.here)}
+      say(where+': the store room is known',await until(()=>g.w.pieces.known))
+      const start=await purse(),pick=async(name,tab=0)=>{let s=await page.see();if(!s.inside&&!s.design)await key('KeyB',400);if(!(await page.see()).win)await key('KeyF',350);await page.locator('.win-search').fill(name);await page.keyboard.press('ArrowDown');await page.keyboard.press('Enter');await sleep(250);return page.see()}
+      await page.stand(0,2.5,0,.45);let s=await pick('kott-tool');say(where+': the price is said before',/Osta ja pane siia · Kott-tool · 30/.test(s.prompt),s.prompt);if(where==='oma')await page.shot('money-1')
+      for(let i=0;i<3;i++)await page.keyboard.press('KeyE');say(where+': bought and put down',await until(()=>home.furnishing().layout.items.length===1));await sleep(400);say(where+': three presses, one purchase',await purse()===start-30,[start,await purse()])
+      await key('KeyZ',900);s=await page.see();say(where+': Z takes it back with the money',s.layout.items.length===0&&await purse()===start&&!(await stock()).length,[await purse(),await stock(),s.toast])
+      await pick('kott-tool');await key('KeyE',900);await page.stand(0,2.5,0,.45);s=await page.see();await page.evaluate(()=>0);const o=s.layout.items[0];await page.aim(o.x,.3,o.z);await key('Delete',900);say(where+': taken away it is in the store room',(await stock()).join()==='beanbag'&&await purse()===start-30,[await stock(),await purse()])
+      if(where==='oma'){
+        await key('KeyF',400);await page.shot('money-2');await page.locator('.win-words').nth(1).getByText('Luksus').click();await sleep(400);await page.shot('money-3')
+        await page.locator('.win-words').nth(1).getByText('Iga hind').click();await page.locator('.win-tabs button').nth(2).click();await sleep(250);await page.shot('money-4');await page.locator('.win-tile').first().click();await sleep(250);await page.shot('money-5');await page.keyboard.press('Escape');await sleep(250)
+      }
+      s=await pick('kott-tool');say(where+': from the store room without paying',/Pane siia/.test(s.prompt)&&!/30/.test(s.prompt),s.prompt);await key('KeyE',900);say(where+': it stands, nothing paid',(await page.see()).layout.items.length===1&&await purse()===start-30&&!(await stock()).length)
+      if(where==='oma'){await page.evaluate(()=>test.exit());await sleep(500);await page.mine();await sleep(700);s=await page.see();say('kept, and still the player’s',s.layout.items.length===1&&!s.layout.aside,s.layout);await key('KeyB',400);await page.stand(0,2.5,0,.45)}
+      s=await pick('kuldne');await page.stand(-2,2.5,0,.4);await until(()=>document.querySelector('#prompt')?.textContent);s=await page.see();say(where+': too dear',/Raha ei jätku/.test(s.prompt),[s.prompt,s.why,s.offered,s.win,s.toast]);await key('KeyE',400);s=await page.see();say(where+': nothing bought',s.layout.items.length===1&&await purse()===start-30&&!!s.hand);await key('Escape')
+      // From above.
+      await key('KeyT',1200);await pick('nagi');await page.mouse.move(700,372);await page.mouse.move(706,378);await sleep(250);if(where==='oma')await page.shot('money-6');await page.mouse.down();await page.mouse.up();await sleep(900);s=await page.see();say(where+': bought from above',s.layout.items.length===2&&await purse()===start-55,[s.why,s.hand,await purse()])
+      await key('Escape');await key('KeyZ',900);say(where+': and back',(await page.see()).layout.items.length===1&&await purse()===start-30,await purse());await key('KeyB',300)
+      // Sold from the store room, in the window.
+      await key('KeyB',400);await page.stand(o.x,Math.min(o.z+2,4.2),0,.45);await page.aim(o.x,.3,o.z);await key('Delete',900);await key('KeyF',350);await page.locator('.win-tabs button').nth(2).click();await sleep(200);await page.locator('.win-tile').first().click();await sleep(200);await page.locator('.win-btn.bad').click();await sleep(700)
+      say(where+': sold again within ten minutes for all of it',await purse()===start&&!(await stock()).length,[await purse(),await stock()]);await page.keyboard.press('Escape');await sleep(200);await key('KeyB',300)
+    }
+    return page
+  },
   async pad(){
     const page=await join('Pult',[1100,700],plug),h=padHand(page),say=(w,y,m)=>ok('pad',w,y,m)
     await page.mine();await page.stand(0,2.5,0,.4);await h.press('up',90,200);await h.press('Menu',90,500)
@@ -98,7 +127,9 @@ const parts={
   async phone(){
     const page=await join('Telefon',[390,844]),say=(w,y,m)=>ok('phone',w,y,m);await page.mine();await page.stand(0,2.5,0,.4);await page.shot('phone-0')
     await page.locator('#apt .open').click();await sleep(500);await page.shot('phone-1')
-    const small=await page.evaluate(()=>[...document.querySelectorAll('.win-tile,.win-words button,.win-search,.win-tabs button')].filter(e=>e.getBoundingClientRect().height<43.5||e.getBoundingClientRect().right>innerWidth+1).map(e=>e.textContent||e.className));say('everything is large enough and on the screen',!small.length,small)
+    const small=await page.evaluate(()=>[...document.querySelectorAll('.win-tile,.win-words button,.win-search,.win-tabs button')].filter(e=>e.getBoundingClientRect().height<43.5||!e.closest('.win-words')&&e.getBoundingClientRect().right>innerWidth+1).map(e=>e.textContent||e.className));say('everything is large enough and on the screen',!small.length,small)
+    // The kinds stand in one line that scrolls sideways: the last word can be reached and chosen.
+    await page.locator('.win-words button',{hasText:'Muusika ja mängud'}).tap();await sleep(300);say('the last kind can be reached',await page.evaluate(()=>{const b=[...document.querySelectorAll('.win-words button')].find(b=>b.textContent==='Muusika ja mängud'),r=b.getBoundingClientRect();return b.getAttribute('aria-pressed')==='true'&&r.left>=0&&r.right<=innerWidth}));await page.shot('phone-1b');await page.locator('.win-words button',{hasText:'Kõik'}).tap();await sleep(300)
     await page.locator('.win-tile').nth(1).click();await sleep(500);let s=await page.see();say('taken',!!s.hand,s);await page.shot('phone-2')
     const over=await page.evaluate(()=>{const b=[...document.querySelectorAll('#apt .bar button')].filter(e=>e.getClientRects().length).map(e=>[e.textContent,e.getBoundingClientRect()]);return b.filter(([,r])=>{const e=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return r.height<43.5||r.x<0||r.right>innerWidth||!e?.closest('#apt')}).map(q=>q[0])});say('the buttons can be pressed',!over.length,over)
     const r=s.hand?.r;await page.locator('#apt [data-do=rotate]').click();await sleep(200);say('Pööra',(await page.see()).hand?.r!==r)
@@ -119,7 +150,7 @@ const parts={
   },
   async speed(){
     const l=listings.reduce((a,b)=>a.w*a.d>b.w*b.d?a:b),rm=roomOf(l),page=await join('Kiirus',[1920,1080]);let seed=7;const roll=()=>(seed=(seed*16807)%2147483647)/2147483647
-    const fill=(most,old)=>{const items=[],all=Object.keys(catalog).slice(0,old?21:99);for(let n=0;n<30000&&items.length<most;n++){const t=all[Math.floor(roll()*all.length)],c=catalog[t],f=facesOf(rm)[Math.floor(roll()*facesOf(rm).length)],h=items.filter(q=>catalog[q.t].top)
+    const fill=(most,old)=>{const items=[],all=Object.keys(catalog).slice(0,old?21:300);for(let n=0;n<30000&&items.length<most;n++){const t=all[Math.floor(roll()*all.length)],c=catalog[t],f=facesOf(rm)[Math.floor(roll()*facesOf(rm).length)],h=items.filter(q=>catalog[q.t].top)
       if(c.at==='top'&&!h.length)continue
       const on=h[Math.floor(roll()*h.length)],q=c.at==='wall'?hang(t,f,f.lo+roll()*(f.hi-f.lo),.5+roll()*1.8,.1):c.at==='top'?{t,r:0,x:on.x,z:on.z,y:Math.round((lift(on)+catalog[on.t].top)*1e3)/1e3}:old?snap(t,Math.floor(roll()*4),(roll()-.5)*rm.width,(roll()-.5)*rm.depth,rm):snapFine(t,Math.floor(roll()*4),0,(roll()-.5)*rm.width,(roll()-.5)*rm.depth,.1,rm);if(canPlace(q,items,rm))items.push(q)}return {...fresh(),items}}
     const measure=async(name,layout)=>{
@@ -133,6 +164,8 @@ const parts={
     const none=await measure('empty',fresh());const a=await measure('60, as before',fill(60,true)),b=await measure('full',fill(limitOf(rm)))
     // Beside an empty one at the same moment: the machine may be busy with other work.
     ok('speed','a full home is about as fast as an empty one',b.draw<Math.max(none.draw,a.draw)*1.4+3&&b.calls<40,[none,a,b])
+    // The same on a phone's size.
+    await page.setViewportSize({width:390,height:844});await sleep(500);const none2=await measure('phone size, empty',fresh()),b2=await measure('phone size, full',fill(limitOf(rm)));ok('speed','the same on a phone’s size',b2.draw<none2.draw*1.4+3,[none2,b2]);console.log(new Set(fill(limitOf(rm)).items.map(q=>q.t)).size+' kinds in a full one')
     // How long the player waits when something is put down in a full home: the room is made anew.
     const L=wire(fill(limitOf(rm)));await page.evaluate(([w,d])=>{const m=test.plugins.find(q=>q.id==='maakler');m.pickHome({id:'oma',title:'Oma maja',street:'x',w,d,floor:1,sky:0xa8d8a0});test.enter(m)},[rm.width,rm.depth]);await sleep(500)
     const ms=await page.evaluate(async L=>{home.preset?.(L);const out=[];for(let i=0;i<8;i++){const t=performance.now();home.furnishing().layout.items.length&&home.rebuild();out.push(performance.now()-t);await new Promise(requestAnimationFrame)}out.sort((a,b)=>a-b);out.n=home.furnishing().layout.items.length;return [...out,out.n]},L)

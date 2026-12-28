@@ -1,7 +1,10 @@
 import {T,box} from '../../art.js'
-import {place} from '../../furniture-model.js'
+import {place,extend} from '../../furniture-model.js'
 import {catalog} from './items.js'
+import {homePieces} from '../../home-pieces.js'
+extend(homePieces) // B2075: the second collection, in packs of its own
 // B1828: the pieces of the shared collection (furniture-model.js); which one, and what is drawn besides, stands in items.js.
+export const modelOf=t=>catalog[t].parts&&!catalog[t].piece?null:catalog[t].piece||t
 export function furniture(g,t){
   const c=catalog[t]
   if(c.piece||!c.parts)place(g,c.piece||t,c.scale?{scale:c.scale}:{})

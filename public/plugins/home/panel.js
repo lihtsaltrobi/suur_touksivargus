@@ -1,6 +1,7 @@
-import {catalog,floors,limitOf} from './layout.js'
+import {catalog,floors,limitOf,terraceOf} from './layout.js'
 import {find,kinds,picture} from './items.js'
-import {windowFrame,choice,colour,entry,note,search,words,tiles,action,actions} from '../../window-ui.js'
+import {classes,classOf,priceOf,eur} from './price-rules.js'
+import {windowFrame,choice,colour,entry,note,heading,search,words,tiles,action,actions} from '../../window-ui.js'
 
 // The page's part of furnishing (B2068): the window with the catalogue, the colours and what is set aside; the row of buttons for
 // a finger and for the view from above; the point in the middle one aims with. The pad under them takes the pointer in that view.
@@ -44,31 +45,54 @@ export function panel(on){
   root.onclick=e=>{const q=e.target.closest('button');if(!q)return;on[q.dataset.do]();q.blur()}
 
   // ---- The window. The kind chosen stays till the room is left, the search begins anew.
-  let kind='',typed='',grid=null
+  let kind='',cls='',typed='',grid=null,chosen=null
+  // B2075: what it costs, or that one is waiting in the store room.
+  const said=t=>{
+    if(!priceOf(t))return 'Tasuta'
+    const n=on.pieces?.spare(t,on.layout())||0,short=on.pieces?.short(t)
+    return n>0?'Laos '+n:(catalog[t].out&&!terraceOf(on.room())?'Ainult terrassile · ':'')+eur(priceOf(t))+(short?' · puudu '+eur(short):'')
+  }
   const full=()=>on.layout().items.length+'/'+limitOf(on.room())
-  const found=()=>find(kind,typed).map(t=>({name:catalog[t].name,image:picture(t),fn:()=>{d.win.shut();on.take(t)}}))
+  const found=()=>find(kind,typed,t=>!cls||classOf(t)===cls).map(t=>({name:catalog[t].name,image:picture(t),note:said(t),fn:()=>{d.win.shut();on.take(t)}}))
   const list=()=>{const l=found();return l.length?tiles(l):note('Sellist eset ei ole. Proovi teist sõna või liiki.')}
   const again=()=>{const n=list();grid.replaceWith(n);grid=n}
   const hue=(name,which,colours)=>{
     const now=on.layout()[which],own=colour('Oma '+name.toLowerCase(),now,(c,last)=>{on.colour(which,c,last);if(last)d.win.draw()})
     return [choice(name,withOwn(colours,now),now,c=>on.colour(which,c,true)),own]
   }
-  const d=windowFrame({title:'Sisusta',id:'aptList',tabs:[['asjad','Esemed'],['toad','Seinad ja põrand'],['korval','Kõrvale pandud']],
+  const d=windowFrame({title:'Sisusta',id:'aptList',tabs:[['asjad','Esemed'],['toad','Seinad ja põrand'],['korval','Laos']],
     draw(tab){
       if(tab==='asjad'){
         grid=list()
-        return [search('Otsi eset',typed,v=>{typed=v;again()}),words([['','Kõik'],...Object.entries(kinds)],kind,k=>{kind=k;again()}),grid,note('Kodus on '+full()+' eset.')]
+        return [search('Otsi eset',typed,v=>{typed=v;again()}),words([['','Kõik'],...Object.entries(kinds)],kind,k=>{kind=k;again()}),words([['','Iga hind'],...Object.entries(classes)],cls,k=>{cls=k;again()}),
+          note((on.pieces?.wallet()||'')+'. Maksad siis, kui paned eseme paika.'),grid,note('Kodus on '+full()+' eset.')]
       }
       if(tab==='toad')return [...hue('Seinte värv','wall',wallColours),choice('Põrand',Object.entries(floors),on.layout().floor,on.floor),...hue('Põranda värv','tint',floorColours)]
-      const aside=on.layout().aside||[]
-      if(!aside.length)return [note('Siin ei ole midagi. Kui mõni ese enam tuppa ei mahu, hoitakse seda siin, kuni sa ta uuesti paika paned.')]
-      return [note('Need esemed ei mahtunud oma kohale. Võta ese kätte ja pane uuesti paika.'),
-        ...aside.map((o,i)=>catalog[o.t]?entry(catalog[o.t].name,'Võta kätte',()=>{d.win.shut();on.again(i)}):entry('Tundmatu ese','Hoiul',()=>{},{off:'See ese on mängu uuemast versioonist'})),
-        actions(action('Viska kõik ära',()=>{on.clear();d.win.draw()},'bad'))]
+      return store()
     },onShut:()=>on.shut()})
+  // The store room: the bought pieces that stand nowhere, and what of this home had to be set aside.
+  function store(){
+    const free=on.pieces?.free()||[],aside=on.layout().aside||[]
+    if(chosen){
+      const mine=free.filter(q=>q.item===chosen&&catalog[q.item])
+      if(mine.length){
+        const q=mine.reduce((a,b)=>on.pieces.worth(b)>on.pieces.worth(a)?b:a),worth=on.pieces.worth(q)
+        return [heading(catalog[q.item].name),note('Maksid '+eur(q.paid)+'. Kümne minuti jooksul pärast ostu saad kogu raha tagasi, hiljem poole.'),
+          actions(action('Võta kätte',()=>{d.win.shut();on.take(q.item)},'go'),action('Müü · saad '+eur(worth),()=>on.sell(q,worth),'bad'),action('Tagasi',()=>{chosen=null;d.win.draw()}))]
+      }
+      chosen=null
+    }
+    if(!free.length&&!aside.length)return [note('Laos ei ole midagi. Siia lähevad ostetud esemed, mille ära võtad: need on sinu omad ja sobivad ka sinu teistesse kodudesse. Samuti hoitakse siin seda, mis enam tuppa ei mahu.')]
+    const kindsOf=[...new Set(free.map(q=>q.item))].filter(t=>catalog[t])
+    return [...kindsOf.length?[heading('Sinu esemed'),tiles(kindsOf.map(t=>({name:catalog[t].name,image:picture(t),note:free.filter(q=>q.item===t).length+' tk',fn:()=>{chosen=t;d.win.draw()}})))]:[],...aside.length?[heading('Kõrvale pandud'),note('Need esemed ei mahtunud oma kohale. Võta ese kätte ja pane uuesti paika.'),
+        ...aside.map((o,i)=>catalog[o.t]?entry(catalog[o.t].name,'Võta kätte',()=>{d.win.shut();on.again(i)}):entry('Tundmatu ese','Hoiul',()=>{},{off:'See ese on mängu uuemast versioonist'})),
+        actions(action('Võta kõik siit ära',()=>{on.clear();d.win.draw()},'bad')),note('Ostetud esemed jäävad sulle lattu alles.')]:[]]
+  }
   let shown=-1
   return {pad:$('.pad'),get open(){return d.open},
-    list(tab){typed='';if(tab)d.win.at=tab;d.win.open()},
+    // The store room has changed.
+    stored(){if(d.open&&d.win.at==='korval')d.win.draw()},
+    list(tab){typed='';chosen=null;if(tab)d.win.at=tab;d.win.open()},
     draw(){if(d.open)d.win.draw()},
     shut(){d.win.shut()},
     fine(v){fine.setAttribute('aria-pressed',String(v))},
