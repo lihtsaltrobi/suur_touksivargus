@@ -9,7 +9,7 @@ import {inside} from './city.js'
 import {nearby} from './shoulder.js'
 import {slide} from './physics.js'
 import {standing} from './local-npcs.js'
-import {bystanders} from './bystanders.js'
+import {bystanders,sweep} from './bystanders.js'
 import {met} from './valka.js' // B1519
 import {gather,near,shoulder,closing,reaction,line,away,SCAN,EVERY,QUIET,WALL} from './jostle-rules.js'
 import {loading} from './loading.js'
@@ -20,7 +20,7 @@ const velocityRate=linearRate(12)
 const {chases,reactions}=G
 
 // {walker} for a tile walker (free while it is not talking), {actor} for anyone else (they only block).
-let around=[],next=0,sx=0,sz=0,lx=NaN,lz=NaN,vx=0,vz=0
+let around=[],next=0,swept=0,sx=0,sz=0,lx=NaN,lz=NaN,vx=0,vz=0
 const found=[],people=[],heard=new Map(),bubbles=[],log=[],last={x:0,z:0}
 const off=()=>w.game||p.ride||p.seat||G.passenger||G.heli||G.boat||copter.flying||G.rescue||G.push||p.away||down()||loading()
 // Whether an object still hangs in a scene (a disposed figure is cut loose from it).
@@ -63,10 +63,10 @@ function aside(o,nx,nz,step,duration){
   reactions.set(o.id,{at:net.now(),x:v.x,z:v.z,angle,hard:false,duration,distance:step,origin,end,pose:null})
 }
 function jostle(dt){
-  const now=net.now()/1000
+  const now=net.now()/1000,clock=performance.now()/1000
   if(bubbles.length)fade(now)
+  if(clock>=swept){swept=clock+2;sweep(attached)}
   if(off()){lx=NaN;around.length=0;return}
-  const clock=performance.now()/1000
   if(clock>=next||Math.abs(p.x-sx)>2||Math.abs(p.z-sz)>2){next=clock+EVERY;sx=p.x;sz=p.z;collect()}
   // The player's velocity, smoothed over a few frames (the foot clock moves in whole steps).
   const moved=Math.hypot(p.x-lx,p.z-lz),stepped=moved<3

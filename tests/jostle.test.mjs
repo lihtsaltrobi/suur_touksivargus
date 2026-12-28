@@ -118,3 +118,9 @@ test('B1688: a push leaves the player no closer to a wall than walking allows, o
   assert.ok(walk.includes(`inside(b,x1,z1,${String(WALL).replace('0.','.')})`),'the margin walking keeps')
   assert.ok(walk.includes('free(p,WALL)'));assert.ok(!/inside\(b,x,z,\.3\)/.test(push))
 })
+test('B1982: people of streets passed in a car are forgotten too, those of a street in the making are not',async()=>{
+  const {sweep,stand}=await import('../public/bystanders.js'),all=new Set(),here=new Set(['seller']),there=o=>here.has(o)
+  for(const actor of ['seller','to come'])all.add({actor})
+  sweep(there,all);assert.equal(all.size,2);here.add('to come');here.delete('seller')
+  sweep(there,all);assert.deepEqual([...all].map(b=>b.actor),['to come']);here.clear();sweep(there,all);assert.equal(all.size,0)
+})
