@@ -13,8 +13,10 @@ import {G,p,w,net,town,outside,camera,distance,floor,onFrame,onSetup,testApi,sel
 const held=new Map() // id → {s: where the trailer is, g: what is drawn}
 G.trailers=[]
 function* pulling(){
-  for(const c of town.about.cars)if(tow[c.type]&&!c.stolen&&c.actor.visible&&c.actor.position.y>-50)
-    yield [c.id,c.type,c.color,c.actor.position,c.actor.rotation.y]
+  // B1982: by number, here and in the hooks like it: code that is not compiled yet makes an object for each step of for-of.
+  const cars=town.about.cars
+  for(let i=0;i<cars.length;i++){const c=cars[i];if(tow[c.type]&&!c.stolen&&c.actor.visible&&c.actor.position.y>-50)
+    yield [c.id,c.type,c.color,c.actor.position,c.actor.rotation.y]}
   for(const v of G.rides)if(tow[v.type]){const o=G.parked.get(v.id);if(o)yield ['ride:'+v.id,v.type,v.color,o.position,v.a]}
   for(const [id,{o,r}] of G.rolled)if(tow[r.type])yield ['ride:'+r.id,r.type,r.color,o.position,o.rotation.y,id==='me'] // B1809
   for(const q of everybody())if(tow[q.ride]&&q.room==='city'){

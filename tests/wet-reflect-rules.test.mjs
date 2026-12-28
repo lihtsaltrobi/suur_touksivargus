@@ -266,3 +266,23 @@ test('B1742 the streak\'s depth is raised a little, never over a car\'s body',()
   assert.ok(near(raise(0),RAISE.least)&&raise(20)>raise(5))
   for(let d=0;d<200;d+=5)assert.ok(raise(d)<=.2)
 })
+
+test('B1982: the ways looked at by their boxes first give the same street as all of them gone through', () => {
+  let r=5;const rand=()=>(r=(r*9301+49297)%233280)/233280
+  const ways=Array.from({length:60},(_,i)=>{let x=rand()*300,z=rand()*300,a=rand()*6;return {width:2+rand()*10,surface:i%9?'asphalt':'gravel',
+    line:Array.from({length:2+i%6},()=>{a+=rand()-.5;return [x+=Math.cos(a)*20,z+=Math.sin(a)*20]})}})
+  const slow=(x,z)=>{
+    let best=Infinity,out=null
+    for(const w of ways)for(let k=1;k<w.line.length;k++){
+      const [a,b]=w.line[k-1],[c,d]=w.line[k],dx=c-a,dz=d-b,l=dx*dx+dz*dz||1,f=Math.max(0,Math.min(1,((x-a)*dx+(z-b)*dz)/l)),u=x-a-dx*f,v=z-b-dz*f,gap=Math.sqrt(u*u+v*v)-w.width/2
+      if(gap<best&&gap<(w.width>=4?PAVE:.1)){const s=Math.sqrt(l);best=gap;out={way:w,nx:-dz/s,nz:dx/s,c:-dz/s*a+dx/s*b,hw:w.width/2}}
+    }
+    if(out)out.code=code(out.way)
+    return out?.code==null?null:out
+  }
+  let some=0
+  for(let i=0;i<4000;i++){const x=rand()*340-20,z=rand()*340-20,s=street(ways,x,z);assert.deepEqual(s,slow(x,z));if(s)some++}
+  assert.ok(some>800,'on a street '+some)
+  // A tile whose list of ways has grown is looked at anew.
+  ways.push({width:8,line:[[900,0],[900,50]]});assert.equal(street(ways,901,20).way,ways[60])
+})

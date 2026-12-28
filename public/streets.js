@@ -127,12 +127,26 @@ function levelAt(tile,way,f){
   const end=p=>(way.width<4?null:road(tile,...p))??terrain(tile,...p),start=end(way.line[0])
   return start+(end(way.line.at(-1))-start)*f
 }
+// B1982: whether x,z may lie within reach of a bridge, by the box round it: most heights asked for are far from all of them.
+const boxes=new WeakMap()
+function close(line,x,z,reach){
+  let b=boxes.get(line)
+  if(!b){
+    b=Float64Array.of(Infinity,-Infinity,Infinity,-Infinity)
+    for(const [u,v] of line){b[0]=Math.min(b[0],u);b[1]=Math.max(b[1],u);b[2]=Math.min(b[2],v);b[3]=Math.max(b[3],v)}
+    boxes.set(line,b)
+  }
+  const r=reach+.01
+  return x>=b[0]-r&&x<=b[1]+r&&z>=b[2]-r&&z<=b[3]+r
+}
 function span(way,tile,x,z,reach=way.width/2+.8){
-  const {line}=way,cum=cumOf(line)
+  const {line}=way
+  if(!close(line,x,z,reach))return null
+  const cum=cumOf(line)
   // The closest piece: the first within reach held its end's height some metres into the next one, and then a step.
   let best=reach,s=-1
   for(let i=1;i<line.length;i++){
-    const [ax,az]=line[i-1],[bx,bz]=line[i],dx=bx-ax,dz=bz-az,len2=dx*dx+dz*dz
+    const p=line[i-1],q=line[i],ax=p[0],az=p[1],dx=q[0]-ax,dz=q[1]-az,len2=dx*dx+dz*dz
     if(len2<.01)continue
     const f=clamp(((x-ax)*dx+(z-az)*dz)/len2,0,1),d=Math.hypot(x-ax-dx*f,z-az-dz*f)
     if(d<best||d===best&&s<0){best=d;s=cum[i-1]+(cum[i]-cum[i-1])*f}
@@ -179,6 +193,7 @@ const past=({line,width},tile,x,z)=>{
   return (off(line[0],line[1])||off(line.at(-1),line.at(-2)))&&tile.grades.some(g=>g.foot&&nearest(g.line,x,z)?.d<=g.half)
 }
 const own=(w,tile,x,z)=>{
+  if(!close(w.line,x,z,w.width/2+.8))return null
   if(!tile.grades?.length)return span(w,tile,x,z)
   if(carrier(tile.grades,w)||past(w,tile,x,z))return null
   const h=span(w,tile,x,z),g=h!=null&&tile.grid&&!w.level?.beside?abutment(tile.grades,w,x,z):null

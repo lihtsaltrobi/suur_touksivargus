@@ -165,3 +165,10 @@ test('wired: jams.js runs lights() from the shared clock, the walkers wait in ro
   assert.match(read('city.js'),/jams\(tiles,time,x,z,obstacles,watched,boxes,here\)/)
   assert.match(read('features.js'),/import '\.\/signals-play\.js'/)
 })
+
+test('B1982: timing written into an object that is there says the same as a new one',()=>{
+  const out={state:'',into:.5,left:.5}
+  for(const pl of [{mode:'normal',split:.6},{mode:'normal',split:.35},{mode:'flash',split:.5}])for(let u=0;u<CYCLE;u+=.37)for(const ph of [0,1]){
+    assert.equal(timing(u,ph,pl,CYCLE,out),out);assert.deepEqual(out,timing(u,ph,pl))
+  }
+})

@@ -12,14 +12,14 @@ export const frameShoulder=(fov,aspect)=>Math.min(.36,Math.tan(fov*Math.PI/360)*
 // The grid itself is in wall-grid.js.
 export function nearby(walls,x,z,r){
   const out=[],found=r<=64?among(walls,x-r,x+r,z-r,z+r):null
-  if(found)for(let n=0;n<found.length;n++)reaches(walls[found[n]],x,z,r,out)
-  for(let i=found?walls.kept.length:0;i<walls.length;i++)reaches(walls[i],x,z,r,out)
+  const from=found?walls.kept.length:0,near=found?found.length:0
+  for(let n=0,all=near+walls.length-from;n<all;n++){
+    const b=walls[n<near?found[n]:from+n-near]
+    if(b.line){if(x>b.minX-r&&x<b.maxX+r&&z>b.minZ-r&&z<b.maxZ+r)out.push(b);continue}
+    const u=x-b.x,v=z-b.z,s=(b.w+b.d)/2+r
+    if(u*u+v*v<s*s)out.push(b)
+  }
   return out
-}
-function reaches(b,x,z,r,out){
-  if(b.line){if(x>b.minX-r&&x<b.maxX+r&&z>b.minZ-r&&z<b.maxZ+r)out.push(b);return}
-  const u=x-b.x,v=z-b.z,s=(b.w+b.d)/2+r
-  if(u*u+v*v<s*s)out.push(b)
 }
 
 // How far the camera can move to the right of the character before meeting a wall (side -1: to the left).

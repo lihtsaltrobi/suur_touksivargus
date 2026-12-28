@@ -45,10 +45,16 @@ function index(obstacles){
   }
 }
 export const nearbyTraffic=(obstacles,car,lane,out)=>
-  between(obstacles,Math.min(car.x,lane.x)-14,Math.max(car.x,lane.x)+14,Math.min(car.z,lane.z)-14,Math.max(car.z,lane.z)+14,out)
+{
+  within[0]=Math.min(car.x,lane.x)-14;within[1]=Math.max(car.x,lane.x)+14;within[2]=Math.min(car.z,lane.z)-14;within[3]=Math.max(car.z,lane.z)+14
+  return between(obstacles,out)
+}
 // The obstacles within r of x,z on both axes, in their original order: for a walker (give-way-rules.js swerve, B1730).
-export const nearbyPeople=(obstacles,x,z,r,out)=>between(obstacles,x-r,x+r,z-r,z+r,out)
-function between(obstacles,left,right,top,bottom,out){
+export const nearbyPeople=(obstacles,x,z,r,out)=>{within[0]=x-r;within[1]=x+r;within[2]=z-r;within[3]=z+r;return between(obstacles,out)}
+// B1982: left, right, top and bottom lie in a list: given to a function each fraction is an object, four for every car.
+const within=new Float64Array(4)
+function between(obstacles,out){
+  const left=within[0],right=within[1],top=within[2],bottom=within[3]
   out.length=0
   if(obstacles.length<64){
     for(const p of obstacles)if(p.x>=left&&p.x<=right&&p.z>=top&&p.z<=bottom)out.push(p)
@@ -151,7 +157,7 @@ export function separate(p,q,blocked,sign=1){
 // What stands within 32 m of a car's lane, on its level (by the grid: B1730).
 const wide=[]
 function around(obstacles,{x,y,z}){
-  between(obstacles,x-32,x+32,z-32,z+32,wide)
+  nearbyPeople(obstacles,x,z,32,wide)
   const out=wide.filter(p=>p.stop===undefined&&Math.abs(p.x-x)<32&&Math.abs(p.z-z)<32&&Math.abs(p.y-y)<1.65)
   wide.length=0
   return out

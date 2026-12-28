@@ -664,6 +664,7 @@ export function city(root,plugins,warm=()=>()=>true){
     streamTile(t,i,j,oldTile(i,j),paintGround,preview.take(i,j))
     model.request(t,i,j,G.quality)
   }
+  const NINE=[0,0, 1,0, -1,0, 0,1, 0,-1, 1,1, -1,1, 1,-1, -1,-1] // B1982
   function current(x,z){return tiles.get(tileKey(Math.round(x/300),Math.round(z/300)))}
   const passing=passingCars(root,watched)
   // Traffic cars taken by a player, by id, so they stay gone across tile rebuilds.
@@ -744,14 +745,15 @@ export function city(root,plugins,warm=()=>()=>true){
       else if(leadKept&&performance.now()>leadKept.until)leadKept=null
       const li=leadKept?leadKept.i:i,lj=leadKept?leadKept.j:j
       const near=(t,a,b)=>Math.abs(t.x-300*a)<=300&&Math.abs(t.z-300*b)<=300
-      for(const [key,t] of tiles){
+      for(const t of tiles.values()){ // B1982: its key only for one that goes
         if(!near(t,i,j)&&!near(t,li,lj)||air&&passed(t,x,z,vx,vz,sky.gone)){
-          passing.move(t,current(x,z))
+          passing.move(t,current(x,z));const key=tileKey(t.x/300,t.z/300)
           t.controller.abort();t.g&&leave(t.g);t.dynamic&&leave(t.dynamic);tiles.delete(key);changes++;walls.raise(t)
         }
       }
-      for(const [a,b] of li===i&&lj===j?[[i,j]]:[[i,j],[li,lj]])for(const [u,v] of [[0,0],[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]]){
-        if(!current((u+a)*300,(v+b)*300)&&!(air&&passed({x:(u+a)*300,z:(v+b)*300},x,z,vx,vz,sky.behind)))load(u+a,v+b,initial)
+      for(let n=li===i&&lj===j?9:0;n<18;n++){ // the nine round the player's, then (or only) those round the one ahead
+        const a=(n<9?i:li)+NINE[n%9*2],b=(n<9?j:lj)+NINE[n%9*2+1]
+        if(!tiles.has(tileKey(a,b))&&!(air&&passed({x:a*300,z:b*300},x,z,vx,vz,sky.behind)))load(a,b,initial)
       }
       clearing()
       preview.follow(x,z,performance.now())

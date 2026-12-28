@@ -18,7 +18,7 @@ import {holds as signHolds,GIVE as SIGN_REACH} from './signs-rules.js'
 export const signal={lights:0,flash:0,kerb:0,crossing:0,runners:0,left:0,right:0,sirens:0,zebras:0,yielding:0,signed:0,giving:0}
 const turning=new Map(),held=new Map(),ran=new Set(),look=[],seen=[]
 // B1720: the cars and walkers by tile, in maps and lists kept from frame to frame and pooled car records (no garbage).
-const carsBy=new Map(),walkersBy=new Map(),carPool=[],nearList=[],around=[],none=[]
+const carsBy=new Map(),walkersBy=new Map(),carPool=[],nearList=[],around=[],none=[],walking=[],shown={state:'',into:.5,left:.5}
 const key=(x,z)=>Math.round(x/300)*65536+Math.round(z/300)
 let before=null
 // The plan of a junction's cycle now: from the shared time and the junction alone, so every page gets the same. It is asked
@@ -106,14 +106,14 @@ export function lights(tiles,time,obstacles,boxes,minutesAt,weekend,about=tiles.
     const tileCars=cars.get(key(t.x,t.z))||none,tileWalkers=walkers.get(key(t.x,t.z))||none
     for(const s of t.signals){
       lights++
-      const {pl,u}=planOf(s,time,minutesAt,weekend),night=pl.mode==='flash'
+      const pl=s.plan=plan(time,s.offset,minutesAt,s.lead,s.cross,weekend,s.plan),u=pl.u,night=pl.mode==='flash' // planOf()
       if(night)flash++
       const near=nearList;near.length=0
       within(tileCars,s.x,s.z,60,near)
       // The cars' lights and stop lines.
       const yieldSide=night&&giveWay(s,near)
       for(const arm of s.arms){
-        const tm=timing(u,arm.phase,pl)
+        const tm=timing(u,arm.phase,pl,CYCLE,shown)
         shows(arm,night?(flashOn(time)?'flash':'dark'):tm.state)
         if(night){
           if(arm.phase===1&&yieldSide)for(const q of arm.points){q.stop=GO.red;obstacles.push(q)}
@@ -139,7 +139,7 @@ export function lights(tiles,time,obstacles,boxes,minutesAt,weekend,about=tiles.
       }
       // The walk heads, and the walkers at the kerb and on the crossings.
       for(const h of s.walks||[])showWalk(h,walkOf(u,headPhase(h.phase),pl))
-      const onIt=[]
+      const onIt=walking;onIt.length=0
       for(const rec of tileWalkers){
         const q=rec.actor.position
         if(Math.abs(q.x-s.x)>s.box+15||Math.abs(q.z-s.z)>s.box+15)continue
@@ -161,7 +161,7 @@ export function lights(tiles,time,obstacles,boxes,minutesAt,weekend,about=tiles.
         if(!st||st.s!==s)turning.set(c.car,st={s,yaw0:c.yaw,since:time})
         const turn=turnOf(st.yaw0,c.yaw)
         if(turn==='straight')continue
-        const from=phaseOf({dx:Math.sin(st.yaw0),dz:Math.cos(st.yaw0)},s.axis),tm=timing(u,from,pl)
+        const from=phaseOf({dx:Math.sin(st.yaw0),dz:Math.cos(st.yaw0)},s.axis),tm=timing(u,from,pl,CYCLE,shown)
         if(turn==='left'){
           const gaps=[]
           for(const o of near)if(o!==c&&oncoming(st.yaw0,o.yaw)&&Math.hypot(o.x-s.x,o.z-s.z)<50){

@@ -10,7 +10,7 @@ import {G,onSetup,onFrame,onUi,onPrompt,ask,testApi,p,w,net,town,outside,ui,dist
 import {anyAt} from './shapes.js'
 
 const plans=cemeteries.map(c=>({c,box:bounds(c)})),built=new Map()
-let marks=null,lit='',flames=[]
+let marks=null,lit='',flames=[],stood=-1
 function bounds(c){
   const xs=c.rings.flat().map(q=>q[0]),zs=c.rings.flat().map(q=>q[1])
   return [Math.min(...xs),Math.max(...xs),Math.min(...zs),Math.max(...zs)]
@@ -92,11 +92,17 @@ onSetup(()=>{
 onFrame(486,dt=>{
   if(p.room!=='city')return seldom
   marks??=memorials.map(m=>freeze(stoneAt(m))) // B1703: the candles are new objects, their flames move
-  for(const [key,b] of built)if(town.tiles.get(key)?.built!==b.built){dispose(b.g);built.delete(key)}
-  for(const [key,t] of town.tiles)if(t.built&&!built.has(key))built.set(key,{built:t.built,g:build(t)})
-  marks.forEach((g,i)=>{const m=memorials[i];g.visible=distance(m)<350;if(g.visible)lift(g,floor(m.x,m.z))})
-  for(const f of flames)f.scale.y=1+Math.sin(performance.now()*.02+f.position.x*9)*.25
-  return afar(Math.min(...memorials.map(distance)),350)
+  // B1982: the tiles are the same for seconds: gone through again when one of them came, went or was built anew.
+  if(town.changes!==stood){
+    stood=town.changes
+    for(const [key,b] of built)if(town.tiles.get(key)?.built!==b.built){dispose(b.g);built.delete(key)}
+    for(const [key,t] of town.tiles)if(t.built&&!built.has(key))built.set(key,{built:t.built,g:build(t)})
+  }
+  let least=Infinity
+  for(let i=0;i<marks.length;i++){const g=marks[i],m=memorials[i],d=distance(m);if(d<least)least=d;g.visible=d<350;if(g.visible)lift(g,floor(m.x,m.z))}
+  const now=performance.now()*.02
+  for(let i=0;i<flames.length;i++){const f=flames[i];f.scale.y=1+Math.sin(now+f.position.x*9)*.25}
+  return afar(least,350)
 })
 onUi(486,()=>{if(marks)candles()})
 onPrompt(258,()=>{

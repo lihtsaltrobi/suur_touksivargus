@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {life,radius,rate,spot,surface,ring,droplet,fly,shine} from '../public/splash-rules.js'
+import {life,radius,rate,spot,surface,ring,droplet,fly,shine,pool,SIZE,most,fill,filled} from '../public/splash-rules.js'
 
 let r=.42
 const rand=()=>(r=(r*9301+49297)%233280/233280)
@@ -31,4 +31,37 @@ test('dim at night and gone where the rain fades out, wired after the dust', () 
   assert.equal(shine(0,1),0);assert.ok(shine(.65,1)>.99);assert.ok(shine(.65,0)<.35)
   assert.match(readFileSync(new URL('../public/features.js',import.meta.url),'utf8'),/import '\.\/cloudshade\.js' \/\/ B1219\r?\nimport '\.\/splash\.js' \/\/ B1260/)
   assert.match(readFileSync(new URL('../public/view.js',import.meta.url),'utf8'),/export const roofAt=\(x,z\)=>topAt\(roofs,x,z\)/)
+})
+
+test('B1982: the splashes in one list of numbers fly as the objects did, and the oldest go first', () => {
+  const seeded=s=>()=>(s=(s*9301+49297)%233280)/233280
+  const a=seeded(7),b=seeded(7),l=pool(20),old=[];let past=0
+  for(let step=0;step<400;step++){
+    const dt=.005+.02*(step%5),n=step%7
+    for(let i=0;i<n&&old.length<20;i++){old.push({x:step,y:i,z:-step,age:0,drops:Array.from({length:3},()=>droplet(a))});l.add(step,i,-step,b)}
+    if(old.length===20)assert.equal(l.add(0,0,0,()=>assert.fail('no room, no dice')),-1)
+    for(let i=old.length-1;i>=0;i--)if((old[i].age+=dt)>=life){old.splice(i,1);past++}
+    l.grow(dt);assert.equal(l.count,old.length)
+    for(let i=0;i<old.length;i++){
+      const o=l.at(i),q=old[i]
+      assert.deepEqual([...l.v.slice(o,o+SIZE)],[q.x,q.y,q.z,q.age,...q.drops.flatMap(d=>[d.vx,d.vz,d.vy])])
+    }
+  }
+  assert.ok(past>300);assert.equal(pool().v.length,most*SIZE)
+})
+
+test('B1982: what is drawn of the splashes is what ring() and fly() say, the newest first', () => {
+  const l=pool(30),f=n=>new Float32Array(n),e=f(480),c=f(90),P=f(270),C=f(270),R=[.72,.84,1],close=(a,b,w)=>assert.ok(Math.abs(a-b)<1e-5,w+' '+a+' '+b)
+  for(let i=0;i<25;i++){l.add(i,i%3,-i,rand);l.grow(.012)}
+  fill(l,e,c,P,C,.8,...R)
+  assert.equal(filled.rings,l.count);let k=0
+  for(let n=0;n<l.count;n++){
+    const o=l.at(l.count-1-n),[x,y,z,age]=l.v.slice(o,o+4),{r,a}=ring(age)
+    ;[r,0,0,0,0,1,0,0,0,0,r,0,x,y+.02,z,1].forEach((w,i)=>close(e[n*16+i],w,'matrix'));R.forEach((w,i)=>close(c[n*3+i],w*a*.8*.6,'colour'))
+    for(let q=0;q<3;q++){
+      const [vx,vz,vy]=l.v.slice(o+4+q*3,o+7+q*3),p=fly({vx,vz,vy},age);if(!p)continue
+      ;[x+p.x,y+.02+p.y,z+p.z].forEach((w,i)=>close(P[k*3+i],w,'droplet'));R.forEach((w,i)=>close(C[k*3+i],w*.8,'its colour'));k++
+    }
+  }
+  assert.equal(filled.drops,k);assert.ok(k>10)
 })

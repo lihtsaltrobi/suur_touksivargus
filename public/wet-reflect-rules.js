@@ -91,23 +91,38 @@ export function part(across,hw,c,snow=0){
 }
 // The way nearest (x,z) of ways (as road-surface.js surfaceAt: within its pavement's reach) and its line there as
 // across = nx·x + nz·z - c, metres right of it. null off every way.
+// B1982: the ways are asked by the boxes round them first, all in one list of numbers kept with the tile's list of ways: most
+// of a tile's points are far from the one place, and going through them all was 16 kB of garbage a picture on a drive.
+const boxes=new WeakMap()
+function boxesOf(ways){
+  let b=boxes.get(ways)
+  if(b?.length===ways.length*4)return b
+  b=new Float64Array(ways.length*4);boxes.set(ways,b)
+  for(let i=0;i<ways.length;i++){
+    const w=ways[i],line=w.line,r=w.width/2+(w.width>=4?PAVE:.1)+.01
+    let x0=Infinity,x1=-Infinity,z0=Infinity,z1=-Infinity
+    for(let k=0;k<line.length;k++){const x=line[k][0],z=line[k][1];if(x<x0)x0=x;if(x>x1)x1=x;if(z<z0)z0=z;if(z>z1)z1=z}
+    b[i*4]=x0-r;b[i*4+1]=x1+r;b[i*4+2]=z0-r;b[i*4+3]=z1+r
+  }
+  return b
+}
 export function street(ways,x,z){
-  let best=Infinity,out=null
-  for(const w of ways||[]){
-    const reach=w.width/2+(w.width>=4?PAVE:.1),line=w.line
+  if(!ways?.length)return null
+  const box=boxesOf(ways)
+  let best=Infinity,way=null,at=0
+  for(let i=0;i<ways.length;i++){
+    if(!(x>=box[i*4]&&x<=box[i*4+1]&&z>=box[i*4+2]&&z<=box[i*4+3]))continue
+    const w=ways[i],half=w.width/2,reach=half+(w.width>=4?PAVE:.1),line=w.line
     for(let k=1;k<line.length;k++){
-      const [a,b]=line[k-1],[c,d]=line[k],dx=c-a,dz=d-b,l=dx*dx+dz*dz||1
-      if(Math.min(a,c)>x+reach+20||Math.max(a,c)<x-reach-20||Math.min(b,d)>z+reach+20||Math.max(b,d)<z-reach-20)continue
-      const f=Math.max(0,Math.min(1,((x-a)*dx+(z-b)*dz)/l)),gap=Math.hypot(x-a-dx*f,z-b-dz*f)-w.width/2
-      if(gap<best&&gap<reach-w.width/2){
-        const s=Math.sqrt(l),nx=-dz/s,nz=dx/s
-        best=gap;out={way:w,nx,nz,c:nx*a+nz*b,hw:w.width/2}
-      }
+      const p=line[k-1],q=line[k],a=p[0],b=p[1],dx=q[0]-a,dz=q[1]-b,l=dx*dx+dz*dz||1
+      const f=Math.max(0,Math.min(1,((x-a)*dx+(z-b)*dz)/l)),u=x-a-dx*f,v=z-b-dz*f,gap=Math.sqrt(u*u+v*v)-half
+      if(gap<best&&gap<reach-half){best=gap;way=w;at=k}
     }
   }
-  if(!out)return null
-  out.code=code(out.way)
-  return out.code==null?null:out
+  const c=way&&code(way)
+  if(c==null)return null
+  const p=way.line[at-1],q=way.line[at],dx=q[0]-p[0],dz=q[1]-p[1],s=Math.sqrt(dx*dx+dz*dz||1),nx=-dz/s,nz=dx/s
+  return {way,nx,nz,c:nx*p[0]+nz*p[1],hw:way.width/2,code:c}
 }
 // The streak's look on a surface (with the rain's ripple, lobe()): along, the angle (radians) its light falls off
 // over, so it ends EDGE of them each way from the mirror ray; spread, its half width per metre from the camera.

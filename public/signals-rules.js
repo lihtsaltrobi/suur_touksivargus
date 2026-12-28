@@ -57,24 +57,27 @@ export function plan(t,offset,minutesAt,lead='main',cross='street',weekend=false
 }
 // What a phase shows in a cycle of the plan: 'green', 'amber', 'red', or 'flash' at night; with how long it has
 // shown it (into) and how long it will (left), in seconds.
-export function timing(u,phase,pl,cycle=CYCLE){
-  if(pl.mode==='flash')return {state:'flash',into:u,left:cycle-u}
+// out (B1982): the object to put it in, for whoever asks for many of them in every picture.
+const told=(out,state,into,left)=>{out.state=state;out.into=into;out.left=left;return out}
+export function timing(u,phase,pl,cycle=CYCLE,out={state:'',into:.5,left:.5}){
+  if(pl.mode==='flash')return told(out,'flash',u,cycle-u)
   const first=pl.split*cycle,s=phase?u-first:u,len=phase?cycle-first:first,go=len-AMBER-CLEAR
-  if(s>=0&&s<go)return {state:'green',into:s,left:go-s}
-  if(s>=go&&s<len-CLEAR)return {state:'amber',into:s-go,left:len-CLEAR-s}
+  if(s>=0&&s<go)return told(out,'green',s,go-s)
+  if(s>=go&&s<len-CLEAR)return told(out,'amber',s-go,len-CLEAR-s)
   // Red: from the end of its amber up to its next green.
   const into=s>=len-CLEAR?s-(len-CLEAR):phase?u+(cycle-(len-CLEAR+first)):u+CLEAR
   const left=phase?(s<0?-s:cycle-s):cycle-u
-  return {state:'red',into,left}
+  return told(out,'red',into,left)
 }
 export const stateOf=(u,phase,pl)=>timing(u,phase,pl).state
 
 // ---- Walkers. The crossings that run beside a road with green get the green walker, until WALK_END s before the
 // green ends (nobody steps out then, those on it finish). Dark at night, when the lights flash.
 export const WALK_END=5
+const own={state:'',into:.5,left:.5}
 export function walkOf(u,phase,pl){
   if(pl.mode==='flash')return 'off'
-  const {state,left}=timing(u,phase,pl)
+  const {state,left}=timing(u,phase,pl,CYCLE,own)
   return state==='green'&&left>WALK_END?'walk':'stop'
 }
 // A walk head stands on the kerbs of the crossing over an arm; it shows the walk of the other phase (the road the

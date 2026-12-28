@@ -58,25 +58,24 @@ const plans=ferries.map((f,i)=>{
 })
 export const dwells=plans.map(q=>q.dwell)
 // Every ferry at this time: place, heading (0 north, as p.a), speed over ground and what it is doing.
-export function sailing(time){
-  return plans.map(q=>{
-    let t=((time-q.offset)%period+period)%period
-    const info={id:q.i,name:q.name,kind:q.kind,look:q.look,length:q.length,beam:q.beam,high:q.high,quay:q.quay}
-    const done=(o,speed,doing,astern=false)=>({...info,...o,speed,doing,astern,leaves:(period-(((time-q.offset)%period+period)%period)+q.dwell)%period})
-    if(t<q.dwell)return done(q.at,0,'kai')
-    t-=q.dwell
-    if(t<q.go.time){const r=reached(q.go,t);return done(lie(q.leg,q.leg.from+r.s,q.length),r.speed,'väljub')}
-    t-=q.go.time
-    const berthEnd=lie(q.leg,q.leg.length,q.length).a,seaStart=lie(sea,0,q.length).a,seaEnd=lie(sea,sea.length,q.length).a
-    const [x,z]=turn
-    if(t<spin)return done({x,z,a:berthEnd+bend(berthEnd,seaStart)*ease(t/spin)},0,'pöörab')
-    t-=spin
-    if(t<seaRun.time){const r=reached(seaRun,t);return done(lie(sea,r.s,q.length),r.speed,'merel')}
-    t-=seaRun.time
-    if(t<spin)return done({x,z,a:seaEnd+bend(seaEnd,berthEnd)*ease(t/spin)},0,'pöörab')
-    t-=spin
-    const r=reached(q.come,t);return done(lie(q.leg,q.leg.length-r.s,q.length),r.speed,'saabub',true)
-  })
+export function sailing(time){return plans.map(q=>under(q,time))}
+// B1982: the headings at which it leaves its berth and meets the sea do not change; one object for a ferry, not four.
+function under(q,time){
+  const whole=((time-q.offset)%period+period)%period,leaves=(period-whole+q.dwell)%period
+  const done=(x,z,a,speed,doing,astern)=>({id:q.i,name:q.name,kind:q.kind,look:q.look,length:q.length,beam:q.beam,high:q.high,quay:q.quay,x,z,a,speed,doing,astern,leaves})
+  let t=whole
+  if(t<q.dwell)return done(q.at.x,q.at.z,q.at.a,0,'kai',false)
+  t-=q.dwell
+  if(t<q.go.time){const r=reached(q.go,t),o=lie(q.leg,q.leg.from+r.s,q.length);return done(o.x,o.z,o.a,r.speed,'väljub',false)}
+  t-=q.go.time
+  const berthEnd=q.berthEnd??=lie(q.leg,q.leg.length,q.length).a,a=q.seaStart??=lie(sea,0,q.length).a,b=q.seaEnd??=lie(sea,sea.length,q.length).a
+  if(t<spin)return done(turn[0],turn[1],berthEnd+bend(berthEnd,a)*ease(t/spin),0,'pöörab',false)
+  t-=spin
+  if(t<seaRun.time){const r=reached(seaRun,t),o=lie(sea,r.s,q.length);return done(o.x,o.z,o.a,r.speed,'merel',false)}
+  t-=seaRun.time
+  if(t<spin)return done(turn[0],turn[1],b+bend(b,berthEnd)*ease(t/spin),0,'pöörab',false)
+  t-=spin
+  const r=reached(q.come,t),o=lie(q.leg,q.leg.length-r.s,q.length);return done(o.x,o.z,o.a,r.speed,'saabub',true)
 }
 // Ships that stay at their quay the whole time. Cruise ships come in summer; in winter an icebreaker lies there.
 export function moored(season){

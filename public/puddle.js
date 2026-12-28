@@ -61,15 +61,16 @@ const UNEVEN=.06 // metres between a puddle's middle and its ends
 const cells=new Map(),m=new T.Matrix4(),q=new T.Quaternion(),up=new T.Vector3(0,1,0),at=new T.Vector3(),scale=new T.Vector3()
 const wetSky=new T.Color(0xc4ccd6),darkWater=new T.Color(0x1a1d22)
 function spotIn(ix,iz){
-  const key=ix+','+iz
-  if(cells.has(key))return cells.get(key)
+  const key=ix*65536+iz
+  const had=cells.get(key)
+  if(had!==undefined)return had
   const h=hollow(ix,iz)
   // Not kept until the tile is in, so a cell seen before its tile loaded is looked at again.
   if(h&&!town.current(h.x,h.z))return null
   let found=null
   if(h){
     const y=town.height(h.x,h.z),r=Math.max(h.rx,h.rz)
-    const slope=Math.max(...[[r,0],[-r,0],[0,r],[0,-r]].map(([dx,dz])=>Math.abs(town.height(h.x+dx,h.z+dz)-y)))/r
+    const slope=Math.max(Math.abs(town.height(h.x+r,h.z)-y),Math.abs(town.height(h.x-r,h.z)-y),Math.abs(town.height(h.x,h.z+r)-y),Math.abs(town.height(h.x,h.z-r)-y))/r
     // B1249: water lies level: where the ground rises under one end it would come up through the puddle in a straight cut.
     const flat=slope*r<=UNEVEN
     if(flat&&fits({paved:paving(h.x,h.z)&&paving(h.x+h.rx,h.z)&&paving(h.x-h.rx,h.z),water:town.water?.(h.x,h.z),slope,deck:Math.abs(town.height(h.x,h.z,y+40)-y)}))found={...h,y}

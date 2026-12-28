@@ -129,13 +129,18 @@ export function sailingSoon(t,within=900){
   ferries.forEach((f,i)=>{const u=mod(t-f.offset,period);if(u<dwells[i]&&dwells[i]-u<within)n++})
   return n
 }
+const byKind=new Map()
 // Who is on route ri at t: [{slot, seed, brand, crates, mate, s, x, z, dx, dz, walking, drop (seconds into a
 // fallen crate, or -1)}]. epoch: the server's city epoch (clock.js), so the hour is everyone's.
+const off=[]
 export function pullers(ri,t,epoch){
   const r=routes[ri],trip=r.length/pace+drop,first=Math.floor((t-trip)/gap)+1,last=Math.floor(t/gap),list=[]
   for(let n=first;n<=last;n++){
     const start=n*gap,seed=hash(ri*7717+n,90210)
-    if(frac(seed)>=share(cityMinutes(start*1000,epoch),sailingSoon(start)))continue
+    // B1982: whether he sets off is settled once: the hour and the ferries at the moment he leaves the shop do not change.
+    const s0=(ri*97+n&63),o=off[s0]??={ri:-1,n:-1,epoch:0,goes:false}
+    if(o.ri!==ri||o.n!==n||o.epoch!==epoch){o.ri=ri;o.n=n;o.epoch=epoch;o.goes=frac(seed)<share(cityMinutes(start*1000,epoch),sailingSoon(start))}
+    if(!o.goes)continue
     const u=t-start-(seed>>>8)%9 // a few seconds out of step
     if(u<0)continue
     // One in four drops the top crate once on the way, somewhere in the middle, and stops to pick it up.
@@ -145,7 +150,7 @@ export function pullers(ri,t,epoch){
     else if(u<stopAt+drop){s=where;d=u-stopAt}
     else s=(u-drop)*pace
     if(s>=r.length)continue
-    const kinds=brands.filter(b=>b.kind===r.kinds[(seed>>>12)%r.kinds.length])
+    const kind=r.kinds[(seed>>>12)%r.kinds.length],kinds=byKind.get(kind)??byKind.set(kind,brands.filter(b=>b.kind===kind)).get(kind)
     const q=at(r,s)
     list.push({route:ri,slot:n,seed,brand:kinds[(seed>>>16)%kinds.length].name,crates:3+(seed>>>20)%2,mate:(seed>>>22)%3===0,
       s,...q,walking:d<0,drop:d})
