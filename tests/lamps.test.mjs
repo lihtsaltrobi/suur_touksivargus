@@ -102,7 +102,7 @@ test('B1643 a pool lies over every bit of ground in its cells, so a kerb\'s lift
   const bumps=(x,y)=>.05*Math.sin(x*17)+.14*(Math.abs(y*10-2)<.8)
   assert.ok(over(6,3,bumps,cover(lattice(6,3,bumps),6,3))>=-1e-9)
   const src=readFileSync(new URL('../public/lamps.js',import.meta.url),'utf8')
-  assert.match(src,/r=overGround\(rises,su,sv\)/)
+  assert.match(src,/r=overGround\(rises,su,sv,/)
 })
 
 test('B1837: a dark beam is passed over in the shader, and stays in the scene however slow the frames get',async()=>{

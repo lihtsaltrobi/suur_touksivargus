@@ -6,9 +6,12 @@
 // B1837: slack: metres it may move before it is asked again, for what is seen from afar (slackAt()).
 // B1837: a count for each tile (its middle x, z), raised when its height, streets or decks are new: of(x,z) answers that of
 // the tile a point lies on.
+// B1982: raises: how many there have been and where the last of them were, the n-th in place n%64, for one who keeps heights of
+// many places and forgets only those of the tiles that are new (lamps.js).
+export const raises={n:0,x:new Float64Array(64),z:new Float64Array(64)}
 export function serials(){
   const by=new Map(),at=(x,z)=>Math.round(x/300)*65536+Math.round(z/300)
-  return {raise(x,z){const k=at(x,z);by.set(k,(by.get(k)||0)+1)},of:(x,z)=>by.get(at(x,z))||0}
+  return {raise(x,z){const k=at(x,z),i=raises.n++&63;raises.x[i]=x;raises.z[i]=z;by.set(k,(by.get(k)||0)+1)},of:(x,z)=>by.get(at(x,z))||0}
 }
 // B1982: the box [min x, max x, min z, max z] in which a way along these legs asks for houses (city.js walls.along()).
 export function reachOf(legs){

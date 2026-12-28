@@ -149,19 +149,21 @@ export const RELAY=4
 // (GRID*su+1) by (GRID*sv+1) points, row by row from local y -.5 (index q*(GRID*su+1)+p at local
 // (p/(GRID*su)-.5, q/(GRID*sv)-.5)). Returns the (GRID+1)² corner rises (index j*(GRID+1)+i) such that the pool, drawn
 // as three.js PlaneGeometry(1,1,GRID,GRID) splits each cell (its diagonal from corner (i,j) to (i+1,j+1)), lies on or
-// over every sample.
-export function overGround(rises,su,sv){
-  const N=GRID+1,W=GRID*su+1,at=(p,q)=>rises[q*W+p],base=new Float64Array(N*N),up=new Float64Array(N*N)
-  for(let j=0;j<N;j++)for(let i=0;i<N;i++)base[j*N+i]=at(i*su,j*sv)
+// over every sample. base: an array of the caller's own for them, if it has one.
+const N=GRID+1,up=new Float64Array(N*N)
+export function overGround(rises,su,sv,base=new Float64Array(N*N)){
+  const W=GRID*su+1
+  for(let j=0;j<N;j++)for(let i=0;i<N;i++)base[j*N+i]=rises[j*sv*W+i*su]
+  up.fill(0)
   for(let cj=0;cj<GRID;cj++)for(let ci=0;ci<GRID;ci++){
-    const p00=base[cj*N+ci],p10=base[cj*N+ci+1],p01=base[(cj+1)*N+ci],p11=base[(cj+1)*N+ci+1]
+    const k=cj*N+ci,p00=base[k],p10=base[k+1],p01=base[k+N],p11=base[k+N+1],a1=p11-p01,b1=p01-p00,a2=p10-p00,b2=p11-p10
     let most=0
-    for(let b=0;b<=sv;b++)for(let a=0;a<=su;a++){
-      const s=a/su,t=b/sv,plane=t>=s?p00+s*(p11-p01)+t*(p01-p00):p00+s*(p10-p00)+t*(p11-p10)
-      most=Math.max(most,at(ci*su+a,cj*sv+b)-plane)
+    for(let b=0;b<=sv;b++){
+      const t=b/sv,row=(cj*sv+b)*W+ci*su,t1=t*b1,t2=t*b2
+      for(let a=0;a<=su;a++){const s=a/su,v=rises[row+a]-(t>=s?p00+s*a1+t1:p00+s*a2+t2);if(v>most)most=v}
     }
-    most=Math.min(most,COVER.cap)
-    for(let b=0;b<2;b++)for(let a=0;a<2;a++){const k=(cj+b)*N+ci+a;up[k]=Math.max(up[k],most)}
+    if(most>COVER.cap)most=COVER.cap
+    for(let q=k;q<=k+N;q+=N){if(most>up[q])up[q]=most;if(most>up[q+1])up[q+1]=most}
   }
   for(let k=0;k<base.length;k++)base[k]+=up[k]
   return base

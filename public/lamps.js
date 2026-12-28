@@ -20,6 +20,7 @@ import {pool as wetPool} from './wet-rules.js'
 import {glint} from './wet-reflect.js'
 import {billboards} from './billboard-rules.js'
 import {known} from './light-list.js'
+import {raises} from './standing.js'
 
 const facers=billboards()
 const white=new T.Color(0xfff1cf),red=new T.Color(0xff2a1c),paint=new T.Color()
@@ -82,6 +83,30 @@ export function layer(map,max,name,offset){
 // for some 200 squares in every picture, and looking each up in a Map took longer than all the rest of laying it.
 const SIDE=256,NONE=-0x80000000,squares=new Int32Array(SIDE*SIDE*2).fill(NONE),heights=new Float64Array(SIDE*SIDE)
 let heightsAt=0,ground,indoor,age=0,relaid=0,relaidAt=-1
+// B1982: all squares were forgotten whenever any tile was built, and while driving one is built every few seconds: only those of the
+// new tiles are now, and only the pools that reach there are laid anew. whole: the age at which all was forgotten last;
+// news: {x, z, age} of the tiles since.
+const REACH=24,news=[],stats={laid:0,forgot:0} // metres from a pool's middle to its furthest corner, at most
+let whole=0,heard=0
+function forget(){
+  const now=town?.ground,n=now-ground,inside=indoor!==G.indoor
+  ground=now;indoor=G.indoor;age++;stats.forgot++
+  // Counts that do not fit each other: not the city's own ground.
+  if(inside||!(n>0&&n<=64&&n===raises.n-heard)){heard=raises.n;whole=age;news.length=0;squares.fill(NONE);return}
+  for(;heard<raises.n;heard++){
+    const x=raises.x[heard&63],z=raises.z[heard&63]
+    if(news.some(t=>t.x===x&&t.z===z&&t.age===age))continue
+    news.push({x,z,age})
+    for(let k=0;k<squares.length;k+=2)if(Math.abs(squares[k]-x)<152&&Math.abs(squares[k+1]-z)<152)squares[k]=NONE
+  }
+  while(news.length>32)whole=news.shift().age
+}
+// Whether the ground round x,z has become another since that age.
+function moved(since,x,z){
+  if(since<whole)return true
+  for(let i=news.length-1;i>=0&&news[i].age>since;i--)if(Math.abs(news[i].x-x)<150+REACH&&Math.abs(news[i].z-z)<150+REACH)return true
+  return false
+}
 function groundAt(x,z){
   const i=Math.round(x),j=Math.round(z),k=(i&SIDE-1)*SIDE+(j&SIDE-1)
   if(squares[k*2]===i&&squares[k*2+1]===j)return heights[k]
@@ -103,7 +128,7 @@ export function lie(mesh,i,m,lift,height=groundAt,keep=null){
   const now=performance.now()
   if(now-heightsAt>5000){
     heightsAt=now
-    if(ground!==town?.ground||indoor!==G.indoor){ground=town?.ground;indoor=G.indoor;age++;squares.fill(NONE)}
+    if(ground!==town?.ground||indoor!==G.indoor)forget()
   }
   const lies=mesh.userData.lies,e=m.elements
   const ny=e[9] // a unit along local z moves a corner this much up
@@ -114,6 +139,7 @@ export function lie(mesh,i,m,lift,height=groundAt,keep=null){
     if(!kept||!keep.fixed)for(let k=0;k<16;k++){const v=Math.round(e[k]*100);if(keep.at[k]!==v){keep.at[k]=v;kept=false}}
     if(kept){
       if(relaidAt!==G.elapsed){relaidAt=G.elapsed;relaid=0}
+      if(keep.age!==age&&!moved(keep.age,e[12],e[14]))keep.age=age
       if(keep.age===age||relaid++>=RELAY)r=keep.r
     }
   }else if(height===groundAt){
@@ -122,10 +148,12 @@ export function lie(mesh,i,m,lift,height=groundAt,keep=null){
     const kept=covered.get(key)
     if(kept&&same(kept.at,hundredths)){
       if(relaidAt!==G.elapsed){relaidAt=G.elapsed;relaid=0}
+      if(kept.age!==age&&!moved(kept.age,e[12],e[14]))kept.age=age
       if(kept.age===age||relaid++>=RELAY)r=kept.r
     }
   }
   if(!r){
+    stats.laid++
     const su=samples(Math.hypot(e[0],e[1],e[2])),sv=samples(Math.hypot(e[4],e[5],e[6])),W=GRID*su+1,H=GRID*sv+1
     const own=height===groundAt // B1982: read here where the square is known: every answer of a call was a number of its own in the memory
     for(let row=0;row<H;row++)for(let col=0;col<W;col++){
@@ -136,7 +164,7 @@ export function lie(mesh,i,m,lift,height=groundAt,keep=null){
       }
       rises[row*W+col]=(height(wx,wz)-wy)/ny
     }
-    r=overGround(rises,su,sv)
+    r=overGround(rises,su,sv,keep?.r??undefined)
     if(keep){keep.r=r;keep.age=age}
     else if(key!==null)covered.set(key,{at:hundredths.slice(),r,age})
   }
@@ -211,14 +239,14 @@ export function latelyNear(){
   const all=lately(),c=camera.position
   return Math.abs(c.x-stood.x)>JUMP||Math.abs(c.z-stood.z)>JUMP?all:beside
 }
-let bent=null;const moved=[0,0,0] // B1783: the dents of the car in turn: its lamps went in with its nose
+let bent=null;const pushed=[0,0,0] // B1783: the dents of the car in turn: its lamps went in with its nose
 // B1982: the place, strength, size and growth of the lamp in turn lie in an array (lamp): given one by one, each was an object.
 const lamp=new Float64Array(6),BOTH=[1,-1],ONE=[1]
 const put=(x,y,z,level,scale,grow)=>{lamp[0]=x;lamp[1]=y;lamp[2]=z;lamp[3]=level;lamp[4]=scale;lamp[5]=grow}
 function halo(o,color){
   let x=lamp[0],y=lamp[1],z=lamp[2];const level=lamp[3],scale=lamp[4],grow=lamp[5]
   if(level<=0||count>=shown*4)return
-  if(bent)[x,y,z]=bend(x,y,z,bent.size,bent.crush,moved)
+  if(bent)[x,y,z]=bend(x,y,z,bent.size,bent.crush,pushed)
   at.set(x,y,z).applyMatrix4(o.matrixWorld)
   out.set(0,0,Math.sign(z)).transformDirection(o.matrixWorld)
   size.copy(camera.position).sub(at);const d=size.length()
@@ -303,5 +331,5 @@ onFrame(505,dt=>{
 })
 // A device that has lost the real light gets fewer street lamps too.
 export const simple=()=>!beam||tired
-testApi({lamps:{get count(){return count},get pools(){return puddles},get night(){return night},get listed(){return listed},get beam(){return beam?.intensity},get mean(){return mean},
+testApi({lamps:{stats,get count(){return count},get pools(){return puddles},get night(){return night},get listed(){return listed},get beam(){return beam?.intensity},get mean(){return mean},
   braked:id=>(states.get(id)?.left||0)>0}})

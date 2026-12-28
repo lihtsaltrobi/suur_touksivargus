@@ -21,7 +21,7 @@ import {deep} from './light-rules.js'
 import {cover} from './winter.js'
 import {adClock} from './ads.js'
 import {wet} from './wet.js'
-import {pool} from './wet-rules.js'
+import {pool,drawnOut} from './wet-rules.js'
 import {glint} from './wet-reflect.js'
 import {slotOf,screenAd,ads,tall} from './ads-rules.js'
 import {LAMP,SIGNS,shineOf} from './near-light-rules.js'
@@ -206,7 +206,7 @@ function street(minutes){
   G.streetLight=under
   const most=(simple()?28:56)*(dark>.02?2:1),g=wet.gloss.value
   // B1244: on a wet street a lamp's pool shines brighter and is drawn out towards the viewer, as its reflection is.
-  sheen=pool(wet.state.value.x*Math.min(g.x,g.y),dark)
+  sheen=pool(wet.state.value.x*Math.min(g.x,g.y),dark);long=laying(wet.state.value.x*Math.min(g.x,g.y),dark)
   const glowing=poolLevel(cover.snow.value,dark) // B1641: milder on snow (night-rules.js)
   forecourts(litAt(minutes),cam,most)
   for(let i=0;i<list.length;i++){
@@ -222,16 +222,16 @@ function street(minutes){
       fresh++
       const r=5,ex=(floor(x+r,z)-floor(x-r,z))/(2*r),ez=(floor(x,z+r)-floor(x,z-r))/(2*r)
       size.set(-ex,1,-ez).normalize();turn.setFromUnitVectors(at.set(0,0,1),size)
-      lay={m:new T.Matrix4().compose(at.set(x,floor(x,z)+.14,z),turn,size.set(poolSize(dark,l[3]),poolSize(dark,l[3]),1)),share:alone(others(list,l,crowd(l[3])),crowd(l[3])),until:G.elapsed+4+own(z,x)*3,keep:lay?.keep??keeper(),wet:lay?.wet,way:NaN,stretch:0,shift:0};lay.keep.fixed=false;laid.set(l,lay)
+      lay={m:new T.Matrix4().compose(at.set(x,floor(x,z)+.14,z),turn,size.set(poolSize(dark,l[3]),poolSize(dark,l[3]),1)),share:alone(others(list,l,crowd(l[3])),crowd(l[3])),until:G.elapsed+4+own(z,x)*3,keep:lay?.keep??keeper(),wet:lay?.wet,way:NaN,stretch:0};lay.keep.fixed=false;laid.set(l,lay)
     }
     if(!lay)continue
     if(l[5])continue // B1782: over a bridge's narrow deck a pool would hang in shreds; the lamp still lights what is round it
     const mine=x===under.at.x&&z===under.at.z&&!simple()&&!under.looped?1-.45*under.level:1
     let m=lay.m
-    if(sheen.stretch>1.01){
+    if(long.stretch>1.01){
       const way=turned(m,cam)
-      if(way!==lay.way||sheen.stretch!==lay.stretch||sheen.shift!==lay.shift){
-        (lay.wet??=new T.Matrix4()).copy(drawn(m,way,sheen));lay.way=way;lay.stretch=sheen.stretch;lay.shift=sheen.shift;lay.keep.fixed=false
+      if(way!==lay.way||long.stretch!==lay.stretch){
+        (lay.wet??=new T.Matrix4()).copy(drawn(m,way,long));lay.way=way;lay.stretch=long.stretch;lay.keep.fixed=false
       }
       m=lay.wet
     }else if(lay.way===lay.way){lay.way=NaN;lay.keep.fixed=false}
@@ -248,7 +248,8 @@ function street(minutes){
 // each of them in every picture of a ride.
 const turns=36/Math.PI
 const stretched=new T.Matrix4(),moved=new T.Matrix4()
-let sheen=pool(0)
+const laying=drawnOut()
+let sheen=pool(0),long=sheen
 const turned=(m,cam)=>Math.round(Math.atan2(cam.x-m.elements[12],cam.z-m.elements[14])*turns)/turns
 function drawn(m,way,{stretch,shift}){
   const e=m.elements,cx=e[12],cz=e[14],u=Math.sin(way),v=Math.cos(way),k=stretch-1
@@ -270,7 +271,7 @@ function forecourts(level,cam,most){
     }
     flat.set(-Math.PI/2,f.a,0)
     m4.compose(at.set(f.x,f.y+.16,f.z),turn.setFromEuler(flat),size.set(f.l,f.w,1))
-    lie(grounds,lit,m4,.16,()=>f.y)
+    lie(grounds,lit,m4,.16,()=>f.y,f.keep??=keeper())
     grounds.setMatrixAt(lit,m4);grounds.setColorAt(lit++,paint.copy(cool).multiplyScalar(level*Math.min(1,(200-d)/50)*(f.roof?.17:.14)*(1+2.5*dark*(1-cover.snow.value)))) // milder: the pool adds on top of snow in winter
     twin(m4,paint)
   }

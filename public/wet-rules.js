@@ -76,6 +76,18 @@ export const POOL={boost:.35,stretch:.5,shift:1.5}
 // B1716: in the deep night (deep 0-1, light-rules.js) the pools are strong and wide already and the wet road has its
 // streaks, so they stay nearly as on a dry one; brighter still, the lawns by the kerb went mustard yellow.
 export const pool=(wet,deep=0,w=wet*(1-.9*deep))=>({boost:1+POOL.boost*clamp(w),stretch:1+POOL.stretch*clamp(w),shift:POOL.shift*clamp(w)})
+// B1982: the same as the street lamps' pools are laid by. Through dusk and dawn, and while the road gets wet or dries, the strength is
+// another in every picture, and each pool was laid on the ground anew ten times a second. So while it changes it stays until it is off by
+// LAG (some 4 cm at the end of the pool, where it gives no light any more): a pool lies as it did a moment ago. Once it stands still it is the very strength.
+export const LAG=1/128
+export function drawnOut(){
+  let held=-1,last=NaN,out=pool(0)
+  return (wet,deep=0)=>{
+    const w=clamp(wet*(1-.9*deep)),still=w===last;last=w
+    if(w!==held&&(still||Math.abs(w-held)>LAG)){held=w;out=pool(w)}
+    return out
+  }
+}
 
 const f=v=>(+v).toFixed(4)
 // The shader's own copy of spot, local, glossFade and splash; wetNoise is the world-placed high/low noise. pix is the
