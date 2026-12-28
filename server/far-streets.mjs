@@ -8,14 +8,15 @@ import {thin} from '../public/lane-path.js'
 
 const sig=w=>w.line.length+'|'+w.line[0]+'|'+w.line.at(-1)
 export function latest(size,make){
-  const kept=new Map()
-  return (i,j)=>{
+  const kept=new Map(),get=(i,j)=>{
     const key=i+','+j,found=kept.get(key)??make(i,j)
     kept.delete(key);kept.set(key,found)
     if(kept.size>size)kept.delete(kept.keys().next().value)
     found.catch(()=>kept.delete(key))
     return found
   }
+  get.forget=(i,j)=>kept.delete(i+','+j)
+  return get
 }
 // ways(i,j): the streets of one tile as the server sends them, read once for all that need them.
 export function farStreets(ways,{tiles=2,more=3,few=500}={}){

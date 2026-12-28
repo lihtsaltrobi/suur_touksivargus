@@ -67,7 +67,7 @@ test('long rides are priced by distance',()=>{
   // To another town the roads may stop up to 3 km short; in town 300 m stays the limit.
   const long={points:[[0,0],[10000,0]],metres:10000}
   assert.deepEqual(ride(long,{x:10000,z:1500}),{why:'',quote:fare(10000+1500*1.3),tail:1500})
-  assert.match(ride({points:[[0,0],[1000,0]],metres:1000},{x:1000,z:500}).why,/No road reaches/)
+  assert.match(ride({points:[[0,0],[1000,0]],metres:1000},{x:1000,z:500}).why,/Sihtkohta tee ei vii/)
 })
 
 test('K on a long ride gets out at the pin for the full fare',()=>{
@@ -92,7 +92,7 @@ test('K on a long ride gets out at the pin for the full fare',()=>{
     assert.equal(cab.phase,'');assert.equal(p.ride,'')
     assert.ok(Math.hypot(at.x-10000,at.z-1500)<.01,JSON.stringify(at))
     assert.equal(stats.money,250-quote)
-    assert.match(notes.at(-1),/Kiirkerisid · Kohal · Taxi fare €/)
+    assert.match(notes.at(-1),/Kiirkerisid · Kohal · Taksosõit €/)
     assert.equal(cab.skip(),null)
   }finally{delete globalThis.document}
 })

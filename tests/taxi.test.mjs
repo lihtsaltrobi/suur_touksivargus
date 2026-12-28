@@ -89,10 +89,10 @@ test('the taxi fare is fixed by the map way, refuses what no road reaches and ne
   assert.deepEqual(ride(way,{x:104,z:96}),{why:'',quote:fare(196),tail:4})
   // The last bit past the main roads is estimated from the straight line.
   assert.equal(ride(way,{x:100,z:196}).quote,fare(196+130))
-  assert.match(ride(way,{x:100,z:500}).why,/No road reaches the pin · the nearest is 404 m/)
-  assert.match(ride(null,{x:0,z:0}).why,/No road/)
-  assert.match(ride({...way,ferry:true},{x:104,z:96}).why,/ferry/)
-  assert.match(ride({wait:true},{x:0,z:0}).why,/Looking up/)
+  assert.match(ride(way,{x:100,z:500}).why,/Sihtkohta tee ei vii · lähim on 404 m/)
+  assert.match(ride(null,{x:0,z:0}).why,/ei vii ühtegi teed/)
+  assert.match(ride({...way,ferry:true},{x:104,z:96}).why,/praamiga ei sõida/)
+  assert.match(ride({wait:true},{x:0,z:0}).why,/Otsin teed/)
   // Getting out early pays the meter, capped at the quote.
   assert.deepEqual([charge(5,150),charge(5,950),charge(5,0)],[4,5,3])
 })

@@ -170,7 +170,7 @@ test('B1636 R4 a hit-stop runs the game at 5 % instead of skipping frames, so no
   assert.ok(!fx.includes('G.stop=')&&fx.includes('G.hitStop=Math.max(G.hitStop||0,performance.now()/1000+fx.stop/1000);G.slow=Math.min(G.slow??1,held)'))
   assert.ok(slow.includes('G.slow=frameSpeed(now,t,(G.hitStop||0)-clock())'))
   assert.ok(slow.includes('G.slowLook=look(now?speed(now,t):1)'),'a hit-stop does not drain the colours')
-  assert.ok(main.includes('if(!(G.stop>now))')&&read('loading.js').includes('G.stop=Math.max(G.stop||0,performance.now())'))
+  assert.ok(main.includes('if(!(G.stop>now||G.covered))')&&read('loading.js').includes('G.stop=Math.max(G.stop||0,performance.now())'))
 })
 
 // ---- R2

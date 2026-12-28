@@ -42,7 +42,7 @@ function draw(){
   const pin=cab.pin,mine=chosen&&pin&&Math.hypot(pin.x-chosen.x,pin.z-chosen.z)<1
   if(!mine&&!cab.phase)chosen=null
   // The country's roads arrive after the pick: ask again for the price.
-  if(mine&&!cab.phase&&/^Looking up/.test(cab.why)&&performance.now()-lastSet>1000){lastSet=performance.now();cab.set(pin.x,pin.z)}
+  if(mine&&!cab.phase&&/^Otsin teed/.test(cab.why)&&performance.now()-lastSet>1000){lastSet=performance.now();cab.set(pin.x,pin.z)}
   const d=pin&&straight(pin,p)
   say(seated(cab.riding?'Sõidad: '+(chosen?.label||'sihtkohta')+' · K kiirkerib kohale':cab.phase==='wait'?'Takso ootab sind · E istu sisse':cab.phase?'Takso on teel':
     !mine?'Kirjuta aadress, linn või koht':cab.why?chosen.label+' · '+cab.why:chosen.label+' · '+distanceText(d)+' · €'+cab.quote+(chosen.note?' · '+chosen.note:'')+(d>5000?' · K kiirkerib kohale':'')))
@@ -51,7 +51,7 @@ function draw(){
 }
 function order(){
   const why=cab.order()
-  if(why)return say(why==='Taxi cancelled'?'Takso tühistatud':why)
+  if(why)return say(why)
   phoneApp.close()
   toast('Takso tellitud · '+chosen.label+' · €'+cab.quote)
 }

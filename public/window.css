@@ -156,3 +156,130 @@ body.padmenu :is(#none,.win) :is(.win-tabs button,.win-btn,.win-close,.key,.padS
 }
 @media(prefers-reduced-motion:no-preference) and (max-width:700px){@starting-style{.win[open]{transform:translateY(60%)}}}
 @media(prefers-reduced-motion:reduce){.win,.win *{transition:none!important}}
+/* B2162: the big map (big-map.js). It fills the screen; what one reads stands on it in the letters of the logo, and only the bar
+   below, with the switches and the one gold button, has a ground of its own. */
+#atlas{--ink:#172233;--gold:#ffca28;--dim:#c3cede;--line:#43506a;--red:#ee5f69;--pad:clamp(14px,3vw,44px);position:fixed;inset:0;box-sizing:border-box;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;background:var(--ink);box-shadow:none;overflow:hidden;color:#fff;font:700 16px/1.3 'DM Phone',DM,Arial}
+#atlas::backdrop{background:none;backdrop-filter:none}
+#atlas *{box-sizing:border-box}
+#atlas [hidden]{display:none}
+#atlas button{min-height:44px;min-width:44px;margin:0;border:0;border-radius:0;font:800 16px/1.2 'DM Phone',DM,Arial;color:#fff;background:var(--ink);cursor:pointer}
+#atlas button:focus-visible,#atlas input:focus{outline:4px solid var(--gold);outline-offset:0}
+#atlas button:disabled{cursor:default}
+#big{position:absolute;inset:0;display:block;width:100%;height:100%;cursor:grab;touch-action:none}
+#big:active{cursor:grabbing}
+#atlas #big:focus{outline:none!important;box-shadow:none!important}
+#atlas>.close{position:absolute;z-index:3;top:clamp(8px,2vh,18px);right:clamp(6px,1.4vw,22px);width:48px;height:48px;padding:0 0 4px;font:1000 34px/1 'DM Phone',DM,Arial}
+/* Where one is going: the name as big as it can be, the way there, its points. */
+#trip{position:absolute;z-index:1;left:var(--pad);top:clamp(12px,3.6vh,34px);width:min(46vw,560px);display:grid;justify-items:start;gap:8px;pointer-events:none}
+#trip>*{pointer-events:auto}
+#mapGoal{margin:0;padding:0 .1em .06em 0;font-size:clamp(44px,8.4vh,80px);line-height:.98;font-weight:1000;letter-spacing:-.045em;overflow-wrap:anywhere;color:#fff;transform:rotate(-2.5deg) skewX(-8deg);transform-origin:0 100%;paint-order:stroke fill;-webkit-text-stroke:.16em var(--ink);pointer-events:none!important}
+#mapGoal.goal{color:var(--gold)}
+#mapGoal.long{font-size:clamp(30px,5.4vh,50px)}
+#tripInfo{padding:7px 18px 8px 14px;background:var(--ink);font-size:17px;font-weight:800;clip-path:polygon(0 0,100% 0,calc(100% - 7px) 100%,0 100%)}
+#trip .acts,#tripEdit{display:flex;flex-wrap:wrap;gap:6px}
+#trip .acts button,#tripEdit button{padding:0 14px}
+#trip .acts button:hover,#tripEdit button:hover,#zoom button:hover{color:var(--gold)}
+#tripAdd i{font-style:normal;font-weight:1000;margin-right:8px;color:var(--gold)}
+#atlas #tripAdd[aria-pressed=true]{background:#fff;color:var(--ink)}
+#tripAdd[aria-pressed=true] i{color:var(--ink)}
+#atlas button:disabled{opacity:.55}
+#tripPoints{display:grid;gap:2px;max-height:min(38vh,340px);overflow-y:auto;width:min(100%,360px);padding:4px}
+#tripPoints button{display:flex;align-items:center;gap:12px;text-align:left;padding:4px 14px}
+#tripPoints i{flex:none;font-style:normal;font-weight:1000;color:var(--gold);min-width:1em}
+#atlas #tripPoints button[aria-pressed=true]{background:#fff;color:var(--ink)}
+#tripPoints [aria-pressed=true] i{color:var(--ink)}
+#tripEdit b{order:-1;flex:1 0 100%}
+#tripEdit b{padding:4px 10px;background:var(--ink)}
+/* The search, and the players under it. */
+#mapFind{position:absolute;z-index:2;top:clamp(10px,2.2vh,20px);right:calc(clamp(6px,1.4vw,22px) + 56px);width:min(340px,38vw)}
+#tripSearch{width:100%;height:48px;padding:0 18px;border:0;border-radius:0;background:var(--ink);color:#fff;font:700 17px 'DM Phone',DM,Arial}
+#tripSearch::placeholder{color:var(--dim);opacity:1}
+#tripKinds,#tripResults{background:var(--ink);padding:6px;max-height:calc((100dvh - var(--bar,120px) - 84px)/2);overflow-y:auto;overscroll-behavior:contain;scrollbar-color:var(--line) transparent}
+#tripKinds::before{content:"Lähimad";display:block;padding:6px 10px;color:var(--dim)}
+#tripKinds:not([hidden]){display:grid;grid-template-columns:1fr 1fr}
+#tripKinds button{text-align:left;padding:4px 10px}
+:is(#tripKinds,#mapKinds,#tripResults) i{font-style:normal;font-weight:1000}
+#tripKinds i{display:inline-block;width:1.4em;color:var(--gold)}
+#tripKinds [aria-pressed=true]{color:var(--gold)}
+#tripResults button{display:grid;grid-template-columns:1.4em minmax(0,1fr) auto;gap:8px;align-items:center;width:100%;padding:6px 10px;text-align:left;overflow-wrap:anywhere}
+#tripResults i{color:var(--gold)}
+#tripResults small{font-size:14px;color:var(--dim)}
+#tripResults button.done{color:var(--dim)}
+#atlas :is(#tripKinds,#tripResults,#whoList) button:hover{background:var(--line)}
+#who{position:absolute;z-index:1;top:calc(clamp(10px,2.2vh,20px) + 58px);right:calc(clamp(6px,1.4vw,22px) + 56px);width:min(340px,38vw);max-height:42vh;display:flex;flex-direction:column;background:var(--ink)}
+#mapFind.open~#who{visibility:hidden}
+#who.shut{width:auto}
+#whoHead{display:flex;align-items:center;gap:10px;padding:0 18px;text-align:left}
+#whoHead span{flex:1}
+#whoHead b{color:var(--gold)}
+#whoHead::after{content:"▾"}
+#who:not(.shut) #whoHead::after{content:"▴"}
+#whoList{list-style:none;margin:0;padding:0 6px 6px;overflow-y:auto;overscroll-behavior:contain;scrollbar-color:var(--line) transparent}
+#whoList button{display:grid;grid-template-columns:14px minmax(0,1fr) auto;align-items:center;gap:1px 10px;width:100%;padding:6px 12px;text-align:left}
+#whoList i{width:14px;height:14px;border:2px solid #fff}
+#whoList b{overflow-wrap:anywhere}
+#whoList span{color:var(--gold)}
+#whoList small{grid-column:2/-1;font-size:13px;color:var(--dim)}
+#whoAlone{display:none;margin:0;padding:0 18px 12px;color:var(--dim)}
+#who.alone #whoAlone{display:block}
+#who.shut :is(#whoList,#whoAlone){display:none}
+#zoom{position:absolute;z-index:1;right:clamp(6px,1.4vw,22px);bottom:calc(var(--bar,120px) + 14px);display:grid;gap:4px;justify-items:end}
+#zoom button{width:48px;padding:0;font-size:24px;font-weight:1000}
+#zoom #tripAll{width:auto;padding:0 12px;font-size:16px;font-weight:800}
+/* A story's start tells of itself. */
+#tripCard{position:absolute;z-index:2;left:var(--pad);bottom:calc(var(--bar,120px) + 14px);width:min(460px,calc(100vw - 100px));padding:16px 20px;background:var(--ink);border-left:6px solid var(--gold)}
+#tripCard b{font-size:24px;font-weight:1000;line-height:1.1}
+#tripCard em{margin-left:12px;color:var(--gold);font-style:normal}
+#tripCard p{margin:6px 0}
+#tripCard small{display:block;font-size:14px;color:var(--dim)}
+#tripCard .acts{display:flex;gap:8px;margin-top:12px}
+#tripCard .acts button{padding:0 18px;background:var(--line)}
+#atlas #tripCard .acts button:first-child:not(:last-child){background:#fff;color:var(--ink)}
+/* The bar: what the map shows, and the taxi. */
+#mapBar{position:absolute;z-index:1;left:0;right:0;bottom:0;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:0 24px;padding:36px var(--pad) max(8px,env(safe-area-inset-bottom));background:var(--ink);clip-path:polygon(0 28px,100% 0,100% 100%,0 100%)}
+#mapKinds{display:flex;flex-wrap:wrap;gap:0 4px}
+#mapKinds button{display:flex;align-items:center;gap:9px;padding:0 10px;background:none;font-size:17px}
+#mapKinds i{display:grid;place-items:center;width:24px;height:24px;background:#fff;color:var(--ink);font-size:15px;transform:skewX(-8deg)}
+#mapKinds [aria-checked=false]{color:var(--dim);text-decoration:line-through}
+#mapKinds [aria-checked=false] i{background:none;color:var(--dim);box-shadow:inset 0 0 0 2px var(--line)}
+#ride{display:flex;align-items:center;gap:16px}
+#taxiInfo{color:var(--dim);max-width:220px;text-align:right}
+#atlas #taxi{min-height:52px;padding:0 26px;background:var(--gold);color:var(--ink);font-size:19px;font-weight:1000;clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%)}
+#atlas #taxi:disabled{opacity:1;background:var(--line);color:#fff}
+#atlas #taxi.bad{background:var(--red);color:var(--ink)}
+#sources{grid-column:1/-1;font-size:12px;font-weight:600;color:var(--dim)}
+#mapKeys{grid-column:1/-1;font-size:14px;padding:0 10px}
+@media(max-width:1100px){#taxiInfo{max-width:150px}}
+@media(max-width:760px){
+  #mapFind{left:var(--pad);width:auto;right:64px}
+  #trip{top:80px;width:calc(100vw - 2*var(--pad));gap:6px}
+  #mapGoal{font-size:44px}#mapGoal.long{font-size:28px}
+  #tripInfo{font-size:16px}
+  #tripPoints{display:flex;overflow-x:auto;width:100%;max-height:none}
+  #tripPoints button{flex:none;max-width:200px}
+  #tripEdit b{display:none}
+  #who,#who.shut{top:auto;right:auto;left:var(--pad);bottom:calc(var(--bar,120px) + 14px);width:auto;max-width:calc(100vw - 100px);max-height:40vh}
+  #mapBar{grid-template-columns:minmax(0,1fr);gap:4px;padding-top:32px}
+  #mapKinds{display:grid;grid-template-columns:repeat(5,1fr);gap:2px 0}
+  #mapKinds button{flex-direction:column;justify-content:center;padding:2px 0;gap:3px;min-height:50px;font-size:14px}
+  .idle #taxiInfo{display:none} /* the line under the title says it */
+  #ride{flex-direction:column;align-items:stretch;gap:4px}
+  #taxiInfo{max-width:none;text-align:left}
+  #tripCard{width:calc(100vw - 2*var(--pad));z-index:3}
+}
+@media(max-height:560px) and (min-width:640px){
+  #mapGoal,#mapGoal.long{font-size:30px}
+  #trip{gap:4px;width:38vw}
+  #tripPoints{display:flex;max-height:none;overflow-x:auto;width:100%}
+  #tripPoints button{flex:none;max-width:200px}
+  #mapBar{padding-top:22px;clip-path:polygon(0 16px,100% 0,100% 100%,0 100%)}
+  #mapKinds{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+  #mapKinds button{flex:none;font-size:16px}
+  #taxiInfo{display:none}
+  #zoom{grid-auto-flow:column}
+  #tripCard{bottom:8px;max-height:calc(100dvh - 70px);overflow-y:auto}
+}
+@media(prefers-reduced-motion:no-preference){
+  :is(#mapBar,#mapGoal){transition:translate .2s cubic-bezier(.2,.8,.3,1),opacity .2s}
+  @starting-style{#atlas[open] :is(#mapBar,#mapGoal){opacity:0;translate:0 24px}}
+}

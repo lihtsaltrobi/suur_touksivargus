@@ -27,7 +27,7 @@ function world(){
 test('the taxi has the new destination at once, and its price once the way is found',()=>{
   const {w,until}=world(),known=()=>w.taxi.quote>0
   w.trip.choose({kind:'place',name:'Siin',x:390,z:3});assert.deepEqual([w.taxi.pin?.x,w.taxi.pin?.z],[390,3],'the phone looks at the pin right after')
-  assert.match(w.taxi.why,/^Looking up/);assert.ok(until(known));assert.equal(w.taxi.why,'')
+  assert.match(w.taxi.why,/^Otsin teed/);assert.ok(until(known));assert.equal(w.taxi.why,'')
   w.trip.choose({kind:'place',name:'Seal',x:3,z:390});assert.deepEqual([w.taxi.pin.x,w.taxi.pin.z],[3,390],'not the one before')
   assert.equal(w.taxi.quote,0);assert.ok(until(known));assert.equal(w.taxi.why,'')
   w.trip.clear();assert.equal(w.taxi.pin,null)

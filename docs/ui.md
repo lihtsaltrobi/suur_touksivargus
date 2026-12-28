@@ -8,7 +8,7 @@ A new window is made of the parts below and brings no style of its own. An old w
 
 ![Rules 1 to 8, good and bad](ui/kasutus.jpg)
 
-1. **Everybody can read it.** What is read is 16 px or more, a second line 13, a source 12. Letters on a canvas count as they stand on the screen: the big map's are 6 px on a phone.
+1. **Everybody can read it.** What is read is 16 px or more, a second line 13, a source 12. Letters on a canvas count as they stand on the screen: the big map's were 6 px on a phone before B2162.
 2. **Text stands out.** Contrast 4.5; 3 for letters from 24 px, or bold from 19. Over the moving city: an ink edge round the letters, or a solid ground.
 3. **A finger hits it.** 44 × 44 px.
 4. **One look tells where you are and what is chosen.** Focus is a gold band; the choice is a word. Never the same mark for both, never colour alone.
@@ -26,7 +26,7 @@ Every window works with the mouse, a finger, the keyboard (arrows, Enter, Q and 
 9. **Big words, few boxes.** One ground in a window and space between the lines; no card in a card, no emoji as icons. At most 6 text sizes, titles in weight 1000.
 10. **The city is the picture.** It stays sharp and moving beside the window, on a computer at least a third of the screen. No blur.
 11. **Edges lean, corners are sharp.** 7–8°, as the logo leans. Colours have a job, and there are no others: ink `#172233` ground, white text, gold `#ffca28` focus and the main button, mint `#72f6ad` money and "on", red `#ee5f69` danger, blue only in the flag's stripes.
-12. **The map is a map.** It fills the screen. Strongest first: the route, me, the goal, big streets, houses. At most 12 names at first sight.
+12. **The map is a map.** It fills the screen. Strongest first: the route, me, the goal, big streets, houses. At most 12 names at first sight (`laidOut` in `public/big-map-rules.js`); the rest are signs and dots till one zooms in.
 
 **Movement** is 120–250 ms, once, only `transform` and `opacity`; none with `prefers-reduced-motion`. An open window may not make a frame longer than the game alone, on weak devices too.
 

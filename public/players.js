@@ -50,7 +50,7 @@ onSetup(()=>{
   $('big').after(box)
   list=$('whoList');count=$('whoCount')
   // Open beside a wide map, folded on a phone until tapped; the choice is remembered.
-  let open=innerWidth>700
+  let open=innerWidth>760&&innerHeight>560
   try{const k=localStorage.getItem('who');if(k)open=k==='1'}catch{}
   const show=v=>{open=v;box.classList.toggle('shut',!v);$('whoHead').setAttribute('aria-expanded',v)}
   show(open)

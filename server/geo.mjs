@@ -15,6 +15,7 @@ import {cycle} from './cycle.mjs'
 import {light} from './lit.mjs'
 import {throttle} from './log.mjs'
 import {landcover,validCover} from './landcover.mjs'
+import {plan} from './map-plan.mjs'
 import {waterOf,validWater,ownWater,etakAround,gate} from './water.mjs'
 import {approaches,bodiesOf,stillOf,flowOf,laid} from './water-level.mjs'
 import {unpack as unpackLie,bodyAt,levelAt,flattened} from '../public/water-level-rules.js'
@@ -511,6 +512,15 @@ const laidWays=latest(600,async(i,j)=>{
 })
 const ownWays=async(i,j)=>(await laidWays(i,j)).map(w=>({...w,line:w.line.map(p=>p.slice())}))
 const farther=farStreets(laidWays)
+const had=(kept,key)=>kept.get(key,()=>null).catch(()=>null)
+const plan10=latest(80,async(i,j)=>[Date.now(),gzipSync(JSON.stringify(await plan(i,j,{
+  tile:async(u,v)=>{const entry=archived(u,v);return entry?cityTile(...entry):null},
+  ponds:async(u,v)=>ownWater(u,v,index,water)?water[u+','+v]:(await had(wet??=wetCache(':memory:'),u+','+v))?.ponds||water[u+','+v],
+  cover:async(u,v)=>(await had(cover??=elevationCache(':memory:',{table:'cover_v1',valid:validCover,what:'land cover'}),u+','+v))?.grid,
+  trees:(u,v)=>greenery[u+','+v],sea:(u,v)=>coast[u+','+v],rails:(u,v)=>tracks.get(u+','+v)
+})))])
+// Kept for ten minutes: by then the woods of another tile may have come.
+const plans=async(i,j)=>{let q=await plan10(i,j);if(Date.now()-q[0]>6e5){plan10.forget(i,j);q=await plan10(i,j)}return q[1]}
 // B1774: the petrol stations' paved yards and drives, from the bundled map alone.
 const stationYards=fuelYards(fuelStations,async(i,j)=>{
   const entry=archived(i,j),tile=entry?await cityTile(...entry):{},key=i+','+j
@@ -677,6 +687,9 @@ export async function data(type,i,j){
   }
   // B1016: the car streets of the 7×7 tiles around, for planning a way that keeps to one-way streets.
   // walks has the footpaths too, for someone on foot.
+  // B2162: the big map's drawing of the same 7 × 7 tiles. The woods and lakes that came from a service are in it when a tile's own
+  // request has fetched them already: the map itself asks no service for anything.
+  if(type==='plan')return plans(i,j)
   if(type==='roads'||type==='walks')return once(type+[i,j],async()=>{
     const found=new Map()
     for(let u=i-3;u<=i+3;u++)for(let v=j-3;v<=j+3;v++){

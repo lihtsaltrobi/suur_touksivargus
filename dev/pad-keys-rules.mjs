@@ -56,7 +56,7 @@ export const where={
   'flight.js':{'*':'-held back so that nothing happens in the cabin',KeyK:'seat',KeyC:'seat'},'fists.js':'-which way a blow goes: the stick','fps.js':'retro','hud-rules.js':'-words','city-trip.js':'map','glider.js':walk,'heli.js':'heli',
   'horse-court.js':walk,'hud.js':{'*':any,ArrowUp:'window',ArrowDown:'window'},'input.js':{'*':walk,KeyE:'foot drive',KeyX:any},'insure.js':walk,'jetpack.js':'jet',
   'join-booth.js':'join','join-tabs.js':'join','keys.js':{'*':walk,Escape:'-lets the mouse go',KeyX:any+' ski',KeyL:'drive',KeyE:any,KeyP:'foot drive'},
-  'lockon.js':walk,'mall-lift-rules.js':'look','map-view.js':'map',
+  'lockon.js':walk,'mall-lift-rules.js':'look','map-view.js':'map','big-map.js':'map',
   'melee.js':walk,'menu.js':any+' ski boat plane heli jet drone rooms','movement.js':{'*':'foot horse',KeyT:'hint',KeyG:walk,KeyQ:'ski',KeyF:'ski',KeyZ:'horse drone',Space:'foot horse ski'},
   'office-core.js':'look','office-errand.js':walk,'pets.js':walk,'phone-view-rules.js':'phone','phone.js':{'*':'window',KeyO:any+' ski boat plane heli jet drone',KeyE:'phone'},
   'plane.js':'plane','portal.js':'window','question-rules.js':'question','shoulder-side.js':walk,'snack.js':walk,'sniper.js':walk,'start-map.js':'join',
@@ -163,7 +163,7 @@ export const keyWord=new RegExp('(?:^|[·(,] ?|(?<!\\p{L})(?:ja|või|vajuta|Vaju
 export const quiet={
   'activities-rules.js':['klahvi ükshaaval'],'bourse.js':['3–5 tähte'],'fares.js':['A fare is'],'taxi.js':['A taxi does'],'link.js':['Koodis on'],'rap-lines.js':['hiir'],
   'lines.js':[' I ','I '],'bugs.js':['Vali, millest teatad'],'fps.js':['Välju · Esc','WASD liigu'],'hud-rules.js':['(?:'],'input.js':['Klõpsa vaatamiseks'],
-  'join-booth.js':['Klõpsa tegelasel'],'map-view.js':['nooled liigutavad'],'stroll.js':['CapsLock'],'plugins/garaaz/index.js':['GARAAŽ · U'],'plugins/race/index.js':[' · P']
+  'join-booth.js':['Klõpsa tegelasel'],'big-map.js':['nooled liigutavad'],'stroll.js':['CapsLock'],'plugins/garaaz/index.js':['GARAAŽ · U'],'plugins/race/index.js':[' · P']
 }
 // Lines that a layer says itself, through forLayer.
 const told=[[/^Design · /,'design'],[/^Riidekapp · vali/,'robe'],[/^Space(?:, E)? või /,'lockpick']]

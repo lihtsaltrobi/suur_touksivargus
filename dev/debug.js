@@ -406,14 +406,12 @@ const big=document.getElementById('big')
 if(big){
   const tip=document.createElement('div');tip.id='mapHint';tip.textContent='Silur: Shift+klõps viib sinna'
   big.parentElement.append(tip)
-  // Pinned under the players box at the map's top right, clear of the legend and the search row.
-  onUi(997,()=>{if(big.offsetParent&&tip.offsetParent===big.offsetParent){tip.style.left='auto';tip.style.bottom='auto'
-    tip.style.top=(big.offsetTop+108)+'px';tip.style.right=(big.offsetParent.clientWidth-big.offsetLeft-big.offsetWidth+70)+'px'}})
+  // Over the bar's edge, clear of the search and the switches.
+  onUi(997,()=>{if(big.offsetParent&&tip.offsetParent===big.offsetParent){tip.style.left=tip.style.top='auto';tip.style.bottom='calc(var(--bar,120px) - 26px)';tip.style.right='8px'}})
   window.addEventListener('pointerup',e=>{
     if(!e.shiftKey||e.target!==big||!w.map)return
     e.stopPropagation()
-    const r=big.getBoundingClientRect(),at=w.map.at()
-    const x=at.x+((e.clientX-r.left)*big.width/r.width-big.width/2)/at.zoom,z=at.z+((e.clientY-r.top)*big.height/r.height-big.height/2)/at.zoom
+    const [x,z]=w.map.under(e.clientX,e.clientY)
     document.getElementById('atlas')?.close();if(fly.on)flyMode(false);teleport(x,z)
   },true)
 }

@@ -61,7 +61,7 @@ test('no answer: a picture a second at the worst, then none is held; the first a
 })
 test('it stands in the loop where only the drawing is left out, and the pace is counted from picture to picture',()=>{
   const read=f=>readFileSync(new URL('../public/'+f,import.meta.url),'utf8')
-  assert.match(read('main.js'),/if\(!\(G\.stop>now\)&&cardFree\(start\)\)\{show\(draw\);runDrawn\(\);handed\(\)\}/)
+  assert.match(read('main.js'),/if\(!\(G\.stop>now\)&&!G\.covered&&cardFree\(start\)\)\{show\(draw\);runDrawn\(\);handed\(\)\}/)
   assert.match(read('quality.js'),/if\(G\.passed\)return[^\n]*\n\s*const now=performance\.now\(\),ms=now-before;before=now/)
   assert.match(read('pace.js'),/if\(G\.passed\)\{[^\n]*return\}[^\n]*\n\s*const now=/)
   assert.match(read('card-lag.js'),/isWebGPU\(renderer\)&&inChromium\(\)/)

@@ -1,29 +1,25 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {scaled,fromCentre,panStep,wheelShift,legendRow,northBadge} from '../public/map-rules.js'
+import {scaled,fromCentre,panStep,wheelShift,edgeOf,northBadge} from '../public/map-rules.js'
 import {projection} from '../public/minimap.js'
 
 test('zoom clamps to Estonia and street level, and factor 0 resets it',()=>{
   assert.equal(scaled(4,0),4)
   assert.equal(scaled(4,1.5),6)
   assert.equal(scaled(10,1.5),11)
-  assert.equal(scaled(.003,.5),.0025)
+  assert.equal(scaled(.001,.5),.0007)
 })
 test('screen to world: pointer offsets, drag and wheel keep the place under the pointer',()=>{
-  assert.equal(fromCentre(240,960,480),0)
-  assert.equal(fromCentre(480,960,480),480)
-  assert.equal(panStep(480,4),.5)
+  assert.equal(fromCentre(240,480),0)
+  assert.equal(fromCentre(480,480),240)
+  assert.equal(panStep(4),.25)
   // A world point under the pointer stays put when zooming from 2 to 4.
-  const u=fromCentre(360,960,480),x0=100,before=x0+u/2
+  const u=fromCentre(360,480),x0=100,before=x0+u/2
   assert.equal(x0+wheelShift(u,2,4)+u/4,before)
 })
-test('legend rows hit only inside the box and above zoom .2',()=>{
-  assert.equal(legendRow(100,60,4,3),0)
-  assert.equal(legendRow(100,58+27*2+1,4,3),2)
-  assert.equal(legendRow(100,58+27*3+1,4,3),-1)
-  assert.equal(legendRow(10,60,4,3),-1)
-  assert.equal(legendRow(100,50,4,3),-1)
-  assert.equal(legendRow(100,60,.1,3),-1)
+test('a mark out of sight stands on the edge towards it, one in sight where it is',()=>{
+  assert.deepEqual(edgeOf(100,50,400,200,20),{u:100,v:50,out:false,turn:Math.atan2(-50,-100)})
+  const q=edgeOf(2200,100,400,200,20);assert.ok(q.out);assert.equal(q.u,380);assert.equal(q.v,100)
 })
 test('minimap rotation: north badge on the rim, pulled in at the bottom, and the projection turns with it',()=>{
   assert.deepEqual(northBadge(0),{left:50,top:2})

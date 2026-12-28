@@ -247,7 +247,7 @@ const server=http.createServer(async(req,res)=>{
       res.setHeader('Content-Encoding','gzip')
       return res.end(buf)
     }
-    const match=/^\/(tile|photo|atlas|live|terrain|cover|water|streets|houses|roads|walks|oldtown|(?:alus|pohi|hybrid)[0-4]?)\/(-?\d{1,4})\/(-?\d{1,4})$/.exec(path)
+    const match=/^\/(tile|photo|atlas|live|terrain|cover|water|streets|houses|roads|walks|plan|oldtown|(?:alus|pohi|hybrid)[0-4]?)\/(-?\d{1,4})\/(-?\d{1,4})$/.exec(path)
     if(match){
       const [,type,i,j]=match
       if(activeTiles>=160){quiet.hit('warn','http-busy',{status:503,path:where});return res.writeHead(503).end()}
@@ -260,7 +260,7 @@ const server=http.createServer(async(req,res)=>{
       // The bundled map tile changes only with a release (the page's asset path changes then too): an hour.
       if(type==='tile'||type==='houses')res.setHeader('Cache-Control','public,max-age=3600')
       if(['terrain','cover','water'].includes(type))res.setHeader('Cache-Control',value.late?'no-store':'public,max-age=86400') // B1743: water whose levels are still being worked out
-      if(['roads','walks','oldtown'].includes(type))return res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'public,max-age=3600',...(/\bgzip\b/.test(req.headers['accept-encoding']||'')?{'Content-Encoding':'gzip'}:{})}).end(/\bgzip\b/.test(req.headers['accept-encoding']||'')?value:gunzipSync(value))
+      if(['roads','walks','plan','oldtown'].includes(type))return res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'public,max-age=3600',...(/\bgzip\b/.test(req.headers['accept-encoding']||'')?{'Content-Encoding':'gzip'}:{})}).end(/\bgzip\b/.test(req.headers['accept-encoding']||'')?value:gunzipSync(value))
       const image=type==='photo'||type==='atlas'||/^(alus|pohi|hybrid)/.test(type) // B1665: the start map's base maps
       res.setHeader('Content-Type',type.startsWith('hybrid')?'image/png':image?'image/jpeg':'application/json')
       if(image)res.setHeader('Cache-Control','public,max-age=86400')
@@ -275,6 +275,7 @@ const server=http.createServer(async(req,res)=>{
     const whole={'/transit':transit,'/country':country}[path]
     if(whole){
       res.setHeader('Content-Type','application/json')
+      if(path==='/country')res.setHeader('Cache-Control','public,max-age=3600') // B2162: the page and the map's worker both read it
       if(/\bgzip\b/.test(req.headers['accept-encoding']||''))return res.writeHead(200,{'Content-Encoding':'gzip'}).end(whole)
       return res.end(gunzipSync(whole))
     }

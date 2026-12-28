@@ -42,5 +42,5 @@ test('B1453: E at a door goes straight in, with no Huvipunkt card and no Sisene 
   assert.match(prompt,/ui\.place\(door\.places\)/)
   assert.doesNotMatch(src('prompts.js'),/Vali, kuhu siseneda/) // B1969: name plates beside the door, no window
   // The attribution the card carried stays in the map footer.
-  assert.match(src('map-view.js'),/\$\('sources'\)\.textContent=.*Maa- ja Ruumiamet/)
+  assert.match(src('big-map.js'),/\$\('sources'\)\.textContent=.*Maa- ja Ruumiamet/)
 })

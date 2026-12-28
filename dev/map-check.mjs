@@ -23,7 +23,7 @@ async function player(label,size,touch=false,kept=''){
     names:()=>ev(()=>test.trip.points.map(q=>q.name)),n:()=>ev(()=>test.trip.points.length),text:s=>ev(s=>{const e=document.querySelector(s);return e.hidden?'':e.textContent},s),
     async map(view){if(!await ev(()=>document.getElementById('atlas').open))await ev(()=>document.getElementById('mapButton').click());if(view)await ev(v=>test.w.map.view(...v),view);await page.waitForTimeout(400)},
     // Where metres x,z are on the screen now.
-    spot:(x,z)=>ev(([x,z])=>{const b=document.getElementById('big'),r=b.getBoundingClientRect(),a=test.w.map.at(),f=r.width/b.width;return [r.left+r.width/2+(x-a.x)*a.zoom*f,r.top+r.height/2+(z-a.z)*a.zoom*f]},[x,z]),
+    spot:(x,z)=>ev(([x,z])=>{const b=document.getElementById('big'),r=b.getBoundingClientRect(),a=test.w.map.at();return [r.left+r.width/2+(x-a.x)*a.zoom,r.top+r.height/2+(z-a.z)*a.zoom]},[x,z]),
     async click(x,z,o={}){const [u,v]=await me.spot(x,z);if(touch)await page.touchscreen.tap(u,v);else{for(const k of o.keys||[])await page.keyboard.down(k);await page.mouse.click(u,v);for(const k of o.keys||[])await page.keyboard.up(k)};await page.waitForTimeout(200)},
     press:async s=>{await (touch?page.locator(s).tap():page.locator(s).click());await page.waitForTimeout(200)},
     clear:()=>ev(()=>test.trip.clear())}
@@ -43,9 +43,9 @@ try{
       await m.press('#tripAdd');await m.wait(500);ok('the whole way is told',/kokku 3 punkti, /.test(await m.text('#tripInfo')),await m.text('#tripInfo'))
       await m.click(1000,480,{keys:['Control']});ok('Ctrl adds too',await m.n()===4);await m.wait(500);await m.shot('2-four')
       const was=await m.ev(()=>test.trip.points[1].x),[u,v]=await m.spot(...await m.ev(()=>[test.trip.points[1].x,test.trip.points[1].z]))
-      const see=await m.ev(()=>test.w.map.at());await m.page.mouse.move(u,v-14);await m.page.mouse.down();await m.page.mouse.move(u-30,v-40,{steps:4});await m.page.mouse.move(u-60,v-60,{steps:4});await m.page.mouse.up();await m.wait(300)
+      const see=await m.ev(()=>test.w.map.at());await m.page.mouse.move(u,v);await m.page.mouse.down();await m.page.mouse.move(u-30,v-40,{steps:4});await m.page.mouse.move(u-60,v-60,{steps:4});await m.page.mouse.up();await m.wait(300)
       const now=await m.ev(()=>({x:test.trip.points[1].x,n:test.trip.points.length,at:test.w.map.at()}));ok('a pin is dragged, the map stays',now.n===4&&was-now.x>40&&now.at.x===see.x,[was,now.x])
-      const [a,b]=await m.spot(...await m.ev(()=>[test.trip.points[2].x,test.trip.points[2].z]));await m.page.mouse.click(a,b-18);await m.wait(200)
+      const [a,b]=await m.spot(...await m.ev(()=>[test.trip.points[2].x,test.trip.points[2].z]));await m.page.mouse.click(a,b);await m.wait(200)
       ok('a tap on a pin picks it',/^3\./.test(await m.text('#tripEdit b')),await m.text('#tripEdit b'))
       const third=await m.ev(()=>{window.__third=test.trip.points[2];return true});await m.page.locator('#tripEdit button').nth(0).click();ok('sooner',third&&await m.ev(()=>test.trip.points[1]===__third));await m.shot('3-picked')
       await m.page.locator('#tripEdit button').nth(1).click();ok('later',await m.ev(()=>test.trip.points[2]===__third));await m.page.locator('#tripEdit button').nth(2).click();ok('away',await m.n()===3&&!await m.ev(()=>test.trip.points.includes(__third)))
@@ -68,7 +68,7 @@ try{
       await m.ev(()=>{__pad.buttons[6]={pressed:true,value:1}});await m.wait(500);await m.ev(()=>{__pad.buttons[6]={pressed:false,value:0}});await m.wait(80);ok('L2 zooms out',await m.ev(()=>test.w.map.at().zoom)<d.zoom*.8)
       await hit(0);ok('✕ on the map puts the destination there',await m.n()===1);await stick(.8,.6,700);await hit(5);ok('R1 adds one more',await m.n()===2);await stick(0,-1,600);await hit(5)
       await m.wait(300);ok('three',await m.n()===3,await m.text('#mapKeys'));await m.shot('5-pad')
-      const to=async sel=>{for(let i=0;i<14;i++){if(await m.ev(s=>document.activeElement?.matches(s),sel))return true;await hit([13,15,13,15,12,14][i%6])}return false}
+      const to=async sel=>{for(let i=0;i<14;i++){if(await m.ev(s=>document.activeElement?.matches(s),sel))return true;await hit([13,13,13,13,12,12][i%6])}return false}
       ok('the cross pad reaches the points',await to('#tripPoints button'));await hit(0);ok('and opens one',!await m.ev(()=>document.getElementById('tripEdit').hidden))
       ok('its buttons too',await to('#tripEdit button:not(:disabled)'));const n=await m.names();await hit(0);ok('✕ works on it',JSON.stringify(n)!==JSON.stringify(await m.names()),await m.names())
       await hit(1);ok('○ shuts the map',!await m.ev(()=>document.getElementById('atlas').open));ok('no weapon or cover key slipped through',await m.ev(()=>test.gamepad.held.length)===0)
@@ -97,7 +97,7 @@ try{
       ok('driven through: each town in turn, then there',run.seen.join()===towns.join(),run);await m.wait(1500)
     }
     if(has('story')){
-      await m.clear();await m.map(view);const kinds=await m.ev(()=>[...document.querySelectorAll('#tripKinds button')].map(b=>b.dataset.kind));ok('„Lugu“ is in the legend',kinds[0]==='story')
+      await m.clear();await m.map(view);const kinds=await m.ev(()=>[...document.querySelectorAll('#tripKinds button')].map(b=>b.dataset.kind));ok('„Lugu“ is the first of the kinds',kinds[0]==='story');await m.press('#tripSearch')
       await m.press('#tripKinds [data-kind=story]');await m.wait(300);await m.shot('7-stories')
       const l=await m.ev(()=>[...document.querySelectorAll('#tripResults button')].map(b=>({name:b.spot.name,at:Math.hypot(b.spot.x-test.w.p.x,b.spot.z-test.w.p.z)})));ok('nearest first',l.length>5&&l.every((q,i)=>!i||q.at>=l[i-1].at),l.map(q=>q.name+' '+Math.round(q.at)))
       await m.page.locator('#tripResults button',{hasText:'Kuldne'}).click();await m.wait(300);ok('choosing tells of it and sets nothing yet',await m.n()===0,await m.ev(()=>document.getElementById('tripCard').innerText));await m.shot('8-card')
@@ -128,12 +128,12 @@ try{
     const m=await player(k,size,true)
     await m.map([350,300,1.2]);await m.click(400,200);ok(k+': one tap, one destination',await m.n()===1,await m.text('#tripInfo'))
     const fits=await m.ev(()=>{const a=document.getElementById('tripAdd').getBoundingClientRect(),b=document.getElementById('big').getBoundingClientRect();return {add:[a.left,a.top,a.right,a.bottom].map(Math.round),big:[b.left,b.top,b.right,b.bottom].map(Math.round),h:innerHeight,w:innerWidth}});ok(k+': the button and the map are in sight together',fits.add[3]<=fits.h&&fits.add[2]<=fits.w&&fits.big[3]<=fits.h&&fits.add[3]-fits.add[1]>=38,fits)
-    await m.press('#tripAdd');await m.click(480,330);await m.click(330,390);ok(k+': the next taps add',await m.n()===3);await m.press('#tripAdd');await m.wait(400);await m.shot('p-'+k+'-3')
+    await m.press('#tripAdd');await m.click(400,310);await m.click(330,340);ok(k+': the next taps add',await m.n()===3);await m.press('#tripAdd');await m.wait(400);await m.shot('p-'+k+'-3')
     await m.page.locator('#tripPoints button').nth(1).tap();await m.wait(200);const n=await m.names();await m.page.locator('#tripEdit button').nth(0).tap();ok(k+': sooner by touch',(await m.names())[0]===n[1]);await m.wait(200);await m.shot('p-'+k+'-edit')
     // A finger drags a pin.
     const q=await m.ev(()=>[test.trip.points[2].x,test.trip.points[2].z]),[u,v]=await m.spot(...q),cdp=await m.page.context().newCDPSession(m.page),send=(type,x,y)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x,y}]})
     await send('touchStart',u,v-6);for(let i=1;i<=6;i++)await send('touchMove',u+i*7,v-6-i*5);await send('touchEnd');await m.wait(300);const r=await m.ev(()=>test.trip.points[2].x);ok(k+': a finger drags a pin',r-q[0]>15,[q[0],r])
-    await m.ev(()=>document.querySelector('#tripKinds [data-kind=story]').scrollIntoView());await m.page.locator('#tripKinds [data-kind=story]').tap();await m.wait(300);await m.page.locator('#tripResults button').first().tap();await m.wait(300);ok(k+': a start’s card',!await m.ev(()=>document.getElementById('tripCard').hidden));await m.shot('p-'+k+'-card')
+    await m.page.locator('#tripSearch').tap();await m.page.locator('#tripKinds [data-kind=story]').tap();await m.wait(300);await m.page.locator('#tripResults button').first().tap();await m.wait(300);ok(k+': a start’s card',!await m.ev(()=>document.getElementById('tripCard').hidden));await m.shot('p-'+k+'-card')
     await m.page.locator('#atlas .close').first().tap();await m.wait(300);ok(k+': shut by ×',!await m.ev(()=>document.getElementById('atlas').open));await m.wait(600);await m.shot('p-'+k+'-hud')
     ok(k+': no errors on the page',!m.errors.length,m.errors.slice(0,3));await m.page.close()
   }

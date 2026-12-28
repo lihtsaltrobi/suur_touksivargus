@@ -22,8 +22,7 @@ export function countryData(){
   if(!parsed){parsed=(early||ask()).then(JSON.parse);early=null;parsed.catch(()=>{parsed=null})}
   return parsed
 }
-const $=id=>document.getElementById(id),gap=straight,blue='#2f8bff'
-const roadInk=[['#c8402c',2.6],['#e98b2a',2],['#f2dc93',1.4],['#e9efe2',.8],['#bfe3f2',1.4]]
+const $=id=>document.getElementById(id),gap=straight,way0='#ffca28',casing='#172233'
 export function badge(c,u,v,kind,r=9,s=null){
   const [text,fill]=kinds[kind]
   if(kind==='story')return banner(c,u,v,r,s)
@@ -39,9 +38,6 @@ export function badge(c,u,v,kind,r=9,s=null){
   if(kind==='health'){const a=r*.62,b=r*.22;c.fillStyle='#ffffff';c.fillRect(u-a,v-b,a*2,b*2);c.fillRect(u-b,v-a,b*2,a*2);return}
   c.fillStyle='#152033';c.font='900 '+Math.round(r*1.5)+'px DM, sans-serif';c.textAlign='center';c.textBaseline='middle'
   c.fillText(text,u,v+1);c.textAlign='start';c.textBaseline='alphabetic'
-}
-function label(c,text,u,v,size=16){
-  c.font='900 '+size+'px DM';c.lineWidth=4;c.strokeStyle='#152033';c.fillStyle='#fff';c.strokeText(text,u,v);c.fillText(text,u,v)
 }
 
 // B2024: where a story or a mission starts: a crimson banner, gold round the main one, with a book, two heads for work with
@@ -236,14 +232,14 @@ export function trips({w,town,plugins,toast,center}){
   // Both maps: the way as a line, from the player on.
   function line(c,scale,large){
     if(!goal)return
-    const q=center(),width=(large?6:9)/scale
+    const q=center(),width=(large?7:9)/scale
     c.save();c.lineJoin=c.lineCap='round'
     // B2024: the ways after the first point, paler, those that reach into this map; the first one is drawn over them.
     if(points.length>1){
-      const r=(large?700:300)/scale,at=large?w.map.at():q
+      const r=(large?Math.hypot(innerWidth,innerHeight)/2:300)/scale,at=large?w.map.at():q
       const some=legs.filter((l,i)=>l&&l.b===points[i]&&l.box[0]<at.x+r&&l.box[1]>at.x-r&&l.box[2]<at.z+r&&l.box[3]>at.z-r)
-      c.strokeStyle='#10253699';c.lineWidth=width*1.5;for(const l of some)c.stroke(l.road)
-      c.strokeStyle='#8fc1ff';c.lineWidth=width*.8;for(const l of some)c.stroke(l.road)
+      c.strokeStyle=casing;c.lineWidth=width*1.4;for(const l of some)c.stroke(l.road)
+      c.strokeStyle='#c3cede';c.lineWidth=width*.6;for(const l of some)c.stroke(l.road)
       c.setLineDash([width*1.6,width*1.9]);c.lineWidth=width*.7;for(const l of some)c.stroke(l.bits);c.setLineDash([])
     }
     const draw=(color,w)=>{
@@ -253,9 +249,9 @@ export function trips({w,town,plugins,toast,center}){
         c.beginPath();c.moveTo(x,z);for(let k=i+1;k<rest.length;k++)c.lineTo(rest[k][0],rest[k][1]);c.stroke()
       }
     }
-    draw('#10253699',width*1.7);draw(blue,width)
+    draw(casing,width*1.9);draw(way0,width)
     // Off the roads the way is a guess: dashed straight lines.
-    c.setLineDash([width*1.6,width*1.9]);c.lineWidth=width*.7;c.strokeStyle=blue;c.beginPath()
+    c.setLineDash([width*1.6,width*1.9]);c.lineWidth=width*.7;c.strokeStyle=way0;c.beginPath()
     if(track){
       const {x,z}=track.now,[u,v]=track.points.at(-1)
       if(Math.hypot(q.x-x,q.z-z)>8){c.moveTo(q.x,q.z);c.lineTo(x,z)}
@@ -263,45 +259,16 @@ export function trips({w,town,plugins,toast,center}){
     }else{c.moveTo(q.x,q.z);c.lineTo(goal.x,goal.z)}
     c.stroke();c.restore()
   }
-  // Job, shop and sight badges on both maps; other kinds have markers of their own.
-  // B2024: a story's start is on the small map from 300 m on. Far out on the big map a badge needs room of its own.
+  // Job, shop and sight badges on the small map; other kinds have markers of their own there. The big map's are big-map.js's.
+  // B2024: a story's start is on it from 300 m on.
   const inSight=new Set(),front=[]
-  const stories=(c,large)=>{for(const [u,v,s] of front)badge(c,u,v,'story',large?9:11,s)}
-  function badges(c,X,Y,large,x,z,scale=4){
-    const names=[],placed=[],tight=large&&scale<.6
-    if(large)inSight.clear();front.length=0
-    for(const s of known())if(s.badge!==false&&(large||s.always||Math.hypot(s.x-x,s.z-z)<(s.kind==='story'?300:90))){
+  const stories=c=>{for(const [u,v,s] of front)badge(c,u,v,'story',11,s)}
+  function badges(c,X,Y,x,z){
+    front.length=0
+    for(const s of known())if(s.badge!==false&&(s.always||Math.hypot(s.x-x,s.z-z)<(s.kind==='story'?300:90))){
       const u=X(s.x,s.z),v=Y(s.x,s.z)
-      if(tight){if(u<-20||v<-20||u>980||v>740||placed.some(([a,b])=>Math.abs(a-u)<20&&Math.abs(b-v)<20))continue;placed.push([u,v])}
-      if(large)inSight.add(s.mission)
-      if(s.kind==='story')front.push([u,v,s]);else badge(c,u,v,s.kind,large?9:11,s)
-      if(!large||s.found===false)continue // its card tells more; a name in ten places tells nothing
-      c.font='900 16px DM'
-      const wide=c.measureText(s.name).width,at=[[16,0],[-16-wide,0],[16,20],[16,-20],[-16-wide,20],[-16-wide,-20]].find(([a,b])=>!names.some(([m,n,o])=>u+a<m+o&&u+a+wide>m&&Math.abs(v+b-n)<19))
-      if(at){names.push([u+at[0],v+at[1],wide]);label(c,s.name,u+at[0],v+at[1]+5)}
+      if(s.kind==='story')front.push([u,v,s]);else badge(c,u,v,s.kind,11,s)
     }
-  }
-  // The whole country, kept as a picture until the view changes.
-  const sheet=document.createElement('canvas');let drawn=''
-  function ground(W,H,x,z,scale){
-    const key=[W,H,x.toFixed(),z.toFixed(),scale.toFixed(6),!!data].join()
-    if(key===drawn)return sheet
-    drawn=key;sheet.width=W;sheet.height=H
-    const c=sheet.getContext('2d');c.fillStyle='#3d86a3';c.fillRect(0,0,W,H)
-    if(!data)return sheet
-    c.save();c.translate(W/2-x*scale,H/2-z*scale);c.scale(scale,scale);c.lineJoin='round'
-    c.beginPath();for(const s of data.shapes)s.forEach(([u,v],i)=>i?c.lineTo(u,v):c.moveTo(u,v))
-    c.fillStyle='#86a77f';c.fill();c.strokeStyle='#6f9069';c.lineWidth=1.2/scale;c.stroke()
-    const a=x-W/2/scale,b=x+W/2/scale,d=z-H/2/scale,e=z+H/2/scale
-    for(const k of [3,4,2,1,0]){
-      if(k===3&&scale<.006)continue
-      const [color,width]=roadInk[k];c.beginPath()
-      for(const o of net.edges)if(o.c===k&&!(Math.max(o.line[0][0],o.line.at(-1)[0])<a-9000||Math.min(o.line[0][0],o.line.at(-1)[0])>b+9000||Math.max(o.line[0][1],o.line.at(-1)[1])<d-9000||Math.min(o.line[0][1],o.line.at(-1)[1])>e+9000))
-        o.line.forEach(([u,v],i)=>i?c.lineTo(u,v):c.moveTo(u,v))
-      c.setLineDash(k===4?[6/scale,5/scale]:[])
-      c.strokeStyle=color;c.lineWidth=width*(scale>.03?1.8:1)/scale;c.stroke()
-    }
-    c.restore();return sheet
   }
   // B1882: the country's roads within r metres of x,z on a small map far out, where no streets are bundled.
   function roads(c,x,z,r,least){
@@ -314,60 +281,31 @@ export function trips({w,town,plugins,toast,center}){
     }
     c.lineWidth=Math.max(least,10);c.stroke()
   }
-  function country(c,{X,Z,x,z,scale,W,H}){
-    load();c.drawImage(ground(W,H,x,z,scale),0,0)
-    c.save();c.translate(W/2-x*scale,H/2-z*scale);c.scale(scale,scale);line(c,scale,true);c.restore()
-    if(!data){label(c,loading?'Laen Eesti kaarti…':'Eesti kaarti ei saanud laadida',30,H/2,20);return}
-    // Names and badges where there is room: the destination, towns by size, then the rest.
-    const taken=[],free=(u,v,w,h)=>u>-w&&u<W&&v>0&&v<H&&!taken.some(([a,b,m,n])=>u<a+m&&u+w>a&&v<b+n&&v+h>b)
-    for(const t of nation){
-      if(t.kind!=='town')break
-      const u=X(t.x),v=Z(t.z);c.font='900 16px DM';const wide=c.measureText(t.name).width+20
-      if(t.name!==goal?.name&&!free(u-6,v-11,wide,22))continue
-      taken.push([u-6,v-11,wide,22]);c.fillStyle='#fff';c.strokeStyle='#152033';c.lineWidth=3
-      c.beginPath();c.arc(u,v,t.people>40000?7:5,0,Math.PI*2);c.fill();c.stroke();label(c,t.name,u+11,v+5)
-    }
-    inSight.clear()
-    for(const s of known()){
-      const u=X(s.x),v=Z(s.z)
-      if(!free(u-11,v-11,22,22))continue
-      taken.push([u-11,v-11,22,22]);inSight.add(s.mission);badge(c,u,v,s.kind,8,s)
-      c.font='900 14px DM';const wide=c.measureText(s.name).width
-      if(scale>.015&&s.found!==false&&free(u+12,v-10,wide,20)){taken.push([u+12,v-10,wide,20]);label(c,s.name,u+14,v+5,14)}
-    }
-    // B1442: the shops from the map's data (server/shops.json.gz) as small squares of the shops' colour.
-    if(scale>.02)for(const s of nation)if(s.kind==='place'||s.small){
-      const u=X(s.x),v=Z(s.z)
-      if(free(u-3,v-3,6,6)){
-        c.fillStyle=kinds[s.kind][1];c.strokeStyle='#152033';c.lineWidth=1.5;c.beginPath()
-        if(s.small)c.rect(u-3,v-3,6,6);else c.arc(u,v,3.5,0,Math.PI*2)
-        c.fill();c.stroke()
-      }
-    }
-  }
   // A place far away has no street loaded: the city's own word for that is „Eesti“.
   const streetAt=(x,z)=>{const s=town.street?.(x,z);return s==='Eesti'?'':s}
   // A tap on the map takes the named place under it, or the spot itself.
   function under(x,z,scale){
-    const near=Math.min(16/scale,6000);let best=null,range=near
+    const near=Math.min(20/scale,12000);let best=null,range=near
     const far=scale<.2
     for(const s of [...known(),...nation]){
-      if((s.kind==='place'||s.small)&&scale<.02||s.kind==='story'&&!inSight.has(s.mission))continue
+      if((s.kind==='place'||s.small)&&scale<.02||s.kind==='story'&&!inSight.has(s.mission)||!api.shows(s))continue
       const d=Math.hypot(s.x-x,s.z-z)*(s.kind==='town'&&far?.5:1);if(d<range){range=d;best=s}
     }
     return best||{kind:'place',name:streetAt(x,z)||'Valitud koht',x,z,reach:25}
   }
   // more: one more point (Ctrl, L or R1) also when the button „Lisa punkt“ is not down. A story's start tells of itself first.
   function tap(x,z,scale,more=adding){
-    const spot=under(x,z,scale);adding_=more
+    const spot=under(x,z,scale);adding_=more;shut()
     if(spot.kind==='story')return tell(spot)
     tell(null);place(spot,more)
   }
 
   const plainSpot=s=>s.kind==='story'?{...s,kind:'place'}:s
-  // The bar over the big map: search, one chip for each kind, and the chosen way.
+  // On the big map: the way that is chosen, and the search. Its list opens with the kinds of places; one of them lists its
+  // nearest, and what is typed finds towns, places and addresses.
   const input=$('tripSearch'),results=$('tripResults'),chips=$('tripKinds'),info=$('tripInfo'),remove=$('tripClear')
-  const add=$('tripAdd'),back=$('tripUndo'),row=$('tripPoints'),edit=$('tripEdit'),about=$('tripCard')
+  const add=$('tripAdd'),back=$('tripUndo'),row=$('tripPoints'),edit=$('tripEdit'),about=$('tripCard'),title=$('mapGoal')
+  const find_=$('mapFind'),shut=()=>{find_.classList.remove('open');chips.hidden=true;offer([])}
   let adding=false,adding_=false,chosen=null,told=null,word='',until=0
   const say=text=>{word=text;until=performance.now()+3000}
   const button=(text,fn,title)=>{const b=document.createElement('button');b.type='button';b.textContent=text;b.onclick=fn;if(title){b.title=title;b.setAttribute('aria-label',title)}return b}
@@ -414,18 +352,18 @@ export function trips({w,town,plugins,toast,center}){
     const q=center();results.replaceChildren()
     for(const s of list){
       const b=document.createElement('button'),mark=document.createElement('i'),far=document.createElement('small')
-      mark.textContent=s.kind==='story'&&s.found?'✦':kinds[s.kind][0];mark.style.background=kinds[s.kind][1];mark.style.color=kinds[s.kind][3]||'';far.textContent=farText(q,s)
+      mark.textContent=s.kind==='story'&&s.found?'✦':kinds[s.kind][0];far.textContent=farText(q,s)
       b.spot=s;b.append(mark,s.rumour||s.name,far);b.onclick=()=>{
         if(s.kind==='story'){adding_=adding;w.map.view(s.x,s.z,Math.max(.6,w.map.at().zoom));tell(s)}else{tell(null);place(s,adding);fit()}
-        offer([]);input.value='';shown=null;mark_()}
+        input.value='';shown=null;mark_();shut();$('big').focus({preventScroll:true})}
       if(s.done)b.className='done'
       results.append(b)
     }
     results.hidden=!list.length
   }
   const mark_=()=>{for(const b of chips.children)b.setAttribute('aria-pressed',b.dataset.kind===shown)}
-  for(const [kind,[text,color,name,ink]] of Object.entries(kinds))if(kind!=='place'){
-    const b=document.createElement('button'),i=document.createElement('i');b.dataset.kind=kind;i.textContent=text;i.style.background=color;i.style.color=ink||''
+  for(const [kind,[text,,name]] of Object.entries(kinds))if(kind!=='place'){
+    const b=document.createElement('button'),i=document.createElement('i');b.dataset.kind=kind;i.textContent=text
     b.append(i,name);b.onclick=async()=>{
       shown=shown===kind?null:kind;mark_();input.value=''
       tell(null)
@@ -436,7 +374,7 @@ export function trips({w,town,plugins,toast,center}){
     };chips.append(b)
   }
   mark_()
-  input.onfocus=()=>load()
+  input.onfocus=()=>{load();find_.classList.add('open');chips.hidden=!!input.value}
   // B1909: the names on the map; of the hundreds of cash machines, called alike, only the six nearest, nearest first.
   function named(text){
     const q=center(),atms=nation.filter(s=>s.kind==='atm').sort((a,b)=>gap(a,q)-gap(b,q)).slice(0,6)
@@ -460,17 +398,12 @@ export function trips({w,town,plugins,toast,center}){
       offer([...addresses,...named(text)].slice(0,14))
     }catch{}
   }
-  input.oninput=async()=>{shown=null;mark_();addresses=[];await load();offer(named(input.value));lookup(input.value)}
+  input.oninput=async()=>{shown=null;mark_();find_.classList.add('open');chips.hidden=!!input.value;addresses=[];await load();offer(named(input.value));lookup(input.value)}
   // Typing must neither move the player nor zoom the map.
   input.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter'){e.preventDefault();results.firstChild?.click()}}
   remove.onclick=()=>clear()
-  $('tripAll').onclick=()=>{load();w.map.view(55000,112000,.0025)}
-  function fit(){
-    const q=center(),xs=[q.x,...points.map(o=>o.x)],zs=[q.z,...points.map(o=>o.z)],mid=l=>(Math.min(...l)+Math.max(...l))/2,wide=l=>Math.max(...l)-Math.min(...l)||1
-    const scale=Math.max(.0025,Math.min(4,700/wide(xs),380/wide(zs)))
-    // A little lower than the middle, because the bar covers the map's lower edge.
-    w.map.view(mid(xs),mid(zs)+50/scale,scale)
-  }
+  $('tripAll').onclick=()=>{load();w.map.fit([{x:-135000,z:-20000},{x:210000,z:235000}])}
+  const fit=()=>w.map.fit(points)
 
   // The points kept over a reload; the way is worked out once the player stands in the city (update).
   try{points=W.decode(sessionStorage.getItem(W.store),kinds);for(const q of points)own.add(q);goal=points[0]||null}catch{}
@@ -491,15 +424,18 @@ export function trips({w,town,plugins,toast,center}){
       const next=stepped(step,d);if(next===step)return
       step=next;try{localStorage.setItem('minimap',step)}catch{}
     },
-    load,choose,clear,tap:(x,z,scale,more)=>tap(x,z,scale,adding||!!more),line,badges,stories,country,roads,way,loaded,
+    // B2162: all there is to show on the big map; it says which kinds are switched on (shows) and which stories stand there (sight).
+    known,get nation(){return nation},sight:inSight,shows:()=>true,shut,
+    load,choose,clear,tap:(x,z,scale,more)=>tap(x,z,scale,adding||!!more),line,badges,stories,roads,way,loaded,
     // B948: an ordered taxi's ride is the line on the map, followed from where the taxi is.
     show(points){const q=center();track=follow(points);planned={x:q.x,z:q.z,foot:walking()};lost=0;ferry=partial=false},
     status:()=>goal?points.length>1?'Järgmine · '+goal.name+' · '+farText(center(),goal)+' · kokku '+points.length+' punkti, '+all():'Sihtkoht · '+summary():'',
-    open(){load();adding=false;chosen=null;held=null;word='';tell(null);strip();offer([]);input.value='';shown=null;mark_()},
+    open(){load();adding=false;chosen=null;held=null;word='';tell(null);strip();offer([]);input.value='';shown=null;mark_();shut()},
     // Every frame while the big map is open: the list's distances follow the player, who may be riding.
     panel(){
       later()
-      const text=performance.now()<until?word:adding?'Puuduta järgmist kohta · '+points.length+'/'+W.most:goal?summary():'Vali linn, koht või puuduta kaarti'
+      const text=performance.now()<until?word:adding?'Puuduta järgmist kohta · '+points.length+'/'+W.most:goal?summary().replace(goal.name+' · ',''):'Puuduta kohta või otsi'
+      const name=goal?goal.name:'Kaart';if(title.textContent!==name){title.textContent=name;title.classList.toggle('goal',!!goal);title.classList.toggle('long',name.length>16)}
       if(info.textContent!==text)info.textContent=text
       remove.hidden=!goal;add.hidden=!goal;add.disabled=!adding&&points.length>=W.most;back.hidden=!undo||adding
       if(results.hidden)return

@@ -93,7 +93,7 @@ function move(dir){
   }
   const list=choices(d),box=e=>{const r=e.getBoundingClientRect();return {x:r.left,y:r.top,w:r.width,h:r.height}},at=list.indexOf(a)
   // B2024: from the map itself down to the points of the way, or to the kinds of places.
-  if(at<0&&d.id==='atlas'){const one=list.find(e=>e.closest('#tripPoints'))||list.find(e=>e.closest('#tripKinds'));if(one)return show(one)}
+  if(at<0&&d.id==='atlas'){const one=list.find(e=>e.closest('#tripPoints'))||list.find(e=>e.closest('#mapKinds'));if(one)return show(one)}
   const i=nearest(at>=0?box(a):null,list.map(box),dir)
   if(i>=0)show(list[i])
 }

@@ -42,8 +42,8 @@ function measure(){
       const l=e.matches('input')&&e.closest('label')||e,f=l.getBoundingClientRect();taps.push({w:Math.round(f.width),h:Math.round(f.height),t:(e.getAttribute('aria-label')||e.textContent||e.name||'').trim().slice(0,30)})
     }
   }
-  // The big map writes on its canvas, 960 px wide however small it stands on the screen (map-view.js): its list of games, 16 px there.
-  const big=root.querySelector('#big');if(big&&shown(big))for(let i=0;i<20;i++)texts.push({t:'kaardi kiri',size:16*big.clientWidth/big.width,weight:900,color:[255,255,255],cut:false,canvas:true,x:0,y:0,w:0,h:0})
+  // The big map writes on its canvas, in the screen's own pixels (big-map.js): names of 16 px, streets' of 13.
+  const big=root.querySelector('#big');if(big&&shown(big))for(let i=0;i<20;i++)texts.push({t:'kaardi kiri',size:16,weight:900,color:[255,255,255],cut:false,canvas:true,x:0,y:0,w:0,h:0})
   const f=(top||(joining?root:null))?.getBoundingClientRect()
   return {texts,taps,radii:radii.size,colors:colors.size,out,area:f?Math.round(100*f.width*f.height/innerWidth/innerHeight):0,window:top?.id||''}
 }

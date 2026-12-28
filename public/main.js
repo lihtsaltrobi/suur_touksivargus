@@ -168,7 +168,7 @@ const w={outside,p,stats,ground:({x,z})=>floor(x,z),boostUntil:0,fists:true,net,
   damage,shoot,events:new EventTarget()}
 share({w})
 const cab=w.taxi=taxis({p,stats,town,floor,root:outside,toast,
-  ready:()=>w.game?'Taxis drive only in the city':p.ride||p.seat?'Get out of the vehicle first':p.carry?'Place your crate first':down()||G.rescue?'Not now':''})
+  ready:()=>w.game?'Takso sõidab ainult linnas':p.ride||p.seat?'Tule enne sõidukist välja':p.carry?'Pane enne kast käest':down()||G.rescue?'Praegu ei saa':''})
 share({cab})
 const ui=hud(w,town,plugins)
 const help=airlift(w)
@@ -294,7 +294,7 @@ function* oneByOne(now,dt){
   // Building goes with the plan: after a long thinking both wait for the next frame, instead of only the plan.
   if(!fits(performance.now()-turn.start,(usually.plan??3)+1.5))yield
   if(!w.game)town?.build?.(Math.min(piece.build,turn.until-performance.now()-(usually.plan??3)))
-  if(G.stop>now)return
+  if(G.stop>now||G.covered)return // B2162: under the big map there is nothing to see
   if(!room('plan'))yield
   timed('plan',plan)
   // The shadows, the first things drawn after them, the rest: each begins where what it usually takes fits.
@@ -324,7 +324,7 @@ function pieceOf(now,start){
   let whole=true
   try{whole=going.next().done}catch(e){going=null;forget();throw e}
   present(now)
-  if(whole){going=null;if(!(G.stop>now))runDrawn()}
+  if(whole){going=null;if(!(G.stop>now||G.covered))runDrawn()}
   const took=performance.now()-start
   spent+=took;most=Math.max(most,took)
   if(whole){G.spent=most;G.worked=spent;G.frames=frames}
@@ -346,7 +346,7 @@ function loop(now){
   if(G.elapsed>=nextUI){const t=performance.now();runUi();nextUI=G.elapsed+.09;hudTakes=usual(hudTakes,performance.now()-t)}
   ui.preview(renderer)
   const before=sample&&performance.now()
-  if(!(G.stop>now)&&cardFree(start)){show(draw);runDrawn();handed()} // B1982: card-lag.js; loading.js holds the first frames; B1636: a hit-stop slows the game instead (slowmo.js)
+  if(!(G.stop>now)&&!G.covered&&cardFree(start)){show(draw);runDrawn();handed()} // B1982: card-lag.js; loading.js holds the first frames; B1636: a hit-stop slows the game instead (slowmo.js)
   if(!w.game)town?.build?.(undefined,performance.now()-start) // B1982: last: what else is there is known by now, and the graphics work meanwhile
   G.worked=G.spent=performance.now()-start // pace.js: the processor's share of the frame
   if(sample)sample(now,before-start,performance.now()-before,renderer.info.render)
