@@ -5,6 +5,7 @@
 // or nobody, by the shared clock and the square's seed; shared-people.js keeps who helps whom. One player helps, the others
 // see them walk along, ride on the back or stand up again after a fall, and are told that they are taken.
 import {apart} from './turn-rules.js'
+import {sharer} from './picture-share.js'
 import {group,sign,orb,dispose} from './art.js'
 import {resident,poseResident} from './care-art.js'
 import {animal} from './animals.js'
@@ -159,13 +160,14 @@ function gather(){
   // B1732: one square a frame: to find a place among the houses and make a figure takes some 8 ms.
   for(const k of here)if(!cast.has(k)&&room>0&&!gone(k)){const c=cast1(k);if(c!==undefined){cast.set(k,c);look=0;break}}
 }
+const turn=sharer(.3) // B1982
 onFrame(246,dt=>{
   if(w.game||p.room!=='city'){
     if(own)part('Abi jäi pooleli')
     for(const [k,c] of cast){if(c)clear(c);cast.delete(k)}
     return
   }
-  if(G.elapsed>=look){look=G.elapsed+.5;gather()}
+  if(G.elapsed>=look&&turn.may()){const t=performance.now();look=G.elapsed+.5;gather();turn.done(performance.now()-t)}
   let any=false
   for(const c of cast.values())if(c){any=true;live(c,dt)}
   if(!any)return inTime(look-G.elapsed)

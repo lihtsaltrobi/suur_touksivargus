@@ -43,7 +43,7 @@ import {tell} from './wanted.js' // B1628: a witness's call reaches the server's
 import {covers} from './cover.js'
 import './features.js'
 import {promptEvery} from './lod-rules.js'
-import {G,witness,cover,onFrame,onUi,afterUi,runFrame,runSome,runUi,runDrawn,runPrompt,mapDue,testObject,runEvent,distance,floor,down,share,runSetup,copter,acts,talk} from './game.js'
+import {G,witness,cover,onFrame,onUi,afterUi,runFrame,runSome,runUi,runDrawn,runPrompt,mapDue,mapCost,testObject,runEvent,distance,floor,down,share,runSetup,copter,acts,talk} from './game.js'
 import {lights} from './view.js'
 import {headlamp} from './lamps.js'
 import {tone,rolloff} from './light-rules.js'
@@ -61,6 +61,8 @@ import {show,plan,counts,warming} from './unseen.js'
 import {halving,picture,thought,present} from './between.js' // B1982
 import {cut,forget} from './slices.js'
 import {piece,usual,fits} from './slices-rules.js'
+import {begin} from './picture-share.js'
+import {FIRST} from './gpu-patient.js'
 import {feelOf} from './town-lore-rules.js' // B941
 import {viewNow} from './view-clock.js' // B1635
 import {webgpu,choice as gpuChoice} from './renderer.js' // B1673
@@ -314,7 +316,7 @@ function pieceOf(now,start){
     // A picture's work takes several frames here, on a slow computer up to 0.1 s: cut at 0.075 s as below, the city went by in
     // slow motion. Walking and driving go in steps of 1/120 s whatever this is.
     const dt=Math.max(.001,Math.min(.1,(now-last)/1000))*(G.slow||1);last=now;G.elapsed+=dt
-    going=oneByOne(now,dt);spent=most=frames=0
+    begin();going=oneByOne(now,dt);spent=most=frames=0
   }
   turn.start=start;turn.until=start+piece.budget;frames++
   let whole=true
@@ -326,15 +328,20 @@ function pieceOf(now,start){
   if(whole){G.spent=most;G.worked=spent;G.frames=frames}
   return true
 }
+// B1982: what the rare jobs of a picture may take together (picture-share.js), less what is known to come in it: the HUD's tick, the small
+// map, and first drawings if the last picture had some (gpu-patient.js), for they come in several running.
+let hudTakes=0,pace=16
+const firsts=()=>renderer.firsts?Math.max(0,FIRST-renderer.firsts.left(1))*.7:0
 function loop(now){
   requestAnimationFrame(loop) // B1372: first, so nothing below can end the loop
   const sample=window.test?.sample,start=performance.now()
   if(!going)G.now=now // B1982: the frame's time stamp, for view-clock.js
   if((going||G.begun)&&pieceOf(now,start)){if(sample)sample(now,0,performance.now()-start,renderer.info.render);return} // B1982
-  const dt=Math.max(.001,Math.min(.075,(now-last)/1000))*(G.slow||1);last=now;G.elapsed+=dt // B1171: slowmo.js
+  const dt=Math.max(.001,Math.min(.075,(now-last)/1000))*(G.slow||1);pace+=(Math.min(250,now-last)-pace)*.1;last=now;G.elapsed+=dt // B1171: slowmo.js
+  begin((G.elapsed>=nextUI?hudTakes:0)+mapCost()+firsts(),pace)
   runFrame(dt)
   net.stamp=net.clock() // B1052: the time of the state the next position message carries (net.js update)
-  if(G.elapsed>=nextUI){runUi();nextUI=G.elapsed+.09}
+  if(G.elapsed>=nextUI){const t=performance.now();runUi();nextUI=G.elapsed+.09;hudTakes=usual(hudTakes,performance.now()-t)}
   ui.preview(renderer)
   const before=sample&&performance.now()
   if(!(G.stop>now)){show(draw);runDrawn()} // loading.js holds the first frames; B1636: a hit-stop slows the game instead (slowmo.js)

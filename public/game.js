@@ -165,17 +165,19 @@ export const runPrompt=()=>chain(hooks.prompt)
 export const ask=(key,label,fn,brief)=>{w.prompt(key,label,fn,brief);return true}
 let pendingUi=false
 export const mapDue=()=>pendingUi // B1982: the small map is drawn at the end of this frame
+let mapTakes
+export const mapCost=()=>pendingUi?mapTakes||0:0 // ms it will take of it
 export function runFrame(dt){
   deal(dt)
   const t=performance.now();frames(dt);beat.took[beat.n&1]=performance.now()-t
   G.keys.endFrame()
-  if(pendingUi){pendingUi=false;each(hooks.afterUi)}
+  if(pendingUi){const t=performance.now();pendingUi=false;each(hooks.afterUi);mapTakes=usual(mapTakes,performance.now()-t)}
 }
 // B1982: the same, without turns, as far as over(ms) allows, which says whether that much more is too much: false while hooks are left for
 // the next call. A long hook (the town's traffic, the small map) is not begun late in a frame it would run out of: what it
 // usually takes is asked for first. What was pressed since it began stays for the next frame, whose hooks have not seen it.
 const long=1.5
-let reached=-1,pressed=[],mapTakes
+let reached=-1,pressed=[]
 export function runSome(dt,over){ // over(need,now): now: performance.now(), where it is at hand
   const list=hooks.frame
   let t=performance.now() // B1982: read once between two hooks: the end of the one is the beginning of the next

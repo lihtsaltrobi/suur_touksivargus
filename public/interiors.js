@@ -10,6 +10,7 @@ import {group,box,orb,dispose,batch} from './art.js'
 import {solid,inside,distance} from './city.js'
 import {furnishing,extras} from './places.js'
 import {begin} from './build-steps.js'
+import {sharer} from './picture-share.js'
 import {menuFor,atCounter,label} from './eatery.js'
 import {clubId} from './concerts.js'
 import {frameOf,zone,depth,floorOf,fits,level,plan,cutOf,overlaps,front,samples,budget,room,door as gap,facade} from './interior-rules.js'
@@ -172,7 +173,8 @@ onUi(101,()=>{
   for(const d of r.drop)release(d)
   if(!making&&!past)for(const d of r.build)making=build(d)
 })
-onFrame(298,()=>{if(!making||w.game)return;begin();if(making.next().done)making=null})
+const turn=sharer(1)
+onFrame(298,()=>{if(!making||w.game||!turn.may())return;const t=performance.now();begin();if(making.next().done)making=null;turn.done(performance.now()-t)})
 // Where the player is: in a room, at its door or outside. Before objects() (rides.js, 200) picks the walls.
 onFrame(195,()=>{
   let now=null

@@ -17,6 +17,7 @@ import * as R from './street-events-rules.js'
 import {toast} from './hud.js'
 import * as sound from './sound.js'
 import {give} from './snack.js'
+import {sharer} from './picture-share.js'
 import {G,onFrame,onPrompt,testApi,ask,p,w,net,town,outside,stats,ui,floor,down} from './game.js'
 import {earn} from './earn.js'
 
@@ -192,6 +193,7 @@ function step(v,t,secs,dt){
 }
 const APART=45,AWAY=120
 let tick=0
+const turn=sharer(1) // B1982
 onFrame(327,()=>{
   const ms=performance.now(),dt=tick?Math.min(.25,(ms-tick)/1000):0;tick=ms
   if(!root){if(!outside)return;root=group(outside);root.name='Tänavasündmused'}
@@ -200,7 +202,7 @@ onFrame(327,()=>{
   if(!city)return
   const t=now()
   if(ms-lastLook>1000){lastLook=ms;look(t)}
-  if(making)further()
+  if(making&&turn.may()){further();turn.done(performance.now()-ms)}
   for(let k=0;k<drawn.length;k++)step(drawn[k],t,ms/1000,dt)
 })
 

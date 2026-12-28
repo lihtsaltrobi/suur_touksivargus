@@ -4,6 +4,7 @@
 // The doing itself is in favours-play.js, which is loaded with its things (favours-art.js) when the first of them is
 // near; the server judges each step and pays (server/favours.mjs), so without one nobody asks.
 import {apart} from './turn-rules.js'
+import {sharer} from './picture-share.js'
 import {group,sign,dispose} from './art.js'
 import {resident,poseResident} from './care-art.js'
 import {folk,isDown} from './folk.js'
@@ -227,13 +228,14 @@ function pins(){
   mapMarks.push(...marks)
 }
 let empty=true
+const turn=sharer(.3) // B1982
 onFrame(246.5,dt=>{
   if(w.game||p.room!=='city'){
     if(own||wish)part('Abi jäi pooleli')
     if(!empty){for(const c of [...cast.values()])if(c)clear(c);cast.clear();pins();empty=true}
     return
   }
-  if(G.elapsed>=look){look=G.elapsed+.5;gather();empty=false}
+  if(G.elapsed>=look&&turn.may()){const t=performance.now();look=G.elapsed+.5;gather();empty=false;turn.done(performance.now()-t)}
   let any=false
   for(const c of cast.values())if(c){any=true;live(c,dt)}
   if(!any&&!own&&!wish&&!run)return inTime(look-G.elapsed)

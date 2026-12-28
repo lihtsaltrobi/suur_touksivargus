@@ -10,6 +10,7 @@ import {headingTo,headingOf} from './facing.js'
 import {stepNpc} from './npc-motion.js'
 import {T,box,group,sign,figureSteps,dispose} from './art.js'
 import {begin,late,finish as whole} from './build-steps.js'
+import {sharer} from './picture-share.js'
 import {rate,every,kindOf,names,calls,answers,outcome,step,parting,parted,shout} from './shady-rules.js'
 import {nearest,along,pace} from './canvass-rules.js'
 import {labelsAt} from './areas.js'
@@ -114,6 +115,7 @@ function gather(){
     casting={k,steps:cast1(k)};break // B1732: one square a frame
   }
 }
+const turn=sharer(1) // B1982
 onFrame(321,dt=>{
   const v=dt>0?Math.hypot(p.x-lx,p.z-lz)/dt:0
   speed=v>30?0:speed*.6+v*.4;lx=p.x;lz=p.z
@@ -126,8 +128,8 @@ onFrame(321,dt=>{
   if(!nextAt)nextAt=net.now()+wait()/2
   // B1982: one begun is finished first.
   if(!casting&&G.elapsed>=look){look=G.elapsed+.5;gather()}
-  if(casting){
-    begin();const {done,value}=casting.steps.next()
+  if(casting&&turn.may()){
+    const t=performance.now();begin();const {done,value}=casting.steps.next();turn.done(performance.now()-t)
     if(done){if(value!==undefined){cast.set(casting.k,value);look=0}casting=null}
   }
   let any=false

@@ -5,6 +5,7 @@ import {straight,farText,distanceText} from './distance-rules.js'
 import {kinds,spots} from './spots.js'
 import {graphing} from './taxi.js'
 import {begin,finish} from './build-steps.js'
+import {sharer} from './picture-share.js'
 import {plain as plainText} from './address-search.js'
 import {banks,atmName} from './bank-rules.js'
 import * as W from './waypoints-rules.js'
@@ -122,9 +123,19 @@ export function trips({w,town,plugins,toast,center}){
     job=weave(ok?made.parts:parts,foot,ok&&made);since=performance.now();return false
   }
   // More of it in a frame when it lasts: a slow computer with few frames would wait for seconds.
+  // B1982: out of what the rare jobs may take of a picture together (picture-share.js): with a tile's build beside it that was 5 ms and more.
+  const turn=sharer(2)
   function knit(){
-    for(let n=job?performance.now()-since>700?5:2:0;n>0&&job;n--){begin();const {done,value}=job.next();if(done){made=value;job=null}}
-    for(let n=job?0:2;n>0&&seek;n--){begin();if(seek.next().done)seek=null}
+    if(!job&&!seek)return
+    const ms=turn.part(job&&performance.now()-since>700?4:2);if(!ms)return
+    const from=performance.now();let at=from
+    do{
+      begin()
+      if(job){const {done,value}=job.next();if(done){made=value;job=null}}
+      else if(seek.next().done)seek=null
+      at=performance.now()
+    }while((job||seek)&&at-from+.5<ms)
+    turn.done(at-from)
   }
   const moving=()=>Math.abs(w.p.speed||0)>1&&!w.p.seat
   const loaded=([x,z])=>!!town.current(x,z)?.ways.length||within([x,z])

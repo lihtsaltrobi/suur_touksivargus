@@ -12,6 +12,7 @@ import {thin,cycleParts} from './vehicles-art.js'
 import {travels,follow as spring} from './wheel-travel-rules.js'
 import {wheelSpots} from './tyres.js'
 import {bending} from './dents.js'
+import {sharer} from './picture-share.js'
 
 // B1822: riders that are not in driven() (the couriers, Maestro): functions giving [{id, type, o, pos, a, base}, …].
 export const riders=[]
@@ -35,12 +36,13 @@ function open(s,wet){
 }
 // B1982: the first of a model to come near is cut into its parts, some 5 ms on a slow computer: one model a picture, the player's
 // own at once. The others wait a picture with their wheels on.
-let cutNow=false
+let cutNow=false,cutAt=0
+const mine=sharer(3)
 function crowded(o,wet){
   const mesh=body(o)
   if(!mesh||parted(mesh.userData.whole||mesh.geometry,!wet))return false
-  if(cutNow)return true
-  cutNow=true;return false
+  if(cutNow||!mine.may())return true
+  cutNow=true;cutAt=performance.now();return false
 }
 function close(s){
   delete s.o.userData.turned;delete s.o.userData.steered
@@ -59,7 +61,7 @@ function move(id,v,o,dt,range,steer=true){
   const a=v.a??(pos===o.position?o:o.parent).rotation.y,wet=v.wear>=3?0:raining()
   if(s&&s.o===o&&s.mesh&&(!s.wet&&wipes(wet)||s.bent!==o.userData.bent)){const was=s.wet;close(s);open(s,was||wipes(wet))} // B1783: or it was dented meanwhile (dents.js)
   if((!s||s.o!==o)&&!v.me&&crowded(o,wipes(wet)))return
-  if(!s||s.o!==o){const old=s;if(old)close(old);s=Object.assign(start(pos.x,pos.z,a),old&&{turn:old.turn,v:old.v,pace:old.pace,wipe:old.wipe},{o,own:.9+Math.abs(Math.sin(String(id).length*7+pos.x))*.2});states.set(id,s);thin(o,0);open(s,wipes(wet)||s.wipe>0)}
+  if(!s||s.o!==o){const old=s;if(old)close(old);s=Object.assign(start(pos.x,pos.z,a),old&&{turn:old.turn,v:old.v,pace:old.pace,wipe:old.wipe},{o,own:.9+Math.abs(Math.sin(String(id).length*7+pos.x))*.2});states.set(id,s);thin(o,0);open(s,wipes(wet)||s.wipe>0);if(cutAt){mine.done(performance.now()-cutAt);cutAt=0}}
   s.frame=G.elapsed
   if(!s.mesh)return
   const spec=vehicles[v.type]

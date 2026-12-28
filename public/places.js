@@ -8,6 +8,7 @@ import {serves as ermServes} from './erm-rules.js'
 import {typeOf,sizes} from './shop-room-rules.js'
 import {shopRooming} from './shop-room-art.js'
 import {begin,finish,late} from './build-steps.js'
+import {sharer} from './picture-share.js'
 import {part,fault} from './tile-guard.js'
 import {place as stand} from './furniture-model.js'
 import {counter,shelves,tone} from './furniture-set.js'
@@ -143,6 +144,7 @@ export function* hangDoors(g,plan){
 // time, and what stands stays until the new is complete. Worked out again and found the same, nothing is made; if some
 // changed, the others go on being the same doors, so that whoever holds one (a room, a shutter, a leaf) need not start
 // over. Only a door's seam (interiors.js) is measured again whenever the walls round it are new.
+const mine=sharer(2) // B1982: their part of what the rare jobs may take of a picture
 let job=null,last=0,hurry=false // hurry: a tile without its doors is by the player
 export const doorStats={planned:0,made:0,kept:0,steps:0,longest:0}
 function* work(town,t,inside){
@@ -164,7 +166,8 @@ export function makeDoors(town){
   const start=performance.now(),gap=start-last
   last=start
   if(!job||job.done)return
-  const time=doorTime({near:hurry,building,gap})
+  let time=doorTime({near:hurry,building,gap})
+  if(!hurry&&!(time=mine.part(time)))return // B1982
   let at=start
   try{
     do{
@@ -172,6 +175,7 @@ export function makeDoors(town){
       doorStats.steps++;doorStats.longest=Math.max(doorStats.longest,now-at);at=now
       if(done){job.done=true;job.made=value}
     }while(!job.done&&at-start<time)
+    mine.done(at-start)
   }catch(e){fault(job.t,'uksed',e);job.t.doorSources=job.sources;drop()}
 }
 // The new doors take the place of the old in the step that rooms, leaves and shutters look at them in (main.js onUi).
