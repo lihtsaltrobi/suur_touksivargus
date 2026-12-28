@@ -4,13 +4,14 @@
 // read the news, the price has already moved.
 //   invest_firm    a firm's state now: x (the price is base*e^x), cents, the dividend a share has earned since the beginning
 //                  (acc, euros), the next results and what is expected of them
+//                  push (B2037): what the players' own trades have moved it by, on top of x, half of it gone in moveHalf
 //   invest_price   the history: a point in ten minutes for two days, one an hour for forty, one a day for four hundred
 //   invest_story   what was told of a firm, the latest storiesKept of each; invest_result: its latest quarters
 //   invest_event   when an event last moved the prices
 import {randomBytes} from 'node:crypto'
-import {migrate} from './migrate.mjs'
+import {migrate,hasColumn} from './migrate.mjs'
 import {firms,firmOf,quarter,grand,percent} from '../public/firms.js'
-import {quoteFor} from '../public/invest-rules.js'
+import {quoteFor,moveOf,moveHalf,moveMost} from '../public/invest-rules.js'
 import {books,drift,jump,react,chance,expected,results,temper} from './market-model.mjs'
 import {own,shared,causes,crimes,rest} from './market-stories.mjs'
 import {firstCents} from './market-first.mjs'
@@ -32,11 +33,13 @@ export function marketStore(db,tx,{rand=systemRandom,now=Date.now()}={}){
     CREATE TABLE IF NOT EXISTS invest_story(n INTEGER PRIMARY KEY AUTOINCREMENT, id TEXT NOT NULL, at INTEGER NOT NULL, title TEXT NOT NULL, line TEXT NOT NULL, move REAL NOT NULL);
     CREATE INDEX IF NOT EXISTS invest_story_firm ON invest_story(id,n);
     CREATE TABLE IF NOT EXISTS invest_result(id TEXT NOT NULL, at INTEGER NOT NULL, revenue INTEGER NOT NULL, profit INTEGER NOT NULL, expect INTEGER NOT NULL, PRIMARY KEY(id,at)) WITHOUT ROWID;
-    CREATE TABLE IF NOT EXISTS invest_event(id TEXT PRIMARY KEY, at INTEGER NOT NULL, told TEXT NOT NULL DEFAULT '')`])
+    CREATE TABLE IF NOT EXISTS invest_event(id TEXT PRIMARY KEY, at INTEGER NOT NULL, told TEXT NOT NULL DEFAULT '')`,
+    // B2037: a release from before leaves it alone and its price is x's
+    db=>{if(!hasColumn(db,'invest_firm','push'))db.exec('ALTER TABLE invest_firm ADD COLUMN push REAL NOT NULL DEFAULT 0')}])
   const q={
     all:db.prepare('SELECT * FROM invest_firm'),one:db.prepare('SELECT * FROM invest_firm WHERE id=?'),
     add:db.prepare('INSERT OR IGNORE INTO invest_firm(id,x,cents,at,acc,due,revenue,profit) VALUES (?,?,?,?,?,?,?,?)'),
-    set:db.prepare('UPDATE invest_firm SET x=?,cents=?,at=?,acc=?,due=?,revenue=?,profit=? WHERE id=?'),
+    set:db.prepare('UPDATE invest_firm SET x=?,cents=?,at=?,acc=?,due=?,revenue=?,profit=?,push=? WHERE id=?'),nudge:db.prepare('UPDATE invest_firm SET push=?,cents=?,acc=? WHERE id=?'),
     point:db.prepare('INSERT OR IGNORE INTO invest_price(id,at,cents,acc) VALUES (?,?,?,?)'),
     before:db.prepare('SELECT at,cents,acc FROM invest_price WHERE id=? AND at<=? ORDER BY at DESC LIMIT 1'),
     since:db.prepare('SELECT at,cents FROM invest_price WHERE id=? AND at>=? ORDER BY at'),
@@ -80,13 +83,13 @@ export function marketStore(db,tx,{rand=systemRandom,now=Date.now()}={}){
   // The price before the last change, good for quoteFor after it, unless the change was sudden. In memory: after a restart the
   // page is asked to look again.
   const old=new Map()
-  function put(r,x,t,cents=centsOf(r.id,x)){
+  function put(r,x,t,cents=centsOf(r.id,x+r.push)){
     const f=firmOf(r.id),acc=r.acc+earns(f,r.cents,Math.max(0,t-r.at))
     // The history is of whole ten minutes and hours, with the price that held then.
     for(const s of new Set([floor(t,hour),floor(t,slot)]))if(s>r.at)q.point.run(r.id,s,r.cents,r.acc+earns(f,r.cents,s-r.at))
     if(cents!==r.cents){if(Math.abs(cents/r.cents-1)<=suddenly)old.set(r.id,{cents:r.cents,until:t+quoteFor});else old.delete(r.id)}
     Object.assign(r,{x,cents,at:Math.max(t,r.at),acc})
-    q.set.run(r.x,r.cents,r.at,r.acc,r.due,r.revenue,r.profit,r.id)
+    q.set.run(r.x,r.cents,r.at,r.acc,r.due,r.revenue,r.profit,r.push,r.id)
   }
   const rows=()=>Object.fromEntries(q.all.all().filter(r=>firmOf(r.id)&&books[r.id]).map(r=>[r.id,r]))
   // Move one firm by `part` of its price and write the story. Returns the part it moved, in whole cents.
@@ -113,7 +116,7 @@ export function marketStore(db,tx,{rand=systemRandom,now=Date.now()}={}){
         let at=Math.max(...list.map(r=>r.at));at=Math.max(at,t-3*day)
         while(at<t){
           const next=Math.min(t,at+hour),h=hourAt(next),d=drift(Object.fromEntries(list.map(r=>[r.id,r.x])),(next-at)/hour,h,rand)
-          for(const r of list)put(r,r.x+d[r.id],next)
+          for(const r of list){r.push*=.5**((next-at)/moveHalf);if(Math.abs(r.push)<1e-6)r.push=0;put(r,r.x+d[r.id],next)}
           at=next
         }
         const hours=step/hour,h=hourAt(t) // a pause brings no heap of stories
@@ -155,6 +158,17 @@ export function marketStore(db,tx,{rand=systemRandom,now=Date.now()}={}){
       })
     },
     price:id=>q.one.get(id)?.cents,
+    // B2037: the price without what the players' trades have moved it by: what sets a stop order off.
+    base(id){const r=q.one.get(id);return r&&centsOf(id,r.x)},
+    // n shares bought (n>0) or sold (n<0) move the price, in the trade's own transaction. The firm's clock (at) is the tick's and
+    // stays; acc is set so that what a share has earned is right from now on.
+    nudge(id,n,t){
+      const r=q.one.get(id),f=firmOf(id),push=Math.max(-moveMost,Math.min(moveMost,r.push+moveOf(f,n))),cents=centsOf(id,r.x+push),ms=Math.max(0,t-r.at)
+      if(cents!==r.cents)old.delete(id)
+      q.nudge.run(push,cents,r.acc+earns(f,r.cents,ms)-earns(f,cents,ms),id)
+    },
+    // The history from a time on, for a player's own graph (invest-book.mjs).
+    since:(id,from)=>q.since.all(id,from),
     // The price a page showed: the present one, or the one before it while it holds. null: look again.
     quoted(id,cents,t){
       const c=q.one.get(id)?.cents,o=old.get(id)
@@ -162,7 +176,7 @@ export function marketStore(db,tx,{rand=systemRandom,now=Date.now()}={}){
     },
     // What a share of the firm has earned in euros since the beginning, until now (t) and until a time before.
     acc(id,t){const r=q.one.get(id);return r?r.acc+earns(firmOf(id),r.cents,Math.max(0,t-r.at)):0},
-    accAt(id,t){const p=q.before.get(id,t);return p?p.acc+earns(firmOf(id),p.cents,t-p.at):0},
+    accAt(id,t){const r=q.one.get(id);if(r&&t>=r.at)return this.acc(id,t);const p=q.before.get(id,t);return p?p.acc+earns(firmOf(id),p.cents,t-p.at):0},
     list(t){
       const at=floor(t,hour)
       return firms.map(f=>{
@@ -172,11 +186,11 @@ export function marketStore(db,tx,{rand=systemRandom,now=Date.now()}={}){
     },
     prices:()=>Object.fromEntries(q.all.all().map(r=>[r.id,r.cents])),
     news:(n=4)=>q.latest.all(n).map(r=>({...r})),
-    // A firm's page: the graphs [cents at even steps from the first the history has, the last one now], news, results.
+    // A firm's page: the graphs (0: all there is) [cents at even steps from the first the history has, the last one now], news, results.
     firm(id,t){
       const r=q.one.get(id);if(!r||!firmOf(id))return null
-      const all=q.since.all(id,t-31*day),graph=(span,n)=>{const from=Math.max(t-span,all[0]?.at??0),s=(t-from)/n,l=sample(all,from,s,n+1);l[n]=r.cents;return l}
-      return {id,at:t,graph:{1:graph(day,72),7:graph(7*day,84),30:graph(30*day,90)},news:q.told.all(id).map(r=>({...r})),results:q.results.all(id).map(r=>({...r})),next:r.due,expect:r.profit}
+      const all=q.since.all(id,0),graph=(span,n)=>{const from=Math.max(t-span,all[0]?.at??0),s=(t-from)/n,l=sample(all,from,s,n+1);l[n]=r.cents;return l}
+      return {id,at:t,graph:{1:graph(day,72),7:graph(7*day,84),30:graph(30*day,90),0:graph(t,90)},news:q.told.all(id).map(r=>({...r})),results:q.results.all(id).map(r=>({...r})),next:r.due,expect:r.profit}
     }
   }
 }

@@ -7,6 +7,7 @@ import {coach} from '../../public/powers-rules.js'
 import {atmNear} from '../atms.mjs'
 import {feeOf} from '../../public/knockout-rules.js'
 import {perkCost} from '../../public/crew-rules.js'
+import {notesTo} from './invest.mjs'
 import {worked,paidWork} from './tookassa.mjs'
 
 const reach=3.2+3 // the bank prompt's reach plus lag
@@ -22,6 +23,7 @@ export const purse={
       s.money={tab:o.hello.tab}
       const r=money.open(p.uid,o.hello.tab,now,legacyOf(o.hello.legacy),c.made.may)
       w.send(s,{money:{...r.state,ack:r.ack,hello:true,migrated:r.migrated}})
+      notesTo(w,s,p.uid) // B2037
       return
     }
     if(!s.money)return

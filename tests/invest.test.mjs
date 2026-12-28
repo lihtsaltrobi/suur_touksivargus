@@ -1,24 +1,28 @@
 // B1569: the Börs: the share, its dividend, and a coin's pump and dump.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {coin,buyCost,sellPay,coinsFor,coinPrice,trade,tradeCost,tradeGain,affordable as able,newest,dumpAt} from '../public/invest-rules.js'
+import {coin,buyCost,sellPay,coinsFor,coinPrice,trade,tradeCost as cost,tradeGain as gain,dealPrice,affordable as able,newest,dumpAt} from '../public/invest-rules.js'
 import {investStore as store} from '../server/invest.mjs'
 import {moneyStore} from '../server/money.mjs'
+import {firms} from '../public/firms.js'
 
 const H=3600000
 // These are about Kraanivee; the other firms and how prices move: market.test.mjs. The price stands still without tick().
 let P=0
-const most=1000,priceCents=()=>P,accrual=(n,from,to)=>n*P/100*.004*Math.min(24*H,to-from)/H,affordable=(c,e,have)=>able(c,e,have,most)
+const most=1000,priceCents=()=>P,accrual=(n,from,to)=>n*P/100*.004*Math.min(24*H,to-from)/H,affordable=(c,e,have)=>able(firms[0],c,e,most-have)
+// What n shares cost and bring at the firm's price c, with the gap and the trade's own move (B2037).
+const tradeCost=(c,n)=>cost(dealPrice(firms[0],'buy',c,n),n),tradeGain=(c,n)=>gain(dealPrice(firms[0],'sell',c,n),n)
+const now=b=>P=b.market.price('KRAAN')
 function investStore(money,t0=at27,rand){
   const b=store(money,{now:t0,...rand&&{rand}});P=b.market.price('KRAAN')
-  return {...b,buyShare:(who,n,t,_,from)=>b.buyShare(who,'KRAAN',n,t,P,from),sellShare:(who,n,t)=>b.sellShare(who,'KRAAN',n,t,P)}
+  return {...b,buyShare:(who,n,t,_,from)=>b.buyShare(who,'KRAAN',n,t,now(b),from),sellShare:(who,n,t)=>b.sellShare(who,'KRAAN',n,t,now(b))}
 }
 test('the dividend is 0.4% an hour and counts at most a day',()=>{
   const t=Date.UTC(2026,11,18),money=moneyStore(':memory:',{},true);money.open('cid','tab-cid-001',t);money.adjust('cid',20000,t)
   const b=investStore(money,t),due=k=>b.view('cid',t+k*H).share.dueCents
   b.buyShare('cid',1000,t)
-  assert.ok(Math.abs(due(1)-1000*P*.004)<2,String(due(1)));assert.equal(due(0),0)
-  assert.equal(due(240),due(24));assert.ok(due(24)>due(23))
+  assert.ok(Math.abs(due(1)-1000*now(b)*.004)<2,String(due(1)));assert.equal(due(0),0)
+  assert.ok(Math.abs(due(240)-due(24))<=1);assert.ok(due(24)>due(23))
 })
 test('the curve: buying raises the price, selling back never pays more than was paid in',()=>{
   const s=coin.premine,cost=buyCost(s,20000)
@@ -83,11 +87,11 @@ test('the purse moves by the total shown with the price, and another price is re
   money.open('cid','tab-cid-001',t0);money.adjust('cid',5000,t0)
   const b=store(money,{now:t0}),cash=()=>money.state('cid',t0).cash,c=b.market.price('KRAAN')
   for(const n of [1,100]){
-    const shown=trade(c,n),was=cash()
+    const shown=trade(dealPrice(firms[0],'buy',c,n),n),was=cash()
     const r=b.buyShare('cid','KRAAN',n,t0,c)
     assert.equal(was-cash(),shown.cost);assert.match(r.text,new RegExp('€'+shown.cost+' '))
-    const had=cash(),s=b.sellShare('cid','KRAAN',n,t0,c)
-    assert.equal(cash()-had,shown.gain);assert.match(s.text,new RegExp('€'+shown.gain+' '))
+    const c2=b.market.price('KRAAN'),had=cash(),s=b.sellShare('cid','KRAAN',n,t0,c2),{gain}=trade(dealPrice(firms[0],'sell',c2,n),n)
+    assert.equal(cash()-had,gain);assert.match(s.text,new RegExp('€'+gain+' '));assert.equal(b.market.price('KRAAN'),c)
     assert.ok(cash()<was)
   }
   const was=cash()

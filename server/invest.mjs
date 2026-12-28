@@ -6,10 +6,14 @@
 // B2027: a buy, a coin's making and its adverts are paid from the bank account or the pocket, as the player says. Every
 // sale and dividend goes to the account; only who has none gets it in the pocket. An account cannot be closed, only moved
 // to another bank, so one player's Börs never turns the account's money into cash.
+// B2037: every trade of shares and dividend is written in the player's book (invest-book.mjs) in the same transaction, moves the firm's
+// price a little (market.nudge), and is made at dealPrice (invest-rules.js). Orders that wait, alerts: invest-orders.mjs.
 import {migrate} from './migrate.mjs'
+import {bookStore,validRange} from './invest-book.mjs'
+import {orderStore} from './invest-orders.mjs'
 import {marketStore,systemRandom,lag} from './market.mjs'
 import {firms,firmOf} from '../public/firms.js'
-import {trade,exact,coin,coinPrice,buyCost,sellPay,coinsFor,validName,validSym,dumpAt,newest} from '../public/invest-rules.js'
+import {trade,exact,dealPrice,coin,coinPrice,buyCost,sellPay,coinsFor,validName,validSym,dumpAt,newest} from '../public/invest-rules.js'
 
 export function investStore(money,{rand=systemRandom,now:opened=Date.now()}={}){
   const db=money.db,tx=money.batch
@@ -21,7 +25,7 @@ export function investStore(money,{rand=systemRandom,now:opened=Date.now()}={}){
     db=>{if(!db.prepare('PRAGMA table_info(invest_hold)').all().some(c=>c.name==='owe'))db.exec('ALTER TABLE invest_hold ADD COLUMN owe REAL NOT NULL DEFAULT 0')},
     // B2035: what a share had earned (market.mjs acc) when the holding's clock was last set; good while mark is the row's at
     db=>{const has=db.prepare('PRAGMA table_info(invest_hold)').all().map(c=>c.name);if(!has.includes('acc'))db.exec('ALTER TABLE invest_hold ADD COLUMN acc REAL');if(!has.includes('mark'))db.exec('ALTER TABLE invest_hold ADD COLUMN mark INTEGER')}])
-  const market=marketStore(db,tx,{rand,now:opened})
+  const market=marketStore(db,tx,{rand,now:opened}),book=bookStore(db,tx,market,{now:opened})
   const hold=db.prepare('SELECT qty,at,owe,acc,mark FROM invest_hold WHERE who=? AND asset=?')
   const holds=db.prepare('SELECT asset,qty,at FROM invest_hold WHERE who=? AND qty>0')
   const put=db.prepare('INSERT INTO invest_hold(who,asset,qty,at) VALUES (?,?,?,?) ON CONFLICT(who,asset) DO UPDATE SET qty=excluded.qty,at=excluded.at')
@@ -47,9 +51,13 @@ export function investStore(money,{rand=systemRandom,now:opened=Date.now()}={}){
   function view(who,now){
     const mine=holds.all(who).filter(h=>!firmOf(h.asset)),list=coins.all()
     for(const h of mine)if(!list.some(c=>c.sym===h.asset)){const c=getCoin.get(h.asset);if(c)list.push(c)} // B2028: an older coin one holds can be sold too
-    const own=market.list(now).map(m=>{const h=hold.get(who,m.id),due=owed(m.id,h,now);return {...m,qty:h?.qty||0,at:h?.at||now,due:Math.floor(due),dueCents:Math.floor(due*100)}})
+    const books=book.of(who,now),watched=orders.watched(who),open=orders.of(who)
+    const sum=(id,buying)=>open.reduce((n,o)=>n+(o.asset===id&&(o.kind==='buy')===buying?o.qty:0),0)
+    // held: shares kept for sales that wait, coming: shares of buys that wait, watch, book: the player's sums in cents (B2037)
+    const own=market.list(now).map(m=>{const h=hold.get(who,m.id),due=owed(m.id,h,now);return {...m,qty:h?.qty||0,at:h?.at||now,due:Math.floor(due),dueCents:Math.floor(due*100),
+      held:sum(m.id,false),coming:sum(m.id,true),watch:watched.includes(m.id),book:books[m.id]||null}})
     const k=own[0]
-    return {now,firms:own,news:market.news(),
+    return {now,firms:own,news:market.news(),orders:open,alerts:orders.alerts(who),notes:orders.notes(who),
       share:{id:k.id,name:firms[0].name,motto:firms[0].motto,cents:k.cents,qty:k.qty,due:k.due,dueCents:k.dueCents,at:k.at}, // what a page from before B2035 reads
       earn:money.limits(who,now), // B2028
       coins:list.map(coinView),hold:Object.fromEntries(mine.map(h=>[h.asset,h.qty])),own:ownCoin.get(who)?.sym||''}
@@ -71,8 +79,10 @@ export function investStore(money,{rand=systemRandom,now:opened=Date.now()}={}){
   // rest kept (B2030: the cents, and all of it when the cap is full). The holding becomes qty (a trade changes it).
   function settle(who,id,qty,now,to){
     const h=hold.get(who,id),total=owed(id,h,now),due=Math.floor(total)
+    book.known(who,id,h?.qty||0,now)
     const n=due>0?money.room(who,due,now,'dividend'):0,st=n>0?money.earn(who,n,now,'dividend',to):null // B2028: a part when the cap has room for a part
     const paid=st?n:0
+    if(paid)book.dividend(who,id,paid,now)
     if(h||qty)putShare.run(who,id,qty,now,Math.max(0,total-paid),market.acc(id,now),now)
     return {paid,state:st,held:due-paid,to}
   }
@@ -107,27 +117,34 @@ export function investStore(money,{rand=systemRandom,now:opened=Date.now()}={}){
     const k=placeOf(from),{f,error}=quote(id,n,cents,now)
     if(error)return {error}
     if(!k)return reload
-    const {cost,fee}=trade(cents,n)
+    const price=dealPrice(f,'buy',cents,n),{cost,fee}=trade(price,n)
     return deal(who,now,st=>{
-      const h=hold.get(who,id),have=h?.qty||0,due=Math.floor(owed(id,h,now)),to=home(st)
-      if(have+n>f.most)return {error:'Kuni '+f.most+' aktsiat inimese kohta'}
+      const h=hold.get(who,id),have=h?.qty||0,due=Math.floor(owed(id,h,now)),to=home(st),wait=orders.coming(who,id)
+      if(have+wait+n>f.most)return {error:'Kuni '+f.most+' aktsiat inimese kohta'+(wait?', ootel ostud kaasa arvatud':'')}
       const mine=has(st,k)
       if(mine<0||mine+(to===k&&due>0?money.room(who,due,now,'dividend'):0)<cost)return short(st,k,cost)
       const d=settle(who,id,have+n,now,to)
+      book.trade(who,id,'buy',n,price,cost,'market',now);market.nudge(id,n,now)
       return {state:sure(money.adjust(who,-cost,now,k)),text:'Ostsid '+n+' '+id+' · €'+cost+' '+out[k]+' (tasu '+exact(fee)+')'+said(d)}
     })
   }
   function sellShare(who,id,n,now,cents){
-    const {error}=quote(id,n,cents,now)
+    const {f,error}=quote(id,n,cents,now)
     if(error)return {error}
-    const {gain,fee}=trade(cents,n)
+    const price=dealPrice(f,'sell',cents,n),{gain,fee}=trade(price,n)
     return deal(who,now,st=>{
-      const have=qtyOf(who,id),to=home(st)
-      if(n>have)return {error:'Sul on '+have+' aktsiat'}
+      const have=qtyOf(who,id),to=home(st),wait=orders.reserved(who,id)
+      if(n>have-wait)return {error:'Sul on '+have+' aktsiat'+(wait?', neist '+wait+' ootel müügis':'')}
       const d=settle(who,id,have-n,now,to)
+      book.trade(who,id,'sell',n,price,gain,'market',now);market.nudge(id,-n,now)
       return {state:sure(money.adjust(who,gain,now,to)),text:'Müüsid '+n+' '+id+' · €'+gain+' '+into[to]+' (tasu '+exact(fee)+')'+said(d)}
     })
   }
+  const orders=orderStore(db,{tx,money,market,book,deal,refused,settle,placeOf,home,has,short,out,into,said,qtyOf})
+  // After the prices have moved: the orders and alerts whose price has come (invest-orders.mjs run).
+  const fill=now=>orders.run(now,firms.map(f=>f.id))
+  // The portfolio's page: the value's graph over a range (days, 0: all) and the latest trades.
+  const portfolio=(who,range,now)=>validRange(range)?{range,graph:book.graph(who,range,now),...book.trades(who)}:null
   function make(who,by,name,sym,now,from){
     const k=placeOf(from)
     if(!k)return reload
@@ -200,5 +217,5 @@ export function investStore(money,{rand=systemRandom,now:opened=Date.now()}={}){
     return moved
   }
   const coinList=()=>coins.all().map(coinView)
-  return {view,claim,buyShare,sellShare,make,buyCoin,sellCoin,pump,tick,coinList,market}
+  return {view,claim,buyShare,sellShare,make,buyCoin,sellCoin,pump,tick,coinList,market,orders,book,fill,portfolio}
 }

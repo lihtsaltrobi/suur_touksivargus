@@ -36,7 +36,7 @@ Then add an icon named `minu` to `icons` (24 px grid, one path, drawn as a line)
 | `limit(name,used,of,{plus,fmt,sub})` | a limit the server keeps, with how much of it is used; `plus` is what the choice at hand adds (B2028) |
 | `table(names,rows)` | short texts in columns, numbers at the right (B2035) |
 | `total` | the last line of a sum, before the button that moves the money |
-| `sheet(title,shut,…)`, `redraw(box,…)`, `keyed(e,key)` | a sheet over the bottom of the view; `redraw` puts it there, keeps what is under it out of reach, and keeps the focus on the element of the same key when a view is drawn again |
+| `sheet(title,shut,…)`, `redraw(box,…)`, `keyed(e,key)` | a sheet over the bottom of the view; `redraw` puts it there, keeps what is under it out of reach, keeps the focus on the element of the same key when a view is drawn again, and a sheet of the same title where it was scrolled to (B2037) |
 | `chip`, `bar`, `note`, `text`, `empty` | a state, a share, small print, body text, nothing here yet |
 
 An app with pages gives `addApp` two more functions: `page()`, the name of the page for the header (`phoneApp.refresh()` shows it at once), and `back()`, which goes one step back inside the app (shuts the sheet, then leaves the page) and returns true, or false when the phone should go home. Bank (`bankapp.js`) and Börs (`bourse.js`) use both.
@@ -45,7 +45,7 @@ An app with pages gives `addApp` two more functions: `page()`, the name of the p
 
 * Colours are tokens: `--bg`, `--s1` card, `--s2` control, `--tx`, `--dim`, `--app` accent, `--bad`, `--good`, `--warn`. Text is at least 4.5:1 on its surface.
 * Text sizes are `--xs` 12, `--sm` 13, `--md` 15, `--lg` 19 and `--xl` 30 px. Fields are 16 px, because iOS zooms into smaller ones. Space comes in steps of 4 px.
-* A control is at least 40 px high (`--tap` is 44).
+* A control is at least 40 px high (`--tap` is 44), and 44 with touch (B2037).
 * No emoji in headings, buttons or lists: use an icon. Toasts over the city keep theirs.
 * A brand or a paper may keep its own look inside the same layout: Tõuksi Tõde is printed on cream paper, the food apps have a band and an accent in their colour (`delivery-brands.js`).
 * Nothing blurs or animates over the city, and a closed phone does no work: an app draws only while `phoneApp.open&&phoneApp.app===` its name.

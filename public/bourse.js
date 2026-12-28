@@ -3,7 +3,9 @@
 // it. The server keeps everything; this only asks and draws.
 // B2028: pages (the market, a firm, the coins) and a sheet that slides up for every trade: how much, what pays (B2027), the
 // sum and where the money goes, before the button. The limits the server checks stand there with how much of them is used.
-import {coin,euro as coinEuro,trade,exact,affordable,quoteFor,coinsFor,buyCost,sellPay,dumpAt,newest,validName,validSym} from './invest-rules.js'
+// B2037: the portfolio (what one has, what came of it, orders that wait, the trades), orders at a price in the trade's sheet, a watch
+// list and alerts. The first view and the sheet as it opens stay for who only wants to buy: the rest is one step further.
+import {coin,euro as coinEuro,trade,exact,affordable,dealPrice,centsIn,tally,addUp,mostOrders,mostAlerts,quoteFor,coinsFor,buyCost,sellPay,dumpAt,newest,validName,validSym} from './invest-rules.js'
 import {firms,firmOf,sectors,sectorColor,grand,percent,quarter} from './firms.js'
 import {ago} from './news-rules.js'
 import {bankOf,euro} from './bank-rules.js'
@@ -14,9 +16,11 @@ import {onSetup,net,phoneApp} from './game.js'
 
 const lag=24, // hours of dividend that add up at most (server/market.mjs)
   count=n=>n.toLocaleString('et-EE'),whole=v=>{const n=+v;return Number.isSafeInteger(n)&&n>0?n:0}
-let box,view=null,page='market',range=1,picked='',live=()=>{} // page: 'market', 'coins' or a firm's id
+let box,view=null,page='market',range=1,picked='',live=()=>{} // page: 'market', 'book', 'trades', 'coins' or a firm's id
+let trail=[],span=30,book=null,past=null,fresh=[] // the pages before this one; the portfolio's range, page and older trades; notes to show
 const told=new Map() // id -> a firm's page from the server: the graphs, its news and results
-// The open sheet: {kind:'trade',asset,side,amount} (shares; euros of a coin bought, coins sold), {kind:'make',name,sym}, {kind:'pump',amount}.
+// The open sheet: {kind:'trade',asset,side,amount,when,price} (shares; euros of a coin bought, coins sold; when: 'now', or an order's kind
+// with its price as written), {kind:'order',n}, {kind:'alert',asset,price}, {kind:'make',name,sym}, {kind:'pump',amount}.
 let form=null
 const open=()=>phoneApp.open&&phoneApp.app==='bourse'
 const ask=o=>net.send({invest:o})
@@ -27,7 +31,11 @@ const from=()=>{const a=account();return a?picked||(a.balance>0?'bank':'cash'):'
 const money=()=>from()==='bank'?account().balance:purse.cash
 const goes=()=>account()?'pangakontole':'rahakotti'
 const short=need=>need>money()?(from()==='bank'?'Pangakontol on ':'Sularaha on ')+euro(money())+', vaja '+euro(need)+'.':''
-const show=(p,key)=>{page=p;form=null;box.scrollTop=0;draw();phoneApp.refresh();if(key)focus(key);if(firmOf(p))ask({firm:p})}
+const isBook=()=>page==='book'||page==='trades'
+const look=()=>ask(isBook()?{view:true,book:span}:{view:true})
+const act=o=>ask(isBook()?{...o,book:span}:o) // what changes something; the portfolio comes back with it
+const show=(p,key)=>{page=p;form=null;box.scrollTop=0;draw();phoneApp.refresh();if(key)focus(key);if(firmOf(p))ask({firm:p});else if(isBook())look()}
+const go=p=>{trail.push(page);past=null;show(p)}
 // To the element of that name, or in a sheet whose button is not ready yet to its first choice.
 const focus=key=>(box.querySelector('[data-key="'+key+'"]:enabled')||box.querySelector('.ph-sheet .ph-seg button'))?.focus({preventScroll:true})
 let opener=''
@@ -47,6 +55,14 @@ const change=p=>p.at(-1)/p[0]-1
 const tint=part=>part<0?'bad':'good'
 const rateText=f=>String(+(f.rate*100).toFixed(2)).replace('.',',')+'% tunnis'
 const quote=id=>view.firms.find(m=>m.id===id)
+const signed=c=>(c>0?'+':'')+exact(c),share=(part,of)=>of>0?percent(part/of):''
+const sums=()=>addUp(view.firms.filter(m=>m.book).map(m=>tally(m.book,m.cents)))
+const date=t=>new Date(t).toLocaleDateString('et-EE',{day:'numeric',month:'numeric'})
+const clock=t=>date(t)+' '+new Date(t).toLocaleTimeString('et-EE',{hour:'2-digit',minute:'2-digit'})
+const unsure=b=>b.old<b.qty?'osalt teadmata':'teadmata' // shares from before the trades were kept
+const orderName=o=>({buy:'Osta ',sell:'Müü ',stop:'Müü '})[o.kind]+count(o.qty)+' · '+brief(firmOf(o.asset))
+const orderWhen=o=>({buy:'kui hind langeb: ',sell:'kui hind tõuseb: ',stop:'kui hind langeb: '})[o.kind]+exact(o.cents)
+const orderRow=o=>keyed(row({lead:'clock',title:orderName(o),sub:orderWhen(o)+(o.held?' · hoiul '+euro(o.held):''),value:exact(quote(o.asset).cents),under:'nüüd',fn:()=>start({kind:'order',n:o.n},'o'+o.n)}),'o'+o.n)
 const thousands=k=>(k<0?'−':'')+count(Math.abs(k))
 const dayText=t=>new Date(t).toLocaleString('et-EE',{weekday:'short',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})
 const paper=(list,now,name)=>list.map(n=>el('div','ph-story',el('small','',(name?firmOf(n.id)?.name+' · ':'')+ago(n.at,now)),el('b','',n.title),n.line&&el('p','',n.line),chip(percent(n.move),tint(n.move))))
@@ -54,32 +70,77 @@ const brief=f=>f.name.replace(/ AS$/,'')
 const badge=f=>avatar(f.name,sectorColor[f.sector])
 
 function market(){
-  const now=net.now(),e=view.earn,mine=view.firms.filter(m=>m.qty>0),worth=mine.reduce((n,m)=>n+m.qty*m.cents,0),due=view.firms.reduce((n,m)=>n+m.dueCents,0)
-  const ready=view.firms.some(m=>m.due>0),take=keyed(button('Võta dividend välja',()=>ask({claim:true}),'','drop'),'claim');take.disabled=!ready
+  const now=net.now(),mine=view.firms.filter(m=>m.qty>0),all=sums(),watched=view.firms.filter(m=>!m.qty&&m.watch),due=view.firms.reduce((n,m)=>n+m.due,0)
+  const take=due>0&&keyed(button('Võta dividend välja · '+euro(due),()=>act({claim:true}),'','drop'),'claim')
   const line=m=>{
     const f=firmOf(m.id),up=change(m.day),r=row({lead:badge(f),title:brief(f),sub:m.qty?count(m.qty)+' aktsiat · '+euro(Math.round(m.qty*m.cents/100)):sectors[f.sector],
-      value:el('span','ph-quote',curve(m.day,'ph-spark '+tint(up),28),el('span','',el('b','',exact(m.cents)),el('small','ph-'+tint(up),percent(up)))),fn:()=>show(m.id)})
+      value:el('span','ph-quote',curve(m.day,'ph-spark '+tint(up),28),el('span','',el('b','',exact(m.cents)),el('small','ph-'+tint(up),percent(up)))),fn:()=>go(m.id)})
     return keyed(r,'f'+m.id)
   }
-  return [card(figure('Sinu aktsiad',euro(Math.round(worth/100)),null,chip(mine.length+' / '+firms.length+' firmat')),
-      facts(['Dividend kogunenud',exact(due)],['Raha läheb',goes()]),take,
-      e&&limit('Teenimise piir tunnis',Math.min(e.of,e.of-e.left),e.of,{fmt:euro,sub:'Ühine kogu mängus teenitud rahale, korraga kuni '+euro(e.each).replace(/\s/g,'\u00a0')+'. Mis üle läheb, jääb ootele.'})),
+  return [fresh.length&&card(heading('Teated'),...fresh.map(n=>el('div','ph-story',el('small','',ago(n.at,now)),el('b','',n.text)))),
+    card(figure('Sinu aktsiad',euro(Math.round(all.value/100)),null,all.value>0&&chip(share(all.open,all.cost),tint(all.open))),take,
+      keyed(button(view.orders.length?'Portfell · '+view.orders.length+' ootel':'Portfell',()=>go('book')),'book')),
     mine.length&&heading('Sinu firmad','24 h'),mine.length&&list(...mine.map(line)),
-    heading(mine.length?'Teised firmad':'Firmad','24 h'),list(...view.firms.filter(m=>!m.qty).map(line)),
+    watched.length&&heading('Jälgid','24 h'),watched.length&&list(...watched.map(line)),
+    heading(mine.length||watched.length?'Teised firmad':'Firmad','24 h'),list(...view.firms.filter(m=>!m.qty&&!m.watch).map(line)),
     view.news.length&&heading('Börsiuudised'),view.news.length&&card(...paper(view.news,now,true)),
-    list(keyed(row({lead:'coin',title:'Krüptomündid',sub:'Mängijate tehtud mündid',value:count(view.coins.length),fn:()=>show('coins')}),'coins'))].filter(Boolean)
+    list(keyed(row({lead:'coin',title:'Krüptomündid',sub:'Mängijate tehtud mündid',value:count(view.coins.length),fn:()=>go('coins')}),'coins'))].filter(Boolean)
+}
+const ranges=[[1,'Päev'],[7,'Nädal'],[30,'Kuu'],[0,'Kõik']].map(([id,text])=>({id,text}))
+const ends=p=>el('div','ph-ends',el('span','','madalaim '+exact(Math.min(...p))),el('span','','kõrgeim '+exact(Math.max(...p))))
+function portfolio(){
+  const e=view.earn,all=sums(),mine=view.firms.filter(m=>m.qty>0),graph=book?.range===span?book.graph:null,due=view.firms.reduce((n,m)=>n+m.dueCents,0)
+  const take=keyed(button('Võta dividend välja',()=>act({claim:true}),'','drop'),'claim');take.disabled=!view.firms.some(m=>m.due>0)
+  const holding=m=>{
+    const t=tally(m.book,m.cents),b=m.book
+    return keyed(row({lead:badge(firmOf(m.id)),title:brief(firmOf(m.id)),sub:count(m.qty)+' tk · '+(b.old?'ostuhind '+unsure(b):'keskmiselt '+exact(Math.round(b.cost/b.qty))),
+      value:euro(Math.round(t.value/100)),under:el('span','ph-'+tint(t.open),signed(t.open)+' · '+share(t.open,t.cost)),fn:()=>go(m.id)}),'f'+m.id)
+  }
+  const coins=view.coins.filter(c=>view.hold[c.sym]>0)
+  return [card(figure('Aktsiate väärtus',euro(Math.round(all.value/100)),null,all.value>0&&chip(share(all.open,all.cost),tint(all.open))),
+      graph?curve(graph.values,'ph-line',56):note(book?.range===span?'Graafik algab esimesest ostust.':'Laen graafikut…'),graph&&ends(graph.values),
+      segmented(ranges,span,v=>{span=v;draw();look()},{label:'Graafiku aeg'}),graph&&note('Alates '+clock(graph.from)+'. Ostud tõstavad ja müügid langetavad väärtust.')),
+    card(heading('Kasum','tasud on sees'),facts(['Praegustelt aktsiatelt',signed(all.open)],['Müüdud aktsiatelt',signed(all.sold)],['Saadud dividendid',signed(all.divi)]),total('Kokku',signed(all.total)),
+      mine.some(m=>m.book.old)&&note('Osa aktsiaid osteti enne, kui börs tehinguid üles kirjutas. Nende ostuhind on teadmata ja kasum on arvestatud arvele võtmise päeva hinnast.')),
+    heading('Osalused',mine.length+' / '+firms.length+' firmat'),mine.length?list(...mine.map(holding)):card(note('Sul pole veel aktsiaid.')),
+    heading('Ootel korraldused',view.orders.length+' / '+mostOrders),view.orders.length?list(...view.orders.map(orderRow)):card(note('Oma hinnaga korralduse saad teha firma lehel ostes või müües.')),
+    card(heading('Dividend'),facts(['Kogunenud',exact(due)],['Raha läheb',goes()]),take,
+      e&&limit('Teenimise piir tunnis',Math.min(e.of,e.of-e.left),e.of,{fmt:euro,sub:'Ühine kogu mängus teenitud rahale, korraga kuni '+euro(e.each).replace(/\s/g,'\u00a0')+'. Mis üle läheb, jääb ootele.'})),
+    coins.length&&heading('Mündid','kasumis ei ole'),coins.length&&list(...coins.map(c=>keyed(row({lead:avatar(c.name),title:c.name,sub:count(view.hold[c.sym])+' '+c.sym,value:euro(sellPay(c.supply,view.hold[c.sym],c.pool)),under:'müües praegu',fn:()=>go('coins')}),'c'+c.sym))),
+    list(keyed(row({lead:'jobs',title:'Tehingud',sub:'Ostud, müügid ja dividendid',value:'',fn:()=>go('trades')}),'trades'))].filter(Boolean)
+}
+const sides={buy:['Ost','in'],sell:['Müük','out'],dividend:['Dividend','drop'],start:['Arvele võetud','clock'],gone:['Müük, hind teadmata','out']},hows={limit:' · oma hinnaga',stop:' · hinna langemisel'}
+function tradesPage(){
+  if(!book)return [empty('jobs','Laen tehinguid…')]
+  const all=[...book.list,...past?.list||[]],more=past?past.more:book.more
+  if(!all.length)return [empty('jobs','Tehinguid veel pole','Siia tulevad ostud, müügid ja dividendid.')]
+  const last=all.at(-1).n,older=keyed(button('Näita vanemaid',()=>ask({trades:last})),'older')
+  return [list(...all.map(t=>{
+    const [what,sign]=sides[t.side],fee=t.side==='buy'||t.side==='sell'?trade(t.cents,t.qty).fee:0
+    return row({lead:sign,title:what+' · '+brief(firmOf(t.asset)),sub:clock(t.at)+(t.qty&&t.cents?' · '+count(t.qty)+' × '+exact(t.cents):t.qty?' · '+count(t.qty)+' tk':'')+(hows[t.how]||'')+(fee?' · tasu '+exact(fee):''),
+      value:t.side==='start'?exact(-t.sum):t.side==='gone'?'':signed(t.sum),under:t.side==='start'?'ostuhind teadmata':null})
+  })),more&&older,note('Alles on viimased 1000 tehingut. Kasumi arvestuses on kõik.')].filter(Boolean)
 }
 function firm(id){
-  const f=firmOf(id),m=quote(id),now=net.now(),t=told.get(id),p=t?[...t.graph[range].slice(0,-1),m.cents]:m.day,up=change(p),low=Math.min(...p),high=Math.max(...p)
+  const f=firmOf(id),m=quote(id),now=net.now(),t=told.get(id),p=t?[...t.graph[range].slice(0,-1),m.cents]:m.day,up=change(p)
   const since=m.qty>0?Math.min(lag,Math.max(0,now-m.at)/3600e3):0
-  const sell=keyed(button('Müü',()=>start({kind:'trade',asset:id,side:'sell',amount:Math.min(10,m.qty)},'sell')),'sell');sell.disabled=!m.qty
-  return [card(row({lead:badge(f),title:f.name,sub:f.motto,value:chip(id)}),figure('Aktsia hind',exact(m.cents),null,chip(percent(up)+' · '+(t&&range>1?range+' p':'24 h'),tint(up))),curve(p,'ph-line',56),
-      el('div','ph-ends',el('span','','madalaim '+exact(low)),el('span','','kõrgeim '+exact(high))),
-      segmented([[1,'24 h'],[7,'7 päeva'],[30,'30 päeva']].map(([id,text])=>({id,text})),range,v=>{range=v;draw()},{label:'Graafiku aeg'}),
-      actions(keyed(button('Osta',()=>start({kind:'trade',asset:id,side:'buy',amount:10},'buy'),'go'),'buy'),sell)),
-    card(figure('Sinu osalus',euro(Math.round(m.qty*m.cents/100)),null,chip(count(m.qty)+' aktsiat')),limit('Aktsiaid inimese kohta',m.qty,f.most,{sub:'Juurde saad osta veel '+count(f.most-m.qty)+'.'}),
+  const sell=keyed(button('Müü',()=>start({kind:'trade',asset:id,side:'sell',amount:Math.min(10,m.qty-m.held),when:'now',price:''},'sell')),'sell');sell.disabled=m.qty<=m.held
+  const b=m.book,all=b&&tally(b,m.cents),waits=view.orders.filter(o=>o.asset===id),alerts=view.alerts.filter(a=>a.asset===id)
+  const watch=keyed(button(m.watch?'Ära jälgi':'Jälgi',()=>ask({watch:{asset:id,on:!m.watch}}),'','star'),'watch')
+  return [card(row({lead:badge(f),title:f.name,sub:f.motto,value:chip(id)}),figure('Aktsia hind',exact(m.cents),null,chip(percent(up)+' · '+(t&&{7:'nädal',30:'kuu',0:'kõik'}[range]||'24 h'),tint(up))),curve(p,'ph-line',56),
+      ends(p),
+      segmented(ranges,range,v=>{range=v;draw()},{label:'Graafiku aeg'}),
+      actions(keyed(button('Osta',()=>start({kind:'trade',asset:id,side:'buy',amount:10,when:'now',price:''},'buy'),'go'),'buy'),sell)),
+    waits.length&&heading('Ootel korraldused'),waits.length&&list(...waits.map(orderRow)),
+    card(figure('Sinu osalus',euro(Math.round(m.qty*m.cents/100)),null,chip(count(m.qty)+' aktsiat')),
+      b&&(b.qty>0||b.got>0||b.divi>0)&&facts(b.qty>0&&!b.old&&['Keskmine ostuhind',exact(Math.round(b.cost/b.qty))],b.old>0&&['Ostuhind',unsure(b)],b.qty>0&&['Kasum',signed(all.open)+' · '+share(all.open,all.cost)],
+        b.got>0&&['Müüdud aktsiatelt',signed(all.sold)],b.divi>0&&['Saadud dividendid',signed(b.divi)]),
+      b?.old>0&&note(count(b.old)+' aktsiat osteti enne, kui börs tehinguid üles kirjutas. Nende kasum on arvestatud '+date(b.oldAt)+' hinnast '+exact(b.oldCents)+'.'+(b.qty>b.old?' Kõik aktsiad koos on arvel keskmiselt '+exact(Math.round(b.cost/b.qty))+'.':'')),
+      limit('Aktsiaid inimese kohta',m.qty+m.coming,f.most,{sub:'Juurde saad osta veel '+count(f.most-m.qty-m.coming)+'.'+(m.coming?' Ootel ostud on sees.':'')}),
       f.rate>0?facts(['Dividend',rateText(f)],['Kogunenud',exact(m.dueCents)]):facts(['Dividend','ei maksa']),
       f.rate>0&&limit('Dividend koguneb kuni '+lag+' h',Math.floor(since),lag,{fmt:h=>h+' h',sub:'Väljavõtmine ja iga tehing alustavad uuesti. Makstakse täiseurod, sendid jäävad alles.'})),
+    card(heading('Jälgimine'),actions(watch,keyed(button('Hinnateade',()=>start({kind:'alert',asset:id,price:''},'alert'),'','alerts'),'alert')),
+      ...alerts.map(a=>inline(el('span','ph-main',(a.way==='up'?'Teade, kui tõuseb: ':'Teade, kui langeb: ')+exact(a.cents)),keyed(button('Eemalda',()=>ask({unalert:a.n}),'bad'),'a'+a.n)))),
     card(heading('Firmast'),note(f.about),facts(['Valdkond',sectors[f.sector]],['Hind liigub',{rahulik:'rahulikult',keskmine:'keskmiselt',heitlik:'heitlikult'}[f.temper]])),
     card(heading('Tulemused','iga '+quarter/86400e3+' päeva järel'),facts(['Järgmised',dayText(m.next)],t&&['Oodatakse',(t.expect<0?'kahjumit ':'kasumit ')+grand(Math.abs(t.expect))]),
       t?.results.length&&table(['Kvartal','Käive','Kasum','Oodati'],t.results.map(r=>[new Date(r.at).toLocaleDateString('et-EE',{day:'numeric',month:'numeric'}),thousands(r.revenue),thousands(r.profit),thousands(r.expect)])),t?.results.length&&note('Tuhandetes eurodes.')),
@@ -116,30 +177,45 @@ function amountField(f,name,unit){
   return {box:i.box,set:n=>{f.amount=Math.max(0,n);i.input.value=f.amount;live()},add:k=>()=>whole(f.amount)+k}
 }
 function tradeSheet(f){
-  const firm=firmOf(f.asset),isShare=!!firm,most=firm?.most,c=()=>view.coins.find(c=>c.sym===f.asset),have=isShare?quote(f.asset).qty:view.hold[f.asset]||0
+  const firm=firmOf(f.asset),isShare=!!firm,most=firm?.most,c=()=>view.coins.find(c=>c.sym===f.asset),mine=isShare&&quote(f.asset),have=isShare?mine.qty-mine.held:view.hold[f.asset]||0
+  const waits=isShare&&f.when!=='now',owned=isShare?mine.qty+mine.coming:0 // B2037: an order at a price; what counts towards the limit
   if(!isShare&&!c()||f.side==='sell'&&!have)return null
   const buying=f.side==='buy',out=el('div','app-part');let price=0
   const a=amountField(f,isShare?'Mitu aktsiat':buying?'Mitme euro eest':'Mitu münti',!isShare&&buying)
-  const max=()=>!buying?have:isShare?affordable(price,money(),have,most):money()
+  const max=()=>!buying?have:isShare?waits?ordered():affordable(firm,price,money(),most-owned):money()
+  const ordered=()=>{const c=centsIn(f.price);let n=Math.max(0,Math.min(most-owned,c?Math.floor(money()*100/c):0));while(n>0&&trade(c,n).cost>money())n--;return n}
   const go=keyed(button('',()=>{
     const n=whole(f.amount),o={asset:f.asset}
     if(buying)o.from=from()
-    if(isShare){o.n=n;o.cents=price}else o[buying?'euros':'n']=n
-    ask({[f.side]:o});shut()
+    if(waits){o.n=n;o.kind=f.when;o.cents=centsIn(f.price);act({order:o});shut();return}
+    if(isShare){o.n=n;o.cents=price;o.price=dealPrice(firm,f.side,price,n)}else o[buying?'euros':'n']=n
+    act({[f.side]:o});shut()
   },'go'),'main'),maxStep=['',max]
   const part=isShare||buying?[['+1',a.add(1)],['+10',a.add(10)],['+100',a.add(100)],maxStep]:[['Veerand',()=>Math.floor(have/4)],['Pool',()=>Math.floor(have/2)],['Kõik',()=>have]]
   const st=steps(a.set,...part)
   live=()=>{
     if(isShare)price=quote(f.asset).cents
     const n=whole(f.amount),parts=[];let stop='',text=''
-    if(isShare){
-      const t=trade(price,n)
-      parts.push(buying?limit('Aktsiaid inimese kohta',have,most,{plus:n,sub:'Juurde saad osta veel '+count(most-have)+'.'}):limit('Müüd oma aktsiatest',n,have),
-        facts([count(n)+' × '+exact(price),exact(t.value)],['Tasu (0,5%, vähemalt €1)',exact(t.fee)],[buying?'Kokku':'Jääb',exact(Math.max(0,t.value+(buying?t.fee:-t.fee)))]),
+    const cap=()=>buying?limit('Aktsiaid inimese kohta',owned,most,{plus:n,sub:'Juurde saad osta veel '+count(most-owned)+'.'+(mine.coming?' Ootel ostud on sees.':'')}):limit('Müüd oma vabadest aktsiatest',n,have)
+    const many=()=>!n?'Mitu aktsiat?':buying?owned+n>most?'Kuni '+count(most)+' aktsiat inimese kohta.':'':n>have?'Vabu aktsiaid on '+count(have)+'.':''
+    if(waits){
+      const at=centsIn(f.price),t=trade(at,n),now=dealPrice(firm,f.side,price,n||1),there=at&&(buying?now<=at:f.when==='sell'?now>=at:price<=at)
+      parts.push(facts([buying?'Ostuhind praegu':'Müügihind praegu',exact(now)]),cap())
+      if(at&&n)parts.push(facts([count(n)+' × '+exact(at),exact(t.value)],['Tasu (0,5%, vähemalt €1)',exact(t.fee)]),
+        buying?total(from()==='bank'?'Pannakse kõrvale kontolt':'Pannakse kõrvale sularahast',euro(t.cost)):total(f.when==='stop'?'Selle hinnaga tuleks':'Tuleb vähemalt',euro(t.gain)))
+      stop=many()||(!at?'Kirjuta hind, näiteks 11,50.':view.orders.length>=mostOrders?'Korraga kuni '+mostOrders+' ootel korraldust.':buying?short(t.cost):f.when==='stop'&&there?'Hind on juba '+exact(at)+' või alla selle.':'')
+      if(!stop)parts.push(note(f.when==='stop'?'Müüme kõik korraga, kui hind on '+exact(at)+' või madalam. See hind ei ole garanteeritud: kiire languse korral saad vähem. Mängijate endi tehingud korraldust ei käivita.':
+        (there?'Hind juba sobib: '+(buying?'ostame':'müüme')+' kohe. ':(buying?'Ostame':'Müüme')+' kõik korraga, kui see hind on käes. ')+(buying?'Kallimalt ei osta. Kui saab odavamalt, tuleb vahe tagasi.':'Odavamalt ei müü.')),
+        note('Töötab ka siis, kui sa ei mängi. '+(buying?'Raha':'Aktsiad')+' on seni kõrval. Tühistada saad igal ajal.'))
+      text=(buying?'Telli ost · ':'Telli müük · ')+count(n)+(at&&n?' · '+euro(buying?t.cost:t.gain):'')
+    }else if(isShare){
+      const p=dealPrice(firm,f.side,price,n),t=trade(p,n)
+      parts.push(cap(),
+        facts([count(n)+' × '+exact(p),exact(t.value)],['Tasu (0,5%, vähemalt €1)',exact(t.fee)],[buying?'Kokku':'Jääb',exact(Math.max(0,t.value+(buying?t.fee:-t.fee)))]),
         total(buying?from()==='bank'?'Läheb pangakontolt':'Läheb sularahast':'Tuleb '+goes(),euro(buying?t.cost:t.gain)))
-      stop=!n?'Mitu aktsiat?':buying?have+n>most?'Kuni '+count(most)+' aktsiat inimese kohta.':short(t.cost):n>have?'Sul on '+count(have)+' aktsiat.':''
+      stop=many()||(buying?short(t.cost):'')
       text=(buying?'Osta ':'Müü ')+count(n)+' · '+euro(buying?t.cost:t.gain)
-      if(!stop)parts.push(note('Raha liigub täiseurodes. Hind uueneb ise. Vana hind kehtib '+quoteFor/1000+' s, järsu muutuse järel mitte.'))
+      if(!stop)parts.push(note((buying?'Ostuhind on lehe hinnast ('+exact(price)+') veidi kõrgem':'Müügihind on lehe hinnast ('+exact(price)+') veidi madalam')+'. Suur tehing liigutab hinda. Raha liigub täiseurodes. Näidatud hind kehtib kuni '+quoteFor/1000+' s, järsu muutuse järel mitte.'))
     }else{
       const q=c(),k=buying?coinsFor(q.supply,n):n,sum=buying?k?buyCost(q.supply,k):0:sellPay(q.supply,Math.min(n,have),q.pool),dump=!buying&&f.asset===view.own&&n>=dumpAt
       parts.push(buying?facts(['Saad',count(k)+' '+q.sym],['Kogumis enne ostu',euro(q.pool)]):limit('Müüd oma müntidest',n,have),
@@ -154,9 +230,36 @@ function tradeSheet(f){
     if(isShare||buying)label(st.lastChild,'Kuni '+(isShare?count(max()):euro(max())))
     out.replaceChildren(...parts.filter(Boolean))
   }
+  const when=isShare&&segmented(buying?[{id:'now',text:'Kohe'},{id:'buy',text:'Kui hind langeb'}]:[{id:'now',text:'Kohe'},{id:'sell',text:'Kui tõuseb'},{id:'stop',text:'Kui langeb'}],f.when,v=>{f.when=v;f.price=v==='now'?'':written(Math.round(quote(f.asset).cents*(v==='sell'?1.05:.95)));draw()},{label:'Millal'})
+  const at=waits?priceField(f,buying?'Ostan, kui aktsia maksab kuni':f.when==='sell'?'Müün, kui aktsia eest saab vähemalt':'Müün, kui hind langeb kuni',()=>quote(f.asset).cents):[]
   live()
-  const q=c(),ways=[{id:'buy',text:'Ostan'},{id:'sell',text:'Müün'}].filter(o=>o.id==='buy'?!q?.dumped:have>0),sides=segmented(ways,f.side,v=>{f.side=v;f.amount=isShare?Math.min(10,v==='sell'?have:10):v==='sell'?have:20;draw()},{label:'Ost või müük'})
-  return sheet((ways.length<2?buying?'Osta · ':'Müü · ':'')+(isShare?brief(firm):q.name+' · '+q.sym),shut,...ways.length>1?[sides]:[],a.box,st,...buying?payer():receiver(),out,go)
+  const q=c(),ways=[{id:'buy',text:'Ostan'},{id:'sell',text:'Müün'}].filter(o=>o.id==='buy'?!q?.dumped:have>0),sides=segmented(ways,f.side,v=>{f.side=v;f.when='now';f.price='';f.amount=isShare?Math.min(10,v==='sell'?have:10):v==='sell'?have:20;draw()},{label:'Ost või müük'})
+  return sheet((ways.length<2?buying?'Osta · ':'Müü · ':'')+(isShare?brief(firm):q.name+' · '+q.sym),shut,...ways.length>1?[sides]:[],...when?[when]:[],waits?field('Mitu aktsiat',a.box):a.box,st,...at,...buying?payer():receiver(),out,go)
+}
+// A price in euros and cents with steps, for a finger and a gamepad.
+const written=c=>(c/100).toFixed(2).replace('.',',')
+function priceField(f,name,now){
+  const {box:unit,input:i}=euros(name,f.price,{type:'text',inputMode:'decimal',maxLength:9,placeholder:'11,50'});keyed(i,'price')
+  const by=k=>()=>{f.price=written(Math.max(1,Math.round((centsIn(f.price)||now())*k)));i.value=f.price;live()}
+  i.oninput=()=>{f.price=i.value;live()}
+  return [field(name,unit),el('div','ph-steps',...[['−5%',.95],['−1%',.99],['+1%',1.01],['+5%',1.05]].map(([t,k],j)=>keyed(button(t,by(k),'sm'),'price'+j)))]
+}
+function orderSheet(f){
+  const o=view.orders.find(o=>o.n===f.n);if(!o)return null
+  const m=quote(o.asset),buying=o.kind==='buy',back=buying?euro(o.held)+(o.place==='bank'?' pangakontole':' rahakotti'):count(o.qty)+' aktsiat'
+  return sheet('Ootel korraldus',shut,facts(['Firma',brief(firmOf(o.asset))],[buying?'Ostad':'Müüd',count(o.qty)+' aktsiat'],['Millal',orderWhen(o)],['Hind praegu',exact(m.cents)],['Tehtud',clock(o.at)],[buying?'Raha kõrval':'Aktsiad kõrval',buying?euro(o.held):count(o.qty)]),
+    note(o.kind==='stop'?'Kiire languse korral võib müük tulla sellest hinnast odavamalt.':buying?'Kallimalt ei osta.':'Odavamalt ei müü.'),total('Tühistades saad tagasi',back),
+    keyed(button('Tühista korraldus',()=>{act({cancel:o.n});shut()},'bad'),'main'))
+}
+function alertSheet(f){
+  const m=quote(f.asset),out=el('div','app-part'),go=keyed(button('Lisa teade',()=>{ask({alert:{asset:f.asset,cents:centsIn(f.price)}});shut()},'go'),'main')
+  if(!f.price)f.price=written(m.cents)
+  live=()=>{
+    const c=centsIn(f.price),now=quote(f.asset).cents,stop=!c?'Kirjuta hind, näiteks 11,50.':c===now?'Vali praegusest erinev hind.':view.alerts.length>=mostAlerts?'Korraga kuni '+mostAlerts+' hinnateadet.':''
+    out.replaceChildren(facts(['Hind praegu',exact(now)]),note(stop||'Telefon annab ühe korra teada, kui hind '+(c>now?'tõuseb':'langeb')+' hinnani '+exact(c)+'. Kui sa ei mängi, ootab teade sind.',stop?'bad':''));go.disabled=!!stop
+  }
+  live()
+  return sheet('Hinnateade · '+brief(firmOf(f.asset)),shut,...priceField(f,'Anna teada, kui hind on',()=>quote(f.asset).cents),out,go)
 }
 function makeSheet(f){
   const name=keyed(input({placeholder:'nt Tõuksimünt',maxLength:20,value:f.name}),'name'),sym=keyed(input({placeholder:'TÕUK',maxLength:5,value:f.sym}),'sym'),out=el('div','app-part')
@@ -183,12 +286,29 @@ function draw(){
   if(!box||!open())return
   if(!view){redraw(box,empty('bourse','Laen börsi…'));return}
   live=()=>{}
-  const up=form&&{trade:tradeSheet,make:makeSheet,pump:pumpSheet}[form.kind](form)
-  if(!up)form=null
-  redraw(box,...page==='coins'?coins():firmOf(page)?firm(page):market(),...up||[])
+  const top=form&&{trade:tradeSheet,order:orderSheet,alert:alertSheet,make:makeSheet,pump:pumpSheet}[form.kind](form)
+  if(!top)form=null
+  redraw(box,...page==='coins'?coins():page==='book'?portfolio():page==='trades'?tradesPage():firmOf(page)?firm(page):market(),...top||[])
+}
+// What was filled or rung: a word over the city now, a mark on the app until it is opened, and there a card with all of it.
+let heard=0
+const later=text=>{const l=document.getElementById('loading');if(l&&!l.hidden)setTimeout(later,1000,text);else toast(text)} // not under the loading screen
+function news(notes){
+  const more=notes.filter(n=>n.n>heard).reverse()
+  if(more.length){
+    heard=more.at(-1).n
+    later(more.length>1?'📈 Börs: '+more.length+' uut teadet':'📈 '+more[0].text)
+    fresh=[...more.slice().reverse(),...fresh].slice(0,20)
+  }
+  if(open()&&fresh.length)ask({seen:heard})
+  phoneApp.mark('bourse',open()?0:fresh.length)
 }
 function got(m){
   if(m.view)view=m.view
+  if(m.book){if(m.book.range===span)book=m.book;if(past&&book?.list.at(-1)?.n!==past.from)past=null}
+  if(m.trades&&book)past={from:book.list.at(-1)?.n,list:[...past?.list||[],...m.trades.list],more:m.trades.more}
+  if(m.notes||m.view)news(m.notes||m.view.notes)
+  if(m.notes&&!m.view){if(open()&&!form)look();return}
   if(m.firm?.graph){told.set(m.firm.id,m.firm);const q=view&&quote(m.firm.id);if(q)q.cents=m.firm.graph[1].at(-1)}
   if(m.prices&&view)for(const f of view.firms)if(m.prices[f.id])f.cents=f.day[f.day.length-1]=m.prices[f.id]
   if(m.coins&&view)view={...view,coins:[...m.coins,...view.coins.filter(c=>view.hold[c.sym]&&!m.coins.some(n=>n.sym===c.sym))]}
@@ -197,13 +317,14 @@ function got(m){
   if(m.dump&&!m.view)toast('💣 '+m.dump.by+' dumpis oma mündi '+m.dump.name+' ('+m.dump.sym+') ja võttis '+euro(m.dump.pay)+'!')
   if(form&&box.querySelector('input:focus'))live();else draw()
 }
+let up=false // the app is the one on the screen
 onSetup(()=>{
   ({box}=mount('bourse','Börs'))
-  phoneApp.addApp('bourse',{title:'Börs',page:()=>page==='coins'?'Krüptomündid':firmOf(page)?brief(firmOf(page)):'',el:box,show:on=>{if(on){draw();ask({view:true})}else{page='market';form=null}},
-    back(){if(form){shut();return true}if(page==='market')return false;const was=page;show('market',was==='coins'?was:'f'+was);box.querySelector('[data-key="'+(was==='coins'?was:'f'+was)+'"]')?.scrollIntoView({block:'center'});return true}})
+  phoneApp.addApp('bourse',{title:'Börs',page:()=>page==='coins'?'Krüptomündid':page==='book'?'Portfell':page==='trades'?'Tehingud':firmOf(page)?brief(firmOf(page)):'',el:box,show:on=>{if(on){draw();phoneApp.mark('bourse',0);look()}else if(up){page='market';trail=[];form=null;fresh=[]}up=on},
+    back(){if(form){shut();return true}if(page==='market')return false;const was=page,key=firmOf(was)?'f'+was:was;show(trail.pop()||'market',key);box.querySelector('[data-key="'+key+'"]')?.scrollIntoView({block:'center'});return true}})
   net.onInvest=got
   setInterval(()=>{if(open()&&view&&form)ask({prices:true})},8000) // the sheet's price stays the server's
   // The market, the dividends, the limits and the coins; on a firm's page in turn with its graph and news.
   let turn=0
-  setInterval(()=>{if(open()&&!form)ask(firmOf(page)&&turn++%2?{firm:page}:{view:true})},15000)
+  setInterval(()=>{if(open()&&!form){if(firmOf(page)&&turn++%2)ask({firm:page});else look()}},15000)
 })

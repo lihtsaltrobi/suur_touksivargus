@@ -134,8 +134,10 @@ export const keyed=(e,k)=>{e.dataset.key=k;return e}
 const stops=box=>[...box.querySelectorAll('button,input,select,textarea')].filter(e=>!e.disabled&&!e.closest('[inert]'))
 export function redraw(box,...kids){
   const a=document.activeElement,had=box.contains(a),key=a?.dataset?.key,at=had?stops(box).indexOf(a):-1,caret=had&&a.matches('input')?a.selectionStart:null
+  const was=box.querySelector(':scope>.ph-sheet'),at0=was?.scrollTop // B2037: the same sheet drawn again stays where it was read
   box.replaceChildren(...kids.filter(Boolean))
   const top=box.querySelector(':scope>.ph-sheet')
+  if(at0&&top?.getAttribute('aria-label')===was.getAttribute('aria-label'))top.scrollTop=at0
   for(const e of box.children)e.inert=!!top&&e!==top&&!e.matches('.ph-veil')
   if(!had)return
   const next=key&&stops(box).find(e=>e.dataset.key===key)||stops(box)[Math.min(at,stops(box).length-1)]
