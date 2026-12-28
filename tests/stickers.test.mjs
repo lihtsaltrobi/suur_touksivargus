@@ -136,3 +136,11 @@ test('nothing fits where the back is not flat or not the right surface',()=>{
   const covered=rearView(new Float32Array([...pane(-.8,.8,.4,.7,2),...pane(-.8,.8,.4,.7,2.1)]),moving)
   assert.equal(spotOn(covered,.4,.1,'bumper','left'),null)
 })
+test('B1982: the places are the same when looked for in steps, and no step looks through much of a body',async()=>{
+  const pane=(x0,x1,y0,y1,z)=>[x0,y0,z,x1,y0,z,x1,y1,z,x0,y0,z,x1,y1,z,x0,y1,z]
+  const {viewing,spotting}=await import('../public/stickers-rules.js'),pos=new Float32Array([...pane(-.8,0,.4,.7,2),...pane(0,.8,.4,.7,2)]),long=new Float32Array(Array.from({length:40},()=>[...pos]).flat()),kinds=new Int8Array(160).fill(4)
+  const steps=job=>{let n=0;for(;;){const {done,value}=job.next();if(done)return [value,n];n++}}
+  const [view,n]=steps(viewing(long,kinds));assert.deepEqual(view,rearView(long,kinds));assert.equal(n,5)
+  const [spot,m]=steps(spotting(view,.4,.1,'bumper','left'));assert.deepEqual(spot,spotOn(view,.4,.1,'bumper','left'));assert.ok(spot&&m>=1)
+  assert.ok(steps(spotting(view,3,3,'bumper','left'))[1]>10,'one row at a time')
+})

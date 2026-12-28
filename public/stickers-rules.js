@@ -3,6 +3,7 @@
 // check them: the stickers and their cells in one small atlas, which car has which (from its stable id, so every
 // client sees the same car the same way) and where on the car's back each fits (from the baked model itself).
 import {PLAIN,GLASS,PAINT} from './car-shine-rules.js'
+import {finish} from './build-steps.js'
 
 // Sizes: [columns, rows] of 64 px atlas units and [width, height] on the car in metres, a little over life size so
 // that they read from a few metres behind.
@@ -126,12 +127,15 @@ export function kindsOf(color,pieces=[]){
 }
 // The back of a model as seen from far behind it (the model faces -z): on a grid of step metres across x and y, the
 // rearmost surface there, its kind and its normal turned to the viewer. pos: the xyz of each triangle's corners.
-export function rearView(pos,kinds,step=.025){
+// B1982: both searches in steps (…ing), a yield after each, for stickers.js: of a body first seen they took 11 ms of one picture.
+export const rearView=(...of)=>finish(viewing(...of)),spotOn=(...of)=>finish(spotting(...of))
+export function* viewing(pos,kinds,step=.025){
   let x0=Infinity,x1=-Infinity,y0=Infinity,y1=-Infinity
   for(let i=0;i<pos.length;i+=3){x0=Math.min(x0,pos[i]);x1=Math.max(x1,pos[i]);y0=Math.min(y0,pos[i+1]);y1=Math.max(y1,pos[i+1])}
   const nx=Math.ceil((x1-x0)/step)+1,ny=Math.ceil((y1-y0)/step)+1
   const z=new Float32Array(nx*ny).fill(-Infinity),kind=new Int8Array(nx*ny).fill(-9),nrm=new Float32Array(nx*ny*3)
   for(let t=0;t<kinds.length;t++){
+    if(t%32===31)yield
     const o=t*9,ax=pos[o],ay=pos[o+1],az=pos[o+2],bx=pos[o+3],by=pos[o+4],bz=pos[o+5],cx=pos[o+6],cy=pos[o+7],cz=pos[o+8]
     const ux=bx-ax,uy=by-ay,uz=bz-az,vx=cx-ax,vy=cy-ay,vz=cz-az
     let n0=uy*vz-uz*vy,n1=uz*vx-ux*vz,n2=ux*vy-uy*vx
@@ -160,7 +164,7 @@ const surface={
   glass:(k,nz,y,nx)=>k===GLASS&&nz>.3&&Math.abs(nx)<.2,
   bumper:(k,nz,y,nx)=>(k===PLAIN||k===PAINT)&&nz>.8&&y>.3&&y<1.15&&Math.abs(nx)<.2
 }
-export function spotOn(view,w,h,place,side,margin=.015){
+export function* spotting(view,w,h,place,side,margin=.015){
   const {x0,y0,step,nx,ny,z,kind,nrm}=view,ok=surface[place],at=(x,y)=>{
     const i=Math.round((x-x0)/step),j=Math.round((y-y0)/step)
     return i<0||j<0||i>=nx||j>=ny?-1:j*nx+i
@@ -171,7 +175,7 @@ export function spotOn(view,w,h,place,side,margin=.015){
   const ys=[]
   for(let j=0;j<ny;j++)ys.push(y0+j*step)
   if(place==='bumper')ys.sort((a,b)=>Math.abs(a-.62)-Math.abs(b-.62))
-  for(const cy of ys)for(const cx of xs){
+  for(const cy of ys){yield;for(const cx of xs){
     if(side==='left'?cx>0:cx<0)break
     const k=at(cx,cy)
     if(k<0||!ok(kind[k],nrm[3*k+2],cy,nrm[3*k]))continue
@@ -190,6 +194,6 @@ export function spotOn(view,w,h,place,side,margin=.015){
       if(off>.008||off<-.03){fits=false;break}
     }
     if(fits)return {c:[cx,cy,zc],n,r,u}
-  }
+  }}
   return null
 }

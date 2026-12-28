@@ -10,7 +10,7 @@ import {G,p,w,net,town,scene,camera,onFrame,onSetup,testApi,everybody,inTime,sel
 import {T,models} from './art.js'
 import {lettered} from './paper.js'
 import {bodyShape,wholeShape} from './parked-cars.js'
-import {stickers,sizes,cells,uvOf,stickersOf,rearView,spotOn,kindsOf,fadeAt,fade} from './stickers-rules.js'
+import {stickers,sizes,cells,uvOf,stickersOf,viewing,spotting,kindsOf,fadeAt,fade} from './stickers-rules.js'
 import {paintStickers} from './stickers-art.js'
 import {sharedList} from './shared-list.js' // B1732
 import {parkedRow} from './parked-table.js' // B1982
@@ -46,16 +46,23 @@ onSetup(build)
 
 // The places on one body, found once: shape 'd:' + type for the cars that drive, 'p:' + type for those that only
 // stand (parked-cars.js). Each place is the matrix from the body to a sticker of that size there, or null.
-const bodies=new Map()
-function placeOn(shape,geometry,size,place,side){
-  let b=bodies.get(shape)
-  if(!b){
-    const g=geometry()
-    b={view:rearView(g.attributes.position.array,kindsOf(g.attributes.color.array,g.userData.pieces)),at:new Map()};bodies.set(shape,b)
+// B1982: looked for in steps, STEP ms a picture for all cars together: the first car of a body to come within reach held one picture
+// for 11 ms. Out there its stickers have not faded in yet.
+const bodies=new Map(),STEP=1,SOON=30 // ms; m: from here on a standing car's other body is looked at too (lod-rules.js range('whole'))
+let until=0
+function* bodyFor(shape,geometry){
+  if(!bodies.has(shape)){
+    const g=geometry();yield
+    if(!bodies.has(shape))bodies.set(shape,{view:null,job:viewing(g.attributes.position.array,kindsOf(g.attributes.color.array,g.userData.pieces)),at:new Map()})
   }
+  const b=bodies.get(shape)
+  while(!b.view){const {done,value}=b.job.next();if(done){b.view=value;b.job=null}else yield}
+  return b
+}
+function* placeOn(b,size,place,side){
   const key=size+place+side
   if(!b.at.has(key)){
-    const [w,h]=sizes[size].metres,s=spotOn(b.view,w,h,place,side)
+    const [w,h]=sizes[size].metres,s=yield* spotting(b.view,w,h,place,side)
     b.at.set(key,s&&{c:s.c,w,h,m:new T.Matrix4().makeBasis(new T.Vector3(...s.r),new T.Vector3(...s.u),new T.Vector3(...s.n))
       .scale(new T.Vector3(w,h,1)).setPosition(s.c[0]+s.n[0]*lift,s.c[1]+s.n[1]*lift,s.c[2]+s.n[2]*lift)})
   }
@@ -64,18 +71,28 @@ function placeOn(shape,geometry,size,place,side){
 // The stickers of one car on its body: [{m, uv}]. One that does not fit where it wants tries the other side, then
 // (a bumper sticker, or one for anywhere) the other place; never over another one.
 const other={left:'right',right:'left',glass:'bumper',bumper:'glass'}
-function resolve(shape,geometry,list){
-  const out=[],taken=[]
+function* resolve(shape,geometry,list){
+  const out=[],taken=[],body=yield* bodyFor(shape,geometry)
   for(const {sticker,place,side} of list){
     const q=stickers[sticker],tries=[[place,side],[place,other[side]]]
     if(q.place!=='glass'&&place==='bumper'||q.place==='any')tries.push([other[place],side],[other[place],other[side]])
     for(const [pl,sd] of tries){
-      const at=placeOn(shape,geometry,q.size,pl,sd)
+      const at=yield* placeOn(body,q.size,pl,sd)
       if(!at||taken.some(o=>Math.abs(o.c[0]-at.c[0])<(o.w+at.w)/2+.02&&Math.abs(o.c[1]-at.c[1])<(o.h+at.h)/2+.02))continue
       taken.push(at);out.push({m:at.m,uv:uvOf(cells[sticker]),id:q.id});break
     }
   }
   return out
+}
+// The same as o[key], once it is all found; null: not yet. jobs: beside the cars, whose records may be copied.
+const jobs=new WeakMap()
+function found(o,key,shape,geometry,list){
+  if(o[key])return o[key]
+  let mine=jobs.get(o);if(!mine)jobs.set(o,mine={})
+  const job=mine[key]??=resolve(shape,geometry,list)
+  if(!until)until=performance.now()+STEP
+  do{const {done,value}=job.next();if(done){mine[key]=null;return o[key]=value}}while(performance.now()<until)
+  return null
 }
 // The baked body of a vehicle model (prims-art.js bake): the mesh whose shape is one of the models. Close by, parts.js
 // cuts the wheels and wipers out of it and keeps the whole shape in userData.whole.
@@ -137,9 +154,9 @@ function gather(cx,cz){
 function onObject(e){
   const body=bodyOf(e.o)
   if(!body||bentTail(body))return null
-  const had=e.o.userData.b1027
-  if(had?.id===e.id&&had.body===body)return had
-  return e.o.userData.b1027={id:e.id,body,list:resolve('d:'+e.type,()=>shapeOf(body),e.list)}
+  let had=e.o.userData.b1027
+  if(had?.id!==e.id||had.body!==body)had=e.o.userData.b1027={id:e.id,body,list:null}
+  return found(had,'list','d:'+e.type,()=>shapeOf(body),e.list)&&had
 }
 function put(list,world,d){
   const a=fadeAt(d)
@@ -152,7 +169,7 @@ function put(list,world,d){
 }
 onFrame(585,()=>{
   if(!mesh)return
-  mesh.count=0
+  mesh.count=until=0
   if(w.game||p.room!=='city'||!town){mesh.visible=false;return seldom}
   const e=camera.matrixWorld.elements,cx=e[12],cy=e[13],cz=e[14],far=fade[1]
   if(G.elapsed>=next||G.elapsed<next-1){next=G.elapsed+.25;gather(cx,cz)}
@@ -163,15 +180,17 @@ onFrame(585,()=>{
       if(d>=far||car.stolen||car.off||car.on===false||!shown(a))continue
       const body=bodyOf(a);if(!body||bentTail(body))continue
       // A traffic car is never wrecked; its body is the same for every paint of its style.
-      car.b1027on??=resolve('d:'+car.type,()=>shapeOf(body),car.b1027)
-      body.updateWorldMatrix(true,false);put(car.b1027on,body.matrixWorld,d)
+      const on=found(car,'b1027on','d:'+car.type,()=>shapeOf(body),car.b1027);if(!on)continue
+      body.updateWorldMatrix(true,false);put(on,body.matrixWorld,d)
     }else if(n.q){
       const {q}=n,d=away(q.x,q.y,q.z)
       if(d>=far||q.is==='real'||q.is==='taken'||!q.mesh||!shown(q.mesh))continue
       // B1640: a car close to the camera has the driven body (parked-cars.js wholeShape); B1647: over the cross-fade
       // (parked-rules.js layers) the stickers go on whichever shape has most of its pixels.
       const whole=q.layers?q.layers.whole!==undefined&&!(q.layers.whole>.5):q.is==='whole'
-      const on=whole?(q.b1027whole??=resolve('w:'+q.type,()=>wholeShape(q.type),q.b1027)):(q.b1027on??=resolve('p:'+q.type,()=>bodyShape(q.type),q.b1027))
+      let on=whole||d<SOON?found(q,'b1027whole','w:'+q.type,()=>wholeShape(q.type),q.b1027):null // (ready before it is drawn so)
+      if(!whole)on=found(q,'b1027on','p:'+q.type,()=>bodyShape(q.type),q.b1027)
+      if(!on)continue
       at.compose(place.set(q.x,q.y,q.z),turn.setFromEuler(lean.set(q.tilt||0,q.a,q.roll||0)),one)
       put(on,at,d)
     }else{
