@@ -15,7 +15,7 @@ import {windows} from './lit-windows.js'
 import {facadeRows} from './night-rules.js'
 import {velocity,full} from './tile-ahead.js'
 import {panes,glsl,HAZE,SQUEEZE,BLUE,BLUE_OVER,GLASS,GLASS_SHARE,WINDOW} from './skyline-rules.js'
-import {decode,indexes,wanted,spare,awake,aims,fade,fullWanted,sharesGLSL,cellOf,slot,nameOf,LEVELS,TILE,REACH,TURNS,ROOMS,STOREYS,KINDS,WIDE,SHARES,ATONCE} from './middle-rules.js'
+import {decode,indexes,wanted,spare,awake,aims,fade,fullWanted,sharesGLSL,cellOf,slot,nameOf,readable,LEVELS,TILE,REACH,TURNS,ROOMS,STOREYS,KINDS,WIDE,SHARES,ATONCE} from './middle-rules.js'
 
 const F=v=>(+v).toFixed(4),V=l=>`vec3(${l.map(F).join(',')})`
 const stands=new Float32Array(SHARES*SHARES*2),goal=new Float32Array(SHARES*SHARES*2)
@@ -182,7 +182,7 @@ const moving=velocity(),sent={files:0,bytes:0,raw:0,card:0}
 
 async function begin(){
   asked=true
-  try{const r=await fetch('/middle/index.json');if(r.ok)index=(await r.json()).files}catch(e){console.warn('middle',e.message)}
+  try{const r=await fetch('/middle/index.json');if(r.ok){const {format,files}=await r.json();if(readable(format))index=files}}catch(e){console.warn('middle',e.message)}
 }
 const has=(level,a,b)=>!!index?.[nameOf(level,a,b)]
 async function load(level,a,b){
@@ -203,7 +203,7 @@ const crowns=new Set(),loaded=new WeakSet() // the crowns' own corners, which al
 const noted=a=>{if(renderer.isWebGLRenderer)a.onUpload(()=>loaded.add(a));return a}
 const onCard=a=>renderer.isWebGLRenderer?loaded.has(a):!!renderer.backend.get(a).buffer
 function settled(q){
-  if(!loaded.has(q.map))return false
+  if(!q.whole||!loaded.has(q.map))return false
   const all=q.meshes.flatMap(o=>[...Object.values(o.geometry.attributes),o.geometry.index]).filter(a=>!crowns.has(a))
   if(!all.every(onCard))return false
   for(const a of all)a.array=new a.array.constructor(0)
@@ -211,6 +211,8 @@ function settled(q){
   for(const o of q.meshes)delete o.userData.anyway
   return q.there=true
 }
+// To the card before anything is drawn with it. (WebGL has no way to: there it goes with the thing's first drawing.)
+const early=(a,type=1)=>{if(!renderer.isWebGLRenderer)renderer._attributes.update(a,type)}
 function shape(data,size,names,list){ // data: {square, part}, or nothing for the trees
   const g=list??new T.BufferGeometry()
   for(const [to,array,n] of names){sent.card+=array.byteLength;const a=list?new T.InstancedBufferAttribute(array,n,true):new T.BufferAttribute(array,n,true);g.setAttribute(to,noted(a))}
@@ -220,42 +222,67 @@ function shape(data,size,names,list){ // data: {square, part}, or nothing for th
   g.boundingBox=new T.Box3(new T.Vector3(-half,low,-half),new T.Vector3(half,high,half));g.boundingSphere=g.boundingBox.getBoundingSphere(new T.Sphere())
   return g
 }
-function put(level,s){
-  const half=LEVELS[level].tiles*TILE/2,size={half:half+30,low:s.low,high:s.high},meshes=[]
+// Made in pieces, so that no picture has a whole square to take: 0.4 MB, three things to be drawn for the first time, a picture and its smaller ones.
+// Says after each piece how many bytes went, or Infinity: a thing was put up to be drawn, enough for this picture.
+const PIECE=1.3e5
+function* put(q,s){
+  const {level,half}=q,size={half:half+30,low:s.low,high:s.high}
   const mesh=(g,m,name)=>{
     const o=new T.Mesh(g,m);o.position.set(s.x,s.y,s.z);o.scale.setScalar(REACH);o.updateMatrixWorld();o.matrixAutoUpdate=false
-    o.frustumCulled=o.castShadow=o.receiveShadow=false;o.userData.byBox='sides';o.visible=false;o.name=name;scene.add(o);meshes.push(o);return o
+    o.frustumCulled=o.castShadow=o.receiveShadow=false;o.userData.byBox='sides';o.visible=false;o.name=name;scene.add(o);q.meshes.push(o)
+    // Each is drawn once, with no pixel of its own yet, and so is ready.
+    o.userData.anyway=true;anew=true
   }
-  const map=new T.DataTexture(s.picture,s.size,s.size,T.RGBAFormat);map.colorSpace=T.SRGBColorSpace;map.generateMipmaps=true;map.minFilter=T.LinearMipmapLinearFilter;map.magFilter=T.LinearFilter;map.anisotropy=4;map.needsUpdate=true;map.onUpdate=()=>loaded.add(map)
+  function* toCard(g){
+    const all=Object.values(g.attributes).filter(a=>!crowns.has(a));if(!crowns.has(g.index))all.push(g.index)
+    for(const a of all){early(a,a===g.index?2:1);yield a.array.byteLength}
+  }
+  const map=q.map=new T.DataTexture(s.picture,s.size,s.size,T.RGBAFormat);map.colorSpace=T.SRGBColorSpace;map.generateMipmaps=true;map.minFilter=T.LinearMipmapLinearFilter;map.magFilter=T.LinearFilter;map.anisotropy=4;map.needsUpdate=true;map.onUpdate=()=>loaded.add(map)
   sent.card+=s.picture.byteLength*4/3
+  renderer.initTexture(map);yield s.picture.byteLength
+  let g=shape({square:s,part:'ground'},size,[['position',s.ground.position,4],['normal',s.ground.normal,4],['midTint',s.ground.tint,4]]);yield* toCard(g)
   // A material for each picture, the program is one; those of squares gone are used again.
-  const ink=inks[level]?.pop()||look('ground',level);ink.userData.picture.value=map
-  mesh(shape({square:s,part:'ground'},size,[['position',s.ground.position,4],['normal',s.ground.normal,4],['midTint',s.ground.tint,4]]),ink,'Keskmine maapind')
-  if(s.houses.count)mesh(shape({square:s,part:'houses'},size,[['position',s.houses.position,4],['midTint',s.houses.tint,4],['midWall',s.houses.wall,4],['midHouse',s.houses.house,4]]),own['houses'+level]??=look('houses',level),'Keskmised majad')
-  if(s.trees.count){
-    const g=new T.InstancedBufferGeometry(),{position,normal,index}=shapes[level]??=crown(CROWNS[level]);g.setAttribute('position',position);g.setAttribute('normal',normal);g.setIndex(index);for(const a of [position,normal,index])crowns.add(a);g.instanceCount=s.trees.count
-    mesh(shape(null,size,[['midTree',s.trees.tree,4],['midCrown',s.trees.crown,4]],g),own['trees'+level]??=look('trees',level),'Keskmised puud')
+  q.ink=inks[level]?.pop()||look('ground',level);q.ink.userData.picture.value=map
+  mesh(g,q.ink,'Keskmine maapind');yield Infinity
+  if(s.houses.count){
+    g=shape({square:s,part:'houses'},size,[['position',s.houses.position,4],['midTint',s.houses.tint,4],['midWall',s.houses.wall,4],['midHouse',s.houses.house,4]]);yield* toCard(g)
+    mesh(g,own['houses'+level]??=look('houses',level),'Keskmised majad');yield Infinity
   }
-  const q={level,x:s.x,z:s.z,y:s.y,half,meshes,map,ink,there:false,drawn:0}
-  // Each is drawn once, with no pixel of its own yet, and so is on the card.
-  for(const o of meshes)o.userData.anyway=true
-  fresh.add(q)
+  if(s.trees.count){
+    g=new T.InstancedBufferGeometry();const {position,normal,index}=shapes[level]??=crown(CROWNS[level]);g.setAttribute('position',position);g.setAttribute('normal',normal);g.setIndex(index);for(const a of [position,normal,index])crowns.add(a);g.instanceCount=s.trees.count
+    shape(null,size,[['midTree',s.trees.tree,4],['midCrown',s.trees.crown,4]],g);yield* toCard(g)
+    mesh(g,own['trees'+level]??=look('trees',level),'Keskmised puud');yield Infinity
+  }
   delete s.picture;delete s.ground;delete s.houses;delete s.trees
-  return q
+  q.whole=true
+}
+// What is being made: {q, piece}. A picture's share of it.
+let making=null
+function further(){
+  for(let went=0;went<PIECE;){
+    if(!making){
+      const next=coming.shift();if(!next)return
+      const [f,s]=next;if(files.get(nameOf(f.level,f.a,f.b))!==f)continue
+      const q={level:f.level,x:s.x,z:s.z,y:s.y,half:LEVELS[f.level].tiles*TILE/2,meshes:[],map:null,ink:null,there:false,whole:false}
+      squares.set(keyOf(f.level,s),q);fresh.add(q);making={q,piece:put(q,s)}
+    }
+    const {done,value}=making.piece.next()
+    if(done)making=null;else went+=value
+  }
 }
 function drop(key){
   const f=files.get(key);if(!f)return
   f.stop.abort();files.delete(key);anew=true
   for(const s of f.squares||[]){
     const k=keyOf(f.level,s),q=squares.get(k);if(!q)continue
-    squares.delete(k);fresh.delete(q)
+    squares.delete(k);fresh.delete(q);if(making?.q===q)making=null
     for(const o of q.meshes){
       scene.remove(o)
       // The crown's own corners are all the squares'.
       const g=o.geometry;if(g.isInstancedBufferGeometry){g.deleteAttribute('position');g.deleteAttribute('normal');g.index=null}
       g.dispose()
     }
-    q.map.dispose();q.ink.userData.picture.value=null;(inks[f.level]??=[]).push(q.ink)
+    q.map?.dispose();if(q.ink){q.ink.userData.picture.value=null;(inks[f.level]??=[]).push(q.ink)}
   }
 }
 const keyOf=(level,s)=>{const n=LEVELS[level].tiles*TILE;return level+'/'+Math.floor((s.x+TILE/2)/n)+'_'+Math.floor((s.z+TILE/2)/n)}
@@ -275,13 +302,13 @@ function choose(now,quality){
 const never=()=>false,order=[],far2=q=>(q.x-at.x)**2+(q.z-at.z)**2
 // Which are drawn, and in what order.
 function arrange(){
-  let room=1;order.length=0;anew=false
+  order.length=0;anew=false
   for(const q of squares.values()){
     let share=0
     const a0=cellOf(q.x-q.half+1),b0=cellOf(q.z-q.half+1),n=LEVELS[q.level].tiles/LEVELS[0].tiles
     for(let b=b0;b<b0+n;b++)for(let a=a0;a<a0+n;a++){const k=slot(a,b);share=Math.max(share,q.level?stands[k+1]-stands[k]:stands[k])}
-    // One new one a frame goes to the card.
-    const show=share>0||!q.there&&room-->0
+    // One that is not there yet is drawn all the same, with no pixel of its own: so it gets there.
+    const show=share>0||!q.there
     for(const o of q.meshes)o.visible=show
     if(show)order.push(q)
   }
@@ -303,8 +330,7 @@ if(middleOn)onFrame(507,()=>{
   if(town.current(c.x,c.z)?.built)up=c.y-town.height(c.x,c.z);else if(under)up=c.y-under.y
   at.x=c.x;at.z=c.z;at.up=Math.max(0,up);on=awake(up,Math.hypot(vx,vz),on)
   if(now-looked>200){looked=now;choose(now,G.quality||0)}
-  // One square a frame is made of what has come.
-  while(coming.length){const [f,s]=coming.shift(),k=keyOf(f.level,s);if(files.get(nameOf(f.level,f.a,f.b))!==f)continue;squares.set(k,put(f.level,s));anew=true;break}
+  further()
   if(fade(stands,goal,dt))shares.value.needsUpdate=anew=true
   for(const q of fresh)if(settled(q)){fresh.delete(q);anew=true}
   if(anew)arrange()

@@ -1,14 +1,10 @@
-// B2154: the city's middle level: its files, which squares are asked for and who draws which pixel, how a tile is made simpler, how the files are sent.
+// B2154: the city's middle level: its files, which squares are asked for and who draws which pixel, how a tile is made simpler. (How the files are kept,
+// brought and sent: middle-pack.test.mjs.)
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {mkdtempSync,mkdirSync,readFileSync,rmSync,writeFileSync} from 'node:fs'
-import {tmpdir} from 'node:os'
-import {join} from 'node:path'
-import {createServer,request} from 'node:http'
-import {brotliCompressSync,brotliDecompressSync,gzipSync,gunzipSync} from 'node:zlib'
+import {readFileSync} from 'node:fs'
 import {AHEAD,CELL,FAR,FILE,GONE,LEVELS,PARTS,REACH,SHARES,TILE,aims,awake,cellOf,decode,gridCorners,gridCount,indexes,encode,fade,fileOf,fullWanted,middleOf,nameOf,slot,spare,wanted} from '../public/middle-rules.js'
 import {fill,pavement,plainWalls,square,stacked,thin} from '../tools/middle-reduce.mjs'
-import {inputs,middle} from '../server/middle.mjs'
 import {PAVEMENT,PAVING} from '../public/ground-detail-rules.js'
 
 const src=name=>readFileSync(new URL('../'+name,import.meta.url),'utf8')
@@ -159,41 +155,18 @@ test('B2154: the numbers of a square go only when the renderer has them: not aft
   const a=()=>({array:new Uint8Array(4)}),shared=a(),map={image:{data:1},source:{}},q={map,meshes:[{geometry:{attributes:{x:a(),crown:shared},index:a()},userData:{anyway:true}}]},{attributes,index}=q.meshes[0].geometry,card=new Set()
   const run=settled(card,new Set([shared]),v=>card.has(v))
   assert.equal(run(q),false);card.add(map).add(attributes.x);assert.equal(run(q),false,'its index is not there');assert.equal(attributes.x.array.length,4);assert.ok(!q.there)
-  card.add(index);assert.equal(run(q),true);assert.deepEqual([attributes.x.array.length,index.array.length,shared.array.length,map.image.data,q.there,q.meshes[0].userData.anyway],[0,0,4,null,true,undefined])
+  card.add(index);assert.equal(run(q),false,'its houses are still to be made');q.whole=true;assert.equal(run(q),true);assert.deepEqual([attributes.x.array.length,index.array.length,shared.array.length,map.image.data,q.there,q.meshes[0].userData.anyway],[0,0,4,null,true,undefined])
 })
-test('B2154: the server sends a file as it lies there, packed as the client takes it, and forgets files made from something else',async()=>{
-  const dir=mkdtempSync(join(tmpdir(),'middle-')),name='0/1_-2.0123456789.mid',bytes=Buffer.from('some numbers')
-  mkdirSync(join(dir,'0'));writeFileSync(join(dir,name+'.br'),brotliCompressSync(bytes));writeFileSync(join(dir,name+'.gz'),gzipSync(bytes))
-  const index=made=>writeFileSync(join(dir,'index.json'),JSON.stringify({inputs:made,files:{'0/1_-2':'0123456789'}}))
-  const serve=async(send,run)=>{
-    const server=createServer(async(q,r)=>{if(!await send(q.url,q,r))r.writeHead(418).end()});await new Promise(f=>server.listen(0,'127.0.0.1',f))
-    const get=(path,takes)=>new Promise((f,no)=>request({port:server.address().port,host:'127.0.0.1',path,headers:takes?{'accept-encoding':takes}:{}},r=>{const l=[];r.on('data',d=>l.push(d));r.on('end',()=>f({status:r.statusCode,headers:r.headers,body:Buffer.concat(l)}))}).on('error',no).end())
-    try{await run(get)}finally{await new Promise(f=>server.close(f))}
+test('B2154: a square is made in pieces: no picture takes more than a piece past its share, nor two things to be drawn for the first time',()=>{
+  const text=src('public/middle.js').replaceAll('\r\n','\n'),body=text.match(/const PIECE=[\s\S]*?\nfunction further\(\)\{[\s\S]*?\n\}/)[0]
+  // The pieces of two squares, a part of what put() says: bytes, and Infinity for a thing put up to be drawn.
+  const said=[64e3,40e3,Infinity,110e3,50e3,110e3,50e3,30e3,Infinity,5e3,3e3,Infinity]
+  const run=new Function('LEVELS','TILE','files','squares','fresh','nameOf','keyOf','coming','pieces',body.replace(/function\* put\(q,s\)\{[\s\S]*?\n\}/,'function* put(q){for(const n of pieces){log.push([q.x,n]);yield n}q.whole=true}').replace('let making','const log=[];let making')+';return {further,log,PIECE}')
+  const f={level:0,a:0,b:0},gone={level:0,a:9,b:9},squares=new Map(),{further,log,PIECE}=run(LEVELS,TILE,new Map([['0/0_0',f]]),squares,new Set(),nameOf,(l,s)=>l+'/'+s.x,[[f,{x:0,z:0,y:0}],[gone,{x:7,z:0,y:0}],[f,{x:600,z:0,y:0}]],said)
+  let rounds=0
+  for(let before=0;rounds<40;rounds++){
+    further();const now=log.slice(before);before=log.length;if(!now.length)break
+    assert.ok(now.filter(q=>q[1]===Infinity).length<=1);assert.ok(now.slice(0,-1).reduce((n,q)=>n+q[1],0)<PIECE)
   }
-  try{
-    index(await inputs())
-    await serve(middle(dir),async get=>{
-      assert.deepEqual(JSON.parse((await get('/middle/index.json')).body).files,{'0/1_-2':'0123456789'})
-      const a=await get('/middle/'+name,'gzip, br');assert.equal(a.headers['content-encoding'],'br');assert.match(a.headers['cache-control'],/immutable/);assert.deepEqual(brotliDecompressSync(a.body),bytes)
-      const b=await get('/middle/'+name,'gzip');assert.equal(b.headers['content-encoding'],'gzip');assert.deepEqual(gunzipSync(b.body),bytes)
-      const c=await get('/middle/'+name);assert.equal(c.headers['content-encoding'],undefined);assert.deepEqual(c.body,bytes)
-      for(const bad of ['/middle/0/1_-2.mid','/middle/../server.mjs','/middle/0/9_9.0123456789.mid'])assert.equal((await get(bad)).status,404,bad)
-      assert.equal((await get('/tile/0/0')).status,418,'the others\' addresses are left to them')
-    })
-    index('of another city')
-    await serve(middle(dir,{said(){}}),async get=>assert.equal((await get('/middle/index.json')).status,404))
-    await serve(middle(dir,{any:true,said(){}}),async get=>assert.equal((await get('/middle/index.json')).status,200))
-    rmSync(join(dir,'index.json'));await serve(middle(dir),async get=>assert.equal((await get('/middle/index.json')).status,404,'none there: today\'s way'))
-  }finally{rmSync(dir,{recursive:true,force:true})}
-})
-test('B2154: the files go by what the houses and streets are made with, and by the map',async()=>{
-  const now=await inputs();assert.match(now,/^[0-9a-f]{16}$/);assert.equal(await inputs(),now)
-  const dir=mkdtempSync(join(tmpdir(),'middle-')),a=join(dir,'a.js'),b=join(dir,'b.js')
-  try{
-    writeFileSync(a,"import {b} from './b.js'\n");writeFileSync(b,'export const b=1\n');const one=await inputs([a])
-    writeFileSync(b,'export const b=1\r\n');assert.equal(await inputs([a]),one,'the ends of the lines are no change')
-    writeFileSync(b,'export const b=2\n');assert.notEqual(await inputs([a]),one)
-    writeFileSync(b,"const m=new URL('./map.json.gz',import.meta.url)\n");const none=await inputs([a]);writeFileSync(join(dir,'map.json.gz'),'a');const first=await inputs([a]);writeFileSync(join(dir,'map.json.gz'),'b')
-    assert.equal(new Set([none,first,await inputs([a])]).size,3,'the map it reads')
-  }finally{rmSync(dir,{recursive:true,force:true})}
+  assert.equal(log.length,said.length*2,'both, and not the one whose file was let go');assert.ok(rounds>=6&&rounds<=12,rounds+' pictures');assert.ok([...squares.values()].every(q=>q.whole))
 })
