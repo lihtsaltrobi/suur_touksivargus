@@ -35,9 +35,10 @@ export function seasonal(seconds,season){
   if(season==='autumn')return {...f,cloud:Math.min(1,.12+f.cloud),rain:Math.min(1,f.rain*1.3)}
   return f
 }
+const part=phase=>{for(let i=0;i<cycle.length;i++)if(phase<cycle[i][0])return i;return -1}
 function cycleAt(seconds){
-  const phase=seconds%weatherPeriod,i=cycle.findIndex(([end])=>phase<end)
-  const [end,name,cloud,rain]=cycle[i],next=cycle[(i+1)%cycle.length]
+  const phase=seconds%weatherPeriod,i=part(phase)
+  const now=cycle[i],end=now[0],name=now[1],cloud=now[2],rain=now[3],next=cycle[(i+1)%cycle.length]
   const t=Math.max(0,(phase-end+change)/change),mix=softer(t,0,1)
   const wet=next[3]<rain?step(t,0,.6):step(t,.4,1)
   const age=name==='Äike'?(phase-cycle[i-1][0]+8)%13:Infinity

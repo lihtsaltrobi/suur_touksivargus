@@ -164,10 +164,11 @@ let nextWheel=0
 // Rooms read WASD from w.keys themselves (the skateboard), so the stick holds those keys too.
 export const stickKeys=new Set()
 export function stickToKeys(){
-  for(const [code,on] of [['KeyW',pad.forward>.35],['KeyS',pad.forward<-.35],['KeyD',pad.side>.35],['KeyA',pad.side<-.35]]){
-    if(on&&pad.on){if(!stickKeys.has(code)){stickKeys.add(code);keys.add(code)}}
-    else if(stickKeys.delete(code))keys.delete(code)
-  }
+  stickKey('KeyW',pad.forward>.35);stickKey('KeyS',pad.forward<-.35);stickKey('KeyD',pad.side>.35);stickKey('KeyA',pad.side<-.35)
+}
+function stickKey(code,on){
+  if(on&&pad.on){if(!stickKeys.has(code)){stickKeys.add(code);keys.add(code)}}
+  else if(stickKeys.delete(code))keys.delete(code)
 }
 // B1574: the situation the touch buttons follow (touch-rules.js decides which show).
 export function touchState(){

@@ -21,8 +21,8 @@ function turnHead(e,body,to,dt,part=1){
 // After the players (470), the traffic with its walkers and the one held in a talk (510) have their places for this frame.
 onFrame(511,dt=>{
   blinking=0
-  const t=G.elapsed,all=[...G.actors]
-  for(const [id,o] of all){
+  const t=G.elapsed
+  for(const [id,o] of G.actors){
     const eyes=o.body?.userData.eyes
     if(!eyes)continue
     const q=playerOf(id)
@@ -40,7 +40,7 @@ onFrame(511,dt=>{
     }
     if(!o.pose&&!q?.aim&&!q?.act&&!q?.swimming&&!q?.away){
       if(id==='me'&&partner)see(partner.id,partner.actor,true)
-      for(const [other,u] of all)if(other!==id&&u.body)see(other,u,false)
+      for(const [other,u] of G.actors)if(other!==id&&u.body)see(other,u,false)
     }
     eyes.on=on
     const yaw=turnHead(eyes,o.body.userData.joints,best,dt,share(o.pace||0)),left=best?best[0]-yaw:0

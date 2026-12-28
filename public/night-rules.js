@@ -56,7 +56,7 @@ export const lampsOut=minutes=>{const m=(minutes%1440+1440)%1440;return m<dusk&&
 const home=[[0,.22],[60,.13],[120,.07],[240,.05],[300,.1],[360,.3],[420,.35],[480,.2],[540,.1],[1020,.25],[1140,.5],[1260,.6],[1320,.55],[1380,.42],[1440,.22]]
 const shop=[[0,.3],[360,.3],[420,.9],[1260,.9],[1320,.6],[1380,.35],[1440,.3]]
 const office=[[0,.03],[300,.03],[390,.3],[480,.55],[1020,.75],[1140,.7],[1230,.6],[1290,.4],[1350,.18],[1410,.06],[1440,.03]]
-const along=(list,m)=>{const i=list.findIndex(([t])=>t>m),[t,a]=list[i-1],[u,b]=list[i];return a+(b-a)*(m-t)/(u-t)}
+const along=(list,m)=>{let i=0;while(!(list[i][0]>m))i++;const p=list[i-1],q=list[i],t=p[0],a=p[1];return a+(q[1]-a)*(m-t)/(q[0]-t)}
 export const dimness=day=>smooth((1-day)/.7)
 export const windowsLit=(minutes,day=daylightAt(((minutes%1440)+1440)%1440))=>{
   const m=(minutes%1440+1440)%1440,d=dimness(day),r=v=>fixed4(v*d)

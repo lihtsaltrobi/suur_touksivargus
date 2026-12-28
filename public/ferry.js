@@ -29,8 +29,8 @@ function tideline(){const t=town.current(p.x,p.z);if(t)sea=t.grid?-datum:0}
 // The route's own box, to tell cheaply whether a line is anywhere near.
 const boxes=lines.map(q=>{const xs=q.route.map(r=>r[0]),zs=q.route.map(r=>r[1]);return [Math.min(...xs),Math.max(...xs),Math.min(...zs),Math.max(...zs)]})
 const off=(b,x,z)=>Math.max(b[0]-x,x-b[1],b[2]-z,z-b[3],0)
-function segment(x,z,[ax,az],[bx,bz]){const dx=bx-ax,dz=bz-az,f=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1)));return Math.hypot(x-ax-dx*f,z-az-dz*f)}
-const fromRoute=(q,x,z)=>Math.min(...q.route.slice(1).map((b,i)=>segment(x,z,q.route[i],b)))
+function segment(x,z,a,b){const ax=a[0],az=a[1],bx=b[0],bz=b[1],dx=bx-ax,dz=bz-az,f=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1)));return Math.hypot(x-ax-dx*f,z-az-dz*f)}
+const fromRoute=(q,x,z)=>{let d=Infinity;for(let i=1;i<q.route.length;i++)d=Math.min(d,segment(x,z,q.route[i-1],q.route[i]));return d}
 
 // ---- The sea: the ground model has the sea floor at sea level and no water out here, so each line gets a band of
 // sea 1.4 km wide just over it. The land, higher than that, covers it at the shore.
@@ -146,7 +146,8 @@ function berth(b){
   return {g,map,canvas,text:'',grid:!!town.current(...b.shore)?.grid}
 }
 function berthsNear(t){
-  for(const [i,b] of berths.entries()){
+  for(let i=0;i<berths.length;i++){
+    const b=berths[i]
     const d=Math.hypot(camera.position.x-b.x,camera.position.z-b.z)
     let o=boards.get(i)
     if(d>clearFar+250){if(o){dispose(o.g);boards.delete(i)}continue}
