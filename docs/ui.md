@@ -36,7 +36,7 @@ Every window works with the mouse, a finger, the keyboard (arrows, Enter, Q and 
 
 ```js
 import {windowFrame,choice,toggle,slider,entry,actions,action} from './window-ui.js'
-const d=windowFrame({title:'Seaded',tabs:[['pilt','Pilt'],['heli','Heli']],draw:tab=>tab==='pilt'?[
+const d=windowFrame({title:'Näidis',tabs:[['pilt','Pilt'],['heli','Heli']],draw:tab=>tab==='pilt'?[
   choice('Pildi kvaliteet',[['auto','Automaatne'],['low','Madal']],now,v=>set(v),{help:'Automaatne valib ise.'}),
   toggle('Liikumisudusus',false,on=>blur(on))]:[slider('Muusika helitugevus',70,v=>volume(v),{step:5})]})
 releaseMouse();d.win.open()
@@ -49,6 +49,8 @@ releaseMouse();d.win.open()
 | `toggle(name,on,pick)`, `slider(name,value,pick,{min,max,step,unit})` | on or off; a number |
 | `entry(name,value,fn)`, `fact(name,value)` | a line that opens or does something; one that only tells |
 | `heading`, `note`, `actions(…)`, `action(text,fn,kind)` | between and under the lines; `kind` is `'go'` (one a window), `''` or `'bad'` |
+
+**The model is the settings window** (B2040, `public/settings-window.js`). It draws the entries of `public/settings-list.js`: a new setting is one `setting({…})` there from its own module, never a line put in by hand.
 
 The lines take `{help, off}` last; `off` is the reason why it cannot be changed now. A line has `set(value)`, for a change that came from elsewhere.
 

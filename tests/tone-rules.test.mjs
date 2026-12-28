@@ -83,7 +83,7 @@ test('the screen meter: mean luma and saturation of RGBA bytes', () => {
 test('the wiring: chosen in the Controls panel, kept, applied to the renderer and its exposure', () => {
   const tone=readFileSync(new URL('../public/tone.js',import.meta.url),'utf8')
   assert.match(tone,/localStorage\.getItem\(storeKey\)/);assert.match(tone,/localStorage\.setItem\(storeKey,mode\)/)
-  assert.match(tone,/renderer\.toneMapping=toneMapping\(\)/);assert.match(tone,/#controlsSettings/)
+  assert.match(tone,/renderer\.toneMapping=toneMapping\(\)/);assert.match(tone,/setting\(\{id:'tone',tab:'graafika'/)
   const main=readFileSync(new URL('../public/main.js',import.meta.url),'utf8')
   assert.match(main,/patch\(T\.ShaderChunk\.tonemapping_pars_fragment\)\.chunk/);assert.match(main,/renderer\.toneMapping=toneMapping\(\)/)
   assert.ok(main.indexOf('rolloff)')<main.indexOf('patch(T.ShaderChunk'),'the roll-off is in before the patch')

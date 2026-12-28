@@ -1,9 +1,10 @@
-// B1132, B1133: the view settings (camera-settings-rules.js), kept in this browser and set with sliders at the top
-// of the Controls panel (H). input.js turns the view by lookSpeed and invertY, view.js and ride-camera.js shake it
+// B1132, B1133: the view settings (camera-settings-rules.js), kept in this browser and set in the
+// settings (H). input.js turns the view by lookSpeed and invertY, view.js and ride-camera.js shake it
 // by shakeAmount. B1131: levelHorizon keeps the horizon straight in every view, the plane's cockpit and the shaking
 // chase camera too.
 import {percent,range} from './camera-settings-rules.js'
-import {onSetup,testApi} from './game.js'
+import {setting} from './settings-list.js' // B2040
+import {testApi} from './game.js'
 
 const saved=k=>{try{return localStorage.getItem(k)}catch{return null}}
 const flags=['invertY','levelHorizon']
@@ -18,18 +19,11 @@ export function set(name,v){
   state[name]=flag?!!v:percent(name,v)
   try{localStorage.setItem(name,flag?(state[name]?'1':'0'):String(state[name]))}catch{}
 }
-const slider=(name,label)=>{const [lo,hi]=range[name];return '<p class="volume"><label>'+label+' <input type="range" data-view="'+name+'" min="'+lo+'" max="'+hi+'" step="5" value="'+state[name]+'"> <output>'+state[name]+' %</output></label></p>'}
-const row=()=>'<div class=viewSettings>'+slider('lookSpeed','Vaate tundlikkus')+'<p><label><input type="checkbox" data-view="invertY"'+(state.invertY?' checked':'')+'> Vaade üles-alla vastupidi</label></p>'+slider('shake','Kaamera raputus')+'<p><label><input type="checkbox" data-view="levelHorizon"'+(state.levelHorizon?' checked':'')+'> Horisont alati otse</label></p>'+slider('deadZone','Puldi surnud tsoon')+'</div>'
-onSetup(()=>{
-  document.addEventListener('input',e=>{
-    const name=e.target.dataset?.view
-    if(!name)return
-    set(name,e.target.type==='checkbox'?e.target.checked:e.target.value)
-    const out=e.target.nextElementSibling;if(out?.tagName==='OUTPUT')out.textContent=state[name]+' %'
-  })
-  document.getElementById('keys')?.addEventListener('click',()=>queueMicrotask(()=>{
-    const box=document.querySelector('#panel[open] #controlsSettings')
-    if(box&&!box.querySelector('.viewSettings'))box.insertAdjacentHTML('beforeend',row())
-  }))
-})
+const slider=(name,o)=>{const [least,most]=range[name];setting({id:name,range:[least,most,5],now:()=>state[name],pick:v=>set(name,v),reset:()=>set(name,range[name][2]),...o})}
+const flag=(name,o)=>setting({id:name,now:()=>state[name],pick:v=>set(name,v),reset:()=>set(name,false),...o})
+slider('lookSpeed',{tab:'kaamera',order:10,name:'Vaate tundlikkus',help:'Kui kiiresti vaade hiire, pulga või näpuga pöörab.'})
+flag('invertY',{tab:'kaamera',order:20,name:'Üles-alla vastupidi',help:'Üles lükates vaatad alla, nagu lennukis.'})
+slider('shake',{tab:'kaamera',order:30,name:'Kaamera raputus',help:'Null jätab pildi löögi ja avarii ajal paigale.'})
+flag('levelHorizon',{tab:'kaamera',order:40,name:'Horisont alati otse',help:'Kaamera ei kaldu kurvis ega lennukis. Aitab, kui pea käib ringi.'})
+slider('deadZone',{tab:'pult',order:10,name:'Puldi surnud tsoon',help:'Suurenda, kui tegelane kõnnib ise, ilma et pulka puudutad.'})
 testApi({viewSettings:{get state(){return {...state}},set}})

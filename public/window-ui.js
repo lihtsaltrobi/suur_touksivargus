@@ -4,7 +4,7 @@
 // Keys: up and down between the lines, left and right change the one in focus, Q and E the tab, Esc shuts. On a controller
 // (gamepad.js) the same with the D-pad, LB and RB, and ○; it asks win.tab() and turnBy() here.
 import {el} from './phone-ui.js'
-import {next,step} from './window-ui-rules.js'
+import {next,step,whole} from './window-ui-rules.js'
 
 const button=(cls,fn,...kids)=>{const b=el('button',cls,...kids);b.type='button';b.onclick=fn;return b}
 
@@ -16,7 +16,7 @@ function line(name,control,value,{help='',off=''}={}){
   const n=el('span','win-name',name),e=el('div','win-row',n,value);n.id='win-n'+ids++
   control.setAttribute('aria-labelledby',n.id)
   e.control=control;e.dataset.help=help
-  if(off){e.classList.add('off');control.setAttribute('aria-disabled','true');n.append(el('small','',off))}
+  if(off){e.classList.add('off');const why=el('small','',whole(off));why.id=n.id+'w';control.setAttribute('aria-disabled','true');control.setAttribute('aria-describedby',why.id);e.append(why)}
   // A press anywhere on the line is a press on its control.
   e.addEventListener('click',ev=>{if(!value.contains(ev.target))control.focus()})
   return e
@@ -63,7 +63,7 @@ export function fact(name,value,help=''){const e=el('div','win-row still',el('sp
 
 // ---- Between and under the lines.
 export const heading=text=>el('h3','win-h',text)
-export const note=text=>el('p','win-note',text)
+export const note=text=>el('p','win-note',whole(text))
 // kind: 'go' (the one main button of a window), '' and 'bad' (takes something away).
 export const action=(text,fn,kind='')=>button('win-btn '+kind,fn,text)
 export const actions=(...kids)=>el('div','win-actions',...kids)
@@ -82,8 +82,13 @@ export function windowFrame({title,tabs=[],tab=tabs[0]?.[0],draw,onTab,onShut,sm
   const rows=()=>[...body.querySelectorAll('.win-row:not(.still)')].map(r=>r.control).filter(c=>c&&c.getClientRects().length)
   const others=()=>[...body.querySelectorAll('button,input,select,textarea,a[href],summary')].some(e=>!e.closest('.win-row')&&!e.disabled&&e.getClientRects().length)
   const win=d.win={body,at:tab,pages:tabs.length>1,
-    help(text=''){help.textContent=text},
-    draw(){body.replaceChildren(...(draw?draw(win.at):[]).filter(Boolean));for(const b of heads){const on=b.dataset.tab===win.at;b.setAttribute('aria-selected',String(on));b.tabIndex=on?0:-1}win.help()},
+    help(text=''){help.textContent=whole(text)},
+    // Made anew with the focus in it, the focus stays on the same place.
+    draw(){
+      const spot=()=>[...body.querySelectorAll('button,input,select,textarea,a[href]')],at=d.open?spot().indexOf(document.activeElement):-1
+      body.replaceChildren(...(draw?draw(win.at):[]).filter(Boolean));for(const b of heads){const on=b.dataset.tab===win.at;b.setAttribute('aria-selected',String(on));b.tabIndex=on?0:-1}
+      win.help();if(at>=0)(spot()[at]||spot().at(-1))?.focus({preventScroll:true})
+    },
     go(k){if(k===win.at||!tabs.some(t=>t[0]===k))return;win.at=k;win.draw();body.scrollTop=0;onTab?.(k);if(d.open)win.first()},
     tab(by){if(tabs.length<2)return false;win.go(tabs[next(tabs.findIndex(t=>t[0]===win.at),by,tabs.length)][0]);return true},
     first(){(rows()[0]||body.querySelector('button,input,select,a[href]')||close).focus({preventScroll:true})},

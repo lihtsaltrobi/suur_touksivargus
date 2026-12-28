@@ -1,12 +1,13 @@
 // B1311: the road's edge and the houses streak softly past at speed, on a scooter, in a car, behind a bus's or a train's
 // window; the own vehicle and its rider, names and the HUD stay sharp (speed-blur-rules.js says when and how much). A row in
-// the Controls panel (H): Liikumisudusus. Kept in this browser; without a choice it is on by the high graphics setting only.
+// the settings (H): Liikumisudusus. Kept in this browser; without a choice it is on by the high graphics setting only.
 // One full-screen pass after the TAA (bloom.js hands over the finished picture and the city's depth as it does to focus.js):
 // from a pixel's distance and the vehicle's way in SHUTTER seconds follows how far that point streaks. Under a pixel it is
 // left as it is; else a few taps along the streak, without those that lie on what is sharp, so no halo of the own vehicle
 // runs into the road. B1310: the nearest vehicles streak by their own way less one's own: the car ahead that keeps one's speed
 // stays sharp, an oncoming one streaks twice as far as a parked one, and none of them runs into the road either. On foot, at rest, slow, aiming, in a menu, a scene of the story or with the phone's camera open nothing is
 // drawn and the picture ends where it did before.
+import {setting,noFloats} from './settings-list.js' // B2040
 import {T} from './art.js'
 import {modes,labels,known,active,storeKey,SHUTTER,TAPS,MOST,HOLD,strength,fits,step,follow,roomOf,glsl} from './speed-blur-rules.js'
 import {speedBlur} from './bloom.js'
@@ -28,7 +29,6 @@ export const mode=()=>able()?active(choice,level(),coarse,calm):'off'
 export function choose(m){
   choice=known(m);if(mode()==='on')prepare();else release()
   try{choice?localStorage.setItem(storeKey,choice):localStorage.removeItem(storeKey)}catch{}
-  mark()
 }
 
 const many=make=>Array.from({length:MOST},make)
@@ -175,18 +175,9 @@ speedBlur.apply=(depth,to,city)=>{
   renderer.setRenderTarget(to);renderer.render(flat,eye)
 }
 
-const row=()=>'<p class=speedblur>Liikumisudusus: '+modes.map(m=>'<button data-speedblur='+m+'>'+labels[m]+'</button>').join(' ')+'</p>'
-function mark(){const m=mode();for(const b of document.querySelectorAll('[data-speedblur]'))b.setAttribute('aria-pressed',String(b.dataset.speedblur===m))}
 onSetup(()=>{
   canvas?.addEventListener('webglcontextrestored',()=>{pic=null})
-  document.addEventListener('click',e=>{
-    const b=e.target.closest?.('[data-speedblur]')
-    if(b){choose(b.dataset.speedblur);w?.toast?.('Liikumisudusus: '+labels[mode()])}
-  })
-  document.getElementById('keys')?.addEventListener('click',()=>queueMicrotask(()=>{
-    const box=document.querySelector('#panel[open] #controlsSettings')
-    if(box&&able()&&!box.querySelector('.speedblur'))box.insertAdjacentHTML('beforeend',row())
-    mark()
-  }))
 })
+setting({id:'speedblur',tab:'graafika',order:80,name:'Liikumisudusus',help:'Kiirel sõidul venivad tee serv ja majad.',
+  now:()=>mode()==='on',pick:v=>choose(v?'on':'off'),reset:()=>choose(null),off:()=>able()?'':noFloats})
 testApi({speedBlur:{state,choose,uniforms:material.uniforms,get mode(){return mode()},get choice(){return choice},get target(){return pic&&[pic.width,pic.height]}}})

@@ -1,4 +1,4 @@
-// B1315: temporal anti-aliasing (taa-rules.js), a row in the Controls panel (H): Silumine — MSAA, TAA, TAA + MSAA.
+// B1315: temporal anti-aliasing (taa-rules.js), a row in the settings (H): Silumine — MSAA, TAA, TAA + MSAA.
 // Kept in this browser; without a choice it is TAA, and MSAA on the low graphics setting (quality.js level 2 and up).
 // bloom.js owns the frame; with TAA on it always draws the city into its own picture, with a depth texture, and:
 //  1. begin(): before the city is drawn, the camera's projection is nudged by this frame's sub-pixel offset (Halton
@@ -16,6 +16,7 @@
 // The history is thrown away on a new size, graphics setting, mode, room, a gap in the frames or a camera that leapt
 // (taa-rules.js reset). The HUD is HTML over the canvas and untouched.
 import {modes,labels,known,active,storeKey,temporal,samplesFor,jitter,ndc,ditherFrame,blend,steady,SAMPLES,clamp,sharpen,reset} from './taa-rules.js'
+import {setting} from './settings-list.js' // B2040
 import {T} from './art.js'
 import {drawsFloats,isWebGPU} from './renderer-rules.js'
 import {MOVERS} from './taa-movers-rules.js'
@@ -36,7 +37,6 @@ export const aaSamples=()=>samplesFor(aaMode())
 export function choose(m){
   choice=known(m)
   try{choice?localStorage.setItem(storeKey,choice):localStorage.removeItem(storeKey)}catch{}
-  mark()
 }
 
 const vertexShader='varying vec2 vUv;\nvoid main(){vUv=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}'
@@ -205,20 +205,11 @@ export function resolve(colour,depth,to){
 // Off for a frame drawn some other way (the plain draw): the next TAA frame starts afresh.
 export function idle(){state.valid=false;dither.value=0;if(history.length)release()}
 
-const row=()=>'<p class=aa>Silumine: '+modes.map(m=>'<button data-aa='+m+'>'+labels[m]+'</button>').join(' ')+'</p>'
-function mark(){const m=aaMode();for(const b of document.querySelectorAll('[data-aa]'))b.setAttribute('aria-pressed',String(b.dataset.aa===m))}
 onSetup(()=>{
   // B1582: the pictures belonged to the graphics the browser took away.
   canvas?.addEventListener('webglcontextrestored',()=>{history=[];current=null;state.valid=false})
-  document.addEventListener('click',e=>{
-    const b=e.target.closest?.('[data-aa]')
-    if(b){choose(b.dataset.aa);w?.toast?.('Silumine: '+labels[aaMode()])}
-  })
-  document.getElementById('keys')?.addEventListener('click',()=>queueMicrotask(()=>{
-    const box=document.querySelector('#panel[open] #controlsSettings')
-    if(box&&!box.querySelector('.aa'))box.insertAdjacentHTML('beforeend',row())
-    mark()
-  }))
 })
+setting({id:'aa',tab:'graafika',order:30,name:'Silumine',help:'Teeb servad siledaks. TAA on liikumises kõige rahulikum, MSAA kõige teravam.',
+  items:modes.map(m=>[m,labels[m]]),now:()=>aaMode(),pick:choose,reset:()=>choose(null)})
 testApi({taa:{get mode(){return aaMode()},get choice(){return choice},choose,state,uniforms:resolver.uniforms,output:output.uniforms,
   get pictures(){return {history,current}},get targets(){return [...history,current].filter(Boolean).map(t=>[t.width,t.height,t.texture.type])}}})

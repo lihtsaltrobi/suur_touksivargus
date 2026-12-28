@@ -136,8 +136,7 @@ test('the blur and the upsampling keep neighbours at about the same depth only',
 
 test('ao.js: row in the Controls panel, the rules wired into its shaders and bloom.js applies it in its last pass', () => {
   const ao=src('ao.js'),bloom=src('bloom.js')
-  assert.match(ao,/Varjutus nurkades/)
-  assert.match(src('style.css'),/#controlsSettings \.ao button/)
+  assert.match(ao,/setting\(\{id:'ao',tab:'graafika'/)
   assert.match(ao,/from '\.\/ao-rules\.js'/)
   for(const n of ['far','falloff','most','least','half','shield','glow','edge','bias','low','lum'])assert.match(ao,new RegExp('\\b'+n+'\\b'))
   // No time in the noise: the pattern stays put, nothing flickers.

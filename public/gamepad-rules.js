@@ -14,7 +14,7 @@ export function keyOf(i,{modal=false,map=false,mode='foot',...now}={}){
 }
 export const dead=.15
 // A stick axis pair as a move vector: up is forward, a dead zone round the middle, rescaled to 0..1 beyond it.
-// B1175: d is the dead zone the player chose in the Controls panel (camera-settings.js), 0.15 unless set.
+// B1175: d is the dead zone the player chose in the settings (camera-settings.js), 0.15 unless set.
 export function stick(x,y,d=dead){
   const len=Math.hypot(x,y)
   if(!(len>d))return {forward:0,side:0,amount:0,sprint:false}

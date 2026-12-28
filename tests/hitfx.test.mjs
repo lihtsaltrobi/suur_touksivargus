@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {levels,labels,known,nextLevel,effect} from '../public/hitfx-rules.js'
 
 test('hit effect levels cycle and unknown values fall back to modest',()=>{
-  assert.deepEqual(levels.map(l=>labels[l]),['Väljas','Tagasihoidlik','Tugev'])
+  assert.deepEqual(levels.map(l=>labels[l]),['Väljas','Mõõdukas','Tugev'])
   assert.equal(known('nonsense'),'modest');assert.equal(known(null),'modest')
   assert.equal(nextLevel('off'),'modest');assert.equal(nextLevel('modest'),'strong');assert.equal(nextLevel('strong'),'off')
 })

@@ -299,7 +299,7 @@
   #join.scene .logo{display:block;font-size:25px;margin:0 0 14px 2px}
   #join.scene .shelf h1,#join.scene[data-scene=booth] .logo{display:none}
   #join.scene .rows{min-height:92px;padding:4px 0;gap:0}
-  #join.scene .hint{width:auto;left:14px;right:14px;top:max(10px,env(safe-area-inset-top));bottom:auto;text-align:center}
+  #join.scene .hint{width:auto;left:10px;right:158px;padding:3px 10px;top:max(6px,env(safe-area-inset-top));bottom:auto;text-align:center}
   #join.scene .spin{right:8px;bottom:6px}
 }
 @media(pointer:coarse){#join.scene .mouse{display:none}#join.scene .touch{display:inline}#join.scene .mark span{display:none}#join.scene .dot{width:36px;height:36px}}
@@ -773,43 +773,7 @@ body:not(.touch):has(#busride:not([hidden])) #toast{bottom:calc(12% + 112px)}
 .touch #chat{position:static;align-self:center;width:min(360px,100%);font-size:12px}
 /* B1574: right of the minimap from the top: ☰, 💬; under it Välju or Lahku (#pad .util) and the chips. */
 @media(max-width:760px){#chat{bottom:calc(var(--pad) + 122px + 30px)}}
-/* B1076: the H panel, a keyboard plus a grouped list (controls.js). */
-#panel:has(#controls){width:min(1000px,96vw);padding:22px 24px}
-#controls{--k:#26344b}
-#controlsSettings{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:center;margin-bottom:6px}#controlsSettings p{margin:0;font-size:13px}#controlsSettings .hitfx button{margin:0 2px;padding:3px 9px;font-size:13px}
-#controls details.ctlSect{margin:8px 0}#controls summary{cursor:pointer;font-weight:800;color:var(--gold);font-size:15px;margin-bottom:6px}
-.kb{display:flex;flex-direction:column;gap:4px;user-select:none}
-.kbRow{display:flex;gap:4px}.kbCol{display:flex;flex-direction:column;gap:2px;min-width:0}
-.key{flex:1 1 0;min-width:0;height:48px;margin:0;padding:3px 3px 4px 5px;border:0;border-radius:7px;background:var(--k);color:#8796ad;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;font:800 15px DM,Arial;text-align:left;cursor:default;box-shadow:0 2px #0a1220}
-.key.half{height:23px;padding:1px 5px;justify-content:center;font-size:13px}.key.half small{display:none}
-.key.on{background:color-mix(in srgb,var(--c) 26%,var(--k));color:white;box-shadow:inset 0 -3px var(--c),0 2px #0a1220;cursor:pointer}
-.key.on.half{box-shadow:inset 0 -2px var(--c)}
-.key small{font:700 10.5px/1.1 DM,Arial;letter-spacing:-.01em;color:#e8f0ff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 kbd:empty{display:none}
-/* B2140: the controller's picture and its order (pad-panel.js) */
-.padPanel{margin:4px 0 14px}.padStates{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px}.padStates button{margin:0;padding:4px 10px;font-size:13px}.padStates button[aria-pressed=true]{outline:2px solid #ffd21f}
-.padStage{display:grid;grid-template-columns:1fr minmax(260px,1.25fr) 1fr;gap:10px;align-items:center}.padPicture svg{display:block;width:100%}
-.padSide{display:flex;flex-direction:column;gap:4px;min-width:0}
-.padLabel{display:flex;align-items:center;gap:8px;width:100%;min-height:34px;margin:0;padding:4px 9px;border:0;border-radius:8px;background:#26344b;color:#fff;font:600 13px/1.2 DM,Arial;text-align:left;cursor:pointer}
-.padLabel b{flex:0 0 auto;min-width:34px;font-weight:900;color:#ffe08a}.padSide.right .padLabel{flex-direction:row-reverse;text-align:right}.padLabel.idle{opacity:.55}.padLabel.moved{outline:1px dashed #ffd21f;outline-offset:-3px}.padLabel.from{background:#6b5312;outline:2px solid #ffd21f}
-.padBody{fill:#1b2536;stroke:#4c5d78;stroke-width:3}.padPicture g :is(rect,circle){fill:#2f3e57;stroke:#6b7d9b;stroke-width:2}.padPicture g.on :is(rect,circle){fill:#7a5f14;stroke:#ffd21f;stroke-width:3}
-.padPicture text{fill:#fff;font:900 13px DM,Arial;text-anchor:middle}.padPicture text.small{font-size:9px}.padSay{min-height:20px;margin:8px 0 6px;font-size:13px}.padReset{margin:0;padding:5px 12px;font-size:13px}.padReset[hidden]{display:none}
-@media(max-width:699px){.padStage{grid-template-columns:1fr 1fr}.padPicture{grid-column:1/3;grid-row:1;max-width:320px;margin:auto}}
-/* B1174: a key that the player's scheme moved (key-scheme.js) */
-.key.moved{outline:1px dashed #ffd21f;outline-offset:-3px}
-.scheme button[aria-pressed=true]{outline:2px solid #ffd21f}#controlsSettings .scheme button{margin:0 2px;padding:3px 9px;font-size:13px}#controlsSettings .scheme output{margin-left:6px;opacity:.85}
-.key.sel,.key.on:hover{outline:2px solid var(--c);outline-offset:1px}
-.kbTip{min-height:44px;margin:8px 0 4px;padding:7px 10px;border-radius:10px;background:#ffffff12;font-size:13px;line-height:1.45}
-.kbTip b{margin-right:8px;color:var(--gold);font-size:15px}.kbTip>span{display:block}.kbTip .where,.ctlList .where{display:inline;font-weight:800;color:#9fd0ff;margin-right:6px}
-.kbLegend{display:flex;flex-wrap:wrap;gap:4px 14px;margin:4px 0;font-size:12px}.kbLegend span::before{content:'';display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;background:var(--c)}
-.ctlGroups{columns:2 340px;column-gap:22px;margin-top:6px}
-.ctlGroup{break-inside:avoid;margin:0 0 12px}.ctlGroup h3{margin:0 0 4px;font-size:15px;color:var(--c);border-bottom:2px solid var(--c);padding-bottom:2px}
-.ctlList{list-style:none;margin:0;padding:0;font-size:13px;line-height:1.4}
-.ctlList li{display:grid;grid-template-columns:116px 1fr;gap:8px;padding:3px 0;border-bottom:1px solid #ffffff10}
-.ctlList .chips{display:flex;flex-wrap:wrap;gap:3px;align-content:flex-start}.ctlList kbd{font-size:12px;min-width:18px;padding:1px 5px;margin:0;box-shadow:0 1px #acb6bd}
-.touchList li{grid-template-columns:110px 1fr}.touchList b{color:var(--gold)}
-.ctlNote{font-size:12px;opacity:.8;margin:6px 0 0}
-@media(max-width:699px){#panel:has(#controls){padding:16px 12px}.key{height:30px;padding:2px;font-size:11px;align-items:center;justify-content:center;border-radius:5px}.key small{display:none}.kbRow{gap:2px}.kb{gap:2px}.key.half{height:14px;font-size:9px;padding:0}.ctlList li{grid-template-columns:96px 1fr}.touchList li{grid-template-columns:96px 1fr}}
 /* B1455: picking what a bug report is about, and its form. */
 #bugVeil{position:fixed;inset:0;z-index:40;cursor:crosshair;touch-action:none}
 #bugVeil p{position:absolute;top:14px;left:50%;transform:translateX(-50%);margin:0;padding:10px 16px;border-radius:18px;background:#152032ed;color:white;font-size:15px;display:flex;gap:12px;align-items:center;max-width:92vw;cursor:default}
@@ -873,19 +837,7 @@ body.cutscene :is(header,aside,footer,#notes,#tasks,#objective,#area,#prompt,#cr
 #cinebars::before{top:0}#cinebars::after{bottom:0}
 #cinebars.on::before,#cinebars.on::after{height:9vh}
 body.cinema :is(#cross,#scope){visibility:hidden}
-/* B1144, B1145: the driving aids row, like the hit effects */
-.aids button[aria-pressed=true]{outline:2px solid #ffd21f}#controlsSettings .aids button{margin:0 2px;padding:3px 9px;font-size:13px}
-/* B1303, B1304: the tone mapping row, like the hit effects */
-.tone button[aria-pressed=true]{outline:2px solid #ffd21f}#controlsSettings .tone button{margin:0 2px;padding:3px 9px;font-size:13px}
-/* B1309: the bloom row, like the tone mapping */
-.dof button[aria-pressed=true]{outline:2px solid #ffd21f}#controlsSettings .dof button{margin:0 2px;padding:3px 9px;font-size:13px}
-.bloom button[aria-pressed=true]{outline:2px solid #ffd21f}#controlsSettings .bloom button{margin:0 2px;padding:3px 9px;font-size:13px}
-/* B1213: the ambient occlusion row (ao.js), like the bloom */
-.ao button[aria-pressed=true]{outline:2px solid #ffd21f}#controlsSettings .ao button{margin:0 2px;padding:3px 9px;font-size:13px}
-/* B1315: the edge smoothing row (taa.js), like the bloom */
-.drawer button[aria-pressed=true],.aa button[aria-pressed=true],.gfx button[aria-pressed=true]{outline:2px solid #ffd21f}#controlsSettings .drawer button,#controlsSettings .aa button,#controlsSettings .gfx button{margin:0 2px;padding:3px 9px;font-size:13px}
-/* B1164: lock-on, the Controls row and the frame round the locked target (yellow soft, red hard) */
-.lockon button[aria-pressed=true]{outline:2px solid #ffd21f}#controlsSettings .lockon button{margin:0 2px;padding:3px 9px;font-size:13px}
+/* B1164: lock-on, the frame round the locked target (yellow soft, red hard) */
 #lockMark,#pickMark{position:fixed;left:0;top:0;pointer-events:none;z-index:5;--c:#ffd21f;
   background:linear-gradient(var(--c),var(--c)) top left/30% 2px,linear-gradient(var(--c),var(--c)) top left/2px 30%,
   linear-gradient(var(--c),var(--c)) top right/30% 2px,linear-gradient(var(--c),var(--c)) top right/2px 30%,
@@ -972,6 +924,9 @@ body.cutscene #codriver{visibility:hidden}
 .touch #fishing{top:18%;width:min(44vw,360px)}
 #fishing.bite div,#fishing.bite span{display:none}#fishing.bite b{background:#c02b38;font-size:18px;padding:6px 18px}.touch #fishCard{top:19%}
 @media (max-height:480px){#fishCard{padding:7px 18px}#fishCard strong{font-size:21px;line-height:25px}}
+/* B2040: the settings from the welcome screen */
+#join button.settings{position:fixed;z-index:2;right:max(20px,env(safe-area-inset-right));top:max(14px,env(safe-area-inset-top));width:auto;min-height:48px;margin:0;padding:6px 22px;border:0;border-radius:0;background:var(--ink);color:#fff;font:900 18px/1.2 DM,Arial;box-shadow:none;transform:skewX(-8deg)}
+#join button.settings:is(:hover,:focus-visible){background:var(--gold);color:var(--ink)}
 /* B1982: the welcome screen with a game controller */
 #join .padkeys,#join [data-padkey]:before{display:none}
 body.padmenu #join.scene[data-pad] :is(.hint,.spin){display:none}
@@ -981,7 +936,7 @@ body.padmenu #join.scene[data-pad] .padkeys{position:fixed;z-index:3;left:50%;tr
 body.padmenu #join.scene[data-pad] [data-padkey]:before{content:attr(data-padkey);margin-right:10px}
 body.padmenu #mouseHint{display:none}
 /* B2008: the window for linking another device (link.js) and the notice that another one plays now (link-live.js). */
-.joining>:is(#link,#padwrite)[open]{display:block}
+.joining>:is(#link,#padwrite,.win)[open]{display:block}
 #link{width:min(520px,96vw);max-height:96dvh;overflow:auto;padding:22px;touch-action:manipulation;overscroll-behavior:contain}
 #link :is(h2,h3),#taken h2{margin:0 44px 10px 0;font-size:24px;line-height:1.15}#link h3{margin:18px 0 6px;font-size:16px;color:#dfe6f0}
 #link p,#taken p{margin:0 0 12px;font-size:15px;font-weight:600;line-height:1.4;color:#dfe6f0}#link strong{color:#fff;font-weight:900;overflow-wrap:anywhere}

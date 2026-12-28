@@ -2,7 +2,6 @@
 // [windows (the first one is the picture on the sheet), name, one reason]. The first LARGE stand on the sheet for both screens.
 export const LARGE=5
 export const look=[
-  [['seaded','seaded-alla'],'Seaded','20 seadet ühe tekstilõiguna, ilma lehtedeta. Valitud nupul ja puldi fookusel on sama kollane raam.'],
   [['kaart','kaart-siht'],'Suur kaart','26 mängu loend katab kolmandiku kaardist. Telefonis on kaardi kiri 6 px. „Order taxi“ on inglise keeles.'],
   [['login-3','login','login-2','login-koht'],'Sisselogimine','Kõik valikud korraga ees: telefonis 30 nuppu 56-st on näpule liiga väikesed ja vorm katab tegelase.'],
   [['hud-jaht','hud-jalgsi','hud-auto','missioon','busted','ko'],'Mänguvaade','Kaheksa kasti korraga, väikseim kiri 9 px, eesti ja inglise keel segamini („Free roam“, „in sight“, „Ride Bolt“).'],
@@ -25,5 +24,6 @@ export const look=[
   [['pank'],'Pangaautomaat','Päris masin, oma nägu. Ainult klahvid on telefonis kitsad.'],
   [['graffiti','vihmavari'],'Graffiti ja vihmavarjud','Näed kohe, mida saad.'],
   [['stseen'],'Loo stseen','Puhas pilt, üks rida teksti.'],
+  [['seaded','seaded-heli','seaded-kaamera','seaded-juhtimine','seaded-pult','seaded-klahvid'],'Seaded','B2040: kuus sakki, üks rida üks seade. Eeskuju teistele akendele.'],
   [['app-home'],'Telefon käes','Oma nägu ja elus käsi. Ainult ikoonide nimed on 10 px.'],
   [['kusimus'],'Küsimus linnas','Parim: jutumull inimese kohal, valikud all, linn jääb nähtavale.']]

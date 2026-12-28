@@ -1,7 +1,8 @@
 // B1312: while the player stands and talks to somebody, or has a question of theirs open, the street behind goes softly out of
-// focus (talk-focus-rules.js says when, focus.js draws it). A row in the Controls panel (H): Teravussügavus. Kept in this
+// focus (talk-focus-rules.js says when, focus.js draws it). A row in the settings (H): Teravussügavus. Kept in this
 // browser; without a choice it is on, and off on the lower graphics settings and on phones. Off, or with nobody to talk to,
 // nothing is drawn and no picture is held. The phone camera's „Hägune taust" has its own button and does not ask this one.
+import {setting,noFloats} from './settings-list.js' // B2040
 import {T} from './art.js'
 import {modes,labels,known,active,storeKey,subject,threat,step,amount,street} from './talk-focus-rules.js'
 import {soft,able,prepare} from './focus.js'
@@ -11,7 +12,7 @@ import {aiming} from './weapons-play.js'
 import {asked} from './question.js'
 import {active as scene} from './cutscene.js'
 import {distance as toLine} from './shapes.js'
-import {G,onFrame,onSetup,testApi,camera,talk,town,stats,down,w,p} from './game.js'
+import {G,onFrame,testApi,camera,talk,town,stats,down,w,p} from './game.js'
 
 let choice=null
 try{choice=known(localStorage.getItem(storeKey))}catch{}
@@ -20,7 +21,6 @@ export const mode=()=>able()?active(choice,level(),coarse):'off'
 export function choose(m){
   choice=known(m);if(mode()==='on')prepare()
   try{choice?localStorage.setItem(storeKey,choice):localStorage.removeItem(storeKey)}catch{}
-  mark()
 }
 // Its programs behind the loading screen, not in the first picture of a talk.
 early(()=>{if(mode()==='on')prepare()})
@@ -49,17 +49,6 @@ onFrame(598,dt=>{
   if(state.want){soft.near=state.want.near;soft.far=state.want.far}
   state.t=step(state.t,!!state.want,dt);soft.amount=amount(state.t)
 })
-const row=()=>'<p class=dof>Teravussügavus: '+modes.map(m=>'<button data-dof='+m+'>'+labels[m]+'</button>').join(' ')+'</p>'
-function mark(){const m=mode();for(const b of document.querySelectorAll('[data-dof]'))b.setAttribute('aria-pressed',String(b.dataset.dof===m))}
-onSetup(()=>{
-  document.addEventListener('click',e=>{
-    const b=e.target.closest?.('[data-dof]')
-    if(b){choose(b.dataset.dof);w?.toast?.('Teravussügavus: '+labels[mode()])}
-  })
-  document.getElementById('keys')?.addEventListener('click',()=>queueMicrotask(()=>{
-    const box=document.querySelector('#panel[open] #controlsSettings')
-    if(box&&able()&&!box.querySelector('.dof'))box.insertAdjacentHTML('beforeend',row())
-    mark()
-  }))
-})
+setting({id:'dof',tab:'graafika',order:70,name:'Teravussügavus',help:'Tänav läheb häguseks, kui kellegagi räägid.',
+  now:()=>mode()==='on',pick:v=>choose(v?'on':'off'),reset:()=>choose(null),off:()=>able()?'':noFloats})
 testApi({talkFocus:{state,soft,choose,get mode(){return mode()},get choice(){return choice}}})

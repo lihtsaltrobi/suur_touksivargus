@@ -9,7 +9,8 @@ import {outfitFields,saveOutfit} from './outfit.js'
 import {keepLook} from './season-wear.js'
 import {paintTag} from './graffiti.js'
 import {shown} from './key-scheme-rules.js'
-import {controls} from './controls.js'
+import {toggleSettings} from './settings-window.js'
+import {releaseMouse} from './pointer.js'
 import {salon} from './office-rules.js'
 import {boostLeft} from './boost.js'
 import {colors} from './art.js'
@@ -194,15 +195,8 @@ export function hud(w,city,plugins){
     if(panel.open&&content.firstChild?.textContent===title)return panel.close()
     content.innerHTML='<h2>'+title+'</h2>'+body;panel.showModal()
   }
-  // B1076: the keyboard and the grouped list come from controls-data.js (controls.js).
-  $('keys').onclick=()=>{show('Juhtimine','<div></div>');if(!panel.open)return;controls(content.lastChild);volumeSlider();w.roofSong?.($('roofSong'))}
-  // B893: the music volume slider at the top of the H panel.
-  function volumeSlider(){
-    const v=content.querySelector('#musicVolume');if(!v)return
-    const out=v.nextElementSibling,say=()=>out.textContent=v.value+' %'
-    v.value=Math.round(music.musicVolume()*100);say()
-    v.oninput=()=>{music.setVolume(v.value);say()}
-  }
+  // B2040: the settings; H again, or the entry of the menu, shuts them.
+  $('keys').onclick=()=>{shutQuestion();atlas.close();releaseMouse();toggleSettings()}
   $('looks').onclick=()=>{
     if(!w.game?.canDress?.()&&!w.fitting?.())return toast('Riideid saad vahetada kodus või riidepoes · M → Riidepood')
     if(document.getElementById('robe'))return

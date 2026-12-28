@@ -1,13 +1,13 @@
 // B879: hit effects on your own screen only: off, modest (the B770 flash) or a strong
-// stylised burst with a short shake and hit-stop. Chosen in Controls (H, or Help on touch).
+// stylised burst with a short shake and hit-stop. Chosen in the settings (H).
 import {levels,labels,known,effect} from './hitfx-rules.js'
+import {setting} from './settings-list.js' // B2040
 import {held} from './slowmo-rules.js'
 import {releaseMaterial} from './material-release.js'
 import {T,dispose} from './art.js'
-import {toast} from './hud.js'
 import {rumble} from './rumble.js'
 import * as sound from './sound.js'
-import {G,onFrame,onSetup,net,w,scene,testApi,seldom} from './game.js'
+import {G,onFrame,net,w,scene,testApi,seldom} from './game.js'
 
 let level='modest'
 try{level=known(localStorage.getItem('hitfx'))}catch{}
@@ -15,22 +15,7 @@ const log=[],bursts=[]
 export function choose(l){
   level=known(l)
   try{localStorage.setItem('hitfx',level)}catch{}
-  mark()
 }
-// The row added to the Controls panel each time it opens.
-const row=()=>'<p class=hitfx>Tabamusefektid: '+levels.map(l=>'<button data-hitfx='+l+'>'+labels[l]+'</button>').join(' ')+'</p>'
-function mark(){for(const b of document.querySelectorAll('[data-hitfx]'))b.setAttribute('aria-pressed',String(b.dataset.hitfx===level))}
-onSetup(()=>{
-  document.addEventListener('click',e=>{
-    const b=e.target.closest?.('[data-hitfx]')
-    if(b){choose(b.dataset.hitfx);toast('Tabamusefektid: '+labels[level])}
-  })
-  document.getElementById('keys')?.addEventListener('click',()=>queueMicrotask(()=>{
-    const box=document.querySelector('#panel[open] #controlsSettings') // B1076: the settings row of the H panel
-    if(box&&!box.querySelector('.hitfx'))box.insertAdjacentHTML('beforeend',row())
-    mark()
-  }))
-})
 // B1168: the hit marker over the crosshair, four short strokes that flash and fade (style.css #hitmark).
 let marker=null
 function markHit(kind){
@@ -89,4 +74,6 @@ const me=()=>G.actors.get('me')?.position
 export const took=head=>{rumble(head?.9:.7,head?220:160);return play('taken',me(),head)} // B1591: the pad shakes
 // You hit something at a position or a player by id.
 export const landed=(target,head)=>(rumble(.3,80),play('landed',target?.id!=null?w.others.find(q=>q.id===target.id)||target:target,head))
+setting({id:'hitfx',tab:'graafika',order:90,name:'Tabamusefektid',help:'Välgatus, killud ja hetkeline seisak, kui keegi pihta saab. Ainult sinu ekraanil.',
+  items:levels.map(l=>[l,labels[l]]),now:()=>level,pick:choose,reset:()=>choose(null)})
 testApi({hitfx:{get level(){return level},choose,log,get bursts(){return bursts.length},took,landed,me:()=>net.id}})

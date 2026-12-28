@@ -11,7 +11,7 @@ export const entries=[
   {id:'sound',key:'KeyV',cap:'V',icon:'',label:'Heli',stay:true},
   {id:'music',key:'KeyN',cap:'N',icon:'🎵',label:'Muusika',stay:true},
   {id:'bugButton',key:'F2',cap:'F2',icon:'🐞',label:'Viga'},
-  {id:'keys',key:'KeyH',cap:'H',icon:'⌨️',label:'Juhtimine'}
+  {id:'keys',key:'KeyH',cap:'H',icon:'⚙️',label:'Seaded'}
 ]
 // The entry a key press in the open menu means, or null. Tab and Esc close it.
 export const entryFor=code=>entries.find(e=>e.key===code)||null

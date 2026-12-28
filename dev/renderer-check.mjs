@@ -1,5 +1,5 @@
 // B2007: WebGPU as a choice and the safe way back, in the running game (docs/webgpu-migration.md): the setting in the
-// Controls panel, the device taken away on purpose while walking and in a car (beside an ordinary reload in the same
+// settings, the device taken away on purpose while walking and in a car (beside an ordinary reload in the same
 // state, so it shows what a reload keeps), a start that hangs or crashed, an address that insists, an Xbox.
 //   node dev/renderer-check.mjs --url http://127.0.0.1:8860 [--shots dir] [--only setting,phone,none,walk,car,hang,crash,address,xbox]
 // Needs a DEBUG=1 server and a browser with WebGPU (PLAYWRIGHT_PATH).
@@ -53,7 +53,9 @@ const notice=(t,text)=>t.page.waitForFunction(text=>{const e=document.querySelec
 // The game goes on drawing: the frame counter moves and nobody asks for WebGPU.
 const runs=async page=>{const a=(await state(page)).calls;await sleep(1500);return (await state(page)).calls-a}
 // H, again until the panel is there.
-const settings=async page=>{for(let i=0;i<20&&!await page.locator('#panel[open] .gfx').count();i++){await page.keyboard.press('KeyH');await sleep(800)}}
+const settings=async page=>{for(let i=0;i<20&&!await page.locator('#settings[open]').count();i++){await page.keyboard.press('KeyH');await sleep(800)}await page.locator('.win-tabs [data-tab=graafika]').click();await sleep(300)}
+// B2040: the line Joonistaja, and the button that loads the game again.
+const drawer='[data-setting=renderer]',change=async page=>{await page.locator(drawer+' .win-arrow').last().click();await page.locator('#settings .win-btn.go').click()}
 // The mark of the start goes a moment after the picture has come.
 const unmarked=page=>page.waitForFunction(()=>localStorage.getItem('rendererStart')===null,null,{timeout:60000,polling:200}).then(()=>true,()=>false)
 
@@ -61,14 +63,14 @@ const parts={
   async setting(){
     const t=await tab('setting');await join(t);const {page}=t
     let s=await state(page);say(s.gpu&&s.kept===null&&t.modules===1&&t.loads===1,'an ordinary start on a computer: WebGPU, nothing kept');say(await unmarked(page),'the start is over: its mark is gone')
-    await settings(page);await page.locator('.drawer').waitFor({timeout:15000})
-    say(/^Joonistaja: WebGPU WebGL Kui pilt on vigane või mäng hakib, proovi teist\. Valik laeb mängu uuesti\.$/.test(await page.locator('.drawer').innerText()),await page.locator('.drawer').innerText());await picture(page,'setting-webgl')
+    await settings(page);await page.locator(drawer).waitFor({timeout:15000})
+    say(/^Joonistaja\s+‹?\s*WebGPU/.test(await page.locator(drawer).innerText()),await page.locator(drawer).innerText());await picture(page,'setting-webgl')
     await picture(page,'setting-webgpu')
-    await page.locator('[data-drawer=webgl]').click();await page.waitForEvent('load');await playing(page)
+    await change(page);await page.waitForEvent('load');await playing(page)
     s=await state(page);say(!s.gpu&&s.kept==='webgl'&&t.loads===2,'chosen: WebGL after one reload')
     await page.reload();await playing(page);say(!(await state(page)).gpu,'and on the next visit')
-    await settings(page);await page.locator('.drawer').waitFor({timeout:15000})
-    await page.locator('[data-drawer=webgpu]').click();await page.waitForEvent('load');await playing(page)
+    await settings(page);await page.locator(drawer).waitFor({timeout:15000})
+    await change(page);await page.waitForEvent('load');await playing(page)
     s=await state(page);say(s.gpu&&s.kept==='webgpu'&&t.loads===4,'and back to WebGPU');return t
   },
   // Where WebGPU has not been tried it does not start by itself.
@@ -100,8 +102,8 @@ const parts={
   },
   async xbox(){
     const t=await tab('xbox',{renderer:'webgpu'},{agent:'Mozilla/5.0 (Windows NT 10.0; Win64; x64; Xbox; Xbox Series X) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36 Edg/143.0.0.0'});await join(t)
-    await settings(t.page);await t.page.locator('.gfx').waitFor({timeout:15000});await sleep(2000)
-    const s=await state(t.page);say(!s.gpu&&t.modules===0&&await t.page.locator('.drawer').count()===0&&await t.page.evaluate(()=>window.asked)===0,'an Xbox with webgpu kept: WebGL, no setting, the adapter never asked for');return t
+    await settings(t.page);await t.page.locator('[data-setting=graphics]').waitFor({timeout:15000});await sleep(2000)
+    const s=await state(t.page);say(!s.gpu&&t.modules===0&&await t.page.locator(drawer+'.off').count()===1&&await t.page.evaluate(()=>window.asked)===0,'an Xbox with webgpu kept: WebGL, the line says why, the adapter never asked for');return t
   }
 }
 // The same state twice: an ordinary reload, then the device lost. What differs is this row's fault.

@@ -37,7 +37,7 @@ export function recall(text,now){
 // graphics card idles, so the picture stays sharp whatever the tier; the budget above still holds.
 export const strong=(query,agent)=>/(^|[?&])few(&|=|$)/.test(query||'')||/\bXbox\b/.test(agent||'')
 export const slow=23,quick=17.6,frames=40
-// B1669: the graphics setting in the Controls panel (H). Automaatne finds the tier from the frame times as before;
+// B1669: the graphics setting in the settings (H). Automaatne finds the tier from the frame times as before;
 // the others fix it: Kõrge the sharpest tier with every effect, Keskmine the middle one, Madal the lowest (fewer
 // pixels, the costly effects off: every feature that asks the tier, quality.js level(), follows it).
 export const presets={auto:null,high:0,medium:2,low:4}

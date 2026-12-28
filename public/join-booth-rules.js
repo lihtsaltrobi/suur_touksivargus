@@ -86,7 +86,7 @@ export const padName=(roll=Math.random)=>'Tõuksija '+(1000+Math.floor(roll()*90
 // press (on, by selector). colours: the part picked has colours to choose from.
 export function padKeys(where,xbox,colours){
   const [a,b,x,y,l,r,menu,view]=[B.cross,B.circle,B.square,B.triangle,B.l1,B.r1,B.options,B.create].map(i=>mark(i,xbox)),spin=['Parem pulk','keera']
-  if(where==='booth')return {keys:[['▲▼','vali koht'],['◀▶','muuda'],...(colours?[[l+' '+r,'värv']]:[]),spin,[y,'pikkus ja kaal'],[view,'mul on juba mängija']],on:{'.shelf .go':a,'.pair .second':x,'.pair .second+.second':menu}}
+  if(where==='booth')return {keys:[['▲▼','vali koht'],['◀▶','muuda'],...(colours?[[l+' '+r,'värv']]:[]),spin,[y,'pikkus ja kaal'],[view,'mul on juba mängija'],[mark(B.l2,xbox),'seaded']],on:{'.shelf .go':a,'.pair .second':x,'.pair .second+.second':menu}}
   if(where==='size')return {keys:[['▲▼','pikkus'],['◀▶','kaal'],spin,[y,'valmis']],on:{'.shelf .go':a,'.pair .second':x,'.pair .second+.second':menu}}
   if(where==='card')return {keys:[['▲▼','liigu'],[a,'vali'],[y,'kirjuta nimi'],[x,'juhuslik nimi'],[b,'tagasi']],on:{'.desk>.go':menu}}
   if(where==='places')return {keys:[['◀▶','muuda kohta'],[a,'vali'],['Parem pulk','liigutab kaarti'],[mark(B.l2,xbox)+' '+mark(B.r2,xbox),'suumib'],[y,'alusta ristilt'],[b,'tagasi']],on:{}}

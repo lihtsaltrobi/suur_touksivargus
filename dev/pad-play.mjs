@@ -89,8 +89,9 @@ for(const [x,z,a] of q){for(const [u,v] of [[1.6,0],[-1.6,0],[0,1.4]]){await pag
     for(let i=0;i<3&&(await see()).top;i++)await h.press('B',80,300);ok('B puts the phone away',!(await see()).top)
   },
   async settings({h,ok,page,shot,note}){
-    await h.press('Menu',80,500);await h.pick('Juhtimine');await sleep(500);const val=()=>page.evaluate(()=>document.querySelector('#musicVolume').value)
-    await h.to('Muusika helitugevus');const a=await val();await h.press('left',80,150);await h.press('left',80,150);await h.press('LB',80,150);ok('◀ and LB turn a slider down',+await val()<+a,[a,await val()]);await h.press('RB',80,100);await h.press('right',80,100);await h.press('right',80,100);ok('and up',await val()===a)
+    for(let i=0;i<4&&!await h.top();i++)await h.press('Menu',80,1200) // a first press may still belong to the start screen
+    await h.pick('Seaded');await sleep(500);await page.evaluate(()=>test.settings.window.win.go('heli'));const val=()=>page.evaluate(()=>document.querySelector('[data-setting=musicVolume] input').value)
+    await h.to('Muusika helitugevus');const a=await val();await h.press('left',80,150);await h.press('left',80,150);ok('◀ turns a slider down',+await val()<+a,[a,await val()]);await h.press('right',80,100);await h.press('right',80,100);ok('and up',await val()===a);await h.press('RB',80,200);await h.press('RB',80,200);await h.press('RB',80,300);ok('RB goes to the tab Pult ja puude',await page.evaluate(()=>test.settings.window.win.at)==='pult')
     await h.to('^Y: ');await h.press('A',80,250);await h.press('RB',80,300);const was=await page.evaluate(()=>[localStorage.padOrder,document.querySelector('.padSay').innerText]);ok('Y and RB trade places',!!was[0],was[1]);await shot('remap')
     await h.pick('^Jalgsi');ok('the row says so',/haara/.test(await page.evaluate(()=>document.querySelector('.padLabel[data-button="5"]').innerText)))
     await h.pick('Taasta algne');ok('and back',!(await page.evaluate(()=>localStorage.padOrder)));await h.pick('^Autos ja');await shot('drive')

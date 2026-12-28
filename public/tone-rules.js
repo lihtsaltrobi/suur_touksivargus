@@ -1,4 +1,4 @@
-// B1303 + B1304: the tone mapping as a choice in the Controls panel (H). Pure, for tone.js, view.js, main.js and the
+// B1303 + B1304: the tone mapping as a choice in the settings (H). Pure, for tone.js, view.js, main.js and the
 // tests. Four curves from the lit (linear) colour to the screen:
 //   soft    B1573's highlight roll-off (light-rules.js), the default: colours below 0.76 keep value and hue, only
 //           the bright end is compressed. The city's bright cartoon colours stay as they were made.

@@ -180,8 +180,7 @@ test('wired: taa.js nudges the camera, resolves against the history, the row in 
   assert.match(taa,/from '\.\/taa-rules\.js'/)
   for(const n of ['jitter','ndc','ditherFrame','blend','clamp','sharpen','reset','samplesFor'])assert.match(taa,new RegExp('\\b'+n+'\\b'))
   assert.match(taa,/Silumine/)
-  assert.match(taa,/#controlsSettings/)
-  assert.match(src('style.css'),/#controlsSettings \.aa button/)
+  assert.match(taa,/setting\(\{id:'aa',tab:'graafika'/)
   // The projection is put back after the city is drawn; the history is half-float where it can be.
   assert.match(taa,/projectionMatrix\.copy\(saved\)/)
   assert.match(taa,/HalfFloatType/)

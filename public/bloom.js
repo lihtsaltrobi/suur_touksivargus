@@ -1,4 +1,4 @@
-// B1309: a moderate bloom (bloom-rules.js), a row in the Controls panel (H): Väljas, Mõõdukas, Tugev. Kept in this
+// B1309: a moderate bloom (bloom-rules.js), a row in the settings (H): Väljas, Mõõdukas, Tugev. Kept in this
 // browser; without a choice it is Mõõdukas, and off on the low graphics setting (quality.js level 2 and up).
 // Off, the city is drawn straight to the screen as before (B1707: through plain.js's 4× framebuffer). On:
 //  1. the city goes into a picture of the canvas's size, 4× multisampled, drawn exactly as it would
@@ -21,6 +21,7 @@
 // The HUD is HTML over the canvas and untouched; the exposure (B1307) reads the canvas after step 4, the sharpening
 // and the grade stay CSS on the canvas. Photos (snaps.js) are drawn with draw() too.
 import {modes,labels,known,active,storeKey,settings,levels,gate} from './bloom-rules.js'
+import {setting} from './settings-list.js' // B2040
 import {deepOf,mayHalve} from './between.js' // B1982
 import {early,off} from './precompile.js'
 import {cut,inPieces,forget} from './slices.js'
@@ -50,7 +51,6 @@ export const bloomMode=()=>active(choice,level())
 export function choose(m){
   choice=known(m)
   try{choice?localStorage.setItem(storeKey,choice):localStorage.removeItem(storeKey)}catch{}
-  mark()
 }
 
 const vertexShader='varying vec2 vUv;\nvoid main(){vUv=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}'
@@ -214,20 +214,11 @@ function drawAll(){
     Object.assign(renderer.info.render,stats)
   }
 }
-const row=()=>'<p class=bloom>Bloom: '+modes.map(m=>'<button data-bloom='+m+'>'+labels[m]+'</button>').join(' ')+'</p>'
-function mark(){const m=bloomMode();for(const b of document.querySelectorAll('[data-bloom]'))b.setAttribute('aria-pressed',String(b.dataset.bloom===m))}
 onSetup(()=>{
   // B1582: the targets belonged to the graphics the browser took away.
   canvas?.addEventListener('webglcontextrestored',()=>{city=other=null;downs=[];ups=[]})
-  document.addEventListener('click',e=>{
-    const b=e.target.closest?.('[data-bloom]')
-    if(b){choose(b.dataset.bloom);w?.toast?.('Bloom: '+labels[bloomMode()])}
-  })
-  document.getElementById('keys')?.addEventListener('click',()=>queueMicrotask(()=>{
-    const box=document.querySelector('#panel[open] #controlsSettings')
-    if(box&&!box.querySelector('.bloom'))box.insertAdjacentHTML('beforeend',row())
-    mark()
-  }))
 })
+setting({id:'bloom',tab:'graafika',order:60,name:'Valguse kuma',help:'Laternad, ekraanid ja päike kiirgavad ümber oma serva (bloom).',
+  items:modes.map(m=>[m,labels[m]]),now:()=>bloomMode(),pick:choose,reset:()=>choose(null)})
 testApi({bloom:{get mode(){return bloomMode()},get choice(){return choice},choose,look,
   get targets(){return city?[[city.width,city.height],...downs.map(t=>[t.width,t.height])]:[]}}})

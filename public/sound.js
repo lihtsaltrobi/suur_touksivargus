@@ -1,5 +1,6 @@
 // Procedural Web Audio: footsteps, engines, impacts and shots, synthesised without files.
 // Pure rules come first so they can be tested without a browser.
+import {setting} from './settings-list.js' // B2040
 import {vehicles} from './motion.js'
 import {table} from './car-types.js'
 import {steps,fast} from './surface-rules.js'
@@ -68,6 +69,16 @@ export const shotLevel=metres=>loudness('shot',metres)
 const state={voice:null,muted:false,steps:0,thuds:0,shots:0,pings:0,ticks:0,clangs:0,blips:0,munches:0,beeps:0,rustles:0,barks:0,buzz:0,pops:0,ride:'',engine:0,pitch:0,screech:0,load:0,rasp:0,lope:0,limit:false,backfires:0,dealt:{},placed:0,dulled:0,booms:0,engines:0,cabin:mix(0),view:'chase',door:0,lagged:0,muffled:0,capped:0,heard:null}
 const browser=typeof window!=='undefined'
 try{state.muted=browser&&localStorage.getItem('sound')==='off'}catch{}
+// B2040: how loud everything is, 0 to 100 % of LOUD; the music has its own volume beside it (music.js).
+const LOUD=.35
+export const knownVolume=v=>v===null||v===undefined||v===''||!Number.isFinite(+v)?100:Math.max(0,Math.min(100,Math.round(+v)))
+let volume=100
+try{if(browser)volume=knownVolume(localStorage.getItem('soundVolume'))}catch{}
+export function setVolume(v){
+  volume=knownVolume(v)
+  try{if(browser)localStorage.setItem('soundVolume',volume)}catch{}
+  if(ctx)for(const g of [master,speech])g.gain.setTargetAtTime(LOUD*volume/100,ctx.currentTime,.05)
+}
 let ctx=null,master,speech,street,noise,engine,screech,cabin,button,next=0,pedalNow=null,fresh=0
 const last={x:NaN,z:NaN,walked:.9}
 export const status=()=>({...state,context:ctx?.state||'none'})
@@ -79,7 +90,7 @@ function build(){
   if(!AC)return
   try{
     ctx=new AC()
-    master=ctx.createGain();master.gain.value=.35
+    master=ctx.createGain();master.gain.value=LOUD*volume/100
     // B1586: easier on the ears: a gentle cut of the hiss above 4 kHz and a soft compressor that holds back
     // the peaks (a shot, a crash) so the quiet things (steps, distant cars) need not be loud to be heard.
     const shelf=ctx.createBiquadFilter(),glue=ctx.createDynamicsCompressor()
@@ -629,6 +640,8 @@ export function toggle(){
   else start()
   render()
 }
+setting({id:'sound',tab:'heli',order:10,name:'Kõik helid',help:'Vaigistab kogu mängu. Sama teeb klahv V.',now:()=>!state.muted,pick:on=>{if(on===state.muted)toggle()},reset:()=>{if(state.muted)toggle()}})
+setting({id:'soundVolume',tab:'heli',order:20,name:'Üldine helitugevus',help:'Kõik koos: mootorid, tänav, hääled ja muusika.',range:[0,100,5],now:()=>volume,pick:setVolume,reset:()=>setVolume(100)})
 // The HUD speaker button; blur after a click so Space does not press it again.
 export function bind(el){
   button=el;render()

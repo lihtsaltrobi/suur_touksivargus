@@ -1,4 +1,4 @@
-// B1076: every key, mouse and touch control in one table. The H panel (controls.js) draws the
+// B1076: every key, mouse and touch control in one table. The settings (H, controls.js) draw the
 // keyboard and the grouped list from it, so a new feature adds one line here.
 // keys: KeyboardEvent.code values ('Shift' stands for both Shift keys), or a plain word for the
 // mouse; short: the word on the key cap, one per key or one for all; where: when it applies;
@@ -85,7 +85,7 @@ export const bindings=[
   {keys:['KeyO'],short:'telefon',group:K,where:'kõikjal',text:'Telefon: tasuta sõnumid, Kaamera ja Pildisein. Esc läheb tagasi, O sulgeb. Arvutis saab telefon käes W A S D-ga edasi kõndida.'},
   {keys:digits(1,9),group:K,where:'telefoni avalehel',text:'Ava rakendus numbriga.'},
   {keys:['KeyI'],short:'näitajad',group:K,where:'kõikjal',text:'Statistika ja maine: mis aitas, mis kahjustas ja kes sind pikali lööb.'},
-  {keys:['KeyH'],short:'juhtimine',group:K,where:'kõikjal',text:'See aken.'},
+  {keys:['KeyH'],short:'seaded',group:K,where:'kõikjal',text:'Seaded: pilt, heli, kaamera, juhtimine, pult ja klahvid.'},
   {keys:['F2'],short:'viga',group:K,where:'kõikjal',text:'Teata veast: vali klõpsu või puudutusega asi või koht ja kirjelda, mis on valesti. Enne saatmist näed kõike, mis läheb; nime ega pilti ei saadeta.'},
   {keys:['KeyC'],short:'riided',group:K,where:'kodus või Riidepoes',text:'Vaheta riideid. Kinnita salvestab, Loobu jätab vanad.'},
   // Muu
@@ -154,13 +154,13 @@ export const touch=[
   ['Suuskadel','Hoia Hüppa ja lase lahti, et hüpata. Juhtkang keerab, uisutab ja pidurdab, õhus pöörab ja teeb saltot. Haare 1 ja 2 haaravad suusast.'],
   ['Droon, kopter','Üles ja Alla; droonil Pomm.'],
   ['Raudkoridor','Kontori arvuti mängus liigub vasak pool, parem pool pöörab, Tuli tulistab, Relv vahetab ja ✕ väljub.'],
-  ['☰','Kaart, Riietus, Telefon, Statistika, Tegevused (sh kullertöö), Heli, Muusika, Viga ja Juhtimine. Kaart avaneb ka minikaardi puudutusest.'],
+  ['☰','Kaart, Riietus, Telefon, Statistika, Tegevused (sh kullertöö), Heli, Muusika, Viga ja Seaded. Kaart avaneb ka minikaardi puudutusest.'],
   ['🎙 Räägi','Hoia all ja räägi lähedal olevate mängijatega (kuni 30 m). Ilmub, kui keegi on lähedal.'],
   ['Ainult klaviatuur','G kukkumine ja nooleklahvid.']
 ]
 // What a key code looks like on a chip in the list.
 const names={Space:'Space',Shift:'Shift',Enter:'Enter',Escape:'Esc',Delete:'Del',Equal:'+',Minus:'−',
-  Backquote:'ˇ',Semicolon:'Ö',Quote:'Ä',Slash:'-',BracketLeft:'[',BracketRight:']',NumpadAdd:'Num+',NumpadSubtract:'Num−',ArrowLeft:'←',ArrowRight:'→',ArrowUp:'↑',ArrowDown:'↓'}
+  Backquote:'ˇ',Semicolon:'Ö',Quote:'Ä',Slash:'-',Comma:',',Period:'.',BracketLeft:'[',BracketRight:']',NumpadAdd:'Num+',NumpadSubtract:'Num−',ArrowLeft:'←',ArrowRight:'→',ArrowUp:'↑',ArrowDown:'↓'}
 export const keyName=c=>names[c]||c.replace(/^(Key|Digit)/,'')
 // The labels per key code, first binding first: the key cap shows the first short word.
 export function byKey(){

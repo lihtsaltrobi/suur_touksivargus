@@ -119,7 +119,7 @@ renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap
 // B1573: tone mapped, so the bright end rolls off instead of burning out (light-rules.js).
 T.ShaderChunk.tonemapping_pars_fragment=T.ShaderChunk.tonemapping_pars_fragment.replace('vec3 CustomToneMapping( vec3 color ) { return color; }',rolloff)
 // B1674: webgpu-patch.js gives a WebGPURenderer the same curves from this chunk.
-// B1303, B1304: or AgX or ACES with a little colour given back, or none, as chosen in the Controls panel (tone.js).
+// B1303, B1304: or AgX or ACES with a little colour given back, or none, as chosen in the settings (tone.js).
 T.ShaderChunk.tonemapping_pars_fragment=patch(T.ShaderChunk.tonemapping_pars_fragment).chunk
 renderer.toneMapping=toneMapping();renderer.toneMappingExposure=tone.exposure // view.js sets the exposure each frame
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(59,1,.05,1100)

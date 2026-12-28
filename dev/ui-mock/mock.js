@@ -27,7 +27,7 @@ export const settings={
     ['Horisont alati otse',off,0,'Kaamera ei kaldu kurvis. Aitab, kui pea käib ringi.']],
   juhtimine:[
     ['Sõiduabi',['Väljas','Tavaline','Tugev'],1,'Piduri-, veojõu- ja stabiilsuskontroll.'],
-    ['Tabamusefektid',['Väljas','Tagasihoidlik','Tugev'],1,'Välgatus ja hetkeline seisak löögi ajal.'],
+    ['Tabamusefektid',['Väljas','Mõõdukas','Tugev'],1,'Välgatus ja hetkeline seisak löögi ajal.'],
     ['Sihtmärgile lukustumine',['Väljas','Pehme','Kõva'],1,'Vaade jälgib vastast. Klahv Ö, puldil R3.']],
   pult:[
     ['Puldi surnud tsoon',[0,40,5,' %'],15,'Suurenda, kui tegelane kõnnib ise, ilma et pulka puudutad.'],

@@ -19,7 +19,7 @@ How to choose by hand (development and checking):
 | `webgpu` | `?renderer=webgpu`, or `localStorage.renderer='webgpu'` | WebGPU if the browser has it, else WebGL (console warning and a toast say why) |
 | `webgl` | `?renderer=webgl`, or `localStorage.renderer='webgl'` | always WebGL |
 
-The address wins over the kept choice. Players choose in the Controls panel (H): "Joonistaja: WebGPU / WebGL"
+The address wins over the kept choice. Players choose in the settings (H, Graafika, or on the welcome screen): "Joonistaja: WebGPU / WebGL"
 (B2007, next section). Checks and pictures that do not ask for a renderer are drawn with WebGL: `launch()` in `dev/shots.mjs` starts
 the browser without WebGPU then.
 
@@ -30,12 +30,12 @@ game goes through `isWebGPU(renderer)`.
 
 ## WebGPU as a choice, and the way back (B2007)
 
-**The setting** (`public/renderer-row.js`) keeps `localStorage.renderer` and loads the page again as the update button does. It is
-loaded only when the Controls panel is first opened, and asks for the adapter only then; without one there is no row.
+**The setting** (the line in `public/settings-renderer.js`, the change in `choose()` of `public/renderer-row.js`) keeps `localStorage.renderer` and loads the page again as the update button does. It is
+loaded only when the settings are first opened, and asks for the adapter only then; without one the line stays and says why (B2040).
 
 **The platforms' rule** is one table in `renderer-rules.js`, `platforms` (platform → renderer), asked through
 `rendererFor(platformOf(search, agent))`. Its only entry is `xbox: 'webgl'`: the graphics process crashes there with WebGPU, so
-neither the kept choice nor a later default starts it, there is no setting and the adapter is never asked for; only
+neither the kept choice nor a later default starts it, the setting only says so and the adapter is never asked for; only
 `?renderer=webgpu` does (for developers). An entry `'webgpu'` would make it that platform's default: the player's own choice and
 an earlier failure win over it. A new platform needs a line in `platformOf` and one in the table.
 

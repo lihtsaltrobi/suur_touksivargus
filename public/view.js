@@ -302,7 +302,7 @@ export function view(minutes,dt){
   if(chase){camera.position.x+=Math.cos(yaw)*chase.x;camera.position.z-=Math.sin(yaw)*chase.x;camera.position.y+=chase.y;camera.rotation.z=levelHorizon()?0:chase.roll} // B1131
   if(copter.flying){copter.view(camera);d=2}
   if(G.shake>.01){
-    const jolt=G.shake*shakeAmount() // B1133: the Controls panel's shake setting
+    const jolt=G.shake*shakeAmount() // B1133: the settings' shake setting
     const n=wobble(G.elapsed,shook??=phases()) // B1636: smooth in time, alike at any frame rate
     camera.position.x+=n.x*jolt;camera.position.y+=n.y*jolt*.6
     G.shake*=Math.exp(-dt*2.4)

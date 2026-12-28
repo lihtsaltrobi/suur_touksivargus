@@ -14,7 +14,7 @@ Everything the game can do is within reach of a controller. Both makers' marks a
 | `public/pad-wheel.js`, `pad-wheel-rules.js` | the choice wheel (LB held) |
 | `public/pad-cursor.js` | a pointer on the left stick, for the drawing board and the bug report |
 | `public/pad-caps.js` | key caps and fixed lines of the page (`data-pad`) in the controller's marks |
-| `public/pad-panel.js`, `pad-panel-rules.js` | the picture in ☰ → Juhtimine and the trading of buttons |
+| `public/pad-panel.js`, `pad-panel-rules.js` | the picture in ☰ → Seaded → Pult ja puude and the trading of buttons |
 
 ## Rules
 

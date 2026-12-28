@@ -23,7 +23,7 @@ export function hand(page){
       if(!d||!d.getClientRects().length)return null
       const seen=e=>!e.disabled&&e.getClientRects().length&&!e.closest('[hidden],[inert]')&&getComputedStyle(e).visibility!=='hidden'
       const list=[...d.querySelectorAll('button,a[href],input:not([type=hidden]),select,textarea,summary,[tabindex]:not([tabindex="-1"])')].filter(seen)
-      const name=e=>((e.getAttribute('aria-label')||'')+' '+(e.innerText||e.value||e.placeholder||'')+' '+(e.labels?.[0]?.innerText||'')).replace(/\s+/g,' ').trim()
+      const name=e=>((e.getAttribute('aria-label')||'')+' '+(e.innerText||e.value||e.placeholder||'')+' '+(e.labels?.[0]?.innerText||'')+' '+(e.closest('.win-row')?.querySelector('.win-name')?.innerText||'')).replace(/\s+/g,' ').trim()
       return {id:d.id,app:d.id==='phone'?window.test?.w&&window.__g?.phoneApp?.app:null,choices:list.map(name),on:list.indexOf(document.activeElement),text:d.innerText.slice(0,4000)}
     }),
     // The focus goes to the choice whose name has this in it: by the D-pad alone, towards where it lies.
@@ -34,7 +34,7 @@ export function hand(page){
           const re=new RegExp(src,'i'),all=[...document.querySelectorAll('dialog[open]')],d=all.filter(e=>e.matches(':modal')).at(-1)||all.at(-1)||document.querySelector('#robe,#retro')
           if(!d)return {none:true}
           const seen=e=>!e.disabled&&e.getClientRects().length&&!e.closest('[hidden],[inert]')&&getComputedStyle(e).visibility!=='hidden'
-          const name=e=>((e.getAttribute('aria-label')||'')+' '+(e.innerText||e.value||e.placeholder||'')+' '+(e.labels?.[0]?.innerText||'')).replace(/\s+/g,' ').trim()
+          const name=e=>((e.getAttribute('aria-label')||'')+' '+(e.innerText||e.value||e.placeholder||'')+' '+(e.labels?.[0]?.innerText||'')+' '+(e.closest('.win-row')?.querySelector('.win-name')?.innerText||'')).replace(/\s+/g,' ').trim()
           const t=[...d.querySelectorAll('button,a[href],input:not([type=hidden]),select,textarea,summary,[tabindex]:not([tabindex="-1"])')].filter(seen).find(e=>re.test(name(e)))
           if(!t)return {none:true}
           const a=document.activeElement;if(a===t)return {at:true}

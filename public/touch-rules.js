@@ -81,6 +81,6 @@ export const moved=[
   ['J (courier)','menu','☰ → Tegevused → Alusta or Katkesta kulleritöö; a parcel to pick up or deliver shows as the yellow button.'],
   ['Q, 6, R, F, ⏩, room keys','chips','Small chips above the buttons, only while you have or need them.'],
   ['Exit / Leave','exit','Red button under ☰ at the top left; hidden when the yellow button already leaves (E).'],
-  ['Map, Style, Help, Phone, Stats, Sound, Viga','menu','☰ menu: Kaart, Riietus, Juhtimine, Telefon, Statistika, Heli, Viga (+ Muusika and Tegevused). The minimap still opens the map.'],
+  ['Map, Style, Help, Phone, Stats, Sound, Viga','menu','☰ menu: Kaart, Riietus, Seaded, Telefon, Statistika, Heli, Viga (+ Muusika and Tegevused). The minimap still opens the map.'],
   ['Yellow action (E …)','act','Right side above the chips, only when something can be done here; the general street list is ☰ → Tegevused.']
 ]

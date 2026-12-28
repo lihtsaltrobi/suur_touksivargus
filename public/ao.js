@@ -1,4 +1,4 @@
-// B1213 + B1214: ambient occlusion in screen space (ao-rules.js), a row in the Controls panel (H): Väljas, Mõõdukas,
+// B1213 + B1214: ambient occlusion in screen space (ao-rules.js), a row in the settings (H): Väljas, Mõõdukas,
 // Tugev. Kept in this browser; without a choice it is Mõõdukas, and off on the low graphics setting (quality.js level 2
 // and up), where the contact shadows' cheap pads (contact.js) stay as they are. Works with the bloom on or off: when
 // either is on, bloom.js draws the city into its own picture; with both off the city goes straight to the screen.
@@ -18,6 +18,7 @@
 //     (ao-rules.js shield: a channel near full, or at night much brighter than a wall lit by the night sky).
 // Needs float colour targets (EXT_color_buffer_float, as on all WebGL2 desktops); without them it stays off.
 import {modes,labels,known,active,storeKey,look,far,falloff,most,least,half,shield,glow,edge,bias,low,lum,DEPTH,sunny} from './ao-rules.js'
+import {setting,noFloats} from './settings-list.js' // B2040
 import {T} from './art.js'
 import {drawsFloats} from './renderer-rules.js'
 import {level} from './quality.js'
@@ -33,7 +34,6 @@ export const aoMode=()=>able()?active(choice,level()):'off'
 export function choose(m){
   choice=known(m)
   try{choice?localStorage.setItem(storeKey,choice):localStorage.removeItem(storeKey)}catch{}
-  mark()
 }
 
 const vertexShader='varying vec2 vUv;\nvoid main(){vUv=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}'
@@ -250,21 +250,12 @@ export function occlude(city,width,height){
   uniforms.aoMap.value=soft.texture;uniforms.aoOn.value=1;uniforms.aoView.value=state.view?1:0
   return true
 }
-const row=()=>'<p class=ao>Varjutus nurkades: '+modes.map(m=>'<button data-ao='+m+'>'+labels[m]+'</button>').join(' ')+'</p>'
-function mark(){const m=aoMode();for(const b of document.querySelectorAll('[data-ao]'))b.setAttribute('aria-pressed',String(b.dataset.ao===m))}
 onSetup(()=>{
   canvas?.addEventListener('webglcontextrestored',()=>{raw=soft=null})
-  document.addEventListener('click',e=>{
-    const b=e.target.closest?.('[data-ao]')
-    if(b){choose(b.dataset.ao);w?.toast?.('Varjutus nurkades: '+labels[aoMode()])}
-  })
-  document.getElementById('keys')?.addEventListener('click',()=>queueMicrotask(()=>{
-    const box=document.querySelector('#panel[open] #controlsSettings')
-    if(box&&!box.querySelector('.ao'))box.insertAdjacentHTML('beforeend',row())
-    mark()
-  }))
 })
 // view: the occlusion alone, grey, for checking it (the debug view).
+setting({id:'ao',tab:'graafika',order:50,title:'Efektid',name:'Varjud nurkades',help:'Tumendab nurki ja autode aluseid, et asjad seisaksid maas.',
+  items:modes.map(m=>[m,labels[m]]),now:()=>aoMode(),pick:choose,reset:()=>choose(null),off:()=>able()?'':noFloats})
 testApi({ao:{get uniforms(){return program(aoMode()==='off'?'moderate':aoMode()).uniforms},get mode(){return aoMode()},get choice(){return choice},choose,state,
   get view(){return state.view},set view(v){state.view=v},
   get targets(){return raw?[[raw.width,raw.height]]:[]}}})

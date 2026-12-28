@@ -1,4 +1,4 @@
-// B1315: temporal anti-aliasing. Pure, for taa.js, bloom.js, fade-art.js and the tests. A row in the Controls panel
+// B1315: temporal anti-aliasing. Pure, for taa.js, bloom.js, fade-art.js and the tests. A row in the settings
 // (H), "Silumine": MSAA (the canvas's own 4× multisampling, as before), TAA, or TAA + MSAA. With TAA the 3D picture is
 // drawn each frame with the camera nudged by a fraction of a pixel (a Halton 2,3 sequence, `jitter`), and blended with
 // the picture of the frames before (the history), moved to where the camera now looks (reprojected by the depth). Thin

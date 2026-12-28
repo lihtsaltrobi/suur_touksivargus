@@ -8,6 +8,9 @@ import {joinTabs} from './join-tabs.js'
 import {classic,visitor} from './join-booth-rules.js'
 import {openBooth} from './join-booth.js'
 import {joinPad} from './join-pad.js'
+import {keepDraft,takeDraft,filled} from './join-draft.js' // B2040
+import {leaving} from './settings-list.js'
+import {openSettings} from './settings-window.js'
 import {welcomeLight} from './view.js' // B1989
 import {plain} from './plain.js' // B1707: the preview keeps its smoothed edges
 
@@ -38,7 +41,9 @@ export async function join({p,scene,town,renderer,camera,sun,skip}){
   const fit=fitFields(form.elements.jewel.parentElement,profile.fit)
   // A session resume (resume.js) with a saved name skips the screen and keeps the saved profile. True means skipped.
   const saved=input.value.trim().replace(/\s+/g,' ')
-  if(skip&&saved){
+  // B2040: a reload from the settings of this very screen comes back to it, whatever this tab played before.
+  const draft=takeDraft()
+  if(skip&&saved&&!draft){
     p.name=saved;p.profile={...hair(),...Object.fromEntries(fields.map(f=>[f.name,f.selectedIndex])),fit:fit(),...gymLook(saved)}
     form.remove();document.body.classList.remove('joining');return true
   }
@@ -103,6 +108,12 @@ export async function join({p,scene,town,renderer,camera,sun,skip}){
   frame=requestAnimationFrame(preview)
   form.hidden=false
   if(kind!=='form')booth=openBooth({form,p,stage,camera,renderer,kind,ride:bolt,actor:()=>actor})
+  if(draft){
+    if(booth)booth.resume(draft);else{filled(form,draft.fields);select()}
+  }
+  const settings=document.createElement('button');settings.type='button';settings.className='settings';settings.textContent='Seaded';settings.onclick=()=>openSettings()
+  form.append(settings)
+  const away=()=>keepDraft(form);leaving.add(away)
   input.oninput=()=>input.setCustomValidity('')
   await new Promise(resolve=>{
     form.onsubmit=e=>{
@@ -124,7 +135,7 @@ export async function join({p,scene,town,renderer,camera,sun,skip}){
       resolve()
     }
   })
-  previewEvents.abort();booth?.close();pad.close()
+  leaving.delete(away);previewEvents.abort();booth?.close();pad.close()
   cancelAnimationFrame(frame)
   dispose(stage);camera.clearViewOffset()
   start.apply(p)

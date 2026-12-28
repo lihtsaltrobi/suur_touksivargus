@@ -1,5 +1,6 @@
 // Background music generated with Web Audio: chill house, hard rock and a classical piece, all original patterns.
 // Pure rules (style cycling, note maths, pattern lookup) come first so they can be tested without a browser.
+import {setting} from './settings-list.js' // B2040
 import {audio} from './sound.js'
 import {styleFor,layersFor,heard,change} from './mood-rules.js'
 
@@ -213,7 +214,7 @@ export function render(ctx,style,seconds,out=ctx.destination){
 const browser=typeof window!=='undefined'
 const state={style:'off',bar:0,step:0,at:0,tick:0,skipped:0,volume:100,feel:0,playing:'',layers:3,bars:0,turns:0}
 try{state.style=browser?known(localStorage.getItem('music')):'off'}catch{}
-// B893: the music volume (H panel), 0–100 %, for the N music and every stage and street singer.
+// B893: the music volume (the settings), 0–100 %, for the N music and every stage and street singer.
 export const knownVolume=v=>Number.isFinite(+v)&&v!==null&&v!==''?Math.max(0,Math.min(100,Math.round(+v))):100
 try{if(browser)state.volume=knownVolume(localStorage.getItem('musicVolume'))}catch{}
 export const musicVolume=()=>state.volume/100
@@ -288,6 +289,9 @@ export function choose(style){
 // A room with its own music (Triinu baar) hushes the chosen style without changing it.
 export function hush(on){hushed=!!on;if(hushed)retire()}
 export const cycle=()=>choose(nextStyle(state.style))
+setting({id:'musicVolume',tab:'heli',order:30,name:'Muusika helitugevus',help:'Taustamuusika, lavad, tänavamuusikud ja lugu katustel.',range:[0,100,5],now:()=>state.volume,pick:setVolume,reset:()=>setVolume(100)})
+setting({id:'music',tab:'heli',order:40,name:'Taustamuusika',help:'Olukorra järgi: rahulikul ajal vaiksem, tagaajamisel kiirem. Sama teeb klahv N.',
+  items:styles.map(s=>[s,s==='off'?'Väljas':labels[s]]),now:()=>state.style,pick:choose,reset:()=>choose('off')})
 // The HUD music button shows the style and cycles it on click.
 export function bind(el){
   button=el;show()

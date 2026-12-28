@@ -1,11 +1,13 @@
 // B1026: climb the roofs of the old town and a song (B1935: Smilers, by permission) plays quietly under the other
-// sounds, fading away on the street; the game's own tune fills in when the file does not load. The H panel swaps it for a song from the player's own computer, kept in this browser only.
+// sounds, fading away on the street; the game's own tune fills in when the file does not load. The settings (H, Heli) swap it for a song from the player's own computer, kept in this browser only.
 import {onRoof,fade,hold,step,events,refuse,tune} from './rooftops-rules.js'
 import {stageBus} from './stage-audio.js'
 import {musicVolume} from './music.js'
 import {audio} from './sound.js'
 import {toast} from './hud.js'
-import {G,onSetup,onFrame,testApi,p,w,net,town,down,seldom} from './game.js'
+import {setting} from './settings-list.js' // B2040
+import {fact,note,actions,action} from './window-ui.js'
+import {G,onFrame,testApi,p,w,net,town,down,seldom} from './game.js'
 
 const bus=stageBus('rooftops',.5),song={key:'rooftops',from:0,step,events}
 const loud=.4 // a recorded song is mastered far louder than the game's own sounds
@@ -25,10 +27,10 @@ function load(file){
   own={el,name:file.name||'Oma lugu',gain:null,ctx:null}
 }
 async function keep(file){
-  const why=refuse(file);if(why){toast(why);return false}
+  const why=refuse(file);if(why){toast(why);return why}
   load(file)
-  try{await done((await store('readwrite')).put(file,'own'))}catch{toast('Lugu mängib kuni lehe sulgemiseni, brauser ei luba seda salvestada');return true}
-  toast('Katuselugu · '+own.name);return true
+  try{await done((await store('readwrite')).put(file,'own'))}catch{toast('Lugu mängib kuni lehe sulgemiseni, brauser ei luba seda salvestada');return ''}
+  toast('Katuselugu · '+own.name);return ''
 }
 async function drop(){load(null);try{await done((await store('readwrite')).delete('own'))}catch{}}
 
@@ -58,7 +60,7 @@ onFrame(640,dt=>{
   if(afoot&&onRoof({x:p.x,y:p.y,z:p.z,grounded:G.grounded,street:town.height(p.x,p.z)}))since=0
   else since=afoot?since+dt:hold
   level=fade(level,since,dt)
-  if(level>.5&&!told&&!own){told=true;toast('Vanalinna katused · oma loo saad valida ☰ → Juhtimine')}
+  if(level>.5&&!told&&!own){told=true;toast('Vanalinna katused · oma loo saad valida ☰ → Seaded → Heli')}
   const file=own||(level>0||given)&&gift()
   if(own&&given&&!given.el.paused)given.el.pause()
   if(file&&(file===own||file.ready)){if(bus.gain)bus.quiet();playFile(file)}
@@ -66,22 +68,16 @@ onFrame(640,dt=>{
   else if(bus.gain)bus.quiet()
   if(level<=0&&!afoot)return seldom
 })
-// The row in the H panel: pick a file, or go back to the game's tune.
-export function chooser(box){
-  if(!box)return
-  const draw=()=>{
-    box.replaceChildren('Vanalinna katustel mängib: '+(own?own.name:tune.name)+' ')
-    const pick=document.createElement('input'),b=document.createElement('button')
-    pick.type='file';pick.accept='audio/*';pick.hidden=true;pick.id='roofSongFile'
-    pick.onchange=async()=>{await keep(pick.files[0]);draw()}
-    b.type='button';b.textContent=own?'Vali teine lugu':'Vali oma lugu';b.onclick=()=>pick.click();box.append(pick,b)
-    if(own){const x=document.createElement('button');x.type='button';x.textContent='Tagasi katuste loo juurde';x.onclick=async()=>{await drop();draw()};box.append(' ',x)}
-    const note=document.createElement('small');note.textContent=' Fail jääb ainult sinu brauserisse.';box.append(note)
-  }
-  draw()
-}
-onSetup(async()=>{
-  w.roofSong=chooser
-  try{load(await done((await store('readonly')).get('own')))}catch{}
-})
+// B2040: its lines in the settings: what plays, and a file of the player's own instead.
+const input=()=>{const i=document.createElement('input');i.type='file';i.accept='audio/*';i.hidden=true;i.id='roofSongFile';return i}
+setting({id:'roofSong',tab:'heli',order:50,kept:'Oma lugu katustel jäi alles.',lines(win){
+  const file=input(),again=async work=>{const why=await work;if(win.body.contains(file)){win.draw();if(why)win.help(why)}}
+  file.onchange=()=>again(keep(file.files[0]))
+  return [fact('Lugu katustel',own?own.name:tune.name),
+    note('Mängib vanalinna katustel. Oma fail jääb ainult sinu brauserisse.'),file,
+    actions(action(own?'Vali teine lugu':'Vali oma lugu',()=>file.click()),own&&action('Tagasi katuste loo juurde',()=>again(drop())))]
+}})
+// Before the welcome screen, so that its settings know the player's own song too.
+async function kept(){try{load(await done((await store('readonly')).get('own')))}catch{}}
+if(typeof indexedDB!=='undefined')kept()
 testApi({rooftops:{get level(){return level},get own(){return own&&{name:own.name,playing:!own.el.paused,at:own.el.currentTime,gain:own.gain?.gain.value??0}},get given(){return given&&{ready:given.ready,failed:given.failed,playing:!given.el.paused,at:given.el.currentTime,gain:given.gain?.gain.value??0}},get gain(){return bus.gain},keep,drop}})

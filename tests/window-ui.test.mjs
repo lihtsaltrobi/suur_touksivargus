@@ -67,3 +67,7 @@ test('the controller asks the window for lines, tabs and changes',()=>{
   const src=readFileSync(new URL('../public/gamepad.js',import.meta.url),'utf8')
   for(const s of ["a.turnBy(dir==='right'?1:-1)","d.win.row(dir==='down'?1:-1)","d?.win?.tab(by)"])assert.ok(src.includes(s),s)
 })
+test('a case ending stays with its word',async()=>{
+  const {whole}=await import('../public/window-ui-rules.js'),j='\u2060-\u2060'
+  assert.equal(whole('Ei anna WebGPU-d. WebGL-iga küll.'),`Ei anna WebGPU${j}d. WebGL${j}iga küll.`);assert.equal(whole('veojõu- ja 3-4, e-tõuksiga'),'veojõu- ja 3-4, e-tõuksiga');assert.equal(whole(undefined),undefined)
+})

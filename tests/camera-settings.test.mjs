@@ -46,5 +46,5 @@ test('B1131 no camera rolls the horizon unless the setting allows it', async () 
   }
   assert.deepEqual(rolls,[])
   const mod=readFileSync(new URL('camera-settings.js',dir),'utf8')
-  assert.ok(mod.includes('data-view="levelHorizon"')&&mod.includes("levelHorizon:saved('levelHorizon')==='1'"),'a checkbox, kept, off at first')
+  assert.ok(mod.includes("flag('levelHorizon',{tab:'kaamera'")&&mod.includes("levelHorizon:saved('levelHorizon')==='1'"),'a switch, kept, off at first')
 })

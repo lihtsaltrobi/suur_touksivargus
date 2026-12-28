@@ -3,7 +3,8 @@
 // B1582: and never more pixels than the budget, which drops each time the browser takes the graphics away.
 // Rules: quality-rules.js. main.js asks pixels() whenever it sizes the picture.
 import {fit,fresh,judge,interrupt,telling,capped,shrink,remember,recall,ratio,presets,presetNames,readPreset,tierOf,pixelTier,leastFor,strong} from './quality-rules.js'
-import {G,w,onFrame,onSetup,testApi} from './game.js'
+import {setting} from './settings-list.js' // B2040
+import {G,w,onFrame,testApi} from './game.js'
 import {patience} from './patient-rules.js'
 
 const key='sharpness',drawn='sharpnessDrawn',gpu='gpuBudget',test=location.search==='?test'
@@ -21,7 +22,7 @@ export const pixels=()=>sharp&&presets[choice]==null?ratio(0,device(),floor()):p
 export function choose(c){
   choice=readPreset(c)
   try{localStorage.setItem('graphics',choice)}catch{}
-  interrupt(state);G.quality=level();window.onresize?.();mark()
+  interrupt(state);G.quality=level();window.onresize?.()
 }
 // The browser took the graphics away while drawn pixels were in the buffer: fewer from now on, and on the next visit.
 export function lost(drawn){
@@ -49,18 +50,7 @@ onFrame(1,()=>{
   window.onresize?.()
   try{if(!test){localStorage.setItem(key,state.level);localStorage.setItem(drawn,state.soft)}}catch{}
 })
-// B1669: its row in the Controls panel (H), beside Silumine (taa.js).
-const row=()=>'<p class=gfx>Graafika: '+Object.keys(presetNames).map(k=>'<button data-gfx='+k+'>'+presetNames[k]+'</button>').join(' ')+'</p>'
-function mark(){for(const b of document.querySelectorAll('[data-gfx]'))b.setAttribute('aria-pressed',String(b.dataset.gfx===choice))}
-onSetup(()=>{
-  document.addEventListener('click',e=>{
-    const b=e.target.closest?.('[data-gfx]')
-    if(b){choose(b.dataset.gfx);w?.toast?.('Graafika: '+presetNames[choice])}
-  })
-  document.getElementById('keys')?.addEventListener('click',()=>queueMicrotask(()=>{
-    const box=document.querySelector('#panel[open] #controlsSettings')
-    if(box&&!box.querySelector('.gfx'))box.insertAdjacentHTML('afterbegin',row())
-    mark()
-  }))
-})
+// B1669: its row in the settings (H), beside Silumine (taa.js).
+setting({id:'graphics',tab:'graafika',order:10,name:'Pildi kvaliteet',help:'Automaatne leiab ise, millega sinu seade hakkama saab.',
+  items:Object.entries(presetNames),now:()=>choice,pick:choose,reset:()=>choose('auto')})
 testApi({quality:{state,pixels,lost,choose,get choice(){return choice},get level(){return level()},get area(){return area},get ratio(){return G.renderer?.getPixelRatio()}}})

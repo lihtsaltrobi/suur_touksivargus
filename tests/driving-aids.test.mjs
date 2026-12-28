@@ -38,8 +38,8 @@ test('B1145 stability control catches a slide; off it goes on rotating', () => {
   assert.ok(off>normal*2,'off '+off.toFixed(2)+', normal '+normal.toFixed(2));assert.ok(strong<=normal+1e-9)
 })
 
-test('B1144 B1145 a row in the Controls panel, kept in the browser', () => {
+test('B1144 B1145 a line of the settings, kept in the browser', () => {
   const mod=read('driving-aids.js')
-  assert.ok(mod.includes("localStorage.setItem('aids',aid.level)")&&mod.includes('Sõiduabi (ABS, veojõu- ja stabiilsuskontroll)'))
+  assert.ok(mod.includes("localStorage.setItem('aids',aid.level)")&&mod.includes("setting({id:'aids',tab:'juhtimine'"))
   assert.match(read('features.js'),/import '\.\/driving-aids\.js' \/\/ B1144, B1145\r?\n/)
 })

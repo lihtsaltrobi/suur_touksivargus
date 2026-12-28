@@ -1,10 +1,13 @@
-// B1076: the H panel. A keyboard where every bound key shows its word and, on hover or tap,
-// everything it does; below it the same table (controls-data.js) as a grouped list. On a phone
-// the touch controls come first and the keyboard folds away.
+// B1076: the keyboard where every bound key shows its word and, on hover or tap, everything it does; below it the same
+// table (controls-data.js) as a grouped list. B2040: they are the tab Klahvid of the settings, the controller's picture and
+// the touch controls the tab Pult ja puude (settings-window.js).
 import {groups,bindings,touch,keyName,byKey} from './controls-data.js'
 import {guide} from './pad-street-rules.js'
 import {pad} from './rumble.js'
 import {panel} from './pad-panel.js'
+import {keep,plain} from './pad-buttons.js'
+import {setting} from './settings-list.js'
+import {heading} from './window-ui.js'
 import {scheme,logical,physical} from './key-scheme-rules.js' // B1174: the keys as the player has them
 
 // Main block of a QWERTY keyboard: [code, cap, width in key units]; every row is 15 units.
@@ -89,26 +92,6 @@ function padList(){
   })
   return box
 }
-// B2140: the picture with what each button does now, then the list, both by the player's own order.
-function padSection(){
-  let list=padList()
-  return [panel(pad,()=>{const n=padList();list.replaceWith(n);list=n}),list]
-}
-// Builds the panel into box; the music slider (#musicVolume), #roofSong and #controlsSettings
-// are filled by hud.js, rooftops.js and hitfx.js.
-export function controls(box){
-  box.id='controls'
-  const phone=isTouch()
-  const settings=el('div');settings.id='controlsSettings'
-  settings.innerHTML='<p class="volume"><label>Muusika helitugevus <input type="range" id="musicVolume" min="0" max="100" step="5"> <output></output></label></p><p id="roofSong" lang="et"></p>'
-  const sect=(title,open)=>{const d=el('details','ctlSect');d.open=open;d.append(el('summary',null,title));return d}
-  const g=sect('Mängupuldiga',pad.on);g.classList.add('ctlPad');g.append(...padSection())
-  const kb=sect('Klaviatuur',!phone&&!pad.on);kb.classList.add('ctlKeyboard');keyboard(kb)
-  const t=sect('Puuteekraanil',phone);t.append(touchList())
-  const list=lists()
-  const note=el('p','ctlNote','Sõbrad: avage sama serveri aadress. Minimängud ootavad värviliste markerite juures, need on ka kaardil. Helmi Neoon esineb Ööklubis Madhouse Raplas iga tund :45.')
-  box.append(settings,...(pad.on?[g]:[]),...(phone?[t,kb]:[kb]),list,...(phone?[]:[t]),...(pad.on?[]:[g]),note)
-}
 function lists(){
   const list=el('div','ctlGroups')
   for(const g of groups){
@@ -122,10 +105,16 @@ function lists(){
   spots.append(el('h3',null,'E kohtades'),ul);list.append(spots)
   return list
 }
-// B1174: after the key scheme changes, the keyboard and the lists of the open panel are drawn again.
-export function redraw(){
-  const box=document.getElementById('controls'),kb=box?.querySelector('.ctlKeyboard')
-  if(!kb)return
-  kb.replaceChildren(kb.querySelector('summary'));keyboard(kb)
-  box.querySelector('.ctlGroups')?.replaceWith(lists())
+// B2040: the drawn keyboard and the lists under it, for the tab Klahvid (key-scheme.js draws them anew after a change).
+export function keysPart(){
+  const box=el('div','ctlKeys');keyboard(box);box.append(lists())
+  box.append(el('p','win-note','Sõbrad: avage sama serveri aadress. Minimängud ootavad värviliste markerite juures, need on ka kaardil. Helmi Neoon esineb Ööklubis Madhouse Raplas iga tund :45.'))
+  return box
 }
+// B2140: the controller's picture with what each button does now, then the list, both by the player's own order; and what a
+// finger does. What is in the hand comes first.
+setting({id:'padOrder',tab:'pult',order:30,reset:()=>keep(plain()),lines(){
+  let list=padList()
+  const hand=[heading('Mängupult'),panel(pad,()=>{const n=padList();list.replaceWith(n);list=n}),list],finger=[heading('Puuteekraan'),touchList()]
+  return isTouch()&&!pad.on?[...finger,...hand]:[...hand,...finger]
+}})

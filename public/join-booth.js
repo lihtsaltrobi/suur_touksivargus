@@ -6,6 +6,7 @@ import {T,group} from './art.js'
 import {frameOf,baseScale,statures,masses} from './appearance.js'
 import {swatches,hex,iconOf,stepped} from './join-tabs-rules.js'
 import {openLink} from './link.js'
+import {filled} from './join-draft.js'
 import {parts,partAt,cycle,spread,framing,eye,fov,tallAt,massAt,randomLook,licence,clean,reach} from './join-booth-rules.js'
 
 const calm=()=>matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -287,6 +288,11 @@ export function openBooth({form,p,stage,camera,renderer,kind,actor,ride}){
 
   let last=0
   return {
+    // B2040: the page was loaded again from the settings: the look, the name and the place it was left at (join-draft.js).
+    resume({scene,fields:was}){
+      kept=look();filled(form,was);tell('shoes')
+      if(scene==='card')shoot();else if(scene==='booth'||scene==='back'&&kind==='back')show(scene)
+    },
     // The camera and the figure's turn for this frame.
     frame(now){
       if(stale||!view)layout()

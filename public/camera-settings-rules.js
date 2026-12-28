@@ -1,4 +1,4 @@
-// B1132 (M050), B1133 (M051): the view settings in the Controls panel (H), per browser: how fast the view turns
+// B1132 (M050), B1133 (M051): the view settings in the settings (H), per browser: how fast the view turns
 // (lookSpeed, per cent of the usual), whether up and down are swapped (invertY), and how strongly the camera shakes
 // (shake, per cent: hit jolts, recoil, crashes and the trembling of the road). The game has no motion blur to set.
 // B1175: deadZone, per cent of a stick's travel round the middle that does nothing (5 to 40, usually 15).

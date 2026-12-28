@@ -41,7 +41,7 @@ export function lockFailed(){
 onRelease(()=>{drag=null})
 // source: 'mouse', or 'touch' and 'pad', which get the aim assist (B1163, assist.js).
 export function look(dx,dy,source='mouse'){
-  [dx,dy]=scaled(dx,dy,lookSpeed(),invertY()) // B1132: the Controls panel's view settings
+  [dx,dy]=scaled(dx,dy,lookSpeed(),invertY()) // B1132: the settings' view settings
   if(copter.flying)return copter.look(-dx*.004,dy*.004)
   const slow=1-(1-zoomed.look*sightFov()/zoomed.fov)*G.zoom
   dx*=slow;dy*=slow

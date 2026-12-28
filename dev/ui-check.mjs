@@ -61,6 +61,8 @@ export function wide(src){
     if(part==='choice')for(const m of c.matchAll(/\[\s*[^\[\],]+,\s*'((?:[^'\\]|\\.)*)'\s*\]/g))look(m[1],PLACE.arrows)
     if(part==='entry'||part==='fact')if(/^\s*'(?:[^'\\]|\\.)*'\s*,\s*'/.test(c))look(s[1],PLACE.value)
   }
+  // B2040: the lines of the settings (settings-list.js).
+  if(/from '\.\/settings-list\.js'/.test(src))for(const m of src.matchAll(/\bname:\s*'((?:[^'\\]|\\.)*)'/g))look(m[1],PLACE.name)
   for(const c of calls(src,'windowFrame')){const t=c.match(/title:\s*'((?:[^'\\]|\\.)*)'/);if(t)look(t[1],PLACE.title)}
   return out
 }
@@ -72,7 +74,7 @@ export function scan(files){ // files: {name: text}
     for(const m of text.matchAll(/cssText\s*=\s*((?:'(?:[^'\\]|\\.)*'|`[^`]*`|\s*\+\s*)+)/g))for(const k of faults(m[1].replace(/['`+]/g,''),'div',known))add(f,k)
     if(f!=='window-ui.js'){
       for(const m of text.matchAll(/(createElement|\bel|\bmake|\btag)\('dialog'/g))add(f,'window')
-      if(/from '\.\/window-ui\.js'/.test(text))for(const w of wide(text))add(f,'edge')
+      if(/from '\.\/(window-ui|settings-list)\.js'/.test(text))for(const w of wide(text))add(f,'edge')
     }
   }
   return found

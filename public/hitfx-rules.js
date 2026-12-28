@@ -1,7 +1,7 @@
 // B879: how loud a hit looks on your own screen. Per browser (localStorage 'hitfx'),
 // never sent to others. No blood in any level: the strong one is stars and shards.
 export const levels=['off','modest','strong']
-export const labels={off:'Väljas',modest:'Tagasihoidlik',strong:'Tugev'}
+export const labels={off:'Väljas',modest:'Mõõdukas',strong:'Tugev'}
 export const known=v=>levels.includes(v)?v:'modest'
 export const nextLevel=v=>levels[(levels.indexOf(known(v))+1)%levels.length]
 // Bright cartoon colours, nothing red enough to read as blood.

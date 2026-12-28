@@ -1,30 +1,16 @@
 // B1163 (M095): aim assist (assist-rules.js) for a finger or a gamepad stick, on foot with a gun. input.js asks
-// lookAssist for each look step from those; the setting is a row in the Controls panel (H), like the hit effects.
+// lookAssist for each look step from those; the setting is a row in the settings (H), like the hit effects.
 import {levels,labels,known,bearing,closeness,assist} from './assist-rules.js'
+import {setting} from './settings-list.js' // B2040
 import {targetsNow,gun} from './weapons-play.js'
-import {toast} from './hud.js'
-import {onSetup,p,w,copter,G,testApi} from './game.js'
+import {p,w,copter,G,testApi} from './game.js'
 
 let level='weak'
 try{level=known(localStorage.getItem('assist'))}catch{}
 export function choose(l){
   level=known(l)
   try{localStorage.setItem('assist',level)}catch{}
-  mark()
 }
-const row=()=>'<p class=assist>Sihtimisabi (puude ja puldiga): '+levels.map(l=>'<button data-assist='+l+'>'+labels[l]+'</button>').join(' ')+'</p>'
-function mark(){for(const b of document.querySelectorAll('[data-assist]'))b.setAttribute('aria-pressed',String(b.dataset.assist===level))}
-onSetup(()=>{
-  document.addEventListener('click',e=>{
-    const b=e.target.closest?.('[data-assist]')
-    if(b){choose(b.dataset.assist);toast('Sihtimisabi: '+labels[level])}
-  })
-  document.getElementById('keys')?.addEventListener('click',()=>queueMicrotask(()=>{
-    const box=document.querySelector('#panel[open] #controlsSettings')
-    if(box&&!box.querySelector('.assist'))box.insertAdjacentHTML('beforeend',row())
-    mark()
-  }))
-})
 // The target nearest the crosshair: how far off it is and how much it pulls.
 export function nearest(){
   const range=gun().range
@@ -45,4 +31,6 @@ export function lookAssist(dx,unit){
   const {off,c}=nearest()
   return c?assist(level,dx,off,c,unit):dx
 }
+setting({id:'assist',tab:'pult',order:20,name:'Sihtimisabi',help:'Vaade pöörab vastase kohal aeglasemalt, puldiga ja puuteekraanil.',
+  items:levels.map(l=>[l,labels[l]]),now:()=>level,pick:choose,reset:()=>choose(null)})
 testApi({assist:{get level(){return level},choose,nearest,lookAssist}})

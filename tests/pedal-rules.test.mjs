@@ -31,5 +31,5 @@ test('B1175 the dead zone setting: 5 to 40 per cent, 15 unless chosen, passed to
   assert.deepEqual(range.deadZone,[5,40,15]);assert.equal(percent('deadZone',null),15);assert.equal(percent('deadZone',90),40)
   const pad=read('gamepad.js')
   assert.ok(pad.includes('sticks(mode,{r2:value[B.r2],l2:value[B.l2],x:lx||0,y:ly||0,zone})')&&pad.includes('turn(rx||0,ry||0,1,zone)'))
-  assert.ok(read('camera-settings.js').includes("slider('deadZone','Puldi surnud tsoon')"))
+  assert.ok(read('camera-settings.js').includes("slider('deadZone',{tab:'pult'"))
 })

@@ -1,7 +1,7 @@
 // B934/B893: live music on the server clock for stages and street singers (Elva, the Rapla club,
 // the roaming singer). Each frame schedules the sixteenths of the next 0.2 s at the time the server
 // clock gives them, so every player hears the same bar. It plays through the master gain (V mutes it),
-// scales by the music volume (H panel) and hushes the N music while it is loud.
+// scales by the music volume (the settings) and hushes the N music while it is loud.
 import {outside as audio} from './sound.js'
 import {hush,makeNoise,musicVolume} from './music.js'
 
