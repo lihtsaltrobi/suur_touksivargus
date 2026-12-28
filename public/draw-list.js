@@ -77,7 +77,9 @@ function sort(c,to){
 function use(to){
   lists.push(current);current=to;({all,what,parents}=to);const {n}=to
   if(all.length>n)all.length=what.length=parents.length=n
-  blank(marks,n);blank(seat,n);blank(holder,n);blank(known,n)
+  blank(marks,n);blank(known,n)
+  if(seat.length<n){seat=new Int32Array(n+n/4|0);holder=new Int32Array(seat.length)}
+  seat.fill(-1);holder.fill(-1)
   stir.length=sorted=0;layings++;for(const l of members)l.length=0;holders.length=holderSpots.length=0;holderOf.clear();balled=-1;stats.all=all.length;if(balls.length<all.length*4)balls=new Float64Array(all.length*5)}
 let coming=null,size=3000 // the list that is being made for later, and how many things the last one looked at
 function go(to,n){
@@ -194,7 +196,9 @@ function shown(o,parent){
 }
 // B1982: of a moving thing its place in the table of the matrix walk (freeze.js spots), and which of its parents' it is: few hold them all,
 // and those are asked once a picture whether they are shown.
-const seat=[],holder=[],holders=[],holderSpots=[],holderOf=new Map();let open=new Int8Array(0)
+// (-1: not asked for yet.)
+let seat=new Int32Array(0),holder=new Int32Array(0)
+const holders=[],holderSpots=[],holderOf=new Map();let open=new Int8Array(0)
 function seatAt(i){
   const p=parents[i];let h=holderOf.get(p);if(h===undefined){holderOf.set(p,h=holders.push(p)-1);holderSpots[h]=p?spotOf(p):-1}
   holder[i]=h;return seat[i]=spotOf(all[i])
@@ -216,7 +220,7 @@ function sorting(){
   for(;sorted<all.length;sorted++){
     const i=sorted,k=what[i]
     if(k!==0&&k!==3){stir.push(i);continue}
-    const o=all[i],b=o.geometry?.boundingSphere?.center,m=o.matrixWorld.elements,s=seat[i]??=spotOf(o)
+    const o=all[i],b=o.geometry?.boundingSphere?.center,m=o.matrixWorld.elements,s=seat[i]=spotOf(o)
     const p=spots.part[s]=b?partOf(m[0]*b.x+m[4]*b.y+m[8]*b.z+m[12],m[2]*b.x+m[6]*b.y+m[10]*b.z+m[14]):0
     members[p].push(i)
     if(spots.listed[s]<layings-1)keep.stale[p]=1 // it was not in the list before
@@ -290,7 +294,7 @@ function pick(camera,keeps=false){
   for(let a=0;a<most;a++){
     const i=keeps?order[a]:a,k=what[i]
     if(k===0){const j=i*4;at4[0]=balls[j];at4[1]=balls[j+1];at4[2]=balls[j+2];at4[3]=balls[j+3];if(keeps)at4[3]=widen(at4[3],long());if(outside())continue}
-    const s=spots.on&&(k===2||k===4)?seat[i]??seatAt(i):-1
+    const s=spots.on&&(k===2||k===4)?seat[i]<0?seatAt(i):seat[i]:-1
     // Written by this picture's walk, and it hangs where it did: all that is asked below is in the table.
     if(s>=0&&spots.at[s]===spots.now&&spots.home[s]===holderSpots[holder[i]]&&(k===4||spots.is[s]&KIDS)){
       const is=spots.is[s]
@@ -307,7 +311,7 @@ function pick(camera,keeps=false){
       if(open[h]<0)continue
     }
     // Instances unseen.js has turned off for this picture (in the mist, in a joined mesh, in a square out of it).
-    if(k===3&&(lost=spots.gone[seat[i]??=spotOf(all[i])],lost===spots.turn||lost===-spots.turn))continue
+    if(k===3&&(lost=spots.gone[seat[i]<0?seat[i]=spotOf(all[i]):seat[i]],lost===spots.turn||lost===-spots.turn))continue
     const o=all[i]
     const p=keeps&&(k===0||k===3)?spots.part[seat[i]]:-1
     if(!o.visible){if(p>=0)dark[p].push(recordOf(i));continue}
