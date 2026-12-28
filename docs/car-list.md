@@ -1,7 +1,8 @@
 # Fifty more cars
 
-Ticket B2126. Written by `node docs/car-list.mjs` from [car-list.mjs](car-list.mjs); change it there. None of them is in the game yet:
-the models come with B2128 to B2132, ten each. The names are made up, as in `public/parody-names.js`; the real models stand here only as
+Ticket B2126. Written by `node docs/car-list.mjs` from [car-list.mjs](car-list.mjs); change it there. The ten of B2128 have their models;
+their rows in `public/car-types.js` hold now (a longer hull, the lamps), the ones here are what they began with. The other models come with
+B2129 to B2132, ten each. The names are made up, as in `public/parody-names.js`; the real models stand here only as
 the templates.
 
 ## How they were chosen
@@ -31,12 +32,12 @@ the templates.
 ### Rahvavagun Passaat (`Passaat`)
 
 - Template: VW Passat B7 Variant 2.0 TDI 140, 2010-2014
-- Size: 4771 x 1820 x 1516*, wheelbase 2712*; 1526 kg; tyre 215/55R16*
+- Size: 4771 x 1820 x 1516, wheelbase 2712; 1526 kg; tyre 215/55R16*
 - Drives: 103 kW, front wheels, 0-100 km/h 10 s, 210 km/h, stops from 100 in 38* m
 - diesel 2.0; 5 seats; boot 603 l; price in the game 5200
 - Seen: suburb, blocks of flats, small town, country; often: 5 (302 changed owner in April 2026, third of all)
 - Colours: must `#16181c`, hõbe `#c3c9cf`, tumehall `#4a4f57`, valge `#f1f1ec`, tumesinine `#1f2f52`
-- Sources: <https://www.auto-data.net/en/compare?carId1=16840>
+- Sources: <https://www.auto-data.net/en/compare?carId1=16840>, <https://cararac.com/spec/volkswagen/passat/estate-2011/>
 
 ```js
 {type:'Passaat',make:'Rahvavagun Passaat',body:'estate',price:5200,line:'Tuul on alati tagant.',drive:{speed:58.3,mass:1526,power:103,pull:.99,drive:'front',grip:1.03},hull:{size:[1.88,4.83],high:1.516},wheels:[.775,-1.356,1.356,.64],voice:['diesel'],lives:['suburb','flats','small','country'],many:5,paints:[0x16181c,0xc3c9cf,0x4a4f57,0xf1f1ec,0x1f2f52]}
@@ -59,26 +60,26 @@ the templates.
 ### Töötu Korall (`Korall`)
 
 - Template: Toyota Corolla E210 Touring 1.8 Hybrid, 2019-
-- Size: 4650* x 1790* x 1435*, wheelbase 2700*; 1360 kg; tyre 205/55R16*
+- Size: 4650 x 1790 x 1435, wheelbase 2700; 1360 kg; tyre 205/55R16*
 - Drives: 90 kW, front wheels, 0-100 km/h 11.1 s, 180 km/h, stops from 100 in 37* m
-- petrol 1.8 hybrid; 5 seats; boot 596 l; price in the game 8800
+- petrol 1.8 hybrid; 5 seats; boot 596 l; price in the game 12800
 - Seen: centre, suburb, blocks of flats, small town; often: 5 (the most sold new car of 2025 (775); 161 used in April 2026)
 - Colours: valge `#f1f1ec`, hõbe `#c3c9cf`, tumehall `#4a4f57`, must `#16181c`, punane `#b3262b`
-- Sources: <https://www.auto-data.net/en/compare?carId1=34626>
+- Sources: <https://www.auto-data.net/en/compare?carId1=34626>, <https://media.toyota.co.uk/wp-content/uploads/sites/5/pdf/220123M-Corolla-Tech-Spec.pdf>
 
 ```js
-{type:'Korall',make:'Töötu Korall',body:'estate',price:8800,line:'Naaber ostis ka.',drive:{speed:50,mass:1360,power:90,pull:.83,drive:'front',grip:1.03},hull:{size:[1.85,4.71],high:1.435},wheels:[.76,-1.35,1.35,.63],voice:['i4'],lives:['centre','suburb','flats','small'],many:5,paints:[0xf1f1ec,0xc3c9cf,0x4a4f57,0x16181c,0xb3262b]}
+{type:'Korall',make:'Töötu Korall',body:'estate',price:12800,line:'Naaber ostis ka.',drive:{speed:50,mass:1360,power:90,pull:.83,drive:'front',grip:1.03},hull:{size:[1.85,4.71],high:1.435},wheels:[.76,-1.35,1.35,.63],voice:['i4'],lives:['centre','suburb','flats','small'],many:5,paints:[0xf1f1ec,0xc3c9cf,0x4a4f57,0x16181c,0xb3262b]}
 ```
 
 ### Õudi Nelik (`Nelik`)
 
 - Template: Audi A4 B8 Avant 2.0 TDI 143, 2008-2015
-- Size: 4703 x 1826 x 1436*, wheelbase 2808*; 1525 kg; tyre 225/55R16*
+- Size: 4703 x 1826 x 1436, wheelbase 2808; 1525 kg; tyre 225/55R16*
 - Drives: 105 kW, front wheels, 0-100 km/h 9.7 s, 208 km/h, stops from 100 in 37* m
 - diesel 2.0; 5 seats; boot 490 l; price in the game 5400
 - Seen: suburb, blocks of flats, small town, country; often: 4 (147 of the A4 changed owner in April 2026)
 - Colours: must `#16181c`, hõbe `#c3c9cf`, tumehall `#4a4f57`, valge `#f1f1ec`, tumesinine `#1f2f52`
-- Sources: <https://www.auto-data.net/en/compare?carId1=4330>
+- Sources: <https://www.auto-data.net/en/compare?carId1=4330>, <https://cararac.com/spec/audi/a4/avant-2008/>
 
 ```js
 {type:'Nelik',make:'Õudi Nelik',body:'estate',price:5400,line:'Liising on ka sõit.',drive:{speed:57.8,mass:1525,power:105,pull:1.01,drive:'front',grip:1.02},hull:{size:[1.89,4.76],high:1.436},wheels:[.778,-1.404,1.404,.65],voice:['diesel'],lives:['suburb','flats','small','country'],many:4,paints:[0x16181c,0xc3c9cf,0x4a4f57,0xf1f1ec,0x1f2f52]}
@@ -87,12 +88,12 @@ the templates.
 ### Vorst Fookus (`Fookus`)
 
 - Template: Ford Focus II 1.6 100, 2004-2011
-- Size: 4342* x 1840 x 1497*, wheelbase 2640*; 1242 kg; tyre 205/55R16*
+- Size: 4342 x 1840 x 1497, wheelbase 2640; 1242 kg; tyre 205/55R16*
 - Drives: 74 kW, front wheels, 0-100 km/h 11.9 s, 180 km/h, stops from 100 in 39* m
 - petrol 1.6; 5 seats; boot 385 l; price in the game 1700
 - Seen: suburb, blocks of flats, small town, country; often: 4 (Ford is eighth of the makes in the used trade, second in the register of 2009)
 - Colours: hõbe `#c3c9cf`, sinine `#2b4f8c`, tumehall `#4a4f57`, must `#16181c`, punane `#b3262b`
-- Sources: <https://www.auto-data.net/en/compare?carId1=7315>
+- Sources: <https://www.auto-data.net/en/compare?carId1=7315>, <https://cararac.com/spec/ford/focus/hatchback-2005/>
 
 ```js
 {type:'Fookus',make:'Vorst Fookus',body:'hatch',price:1700,line:'Terav, vahel ka rooste.',drive:{speed:50,mass:1242,power:74,pull:.91,drive:'front',grip:.99},hull:{size:[1.9,4.4],high:1.497},wheels:[.785,-1.32,1.32,.63],voice:['i4'],lives:['suburb','flats','small','country'],many:4,paints:[0xc3c9cf,0x2b4f8c,0x4a4f57,0x16181c,0xb3262b]}
@@ -101,12 +102,12 @@ the templates.
 ### Merisiga E-klaas (`Eeklaas`)
 
 - Template: Mercedes-Benz E W212 E 220 CDI, 2009-2016
-- Size: 4868 x 1854 x 1470*, wheelbase 2874*; 1660 kg; tyre 225/55R16*
+- Size: 4868 x 1854 x 1470, wheelbase 2874; 1660 kg; tyre 225/55R16*
 - Drives: 125 kW, rear wheels, 0-100 km/h 8.7 s, 227 km/h, stops from 100 in 37* m
 - diesel 2.1; 5 seats; boot 540 l; price in the game 8200
 - Seen: centre, suburb, well-off, small town; often: 4 (122 of the E class changed owner in April 2026)
 - Colours: must `#16181c`, hõbe `#c3c9cf`, tumehall `#4a4f57`, valge `#f1f1ec`, tumesinine `#1f2f52`
-- Sources: <https://www.auto-data.net/en/compare?carId1=23862>
+- Sources: <https://www.auto-data.net/en/compare?carId1=23862>, <https://www.carsguide.com.au/mercedes-benz/e-class/e220/car-dimensions/2011>
 
 ```js
 {type:'Eeklaas',make:'Merisiga E-klaas',body:'saloon',price:8200,line:'Taksojuhi soovitab.',drive:{speed:63.1,mass:1660,power:125,pull:.95,drive:'rear',grip:1.03},hull:{size:[1.91,4.93],high:1.47},wheels:[.792,-1.437,1.437,.65],voice:['diesel'],lives:['centre','suburb','rich','small'],many:4,paints:[0x16181c,0xc3c9cf,0x4a4f57,0xf1f1ec,0x1f2f52]}
@@ -115,29 +116,29 @@ the templates.
 ### Opaal Aster (`Aster`)
 
 - Template: Opel Astra H 1.6 105, 2004-2010
-- Size: 4249 x 1753 x 1460*, wheelbase 2614*; 1165 kg; tyre 195/65R15*
+- Size: 4249 x 1753 x 1467, wheelbase 2614; 1165 kg; tyre 195/65R15*
 - Drives: 77 kW, front wheels, 0-100 km/h 12.3 s, 185 km/h, stops from 100 in 39* m
 - petrol 1.6; 5 seats; boot 380 l; price in the game 1500
 - Seen: suburb, blocks of flats, small town, country; often: 3 (Opel was fourth of the makes in the register of 2009 (46 469))
 - Colours: hõbe `#c3c9cf`, sinine `#2b4f8c`, must `#16181c`, punane `#b3262b`, tumehall `#4a4f57`
-- Sources: <https://www.auto-data.net/en/compare?carId1=2349>
+- Sources: <https://www.auto-data.net/en/compare?carId1=2349>, <https://cararac.com/history/opel/astra/astra-gtc-hatchback.html>
 
 ```js
-{type:'Aster',make:'Opaal Aster',body:'hatch',price:1500,line:'Õitseb ka talvel.',drive:{speed:51.4,mass:1165,power:77,pull:.73,drive:'front',grip:.98},hull:{size:[1.81,4.31],high:1.46},wheels:[.741,-1.307,1.307,.63],voice:['i4'],lives:['suburb','flats','small','country'],many:3,paints:[0xc3c9cf,0x2b4f8c,0x16181c,0xb3262b,0x4a4f57]}
+{type:'Aster',make:'Opaal Aster',body:'hatch',price:1500,line:'Õitseb ka talvel.',drive:{speed:51.4,mass:1165,power:77,pull:.73,drive:'front',grip:.98},hull:{size:[1.81,4.31],high:1.467},wheels:[.741,-1.307,1.307,.63],voice:['i4'],lives:['suburb','flats','small','country'],many:3,paints:[0xc3c9cf,0x2b4f8c,0x16181c,0xb3262b,0x4a4f57]}
 ```
 
 ### Hunnik Tsivilist (`Tsivilist`)
 
 - Template: Honda Civic VIII 5D 1.8 140, 2006-2011
-- Size: 4250 x 1760 x 1460*, wheelbase 2635*; 1250 kg; tyre 205/55R16*
+- Size: 4250 x 1760 x 1460, wheelbase 2635; 1250 kg; tyre 205/55R16*
 - Drives: 103 kW, front wheels, 0-100 km/h 8.9 s, 207 km/h, stops from 100 in 38* m
-- petrol 1.8; 5 seats; boot 455 l; price in the game 2600
+- petrol 1.8; 5 seats; boot 455 l; price in the game 2700
 - Seen: suburb, blocks of flats, small town; often: 3 (21 053 Hondas in the register of 2009)
 - Colours: hõbe `#c3c9cf`, must `#16181c`, tumehall `#4a4f57`, punane `#b3262b`, sinine `#2b4f8c`
-- Sources: <https://www.auto-data.net/en/compare?carId1=12218>
+- Sources: <https://www.auto-data.net/en/compare?carId1=12218>, <https://cararac.com/spec/honda/civic/hatchback-2006/>
 
 ```js
-{type:'Tsivilist',make:'Hunnik Tsivilist',body:'hatch',price:2600,line:'Kosmoselaev viie uksega.',drive:{speed:57.5,mass:1250,power:103,pull:.94,drive:'front',grip:1.01},hull:{size:[1.82,4.31],high:1.46},wheels:[.745,-1.317,1.317,.63],voice:['i4'],lives:['suburb','flats','small'],many:3,paints:[0xc3c9cf,0x16181c,0x4a4f57,0xb3262b,0x2b4f8c]}
+{type:'Tsivilist',make:'Hunnik Tsivilist',body:'hatch',price:2700,line:'Kosmoselaev viie uksega.',drive:{speed:57.5,mass:1250,power:103,pull:.94,drive:'front',grip:1.01},hull:{size:[1.82,4.31],high:1.46},wheels:[.745,-1.317,1.317,.63],voice:['i4'],lives:['suburb','flats','small'],many:3,paints:[0xc3c9cf,0x16181c,0x4a4f57,0xb3262b,0x2b4f8c]}
 ```
 
 ### Töötu Avarii (`Avarii`)

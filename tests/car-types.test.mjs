@@ -61,8 +61,9 @@ test('a row has its own numbers and only its own; what it leaves out follows fro
   assert.deepEqual(catalogue.map(c=>c.price),catalogue.map(c=>c.price).sort((a,b)=>a-b));assert.deepEqual(catalogue.map(c=>c.type).sort(),rows.filter(r=>r.price).map(r=>r.type).sort())
   // What the formulas make of the barest row of each of them is close to what was measured.
   const near=(a,b,by,what)=>assert.ok(Math.abs(a-b)<=by,what+' '+a+' instead of '+b)
-  for(const row of rows){
-    if(!row.drive.speed)continue // a car that has little more than the barest row itself
+  for(const [i,bare] of rows.entries()){
+    if(!bare.drive.speed)continue // a car that has little more than the barest row itself
+    const row=every[i] // a row may name its speed and leave the length to the formula (B2128)
     const {mass,power,drive,motor}=row.drive,t=row.type
     const c=complete({type:t,make:row.make,body:row.body,price:row.price,hull:{size:row.hull.size,high:row.hull.high},wheels:row.wheels.slice(0,4),drive:{mass,power,drive,...(motor&&{motor})}})
     assert.equal(c.type,t);near(c.drive.length+c.drive.r,row.drive.length+row.drive.r,.13,t+' length');near(c.drive.cg,row.drive.cg,.1,t+' cg');near(c.drive.grip,row.drive.grip,.12,t+' grip')

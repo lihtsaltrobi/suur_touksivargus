@@ -19,29 +19,29 @@ export const colours={valge:0xf1f1ec,kreem:0xe6dcc0,hõbe:0xc3c9cf,hall:0x7d858c
 const A=id=>'https://www.auto-data.net/en/compare?carId1='+id
 export const list=[
   {type:'Passaat',ticket:'B2128',make:'Rahvavagun Passaat',body:'estate',price:5200,line:'Tuul on alati tagant.',
-   model:'VW Passat B7 Variant 2.0 TDI 140',years:'2010-2014',size:[4771,1820,1516,2712],kg:1526,kw:103,drive:'front',to100:10,kmh:210,stop:38,energy:'diesel 2.0',seats:5,boot:603,tyre:'215/55R16',guess:'height wheelbase',
-   lives:['suburb','flats','small','country'],many:5,why:'302 changed owner in April 2026, third of all',paints:['must','hõbe','tumehall','valge','tumesinine'],from:[A(16840)]},
+   model:'VW Passat B7 Variant 2.0 TDI 140',years:'2010-2014',size:[4771,1820,1516,2712],kg:1526,kw:103,drive:'front',to100:10,kmh:210,stop:38,energy:'diesel 2.0',seats:5,boot:603,tyre:'215/55R16',
+   lives:['suburb','flats','small','country'],many:5,why:'302 changed owner in April 2026, third of all',paints:['must','hõbe','tumehall','valge','tumesinine'],from:[A(16840),'https://cararac.com/spec/volkswagen/passat/estate-2011/']},
   {type:'Kolmene',ticket:'B2128',make:'Memm Kolmene',body:'saloon',price:5000,line:'Parkimiskoht pole kohustuslik.',
    model:'BMW 3 E90 320d 177',years:'2007-2011',size:[4531,1817,1418,2760],kg:1430,kw:130,drive:'rear',to100:7.9,kmh:230,stop:37,energy:'diesel 2.0',seats:5,boot:460,tyre:'205/55R16',
    lives:['centre','suburb','flats','small','country'],many:5,why:'349 changed owner in April 2026, first of all',paints:['must','hõbe','tumehall','tumesinine','valge'],from:[A(27741)]},
-  {type:'Korall',ticket:'B2128',make:'Töötu Korall',body:'estate',price:8800,line:'Naaber ostis ka.',
-   model:'Toyota Corolla E210 Touring 1.8 Hybrid',years:'2019-',size:[4650,1790,1435,2700],kg:1360,kw:90,drive:'front',to100:11.1,kmh:180,stop:37,energy:'petrol 1.8 hybrid',seats:5,boot:596,tyre:'205/55R16',guess:'length width height wheelbase',
-   lives:['centre','suburb','flats','small'],many:5,why:'the most sold new car of 2025 (775); 161 used in April 2026',paints:['valge','hõbe','tumehall','must','punane'],from:[A(34626)]},
+  {type:'Korall',ticket:'B2128',make:'Töötu Korall',body:'estate',price:12800,line:'Naaber ostis ka.',
+   model:'Toyota Corolla E210 Touring 1.8 Hybrid',years:'2019-',size:[4650,1790,1435,2700],kg:1360,kw:90,drive:'front',to100:11.1,kmh:180,stop:37,energy:'petrol 1.8 hybrid',seats:5,boot:596,tyre:'205/55R16',
+   lives:['centre','suburb','flats','small'],many:5,why:'the most sold new car of 2025 (775); 161 used in April 2026',paints:['valge','hõbe','tumehall','must','punane'],from:[A(34626),'https://media.toyota.co.uk/wp-content/uploads/sites/5/pdf/220123M-Corolla-Tech-Spec.pdf']},
   {type:'Nelik',ticket:'B2128',make:'Õudi Nelik',body:'estate',price:5400,line:'Liising on ka sõit.',
-   model:'Audi A4 B8 Avant 2.0 TDI 143',years:'2008-2015',size:[4703,1826,1436,2808],kg:1525,kw:105,drive:'front',to100:9.7,kmh:208,stop:37,energy:'diesel 2.0',seats:5,boot:490,tyre:'225/55R16',guess:'height wheelbase',
-   lives:['suburb','flats','small','country'],many:4,why:'147 of the A4 changed owner in April 2026',paints:['must','hõbe','tumehall','valge','tumesinine'],from:[A(4330)]},
+   model:'Audi A4 B8 Avant 2.0 TDI 143',years:'2008-2015',size:[4703,1826,1436,2808],kg:1525,kw:105,drive:'front',to100:9.7,kmh:208,stop:37,energy:'diesel 2.0',seats:5,boot:490,tyre:'225/55R16',
+   lives:['suburb','flats','small','country'],many:4,why:'147 of the A4 changed owner in April 2026',paints:['must','hõbe','tumehall','valge','tumesinine'],from:[A(4330),'https://cararac.com/spec/audi/a4/avant-2008/']},
   {type:'Fookus',ticket:'B2128',make:'Vorst Fookus',body:'hatch',price:1700,line:'Terav, vahel ka rooste.',
-   model:'Ford Focus II 1.6 100',years:'2004-2011',size:[4342,1840,1497,2640],kg:1242,kw:74,drive:'front',to100:11.9,kmh:180,stop:39,energy:'petrol 1.6',seats:5,boot:385,tyre:'205/55R16',guess:'length height wheelbase',
-   lives:['suburb','flats','small','country'],many:4,why:'Ford is eighth of the makes in the used trade, second in the register of 2009',paints:['hõbe','sinine','tumehall','must','punane'],from:[A(7315)]},
+   model:'Ford Focus II 1.6 100',years:'2004-2011',size:[4342,1840,1497,2640],kg:1242,kw:74,drive:'front',to100:11.9,kmh:180,stop:39,energy:'petrol 1.6',seats:5,boot:385,tyre:'205/55R16',
+   lives:['suburb','flats','small','country'],many:4,why:'Ford is eighth of the makes in the used trade, second in the register of 2009',paints:['hõbe','sinine','tumehall','must','punane'],from:[A(7315),'https://cararac.com/spec/ford/focus/hatchback-2005/']},
   {type:'Eeklaas',ticket:'B2128',make:'Merisiga E-klaas',body:'saloon',price:8200,line:'Taksojuhi soovitab.',
-   model:'Mercedes-Benz E W212 E 220 CDI',years:'2009-2016',size:[4868,1854,1470,2874],kg:1660,kw:125,drive:'rear',to100:8.7,kmh:227,stop:37,energy:'diesel 2.1',seats:5,boot:540,tyre:'225/55R16',guess:'height wheelbase',
-   lives:['centre','suburb','rich','small'],many:4,why:'122 of the E class changed owner in April 2026',paints:['must','hõbe','tumehall','valge','tumesinine'],from:[A(23862)]},
+   model:'Mercedes-Benz E W212 E 220 CDI',years:'2009-2016',size:[4868,1854,1470,2874],kg:1660,kw:125,drive:'rear',to100:8.7,kmh:227,stop:37,energy:'diesel 2.1',seats:5,boot:540,tyre:'225/55R16',
+   lives:['centre','suburb','rich','small'],many:4,why:'122 of the E class changed owner in April 2026',paints:['must','hõbe','tumehall','valge','tumesinine'],from:[A(23862),'https://www.carsguide.com.au/mercedes-benz/e-class/e220/car-dimensions/2011']},
   {type:'Aster',ticket:'B2128',make:'Opaal Aster',body:'hatch',price:1500,line:'Õitseb ka talvel.',
-   model:'Opel Astra H 1.6 105',years:'2004-2010',size:[4249,1753,1460,2614],kg:1165,kw:77,drive:'front',to100:12.3,kmh:185,stop:39,energy:'petrol 1.6',seats:5,boot:380,tyre:'195/65R15',guess:'height wheelbase',
-   lives:['suburb','flats','small','country'],many:3,why:'Opel was fourth of the makes in the register of 2009 (46 469)',paints:['hõbe','sinine','must','punane','tumehall'],from:[A(2349)]},
-  {type:'Tsivilist',ticket:'B2128',make:'Hunnik Tsivilist',body:'hatch',price:2600,line:'Kosmoselaev viie uksega.',
-   model:'Honda Civic VIII 5D 1.8 140',years:'2006-2011',size:[4250,1760,1460,2635],kg:1250,kw:103,drive:'front',to100:8.9,kmh:207,stop:38,energy:'petrol 1.8',seats:5,boot:455,tyre:'205/55R16',guess:'height wheelbase',
-   lives:['suburb','flats','small'],many:3,why:'21 053 Hondas in the register of 2009',paints:['hõbe','must','tumehall','punane','sinine'],from:[A(12218)]},
+   model:'Opel Astra H 1.6 105',years:'2004-2010',size:[4249,1753,1467,2614],kg:1165,kw:77,drive:'front',to100:12.3,kmh:185,stop:39,energy:'petrol 1.6',seats:5,boot:380,tyre:'195/65R15',
+   lives:['suburb','flats','small','country'],many:3,why:'Opel was fourth of the makes in the register of 2009 (46 469)',paints:['hõbe','sinine','must','punane','tumehall'],from:[A(2349),'https://cararac.com/history/opel/astra/astra-gtc-hatchback.html']},
+  {type:'Tsivilist',ticket:'B2128',make:'Hunnik Tsivilist',body:'hatch',price:2700,line:'Kosmoselaev viie uksega.',
+   model:'Honda Civic VIII 5D 1.8 140',years:'2006-2011',size:[4250,1760,1460,2635],kg:1250,kw:103,drive:'front',to100:8.9,kmh:207,stop:38,energy:'petrol 1.8',seats:5,boot:455,tyre:'205/55R16',
+   lives:['suburb','flats','small'],many:3,why:'21 053 Hondas in the register of 2009',paints:['hõbe','must','tumehall','punane','sinine'],from:[A(12218),'https://cararac.com/spec/honda/civic/hatchback-2006/']},
   {type:'Avarii',ticket:'B2128',make:'Töötu Avarii',body:'saloon',price:2300,line:'Kindlustus maksab rohkem kui auto.',
    model:'Toyota Avensis II T25 1.8',years:'2003-2008',size:[4630,1760,1480,2700],kg:1270,kw:95,drive:'front',to100:10.3,kmh:200,stop:39,energy:'petrol 1.8',seats:5,boot:520,tyre:'205/55R16',
    lives:['suburb','flats','small','country'],many:4,why:'Toyota is third of the makes in the used trade (721 in April 2026)',paints:['hõbe','beež','tumesinine','must','kirsipunane'],from:['https://www.auto-data.net/en/toyota-avensis-ii-1.8-vvt-i-129hp-3581']},
@@ -192,8 +192,9 @@ const places={centre:'centre',suburb:'suburb',flats:'blocks of flats',rich:'well
 export function markdown(){
   const out=[`# Fifty more cars
 
-Ticket B2126. Written by \`node docs/car-list.mjs\` from [car-list.mjs](car-list.mjs); change it there. None of them is in the game yet:
-the models come with B2128 to B2132, ten each. The names are made up, as in \`public/parody-names.js\`; the real models stand here only as
+Ticket B2126. Written by \`node docs/car-list.mjs\` from [car-list.mjs](car-list.mjs); change it there. The ten of B2128 have their models;
+their rows in \`public/car-types.js\` hold now (a longer hull, the lamps), the ones here are what they began with. The other models come with
+B2129 to B2132, ten each. The names are made up, as in \`public/parody-names.js\`; the real models stand here only as
 the templates.
 
 ## How they were chosen
