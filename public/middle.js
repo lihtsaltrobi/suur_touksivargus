@@ -175,7 +175,7 @@ const CROWNS=[[[.22,.62,1,.12],[.58,1,.6,.45],[1,0,0,1]],[[.2,0,0,.12],[.55,1,1,
 
 const files=new Map() // 'level/a_b' => {level, a, b, squares: null while it is on its way, stop}
 const squares=new Map() // 'level/a_b' => {meshes, x, z, there}
-const inks=[],own={},shapes=[],coming=[],letting=[] // coming: [its file, square] still to be made; letting: those just drawn for the first time, whose numbers can go
+const inks=[],own={},shapes=[],coming=[],fresh=new Set() // coming: [its file, square] still to be made; fresh: those made that are not on the card yet
 let anew=true // whether what is drawn is to be looked through again
 let index=null,asked=false,up=0,on=false,last=0,looked=-1e9,rested=0,under=null,at={x:0,z:0,up:0},speed={x:0,y:0,z:0},rise=null,count=0
 const moving=velocity(),sent={files:0,bytes:0,raw:0,card:0}
@@ -197,20 +197,24 @@ async function load(level,a,b){
   finally{count--}
 }
 // Numbers that are on the card are not kept here too: the browser has the file, should the graphics be lost. All of a file's are views of the
-// one buffer it came in, so none of them may stay behind.
-function release(q){
-  for(const o of q.meshes){
-    const g=o.geometry
-    for(const a of Object.values(g.attributes))if(!crowns.has(a))a.array=new a.array.constructor(0)
-    if(!crowns.has(g.index))g.index.array=new g.index.array.constructor(0)
-  }
+// one buffer it came in, so none of them may stay behind. Whether they are there is asked of the renderer: a thing whose program is still
+// being built is left out of the picture (patient.js), and three.js calls its onAfterRender all the same.
+const crowns=new Set(),loaded=new WeakSet() // the crowns' own corners, which all squares share; what the card has got
+const noted=a=>{if(renderer.isWebGLRenderer)a.onUpload(()=>loaded.add(a));return a}
+const onCard=a=>renderer.isWebGLRenderer?loaded.has(a):!!renderer.backend.get(a).buffer
+function settled(q){
+  if(!loaded.has(q.map))return false
+  const all=q.meshes.flatMap(o=>[...Object.values(o.geometry.attributes),o.geometry.index]).filter(a=>!crowns.has(a))
+  if(!all.every(onCard))return false
+  for(const a of all)a.array=new a.array.constructor(0)
   q.map.image.data=null;q.map.source.dataReady=false
+  for(const o of q.meshes)delete o.userData.anyway
+  return q.there=true
 }
-const crowns=new Set()
 function shape(data,size,names,list){ // data: {square, part}, or nothing for the trees
   const g=list??new T.BufferGeometry()
-  for(const [to,array,n] of names){sent.card+=array.byteLength;const a=list?new T.InstancedBufferAttribute(array,n,true):new T.BufferAttribute(array,n,true);g.setAttribute(to,a)}
-  if(!list){const all=indexes(data.square,data.part);sent.card+=all.byteLength;g.setIndex(new T.BufferAttribute(all,1))}
+  for(const [to,array,n] of names){sent.card+=array.byteLength;const a=list?new T.InstancedBufferAttribute(array,n,true):new T.BufferAttribute(array,n,true);g.setAttribute(to,noted(a))}
+  if(!list){const all=indexes(data.square,data.part);sent.card+=all.byteLength;g.setIndex(noted(new T.BufferAttribute(all,1)))}
   // Its bounds come with the file: none of its corners are gone through here.
   const half=size.half/REACH,low=size.low/REACH,high=size.high/REACH
   g.boundingBox=new T.Box3(new T.Vector3(-half,low,-half),new T.Vector3(half,high,half));g.boundingSphere=g.boundingBox.getBoundingSphere(new T.Sphere())
@@ -222,7 +226,7 @@ function put(level,s){
     const o=new T.Mesh(g,m);o.position.set(s.x,s.y,s.z);o.scale.setScalar(REACH);o.updateMatrixWorld();o.matrixAutoUpdate=false
     o.frustumCulled=o.castShadow=o.receiveShadow=false;o.userData.byBox='sides';o.visible=false;o.name=name;scene.add(o);meshes.push(o);return o
   }
-  const map=new T.DataTexture(s.picture,s.size,s.size,T.RGBAFormat);map.colorSpace=T.SRGBColorSpace;map.generateMipmaps=true;map.minFilter=T.LinearMipmapLinearFilter;map.magFilter=T.LinearFilter;map.anisotropy=4;map.needsUpdate=true
+  const map=new T.DataTexture(s.picture,s.size,s.size,T.RGBAFormat);map.colorSpace=T.SRGBColorSpace;map.generateMipmaps=true;map.minFilter=T.LinearMipmapLinearFilter;map.magFilter=T.LinearFilter;map.anisotropy=4;map.needsUpdate=true;map.onUpdate=()=>loaded.add(map)
   sent.card+=s.picture.byteLength*4/3
   // A material for each picture, the program is one; those of squares gone are used again.
   const ink=inks[level]?.pop()||look('ground',level);ink.userData.picture.value=map
@@ -234,7 +238,8 @@ function put(level,s){
   }
   const q={level,x:s.x,z:s.z,y:s.y,half,meshes,map,ink,there:false,drawn:0}
   // Each is drawn once, with no pixel of its own yet, and so is on the card.
-  for(const o of meshes){o.userData.anyway=true;o.onAfterRender=()=>{delete o.userData.anyway;o.onAfterRender=()=>{};q.there=meshes.every(m=>!m.userData.anyway);if(q.there)letting.push(q);anew=true}}
+  for(const o of meshes)o.userData.anyway=true
+  fresh.add(q)
   delete s.picture;delete s.ground;delete s.houses;delete s.trees
   return q
 }
@@ -243,7 +248,7 @@ function drop(key){
   f.stop.abort();files.delete(key);anew=true
   for(const s of f.squares||[]){
     const k=keyOf(f.level,s),q=squares.get(k);if(!q)continue
-    squares.delete(k)
+    squares.delete(k);fresh.delete(q)
     for(const o of q.meshes){
       scene.remove(o)
       // The crown's own corners are all the squares'.
@@ -301,8 +306,8 @@ if(middleOn)onFrame(507,()=>{
   // One square a frame is made of what has come.
   while(coming.length){const [f,s]=coming.shift(),k=keyOf(f.level,s);if(files.get(nameOf(f.level,f.a,f.b))!==f)continue;squares.set(k,put(f.level,s));anew=true;break}
   if(fade(stands,goal,dt))shares.value.needsUpdate=anew=true
+  for(const q of fresh)if(settled(q)){fresh.delete(q);anew=true}
   if(anew)arrange()
-  while(letting.length)release(letting.pop())
   // With the middle level under one the full tiles can be left out where they would only be behind (city.js).
   full.wanted=!on||!under?.there||fullWanted(up,speed,full.wanted)
 })

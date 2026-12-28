@@ -153,6 +153,14 @@ test('B2154: the shaders of the three that share the pixels ask the same number 
   assert.match(src('public/middle.js'),/float midNoise=\$\{noise\(\)\}/)
   assert.match(src('public/middle.js'),/if\(midLevel<\.5\?midNoise>=midOwn\.x:midNoise<midOwn\.x\|\|midNoise>=midOwn\.y\)discard;/)
 })
+test('B2154: the numbers of a square go only when the renderer has them: not after a drawing that patient.js left out',()=>{
+  const text=src('public/middle.js').replaceAll('\r\n','\n');assert.ok(!text.includes('onAfterRender='))
+  const settled=new Function('loaded','crowns','onCard','return '+text.match(/function settled\(q\)\{[\s\S]*?\n\}/)[0])
+  const a=()=>({array:new Uint8Array(4)}),shared=a(),map={image:{data:1},source:{}},q={map,meshes:[{geometry:{attributes:{x:a(),crown:shared},index:a()},userData:{anyway:true}}]},{attributes,index}=q.meshes[0].geometry,card=new Set()
+  const run=settled(card,new Set([shared]),v=>card.has(v))
+  assert.equal(run(q),false);card.add(map).add(attributes.x);assert.equal(run(q),false,'its index is not there');assert.equal(attributes.x.array.length,4);assert.ok(!q.there)
+  card.add(index);assert.equal(run(q),true);assert.deepEqual([attributes.x.array.length,index.array.length,shared.array.length,map.image.data,q.there,q.meshes[0].userData.anyway],[0,0,4,null,true,undefined])
+})
 test('B2154: the server sends a file as it lies there, packed as the client takes it, and forgets files made from something else',async()=>{
   const dir=mkdtempSync(join(tmpdir(),'middle-')),name='0/1_-2.0123456789.mid',bytes=Buffer.from('some numbers')
   mkdirSync(join(dir,'0'));writeFileSync(join(dir,name+'.br'),brotliCompressSync(bytes));writeFileSync(join(dir,name+'.gz'),gzipSync(bytes))
