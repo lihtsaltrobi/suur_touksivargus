@@ -58,13 +58,15 @@ function within(line,x,z){
 }
 export const covers=(b,x,z)=>within(b.line,x,z)&&!b.holes?.some(h=>within(h,x,z))
 // The points the room is checked at: a grid over its whole floor and walls, at most `step` m apart.
-export function samples(f,step=.6){
-  const r=f.r||room,out=[],nx=Math.ceil(2*r.half/step),nz=Math.ceil((r.front-r.back)/step)
+export function samples(f,step=.6){const out=[];all(f,step,q=>out.push(q));return out}
+// The same one by one to ok, till one is not (B1982: most rooms are refused at one of the first of some 600).
+function all(f,step,ok){
+  const r=f.r||room,nx=Math.ceil(2*r.half/step),nz=Math.ceil((r.front-r.back)/step)
   for(let i=0;i<=nx;i++)for(let j=0;j<=nz;j++){
     const x=-r.half+2*r.half*i/nx,z=r.back+(r.front-r.back)*j/nz
-    out.push(f.world(x,z))
+    if(!ok(f.world(x,z)))return false
   }
-  return out
+  return true
 }
 // Whether the room fits in the houses at the door: every point of its floor under a house (one or several that
 // stand together, so that the outside hides it all), no corner of a house poking in, and the room nowhere taller than
@@ -81,19 +83,27 @@ export function fits(f,houses){
   const used=new Set(),miss={ok:false,h:0,houses:[]}
   // Over each point the highest house there hides the room; the lowest of those tops bounds its height.
   let top=Infinity
-  for(const q of samples(f)){
+  if(!all(f,.6,q=>{
     let over=-Infinity
-    for(const o of near)if(on(o,q.x,q.z)){used.add(o.i);if(o.b.top>over)over=o.b.top}
-    if(over===-Infinity)return miss
+    for(let n=0;n<near.length;n++){const o=near[n];if(on(o,q.x,q.z)){used.add(o.i);if(o.b.top>over)over=o.b.top}}
     if(over<top)top=over
-  }
+    return over!==-Infinity
+  }))return miss
   // A corner of a house inside the room could be a notch of open ground between two samples: the ground round it
   // must be covered too.
   const r=f.r||room
-  for(const {b} of near)for(const [x,z] of [b.line,...(b.holes||[])].flat()){
-    const l=f.local(x,z)
-    if(Math.abs(l.x)>r.half||l.z<r.back||l.z>r.front)continue
-    for(const [dx,dz] of [[.12,0],[-.12,0],[0,.12],[0,-.12]])if(!near.some(o=>on(o,x+dx,z+dz)))return miss
+  const under=(x,z)=>{for(let n=0;n<near.length;n++)if(on(near[n],x,z))return true;return false}
+  const clear=line=>{
+    for(let k=0;k<line.length;k++){
+      const x=line[k][0],z=line[k][1],l=f.local(x,z)
+      if(Math.abs(l.x)>r.half||l.z<r.back||l.z>r.front)continue
+      if(!under(x+.12,z)||!under(x-.12,z)||!under(x,z+.12)||!under(x,z-.12))return false
+    }
+    return true
+  }
+  for(let n=0;n<near.length;n++){
+    const b=near[n].b
+    if(!clear(b.line)||b.holes&&!b.holes.every(clear))return miss
   }
   const h=Math.min(room.tall,+(top-room.clear).toFixed(2))
   return h>=room.low?{ok:true,h,houses:[...used].sort((a,b)=>a-b)}:miss

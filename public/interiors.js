@@ -141,9 +141,15 @@ function changed(){
   setCuts(list.map(r=>r.cut))
   doorways.length=0;for(const r of list)doorways.push({x:r.cut.x,z:r.cut.z})
 }
+// B1982: driving by faster than HURRY m/s nobody goes in at a door: rooms are measured and made once the car slows down. A
+// drive down a street with a shop at every door made one after another, people and all, and let it go again.
+const HURRY=8
+const passingBy=()=>!!p.ride&&Math.abs(p.speed||0)>HURRY
 // A few times a second: measure the doors close by, then build the nearest rooms and release those left behind.
 onUi(101,()=>{
   if(w.game)return
+  const past=passingBy()
+  if(past&&!live.size)return
   const doors=[],seen=new Set()
   let next=null,best=budget.scan
   for(const t of town.tiles.values())for(const d of t.doors||[]){
@@ -154,7 +160,7 @@ onUi(101,()=>{
     doors.push({id:d,x:d.x,z:d.z,door:d})
   }
   // One new door a check, the nearest: measuring is the dearest step.
-  if(next)next.seam=measure(next)
+  if(next&&!past)next.seam=measure(next)
   // A rebuilt tile makes new doors. The room moves over to its door's successor when that is the same door and the room
   // still fits there (with the new houses); otherwise it goes. B1737: so it does when the door stayed and the houses
   // round it are new (places.js takes its seam away).
@@ -164,7 +170,7 @@ onUi(101,()=>{
   for(const q of doors)q.ok=!!q.door.seam?.ok
   const r=plan(doors,p,new Set(live.keys()),G.indoor?.door) // never the room the player is in
   for(const d of r.drop)release(d)
-  if(!making)for(const d of r.build)making=build(d)
+  if(!making&&!past)for(const d of r.build)making=build(d)
 })
 onFrame(298,()=>{if(!making||w.game)return;begin();if(making.next().done)making=null})
 // Where the player is: in a room, at its door or outside. Before objects() (rides.js, 200) picks the walls.
