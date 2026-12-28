@@ -2,7 +2,7 @@
 // Makes the files of the middle level (docs/middle-level.md, public/middle-rules.js): each full tile is built here by the game's own city() from
 // what a running server answers for it, and what stands in it is made simpler (tools/middle-reduce.mjs). So its streets, houses, roofs and paint
 // are those one lands among. What is asked for is whole files: 4 x 4 tiles each. Those made before from the same map and with the same FORMAT are
-// left as they are (--again: not), so it can be stopped at any time and goes on where it was. It ends with 0: all there; 3: its memory is
+// left as they are (without built.json: not), so it can be stopped at any time and goes on where it was. It ends with 0: all there; 3: its memory is
 // full, start it again; 1: some could not be made, for want of the map's answers.
 //   node tools/pack-middle.mjs --archive middle.bin --address https://… [--part]
 // Puts them into one archive and writes server/middle-pack.json for it; needs no server.
@@ -59,13 +59,18 @@ async function built(i,j){
   const town=city(new T.Group(),[],()=>()=>true),x=i*TILE,z=j*TILE,since=performance.now(),{warn}=console
   console.warn=()=>{}
   try{
-    while(performance.now()-since<60000){
+    for(let whole=false,t;performance.now()-since<60000;){
+      // Built once, when all of its layers are in. (In the game what comes later is built in anew, and nothing of a tile tells that this is still under
+      // way: 95 tiles of the city stood on flat ground at first.)
+      t=[...town.tiles.values()].find(q=>q.x===x&&q.z===z)
+      if(t&&!whole){whole=t.layers.every(l=>t.arrived.has(l));t.ready=t.dirty=whole}
       town.update(x,z,(performance.now()-since)/1000,[],undefined,true)
-      const t=town.current(x,z)
+      t||=town.current(x,z)
       // Only this one: its neighbours are not built, nor what they ask for waited for.
       for(const q of town.tiles.values())if(q!==t&&!q.failed){q.controller.abort();q.failed=true;q.dirty=q.ready=false}
-      if(t.built&&!t.dirty&&t.layers.every(l=>t.arrived.has(l))){
+      if(whole&&t.built&&!t.dirty){
         const why=t.layers.map(l=>[l,lacking.get(`/${l}/${i}/${j}`)]).filter(q=>q[1])
+        if(!t.grid)why.push(['terrain','unused'])
         if(why.length)throw Error('tile '+i+','+j+' lacks '+why.map(q=>q.join(' ')).join(', '))
         return t
       }
@@ -88,7 +93,7 @@ const area=()=>{const [i0,j0,i1,j1]=arg('tiles').split(',').map(Number),[a0,b0]=
 const jobs=given('city')?CITY:given('files')?arg('files').split(';').map(f=>f.split(',').map(Number)):given('tiles')?area():[]
 if(!jobs.length){console.log('which ones? --city, --tiles or --files');process.exit(2)}
 const start=performance.now(),whole=([a,b])=>state.done[a+','+b]&&LEVELS.every((_,l)=>{const h=list.files[nameOf(l,a,b)];return !h||existsSync(join(out,`${nameOf(l,a,b)}.${h}.mid.br`))})
-const left=given('again')?jobs:jobs.filter(q=>!whole(q)),failed=[]
+const left=jobs.filter(q=>!whole(q)),failed=[]
 console.log(`${left.length} of ${jobs.length} files to make`)
 let count=0,full=false
 for(const [a,b] of left){

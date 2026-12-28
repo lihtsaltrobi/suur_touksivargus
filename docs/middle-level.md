@@ -36,6 +36,6 @@ while :; do node --max-old-space-size=3072 tools/pack-middle.mjs --city; [ $? = 
 node tools/pack-middle.mjs --archive .cache/middle.bin --address https://github.com/<owner>/<repo>/releases/download/<tag>/middle.bin
 ```
 
-The tool can be stopped at any time and goes on where it was. It ends with 0 when all is there, 3 when its memory is full (start it again), 1 when some files could not be made because the map's answers did not come (start it again later), 2 when it was started wrongly. `--files a,b;a,b` or `--tiles i0,j0,i1,j1` make a part, `--again` makes what is there once more.
+The tool can be stopped at any time and goes on where it was. It ends with 0 when all is there, 3 when its memory is full (start it again), 1 when some files could not be made because the map's answers did not come (start it again later), 2 when it was started wrongly. `--files a,b;a,b` or `--tiles i0,j0,i1,j1` make a part. To make everything once more, delete `.cache/middle/built.json`.
 
 Then upload `middle.bin` under exactly that address and commit `server/middle-pack.json`. Upload first: a server started with the new file asks for it at once. Only shapes and colours made from the map are in the archive.
