@@ -24,7 +24,7 @@ const tris=o=>{let n=0;o.traverse(m=>{if(m.isMesh)n+=m.geometry.attributes.posit
 test('with the first cars alone every street has the cars it had',()=>{
   const h=createHash('sha256');let n=0
   for(const [x,z] of places)h.update(JSON.stringify([mixAt(x,z),exoticOf(Math.round(x/TILE)*TILE,Math.round(z/TILE)*TILE),bodywork([x,z,n++%9].join())]))
-  assert.equal(h.digest('hex').slice(0,16),'8bb4133396c9d60c')
+  assert.equal(h.digest('hex').slice(0,16),'f9199156eeceebf4') // B2126: other paints on seven of them; which cars stand where is as it was
 })
 test('65 kinds: six in sight at most, each where it belongs, nearly all somewhere, the same for everybody',()=>{
   const all=[...carRows(),...made(49)];assert.ok(all.length+4>=65)
