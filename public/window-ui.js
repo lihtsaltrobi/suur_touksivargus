@@ -1,0 +1,122 @@
+// B2050: the shared parts of every window outside the phone (docs/ui.md, direction A "Linn on menüü"): one frame that slides in
+// beside the city, tabs, and lines with the name at the left and the choice at the right. Styled only by window.css; a window
+// brings its data and its words, and no buttons, colours, corners or text sizes of its own.
+// Keys: up and down between the lines, left and right change the one in focus, Q and E the tab, Esc shuts. On a controller
+// (gamepad.js) the same with the D-pad, LB and RB, and ○; it asks win.tab() and turnBy() here.
+import {el} from './phone-ui.js'
+import {next,step} from './window-ui-rules.js'
+
+const button=(cls,fn,...kids)=>{const b=el('button',cls,...kids);b.type='button';b.onclick=fn;return b}
+
+// ---- Lines. Each is an element with .control (what takes the focus), .set(value) and .value.
+// name: at the left; help: one sentence, shown at the bottom of the window while the line has the focus; off: why it cannot be
+// changed now: the line stays, goes quiet and says so itself.
+let ids=0
+function line(name,control,value,{help='',off=''}={}){
+  const n=el('span','win-name',name),e=el('div','win-row',n,value);n.id='win-n'+ids++
+  control.setAttribute('aria-labelledby',n.id)
+  e.control=control;e.dataset.help=help
+  if(off){e.classList.add('off');control.setAttribute('aria-disabled','true');n.append(el('small','',off))}
+  // A press anywhere on the line is a press on its control.
+  e.addEventListener('click',ev=>{if(!value.contains(ev.target))control.focus()})
+  return e
+}
+const arrow=(way,fn)=>{const a=el('span','win-arrow',way<0?'‹':'›');a.setAttribute('aria-hidden','true');a.onclick=ev=>{ev.stopPropagation();fn()};return a}
+// One of a few: items [[value,text]…]. A press takes the next, the arrows beside it the last and the next.
+export function choice(name,items,value,pick,o={}){
+  const said=el('b',''),b=button('win-value',()=>turn(1),said),off=!!o.off
+  let at=Math.max(0,items.findIndex(i=>i[0]===value)),e
+  const show=()=>{said.textContent=items[at]?.[1]??'';b.setAttribute('aria-valuetext',said.textContent);b.setAttribute('aria-valuenow',at)}
+  const turn=by=>{if(off||items.length<2)return;at=next(at,by,items.length);show();pick(items[at][0])}
+  b.setAttribute('role','spinbutton');b.setAttribute('aria-valuemin',0);b.setAttribute('aria-valuemax',Math.max(0,items.length-1));b.turnBy=turn
+  const go=by=>()=>{b.focus();turn(by)}
+  e=line(name,b,el('div','win-val',arrow(-1,go(-1)),b,arrow(1,go(1))),o)
+  e.set=v=>{const i=items.findIndex(i=>i[0]===v);if(i>=0){at=i;show()}};Object.defineProperty(e,'value',{get:()=>items[at]?.[0]})
+  show();return e
+}
+// On or off. The word says it too, so it is not told by colour alone.
+export function toggle(name,on,pick,o={}){
+  const said=el('b',''),b=button('win-switch',()=>turn(),el('i',''),said),off=!!o.off
+  const show=()=>{b.setAttribute('aria-checked',String(on));said.textContent=on?'Sees':'Väljas'}
+  const turn=by=>{const to=by?by>0:!on;if(off||to===on)return;on=to;show();pick(on)}
+  b.setAttribute('role','switch');b.turnBy=turn
+  const e=line(name,b,el('div','win-val',b),o);e.set=v=>{on=!!v;show()};Object.defineProperty(e,'value',{get:()=>on})
+  show();return e
+}
+// A number between two ends. o: {min,max,step,unit}
+export function slider(name,value,pick,{min=0,max=100,step:by=1,unit=' %',...o}={}){
+  const i=el('input','win-slider'),out=el('output','')
+  Object.assign(i,{type:'range',min,max,step:by});i.value=value;i.disabled=!!o.off
+  const show=()=>{out.textContent=i.value+unit;i.style.setProperty('--k',(i.value-min)/(max-min||1)*100+'%');i.setAttribute('aria-valuetext',out.textContent)}
+  i.oninput=()=>{show();pick(+i.value)}
+  const e=line(name,i,el('div','win-val',i,out),o);e.set=v=>{i.value=v;show()};Object.defineProperty(e,'value',{get:()=>+i.value})
+  show();return e
+}
+// A line that does or opens something; value: what stands there now (a key, a price).
+export function entry(name,value,fn,o={}){
+  const said=el('b','',value),b=button('win-value',()=>{if(!o.off)fn(e)},said),e=line(name,b,el('div','win-val',b),o)
+  e.set=v=>{said.textContent=v};Object.defineProperty(e,'value',{get:()=>said.textContent})
+  return e
+}
+// A line that only tells.
+export function fact(name,value,help=''){const e=el('div','win-row still',el('span','win-name',name),el('b','win-said',value));e.dataset.help=help;return e}
+
+// ---- Between and under the lines.
+export const heading=text=>el('h3','win-h',text)
+export const note=text=>el('p','win-note',text)
+// kind: 'go' (the one main button of a window), '' and 'bad' (takes something away).
+export const action=(text,fn,kind='')=>button('win-btn '+kind,fn,text)
+export const actions=(...kids)=>el('div','win-actions',...kids)
+
+// ---- The frame. {title, tabs:[[id,name]…], tab, draw(id): the kids of that tab, onTab(id), onShut(), small, id}
+// small: as high as what is in it (a question, a short list); else from the top to the bottom. The city stays in sight beside it.
+// Returns the dialog with win {body, open(), shut(), tab(by), go(id), row(by), draw(), help(text), at}.
+export function windowFrame({title,tabs=[],tab=tabs[0]?.[0],draw,onTab,onShut,small=false,id}){
+  const d=el('dialog','win'+(small?' small':'')),body=el('div','win-body'),help=el('p','win-help'),bar=el('div','win-tabs'),h=el('h2','',title)
+  if(id)d.id=id
+  h.id='win-t'+ids++;d.setAttribute('aria-labelledby',h.id);d.lang='et';bar.setAttribute('role','tablist');help.setAttribute('aria-live','polite')
+  const close=button('win-close',()=>d.close(),'×');close.setAttribute('aria-label','Sulge')
+  const heads=tabs.map(([k,name])=>{const b=button('',()=>win.go(k),name);b.setAttribute('role','tab');b.dataset.tab=k;return b});bar.append(...heads)
+  const slab=el('div','win-slab',h,tabs.length>1&&bar,body,help)
+  d.append(slab,close)
+  const rows=()=>[...body.querySelectorAll('.win-row:not(.still)')].map(r=>r.control).filter(c=>c&&c.getClientRects().length)
+  const others=()=>[...body.querySelectorAll('button,input,select,textarea,a[href],summary')].some(e=>!e.closest('.win-row')&&!e.disabled&&e.getClientRects().length)
+  const win=d.win={body,at:tab,pages:tabs.length>1,
+    help(text=''){help.textContent=text},
+    draw(){body.replaceChildren(...(draw?draw(win.at):[]).filter(Boolean));for(const b of heads){const on=b.dataset.tab===win.at;b.setAttribute('aria-selected',String(on));b.tabIndex=on?0:-1}win.help()},
+    go(k){if(k===win.at||!tabs.some(t=>t[0]===k))return;win.at=k;win.draw();body.scrollTop=0;onTab?.(k);if(d.open)win.first()},
+    tab(by){if(tabs.length<2)return false;win.go(tabs[next(tabs.findIndex(t=>t[0]===win.at),by,tabs.length)][0]);return true},
+    first(){(rows()[0]||body.querySelector('button,input,select,a[href]')||close).focus({preventScroll:true})},
+    // One line up or down, round at the ends; false when the focus is on something else, or leaves the lines for it.
+    row(by){
+      const list=rows(),i=list.indexOf(document.activeElement);if(i<0)return false
+      const to=step(i,by,list.length,others());if(to<0)return false
+      list[to].focus();list[to].closest('.win-row').scrollIntoView?.({block:'nearest'});return true
+    },
+    open(){if(d.open)return;if(!d.isConnected)document.body.append(d);win.draw();d.showModal();win.first()},
+    shut(){if(d.open)d.close()}}
+  body.addEventListener('focusin',e=>win.help(e.target.closest('.win-row')?.dataset.help))
+  // Beside the slab is the city: a press there shuts the window.
+  d.addEventListener('pointerdown',e=>{if(e.target===d)d.close()})
+  d.addEventListener('close',()=>onShut?.())
+  d.addEventListener('keydown',e=>{
+    if(e.ctrlKey||e.metaKey||e.altKey)return
+    const a=document.activeElement,types=a?.matches?.('input:not([type=range]),textarea,select')
+    if(types)return e.stopPropagation()
+    const way={ArrowUp:-1,ArrowDown:1}[e.code],side={ArrowLeft:-1,ArrowRight:1}[e.code],page={KeyQ:-1,KeyE:1}[e.code]
+    let done=false
+    if(way)done=win.row(way)
+    if((way&&!done||side&&a?.matches('.win-btn'))&&body.contains(a)){ // buttons under the lines, and between them
+      const all=[...body.querySelectorAll('button,input,select,textarea,a[href],summary')].filter(e=>!e.disabled&&e.getClientRects().length)
+      const to=all[next(all.indexOf(a),way||side,all.length)];to?.focus();done=!!to
+    }
+    if(!done){
+      if(side&&a?.getAttribute('role')==='tab')done=win.tab(side)
+      else if(side&&a?.turnBy){a.turnBy(side);done=true}
+      else if(page)done=!e.repeat&&win.tab(page)
+    }
+    if(done)e.preventDefault()
+    if(done||side||way||['Enter','Space'].includes(e.code))e.stopPropagation() // the game does not hear it
+  })
+  return d
+}

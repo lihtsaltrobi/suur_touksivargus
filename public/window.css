@@ -1,0 +1,94 @@
+/* B2050: windows outside the phone, direction A (docs/ui.md). The parts are made by window-ui.js; a window has no style of its own.
+   The slab slides in beside the city: nothing blurs or lies over the rest of it. Only transform and opacity move. */
+.win{
+  --ink:#172233;--gold:#ffca28;--dim:#c3cede;--line:#43506a;--mint:#72f6ad;--red:#ee5f69;--flag:#249cfd; /* the colours, each with its job */
+  --s:16px;--m:18px;--l:21px;--xl:clamp(34px,6.4vh,58px);                    /* the text sizes */
+  --side:clamp(20px,4.6vw,66px);--slant:13vh;                                 /* 7.4 degrees, as the logo leans */
+  position:fixed;inset:0 auto 0 0;box-sizing:border-box;width:min(66vw,960px);height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;
+  background:none;box-shadow:none;overflow:visible;color:#fff;font:700 var(--m)/1.3 'DM Phone',DM,Arial}
+.win[open]{display:block}
+.win::backdrop{background:none;backdrop-filter:none}
+.win *{box-sizing:border-box}
+.win::before,.win::after{content:"";position:absolute;top:0;bottom:0;right:0;transform:skewX(-7.4deg);transform-origin:0 0}
+.win::before{left:-40vw;background:var(--ink)}
+.win::after{right:-14px;width:14px;background:linear-gradient(90deg,var(--flag) 33.4%,var(--ink) 33.4% 66.6%,#fff 66.6%)}
+.win-slab{position:relative;z-index:1;height:100%;width:calc(100% - var(--slant));padding:clamp(14px,4.2vh,40px) 0 clamp(12px,2.6vh,24px);display:grid;grid-template-rows:auto auto minmax(0,1fr) auto}
+.win-slab>*{padding-left:var(--side)}
+.win h2{margin:0;font-size:var(--xl);font-weight:1000;line-height:1;letter-spacing:-.045em;color:#fff;justify-self:start;max-width:calc(100% - 64px);transform:skewX(-8deg);transform-origin:0 100%}
+.win-tabs{display:flex;flex-wrap:wrap;gap:0 24px;margin:clamp(6px,2vh,20px) 0 clamp(4px,1.2vh,12px)}
+.win-tabs button{min-width:44px;min-height:44px;padding:0;background:none;border:0;border-bottom:5px solid transparent;border-radius:0;font:800 var(--l)/1.2 'DM Phone',DM,Arial;color:var(--dim)}
+.win-tabs [aria-selected=true]{color:var(--gold);border-color:var(--gold)}
+.win-body{overflow-y:auto;overscroll-behavior:contain;padding-left:0!important;scrollbar-color:var(--line) transparent}
+.win-body>:not(.win-row){margin-left:var(--side)}
+.win-help{margin:0;padding-top:10px;min-height:calc(2.6em + 10px);font-size:var(--m);max-width:calc(var(--side) + 640px)}
+/* A line. In focus it is a gold band across the slab; the choice itself stands in words, with its arrows. */
+.win-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:0 14px;min-height:clamp(46px,6.8vh,62px);padding:2px 22px 2px var(--side);font-size:var(--l);position:relative;isolation:isolate}
+.win-row:not(.still):focus-within{color:var(--ink);font-weight:900}
+.win-row:not(.still):focus-within::before{content:"";position:absolute;z-index:-1;inset:0 0 0 -20px;background:var(--gold);transform:skewX(-7.4deg)}
+.win-name small{display:block;font-size:var(--s);font-weight:600;color:var(--dim)}
+.win-row:focus-within .win-name small{color:var(--ink)}
+.win-row.off .win-val{opacity:.75}
+.win-row.off .win-arrow{visibility:hidden}
+.win-val{display:flex;align-items:center;justify-content:end}
+.win-said{text-align:right}
+.win :is(.win-value,.win-switch){min-width:44px;min-height:44px;padding:0 6px;background:none;border:0;border-radius:0;font:inherit;font-weight:900;color:inherit}
+.win-arrow+.win-value{width:176px;text-align:center}
+.win :is(.win-value,.win-switch):hover{color:inherit}
+.win-arrow{width:44px;height:44px;display:grid;place-items:center;font-size:36px;line-height:1;padding-bottom:6px;color:var(--dim);cursor:pointer}
+.win-row:focus-within .win-arrow{color:var(--ink)}
+.win-switch{display:flex;align-items:center;gap:14px}
+.win-switch b{min-width:4em;text-align:left}
+.win-switch i{width:62px;height:26px;background:var(--line);transform:skewX(-8deg);position:relative}
+.win-switch i::after{content:"";position:absolute;inset:4px auto 4px 4px;width:22px;background:#fff;transition:transform .14s}
+.win-switch[aria-checked=true] i{background:var(--mint)}
+.win-switch[aria-checked=true] i::after{background:var(--ink);transform:translateX(32px)}
+.win-row:focus-within .win-switch i{background:var(--ink)}
+.win-row:focus-within .win-switch i::after{background:#fff}
+.win-slider{appearance:none;width:clamp(120px,15vw,220px);height:44px;margin:0;cursor:pointer;background:linear-gradient(var(--gold) 0 0) 0 50%/var(--k) 12px no-repeat,linear-gradient(var(--line) 0 0) 0 50%/100% 12px no-repeat}
+.win-row:focus-within .win-slider{background:linear-gradient(var(--ink) 0 0) 0 50%/var(--k) 12px no-repeat,linear-gradient(#17223355 0 0) 0 50%/100% 12px no-repeat}
+.win-slider::-webkit-slider-thumb{appearance:none;width:16px;height:32px;background:#fff;border:3px solid var(--ink);transform:skewX(-8deg)}
+.win-slider::-moz-range-thumb{width:10px;height:26px;background:#fff;border:3px solid var(--ink);border-radius:0;transform:skewX(-8deg)}
+.win-val output{min-width:4.2em;text-align:right;font-weight:900}
+.win-h{margin:18px 0 4px;font-size:var(--l);font-weight:1000;color:var(--dim)}
+.win-note{margin:8px 22px 8px 0;font-size:var(--m);font-weight:600;max-width:640px}
+.win-actions{display:flex;flex-wrap:wrap;gap:12px;margin:14px 22px 10px 0;padding:4px 8px}
+.win .win-btn{min-height:50px;padding:6px 26px;border:0;border-radius:0;background:var(--line);color:#fff;font:900 var(--l)/1.2 'DM Phone',DM,Arial;transform:skewX(-8deg)}
+.win .win-btn.go{background:var(--gold)}
+.win .win-btn.bad{background:var(--red)}
+.win .win-btn:is(.go,.bad),.win .win-btn:is(.go,.bad):hover{color:var(--ink)}
+.win-close{position:absolute;z-index:2;top:clamp(10px,2.6vh,24px);right:14px;width:48px;height:48px;padding:0 0 4px;background:none;border:0;border-radius:0;color:#fff;font:1000 38px/1 'DM Phone',DM,Arial}
+/* Where the focus is: a line shows it itself, everything else with a white edge. The controller's gold ring stays off here (#none: as strong as the rule in style.css). */
+.win :focus{outline:0}
+.win :is(.win-tabs button,.win-btn,.win-close):focus-visible{outline:3px solid #fff;outline-offset:3px}
+body.padmenu :is(#none,.win) :is(.win-value,.win-switch,.win-slider):focus{outline:0!important;box-shadow:none!important}
+body.padmenu :is(#none,.win) :is(.win-tabs button,.win-btn,.win-close):focus{outline:3px solid #fff!important;outline-offset:3px!important;box-shadow:none!important}
+/* Small: as high as what is in it, on the left edge, over the middle. */
+.win.small{inset:0 auto 0 0;margin:auto 0;height:fit-content;max-height:94dvh;width:min(620px,60vw)}
+.win.small .win-slab{height:auto;max-height:94dvh;width:calc(100% - 56px);padding-block:26px}
+.win.small h2{font-size:clamp(30px,5vh,44px)}
+.win.small .win-body{margin-top:14px}
+.win.small .win-help:empty{display:none}
+/* A phone: a sheet over the lower part, its upper edge leans. */
+@media(max-width:700px){
+  .win,.win.small{--s:15px;--m:16px;--l:16px;--xl:34px;--side:18px;inset:auto 0 0;margin:0;width:100%;height:80dvh}
+  .win.small{height:fit-content;max-height:88dvh}
+  .win::after{display:none}
+  .win::before{inset:0;transform:none;clip-path:polygon(0 34px,100% 0,100% 100%,0 100%)}
+  .win .win-slab,.win.small .win-slab{width:100%;padding:44px 0 max(12px,env(safe-area-inset-bottom))}
+  .win.small .win-slab{max-height:88dvh}
+  .win-tabs{gap:0 20px;margin:6px 0}
+  .win-tabs button{border-bottom-width:4px}
+  .win-row{padding-right:6px;min-height:50px;gap:0 4px}
+  .win-row.still{padding-right:18px}
+  .win-arrow+.win-value{width:106px;padding:0}
+  .win-switch b{min-width:3.6em}
+  .win-slider{width:112px}
+  .win-val output{min-width:3.6em;padding-right:8px}
+  .win-close{top:20px;right:8px}
+}
+@media(prefers-reduced-motion:no-preference){
+  .win{transition:transform .2s cubic-bezier(.2,.9,.3,1)}
+  @starting-style{.win[open]{transform:translateX(-70%)}}
+}
+@media(prefers-reduced-motion:no-preference) and (max-width:700px){@starting-style{.win[open]{transform:translateY(60%)}}}
+@media(prefers-reduced-motion:reduce){.win,.win *{transition:none!important}}

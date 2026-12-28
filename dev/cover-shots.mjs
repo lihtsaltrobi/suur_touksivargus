@@ -109,7 +109,17 @@ const wide=[
   {name:'w-kolimine',scene:'kolimine',rect:[402,424,430,196],bleed:[0,10,0,0],v:{at:[4.1,.5,6.8],look:[1.3,1.65,0],fov:28,roll:.06},ink:{...sea,heavy:4.5}},
   {name:'w-kajakas',scene:'kajakas',rect:[844,424,346,196],v:{aim:[-30,13,100],bird:[-2.1,1.4,7.5],fov:22,turn:2.0},ink:{...violet,sun:[.5,.62,.2,0xffd27a],heavy:4,light:[.3,.1,.9],low:-.3,high:.1,black:.4,white:.85}},
 ]
+// B2050: pictures for the mockups of the menus (dev/ui-mock), as the game shows them: `still`, not drawn.
+const menu=[
+  {name:'m-menu',scene:'varas',rect:[0,0,1440,900],v:{at:[2.3,1.0,2.6],look:[1.02,1.0,-.34],him:[.45,0,-.1],yaw:-.75,fov:45}},
+  {name:'m-menu-p',scene:'varas',rect:[0,0,390,844],v:{at:[2.6,1.25,2.4],look:[.35,.35,0],him:[.45,0,-.1],yaw:-.85,fov:62}},
+  {name:'m-seaded',scene:'kolimine',rect:[0,0,1440,900],v:{at:[4.6,.75,7.6],look:[3.7,1.45,-.1],fov:42,roll:0}},
+  {name:'m-seaded-p',scene:'kolimine',rect:[0,0,390,844],v:{at:[4.6,.75,7.6],look:[1.5,-1.6,0],fov:62,roll:0}},
+  {name:'m-login',scene:'hobune',rect:[0,0,1440,900],v:{at:[1414.4,1.35,1022.2],look:[1407.4,1.35,1021.6],fov:42}},
+  {name:'m-login-p',scene:'hobune',rect:[0,0,390,844],v:{at:[1414,1.35,1022],look:[1408,-.1,1019.6],fov:62}},
+]
 export const covers={
+  menu:{size:[1440,900],panels:menu,edge:0,title(){}},
   tall:{size:[1600,2260],panels:tall,edge:7,title(g,logo){logo(g,790,1190,.98,{edge:.095})}},
   wide:{size:[1200,630],panels:wide,edge:5,quality:.86,title(g,logo){logo(g,792,398,.52,{edge:.095})}},
 }

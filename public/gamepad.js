@@ -86,6 +86,11 @@ function move(dir){
   if(d.contains(a)&&a.matches('input[type=range]')&&(dir==='left'||dir==='right')){
     dir==='right'?a.stepUp():a.stepDown();a.dispatchEvent(new Event('input',{bubbles:true}));a.dispatchEvent(new Event('change',{bubbles:true}));return
   }
+  // B2050: a line of a window made of window-ui.js changes itself; up and down go from line to line and round.
+  if(d.win){
+    if(d.contains(a)&&a.turnBy&&(dir==='left'||dir==='right'))return a.turnBy(dir==='right'?1:-1)
+    if((dir==='up'||dir==='down')&&d.win.row(dir==='down'?1:-1))return document.body.classList.add('padmenu')
+  }
   const list=choices(d),box=e=>{const r=e.getBoundingClientRect();return {x:r.left,y:r.top,w:r.width,h:r.height}},at=list.indexOf(a)
   // B2024: from the map itself down to the points of the way, or to the kinds of places.
   if(at<0&&d.id==='atlas'){const one=list.find(e=>e.closest('#tripPoints'))||list.find(e=>e.closest('#tripKinds'));if(one)return show(one)}
@@ -121,8 +126,8 @@ function menu(g,dt,walks){
   const d=top()
   if(d!==shown){shown=d;if(d&&document.body.classList.contains('padmenu')&&!d.contains(document.activeElement)){const one=choices(d)[0];if(one)show(one)}}
   const by=(down[B.r1]?1:0)-(down[B.l1]?1:0),a=document.activeElement
-  if(by!==pick.dir){pick.dir=by;pick.t=0;if(by&&d?.contains(a))adjust(a,by)}
-  else if(by){const n=steps(pick.t);pick.t+=dt;if(steps(pick.t)>n&&d?.contains(a))adjust(a,by)}
+  if(by!==pick.dir){pick.dir=by;pick.t=0;if(by&&!d?.win?.tab(by)&&d?.contains(a))adjust(a,by)} // B2050: in a window with tabs, the tab
+  else if(by&&!(d?.win?.pages)){const n=steps(pick.t);pick.t+=dt;if(steps(pick.t)>n&&d?.contains(a))adjust(a,by)}
   const dir=(down[B.up]?'up':down[B.down]?'down':down[B.left]?'left':down[B.right]?'right':null)||(walks?null:stickDir(g.axes[0],g.axes[1]))
   if(dir!==way.dir){way.dir=dir;way.t=0;if(dir)move(dir);return}
   if(!dir)return

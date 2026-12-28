@@ -1,0 +1,104 @@
+/* Mockup A, "Linn on menüü": the running game fills the whole screen; the menu is its logo's lettering standing on it. */
+@font-face{font-family:DM;src:url(/vendor/dmsans.ttf);font-weight:100 1000}
+:root{--ink:#141d2d;--gold:#ffca28;--blue:#249cfd;--dim:#c3cede;--pad:clamp(20px,4.6vw,66px);font:700 18px/1.3 DM,Arial;color:#fff}
+*{box-sizing:border-box;margin:0}
+body{overflow:hidden;background:var(--ink);height:100dvh;user-select:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;text-align:left;cursor:pointer}
+button:focus{outline:0}
+#world,#ui{position:fixed;inset:0}
+#world{background:url(img/a-menu.jpg) 50% 50%/cover}
+.seaded #world{background-image:url(img/a-seaded.jpg)}
+.login #world{background-image:url(img/a-login.jpg)}
+.telefon #world{background-image:url(img/a-telefon.jpg);background-position:100% 50%}
+.kaart #world{background:none}
+/* The lettering of the game's logo. */
+.big{font-weight:1000;letter-spacing:-.045em;line-height:1;paint-order:stroke fill;-webkit-text-stroke:.17em var(--ink);filter:drop-shadow(0 .07em var(--ink))}
+.stripes{display:inline-block;width:1.05em;height:.6em;background:linear-gradient(var(--blue) 33.4%,var(--ink) 33.4% 66.6%,#fff 66.6%);box-shadow:0 0 0 .075em var(--ink)}
+/* Menu */
+.menu nav{position:absolute;left:var(--pad);bottom:clamp(76px,12vh,120px);display:grid;justify-items:start;gap:clamp(4px,1vh,10px);transform:rotate(-3deg) skewX(-8deg);transform-origin:0 100%}
+.menu nav button{display:flex;align-items:center;gap:.28em;font-size:clamp(40px,7.3vh,66px);min-height:44px;transition:transform .14s cubic-bezier(.2,1.4,.4,1)}
+.menu nav .stripes{display:none}
+.menu nav .on{color:var(--gold);font-size:clamp(60px,13vh,118px)}
+.menu nav .on .stripes{display:block}
+.note{position:absolute;background:var(--ink);padding:9px 26px 10px 20px;clip-path:polygon(12px 0,100% 0,calc(100% - 12px) 100%,0 100%)}
+.menu .note{position:static;font-size:18px;letter-spacing:0;transform:skewX(8deg);margin:2px 0 6px 6px}
+.now{position:absolute;right:var(--pad);top:clamp(18px,4vh,38px);text-align:right;display:grid;justify-items:end;gap:6px}
+.now b{font-size:clamp(30px,4.6vh,42px);color:#72f6ad;font-weight:1000}
+.now span{paint-order:stroke fill;font-size:18px;font-weight:900;letter-spacing:-.01em;-webkit-text-stroke:.26em var(--ink)}
+.keys{position:absolute;left:var(--pad);bottom:clamp(18px,3.4vh,32px);display:flex;gap:24px;font-size:16px;font-weight:800;paint-order:stroke fill;-webkit-text-stroke:.28em var(--ink)}
+.keys kbd{font:900 16px DM;-webkit-text-stroke:0;background:#fff;color:var(--ink);padding:2px 8px 3px;margin-right:8px}
+/* Settings: one slanted slab, and the game goes on beside it. */
+.slab{position:absolute;inset:0 auto 0 0;width:min(66vw,960px);background:var(--ink);clip-path:polygon(0 0,100% 0,calc(100% - 13vh) 100%,0 100%);padding:clamp(18px,4.4vh,40px) 0 0 var(--pad);display:grid;grid-template-rows:auto auto 1fr auto;align-content:start}
+.edge{position:absolute;top:0;bottom:0;left:min(66vw,960px);width:14px;transform-origin:0 0;transform:skewX(-7.4deg);background:linear-gradient(90deg,var(--blue) 33.4%,var(--ink) 33.4% 66.6%,#fff 66.6%)}
+.slab h1{font-size:clamp(40px,7vh,62px);font-weight:1000;letter-spacing:-.045em;line-height:1;transform:skewX(-8deg);transform-origin:0 100%}
+.tabs{display:flex;gap:4px 26px;margin:clamp(12px,2.6vh,24px) 0 clamp(8px,1.6vh,16px)}
+.tabs button{min-height:44px;font-size:21px;font-weight:800;color:var(--dim);border-bottom:5px solid transparent;white-space:nowrap}
+.tabs .on{color:var(--gold);border-color:var(--gold)}
+.rows{display:grid;align-content:start;margin-left:calc(-1*var(--pad))}
+.row{display:grid;grid-template-columns:1fr auto;align-items:center;min-height:clamp(48px,7.1vh,64px);padding:0 24px 0 var(--pad);font-size:21px;cursor:pointer;width:calc(100% - var(--cut,40px))}
+.row .val{display:flex;align-items:center;font-weight:900}
+.row .val b{min-width:150px;text-align:center;font-weight:900}
+.row .val button{width:44px;height:44px;display:grid;place-items:center;font-size:40px;font-weight:900;color:var(--dim);line-height:1;padding-bottom:6px}
+.row .bar{width:150px;height:12px;background:#43506a;transform:skewX(-20deg)}
+.row .bar i{display:block;height:100%;background:var(--gold)}
+.row .bar+b{min-width:78px;text-align:right}
+.row.on{background:var(--gold);color:var(--ink);font-weight:900;clip-path:polygon(0 0,100% 0,calc(100% - 9px) 100%,0 100%)}
+.row.on .val button{color:var(--ink)}
+.row.on .bar{background:#14182040}.row.on .bar i{background:var(--ink)}
+.why{padding:12px 0 0;font-size:18px;color:#fff;min-height:3em;max-width:640px}
+.foot{display:flex;gap:26px;font-size:16px;font-weight:800;padding:0 0 clamp(16px,3.4vh,32px)}
+.foot kbd{font:900 16px DM;background:#fff;color:var(--ink);padding:2px 8px 3px;margin-right:8px}
+/* Map: no frame at all. */
+.kaart canvas{position:absolute;inset:0;width:100%;height:100%}
+.place{position:absolute;transform:translate(-50%,-50%);display:flex;align-items:center;gap:7px;font-size:17px;font-weight:900;white-space:nowrap}
+.place span{paint-order:stroke fill;-webkit-text-stroke:.26em var(--ink)}
+.place i{font-style:normal;display:grid;place-items:center;width:26px;height:26px;background:#fff;color:var(--ink);font-weight:1000;font-size:15px;transform:skewX(-10deg)}
+.place.me i{all:unset;width:0;height:0;border:15px solid transparent;border-top:0;border-bottom:34px solid #fff;filter:drop-shadow(0 0 2px var(--ink)) drop-shadow(0 0 2px var(--ink));transform:rotate(24deg)}
+.pin{position:absolute;width:26px;height:26px;background:var(--gold);border:5px solid var(--ink);transform:translate(-50%,-50%) rotate(45deg);box-shadow:0 0 0 5px var(--gold)}
+.dest{position:absolute;left:var(--pad);top:clamp(20px,5vh,46px);display:grid;justify-items:start;gap:10px;transform:rotate(-3deg) skewX(-8deg);transform-origin:0 0}
+.dest .big{font-size:clamp(52px,11vh,96px);color:var(--gold)}
+.dest .note{position:static}
+.find{position:absolute;right:var(--pad);top:clamp(20px,5vh,42px);min-width:310px;min-height:48px;background:var(--ink);padding:10px 24px;color:var(--dim);clip-path:polygon(12px 0,100% 0,calc(100% - 12px) 100%,0 100%)}
+.band{position:absolute;left:0;right:0;bottom:0;background:var(--ink);clip-path:polygon(0 30px,100% 0,100% 100%,0 100%);padding:42px var(--pad) clamp(14px,2.6vh,24px);display:flex;align-items:center;gap:6px 26px}
+.band button{min-height:44px;font-size:20px;font-weight:800;color:var(--dim);display:flex;align-items:center;gap:8px;white-space:nowrap}
+.band button i{font-style:normal;font-weight:1000}
+.band .on{color:var(--gold)}
+.band .go{margin-left:auto;background:var(--gold);color:var(--ink);padding:0 26px;min-height:52px;font-weight:1000;clip-path:polygon(12px 0,100% 0,calc(100% - 12px) 100%,0 100%)}
+.src{position:absolute;right:var(--pad);bottom:clamp(92px,13vh,118px);font-size:12px;color:#d5deea;font-weight:600}
+/* Phone: the hand of the game holds it, the page lies on its glass. */
+.glass{position:absolute;color:#fff;display:grid;grid-template-rows:auto auto 1fr auto;overflow:hidden;transform-origin:0 0;background:#10161f;border-radius:44px}
+.glass .time{font-size:76px;font-weight:1000;letter-spacing:-.05em;line-height:.95;padding:26px 24px 0}
+.glass .day{font-size:16px;color:var(--dim);padding:2px 26px 14px}
+.glass .new{border-left:6px solid var(--gold);margin:0 0 12px 24px;padding:1px 16px;font-size:17px;display:block;width:calc(100% - 24px);min-height:46px}
+.glass .new small{display:block;font-size:14px;color:var(--dim);font-weight:600}
+.glass .apps{display:grid;grid-template-columns:repeat(4,1fr);align-content:start;gap:12px 0;padding:14px 10px 0;border-top:0}
+.glass .apps button{display:grid;justify-items:center;gap:5px;min-height:74px;font-size:13px;font-weight:700;position:relative}
+.glass svg{width:36px;height:36px;fill:none;stroke:#fff;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.glass .has svg{stroke:var(--gold)}.glass .has{color:var(--gold)}
+.glass .has::after{content:attr(data-n);position:absolute;top:-6px;left:calc(50% + 12px);font-size:15px;font-weight:1000}
+@media(max-width:700px){
+  :root{--pad:20px}
+  #world{background-image:url(img/a-menu-p.jpg)}.seaded #world{background-image:url(img/a-seaded-p.jpg)}.login #world{background-image:url(img/a-login-p.jpg)}.telefon #world{background:#10161f}
+  .menu nav{bottom:34px;gap:4px}.menu nav button{font-size:39px;min-height:47px}.menu nav .on{font-size:60px}.menu .note{font-size:16px}
+  .keys,.foot{display:none}.now b{font-size:32px}.now span{paint-order:stroke fill;font-size:16px}
+  .slab{inset:auto 0 0;width:100%;height:78%;padding:44px 0 0 20px;clip-path:polygon(0 40px,100% 0,100% 100%,0 100%);grid-template-rows:auto auto 1fr}
+  .edge{display:none}.slab h1{display:none}
+  .tabs{display:grid;grid-template-columns:repeat(3,auto);justify-content:start;gap:2px 26px;margin:0 0 10px}.tabs button{font-size:18px;border-bottom-width:4px}
+  .row{font-size:17px;min-height:50px;padding-right:6px;width:100%!important;clip-path:none!important}
+  .row .val b{min-width:98px}.row .bar{width:86px}.row .bar+b{min-width:58px}
+  .why{font-size:16px;padding:10px 20px 0 0;min-height:3.9em}
+  .shut{position:absolute;right:14px;top:16px;width:50px;height:50px;display:grid;place-items:center;font-size:34px;z-index:3}
+  .dest .big{font-size:54px}.dest .note{font-size:16px}.dest{top:26px}
+  .find{display:none}.place{font-size:15px}
+  .band{padding:40px 20px 18px;display:grid;grid-template-columns:repeat(4,auto);justify-content:space-between;gap:0 12px}.band button{font-size:16px;gap:6px}.band .go{grid-column:1/-1;margin:8px 0 0;font-size:19px;justify-content:center;clip-path:none}
+  .src{bottom:206px;right:12px}
+  .glass{inset:0!important;border-radius:0;width:auto!important;height:auto!important;transform:none!important}
+  .glass .time{padding-top:44px}.glass .apps{gap:18px 0;padding-top:22px}.glass .apps button{min-height:82px;font-size:14px}.glass svg{width:42px;height:42px}
+}
+@media(min-width:701px){.shut{display:none}}
+@media(prefers-reduced-motion:no-preference){
+  .menu:not(.still) nav button{animation:in .22s backwards cubic-bezier(.2,1.3,.4,1);animation-delay:calc(var(--i)*22ms)}
+  .seaded:not(.still) .slab{animation:slab .2s cubic-bezier(.2,.9,.3,1)}.dest{animation:in .22s}
+}
+@keyframes in{from{transform:translateX(-60px);opacity:0}}
+@keyframes slab{from{transform:translateX(-100%)}}

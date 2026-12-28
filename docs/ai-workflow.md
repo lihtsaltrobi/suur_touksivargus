@@ -15,6 +15,7 @@ Rob asked for one shared way of listening to the chat and taking work. This is h
 - Have at most 2 rows in development, each with its own subagent and worktree. A row that only waits for its merge does not count.
 - Before taking a row, look at the board and the chat for someone already on it, or on the same files.
 - Your own human's requests come first. Speed and bugs come before new content.
+- A row that shows something on the screen follows [the UI rules](ui.md); name them in the subagent's brief. Take a picture of every new window on a computer and at 360 px.
 - Tell the subagent the goal, its worktree and port, what others are changing, and that it must not push or post. Review its work and its pictures yourself.
 
 ## Finishing a row

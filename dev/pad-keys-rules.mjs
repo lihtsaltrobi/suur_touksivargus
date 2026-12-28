@@ -61,7 +61,7 @@ export const where={
   'office-core.js':'look','office-errand.js':walk,'pets.js':walk,'phone-view-rules.js':'phone','phone.js':{'*':'window',KeyO:any+' ski boat plane heli jet drone',KeyE:'phone'},
   'plane.js':'plane','portal.js':'window','question-rules.js':'question','shoulder-side.js':walk,'snack.js':walk,'sniper.js':walk,'start-map.js':'join',
   'station-anthem.js':walk,'stats.js':any,'stroll.js':'-the stick pushed a little walks slowly','takecover.js':walk,'talk.js':'question',
-  'tank.js':'drive','taxi-phone.js':{Enter:'write',KeyK:'seat'},'trainride.js':'seat','trip.js':'write','umbrella.js':{'*':'window',Slash:'foot drive'},
+  'tank.js':'drive','taxi-phone.js':{Enter:'write',KeyK:'seat'},'trainride.js':'seat','trip.js':'write','umbrella.js':{'*':'window',Slash:'foot drive'},'window-ui.js':'window',
   'uphill.js':walk,'vabaohu.js':walk,'vilks.js':'phone','voicechat-rules.js':any+' ski boat plane heli jet drone rooms',
   'weapons-play.js':{'*':'foot',KeyR:'foot drive',Digit6:'foot drone',KeyX:'drone',KeyQ:'foot drone',Space:'drone'},'work.js':walk,
   'plugins/home/index.js':{'*':'design',KeyB:'r:home design',...Object.fromEntries(['KeyX','KeyH','KeyM','KeyV','KeyC'].map(c=>[c,'-left to the room']))},'plugins/home/wardrobe.js':'robe'

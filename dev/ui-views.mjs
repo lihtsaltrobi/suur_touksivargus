@@ -1,0 +1,57 @@
+// B2050: the windows and views dev/ui-shots.mjs goes through. open runs in the page (g: game.js, hudm: hud.js, test, debug),
+// before in the test (the welcome screen); needs: what must be on the screen, else the picture does not count.
+const click=id=>`()=>document.getElementById('${id}').click()`,sleep='const sleep=ms=>new Promise(r=>setTimeout(r,ms));'
+const tab=i=>async page=>{await page.locator('#join [role=tab]').nth(i).click()}
+const app=(name,title)=>({id:'app-'+name,name:'Telefon · '+title,open:`async()=>{${sleep}if(!g.phoneApp.open)g.phoneApp.toggle();await sleep(500);g.phoneApp.use('${name}')}`,wait:1500,needs:'#phone[open]'})
+const game=(id,title)=>({id:'mang-'+id,name:'Mäng · '+title,open:`async()=>{test.enter(test.plugins.find(q=>q.id==='${id}'))}`,wait:2600,pad:false})
+const row=(id,name,open,needs,more)=>({id,name,open,needs,...more})
+export const views=[
+  {id:'login',name:'Sisselogimine · nägu',before:async()=>{},open:null},
+  {id:'login-2',name:'Sisselogimine · teine vaheleht',before:tab(1),open:null},
+  {id:'login-3',name:'Sisselogimine · kolmas vaheleht',before:tab(2),open:null},
+  {id:'login-koht',name:'Sisselogimine · alguskoht kaardil',before:async page=>{await page.locator('#join select[name=start]').selectOption('map')},open:null},
+  row('hud-jalgsi','Linnas jalgsi',`()=>{}`),
+  row('hud-auto','Autoroolis',`async()=>{${sleep}g.p.ride='Car';g.p.speed=0;await sleep(2500)}`,'#speed',{close:`()=>{g.p.ride=null;g.p.speed=0}`}),
+  row('hud-jaht','Tagaajamine ja teade',`()=>{window.__chase=true;g.w.wanted=35;hudm.toast('Politsei nägi sind! Kao silmist, muidu tuleb neid juurde.')}`,'#toast'),
+  row('busted','Kinni peetud',`()=>hudm.busted(120)`,'#busted',{close:`()=>{document.getElementById('busted').hidden=true}`}),
+  row('ko','Nokaut',`()=>{hudm.knockout('Juku');hudm.ko()}`,'#ko',{wait:500,close:`()=>{document.getElementById('ko').hidden=document.getElementById('knockout').hidden=true}`}),
+  row('menu','Menüü',`async()=>test.menu.open()`,'#menu[open]'),
+  row('seaded','Seaded ja juhtimine',click('keys'),'#panel[open]',{wait:1600}),
+  row('seaded-alla','Seaded, kerituna',`async()=>{${sleep}document.getElementById('keys').click();await sleep(900);const p=document.getElementById('panel');for(const e of [p,...p.querySelectorAll('*')])if(e.scrollHeight>e.clientHeight+20)e.scrollTop=e.scrollHeight*.35}`,'#panel[open]'),
+  row('kaart','Suur kaart',click('openMap'),'#atlas[open]',{wait:3500}),
+  row('kaart-siht','Suur kaart, sihtkoht valitud',`async()=>{${sleep}document.getElementById('openMap').click();await sleep(1500);g.w.map.view(g.p.x+500,g.p.z-300,.5);await sleep(500);g.w.map.mark(false)}`,'#atlas[open]',{wait:3000,close:`()=>document.getElementById('tripClear').click()`}),
+  row('statistika','Statistika',`()=>test.stats.open()`,'#panel[open]'),
+  row('tegevused','Tegevused',click('actionsButton'),'#actions[open]'),
+  row('riietus','Riietus',`async()=>{g.w.__fit=g.w.fitting;g.w.fitting=()=>true;document.getElementById('looks').click()}`,'#outfit',{wait:1800,close:`()=>{g.w.fitting=g.w.__fit}`}),
+  row('viga','Vea teatamine',`()=>{test.bugs.show(test.bugs.pick(innerWidth/2,innerHeight/2))}`,'#bugForm[open]'),
+  row('seade','Teise seadme sidumine',click('linkDevice'),'dialog[open]',{wait:1800}),
+  row('lahku','Mängust lahkumine',`()=>test.leave.ask()`,'#panel[open]'),
+  row('kusimus','Küsimus linnas',`()=>{const f={x:g.p.x-Math.sin(g.p.a)*3,y:g.p.y,z:g.p.z-Math.cos(g.p.a)*3};g.ui.choose('Pudeli-Enn · pudelikuningas','Kuule, vennas, kas sul mõni tühi pudel on? Ma maksan ausalt.',[['Müü 6 pudelit · +€3',()=>{}],['Mis sa nendega teed?',()=>{}],['Head aega',()=>{}]],{who:f})}`,'#askMenu'),
+  row('kaart-valik','Küsimus aknas',`()=>{g.ui.choose('Tallinna bussijaam','Pilet maksab bussi uksel. Vali reis ja mine otse perroonile.',[['14:10 · Tartu · perroon 3',()=>{}],['14:30 · Pärnu · perroon 5',()=>{}],['14:45 · Rapla · perroon 1',()=>{}],['Sulge',()=>{}]],{card:true})}`,'#choose'),
+  row('pood','Poelett',`async()=>{${sleep}test.shops.visit('kribu');await sleep(2500);Object.assign(g.p,{x:-1.2,z:-2,a:0})}`,'#laid',{wait:1600}),
+  row('relvapood','Relvapood',`()=>g.ui.arms(()=>false)`,'#arms'),
+  row('juuksur','Juuksur',`()=>g.ui.barber(()=>false)`,'#salon',{wait:1800}),
+  row('jaam','Rongijaam',`async()=>{const {stops}=await import('./rail.js');g.ui.train(stops[0],()=>{},()=>{})}`,'#train'),
+  row('kool','Kool',`()=>g.ui.school(()=>{})`,'#school'),
+  row('korter','Korteri ost',`()=>g.ui.purchase(900,()=>{})`,'#buyFlat'),
+  row('maakler','Kinnisvara',`()=>test.estate.open()`,'#panel[open]',{wait:1800}),
+  row('graffiti','Graffiti',`()=>g.ui.graffiti(()=>{})`,'#paint'),
+  row('huvipunkt','Huvipunkt',`()=>g.ui.place([{name:'Raekoda',type:'Muuseum',address:'Raekoja plats 1',site:'https://example.org',url:'https://example.org'}])`,'#venue'),
+  row('pank','Pangaautomaat',`()=>test.bank.show(null)`,'#panel[open]',{wait:1800}),
+  row('ilmajaam','Ilmajaam',`()=>test.climate.show({name:'Tallinn-Harku'})`,'#ilmajaam'),
+  row('peatus','Peatuse sõiduplaan',`()=>{const all=test.town.transit.network.stops;test.stopTimes.show({...(all.find(s=>test.stopTimes.lines(s).length>3)||all[0]),name:'Toompuiestee'})}`,'#peatus'),
+  row('sahver','Köögi sahver',`()=>test.pantry.open('kitchen')`,'#panel[open]'),
+  row('vihmavari','Vihmavarjud',`()=>test.umbrella.choose()`,'#umbrellas[open]'),
+  row('toolaud','Tööpiletid arvutis',`async()=>{${sleep}const {chairs}=await import('./desk-rules.js'),{spot}=await import('./venues.js'),{upstairs}=await import('./office-rules.js'),{p,w}=g,at={x:p.x,y:p.y,z:p.z},say=w.prompt;let run=null;w.prompt=(k,t,f)=>{run=f}
+    for(const c of [...chairs||[],...(await import('./desk-rules.js')).desks]){for(let y=4;y<14&&!run;y+=.5)if(upstairs(y)){for(const q of [c,spot(c)]){Object.assign(p,{x:q.x,z:q.z,y});test.work.prompt();if(run)break}}if(run)break}
+    Object.assign(p,at);w.prompt=say;run();await sleep(300);document.querySelector('#choose button,#askMenu button')?.click()}`,'#panel[open]',{wait:2500}),
+  row('skoorike','Skoorike',`()=>test.skoorike.open()`,'#panel[open]'),
+  row('raudkoridor','Raudkoridor',`()=>test.retro.open()`,'#retro',{wait:1500,close:`()=>test.retro.close?.()`,pad:false}),
+  row('missioon','Missioon käib',`async()=>{${sleep}const d=(await import('./mission-list.js'));const l=Object.values(d).flat().filter(m=>m?.id);test.mission.start(l[0]?.id||'proov')}`,null,{wait:4500,close:`()=>test.mission.leave()`}),
+  row('stseen','Loo stseen',`async()=>{window.__calm=false;const id=Object.keys((await import('./story-rules.js')).cutscenes)[0];test.story.play(id)}`,'#cutscene',{wait:3500,close:`async()=>{(await import('./cutscene.js')).stop('shots');window.__calm=true}`,pad:false}),
+  {...app('home','avaleht')},
+  ...[['messages','Sõnumid'],['taxi','Takso'],['bankapp','Pank'],['bourse','Börs'],['jobs','Tööotsad'],['work','Tööd'],['news','Uudised'],['alerts','Hoiatused'],['camera','Kaamera'],['wall','Pildisein'],['scores','Edetabelid'],['story','Lugu'],
+    ['brigaad','Brigaad'],['jouk','Jõuk'],['events','Sündmused'],['election','Valimised'],['insure','Kindlustus'],['math','Peastarvutus'],['towns','Linnad'],['fish','Kalaraamat'],['codriver','Kaardilugeja'],['jasper','Jasper'],['post','Post'],['vilks','Vilks']].map(a=>app(...a)),
+  {id:'app-toit',name:'Telefon · Toit',open:`async()=>{${sleep}if(!g.phoneApp.open)g.phoneApp.toggle();await sleep(500);g.phoneApp.use(document.querySelector('#phoneApps [data-app^=food-]').dataset.app)}`,wait:1500,needs:'#phone[open]'},
+  ...['arena','band','bar','blocks','boutique','ctf','diamond','duel','gym','hiphop','home','horse','jaakeegel','kaevandus','laulupidu','lembitu','maakler','poker','prangli','race','rahvamaja','skate','tehvandi','touksiliit','tunnel','varvitehas'].map(id=>game(id,id)),
+]

@@ -22,7 +22,7 @@ Everything the game can do is within reach of a controller. Both makers' marks a
 - **LB held** (0.28 s) opens the wheel of what has no button of its own; the right stick points, letting go does it, B leaves it. RB turns the page. A tap of LB is the next weapon (at a wheel the cruise control). On skis and in mini-games there is no wheel: ☰ → Tegevused has the same list.
 - **B asks first** when it would end a favour, a job, a run or an errand. The keyboard's X ends it at once, as before.
 - **The phone**: the left stick walks on, the D-pad goes over the phone. A hint shows beside the open phone only if X does it there; then the phone goes away. The rule is one for all hints (`handy` in `public/actions.js`); passing hints hide while the phone is open.
-- **In windows** the D-pad or the stick moves, A or X takes, B goes back, the right stick scrolls, LB and RB change a list, a colour, a date or a slider by more. Sliders also take ◀ ▶. A field for text opens the letters.
+- **In windows** the D-pad or the stick moves, A or X takes, B goes back, the right stick scrolls, LB and RB change a list, a colour, a date or a slider by more. Sliders also take ◀ ▶. In a window made of the shared parts (`window-ui.js`, [docs/ui.md](ui.md)) ◀ ▶ change the line in focus and LB and RB turn the tab. A field for text opens the letters.
 - **On the map** the right stick moves, LT and RT zoom, Y sets the goal in the middle, RB adds a point.
 
 ## A new action

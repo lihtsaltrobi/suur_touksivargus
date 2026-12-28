@@ -72,7 +72,7 @@ async function serve(){
     page=await ctx.newPage();page.setDefaultTimeout(180000)
     page.on('pageerror',e=>errors.push(e.message.slice(0,300)));page.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,300))})
     await page.addInitScript(clock);await page.addInitScript(n=>{window.__fps=n},fps)
-    await page.addInitScript(s=>{try{localStorage.setItem('season',s);localStorage.setItem('graphics','high');localStorage.setItem('debug-open','0');localStorage.setItem('music','off')}catch{}},want)
+    await page.addInitScript(s=>{try{localStorage.setItem('season',s);localStorage.setItem('graphics','high');localStorage.setItem('debug-open','0');localStorage.setItem('music','off');localStorage.setItem('renderer','webgl')}catch{}},want)
     await page.route('**/__trailer/**',r=>{const n=r.request().url().split('/__trailer/')[1].split('?')[0],f=files[n.split('-').pop()]
       if(reel?.voice(n))return r.fulfill(reel.voice(n))
       if(/^voice-\d\d\.ogg$/.test(n))return r.fulfill({contentType:'audio/ogg',body:readFileSync(join(here,'trailer-voice',n.slice(6)))}) // B1988
