@@ -155,13 +155,15 @@ function visit(seq){
 // The list of a material's own values (three.js uniformsList), as three.js has just made it, in one piece. What each value was
 // sent as last is in its uniform's own cache, which three.js keeps too, whatever material it came from.
 const flagged=/Lights$|LightShadows$|^ambientLightColor$|^lightProbe$/ // three.js says itself whether these are to be sent
+export const given={textures:null} // what three.js gives a uniform its pictures by (next-paint.js)
 export function pack(list,uniforms){
-  list.packed=true
+  list.packed=true;list.ids=list.map(u=>u.id)
   const first=list.find(u=>!flagged.test(u.id))
   if(!first||list.length<4)return
   const steps=list.map(u=>({u,cache:u.cache,holder:uniforms[u.id],way:u.cache&&!flagged.test(u.id)?ways(u.type,uniforms[u.id].value):0}))
   stats.packed++;list.length=0
   list.push({id:first.id,setValue(gl,v,textures){
+    given.textures=textures
     for(let i=0;i<steps.length;i++){
       const {u,cache,holder,way}=steps[i],value=holder.value
       if(way&&stats.packs?!same(way,cache,value):holder.needsUpdate!==false)u.setValue(gl,value,textures)
@@ -212,6 +214,6 @@ onSetup(()=>{
   if(isWebGPU(renderer))return
   hook();if(scene.fog)haze(scene.fog.color)
   // A new list comes with a restored context (patient.js).
-  renderer.domElement.addEventListener('webglcontextrestored',()=>setTimeout(hook))
+  renderer.domElement.addEventListener('webglcontextrestored',()=>{given.textures=null;setTimeout(hook)})
 })
 testApi({repeats:stats})

@@ -5,6 +5,7 @@ import {readFileSync} from 'node:fs'
 import {T} from '../public/art.js'
 import {kind,order,span,mirrors,runs} from '../public/straight-rules.js'
 import {straight} from '../public/straight.js'
+import {given} from '../public/repeats.js'
 
 const src=f=>readFileSync(new URL('../public/'+f,import.meta.url),'utf8')
 test('a material\'s things of one kind come together, near ones first, and nothing else changes places',()=>{
@@ -38,6 +39,8 @@ function stage(){
   const info={render:{calls:0},update(){this.render.calls++}}
   let current=null
   const renderer={domElement:{addEventListener(){}},properties,info,getContext:()=>gl,setOpaqueSort(){},render(){},setRenderTarget(){},
+    getRenderTarget:()=>null,toneMapping:0,toneMappingExposure:1,outputColorSpace:'srgb',clippingPlanes:[],
+    state:{useProgram(p){log.push('program '+p);return true},setMaterial(m){log.push('paint '+m.name)}},
     renderBufferDirect(camera,root,geometry,material,object){
       if(!vaos.has(geometry))vaos.set(geometry,{name:geometry.name})
       if(current!==geometry){current=geometry;gl.bindVertexArray(vaos.get(geometry))} // as three.js: not told again of the one it believes in place
@@ -73,6 +76,21 @@ test('nothing is taken to be in place after another target or for another camera
   renderer.renderBufferDirect(camera,root,b.geometry,m,b,null);assert.equal(log.at(-1),'three b')
   renderer.renderBufferDirect({},root,a.geometry,m,a,null);assert.equal(log.at(-1),'three a')
   renderer.renderBufferDirect(camera,null,a.geometry,m,a,null);assert.equal(log.at(-1),'three a')
+})
+test('another paint goes three.js\'s way once and then the way in between, and three.js looks again at one whose values are gone',()=>{
+  const {draw,shape,mesh,properties}=stage(),paint=name=>{
+    const m=new T.MeshBasicMaterial({name,toneMapped:false}),own=properties.get(m),values=Object.assign([{id:'opacity',setValue:()=>{}}],{packed:true,ids:['opacity']})
+    Object.assign(own,{__version:m.version,outputColorSpace:'srgb',toneMapping:0,fog:undefined,uniforms:T.UniformsUtils.clone(T.ShaderLib.basic.uniforms),uniformsList:values});return m
+  }
+  const p=paint('p'),q=paint('q'),a=mesh('a',shape('A'),p),b=mesh('b',shape('B'),q),c=mesh('c',shape('C'),p)
+  given.textures={resetTextureUnits(){}}
+  try{
+    assert.equal(draw(a,b),'shape A, three a, shape B, three b')
+    assert.equal(draw(a,b),`shape A, three a, program undefined, receiveShadow, paint q, ${place}, shape B, arrays 0 6`)
+    assert.match(draw(a,b,c),/arrays 0 6, shape A, program null, shape C, three c$/,'the paint three.js drew with last, and q\'s values are there')
+    assert.match(draw(a,b,c),/paint p, [^p]*shape C, arrays 0 6/)
+    q.needsUpdate=true;assert.match(draw(a,b),/three b$/)
+  }finally{given.textures=null}
 })
 test('instances that share a shape are not drawn with each other\'s places',()=>{
   const {draw,shape,mesh}=stage(),m=new T.MeshStandardMaterial(),g=shape('G'),a=mesh('a',shape('A'),m)
