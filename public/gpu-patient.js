@@ -31,11 +31,12 @@ export function gpuPatient(renderer,scene,shadows,stats){
   const {backend}=renderer,make=backend.createRenderPipeline,draw=backend.draw,known=new WeakMap()
   // of: what each thing has been drawn into (1 the picture, 2 a map of the sun), had: what it was last drawn with in the picture, while
   // that material lives.
-  const about=object=>{let w=known.get(object);if(!w)known.set(object,w={of:0,had:null});return w}
+  const about=object=>{let w=known.get(object);if(!w)known.set(object,w={of:0,had:null,at:-1});return w}
   const shown=object=>known.get(object)?.of??0
   const pass=o=>o.camera.isOrthographicCamera?2:1,was=o=>(shown(o.object)&pass(o))>0
-  const living=new WeakSet(),gone=e=>living.delete(e.target)
-  const keep=(w,m)=>{w.had=m;if(!living.has(m)&&m.addEventListener){living.add(m);m.addEventListener('dispose',gone)}}
+  const living=new WeakSet(),gone=e=>{deaths++;living.delete(e.target)}
+  let deaths=0 // how many have gone: what was looked for since the last of them (at) is still there
+  const keep=(w,m)=>{w.had=m;w.at=deaths;if(!living.has(m)&&m.addEventListener){living.add(m);m.addEventListener('dispose',gone)}}
   const last=o=>{if(o.group||pass(o)===2)return null;const m=known.get(o.object)?.had;return m&&m!==o.material&&living.has(m)?m:null}
   const moves=o=>pass(o)===2&&!!(o.object.isSkinnedMesh||o.object.isInstancedMesh)
   const direct=renderer._renderObjectDirect
@@ -111,7 +112,7 @@ export function gpuPatient(renderer,scene,shadows,stats){
       if(!standing&&city(o)){
         const into=pass(o),w=o.about??=about(o.object)
         w.of|=into;drew=true
-        if(into===1&&(w.had!==o.material||!living.has(w.had))&&!o.group&&!renderer.quiet)keep(w,o.material)
+        if(into===1&&(w.had!==o.material||w.at!==deaths)&&!o.group&&!renderer.quiet)keep(w,o.material)
         // The stand-in's own pipeline, under the thing itself, behind the loading screen.
         if(!patience.on&&into===1&&hasStandIn(o.material)){
           const plain=standIn(o.material,renderer.info.frame),kind=plain&&plain.name+!!plain.map+Object.keys(o.geometry?.attributes??{})
