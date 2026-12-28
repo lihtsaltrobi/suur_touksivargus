@@ -80,3 +80,13 @@ test('B1732: only the changed parts of a page are sent, one rectangle a shelf th
   for(const q of news)assert.ok(q.x>=0&&q.y>=0&&q.x+q.w<=PAGE.w&&q.y+q.h<=PAGE.h)
   for(const a of news)for(const b of news)assert.ok(a===b||a.y+a.h<=b.y||b.y+b.h<=a.y,'two shelves do not overlap')
 })
+
+test('B1982: a painted sign is read into its page a pixel at a time: its red as the ink, its alpha as where it is',async()=>{
+  const {fakeCanvas}=await import('./helpers/canvas.mjs'),had=globalThis.document,fake=fakeCanvas();let shown
+  globalThis.document={createElement(){const c=fake.createElement(),ctx=c.getContext('2d');c.getContext=()=>new Proxy(ctx,{get:(o,k)=>k==='getImageData'?(x,y,w,h)=>({data:shown=new Uint8ClampedArray(w*h*4).map((_,i)=>i*37%251)}):o[k]});return c}}
+  try{
+    const {spot,drop}=await import('../public/sign-atlas.js'),s=spot('proov',37,11,()=>{},{back:'#000000',ink:'#ffffff'}),{data}=s.page
+    for(let j=0;j<11;j++)for(let i=0;i<37;i++){const o=((s.r.y+j)*PAGE.w+s.r.x+i)*2,k=(j*37+i)*4;assert.deepEqual([data[o],data[o+1]],[shown[k],shown[k+3]])}
+    assert.equal(data[((s.r.y)*PAGE.w+s.r.x+37)*2],0,'nothing beside it');clearTimeout(s.page.timer);drop(s)
+  }finally{globalThis.document=had}
+})

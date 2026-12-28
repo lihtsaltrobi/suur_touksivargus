@@ -13,7 +13,7 @@ import * as T from './vendor/three.module.min.js'
 import {PAGE,GAP,packer,place,unplace,fill,changed} from './sign-atlas-rules.js'
 import {paper,brief,sender,HALF} from './paper.js'
 
-const pages=[],spots=new Map()
+const pages=[],spots=new Map(),LOW=new Uint8Array(new Uint16Array([1]).buffer)[0]===1
 function pageMaterial(tex,transparent){
   const m=new T.MeshBasicMaterial({transparent})
   m.onBeforeCompile=s=>{
@@ -33,7 +33,7 @@ function newPage(){
   const data=new Uint8Array(PAGE.w*PAGE.h*2),tex=new T.DataTexture(data,PAGE.w,PAGE.h,T.RGFormat,T.UnsignedByteType)
   tex.generateMipmaps=true;tex.minFilter=T.LinearMipmapLinearFilter;tex.magFilter=T.LinearFilter;tex.anisotropy=4;tex.needsUpdate=true
   tex.name='sign atlas'
-  const page={data,tex,news:[],pack:packer(),at:-1e9,timer:0,mats:{clear:pageMaterial(tex,true),solid:pageMaterial(tex,false)}}
+  const page={data,pairs:new Uint16Array(data.buffer),tex,news:[],pack:packer(),at:-1e9,timer:0,mats:{clear:pageMaterial(tex,true),solid:pageMaterial(tex,false)}}
   pages.push(page);return page
 }
 // The page's pixels go to the graphics card at most five times a second: a tile adds its signs over many frames and
@@ -109,7 +109,11 @@ export function spot(key,w,h,paint,{back,ink,solid=false}){
   const drawn=g.getImageData(0,0,w,h).data
   const {data}=page,W=PAGE.w,x0=r.x-GAP,y0=r.y-GAP
   for(let j=0;j<h+2*GAP;j++)data.fill(0,((y0+j)*W+x0)*2,((y0+j)*W+x0+r.W)*2)
-  for(let j=0;j<h;j++)for(let i=0,o=((r.y+j)*W+r.x)*2,k=j*w*4;i<w;i++,o+=2,k+=4){data[o]=drawn[k];data[o+1]=drawn[k+3]}
+  // B1982: a pixel at a time, not its bytes: the ink from its lowest byte, the alpha from its highest.
+  if(LOW&&drawn.byteOffset%4===0){
+    const from=new Uint32Array(drawn.buffer,drawn.byteOffset,w*h),to=page.pairs
+    for(let j=0,k=0;j<h;j++)for(let o=(r.y+j)*W+r.x,end=o+w;o<end;o++,k++){const v=from[k];to[o]=v&255|v>>>16&65280}
+  }else for(let j=0;j<h;j++)for(let i=0,o=((r.y+j)*W+r.x)*2,k=j*w*4;i<w;i++,o+=2,k+=4){data[o]=drawn[k];data[o+1]=drawn[k+3]}
   if(solid){
     // The board's edge pixels run on into its border, so its far mipmaps keep its edge.
     for(let j=-GAP;j<h+GAP;j++){

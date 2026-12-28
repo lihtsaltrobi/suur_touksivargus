@@ -133,3 +133,12 @@ test('B1969: a door that several places share has a plate for each beside it, on
   assert.ok(meshes(g).length<=6,'merged: '+meshes(g).length)
   const one=make([house,{...box4(-2.4,7,.6,3)}]).plan[0];assert.equal(one.sides.length,1,JSON.stringify(one.sides))
 })
+
+test('B1982: no step of the doors writes more than one text, also where many places share a door',()=>{
+  let texts=0,most=0,all=0;fakeCanvas(()=>texts++)
+  const many=n=>Array.from({length:n},(_,i)=>place('m'+n+i,5,5,{name:'Väga pika nimega asutus number '+i+' kõrvalmajas'}))
+  const plan=[{x:500,y:0,z:0,a:0,sides:[1,-1],places:many(6)},{x:540,y:0,z:0,a:0,places:many(1)}],steps=hangDoors(new T.Group(),plan)
+  for(;;){begin();texts=0;const {done}=steps.next();most=Math.max(most,texts);all+=texts;if(done)break}
+  fakeCanvas()
+  assert.ok(all>=8,'texts '+all);assert.equal(most,1)
+})

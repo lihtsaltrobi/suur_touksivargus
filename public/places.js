@@ -9,7 +9,7 @@ import {typeOf,sizes} from './shop-room-rules.js'
 import {shopRooming} from './shop-room-art.js'
 import {begin,finish,late} from './build-steps.js'
 import {sharer} from './picture-share.js'
-import {part,fault} from './tile-guard.js'
+import {steps,fault} from './tile-guard.js'
 import {place as stand} from './furniture-model.js'
 import {counter,shelves,tone} from './furniture-set.js'
 import {cells} from './near-cells.js'
@@ -91,7 +91,7 @@ const leaf=[['box',0x125967,0,1.22,-.97,1.56,2.44,.19],['box',0x56cabb,0,1.25,-.
 const post=[['box',ink,0,1,0,.09,2,.09]]
 const piece=new T.Object3D(),whole=new T.Matrix4(),tint=new T.Color()
 // B1969: the name plates of a door that several places share, on a board beside it (door-plates.js).
-function nameplates(at,d){
+function* nameplates(at,d){
   const list=plates(d.places.length,d.sides),rows=new Map()
   for(const q of list)rows.set(q.side,(rows.get(q.side)||0)+1)
   for(const [side,n] of rows){
@@ -99,11 +99,20 @@ function nameplates(at,d){
     box(o,0x2a2f35,0,(low+board.top+.23)/2,-.05,board.w+.12,board.top+.23-low,.06)
     for(const x of [-.5,.5])box(o,0x2a2f35,x,low/2,-.05,.06,low,.06)
   }
-  list.forEach((q,i)=>{
+  for(const [i,q] of list.entries()){
     const o=group(at,q.x,q.y,q.z,q.a),text=lines(d.places[i].name)
     box(o,0x103b45,0,0,0,board.w,board.h,.03)
-    text.forEach((t,k)=>sign(o,t,0,text.length>1?.075-k*.15:0,.018,Math.min(board.w-.06,.3+t.length*.085),text.length>1?.145:.2,'#103b45','#b8fff0'))
-  })
+    for(const [k,t] of text.entries()){
+      yield // B1982: a sign a step
+      sign(o,t,0,text.length>1?.075-k*.15:0,.018,Math.min(board.w-.06,.3+t.length*.085),text.length>1?.145:.2,'#103b45','#b8fff0')
+    }
+  }
+}
+function* signed(at,d){
+  const place=d.places[0]
+  if(d.info)sign(at,'i',0,2,0,.6,.6,'#125967','#fff',true)
+  else brandSign(at,place,0,place.sign?2.86:2.75,-.81,3.8,place.sign?.74:.53,'#103b45','#b8fff0')
+  if(d.places.length>1)yield* nameplates(at,d)
 }
 // The still doors of a plan in one group, not in the scene yet, and for each its shut parts: a door a step, then the
 // signs' merging. The parts go straight into the two meshes batch() would make of them.
@@ -124,12 +133,7 @@ export function* hangDoors(g,plan){
       shut.parts.push({mesh,i})
     }
     shuts.push(d.info?null:shut)
-    const place=d.places[0]
-    part({g:at},'ukse silt '+place.name,()=>{
-      if(d.info)sign(at,'i',0,2,0,.6,.6,'#125967','#fff',true)
-      else brandSign(at,place,0,place.sign?2.86:2.75,-.81,3.8,place.sign?.74:.53,'#103b45','#b8fff0')
-      if(d.places.length>1)nameplates(at,d)
-    },d)
+    yield* steps({g:at},'ukse silt '+d.places[0].name,signed(at,d),{where:d})
     yield
   }
   yield* batching(g)
@@ -147,6 +151,7 @@ export function* hangDoors(g,plan){
 const mine=sharer(2) // B1982: their part of what the rare jobs may take of a picture
 let job=null,last=0,hurry=false // hurry: a tile without its doors is by the player
 export const doorStats={planned:0,made:0,kept:0,steps:0,longest:0}
+let usual=0 // B1982: the ms a long step takes here, most of them a sign to paint: one more is not begun where it would not fit
 function* work(town,t,inside){
   const plan=yield* planDoors(town,t.places,nearWalls([...town.tiles.values()]),inside)
   doorStats.planned++
@@ -172,9 +177,9 @@ export function makeDoors(town){
   try{
     do{
       begin();const {done,value}=job.work.next(),now=performance.now()
-      doorStats.steps++;doorStats.longest=Math.max(doorStats.longest,now-at);at=now
+      const took=now-at;doorStats.steps++;doorStats.longest=Math.max(doorStats.longest,took);at=now;usual=Math.max(took,usual*.9)
       if(done){job.done=true;job.made=value}
-    }while(!job.done&&at-start<time)
+    }while(!job.done&&at-start+(hurry?0:Math.min(usual,time*.75))<time)
     mine.done(at-start)
   }catch(e){fault(job.t,'uksed',e);job.t.doorSources=job.sources;drop()}
 }
