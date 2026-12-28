@@ -33,6 +33,7 @@ function pick(s){
   chosen={...s,label:s.name+(s.town?', '+s.town:'')}
   w.trip?.load()
   w.trip?.choose({kind:s.kind==='town'?'town':'place',name:s.name,x:s.x,z:s.z})
+  lastSet=performance.now() // B1982: the way is being looked for already
   input.value='';show([]);draw()
 }
 const say=t=>{info.textContent=t}

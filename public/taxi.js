@@ -356,6 +356,9 @@ export function taxis({p,stats,town,floor,root,toast,ready}){
       pin={x,z}
       const r=ride(known===undefined?way(from,pin):known,pin);why=r.why;quote=r.quote||0
     },
+    // B1982: the place at once, its way and price a moment later (trip.js): the phone and the map ask for the pin right after
+    // the choice, and one ordered meanwhile must not go to the place before.
+    aim(x,z){if(!phase){pin={x,z};quote=0;why='Looking up the way · a moment'}},
     unset(){if(!phase){pin=null;quote=0;why=''}},
     // friend: a friend's ride (B1503), free and in his car.
     order(friend=null){

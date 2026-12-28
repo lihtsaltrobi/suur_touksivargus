@@ -146,7 +146,7 @@ export function trips({w,town,plugins,toast,center}){
     const all=ways(true)
     return wayTo({streets:all.foot,roads:all.roads,net,loaded,foot:true},{x:from.x,z:from.z},to)
   }
-  function route(){seek=null;track=null;ferry=partial=false;finish(routing())}
+  function route(){seek=null;track=null;ferry=partial=false;const had=finish(routing());if(goal&&cabHas!==goal)forTaxi(had)}
   // B1982: under way the way itself is looked for in steps too (knit()); the one there was is followed till it is found.
   let seek=null
   function* routing(){
@@ -157,11 +157,14 @@ export function trips({w,town,plugins,toast,center}){
     return foot?undefined:{at,to,way:r}
   }
   // B1982: the taxi's way is the car's own, or looked for in steps like it: all at once it took 18 ms of one picture.
+  // cabHas: the destination whose way the taxi has. Whatever ends the search in steps (route()) tells it instead.
+  let cabHas=null
+  function forTaxi(had){cabHas=had?.way?.wait?null:goal;w.taxi?.set(goal.x,goal.z,had?had.at:center(),had?.way)}
   function* first(){
     let had=yield* routing()
     if(!goal||!w.taxi)return
     if(!had){const c=center(),at={x:c.x,z:c.z},to=goal;had={at,to,way:yield* waying({streets:(made||ways()).graph,net,loaded},at,to)}}
-    if(goal===had.to)w.taxi.set(goal.x,goal.z,had.at,had.way)
+    if(goal===had.to)forTaxi(had)
   }
   // B2024: the points of the way in turn (waypoints-rules.js). goal is the first of them, so whatever reads the destination
   // (the taxi, the codriver, the phone's jobs, the line on the screen) goes on as with one. own: those the player put
@@ -171,10 +174,10 @@ export function trips({w,town,plugins,toast,center}){
   function put(list){
     points=list
     if((list[0]||null)!==goal){
-      goal=list[0]||null;track=seek=null;partial=ferry=false
+      goal=list[0]||null;track=seek=cabHas=null;partial=ferry=false
       if(!goal)w.taxi?.unset?.()
-      else if(moving()||!w.game){ready();planned=null} // B1982: update() goes on, a moment later
-      else{route();w.taxi?.set(goal.x,goal.z,center())}
+      else if(moving()||!w.game){ready();planned=null;w.taxi?.aim?.(goal.x,goal.z)} // B1982: update() goes on, a moment later
+      else route()
     }
     keep();strip();for(const fn of changed)fn(points)
   }
