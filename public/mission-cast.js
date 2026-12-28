@@ -108,7 +108,7 @@ function companion(who,id){
     if(bus){
       const v=town.transit.ride(bus),room=v&&cabin(v.body)
       g.visible=!!v
-      if(room){const i=id-FIRST,o=clamp(room,i%2?.15:-.15,(i%2?-1:1)*(1.3+i*.6)),s=toWorld(room,v.boxes,o.x,o.z);g.position.set(s.x,s.y,s.z);g.rotation.y=s.a+(i%2?.5:-.6)}
+      if(room){const i=id-FIRST,o=v.r.special?clamp(room,i%2?-.8:.8,22.4+i%2*.4):clamp(room,i%2?.15:-.15,(i%2?-1:1)*(1.3+i*.6)),s=toWorld(room,v.boxes,o.x,o.z);g.position.set(s.x,s.y,s.z);g.rotation.y=s.a+(i%2?.5:-.6)}
       else if(v){g.position.set(v.x,v.y+(v.k.floor??.35),v.z);g.rotation.y=v.a}
       actor.userData.gait=undefined;stepNpc(pose,time,id);return
     }
@@ -144,6 +144,9 @@ export const bodyOf=id=>crew.find(c=>(c.id===id||c.who===id)&&c.g.visible)?.g
 export const nameOf=(def,id)=>personOf(bandOf(def)[id-FIRST])?.name||'Kaaslane'
 // Who says the words of an opponent: mission-art.js tells.
 export const speakers=fn=>{speaks=fn}
+// B2014: and whose figure among them is this character of the mission.
+let called=()=>null
+export const named=fn=>{called=fn},figureOf=who=>called(who)
 // A line over the head; inside a car, where no bubble is drawn, at the edge of the screen.
 export function say(def,[id,text]){
   const c=crew.find(c=>c.id===id),o=c?.g||speaks(id)
@@ -157,12 +160,14 @@ export const companions=()=>crew.map(c=>({id:c.id,who:c.who,st:c.st,x:c.g.positi
 export const dresses={
   suvi:{fit:[1,3,2,4,1,3],hat(j){cyl(j,0xe2c069,0,1.98,0,.66,.05,.66);cyl(j,0xd2ae55,0,2.08,0,.34,.18,.34)},tag:['#3b2f12','#ffeebb']},
   valvur:{fit:[6,3,1,2,2,2],gear:3,tag:['#12203b','#cfe0ff']},
+  naaber:{fit:[2,4,1,2,2,2],fits:[[2,4,1,2,2,2],[7,1,1,3,2,2],[4,6,2,2,1,2],[1,8,1,5,2,2],[8,3,1,2,0,2],[5,9,2,1,2,2]],tag:['#2b3a22','#eaffd9']}, // B2014
   tuhin:{fit:[6,2,1,5,0,2],gear:3,tag:['#241414','#ffd0c0']}
 }
-export function rival(name,i,{gun,dress='suvi'}={}){
+// person: a character's own looks instead (B2014).
+export function rival(name,i,{gun,dress='suvi',person=null}={}){
   const look=dresses[dress]||dresses.suvi,g=group(outside);g.name=name
-  const actor=figure(g,i%4,{model:i%2,hair:0,hairColor:1,skin:i%4,gear:look.gear||0,fit:look.fit,bag:3,jewel:0})
-  look.hat?.(actor.userData.joints.head||actor.userData.joints.body)
+  const actor=person?figure(g,person.look?.index??person.look??0,person.look?.profile??person.profile):figure(g,i%4,{model:i%2,hair:0,hairColor:1,skin:i%4,gear:look.gear||0,fit:look.fits?.[i%look.fits.length]||look.fit,bag:3,jewel:0})
+  if(!person)look.hat?.(actor.userData.joints.head||actor.userData.joints.body)
   if(gun)holdGun(actor,0)
   return {g,actor,pose:{position:g.position,userData:actor.userData},tag:sign(g,name,0,2.5,0,1.2,.26,...look.tag,true)}
 }

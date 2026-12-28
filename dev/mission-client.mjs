@@ -1,12 +1,17 @@
 // B2011: a player who is only a connection: joins, walks and plays a mission by mission-bot.mjs. For dev/mission.mjs.
 import {next,hear} from './mission-bot.mjs'
+import {specialLine} from '../server/geo.mjs'
+import {pose,trip,start,parseId} from '../public/transit.js'
+// B2014: where the mission's own tram is just now.
+function tramAt(id,now){const at=parseId(id),r=specialLine(at.index),q=trip(r,now/1000-start(r,at.k));return q&&pose(r,q.d,9.3)}
+const PACE=+process.env.PACE||7 // m/s on foot
 const sleep=ms=>new Promise(r=>setTimeout(r,ms))
 export async function client(url,name,at,{token=null}={}){
   const me={name,at:{...at},id:0,uid:'',token,view:null,party:null,asks:[],ends:[],errors:[],hp:100,dead:0,skew:0,bot:true,bytes:0,cast:new Map(),route:undefined,ride:'',players:new Map(),mates:new Map()}
   const ws=new WebSocket(url.replace(/^http/,'ws')),send=o=>ws.readyState===1&&ws.send(JSON.stringify(o))
   me.send=send;me.now=()=>Date.now()+me.skew
   await new Promise((ok,no)=>{ws.onopen=ok;ws.onerror=()=>no(Error(name+': no connection'))})
-  me.pos=()=>({room:'city',x:me.at.x,y:at.y||0,z:me.at.z,a:me.at.a||0,look:me.id%4,carry:false,moving:!!me.moving,...me.ride&&{ride:me.ride,speed:me.moving?14:0},name,health:me.hp,t:me.now(),input:me.now(),...me.dead&&{dead:me.dead,fall:me.dead}})
+  me.pos=()=>({room:'city',x:me.at.x,y:at.y||0,z:me.at.z,a:me.at.a||0,look:me.id%4,carry:false,moving:!!me.moving,...me.ride&&{ride:me.ride,speed:me.moving?me.speed:0},name,health:me.hp,t:me.now(),input:me.now(),...me.view?.tram&&!me.view.result&&{bus:me.view.tram,stand:me.at.stand},...me.dead&&{dead:me.dead,fall:me.dead}})
   ws.onmessage=e=>{
     me.bytes+=e.data.length
     const m=JSON.parse(e.data)
@@ -36,8 +41,9 @@ export async function client(url,name,at,{token=null}={}){
     let act
     if(me.bot&&!me.dead&&me.party&&me.view){
       const mates=new Map(me.party.members.map(q=>[q.m,me.players.get(q.id)]).filter(q=>q[1])),n=next(me.view,me.party.m,me.at,mates,me.now(),me.cast,me.route)
-      me.ride=n.ride?'Car':''
-      if(n.to){const d=Math.hypot(n.to.x-me.at.x,n.to.z-me.at.z);if(d>(n.near||.5)){const k=Math.min(1,(me.ride?1.4:.7)/d);me.at={x:me.at.x+(n.to.x-me.at.x)*k,z:me.at.z+(n.to.z-me.at.z)*k,a:Math.atan2(me.at.x-n.to.x,me.at.z-n.to.z)};me.moving=true}}
+      if(me.view.tram&&!me.view.result){const s=me.at.stand??={x:0,z:16.6-me.party.m*.85,a:0};if(n.cabin!==undefined)s.z+=Math.max(-.2,Math.min(.2,n.cabin-s.z));const q=tramAt(me.view.tram,me.now());if(q){me.at.x=q.x;me.at.z=q.z}}
+      me.ride=n.ride===true?'Car':n.ride||'';me.speed=n.ride?n.speed||14:0
+      if(n.to){const d=Math.hypot(n.to.x-me.at.x,n.to.z-me.at.z);if(d>(n.near||.5)){const k=Math.min(1,(me.ride?me.speed/10:PACE*(n.slow||1)/10)/d);me.at={x:me.at.x+(n.to.x-me.at.x)*k,z:me.at.z+(n.to.z-me.at.z)*k,a:Math.atan2(me.at.x-n.to.x,me.at.z-n.to.z)};me.moving=true}}
       if(n.act&&(me.next||0)<Date.now()){act=n.act;me.next=Date.now()+300}
     }
     send({pos:me.pos(),...act&&{mission:{act}}})

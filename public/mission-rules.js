@@ -3,6 +3,9 @@
 //   id, title, line, start {x,z,label}, minutes, people [from,to], pay (euros, the first time), perk?, thing?, needs? [ids], debug?
 //   steps: [{id, text, cp {x,z,a}, scene?, stand?, do: [part, …]}]; folk {id: …} (scene-rules.js, B2013)
 //   act (1 to 5 of story-acts.js) or side (whose side mission it is), for the phone's „Lugu“
+//   hour? of a mission or a step: 0-24, the hour its players see (B2014, mission-hour.js)
+//   cars? of a step: [{id, type, x, z, a, color}]: they stand there for the mission (B2014, server/mission-cars.mjs)
+//   tram? of a step: the line (special-tram.js) it is played aboard, riders? [{who, x, z, a, sit}] in it; parked?: one that stands there (B2014)
 //   with? [companion, …] of the mission, a step or a part (the nearest one counts), solid? (B2012)
 // A step is what is done again when everybody is down, and where a stopped mission goes on. Its parts are done one after
 // another; each is of a kind of mission-steps.js. when(chose) leaves a part or a step out by what was chosen before.
@@ -11,6 +14,7 @@ import {wearable} from './perk-rules.js'
 import {capOf} from './earn-rules.js'
 import {sceneFaults} from './scene-rules.js'
 import {personOf} from './mission-people.js'
+import {isSpecial} from './special-tram.js' // B2014
 export const M={
   start:12,near:60,       // metres from the start where a mission is begun, and within which the party comes along
   reach:300,              // metres from the way (checkpoint to goal) within which one takes part
@@ -22,6 +26,7 @@ export const M={
   hop:120e3,              // between two "Mine brigaadi juurde"
   safe:25,                // metres from a checkpoint to the nearest opponent for somebody to be brought there
   back:400,               // who was brought and has done nothing goes back when this far from the mission
+  home:40,                // a lost step brings back who is on foot and further than this from its checkpoint (B2014)
   gone:10*60e3,long:3*3600e3, // nobody near for this long, or longer than this in all: the mission stops
   show:14e3,              // the result stays on the screen
   half:.5,share:.3,repeats:3, // see payFor
@@ -31,6 +36,7 @@ export const words={
   start:'Missioon algab oma kohas',on:'Missioon juba käib',none:'Seda ei saa praegu teha',lead:'Missiooni alustab brigaadi vanem',needs:'Enne tuleb teha eelmine missioon',
   far:'Mine lähemale',foot:'Seda saab teha jalgsi ja vabade kätega',calm:'Rahulikus režiimis ei saa lüüa. Vajuta P.',taken:'Keegi juba teeb seda',step:'See on juba tehtud',
   fight:'Kontrollpunkti juures käib kaklus. Proovi hetke pärast.',hop:'Sinna sai alles mindud. Proovi veidi hiljem.',police:'Politsei on kannul. Raputa ta enne maha.',here:'Oled juba kohal',
+  empty:'Võta enne kaubiku juurest täis aku',slip:'Libises käest. Ta sõidab veel',shy:'Temaga just räägiti. Oota veidi', // B2014
   busy:'Enne tule majast või sõidukist välja',down:'Oled maas',wait:'Oota hetk'
 }
 // The checkpoint of step i: its own, or the last one before it.
@@ -93,6 +99,10 @@ export function faults(def){
     ids.add(s.id)
     if(!s.text||!s.do?.length)no('step '+s.id+' text or do')
     if(s.cp&&!at(s.cp))no('step '+s.id+' cp')
+    if((s.hour??def.hour)!==undefined&&!((s.hour??def.hour)>=0&&(s.hour??def.hour)<24))no('step '+s.id+' hour')
+    for(const c of s.cars||[])if(!/^[a-z]{1,8}$/.test(c.id||'')||!c.type||!at(c)||!Number.isFinite(c.a))no('step '+s.id+' car '+c.id)
+    for(const k of ['tram','parked'])if(s[k]!==undefined&&!isSpecial(s[k]))no('step '+s.id+' '+k)
+    if((s.do||[]).some(d=>d.kind==='aisle')&&!s.tram)no('step '+s.id+' aisle without a tram')
     for(const [k,d] of (s.do||[]).entries()){
       const kind=Object.hasOwn(kinds,d.kind)?kinds[d.kind]:null
       if(!kind){no('step '+s.id+' kind '+d.kind);continue}

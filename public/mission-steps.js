@@ -4,10 +4,11 @@
 //   {m: their number in the party, id, x,y,z, room, ride, …, up: on their feet, near: at the mission}
 //   faults(d)                 what is missing in a definition
 //   danger(d)                 where opponents are, kept away from checkpoints
-//   begin(d, {players, now, ground})  the state; players sets how many opponents and places, never how tough one is
+//   begin(d, {players, now, ground, ease})  the state; ease (B2014): how often this step was lost or begun again; players sets how many opponents and places, never how tough one is
 //   act(s, d, q, o, now)      a page asks: 'ok' or a word of mission-rules.js words. o.do, o.i, o.k are the page's own words
 //   tick(s, d, list, now, dt, env) four times a second (dt in seconds). Out: nothing, or {news: true, done: true, shots: [{to: m, i, dmg, how?}]}
-//                             env: {ground, say(i, text)} (mind-rules.js)
+//                             env: {ground, say(i, text)} (mind-rules.js); B2014: quip(key), line(path, line): said by a character (server/mission.mjs)
+//                             B2014: {lost: 'words'}: this step begins again
 //   left(s, d, q)             q is down or gone; true when something changed
 //   places(s, d)              where to go: [{x,z,r?}]; foes(s, d, now) where opponents are now
 //   view(s, d)                what the pages hear
@@ -17,18 +18,22 @@
 import {gap,onFoot,pace} from './crew-job-common.js'
 import {J} from './crew-job-rules.js'
 import {fight,sneak,chase,count,aimed} from './mission-foes.js'
+import {aisle} from './tram-fight.js' // B2014
+import {polite} from './mission-polite.js'
+import {roll,watch} from './mission-snow.js'
+import {swap as change,blink,stray,haul,hide,answer} from './mission-tricks.js' // B2014
 const slack=2.5,r1=n=>Math.round(n*10)/10
 const at=q=>Number.isFinite(q?.x)&&Number.isFinite(q?.z)
 const spotsBad=(list,n)=>!Array.isArray(list)||!list.every(at)?'places':list.length<count(n,6)?'places for six: '+list.length+' of '+count(n,6):''
 const some=(...l)=>l.filter(Boolean)
 const swap=(s,k,v)=>s[k]===v||JSON.stringify(s[k])===JSON.stringify(v)?false:(s[k]=v,true)
 
-// Somebody (or with all: everybody at the mission) gets to a place. {at:{x,z}, r, all?}
+// Somebody (or with all: everybody at the mission) gets to a place. {at:{x,z}, r, all?, ride?: in this vehicle (B2014)}
 const reach={
   faults:d=>some(!at(d.at)&&'at',!(d.r>=3)&&'r'),
   begin:()=>({in:[]}),
   tick(s,d,list){
-    const up=list.filter(q=>q.up&&!q.ai),there=up.filter(q=>gap(q,d.at)<=d.r).map(q=>q.m),news=swap(s,'in',there)
+    const up=list.filter(q=>q.up&&!q.ai),there=up.filter(q=>gap(q,d.at)<=d.r&&(!d.ride||q.ride===d.ride)).map(q=>q.m),news=swap(s,'in',there)
     return {news,done:there.length>0&&(!d.all||up.filter(q=>q.near).every(q=>there.includes(q.m)))}
   },
   places:(s,d)=>[{...d.at,r:d.r}],view:s=>({in:s.in})
@@ -226,4 +231,4 @@ const choose={
   left(s,d,q){if(!(q.m in s.votes))return false;delete s.votes[q.m];return true},
   places:()=>[],view:s=>({votes:s.votes,until:s.until})
 }
-export const kinds={reach,carry,hold,wave,escape,use,choose,fight,sneak,chase}
+export const kinds={reach,carry,hold,wave,escape,use,choose,fight,sneak,chase,swap:change,blink,stray,haul,hide,answer,polite,roll,watch,aisle}

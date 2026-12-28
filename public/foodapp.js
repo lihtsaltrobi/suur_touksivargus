@@ -170,7 +170,7 @@ const say=(brand,text)=>{notes[brand]=text;redraw()}
 function places(brand){
   const all=[]
   for(const t of town.tiles.values())if(t.places?.length)all.push(...t.places)
-  return eateries(all,p.x,p.z,brand,{minutes:G.minutes??720,day:today()})
+  return eateries(all,p.x,p.z,brand,{minutes:(G.clock??G.minutes)??720,day:today()})
 }
 // The band in the brand's colour: its name as text (no logo) and what the view is.
 const band=(brand,text)=>el('div','band',el('b','',brands[brand].food),el('small','',text))

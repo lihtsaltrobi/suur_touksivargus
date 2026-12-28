@@ -21,6 +21,10 @@ export const standing=()=>stand
 // B1560: held by the collar (conductor.js): she moves you, not your keys; null lets go.
 let held=null
 export const hold=at=>{held=at}
+// B2014 (mission-tram.js): thrown dz metres along the aisle, over some moments; fn(from, to): how far one gets, for who stands in the way.
+let flung=0,barrier=null
+export const fling=dz=>{flung+=dz}
+export const block=fn=>{barrier=fn}
 // B1478: the bus or tram seat you sat down in from the aisle (E Istu), in the cabin frame; you look out from it.
 export const sitting=()=>chair
 const local=()=>{const c=G.passenger&&!w.game&&cabin(G.passenger.body);return c||null}
@@ -47,7 +51,7 @@ export function up(at){
   at??=chair;chair=null
   stand={v,...clamp(c,at?.x??0,at?.z??0),a:G.vehicleLook}
   furnish(v,c)
-  toast('Seisad · WASD kõnnib, G või E vabal istmel istub')
+  if(!v.r.special)toast('Seisad · WASD kõnnib, G või E vabal istmel istub')
 }
 // G (and the train's own seat) sit as before: back in your seat, seen from outside. B1478: E Istu (here=true) sits
 // on the free seat beside you in a bus or tram, looking the way it faces.
@@ -59,13 +63,13 @@ export function sit(here=false){
   toast('Istud')
 }
 onKey(44,e=>{
-  if(e.code!=='KeyG'||e.repeat||!local())return
+  if(e.code!=='KeyG'||e.repeat||!local()||G.passenger.r.special)return
   stand?sit():up(chair)
   return true
 })
 onPrompt(49,()=>{
   // At a stop E still steps out (busride.js, by the nearest door); G sits there.
-  if(!stand||!local()||at(stand.v)>=0)return
+  if(!stand||!local()||at(stand.v)>=0||stand.v.r.special)return
   const c=local()
   if(freeSeat(c,stand.x,stand.z,others(stand.v)))return ask('E','Istu',()=>sit(true))
 })
@@ -96,7 +100,10 @@ export function walk(v,dt){
   G.vehicleLook+=(key('ArrowLeft')-key('ArrowRight'))*dt*2
   stand.a=G.vehicleLook
   const speed=(key('ShiftLeft')||key('ShiftRight')||stick&&pad.sprint?2.6:1.5)*(stick?Math.max(.35,pad.amount):1)
+  const was=stand.z
   Object.assign(stand,step(c,stand,ahead,across,speed,dt))
+  if(flung){const by=Math.abs(flung)<.03?flung:flung*Math.min(1,dt*6);flung-=by;Object.assign(stand,clamp(c,stand.x,stand.z+by))}
+  if(barrier)stand.z=barrier(was,stand.z)
   const at=toWorld(c,v.boxes,stand.x,stand.z)
   p.x=at.x;p.y=at.y;p.z=at.z;p.a=at.a+stand.a
   p.moving=!!(ahead||across)
@@ -152,6 +159,7 @@ testApi({buswalk:{
   get chair(){return chair&&{x:chair.x,z:chair.z,a:chair.a,id:chair.v.id}},
   // The cabin you are in: triangles drawn, and whether its shell is hidden.
   room:()=>room&&{id:room.v.id,triangles:room.made.size(),inside:room.made.groups[0].visible,hidden:room.hid.length},
+  put(z){if(stand)Object.assign(stand,clamp(cabin(stand.v.body),0,z))},
   up,sit,face(a){G.vehicleLook=a;if(stand)stand.a=a},
   cabin:mode=>cabin(mode),
   // The world point at the middle of a vehicle's rear (the last section's back wall), for checks.

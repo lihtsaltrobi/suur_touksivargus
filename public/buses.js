@@ -5,6 +5,7 @@ import {G,camera} from './game.js'
 import {post,slab,toWorld} from './props-rules.js'
 import {seat} from './bench-rules.js'
 import {standing,slackAt} from './standing.js'
+import {lineAt} from './special-tram.js' // B2014
 import {gap,shapes,bodyOf} from './transit-kinds-rules.js'
 import {bays} from './bus-cabin-rules.js'
 import {cabins} from './buswalk-rules.js'
@@ -236,7 +237,7 @@ export function fleet(root,heightAt,wires,railAt=heightAt,tramAt=heightAt,ground
     if(!k.rail)v.boxes.push(...claimBoxes(v.claim))
     k.update?.(v)
     // B1543: the doors stand open from a moment after it stops until a moment before it pulls away (transit.js).
-    const open=!k.rail&&doorsOpen(v.r,v)
+    const open=!k.rail&&!v.r.jolts?.[v.next-1]&&doorsOpen(v.r,v)
     if(open!==!!v.open){v.open=open;for(const o of v.parts)o.userData.doors?.(open)}
     if(v.poles&&v.checked!==Math.round(v.d/6)){
       v.checked=Math.round(v.d/6)
@@ -264,7 +265,7 @@ export function fleet(root,heightAt,wires,railAt=heightAt,tramAt=heightAt,ground
     ride(id){
       let v=live.find(v=>v.id===id)
       if(!v){
-        const at=parseId(id),r=at&&net.routes[at.index]
+        const at=parseId(id),r=at&&lineAt(net.routes,at.index)
         if(!r||!trip(r,now-start(r,at.k)))return null
         v=make(r,at.k);sync(v)
       }

@@ -224,7 +224,7 @@ function frame(){
   // The camera jumped (a teleport, the free camera): those left behind go, the first new ones come near.
   if(jump>200){near0=3;for(const s of slots)if(s.job&&!s.order&&Math.hypot(s.g.position.x-cx,s.g.position.z-cz)>FAR)free(s)}
   gatherCars(cx,cz)
-  const want=wanted(G.minutes??720,open,G.quality)
+  const want=wanted((G.clock??G.minutes)??720,open,G.quality)
   let busy=0;for(const s of slots)if(s.job&&!s.order)busy++
   // Nobody about for a while (just arrived, or a jump of the camera): the first few already near, on their way.
   if(busy)idle=real;else if(real-idle>4)near0=3
@@ -316,5 +316,5 @@ onFrame(475,()=>{
 })
 testApi({couriers:{
   get riders(){return slots.filter(s=>s.g.visible).map(s=>({brand:s.brand,type:s.type,order:s.order,x:+s.g.position.x.toFixed(1),y:+s.g.position.y.toFixed(2),z:+s.g.position.z.toFixed(1),heading:+(s.g.rotation.y-Math.PI).toFixed(3),speed:+s.speed.toFixed(1),held:s.job?+s.held.toFixed(1):0,step:s.last?where(s.job?.steps||[],net.now()/1000-(s.job?.t0||0)-s.held).step:-1}))},
-  get area(){return {eateries:area.eateries.length,homes:area.homes.length,edges:area.g?.edges.length||0,want:wanted(G.minutes??720,near(area.eateries,camera.position.x,camera.position.z,around).length,G.quality)}}
+  get area(){return {eateries:area.eateries.length,homes:area.homes.length,edges:area.g?.edges.length||0,want:wanted((G.clock??G.minutes)??720,near(area.eateries,camera.position.x,camera.position.z,around).length,G.quality)}}
 }})

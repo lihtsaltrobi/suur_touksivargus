@@ -16,7 +16,7 @@ export function world({path,now=T0,missionOf:of=missionOf,testState=true,ground}
   const dir=path?null:mkdtempSync(join(tmpdir(),'touks-mission-')),file=path||join(dir,'g.sqlite')
   const money=moneyStore(file,{}),book=missionBook(file),leaps=new Map()
   const engine=missionEngine({missionOf:of,keep:(who,id,o,now)=>book.keep(who,id,o,now),batch:book.batch,...ground&&{ground}})
-  const g={file,money,book,engine,now,players:[]}
+  const g={pace:+process.env.PACE||7.6,file,money,book,engine,now,players:[]}
   g.w={peers:new Map(),send:(s,m)=>s.got.push(m),money,missionLog:book,missions:engine,quietPerks:new Map(),testState,connOf:p=>{if(!leaps.has(p))leaps.set(p,{});return leaps.get(p)},
     parties:partyDesk({book,pack:o=>engine.pack(o),unpack:(r,o,now)=>engine.unpack(r,o,now)}),health:healthKeeper({mode:'shadow'})}
   let ids=0
@@ -51,8 +51,11 @@ export function world({path,now=T0,missionOf:of=missionOf,testState=true,ground}
     for(const q of [...g.players]){
       if(q.hp<=0&&!q.p.dead)q.die()
       if(!q.bot||!q.view||q.p.dead)continue
-      const n=next(q.view,q.party.m,q.p,mates,g.now,q.cast,route);q.p.ride=n.ride?'Car':q.p.ride&&n.to?'':q.p.ride
-      if(n.to){const d=Math.hypot(n.to.x-q.p.x,n.to.z-q.p.z),k=Math.min(1,(n.ride?4:1.9)/d);if(d>(n.near||.5)){q.p.x+=(n.to.x-q.p.x)*k;q.p.z+=(n.to.z-q.p.z)*k;q.p.active=g.now}}
+      // B2014: aboard the mission's own tram.
+      if(q.view.tram&&!q.view.result){q.p.bus=q.view.tram;q.p.stand??={x:0,z:16.6-q.party.m*.85,a:0}}else if(q.p.bus){q.p.bus=q.p.stand=undefined}
+      const n=next(q.view,q.party.m,q.p,mates,g.now,q.cast,route,of);q.p.ride=n.ride===true?'Car':n.ride?n.ride:q.p.ride&&n.to?'':q.p.ride
+      if(n.to){const d=Math.hypot(n.to.x-q.p.x,n.to.z-q.p.z),k=Math.min(1,(n.ride?(n.speed||16)/4:g.pace*(n.slow||1)/4)/d);q.p.speed=n.ride?n.speed||16:0;if(d>(n.near||.5)){q.p.x+=(n.to.x-q.p.x)*k;q.p.z+=(n.to.z-q.p.z)*k;q.p.active=g.now}}
+      if(n.cabin!==undefined&&q.p.stand)q.p.stand.z+=Math.max(-.4,Math.min(.4,n.cabin-q.p.stand.z))
       if(n.act)q.ask({mission:{act:n.act}})
     }
     for(const q of g.players)engine.stepped(q.p)

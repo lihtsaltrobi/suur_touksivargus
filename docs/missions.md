@@ -151,6 +151,37 @@ steps:[{id:'supp',text:'…',cp:{x,z,a},
 
 Files: rules `public/scene-rules.js`, server `server/mission-film.mjs`, page `mission-scenes.js` (over `cutscene.js`), `mission-talk.js`, `story-acts.js`, `story-book.js`. `node dev/scenes.mjs --url …` checks them on three pages and three socket players.
 
+## Act I and what it brought (B2014)
+
+**The switch**: `RELEASED` in `public/missions.js` says how many missions of the main story, in their order, are open to players. `0`: nothing of it is seen anywhere, neither on the map nor in the phone, and the server refuses to begin one. A DEBUG server shows them all.
+
+More kinds of work, all plain data, usable in any mission. `most` is how many mistakes are allowed; each lost try makes the next one a little milder.
+
+| kind | fields | done when |
+|---|---|---|
+| `swap` | `items` (`no`), `want`, `n`, `from`, `secs`, `most` | so many of the wanted numbers have a new battery |
+| `blink` | `spots`, `also`, `n`, `secs`, `wait` | so many blinking scooters were hushed in time |
+| `stray` | `way` (a loop), `from`, `tire`, `to`, `memm` | what rides off by itself was cornered or run flat and brought to `to` |
+| `haul` | `ride`, `to`, `most` | the van is at `to`; hard braking and bumps count |
+| `hide` | `from`, `to`, `spots`, `guards`, `n` | the scooter came from hiding place to hiding place to `to` |
+| `answer` | `asks` (`who`, `text`, `options`: `ok`, `who`, `say`), `most` | every question was answered |
+| `polite` | `at`, `to`, `from`, `n`, `tricks` (`how`: `kast`, `lugu`, `pilt`, `uks`), `most` | 0471 was led on foot to `to`; tricks stop those who run after it |
+| `roll` | `pile`, `patch`, `to`, `sizes` | the snowballs are rolled and lifted |
+| `watch` | `at`, `from`, `n`, `secs`, `way`, `who`, `most` | so long nobody took a picture and nobody moved when looked at |
+
+`chase` also has `through` (they push traffic aside), `crates: [a, b]` (boxes to throw from the car), and `most` (how often they may ask you to stop).
+
+More fields, of a mission, a step or a part:
+
+- `hour`: the time of day for those who are in the mission, on their own pages only. Buses, shops and jobs keep the city's clock (`G.clock`).
+- `cars: [{id, type, x, z, a, color}]`: a car that stands ready during the step (`server/mission-cars.mjs`). A wrecked or lost one comes again.
+- `show: [{thing, at, when?}]`: things that only stand there. `lumi` is a patch of snow lying on the slope, so there is snow in any season.
+- `up` of somebody in `stand`: metres above the ground, for a balcony.
+- `lost`: what is said when the step begins again.
+- `quips: {key: [{who, text}]}`: what the characters say when something happens; one of the list, never two at once.
+
+Rules: `mission-tricks.js`, `mission-polite.js`, `mission-snow.js`. Their looks: `mission-tricks-art.js`. Their words and buttons: `mission-tricks-ui.js`.
+
 ## Pay
 
 The whole pay the first time, 30 % after that, three times in 20 hours, then nothing. It needs half of the steps; who was there for less gets a repeat's pay for their part and may do it again in full. The money and the run's key are written together (`money.once`), so a run pays a player once whatever happens. A perk or a thing comes once a person. Who has not done `needs` may play along and has it done ahead.
@@ -176,5 +207,7 @@ OFFLINE=1 node dev/mission-load.mjs --parties 8 --foes 12 --kind fight          
 node --import ./dev/mission-ways.mjs server.mjs                                         # a server for the next one
 node dev/mission-ways.mjs --url …                                                       # do companions come along ten different ways?
 ```
+
+`--every 8` takes a picture every 8 s, and `PACE=4.7` walks as fast as a person jogs (7 m/s without it), so the times are those of play.
 
 On a DEBUG server the phone's *Lugu* begins any mission from anywhere.

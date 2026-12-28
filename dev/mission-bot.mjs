@@ -1,7 +1,8 @@
 // B2011: somebody who plays a mission by the server's own words only: for the tests (tests/mission-world.mjs), the load
 // (dev/mission-load.mjs) and the socket players of dev/mission.mjs. No knowledge of a mission beyond its definition.
 import {missionOf} from '../public/missions.js'
-import {states} from '../public/mind-rules.js'
+import {states,turned} from '../public/mind-rules.js'
+import {headingTo} from '../public/facing.js'
 
 const gap=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 const turn=(l,m)=>l.length?l[(m-1)%l.length]:null
@@ -22,19 +23,48 @@ export function router(g,refill){
     const w=g.way(a,b);return w?{x:w[0][0],z:w[0][1]}:b
   }
 }
-export function next(v,m,me,mates,now,foes=new Map(),route=(a,b)=>b){
-  const n=play(v,m,me,mates,now,foes)
+export function next(v,m,me,mates,now,foes=new Map(),route=(a,b)=>b,of=missionOf){
+  const n=play(v,m,me,mates,now,foes,of)
   if(n.to&&gap(n.to,me)>(n.near||.5)){const c=route(me,n.to);if(c&&gap(c,n.to)>.3)return {...n,to:c,near:.3}}
   return n
 }
-function play(v,m,me,mates,now,foes){
+function play(v,m,me,mates,now,foes,of){
   const mine=v?.who.find(q=>q.m===m)
   if(!v||v.result||!v.s||!mine?.in||mine.down)return {}
-  const d=missionOf(v.id).steps[v.step].do[v.part],s=v.s,say=(o,i)=>({run:v.run,step:v.step,part:v.part,...o,...i===undefined?{}:{i}})
+  const d=of(v.id).steps[v.step].do[v.part],s=v.s,say=(o,i)=>({run:v.run,step:v.step,part:v.part,...o,...i===undefined?{}:{i}})
   const lies=v.who.find(q=>q.down&&(!q.help||q.help.by===m)&&mates.get(q.m))
   if(lies&&d.kind!=='escape'&&d.kind!=='chase'){const o=mates.get(lies.m);return {to:o,near:1.5,...gap(me,o)<2&&!lies.help&&{act:say({help:lies.m})}}}
   const go=(o,near=.5)=>({to:o,near})
-  if(d.kind==='reach')return go(d.at,d.r*.5)
+  if(d.kind==='reach')return {...go(d.at,d.r*.5),...d.ride&&{ride:d.ride}}
+  // B2014: mission-tricks.js.
+  if(d.kind==='swap'){
+    if(s.by[m])return {}
+    if(!s.held.includes(m))return {...go(d.from,1.5),...gap(me,d.from)<3&&{act:say({do:'take'})}}
+    const t=turn(d.want.slice(0,s.done.length).map((no,i)=>s.done[i]||Object.values(s.by).some(b=>d.items[b.i].no===no)?null:{...d.items.find(o=>o.no===no),i:d.items.findIndex(o=>o.no===no)}).filter(Boolean),m)
+    return t?{...go(t,1.2),...gap(me,t)<2.2&&{act:say({do:'swap'},t.i)}}:{}
+  }
+  if(d.kind==='blink'){
+    const t=turn(s.on.map((on,i)=>on?{...d.spots[i],i}:null).filter(Boolean).sort((a,b)=>gap(a,me)-gap(b,me)),m)
+    return t?{...go(t,1.2),...gap(me,t)<2&&{act:say({do:'hush'},t.i)}}:{}
+  }
+  if(d.kind==='stray'){if(s.by)return s.by===m?go(d.to,1):{};const f=foes.get(90);return f?{...go(f,1),...gap(me,f)<2.3&&s.mode!=='go'&&{act:say({do:'grab'})}}:{}}
+  if(d.kind==='haul')return m>1?{}:{...go(d.to,1),ride:d.ride,speed:Math.max(4,Math.min(14,gap(me,d.to)*.45))}
+  if(d.kind==='answer')return s.wait||s.votes[m]!==undefined?{}:{act:say({do:'say',k:s.n},d.asks[s.n].options.findIndex(o=>o.ok))}
+  if(d.kind==='hide'){
+    const l=[...foes].filter(([i])=>i<90).map(([i,f])=>({...f,i})),sees=(f,o,r)=>gap(f,o)<3||f.st==='chase'&&gap(f,o)<22||gap(f,o)<r&&Math.abs(turned(headingTo(f,o)-(f.a||0)))<1.05&&s.chat[f.i]<now
+    if(s.by===m){
+      const bad=l.some(f=>sees(f,me,16)),spot=[...d.spots].filter(o=>gap(o,d.to)<gap(me,d.to)+4).sort((a,b)=>gap(a,me)-gap(b,me))[0]||d.to
+      if(bad&&gap(spot,me)<34)return {...go(spot,.6),slow:.66,...gap(spot,me)<1.5&&{act:say({do:'lay'})}}
+      const on=gap(d.to,me)>85?[...d.spots].filter(o=>gap(o,me)<70).sort((a,b)=>gap(a,d.to)-gap(b,d.to))[0]:null
+      return {...go(on||d.to,1),slow:.66}
+    }
+    const talk=l.filter(f=>s.shy[f.i]<=now&&f.st!=='chase').sort((a,b)=>gap(a,me)-gap(b,me))[0]
+    if(s.by)return talk&&gap(talk,s)<40?{...go(talk,1.8),...gap(talk,me)<2.8&&{act:say({do:'chat'},talk.i)}}:{}
+    const o={x:s.x,z:s.z};if(gap(o,me)>2)return go(o,1.4)
+    if(s.bored===2)return {act:say({do:'calm'})}
+    if(!l.some(f=>sees(f,o,17)))return {act:say({do:'take'})}
+    return talk&&gap(talk,me)<2.8?{act:say({do:'chat'},talk.i)}:{}
+  }
   if(d.kind==='choose')return s.votes[m]===undefined?{act:say({do:'choose'},m%d.options.length)}:{}
   if(d.kind==='carry'){
     if(s.items.some(t=>t[2]===m))return go(d.to,1)
@@ -65,7 +95,36 @@ function play(v,m,me,mates,now,foes){
     if(k<20&&l>d.to.r){x+=(me.x-f.x)/k*1.1;z+=(me.z-f.z)/k*1.1;const u=Math.hypot(x,z)||1;return go({x:me.x+x/u*4+z/u*1.5,z:me.z+z/u*4-x/u*1.5})}
     return go(d.to,1)
   }
-  if(d.kind==='chase')return {...go(d.to||{x:me.x+40,z:me.z}),ride:true}
+  if(d.kind==='chase')return {...go(d.to||{x:me.x+40,z:me.z}),ride:true,...s.left>0&&[...foes].some(([i,f])=>i<90&&gap(f,me)<30)&&!s.boxes?.length&&{act:say({do:'drop'})}}
+  if(d.kind==='roll'){
+    const b=s.balls.find(b=>b.by===m),l=s.balls.find(b=>!b.by)
+    if(!b)return l?{...go(l,1.4),...gap(l,me)<2.4&&{act:say({do:'take'})}}:s.balls.length+s.up<s.of?{...go(d.pile,1.8),...gap(d.pile,me)<2.8&&{act:say({do:'take'})}}:{}
+    if(b.l>=s.need)return {...go(d.to,1.6),slow:.72,...gap(d.to,me)<2.4&&{act:say({do:'lift'})}}
+    const t=headingTo(d.patch,me)+.9,r=d.patch.r*.62;return {to:{x:d.patch.x-Math.sin(t)*r,z:d.patch.z-Math.cos(t)*r},near:.5,slow:.72}
+  }
+  if(d.kind==='watch'){
+    if(s.look)return {}
+    if(s.blink)return {...go(d.at,2),...gap(me,d.at)<2.5&&{act:say({do:'hush'})}}
+    const g=[...foes].filter(([i])=>s.g[i]===1||s.g[i]===2).map(([i,f])=>({...f,i})).sort((a,b)=>gap(a,d.at)-gap(b,d.at))[0]
+    return g&&gap(g,d.at)<9?{...go(g,1.4),...gap(g,me)<2.8&&{act:say({do:'shoo'},g.i)}}:go(d.at,3)
+  }
+  // Aboard a tram (cabin: the place along the aisle): holds on when it rings, shoves, helps off at a stop.
+  if(d.kind==='aisle'){
+    if(!me.stand)return {}
+    const z=me.stand.z,l=[...foes].filter(([i])=>i<90&&!s.gone[i]).map(([i,f])=>({i,...f,by:Math.abs(f.z-z)})).sort((a,b)=>b.z-a.z),f=l[0]
+    if(s.bell)return {act:say({do:'hold'})}
+    if(!f)return {cabin:d.back-3}
+    return {cabin:Math.min(d.back-1.5,Math.max(f.z+1.1,s.open?-1.8:9)),...f.by<1.75&&{act:say({do:s.open&&(s.weak[f.i]>now||f.st==='work')?'off':'push'},f.i)}}
+  }
+  if(d.kind==='polite'){
+    if(!s.by)return {...go(s,1.4),...gap(s,me)<2.2&&{act:say({do:'take'})}}
+    const i=d.tricks.findIndex((o,i)=>gap(o,me)<(s.by===m?2.5:30)&&s.on[i]<=now&&s.again[i]<=now&&[...foes].some(([k,f])=>k<90&&gap(f,o)<32&&gap(f,o)>4))
+    if(s.by===m){ // from one thing to the next, the way they lie
+      const on=[...d.tricks.filter(o=>gap(o,d.to)<gap(me,d.to)-2),d.to].sort((a,b)=>gap(a,me)-gap(b,me))[0]
+      return {...go(on,on===d.to?1:.8),slow:.82,...i>=0&&{act:say({do:'trick'},i)}}
+    }
+    return i>=0?{...go(d.tricks[i],1.2),...gap(me,d.tricks[i])<2.4&&{act:say({do:'trick'},i)}}:go(s,5)
+  }
   if(d.kind==='escape'){
     const f=s.foes.map(([x,z])=>({x,z})).sort((a,b)=>gap(a,me)-gap(b,me))[0],l=gap(f,me)||1
     return go({x:me.x+(me.x-f.x)/l*20,z:me.z+(me.z-f.z)/l*20})

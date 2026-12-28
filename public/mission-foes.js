@@ -198,6 +198,8 @@ export const sneak={
   view:s=>({in:s.in,hot:!!s.hot})
 }
 
+// B2014: through: only `to` ends it, and they never fall far behind. crates: [for one, for each one more] to throw out of the back, whoever comes upon one stops to gather it up; most: they do
+// not ram but ask to stop, and that many times is too many.
 // ---- chase: {from:[{x,z},…], n, name, speed?, gap?, secs?, to?:{x,z,r}, car?}: over when nobody of them has been within `gap` m of
 // anybody for `secs`, or everybody is at `to`. They follow the streets of the map and, close by, the player's own track, so
 // never through a house. They tire, so it ends.
@@ -205,10 +207,23 @@ export const C={speed:17,gap:85,secs:6,least:10e3,come:40e3,tire:60,up:5,down:10
 export const chase={
   faults:d=>some(!(d.from?.length>=count(d.n,6)&&d.from.every(at))&&'from for six',!(count(d.n,6)<=6)&&'n',!((d.speed??C.speed)<=26)&&'speed',d.to&&!(at(d.to)&&d.to.r>=3)&&'to'),
   danger:d=>d.from||[],
-  begin:(d,{players,now})=>({t0:now,free:0,ways:{},foes:d.from.slice(0,count(d.n,players)).map((q,i)=>({x:q.x,z:q.z,a:q.a||0,st:'stand',v:0,m:0,line:null,on:-1,t:now+i*300,hit:0}))}),
+  begin:(d,{players,now,ease=0})=>({t0:now,free:0,ways:{},left:d.crates?count(d.crates,players)+2*ease:0,boxes:[],asked:0,most:(d.most||0)+ease,ease,foes:d.from.slice(0,count(d.n,players)).map((q,i)=>({x:q.x,z:q.z,a:q.a||0,st:'stand',v:0,till:0,m:0,line:null,on:-1,t:now+i*300,hit:0}))}),
+  act(s,d,q,o,now,env){
+    if(o.do!=='drop'||!(q.ride||q.seat)||!(s.left>0)||now<(s.drop||0))return 'none'
+    s.drop=now+900;s.left--
+    const w=s.ways[q.m]?.at,b=w?.length>2?w.at(-3):q // a few metres behind
+    s.boxes.push({x:Math.round(b.x*10)/10,z:Math.round(b.z*10)/10,t:now});if(s.boxes.length>8)s.boxes.shift()
+    env?.quip?.('drop');return 'ok'
+  },
   tick(s,d,list,now,dt,env){
-    const e={...env,now,dt},g=e.ground||free,shots=[],prey=list.filter(q=>q.up&&!q.ai&&q.near)
-    const top=(d.speed??C.speed)*Math.max(.35,1-Math.max(0,(now-s.t0)/1000-C.tire)*.015)
+    const e={...env,now,dt},g=e.ground||free,shots=[],prey=list.filter(q=>q.up&&!q.ai&&q.near);let news=false
+    while(s.boxes.length&&now-s.boxes[0].t>25e3){s.boxes.shift();news=true}
+    for(const f of s.foes)if(f.till<=now){
+      const i=s.boxes.findIndex(b=>gap(b,f)<6)
+      if(i>=0){s.boxes.splice(i,1);f.till=now+(d.pick||7000);news=true;e.quip?.('box',d.who?.[s.foes.indexOf(f)%d.who.length])}
+    }
+    const back=f=>d.through?Math.max(0,Math.min(11,(Math.min(...prey.map(q=>gap(q,f)))-22)*.14)):0
+    const base=(d.speed??C.speed)*(1-.06*s.ease)*Math.max(d.through?1:.35,1-Math.max(0,(now-s.t0)/1000-C.tire)*.015)
     for(const m in s.ways)if(!prey.some(q=>q.m===+m))delete s.ways[m]
     for(const q of prey){ // the tracks of the last few hundred metres, k0: how many points were let go of before them
       const w=s.ways[q.m]??={k0:0,at:[],v:0},l=w.at.at(-1)
@@ -232,8 +247,8 @@ export const chase={
     halves(s.foes,e,dt=>{
       for(const f of s.foes){
         const w=s.ways[f.m],q=w&&prey.find(q=>q.m===f.m)
-        if(!q){f.v=Math.max(0,f.v-C.down*dt);f.st='stand';continue}
-        const l=gap(f,q),next=()=>f.on>=0?w.at[f.on-w.k0]||q:f.line?.[f.leg]&&{x:f.line[f.leg][0],z:f.line[f.leg][1]}
+        if(!q||f.till>e.now){f.v=0;f.st='stand';continue}
+        const top=base+back(f),l=gap(f,q),next=()=>f.on>=0?w.at[f.on-w.k0]||q:f.line?.[f.leg]&&{x:f.line[f.leg][0],z:f.line[f.leg][1]}
         const after=()=>f.on>=0?w.at[f.on-w.k0+1]||q:f.line?.[f.leg+1]&&{x:f.line[f.leg+1][0],z:f.line[f.leg+1][1]}
         let to=next()
         // As fast as the bend ahead lets it, not into the one in front, and at the player's side no faster than they.
@@ -257,15 +272,19 @@ export const chase={
     })
     for(const f of s.foes){
       const q=prey.find(q=>q.m===f.m)
+      if(d.most){ // polite ones: they draw level and ask
+        if(q&&f.till<=now&&gap(f,q)<=C.touch+2.6){f.on=-1;f.line=null;for(const o of s.foes)if(o===f||gap(o,q)<14)o.till=now+4500;s.asked++;news=true;e.quip?.('ask',d.who?.[s.foes.indexOf(f)%d.who.length]);if(s.asked>=s.most)return {news:true,lost:d.lost||'Te jäite viisakusest seisma.'}}
+        continue
+      }
       if(q&&gap(f,q)<=C.touch+(q.ride?.8:0)&&now-f.hit>=C.every&&aimed(q,now)&&!shots.some(x=>x.to===q.m)){f.hit=now;f.v*=.3;shots.push({to:q.m,i:s.foes.indexOf(f),dmg:q.ride||q.seat?C.dmg.ride:C.dmg.foot,how:'car'})}
     }
     const clear=prey.length>0&&prey.every(q=>s.foes.every(f=>gap(f,q)>(d.gap??C.gap))),was=s.free
     if(prey.length&&!clear||now-s.t0>C.come)s.met=true // not over before they have come at all
     s.free=clear&&s.met?s.free||now:0
-    return {news:!was!==!s.free,shots,done:!!s.free&&now-s.t0>=C.least&&now-s.free>=(d.secs??C.secs)*1000||!!d.to&&prey.length>0&&prey.every(q=>gap(q,d.to)<=d.to.r)}
+    return {news:news||!was!==!s.free,shots,done:!d.through&&!!s.free&&now-s.t0>=C.least&&now-s.free>=(d.secs??C.secs)*1000||!!d.to&&prey.length>0&&prey.every(q=>gap(q,d.to)<=d.to.r)}
   },
   places:(s,d)=>d.to?[{...d.to}]:[],
   foes:s=>s.foes.map(({x,z})=>({x,z})),
   cast:s=>s.foes.map((f,i)=>row(i,f)),
-  view:(s,d)=>({free:s.free,secs:d.secs??C.secs,n:s.foes.length})
+  view:(s,d)=>({free:s.free,secs:d.secs??C.secs,n:s.foes.length,...d.crates&&{left:s.left,boxes:s.boxes.map(b=>[b.x,b.z])},...d.most&&{asked:s.asked,most:s.most}})
 }

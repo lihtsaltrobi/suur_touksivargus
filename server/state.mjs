@@ -32,12 +32,13 @@ import {parseId} from '../public/transit.js'
 // B979: the bus, trolleybus or tram a rider is in, as line:departure from the shared timetable.
 export const validBus=id=>typeof id==='string'&&parseId(id)?id:undefined
 import {validStand} from '../public/buswalk-rules.js'
+import {isSpecial} from '../public/special-tram.js' // B2014
 import {bodyOf} from '../public/transit-kinds-rules.js'
 // B1362: where a rider stands in that vehicle, clamped to its kind's cabin; lines: {mode, ref, index} of each line.
 // B1821: which body it is follows from the line and the departure.
 export const standOf=(bus,s,lines)=>{
   if(!bus)return undefined
-  const {index,k}=parseId(bus),line=lines[index]
+  const {index,k}=parseId(bus),line=isSpecial(index)?{mode:4,index}:lines[index]
   return line?validStand(s,bodyOf(line,k)):undefined
 }
 import {cityItem,dropKinds,respawn,dropLife,cityReach,dropReach} from '../public/pickup-rules.js'

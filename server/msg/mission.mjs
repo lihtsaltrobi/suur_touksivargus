@@ -14,6 +14,8 @@ import {tell} from './money.mjs'
 import {P,words as partyWords} from '../../public/party-rules.js'
 import {words} from '../../public/mission-rules.js'
 import {factor,QUIET} from '../../public/perk-rules.js'
+import {closed} from '../../public/missions.js' // B2014
+import {missionCars} from '../mission-cars.mjs'
 
 const tabs=(w,uid)=>[...w.peers].filter(([,q])=>q.uid===uid&&!q.stale)
 // identity -> the player that counts: of several tabs the one that is moved.
@@ -103,11 +105,20 @@ function award(w,o,run,now){
     showBook(w,uid)
   }
 }
+// B2014: the vehicles of the missions that are on (mission-cars.mjs), into the city's own state.
+function cars(w){
+  if(!w.room)return
+  const state=w.room('city'),k=w.missionCars??=missionCars(),runs=[...w.parties.parties.values()].map(o=>o.run).filter(Boolean)
+  if(!runs.length&&!k.ours.size)return
+  const values=k.sync(state.values,runs,[...w.peers.values()],w.missions.missionOf)
+  if(values){for(const key of Object.keys(state.values))if(!values[key])w.rides?.gone(key.slice(5));state.values=values;state.rev++;w.inRoom('city',{key:'city',state})}
+}
 export function missionTick(w,now){
   const {parties,missions}=w,on=people(w)
   missions.refill()
   w.partyTicks=(w.partyTicks||0)+1
   if(w.partyTicks%4===0){
+    cars(w)
     for(const o of parties.parties.values()){
       let news=false
       for(const q of o.members.values()){const name=on.get(q.uid)?.name;if(name&&name!==q.name){q.name=name;news=true}}
@@ -188,7 +199,7 @@ export const missionField={
     c.nextMission=now+300
     if(o.start!==undefined){
       const def=w.missions.missionOf(o.start)
-      if(!def)return no('none')
+      if(!def||closed(def)&&!w.testState)return no('none')
       if(party&&d.lead(party)!==uid)return no('lead')
       if(def.needs&&!w.testState&&!w.missionLog.done(uid,def.needs))return no('needs')
       const made=!party;party??=d.make(uid,p.name,now)

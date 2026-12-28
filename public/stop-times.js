@@ -40,7 +40,7 @@ function build(){
 }
 let painted=''
 function paint(s,list){
-  const rows=list.slice(0,4),clock=clockText(G.minutes),times=rows.map(l=>l.etas.length?eta(l,l.etas[0]):'—')
+  const rows=list.slice(0,4),clock=clockText((G.clock??G.minutes)),times=rows.map(l=>l.etas.length?eta(l,l.etas[0]):'—')
   // B1732: the picture goes to the graphics card again only when something on it is new.
   const text=JSON.stringify([s.name,clock,rows.map((l,i)=>[l.ref,l.to,times[i]])])
   if(text===painted)return
@@ -85,7 +85,7 @@ let open=null
 const CSS=`#peatus{display:grid;gap:8px}#peatus .r{display:grid;grid-template-columns:auto 1fr auto;gap:2px 12px;align-items:center;padding:8px 10px;border-radius:12px;background:#ffffff10}
 #peatus b.l{font-size:20px;min-width:52px}#peatus .t{text-align:right;font-weight:800;color:#ffca28}#peatus small{opacity:.75}#peatus .none{color:#9fb3c8;font-weight:600}#panel:has(#peatus){width:min(520px,96vw)}`
 function draw(){
-  const s=open,list=lines(s),now=G.minutes
+  const s=open,list=lines(s),now=(G.clock??G.minutes)
   let html='<h2>'+esc(s.name)+'</h2><style>'+CSS+'</style><div id=peatus lang=et><small>Kell '+clockText(now)+' · ajad on linnakella minutites, ühise sõiduplaani järgi</small>'
   html+=list.map(l=>'<div class=r><b class=l>'+icon(l)+' '+esc(l.ref)+'</b><span>'+kind(l)+' → '+esc(l.to)+'</span><span class=t>'+
     (l.etas.length?l.etas.slice(0,3).map(e=>l.mode===8?eta(l,e)+' <small>(päris kell '+wall(e)+' · '+(l.fare?'€'+l.fare:'tasuta')+')</small>':when(e)+' <small>('+clockText((now+cityMin(e))%1440)+')</small>').join('<br>'):'<span class=none>pole teel</span>')+'</span></div>').join('')

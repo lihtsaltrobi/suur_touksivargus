@@ -43,10 +43,12 @@ export function choices({action:a,bus,standing,ride,taxi,fare,snack,parcel,air,p
   }
   return rows
 }
+// B2014: a mission's own tram has no choices of its own.
+const riding=()=>G.passenger?.r.special?null:G.passenger
 function current(){
   if(w.game||G.rescue||G.heli||G.boat||G.bino||cab.riding||copter.flying||p.seat||down())return []
   const foot=!p.ride&&!p.carry&&!p.swimming
-  return choices({action:G.action,bus:G.passenger,standing:p.stand,ride:p.ride,
+  return choices({action:G.action,bus:riding(),standing:p.stand,ride:p.ride,
     taxi:p.cab&&p.ride==='Car'&&p.wear!==3,fare:fares.phase,
     snack:foot&&stats.snack,parcel:jobs.action,air:foot&&help.ready,pet:w.petAction?.()})
 }
@@ -55,13 +57,13 @@ function current(){
 export const plain=rows=>rows.length===2&&rows[0].code==='local'&&rows[1].code==='KeyF'?rows.slice(0,1):rows
 export function actionHint(){
   const rows=plain(current())
-  if(!G.action&&!G.passenger&&rows.length>1&&!jobs.action&&!stats.snack)return null
+  if(!G.action&&!riding()&&rows.length>1&&!jobs.action&&!stats.snack)return null
   if(rows.length>1)return ['E',G.passenger?'Sõiduvalikud':p.ride?'Sõiduki tegevused':'Tegevused']
   if(rows.length===1)return ['E',rows[0].label,rows[0].code==='local'&&!!G.action?.held]
   return G.action?[G.action.key,G.action.label,!!G.action.held]:null
 }
 // B1759: a hint that stands there for the whole ride: getting out, or a passenger's choices.
-export const briefHint=()=>!!G.action?.brief||!!G.passenger&&!G.action?.sole
+export const briefHint=()=>!!G.action?.brief||!!riding()&&!G.action?.sole
 function perform(code){
   if(code==='local')return G.action?.fn()
   if(code==='cancel')return jobs.cancel()

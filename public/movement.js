@@ -210,7 +210,7 @@ export function move(dt){
     try{G.trained=saved.get('schoolSprint',p.name)===true}catch{}
   }
   const sprint=G.sprint=!aiming()&&!!(key('ShiftLeft')||key('ShiftRight')||stick&&pad.sprint) // B1165: aim.js restlessness
-  const pace=p.ride?0:moveSpeed(sprint,w.boostUntil,performance.now())*(sprint&&G.trained?1.1:1)*(aiming()?zoomed.walk:1)*(p.act?.k==='block'?guard.speed:1)*(G.footing??1)*(G.pace??1)*slower(hurt(w.stats?.health))*share(G.stroll,sprint) // B1108: a hurt player limps slower; B1093: CapsLock strolls
+  const pace=p.ride?0:moveSpeed(sprint,w.boostUntil,performance.now())*(sprint&&G.trained?1.1:1)*(aiming()?zoomed.walk:1)*(p.act?.k==='block'?guard.speed:1)*(G.footing??1)*(G.pace??1)*(G.load??1)*slower(hurt(w.stats?.health))*share(G.stroll,sprint) // B1108: a hurt player limps slower; B1093: CapsLock strolls
   const amount=stick?Math.max(.35,pad.amount):1
   const [ahead,across]=stride(forward,side)
   if(w.game&&!p.ride){const s=Math.sin(p.a),c=Math.cos(p.a);G.goX=across*c-ahead*s;G.goZ=-across*s-ahead*c} // B2063: which way one wants to go, for the doors of the rooms (rooms.js)

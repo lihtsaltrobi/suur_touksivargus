@@ -4,7 +4,9 @@
 //        [--story]    also: join midway, helped up, everybody down, a reload in the middle (two players or more)
 //        [--step 2]   begins at a later step, to look at that one only
 //        [--skip]     everybody skips the shared scenes (B2013); else they are watched to the end, and it is said how far apart the pages are
+//        [--every 6]  a picture of the first page every so many seconds (B2014)
 //        [--renderer webgpu|webgl]
+// PACE=4.7: how fast they go on foot, m/s (7 unless said).
 // B2012: it also says how far apart the pages draw the same characters, how often one of them stood inside something solid that
 // only the pages know (G.walls), and where: such a thing belongs in the mission's `solid`.
 // The server: DEBUG=1 GRAFFITI_DB=:memory: APARTMENT_DB=:memory:. --phone: the first page is a 390x844 touch screen.
@@ -18,7 +20,7 @@ import {archiveBlocks,archiveWays,bundledWater,data} from '../server/geo.mjs'
 import {client} from './mission-client.mjs'
 import {missionOf} from '../public/missions.js'
 import {cpOf,bandOf} from '../public/mission-rules.js'
-const {values:o}=parseArgs({options:{url:{type:'string'},mission:{type:'string',default:'proov'},players:{type:'string',default:'1'},pages:{type:'string',default:'1'},phone:{type:'boolean'},shots:{type:'string'},story:{type:'boolean'},step:{type:'string'},skip:{type:'boolean'},renderer:{type:'string',default:'webgl'}}})
+const {values:o}=parseArgs({options:{url:{type:'string'},mission:{type:'string',default:'proov'},players:{type:'string',default:'1'},pages:{type:'string',default:'1'},phone:{type:'boolean'},shots:{type:'string'},story:{type:'boolean'},step:{type:'string'},every:{type:'string'},skip:{type:'boolean'},renderer:{type:'string',default:'webgl'}}})
 const sleep=ms=>new Promise(r=>setTimeout(r,ms)),tag=Date.now().toString(36).slice(-3),def=missionOf(o.mission),n=+o.players,real=Math.min(n,3,+o.pages)
 if(!def)throw Error('no mission '+o.mission)
 // The same ground the server has, for the way of the ones who play.
@@ -36,7 +38,7 @@ async function page(i){
   const {page}=await open(wrap,o.url,{size:small?[390,844]:[1200,760],season:'summer',time:'13:00',weather:'clear','no-freeze':true,hud:true,renderer:o.renderer},name)
   const me={name,page,small,bot:false}
   page.on('console',m=>{if(m.type()==='error'&&!/404|Failed to load/.test(m.text()))errors.push(name+': '+m.text().slice(0,300))});page.on('pageerror',e=>errors.push(name+': '+(e.stack||e.message).split('\n').slice(0,6).join(' | ')))
-  me.setup=()=>page.evaluate(async name=>{
+  me.setup=()=>page.evaluate(async ([name,PACE])=>{
     window.g=await import('./game.js');const c=await import('./cutscene.js')
     setInterval(()=>{if(c.active()&&!g.G.filming)c.stop('shots');g.p.input=g.net.now();g.p.name=name},300)
     // Walks to window.goal in a straight line, as fast as one runs.
@@ -46,12 +48,12 @@ async function page(i){
       const t=performance.now(),dt=Math.min(.3,(t-last)/1000),q=window.goal;last=t
       if(!q||g.down()||g.ui.modal&&!document.body.classList.contains('asking'))return
       const x=q.x-g.p.x,z=q.z-g.p.z,l=Math.hypot(x,z);if(l<=q.near)return
-      const go=q.ride?14:7;g.p.ride=q.ride?'Car':'';g.p.speed=q.ride?go:0;const k=Math.min(1,go*dt/l);g.p.x+=x*k;g.p.z+=z*k;g.p.a=Math.atan2(-x,-z)
+      const go=q.ride?q.speed||14:PACE*(q.slow||1);g.p.ride=q.ride===true?'Car':q.ride||'';g.p.speed=q.ride?go:0;const k=Math.min(1,go*dt/l);g.p.x+=x*k;g.p.z+=z*k;g.p.a=Math.atan2(-x,-z)
     },16)
-  },name)
+  },[name,+process.env.PACE||7])
   await me.setup()
   me.go=async q=>{await page.evaluate(([x,z])=>debug.teleport(x,z),[q.x,q.z]);await page.waitForFunction(()=>debug.ready()&&!debug.landing,null,{timeout:180000,polling:300});await sleep(500);await page.evaluate(([x,z,a])=>{g.stats.health=100;g.p.dead=0;if(Number.isFinite(a))g.p.a=a},[q.x,q.z,q.a])}
-  me.state=()=>page.evaluate(()=>({view:test.mission.view,end:test.mission.end,m:test.party.view?.m||0,members:test.party.view?.members||[],asks:test.party.asks,x:g.p.x,z:g.p.z,dead:g.p.dead,hp:g.stats.health,now:g.net.now(),line:test.mission.line(),cast:[...test.mission.cast(),...test.mission.companions().map(c=>({...c,i:c.id}))],others:g.w.others.map(q=>[q.id,q.x,q.z]),id:g.net.id,cash:g.stats.money}))
+  me.state=()=>page.evaluate(()=>({view:test.mission.view,end:test.mission.end,m:test.party.view?.m||0,stand:test.buswalk.stand,members:test.party.view?.members||[],asks:test.party.asks,x:g.p.x,z:g.p.z,dead:g.p.dead,hp:g.stats.health,now:g.net.now(),line:test.mission.line(),cast:[...test.mission.cast(),...test.mission.companions().map(c=>({...c,i:c.id}))],others:g.w.others.map(q=>[q.id,q.x,q.z]),id:g.net.id,cash:g.stats.money}))
   me.press=()=>page.evaluate(()=>{g.G.promptAt=0;g.runPrompt();const t=g.G.action?.label;g.G.action?.fn();return t})
   me.offer=()=>page.evaluate(()=>{g.G.promptAt=0;g.runPrompt();return g.G.action?.label})
   // One turn: where to go, and what the mission wants pressed, through E and the answers of the game.
@@ -59,10 +61,13 @@ async function page(i){
     const s=await me.state()
     if(!s.view||!me.bot)return s
     const mates=new Map(s.members.map(q=>[q.m,s.others.find(o=>o[0]===q.id)]).filter(q=>q[1]).map(([m,[,x,z]])=>[m,{x,z}])),t=next(s.view,s.m,s,mates,s.now,new Map(s.cast.map(c=>[c.i,c])),me.route??=router(free,refill))
-    await page.evaluate(q=>{window.goal=q},t.to?{...t.to,near:t.near||.5,ride:!!t.ride}:null)
+    // B2014: along the aisle of a tram.
+    await page.evaluate(z=>{clearInterval(window.aisle);if(z!==null)window.aisle=setInterval(()=>{const s=test.buswalk.stand;if(s&&Math.abs(z-s.z)>.05)test.buswalk.put(s.z+Math.max(-.025,Math.min(.025,z-s.z)))},16)},t.cabin??null)
+    await page.evaluate(q=>{window.goal=q},t.to?{...t.to,near:t.near||.5,ride:t.ride||false,speed:t.speed,slow:t.slow}:null)
     if(!t.act)return s
     if(t.act.do==='hit')await page.evaluate(a=>test.mission.hit(a.i,a.k),t.act)
     else if(t.act.do==='choose')await page.evaluate(()=>document.querySelector('#askMenu:not([hidden]) li button')?.click())
+    else if(t.act.do==='say')await page.evaluate(i=>{const l=document.querySelectorAll('#askMenu:not([hidden]) li button');l[i]?.click()},t.act.i)
     else await me.press()
     return s
   }
@@ -159,7 +164,9 @@ try{
   // On to the end.
   for(const q of pages)q.bot=true
   let seen='',result='',spoken='';const t0=Date.now()
-  while(Date.now()-t0<360e3){
+  let next0=Date.now()+(+o.every||1e9)*1000
+  while(Date.now()-t0<900e3){
+    if(Date.now()>next0&&pages.length){next0=Date.now()+o.every*1000;await picture('hetk',pages[0])}
     if(pages.length&&!o.phone)await compare()
     const s=(await Promise.all(pages.map(q=>q.turn())))[0]||{view:bots[0].view,line:''},v=s.view
     if(!v)break

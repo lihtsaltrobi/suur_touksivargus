@@ -12,10 +12,13 @@ import {missionOf,shown} from './missions.js'
 import {perks,things} from './perk-rules.js'
 import {arts} from './mission-art.js'
 import {place} from './resume.js'
-import {FIRST} from './mind-rules.js' // B2012
+import {FIRST,turned} from './mind-rules.js' // B2012
 import {hear,drawCompanions,companions,bodyOf,nameOf as called,say as spoken,shut,sample} from './mission-cast.js'
 import {guarded,guard} from './fists.js'
 import {batter} from './blows.js'
+import {trickDoes} from './mission-tricks-ui.js' // B2014
+import {personIn} from './scene-rules.js'
+import {headingTo} from './facing.js'
 import * as sound from './sound.js'
 import {G,p,w,net,ui,town,stats,outside,cover,distance,floor,down,ask,onPrompt,onFrame,onSetup,onUi,testApi,seldom} from './game.js'
 
@@ -37,7 +40,8 @@ export const nameOf=n=>n>=FIRST?called(def(),n):n===m?'sina':mates.find(q=>q.m==
 // The figure of a player or a companion, for what they carry.
 const body=n=>n>=FIRST?bodyOf(n):n===m?G.actors.get('me'):G.actors.get(mates.find(q=>q.m===n)?.id)
 const mate=n=>{const id=mates.find(q=>q.m===n)?.id;return id?w.others.find(q=>q.id===id):null}
-const free=()=>!w.game&&onFoot(p)&&!G.heli&&!G.boat&&!down()
+const aboard=()=>!!G.passenger?.r.special // B2014
+const free=()=>!w.game&&(onFoot(p)||aboard())&&!G.heli&&!G.boat&&!down()
 export const join=()=>send({join:true}),leave=()=>send({out:true})
 export const start=id=>send({start:id})
 
@@ -51,7 +55,7 @@ const does={
     prompt(s,d){
       if(s.items.some(t=>t[2]===m))return false
       const i=near(s.items.map(([x,z,by,home])=>by||home?null:{x,z}),3)
-      return i>=0&&ask('E','Võta '+d.name,()=>act({do:'take',i}))
+      return i>=0&&ask('E','Võta '+(d.items[i].name||d.name),()=>act({do:'take',i}))
     }
   },
   hold:{line(s,d){const on=s.on.indexOf(m),left=i=>secs(s.full-s.ms[i]-(s.on[i]?net.now()-s.at:0));return on>=0?left(on):s.ms.length>1?s.ms.filter(ms=>ms>=s.full).length+'/'+s.ms.length:secs(s.full-s.ms[0])}},
@@ -60,7 +64,11 @@ const does={
   // B2012: opponents with minds of their own (mission-foes.js).
   fight:{line:s=>'püsti '+s.hp.filter(h=>h>0).length+'/'+s.hp.length},
   sneak:{line:s=>s.hot?'valvur on kannul, raputa ta maha':''},
-  chase:{line:s=>s.free?'veel '+secs(s.secs*1000-(net.now()-s.free)):''},
+  chase:{
+    line:(s,d)=>[s.free&&!d.to?'veel '+secs(s.secs*1000-(net.now()-s.free)):'',s.left?'kaste '+s.left:'',s.asked?'paluti peatuda '+s.asked+'/'+s.most:''].filter(Boolean).join(' · '),
+    // B2014: from a vehicle on the move, driver or passenger; standing still E gets out as ever.
+    prompt:s=>s.left>0&&!!(p.seat||p.ride&&Math.abs(p.speed||0)>5)&&ask('E','Lükka kast maha · '+s.left,()=>act({do:'drop'}))
+  },
   use:{
     line:s=>{const t=s.spots.find(t=>t[0]===m);return t?'käib':s.spots.length>1?s.spots.filter(t=>t[2]).length+'/'+s.spots.length:''},
     prompt(s,d){
@@ -72,7 +80,8 @@ const does={
   choose:{
     line:s=>s.until?secs(s.until-net.now()):'',
     prompt:(s,d)=>ask('E',s.votes[m]===undefined?'Vali':'Muuda valikut',()=>vote(d))
-  }
+  },
+  ...trickDoes({act,m:()=>m,near,here:d=>part()===d,whose:who=>whose(who),face:o=>face(o),name:who=>personIn(def(),who).name}) // B2014
 }
 function vote(d,sudden=false){
   const v=now.view,here=()=>now.view?.run===v.run&&part()===d
@@ -97,7 +106,7 @@ function changed(v){
   const key=v&&!v.result?v.run+'/'+v.step+'/'+v.part+'/'+v.try:''
   if(key!==sceneOf){
     scene?.clear();scene=null;sceneOf=key;since=performance.now()
-    if(inside()&&was){if(v.run===was.run&&v.try>was.try)say('Kõik said pikali. Sama samm uuesti.');sound.blip()}
+    if(inside()&&was){if(v.run===was.run&&v.try>was.try)say(was.why?'Uuesti! Seekord läheb paremini.':'Kõik said pikali. Sama samm uuesti.');sound.blip()}
   }
   const me=rec(m)
   if(me?.down&&!p.dead&&!w.game&&p.room==='city'){p.dead=p.fall=me.down;stats.health=0} // a page loaded anew still lies there
@@ -111,6 +120,7 @@ function up(o){
   fallen=0
   if(o.hp){p.dead=p.fall=0;stats.health=o.hp;G.rescue=null}
   if(Number.isFinite(o.x)){
+    if(G.passenger){G.passenger.rider=false;G.passenger=null;G.ticket=null} // B2014: out of the tram
     Object.assign(p,{x:o.x,z:o.z,a:o.a||0,y:floor(o.x,o.z)+.1});G.vy=0
     town.update(p.x,p.z,net.now()/1000);place()
   }
@@ -119,7 +129,8 @@ function up(o){
 // 0 health in the city (wounds.js): true when the mission takes care of it. If its server does not agree soon, the
 // ambulance comes after all.
 const lay=()=>{
-  if(!inside()||!now.view.s)return false
+  if(!inside()||!now.view.s&&!aboard())return false
+  if(aboard()){fallen=performance.now();return true}
   const cp=cpOf(def(),now.view.step),far=[...now.view.go.map(([x,z])=>({x,z})),cp].every(o=>offWay(p,cp,o)>M.reach)
   if(far)return false
   fallen=performance.now();return true
@@ -170,6 +181,7 @@ function line(){
   }
   const me=rec(m)
   if(!me?.in)return 'Brigaad: '+def().steps[v.step].text
+  if(v.again&&v.why)return v.why+' Samm algab uuesti.' // B2014
   if(me.down)return me.help?nameOf(me.help.by)+' aitab su püsti':v.again?'Kõik on maas · samm algab uuesti':'Oled maas · '+(mates.some(q=>q.m!==m&&q.id)?'kaaslane saab aidata ':'')+secs(me.down+M.down-net.now())
   const helped=v.who.find(q=>q.help?.by===m)
   if(helped)return 'Aitad: '+nameOf(helped.m)+' · jää lähedale'
@@ -192,7 +204,17 @@ function hud(){
   // The choice comes up by itself once; put aside, E brings it back.
   const d=part()
   if(d?.kind==='choose'&&inside()&&free()&&!ui.modal&&asked!==sceneOf&&now.view.s.votes[m]===undefined&&performance.now()-since>600){asked=sceneOf;vote(d,true)}
+  if(d&&does[d.kind].pop&&inside()&&!now.view.again&&!w.game)does[d.kind].pop(now.view.s,d,sceneOf,free()&&!ui.modal&&performance.now()-since>900) // B2014
 }
+// B2014: turns to whoever asks something, unless one walks.
+let turn=null,whose=()=>null
+export const setWhose=f=>{whose=f} // mission-talk.js: who => their figure
+export const face=o=>{turn=o?{o,till:performance.now()+900}:null}
+onFrame(485.3,dt=>{
+  if(!turn)return seldom
+  if(performance.now()>turn.till||p.moving||p.ride||p.seat||!inside()){turn=null;return}
+  const by=turned(headingTo(p,turn.o)-p.a);p.a+=by*Math.min(1,dt*7)
+})
 onSetup(()=>{
   w.missionFell=lay
   bar=document.createElement('div');bar.id='missionLine';bar.hidden=true;bar.lang='et';bar.setAttribute('role','status')
@@ -202,17 +224,19 @@ onSetup(()=>{
 })
 onFrame(485.4,()=>{
   const d=part(),v=now.view
+  G.load=d&&!w.game&&inside()?does[d.kind].load?.(v.s,m)||1:1 // B2014: what one leads or rolls slows the legs (movement.js)
   const on=inside();drawCompanions(on?def():null,net.now(),performance.now()/1000) // B2012: in a room too
   if(!d||w.game||p.room!=='city'){if(scene){scene.clear();scene=null}return on?undefined:seldom}
-  (scene??=arts[d.kind]({d,hit,inside,m:()=>m,body})).draw(v.s,net.now(),performance.now()/1000,v)
+  (scene??=arts[d.kind]({d,hit,inside,m:()=>m,body,def})).draw(v.s,net.now(),performance.now()/1000,v,m,body)
 })
 onUi(461.6,()=>hud())
 // Before the gangs' jobs (75.6): a mate who lies there first of all.
 onPrompt(75.4,()=>{
-  if(!inside()||!free())return false
+  if(!inside())return false
   const v=now.view
+  if(!free()){const d=part();return d?.kind==='chase'&&!!d.crates&&!v.again&&!w.game&&!down()&&(p.ride||p.seat)?does.chase.prompt(v.s):false}
   for(const q of v.who)if(q.down&&q.m!==m){const o=mate(q.m);if(o&&distance(o)<=M.arm)return q.help?ask('E',q.help.by===m?'Aitad, jää lähedale':nameOf(q.help.by)+' juba aitab',()=>{}):ask('E','Aita püsti: '+nameOf(q.m),()=>act({help:q.m}))}
-  const d=part();return !!d&&(does[d.kind].prompt?.(v.s,d)||false)
+  const d=part();return !!d&&!v.again&&(does[d.kind].prompt?.(v.s,d)||false)
 })
 onPrompt(75.45,()=>{
   if(now.view||!free())return false

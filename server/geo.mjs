@@ -43,6 +43,7 @@ import {camerasAt} from './cameras.mjs' // B1695
 
 import {E,N,project,inverse} from '../public/projection.js'
 import {route,nearest} from '../public/transit.js'
+import {isSpecial,lineAt} from '../public/special-tram.js' // B2014
 import {nearStrips} from '../public/shore-rules.js'
 export {E,N,project,inverse}
 const seed=JSON.parse(readFileSync(new URL('./osm-tallinn.json',import.meta.url)))
@@ -262,7 +263,11 @@ for(const stop of network.stops){
 export const transitLines=network.routes.map((r,index)=>({mode:r[0],ref:r[1],index}))
 // B1369: whether (x,z) lies within reach of line i, where its rider may step off; unpacked on first use.
 const lineCache=new Map()
+// B2014: a tram outside the timetable (public/special-tram.js), cut from its line of the timetable.
+let bases=null
+export const specialLine=i=>lineAt(bases??=network.routes.filter(r=>r[0]===4).map(route),i)
 export function nearLine(i,x,z,reach){
+  if(isSpecial(i)){const r=specialLine(i);return !!r&&nearest(r,x,z).off<=reach} // B2014
   const raw=network.routes[i]
   if(!raw)return false
   if(!lineCache.has(i))lineCache.set(i,route(raw))

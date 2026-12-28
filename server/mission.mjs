@@ -11,6 +11,10 @@ import {kinds} from '../public/mission-steps.js'
 import {gap,onFoot} from '../public/crew-job-common.js'
 import {missionOf as known} from '../public/missions.js'
 import * as film from './mission-film.mjs' // B2013
+import {lineOf,lineMs} from '../public/scene-rules.js' // B2014
+import {specialLine} from './geo.mjs' // B2014
+import {idOf} from '../public/special-tram.js'
+import {start as startOf,parseId} from '../public/transit.js'
 import {minds,note} from './minds.mjs'
 import {openGround,refill} from './mind-ground.mjs'
 
@@ -22,16 +26,27 @@ export function missionEngine({missionOf=known,keep=()=>{},batch=fn=>fn(),helpBy
   const defOf=run=>missionOf(run.id),partOf=run=>defOf(run).steps[run.i].do[run.k],kindOf=run=>kinds[partOf(run).kind]
   const rec=(run,uid,m)=>{let r=run.who.get(uid);if(!r)run.who.set(uid,r={uid,m,in:false,seen:new Set(),conn:0,x:0,z:0,t:0,bank:2,late:0,down:0,upAt:0,help:null,hop:null,hopAt:0,from:null});r.m=m;return r}
   // Where the work is: what decides who is at the mission.
+  // B2014: a step with `tram` is played aboard one that runs for them alone (special-tram.js): a new one for each try, the same
+  // for the steps after it; run.off is one that they leave.
+  function aboard(run,now){
+    const line=defOf(run).steps[run.i].tram,on=run.tram
+    if(on&&on.index===line&&on.try===run.try)return
+    if(on)run.off=on.id
+    if(!line){run.tram=null;return}
+    const id=idOf(line,now),r=specialLine(line);run.tram={id,index:line,try:run.try,r,at:startOf(r,parseId(id).k)}
+  }
+  const tramOf=(run,now)=>run.tram&&{r:run.tram.r,t:now/1000-run.tram.at}
   const points=run=>{if(!run.s)return [cpOf(defOf(run),run.i)];const d=partOf(run),l=[...kindOf(run).places(run.s,d)];for(const k of ['at','to','from'])if(d[k])l.push(d[k]);return l.length?l:[cpOf(defOf(run),run.i)]}
   const foes=(run,now)=>run.s?kindOf(run).foes?.(run.s,partOf(run),now)||[]:[]
   function isNear(run,q,now){
-    const cp=cpOf(defOf(run),run.i)
+    const cp=cpOf(defOf(run),run.i);if(run.tram&&q.bus===run.tram.id)return true
     return points(run).some(o=>offWay(q,cp,o)<=M.reach)||foes(run,now).some(o=>gap(q,o)<=M.reach)
   }
   // This player's place, by time: true when they have just jumped further than anything drives.
   function track(run,r,p,now){
     r.conn=p.id
     if(p.room!=='city')return false
+    if(run.tram&&p.bus===run.tram.id){r.hop=null;r.on=p.bus;Object.assign(r,{x:p.x,z:p.z,t:now,bank:0,late:0});return false}
     if(r.hop){
       if(gap(p,r.hop)<=15||now>r.hop.until){r.hop=null;Object.assign(r,{x:p.x,z:p.z,t:now,bank:0,late:0});return false}
       if(gap(p,r)<=M.room)return false // not there yet
@@ -46,25 +61,38 @@ export function missionEngine({missionOf=known,keep=()=>{},batch=fn=>fn(),helpBy
   }
   // The player as the kinds see them.
   const seen=(run,r,p,now)=>{
-    const q={m:r.m,uid:r.uid,id:p.id,x:r.x,y:p.y,z:r.z,room:p.room,ride:p.ride,seat:p.seat,bus:p.bus,heli:p.heli,boat:p.boat,glide:p.glide,swimming:p.swimming,carry:p.carry,chill:p.chill,safe:p.safe,away:p.away,r}
+    const q={m:r.m,uid:r.uid,id:p.id,x:r.x,y:p.y,z:r.z,room:p.room,ride:p.ride,seat:p.seat,bus:p.bus,stand:p.stand,heli:p.heli,boat:p.boat,glide:p.glide,swimming:p.swimming,speed:p.speed,carry:p.carry,chill:p.chill,safe:p.safe,away:p.away,r}
     q.up=!r.down&&p.room==='city'&&now>=r.late&&!(p.dead>r.upAt)
     q.near=p.room==='city'&&now>=r.late&&isNear(run,q,now)
     return q
   }
   const team=(party,run,peers,now)=>{const out=[];for(const r of run.who.values())if(r.in){const p=peers.get(r.uid);if(p&&party.members.has(r.uid))out.push(seen(run,r,p,now))}return out}
   function begin(run,now,list){
+    aboard(run,now)
     // B2013: the step's scene first; the step begins when it is over (tick).
     if(film.open(run,defOf(run),(list.length?list.filter(q=>q.near||q.r.down):[...run.who.values()].filter(r=>r.in).map(r=>({m:r.m}))).map(q=>q.m),now)){run.s=null;run.key=(run.key||0)+1;band.still(run);run.rev++;return}
     film.speak(run,defOf(run),now)
     run.players=Math.max(1,Math.min(6,list.filter(q=>q.near).length||run.players||1))
     run.s=opened(run,now);run.rev++
   }
+  // B2014: something a character says because of what just happened. Not into other words, and not all the time; ms it takes.
+  function line(run,n,q,now){
+    const ms=lineMs(q.text)
+    run.spoken=[...(run.spoken||[]).filter(l=>l.at<=now&&l.to>now).map(l=>({...l,to:now})),{i:run.i,k:run.k,n,at:now+100,to:now+100+ms}];run.rev++
+    return ms+500
+  }
+  // who: one of theirs, when they have any.
+  function quip(run,key,now,who){
+    const l=partOf(run).quips?.[key];if(!l?.length||run.spoken?.some(q=>q.to>now-900))return
+    const was=(run.quips??={}),mine=who?l.map((q,n)=>q.who===who?n:-1).filter(n=>n>=0):[],of=mine.length?mine:l.map((_,n)=>n),id=run.i+'/'+run.k+'/'+key+'/'+(mine.length?who:''),n=of[(was[id]=(was[id]??-1)+1)%of.length]
+    line(run,'quip:'+key+':'+n,l[n],now)
+  }
   // The part that is on, from its beginning.
   function opened(run,now){
     const d=partOf(run)
     run.ground??=ground(defOf(run).solid);run.since=now;run.key=(run.key||0)+1
     if(!run.k||run.try!==run.lifted){run.lifted=run.try;band.fresh(run)}
-    return kinds[d.kind].begin(d,{players:run.players,now,ground:run.ground})
+    return kinds[d.kind].begin(d,{players:run.players,now,ground:run.ground,...run.tram&&{tram:tramOf(run,now)},...run.fails?.i===run.i&&{ease:run.fails.n,...run.k===run.fails.k&&{kept:run.fails.keep}}})
   }
   // r is on their feet again: where they lie, or at the checkpoint.
   function raise(run,r,p,hp,now,to){
@@ -114,7 +142,7 @@ export function missionEngine({missionOf=known,keep=()=>{},batch=fn=>fn(),helpBy
         return 'ok'
       }
       if(!q.up)return 'down'
-      const why=kindOf(run).act?.(run.s,partOf(run),q,o,now)||'none'
+      const why=kindOf(run).act?.(run.s,partOf(run),q,o,now,{quip:(key,who)=>quip(run,key,now,who)})||'none'
       if(why==='ok')run.rev++
       return why
     },
@@ -123,7 +151,7 @@ export function missionEngine({missionOf=known,keep=()=>{},batch=fn=>fn(),helpBy
       const run=party?.run,r=run?.who.get(uid)
       if(!run||run.result||!r?.in)return false
       if(r.down||p.dead<=r.upAt)return true // lies already, or has not heard yet that it is up
-      if(!run.s&&!run.film||!isNear(run,r,now)||p.room!=='city')return false
+      if(!run.s&&!run.film||!isNear(run,{...r,bus:p.bus},now)||p.room!=='city')return false
       r.down=now;r.help=null
       for(const o of run.who.values())if(o.help?.by===r.m)o.help=null
       letGo(run,r);run.rev++
@@ -172,6 +200,10 @@ export function missionEngine({missionOf=known,keep=()=>{},batch=fn=>fn(),helpBy
       if(!run)return out
       if(run.result){if(now-run.over>M.show){party.run=null;out.push({over:true})}return out}
       const dt=Math.min(1,Math.max(0,now-run.t)/1000);run.t=now
+      if(run.off){ // B2014: out of the tram that is no more, unless the next one waits
+        if(!run.tram)for(const r of run.who.values()){const p=r.in&&peers.get(r.uid);if(p&&(p.bus===run.off||r.on===run.off))out.push(raise(run,r,p,0,now,cpOf(defOf(run),run.i)))}
+        run.off=''
+      }
       if(run.film){ // B2013: nobody lies there while it runs, and no clock but its own
         run.lone=now
         for(const r of run.who.values())if(r.in&&peers.has(r.uid)){track0(r,peers.get(r.uid),now);if(r.down)out.push(raise(run,r,peers.get(r.uid),M.hp.help,now))}
@@ -183,11 +215,11 @@ export function missionEngine({missionOf=known,keep=()=>{},batch=fn=>fn(),helpBy
         const back=[...run.who.values()].filter(r=>r.in&&peers.has(r.uid))
         if(!back.length)return out
         for(const r of back)track0(r,peers.get(r.uid),now)
-        run.players=back.length;run.lone=now;run.s=opened(run,now);run.rev++
+        run.players=back.length;run.lone=now;aboard(run,now);run.s=opened(run,now);run.rev++
       }
       const def=defOf(run),cp=cpOf(def,run.i),list=team(party,run,peers,now)
       // The characters: what they may use, whom they are with (the one who began, else whoever is there), who could see them.
-      const env={now,dt,ground:run.ground,say:(id,text)=>out.push({say:[id,text]})}
+      const env={now,dt,...run.tram&&{tram:tramOf(run,now)},ground:run.ground,say:(id,text)=>out.push({say:[id,text]}),quip:(key,who)=>quip(run,key,now,who),line:(n,q)=>line(run,n,q,now)}
       const lead=(q=>q&&peers.get(q.uid))(list.find(q=>q.m===run.lead)||list.find(q=>q.near)||list[0])||null
       const eyes=list.map(q=>peers.get(q.uid)).filter(Boolean),ctx={run,now,dt,env,eyes,lead,peers,list,kind:kindOf(run),s:run.s,d:partOf(run)}
       if(bandOf(def).length&&lead){
@@ -204,7 +236,7 @@ export function missionEngine({missionOf=known,keep=()=>{},batch=fn=>fn(),helpBy
       for(const q of list){
         const r=q.r,p=peers.get(r.uid)
         if(!r.down){
-          if(r.from&&now-r.hopAt>5000&&now>=r.late&&q.room==='city'&&!r.hop&&!points(run).some(o=>offWay(q,cp,o)<=M.back)&&!foes(run,now).some(o=>gap(q,o)<=M.back)){const u=me.out(party,r.uid,p,now);if(u)out.push({...u,sent:true})}
+          if(r.from&&now-r.hopAt>5000&&now>=r.late&&q.room==='city'&&!r.hop&&!run.tram&&!points(run).some(o=>offWay(q,cp,o)<=M.back)&&!foes(run,now).some(o=>gap(q,o)<=M.back)){const u=me.out(party,r.uid,p,now);if(u)out.push({...u,sent:true})}
           continue
         }
         if(r.help){
@@ -215,17 +247,19 @@ export function missionEngine({missionOf=known,keep=()=>{},batch=fn=>fn(),helpBy
         if(!run.again&&!r.help&&now-r.down>=M.down)out.push(raise(run,r,p,M.hp.back,now,cp))
       }
       const here=list.filter(q=>q.near||q.r.down)
-      if(!run.again&&here.length&&here.every(q=>q.r.down)&&!here.some(q=>q.r.help||band.helper(run,q))){run.again=now+M.lie;run.rev++}
+      if(!run.again&&here.length&&here.every(q=>q.r.down)&&!here.some(q=>q.r.help||band.helper(run,q))){run.again=now+M.lie;run.why='';run.rev++}
       if(run.again){
         if(now<run.again)return out
-        run.again=0;run.try++
-        for(const q of list)if(q.r.down)out.push(raise(run,q.r,peers.get(q.uid),M.hp.back,now,cp))
+        run.again=0;run.try++;run.fails={i:run.i,k:run.k,keep:run.keep,n:run.fails?.i===run.i?run.fails.n+1:1};run.keep=undefined
+        // B2014: a step that was lost: whoever is on foot and has gone far is brought back to its checkpoint.
+        for(const q of list)if(q.r.down||run.why&&q.near&&onFoot(q)&&gap(q,cp)>M.home)out.push(raise(run,q.r,peers.get(q.uid),q.r.down?M.hp.back:0,now,cp))
         ;[,run.k]=nextPart(def,run.i,0,run.chose);begin(run,now,here.map(q=>({...q,near:true})))
         return out
       }
       const d=partOf(run),t=kindOf(run).tick(run.s,d,[...list,...ai],now,dt,env)||{}
       for(const s of t.shots||[])out.push({shot:{i:s.i,dmg:s.dmg,...s.how&&{how:s.how},to:list.find(q=>q.m===s.to)?.id}})
       if(t.news)run.rev++
+      if(t.lost){run.again=now+M.lie+1500;run.why=t.lost;run.keep=t.keep;run.rev++;return out} // B2014
       if(!t.done)return out
       if(t.pick)run.chose[d.id]=t.pick
       const next=nextPart(def,run.i,run.k+1,run.chose)
@@ -269,7 +303,7 @@ export function missionEngine({missionOf=known,keep=()=>{},batch=fn=>fn(),helpBy
       const run=party.run
       if(!run)return null
       const d=!run.result&&run.s?partOf(run):null
-      return {run:run.run,id:run.id,step:run.i,part:run.k,try:run.try,start:run.start,players:run.players,chose:run.chose,result:run.result,over:run.over,again:run.again,
+      return {run:run.run,id:run.id,step:run.i,part:run.k,try:run.try,start:run.start,players:run.players,chose:run.chose,result:run.result,over:run.over,again:run.again,...run.again&&run.why&&{why:run.why},...!run.result&&run.tram&&{tram:run.tram.id},
         ...run.film&&!run.result&&{film:film.filmView(run.film,now)},...!run.result&&run.spoken?.length&&{talk:film.talkView(run,now)},
         ...d&&{s:kindOf(run).view(run.s,d),go:kindOf(run).places(run.s,d).map(({x,z,r})=>[Math.round(x*10)/10,Math.round(z*10)/10,r||0])},
         who:[...run.who.values()].filter(r=>party.members.has(r.uid)).map(r=>({m:r.m,in:r.in,...r.down&&{down:r.down},...r.help&&{help:r.help}}))}

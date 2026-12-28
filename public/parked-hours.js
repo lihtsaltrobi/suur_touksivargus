@@ -10,7 +10,7 @@ import {there,unseen,hourOf} from './parked-hours-rules.js'
 import {seat,shift} from './parked-cars.js'
 
 // G.minutes is 0 until the first frame has run.
-const now=()=>hourOf(G.minutes||(net?cityMinutes(net.now(),net.epoch):720),!!net&&weekendDay(weekday(net.now(),net.epoch)))
+const now=()=>hourOf((G.clock??G.minutes)||(net?cityMinutes(net.now(),net.epoch):720),!!net&&weekendDay(weekday(net.now(),net.epoch)))
 const key=q=>q.x+','+q.z
 // Which cars of a tile are away, for the build that takes its place.
 export const stood=t=>t.bays&&new Map(t.bays.map(q=>[key(q),q.off]))

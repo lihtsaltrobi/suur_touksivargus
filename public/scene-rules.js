@@ -45,7 +45,17 @@ export const need=watching=>watching?Math.floor(watching/2)+1:0
 // ---- Talk. The server keeps one row of lines a run, each with its time; every page shows by the clock what is on now.
 // rows: [{i, k, n, at, to, keep}]. A new part's lines wait for the one in the air and for those kept; the rest of the old part is dropped.
 export const lineMs=text=>Math.round(Math.max(2.4,Math.min(7,1.3+text.length*.065))*1000)
-export const lineOf=(def,q)=>def?.steps[q.i]?.do[q.k]?.talk?.[q.n]||null
+// B2014: besides the talk's own by number: 'quip:key:n' of the part's quips and 'asks:n[:option]' of an `answer`.
+export function lineOf(def,q){
+  const d=def?.steps[q.i]?.do[q.k];if(!d)return null
+  if(typeof q.n!=='string')return d.talk?.[q.n]||null
+  const [what,a,b]=q.n.split(':')
+  if(what==='quip')return d.quips?.[a]?.[+b]||null
+  const ask=what==='asks'&&d.asks?.[+a];if(!ask)return null
+  const o=b===undefined?ask:ask.options[+b];return o?b===undefined?ask:{who:o.who,text:o.say}:null
+}
+// Every line of a part, however it comes to be said.
+export const linesOf=d=>[...d.talk||[],...Object.values(d.quips||{}).flat(),...(d.asks||[]).flatMap(a=>[{who:a.who,text:a.text},...a.options.filter(o=>o.say).map(o=>({who:o.who,text:o.say}))])]
 export function queue(rows,def,i,k,chose,now){
   const out=[];let t=now+T.first
   const put=(q,line,wait=0)=>{const at=t+wait*1000,to=at+lineMs(line.text);out.push({...q,at,to});t=to+T.gap}
@@ -86,6 +96,7 @@ export function sceneFaults(def,cpOf){
     for(const [k,d] of (s.do||[]).entries()){
       if(d.talk&&!(Array.isArray(d.talk)&&d.talk.length<=T.most))no('part '+k+' talk')
       else for(const l of d.talk||[])if(!folk[l.who]||typeof l.text!=='string'||!l.text.trim()||l.text.length>F.words||l.wait!==undefined&&!(l.wait>=0&&l.wait<=60))no('part '+k+' talk: '+(l.text||l.who))
+      for(const l of linesOf(d).slice(d.talk?.length||0))if(!folk[l.who]||typeof l.text!=='string'||!l.text.trim()||l.text.length>F.words)no('part '+k+' line: '+(l.text||l.who))
       last=d.to||d.at||d.spots?.[0]||last
     }
   })
@@ -94,6 +105,6 @@ export function sceneFaults(def,cpOf){
 }
 // Every line for tools/voice-lines.mjs, in its speaker's voice; not those of the missions for trying out.
 export function voicedOf(list,{debug=false}={}){
-  return list.filter(d=>debug||!d.debug).flatMap(d=>d.steps.flatMap(s=>[...s.scene?.lines||[],...s.do.flatMap(p=>p.talk||[])])
+  return list.filter(d=>debug||!d.debug).flatMap(d=>d.steps.flatMap(s=>[...s.scene?.lines||[],...s.do.flatMap(linesOf)])
     .map(l=>({who:l.who,voice:personIn(d,l.who).voice,text:l.text,file:'public/missions/'+d.id+'.js'})))
 }

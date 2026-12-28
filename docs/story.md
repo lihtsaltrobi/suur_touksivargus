@@ -50,6 +50,13 @@ M = mängijaid, kellele see on kõige lõbusam (kõik töötavad ka üksi). V = 
 
 Vaatuse lõpp: Liis on elus ja istub tagapingil.
 
+Mis valmis tehes muutus (B2014):
+
+- **Öövahetus** algab öösel kell pool kolm: öö on ainult neil, kes missioonis on. Lõpus sõidab 0471 kaubiku katusel Koplisse, sest sees on akud.
+- **Kakskümmend tuhat** on hoovis ja garaažide vahel, mitte esikus: seal on ruumi kuuele ja naabrid näevad kaugemalt. Vennad Pukid ostavad jalgratta, millele on maalitud 0471.
+- **Pool linna** ei lähe läbi tunneli (see on mängus omaette ruum, kus auto ja jooksjad ei käi), vaid üle turu ja mööda Nunnet üles. Müntide asemel peatab jälitajaid neli viisakat asja: ümber lükatud kastid, akordion, turistide pilt ja lahti jäetud uks.
+- **Lumememm** on Nunne tänava pargis. Lume toob Rasmuse vend uisuväljaku jäämasinast, nii on seda igal aastaajal. Kui vennad memmele salli annavad, sõidab memm minema.
+
 ### II vaatus. Keegi ei usu (üle Eesti, umbes 1 h 35 min)
 
 | Nr | Missioon | Koht | Mida tehakse | Nali | Min | M | V |

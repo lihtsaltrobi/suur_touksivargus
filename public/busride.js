@@ -26,6 +26,7 @@ export const names=v=>stopNames(v.r,town.transit.network.stops,street)
 const plural=n=>n===1?'1 peatus':n+' peatust'
 // carry() in rides.js asks this each frame; the toast says why the ride ended.
 export function alight(v){
+  if(v.r.special&&v.state!=='end')return '' // B2014: mission-tram.js says when
   const why=town.transit.live.includes(v)?leave(v):'end'
   if(!why)return ''
   const here=names(v)[at(v)]
@@ -142,12 +143,13 @@ onSetup(()=>{
   document.getElementById('tasks').append(hud);document.body.append(list,fade)
 })
 onKey(45,e=>{
+  if(G.passenger?.r.special)return // B2014: no other stop on a mission's own tram
   if(e.code==='KeyT'&&G.passenger){choose(G.passenger);return true}
   if(e.code==='KeyK'&&G.passenger){hurry(G.passenger);return true}
 })
 onPrompt(50,()=>{
   const v=G.passenger
-  if(!v)return
+  if(!v||v.r.special)return
   const all=names(v)
   if(at(v)>=0)return ask('E',all[at(v)]+' · Välju',()=>{v.off=true})
   if(v.next>=v.r.stops.length)return ask('E','Liini lõpp ees',()=>{})
@@ -156,7 +158,7 @@ onPrompt(50,()=>{
 // B1821: beside any section of a bus with a joint or a tram, not only the first; a train's cars are entered as before.
 const beside=v=>(v.k.rail?[v]:v.boxes.slice(0,v.k.sections)).some(b=>distance(b)<7.5)
 onPrompt(60,()=>{
-  const bus=!p.carry&&town.transit.live.find(v=>v.wait>1&&beside(v)&&Math.abs(v.y-p.y)<1.5)
+  const bus=!p.carry&&town.transit.live.find(v=>v.wait>1&&!v.r.special&&beside(v)&&Math.abs(v.y-p.y)<1.5)
   if(bus)return ask('E','Board '+bus.k.title+' '+bus.r.ref+' → '+bus.r.to+(bus.r.fare?' · €'+bus.r.fare:bus.r.free?' · tasuta':''),()=>board(bus))
 })
 // B1085: a reload (above all the update button after a deploy) keeps the passenger on the same
@@ -180,7 +182,7 @@ onFrame(225,()=>{p.bus=G.passenger&&!w.game?G.passenger.id:undefined;if(!G.passe
 // Line → terminus, the next stop and how many to the chosen one.
 onUi(462,()=>{
   const v=G.passenger
-  if(!v){if(!hud.hidden)hud.hidden=true;return}
+  if(!v||v.r.special){if(!hud.hidden)hud.hidden=true;return}
   const all=names(v),i=upcoming(v),[line,next,dest]=hud.querySelectorAll('b,span')
   const texts=[v.k.name+' '+v.r.ref+' → '+v.r.to,
     (at(v)>=0?'Peatus: ':'Järgmine: ')+(all[i]||v.r.to),
