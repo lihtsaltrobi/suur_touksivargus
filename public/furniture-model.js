@@ -6,6 +6,7 @@
 // of each piece's size stands in, and the next room asks again. Sizes and colours: furniture-rules.js.
 import * as T from './vendor/three.module.min.js'
 import {kit} from './prims-art.js'
+import {late as overdue,finish} from './build-steps.js'
 import {pieces,glossOf,packGloss,MATT,FAR,METAL,COAT} from './furniture-rules.js'
 
 export const FOLD=14000 // corners of a shape of a room's plain parts, at most, that go into its mesh
@@ -112,7 +113,9 @@ function linear(hex){
 }
 // The items as one shape, their places counted from ox, oy, oz: {name, colours: a piece, or geometry, colour: a plain part;
 // e: the numbers of its matrix, casts}. What casts a shadow comes first; cast: how many corners of the index that is.
-export function merge(items,ox,oy,oz){
+export const merge=(...a)=>finish(merging(...a))
+// B1982: in steps: a shop's few hundred goods took 11 ms of one picture on a computer and 43 on a console.
+function* merging(items,ox,oy,oz){
   const list=items.some(q=>q.casts===false)?[...items.filter(q=>q.casts!==false),...items.filter(q=>q.casts===false)]:items
   let corners=0,faces=0,cast=0
   for(const q of list){
@@ -122,7 +125,8 @@ export function merge(items,ox,oy,oz){
   }
   const pos=new Float32Array(corners*3),way=new Int8Array(corners*4),tint=new Uint16Array(corners*4).fill(65535),index=new (corners>65535?Uint32Array:Uint16Array)(faces)
   let at=0,next=0
-  for(const q of list){
+  // One item, in a function of its own: in the steps themselves its numbers would be objects.
+  const lay=q=>{
     const {m,geometry:g}=q,P=m?m.pos:g.attributes.position.array,N=m?m.way:g.attributes.normal.array,n=P.length/3,e=q.e,from=at
     // The normals turn with the cofactors of the matrix, which also does for a stretched piece.
     const a=e[0],b=e[1],c=e[2],d=e[4],f=e[5],h=e[6],i=e[8],j=e[9],k=e[10],tx=e[12]-ox,ty=e[13]-oy,tz=e[14]-oz
@@ -145,6 +149,7 @@ export function merge(items,ox,oy,oz){
     if(own&&!mirror)for(let s=0;s<count;s++)index[next++]=from+own[s]
     else for(let s=0;s<count;s++){const t=mirror?s-s%3+2-s%3:s;index[next++]=from+(own?own[t]:t)}
   }
+  for(const q of list){if(overdue())yield;lay(q)}
   const geometry=new T.BufferGeometry();geometry.setIndex(new T.BufferAttribute(index,1))
   geometry.setAttribute('position',new T.BufferAttribute(pos,3));geometry.setAttribute('normal',new T.BufferAttribute(way,4,true));geometry.setAttribute('color',new T.BufferAttribute(tint,4,true))
   // The sphere round its box, good enough to know what is out of sight.
@@ -159,9 +164,10 @@ export function merge(items,ox,oy,oz){
 const empty=new T.BufferGeometry();empty.setAttribute('position',new T.Float32BufferAttribute([],3));empty.boundingSphere=new T.Sphere(new T.Vector3(),0)
 // The pieces written down in the groups of g (list) and the plain parts that go along (more) as one mesh of g; inv: from
 // the world into g.
-kit.gather=function(g,inv,list,more){
+kit.gather=function*(g,inv,list,more){
   const items=[]
   for(const o of list){
+    if(overdue())yield
     const m=full.multiplyMatrices(inv,o.matrixWorld).elements
     for(const q of o.userData.kit)items.push({name:q.name,colours:q.colours,e:times(m,q.e)})
     delete o.userData.kit
@@ -170,17 +176,18 @@ kit.gather=function(g,inv,list,more){
   // Counted from their middle: far from the centre of the map a single number is too coarse for them.
   let x=0,y=0,z=0;for(const {e} of items){x+=e[12];y+=e[13];z+=e[14]}
   x/=items.length;y/=items.length;z/=items.length
-  const mesh=new T.Mesh(empty,paint),fill=()=>{
-    const {geometry,cast}=merge(items,x,y,z);mesh.geometry=geometry;mesh.userData.tileGeometry=true
+  const mesh=new T.Mesh(empty,paint),fill=({geometry,cast})=>{
+    mesh.geometry=geometry;mesh.userData.tileGeometry=true
     if(cast<geometry.index.count){mesh.onBeforeShadow=()=>geometry.setDrawRange(0,cast);mesh.onAfterShadow=()=>geometry.setDrawRange(0,Infinity)}
   }
   mesh.position.set(x,y,z);mesh.name='Sisustus';mesh.receiveShadow=true;mesh.castShadow=items.some(q=>q.casts!==false)
   g.add(mesh)
-  if(models||again>performance.now())fill()
+  if(models||again>performance.now())fill(yield* merging(items,x,y,z))
   else{
     // The walls and the floor stand at once, the furniture comes with the file.
-    const {geometry}=merge(items.filter(q=>q.geometry),x,y,z);if(more.length)mesh.geometry=geometry,mesh.userData.tileGeometry=true
-    late.add(()=>{if(more.length)geometry.dispose();fill()})
+    const {geometry}=yield* merging(items.filter(q=>q.geometry),x,y,z);if(more.length)mesh.geometry=geometry,mesh.userData.tileGeometry=true
+    const whole=()=>{if(more.length)geometry.dispose();fill(merge(items,x,y,z))}
+    if(models)whole();else late.add(whole) // it may have come meanwhile
   }
   return mesh
 }

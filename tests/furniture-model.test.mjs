@@ -119,3 +119,13 @@ test('no goods go through the uprights or the ends of a shelf',async()=>{
   g.traverse(o=>{for(const {name,e} of o.userData.kit||[])if(name==='books')for(const post of [-1.3,0,1.3]){n++;assert.ok(Math.abs(e[12]-post)>.11&&Math.abs(e[12])<1.2,e[12]+' at '+post)}})
   assert.ok(n>=3*4*8,n+'')
 })
+test('B1982: a shop\'s goods are merged a few at a time, into the same mesh',async()=>{
+  const {batching}=await import('../public/prims-art.js'),{begin,whole}=await import('../public/build-steps.js')
+  const shop=()=>{const g=new T.Group();for(let i=0;i<300;i++)place(g,i%3?'bottle':'carton',{x:i%20*.3,y:i%4*.5,z:i*.02,a:i,colours:i%5?null:{band:0xff0000}});box(g,0x224466,0,1,0,3,2,.1);return g}
+  const run=(g,before)=>{let n=0;for(const job=batching(g);;n++){before();if(job.next().done)return [n,g.children.find(o=>o.name==='Sisustus').geometry]}}
+  // whole(): never late; without begin() a step is late at once, so there is a pause at every one of them.
+  const [once,a]=run(shop(),whole),[many,b]=run(shop(),()=>{begin();const t=performance.now();while(performance.now()-t<1.05);})
+  assert.ok(once<8,once+' pauses');assert.ok(many>300,many+' pauses')
+  for(const k of ['position','normal','color'])assert.deepEqual(b.attributes[k].array,a.attributes[k].array)
+  assert.deepEqual(b.index.array,a.index.array);assert.equal(b.boundingSphere.radius,a.boundingSphere.radius)
+})

@@ -141,7 +141,7 @@ export function* batching(g,cell=0,ground=null,most){
   }
   if(late())yield
   if(models.length||clear.length)yield* street.gather(g,inv,models,[...models.length?along(street.fold):[],...clear],ground)
-  if(pieces.length)kit.gather(g,inv,pieces,along(kit.fold))
+  if(pieces.length)yield* kit.gather(g,inv,pieces,along(kit.fold))||[]
   const lists=[...bins].flatMap(([geo,cells])=>{
     const all=[...cells.values()]
     return together(all,geo.attributes.position.count,most).map(ks=>ks.flatMap(k=>all[k].list))
