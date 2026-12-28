@@ -19,7 +19,7 @@ const quips={
 export const mission={
   id:'viimanereisija',act:1,needs:['lumememm'],
   title:'Viimane reisija',line:'Vii 0471 viimase trammi peale. Rasmuse ema juhib.',
-  start:{...at(252,-190,.6),label:'Balti jaama park'},minutes:12,people:[1,6],pay:180,perk:'last',hour:23.2,
+  start:{...at(252,-190,.6),label:'Balti jaama park'},minutes:8,people:[1,6],pay:180,perk:'last',hour:23.2,
   with:['rasmus'],
   folk:{
     helve:{name:'Helve',voice:'w2',look:2,profile:{model:1,skin:0,hair:1,hairColor:5,gear:0,bag:3,jewel:1,coat:0x23406b,scarf:0,tall:3,mass:8,fit:[7,0,1,2,2,2]}},

@@ -21,7 +21,7 @@ const bikes=[row(17.5,1.6,out),row(18.5,1.6,out),row(19.5,1.6,out),row(20.5,1.6,
 export const mission={
   id:'kakskymmend',act:1,needs:['oovahetus'],
   title:'Kakskümmend tuhat',line:'Terve linn otsib tõuksi 0471. Peida see enne, kui naabrid jõuavad.',
-  start:{...yard(14,3.4,-2.4),label:'Rasmuse hoov Koplis'},gentle:true,minutes:10,people:[1,6],pay:120,hour:9,
+  start:{...yard(14,3.4,-2.4),label:'Rasmuse hoov Koplis'},gentle:true,minutes:5,people:[1,6],pay:120,hour:9,
   with:['rasmus'],
   folk:{
     raadio:{name:'Raadio',voice:'w'},

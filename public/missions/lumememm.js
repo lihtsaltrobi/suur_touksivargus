@@ -11,7 +11,7 @@ const block=[at(492,22),at(491,4),at(488.5,-13),at(470,-36),at(467,-60),at(465.2
 export const mission={
   id:'lumememm',act:1,needs:['poollinna'],
   title:'Lumememm',line:'Tee 0471 lumememmeks. Aastaaeg ei loe, lumi on kohal.',
-  start:{...at(484,38,1.9),label:'Nunne tänava park'},gentle:true,minutes:8,people:[1,6],pay:120,hour:11.5,
+  start:{...at(484,38,1.9),label:'Nunne tänava park'},gentle:true,minutes:6,people:[1,6],pay:120,hour:11.5,
   with:['rasmus'],
   folk:{maasik:{name:'Maasik',voice:'w',look:2,profile:{model:1,skin:0,hair:3,hairColor:0,gear:0,bag:1,jewel:0,coat:0x3b4654,tall:5,mass:7,fit:[1,2,1,2,2,2]}}},
   steps:[

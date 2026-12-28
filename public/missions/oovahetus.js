@@ -18,7 +18,7 @@ const block=[at(-16,-917.6),at(3.9,-912.4),at(30,-911.6),at(60,-910.6),at(85,-90
 export const mission={
   id:'oovahetus',act:1,
   title:'Öövahetus',line:'Vaheta tõuksidel akud numbri järgi. Rasmus ütleb, et see on lihtne.',
-  start:{...at(9,-914.5,.5),label:'Soo tänav'},minutes:12,people:[1,6],pay:120,hour:2.5,
+  start:{...at(9,-914.5,.5),label:'Soo tänav'},minutes:9,people:[1,6],pay:120,hour:2.5,
   with:['rasmus'],
   folk:{
     tauri:{name:'Tauri',voice:'m2',look:1,profile:{model:0,skin:0,hair:0,hairColor:4,gear:0,bag:3,tall:7,mass:10,coat:0x2c4a63,scarf:1,fit:[9,2,1,2,2,2]}},
