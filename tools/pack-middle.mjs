@@ -46,7 +46,9 @@ async function built(i,j){
 
 const [a0,b0]=fileOf(i0,j0),[a1,b1]=fileOf(i1,j1),br=(b,quality=11)=>brotliCompressSync(b,{params:{[constants.BROTLI_PARAM_QUALITY]:quality,[constants.BROTLI_PARAM_LGWIN]:22,[constants.BROTLI_PARAM_SIZE_HINT]:b.length}})
 // index.json: what the files were made from, and the name of each by what is in it. A file made anew has another name, and the old one goes.
-const index=join(out,'index.json'),had=existsSync(index)?JSON.parse(readFileSync(index)):null,list={inputs:inputs(),files:had?.files||{}}
+const index=join(out,'index.json'),had=existsSync(index)?JSON.parse(readFileSync(index)):null,made=await inputs(),list={inputs:made,files:had?.inputs===made?had.files:{}}
+// Those made from something else are of no use, and go.
+if(had&&had.inputs!==made)for(const [key,hash] of Object.entries(had.files))for(const end of ['.br','.gz'])rmSync(join(out,`${key}.${hash}.mid${end}`),{force:true})
 const sum=LEVELS.map(()=>({files:0,tiles:0,raw:0,br:0,triangles:0,trees:0})),start=performance.now()
 const jobs=arg('files','')?arg('files').split(';').map(f=>f.split(',').map(Number)):Array.from({length:(a1-a0+1)*(b1-b0+1)},(_,k)=>[a0+k%(a1-a0+1),b0+Math.floor(k/(a1-a0+1))])
 for(const [a,b] of jobs){

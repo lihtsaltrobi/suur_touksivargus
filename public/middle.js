@@ -175,7 +175,7 @@ const CROWNS=[[[.22,.62,1,.12],[.58,1,.6,.45],[1,0,0,1]],[[.2,0,0,.12],[.55,1,1,
 
 const files=new Map() // 'level/a_b' => {level, a, b, squares: null while it is on its way, stop}
 const squares=new Map() // 'level/a_b' => {meshes, x, z, there}
-const inks=[],own={},shapes=[],coming=[] // coming: [its file, square] still to be made
+const inks=[],own={},shapes=[],coming=[],letting=[] // coming: [its file, square] still to be made; letting: those just drawn for the first time, whose numbers can go
 let anew=true // whether what is drawn is to be looked through again
 let index=null,asked=false,up=0,on=false,last=0,looked=-1e9,rested=0,under=null,at={x:0,z:0,up:0},speed={x:0,y:0,z:0},rise=null,count=0
 const moving=velocity(),sent={files:0,bytes:0,raw:0,card:0}
@@ -196,12 +196,21 @@ async function load(level,a,b){
   }catch(e){if(files.get(key)===f){f.failed=performance.now();f.squares=[]}if(e.name!=='AbortError')console.warn('middle',key,e.message)}
   finally{count--}
 }
-// Numbers that are on the card are not kept here too: the browser has the file, should the graphics be lost.
-const light=a=>{if(renderer.isWebGLRenderer)a.onUpload(function(){this.array=new this.array.constructor(0)});return a}
+// Numbers that are on the card are not kept here too: the browser has the file, should the graphics be lost. All of a file's are views of the
+// one buffer it came in, so none of them may stay behind.
+function release(q){
+  for(const o of q.meshes){
+    const g=o.geometry
+    for(const a of Object.values(g.attributes))if(!crowns.has(a))a.array=new a.array.constructor(0)
+    if(!crowns.has(g.index))g.index.array=new g.index.array.constructor(0)
+  }
+  q.map.image.data=null;q.map.source.dataReady=false
+}
+const crowns=new Set()
 function shape(data,size,names,list){ // data: {square, part}, or nothing for the trees
   const g=list??new T.BufferGeometry()
-  for(const [to,array,n] of names){sent.card+=array.byteLength;const a=list?new T.InstancedBufferAttribute(array,n,true):new T.BufferAttribute(array,n,true);g.setAttribute(to,light(a))}
-  if(!list){const all=indexes(data.square,data.part);sent.card+=all.byteLength;g.setIndex(light(new T.BufferAttribute(all,1)))}
+  for(const [to,array,n] of names){sent.card+=array.byteLength;const a=list?new T.InstancedBufferAttribute(array,n,true):new T.BufferAttribute(array,n,true);g.setAttribute(to,a)}
+  if(!list){const all=indexes(data.square,data.part);sent.card+=all.byteLength;g.setIndex(new T.BufferAttribute(all,1))}
   // Its bounds come with the file: none of its corners are gone through here.
   const half=size.half/REACH,low=size.low/REACH,high=size.high/REACH
   g.boundingBox=new T.Box3(new T.Vector3(-half,low,-half),new T.Vector3(half,high,half));g.boundingSphere=g.boundingBox.getBoundingSphere(new T.Sphere())
@@ -220,12 +229,13 @@ function put(level,s){
   mesh(shape({square:s,part:'ground'},size,[['position',s.ground.position,4],['normal',s.ground.normal,4],['midTint',s.ground.tint,4]]),ink,'Keskmine maapind')
   if(s.houses.count)mesh(shape({square:s,part:'houses'},size,[['position',s.houses.position,4],['midTint',s.houses.tint,4],['midWall',s.houses.wall,4],['midHouse',s.houses.house,4]]),own['houses'+level]??=look('houses',level),'Keskmised majad')
   if(s.trees.count){
-    const g=new T.InstancedBufferGeometry(),{position,normal,index}=shapes[level]??=crown(CROWNS[level]);g.setAttribute('position',position);g.setAttribute('normal',normal);g.setIndex(index);g.instanceCount=s.trees.count
+    const g=new T.InstancedBufferGeometry(),{position,normal,index}=shapes[level]??=crown(CROWNS[level]);g.setAttribute('position',position);g.setAttribute('normal',normal);g.setIndex(index);for(const a of [position,normal,index])crowns.add(a);g.instanceCount=s.trees.count
     mesh(shape(null,size,[['midTree',s.trees.tree,4],['midCrown',s.trees.crown,4]],g),own['trees'+level]??=look('trees',level),'Keskmised puud')
   }
   const q={level,x:s.x,z:s.z,y:s.y,half,meshes,map,ink,there:false,drawn:0}
   // Each is drawn once, with no pixel of its own yet, and so is on the card.
-  for(const o of meshes){o.userData.anyway=true;o.onAfterRender=()=>{delete o.userData.anyway;o.onAfterRender=()=>{};q.there=meshes.every(m=>!m.userData.anyway);anew=true}}
+  for(const o of meshes){o.userData.anyway=true;o.onAfterRender=()=>{delete o.userData.anyway;o.onAfterRender=()=>{};q.there=meshes.every(m=>!m.userData.anyway);if(q.there)letting.push(q);anew=true}}
+  delete s.picture;delete s.ground;delete s.houses;delete s.trees
   return q
 }
 function drop(key){
@@ -292,6 +302,7 @@ if(middleOn)onFrame(507,()=>{
   while(coming.length){const [f,s]=coming.shift(),k=keyOf(f.level,s);if(files.get(nameOf(f.level,f.a,f.b))!==f)continue;squares.set(k,put(f.level,s));anew=true;break}
   if(fade(stands,goal,dt))shares.value.needsUpdate=anew=true
   if(anew)arrange()
+  while(letting.length)release(letting.pop())
   // With the middle level under one the full tiles can be left out where they would only be behind (city.js).
   full.wanted=!on||!under?.there||fullWanted(up,speed,full.wanted)
 })

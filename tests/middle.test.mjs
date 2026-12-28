@@ -163,7 +163,7 @@ test('B2154: the server sends a file as it lies there, packed as the client take
     try{await run(get)}finally{await new Promise(f=>server.close(f))}
   }
   try{
-    index(inputs())
+    index(await inputs())
     await serve(middle(dir),async get=>{
       assert.deepEqual(JSON.parse((await get('/middle/index.json')).body).files,{'0/1_-2':'0123456789'})
       const a=await get('/middle/'+name,'gzip, br');assert.equal(a.headers['content-encoding'],'br');assert.match(a.headers['cache-control'],/immutable/);assert.deepEqual(brotliDecompressSync(a.body),bytes)
@@ -178,12 +178,14 @@ test('B2154: the server sends a file as it lies there, packed as the client take
     rmSync(join(dir,'index.json'));await serve(middle(dir),async get=>assert.equal((await get('/middle/index.json')).status,404,'none there: today\'s way'))
   }finally{rmSync(dir,{recursive:true,force:true})}
 })
-test('B2154: the files go by what the houses and streets are made with',()=>{
-  const now=inputs();assert.match(now,/^[0-9a-f]{16}$/);assert.equal(inputs(),now)
+test('B2154: the files go by what the houses and streets are made with, and by the map',async()=>{
+  const now=await inputs();assert.match(now,/^[0-9a-f]{16}$/);assert.equal(await inputs(),now)
   const dir=mkdtempSync(join(tmpdir(),'middle-')),a=join(dir,'a.js'),b=join(dir,'b.js')
   try{
-    writeFileSync(a,"import {b} from './b.js'\n");writeFileSync(b,'export const b=1\n');const one=inputs([a])
-    writeFileSync(b,'export const b=1\r\n');assert.equal(inputs([a]),one,'the ends of the lines are no change')
-    writeFileSync(b,'export const b=2\n');assert.notEqual(inputs([a]),one)
+    writeFileSync(a,"import {b} from './b.js'\n");writeFileSync(b,'export const b=1\n');const one=await inputs([a])
+    writeFileSync(b,'export const b=1\r\n');assert.equal(await inputs([a]),one,'the ends of the lines are no change')
+    writeFileSync(b,'export const b=2\n');assert.notEqual(await inputs([a]),one)
+    writeFileSync(b,"const m=new URL('./map.json.gz',import.meta.url)\n");const none=await inputs([a]);writeFileSync(join(dir,'map.json.gz'),'a');const first=await inputs([a]);writeFileSync(join(dir,'map.json.gz'),'b')
+    assert.equal(new Set([none,first,await inputs([a])]).size,3,'the map it reads')
   }finally{rmSync(dir,{recursive:true,force:true})}
 })
