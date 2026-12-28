@@ -1,6 +1,7 @@
 // Takso: green taxis in traffic, and one the player can order to a map pin.
 // The route search and the fare are pure so node tests can check them.
 import {T,box,vehicle,flats,dispose,group,bake,twoSided,ink,white} from './art.js'
+import {heap} from './min-heap.js'
 import {takso,isBolt,taxiPaint,cabName,brand} from './bolt-rules.js'
 import {hailCar} from './hatch-art.js'
 import {dentTrim} from './dents.js'
@@ -20,21 +21,26 @@ export const nodeKey=(x,z)=>Math.round(x*4)*16777216+Math.round(z*4)
 export const graph=(ways,minWidth=4)=>finish(graphing(ways,minWidth))
 // The same in steps (build-steps.js), for one that is not needed at once.
 export function* graphing(ways,minWidth=4){
+  // B1982: a node's links hang in a chain from first by next, in the order they came: a list of its own for each was most of
+  // the graph's memory, and it is made anew each time the streets round the player change.
   const nodes=new Map(),segments=[]
-  const node=([x,z])=>{
-    const k=nodeKey(x,z);let n=nodes.get(k)
-    if(!n)nodes.set(k,n={x,z,links:[]})
+  const node=p=>{
+    const k=nodeKey(p[0],p[1]);let n=nodes.get(k)
+    if(!n)nodes.set(k,n={x:p[0],z:p[1],first:null,last:null})
     return n
   }
-  const joined=(a,b)=>{for(const l of a.links)if(l.to===b)return true;return false}
+  const joined=(a,b)=>{for(let l=a.first;l;l=l.next)if(l.to===b)return true;return false}
+  // A piece from a to b is the link from a to b as well; the one back is a thing of its own.
+  const hang=(n,l)=>{if(n.last)n.last.next=l;else n.first=l;n.last=l}
   for(const {line,width,oneway} of ways){
     if(!(width>=minWidth))continue
     if(late())yield
-    for(let i=1;i<line.length;i++){
-      const a=node(line[i-1]),b=node(line[i])
+    for(let i=1,a=line.length>1?node(line[0]):null,b;i<line.length;i++,a=b){
+      b=node(line[i])
       if(a===b||joined(a,b))continue
-      const len=Math.hypot(b.x-a.x,b.z-a.z)
-      a.links.push({to:b,len,one:!!oneway});b.links.push({to:a,len,one:!!oneway,wrong:!!oneway});segments.push({a,b,len,oneway:!!oneway})
+      const len=Math.hypot(b.x-a.x,b.z-a.z),one=!!oneway
+      const there={a,b,to:b,len,oneway:one,wrong:false,next:null}
+      hang(a,there);hang(b,{a,b,to:a,len,oneway:one,wrong:one,next:null});segments.push(there)
     }
   }
   return {nodes,segments}
@@ -78,29 +84,10 @@ export function* planning(ways,from,to){
   const ends=e.s.oneway?[]:[e]
   if(e.s.oneway){let i=0;for(const q of streetPoints(g.segments,to.x,to.z)){if(q.d<=e.d+12)ends.push(q);if(++i%1024===0&&late())yield}}
   const along=(q,f)=>Math.abs(q.f-f)*q.s.len*(q.s.oneway&&f<q.f?against:1)
-  const dist=new Map(),prev=new Map(),heap=[]
+  const dist=new Map(),prev=new Map(),open=heap()
   const push=(n,d,from)=>{
     if(d>=(dist.get(n)??Infinity))return
-    dist.set(n,d);prev.set(n,from);heap.push([d,n])
-    for(let i=heap.length-1;i>0;){
-      const up=(i-1)>>1
-      if(heap[up][0]<=heap[i][0])break
-      [heap[up],heap[i]]=[heap[i],heap[up]];i=up
-    }
-  }
-  const pop=()=>{
-    const top=heap[0],last=heap.pop()
-    if(heap.length){
-      heap[0]=last
-      for(let i=0;;){
-        const l=i*2+1,r=l+1;let m=i
-        if(l<heap.length&&heap[l][0]<heap[m][0])m=l
-        if(r<heap.length&&heap[r][0]<heap[m][0])m=r
-        if(m===i)break
-        [heap[m],heap[i]]=[heap[i],heap[m]];i=m
-      }
-    }
-    return top
+    dist.set(n,d);prev.set(n,from);open.push(d,n)
   }
   push(s.s.a,along(s,0),null);push(s.s.b,along(s,1),null)
   // The goal sits partway along its segment, reached from either end, or straight from the start.
@@ -113,12 +100,12 @@ export function* planning(ways,from,to){
     }
     if(q.s===s.s&&along(s,q.f)+more<best){best=along(s,q.f)+more;end=q}
   }
-  for(let i=1;heap.length;i++){
+  for(let i=1;open.size;i++){
     if(i%64===0&&late())yield
-    const [d,n]=pop()
+    const n=open.pop(),d=open.cost
     if(d>dist.get(n)||d>=best)continue
     if(goal.has(n)&&d+goal.get(n).cost<best){best=d+goal.get(n).cost;last=n;end=goal.get(n).q}
-    for(const {to,len,wrong} of n.links)push(to,d+len*(wrong?against:1),n)
+    for(let l=n.first;l;l=l.next)push(l.to,d+l.len*(l.wrong?against:1),n)
   }
   if(!end)return null
   const line=[[end.x,end.z]]
@@ -205,7 +192,7 @@ export function depot(g,x,z){
   while(open.size&&dist.size<600){
     const [n,d]=[...open].reduce((u,v)=>v[1]<u[1]?v:u)
     open.delete(n);dist.set(n,d)
-    if(d<350)for(const {to,len,one,wrong} of n.links)if((!one||wrong)&&!dist.has(to)&&d+len<(open.get(to)??Infinity))open.set(to,d+len)
+    if(d<350)for(let l=n.first;l;l=l.next)if((!l.oneway||l.wrong)&&!dist.has(l.to)&&d+l.len<(open.get(l.to)??Infinity))open.set(l.to,d+l.len)
   }
   let near=null,off=Infinity
   for(const [n,d] of dist)if(d<400&&Math.hypot(n.x-x,n.z-z)>50&&Math.abs(d-150)<off){near=n;off=Math.abs(d-150)}

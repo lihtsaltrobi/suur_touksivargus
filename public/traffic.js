@@ -2,6 +2,7 @@ import {kindAt,centres,exoticAt} from './car-mix-rules.js'
 import {rounding,passage} from './rounds.js'
 import {lanePath} from './lane-path.js'
 import {late,finish} from './build-steps.js'
+import {into} from './small-lists.js'
 import {taken,seen} from './cycle-ways-rules.js'
 import {parkSeen,narrowed,HALF} from './half-parking-rules.js'
 
@@ -38,6 +39,13 @@ export function bodywork(id,plain=false){
 }
 
 const key=p=>p[0]+','+p[1]
+// B1982: the keys of a line's points, made once: the tile's own network, the couriers' and a call-out's take the same streets.
+const keyed=new WeakMap()
+function keysOf(line){
+  let l=keyed.get(line)
+  if(l?.length!==line.length)keyed.set(line,l=line.map(key))
+  return l
+}
 const unit=(a,b)=>{
   const len=Math.hypot(b[0]-a[0],b[1]-a[1])
   return {len,dx:(b[0]-a[0])/len,dz:(b[1]-a[1])/len}
@@ -48,17 +56,16 @@ const unit=(a,b)=>{
 // is the way's first or last piece, and bans holds the turn restrictions by node (see obey()).
 // nodes: a network to go on with (couriers-rules.js builds its own piece by piece).
 export function network(ways,bans=[],nodes=new Map()){
-  const join=(k,edge)=>{const l=nodes.get(k);if(l)l.push(edge);else nodes.set(k,[edge])}
   for(const way of ways){
-    const {line,width,oneway,lanes}=way
-    let ka,kb=key(line[0])
+    const {line,width,oneway,lanes}=way,keys=keysOf(line)
+    let ka,kb=keys[0]
     for(let i=1;i<line.length;i++){
       const a=line[i-1],b=line[i],dx=b[0]-a[0],dz=b[1]-a[1],len=Math.sqrt(dx*dx+dz*dz)
-      ka=kb;kb=key(b)
+      ka=kb;kb=keys[i]
       if(len<.1)continue
       const edge={a,b,ka,kb,width,len,oneway:!!oneway,lanes:lanes||0,way,first:i===1,last:i===line.length-1}
       if(way.turns)edge.turns=way.turns
-      join(ka,edge);join(kb,edge)
+      into(nodes,ka,edge);into(nodes,kb,edge)
     }
   }
   if(bans.length)nodes.bans=restrictions(nodes,bans)

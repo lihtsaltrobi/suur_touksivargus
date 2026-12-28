@@ -43,7 +43,7 @@ export const fundAt=(i,n)=>{const k=Object.keys(pensions);return {id:k[(i+n)%k.l
 export function nearest(line,x,z){
   let best=Infinity,s=0,run=0
   for(let i=1;i<line.length;i++){
-    const [a,b]=line[i-1],dx=line[i][0]-a,dz=line[i][1]-b,len=Math.hypot(dx,dz)
+    const p=line[i-1],a=p[0],b=p[1],dx=line[i][0]-a,dz=line[i][1]-b,len=Math.hypot(dx,dz)
     const f=Math.max(0,Math.min(1,((x-a)*dx+(z-b)*dz)/(len*len||1))),d=Math.hypot(x-a-dx*f,z-b-dz*f)
     if(d<best){best=d;s=run+f*len}
     run+=len

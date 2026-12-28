@@ -78,10 +78,14 @@ function line(t,q){
 // Points on the ways near (x,z): on a verge beside each way, every 10 m along it.
 export function verges(ways,x,z,near,far,minWidth=0){
   const fits=[]
-  for(const w of ways){
+  for(let n=0;n<ways.length;n++){
+    const w=ways[n]
     if(!w.line||!(w.width>=minWidth))continue
+    const reach=far+(w.width||4)/2+1.3
     for(let i=1;i<w.line.length;i++){
-      const [ax,az]=w.line[i-1],[bx,bz]=w.line[i],len=Math.hypot(bx-ax,bz-az)
+      const p=w.line[i-1],q=w.line[i],ax=p[0],az=p[1],bx=q[0],bz=q[1]
+      if(Math.min(ax,bx)>x+reach||Math.max(ax,bx)<x-reach||Math.min(az,bz)>z+reach||Math.max(az,bz)<z-reach)continue // B1982
+      const len=Math.hypot(bx-ax,bz-az)
       if(len<1)continue
       const nx=-(bz-az)/len,nz=(bx-ax)/len,off=(w.width||4)/2+1.2
       for(let s=3;s<len;s+=10){

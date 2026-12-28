@@ -17,8 +17,9 @@ test('fares start at €3 and add €1 per full 100 m',()=>{
 
 test('the street graph joins shared vertices and skips footpaths',()=>{
   const g=graph(ways)
-  assert.equal(g.nodes.get(nodeKey(0,0)).links.length,2)
-  assert.equal(g.nodes.get(nodeKey(100,0)).links.length,3)
+  const links=n=>{const out=[];for(let l=n.first;l;l=l.next)out.push(l);return out}
+  assert.equal(links(g.nodes.get(nodeKey(0,0))).length,2)
+  assert.equal(links(g.nodes.get(nodeKey(100,0))).length,3)
   // The same way sent by two tiles adds no second edge, and near-equal vertices snap together.
   const twice=graph([...ways,{line:[[0,0],[100.04,0]],width:7}])
   assert.equal(twice.segments.length,g.segments.length)

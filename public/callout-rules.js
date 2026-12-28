@@ -3,7 +3,8 @@
 // of that home, at a place no player near can see: behind houses, past the haze, or behind everybody's back. From there it
 // drives along the streets (the couriers' network, couriers-rules.js); after the job it drives off towards its home and is
 // taken away where nobody sees it. Pure rules for callout.js, police-play.js, dev/callout-check.mjs and the tests.
-import {nearest,heap,legOf} from './couriers-rules.js'
+import {nearest,legOf} from './couriers-rules.js'
+import {heap} from './min-heap.js'
 import {laneOffset} from './traffic.js'
 import {lanePath,thin} from './lane-path.js'
 import {headingOf} from './facing.js'
@@ -77,7 +78,7 @@ export function field(g,t,most){
   put(t.e.ka,cost(t.e,t.e.len*t.f,true),{e:t.e,fromA:true,end:true})
   put(t.e.kb,cost(t.e,t.e.len*(1-t.f),false),{e:t.e,fromA:false,end:true})
   while(open.size){
-    const [c,k]=open.pop()
+    const k=open.pop(),c=open.cost
     if(c>dist.get(k))continue
     for(const e of g.nodes.get(k)||[]){
       if(e===t.e||e.way.width<4)continue

@@ -4,6 +4,8 @@
 // the cars at the kerb and those half on the pavement), the line itself (lanePath, as cars round their corners) and
 // where on it a courier is after so many metres.
 import {finish} from './build-steps.js'
+import {into} from './small-lists.js'
+import {heap} from './min-heap.js'
 import {network,laneOffset} from './traffic.js'
 import {lanePath} from './lane-path.js'
 import {seen,fits,laneAt} from './cycle-ways-rules.js'
@@ -35,13 +37,14 @@ const CELL=40
 export function* graphSteps(ways){
   const streets=ways.filter(rideable),nodes=new Map(),edges=[],seenEdge=new Set(),grid=new Map()
   for(let i=0;i<streets.length;i+=20){network(streets.slice(i,i+20),[],nodes);yield}
-  for(const list of nodes.values())for(const e of list){
+  for(const list of nodes.values())for(let n=0;n<list.length;n++){
+    const e=list[n]
     if(seenEdge.has(e))continue
     if(edges.length%100===99)yield
     seenEdge.add(e);edges.push(e)
     const x0=Math.floor(Math.min(e.a[0],e.b[0])/CELL),x1=Math.floor(Math.max(e.a[0],e.b[0])/CELL)
     const z0=Math.floor(Math.min(e.a[1],e.b[1])/CELL),z1=Math.floor(Math.max(e.a[1],e.b[1])/CELL)
-    for(let i=x0;i<=x1;i++)for(let j=z0;j<=z1;j++){const k=i+','+j;if(!grid.has(k))grid.set(k,[]);grid.get(k).push(e)}
+    for(let i=x0;i<=x1;i++)for(let j=z0;j<=z1;j++){into(grid,i*65536+j,e)}
   }
   return {nodes,edges,grid}
 }
@@ -53,7 +56,7 @@ export function graphOf(ways){
 export function nearest(g,x,z,most=40){
   let best=null
   const r=Math.ceil(most/CELL),ci=Math.floor(x/CELL),cj=Math.floor(z/CELL),done=new Set()
-  for(let i=ci-r;i<=ci+r;i++)for(let j=cj-r;j<=cj+r;j++)for(const e of g.grid.get(i+','+j)||[]){
+  for(let i=ci-r;i<=ci+r;i++)for(let j=cj-r;j<=cj+r;j++)for(const e of g.grid.get(i*65536+j)||[]){
     if(done.has(e))continue
     done.add(e)
     const dx=e.b[0]-e.a[0],dz=e.b[1]-e.a[1],l2=dx*dx+dz*dz
@@ -65,12 +68,6 @@ export function nearest(g,x,z,most=40){
 // A courier may ride against a one-way street (many allow bicycles both ways), but it rather goes round.
 export const AGAINST=2.5
 const costOf=(e,fromA)=>e.len*(e.oneway&&!fromA?AGAINST:1)
-// A small binary heap of [cost, key].
-export function heap(){
-  const a=[]
-  return {get size(){return a.length},push(c,k){a.push([c,k]);let i=a.length-1;while(i){const p=(i-1)>>1;if(a[p][0]<=a[i][0])break;[a[p],a[i]]=[a[i],a[p]];i=p}},
-    pop(){const top=a[0],last=a.pop();if(a.length){a[0]=last;let i=0;for(;;){const l=2*i+1,r=l+1;let m=i;if(l<a.length&&a[l][0]<a[m][0])m=l;if(r<a.length&&a[r][0]<a[m][0])m=r;if(m===i)break;[a[m],a[i]]=[a[i],a[m]];i=m}}return top}}
-}
 // One leg of a trip from `from` to `to` along edge e, as traffic.js legs are, with which way it runs the street.
 export function legOf(e,from,to,fromA){
   const end=fromA?e.a:e.b
@@ -97,11 +94,13 @@ export function* routing(g,s,t,most=1200){
   let best=Infinity,end=null,n=0
   while(open.size){
     if(++n%CORNERS===0)yield
-    const [c,k]=open.pop()
+    const k=open.pop(),c=open.cost
     if(c>(dist.get(k)??Infinity)||c>=best||c>most)continue
     const g2=goal.get(k)
     if(g2&&c+g2.c<best){best=c+g2.c;end=k}
-    for(const e of g.nodes.get(k)||[]){
+    const about=g.nodes.get(k)
+    for(let i=0,m=about?about.length:0;i<m;i++){
+      const e=about[i]
       if(e===s.e||e===t.e)continue
       const fromA=e.ka===k,next=fromA?e.kb:e.ka
       if(next===k)continue

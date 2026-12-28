@@ -158,7 +158,7 @@ export function* joining(g){
     const id=size.push(0)-1,todo=[n];part.set(n,id)
     while(todo.length){
       if(late())yield
-      for(const {to} of todo.pop().links)if(!part.has(to)){part.set(to,id);todo.push(to)}
+      for(let l=todo.pop().first;l;l=l.next)if(!part.has(l.to)){part.set(l.to,id);todo.push(l.to)}
     }
   }
   yield
