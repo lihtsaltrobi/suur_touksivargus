@@ -187,6 +187,10 @@ export const rows=[
    sound:{wave:'triangle',twin:1.005,idle:34,top:128,gears:6,cutoff:420,quiet:.022,loud:.1},voice:['i6',{cylinders:12,amps:[1,.98,.99,1,.98,1,.99,1,.98,1,.99,.98],pulse:.8,idleRpm:560,redline:5200,body:[60,170],bodyDb:3,cutoff:620,intake:[900,.04],mech:.01,lope:.05}],
    roll:1.1,soft:1.3,worth:3,share:.04,
    paints:[0x14161a,0x1b2a4a,0x5a1626,0x1c3329]},
+  {type:'Passaat',make:'Rahvavagun Passaat',body:'estate',price:5200,line:'Tuul on alati tagant.',
+   drive:{speed:58.3,mass:1526,power:103,pull:.99,drive:'front',grip:1.03},
+   hull:{size:[1.88,4.83],high:1.516},wheels:[.775,-1.356,1.356,.64],
+   voice:['diesel'],lives:['suburb','flats','small','country'],many:5,paints:[0x16181c,0xc3c9cf,0x4a4f57,0xf1f1ec,0x1f2f52]},
 ]
 
 const to=(v,n=2)=>+v.toFixed(n),clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
