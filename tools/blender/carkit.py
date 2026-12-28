@@ -270,7 +270,8 @@ def around(surf, axis, cols):
             p.append((q.x, q.y, z))
         res.append((p[0], p[1], d))
     return res
-def flat(way, cols): return [((x, way * 3.7, lo), (x, way * 3.7, hi), (0, -way, 0)) for x, lo, hi in cols]
+AHEAD = 3.7                                                 # where the strips of flat() start; nearer for a very short car, which band() would not reach
+def flat(way, cols): return [((x, way * AHEAD, lo), (x, way * AHEAD, hi), (0, -way, 0)) for x, lo, hi in cols]
 def mirrored(cols): return [(-x, lo, hi) for x, lo, hi in reversed(cols) if x > 0] + list(cols)
 def shrink(cols, e, a=1.5): return [(d + (a if i == 0 else -a if i == len(cols) - 1 else 0), lo + e, hi - e) for i, (d, lo, hi) in enumerate(cols)]
 

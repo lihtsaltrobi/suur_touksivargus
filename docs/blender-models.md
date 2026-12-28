@@ -6,17 +6,22 @@ Shapes, proportions and lines may be a real car's, the grille's shape too. A mak
 
 A car one shall know at a glance (B1904: `pemm.py`, `laada.py`, `tosla.py`) is made after a sheet of its side, front and rear views: turn the picked points into the car's metres, scale the whole outline evenly by one number so that the wheelbase fits `motion.js`, and lay a straight-on render over each view until outline, window corners, wheels and lamps meet. Then exaggerate a little what one knows it by.
 
+The other cars, those one meets by the dozen, come from `template.py` (B2127): a whole car from the numbers of its row. "A new kind of car" below is the way from a name to a car in the street.
+
 ## From the script to the game
 
 | Step | Where | Example |
 | --- | --- | --- |
 | The shared tools (B1818) | `tools/blender/carkit.py` | its header lists the numbers a car has |
-| The numbers and the car's own details | `tools/blender/<car>.py` | `car.py` (one plain car, the one to copy), `hatch.py`, `saloon.py` (`--body Saloon` or `Wagon`, a file each; ribs of a grille as plain flat pieces), `estate.py` (`--body Estate` or `SUV`, a file each, as their wheels differ; `kit.tower`: a lamp up a rear pillar), `coupe.py` and `crossover.py` (one family: round lamps standing in the wings, `kit.eye`, one red band behind, a dark edge laid along the side glass, `kit.window_edge`), `patrol.py` (one body with packs it may wear), `pemm.py` (`kit.wrap`: a lamp placed by where it is seen from the front and the side, `kit.rim`: a frame that stands out), `laada.py` (a bumper carried round the corners), `aiksamm.py` (a very short one), `aukude.py` (a long estate), `toidujota.py` (square arches, a dark corner of the roof), `tosla.py` (glass from the bonnet to the boot, a black roof, closed wheels), `hiiluks.py` (a bed cut out of the closed body), `orkaan.py` (a side window of its own drawing laid on the paint), `fantoom.py` (a part `second` in a second colour, `seconds` in `public/sport-model.js`) |
-| The loader: file → body names; the colour and kind of each part | `public/sport-model.js` `files`, `looks` | `'car.glb':['Car']`, `'hatch.glb':['Hatch','Touring']`; `lateFiles` for one the start shall not wait for |
+| The car's row (B2127) | `public/car-types.js`: name, price, size, wheels, lamps, doors, seats, the top to stand on, how it drives and sounds; every table below takes the car from there | `Pemm` |
+| A car from its row alone (B2127) | `tools/blender/template.py`: bends the nearest measured car to the row and lays lamps, grille and doors on it, by a short `STYLE` | the one to copy for an ordinary car |
+| The numbers and the car's own details | `tools/blender/<car>.py` | `car.py` (one plain car, the one to copy for a car with tables of its own), `hatch.py`, `saloon.py` (`--body Saloon` or `Wagon`, a file each; ribs of a grille as plain flat pieces), `estate.py` (`--body Estate` or `SUV`, a file each, as their wheels differ; `kit.tower`: a lamp up a rear pillar), `coupe.py` and `crossover.py` (one family: round lamps standing in the wings, `kit.eye`, one red band behind, a dark edge laid along the side glass, `kit.window_edge`), `patrol.py` (one body with packs it may wear), `pemm.py` (`kit.wrap`: a lamp placed by where it is seen from the front and the side, `kit.rim`: a frame that stands out), `laada.py` (a bumper carried round the corners), `aiksamm.py` (a very short one), `aukude.py` (a long estate), `toidujota.py` (square arches, a dark corner of the roof), `tosla.py` (glass from the bonnet to the boot, a black roof, closed wheels), `hiiluks.py` (a bed cut out of the closed body), `orkaan.py` (a side window of its own drawing laid on the paint), `fantoom.py` (a part `second` in a second colour, `seconds` in `public/sport-model.js`) |
+| The loader: file → body names; the colour and kind of each part | `public/sport-model.js` `files`, `looks` | a car's file is in its row (`file`; `early` only for one the start waits for); the vans, lorries and others are listed there: `'hatch.glb':['Hatch','Touring']` |
 | The driven car | `public/vehicles-art.js` `blenderBody` (parts, four wheels, wipers) | `Car` in `model`, `Sport` in `bodies` |
 | Far traffic | `public/car-lite.js` takes `lod1_*` by itself when `blender[type]` is there | |
 | Parked cars | `public/parked-cars.js`: `wholeShape` (the driven body), `lod1_*` near, `lod2_*` far | `Car`, `Sport` |
-| Wheels, lamps, doors, the top to stand on | `tyres.js` `wheelSpots`, `lamp-rules.js` `spots`, `acts.js` `doors`, `car-bodies.js` `shapes` | `Car`, `Sport`, `Hatch` |
+| Wheels, lamps, doors, the top to stand on | a car: its row (`wheels`, `lamps`, `door`, `top`); the others: `tyres.js` `wheelSpots`, `lamp-rules.js` `spots`, `acts.js` `doors`, `car-bodies.js` `shapes` | `Car`, `Hatch` |
+| Does it fit? (B2127) | `node tools/check-cars.mjs Pemm` names every fault with the number that would be right; `--measure` prints the model's numbers for the row, `--pictures .debug/r` renders the file from four sides | all cars without a name |
 
 ```sh
 BLENDER="C:/Program Files/Blender Foundation/Blender 4.3/blender.exe"
@@ -67,12 +72,25 @@ One mesh and one draw a car, no texture and no material of its own: a new materi
 
 ## A new kind of car
 
-* **Every table that knows the cars by name** wants it: `tests/car-types.test.mjs` takes the kinds of `car-mix-rules.js` and names the table in which one is missing. The server takes a kind once it is in `motion.js`.
+1. **The row** in `public/car-types.js` (B2127). `type`, `make`, `body` (`saloon`, `estate`, `hatch`, `suv`, `coupe`, `pickup`), `hull` (`size:[width,length]`, `high`), `wheels` (half the track, front axle, rear axle, tyre across) and `drive` (`mass`, `power`, `drive`) must be there; `complete()` works out the rest from them as the cars there are have it. `price` and `line` put it in the shop. No other table has to be touched, the server and the tests read the same rows.
+2. **The model.** Copy `tools/blender/template.py`; in the copy keep the type, a `STYLE` and what the car has of its own:
+
+```python
+import sys, os
+sys.dont_write_bytecode = True
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from template import run
+if __name__ == '__main__': run('Pemm', dict(grille=dict(kind='twin', half=.34, ribs=6), tail=dict(shape='corner', inner=.40), pipes=2))
+```
+
+   A third argument `extra(s, surf, g, n, c, S)` draws what only this car has, with the tools of `carkit.py`. `template.py --type Laada` draws any row that is there, without a script. Its message "nothing under a black band" names a piece the exact cut lost: move that piece a centimetre.
+3. **The check**: `node tools/check-cars.mjs <Type> --measure --pictures .debug/r`. Put the lamps, the size and the arches it prints into the row and run it again until it finds nothing; then `tests/check-cars.test.mjs`, `tests/car-types.test.mjs`, `tests/car-model.test.mjs`.
+
 * **Where it is met**: `public/car-mix-rules.js`. Each kind in sight costs draws of its own (near, far, parked, shadows), so a new one replaces another in its area: the test allows six at once, and no more different ones in a street of 10-40 cars than before B1884.
-* **The first load**: put it in `lateFiles` of `sport-model.js`. `blender[type]` is null until the file is there; whoever makes a shared mesh of it once (`far-cars.js`, `parked-cars.js`) asks `whenIn(type, fn)`.
-* **Paints**: `paintLimit` in `vehicles-art.js` holds every pair of a kind and a paint; raise it by the new paints, or late comers turn the default blue.
-* **An electric motor**: give the car `motor` in `motion.js` (the speed in m/s up to which it pulls evenly) and `gears:1`; without it one long gear is slow from rest.
-* **A weak engine**: work out `controls()` on a slope of 12 % and off the road (`offRoad`), or the car stands still there. A short car needs its own `flat()` (`aiksamm.py`): that of `carkit.py` starts too far ahead.
+* **The first load**: a row without `early` is loaded late. `blender[type]` is null until the file is there; whoever makes a shared mesh of it once (`far-cars.js`, `parked-cars.js`) asks `whenIn(type, fn)`.
+* **Paints**: `paints` in the row; `paintLimit` in `vehicles-art.js` counts the pairs of a kind and a paint by itself.
+* **An electric motor**: give the car `motor` in the row's `drive` (the speed in m/s up to which it pulls evenly) and `gears:1`; without it one long gear is slow from rest.
+* **A weak engine**: work out `controls()` on a slope of 12 % and off the road (`offRoad`), or the car stands still there. For a short car set `kit.AHEAD` lower (`template.py` does; `aiksamm.py` has a `flat()` of its own): the strips of `flat()` start too far ahead for it.
 
 ## Things other than cars
 
@@ -144,7 +162,7 @@ How an arm meets the trunk (B1962, `public/shoulders.js`): the arm's joint stand
 
 1. The old and the new side by side in all six views, and beside the other cars of its class: is it recognised by its outline alone? No maker's name or badge.
 2. `--lod 1` and `--lod 2`: the same outline, lamps and glass; a flat `floor` underneath, so the shadow has no hole.
-3. `sport-model.js`, `tyres.js`, `lamp-rules.js`, `acts.js`, `car-bodies.js`; anything put on top of this body elsewhere (`taxi.js` roof light, stickers, `seats.js`).
+3. A car: its row and `tools/check-cars.mjs`. Another vehicle: `sport-model.js`, `tyres.js`, `lamp-rules.js`, `acts.js`, `car-bodies.js`. Anything put on top of this body elsewhere (`taxi.js` roof light, stickers, `seats.js`).
 4. In the game: by day, at night with the lamps on, braking, a door open, broken glass, a wreck, a flat tyre, someone on the roof, someone inside; then drive past at 14 m/s and watch the shapes change.
 5. Tests: the parts are there, the size, the wheels against `wheelSpots`, the lamps against `spots`, the heights against `car-bodies.js`, the triangles and the file size, and the game without the file.
 6. The README's list of features.
