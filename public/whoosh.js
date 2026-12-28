@@ -42,13 +42,14 @@ onFrame(476,dt=>{
   const moved=Math.hypot(p.x-last.x,p.y-last.y,p.z-last.z);last.x=p.x;last.y=p.y;last.z=p.z
   // A new place is no speed.
   if(dt>0&&moved<Math.max(1.5,dt*75))speed+=(moved/dt-speed)*(1-Math.exp(-dt*6))
+  // B1982: what is heard is worked out when it is sent, some twelve times a second, not in every picture.
+  const a=audio()
+  if(!a||a.ctx.currentTime<next)return
   const outside=!w.game&&p.room==='city'
   const ski=skiing(p.ride)&&!slope.lifting,snow=ski&&slope.state.surface // B1887
   const levels=hear({ride:vehicles[p.ride]||ski?p.ride:'',speed:outside||p.ride?speed:0,kind:snow?'snow':ground.kind,skid:ski?slope.state.skid:0,rain:today.rain,snow:today.snow,
     blow:(G.wind||0)*blow(p.x,p.z),outside,ground:ski?!slope.state.air:G.grounded!==false,wreck:p.wear>=3,cabin:heardFrom().amount})
   Object.assign(heard,levels)
-  const a=audio()
-  if(!a||a.ctx.currentTime<next)return
   next=a.ctx.currentTime+.08;made||=build(a.ctx,a.master);made.set(levels,a.ctx.currentTime)
 })
 testApi({whoosh:{heard,build,get speed(){return speed},get voices(){return made&&Object.keys(made.voices).length}}})

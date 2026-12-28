@@ -6,6 +6,7 @@
 import {headingTo} from './facing.js'
 import {T,box,cyl,spire,group,sign,figureSteps,dispose,ink} from './art.js'
 import {begin,finish} from './build-steps.js'
+import {apart} from './turn-rules.js'
 import {folk,isDown} from './folk.js'
 import {stand} from './bystanders.js' // B1528
 import {busAt,fundAt,crawl,squares,spots,streetSteps,along,slogans,calls,canvasser,step,talked,fresh,revive,tally,counter,keep,dayOf,goal,prize} from './canvass-rules.js'
@@ -197,7 +198,8 @@ onFrame(320,dt=>{
     if(legs)legs.forEach((l,i)=>{l.rotation.x=Math.sin(c.phase+i*Math.PI)*.55})
     if(c.bubble&&now>c.quiet){dispose(c.bubble);c.bubble=null}
   }
-})
+},{turn:()=>apart(crew,p.x,p.z)&&(!bus?.visible||distance(bus.position)>FARBUS)}) // B1982: near the player they and the bus move in every picture
+const FARBUS=60
 // The side task counter on the objective line while a streak is going.
 onFrame(305,()=>{
   if(w.game||G.objective)return

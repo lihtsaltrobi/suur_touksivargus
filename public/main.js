@@ -236,7 +236,7 @@ const ears=heard=>{
 onFrame(250,dt=>{const q=seats.heard();sound.update(dt,q,G.grounded,ears(q))})
 onFrame(260,dt=>{skids.update(p,!w.game&&enclosed(p.ride),dt)})
 // The HUD's objective line. In the city the prompt hooks run here first.
-// B1837: on the slower tiers they are asked some twelve times a second, a little oftener than the HUD shows the answer
+// B1837: they are asked some twelve times a second, a little oftener than the HUD shows the answer
 // (lod-rules.js promptEvery), and at once after a key (game.js runKey) or getting in or out of something.
 let shown=null,promptAs=null
 function prompts(){
@@ -244,7 +244,7 @@ function prompts(){
   // B1982: not in the frame that draws the small map, but in the next: the two together made it 1.5 ms longer. A key or getting in
   // or out of something still asks at once.
   if(as===promptAs&&(now<G.promptAt||G.promptAt&&mapDue()&&now<G.promptAt+40)){G.action??=shown;return}
-  promptAs=as;G.promptAt=now+promptEvery(G.quality,G.halved,p.ride?p.speed:0);runPrompt();shown=G.action
+  promptAs=as;G.promptAt=now+promptEvery(p.ride?p.speed:0);runPrompt();shown=G.action
 }
 onFrame(300,dt=>{
   if(w.game)G.objective=w.game.tick?.(dt)||'X · Return to Tallinn'

@@ -2,6 +2,7 @@
 // Each runs a loop at its own radius with a bag or two, muttering about presents in turn. Local to each browser.
 import {T,box,sign,figureSteps,dispose} from './art.js'
 import {begin} from './build-steps.js'
+import {apart} from './turn-rules.js'
 import {season,near,perPlace,most,lineOf,loop,downFor} from './xmas-panic-rules.js'
 import {locals} from './local-npcs.js'
 import {shops} from './shop-rules.js'
@@ -23,7 +24,7 @@ function* build(g,place,k,seed){
   yield
   // Shopping bags in both hands.
   const bags=[-.3,.3].map(x=>box(g,[0xc8102e,0x1f6f3a,0xf2c14e][(seed+(x>0))%3],x,.75,.05,.22,.28,.1))
-  const c={g,body,bags,place,k,seed,bubble:null}
+  const c={g,at:g.position,body,bags,place,k,seed,bubble:null}
   // B1577: shots, blows and cars hit them like the passers-by (local-npcs.js): down they go and the bags fly.
   c.local={actor:g,name:'Jõulupaanik',hit:(kind,from)=>fall(c,kind,from)}
   locals.add(c.local);outside.add(g)
@@ -74,5 +75,5 @@ onFrame(327,()=>{
     if(c.local.down)return
     c.bubble=sign(c.g,line,0,2.3,0,Math.min(4.4,.15*line.length+.6),.32,'#ffffff','#172537',true)
   }
-})
+},{turn:()=>apart(crowd,p.x,p.z)}) // B1982: near the player they walk in every picture
 testApi({xmasPanic:{get crowd(){return crowd.map(c=>({x:c.g.position.x,z:c.g.position.z,a:c.g.rotation.y,down:!!c.local.down}))},season}})
