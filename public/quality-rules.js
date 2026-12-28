@@ -42,7 +42,10 @@ export const slow=23,quick=17.6,frames=40
 // pixels, the costly effects off: every feature that asks the tier, quality.js level(), follows it).
 export const presets={auto:null,high:0,medium:2,low:4}
 export const presetNames={auto:'Automaatne',low:'Madal',medium:'Keskmine',high:'Kõrge'}
-export const readPreset=text=>Object.hasOwn(presets,text)?text:'auto'
+// B1982: the table's own name for it, not the text that was read: a text out of localStorage is another copy of the name, by which V8's
+// optimised code never finds its place in the table. It gave up there each time and was made anew, contact.js update() 340 times.
+const names=Object.keys(presets)
+export const readPreset=text=>names[names.indexOf(text)]??'auto'
 // The tier the features use, and the one the pixels are drawn at (as low as this screen allows).
 export const tierOf=(choice,auto)=>presets[choice]??auto
 export const pixelTier=(choice,auto,device,floor=least)=>presets[choice]==null?auto:Math.min(presets[choice],last(device,floor))

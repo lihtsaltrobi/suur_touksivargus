@@ -52,6 +52,8 @@ test('B1669: the graphics setting fixes the tier the features use; Automaatne ke
   const {presets,presetNames,readPreset,tierOf,pixelTier,last}=await import('../public/quality-rules.js')
   assert.deepEqual(Object.values(presetNames),['Automaatne','Madal','Keskmine','Kõrge'])
   assert.equal(readPreset('low'),'low');assert.equal(readPreset('ultra'),'auto');assert.equal(readPreset(null),'auto')
+  for(const k of Object.keys(presets))assert.equal(readPreset(k),k)
+  for(const k of ['toString','__proto__','',undefined,0])assert.equal(readPreset(k),'auto') // B1982: looked up among the table's own names
   assert.equal(tierOf('auto',3),3);assert.equal(tierOf('high',3),0);assert.equal(tierOf('low',0),4);assert.equal(tierOf('medium',0),2)
   assert.equal(pixelTier('low',0,1),last(1),'as few pixels as this screen allows');assert.equal(pixelTier('auto',2,1),2)
   assert.equal(presets.high,0)
