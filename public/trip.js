@@ -154,8 +154,15 @@ export function trips({w,town,plugins,toast,center}){
     const all=ways(foot),r=yield* waying(foot?{streets:all.foot,roads:all.roads,net,loaded,foot}:{streets:all.graph,net,loaded},at,to)
     if(r?.wait)load()
     partial=!r?.points;ferry=!partial&&r.ferry;track=partial?null:follow(r.points)
+    return foot?undefined:{at,to,way:r}
   }
-  function* first(){yield* routing();if(goal)w.taxi?.set(goal.x,goal.z,center())}
+  // B1982: the taxi's way is the car's own, or looked for in steps like it: all at once it took 18 ms of one picture.
+  function* first(){
+    let had=yield* routing()
+    if(!goal||!w.taxi)return
+    if(!had){const c=center(),at={x:c.x,z:c.z},to=goal;had={at,to,way:yield* waying({streets:(made||ways()).graph,net,loaded},at,to)}}
+    if(goal===had.to)w.taxi.set(goal.x,goal.z,had.at,had.way)
+  }
   // B2024: the points of the way in turn (waypoints-rules.js). goal is the first of them, so whatever reads the destination
   // (the taxi, the codriver, the phone's jobs, the line on the screen) goes on as with one. own: those the player put
   // there; only they are kept over a reload, for what a job or a game had set it sets again itself.

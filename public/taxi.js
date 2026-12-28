@@ -350,10 +350,11 @@ export function taxis({p,stats,town,floor,root,toast,ready}){
     // For the browser check: speed, held seconds, passing, driving through, what is ahead.
     get state(){return {v,aside,held,passing:!!passing,ghost:done<ghostTo,by:by&&{x:by.x,z:by.z,ride:!!by.ride},done,length:path?.length}},
     spot:d=>path&&at(d),
-    set(x,z,from=p){
+    // known: the way from there, where it has been looked for already (trip.js).
+    set(x,z,from=p,known=undefined){
       if(phase)return
       pin={x,z}
-      const r=ride(way(from,pin),pin);why=r.why;quote=r.quote||0
+      const r=ride(known===undefined?way(from,pin):known,pin);why=r.why;quote=r.quote||0
     },
     unset(){if(!phase){pin=null;quote=0;why=''}},
     // friend: a friend's ride (B1503), free and in his car.

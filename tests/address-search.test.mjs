@@ -96,3 +96,11 @@ test('K on a long ride gets out at the pin for the full fare',()=>{
     assert.equal(cab.skip(),null)
   }finally{delete globalThis.document}
 })
+test('B1982: a way the map has found already is the taxi\'s too, and none is looked for again',()=>{
+  const town={tiles:new Map()},root={add(){},remove(){}},p={x:0,z:2,a:0,ride:''};let asked=0
+  const cab=taxis({p,stats:{money:9},town,floor:()=>0,root,toast(){},ready:()=>''}),found={points:[[0,0],[1000,0]],metres:1000,ferry:false}
+  cab.router={way(){asked++;return found},loaded:()=>true,show(){}}
+  cab.set(1000,30);assert.equal(asked,1);const {quote,why}=cab
+  cab.unset();cab.set(1000,30,{x:0,z:2},found);assert.equal(asked,1);assert.deepEqual([cab.quote,cab.why],[quote,why])
+  cab.set(1000,30,{x:0,z:2},null);assert.equal(asked,1);assert.ok(cab.why,'no way: it says so')
+})
