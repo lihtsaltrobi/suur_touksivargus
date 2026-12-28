@@ -430,6 +430,7 @@ const freezer={on:false,ms:0,nextUi:0,run:null}
 const frozenNow=()=>{const r=freezer.run;if(!r)return freezer.ms;const t=Math.min(performance.now(),r.until)-r.start;return freezer.ms+t*r.pace}
 const realNow=net.now,realClock=net.clock
 net.now=()=>freezer.on?frozenNow():realNow()
+net.held=()=>freezer.on // view-clock.js then takes the clock as it stands
 net.clock=()=>freezer.on?frozenNow():realClock() // the buses' and trams' clock (busride.js)
 w.now=net.now
 // freeze({clock:'HH:MM',weather}) stops the world at that city time; freeze(false) lets it go. freeze({run:s}) lets the

@@ -329,6 +329,7 @@ function pieceOf(now,start){
 function loop(now){
   requestAnimationFrame(loop) // B1372: first, so nothing below can end the loop
   const sample=window.test?.sample,start=performance.now()
+  if(!going)G.now=now // B1982: the frame's time stamp, for view-clock.js
   if((going||G.begun)&&pieceOf(now,start)){if(sample)sample(now,0,performance.now()-start,renderer.info.render);return} // B1982
   const dt=Math.max(.001,Math.min(.075,(now-last)/1000))*(G.slow||1);last=now;G.elapsed+=dt // B1171: slowmo.js
   runFrame(dt)
