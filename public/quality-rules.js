@@ -81,15 +81,31 @@ export function fit(s,device,floor=least){
   s.soft=Math.max(0,Math.min(s.level,last(device,floor),Math.trunc(s.soft)||0))
   return ratio(s.soft,device,floor)
 }
+// B1982: a card that falls behind may hand its frames over in bursts: five in 12 ms each, then one of 240. The middle frame
+// said "quick" and the picture was even made sharper, at 19 frames a second on a player's laptop. So a long frame in which the game's own
+// work (work, ms) was short counts as the card's, and where such frames take more than `share` of a run's time, the run's average speaks
+// instead of its middle. A hitch of the game's own (a street being built) is still no reason.
+export const long=50,share=.25
+export const cardLate=(ms,work,middle)=>ms>long&&ms>middle*2.5&&work<ms/2
+export function paceOf(times,works){
+  const middle=times.slice().sort((a,b)=>a-b)[times.length>>1];let sum=0,late=0,n=0
+  times.forEach((ms,i)=>{
+    const card=cardLate(ms,works[i],middle)
+    if(ms>long&&ms>middle*2.5&&!card)return
+    sum+=ms;n++;if(card)late+=ms
+  })
+  return late>sum*share?{pace:Math.max(middle,sum/n),bursts:true}:{pace:middle,bursts:false}
+}
 // One frame took ms. Returns true when the sharpness should change now. The middle frame of a short run counts,
 // so a hitch while the city loads does not. Going sharper is tried only after a calm while, and a try that
 // makes the game slow again doubles the wait before the next one.
-export function judge(s,ms,now,device=1,floor=least){
+export function judge(s,ms,now,device=1,floor=least,work=Infinity){
   if(!(ms>0)||ms>400){interrupt(s);return false}
   if(now-(s.changed??-Infinity)<settle){s.times.length=0;return false}
-  s.times.push(ms)
+  if(!s.times.length)s.works=[]
+  s.times.push(ms);s.works.push(work)
   if(s.times.length<frames)return false
-  const middle=s.times.sort((a,b)=>a-b)[frames>>1];s.times.length=0
+  const {pace:middle,bursts}=paceOf(s.times,s.works);s.times.length=0
   const softest=last(device,floor),change=soft=>{s.soft=Math.min(soft,softest);s.recent.length=0;s.changed=now;return true}
   if(s.trial){
     const {was,from,seen}=s.trial;seen.push(middle)
@@ -114,7 +130,7 @@ export function judge(s,ms,now,device=1,floor=least){
     // B1722: a little slow (up to 30 ms) has to last three runs in a row (about 2 s) before a step down: a busy street for a
     // moment is no reason. Clearly slow steps down at once, as before.
     s.slowRuns=(s.slowRuns||0)+1
-    if(middle<=30&&s.slowRuns<3)return false
+    if((middle<=30||bursts)&&s.slowRuns<3)return false
     s.slowRuns=0
     if(s.after&&now-s.after<relapse)s.wait=Math.min(longest,(s.wait||15000)*2)
     // Far too slow: two steps at once.

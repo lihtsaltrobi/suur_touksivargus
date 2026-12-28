@@ -44,7 +44,7 @@ onFrame(1,()=>{
   // separate room (B1687): the tier stays the city's, and the time in there does not count as calm.
   const room=!!w?.game
   if(room)interrupt(state)
-  if(!telling({fixed:presets[choice]!=null,since:now-begun,hidden:document.hidden,room})||!judge(state,ms,now,device(),floor()))return
+  if(!telling({fixed:presets[choice]!=null,since:now-begun,hidden:document.hidden,room})||!judge(state,ms,now,device(),floor(),G.spent??Infinity))return
   window.onresize?.()
   try{if(!test){localStorage.setItem(key,state.level);localStorage.setItem(drawn,state.soft)}}catch{}
 })

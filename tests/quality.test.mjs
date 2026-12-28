@@ -176,3 +176,21 @@ test('B1982: an Xbox keeps its picture sharp; other browsers find the pixels as 
   assert.ok(strong('?few',''));assert.ok(strong('','Mozilla/5.0 (Windows NT 10.0; Win64; x64; Xbox; Xbox Series X)'))
   assert.ok(!strong('?test','Mozilla/5.0 (Windows NT 10.0; Win64; x64)'));assert.ok(!strong(undefined,undefined))
 })
+
+// B1982: a player's laptop, 28.12: 19 frames a second, the middle one 12.6 ms, one in six 240 ms, the game's own work 8 ms.
+test('a card that hands its frames over in bursts is slow, though most frames are quick',()=>{
+  const s=fresh(2);let now=60000
+  for(const end=now+20000;now<end;){for(const ms of [12,13,12,13,12,240]){now+=ms;judge(s,ms,now,1,undefined,8)}}
+  assert.equal(s.level,4)
+  // The same long frames made by the game itself, or by nobody knows whom, change nothing.
+  for(const work of [220,undefined]){
+    const s=fresh(2);let now=60000
+    for(const end=now+10000;now<end;){for(const ms of [18,18,18,18,18,240]){now+=ms;judge(s,ms,now,1,undefined,work)}}
+    assert.equal(s.level,2)
+  }
+  // A few seconds of it, as when a new part of the town goes to the card, are no reason either.
+  const q=fresh(0);now=60000
+  for(let i=0;i<frames*2;i++){const ms=i%6===5?240:12;now+=ms;judge(q,ms,now,1,undefined,8)}
+  for(let i=0;i<frames*6;i++){now+=16.7;judge(q,16.7,now,1,undefined,8)}
+  assert.equal(q.level,0)
+})
