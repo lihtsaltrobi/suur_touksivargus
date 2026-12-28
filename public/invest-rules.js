@@ -14,9 +14,22 @@ export function priceCents(t){
   return Math.round(1200*(1+.18*Math.sin(2*Math.PI*t/(3*day))+.06*Math.sin(2*Math.PI*t/day+1.3)+.08*wobble))
 }
 export const most=1000 // shares one identity may hold
-export const fee=.005 // of a trade, at least €1
-export const tradeCost=(cents,n)=>Math.ceil(cents*n/100*(1+fee))+(n>0?1:0)
-export const tradeGain=(cents,n)=>Math.max(0,Math.floor(cents*n/100*(1-fee))-1)
+// B2029: the fee of a trade is 0.5% of its value or €1, whichever is larger, never both. Money moves in whole euros, so what
+// a buy takes is rounded up and what a sale brings is rounded down, once, after the fee. Counted in 1/200 cents: exact.
+export const feeLeast=100 // cents
+export function trade(cents,n){
+  if(!(n>0))return {value:0,fee:0,cost:0,gain:0}
+  const value=cents*n,f=Math.max(feeLeast*200,value) // the fee in 1/200 cents
+  return {value,fee:f/200,cost:Math.ceil((value*200+f)/20000),gain:Math.max(0,Math.floor((value*200-f)/20000))} // cents, cents, euros, euros
+}
+export const tradeCost=(cents,n)=>trade(cents,n).cost
+export const tradeGain=(cents,n)=>trade(cents,n).gain
+// The app sends the moment whose price it showed, and the trade is at that price while it is this fresh, so the total by
+// the button is what moves. In half a minute the price moves far less than two fees, so choosing the moment gains nothing.
+export const quoteFor=30000,quoteAhead=3000
+export const quoted=(at,now)=>at===undefined?now:Number.isFinite(at)&&at<=now+quoteAhead&&at>=now-quoteFor?at:null
+// Cents as euros and cents: €12,90.
+export const exact=c=>'€'+(c/100).toLocaleString('et-EE',{minimumFractionDigits:2,maximumFractionDigits:2})
 // The dividend: 0.4% of the holding's value an hour at the price of each hour, for at most a day since the last.
 export const rate=.004,lag=day
 export function dividend(qty,from,to){

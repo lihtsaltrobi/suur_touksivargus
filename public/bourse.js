@@ -1,12 +1,12 @@
 // B1569: the phone's Börs (invest-rules.js, server/invest.mjs). Kraanivee AS with its live price and the dividend
 // so far, and the players' coins: buy, sell, make your own, pump it with Telegram adverts and dump it. The server
 // keeps everything; this only asks and draws.
-import {share,coin,euro,priceCents} from './invest-rules.js'
+import {share,coin,euro,priceCents,trade,exact} from './invest-rules.js'
 import {toast} from './hud.js'
-import {el,mount,button,number,euros,input,field,inline,card,heading,figure,facts,note,chip,row,avatar,empty} from './phone-ui.js'
+import {el,mount,button,label,actions,number,euros,input,field,inline,card,heading,figure,facts,note,chip,row,avatar,empty} from './phone-ui.js'
 import {onSetup,net,phoneApp} from './game.js'
 
-let box,view=null,busy=0
+let box,view=null,busy=0,wanted=10,quote=()=>{}
 const open=()=>phoneApp.open&&phoneApp.app==='bourse'
 const ask=o=>{busy=performance.now();net.send({invest:o})}
 // The share's last 24 hours as a line, and how much it moved. The price is a function of the clock, so nothing is stored.
@@ -24,11 +24,22 @@ function draw(){
   if(!box||!open())return
   if(!view){box.replaceChildren(empty('bourse','Laen börsi…'));return}
   const s=view.share,now=net.now(),price=priceCents(now),t=trend(now,price)
-  const n=number('Mitu aktsiat',10)
+  // B2029: what the trade moves, by the buttons, before it is made: the value, the fee and the whole euros of a buy and
+  // of a sale. The buttons send the moment of this price (at), so the server trades at what is written here.
+  const n=number('Mitu aktsiat',wanted),sums=el('div');let at
+  const buy=button('Osta',()=>ask({buy:{asset:share.id,n:+n.value,at}}),'go'),sell=button('Müü',()=>ask({sell:{asset:share.id,n:+n.value,at}}))
+  quote=()=>{
+    at=net.now()
+    const q=+n.value,ok=Number.isSafeInteger(q)&&q>0,c=priceCents(at),o=trade(c,ok?q:0)
+    label(buy,ok?'Osta · '+euro(o.cost):'Osta');label(sell,ok?'Müü · '+euro(o.gain):'Müü')
+    sums.replaceChildren(ok?facts([count(q)+' × '+exact(c),exact(o.value)],['Tasu (0,5%, vähemalt €1)',exact(o.fee)],
+      ['Ostes läheb maha',exact(o.value+o.fee)+' → '+euro(o.cost)],['Müües saad',exact(Math.max(0,o.value-o.fee))+' → '+euro(o.gain)]):note('Mitu aktsiat?'))
+  }
+  n.oninput=()=>{wanted=n.value;quote()};quote()
   const top=card(row({lead:'drop',title:share.name,sub:share.motto,value:chip(share.id)}),
     figure('Hind',euro(price/100),null,chip(t.text,t.up<0?'bad':'good')),t.svg,
     facts(['Sul on',count(s.qty)+' aktsiat · '+euro(Math.round(s.qty*price/100))],['Dividend','0,4% tunnis'],['Kogunenud',euro(s.due)]),
-    inline(n,button('Osta',()=>ask({buy:{asset:share.id,n:+n.value}}),'go'),button('Müü',()=>ask({sell:{asset:share.id,n:+n.value}}))),
+    n,actions(buy,sell),sums,note('Raha liigub täiseurodes: ostes ümardatakse üles, müües alla.'),
     button('Võta dividend',()=>ask({claim:true}),'','drop'))
   const coins=view.coins.map(c=>{
     const have=view.hold[c.sym]||0,acts=[]
@@ -63,6 +74,7 @@ onSetup(()=>{
   ({box}=mount('bourse','Börs'))
   phoneApp.addApp('bourse',{title:'Börs',el:box,show:on=>{if(on){draw();ask({view:true})}}})
   net.onInvest=got
+  setInterval(()=>{if(open()&&view)quote()},5000) // also while the count is being typed: a price is good for half a minute
   // The price and the dividend move by the minute.
   setInterval(()=>{if(open()&&performance.now()-busy>800&&!box.contains(document.activeElement))draw()},15000)
 })

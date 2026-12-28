@@ -1,7 +1,7 @@
 // B1569: the Börs: the share, its dividend, and a coin's pump and dump.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {priceCents,dividend,coin,buyCost,sellPay,coinsFor,coinPrice,share} from '../public/invest-rules.js'
+import {priceCents,dividend,coin,buyCost,sellPay,coinsFor,coinPrice,share,trade,tradeCost,tradeGain,quoteFor,quoteAhead} from '../public/invest-rules.js'
 import {investStore} from '../server/invest.mjs'
 import {moneyStore} from '../server/money.mjs'
 
@@ -55,4 +55,47 @@ test('share trades go through the purse and the dividend is paid on claim',()=>{
   assert.ok(r.paid>0,JSON.stringify(r))
   assert.equal(b.view('cid',t0+5*H).share.qty,10)
   assert.equal(b.view('cid',t0+5*H).share.id,share.id)
+})
+// B2029: the fee is 0.5% or €1, whichever is larger; what is shown is what moves.
+test('the fee is the larger of 0.5% and €1, for one share and for a hundred, bought and sold',()=>{
+  assert.deepEqual(trade(1290,1),{value:1290,fee:100,cost:14,gain:11}) // 13.90 up, 11.90 down
+  assert.deepEqual(trade(1290,10),{value:12900,fee:100,cost:130,gain:128})
+  assert.deepEqual(trade(1290,100),{value:129000,fee:645,cost:1297,gain:1283}) // 1296.45 up, 1283.55 down
+  assert.deepEqual(trade(1000,20),{value:20000,fee:100,cost:201,gain:199}) // both the same: €1, not €2
+  assert.equal(tradeCost(1290,0),0);assert.equal(tradeGain(1290,0),0)
+})
+test('selling back at once never gives more than was paid, whole or in small parts',()=>{
+  for(let c=700;c<=1700;c+=7)for(const n of [1,2,3,7,15,16,99,100,999,1000]){
+    const {cost,gain}=trade(c,n)
+    assert.ok(gain<cost,c+' '+n)
+    for(const k of [1,2,7,50]){
+      const parts=Array(Math.floor(n/k)).fill(k);if(n%k)parts.push(n%k)
+      const sum=f=>parts.reduce((s,q)=>s+f(c,q),0)
+      assert.ok(sum(tradeGain)<=gain,'sold in parts');assert.ok(sum(tradeCost)>=cost,'bought in parts')
+    }
+  }
+})
+test('no choice of a moment within the time a price holds makes a round trip pay',()=>{
+  const t0=Date.UTC(2026,11,18)
+  for(let t=t0;t<t0+6*24*H;t+=17*60000){
+    const c=[];for(let k=-quoteFor;k<=quoteAhead;k+=3000)c.push(priceCents(t+k))
+    for(const n of [1,100,1000])assert.ok(tradeGain(Math.max(...c),n)<tradeCost(Math.min(...c),n))
+  }
+})
+test('the purse moves by the total shown with the price, and an old price is refused with nothing moved',()=>{
+  const t0=Date.UTC(2026,11,18,10),money=moneyStore(':memory:',{},true)
+  money.open('cid','tab-cid-001',t0);money.adjust('cid',5000,t0)
+  const b=investStore(':memory:',money),cash=()=>money.state('cid',t0).cash
+  for(const n of [1,100]){
+    const at=t0-20000,shown=trade(priceCents(at),n),was=cash()
+    const r=b.buyShare('cid',n,t0,at)
+    assert.equal(was-cash(),shown.cost);assert.match(r.text,new RegExp('€'+shown.cost+' '))
+    const had=cash(),s=b.sellShare('cid',n,t0,at)
+    assert.equal(cash()-had,shown.gain);assert.match(s.text,new RegExp('€'+shown.gain+' '))
+    assert.ok(cash()<was)
+  }
+  const was=cash()
+  for(const at of [t0-quoteFor-1,t0+quoteAhead+1,NaN,'1',null])assert.ok(b.buyShare('cid',1,t0,at).error)
+  assert.equal(cash(),was);assert.equal(b.view('cid',t0).share.qty,0)
+  assert.ok(b.buyShare('cid',1,t0).text,'a page from before sends no moment')
 })

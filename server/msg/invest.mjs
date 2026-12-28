@@ -14,10 +14,10 @@ export const invest={
     let r=null,changed=false
     if(o.claim===true)r=bourse.claim(p.uid,now)
     else if(o.buy&&typeof o.buy==='object'){
-      if(o.buy.asset===share.id)r=bourse.buyShare(p.uid,int(o.buy.n),now)
+      if(o.buy.asset===share.id)r=bourse.buyShare(p.uid,int(o.buy.n),now,o.buy.at)
       else if(typeof o.buy.asset==='string'){r=bourse.buyCoin(p.uid,o.buy.asset,int(o.buy.euros),now);changed=true}
     }else if(o.sell&&typeof o.sell==='object'){
-      if(o.sell.asset===share.id)r=bourse.sellShare(p.uid,int(o.sell.n),now)
+      if(o.sell.asset===share.id)r=bourse.sellShare(p.uid,int(o.sell.n),now,o.sell.at)
       else if(typeof o.sell.asset==='string'){r=bourse.sellCoin(p.uid,o.sell.asset,int(o.sell.n),now);changed=true}
     }else if(o.make&&typeof o.make==='object'){r=bourse.make(p.uid,p.name,o.make.name,o.make.sym,now);changed=true}
     else if(o.pump!==undefined){r=bourse.pump(p.uid,int(o.pump),now);changed=true}

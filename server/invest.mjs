@@ -6,7 +6,7 @@
 // crypto bros of a pump have filled.
 import {DatabaseSync} from 'node:sqlite'
 import {migrate} from './migrate.mjs'
-import {share,priceCents,most,tradeCost,tradeGain,dividend,coin,coinPrice,buyCost,sellPay,coinsFor,validName,validSym} from '../public/invest-rules.js'
+import {share,priceCents,most,trade,quoted,exact,dividend,coin,coinPrice,buyCost,sellPay,coinsFor,validName,validSym} from '../public/invest-rules.js'
 
 export function investStore(path=':memory:',money,rand=Math.random){
   const db=new DatabaseSync(path)
@@ -45,26 +45,32 @@ export function investStore(path=':memory:',money,rand=Math.random){
     put.run(who,share.id,h.qty,now)
     return {paid:due,state:st}
   }
-  function buyShare(who,n,now){
+  const stale={error:'Hind on vahepeal muutunud · vaata uut summat'}
+  // at: the moment whose price the app showed (B2029), now when it does not say.
+  function buyShare(who,n,now,at){
     if(!whole(n))return {error:'Mitu aktsiat?'}
+    const t=quoted(at,now)
+    if(t===null)return stale
     const have=qtyOf(who,share.id)
     if(have+n>most)return {error:'Kuni '+most+' aktsiat inimese kohta'}
-    const cost=tradeCost(priceCents(now),n)
+    const {cost,fee}=trade(priceCents(t),n)
     claim(who,now)
     const st=money.adjust(who,-cost,now)
     if(!st)return {error:'Raha ei jätku · vaja €'+cost}
     put.run(who,share.id,have+n,now)
-    return {state:st,text:'Ostsid '+n+' '+share.id+' · €'+cost}
+    return {state:st,text:'Ostsid '+n+' '+share.id+' · €'+cost+' (tasu '+exact(fee)+')'}
   }
-  function sellShare(who,n,now){
+  function sellShare(who,n,now,at){
     if(!whole(n))return {error:'Mitu aktsiat?'}
+    const t=quoted(at,now)
+    if(t===null)return stale
     const have=qtyOf(who,share.id)
     if(n>have)return {error:'Sul on '+have+' aktsiat'}
-    const gain=tradeGain(priceCents(now),n)
+    const {gain,fee}=trade(priceCents(t),n)
     claim(who,now)
     put.run(who,share.id,have-n,now)
     const st=money.adjust(who,gain,now)
-    return {state:st,text:'Müüsid '+n+' '+share.id+' · €'+gain}
+    return {state:st,text:'Müüsid '+n+' '+share.id+' · €'+gain+' (tasu '+exact(fee)+')'}
   }
   function make(who,by,name,sym,now){
     if(!validName(name)||!validSym(sym))return {error:'Nimi 3–20 tähte, sümbol 3–5 suurtähte'}
