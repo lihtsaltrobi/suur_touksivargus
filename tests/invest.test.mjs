@@ -1,7 +1,7 @@
 // B1569: the Börs: the share, its dividend, and a coin's pump and dump.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {priceCents,dividend,coin,buyCost,sellPay,coinsFor,coinPrice,share,trade,tradeCost,tradeGain,quoteFor,quoteAhead} from '../public/invest-rules.js'
+import {priceCents,dividend,accrual,coin,buyCost,sellPay,coinsFor,coinPrice,share,trade,tradeCost,tradeGain,quoteFor,quoteAhead} from '../public/invest-rules.js'
 import {investStore} from '../server/invest.mjs'
 import {moneyStore} from '../server/money.mjs'
 
@@ -98,4 +98,66 @@ test('the purse moves by the total shown with the price, and an old price is ref
   for(const at of [t0-quoteFor-1,t0+quoteAhead+1,NaN,'1',null])assert.ok(b.buyShare('cid',1,t0,at).error)
   assert.equal(cash(),was);assert.equal(b.view('cid',t0).share.qty,0)
   assert.ok(b.buyShare('cid',1,t0).text,'a page from before sends no moment')
+})
+// B2030: a trade pays the dividend first; what it cannot pay (the cents, a full hourly cap) is kept, not lost.
+test('a trade keeps the dividend it cannot pay yet and says what it paid',()=>{
+  const t0=Date.UTC(2026,11,18,10),money=moneyStore(':memory:',{},true)
+  money.open('cid','tab-cid-001',t0)
+  const b=investStore(':memory:',money)
+  assert.ok(money.adjust('cid',3000,t0))
+  b.buyShare('cid',10,t0)
+  // 10 shares earn well under €1 in ten minutes: many small trades must not throw the cents away.
+  let t=t0,paid=0
+  for(let i=0;i<30;i++){t+=10*60000;const r=b.buyShare('cid',1,t);assert.ok(r.text);paid+=+(r.text.match(/dividend €(\d+)/)?.[1]||0)}
+  // The same holdings without the trades: 10 shares from t0, one more every ten minutes.
+  let ref=0
+  for(let i=0;i<30;i++)ref+=accrual(10+i,t0+i*10*60000,t0+(i+1)*10*60000)
+  assert.ok(ref>5,String(ref))
+  const left=b.view('cid',t).share.due
+  assert.ok(paid>=5,'the cents added up to euros: '+paid)
+  assert.ok(Math.abs(paid+left-Math.floor(ref))<=1,paid+'+'+left+' vs '+ref)
+})
+test('a trade with the hourly cap full keeps the whole dividend for later',()=>{
+  const t0=Date.UTC(2026,11,18,10),money=moneyStore(':memory:',{},true)
+  money.open('cid','tab-cid-001',t0)
+  const b=investStore(':memory:',money)
+  assert.ok(money.adjust('cid',3000,t0))
+  assert.ok(b.buyShare('cid',200,t0).text)
+  const t1=t0+10*H,due=b.view('cid',t1).share.due
+  assert.ok(due>1,String(due))
+  const earn=money.earn
+  money.earn=()=>null // the cap is full
+  const r=b.sellShare('cid',50,t1)
+  assert.match(r.text,/dividend ootab/)
+  assert.ok(b.claim('cid',t1).error)
+  assert.ok(b.view('cid',t1).share.due>=due-1,'kept: '+b.view('cid',t1).share.due)
+  money.earn=earn
+  const c=b.claim('cid',t1+1000)
+  assert.ok(c.paid>=due-1,JSON.stringify(c.paid))
+  assert.equal(b.view('cid',t1+1000).share.due,0)
+})
+test('selling every share still pays the dividend that waited',()=>{
+  const t0=Date.UTC(2026,11,18,10),money=moneyStore(':memory:',{},true)
+  money.open('cid','tab-cid-001',t0)
+  const b=investStore(':memory:',money)
+  assert.ok(money.adjust('cid',3000,t0))
+  assert.ok(b.buyShare('cid',200,t0).text)
+  const earn=money.earn;money.earn=()=>null
+  b.sellShare('cid',200,t0+5*H)
+  money.earn=earn
+  const v=b.view('cid',t0+5*H)
+  assert.equal(v.share.qty,0)
+  assert.ok(v.share.due>0)
+  assert.ok(b.claim('cid',t0+5*H).paid>0)
+})
+test('a buy refused for lack of money loses neither shares nor dividend',()=>{
+  const t0=Date.UTC(2026,11,18,10),money=moneyStore(':memory:',{},true)
+  money.open('cid','tab-cid-001',t0)
+  const b=investStore(':memory:',money)
+  assert.ok(b.buyShare('cid',15,t0).text)
+  const t1=t0+3*H,before=b.view('cid',t1).share,cash=money.state('cid',t1).cash
+  assert.ok(b.buyShare('cid',900,t1).error)
+  const after=b.view('cid',t1).share
+  assert.equal(after.qty,15)
+  assert.equal(money.state('cid',t1).cash+after.due,cash+before.due)
 })

@@ -6,7 +6,7 @@
 // crypto bros of a pump have filled.
 import {DatabaseSync} from 'node:sqlite'
 import {migrate} from './migrate.mjs'
-import {share,priceCents,most,trade,quoted,exact,dividend,coin,coinPrice,buyCost,sellPay,coinsFor,validName,validSym} from '../public/invest-rules.js'
+import {share,priceCents,most,trade,quoted,exact,accrual,coin,coinPrice,buyCost,sellPay,coinsFor,validName,validSym} from '../public/invest-rules.js'
 
 export function investStore(path=':memory:',money,rand=Math.random){
   const db=new DatabaseSync(path)
@@ -14,10 +14,13 @@ export function investStore(path=':memory:',money,rand=Math.random){
   migrate(db,'invest',[`
     CREATE TABLE IF NOT EXISTS invest_hold(who TEXT NOT NULL, asset TEXT NOT NULL, qty INTEGER NOT NULL, at INTEGER NOT NULL, PRIMARY KEY(who,asset));
     CREATE TABLE IF NOT EXISTS invest_coin(sym TEXT PRIMARY KEY, name TEXT NOT NULL, owner TEXT NOT NULL, by TEXT NOT NULL, supply INTEGER NOT NULL,
-      pool INTEGER NOT NULL, hype INTEGER NOT NULL, hypeUntil INTEGER NOT NULL, made INTEGER NOT NULL, dumped INTEGER)`]) // B1621: step 1 is the schema from before the ledger
-  const hold=db.prepare('SELECT qty,at FROM invest_hold WHERE who=? AND asset=?')
+      pool INTEGER NOT NULL, hype INTEGER NOT NULL, hypeUntil INTEGER NOT NULL, made INTEGER NOT NULL, dumped INTEGER)`, // B1621: step 1 is the schema from before the ledger
+    // B2030: the share's dividend earned but not paid yet, in euros with fractions (under €1, or held back by the hourly cap)
+    db=>{if(!db.prepare('PRAGMA table_info(invest_hold)').all().some(c=>c.name==='owe'))db.exec('ALTER TABLE invest_hold ADD COLUMN owe REAL NOT NULL DEFAULT 0')}])
+  const hold=db.prepare('SELECT qty,at,owe FROM invest_hold WHERE who=? AND asset=?')
   const holds=db.prepare('SELECT asset,qty,at FROM invest_hold WHERE who=? AND qty>0')
   const put=db.prepare('INSERT INTO invest_hold(who,asset,qty,at) VALUES (?,?,?,?) ON CONFLICT(who,asset) DO UPDATE SET qty=excluded.qty,at=excluded.at')
+  const putShare=db.prepare('INSERT INTO invest_hold(who,asset,qty,at,owe) VALUES (?,?,?,?,?) ON CONFLICT(who,asset) DO UPDATE SET qty=excluded.qty,at=excluded.at,owe=excluded.owe')
   const getCoin=db.prepare('SELECT * FROM invest_coin WHERE sym=?')
   const coins=db.prepare('SELECT * FROM invest_coin ORDER BY made DESC LIMIT 30')
   const ownCoin=db.prepare('SELECT sym FROM invest_coin WHERE owner=? AND dumped IS NULL')
@@ -28,24 +31,34 @@ export function investStore(path=':memory:',money,rand=Math.random){
   const coinView=c=>({sym:c.sym,name:c.name,by:c.by,price:coinPrice(c.supply),supply:c.supply,pool:c.pool,pumping:c.hypeUntil>Date.now(),dumped:!!c.dumped})
   const whole=n=>Number.isSafeInteger(n)&&n>0
 
+  // B2030: the share's dividend so far in euros with fractions: what was left unpaid plus what the holding earned since.
+  const owed=(h,now)=>h?(h.owe||0)+accrual(h.qty,h.at,now):0
   // What the app shows one identity: the share, its holdings with the dividend so far, the coins.
   function view(who,now){
-    const mine=holds.all(who),s=mine.find(h=>h.asset===share.id)
-    return {now,share:{...share,cents:priceCents(now),qty:s?.qty||0,due:s?dividend(s.qty,s.at,now):0},
+    const mine=holds.all(who),s=hold.get(who,share.id)
+    return {now,share:{...share,cents:priceCents(now),qty:s?.qty||0,due:Math.floor(owed(s,now))},
       coins:coins.all().map(coinView),hold:Object.fromEntries(mine.filter(h=>h.asset!==share.id).map(h=>[h.asset,h.qty])),own:ownCoin.get(who)?.sym||''}
+  }
+  // Pay the whole euros of the dividend so far that the hourly cap lets through and restart its clock at now with the rest
+  // kept (B2030: the cents, and all of it when the cap is full). The holding becomes qty (a trade changes it).
+  function settle(who,qty,now){
+    const h=hold.get(who,share.id),total=owed(h,now),due=Math.floor(total)
+    const st=due>0?money.earn(who,due,now,'dividend'):null
+    const paid=st?due:0
+    if(h||qty)putShare.run(who,share.id,qty,now,Math.max(0,total-paid))
+    return {paid,state:st,held:due>0&&!st}
   }
   // Pay out the share's dividend so far and restart its clock (also before a trade changes the quantity).
   function claim(who,now){
     const h=hold.get(who,share.id)
-    if(!h?.qty)return {paid:0}
-    const due=dividend(h.qty,h.at,now)
-    if(due<=0){return {paid:0}}
-    const st=money.earn(who,due,now,'dividend')
-    if(!st)return {error:'Dividend ootab · selle tunni teenimise piir on täis'}
-    put.run(who,share.id,h.qty,now)
-    return {paid:due,state:st}
+    if(Math.floor(owed(h,now))<=0)return {paid:0}
+    const r=settle(who,h.qty,now)
+    if(r.held)return {error:'Dividend ootab · selle tunni teenimise piir on täis'}
+    return {paid:r.paid,state:r.state}
   }
   const stale={error:'Hind on vahepeal muutunud · vaata uut summat'}
+  // The trade's note says what the dividend did, which the trade paid out first (B2030).
+  const said=r=>r.paid?' · dividend €'+r.paid+' rahakotti':r.held?' · dividend ootab (teenimise piir)':''
   // at: the moment whose price the app showed (B2029), now when it does not say.
   function buyShare(who,n,now,at){
     if(!whole(n))return {error:'Mitu aktsiat?'}
@@ -54,11 +67,11 @@ export function investStore(path=':memory:',money,rand=Math.random){
     const have=qtyOf(who,share.id)
     if(have+n>most)return {error:'Kuni '+most+' aktsiat inimese kohta'}
     const {cost,fee}=trade(priceCents(t),n)
-    claim(who,now)
+    const d=settle(who,have,now)
     const st=money.adjust(who,-cost,now)
     if(!st)return {error:'Raha ei jätku · vaja €'+cost}
-    put.run(who,share.id,have+n,now)
-    return {state:st,text:'Ostsid '+n+' '+share.id+' · €'+cost+' (tasu '+exact(fee)+')'}
+    putShare.run(who,share.id,have+n,now,hold.get(who,share.id)?.owe||0)
+    return {state:st,text:'Ostsid '+n+' '+share.id+' · €'+cost+' (tasu '+exact(fee)+')'+said(d)}
   }
   function sellShare(who,n,now,at){
     if(!whole(n))return {error:'Mitu aktsiat?'}
@@ -67,10 +80,9 @@ export function investStore(path=':memory:',money,rand=Math.random){
     const have=qtyOf(who,share.id)
     if(n>have)return {error:'Sul on '+have+' aktsiat'}
     const {gain,fee}=trade(priceCents(t),n)
-    claim(who,now)
-    put.run(who,share.id,have-n,now)
+    const d=settle(who,have-n,now)
     const st=money.adjust(who,gain,now)
-    return {state:st,text:'Müüsid '+n+' '+share.id+' · €'+gain+' (tasu '+exact(fee)+')'}
+    return {state:st,text:'Müüsid '+n+' '+share.id+' · €'+gain+' (tasu '+exact(fee)+')'+said(d)}
   }
   function make(who,by,name,sym,now){
     if(!validName(name)||!validSym(sym))return {error:'Nimi 3–20 tähte, sümbol 3–5 suurtähte'}

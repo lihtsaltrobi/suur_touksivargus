@@ -32,15 +32,17 @@ export const quoted=(at,now)=>at===undefined?now:Number.isFinite(at)&&at<=now+qu
 export const exact=c=>'€'+(c/100).toLocaleString('et-EE',{minimumFractionDigits:2,maximumFractionDigits:2})
 // The dividend: 0.4% of the holding's value an hour at the price of each hour, for at most a day since the last.
 export const rate=.004,lag=day
-export function dividend(qty,from,to){
+// B2030: the dividend in euros with their fractions (the server keeps what is not paid yet); dividend() is its whole euros.
+export function accrual(qty,from,to){
   if(!(qty>0)||!(to>from))return 0
   let euros=0
   for(let t=Math.max(from,to-lag);t<to;t+=hour){
     const span=Math.min(hour,to-t)/hour
     euros+=qty*priceCents(t)/100*rate*span
   }
-  return Math.floor(euros)
+  return euros
 }
+export const dividend=(qty,from,to)=>Math.floor(accrual(qty,from,to))
 
 // The coins. The creator pays `make` and holds the premine; the price is base plus slope per coin bought
 // beyond the premine, so it rises with every buy and never falls under base. A sale is paid from the pool,
