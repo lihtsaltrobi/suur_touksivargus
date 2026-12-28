@@ -26,3 +26,16 @@ test('turning and quaternion still follow each other, and copies are whole and a
   c.position.x=9;c.rotation.y=2;assert.equal(a.position.x,1);assert.ok(Math.abs(a.rotation.y-.5)<1e-12)
   const {object}=a.toJSON();assert.deepEqual(object.matrix,a.matrix.toArray());assert.equal(object.uuid,a.uuid)
 })
+// B1982: what the walk and the list of the picture write on a thing (freeze.js spot, madeOf and calm, draw-list.js barren) stands on it from
+// the start, in one order. Put on later, now one first and now another, they made ten hidden classes of Group alone, and V8 looks
+// a field up in a table when it has met more than four. After an upgrade of three: at the end of Object3D's constructor, after userData.
+test('the fields of the walk are there from the start, and a copy begins with its own',()=>{
+  const last=o=>Object.keys(o).slice(Object.keys(new T.Object3D()).indexOf('userData')+1).slice(0,4)
+  for(const o of [new T.Object3D(),new T.Group(),new T.Mesh(),new T.InstancedMesh(new T.BufferGeometry(),undefined,1),new T.Sprite(),new T.PerspectiveCamera()]){
+    assert.deepEqual(last(o),['spot','madeOf','calm','barren'],o.type)
+    assert.deepEqual([o.spot,o.madeOf,o.calm,o.barren],[undefined,undefined,0,false])
+  }
+  const a=new T.Group();a.spot=7;a.madeOf=new Float64Array(10);a.calm=9;a.barren=true
+  const b=a.clone();assert.deepEqual([b.spot,b.madeOf,b.calm,b.barren],[undefined,undefined,0,false])
+  assert.ok(!/spot|madeOf|calm|barren/.test(JSON.stringify(a.toJSON())))
+})

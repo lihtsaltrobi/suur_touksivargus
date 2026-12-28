@@ -295,7 +295,7 @@ export function listed(root){
         // Put away for this picture too, and it was when it was written last: nothing of it is looked at.
         if(off&&spots.rest[s]&LAZES&&spots.gone[s]===spots.turn&&spots.is[s]&AWAY){walks.rests++;spots.at[s]=spots.now;continue}
         const naps=dozers&&(spots.rest[s]&DOZES)!==0||hidden(o)
-        if(off&&!o.userData.far&&(naps||spots.rest[s]&LAZES&&o.children===none)){walks.rests++;write(o,s);continue}
+        if(off&&(naps||spots.rest[s]&LAZES&&o.children===none)&&!o.userData.far){walks.rests++;write(o,s);continue}
         if(naps){walks.naps++;nap(o);below[i]=o.position.y<BELOW;write(o,s);continue}
       }
       if(calm(o,i)){walks.calm++;continue}
