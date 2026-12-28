@@ -182,8 +182,11 @@ export function book(){
     put:r=>notes.set(r.k,{ev:[],m:0,beat:r.at,...r}),
     do(op,q,now){
       const key=parse(op.k),{reach,far}=kinds[key.kind],off=Math.hypot(op.x-q.x,op.z-q.z)
-      if(q.room!=='city'||off>(op.o==='t'?reach:far))return null
-      const r=notes.get(op.k)||start(op,key,q,now)
+      let r=notes.get(op.k)
+      // B2138: whoever went in at a door lets go of the one they were helping from in there.
+      const away=op.o==='f'&&r?.by===q.id&&Math.hypot(op.x-r.x,op.z-r.z)<=far
+      if(!away&&(q.room!=='city'||off>(op.o==='t'?reach:far)))return null
+      r||=start(op,key,q,now)
       const done=r&&change(r,op,key.kind,q,now)
       if(!done)return null
       notes.set(op.k,r);return done==='quiet'?undefined:wire(r)

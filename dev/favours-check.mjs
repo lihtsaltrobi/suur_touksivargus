@@ -1,13 +1,14 @@
 // B1795: plays the favours for passers-by (public/favours-rules.js) from the talk to the pay with real keys: W, Shift, A, D,
 // Space, E and the buttons of the talk; only the turning of the head is done for the mouse. Each needs a street where it
 // has room, so squares around --at are tried in turn. The server must run with DEBUG=1.
-//   node dev/favours-check.mjs --url http://127.0.0.1:8252 [--only phone,push] [--at 488,1300] [--shots dir] [--time 13:00] [--weather clear] [--phone] [--two]
-// --phone: a phone's screen, touch: E and the talk are tapped there, the walking stays on keys. --two: two players in one street. Prints a line for each.
+//   node dev/favours-check.mjs --url http://127.0.0.1:8252 [--only phone,push] [--at 488,1300] [--shots dir] [--time 13:00] [--weather clear] [--phone] [--pad] [--two]
+// --phone: a phone's screen, touch: E and the talk are tapped there, the walking stays on keys. --two: two players in one street.
+// --pad (B2138): a made-up Xbox controller instead: X, the D-pad and the left stick, no key at all. Prints a line for each.
 import {parseArgs} from 'node:util'
 import {mkdirSync} from 'node:fs'
 import {launch,open} from './shots.mjs'
 
-const {values:o}=parseArgs({options:{url:{type:'string'},only:{type:'string'},at:{type:'string',default:'488,1300'},shots:{type:'string'},time:{type:'string',default:'13:00'},weather:{type:'string',default:'clear'},season:{type:'string',default:'summer'},phone:{type:'boolean'},two:{type:'boolean'},size:{type:'string',default:'960x600'}}})
+const {values:o}=parseArgs({options:{url:{type:'string'},only:{type:'string'},at:{type:'string',default:'488,1300'},shots:{type:'string'},time:{type:'string',default:'13:00'},weather:{type:'string',default:'clear'},season:{type:'string',default:'summer'},phone:{type:'boolean'},two:{type:'boolean'},pad:{type:'boolean'},size:{type:'string',default:'960x600'}}})
 const [X,Z]=o.at.split(',').map(Number),sleep=ms=>new Promise(r=>setTimeout(r,ms)),errors=[]
 if(o.shots)mkdirSync(o.shots,{recursive:true})
 const {browser}=await launch()
@@ -21,17 +22,32 @@ async function join(name){
     window.g=await import('./game.js');window.R=await import('./favours-rules.js');window.S=await import('./shared-people-rules.js')
     setInterval(()=>{if(window.__cut?.active())window.__cut.stop('people');g.p.input=g.net.now();for(const e of document.querySelectorAll('body *'))if(e.children.length<4&&/^Esimene tööots/.test(e.textContent))e.parentElement.style.display='none'},300)
     g.net.send({favour:{test:{free:true}}})
+    window.__pad={id:'Xbox 360 Controller (XInput STANDARD GAMEPAD)',index:0,connected:true,mapping:'standard',axes:[0,0,0,0],timestamp:0,buttons:Array.from({length:17},()=>({pressed:false,touched:false,value:0}))}
     // The head turns to where the check looks, as the mouse would.
     window.aim=null;const turn=()=>{const q=typeof aim==='function'?aim():aim;if(q&&!g.G.busyHands){const a=Math.atan2(g.p.x-q.x,g.p.z-q.z);let d=((a-g.p.a+Math.PI*3)%(Math.PI*2))-Math.PI;g.p.a+=d*.25}requestAnimationFrame(turn)};turn()
   })
+  if(o.pad)await page.evaluate(()=>{navigator.getGamepads=()=>[window.__pad,null,null,null]})
   return page
 }
+// A button of the made-up controller (2 is X, 0 A, 1 B), let go of after ms.
+const button=async(i,ms=90)=>{for(const on of [true,false]){await page.evaluate(([i,on])=>{const b=__pad.buttons[i];b.pressed=b.touched=on;b.value=+on},[i,on]);await sleep(ms)}}
+// The stick for W, A, S, D and Shift, its edge for a run.
+const tilt=()=>{const n=k=>+down.has(k),far=n('ShiftLeft')?1:.85,x=n('KeyD')-n('KeyA'),y=n('KeyS')-n('KeyW'),l=Math.hypot(x,y)||1;return page.evaluate(a=>{__pad.axes[0]=a[0];__pad.axes[1]=a[1]},[x/l*far,y/l*far])}
 const first=await join('favours')
-const down=new Set(),key=async(k,on)=>{if(on===down.has(k))return;on?down.add(k):down.delete(k);await page.keyboard[on?'down':'up'](k)}
+const down=new Set(),key=async(k,on)=>{if(on===down.has(k))return;on?down.add(k):down.delete(k);if(o.pad)return tilt();await page.keyboard[on?'down':'up'](k)}
 const free=async()=>{for(const k of [...down])await key(k,false)}
 const state=()=>page.evaluate(()=>{const f=test.favours,c=f.own;return {x:g.p.x,z:g.p.z,kind:c?.kind,m:c?.m,at:c?.at,spots:c?.spots,status:f.line(),label:g.G.action?.label||'',key:g.G.action?.key||'',goal:f.api.at,modal:!!g.ui.modal,count:f.count,cash:g.stats.cash??g.p.cash,toast:document.querySelector('#toast')?.textContent||''}})
-const E=async()=>{if(process.env.TRACE)console.log('E on',(await state()).label);if(o.phone){const b=page.locator('button.act');if(await b.isVisible())return b.tap()}await page.keyboard.press('KeyE',{delay:40})}
-const pick=async text=>{const b=page.locator('dialog button, .choice button, #modal button, button').filter({hasText:text}).first();await b.waitFor({timeout:6000});await (o.phone?b.tap():b.click());await sleep(250)}
+const E=async()=>{if(process.env.TRACE)console.log('E on',(await state()).label);if(o.pad)return button(2);if(o.phone){const b=page.locator('button.act');if(await b.isVisible())return b.tap()}await page.keyboard.press('KeyE',{delay:40})}
+const pick=async text=>{
+  if(o.pad){ // the D-pad to the answer, X takes it
+    const on=()=>page.evaluate(()=>test.question.open)
+    const t0=Date.now();let q;while(!(q=await on())&&Date.now()-t0<6000)await sleep(80)
+    if(!q)throw Error('no question for '+text)
+    const i=q.answers.findIndex(a=>a.includes(text));if(i<0)throw Error('no answer '+text)
+    await sleep(260);for(let n=0;n<9&&(await on())?.on!==i;n++)await button(13)
+    await button(2);return sleep(250)
+  }
+  const b=page.locator('dialog button, .choice button, #modal button, button').filter({hasText:text}).first();await b.waitFor({timeout:6000});await (o.phone?b.tap():b.click());await sleep(250)}
 const picture=async name=>{if(o.shots)await page.screenshot({path:`${o.shots}/${name}.jpg`,type:'jpeg',quality:90})}
 const gap=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 // Walks with W to a place given in page code; until(state) or within near metres. Steps aside when something stands in the way.
@@ -57,7 +73,7 @@ async function go(where,near=1.2,{run=false,seconds=90,until}={}){
     if(until&&await until(await state()))break
     if(!until&&s.d<near)break
     await key('KeyW',s.d>near*.7);await key('ShiftLeft',run&&s.d>6)
-    if(was&&s.d>near&&gap(s,was)<.12){if(++stuck>5){const k=n++%2?'KeyA':'KeyD';await key(k,true);if(n%3===0)await page.keyboard.press('Space');await sleep(900);await key(k,false);stuck=0}}else stuck=0
+    if(was&&s.d>near&&gap(s,was)<.12){if(++stuck>5){const k=n++%2?'KeyA':'KeyD';await key(k,true);if(n%3===0)await (o.pad?button(0):page.keyboard.press('Space'));await sleep(900);await key(k,false);stuck=0}}else stuck=0
     was=s;await sleep(110)
   }
   await free();return state()

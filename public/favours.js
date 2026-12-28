@@ -19,13 +19,14 @@ import {earned} from './earn.js'
 import {ping,blip} from './sound.js'
 import {toast,mapMarks} from './hud.js'
 import {releaseMouse} from './input.js'
-import {G,p,w,ui,net,town,outside,onSetup,onFrame,onUi,onKey,onPrompt,ask,testApi,distance,down,groundUnder,inTime} from './game.js'
+import {G,p,w,ui,net,town,outside,phoneApp,onSetup,onFrame,onUi,onKey,onPrompt,ask,testApi,distance,down,groundUnder,inTime} from './game.js'
 
 // see: metres they are drawn from, keepTo: until they are let go of, pin: the small mark on the map; most: at once.
 const see=110,keepTo=150,pinned=70,most=6,WAIT=5
 const found=new Map() // by key: the favour of a square (favours-rules.js favourAt), or null for a square of care.js
 const cast=new Map(),later=new Map()
 let P=null,loading=false,failed=0,own=null,run=null,wish=null,step=null,look=0,line=null,last='',count=0,force='',marks=[],away=0,opened=0
+let offer=null // B2138: the G.action of the last step offered
 try{last=localStorage.getItem('favourLast')||''}catch{}
 helps.favour=()=>!!own||!!wish
 const say=(who,text)=>who+': „'+text+'“'
@@ -131,7 +132,17 @@ export const api={
   free:()=>p.room==='city'&&!w.game&&!p.ride&&!p.seat&&!p.swimming&&!down()&&!G.boat&&!G.heli&&!ui.modal,
   pay:n=>' · +€'+n,
 }
-function post(){if(step?.due!==undefined&&G.elapsed>=step.due){step.due=undefined;step.at=G.elapsed;net.send({favour:step.say})}}
+function post(){
+  if(step?.due!==undefined&&G.elapsed>=step.due){step.due=undefined;step.at=G.elapsed;net.send({favour:step.say})}
+  // B2138: the answer was lost with the connection: said, and whoever waits for it (no) may ask again.
+  else if(step&&step.due===undefined&&G.elapsed-step.at>WAIT){const q=step;step=null;q.no?.({});toast('Vastust ei tulnud · proovi uuesti')}
+}
+// B2138: E (□, X) with the phone in the hand: the hint of a favour is on the screen beside it, so it is done, and the phone
+// goes away. False when no step is offered: then the key is the phone's.
+function handy(gesture){
+  if(!run||!offer||G.action!==offer)return false
+  phoneApp.close(gesture);offer.fn();return true
+}
 export function split(text){
   if(text.length<32)return [text]
   const parts=text.length>66?3:2,out=[];let left=text
@@ -195,7 +206,7 @@ function hear(m){
 }
 
 onSetup(()=>{
-  net.onFavour=hear
+  net.onFavour=hear;if(phoneApp)phoneApp.handy=handy
   line=document.createElement('div');line.id='favour';line.hidden=true
   line.innerHTML='<span></span><button type="button"><kbd>X</kbd>Loobu</button>'
   line.querySelector('button').onclick=e=>{e.currentTarget.blur();quit()}
@@ -204,7 +215,7 @@ onSetup(()=>{
   town.movers.push(()=>own?.kind==='push'?[{x:own.car.x,y:lift(own.car),z:own.car.z,a:own.car.a,ride:true,half:2.3,v:own.car.v||0}]:[])
 })
 onKey(50.7,e=>e.code==='KeyX'&&!w.game&&!ui.modal&&quit())
-onPrompt(76.8,()=>!!run&&!w.game&&!p.ride&&!isDown(own.fig)&&!!run.prompt?.((label,fn,brief)=>ask('E',label,fn,brief)))
+onPrompt(76.8,()=>!!run&&!w.game&&!p.ride&&!isDown(own.fig)&&!!run.prompt?.((label,fn,brief)=>{ask('E',label,fn,brief);offer=G.action;return true}))
 onPrompt(77.1,()=>{
   if(own||wish||w.game||p.ride||p.room!=='city')return false
   for(const c of cast.values()){
@@ -254,7 +265,7 @@ let empty=true
 const turn=sharer(.3),steps=sharer(1) // B1982
 onFrame(246.5,dt=>{
   if(w.game||p.room!=='city'){
-    if(own||wish)part('Abi jäi pooleli')
+    if(own||wish)part('Abi jäi pooleli · läksid tuppa')
     if(!empty){for(const c of [...cast.values()])if(c)clear(c);cast.clear();pins();empty=true}
     seeking=null;undress()
     return

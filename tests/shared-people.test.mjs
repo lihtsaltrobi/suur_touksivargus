@@ -58,6 +58,13 @@ test('nobody helps two of a kind at once, nor from far off, nor from a room',()=
   const k3=here('c',200,0);assert.ok(b.do(op(k,'d'),who(1),T0+1000));assert.equal(b.do(op(k3,'t',195,0),who(1,195),T0+2000).by,1)
 })
 
+test('B2138: whoever went in at a door lets go from in there, and may help the next one at once',()=>{
+  const b=book(),k=here('c',0,0),k2=here('c',100,0),room={room:'place-7',x:9000,z:9000}
+  assert.equal(b.do(op(k,'t'),who(1),T0).by,1)
+  assert.equal(b.do(op(k,'f'),who(2,0,0,room),T0+1e3),null,'nobody else does it for them');assert.equal(b.do(op(k,'d'),who(1,0,0,room),T0+1e3),null,'done is not said from a room')
+  assert.equal(b.do(op(k,'f',900,0),who(1,0,0,room),T0+1e3),null,'nor puts them far away');assert.equal(b.do(op(k,'f'),who(1,0,0,room),T0+1e3).by,0)
+  assert.equal(b.do(op(k2,'t',100,0),who(1,100,0),T0+2e3).by,1)
+})
 test('the helper gone, silent or struck: free again within seconds, where they were left; the same identity may go on',()=>{
   const b=book(),k=here('c'),on=()=>true
   b.do(op(k,'t'),who(1),T0);b.do(op(k,'u',30,0,{m:1}),who(1,30),T0+1000)

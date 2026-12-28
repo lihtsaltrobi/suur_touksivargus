@@ -108,7 +108,8 @@ test('B1795: each favour from the first step to the pay, once',()=>{
     const s=desk({free:true}),q=plan(kind),r=whole(s,q)
     assert.equal(r.done,q.k);assert.ok(r.pay>=10&&r.pay<=60);assert.deepEqual(s.paid,[r.pay])
     // The last step again pays nothing more, nor does the same person a second time.
-    assert.ok(s.ask({o:'step',n:R.kinds[kind].steps.length-1,i:0}).error)
+    const n=R.kinds[kind].steps.length-1,again=s.ask({o:'step',n,i:0});assert.deepEqual([again.done,again.pay,again.state],[q.k,r.pay,undefined]);assert.deepEqual(s.paid,[r.pay])
+    s.wait(61);assert.ok(s.ask({o:'step',n,i:0}).error)
     assert.match(s.begin(q).error,/juba aidatud/);assert.equal(s.paid.length,1)
   }
 })

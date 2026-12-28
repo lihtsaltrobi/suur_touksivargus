@@ -189,6 +189,7 @@ export function phone(w){
     if(e.code==='Escape'){e.preventDefault();back();return true}
     if(typing(e.target)||e.ctrlKey||e.metaKey||e.altKey)return false
     if(e.code==='KeyO'){e.preventDefault();close();return true}
+    if(e.code==='KeyE'&&!e.repeat&&api.handy?.(true)){e.preventDefault();return true} // B2138
     const to=app==='home'&&appAt(order(),e.code)
     if(to){e.preventDefault();use(to);if(to==='messages')select(current);return true}
     return false
@@ -256,6 +257,6 @@ export function phone(w){
   badges()
   // B1483: the same people as the contact list (online players and past conversations), for the gift counter.
   const people=()=>contacts(net.players,net.pid,threads,unread,names)
-  const api={get open(){return box.open},get app(){return app},addApp:(name,o)=>apps.set(name,o),mark:(name,n)=>{marks.set(name,n);badges()},use,toggle,close,back,refresh:()=>{if(box.open)render(true)},key,threads,unread,people,onOpen:null,onClose:null,onShown:null,onHidden:null,walkKey:null}
+  const api={get open(){return box.open},get app(){return app},addApp:(name,o)=>apps.set(name,o),mark:(name,n)=>{marks.set(name,n);badges()},use,toggle,close,back,refresh:()=>{if(box.open)render(true)},key,threads,unread,people,onOpen:null,onClose:null,onShown:null,onHidden:null,walkKey:null,handy:null}
   return api
 }

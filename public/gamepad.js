@@ -15,7 +15,7 @@ import {write as letters,writes,quick} from './pad-write.js'
 import {asking,key as answerKey,move as move1} from './question.js'
 import {pad as connected,rumble} from './rumble.js'
 import {active as scene} from './cutscene.js' // B2013: a question left open under a scene does not take its ✕
-import {onFrame,onSetup,testApi,pad,p,w,ui,G,cab,copter} from './game.js'
+import {onFrame,onSetup,testApi,pad,p,w,ui,G,cab,copter,phoneApp} from './game.js'
 
 const held=new Map() // button index -> key code held for it
 let viewAt=null // B1982: since when View (Create) is down, until it has opened something
@@ -148,6 +148,8 @@ onFrame(165,dt=>{
     if(fired){trigger(false);fired=false}
     if(aimed){aim(false);aimed=false}
     if(down.some((b,i)=>edge(i)&&quick(i))){was=down;return} // B1982: the letters
+    // B2138: a favour's yellow hint stays by the open phone and says X: then □ (X) does it, and ✕ goes on choosing in the phone.
+    if(edge(B.square)&&top()?.id==='phone'&&!writes(document.activeElement)&&phoneApp.handy?.(false)){was=down;return}
     menu(g,down,dt)
     // B2024: on the big map the right stick moves it, the triggers zoom, △ puts the destination in the middle and R1 adds a point.
     if(onMap){

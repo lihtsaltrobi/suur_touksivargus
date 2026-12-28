@@ -340,6 +340,7 @@ export const start=({k,kind,at,spots},now,season)=>({k,kind,seed:seedOf(k),at,sp
 // One step: {error}, {wrong:true} (the job goes on) or {step} and, at the end, {done:true, pay}. Changes the job.
 export function judge(j,m,q,now){
   const K=kinds[j.kind],S=K.steps[j.step]
+  if(m.n===j.step-1)return {step:j.step} // B2138: taken already, the page has not heard the answer
   if(!S||m.n!==j.step)return {error:'Vales järjekorras'}
   if(q.room!=='city'||q.dead>0||q.ride)return {error:'Tule jalgsi'}
   if(now-j.from>limits.longest*1e3)return {error:'Liiga kaua läks',over:true}

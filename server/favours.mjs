@@ -19,12 +19,15 @@ export function favourDesk({folk,climate=()=>({}),free=false}){
     if(!me.free&&me.ends.length>=limits.hour)return {error:'Selle tunni teened on tehtud, puhka natuke'}
     const sky=climate(now),why=refused(o,p,scene(o.k,o.at,{climate:sky}),now,me.free)
     if(why)return {error:why}
-    const job=start(o,now,sky.season);jobs.set(p.uid,job)
+    me.told=null;const job=start(o,now,sky.season);jobs.set(p.uid,job)
     return {on:o.k,kind:o.kind}
   }
   // pay(euros) puts them in the purse and gives its state, or null when an hour's cap is full.
   function step(o,p,now,pay){
     const job=jobs.get(p.uid)
+    // B2138: the answer to the last step was lost on the way: the same words again, no money.
+    const told=people.get(p.uid)?.told
+    if(!job&&told?.n===o.n&&now-told.at<60e3)return told.answer
     if(!job)return {error:'Seda teenet pole enam',over:true}
     if(!holds(job.k,p)){jobs.delete(p.uid);return {error:'Abi jäi pooleli',over:true}}
     const r=judge(job,o,p,now)
@@ -32,7 +35,8 @@ export function favourDesk({folk,climate=()=>({}),free=false}){
     if(!r.done)return {...r,n:o.n}
     const me=of(p.uid);jobs.delete(p.uid);paid.set(job.k,now);me.last=job.kind;me.ends.push(now)
     const state=pay(r.pay)
-    return {done:job.k,kind:job.kind,n:o.n,pay:state?r.pay:0,right:job.right,state}
+    const answer={done:job.k,kind:job.kind,n:o.n,pay:state?r.pay:0,right:job.right}
+    me.told={n:o.n,at:now,answer};return {...answer,state}
   }
   return {
     ask(m,p,now,pay){
