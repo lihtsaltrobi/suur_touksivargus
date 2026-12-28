@@ -1,3 +1,4 @@
+import {way} from '../../room-door.js'
 import {T,box,cyl,group,sign,batch,figure,dispose,ink,white} from '../../art.js'
 import {solid} from '../../city.js'
 import {along} from '../../venues.js'
@@ -35,7 +36,7 @@ function room(){
   for(let z=-7;z<=7;z+=3.5)box(g,white,0,4.3,z,12,.08,.5)
   box(g,0xbcd3dc,0,1.6,-8.97,13,2.2,.04)
   box(g,0x7fbf2a,0,.3,-8.98,16,.12,.03)
-  box(g,0x2a2f22,0,1.2,8.97,1.8,2.4,.08)
+  way(w,0,9,Math.PI,{half:.9,high:2.4,leaf:0x2a2f22,bg:'#1d2a1a',fg:'#b6ff4a'})
   // Kükk: a squat rack with the bar across its hooks.
   const [qx,qz]=machines[0].at
   for(const d of [-1,1])for(const e of [-1,1])block(g,qx+d*1,qz-.6+e*.55,.12,.12,2.3,ink)
@@ -445,7 +446,7 @@ export function tick(dt=.016){
   if(!pending&&(w.state[at]||0)!==want){pending=true;w.change({[at]:want},()=>{pending=false},()=>{pending=false})}
   putBack();crowd(Math.min(.1,dt||.016));draw()
   return S?machines[S.i].name+' · '+loadText(S.i,S.level)+(S.phase==='choice'?' · E kirja või F veel üks':' · E lõpeta')
-    :'Treeninguid '+rec.n+' · masinal E alusta või 1–4 · kapist E riided · T riided linnas: '+(rec.keep?'jah':'ei')+' · X välja'
+    :'Treeninguid '+rec.n+' · masinal E alusta või 1–4 · kapist E riided · T riided linnas: '+(rec.keep?'jah':'ei')+' · uks viib välja · X lahku'
 }
 // For the browser check (dev/gym-check.mjs).
 export const series=()=>S

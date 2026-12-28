@@ -2,6 +2,7 @@
 // to the gang that holds it only. Inside: the table with the map of the districts, the till, the locker, the sign on the
 // wall and a heap of loot that grows with the gang's influence. Outside: the sign on a plate by the door, and the signs of
 // whoever holds a district sprayed on a few of its walls. The rights are the server's; this only opens and draws.
+import {way} from './room-door.js'
 import {T,group,box,cyl,orb,sign,batch,dispose,ink} from './art.js'
 import {place as stand} from './furniture-model.js'
 import {crate} from './vehicles-art.js'
@@ -87,8 +88,8 @@ rooms[hideoutKind]=(v,place,{open=false,h=7}={})=>{
   box(g,0x77746e,0,h-.09,0,14,.2,15)
   for(let z=-5.8;z<6.8;z+=3)for(const x of [-3.4,3.4])box(g,0xfffbe8,x,h-.21,z,1.6,.05,.3) // the lamps, where near-light-rules.js has them
   cyl(g,rust,-6.3,h-.5,0,.16,14.4,.16).rotation.x=Math.PI/2
-  if(!open)box(g,dark,0,1.4,7.21,2.24,2.8,.17)
-  sign(g,open?'TÄNAVALE':'TÄNAVALE · X',0,3.05,7.06,2.4,.42,'#2b2f36','#e9dfc4').rotation.y=Math.PI
+  if(!open)way(v,0,7.3,Math.PI,{half:1,high:2.6,frame:dark,leaf:0x5a3f30,glass:null,label:''})
+  sign(g,'TÄNAVALE',0,3.05,7.06,2.4,.42,'#2b2f36','#e9dfc4').rotation.y=Math.PI
   // The table: legs of beer crates, the top a door, on it the map.
   v.wall(0,-1.2,3.3,2,1,null)
   for(const x of [-1.3,1.3])for(const z of [-1.8,-.6]){box(g,0x2f7d4a,x,.24,z,.5,.46,.4);box(g,0x276a3e,x,.71,z,.5,.46,.4)}

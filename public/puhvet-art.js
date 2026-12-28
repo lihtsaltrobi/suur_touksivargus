@@ -274,7 +274,7 @@ export function puhvetRoom(w,s,solid){
   box(g,0x8fa7b4,0,1.85,5.4,2*L,1.9,.04);box(g,0x2a1a12,0,2.85,5.3,2*L,.2,.3);box(g,0x3a2a1e,0,.92,5.1,2*L,.06,.36)
   for(let x=-L;x<=L;x+=1.6)if(Math.abs(x)>1)box(g,0x2a1a12,x,1.85,5.28,.12,1.9,.2)
   box(g,0x2a1a12,0,1.1,5.18,1.2,2.2,.08);box(g,0x8fa7b4,0,1.35,5.13,.9,1.3,.02)
-  sign(g,'TEELE · X',0,2.55,5.1,1.8,.36,'#1f9a45').rotation.y=Math.PI
+  sign(g,'TEELE',0,2.55,5.1,1.8,.36,'#1f9a45').rotation.y=Math.PI
   // End walls of the veranda and the log wall towards the counter room, with orange brick pillars.
   for(const d of [-1,1])w.wall(d*(L+.15),(5.3+Z)/2,.3,5.3-Z+.3,3,logC)
   for(const [x0,x1] of [[-L,-2.7],[2.7,L]]){const cx=(x0+x1)/2,lw=x1-x0

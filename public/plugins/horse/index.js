@@ -1,3 +1,4 @@
+import {way} from '../../room-door.js'
 import {T,box,cyl,group,batch,figure,ink,white} from '../../art.js'
 import {solid} from '../../city.js'
 import {along,frame} from '../../venues.js'
@@ -111,6 +112,7 @@ export function enter(world){
   spot=cyl(w.root,0xffd24b,0,.075,0,2.4,.035,2.4);spot.visible=false
   // The fence posts stand in the city; the room keeps the matching colliders.
   for(const d of [-1,1])w.solids.push(solid(d*10.25,7.4,.2,32,1.2),solid(0,7.4+d*16,20.5,.2,3.2))
+  way(w,-10.15,7.4,Math.PI/2,{half:1,draw:false}) // the gap in the side fence, where the marker is
   ball=basketball(w.root)
   bot=Object.assign(figure(w.root,3),{at:{...waitAt,a:0},path:[],t:0,up:0});bot.visible=false
   bar=powerBar()

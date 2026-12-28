@@ -1,3 +1,5 @@
+import {way} from '../../room-door.js'
+import {G} from '../../game.js'
 import {T,box,cyl,sign,person,group,dispose,ink,batch} from '../../art.js'
 import {solid,aside} from '../../city.js'
 import {SB,BB,BUY,BOT,LONE,pause as rest,empty,seatList,free,sit,act,leave,timeout,deal as dealNext,legal,hole,board,rank,shuffle,botMove,blinds,handName,validTable} from './rules.js'
@@ -10,6 +12,7 @@ export const manifest={name:'Pokker',at:along(1021,125),icon:'♠',color:0x1fa35
 const RING=2.65,BOTS=['Mati','Kati','Juku','Liisa','Peeter','Malle'],SUIT={s:'♠',h:'♥',d:'♦',c:'♣'},STREETS=['','','','Esimesed kolm kaarti','Neljas kaart','Viies kaart']
 const angle=s=>s*Math.PI/3
 const spot=(s,r=RING)=>[Math.sin(angle(s))*r,Math.cos(angle(s))*r]
+let leaving=0,rising=0
 let w,view,shown,bots,seated,busy,pending,size,turnKey,seen,lastSeen,nextDrive,auto,myId,ui,log,prev,intro,buy
 let buyIns
 // B1631: with POKER_SERVER=on (net.js pokerOn) the server deals and runs the table (server/poker.mjs): this page asks it to
@@ -56,7 +59,8 @@ function events(a,b){
   }
 }
 export function enter(world){
-  w=world;shown='';bots=new Map();seated=busy=false;pending=0;size=0;turnKey='';seen=w.state.g?.h?.n;lastSeen=new Map();nextDrive=0;auto=4
+  w=world;way(w,0,8,Math.PI,{leaf:0x5a3323,glass:null,bg:'#123a2b',fg:'#ffd76a'})
+  leaving=rising=0;shown='';bots=new Map();seated=busy=false;pending=0;size=0;turnKey='';seen=w.state.g?.h?.n;lastSeen=new Map();nextDrive=0;auto=4
   log=[];prev=w.state.g;intro=true;buy=buyIns=0;ui=mount(command)
   w.net.onPoker=answer
   box(w.root,0x4b3328,0,-.12,0,17,.24,17)
@@ -244,14 +248,16 @@ function syncBots(g){
     bots.get(s).userData.animate(w.now()/1000,false)
   }
 }
-export function tick(){
+export function tick(dt=.016){
   // A table the server would refuse is never drawn (it validates the same shape before sharing it).
   const now=w.now(),on=server(),g=validTable(w.state.g,on)?w.state.g:empty(),h=g.h,mine=mySeat(g)
   for(const id of w.members)lastSeen.set(id,now)
   // A server-run table keeps a returning player's seat (and moves it to a new connection) itself.
-  if(on&&mine>=0&&!seated){seated=true;myId=w.net.id}
+  if(mine<0)rising=0
+  const up=now<rising // stood up; the table has not said so yet
+  if(on&&mine>=0&&!seated&&!up){seated=true;myId=w.net.id}
   // A seat left over from an earlier visit was paid out when that visit ended, so it is freed without paying again.
-  if(!on&&mine>=0&&!seated&&!busy){busy=true;w.change({g:leave(g,mine,now)},done,done)}
+  if(!on&&mine>=0&&!seated&&!busy&&!up){busy=true;w.change({g:leave(g,mine,now)},done,done)}
   const old=!on&&seated&&myId!==w.net.id?seatList(g).find(s=>g.seats[s].id===myId):undefined
   if(old!=null&&!busy){
     // A reconnect brings a new player ID: move the seat over before the dealer frees it.
@@ -261,7 +267,7 @@ export function tick(){
     busy=true;w.change({g:next},()=>{done();myId=id},done)
   }else if(mine<0&&seated&&!busy){seated=false;w.toast('Žetoonid otsas · E istu uuesti lauda')}
   if(auto&&mine<0&&!busy){auto--;sitDown(true)}
-  if(seated&&mine>=0){const [x,z]=spot(mine);w.p.x=x;w.p.z=z}
+  if(seated&&mine>=0){const [x,z]=spot(mine);w.p.x=x;w.p.z=z;rise(dt,g,mine)}
   if(!on&&w.net.online&&!busy&&now>nextDrive)drive(g,now,w.members.indexOf(w.net.id)*2500)
   if(g!==prev){if(JSON.stringify(g)!==JSON.stringify(prev))events(prev,g);prev=g}
   if(h?.end&&h.n!==seen){seen=h.n;if(h.order.includes(mine))intro=false}
@@ -277,11 +283,11 @@ export function tick(){
   if(live&&p)return p.f?'Loobusid · oota jao lõppu':'Mõtleb '+nameOf(g,h.turn)
   if(live)return 'Jagu käib · mõtleb '+nameOf(g,h.turn)
   if(st)return h?.end?'Jagu on läbi':'Ootan mängijaid'
-  return mine<0&&w.stats.money>=BB?'Pokker · E istu lauda':'Pokker'
+  return mine<0&&w.stats.money>=BB?'Pokker · E istu lauda · uks viib välja':'Pokker · uks viib välja'
 }
 // Leaving cashes out the chips behind. Chips already bet stay in the pot. Pending action chips are held back in case it lands.
 // A server-run table (B1631) pays the stack it holds into the purse itself; this page only asks it to.
-export function exit(){
+function cashOut(){
   const g=w.state.g,mine=g?mySeat(g):-1
   let cash=0
   if(server()){
@@ -292,6 +298,22 @@ export function exit(){
     w.change({g:leave(g,mine,w.now())})
   }
   if(buyIns)w.toast('Pokker · tulemus '+netResult(cash,buyIns)+' · lauda '+buyIns+' € · laualt '+cash+' €')
+  buyIns=0
+}
+// B2063: walking away from the table stands one up, so that one can go to the door: not in the middle of a hand one is in.
+function rise(dt,g,mine){
+  const [x,z]=spot(mine),away=(G.goX*x+G.goZ*z)/Math.hypot(x,z)
+  if(!(away>.5)){leaving=0;return}
+  const was=leaving;leaving+=dt
+  if(was<.35&&leaving>=.35){
+    const h=g.h,q=h&&h.st<4&&h.p[mine]
+    if(q&&!q.f){w.toast('Mängi jagu lõpuni või loobu · siis saad lauast tõusta');return}
+    if(busy){leaving=0;return}
+    cashOut();seated=false;auto=0;rising=w.now()+3000;w.p.x=x*1.3;w.p.z=z*1.3
+  }
+}
+export function exit(){
+  if(!(w.now()<rising))cashOut()
   if(w.net.onPoker===answer)w.net.onPoker=null
   asks.clear()
   ui?.remove();w=view=bots=lastSeen=ui=prev=null

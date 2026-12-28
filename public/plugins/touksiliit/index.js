@@ -1,3 +1,4 @@
+import {way} from '../../room-door.js'
 import {progress} from '../../progress.js'
 import {dispose,T,box,cyl,orb,group,sign,pedestrian,batch,white,ink} from '../../art.js'
 import {along} from '../../venues.js'
@@ -44,7 +45,7 @@ function room(){
   box(g,0xc9a27a,0,-.1,0,16,.2,12);for(let z=-5.75;z<6;z+=.5)box(g,0xb08a63,0,.002,z,16,.004,.02)
   w.wall(0,-6.1,16.4,.2,4.2,wall);w.wall(0,6.1,16.4,.2,4.2,wall);w.wall(-8.1,0,.2,12,4.2,wall);w.wall(8.1,0,.2,12,4.2,wall)
   box(g,mint,0,.14,-5.97,16,.28,.05);for(const s of [-1,1])box(g,mint,s*7.97,.14,0,.05,.28,12)
-  box(g,0xf7fbf8,0,4.3,0,16.4,.2,12.4);for(const x of [-5,0,5])box(g,0xfffbe6,x,4.18,-.6,.5,.04,5);box(g,mint,0,3.9,-5.97,16,.18,.05);box(g,dark,0,1.2,5.97,1.5,2.4,.05);box(g,0x1f5c45,0,.008,3.4,3,.016,3.6)
+  box(g,0xf7fbf8,0,4.3,0,16.4,.2,12.4);for(const x of [-5,0,5])box(g,0xfffbe6,x,4.18,-.6,.5,.04,5);box(g,mint,0,3.9,-5.97,16,.18,.05);box(g,0x1f5c45,0,.008,3.4,3,.016,3.6)
   // The adviser's counter with a stamp, a bell and a very full in-tray.
   w.wall(0,-3.1,4.4,.9,1.05,dark);box(g,wood,0,1.09,-3.1,4.6,.07,1.1);box(g,mint,0,.6,-2.63,4.2,.1,.03)
   for(let i=0;i<9;i++)envelope(g,-1.5+i%2*.03,1.15+i*.035,-3.1,.2*(i%3-1));cyl(g,0xb8383f,1.5,1.2,-3,.12,.16,.12);orb(g,0xd8b04a,1,1.16,-2.9,.18,.1,.18)
@@ -109,7 +110,7 @@ function grease(){
 const snap=()=>{quiet=performance.now()+hush*1000;sound.blip()}
 export function enter(world){
   w=world;quiet=0;board=null;shown='';try{held=readHeld(JSON.stringify(progress.get('touksiliit',w.p.name)??[]))}catch{held=[]}
-  room();people();wall();w.warp(0,4.4,0)
+  room();way(w,0,6,Math.PI,{half:.75,high:2.4,leaf:dark,label:'TÄNAVALE'});people();wall();w.warp(0,4.4,0)
 }
 export function key(code){if(code!=='KeyG'||performance.now()<quiet)return;snap();w.emit({pilt:1})}
 export function receive(e,by){if(e.pilt===1){snap();w.toast(w.name(by)+' tegi pilti · kõik on äkki väga süütud')}}
@@ -129,6 +130,6 @@ export function tick(){
   })
   const {x,z}=w.p
   if(Math.abs(x)<2.6&&z>-2.7&&z<-1.1)w.prompt('E',held.length<permits.length?'Õlita asja · €'+fee:'Küsi veel lubasid',grease)
-  return 'E letis: ümbrik nõunikule, vastu luba · G tee pilti · X välja'
+  return 'E letis: ümbrik nõunikule, vastu luba · G tee pilti · uks viib välja · X lahku'
 }
 export function exit(){w=pairs=board=held=null}

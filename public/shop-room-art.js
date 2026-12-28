@@ -2,6 +2,7 @@
 // fridges, racks, tables and buckets filled with made-up goods, the till and the shop's name on the back wall. Every
 // part is a shared box, ball or tube, batched at the end into one instanced mesh per shape (art.js batch), so a room
 // full of goods is a handful of draw calls. w is the room's world: root, wall(x,z,w,d,top,colour) for parts that block.
+import {way} from './room-door.js'
 import {box,cyl,sign,batching,ink} from './art.js'
 import {late,finish} from './build-steps.js'
 import {brandSign} from './brand-sign.js'
@@ -39,9 +40,9 @@ export function* shopRooming(w,shop,{open=false,h=7,size}={}){
     box(g,wall,0,(2.5+h)/2,7.5,1.6,h-2.5,.4)
   }else{
     w.wall(0,7.5,2*half,.4,h,wall)
-    box(g,trim,0,1.4,7.21,2.24,2.8,.17)
+    way(w,0,7.3,Math.PI,{half:1,high:2.4,frame:trim,label:''})
   }
-  sign(g,open?'TÄNAVALE':'TÄNAVALE · X',0,Math.min(3.25,h-.9),7.06,2.4,.46,'#12565a').rotation.y=Math.PI
+  sign(g,'TÄNAVALE',0,Math.min(3.25,h-.9),7.06,2.4,.46,'#12565a').rotation.y=Math.PI
   if(late())yield // B1982: every new sign draws its letters and reads them back
   box(g,wall,0,h-.09,mid,2*half,.2,depth)
   for(let z=zb+1.5;z<zf-.5;z+=3)for(const x of X>4?[-X/2,X/2]:[0])box(g,0xfffbe8,x,h-.21,z,1.6,.05,.3)

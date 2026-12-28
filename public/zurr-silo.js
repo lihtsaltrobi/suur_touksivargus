@@ -1,6 +1,7 @@
 // B1781: inside Kalju's silo („Udune foto“, part 3): a room of one's own (rooms.js), dark but for the torch in one's hand. No
 // lamp of the renderer is used, so nothing is compiled anew for it: the walls, the jars and Zurr are meshes whose corners are
 // coloured every frame by how squarely the torch falls on them (zurr-rules.js lightOn).
+import {way} from './room-door.js'
 import {T,group,box,cyl,orb} from './art.js'
 import {solid} from './shapes.js'
 import {toast} from './hud.js'
@@ -72,7 +73,7 @@ function build(){
 }
 function side(q){const a=headingOf(q.x-pose.x,q.z-pose.z)-pose.a,d=Math.atan2(Math.sin(a),Math.cos(a));return Math.abs(d)<.6?'otse ees':Math.abs(d)>2.4?'selja taga':d>0?'vasakul':'paremal'}
 room.manifest={name:'Kalju silo',peaceful:true,firstPerson:true}
-room.enter=o=>{v=o;live.h=R.hunt();live.on=true;done=false;chew=G.elapsed+2;shy=0;v.warp(0,2.7);build();toast('Taskulamp põleb · pööra pead')}
+room.enter=o=>{v=o;live.h=R.hunt();live.on=true;done=false;chew=G.elapsed+2;shy=0;v.warp(0,2.7);build();way(v,0,inner-.1,Math.PI,{half:.65,draw:false});toast('Taskulamp põleb · pööra pead')}
 room.exit=()=>{v=null;shell=man=null;lights=[];live.on=false}
 room.tick=dt=>{
   const h=live.h,q=v.p,t=G.elapsed

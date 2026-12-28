@@ -1,3 +1,4 @@
+import {way} from '../../room-door.js'
 import {T,box,cyl,orb,group,batch,dispose,white,ink} from '../../art.js'
 import {solid} from '../../city.js'
 import {place as piece} from '../../furniture-model.js'
@@ -24,7 +25,18 @@ let sessionKey
 let lockId=null,visitor=false,lamp=null,pending=null,doorNet=null,guestNet=null
 const door=()=>w?.homelock
 export function guest(o){pending=o}
-const doorAt=()=>({x:0,z:rm.depth/2-.6})
+const doorAt=()=>({x:doorX,z:rm.depth/2-.6})
+// B2063: the door stands in the middle of its wall, or where furniture or a partition is in its way, at the nearest free
+// place beside it, so that one can always walk out. Saved furniture stays where it is.
+let doorX=0
+const freeAt=(x,D,deep)=>{
+  const hits=(u,v,a,b)=>Math.abs(u-x)<a/2+.55&&v+b/2>D/2-deep
+  return !(rm.walls||[]).some(q=>hits(q.x,q.z,q.w,q.d))&&!layout.items.some(o=>{const {w,d}=bounds(o);return !catalog[o.t].flat&&hits(o.x,o.z,w,d)})
+}
+function doorPlace(){
+  for(const deep of [1.5,1])for(let n=0;n<=rm.width/2-.8;n+=.25)for(const x of n?[n,-n]:[0])if(freeAt(x,rm.depth,deep))return x
+  return 0
+}
 // A random key made once and kept in this browser. It never leaves it except to this server.
 function secret(){
   const make=()=>btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(24)))).replace(/\+/g,'-').replace(/\//g,'_')
@@ -106,6 +118,7 @@ function build(){
     w.solids.push(solid(x,z,width,depth,4))
   }
   if(plan)drawPlan(plan,H,wall)
+  if(!design){doorX=doorPlace();if(w.ways?.[0])w.ways[0].x=doorX}
   if(!design){
     // Two windows a quarter in from each side (x=±3 in Korter 62), one in a narrow room; none on a terrace's railing.
     for(const s of plan?.terrace?[]:W>=8?[-1,1]:[0]){
@@ -113,8 +126,8 @@ function build(){
       box(shell,white,s*W/4,1.6,-D/2+.03,.06,1.3,.03)
       box(shell,white,s*W/4,.93,-D/2+.08,2.2,.06,.16)
     }
-    box(shell,0x8a5a3c,0,1.05,D/2-.01,1,2.1,.03)
-    box(shell,0xe6d3a8,.38,1.05,D/2-.04,.05,.05,.05)
+    box(shell,0x8a5a3c,doorX,1.05,D/2-.01,1,2.1,.03)
+    box(shell,0xe6d3a8,doorX+.38,1.05,D/2-.04,.05,.05,.05)
   }else box(shell,0xffca28,rm.spawn.x,.003,rm.spawn.z,.5,.006,.5)
   things=layout.items.map((item,i)=>{
     const g=group(shell,item.x,0,item.z,item.r*Math.PI/2),{w:width,d}=bounds(item),spec=catalog[item.t]
@@ -127,7 +140,7 @@ function build(){
   // B871: the lock's lamp by the handle: red locked, green open (tick keeps its colour).
   if(!design){
     lamp=new T.Mesh(new T.BoxGeometry(.1,.16,.03),new T.MeshBasicMaterial({color:0xd03030}))
-    lamp.position.set(.38,1.3,D/2-.05);lamp.userData.own=true;shell.add(lamp)
+    lamp.position.set(doorX+.38,1.3,D/2-.05);lamp.userData.own=true;shell.add(lamp)
   }else lamp=null
 }
 function changed(){
@@ -274,7 +287,7 @@ export function enter(world,o=null){
   w=world;layout=o?o.load():fresh();status=o?'ready':'loading';flat=null;design=false;holding=null;selected=null;drag=null;undo=[];dirty=false;buying=false
   yaw=turned=0;distance=Math.max(8,Math.min(22,1.3*Math.max(rm.width,rm.depth)));seen=w.net.apartment;netId=w.net.id;cam=null;shell=null
   w.warp(rm.spawn.x,rm.spawn.z)
-  build()
+  build();way(w,doorX,rm.depth/2,Math.PI,{half:.5,draw:false}) // the door build() draws, with its lock's lamp
   plate=new T.Mesh(new T.BoxGeometry(),new T.MeshBasicMaterial({transparent:true,opacity:.45,depthWrite:false}))
   plate.userData.own=true;plate.visible=false;w.root.add(plate)
   ui=panel({design:()=>setDesign(true),pick:t=>{selected=null;setGhost(holding===t?null:t)},rotate:rotateIt,remove,undo:undoLast,
@@ -363,7 +376,7 @@ export function tick(dt){
   if(visitor){
     const seat=layout.items.find(o=>['sofa','armchair'].includes(o.t)&&w.distance(o)<1.7)
     if(seat)w.prompt('E','Istu',()=>w.toast('Mõnus'))
-    return 'Külas · '+opts.title+' · vaata ringi · X lahku'
+    return 'Külas · '+opts.title+' · vaata ringi · uks viib välja · X lahku'
   }
   // B871: the door's lock, from inside by the door.
   if(lockId&&w.distance(doorAt())<1.4){

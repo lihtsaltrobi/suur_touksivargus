@@ -212,7 +212,7 @@ export function ritaRoom(w,s,solid){
   for(const x of [-2.6,2.6])for(const z of [-3.85,-.85,2.15,3.65]){o.position.set(x,3.13,z);o.updateMatrix();tubes.setMatrixAt(n++,o.matrix)}
   g.add(tubes)
   // Street door under its sign.
-  sign(g,'TÄNAVALE · X',0,2.6,5.05,2.6,.46,'#1f9a45').rotation.y=Math.PI
+  sign(g,'TÄNAVALE',0,2.6,5.05,2.6,.46,'#1f9a45').rotation.y=Math.PI
   box(g,0x1c1c1e,0,1.1,5.08,1.2,2.2,.06);box(g,0xb8b8b4,.45,1.05,5.02,.06,.22,.05)
   // Counter with the till and its screen and scales; the clerk behind it is staff.js's (B1524, staff-rules.js clerkOf).
   w.wall(0,-3.6,4.4,1,1.05,null);counter(g,0,-3.6,4.45,1.06,1.13,{body:0xd9d5ca,top:0x9b8f7a,trim:0xd42e6b,till:1.3})

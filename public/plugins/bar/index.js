@@ -1,3 +1,4 @@
+import {way} from '../../room-door.js'
 import {T,box,cyl,orb,group,sign,pedestrian,batch,ink,vehicle} from '../../art.js'
 import {solid} from '../../city.js'
 import {express} from '../../face-art.js'
@@ -120,8 +121,8 @@ function room(){
   for(const s of [-1,1])block(g,s*9.25,0,.5,21,4.8,wall)
   box(g,0x150c1c,0,4.85,0,19,.2,21)
   for(let z=-8;z<=8;z+=4)box(g,trim,0,4.7,z,18,.12,.3)
-  // The street door on the inside, closed: X takes everyone back out.
-  box(g,0x120a18,0,1.2,9.97,1.6,2.4,.08)
+  // The street door on the inside.
+  way(w,0,10,Math.PI,{half:.8,high:2.4,frame:0x47285c,leaf:0x24122e,glass:0xff4fd8,bg:'#14061f',fg:'#3ff6ff'})
   // Bar counter along the west wall, stools in front, bottles on the back shelves.
   block(g,-6.6,1,1,9,1.08,null)
   counter(g,-6.56,1,9.2,1.16,1.16,{a:Math.PI/2,body:0x5a2d22,top:0xc9a46a,trim:0xd4a15b,n:8})
@@ -276,7 +277,7 @@ export function tick(){
   const {x,z}=w.p
   if(x<-4.2&&x>-6.3&&z>-3.6&&z<-.8)w.prompt('E',dish.name+' · €'+dish.price,()=>w.eat?.())
   else if(x<-4.2&&x>-6.3&&z>-3.6&&z<5.6)w.prompt('E','Jook · €'+price,buy)
-  return (want?'Tantsid · '+moves[want]+' · G lõpeta':'G tantsi · 1–3 liigutused')+' · baarist E jook või seapraad · X välja'
+  return (want?'Tantsid · '+moves[want]+' · G lõpeta':'G tantsi · 1–3 liigutused')+' · baarist E jook või seapraad · uks viib välja · X lahku'
 }
 // After a drink the camera sways gently for a few seconds.
 export function view(camera){

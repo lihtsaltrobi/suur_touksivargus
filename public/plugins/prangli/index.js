@@ -1,3 +1,4 @@
+import {way} from '../../room-door.js'
 import {box,cyl,orb,spire,form,group,sign,batch,white,ink} from '../../art.js'
 import {aside} from '../../city.js'
 import {along,spot} from '../../venues.js'
@@ -78,7 +79,7 @@ function room(){
 }
 export function enter(world){
   w=world;who=w.net.math?.holder?.name||''
-  room();w.warp(0,2.8,Math.PI)
+  room();way(w,0,4,Math.PI,{label:'ÕUE'});w.warp(0,2.8,0)
 }
-export const tick=()=>'Prangli maja'+(w.net.math?.holder?' · omanik kuni '+w.net.math.holder.until:'')+' · X lahku'
+export const tick=()=>'Prangli maja'+(w.net.math?.holder?' · omanik kuni '+w.net.math.holder.until:'')+' · uks viib välja · X lahku'
 export function exit(){w=null}

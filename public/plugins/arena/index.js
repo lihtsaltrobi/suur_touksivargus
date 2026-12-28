@@ -1,3 +1,4 @@
+import {way} from '../../room-door.js'
 import {box,sign,group,batch,figure,ink} from '../../art.js'
 import {aside} from '../../city.js'
 import {along,spot} from '../../venues.js'
@@ -38,6 +39,8 @@ export function enter(world){
     box(bin,ink,1.62,1.932,1.268,.079,.342,.035).rotation.z=.62
     sign(w.root,s===1?'SININE':'PUNANE',0,3,s*13.7,7,1.3).rotation.y=s===1?Math.PI:0
   }
+  // B2063: the way out on the side, as far from the one team as from the other.
+  way(w,-15.75,0,Math.PI/2,{half:.9,high:2.6})
   batch(w.root)
   dummy=figure(w.root,1);holdGun(dummy,0)
   sign(dummy,'ARVUTI',0,2.6,0,1.6,.45,'#ad3e36','#fff',true)
@@ -104,6 +107,7 @@ export function tick(){
 }
 // For the browser check.
 export const state=()=>w&&{level,streak,hp,raised,mode:bot_.mode}
+export const busy=()=>true
 export function exit(){w=dummy=sign_=bot_=null}
 
 // B925: sandbags and a red and blue team board beside the marker show the shooting yard before joining.

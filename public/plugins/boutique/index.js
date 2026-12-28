@@ -1,3 +1,4 @@
+import {way} from '../../room-door.js'
 import {box,group,figure,sign,batch,white,ink} from '../../art.js'
 import {aside} from '../../city.js'
 import {along,spot} from '../../venues.js'
@@ -56,6 +57,7 @@ export function enter(world){
   box(g,0xb24667,0,.015,-3,3.8,.03,3)
   sign(g,'PISTE  /  PROOVIKABIIN',0,3.45,-5.65,5,.56,'#ec387b','#ffffff')
   batch(g)
+  way(w,0,5.85,Math.PI,{label:'TÄNAVALE'})
   // B1524: a shop assistant by the fitting room and now and then a customer at the rails.
   clerk=w.hire?.(w,{id:'boutique',role:'stylist',staff:{x:2.2,z:-2.7,a:Math.PI-.5},look:1,profile:{model:1,hair:4,hairColor:1,skin:1,fit:[8,9,3,9,1,2]},
     spots:[{x:-3.75,z:-3,a:-Math.PI/2},{x:3.75,z:.6,a:Math.PI/2},{x:-3.75,z:.9,a:-Math.PI/2}],shelf:true})
@@ -63,6 +65,6 @@ export function enter(world){
 export function tick(){
   clerk?.tick()
   w.prompt('E','Proovi riideid',w.changeOutfit)
-  return 'Piste · C riietus · X lahku'
+  return 'Piste · C riietus · uks viib välja · X lahku'
 }
 export function exit(){clerk?.exit();w=clerk=null}

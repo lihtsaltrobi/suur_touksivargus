@@ -5,7 +5,7 @@ import {shops,shopOf,buy,offer,priceOf,itemOf} from './shop-rules.js'
 import {gear as kit} from './gear.js'
 import {fronts,room} from './shop-art.js'
 import {solid} from './city.js'
-import {enter,exit} from './rooms.js'
+import {enter} from './rooms.js'
 import {stock,shelves} from './pantry.js'
 import {fresh,revive,list} from './raeapteek-rules.js'
 import * as named from './name-store.js'
@@ -90,7 +90,7 @@ function visit(s){
   let world,more=[],clothes=null,goods=null
   return {id:'shop-'+s.id,manifest:{name:s.name,peaceful:true},
     enter(v){
-      world=v;v.going=false;v.warp((v.net.id%5-2)*.6,3.6);room(v,s,solid);goods=lay(v.root,s.menu,houseAt[s.id]||counterAt,s.gifts);more=extras.map(f=>f(v,s)).filter(Boolean)
+      world=v;v.warp((v.net.id%5-2)*.6,3.6);room(v,s,solid);goods=lay(v.root,s.menu,houseAt[s.id]||counterAt,s.gifts);more=extras.map(f=>f(v,s)).filter(Boolean)
       // B1389: a towel in the sauna, the own clothes back on the way out. A new profile object, so the
       // engine and the other players rebuild the character.
       if(s.sauna){clothes=v.p.profile;v.p.profile={...clothes,kit:TOWEL};v.net.update?.()}
@@ -101,10 +101,8 @@ function visit(s){
       if(s.sauna&&Math.hypot(x-4,z-1.5)<1.9)world.prompt('E','Viska kerisele leili',()=>{
         stats.health=100;G.shake=Math.max(G.shake||0,.05);toast('Sssss… Leil käib üle. Tervis on täis.');net.update()
       })
-      // B1386: walking into the street door leaves too, after this frame.
-      if(Math.abs(x)<1.1&&z>4.4&&!world.going){world.going=true;setTimeout(()=>{if(w.game?.id==='shop-'+s.id)exit()})}
       const said=more.map(m=>m.tick?.(world.now()/1000)).filter(Boolean)
-      return [s.name+' · '+s.kind+' · letis E',...said,'uks või X tänavale'].join(' · ')
+      return [s.name+' · '+s.kind+' · letis E',...said,'uks viib tänavale','X lahku'].join(' · ')
     },
     exit(){if(s.sauna&&clothes){w.p.profile=clothes;clothes=null;w.net.update?.()}more.forEach(m=>m.exit?.());more=[];world=null}
   }

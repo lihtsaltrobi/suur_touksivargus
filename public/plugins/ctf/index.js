@@ -1,3 +1,4 @@
+import {way} from '../../room-door.js'
 import {T,box,cyl,orb,group,sign,figure,batch,ink,white} from '../../art.js'
 import {solid,inside,aside} from '../../city.js'
 import {GOAL,side,stand,assign,flag,touch,drop,news,teams as NAMES,flags as names,flagOf} from './rules.js'
@@ -73,6 +74,7 @@ function banner(t){
 export function enter(world){
   w=world;round=-1;busy=false;fresh=true;waitUntil=0;hp=100;botDown=0
   house()
+  way(w,-12,0,Math.PI/2,{half:.8,high:2.4})
   flags=[banner(0),banner(1)]
   seen=[0,1].map(t=>flag(w.state['f'+t],w.members,w.now()))
   seenCapture=w.state.last?.t;seenWin=w.state.won?.t
@@ -192,6 +194,8 @@ export function tick(dt=1/60){
     'võta '+names[1-team]
   return NAMES[team]+' · '+(s.scores||[0,0]).join(' – ')+' · voor '+GOAL+' lipuni · '+goal+' · klõps tulistab · X lahku'
 }
+const inRound=()=>true
+export {inRound as busy}
 export function exit(){
   const patch=drop(w.state,team,w.net.id,w.p,w.members,w.now())
   if(patch)w.change(patch)

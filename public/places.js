@@ -1,3 +1,4 @@
+import {way} from './room-door.js'
 import {T,box,cyl,orb,group,sign,batch,batching,parts,dispose,ink,white} from './art.js'
 import {menuFor,meal,label,atCounter} from './eatery.js'
 import {looks,lies} from './food-art.js'
@@ -267,8 +268,8 @@ export function* furnishing(w,place,menu,{open=false,h=7,size}={}){
   }
   box(g,color,0,h-.09,0,14,.2,15)
   for(let z=-5.8;z<6.8;z+=3)for(const x of [-3.4,3.4])box(g,0xfffbe8,x,h-.21,z,1.6,.05,.3) // B1222: its lamps, where near-light-rules.js has them
-  if(!open)box(g,trim,0,1.4,7.21,2.24,2.8,.17)
-  sign(g,open?'TÄNAVALE':'TÄNAVALE · X',0,3.25,7.06,3,.54,'#12565a').rotation.y=Math.PI
+  if(!open)way(w,0,7.3,Math.PI,{half:1,high:2.6,frame:trim,leaf:0x56cabb,glass:0x173b4d,label:''})
+  sign(g,'TÄNAVALE',0,3.25,7.06,3,.54,'#12565a').rotation.y=Math.PI
   if(late())yield // B1982: every new sign draws its letters and reads them back
   brandSign(g,place,0,Math.min(3.8,h-.7),-7.12,place.sign?6:8,place.sign?1.15:.95,'#14283b','#ffe6ab')
   if(late())yield
@@ -343,7 +344,7 @@ export function visit(place){
       animate?.(now)
       const {x,z}=world.p,key=atCounter(menu,x,z),said=more.map(m=>m.tick?.(now)).filter(Boolean)
       if(key)world.prompt('E',label(key),()=>world.eat?.(key))
-      return [place.type+(menu?' · vali leti ees liikudes · E telli · F söö või joo':''),...said,'X tänavale'].join(' · ')
+      return [place.type+(menu?' · vali leti ees liikudes · E telli · F söö või joo':''),...said,'uks viib tänavale','X lahku'].join(' · ')
     },
     exit(){more.forEach(m=>m.exit?.());more=[];world=animate=null}
   }

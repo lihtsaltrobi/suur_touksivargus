@@ -11,6 +11,9 @@ import {releaseMouse} from './input.js'
 import {visits} from './visit-rules.js'
 import {hostsOf,visit as visitHost} from './homelock.js'
 import {korter} from './homelock-rules.js'
+import {onFrame,town} from './game.js'
+import * as D from './room-door-rules.js'
+import {inside} from './city.js'
 
 export const deeds=new Set()
 // B871: at the KORTER door, an owner at home behind an open door lets a visitor in (homelock.js); else one's own flat.
@@ -40,7 +43,7 @@ const visit=visits(exit)
 export function enter(game){
   if(p.ride||p.seat||p.carry)return toast('Dismount or place your crate first')
   w.back={x:p.x,y:p.y,z:p.z,a:p.a}
-  w.shell=null;w.game=game;w.leave=visit.open();outside.visible=false;w.root=group(scene);w.solids=[];p.room=game.id
+  w.shell=null;w.game=game;w.leave=visit.open();outside.visible=false;w.root=group(scene);w.solids=[];w.ways=[];going=D.fresh();p.room=game.id
   net.update();game.enter(w);net.update();w.events.dispatchEvent(new Event('enter'))
 }
 export function exit(){
@@ -50,6 +53,27 @@ export function exit(){
   G.bodies=G.bodies.filter(b=>b.room==='city')
   Object.assign(p,w.back,{room:'city'});w.game=null;w.solids=[];G.vy=G.kick=0;G.pitch=.126
   net.update();w.events.dispatchEvent(new Event('exit'))
+}
+// B2063: out through the door by walking against it: a room's doors are in w.ways (room-door.js). What a game says with
+// busy() is a round one is in: then the door wants leaning on, after a word. Outside one faces away from the house.
+let going=D.fresh()
+onFrame(301,dt=>{
+  if(!w.game||!w.ways?.length)return
+  let at=null
+  for(let i=0;i<w.ways.length;i++){
+    const d=w.ways[i]
+    if(D.pushing(d,p.x,p.z,G.goX,G.goZ))at=d
+  }
+  const did=D.step(going,dt,!!at,!!at&&!!w.game.busy?.())
+  if(did==='hint')toast(D.inTheRound)
+  if(did==='out')walkOut(at)
+})
+export function walkOut(d){
+  if(d.run)return d.run()
+  const {x,z}=w.back,walls=[]
+  for(const t of town.tiles.values())for(const b of t.solids)if((b.maxX??b.x+30)>x-7&&(b.minX??b.x-30)<x+7&&(b.maxZ??b.z+30)>z-7&&(b.minZ??b.z-30)<z+7&&b.h>w.back.y+1)walls.push(b)
+  w.back.a=D.outward(x,z,(u,v)=>walls.some(b=>inside(b,u,v,0)))??w.back.a+Math.PI
+  sound.thud(1.2);exit()
 }
 // B1434: Triinu baar keeps its original roast. Other counters choose a food key.
 export function eat(key='praad'){

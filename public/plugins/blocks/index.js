@@ -1,3 +1,4 @@
+import {way} from '../../room-door.js'
 import {T,box,cyl,sign,group,batch,bake,ink,white,figure,yellow} from '../../art.js'
 import {solid,aside} from '../../city.js'
 import {along,spot} from '../../venues.js'
@@ -62,7 +63,8 @@ function panel(){
 const send=o=>w.net.send({blocks:o})
 export function enter(world){
   w=world;st=lastState=null;done=null;best=null;streak=0;round='';fallen=0;overAt=0;askAt=0;drops=[];places=new Map();bot=null
-  yard();mine=[cloth(0),cloth(1)]
+  yard();for(const s of [-1,1])way(w,-R.EDGE.x,s*(R.EDGE.z-2.6),Math.PI/2,{half:.8,high:2.4})
+  mine=[cloth(0),cloth(1)]
   rects=R.spots.map(()=>{const b=solid(OFF,OFF,S,S,S);w.solids.push(b);return b})
   meshes=R.spots.map(([c,r])=>{const g=cargo();g.position.set(R.cellX(c),HALF,R.cellZ(r));return g})
   // Where the hand would work: a frame on the floor or round the block.
@@ -252,6 +254,7 @@ export function tick(dt=.016){
 }
 // For the browser check (dev/blocks-check.mjs).
 export const look=()=>st&&{...st,me:me(),team:myTeam(),out:who(me())?.out||0,fallen,carry:carried()?.i??null,done,best,streak,bot}
+export const busy=()=>st?.phase==='play'||st?.phase==='ready'
 export function exit(){
   if(w){send({leave:true});if(w.net.onBlocks===told)w.net.onBlocks=null;if(boost)w.boostUntil=performance.now()+boost}
   for(const b of places?.values()||[])if(b?.position){b.position.y=0;b.rotation.x=0}

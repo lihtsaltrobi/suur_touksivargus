@@ -1,3 +1,4 @@
+import {way} from '../../room-door.js'
 import {dispose,box,cyl,group,sign,batch,bake,ink,white} from '../../art.js'
 import {solid} from '../../city.js'
 import {along,frame} from '../../venues.js'
@@ -166,7 +167,7 @@ function tally(){
 
 export function enter(world){
   w=world;mine=run=done=null;heard=-9;playing=taking=false;last={};results={};shownName='';board=null
-  w.warp(0,3,0);hall();racks={guitar:rack('guitar'),bass:rack('bass')};models={guitar:axe(0xe94f37,.62,6),bass:axe(0x2f74c0,.82,4)}
+  w.warp(0,3,0);hall();way(w,0,4.5,Math.PI,{label:'ÕUE'});racks={guitar:rack('guitar'),bass:rack('bass')};models={guitar:axe(0xe94f37,.62,6),bass:axe(0x2f74c0,.82,4)}
   hud=rhythmPanel('band',tap,now)
 }
 export function key(code){
@@ -242,8 +243,9 @@ export function tick(){
   const free=parts.find(p=>!holder(p.id)&&near({x:spots[p.id].x,z:spots[p.id].z+(p.id==='drums'?1.5:.6)},1.35))
   if(free)w.prompt('E','Võta '+{guitar:'kitarr',bass:'bass',drums:'trummipulgad',keys:'klahvpill'}[free.id],()=>take(free.id))
   else if(near({x:0,z:1},1.3)&&t==null)w.prompt('E','Vali bändi nimi',rename)
-  return t!=null?title+' · '+bandName(w.state.name):crew.length+' / 4 pilli käes · vali pill, ülejäänud mängivad ise · X tagasi'
+  return t!=null?title+' · '+bandName(w.state.name):crew.length+' / 4 pilli käes · vali pill, ülejäänud mängivad ise · uks viib välja · X tagasi'
 }
+export const busy=()=>!!mine&&started()!=null
 export function exit(){
   if(mine)w.change({['seat:'+mine]:0},()=>{},()=>{})
   hud?.remove();output.close()

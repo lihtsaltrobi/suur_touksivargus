@@ -1,3 +1,4 @@
+import {way} from '../../room-door.js'
 import {group,box,cyl,spire,sign,batch,figure,ink,white} from '../../art.js'
 import {along,spot} from '../../venues.js'
 import {ping} from '../../sound.js'
@@ -42,6 +43,7 @@ function gallery(){
   sign(g,'◆   TEEMANDIRÖÖV   ◆',0,4.35,-9.25,10,1.2,'#141b31','#64fff1')
   sign(g,'KAHEKESI   ·   '+runTime/1000+' s   ·   '+prize+' € MÕLEMALE',0,3,-9.24,8,.78,'#141b31','#ffcf59')
   sign(g,'VÄLJAPÄÄS',0,3.8,12.85,5,1).rotation.y=Math.PI
+  way(w,0,12.95,Math.PI,{half:.9,high:2.6,frame:gold,leaf:0x2a3350,label:''})
   const pads=[]
   for(const [i,{x,z}] of gates.entries()){
     const color=trim[i]
@@ -133,7 +135,7 @@ export function tick(){
   if(!team){
     if(mine>=0)return roles[mine]+' · oota paarilist'+(w.members.length===1?' · arvuti tuleb '+Math.max(1,Math.ceil((wait-waited(g,now))/1000))+' s pärast':' · '+left+' s')+' · X lahku'
     choose(g)
-    return 'Vali roll ringis · vasakul valgustaja, paremal koguja · X lahku'
+    return 'Vali roll ringis · vasakul valgustaja, paremal koguja · uks viib välja · X lahku'
   }
   const clock=left+' s · '
   if(mine<0){
@@ -152,4 +154,5 @@ export function tick(){
   return clock+roles[mine]+' · '+(n+1)+'/3 · '+what+' · X lahku'
 }
 const choose=g=>gates.forEach((q,i)=>{if((!g.crew?.[i]||g.crew[i]===BOT)&&near(w.p,q))act('Vali roll · '+roles[i],'join'+i)})
+export const busy=()=>{const g=live(w.state,w.now());return !g.won&&!!g.crew?.every(Boolean)&&role(g,w.net.id)>=0}
 export function exit(){w=display=previous=mate=null}

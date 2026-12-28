@@ -1,5 +1,6 @@
 // B909: the storefronts of the three made-up businesses (shop-rules.js), drawn by the
 // tile that holds them, and their small rooms. Local +z of a front points to the street.
+import {way} from './room-door.js'
 import {group,box,orb,cyl,sign,ink,white,batch} from './art.js'
 import {owns} from './venues.js'
 import {frontageFor} from './places.js'
@@ -106,13 +107,14 @@ function shelf(w,solid,x,z,goods){
 }
 // The shop's own room: walls in its colours, the counter at -z, shelves or tables, and the menu board.
 export function room(w,s,solid){
+  way(w,0,5.1,Math.PI,{half:.75,draw:false}) // each of these rooms draws its own street door in the middle of this wall
   if(s.house)return houses[s.house][1](w,s,solid)
   const g=w.root,c=s.wall
   glossy(box(g,0xd9cbb3,0,-.12,0,11,.24,11),'tile')
   for(const d of [-1,1]){w.wall(5.3*d,0,.4,11,4,d<0?c:0xf4efe4);w.wall(0,5.3*d,11,.4,4,d<0?c:0xf4efe4)}
   box(g,c,0,4.05,0,11,.1,11)
   sign(g,s.name.toUpperCase(),0,3.3,-5.05,6,.8,s.bg,s.fg)
-  sign(g,'TÄNAVALE · X',0,2.6,5.05,2.6,.46,'#12565a').rotation.y=Math.PI
+  sign(g,'TÄNAVALE',0,2.6,5.05,2.6,.46,'#12565a').rotation.y=Math.PI
   // B1386: the street door under the sign (walking into it leaves, shops.js). B1524: the clerk serving behind the
   // counter is staff.js's now (staff-rules.js clerkOf), so it can work and talk.
   box(g,0x3b2f2a,0,1.15,5.08,1.5,2.3,.06);box(g,0x9fd3e0,0,1.45,5.04,1.1,1.2,.02);box(g,0xd9b24a,.55,1.05,5.02,.06,.22,.05)

@@ -1,3 +1,4 @@
+import {way} from '../../room-door.js'
 import {box,cyl,orb,group,sign,form,bake,batch,dispose,ink} from '../../art.js'
 import {solid} from '../../city.js'
 import {along as inMarker} from '../../venues.js'
@@ -145,7 +146,7 @@ export function hit(k){
 }
 export function enter(world){
   w=world;round=null;blocks=null;skipped=0;last=''
-  hall();panel();w.warp(4.2,2.6,Math.PI/2)
+  hall();way(w,4.2,6.4,Math.PI,{half:.8,leaf:0x4d5560,label:'ÕUE',bg:'#1f2a38'});panel();w.warp(4.2,2.6,Math.PI/2)
   document.exitPointerLock?.()
 }
 export function key(code){
@@ -155,7 +156,7 @@ export function key(code){
 export function tick(){
   if(!round||round.over&&round.paid){
     w.prompt('E',round?'Uus vahetus':'Alusta vahetust',start)
-    return round?last+' · E uus vahetus · X lahku':'Värvitehas · sorteeri klotsid 1–4 · E alusta · X lahku'
+    return round?last+' · E uus vahetus · X lahku':'Värvitehas · sorteeri klotsid 1–4 · E alusta · uks viib välja · X lahku'
   }
   const s=t()
   expire(round,s);draw()
@@ -175,6 +176,7 @@ export function view(camera){
   camera.position.set(1.2,4.4,6.6);camera.lookAt(-2,.9,-1.4)
   return true
 }
+export const busy=()=>!!round&&!round.over
 export function exit(){pad?.remove();pad=null;blocks=null;round=null;w=null}
 // For the browser check.
 export const state=()=>round&&{score:round.score,right:round.right,wrong:round.wrong,missed:round.missed,over:round.over,paid:round.paid,front:w&&front(round,t())?.c,t:t()}

@@ -1,3 +1,4 @@
+import {way} from '../../room-door.js'
 import {box,group,sign,batch,ink} from '../../art.js'
 import {aside} from '../../city.js'
 import {along,spot} from '../../venues.js'
@@ -51,7 +52,7 @@ function office(){
   })
   sign(g,'MAAKLER MÕNUS · KODUD ÜLE EESTI',0,2.75,4.95,5,.5,'#1d5f44','#ffffff').rotation.y=Math.PI
   place(g,'bigplant',{x:5.2,z:-4.2,colours:{pot:0xcd6a46}});place(g,'bigplant',{x:-5.2,z:4.2,a:2,scale:.9,colours:{pot:0xcd6a46}})
-  box(g,0x5b3a28,0,1.1,4.98,1.1,2.2,.04);place(g,'rug',{x:-4,z:2,scale:[1.25,1,1.07],colours:{edge:green,field:0xf2efe8,inner:0x1d5f44}})
+  way(w,0,5,Math.PI,{label:'TÄNAVALE'});place(g,'rug',{x:-4,z:2,scale:[1.25,1,1.07],colours:{edge:green,field:0xf2efe8,inner:0x1d5f44}})
   batch(g)
   desk={x:0,z:-.6}
   // B1524: the agent on the chair behind the desk, at the laptop; now and then a client on one of the chairs in front.
@@ -81,7 +82,7 @@ export function tick(dt){
   if(mode==='home')return home.tick(dt)
   agent?.tick()
   if(Math.hypot(w.p.x-desk.x,w.p.z-desk.z)<1.8)w.prompt('E','Kuulutused · vali kodu',()=>w.estate?.())
-  return agency.name+' · E laua juures näitab kuulutusi · X lahku'
+  return agency.name+' · E laua juures näitab kuulutusi · uks viib välja · X lahku'
 }
 export const canDress=()=>mode==='home'&&home.canDress()
 export const key=k=>mode==='home'&&home.key(k)

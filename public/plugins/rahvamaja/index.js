@@ -1,3 +1,4 @@
+import {way} from '../../room-door.js'
 import {along} from '../../venues.js'
 import {group,sign,dispose} from '../../art.js'
 import {rhythmAudio} from '../../rhythm-audio.js'
@@ -245,7 +246,7 @@ function touchPads(){
 }
 export function enter(world){
   w=world;round=song=mine=card=best=top=bubble=null;buffer=[];sent=0;held=new Set();voices=R.alone;want=false;said=new Set();heard=-99;crowdAt=0;last=new Map();who=new Map();free=0;ended=0;applause=0;howl=0;laid=ready=null
-  h=H.build(w);const place=(w.net.id||0)%9;w.warp(-3.7+place%3*1.25,-4.5-Math.floor(place/3)*1.1,0);hud=panel();pads=touchPads();shelf=shelfOf();hush(true)
+  h=H.build(w);way(w,0,H.far+.12,Math.PI,{half:1.2,draw:false});const place=(w.net.id||0)%9;w.warp(-3.7+place%3*1.25,-4.5-Math.floor(place/3)*1.1,0);hud=panel();pads=touchPads();shelf=shelfOf();hush(true)
   w.net.onSing=told;asked=0
 }
 export function key(c){
@@ -316,10 +317,11 @@ export function tick(dt=.016){
   if(round)return song.title+' algab '+Math.ceil(-t)+' s pärast · eeslaulja '+leader()
   if(evening)return 'Kohe tuleb järgmine laul'+(want?' · käsi on püsti':'')
   const left=(R.nextShow(now())-now())/1000
-  return 'Õhtu algab '+R.clock(left)+' pärast'+(touch?'':' · 1–5 alusta laulu kohe')+(want?' · käsi on püsti':'')+(touch?'':' · X välja')
+  return 'Õhtu algab '+R.clock(left)+' pärast'+(touch?'':' · 1–5 alusta laulu kohe')+(want?' · käsi on püsti':'')+' · uks viib välja'+(touch?'':' · X lahku')
 }
 // For the browser check (dev/singalong-check.mjs).
 export const state=()=>w&&{round,song,mine,voices,best,top,want,card,t:into(),leading:leading(),held:[...held],who:[...who],drawn:H.drawn(h.crowd),chart:round?mine?.chart||R.chart(round.song,leading()):null,said:bubble?.text||'',now:now()}
+export const busy=()=>!!round&&(mine||leading())&&into()>-1
 export function exit(){
   if(w.net.onSing===told)w.net.onSing=null
   audio.close();hush(false);hud?.remove();pads?.remove();shelf?.remove();document.body.classList.remove('sing-on')

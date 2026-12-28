@@ -87,7 +87,7 @@ export function raeapteekRoom(w,s,solid){
   for(const d of [-1,1]){shelves(d*5.08,-1.2,-d*Math.PI/2,3.2);w.solids.push(solid(d*4.85,-1.2,.5,3.2,3.2))}
   w.solids.push(solid(0,-4.85,8,.5,3.2))
   sign(g,'RAEAPTEEK',0,3.6,-4.8,3.6,.5,'#1f2a1c','#e8c66a')
-  sign(g,'PLATSILE · X',0,2.6,5.05,2.6,.46,'#1f2a1c','#e8c66a').rotation.y=Math.PI
+  sign(g,'PLATSILE',0,2.6,5.05,2.6,.46,'#1f2a1c','#e8c66a').rotation.y=Math.PI
   box(g,darkOak,0,1.2,5.08,1.6,2.4,.06);for(const d of [-1,1])box(g,oak,d*.4,1.2,5.04,.7,2.3,.03);orb(g,brass,.12,1.1,5.0,.08,.08,.08)
   // The counter: oak with a brass rail, a balance, a mortar and the prescription book; the apothecary behind it.
   w.wall(0,-3.6,4.4,1,1.05,null);counter(g,0,-3.6,4.5,1.06,1.13,{body:oak,top:0x5a3a22,trim:brass,n:6})
