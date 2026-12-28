@@ -48,16 +48,19 @@ test('every car of the traffic is in every table that knows the cars by name',()
     assert.ok(styles.includes(type),type+' is missing in parked-cars.js bodies');assert.ok(carTypes.includes(type),type+' is missing in car-types.js')
     assert.ok(validState('city',{'ride:a':{id:'a',type,x:0,z:0,a:0}}),type+' is refused by the server')
   }
-  for(const type of late)assert.ok(isIn(type)&&traffic.has(type))
+  // A new row may be in the shop and the car parks before car-mix-rules.js gives it a place in the traffic.
+  for(const type of late)assert.ok(isIn(type)&&carTypes.includes(type),type)
 })
 test('a row has its own numbers and only its own; what it leaves out follows from its size, weight and power (B2127)',()=>{
   assert.equal(new Set(carTypes).size,rows.length);assert.equal(new Set(every.map(c=>c.file)).size,rows.length)
   // The measured cars keep the very numbers of their rows, in the driving above all.
-  for(const [i,row] of rows.entries()){const c=every[i];for(const k of ['drive','wheels','top','lamps','door','seats','sound','voice','hull','roll','soft','worth','make','file'])if(row[k]!==undefined)assert.equal(c[k],row[k],row.type+' '+k);assert.equal(vehicles[row.type],row.drive)}
+  const has=(c,r,what)=>{if(r&&typeof r==='object')for(const [k,v] of Object.entries(r))has(c[k],v,what+'.'+k);else assert.equal(c,r,what)}
+  for(const [i,row] of rows.entries()){has(every[i],row,row.type);assert.equal(vehicles[row.type],every[i].drive)}
   assert.deepEqual(catalogue.map(c=>c.price),catalogue.map(c=>c.price).sort((a,b)=>a-b));assert.deepEqual(catalogue.map(c=>c.type).sort(),rows.filter(r=>r.price).map(r=>r.type).sort())
   // What the formulas make of the barest row of each of them is close to what was measured.
   const near=(a,b,by,what)=>assert.ok(Math.abs(a-b)<=by,what+' '+a+' instead of '+b)
   for(const row of rows){
+    if(!row.drive.speed)continue // a car that has little more than the barest row itself
     const {mass,power,drive,motor}=row.drive,t=row.type
     const c=complete({type:t,make:row.make,body:row.body,price:row.price,hull:{size:row.hull.size,high:row.hull.high},wheels:row.wheels.slice(0,4),drive:{mass,power,drive,...(motor&&{motor})}})
     assert.equal(c.type,t);near(c.drive.length+c.drive.r,row.drive.length+row.drive.r,.13,t+' length');near(c.drive.cg,row.drive.cg,.1,t+' cg');near(c.drive.grip,row.drive.grip,.12,t+' grip')

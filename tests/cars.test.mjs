@@ -6,6 +6,7 @@ import {vehicles,controls,offRoad,roadPitch} from '../public/motion.js'
 import {enclosed} from '../public/physics.js'
 import {profiles} from '../public/sound.js'
 import {bodywork} from '../public/traffic.js'
+import {cars} from '../public/car-types.js'
 
 test('front and rear axles agree on slopes in either direction and at a crest',()=>{
   const hill=(x,z)=>-z/5
@@ -84,7 +85,7 @@ test('endless paints from other players do not pile up models in memory',()=>{
   const scene=new T.Group(),shapes=new Set()
   for(let color=0;color<400;color++)vehicle(scene,['Car','Sport'][color%2],color)
   scene.traverse(o=>{if(o.isMesh)shapes.add(o.geometry)})
-  assert.ok(shapes.size>50&&shapes.size<=140,String(shapes.size))
+  assert.ok(shapes.size>50&&shapes.size<=50+cars.reduce((n,c)=>n+(c.paints?.length||0),0),String(shapes.size))
 })
 
 test('B1038: patrol cars are the police estate, one in three a van, and both ride like their plain kin',async()=>{

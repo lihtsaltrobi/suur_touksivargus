@@ -23,7 +23,7 @@ test('what does not fit is named with the number that would',()=>{
     blender.Pemm=new Map([...kept,['lace',kept.get('head')]]);says({},/no colour is known for the part "lace"/)
     blender.Pemm=new Map([...kept].map(([n,g])=>[n,n.startsWith('wheel')?g:g.clone().rotateY(Math.PI)]));says({},/wrong way round/)
   }finally{blender.Pemm=kept}
-  assert.ok(checkRows([...rows,rows[0],{type:'two words',drive:{}}]).length>=5)
+  assert.ok(checkRows([...rows,rows[0],{type:'two words',drive:{},paints:[1,1]}]).length>=6)
 })
 test('the numbers --measure prints would pass themselves',()=>{
   for(const c of cars){const m=measure(c).row;assert.deepEqual(check(complete({...rows.find(r=>r.type===c.type),lamps:m.lamps,wheels:[...m.wheels,c.wheels[4]]})),[],c.type)}

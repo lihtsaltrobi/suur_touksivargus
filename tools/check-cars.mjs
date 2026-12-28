@@ -90,6 +90,7 @@ export function checkRows(list=rows){
     if(!/^[A-Z][A-Za-z]+$/.test(r.type||''))faults.push(`"${r.type}": type is one word of letters, the first a capital`);if(seen.has(r.type))faults.push(r.type+' is there twice');seen.add(r.type)
     if(!r.make)faults.push(r.type+' has no make, the name one reads');if(r.price&&!r.line)faults.push(r.type+' has a price and no line for the shop')
     for(const k of ['mass','power'])if(!(r.drive?.[k]>0))faults.push(`${r.type}: drive.${k} is missing`);if(!['front','rear','all'].includes(r.drive?.drive))faults.push(r.type+": drive.drive is 'front', 'rear' or 'all'")
+    if(r.paints&&(r.paints.length<4||new Set(r.paints).size<r.paints.length))faults.push(r.type+': paints wants four different ones or more, or none at all for the usual ones')
     for(const p of r.paints||[])if(!Number.isInteger(p)||p<0||p>0xffffff)faults.push(r.type+': '+p+' is no colour')
   }
   return faults
