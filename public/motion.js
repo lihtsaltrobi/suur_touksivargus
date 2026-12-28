@@ -9,6 +9,8 @@ import {skids,skid as rear,over,slipAfter,heard,lost} from './cycle-skid-rules.j
 // friction coefficient, rear how much more the rear tyres hold than the front (else rearGrip; B1997), drive the driven
 // axle and gears the forward gears.
 // lock is the largest road-wheel steer angle in degrees (B742).
+// pull is the share of the engine's power that reaches the road from rest, all of it does at the top speed and in the first gear of
+// a car that may spin its wheels; 1 without it. It is set so that a car needs the time of the real one to 100 km/h (B2126, tools/car-stats.mjs).
 export const vehicles={
   Bolt:{speed:11,r:.32,length:.42,accel:3.5,wheelbase:1.1,label:'Ride Bolt'},
   // B1393: a bicycle, a skateboard and a one-wheeled electric board.
@@ -106,7 +108,7 @@ function car(p,throttle,steer,brake,dt,grade,surface,hold){
   // B1150: the knocks it has taken bend the track, shake the front and weaken the brakes and the engine.
   const hurt=knocks(p.wear)
   const gears=gearing(spec),power=spec.power*1000*(p.turbo?1.35:1)*(.4+.6*surface)*flat.power*(hurt?hurt.power:1)
-  const input=clamp(steer,-1,1),hand=!!brake,full=lockAngle(spec)
+  const lag=spec.pull||1,input=clamp(steer,-1,1),hand=!!brake,full=lockAngle(spec)
   let vx=p.speed||0,vy=p.side||0,r=p.yaw||0,ax=p.ax||0,turn=0,skid=0,X=0,Y=0
   let gear=p.gear?clamp(p.gear,-1,spec.gears):1,shift=p.shift||0
   // Jumping in at speed (a race start, a cheat) picks the right gear at once.
@@ -153,7 +155,7 @@ function car(p,throttle,steer,brake,dt,grade,surface,hold){
     const cap=gear<0?Math.min(6,limit*.42):limit
     const governor=clamp((cap-u)/(cap*.015),0,1)
     // An electric motor (motor, B1884) has no revs to climb: an even pull up to that speed, its full power above it.
-    const pull=spec.motor?power/Math.max(u,spec.motor):power/peakPower*torque(Math.min(1,rev))/top
+    const got=power*(spec.spin&&gear===1?1:lag+(1-lag)*Math.min(1,u/spec.speed)),pull=spec.motor?got/Math.max(u,spec.motor):got/peakPower*torque(Math.min(1,rev))/top
     let drive=shift>0?0:want*pull*governor*(gear<0?-1:1)
     // B742: with the wheel hard over the engine only pulls up to a turning
     // pace, then just holds the speed, so W+A turns round in a street.

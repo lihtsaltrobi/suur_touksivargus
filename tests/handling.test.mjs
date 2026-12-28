@@ -32,8 +32,8 @@ test('cars pull away in plausible times, the sports car quickest and the van slo
   // Each reaches its top speed through all its gears.
   for(const type of cars){
     const p=fresh(type)
-    for(let i=0;i<1800;i++)controls(p,1,0,false,1/60)
-    assert.ok(Math.abs(p.speed-vehicles[type].speed)<vehicles[type].speed*.01,type+' '+p.speed) // B1450: the governor's band grows with the top speed
+    for(let i=0;i<9000;i++)controls(p,1,0,false,1/60) // B2126: with real top speeds the last few km/h take their time
+    assert.ok(Math.abs(p.speed-vehicles[type].speed)<vehicles[type].speed*.02,type+' '+p.speed) // B1450: the governor's band grows with the top speed, B2126: and near it the engine only just holds the air
     assert.equal(p.gear,vehicles[type].gears)
     assert.equal(gearing(vehicles[type]).length,vehicles[type].gears)
   }
@@ -41,7 +41,7 @@ test('cars pull away in plausible times, the sports car quickest and the van slo
 
 test('the gearbox shifts up and the engine revs stay in range',()=>{
   const p=fresh('Car'),gears=[]
-  for(let i=0;i<600;i++){
+  for(let i=0;i<2400;i++){
     controls(p,1,0,false,1/60)
     assert.ok(p.rpm>0&&p.rpm<=1.02,'rpm '+p.rpm)
     if(gears.at(-1)!==p.gear)gears.push(p.gear)

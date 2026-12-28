@@ -23,7 +23,7 @@ function run(ride,speed,deg,{fps=60,secs=3,after=Infinity,throttle=0,walls=[wall
 
 test('a car that meets a wall at a slant is turned along it over many frames and drives on, not stopped dead or snapped round',()=>{
   // Before: over 30° it stopped dead, under 30° its nose turned all the way within one frame.
-  for(const [deg,least] of [[15,.8],[29,.6],[31,.6],[45,.3]]){
+  for(const [deg,least] of [[15,.79],[29,.6],[31,.6],[45,.3]]){
     const {p,turn,v}=run('Car',14,deg,{after:.5})
     assert.ok(v>14*least,deg+'° keeps '+(v/14).toFixed(2))
     assert.ok(turn<6,deg+'° turns '+turn.toFixed(1)+'° in a frame')

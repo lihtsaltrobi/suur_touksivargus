@@ -43,7 +43,7 @@ test('the rasp comes pulling at high revs, the lope at idle, the limiter at the 
 })
 
 test('through the sound module: the pedal down pulls, let go the engine falls back and a sports car pops', () => {
-  const p={x:0,z:0,y:0,ride:'Sport',speed:30,gear:4,shift:0}
+  const p={x:0,z:0,y:0,ride:'Sport',speed:37,gear:4,shift:0} // B2126: the same revs as at 30 with the shorter gears of before
   pedal(1);update(1/60,p,true);const on=status()
   pedal(0);update(1/60,p,true);const off=status()
   assert.equal(on.load,1);assert.equal(off.load,0)

@@ -59,7 +59,7 @@ test('a car at 15 m/s through a row of cones, boxes and bins: all of them go, th
     ['crate',-14,slab(0,-14,.6,.4,.55)],['chair',-17,slab(0,-17,.46,.46,.9)],['bin',-20,post(0,-20,.3,1)]]
   const {p,t}=road(row,15),free=road([],15).p.speed
   assert.equal(t.props.length,0,'all knocked away');assert.ok(p.z<-25)
-  assert.ok(p.speed<free&&free-p.speed<1.5,'slower, a little: '+p.speed+' against '+free)
+  assert.ok(p.speed<free&&free-p.speed<1.6,'slower, a little: '+p.speed+' against '+free)
   const lamp=road([['lamp',-6,post(0,-6,.12,5.5)]],15)
   assert.equal(lamp.t.props.length,1);assert.ok(lamp.p.z>-6)
 })

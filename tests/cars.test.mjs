@@ -34,7 +34,7 @@ test('every car reaches 120 km/h and the sports car is the fastest vehicle (B954
 test('the SUV keeps more of its speed off the road than the car',()=>{
   const grass=type=>topSpeed(type,vehicles[type].offRoad||offRoad)
   assert.ok(grass('SUV')>grass('Car'))
-  assert.ok(topSpeed('SUV')<topSpeed('Car'))
+  assert.ok(topSpeed('SUV')<topSpeed('Car')*1.03) // B2126: on the road the real ones are equal, 205 km/h
 })
 test('every vehicle has a sound, and only two-wheelers are open',()=>{
   for(const type in vehicles){

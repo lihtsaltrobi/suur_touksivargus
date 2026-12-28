@@ -2,6 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
+import {vehicles} from '../public/motion.js'
 import {jump,jumps,closed,jumpHurt,slideOf,going,slideWay,lieSide,door,slideTo,reach,validBail,spill,pack,rollOf,left} from '../public/rollaway-rules.js'
 import {passengers,riding,seatOf} from '../public/seats.js'
 import {park,presence} from '../server/msg/position.mjs'
@@ -81,7 +82,7 @@ test('the server takes only the car the player drove, going on from where it was
   assert.equal(rollOf({...r,x:400},p,entry,{...r,x:210},.06).x,210)
   for(const bad of [null,1,'x',{},{...r,x:NaN},{...r,type:'Moto'},{...r,type:'constructor'},{...r,id:5},{...r,v:Infinity}])assert.equal(rollOf(bad,p,entry),undefined)
   const odd=rollOf({...r,v:900,wear:99,color:'red',crush:'x',glass:-1,lamps:{},taxi:1,junk:'y'.repeat(999)},p,entry)
-  assert.ok(odd.v<=72&&odd.wear===3&&!('color' in odd)&&!('crush' in odd)&&!('taxi' in odd)&&!('junk' in odd))
+  assert.ok(odd.v<=vehicles.Car.speed*1.6&&odd.wear===3&&!('color' in odd)&&!('crush' in odd)&&!('taxi' in odd)&&!('junk' in odd))
 })
 test('with its player gone the car stands for everybody where it was last',()=>{
   const roll=pack(c),state={rev:4,values:{'ride:traffic:1':{id:'traffic:1',type:'Car',x:0,z:0,a:0,owner:7,turbo:true}}},sent=[]

@@ -2,9 +2,9 @@
 // camera behind it (ride-camera-rules.js), chained as in the game. No browser.
 //   node dev/steer-bench.mjs [--repo /path/to/another/worktree] [--types Car,SUV] [--kmh 60,90,130] [--fps 60,30] [--trace Car,90]
 import {join,resolve} from 'node:path'
-import {pathToFileURL} from 'node:url'
+import {fileURLToPath,pathToFileURL} from 'node:url'
 const args=process.argv.slice(2),opt=(n,d)=>{const i=args.indexOf('--'+n);return i<0?d:args[i+1]}
-const main=process.argv[1]?.endsWith('steer-bench.mjs'),repo=resolve(main?opt('repo','.'):new URL('..',import.meta.url).pathname),load=f=>import(pathToFileURL(join(repo,'public',f)))
+const main=process.argv[1]?.endsWith('steer-bench.mjs'),repo=resolve(main?opt('repo','.'):fileURLToPath(new URL('..',import.meta.url))),load=f=>import(pathToFileURL(join(repo,'public',f)))
 const {drive}=await load('physics.js'),{fresh,feel,swing}=await load('lean-rules.js'),{start,heading}=await load('ride-camera-rules.js')
 const D=180/Math.PI,wrap=a=>a-2*Math.PI*Math.round(a/(2*Math.PI))
 // The car held at a speed, the wheel by steer(t); every frame's yaw rate (°/s), slide, body roll, camera lag (°) and pull (g).
