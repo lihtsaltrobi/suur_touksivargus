@@ -9,6 +9,7 @@ import * as T from './vendor/three.module.min.js'
 import {margin,room,due} from './tile-join-rules.js'
 import {Wide} from './keep-rules.js'
 
+const PILE=64
 const wide=Object.fromEntries(Object.keys(margin).map(k=>[k,[new T.Frustum(),new Wide()]]))
 // The per-instance numbers of a mesh: its places and colours, and what its shape carries for each instance (standFade).
 const lists=o=>[o.instanceMatrix,o.instanceColor,...Object.values(o.geometry.attributes).filter(a=>a.isInstancedBufferAttribute)]
@@ -33,7 +34,10 @@ export function tileJoin(){
     lists(o).forEach((a,k)=>{
       const n=a.itemSize,b=to[k]
       b.array.set(a.array.subarray(0,o.count*n),from*n)
-      b.addUpdateRange(from*n,o.count*n);b.needsUpdate=true
+      // (While the mesh is beside the picture (boxes.js) nothing is sent and the stretches pile up: then all of it goes.)
+      if(b.updateRanges.length>=PILE){b.clearUpdateRanges();b.addUpdateRange(0,b.array.length)}
+      else b.addUpdateRange(from*n,o.count*n)
+      b.needsUpdate=true
     })
   }
   // The shared mesh with room for n, like the part o.
@@ -45,7 +49,7 @@ export function tileJoin(){
     const mesh=set.mesh=new T.InstancedMesh(geo,o.material,size)
     mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
     mesh.instanceColor=new T.InstancedBufferAttribute(new Float32Array(size*3),3).setUsage(T.DynamicDrawUsage)
-    mesh.name=o.name;mesh.castShadow=false;mesh.receiveShadow=o.receiveShadow;mesh.frustumCulled=false;mesh.visible=false
+    mesh.name=o.name;mesh.castShadow=false;mesh.receiveShadow=o.receiveShadow;mesh.frustumCulled=false;mesh.userData.byBox=true;mesh.visible=false
     mesh.matrixAutoUpdate=false // at the origin, as the tiles' own
     if(o.userData.farShadow){mesh.userData.farShadow=true;mesh.customDepthMaterial=o.customDepthMaterial}
     for(const a of lists(mesh))a.ranged=true // (effect-view.js sendUsed)

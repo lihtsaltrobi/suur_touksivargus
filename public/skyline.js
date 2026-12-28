@@ -196,7 +196,7 @@ function instanced(geo,material,max,name){
   const mesh=new T.InstancedMesh(geo,material,max)
   mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
   mesh.instanceColor=new T.InstancedBufferAttribute(new Float32Array(max*3),3).setUsage(T.DynamicDrawUsage)
-  mesh.count=0;mesh.visible=false;mesh.frustumCulled=false;mesh.castShadow=mesh.receiveShadow=false;mesh.name=name
+  mesh.count=0;mesh.visible=false;mesh.frustumCulled=false;mesh.userData.byBox='sides';mesh.castShadow=mesh.receiveShadow=false;mesh.name=name
   scene.add(mesh)
   return mesh
 }

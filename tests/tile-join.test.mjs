@@ -99,3 +99,9 @@ test('the far trees of a species are one draw, the near and changing ones stay w
   // In the fog one is hidden by unseen.js before: it is not drawn on its own and comes back with the others.
   const fog=b.children[0];fog.visible=false;assert.ok(!picture(join,tiles,view).hidden.includes(fog));assert.equal(fog.visible,false)
 })
+test('B1982: a mesh that is not drawn for long piles up no stretches, and all of it goes when it is',()=>{
+  const g=new T.Group(),join=tileJoin(),view=lens(),[one]=standing(g,[car(-10,-90),car(10,-90)]);picture(join,[g],view)
+  const {mesh}=join.sets.get('car Car'),a=mesh.geometry.attributes.standFade;a.clearUpdateRanges()
+  for(let i=0;i<200;i++){show(one,true,(i%9)/10);picture(join,[g],view);assert.ok(a.updateRanges.length<=64)}
+  assert.ok(a.updateRanges.some(r=>r.start===0&&r.count===a.array.length))
+})

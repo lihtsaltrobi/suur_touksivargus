@@ -3,6 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {T} from '../public/art.js'
 import {boxOutside} from '../public/boxes.js'
+import {pushed} from '../public/facade-kits.js'
 
 const camera=new T.PerspectiveCamera(60,.45,.1,300),frustum=new T.Frustum(),m=new T.Matrix4(),planes=new Float64Array(24),eye=new Float64Array(3),v=new T.Vector3()
 let n=11;const rnd=()=>(n=n*16807%2147483647)/2147483647,near=k=>(rnd()-.5)*k
@@ -56,6 +57,12 @@ test('what its box does not tell the truth about stays',()=>{
   assert.equal(boxOutside(behind(o=>o.userData.facadeKit=true),planes),false)
   assert.equal(boxOutside(behind(o=>{o.isSkinnedMesh=true}),planes),false)
   const o=behind();assert.equal(boxOutside(o,planes),true);o.geometry.attributes.position.setXYZ(0,0,0,-99);o.geometry.attributes.position.needsUpdate=true;assert.equal(boxOutside(o,planes),false)
+})
+test('a house part that is pushed out of its shape has that much more room',()=>{
+  camera.position.set(0,2,0);camera.rotation.set(0,0,0);aim()
+  const part=reach=>{const o=new T.InstancedMesh(new T.BoxGeometry(1,1,1),undefined,1);o.setMatrixAt(0,m.makeTranslation(0,0,4));Object.assign(o.userData,{facadeKit:'0,0',reach});o.updateMatrixWorld();return o}
+  assert.equal(boxOutside(part(undefined),planes),false);assert.equal(boxOutside(part(1),planes),true);assert.equal(boxOutside(part(3),planes),false)
+  assert.equal(pushed([.1,0,0,-.5,.2,0],[2,1,9,-4,5,1]),Math.hypot(2,1))
 })
 test('the far town is drawn past the farthest the camera sees: only the sides tell',()=>{
   camera.position.set(0,2,0);camera.rotation.set(0,0,0);aim()

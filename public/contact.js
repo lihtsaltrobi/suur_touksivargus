@@ -72,7 +72,7 @@ onSetup(()=>{
   shape.setUsage(T.DynamicDrawUsage);wheel.setUsage(T.DynamicDrawUsage)
   geo.setAttribute('cShape',shape);geo.setAttribute('cWheel',wheel)
   mesh=new T.InstancedMesh(geo,material,MOST);mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
-  mesh.name='Kontaktvarjud liikuval';mesh.count=0;mesh.frustumCulled=false;mesh.renderOrder=1;mesh.castShadow=mesh.receiveShadow=false
+  mesh.name='Kontaktvarjud liikuval';mesh.count=0;mesh.frustumCulled=false;mesh.userData.byBox=true;mesh.renderOrder=1;mesh.castShadow=mesh.receiveShadow=false
   scene.add(mesh)
 })
 // Lit lamp heads in 10 m cells, gathered from the tiles now and then (they only change as tiles come and go).

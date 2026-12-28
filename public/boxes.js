@@ -5,7 +5,7 @@
 import {T} from './art.js'
 import {widen} from './keep-rules.js'
 
-const MARGIN=1,FEW=32 // up to so many instances each is asked by itself, of more only the box round them all
+const MARGIN=1,FEW=64 // up to so many instances each is asked by itself, of more only the box round them all
 export const stats={on:true,asked:0,out:0}
 const shapes=new WeakMap(),crowds=new WeakMap()
 // The middle and the half size of a shape, in its own metres; null: it cannot be told. What is written over again and again (a flag), what
@@ -46,10 +46,10 @@ function crowdOf(o,b){
 // Whether the box b, put into the world by the numbers m, lies wholly outside one of the planes (four numbers each: draw-list.js).
 // many: 24 numbers of planes, or 16: only the four sides, for the far town, whose shader brings it nearer than the farthest the camera sees (skyline.js).
 // eye: the camera's place, where the choice is to hold for the pictures after this one too (keep-rules.js), or null.
-function beside(b,m,planes,eye,many){
+function beside(b,m,planes,eye,margin,many){
   const x=m[0]*b[0]+m[4]*b[1]+m[8]*b[2]+m[12],y=m[1]*b[0]+m[5]*b[1]+m[9]*b[2]+m[13],z=m[2]*b[0]+m[6]*b[1]+m[10]*b[2]+m[14]
   const ux=m[0]*b[3],uy=m[1]*b[3],uz=m[2]*b[3],vx=m[4]*b[4],vy=m[5]*b[4],vz=m[6]*b[4],wx=m[8]*b[5],wy=m[9]*b[5],wz=m[10]*b[5]
-  let more=MARGIN
+  let more=margin
   if(eye){
     const dx=x-eye[0],dy=y-eye[1],dz=z-eye[2]
     more+=widen(0,Math.sqrt(dx*dx+dy*dy+dz*dz)+Math.sqrt(ux*ux+uy*uy+uz*uz+vx*vx+vy*vy+vz*vz+wx*wx+wy*wy+wz*wz))
@@ -62,20 +62,22 @@ function beside(b,m,planes,eye,many){
 }
 const one=new Float64Array(16)
 export function boxOutside(o,planes,eye=null){
-  if(!stats.on||!o.isMesh||o.isSkinnedMesh||o.isBatchedMesh||o.userData.facadeKit||o.material.isShaderMaterial)return false // (the houses' parts are pushed out of their boxes: facade-kits.js)
+  if(!stats.on||!o.isMesh||o.isSkinnedMesh||o.isBatchedMesh||o.material.isShaderMaterial)return false
+  const {facadeKit,reach}=o.userData,margin=MARGIN+(reach||0) // (the houses' parts are pushed out of their boxes: facade-kits.js)
+  if(facadeKit&&!(reach>=0))return false
   const b=shapeOf(o.geometry)
   if(!b)return false
   stats.asked++
   const many=o.userData.byBox==='sides'?16:24
   const w=o.matrixWorld.elements
   let out
-  if(!o.isInstancedMesh)out=beside(b,w,planes,eye,many)
-  else if(o.count>FEW){const c=crowdOf(o,b);out=!!c&&beside(c,w,planes,eye,many)}
+  if(!o.isInstancedMesh)out=beside(b,w,planes,eye,margin,many)
+  else if(o.count>FEW){const c=crowdOf(o,b);out=!!c&&beside(c,w,planes,eye,margin,many)}
   else{
     const a=o.instanceMatrix.array;out=true
     for(let i=0,k=0;i<o.count&&out;i++,k+=16){
       for(let c=0;c<16;c+=4){const p=a[k+c],q=a[k+c+1],r=a[k+c+2];for(let d=0;d<3;d++)one[c+d]=w[d]*p+w[d+4]*q+w[d+8]*r+(c===12?w[d+12]:0)}
-      out=beside(b,one,planes,eye,many)
+      out=beside(b,one,planes,eye,margin,many)
     }
   }
   if(out)stats.out++

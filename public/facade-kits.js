@@ -97,6 +97,12 @@ function chamfered(){
   g.setAttribute('wearShape',new T.Float32BufferAttribute(new Float32Array(g.attributes.position.count).fill(1),1))
   return g
 }
+// B1982: how far (m) at most a part is pushed out of its shape by kitOfs below, over all the parts of a mesh.
+export function pushed(ofs,scale){
+  let far=0
+  for(let k=0;k<3;k++){let a=0,b=0;for(let i=k;i<ofs.length;i+=3)a=Math.max(a,Math.abs(ofs[i]));for(let i=k;i<scale.length;i+=3)b=Math.max(b,Math.abs(scale[i]));far+=a*a*b*b}
+  return Math.sqrt(far)
+}
 const BEGIN=`vec3 transformed=vec3(position);
 #ifdef USE_INSTANCING
 vec3 kitS=max(vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz)),vec3(1e-4));
@@ -195,6 +201,7 @@ export function kits(){
         const mesh=new T.InstancedMesh(geo,material,n)
         mesh.instanceMatrix.array.set(matrix);mesh.instanceColor=new T.InstancedBufferAttribute(colour,3)
         mesh.castShadow=mesh.receiveShadow=true;mesh.customDepthMaterial=depth
+        mesh.userData.reach=pushed(base.getAttribute('kitOfs').array,scale) // boxes.js
         mesh.userData.tileGeometry=true;mesh.userData.facadeKit=key;mesh.name='facade kits '+key
         mesh.computeBoundingSphere()
         root.add(mesh)

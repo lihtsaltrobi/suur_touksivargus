@@ -55,7 +55,7 @@ material.onBeforeCompile=s=>{
 	vec4 diffuseColor = vec4( mix( puddleDeep, puddleMirror, 0.25 + 0.75 * pow( 1.0 - puddleFacing, 3.0 ) ), opacity * smoothstep( 0.0, 0.45, vEdge ) );`)
 }
 const mesh=new T.InstancedMesh(blob(),material,most)
-mesh.count=0;mesh.frustumCulled=false;mesh.renderOrder=1;mesh.name='puddles'
+mesh.count=0;mesh.frustumCulled=false;mesh.userData.byBox=true;mesh.renderOrder=1;mesh.name='puddles'
 const UNEVEN=.06 // metres between a puddle's middle and its ends
 // What each cell holds, worked out once: its hollow and whether a puddle fits there.
 const cells=new Map(),m=new T.Matrix4(),q=new T.Quaternion(),up=new T.Vector3(0,1,0),at=new T.Vector3(),scale=new T.Vector3()
