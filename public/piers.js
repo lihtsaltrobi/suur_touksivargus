@@ -19,7 +19,9 @@ export function apart(line,x,z){
 // ramp); a way on another deck stays in with that deck, so it counts only where it runs well below g. pad: the room
 // kept between a pier's face and a carriageway's edge. measured: the rail ends are the ALS abutments, so under a
 // rail bridge only the OSM ways count, without the measured corridors (pavements and shoulders too) or room.
-export function roadsUnder(t,g,{rails=true,measured=true,pad=.4}={}){
+export const roadsUnder=(...a)=>finish(roadsBelow(...a))
+// B1982: a way at a time: whether a deck carries it took up to 10 ms of a tile with many.
+export function* roadsBelow(t,g,{rails=true,measured=true,pad=.4}={}){
   const out=[],grades=t.grades||[]
   const own=(a,b)=>{
     const dx=b[0]-a[0],dz=b[1]-a[1],l=Math.hypot(dx,dz)||1,m=[(a[0]+b[0])/2,(a[1]+b[1])/2],p=nearest(g.line,...m)
@@ -38,9 +40,9 @@ export function roadsUnder(t,g,{rails=true,measured=true,pad=.4}={}){
   }
   // B1927: a street that comes down from a deck on a ramp of its own is up there with it, and passes under neither.
   const ramps=grades.filter(r=>r.ramp)
-  for(const w of t.ways||[]){const c=carrier(grades,w);if(c!==g)add(w.line,w.width,c,!c&&ramps.length?ramps.filter(r=>madeFor(r,w)):null)}
-  if(rails)for(const l of t.rails||[])add(l,3.3,null)
-  if(measured)for(const r of grades)if(r.kind==='road')add(r.line,r.width,null)
+  for(const w of t.ways||[]){if(late())yield;const c=carrier(grades,w);if(c!==g)add(w.line,w.width,c,!c&&ramps.length?ramps.filter(r=>madeFor(r,w)):null)}
+  if(rails)for(const l of t.rails||[]){if(late())yield;add(l,3.3,null)}
+  if(measured)for(const r of grades)if(r.kind==='road'){if(late())yield;add(r.line,r.width,null)}
   return out
 }
 // Whether a lane passing under at height y (game metres; Infinity for any) lies within r of x,z.
@@ -70,7 +72,7 @@ export const deckPieces=(...a)=>finish(deckSteps(...a))
 // passes under.
 export const PIECE=4
 export function* deckSteps(t,g,ground,keep=()=>true,{piece=PIECE,slab=1.2,clear=4.5,every=32,wide=()=>0}={}){
-  const roads=roadsUnder(t,g),out=Object.assign([],{roads})
+  const roads=yield* roadsBelow(t,g),out=Object.assign([],{roads})
   let number=0
   let due=false // B1771: over the whole line: one due at the end of a short stretch was forgotten
   for(let j=1;j<g.line.length;j++){

@@ -74,6 +74,7 @@ export function* islanding(list){
     const turn=(b.along[0]*a.nose[0]+b.along[1]*a.nose[1])/(b.along[0]*a.along[0]+b.along[1]*a.along[1]),[f0,f1]=[lo,hi].map(d=>f+(d-s)*turn)
     if(Math.abs(f1-f0)<.3&&Math.min(f0,f1)>=strip.near&&Math.max(f0,f1)<=strip.far)pairs.push({a,b,f:Math.min(f0,f1),lo,hi,s})
   }}
+  if(late())yield
   // The nearest pairs first: a row that already has a strip along a stretch takes no second one there.
   pairs.sort((p,q)=>p.f-q.f)
   const free=(r,lo,hi)=>!(taken.get(r)||[]).some(([u,v])=>u<hi-.01&&v>lo+.01),take=(r,lo,hi)=>{if(!taken.has(r))taken.set(r,[]);taken.get(r).push([lo,hi])}
@@ -92,6 +93,8 @@ export function* islanding(list){
   const was=r=>{let q=first.get(r);if(!q)first.set(r,q=boxed(places(r)));return q}
   const stands=r=>{if(!back.get(r))return was(r);let q=now.get(r);if(!q)now.set(r,q=boxed(places(step(r))));return q}
   const apart=(p,q,m)=>p.x0>q.x1+m||p.x1<q.x0-m||p.z0>q.z1+m||p.z1<q.z0-m
+  // Their places made here, a row at a time: the first row that stepped back asks for those of all the others.
+  if(back.size)for(const r of list){if(late())yield;was(r)}
   // A row stays where it was where stepping back would bring one of its cars onto a car behind it.
   for(let round=0,changed=true;changed&&round<3;round++){
     changed=false

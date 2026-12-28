@@ -266,7 +266,8 @@ function* madeKerbs(t,ways){
   const placed=[],boxes=t.crossings?.length?roadBoxes(all):null
   for(const q of t.crossings||[]){if(late())yield;placeOne(q,boxes,under,placed)}
   if(late())yield
-  const zebras=crossingsOf(derived,placed,list).map(z=>({...z,...pointAt(z.way.line,(z.near+z.far)/2)}))
+  const met=crossingsOf(derived,placed,list);if(late())yield
+  const zebras=met.map(z=>({...z,...pointAt(z.way.line,(z.near+z.far)/2)}))
   const widths=new WeakMap()
   const width=w=>{
     if(!widths.has(w)){const m=w.line?.[w.line.length>>1];widths.set(w,walkWidth(w,m&&t.areas?.length?labelsAt(t.areas,m[0],m[1]):[]))}

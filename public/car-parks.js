@@ -50,7 +50,8 @@ export function* carParks(t){
     t.lots.push({ring:carPark.map(at)},{lines:stripes.map(at),nose:at([1,0])})
   }
   yield
-  const {rows,strips}=yield* islanding(rowsOf(t.parking,t.x,t.z)),list=[],clear=[]
+  const all=rowsOf(t.parking,t.x,t.z);if(late())yield
+  const {rows,strips}=yield* islanding(all),list=[],clear=[]
   for(const r of rows){
     yield
     const ps=places(r),mid=ps[r.n>>1],use=useAt(t.addresses,mid.x,mid.z);let any=false,prev=null
