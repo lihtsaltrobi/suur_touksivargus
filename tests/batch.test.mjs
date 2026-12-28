@@ -3,6 +3,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {T,batch,dispose,box,cyl,twoSided} from '../public/art.js'
+import {leave,clearing,leftOver} from '../public/prims-art.js'
 import {together,most} from '../public/batch-rules.js'
 import {thing,stand} from '../public/thing-rules.js'
 import {lightArt,shows,showWalk,signalLamps} from '../public/jams-art.js'
@@ -153,4 +154,10 @@ test('what is marked as casting no shadow casts none once merged, and every part
   assert.equal(q.parts[0].i,2);assert.ok(boxes.castShadow&&!cables.castShadow)
   // Hidden down to fewer than cast (nothing does so now), the count is not raised.
   boxes.count=1;boxes.onBeforeShadow();assert.equal(boxes.count,1);boxes.onAfterShadow();assert.equal(boxes.count,1)
+})
+test('B1982: of a tile left behind each thing is thrown away, and none of them leads to the others any more',()=>{
+  const scene=new T.Scene(),g=new T.Group(),inner=new T.Group(),ended=[],mesh=n=>{const m=new T.Mesh(new T.BoxGeometry(),new T.MeshBasicMaterial());m.name=n;m.userData.tileGeometry=true;m.geometry.addEventListener('dispose',()=>ended.push(n));return m}
+  const a=mesh('a'),b=mesh('b'),c=mesh('c');scene.add(g);g.add(a,inner);inner.add(b,c)
+  leave(g);assert.equal(g.parent,null);assert.equal(a.parent,null);assert.equal(inner.parent,null);assert.equal(b.parent,inner,'a part stays whole')
+  assert.equal(g.children.length,0);while(leftOver())clearing(5);assert.deepEqual(ended.sort(),['a','b','c']);assert.equal(scene.children.length,0)
 })

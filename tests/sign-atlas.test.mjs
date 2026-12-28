@@ -87,6 +87,6 @@ test('B1982: a painted sign is read into its page a pixel at a time: its red as 
   try{
     const {spot,drop}=await import('../public/sign-atlas.js'),s=spot('proov',37,11,()=>{},{back:'#000000',ink:'#ffffff'}),{data}=s.page
     for(let j=0;j<11;j++)for(let i=0;i<37;i++){const o=((s.r.y+j)*PAGE.w+s.r.x+i)*2,k=(j*37+i)*4;assert.deepEqual([data[o],data[o+1]],[shown[k],shown[k+3]])}
-    assert.equal(data[((s.r.y)*PAGE.w+s.r.x+37)*2],0,'nothing beside it');clearTimeout(s.page.timer);drop(s)
+    assert.equal(data[((s.r.y)*PAGE.w+s.r.x+37)*2],0,'nothing beside it');clearTimeout(s.page.timer);drop(s);assert.equal(s.page.tex.image.data.length,2,'B1982: its last sign gone, a page gives its pixels back')
   }finally{globalThis.document=had}
 })

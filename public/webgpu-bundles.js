@@ -97,7 +97,8 @@ export function squareOf(x,z,size=SQUARE){return Math.floor(x/size)*8192+Math.fl
 // drawn one by one until it had stood for some frames again. Now a recording is played on while those of its things that are not asked for
 // are only outside the picture (gone), where the card draws nothing of them, and what has come is drawn beside it until it has been
 // there for some frames.
-export const cellOf=()=>({still:false,part:-1,bundle:null,depth:null,members:[],now:[],loose:[],uses:0,seen:0,calls:0,triangles:0})
+export const cellOf=()=>({still:false,part:-1,bundle:null,depth:null,members:[],now:[],loose:[],listed:false,uses:0,seen:0,calls:0,triangles:0})
+export const ALL=120 // pictures in which each square that holds anything is looked at once
 export const IDLE=60 // pictures after which a square that is not drawn is looked at for things of a tile taken down
 export const PATIENT=4,LEFT=60,KEPT=32 // how many times SAME the first comer waits for those after it; a thing not asked for so many times is not recorded again
 // (KEPT: of a square of things that are chosen once in some pictures, keep-rules.js: what lies outside costs the card next to nothing)
@@ -175,16 +176,22 @@ export function bundles(renderer,scene,{commons,plain,packed=()=>-1,depth=null,l
     return stands
   }
   // A square's things in one of its orders, or of one of the sun's maps. Those of a square long left are let go.
+  // (every: those that hold anything. It had each square the player had ever passed, looked at one a picture: after some minutes the
+  // things of a tile taken down waited thousands of pictures for their turn, 0.4 GB of them.)
   const every=[];let round=0
   const within=o=>{for(;o;o=o.parent)if(o===scene)return true;return false}
-  function cellAt(all,key){let c=all.get(key);if(!c){all.set(key,c=cellOf());every.push(c)}return c}
+  function cellAt(all,key){let c=all.get(key);if(!c)all.set(key,c=cellOf());return c}
   function clean(){
-    if(!every.length)return
-    const c=every[++round%every.length]
-    if(!c.members.length&&!c.loose.length&&!c.programs)return
-    // (Else they hold on to a tile taken down. One that is only out of the picture may come back.)
-    const n=renderer.info.frame-c.seen
-    if(n>900||n>IDLE&&(!c.bundle||c.members.some(s=>!within(s.object))||c.loose.some(s=>!within(s.object)))){drop(c);c.programs=null;c.members.length=c.loose.length=0}
+    for(let k=Math.ceil(every.length/ALL);k--;){
+      if(round>=every.length)round=0
+      const c=every[round],n=renderer.info.frame-c.seen
+      if(c.kept){round++;continue} // played as it was chosen, and looked at there (same)
+      // (Else they hold on to a tile taken down. One that is only out of the picture may come back.)
+      if(n>900||n>IDLE&&(!c.bundle||c.members.some(s=>!within(s.object))||c.loose.some(s=>!within(s.object)))){
+        drop(c);c.programs=null;c.members.length=c.loose.length=c.now.length=0;c.listed=false
+        const last=every.pop();if(last!==c)every[round]=last
+      }else round++
+    }
   }
   // A hook that does no more than write into the thing's own place (car-shine.js lampRow) is run here, before the look at it.
   const hook=o=>o.onBeforeRender.place===true
@@ -203,7 +210,7 @@ export function bundles(renderer,scene,{commons,plain,packed=()=>-1,depth=null,l
   }
   // By part: the recordings of its last choice, by their order, to be played as they are, and all that has to be as it was for that:
   // held: of each thing in them (out: it lay outside the picture, and need only still be there), above: what they hang on.
-  const kept=Array.from({length:keep?keep.ids.length:0},()=>({back:[],held:[],above:[]}));let askPart=0,askAt=0
+  const kept=Array.from({length:keep?keep.ids.length:0},()=>({back:[],held:[],above:[],cells:[]}));let askPart=0,askAt=0
   const lists=[] // the parts' recordings together, by order
   function remember(s,out,held,above,known,groupOrder=0,renderOrder=0){
     const {object:o}=s,g=o.geometry,f=o.isInstancedMesh?g.attributes.standFade:undefined
@@ -223,12 +230,12 @@ export function bundles(renderer,scene,{commons,plain,packed=()=>-1,depth=null,l
     return ok
   }
   function hold(n){
-    for(let p=0;p<kept.length;p++)if(keep.fresh[p]){const k=kept[p];k.back.length=k.held.length=k.above.length=0;k.known=new Map()}
+    for(let p=0;p<kept.length;p++)if(keep.fresh[p]){const k=kept[p];for(const c of k.cells)c.kept=false;k.back.length=k.held.length=k.above.length=k.cells.length=0;k.known=new Map()}
     for(let i=0;i<n;i++){
       const {order,groupOrder,renderOrder,used}=rounds[i]
       for(const cell of used){
         if(!cell.still||!cell.bundle)continue
-        const {back,held,above,known}=kept[cell.part];let b=back.at(-1)
+        const {back,held,above,known,cells}=kept[cell.part];cells.push(cell);cell.kept=true;let b=back.at(-1)
         if(b?.order!==order)back.push(b={order,groupOrder,renderOrder,part:cell.part,play:[],depth:[],calls:0,triangles:0})
         b.play.push(cell.bundle);if(cell.depth)b.depth.push(cell.depth);b.calls+=cell.calls;b.triangles+=cell.triangles
         for(const s of cell.members){const out=s.was!==cell.uses;remember(s,out,held,above,known,groupOrder,renderOrder);if(!out)keep.settle(s.object)}
@@ -247,11 +254,12 @@ export function bundles(renderer,scene,{commons,plain,packed=()=>-1,depth=null,l
   // The same for a map of the sun (csm.js). c: keep-rules.js castChoice().
   stats.castSteady=c=>c.ctx!==null&&stats.on&&stats.lasting&&same(c.held,c.above)&&c.held.every(({o})=>o.castShadow||o.userData.farShadow)
   function castHold(c,ctx){
-    c.held.length=c.above.length=c.play.length=c.firsts.length=c.loose.length=c.calls=c.triangles=0;c.ctx=ctx
+    for(const q of c.cells??=[])q.kept=false
+    c.cells.length=c.held.length=c.above.length=c.play.length=c.firsts.length=c.loose.length=c.calls=c.triangles=0;c.ctx=ctx
     const known=new Map(),there=new Set(),told=new Set()
     for(const cell of castUsed){
       if(!cell.still||!cell.bundle)continue
-      c.play.push(cell.bundle);c.calls+=cell.calls;c.triangles+=cell.triangles
+      c.cells.push(cell);cell.kept=true;c.play.push(cell.bundle);c.calls+=cell.calls;c.triangles+=cell.triangles
       for(const s of cell.members){const out=s.was!==cell.uses;remember(s,out,c.held,c.above,known);if(!out)there.add(s.object)}
       for(const {o} of cell.programs??=programs(cell)){const m=o?.getMonitor();if(m&&!told.has(m)){told.add(m);c.firsts.push(o)}}
     }
@@ -364,7 +372,7 @@ export function bundles(renderer,scene,{commons,plain,packed=()=>-1,depth=null,l
   }
   // Settles what of a square is played and what is drawn by itself.
   function settle(cell,ctx,play){
-    cell.seen=renderer.info.frame
+    cell.seen=renderer.info.frame;if(!cell.listed){cell.listed=true;every.push(cell)}
     if(arrange(cell,gone,cell.still?0:SAME)&&left>0){left--;record(cell,ctx)}
     if(cell.bundle)play.push(cell.bundle)
   }

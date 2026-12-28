@@ -1,6 +1,8 @@
 // B1982: the same commands to the card with less work (webgpu-lean.js).
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {setFlagsFromString} from 'node:v8'
+import {runInNewContext} from 'node:vm'
 import {slots,groups,draws,passes} from '../public/webgpu-lean.js'
 
 function card(){
@@ -154,4 +156,17 @@ test("the order of a picture's things and what is in the picture are three.js's 
     const is=plain.call(f,o);assert.equal(quick.call(f,o),is);n[+is]++
   }
   assert.ok(n[0]>500&&n[1]>300)
+})
+test('B1982: a run remembers its things by number: one that stays does not keep those that stood beside it in streets long gone',async()=>{
+  setFlagsFromString('--expose-gc');const gc=runInNewContext('gc'),data=new WeakMap(),get=o=>{let d=data.get(o);if(!d)data.set(o,d={});return d},none=()=>{}
+  const tape=()=>({setPipeline:none,setBindGroup:none,setVertexBuffer:none,setIndexBuffer:none,draw:none,drawIndexed:none,executeBundles:none,finish:()=>({})}),ctx={},pipe={};get(pipe).pipeline='P'
+  const backend={get,data,delete:none,device:{createRenderBundleEncoder(){}},draw:none,beginBundle:none,finishBundle:none,finishRender:none,copyFramebufferToTexture:none,pipelineUtils:{_activePipelines:new WeakMap(),createBundleEncoder:tape}},info={frame:0,update:none}
+  const stats=draws({backend,info,_geometries:{updateForRender:none}});let ids=0
+  const thing=()=>{const list=[{index:0,id:++ids}],corners=[{array:new Float32Array(9)}];get(list[0]).group='g';get(corners[0]).buffer='v'
+    return {object:{},context:ctx,material:{},camera:{},geometry:{indirect:null},pipeline:pipe,getDrawParameters:()=>({vertexCount:3,instanceCount:1,firstVertex:0}),getVertexBuffers:()=>corners,getBindings:()=>list,getIndex:()=>null,corners}}
+  const picture=l=>{info.frame++;get(ctx).currentPass=tape();get(ctx).currentSets={attributes:{},bindingGroups:[],pipeline:null,index:null};for(const o of l)backend.draw(o,info);backend.finishRender(ctx)}
+  const stays=thing(),refs=(()=>{const all=[];for(let k=0;k<5;k++){const l=[stays,...Array.from({length:6},thing)];for(let i=0;i<20;i++)picture(l);all.push(...l.slice(1).map(o=>new WeakRef(o.corners[0])))}return all})()
+  assert.ok(stats.runs>0);for(let i=0;i<3;i++)picture([stays])
+  for(let i=0;i<4;i++){gc();await new Promise(r=>setTimeout(r,5))}
+  assert.equal(refs.filter(r=>r.deref()).length,0)
 })

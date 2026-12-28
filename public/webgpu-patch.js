@@ -24,6 +24,7 @@ import {depthFirst} from './webgpu-depth.js'
 import {modules} from './webgpu-modules.js'
 import {slots,groups,draws,passes} from './webgpu-lean.js'
 import {loosen} from './webgpu-loose.js'
+import {holds} from './webgpu-holds.js'
 import {before,behind} from './straight-rules.js'
 import {finish} from './build-steps.js'
 
@@ -562,6 +563,7 @@ export function install(W,renderer){
   }
   const setInstances=InstanceNode.prototype.setup
   InstanceNode.prototype.setup=function(b){
+    if(this.instancedMesh)this.instancedMesh=null // B1982: never read; the program is kept, and with it the first mesh that wore it
     if(this.instanceMatrixNode===null&&!this.isStorageMatrix)this.instanceMatrixNode=placed(this,this.instanceMatrix)
     if(this.instanceColor&&this.instanceColorNode===null&&!this.isStorageColor)this.instanceColorNode=TSL.vec3(tintOf(this.instanceColor))
     return setInstances.call(this,b)
@@ -590,7 +592,7 @@ export function install(W,renderer){
   // The programs of the shadows and of the passes over the whole picture have cameras and few numbers of their own.
   const common=commons(W,renderer,{known:n=>n instanceof Shared?n.known:null,shared:n=>n instanceof SharedArray,picture:n=>n instanceof SharedTexture,idle:n=>n instanceof InstanceNode,
     passes:b=>!b.material||b.material.isShadowPassMaterial===true||!!b.material._patch?.pictures||b.camera?.isPerspectiveCamera!==true})
-  renderer.commons=common
+  renderer.commons=common;renderer.holds=holds(renderer)
   // What stands still in the city is played back from recorded commands.
   renderer.modules=modules(renderer.backend)
   const depth=depthFirst(renderer.backend,{modules:renderer.modules,phone:!!globalThis.matchMedia?.('(pointer:coarse)').matches})

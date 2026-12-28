@@ -234,7 +234,12 @@ export function dispose(g){g.removeFromParent();g.traverse(letGo)}
 // scene at once, and its things are thrown away a millisecond a picture (city.js update()); four when several wait.
 const left=[]
 let waiting=0
-export function leave(g){g.removeFromParent();left.push(g);waiting++}
+// Its things let go of it and of each other: whoever still remembers one (a program made for it, the last one drawn) kept the whole tile.
+export function leave(g){
+  g.removeFromParent();left.push(g);waiting++
+  for(const q of g.children){q.parent=null;left.push(q)}
+  g.children.length=0
+}
 export const leftOver=()=>left.length
 export function clearing(ms=1){
   if(!left.length)return

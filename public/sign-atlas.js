@@ -148,6 +148,7 @@ export function drop(s){
   clearTimeout(page.timer)
   pages.splice(pages.indexOf(page),1)
   page.tex.dispose()
+  page.tex.image={data:new Uint8Array(2),width:1,height:1} // B1982: 4 MB, whoever still remembers the texture
   for(const m of Object.values(page.mats))m.dispose()
 }
 // A plane of 1 × 1 showing the spot (PlaneGeometry's corners) in the spot's colours, one for all the signs of a spot.

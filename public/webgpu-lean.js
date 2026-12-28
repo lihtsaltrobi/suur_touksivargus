@@ -168,19 +168,21 @@ export function draws(renderer){
     return e.finish()
   }
   // A run by its first thing: its recording, once it has come alike often enough (more often the next time, if that did not last).
+  // It knows its things by their numbers only: a thing kept the last run it was the first of, that one its things, each of these a run of its
+  // own from before…, a chain with the corners of streets long gone.
   function runOf(list,i,j,ctx){
     const {run}=list[i],n=j-i;let as=run!==null&&run.of.length===n
-    for(let k=0;as&&k<n;k++)if(run.of[k]!==list[i+k]||run.versions[k]!==list[i+k].version)as=false
+    for(let k=0;as&&k<n;k++)if(run.of[k]!==list[i+k].id||run.versions[k]!==list[i+k].version)as=false
     if(!as){
       const q=list[i].run??={of:[],versions:[],age:0,need:SURE,bundle:null,played:0}
       if(q.bundle){q.need=q.played>q.need*4?SURE:Math.min(q.need*2,OFTEN);q.bundle=null}
       q.of.length=q.versions.length=n;q.age=q.played=0
-      for(let k=0;k<n;k++){q.of[k]=list[i+k];q.versions[k]=list[i+k].version}
+      for(let k=0;k<n;k++){q.of[k]=list[i+k].id;q.versions[k]=list[i+k].version}
       return null
     }
     if(run.bundle===null){
       if(++run.age<run.need)return null
-      if((run.bundle=record(run.of,ctx))===null)return null
+      if((run.bundle=record(list.slice(i,j),ctx))===null)return null
     }
     run.played++
     return run.bundle

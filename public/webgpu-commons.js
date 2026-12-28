@@ -109,7 +109,7 @@ export function commons(W,renderer,{known,shared,picture,idle,passes,keep=true})
   const write_=()=>{if(keep&&!writing)writing=setTimeout(()=>{writing=0;try{localStorage.setItem(KEPT,JSON.stringify(place.kept()))}catch{}},4000)}
   const places=new Map(),read1=[],run=new Set(),users=new WeakSet(),seen=new WeakSet(),buffers=new WeakMap()
   const eye=new W.Vector3(),stats={numbers:0,sends:0,floats:0,pictures:0,calm:0}
-  const calm=new WeakSet(),pictures=new Map()
+  const calm=new WeakSet(),pictures=new WeakMap(),watched=[] // watched: the nodes of pictures, held weakly: the signs' pages of places long left stayed, 4 MB each
   let epoch=0,last=-1,had=0,depth=0,fresh=false,first=null
   const cameraAt=node=>node.groupNode?.name===W.TSL.renderGroup.name?NAMES.indexOf(node.name):-1
   function placeOf(node,type){
@@ -153,7 +153,7 @@ export function commons(W,renderer,{known,shared,picture,idle,passes,keep=true})
         return true
       })
       users.add(this.updateNodes)
-      for(const n of this.nodes)if(picture(n)&&!pictures.has(n))pictures.set(n,begun(n.value,renderer._textures))
+      for(const n of this.nodes)if(picture(n)&&!pictures.has(n)){pictures.set(n,begun(n.value,renderer._textures));watched.push(new WeakRef(n))}
       if(this.updateNodes.every(n=>n.getUpdateType()===W.NodeUpdateType.OBJECT||idle(n))&&!this.updateBeforeNodes.length&&!this.updateAfterNodes.length)calm.add(this.observer)
     }
     return b
@@ -178,7 +178,10 @@ export function commons(W,renderer,{known,shared,picture,idle,passes,keep=true})
     send(from,to)
     for(const n of run)if(shared(n)){const {buffer}=buffers.get(n)??{};if(buffer&&backend.get(buffer).buffer)backend.updateBinding(buffer)}
     // Another texture in a shared one's place, or the same made anew: every program has to be told.
-    for(const [n,was] of pictures)if(anew(n.value,was,renderer._textures))epoch++
+    for(let i=watched.length;i--;){
+      const n=watched[i].deref()
+      if(!n){watched[i]=watched.at(-1);watched.pop()}else if(anew(n.value,pictures.get(n),renderer._textures))epoch++
+    }
   }
   const update=bindings.updateForRender
   bindings.updateForRender=function(o){

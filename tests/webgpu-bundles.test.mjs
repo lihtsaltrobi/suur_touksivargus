@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import {setFlagsFromString} from 'node:v8'
 import {runInNewContext} from 'node:vm'
 import * as T from '../public/vendor/three.module.min.js'
-import {stamp,OTHER,MOVED,STANDS,squareOf,cellOf,arrange,union,bundles,placeOf,learn,ready,put,TURNS,SETTLE,SAME} from '../public/webgpu-bundles.js'
+import {stamp,OTHER,MOVED,STANDS,squareOf,cellOf,arrange,union,bundles,placeOf,learn,ready,put,TURNS,SETTLE,SAME,ALL,IDLE} from '../public/webgpu-bundles.js'
 import {castChoice} from '../public/keep-rules.js'
 
 test('a thing at another place is followed; one with another geometry or material is another',()=>{
@@ -270,4 +270,14 @@ test('B1982: a tile that was taken down is let go by its recordings soon, one th
   for(let i=0;i<4;i++){gc();await new Promise(r=>setTimeout(r,5))}
   assert.equal(refs.filter(r=>r.deref()).length,0)
   const made=stats.recorded;assert.deepEqual(picture([...stays.l,other]).sort(),['played a','played b','played c','played other']);assert.equal(stats.recorded,made)
+})
+test('B1982: however many squares were passed, what is gone is let go within some seconds, and what is still there is not',async()=>{
+  setFlagsFromString('--expose-gc');const gc=runInNewContext('gc'),{thing,renderer,draw,scene}=stage();let frame=0
+  const picture=l=>{renderer.info.frame=++frame;return draw(l)},here=thing('here',-500);here.parent=scene
+  const refs=(()=>{const g=new T.Group(),all=[],near=[];g.parent=scene
+    for(let i=0;i<900;i++){const o=thing('o'+i,i*80);o.parent=g;all.push(new WeakRef(o));near.push(o);if(near.length>12)near.shift();picture([...near,here])}
+    g.parent=null;return all})()
+  for(let i=0;i<IDLE+3*ALL;i++)assert.deepEqual(picture([here]).length,1)
+  for(let i=0;i<4;i++){gc();await new Promise(r=>setTimeout(r,5))}
+  assert.ok(refs.filter(r=>r.deref()).length<=1);assert.deepEqual(picture([here]),['played here'])
 })
