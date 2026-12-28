@@ -12,6 +12,7 @@
 // (west, -u) towards the runway (east, +u); v across it, 0 on the north wall, about 73 on the south wall. As a group
 // turned by frame.a, local x is u and local z is v.
 import {within} from './busstation-rules.js'
+import {middleOf} from './house-middle.js'
 
 export const outline=[[118816.9,113157.1],[118808.3,113161.3],[118781.5,113174.1],[118740.3,113194.7],[118765.5,113152.7],[118761.9,113145.4],
   [118757.2,113136],[118741.6,113127.6],[118727.5,113120.3],[118783.8,113092.1],[118808.4,113080.2],[119030.6,112974.9],[119040.1,112994.6],
@@ -254,7 +255,7 @@ export const threshold=runway.slice(0,2).flatMap(r=>{
 const box=r=>{const us=r.map(p=>p[0]),vs=r.map(p=>p[1]);return [Math.min(...us),Math.max(...us),Math.min(...vs),Math.max(...vs)]}
 const span=box(outline.concat(canopyLine))
 export function replaced(line){
-  const xs=line.map(p=>p[0]),zs=line.map(p=>p[1]),x=(Math.min(...xs)+Math.max(...xs))/2,z=(Math.min(...zs)+Math.max(...zs))/2
+  const {x,z}=middleOf(line)
   if(x<span[0]-5||x>span[1]+5||z<span[2]-5||z>span[3]+5)return false
   return within(outline,x,z)||within(canopyLine,x,z)
 }

@@ -12,6 +12,7 @@
 // the game's own character pieces and look like nobody in particular.
 import {frame} from './venues.js'
 import {within} from './roadway.js'
+import {middleOf} from './house-middle.js'
 import {cityMinutes,cityEpoch,dayMs} from './clock.js'
 
 export const stadium=frame(-105.8,1910.3,.2655)
@@ -27,7 +28,7 @@ export const inside=(x,z)=>within(outer,x,z)
 export const onPitch=(x,z)=>within(pitch,x,z)
 // A generic house whose middle falls inside the grandstand's outer wall gives way to the drawn stands (city.js).
 export function replaced(line){
-  const xs=line.map(p=>p[0]),zs=line.map(p=>p[1]),x=(Math.min(...xs)+Math.max(...xs))/2,z=(Math.min(...zs)+Math.max(...zs))/2
+  const {x,z}=middleOf(line)
   return Math.abs(x-middle.x)<120&&Math.abs(z-middle.z)<120&&inside(x,z)
 }
 // Distance from (x,z) to the outer wall.

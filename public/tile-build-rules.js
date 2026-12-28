@@ -19,8 +19,9 @@ export function choose(tiles,hand,x,z,X=x,Z=z,air=false,{vx=0,vz=0,done=1,late=f
   const far=t=>!air&&!t.built&&standing(t,x,z,40)?away(t,x,z)-1e9:way(t)<=REACH?way(t)*1e5-1e8:away(t,X,Z)
   let next,best=Infinity
   for(const t of tiles){
+    if(!t.dirty)continue // B1982: only these are measured
     const d=far(t)
-    if(t.dirty&&d<best){best=d;next=t}
+    if(d<best){best=d;next=t}
   }
   const first=!!next&&!next.built&&!air&&best<(hand?far(hand):0)
   const drop=!!hand&&(hand.dirty||!tiles.includes(hand)||first&&(standing(next,x,z,40)||late&&done<.5&&!hand.spared&&way(next)<=REACH))
@@ -39,7 +40,8 @@ export function arrival(t,x,z,vx,vz,r=40){
   if(standing(t,x,z,r))return 0
   if(!(Math.hypot(vx,vz)>=6))return Infinity
   let from=0,to=Infinity
-  for(const [p,v,c] of [[x,vx,t.x],[z,vz,t.z]]){
+  for(let k=0;k<2;k++){
+    const p=k?z:x,v=k?vz:vx,c=k?t.z:t.x
     if(Math.abs(v)<1e-6){if(Math.abs(p-c)>=150+r)return Infinity;continue}
     const a=(c-150-r-p)/v,b=(c+150+r-p)/v
     from=Math.max(from,Math.min(a,b));to=Math.min(to,Math.max(a,b))

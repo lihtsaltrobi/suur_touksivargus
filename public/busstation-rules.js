@@ -2,6 +2,7 @@
 // 2026-12-17): the house (relation 15880743, three storeys), the platform roof (15880742), the station
 // ground (15880740) and the numbered bays with their yard roads. Pure geometry, so node tests can import it.
 import {project} from './projection.js'
+import {middleOf} from './house-middle.js'
 
 const P=list=>list.map(([lat,lon])=>project([lon,lat]))
 // The house: a bent bar, its long front on Odra and the short wing on Lastekodu, the yard in the bend.
@@ -51,8 +52,8 @@ export function walls(ring){
 }
 // A generic block (LoD2, OSM or a stand-in) whose middle falls on the station ground gives way to it.
 export function replaced(line){
-  const xs=line.map(p=>p[0]),zs=line.map(p=>p[1])
-  return within(ground,(Math.min(...xs)+Math.max(...xs))/2,(Math.min(...zs)+Math.max(...zs))/2)
+  const {x,z}=middleOf(line)
+  return within(ground,x,z)
 }
 // The long front on Odra with the main door, and the glass wall of the long wing on the platform (yard) side.
 // B1407: shared by the house (busstation.js) and its waiting hall (busstation-hall-rules.js).

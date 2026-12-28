@@ -8,6 +8,7 @@
 // tools/canopy.mjs), not OSM's: the house is 8 m, not 11, and the municipal building has three storeys, not five. Pure geometry, so node tests can import it; jogeva.js builds it.
 import {project} from './projection.js'
 import {within} from './busstation-rules.js'
+import {middleOf} from './house-middle.js'
 import {chains} from './parody-names.js'
 
 const ring=list=>list.map(([lat,lon])=>project([lon,lat]))
@@ -95,7 +96,7 @@ export const clears=[[97080,74790,16],[97100,74800,16],[97108,74825,12],[97085,7
 export const onSquare=(x,z)=>within(square,x,z)
 // A generic house (OSM, Overpass, LoD2 or a stand-in) whose middle falls in one of these outlines gives way.
 export function replaced(line){
-  const xs=line.map(p=>p[0]),zs=line.map(p=>p[1]),x=(Math.min(...xs)+Math.max(...xs))/2,z=(Math.min(...zs)+Math.max(...zs))/2
+  const {x,z}=middleOf(line)
   if(Math.abs(x-97120)>300||Math.abs(z-74760)>300)return false // most callers are far away
   return houses.some(h=>within(h.line,x,z))
 }

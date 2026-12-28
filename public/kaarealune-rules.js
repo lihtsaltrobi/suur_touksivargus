@@ -5,6 +5,7 @@
 // in there. Pure rules, so node tests can import them; kaarealune-art.js builds it, kaarealune.js seats Geiro.
 import {project} from './projection.js'
 import {within} from './busstation-rules.js'
+import {middleOf} from './house-middle.js'
 
 export const outline=[[59.044021,24.455365],[59.043998,24.455431],[59.043923,24.455333],[59.043946,24.455267]]
   .map(([lat,lon])=>project([lon,lat]))
@@ -60,7 +61,7 @@ export const clear=[middle.x,middle.z,17]
 export const owns=(t,x=middle.x,z=middle.z)=>Math.round(x/300)*300===t.x&&Math.round(z/300)*300===t.z
 // A generic house (OSM, Overpass, LoD2) whose middle falls inside the outline gives way to this one.
 export function replaced(line){
-  const xs=line.map(p=>p[0]),zs=line.map(p=>p[1]),x=(Math.min(...xs)+Math.max(...xs))/2,z=(Math.min(...zs)+Math.max(...zs))/2
+  const {x,z}=middleOf(line)
   if(Math.abs(x-middle.x)>30||Math.abs(z-middle.z)>30)return false
   const {u,v}=local(x,z);return u>-1.5&&u<W+1.5&&v>-1.5&&v<L+1.5||within(outline,x,z)
 }

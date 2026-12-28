@@ -3,6 +3,7 @@
 // 2026-12-17). Pure geometry, so node tests can import it; rita-art.js builds the house and the room.
 import {project} from './projection.js'
 import {within} from './busstation-rules.js'
+import {middleOf} from './house-middle.js'
 
 export const outline=[[59.0452711,24.4497191],[59.0453505,24.4498028],[59.0453283,24.4498822],[59.045342,24.4498967],
   [59.0453276,24.4499482],[59.0453141,24.4499339],[59.0452917,24.4500142],[59.0452708,24.4499921],[59.0452414,24.4500972],
@@ -45,6 +46,6 @@ export function gap(x,z){
 }
 // A generic house (OSM, Overpass, LoD2 or a stand-in) whose middle falls on the lot gives way to the shop.
 export function replaced(line){
-  const xs=line.map(p=>p[0]),zs=line.map(p=>p[1])
-  return gap((Math.min(...xs)+Math.max(...xs))/2,(Math.min(...zs)+Math.max(...zs))/2)<3
+  const {x,z}=middleOf(line)
+  return gap(x,z)<3
 }

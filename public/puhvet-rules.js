@@ -5,6 +5,7 @@
 // builds the house, the yard and the room.
 import {project} from './projection.js'
 import {within} from './busstation-rules.js'
+import {middleOf} from './house-middle.js'
 
 export const outline=[[58.991846,24.466835],[58.991863,24.46693],[58.991839,24.466945],[58.991826,24.466867],[58.991808,24.466879],
   [58.991781,24.466728],[58.991881,24.466663],[58.991904,24.466797]].map(([lat,lon])=>project([lon,lat]))
@@ -54,6 +55,6 @@ export function gap(x,z){
 }
 // A generic house (OSM, Overpass, LoD2 or a stand-in) whose middle falls on the house or the shelter gives way.
 export function replaced(line){
-  const xs=line.map(p=>p[0]),zs=line.map(p=>p[1]),x=(Math.min(...xs)+Math.max(...xs))/2,z=(Math.min(...zs)+Math.max(...zs))/2
+  const {x,z}=middleOf(line)
   return gap(x,z)<3||within(shelterOutline,x,z)
 }

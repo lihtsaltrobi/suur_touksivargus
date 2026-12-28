@@ -1,6 +1,7 @@
 // B1802: the Estonian Open Air Museum at Rocca al Mare, where everything stands. Outlines, ways, ponds and fences are those of
 // OpenStreetMap, which house is which and what it is built of comes from the museum's pages (docs/open-air-museum.md has the table).
 // Pure: vabaohu-art.js draws it, tests/vabaohu.test.mjs checks it. Metres in the world; a is rotation.y; a house's front is its side s.
+import {middleOf} from './house-middle.js'
 export const TILE=300
 export const owns=(t,x,z)=>Math.round(x/TILE)*TILE===t.x&&Math.round(z/TILE)*TILE===t.z
 export const centre={x:-5480,z:430},reach=760
@@ -14,9 +15,7 @@ export const within=(line,x,z)=>{let c=false;for(let i=0,j=line.length-1;i<line.
 export const inside=(x,z)=>x<-5060&&x>-6100&&within(area,x,z)
 // The mapped houses that ours stand for: all of the museum but its working yard in the west and the stage's tent.
 export function replaced(line){
-  let a=Infinity,b=-Infinity,c=Infinity,d=-Infinity
-  for(const [u,v] of line){a=Math.min(a,u);b=Math.max(b,u);c=Math.min(c,v);d=Math.max(d,v)}
-  const x=(a+b)/2,z=(c+d)/2
+  const {x,z}=middleOf(line)
   return x>box.x0&&x<box.x1&&z>box.z0&&z<box.z1&&inside(x,z)
 }
 // ---- What a house of each use has in its walls, as shares of its length. s front, n back.
