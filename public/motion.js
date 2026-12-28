@@ -83,6 +83,11 @@ const slideGrip=.76
 // catchUp bends the way of a sliding car towards its nose. B1997: by no more than `bend` of the grip, from a little at the
 // limit to the most in a wide slide: it used to grow with the speed, so a car in a bend pulled 1.3 g and a sports car 2.
 const rearGrip=1.14,catchUp=3.5,bend=[.08,.18]
+// B2133: the nose never turns faster than the way can bend: `most` times what the grip allows. What the tyres
+// would turn it beyond that is left out, aids() firm of it; a turn a wall or a knock gave it stays. Without it the car threw its nose 50 to 300 % too far into a bend, hung across it and whipped back.
+// hold: that share of the grip bends the way just under the limit, from 50 to 80 km/h on, since the cars no longer reach the
+// wide slide that held them there: so they corner as hard as before. Not the sports cars, the electric one and the lorries.
+const firm={most:1.1,hold:.05,from:14,full:8}
 // Side force over the load, normalised: linear up to the peak slip, then falling.
 export function tyre(slip){
   const x=Math.abs(slip)/peakSlip
@@ -248,6 +253,15 @@ function car(p,throttle,steer,brake,dt,grade,surface,hold){
       const asked=clamp(vx*Math.tan(delta)/L,-mu*G/Math.max(u,1),mu*G/Math.max(u,1))
       const most=(bend[0]+bend[1]*clamp((Math.abs(rearSlip)/peakSlip-1.2)/2,0,1))*A.catch*mu*G
       nvy-=h*k*clamp(catchUp*A.catch*mu*(vy-b*r),-most,most);nr-=h*k*A.yaw*(r-asked)
+    }
+    if(!hand&&A.firm&&!(p.touch>0)){
+      if(!spec.spin&&!spec.motor&&m<5000&&Math.abs(rearSlip)<=peakSlip){
+        const near=clamp((Math.abs(rearSlip)/peakSlip-.6)/.4,0,1)*clamp((u-firm.from)/firm.full,0,1)
+        nvy-=h*k*clamp(catchUp*mu*(vy-b*r),-1,1)*near*firm.hold*mu*G
+      }
+      const can=firm.most*mu*G/Math.max(u,1),goal=clamp(vx*Math.tan(clamp(p.steer*lock+bias,-full,full))/L,-can,can)
+      const more=nr-r,past=nr-goal
+      if(more*nr>0&&past*nr>0)nr-=Math.sign(nr)*Math.min(Math.abs(more),Math.abs(past))*k*Math.min(1,u/8)*A.firm
     }
     // Past about 35 degrees of slide a stabiliser eases the spin, so a
     // handbrake turn stays a drift unless it is held for long.

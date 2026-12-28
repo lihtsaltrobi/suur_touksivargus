@@ -3,7 +3,7 @@
 // Nothing is sent: every screen works it out from how the car moves. Rules: lean-rules.js.
 import {T} from './art.js'
 import {skiing} from './ski.js'
-import {soft,fresh,feel,swing,heave,shape,widen,settled,wrote} from './lean-rules.js'
+import {soft,fresh,feel,swing,heave,shape,lift,widen,settled,wrote} from './lean-rules.js'
 import {drivenNear} from './lamps.js'
 import {G,onFrame,testApi,p,w,camera} from './game.js'
 
@@ -32,7 +32,7 @@ onFrame(472,dt=>{
     if(!lean)continue
     wrote(s)
     const [a1,a2,a3,b1,b2,b3,c1,c2,c3]=shape(s)
-    lean.matrix.set(a1,a2,a3,0,b1,b2,b3,0,c1,c2,c3,0,0,0,0,1);lean.matrixWorldNeedsUpdate=true
+    lean.matrix.set(a1,a2,a3,0,b1,b2,b3,lift(s),c1,c2,c3,0,0,0,0,1);lean.matrixWorldNeedsUpdate=true
   }
   for(const [id,s] of states)if(s.frame!==G.elapsed){
     // Out of sight the body goes back to level, so nothing stays frozen aslant.

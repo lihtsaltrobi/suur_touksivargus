@@ -19,11 +19,12 @@ export function feel(s,x,z,a,dt){
   s.v=s.v===null?v:s.v+(v-s.v)*(1-Math.exp(-dt*12))
   return s
 }
-// The springs under the body: they give way, come back and rock a little once the pull ends.
-export const limit={roll:.11,pitch:.05}
-const stiff=170,damp=8
+// The springs under the body. B2133: firm, as in a real car: some 4 degrees of roll at 1 g, there in a quarter of a second and
+// still in one swing (dampers at 0.7 of critical). They were at 0.3: the body went a third too far and rocked three times.
+export const limit={roll:.085,pitch:.04}
+const stiff=260,damp=23
 export function swing(s,type,dt){
-  const k=soft[type]||1,roll=clamp(s.lat*.0105*k,-limit.roll,limit.roll),pitch=clamp(s.long*.0048*k,-limit.pitch,limit.pitch)
+  const k=soft[type]||1,roll=clamp(s.lat*.0072*k,-limit.roll,limit.roll),pitch=clamp(s.long*.0034*k,-limit.pitch,limit.pitch)
   for(let left=Math.min(dt,.1);left>0;left-=1/120){
     const h=Math.min(left,1/120)
     s.dr+=((roll-s.roll)*stiff-s.dr*damp)*h;s.roll+=s.dr*h
@@ -32,8 +33,8 @@ export function swing(s,type,dt){
   return s
 }
 // B1141 (M068): the springs up and down too. A sudden change in how fast the car rises or sinks (up a kerb, onto a
-// deck, through a hollow taken fast) presses the body down or lets it rise, and the springs bring it back with a
-// little rock. h > 0 is pressed down, as a share of the body's height. A jump of over a metre in one frame is a new
+// deck, through a hollow taken fast) presses the body down or lets it rise, and the springs bring it back, a
+// hair past level (B2133: it used to go nearly as far up again). h > 0 is pressed down, as a share of the body's height. A jump of over a metre in one frame is a new
 // place (a deck chosen, a respawn), not a bump.
 export const heaveLimit={down:.07,up:.035},heaveGain=.26
 export function heave(s,y,dt,k=1){
@@ -44,15 +45,21 @@ export function heave(s,y,dt,k=1){
   s.y=y;s.vy=vy
   for(let left=Math.min(dt,.1);left>0;left-=1/120){
     const h=Math.min(left,1/120)
-    s.dh+=(-s.h*stiff-s.dh*damp)*h;s.h+=s.dh*h
+    s.dh+=(-s.h*170-s.dh*14)*h;s.h+=s.dh*h
   }
   if(s.h>heaveLimit.down||s.h<-heaveLimit.up){s.h=clamp(s.h,-heaveLimit.up,heaveLimit.down);s.dh*=.3}
   return s
 }
-// The body as a 3×3 shape, by rows: it slants over the wheels, which keep standing on the road, and one side
-// or end goes down a little. roll > 0 leans to the right, pitch > 0 squats on the rear wheels. B1141: h presses
-// the whole body down over its wheels (or lets it rise), the roof most.
-export const shape=({roll,pitch,h=0})=>[1,roll,0, -roll*.3,1-h,-pitch*.55, 0,pitch*.9,1]
+// The body as a 3×3 shape, by rows. roll > 0 leans to the right, pitch > 0 squats on the rear wheels. B2133: it turns whole,
+// about the road under its middle; it used to be slanted, the roof sliding aside over a level floor, like jelly. The wheels are
+// put back on the road by their own springs (wheel-travel-rules.js). B1141: h presses the whole body down over its wheels
+// (or lets it rise), the roof most.
+export function shape({roll,pitch,h=0}){
+  const c=Math.cos(roll),s=Math.sin(roll),d=Math.cos(pitch),e=Math.sin(pitch),k=1-h
+  return [c,s*k,0, -s*d,c*d*k,-e, -s*e,c*e*k,d]
+}
+// B2133: metres the leaning body rises, so that the arch on its low side clears the tyre, turned in as it is.
+export const lift=({roll})=>.3*Math.abs(roll)
 
 // B1982: whether the body is still as it was written last (wrote()), to a hundredth of a degree: one that stands or drives
 // straight on needs no new shape.

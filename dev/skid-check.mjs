@@ -20,15 +20,18 @@ const scenes=[
   {name:'hoiab',text:'mootorratas, kuiv · hoiab liiga kaua',ride:'Moto',v:19,secs:3.4,keys:[[0,[W]],[.4,[A,S]]]},
   {name:'lumi',text:'tõuks, lumi · gaas ja pööre',ride:'Bolt',v:10,secs:3.4,snow:true,keys:[[0,[W]],[.4,[W,A]],[2,[W]]]},
   {name:'nurk-auto',text:'auto 70 km/h, täispööre',ride:'Car',v:19.4,secs:3.6,far:true,keys:[[0,[]],[.4,[A]],[2.4,[]]]},
-  {name:'nurk-sport',text:'sportauto 70 km/h, täispööre',ride:'Sport',v:19.4,secs:3.6,far:true,keys:[[0,[]],[.4,[A]],[2.4,[]]]}
+  {name:'nurk-sport',text:'sportauto 70 km/h, täispööre',ride:'Sport',v:19.4,secs:3.6,far:true,keys:[[0,[]],[.4,[A]],[2.4,[]]]},
+  // B2133: through the game's own camera: one hard turn, and left, right, left.
+  {name:'poore90',text:'auto 90 km/h, täispööre',ride:'Car',v:25,secs:3.2,chase:true,keys:[[0,[W]],[.4,[W,A]],[1.8,[W]]]},
+  {name:'slaalom90',text:'maastur 90 km/h, vasak-parem',ride:'SUV',v:25,secs:3.6,chase:true,keys:[[0,[W]],[.4,[W,A]],[1,[W,D]],[1.8,[W,A]],[2.4,[W]]]}
 ].filter(s=>!only||String(only).split(',').includes(s.name))
 const ff=a=>{const r=spawnSync('ffmpeg',['-hide_banner','-loglevel','error','-y',...a],{encoding:'utf8'});if(r.status)throw Error(r.stderr)}
 const place=async()=>{const {runway:[a,b,c,d]}=await import('./airport-data.js'),f=.45;return {x:a+(c-a)*f,z:b+(d-b)*f,a:Math.atan2(-(c-a),-(d-b))}}
-const view=async([q,far])=>{
+const view=async([q,far,chase])=>{
   const {p,camera,floor,onFrame,town,G}=await import('./game.js'),s=Math.sin(q.a),c=Math.cos(q.a),k=far?2.1:1
   window.__path=[]
   // It goes along with the ride but does not turn with it, so the slide shows against the lines of the runway.
-  window.__view=()=>{const back=far?9:4.6,up=far?5.2:2.7,over=far?4.5:2.6,y=floor(p.x,p.z);camera.position.set(p.x+s*back+c*over,y+up,p.z+c*back-s*over);camera.lookAt(p.x-s*1.5,y+.5,p.z-c*1.5);camera.fov=52;camera.updateProjectionMatrix()}
+  window.__view=chase?()=>{}:()=>{const back=far?9:4.6,up=far?5.2:2.7,over=far?4.5:2.6,y=floor(p.x,p.z);camera.position.set(p.x+s*back+c*over,y+up,p.z+c*back-s*over);camera.lookAt(p.x-s*1.5,y+.5,p.z-c*1.5);camera.fov=52;camera.updateProjectionMatrix()}
   if(window.__watching)return;window.__watching=true
   town.onRoad=()=>true // the runway holds as a street does
   const box=document.createElement('div');box.style.cssText='position:fixed;left:16px;bottom:14px;z-index:99999;font:600 22px sans-serif;color:#fff;background:#0009;padding:6px 10px;border-radius:4px';document.documentElement.append(box)
@@ -49,7 +52,7 @@ for(const [label,url] of sides)for(const snow of [false,true]){
   const q=await page.evaluate(place)
   await page.evaluate(q=>debug.teleport(q.x,q.z),q);await page.waitForFunction(()=>debug.ready()&&!debug.landing&&!test.loading?.active,null,{timeout:120000});await page.waitForTimeout(snow?6000:3000)
   for(const s of list){
-    await page.evaluate(sit,[s.ride,q.x,q.z,q.a,'skid']);await page.evaluate(view,[q,!!s.far]);await page.waitForTimeout(500);await held(page)
+    await page.evaluate(sit,[s.ride,q.x,q.z,q.a,'skid']);await page.evaluate(view,[q,!!s.far,!!s.chase]);await page.waitForTimeout(500);await held(page)
     await page.evaluate(async([q,v])=>{const {p,G}=await import('./game.js');Object.assign(p,{x:q.x,z:q.z,a:q.a,speed:v,side:0,yaw:0,steer:0,slip:0,fall:0});G.keys.clear()},[q,s.v])
     const path=[],n=Math.round(s.secs*60)
     for(let i=0;i<n;i++){

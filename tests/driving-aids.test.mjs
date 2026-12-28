@@ -12,13 +12,13 @@ const run=(level,fn)=>{const was=aid.level;aid.level=level;try{return fn()}final
 const brakeTurn=level=>run(level,()=>{const p=fresh('Car',22);let turn=0;for(let i=0;i<60;i++)turn+=controls(p,-1,1,false,1/60);return turn})
 // Full throttle from rest in a rear-drive coupe: the most wheelspin.
 const spin=level=>run(level,()=>{const p=fresh('Coupe');let s=0;for(let i=0;i<90;i++){controls(p,1,0,false,1/60);s=Math.max(s,p.skid||0)}return s})
-// A handbrake flick, then straight on: how much it keeps rotating.
-const after=level=>run(level,()=>{const p=fresh('Car',17);for(let i=0;i<30;i++)controls(p,1,1,true,1/60);let t=0;for(let i=0;i<60;i++)t+=controls(p,1,0,false,1/60);return t})
+// A handbrake flick, then straight on: how far it keeps rotating (B2133: at most; its nose no longer whips back).
+const after=level=>run(level,()=>{const p=fresh('Car',17);for(let i=0;i<30;i++)controls(p,1,1,true,1/60);let t=0,most=0;for(let i=0;i<60;i++){t+=controls(p,1,0,false,1/60);most=Math.max(most,t)}return most})
 
 test('B1144 B1145 three levels, normal unless chosen, with Estonian names', () => {
   assert.deepEqual(levels,['off','normal','strong']);assert.equal(known('x'),'normal');assert.equal(known(null),'normal')
   assert.equal(labels.off,'Väljas');assert.equal(aid.level,'normal')
-  assert.deepEqual(aids('normal',false,false),{tc:.95,yaw:4,catch:1,stab:25,brake:1,lock:false,abs:false},'the car as it always drove')
+  assert.deepEqual(aids('normal',false,false),{tc:.95,yaw:4,catch:1,stab:25,firm:.95,brake:1,lock:false,abs:false},'the car as it always drove')
   assert.equal(aids('normal',true,true).tc,1.12,'the sports car spins a little, as before')
 })
 

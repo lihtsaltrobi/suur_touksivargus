@@ -2,7 +2,7 @@
 // ride-camera.js; view.js places the camera with what they give.
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
 const wrap=a=>a-2*Math.PI*Math.round(a/(2*Math.PI))
-export const cam={turn:4,lag:.22,back:.05,front:.035,far:.9,near:.55,stiff:55,damp:10,hum:.004}
+export const cam={turn:4,lag:.22,back:.05,front:.035,far:.9,near:.55,stiff:55,damp:14,hum:.004}
 export const start=a=>({yaw:a,d:0,dv:0,t:0})
 // M048: the camera's heading eases after the vehicle's, so in a bend it swings out a little and shows the car's
 // side. It is never more than `lag` behind, and a sudden new heading (a respawn, a spin) is taken at once.
@@ -12,8 +12,8 @@ export function heading(s,a,dt){
   s.yaw=a+clamp(off*Math.exp(-dt*cam.turn),-cam.lag,cam.lag)
   return s
 }
-// M047: the camera falls back when the vehicle speeds up and closes in when it brakes, on a spring, so it settles
-// with a small sway. long: the push along the vehicle in m/s² (lean-rules.js feel). s.d: metres added to the
+// M047: the camera falls back when the vehicle speeds up and closes in when it brakes, on a spring, and settles
+// without a sway (B2133). long: the push along the vehicle in m/s² (lean-rules.js feel). s.d: metres added to the
 // distance.
 export function surge(s,long,dt){
   const want=clamp(long>0?long*cam.back:long*cam.front,-cam.near,cam.far)

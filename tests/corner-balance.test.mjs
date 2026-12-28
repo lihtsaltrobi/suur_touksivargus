@@ -19,7 +19,7 @@ function corner(type,kmh,then=1){
 const near=(a,b,share,what)=>assert.ok(Math.abs(a-b)<=b*share,what+': '+a.toFixed(1)+', was '+b)
 
 test('B1136 the same corner in an ordinary and in a sports car: the radius grows with the speed, the sports car keeps tighter',()=>{
-  const table={Car:{30:10.1,40:14.1,60:25.1,90:44.4},Sport:{30:9.1,40:13,60:23.3,90:38.9}} // B1997: the cornering force no longer grows with the speed
+  const table={Car:{30:10.1,40:14.1,60:25.1,90:55.7},Sport:{30:9.1,40:13,60:23.3,90:44}} // B1997: the cornering force no longer grows with the speed; B2133: by the nose's turn, which no longer swings past the way
   for(const [type,row] of Object.entries(table))for(const [kmh,r] of Object.entries(row))near(corner(type,+kmh)[0].r,r,.12,type+' '+kmh+' km/h')
   for(const kmh of [30,40,60,90])assert.ok(corner('Sport',kmh)[0].r<corner('Car',kmh)[0].r)
 })

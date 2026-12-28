@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {soft,fresh,feel,swing,shape,limit,widen,widest} from '../public/lean-rules.js'
+import {soft,fresh,feel,swing,shape,lift,limit,widen,widest} from '../public/lean-rules.js'
 import {wheelSpots} from '../public/tyres.js'
 
 // Drives a car with speed v(t) and turning rate w(t) and returns the state after each frame.
@@ -12,7 +12,7 @@ function drive(v,w,seconds,type='Car',fps=60){
 test('the body leans out of a bend and comes back level',()=>{
   const left=drive(()=>14,t=>t<2?.5:0,5);assert.ok(left[110].roll>.05,'a left turn leans right')
   assert.ok(drive(()=>14,()=>-.5,2).at(-1).roll<-.05);assert.ok(Math.abs(left.at(-1).roll)<.002)
-  assert.ok(Math.min(...left.map(s=>s.roll))<-.001,'it rocks once past level')
+  assert.ok(Math.min(...left.map(s=>s.roll))>-.006,'B2133: it hardly rocks past level')
   for(const s of drive(()=>30,()=>2,3,'Van'))assert.ok(Math.abs(s.roll)<limit.roll*1.5)
 })
 test('braking dips the nose, speeding up squats the tail, steady driving does neither',()=>{
@@ -25,10 +25,20 @@ test('a softer car leans more, and every car has its softness',()=>{
   assert.ok(roll('Van')>roll('Car')&&roll('Car')>roll('Sport'))
   for(const type of Object.keys(wheelSpots))if(type!=='Bus')assert.ok(soft[type],type)
 })
-test('the wheels stay on the road',()=>{
-  for(const roll of [-limit.roll,limit.roll])for(const pitch of [-limit.pitch,limit.pitch]){
-    const m=shape({roll,pitch});for(const x of [-.95,.95])for(const z of [-1.45,1.45])assert.ok(Math.abs(m[3]*x+m[5]*z)<.08)
+test('B2133 the body turns whole: no side is slanted or stretched against another',()=>{
+  for(const [roll,pitch] of [[.08,0],[0,-.035],[-.06,.02]]){
+    const [a,b,c,d,e,f,g,h,i]=shape({roll,pitch}),dot=(x,y)=>x[0]*y[0]+x[1]*y[1]+x[2]*y[2],col=[[a,d,g],[b,e,h],[c,f,i]]
+    for(let m=0;m<3;m++)for(let n=0;n<3;n++)assert.ok(Math.abs(dot(col[m],col[n])-(m===n?1:0))<1e-9)
   }
+  assert.ok(shape({roll:.05,pitch:0})[1]>0,'the roof goes to the right');assert.ok(shape({roll:0,pitch:.03})[5]<0,'the tail (+z) goes down')
+})
+test('the wheels stay on the road',async()=>{
+  const {travels}=await import('../public/wheel-travel-rules.js') // B2133: the springs of the wheels take up what the body tilts
+  for(const roll of [-limit.roll,limit.roll])for(const pitch of [-limit.pitch,limit.pitch]){
+    const m=shape({roll,pitch});const at=[-.95,.95].flatMap(x=>[-1.45,1.45].map(z=>m[3]*x+m[5]*z)),up=travels([0,0,0,0],at,[0,0,0,0])
+    at.forEach((y,i)=>assert.ok(Math.abs(y+up[i])<.03,String(y+up[i])))
+  }
+  assert.equal(lift({roll:0}),0);assert.ok(lift({roll:-limit.roll})>.02&&lift({roll:limit.roll})<.03,'the low arch clears the tyre')
 })
 test('a jump to another place is no jolt',()=>{
   const s=fresh(0,0,0);for(let i=0;i<60;i++)swing(feel(s,0,-i*.2,0,1/60),'Car',1/60)

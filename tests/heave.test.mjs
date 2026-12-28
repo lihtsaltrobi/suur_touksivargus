@@ -1,5 +1,5 @@
 // B1141 (M068): a car's body gives on its springs up and down: a kerb, a deck or a hollow presses it down or lets it
-// rise and it rocks back. Checked in the browser: a van stepped 15 cm up between the traffic and lean.js went 3 %
+// rise and it comes back. Checked in the browser: a van stepped 15 cm up between the traffic and lean.js went 3 %
 // down, rose 2.5 % and settled, and bodies on a level street stayed still.
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -11,7 +11,7 @@ const kerb=(t,y)=>t>=.2&&y===0?.15:y
 
 test('B1141 up a kerb the body is pressed down, rises a little past level and settles',()=>{
   const h=run(kerb)
-  assert.ok(Math.max(...h)>.03&&Math.max(...h)<=heaveLimit.down);assert.ok(Math.min(...h)<-.01,'it rocks back past level')
+  assert.ok(Math.max(...h)>.03&&Math.max(...h)<=heaveLimit.down);assert.ok(Math.min(...h)<-.001&&Math.min(...h)>-.01,'B2133: it comes back a hair past level')
   assert.ok(Math.abs(h.at(-1))<.002,'and comes to rest');assert.ok(h.slice(0,10).every(v=>v===0),'nothing before the kerb')
 })
 

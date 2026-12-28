@@ -12,15 +12,23 @@ The blow (dents, sound, glass, police) is the speed into the wall where it was t
 
 | | before: g at 50 / 80 / 110 km/h | after |
 |---|---|---|
-| Car | 1.21 / 1.43 / 1.68 | 1.09 / 1.15 / 1.16 |
+| Car | 1.21 / 1.43 / 1.68 | 1.09 / 1.15 / 1.15 |
 | Sport | 1.58 / 2.08 / 2.68 | 1.35 / 1.36 / 1.36 |
-| Coupe | 1.46 / 1.96 / 2.58 | 1.18 / 1.18 / 1.19 |
-| SUV | 1.21 / 1.46 / 1.75 | 1.02 / 1.05 / 1.05 |
+| Coupe | 1.46 / 1.96 / 2.58 | 1.18 / 1.18 / 1.18 |
+| SUV | 1.21 / 1.46 / 1.75 | 1.02 / 1.05 / 1.06 |
 | Van | 1.15 / 1.40 / 1.68 | 0.97 / 1.00 / 1.01 |
-| Laada | 1.02 / 1.21 / 1.50 | 0.89 / 0.92 / 0.92 |
-| Truck | 0.89 / 1.02 / 1.82 | 0.84 / 0.86 / 0.81 |
+| Laada | 1.02 / 1.21 / 1.50 | 0.89 / 0.92 / 0.93 |
+| Truck | 0.89 / 1.02 / 1.82 | 0.84 / 0.85 / 0.81 |
 
-A right-angled town corner in a lane of 18 m radius is taken at 51 km/h by the Car (53 before) and 57 by the Sport (59). With the wheel hard over the tyres sound first, then mark the road and smoke, at a slide of 8–17°. Lifting off or braking there swings the tail out to 12–30° and no farther (the ease in `car()` that starts at 14° without the hand brake); the hand brake still drifts. Laps by the bench's one driver: ovaal 18.6 s with the Car (17.3 before), sadam 30.1 (27.8), kopli 41.3 (36.3); with the Sport 15.4 (14.6), 26.0 (22.5), 34.7 (29.9).
+A right-angled town corner in a lane of 18 m radius is taken at 51 km/h by the Car (53 before) and 57 by the Sport (59). With the wheel hard over the tyres sound first, then mark the road and smoke, at a slide of 7–9° (a lorry at 110 km/h 16°). Lifting off or braking there swings the tail out to 12–30° and no farther (the ease in `car()` that starts at 14° without the hand brake); the hand brake still drifts. Laps by the bench's one driver: ovaal 18.6 s with the Car (17.3 before), sadam 29.8 (27.8), kopli 41.6 (36.3); with the Sport 15.3 (14.6), 25.6 (22.5), 34.4 (29.9).
+
+**How firmly it answers the wheel** (B2133; `firm` in `public/motion.js`, its strength in `aids()`; off with the driving aids off and under the hand brake). The tyres cannot turn the nose faster than the way can bend; a turn that a wall or a knock gave the car stays. Before, it swung far past the way, hung across it and whipped back when the wheel was let go. The body's lean (`public/lean-rules.js`) was as much to blame: slanted instead of turned, on springs that rocked. With the wheel hard over for 2 s (`node dev/steer-bench.mjs`):
+
+| | Car 90 km/h, before | after | Sport 130 km/h, before | after |
+|---|---|---|---|---|
+| nose past its steady turning | 54 % | 6 % | 317 % | 23 % |
+| widest slide | 13° | 6° | 17° | 7° |
+| body's lean, how far past it | 6.3°, 21 % | 4.4°, 10 % | 1.1–4.5°, never still | 3.0°, 3 % |
 
 **The race** (B2000): lap records began a new season (README, Seasons). The made-up rivals take the bends of each track by its own `pull` in `plugins/race/laps.js` (9.4, 9.2 and 7.9 m/s², 11 before), so that the best of them needs as long as an ordinary car driven well: 59.4 s to its 58.1 on ovaal, 62.5 to 62.6 on sadam and 85.5 to 85.9 on kopli (55.9 to 55.3, 58.5 to 58.7 and 76.3 to 76.7 before).
 
@@ -122,4 +130,4 @@ Impulses with restitution and Coulomb friction: Chris Hecker, "Rigid Body Dynami
 
 `node dev/flight-check.mjs --url URL [--before URL] [--film]` drives over the crest of Toompea tänav and off ramps it lays on a street, on a clock that goes on a picture at a time. `node dev/shove-check.mjs --url URL [--before URL] [--film]` opens two players on one server, lets one drive into the other's car and into a parked one, and prints what each page saw and how far apart the two are.
 
-`tests/cornering.test.mjs` and `tests/cycle-skid.test.mjs` hold the cornering and the skids of B1997. `node dev/handling-bench.mjs [--repo another/copy] [--only grip,brake,corner,slide,laps,cost] [--types Car,Sport]` measures every vehicle without a page, also those of another copy of the game to compare with. `node dev/skid-check.mjs --url URL [--before URL] [--film]` skids and bends on the airport's runway in the running game.
+`tests/cornering.test.mjs` and `tests/cycle-skid.test.mjs` hold the cornering and the skids of B1997, `tests/firm-steer.test.mjs` the answer to the wheel (B2133). `node dev/handling-bench.mjs [--repo another/copy] [--only grip,brake,corner,slide,laps,cost] [--types Car,Sport]` measures every vehicle without a page, also those of another copy of the game to compare with. `node dev/skid-check.mjs --url URL [--before URL] [--film]` skids and bends on the airport's runway in the running game.
