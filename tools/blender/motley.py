@@ -34,3 +34,15 @@ def run(name, F):
         def plain(g): g.faces = [(f, m) for f, m in g.faces if m != 'black' or max(g.verts[i].z for i in f) > .9]; return g   # its underside goes, a black roof stays
         classic.plain = plain
     classic.run(name, F)
+
+def gilded(g, rim, mat='gold'):
+    """The wheel g with its spokes and cap in another colour, a bright lip left round them."""
+    far = lambda f: max(math.hypot(g.verts[i].y, g.verts[i].z) for i in f)
+    g.faces = [(f, mat if m == 'rim' and far(f) < rim - .001 else m) for f, m in g.faces]; return g
+def wing(g, y, z, half, long, stand, foot, mat='paint', thick=.030):
+    """A wing on two stands over a boot, with plates at its ends: y its front edge, z its middle; stand: x of the stands, foot(x, y): the height of the boot."""
+    cut = lambda t: [(y, z - .004), (y - long * .35, z + thick * .5), (y - long, z + .022), (y - long, z + .006), (y - long * .4, z - thick * .5)]
+    slab(g, [[(x, v, w) for v, w in cut(x)] for x in (-half, half)], mat)
+    for m in (1, -1):
+        slab(g, [[(x * m, v, w) for v, w in ((y + .030, z - .070), (y + .012, z + .032), (y - long - .012, z + .052), (y - long - .012, z - .060))] for x in (half, half + .014)], mat)
+        a, b = y - long * .15, y - long * .70; slab(g, [[(x * m, a + .02, foot(stand, a) - .01), (x * m, a, z), (x * m, b, z), (x * m, b + .01, foot(stand, b) - .01)] for x in (stand - .013, stand + .013)], mat)

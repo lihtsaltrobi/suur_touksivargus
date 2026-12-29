@@ -376,6 +376,10 @@ export const rows=[
    hull:{size:[1.74,3.78],high:1.407},wheels:[.725,-1.234,1.234,.61],top:[.93,-.83,-.27,1.45,1.7],lamps:{front:[.585,.7,-1.8],rear:[.69,.73,1.72]},door:{half:.825,hinge:-.7,length:1.15,sill:.36,waist:.91,top:1.26,inset:.2},
    seats:{seats:[[.38,-.05],[-.34,.72],[.34,.72]]},
    voice:['i4'],lives:['centre','suburb','rich'],many:2,paints:[0xb3262b,0x2f4a3c,0x16181c,0xf1f1ec,0xc3c9cf]},
+  {type:'Impulss',make:'Sobilik Impulss',body:'saloon',price:8000,line:'Parkla tähelend.',
+   drive:{speed:67.8,mass:1470,power:195,pull:.86,drive:'all',grip:1.04},
+   hull:{size:[1.8,4.47],high:1.435},wheels:[.765,-1.263,1.263,.63],top:[.95,-.84,-.03,1.06,1.6,{x:.67,from:1.87,to:2.2,floor:1.29}],lamps:{front:[.6,.685,-2.07],rear:[.67,.79,2.18]},door:{half:.845,hinge:-.76,length:1.02,sill:.3,waist:.93,top:1.31,inset:.26},
+   voice:['i4'],lives:['suburb','flats','small'],many:1,rare:true,paints:[0x1f5fd6,0xc3c9cf,0x16181c,0xf1f1ec]},
 ]
 
 const to=(v,n=2)=>+v.toFixed(n),clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
