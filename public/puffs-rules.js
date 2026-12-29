@@ -17,6 +17,8 @@ export const kinds={
   steam:{life:2.2,size:[.25,1.5],alpha:.3,up:.6,back:0,fall:-.3,drag:1.3,color:0xe2e4e6,wind:true,night:.32},
   fume:{life:2.8,size:[.5,2.3],alpha:.8,up:.7,back:0,fall:-.45,drag:1.1,color:0x8f8d92,wind:true,night:.55},
   soot:{life:3.1,size:[.6,4.4],alpha:.62,up:1.3,back:0,fall:-.7,drag:.9,color:0x2c2a2d,wind:true},
+  // B2188: out of the pipe of an old car. loose: how far apart the puffs begin and drift, 1 for the others.
+  exhaust:{life:1.9,size:[.2,1.05],alpha:.66,up:.3,back:.1,fall:-.24,drag:1.4,color:0x7b8aa5,wind:true,night:.35,loose:.3},
   // B1937: the glitter behind Santa's sleigh.
   gleam:{life:1.1,size:[.07,.15],alpha:.95,up:.55,back:0,fall:.5,drag:1.2,color:0xffd873,glow:true},
   flame:{life:.5,size:[.6,.95],alpha:.95,up:1.7,back:0,fall:-2.2,drag:2,color:0xff9a35,wind:true,glow:true},
@@ -90,5 +92,13 @@ export function look(q,out=[0,0]){
   out[0]=(k.size[0]+(k.size[1]-k.size[0])*Math.sqrt(t))*q.scale;out[1]=k.alpha*clamp(t/.08)*(1-t)**1.3;return out
 }
 export const far=75
+// B2188: the pipe of a worn car (car-wear-rules.js): puffs a second as it idles, sets off and drives on. pull: how fast it slows down, m/s²
+// (below 0: it speeds up). fumes: the nearest so many within near metres of the camera smoke, with so many puffs in all.
+export const fumes={cars:4,near:32,puffs:36}
+export function pipe(speed,pull=0){
+  const v=Math.abs(speed)
+  if(v<9&&pull<-.7)return 11*(1-v/12)
+  return v<.6?5:0
+}
 // Fewer puffs from far away and on slow devices.
 export const share=(d,slow)=>clamp(1.25-d/far)*(slow?.45:1)

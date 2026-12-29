@@ -4,7 +4,8 @@
 import {T} from './art.js'
 import {registerEffects} from './effect-view.js'
 import {wheelSpots} from './tyres.js'
-import {kinds,wheels,foot,stride,sliding,jolt,knocked,step,look,far,share} from './puffs-rules.js'
+import {hulls} from './thing-rules.js'
+import {kinds,wheels,foot,stride,sliding,jolt,knocked,step,look,far,share,fumes,pipe} from './puffs-rules.js'
 import {drivenNear,simple,texture} from './lamps.js'
 import {billboards} from './billboard-rules.js'
 import {daylightAt} from './clock.js'
@@ -37,11 +38,11 @@ onSetup(()=>{
   mesh.frustumCulled=false;mesh.renderOrder=2;mesh.name='Suits ja tolm';scene.add(mesh)
 })
 export function puff(kind,x,y,z,vx,vz,scale=1){
-  const k=kinds[kind],r=Math.random
+  const k=kinds[kind],r=Math.random,loose=k.loose??1
   if(live.length>=most)spare.push(live.shift())
   const q=spare.pop()||{}
-  live.push(Object.assign(q,{kind,x:x+(r()-.5)*.3,y:y+.12,z:z+(r()-.5)*.3,floor:y+.05,age:0,life:k.life*(.75+r()*.5),scale:scale*(.75+r()*.5),
-    vx:vx+(r()-.5)*1.3,vy:k.up*(.6+r()*.8),vz:vz+(r()-.5)*1.3,wx:k.wind?breeze[0]:0,wz:k.wind?breeze[1]:0}))
+  live.push(Object.assign(q,{kind,x:x+(r()-.5)*.3*loose,y:y+.12,z:z+(r()-.5)*.3*loose,floor:y+.05,age:0,life:k.life*(.75+r()*.5),scale:scale*(.75+r()*.5),
+    vx:vx+(r()-.5)*1.3*loose,vy:k.up*(.6+r()*.8),vz:vz+(r()-.5)*1.3*loose,wx:k.wind?breeze[0]:0,wz:k.wind?breeze[1]:0}))
   total[kind]=(total[kind]||0)+1
 }
 // What one thing that moves did since the last frame: its speed along and across its nose and its slowing.
@@ -84,6 +85,26 @@ function ride(v,d,dt,slow){
     }
   }
 }
+// B2188: the worn cars nearest to the camera, the first so many of near: they smoke at the pipe, on the right under the tail.
+const near=Array.from({length:fumes.cars},()=>({v:null,d:0}));let old=0
+function among(v,d){
+  let i=old<near.length?old++:near.length
+  if(i===near.length){if(near[i-1].d<=d)return;i--}
+  while(i&&near[i-1].d>d){near[i].v=near[i-1].v;near[i].d=near[i-1].d;i--}
+  near[i].v=v;near[i].d=d
+}
+function smoke(dt,slow){
+  let count=0;for(const q of live)if(q.kind==='exhaust')count++
+  for(let i=0;i<old;i++){
+    const {v,d}=near[i],s=seen.get(v.id),e=v.o.matrixWorld.elements,[w,l]=hulls[v.type].size;near[i].v=null
+    if(!s)continue
+    const due=(s.exhaust||0)+pipe(s.along,s.slowing)*share(d,slow)*dt,n=Math.min(2,Math.floor(due));s.exhaust=due-n
+    for(let k=0;k<n&&count<fumes.puffs;k++,count++){
+      const x=w*.3,y=.14,z=l/2+.05
+      puff('exhaust',e[12]+e[0]*x+e[4]*y+e[8]*z,e[13]+e[1]*x+e[5]*y+e[9]*z,e[14]+e[2]*x+e[6]*y+e[10]*z,e[8]*.9,e[10]*.9)
+    }
+  }
+}
 onFrame(506,dt=>{
   if(!mesh)return
   const city=!w.game&&p.room==='city',cam=camera.position,slow=simple()
@@ -91,7 +112,9 @@ onFrame(506,dt=>{
     for(const v of drivenNear()){
       const d=v.pos.distanceTo(cam)
       if(d<far)ride(v,d,dt,slow)
+      if(d<fumes.near&&v.o.userData.worn&&hulls[v.type])among(v,d)
     }
+    if(old){smoke(dt,slow);old=0}
     const snow=now.season==='winter',rain=today.snow?0:today.rain
     for(const [id,o] of G.actors){
       const q=playerOf(id)
