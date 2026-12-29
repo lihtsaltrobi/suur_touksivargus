@@ -7,6 +7,8 @@
     {"name":"forelli-above","town":"Tallinn","look":[-2543,2131,43,238,55],"lift":2,"shows":"B1662 Forelli above the two buildings and their link"},
     {"name":"villa-tormilind","town":"Tallinn","look":[-902,-3562,52,160,12],"ground":-11.25,"lift":3,"shows":"B2074 Villa Tormilind with its terrace and pool, from the bay"},
     {"name":"penthouse-pilvepiir","town":"Tallinn","look":[1373.7,406.9,45,70,14],"ground":71.6,"lift":3,"shows":"B2074 Penthouse Pilvepiir on its tower, from the old town's side"},
+    {"name":"katlamaja","town":"Tallinn","look":[-1923,-2504,46,300,14],"ground":-10.2,"lift":3,"shows":"B2074 Katlamaja: the hall's arches, the saw-teeth over the pool and the terrace"},
+    {"name":"klindimaja","town":"Tallinn","look":[4426,-1448,46,290,12],"ground":0.5,"lift":5,"shows":"B2074 Klindimaja in the cliff, from the bay's side"},
     {"name":"panel-block","town":"Tallinn","look":[2773,1089,200,180,22],"player":[2773,1000],"ground":18.79,"shows":"Lasnamäe panel blocks"},
     {"name":"christmas-market","town":"Tallinn","look":[623,120,44,140,30],"ground":0,"time":"23:00","shows":"B1688 the Christmas market on Raekoja plats from above (--season winter)"},
     {"name":"old-town-wall","town":"Tallinn","look":[380,330,90,45,15],"player":[316,394],"ground":20.63,"shows":"Old Town wall and towers by Neitsitorn"},

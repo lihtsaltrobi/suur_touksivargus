@@ -2,9 +2,11 @@
 // Each stands at its real place in the city and is the same house from the street and from inside: one goes in through its door and
 // the city goes on round it, so the sea and the towers in the windows are the real ones. Pure: the page, the server and the tests read it.
 import {kit} from './luxury-kit.js'
+import {boilerhouse} from './luxury-katlamaja.js'
+import {cliffhouse} from './luxury-klindimaja.js'
 
 // ---- The prices, all in one place (docs/luxury-homes.md says why these).
-export const prices={tormilind:26000,pilvepiir:34000}
+export const prices={katlamaja:22000,tormilind:26000,klindimaja:30000,pilvepiir:34000}
 
 // ---- Villa Tormilind: a long house between the shore road of Paljassaare and the bay. Two dark timber boxes lie across a low stone
 // base with a high glass hall between them. One arrives in a stone court, comes in under the gallery, where it is low, and two steps
@@ -24,7 +26,7 @@ function villa(){
   for(const x of [-5.5,3.5])k.wall('pane',x-1.1,6.1,x+1.1,6.1,{y1:2.6,glass:true,t:.1})
   k.wall('plaster',6.2,6.1,18.95,6.1,{y1:3.15,t:.24,gaps:[[8,9.3]]})
   k.wall('stone',6,6.1,6,16.1,{y1:3.15,t:.36})
-  k.wall('garagedoor',6.2,16.05,18.95,16.05,{y1:3.15,t:.12})
+  k.leaves(6.2,18.95,16.05,3.15,4)
   // The sea front: glass from floor to ceiling with three doors pushed open.
   k.wall('pane',-18,-4,-8,-4,{y1:3.15,glass:true,t:.1,gaps:[[-12.2,-10.2,3.15]]})
   k.wall('pane',-8,-4,6,-4,{y1:7,glass:true,t:.12,gaps:[[-2.6,1,2.7]]})
@@ -66,8 +68,14 @@ function villa(){
   return {...k.h,half:{w:19.4,d:17.4},door:{x:-1,z:6.1,f:0,a:Math.PI},spawn:{x:-1,z:3.3,f:0},street:{x:-1,z:7.4,a:0},
     gate:{x:12.5,z:20.4,a:Math.PI,label:{x:12.5,z:16.15,y:2.6}},inGarage:{x:9.4,z:7.6,f:0},
     front:'dark',
-    // What belongs to the plot and is only in the city: the court, the drive, trees and beds (luxury-art.js grounds).
-    plot:{court:[-18.3,6.2,5.9,18.2],drive:[6.4,16.2,18.6,22.6],apron:[8,25.4,17,29.2],walls:[[-18.35,6.2,-18,18.2],[-18.35,18,-3.4,18.35],[1.4,18,5.9,18.35]]}}
+    title:'Villa Tormilind',mood:{k:.62,c:'soft',r:5.4},tests:{hall:[-3,3],up:[-1,4.3],edge:[-5,-10.4],water:[-5,-13.2],look:0},
+    // What belongs to the plot and is only in the city: the court, the drive, trees and beds (luxury-plot.js says each word).
+    plot:{clear:[[-22,-19.5,22,19.5],[5,0,20,34]],
+      bands:[['paving',-18.3,7.8,5.9,18.2,1.5,'line'],['drive',6.4,19.8,18.6,22.6,2.4,'joint'],['drive',8,25.4,17,29.2,1.9]],
+      ramp:[6.4,16.2,18.6,19.8],steps:{x:-1,z:6.9,w:4.6,n:3},
+      walls:[[-18.35,6.2,-18,18.2],[-18.35,18,-3.4,18.35],[1.4,18,5.9,18.35]],posts:[[-3.4,18.18],[1.4,18.18],[5.9,18.18]],
+      hedges:[[-17.8,7.4,-17,17.6],[-16.4,17.1,-3.9,17.8],[2,17.1,5.4,17.8],[-19.7,-17,-18.7,17,1.7],[19.7,-17,20.7,15.6,1.7]],
+      beds:[[-17,-3.4,7],[1.6,5.4,7]],pines:[[-12.5,12.6,1,.12],[-7.4,14.6,.8,.16],[-14.6,15.2,.66,.1]],lights:[[6.05,19.6],[18.95,19.6],[6.05,22.4],[18.95,22.4]]}}
 }
 // ---- Pilvepiir: two glass floors set on the roof of a tower in the centre, a hand's breadth clear of it, so that at night it is a
 // lit bar over the city. The pool runs along the west edge, towards the old town and the evening sun. The lift opens on a car: the
@@ -97,7 +105,7 @@ function penthouse(){
   k.wall('pane',10.5,0,16,0,{y1:6.6,glass:true,t:.1,gaps:[[12.2,14.2,2.7]]});k.wall('midnight',10.5,0,10.5,6.4,{y1:6.6,t:.24})
   k.wall('walnut',5,-6.4,5,6.35,{y1:6.6,t:.18,gaps:[[-3.6,-2.2,2.4],[1,2.2]]});k.wall('plaster',5.1,0,10.5,0,{y1:6.6,t:.18,gaps:[[8.6,9.8]]})
   k.wall('sauna',5.1,3.4,8.1,3.4,{y1:6.6,t:.14});k.wall('sauna',8.1,3.4,8.1,6.35,{y1:6.6,t:.14,gaps:[[4.2,5.3,2.1]]});k.keep(5,3.4,8.1,6.5)
-  k.rail(-.62,-6.4,-.62,4.9);k.rail(16.25,.05,16.25,6.75);k.rail(10.6,6.75,16.2,6.75)
+  k.rail(-.62,-6.4,-.62,4.68);k.rail(16.25,.05,16.25,6.75);k.rail(10.6,6.75,16.2,6.75)
   k.zone('saun','Leiliruum',5,3.4,8.1,6.5,3);k.zone('vannituba','Vannituba',5,0,10.5,6.5,3);k.zone('magamistuba','Magamistuba',5,-6.5,16,0,3)
   k.zone('galerii','Galerii',-.6,-6.5,5,6.5,3);k.zone('terrass','Tähetorn',10.6,.1,16.2,6.7,99)
   k.roof('goldroof',-8.6,-7.4,10.9,7.2,6.6,.35);k.roof('goldroof',10.9,-7.4,16.9,.2,6.6,.35)
@@ -105,14 +113,19 @@ function penthouse(){
   for(let z=-4.4;z<5;z+=2.9)for(const x of [-15.6,-12.7])k.lamp(x,-.4,z,3.4,.5,'aqua')
   for(const z of [-6,6])for(const x of [-14.5,-10])k.lamp(x,.4,z,3.6,.4,'soft')
   k.on(1);k.lamp(13.4,4.1,6.3,3.6,.4,'soft');k.lamp(15.8,4.1,3,3.4,.35,'soft')
-  return {...k.h,half:{w:16.9,d:7.4},door:{x:5.8,z:6.35,f:0,a:Math.PI,lift:true},spawn:{x:5.8,z:3.4,f:0},inGarage:{x:9.2,z:1.7,f:0}}
+  return {...k.h,half:{w:16.9,d:7.4},door:{x:5.8,z:6.35,f:0,a:Math.PI,lift:true},spawn:{x:5.8,z:3.4,f:0},inGarage:{x:9.2,z:1.7,f:0},
+    title:'Penthouse Pilvepiir',plan:[0x5a4a40,0xc79c4a,0x3a4358],mood:{k:.5,c:'gold',r:5},tests:{hall:[5.8,-.2],up:[1.2,0],edge:[-11.4,0],water:[-14.2,0],look:Math.PI/2}}
 }
 // ---- Where they stand: at: the home's middle in the world, how high its ground floor is and the turn of its frame. streetDoor, streetGate: where one goes in
 // and drives in when that is not at the home itself (a: the way out).
 export const homes={
   tormilind:{...villa(),at:{x:-902,z:-3562,y:-11.25,a:Math.PI+.7175},ground:true},
   pilvepiir:{...penthouse(),at:{x:1373.7,z:406.9,y:71.6,a:.067},ground:false,
-    streetDoor:{x:1363.4,z:390.24,a:2.905},streetGate:{x:1400.4,z:405.6,a:-.835,wall:{x:1398.25,z:410.12,a:2.931}}}
+    streetDoor:{x:1363.4,z:390.24,a:2.905},streetGate:{x:1400.4,z:405.6,a:-.835,wall:{x:1398.25,z:410.12,a:2.931}}},
+  // At Kopli the floor lies a hand over a level field, at Maarjamäe on the street at the cliff's foot. earth: how the ground is cut for
+  // it, metres from its floor in the house's frame (dev/house-ground.mjs writes server/house-ground.json from it).
+  katlamaja:{...boilerhouse(),at:{x:-1923,z:-2504,y:-10.2,a:-.557},ground:true},
+  klindimaja:{...cliffhouse(),at:{x:4426,z:-1448,y:.5,a:-Math.PI/2},ground:true}
 }
 // Square metres under a roof, the garage and the terraces left out.
 export const areaOf=h=>Math.round(h.floors.reduce((s,f)=>s+f.zones.reduce((n,q)=>n+(q.high<20&&q.kind!=='garaaž'?q.w*q.d:0),0),0))

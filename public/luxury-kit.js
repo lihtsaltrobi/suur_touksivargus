@@ -3,7 +3,8 @@
 //
 // The frame: metres from the home's middle, x to the right and z towards the door as one looks at the home from its street, y from the
 // ground floor's floor. The furniture's rules (plugins/home/layout.js) use the same x and z.
-//   part  {m: material, x, z, w, d, y0, y1, solid, f}   f: the floor whose light falls on it
+//   part  {m: material, x, z, w, d, y0, y1, solid, f}   f: the floor whose light falls on it; glass, rail, leaf (a garage door's), arch:
+//         what luxury-art.js draws otherwise than as a box
 //   floor {y, name, walls: [{x,z,w,d,glass}], keep, zones: [{kind,name,x,z,w,d,high}]}   what the furniture's rules want to know
 //   walk  {x, z, w, d, y} or a flight {x, z, w, d, y, to, way: 'x'|'z', up: 1|-1}
 export const HEAD=2.05
@@ -26,7 +27,8 @@ export function kit(id){
     // A roof or a ceiling: nobody climbs over it from below.
     roof(m,x0,z0,x1,z1,y,thick=.35,o={}){part(m,x0,z0,x1,z1,y,y+thick,{roof:true,...o});h.lids.push({x:r(mid(x0,x1)),z:r(mid(z0,z1)),w:r(x1-x0),d:r(z1-z0),y});return api},
     // A straight wall from one point to another along x or z, with gaps [from, to, how high] (metres along the axis).
-    wall(m,x0,z0,x1,z1,{y0=api.y,y1,t=.24,glass=false,gaps=[],face=true,sill=0}={}){
+    // windows: [from, to, sill, top, arched] above the wall's foot, glass in the wall; an arched one is round above.
+    wall(m,x0,z0,x1,z1,{y0=api.y,y1,t=.24,glass=false,gaps=[],windows=[],face=true,sill=0}={}){
       const along=Math.abs(x1-x0)>=Math.abs(z1-z0),a0=along?Math.min(x0,x1):Math.min(z0,z1),a1=along?Math.max(x0,x1):Math.max(z0,z1),c=along?z0:x0
       const run=(from,to,lo,hi,walls=true)=>{
         if(to-from<.01||hi-lo<.01)return
@@ -36,8 +38,18 @@ export function kit(id){
       }
       if(sill)part(typeof sill==='object'?sill.m:'trim',...(along?[a0,c-t/2,a1,c+t/2]:[c-t/2,a0,c+t/2,a1]),y0,y0+(sill.h||.12),{solid:false})
       let at=a0
-      for(const [g0,g1,top=HEAD+.25] of [...gaps].sort((p,q)=>p[0]-q[0])){
-        run(at,g0,y0,y1);if(y0+top<y1)run(g0,g1,y0+top,y1,false)
+      for(const [g0,g1,...how] of [...gaps,...windows.map(q=>[...q.slice(0,4),true,q[4]])].sort((p,q)=>p[0]-q[0])){
+        run(at,g0,y0,y1)
+        if(how[2]){
+          const [low,top,,arched]=how,a=c-.05,b=c+.05
+          run(g0,g1,y0,y0+low,low>=1);run(g0,g1,y0+top,y1,false)
+          part('pane',...along?[g0,a,g1,b]:[a,g0,b,g1],y0+low,y0+top,{solid:true,glass:true,win:true,along:along?'x':'z'})
+          if(arched)part(m,...along?[g0,c-t/2,g1,c+t/2]:[c-t/2,g0,c+t/2,g1],y0+top-(g1-g0)/2,y0+top,{arch:true,along:along?'x':'z'})
+          if(face&&low<1)h.floors[f].walls.push({x:r(along?mid(g0,g1):c),z:r(along?c:mid(g0,g1)),w:r(along?g1-g0:t),d:r(along?t:g1-g0),glass:true})
+          at=g1;continue
+        }
+        const top=how[0]??HEAD+.25
+        if(y0+top<y1)run(g0,g1,y0+top,y1,false)
         const w=g1-g0,x=along?mid(g0,g1):c,z=along?c:mid(g0,g1)
         h.floors[f].keep.push(along?{x:r(x),z:r(z),w:r(w),d:1,pass:true}:{x:r(x),z:r(z),w:1,d:r(w),pass:true})
         at=g1
@@ -50,6 +62,11 @@ export function kit(id){
       const q=part(m,...along?[x0,z0-t/2,x1,z0+t/2]:[x0-t/2,z0,x0+t/2,z1],y0,y0+high,{solid:true,rail:true,glass:m==='pane',along:along?'x':'z'})
       h.floors[f].walls.push({x:q.x,z:q.z,w:q.w,d:q.d,glass:true,low:true});return api
     },
+    // Glass one looks up through: in a roof.
+    skylight(x0,z0,x1,z1,y){part('pane',x0,z0,x1,z1,y,y+.08,{glass:true,flat:true});h.lids.push({x:r(mid(x0,x1)),z:r(mid(z0,z1)),w:r(x1-x0),d:r(z1-z0),y});return api},
+    lid(x0,z0,x1,z1,y){h.lids.push({x:r(mid(x0,x1)),z:r(mid(z0,z1)),w:r(x1-x0),d:r(z1-z0),y});return api},
+    // A garage's front along x: n leaves that roll up one by one (luxury.js).
+    leaves(x0,x1,z,y1,n){for(let i=0;i<n;i++)part('garagedoor',x0+(x1-x0)*i/n,z-.06,x0+(x1-x0)*(i+1)/n,z+.06,api.y,y1,{solid:true,wall:true,leaf:true,along:'x'});h.floors[f].walls.push({x:r(mid(x0,x1)),z:r(z),w:r(x1-x0),d:.12});return api},
     // A flight of steps between two heights; up: which way along the axis it climbs. Nothing may stand on it.
     stair(m,x0,z0,x1,z1,y,to,way,up,o={}){
       const s={x:r(mid(x0,x1)),z:r(mid(z0,z1)),w:r(x1-x0),d:r(z1-z0),y,to,way,up,f,m,...o};h.walk.push(s);(h.stairs??=[]).push(s)

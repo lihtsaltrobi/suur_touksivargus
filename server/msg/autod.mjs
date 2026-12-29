@@ -3,7 +3,7 @@
 // city), for a fee: the one standing in the city before is taken away for everybody, as a server flow's delete
 // (server/msg/jasper.mjs), and the new one is made there whole, nobody driving it. A car someone drives is not taken.
 import {tell} from './money.mjs'
-import {spotOk,isOwn,atGate,exitAt,square,homeBays,homeGateAt,kindOf,craftKey,craftSpot,apartOf,mostOut} from '../../public/autod-rules.js'
+import {spotOk,isOwn,atGate,exitAt,square,homeBays,homeGateAt,homeGate,kindOf,craftKey,craftSpot,apartOf,mostOut} from '../../public/autod-rules.js'
 import {mayBoard,shipAt,whereIs,forget} from './yacht.mjs' // B2079
 import {validDeck} from '../../public/yacht-rules.js'
 import {validState} from '../state.mjs'
@@ -96,10 +96,21 @@ function bring(w,p,own,q,now){
   w.autod.place(own.id,q);tell(w,p.uid,st)
   return {...view(w,p.uid),called:own.id,fee}
 }
+// B2074: the door of a home's garage opens: everybody near its gate, in the street or in the house, is told.
+const NEAR=160
+function opened(w,home,but){
+  const g=homeGate(home);if(!g)return
+  for(const [t,q] of w.peers)if(t!==but&&(q.room==='city'||q.room==='maakler')&&Math.hypot(q.x-g.x,q.z-g.z)<NEAR)w.send(t,{luxury:{open:home}})
+}
 export const autod={
   autod(m,{s,p,now,c,w}){
     const o=m.autod
     if(!o||typeof o!=='object'||!w.autod||!p.uid)return
+    // The owner drives near; at most every two seconds, and only from a car at one's own gate.
+    if(typeof o.gate==='string'){
+      if(now<(c.nextGate||0)||!p.ride||p.room!=='city'||homeGateAt(p,owned(w,p.uid),20)!==o.gate)return
+      c.nextGate=now+2000;return opened(w,o.gate,s)
+    }
     if(now<(c.nextAutod||0))return
     c.nextAutod=now+300
     if(o.view===true){back(w,p.uid);return w.send(s,{autod:view(w,p.uid)})}
@@ -140,7 +151,7 @@ export const autod={
       const r=home?w.autod.park(p.uid,car.id,home,homeBays(home)):w.autod.store(p.uid,car.id)
       if(r.error)return w.send(s,{autod:{...view(w,p.uid),error:r.error}})
       put(w,car.id,null)
-      if(home)homeCars(w,p.uid,home)
+      if(home){homeCars(w,p.uid,home);opened(w,home)}
       return w.send(s,{autod:{...view(w,p.uid),stored:car.id,...home?{home}:{bay:r.bay}}})
     }
     // B2074: which garage a car stands in, chosen in the phone: {move:{id, to: 'garaaz' or the id of a home of one's own}}. Free, as
@@ -167,7 +178,7 @@ export const autod={
       if(home?p.room!=='maakler'||at?.id!==home||at.guestOf||at.show:p.room!=='garaaz')return w.send(s,{autod:{...view(w,p.uid),error:'Mine garaaži'}})
       w.autod.unstore(p.uid,car.id)
       put(w,car.id,fresh(car,exitAt(home)))
-      if(home)homeCars(w,p.uid,home)
+      if(home){homeCars(w,p.uid,home);opened(w,home)}
       return w.send(s,{autod:{...view(w,p.uid),driven:car.id,...home&&{home}}})
     }
     const q=o.call

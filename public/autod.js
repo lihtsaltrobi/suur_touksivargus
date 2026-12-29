@@ -5,7 +5,7 @@ import {byCard,payLabel} from './pay-rules.js'
 import {garage as shared} from './garage-state.js'
 import {toast} from './hud.js'
 import {el,mount,button,card,heading,note,chip,row,list,empty,swatches,segmented,facts,redraw,sheet,actions,text,keyed} from './phone-ui.js'
-import {onSetup,onPrompt,ask as prompt,net,phoneApp,p,stats,G,w,plugins,distance} from './game.js'
+import {onSetup,onFrame,onPrompt,ask as prompt,net,phoneApp,p,stats,G,w,plugins,distance} from './game.js'
 import {distanceText} from './distance-rules.js'
 import {place,nowhere} from './own-craft.js' // B2069
 import {goAboard,invite,shut as closeShip,invited,asks,answer} from './yacht-play.js' // B2079
@@ -72,6 +72,14 @@ onPrompt(41,()=>{
   if(home)return prompt('U','Pargi koju garaaži · '+usedAt(home)+' / '+homeBays(home)+' · E välju',()=>ask({store:G.rideId}))
   if(!atGate(p,6))return false
   return prompt('U',(view?.bays?'Pargi garaaži':'Garaaž · osta see „Sõidukid“ äpist')+' · E välju',()=>ask({store:G.rideId}))
+})
+// B2074: before the garage of one's own home its door rolls up as one drives near, and the server tells those who are near.
+let gateAsk=0,gateLook=0
+onFrame(41.2,()=>{
+  if(!p.ride||w.game||G.elapsed<gateLook)return
+  gateLook=G.elapsed+.3;if(!isOwn(G.rideId)||G.elapsed-gateAsk<3)return
+  const home=homeGateAt(p,garagedAt(),16);if(!home)return
+  gateAsk=G.elapsed;w.luxury?.openGarage(home);net.send({autod:{gate:home}})
 })
 // B2069: a helicopter or a boat comes to the nearest place there is for it (own-craft.js); without one the app says where to go.
 function bring(c){

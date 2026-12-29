@@ -509,19 +509,22 @@ function farOnes(){
 }
 onSetup(farOnes)
 function out(list){const {at}=list,all=list.n;list.begin();for(let i=0;i<all;i++){const o=at[i];if(o.visible){o.visible=false;list.push(o)}}}
+// B2074: a room with no city round it. A luxury home (luxury.js) stands in the true one: there the city was drawn whole, with every person, car
+// and window sill, wherever one looked.
+const indoors=()=>!!w.game&&!(w.game.live?.()&&w.game.house?.()) // (live first, as in luxury.js: another room has a house of its own that is no function)
 const rows=[hidden,kids,simple,misty,quarters,joined,put,woodlands]
 function make(){
   hidden.begin();kids.begin();simple.begin();fading.length=counted=occluded=left=0
   farOnes()
   const {position:at,quaternion:turn}=camera
   // B1982: whether what stands still is chosen anew for this picture, with room to spare, or is as it was.
-  const how=choose(!w.game&&G.quality<2&&isWebGPU(renderer)&&spots.on,{x:at.x,y:at.y,z:at.z,qx:turn.x,qy:turn.y,qz:turn.z,qw:turn.w,fov:camera.fov,aspect:camera.aspect})
+  const how=choose(!indoors()&&G.quality<2&&isWebGPU(renderer)&&spots.on,{x:at.x,y:at.y,z:at.z,qx:turn.x,qy:turn.y,qz:turn.z,qw:turn.w,fov:camera.fov,aspect:camera.aspect})
   if(how===2){
     // Out of the picture as they were. (One hidden by somebody else meanwhile is not ours to show again.)
     out(misty);out(quarters);for(let i=0;i<joined.n;i++)joined.at[i].visible=true
   }else{misty.begin();quarters.begin();joined.begin();put.begin();woodlands.begin();gone=dims=0}
   figures.clear();umbrellas.clear();cars.clear();walls.clear()
-  if(!w.game){
+  if(!indoors()){
     camera.updateMatrixWorld()
     view.setFromProjectionMatrix(m.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
     cullEffects(view)
@@ -578,7 +581,7 @@ export function show(render){
   for(let i=0;i<dims;i++)spots.gone[dim[i]]=-spots.turn // (in no map of the sun's either)
   for(let i=0;i<misty.n;i++){const o=misty.at[i];if(o.isInstancedMesh)spots.gone[spotOf(o)]=spots.turn}
   for(let i=0;i<quarters.n;i++){const s=spotOf(quarters.at[i]);spots.gone[s]=spots.lent[s]=spots.turn}
-  if(!w.game)beginTiny(G.quality,camera,tall)
+  if(!indoors())beginTiny(G.quality,camera,tall)
   try{render()}finally{
     keep.mode=0;endTiny();wholeScene() // B1982: also when the picture failed half-way
     spots.turn++ // they get their parts back: the walk is to look at them again

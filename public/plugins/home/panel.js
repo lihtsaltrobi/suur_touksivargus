@@ -32,6 +32,8 @@ body:is(.apt-on,.apt-in) #apt .open,.apt-on #mapButton,.apt-on #prompt,.apt-on #
 .touch:is(.apt-in,.apt-on) :is(#mapButton,#menuButton,#chatButton,#unread){display:none!important}
 .touch #apt .bar{top:70px}
 @media(max-width:760px){#apt .bar{top:70px;padding:0 6px}#apt .open{top:104px}#apt button{padding:4px 10px;font-size:15px}}
+/* A phone held sideways: over the yellow button and the round ones, under the money. */
+@media(max-height:520px){.touch #apt .open{top:46px;min-height:44px}}
 `
 const wallColours=[['#e9dcc6','Kreem'],['#f6f3ec','Valge'],['#c9dfe8','Helesinine'],['#d6e6cc','Heleroheline'],['#f2c4b4','Virsik'],['#3d4a5c','Öösinine']]
 const floorColours=[['#b98457','Mesi'],['#7f5236','Tume puit'],['#dcc7a3','Liiv'],['#a3abb0','Hall'],['#5f6f86','Sinihall'],['#b5524a','Telliskivi']]

@@ -20,6 +20,7 @@ import {keyOf} from './use-rules.js'
 import {wear,tired} from './wear.js'
 import {onFloor} from './layout.js'
 import {framed,surface,wet,roofed} from './frame.js'
+import {levelAt} from '../../luxury-kit.js'
 import {vehicle} from '../../vehicles-art.js'
 import {garage,carsIn} from '../../garage-state.js'
 
@@ -157,18 +158,20 @@ let parked='',looked=0
 function garageTick(dt){
   if((looked-=dt)<0){looked=.4;const now=JSON.stringify(cars().map(c=>[c.id,c.type,c.color,c.slot]));if(now!==parked){parked=now;if(!hand&&!drag&&!trial)build()}}
   if(visitor||design||inside||w.level)return
-  for(const c of cars()){const b=rm.house.cars[c.slot];if(b&&w.distance(b)<2.6)return ()=>garage.drive(c.id)}
+  let best=null,least=3.1 // from the middle of the car: before its nose one stands 2.6 m away; the nearest, as two stand side by side
+  for(const c of cars()){const b=rm.house.cars[c.slot],d=b?w.distance(b):9;if(d<least){least=d;best=c}}
+  return best?()=>garage.drive(best.id):undefined
 }
 // B2074: the house is drawn by the city (public/luxury.js); here only what stands in it. From above (design) the floor one is on, as a plan.
 function buildHouse(){
   if(shell)dispose(shell)
   shell=group(w.root);things=[]
-  const f=here(),y=f.y,k=rm.house.id==='pilvepiir'?[0x5a4a40,0xc79c4a,0x3a4358]:[0xc5a075,0x54443a,0x9c8f7c]
+  const f=here(),y=f.y,k=rm.house.plan||[0xc5a075,0x54443a,0x9c8f7c]
   if(design){
     for(const q of f.plan.zones){box(shell,q.kind==='terrass'?0x9a7350:q.fixed?0x8d9196:k[0],q.x,y-.06,q.z,q.w,.12,q.d)}
-    for(const b of rm.house.pools)if(!w.level)box(shell,0x54c9dd,b.x,y-.08,b.z,b.w,.1,b.d)
+    for(const b of rm.house.pools)if(levelAt(rm.house,b.y+.3)===w.level)box(shell,0x54c9dd,b.x,y-.03,b.z,b.w,.1,b.d) // over the terrace's floor
     for(const b of f.walls)box(shell,b.glass?0x9fd3ef:k[2],b.x,y+.2,b.z,b.w,b.low?.16:.4,b.d)
-    for(const s of rm.house.stairs)for(let i=0;i<8;i++)box(shell,k[1],s.x+(s.way==='x'?(i-3.5)*s.w/8:0),y+.03,s.z+(s.way==='z'?(i-3.5)*s.d/8:0),s.way==='x'?.08:s.w,.06,s.way==='x'?s.d:.08)
+    for(const s of rm.house.stairs)if(s.f===w.level||s.f===w.level-1)for(let i=0;i<8;i++)if(s.f===w.level||(s.up>0?i:7-i)>2)box(shell,k[1],s.x+(s.way==='x'?(i-3.5)*s.w/8:0),y+.03,s.z+(s.way==='z'?(i-3.5)*s.d/8:0),s.way==='x'?.08:s.w,.06,s.way==='x'?s.d:.08)
   }
   const lay=[]
   layout.items.forEach((item,i)=>{

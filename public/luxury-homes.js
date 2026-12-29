@@ -1,10 +1,11 @@
 // B2074: the furniture a luxury home comes with, a floor at a time: [item, x, z, quarter turns, steps of 15°, height on a table or a wall].
 // The owner changes it like any other home's; the pieces that cost something are the owner's with the deed (server/estate.mjs).
 import {homes} from './luxury-rules.js'
+import {sets as more} from './luxury-sets.js'
 import {canPlace,onFloor} from './plugins/home/layout.js'
 import {roomOfHouse} from './luxury-room.js'
 const row=(t,xs,z,r)=>xs.map(x=>[t,x,z,r])
-const sets={
+const sets={...more,
   // Tormilind: linen, birch and wool, a fire, and nothing before the view.
   tormilind:{wall:'#f3eee4',floor:'wood',tint:'#c8a57a',floors:[[
     ['fireplace',5.4,0,3],['grandrug',3,0,1],['boulder',3.1,0,1],['linensofa',.9,-.05,1],['linensofa',3,2.3,2],['linenchair',3.4,-2.6,0],['side',4.85,2.45,2],['tablelamp',4.85,2.45,0,0,.55],

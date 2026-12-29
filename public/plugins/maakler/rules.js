@@ -138,7 +138,11 @@ const raw=[
   house('tormilind',{title:'Villa Tormilind',city:'Tallinn',area:'Paljassaare',street:'Tormilinnu 1',floor:1,floors:2,rooms:5,
     note:'Klaasist saal kahe tõrvatud kasti vahel, bassein ja linn üle lahe. Naabrid on kajakad.'}),
   house('pilvepiir',{title:'Penthouse Pilvepiir',city:'Tallinn',area:'Kesklinn',street:'Pilvepiiri 1',floor:20,floors:20,rooms:4,
-    note:'Kaks klaaskorrust torni katusel. Auto sõidab liftiga elutuppa, bassein lõpeb seal, kus algab vanalinn.'})
+    note:'Kaks klaaskorrust torni katusel. Auto sõidab liftiga elutuppa, bassein lõpeb seal, kus algab vanalinn.'}),
+  house('katlamaja',{title:'Katlamaja',city:'Tallinn',area:'Kopli',street:'Korstna 1',floor:1,floors:2,rooms:5,
+    note:'Üheksameetrine katlasaal, kus katel on kamin ja magamistuba ripub kraana all. Korstnat puhastati viimati eelmisel sajandil.'}),
+  house('klindimaja',{title:'Klindimaja',city:'Tallinn',area:'Maarjamäe',street:'Klindi 1',floor:1,floors:3,rooms:8,
+    note:'Kolm korrust paekalda sees, bassein serva peal, terve laht ees. Koobas on päris ja nahkhiired maksavad üüri õigel ajal.'})
 ]
 function house(id,l){const h=homes[id];return {id,house:id,x:h.at.x,z:h.at.z,w:h.half.w*2,d:h.half.d*2,area2:areaOf(h),price:prices[id],garage:true,...l}}
 export const listings=raw.map(({area2,...l})=>({...l,m2:area2||l.w*l.d,cls:classOf(l.price)}))

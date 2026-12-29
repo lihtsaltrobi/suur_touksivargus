@@ -1,7 +1,7 @@
 // B2074: a luxury home played with real keys, about a minute: shown by the broker and bought, up its stairs, out onto the terrace and into
 // the pool, a car driven to its garage and out again, the car moved from the phone, a friend let in who sees the same.
 //   MONEY_CREDIT_MAX=100000 MONEY_EARN_BURST=100000 DEBUG=1 PORT=8700 GRAFFITI_DB=:memory: APARTMENT_DB=:memory: node server.mjs
-//   node dev/luxury-check.mjs --url http://127.0.0.1:8700 [--home tormilind|pilvepiir] [--shots dir] [--renderer webgl|webgpu] [--phone]
+//   node dev/luxury-check.mjs --url http://127.0.0.1:8700 [--home tormilind|pilvepiir|katlamaja|klindimaja] [--shots dir] [--renderer webgl|webgpu] [--phone]
 import {parseArgs} from 'node:util'
 import {mkdirSync} from 'node:fs'
 import {launch,open} from './shots.mjs'
@@ -14,10 +14,8 @@ if(o.shots)mkdirSync(o.shots,{recursive:true})
 const sleep=ms=>new Promise(r=>setTimeout(r,ms)),bad=[],h=homes[o.home],t0=Date.now(),{browser}=await launch({webgpu:o.renderer==='webgpu'})
 const ok=(name,yes,seen='')=>{console.log((yes?'✓ ':'✗ ')+((Date.now()-t0)/1000).toFixed(0)+' s '+name+(yes||seen===''?'':' · '+JSON.stringify(seen)));if(!yes)bad.push(name);return yes}
 // Where one goes in the house's own metres: {x, z, y}; the ways there go round the furniture (house-walk.mjs).
-const items=furnishedHouse(h.id).items,goal={
-  tormilind:{hall:{x:-3,z:3,y:0},up:{x:-1,z:4.3,y:3.5},edge:{x:-5,z:-10.4,y:0},water:[-5,-13.2]},
-  pilvepiir:{hall:{x:5.8,z:-.2,y:0},up:{x:1.2,z:0,y:3.6},edge:{x:-11.4,z:0,y:0},water:[-14.2,0]}
-}[o.home]
+const items=furnishedHouse(h.id).items,T=h.tests,spot=([x,z],y=0)=>({x,z,y}),top=h.floors.at(-1).y
+const goal={hall:spot(T.hall,h.floors[T.hallFloor||0].y),up:spot(T.up,top),edge:spot(T.edge,T.hallFloor?h.floors[T.hallFloor].y:0),water:T.water}
 async function join(name,size=[1100,700]){
   const touch=size[0]<900,{page,errors}=await open(touch?{newPage:async a=>(await browser.newContext({...a,hasTouch:true,isMobile:true})).newPage()}:browser,o.url,{size,season:'summer',time:'13:00',weather:'clear','no-freeze':true,hud:true,...o.renderer?{renderer:o.renderer}:{}},name)
   await page.evaluate(async()=>{window.g=await import('./game.js');window.L=await import('./luxury-rules.js');window.O=await import('./luxury-room.js');setInterval(()=>{if(window.__cut?.active())__cut.stop('s');g.stats.health=100;g.p.input=g.net.now()},200)})
@@ -61,10 +59,11 @@ try{
   await a.keyboard.press('KeyB');await sleep(500);await a.keyboard.press('KeyF');await a.locator('#aptList button').filter({hasText:/^Tugitool/}).first().click({timeout:5000});await a.tap('KeyE','^Pane siia');await sleep(400);await a.keyboard.press('KeyB');await sleep(300)
   ok('an armchair put in',await a.evaluate(()=>home.furnishing().layout.items.length)===full+1);full++;Object.assign(items,await a.evaluate(()=>JSON.parse(JSON.stringify(home.furnishing().layout.items))))
   // ---- On foot: up the stairs, down again, out and into the water.
-  let s;ok('up the stairs to the gallery',await a.goTo(goal.up),s=await a.at());ok('which is a floor higher',s.y>3.3&&s.y<3.9,s);await a.evaluate(t=>{g.p.a=t},h.at.a+(o.home==='pilvepiir'?Math.PI/2:0));await sleep(400);await a.shot('galerii')
-  ok('down again and out',await a.goTo(goal.edge),await a.at());s=await a.at();ok('out on the terrace',Math.abs(s.y)<.2&&s.room==='maakler',s);await a.shot('terrass')
+  let s;ok('up the stairs to the gallery',await a.goTo(goal.up),s=await a.at());ok('which is a floor higher',Math.abs(s.y-top)<.3,s);await a.evaluate(t=>{g.p.a=t},h.at.a+T.look);await sleep(400);await a.shot('galerii')
+  const cut=await a.evaluate(()=>import('./unseen.js').then(m=>m.counts()));ok('the city outside is drawn as far as it is seen',cut.hidden+cut.fogged+cut.tiles>0,cut) // in a room it was drawn whole
+  ok('down again and out',await a.goTo(goal.edge),await a.at());s=await a.at();ok('out on the terrace',Math.abs(s.y-goal.edge.y)<.2&&s.room==='maakler',s);await a.shot('terrass')
   await a.walk(...goal.water);await sleep(500);s=await a.at();ok('swimming',await a.evaluate(()=>!!g.p.swimming),s);await a.shot('bassein')
-  await a.walk(goal.edge.x,goal.edge.z);s=await a.at();ok('and out of the water',Math.abs(s.y)<.2&&!await a.evaluate(()=>!!g.p.swimming),s)
+  await a.walk(goal.edge.x,goal.edge.z);s=await a.at();ok('and out of the water',Math.abs(s.y-goal.edge.y)<.2&&!await a.evaluate(()=>!!g.p.swimming),s)
   // ---- A car: to the gate, in with U, out with E beside it.
   const say=v=>a.evaluate(async v=>{for(let i=0;i<5;i++){const m=await new Promise(res=>{const was=g.net.onAutod,t=setTimeout(()=>{g.net.onAutod=was;res(null)},1500);g.net.onAutod=m=>{clearTimeout(t);g.net.onAutod=was;was?.(m);res(m)};g.net.send({autod:v})});if(m)return m;await new Promise(r=>setTimeout(r,350))}return {error:'no answer'}},v)
   const gate=await a.evaluate(id=>({...O.gateOfHouse(L.homes[id])}),h.id),key=await a.evaluate(()=>g.stats.money)
@@ -75,9 +74,11 @@ try{
   ok('driving it',await drive());await sleep(500)
   await a.keyboard.down('KeyW');await a.until(()=>/koju garaaži/.test(g.G.action?.label||''),null,4000);await a.keyboard.up('KeyW')
   await a.keyboard.down('KeyS');await a.until(()=>Math.abs(g.p.speed)<1.5,null,2500);await a.keyboard.up('KeyS');await a.shot('varav')
+  ok('the garage door rolls up',await a.until(id=>(test.luxury.doors.get(id)?.k||0)>.9,h.id,4000))
   ok('the gate asks U',await a.tap('KeyU','koju garaaži'),await a.at());ok('in the garage of the home',await a.until(()=>g.p.room==='maakler'&&!g.p.ride),await a.at())
   await a.until(()=>/Sõida välja/.test(g.G.action?.label||''),null,2500)
-  const bay=h.cars[0];if(!/Sõida/.test((await a.at()).said))await a.walk(bay.x+(o.home==='pilvepiir'?-1.9:-1.9),bay.z,3000);await sleep(900);await a.shot('garaaz')
+  const bay=h.cars[0],side=Math.abs(Math.sin(bay.a))>.7,by={x:bay.x+(side?-2.45:1.6),z:bay.z,y:0},car=[{x:bay.x,z:bay.z,w:side?4.4:2,d:side?2:4.4,y0:0,y1:1.4}]
+  if(!/Sõida/.test((await a.at()).said))await a.goTo(by,car);await sleep(900);await a.shot('garaaz')
   // ---- A friend: let in at the door, sees the furniture and the car.
   const door=h.door;await a.evaluate(([id,x,z])=>{const h=L.homes[id],u=L.toWorld(h,x,z,{});g.w.warp(u.x,u.z,h.at.a+Math.PI);g.p.y=h.at.y+.1},[h.id,door.x,door.z-1]);await sleep(400)
   ok('the door is unlocked with E',await a.tap('KeyE','Ava uks lukust'),await a.at())
@@ -87,9 +88,9 @@ try{
   await b.evaluate(()=>Promise.all([import('./plugins/home/index.js'),import('./garage-state.js')]).then(([m,q])=>{window.home=m;window.cars=q.guests}))
   const seen=await b.evaluate(()=>({n:home.furnishing().layout.items.length,cars:cars.cars,others:g.w.others.length}));ok('sees the furniture, the car and the owner',seen.n===full&&seen.cars?.length===1&&seen.others===1,seen);await b.shot('kulas')
   // ---- Out with the car: the friend is put out, the car stands at the gate with its owner in it.
-  await a.evaluate(([id,x,z])=>{const h=L.homes[id],u=L.toWorld(h,x,z,{});g.w.warp(u.x,u.z,h.at.a);g.p.y=h.at.y+.1},[h.id,h.inGarage.x,h.inGarage.z]);await a.walk(bay.x-1.9,bay.z,2500)
+  await a.evaluate(([id,x,z])=>{const h=L.homes[id],u=L.toWorld(h,x,z,{});g.w.warp(u.x,u.z,h.at.a);g.p.y=h.at.y+.1},[h.id,h.inGarage.x,h.inGarage.z]);await sleep(500);await a.goTo(by,car)
   ok('E beside the car',await a.tap('KeyE','Sõida välja'),await a.at());ok('on the street in it',await a.until(id=>g.p.room==='city'&&g.p.ride==='Laada'&&g.G.rideId===id,id),await a.at());await a.shot('valja')
-  ok('the friend is out too',await b.until(()=>g.p.room==='city'));await sleep(500)
+  ok('the friend is out too',await b.until(()=>g.p.room==='city'));ok('and sees the garage door up',await b.until(id=>(test.luxury.doors.get(id)?.k||0)>.5,h.id,4000));await sleep(500)
   s=await a.evaluate(([x,z])=>Math.hypot(g.p.x-x,g.p.z-z),[gate.x,gate.z]);ok('at the gate',s<4,s)
   // ---- The phone: which garage the car stands in.
   await a.evaluate(()=>{g.p.speed=0});await sleep(400);await a.keyboard.press('KeyE');await a.getByRole('button',{name:'Välju sõidukist'}).click({timeout:3000}).catch(()=>{});await a.until(()=>!g.p.ride,null,3000);await sleep(300)

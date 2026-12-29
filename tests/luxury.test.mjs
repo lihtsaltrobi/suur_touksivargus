@@ -70,9 +70,9 @@ test('floors, stairs, pool and ceilings under the feet and over the head',()=>{
       for(let k=.02;k<1;k+=.04){const v=floorAt(h,...at(k),y);assert.ok(v>=y-.01&&v-y<.4,'the stairs go up evenly');y=v}
       assert.ok(Math.abs(y-s.to)<.25);assert.ok(floorAt(h,...at(.9),0)<.1,'from below one stays below')
     }
-    for(const p of h.pools){assert.ok(poolAt(h,p.x,p.z,0));assert.ok(!poolAt(h,p.x+p.w/2+.3,p.z,0));assert.ok(p.deep>=1.4)}
-    const hall=h.floors[0].zones.find(z=>z.kind==='elutuba'&&z.high>6);assert.ok(lidAt(h,hall.x,hall.z+hall.d/2-6,0)>5)
-    for(const z of h.floors[1].zones.filter(z=>/Katuseaed|Tähetorn/.test(z.name)))assert.equal(lidAt(h,z.x,z.z,h.floors[1].y),Infinity)
+    for(const p of h.pools){assert.ok(poolAt(h,p.x,p.z,p.y));assert.ok(!poolAt(h,p.x+p.w/2+.3,p.z,p.y));assert.ok(p.deep>=1.4);const rim=floorAt(h,p.x+p.w/2+.3,p.z,p.y);assert.ok(rim>p.y&&rim<p.y+.3,h.id+' a rim to climb out on')}
+    const at=h.floors[h.tests.hallFloor||0],hall=at.zones.find(z=>z.kind==='elutuba'&&z.high>6);assert.ok(lidAt(h,hall.x,hall.z+hall.d/2-1,at.y)>at.y+5)
+    for(const f of h.floors.slice(1))for(const z of f.zones.filter(z=>/Katuse|Tähetorn/.test(z.name)))assert.equal(lidAt(h,z.x,z.z,f.y),Infinity)
     // Glass and rails hold one on every side: no step off the edge.
     const all=wayThrough(h,[],{...h.spawn,y:0});for(const q of all)assert.ok(Math.abs(q.x)<h.half.w&&Math.abs(q.z)<h.half.d,h.id+' over the edge')
     assert.ok(solidsAt(h,0).length>8)
@@ -88,9 +88,9 @@ test('the furniture has its place on its floor, is kept and read back, and canno
     assert.ok(l.items.some(o=>o.f===1&&lift(o)>3)&&l.items.some(o=>!o.f))
     const put=(t,x,z,f)=>whyNot(onFloor({t,r:0,x,z,...f&&{f}},rm),[],rm)
     const p=h.pools[0];assert.ok(put('armchair',p.x,p.z),'in the pool');assert.ok(put('armchair',h.door.x,h.door.z-.5),'before the door');assert.ok(put('armchair',60,0),'outside')
-    assert.ok(put('armchair',h.cars[0].x,h.cars[0].z),'where a car stands');assert.ok(put('armchair',h.stairs[0].x,h.stairs[0].z),'on the stairs');assert.ok(put('armchair',0,0,2),'on a floor there is not')
+    assert.ok(put('armchair',h.cars[0].x,h.cars[0].z),'where a car stands');assert.ok(put('armchair',h.stairs[0].x,h.stairs[0].z),'on the stairs');assert.ok(put('armchair',0,0,h.floors.length),'on a floor there is not')
     // Above one another on two floors is no clash.
-    const a=onFloor({t:'chair',r:0,x:h.floors[1].zones.find(z=>z.kind==='galerii').x,z:h.id==='tormilind'?4.2:4.2,f:1},rm);assert.ok(canPlace(a,[{...a,f:0,up:0}],rm)||whyNot(a,[],rm))
+    const a=onFloor({t:'chair',r:0,x:h.floors[1].zones[0].x,z:4.2,f:1},rm);assert.ok(canPlace(a,[{...a,f:0,up:0}],rm)||whyNot(a,[],rm))
   }
   void snap
 })
@@ -172,6 +172,27 @@ test('a database of the release before: the cars stand where they stood; and tha
   const db=new DatabaseSync(file);assert.deepEqual({...db.prepare('SELECT id,type,bay FROM autod WHERE who=? ORDER BY made').all('u1')[1]},{id:'own-u1-2',type:'Laada',bay:null})
   db.prepare('UPDATE autod SET bay=? WHERE id=?').run(0,'own-u1-2');db.prepare('INSERT INTO autod(id,who,type,color,price,made,buy) VALUES (?,?,?,?,?,?,?)').run('own-u1-3','u1','Laada',colors[0],900,3,null);db.close()
   const s=autodStore(file,money);assert.equal(s.list('u1').length,3);assert.equal(s.get('own-u1-2').bay,0,'put into the square’s garage by the older one: that counts');s.unstore('u1','own-u1-2');assert.deepEqual([s.get('own-u1-2').bay,s.get('own-u1-2').place],[null,null]);s.close()
+})
+test('the garage door opens for the owner in a car at the gate, everybody near is told, nobody else can open it',()=>{
+  const x=world(140000),a=x.join('u1',1),b=x.join('u2',2),c=x.join('u3',3),g=homeGate('klindimaja');x.buy('u1','klindimaja')
+  for(const q of [a,b])Object.assign(q.p,{x:g.x+4,z:g.z});Object.assign(c.p,{x:g.x+900,z:g.z})
+  const told=()=>x.sent.filter(([,m])=>m.luxury).map(([t])=>t)
+  a.say({gate:'klindimaja'});assert.deepEqual(told(),[],'not on foot')
+  b.p.ride='Laada';b.say({gate:'klindimaja'});assert.deepEqual(told(),[],'not a stranger')
+  a.p.ride='Laada';for(const bad of ['tormilind','__proto__','',7,{}]){a.say({gate:bad});assert.deepEqual(told(),[])}
+  a.say({gate:'klindimaja'});assert.deepEqual(told(),[b.t],'who is near; the one who asks has it open already')
+  a.say({gate:'klindimaja'});assert.deepEqual(told(),[],'not twice a second')
+  a.p.x+=60;a.say({view:true});a.say({gate:'klindimaja'});assert.deepEqual(told(),[],'not from afar')
+})
+test('the ground is cut for the homes that stand in it, and is as dev/house-ground.mjs makes it',async()=>{
+  const {readFileSync}=await import('node:fs'),{patched}=await import('../public/grades.js'),{datum}=await import('../public/town-wall-table.js'),{E,N}=await import('../server/geo.mjs')
+  const fixes=JSON.parse(readFileSync(new URL('../server/house-ground.json',import.meta.url))).fixes;assert.equal(fixes.length,all.filter(h=>h.earth).length)
+  for(const h of all.filter(h=>h.earth)){
+    const {patch:g}=fixes.find(f=>f.id==='house-'+h.id),q={...g,x:g.nw[0]-E,z:N-g.nw[1]},ground=(x,z)=>{const u=toWorld(h,x,z,{});return patched(q,u.x,u.z,0)-datum-h.at.y}
+    for(const p of h.pools.filter(p=>p.y<1))for(const a of [-1,0,1])for(const b of [-1,0,1])assert.ok(ground(p.x+a*p.w/2,p.z+b*p.d/2)<p.y-p.deep,h.id+' earth in the pool')
+    for(let x=-15;x<=15;x+=1.5)for(let z=-12;z<=14;z+=1.5)assert.ok(ground(x,z)<-.05,h.id+' earth through the floor '+x+','+z)
+    const d=toHome(h,doorOfHouse(h).x,doorOfHouse(h).z,{});assert.ok(Math.abs(ground(d.x,d.z))<.55,h.id+' a step at the door')
+  }
 })
 test('the square’s gate is no home’s gate',()=>{for(const id in homes)assert.ok(Math.hypot(homeGate(id).x-gate.x,homeGate(id).z-gate.z)>50)})
 test('it is as new and is not let; sold it takes its furniture along, and its cars wait to be brought',async()=>{

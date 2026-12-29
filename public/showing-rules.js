@@ -72,7 +72,7 @@ export function guide(l){
 // they go on or come too close. Ways lead round the furniture on squares of 25 cm. boxes: {x,z,w,d} of the furniture.
 const cell=.25
 export function leader(l,boxes,x,z){
-  const nx=Math.round(l.w/cell)+1,nz=Math.round(l.d/cell)+1,free=new Uint8Array(nx*nz),from=new Int32Array(nx*nz),queue=new Int32Array(nx*nz),p=plan(l),rooms=zones(l),H=l.house&&homes[l.house],firm=H?[...solidsAt(H,0),...H.pools,...H.stairs]:[]
+  const nx=Math.round(l.w/cell)+1,nz=Math.round(l.d/cell)+1,free=new Uint8Array(nx*nz),from=new Int32Array(nx*nz),queue=new Int32Array(nx*nz),p=plan(l),rooms=zones(l),H=l.house&&homes[l.house],firm=H?[...solidsAt(H,0),...H.pools.filter(q=>q.y<1),...H.stairs.filter(q=>!q.f)]:[]
   const X=i=>i*cell-l.w/2,Z=j=>j*cell-l.d/2,at={x,z,a:0,moving:false},way=[]
   const hit=(b,u,v,by)=>Math.abs(u-b.x)<b.w/2+by&&Math.abs(v-b.z)<b.d/2+by
   for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){

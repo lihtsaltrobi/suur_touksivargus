@@ -7,19 +7,17 @@ import {T,litLevel} from './art.js'
 import {homes,toWorld,toHome} from './luxury-rules.js'
 import {levelAt} from './luxury-kit.js'
 
-export const colours={warm:[1,.74,.45],soft:[1,.82,.6],aqua:[.3,.85,1],night:[.85,.8,1],gold:[1,.68,.34]}
-// How each home is lit by night: the rooms' own light a square, its colour, how far one lamp goes.
-const moods={tormilind:{k:.62,c:'soft',r:5.4},pilvepiir:{k:.5,c:'gold',r:5}}
+export const colours={fire:[1,.42,.12],warm:[1,.74,.45],soft:[1,.82,.6],aqua:[.3,.85,1],night:[.85,.8,1],gold:[1,.68,.34]}
 const STEP=.25,WIDE=160,LONG=144,X0=-20,Z0=-18,MOST=1.3
 // All the lamps of a house: its own list and those in its rooms' ceilings, one for every four metres or so.
 const lists=new Map()
 export function lampsOf(h){
   if(lists.has(h.id))return lists.get(h.id)
-  const m=moods[h.id],out=h.lamps.map(l=>({...l,c:colours[l.c]}))
+  const m=h.mood,out=h.lamps.map(l=>({...l,c:colours[l.c]}))
   for(const f of h.floors)for(const q of f.zones){
     if(q.high>20)continue
     const n=v=>Math.max(1,Math.round(v/4.2)),nx=n(q.w),nz=n(q.d)
-    for(let i=0;i<nx;i++)for(let j=0;j<nz;j++)out.push({x:q.x+((i+.5)/nx-.5)*q.w,z:q.z+((j+.5)/nz-.5)*q.d,y:f.y+q.high-.04,r:q.high>4?m.r*1.25:m.r,k:q.kind==='garaaž'?m.k*1.25:q.kind==='saun'?m.k*.7:q.high>4?m.k*1.15:m.k,c:q.kind==='garaaž'?colours.soft:colours[m.c],f:f.f,panel:q.kind})
+    for(let i=0;i<nx;i++)for(let j=0;j<nz;j++)out.push({x:q.x+((i+.5)/nx-.5)*q.w,z:q.z+((j+.5)/nz-.5)*q.d,y:f.y+(q.hang||q.high-.04),...q.hang&&{hang:f.y+q.high},r:q.high>4?m.r*1.25:m.r,k:q.kind==='garaaž'?m.k*1.25:q.kind==='saun'?m.k*.7:q.high>4?m.k*1.15:m.k,c:q.kind==='garaaž'?colours.soft:colours[m.c],f:f.f,panel:q.kind})
   }
   lists.set(h.id,out);return out
 }
@@ -51,7 +49,7 @@ export function* pictured(h){
     yield
   }
   // The void over a high room gets the light of the floor below it.
-  for(let f=1;f<n;f++)for(const q of h.floors[f-1].zones)if(q.high>4&&q.high<20){
+  for(let f=1;f<n;f++)for(const q of h.floors[f-1].zones)if(q.high>h.floors[f].y-h.floors[f-1].y+.3&&q.high<20){
     const i0=Math.round((q.x-q.w/2-X0)/STEP),i1=Math.round((q.x+q.w/2-X0)/STEP),j0=Math.round((q.z-q.d/2-Z0)/STEP),j1=Math.round((q.z+q.d/2-Z0)/STEP)
     for(let j=j0;j<j1;j++)for(let i=i0;i<i1;i++)for(let c=0;c<3;c++){const o=j*WIDE*n+i;sum[(o+f*WIDE)*3+c]=Math.max(sum[(o+f*WIDE)*3+c],sum[(o+(f-1)*WIDE)*3+c]*.85)}
   }
@@ -87,7 +85,8 @@ homeSpot=modelMatrix*homeSpot;vec3 homeOff=homeSpot.xyz-homeAt.xyz;vHomeAt=vec3(
     s.fragmentShader='#define NO_NEAR_LAMPS\n'+(s.fragmentShader.includes('uniform float litLevel')?'':'uniform float litLevel;')+`uniform sampler2D homeLight;varying vec3 vHomeAt;${glow?'varying float vHomeGlow;':''}
 vec3 homeLit(){
   vec3 up=normalize(cross(dFdx(vHomeAt),dFdy(vHomeAt))),q=vHomeAt+up*vec3(.3,.16,.3);
-  float strip=${n>1?`step(${num(h.floors[1].y-.12)},q.y)`:'0.'},foot=strip*${num(h.floors[1]?.y||0)};
+  float strip=0.,foot=0.;
+${h.floors.slice(1).map((f,i)=>`  if(q.y>=${num(f.y-.12)}){strip=${num(i+1)};foot=${num(f.y)};}`).join('\n')}
   float u=clamp((q.x+${num(-X0)})/${num(STEP*WIDE)},.004,.996);
   vec3 c=texture2D(homeLight,vec2((u+strip)/${num(n)},(q.z+${num(-Z0)})/${num(STEP*LONG)})).rgb;
   c*=c*${num(MOST)};

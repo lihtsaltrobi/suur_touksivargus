@@ -198,7 +198,9 @@ export function gradeTiles(fixes,size=300,margin=30){
 export const bridgeDecks=JSON.parse(readFileSync(new URL('./bridge-decks.json',import.meta.url))).fixes
 // B1927: and the banks of the road bridges the elevation model lays under their water (tools/bridge-banks.mjs).
 const bridgeBanks=JSON.parse(readFileSync(new URL('./bridge-banks.json',import.meta.url))).fixes
-const grades=gradeTiles([...JSON.parse(readFileSync(new URL('./grades.json',import.meta.url))).fixes,...bridgeDecks.map(kaarsildFix),...bridgeBanks])
+// B2074: and the ground that is cut for the luxury homes (dev/house-ground.mjs).
+const houseGround=JSON.parse(readFileSync(new URL('./house-ground.json',import.meta.url))).fixes
+const grades=gradeTiles([...JSON.parse(readFileSync(new URL('./grades.json',import.meta.url))).fixes,...bridgeDecks.map(kaarsildFix),...bridgeBanks,...houseGround])
 const tracks=new Map(),rails=JSON.parse(gunzipSync(readFileSync(new URL('./rails.json.gz',import.meta.url))))
 // A tagged way is {line,bridge,tunnel,layer,under}. Rail tunnels stay out of the game, as before B1415.
 for(const way of rails)if(way.tunnel!=='yes')bucket(tracks,(way.line||way).map(project))
