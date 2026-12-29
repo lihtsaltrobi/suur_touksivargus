@@ -243,8 +243,19 @@ export function mapView(w,city,plugins,toast){
     fade=old&&count<BANDS&&isPhoto(cache.scale)!==isPhoto(scale)?6:0;cache.old=old
     Object.assign(cache,{canvas:spare,x,z,r,scale,key,at:performance.now()});cache.draws++;spare=old?.canvas;next=null
   }
+  // B1982: what a picture needs is got ready before its first band, one thing a frame: a tile's streets as paths, or a photo, which the
+  // browser unpacks when it is first drawn. All of a picture's in one band were 20 to 35 ms on the Xbox. It gives back true while busy.
+  const drawn=new WeakSet()
+  function ready(){
+    if(!isPhoto(next.scale))for(const t of next.around){const q=paths.get(t);if(q?.ways!==t.ways||q.count!==t.ways.length){streetPaths(t);return true}}
+    if(next.scale<2)for(const [i,j] of atlasOf(next.x,next.z,next.r)){
+      const q=small.get(i+','+j)
+      if(q?.state==='in'&&!drawn.has(q.img)){drawn.add(q.img);flush.drawImage(q.img,0,0,1,1,0,0,1,1);return true}
+    }
+    return false
+  }
   function between(){
-    if(!next?.go)return
+    if(!next?.go||!next.band&&ready())return
     const n=Math.min(BANDS-next.band,Math.max(1,Math.min(4,Math.floor(SHARE/each)))),at=performance.now()
     paint(n);each+=((performance.now()-at)/n-each)*.3
   }
