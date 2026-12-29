@@ -8,6 +8,7 @@ import {migrate} from './migrate.mjs'
 import * as Rent from '../public/business-rules.js'
 import * as Yard from '../public/yard-rules.js'
 import * as Cafe from '../public/cafe-rules.js'
+import * as Bar from '../public/bar-rules.js'
 import {validColour,validSign} from '../public/crew-rules.js'
 
 const {rates,firmName,keyOk,dayOf,DAY}=Rent
@@ -58,8 +59,20 @@ const cafe={...Cafe,price:()=>Cafe.R.price,at:Cafe.atPlace,where:'Osta kohviku u
   // The same day goes on: customers served by hand, guests, the baker's visit; the regulars and the name stay as they were at best.
   carry(b,q){b.fame=Math.min(b.fame,q.fame??b.fame);if(q.day===b.day){b.shifts=q.shifts||0;b.guests=q.guests||b.guests;b.baked=q.baked||''}},
   hurry(b,ms){b.lastShift-=ms;for(const q of b.coming)q[2]-=ms}}
+// B2213: the bar.
+const bar={...Bar,price:()=>Bar.R.price,at:Bar.atPlace,where:'Osta baari ukse juures',
+  spot(k,o,b,p){
+    const inside=p?.room===Bar.room
+    if(k==='intro'&&!inside)return 'Mine lavale'
+    if((k==='praise'||k==='meet'&&o?.way!=='far')&&!inside)return 'Mine tema juurde'
+    return ''
+  },
+  hide:Bar.blind,front:Bar.seen,
+  // The same evening goes on: what was paid, opened and gone wrong is not to be had twice; what people are tired of stays.
+  carry(b,q){b.fame=Math.min(b.fame,q.fame??b.fame);b.seed=q.seed??b.seed;b.tired={...b.tired,...q.tired};if(q.day===b.day||q.day===dayOf(b.clock)){b.day=q.day;b.guests=q.guests||b.guests;b.opened=q.opened||'';b.slot=q.slot||0;b.cross=q.cross||0}},
+  hurry(){}}
 
-// The rental's store, with that of the yard as .yard and of the café as .cafe: one database, one set of statements.
+// The rental's store, with that of the yard as .yard, of the café as .cafe and of the bar as .baar: one database, one set of statements.
 export function businessStore(money,{rain=()=>0,luck=Math.random}={}){
   const db=money.db,tx=money.batch
   migrate(db,'business',[`
@@ -80,7 +93,7 @@ export function businessStore(money,{rain=()=>0,luck=Math.random}={}){
     shops:db.prepare('SELECT rowid k,who,name,colour,sign FROM business WHERE id=? AND closed IS NULL ORDER BY seen DESC LIMIT 12'),byRow:db.prepare('SELECT rowid k,who,name FROM business WHERE rowid=? AND id=? AND closed IS NULL'),
     oldBook:db.prepare('DELETE FROM business_book WHERE day<?'),oldDone:db.prepare('DELETE FROM business_done WHERE at<?')
   }
-  return {...kindStore(rent),yard:kindStore(yard),cafe:kindStore(cafe),prune(now){S.oldBook.run(dayOf(now-keepDays*DAY));S.oldDone.run(now-3*DAY)}}
+  return {...kindStore(rent),yard:kindStore(yard),cafe:kindStore(cafe),baar:kindStore(bar),prune(now){S.oldBook.run(dayOf(now-keepDays*DAY));S.oldDone.run(now-3*DAY)}}
 
   function kindStore(K){
   const {id:ID,fresh,settle,acts,worth}=K
@@ -123,8 +136,8 @@ export function businessStore(money,{rain=()=>0,luck=Math.random}={}){
       if(S.done.get(buyer,key))return {again:true}
       if(p?.room!==K.room)return no('Tule leti juurde')
       try{return tx(()=>{
-        const who=this.ownerOf(o?.of);if(!who)return no('Seda kohvikut enam ei ole')
-        if(who===buyer)return no('See on sinu enda kohvik')
+        const who=this.ownerOf(o?.of);if(!who)return no(K.gone)
+        if(who===buyer)return no(K.mine)
         const {r,b}=load(who),note=forward(who,b,now,true),out=K.guest(b,buyer,o,now,note)
         if(out.error)throw stop(out.error)
         const st=money.adjust(buyer,-out.price,now,o.card===true?'bank':'cash','card');if(!st)throw stop((o.card===true?'Kontol ei jätku raha':'Raha ei jätku')+' · vaja €'+out.price)

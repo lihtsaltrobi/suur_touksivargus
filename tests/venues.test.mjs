@@ -32,7 +32,7 @@ test('the big map pulls far venues onto its rim',()=>{
   rim(0,-300,100,50,out);assert.equal(out.y,-50);assert.equal(out.x,0)
 })
 // B2064: behind a shop door in a house wall the mark stands on the pavement at that door. B2088: such a door may be nearer to another place.
-const atDoor=new Set(['maakler','kohvik'])
+const atDoor=new Set(['maakler','kohvik','nurk'])
 test('venues are spread over the play area with names and icons',()=>{
   for(const g of games)assert.ok(g.manifest.icon,g.id)
   // Venues in other rail cities (manifest.city) stand far from the office on purpose.
@@ -54,7 +54,7 @@ test('every marker stands on open ground: off roads, buildings, forecourts, stop
     for(const l of t.trams||[])assert.ok(distance(l,x,z)>6,g.id+' on a tram track')
     for(const l of t.rails||[])assert.ok(distance(l,x,z)>6,g.id+' on a railway')
     for(const b of t.blocks||[])assert.ok(!inside({line:b.line,minX:-Infinity,maxX:Infinity,minZ:-Infinity,maxZ:Infinity},x,z,atDoor.has(g.id)?.9:2),g.id+' in a building')
-    for(const w of t.ways)if(w.width>=4)assert.ok(distance(w.line,x,z)>w.width/2+3.5,g.id+' on '+(w.name||'a road'))
+    for(const w of t.ways)if(w.width>=4)assert.ok(distance(w.line,x,z)>w.width/2+(atDoor.has(g.id)?1:3.5),g.id+' on '+(w.name||'a road'))
     // B924: the bundled data has no island roads, so the Prangli house stands on open ground.
     // B898: nor roads in the country tiles round the Ida-Virumaa sites; the works bus reaches those (bus).
     if(!g.manifest.island&&!g.manifest.bus)assert.ok(t.ways.some(w=>distance(w.line,x,z)<w.width/2+10),g.id+' is far from any street or path')

@@ -98,6 +98,9 @@ import './yard-launch.js' // B2091: a ship goes into the water, for everybody on
 import './cafe.js' // B2088: the café in Vana-Kalamaja: its page in the app
 import './plugins/kohvik/life.js' // B2088: who eats and works there, buying, the owner behind the counter
 import './cafe-street.js' // B2088: the owner's name over its front and the tables in the street
+import './bar.js' // B2213: the bar in Kesk-Ameerika: its page in the app, where the evening is made
+import './plugins/nurk/life.js' // B2213: its guests, staff and performers, the music, the stage
+import './bar-street.js' // B2213: the owner's name over its front, the doorkeeper and the queue
 import './business-people.js' // B2087: who works there and who turns up
 import './business-hall.js' // B2086: its hall by Põhja puiestee and the scooters in the street
 import './crew-job.js' // B1740, B913: the gangs' jobs

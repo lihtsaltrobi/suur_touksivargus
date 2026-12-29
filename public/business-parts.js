@@ -3,9 +3,10 @@ import {rates,DAY} from './business-rates.js'
 import {surprises as rental} from './business-lines.js'
 import {surprises as yards} from './yard-lines.js'
 import {surprises as cafes} from './cafe-lines.js'
+import {surprises as bars} from './bar-lines.js'
 import {moods,who} from './business-staff.js'
 
-export const surprises={...rental,...yards,...cafes} // yard, cafe: true marks those of the other kinds (B2091, B2088)
+export const surprises={...rental,...yards,...cafes,...bars} // yard, cafe, baar: true marks those of the other kinds (B2091, B2088, B2213)
 const none=()=>{},no=error=>({error})
 // ---- What people think of the firm, 0..100: what belongs to a firm people like is treated with care.
 export const careOf=b=>1-(b.fame-rates.fame)/100*rates.fameCare
@@ -34,7 +35,14 @@ export const cafeKits={
   terrass:{name:'Terrass',line:'Lauad ja varjud ukse ees. Kuiva ilmaga tuleb rohkem rahvast.'},
   corner:{name:'Tagatuba',line:'Diivan ja teekann. Töötajad jaksavad päevas rohkem ja nende tuju püsib parem.'}
 }
-export const kitsOf=b=>b.kind==='yard'?yardKits:b.kind==='cafe'?cafeKits:kits
+// B2213: the bar's.
+export const barKits={
+  kraanid:{name:'Pikk kraanirida',line:'Kuus kraani reas. Leti taga jõutakse kolmandiku võrra rohkem.'},
+  isol:{name:'Paksud seinad',line:'Vill seinas ja topeltuks. Naabrid kuulevad poole vähem.'},
+  lava:{name:'Suur lava',line:'Kõrgem lava ja prožektorid. Esineja toob rohkem rahvast.'},
+  corner:{name:'Lavatagune',line:'Diivan ja teekann. Töötajad jaksavad õhtul rohkem ja nende tuju püsib parem.'}
+}
+export const kitsOf=b=>({yard:yardKits,cafe:cafeKits,baar:barKits})[b.kind]||kits
 export const has=(b,k)=>b.kit.includes(k)
 // A thing this release does not know (from a newer one) is worth nothing and does nothing.
 const priceOf=k=>rates[k]?.price||0
@@ -74,7 +82,7 @@ export const acts={
 // ---- Surprises. Each is an offer: whoever does not answer loses nothing. They come only to an owner who is in the game with their hands
 // free (the page says so, the server keeps the time), one at a time, and wait for hours.
 export const waiting=(b,now)=>b.chance&&now<b.chance.until&&surprises[b.chance.id]?b.chance:null
-export function surprise(b,now,luck,may=Object.keys(surprises).filter(k=>!surprises[k].yard&&!surprises[k].cafe)){
+export function surprise(b,now,luck,may=Object.keys(surprises).filter(k=>!surprises[k].yard&&!surprises[k].cafe&&!surprises[k].baar)){
   if(b.chance&&now>=b.chance.until)b.chance=null
   if(b.rest||b.chance||now<b.gap)return null
   const can=may.filter(k=>k!==b.lastChance&&(k!=='raise'||b.people.some(q=>q.all>=20)))

@@ -8,9 +8,10 @@ import {rates,H,DAY} from './business-rates.js'
 import * as Staff from './business-staff.js'
 import * as Parts from './business-parts.js'
 import {surprises} from './business-lines.js'
+import {dayOf} from './firm-rules.js'
 const {kits,has}=Parts
 
-export {rates,H,DAY,kits}
+export {rates,H,DAY,kits,dayOf}
 // ---- Where the scooters go. rate: rides an hour for each; risk: how likely one breaks in a round; rain: what is left of the custom in the rain.
 export const places={
   vanalinn:{name:'Vanalinn',x:625,z:140,rate:10,risk:.22,rain:.7,line:'Turiste jagub, akud lähevad kiiresti tühjaks ja tõuksid lendavad munakividel.'},
@@ -37,14 +38,6 @@ export function rateAt(place,now,rain=0,streak=1){
 }
 export const pace=r=>r>=8?'väga elav':r>=4?'elav':r>=2?'rahulik':'vaikne'
 export const riskWord=r=>r>=.2?'lõhub palju':r>=.1?'lõhub vahel':'lõhub harva'
-
-const tallinn=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Tallinn',year:'numeric',month:'2-digit',day:'2-digit'}),known=new Map()
-// The day in Tallinn, 'yyyy-mm-dd'; kept for each hour, as formatting is slow and a year is simulated in the tests.
-export function dayOf(now){
-  const h=Math.floor(now/H);let d=known.get(h)
-  if(!d){if(known.size>200)known.clear();known.set(h,d=tallinn.format(now))}
-  return d
-}
 
 // ---- The firm. good, tape, broken: scooters in the hall; out: the round in town: {place, good, tape, badGood, badTape, cap, done, part, flat, got}
 export const fresh=(now,at=now)=>({good:rates.start,tape:0,broken:0,out:null,clock:now,seen:at,rest:false,owed:0,day:dayOf(now),rides:0,last:'',streak:0,till:rates.cash,orders:0,

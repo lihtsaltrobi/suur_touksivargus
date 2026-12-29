@@ -574,6 +574,7 @@ and add a row here so players can find its entrance.
 | `lembitu` | Lehola linnus · 1217 | Carved post on Lembitu puiestee in Suure-Jaani |
 | `maakler` | Maakler Mõnus | Estate agency in the corner house of Kaarli pst and Roosikrantsi: a stone front and a hall (B2064, `office.js`, `office-rules.js`) |
 | `kohvik` | Kohvik Kõrvetis | A player's own café in Vana-Kalamaja: the shelf, the slate and the staff as the owner has them, customers who come, queue and sit by the clock, other players buy something to eat, the owner serves at the counter (B2088, `room.js`, `room-rules.js`, `life.js`) |
+| `nurk` | Baar Vaikne Nurk | A player's own bar in Kesk-Ameerika tänav, Uus Maailm: the owner makes the evening (kind, performer, drinks, sound, how full, who is let in), guests by the clock, who performs on the stage with music everybody hears together, what goes wrong is settled on the spot, other players buy a drink (B2213, `room.js`, `room-rules.js`, `life.js`) |
 | `laevatehas` | Allveelaevahall | Submarine yard in the old hall at Noblessner: one's own ship on the stocks, plate by plate, welders, a crane, the owner's office behind glass (B2091, `hall.js`, `hall-rules.js`) |
 | `poker` | Pokker | Vana-Viru by Viru väljak |
 | `prangli` | Prangli maja | Lääneotsa on Prangli, for the weekly Peastarvutus winner |

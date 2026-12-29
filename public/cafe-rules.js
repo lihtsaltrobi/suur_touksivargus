@@ -9,8 +9,9 @@ import * as Staff from './business-staff.js'
 import * as Parts from './business-parts.js'
 import {dayOf,say} from './business-rules.js'
 import {goods,events,regulars} from './cafe-lines.js'
+import {mix,dayNumber,weekend,tomorrow,charge,add,list,signKind,dayProfit} from './firm-rules.js'
 const {has}=Parts
-export {rates,H,DAY,goods,events,regulars}
+export {rates,H,DAY,goods,events,regulars,dayNumber,tomorrow,list,signKind,dayProfit}
 export const id='kohvik',room='kohvik',R=rates.cafe
 export const goodKeys=Object.keys(R.goods),levels=Object.keys(R.level),eventKeys=Object.keys(events)
 export const isGood=k=>typeof k==='string'&&Object.hasOwn(R.goods,k)
@@ -19,9 +20,6 @@ export const priceAt=(g,level)=>Math.round(R.goods[g].fair*R.level[level].pays/1
 export const priceOf=(b,g)=>priceAt(g,b.menu[g])
 
 // ---- The day.
-const mix=(a,b)=>{let h=Math.imul((a|0)^0x9e3779b9,0x85ebca6b)^Math.imul((b|0)+0x3c6ef372,0xc2b2ae35);h=Math.imul(h^h>>>15,0x2c1b3c6d);h=Math.imul(h^h>>>12,0x297a2d39);return (h^h>>>15)>>>0}
-export const dayNumber=day=>Math.round(Date.parse(day+'T00:00Z')/DAY)
-const weekend=n=>{const d=((n+4)%7+7)%7;return d===0||d===6}
 // What goes on in town on a day, the same for everybody; two days never bring the same but the plain one.
 const lot=['tavaline','jooks','tuul','laat','tavaline','tramm','koosolek','vaikne','juubel']
 export function eventOf(n){const of=n=>lot[mix(n,77)%lot.length],k=of(n);return k!=='tavaline'&&k===of(n-1)?'tavaline':k}
@@ -53,11 +51,6 @@ export const stockOf=(b,g)=>(b.stock[g]||[]).reduce((s,l)=>s+l[0],0)
 export const lifeOf=(b,g)=>R.goods[g].life+(has(b,'kylm')&&(g==='voi'||g==='supp'||g==='kook')?rates.kylm.days:0)
 export const rentOf=b=>R.rent+b.more*R.more.rent
 const none=()=>{}
-function charge(b,kind,cents,note,n=1){
-  const c=Math.max(0,Math.min(cents,b.till+rates.floor));if(!c)return 0
-  b.till-=c;note(kind,-c,n);return c
-}
-const add=(q,k,n=1)=>{q[k]=(q[k]||0)+n}
 function put(b,g,n,day){const off=day+lifeOf(b,g)-1,l=b.stock[g]||=[],last=l.at(-1);if(last&&last[1]===off)last[0]+=n;else l.push([n,off])}
 // The oldest goes first.
 function take(b,g){const l=b.stock[g];if(!l?.length)return false;if(--l[0][0]<=0)l.shift();return true}
@@ -196,6 +189,7 @@ export const acts={
 // Another player buys something to eat (server/business.mjs guest): the owner's price, from the shelf, by the day's limits. who: the buyer.
 // A purse has whole euros only, so what the board says is rounded up; all of it is the till's.
 export const guestPrice=(b,g)=>Math.ceil(priceOf(b,g)/100)
+export const gone='Seda kohvikut enam ei ole',mine='See on sinu enda kohvik'
 export function guest(b,who,{g,price},now,note=none){
   const {h}=at(now),s=b.guests
   if(b.rest||h<R.open||h>=R.shut||!b.people.some(q=>Staff.onDuty(b,q,now,b.day)))return no('Kohvik on praegu kinni')
@@ -222,9 +216,7 @@ export const snap=b=>({rest:b.rest,out:out(b).length})
 export const newsOf=(was,b,now)=>b.rest&&!was.rest?'rest':out(b).length>was.out&&at(now).h<R.shut-4&&b.people.length?'empty':''
 
 // ---- Words.
-export const list=l=>l.length<2?l.join(''):l.slice(0,-1).join(', ')+' ja '+l.at(-1)
 const low=g=>goods[g].name.toLowerCase()
-export const tomorrow=now=>dayNumber(dayOf(now))+1
 export function todo(b,now){
   if(b.till<0&&b.rest)return {k:'debt',text:'Raha sai otsa ja kohvik on kinni. Pane kassasse '+say(-b.till)+' ja ava uuesti.'}
   if(b.rest)return {k:'rest',text:'Sind ei olnud kaua. Panin kohviku kinni, et üür ei jookseks.'}
@@ -237,8 +229,6 @@ export function todo(b,now){
   return {k:'open',text:'Kohvik on lahti ja inimesed söövad.'}
 }
 export const kinds={sales:'Müük',guest:'Teised mängijad',gift:'Ootamatused',goods:'Kaup',wage:'Palk',bonus:'Preemiad',hire:'Tööriided',rent:'Üür',more:'Uued lauad',kit:'Varustus',put:'Panid juurde',take:'Võtsid välja'}
-export const signKind=k=>k==='put'||k==='take'||k==='kit'||k==='hire'||k==='more'
-export const dayProfit=lines=>lines.filter(l=>!signKind(l.kind)).reduce((s,l)=>s+l.cents,0)
 // What a day taught, one or two sentences; d: {sold, missed, waste, queue}.
 export function lesson(d){
   const sum=q=>Object.values(q).reduce((s,n)=>s+n,0),top=q=>Object.keys(q).filter(isGood).sort((x,y)=>q[y]-q[x])[0],said=[]

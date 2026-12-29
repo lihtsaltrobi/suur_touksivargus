@@ -65,6 +65,21 @@ export const rates={
     counter:{day:10,gap:5e3,name:.5},          // the owner behind the counter: customers a day, the least between two
     guests:{day:12,each:3},                    // other players as customers: so many a day in one café, so many of them the same player
     fameDays:6},
+  // ---- The bar in Kesk-Ameerika (B2213). Prices are for one drink; slow: how long it takes to make against a glass from the tap.
+  baar:{price:Math.round(5400*scale),cash:eur(300),rent:eur(92),people:3,comfy:30,quick:1.3,from:16,to:24,late:19,
+    drinks:{kali:{fair:eur(3.2),cost:eur(.8),slow:.7},kask:{fair:eur(4),cost:eur(1.2),slow:1},kuusk:{fair:eur(4.4),cost:eur(1.2),slow:1.2},ingver:{fair:eur(4.8),cost:eur(1.5),slow:1},meri:{fair:eur(6.6),cost:eur(2.1),slow:1.8},kass:{fair:eur(7.4),cost:eur(2.5),slow:2.1}},
+    taps:3,open:17,shut:24,hush:22,show:[20,23],        // how many drinks are poured; the hours, Tallinn's clock; from when the neighbours sleep; when somebody plays
+    places:26,more:{price:eur(700),most:2,places:8,rent:eur(12)}, // room for so many; the side room, twice
+    crowd:56,name:[.6,.7],spread:.12,rain:.85,             // who would come in an evening; how many of them for the worst name and how many more for the best; what the side room adds
+    stay:1.7*H,leave:.75,thirst:1.24,pour:3.6*60e3,job:5,            // how long a guest stays, how much shorter when it is no fun, drinks an hour, how long a glass from the tap takes, drinks in one job
+    full:{hore:.7,paras:.85,puupusti:1.1},door:{crowd:.94,risk:.4,mood:.1,pours:.6},crush:.86, // the share of the places filled; somebody at the door, who pours at half the speed; how fast one pours when nobody can get past
+    tired:.09,tiredMost:3,rested:.5,                       // the same kind of evening again and again
+    joy:.037,fameDays:8,                                 // what an hour of one glad guest does for the name; how slowly people forget
+    quiet:.5,cross:2.8,isol:.5,fine:eur(75),fineName:-6,   // how loud it may be when the neighbours sleep, how fast their patience goes, what thick walls leave of the noise
+    risk:.36,riskOpen:.4,riskFull:.24,riskLoud:.1,trouble:-.38,stands:50*60e3,calm:.35,calmMood:.115,sore:-2, // something goes wrong, twice an evening at most; what it does while nobody has seen to it; how long until the staff have, what a calm one among them makes of it all, what is left for the name when nobody came
+    intro:{glow:.12,name:1.6,off:.4},cheer:.1,             // the owner opens the evening from the stage; what the right words do, and the wrong ones
+    guests:{day:12,each:3}},
+  kraanid:{price:eur(600),speed:1.4},isol:{price:eur(750)},lava:{price:eur(650),draw:.16},
   masin:{price:eur(700),speed:1.4},kylm:{price:eur(550),days:1},terrass:{price:eur(650),crowd:.28},
   robot:{price:eur(800),fault:.6},basin:{price:eur(600)},hoist:{price:eur(700),speed:1.35}
 }

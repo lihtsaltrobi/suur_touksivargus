@@ -1,6 +1,6 @@
-# A business of one's own (B2086, B2087, B2088, B2091)
+# A business of one's own (B2086, B2087, B2088, B2091, B2213)
 
-"Some big bizness where you can manage things." This page is the idea and the ground the later rows build on: four businesses in real places (B2088), property (B2089), big projects (B2090), a submarine yard (B2091). What is here now: the ground, three businesses, the scooter rental in the Tõuksihall by Põhja puiestee, the submarine yard at Noblessner and the café in Vana-Kalamaja, and the parts every kind of business can use: staff, a good name, equipment and surprises (B2087), proved on the rental.
+"Some big bizness where you can manage things." This page is the idea and the ground the later rows build on: four businesses in real places (B2088), property (B2089), big projects (B2090), a submarine yard (B2091). What is here now: the ground, four businesses, the scooter rental in the Tõuksihall by Põhja puiestee, the submarine yard at Noblessner, the café in Vana-Kalamaja and the bar in Kesk-Ameerika, and the parts every kind of business can use: staff, a good name, equipment and surprises (B2087), proved on the rental.
 
 ## What the owner decides
 
@@ -113,6 +113,38 @@ Nothing is drawn by lot. How many come and what they want follows from the hour 
 - Three things a day for one buyer, twelve for one café. A buyer is an identity, not a page: a second tab is the same buyer, and nobody buys from themselves.
 - The purse, the shelf, the till and the book change in one write, once for each message. A guest does not count as the owner looking in, and buys nothing where the café is shut.
 
+## The bar (B2213)
+
+Baar Vaikne Nurk, on the ground floor of Kesk-Ameerika 10. The place is a quiet street of old houses with flats and balconies right above the door, so how loud the bar is matters to somebody; nothing else in the game uses it. **The question that carries it: what kind of evening will it be?** It opens at five, the performer comes on from eight, after ten the house wants to sleep, and at midnight it shuts. Drinks need no store: what is poured is paid for as it is sold, so there is no second shelf to mind.
+
+An evening is put together from parts that suit each other or do not. Guests who are glad make the name, others wear it down, and the name brings the next evening's guests. Nothing is drawn by lot but the hour of trouble: the app says what goes on in town, who is free, and how many would come to what is planned.
+
+| Question | One | is better when | The other | is better when |
+| --- | --- | --- | --- | --- |
+| Which evening? | a dance | Friday and Saturday | a quiet one or a quiz | from Sunday to Thursday |
+| Who performs? | a great name | a good name, three at work, a side room | a small one | one at work, nobody knows the bar |
+| Who performs? | somebody | two at work | records only | one at work and a bad name |
+| How loud? | loud | a dance behind thick walls | middling | nobody turns it down at ten |
+| How full? | crammed | a dance, more taps and three at work | middling | a quiet evening: people came to talk |
+| Who gets in? | somebody at the door | three at work and the owner away | everybody | two at work and the owner there |
+| What is poured? | slow and dear | three at work | fast and cheap | one at work |
+| How many people? | three | a side room and a good name | two | it is small |
+| Whom? | the quick one | there is a crowd | the calm one | the owner is away: they settle what goes wrong |
+| What equipment? | more taps | one at work | thick walls | dances that nobody turns down |
+| What equipment? | the great stage | three at work | more taps | one at work |
+
+`node dev/bar-year.mjs --choices` sets them beside each other; a test fails when one wins everywhere. The same kind of evening again and again draws fewer.
+
+**The owner on the spot** opens the evening from the stage once a day (words that suit the evening do more), and turns the sound at the desk.
+
+**What goes wrong** comes once in some evenings, more often when it is full, loud or open to everybody: a fuse, a quarrel over an answer, a performer shut in a cupboard, an inflatable moose, a neighbour in slippers. It stands in the room and is settled there for the best result, from the phone for a middling one; else the staff see to it in the end and the evening's mood has suffered. After ten a loud bar first gets the neighbour, and only then a fine. Nobody is punished for being offline: it costs that evening's mood and never the owner's purse.
+
+**What one sees:** the guests by the clock and the bar's seed (`plugins/nurk/room-rules.js`), so everybody sees the same ones at the same tables, on the same floor, and the same performer at the same bar of the same song (`bar-music.js`, by the shared clock); the stage's sign, the drinks on the taps, the side room, the equipment; outside the sign, somebody at the door, a queue when it is full and the music through the wall. The sound goes over the game's stage bus and follows the player's music volume.
+
+**Other players** buy a drink as in the café, under the same rules, and an owner's change is seen and heard at once by all who are in the room.
+
+**Adults only, and nobody drinks for sport:** all guests are grown up, the drinks and performers are made up, and a drink does to a player what any other drink in the game does. There are no rounds, contests or drunk guests.
+
 ## Why it is not a second deposit
 
 - Money comes only from rides, and rides end when the batteries are empty. Nobody earns by waiting.
@@ -131,6 +163,8 @@ Nothing is drawn by lot. How many come and what they want follows from the hour 
 - **Something breaks and calls you at any moment:** it would punish whoever is driving a mission. One notice comes, when the batteries are empty, and there are hours to act.
 - **One owner for each place:** somebody who stopped playing would keep it for good. Everybody can have their own firm in the same hall; over the gate one sees one's own sign, and on the board the names of others.
 - **Dealings between players:** only a bite to eat in a café (B2088, above). No gifts, loans, shares or sales of a firm: each would be a way to move money.
+- **The price of a drink in the bar, a cellar to stock** (B2213): the first is the café's question and the second its shelf; here what is poured decides how fast it goes and whom it suits.
+- **Practising with a band, wages to haggle over with a performer** (B2213): the fee stands beside the name, and whether it is worth it is question enough.
 - **A price in cents for each dish, recipes, suppliers to compare** (B2088): three price steps ask the same question as a hundred, and the other two have one right answer.
 
 ## How it is built
@@ -151,6 +185,10 @@ Nothing is drawn by lot. How many come and what they want follows from the hour 
 | `public/cafe-rules.js`, `cafe-lines.js` | the café: its time, demand, acts and words; who says what |
 | `public/cafe.js`, `plugins/kohvik/` (`room.js` the room and the front, `room-rules.js` who comes when, `life.js` what goes on), `cafe-street.js` | its page in the app; the room; the sign and the tables in the street |
 | `dev/cafe-year.mjs`, `dev/cafe-check.mjs` | months of the café with different owners, hole-seekers and two friends; the whole thing played in a browser |
+| `public/firm-rules.js`, `firm-page.js`, `venue-people.js`, `firm-street.js` | shared by the café and the bar: days and sums; the page with people, till and equipment; the figures in the room and their words; the front in the street |
+| `public/bar-rules.js`, `bar-lines.js`, `bar-music.js` | the bar: its evening, acts and words; the songs, by the clock |
+| `public/bar.js`, `plugins/nurk/` (as the café's), `bar-street.js` | its page in the app; the room; the front, the door and the queue |
+| `dev/bar-year.mjs`, `dev/bar-check.mjs` | months of the bar with different owners; the whole thing played in a browser, the clock moved on for the evening |
 | `public/sub-art.js` | the submarine, from the keel to the paint |
 | `dev/yard-year.mjs`, `dev/yard-check.mjs` | months of the yard with different owners; the whole thing played in a browser |
 | `dev/business-year.mjs`, `dev/business-check.mjs` | a year with different owners; the whole thing played in a browser |

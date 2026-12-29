@@ -5,8 +5,8 @@
 // Nobody costs anything on a day without work: the wage of a day falls due with its first job, always from the till.
 import {rates,H,DAY} from './business-rates.js'
 import {names,surnames,good,bad} from './business-lines.js'
+import {mix} from './firm-rules.js'
 
-const mix=(a,b)=>{let h=Math.imul((a|0)^0x9e3779b9,0x85ebca6b)^Math.imul((b|0)+0x3c6ef372,0xc2b2ae35);h=Math.imul(h^h>>>15,0x2c1b3c6d);h=Math.imul(h^h>>>12,0x297a2d39);return (h^h>>>15)>>>0}
 const goods=Object.keys(good),bads=Object.keys(bad)
 const extra={quick:10,night:8,neat:5,hands:5,late:-6,forgets:-8,clumsy:-8,rain:-5,grump:-6}
 const cache=new Map()
@@ -28,12 +28,12 @@ export const offerOf=(q,less)=>less?Math.round(q.wage*rates.less/100)*100:q.wage
 const hours=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Tallinn',hour:'2-digit',hourCycle:'h23'}),known=new Map()
 export function hourOf(t){const h=Math.floor(t/H);let n=known.get(h);if(n===undefined){if(known.size>200)known.clear();known.set(h,n=+hours.format(t))}return n}
 export function onDuty(b,q,t,day){
-  const p=who(b,q),h=hourOf(t)
-  return !b.rest&&q.off!==day&&(p.good==='night'||h>=(p.bad==='late'?rates.late:rates.from)&&h<rates.to)
+  const p=who(b,q),h=hourOf(t),{late=rates.late,from=rates.from,to=rates.to}=own(b) // a bar has an evening of its own (B2213)
+  return !b.rest&&q.off!==day&&(p.good==='night'||h>=(p.bad==='late'?late:from)&&h<to)
 }
 // B2091: a yard has room for more people, whose day has fewer and longer jobs.
 // Each kind but the rental has its own of these in its part of the rates.
-const own=b=>b.kind==='yard'||b.kind==='cafe'?rates[b.kind]:rates
+const own=b=>rates[b.kind]?.people?rates[b.kind]:rates
 export const placesOf=b=>own(b).people
 export const comfyOf=b=>Math.round((b.kit.includes('corner')?rates.corner.comfy:rates.comfy)*own(b).comfy/rates.comfy)
 export const restOf=(b,q)=>(q.less?rates.moodLess:rates.mood)+(b.kit.includes('corner')?rates.corner.mood:0)

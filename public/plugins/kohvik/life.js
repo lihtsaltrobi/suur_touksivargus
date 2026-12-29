@@ -3,25 +3,17 @@
 // state (cafe.js), the customers from the clock (room-rules.js). E: before the counter buy something to eat, or behind one's own counter
 // serve a customer: hear what they want, take it from the shelf, hand it over.
 import {T,box,cyl,group,batch,dispose} from '../../art.js'
-import {walkerSteps} from '../../person-art.js'
-import {sharer,work} from '../../picture-share.js'
 import {stepNpc} from '../../npc-motion.js'
 import {headingOf,headingTo} from '../../facing.js'
-import {wardrobe} from '../../crowd.js'
 import {looks as food,lies,serve} from '../../food-art.js'
-import {bite} from '../../diners-rules.js'
 import {place} from '../../furniture-model.js'
-import {give} from '../../snack.js'
-import {R as rules,goodKeys,goods,priceOf,guestPrice,stockOf,isOpen,flow,wishOf,todo,dayNumber,regulars,room,list as words} from '../../cafe-rules.js'
+import * as rules from '../../cafe-rules.js'
 import {surprises,chanceLooks,said,wishes,thanks} from '../../cafe-lines.js'
-import {who,onDuty,comfyOf,hourOf} from '../../business-staff.js'
-import {waiting} from '../../business-parts.js'
-import {said as shared,surprises as rental,good,bad} from '../../business-lines.js'
-import {rates,dayOf,say} from '../../business-rules.js'
-import {vest,staffMenu} from '../../business-people.js'
+import {hourOf} from '../../business-staff.js'
+import {dayOf,say} from '../../business-rules.js'
+import {crowd,talks,swing,seated} from '../../venue-people.js'
 import {picture,letters} from '../../business-hall.js'
-import {view,front,shops,live,of,send,show,load,changed,chanceName} from '../../cafe.js'
-import {cardPays} from '../../business.js'
+import {firm,live,send,show,load,changed} from '../../cafe.js'
 import {drawSign,colourOf} from '../../crew-art.js'
 import {releaseMouse} from '../../input.js'
 import {toast} from '../../hud.js'
@@ -32,13 +24,14 @@ import {chair,table} from './room.js'
 import {hall,stationAt,staffAt,tablesOf,seatsOf,regularSeat,comers,stateAt,groupOf} from './room-rules.js'
 
 let w=null,b=null,next=0,things=null,thingsKey='',tables=null,tablesKey='',slate=null,slateKey='',line='',share=0,shelf=[]
-let turns=0,goodbye=0
-const own=()=>!!view&&!front // one's own, not somebody else's one looks at
+const {goodKeys,goods,priceOf,stockOf,isOpen,flow,wishOf,todo,dayNumber,regulars,room,list:words}=rules,counts=rules.R.counter
+const parked={x:0,z:hall.Z+6},POOL=13,folk=crowd(parked),{pool,seen,want}=folk
+const talk_=talks(firm,folk,{rules,goods,said,surprises,food:'kohvik',words:{shut:'Kohvik on praegu kinni',none:'Riiul on tühi',list:'Kohvikud',own:'Tahan oma kohvikut'}}),{own,others}=talk_ // own(): one's own, not somebody else's one looks at
 const day=()=>dayOf(net.now())
 const stock=g=>own()?stockOf(b,g):b?.stock?.[g]||0
 
 function look(){
-  b=front||live();const now=net.now(),h=hourOf(now),open=!!b&&isOpen(b,now)
+  b=firm.front||live();const now=net.now(),h=hourOf(now),open=!!b&&isOpen(b,now)
   shelf=b?Object.keys(b.menu).filter(g=>stock(g)>0):[]
   share=open?Math.min(.95,.16+flow(b,dayNumber(day()),h)/20):0
   furnish();goodsUp();paint(open);people(now,h,open)
@@ -85,32 +78,13 @@ function paint(open){
   map.needsUpdate=true
 }
 
-// ---- Figures: the customers' are used again and again, the others are made for who they are; one is made at a time, in small steps.
-const POOL=13,turn=sharer(2),pool=[],cast=new Map(),want=new Map();let making=null
-const parked={x:0,z:hall.Z+6}
-const seedOf=i=>i*i*7+i*101+3
-function* make(profile,colour,look=1){const g=new T.Group(),o=yield* walkerSteps(g,look,profile);if(colour!==null)vest(o,colour);return o}
+// ---- Who is there besides the customers.
 function people(now,h,open){
-  want.clear();if(!b)return prune()
-  const c=own()&&waiting(b,now);let i=0
-  for(const q of b.people){if(c?.n===q.n||!onDuty(b,q,now,day()))continue;const p=who(b,q);want.set('s'+q.n,{n:q.n,how:'staff',i:i++,name:p.name,profile:p.profile,colour:b.colour})}
-  if(c){const q=b.people.find(q=>q.n===c.n);want.set('c'+c.id+c.until,{n:c.n,how:'guest',at:hall.guest,name:chanceName(b),profile:q?who(b,q).profile:chanceLooks[c.id]||wardrobe(7),colour:q?b.colour:null})}
+  want.clear();if(!b)return folk.prune()
+  folk.firm(b,own(),firm,now,{staffAt:i=>staffAt(i,false),guestAt:hall.guest,looks:chanceLooks})
   const r=open?regulars.findIndex((r,i)=>r.hour===h&&(b.regs?.[i]||0)>0):-1
-  if(r>=0)want.set('r'+r,{n:r,how:'regular',at:regularSeat,name:regulars[r].name,profile:regulars[r].profile,colour:null})
-  prune()
-}
-function prune(){if(goodbye<performance.now())for(const [k,c] of cast)if(!want.has(k)){dispose(c.o);cast.delete(k)}for(const [k,q] of want){const c=cast.get(k);if(c)c.i=q.i}seen.length=0;seen.push(...cast.values())}
-const seen=[]
-function build(){
-  if(!making){
-    for(const [k,q] of want)if(!cast.has(k)){making={k,q,steps:make(q.profile,q.colour)};break}
-    if(!making&&pool.length<POOL)making={steps:make(wardrobe(seedOf(pool.length)),null,pool.length%4)}
-    if(!making)return
-  }
-  const r=work(turn,making.steps,2);if(!r)return
-  const {k,q}=making,o=r.value;making=null;w.root.add(o)
-  if(q){if(!want.has(k)||cast.has(k))return dispose(o);const at=q.how==='staff'?staffAt(q.i,false):q.at;o.position.set(at.x,q.how==='regular'?-.36:0,at.z);o.rotation.y=at.a;cast.set(k,{...q,k,o,t:q.n*1.7||0});prune()}
-  else{o.visible=false;o.position.set(parked.x,0,parked.z);pool.push({o,model:wardrobe(seedOf(pool.length)).model,id:-1,food:null,dish:null,plate:null,seed:pool.length*7+3})}
+  if(r>=0)want.set('r'+r,{n:r,how:'regular',at:{...regularSeat,y:-.36},name:regulars[r].name,profile:regulars[r].profile,colour:null})
+  folk.prune()
 }
 
 // ---- The customers.
@@ -122,28 +96,16 @@ function plan(t){
   if(!b){groupsKey=k;return}
   groupsKey=k;groups.push({g:g-1,of:b.seed,on,l:was?.l||comers(b.seed,g-1,share,shelf,b.more)},{g,of:b.seed,on,l:comers(b.seed,g,share,shelf,b.more)})
 }
-function figureOf(q){
-  for(const f of pool)if(f.id===q.id)return f
-  const n=pool.length;for(let i=0;i<n;i++){const f=pool[(q.look+i)%n];if(f.id<0)return take(f,q)}
-  return null
-}
 function take(f,q){
-  f.id=q.id;f.fresh=true;if(f.dish){dispose(f.dish);f.dish=null}if(f.plate){dispose(f.plate);f.plate=null}
+  if(f.dish){dispose(f.dish);f.dish=null}if(f.plate){dispose(f.plate);f.plate=null}
   if(q.food){const k=goods[q.food].look;f.dish=serve(f.o.userData.joints,k,.7,0,1.1)||null;if(q.seat){const g=f.plate=group(w.root,q.seat.table.x+Math.sign(q.seat.x-q.seat.table.x)*.17,.77,q.seat.table.z);cyl(g,0xf4f1ea,0,.012,0,.26,.02,.26);const s=group(g,0,.1,0);food[k](s,.8);s.scale.setScalar(.7);if(lies(k)){s.rotation.x=Math.PI/2;s.position.y=.05}batch(g)}}
-  return f
 }
-const free=f=>{f.id=-1;f.o.visible=false;f.o.position.set(parked.x,0,parked.z);if(f.plate)f.plate.visible=false}
-const swing=(o,a,k)=>{o.rotation.y+=Math.atan2(Math.sin(a-o.rotation.y),Math.cos(a-o.rotation.y))*Math.min(1,k)}
-function seated(j,seed,t){
-  for(let i=0;i<2;i++){j.legs[i].rotation.set(1.5,0,(i?1:-1)*.08);j.shins[i].rotation.set(-1.5,0,0)}
-  const k=bite(seed,t),nod=Math.sin(t*.7+seed)>.2?.05*Math.sin(t*4+seed):0
-  j.arms[0].rotation.set(.38,0,-.1);j.forearms[0].rotation.set(.85,0,0);j.arms[1].rotation.set(.38+.72*k,0,.1-.12*k);j.forearms[1].rotation.set(.85+1.15*k,0,0);j.body.rotation.set(-.04+nod,0,0)
-}
+const free=folk.free
 function customers(t,dt){
   for(const f of pool)f.on=false
   for(let i=0;i<groups.length;i++){const l=groups[i].l;for(let j=0;j<l.length;j++){
     const q=l[j];if(!stateAt(q,t,st))continue
-    const f=figureOf(q);if(!f)continue
+    const f=folk.figure(q,take);if(!f)continue
     f.on=true;const o=f.o,pos=o.position,dx=st.x-pos.x,dz=st.z-pos.z,d=Math.hypot(dx,dz)
     if(f.fresh||d>2.5){pos.x=st.x;pos.z=st.z;f.fresh=false;o.visible=true;o.rotation.y=st.how==='walk'?headingOf(st.dx,st.dz):st.a}
     else if(d>.002){const v=Math.min(d,2.3*dt);pos.x+=dx/d*v;pos.z+=dz/d*v;if(d>.03)swing(o,headingOf(dx,dz),dt*8)}
@@ -180,7 +142,7 @@ function workers(t,dt,busy){
 
 // ---- The owner behind the counter. job: {wish, got: [things picked], who: the customer's figure or null, how: 'come' | 'wait' | 'go'}.
 let job=null,tray=null,trayKey=''
-const leftToday=()=>rules.counter.day-(b.shifts||0)
+const leftToday=()=>counts.day-(b.shifts||0)
 function begin(){
   part()
   const wish=wishOf(b);if(!wish)return toast('Riiul on tühi')
@@ -195,7 +157,7 @@ function part(){if(!bye)return;const {f}=bye;bye=null;f.busy=false;free(f)}
 function stop(){if(!job)return;const {f}=job;job=null;if(f){f.busy=false;free(f)}}
 function hand(){
   const {wish,got}=job;if(got.length!==wish.goods.length||wish.goods.some(g=>!got.includes(g)))return toast('Klient ootab: '+words(wish.goods.map(g=>goods[g].name.toLowerCase())))
-  if(net.now()-(b.lastShift||0)<rules.counter.gap+300)return toast('Oota hetk') // the server would say so too: the customer stays
+  if(net.now()-(b.lastShift||0)<counts.gap+300)return toast('Oota hetk') // the server would say so too: the customer stays
   const f=job.f,g=wish.model?'w':'m'
   send('serve',{n:wish.n,goods:wish.goods},m=>{if(!w)return;bye=f&&{f,till:performance.now()+6000};if(job)job.f=null;stop();sound.munch(true);const line=thanks[wish.n%thanks.length][g];toast('+'+say(m.got)+(m.left?' · täna veel '+m.left:' · tänaseks aitab'));if(wish.n%3===0){releaseMouse();ui.choose('Klient',line,[['Head isu!',()=>{}]],{who:f?.o})}},stop)
 }
@@ -232,40 +194,20 @@ function prompts(){
   }
   if(own()&&behind&&near(hall.own,.85)&&isOpen(b,net.now())){const n=leftToday();if(n>0)return w.prompt('E','Teeninda klienti · täna veel '+n,begin)}
   let best=null,d=1.9;for(let i=0;i<seen.length;i++){const c=seen[i],q=c.o.position,n=Math.hypot(p.x-q.x,p.z-q.z)+(c.how==='staff'&&!behind?.9:0);if(n<d){d=n;best=c}}
-  if(best&&!(best.how==='guest'&&goodbye>performance.now()))return w.prompt('E','Räägi · '+best.name,()=>talk(best))
-  if(shops.length>(view?1:0)&&near(hall.list,1.3))return w.prompt('E',view?'Vaata teisi kohvikuid':'Kelle kohvik see on?',others)
+  if(best&&!(best.how==='guest'&&folk.hold>performance.now()))return w.prompt('E','Räägi · '+best.name,()=>talk(best))
+  if(firm.shops.length>(firm.view?1:0)&&near(hall.list,1.3))return w.prompt('E',firm.view?'Vaata teisi kohvikuid':'Kelle kohvik see on?',others)
   if(!b){if(p.z<-.9)return w.prompt('E','Osta kohvik',()=>{load(true);show('now')});return}
   if(own()?p.z<-.7:Math.abs(p.z+1.6)<1&&p.x<3.4)return own()?w.prompt('E','Juhi kohvikut',()=>{load(true);show(todo(b,net.now()).k==='empty'?'counter':'now')}):w.prompt('E','Osta midagi süüa',shop)
 }
-function shop(){
-  releaseMouse();const l=Object.keys(b.menu).filter(g=>stock(g)>0)
-  if(!isOpen(b,net.now()))return toast('Kohvik on praegu kinni')
-  if(!l.length)return toast('Riiul on tühi')
-  ui.choose(b.name,'Mida soovid?',[...l.map(g=>[goods[g].name+' · €'+guestPrice(b,g),()=>buy(g)]),['Vaatan veel',()=>{}]],{who:seen.find(c=>c.how==='staff')?.o})
-}
-function buy(g){const price=guestPrice(b,g);send('eat',{of,g,price,card:cardPays(price)||undefined},()=>{give('kohvik:'+g);toast(goods[g].name+(goods[g].drink?' · joo F-iga':' · söö F-iga'))})}
-function others(){releaseMouse();ui.choose('Kohvikud','Kelle juurde astume?',[...shops.slice(0,8).map(q=>[q.name+(q.mine?' · sinu oma':''),()=>load(true,q.mine?null:q.k)]),...view?[]:[['Tahan oma kohvikut · €'+rules.price.toLocaleString('et-EE'),()=>show('now')]],['Jään siia',()=>{}]])}
-const reply=c=>k=>()=>{if(w){const q=b.people.find(q=>q.n===c.n),g=q&&who(b,q).model?'w':'m';ui.choose(c.name,shared[k][g],[['Selge',()=>{}]],{who:c.o})}}
+const shop=()=>talk_.shop(b,shelf)
 function talk(c){
-  releaseMouse();const how={who:c.o}
-  if(c.how==='regular'){const r=regulars[c.n];return ui.choose(c.name,b.menu[r.wants]&&stock(r.wants)?r.line:r.cross,[['Head isu!',()=>{}]],how)}
-  if(c.how==='guest')return guest(c,how)
-  const q=b.people.find(q=>q.n===c.n);if(!q)return
-  const o=who(b,q),g=o.model?'w':'m',mood=!shelf.length?'empty':share>.4?'serve':'idle'
-  if(!own())return ui.choose(c.name,said[mood][g],[['Jõudu tööle!',()=>{}]],how)
-  const text=q.short===day()?shared.unpaid[g]:q.mood<rates.warn?shared.angry[g]:q.day===day()&&q.count>comfyOf(b)?shared.tired[g]:[said[mood][g],good[o.good][g],bad[o.bad][g]][turns++%3]
-  ui.choose(c.name,text,staffMenu(q,send,reply(c)),how)
-}
-function guest(c,how){
-  const k=own()&&waiting(b,net.now());if(!k)return
-  const s=surprises[k.id]||rental[k.id],q=b.people.find(q=>q.n===k.n),g=q&&(who(b,q).model?'w':'m')
-  ui.choose(c.name,s.line||s.lines[g],s.near.map(([label,does,line],i)=>[label+(does.till?' · +'+say(does.till*100):does.bonus?' · '+say(rates.bonus):''),()=>send('meet',{id:k.id,way:i},()=>{
-    goodbye=performance.now()+8000;if(w)ui.choose(c.name,typeof line==='string'?line:line[g],[['Nägemist!',()=>{}]],how)
-  })]),how)
+  if(c.how==='regular'){releaseMouse();const r=regulars[c.n];return ui.choose(c.name,b.menu[r.wants]&&stock(r.wants)?r.line:r.cross,[['Head isu!',()=>{}]],{who:c.o})}
+  if(c.how==='guest')return talk_.guest(c,b)
+  talk_.staff(c,b,!shelf.length?'empty':share>.4?'serve':'idle')
 }
 
 function enter(world){
-  w=world;load(true);slate=picture(1216,216);things=tables=tray=null;thingsKey=tablesKey=slateKey=trayKey=groupsKey='';blocks=[];groups.length=0;next=0;goodbye=0
+  w=world;load(true);slate=picture(1216,216);things=tables=tray=null;thingsKey=tablesKey=slateKey=trayKey=groupsKey='';blocks=[];groups.length=0;next=0
   const s=hall.menu,m=new T.Mesh(new T.PlaneGeometry(s.w,s.h),new T.MeshBasicMaterial({map:slate.map,fog:false}));m.userData.own=true;m.position.set(s.x,s.y,-hall.Z+.05);w.root.add(m)
   const l=group(w.root,hall.list.x,0,hall.list.z);box(l,0x3a2a20,0,.62,0,.72,1.2,.06).rotation.x=-.12;box(l,0x22302f,0,.68,-.05,.6,.92,.04).rotation.x=-.12;for(let i=0;i<4;i++)box(l,[0xf2c14e,0xf8efdc,0xc9633f,0xf8efdc][i],-.04,.98-i*.17,-.1+i*.02,.4-(i%2)*.1,.05,.02);batch(l);w.wall(hall.list.x,hall.list.z,.7,.3,1.2,null)
   look();changed.push(changed_)
@@ -274,16 +216,16 @@ const changed_=()=>{next=0}
 function tick(dt){
   const t=net.now()/1000,ms=performance.now()
   if(ms>next){next=ms+500;look()}
-  build();plan(t);const busy=customers(t,dt);workers(t,dt,busy||!!job);carry(t,dt);prompts()
+  folk.build(w.root,POOL);plan(t);const busy=customers(t,dt);workers(t,dt,busy||!!job);carry(t,dt);prompts()
   if(job)return 'Klient ootab: '+orderText()
   return line
 }
 let orderOf=null,order='';const orderText=()=>{if(orderOf!==job.wish){orderOf=job.wish;order=words(job.wish.goods.map(g=>goods[g].name.toLowerCase()))+' · võta riiulist'}return order}
 function exit(){
   const i=changed.indexOf(changed_);if(i>=0)changed.splice(i,1)
-  job=bye=null;for(const f of pool){f.busy=false;dispose(f.o)}for(const c of cast.values())dispose(c.o);if(making)making=null
-  if(front&&view)load(true,null)
-  pool.length=0;cast.clear();want.clear();seen.length=0;w=b=things=tables=slate=tray=null
+  job=bye=null;folk.clear()
+  if(firm.front&&firm.view)load(true,null)
+  w=b=things=tables=slate=tray=null
 }
 fill({enter,tick,exit,pose,minutes:()=>G.minutes})
 testApi({kohvik:{get cast(){return seen.map(c=>({k:c.k,how:c.how,name:c.name,x:c.o.position.x,z:c.o.position.z}))},get customers(){return pool.filter(f=>f.on).map(f=>({id:f.id,x:f.o.position.x,z:f.o.position.z,y:f.o.position.y}))},get job(){return job&&{wish:job.wish,got:[...job.got]}},get made(){return pool.length},get b(){return b},talk:i=>talk(seen[i]),room,hall}})
