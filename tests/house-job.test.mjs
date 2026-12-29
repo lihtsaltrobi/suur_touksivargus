@@ -86,7 +86,7 @@ test('B1982 a house that breaks is left out and named, the others stand',()=>{
 })
 const oldTiles=JSON.parse(gunzipSync(readFileSync(new URL('../server/oldtown.json.gz',import.meta.url)))).tiles
 test('B1982 an Old Town house keeps only itself on the page: the tile is the same, to the last number, as when the page does it all',()=>{
-  const list=Object.values(oldTiles).sort((a,b)=>b.length-a.length)[0].slice(0,14)
+  const list=Object.values(oldTiles).sort((a,b)=>b.length-a.length)[0].filter(h=>h[1]>=-1).slice(0,14) // B2193: not the stand-ins of the town wall
   // The packed houses, moved among the tile's own.
   const olds=()=>{const all=list.map(unpack).filter(h=>h.floor!==null),dx=300-all[0].x,dz=300-all[0].z;return all.map(h=>{h.x+=dx;h.z+=dz;h.ground=h.floor-datum
     h.blocks=h.blocks.map(b=>({...b,line:b.line.map(([x,z])=>[x+dx,z+dz]),holes:b.holes?.map(l=>l.map(([x,z])=>[x+dx,z+dz]))}));return h})}

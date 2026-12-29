@@ -15,7 +15,7 @@ import * as R from './town-wall-rules.js'
 grounds.push(R.taken)
 const rgb=hex=>new T.Color(hex).toArray(),noise=(a,b=0)=>{const n=Math.sin(a*127.1+b*311.7)*43758.5453;return n-Math.floor(n)}
 const stone=rgb(0xe0d6c1),pale=rgb(0xebe2cf),worn=rgb(0xc6bca6),tile=rgb(0xc8583c),cap=rgb(0xada794),frame=rgb(0xcfc7b4),dark=rgb(0x26241f),pane=rgb(0x3b3a37),oak=rgb(0x4a3828),beam=rgb(0x5d4a37),board=rgb(0x3f3226),
-  iron=rgb(0x2c2f31),gilt=rgb(0xc99a3c),metal=rgb(0x565b62),felt=rgb(0x8d8b84),glass=rgb(0x59656d),paints={white:rgb(0xe9e2d2),blue:rgb(0xaebfca)}
+  iron=rgb(0x2c2f31),gilt=rgb(0xc99a3c),metal=rgb(0x565b62),felt=rgb(0x8d8b84),glass=rgb(0x59656d),paints={blue:rgb(0xaebfca)}
 const lift=(ring,h)=>ring.map(p=>[p[0],h,p[1]]),near=(p,q,f)=>[p[0]+(q[0]-p[0])*f,p[1]+(q[1]-p[1])*f]
 
 // ---- Towers ----

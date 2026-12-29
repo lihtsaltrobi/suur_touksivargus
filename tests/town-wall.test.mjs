@@ -24,11 +24,9 @@ const N=17,keys=[...new Set([...R.towers,...R.lengths,...R.rims].map(q=>q.tile))
 const tileOf=key=>{const [i,j]=key.split(',').map(Number),x=i*300,z=j*300;return {x,z,grid:Float32Array.from({length:N*N},(_,k)=>footOf(x-150+k%N*300/(N-1),z-150+Math.floor(k/N)*300/(N-1))),g:new T.Group(),solids:[]}}
 const ground=(x,z)=>{const [i,j]=R.keyOf({x:Math.round(x/300)*300,z:Math.round(z/300)*300}).split(',');return terrain(grounds.get(i+','+j)??tileOf(i+','+j),x,z)+D}
 const grounds=new Map(keys.map(k=>[k,tileOf(k)]))
-// Everything made four times: the first warms up, and of the others each step's shortest time counts, for what else the
-// computer does falls on any of them.
-const made=new Map(),took=new Map()
-for(const round of [0,1,2,3])for(const k of keys){const t=tileOf(k),g=townWall(t);for(let n=0;;n++){const s=performance.now(),{done}=g.next(),ms=performance.now()-s;if(round)took.set(k+' '+n,Math.min(took.get(k+' '+n)??99,ms));if(done)break}made.set(k,t)}
-const worst=Math.max(...took.values())
+// Everything made once, with how often the making of a tile pauses.
+const made=new Map(),pauses=new Map()
+for(const k of keys){const t=tileOf(k),g=townWall(t);let n=0;while(!g.next().done)n++;made.set(k,t);pauses.set(k,n)}
 const meshes=[...made.values()].flatMap(t=>t.g.children.flatMap(g=>g.children.map(m=>({m,g,t})))),solids=[...made.values()].flatMap(t=>t.solids)
 // All triangles by squares of 8 m, for rays.
 const cells=new Map(),tris=[]
@@ -110,7 +108,8 @@ test('nobody walks through a tower or the wall, and everybody through the gates'
   const got=wallStreets([top,yard,street]);assert.equal(got.length,2);assert.ok(got[0].line.every(p=>p[0]<828));assert.equal(got[1],street);const none=[street];assert.equal(wallStreets(none),none)
 })
 test('built in small steps, few meshes, no material of its own',()=>{
-  assert.ok(worst<5,'the longest step '+worst.toFixed(1)+' ms')
+  // It can pause after every tower, every length of wall and every solid (build-steps.js late()), so no step holds more than one.
+  for(const [k,n] of pauses){const things=[R.towers,R.lengths,R.rims].reduce((s,l)=>s+l.filter(q=>q.tile===k).length,0);assert.ok(n>=things+made.get(k).solids.length,`${k}: ${n} pauses for ${things} things`)}
   let n=0;const looks=new Set();for(const t of made.values()){assert.ok(t.g.children.length<2);const list=t.g.children.flatMap(g=>g.children);assert.ok(list.length<=3);for(const m of list){if(!m.name.endsWith('katused'))looks.add(m.material);assert.ok(m.name.startsWith('Linnamüür'));assert.ok(m.geometry.attributes.position.array.every(Number.isFinite));n+=m.geometry.attributes.position.count/3}}
   assert.ok(looks.size<=2,looks.size+' materials');assert.ok(n>20000&&n<45000,n+' triangles')
   const far={x:3000,z:3000,g:new T.Group(),solids:[]};for(const _ of townWall(far));assert.ok(!far.g.children.length&&!far.solids.length)
