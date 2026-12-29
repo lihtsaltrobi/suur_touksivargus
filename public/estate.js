@@ -76,14 +76,15 @@ function show(l){
   w.destination={x:l.x,z:l.z,label:l.title};toast('Kaardil: '+l.title+' · '+l.street+', '+l.city)
 }
 // The panel checks what it can (name, money, not yet owned); the server decides and takes the money.
-function purchase(id){
+// style (B2076): '' with the plain furniture, 'tuhi' or a style; total: what the page showed for both.
+function purchase(id,style='',total=0){
   // B2039: by card from the account when that is the way and it covers the price, else from the pocket.
-  const left=stats.card?.left()||0,card=left>=(byId[id]?priceOf(id):Infinity)
-  const r=buy(owned,id,card?left:stats.money,p.name,byId[id]&&priceOf(id))
+  const left=stats.card?.left()||0,price=byId[id]&&(style?total:priceOf(id)),card=left>=(price??Infinity)
+  const r=buy(owned,id,card?left:stats.money,p.name,price)
   if(r.error){toast(r.error);return false}
   if(!net?.online){toast('Ostuks on vaja ühendust');return false}
   buying=id
-  net.send({estate:{buy:id,card:card||undefined}})
+  net.send({estate:{buy:id,card:card||undefined,...style?{style,total}:{}}})
   return true
 }
 

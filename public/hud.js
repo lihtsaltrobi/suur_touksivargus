@@ -1,7 +1,8 @@
 import {weapons,grenade,drone} from './weapons.js'
 import {exam,invitation} from './exam.js' // B1946
 import {glyph,pad} from './rumble.js'
-import {forPad} from './pad-rules.js'
+import {forPad,layerMark} from './pad-rules.js'
+import {layerNow} from './pad-extras.js'
 import {forStreet} from './pad-street-rules.js'
 import {stops} from './rail.js'
 import {hairFields,mirror} from './hair.js'
@@ -441,10 +442,12 @@ export function hud(w,city,plugins){
       const pos=center()
       label('street',city.street(pos.x,pos.z))
       // Plugin labels may contain player names, so build the prompt from text nodes.
+      const layer=pad.on&&prompt&&layerNow(),own=layer?layerMark(layer.name,prompt[0],pad.xbox):null // B2076: furnishing has buttons of its own
       const g=glyph(prompt?.[0]),mark=prompt?String(g!==prompt[0]?g:shown(g)):'',said=prompt?' '+(pad.on?plain(prompt[1]):prompt[1]):'' // B1591: the pad's mark while one is connected; B1174: else the player's own key
-      if(asked[0]!==mark||asked[1]!==said){
-        asked=[mark,said]
-        const kbd=document.createElement('kbd');kbd.textContent=mark
+      const cap=own||mark
+      if(asked[0]!==cap||asked[1]!==said){
+        asked=[cap,said]
+        const kbd=document.createElement('kbd');kbd.textContent=cap
         $('prompt').replaceChildren(...prompt?[kbd,said]:[])
       }
       const gone=!!prompt&&!hinted(prompt,brief,performance.now()/1000) // B1759

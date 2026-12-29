@@ -89,9 +89,9 @@ export function words(items,value,pick){
   requestAnimationFrame(()=>{const b=row.querySelector('[aria-pressed=true]');if(b&&b.offsetLeft+b.offsetWidth>row.offsetLeft+row.clientWidth)row.scrollLeft=b.offsetLeft-row.offsetLeft-20})
   return row
 }
-// list: [{name, image, note, fn}…]
-export function tiles(list){
-  const grid=el('div','win-tiles')
+// list: [{name, image, note, fn}…]; wide: photographs, larger and 8:5
+export function tiles(list,{wide=false}={}){
+  const grid=el('div','win-tiles'+(wide?' wide':''))
   grid.append(...list.map(({name,image,note:said,fn})=>{
     const i=el('img','');Object.assign(i,{src:image,alt:'',width:96,height:96,loading:'lazy',decoding:'async'})
     return button('win-tile',fn,i,el('span','',name),said?el('small','',said):'')

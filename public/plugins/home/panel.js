@@ -1,6 +1,7 @@
 import {catalog,floors,limitOf,terraceOf} from './layout.js'
 import {find,kinds,picture} from './items.js'
 import {classes,classOf,priceOf,eur} from './price-rules.js'
+import {homeStyles,styleIds,stylePicture,roomNames} from './styles.js'
 import {windowFrame,choice,colour,entry,note,heading,search,words,tiles,action,actions} from '../../window-ui.js'
 
 // The page's part of furnishing (B2068): the window with the catalogue, the colours and what is set aside; the row of buttons for
@@ -22,6 +23,8 @@ const CSS=`
 .apt-on #apt .pad{display:block}
 .apt-in #apt .dot{display:block}
 .apt-in.touch #apt .bar,.apt-on #apt .bar{display:flex}
+#apt .tried,#apt.trial .bar>:not(.tried){display:none}
+#apt.trial .tried{display:block}
 .touch #apt kbd{display:none}
 .apt-on #apt .above,.apt-in #apt .within{display:none}
 body:is(.apt-on,.apt-in) #apt .open,.apt-on #mapButton,.apt-on #prompt,.apt-on #cross{display:none!important}
@@ -39,7 +42,7 @@ export function panel(on){
   style.textContent=CSS;root.id='apt';root.lang='et'
   const b=(act,key,text,cls='')=>'<button type=button data-do='+act+(cls?' class="'+cls+'"':'')+'>'+(key?'<kbd>'+key+'</kbd>':'')+text+'</button>'
   root.innerHTML=b('open','B','Sisusta','open')+'<div class=pad></div><div class=dot></div><div class=bar>'+b('list','F','Kataloog')+b('rotate','R','Pööra')+
-    b('fine','','10 cm')+b('undo','Z','Võta tagasi')+b('remove','Del','Ära')+b('turn','Q','Keera','within')+b('swap','T','Vaade ülalt','above')+b('swap','T','Toa seest','within')+b('done','B','Valmis','go')+'</div>'
+    b('fine','','10 cm')+b('undo','Z','Võta tagasi')+b('remove','Del','Ära')+b('turn','Q','Keera','within')+b('swap','T','Vaade ülalt','above')+b('swap','T','Toa seest','within')+b('done','B','Valmis','go')+b('leave','','Loobu','tried')+b('others','','Teised stiilid','tried')+'</div>'
   document.body.append(style,root)
   const $=s=>root.querySelector(s),fine=$('[data-do=fine]')
   root.onclick=e=>{const q=e.target.closest('button');if(!q)return;on[q.dataset.do]();q.blur()}
@@ -60,7 +63,27 @@ export function panel(on){
     const now=on.layout()[which],own=colour('Oma '+name.toLowerCase(),now,(c,last)=>{on.colour(which,c,last);if(last)d.win.draw()})
     return [choice(name,withOwn(colours,now),now,c=>on.colour(which,c,true)),own]
   }
-  const d=windowFrame({title:'Sisusta',id:'aptList',tabs:[['asjad','Esemed'],['toad','Seinad ja põrand'],['korval','Laos']],
+  // B2076: a room or all of the home in one choice. First how it would look, then the price and what becomes of the old furniture.
+  let zone=null
+  const things=(n,one='ese',many='eset')=>n+' '+(n===1?one:many)
+  function styles(){
+    const t=on.trial(),rooms=on.zones()
+    if(t&&!again2){
+      const s=homeStyles[t.style],short=on.short(t.cost),all=t.zone===null
+      return [heading(s.name+' · '+(all?'kogu kodu':roomNames[rooms[t.zone].kind])),
+        note(things(t.count)+(all?'':' kodus kokku')+', neist '+things(t.more,'uus','uut')+'. '+(t.cost?'Hind '+eur(t.cost)+'. '+on.pieces.wallet()+'.':'Midagi ei ole vaja osta.')+(short?' Raha ei jätku, puudu '+eur(short)+'.':'')),
+        t.gone>0&&note('Praegused '+things(t.gone)+' lähevad ära: '+(t.stored?things(t.stored,'ostetud ese','ostetud eset')+' lattu, ':'')+'tasuta asjad kataloogi. „Võta tagasi“ toob kõik tagasi ja kümne minuti jooksul ka kogu raha.'),
+        !all&&note('Seinte ja põranda värv jääb, sest see on kõigil tubadel ühine.'),
+        actions(action(t.cost?'Osta ja sisusta · '+eur(t.cost):'Sisusta nii',()=>on.keep(),'go'),action('Vaata veel ringi',()=>d.win.shut()),action('Teised stiilid',()=>{again2=true;d.win.draw()}),action('Loobu',()=>{on.leave();d.win.shut()},'bad'))].filter(Boolean)
+    }
+    if(zone!==null&&!rooms[zone])zone=null
+    return [rooms.length>1&&choice('Mida sisustada',[['','Kogu kodu'],...rooms.map((z,i)=>[String(i),roomNames[z.kind]||'Tuba'])],zone===null?'':String(zone),v=>{zone=v===''?null:+v;d.win.draw()}),
+      note((on.pieces?.wallet()||'')+'. Vali stiil ja vaata enne, kuidas see siin välja näeb.'),
+      tiles(styleIds.map(id=>{const q=on.quote(id,zone),short=on.short(q.cost);return {name:homeStyles[id].name,image:stylePicture(id),note:(q.cost?eur(q.cost):'Tasuta')+(short?' · puudu '+eur(short):''),fn:()=>{again2=false;on.tryOn(id,zone);d.win.shut()}}}),{wide:true}),
+      note('Iga eset saab pärast eraldi liigutada, müüa või vahetada.')].filter(Boolean)
+  }
+  let again2=false
+  const d=windowFrame({title:'Sisusta',id:'aptList',tabs:[['asjad','Esemed'],['stiilid','Stiilid'],['toad','Seinad ja põrand'],['korval','Laos']],
     draw(tab){
       if(tab==='asjad'){
         grid=list()
@@ -68,6 +91,7 @@ export function panel(on){
           note((on.pieces?.wallet()||'')+'. Maksad siis, kui paned eseme paika.'),grid,note('Kodus on '+full()+' eset.')]
       }
       if(tab==='toad')return [...hue('Seinte värv','wall',wallColours),choice('Põrand',Object.entries(floors),on.layout().floor,on.floor),...hue('Põranda värv','tint',floorColours)]
+      if(tab==='stiilid')return styles()
       return store()
     },onShut:()=>on.shut()})
   // The store room: the bought pieces that stand nowhere, and what of this home had to be set aside.
@@ -92,7 +116,9 @@ export function panel(on){
   return {pad:$('.pad'),get open(){return d.open},
     // The store room has changed.
     stored(){if(d.open&&d.win.at==='korval')d.win.draw()},
-    list(tab){typed='';chosen=null;if(tab)d.win.at=tab;d.win.open()},
+    // B2076: how a style looks: the buttons for it, in place of the others.
+    trial(cost){again2=false;root.classList.toggle('trial',cost!==null)},
+    list(tab,other){typed='';again2=!!other;chosen=null;if(tab)d.win.at=tab;d.win.open()},
     draw(){if(d.open)d.win.draw()},
     shut(){d.win.shut()},
     fine(v){fine.setAttribute('aria-pressed',String(v))},

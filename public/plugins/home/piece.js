@@ -7,7 +7,7 @@ extend(homePieces) // B2075: the second collection, in packs of its own
 export const modelOf=t=>catalog[t].parts&&!catalog[t].piece?null:catalog[t].piece||t
 export function furniture(g,t){
   const c=catalog[t]
-  if(c.piece||!c.parts)place(g,c.piece||t,c.scale?{scale:c.scale}:{})
+  if(c.piece||!c.parts)place(g,c.piece||t,{scale:c.scale,colours:c.colours})
   for(const [hue,x,y,z,a,b,d] of c.parts||[])box(g,hue,x,y,z,a,b,d)
   if(t!=='glass')return
   const pane=new T.Mesh(new T.BoxGeometry(1.46,.02,.48),new T.MeshStandardMaterial({color:0x9fe0e8,transparent:true,opacity:.4,roughness:.05}))

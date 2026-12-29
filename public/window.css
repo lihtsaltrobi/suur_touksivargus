@@ -120,6 +120,8 @@
 .win .win-tile{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:44px;margin:0;padding:6px 6px 10px;border:0;border-radius:0;background:none;color:#fff;font:700 var(--s)/1.2 'DM Phone',DM,Arial;text-align:center;overflow-wrap:anywhere}
 .win .win-tile:is(:hover,:focus){background:var(--gold);color:var(--ink)}
 .win-tile img{width:96px;height:96px;object-fit:contain}
+.win-tiles.wide{grid-template-columns:repeat(2,minmax(0,1fr));max-width:460px}
+.win-tiles.wide img{width:100%;height:auto;aspect-ratio:8/5;object-fit:cover}
 .win-tile small{font-size:13px;color:var(--dim)}
 .win-tile:is(:hover,:focus) small{color:var(--ink)}
 .win .win-colour{width:88px;height:44px;margin:0;padding:4px;border:0;border-radius:0;background:var(--line);cursor:pointer}

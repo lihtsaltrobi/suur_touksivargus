@@ -69,7 +69,7 @@ const parts={
     const n=s.layout.items.length;await page.stand(-3,3,0,.45);await page.aim(there.x,.7,there.z+.7)
     await key('Delete');s=await page.see();say('the table is gone, the mug set aside',s.layout.items.length===n-2&&s.layout.aside?.[0].t==='mug',s.layout)
     await key('KeyZ');s=await page.see();say('Z brings both back',s.layout.items.length===n&&!s.layout.aside,s.layout)
-    await key('KeyF',350);await page.locator('.win-tabs button').nth(1).click();await sleep(200);await page.shot('keys-7');await page.keyboard.press('Escape');await sleep(250)
+    await key('KeyF',350);await page.locator('.win-tabs button').nth(2).click();await sleep(200);await page.shot('keys-7');await page.keyboard.press('Escape');await sleep(250)
     // From above, the same things; drag one.
     await key('KeyT',1300);s=await page.see();say('T: from above',s.design&&!s.inside);await page.shot('keys-8')
     const px=await page.evaluate(()=>{const o=home.furnishing().layout.items.find(q=>q.a===1),v=g.camera.position.clone().set(o.x,.4,o.z).project(g.camera);return [(v.x+1)/2*innerWidth,(1-v.y)/2*innerHeight,o.x,o.z]})
@@ -94,7 +94,7 @@ const parts={
       await pick('kott-tool');await key('KeyE',900);await page.stand(0,2.5,0,.45);s=await page.see();await page.evaluate(()=>0);const o=s.layout.items[0];await page.aim(o.x,.3,o.z);await key('Delete',900);say(where+': taken away it is in the store room',(await stock()).join()==='beanbag'&&await purse()===start-30,[await stock(),await purse()])
       if(where==='oma'){
         await key('KeyF',400);await page.shot('money-2');await page.locator('.win-words').nth(1).getByText('Luksus').click();await sleep(400);await page.shot('money-3')
-        await page.locator('.win-words').nth(1).getByText('Iga hind').click();await page.locator('.win-tabs button').nth(2).click();await sleep(250);await page.shot('money-4');await page.locator('.win-tile').first().click();await sleep(250);await page.shot('money-5');await page.keyboard.press('Escape');await sleep(250)
+        await page.locator('.win-words').nth(1).getByText('Iga hind').click();await page.locator('.win-tabs button').nth(3).click();await sleep(250);await page.shot('money-4');await page.locator('.win-tile').first().click();await sleep(250);await page.shot('money-5');await page.keyboard.press('Escape');await sleep(250)
       }
       s=await pick('kott-tool');say(where+': from the store room without paying',/Pane siia/.test(s.prompt)&&!/30/.test(s.prompt),s.prompt);await key('KeyE',900);say(where+': it stands, nothing paid',(await page.see()).layout.items.length===1&&await purse()===start-30&&!(await stock()).length)
       if(where==='oma'){await page.evaluate(()=>test.exit());await sleep(500);await page.mine();await sleep(700);s=await page.see();say('kept, and still the player’s',s.layout.items.length===1&&!s.layout.aside,s.layout);await key('KeyB',400);await page.stand(0,2.5,0,.45)}
@@ -103,7 +103,7 @@ const parts={
       await key('KeyT',1200);await pick('nagi');await page.mouse.move(700,372);await page.mouse.move(706,378);await sleep(250);if(where==='oma')await page.shot('money-6');await page.mouse.down();await page.mouse.up();await sleep(900);s=await page.see();say(where+': bought from above',s.layout.items.length===2&&await purse()===start-55,[s.why,s.hand,await purse()])
       await key('Escape');await key('KeyZ',900);say(where+': and back',(await page.see()).layout.items.length===1&&await purse()===start-30,await purse());await key('KeyB',300)
       // Sold from the store room, in the window.
-      await key('KeyB',400);await page.stand(o.x,Math.min(o.z+2,4.2),0,.45);await page.aim(o.x,.3,o.z);await key('Delete',900);await key('KeyF',350);await page.locator('.win-tabs button').nth(2).click();await sleep(200);await page.locator('.win-tile').first().click();await sleep(200);await page.locator('.win-btn.bad').click();await sleep(700)
+      await key('KeyB',400);await page.stand(o.x,Math.min(o.z+2,4.2),0,.45);await page.aim(o.x,.3,o.z);await key('Delete',900);await key('KeyF',350);await page.locator('.win-tabs button').nth(3).click();await sleep(200);await page.locator('.win-tile').first().click();await sleep(200);await page.locator('.win-btn.bad').click();await sleep(700)
       say(where+': sold again within ten minutes for all of it',await purse()===start&&!(await stock()).length,[await purse(),await stock()]);await page.keyboard.press('Escape');await sleep(200);await key('KeyB',300)
     }
     return page

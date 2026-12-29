@@ -7,17 +7,19 @@ import {DatabaseSync} from 'node:sqlite'
 import {migrate,hasColumn} from './migrate.mjs'
 import {listings,byId,validId,buy as rule,starter,roomOf,validHomeLayout} from '../public/plugins/maakler/rules.js'
 import {readLayout as readHome,wire,posted} from '../public/plugins/home/layout.js'
-import {countPaid,backed} from '../public/plugins/home/price-rules.js'
+import {isStyle,packageOf} from '../public/plugins/home/styles.js'
+import {countPaid,backed,mostPieces} from '../public/plugins/home/price-rules.js'
 import {placeOf} from './pieces.mjs'
 import {migrateMost} from './money.mjs'
 import {offer,alive,priceNow,most} from '../public/broker-rules.js'
 
+const taken=Error('the home is the player’s already')
 const byIdCount=listings.length
 const order=Object.fromEntries(listings.map((l,i)=>[l.id,i]))
 
 // pieces (B2075, server/pieces.mjs): the paid furniture; without it none can stand in a home.
 export function estateStore(path=':memory:',money,pieces=null){
-  const db=new DatabaseSync(path)
+  const shared=pieces?.path===path?pieces.db:null,db=shared||new DatabaseSync(path) // one connection with the purse and the furniture: one transaction (B2076)
   db.exec('PRAGMA busy_timeout=2000')
   migrate(db,'estate',[`
     CREATE TABLE IF NOT EXISTS estate(who TEXT NOT NULL, home TEXT NOT NULL, layout TEXT, price INTEGER NOT NULL, bought INTEGER NOT NULL, updated INTEGER, PRIMARY KEY(who,home));
@@ -40,7 +42,7 @@ export function estateStore(path=':memory:',money,pieces=null){
     try{return r.layout&&readHome(backed({...JSON.parse(r.layout),more:r.more?JSON.parse(r.more):null},pieces?.placed(placeOf(who,r.home))||{}),roomOf(byId[r.home]))||starter(byId[r.home])}catch{return starter(byId[r.home])}
   }
   return {
-    close:()=>db.close(),
+    close:()=>{if(!shared)db.close()},
     owned,
     // What the client shows and furnishes: the ids in listing order and each home's furniture.
     view(who){
@@ -49,13 +51,16 @@ export function estateStore(path=':memory:',money,pieces=null){
     },
     // Returns {error} or {id, money: the purse state}.
     // B2039: card, paid from the bank account (with a line in its statement) instead of the pocket.
-    buy(who,id,now,card=false){
+    // B2076: furnish: {style, total}: the home with the furniture of a style (plugins/home/styles.js, made here by the same rules as
+    // the page showed it) or 'tuhi', empty; total: the price of both the player saw. All of it is one transaction, or nothing happens.
+    buy(who,id,now,card=false,furnish=null){
       if(!who)return {error:'Oota, ühendus alles käib'}
       const st0=money.state(who,now),place=card?'bank':'cash'
       if(card&&!st0?.bank?.bank)return {error:'Kaardiga maksmiseks on vaja pangakontot'}
       const mine=owned(who),cash=(card?st0?.bank?.balance:st0?.cash)??0
       const r=rule(mine,id,cash,who,priceNow(byId[id]||{},row(talk.get(who,String(id))),now))
       if(r.error)return {error:card?r.error.replace('Raha ei jätku','Kontol ei jätku raha'):r.error}
+      if(furnish)return this.furnished(who,id,r.cost,now,card,furnish)
       const st=money.adjust(who,-r.cost,now,place,'card')
       if(!st)return {error:(card?'Kontol ei jätku raha':'Raha ei jätku')+' · vaja €'+r.cost}
       if(!insert.run(who,id,r.cost,now,now).changes){
@@ -63,6 +68,22 @@ export function estateStore(path=':memory:',money,pieces=null){
         return {error:'See kodu on juba sinu'}
       }
       return {id,money:money.state(who,now)}
+    },
+    furnished(who,id,cost,now,card,{style,total}){
+      const l=byId[id],empty=style==='tuhi'
+      if(!pieces||!empty&&!isStyle(style))return {error:'Sellist stiili ei ole'}
+      const pack=empty?{layout:{...starter(l),items:[]},price:0}:packageOf(roomOf(l),style,id),want=countPaid(pack.layout),n=Object.values(want).reduce((a,b)=>a+b,0),sum=cost+pack.price,had=pieces.count(who)
+      if(total!==sum)return {error:'Hind on muutunud · nüüd '+sum+' €'}
+      if(n&&had+n>mostPieces)return {error:'Sul on juba '+had+' ostetud eset ja sellega mahub '+mostPieces+' · osta kodu ilma stiilita või müü enne mõni ese'}
+      const {more,...base}=wire(pack.layout)
+      try{
+        const st=pieces.pay(who,sum,now,card,()=>{
+          if(!insert.run(who,id,cost,now,now).changes)throw taken
+          whole.run(JSON.stringify(base),more&&JSON.stringify(more),now,who,id)
+          pieces.grant(who,want,'kodu-'+id+'-'+now,now,card,placeOf(who,id))
+        })
+        return st.error?st:{id,money:st.money,pieces:n}
+      }catch(e){if(e===taken)return {error:'See kodu on juba sinu'};throw e}
     },
     // B2072: an offer for a home that is not the identity's yet: {kind, price, left, until, used} (broker-rules.js). The luck is
     // drawn with the first offer and never again.

@@ -10,7 +10,7 @@ import {priceOf,saleOf,mostPieces} from '../public/plugins/home/price-rules.js'
 
 export const validBuy=k=>typeof k==='string'&&/^[\w-]{8,40}$/.test(k)
 export function piecesStore(path=':memory:',money){
-  const db=new DatabaseSync(path)
+  const shared=!!money?.db&&money.path===path,db=shared?money.db:new DatabaseSync(path)
   db.exec('PRAGMA busy_timeout=2000')
   migrate(db,'pieces',[`
     CREATE TABLE pieces(id INTEGER PRIMARY KEY AUTOINCREMENT, who TEXT NOT NULL, item TEXT NOT NULL, paid INTEGER NOT NULL, card INTEGER NOT NULL, at INTEGER NOT NULL, place TEXT, key TEXT NOT NULL, UNIQUE(who,key));
@@ -22,11 +22,58 @@ export function piecesStore(path=':memory:',money){
   const one=db.prepare('SELECT id,item,paid,card,at,place,key FROM pieces WHERE id=? AND who=?'),logSold=db.prepare('INSERT OR REPLACE INTO pieces_sold(who,key,item,paid,got,at) VALUES (?,?,?,?,?,?)')
   const at=db.prepare('SELECT item,count(*) n FROM pieces WHERE place=? GROUP BY item'),spare=db.prepare('SELECT id FROM pieces WHERE who=? AND item=? AND place IS NULL ORDER BY id LIMIT ?')
   const here=db.prepare('SELECT id FROM pieces WHERE place=? AND item=? ORDER BY who=? DESC, id DESC LIMIT ?'),move=db.prepare('UPDATE pieces SET place=? WHERE id=?'),empty=db.prepare('UPDATE pieces SET place=NULL WHERE place=?')
+  const bought=db.prepare('SELECT id FROM pieces WHERE who=? AND substr(key,1,?)=? ORDER BY id')
   const all=db.prepare('SELECT id,item,paid,at,place FROM pieces WHERE who=? ORDER BY id')
-  const tx=fn=>{db.exec('BEGIN IMMEDIATE');try{const r=fn();db.exec('COMMIT');return r}catch(e){db.exec('ROLLBACK');throw e}}
+  const tx=fn=>{if(db.isTransaction)return fn();db.exec('BEGIN IMMEDIATE');try{const r=fn();db.exec('COMMIT');return r}catch(e){db.exec('ROLLBACK');throw e}}
   const placed=place=>Object.fromEntries(at.all(place).map(r=>[r.item,r.n]))
   return {
-    close:()=>db.close(),
+    db,path,tx,close:()=>{if(!shared)db.close()},
+    count:who=>count.get(who).n,
+    // B2076: many at once, for what each costs in the list: all of them or none. items: {t: n}; place: the home they stand in at once.
+    // Called with the money already taken, inside one transaction with it (buyMany here, the purchase of a home in estate.mjs).
+    grant(who,items,key,now,card,place=null){
+      const ids=[];let i=0
+      for(const [t,n] of Object.entries(items))for(let k=0;k<n;k++){const id=Number(add.run(who,t,priceOf(t),card?1:0,now,key+':'+i++).lastInsertRowid);if(place)move.run(place,id);ids.push(id)}
+      return ids
+    },
+    buyMany(who,items,key,price,now,card=false){
+      if(!who||!validBuy(key))return {error:'Oota, ühendus alles käib'}
+      const kinds=items&&typeof items==='object'&&!Array.isArray(items)?Object.entries(items):[]
+      if(!kinds.length||kinds.length>300||kinds.some(([t,n])=>!priceOf(t)||!Number.isSafeInteger(n)||n<1||n>mostPieces))return {error:'Seda ei müüda'}
+      if(byKey.get(who,key+':0'))return {ids:bought.all(who,key.length+1,key+':').map(r=>r.id),money:null}
+      if(soldKey.get(who,key+':0'))return {error:'See ost on juba tagasi võetud'}
+      const sum=kinds.reduce((s,[t,n])=>s+priceOf(t)*n,0),n=kinds.reduce((s,[,n])=>s+n,0),had=count.get(who).n
+      if(price!==sum)return {error:'Hind on muutunud · nüüd '+sum+' €'}
+      if(had+n>mostPieces)return {error:'Sul on juba '+had+' ostetud eset ja mahub '+mostPieces+' · müü enne mõni'}
+      const st=this.pay(who,sum,now,card,()=>this.grant(who,Object.fromEntries(kinds),key,now,card))
+      return st.error?st:{ids:st.done,money:st.money}
+    },
+    // Takes the money and does the rest in one transaction. When the purse has a file of its own (tests), a failure gives the money back.
+    pay(who,sum,now,card,rest){
+      const place=card?'bank':'cash';let taken=false
+      try{
+        return tx(()=>{
+          const st=sum?money.adjust(who,-sum,now,place,'card'):money.state(who,now)
+          if(!st)return {error:(card?'Kontol ei jätku raha':'Raha ei jätku')+' · vaja '+sum+' €'}
+          taken=true;return {done:rest(),money:st}
+        })
+      }catch(e){if(taken&&sum&&!shared)money.adjust(who,sum,now,place,'card');throw e}
+    },
+    // Gives many back from the store room at once, all or none: a whole style undone.
+    sellMany(who,ids,least,now){
+      const list=Array.isArray(ids)&&ids.length&&ids.length<=mostPieces?[...new Set(ids)].map(id=>Number.isSafeInteger(id)?one.get(id,who):null):[null]
+      if(list.includes(undefined)||list.includes(null))return {error:'Kõiki neid esemeid sul ei ole'}
+      if(list.some(r=>r.place!==null))return {error:'Mõni ese on veel toas · võta enne ära'}
+      const worth=list.map(r=>Math.min(r.paid,saleOf(r.paid,r.at,now))),got=worth.reduce((a,b)=>a+b,0)
+      if(!(least<=got))return {error:'Tagasi saad nüüd '+got+' €',now:got}
+      return tx(()=>{
+        list.forEach((r,i)=>{if(!drop.run(r.id,who).changes)throw Error('a piece is gone');logSold.run(who,r.key,r.item,r.paid,worth[i],now)})
+        const bank=list.reduce((s,r,i)=>s+(r.card?worth[i]:0),0),cash=got-bank
+        if(bank&&!money.adjust(who,bank,now,'bank','card'))money.adjust(who,bank,now)
+        if(cash)money.adjust(who,cash,now)
+        return {ids:list.map(r=>r.id),got,money:money.state(who,now)}
+      })
+    },
     free:who=>free.all(who),
     all:who=>all.all(who),
     placed,

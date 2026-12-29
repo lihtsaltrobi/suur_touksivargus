@@ -2,7 +2,8 @@
 // listing, the comparison and the plan's drawing, so node tests, dev/home-photos.mjs and the page share them. The homes, their
 // prices and rooms are those of plugins/maakler/rules.js; a home added there gets its listing by itself, and its pictures with
 //   node dev/home-photos.mjs
-import {plan,starter} from './plugins/maakler/rules.js'
+import {plan,starter,roomOf} from './plugins/maakler/rules.js'
+import {homeStyles,styleIds,packageOf} from './plugins/home/styles.js'
 import {catalog,bounds} from './plugins/home/layout.js'
 
 export const name='Uksematt',motto='Iga kodu algab uksest'
@@ -67,7 +68,7 @@ export function traits(l,all=[]){
 }
 export const place=l=>l.street+', '+l.area+', '+l.city
 export const line=l=>l.m2+' m² · '+(l.rooms===1?'1 tuba':l.rooms+' tuba')+' · '+l.floor+'/'+l.floors+' korrus'
-export const facts=l=>[['Suurus',l.m2+' m²'],['Tubasid',String(l.rooms)],['Korrus',l.floor+' / '+l.floors],['Ruutmeeter','€'+perM2(l)],['Garaaž',l.garage?'olemas':'ei ole'],['Mööbel','jääb sisse, nagu piltidel']]
+export const facts=l=>[['Suurus',l.m2+' m²'],['Tubasid',String(l.rooms)],['Korrus',l.floor+' / '+l.floors],['Ruutmeeter','€'+perM2(l)],['Garaaž',l.garage?'olemas':'ei ole'],['Mööbel','lihtne, valitud stiilis või tühi']]
 // The comparison: a row for each thing, the best of each marked. better: -1 the smallest wins, 1 the largest.
 export function compare(homes){
   const rows=[['Hind',l=>l.price,-1,v=>'€'+v.toLocaleString('et-EE')],['Suurus',l=>l.m2,1,v=>v+' m²'],['Ruutmeeter',perM2,-1,v=>'€'+v],['Tubasid',l=>l.rooms,1,String],['Korrus',l=>l.floor,0,String],['Garaaž',l=>l.garage?1:0,1,v=>v?'jah':'ei'],['Saun',l=>plan(l).sauna?1:0,1,v=>v?'jah':'ei'],['Terrass',l=>plan(l).terrace?1:0,1,v=>v?'jah':'ei']]
@@ -76,11 +77,19 @@ export function compare(homes){
     return {name,cells:v.map(q=>({text:show(q),best:!!better&&q===top&&v.some(o=>o!==q)}))}
   })
 }
+// ---- B2076: how a home can be had: with the plain furniture of its pictures (its price as it is), empty, or in a style, whose
+// furniture is counted for this very home. price: what comes on top.
+export const looks=[['','Lihtne mööbel'],['tuhi','Tühi'],...styleIds.map(s=>[s,homeStyles[s].name])]
+export function lookOf(l,look){
+  if(look===''||look==='tuhi')return {name:looks.find(q=>q[0]===look)[1],price:0,items:look?[]:starter(l).items,words:look?'Paljad seinad: sisustad kõik ise. Tasuta mööbel ootab kataloogis.':'Mööbel piltidelt jääb sisse, hind ei muutu.'}
+  const p=packageOf(roomOf(l),look,l.id)
+  return {name:homeStyles[look].name,price:p.price,count:p.count,items:p.layout.items,words:homeStyles[look].words+'. '+p.count+' eset, iga ese jääb sulle ja seda saab pärast eraldi muuta.',style:look}
+}
 // ---- The plan's drawing in metres: rooms, walls, furniture and the door, the entrance down as one walks in.
 const tints={tuba:'#f1dfb4',elutuba:'#f6d9b8',magamistuba:'#cfdcf0',lastetuba:'#d6e8c8',terrass:'#dcc6a6',saun:'#e2ad78'}
-export function drawing(l){
-  const p=plan(l),furniture=starter(l).items.map(o=>{const c=catalog[o.t],b=bounds(o);return {x:o.x-b.w/2,z:o.z-b.d/2,w:b.w,d:b.d,flat:!!c.flat}})
+export function drawing(l,items=starter(l).items){
+  const p=plan(l),furniture=items.filter(o=>(catalog[o.t].at||'floor')==='floor').map(o=>{const c=catalog[o.t],b=bounds(o);return {x:o.x-b.w/2,z:o.z-b.d/2,w:b.w,d:b.d,flat:!!c.flat}})
   return {w:l.w,d:l.d,
-    rooms:p.zones.filter(q=>tints[q.kind]).map(q=>({x:q.x-q.w/2,z:q.z-q.d/2,w:q.w,d:q.d,fill:tints[q.kind],name:q.kind==='elutuba'?'Elutuba':roomNames[q.kind]})),
+    rooms:p.zones.filter(q=>tints[q.kind]).map(q=>({x:q.x-q.w/2,z:q.z-q.d/2,w:q.w,d:q.d,kind:q.kind,fill:tints[q.kind],name:q.kind==='elutuba'?'Elutuba':roomNames[q.kind]})),
     furniture,walls:p.walls.map(q=>({x:q.x-(q.w||.14)/2,z:q.z-(q.d||.14)/2,w:q.w||.14,d:q.d||.14,glass:!!q.glass}))}
 }

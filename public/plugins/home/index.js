@@ -12,7 +12,8 @@ import {rooms} from './ceiling.js'
 import {panel} from './panel.js'
 import {wardrobe} from './wardrobe.js'
 import {toward,linearRate} from '../../frame-rules.js'
-import {priceOf,eur} from './price-rules.js'
+import {priceOf,eur,countPaid,mostPieces} from './price-rules.js'
+import {homeStyles,furnished as inStyle,zonesOf,inZone,roomNames} from './styles.js'
 import {korter,validHome} from '../../homelock-rules.js'
 
 // Your own flat behind the KORTER door in the office. main.js sells the key
@@ -92,7 +93,7 @@ function drawPlan(plan,H,wall){
       w.solids.push(solid(x0+.65,z.z,1.3,z.d,1),solid(x0+1.8,z0+.4,.6,.6,1))
     }
   }
-  if(plan.worn){
+  if(plan.worn&&!restyled(layout.wall)){
     // Worn wallpaper: faded patches and a torn strip on each wall; a bare bulb on its wire.
     const patch=(x,z,a,wd,ht,y,c)=>{const g=group(shell,x,y,z,a);box(g,c,0,0,0,wd,ht,.012)}
     patch(-W/2+.6,-D/2+.01,0,.8,1.1,1.6,0xb9a56f);patch(W/2-.45,-D/2+.01,0,.5,.7,.9,0xe3d6aa)
@@ -103,6 +104,8 @@ function drawPlan(plan,H,wall){
     box(shell,0xd8d2c4,W>=8?W/4:0,.45,-D/2+.1,.9,.5,.08)
   }
 }
+// B2076: a home done up in a style has no old wallpaper left.
+const restyled=wall=>Object.values(homeStyles).some(s=>s.wall===wall)
 // B2147: the ceiling over the rooms, never over a terrace, a cornice round it and a lamp in every room (ceiling.js). The view from
 // above (design) has none.
 function lid({back,front,lamps},H,worn){
@@ -184,11 +187,12 @@ function changed(){
 }
 function save(){
   clearTimeout(timer);timer=null
-  if(visitor)return
+  if(visitor||trial)return
   if(dirty&&status==='ready'&&opts){opts.save(layout);dirty=false}
   else if(dirty&&status==='ready')send({save:wire(layout)})
 }
 function act(fn,bought=null){
+  if(trial)leave()
   undo.push({was:JSON.stringify(layout),bought});if(undo.length>60)undo.shift()
   fn();changed()
 }
@@ -209,12 +213,20 @@ function owned(v){
 function heard(m){
   if(!w||visitor)return
   if(m.refused&&m.home===homeId()){
+    if(trial)leave()
     // Not kept: what the server has, stands.
     const v=m.refused===true?owned(layout):readLayout(m.refused,rm)
     if(v&&v!==layout){drop(false);dirty=false;layout=v;selected=null;build();ui.draw();if(m.refused===true)changed()}
-  }else if(m.home===homeId()&&!dirty&&!hand){const v=owned(layout);if(v!==layout){layout=v;selected=null;changed()}}
-  const got=w.pieces.free().find(q=>refunds.includes(q.id))
-  if(got){
+  }else if(m.home===homeId()&&!dirty&&!hand&&!trial){const v=owned(layout);if(v!==layout){layout=v;selected=null;changed()}}
+  const back=w.pieces.free().filter(q=>refunds.includes(q.id)),got=back[0]
+  if(refunds.length>1){
+    // B2076: a whole style undone: once all of it is in the store room, what is still worth its price goes back in one go.
+    if(back.length===refunds.length){
+      const full=back.filter(q=>w.pieces.worth(q)>=q.paid),sum=full.reduce((s,q)=>s+q.paid,0);refunds=[]
+      if(full.length<back.length)w.toast((back.length-full.length)+' eset läks lattu · ostust on üle 10 minuti')
+      if(full.length)w.pieces.sellAll(full.map(q=>q.id),sum).then(r=>w?.toast(r.error||full.length+' eset läks tagasi · +'+eur(r.got)))
+    }
+  }else if(got){
     refunds=refunds.filter(id=>id!==got.id)
     if(w.pieces.worth(got)<got.paid)w.toast(nameOf(got.item)+' läks lattu · ostust on üle 10 minuti')
     else w.pieces.sell(got.id,got.paid).then(r=>w?.toast(r.error||nameOf(got.item)+' läks tagasi · +'+eur(r.got)))
@@ -234,9 +246,68 @@ async function purchase(){
   h.buy=false;h.bought=r.id;offered=to;put()
 }
 const others=()=>hand?hand.others:layout.items
+// ---- B2076: a room or the whole home in a style (styles.js). trial: how it would look, seen from inside; nothing is bought or kept
+// till the player says so. {style, zone (an index of zonesOf, null: all), before, items: {t: n} to buy, cost, more (how many), gone, stored}.
+let trial=null
+const quotes=new Map()
+// What it would take: the furniture that is the player's already, here or in the store room, is used first.
+function quote(style,zone){
+  const before=trial?trial.before:layout,key=[style,zone,JSON.stringify(before),w.pieces?.free().length,w.pieces?.known].join(' ')
+  if(quotes.has(key))return quotes.get(key)
+  const next=inStyle(rm,style,{only:zone,base:before}),had=countPaid(before),want=countPaid(next),items={};let cost=0,more=0,stored=0,gone=0
+  for(const [t,n] of Object.entries(want)){const k=n-Math.max(0,(had[t]||0)+(w.pieces?.spare(t,before)??0));if(k>0){items[t]=k;cost+=k*priceOf(t);more+=k}}
+  for(const [t,n] of Object.entries(had))stored+=Math.max(0,n-(want[t]||0))
+  const left=before.items.filter(o=>zone===null||!next.items.includes(o));gone=left.length
+  const q={style,zone,before,layout:next,items,cost,more,gone,stored,count:next.items.length}
+  if(quotes.size>40)quotes.clear()
+  quotes.set(key,q);return q
+}
+const where=zone=>zone===null?'kogu kodu':(roomNames[zonesOf(rm)[zone].kind]||'tuba').toLowerCase()
+function tryOn(style,zone){
+  drop();if(!trial)save()
+  if(design){setDesign(false);setInside(true)}
+  trial=quote(style,zone);layout=trial.layout;selected=null;at=-1;build();unstick();ui.trial(trial.cost)
+  // One room of several: the player stands in it, looking across its middle.
+  if(zone!==null){const z=zonesOf(rm)[zone];if(!inZone({x:w.p.x,z:w.p.z},z)){const s=standIn(z);if(s)w.warp(s.x,s.z,s.a)}}
+}
+function leave(){
+  if(!trial)return
+  layout=trial.before;trial=null;build();unstick();ui.trial(null)
+}
+// Buys what is missing in one go and leaves the home so; one undo brings back the old furniture and the money.
+async function keep(){
+  const t=trial;if(!t||t.wait)return
+  if(w.pieces&&!w.pieces.known&&t.cost)return w.toast('Sinu esemed alles laevad · proovi kohe uuesti')
+  if(t.cost){
+    const short=w.pieces.short(0,t.cost)
+    if(short)return w.toast('Raha ei jätku · puudu '+eur(short))
+    if(w.pieces.total+t.more>mostPieces)return w.toast('Ostetud esemeid saab olla '+mostPieces+' · sul on '+w.pieces.total+', siia tuleks '+t.more+' juurde')
+    t.wait=true;const r=await w.pieces.buyAll(t.items,t.cost);t.wait=false
+    if(!w)return
+    if(r.error)return w.toast(r.error)
+    if(trial!==t)return w.toast('Ostetud esemed ootavad laos')
+    t.ids=r.ids
+  }
+  layout=t.before;trial=null;ui.trial(null);ui.shut()
+  act(()=>{layout={...t.layout,items:[...t.layout.items]}},t.ids);unstick();sound.thud(.7)
+  w.toast(homeStyles[t.style].name+' · '+where(t.zone)+' on valmis'+(t.stored?' · '+t.stored+' vana eset on laos':''))
+}
+// A place in a room with free floor around it, rather by the walls, facing the middle; a is the heading of w.p.
+function standIn(z){
+  let best=null
+  for(let i=1;i<12;i++)for(let j=1;j<12;j++){
+    const x=z.x+(i/12-.5)*z.w,q=z.z+(j/12-.5)*z.d,far=Math.hypot(x-z.x,q-z.z)
+    const free=Math.min(1.1,...w.solids.filter(b=>b.h<9).map(b=>Math.hypot(Math.max(0,Math.abs((x-b.x)*b.c-(q-b.z)*b.s)-b.w/2),Math.max(0,Math.abs((q-b.z)*b.c+(x-b.x)*b.s)-b.d/2))))
+    if(free<.4||best&&free+far*.15<=best.score)continue
+    best={x,z:q,score:free+far*.15,a:Math.atan2(x-z.x,q-z.z)}
+  }
+  return best
+}
+// Nobody is left standing in a wardrobe.
+function unstick(){if(!design&&w.solids.some(b=>b.h<4&&Math.abs((w.p.x-b.x)*b.c-(w.p.z-b.z)*b.s)<b.w/2+.2&&Math.abs((w.p.z-b.z)*b.c+(w.p.x-b.x)*b.s)<b.d/2+.2))w.warp(rm.spawn.x,rm.spawn.z)}
 // Takes into the hand: from the catalogue ({t}), from the room (from: its place in the list) or from what is set aside.
 function take(o){
-  drop();if(!design&&!inside)return
+  leave();drop();if(!design&&!inside)return
   const c=catalog[o.t],from=o.from??null,on=from==null?[]:onIt(layout.items[from],layout.items)
   if(design&&c.at==='wall')swap() // on a wall from inside only
   const buy=from==null&&o.aside==null&&!!priceOf(o.t)&&spare(o.t)<1
@@ -323,13 +394,14 @@ function remove(){
   w.toast(nameOf(o.t)+(priceOf(o.t)?' läks lattu':' on ära')+(on.length?' · mis selle peal oli, pandi kõrvale':''))
 }
 function undoLast(){
+  if(trial)return leave()
   if(drop())return
   if(!undo.length)return w.toast('Midagi ei ole tagasi võtta')
-  const u=undo.pop();if(u.bought)refunds.push(u.bought)
+  const u=undo.pop();if(u.bought)refunds.push(...[u.bought].flat())
   layout=owned(JSON.parse(u.was));selected=null;changed();ui.draw()
 }
 const unlock=()=>{relock=!!document.pointerLockElement;if(relock)document.exitPointerLock()}
-function openList(tab='asjad'){unlock();ui.list(tab)}
+function openList(tab='asjad',other=false){unlock();ui.list(tab,other)}
 // The window has shut: the mouse goes back to looking round, as before it.
 function listShut(){
   if(relock&&inside&&!document.body.classList.contains('touch'))try{document.querySelector('canvas')?.requestPointerLock()?.catch?.(()=>{})}catch{}
@@ -343,6 +415,7 @@ function listen(on){
 // On foot in the room.
 function setInside(on){
   if(on===inside||on&&(robe.on||visitor||!ready()))return
+  if(!on)leave()
   inside=on;drop();at=-1;fineKey=false
   if(on){listen(true);if(!layout.items.length)setTimeout(()=>{if(inside)openList()})} // after the key itself, which else is typed into the search
   else{listen(false);save()}
@@ -369,6 +442,12 @@ function designKey(e){
   const k=e.code
   if(!design&&!inside||document.querySelector('dialog[open]')||e.target.matches?.('input,textarea'))return
   if(k==='ShiftLeft'||k==='ShiftRight'){fineKey=true;return}
+  if(trial){
+    if(!['KeyF','Escape','KeyB','KeyZ','KeyR','KeyT','Delete','Backspace'].includes(k))return
+    e.stopPropagation();e.preventDefault()
+    if(!e.repeat)k==='KeyF'?openList('stiilid',true):['Escape','KeyB','KeyZ'].includes(k)&&leave()
+    return
+  }
   if(design?['KeyX','KeyH','KeyM','KeyV','KeyC'].includes(k):!['KeyR','Delete','Backspace','KeyZ','KeyF','KeyT','KeyB','Escape'].includes(k))return
   e.stopPropagation()
   if(e.repeat)return
@@ -387,6 +466,7 @@ function back(){if(!drop()){if(selected!=null)selected=null;else done()}}
 const looking=()=>inside&&document.pointerLockElement&&!document.querySelector('dialog[open]')
 function click(e){
   if(!looking())return
+  if(trial)return
   if(e.button===2)drop()
   else if(e.button===0)hand?put():at>=0&&lift_()
   else return
@@ -446,11 +526,12 @@ function up(){
 }
 function colour(name,value,final){
   if(!/^#[0-9a-f]{6}$/i.test(value))return
+  leave()
   if(final){
     const before=colour.before||JSON.stringify(layout)
     colour.before=null
     layout[name]=value
-    if(before!==JSON.stringify(layout)){undo.push(before);changed()}
+    if(before!==JSON.stringify(layout)){undo.push({was:before,bought:null});changed()}
   }else{
     colour.before||=JSON.stringify(layout)
     layout[name]=value;build()
@@ -467,15 +548,15 @@ export function enter(world,o=null){
   pending=null
   visitor=!!o?.guest;lockId=visitor?null:o?(validHome(o.id)?o.id:null):korter
   opts=o;rm=o?.room||room
-  w=world;layout=o?o.load():fresh();status=o?'ready':'loading';flat=null;design=inside=false;hand=offered=drag=later=null;at=-1;fineOn=fineKey=told=false;selected=null;undo=[];refunds=[];dirty=false;buying=false
+  w=world;layout=o?o.load():fresh();trial=null;quotes.clear();status=o?'ready':'loading';flat=null;design=inside=false;hand=offered=drag=later=null;at=-1;fineOn=fineKey=told=false;selected=null;undo=[];refunds=[];dirty=false;buying=false
   if(!visitor){w.pieces?.hears.add(heard);w.pieces?.enter(homeId())}
   yaw=turned=0;distance=Math.max(8,Math.min(22,1.3*Math.max(rm.width,rm.depth)));seen=w.net.apartment;netId=w.net.id;cam=null;shell=null
   w.warp(rm.spawn.x,rm.spawn.z)
   build();way(w,doorX,rm.depth/2,Math.PI,{half:.5,draw:false}) // the door build() draws, with its lock's lamp
   plate=new T.Mesh(new T.BoxGeometry(),new T.MeshBasicMaterial({transparent:true,opacity:.3,depthWrite:false,fog:false}))
   plate.userData.own=true;plate.visible=false;w.root.add(plate)
-  ui=panel({pieces:w.pieces,layout:()=>layout,room:()=>rm,open:()=>setInside(true),list:()=>openList(),take:t=>take({t}),sell:(q,least)=>w.pieces.sell(q.id,least).then(r=>{w?.toast(r.error||nameOf(q.item)+' müüdud · +'+eur(r.got))}),again:i=>take({...layout.aside[i],aside:i}),clear:()=>act(()=>{delete layout.aside}),
-    rotate:()=>rotateIt(),remove,undo:undoLast,turn:()=>turnView(1),swap,done,shut:listShut,fine:()=>{fineOn=!fineOn;ui.fine(fineOn)},floor:f=>{if(layout.floor!==f)act(()=>{layout.floor=f})},colour})
+  ui=panel({quote,tryOn,leave,keep,trial:()=>trial,zones:()=>zonesOf(rm),short:n=>w.pieces?.short(0,n)??0,pieces:w.pieces,layout:()=>layout,room:()=>rm,open:()=>setInside(true),list:()=>openList(),others:()=>openList('stiilid',true),take:t=>take({t}),sell:(q,least)=>w.pieces.sell(q.id,least).then(r=>{w?.toast(r.error||nameOf(q.item)+' müüdud · +'+eur(r.got))}),again:i=>take({...layout.aside[i],aside:i}),clear:()=>act(()=>{delete layout.aside}),
+    rotate:()=>rotateIt(),remove,undo:undoLast,turn:()=>turnView(1),swap,done,shut:listShut,fine:()=>{fineOn=!fineOn;ui.fine(fineOn)},floor:f=>{leave();if(layout.floor!==f)act(()=>{layout.floor=f})},colour})
   ui.pad.addEventListener('pointerdown',down)
   ui.pad.addEventListener('pointermove',moved)
   ui.pad.addEventListener('pointerup',up)
@@ -494,7 +575,7 @@ function show(item,hue){
   plate.scale.set(c.w+.03,h+.03,c.d+.03);plate.position.set(item.x,lift(item)+h/2,item.z);plate.rotation.y=angle(item);plate.material.color.set(hue)
 }
 // What dev/furnish-check.mjs reads.
-export const furnishing=()=>({layout,inside,design,hand:hand&&{t:hand.t,buy:hand.buy,wait:!!hand.wait,r:hand.r,a:hand.a,from:hand.from},offered,why,at,solids:w?.solids.length,undo:undo?.length})
+export const furnishing=()=>({layout,trial:trial&&{style:trial.style,zone:trial.zone,cost:trial.cost,more:trial.more,gone:trial.gone,stored:trial.stored},inside,design,hand:hand&&{t:hand.t,buy:hand.buy,wait:!!hand.wait,r:hand.r,a:hand.a,from:hand.from},offered,why,at,solids:w?.solids.length,undo:undo?.length})
 export const preset=v=>{layout=readLayout(v,rm);build()},rebuild=()=>build()
 // B912: place one item from code (tests and the agency's furnished homes), with the same checks as a click.
 export function place(t,x,z,r=0){
@@ -516,8 +597,7 @@ function renew(){
   const v=readLayout(later.v,rm);later=null
   if(!v||dirty||JSON.stringify(v)===JSON.stringify(layout))return // what was just changed here goes to the server itself
   layout=v;selected=null;build();ui.draw()
-  // Nobody is left standing in a wardrobe.
-  if(!design&&w.solids.some(b=>b.h<4&&Math.abs((w.p.x-b.x)*b.c-(w.p.z-b.z)*b.s)<b.w/2+.2&&Math.abs((w.p.z-b.z)*b.c+(w.p.x-b.x)*b.s)<b.d/2+.2))w.warp(rm.spawn.x,rm.spawn.z)
+  unstick()
 }
 // The design view looks down at the floor plan from one of four corners.
 export function view(camera){
@@ -556,7 +636,7 @@ export function tick(dt){
   // a reconnect; a visit ends with the connection it was granted on.
   if(lockId&&status==='ready'&&w.net.online&&w.net.id!==doorNet){doorNet=w.net.id;door()?.entered(lockId)}
   if(visitor&&w.net.id!==guestNet){guestNet=w.net.id;w.toast('Ühendus katkes · külaskäik lõppes');w.leave?.()}
-  if(later&&!hand&&!drag)renew()
+  if(later&&!hand&&!drag&&!trial)renew()
   ui.show(status==='ready'&&!design&&!inside&&!visitor,pad.on)
   if(!told&&status==='ready'&&!visitor){told=true;const n=layout.aside?.length;if(n)w.toast((n===1?'Üks ese ei mahtunud':n+' eset ei mahtunud')+' oma kohale · Sisusta → Laos')}
   turned+=(yaw-turned)*toward(linearRate(8),dt) // B1052
@@ -565,6 +645,14 @@ export function tick(dt){
     show(hand?offered:layout.items[selected],hand?why?0xff334a:0x23ed91:0xffca28)
     const line=hand?'Käes: '+nameOf(hand.t)+cost()+(hand.buy?' · klõpsa kohale, ostad ja paned paika · R pööra · Shift 10 cm · Esc pane tagasi':' · klõpsa kohale · R pööra · Shift 10 cm · Esc pane tagasi'):'Ülalt · klõpsa eset ja lohista · F kataloog · R pööra · Del ära · Z võta tagasi · Q/E keera · T toa seest · B valmis'
     return pad.on?forLayer(line,'design',pad.xbox):hand?'Käes: '+nameOf(hand.t)+cost()+(hand.buy?' · klõpsa kohale, ostad ja paned paika':' · klõpsa kohale'):document.body.classList.contains('touch')?'Ülalt · lohista eset sõrmega':'Ülalt · klõpsa eset ja lohista' // the buttons name the keys
+  }
+  if(inside&&trial){
+    plate.visible=false
+    const price=trial.cost?eur(trial.cost):'tasuta',name=homeStyles[trial.style].name+' · '+where(trial.zone)
+    if(!ui.open)w.prompt('E','Vali see · '+price,()=>openList('stiilid'))
+    if(document.body.classList.contains('touch'))return 'Eelvaade: '+name+' · vaata ringi'
+    const line='Eelvaade: '+name+' · E vali see · F teised stiilid · Esc loobu'
+    return pad.on?forLayer(line,'furnish',pad.xbox):line
   }
   if(inside){
     const poor=hand?.buy&&w.pieces.short(hand.t)>0
@@ -620,6 +708,7 @@ export function tick(dt){
 }
 export const canDress=()=>!!w&&!design&&!inside&&!robe.on
 export function exit(){
+  if(trial){layout=trial.before;trial=null}
   if(design||inside){listen(false);design=inside=false}
   hand=offered=later=null
   robe.close(false)

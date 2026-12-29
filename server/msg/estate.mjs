@@ -1,12 +1,13 @@
 // B1559: Maakler Mõnus's homes (server/estate.mjs). {estate:{view:true, legacy?, layouts?}} answers the sender with
 // the identity's homes and their furniture (legacy: the deeds this browser kept before, taken once);
 // {estate:{buy:'<id>'}} buys at the agency's desk (the room 'maakler'), the price taken from the purse here;
+// with style and total (B2076) furnished in that style, or 'tuhi': empty;
 // {estate:{save:{id, layout}}} keeps a home's furniture, from inside the home. Answers and errors go to the
 // sender; what was saved also to everybody who is in that home (B2068, homelock.mjs); a purchase also reaches the identity's other tabs, and every tab's purse.
 import {tell} from './money.mjs'
 import {boughtHome} from './showing.mjs'
 import {homeChanged} from './homelock.mjs'
-import {savedPieces} from './pieces.mjs'
+import {savedPieces,tellPieces} from './pieces.mjs'
 import {posted} from '../../public/plugins/home/layout.js'
 
 const room='maakler'
@@ -24,9 +25,10 @@ export const estate={
     if(typeof o.buy==='string'){
       if(o.buy.length>40)return
       if(p.room!==room)return w.send(s,{estate:{...view(),id:o.buy,error:'Osta Maakler Mõnuse kontoris või vaatamisel'}})
-      const r=homes.buy(p.uid,o.buy,now,o.card===true)
+      const r=homes.buy(p.uid,o.buy,now,o.card===true,typeof o.style==='string'?{style:o.style,total:o.total}:null)
       if(r.error)return w.send(s,{estate:{...view(),id:o.buy,error:r.error}})
       tell(w,p.uid,r.money)
+      if(r.pieces)tellPieces(w,p,s,{},now)
       const v={estate:{...view(),bought:r.id}}
       for(const [t,q] of w.peers)if(q.uid===p.uid)w.send(t,v)
       boughtHome(w,p,r.id) // B2071: bought while it was shown

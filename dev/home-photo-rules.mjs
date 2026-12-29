@@ -11,14 +11,16 @@ export function framed(v,px,py,pz){
   return {x:(x*rx+z*rz)/(d*tall*ASPECT),y:(y*r-(x*fx+z*fz)*fy/r)/(d*tall),d}
 }
 // What one looks for in a room, and what only fills it.
+// B2076: the furniture of the styles counts as the plain piece it is made of.
+const worthOf=t=>worth[t]||worth[catalog[t].piece]||({canopybed:2.2,rocker:1.4,taxibed:2.2,bunk:2.2,singlebed:2,fireplace:1.6,goldtub:1.6,bathtub:1.4,piano:1.4,hottub:2,fountain:1.8,grill:1.6,swingbench:1.8,firepit:1.6,lounger:1.5,parasoltable:1.6})[t]||1
 const worth={bed:2.2,sofa:1.9,armchair:1.9,dining:1.6,table:1.1,rug:.8,wardrobe:.4,fridge:.7,shelf:.7,low:.5,desk:.8,plant:1.2,lamp:1.2}
 const inBox=(x,z,b,by)=>Math.abs(x-b.x)<b.w/2+by&&Math.abs(z-b.z)<b.d/2+by
 const crosses=(x0,z0,x1,z1,b,by)=>{for(let k=.02;k<.97;k+=.03)if(inBox(x0+(x1-x0)*k,z0+(z1-z0)*k,b,by))return true;return false}
 
 // In a room: at eye height by its walls, a corner first, where the most furniture is in the picture, each piece as large as it
 // gets, nothing right before the lens, and a strip of the ceiling with its lamps at the top of the picture (B2147).
-export function roomCams(l){
-  const p=plan(l),items=starter(l).items.map(o=>({t:o.t,x:o.x,z:o.z,...bounds(o),h:catalog[o.t].h||.02}))
+export function roomCams(l,layout=starter(l)){
+  const p=plan(l),items=layout.items.filter(o=>['floor','top'].includes(catalog[o.t].at)).map(o=>({t:o.t,x:o.x,z:o.z,...bounds(o),h:catalog[o.t].h||.02}))
   const hut=p.zones.find(z=>z.kind==='saun'),solid=[...p.walls.filter(w=>!w.glass),...items.filter(o=>o.h>1.3)]
   const cams=(zone,room)=>{
     const {x,z,w,d,kind}=zone,out=[],here=items.filter(o=>inBox(o.x,o.z,zone,0)&&!(kind!=='saun'&&hut&&inBox(o.x,o.z,hut,0))),near=.32
@@ -48,7 +50,7 @@ export function roomCams(l){
           if(!(whole>0)||part<=0)continue
           if(close<.7){score-=part*3;continue}
           if(solid.some(b=>!(b.x===o.x&&b.z===o.z)&&crosses(cx,cz,o.x,o.z,b,.05)))continue
-          score+=(part/whole)**2*(.5+Math.min(.45,part/4)*4)*(worth[o.t]||1)
+          score+=(part/whole)**2*(.5+Math.min(.45,part/4)*4)*worthOf(o.t)
           if(o.h>1.3&&part>.9)score-=(part-.9)*3
         }
         for(const b of p.walls)if(!b.glass&&kind!=='saun')for(const s of [-.45,-.2,0,.2,.45])if(crosses(cx,cz,cx+Math.sin(a+s)*1.7,cz+Math.cos(a+s)*1.7,b,.05))score-=.5
@@ -59,7 +61,8 @@ export function roomCams(l){
   }
   const at={},whole={x:0,z:0,w:l.w,d:l.d}
   for(const q of p.zones)if(q.kind!=='köögiNurk'){
-    const c=cams(q,whole);at[q.kind]=c[0].cam
+    const c=cams(q,whole);if(!c.length)continue
+    at[q.kind]=c[0].cam
     // The second picture of a home with one room: the other way.
     if(q.kind==='tuba'||p.zones.length<3&&q.kind==='elutuba')at.nurk=(c.find(o=>Math.cos(o.a-c[0].a)<-.2)||c.find(o=>Math.cos(o.a-c[0].a)<.4)||c[1]).cam
   }

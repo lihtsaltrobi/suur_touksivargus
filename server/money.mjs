@@ -102,7 +102,7 @@ export function moneyStore(path=':memory:',env=process.env,free=false){
   }
   let within=false // B2011: several payments that belong together are one write to the disk (batch)
   const tx=fn=>{
-    if(within)return fn()
+    if(within||db.isTransaction)return fn() // B2076: or one of a store that shares this connection (pieces, estate)
     db.exec('BEGIN IMMEDIATE');within=true
     try{const r=fn();db.exec('COMMIT');return r}catch(e){db.exec('ROLLBACK');throw e}finally{within=false}
   }
@@ -234,6 +234,7 @@ export function moneyStore(path=':memory:',env=process.env,free=false){
     // A change the server itself decides (B1483 gifts: the price, the envelope's euros): no tab seq,
     // no earning cap. A debit the cash cannot cover is refused (null). Returns the new state.
     // B2027: place 'bank' moves the account's balance instead, with a line in its statement (kind); refused without an account.
+    db,path, // B2076: a purchase of a furnished home is one transaction over the purse, the home and its furniture
     adjust(who,d,now,place='cash',kind='bourse'){
       if(!Number.isSafeInteger(d))return null
       return tx(()=>{

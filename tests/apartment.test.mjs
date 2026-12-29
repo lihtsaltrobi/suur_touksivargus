@@ -112,7 +112,7 @@ test('server keeps a flat across a restart and only for the same key',{timeout:2
   await s.stop()
 })
 test('B859: at least five new tables with distinct names and footprints save and reload',()=>{
-  const tables=Object.entries(catalog).filter(([t,c])=>c.kind==='laud'&&c.at==='floor'&&!homePieces[t])
+  const tables=Object.entries(catalog).filter(([t,c])=>c.kind==='laud'&&c.at==='floor'&&!homePieces[t]&&!c.colours)
   assert.ok(tables.length>=6&&catalog.table.kind==='laud','the old table stays')
   assert.equal(new Set(tables.map(([,c])=>c.name)).size,tables.length)
   assert.ok(new Set(tables.map(([,c])=>c.w+'x'+c.d+'x'+c.h)).size>=5,'different shapes')

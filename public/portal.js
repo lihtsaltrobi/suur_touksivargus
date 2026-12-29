@@ -6,13 +6,14 @@ import {el,button,iconButton,press,icon,label,select,facts as factList,chip,empt
 import {listings,byId,cities,agency} from './plugins/maakler/rules.js'
 import * as R from './portal-rules.js'
 import {waits} from './showing-rules.js'
+import {styleShots,stylePhoto} from './plugins/home/styles.js'
 
 const eur=n=>'€'+n.toLocaleString('et-EE'),KEY='uksematt'
 const store={get(){try{return localStorage.getItem(KEY)}catch{return null}},set(v){try{localStorage.setItem(KEY,JSON.stringify(v))}catch{}}}
 const SVG='http://www.w3.org/2000/svg'
 const shape=(tag,o)=>{const e=document.createElementNS(SVG,tag);for(const k in o)e.setAttribute(k,o[k]);return e}
-function planDrawing(l,names){
-  const q=R.drawing(l),x=-q.w/2,z=-q.d/2,s=shape('svg',{viewBox:[x-.35,z-.35,q.w+.7,q.d+.7].join(' '),class:'um-plan',role:'img','aria-label':'Plaan: '+q.rooms.map(r=>r.name).join(', ')})
+function planDrawing(l,names,items){
+  const q=R.drawing(l,items),x=-q.w/2,z=-q.d/2,s=shape('svg',{viewBox:[x-.35,z-.35,q.w+.7,q.d+.7].join(' '),class:'um-plan',role:'img','aria-label':'Plaan: '+q.rooms.map(r=>r.name).join(', ')})
   s.append(shape('rect',{x,y:z,width:q.w,height:q.d,fill:'#efe3cc'}))
   for(const r of q.rooms)s.append(shape('rect',{x:r.x,y:r.z,width:r.w,height:r.d,fill:r.fill}))
   for(const f of q.furniture)s.append(shape('rect',{x:f.x+.04,y:f.z+.04,width:f.w-.08,height:f.d-.08,rx:.08,fill:f.flat?'#b5341f33':'#fffdf8',stroke:'#17223388','stroke-width':.04}))
@@ -66,14 +67,14 @@ function thumb(l){
 // api (estate.js): owned() ids, mine() homes, buying(), wallet() text, enough(price), canBuy(id), booking(), when(), agree(id, wait), callOff() (B2071), priceOf(id), dealOf(id): the price agreed with the broker (B2072), buy(id), show(l), office().
 export function portal(api){
   const kept=R.readKept(store.get(),id=>Object.hasOwn(byId,id)),find={city:'',price:0,size:0,rooms:0,garage:false,sort:'odav'}
-  let tab='kodud',open=null,shot=0,sure=false,times=false,dialog,app,back0=0
+  let tab='kodud',open=null,shot=0,sure=false,times=false,like='',dialog,app,back0=0
   const box=()=>dialog?.open?dialog.firstChild:app
   const keep=()=>store.set(kept),garages=listings.some(l=>l.garage)
   function heart(l){
     const on=kept.fav.includes(l.id),b=keyed(iconButton('heart',on?'Võta lemmikutest ära':'Lisa lemmikutesse',()=>{kept.fav=R.flip(kept.fav,l.id);keep();draw()}),'fav-'+l.id)
     b.classList.add('um-heart');b.setAttribute('aria-pressed',on);return b
   }
-  function look(id){back0=box()?.scrollTop||0;open=id;shot=0;sure=times=false;draw();const b=box();if(b)b.scrollTop=0}
+  function look(id){back0=box()?.scrollTop||0;open=id;shot=0;sure=times=false;like='';draw();const b=box();if(b)b.scrollTop=0}
   function card(l){
     const go=keyed(press('um-go',()=>look(l.id),el('span','um-pic',planDrawing(l),thumb(l)),el('span','um-say',el('b','um-price',eur(l.price)),el('b','',l.title),el('span','',l.city+' · '+l.area),el('small','',R.line(l)))),'home-'+l.id)
     const c=el('div','um-card',go,heart(l),api.owned().includes(l.id)&&chip('Sinu kodu'));c.dataset.home=l.id;return c
@@ -129,13 +130,24 @@ export function portal(api){
     if(!times)return [keyed(button('Lepi vaatamine',()=>{times=true;draw()},cls),'visit')]
     return [el('p','um-note','Millal maakler ukse juures ootab?'+(b?' Senine vaatamine jääb ära.':'')),el('div','um-times',...waits.map(q=>keyed(button(q.text,()=>{times=false;api.agree(l.id,q.id);draw()}),'visit-'+q.id)))]
   }
+  // B2076: empty, with the plain furniture, or in a style: pictures of the style in a home of this class, and the plan of this one.
+  const sum=l=>api.priceOf(l.id)+R.lookOf(l,like).price
+  function lookPart(l){
+    if(api.owned().includes(l.id))return null
+    const q=R.lookOf(l,like),row=el('div','um-looks',...R.looks.map(([id,text])=>{
+      const extra=R.lookOf(l,id).price,b=keyed(press('um-look',()=>{like=id;sure=false;draw()},el('b','',text),el('small','',extra?'+ '+eur(extra):'hinna sees')),'look-'+(id||'lihtne'));b.setAttribute('aria-pressed',like===id);return b
+    }))
+    const shots=q.style?el('div','um-shots',...styleShots[l.cls].filter(k=>k==='tuba'||k==='nurk'||R.drawing(l).rooms.some(r=>r.kind===k)).map(k=>{
+      const i=el('img');i.src=stylePhoto(like,l.cls,k);i.alt=R.roomNames[k]+' · '+q.name;i.loading='lazy';i.decoding='async';i.onerror=()=>i.remove();return i})):null
+    return el('div','um-draw um-styled',el('b','','Vali sisustus'),row,el('p','um-note',q.words),shots,q.style&&el('p','um-note','Pildid on samasugusest kodust, täpne paigutus on plaanil.'))
+  }
   function deal(l){
     if(api.owned().includes(l.id))return [chip('Sinu kodu','good'),button('Juhata koju',()=>api.show(l),'go','route')]
     if(!api.canBuy(l.id))return [...visitPart(l,'go'),el('p','um-note','Osta saab vaatamisel või Maakler Mõnuse kontoris, '+agency.street+'.'),keyed(button('Juhata kontorisse',api.office,'','route'),'office')]
     if(api.buying()===l.id)return [el('p','um-note','Vormistan ostu…')]
-    if(!sure)return [keyed(button('Osta · '+eur(api.priceOf(l.id)),()=>{sure=true;draw()},'go'),'buy'),el('p','um-note',api.wallet()),...visitPart(l,'')]
-    const yes=keyed(button('Kinnita ost '+eur(api.priceOf(l.id)),()=>{sure=false;api.buy(l.id);draw()},'go'),'buy');yes.disabled=!api.enough(api.priceOf(l.id))
-    return [yes,button('Loobu',()=>{sure=false;draw()}),el('p','um-note',api.wallet()+(yes.disabled?' · sellest ei jätku':''))]
+    if(!sure)return [keyed(button('Osta · '+eur(sum(l)),()=>{sure=true;draw()},'go'),'buy'),el('p','um-note',api.wallet()),...visitPart(l,'')]
+    const yes=keyed(button('Kinnita ost '+eur(sum(l)),()=>{sure=false;api.buy(l.id,like,sum(l));draw()},'go'),'buy');yes.disabled=!api.enough(sum(l));const q=R.lookOf(l,like)
+    return [el('p','um-note',q.price?'Kodu '+eur(api.priceOf(l.id))+' + sisustus „'+q.name+'“ '+eur(q.price):q.name),yes,button('Loobu',()=>{sure=false;draw()}),el('p','um-note',api.wallet()+(yes.disabled?' · sellest ei jätku':''))]
   }
   function homePage(l){
     const t=R.traits(l,listings),list=(name,items,i)=>el('div','um-traits',el('b','',name),...items.map(s=>el('p','',icon(i),el('span','',s)))),on=kept.cmp.includes(l.id)
@@ -143,8 +155,8 @@ export function portal(api){
     if(!on&&kept.cmp.length>=R.compareMost){cmp.disabled=true;label(cmp,'Võrdlus on täis')}
     const page=el('article','um-home',gallery(l),
       el('div','um-deal',el('b','um-price',eur(api.priceOf(l.id))),api.dealOf(l.id)&&el('p','um-note','Kokkulepitud hind, kehtib tunni · kuulutuses '+eur(l.price)),el('b','um-title',l.title),el('p','',R.place(l)),el('p','um-line',R.line(l)),el('div','um-buy',...deal(l)),el('div','um-more',heart(l),cmp,keyed(button('Kaardil',()=>api.show(l),'','towns'),'map'))),
-      el('div','um-text',el('p','um-lead',l.note),list('Mis on hästi',t.good,'check'),list('Mida tasub teada',t.bad,'bulb')),
-      factList(...R.facts(l)),el('div','um-draw',el('b','','Plaan'),planDrawing(l,true)),el('div','um-draw',el('b','','Asukoht'),mapDrawing(l)))
+      lookPart(l),el('div','um-text',el('p','um-lead',l.note),list('Mis on hästi',t.good,'check'),list('Mida tasub teada',t.bad,'bulb')),
+      el('div','um-draw',el('b','','Plaan'+(like?' · '+R.lookOf(l,like).name:'')),planDrawing(l,true,R.lookOf(l,like).items)),factList(...R.facts(l)),el('div','um-draw',el('b','','Asukoht'),mapDrawing(l)))
     page.dataset.home=l.id;return [page]
   }
   const back=()=>{

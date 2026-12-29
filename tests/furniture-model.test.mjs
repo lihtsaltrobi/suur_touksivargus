@@ -52,11 +52,11 @@ test('the file is a valid glb with every piece, in the size and with the colour 
 })
 test('each piece for a home exists and stays within the place it takes in saved homes',()=>{
   for(const [t,c] of Object.entries(catalog)){
-    if(homePieces[t])continue // tests/home-pieces.test.mjs
+    if(homePieces[c.piece||t])continue // tests/home-pieces.test.mjs
     if(c.parts&&!c.piece)continue // B2068: made of plain boxes (items.js)
     const s=c.scale||1,[w,h,d]=pieces[c.piece||t].size.map((v,i)=>v*(Array.isArray(s)?s[i]:s))
     assert.ok(w<=c.w+.001&&d<=c.d+.05,t+' '+[w,d]+' in '+[c.w,c.d])
-    if(!c.flat&&!c.parts)assert.ok(Math.abs(h-c.h)<(t==='bed'||t==='desk'?.41:.27),t+' '+h+' high for '+c.h)
+    if(!c.flat&&!c.parts)assert.ok(Math.abs(h-c.h)<((c.piece||t)==='bed'||t==='desk'?.41:.27),t+' '+h+' high for '+c.h)
   }
 })
 test('the rooms use only pieces and colours there are, and their colliders are as before',async()=>{
