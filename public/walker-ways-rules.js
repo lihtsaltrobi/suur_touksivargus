@@ -6,7 +6,7 @@
 // lead there it ends and turns back. Only from the tile's own map data, so every player gets the same walkers.
 // Pure, for road-art.js, chats.js, dev/walker-ways.mjs and the tests.
 import {roadClass} from './jams-rules.js'
-import {Cells} from './cells.js'
+import {Cells,Pile} from './cells.js'
 import {onIsland,inMedian} from './road-joins.js'
 import {walkerPath} from './traffic.js'
 import {flareAt} from './street-edge-rules.js' // B1746
@@ -47,7 +47,9 @@ function lay(w,{grid,names,roads,main,at}){
     const x=w.line[k-1][0],z=w.line[k-1][1],u=w.line[k][0],v=w.line[k][1],len=Math.hypot(u-x,v-z)
     if(len<.1)continue
     const seg=roads.length
-    roads.push(w);main.push(big?1:0);at.push(x,z,(u-x)/len,(v-z)/len,len,r,s)
+    roads.push(w);main.push(big?1:0)
+    const o=at.room(7),{list}=at
+    list[o]=x;list[o+1]=z;list[o+2]=(u-x)/len;list[o+3]=(v-z)/len;list[o+4]=len;list[o+5]=r;list[o+6]=s
     s+=len
     if(twin){let l=names.get(w.name);if(!l)names.set(w.name,l=[]);l.push(seg)}
     // In pieces of 30 m at most, so a long slanting street does not fill the cells of its whole box.
@@ -62,9 +64,9 @@ function* make({ways=[],reach=[],beyond=[],forks,medians}){
   // B1982: the pieces of road by number: its way, whether it is a main road, and in one list of numbers where it begins (x, z), its
   // heading (dx, dz), its length, half its width and how far along its way it begins. An object each, and a list for every square,
   // were a megabyte in thousands of things, which every collection of the young had to carry over.
-  const C=RULE.cell,all={grid:new Cells(),names:new Map(),roads:[],main:[],at:[]},far=new Set(beyond||[]),none=[]
+  const C=RULE.cell,all={grid:new Cells(),names:new Map(),roads:[],main:[],at:new Pile()},far=new Set(beyond||[]),none=[]
   for(const list of [ways,reach||none,beyond||none])for(const w of list)if(carriage(w)){if(late())yield;lay(w,all)}
-  const {names,roads,main}=all,grid=all.grid.seal(),at=Float64Array.from(all.at)
+  const {names,roads,main}=all,grid=all.grid.seal(),at=all.at.done()
   // What one at x,z going (ux,uz) does on the asphalt of the roads on that level: 0 none there, 1 goes over a plain
   // street, 2 over a main road, 3 along one (or stands, without a heading).
   const asphalt=(x,z,bridge,ux=0,uz=0)=>{

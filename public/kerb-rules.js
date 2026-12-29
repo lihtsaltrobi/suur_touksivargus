@@ -9,7 +9,7 @@
 // Pure, for streets.js and the tests.
 import {roadClass} from './jams-rules.js'
 import {late,finish} from './build-steps.js'
-import {Cells} from './cells.js'
+import {Cells,Pile} from './cells.js'
 import {look} from './road-surface.js'
 import {prewar} from './housing-rules.js'
 import {flareAt,flared,filledAt,ISLAND} from './street-edge-rules.js'
@@ -104,46 +104,48 @@ export function* fielding({ways=[],edges=()=>31,width=w=>walkWidth(w),level=()=>
   // The squares hold numbers too: 4*n plus 0 for the piece n, 1 the bend n, 2 the crossing n, 3 the tip n.
   const C=12,FIRST=1,LAST=2,FLARE=4,WALK=1,FLAT=2,put=new Cells()
   const cover=(x0,z0,x1,z1,v)=>{for(let i=Math.floor(x0/C);i<=Math.floor(x1/C);i++)for(let j=Math.floor(z0/C);j<=Math.floor(z1/C);j++)put.put(i*65536+j,v)}
-  const records=new Map(),whose=[],kinds=[],made={of:[],at:[],is:[],marks:[],bends:[]};let parts=0
+  const records=new Map(),whose=[],kinds=[],ofs=new Pile(),ats=new Pile(),is=new Pile(),marked=new Pile(),bent=new Pile();let parts=0
   for(const w of ways)if(w?.width>3&&w.line?.length>1&&!w.passage&&!w.tunnel){if(late())yield;record(w)}
   if(late())yield
   function piece(r,k,ax,az,dx,dz,len,s,sign,count,prev,mark){
-    const n=made.marks.length
-    made.at.push(ax,az,dx,dz,len,s,sign,len/count);made.is.push(r,k,count,prev,-1,parts);made.marks.push(mark);parts+=count
-    return n
+    const i=ats.room(8),j=is.room(6),a=ats.list,b=is.list
+    a[i]=ax;a[i+1]=az;a[i+2]=dx;a[i+3]=dz;a[i+4]=len;a[i+5]=s;a[i+6]=sign;a[i+7]=len/count
+    b[j]=r;b[j+1]=k;b[j+2]=count;b[j+3]=prev;b[j+4]=-1;b[j+5]=parts
+    marked.push(mark);parts+=count
+    return marked.size-1
   }
   function record(w){
     const flat=!!w.bridge||level(w),walk=!flat&&w.width>=6&&look(w).paved,W=walk||flat?width(w):0
-    const r=whose.length,half=w.width/2,begin=made.marks.length
-    whose.push(w);kinds.push((walk?WALK:0)|(flat?FLAT:0));made.of.push(half,W,Math.max(W+KERB.bridge+.5,2,KERB.ease[1]));records.set(w,r)
+    const r=whose.length,half=w.width/2,begin=marked.size
+    whose.push(w);kinds.push((walk?WALK:0)|(flat?FLAT:0));ofs.push(half);ofs.push(W);ofs.push(Math.max(W+KERB.bridge+.5,2,KERB.ease[1]));records.set(w,r)
     let s=0
     for(let k=1;k<w.line.length;k++){
       const [ax,az]=w.line[k-1],[bx,bz]=w.line[k],len=Math.hypot(bx-ax,bz-az)
       if(len<.1){s+=len;continue}
-      const flare=!!w.flare&&flared(w,s,s+len),prev=made.marks.length>begin?made.marks.length-1:-1
+      const flare=!!w.flare&&flared(w,s,s+len),prev=marked.size>begin?marked.size-1:-1
       const n=piece(r,k,ax,az,(bx-ax)/len,(bz-az)/len,len,s,1,Math.ceil(len/10),prev,(k===1?FIRST:0)|(k===w.line.length-1?LAST:0)|(flare?FLARE:0))
-      if(prev>=0)made.is[6*prev+4]=n
+      if(prev>=0)is.list[6*prev+4]=n
       const far=half+Math.max(W,2)+KERB.bridge+.5+(flare?Math.max(...w.flare.map(f=>Math.max(f.r,f.l))):0)
       cover(Math.min(ax,bx)-far,Math.min(az,bz)-far,Math.max(ax,bx)+far,Math.max(az,bz)+far,4*n)
       s+=len
     }
     // A bend in its line: the outer corner's mitre belongs to its carriageway and pavement (streets.js bend()).
-    for(let b=begin+1;b<made.marks.length;b++)if(made.is[6*(b-1)+1]+1===made.is[6*b+1])joint(b-1,b)
+    for(let b=begin+1;b<marked.size;b++)if(is.list[6*(b-1)+1]+1===is.list[6*b+1])joint(b-1,b)
   }
   // A piece of line the other way round: from its end back to its start.
   function reverse(n){
-    const [ax,az,dx,dz,len,s]=made.at.slice(8*n,8*n+6),[r,k,count]=made.is.slice(6*n,6*n+3)
-    return piece(r,k,ax+dx*len,az+dz*len,-dx,-dz,len,s+len,-1,count,-1,made.marks[n])
+    const [ax,az,dx,dz,len,s]=ats.list.subarray(8*n,8*n+6),[r,k,count]=is.list.subarray(6*n,6*n+3)
+    return piece(r,k,ax+dx*len,az+dz*len,-dx,-dz,len,s+len,-1,count,-1,marked.list[n])
   }
   // And where a way carries on as the next, of any width (B1764; road-bends.js pairs them the same way).
-  const ends=new Map(),whole=made.marks.length
+  const ends=new Map(),whole=marked.size
   for(let first=0,last;first<whole;first=last+1){
-    const r=made.is[6*first];last=first
-    while(last+1<whole&&made.is[6*(last+1)]===r)last++
-    if(made.is[6*first+1]!==1)continue
+    const r=is.list[6*first];last=first
+    while(last+1<whole&&is.list[6*(last+1)]===r)last++
+    if(is.list[6*first+1]!==1)continue
     for(const [n,start] of [[first,true],[last,false]]){
-      if(!start&&made.is[6*last+1]!==whose[r].line.length-1)continue
-      const into=start?reverse(n):n,[ax,az,dx,dz,len]=made.at.slice(8*into,8*into+5),key=(ax+dx*len).toFixed(1)+','+(az+dz*len).toFixed(1)
+      if(!start&&is.list[6*last+1]!==whose[r].line.length-1)continue
+      const into=start?reverse(n):n,[ax,az,dx,dz,len]=ats.list.subarray(8*into,8*into+5),key=(ax+dx*len).toFixed(1)+','+(az+dz*len).toFixed(1)
       if(!ends.has(key))ends.set(key,[])
       ends.get(key).push(into)
     }
@@ -151,7 +153,7 @@ export function* fielding({ways=[],edges=()=>31,width=w=>walkWidth(w),level=()=>
   for(const open of ends.values())for(;;){
     let pair=null,straight=-.05
     for(let i=0;i<open.length;i++)for(let j=i+1;j<open.length;j++){
-      const a=8*open[i]+2,b=8*open[j]+2,dot=made.at[a]*made.at[b]+made.at[a+1]*made.at[b+1]
+      const a=8*open[i]+2,b=8*open[j]+2,dot=ats.list[a]*ats.list[b]+ats.list[a+1]*ats.list[b+1]
       // Both run into the node: running on straight, they point against each other.
       if(dot<straight){straight=dot;pair=[i,j]}
     }
@@ -160,8 +162,8 @@ export function* fielding({ways=[],edges=()=>31,width=w=>walkWidth(w),level=()=>
     open.splice(pair[1],1);open.splice(pair[0],1)
   }
   function joint(a,b){
-    const x=made.at[8*b],z=made.at[8*b+1],p=3*made.is[6*a],q=3*made.is[6*b],r=Math.max(made.of[p],made.of[q])+Math.max(made.of[p+1],2)+.5
-    cover(x-r,z-r,x+r,z+r,2*made.bends.length+1);made.bends.push(a,b) // two numbers a bend: 4*n is 2*length
+    const x=ats.list[8*b],z=ats.list[8*b+1],p=3*is.list[6*a],q=3*is.list[6*b],r=Math.max(ofs.list[p],ofs.list[q])+Math.max(ofs.list[p+1],2)+.5
+    cover(x-r,z-r,x+r,z+r,2*bent.size+1);bent.push(a);bent.push(b) // two numbers a bend: 4*n is 2*length
   }
   for(let i=0;i<crossings.length;i++){
     const c=crossings[i],r=c.half+KERB.cross+.5,R=c.reach+.5
@@ -169,9 +171,8 @@ export function* fielding({ways=[],edges=()=>31,width=w=>walkWidth(w),level=()=>
   }
   const point=ISLAND.round+ISLAND.ease
   for(let i=0;i<tips.length;i++){const [x,z]=tips[i];cover(x-point,z-point,x+point,z+point,4*i+3)}
-  const grid=put.seal(),OF=Float64Array.from(made.of),AT=Float64Array.from(made.at),IS=Int32Array.from(made.is),marks=Uint8Array.from(made.marks)
-  const BENDS=Int32Array.from(made.bends),walks=new Int8Array(BENDS.length/2).fill(-1),bits=new Int8Array(parts).fill(-1)
-  for(const k in made)made[k]=null // what is kept is above
+  const grid=put.seal(),OF=ofs.done(),AT=ats.done(),IS=is.done(Int32Array),marks=marked.done(Uint8Array)
+  const BENDS=bent.done(Int32Array),walks=new Int8Array(BENDS.length/2).fill(-1),bits=new Int8Array(parts).fill(-1)
   // The pieces of road-art.js: their pavements, asked at each piece's middle, cached.
   // B1746: whether a bend's outer corner has a pavement: only where the pieces on both sides of it have one there
   // (road-bends.js), else along a median the lift jumped up at each bend. Asked once per corner.
