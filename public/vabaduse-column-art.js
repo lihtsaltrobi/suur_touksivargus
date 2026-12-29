@@ -20,7 +20,7 @@ const dark=rgb(0x7d8084),shade=rgb(0x4c4e51),lip=rgb(0xb4b7ba),concrete=rgb(0xb4
   lime=rgb(0xf0ede6),cap=rgb(0xa5a59f),slate=rgb(0x7e8386),brown=rgb(0x7c655d),brownRise=rgb(0x67524b),brownLip=rgb(0xa8918a),flags=rgb(0x8b8a86),green=rgb(0x2f7d5b),greenDark=rgb(0x225c44),wood=rgb(0x8f6b45),white=[1,1,1]
 let masonry=null
 // Coursed limestone: 5 m of wall, courses of 14 to 24 cm.
-const limestone=()=>masonry??=stoneOf(canvas(1024,(g,rnd)=>{
+export const limestone=()=>masonry??=stoneOf(canvas(1024,(g,rnd)=>{
   g.fillStyle='#8d897f';g.fillRect(0,0,1024,1024)
   for(let y=0,n=0;y<1024;n++){
     let h=28+Math.floor(rnd()*22);if(1024-y-h<28)h=1024-y
@@ -37,7 +37,7 @@ const limestone=()=>masonry??=stoneOf(canvas(1024,(g,rnd)=>{
 
 const line=(a,b)=>s=>[a[0]+(b[0]-a[0])*s,a[1]+(b[1]-a[1])*s]
 // A flat-topped volume of stone: its sides from `low` and a coping over its edge.
-function volume(W,B,ring,low,top,coping=cap,over=.06,thick=.16,tint=lime){
+export function volume(W,B,ring,low,top,coping=cap,over=.06,thick=.16,tint=lime){
   const m=middle(ring),wide=ring.map(p=>{const l=Math.hypot(p[0]-m[0],p[1]-m[1]);return [p[0]+(p[0]-m[0])/l*over*1.4,p[1]+(p[1]-m[1])/l*over*1.4]})
   ring.forEach((a,i)=>{
     const b=ring[(i+1)%ring.length],c=wide[i],d=wide[(i+1)%ring.length]
@@ -47,7 +47,7 @@ function volume(W,B,ring,low,top,coping=cap,over=.06,thick=.16,tint=lime){
   })
   B.level(wide,top,coping)
 }
-const band=(a,b,thick)=>{const l=Math.hypot(b[0]-a[0],b[1]-a[1]),n=[-(b[1]-a[1])/l*thick/2,(b[0]-a[0])/l*thick/2];return [[a[0]-n[0],a[1]-n[1]],[b[0]-n[0],b[1]-n[1]],[b[0]+n[0],b[1]+n[1]],[a[0]+n[0],a[1]+n[1]]]}
+export const band=(a,b,thick)=>{const l=Math.hypot(b[0]-a[0],b[1]-a[1]),n=[-(b[1]-a[1])/l*thick/2,(b[0]-a[0])/l*thick/2];return [[a[0]-n[0],a[1]-n[1]],[b[0]-n[0],b[1]-n[1]],[b[0]+n[0],b[1]+n[1]],[a[0]+n[0],a[1]+n[1]]]}
 
 // ---- The wide stair ----
 function* stair(B,L){
@@ -153,7 +153,7 @@ function glass(B,G,street){
 }
 // ---- The old stair ----
 // A turned shape round x,z: [radius, height] pairs from below.
-function turned(B,x,z,rows,tint,n=8){
+export function turned(B,x,z,rows,tint,n=8){
   for(let i=1;i<rows.length;i++){
     const [r0,h0]=rows[i-1],[r1,h1]=rows[i],ring=r=>Array.from({length:n},(_,k)=>{const a=(k+.5)/n*Math.PI*2;return [x+Math.cos(a)*r,z+Math.sin(a)*r]}),p=ring(r0),q=ring(r1)
     for(let k=0;k<n;k++){const l=(k+1)%n,a=(k+1)/n*Math.PI*2,f=[[p[k][0],h0,p[k][1]],[p[l][0],h0,p[l][1]],[q[l][0],h1,q[l][1]],[q[k][0],h1,q[k][1]]]

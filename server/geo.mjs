@@ -5,6 +5,7 @@ import {heights,houses} from './land.mjs'
 import {useLod2Cache,closeLod2Cache} from './lod2.mjs'
 import {patkuliGrades,patkuliGates} from './patkuli.mjs'
 import {vabaduseGrades,vabadusePlaza,vabaduseStreets,vabaduseSquare,vabaduseStops} from './vabaduse.mjs'
+import {viruGrades,viruStreets} from './viru-gate.mjs' // B2142
 import {elevationCache} from './elevation.mjs'
 import {areasAt} from './areas.mjs'
 import {widen} from './widths.mjs'
@@ -219,7 +220,7 @@ const deckWays=async(i,j)=>{
 }
 const bridgesAt=roadDefaults({ways:deckWays,rails:tracksAt,grid:(i,j)=>data('terrain',i,j).catch(()=>null),measured:measuredLines,water:pondsAt})
 // The grade lines of a tile before the smoothed road profiles (tools/smooth-roads.mjs fits those around them).
-export const gradedAt=async(i,j)=>[...grades.get(i+','+j)||[],...await defaultsAt(i,j),...await bridgesAt(i,j),...patkuliGrades(i,j),...vabaduseGrades(i,j)]
+export const gradedAt=async(i,j)=>[...grades.get(i+','+j)||[],...await defaultsAt(i,j),...await bridgesAt(i,j),...patkuliGrades(i,j),...vabaduseGrades(i,j),...viruGrades(i,j)]
 // B1813: the railway platforms and the even ground and tracks beside them (server/platforms.mjs).
 const platformsAt=platformTiles({grid:(i,j)=>data('terrain',i,j).catch(()=>null),rails:tracksAt,ways:archiveWays,graded:gradedAt,
   blocks:async(i,j)=>{const entry=archived(i,j);return [...entry?(await cityTile(...entry)).blocks||[]:[],...stationBlocks[i+','+j]||[]]},mapped:name=>stationData.stations[name]})
@@ -691,6 +692,7 @@ export async function data(type,i,j){
     const graded=[...await linesAt(i,j),...await levelOf.ramps(i,j)] // B1892: and the paths down from the footbridges
     if(graded.length)tile.grades=graded
     const gates=patkuliGates(i,j);if(gates.length)tile.gates=gates // B1468
+    tile.ways=viruStreets(i,j,tile.ways) // B2142
     const plaza=vabadusePlaza(i,j);if(plaza)Object.assign(tile,vabaduseSquare(plaza,vabaduseStreets(i,j,tile.ways))) // B1481, B2067, B2078
     await Promise.all(tile.ways.map(async w=>{const level=w.bridge&&await levelOf(w);if(level)w.level=level})) // B1890
     tile.fuel=pumps.get(i+','+j)||[]

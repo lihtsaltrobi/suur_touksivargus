@@ -30,6 +30,8 @@ import {snowy} from './winter.js'
 import {varied} from './material-variety.js'
 import {floorAt as onLinnahall} from './linnahall-rules.js'
 import {floorAt as onVabaduse,aisle} from './vabaduse-rules.js' // B2067
+import {floorAt as onViru,replaces as viruPlace,plansOn} from './viru-gate-rules.js' // B2142
+import {viruGate} from './viru-gate-art.js'
 import {openGround} from './vabaduse-art.js'
 import {filtering} from './ground-detail.js'
 import {classAt,ground as coverColor} from './landcover-rules.js'
@@ -361,7 +363,7 @@ export function city(root,plugins,warm=()=>()=>true){
     const roads=[...t.ways||[],...t.reach||[]].filter(w=>w.width>=4&&w.line?.length>1&&!w.bridge&&!w.tunnel&&!w.passage).map(w=>({line:w.line,half:w.width/2}))
     const pos=geo.attributes.position,uv=geo.attributes.uv,side=Math.sqrt(pos.count)-1
     // B1276: an old town's ground is stone between its houses (stone-ground-rules.js).
-    const town=townEdges(t.areas,x0,z0),stone=town.length?{town,houses:(t.blocks||[]).filter(b=>b.line?.length>3&&!b.base).map(b=>[b.line,...b.holes||[]])}:null
+    const town=townEdges(t.areas,x0,z0),stone=town.length?{town,houses:[...(t.blocks||[]).filter(b=>b.line?.length>3&&!b.base).map(b=>[b.line,...b.holes||[]]),...plansOn(t)]}:null
     const size=stone?STONE.size:PAINT.size
     const heights=side>16?heightsOf(pos):null
     // B1728: the sea's shore for the sand, worked out in the same job unless an earlier build has it.
@@ -472,6 +474,7 @@ export function city(root,plugins,warm=()=>()=>true){
     if(t.sources.old){
       t.blocks=(t.blocks||[]).filter(b=>!inOldTown(...middle(b.line)))
       for(const house of t.sources.old){
+        if(viruPlace(house))continue // B2142
         // A piece of the town wall has no height of its own: it stands on the ground under it, up a bank too.
         if(house.floor===null){const g=house.blocks[0].line.map(q=>terrain(t,...q));house.ground=Math.min(...g);lift(house,Math.max(...g)-house.ground)}
         else house.ground=house.floor-datum
@@ -590,6 +593,7 @@ export function city(root,plugins,warm=()=>()=>true){
     if(late())yield
     yield* steps(t,'Patkuli trepp',patkuli(t));if(late())yield // B1467, B1468: after the houses, for the passage through one
     yield* steps(t,'väljak',plaza(t)) // B1481
+    yield* steps(t,'Viru värav',viruGate(t)) // B2142
     yield
     yield* steps(t,'poefassaadid',storefronts(t,solid,inside)) // B909, after the footprints it may hang a front on
     // Each station is drawn by the tile that holds its centre, unless a tall building stands there.
@@ -687,7 +691,7 @@ export function city(root,plugins,warm=()=>()=>true){
     const kicks=kickersAt(x,z)
     const t={x,z,initial,requested:performance.now(),ways:[],rails:[],trams:[],stops:[],platforms:[],fuel:[],pumps:[],labels:[],names:[],places:[],sea:[],ponds:[],details:[],schools:[],traffic:[],cars:[],walkers:[],animals:[],solids:[],rides:[],sources:{},pending:{},controller:new AbortController(),height(X,Z,y,heading){
       const h=footing(t,X,Z,y,heading)
-      return onVabaduse(X,Z,y,onLinnahall(X,Z,y,heading,kicks?h+raised(kicks,X,Z):h,!!t.grid),!!t.grid) // B1887: a snow kicker is ground too; B2001
+      return onVabaduse(X,Z,y,onLinnahall(X,Z,y,heading,kicks?h+raised(kicks,X,Z):onViru(X,Z,h,!!t.grid),!!t.grid),!!t.grid) // B1887: a snow kicker is ground too; B2001
     }}
     tiles.set(key,t);changes++;walls.raise(t)
     streamTile(t,i,j,oldTile(i,j),paintGround,preview.take(i,j))

@@ -76,6 +76,7 @@ import {standing,grown} from './local-npcs.js'
 import {cruisePedal,cruiseAfter,cruiseOff} from './cruise.js' // B1694
 import {onSteps} from './linnahall-rules.js'
 import {onSteps as onStepsBelow,below} from './vabaduse-rules.js' // B2067
+import {treadAt as viruStep} from './viru-gate-rules.js' // B2142
 // B1396: from how far one can get into a vehicle, from its middle, and how far beside it one steps out.
 const reach=type=>enclosed(type)?Math.max(3,hulls[type].size[1]/2+.9):2.55,beside=type=>Math.max(1.5,(hulls[type]?.size[0]||0)/2+.6)
 const {parked,blocks,chases,reactions}=G
@@ -573,7 +574,7 @@ export function ride(dt,forward,steer,brake){
   trip?.move(Math.hypot(p.x-oldX,p.z-oldZ),p.speed,impact)
   cruiseAfter(dt,impact,p.a-heading)
   G.rough=w.game||air?0:rumble(made||(road?'asphalt':'grass'),p.speed) // B1128: ride-camera.js trembles the view with it
-  if(!w.game&&!air&&(onSteps(p.x,p.z,p.y,!!town.current(p.x,p.z)?.grid)||onStepsBelow(p.x,p.z,p.y)))G.rough=.055*Math.min(1,Math.abs(p.speed)/5) // B2001: harder on a stair
+  if(!w.game&&!air&&(onSteps(p.x,p.z,p.y,!!town.current(p.x,p.z)?.grid)||onStepsBelow(p.x,p.z,p.y)||viruStep(p.x,p.z,p.y)!==null))G.rough=.055*Math.min(1,Math.abs(p.speed)/5) // B2001: harder on a stair
   if(typeof p.charge==='number')use(Math.hypot(p.x-oldX,p.z-oldZ))
   sound.thud(impact)
   const pump=!w.game&&impact>=ramSpeed&&rammed(p,[...town.tiles.values()].flatMap(t=>t.pumps),impact,town.burned,net.now()/1000)

@@ -137,6 +137,8 @@ const build=()=>materials??=[
   varied(wetted(snowy(new T.MeshStandardMaterial({map:roofTexture(false),side:T.DoubleSide,flatShading:true,vertexColors:true,roughness:.7}),'roof'),'building'),'building')
 ]
 
+export const pantiles=()=>typeof document==='undefined'?undefined:build()[1] // B2142: the red roofs' own, for what is built among them
+
 // Collects the houses of one tile; finish() makes one mesh for the walls and one for each kind of roof.
 // B960: kits collects the 3D window reveals and doors (facade-kits.js), when given.
 // B1982: made here and not where the house is drawn: a house's solid outlives its tile (the neighbours' doors, what has toppled by it),

@@ -194,6 +194,7 @@ translates, but nobody has compared it.
 | `winter.js` | the season on the ground and cars (snow, slush), several patch kinds | ported |
 | `lit-windows.js` | windows lighting up one by one from a second picture in the wall texture | ported |
 | `victory.js` | the Victory Column's glass blocks glow from inside with the city's lamps (B2078) | ported |
+| `viru-gate-art.js` | the stone of the Viru Gate lit from below in the evening, by its corners' fourth colour number (B2142) | ported |
 | `clear-glass.js` | the glass one sees through, denser and mirroring at a slant (B1245) | ported, with its reflections |
 | `facade-kits.js` | 3D window surrounds stretched in the vertex shader (also its depth material) | ported |
 | `fade-art.js` | screen-door cross-fade between a model and its stand-in, instanced turn (also depth material) | ported |

@@ -29,7 +29,7 @@ export const canvas=(size,draw)=>{
   const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.wrapS=map.wrapT=T.RepeatWrapping;map.anisotropy=8;return map
 }
 export const speckle=(g,rnd,size,count,soft=.04)=>{for(let i=0;i<count;i++){const v=rnd()<.55?0:255;g.fillStyle=`rgba(${v},${v},${v},${soft+rnd()*.07})`;g.fillRect(rnd()*size,rnd()*size,1+rnd()*2,1+rnd()*2)}}
-export const stoneOf=map=>varied(wetted(snowy(new T.MeshStandardMaterial({vertexColors:true,roughness:.93,map}),'roof'),'building'),'building')
+export const stoneOf=(map,snow='roof')=>varied(wetted(snowy(new T.MeshStandardMaterial({vertexColors:true,roughness:.93,map}),snow),'building'),'building')
 export const outside=()=>outdoors??=stoneOf(canvas(512,(g,rnd)=>{ // 4 m
   g.fillStyle='#ececec';g.fillRect(0,0,512,512);speckle(g,rnd,512,9000)
   for(let i=0;i<26;i++){const x=rnd()*512,y=rnd()*512,r=18+rnd()*60;for(const a of [-512,0,512])for(const b of [-512,0,512]){const s=g.createRadialGradient(x+a,y+b,0,x+a,y+b,r);s.addColorStop(0,'rgba(70,66,58,.07)');s.addColorStop(1,'rgba(70,66,58,0)');g.fillStyle=s;g.fillRect(0,0,512,512)}}
@@ -41,17 +41,19 @@ const inside=()=>indoors??=new T.MeshBasicMaterial({vertexColors:true,map:canvas
 })})
 
 // ---- The mesh ----
-export function builder(metres){
+// at: the mesh's own middle. A tint's fourth number (B2142; or 1-glow[i] of a corner) and a face's own places on the texture, `plain` as a list, are for
+// who asks for them: mesh(material,name,4).
+export function builder(metres,at=[X0,Z0]){
   const pos=[],nor=[],uv=[],col=[]
   // A flat convex shape of [x,height,z] corners, seen from the side `to` ([x,y,z]) points to.
-  const face=(q,to,tint,k=1,shade,plain)=>{
+  const face=(q,to,tint,k=1,shade,plain,glow)=>{
     const [a,b,c]=q,ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2]
     let nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;const l=Math.hypot(nx,ny,nz);if(l<1e-9)return
     const turn=nx*to[0]+ny*to[1]+nz*to[2]<0;if(turn)nx=-nx,ny=-ny,nz=-nz
     nx/=l;ny/=l;nz/=l
     const flat=Math.abs(ny)>.7,h=Math.hypot(nx,nz)||1
-    const put=(p,i)=>{pos.push(p[0]-X0,p[1],p[2]-Z0);nor.push(nx,ny,nz)
-      if(plain)uv.push(.06,.06);else uv.push(flat?p[0]/metres:(p[0]*nz-p[2]*nx)/h/metres,flat?p[2]/metres:p[1]/metres);const f=k*(shade?shade[i]:1);col.push(tint[0]*f,tint[1]*f,tint[2]*f)}
+    const put=(p,i)=>{pos.push(p[0]-at[0],p[1],p[2]-at[1]);nor.push(nx,ny,nz)
+      if(Array.isArray(plain))uv.push(plain[i][0]/metres,plain[i][1]/metres);else if(plain)uv.push(.06,.06);else uv.push(flat?p[0]/metres:(p[0]*nz-p[2]*nx)/h/metres,flat?p[2]/metres:p[1]/metres);const f=k*(shade?shade[i]:1);col.push(tint[0]*f,tint[1]*f,tint[2]*f,glow?1-glow[i]:tint[3]??1)}
     for(let i=2;i<q.length;i++){put(q[0],0);if(turn){put(q[i],i);put(q[i-1],i-1)}else{put(q[i-1],i-1);put(q[i],i)}}
   }
   const level=(ring,h,tint,k)=>{if(ring.length>2)face(ring.map(p=>[p[0],typeof h==='function'?h(p[0],p[1]):h,p[1]]),[0,1,0],tint,k)}
@@ -60,9 +62,9 @@ export function builder(metres){
     let nx=b[1]-a[1],nz=a[0]-b[0];if((a[0]-from[0])*nx+(a[1]-from[1])*nz<0)nx=-nx,nz=-nz
     face([[a[0],lo[0],a[1]],[b[0],lo[1],b[1]],[b[0],hi[1],b[1]],[a[0],hi[0],a[1]]],[nx,0,nz],tint,k,shade)
   }
-  return {face,level,upright,count:()=>pos.length/9,mesh(material,name){
+  return {face,level,upright,count:()=>pos.length/9,mesh(material,name,size=3){
     const g=new T.BufferGeometry(),put=(n,list,size)=>g.setAttribute(n,new T.BufferAttribute(new Float32Array(list),size))
-    put('position',pos,3);put('normal',nor,3);put('uv',uv,2);put('color',col,3)
+    put('position',pos,3);put('normal',nor,3);put('uv',uv,2);put('color',size===4?col:col.filter((_,i)=>i%4<3),size)
     const m=new T.Mesh(g,material);m.name=name;m.userData.tileGeometry=true;return m
   }}
 }
