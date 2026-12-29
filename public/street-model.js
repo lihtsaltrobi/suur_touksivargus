@@ -106,6 +106,36 @@ export function place(g,name,{x=0,y=0,z=0,a=0,scale,colours=null,foot=null}={}){
 }
 
 const v=new T.Vector3(),w=new T.Vector3(),turn=new T.Matrix3()
+// B1837: the colour of a corner goes in as one number, its place and heading without a vector of its own.
+const four=new Uint8Array(4),one=new Uint32Array(four.buffer)
+const fill=(whole,c,from,to)=>{four.set(c);whole.fill(one[0],from,to)}
+// One item into the lists `into`; returns its stretches of them. In the steps themselves every number became an object, and
+// as a function made anew for each tile (B1982) it began each time as code not yet compiled, with an object for every fraction:
+// 10 MB of garbage a tile.
+function lay(q,into){
+  const {m,geometry:g}=q,{pos,way,dirt,seeds,index,ox,oy,oz}=into,P=m?m.pos:g.attributes.position.array,N=m?m.way:g.attributes.normal.array,n=P.length/3,e=q.matrix.elements,from=into.at
+  const s=turn.getNormalMatrix(q.matrix).elements
+  const drop=q.foot?new Map(m.feet.map(i=>[i,q.foot(P[i*3],P[i*3+2])])):q.drops?new Map(m.feet.map((i,k)=>[i,q.drops[k]])):null
+  for(let i=0,at=from;i<n;i++,at++){
+    const X=P[i*3],Y=P[i*3+1]-(drop?.get(i)||0),Z=P[i*3+2]
+    pos[at*3]=e[0]*X+e[4]*Y+e[8]*Z+e[12]-ox;pos[at*3+1]=e[1]*X+e[5]*Y+e[9]*Z+e[13]-oy;pos[at*3+2]=e[2]*X+e[6]*Y+e[10]*Z+e[14]-oz
+    const a=N[i*3],b=N[i*3+1],c=N[i*3+2],u=s[0]*a+s[3]*b+s[6]*c,h=s[1]*a+s[4]*b+s[7]*c,d=s[2]*a+s[5]*b+s[8]*c,l=1/(Math.sqrt(u*u+h*h+d*d)||1)
+    way[at*4]=Math.round(u*l*127);way[at*4+1]=Math.round(h*l*127);way[at*4+2]=Math.round(d*l*127)
+    dirt[at*2]=q.ground;dirt[at*2+1]=q.grime;seeds[at]=q.seed
+  }
+  into.at=from+n
+  if(m)for(const {name,from:f,count} of m.area)fill(into.whole,bytes(q.colours?.[name]??looks[name],name==='glow'?0:name==='bolt'?128:255),from+f,from+f+count)
+  else fill(into.whole,bytes(q.colour),from,from+n)
+  // The faces: what casts first in the shape, the rest behind it, B1245: the glass last.
+  const see=!!m||q.glass,list=m?m.index:g.index?.array,k=m?list.length:list?.length??n,solid=m?m.castFaces:q.casts&&!q.glass?k:0,a=into.next,b=see?into.pane:into.last
+  for(let i=0;i<solid;i++)index[a+i]=from+(list?list[i]:i)
+  for(let i=solid;i<k;i++)index[b+i-solid]=from+(list?list[i]:i)
+  into.next+=solid;if(see)into.pane+=k-solid;else into.last+=k-solid
+  const own=[]
+  if(solid)own.push({from,count:m?m.cast:n,faces:[a,solid]})
+  if(solid<k)own.push({from:from+(m?m.cast:0),count:m?n-m.cast:n,faces:[b,k-solid],glass:see})
+  return own
+}
 // The items as one shape, their places counted from ox, oy, oz: {m: a model, or geometry and colour: a plain part;
 // matrix, ground, grime, seed}. Returns the shape, how many corners of the index cast, and each item's stretches.
 function* merging(items,ox,oy,oz){
@@ -116,33 +146,8 @@ function* merging(items,ox,oy,oz){
   }
   const pos=new Float32Array(corners*3),way=new Int8Array(corners*4),tint=new Uint8Array(corners*4),dirt=new Float32Array(corners*2),seeds=new Float32Array(corners)
   const index=new (corners>65535?Uint32Array:Uint16Array)(cast+open+clear),plates=[]
-  let at=0,next=0,last=cast,pane=cast+open
-  // B1837: the colour of a corner goes in as one number, its place and heading without a vector of its own.
-  const whole=new Uint32Array(tint.buffer),four=new Uint8Array(4),one=new Uint32Array(four.buffer)
-  const fill=(c,from,to)=>{four.set(c);whole.fill(one[0],from,to)}
-  // One item, in a function of its own: in the steps themselves every number became an object.
-  const lay=q=>{
-    const {m,geometry:g}=q,P=m?m.pos:g.attributes.position.array,N=m?m.way:g.attributes.normal.array,n=P.length/3,e=q.matrix.elements,from=at
-    const s=turn.getNormalMatrix(q.matrix).elements
-    const drop=q.foot?new Map(m.feet.map(i=>[i,q.foot(P[i*3],P[i*3+2])])):q.drops?new Map(m.feet.map((i,k)=>[i,q.drops[k]])):null
-    for(let i=0;i<n;i++,at++){
-      const X=P[i*3],Y=P[i*3+1]-(drop?.get(i)||0),Z=P[i*3+2]
-      pos[at*3]=e[0]*X+e[4]*Y+e[8]*Z+e[12]-ox;pos[at*3+1]=e[1]*X+e[5]*Y+e[9]*Z+e[13]-oy;pos[at*3+2]=e[2]*X+e[6]*Y+e[10]*Z+e[14]-oz
-      const a=N[i*3],b=N[i*3+1],c=N[i*3+2],u=s[0]*a+s[3]*b+s[6]*c,h=s[1]*a+s[4]*b+s[7]*c,d=s[2]*a+s[5]*b+s[8]*c,l=1/(Math.sqrt(u*u+h*h+d*d)||1)
-      way[at*4]=Math.round(u*l*127);way[at*4+1]=Math.round(h*l*127);way[at*4+2]=Math.round(d*l*127)
-      dirt[at*2]=q.ground;dirt[at*2+1]=q.grime;seeds[at]=q.seed
-    }
-    if(m)for(const {name,from:f,count} of m.area){const c=bytes(q.colours?.[name]??looks[name],name==='glow'?0:name==='bolt'?128:255);fill(c,from+f,from+f+count)}
-    else fill(bytes(q.colour),from,from+n)
-    // The faces: what casts first in the shape, the rest behind it, B1245: the glass last.
-    const see=!!m||q.glass,list=m?m.index:g.index?.array,k=m?list.length:list?.length??n,solid=m?m.castFaces:q.casts&&!q.glass?k:0,a=next,b=see?pane:last
-    for(let i=0;i<k;i++)index[i<solid?next++:see?pane++:last++]=from+(list?list[i]:i)
-    const own=[]
-    if(solid)own.push({from,count:m?m.cast:n,faces:[a,solid]})
-    if(solid<k)own.push({from:from+(m?m.cast:0),count:m?n-m.cast:n,faces:[b,k-solid],glass:see})
-    plates.push(own)
-  }
-  for(const q of items){if(late())yield;lay(q)}
+  const into={pos,way,dirt,seeds,index,whole:new Uint32Array(tint.buffer),at:0,next:0,last:cast,pane:cast+open,ox,oy,oz}
+  for(const q of items){if(late())yield;plates.push(lay(q,into))}
   if(late())yield
   const geo=new T.BufferGeometry();geo.setIndex(new T.BufferAttribute(index,1))
   geo.setAttribute('position',new T.BufferAttribute(pos,3));geo.setAttribute('normal',new T.BufferAttribute(way,4,true));geo.setAttribute('color',new T.BufferAttribute(tint,4,true))
