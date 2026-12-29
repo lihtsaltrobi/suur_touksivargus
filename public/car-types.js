@@ -343,6 +343,10 @@ export const rows=[
    drive:{speed:55.6,mass:2155,power:220,pull:.66,drive:'all',grip:1.02},
    hull:{size:[1.95,4.83],high:1.685},wheels:[.807,-1.37,1.37,.74],door:{hinge:-.89,length:1.2},
    voice:['i6'],lives:['centre','suburb','rich'],many:2,paints:[0xf1f1ec,0x16181c,0xc3c9cf,0xb8ab8c,0x4a4f57]},
+  {type:'Kuubik',make:'Merisiga Kuubik',body:'suv',price:30000,line:'Aerodünaamika on arvamus.',
+   drive:{speed:61.1,mass:2560,power:430,pull:.87,drive:'all',grip:1.1},
+   hull:{size:[2.04,4.94],high:1.969},wheels:[.835,-1.445,1.445,.78],top:[1.23,-1,-.6,2.12,2.24],lamps:{front:[.64,.945,-2.145],rear:[.66,.585,2.311]},door:{hinge:-.78,length:1.06},
+   voice:['v8'],lives:['centre','rich'],many:1,rare:true,paints:[0x16181c,0xf1f1ec,0x4a4f57,0xc3c9cf,0x5b6040]},
 ]
 
 const to=(v,n=2)=>+v.toFixed(n),clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
