@@ -74,7 +74,7 @@ export function nearCasters(scene){
   // watched/still/shown: instances watched, still things listed, of them shown; holders, movers (looked at this frame),
   // always (handed over without a ball); listed: what three.js walks; gathers (whole: of those in one go), gathered (things looked at), gatherMs.
   const stats={watched:0,still:0,shown:0,always:0,holders:0,movers:0,listed:0,gathers:0,whole:0,gathered:0,gatherMs:0}
-  let last=null
+  let last=null,asked=0 // asked: the picture looked() was in last
   // The farthest any part of a moving thing has been from its origin, in metres: Infinity when that cannot be known,
   // below 0 when nothing in it has been seen to draw yet (an actor unseen.js has put away, a group being filled).
   // A thing that draws itself is measured again when its geometry is swapped.
@@ -171,7 +171,9 @@ export function nearCasters(scene){
       const q=open({...at,frame},frustum);stats.gatherMs=0;gather(q,Infinity);take(q);stats.whole++;return
     }
     if(!coming&&(made!==wanted||frame-last.frame>=rule.every-EARLY||moved(last,at)>=rule.margin*.4||gone(last,at)>.4)){coming=open({...at,frame},frustum);stats.gatherMs=0}
-    if(coming&&gather(coming,Math.ceil(stats.gathered/(PARTS-2))))take(coming)
+    // (By the pictures that have gone by: the map is not drawn in every one.)
+    if(coming&&gather(coming,Math.ceil(stats.gathered/(PARTS-2)*Math.max(1,Math.min(4,frame-asked)))))take(coming)
+    asked=frame
   }
   // The stand-in for the scene, holding what may cast into the map in this frame. light: the sun, its shadow's
   // matrices made for this frame; frame: the frame's number. B1837: `moving`, an array, takes what moves apart from the
