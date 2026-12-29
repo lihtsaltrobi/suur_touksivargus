@@ -352,6 +352,11 @@ export const rows=[
    hull:{size:[1.96,4.95],high:1.97},wheels:[.817,-1.5,1.5,.69],top:[1.19,-1.79,-.82,2.3,2.4],lamps:{front:[.75,.83,-2.3],rear:[.85,1.12,2.42]},door:{half:.95,hinge:-1.08,length:1.03,sill:.37,waist:1.13,top:1.75,inset:.15},
    seats:{seats:[[.45,-.5],[-.45,.45],[.45,.45],[-.45,1.35],[.45,1.35]],y:.23,scale:.86,side:1.55,back:2.9},cab:{ahead:1.65,up:1.6},
    voice:['diesel'],lives:['suburb','flats','small','country'],many:3,paints:[0xf1f1ec,0xc3c9cf,0x1f2f52,0xb3262b,0x4a4f57]},
+  {type:'Berliiner',make:'Sidrun Berliiner',body:'suv',price:2800,line:'Moosiga täidetud kaubik.',
+   drive:{speed:44.4,mass:1407,power:66,pull:.92,drive:'front',grip:1},
+   hull:{size:[1.86,4.5],high:1.79},wheels:[.77,-1.364,1.364,.63],top:[1.11,-1.62,-.55,1.85,2.02],lamps:{front:[.7,.84,-2.12],rear:[.8,1.08,2.0]},door:{half:.9,hinge:-.985,length:1,sill:.33,waist:.97,top:1.6,inset:.15},
+   seats:{seats:[[.42,-.35],[-.42,.55],[.42,.55]],y:.11,scale:.85,side:1.5,back:2.7},cab:{ahead:1.45,up:1.5},
+   voice:['diesel'],lives:['suburb','flats','small','country'],many:3,paints:[0xf1f1ec,0xc3c9cf,0x1f2f52,0xb3262b,0xb8ab8c]},
 ]
 
 const to=(v,n=2)=>+v.toFixed(n),clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
