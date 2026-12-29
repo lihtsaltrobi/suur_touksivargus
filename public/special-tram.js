@@ -9,12 +9,12 @@ import {timetable} from './transit.js'
 const at=(m,wait,jolt)=>({at:m,wait,...jolt&&{jolt}})
 export const specials={
   // From Balti jaam to Kopli by night. Between the stops there is always somebody on the track.
-  9000:{base:[4,'T1','Kopli'],from:3738,to:8545,top:7.5,night:true,
+  9000:{base:[4,'T1','Kopli'],from:3734,to:8542,top:7.5,night:true,
     stops:[at(40,9),at(190,1.5,'kass'),at(370,12),at(500,1.5,'tuvi'),at(700,12),at(860,1.5,'pudel'),at(1010,1.5,'kass'),at(1150,12),at(1330,1.5,'jalgrattur'),at(1500,12),at(1700,1.5,'siil'),at(1900,12),
       at(2060,1.5,'kass'),at(2220,12),at(2400,1.5,'tuvi'),at(2560,12),at(2700,1.5,'pudel'),at(2850,12),at(3030,1.5,'kass'),at(3200,12),at(3400,1.5,'siil'),at(3560,12),at(3760,1.5,'tuvi'),at(3940,12),at(4100,1.5,'kass'),at(4300,12),at(4520,1.5,'pudel'),at(4773,7200)]},
-  9002:{base:[4,'T1','Kopli'],from:3738,to:3900,top:7.5,night:true,stops:[at(40,7200)]}, // waits at Balti jaam
+  9002:{base:[4,'T1','Kopli'],from:3734,to:3896,top:7.5,night:true,stops:[at(40,7200)]}, // waits at Balti jaam
   // At the end of the line, where it stands for the night.
-  9001:{base:[4,'T1','Kopli'],from:8505,to:8546,top:7.5,night:true,stops:[at(6,7200)]}
+  9001:{base:[4,'T1','Kopli'],from:8501,to:8542,top:7.5,night:true,stops:[at(6,7200)]}
 }
 const made=new Map() // the routes' array => index => line
 export const isSpecial=index=>Object.hasOwn(specials,index)

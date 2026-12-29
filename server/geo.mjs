@@ -241,7 +241,8 @@ async function surfaceAt(i,j){
   return Object.assign((x,z)=>{const b=bodyAt(wet,i*300,j*300,x,z);return b<0?null:levelAt(v.levels[b],i*300,j*300,x,z)},{bed})
 }
 // Bus, trolleybus and tram routes go to the client whole. Tram tracks and stops go out with their tiles.
-const unpack=flat=>{const line=[];let x=0,z=0;for(let i=0;i<flat.length;i+=2)line.push([x+=flat[i],z+=flat[i+1]]);return line}
+// B2175: tram lines and tracks come in tenths of a metre: summed up without the crumbs of binary fractions, so equal points stay equal.
+const cm=v=>Math.round(v*100)/100,unpack=flat=>{const line=[];let x=0,z=0;for(let i=0;i<flat.length;i+=2)line.push([x=cm(x+flat[i]),z=cm(z+flat[i+1])]);return line}
 const network=JSON.parse(gunzipSync(readFileSync(new URL('./transit.json.gz',import.meta.url))))
 // B1035: each city line's minute and waits at its stops, planned so no two vehicles meet (tools/plan-transit.mjs).
 const planned=JSON.parse(readFileSync(new URL('./transit-plan.json',import.meta.url))).lines

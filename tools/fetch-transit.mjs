@@ -1,14 +1,16 @@
 // City bus, trolleybus and tram routes and stops of Tallinn and Tartu (B937), fetched once at build time.
 // B1022: Tallinn comes from the city's own GTFS (every line, both directions, the stops past the city
 // border like Laagri), since OSM relations had stale or other operators' lines. OSM still gives Tartu,
-// the tram tracks and which Tallinn stops have a shelter.
-// node tools/fetch-transit.mjs [gtfs.zip tallinn.json tartu.json] writes server/transit.json.gz.
+// the tram tracks and which Tallinn stops have a shelter. B2175: the trams' lines are laid onto those tracks (tram-lay.mjs).
+// node tools/fetch-transit.mjs [gtfs.zip tallinn.json tartu.json tracks.json] writes server/transit.json.gz.
 // Without files it downloads the GTFS and asks Overpass, one city at a time.
 import {readFileSync,writeFileSync} from 'node:fs'
 import {gzipSync,inflateRawSync} from 'node:zlib'
 import {project} from '../public/projection.js'
 import {graph,heal} from './heal-route.mjs'
-import {route,point} from '../public/transit.js'
+import {route,point,unpack} from '../public/transit.js'
+import {QUERY,tramNetwork} from './lay-trams.mjs'
+import {lay,packTenths} from './tram-lay.mjs'
 import {streetGraph,snap,near} from './snap-route.mjs'
 
 const UA={'User-Agent':'SuurTouksivargus/1.0 map game build'}
@@ -72,6 +74,7 @@ async function overpass(data){
 }
 const answers=[]
 for(const [i,c] of cities.entries())answers.push(process.argv[3+i]?JSON.parse(readFileSync(process.argv[3+i],'utf8')):await overpass(query(c.box,c.gtfs)))
+const rails=tramNetwork(process.argv[5]?JSON.parse(readFileSync(process.argv[5],'utf8')):await overpass(QUERY)) // every street track, not the relations' alone
 const modes={bus:1,trolleybus:2,tram:4}
 const rels=answers.flatMap((json,i)=>json.elements.filter(e=>e.type==='relation'&&e.tags.network===cities[i].network&&modes[e.tags.route]).map(r=>Object.assign(r,{gtfs:cities[i].gtfs})))
 const osmNodes=json=>json.elements.filter(e=>e.type==='node')
@@ -134,14 +137,13 @@ function along(line,p){
 }
 // A ring line has no end of its own: show the stop halfway round.
 const headsign=t=>{const via=(t.name||'').split('=>').map(s=>s.trim());return (t.to||(via.length>2?via[via.length>>1]:'')).slice(0,24)}
-const served=new Map(),tracks=new Map(),routes=[]
+const served=new Map(),routes=[]
 const street=m=>m.type==='way'&&!/platform/.test(m.role)&&m.geometry?.length>1&&m.geometry.every(Boolean)
 const streets=graph(answers.flatMap(json=>json.elements).filter(e=>e.type==='relation').flatMap(r=>r.members.filter(street).map(m=>m.geometry.map(pt))))
 for(const r of rels){
   const mode=modes[r.tags.route]
   const ways=r.members.filter(street)
   if(!ways.length)continue
-  if(mode===4)for(const m of ways)tracks.set(m.ref,m.geometry.map(pt))
   if(r.gtfs)continue
   for(const piece of heal(chain(ways.map(m=>m.geometry.map(pt))),streets)){
     // Measure stops on the packed line the game follows.
@@ -203,7 +205,7 @@ for(const p of picks){
   const mode=gtfsModes[p.route.route_type],raw=shapes.get(p.shape)
   if(!raw)continue
   const piece=mode===4?shapeLine(raw):snap(roads,shapeLine(raw))
-  const flat=pack(piece),line=[];let x=0,z=0
+  const laid=mode===4?lay(unpack(pack(piece)),[],rails.edges).line:null,flat=laid?packTenths(laid):pack(piece),line=[];let x=0,z=0
   for(let i=0;i<flat.length;i+=2)line.push([x+=flat[i],z+=flat[i+1]])
   const list=tripStops.get(p.trip).sort((a,b)=>a.stop_sequence-b.stop_sequence),kept=[],r=route([mode,'','',flat,[]])
   let from=0
@@ -234,7 +236,7 @@ for(const n of nodes.values()){
     // A tram stop position sits on the track. Show it beside the track unless a platform is mapped.
     if([...nodes.values()].some(o=>o!==n&&o.tags?.name===t.name&&(o.tags.public_transport==='platform'||o.tags.highway==='bus_stop')&&Math.hypot(...pt(o).map((v,i)=>v-[x,z][i]))<45))continue
     let best=Infinity,side
-    for(const line of tracks.values())for(let i=1;i<line.length;i++){
+    for(const line of rails.tracks)for(let i=1;i<line.length;i++){
       const [a,b]=line[i-1],dx=line[i][0]-a,dz=line[i][1]-b,len=Math.hypot(dx,dz)||1
       const f=Math.max(0,Math.min(1,((x-a)*dx+(z-b)*dz)/(len*len)))
       const d=Math.hypot(x-a-dx*f,z-b-dz*f)
@@ -299,7 +301,7 @@ for(const s of stops){
 for(const s of stops)if(s[3]&3){const [x,z]=shown(s);if(Math.hypot(x-s[0],z-s[1])>.3){s[0]=Math.round(x*10)/10;s[1]=Math.round(z*10)/10;moved++}}
 console.log(moved,'stops moved to the kerb')
 const date=answers.map(json=>(json.osm3s?.timestamp_osm_base||'').slice(0,10)).sort()[0]
-const out={source:'Tallinna Transpordiamet GTFS (transport.tallinn.ee); © OpenStreetMap contributors, ODbL 1.0, Overpass API',date,stops,routes,tracks:[...tracks.values()].map(pack)}
+const out={source:'Tallinna Transpordiamet GTFS (transport.tallinn.ee); © OpenStreetMap contributors, ODbL 1.0, Overpass API',date,stops,routes,tracks:rails.tracks.map(packTenths)}
 const raw=JSON.stringify(out)
 writeFileSync('server/transit.json.gz',gzipSync(raw,{level:9}))
-console.log(routes.length,'routes',stops.length,'stops',tracks.size,'tracks',raw.length,'bytes raw')
+console.log(routes.length,'routes',stops.length,'stops',rails.tracks.length,'tracks',raw.length,'bytes raw')

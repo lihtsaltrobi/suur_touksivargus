@@ -43,7 +43,7 @@ test('the driven lines: each stretch once, and only those off the tracks',()=>{
 })
 
 // The worst places before: big advert screens over the rails, posts, benches and trees (the counts are from before the rule).
-for(const [i,j,had] of [[0,-1,39],[4,1,66],[-11,-7,45],[-20,29,6]])test('nothing in the way in tile '+i+','+j+' (it had '+had+')',{timeout:240000},async()=>{
+for(const [i,j,had] of [[0,-1,39],[4,1,66],[4,-2,5],[-11,-7,45],[-20,29,6]])test('nothing in the way in tile '+i+','+j+' (it had '+had+')',{timeout:240000},async()=>{
   const {build}=await import('../tools/tile-world.mjs'),{inTheWay,swept}=await import('../tools/track-clear.mjs'),{t}=await build(i,j)
   assert.ok(swept(t),'a track runs through it')
   assert.ok(t.things.length>20,'and it has a street')

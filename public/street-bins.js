@@ -90,7 +90,7 @@ export function* streetBins(t,inside){
     furnish(g,2,look)
     stand(t,thing('bin',q.x,y,q.z),[g],post(q.x,q.z,.3,y+1))
   }
-  for(const q of spaced(bollards,.9)){
+  for(const q of spaced(bollards.filter(q=>!onTrack(t,q.x,q.z,.4)),.9)){ // B2175
     if(late())yield
     const y=t.height(q.x,q.z),g=group(t.g,q.x,y,q.z,0)
     if(!place(g,'bollard')){

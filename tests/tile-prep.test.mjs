@@ -34,7 +34,7 @@ test('B1670 live OSM streets keep every way their own, and other layers pass unt
   assert.equal(joinStreets([],0,[]).ways.length,0)
 })
 test('B1670 without module workers the pool fetches and parses on the page',async t=>{
-  t.mock.method(globalThis,'fetch',async path=>path==='/tile/1/2?v=3'?{ok:true,status:200,json:async()=>({ways:[]})}:{ok:false,status:404})
+  t.mock.method(globalThis,'fetch',async path=>path==='/tile/1/2?v=4'?{ok:true,status:200,json:async()=>({ways:[]})}:{ok:false,status:404})
   assert.deepEqual(await layer('tile',1,2),{ok:true,status:200,data:{ways:[]}})
   assert.deepEqual(await layer('terrain',1,2),{ok:false,status:404,data:undefined})
 })

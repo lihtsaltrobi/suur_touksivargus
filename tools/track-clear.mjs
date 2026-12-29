@@ -11,7 +11,6 @@ import {pathToFileURL} from 'node:url'
 import {build} from './tile-world.mjs'
 import {KINDS,joined} from '../public/track-way-rules.js'
 import {stub} from '../public/loco-stub.js'
-import {posts,world} from '../public/linnahall-rules.js'
 import {railHeight,terrain,tramHeight} from '../public/streets.js'
 
 const HALF=1.8,CELL=.25,EDGE=180,N=2*EDGE/CELL
@@ -50,9 +49,6 @@ export function overRail(t,way,x,y,z){
 // are the map's own.
 const laid=/^(Maapind|Teekate|Kontaktvarjud|Langenud lehed|Sillad|raudteeperroon|Kleebised seintel|facade.*)$/
 const boxed=(b,pad=0)=>{const out=[],n=Math.max(1,Math.ceil(b.w/.4)),m=Math.max(1,Math.ceil(b.d/.4)),c=b.c??1,s=b.s??0;for(let i=0;i<=n;i++)for(let j=0;j<=m;j++){const u=(b.w+pad)*(i/n-.5),v=(b.d+pad)*(j/m-.5);out.push([b.x+u*c+v*s,b.z-u*s+v*c])}return out}
-// The posts under Linnahall's terrace stand where they do in the city, over a metre clear of the rails: it is the timetable's line
-// that runs beside its rails there.
-const known=posts.map(q=>world(q.w,q.v))
 // A box of 100 m² is a building (the station's hall), not a thing of the street, and a railway
 // platform belongs beside its track. A buffer stop belongs at the dead end of a railway track.
 function deadEnds(t){
@@ -68,7 +64,7 @@ export function inTheWay(t){
   const thingOf=(what,points,y,top,more)=>{for(const [x,z] of points){const h=stands(x,z,y,top);if(h!==null){say(what,x,z,h,more);return}}}
   for(const q of t.things||[])thingOf(q.kind,[[q.x,q.z],...q.solids.flatMap(b=>boxed(b))],q.y,Math.max(q.y+.4,...q.solids.map(b=>b.h)))
   for(const b of t.props||[])if(!b.thing)thingOf('ese',boxed(b),b.h===undefined?0:Math.min(b.h-.4,t.height(b.x,b.z)),b.h)
-  for(const b of t.solids||[])if(!b.line&&!b.edge&&!b.platform&&b.w*b.d<100&&!known.some(([x,z])=>Math.hypot(x-b.x,z-b.z)<.1)&&!ends.some(([x,z])=>Math.hypot(x-b.x,z-b.z)<6))thingOf('takistus',boxed(b),Math.min(b.h-.4,Math.max(b.base??-1e9,t.height(b.x,b.z))),b.h)
+  for(const b of t.solids||[])if(!b.line&&!b.edge&&!b.platform&&b.w*b.d<100&&!ends.some(([x,z])=>Math.hypot(x-b.x,z-b.z)<6))thingOf('takistus',boxed(b),Math.min(b.h-.4,Math.max(b.base??-1e9,t.height(b.x,b.z))),b.h)
   for(const v of t.rides||[])thingOf('sõiduk '+(v.type||'Bolt'),[[v.x,v.z],[v.x+Math.sin(v.a),v.z+Math.cos(v.a)],[v.x-Math.sin(v.a),v.z-Math.cos(v.a)]],v.y??t.height(v.x,v.z),0)
   for(const v of t.standing||[])thingOf('pargitud auto',boxed({x:v.x,z:v.z,w:1.8,d:4.2,c:Math.cos(v.a||0),s:Math.sin(v.a||0)}),t.height(v.x,v.z),0)
   for(const k of t.g.userData.trunks||[])thingOf('puu',[[k[0],k[1]]],t.height(k[0],k[1]),t.height(k[0],k[1])+4)
